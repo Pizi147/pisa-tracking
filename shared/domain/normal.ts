@@ -204,7 +204,7 @@ export function boMonLich(ct: string | null | undefined, skillsBang?: readonly s
   if (!c || c === 'FT') return ASSESSED_SKILLS;                       // FT: lịch theo 4 kỹ năng đánh giá (W = W1 + W2)
   if (!skillsBang?.length && nguonBoMon?.[c]?.length) return nguonBoMon[c];
   return skillsBang?.length ? skillsBang : PROGRAMME_TEMPLATES[c as ProgrammeCode]?.skills
-    ?? CHUONG_TRINH_LIEN_TUC_CO_SAN.find((x) => x.code === c)?.skills ?? REGULAR_SKILLS;   // MON-CT-1311: KET / PET mặc định L+S, R+W
+    ?? CHUONG_TRINH_LIEN_TUC_CO_SAN.find((x) => x.code === c)?.skills ?? REGULAR_SKILLS;   // KET-PET-4KN: KET / PET mặc định L · S · R · W
 }
 /** MH6, T55: ô môn của lớp → kỹ năng GV đã khai hợp để dạy ô đó (gợi ý phân công). */
 export function kyNangGoiY(_ct: string | null | undefined, o: string): readonly string[] {
@@ -281,11 +281,11 @@ export const PROGRAMME_TEMPLATES: Record<ProgrammeCode, ProgrammeTemplate> = {
 
 /**
  * OV-6b2: PET, KET — chủ SP 11/10: đúng/tổng · đạt từ 70 % · liên tục · Checkpoint mỗi 6 tuần. Migrate `prOv6b2` + seed chèn
- * khi chưa có; MON-CT-1311 (chủ SP 13/11, thay N18 phần tách môn): mặc định HAI môn L+S, R+W (migrate `prMonCt1311` gộp lại bộ 4 môn của P13); sau đó là DỮ LIỆU (Quản trị sửa ở Quản trị › Chương trình), không phải mẫu cố định như `PROGRAMME_TEMPLATES`.
+ * khi chưa có; MON-CT-1311 (13/11) gộp thành L+S, R+W; KET-PET-4KN (chủ SP 29/11): mặc định lại BỐN môn L · S · R · W ghi điểm riêng (migrate `prKetPet4Kn`); sau đó là DỮ LIỆU (Quản trị sửa ở Quản trị › Chương trình), không phải mẫu cố định như `PROGRAMME_TEMPLATES`.
  */
 export const CHUONG_TRINH_LIEN_TUC_CO_SAN: readonly { code: string; name: string; skills: readonly string[]; nguongDat: number; lapMoiTuan: number }[] = [
-  { code: 'PET', name: 'Preliminary English Test', skills: ['listening_speaking', 'reading_writing'], nguongDat: 0.7, lapMoiTuan: 6 },
-  { code: 'KET', name: 'Key English Test', skills: ['listening_speaking', 'reading_writing'], nguongDat: 0.7, lapMoiTuan: 6 },
+  { code: 'PET', name: 'Preliminary English Test', skills: ['listening', 'speaking', 'reading', 'writing'], nguongDat: 0.7, lapMoiTuan: 6 },
+  { code: 'KET', name: 'Key English Test', skills: ['listening', 'speaking', 'reading', 'writing'], nguongDat: 0.7, lapMoiTuan: 6 },
 ];
 
 /**

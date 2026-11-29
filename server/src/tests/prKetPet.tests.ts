@@ -15,6 +15,7 @@ export async function runPrKetPetTests(t: any) {
   const mig: any = await import('../migrate/prKetPet.ts');
   const doiMonCt: any = await import('../platform/doiMonCt.ts');
   const migMc: any = await import('../migrate/prMonCt1311.ts');
+  const mig4: any = await import('../migrate/prKetPet4Kn.ts');
   const { emailThu } = await import('../seed/emailThu.ts');
   const cycles: any = await import('../fasttrack/cycles.ts');
   const deXuat: any = await import('../duyet/deXuatSua.ts');
@@ -41,7 +42,7 @@ export async function runPrKetPetTests(t: any) {
   const MB = one(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
   const khaiGiang = addDays(week.mondayOf(TODAY), -35);   // tuần học 6 = tuần này → Checkpoint 1 nhập được ngay
   const gvPet = (k: string) => one(`SELECT t.user_id FROM teacher_assignments t JOIN classes c ON c.id = t.class_id WHERE c.code = 'MB PET 01' AND t.skill = ? AND t.status = 'active'`, k).user_id as number;
-  const GV_LS = gvPet('listening_speaking'); const GV_RW = gvPet('reading_writing');
+  const GV_LS = gvPet('listening'); const GV_RW = gvPet('reading');   // KET-PET-4KN: demo PET dạy L, S (một GV) · R, W (một GV)
   const datMon = (ma: string, mon: string[]) => {
     conn.prepare('DELETE FROM programme_skills WHERE programme_code = ?').run(ma);
     mon.forEach((k, i) => conn.prepare('INSERT INTO programme_skills (programme_code, skill, seq) VALUES (?,?,?)').run(ma, k, i));
@@ -181,17 +182,18 @@ export async function runPrKetPetTests(t: any) {
     assert(monCt('PET') === 'listening_speaking,reading_writing' && applied.some((x) => /PET/.test(x)), `${monCt('PET')} · ${applied.join(' | ')}`);
   }));
 
-  check('KP-2d · lớp PET mới (MON-CT-1311): Checkpoint L+S · R+W, đạt từ 70 % mỗi môn, SOS theo môn; Case PET / KET = L+S · R+W', () => thu(() => {
-    assert(monCt('PET') === 'listening_speaking,reading_writing' && monCt('KET') === 'listening_speaking,reading_writing', `seed: ${monCt('PET')} / ${monCt('KET')}`);
+  check('KP-2d · lớp PET mới (KET-PET-4KN): Checkpoint L · S · R · W ghi điểm riêng, đạt từ 70 % mỗi môn, SOS theo môn; Case PET / KET = L · S · R · W', () => thu(() => {
+    assert(monCt('PET') === 'listening,speaking,reading,writing' && monCt('KET') === 'listening,speaking,reading,writing', `seed: ${monCt('PET')} / ${monCt('KET')}`);
     const lop = intake.taoLopVaPhanCong(P.mbManager, { branchId: MB, chuongTrinh: 'PET', so: '08', startPeriodId: week.ensurePeriod(khaiGiang).id }) as { id: number };
     const a = them(lop.id, 'KP2d Em');
     const cp = cps(a)[0];
-    assert(monLuot(cp.id) === 'listening_speaking,reading_writing', monLuot(cp.id));
-    nhap(cp.id, { listening_speaking: [42, 60], reading_writing: [54, 80] });   // 70 % · 67.5 %
+    assert(monLuot(cp.id) === 'listening,reading,speaking,writing', monLuot(cp.id));
+    nhap(cp.id, { listening: [21, 30], speaking: [24, 30], reading: [27, 40], writing: [30, 40] });   // 70 % · 80 % · 67.5 % · 75 %
     const r = regular.regularResultOf(cp.id);
     const kq = Object.fromEntries(r.skills.map((x: any) => [x.skill, x.outcome]));
-    assert(kq.listening_speaking === 'pass' && kq.reading_writing === 'fail' && r.sosLevel === 1, JSON.stringify(kq));
-    for (const ct of ['PET', 'KET']) assert(d.caseTopicsFor(true, ct).join() === 'listening_speaking,reading_writing', `${ct}: ${d.caseTopicsFor(true, ct)}`);
+    assert(kq.listening === 'pass' && kq.speaking === 'pass' && kq.reading === 'fail' && kq.writing === 'pass' && r.sosLevel === 1, JSON.stringify(kq));
+    assert(Math.round(r.tyLeTong * 1000) === 729, `% tổng theo 4 môn (102/140): ${r.tyLeTong}`);
+    for (const ct of ['PET', 'KET']) assert(d.caseTopicsFor(true, ct).join() === 'listening,speaking,reading,writing', `${ct}: ${d.caseTopicsFor(true, ct)}`);
   }));
 
   check('KP-3 · Target KET / PET theo điểm Cambridge: số nguyên trong thang, lỗi gắn ô target; liên tục không kỳ thi 400 như cũ; FT band như cũ; thêm em có Target', () => thu(() => {
@@ -534,6 +536,35 @@ export async function runPrKetPetTests(t: any) {
     assert(pc() === pcTruoc, `phân công lớp đã kết thúc đổi: ${pc()}`);
     assert(monLuot(cp1c) === 'listening_speaking,reading_writing', 'lượt đã ghi của lớp đã kết thúc bị tách');
     void kq;
+  }));
+
+  check('KP-7 · migrate KET-PET-4KN một lần: PET L+S · R+W → L · S · R · W; lượt có điểm / đề nghị dời giữ bộ gộp, lượt chỉ lịch tay đổi (chép tuần); GV môn tách = GV môn gộp; chạy lại không đổi', () => thu(() => {
+    const { lop, a, b, c } = dungCu();
+    const d1 = them(lop.id, 'KP7 Em D');
+    const cp1d = cps(d1)[0].id;
+    const tuanTay = week.ensurePeriod(addDays(week.mondayOf(TODAY), 7)).id;
+    conn.prepare(`UPDATE attempt_skills SET plan_source = 'manual', planned_period_id = ? WHERE attempt_id = ?`).run(tuanTay, cp1d);   // QL xếp tay, chưa điểm
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mig4.KHOA_PR_KET_PET_4KN);
+    const diemTruoc = all(`SELECT s.attempt_id, s.skill, s.raw_score FROM assessment_scores s JOIN assessment_attempts x ON x.id = s.attempt_id WHERE x.class_id = ? ORDER BY 1, 2`, lop.id);
+    const applied: string[] = [];
+    mig4.migratePrKetPet4Kn(conn, applied); xoaNho();
+    assert(monCt('PET') === 'listening,speaking,reading,writing' && applied.some((x) => /PET/.test(x)), `${monCt('PET')} · ${applied.join(' | ')}`);
+    assert(monLuot(cps(a)[0].id) === 'listening_speaking,reading_writing' && monLuot(cps(c)[0].id) === 'listening_speaking,reading_writing', 'lượt có điểm phải giữ bộ gộp');
+    assert(monLuot(cps(b)[0].id) === 'listening_speaking,reading_writing', 'lượt có đề nghị dời phải giữ');
+    const lichD = all('SELECT skill, plan_source, planned_period_id p FROM attempt_skills WHERE attempt_id = ? ORDER BY skill', cp1d);
+    assert(lichD.map((x) => x.skill).join() === 'listening,reading,speaking,writing' && lichD.every((x) => x.plan_source === 'manual' && x.p === tuanTay), `lượt lịch tay: ${JSON.stringify(lichD)}`);
+    const pc = (u: number) => all(`SELECT skill FROM teacher_assignments WHERE class_id = ? AND user_id = ? AND status = 'active' AND skill IS NOT NULL ORDER BY skill`, lop.id, u).map((r) => r.skill).join();
+    assert(pc(GV_LS).includes('listening') && pc(GV_LS).includes('speaking') && pc(GV_RW).includes('reading') && pc(GV_RW).includes('writing'), `phân công: ${pc(GV_LS)} / ${pc(GV_RW)}`);
+    assert(JSON.stringify(all(`SELECT s.attempt_id, s.skill, s.raw_score FROM assessment_scores s JOIN assessment_attempts x ON x.id = s.attempt_id WHERE x.class_id = ? ORDER BY 1, 2`, lop.id)) === JSON.stringify(diemTruoc), 'điểm bị đổi');
+    assert(one('SELECT 1 AS x FROM demo_config WHERE key = ?', mig4.KHOA_PR_KET_PET_4KN)?.x === 1, 'không ghi khoá');
+    const truoc = chup(lop.id);
+    const lai: string[] = [];
+    mig4.migratePrKetPet4Kn(conn, lai); xoaNho();
+    assert(!lai.length && chup(lop.id) === truoc, `chạy lại: ${lai.join(' | ')}`);
+    /* Quản trị gộp lại sau migrate → deploy sau không tách lại (khoá một lần). */
+    datMon('PET', ['listening_speaking', 'reading_writing']);
+    mig4.migratePrKetPet4Kn(conn, lai); xoaNho();
+    assert(monCt('PET') === 'listening_speaking,reading_writing' && !lai.length, 'khoá một lần không giữ');
   }));
 
   check('KP-6g · KQ thi thật KET / PET đọc số nguyên như Target ("150.0", "1e2" → 400); Các lộ trình trả số liệu kyThi cho web', () => thu(() => {

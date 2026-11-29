@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { addDaysIso, duongHoSoGv, ngay, type DongViecHan } from '@shared/domain/index.ts';
-import { t } from '@shared/i18n/index.ts';
+import { addDaysIso, duongHoSoGv, ngay, TAB_VIEC_HAN, TAB_VIEC_HAN_LABEL, type DongViecHan } from '@shared/domain/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { HangTab } from '../../ui/HangTab.tsx';
@@ -35,7 +35,8 @@ function gopBai(ds: readonly DongViecHan[]): Dong[] {
     if (!x) m.set(k, { d, n: 1 });
     else { x.n += 1; if ((d.treNgay ?? 0) > (x.d.treNgay ?? 0)) x.d = { ...x.d, treNgay: d.treNgay }; }
   }
-  return [...m.values()];
+  /* Chủ SP 29/11: việc xếp theo LOẠI VIỆC (Case · Bàn giao · Ý thức · Báo PH · Khác); bài chấm giữ thứ tự máy chủ (quá hạn lâu nhất trước). Sắp ổn định. */
+  return [...m.values()].sort((a, b) => TAB_VIEC_HAN.indexOf(a.d.tab) - TAB_VIEC_HAN.indexOf(b.d.tab));
 }
 
 function DongChiDoc({ d, n }: Dong) {
@@ -43,7 +44,7 @@ function DongChiDoc({ d, n }: Dong) {
   const bai = d.tab === 'cham';
   const cat = bai ? d.ten.indexOf(' · ') : -1;
   const dot = cat >= 0 ? d.ten.slice(0, cat) : null, mon = cat >= 0 ? d.ten.slice(cat + 3) : d.ten;
-  const phu = [dot, d.phu, d.chiNhanh, bai && n > 1 ? t('{n} bài', { n }) : null].filter((x): x is string => !!x);
+  const phu = [dot, !bai ? dich(TAB_VIEC_HAN_LABEL[d.tab]) : null, d.phu, d.chiNhanh, bai && n > 1 ? t('{n} bài', { n }) : null].filter((x): x is string => !!x);
   const em = n === 1 ? d.em : null;
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t px-4 py-2.5" style={{ borderColor: 'var(--line)' }}>

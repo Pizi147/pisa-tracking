@@ -271,6 +271,6 @@ export async function runPrOv15eTests(t: YThucTestKit) {
     /* Chủ SP 09/11: panel bảng số rộng 1040; cột ngắn co theo nội dung, cột tên / linh hoạt xuống dòng thay vì cắt; tab Đã làm không lặp loại việc khi chỉ một loại. */
     assert(/'sm:w-\[720px\] sm:max-w-full'/.test(doc('web/src/ui/KhungPanel.tsx')), 'panel bảng số một khung 720 (PANEL-GON v24, thay ~75 %)');
     assert(/className=("|\{[^}]*')pn-bang /.test(doc('web/src/ui/BangLuotPanel.tsx')) && /\.pn-bang \.bang \{ table-layout: auto; \}/.test(doc('web/src/index.css')), 'pn-bang: cột co theo nội dung');
-    assert(/!laBai && nhieuLoai/.test(doc('web/src/ui/BangLuotPanel.tsx')), 'Đã làm: không lặp loại việc');
+    assert(/loaiVc\(g\)\.chen/.test(doc('web/src/ui/BangLuotPanel.tsx')) && !/nhieuLoai/.test(doc('web/src/ui/BangLuotPanel.tsx')), 'Việc nhóm theo loại việc, không lặp loại ở dòng phụ');
   });
 }

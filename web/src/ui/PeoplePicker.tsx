@@ -4,6 +4,7 @@ import { api } from '../lib/api.ts';
 import { BaoOTrongNhan } from './ONgay.tsx';
 import { ToKhop } from './ToKhop.tsx';
 import { NoiTren } from './NoiTren.tsx';
+import { useBamNgoai } from './useBamNgoai.ts';
 import { useDienThoai } from './TheDong.tsx';
 import { buocDanhSach, chotChuGo, docChuoiGanDay, locNguoiChon, skillShort, themGanDay, xepGanDay, type MucGanDay, type NguoiChon } from '@shared/domain/index.ts';
 import { useSession } from '../lib/session.tsx';
@@ -383,6 +384,12 @@ export function ChonNguoi({
     setTerm('');
     if (coChuThayThe) setEditing(false);
   };
+  /* CRM 29/11 (5): đóng theo CÚ BẤM NGOÀI, không chỉ theo mất focus — bấm chỗ không lấy focus (thanh cuộn panel, phần tử chặn mousedown,
+     danh sách mở khi ô không có focus) thì ô gõ không blur, danh sách đứng mãi. Danh sách nổi là `[data-noi-tren]` (= "trong"). */
+  useBamNgoai(open && !manMo, () => {
+    if (document.activeElement === inputRef.current) inputRef.current?.blur();   // đi đúng đường rời ô của `onBlur` dưới (một lần)
+    else { roiO(); onBlur?.(); }
+  }, box);
 
   const nguoiLabel = nhom === 'giao_vien' ? t('giáo viên') : t('người');
   const gonLop = gon ? ' gon' : '';

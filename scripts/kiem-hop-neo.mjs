@@ -17,5 +17,8 @@ const s2 = fs.readFileSync(f2, 'utf8');
 const khung = s2.match(/export function khungCuonCuaO[\s\S]*?\r?\n}\r?\n/)?.[0] ?? '';
 if (!/position === 'fixed'\) return null/.test(khung)) loi.push(`${f2}: khungCuonCuaO không dừng ở phần tử position: fixed — hộp cuộn danh sách ngoài panel`);
 if (!/const m = khungCuonCuaO\(anchor\)/.test(s2)) loi.push(`${f2}: dat() không tìm khung cuộn qua khungCuonCuaO`);
+// CRM 29/11 (5): ô chọn có tìm không đóng khi bấm ra chỗ không lấy focus — `ChonNguoi` chỉ đóng theo blur. Phải đi qua `useBamNgoai` như mọi hộp nổi.
+const f3 = 'web/src/ui/PeoplePicker.tsx';
+if (!/useBamNgoai\(open && !manMo,/.test(fs.readFileSync(f3, 'utf8'))) loi.push(`${f3}: ChonNguoi không đóng bằng useBamNgoai — bấm chỗ không lấy focus thì danh sách đứng mãi`);
 if (loi.length) { console.error(`kiem-hop-neo: ${f}\n - ${loi.join('\n - ')}`); process.exit(1); }
 console.log('kiem-hop-neo: ok');

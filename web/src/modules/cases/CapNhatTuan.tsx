@@ -281,11 +281,10 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
     const lb = !sua && !duKien.trim() ? t('Nhập số buổi dự kiến') : duKien.trim() ? kiemSoBuoiKy('0', duKien) : null;
     if (lb) loi.push({ khoa: 'so-buoi-du-kien', nhan: t('Số buổi dự kiến'), lyDo: lb });
   }
-  /* TU3, TU6: mỗi dòng — Tutor + Nội dung (≥ 8 ký tự); nhiều dòng: số buổi từng dòng ≥ 1, tổng = a (câu ở ô đã học, viền đỏ ô dòng). 3 nút tuỳ chọn (TU5). */
+  /* TU3, TU6: mỗi dòng — Tutor (tuỳ chọn, CRM 29/11) + Nội dung (≥ 8 ký tự); nhiều dòng: số buổi từng dòng ≥ 1, tổng = a (câu ở ô đã học, viền đỏ ô dòng). 3 nút tuỳ chọn (TU5). */
   if (coDong) {
     buoi.forEach((x, i) => {
       if (nhieuDong && !(x.soBuoi && x.soBuoi >= 1)) loi.push({ khoa: `buoi-${i}-so`, nhan: t('Số buổi dòng {n}', { n: i + 1 }), lyDo: t('Từ 1 buổi') });
-      if (!x.tutor.trim()) loi.push({ khoa: `buoi-${i}-tutor`, nhan: nhieuDong ? t('Tutor dòng {n}', { n: i + 1 }) : t('Tutor'), lyDo: t('Chọn hoặc gõ tên tutor') });
     });
     /* S2 (từ rà #1875, cùng luật máy chủ `chuCu`): SỬA lần ghi cũ — Nội dung cũ giữ nguyên (trước luật ≥ 8 ký tự) không bị chặn; dòng mới / chữ đã sửa vẫn kiểm. */
     const chuCu = new Set(sua ? (g?.buoi ?? []).map((x) => x.nhanXet.trim()).filter(Boolean) : []);

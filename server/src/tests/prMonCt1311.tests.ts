@@ -132,23 +132,17 @@ export async function runPrMonCt1311Tests(t: any) {
     assert(e === null, `gửi lại bức tranh có môn cũ: ${e?.status} ${e?.message}`);
   }));
 
-  check('MC-6 · dữ liệu P13 cũ: PET 4 môn, lượt đã ghi L+S / R+W (không bản chụp) → đổi PET về L+S · R+W: lượt theo bộ mới, không chụp 4 môn; đổi lại 4 môn → chụp đúng bộ gộp', () => thu(() => {
-    const dat = (mon: string[]) => {
-      conn.prepare("DELETE FROM programme_skills WHERE programme_code = 'PET'").run();
-      mon.forEach((k, i) => conn.prepare("INSERT INTO programme_skills (programme_code, skill, seq) VALUES ('PET', ?, ?)").run(k, i));
-      xoaNho();
-    };
+  check('MC-6 · PET 4 môn (KET-PET-4KN), lượt đã ghi L · S · R · W → Quản trị gộp L+S · R+W: lượt giữ bộ 4 môn (chụp), kết quả không đổi; tách lại 4 môn → bỏ chụp', () => thu(() => {
+    const BON = ['listening', 'speaking', 'reading', 'writing'];
     const id = one(`SELECT a.id FROM assessment_attempts a JOIN classes c ON c.id = a.class_id WHERE c.code = 'MB PET 01' AND a.status != 'cancelled'
-      AND EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.skill = 'reading_writing' AND s.raw_score IS NOT NULL) ORDER BY a.id LIMIT 1`)?.id;
-    assert(id, 'cần lượt PET có điểm R+W');
+      AND EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.skill = 'reading' AND s.raw_score IS NOT NULL) ORDER BY a.id LIMIT 1`)?.id;
+    assert(id, 'cần lượt PET có điểm R');
     const kq = JSON.stringify(regular.regularResultOf(id));
-    dat(['listening', 'reading', 'writing', 'speaking']);   // như bản chính sau P13 (lượt gộp cũ, không bản chụp)
-    assert(JSON.stringify(regular.regularResultOf(id)) === kq, 'P13: lượt gộp cũ đọc sai');
     voiXacNhan(() => luu('PET', ['listening_speaking', 'reading_writing'])); xoaNho();
-    assert(one('SELECT bo_mon FROM assessment_attempts WHERE id = ?', id).bo_mon === null && JSON.stringify(regular.regularResultOf(id)) === kq, 'lượt gộp cũ bị chụp 4 môn');
-    voiXacNhan(() => luu('PET', ['listening', 'reading', 'writing', 'speaking'])); xoaNho();
-    assert(one('SELECT bo_mon FROM assessment_attempts WHERE id = ?', id).bo_mon === JSON.stringify(['listening_speaking', 'reading_writing']), 'chụp sai bộ');
-    assert(JSON.stringify(regular.regularResultOf(id)) === kq, 'kết quả đổi sau khi tách');
+    assert(one('SELECT bo_mon FROM assessment_attempts WHERE id = ?', id).bo_mon === JSON.stringify(BON), 'chụp sai bộ');
+    assert(JSON.stringify(regular.regularResultOf(id)) === kq, 'kết quả đổi sau khi gộp');
+    voiXacNhan(() => luu('PET', BON)); xoaNho();
+    assert(one('SELECT bo_mon FROM assessment_attempts WHERE id = ?', id).bo_mon === null && JSON.stringify(regular.regularResultOf(id)) === kq, 'tách lại: chụp còn / kết quả đổi');
   }));
 
   check('MC-7 · PR 2: đổi môn BE gốc → bàn giao chuyển lớp, Góp ý tuần, nguồn web (Tổng quan, Kế hoạch Test, Ghi vi phạm, Cuối khoá) ra đúng môn mới; không còn theo mẫu', () => thu(() => {

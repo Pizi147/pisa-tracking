@@ -40,15 +40,15 @@ const soNho = (s: string | undefined): number | null => (s && /^\d{1,2}$/.test(s
 const duTutor = (v: GiaTri, goc = ''): boolean => {
   const a = soNho(v.a), b = soNho(v.b), n = v.note.trim().length;
   if (!v.outcome || a === null || a > 60 || b === null || b < 1 || b > 60) return false;
-  return a === 0 || (!!v.tu?.tutor.trim() && n >= CHU_TOI_THIEU_CASE && (n <= TRAN_NOI_DUNG_TUTOR || v.note.trim() === goc));
+  return a === 0 || (n >= CHU_TOI_THIEU_CASE && (n <= TRAN_NOI_DUNG_TUTOR || v.note.trim() === goc));
 };
 const thieuTutor = (v: GiaTri, goc = ''): string[] => {
   const a = soNho(v.a), b = soNho(v.b), n = v.note.trim().length;
   return [!v.outcome && t('Thiếu tiến triển'), (a === null || a > 60) && t('Thiếu số buổi đã học'), (b === null || b < 1 || b > 60) && t('Thiếu số buổi dự kiến'),
-    a !== null && a >= 1 && !v.tu?.tutor.trim() && t('Thiếu Tutor'), a !== null && a >= 1 && n < CHU_TOI_THIEU_CASE && t('Nhận xét ≥ {n} ký tự', { n: CHU_TOI_THIEU_CASE }), n > TRAN_NOI_DUNG_TUTOR && v.note.trim() !== goc && t('Tối đa {n} ký tự', { n: TRAN_NOI_DUNG_TUTOR })].filter((x): x is string => !!x);
+a !== null && a >= 1 && n < CHU_TOI_THIEU_CASE && t('Nhận xét ≥ {n} ký tự', { n: CHU_TOI_THIEU_CASE }), n > TRAN_NOI_DUNG_TUTOR && v.note.trim() !== goc && t('Tối đa {n} ký tự', { n: TRAN_NOI_DUNG_TUTOR })].filter((x): x is string => !!x);
 };
 /** Phần Tutor của thân gửi: lưu chốt (`soBuoi` = a, đúng một dòng khi a ≥ 1) · nháp (chỉ phần có chữ). */
-const thanTutorChot = (v: GiaTri) => { const a = Number(v.a); return { soBuoi: a, buoiDuKien: Number(v.b), buoi: a > 0 ? [{ tutorId: v.tu?.tutorId ?? null, gvId: v.tu?.gvId ?? null, tutor: v.tu!.tutor.trim(), nhanXet: v.note.trim(), soBuoi: a }] : [] }; };
+const thanTutorChot = (v: GiaTri) => { const a = Number(v.a); return { soBuoi: a, buoiDuKien: Number(v.b), buoi: a > 0 ? [{ tutorId: v.tu?.tutorId ?? null, gvId: v.tu?.gvId ?? null, tutor: (v.tu?.tutor ?? '').trim(), nhanXet: v.note.trim(), soBuoi: a }] : [] }; };
 const thanTutorNhap = (v: GiaTri) => ({ soBuoi: soNho(v.a), buoiDuKien: soNho(v.b), buoi: v.tu?.tutor.trim() || v.note.trim() ? [{ tutorId: v.tu?.tutorId ?? null, gvId: v.tu?.gvId ?? null, tutor: (v.tu?.tutor ?? '').trim(), nhanXet: v.note.trim(), soBuoi: null }] : [] });
 /** `xungDot`: phiên khác vừa lưu nháp khác (409 `nhapMoi`) — bản mới đã nhận làm bản gốc; dòng chọn "Lưu bản của tôi" (đè có chủ ý) hoặc "Dùng bản mới". */
 type Loi = { chu: string; thuLai: boolean; kieu: 'chot' | 'nhap'; xungDot?: boolean };
@@ -373,7 +373,7 @@ function DongLuoi({ em, pa, tt, v, daLuu, loi, nhap, tutor, coCotTutor, thieu, k
   const nguoiTutor: NguoiChon | null = !ten ? null : v.tu?.tutorId || v.tu?.gvId ? { kieu: 'tai_khoan', id: v.tu!.tutorId ?? -(v.tu!.gvId as number), ten, ...(v.tu!.phu ? { phu: v.tu!.phu } : {}) } : { kieu: 'ngoai', ten, phu: t('tên gõ tay') };
   const oTutor = (
     <ChonNguoi nhom="nhan_vien" tutor={{ paId: em.paId!, chi: true }} choToi={false} value={nguoiTutor} ariaLabel={t('Tutor · {ten}', { ten: em.studentName })} placeholder={t('Tìm GV, tutor…')}
-      invalid={tt === 'thieu' && a !== null && a >= 1 && !ten} disabled={dang}
+      xBo disabled={dang}
       onChange={(nv, tg) => datO(tg?.loai === 'gv' && tg.gvId ? { tu: { gvId: tg.gvId, tutorId: null, tutor: tg.ten, phu: ['GV', tg.noiDay].filter(Boolean).join(' · ') } }
         : nv?.kieu === 'tai_khoan' ? { tu: { tutorId: nv.id, gvId: null, tutor: nv.ten, phu: tg ? ['Tutor', tg.noiDay, tg.kyNang.split(',').join(', ')].filter(Boolean).join(' · ') : undefined } }
           : { tu: nv && nv.kieu === 'ngoai' ? { tutorId: null, gvId: null, tutor: nv.ten } : undefined })} />

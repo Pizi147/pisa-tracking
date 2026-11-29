@@ -105,7 +105,7 @@ export function chonTutor(p: Principal, o: { q?: string; paId?: number | null; g
     /* Rà #1862 · #1872 P2-15: dòng danh bạ của GV không còn hợp lệ (cùng `laNguoiHopLe` lúc lưu) không điền sẵn — lưu dưới tên đó sẽ bị chặn. Tên = tên tài khoản (T3). */
     const t = b?.tutor_id ? hang.find((r) => r.id === b.tutor_id && (r.user_id == null || laNguoiHopLe(r.user_id, 'giao_vien'))) : null;
     if (t) dienSan = { tutorId: t.id, ten: t.ten, hinhThuc: hinhThucTuSuy({ noiDayBranchId: t.noi_day_branch_id, chiOnline: t.chi_online }, cnLop) };
-    else if (b && !b.tutor_id) dienSan = { tutorId: null, ten: b.tutor_ten, hinhThuc: null };
+    else if (b && !b.tutor_id && b.tutor_ten) dienSan = { tutorId: null, ten: b.tutor_ten, hinhThuc: null };
   }
   return { ds, dienSan, nhomGoiY };
 }

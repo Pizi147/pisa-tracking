@@ -29,6 +29,11 @@ const DA_GHI = `(EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = 
   OR EXISTS (SELECT 1 FROM ket_qua_huy h WHERE h.attempt_id = a.id AND h.khoi_phuc_luc IS NULL)
   OR (a.status != 'cancelled' AND (EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND (k.plan_source != 'auto' OR k.sit_status != 'scheduled'))
       OR EXISTS (SELECT 1 FROM skill_move_requests r WHERE r.attempt_id = a.id AND r.status = 'pending'))))`;
+/** KET-PET-4KN (`lichTayDoiTheo`): điểm / bản huỷ chờ khôi phục / đề nghị dời đang chờ giữ bộ cũ — lịch tay đổi theo bộ mới (dòng môn tách chép tuần, phạm vi của môn gộp). */
+const DA_GHI_DIEM = `(EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id)
+  OR EXISTS (SELECT 1 FROM ket_qua_huy h WHERE h.attempt_id = a.id AND h.khoi_phuc_luc IS NULL)
+  OR EXISTS (SELECT 1 FROM skill_move_requests r WHERE r.attempt_id = a.id AND r.status = 'pending'))`;
+type TuyChon = { lichTayDoiTheo?: boolean };
 
 export type KeHoachDoiMon = {
   cu: string[]; moi: string[];
@@ -60,12 +65,12 @@ function gvCua(k: string, cu: readonly string[], gv: Map<string, number[]>): num
   return g ? mot(g) : null;
 }
 
-function chiTiet(conn: any, code: string, moi: readonly string[]): ChiTiet {
+function chiTiet(conn: any, code: string, moi: readonly string[], tc: TuyChon = {}): ChiTiet {
   const cu = (conn.prepare('SELECT skill FROM programme_skills WHERE programme_code = ? ORDER BY seq, skill').all(code) as any[]).map((r) => r.skill as string);
   const lop = conn.prepare(`SELECT id, code, status FROM classes WHERE programme_code = ?`).all(code) as any[];
   const dangChay = lop.filter((l) => l.status === 'active');
   const luot = conn.prepare(
-    `SELECT a.id, a.bo_mon, a.class_id, a.status, ${DA_GHI} AS da_ghi,
+    `SELECT a.id, a.bo_mon, a.class_id, a.status, ${tc.lichTayDoiTheo ? DA_GHI_DIEM : DA_GHI} AS da_ghi,
             (SELECT group_concat(skill) FROM (SELECT skill FROM attempt_skills WHERE attempt_id = a.id UNION SELECT skill FROM assessment_scores WHERE attempt_id = a.id)) AS mon_ghi
        FROM assessment_attempts a
       WHERE a.class_id IN (SELECT id FROM classes WHERE programme_code = ?) ORDER BY a.id`,
@@ -105,8 +110,8 @@ export function keHoachDoiMon(conn: any, code: string, moi: readonly string[]): 
  * Ghi đổi môn (trong `tx` của nơi gọi). `p` = người đổi (migrate: principal hệ thống, `userId` null). Trả kế hoạch đã áp + số lượt giữ bộ cũ.
  * Bộ mới trùng bộ cũ (kể cả thứ tự) → không làm gì.
  */
-export function apDoiMon(conn: any, p: Principal, code: string, moi: readonly string[], ngay: string): KeHoachDoiMon & { luotGiu: number } | null {
-  const k = chiTiet(conn, code, moi);
+export function apDoiMon(conn: any, p: Principal, code: string, moi: readonly string[], ngay: string, tc: TuyChon = {}): KeHoachDoiMon & { luotGiu: number } | null {
+  const k = chiTiet(conn, code, moi, tc);
   if (cungBo(k.cu, moi)) return null;
   clearScoringModeCache();
   conn.prepare('DELETE FROM programme_skills WHERE programme_code = ?').run(code);
