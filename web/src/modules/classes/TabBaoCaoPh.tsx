@@ -900,9 +900,9 @@ function HangThang({ ten, muc, san, dotTruoc, onChon }: { ten: string; muc: MucB
   const id = useRef(`tc-${Math.random().toString(36).slice(2)}`).current;
   return (
     <div className="grid items-center gap-x-3.5 gap-y-2 border-t py-2 first-of-type:border-t-0 sm:grid-cols-[minmax(0,1fr)_auto]" style={{ borderColor: 'var(--line)' }}>
-      {/* BC-PH-KY-NANG (chủ SP 28/11): mức không bắt buộc — ô chưa chọn nhắc "nên chọn" (vàng nhẹ, không đỏ, không chặn lưu). */}
-      <span id={id} className="text-sm leading-[1.45] text-slate-100">{!muc && <span aria-hidden className="mr-1.5 align-[2px] text-[12px] leading-none text-soon">●</span>}{ten}
-        {!muc && <span className="ml-1.5 whitespace-nowrap text-[12px] font-medium text-soon">{t('nên chọn')}</span>}</span>
+      {/* BC-PH-KY-NANG (chủ SP 28/11 "không cần chữ 'nên chọn', có dấu vàng ở đầu là được"): mức không bắt buộc — ô chưa chọn chỉ có chấm vàng đầu dòng
+          (nhãn đọc màn hình + title "nên chọn", không chỉ bằng màu); không đỏ, không chặn lưu. */}
+      <span id={id} className="text-sm leading-[1.45] text-slate-100">{!muc && <span role="img" aria-label={t('nên chọn')} title={t('nên chọn')} className="mr-1.5 align-[2px] text-[12px] leading-none text-soon">●</span>}{ten}</span>
       <span ref={ref} role="radiogroup" aria-labelledby={id} onKeyDown={phim} className={`thang-bc${muc ? '' : ' trong'}`}>
         {MUC_BC.map((m, k) => {
           const on = muc === m;
@@ -919,7 +919,7 @@ function HangThang({ ten, muc, san, dotTruoc, onChon }: { ten: string; muc: MucB
 
 /** Dòng Điểm: "✓ 6.5 · MT4 · W3 NOV · Sửa"; đã sửa: "✗ 6.0 · đã sửa · gốc 6.5 · Về điểm gốc"; ô sửa tại chỗ (Enter / rời ô lưu, sai thì viền đỏ, không lưu). */
 /** BCPH-PDF: FT sửa được thành CHỮ tự do ("6.5 - 7.0", như mẫu PDF) — in nguyên chữ, không tô ✓ / ✗; chữ số vẫn kiểm band. */
-/** BC-PH-KY-NANG (chủ SP 28/11 "lựa chọn không ghi / để lại điểm"): ô tick "Ghi vào báo cáo" ở mép phải dòng Điểm — bỏ tick thì tệp xuất để trống ô điểm em này. */
+/** BC-PH-KY-NANG (chủ SP 28/11 "lựa chọn không ghi / để lại điểm"): ô tick "Ghi điểm vào báo cáo" ở mép phải dòng Điểm — bỏ tick thì tệp xuất để trống ô điểm em này. */
 function DongDiem({ goc, thang, diemSua, homNay, onDoi, boDiem, onBoDiem }: {
   goc: DiemGocBc | null; thang: boolean; diemSua: number | string | null; homNay: string; onDoi: (v: number | string | null) => void; boDiem: boolean; onBoDiem: (v: boolean) => void;
 }) {
@@ -962,7 +962,7 @@ function DongDiem({ goc, thang, diemSua, homNay, onDoi, boDiem, onBoDiem }: {
         ? <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => onDoi(null)}>{t('Về điểm gốc')}</button>
         : <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => { setChu(laChu ? diemSua as string : so == null ? '' : chuSo(so)); setSua(true); }}>{t('Sửa')}</button>)}
       <label className="ml-auto inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-[13px] text-slate-300 sm:min-h-0">
-        <input type="checkbox" className="h-4 w-4" checked={!boDiem} onChange={(ev) => onBoDiem(!ev.target.checked)} />{t('Ghi vào báo cáo')}
+        <input type="checkbox" className="h-4 w-4" checked={!boDiem} onChange={(ev) => onBoDiem(!ev.target.checked)} />{t('Ghi điểm vào báo cáo')}
       </label>
     </div>
   );
@@ -1010,7 +1010,7 @@ function PanelDocBc({ lopId, lopMa, dot, phan, gv, emId, vietHo, onVietHo, onDon
             {tc.length > 0 && hang(t('Tiêu chí'), (
               <div className="space-y-0.5">
                 {chon.map((x) => <div key={x.khoa}>{chuBc(x)} <b>{nhanMucBc(b!.muc[x.khoa])}</b></div>)}
-                {chon.length < tc.length && <div className="text-soon">{t('{n} tiêu chí chưa chọn · nên chọn', { n: tc.length - chon.length })}</div>}
+                {chon.length < tc.length && <div className="text-slate-400"><span role="img" aria-label={t('nên chọn')} title={t('nên chọn')} className="mr-1.5 text-[12px] text-soon">●</span>{t('{n} tiêu chí chưa chọn', { n: tc.length - chon.length })}</div>}
               </div>
             ))}
             {hang(nhanOChu(phan), b?.chu.trim() ? <span className="whitespace-pre-wrap break-words">{b.chu}</span> : <span className="text-slate-400">{t('Chưa viết')}</span>)}
