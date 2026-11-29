@@ -1466,6 +1466,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
   /* PR-B (30/10): chụp lại GVBM toi · QL / QT tat-ca · QT tat-ca cn · GVS toi — đổi CÓ CHỦ Ý (luật chủ SP 30/10 "Cùng GV · không cần bàn giao"): seed kịch bản 6
      MB FOU 23 → lớp đích cùng GV mọi môn, nên mất các việc "Bàn giao môn …" của GVBM và chữ "chờ môn …" ở việc GVCN. So JSON origin/main ↔ nhánh: lệch CHỈ các dòng đó. */
   const ANH: Record<string, string> = {
+    /* N81 (30/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý: việc quá hạn > 30 ngày thôi hiện (`quaHan30`). Đã kiểm: gọi lại với `kemQuaHan30: true` → cả 11 băm trùng ảnh cũ. Trước: QT tat-ca a2c98580a36308c5 */
     /* AUDIT-1611 P1-02 / P1-03 (16/11): chụp lại 8 băm (QL / QT toi, ADMIN giữ) — đổi CÓ CHỦ Ý: dòng gộp Nhập điểm mang TỔNG `soBai` / `baiQuaHan` của lớp con
        (trước: số của việc đầu), `viecCuaNguoi` thêm `cuaGv`. Đã kiểm: đảo ngược ba trường đó (soBai / baiQuaHan = việc đầu của dòng, bỏ cuaGv) trước khi băm →
        cả 11 băm trùng ảnh cũ. Trước: GVCN toi a97ea30c5dded10a, GVBM toi 8c05c3e43fd827f4, GVCN_THUONG toi a97ea30c5dded10a, QL tat-ca 619c2dd041fb9ab6,
@@ -1623,7 +1624,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
        ("đã thi 15/08/2026", "Đã thi 05/09/2026"). Đã kiểm: bỏ "/2026" khỏi mọi ngày trong JSON (trừ "· thi dd/mm/yyyy" của `examPlanOf` vốn đã có năm) →
        băm trùng ảnh cũ. 10 băm khác giữ. Trước: QT tat-ca dc1d7094099dce13 */
-    'GVCN_THUONG toi': '443d93ad2f57d486', 'ADMIN toi': '55b7510462572732', 'QL tat-ca': 'a5ddc03755bb6365', 'QT tat-ca': 'a2c98580a36308c5',
+    'GVCN_THUONG toi': '443d93ad2f57d486', 'ADMIN toi': '55b7510462572732', 'QL tat-ca': 'a5ddc03755bb6365', 'QT tat-ca': 'aff328f281df7a33',
     'QT tat-ca cn': '8dbaff8030fb4b90', 'QL gvcn': '23c08bc903d6eb33', 'GVS toi': '204bfff0241a33aa',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
