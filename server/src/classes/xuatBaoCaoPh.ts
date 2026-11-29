@@ -161,7 +161,8 @@ function dungNoiDung(viec: readonly Viec[]): NoiDung[] {
   for (const [k, ds] of theoNhom) {
     const m = new Map<string, Map<number, DiemGocBc>>();
     const em = [...new Set(ds.flatMap((v) => v.em.map((e) => e.id)))];
-    for (const p of ds[0].bo) if (p.coDiem) m.set(p.khoa, diemGoc(ds[0].c, ds[0].d, p.khoa, em));
+    /* xuất không điểm cả nhóm → không đọc điểm gốc (PTA rà #2335: đỡ compute) */
+    if (!ds.every((v) => v.khongDiem)) for (const p of ds[0].bo) if (p.coDiem) m.set(p.khoa, diemGoc(ds[0].c, ds[0].d, p.khoa, em));
     goc.set(k, m);
   }
   return viec.map((v) => noiDung(v.bo, v.em, ghi.get(v.d.ma) ?? new Map(), gvLuc(v), v.khongDiem ? new Map() : goc.get(nhomGoc(v)) ?? new Map(), v.khongDiem));

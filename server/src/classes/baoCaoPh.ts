@@ -173,7 +173,7 @@ export const emBoDot = (r: { bo?: string | null }, d: Pick<DotBc, 'ma'>): boolea
  * ponytail: đổi môn TRONG cùng một lộ trình (không lưu lịch sử môn) thì đợt cũ đọc theo môn mới — cần lịch sử môn mới sửa được (Việc để sau).
  */
 export const COT_MON_EM = (e: string) => `(SELECT group_concat(lc.seq || '#' || COALESCE(substr(lc.started_at, 1, 10), '') || '#' || COALESCE(lc.mon_dang_ky, ''), '|')
-  FROM learning_cycles lc WHERE lc.student_id = ${e}.student_id AND lc.route IS NOT NULL)`;
+  FROM learning_cycles lc WHERE lc.student_id = ${e}.student_id AND lc.route IS NOT NULL AND lc.status <> 'abandoned')`;   // PTA rà #2335: lộ trình bỏ dở không tính
 /** Môn của lộ trình FT có seq lớn nhất đã bắt đầu tới mốc đợt (hạn; đợt còn mở: hôm nay). Không lộ trình nào → null (đủ môn). */
 export function monCuaDot(raw: string | null | undefined, d: Pick<DotBc, 'han'>, homNay: string): string | null {
   if (!raw) return null;
@@ -530,24 +530,35 @@ export function boEmBaoCaoPh(p: Principal, classId: number, body: any) {
   const theoId = new Map(emDot.map((e) => [e.id, e]));
   if (sids.some((x) => !theoId.has(x!))) throw notFound('Học viên không có trong đợt báo cáo này');   // em lớp khác (kể cả id thật) qua id lớp mình
   const ke = (e: EmDot): 'em' | QuyetKyNang | null => (e.bo ? 'em' : e.quyet);
-  const dich_ = khoiPhuc ? null : phan ?? 'em';
-  const doi = sids.map((x) => theoId.get(x!)!).filter((e) => JSON.stringify(ke(e)) !== JSON.stringify(dich_));
+  /* Đích TỪNG em (PTA rà #2335 P2-3): "Cần" chỉ ghi cho kỹ năng em đó thật sự không học; em không có gì áp được (vd chỉ bấm "Cần W1" mà em học W1) → GIỮ quyết định cũ. */
+  const dichCua = (e: EmDot): 'em' | QuyetKyNang | null => {
+    if (khoiPhuc) return null;
+    if (!phan) return 'em';
+    const q = { bo: phan.bo, can: phan.can.filter((k) => e.khongHoc.includes(k)) };
+    return q.bo.length || q.can.length ? q : ke(e);
+  };
+  const doi = sids.map((x) => theoId.get(x!)!).filter((e) => JSON.stringify(ke(e)) !== JSON.stringify(dichCua(e)));
   if (!doi.length) return { doi: [] as number[], truoc: {} };
   const luc = nowIso();
-  const ids = JSON.stringify(doi.map((e) => e.id));
+  const xoa = doi.filter((e) => dichCua(e) === null), ghi = doi.filter((e) => dichCua(e) !== null);
   const nganKy = (ds: string[]) => ds.map((k) => d0.bo.find((x) => x.khoa === k)!.ngan).join(' · ');
-  const ngan = phan && [phan.bo.length ? `Không cần ${nganKy(phan.bo)}` : '', phan.can.length ? `Cần ${nganKy(phan.can)}` : ''].filter(Boolean).join(' · ');
+  const nganQ = (q: QuyetKyNang) => [q.bo.length ? `Không cần ${nganKy(q.bo)}` : '', q.can.length ? `Cần ${nganKy(q.can)}` : ''].filter(Boolean).join(' · ');
   tx(() => {
-    if (khoiPhuc) db().prepare(`DELETE FROM bao_cao_ph_bo_em WHERE class_id = ? AND dot = ? AND student_id IN (${DS_JSON})`).run(classId, d.ma, ids);
-    else {
-      chenNhieuDong('INSERT INTO bao_cao_ph_bo_em (student_id, dot, class_id, nguoi, luc, phan)', doi.map((e) => [e.id, d.ma, classId, p.userId, luc, phan && JSON.stringify(phan)]),
-        ' ON CONFLICT (student_id, class_id, dot) DO UPDATE SET nguoi = excluded.nguoi, luc = excluded.luc, phan = excluded.phan');
+    if (xoa.length) db().prepare(`DELETE FROM bao_cao_ph_bo_em WHERE class_id = ? AND dot = ? AND student_id IN (${DS_JSON})`).run(classId, d.ma, JSON.stringify(xoa.map((e) => e.id)));
+    if (ghi.length) {
+      chenNhieuDong('INSERT INTO bao_cao_ph_bo_em (student_id, dot, class_id, nguoi, luc, phan)', ghi.map((e) => {
+        const q = dichCua(e);
+        return [e.id, d.ma, classId, p.userId, luc, q === 'em' ? null : JSON.stringify(q)];
+      }), ' ON CONFLICT (student_id, class_id, dot) DO UPDATE SET nguoi = excluded.nguoi, luc = excluded.luc, phan = excluded.phan');
     }
-    writeAuditLo(doi.map((e) => ({ actorUserId: p.userId, action: khoiPhuc ? 'bao_cao_ph.bo_em_khoi_phuc' : phan ? 'bao_cao_ph.bo_phan' : 'bao_cao_ph.bo_em', entityType: 'student',
-      entityId: e.id, entityLabel: c.code, after: { dot: d.ma, nhan: nhanDotBc(d, homNay), ...(ngan ? { phan: ngan } : {}) } })));
+    writeAuditLo(doi.map((e) => {
+      const q = dichCua(e);
+      return { actorUserId: p.userId, action: q === null ? 'bao_cao_ph.bo_em_khoi_phuc' : q === 'em' ? 'bao_cao_ph.bo_em' : 'bao_cao_ph.bo_phan', entityType: 'student',
+        entityId: e.id, entityLabel: c.code, after: { dot: d.ma, nhan: nhanDotBc(d, homNay), ...(q && q !== 'em' ? { phan: nganQ(q) } : {}) } };
+    }));
   });
   /* Bỏ (cả em / kỹ năng) có thể làm lớp đủ → tin Admin; đọc lại em đợt này theo quyết định mới (một câu). */
-  if (!khoiPhuc) baoAdminLopDu(c, d, d0.bo, emCuaDot(c, d0.bo, d, homNay), homNay);
+  if (ghi.length) baoAdminLopDu(c, d, d0.bo, emCuaDot(c, d0.bo, d, homNay), homNay);
   return { doi: doi.map((e) => e.id), truoc: Object.fromEntries(doi.map((e) => [e.id, ke(e)])), luc };
 }
 

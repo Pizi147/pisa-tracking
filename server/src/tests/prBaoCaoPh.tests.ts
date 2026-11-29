@@ -768,8 +768,14 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     let ma403c = 0;
     try { bc.boEmBaoCaoPh(P.lrTeacher, lop, { dot: ma, studentIds: [e0.id], can: ['writing1'] }); } catch (err: any) { ma403c = err?.status ?? -1; }
     assert(ma403c === 403, 'GV ghi đè → 403');
-    const gd = bc.boEmBaoCaoPh(P.mbManager, lop, { dot: ma, studentIds: [e0.id], can: ['writing1'] });
-    assert(gd.truoc[e0.id] === null, 'truoc ghi đè = chưa quyết');
+    /* chọn cả e0 (không học W) lẫn e1 (học đủ) bấm "Cần W1" → chỉ e0 được ghi, e1 không đổi / không nhật ký (PTA rà #2335 P2-3) */
+    const nk1 = () => (conn.prepare("SELECT COUNT(*) n FROM audit_logs WHERE action LIKE 'bao_cao_ph.bo_%' AND entity_id = ?").get(e1.id) as any).n;
+    const nkTruoc = nk1();
+    const e1Truoc = JSON.stringify(bc.trangBaoCaoPh(P.mbManager, lop, ma).em.find((e: any) => e.id === e1.id).khong);
+    const gd = bc.boEmBaoCaoPh(P.mbManager, lop, { dot: ma, studentIds: [e0.id, e1.id], can: ['writing1'] });
+    assert(gd.truoc[e0.id] === null && !gd.doi.includes(e1.id) && nk1() === nkTruoc, 'chỉ em không học W1 đổi: ' + JSON.stringify(gd));
+    xoaNho();
+    assert(JSON.stringify(bc.trangBaoCaoPh(P.mbManager, lop, ma).em.find((e: any) => e.id === e1.id).khong) === e1Truoc, 'e1 giữ quyết định cũ');
     xoaNho();
     const g0 = bc.trangBaoCaoPh(P.mbManager, lop, ma).em.find((e: any) => e.id === e0.id);
     assert(!g0.khong.writing1 && g0.khong.writing2 === 'khong_hoc' && g0.ghiDe.join() === 'writing1' && g0.khongHoc.includes('writing1'), 'tab: W1 cần, W2 vẫn Không học: ' + JSON.stringify(g0));
