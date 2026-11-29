@@ -15,6 +15,8 @@ import { CHUONG_TRINH_LIEN_TUC_CO_SAN } from '../../../shared/domain/index.ts';
 export const KHOA_PR_MON_CT_1311 = 'pr_mon_ct_1311_at';
 export const NGUON_PR_MON_CT_1311 = 'migrate prMonCt1311';
 const BON = ['listening', 'reading', 'writing', 'speaking'];
+/** Đích lịch sử của migrate này (13/11) — mặc định hiện hành đã đổi lại 4 môn (KET-PET-4KN, `prKetPet4Kn` chạy sau). */
+const HAI = ['listening_speaking', 'reading_writing'];
 
 /** Bước 1 — TRƯỚC mọi bước đọc bộ môn của lượt. */
 export function themCotPrMonCt1311(conn: any, applied: string[]) {
@@ -33,8 +35,8 @@ export function migratePrMonCt1311(conn: any, applied: string[]) {
       const cu = (conn.prepare('SELECT skill FROM programme_skills WHERE programme_code = ? ORDER BY seq, skill').all(c.code) as any[]).map((r) => r.skill as string);
       if (cu.length !== BON.length || BON.some((k) => !cu.includes(k))) continue;
       const kq = voiNguon(NGUON_PR_MON_CT_1311, () => {
-        const r = apDoiMon(conn, { userId: null } as any, c.code, c.skills, demoToday());
-        writeAudit({ actorUserId: null, action: 'programme_updated', entityType: 'programmes', entityLabel: c.code, before: { mon: cu }, after: { mon: c.skills } });
+        const r = apDoiMon(conn, { userId: null } as any, c.code, HAI, demoToday());
+        writeAudit({ actorUserId: null, action: 'programme_updated', entityType: 'programmes', entityLabel: c.code, before: { mon: cu }, after: { mon: HAI } });
         return r;
       });
       if (kq) applied.push(`MON-CT-1311: ${c.code} — môn L · R · W · S → L+S, R+W; ${kq.lopDangChay} lớp đang học · ${kq.luotDoi} bài Test chưa ghi đổi môn · ${kq.luotGiu} bài đã ghi giữ bộ cũ · ${kq.lopChonLaiGv} lớp cần chọn lại GV.`);
