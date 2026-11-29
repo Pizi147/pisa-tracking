@@ -240,7 +240,7 @@ function DongVp({ x, dau, mo, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap, onTr
           {/* NHẸ HƠN PR-2b (v23 `.vpd-ct`, góp ý chủ SP 22/11 ý 1 + 4): Nhóm · Ngày · người ghi · Mô tả (tách câu, đậm số) · Tệp. */}
           <dl className="m-0 grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-1.5 max-sm:grid-cols-1 max-sm:gap-y-0.5 [&>dt]:text-[13px] [&>dt]:text-dim max-sm:[&>dt:not(:first-child)]:mt-1.5">
             <dt>{t('Nhóm')}</dt>
-            <dd className="m-0 break-words">{x.nhom && VIOLATION_CATEGORY_LABEL[x.nhom as ViolationCategory] ? <>{dich(VIOLATION_CATEGORY_LABEL[x.nhom as ViolationCategory])} · </> : null}<b className="font-semibold">{ten}</b></dd>
+            <dd className="m-0 break-words">{x.nhom ? <>{x.nhom.split(',').map((c) => dich(VIOLATION_CATEGORY_LABEL[c as ViolationCategory] ?? c)).join(' · ')} · </> : null}<b className="font-semibold">{ten}</b></dd>
             <dt>{t('Ngày · người ghi')}</dt>
             <dd className="m-0 tabular-nums"><b className="font-semibold">{x.ghiLuc ? lucVn(x.ghiLuc) : shortDate(x.ngay, hn)}</b>
               {x.nguoiGhi && <> · <b className="font-semibold">{x.nguoiGhi}</b></>}{x.skill && <> · {t('buổi {mon}', { mon: tenMon(null, x.skill) })}</>}</dd>

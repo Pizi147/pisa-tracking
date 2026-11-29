@@ -10,6 +10,7 @@ import type { ChuKhoa } from '../../../../shared/i18n/index.ts';
 export type ViPhamV4 = {
   id: number; studentId: number; studentName: string; classCode: string | null; cycleId: number | null;
   category: string; categoryLabel: string; skill: string | null; skillLabel: string | null;
+  /** N82: mọi nhóm / kỹ năng; nhãn ở trên đã ghép. */ categories: string[]; skills: string[];
   occurredOn: string; reportedOn: string; reportedBy: number; reportedByName: string | null;
   /** PR-LUI-a1: `ten` = Vi phạm (dòng chính), `moTa` = Mô tả (có thể rỗng). */
   ten: string; moTa: string; description: string;

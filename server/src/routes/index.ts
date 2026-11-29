@@ -1518,8 +1518,6 @@ api.get('/violations/similar', requireAuth, wrap((req) => {
       studentId, category: qStr(req, 'category') ?? '', occurredOn: qStr(req, 'occurredOn') ?? null,
     }),
     defaultSkill: violationSvc.defaultSkillFor(p, lop),
-    /* G3-19: dạy từ 2 môn ở lớp này → ô Môn bắt buộc (máy chủ trả 400 khi thiếu). */
-    batBuocMon: violationSvc.batBuocChonMon(p, lop),
     /* K5-47: form chọn môn theo chương trình lớp em đang học (`monViPham`). */
     chuongTrinh: lop ? regularSvc.programmeOfClass(lop)?.code ?? null : null,
     /* GD-19: công tắc "Yêu cầu GVCN xử lý" — tên GVCN, người ghi là GVCN (ẩn), hạn nếu bật. */
@@ -1530,7 +1528,7 @@ api.post('/violations', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = yThucBody(req);
   return violationSvc.recordViolation(principalOf(req), {
-    studentId: toInt(b.studentId) ?? 0, category: b.category, ten: b.ten ?? null, description: b.description, occurredOn: b.occurredOn ?? null,
+    studentId: toInt(b.studentId) ?? 0, category: b.category, categories: Array.isArray(b.categories) ? b.categories : undefined, skills: Array.isArray(b.skills) ? b.skills : undefined, ten: b.ten ?? null, description: b.description, occurredOn: b.occurredOn ?? null,
     skill: 'skill' in b ? (b.skill ?? null) : undefined, idempotencyKey: b.idempotencyKey ?? null, chiNhac: b.chiNhac === true, yeuCauXuLy: b.yeuCauXuLy === true,
   });
 }));
@@ -1562,6 +1560,7 @@ api.patch('/violations/:id', requireAuth, wrap((req) => {
   const b = yThucBody(req);
   return violationSvc.editViolation(principalOf(req), pInt(req, 'id'), {
     ten: 'ten' in b ? (b.ten ?? null) : undefined, description: b.description, category: b.category, skill: 'skill' in b ? (b.skill ?? null) : undefined,
+    categories: Array.isArray(b.categories) ? b.categories : undefined, skills: Array.isArray(b.skills) ? b.skills : undefined,
     occurredOn: 'occurredOn' in b ? (b.occurredOn ?? null) : undefined, chiNhac: typeof b.chiNhac === 'boolean' ? b.chiNhac : undefined,
   });
 }));
