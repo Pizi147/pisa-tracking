@@ -149,7 +149,7 @@ export async function runHocVienLopTests(t: YThucTestKit) {
     eq(ql.an.map((x: any) => x.key), ['qua-han', 'thieu-gv', 'chang', 'thieu-tt'], 'Phần gom (Head)');
     const gv = d.badgeLop({ ...goc, vai: 'gv' });
     eq(gv.hien.map((x: any) => x.key), ['qua-han', 'chang'], 'B4: GV — việc của mình trước (không còn "Chờ chấm", chủ SP 29/11)');
-    eq(gv.an.map((x: any) => x.key), ['chang', 'thieu-gv', 'thieu-tt', 'xep-lop', 'cho-duyet'], 'Phần gom (GV)');
+    eq(gv.an.map((x: any) => x.key), ['thieu-gv', 'thieu-tt', 'xep-lop', 'cho-duyet'], 'Phần gom (GV)');
     eq([...ql.hien, ...ql.an].find((x: any) => x.key === 'qua-han').tone, 'danger', 'qua-han tone danger');
     eq([...ql.hien, ...ql.an].find((x: any) => x.key === 'cho-duyet').tone, 'muted', 'cho-duyet tone muted (OV-15a bỏ tím)');
     const c = d.badgeLop({ vai: 'gv', needsPlacement: false, canXepLop: 8, missingSkills: [], phase: 'running', missingCount: 0 });

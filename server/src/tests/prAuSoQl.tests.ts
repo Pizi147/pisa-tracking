@@ -65,7 +65,7 @@ export async function runPrAuSoQlTests(t: any) {
   check('AUSO-3 · P1-07 + B2-09: ô hồ sơ lớp của QL → Công việc lọc lớp (`lop=`); Công việc lọc theo `lop`; Lịch Test đếm lớp có bài', () => {
     const doc = (f: string) => fs.readFileSync(f, 'utf8');
     const dt = doc('web/src/modules/classes/DauTrangLop.tsx');
-    assert(/cong-viec\?nguoi=tat-ca&khung=tat-ca&loc=qua-han&lop=\$\{data\.id\}/.test(dt) && /nhom=cham-diem&lop=\$\{data\.id\}/.test(dt), 'DauTrangLop: ô QL chưa dẫn Công việc lọc lớp');
+    assert(/cong-viec\?nguoi=tat-ca&khung=tat-ca&loc=qua-han&lop=\$\{data\.id\}/.test(dt), 'DauTrangLop: ô QL chưa dẫn Công việc lọc lớp');
     const cv = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
     assert(/const lopLoc = Number\(params\.get\('lop'\)\)/.test(cv) && /&& cuaLopLoc\(it\)\)/.test(cv), 'Công việc chưa lọc theo lop');
     assert(/const soLop = no\.filter\(\(d\) => conCua\(d\) > 0\)\.length/.test(doc('web/src/modules/test/lichTest/KhoiNo.tsx')), 'KhoiNo: n lớp đếm cả lớp 0 bài');
