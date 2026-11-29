@@ -356,10 +356,9 @@ export function NganTongKet({ cycleId, onClose, onDoi }: { cycleId: number; onCl
                       <h3 className="m-0 text-[13px] font-bold tabular-nums text-slate-100">{g.tuan}</h3>
                       <ul className="m-0 mt-1 list-none space-y-1 p-0 text-[13px]">
                         {g.ds.map((x, i) => (
-                          <li key={i} className="flex flex-wrap items-baseline gap-x-2">
+                          <li key={i} className="grid grid-cols-[6.5rem_1fr] items-baseline gap-x-2">
                             <span className="text-slate-500">{nhanGhiNhan(x.loai)}</span>
-                            <span className="min-w-0 text-slate-200">{x.noiDung}</span>
-                            {x.nguoi && <span className="text-slate-500">· {x.nguoi}</span>}
+                            <span className="min-w-0 text-slate-200">{x.noiDung}{x.nguoi && <span className="ml-1.5 whitespace-nowrap text-slate-500">· {x.nguoi}</span>}</span>
                           </li>
                         ))}
                       </ul>
