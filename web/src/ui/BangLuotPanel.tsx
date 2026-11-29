@@ -64,7 +64,7 @@ const nhanNhomLop = (h: NhomLop) => <span className="whitespace-nowrap text-[13p
 /** Phần chung của `Bang` cho dòng nhóm: ô đầu ghi nhãn, ô khác trống, không dòng phụ, không bấm. */
 const phuNhom = <H,>(cot0: string, o?: (h: H, c: DinhNghiaCot) => ReactNode, phu?: (h: H, c: DinhNghiaCot) => ReactNode) => ({
   oCua: (h: H | NhomLop, c: DinhNghiaCot): ReactNode => (laNhom(h) ? (c.key === cot0 ? nhanNhomLop(h) : null) : o?.(h, c)),
-  phuCua: (h: H | NhomLop, c: DinhNghiaCot): ReactNode => (laNhom(h) || !phu ? null : phu(h, c)),
+  phuCua: (h: H | NhomLop, c: DinhNghiaCot): ReactNode => (laNhom(h) || phu === undefined ? null : phu(h, c)),
   lopHang: (h: H | NhomLop) => (laNhom(h) ? 'hang-nhom-lop' : ''),
   khoa: (h: H | NhomLop): string | number => (laNhom(h) ? h.id : (h as unknown as { id: number }).id),
 });
