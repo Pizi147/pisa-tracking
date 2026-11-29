@@ -545,7 +545,7 @@ export function coordinationOfClass(p: Principal, classId: number, opts: { inclu
   const rows = db()
     .prepare(
       `SELECT x.* FROM sos_coordination_actions x
-         JOIN enrollments e ON e.student_id = x.student_id AND e.class_id = ? AND e.status = 'active'
+         JOIN enrollments e ON e.student_id = x.student_id AND e.class_id = ? AND e.status = 'active' JOIN students sl ON sl.id = x.student_id AND sl.archived_at IS NULL
         ORDER BY x.attempt_id, x.id`,
     )
     .all(classId) as any[];
@@ -582,7 +582,7 @@ export function dongPhoiHopLop(classIds: number[]) {
    */
   const rows = conn.prepare(
     `SELECT x.attempt_id, x.status, x.kind, x.created_at, x.han_chon, e.class_id AS lop_dang_hoc FROM sos_coordination_actions x
-       JOIN enrollments e ON e.student_id = x.student_id AND e.class_id IN (${ph}) AND e.status = 'active'
+       JOIN enrollments e ON e.student_id = x.student_id AND e.class_id IN (${ph}) AND e.status = 'active' JOIN students sl ON sl.id = x.student_id AND sl.archived_at IS NULL
        JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled'
                                  AND COALESCE(a.kind, 'mock') = 'mock'   -- PR-S6F-a Q11: chỉ lượt Mock FT; lớp thường có việc phoi_hop riêng
       ORDER BY x.attempt_id, x.id`,

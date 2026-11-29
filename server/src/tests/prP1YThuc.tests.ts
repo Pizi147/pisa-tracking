@@ -68,6 +68,18 @@ export async function runPrP1YThucTests(t: any) {
     assert(/choQlDuyet/.test(nguon('web/src/modules/congViec/PanelBaoPhTvv.tsx')), 'PanelBaoPhTvv đọc choQlDuyet');
   });
 
+  check('YT-lt · em đã Lưu trữ không có trong danh sách lớp Ý thức (emCuaLop)', () => {
+    const { emCuaLop } = await_emCuaLop;
+    const r = conn.prepare(`SELECT e.class_id AS lop, e.student_id AS sid, s.archived_at AS luu FROM enrollments e JOIN students s ON s.id = e.student_id
+      WHERE e.status IN ('active', 'paused') AND s.archived_at IS NULL ORDER BY e.id LIMIT 1`).get() as any;
+    assert(!!r, 'seed: có em đang học');
+    try {
+      xoaNho(); assert(emCuaLop(r.lop).includes(r.sid), 'em chưa lưu trữ có trong danh sách');
+      conn.prepare('UPDATE students SET archived_at = ? WHERE id = ?').run('2026-01-01', r.sid);
+      xoaNho(); assert(!emCuaLop(r.lop).includes(r.sid), 'em đã lưu trữ bị loại');
+    } finally { conn.prepare('UPDATE students SET archived_at = NULL WHERE id = ?').run(r.sid); xoaNho(); }
+  });
+
   check('YT-a · bảng lớp trả MỌI em (emLop, theo tên), soLs = số dòng lịch sử, catLs; không thêm câu đọc', () => {
     const { emCuaLop } = await_emCuaLop;
     const lop = all(`SELECT ta.class_id AS id, MIN(ta.user_id) AS gvcn FROM teacher_assignments ta WHERE ta.is_core = 1 AND ta.status = 'active' GROUP BY ta.class_id ORDER BY ta.class_id LIMIT 3`);
