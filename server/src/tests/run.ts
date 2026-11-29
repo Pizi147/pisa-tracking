@@ -9696,6 +9696,9 @@ await runPrThiLaiTests({ check, assert, conn, P, TODAY, addDays } as any);
 // ==================================================================== BAO-CAO-PH (chủ SP 05–06/11: báo cáo gửi phụ huynh — đợt, quyền, em đủ)
 const { runPrBaoCaoPhTests } = bocTep('prBaoCaoPh', await import('./prBaoCaoPh.tests.ts'));
 await runPrBaoCaoPhTests({ check, assert, assertThrows, conn, P, TODAY, classId } as any);
+// N83 (chủ SP 30/11): Báo cáo PH — người nhập theo số tuần giữ trong tháng (GV cũ / GV mới)
+const { runPrN83BcTests } = bocTep('prN83Bc', await import('./prN83Bc.tests.ts'));
+await runPrN83BcTests({ check, assert, assertThrows, conn, P, classId } as any);
 // ==================================================================== CHI-NHANH-LIEN-HE (chủ SP 07/11: địa chỉ + SĐT chi nhánh — đầu tệp Báo cáo PH)
 const { runPrChiNhanhLienHeTests } = bocTep('prChiNhanhLienHe', await import('./prChiNhanhLienHe.tests.ts'));
 await runPrChiNhanhLienHeTests({ check, assert, assertThrows, conn, P } as any);

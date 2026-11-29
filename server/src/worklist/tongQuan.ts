@@ -424,7 +424,7 @@ export function sapToiCuaGv(p: Principal, branchId?: number | null): { sapToi: {
       nhap: n ? { soBuoi: n.soBuoi ?? null, buoiDuKien: n.buoiDuKien ?? null, luc: n.luc } : null,
     };
   }).sort((a, b) => a.han.localeCompare(b.han) || a.paId - b.paId);
-  const baoCaoPh = dotBcSapMoGv({ userId: p.userId, assignments: p.assignments }, today, getConfig(KHOA_MOC_BC_PH_VIEC_GV) || today)
+  const baoCaoPh = dotBcSapMoGv({ userId: p.userId, assignments: p.assignments, lopCu: p.lopPcHet }, today, getConfig(KHOA_MOC_BC_PH_VIEC_GV) || today)
     .filter((x) => !branchId || bangLop().get(x.classId)?.branchId === branchId);
   const sapToi = baoCaoPh.length ? { baoCaoPh } : null;   // TU2-4: cụm "PA tới kỳ" bỏ — khối "PA đang chạy" (`paDangChay`) thay
   return { sapToi, paDangChay };
