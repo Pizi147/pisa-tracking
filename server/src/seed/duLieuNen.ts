@@ -85,8 +85,9 @@ export function napDuLieuNen(conn: any, now: string): { roleId: Map<string, numb
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('lich_su_thay_doi_tu', now, now);   // OV-15g: DB mới = lịch sử ghi từ lúc khởi tạo (`MOC_LICH_SU`)
   /* SUA-NO-RA: DB mới không có Case cũ trống chủ — khoá trước để migrate không chạy bước gán chủ `prCvLoi` (chỉ một lần trên DB cũ). */
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('pr_cv_loi_gan_chu_case_at', now, now);
-  /* MON-CT-1311: DB mới đã có PET / KET L+S · R+W — khoá trước, migrate `prMonCt1311` chỉ gộp một lần trên DB cũ (bộ 4 môn của P13). */
+  /* MON-CT-1311 · KET-PET-4KN: DB mới đã có PET / KET L · S · R · W — khoá trước, hai migrate đổi môn chỉ chạy một lần trên DB cũ. */
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('pr_mon_ct_1311_at', now, now);
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('pr_ket_pet_4kn_at', now, now);
   /* N52 (chủ SP 18/11): vai CX dựng từ ROLE_PERMISSIONS đã đủ quyền mới — đánh dấu để `migratePrCxN52` không chạy trên DB mới. */
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('pr_cx_n52_quyen_at', now, now);
   /* TU2-1 (TU12): như trên — CX dựng từ ROLE_PERMISSIONS đã có `tutor.view`; `migratePrTutor2` không chạy phần quyền trên DB mới. */

@@ -122,20 +122,20 @@ export async function runPrOv6b2Tests(t: YThucTestKit) {
     assert(loi(() => taoLop('PX6', '03'))?.status === 400, 'tạo lớp mã đã ngừng không 400');
   }));
 
-  check('OV6b2-3 · PET (MON-CT-1311: L+S · R+W): đủ 70 % mỗi môn → "Đạt"; L+S 35/60 → chip "SOS · L+S", 0 Case / tín hiệu / PA / việc', () => thu(() => {
+  check('OV6b2-3 · PET (KET-PET-4KN: L · S · R · W ghi điểm riêng): đủ 70 % mỗi môn → "Đạt"; L 15/30 → chip "SOS · L", % tổng theo 4 môn, 0 Case / tín hiệu / PA / việc', () => thu(() => {
     const lop = taoLop('PET', '05');
     assert(lop.code === 'MB PET 05', lop.code);
     const a = them(lop.id, 'OV6B2 PET Đạt');
     const b = them(lop.id, 'OV6B2 PET SOS');
-    nhap(cps(a)[0].id, { listening_speaking: [48, 60], reading_writing: [61, 80] });
-    nhap(cps(b)[0].id, { listening_speaking: [35, 60], reading_writing: [58, 80] });
+    nhap(cps(a)[0].id, { listening: [24, 30], speaking: [24, 30], reading: [31, 40], writing: [30, 40] });
+    nhap(cps(b)[0].id, { listening: [15, 30], speaking: [22, 30], reading: [29, 40], writing: [29, 40] });
     const bang = regular.regularSheet(P.admin, lop.id, 'checkpoint', TODAY, 1);
     const hang = (sid: number) => bang.rows.find((r: any) => r.studentId === sid);
     assert(bang.rows.length === 2, `số dòng ${bang.rows.length}`);
     assert(hang(a).chip?.chu === 'Đạt' && hang(a).chip.dat === true, `em đạt: ${JSON.stringify(hang(a).chip)}`);
-    assert(hang(b).chip?.chu === 'SOS · L+S' && hang(b).chip.dat === false, `em SOS: ${JSON.stringify(hang(b).chip)}`);
-    assert(Math.round(hang(b).result.tyLeTong * 100) === 66, `% tổng ${hang(b).result.tyLeTong}`);
-    assert(bang.monNgan.listening_speaking === 'L+S' && bang.monNgan.reading_writing === 'R+W' && !('listening' in bang.monNgan), JSON.stringify(bang.monNgan));
+    assert(hang(b).chip?.chu === 'SOS · L' && hang(b).chip.dat === false, `em SOS: ${JSON.stringify(hang(b).chip)}`);
+    assert(Math.round(hang(b).result.tyLeTong * 100) === 68, `% tổng ${hang(b).result.tyLeTong}`);
+    assert(Object.keys(bang.monNgan).join() === 'listening,speaking,reading,writing' && bang.monNgan.listening === 'L' && bang.monNgan.writing === 'W', JSON.stringify(bang.monNgan));
     const dem = (sql: string) => one(sql.replace('?', `${a},${b}`)).n as number;
     assert(dem('SELECT COUNT(*) n FROM sos_cases WHERE student_id IN (?)') === 0, 'có Case');
     assert(dem('SELECT COUNT(*) n FROM case_signals WHERE student_id IN (?)') === 0, 'có tín hiệu');
@@ -168,16 +168,16 @@ export async function runPrOv6b2Tests(t: YThucTestKit) {
     assert(schedule.missingForClass(lop.id).items.some((m: any) => m.key === 'class_start_week'), 'thôi nhắc tuần bắt đầu');
   }));
 
-  check('OV6b2-5 · mã lạ không còn là FT: kỹ năng lớp KET = L+S · R+W (MON-CT-1311); Điểm theo lớp + Kế hoạch Test có "Checkpoint 1"', () => thu(() => {
+  check('OV6b2-5 · mã lạ không còn là FT: kỹ năng lớp KET = L · S · R · W (KET-PET-4KN); môn gộp vẫn đọc đúng; Điểm theo lớp + Kế hoạch Test có "Checkpoint 1"', () => thu(() => {
     assert(d.programmeOf('PET') === 'PET' && d.programmeOf('pet') === 'PET' && d.programmeOf('FOUND') === 'FOU', 'programmeOf');
     assert(d.boMonLich('PET', ['listening_speaking', 'reading_writing']).join() === 'listening_speaking,reading_writing', 'boMonLich');
     assert(d.kyNangPhuTrach('PET', 'reading_writing').join() === 'reading_writing', 'kyNangPhuTrach');
     assert(d.tenMonNgan('PET', 'listening_speaking') === 'L+S' && d.tenMon('KET', 'reading_writing') === 'Reading + Writing', 'tên môn');
     const lop = taoLop('KET', '01');
     assert(lop.code === 'MB KET 01', lop.code);
-    assert(all('SELECT skill FROM class_skills WHERE class_id = ? ORDER BY skill', lop.id).map((r) => r.skill).join() === 'listening_speaking,reading_writing', 'class_skills');
+    assert(all('SELECT skill FROM class_skills WHERE class_id = ? ORDER BY skill', lop.id).map((r) => r.skill).join() === 'listening,reading,speaking,writing', 'class_skills');
     const sid = them(lop.id, 'OV6B2 KET');
-    assert(all(`SELECT skill FROM attempt_skills WHERE attempt_id = ? ORDER BY skill`, cps(sid)[0].id).map((r) => r.skill).join() === 'listening_speaking,reading_writing', 'attempt_skills');
+    assert(all(`SELECT skill FROM attempt_skills WHERE attempt_id = ? ORDER BY skill`, cps(sid)[0].id).map((r) => r.skill).join() === 'listening,reading,speaking,writing', 'attempt_skills');
     const luot = diemTheoLuot.danhSachLuot(P.mbManager, lop.id, TODAY);
     assert(luot.mode === 'ratio' && luot.luot.length === 1 && luot.luot[0].ma === 'cp:1' && luot.luot[0].nhan === 'Checkpoint 1' && luot.macDinh === 'cp:1',
       `lượt: ${JSON.stringify(luot)}`);
@@ -192,10 +192,10 @@ export async function runPrOv6b2Tests(t: YThucTestKit) {
     assert(keHoach.luoiThuong(P.mbManager, classId('MB BE 08')).cot.map((c: any) => c.kind).join() === 'progress,final', 'lớp BE đổi cột');
   }));
 
-  check('OV6b2-6 · PET, KET có sẵn (MON-CT-1311: L+S · R+W · đúng/tổng · 70 % · liên tục · mỗi 6 tuần); migrate chạy hai lần không đổi gì', () => thu(() => {
+  check('OV6b2-6 · PET, KET có sẵn (KET-PET-4KN: L · S · R · W · đúng/tổng · 70 % · liên tục · mỗi 6 tuần); migrate chạy hai lần không đổi gì', () => thu(() => {
     for (const ma of ['PET', 'KET']) {
       const r = sysconfig.listProgrammes(P.admin).find((x: any) => x.code === ma);
-      assert(r && r.skills.join() === 'listening_speaking,reading_writing' && r.scoringMode === 'ratio' && r.nguongDat === 70
+      assert(r && r.skills.join() === 'listening,speaking,reading,writing' && r.scoringMode === 'ratio' && r.nguongDat === 70
         && r.weeks === null && r.lapMoiTuan === 6 && r.status === 'active', `${ma}: ${JSON.stringify(r)}`);
     }
     const chup = () => JSON.stringify([all('SELECT * FROM programmes ORDER BY code'), all('SELECT * FROM programme_skills ORDER BY programme_code, skill')]);

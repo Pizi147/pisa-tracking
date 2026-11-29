@@ -161,6 +161,7 @@ import { migratePrLoTrinhHv } from './migrate/prLoTrinhHv.ts';
 import { migratePrTurso1211 } from './migrate/prTurso1211.ts';
 import { migratePrG317 } from './migrate/prG317.ts';
 import { migratePrMonCt1311, themCotPrMonCt1311 } from './migrate/prMonCt1311.ts';
+import { migratePrKetPet4Kn } from './migrate/prKetPet4Kn.ts';
 
 /**
  * Nâng cấp database ĐANG CÓ lên schema mới, không xoá dữ liệu. PR-SO (DEP-gỡ): nhánh nâng cấp từ mô hình `mock_attempts` (trước overhaul)
@@ -558,6 +559,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrG317(conn, applied));
   /* MON-CT-1311 (chủ SP 13/11): KET / PET còn bộ 4 môn P13 → L+S, R+W qua đường Quản trị đổi môn (đổi dữ liệu MỘT lần, khoá demo_config). */
   buoc(() => migratePrMonCt1311(conn, applied));
+  /* KET-PET-4KN (chủ SP 29/11): KET / PET còn L+S, R+W → L · S · R · W ghi điểm riêng, lượt chỉ có lịch tay cũng đổi (đổi dữ liệu MỘT lần, khoá demo_config). */
+  buoc(() => migratePrKetPet4Kn(conn, applied));
   /* TINH-LUI-PC (chủ SP 12/11): phân công đầu tiên của lớp × kỹ năng khai muộn hơn khai giảng → tính lùi về ngày khai giảng (hộp Tuần dạy #1505); nhật ký
      audit giữ ngày cũ, khôi phục `khoiPhucTinhLuiPc` (đổi dữ liệu MỘT lần, khoá demo_config). */
   buoc(() => migratePrTinhLuiPc(conn, applied));
