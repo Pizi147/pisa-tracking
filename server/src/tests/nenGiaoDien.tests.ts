@@ -122,13 +122,12 @@ export async function runNenGiaoDienTests(t: YThucTestKit) {
   });
 
   check('UX0 · N-3: badge hộp lớp là danh từ + số, câu cũ vào tooltip', () => {
-    const goc = { vai: 'gv' as const, needsPlacement: true, canXepLop: 4, soChuaLoTrinhTiep: 5, missingSkills: ['writing'], soBaiChoCham: 9,
-      needScoresTitle: 'Lớp còn 9 bài chưa nhập điểm', phase: 'final_week', missingCount: 2, soChoDuyet: 2, soViecQuaHan: 3 };
+    const goc = { vai: 'gv' as const, needsPlacement: true, canXepLop: 4, soChuaLoTrinhTiep: 5, missingSkills: ['writing'], 
+      phase: 'final_week', missingCount: 2, soChoDuyet: 2, soViecQuaHan: 3 };
     const b = d.badgeLop(goc);
     const tatCa = [...b.hien, ...b.an];
-    assert(tatCa.length === 7, `Bộ đủ phải có 7 badge, đang ${tatCa.length}`);
-    const cham = tatCa.find((x: any) => x.key === 'cham')!;
-    assert(cham.nhan === 'Chờ chấm · 9 bài' && cham.title === 'Lớp còn 9 bài chưa nhập điểm', JSON.stringify(cham));
+    assert(tatCa.length === 6, `Bộ đủ phải có 6 badge, đang ${tatCa.length}`);
+    assert(!tatCa.some((x: any) => x.key === 'cham'), 'Chủ SP 29/11: không còn badge "Chờ chấm"');
     // Miễn: `chang` (tên chặng thi, chữ chốt ở PR-LT/PR-Qa), `xep-lop` ("n HV cần xếp lớp tiếp") và `qua-han` ("n HV quá hạn việc") — chữ chốt ở PR-HVL (B4), "HV" là viết tắt.
     for (const x of tatCa) {
       if (x.key === 'chang' || x.key === 'xep-lop' || x.key === 'qua-han') continue;

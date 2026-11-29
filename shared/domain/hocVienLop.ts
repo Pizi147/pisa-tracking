@@ -340,7 +340,7 @@ export function khoaLopThuong(i: {
 // ---------------------------------------------------------------- badge hộp lớp / đầu hồ sơ lớp (Q5, Q7)
 
 export type BadgeLop = {
-  key: 'xep-lop' | 'thieu-gv' | 'cham' | 'chang' | 'thieu-tt' | 'cho-duyet' | 'qua-han';
+  key: 'xep-lop' | 'thieu-gv' | 'chang' | 'thieu-tt' | 'cho-duyet' | 'qua-han';
   /** GD-6 (lời 35, mockup ② `.b-lop`): chip "loại · số" — `nhan` = "Chờ chấm · 21"; `so` để nơi vẽ đổi tên loại theo ngữ cảnh ("Quá hạn của lớp · 15"). */
   nhan: string; so?: number;
   tone: 'danger' | 'warn' | 'info' | 'wait' | 'muted';
@@ -350,8 +350,8 @@ export type BadgeLop = {
 const CHANG_THI = ['progress_soon', 'progress_week', 'final_soon', 'final_week'];
 /** B4: thứ tự badge theo vai — GV thấy việc của mình trước, Quản lý thấy việc chờ mình duyệt trước. */
 const THU_TU_BADGE: Record<'gv' | 'ql', readonly BadgeLop['key'][]> = {
-  gv: ['cham', 'qua-han', 'chang', 'thieu-gv', 'thieu-tt', 'xep-lop', 'cho-duyet'],
-  ql: ['cho-duyet', 'xep-lop', 'cham', 'qua-han', 'thieu-gv', 'chang', 'thieu-tt'],
+  gv: ['qua-han', 'chang', 'thieu-gv', 'thieu-tt', 'xep-lop', 'cho-duyet'],
+  ql: ['cho-duyet', 'xep-lop', 'qua-han', 'thieu-gv', 'chang', 'thieu-tt'],
 };
 
 /**
@@ -361,10 +361,6 @@ const THU_TU_BADGE: Record<'gv' | 'ql', readonly BadgeLop['key'][]> = {
 export function badgeLop(c: {
   vai: 'gv' | 'ql';
   needsPlacement: boolean; canXepLop: number; missingSkills: readonly string[];
-  /** Số bài chờ chấm của lớp (0 = không hiện badge). */
-  soBaiChoCham: number; needScoresTitle: string | null;
-  /** AUDIT-2111 B2-08: QL — số VIỆC Chấm điểm của lớp (đích = Công việc › Tất cả › Chấm điểm, cùng đơn vị); có thì thay số bài. */
-  soViecChoCham?: number | null;
   phase: string; missingCount: number; soChuaLoTrinhTiep?: number;
   soChoDuyet?: number;
   /** OV-13b: số VIỆC quá hạn của lớp — `demQuaHan` trên cùng danh sách việc với góc Cần làm (bấm badge = số dòng). */
@@ -382,9 +378,7 @@ export function badgeLop(c: {
     };
   }
   if (c.missingSkills.length) co['thieu-gv'] = { key: 'thieu-gv', nhan: t('Thiếu GV {mon}', { mon: xepKyNang(c.chuongTrinh, c.missingSkills).map((k) => tenMonNgan(c.chuongTrinh, k)).join(', ') }), tone: 'warn' };
-  const nCham = c.soViecChoCham ?? c.soBaiChoCham;
-  /* Rà 25/11 PR 2 (V13): badge ghi ĐƠN VỊ — HV & Lớp đếm bài, hồ sơ lớp QL đếm việc; trước cùng chữ "Chờ chấm · n" mà hai đơn vị (65 vs 15 việc). */
-  if (nCham > 0) co.cham = { key: 'cham', nhan: c.soViecChoCham != null ? t('Chờ chấm · {n} việc', { n: nCham }) : t('Chờ chấm · {n} bài', { n: nCham }), so: nCham, tone: TONE_BADGE_TRANG_THAI['cho-cham'], title: c.needScoresTitle ?? undefined };
+  /* Chủ SP 29/11: bỏ badge "Chờ chấm" (việc chấm đã có ở Công việc). */
   if (CHANG_THI.includes(c.phase)) co.chang = { key: 'chang', nhan: dichChuoi(CLASS_PHASE_LABEL[c.phase as ClassPhase]), tone: 'info' };
   if (c.missingCount > 0) co['thieu-tt'] = { key: 'thieu-tt', nhan: t('Thiếu thông tin · {n}', { n: c.missingCount }), so: c.missingCount, tone: 'warn' };
   if (c.soChoDuyet) co['cho-duyet'] = { key: 'cho-duyet', nhan: t('Chờ duyệt · {n}', { n: c.soChoDuyet }), so: c.soChoDuyet, tone: TONE_BADGE_TRANG_THAI['cho-duyet'], title: t('Yêu cầu đang chờ Head duyệt') };

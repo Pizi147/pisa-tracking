@@ -155,9 +155,9 @@ export async function runLenLopTests(t: YThucTestKit) {
   // ==================================================================== badgeLop — thứ tự và cắt 2 badge
 
   check('PR-LT (1) · badgeLop (PR-HVL B4): hết khoá và chưa có lộ trình gộp một badge "xep-lop"; vẫn cắt tối đa 2 badge hiện', () => {
-    const goc = { vai: 'gv' as const, soChuaLoTrinhTiep: 5, missingSkills: ['writing'], soBaiChoCham: 2, needScoresTitle: null, phase: 'finished', missingCount: 0 };
+    const goc = { vai: 'gv' as const, soChuaLoTrinhTiep: 5, missingSkills: ['writing'], phase: 'final_week', missingCount: 0 };
     const het = d.badgeLop({ ...goc, needsPlacement: true, canXepLop: 3 });
-    assert(het.hien.map((x: any) => x.key).join(',') === 'cham,thieu-gv', `Hai badge đầu: ${JSON.stringify(het.hien)}`);
+    assert(het.hien.map((x: any) => x.key).join(',') === 'chang,thieu-gv', `Hai badge đầu: ${JSON.stringify(het.hien)}`);
     assert(het.an.map((x: any) => x.key).join(',') === 'xep-lop', `Phần gom: ${JSON.stringify(het.an)}`);
     assert(het.an[0].nhan === 'Cần xếp lớp tiếp · 3' && /hết khoá/.test(het.an[0].title ?? ''), 'Hết khoá: số em cần xếp lớp');
     const chua = d.badgeLop({ ...goc, needsPlacement: false, canXepLop: 0 });

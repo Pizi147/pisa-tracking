@@ -1,6 +1,6 @@
 /**
  * PHÉP KIỂM GÓI 7 SO-LIEU-4 (AUDIT-2111, N63) — mỗi mục so HAI đường cùng một số:
- *  · B2-08: ô "Chờ chấm · n việc" của QL ở hồ sơ lớp (`soChoChamLop`) = số dòng tab Chấm điểm của lớp ở Công việc › Tất cả (`myWork` tat-ca).
+ *  · B2-08: (đã bỏ 29/11) ô "Chờ chấm" ở hồ sơ lớp không còn — phép kiểm chỉ giữ không-còn-badge.
  *  · B2-10: "Nhập điểm MT cũ" (`lich-su:{lớp}`) của GVCN ở Công việc có ở thanh việc hồ sơ HV của MỌI em trong `emIds` (cùng khoá).
  *  · TVV cũ (sau #1948): vai TVV chuyển sang chi nhánh khác → `/my-work` không còn việc TVV / Báo PH của em chi nhánh cũ; TVV hiện tại vẫn còn, badge = Σ dòng.
  *  · B2-07 / B2-03 (hàm chung): `badgeTab` đếm cần làm ngay, `n` = tổng dòng; `badgeLop` ô Chờ chấm theo việc khi có `soViecChoCham`.
@@ -21,20 +21,11 @@ export async function runPrSoLieu4Tests(t: YThucTestKit) {
   const mgMod: any = await import('../worklist/mgmttasks.ts');
   const require_mg = () => mgMod;
 
-  check('B2-08 · ô "Chờ chấm · n việc" (QL) = số dòng tab Chấm điểm của lớp ở Công việc › Tất cả; GV không có số này', () => {
+  check('B2-08 · chủ SP 29/11: hồ sơ lớp không còn ô "Chờ chấm" (badgeLop không có key cham; máy chủ không trả soChoChamLop)', () => {
     xoaNho();
-    const so = viecTheoEmCuaLop(P.mbManager, lop, { chiToi: true }).soChoChamLop;
-    xoaNho();
-    const w = ((myWork(P.mbManager, { nguoi: 'tat-ca' }) as any).items as any[])
-      .filter((it) => it.classId === lop && !d.laViecChamCheo(it) && d.tabCuaViec(it) === 'cham-diem');
-    const dich = d.demDongViec(d.gopViecTheoLop(w, nhanNhomViec)).n;
-    assert(so === dich && (so ?? 0) > 0, `hồ sơ lớp ${so} ↔ Công việc ${dich}`);
-    assert(viecTheoEmCuaLop(P.coreTeacher, lop, { chiToi: true }).soChoChamLop === null, 'GV: null (ô giữ số bài)');
-    const b = d.badgeLop({ vai: 'ql', needsPlacement: false, canXepLop: 0, missingSkills: [], soBaiChoCham: 65, soViecChoCham: 16, needScoresTitle: null, phase: 'running', missingCount: 0 });
-    const cham = [...b.hien, ...b.an].find((x: any) => x.key === 'cham');
-    assert(cham?.so === 16 && /16 việc/.test(cham.nhan), `nhãn ${cham?.nhan}`);
-    const b0 = d.badgeLop({ vai: 'ql', needsPlacement: false, canXepLop: 0, missingSkills: [], soBaiChoCham: 65, soViecChoCham: 0, needScoresTitle: null, phase: 'running', missingCount: 0 });
-    assert(![...b0.hien, ...b0.an].some((x: any) => x.key === 'cham'), '0 việc → không ô');
+    assert(!('soChoChamLop' in viecTheoEmCuaLop(P.mbManager, lop, { chiToi: true })), 'soChoChamLop còn');
+    const b = d.badgeLop({ vai: 'ql', needsPlacement: false, canXepLop: 0, missingSkills: [], phase: 'running', missingCount: 0 });
+    assert(![...b.hien, ...b.an].some((x: any) => x.key === 'cham'), 'badge cham còn');
   });
 
   check('B2-10 · "Nhập điểm MT cũ" của GVCN: Công việc ↔ thanh việc hồ sơ HV từng em (cùng khoá lich-su:{lớp})', () => {
