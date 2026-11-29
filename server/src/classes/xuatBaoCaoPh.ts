@@ -155,7 +155,7 @@ function dungNoiDung(viec: readonly Viec[]): NoiDung[] {
   };
   /* Điểm gốc: lớp FT cùng đợt tháng → một câu mỗi kỹ năng cho mọi em; lớp thường theo lớp (lượt của chính lớp). ponytail: lớp thường mỗi lớp ≤ 4 câu — chi nhánh vài lớp có đợt trong tháng. */
   const goc = new Map<string, Map<string, Map<number, DiemGocBc>>>();   // khoá nhóm → phần → em
-  const nhomGoc = (v: Viec) => (v.d.loai === 'thang' ? `ft|${v.d.ma}` : `${v.c.id}|${v.d.ma}`);
+  const nhomGoc = (v: Viec) => (v.d.loai === 'thang' && lopFt(v.c) ? `ft|${v.d.ma}` : `${v.c.id}|${v.d.ma}`);   // KET-PET-BC: tháng lớp liên tục theo lớp
   const theoNhom = new Map<string, Viec[]>();
   for (const v of viec) theoNhom.set(nhomGoc(v), [...(theoNhom.get(nhomGoc(v)) ?? []), v]);
   for (const [k, ds] of theoNhom) {

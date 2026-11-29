@@ -44,12 +44,12 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     assert(d.soNgayQuaHan(a.ds[0], '2026-11-24') === 0 && d.soNgayQuaHan(a.ds[0], '2026-11-26') === 2, 'hạn thứ Ba 24/11, quá hạn 2 ngày ngày 26');
   });
 
-  check('BC-3 · bộ phần theo chương trình: FT 6 phần (W1 W2), FOU L R W P (P không tiêu chí), BE/ELE L R W S; PET chưa có mẫu', () => {
+  check('BC-3 · bộ phần theo chương trình: FT 6 phần (W1 W2), FOU L R W P (P không tiêu chí), BE/ELE L R W S; KET / PET = bộ BE (KET-PET-BC)', () => {
     assert(d.boPhanBc('FT').map((x: any) => x.ngan).join() === 'Chung,L,R,W1,W2,S', 'FT');
     const fou = d.boPhanBc('FOU');
     assert(fou.map((x: any) => x.ngan).join() === 'Chung,L,R,W,P' && d.tieuChiPhan(fou[4]).length === 0 && fou[4].coDiem, 'FOU');
     assert(d.tieuChiPhan(fou[3]).length === 5, 'FOU W = PREP 5 tiêu chí');
-    assert(d.boPhanBc('ELE').map((x: any) => x.ngan).join() === 'Chung,L,R,W,S' && d.boPhanBc('PET') === null, 'ELE / PET');
+    assert(d.boPhanBc('ELE').map((x: any) => x.ngan).join() === 'Chung,L,R,W,S' && d.boPhanBc('PET') === d.boPhanBc('BE') && d.boPhanBc('KET') === d.boPhanBc('BE'), 'ELE / PET / KET');
   });
 
   check('BC-4 · em đủ = mọi tiêu chí có mức + ô chữ; P (không tiêu chí) đủ khi có chữ; điểm không bắt buộc', () => {
@@ -859,5 +859,21 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     const ap: string[] = [];
     mg.migratePrBaoCaoPhKyNang(conn, ap);
     assert(!ap.length, 'migrate lặp: không đổi');
+  }));
+  check('BC-KP · KET / PET (KET-PET-BC): đợt THÁNG (lớp liên tục) từ khai giảng, chấm đúng/tổng; điểm tự điền = Checkpoint có tuần thi trong tháng; Excel nhóm theo lớp', () => thu(() => {
+    const c = conn.prepare(`SELECT * FROM classes WHERE code = 'MB PET 01'`).get() as any;
+    const r = bc.dotCuaLop(c, TODAY);
+    assert(r && r.bo === d.boPhanBc('BE') && r.ds.length > 0 && r.ds.every((x: any) => x.loai === 'thang'), `đợt PET: ${JSON.stringify(r?.ds)}`);
+    assert(!bc.laDotFt(c, r.ds[0]), 'đợt tháng lớp PET bị chấm band');
+    const cp = conn.prepare(`SELECT pr.week_start AS ws FROM assessment_attempts a JOIN report_periods pr ON pr.id = a.planned_period_id
+      WHERE a.class_id = ? AND a.kind = 'checkpoint' AND a.attempt_no = 1 LIMIT 1`).get(c.id) as any;
+    const dot = d.dotThang(Number(cp.ws.slice(0, 4)), Number(cp.ws.slice(5, 7)));
+    const em = (conn.prepare(`SELECT DISTINCT a.student_id AS id FROM assessment_attempts a JOIN assessment_scores s ON s.attempt_id = a.id
+      WHERE a.class_id = ? AND a.kind = 'checkpoint' AND s.skill = 'listening' AND s.raw_score IS NOT NULL`).all(c.id) as any[]).map((x) => x.id);
+    assert(em.length === 2, `demo PET: 2 em có điểm L, có ${em.length}`);
+    const g = bc.diemGoc(c, dot, 'listening', em);
+    assert(g.size === 2 && [...g.values()].every((x: any) => x.luot === 'Checkpoint 1' && x.tong === 30 && x.nguong > 0 && x.kyVong === null), JSON.stringify([...g.values()]));
+    const thangTruoc = d.dotThang(Number(cp.ws.slice(0, 4)), Number(cp.ws.slice(5, 7)) - 1);
+    assert(bc.diemGoc(c, thangTruoc, 'listening', em).size === 0, 'tháng không có Checkpoint mà có điểm');
   }));
 }
