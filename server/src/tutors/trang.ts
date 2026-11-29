@@ -199,7 +199,7 @@ export function bangTutor(p: Principal, k: Khoang) {
   if (danhBa) {
     const lg = locLop(danhBa.tatCa ? null : danhBa.chiNhanh);
     const ten = new Map<string, number>();
-    for (const r of conn.prepare(`SELECT b.tutor_ten, SUM(b.so_buoi) AS n FROM case_followup_buoi b WHERE b.tutor_id IS NULL${lg.sql} GROUP BY b.tutor_ten`).all(...lg.args) as any[]) {
+    for (const r of conn.prepare(`SELECT b.tutor_ten, SUM(b.so_buoi) AS n FROM case_followup_buoi b WHERE b.tutor_id IS NULL AND b.tutor_ten != ''${lg.sql} GROUP BY b.tutor_ten`).all(...lg.args) as any[]) {
       ten.set(khoaTen(r.tutor_ten), (ten.get(khoaTen(r.tutor_ten)) ?? 0) + r.n);
     }
     goTay = { soTen: ten.size, soBuoi: [...ten.values()].reduce((a, b) => a + b, 0) };
@@ -440,7 +440,7 @@ const docGoTay = (conn: any, chiNhanh: number[] | null) => {
   const l = locLop(chiNhanh);
   return conn.prepare(
     `SELECT b.id, b.tutor_ten, b.so_buoi, f.observed_on, c.code AS lop FROM case_followup_buoi b JOIN case_followups f ON f.id = b.followup_id
-       LEFT JOIN classes c ON c.id = b.lop_id WHERE b.tutor_id IS NULL${l.sql} ORDER BY f.observed_on, f.id`,
+       LEFT JOIN classes c ON c.id = b.lop_id WHERE b.tutor_id IS NULL AND b.tutor_ten != ''${l.sql} ORDER BY f.observed_on, f.id`,
   ).all(...l.args) as any[];
 };
 
@@ -559,7 +559,7 @@ export function xuatSoBuoi(p: Principal, tu: unknown, den: unknown) {
   const hang = conn.prepare(
     `SELECT b.tutor_id AS id, CASE WHEN b.tutor_id IS NULL THEN b.tutor_ten END AS ten_go, substr(f.observed_on, 1, 7) AS thang, SUM(b.so_buoi) AS n
        FROM case_followup_buoi b JOIN case_followups f ON f.id = b.followup_id
-      WHERE f.observed_on >= ? AND f.observed_on <= ?${l.sql} GROUP BY b.tutor_id, ten_go, thang`,
+      WHERE f.observed_on >= ? AND f.observed_on <= ? AND (b.tutor_id IS NOT NULL OR b.tutor_ten != '')${l.sql} GROUP BY b.tutor_id, ten_go, thang`,
   ).all(`${tu}-01`, cuoiThang(den), ...l.args) as any[];
   const tutor = new Map((conn.prepare(`SELECT t.id, t.chi_online, t.user_id, ${COT_TUTOR_TK} FROM tutors t LEFT JOIN users gu ON gu.id = t.user_id`).all() as any[])
     .map((r) => [r.id as number, r]));   // T3: dòng GV theo tài khoản

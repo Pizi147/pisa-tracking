@@ -4525,8 +4525,8 @@ function buoiTutorCua(iv: any, soBuoiTuan: number | null, buoi: unknown, truoc: 
     hinhThuc: b.hinhThuc ?? null, chuanBi: b.chuanBi ?? null, taiLieu: b.taiLieu ?? null, feedbackGv: b.feedbackGv ?? null, danhGia: b.danhGia ?? null,
     nhanXetTutor: String(b.nhanXetTutor ?? '').trim() || null,
   }));
-  /* "Tutor khác" (gõ tay): 2–100 ký tự (đặc tả mục 5.1). */
-  const ngan = ds.findIndex((b) => !b.tutorId && !b.gvId && b.tutor.length < 2);
+  /* "Tutor khác" (gõ tay): 2–100 ký tự (đặc tả mục 5.1); để trống được (CRM 29/11 (6): tên Tutor tuỳ chọn — lưu ''). */
+  const ngan = ds.findIndex((b) => !b.tutorId && !b.gvId && b.tutor.length === 1);
   if (ngan >= 0) throw loi(400, 'Buổi tutor: dòng {x}: tên tutor ít nhất 2 ký tự.', { x: ngan + 1 });
   const ids = [...new Set(ds.flatMap((b) => (b.tutorId ? [b.tutorId] : [])))];
   if (ids.length) {
