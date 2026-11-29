@@ -101,7 +101,7 @@ export async function runPrOv12hTests(t: any) {
     const vao = (x: Record<string, unknown>) => ({ decision: 'keep', outcome: 'partial', note: 'Hai buổi tutor, đúng thêm 3 câu', observedOn: TODAY, soBuoi: 2, ...x });
     assert(maLoi(() => cases.updateResult(GV, ivId, vao({}))) === 400, 'không gửi dòng buổi phải 400');
     assert(maLoi(() => cases.updateResult(GV, ivId, vao({ buoi: [{ tutor: 'Ms Lan', nhanXet: 'Luyện số đếm, em tiến bộ', ...CO3 }] }))) === 400, 'thiếu một dòng phải 400');
-    assert(maLoi(() => cases.updateResult(GV, ivId, vao({ buoi: [{ tutor: 'Ms Lan', nhanXet: 'Luyện số đếm', ...CO3 }, { tutor: ' ', nhanXet: 'Luyện bản đồ', ...CO3 }] }))) === 400, 'tên tutor trống phải 400');
+    assert(maLoi(() => cases.updateResult(GV, ivId, vao({ buoi: [{ tutor: 'Ms Lan', nhanXet: 'Luyện số đếm', ...CO3 }, { tutor: 'M', nhanXet: 'Luyện bản đồ', ...CO3 }] }))) === 400, 'tên tutor gõ tay 1 ký tự phải 400 (trống được — CRM 29/11)');
     assert(maLoi(() => cases.updateResult(GV, ivId, vao({ buoi: [{ tutor: 'Ms Lan', nhanXet: 'Luyện số đếm', ...CO3 }, { tutor: 'Mr Nam', nhanXet: '', ...CO3 }] }))) === 400, 'nhận xét trống phải 400');
     assert(get('SELECT COUNT(*) n FROM case_followups WHERE intervention_id = ?', ivId).n === 0, 'lỗi mà vẫn ghi');
     cases.updateResult(GV, ivId, vao({ buoi: [{ tutor: 'Ms Lan', nhanXet: 'Luyện số đếm, em tiến bộ', ...CO3 }, { tutor: 'Mr Nam', nhanXet: 'Luyện bản đồ, còn sai hướng', ...CO3 }] }));

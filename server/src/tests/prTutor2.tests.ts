@@ -92,9 +92,9 @@ export async function runPrTutor2Tests(t: any) {
     assert(f.so_buoi === 0 && f.buoi_du_kien === 2 && f.note === '' && !dong(f.id).length, JSON.stringify(f));
   }));
 
-  check('TU2-1 (5) · a = 1 thiếu tên tutor → 400; thiếu Nội dung → 400', () => thu(() => {
+  check('TU2-1 (5) · a = 1: tên tutor gõ tay 1 ký tự → 400 (trống được — CRM 29/11); thiếu Nội dung → 400', () => thu(() => {
     const { ivId } = paTutor();
-    assert(ma(() => cases.updateResult(GV, ivId, kq({ soBuoi: 1, buoi: [{ tutor: '', nhanXet: 'Chữa Section 3' }] }))) === 400, 'thiếu tutor');
+    assert(ma(() => cases.updateResult(GV, ivId, kq({ soBuoi: 1, buoi: [{ tutor: 'M', nhanXet: 'Chữa Section 3' }] }))) === 400, 'tên 1 ký tự');
     assert(ma(() => cases.updateResult(GV, ivId, kq({ soBuoi: 1, buoi: [{ tutor: 'Ms Mai', nhanXet: ' ' }] }))) === 400, 'thiếu Nội dung');
   }));
 
