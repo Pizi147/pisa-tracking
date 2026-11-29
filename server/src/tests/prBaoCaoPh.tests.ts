@@ -862,9 +862,15 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
   }));
   check('BC-KP · KET / PET (KET-PET-BC): đợt THÁNG (lớp liên tục) từ khai giảng, chấm đúng/tổng; điểm tự điền = Checkpoint có tuần thi trong tháng; Excel nhóm theo lớp', () => thu(() => {
     const c = conn.prepare(`SELECT * FROM classes WHERE code = 'MB PET 01'`).get() as any;
-    const r = bc.dotCuaLop(c, TODAY);
-    assert(r && r.bo === d.boPhanBc('BE') && r.ds.length > 0 && r.ds.every((x: any) => x.loai === 'thang'), `đợt PET: ${JSON.stringify(r?.ds)}`);
+    /* Mốc bật 01/12/2026 (PTA rà #2350): lớp khai giảng trước đó không có đợt tháng cũ — demo (14/09) chỉ thấy "Đợt đầu" tháng 12. */
+    const r0 = bc.dotCuaLop(c, TODAY);
+    assert(r0 && r0.bo === d.boPhanBc('BE') && !r0.ds.length && r0.dau?.ma === 'thang:2026-12', `trước mốc: ${JSON.stringify({ ds: r0?.ds, dau: r0?.dau })}`);
+    const r = bc.dotCuaLop(c, '2027-01-25');   // lớp khai giảng tháng 8 → chỉ tháng 12 và tháng 1
+    assert(r.ds.map((x: any) => x.ma).join() === 'thang:2027-01,thang:2026-12' && r.ds.every((x: any) => x.loai === 'thang'), `đợt PET: ${JSON.stringify(r.ds)}`);
     assert(!bc.laDotFt(c, r.ds[0]), 'đợt tháng lớp PET bị chấm band');
+    const lopT6 = { ...c, start_date: '2026-06-01', created_at: '2026-06-01', start_period_id: null };
+    const t6 = bc.dotCuaLop(lopT6, '2026-12-22', new Map([[c.id, { progressWeekStart: null, finalWeekStart: null, startWeekStart: '2026-06-01' }]]), new Map());
+    assert(t6.ds.map((x: any) => x.ma).join() === 'thang:2026-12', `khai giảng tháng 6 → chỉ đợt từ tháng 12: ${JSON.stringify(t6.ds)}`);
     const cp = conn.prepare(`SELECT pr.week_start AS ws FROM assessment_attempts a JOIN report_periods pr ON pr.id = a.planned_period_id
       WHERE a.class_id = ? AND a.kind = 'checkpoint' AND a.attempt_no = 1 LIMIT 1`).get(c.id) as any;
     const dot = d.dotThang(Number(cp.ws.slice(0, 4)), Number(cp.ws.slice(5, 7)));

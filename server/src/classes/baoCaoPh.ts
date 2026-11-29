@@ -49,6 +49,8 @@ export function quyenBc(p: Principal, c: Pick<Lop, 'id' | 'branch_id'>, homNay =
   };
 }
 
+/** ponytail: mốc cố định ngày bật Báo cáo PH tháng KET / PET (đợt tháng 12/2026 là đợt đầu); thành cấu hình nếu cần đổi theo chi nhánh. */
+export const MOC_BC_THANG_LIEN_TUC = '2026-12-01';
 export const lopFt = (c: Pick<Lop, 'programme_code' | 'is_fast_track'>): boolean => (c.programme_code ?? '') === 'FT' || !!c.is_fast_track;
 /** Đợt chấm theo band (FT): đợt tháng, hoặc đợt thêm của lớp FT. */
 export const laDotFt = (c: Pick<Lop, 'programme_code' | 'is_fast_track'>, d: Pick<DotBc, 'loai'>): boolean => lopFt(c) && (d.loai === 'thang' || d.loai === 'them');   // KET-PET-BC: đợt tháng lớp liên tục chấm đúng/tổng
@@ -86,7 +88,10 @@ export function dotCuaLop(c: Lop, homNay = demoToday(), tienDo?: Map<number, { p
   /* BC-PH-MOC: FT tính từ TUẦN KHAI GIẢNG (`start_period_id`, cùng nguồn "tuần n" đầu trang — Sửa lịch lớp đổi cái này); `start_date` chỉ khi chưa chọn tuần.
      Tiến độ nhớ theo request: hồ sơ lớp đã nạp → không thêm câu. */
   const pr = (tienDo ?? classProgressMany([c.id])).get(c.id) ?? null;
-  return { bo, ...dsDotLop({ ft: thang, batDau: thang ? (pr?.startWeekStart ?? c.start_date ?? c.created_at).slice(0, 10) : null,
+  const khaiGiang = (pr?.startWeekStart ?? c.start_date ?? c.created_at).slice(0, 10);
+  /* KET-PET-BC (PTA rà #2350): lớp liên tục không có đợt tháng trước mốc bật — deploy không sinh việc quá hạn cho tháng cũ. */
+  const batDau = ft ? khaiGiang : thang ? [khaiGiang, MOC_BC_THANG_LIEN_TUC].sort()[1] : null;
+  return { bo, ...dsDotLop({ ft: thang, batDau,
     progress: pr?.progressWeekStart ?? null, final: pr?.finalWeekStart ?? null }, homNay, (tuyChinh ?? docTuyChinhDot([c.id])).get(c.id)) };
 }
 
