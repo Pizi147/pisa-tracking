@@ -157,7 +157,7 @@ export async function runPrTuTests(t: any) {
   const dong = (followupId: number) => conn.prepare('SELECT * FROM case_followup_buoi WHERE followup_id = ? ORDER BY buoi_so').all(followupId) as any[];
   const lanCuoi = (ivId: number) => get('SELECT id FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1', ivId).id as number;
 
-  check('CRM 29/11 (6) · Ghi kết quả PA Tutor: tên Tutor trống (null) lưu được, tên '', không tutor_id', () => thu(() => {
+  check('CRM 29/11 (6) · Ghi kết quả PA Tutor: tên Tutor trống (null) lưu được, tên rỗng, không tutor_id', () => thu(() => {
     const { ivId } = paTutor();
     cases.updateResult(GV, ivId, kq({ soBuoi: 1, buoi: [{ tutor: null, nhanXet: 'Chữa Section 3 điền bảng' }] }));
     const r = dong(lanCuoi(ivId));
