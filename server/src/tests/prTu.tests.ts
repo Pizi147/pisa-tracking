@@ -101,7 +101,9 @@ export async function runPrTuTests(t: any) {
     assert(d.kiemBuoiTutor(1, [du({ tutorId: -1 })]) !== null && d.kiemBuoiTutor(1, [du({ tutorId: 1.5 })]) !== null, 'tutorId không nguyên dương');
     assert(d.kiemBuoiTutor(1, [du({ nhanXetTutor: 'a'.repeat(1001) })]) !== null, 'nhận xét về tutor ≤ 1000');
     assert(d.kiemBuoiTutor(1, [{ tutor: 'Ms Mai', nhanXet: 'Nghe số liệu' }]) === null, 'không gửi 3 ô: lưu được');   // rà #1872: Nội dung ≥ 8 ký tự
-    assert(d.kiemBuoiTutor(1, [du({ tutor: '', tutorId: null })]) !== null && d.kiemBuoiTutor(1, [du({ nhanXet: ' ' })]) !== null, 'tên + nội dung vẫn bắt buộc');
+    /* CRM 29/11 (6): tên Tutor tuỳ chọn; Nội dung vẫn bắt buộc. */
+    assert(d.kiemBuoiTutor(1, [du({ tutor: '', tutorId: null })]) === null && d.kiemBuoiTutor(1, [du({ tutor: null, tutorId: null })]) === null, 'tên Tutor trống được');
+    assert(d.kiemBuoiTutor(1, [du({ nhanXet: ' ' })]) !== null, 'nội dung vẫn bắt buộc');
     assert(d.kiemBuoiTutor(2, [du({ soBuoi: 2 })]) === null && /tổng/.test(d.kiemBuoiTutor(2, [du()]) ?? ''), 'dòng gộp: Σ số buổi = a');
   });
 
@@ -154,6 +156,13 @@ export async function runPrTuTests(t: any) {
   ];
   const dong = (followupId: number) => conn.prepare('SELECT * FROM case_followup_buoi WHERE followup_id = ? ORDER BY buoi_so').all(followupId) as any[];
   const lanCuoi = (ivId: number) => get('SELECT id FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1', ivId).id as number;
+
+  check('CRM 29/11 (6) · Ghi kết quả PA Tutor: tên Tutor trống (null) lưu được, tên '', không tutor_id', () => thu(() => {
+    const { ivId } = paTutor();
+    cases.updateResult(GV, ivId, kq({ soBuoi: 1, buoi: [{ tutor: null, nhanXet: 'Chữa Section 3 điền bảng' }] }));
+    const r = dong(lanCuoi(ivId));
+    assert(r.length === 1 && r[0].tutor_ten === '' && r[0].tutor_id === null, `Tutor trống: ${JSON.stringify(r)}`);
+  }));
 
   check('TU-3a · Ghi kết quả PA Tutor 2 buổi: một ô sai kiểu → 400, không ghi; đủ (đánh giá trống được) → lưu đủ cột, lop_id = lớp em, ghi_luc; lịch sử + form Sửa trả đủ trường', () => thu(() => {
     const { caseId, ivId } = paTutor();

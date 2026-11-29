@@ -141,7 +141,7 @@ export function kiemBuoiTutor(a: number, buoi: unknown, chuCu?: ReadonlySet<stri
     if (!soDuong(b?.tutorId)) return t('dòng {x}: tutor không hợp lệ', { x });
     if (!soDuong(b?.gvId)) return t('dòng {x}: GV không hợp lệ', { x });
     if (!soDuong(b?.soBuoi)) return t('dòng {x}: số buổi là số nguyên từ 1', { x });
-    if (!tutor && b.tutorId == null && b.gvId == null) return t('dòng {x} chưa có Tutor', { x });
+    /* CRM 29/11 (6): tên Tutor TUỲ CHỌN — dòng không tutor / GV / tên vẫn hợp lệ. */
     if (!nhanXet) return t('dòng {x} chưa có Nội dung', { x });
     /* TU6 (rà #1872 P2-14): Nội dung ≥ 8 ký tự ở máy chủ như web — trừ chữ của lần ghi đang sửa giữ nguyên (`chuCu`: lần ghi cũ trước luật không bị chặn). */
     if (nhanXet.length < CHU_TOI_THIEU_CASE && !chuCu?.has(nhanXet)) return t('dòng {x}: Nội dung ít nhất {n} ký tự', { x, n: CHU_TOI_THIEU_CASE });

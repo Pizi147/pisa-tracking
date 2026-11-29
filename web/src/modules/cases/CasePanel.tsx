@@ -810,7 +810,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const laTutor = iv.kind === 'tutor';
   const fTutor = laTutor ? ketQua.find((f: any) => f.interventionId === iv.id && f.soBuoi != null) ?? null : null;
   /* PA có tổng ('x/tổng buổi' đã nói số buổi) → chỉ thêm tên tutor. */
-  const chuTutor = fTutor ? [dem ? null : abBuoi(fTutor.soBuoi, fTutor.buoiDuKien), [...new Set((fTutor.buoi ?? []).map((b: BuoiTutor) => b.tutor))].join(', ') || null].filter(Boolean).join(' · ') : null;
+  const chuTutor = fTutor ? [dem ? null : abBuoi(fTutor.soBuoi, fTutor.buoiDuKien), [...new Set((fTutor.buoi ?? []).map((b: BuoiTutor) => b.tutor).filter(Boolean))].join(', ') || null].filter(Boolean).join(' · ') : null;
   const nhapKq = laTutor && dangChay ? iv.nhapKetQua ?? null : null;
   const chuNhap = nhapKq ? [t('nháp'), nhapKq.soBuoi != null ? `${nhapKq.soBuoi}${nhapKq.buoiDuKien != null ? ` / ${nhapKq.buoiDuKien}` : ''}` : null, ngan(nhapKq.luc)].filter(Boolean).join(' · ').replace(/^(nháp|draft) · /, '$1 ') : null;
   const all: any[] = data.interventions ?? [];

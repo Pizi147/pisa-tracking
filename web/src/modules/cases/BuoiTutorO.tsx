@@ -45,10 +45,10 @@ export function DongTutorO({ i, b, dat, paId, lf, loi, nhieu, onBo, loiTong }: {
     : b.tutorId || b.gvId ? { kieu: 'tai_khoan', id: b.tutorId ?? -(b.gvId as number), ten: b.tutor, ...(phu ? { phu } : {}) } : { kieu: 'ngoai', ten: b.tutor, phu: t('tên gõ tay') };
   const loiSo = lf.loiCua(loi, k('so'));
   const oTutor = (
-    <Truong nhan={t('Tutor')} batBuoc as="div" loi={lf.loiCua(loi, k('tutor'))}>
+    <Truong nhan={t('Tutor')} as="div" loi={lf.loiCua(loi, k('tutor'))}>
       <div className="max-w-[440px]">
         <ChonNguoi nhom="nhan_vien" tutor={{ paId, chi: true }} choToi={false} value={nguoi} ariaLabel={nhieu ? t('Tutor dòng {n}', { n: i + 1 }) : t('Tutor')}
-          placeholder={t('Tìm GV, tutor…')} id={lf.oId(k('tutor'))} onBlur={lf.roi(k('tutor'))} invalid={!!lf.loiCua(loi, k('tutor'))}
+          placeholder={t('Tìm GV, tutor…')} xBo id={lf.oId(k('tutor'))} onBlur={lf.roi(k('tutor'))} invalid={!!lf.loiCua(loi, k('tutor'))}
           /* TU4: dòng GV gửi `gvId` (máy chủ tìm / tạo dòng danh bạ của GV); tutor → `tutorId`; "Dùng tên" → chỉ tên. Hình thức thôi hỏi (R1.10). */
           onChange={(v, tu) => dat(tu?.loai === 'gv' && tu.gvId
             ? { gvId: tu.gvId, tutorId: null, tutor: tu.ten, hinhThuc: null, phu: ['GV', tu.noiDay].filter(Boolean).join(' · ') } as Partial<DongForm>
@@ -167,7 +167,7 @@ export function DongBuoiTutor({ b, i, nhieu, cu }: { b: BuoiTutor; i: number; nh
       <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <span>
           <b className="font-semibold text-slate-200">
-            {cu ? t('Buổi {x} · {tutor}', { x: i + 1, tutor: b.tutor }) : nhieu ? t('{tutor} · {n} buổi', { tutor: b.tutor, n: b.soBuoi ?? 1 }) : b.tutor}
+            {cu ? t('Buổi {x} · {tutor}', { x: i + 1, tutor: b.tutor || '—' }) : nhieu ? t('{tutor} · {n} buổi', { tutor: b.tutor || '—', n: b.soBuoi ?? 1 }) : b.tutor || '—'}
           </b>
           {cu && b.hinhThuc && <span className="ml-1.5 rounded border px-1 text-[12px] text-slate-400" style={{ borderColor: 'var(--line)' }}>{b.hinhThuc === 'online' ? 'Online' : 'Offline'}</span>}
           : <span className="text-slate-300">{b.nhanXet}</span>
