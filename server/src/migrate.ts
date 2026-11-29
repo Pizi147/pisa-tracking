@@ -75,6 +75,7 @@ import { themCotPrPlanSourceVang } from './migrate/prPlanSourceVang.ts';
 import { themCotPrPhoiHopTvv } from './migrate/prPhoiHopTvv.ts';
 import { migratePrTinhHinh } from './migrate/prTinhHinh.ts';
 import { migratePrYeuCauXuLy } from './migrate/prYeuCauXuLy.ts';
+import { migratePrViPhamNhieu } from './migrate/prViPhamNhieu.ts';
 import { migratePrGvChamCot } from './migrate/prGvChamCot.ts';
 import { migratePrOv15c } from './migrate/prOv15c.ts';
 import { migratePrTd6 } from './migrate/prTd6.ts';
@@ -236,6 +237,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
     /* PHOI-HOP-V2: viec_bao_ph.phoi_hop_id — ĐẦU migrate, chỉ thêm (myWork đọc). */ buoc(() => themCotPrPhoiHopTvv(conn, applied));
     /* TINH-HINH: violations.chi_nhac + bảng tinh_hinh_hoc_tap + viec_bao_ph.tinh_hinh_id — ĐẦU migrate, chỉ thêm (trạng thái Ý thức, myWork đọc). */ buoc(() => migratePrTinhHinh(conn, applied));
     /* LG-12: violations.yeu_cau_xu_ly + khong_xu_ly_* — ĐẦU migrate, chỉ thêm cột (trạng thái Ý thức đọc). */ buoc(() => migratePrYeuCauXuLy(conn, applied));
+    /* VI-PHAM-NHIEU (N82): violations.nhom_ds + ky_nang_ds — ĐẦU migrate, chỉ thêm cột (mọi nơi đọc vi phạm). */ buoc(() => migratePrViPhamNhieu(conn, applied));
     /* RESET-HAN-CASE: cột sos_cases.han_them_pa — ĐẦU migrate, chỉ thêm (`hanThemPa` / `XU_LY_COT_SQL` đọc). */ buoc(() => themCotHanThemPa(conn, applied));
     /* XM-VIEC-DUNG-HAN b: cột sos_cases.mo_ta_luc (ngày xong Xác nhận / Mô tả Case) — đầu migrate, chỉ thêm, chạy lặp được. */ buoc(() => migratePrNgayXong0711(conn, applied));
     buoc(() => {
@@ -496,6 +498,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
     /* PHOI-HOP-V2: lần 2 (như YT-BAO-PH). */ buoc(() => themCotPrPhoiHopTvv(conn, applied));
     /* TINH-HINH: lần 2 (DB cũ vừa có bảng violations / viec_bao_ph). */ buoc(() => migratePrTinhHinh(conn, applied));
     /* LG-12: lần 2 (DB cũ vừa có bảng violations). */ buoc(() => migratePrYeuCauXuLy(conn, applied));
+    /* VI-PHAM-NHIEU: lần 2. */ buoc(() => migratePrViPhamNhieu(conn, applied));
     /* LG-5c: bảng gv_cham_cot (GV chấm S đầu cột theo người × lớp × đợt) — chỉ thêm. */ buoc(() => migratePrGvChamCot(conn, applied));
     /* SV-BAI-LOP: bảng bai_tren_lop — Bài trên lớp (chỉ thêm bảng, chạy lặp được). */ buoc(() => migratePrSvBaiLop(conn, applied));
     /* SV-S-EXPERT: bảng s_expert — lượt S Expert (chỉ thêm bảng, chạy lặp được). */ buoc(() => migratePrSvSExpert(conn, applied));

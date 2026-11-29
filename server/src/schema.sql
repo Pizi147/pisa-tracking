@@ -1960,7 +1960,11 @@ CREATE TABLE violations (
   khong_xu_ly_boi INTEGER REFERENCES users(id),
   khong_xu_ly_ly_do TEXT,
   -- DUONG-LUI-2 (N50 câu 5): 1 = Quản lý "Không xử lý" vượt luật 3 vi phạm / 2 tuần → vi phạm ra khỏi luật (việc xử lý hết). Hoàn tác về 0.
-  khong_xu_ly_vuot INTEGER NOT NULL DEFAULT 0
+  khong_xu_ly_vuot INTEGER NOT NULL DEFAULT 0,
+  -- VI-PHAM-NHIEU (N82, chủ SP 30/11): một lần ghi nhiều nhóm / kỹ năng = MỘT vi phạm. `category` / `skill` = giá trị đầu; hai cột này = mọi giá trị
+  -- (dấu phẩy) khi > 1, NULL khi ≤ 1. Đọc qua `nhomViPham` / `kyNangViPham` (shared/domain/yThuc.ts).
+  nhom_ds TEXT,
+  ky_nang_ds TEXT
 );
 CREATE INDEX idx_violation_student ON violations(student_id, occurred_on);
 CREATE INDEX idx_violation_class ON violations(class_id, occurred_on);
