@@ -15,6 +15,8 @@ export async function runPrQuaHan30Tests(t: YThucTestKit) {
   const debt: any = await import('../worklist/scoreDebt.ts');
   const mw: any = await import('../worklist/mywork.ts');
   const dem: any = await import('../ops/doiChieuSo.ts');
+  const metrics: any = await import('../worklist/metrics.ts');
+  const bc: any = await import('../phanTich/baoCao.ts');
   const so: any = await import('../phanTich/soNghiaVu.ts');
   const week: any = await import('../platform/week.ts');
   const oCho: any = await import('../fasttrack/conOCho.ts');
@@ -115,4 +117,29 @@ export async function runPrQuaHan30Tests(t: YThucTestKit) {
     const bo = kem.filter((it) => it.group !== 'score' && it.urgency === 'overdue' && d.quaHan30(it.due, HN));
     assert(!bo.some((it) => mac.has(it.key)) && kem.filter((it) => !bo.includes(it)).every((it) => mac.has(it.key)), `QL: chỉ bỏ việc > 30 ngày (${bo.length} việc)`);
   }));
+
+  check('QH-4 · Tổng quan QL "Cần xử lý": chỉ số việc có hạn bỏ mục quá hạn > 30 ngày (cùng quaHan30); Phân tích (kemQuaHan30) vẫn đếm', () => {
+    for (const id of ['pa-can-cap-nhat', 'case-xac-dinh-nguyen-nhan-qua-han', 'phoi-hop-qua-han']) {
+      xoaNho();
+      const kem = metrics.metricSet(QL, id, { kemQuaHan30: true }), mac = metrics.metricSet(QL, id, {});
+      const bo = kem.ids.filter((x: number) => !mac.ids.includes(x));
+      assert(mac.ids.every((x: number) => kem.ids.includes(x)), `${id}: mặc định ⊆ Phân tích`);
+      assert(bo.every((x: number) => { const h = kem.chiTiet?.get(x)?.han ?? []; return h.length && h.every((dd: string) => d.quaHan30(dd, HN)); }), `${id}: chỉ bỏ mục > 30 ngày`);
+      assert(mac.ids.every((x: number) => { const h = mac.chiTiet?.get(x)?.han ?? []; return !h.length || !h.every((dd: string) => d.quaHan30(dd, HN)); }), `${id}: không còn mục > 30 ngày`);
+    }
+  });
+
+  check('QH-5 · Báo cáo Phân tích: ô huỷ quá hạn chấm vẫn là "bài quá hạn" của GV (số không đổi trước / sau hàm đêm)', () => thu(() => {
+    const { aid } = dung();
+    const lay = () => { xoaNho(); const r = bc.baoCao(QL, { ct: 'ft', tu: CU, den: HN }); xoaNho(); return r.test; };
+    const id = d.baiId(aid, 'listening');
+    const truoc = lay();
+    xoaNho();
+    absence.huyQuaHan30(HN);
+    assert(ky(aid, 'listening').huy_vang === 3, 'đã huỷ quá hạn');
+    const sau = lay();
+    assert(sau.quaHan === truoc.quaHan && truoc.quaHan > 0, `bài quá hạn không đổi: ${truoc.quaHan} → ${sau.quaHan}`);
+    assert(bc.oBaoCao(QL, { ct: 'ft', tu: CU, den: HN, o: 'bai-qua-han' }).rows.some((r: any) => r.id === id), 'ô vẫn trong danh sách bài quá hạn');
+  }));
+
 }
