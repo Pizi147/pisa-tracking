@@ -13,6 +13,7 @@ import { require_, type Principal } from '../permissions.ts';
 import { tinhLuot, type NguCanhLuot } from './banChup.ts';
 import { coTheNhapThiThat } from './thiThat.ts';
 import { trangThaiBuocTiep, type TrangThaiBuocTiep } from './buocTiep.ts';
+import { caseVaGhiNhanLoTrinh } from './ghiNhan.ts';
 import { nguongDatLop, programmeByCode } from '../normal/regular.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 
@@ -202,6 +203,8 @@ export function tongKetLoTrinh(p: Principal, cycleId: number) {
     /** OV-8a: mục Bước tiếp (FT có kết quả thi thật) — null khi không có. */
     buocTiep: laFt ? trangThaiBuocTiep(p, cycleId) : null,
     luot,
+    /** Chủ SP 29/11: Case đã hoàn thành + ghi nhận có ngày (Ý thức · PA · nhận xét MT) của lộ trình, gom theo tuần. */
+    ...caseVaGhiNhanLoTrinh(cycleId, homNay),
   };
 }
 

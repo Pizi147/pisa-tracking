@@ -608,6 +608,25 @@ export async function runPrTkTests(t: YThucTestKit) {
 
   // @@BAT-BIEN@@ — luôn ở CUỐI file: soi mọi lộ trình các phép kiểm trước để lại. Thêm phép kiểm mới Ở TRÊN dòng này.
   /* TK-5 bất biến phụ "điểm bản chụp = điểm sống" chỉ kiểm trong phép kiểm TK-5 ở trên: nhiều phép kiểm khác (PR khác) sửa / xoá điểm của lộ trình đã đóng bằng SQL thẳng nên soi toàn DB ở cuối sẽ báo oan. */
+  check('TK-XL · xem lại lộ trình cũ: Case xong + ghi nhận có ngày gom theo tuần (Ý thức khớp bảng vi phạm của lộ trình; tuần tăng dần; Case đều done)', () => {
+    const tongKet: any = tongKetSvc;
+    const cs = conn.prepare(`SELECT lc.id FROM learning_cycles lc WHERE lc.status != 'active' AND EXISTS (SELECT 1 FROM ban_chup_lo_trinh b WHERE b.cycle_id = lc.id) ORDER BY lc.id`).all() as any[];
+    assert(cs.length > 0, 'seed: có lộ trình đã đóng');
+    let coGhiNhan = 0;
+    for (const c of cs) {
+      const tk = tongKet.tongKetLoTrinh(P.admin, c.id);
+      assert(Array.isArray(tk.caseXong) && Array.isArray(tk.ghiNhan), `lộ trình ${c.id}: thiếu caseXong / ghiNhan`);
+      const xong = (conn.prepare(`SELECT COUNT(*) n FROM sos_cases WHERE cycle_id = ? AND status = 'done'`).get(c.id) as any).n;
+      assert(tk.caseXong.length === xong, `lộ trình ${c.id}: Case xong ${tk.caseXong.length} ≠ ${xong}`);
+      const yt = tk.ghiNhan.flatMap((g: any) => g.ds).filter((x: any) => x.loai === 'y-thuc').length;
+      const vp = (conn.prepare(`SELECT COUNT(*) n FROM violations WHERE cycle_id = ? AND (COALESCE(ten, '') != '' OR COALESCE(description, '') != '')`).get(c.id) as any).n;
+      assert(yt === vp, `lộ trình ${c.id}: vi phạm ${yt} ≠ ${vp}`);
+      for (let i = 1; i < tk.ghiNhan.length; i++) assert(tk.ghiNhan[i - 1].tuNgay < tk.ghiNhan[i].tuNgay, `lộ trình ${c.id}: tuần không tăng dần`);
+      for (const g of tk.ghiNhan) for (const x of g.ds) assert(d.mondayOfDate(x.ngay) === g.tuNgay, `lộ trình ${c.id}: ${x.ngay} sai tuần ${g.tuNgay}`);
+      coGhiNhan += tk.ghiNhan.length;
+    }
+    assert(coGhiNhan > 0, 'seed: ít nhất một lộ trình đã đóng có ghi nhận (nhận xét MT / vi phạm)');
+  });
   await checkAsync('TK-3 · BẤT BIẾN: mọi lộ trình status <> active đều có ≥ 1 bản chụp (đường đóng mới quên gọi → đỏ)', async () => batBienDb(t));
 }
 

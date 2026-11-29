@@ -319,6 +319,8 @@ export const EN_C = {
   'Sửa tay': 'Manual edit',
   'Tổng kết': 'Summary',
   'Tổng kết lộ trình': 'Pathway summary',
+  'Case đã hoàn thành': 'Completed cases',
+  'Ghi nhận theo tuần': 'Notes by week',
   'so đầu vào': 'vs. entry',
   'Đã chọn Kết thúc — {ten} vào Lưu trữ': 'Chose Finish — {ten} archived',
   'Đã hoàn tác': 'Undone',

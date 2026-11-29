@@ -36,7 +36,11 @@ type TongKet = {
   /** OV-8a: Bước tiếp sau thi (FT có kết quả thi thật); null = không có mục. */
   buocTiep: TrangThaiBuocTiep | null;
   luot: Luot[];
+  /** Chủ SP 29/11: Case đã hoàn thành + ghi nhận có ngày của lộ trình, gom theo tuần. */
+  caseXong: { id: number; ten: string; mucSos: number | null; dongLuc: string | null; ketQua: string | null }[];
+  ghiNhan: { tuan: string; tuNgay: string; ds: { ngay: string; loai: 'y-thuc' | 'pa' | 'mt'; noiDung: string; nguoi: string | null }[] }[];
 };
+const nhanGhiNhan = (k: 'y-thuc' | 'pa' | 'mt') => (k === 'y-thuc' ? t('Ý thức') : k === 'pa' ? 'PA' : t('Nhận xét MT'));
 
 const b1 = (v: number | null | undefined) => (v === null || v === undefined ? '—' : fmtBand(v));
 const NGAN_KN: Record<string, string> = { listening: 'L', reading: 'R', writing: 'W', speaking: 'S' };
@@ -326,6 +330,43 @@ export function NganTongKet({ cycleId, onClose, onDoi }: { cycleId: number; onCl
             {data.luot.length === 0
               ? <div className="rounded-[10px] border py-8 text-center font-semibold text-slate-300" style={{ borderColor: 'var(--line)' }}>{t('Chưa có lượt Test nào')}</div>
               : <BangLuot luot={data.luot} ft={!!ft} dauVao={ft ? { ovr: data.dauVao, l: data.dauVaoKn?.l ?? null, r: data.dauVaoKn?.r ?? null, w: data.dauVaoKn?.w ?? null, s: data.dauVaoKn?.s ?? null } : null} />}
+            {data.caseXong.length > 0 && (
+              <>
+                <p className="m-0 text-xs font-bold text-slate-400">{t('Case đã hoàn thành')}<span className="ml-1 font-normal tabular-nums text-slate-500">{data.caseXong.length}</span></p>
+                <ul className="m-0 list-none rounded-[10px] border p-0 text-[13px]" style={{ borderColor: 'var(--line)' }}>
+                  {data.caseXong.map((c) => (
+                    <li key={c.id} className="flex flex-wrap items-baseline gap-x-2 border-t px-3 py-2 first:border-t-0" style={{ borderColor: 'var(--line)' }}>
+                      <b className="text-slate-100">{c.ten}</b>
+                      {c.mucSos ? <span className="tabular-nums text-slate-400">SOS {c.mucSos}</span> : null}
+                      {c.dongLuc && <span className="tabular-nums text-slate-500">{ngay(c.dongLuc, homNay)}</span>}
+                      {c.ketQua && <span className="min-w-0 text-slate-300">{c.ketQua}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+
+            {data.ghiNhan.length > 0 && (
+              <>
+                <p className="m-0 text-xs font-bold text-slate-400">{t('Ghi nhận theo tuần')}</p>
+                <div className="rounded-[10px] border" style={{ borderColor: 'var(--line)' }}>
+                  {data.ghiNhan.map((g) => (
+                    <section key={g.tuNgay} className="border-t px-3 py-2 first:border-t-0" style={{ borderColor: 'var(--line)' }} aria-label={g.tuan}>
+                      <h3 className="m-0 text-[13px] font-bold tabular-nums text-slate-100">{g.tuan}</h3>
+                      <ul className="m-0 mt-1 list-none space-y-1 p-0 text-[13px]">
+                        {g.ds.map((x, i) => (
+                          <li key={i} className="flex flex-wrap items-baseline gap-x-2">
+                            <span className="text-slate-500">{nhanGhiNhan(x.loai)}</span>
+                            <span className="min-w-0 text-slate-200">{x.noiDung}</span>
+                            {x.nguoi && <span className="text-slate-500">· {x.nguoi}</span>}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         )}
       </KhungPanel>
