@@ -353,9 +353,9 @@ export function ghiDanhLop(classId: number): readonly { studentId: number; statu
   ).all(classId) as any[]).map((r) => ({ studentId: r.student_id as number, status: r.status as string, archived: !!r.archived_at })));
 }
 
-/** Em ĐANG HỌC (hoặc tạm dừng) ở một lớp. */
+/** Em ĐANG HỌC (hoặc tạm dừng) ở một lớp — em đã Lưu trữ không hiện ở danh sách lớp (chủ SP 29/11). */
 export function emCuaLop(classId: number): number[] {
-  return [...new Set(ghiDanhLop(classId).filter((e) => e.status === 'active' || e.status === 'paused').map((e) => e.studentId))].sort((a, b) => a - b);
+  return [...new Set(ghiDanhLop(classId).filter((e) => !e.archived && (e.status === 'active' || e.status === 'paused')).map((e) => e.studentId))].sort((a, b) => a - b);
 }
 
 /** Nhãn ngắn cho dòng em ở danh sách lớp / Tổng quan (K1-17): chỉ hai nhóm cần hành động; nhóm khác → null. */
