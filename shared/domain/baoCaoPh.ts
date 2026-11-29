@@ -105,6 +105,9 @@ const BO_PHAN: Record<string, readonly PhanBc[]> = {
   BE: [P_CHUNG, P_L, P_R, phan('writing', 'W', 'Writing', PREP, 'Giáo viên viết · PREP - Writing task', 'Writing Teacher'), P_S],
 };
 BO_PHAN.ELE = BO_PHAN.BE;
+/* KET-PET-BC (chủ SP 29/11, PTA chốt): KET / PET dùng ĐÚNG bộ phần + tiêu chí BE / ELE (chưa có tiêu chí riêng — có thì thay). Lớp liên tục → đợt tháng. */
+BO_PHAN.KET = BO_PHAN.BE;
+BO_PHAN.PET = BO_PHAN.BE;
 
 export function boPhanBc(ct: string | null | undefined): readonly PhanBc[] | null {
   return BO_PHAN[programmeOf(ct) ?? ''] ?? null;
@@ -215,7 +218,7 @@ export function nhanDotBc(d: Pick<DotBc, 'loai' | 'mo'> & { ten?: string | null 
   return `${d.loai === 'progress' ? 'Progress' : 'Final'} · ${tuanLich(d.mo, homNay)}`;
 }
 
-/** Lịch của lớp đủ để tính đợt: FT ngày khai giảng; lớp thường thứ Hai tuần Progress / Final (`classProgress`). */
+/** Lịch của lớp đủ để tính đợt: `ft` = đợt THÁNG (FT, và lớp liên tục KET / PET — KET-PET-BC) từ ngày khai giảng; lớp thường thứ Hai tuần Progress / Final (`classProgress`). */
 export type LichLopBc = { ft: boolean; batDau: string | null; progress: string | null; final: string | null };
 
 /**

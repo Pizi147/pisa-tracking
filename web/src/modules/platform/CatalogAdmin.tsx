@@ -204,7 +204,7 @@ function fCua(d: Dong, suaCauTruc: boolean) {
   return {
     ma: '',
     ten: d.loai === 'moi' ? '' : d.loai === 'ft' ? d.lt.name : d.ct.name,
-    mon: ct ? [...ct.skills] : ['listening_speaking', 'reading_writing'],
+    mon: ct ? [...ct.skills] : ['listening', 'speaking', 'reading', 'writing'],   // KET-PET-4KN: mặc định 4 môn ghi điểm riêng
     nguong: ct?.nguongDat != null ? String(ct.nguongDat) : moi ? '70' : '',
     lienTuc: moi || !!ct?.lapMoiTuan,
     lap: ct?.lapMoiTuan ? String(ct.lapMoiTuan) : '6',
