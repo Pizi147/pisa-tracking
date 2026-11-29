@@ -1,6 +1,7 @@
 import { capNhatConOCho } from './conOCho.ts';
+import { tinhBaiNhieu } from '../phanTich/soNghiaVu.ts';
 import { db, tx } from '../db.ts';
-import { PERMISSIONS, duocHoanTacVang, kiemLyDoThaoTac, laMtCuKyNang, tenMon, tenMonNgan, tuanLich, type AssessedSkill } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, duocHoanTacVang, kiemLyDoThaoTac, laMtCuKyNang, quaHan30, tenMon, tenMonNgan, tuanLich, type AssessedSkill } from '../../../shared/domain/index.ts';
 import { assessedSkillOf, entrySkillsOf } from './scoring.ts';
 import { addDays, badRequest, canXacNhan, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { laLopKetThuc } from './hoanTat.ts';
@@ -201,20 +202,55 @@ function xuLyVangMotKyNang(conn: any, actor: number | null, attempt: any, row: a
  * N38 L2: huỷ một kỹ năng vì vắng lần `moveNo` (≥ 2) — `sit_status = 'cancelled'` + `huy_vang = 1`, giữ tuần cũ để tra lại. Kỹ năng huỷ là
  * ĐÃ XONG (thiếu): không chuông, không thẻ, không việc. Muốn xếp lại thì chọn tuần (L5). Gọi trong tx của nơi gọi.
  */
-function huyVangNoi(conn: any, actor: number | null, attempt: any, row: any, moveNo: number, lyDo?: string): MoveOutcome {
+function huyVangNoi(conn: any, actor: number | null, attempt: any, row: any, moveNo: number, lyDo?: string, quaHan = false): MoveOutcome {
   const skill = row.skill as AssessedSkill;
-  /* NHAP-DIEM-b: `huy_vang` 1 = huỷ do vắng 2 lần (N38) · 2 = Huỷ điểm tay (`lyDo`) — cùng trạng thái "Đã huỷ", chỉ khác chữ lý do trên màn. */
-  conn.prepare(`UPDATE attempt_skills SET sit_status = 'cancelled', huy_vang = ?, absent_from_no_show = 0, updated_at = ? WHERE id = ?`).run(lyDo ? 2 : 1, nowIso(), row.id);
-  logSchedule(attempt.id, { action: lyDo ? 'skill_huy_tay' : 'skill_cancelled_absence', field: skill, oldValue: row.period_code, newValue: null, reason: lyDo ?? `Vắng lần ${moveNo}`, actor });
+  /* NHAP-DIEM-b: `huy_vang` 1 = huỷ do vắng 2 lần (N38) · 2 = Huỷ điểm tay (`lyDo`) · 3 = quá hạn chấm > 30 ngày (N81, `huyQuaHan30`) — cùng trạng thái "Đã huỷ", chỉ khác chữ lý do. */
+  conn.prepare(`UPDATE attempt_skills SET sit_status = 'cancelled', huy_vang = ?, absent_from_no_show = 0, updated_at = ? WHERE id = ?`).run(quaHan ? 3 : lyDo ? 2 : 1, nowIso(), row.id);
+  logSchedule(attempt.id, { action: quaHan ? 'skill_huy_qua_han' : lyDo ? 'skill_huy_tay' : 'skill_cancelled_absence', field: skill, oldValue: row.period_code, newValue: null, reason: lyDo ?? `Vắng lần ${moveNo}`, actor });
   recomputeCompletionWeek(attempt.id, actor);
   writeAudit({
-    actorUserId: actor, action: lyDo ? 'attempt.huy_tay' : 'attempt.huy_vang', entityType: 'assessment_attempt', entityId: attempt.id,
+    actorUserId: actor, action: quaHan ? 'attempt.huy_qua_han' : lyDo ? 'attempt.huy_tay' : 'attempt.huy_vang', entityType: 'assessment_attempt', entityId: attempt.id,
     entityLabel: `MT${attempt.attempt_no} · ${skill}`, before: { sitStatus: row.sit_status, week: row.period_code }, after: { sitStatus: 'cancelled', lan: moveNo, ...(lyDo ? { lyDo } : {}) },
   });
   return {
     skill, result: 'huy-vang', toWeek: null, moveNo, canhBao: null,
     message: `${skillName(skill)}: vắng ${moveNo} lần — đã huỷ.`,
   };
+}
+
+/**
+ * N81 (2) (chủ SP 29/11): ô chưa chấm mà MỐC TRỄ (`han` của sổ nghĩa vụ — cùng luật Công việc / Phân tích) đã quá 30 ngày → kỹ năng "Đã huỷ · quá hạn chấm"
+ * (`huy_vang = 3`), CÙNG kết cục Huỷ điểm (`huyVangNoi`): hết việc, kết quả bài / SOS tính trên kỹ năng còn lại. Sổ nghĩa vụ vẫn đếm "Chưa làm" (N81 (3)); GV nhập
+ * điểm muộn → `saveScore` đưa kỹ năng về "đã làm bài", cờ huỷ hết (N81 (5)). Lượt quét mỗi ngày một lần (`quetMoiNgay`); dữ liệu cũ: lượt đầu tiên. Trả số kỹ năng huỷ.
+ * ponytail: Writing chỉ chấm một task vẫn huỷ cả Writing (kỹ năng là đơn vị huỷ, như Huỷ điểm).
+ */
+export function huyQuaHan30(homNay = demoToday()): number {
+  const conn = db();
+  /* Tập cha: lượt còn ô chờ có tuần thi trước homNay − 36 (mốc trễ ≥ Chủ nhật tuần thi) — chỉ mục `idx_attempt_o_cho`. */
+  const ids = (conn.prepare(`SELECT a.id FROM assessment_attempts a WHERE a.status != 'cancelled' AND a.o_cho_tu < ?`).all(addDays(homNay, -36)) as any[]).map((r) => r.id as number);
+  if (!ids.length) return 0;
+  const bai = tinhBaiNhieu(ids);
+  const qt = (conn.prepare(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+    WHERE r.key = 'system_admin' AND ur.status = 'active' ORDER BY ur.user_id LIMIT 1`).get() as any)?.id ?? null;   // Case / tín hiệu ghi người làm (như prMtVangReset)
+  return tx(() => {
+    let n = 0;
+    for (const [id, ds] of bai) {
+      const het = ds.filter((d) => !d.xongLuc && !d.khongTinh && quaHan30(d.han, homNay));
+      if (!het.length) continue;
+      const a = loadAttempt(id);
+      const rows = ensureSkillRows(id);
+      let doi = false;
+      for (const kn of new Set(het.map((d) => (isRatio(a) ? d.kieu : assessedSkillOf(d.kieu))))) {
+        const row = rows.find((r) => r.skill === kn);
+        if (!row?.required || row.sit_status === 'cancelled' || row.sit_status === 'absent') continue;
+        rutDeNghiDoi(id, kn);
+        huyVangNoi(conn, null, a, row, row.absence_move_count, 'Quá hạn chấm > 30 ngày', true);
+        doi = true; n += 1;
+      }
+      if (doi && qt) refreshOutcome({ userId: qt } as Principal, id);
+    }
+    return n;
+  });
 }
 
 /** Thẻ dời cũ (trước N38) của kỹ năng huỷ vắng 2 lần bị từ chối = bỏ khỏi đợt, như cũ. */

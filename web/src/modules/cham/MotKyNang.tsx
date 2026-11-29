@@ -361,7 +361,7 @@ function DongThuongMot({ row, k, sheet, tongCot, active, onReload, inputRef, onK
    */
   /* SUA-2211-B (chủ SP 22/11 ý 11): môn đã huỷ chưa điểm = chip "Đã huỷ" thay ô nhập (như lưới) — Khôi phục ở ⋯. */
   const huy = dung && s!.progress === 'cancelled';
-  const lyHuy = huy ? lyDoHuy({ huyTay: s!.huyTay, huyVang: s!.noShow, sit: 'cancelled' }) : null;
+  const lyHuy = huy ? lyDoHuy({ huyTay: s!.huyTay, huyQuaHan: s!.huyQuaHan, huyVang: s!.noShow, sit: 'cancelled' }) : null;
   const phu = (cell.khongDuThi ? t('Vắng') : null)
     ?? (dung && canEdit && !huy ? chuDung : null)
     ?? (cell.dau && cell.diem === null && cell.tuanHienTai ? t('Đã dời sang {tuanHienTai}', { tuanHienTai: cell.tuanHienTai }) : null)

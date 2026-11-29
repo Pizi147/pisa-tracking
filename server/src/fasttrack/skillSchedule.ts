@@ -429,6 +429,8 @@ export type SkillScheduleView = {
   huyVang: boolean;
   /** NHAP-DIEM-b: "Đã huỷ" do Huỷ điểm tay (`huy_vang = 2`) — chữ không ghi "vắng". */
   huyTay: boolean;
+  /** N81: "Đã huỷ" vì chưa chấm quá hạn > 30 ngày (`huy_vang = 3`). */
+  huyQuaHan: boolean;
 };
 
 /**
@@ -468,7 +470,7 @@ export function viewSkill(input: {
   const weekStart = row.week_start ?? null;
   const lichSu = !!input.lichSu;
 
-  const dl = required && !lichSu && !input.attemptCancelled && row.sit_status !== 'cancelled'
+  const dl = required && !lichSu && !input.attemptCancelled && (row.sit_status !== 'cancelled' || row.huy_vang === 3)   // N81: huỷ quá hạn chấm giữ hạn (sổ nghĩa vụ vẫn Chưa làm)
     ? effectiveSkillDeadline({
         mode, weekStart,
         skillOverride: row.deadline_override,
@@ -525,6 +527,7 @@ export function viewSkill(input: {
     pendingMove: input.pendingMove ?? null,
     huyVang: row.huy_vang === 1,
     huyTay: row.huy_vang === 2,
+    huyQuaHan: row.huy_vang === 3,
   };
 }
 

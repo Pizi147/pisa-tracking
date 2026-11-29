@@ -118,6 +118,8 @@ export type OKyNang = {
   huyVang?: boolean;
   /** NHAP-DIEM-b: "Đã huỷ" do Huỷ điểm tay — lý do huỷ không ghi "vắng" / "QL từ chối dời". */
   huyTay?: boolean;
+  /** N81: "Đã huỷ" vì chưa chấm quá hạn > 30 ngày (`huy_vang = 3`) — nhập điểm là hết huỷ. */
+  huyQuaHan?: boolean;
   /** PR-MTb sau rà (I2): MT cũ ghi "-" (không dự thi, `no_show_cu`) — tính là xong / không yêu cầu, ô MT ✓ 3/4. */
   khongDuThi?: boolean;
   /** T6 (PR-MTb): hạn chấm hiệu lực (ngày) — null: không yêu cầu, MT cũ, đã huỷ phần thi, chưa có tuần. */
