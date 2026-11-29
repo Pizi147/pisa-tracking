@@ -627,6 +627,25 @@ export async function runPrTkTests(t: YThucTestKit) {
     }
     assert(coGhiNhan > 0, 'seed: ít nhất một lộ trình đã đóng có ghi nhận (nhận xét MT / vi phạm)');
   });
+  await checkAsync('TK-XL · quyền: ghi nhận Ý thức / Tình hình / Phối hợp / Trao đổi gia đình chỉ trả khi xemYThucHv — Chuyên viên Xếp lịch chỉ thấy MT + PA', async () => {
+    const accounts: any = await import('../platform/accounts.ts');
+    const { loadPrincipal } = await import('../permissions.ts');
+    const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+    const uid = accounts.createAccount(P.admin, { email: `tkxl.${Date.now()}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-tkxl', fullName: 'Thử TK BPXL', roles: [{ role: 'scheduler', branches: [] }] }).userId as number;
+    const bpxl = loadPrincipal(uid);
+    const r = conn.prepare(`SELECT lc.id, lc.student_id, b.bat_dau_ngay AS tu FROM learning_cycles lc JOIN ban_chup_lo_trinh b ON b.cycle_id = lc.id
+      WHERE lc.status != 'active' AND b.bat_dau_ngay IS NOT NULL ORDER BY lc.id LIMIT 1`).get() as any;
+    assert(!!r, 'seed: có lộ trình đã đóng có ngày bắt đầu');
+    const ins = conn.prepare(`INSERT INTO tinh_hinh_hoc_tap (student_id, chieu, noi_dung, nguoi_gui, tao_luc) VALUES (?, 'gv_tvv', 'TK-XL ghi chú GVCN', ?, ?)`).run(r.student_id, P.admin.userId, `${r.tu} 08:00:00`);
+    try {
+      xoaNho();
+      const admin = tongKetSvc.tongKetLoTrinh(P.admin, r.id).ghiNhan.flatMap((g: any) => g.ds);
+      assert(admin.some((x: any) => x.loai === 'tinh-hinh' && /TK-XL/.test(x.noiDung)), 'Admin phải thấy ghi chú Tình hình học tập trong khoảng lộ trình');
+      xoaNho();
+      const ds = tongKetSvc.tongKetLoTrinh(bpxl, r.id).ghiNhan.flatMap((g: any) => g.ds);
+      assert(ds.every((x: any) => x.loai === 'mt' || x.loai === 'pa'), `BPXL chỉ được thấy MT + PA: ${JSON.stringify(ds.map((x: any) => x.loai))}`);
+    } finally { conn.prepare('DELETE FROM tinh_hinh_hoc_tap WHERE id = ?').run(ins.lastInsertRowid); xoaNho(); }
+  });
   await checkAsync('TK-3 · BẤT BIẾN: mọi lộ trình status <> active đều có ≥ 1 bản chụp (đường đóng mới quên gọi → đỏ)', async () => batBienDb(t));
 }
 

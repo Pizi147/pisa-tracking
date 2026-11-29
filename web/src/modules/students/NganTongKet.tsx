@@ -38,9 +38,10 @@ type TongKet = {
   luot: Luot[];
   /** Chủ SP 29/11: Case đã hoàn thành + ghi nhận có ngày của lộ trình, gom theo tuần. */
   caseXong: { id: number; ten: string; mucSos: number | null; dongLuc: string | null; ketQua: string | null }[];
-  ghiNhan: { tuan: string; tuNgay: string; ds: { ngay: string; loai: 'y-thuc' | 'pa' | 'mt'; noiDung: string; nguoi: string | null }[] }[];
+  ghiNhan: { tuan: string; tuNgay: string; ds: { ngay: string; loai: 'y-thuc' | 'pa' | 'mt' | 'tinh-hinh' | 'phoi-hop' | 'gia-dinh'; noiDung: string; nguoi: string | null }[] }[];
 };
-const nhanGhiNhan = (k: 'y-thuc' | 'pa' | 'mt') => (k === 'y-thuc' ? t('Ý thức') : k === 'pa' ? 'PA' : t('Nhận xét MT'));
+const nhanGhiNhan = (k: TongKet['ghiNhan'][number]['ds'][number]['loai']) => (k === 'y-thuc' ? t('Ý thức') : k === 'pa' ? 'PA' : k === 'mt' ? t('Nhận xét MT')
+  : k === 'tinh-hinh' ? t('Tình hình học tập') : k === 'phoi-hop' ? t('Phối hợp') : t('Trao đổi gia đình'));
 
 const b1 = (v: number | null | undefined) => (v === null || v === undefined ? '—' : fmtBand(v));
 const NGAN_KN: Record<string, string> = { listening: 'L', reading: 'R', writing: 'W', speaking: 'S' };

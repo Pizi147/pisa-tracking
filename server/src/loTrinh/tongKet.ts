@@ -204,7 +204,7 @@ export function tongKetLoTrinh(p: Principal, cycleId: number) {
     buocTiep: laFt ? trangThaiBuocTiep(p, cycleId) : null,
     luot,
     /** Chủ SP 29/11: Case đã hoàn thành + ghi nhận có ngày (Ý thức · PA · nhận xét MT) của lộ trình, gom theo tuần. */
-    ...caseVaGhiNhanLoTrinh(cycleId, homNay),
+    ...caseVaGhiNhanLoTrinh(p, c.student_id, cycleId, b.bat_dau_ngay ?? null, b.dong_ngay ?? null, homNay),
   };
 }
 

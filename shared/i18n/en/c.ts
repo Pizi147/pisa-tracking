@@ -321,6 +321,7 @@ export const EN_C = {
   'Tổng kết lộ trình': 'Pathway summary',
   'Case đã hoàn thành': 'Completed cases',
   'Ghi nhận theo tuần': 'Notes by week',
+  'Trao đổi gia đình': 'Family communication',
   'so đầu vào': 'vs. entry',
   'Đã chọn Kết thúc — {ten} vào Lưu trữ': 'Chose Finish — {ten} archived',
   'Đã hoàn tác': 'Undone',
