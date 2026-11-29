@@ -129,7 +129,10 @@ export function useMoSoLieu(khoa: string): [boolean, (mo: boolean) => void] {
   const navigate = useNavigate();
   return [sp.get('so-lieu') === khoa, (mo) => {
     if (mo) {
-      setSp((q) => { const n = new URLSearchParams(q); n.set('so-lieu', khoa); n.delete('dong'); n.delete('panel'); return n; }, { state: { panelSau: 1 } });
+      /* Một khe panel: đang có panel số khác mở thì panel mới THAY nó (replace, giữ số mục đã push) — push thêm thì đóng panel mới sẽ lùi về panel cũ. */
+      const thay = !!sp.get('so-lieu') && sp.get('so-lieu') !== khoa;
+      setSp((q) => { const n = new URLSearchParams(q); n.set('so-lieu', khoa); n.delete('dong'); n.delete('panel'); return n; },
+        thay ? { replace: true, state: soMucPanel(state) ? { panelSau: soMucPanel(state) } : undefined } : { state: { panelSau: 1 } });
       return;
     }
     if (sp.get('so-lieu') !== khoa) return;
