@@ -41,6 +41,33 @@ export type DuLieuBangLuot = {
 };
 
 const KN = Object.keys(NHAN_KN_LUOT) as KnLuot[];
+
+/**
+ * NHÓM DÒNG TRONG PANEL (chủ SP 29/11): danh sách có điểm theo LỚP, việc theo LOẠI VIỆC… — dòng nhóm là dòng giả của `Bang` (`hang-nhom-lop`, không bấm).
+ * Sắp theo nhóm TRƯỚC khi cắt "Xem thêm" (nhóm không bị chẻ), chèn dòng nhóm SAU khi cắt (đếm trên cả tập). Chỉ có một nhóm → không dòng nhóm.
+ */
+type NhomLop = { nhomLop: string; n: number; don: string; id: string };
+const laNhom = (h: unknown): h is NhomLop => typeof h === 'object' && h !== null && 'nhomLop' in h;
+const SO_LOP = (a: string, b: string) => a.localeCompare(b, 'vi', { numeric: true });
+function nhomHoa<H>(ds: H[], khoa: (h: H) => string, nhan: (k: string) => string, don: (n: number) => string, thuTu: (a: string, b: string) => number = SO_LOP) {
+  const dem = new Map<string, number>();
+  for (const h of ds) dem.set(khoa(h), (dem.get(khoa(h)) ?? 0) + 1);
+  const co = dem.size > 1;
+  const xep = co ? [...ds].sort((a, b) => thuTu(khoa(a), khoa(b))) : ds;   // sort ổn định: trong nhóm giữ thứ tự máy chủ
+  const chen = (hang: H[]): (H | NhomLop)[] => (!co ? hang : hang.flatMap((h, i) => {
+    const k = khoa(h);
+    return i > 0 && khoa(hang[i - 1]) === k ? [h] : [{ nhomLop: nhan(k), n: dem.get(k)!, don: don(dem.get(k)!), id: `nhom:${k}` }, h];
+  }));
+  return { xep, chen, co };
+}
+const nhanNhomLop = (h: NhomLop) => <span className="whitespace-nowrap text-[13px] font-bold text-[color:var(--text)]">{h.nhomLop} <span className="font-medium text-faint">· {h.don}</span></span>;
+/** Phần chung của `Bang` cho dòng nhóm: ô đầu ghi nhãn, ô khác trống, không dòng phụ, không bấm. */
+const phuNhom = <H,>(cot0: string, o?: (h: H, c: DinhNghiaCot) => ReactNode, phu?: (h: H, c: DinhNghiaCot) => ReactNode) => ({
+  oCua: (h: H | NhomLop, c: DinhNghiaCot): ReactNode => (laNhom(h) ? (c.key === cot0 ? nhanNhomLop(h) : null) : o?.(h, c)),
+  phuCua: (h: H | NhomLop, c: DinhNghiaCot): ReactNode => (laNhom(h) || !phu ? null : phu(h, c)),
+  lopHang: (h: H | NhomLop) => (laNhom(h) ? 'hang-nhom-lop' : ''),
+  khoa: (h: H | NhomLop): string | number => (laNhom(h) ? h.id : (h as unknown as { id: number }).id),
+});
 /** Link chữ thường (U08-6): rê / focus mới báo. */
 const LINK = 'rounded-sm text-[color:var(--text)] no-underline hover:text-[color:var(--accent)] hover:underline hover:underline-offset-[3px] focus-visible:text-[color:var(--accent)] focus-visible:underline';
 /** Nền nhấn của ô kỹ năng GV phụ trách (dòng Đạt kỳ vọng Test của Phân tích GV — như viền `.dd .k.cua` của panel cũ). */
@@ -183,7 +210,8 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   /* ---------- kiểu 'luot' ---------- */
   const tatL = loc.flatMap((r) => (r.luotDiem ? [{ id: r.id, ...r.luotDiem }] : []));
   type HL = (typeof tatL)[number];
-  const hangL = pt.cat(tatL);
+  const nhL = nhomHoa(tatL, (h) => h.lop || '—', (k) => k, (n) => t('{n} lượt', { n }));   // điểm MT: nhóm theo LỚP
+  const hangL = nhL.chen(pt.cat(nhL.xep));
   const cotL: DinhNghiaCot[] = [
     /* Rộng cột theo mockup v13 A1 (panel 820, ô 14 — `day`, thang lưới điểm G13). */
     { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 170 }, { key: 'mt', nhan: 'MT', kieu: 'chu', rong: 104 },
@@ -231,7 +259,8 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const tabT = tabTChon ?? (soT[tabT0] > 0 ? tabT0 : soT.tang ? 'tang' : soT.giu ? 'giu' : 'giam');
   const tatTHien = coTabT ? tatT.filter((h) => huongT(h) === tabT) : tatT;
   type HT = (typeof tatT)[number];
-  const hangT = pt.cat(tatTHien);
+  const nhT = nhomHoa(tatTHien, (h) => h.lop || '—', (k) => k, (n) => t('{n} lượt', { n }));   // Tiến bộ: nhóm theo LỚP
+  const hangT = nhT.chen(pt.cat(nhT.xep));
   const cotT: DinhNghiaCot[] = [
     { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 190 },
     ...(knNhan ? [] : [{ key: 'kn', nhan: t('Kỹ năng'), kieu: 'chu', rong: 80 } as DinhNghiaCot]),
@@ -376,6 +405,8 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   /* B5: panel của MỘT em — tên em đã ở đầu panel → bỏ cột Học viên (+ lớp dưới tên). Panel lớp (B4) giữ. */
   const motEm = tatV.length > 0 && new Set(tatV.map((h) => h.studentId)).size === 1;
   const cotVHien = motEm ? cotV.filter((c) => c.key !== 'ten') : cotV;
+  /* Vi phạm nhiều lớp → nhóm theo LỚP (mới nhất trước trong lớp); panel một em / một lớp không nhóm. */
+  const nhV = nhomHoa(tatV, (h) => h.lop || '—', (k) => k, (n) => t('{n} vi phạm', { n }));
   /* Chủ SP 24/11 (NH4): hạn chỉ là NGÀY tô màu. Hạn thật ở cột "Hạn xử lý" (`Han` dùng chung, màu `mucHan`); quá hạn KHÔNG chỉ bằng màu: cột Xử lý ghi
      nhãn "Quá hạn" (không đếm "n ngày" — ngày đã ở cột hạn). Đã xử lý → chữ thường ("Report 1"), không chip / nền. */
   const hanV = (h: HV): ReactNode => (h.han ? <Han loai="xu-ly-vi-pham" han={h.han} trongBang mo={h.trangThaiT === 'da_xu_ly'} /> : mo('—'));
@@ -428,6 +459,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   /* ---------- kiểu 'pa' (P-PA): PA · nghĩa vụ ghi kết quả (đợt, hạn, ngày ghi, đúng hạn) ---------- */
   const tatP = loc.flatMap((r) => (r.pa ? [{ ...r.pa, id: r.id }] : []));
   type HP = (typeof tatP)[number];
+  const nhP = nhomHoa(tatP, (h) => h.lop ?? '—', (k) => k, (n) => (tatP.some((h) => h.dot !== undefined) ? t('{n} việc', { n }) : t('{n} PA', { n })));   // PA: nhóm theo LỚP
   const nghiaVu = tatP.some((h) => h.dot !== undefined);
   const MAU_KQ: Record<string, string> = { ok: 'text-ok', warn: 'text-soon', danger: 'text-bad', muted: 'text-faint' };
   const cotP: DinhNghiaCot[] = [
@@ -493,28 +525,28 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   /* Dòng phụ: kỹ năng / tuần Test dưới tên việc; ngày làm (nhập điểm / ghi kết quả) dưới tình trạng. */
   /* Tab "Đã làm": dòng phụ ghi loại việc (các loại chung một tab). */
   /* Chủ SP 09/11: tab Đã làm chỉ ghi loại việc khi có nhiều loại — một loại thì không lặp "Case – PA – Kết quả" trên mọi dòng. */
-  const nhieuLoai = new Set(tatVc.map((h) => h.tab)).size > 1;
   /* Sổ nghĩa vụ: dòng phụ Việc — loại việc (nhiều loại) · tuần · chi nhánh (xem tổng) · "phân công nhập sau"; Hạn — "hạn gốc …" khi đã đặt lại hạn. */
   const phuVc = (h: HVc, c: DinhNghiaCot) => (c.key === 'viec'
-    ? ([!laBai && nhieuLoai ? dich(TAB_VIEC_HAN_LABEL[h.tab]) : null, h.phu ? dich(h.phu) : null, h.chiNhanh ?? null, h.pcNhapSau ? t('phân công nhập sau') : null].filter(Boolean).join(' · ') || null)
+    ? ([h.phu ? dich(h.phu) : null, h.chiNhanh ?? null, h.pcNhapSau ? t('phân công nhập sau') : null].filter(Boolean).join(' · ') || null)
     : c.key === 'han' ? ([h.hanGoc ? t('hạn gốc {ngay}', { ngay: ddmm(h.hanGoc) }) : null, ttViec(h) === 'muon' ? ngayLam(h) : null].filter(Boolean).join(' · ') || null) : c.key === 'tt' ? ngayLam(h) : null);
   const COT_VIEC = cotVc.find((c) => c.key === 'viec')!;
   /*
    * PT-a (mockup v19 khung 2a, PTA rà #1486): panel BÀI chấm chia theo lớp ("MB FT 101 · 5 bài") — bỏ cột Lớp. Nhóm theo thứ tự xuất hiện: máy chủ đã xếp quá hạn
    * lâu nhất trước → nhóm đầu là nhóm có bài quá hạn lâu nhất; trong nhóm giữ thứ tự đó. Dòng nhóm là dòng giả của `Bang` (`hang-nhom-lop`, không bấm).
    */
-  type NhomLop = { nhomLop: string; n: number; id: string };
   type DongVc = HVc | NhomLop;
-  const laNhom = (h: DongVc): h is NhomLop => 'nhomLop' in h;
-  const theoLop = (ds: HVc[]): DongVc[] => {
-    if (!laBai) return ds;
+  /* Chủ SP 29/11: việc (không phải bài chấm) nhóm theo LOẠI VIỆC (thứ tự Case · Bàn giao · Ý thức · Báo PH · Khác) — loại việc nay ở dòng nhóm, không lặp ở dòng phụ. */
+  const loaiVc = (g: boolean | null) => nhomHoa(tatVc.filter((h) => g === null || !!h.sChung === g), (h) => h.tab, (k) => dich(TAB_VIEC_HAN_LABEL[k as TabViecHan]), (n) => t('{n} việc', { n }),
+    (a, b) => TAB_VIEC_HAN.indexOf(a as TabViecHan) - TAB_VIEC_HAN.indexOf(b as TabViecHan));
+  const vcXep = laBai ? tatVc : loaiVc(null).xep;   // sắp theo nhóm trước khi cắt "Xem thêm"
+  const theoLop = (ds: HVc[], g: boolean | null): DongVc[] => {
+    if (!laBai) return loaiVc(g).chen(ds) as DongVc[];
     const m = new Map<string, HVc[]>();
     for (const h of ds) { const k = h.lop?.ma ?? '—'; (m.get(k) ?? m.set(k, []).get(k)!).push(h); }
-    return [...m].flatMap(([lop, xs]): DongVc[] => [{ nhomLop: lop, n: xs.length, id: `nhom:${lop}` }, ...xs]);
+    return [...m].flatMap(([lop, xs]): DongVc[] => [{ nhomLop: lop, n: xs.length, don: t('{n} bài', { n: xs.length }), id: `nhom:${lop}` }, ...xs]);
   };
   /* Cột Trạng thái là HẰNG SỐ (mỗi panel một loại: tên số đã nói) → bỏ; khuôn C1 = Học viên · Bài (+ tuần) · Hạn. */
   const cotVcHien = cotVc.filter((c) => c.key !== 'tt' && !(laBai && c.key === 'lop'));
-  const nhanNhom = (h: NhomLop) => <span className="whitespace-nowrap text-[13px] font-bold text-[color:var(--text)]">{h.nhomLop} <span className="font-medium text-faint">· {t('{n} bài', { n: h.n })}</span></span>;
   const theVc = (h: HVc) => (
     <div className="grid gap-1">
       <div className="flex items-baseline gap-2 text-[14px]">{oVc(h, COT_VIEC)}<span className="ml-auto whitespace-nowrap text-[14px]">{ttVc(h)}</span></div>
@@ -627,15 +659,15 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
               {vk
                 /* Sổ nghĩa vụ: tab Chưa làm có bài S chéo chung → hai nhóm "Bài của bạn" / "S chéo chung · chưa ai nhận" (máy chủ xếp nhóm riêng sau). */
                 ? (nhomChung ? [[nhanBaiRieng, false], [t('S chéo chung · chưa ai nhận'), true]] as const : [[null, null]] as const).map(([nhom, chung]) => {
-                  const hang = pt.cat(tatVc).filter((h) => chung === null || !!h.sChung === chung);
+                  const hang = pt.cat(vcXep).filter((h) => chung === null || !!h.sChung === chung);
                   /* PTA rà #1292: "Bài của bạn 0" vẫn hiện (một dòng) để GV thấy 0 là của mình. */
                   if (!hang.length && chung !== false) return null;
                   return (
                     <section key={String(chung)} className="grid gap-1.5" aria-label={nhom ?? tieuDe}>
                       {nhom && <h3 className="m-0 text-[14px] font-semibold text-dim">{nhom} <span className="tabular-nums">{tatVc.filter((h) => !!h.sChung === chung).length}</span></h3>}
-                      {hang.length || !nhom ? <Bang<DongVc> deu day ten={nhom ? `${tieuDe} · ${nhom}` : tieuDe} cot={cotVcHien} hang={theoLop(hang)} khoa={(h) => h.id}
-                          oCua={(h, c) => (laNhom(h) ? (c.key === 'ten' ? nhanNhom(h) : null) : oVc(h, c))} phuCua={(h, c) => (laNhom(h) ? null : phuVc(h, c))}
-                          lopHang={(h) => (laNhom(h) ? 'hang-nhom-lop' : '')} khung={false} theRieng={(h) => (laNhom(h) ? nhanNhom(h) : theVc(h))}
+                      {hang.length || !nhom ? <Bang<DongVc> deu day ten={nhom ? `${tieuDe} · ${nhom}` : tieuDe} cot={cotVcHien} hang={theoLop(hang, chung)} khoa={(h) => h.id}
+                          oCua={(h, c) => (laNhom(h) ? (c.key === 'ten' ? nhanNhomLop(h) : null) : oVc(h, c))} phuCua={(h, c) => (laNhom(h) ? null : phuVc(h, c))}
+                          lopHang={(h) => (laNhom(h) ? 'hang-nhom-lop' : '')} khung={false} theRieng={(h) => (laNhom(h) ? nhanNhomLop(h) : theVc(h))}
                           /* KIEM-TAY-1011 (4): bấm cả dòng = bấm tên việc / bài (cùng `href`, mở đúng chỗ chấm / làm việc); link em, lớp giữ đích riêng. */
                           onHang={(h) => { if (!laNhom(h)) navigate(h.href); }} />
                         : <p className="m-0 text-[14px] text-dim">{t('Không có bài chưa làm.')}</p>}
@@ -647,8 +679,8 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
                 ? hang720.length ? <BangSoPanel ten={tieuDe} cot={cot720} hang={hang720} khoa={(h) => h.id} o={o720} /> : <p className="m-0 p-5 text-sm text-dim">{t('Không có mục nào')}</p>
               : vpk ? (tatVl.length ? <Bang deu day ten={tieuDe} cot={cotVl} hang={pt.cat(tatVl)} khoa={(h) => h.id} oCua={oVl} khung={false} />
                 : tatVe.length ? <Bang deu day ten={tieuDe} cot={cotVe} hang={pt.cat(tatVe)} khoa={(h) => h.id} oCua={oVe} khung={false} />
-                : <Bang deu day ten={tieuDe} cot={cotVHien} hang={pt.cat(tatV)} khoa={(h) => h.id} oCua={oV} phuCua={(h, c) => (c.key === 'vp' && h.moTa ? h.moTa : c.key === 'ten' ? lkLop(h.classId, h.lop) : null)} khung={false} theRieng={theV} />)
-              : pak ? <Bang deu day ten={tieuDe} cot={cotP} hang={pt.cat(tatP)} khoa={(h) => h.id} oCua={oP} phuCua={(h, c) => (c.key === 'pa' && h.moTa ? h.moTa : c.key === 'ten' ? <>{lkLop(h.classId, h.lop)}{h.batDau && !nghiaVu && <> · {t('từ {tuan}', { tuan: tuanLich(h.batDau, homNay) })}</>}</> : null)} khung={false} theRieng={theP} />
+                : <Bang deu day ten={tieuDe} cot={cotVHien} hang={nhV.chen(pt.cat(nhV.xep))} {...phuNhom<HV>(cotVHien[0].key, oV, (h, c) => (c.key === 'vp' && h.moTa ? h.moTa : c.key === 'ten' && !nhV.co ? lkLop(h.classId, h.lop) : null))} khung={false} theRieng={(h) => (laNhom(h) ? nhanNhomLop(h) : theV(h))} />)
+              : pak ? <Bang deu day ten={tieuDe} cot={cotP} hang={nhP.chen(pt.cat(nhP.xep))} {...phuNhom<HP>('ten', oP, (h, c) => (c.key === 'pa' && h.moTa ? h.moTa : c.key === 'ten' ? <>{!nhP.co && lkLop(h.classId, h.lop)}{h.batDau && !nghiaVu && <>{!nhP.co && ' · '}{t('từ {tuan}', { tuan: tuanLich(h.batDau, homNay) })}</>}</> : null))} khung={false} theRieng={(h) => (laNhom(h) ? nhanNhomLop(h) : theP(h))} />
               : bt ? nhomB.map((g) => (
                 /* A3: tên chương trình (khi panel có hơn một) trên mỗi bảng. */
                 <section key={g.ct} className="grid gap-1.5" aria-label={g.ct}>
@@ -658,8 +690,8 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
                 </section>
               ))
               : tg
-                ? <Bang deu ten={tieuDe} cot={cotT} hang={hangT} khoa={(h) => h.id} oCua={oT} phuCua={(h, c) => (c.key === 'ten' ? lkLop(h.classId, h.lop) : null)} khung={false} theRieng={theT} />
-                : <Bang deu day ten={tieuDe} cot={cotL} hang={hangL} khoa={(h) => h.id} oCua={oL} phuCua={(h, c) => (c.key === 'mt' ? tuanLich(h.tuan, homNay) : c.key === 'ten' ? lkLop(h.classId, h.lop) : null)} khung={false} theRieng={theL} />}
+                ? <Bang deu ten={tieuDe} cot={cotT} hang={hangT} {...phuNhom<HT>('ten', oT, (h, c) => (c.key === 'ten' && !nhT.co ? lkLop(h.classId, h.lop) : null))} khung={false} theRieng={(h) => (laNhom(h) ? nhanNhomLop(h) : theT(h))} />
+                : <Bang deu day ten={tieuDe} cot={cotL} hang={hangL} {...phuNhom<HL>('ten', oL, (h, c) => (c.key === 'mt' ? tuanLich(h.tuan, homNay) : c.key === 'ten' && !nhL.co ? lkLop(h.classId, h.lop) : null))} khung={false} theRieng={(h) => (laNhom(h) ? nhanNhomLop(h) : theL(h))} />}
               {tt ? <div className="px-5 pb-3"><XemThem {...pt} donVi={t('mục')} /></div> : <XemThem {...pt} donVi={t('mục')} />}
             </div>
           )}
