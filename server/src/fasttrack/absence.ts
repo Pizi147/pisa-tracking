@@ -221,7 +221,8 @@ function huyVangNoi(conn: any, actor: number | null, attempt: any, row: any, mov
 /**
  * N81 (2) (chủ SP 29/11): ô chưa chấm mà MỐC TRỄ (`han` của sổ nghĩa vụ — cùng luật Công việc / Phân tích) đã quá 30 ngày → kỹ năng "Đã huỷ · quá hạn chấm"
  * (`huy_vang = 3`), CÙNG kết cục Huỷ điểm (`huyVangNoi`): hết việc, kết quả bài / SOS tính trên kỹ năng còn lại. Sổ nghĩa vụ vẫn đếm "Chưa làm" (N81 (3)); GV nhập
- * điểm muộn → `saveScore` đưa kỹ năng về "đã làm bài", cờ huỷ hết (N81 (5)). Lượt quét mỗi ngày một lần (`quetMoiNgay`); dữ liệu cũ: lượt đầu tiên. Trả số kỹ năng huỷ.
+ * điểm muộn → `saveScore` đưa kỹ năng về "đã làm bài", cờ huỷ hết (N81 (5)). Chạy mỗi đêm ở hàm `doi-chieu-so` (không ở đường đọc: lượt đầu ~600 câu); dữ liệu cũ:
+ * đêm đầu tiên. S chấm chéo ("Chấm Speaking", việc không hạn — OV13g) không huỷ. Trả số kỹ năng huỷ.
  * ponytail: Writing chỉ chấm một task vẫn huỷ cả Writing (kỹ năng là đơn vị huỷ, như Huỷ điểm).
  */
 export function huyQuaHan30(homNay = demoToday()): number {
@@ -235,7 +236,7 @@ export function huyQuaHan30(homNay = demoToday()): number {
   return tx(() => {
     let n = 0;
     for (const [id, ds] of bai) {
-      const het = ds.filter((d) => !d.xongLuc && !d.khongTinh && quaHan30(d.han, homNay));
+      const het = ds.filter((d) => !d.xongLuc && !d.khongTinh && !d.sCheo && quaHan30(d.han, homNay));
       if (!het.length) continue;
       const a = loadAttempt(id);
       const rows = ensureSkillRows(id);

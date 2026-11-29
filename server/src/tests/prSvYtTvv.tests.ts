@@ -383,12 +383,13 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     const them = (kind: string) => Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?,?,?,1,'pending',?)`)
       .run(a.id, a.student_id, kind, `${TODAY}T03:00:00Z`).lastInsertRowid);
     const m = them('cx_meeting_family'); const tf = them('talk_family');
-    const x = ph.suaHanPhoiHop(gvcn, m, { han: '2020-01-01', hanCu: null });
-    assert(x.han === '2020-01-01' && x.hanChon === '2020-01-01' && x.hanMacDinh === addDays(TODAY, 5) && x.quaHan, JSON.stringify(x));
+    const QUA = addDays(TODAY, -3);   // N81: quá hạn ≤ 30 ngày (> 30 thì thôi hiện)
+    const x = ph.suaHanPhoiHop(gvcn, m, { han: QUA, hanCu: null });
+    assert(x.han === QUA && x.hanChon === QUA && x.hanMacDinh === addDays(TODAY, 5) && x.quaHan, JSON.stringify(x));
     xoaNho();
     const dong = ((myWork(gvcn, {}) as any).items as any[]).find((i) => i.group === 'phoi_hop_sos' && i.key === `phoi_hop_sos:${classId(LOP)}:cx_meeting_family`);   // PHOI-HOP-V2: dòng lớp × việc
-    assert(dong?.due === '2020-01-01', 'Công việc cùng hạn ' + dong?.due);
-    assert(ma(() => ph.suaHanPhoiHop(gvbm, m, { han: TODAY, hanCu: '2020-01-01' })) === 403, 'GVBM 403');
+    assert(dong?.due === QUA, 'Công việc cùng hạn ' + dong?.due);
+    assert(ma(() => ph.suaHanPhoiHop(gvbm, m, { han: TODAY, hanCu: QUA })) === 403, 'GVBM 403');
     assert(ph.suaHanPhoiHop(gvcn, tf, { han: TODAY, hanCu: null }).han === TODAY, 'việc không hạn đặt hạn được (GV-1, sửa N34 ②)');
     assert(ma(() => ph.suaHanPhoiHop(ql, m, { han: TODAY, hanCu: null })) === 409, '409');
     assert(bp.lichSuHan('phoi_hop', m).length === 1, 'lịch sử');

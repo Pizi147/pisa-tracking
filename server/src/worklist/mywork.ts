@@ -30,9 +30,9 @@ import { nguoiGiuO, phanCongDangHieuLuc } from './scoreDebt.ts';
 import { NGUOI_DAY_NHOM, nguoiGiuKetQua } from '../cases/giuKetQua.ts';
 import { dienMocQuyChe } from '../cases/sosAuto.ts';
 import { SQL_GV_CU_GHI_PA, ctxSuaCaseNhieu, hanGvCuTuNgayChuyen, laGvcnLopDangHoc } from '../cases/cases.ts';
-import { huyQuaHan30, sweepExpiredMoves } from '../fasttrack/absence.ts';
+import { sweepExpiredMoves } from '../fasttrack/absence.ts';
 import { quetYeuCau } from '../duyet/yeuCau.ts';
-import { bangChiNhanhNho, nhoThamChieu, quetMoiNgay, quetTheoMoc } from '../platform/mocHeThong.ts';
+import { bangChiNhanhNho, nhoThamChieu, quetTheoMoc } from '../platform/mocHeThong.ts';
 import { mtLichSuChuaNhap } from '../cham/canCham.ts';
 import { trangThaiYThuc, ungVienVaThe } from '../yThuc/trangThai.ts';
 import { viecThiThat } from '../loTrinh/thiThat.ts';
@@ -915,8 +915,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* VAI-0 (N76b): Lead TVV giữ việc TVV của em chưa có TVV ở chi nhánh mình — grant "như CX" bị bỏ khỏi lượt chính (N52), nên đọc riêng bằng principal gốc và
      ghép như việc giao (trùng khoá giữ một; "Tất cả" của CX tính là của tôi qua `giao`). Chỉ khi có grant Lead TVV gán chi nhánh — vai khác: 0 câu. */
   if (!f.boGiao && laLeadTvv(p)) giao.push(...viecLeadTvv(p, f.branchId ?? null).filter((it) => !f.chiNhom || f.chiNhom === NHOM_VIEC_TVV || f.chiNhom.has(it.group)));
-  /* N81: việc quá hạn > 30 ngày thôi hiện (hạn tạm dừng — Chờ GV sửa — không quá hạn nên giữ) — MỘT chỗ lọc cho mọi nơi đọc `myWork` (tab, nhóm, chuông, badge, Tổng quan, hồ sơ). */
-  const boQua30 = (ds: WorkItem[]) => { if (!f.kemQuaHan30) { const h = demoToday(); for (let i = ds.length - 1; i >= 0; i--) if (ds[i].urgency === 'overdue' && quaHan30(ds[i].due, h)) ds.splice(i, 1); } };
+  /* N81: việc quá hạn > 30 ngày thôi hiện (hạn tạm dừng — Chờ GV sửa — không quá hạn nên giữ) — MỘT chỗ lọc cho mọi nơi đọc `myWork` (tab, nhóm, chuông, badge, Tổng quan, hồ sơ).
+     Việc CHẤM (`score`: Nhập điểm, Chấm Speaking — dòng gộp nhiều bài, hạn = bài sớm nhất) không lọc ở đây: hàm đêm huỷ từng ô quá hạn (`huyQuaHan30`), bài còn hạn giữ dòng. */
+  const boQua30 = (ds: WorkItem[]) => { if (!f.kemQuaHan30) { const h = demoToday(); for (let i = ds.length - 1; i >= 0; i--) if (ds[i].group !== 'score' && ds[i].urgency === 'overdue' && quaHan30(ds[i].due, h)) ds.splice(i, 1); } };
   boQua30(giao);
   const chiGiao = () => {
     const dong = dungDong(giao);
@@ -955,7 +956,6 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
 
   const conn = db();
   quetYeuCau(today);   // PR-DUYET (K5-17): thẻ chết tự đóng, Báo QL tự tạo — một lần mỗi request
-  quetMoiNgay('quet:qua-han-30', today, () => { huyQuaHan30(today); });   // N81 (2): ô chưa chấm quá hạn > 30 ngày → "Đã huỷ" — mỗi ngày một lượt
   if (coNho() && !f.chiNhom) phanCongDangHoatDong();   // TL-VIEC: năm nơi đọc phân công lọc từ một câu; dựng một phần (`chiNhom`: chuông, TVV) giữ câu riêng, ít dòng hơn
   const items: WorkItem[] = [];
   const daBoQua: ViecDaBoQua[] = [];

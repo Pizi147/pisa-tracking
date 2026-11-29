@@ -8,7 +8,7 @@ import { BANG_THAM_CHIEU } from '../migrate/prTlNen.ts';
  *     request, đọc lại khi số đổi (người ghi ở tiến trình nào cũng vậy). (2) `quet:*`: lượt quét đường đọc chạy TOÀN HỆ THỐNG theo mốc
  *     (chủ SP 31/10): ≥ 60 s từ lần quét trước, HOẶC đã có một lần ghi qua API và lượt trước ≥ 15 s (`luiMocQuetSauGhi`, GIAM-DOC-0611), HOẶC sang ngày nghiệp vụ khác.
  */
-export type KhoaQuet = 'quet:yeu-cau' | 'quet:lenh' | 'quet:doi-qua-han' | 'quet:lop-trong' | 'quet:qua-han-30';
+export type KhoaQuet = 'quet:yeu-cau' | 'quet:lenh' | 'quet:doi-qua-han' | 'quet:lop-trong';
 /**
  * `soViec` (SỔ NGHĨA VỤ PR-2, Task 7a): `ghi` = số lần ghi thành công qua API (dòng `so-viec`, tăng ở `luiMocQuetSauGhi`); `cn` = số `ghi` + ngày nghiệp vụ
  * lúc sổ VIỆC của chi nhánh được ghi lại lần cuối (dòng `so-viec:<cn>`, `lamMoiViec`).
@@ -26,7 +26,7 @@ export function docMoc(json: string | null | undefined): MocHeThong {
   if (!o || typeof o !== 'object') return m;
   const tc = o['tham-chieu']?.[0];
   if (typeof tc === 'number') m.thamChieu = tc;
-  for (const k of ['quet:yeu-cau', 'quet:lenh', 'quet:doi-qua-han', 'quet:lop-trong', 'quet:qua-han-30'] as const) {
+  for (const k of ['quet:yeu-cau', 'quet:lenh', 'quet:doi-qua-han', 'quet:lop-trong'] as const) {
     if (Array.isArray(o[k])) m.quet[k] = { luc: o[k][1] ?? null, ngay: o[k][2] ?? null };
   }
   for (const [k, v] of Object.entries(o)) {

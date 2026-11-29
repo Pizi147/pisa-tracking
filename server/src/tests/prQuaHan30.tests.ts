@@ -14,6 +14,7 @@ export async function runPrQuaHan30Tests(t: YThucTestKit) {
   const ss: any = await import('../fasttrack/skillSchedule.ts');
   const debt: any = await import('../worklist/scoreDebt.ts');
   const mw: any = await import('../worklist/mywork.ts');
+  const dem: any = await import('../ops/doiChieuSo.ts');
   const so: any = await import('../phanTich/soNghiaVu.ts');
   const week: any = await import('../platform/week.ts');
   const oCho: any = await import('../fasttrack/conOCho.ts');
@@ -61,16 +62,18 @@ export async function runPrQuaHan30Tests(t: YThucTestKit) {
     assert(d.lyDoHuy({ huyQuaHan: true, sit: 'cancelled' }) === 'quá hạn chấm' && d.lyDoHuy({ huyTay: true, sit: 'cancelled' }) === null, 'lý do huỷ');
   });
 
-  check('QH-1 · việc chấm 31+ ngày: Công việc (lượt quét ngày) huỷ ô "quá hạn chấm" · hết nợ · Phân tích vẫn "Chưa làm" · ô vẫn sửa được', () => thu(() => {
+  check('QH-1 · việc chấm 31+ ngày: hàm đêm huỷ ô "quá hạn chấm" · hết nợ · Phân tích vẫn "Chưa làm" · ô vẫn sửa được', () => thu(() => {
     const { aid } = dung();
     const bai0 = baiL(aid);
     assert(bai0 && !bai0.xongLuc && !bai0.khongTinh && d.quaHan30(bai0.han, HN), `ô L quá hạn > 30 ngày trước quét: ${JSON.stringify(bai0)}`);
-    conn.prepare(`DELETE FROM moc_he_thong WHERE khoa = 'quet:qua-han-30'`).run();
-    const ds = viec(gvL);   // đường đọc Công việc chạy lượt quét ngày
+    xoaNho();
+    const r = dem.doiChieuSo(HN, [], true);   // hàm đêm: chạy lượt huỷ quá hạn chấm
+    assert(r.lap !== undefined, 'hàm đêm chạy');
+    const ds = viec(gvL);
     const k = ky(aid, 'listening');
     assert(k.sit_status === 'cancelled' && k.huy_vang === 3, `ô L "Đã huỷ · quá hạn chấm": ${JSON.stringify(k)}`);
     assert(ky(aid, 'reading').sit_status === 'scheduled' && ky(aid, 'reading').huy_vang === 0, 'kỹ năng khác không đụng');
-    assert(!ds.some((it) => it.urgency === 'overdue' && d.quaHan30(it.due, HN)), 'Công việc không còn việc quá hạn > 30 ngày');
+    assert(!ds.some((it) => it.group !== 'score' && it.urgency === 'overdue' && d.quaHan30(it.due, HN)), 'Công việc không còn việc quá hạn > 30 ngày (việc chấm: theo ô)');
     xoaNho();
     assert(!debt.scoreDebtCells(QL, HN, null, [lop]).some((c: any) => c.attemptId === aid && c.skill === 'listening'), 'hết nợ điểm (chấm / Lịch Test / badge)');
     const h = one(`SELECT * FROM attempt_schedule_history WHERE attempt_id = ? AND field = 'listening' ORDER BY id DESC LIMIT 1`, aid);
@@ -109,7 +112,7 @@ export async function runPrQuaHan30Tests(t: YThucTestKit) {
     assert(viec(ai, true).some((it) => it.key === khoa), 'Phân tích (kemQuaHan30) vẫn có');
     /* Chung mọi loại việc: danh sách mặc định = danh sách Phân tích trừ đúng việc quá hạn > 30 ngày. */
     const kem = viec(QL, true), mac = new Set(viec(QL).map((it) => it.key));
-    const bo = kem.filter((it) => it.urgency === 'overdue' && d.quaHan30(it.due, HN));
+    const bo = kem.filter((it) => it.group !== 'score' && it.urgency === 'overdue' && d.quaHan30(it.due, HN));
     assert(!bo.some((it) => mac.has(it.key)) && kem.filter((it) => !bo.includes(it)).every((it) => mac.has(it.key)), `QL: chỉ bỏ việc > 30 ngày (${bo.length} việc)`);
   }));
 }
