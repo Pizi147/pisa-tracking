@@ -400,7 +400,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/<NutChipViec /.test(s) && /d\.chip = chipViecLop\(/.test(doc('web/src/modules/congViec/LopCuaToi.tsx')), 'chip không dùng chung hàm đếm');
     assert(doc('web/src/modules/congViec/LopCuaToi.tsx').includes("t('{n} bài · {m} việc', { n: so, m: soViec })"), 'D-04: title chip Nhập điểm phải nói cả số bài và số việc');
     assert(/<DemViecPanel\.Provider value=\{\{ i: mo\.i \+ 1, n: mo\.ds\.length/.test(s), 'thiếu "i / n" ở đầu panel');
-    assert(/c\.tab === 'cham-diem' \? moLuoiDiemLop\(classId\)/.test(s) && !/<PanelNhapDiemLop /.test(s), 'chip Nhập điểm phải cuộn tới lưới điểm của lớp (không panel — chủ SP 26/11)');
+    assert(/c\.tab !== 'cham-diem'/.test(s) && !/<PanelNhapDiemLop /.test(s), 'chip Nhập điểm đã bỏ khỏi dải Việc cần làm (chủ SP 29/11)');
     assert(!/việc ở Công việc/.test(s) && !/TOI_DA/.test(s), 'còn lối tắt "+n việc ở Công việc ›"');
     const k = doc('web/src/ui/KhungPanel.tsx');
     assert(/export const DemViecPanel = createContext/.test(k) && /\{oDem\}(?:\{dau\?\.ghim(?: \?\? cvNgoai\?\.ghim)?\})?\{nutDong\}/.test(k), 'KhungPanel thiếu ô "i / n" trước ✕');
@@ -427,9 +427,9 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/<ThangYThuc d=\{hv\} homNay=\{homNay\} phu=\{ten\} lanXuLy khung=\{false\} \/>/.test(doc('web/src/modules/yThuc/ClassYThucCard.tsx')), 'hộp thang tab Ý thức lớp thiếu thanh bước');
   });
   check('GD-6 rà PTA · chip lớp "loại · số" MỘT thành phần (hồ sơ lớp + Học viên & Lớp); badge tab là số; tab Báo cáo PH chỉ nhãn; ⋯ thẻ em chung; TVV không dưới tên em tab Ý thức', () => {
-    const b = d.badgeLop({ vai: 'gv', needsPlacement: false, canXepLop: 0, soChuaLoTrinhTiep: 7, missingSkills: [], soBaiChoCham: 21, needScoresTitle: null, phase: 'running', missingCount: 3, soChoDuyet: 8, soViecQuaHan: 2 });
+    const b = d.badgeLop({ vai: 'gv', needsPlacement: false, canXepLop: 0, soChuaLoTrinhTiep: 7, missingSkills: [], phase: 'running', missingCount: 3, soChoDuyet: 8, soViecQuaHan: 2 });
     const nhan = Object.fromEntries([...b.hien, ...b.an].map((x: any) => [x.key, x.nhan]));
-    assert(nhan.cham === 'Chờ chấm · 21 bài' && nhan['cho-duyet'] === 'Chờ duyệt · 8' && nhan['qua-han'] === 'Quá hạn · 2 việc' && nhan['xep-lop'] === 'Chưa chốt lộ trình · 7' && nhan['thieu-tt'] === 'Thiếu thông tin · 3', JSON.stringify(nhan));
+    assert(nhan.cham === undefined && nhan['cho-duyet'] === 'Chờ duyệt · 8' && nhan['qua-han'] === 'Quá hạn · 2 việc' && nhan['xep-lop'] === 'Chưa chốt lộ trình · 7' && nhan['thieu-tt'] === 'Thiếu thông tin · 3', JSON.stringify(nhan));
     const dau = doc('web/src/modules/classes/DauTrangLop.tsx'), sp = doc('web/src/modules/students/StudentsPage.tsx');
     assert(/<ChipBadgeLop key=\{x\.key\} x=\{x\}/.test(dau) && /<ChipBadgeLop key=\{x\.key\} x=\{x\}/.test(sp) && !/toneBadgeLop\(x\)/.test(dau + sp), 'chip lớp chưa dùng một thành phần');
     const pg = doc('web/src/modules/classes/ClassOverviewPage.tsx');

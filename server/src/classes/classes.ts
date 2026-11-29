@@ -47,9 +47,7 @@ export type ClassSummary = {
   branchId: number; branchCode: string; branchName: string;
   startDate: string | null;
   studentCount: number;
-  /** Số LƯỢT có kỹ năng tới hạn mà người đang xem được phép nhập điểm. */
-  needScores: number;
-  /** `needScores` đang đếm CỦA AI: `mine` (phần mình phải chấm) hay `managed` (cả lớp trong phạm vi). Badge phải nói đúng điều này. */
+  /** Phạm vi việc của người xem (`mine` / `managed`). */
   workScope: WorkScope;
   /** Số CASE SOS chưa xử lý xong — đếm Case, không phải học viên. */
   openCases: number;
@@ -188,11 +186,7 @@ function listClassSummariesThat(p: Principal, f: { branchId?: number; classId?: 
 
   const ids = classes.map((c) => c.id);
   const ph = DS_JSON, json = JSON.stringify(ids);   // S5: một tham số JSON
-  const today = demoToday();
-  /*
-   * TD3-b: số đếm không nạp cả bundle — Case mở (luật huy hiệu của `loadBundle`: mức cao nhất > 0, còn Case chưa xong) đếm bằng SQL;
-   * lượt + lịch kỹ năng + điểm chỉ đọc cho lượt `CON_O_SQL` (tập cha của ô cần chấm). Lượt khác không thể có ô cần chấm.
-   */
+  /* TD3-b: số đếm không nạp cả bundle — Case mở (luật huy hiệu của `loadBundle`: mức cao nhất > 0, còn Case chưa xong) đếm bằng SQL. Chủ SP 29/11: bỏ số bài chờ chấm (badge đã bỏ). */
   /* TD5: một lần duyệt Case của lượt (chỉ mục idx_case_attempt) thay hai subquery tương quan — mức cao nhất tính trên MỌI Case của lượt, như cũ. */
   const openCases = new Map<number, number>();
   for (const r of conn.prepare(
@@ -205,87 +199,16 @@ function listClassSummariesThat(p: Principal, f: { branchId?: number; classId?: 
        HAVING MAX(x.sos_level) > 0 AND MAX(x.status IN ('open', 'in_progress') AND ${CASE_THAT('x')}) = 1)
       GROUP BY class_id`,
   ).all(json) as any[]) openCases.set(r.class_id, r.n);
-  const attempts = conn
-    .prepare(
-      `SELECT a.id, a.class_id, a.status, a.planned_period_id, a.kind, a.bo_mon,   -- PR-LT3 T18: \`skillCells\` đọc loại lượt (Speaking Mock chấm chéo)
-              a.deadline_override, a.target_at_attempt, a.kck_at_attempt, a.attempt_no, a.lich_su, a.created_at,
-              COALESCE(a.route_at_attempt, (SELECT cy.route FROM learning_cycles cy WHERE cy.id = a.cycle_id)) AS route, (SELECT cy.khong_cam_ket FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS cy_kck,
-              pr.week_start AS period_start, pr.week_end AS period_end, s.archived_at AS hv_archived, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai
-         FROM assessment_attempts a
-         JOIN students s ON s.id = a.student_id AND ${LUOT_HIEN_TAI_SQL('a', 's')}   -- PR-S6F-a Q2 + lỗi chủ SP 28/10: badge cùng tập Nợ điểm
-         JOIN classes c ON c.id = a.class_id
-         LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
-        WHERE a.class_id IN (${ph}) AND a.status != 'cancelled' AND ${CON_O_SQL}`,
-    )
-    .all(json, today) as any[];
-  const bundle = loadBundle(attempts.map((a) => a.id));
-
-  const needScores = new Map<number, number>();
-  /*
-   * Lớp FT và lớp thường có bộ kỹ năng khác nhau, nên phải hỏi quyền theo đúng bộ của lớp
-   * đó — hỏi bằng bộ kỹ năng IELTS cho một lớp Foundation thì luôn ra rỗng.
-   */
+  /* Lớp FT và lớp thường có bộ kỹ năng khác nhau → hỏi quyền theo đúng bộ của lớp đó (không hỏi bằng bộ IELTS cho lớp Foundation). */
   const editableByClass = new Map<number, string[]>();
-  const mineByClass = new Map<number, string[]>();
   const skillsByClass = new Map<number, string[]>();
-  const ratioClasses = new Set<number>();
   const programmes = allProgrammes();          // ba câu lệnh cho cả bảng, không phải ba câu mỗi lớp
   for (const c of classes) {
     const prog = c.programme_code ? programmes.get(c.programme_code) ?? null : null;
     const skills = prog?.skills ?? [...ENTRY_SKILLS];
-    if (prog?.scoringMode === 'ratio') ratioClasses.add(c.id);
     skillsByClass.set(c.id, skills);
     editableByClass.set(c.id, editableSkills(p, c.id, skills));
-    mineByClass.set(c.id, mySkills(p, c.id, skills));
   }
-
-  const bump = (m: Map<number, number>, k: number, by = 1) => m.set(k, (m.get(k) ?? 0) + by);
-  for (const a of attempts) {
-
-    if (ratioClasses.has(a.class_id)) {
-      /*
-       * Lớp thường: "cần nhập điểm" là kỹ năng còn thiếu điểm mà đã tới ngày làm, trong
-       * ĐÚNG PHẠM VI đang xem. Thiếu điểm KHÁC trượt, nên chỉ đếm là việc phải làm chứ
-       * không kết luận. `editableOrAll` là bộ kỹ năng CỦA CHƯƠNG TRÌNH, không phải riêng
-       * kỹ năng sửa được — phạm vi quản lý phải đếm cả môn người xem không sửa được.
-       */
-      const rows = bundle.scores.get(a.id) ?? [];
-      /* P13: bộ môn theo lượt — lượt đã ghi môn gộp cũ giữ L+S / R+W (`boMonTheoLuot`). */
-      const boLop = skillsByClass.get(a.class_id) ?? [];
-      const editableOrAll = boMonTheoLuot(boLop, daGhiLuot(bundle.skillRows.get(a.id), rows), a.bo_mon);
-      const mineSkills = editableOrAll === boLop ? mineByClass.get(a.class_id) ?? [] : mySkills(p, a.class_id, editableOrAll);
-      /* Hỏi theo TỪNG MÔN: bốn môn của một bài có thể ở ba tuần khác nhau (mục 10.1). */
-      const views = regularSkillViews(a, bundle.skillRows.get(a.id), rows, today, editableOrAll);
-      const cells: PendingCell[] = editableOrAll.map((k) => {
-        const row = rows.find((r) => r.skill === k);
-        const v = views.get(k);
-        return {
-          skill: k,
-          /* Lưu trữ (chủ SP 26/11): em Lưu trữ không còn ô nào là việc; ô thi trước tuần quay lại học không mở lại (cùng `scoreDebt.ts`). */
-          required: !!v && oConNoKhiDung(a.hv_archived, v.weekStart, a.hv_quay_lai),
-          scored: row?.raw_score !== null && row?.raw_score !== undefined,
-          progress: v?.progress ?? 'upcoming',
-          /* N71 · Q2: ô đã thi là việc của người lúc thi (`oCuaToi`) — cùng Công việc. */
-          mine: oCuaToi(p, a.class_id, k, v?.weekStart, today, mineSkills.includes(k)),
-        };
-      });
-      /*
-       * ĐẾM Ô, KHÔNG ĐẾM ĐỢT. Chấm xong ba trong bốn môn mà số không giảm thì người dùng
-       * tưởng mình chưa làm gì. Và dùng ĐÚNG hàm mà danh sách đích dùng, để hai số không
-       * thể lệch.
-       */
-      const pending = pendingSkillsOf(cells, workScope);
-      if (pending.length) bump(needScores, a.class_id, pending.length);
-      continue;
-    }
-
-    /* Không truyền `hoanTat` (R11) có chủ ý: chỉ đếm ô chưa có điểm theo band/noShow/mine, không đọc canEdit/khoa — đỡ 3 câu SQL. */
-    const cells = skillCells(p, a, bundle.scores.get(a.id) ?? [], bundle.skips.get(a.id) ?? [], today, bundle.skillRows.get(a.id), undefined, undefined, true)
-      .map((c) => (!c.required || oConNoKhiDung(a.hv_archived, c.weekStart, a.hv_quay_lai) ? c : { ...c, required: false, mine: false }));   // Lưu trữ (26/11): như `listAttempts`
-    const pending = pendingSkillsOf(pendingInputOf(cells), workScope);
-    if (pending.length) bump(needScores, a.class_id, pending.length);
-  }
-
   const progressByClass = progressMapOf(classes.map((c) => c.id));
 
   let rows: ClassSummary[] = classes.map((c) => ({
@@ -297,7 +220,6 @@ function listClassSummariesThat(p: Principal, f: { branchId?: number; classId?: 
     branchId: c.branch_id, branchCode: c.branch_code, branchName: c.branch_name,
     startDate: c.start_date,
     studentCount: c.student_count,
-    needScores: needScores.get(c.id) ?? 0,
     workScope,
     openCases: openCases.get(c.id) ?? 0,
     /*
@@ -823,7 +745,7 @@ function classOverviewThat(p: Principal, classId: number) {
     const pr = classProgressMany([classId]).get(classId) ?? null;
     const studentCount = new Set(ghiDanhLop(classId).filter((e) => finished || e.status === 'active').map((e) => e.studentId)).size;
     return {
-      studentCount, needScores: 0, workScope: defaultWorkScope(p) as WorkScope,
+      studentCount, workScope: defaultWorkScope(p) as WorkScope,
       phase: pr?.phase ?? 'finished', currentWeek: pr?.currentWeek ?? null, totalWeeks: pr?.totalWeeks ?? null,
       needsPlacement: false, missing: [] as { key: string; label: string; who: string }[], missingSkills: [] as string[],
       canXepLop: 0, soChuaLoTrinhTiep: 0,

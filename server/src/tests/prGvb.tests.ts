@@ -124,11 +124,9 @@ export async function runPrGvbTests(t: YThucTestKit) {
     assert(!('dongPhuChoDuyet' in d), 'hàm câu tóm tắt cũ còn sót');
   });
 
-  check('GVb (7) · U01: badge lớp "n bài chờ chấm" cùng tone với "Chờ chấm" ở Lịch Test (xám muted — OV-15a bỏ tím)', () => {
-    const b = d.badgeLop({ vai: 'gv', needsPlacement: false, canXepLop: 0, missingSkills: [], soBaiChoCham: 3, needScoresTitle: null, phase: 'running', missingCount: 0 } as any);
-    const cham = [...b.hien, ...b.an].find((x) => x.key === 'cham')!;
-    assert(cham && cham.tone === d.TONE_BADGE_TRANG_THAI['cho-cham'], `tone ${cham?.tone}`);
-    /* Lịch Test (KhoiNo) dùng TONE_TRANG_THAI['cho-cham']; danh sách lớp đi qua toneNhanTuBadge → 'muted' — cùng xám (OV-15a). */
+  check('GVb (7) · U01: bảng tone "Chờ chấm" (Lịch Test) vẫn xám muted (OV-15a bỏ tím); badge lớp "Chờ chấm" đã bỏ (chủ SP 29/11)', () => {
+    const b = d.badgeLop({ vai: 'gv', needsPlacement: false, canXepLop: 0, missingSkills: [], phase: 'running', missingCount: 0 } as any);
+    assert(![...b.hien, ...b.an].some((x) => (x.key as string) === 'cham'), 'badge cham còn');
     assert(d.TONE_TRANG_THAI['cho-cham'] === 'muted' && d.TONE_BADGE_TRANG_THAI['cho-cham'] === 'muted' && d.TONE_TRANG_THAI['cho-duyet'] === 'muted', 'bảng tone lệch');
   });
 
