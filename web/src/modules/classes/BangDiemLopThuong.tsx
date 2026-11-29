@@ -219,7 +219,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   if (dienThoai) {
     const cotMon = [...new Set(BAI.flatMap((b) => monCua(b.kind)))];
     const coPt = BAI.some((b) => cotPhu(b.kind).includes('%'));
-    const luoi = { gridTemplateColumns: `62px repeat(${cotMon.length}, minmax(0,1fr))${coPt ? ' 40px' : ''}` };
+    const luoi = { gridTemplateColumns: `minmax(62px, max-content) repeat(${cotMon.length}, minmax(0,1fr))${coPt ? ' 40px' : ''}` };
     return (
       <div className="card overflow-hidden">
         {thanh}{rongLoc}
@@ -240,7 +240,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
                   const lu = luotCua(s, b.kind);
                   return (
                     <Fragment key={b.kind}>
-                      <span className="text-left text-xs font-semibold text-dim">{b.nhan.replace(/ Test$/, '')}</span>
+                      <span className="whitespace-nowrap pr-1 text-left text-xs font-semibold text-dim">{b.nhan.replace(/ Test$/, '')}</span>
                       {cotMon.map((k) => <span key={k} className="text-sm"><ODiemThuong o={lu?.ratios?.[k] ?? null} gon /></span>)}
                       {coPt && <span>{cotPhu(b.kind).includes('%') ? <OPhanTram v={phanTram(s, b.kind, lu?.ratios?.[mon[0]] ?? null)} /> : null}</span>}
                     </Fragment>
