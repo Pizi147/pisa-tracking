@@ -11,7 +11,6 @@ import { OSo } from '../../ui/OSo.tsx';
 import { CHIP_SOS, CHIP_VUONG, DauQuaHan, LOP_MUC_HAN, lopSos } from '../../ui/Nhan.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { DauViecCongViec, KhungPanel, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
-import { DaiLamThay } from '../../ui/DaiLamThay.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { PanelViec } from '../congViec/PanelViec.tsx';
 import { HopChoDuyet } from '../duyet/HopChoDuyet.tsx';
@@ -78,18 +77,17 @@ const tenDong = (x: Dong) => { const td = dich(x.tieuDe); const ai = x.studentNa
 export type NhomPanel = { khoa: string; ten: ReactNode; viec: Dong[] };
 /**
  * Panel tại chỗ: nhóm (GV / lớp) → dòng "lớp / em · việc · hạn (quá hạn n ngày)". Bấm dòng → `PanelViec` THAY nội dung panel (‹ quay lại danh sách,
- * không panel chồng panel). Việc của người khác: mở thẳng khi máy chủ cho làm thay (`lamThay`, N64 — dải "Bạn đang làm thay …"), lưới điểm (quyền từng ô),
+ * không panel chồng panel). Việc của người khác: mở thẳng khi máy chủ cho làm (`lamThay`, N64; bcph 30/11 không dải), lưới điểm (quyền từng ô),
  * hoặc việc chưa ai giữ; còn lại → Công việc mở đúng việc (tóm tắt chỉ đọc ở đó).
  */
 function PanelDsViec({ tieuDe, phu, nhom, chan, onDong }: { tieuDe: string; phu?: ReactNode; nhom: NhomPanel[]; chan: { to: string; nhan: string }; onDong: () => void }) {
   const [mo, setMo] = useState<Dong | null>(null);
   const daLam = () => { invalidate('/my-work'); invalidate('/tong-quan'); };
   if (mo) {
-    const lamThay = !mo.mine && mo.ownerId !== null;
+    const cuaNguoiKhac = !mo.mine && mo.ownerId !== null;   // bcph 30/11: Phụ trách ở trường bình thường, không nhãn / dải "làm thay"
     return (
       <QuayLaiPanel.Provider value={{ nhan: tieuDe, onClick: () => setMo(null) }}>
-        <DauViecCongViec.Provider value={{ loai: lamThay ? t('Làm thay') : t('Việc'), nguoiLam: lamThay ? mo.owner : null,
-          daiLamThay: lamThay && mo.lamThay ? <DaiLamThay>{t('Bạn đang làm thay {ai}.', { ai: mo.owner ?? t('người phụ trách') })}</DaiLamThay> : undefined }}>
+        <DauViecCongViec.Provider value={{ loai: t('Việc'), nguoiLam: cuaNguoiKhac ? mo.owner : null }}>
           <PanelViec key={mo.key} it={mo} onDong={onDong} onDaLam={daLam} onTiep={null} />
         </DauViecCongViec.Provider>
       </QuayLaiPanel.Provider>

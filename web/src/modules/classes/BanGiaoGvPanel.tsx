@@ -7,10 +7,9 @@ import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { Han } from '../../ui/Han.tsx';
 import { Nhan } from '../../ui/Nhan.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
-import { DaiLamThay } from '../../ui/DaiLamThay.tsx';
 import { addDaysIso, cauBanGiao, chuCuaPhan, mondayOfDate, ngay, quyCheBanGiaoGv, shortDate, trangThaiEmBg, tuanLich, type DuLieuChuDaGhi, type GopYGv, type PhieuBanGiaoGvDto } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
-import { DsEmBanGiao, OGopY, TuDienEm, chuDangGiao, useHangLuu } from './banGiaoChung.tsx';
+import { DsEmBanGiao, OGopY, TuDienEm, useHangLuu } from './banGiaoChung.tsx';
 import { dongSauKhiLuu } from '../../lib/luuChac.ts';
 import { DaiChenLo, useChenLo } from '../../ui/KhoiDaGhi.tsx';
 import { useSession } from '../../lib/session.tsx';
@@ -127,13 +126,13 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
   return (
     <KhungPanel hd="ban-giao" quayLai={quayLai} rong="toan" loai={viet ? t('Việc · Bàn giao') : t('Bàn giao · đọc')} tieuDe={tieuDe} onDong={dong}
       quyChe={viet && cho ? quyCheBanGiaoGv() : null}
-      daiLamThay={dto.nguoiXem.lamThay?.ten ? <DaiLamThay>{chuDangGiao(dto.nguoiXem.lamThay.ten, dto.han, h)}</DaiLamThay> : undefined}
+      dau={{ dong2: [], su: [[t('Phụ trách'), dto.nguoiXem.lamThay?.ten ?? null]] }}
       ngCanh={(
         <span className="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
           <span><b className="text-slate-100">{ds.length}</b> {t('em')}</span>
           {cho && <span>{t('{a}/{b} em đủ góp ý', { a: du, b: ds.length })}</span>}
           {cho && <Han loai="viec-van-hanh" han={dto.han} />}
-          {dto.xacNhan && <span>{t('xác nhận {ngay} bởi {ten}', { ngay: ngay(dto.xacNhan.luc, h), ten: dto.xacNhan.boi })}{dto.xacNhan.thay ? ` ${t('(điền thay)')}` : ''}</span>}
+          {dto.xacNhan && <span>{t('xác nhận {ngay} bởi {ten}', { ngay: ngay(dto.xacNhan.luc, h), ten: dto.xacNhan.boi })}</span>}
           <span>{t('hiệu lực {tuan}', { tuan: hl })}</span>
         </span>
       )}
@@ -201,7 +200,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
                   const g = gopY(em.id, c.mon);
                   return (
                     <OGopY key={`${em.id}|${c.mon}`} nhan={c.ten} ky={c.nhan} batBuoc docThoi={docThoi} giaTri={g?.noiDung ?? ''}
-                      aiGhi={g?.nguoiGhi ? `${g.nguoiGhi}${g.ghiLuc ? `, ${ngay(g.ghiLuc, h)}` : ''}${g.dienThay ? ` ${t('(điền thay)')}` : ''}` : null}
+                      aiGhi={g?.nguoiGhi ? `${g.nguoiGhi}${g.ghiLuc ? `, ${ngay(g.ghiLuc, h)}` : ''}` : null}
                       placeholder={c.mon === 'gvcn' ? t('Tình hình chung, phụ huynh, ý thức…') : undefined}
                       hang={hang} khoa={`${em.id}|${c.mon}`} onLuu={luuGop(em.id, c.mon)}
                       goiY={coGoiY ? { ds: chuCuaPhan(emDaGhi(em.id), khoaGoiY(c.mon)), nhan: t('Bạn đã ghi tháng này'), toiId, homNay: h, mon: c.mon === 'gvcn' ? null : c.mon,

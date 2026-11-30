@@ -127,7 +127,7 @@ const TheTrangThai = ({ xong, chu }: { xong: boolean; chu: string }) => (
 /**
  * MỘT PHẦN MEETING (G8): đầu "Tên · trạng thái · ai · lúc" · phần của mình (máy chủ `coTheLam`) chưa xong → khối Phụ trách · Hạn + ô (Xếp lịch: Ngày giờ họp
  * tuỳ chọn = ô ngày gõ được + lịch + ô giờ, Kết quả tuỳ chọn; Kết quả meeting: Kết quả tuỳ chọn) + Hoàn thành. Người bấm không phải người phụ trách (TVV nhập hộ
- * CX) → dải "Bạn nhập hộ CX {tên}". Xong → dải "✓ {phần} · Xong · Hoàn tác" 10 giây; "Sửa" mở lại ô (lưu = sửa, có lịch sử). Phần đã bỏ (Meeting đưa về Cần xử lý) chỉ đọc.
+ * CX) → dòng "Phụ trách {tên}" (bcph 30/11). Xong → dải "✓ {phần} · Xong · Hoàn tác" 10 giây; "Sửa" mở lại ô (lưu = sửa, có lịch sử). Phần đã bỏ (Meeting đưa về Cần xử lý) chỉ đọc.
  */
 /** TUYEN-2: nút Hoàn thành của phần đang mở — panel vẽ ở chân. */
 type NutPhan = { mo: boolean; dang: boolean; loi: string | null; lam: () => void };
@@ -176,7 +176,7 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan }: { g: KhoiGv
     try { dat(await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/mo-lai`)); lamMoiGiaoViec(g.studentId); if (!xep) reload(); toast.push('ok', t('Đã hoàn tác')); }
     catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); reload(); }
   };
-  const ai = xong ? [m.nhapHoBoi ? t('{ten} nhập hộ CX', { ten: m.nhapHoBoi }) : m.xongBoi ?? (xep ? t('Tự xong theo Kết quả') : null), m.xongLuc ? lucVn(m.xongLuc) : null].filter(Boolean).join(' · ')
+  const ai = xong ? [m.xongBoi ?? (xep ? t('Tự xong theo Kết quả') : null), m.xongLuc ? lucVn(m.xongLuc) : null].filter(Boolean).join(' · ')
     : m.trangThai === 'bo' ? t('Meeting đã đưa về Cần xử lý') : [tenPt, g.han ? t('hạn {ngay}', { ngay: shortDate(g.han, hn) }) : null].filter(Boolean).join(' · ');
   return (
     <section className={trongPanel ? 'grid gap-3' : `grid gap-3 rounded-[10px] border ${mo ? 'p-3' : 'px-3 py-2'}`} aria-label={m.ten}
@@ -195,10 +195,10 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan }: { g: KhoiGv
       </div>
       {xong && !mo && m.ketQua && <p className="m-0 whitespace-pre-line break-words text-sm">{m.ketQua}</p>}
       {mo && <>
-        {/* Người phụ trách / Head · QT · CX: khối Phụ trách · Hạn. TVV nhập hộ Kết quả meeting: dải "Bạn nhập hộ CX {tên}" (G8b). */}
+        {/* Người phụ trách / Head · QT · CX: khối Phụ trách · Hạn. TVV ghi Kết quả meeting của CX: dòng "Phụ trách {tên}" (bcph 30/11: không nhãn nhập hộ; lịch sử ghi người làm thật — xong_boi). */}
         {trongPanel && (laPt || g.coTheDoiNguoi) ? null : laPt || g.coTheDoiNguoi ? <KhoiGiaoViec g={g} dat={dat} reload={reload} gon anTheoDoi /> : (
           <div className="flex min-h-[40px] flex-wrap items-center gap-x-1.5 rounded-lg px-3 py-1.5 text-sm text-dim" style={{ background: 'var(--surface-2)' }}>
-            {t('Bạn nhập hộ CX')} <b className="font-semibold text-[color:var(--text)]">{tenPt}</b>
+            {t('Phụ trách')} <b className="font-semibold text-[color:var(--text)]">{tenPt}</b>
           </div>
         )}
         <div className={xep ? 'grid gap-3 sm:grid-cols-[minmax(0,330px)_minmax(0,1fr)]' : 'grid'}>

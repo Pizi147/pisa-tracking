@@ -103,6 +103,7 @@ import { migratePrGiaoViec } from './migrate/prGiaoViec.ts';
 import { migratePrTraLai } from './migrate/prTraLai.ts';
 import { migratePrVanHanh } from './migrate/prVanHanh.ts';
 import { migratePrHangMuc } from './migrate/prHangMuc.ts';
+import { migratePrKhanCap } from './migrate/prKhanCap.ts';
 import { migratePrDonNguoiChamS } from './migrate/prDonNguoiChamS.ts';
 import { migratePrTatCp } from './migrate/prTatCp.ts';
 import { migratePrResetHanCase, themCotHanThemPa } from './migrate/prResetHanCase.ts';
@@ -614,6 +615,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrTuyen0(conn, applied));
   /* VAI-0 (N74–N77): vai GĐCN + Lead TVV, bảng lop_xep_lich, meeting_phan.nguoi_luat + chốt một người cho phần Meeting đang mở. */
   buoc(() => migratePrVaiMoi(conn, applied));
+  /* KHAN (N84, chủ SP 30/11): bảng viec_khan — cờ Khẩn cấp của việc giao (chỉ thêm, chạy lặp được). */
+  buoc(() => migratePrKhanCap(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };

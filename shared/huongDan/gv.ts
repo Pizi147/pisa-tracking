@@ -322,7 +322,7 @@ export const HD_GV: HuongDan = {
       xong: 'Có % và ngày làm Mini Test.',
       han: '{hang:mini_test} sau ngày Mini Test theo lịch bổ trợ.',
       sai: 'Đổi bằng <b>Sửa kết quả cuối</b>.',
-      khongDuoc: ['GVCN lớp mới bấm <b>Làm thay</b> khi cần.'],
+      khongDuoc: ['GVCN lớp mới bấm dòng là ghi được khi cần.'],
       sau: 'Từ 70 % Case tự hoàn thành; dưới 70 % Head nhận thẻ Báo Head.',
       tuKhac: ['mini test', 'kết luận khoá'],
     },

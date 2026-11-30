@@ -8,7 +8,6 @@ export const EN_PILOT_GV_TRE = {
     'Paper = an empty skill cell of a student who sat the test (W1 and W2 counted separately), past its marking deadline. Same set as the "Teachers overdue on marking" block and the "overdue" tile on Overview.',
   'Bài = ô kỹ năng còn trống của em đã thi (W1, W2 tính riêng), đã qua hạn chấm. Cùng tập với cột "Quá hạn" của bảng GV cần chú ý; Speaking chấm chéo chưa ai nhận vẫn tính quá hạn.':
     'Paper = an empty skill cell of a student who sat the test (W1 and W2 counted separately), past its marking deadline. Same set as the "Overdue" column of Teachers to watch; unclaimed cross-marked Speaking still counts as overdue.',
-  'Nhập hộ {mon}': 'Enter {mon} on their behalf',
   '+ {n} bài chưa có GV': '+ {n} papers with no teacher',
   '{n} dòng vừa đủ': '{n} rows just completed',
   'Speaking chấm chéo chưa tới hạn: {n} bài — chờ chấm.': 'Cross-marked Speaking not yet due: {n} papers — awaiting marking.',

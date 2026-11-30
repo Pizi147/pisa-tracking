@@ -7,9 +7,10 @@ import { DauQuaHan, NhanChoGv } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { mucSosTheoNhan } from '../../lib/format.ts';
 import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
+import { DauKhan } from '../../ui/BieuTuong.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
-  CASE_CATEGORY_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demBai, bacNgan, deadlineView, laViecChamCheo, mucHan, shortDate, tuanLich, type MucTab,
+  CASE_CATEGORY_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demBai, bacNgan, deadlineView, laKhan, laViecChamCheo, mucHan, shortDate, tuanLich, type MucTab,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -162,17 +163,16 @@ const loaiNhom = (it: WorkItem): [string, string, number] => {
     default: return [it.group, dich(it.tieuDe.split(' · ')[0]), 11];
   }
 };
-type NhomHien = { key: string; mk: string; label: string; items: WorkItem[]; d: { n: number; quaHan: number; lamThay?: number } };
-function tachNhom(muc: readonly MucTab<WorkItem>[], dem: ReadonlyMap<string, { n: number; quaHan: number; lamThay?: number }>, xong: ReadonlySet<string>): NhomHien[] {
+type NhomHien = { key: string; mk: string; label: string; items: WorkItem[]; d: { n: number; quaHan: number } };
+function tachNhom(muc: readonly MucTab<WorkItem>[], dem: ReadonlyMap<string, { n: number; quaHan: number }>, xong: ReadonlySet<string>): NhomHien[] {
   return muc.flatMap((m): NhomHien[] => {
     if (!MUC_TACH.has(m.key)) return [{ key: m.key, mk: m.key, label: m.label, items: m.items, d: m.key === 'cham-cheo' ? demBai(m.items) : dem.get(m.key) ?? { n: 0, quaHan: 0 } }];
     const theo = new Map<string, { label: string; ord: number; items: WorkItem[] }>();
     for (const x of m.items) { const [k, label, ord] = loaiNhom(x); (theo.get(k) ?? theo.set(k, { label, ord, items: [] }).get(k)!).items.push(x); }
     return [...theo].sort(([, a], [, b]) => a.ord - b.ord).map(([k, g]) => {
       const tinh = g.items.filter((x) => !xong.has(x.key));
-      const lt = tinh.filter((x) => (x as { lamThay?: boolean }).lamThay).length;
       const dd = tinh.filter((x) => !(x as { lamThay?: boolean }).lamThay);
-      return { key: k === m.key ? k : `${m.key}:${k}`, mk: m.key, label: g.label, items: g.items, d: { n: dd.length, quaHan: dd.filter((x) => x.urgency === 'overdue').length, lamThay: lt || undefined } };
+      return { key: k === m.key ? k : `${m.key}:${k}`, mk: m.key, label: g.label, items: g.items, d: { n: dd.length, quaHan: dd.filter((x) => x.urgency === 'overdue').length } };
     });
   });
 }
@@ -189,8 +189,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, ...do
   /** GAP-MO (N60): khoá nhớ gập / mở ở trình duyệt = người + tab (vd `u7:bao-ph`); không có = không nhớ. Mục theo khoá mục; mặc định mở. */
   nho?: string;
   muc: readonly MucTab<WorkItem>[];
-  /** `lamThay` (AUDIT-1611 P1-03): dòng làm thay trong mục — vẽ nhưng không vào `n`. */
-  dem: ReadonlyMap<string, { n: number; quaHan: number; lamThay?: number }>;
+  dem: ReadonlyMap<string, { n: number; quaHan: number }>;
   soHien: number;
   /** Đầu bên phải dải mục đầu (QL "Việc quản lý": Tất cả việc đã giao ›) — đầu mục "Việc được giao"; không có mục đó thì một dòng cuối danh sách. */
   dauPhai?: ReactNode;
@@ -246,10 +245,8 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, ...do
           <section key={m.key} data-muc={m.key} className="card cvA-sub overflow-clip p-0" aria-label={m.label}>
             <DaiNhom k={ICON_MUC[m.mk] ?? 'van-hanh'} nhan={m.label} chip={`${d.n} ${chung ? t('bài') : t('việc')}`} mo={!dongGap} onMo={() => datGap(m.key, !dongGap)}
               phuPhai={giao ? dauPhai : undefined} trungTinh={chung} chevSauTen dieuKhien={dongGap ? undefined : maMuc} luat={i === 0 ? luat : undefined}
-              phu={d.quaHan > 0 || !!d.lamThay ? <>
-                {d.quaHan > 0 && <span className="font-bold tabular-nums text-late">{d.quaHan} {t('quá hạn')}</span>}
-                {!!d.lamThay && <span className="font-medium text-slate-400">· {t('{n} làm thay', { n: d.lamThay })}</span>}
-              </> : null} />
+              phu={d.quaHan > 0 ?
+                <span className="font-bold tabular-nums text-late">{d.quaHan} {t('quá hạn')}</span> : null} />
             {!dongGap && <div id={maMuc} className="cvA-sub">
             <ul className="cvA-sub">
               {items.slice(0, n).map((x) => (
@@ -582,7 +579,7 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
   const tvv = laViecTvvTheoEm(it) && !daXong && !it.choGvSua ? chuTvv(it) : null;
   const kt = daXong ? null : chuKhongTvv(it);
   /* PTA rà #2326: có lý do TVV → ô chi tiết giữ cụm đầu (mockup V4 "Kết quả Final · chưa có TVV") để dòng một tầng; đủ chữ ở title + panel. */
-  const chu = ghepChu([...(kt ? ct.slice(0, 1) : ct), tvv, giao, it.coNhap ? t('Có nháp') : null]);
+  const chu = ghepChu([...(kt ? ct.slice(0, 1) : ct), tvv, giao, it.coNhap ? t('Có nháp') : null, !daXong && it.chaKhan ? t('việc chính khẩn') : null]);
   const tenNut = tenViecKl ? tenViec(tenBoEmGoc(it)) : motBs ? motBs.ten : aiChu ?? '';
   const sosChip = motEm && !daXong ? chipMucA(it) : null;
   return (
@@ -596,6 +593,7 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
             {daXong && <span aria-hidden className="text-ok">✓ </span>}<span className={daXong ? 'line-through' : undefined}>{motEm ? it.studentName : tenNut}</span>{con && <MuiXo />}
           </button>
           {sosChip}
+          {!daXong && laKhan(it) && <DauKhan />}
         </span>
         <span className="cvA-ct" title={kt ? ghepChu([...ct, kt]) : chu}>{chu}{kt && <span className="whitespace-nowrap text-faint">{chu ? ' · ' : ''}{kt}</span>}{it.choGvSua && !daXong && <span className="ml-2 inline-flex align-middle"><TheChoGv /></span>}{nguoi && !daXong && <span className="text-faint">{dauGv(chu)}{nguoi}</span>}</span>
         <HanA it={it} daXong={daXong} />
@@ -627,6 +625,7 @@ function DongCon({ it, mk, ghiLoai, ...dong }: ChungDong & { it: WorkItem & { co
         <button type="button" className="cvA-ten" aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); bam(); }}>
           {daXong && <span aria-hidden className="text-ok">✓ </span>}<span className={daXong ? 'line-through' : undefined}>{ai}</span></button>
         {!daXong && chipMucA(it)}
+        {!daXong && it.khan && <DauKhan />}
       </span>
       <span className="cvA-ct" title={kt ? ghepChu([...ct, kt]) : chu}>{chu}{kt && <span className="whitespace-nowrap text-faint">{chu ? ' · ' : ''}{kt}</span>}{nguoi && !daXong && <span className="text-faint">{dauGv(chu)}{nguoi}</span>}</span>
       <HanA it={it} daXong={daXong} />
