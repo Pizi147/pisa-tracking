@@ -24,7 +24,7 @@ import { GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao } from '../platform
 import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { canManageDiscipline, gvcnCuaEm, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
-import { chaCuaLuot } from '../yThuc/sosCha.ts';
+import { chaCuaLuot, type ChaSos } from '../yThuc/sosCha.ts';
 import { CHI_NHANH_EM, CHO_GV_SUA, HOP_MEETING_SQL, chuHop, coTheGhi, coTheSuaHan as coTheSuaHanBaoPh, suaHanBaoPh, xuLyCon } from '../yThuc/baoPhTvv.ts';
 import { suaHanPhoiHop } from '../yThuc/phoiHop.ts';
 import { hanHoiTinhHinh } from '../yThuc/tinhHinh.ts';
@@ -1013,7 +1013,7 @@ export type KhoiGiaoViec = {
   /** CV-M2 (N100): khối "Kết quả / ghi chú" — ghi dở khi việc còn mở, Hoàn thành dùng chữ này. Chưa ghi ở khối → chữ của luồng cũ (đọc như ghi chú). */
   ketQua: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null; coTheSuaKetQua: boolean;
   /** CV-M2 (N100, N91): khối "Mô tả việc chính" — việc con của "SOS · {HV}" đọc mô tả việc chính (lượt `attemptId`); GVCN / Head sửa. */
-  viecChinh: { attemptId: number; moTa: string | null; tuDong: boolean; coTheSua: boolean } | null;
+  viecChinh: { attemptId: number; moTa: string | null; tuDong: boolean; coTheSua: boolean; ketQua: ChaSos['ketQua'] } | null;
   /** CV-M2 (N112): số việc con còn mở — việc đã Hoàn thành hiện "còn n việc con". */
   conMo: number;
   /** Phần Meeting (loai meeting). */
@@ -1131,7 +1131,7 @@ export function xemGiaoViec(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
     hoanThanh: coHt ? { xong: laXong(v), coThe: htDuoc } : null,
     ketQua: mt.kq != null ? { noiDung: mt.kq, suaBoi: mt.kq_ten ?? null, suaLuc: mt.kq_luc ?? null } : kqCu ? { noiDung: kqCu, suaBoi: null, suaLuc: null } : null,
     coTheSuaKetQua: htDuoc,
-    viecChinh: cha ? { attemptId: cha.attemptId, moTa: cha.moTa, tuDong: cha.moTaTuDong, coTheSua: cha.coTheSua } : null,
+    viecChinh: cha ? { attemptId: cha.attemptId, moTa: cha.moTa, tuDong: cha.moTaTuDong, coTheSua: cha.coTheSua, ketQua: cha.ketQua } : null,
     conMo: con.filter((c) => c.tienDo !== 'done' && c.tienDo !== 'stopped').length,
     loai, id, tieuDe: v.tieuDe, studentId: v.studentId, mo: v.mo, branchId: v.branchId,
     phuTrach: v.phuTrach.map(nguoi), macDinh: v.macDinh.map(nguoi), duocGiao: !!v.pt,

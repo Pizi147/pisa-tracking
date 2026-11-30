@@ -24,6 +24,8 @@ export type ChaSos = {
   han: string | null; hanMacDinh: string | null; hanChon: string | null;
   trangThai: 'mo' | 'xong' | 'tu_xong'; xongLuc: string | null; xongBoi: string | null;
   moTa: string | null; moTaTuDong: boolean; conMo: number; coTheSua: boolean;
+  /** CV-M2b (PTA 02/12): khối Kết quả / ghi chú (`viec_ket_qua` loai 'sos') — GVCN / Head ghi (`coTheSua`), lưu qua `PUT /giao-viec/sos/:id/chu`. */
+  ketQua: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null;
   lichSu: { truong: string; cu: string | null; moi: string | null; nguoi: string | null; luc: string }[];
 };
 
@@ -54,12 +56,13 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal): Map<number, C
                 AND ta.effective_from <= ?3 AND (ta.effective_to IS NULL OR ta.effective_to >= ?3) WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC, ta.id LIMIT 1) AS gvcn,
             (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS sos_luc,
             (SELECT MAX(COALESCE(x.removed_at, x.updated_at, x.created_at)) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS con_luc,
-            ${CON_MO} AS con_mo, vc.han_chon, vc.xong_luc, xu.full_name AS xong_ten, mt.noi_dung AS mo_ta,
+            ${CON_MO} AS con_mo, vc.han_chon, vc.xong_luc, xu.full_name AS xong_ten, mt.noi_dung AS mo_ta, kq.noi_dung AS kq, kq.sua_luc AS kq_luc, ku.full_name AS kq_ten,
             json((SELECT json_group_array(json_object('truong', l.truong, 'cu', l.cu, 'moi', l.moi, 'nguoi', lu.full_name, 'luc', l.luc))
               FROM viec_giao_lan l LEFT JOIN users lu ON lu.id = l.boi WHERE l.loai = 'sos' AND l.ref_id = a.id)) AS lan
        FROM assessment_attempts a JOIN students s ON s.id = a.student_id
        LEFT JOIN viec_sos_cha vc ON vc.attempt_id = a.id LEFT JOIN users xu ON xu.id = vc.xong_boi
        LEFT JOIN viec_mo_ta mt ON mt.loai = 'sos' AND mt.ref_id = a.id
+       LEFT JOIN viec_ket_qua kq ON kq.loai = 'sos' AND kq.ref_id = a.id LEFT JOIN users ku ON ku.id = kq.sua_boi   -- CV-M2b: cùng câu, 0 câu thêm
       WHERE a.id IN (SELECT value FROM json_each(?1)) AND COALESCE(a.kind, 'mock') = 'mock'
         AND EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id)`,
   ).all(JSON.stringify([...new Set(ids)]), JSON.stringify(VIEC_TVV_BAO_PH), homNay) as any[];
@@ -76,12 +79,13 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal): Map<number, C
       attemptId: r.id, studentId: r.sid, ten: `SOS · ${r.ten}`, phuTrach: pt ? { id: pt, ten: tenCua.get(pt) ?? null } : null,
       han: r.han_chon ?? md, hanMacDinh: md, hanChon: r.han_chon ?? null, trangThai, xongLuc: r.xong_luc ?? null, xongBoi: r.xong_ten ?? null,
       moTa: r.mo_ta ?? tuDong.get(r.id) ?? null, moTaTuDong: r.mo_ta == null, conMo: r.con_mo, coTheSua: !!p && canManageDiscipline(p, r.sid), lichSu,
+      ketQua: r.kq != null ? { noiDung: r.kq, suaBoi: r.kq_ten ?? null, suaLuc: r.kq_luc ?? null } : null,
     });
   }
   return out;
 }
 
-function chaSua(p: Principal, attemptId: number): ChaSos {
+export function chaSua(p: Principal, attemptId: number): ChaSos {
   const c = chaCuaLuot([attemptId], p).get(attemptId);
   if (!c) throw notFound('Không tìm thấy việc chính của lần lên SOS này.');
   if (!c.coTheSua) throw forbidden('Chỉ GVCN của học viên hoặc Head sửa được việc chính.');

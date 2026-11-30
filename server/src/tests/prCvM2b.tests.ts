@@ -13,7 +13,7 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
   const cases: any = await import('../cases/cases.ts');
   const ph: any = await import('../yThuc/phoiHop.ts');
   const vxMod: any = await import('../phanTich/viecDaXong.ts');
-  const { TRAN_VUA_XONG } = await import('./tocDoDuong.ts');
+  const { TRAN_VUA_XONG, TRAN_HOAN_THANH } = await import('./tocDoDuong.ts');
   const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const dem = <T>(fn: () => T): { x: T; n: number } => { xoaNho(); const s0 = soCauSql(); const x = trongBoNho(fn); return { x, n: soCauSql() - s0 }; };   // như một request
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -86,4 +86,44 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     console.log(`    vừa xong: ${cau.join(' · ')}`);
     assert(co > 0, 'seed: không vai nào có việc vừa xong');
   });
+
+  /* CV-M2b (PTA 02/12): khối Kết quả / ghi chú của việc chính SOS (`sos`) + việc tay (`van_hanh`) — cùng `PUT /giao-viec/:loai/:id/chu`, đọc cùng câu sẵn có. */
+  const ht: any = await import('../worklist/hoanThanh.ts');
+  const sc: any = await import('../yThuc/sosCha.ts');
+  const mg: any = await import('../worklist/mgmttasks.ts');
+  const ma = (fn: () => unknown): number => { try { fn(); return 200; } catch (e: any) { return e?.status ?? 500; } };
+  check('CVM2b-5 · Kết quả việc chính SOS: GVCN / Head ghi, đọc lại trong việc chính + khối việc con, lịch sử; 409 chữ cũ; người khác 403; khối khác 400', () => thu(() => {
+    const ids = (conn.prepare(`SELECT DISTINCT attempt_id AS id FROM sos_coordination_actions WHERE status != 'removed' ORDER BY attempt_id`).all() as any[]).map((r) => r.id as number);
+    let nguoi: any = null; let aid = 0;
+    for (const p of Object.values(P) as any[]) { const c = [...sc.chaCuaLuot(ids, p).values()].find((x: any) => x.coTheSua); if (c) { nguoi = p; aid = c.attemptId; break; } }
+    assert(nguoi, 'seed: không ai sửa được việc chính SOS');
+    assert(sc.chaCuaLuot([aid], nguoi).get(aid).ketQua === null, 'chưa có Kết quả');
+    const { x: r, n } = dem(() => ht.suaKetQuaRieng(nguoi, 'sos', aid, { khoi: 'ket_qua', noiDung: '  Đã gọi PH, hẹn họp thứ Năm  ', noiDungCu: '' }));
+    assert(r.ketQua?.noiDung === 'Đã gọi PH, hẹn họp thứ Năm' && r.lichSuMoi.length === 1, JSON.stringify(r));
+    assert(n <= TRAN_HOAN_THANH.chuRieng, `ghi Kết quả SOS ${n} câu > ${TRAN_HOAN_THANH.chuRieng}`);
+    const c = sc.chaCuaLuot([aid], nguoi).get(aid);
+    assert(c.ketQua?.noiDung === 'Đã gọi PH, hẹn họp thứ Năm' && c.lichSu.some((l: any) => l.truong === 'ket_qua'), 'đọc lại + lịch sử');
+    assert(ma(() => ht.suaKetQuaRieng(nguoi, 'sos', aid, { khoi: 'ket_qua', noiDung: 'Khác', noiDungCu: '' })) === 409, 'chữ cũ lệch → 409');
+    assert(ma(() => ht.suaKetQuaRieng(nguoi, 'sos', aid, { khoi: 'mo_ta', noiDung: 'x', noiDungCu: '' })) === 400, 'khối khác → 400');
+    const ngoai = (Object.values(P) as any[]).find((p) => !sc.chaCuaLuot([aid], p).get(aid)?.coTheSua);
+    assert(ngoai && ma(() => ht.suaKetQuaRieng(ngoai, 'sos', aid, { khoi: 'ket_qua', noiDung: 'x', noiDungCu: 'Đã gọi PH, hẹn họp thứ Năm' })) === 403, 'người không sửa được → 403');
+    const xoa = ht.suaKetQuaRieng(nguoi, 'sos', aid, { khoi: 'ket_qua', noiDung: '', noiDungCu: 'Đã gọi PH, hẹn họp thứ Năm' });
+    assert(xoa.ketQua === null && sc.chaCuaLuot([aid], nguoi).get(aid).ketQua === null, 'xoá chữ → không còn Kết quả');
+    console.log(`    ghi Kết quả việc chính SOS: ${n} câu`);
+  }));
+
+  check('CVM2b-6 · Kết quả việc tay: người được giao ghi, chi tiết việc trả `ketQua` + lịch sử; người không cập nhật được → 403', () => thu(() => {
+    const ds = conn.prepare(`SELECT id, assignee_user_id AS u FROM tasks WHERE progress NOT IN ('done', 'stopped') AND assignee_user_id IS NOT NULL ORDER BY id`).all() as any[];
+    let nguoi: any = null; let tid = 0;
+    for (const t of ds) { const p = (Object.values(P) as any[]).find((x) => x.userId === t.u); if (p && mg.mgmtTaskDetail(p, t.id).coTheSuaKetQua) { nguoi = p; tid = t.id; break; } }
+    assert(nguoi, 'seed: không có việc tay giao cho tài khoản kiểm');
+    const { x: r, n } = dem(() => ht.suaKetQuaRieng(nguoi, 'van_hanh', tid, { khoi: 'ket_qua', noiDung: 'Đã nộp bảng tổng hợp cho Head', noiDungCu: null }));
+    assert(r.ketQua?.noiDung === 'Đã nộp bảng tổng hợp cho Head', JSON.stringify(r));
+    assert(n <= TRAN_HOAN_THANH.chuRieng, `ghi Kết quả việc tay ${n} câu > ${TRAN_HOAN_THANH.chuRieng}`);
+    const d = mg.mgmtTaskDetail(nguoi, tid);
+    assert(d.ketQua?.noiDung === 'Đã nộp bảng tổng hợp cho Head' && d.lichSu.some((l: any) => l.truong === 'ket_qua'), 'chi tiết đọc lại + lịch sử');
+    const ngoai = (Object.values(P) as any[]).find((p) => { try { return !mg.ketQuaVh(p, tid).coThe; } catch { return true; } });
+    assert(ngoai && ma(() => ht.suaKetQuaRieng(ngoai, 'van_hanh', tid, { khoi: 'ket_qua', noiDung: 'x', noiDungCu: 'Đã nộp bảng tổng hợp cho Head' })) === 403, 'người không cập nhật được → 403');
+    console.log(`    ghi Kết quả việc tay: ${n} câu`);
+  }));
 }

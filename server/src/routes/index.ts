@@ -2807,6 +2807,8 @@ api.post('/giao-viec/:loai/:id/hoan-thanh', requireAuth, wrap((req) => {
 /* CV-M2 (N100, N97): MỘT đường lưu ba khối chữ { khoi: mo_ta | ket_qua | mo_ta_chinh, noiDung, noiDungCu } → khối mới (409 khi chữ vừa bị sửa). */
 api.put('/giao-viec/:loai/:id/chu', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
+  /* CV-M2b (PTA 02/12): khối Kết quả của việc chính SOS (`sos`, id = lượt) và việc tay (`van_hanh`) — cùng đường, quyền của từng loại. */
+  if (req.params.loai === 'sos' || req.params.loai === 'van_hanh') return hoanThanhSvc.suaKetQuaRieng(principalOf(req), req.params.loai, pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
   return hoanThanhSvc.suaKhoiChu(principalOf(req), giaoViecSvc.docLoai(req.params.loai), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
 }));
 /* { userId: số | null (về mặc định), phuTrachCu? } → khối + `hoanTac` (id bản ghi đảo; null = không đổi gì). */
