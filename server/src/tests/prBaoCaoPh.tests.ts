@@ -14,6 +14,7 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
   const sch: any = await import('../classes/schedule.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const nc: any = await import('../platform/nguCanhRequest.ts');
   const require_mg: any = await import('../migrate/prBcPhViecGv.ts');
   const cfg: any = await import('../demoConfig.ts');
   const mg: any = await import('../migrate/prBaoCaoPhKyNang.ts');
@@ -164,6 +165,41 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     assert(!xbc.viecXuatBaoCaoPh(P.mbManager, null).length, 'QL không nhận');
   }));
 
+  check('BC-10b · N74 + PTA 30/11: việc Xuất báo cáo PH về MỘT Admin / chi nhánh; xong = đã xuất LỚP ≥ 1 lần sau khi lớp đủ — không trần 7 ngày', () => thu(() => {
+    if (!admin) return;
+    const tr = bc.trangBaoCaoPh(P.mbManager, lop, null);
+    viet(lop, tr.dot, tr.em, tr.phan);
+    const mb = (conn.prepare("SELECT id FROM branches WHERE code = 'MB'").get() as any).id;
+    conn.prepare(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) SELECT ?, id, ?, 'active', '2099-01-01T00:00:00Z' FROM roles WHERE key = 'office_admin'`).run(P.coreTeacher.userId, mb);
+    xoaNho();
+    const admin2 = loadPrincipal(P.coreTeacher.userId);
+    const co = (p: any) => { xoaNho(); return xbc.viecXuatBaoCaoPh(p, null).some((v: any) => v.classId === lop && v.dot === tr.dot); };
+    assert(co(admin) && !co(admin2), 'MỘT Admin / chi nhánh: người gán sớm nhất, Admin thứ hai không có dòng');
+    /* Đo (PTA 30/11, CLAUDE.md "Tốc độ + compute"): lớp đủ chưa xuất = thêm ĐÚNG MỘT câu (nhật ký lần xuất, chỉ mục idx_audit_viec); đã xuất / không lớp đủ: không thêm. */
+    const cau = () => { xoaNho(); const c0 = nc.soCauSql(); xbc.viecXuatBaoCaoPh(admin, null); return nc.soCauSql() - c0; };
+    const cDu = cau();
+    console.log(`    đo Admin đầu chi nhánh · viecXuatBaoCaoPh có lớp đủ: ${cDu} câu`);
+    /* Không trần 7 ngày: lớp đủ 10 ngày trước mà chưa ai xuất → vẫn là việc (trước: tự rời). */
+    conn.prepare('UPDATE bao_cao_ph SET sua_luc = ? WHERE dot = ?').run(`${d.addDaysIso(TODAY, -10)}T03:00:00.000Z`, tr.dot);
+    assert(co(admin), 'đủ 10 ngày trước, chưa xuất → còn việc');
+    xbc.xuatLopBaoCaoPh(admin, lop, tr.dot, tr.em[0].id);
+    assert(co(admin), 'xuất MỘT em không là xuất lớp');
+    xbc.xuatLopBaoCaoPh(admin, lop, tr.dot, null);
+    assert(!co(admin) && !co(admin2), 'đã xuất lớp sau khi lớp đủ → xong');
+    /* Lớp đủ lại SAU lần xuất (GV sửa) → cần xuất lại. */
+    conn.prepare('UPDATE bao_cao_ph SET sua_luc = ? WHERE dot = ?').run('2099-01-01T00:00:00.000Z', tr.dot);
+    assert(co(admin), 'sửa sau lần xuất → việc xuất lại');
+    /* Xuất theo tháng (Học viên & Lớp) cũng tính cho từng lớp × đợt trong file. */
+    if (tr.dot.startsWith('thang:')) {
+      conn.prepare('UPDATE bao_cao_ph SET sua_luc = ? WHERE dot = ?').run('2026-01-01T00:00:00.000Z', tr.dot);
+      conn.prepare("DELETE FROM audit_logs WHERE action = 'bao_cao_ph.xuat'").run();
+      assert(co(admin), 'tiền đề: chưa có lần xuất sau lúc lớp đủ');
+      const ids = tr.em.map((e: any) => e.id);
+      xbc.xuatBaoCaoPhNhieu(admin, { ids, thang: tr.dot.slice(6) });
+      assert(!co(admin), 'xuất theo tháng cũng ghi lần xuất của lớp');
+    }
+  }));
+
   check('BC-12 · RA-LOI-0611 (PTA 06/11): file tháng lấy em của lớp LÚC HẠN như tab — em chuyển lớp sau hạn vẫn ở sheet lớp cũ', () => thu(() => {
     const tr = bc.trangBaoCaoPh(P.mbManager, lop, null);
     const dot = d.docMaDot(tr.dot);
@@ -181,7 +217,6 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
   }));
 
   const dq: any = await import('../classes/dotBaoCaoPh.ts');
-  const nc: any = await import('../platform/nguCanhRequest.ts');
   const { TRAN_GHI_LO }: any = await import('./tocDoDuong.ts');
   check('BC-13 · BC-DOT-QL: QL / Admin bỏ đợt → mất chip, việc Admin, Excel tháng; bài giữ nguyên; khôi phục hiện lại; GV / TVV 403; nhiều lớp', () => thu(() => {
     const tr = bc.trangBaoCaoPh(P.mbManager, lop, null);
@@ -450,6 +485,15 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     viet(lop, ma, tr.em, W1);
     xoaNho();
     assert(cua(P.w1Teacher).length === 0 && cua(P.sTeacher).length === 1, 'W1 đủ mọi em → việc rời; S còn');
+    /* PTA 30/11: nháp (bản ghi chưa đủ) ≠ chưa viết — vẫn tính thiếu, nhưng dòng nói rõ "n đang nháp"; ba trạng thái: nháp / đủ phần GV / đủ cả lớp. */
+    const phanS = cua(P.sTeacher)[0].phan[0];
+    assert(cua(P.sTeacher)[0].nhap === 0, 'chưa ai nháp → nhap = 0');
+    conn.prepare("INSERT INTO bao_cao_ph (class_id, dot, student_id, phan, du, sua_luc) VALUES (?, ?, ?, ?, 0, ?)").run(lop, ma, em[0], phanS, '2026-01-01T00:00:00.000Z');
+    xoaNho();
+    const vS = cua(P.sTeacher)[0], dongS = mw.myWork(P.sTeacher).items.find((x: any) => x.key === `bc-ph:${P.sTeacher.userId}:${lop}:${ma}`);
+    assert(vS.nhap === 1 && vS.thieu === em.length, 'nháp tính thiếu: ' + JSON.stringify(vS));
+    assert(dongS.nhap === 1 && dongS.count === em.length && /(1 đang nháp)/.test(dongS.reason) && /1 nháp/.test(dongS.statusLabel), 'dòng ghi nháp: ' + JSON.stringify([dongS.nhap, dongS.reason, dongS.statusLabel]));
+    conn.prepare('DELETE FROM bao_cao_ph WHERE dot = ? AND student_id = ? AND phan = ? AND du = 0').run(ma, em[0], phanS);
     /* N40 sửa theo N71 (chủ SP 25/11 "Giữ tới khi xong"): quá hạn KHÔNG rời sau 7 ngày — còn tới khi viết xong; không sinh cho đợt có hạn trước ngày bật */
     assert(cua(P.sTeacher, d.addDaysIso(han, 7)).length === 1 && cua(P.sTeacher, d.addDaysIso(han, 8)).length === 1 && cua(P.sTeacher, d.addDaysIso(han, 60)).length === 1,
       'N71 · quá hạn > 7 ngày GV vẫn giữ việc');
@@ -643,6 +687,7 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     if (admin) assert(xbc.viecXuatBaoCaoPh(admin, null).some((v: any) => v.classId === lop && v.dot === ma && v.thieu === 0 && v.soEm === n - 1), 'Admin: việc Xuất "đủ" n − 1 em');
     /* ngày "lớp đủ" = sau cùng của lần lưu và lần bỏ em: bài viết xong 10 ngày trước, bỏ em cuối hôm nay → việc Admin vẫn hiện (7 ngày từ hôm nay) */
     if (admin) {
+      conn.prepare("DELETE FROM audit_logs WHERE action = 'bao_cao_ph.xuat'").run();   // đồng hồ demo ≠ đồng hồ thật: bỏ lần xuất ở trên khỏi phép so "sau lúc lớp đủ"
       conn.prepare('UPDATE bao_cao_ph SET sua_luc = ? WHERE dot = ?').run(`${d.addDaysIso(TODAY, -10)}T03:00:00.000Z`, ma);
       conn.prepare('UPDATE bao_cao_ph_bo_em SET luc = ? WHERE dot = ? AND class_id = ?').run(`${TODAY}T03:00:00.000Z`, ma, lop);
       xoaNho();
@@ -650,7 +695,10 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
       assert(v?.duLuc === TODAY, 'ngày đủ theo lần bỏ em cuối: ' + JSON.stringify(v));
       conn.prepare('UPDATE bao_cao_ph_bo_em SET luc = ? WHERE dot = ? AND class_id = ?').run(`${d.addDaysIso(TODAY, -10)}T03:00:00.000Z`, ma, lop);
       xoaNho();
-      assert(!xbc.viecXuatBaoCaoPh(admin, null).some((x: any) => x.classId === lop && x.dot === ma), 'cả lưu lẫn bỏ quá 7 ngày → việc rời');
+      assert(xbc.viecXuatBaoCaoPh(admin, null).some((x: any) => x.classId === lop && x.dot === ma), 'PTA 30/11: lưu lẫn bỏ quá 7 ngày, chưa xuất → việc VẪN còn (bỏ trần 7 ngày)');
+      xbc.xuatLopBaoCaoPh(admin, lop, ma, null);
+      xoaNho();
+      assert(!xbc.viecXuatBaoCaoPh(admin, null).some((x: any) => x.classId === lop && x.dot === ma), 'đã xuất lớp sau lúc lớp đủ → việc rời');
     }
     const chip = bc.chipBaoCaoPh(P.mbManager, lop);
     assert(!chip || chip.dot !== ma || chip.quaHan === 0, 'chip không báo quá hạn vì em bỏ');

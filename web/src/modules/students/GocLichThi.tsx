@@ -1,7 +1,7 @@
 import { useThamSoUrl } from '../../lib/quayLai.ts';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { api, invalidate } from '../../lib/api.ts';
+import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { NhanLich } from '../../ui/Nhan.tsx';
@@ -160,7 +160,7 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, onIds, ds, locTren,
     api.put<Partial<Hang>>(`/hoc-vien-lop/lich-thi/${r.cycleId}`, body)
       .then((kq) => {
         /* Làm mới các trang khác nhưng KHÔNG đường của chính góc này — tải lại làm em vừa dời tháng biến mất khỏi danh sách. */
-        invalidate('/hoc-vien-lop?'); invalidate('/hoc-vien-lop/theo-vai'); invalidate('/hoc-vien-lop/em'); invalidate('/students');
+        invalidate('/hoc-vien-lop?'); invalidate('/hoc-vien-lop/theo-vai'); invalidate('/hoc-vien-lop/em'); invalidate('/students'); invalidateGop('/my-work');   // PTA 30/11: có ngày thi → việc "Chốt ngày thi" hết
         const doi = !hoanTac && body.ketLuan === 'chuyen-thang' && body.thang && !thang.includes(body.thang) ? { sang: body.thang, truoc: r.lichThi.thang } : null;
         const huy = !hoanTac ? () => luu({ ...r, ...kq, luu: kq.luu ?? r.luu } as HangHien, bodyHoanTac(r, body), true) : undefined;
         /* Nhật ký vừa thêm dòng: số "Lịch sử · n" chưa biết → mở thì đọc đủ (một lần), không tải lại danh sách. */

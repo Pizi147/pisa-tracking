@@ -115,11 +115,11 @@ export function quyCheChotLoTrinh(o: { trungTam: boolean; tutor: number; khacGoi
 }
 
 /**
- * Q83 Xuất báo cáo PH (luat/3 mục 3, `xuatBaoCaoPh.ts` `viecXuatBaoCaoPh`): việc Admin hiện 7 ngày từ ngày lớp đủ; đợt quá hạn còn thiếu em thì 7 ngày từ hạn.
+ * Q83 Xuất báo cáo PH (luat/3 mục 3, `xuatBaoCaoPh.ts` `viecXuatBaoCaoPh`): việc Admin hiện tới khi đã xuất cả lớp sau lúc lớp đủ (PTA 30/11, bỏ trần 7 ngày); đợt quá hạn 1–7 ngày còn thiếu em thì 7 ngày từ hạn.
  * Nút Xuất không có panel → câu đặt trong ⓘ cạnh nút (luật ⓘ = giải thích), không thêm đoạn chú thích.
  */
 export const quyCheXuatBaoCaoPh = (du: boolean): QuyChe => (du
-  ? { chu: t('Lớp đủ báo cáo · việc tự rời sau 7 ngày') }
+  ? { chu: t('Lớp đủ báo cáo · việc xong khi đã xuất') }
   : { chu: t('Đợt quá hạn còn thiếu em: việc Xuất hiện 7 ngày từ hạn') });
 
 /** Q81 Case chưa có người phụ trách (việc no_owner). */

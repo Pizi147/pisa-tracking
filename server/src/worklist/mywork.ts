@@ -1,6 +1,6 @@
 import { nhinNhuQl, phamViXemViec } from './xemViec.ts';
 import { t } from '../../../shared/i18n/index.ts';
-import { ENTRY_SKILLS, HAN_HANG, chenHan, hanTai, quaHan30 } from '../../../shared/domain/index.ts';
+import { ENTRY_SKILLS, HAN_HANG, chenHan, hanKqPaHieuLuc, hanTai, quaHan30 } from '../../../shared/domain/index.ts';
 import { coKhoa, coNho, nho } from '../platform/nguCanhRequest.ts';
 import { COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, tx } from '../db.ts';
@@ -135,6 +135,8 @@ export type WorkItem = {
   ghiNhanh?: boolean;
   /** NHAP-KQ-PA: Kết quả PA có nháp lưu trên máy chủ (chưa chốt). */
   coNhap?: boolean;
+  /** PTA 30/11 — dòng "Viết Báo cáo PH": trong số em còn thiếu, số em đã có NHÁP (nháp / đủ phần GV / đủ cả lớp là ba trạng thái). Vắng = không em nào nháp. */
+  nhap?: number;
   /** OV-5a: Nhập điểm mở panel một lớp · một lượt (`mt:2`, `thuong:progress`) · kỹ năng đầu tiên của dòng. */
   luot?: string;
   kn?: string;
@@ -245,6 +247,10 @@ export type WorkGroupKey =
   | 'meeting_xep_lich' | 'meeting_ket_qua'
   /* LPB-0 (N73 ⑥): BPXL "Nhận thông tin · Chuyển lớp / Đổi GV" — một việc mỗi lớp đích còn mở / mỗi lần lưu × lớp; một nút Xác nhận. Bảng `viec_nhan_tin`. */
   | 'nhan_tin';
+
+/** N90 (chủ SP 30/11): bước chặn cả Case — quá hạn > 30 ngày vẫn hiện (N81 không ẩn); Head đã có thẻ Báo QL. */
+/* Kết quả PA: hạn đã sang kỳ kế (`hanKqPaHieuLuc`) — PA bổ trợ miễn phí hạn cố định cũng không ẩn (việc biến thì không ai ghi Kết quả cuối). */
+const KHONG_AN_30: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'xac_nhan_pa', 'ghi_ket_qua_pa']);
 
 /**
  * Mỗi nhóm có MỘT DÒNG nói rõ nhóm đó nghĩa là gì.
@@ -382,7 +388,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   },
   missing_data: {
     label: 'Thiếu dữ liệu đánh giá',
-    hint: 'Thiếu những thông tin mà không có thì không đánh giá hay lên kế hoạch được: bài chưa xếp vào tuần nào, học viên FT chưa có Target, MT cũ chưa nhập (không tính hạn).',
+    hint: 'Thiếu những thông tin mà không có thì không đánh giá hay lên kế hoạch được: bài chưa xếp vào tuần nào, lịch MT hoặc ngày thi chưa có, MT cũ chưa nhập (không tính hạn). Target còn thiếu: việc "Bổ sung hồ sơ" của TVV.',
   },
   /* ---------------------------------------------------- Ý thức (PR-YT4, V4-2…V4-5, K3-37) — người nhận = GVCN lớp đang học */
   yt_xu_ly: {
@@ -413,11 +419,11 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   },
   xuat_bc_ph: {
     label: 'Xuất báo cáo PH',
-    hint: 'Lớp đã viết đủ báo cáo phụ huynh của đợt — xuất Excel gửi phụ huynh. Đợt quá hạn mà còn thiếu em cũng hiện để biết lớp kẹt. Tự rời sau 7 ngày.',
+    hint: 'Lớp đã viết đủ báo cáo phụ huynh của đợt — xuất Excel / PDF cả lớp gửi phụ huynh. Xong khi đã xuất sau lúc lớp đủ. Đợt quá hạn 1–7 ngày mà còn thiếu em cũng hiện để biết lớp kẹt.',
   },
   bao_cao_ph: {
     label: 'Viết Báo cáo PH',
-    hint: 'Đợt báo cáo phụ huynh đang mở — viết phần của bạn cho mọi em của lớp. Xong khi mọi em đủ phần của bạn. Quá hạn còn hiện 7 ngày.',
+    hint: 'Đợt báo cáo phụ huynh đang mở — viết phần của bạn cho mọi em của lớp. Xong khi mọi em đủ phần của bạn (nháp chưa tính). Quá hạn vẫn giữ tới khi xong.',
   },
   mgmt: {
     label: 'Việc được giao',
@@ -425,7 +431,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   },
   bc_ph_qua_han: {
     label: 'Báo cáo PH quá hạn',
-    hint: 'Đợt báo cáo phụ huynh quá hạn hơn 7 ngày mà lớp còn em chưa đủ — việc của GV đã rời. Nhắc GV hoặc viết hộ ở tab Báo cáo PH của lớp. Hết khi lớp đủ.',
+    hint: 'Đợt báo cáo phụ huynh quá hạn hơn 7 ngày mà lớp còn em chưa đủ — việc của Head giữ chi nhánh; GV vẫn giữ việc viết. Nhắc GV hoặc viết hộ ở tab Báo cáo PH của lớp. Hết khi lớp đủ.',
   },
 };
 /** HD3-6 (phép HD-DU): mọi loại dòng việc máy chủ dựng — mỗi loại phải có thẻ Hướng dẫn (`viecWeb`). */
@@ -851,7 +857,7 @@ export function viecNhapDiemCuaEm(p: Principal, studentId: number, today: string
  * cho cả hai nơi để "PA đang chạy" cùng luật với việc sinh ra khi tới hạn.
  */
 export const cauPaGhiKetQua = (them = '', cot = '') =>
-  `SELECT iv.id, iv.case_id, iv.kind, iv.description, iv.action_due, iv.followup_due, iv.preset, iv.nhom_bo_tro, iv.so_buoi, iv.nhap_ket_qua IS NOT NULL AS co_nhap,${cot}
+  `SELECT iv.id, iv.case_id, iv.kind, iv.description, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, iv.preset, iv.nhom_bo_tro, iv.so_buoi, iv.nhap_ket_qua IS NOT NULL AS co_nhap,${cot}
               iv.performer_user_id, iv.performer_name, sc.owner_user_id,
               sc.topic, sc.sos_level, sc.urgency, sc.summary, sc.origin_kind, sc.attempt_id,
               COALESCE(sc.student_id, a.student_id) AS eff_student_id,
@@ -926,8 +932,18 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
      ghép như việc giao (trùng khoá giữ một; "Tất cả" của CX tính là của tôi qua `giao`). Chỉ khi có grant Lead TVV gán chi nhánh — vai khác: 0 câu. */
   if (!f.boGiao && laLeadTvv(p)) giao.push(...viecLeadTvv(p, f.branchId ?? null).filter((it) => !f.chiNhom || f.chiNhom === NHOM_VIEC_TVV || f.chiNhom.has(it.group)));
   /* N81: việc quá hạn > 30 ngày thôi hiện (hạn tạm dừng — Chờ GV sửa — không quá hạn nên giữ) — MỘT chỗ lọc cho mọi nơi đọc `myWork` (tab, nhóm, chuông, badge, Tổng quan, hồ sơ).
-     Việc CHẤM (`score`: Nhập điểm, Chấm Speaking — dòng gộp nhiều bài, hạn = bài sớm nhất) không lọc ở đây: hàm đêm huỷ từng ô quá hạn (`huyQuaHan30`), bài còn hạn giữ dòng. */
-  const boQua30 = (ds: WorkItem[]) => { if (!f.kemQuaHan30) { const h = demoToday(); for (let i = ds.length - 1; i >= 0; i--) if (ds[i].group !== 'score' && ds[i].urgency === 'overdue' && quaHan30(ds[i].due, h)) ds.splice(i, 1); } };
+     Việc CHẤM (`score`: dòng gộp nhiều bài, hạn = bài sớm nhất) không lọc ở đây: lớp đang chạy — hàm đêm huỷ từng ô quá hạn (`huyQuaHan30`); lớp KHÔNG còn chạy
+     (hàm đêm không huỷ ô — giữ dữ liệu Cuối khoá) — bỏ TỪNG BÀI quá hạn > 30 ngày trước khi gom (`gomBaiChuaCham`), bài còn hạn giữ dòng (PTA 30/11).
+     N90: bước chặn cả Case (Mô tả / Xác nhận Case, Xác nhận PA) KHÔNG ẩn; Kết quả PA không ẩn mà sang kỳ kế (`hanKqPaHieuLuc` ở nhánh dựng việc). */
+  const boQua30 = (ds: WorkItem[]) => {
+    if (f.kemQuaHan30) return;
+    const h = demoToday();
+    for (let i = ds.length - 1; i >= 0; i--) {
+      const it = ds[i];
+      if (it.group === 'score' || it.urgency !== 'overdue' || KHONG_AN_30.has(it.group) || !quaHan30(it.due, h)) continue;   // chấm: lọc từng bài (`gomBaiChuaCham`)
+      ds.splice(i, 1);
+    }
+  };
   boQua30(giao);
   const chiGiao = () => {
     const dong = dungDong(giao);
@@ -1048,7 +1064,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   };
 
   // ---------------------------------------------------------------- 1. nhập điểm
-  const gomBaiChuaCham = (dongs: BaiChuaCham[]): WorkItem[] => gomBaiNhapDiem(p, today, ctCua, dongs, xemViec === 'cham-diem');
+  const gomBaiChuaCham = (dongs: BaiChuaCham[]): WorkItem[] => gomBaiNhapDiem(p, today, ctCua, f.kemQuaHan30 ? dongs
+    : dongs.filter((d) => !(d.overdue && quaHan30(d.deadline, today) && d.classId && lopDayDu().get(d.classId)?.status !== 'active')), xemViec === 'cham-diem');
 
   const minhDongs: BaiChuaCham[] = [];
   for (const a of attempts as any[]) {
@@ -1296,11 +1313,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   });
   /* PR-SO (D2): chọn PA đại diện nhóm SAU phạm vi/quyền — cùng hàm với chỉ số `pa-can-cap-nhat`. */
   for (const iv of daiDienNhomBoTro(duocThay, boKetQuaChoMiniTest(duocThay, today))) {   // OV-11c (CV-4): lần ghi cuối + Mini Test chờ → chỉ dòng Ghi Mini Test
-    const u = urgencyOf(iv.action_due, today);
+    const han = hanKqPaHieuLuc(iv, today);   // N90: kỳ quá 30 ngày → kỳ kế theo lịch kỳ PA (việc không biến)
+    const u = urgencyOf(han, today);
     const mine = iv.owner_id === p.userId;
     reviewedCases.add(iv.case_id);
     /* PR-SOS (T22, M-17): PA theo quy chế chạm mốc → "Ghi kết quả cuối" (PA thường không có mốc — Q28-4). */
-    const tuanCuoi = laLanGhiCuoi({ preset: iv.preset === 1, followupDue: iv.followup_due ?? null, actionDue: iv.action_due ?? null, mienPhi: iv.kind === 'bo_tro_mien_phi' }, today);
+    const tuanCuoi = laLanGhiCuoi({ preset: iv.preset === 1, followupDue: iv.followup_due ?? null, actionDue: han, mienPhi: iv.kind === 'bo_tro_mien_phi' }, today);
     const tenPa = tenPaCua(iv);
     items.push({
       key: `action:${iv.id}`, group: 'ghi_ket_qua_pa', urgency: u, paId: iv.id,
@@ -1321,7 +1339,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         : duongHoSoHocVien(iv.eff_student_id, { caseId: iv.case_id, paId: iv.id, viec: 'ghi-ket-qua' }),
       ownerId: iv.owner_id ?? null,
       owner: iv.owner_id ? null : ((iv.performer_name ?? '').trim() || null),
-      mine, due: iv.action_due, statusLabel: 'Chờ kết quả',
+      mine, due: han, statusLabel: 'Chờ kết quả',
       /* OV-13b: Công việc mở ghi nhanh ngay dưới dòng (cùng luật với Case / panel một em). */
       ghiNhanh: ghiNhanhDuoc({ kind: iv.kind, soBuoi: iv.so_buoi ?? null, lanCuoi: tuanCuoi }),
       /* NHAP-KQ-PA: GV đã lưu nháp kỳ này — chip "Có nháp"; việc vẫn chờ, hạn không đổi. */
@@ -1753,22 +1771,23 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         /* người trong khoá: hai GV cùng lớp × đợt ở "Tất cả" không trùng; cùng khoá ở mọi góc nhìn */
         key: `bc-ph:${v.userId}:${v.classId}:${v.dot}`, group: 'bao_cao_ph', urgency: urgencyOf(v.han, today),
         studentId: null, studentName: `Lớp ${v.code}`, classId: v.classId, classCode: v.code, attemptId: null, attemptNo: null, caseId: null, level: null,
-        reason: `Còn ${v.thieu}/${v.soEm} em chưa đủ phần của bạn`,
+        reason: v.nhap ? `Còn ${v.thieu}/${v.soEm} em chưa đủ phần của bạn (${v.nhap} đang nháp)` : `Còn ${v.thieu}/${v.soEm} em chưa đủ phần của bạn`,   // EN: 'Còn {n}/{tong} em chưa đủ phần của bạn ({nhap} đang nháp)'
         actionLabel: 'Viết ›', tieuDe: 'Viết Báo cáo PH',
         href: `/hoc-vien/lop/${v.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(v.dot)}`,
         ownerId: v.userId, owner: v.ten, mine: v.userId === p.userId, due: v.han,
-        statusLabel: `còn ${v.thieu}/${v.soEm} em`, contextLabel: v.nhanDot, count: v.thieu,
+        statusLabel: v.nhap ? `còn ${v.thieu}/${v.soEm} em, ${v.nhap} nháp` : `còn ${v.thieu}/${v.soEm} em`, contextLabel: v.nhanDot, count: v.thieu,
+        ...(v.nhap ? { nhap: v.nhap } : {}),
       });
     }
   }
-  /* N49 (chủ SP 16/11): Báo cáo PH quá hạn > 7 ngày còn thiếu em — việc của QL / Quản trị chi nhánh lớp; cùng câu đọc với việc Admin (`dotBcCuaSo`). */
-  for (const v of co('bc_ph_qua_han') ? viecBcPhQuaHanQl(p, f.branchId ?? null, getConfig(KHOA_MOC_BC_PH_VIEC_GV) || today) : []) {
+  /* N49 (chủ SP 16/11) + N74 (PTA 30/11): Báo cáo PH quá hạn > 7 ngày còn thiếu em — việc của MỘT Head chi nhánh lớp (`headCua`); người khác thấy ở "Tất cả"; cùng câu đọc với việc Admin (`dotBcCuaSo`). */
+  for (const v of co('bc_ph_qua_han') ? viecBcPhQuaHanQl(p, f.branchId ?? null, getConfig(KHOA_MOC_BC_PH_VIEC_GV) || today, tatCa) : []) {
     items.push({
       key: `bc-ph-qh:${v.classId}:${v.dot}`, group: 'bc_ph_qua_han', urgency: 'overdue',
       studentId: null, studentName: `Lớp ${v.code}`, classId: v.classId, classCode: v.code, attemptId: null, attemptNo: null, caseId: null, level: null,
       reason: `Đợt đã quá hạn, còn thiếu ${v.thieu} em`, actionLabel: 'Báo cáo PH ›', tieuDe: 'Báo cáo PH quá hạn',
       href: `/hoc-vien/lop/${v.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(v.dot)}`,
-      ownerId: p.userId, owner: null, mine: true, due: v.han, statusLabel: `thiếu ${v.thieu} em`,
+      ownerId: v.nguoi, owner: null, mine: v.nguoi === p.userId, due: v.han, statusLabel: `thiếu ${v.thieu} em`,
       contextLabel: `${v.nhanDot} · thiếu ${v.thieu} em`, count: null,
     });
   }

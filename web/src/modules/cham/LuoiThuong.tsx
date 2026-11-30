@@ -18,7 +18,7 @@ import { OTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
 import { lyDoHuy, nhanKetQuaLuoi, type DinhNghiaCot } from '@shared/domain/index.ts';
 import { ChipDaHuy } from '../../ui/Nhan.tsx';
 import { useTrangThaiLuuO } from '../../ui/SaveState.tsx';
-import { ODiemThuong, laTuChoi, type SaveOpts } from '../fasttrack/ScoreEntry.tsx';
+import { ODiemThuong, laGiuDiem, laTuChoi, type SaveOpts } from '../fasttrack/ScoreEntry.tsx';
 import { caseStatusLabel } from '../../lib/format.ts';
 import {
   CHU_THAO_TAC, CHUONG_TRINH_KHONG_CHIA_MON, HOAN_TAC_VANG_MS, PERMISSIONS, duongDotTest, duongHoSoHocVien, nhanBai, nhanGoiY, ketQuaThuong, ngay, tenMon, tenMonNgan, thaoTacKyNang, trangThaiTT, tuanDaQua, tuanLich,
@@ -209,6 +209,8 @@ export function useLuuThuong(attemptId: number, onReload: () => void, ct: string
       }
       return r ?? {};
     } catch (e: any) {
+      /* Chấm trùng: "Giữ điểm" — không lỗi, bỏ bản nháp, tải lại để ô hiện điểm người kia vừa nhập. */
+      if (laGiuDiem(e)) { tt.bo(skill); onReload(); if (opts.nem) throw e; return { giuDiem: true }; }
       /* Hộp lý do đang mở: câu lỗi hiện trong hộp, ô không bật "Lưu lại". */
       if (opts.nem) { tt.bo(skill); throw e; }
       /*
@@ -228,8 +230,8 @@ export function useLuuThuong(attemptId: number, onReload: () => void, ct: string
     }
   };
 
-  const luu = async (skill: string, p: { score: number | null; total: number | null; lyDo?: string }, opts?: SaveOpts) =>
-    (await gui(skill, p.lyDo ? { score: p.score, total: p.total, lyDo: p.lyDo } : { score: p.score, total: p.total }, opts)) !== null;
+  const luu = async (skill: string, p: { score: number | null; total: number | null; lyDo?: string; diemLucMo?: (number | null)[] }, opts?: SaveOpts) =>
+    (await gui(skill, p, opts)) !== null;   // trường trống (lyDo, diemLucMo) JSON tự bỏ
 
   /* Dấu "-" gửi RIÊNG (máy chủ không nhận kèm điểm/tổng): ghi dấu là dời môn sang tuần sau, gỡ dấu là trả về tuần cũ. */
   const dau = async (skill: string, bat: boolean, hoanTac?: () => void) => {

@@ -176,11 +176,13 @@ const laMyWorkTvv = (p: Principal, duong: string, method: string) =>
 /**
  * AU-2111 P1-01 (N59 / N62: giao việc Vận hành cho bất kỳ ai có tài khoản ở chi nhánh): vai không có khu Công việc (TVV…) vẫn mở / làm MỘT việc được giao —
  * chi tiết (GET), cập nhật tiến độ (POST …/update), sửa hạn / theo dõi (PATCH) — khi là người phụ trách / phụ trách việc con / người theo dõi đúng việc đó
- * (`coQuyenTheoViec`). Danh sách, nhóm, Dừng lặp, tạo việc: vẫn chặn. Tệp đi `/attachments` (quyền của việc, không qua cổng này).
+ * (`coQuyenTheoViec`), tạo việc con của việc mình (`chaLoai` · `parentTaskId`). Danh sách, nhóm, Dừng lặp, tạo việc gốc: vẫn chặn. Tệp đi `/attachments` (quyền của việc, không qua cổng này).
  */
 const laViecVhCuaToi = (p: Principal, duong: string, method: string, body?: any) => {
   /* TUYEN-1 (PTA chốt theo mockup v27): tạo VIỆC CON của việc Ý thức / Phối hợp / Báo PH (`chaLoai`) — người giữ việc cha (TVV, GV…) qua cổng; `createMgmtTask` kiểm người giữ. */
   if (method === 'POST' && /^\/mgmt-tasks\/?$/.test(duong) && body?.chaLoai != null && body.chaLoai !== '') return true;
+  /* CHA-CON (chủ SP 30/11): người phụ trách một việc Vận hành chia việc con bên dưới việc của mình (`parentTaskId`) — `createMgmtTask` kiểm người phụ trách việc cha. */
+  if (method === 'POST' && /^\/mgmt-tasks\/?$/.test(duong) && body?.parentTaskId != null && body.parentTaskId !== '') return true;
   const m = (method === 'GET' || method === 'PATCH' ? /^\/mgmt-tasks\/(\d+)\/?$/ : method === 'POST' ? /^\/mgmt-tasks\/(\d+)\/update\/?$/ : null)?.exec(duong);
   return !!m && mgmtSvc.coQuyenTheoViec(p, Number(m[1]));
 };
@@ -1137,6 +1139,8 @@ api.put('/attempts/:id/scores/:skill', requireAuth, wrap((req) => {
     nhanXet: b.nhanXet, gvCham: b.gvCham,
     /* OV-12b: nhóm nguyên nhân (ô MT dưới kỳ vọng) — `saveScore` kiểm mã (thiếu chỉ nhắc — LUAT-NX-MT). */
     nhomNguyenNhan: b.nhomNguyenNhan,
+    /* Chấm trùng (PTA 30/11): điểm ô lúc mở — `saveScore` kiểm kiểu, khác điểm người khác vừa nhập → hỏi. */
+    diemLucMo: b.diemLucMo,
   });
 }));
 
@@ -2064,6 +2068,7 @@ api.put('/regular/attempts/:id/scores/:skill', requireAuth, wrap((req) => {
   return regularSvc.saveRegularScore(principalOf(req), pInt(req, 'id'), req.params.skill, {
     score: b.score, total: b.total, note: b.note, lyDo: b.lyDo, nhanXet: b.nhanXet,
     noShow: b.noShow === true ? true : b.noShow === false ? false : undefined,
+    diemLucMo: b.diemLucMo,   // chấm trùng (PTA 30/11): [điểm, tổng] lúc mở
   });
 }));
 

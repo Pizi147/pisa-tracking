@@ -40,7 +40,7 @@ const { myWork, caseMoTapChaKhiKiem } = await import('../worklist/mywork.ts');  
 const { danhSachHocVienLop, thieuThongTinHocVien } = await import('../classes/hocVienLop.ts');   // GIAM-DOC-0611
 const { mtLichSuChuaNhap } = await import('../cham/canCham.ts');
 const { bangChiNhanh } = await import('../worklist/bangChiNhanh.ts');   // TQ-SOS-CN: `{sos23}`   // GIAM-DOC-0611f
-const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL } = await import('./tocDoDuong.ts');
+const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_CHA_CON, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL } = await import('./tocDoDuong.ts');
 const nguCanhTd = await import('../platform/nguCanhRequest.ts');   // TD-GHI
 const { demoToday: demoToday15d } = await import('../demoConfig.ts');
 
@@ -1466,6 +1466,9 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
   /* PR-B (30/10): chụp lại GVBM toi · QL / QT tat-ca · QT tat-ca cn · GVS toi — đổi CÓ CHỦ Ý (luật chủ SP 30/10 "Cùng GV · không cần bàn giao"): seed kịch bản 6
      MB FOU 23 → lớp đích cùng GV mọi môn, nên mất các việc "Bàn giao môn …" của GVBM và chữ "chờ môn …" ở việc GVCN. So JSON origin/main ↔ nhánh: lệch CHỈ các dòng đó. */
   const ANH: Record<string, string> = {
+    /* BCPH-HS (PTA 30/11): chụp lại 7 băm (QL / QT toi, GVBM, GVS giữ) — đổi CÓ CHỦ Ý: (1) `hint` nhóm Thiếu dữ liệu (bỏ "học viên FT chưa có Target" — N41) ở GVCN / QL / QT; (2) việc "Xuất báo cáo PH" về MỘT Admin / chi nhánh
+       (người gán sớm nhất) — tài khoản Admin đo tạo sau seed nên không còn dòng (ADMIN toi = băm rỗng của QT toi). So JSON ×3 mã trước ↔ sau, 11 góc: lệch CHỈ hai điều đó.
+       Trước: GVCN toi 9a67050d268d9e81, ADMIN toi 55b7510462572732, QL tat-ca 29a16bb92a473816, QT tat-ca cea4393ea2038152, QT tat-ca cn ec5689b0840df5ab, QL gvcn 860bb685d1d468af */
     /* N81 (30/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý: việc quá hạn > 30 ngày thôi hiện (`quaHan30`). Đã kiểm: gọi lại với `kemQuaHan30: true` → cả 11 băm trùng ảnh cũ. Trước: QT tat-ca 5f78b2f0ffdf9192 (main) */
     /* AUDIT-1611 P1-02 / P1-03 (16/11): chụp lại 8 băm (QL / QT toi, ADMIN giữ) — đổi CÓ CHỦ Ý: dòng gộp Nhập điểm mang TỔNG `soBai` / `baiQuaHan` của lớp con
        (trước: số của việc đầu), `viecCuaNguoi` thêm `cuaGv`. Đã kiểm: đảo ngược ba trường đó (soBai / baiQuaHan = việc đầu của dòng, bỏ cuaGv) trước khi băm →
@@ -1623,15 +1626,16 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Việc / người / hạn không đổi. Trước: QL toi e06b412e0dab9ceb, QL tat-ca 1d4b787c053ff3a8, QT tat-ca ffeb71493ae399ac, QT tat-ca cn 6cbcb2d84e901c32 */
     /* SOS-YT (PTA 30/11, kiểm kê 2 L5): chụp lại 4 băm — đổi CÓ CHỦ Ý chỉ nhãn + ⓘ nhóm `bao_ph_yt` ("Báo PH vi phạm" → "Báo PH", ⓘ theo nguồn) và tiêu đề dòng gộp
        lấy từ nhãn đó ("Báo PH vi phạm · {lớp} · n em" → "Báo PH · …"). Đã so JSON ×3 origin/main ↔ nhánh, 11 góc: lệch CHỈ các chuỗi đó. Trước: QL toi 93e3528f50903e5a,
-       QL tat-ca 29a16bb92a473816, QT tat-ca cea4393ea2038152, QT tat-ca cn ec5689b0840df5ab */
-    'QL toi': '81ea9839777017f0', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '9a67050d268d9e81', 'GVBM toi': '81b34ce99fff2aac',
+       QL tat-ca 29a16bb92a473816, QT tat-ca cea4393ea2038152, QT tat-ca cn ec5689b0840df5ab. Gộp main 30/11 (#2370/#2371): chụp lại 3 băm "tat-ca" trên bản gộp
+       (main đổi băm vì N90 / Báo cáo PH; trước gộp: 52f895be40389d46 / 2d4117007a3cd69c / 94d5189a36adc221) — QL toi trùng, cùng ba góc có nhóm Báo PH. */
+    'QL toi': '81ea9839777017f0', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '9aa8b4d7347305bb', 'GVBM toi': '81b34ce99fff2aac',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
        ("đã thi 15/08/2026", "Đã thi 05/09/2026"). Đã kiểm: bỏ "/2026" khỏi mọi ngày trong JSON (trừ "· thi dd/mm/yyyy" của `examPlanOf` vốn đã có năm) →
        băm trùng ảnh cũ. 10 băm khác giữ. Trước: QT tat-ca dc1d7094099dce13 */
-    'GVCN_THUONG toi': '9a67050d268d9e81', 'ADMIN toi': '55b7510462572732', 'QL tat-ca': '07b2b4662ab05be7', 'QT tat-ca': 'e1b1ef2a6166d133',
-    'QT tat-ca cn': '8497deb6ebafcea7', 'QL gvcn': '860bb685d1d468af', 'GVS toi': '204bfff0241a33aa',
+    'GVCN_THUONG toi': '9aa8b4d7347305bb', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'c97e28fe80987542', 'QT tat-ca': '33fd59cb6425e751',
+    'QT tat-ca cn': 'f2a6704f049c5b62', 'QL gvcn': '3ce8fe295ba08b49', 'GVS toi': '204bfff0241a33aa',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
@@ -2608,6 +2612,34 @@ await checkAsync(`TUYEN-1 · TVV giữ Báo PH: POST /mgmt-tasks (chaLoai) ≤ $
     assert(d.n <= TRAN_VIEC_CON.mo.cau && d.dong <= TRAN_VIEC_CON.mo.dong, `mở: ${d.n} câu ${d.dong} dòng > ${TRAN_VIEC_CON.mo.cau} · ${TRAN_VIEC_CON.mo.dong}`);
   } finally {
     if (id) { gvSvc.donViec('van_hanh', [id]); conn.prepare('DELETE FROM tasks WHERE id = ?').run(id); }
+  }
+});
+
+/* CHA-CON (chủ SP 30/11): TVV phụ trách việc Vận hành chia việc cháu (tầng ba) dưới việc con của mình · mở việc cháu (quyền theo cây, hạng mục theo việc gốc)
+   · hoàn thành việc gốc còn con mở (không hỏi, không đụng con). Xoá ngay sau đo. */
+await checkAsync(`CHA-CON · TVV phụ trách: POST /mgmt-tasks (parentTaskId) ≤ ${TRAN_CHA_CON.tao.cau} câu · GET việc cháu ≤ ${TRAN_CHA_CON.mo.cau} câu · ≤ ${TRAN_CHA_CON.mo.dong} dòng · hoàn thành cha ≤ ${TRAN_CHA_CON.xong.cau} câu`, async () => {
+  const mg = await import('../worklist/mgmttasks.ts');
+  const gvSvc = await import('../worklist/giaoViec.ts');
+  const cnTvv = (conn.prepare(`SELECT ur.branch_id AS b FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.key = 'consultant' AND ur.status = 'active'`).get(USER.TVV) as any).b as number;
+  const qt = loadPrincipal(USER.QT);
+  const goc = mg.createMgmtTask(qt, { title: 'Đo CHA-CON gốc', branchId: cnTvv, assigneeUserId: USER.TVV, theoDoiIds: [USER.QT], due: demoToday15d(), hangMuc: 'bao-ph' } as any);
+  const con = mg.createMgmtTask(qt, { title: 'Đo CHA-CON con', parentTaskId: goc.id, assigneeUserId: USER.TVV, due: demoToday15d() } as any);
+  const ids = [con.id, goc.id];
+  try {
+    const tao = await doGhi('TVV', '/mgmt-tasks', { title: 'Đo CHA-CON cháu', parentTaskId: con.id, assigneeUserId: USER.TVV, due: demoToday15d(), idempotencyKey: 'do-cha-con-chau' });
+    const chau = (tao.json as any)?.id as number;
+    if (chau) ids.unshift(chau);
+    assert(tao.status === 200 && chau, `tạo: ${tao.status} ${JSON.stringify(tao.json).slice(0, 200)}`);
+    const d = await doSql('TVV', 'GET', `/mgmt-tasks/${chau}`);
+    const xong = await doGhi('TVV', `/mgmt-tasks/${goc.id}/update`, { progress: 'done' });
+    console.log(`      (đo: tạo ${tao.n} câu · mở cháu ${d.status} ${d.n} câu ${d.dong} dòng · hoàn thành cha ${xong.status} ${xong.n} câu)`);
+    assert(d.status === 200 && (d.json as any)?.hangMuc === 'bao-ph' && xong.status === 200, `mở ${d.status} · xong ${xong.status}`);
+    assert(tao.n <= TRAN_CHA_CON.tao.cau, `tạo: ${tao.n} câu > ${TRAN_CHA_CON.tao.cau}`);
+    assert(d.n <= TRAN_CHA_CON.mo.cau && d.dong <= TRAN_CHA_CON.mo.dong, `mở: ${d.n} câu ${d.dong} dòng > ${TRAN_CHA_CON.mo.cau} · ${TRAN_CHA_CON.mo.dong}`);
+    assert(xong.n <= TRAN_CHA_CON.xong.cau, `hoàn thành cha: ${xong.n} câu > ${TRAN_CHA_CON.xong.cau}`);
+  } finally {
+    gvSvc.donViec('van_hanh', ids);
+    for (const id of ids) conn.prepare('DELETE FROM tasks WHERE id = ?').run(id);
   }
 });
 
