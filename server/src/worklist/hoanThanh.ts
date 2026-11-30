@@ -37,6 +37,8 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
   const chu = phanHoanThanh(v).ketQua?.noiDung ?? '';
   const tu = nowIso();
   const homNay = demoToday();
+  /* PTA rà #2428: Trao đổi với PH cần Kết quả (ô Nội dung cũ đã bỏ) — câu chặn nói đúng khối trên panel. */
+  if (body.xong && loai === 'bao_ph' && !chu.trim()) throw badRequest('Ghi Kết quả trước khi Hoàn thành.');
   if (body.xong) {
     if (loai === 'bao_ph') ghiKetQuaBaoPh(p, { viecIds: [id], ketQua: 'da_bao', ngay: homNay, ghiChu: chu }, { traVe: false });
     else if (loai === 'phoi_hop') confirmCoordination(p, id, { performedOn: homNay, note: chu });
