@@ -408,7 +408,11 @@ function capNguoiDot(nguoi: readonly NguoiBc[], ngayDot: string, homNay: string,
       for (const [userId, v] of theoNguoi) out.push({ userId, ten: v.ten, c, d, phan: v.phan });
     }
   }
-  return out;
+  /* Thứ tự như trước N83 (người theo `nguoi`, lớp theo phân công của người đó, rồi đợt) — Công việc không đổi chỗ dòng khi không đổi người. */
+  const hang = new Map<string, number>();
+  nguoi.forEach((n, i) => [...n.assignments.map((a) => a.classId), ...(n.lopCu ?? [])].forEach((id, j) => { if (!hang.has(`${n.userId}|${id}`)) hang.set(`${n.userId}|${id}`, i * 1e6 + j); }));
+  const thu = (x: { userId: number; c: LopBc }) => hang.get(`${x.userId}|${x.c.id}`) ?? Number.MAX_SAFE_INTEGER;
+  return out.map((x, i) => ({ x, i })).sort((a, b) => thu(a.x) - thu(b.x) || a.i - b.i).map(({ x }) => x);
 }
 
 export function viecBaoCaoPhGv(nguoi: readonly NguoiBc[], homNay: string, batTu = '', o: { tatCa?: ReadonlySet<number> } = {}): ViecBcGv[] {

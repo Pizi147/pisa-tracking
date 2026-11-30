@@ -53,6 +53,9 @@ export async function runPrTd2dTests(t: YThucTestKit) {
             AND EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.class_id = ta.class_id AND a.o_cho_tu IS NOT NULL AND a.status != 'cancelled'
                           AND a.o_cho_tu >= substr(ta.effective_from, 1, 10) AND a.o_cho_tu < substr(ta.effective_to, 1, 10))`).all(userId) as any[])
         .map((a) => ({ id: a.id, classId: a.class_id, skill: a.skill, isCore: false, effectiveFrom: a.effective_from, effectiveTo: a.effective_to })),
+      /* N83: lớp có phân công đã kết thúc (GVCN / môn, người còn dạy). */
+      lopPcHet: (conn.prepare(`SELECT DISTINCT ta.class_id FROM teacher_assignments ta WHERE ta.user_id = ? AND ta.status = 'ended'
+          AND (ta.is_core = 1 OR ta.skill IS NOT NULL) AND ${perms.GV_CON_DAY_SQL('ta')}`).all(userId) as any[]).map((r) => r.class_id),
       grants,
       roleKeys: [...new Set(grants.map((g) => g.roleKey).filter((k) => k !== 'granted'))], assignments,
     };
