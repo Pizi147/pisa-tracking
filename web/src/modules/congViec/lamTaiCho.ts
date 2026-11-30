@@ -49,10 +49,11 @@ export const laLo = (it: WorkItem) => !!it.con?.length && it.classId !== null &&
  * thi (lưới điểm từng lớp của tuần đó). Bấm dòng mở panel, không mở danh sách em; "việc tiếp" đi qua cả dòng.
  */
 /* OV-13g: Speaking chấm chéo KHÔNG mở lưới cả tuần — bấm mở danh sách lớp, mỗi lớp "Chấm" → panel nhập điểm S (mockup OV-13 §3b). */
-export const moCaDong = (it: WorkItem): boolean => !!it.con?.length && !laViecChamCheo(it)
-  && (it.group === 'xac_nhan_pa' ? it.con.every((c) => !!c.paId)
+/* CV-M1 (N109 ⑤): Case cùng mục + lớp + người gộp một dòng dù khác loại việc / kỳ — panel cả dòng chỉ khi mọi việc cùng loại (Kết quả PA: cùng kỳ, Xác nhận PA: không "Chọn PA"); khác thì danh sách HV. */
+export const moCaDong = (it: WorkItem): boolean => !!it.con?.length && !laViecChamCheo(it) && it.con.every((c) => c.group === it.group)
+  && (it.group === 'xac_nhan_pa' ? it.con.every((c) => !!c.paId && !c.chonPa)
     /* GD-20c (mockup ⑫ C1–C2): Ghi kết quả PA cùng lớp + cùng kỳ — bấm dòng mở LƯỚI (mỗi dòng một PA), thay khay "n em ▾". */
-    : it.group === 'ghi_ket_qua_pa' ? it.con.every((c) => !!c.paId && c.caseId !== null)
+    : it.group === 'ghi_ket_qua_pa' ? it.con.every((c) => !!c.paId && c.caseId !== null && c.due === it.con![0].due)
     : it.group === 'score' ? it.con.every((c) => !!c.periodId && c.classId !== null)
     /* TUYEN-2 (mockup v27 T11a): Trao đổi với PH lớp × nguồn "n em" — bấm dòng mở panel nhiều em (khay từng em), như Phối hợp SOS cả lớp. */
     : it.group === 'bao_ph_yt' && it.con.every((c) => !!c.viecId && !!c.gopNguon));

@@ -31,12 +31,12 @@ export function OHangMuc({ nhom, value, onChange, id, chiTuDat }: {
   /* Tự đặt (nhóm Vận hành, "Không phân loại" cuối nhóm — V2b) trước: lựa chọn thường dùng ở bảng Vận hành; Chính thống (N62) sau, cùng ô có tìm. */
   const ds: NguoiTrongDs[] = [
     ...nhom.filter((g) => !g.an || g.id === value.groupId).map((g) => ({ id: g.id, ten: g.ten, nhom: t('Tự đặt'), phu: g.n != null ? t('{n} việc', { n: g.n }) : undefined })),
-    { id: KPL, ten: t('Không phân loại'), nhom: t('Tự đặt') },
+    { id: KPL, ten: t('Khác'), nhom: t('Tự đặt') },
     ...(chiTuDat ? [] : HANG_MUC_CV.map(([k, ten]) => ({ id: idHangMuc(k), ten: dich(ten), nhom: t('Chính thống') }))),
   ];
   const chon = value.hangMuc ? ds.find((x) => x.id === idHangMuc(value.hangMuc!)) : value.groupId ? ds.find((x) => x.id === value.groupId) : null;
   return (
-    <ChonNguoi id={id} ds={ds} nhom="nhan_vien" choToi={false} choNgoai={false} xBo macDinhTrong={t('Không phân loại')}
+    <ChonNguoi id={id} ds={ds} nhom="nhan_vien" choToi={false} choNgoai={false} xBo macDinhTrong={t('Khác')}
       placeholder={t('Gõ tên nhóm')} ariaLabel={t('Hạng mục')} tieuDe={t('Hạng mục')}
       value={chon && chon.id !== KPL ? { kieu: 'tai_khoan', id: chon.id, ten: chon.ten } : null}
       onChange={(v) => {
@@ -53,7 +53,7 @@ export function OHangMuc({ nhom, value, onChange, id, chiTuDat }: {
 export function OLocNhom({ nhom, hangMuc, value, onChange }: { nhom: readonly NhomViec[]; hangMuc: readonly string[]; value: string; onChange: (v: string | null) => void }) {
   const ds: NguoiTrongDs[] = [
     ...nhom.map((g) => ({ id: g.id, ten: g.ten, nhom: t('Tự đặt') })),
-    { id: KPL, ten: t('Không phân loại'), nhom: t('Tự đặt') },
+    { id: KPL, ten: t('Khác'), nhom: t('Tự đặt') },
     ...hangMuc.map((k) => ({ id: idHangMuc(k), ten: tenHangMuc(k), nhom: t('Chính thống') })),
   ];
   const so = !value ? null : value === 'none' ? KPL : value.startsWith('m:') ? idHangMuc(value.slice(2)) : /^\d+$/.test(value) ? Number(value) : nhom.find((g) => g.khoa === value)?.id ?? null;
@@ -176,7 +176,7 @@ export function HopNhomViec({ neo, nhom: dau, branchId, onDong }: {
         {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className={NUT} disabled={dang || !!sua} onClick={() => { setLoi(null); setSua({ id: 'moi', ten: '' }); }}>{t('+ Nhóm mới')}</button>
-          <span className="ml-auto text-[13px] text-faint">{t('Không phân loại · luôn cuối')}</span>
+          <span className="ml-auto text-[13px] text-faint">{t('Khác · luôn cuối')}</span>
         </div>
       </div>
     </HopNeo>

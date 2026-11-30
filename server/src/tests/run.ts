@@ -10129,6 +10129,9 @@ await runPrN91Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as an
 // ==================================================================== CP-HV-LOP (PTA 01/12, do-compute #2): /hoc-vien-lop nhớ theo phạm vi, ghi thì xoá, ETag / 304
 const { runPrCpHvLopTests } = bocTep('prCpHvLop', await import('./prCpHvLop.tests.ts'));
 await runPrCpHvLopTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
+// ==================================================================== CV-M1 (kế hoạch 2026-12-01 mục 2): năm nhóm + mục, thứ tự, gộp dòng, tên việc
+const { runPrCvM1Tests } = bocTep('prCvM1', await import('./prCvM1.tests.ts'));
+await runPrCvM1Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

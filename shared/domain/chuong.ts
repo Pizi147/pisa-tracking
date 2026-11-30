@@ -5,7 +5,7 @@
  * Số trên chuông = badge Công việc (`summary.canLamNgay`) — "Dùng số chung".
  */
 import { t } from '../i18n/index.ts';
-import { dongNhinThay, tabCuaViec, nhanTabCv, TAB_CV, NHOM_CV_TVV, type DongDem } from './tongQuan.ts';
+import { dongNhinThay, tabCuaViec, nhanTabCv, TAB_CV, type DongDem } from './tongQuan.ts';
 import { laViecChamCheo } from './gopViec.ts';
 import { ngayTheoGioVN } from './display.ts';
 import { mondayOfDate } from './week.ts';
@@ -49,17 +49,17 @@ export function gomViecChuong<T extends DongViecChuong>(dong: readonly T[], cuaT
 }
 
 /**
- * GD-19 (mockup ⑪ K1, lời 47 ý 4): việc của tôi gom theo TAB Công việc — cùng tên, thứ tự, đếm với hàng tab (`tabCuaViec`, `TAB_CV` / `NHOM_CV_TVV`).
+ * GD-19 (mockup ⑪ K1, lời 47 ý 4): việc của tôi gom theo TAB Công việc — cùng tên, thứ tự, đếm với hàng tab (`tabCuaViec`, `TAB_CV` — CV-M1: mọi vai cùng năm nhóm).
  * Cùng tập với `gomViecChuong` (tổng n = số chuông); tab rỗng không có; không có thanh Chấm Speaking. `gap`: TỪNG việc (dòng gộp trải `con`), xếp quá hạn → hôm nay → hạn sớm.
  */
 export type TabViecChuong<T> = { tab: string; ten: string; n: number; quaHan: number; homNay: number; gap: T[] };
-export function gomViecTheoTab<T extends DongViecChuong & { due?: string | null }>(dong: readonly T[], o: { tvv?: boolean; viecQuanLy?: boolean } = {},
+export function gomViecTheoTab<T extends DongViecChuong & { due?: string | null }>(dong: readonly T[], o: { viecQuanLy?: boolean } = {},
   cuaToi: (d: T) => boolean = (d) => d.mine): TabViecChuong<T>[] {
   const ra = new Map<string, TabViecChuong<T>>();
   for (const x of dongNhinThay(dongCuaToi(dong, cuaToi)) as T[]) {
     if (laViecChamCheo(x)) continue;
-    const k = tabCuaViec(x, !!o.tvv);
-    const g = ra.get(k) ?? { tab: k, ten: k === 'van-hanh' && o.viecQuanLy ? t('Việc quản lý') : nhanTabCv(k, !!o.tvv), n: 0, quaHan: 0, homNay: 0, gap: [] };
+    const k = tabCuaViec(x);
+    const g = ra.get(k) ?? { tab: k, ten: k === 'van-hanh' && o.viecQuanLy ? t('Việc quản lý') : nhanTabCv(k), n: 0, quaHan: 0, homNay: 0, gap: [] };
     g.n++;
     if (x.urgency === 'overdue') g.quaHan++;
     else if (x.urgency === 'today') g.homNay++;
@@ -70,7 +70,7 @@ export function gomViecTheoTab<T extends DongViecChuong & { due?: string | null 
   }
   const w = (u: string) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
   for (const g of ra.values()) g.gap.sort((a, b) => w(a.urgency) - w(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999'));
-  const thuTu: readonly string[] = o.tvv ? NHOM_CV_TVV : TAB_CV;
+  const thuTu: readonly string[] = TAB_CV;
   return [...ra.values()].sort((a, b) => thuTu.indexOf(a.tab) - thuTu.indexOf(b.tab));
 }
 

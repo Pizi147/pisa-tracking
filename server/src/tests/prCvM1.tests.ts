@@ -1,0 +1,163 @@
+/**
+ * PHÉP KIỂM CV-M1 (kế hoạch `docs/superpowers/plans/2026-12-01-cong-viec-v30.md` mục 2; luật N93 · N104 · N106 · N107 · N108 · N109 · N110 · N112; mockup v30 mục 3 + 13 + 14):
+ *  · năm nhóm + mục — bảng loại việc → nhóm › mục của ghi chú mockup mục 3 là DỮ LIỆU kiểm (`mucCuaViec` / `tabCuaViec`, mọi vai cùng một bộ);
+ *  · thứ tự dòng Khẩn → lớp → quá hạn → hạn (`soSanhDongViec`, `chiaMucTab`, `dong` của máy chủ);
+ *  · gộp: việc một-HV cùng mục + lớp + người + loại panel một dòng (Case một thân, Thi thật một panel); không gộp việc tay, việc chính / việc con SOS, lô;
+ *  · tên việc + trường riêng (`ten`, `kyNang`, `bac`); Speaking CN khác bỏ bài quá hạn > 30 ngày.
+ */
+import type { YThucTestKit } from './yThuc.tests.ts';
+
+export async function runPrCvM1Tests(t: YThucTestKit) {
+  const { check, assert, conn, P, TODAY, addDays } = t as any;
+  const d: any = await import('../../../shared/domain/index.ts');
+  const mywork: any = await import('../worklist/mywork.ts');
+  const svc: any = await import('../fasttrack/attempts.ts');
+  const perm: any = await import('../permissions.ts');
+  console.log('\nCV-M1 · Công việc: năm nhóm + mục, thứ tự, gộp dòng, tên việc');
+
+  /* Ghi chú mockup v30 mục 3 (mã dòng → loại việc máy chủ → nhóm › mục). */
+  const BANG: [string, Record<string, unknown>, string, string][] = [
+    ['C1', { group: 'score', key: 'score:1', kind: 'mock' }, 'cham-diem', 'mock'],
+    ['C2', { group: 'score', key: 'score:2', kind: 'final' }, 'cham-diem', 'pf'],
+    ['C3', { group: 'score', key: 'score:3', kind: 'checkpoint' }, 'cham-diem', 'cp'],
+    ['C4', { group: 'score', key: d.KHOA_CHAM_SPEAKING }, 'cham-diem', 'cham-cheo'],
+    ['C8', { group: 'missing_data', key: 'lich-su:4' }, 'cham-diem', 'mt-cu'],
+    ['T1', { group: 'missing_data', key: 'moc:5' }, 'ho-so', 'lich-mt'],
+    ['T3', { group: 'missing_data', key: 'mt-thi:6' }, 'ho-so', 'lich-mt'],
+    ['K1', { group: 'cause', key: 'cause:1' }, 'case-hoc-thuat', 'mo-ta'],
+    ['K2', { group: 'ghi_nhan_xet', key: 'ghi_nhan_xet:1' }, 'case-hoc-thuat', 'mo-ta'],
+    ['K3', { group: 'xem_nx_s', key: 'xem_nx_s:1' }, 'case-hoc-thuat', 'mo-ta'],
+    ['K4', { group: 'xac_nhan_pa', key: 'xnpa:1' }, 'case-hoc-thuat', 'pa'],
+    ['K6', { group: 'no_plan', key: 'support:1' }, 'case-hoc-thuat', 'pa'],
+    ['K7', { group: 'ghi_ket_qua_pa', key: 'action:1' }, 'case-hoc-thuat', 'kq-pa'],
+    ['K9', { group: 'mini_test', key: 'minitest:1' }, 'case-hoc-thuat', 'kq-pa'],
+    ['K10', { group: 'no_owner', key: 'owner:1' }, 'ho-so', 'phan-cong'],
+    ['Y1', { group: 'yt_xu_ly', key: 'yt_xu_ly:1' }, 'y-thuc', 'vi-pham'],
+    ['Y2', { group: 'yt_thuc_hien', key: 'yt_thuc_hien:1' }, 'y-thuc', 'vi-pham'],
+    ['Y3', { group: 'khai_bac', key: 'khai_bac:1' }, 'y-thuc', 'vi-pham'],
+    ['Y5', { group: 'yt_hoi_tinh_hinh', key: 'tinh_hinh:1' }, 'y-thuc', 'bao-ph'],
+    ['Y6a', { group: 'yt_tra_lai', key: 'tra_lai:1' }, 'y-thuc', 'vi-pham'],
+    ['N91', { group: 'phoi_hop_sos', key: 'sos_cha:1' }, 'y-thuc', 'phoi-hop'],
+    ['Y8', { group: 'bao_ph_yt', key: 'baoph:1' }, 'y-thuc', 'bao-ph'],
+    ['B6', { group: 'bao_ph_yt', key: 'baoph:2', nhomChuyenLop: { lopId: 1, ma: 'MB FOU 23' } }, 'ho-so', 'chuyen-lop'],
+    ['Y9', { group: 'phoi_hop_tvv', key: 'phoi_hop_tvv:1' }, 'y-thuc', 'bao-ph'],
+    ['Y10a', { group: 'nhan_tin', key: 'nhan_tin:1' }, 'ho-so', 'chuyen-lop'],
+    ['M2', { group: 'meeting_xep_lich', key: 'meeting_xep_lich:1' }, 'y-thuc', 'phoi-hop'],
+    ['M3', { group: 'meeting_ket_qua', key: 'meeting_ket_qua:1' }, 'y-thuc', 'phoi-hop'],
+    ['R1', { group: 'bao_cao_ph', key: 'bc-ph:1:2:3' }, 'van-hanh', 'bc-ph'],
+    ['R2', { group: 'bc_ph_qua_han', key: 'bc-ph-qh:2:3' }, 'van-hanh', 'bc-ph'],
+    ['H1', { group: 'ky_vong_dau_ra', key: 'kyvong:1' }, 'ho-so', 'ky-vong'],
+    ['H2', { group: 'chot_len_ft', key: 'chotft:1' }, 'ho-so', 'lo-trinh'],
+    ['H5', { group: 'thi_that', key: 'thi_that:1' }, 'ho-so', 'thi-that'],
+    ['H6', { group: 'buoc_tiep', key: 'buoc_tiep:1' }, 'ho-so', 'thi-that'],
+    ['H7', { group: 'ban_giao', key: 'ban_giao:1' }, 'ho-so', 'chuyen-lop'],
+    ['H8', { group: 'ban_giao', key: 'ban_giao_mon:1:reading' }, 'ho-so', 'chuyen-lop'],
+    ['S1', { group: 'bo_sung_ho_so', key: 'bo_sung:1' }, 'ho-so', 'bo-sung'],
+    ['V1', { group: 'mgmt', key: 'mgmt:1' }, 'van-hanh', 'giao'],
+    ['V2', { group: 'mgmt', key: 'mgmt:2', hangMuc: 'vi-pham' }, 'y-thuc', 'vi-pham'],
+  ];
+
+  check('CVM1-1 · bảng mockup mục 3: mỗi loại việc đúng nhóm › mục; năm nhóm cho mọi vai; nhãn nhóm / mục mới', () => {
+    const sai = BANG.filter(([, it, n, m]) => d.mucCuaViec(it) !== m || d.tabCuaViec(it) !== n || d.nhomCuaViec(it) !== n)
+      .map(([ma, it, n, m]) => `${ma}: ${d.tabCuaViec(it)} › ${d.mucCuaViec(it)} (cần ${n} › ${m})`);
+    assert(!sai.length, sai.join(' · '));
+    assert(d.TAB_CV.join() === 'cham-diem,case-hoc-thuat,y-thuc,ho-so,van-hanh', `nhóm: ${d.TAB_CV.join()}`);
+    assert(d.TAB_CV.map((k: string) => d.nhanTabCv(k)).join(' · ') === 'Chấm bài · Case & phương án · Ý thức & phối hợp · Hồ sơ & lộ trình · Vận hành', 'tên nhóm');
+    assert(d.nhanMucCv('cham-cheo') === 'Speaking' && d.nhanMucCv('ky-vong') === 'Xét kỳ vọng sau lên FT' && d.nhanMucCv('khac') === 'Khác', 'tên mục');
+    /* Link cũ (chuông, hướng dẫn) → nhóm mới chứa mục đó. */
+    assert(d.tabTuThamSo('cham-cheo') === 'cham-diem' && d.tabTuThamSo('xep-lich') === 'y-thuc' && d.tabTuThamSo('sau-thi') === 'ho-so' && d.tabTuThamSo('y-thuc') === 'y-thuc', 'tab cũ');
+    /* Hạng mục việc tay: khoá cũ đổi sang mục mới, mục chỉ máy sinh không giao tay được. */
+    assert(d.chuanHangMuc('tra-lai') === 'vi-pham' && d.chuanHangMuc('bao-ph-test') === 'bao-ph' && d.laHangMucCv('xep-lich') && !d.laHangMucCv('cham-cheo') && !d.laHangMucCv('lich-mt'), 'hạng mục');
+  });
+
+  const v = (o: Record<string, unknown>) => ({
+    key: 'k', group: 'cause', urgency: 'normal', due: '2026-09-20', studentId: 1, studentName: 'An', classId: 10, classCode: 'MB FT 101', cn: 1,
+    khung: 'ft', ownerId: 7, owner: null, mine: true, tieuDe: 't', contextLabel: 'MT2', count: null, href: '/x', actionLabel: 'a', statusLabel: 's', reason: 'r',
+    level: null, attemptId: null, attemptNo: null, caseId: 1, ...o,
+  });
+  const nhan = (g: string) => g;
+
+  check('CVM1-2 · thứ tự dòng (N109 ⑤): Khẩn → lớp → trong lớp quá hạn → hôm nay → hạn sớm; dòng không lớp cuối; Chấm Speaking chung đầu', () => {
+    const ds = [
+      v({ key: 'a', classCode: 'MB FT 102', urgency: 'overdue', due: '2026-09-01' }),
+      v({ key: 'b', classCode: 'MB FT 101', due: '2026-09-30' }),
+      v({ key: 'c', classCode: 'MB FT 101', urgency: 'overdue', due: '2026-09-10' }),
+      v({ key: 'd', classCode: null, classId: null, urgency: 'overdue', due: '2026-08-01' }),
+      v({ key: 'e', classCode: 'MB FT 109', khan: true }),
+      v({ key: 'f', classCode: 'MB FT 101', urgency: 'today', due: '2026-09-14' }),
+      v({ key: d.KHOA_CHAM_SPEAKING, classCode: null, classId: null }),
+    ];
+    const thu = [...ds].sort(d.soSanhDongViec).map((x) => x.key).join();
+    assert(thu === `${d.KHOA_CHAM_SPEAKING},e,c,f,b,a,d`, thu);
+    const muc = d.chiaMucTab(ds.filter((x) => x.key !== d.KHOA_CHAM_SPEAKING));
+    assert(muc.length === 1 && muc[0].key === 'mo-ta' && muc[0].items.map((x: any) => x.key).join() === 'e,c,f,b,a,d' && muc[0].quaHan === 3, JSON.stringify(muc.map((m: any) => [m.key, m.items.map((x: any) => x.key)])));
+  });
+
+  check('CVM1-3 · gộp (N109 ⑤ ⑥): Case cùng mục + lớp + người MỘT dòng dù khác loại / kỳ / Chọn PA; Thi thật một dòng; không gộp việc tay, SOS chính / con, lô, khác người', () => {
+    const ds = [
+      v({ key: 'cause:1', group: 'cause', studentId: 1, studentName: 'An', due: '2026-09-20', kyNang: ['L'], sos: 1 }),
+      v({ key: 'xem_nx_s:2', group: 'xem_nx_s', studentId: 2, studentName: 'Bình', due: '2026-09-16', kyNang: ['S'], sos: 3, khan: true }),
+      v({ key: 'support:3', group: 'no_plan', studentId: 3, due: '2026-09-18' }),
+      v({ key: 'xnpa:4', group: 'xac_nhan_pa', studentId: 4, chonPa: true, due: '2026-09-19' }),
+      v({ key: 'action:5', group: 'ghi_ket_qua_pa', studentId: 5, due: '2026-09-15' }),
+      v({ key: 'action:6', group: 'ghi_ket_qua_pa', studentId: 6, due: '2026-09-29' }),
+      v({ key: 'thi_that:7', group: 'thi_that', studentId: 7, due: null }),
+      v({ key: 'buoc_tiep:8', group: 'buoc_tiep', studentId: 8, due: '2026-09-25' }),
+      v({ key: 'mgmt:1', group: 'mgmt', studentId: 1 }), v({ key: 'mgmt:2', group: 'mgmt', studentId: 2 }),
+      v({ key: 'meeting_xep_lich:1', group: 'meeting_xep_lich', studentId: 1 }), v({ key: 'meeting_xep_lich:2', group: 'meeting_xep_lich', studentId: 2 }),
+      v({ key: 'sos_cha:1', group: 'phoi_hop_sos', studentId: 1 }), v({ key: 'sos_cha:2', group: 'phoi_hop_sos', studentId: 2 }),
+      v({ key: 'bc-ph:1', group: 'bao_cao_ph', studentId: null }), v({ key: 'bc-ph:2', group: 'bao_cao_ph', studentId: null }),
+      v({ key: 'cause:9', group: 'cause', studentId: 9, ownerId: 8 }),
+    ];
+    const r = d.gopViecTheoLop(ds, nhan);
+    const gop = r.filter((x: any) => x.con);
+    const con = (k: string) => gop.find((x: any) => x.con.some((c: any) => c.key === k))?.con.map((c: any) => c.key).sort().join() ?? null;
+    assert(con('cause:1') === 'cause:1,xem_nx_s:2', `Mô tả Case: ${con('cause:1')}`);
+    assert(con('support:3') === 'support:3,xnpa:4', `Phương án (Thêm PA + Chọn PA): ${con('support:3')}`);
+    assert(con('action:5') === 'action:5,action:6', `Kết quả PA hai kỳ: ${con('action:5')}`);
+    assert(con('thi_that:7') === 'buoc_tiep:8,thi_that:7', `Thi thật: ${con('thi_that:7')}`);
+    for (const k of ['mgmt:1', 'meeting_xep_lich:1', 'sos_cha:1', 'bc-ph:1', 'cause:9']) assert(con(k) === null, `${k} không được gộp`);
+    assert(gop.length === 4 && r.length === 4 + 9, `số dòng ${r.length}, gộp ${gop.length}`);
+    const g = gop.find((x: any) => x.con.some((c: any) => c.key === 'cause:1'));
+    assert(g.due === '2026-09-16' && d.laKhan(g) && g.sos === 3 && g.kyNang.join() === 'L,S' && g.count === 2, `dòng gộp: hạn ${g.due} · khẩn ${g.khan} · SOS ${g.sos} · ${g.kyNang}`);
+    assert(g.tieuDe.startsWith('Mô tả Case · MB FT 101 · 2 HV'), `tên dòng gộp khác loại = tên mục: ${g.tieuDe}`);
+    assert(r[0] === g, 'dòng khẩn đứng đầu');
+  });
+
+  check('CVM1-4 · tên việc + trường riêng (N109 ① ③, N112): tên ngắn không vai, kỹ năng L · R · W · S · G', () => {
+    const ten = (o: Record<string, unknown>) => d.tenNganViec({ key: 'k', ...o });
+    assert(ten({ group: 'yt_thuc_hien' }) === 'Thực hiện xử lý' && ten({ group: 'yt_tra_lai' }) === 'Sửa vi phạm' && ten({ group: 'meeting_ket_qua' }) === 'Kết quả họp'
+      && ten({ group: 'bao_ph_yt', nhomChuyenLop: { lopId: 1 } }) === 'Trao đổi với PH' && ten({ group: 'bao_ph_yt' }) === null && ten({ group: 'cause' }) === null, 'tên ngắn');
+    assert(d.kyHieuKyNang('FT', 'listening', 'writing1', 'writing2', 'speaking').join(' ') === 'L W S', 'FT: W1 / W2 → W');
+    assert(d.kyHieuKyNang('FOU', 'writing', 'speaking').join(' ') === 'G S' && d.kyHieuKyNang('PET', 'listening_speaking').join(' ') === 'L S' && !d.kyHieuKyNang('PRE', 'tong_hop').length, 'FOU G · môn gộp · Tổng hợp');
+    assert(mywork.GROUP_META.ky_vong_dau_ra.label === 'Xét kỳ vọng sau lên FT' && mywork.GROUP_META.yt_thuc_hien.label === 'Thực hiện xử lý' && mywork.GROUP_META.yt_tra_lai.label === 'Sửa vi phạm', 'tên loại việc');
+  });
+
+  check('CVM1-5 · /my-work thật (QL "Tất cả", GVCN): mọi dòng có nhóm trong năm nhóm; `dong` theo thứ tự Khẩn → lớp → hạn; Case / Nhập điểm có kỹ năng; Ý thức có bậc', () => {
+    for (const [ten, w] of [['QL tat-ca', mywork.myWork(P.mbManager, { nguoi: 'tat-ca' })], ['GVCN', mywork.myWork(P.coreTeacher)]] as const) {
+      const dong = w.dong as any[];
+      assert(dong.length > 0, `${ten}: không có việc`);
+      assert(dong.every((x) => d.TAB_CV.includes(d.tabCuaViec(x))), `${ten}: dòng ngoài năm nhóm`);
+      const lech = dong.findIndex((x, i) => i > 0 && d.soSanhDongViec(dong[i - 1], x) > 0);
+      assert(lech < 0, `${ten}: dòng ${lech} sai thứ tự (${dong[lech - 1]?.key} › ${dong[lech]?.key})`);
+      const items = w.items as any[];
+      const caseKhongKn = items.filter((x) => ['cause', 'ghi_nhan_xet', 'xac_nhan_pa', 'no_plan', 'ghi_ket_qua_pa'].includes(x.group) && !x.kyNang?.length);
+      assert(!caseKhongKn.length, `${ten}: việc Case thiếu kỹ năng: ${caseKhongKn.map((x) => x.key).slice(0, 3)}`);
+      assert(items.filter((x) => x.group === 'score' && x.kns?.length).every((x) => x.kyNang?.length), `${ten}: Nhập điểm thiếu kỹ năng`);
+      assert(items.filter((x) => x.group === 'yt_xu_ly' || x.group === 'yt_thuc_hien').every((x) => typeof x.bac === 'string' && x.bac), `${ten}: Ý thức thiếu bậc`);
+    }
+  });
+
+  check('CVM1-6 · Speaking CN khác (N104): bài chờ chấm quá hạn > 30 ngày không vào hàng đợi; ≤ 30 ngày vẫn vào', () => {
+    const gvS = (conn.prepare(`SELECT ta.user_id AS id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE ta.skill = 'speaking' AND ta.status = 'active'
+      AND c.branch_id = (SELECT id FROM branches WHERE code = 'MB') ORDER BY ta.id LIMIT 1`).get() as any)?.id;
+    assert(gvS, 'dữ liệu demo: cần GV Speaking MB');
+    const p = perm.loadPrincipal(gvS);
+    const r = (svc.baiChamSpeaking(p, TODAY, null, true).rows as any[]).find((x) => x.cho && x.cell.deadline);
+    assert(r, 'dữ liệu demo: cần bài S chờ chấm ở chi nhánh khác');
+    const co = (ngay: string) => (svc.baiChamSpeaking(p, ngay, null, true).rows as any[]).some((x) => x.attemptId === r.attemptId && x.cho);
+    const han = String(r.cell.deadline).slice(0, 10);
+    assert(co(addDays(han, 30)), 'quá hạn đúng 30 ngày vẫn phải vào');
+    assert(!co(addDays(han, 31)), 'quá hạn 31 ngày vẫn còn trong hàng đợi CN khác');
+  });
+}
