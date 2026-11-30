@@ -1,7 +1,6 @@
 import { TheChoGv } from '../yThuc/TraLai.tsx';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { LOP_DA_LUU, NutHoanTac } from '../../ui/KhuonViec.tsx';
-import { ChipSos } from '../../ui/ChipSos.tsx';
 import { Level } from '../../ui/ui.tsx';
 import { DauQuaHan, NhanChoGv, lopSos } from '../../ui/Nhan.tsx';
 import { useSession } from '../../lib/session.tsx';
@@ -10,7 +9,7 @@ import { mucSosTheoNhan } from '../../lib/format.ts';
 import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
-  CASE_CATEGORY_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demBai, donViDem, bacNgan, nhanMucCv, deadlineView, laKhan, laViecChamCheo, mucHan, shortDate, tuanLich, type MucTab,
+  CASE_CATEGORY_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, donViDem, bacNgan, nhanMucCv, deadlineView, laKhan, laViecChamCheo, mucHan, shortDate, tuanLich, type MucTab,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -114,15 +113,6 @@ const DUONG_IC: Record<string, ReactNode> = {
   'vua-xong': <><path d="M2.5 4.5l1.2 1.2 2.1-2.4M2.5 10.5l1.2 1.2 2.1-2.4" /><path d="M8 4.5h5.5M8 10.5h5.5" /></>,
   lop: <><circle cx="6" cy="6" r="2.2" /><circle cx="11.2" cy="6.6" r="1.7" /><path d="M2.5 13c.4-2.2 1.8-3.4 3.5-3.4s3.1 1.2 3.5 3.4M10.3 9.7c1.6 0 2.8 1 3.2 3" /></>,
 };
-/** GAP-MO (mockup v22 G6): biểu tượng đầu dải mục theo mã mục (`MUC_CV`). */
-const ICON_MUC: Record<string, string> = {
-  mock: 'cham-diem', pf: 'cham-diem', cp: 'cham-diem', 'cham-cheo': 'cham-cheo', 'mo-ta': 'case-hoc-thuat', pa: 'duyet', 'kq-pa': 'duyet',
-  'bao-ph': 'bao-ph', 'bao-ph-test': 'bao-ph', 'vi-pham': 'y-thuc', 'tinh-hinh': 'tinh-hinh', 'phoi-hop': 'y-thuc', 'phan-cong': 'van-hanh', 'ban-giao': 'van-hanh',
-  'xep-lich': 'chot-ngay-thi', 'kq-meeting': 'y-thuc',
-  'sau-thi': 'sau-thi', 'lo-trinh': 'sau-thi', 'chot-ngay': 'chot-ngay-thi', thieu: 'bo-sung', 'bo-sung': 'bo-sung', giao: 'van-hanh', 'bc-ph': 'bo-sung',
-  /* CV-M1: mục mới (năm nhóm). */
-  'mt-cu': 'cham-diem', 'chuyen-lop': 'van-hanh', 'ky-vong': 'sau-thi', 'thi-that': 'sau-thi', 'lich-mt': 'chot-ngay-thi', khac: 'van-hanh',
-};
 export const docGap = (k: string | null): ReadonlySet<string> => {
   try { const v = k && JSON.parse(localStorage.getItem(k) ?? '[]'); return new Set(Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []); } catch { return new Set(); }
 };
@@ -222,7 +212,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, vuaXo
         }
         return (
           <section key={m.key} data-muc={m.key} className="card cvA-sub overflow-clip p-0" aria-label={m.label}>
-            <DaiNhom k={ICON_MUC[m.mk] ?? 'van-hanh'} nhan={m.label} chip={t('{n} việc', { n: d.n })} mo={!dongGap} onMo={() => datGap(m.key, !dongGap)}
+            <DaiNhom nhan={m.label} chip={t('{n} việc', { n: d.n })} mo={!dongGap} onMo={() => datGap(m.key, !dongGap)}
               phuPhai={giao ? dauPhai : undefined} dieuKhien={dongGap ? undefined : maMuc} luat={i === 0 ? luat : undefined}
               phu={d.quaHan > 0 ? <span className="font-semibold text-late"><b className="tabular-nums">{d.quaHan}</b> {t('quá hạn')}</span> : null} />
             {!dongGap && <div id={maMuc} className="cvA-sub">
@@ -357,9 +347,6 @@ export const tenViec = (vi: string) => bacNgan(vi.split(' · ').map((x) => dich(
 const DONG_TU: Partial<Record<string, RegExp>> = { score: /^Nhập điểm /, no_plan: /^Thêm (?=PA )/, ghi_nhan_xet: /^Mô tả Case · /, ghi_ket_qua_pa: /^Ghi kết quả PA · /,
   cause: /^Xác nhận Case · /, xem_nx_s: /^Xác nhận Case · /, xac_nhan_pa: /^(Xác nhận|Chọn) PA · / };
 const boDongTu = (group: string, vi: string) => { const r = DONG_TU[group]; return (r && vi.replace(r, '')) || vi; };
-/* U01 #18: chip mức Case báo tay chỉ hiện "Gấp" (tông `danger`, `levelOf`) — "Bình thường" (tông `neutral`) không mang tin. */
-const chipMuc = (it: WorkItem, boSos: boolean) => (!it.level ? null : mucSosTheoNhan(it.level.text)
-  ? (boSos ? null : <ChipSos muc={mucSosTheoNhan(it.level.text)!} tinh />) : (it.level.tone as string) !== 'neutral' ? <Level tone={it.level.tone}>{dich(it.level.text)}</Level> : null);
 
 /**
  * Tuần là MỘT thẻ riêng "W4 JUL" (AUDIT-UI B4 — mockup bỏ chữ "tuần" của U01 #3: thẻ tách riêng, có tháng, không lẫn W1 Writing).
@@ -414,8 +401,6 @@ export function HanA({ it, daXong }: { it: WorkItem; daXong: boolean }) {
   return <span title={v.text} className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{laKhan(it) && <b className="cv-nhan-khan">{t('Khẩn')}</b>}{muc === 'qua' && <DauQuaHan />}{shortDate(it.due, homNay)}</span>;
 }
 
-/** Chip SOS / mức Case sau tên em — chip duy nhất của dòng. */
-const chipMucA = (it: WorkItem) => chipMuc(it, false);
 const MuiXo = () => <svg viewBox="0 0 16 16" aria-hidden className="cvA-xo"><path d="M6 3.5 10.5 8 6 12.5" /></svg>;
 const MuiDi = () => <svg viewBox="0 0 16 16" aria-hidden className="cvA-di"><path d="M6 3.5 10.5 8 6 12.5" /></svg>;
 const duyNhat = (ds: readonly (string | null | undefined | false)[]) => [...new Set(ds.filter((x): x is string => !!x))];
