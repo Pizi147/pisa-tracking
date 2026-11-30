@@ -124,11 +124,11 @@ export const EN_BAO_CAO_PH = {
   'Báo cáo PH đủ · {lop}': 'Parent report complete · {lop}',
   /* N49 (chủ SP 16/11): việc QL "Báo cáo PH quá hạn" > 7 ngày. */
   'Báo cáo PH quá hạn': 'Overdue parent report',
-  'Đợt báo cáo phụ huynh quá hạn hơn 7 ngày mà lớp còn em chưa đủ — việc của Head giữ chi nhánh; GV vẫn giữ việc viết. Nhắc GV hoặc viết hộ ở tab Báo cáo PH của lớp. Hết khi lớp đủ.':
-    'A parent report round is more than 7 days overdue and the class still has students missing — a task for the branch Head; teachers keep their writing task. Remind the teacher or write on their behalf in the class Parent report tab. Ends when the class is complete.',
+  'Đợt báo cáo phụ huynh quá hạn hơn 7 ngày mà lớp còn em chưa đủ — việc của Head giữ chi nhánh; GV vẫn giữ việc viết. Nhắc GV hoặc tự viết ở tab Báo cáo PH của lớp. Hết khi lớp đủ.':
+    'A parent report round is more than 7 days overdue and the class still has students missing — a task for the branch Head; teachers keep their writing task. Remind the teacher or write it yourself in the class Parent report tab. Ends when the class is complete.',
   'Đợt quá hạn hơn 7 ngày, lớp còn em chưa đủ.': 'The round is more than 7 days overdue and some students are still missing.',
   'Bấm <b>Báo cáo PH ›</b> ở dòng.': 'Press <b>Parent report ›</b> on the row.',
-  'Nhắc GV còn thiếu, hoặc viết hộ.': 'Remind the teachers still missing, or write on their behalf.',
+  'Nhắc GV còn thiếu, hoặc tự viết.': 'Remind the teachers still missing, or write it yourself.',
   'Mọi em đủ báo cáo; dòng tự rời.': 'Every student has a complete report; the row leaves by itself.',
   'Đợt không cần: <b>Không báo cáo đợt này</b>.': 'Round not needed: <b>No report this round</b>.',
   /* BO-BAO-CAO-PH (chủ SP 26/11): bỏ báo cáo PH của một em trong một đợt. */
