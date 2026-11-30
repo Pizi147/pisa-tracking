@@ -1139,6 +1139,8 @@ api.put('/attempts/:id/scores/:skill', requireAuth, wrap((req) => {
     nhanXet: b.nhanXet, gvCham: b.gvCham,
     /* OV-12b: nhóm nguyên nhân (ô MT dưới kỳ vọng) — `saveScore` kiểm mã (thiếu chỉ nhắc — LUAT-NX-MT). */
     nhomNguyenNhan: b.nhomNguyenNhan,
+    /* Chấm trùng (PTA 30/11): điểm ô lúc mở — `saveScore` kiểm kiểu, khác điểm người khác vừa nhập → hỏi. */
+    diemLucMo: b.diemLucMo,
   });
 }));
 
@@ -2061,6 +2063,7 @@ api.put('/regular/attempts/:id/scores/:skill', requireAuth, wrap((req) => {
   return regularSvc.saveRegularScore(principalOf(req), pInt(req, 'id'), req.params.skill, {
     score: b.score, total: b.total, note: b.note, lyDo: b.lyDo, nhanXet: b.nhanXet,
     noShow: b.noShow === true ? true : b.noShow === false ? false : undefined,
+    diemLucMo: b.diemLucMo,   // chấm trùng (PTA 30/11): [điểm, tổng] lúc mở
   });
 }));
 
