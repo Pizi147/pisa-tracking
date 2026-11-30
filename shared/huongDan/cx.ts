@@ -112,9 +112,9 @@ const HD_CX_DAY: HuongDan = {
     },
     {
       id: 'cong-viec', ten: 'Công việc', duong: [CV],
-      dangO: { cau: 'Mọi việc trong phạm vi của bạn — xem, làm thay khi cần; Kết quả meeting và việc được giao là của bạn.', truoc: { chu: 'Tổng quan', duong: '/' } },
-      muc: [{ id: 'cx-cv', ten: 'Xem, làm thay', buoc: ['Mặc định <b>Của tôi</b> khi bạn có việc riêng (Kết quả meeting, việc được giao), không có thì <b>Tất cả</b>; <b>Của GV</b> chỉ việc GV giữ; một GV: <b>Lọc thêm</b>.',
-        'Bấm dòng mở việc ngay tại trang; lưu là làm thay — lịch sử ghi tên bạn, việc vẫn của người giữ.', '<b>Kết quả meeting</b> (nhóm Báo PH) và việc được giao ở <b>Bảng giao việc</b> là việc bạn làm; việc bạn giao người khác theo dõi ở Bảng giao việc.'] }],
+      dangO: { cau: 'Mọi việc trong phạm vi của bạn — xem, sửa khi cần; Kết quả meeting và việc được giao là của bạn.', truoc: { chu: 'Tổng quan', duong: '/' } },
+      muc: [{ id: 'cx-cv', ten: 'Xem, sửa việc', buoc: ['Mặc định <b>Của tôi</b> khi bạn có việc riêng (Kết quả meeting, việc được giao), không có thì <b>Tất cả</b>; <b>Của GV</b> chỉ việc GV giữ; một GV: <b>Lọc thêm</b>.',
+        'Bấm dòng mở việc ngay tại trang; lưu là xong — lịch sử ghi tên bạn, việc vẫn của người giữ.', '<b>Kết quả meeting</b> (nhóm Báo PH) và việc được giao ở <b>Bảng giao việc</b> là việc bạn làm; việc bạn giao người khác theo dõi ở Bảng giao việc.'] }],
     },
     { id: 'yeu-cau', ten: 'Yêu cầu của tôi', duong: [`${CV}/yeu-cau`], dangO: { cau: 'Đề nghị bạn đã gửi và kết quả.', truoc: { chu: 'Công việc', duong: CV } },
       muc: [{ id: 'cx-yc', ten: 'Xem yêu cầu đã gửi', buoc: ['Mỗi dòng một đề nghị: trạng thái <b>Chờ</b> · <b>Đã duyệt</b> · <b>Từ chối</b>; bấm dòng xem chi tiết.'] }] },

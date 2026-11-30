@@ -42,7 +42,7 @@ export const EN_HDB = {
   '<b>Chọn nhiều học viên</b> → <b>Lưu trữ</b> · <b>Kết thúc học</b> · <b>Huỷ chuyển lớp</b> · <b>Xoá</b>.': '<b>Select students</b> → <b>Archive</b> · <b>Finished</b> · <b>Cancel transfer</b> · <b>Delete</b>.',
   'Chuyển lớp, bàn giao': 'Transfers, handover',
   'Dải <b>Bàn giao</b> trên đầu hồ sơ lớp → <b>Mở phiếu</b>.': 'The <b>Handover</b> strip at the top of the class profile → <b>Open form</b>.',
-  'GVCN lớp cũ viết nhận xét chung, GVBM mỗi môn một dòng; Head điền thay được.': 'The old class\'s core teacher writes the general comment, subject teachers one line per subject; the Head can fill in for them.',
+  'GVCN lớp cũ viết nhận xét chung, GVBM mỗi môn một dòng; Head viết được.': 'The old class’s core teacher writes the overall note, subject teachers one line each; a Head can write them.',
   'Thao tác với em': 'Actions on a student',
   '<b>⋯</b> trên đầu hồ sơ: <b>Sửa thông tin</b> · <b>Chuyển lớp…</b> · <b>Tạm dừng / Thôi học</b> · <b>Kết quả thi thật</b> · <b>Lịch sử</b>.': '<b>⋯</b> at the top of the profile: <b>Edit info</b> · <b>Transfer…</b> · <b>Pause / Withdraw</b> · <b>Real exam result</b> · <b>History</b>.',
   'Em đã học xong: <b>Lưu trữ</b> (có Hoàn tác).': 'Student has finished: <b>Archive</b> (with Undo).',

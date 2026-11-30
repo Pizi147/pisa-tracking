@@ -56,4 +56,16 @@ export async function runPrS4LamThayTests(t: any) {
     assert(tab.includes("kieu: phan.cuaToi || data.vietHo ? 'viet' : 'doc'"), 'ô Báo cáo PH: viết được → mở thẳng form (không panel đọc trung gian)');
     assert(!/onVietHo/.test(tab), 'PanelDocBc không còn nút Viết hộ');
   });
+
+  /* PTA chốt 30/11 [XM] #2372: đầu nhóm "n việc · m quá hạn" đếm ĐÚNG danh sách đang nhìn (Của tôi / Của GV / Tất cả) — không "0 việc" trên dòng của GV khác.
+     Badge menu + số tab vẫn chỉ việc của tôi (`cuaBan`). */
+  check('bcph · đầu nhóm Công việc đếm theo danh sách đang nhìn (không lọc dòng của người khác)', () => {
+    const s = fs.readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8');
+    const dem = s.slice(s.indexOf('const demMuc = useMemo('), s.indexOf('// ----', s.indexOf('const demMuc = useMemo(')));
+    assert(dem.length > 50 && !/cuaBan\(/.test(dem), 'demMuc không lọc cuaBan');
+    const ds = fs.readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
+    const tach = ds.slice(ds.indexOf('function tachNhom('), ds.indexOf('\n}\n', ds.indexOf('function tachNhom(')));
+    assert(tach.length > 50 && !/lamThay/.test(tach), 'tachNhom không bỏ dòng làm được của người khác');
+    assert(/const badgeCua = [\s\S]{0,120}cuaBan\(items\)/.test(s), 'số tab vẫn đếm việc của tôi');
+  });
 }

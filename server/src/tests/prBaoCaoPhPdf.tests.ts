@@ -94,7 +94,7 @@ export async function runPrBaoCaoPhPdfTests(t: { check: any; checkAsync: any; as
     const mau = (ct: string, ft: boolean, chu: string) => ({
       ft, diaChi: 'Số 48 Tô Hiệu, Cẩm Phả, Quảng Ninh', soDienThoai: '082.228.9288', hocVien: 'Nguyễn Văn Ấn', lop: `CP ${ct} 01`,
       phan: d.boPhanBc(ct).map((p: any) => ({ khoa: p.khoa, ngan: p.ngan, gv: 'Trần Thị Ể', chu, diem: p.coDiem ? '6.5 - 7.0' : null,
-        nhom: p.nhom.map((n: any) => ({ vi: n.vi, en: n.en, ds: n.ds.map((x: any, i: number) => ({ vi: x.vi, en: x.en, muc: i % 2 ? 'tot' : null })) })) })),
+        nhom: p.nhom.map((n: any) => ({ vi: n.vi, en: n.en, ds: n.ds.map((x: any, i: number) => ({ vi: x.vi, en: x.en, muc: [null, ...d.MUC_BC][i % 6] })) })) })),
     });
     for (const [ct, ft, chu, toiThieu] of [['FT', true, 'Nhận xét ngắn.', 2], ['ELE', false, 'Ổn.', 4], ['FOU', false, 'Ổn.', 3], ['ELE', false, 'Rất dài. '.repeat(440), 8]] as const) {
       const byte = await dungPdfBaoCao(lib, fontkit, phong, mau(ct, ft, chu) as any);

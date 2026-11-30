@@ -12,6 +12,7 @@ import { xoaNhoHan } from '../platform/cauHinh.ts';
 import { quenNhoCauHinh } from '../platform/cauHinhCaseSos.ts';
 import { taoViecLap } from '../worklist/mgmttasks.ts';
 import { huyQuaHan30 } from '../fasttrack/absence.ts';
+import { dienMocQuyChe } from '../cases/sosAuto.ts';
 
 const COT = 'khoa, loai, kieu, chi_nhanh, lop, hoc_vien, nguoi, s_cheo, pc_nhap_sau, han_goc, han, tuan, xong_luc, nguoi_lam, khong_tinh';
 const BAI_CUA = `SELECT ${COT} FROM json_each(?) j JOIN nghia_vu n ON n.khoa >= 'bai:' || j.value || ':' AND n.khoa < 'bai:' || j.value || ';'`;
@@ -42,6 +43,8 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
     try { lap = taoViecLap(homNay); } catch (e) { console.error('[doi-chieu-so] việc lặp lại lỗi', e); }
     /* N81 (2): ô chưa chấm quá hạn > 30 ngày → "Đã huỷ · quá hạn chấm" — TRƯỚC ghi sổ để sổ đêm nay đã thấy. Lỗi không làm hỏng đối chiếu; đêm sau bắt lại. */
     try { huyQuaHan30(homNay); } catch (e) { console.error('[doi-chieu-so] huỷ quá hạn chấm lỗi', e); }
+    /* logic-cham-case PR2 (B8): mốc PA quy chế có lịch rồi thì điền — Công việc không ghi mốc trong lượt đọc nữa. */
+    try { dienMocQuyChe({ tatCa: true }); } catch (e) { console.error('[doi-chieu-so] điền mốc PA quy chế lỗi', e); }
   }
   const tu = addDays(homNay, -56);
   let bai = 0, lechBai = 0, doiViec = 0, cn = 0;
