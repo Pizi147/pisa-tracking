@@ -11,8 +11,7 @@ import { assessedBands, boTaskTrong, evaluateAttempt, expectationFor } from '../
 import { evaluateRegular, isRatioClass, nguongDatLop, isRatioCycle, programmeByCode, programmeCodeOfCycle, programmeOfClass } from '../normal/regular.ts';
 import { cycleById, cyclesOf, currentCycle, examPlanOf, targetRevisions } from '../fasttrack/cycles.ts';
 import { ghiDuocPaMany, parseMetrics, skillSupportBoard } from '../cases/cases.ts';
-import { standingFor, standingLine } from './standing.ts';
-import { lichMtCua, missingForStudent, suggestedMockWeeks } from '../classes/schedule.ts';
+import { lichMtCua, missingForStudent } from '../classes/schedule.ts';
 import { lopHocCua } from '../classes/loTrinhTiep.ts';
 /** P7 (N11): `lopHocCua` (tệp của P9, không sửa ở đây) coi Lưu trữ = đã kết thúc; em Tạm dừng nay cũng ở Lưu trữ → Quay lại học + Kết thúc học theo quyền đổi trạng thái (máy chủ vẫn kiểm). */
 function lopHocP7(p: Principal, studentId: number, current: any, status: string) {
@@ -777,8 +776,6 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   }));
   const openCases = cases.filter((c) => c.status !== 'done');
 
-  const standingNow = standingFor([studentId]).get(studentId) ?? null;
-
   // Đọc MỘT LẦN, dùng lại cho cả `programme` lẫn khối `khoa` dưới — tránh gọi lại `programmeOfClass`
   // (và qua đó `isRatioClass`) hai lần cho cùng một lớp (sửa sau rà #75, vấn đề 5).
   const progHienTai = lopDangGiu ? programmeOfClass(lopDangGiu.class_id) : null;
@@ -995,7 +992,6 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
           return ensurePeriod(d.toISOString().slice(0, 10));
         })(),
         /* Lịch MT hệ thống đề xuất, và những lượt người đã chốt tay thì ghi rõ là giữ nguyên. */
-        suggestedMocks: isRatioCycle(selected) ? [] : suggestedMockWeeks(selected.id),
         baseline,
         outcome: selected.outcome
           ? {
@@ -1055,16 +1051,6 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
       student: { dob: s.dob, email: s.email },
       isFastTrack: !isRatioCycle(selected ?? {}),
     }),
-    /*
-     * TÌNH TRẠNG HỌC THUẬT HIỆN TẠI — lấy từ KẾT QUẢ BÀI GẦN NHẤT (mục 2.1).
-     *
-     * Đây là thứ thay cho `concerns.maxSos` cũ. `maxSos` đọc mức SOS đã đóng băng trong Case
-     * còn mở, nên một em thi MT3 đạt hết mà Case MT2 chưa đóng vẫn bị gọi là SOS 1 ngay trên
-     * thẻ tên. Nay mức SOS chỉ nói về BÀI, còn Case là một con số đếm riêng.
-     */
-    standing: standingNow,
-    /** Câu tóm tắt một dòng, dựng ở máy chủ để mọi màn nói y hệt nhau. */
-    standingLine: standingNow ? standingLine(standingNow) : null,
     concerns: {
       openCases: openCases.length,
       carriedOver: openCases.filter((c) => c.carriedOver).length,
