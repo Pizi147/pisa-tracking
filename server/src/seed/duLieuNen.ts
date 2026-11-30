@@ -10,7 +10,7 @@ import { dienCauHinh } from '../migrate/prOv6b1.ts';
 import { chenPetKet } from '../migrate/prOv6b2.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { KHOA_PR_VAN_HANH, dienNhomKhoiDau } from '../migrate/prVanHanh.ts';
-import { KHOA_N91 } from '../migrate/prN91.ts';
+import { KHOA_N91 } from '../../../shared/domain/index.ts';
 import { ngayTheoGioVN } from '../../../shared/domain/index.ts';
 import { RETIRED_ROLES, ROLES, ROLE_PERMISSIONS } from './data.ts';
 

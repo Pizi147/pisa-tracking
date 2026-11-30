@@ -9,7 +9,7 @@
  *      ĐỔI DỮ LIỆU MỘT LẦN (khoá `demo_config` `KHOA_N91`; bộ demo đặt khoá lúc seed — dữ liệu mới đã theo luật N91).
  * Nhật ký migrate: số lượt / việc theo mã chi nhánh (không tên).
  */
-import { addDaysIso, hanPhoiHop, laMeetingCx, viecCua } from '../../../shared/domain/index.ts';
+import { KHOA_N91, addDaysIso, hanPhoiHop, laMeetingCx, viecCua } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { CHI_NHANH_EM, dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { moPhanMeetingLuot } from '../yThuc/phoiHop.ts';
@@ -17,8 +17,8 @@ import { BANG_SOS_CHA } from '../yThuc/sosCha.ts';
 import { LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
 
 const co = (conn: any, ten: string) => !!conn.prepare('SELECT 1 FROM sqlite_master WHERE name = ?').get(ten);
-/** Khoá `demo_config`: bước (3) đặt hạn việc chờ cũ đã chạy. */
-export const KHOA_N91 = 'pr_n91_han_da_chay';
+/** Khoá `demo_config`: bước (3) đặt hạn việc chờ cũ đã chạy — giá trị = ngày chạy = mốc N91 (`viecDaXong`). */
+export { KHOA_N91 };
 
 export function migratePrN91(conn: any, applied: string[]): void {
   if (!co(conn, 'sos_coordination_actions') || !co(conn, 'viec_bao_ph') || !co(conn, 'meeting_phan')) return;

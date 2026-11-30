@@ -16,6 +16,7 @@ export async function runPrN91Tests(t: any) {
   const { myWork } = await import('../worklist/mywork.ts');
   const { migratePrN91 } = await import('../migrate/prN91.ts');
   const xoaHV: any = await import('../students/xoaHocVien.ts');
+  const require_viecDaXong: any = await import('../phanTich/viecDaXong.ts');
   const khoTep: any = await import('../platform/khoTep.ts');
   console.log('\nN91 · Phối hợp SOS = việc chính, việc con hiện ngay');
 
@@ -156,4 +157,21 @@ export async function runPrN91Tests(t: any) {
       assert(!a.length, `chạy lại còn việc: ${a.join(' | ')}`);
     } finally { c.close(); }
   });
+
+  check('N91-9 (rà #2387) · sổ nghĩa vụ: việc Phối hợp (không Meeting) XONG trước mốc N91 giữ luật cũ (không hạn → không vào việc đã xong, khoá cũ) — xong từ mốc: hạn 5 ngày, khoá lớp × việc × hạn', () => thu(() => {
+    const { viecXongCn } = require_viecDaXong;
+    const { khoaDonVi } = nv;
+    const l = lenSos();
+    const cn = get('SELECT branch_id b FROM classes WHERE id = ?', l.class_id).b;
+    conn.prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ? WHERE id = ?`).run(TODAY, l.gm.id);
+    const ds = () => (viecXongCn({ cns: [cn], khung: 'ft', tu: '2000-01-01', cuoi: '2100-12-31', homNay: TODAY }).get(cn) ?? []).filter((x: any) => String(x.key).startsWith(`phoi-hop-xong:${l.gm.id}`));
+    const datMoc = (v: string) => conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(d.KHOA_N91, v, new Date().toISOString());
+    datMoc(d.addDaysIso(TODAY, 1));
+    assert(ds().length === 0, `xong trước mốc mà GVCN meeting có hạn: ${JSON.stringify(ds())}`);
+    datMoc(TODAY);
+    const x = ds();
+    assert(x.length === 1 && x[0].key === `phoi-hop-xong:${l.gm.id}:gvcn_meeting`, `xong từ mốc: ${JSON.stringify(x)}`);
+    assert(/^phoi_hop_sos:\d+:gvcn_meeting:\d{4}-\d{2}-\d{2}$/.test(khoaDonVi(x[0].key, x[0])), `khoá đơn vị: ${khoaDonVi(x[0].key, x[0])}`);
+    assert(/^phoi_hop_sos:\d+:\d{4}-\d{2}-\d{2}$/.test(khoaDonVi(`phoi-hop-xong:${l.cx.id}`, x[0])), 'khoá cũ (trước mốc) phải giữ đơn vị lớp × hạn');
+  }));
 }

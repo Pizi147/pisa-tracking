@@ -347,6 +347,7 @@ export function khoaDonVi(key: string, it: { due?: string | null; caseId?: numbe
   /* N91 (30/11): mọi việc phối hợp SOS có hạn (5 ngày) → đơn vị lớp × VIỆC × hạn, khớp dòng Công việc (trước: lớp + hạn — chỉ Meeting có hạn nên không gộp nhầm). */
   if ((m = /^phoi_hop_sos:(\d+):(.+)$/.exec(key))) return `phoi_hop_sos:${m[1]}:${m[2]}:${han}`;
   if ((m = /^phoi-hop-xong:\d+:(.+)$/.exec(key))) return `phoi_hop_sos:${it.classId}:${m[1]}:${han}`;
+  if (/^phoi-hop-xong:\d+$/.test(key)) return `phoi_hop_sos:${it.classId}:${han}`;   // rà #2387: việc xong trước mốc N91 — đơn vị cũ lớp × hạn (lịch sử sổ giữ nguyên)
   if ((m = /^yt_xu_ly:(\d+)$/.exec(key))) return `yt_xu_ly:${m[1]}:${han}`;
   if (/^yt-xong:\d+:/.test(key)) return `yt_xu_ly:${it.studentId}:${han}`;
   return key;
