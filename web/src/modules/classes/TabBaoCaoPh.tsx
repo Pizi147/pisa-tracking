@@ -735,7 +735,20 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
     }
     return b;
   };
-  const chuaLuu = [...ban.current.values()].some((b) => b.tt !== 'dang' && (b.o.chuaLuu() || b.tt === 'loi'));
+  /* BC-GOP-HANG (PTA 30/11, giảm compute): thay đổi của MỘT HV gom lại, gửi MỘT PUT cả hàng — sau 1,5 s không gõ · khi rời ô chữ · đổi HV · đóng panel · rời trang.
+     `hen` = hẹn giờ chờ gửi theo HV. Ô đang chờ hẹn KHÔNG tính "chưa lưu" cho hộp "Bỏ chữ, đóng" (đóng sẽ đẩy ngay, không bỏ chữ). */
+  const hen = useRef(new Map<number, ReturnType<typeof setTimeout>>());
+  const luuNgayEm = (id: number) => { clearTimeout(hen.current.get(id)); hen.current.delete(id); return ban.current.get(id)?.o.luu() ?? Promise.resolve(); };
+  const xaHet = () => { for (const id of [...hen.current.keys()]) void luuNgayEm(id); };
+  const chuaLuu = [...ban.current.entries()].some(([id, b]) => b.tt !== 'dang' && ((b.o.chuaLuu() && !hen.current.has(id)) || b.tt === 'loi'));
+  /* Đổi HV (`chon`) / đóng panel (gỡ) → đẩy ngay phần chờ; ẩn tab / rời trang → đẩy ngay, và nếu còn đang gửi / chưa lưu thì để trình duyệt hỏi (không mất chữ). */
+  useEffect(() => xaHet, [chon]);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ dùng ref
+  useEffect(() => {
+    const an = () => { if (document.visibilityState === 'hidden') xaHet(); };
+    const roi = (ev: BeforeUnloadEvent) => { xaHet(); if ([...ban.current.values()].some((b) => b.tt === 'dang' || b.tt === 'loi' || b.o.chuaLuu())) ev.preventDefault(); };
+    document.addEventListener('visibilitychange', an); window.addEventListener('beforeunload', roi);
+    return () => { document.removeEventListener('visibilitychange', an); window.removeEventListener('beforeunload', roi); };
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ dùng ref
   /* RA-LOI-0611: còn ô lưu lỗi → về em đó + nói rõ (trước chỉ vẽ lại, bấm như không có tác dụng). ✕ / Esc / Quay lại đã qua hộp "Bỏ chữ, đóng" → `nut` = false. */
   const toast = useToast();
   const baoChuaLuu = (n: number) => {
@@ -743,8 +756,10 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
     if (k) { setXong(false); setChon(Number(k)); }
     toast.push('error', t('Còn {n} ô chưa lưu được — chữ vẫn giữ. Rời ô để lưu lại; bấm Đóng lần nữa thì chữ ở ô lỗi sẽ mất.', { n }));
   };
-  const dongPanel = dongSauKhiLuu(hang, onDong, baoChuaLuu);
-  const dongNut = dongSauKhiLuu(hang, onDong, baoChuaLuu, true);
+  const dongPanel0 = dongSauKhiLuu(hang, onDong, baoChuaLuu);
+  const dongNut0 = dongSauKhiLuu(hang, onDong, baoChuaLuu, true);
+  const dongPanel = () => { xaHet(); return dongPanel0(); };
+  const dongNut = () => { xaHet(); return dongNut0(); };
 
   const tieuDe = `${t('Báo cáo PH')} · ${lopMa} · ${phan.khoa === 'chung' ? t('Nhận xét chung') : phan.ten}`;
   const ds = data?.em ?? [];
@@ -758,16 +773,18 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
   const keTiep = em ? [...ds.slice(i + 1), ...ds.slice(0, i)].find((e) => !duCua(e)) ?? null : null;
 
   /* Đổi theo bản MỚI NHẤT của form (bấm nhanh nhiều mức liên tiếp không ghi đè nhau). */
-  const doiForm = (doi: (f: Form) => Form, luuNgay: boolean) => {
-    if (!b) return;
+  const doiForm = (doi: (f: Form) => Form) => {
+    if (!b || !em) return;
+    const id = em.id;
     b.form = doi(b.form); b.o.go(json(b.form)); ve((x) => x + 1);
-    if (luuNgay) void b.o.luu();
+    clearTimeout(hen.current.get(id));
+    hen.current.set(id, setTimeout(() => void luuNgayEm(id), 1500));
   };
   /* Không khoá nút khi đang lưu: rời ô chữ (bấm nút) đã bắt đầu lưu — khoá thì cú bấm bị nuốt. Lưu xếp lượt nên bấm hai lần không gửi trùng. */
   const luuTiep = async () => {
-    if (!b) return;
-    await b.o.luu();
-    if (b.tt === 'loi') return;   // V12 ②: lỗi → ở lại em này, chữ còn
+    if (!b || !em) return;
+    await luuNgayEm(em.id);
+    if (b.tt === 'loi') return;  // V12 ②: lỗi → ở lại em này, chữ còn
     /* Hết em thiếu khác → thẻ "Xong phần của bạn" (Phần tiếp › · Đóng; dòng đếm "n/N em đủ" nói thật số còn thiếu) — PTA 06/11: không đứng im. */
     if (keTiep) setChon(keTiep.id); else setXong(true);
   };
@@ -831,7 +848,7 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
               </ul>
             )}
             <FormEm key={em.id} em={em} phan={phan} form={b!.form} dotTruoc={data.dotTruoc && dich(data.dotTruoc)} thang={data.ft} homNay={homNay} du={duCua(em)} nhap={!!em.banGhi || !!b!.luc || b!.o.chuaLuu()}
-              onDoi={doiForm} onRoiChu={() => void b!.o.luu()}
+              onDoi={doiForm} onRoiChu={() => void luuNgayEm(em.id)}
               /* H1: Báo cáo PH lấy nhận xét Test + kết quả PA (phần Chung: vi phạm · xử lý · tình hình) — mô tả Case để cho bàn giao. */
               daGhi={{ ds: chuCuaPhan(daGhi.data?.em.find((x) => x.id === em.id), phan.khoa).filter((x) => x.loai !== 'case'), tai: daGhi.loading, loi: !!daGhi.error, thuLai: daGhi.reload, toiId,
                 nhan: data.ft ? t('Bạn đã ghi tháng này') : t('Bạn đã ghi đợt này') }} />
@@ -862,12 +879,12 @@ function HetEm({ lopMa, phan, dotNhan, so, phanTiep, onPhanTiep, onDong }: {
 /** Form MỘT em: Điểm → tiêu chí → ô chữ (ghi chú mockup mục 5). */
 function FormEm({ em, phan, form, dotTruoc, thang, homNay, du, nhap, onDoi, onRoiChu, daGhi }: {
   em: EmPhan; phan: PhanBc; form: Form; dotTruoc: string | null; thang: boolean; homNay: string; du: boolean; nhap: boolean;
-  onDoi: (doi: (f: Form) => Form, luuNgay: boolean) => void; onRoiChu: () => void;
+  onDoi: (doi: (f: Form) => Form) => void; onRoiChu: () => void;
   daGhi: { ds: ChuDaGhi[]; tai: boolean; loi: boolean; thuLai: () => void; toiId: number | null; nhan: string };
 }) {
   /* GD-20a (A2): Chèn = thêm câu vào cuối ô rồi lưu như gõ; Hoàn tác chèn 10 giây gỡ đúng đoạn đó. Ô KHÔNG tự điền (đặc tả §6). */
-  const chen = useChen(form.chu, (chu) => onDoi((f) => ({ ...f, chu }), true), homNay, daGhi.toiId);
-  const chonMuc = (k: string, m: MucBc) => onDoi((f) => ({ ...f, muc: { ...f.muc, [k]: m }, datSan: f.datSan.filter((x) => x !== k) }), true);
+  const chen = useChen(form.chu, (chu) => onDoi((f) => ({ ...f, chu })), homNay, daGhi.toiId);
+  const chonMuc = (k: string, m: MucBc) => onDoi((f) => ({ ...f, muc: { ...f.muc, [k]: m }, datSan: f.datSan.filter((x) => x !== k) }));
   /* Chủ SP 15/11: "Cả n tiêu chí" — một bấm đặt mọi tiêu chí của em này một mức (một lần lưu), rồi sửa lẻ từng hàng như cũ.
      Ghi đè mức đã chọn khác → toast Hoàn tác trả đúng bản trước (`onDoi` giữ bản ghi của em này kể cả khi đã sang em khác). */
   const toast = useToast();
@@ -875,10 +892,10 @@ function FormEm({ em, phan, form, dotTruoc, thang, homNay, du, nhap, onDoi, onRo
   const mot = tc.length && tc.every((x) => form.muc[x.khoa] === form.muc[tc[0].khoa]) ? form.muc[tc[0].khoa] ?? '' : '';
   const datCa = (m: MucBc) => {
     const truoc = { muc: form.muc, datSan: form.datSan };
-    onDoi((f) => ({ ...f, muc: Object.fromEntries(tc.map((x) => [x.khoa, m])), datSan: [] }), true);
+    onDoi((f) => ({ ...f, muc: Object.fromEntries(tc.map((x) => [x.khoa, m])), datSan: [] }));
     if (tc.some((x) => truoc.muc[x.khoa] && truoc.muc[x.khoa] !== m)) {
       toast.hoanTac(t('Đã đặt cả {n} tiêu chí {muc} · {ten}', { n: tc.length, muc: nhanMucBc(m), ten: em.ten }),
-        () => onDoi((f) => ({ ...f, muc: truoc.muc, datSan: truoc.datSan }), true), { key: `bc-ca-em:${em.id}` });
+        () => onDoi((f) => ({ ...f, muc: truoc.muc, datSan: truoc.datSan })), { key: `bc-ca-em:${em.id}` });
     }
   };
   return (
@@ -887,8 +904,8 @@ function FormEm({ em, phan, form, dotTruoc, thang, homNay, du, nhap, onDoi, onRo
         <h3 className="m-0 flex-1 text-[16px] font-bold text-slate-100">{em.ten}</h3>
         {du ? <Nhan tone="done">{t('Đủ')}</Nhan> : nhap ? <Nhan tone="soon">{t('Nháp')}</Nhan> : null}
       </div>
-      {phan.coDiem && <DongDiem goc={em.goc} thang={thang} diemSua={form.diemSua} homNay={homNay} onDoi={(v) => onDoi((f) => ({ ...f, diemSua: v }), true)}
-        boDiem={!!form.boDiem} onBoDiem={(v) => onDoi((f) => ({ ...f, boDiem: v }), true)} />}
+      {phan.coDiem && <DongDiem goc={em.goc} thang={thang} diemSua={form.diemSua} homNay={homNay} onDoi={(v) => onDoi((f) => ({ ...f, diemSua: v }))}
+        boDiem={!!form.boDiem} onBoDiem={(v) => onDoi((f) => ({ ...f, boDiem: v }))} />}
       {tc.length > 1 && (
         <div className="-mx-3 mt-3 grid items-center gap-x-3.5 gap-y-2 rounded-lg surface-2 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto]">
           <span id={`ca-em-${em.id}`} className="text-sm font-semibold text-slate-100">{t('Cả {n} tiêu chí', { n: tc.length })}</span>
@@ -916,7 +933,7 @@ function FormEm({ em, phan, form, dotTruoc, thang, homNay, du, nhap, onDoi, onRo
         <div className="viet-ghi mot">
           <div className="o-chu">
             <textarea id={`bc-chu-${em.id}`} className="field w-full" rows={4} value={form.chu}
-              placeholder={phan.khoa === 'chung' ? t('Viết cho phụ huynh: tình hình chung, ý thức, điều gia đình cần phối hợp') : t('Viết cho phụ huynh: HV cần cải thiện gì, ở nhà giúp thế nào')} onChange={(ev) => { const chu = ev.target.value; onDoi((f) => ({ ...f, chu }), false); }} onBlur={onRoiChu} />
+              placeholder={phan.khoa === 'chung' ? t('Viết cho phụ huynh: tình hình chung, ý thức, điều gia đình cần phối hợp') : t('Viết cho phụ huynh: HV cần cải thiện gì, ở nhà giúp thế nào')} onChange={(ev) => { const chu = ev.target.value; onDoi((f) => ({ ...f, chu })); }} onBlur={onRoiChu} />
             <DuoiOChu tai={daGhi.tai} loi={daGhi.loi} onThuLai={daGhi.thuLai} chen={chen.gan} onHoanTac={chen.hoanTac} />
           </div>
           <KhoiDaGhi nhan={daGhi.nhan} ds={daGhi.ds} toiId={daGhi.toiId} homNay={homNay} mon={phan.khoa === 'chung' ? null : phan.khoa}

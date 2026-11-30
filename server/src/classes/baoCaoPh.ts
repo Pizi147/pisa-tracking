@@ -13,7 +13,7 @@ import { kyVongCuaLuot } from '../fasttrack/attempts.ts';
 import { notify, nguoiVaiCuaChiNhanh, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, chuTuDo, forbidden, loi, notFound, nowIso, toInt } from '../util.ts';
-import { classProgressMany } from './schedule.ts';
+import { classProgressMany, tienDoMocLop } from './schedule.ts';
 import {
   MUC_BC, RATIO_PASS_THRESHOLD, addDaysIso, laLienTuc, mondayOfDate, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, nhanDotBc, phanDu, phanKhongCan, soNgayQuaHan,
 
@@ -455,7 +455,9 @@ export function phanBaoCaoPh(p: Principal, classId: number, dotMa: string | null
 export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
   const c = docLop(classId);
   const homNay = demoToday();
-  const d0 = dotCuaLop(c, homNay);
+  /* BC-GOP-HANG: chỉ cần mốc tuần để tính đợt — bỏ câu đếm em đang học của `classProgressMany` (tự lưu chạy nhiều lần mỗi ngày). */
+  const moc = tienDoMocLop(classId);
+  const d0 = dotCuaLop(c, homNay, moc ? new Map([[classId, moc]]) : undefined);
   if (!d0) throw badRequest('Chương trình của lớp chưa có mẫu báo cáo PH');
   const d = d0.ds.find((x) => x.ma === String(body?.dot ?? ''));
   if (!d) throw badRequest('Đợt báo cáo chưa mở hoặc không có ở lớp này');

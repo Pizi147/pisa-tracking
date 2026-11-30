@@ -437,6 +437,14 @@ export function mocKetKhoa(pr: TienDoMoc, homNay: string) {
   return { tuanCuoiKhoa: pr?.finalWeekStart ?? null, tuanKetThuc, hetKhoa, tuCuoiKhoa: hetKhoa || (!!pr?.finalWeekStart && thu2 >= pr.finalWeekStart) };
 }
 
+/**
+ * Mốc tuần của MỘT lớp (khai giảng / Progress / Final) KHÔNG đếm em — đếm em là một câu mà đợt Báo cáo PH không dùng (BC-GOP-HANG: bớt một câu mỗi lần lưu).
+ * Không qua bộ nhớ `tien-do-lop` (bản không đếm em không được lẫn vào bản đủ); `activeStudents` / `canXepLop` ở đây là 0 — chỉ đọc các mốc tuần.
+ */
+export function tienDoMocLop(classId: number): ClassProgress | null {
+  return tinhTienDoNhieu([classId], true).get(classId) ?? null;
+}
+
 export function classProgressMany(classIds: number[]): Map<number, ClassProgress> {
   if (!coNho()) return tinhTienDoNhieu(classIds);
   /* RA-DOC-0611: hồ sơ lớp thường gọi 2–3 lần cùng tập lớp trong một request — trả bản chép sâu (dữ liệu thuần).
@@ -451,7 +459,7 @@ export function classProgressMany(classIds: number[]): Map<number, ClassProgress
   return out;
 }
 
-function tinhTienDoNhieu(classIds: number[]): Map<number, ClassProgress> {
+function tinhTienDoNhieu(classIds: number[], boDemEm = false): Map<number, ClassProgress> {
   const out = new Map<number, ClassProgress>();
   if (!classIds.length) return out;
   const conn = db();
@@ -470,7 +478,7 @@ function tinhTienDoNhieu(classIds: number[]): Map<number, ClassProgress> {
   });
   const counts = new Map<number, number>();
   const canXepByClass = new Map<number, number>();
-  theoLoJson(classes.map((c) => c.id as number), (json) => { for (const r of conn
+  if (!boDemEm) theoLoJson(classes.map((c) => c.id as number), (json) => { for (const r of conn
     .prepare(
       `SELECT e.class_id, COUNT(*) n,
               SUM(CASE WHEN EXISTS (
