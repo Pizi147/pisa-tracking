@@ -222,6 +222,19 @@ Cột **Khung**: mã mục lục có sẵn; "h1" = mở từ Danh mục (bấm d
 
 ## 9. Góp ý chủ SP 30/11 (vòng 2, nhắn thẳng session mockup) — đã làm
 
+**LUẬT MỚI chủ SP nói trong vòng này — chưa có trong `plan.md` / `DESIGN.md`, PTA Plan cần ghi (đã nhắn 30/11):**
+
+| # | Luật (lời chủ SP 30/11) | Phạm vi tôi hiểu | Đụng luật cũ |
+|---|---|---|---|
+| L1 | **Ít bộ lọc, ít nhóm lọc.** Mục lớn trải dài, cuộn xuống được. | Trang Công việc: chỉ phạm vi + Khẩn cấp + Báo PH + một dải tab | Đề bài 3.1 (lọc riêng Speaking, Xếp lịch, Kết quả họp; "Vừa xong" là lọc); "Lọc thêm ▾" hiện có |
+| L2 | **Không ghi "ai giao cái gì" trên dòng việc.** | Danh sách Công việc; người giao vẫn có trong Nhật ký panel | N58, N62 ("{tên} giao" trên dòng) |
+| L3 | **Bước trong Tuyến bung ra phải đủ thông tin việc; bấm vào việc vẫn xem được chi tiết đầy đủ.** | Khối Tuyến ở mọi nơi | N72 ② (bấm bước mở nội dung tại chỗ) — làm rõ thêm |
+| L4 | **"Việc chính", không "việc cha"** trên giao diện. | Mọi chuỗi hệ thống cha – con | N84 ("cha khẩn"), N86, N91 |
+| L5 | **Bớt chữ tối đa; bấm được chỗ nào bấm ngay, sửa ngay; không thêm nút.** | Toàn panel việc (không nút "Sửa", "Gia hạn"; thao tác ít dùng vào ⋯) | — (siết thêm luật chữ ngắn) |
+| L6 | **Trạng thái bằng dấu nhìn (viền vàng, ✓), không bằng chữ** ("chưa", "nháp"). "Ưu tiên visual cue." | Trạng thái lặp trên nhiều dòng; không áp cho câu báo lỗi / chặn | Chip "nháp" / "Có nháp", chữ "Chưa đủ điểm" hiện có |
+
+Trên `main` từ lúc tách nhánh tới 30/11 tối: không có luật N mới; chỉ N79 / N80 đổi sang "ĐÃ LÀM" và các PR logic #2366 (cha – con, dừng khép cả cây, đếm cả cháu), #2370 (Ghi đè / Giữ điểm), #2371 (Đã xuất, nhắc QL một Head), #2372 (bỏ làm thay) đã merge — mockup khớp hướng, chữ chính xác trên nút để PTA đối chiếu.
+
 | Lời chủ SP | Đã sửa |
 |---|---|
 | "quá nhiều bộ lọc và nó dày kinh khủng… đôi khi kéo xuống nhiều mục lớn trải dài cũng được" | Bỏ hàng lọc mục, bỏ cụm Việc / Đang theo dõi / Chờ duyệt, bỏ chip Vừa xong. Còn: phạm vi + hai chip (một hàng) + MỘT dải tab. Head "Tất cả": 25 điều khiển → 13. |
