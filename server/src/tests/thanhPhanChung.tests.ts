@@ -65,9 +65,9 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(q({ khacGoiY: true }) === 'Khác gợi ý: cần lý do', 'Q75');
     const n = d.mocThuong().khongDatKyVong.tutor;
     assert(q({ khacGoiY: true, trungTam: true, tutor: n }) === `Do Trung tâm: Case + Tutor ${n} buổi mỗi kỹ năng cho GV lớp FT`, 'Q77 thắng Q75');
-    assert(d.quyCheXuatBaoCaoPh(true).chu === 'Lớp đủ báo cáo · việc tự rời sau 7 ngày' && /7 ngày từ hạn/.test(d.quyCheXuatBaoCaoPh(false).chu), 'Q83');
+    assert(d.quyCheXuatBaoCaoPh(true).chu === 'Lớp đủ báo cáo · việc xong khi đã xuất' && /7 ngày từ hạn/.test(d.quyCheXuatBaoCaoPh(false).chu), 'Q83');
     const xbc = doc('server/src/classes/xuatBaoCaoPh.ts');
-    assert(/hiện 7 ngày từ ngày lớp đủ/.test(xbc) && /7 ngày, "thiếu n em"/.test(xbc), 'câu Q83 phải theo luật 7 ngày của viecXuatBaoCaoPh');
+    assert(/hiện tới khi đã xuất cả lớp/.test(xbc) && /hiện "thiếu n em"/.test(xbc), 'câu Q83 phải theo luật "đã xuất" của viecXuatBaoCaoPh');
     assert(/Tới Thứ Hai tuần bắt đầu mới thi\s*\*?\s*hành/.test(doc('server/src/classes/lenhChuyen.ts')), 'câu Q74 theo luật thi hành lệnh (Thứ Hai tuần bắt đầu)');
     const ck = doc('web/src/modules/classes/CuoiKhoaLop.tsx');
     assert(/quyCheChotLoTrinh\(/.test(ck) && /<NutLuat label=\{t\('Quy chế'\)\} phai>\{qcChot\.chu/.test(ck) && !/<DongQuyChe/.test(ck), 'Cuối khoá: câu quy chế trong ⓘ đầu trang (NHẸ HƠN: bỏ hàng Quy chế ở chân)');
