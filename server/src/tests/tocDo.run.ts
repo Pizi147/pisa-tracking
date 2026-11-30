@@ -1621,14 +1621,17 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        GVBM toi 926ec6a8f4882c77, GVCN_THUONG toi 443d93ad2f57d486, QL tat-ca a5ddc03755bb6365, QT tat-ca a2c98580a36308c5, QT tat-ca cn 8dbaff8030fb4b90, QL gvcn 23c08bc903d6eb33 */
     /* LPB-2b (28/11): chụp lại 4 băm — đổi CÓ CHỦ Ý: việc Báo PH · Chuyển lớp thêm `nhomChuyenLop.vao` (mã tuần) + `chiTiet` ("Lên MB BE 09" · "… · chưa có TVV") cho dòng "Chuyển lớp · vào W…" (mockup v28 L2a / L2c).
        Việc / người / hạn không đổi. Trước: QL toi e06b412e0dab9ceb, QL tat-ca 1d4b787c053ff3a8, QT tat-ca ffeb71493ae399ac, QT tat-ca cn 6cbcb2d84e901c32 */
-    'QL toi': '93e3528f50903e5a', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '9a67050d268d9e81', 'GVBM toi': '81b34ce99fff2aac',
+    /* SOS-YT (PTA 30/11, kiểm kê 2 L5): chụp lại 4 băm — đổi CÓ CHỦ Ý chỉ nhãn + ⓘ nhóm `bao_ph_yt` ("Báo PH vi phạm" → "Báo PH", ⓘ theo nguồn) và tiêu đề dòng gộp
+       lấy từ nhãn đó ("Báo PH vi phạm · {lớp} · n em" → "Báo PH · …"). Đã so JSON ×3 origin/main ↔ nhánh, 11 góc: lệch CHỈ các chuỗi đó. Trước: QL toi 93e3528f50903e5a,
+       QL tat-ca 29a16bb92a473816, QT tat-ca cea4393ea2038152, QT tat-ca cn ec5689b0840df5ab */
+    'QL toi': '81ea9839777017f0', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '9a67050d268d9e81', 'GVBM toi': '81b34ce99fff2aac',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
        ("đã thi 15/08/2026", "Đã thi 05/09/2026"). Đã kiểm: bỏ "/2026" khỏi mọi ngày trong JSON (trừ "· thi dd/mm/yyyy" của `examPlanOf` vốn đã có năm) →
        băm trùng ảnh cũ. 10 băm khác giữ. Trước: QT tat-ca dc1d7094099dce13 */
-    'GVCN_THUONG toi': '9a67050d268d9e81', 'ADMIN toi': '55b7510462572732', 'QL tat-ca': '29a16bb92a473816', 'QT tat-ca': 'cea4393ea2038152',
-    'QT tat-ca cn': 'ec5689b0840df5ab', 'QL gvcn': '860bb685d1d468af', 'GVS toi': '204bfff0241a33aa',
+    'GVCN_THUONG toi': '9a67050d268d9e81', 'ADMIN toi': '55b7510462572732', 'QL tat-ca': '07b2b4662ab05be7', 'QT tat-ca': 'e1b1ef2a6166d133',
+    'QT tat-ca cn': '8497deb6ebafcea7', 'QL gvcn': '860bb685d1d468af', 'GVS toi': '204bfff0241a33aa',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [

@@ -184,7 +184,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
    * Kết quả meeting · Nhận thông tin. Hạn hiệu lực (hạn đặt tay thắng hạn luật — N34 ③) + người giữ như dòng Công việc (người được giao → người theo luật). MỘT câu.
    */
   for (const r of conn.prepare(
-    `SELECT 'dth' AS l, m.id, m.student_id AS hv, s.full_name AS ten, COALESCE(m.phu_trach_id, ${gvLop('m.class_id', 'substr(m.quyet_luc, 1, 10)', null)}) AS owner,
+    `SELECT 'dth' AS l, m.id AS id, m.student_id AS hv, s.full_name AS ten, COALESCE(m.phu_trach_id, ${gvLop('m.class_id', 'substr(m.quyet_luc, 1, 10)', null)}) AS owner,
             m.han_chon AS han_chon, NULL AS han, m.performed_on AS xong, substr(m.quyet_luc, 1, 10) AS moc, NULL AS phan, s.branch_id AS cn_,
             l.id AS lop, l.code AS ma, l.is_fast_track AS ft
        FROM discipline_measures m JOIN students s ON s.id = m.student_id LEFT JOIN classes l ON l.id = ${lopEm('m.student_id', 'm.class_id')}

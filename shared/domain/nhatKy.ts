@@ -59,8 +59,8 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'giao_viec.giao': 'Giao việc cho người khác', 'giao_viec.mac_dinh': 'Trả việc về người theo luật', 'giao_viec.hoan_tac': 'Hoàn tác đổi người phụ trách',
   'xep_lich_lop.nhan': 'Nhận xếp lịch lớp', 'xep_lich_lop.bo': 'Bỏ nhận xếp lịch lớp', 'xep_lich_lop.hoan_tac': 'Hoàn tác nhận xếp lịch lớp',   // VAI-0 (N77)
   'nhan_tin.xac_nhan': 'Xác nhận đã nhận thông tin (BPXL)', 'nhan_tin.mo_lai': 'Mở lại việc Nhận thông tin',   // LPB-0 (N73)
-  'giao_viec.han': 'Sửa hạn việc', 'giao_viec.mo_ta': 'Sửa mô tả việc', 'meeting_phan.xong': 'Hoàn thành phần Meeting', 'meeting_phan.sua': 'Sửa phần Meeting', 'meeting_phan.mo_lai': 'Hoàn tác phần Meeting',
-  'discipline.bao_ph': 'Ghi kết quả báo phụ huynh', 'discipline.bao_ph_bo': 'Bỏ việc báo phụ huynh', 'discipline.bao_ph_khoi_phuc': 'Khôi phục việc báo phụ huynh',   // SV-YT-TVV
+  'giao_viec.han': 'Sửa hạn việc', 'giao_viec.mo_ta': 'Sửa mô tả việc', 'meeting_phan.xong': 'Hoàn thành phần Meeting', 'meeting_phan.sua': 'Sửa phần Meeting', 'meeting_phan.mo_lai': 'Hoàn tác phần Meeting', 'meeting_phan.huy_hop': 'Huỷ họp', 'meeting_phan.khoi_phuc_hop': 'Khôi phục họp',
+  'discipline.bao_ph': 'Ghi kết quả báo phụ huynh', 'discipline.bao_ph_bo': 'Bỏ việc báo phụ huynh', 'discipline.bao_ph_khoi_phuc': 'Khôi phục việc báo phụ huynh', 'discipline.bao_ph_bao_lai': 'Báo lại phụ huynh (lịch họp đổi)', 'discipline.bao_ph_bao_lai_hoan_tac': 'Hoàn tác báo lại phụ huynh',   // SV-YT-TVV
   'discipline.bao_ph_han': 'Sửa hạn báo phụ huynh', 'sos_coordination.han': 'Sửa hạn việc phối hợp SOS',   // HAN-BAO-PH
   'ke_hoach.hang_loat': 'Xếp lịch Test hàng loạt',
   'ke_hoach.hoan_tac': 'Hoàn tác xếp lịch Test',

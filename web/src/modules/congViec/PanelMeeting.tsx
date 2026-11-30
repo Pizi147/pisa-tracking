@@ -220,7 +220,7 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan }: { g: KhoiGv
           </label>
           <span className="flex flex-wrap gap-2 max-sm:grid">
             <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" disabled={dang} onClick={() => void huyHop()}>{dang ? t('Đang lưu…') : t('Huỷ họp')}</button>
-            <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" disabled={dang} onClick={() => { setHopHuy(false); setLyDoHuy(''); }}>{t('Thôi')}</button>
+            <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" disabled={dang} onClick={() => { setHopHuy(false); setLyDoHuy(''); }}>{t('Đóng')}</button>
           </span>
         </div>
       )}
