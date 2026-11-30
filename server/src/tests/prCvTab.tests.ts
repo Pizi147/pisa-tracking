@@ -112,10 +112,10 @@ export async function runPrCvTabTests(t: { check: any; assert: any; P: any; TODA
     const h = '2026-11-22';
     assert(d.viecGapCuaGv({ due: '2026-11-21' }, h) && d.viecGapCuaGv({ due: h }, h) && d.viecGapCuaGv({ due: '2026-11-24' }, h)
       && !d.viecGapCuaGv({ due: '2026-11-25' }, h) && !d.viecGapCuaGv({ due: null }, h), 'quá hạn / hôm nay / còn 2 ngày vào; còn 3 ngày / không hạn ra');
-    assert(d.tabAdminCua({ group: 'score', key: 'k' }) === 'diem' && d.tabAdminCua({ group: 'xuat_bc_ph', key: 'k' }) === 'bao-cao-ph'
+    assert(d.tabAdminCua({ group: 'score', key: 'k' }) === 'diem' && d.tabAdminCua({ group: 'bao_cao_ph', key: 'k' }) === 'bao-cao-ph'
       && d.tabAdminCua({ group: 'missing_data', key: 'k' }) === 'lich-thi' && d.tabAdminCua({ group: 'bo_sung_ho_so', key: 'k' }) === 'ho-so'
       && d.tabAdminCua({ group: 'mgmt', key: 'k' }) === 'van-hanh', 'tab Admin theo loại');
-    for (const x of [{ group: 'score' }, { group: 'xuat_bc_ph' }, { group: 'missing_data' }, { group: 'mgmt' }]) assert(d.TAB_ADMIN.includes(d.tabAdminCua({ ...x, key: 'k' })), `${x.group} không có tab Admin`);
+    for (const x of [{ group: 'score' }, { group: 'bao_cao_ph' }, { group: 'missing_data' }, { group: 'mgmt' }]) assert(d.TAB_ADMIN.includes(d.tabAdminCua({ ...x, key: 'k' })), `${x.group} không có tab Admin`);
     const em = d.gomEmThieu([
       { owner: 'Vũ Thu Lan', ownerId: 1, kind: 'mock', due: '2026-11-21', emThieu: [{ id: 1, ten: 'Tạ Minh Khoa', kns: ['listening', 'reading', 'speaking'] }, { id: 2, ten: 'Ngô Bảo Châu', kns: ['writing2'] }] },
       { owner: 'Hà Quốc Bảo', ownerId: 2, kind: 'progress', due: '2026-11-23', emThieu: [{ id: 1, ten: 'Tạ Minh Khoa', kns: ['writing1'] }] },

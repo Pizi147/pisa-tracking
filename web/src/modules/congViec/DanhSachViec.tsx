@@ -156,7 +156,6 @@ const loaiNhom = (it: WorkItem): [string, string, number] => {
     case 'ghi_ket_qua_pa': return ['kq-pa', t('Ghi kết quả PA'), 5];
     case 'chot_len_ft': return ['chot-lo-trinh', t('Chốt lộ trình'), 6];
     case 'ky_vong_dau_ra': return ['ky-vong', t('Kỳ vọng'), 6.5];   // 28/11: việc riêng (N22 ②) — không gộp Chốt lộ trình, không mở panel Chốt lộ trình
-    case 'xet_lai_lo_trinh': return ['xet-lai', t('Xét lại lộ trình'), 7];
     case 'yt_xu_ly': return ['xu-ly', t('Xử lý vi phạm'), 8];
     case 'yt_thuc_hien': return ['da-lam', t('Đã thực hiện'), 9];
     case 'khai_bac': return ['khai-bac', t('Xác nhận cấp bậc'), 10];
@@ -323,7 +322,7 @@ export const KeBac2 = () => <span aria-hidden className="absolute left-[46px] ri
 /** Chung của một dòng việc: dòng gộp (`con`), đã xong, đang chọn, người giữ việc. */
 function useDong(it: WorkItem, { chon, xong, moCaDong, nguoiAn, anNguoi }: ChungDong) {
   const con = it.con?.length && !moCaDong(it) ? it.con : null;
-  const viecCaLop = it.group === 'chot_len_ft' || it.group === 'xet_lai_lo_trinh' || it.group === 'ky_vong_dau_ra';
+  const viecCaLop = it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra';
   /* QL Tất cả: người giữ việc cuối ô chi tiết. v12 S3: không lặp điều đã biết — việc của tôi, việc của GV đang xem (`nguoiAn`),
      bài chấm chéo ("GV chấm chéo" = tên nhóm), Admin (người phụ trách ở panel lớp) không ghi người. */
   const cc = laViecChamCheo(it) || dich(it.statusLabel) === CHAM_CHEO;
@@ -413,7 +412,7 @@ export function HanA({ it, daXong }: { it: WorkItem; daXong: boolean }) {
     /* MT-QUA-THI (PTA 26/11): việc MT sau ngày thi (lẻ, không gộp) — ngày thi ở cột ngày (ô chi tiết "MT2, 3 sau ngày thi" một dòng). Chỉ dd/mm/yyyy
        (`statusLabel` "Thi dd/mm/yyyy" ở title): chữ "Thi" làm cột ngày chung của cả danh sách rộng thêm, đẩy dòng khác xuống hai dòng khi panel mở. */
     if (it.key.startsWith('mt-thi:')) return <span className="cvA-hn" title={dich(it.statusLabel)}>{it.statusLabel.slice(-10)}</span>;
-    return <span className="cvA-hn">{it.group === 'xuat_bc_ph' ? dich(it.statusLabel) : laViecChamCheo(it) ? null : <span className="sr-only">{t('không hạn')}</span>}</span>;
+    return <span className="cvA-hn">{laViecChamCheo(it) ? null : <span className="sr-only">{t('không hạn')}</span>}</span>;
   }
   /* GV-2 / TL-1: "Chờ GV sửa" — hạn tạm dừng, không tự so ngày ra "quá hạn" (viên "tạm dừng", ngày ở title). */
   if (it.choGvSua && it.urgency !== 'overdue') return <span className="cvA-hn"><NhanChoGv title={t('hạn {ngay}', { ngay: shortDate(it.due, homNay) })}>{t('tạm dừng')}</NhanChoGv></span>;
@@ -480,9 +479,9 @@ export const ghepChu = (parts: readonly (string | null | undefined | false)[]): 
 /** Dấu đứng trước tên GV (phần cuối) cho ô thông tin `chu`. */
 const dauGv = (chu: string) => (!chu ? '' : LA_MA_TUAN.test(chu) ? ' - ' : ' · ');
 
-/** Việc TVV theo từng em (Báo PH · Sau thi · Chốt ngày thi). */
+/** Việc TVV theo từng em (Báo PH · Sau thi). */
 const laViecTvvTheoEm = (it: WorkItem) => it.studentId !== null && !it.con?.length
-  && (it.group === 'bao_ph_yt' || it.group === 'thi_that' || it.group === 'buoc_tiep' || it.key.startsWith('chot-ngay-thi:'));
+  && (it.group === 'bao_ph_yt' || it.group === 'thi_that' || it.group === 'buoc_tiep');
 /* Việc Ý thức & Phối hợp / TVV sau Meeting: tên việc ngắn thay chữ máy chủ (chữ qua `t` lúc vẽ — đổi ngôn ngữ không tải lại mô-đun). */
 const LA_GON = new Set(['phoi_hop_sos', 'phoi_hop_tvv', 'yt_xu_ly', 'yt_thuc_hien', 'khai_bac', 'yt_tra_lai', /* LPB-2a: chữ dòng từ máy chủ, không lặp tên nhóm */ 'nhan_tin']);
 
@@ -511,8 +510,8 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
     return xepTin([diem.loai ?? '', diem.mon], loaiDaNoi, diem.tuan);
   }
   if (it.group === 'bo_sung_ho_so') return it.reason ? [t('Thiếu: {x}', { x: it.reason.split(' · ').map((m) => dich(m.replace(/ \d+$/, ''))).join(', ') })] : [];   // reason "Email 1 · Target 1" → "Thiếu: Email, Target"
-  /* 06/11: Xét lại lộ trình không liệt kê tên em (chỉ "n em"); G4-18: dòng vừa xong không ghi tiến độ cũ (bàn giao, việc cả lớp). */
-  const boNgucCanh = it.group === 'xet_lai_lo_trinh' || (daXong && (it.group === 'ban_giao' || it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra'));
+  /* G4-18: dòng vừa xong không ghi tiến độ cũ (bàn giao, việc cả lớp). */
+  const boNgucCanh = daXong && (it.group === 'ban_giao' || it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra');
   const lead = ghiLoai ? tenLoaiNgan(it).replace(/^Báo PH\s*/, '').replace(/^./, (c) => c.toUpperCase()) : '';
   if (boNgucCanh) return lead ? [lead] : [];
   /* Xử lý vi phạm (cha · con · lẻ): số vi phạm + bậc kế tiếp của chính dòng; cha = tổng số vi phạm của các em. */
@@ -596,7 +595,7 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
         </span>
         <span className="cvA-ct" title={kt ? ghepChu([...ct, kt]) : chu}>{chu}{kt && <span className="whitespace-nowrap text-faint">{chu ? ' · ' : ''}{kt}</span>}{it.choGvSua && !daXong && <span className="ml-2 inline-flex align-middle"><TheChoGv /></span>}{nguoi && !daXong && <span className="text-faint">{dauGv(chu)}{nguoi}</span>}</span>
         <HanA it={it} daXong={daXong} />
-        {dong.moTrang(it) && it.group !== 'xuat_bc_ph' && !con && !daXong && <MuiDi />}
+        {dong.moTrang(it) && !con && !daXong && <MuiDi />}
       </div>
       {con && mo && (
         <ul id={maDs} className="cvA-sub cvA-con" aria-label={dich(it.tieuDe)}>

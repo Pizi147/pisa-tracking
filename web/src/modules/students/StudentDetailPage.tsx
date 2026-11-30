@@ -45,7 +45,6 @@ import { OTuanDay } from '../../ui/TuanDayGv.tsx';
 import { TheDong, useDienThoai } from '../../ui/TheDong.tsx';
 import { DaiHocVienChuyen } from '../classes/DaiChuyenLop.tsx';
 import { useToast } from '../../ui/Toast.tsx';
-import { DaiXetLai } from '../classes/xetLaiChung.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 const StudentManagePanel = lazyHop(() => import('./StudentManagePanel.tsx').then((x) => x.StudentManagePanel), (p) => p.viec == null);
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
@@ -379,7 +378,6 @@ export default function StudentDetailPage() {
         }} />
 
       {/* P9a: dải vàng Xét lại lộ trình (QL quyết · GVCN lớp đang học xem) — panel một em tại trang. */}
-      {data.currentClass && <DaiXetLai classId={data.currentClass.id} studentId={data.id} />}
 
       {/* UI-HO-SO-HV: ô điểm to Overall · L · R · W1 · W2 · S — bấm đổi kỹ năng của Hành trình + Case & PA (khu c `.diem-dau`). */}
       {cy && skillRows && <DiemDau rows={skillRows} attempts={data.attempts} ketQuaId={data.dauHoSo?.o?.ketQua?.kq?.attemptId ?? null} chon={chon} onChon={chonKn} homNay={homNay} mon={cy.monDangKy ?? null}

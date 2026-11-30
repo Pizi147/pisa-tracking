@@ -53,7 +53,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(!/DaiLamThay|Bạn đang làm thay/.test(doc('web/src/modules/worklist/PanelGvTre.tsx')), 'panel GV trễ chấm không có dải làm thay');
   });
 
-  check('QC-GAN · Q74 / Q75 / Q77 Cuối khoá + Q83 Xuất báo cáo PH: câu khớp mã (hạn chốt từ mocLoTrinh, Tutor từ mocThuong, 7 ngày của việc Admin) và gắn đúng chỗ', () => {
+  check('QC-GAN · Q74 / Q75 / Q77 Cuối khoá: câu khớp mã (hạn chốt từ mocLoTrinh, Tutor từ mocThuong) và gắn đúng chỗ; Q83 gỡ (N108 bỏ việc Admin Xuất báo cáo PH)', () => {
     const q = (o: any) => d.quyCheChotLoTrinh({ trungTam: false, khacGoiY: false, tutor: 10, hanChot: null, homNay: H, ...o }).chu as string;
     const moc = d.mocLoTrinh('2026-10-05');
     assert(q({ hanChot: moc.hanChot }) === `Hạn ${d.shortDate(moc.hanChot, H)} · tới Thứ Hai tuần bắt đầu máy tự chuyển lớp`, q({ hanChot: moc.hanChot }));
@@ -61,14 +61,12 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(q({ khacGoiY: true }) === 'Khác gợi ý: cần lý do', 'Q75');
     const n = d.mocThuong().khongDatKyVong.tutor;
     assert(q({ khacGoiY: true, trungTam: true, tutor: n }) === `Do Trung tâm: Case + Tutor ${n} buổi mỗi kỹ năng cho GV lớp FT`, 'Q77 thắng Q75');
-    assert(d.quyCheXuatBaoCaoPh(true).chu === 'Lớp đủ báo cáo · việc xong khi đã xuất' && /7 ngày từ hạn/.test(d.quyCheXuatBaoCaoPh(false).chu), 'Q83');
-    const xbc = doc('server/src/classes/xuatBaoCaoPh.ts');
-    assert(/hiện tới khi đã xuất cả lớp/.test(xbc) && /hiện "thiếu n em"/.test(xbc), 'câu Q83 phải theo luật "đã xuất" của viecXuatBaoCaoPh');
+    assert(!('quyCheXuatBaoCaoPh' in d), 'N108: còn câu Q83 (việc Admin Xuất báo cáo PH)');
     assert(/Tới Thứ Hai tuần bắt đầu mới thi\s*\*?\s*hành/.test(doc('server/src/classes/lenhChuyen.ts')), 'câu Q74 theo luật thi hành lệnh (Thứ Hai tuần bắt đầu)');
     const ck = doc('web/src/modules/classes/CuoiKhoaLop.tsx');
     assert(/quyCheChotLoTrinh\(/.test(ck) && /<NutLuat label=\{t\('Quy chế'\)\} phai>\{qcChot\.chu/.test(ck) && !/<DongQuyChe/.test(ck), 'Cuối khoá: câu quy chế trong ⓘ đầu trang (NHẸ HƠN: bỏ hàng Quy chế ở chân)');
     assert(/⚠ \{t\('Ghi lý do ngắn'\)\}/.test(ck), 'GIỮ cảnh báo chặn từng dòng "Ghi lý do ngắn" (không phải chú thích)');
-    assert(/<NutLuat phai label=\{t\('Xuất báo cáo PH'\)\}>\{quyCheXuatBaoCaoPh\(/.test(doc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'ⓘ Q83 cạnh nút Xuất');
+    assert(!/quyCheXuatBaoCaoPh/.test(doc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'N108: còn ⓘ Q83 cạnh nút Xuất');
   });
 
   check('NEN (1) · docONgay kiểu ngày: dd/mm/yyyy, dd/mm (năm của hôm nay), d/m/yyyy, dấu . và -', () => {

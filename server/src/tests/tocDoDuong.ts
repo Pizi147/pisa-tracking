@@ -545,14 +545,14 @@ export const DUONG_DO: MucDo[] = [
   /* B2-14 (TURSO-5): đo đúng HAI lời gọi gộp trang gửi (`ClassOverviewPage` — tải trước tab Học viên · phần sau khi có `overview`; phần sau đo tập lớn nhất
      mọi vai, vai nào trang không gửi phần nào thì trang thật nhẹ hơn) — trước đo MỘT URL gộp 7 phần trang không bao giờ gửi. */
   { trang: 'Hồ sơ lớp FT', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot' },
-  { trang: 'Hồ sơ lớp FT', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases' },
+  { trang: 'Hồ sơ lớp FT', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases' },
   { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot' },
-  { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc' },
+  { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc' },
   /* R3-T4 / T5 (rà 24/11): lưu xong ở hồ sơ lớp — phần đang hiện tải lại theo hai bó gộp (`gopKhiVoHieu`): tab Học viên = hai URL mở trang (không `cases`) · tab Ý thức (không bảng điểm). */
   /* R3-T3 (rà 24/11): bó phần 2 gửi cùng lúc phần 1 (`tuy=1`: phần không áp dụng / 403 → 204, không gọi lẻ). */
-  { trang: 'Hồ sơ lớp FT', vai: ['QL', 'GVCN', 'GVBM'], url: '/classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases&tuy=1' },
-  { trang: 'Hồ sơ lớp thường', vai: ['QL', 'GVCN_THUONG'], url: '/classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases&tuy=1' },
-  { trang: 'Hồ sơ lớp FT · sau lưu', vai: ['QL', 'GVCN'], url: '/classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc' },
+  { trang: 'Hồ sơ lớp FT', vai: ['QL', 'GVCN', 'GVBM'], url: '/classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases&tuy=1' },
+  { trang: 'Hồ sơ lớp thường', vai: ['QL', 'GVCN_THUONG'], url: '/classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc,cases&tuy=1' },
+  { trang: 'Hồ sơ lớp FT · sau lưu', vai: ['QL', 'GVCN'], url: '/classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc' },
   { trang: 'Hồ sơ lớp FT · sau lưu Ý thức', vai: ['QL', 'GVCN'], url: '/classes/{lopFT}/ho-so?phan=overview,roster' },
   /* TD-QUET (17/11): GET còn thiếu trong bảng đo (đo toàn bộ trên bản chép thật — docs/superpowers/specs/2026-11-17-toc-do/do-toan-bo.md) — có trần để không tăng âm thầm. */
   { trang: 'Chung', vai: ['QL', 'QT', 'GVCN'], url: '/ref/period-window' },
@@ -600,14 +600,14 @@ export const TRAN: Record<string, number> = {
   'TVV /cham/lich-test?tvv=all': 28, 'QL /cham/lich-test?tvv={tvv}': 31, 'CX /cham/lich-test?tvv={tvv}': 31, 'QL /cham/lich-test/qua-han?tvv={tvv}': 19,
   'QL /classes/{lopFT}/cham?tvv={tvv}': 24, 'TVV /classes/{lopFT}/cham?tvv={tvv}': 22,
   /* R3-T3 (24/11): bó phần 2 hồ sơ lớp gửi cùng lúc phần 1 (`tuy=1`). */
-  'QL /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases&tuy=1': 82,   // đo 73   // TOC-4: đo QL 74 → 61 (trần −13)
-  'GVCN /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases&tuy=1': 58,   // đo 44
-  'GVBM /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases&tuy=1': 50,   // đo 38
-  'QL /classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases&tuy=1': 75,   // đo 67   // TOC-4: đo QL 67 → 54 (trần −13)
-  'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases&tuy=1': 48,   // đo 37
+  'QL /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases&tuy=1': 82,   // đo 73   // TOC-4: đo QL 74 → 61 (trần −13)
+  'GVCN /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases&tuy=1': 58,   // đo 44
+  'GVBM /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases&tuy=1': 50,   // đo 38
+  'QL /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc,cases&tuy=1': 75,   // đo 67   // TOC-4: đo QL 67 → 54 (trần −13)
+  'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc,cases&tuy=1': 48,   // đo 37
   /* R3-T4 / T5 (24/11): bó gộp sau lưu ở hồ sơ lớp (trước 6 GET lẻ 145 câu QL tab Học viên → 2 GET 125; Ý thức "Đã xem" 9 GET 178 → 5 GET 152). */
-  'QL /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc': 78,   // đo 70   // TOC-4: đo QL 71 → 58 (trần −13)
-  'GVCN /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc': 54,   // đo 41
+  'QL /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc': 78,   // đo 70   // TOC-4: đo QL 71 → 58 (trần −13)
+  'GVCN /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc': 54,   // đo 41
   'QL /classes/{lopFT}/ho-so?phan=overview,roster': 64,   // đo 49
   'GVCN /classes/{lopFT}/ho-so?phan=overview,roster': 67,   // đo 51
   'QL /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot': 72,   // B2-14 (TURSO-5): URL trang gửi, đo 55
@@ -618,20 +618,20 @@ export const TRAN: Record<string, number> = {
   'TVV /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot': 71,   // B2-14 (TURSO-5): URL trang gửi, đo 54
   'CX /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot': 69,   // B2-14 (TURSO-5): URL trang gửi, đo 53
   'ADMIN /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot': 72,   // B2-14 (TURSO-5): URL trang gửi, đo 55
-  'QL /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 81,   // B2-14 (TURSO-5): URL trang gửi, đo 72   // TOC-4: đo QL 74 → 61 (trần −13)
-  'GVCN /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 58,   // B2-14 (TURSO-5): URL trang gửi, đo 44
-  'GVBM /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 50,   // B2-14 (TURSO-5): URL trang gửi, đo 38
-  'GVCN_THUONG /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 58,   // B2-14 (TURSO-5): URL trang gửi, đo 44
-  'QT /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 81,   // B2-14 (TURSO-5): URL trang gửi, đo 72   // TOC-4: đo QT 73 → 60 (trần −13)
-  'TVV /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 25,   // B2-14 (TURSO-5): URL trang gửi, đo 15
-  'CX /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 21,   // B2-14 (TURSO-5): URL trang gửi, đo 24   // TOC-4: đo CX 24 → 11 (trần −13)
-  'ADMIN /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 32,   // B2-14 (TURSO-5): URL trang gửi, đo 22
+  'QL /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 81,   // B2-14 (TURSO-5): URL trang gửi, đo 72   // TOC-4: đo QL 74 → 61 (trần −13)
+  'GVCN /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 58,   // B2-14 (TURSO-5): URL trang gửi, đo 44
+  'GVBM /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 50,   // B2-14 (TURSO-5): URL trang gửi, đo 38
+  'GVCN_THUONG /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 58,   // B2-14 (TURSO-5): URL trang gửi, đo 44
+  'QT /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 81,   // B2-14 (TURSO-5): URL trang gửi, đo 72   // TOC-4: đo QT 73 → 60 (trần −13)
+  'TVV /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 25,   // B2-14 (TURSO-5): URL trang gửi, đo 15
+  'CX /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 21,   // B2-14 (TURSO-5): URL trang gửi, đo 24   // TOC-4: đo CX 24 → 11 (trần −13)
+  'ADMIN /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 32,   // B2-14 (TURSO-5): URL trang gửi, đo 22
   'QL /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot': 79,   // B2-14 (TURSO-5): URL trang gửi, đo 64
   'QT /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot': 77,   // B2-14 (TURSO-5): URL trang gửi, đo 63
   'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot': 80,   // B2-14 (TURSO-5): URL trang gửi, đo 65
-  'QL /classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc': 73,   // B2-14 (TURSO-5): URL trang gửi, đo 66   // TOC-4: đo QL 67 → 54 (trần −13)
-  'QT /classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc': 75,   // B2-14 (TURSO-5): URL trang gửi, đo 67   // TOC-4: đo QT 67 → 54 (trần −13)
-  'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc': 49,   // B2-14 (TURSO-5): URL trang gửi, đo 37
+  'QL /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 73,   // B2-14 (TURSO-5): URL trang gửi, đo 66   // TOC-4: đo QL 67 → 54 (trần −13)
+  'QT /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 75,   // B2-14 (TURSO-5): URL trang gửi, đo 67   // TOC-4: đo QT 67 → 54 (trần −13)
+  'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 49,   // B2-14 (TURSO-5): URL trang gửi, đo 37
   'GVCN /tong-quan/lop-toi-day/hai-khoi?gon=1': 35,   // B2-14 (TURSO-5): URL trang gửi, đo 25
   'GVBM /tong-quan/lop-toi-day/hai-khoi?gon=1': 35,   // B2-14 (TURSO-5): URL trang gửi, đo 25
   'GVCN_THUONG /tong-quan/lop-toi-day/hai-khoi?gon=1': 35,   // B2-14 (TURSO-5): URL trang gửi, đo 25
@@ -1470,20 +1470,20 @@ export const TRAN_DONG: Record<string, number> = {
   'TVV /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot': 3072,   // B2-14 (TURSO-5): URL trang gửi, đo 2363
   'CX /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot': 3046,   // B2-14 (TURSO-5): URL trang gửi, đo 2343
   'ADMIN /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot': 3162,   // B2-14 (TURSO-5): URL trang gửi, đo 2432
-  'QL /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 1040,   // B2-14 (TURSO-5): URL trang gửi, đo 800
-  'GVCN /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 795,   // B2-14 (TURSO-5): URL trang gửi, đo 611
-  'GVBM /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 656,   // B2-14 (TURSO-5): URL trang gửi, đo 504
-  'GVCN_THUONG /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 795,   // B2-14 (TURSO-5): URL trang gửi, đo 611
-  'QT /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 1048,   // B2-14 (TURSO-5): URL trang gửi, đo 806
-  'TVV /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 275,   // B2-14 (TURSO-5): URL trang gửi, đo 211
-  'CX /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 237,   // B2-14 (TURSO-5): URL trang gửi, đo 182
-  'ADMIN /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 604,   // B2-14 (TURSO-5): URL trang gửi, đo 464
+  'QL /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 1040,   // B2-14 (TURSO-5): URL trang gửi, đo 800
+  'GVCN /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 795,   // B2-14 (TURSO-5): URL trang gửi, đo 611
+  'GVBM /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 656,   // B2-14 (TURSO-5): URL trang gửi, đo 504
+  'GVCN_THUONG /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 795,   // B2-14 (TURSO-5): URL trang gửi, đo 611
+  'QT /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 1048,   // B2-14 (TURSO-5): URL trang gửi, đo 806
+  'TVV /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 275,   // B2-14 (TURSO-5): URL trang gửi, đo 211
+  'CX /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 237,   // B2-14 (TURSO-5): URL trang gửi, đo 182
+  'ADMIN /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 604,   // B2-14 (TURSO-5): URL trang gửi, đo 464
   'QL /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot': 517,   // B2-14 (TURSO-5): URL trang gửi, đo 397
   'QT /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot': 513,   // B2-14 (TURSO-5): URL trang gửi, đo 394
   'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot': 526,   // B2-14 (TURSO-5): URL trang gửi, đo 404
-  'QL /classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc': 459,   // B2-14 (TURSO-5): URL trang gửi, đo 353
-  'QT /classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc': 471,   // B2-14 (TURSO-5): URL trang gửi, đo 362
-  'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc': 251,   // B2-14 (TURSO-5): URL trang gửi, đo 193
+  'QL /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 459,   // B2-14 (TURSO-5): URL trang gửi, đo 353
+  'QT /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 471,   // B2-14 (TURSO-5): URL trang gửi, đo 362
+  'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 251,   // B2-14 (TURSO-5): URL trang gửi, đo 193
   'GVCN /tong-quan/lop-toi-day/hai-khoi?gon=1': 1710,   // B2-14 (TURSO-5): URL trang gửi, đo 1315
   'GVBM /tong-quan/lop-toi-day/hai-khoi?gon=1': 1943,   // B2-14 (TURSO-5): URL trang gửi, đo 1494
   'GVCN_THUONG /tong-quan/lop-toi-day/hai-khoi?gon=1': 1710,   // B2-14 (TURSO-5): URL trang gửi, đo 1315

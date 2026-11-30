@@ -273,7 +273,7 @@ export async function runPrHdTests(t: any) {
     const nhom = Object.values(NHOM_CV_TVV_LABEL) as string[];
     const nut = Object.values(NHAN_VIEC_QUAN_LY) as string[];
     const LOI: Record<string, Record<string, string>> = {
-      tvv: { 'xem-viec': 'cong-viec', 'bao-ph': 'cong-viec', 'chot-ngay-thi': 'cong-viec', 'thi-that': 'cong-viec', 'buoc-tiep': 'cong-viec', 'bo-sung': 'cong-viec', 'sua-hv': 'ho-so-hv', 'tam-dung': 'ho-so-hv', 'xem-case': 'ho-so-hv', 'xem-thi-thang': 'cong-viec', 'loc-hv': 'hoc-vien' },
+      tvv: { 'xem-viec': 'cong-viec', 'bao-ph': 'cong-viec', 'chot-ngay-thi': 'hoc-vien', 'thi-that': 'cong-viec', 'buoc-tiep': 'cong-viec', 'bo-sung': 'cong-viec', 'sua-hv': 'ho-so-hv', 'tam-dung': 'ho-so-hv', 'xem-case': 'ho-so-hv', 'xem-thi-thang': 'cong-viec', 'loc-hv': 'hoc-vien' },
       cx: { 'thi-that': 'ho-so-hv', 'sua-hv': 'ho-so-hv', 'tam-dung': 'ho-so-hv', 'xem-so': 'tong-quan', 'loc-hv': 'hoc-vien' },
       ht: { 'xem-tong-quan': 'tong-quan', 'sua-ho-so': 'ho-so-ca-nhan' },
     };
@@ -384,7 +384,7 @@ export async function runPrHdTests(t: any) {
     'sua-thong-tin': ['gv', 'ql', 'admin', 'tvv', 'cx'],          // ⋯ › Sửa thông tin (GVCN, TVV, CX, Admin, QL) · GVBM Đề xuất sửa thông tin…
     'sua-ca-lop': ['gv', 'ql', 'tvv', 'cx'],                      // Hồ sơ lớp ⋯ › Sửa thông tin học viên (`coTheSuaCaLop` = student.edit)
     'sau-thi': ['gv', 'ql', 'tvv', 'cx'],                         // Kết quả thi thật (GVCN, CX ghi), Sau thi / Bước tiếp (TVV, QL)
-    'chot-ngay-thi': ['ql', 'tvv'],                               // việc TVV Chốt ngày thi; em không TVV → QL
+    'chot-ngay-thi': ['ql'],                                      // N108: còn mở từ việc mốc "Nhập dự kiến thi" (QL); TVV chốt ở Lịch thi
     'xep-lich-mt': ['ql', 'admin'],                               // Xếp lịch Mock Test / Xếp lịch Test (testPlan)
     'them-hv': ['gv', 'ql', 'tvv', 'cx'],                         // + Học viên (student.add: GVCN lớp mình) — chỗ duy nhất còn Dán Excel
     'xuat-ds': ['gv', 'ql', 'admin', 'tvv', 'cx'],                // Học viên & Lớp › Xuất Excel (mọi vai xem HV)

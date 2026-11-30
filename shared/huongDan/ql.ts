@@ -232,21 +232,8 @@ const HD_QL_DAY: HuongDan = {
       xong: 'Mọi HV có quyết định.',
       han: '{han:chot_lo_trinh} tuần Final; quá hạn vẫn làm.',
       sai: '<b>Huỷ quyết định</b> tới khi chuyển lớp; chuyển ngay thì bấm <b>Hoàn tác</b> ngay sau đó.',
-      sau: 'Thứ Hai tuần bắt đầu máy chuyển lớp; Final lệch hướng → Xét lại lộ trình.',
+      sau: 'Thứ Hai tuần bắt đầu máy chuyển lớp.',
       tuKhac: ['hết khoá', 'lên lớp', 'học lại', 'lộ trình tiếp theo', 'end of course'],
-    },
-    {
-      id: 'xet-lai', ten: 'Xét lại lộ trình sau Final', nhom: 'hv', tab: 'van-hanh', viecWeb: ['xet_lai_lo_trinh'],
-      tep: ['web/src/modules/classes/PanelXetLai.tsx', 'web/src/modules/congViec/HoTroHocVienTab.tsx'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Việc quản lý › Xét lại lộ trình', duong: CV },
-      loiTat: ['ho-so-lop', 'p-xet-lai'], cung: 'mở cùng panel Xét lại.',
-      khiCo: 'Final lệch hướng đã chốt, hoặc Mini Test chưa đạt.',
-      buoc: ['Bấm <b>Xét lại</b> ở dòng: panel mở ngay tại trang.', 'Mỗi HV: <b>Tiếp tục FT</b>, <b>Học lại</b> hoặc <b>Tạm dừng / Kết thúc học</b>.', 'Bấm <b>Lưu</b>.'],
-      xong: 'Mọi HV có quyết định.',
-      han: '{han:xet_lai} tuần bắt đầu lớp mới; hết hạn = Tiếp tục.',
-      sai: '<b>Sửa</b> / <b>Hoàn tác</b> tới khi chuyển lớp.',
-      sau: 'Học lại / Lên: đi đường Chuyển lớp, có bàn giao.',
-      tuKhac: ['xét lại', 'final', 'mini test', 'học lại', 'review path'],
     },
     {
       id: 'ky-vong', ten: 'Chốt Kết quả đầu ra (lên FT)', nhom: 'hv', tab: 'van-hanh', viecWeb: ['ky_vong_dau_ra'],
@@ -262,10 +249,12 @@ const HD_QL_DAY: HuongDan = {
       tuKhac: ['kỳ vọng', 'kết quả đầu ra', 'mt0', 'exit result', 'lên ft'],
     },
     {
-      id: 'chot-ngay-thi', ten: 'Chốt ngày thi (HV chưa có TVV)', nhom: 'hv', tab: 'van-hanh',
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Việc quản lý › Chốt ngày thi', duong: CV },
-      loiTat: ['p-chot-ngay-thi'], cung: 'mở cùng panel.',
-      buoc: ['HV chưa có TVV thì bạn giữ việc: mở <b>Công việc</b>, tab <b>Việc quản lý</b>, mục Thiếu dữ liệu, dòng <b>Chốt ngày thi</b>.', 'Panel <b>Chốt ngày thi</b>: chọn <b>Ngày thi</b> (hoặc <b>Tháng thi</b> khi chưa có ngày), bấm <b>Chốt</b>.', 'Đổi dự kiến: <b>Dời tháng dự kiến</b>; xong <b>Việc tiếp ›</b> sang HV kế.'],
+      /* N108 (chủ SP 01/12): Chốt ngày thi không còn là việc ở Công việc — làm ở Lịch thi (HV chưa chốt ngày nổi lên đầu). */
+      id: 'chot-ngay-thi', ten: 'Chốt ngày thi (HV chưa có TVV)', nhom: 'hv',
+      tep: ['web/src/modules/students/GocLichThi.tsx', 'web/src/modules/students/HangLichThi.tsx'],
+      loiChinh: { man: 'hoc-vien', chu: 'Học viên & Lớp › Lịch thi', duong: HV },
+      loiTat: ['p-chot-ngay-thi'], cung: 'mở cùng panel.',   // panel còn mở từ việc mốc "Nhập dự kiến thi" (Thiếu dữ liệu)
+      buoc: ['Tab <b>Lịch thi</b>: HV <b>Chưa chốt ngày thi</b> ở đầu danh sách.', 'Bấm ô lịch thi: chọn <b>Ngày thi</b> hoặc <b>Tháng dự kiến</b>.'],
       tuKhac: ['ngày thi', 'tháng thi', 'chốt ngày', 'exam date'],
     },
     {
@@ -417,7 +406,7 @@ const HD_QL_DAY: HuongDan = {
     },
     {
       id: 'em-chua-tvv', ten: 'HV chưa có TVV', the: 'chot-ngay-thi',
-      may: ['Việc của TVV về Head chi nhánh: Báo PH ở tab Ý thức & Phối hợp; Chốt ngày thi, Sau thi, Bổ sung hồ sơ ở tab Việc quản lý.'],
+      may: ['Việc của TVV về Head chi nhánh: Báo PH ở tab Ý thức & Phối hợp; Sau thi, Bổ sung hồ sơ ở tab Việc quản lý.'],
       ban: 'Làm ngay ở <b>Của tôi</b>; HV có TVV thì việc mới về TVV.',
       ai: ['GVCN, GV vẫn làm việc của mình.'],
       tuKhac: ['không có tvv', 'chưa có tvv', 'tư vấn viên', 'consultant'],
@@ -430,9 +419,9 @@ const HD_QL_DAY: HuongDan = {
       tuKhac: ['chuyển lớp', 'lên lớp', 'đổi lớp', 'transfer'],
     },
     {
-      id: 'final-lech', ten: 'Final khác hướng đã chốt', the: 'xet-lai',
-      may: ['Máy sinh việc Xét lại lộ trình ở lớp HV đang học.', 'Không quyết tới hạn: HV ở lại lớp đang học.'],
-      ban: 'Bấm <b>Xét lại</b> ở tab Việc quản lý.',
+      id: 'final-lech', ten: 'Final khác hướng đã chốt', the: 'chuyen-lop',   // N108: bỏ Xét lại lộ trình
+      may: ['Máy giữ hướng đã chốt, không hỏi.'],
+      ban: 'Cần đổi: vào <b>Chuyển lớp</b> sửa tay.',
       tuKhac: ['final', 'xét lại', 'mini test', 'lệch hướng'],
     },
     {
@@ -455,7 +444,7 @@ const HD_QL_DAY: HuongDan = {
     { nhip: 'Mỗi sáng', viec: ['xem-viec', 'duyet', 'duyet-y-thuc', 'duyet-pa-khac', 'nhap-ho', 'phoi-hop-sos'] },
     { nhip: 'Mỗi tuần', viec: ['xep-lich', 'xep-lich-moc', 'xem-lich-test', 'sua-diem', 'case-lam-thay'] },
     { nhip: 'Khi có', viec: ['chuyen-lop', 'sua-hv', 'them-hv', 'tao-case', 'case-hoan-thanh', 'doi-chu-case', 'ket-thuc-pa', 'thi-lai-s-ex', 'phan-cong', 'khoi-phuc', 'luu-tru', 'vi-pham', 'xu-ly-vi-pham', 'ban-giao', 'bao-cao-ph'] },
-    { nhip: 'Lớp sắp hết khoá', viec: ['chot-lo-trinh', 'xet-lai', 'ky-vong', 'buoc-tiep'] },
+    { nhip: 'Lớp sắp hết khoá', viec: ['chot-lo-trinh', 'ky-vong', 'buoc-tiep'] },
     { nhip: 'Mỗi kỳ', viec: ['phan-tich', ...(HOP_DON_VI_BAT ? ['bao-cao-tuan'] : []), 'van-hanh', 'xuat-test', 'lich-thi', 'tutor-xuat'] },
     { nhip: 'Khi cần tra', viec: ['xem-case', 'lich-su', 'tim-kiem', 'xem-ho-so-gv', 'chuong', 'tutor-xem', 'tutor-danh-ba'] },
   ],
@@ -466,7 +455,6 @@ const HD_QL_DAY: HuongDan = {
     { ten: 'Báo PH vi phạm', cua: 'việc của TVV', tuKhac: ['phụ huynh', 'gọi', 'parent'] },
     { ten: 'Chốt ngày thi', cua: 'việc của TVV', tuKhac: ['ngày thi', 'exam date'] },
     { ten: 'Đề xuất chuyển lớp, xin hỗ trợ Head', cua: 'việc của GV', tuKhac: ['đề xuất', 'xin hỗ trợ'] },
-    { ten: 'Xuất báo cáo PH quá hạn', cua: 'việc của Admin', tuKhac: ['xuất báo cáo', 'báo cáo ph', 'export parent report'] },
   ],
   man: [
     {
@@ -683,7 +671,6 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'p-bao-cao-ph', ten: 'Báo cáo PH đang viết', duong: [], panel: 'bao-cao-ph',
       dangO: { cau: 'Phần báo cáo phụ huynh, từng HV; Head sửa được phần của GV.' },
-      khongLam: [{ ten: 'Xuất báo cáo PH quá hạn', cua: 'việc của Admin' }],
       muc: [{ id: 'pbc-viet', viec: 'bao-cao-ph', ten: 'Viết Báo cáo PH phần của GV', buoc: ['Điểm tự điền từ lượt Test; ghi nhận xét theo tiêu chí.', 'Chữ tự lưu khi rời ô; <b>Lưu · HV tiếp ›</b> sang HV kế.'] }],
     },
     {
@@ -719,11 +706,11 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'p-sau-thi', ten: 'Sau thi đang mở', duong: [], panel: 'sau-thi',
       dangO: { cau: 'Kết quả thi thật và bước tiếp của một HV.' },
-      khongLam: [{ ten: 'Chốt ngày thi', den: { chu: 'Công việc › Chốt ngày thi', duong: CV } }],
+      khongLam: [{ ten: 'Chốt ngày thi', den: { chu: 'Học viên & Lớp › Lịch thi', duong: HV } }],
       muc: [{ id: 'pstt-buoc', viec: 'buoc-tiep', ten: 'Chọn bước tiếp sau thi', buoc: ['Lưu <b>Kết quả thi thật</b> trước; rồi chọn <b>Bước tiếp</b>: Tạm dừng / Kết thúc học, Học tiếp hoặc Lộ trình mới.', 'Hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả; <b>Gia hạn</b> được.'] }],
     },
     {
-      id: 'p-chot-ngay-thi', ten: 'Chốt ngày thi đang mở', duong: [], panel: 'chot-ngay-thi',
+      id: 'p-chot-ngay-thi', ten: 'Chốt ngày thi đang mở', duong: [], panel: 'chot-ngay-thi', the: 'chot-ngay-thi',
       dangO: { cau: 'Chốt ngày thi của một HV; chưa có ngày thì ghi tháng thi.' },
       khongLam: [{ ten: 'Báo PH vi phạm', den: { chu: 'Công việc › Việc quản lý', duong: CV } }],
       muc: [{ id: 'pcn-chot', viec: 'chot-ngay-thi', ten: 'Chốt ngày thi', buoc: ['Chọn <b>Ngày thi</b> hoặc <b>Tháng thi</b>, bấm <b>Chốt</b>.', '<b>Dời tháng dự kiến</b> khi chưa chắc ngày.'] }],
@@ -751,12 +738,6 @@ const HD_QL_DAY: HuongDan = {
       dangO: { cau: 'Ghi lần báo phụ huynh sau xử lý vi phạm hoặc Meeting.' },
       khongLam: [{ ten: 'Xử lý vi phạm', den: { chu: 'Công việc › Ý thức & Phối hợp', duong: CV } }],
       muc: [{ id: 'pbp-ghi', viec: 'bao-ph', ten: 'Báo PH vi phạm', buoc: ['Ghi <b>Kết quả</b> và <b>Nội dung</b> (báo PH gì, PH nói gì), <b>Lưu</b>; <b>Lưu · việc tiếp ›</b> sang HV kế.', '<b>Chưa liên hệ được</b>: việc vẫn mở, giữ hạn.'] }],
-    },
-    {
-      id: 'p-xet-lai', ten: 'Xét lại lộ trình đang mở', duong: [], panel: 'xet-lai', the: 'xet-lai',
-      dangO: { cau: 'Xét lại hướng lộ trình của HV sau Final lớp thường.' },
-      khongLam: [{ ten: 'Chốt hướng trước Final', den: { chu: 'Công việc › Việc quản lý › Chốt lộ trình', duong: CV } }],
-      muc: [{ id: 'pxl2-xet', viec: 'xet-lai', ten: 'Xét lại lộ trình', buoc: ['Mỗi HV một thẻ: Final từng môn, ai chốt và lý do, <b>Gợi ý</b>; chọn <b>Tiếp tục FT</b> / Tiếp tục lớp, <b>Học lại</b>, <b>Về lớp thường</b> hoặc <b>Tạm dừng / Kết thúc học</b>.', '<b>Chọn tất cả</b> rồi áp chung; <b>Lưu</b>. Không quyết tới hạn = Tiếp tục; chuyển ngay hôm nay: không hoàn tác.'] }],
     },
     {
       id: 'p-lo-trinh', ten: 'Lộ trình mới đang mở', duong: [], panel: 'lo-trinh',

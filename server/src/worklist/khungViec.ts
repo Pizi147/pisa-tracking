@@ -2,7 +2,7 @@
  * LPB-1 (N73 ⑤, đặc tả `docs/superpowers/specs/2026-11-26-viec-lien-phong-ban/thiet-ke.md` 4.5) — tệp LÁ (chỉ db + bộ nhớ request + hieuLuc), để mọi hàm ghi
  * (lịch thi, Bước tiếp, thi thật, hồ sơ, bàn giao…) hỏi "người này có đang được giao đúng việc này không" mà không tạo vòng import.
  *
- * Mười loại việc có KHUNG (Phụ trách · Hạn · Theo dõi · Việc con) nhưng vẫn TÍNH khi đọc như nay (người mặc định, điều kiện xong giữ nguyên — N6, N20, N21, N57, N64):
+ * Tám loại việc có KHUNG (Phụ trách · Hạn · Theo dõi · Việc con) nhưng vẫn TÍNH khi đọc như nay (người mặc định, điều kiện xong giữ nguyên — N6, N20, N21, N57, N64):
  * bảng phụ chỉ có dòng khi có người giao / đặt hạn / mô tả / theo dõi (mẫu `viec_xu_ly`). Việc đã giao rời dòng của người mặc định; hạn đặt tay thắng hạn luật.
  */
 import { db } from '../db.ts';
@@ -10,32 +10,33 @@ import { nho } from '../platform/nguCanhRequest.ts';
 import { CN_EM, HOAT_DONG_O } from './hieuLuc.ts';
 import type { Principal } from '../permissions.ts';
 
-export const LOAI_KHUNG = ['chot_ngay_thi', 'buoc_tiep', 'thi_that', 'bo_sung_ho_so', 'ban_giao', 'ban_giao_mon', 'ban_giao_gv', 'chot_lo_trinh', 'xet_lai', 'xep_lich_mt'] as const;
+/* N108 (chủ SP 01/12): bỏ việc Chốt ngày thi + Xét lại lộ trình — bảng `viec_chot_ngay_thi` / `viec_xet_lai` giữ (dòng cũ), không còn đọc / giao. */
+export const LOAI_KHUNG = ['buoc_tiep', 'thi_that', 'bo_sung_ho_so', 'ban_giao', 'ban_giao_mon', 'ban_giao_gv', 'chot_lo_trinh', 'xep_lich_mt'] as const;
 export type LoaiKhung = (typeof LOAI_KHUNG)[number];
 export const laKhung = (loai: string): loai is LoaiKhung => (LOAI_KHUNG as readonly string[]).includes(loai);
 
 export const BANG_KHUNG: Record<LoaiKhung, string> = {
-  chot_ngay_thi: 'viec_chot_ngay_thi', buoc_tiep: 'viec_buoc_tiep', thi_that: 'viec_thi_that', bo_sung_ho_so: 'viec_bo_sung_ho_so',
-  ban_giao: 'viec_ban_giao', ban_giao_mon: 'viec_ban_giao_mon', ban_giao_gv: 'ban_giao_gv', chot_lo_trinh: 'viec_chot_lo_trinh', xet_lai: 'viec_xet_lai', xep_lich_mt: 'viec_xep_lich_mt',
+  buoc_tiep: 'viec_buoc_tiep', thi_that: 'viec_thi_that', bo_sung_ho_so: 'viec_bo_sung_ho_so',
+  ban_giao: 'viec_ban_giao', ban_giao_mon: 'viec_ban_giao_mon', ban_giao_gv: 'ban_giao_gv', chot_lo_trinh: 'viec_chot_lo_trinh', xep_lich_mt: 'viec_xep_lich_mt',
 };
 export const NHAN_KHUNG: Record<LoaiKhung, string> = {
-  chot_ngay_thi: 'Chốt ngày thi', buoc_tiep: 'Chọn bước tiếp', thi_that: 'Cập nhật KQ thi thật', bo_sung_ho_so: 'Bổ sung hồ sơ thiếu', ban_giao: 'Bàn giao',
-  ban_giao_mon: 'Bàn giao môn', ban_giao_gv: 'Bàn giao đổi GV', chot_lo_trinh: 'Chốt lộ trình', xet_lai: 'Xét lại lộ trình', xep_lich_mt: 'Xếp lịch MT',
+  buoc_tiep: 'Chọn bước tiếp', thi_that: 'Cập nhật KQ thi thật', bo_sung_ho_so: 'Bổ sung hồ sơ thiếu', ban_giao: 'Bàn giao',
+  ban_giao_mon: 'Bàn giao môn', ban_giao_gv: 'Bàn giao đổi GV', chot_lo_trinh: 'Chốt lộ trình', xep_lich_mt: 'Xếp lịch MT',
 };
 /** Việc của lớp (không một em). */
-export const KHUNG_LOP: ReadonlySet<LoaiKhung> = new Set(['ban_giao', 'ban_giao_mon', 'ban_giao_gv', 'chot_lo_trinh', 'xet_lai']);
+export const KHUNG_LOP: ReadonlySet<LoaiKhung> = new Set(['ban_giao', 'ban_giao_mon', 'ban_giao_gv', 'chot_lo_trinh']);
 /** Rà PTA #2280 (bảo mật 3, [XM]): việc TVV + Bàn giao KHÔNG giao cho người chỉ có vai BPXL ở chi nhánh việc (BPXL không đọc Case / PA / Ý thức — N57). */
-export const KHUNG_KHONG_BPXL: ReadonlySet<LoaiKhung> = new Set(['chot_ngay_thi', 'buoc_tiep', 'thi_that', 'bo_sung_ho_so', 'ban_giao', 'ban_giao_mon', 'ban_giao_gv']);
+export const KHUNG_KHONG_BPXL: ReadonlySet<LoaiKhung> = new Set(['buoc_tiep', 'thi_that', 'bo_sung_ho_so', 'ban_giao', 'ban_giao_mon', 'ban_giao_gv']);
 /** Việc Head (N63 ①): chỉ giao cho người có quyền chốt / xếp lịch — người nhận kiểm ở `kiemNguoiNhanKhung`. */
-export const KHUNG_CO_QUYEN: ReadonlySet<LoaiKhung> = new Set(['chot_lo_trinh', 'xet_lai', 'xep_lich_mt']);
+export const KHUNG_CO_QUYEN: ReadonlySet<LoaiKhung> = new Set(['chot_lo_trinh', 'xep_lich_mt']);
 
 const SID_LT = (v: string) => `(SELECT lc_.student_id FROM learning_cycles lc_ WHERE lc_.id = ${v}.id)`;
 const SID_MOC = (v: string) => `(SELECT COALESCE(sc_.student_id, a_.student_id) FROM case_interventions iv_ JOIN sos_cases sc_ ON sc_.id = iv_.case_id
   LEFT JOIN assessment_attempts a_ ON a_.id = sc_.attempt_id WHERE iv_.id = ${v}.id)`;
 /** Câu SQL: id em của dòng việc (`v` = bí danh bảng phụ); việc của lớp → NULL. */
 export const SID_KHUNG: Record<LoaiKhung, (v: string) => string> = {
-  chot_ngay_thi: SID_LT, buoc_tiep: SID_LT, thi_that: SID_LT, bo_sung_ho_so: (v) => `${v}.id`, xep_lich_mt: SID_MOC,
-  ban_giao: () => 'NULL', ban_giao_mon: () => 'NULL', ban_giao_gv: () => 'NULL', chot_lo_trinh: () => 'NULL', xet_lai: () => 'NULL',
+  buoc_tiep: SID_LT, thi_that: SID_LT, bo_sung_ho_so: (v) => `${v}.id`, xep_lich_mt: SID_MOC,
+  ban_giao: () => 'NULL', ban_giao_mon: () => 'NULL', ban_giao_gv: () => 'NULL', chot_lo_trinh: () => 'NULL',
 };
 const CN_LOP = (lop: string) => `(SELECT cl_.branch_id FROM classes cl_ WHERE cl_.id = ${lop})`;
 /** Câu SQL: chi nhánh HIỆN TẠI của việc — chi nhánh em; việc của lớp = chi nhánh lớp. */

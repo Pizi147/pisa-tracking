@@ -32,9 +32,9 @@ export const lamMoiYThuc = (pham: PhamViYThuc = null) => lamMoiYThucTheo(['/viol
 
 /**
  * S5 (chỗ 2): đường của MỘT lớp có thể đọc Ý thức — mọi `GET /classes/:id/…` TRỪ phần điểm / người dạy (`diem-theo-luot`, `cham`, `chu-da-ghi`,
- * `ky-vong`, `teachers`: không đọc bảng Ý thức). `xet-lai` đọc trạng thái Ý thức (`trangThaiYThuc`) — giữ. Đường lớp mới đọc Ý thức → thêm vào đây.
+ * `ky-vong`, `teachers`: không đọc bảng Ý thức). Đường lớp mới đọc Ý thức → thêm vào đây.
  */
-const LOP_DOC_Y_THUC = ['roster', 'overview', 'ho-so', 'y-thuc', 'violations', 'xet-lai', 'phoi-hop-sos', 'viec-theo-em', 'bao-cao-ph', 'issue-board',
+const LOP_DOC_Y_THUC = ['roster', 'overview', 'ho-so', 'y-thuc', 'violations', 'phoi-hop-sos', 'viec-theo-em', 'bao-cao-ph', 'issue-board',
   'danh-gia-dau-ra', 'can-ho-tro', 'phan-tich-lop', 'ket-qua-dau-ra', 'gop-y', 'progress', 'tong-ket', 'transition', 'xoa-ket-thuc', 'sua-ca-lop'] as const;
 /** Ý thức đổi ở đâu: `classId` = một lớp; `studentIds` = các em. Thiếu (lô nhiều lớp, không rõ lớp) → làm mới rộng như cũ. */
 export type PhamViYThuc = { classId?: number | null; studentIds?: readonly (number | null | undefined)[] } | null;

@@ -255,36 +255,30 @@ export function xuatBaoCaoPhNhieu(p: Principal, body: { ids?: unknown; thang?: u
   const sheets = dungSheets(body.ghiDiem === false ? viec.map((v) => ({ ...v, khongDiem: true })) : viec);
   writeAudit({ actorUserId: p.userId, action: 'bao_cao_ph.xuat', entityType: 'xuat_hoc_vien', entityLabel: `${tong} học viên · ${viec.length} lớp`,
     after: { thang: body.thang, soLop: viec.length, soHv: tong } });
-  /* PTA 30/11: xuất theo tháng cũng là lần xuất của từng lớp × đợt trong tệp — việc Admin "Xuất báo cáo PH" xong (một câu ghi nhiều dòng). ponytail: tính cả khi chỉ chọn một phần HV của lớp. */
+  /* PTA 30/11: xuất theo tháng cũng ghi nhật ký lần xuất của từng lớp × đợt trong tệp (một câu ghi nhiều dòng; N108 bỏ việc Admin, nhật ký lớp giữ). */
   writeAuditLo(viec.map((v) => ({ actorUserId: p.userId, action: 'bao_cao_ph.xuat', entityType: 'class', entityId: v.c.id, entityLabel: v.c.code, after: { dot: v.d.ma, soHv: v.em.length, thang: body.thang } })));
   return { sheets, tenTep: tep(String(body.thang), `${viec.length}-lop`), dem: { hocVien: tong, lop: viec.length }, khongDot, homNay };
 }
 
-/**
- * Việc Admin "Xuất báo cáo PH" (`viecXuatBaoCaoPh`) và việc QL "Báo cáo PH quá hạn" (`viecBcPhQuaHanQl`) — luật ở hai hàm đó.
- * Turso: chỉ lớp có đợt trong cửa sổ (mở ≤ hôm nay ≤ hạn + 30) — một câu ghi danh + một câu đếm bản ghi cho mọi lớp đó (+ tiến độ lớp thường).
- */
 export type ViecXuatBc = { classId: number; code: string; dot: string; nhanDot: string; han: string; soEm: number; thieu: number; duLuc: string | null; quaHan: number };
 /**
- * Đợt của các lớp trong cửa sổ đọc (mở ≤ hôm nay ≤ hạn + 30) kèm số em còn thiếu — MỘT nguồn cho việc Admin "Xuất báo cáo PH" và việc QL "Báo cáo PH quá hạn" (N49).
- * Turso: một câu ghi danh + một câu đếm bản ghi cho mọi lớp đó (+ tiến độ lớp thường); nhớ theo request (Admin kiêm QL cùng chi nhánh đọc một lần).
+ * Đợt quá hạn > 7 ngày (hạn ≥ ngày bật) kèm số em còn thiếu — nguồn việc QL "Báo cáo PH quá hạn" (N49). KHÔNG trần 30 ngày (giữ tới khi lớp đủ / bỏ đợt /
+ * lớp kết thúc) — lọc TRƯỚC câu em / bản ghi. N108 (chủ SP 01/12): bỏ việc Admin "Xuất báo cáo PH" (Admin vẫn xuất ở tab Báo cáo PH, không thành việc).
+ * Turso: một câu ghi danh + một câu đếm bản ghi cho mọi lớp đó (+ tiến độ lớp thường); nhớ theo request.
  */
-/* `ql` (việc QL, N49): chỉ đợt quá hạn > 7 ngày, hạn ≥ ngày bật, KHÔNG trần 30 ngày (giữ tới khi lớp đủ / bỏ đợt / lớp kết thúc) — lọc TRƯỚC câu em / bản ghi. */
-function dotBcCuaSo(cn: ReadonlySet<number | null>, branchId: number | null, homNay: string, ql: { batTu: string } | null = null) {
-  return nho(`bc-ph-cua-so:${[...cn].join(',')}:${branchId ?? ''}:${ql ? ql.batTu : ''}`, () => {
+function dotBcCuaSo(cn: ReadonlySet<number | null>, branchId: number | null, homNay: string, ql: { batTu: string }) {
+  return nho(`bc-ph-cua-so:${[...cn].join(',')}:${branchId ?? ''}:${ql.batTu}`, () => {
     const cap: { c: LopBc; d: DotBc; bo: readonly PhanBc[] }[] = [];
-    /* N71: + lớp đã kết thúc — Admin: trong 30 ngày sau khi lớp kết thúc (`lopConViec`); QL (N49): như việc GV, tới khi xong (`lopBcConViec`). */
-    const lop = [...lopDayDu().values() as Iterable<LopBc>].filter((c) => (ql ? lopBcConViec(c, ql.batTu) : lopConViec(c, homNay)) && (cn.has(null) || cn.has(c.branch_id))
+    /* N71 (N49): + lớp đã kết thúc — như việc GV, tới khi xong (`lopBcConViec`). */
+    const lop = [...lopDayDu().values() as Iterable<LopBc>].filter((c) => lopBcConViec(c, ql.batTu) && (cn.has(null) || cn.has(c.branch_id))
       && (branchId == null || c.branch_id === branchId) && boPhanBc(c.programme_code ?? c.kind));
     const tienDo = classProgressMany(lop.map((c) => c.id));   // một lô cho mọi lớp (FT: tuần khai giảng — BC-PH-MOC)
     const tuyChinh = docTuyChinhDot(lop.map((c) => c.id));   // BC-DOT-QL: đợt bỏ không thành việc, không tính "thiếu n em"; đợt thêm như đợt thường
     for (const c of lop) {
       const dl = dotCuaLop(c, homNay, tienDo, tuyChinh);
-      /* Đợt quá hạn tới 30 ngày vẫn đọc: lớp viết đủ muộn (sau hạn + 7) vẫn có 7 ngày việc "đủ". RA-LOI-0711e: lọc theo cửa sổ, không lấy "2 đợt mới
-         nhất" — đợt QL thêm (BC-DOT-QL) mở sau đợt tháng từng đẩy đợt tháng ra khỏi 2 đợt đầu, mất việc của nó. */
+      /* RA-LOI-0711e: lọc theo cửa sổ, không lấy "2 đợt mới nhất" — đợt QL thêm (BC-DOT-QL) mở sau đợt tháng từng đẩy đợt tháng ra khỏi 2 đợt đầu. */
       for (const d of dl?.ds ?? []) {
-        const qh = soNgayQuaHan(d, homNay);
-        if (dl && (ql ? qh > 7 && d.han >= ql.batTu : qh <= 30)) cap.push({ c, d, bo: dl.bo });
+        if (dl && soNgayQuaHan(d, homNay) > 7 && d.han >= ql.batTu) cap.push({ c, d, bo: dl.bo });
       }
     }
     if (!cap.length) return [];
@@ -301,58 +295,10 @@ function dotBcCuaSo(cn: ReadonlySet<number | null>, branchId: number | null, hom
       const em = emDot.get(`${c.id}|${d.ma}`) ?? [];
       if (!em.length) return [];
       const thieu = em.filter((e) => !emDuDot(bo, e.khong, (k) => !!dem.get(`${d.ma}|${e.id}`)?.du.has(k))).length;
-      const luc = thieu ? null : em.map((e) => dem.get(`${d.ma}|${e.id}`)?.luc ?? '').sort().at(-1)!;
-      return [{ c, d, soEm: em.length, thieu, luc, qh: soNgayQuaHan(d, homNay) }];
+      return [{ c, d, soEm: em.length, thieu, qh: soNgayQuaHan(d, homNay) }];
     });
-    /* BO-BAO-CAO-PH: bỏ em cuối còn thiếu cũng làm lớp "đủ" → ngày đủ = lần lưu cuối HOẶC lần bỏ em cuối (sau). Một câu, chỉ khi có lớp đủ. */
-    const du = ql ? [] : ket.filter((x) => x.thieu === 0);   // việc QL chỉ lấy lớp còn thiếu
-    if (du.length) {
-      const bo = new Map<string, string>();
-      theoLoJson([...new Set(du.map((x) => x.c.id))], (json) => {
-        for (const r of db().prepare(`SELECT class_id, dot, MAX(luc) luc FROM bao_cao_ph_bo_em WHERE class_id IN (${DS_JSON}) AND dot IN (SELECT value FROM json_each(?)) GROUP BY class_id, dot`)
-          .all(json, JSON.stringify([...new Set(du.map((x) => x.d.ma))])) as any[]) bo.set(`${r.class_id}|${r.dot}`, r.luc);
-      });
-      for (const x of du) { const l = bo.get(`${x.c.id}|${x.d.ma}`); if (l && l > x.luc!) x.luc = l; }
-    }
     return ket;
   });
-}
-
-/**
- * Lần xuất cả LỚP gần nhất của (lớp, đợt) — nhật ký `bao_cao_ph.xuat` loại `class` (xuất một em là `student`: không tính). Một câu (chỉ mục `idx_audit_viec`), chỉ khi có lớp đủ.
- * ponytail: đọc từ nhật ký thay vì cột riêng — cần "ai xuất" trên dòng việc thì thêm cột, nhật ký đã có người + lúc.
- */
-function lanXuatLop(classIds: readonly number[]): Map<string, string> {
-  const m = new Map<string, string>();
-  if (!classIds.length) return m;
-  for (const r of db().prepare(`SELECT entity_id c, json_extract(after_json, '$.dot') dot, MAX(created_at) luc FROM audit_logs
-      WHERE entity_type = 'class' AND action = 'bao_cao_ph.xuat' AND entity_id IN (SELECT value FROM json_each(?)) GROUP BY entity_id, dot`).all(JSON.stringify(classIds)) as any[]) m.set(`${r.c}|${r.dot}`, r.luc);
-  return m;
-}
-
-/**
- * VIỆC ADMIN "Xuất báo cáo PH · {lớp} · {đợt}" (đặc tả §12, ghi chú mockup mục 7 k1): MỘT Admin mỗi chi nhánh (N74 — người gán sớm nhất, ổn định như `headCua`; QL không nhận).
- *   · lớp ĐỦ (mọi em đủ mọi phần) → hiện tới khi đã xuất cả lớp ≥ 1 lần SAU lúc lớp đủ (PTA 30/11; bỏ trần 7 ngày) — GV sửa lại sau lần xuất thì cần xuất lại;
- *   · đợt đã quá hạn 1–7 ngày mà chưa đủ → hiện "thiếu n em" (PTA quyết); sang ngày 8 là việc Head (`bc_ph_qua_han`).
- * ponytail: "lúc lớp đủ" = lần lưu cuối của đợt khi lớp đã đủ (không lưu cột riêng); cửa sổ đọc vẫn hạn + 30 ngày (`dotBcCuaSo`) — lớp đủ muộn / chưa xuất quá mốc đó thì rời; nới khi cần.
- */
-export function viecXuatBaoCaoPh(p: Principal, branchId: number | null): ViecXuatBc[] {
-  const cn = new Set(p.grants.filter((g) => g.roleKey === 'office_admin' && g.branchId != null && nhomVaiCn('office_admin', g.branchId)[0] === p.userId).map((g) => g.branchId));
-  if (!cn.size) return [];
-  const homNay = demoToday();
-  const out: ViecXuatBc[] = [];
-  const dot = dotBcCuaSo(cn, branchId, homNay);
-  const xuat = lanXuatLop([...new Set(dot.filter((x) => x.thieu === 0).map((x) => x.c.id))]);
-  for (const { c, d, soEm, thieu, luc, qh } of dot) {
-    if (thieu === 0) {
-      if ((xuat.get(`${c.id}|${d.ma}`) ?? '') >= luc!) continue;   // đã xuất sau lúc lớp đủ → xong
-      const duNgay = [ngayVn(luc!), homNay].sort()[0];   // ngày demo / đồng hồ lệch: không sau hôm nay
-      out.push({ classId: c.id, code: c.code, dot: d.ma, nhanDot: nhanDotBc(d, homNay), han: d.han, soEm, thieu: 0, duLuc: duNgay, quaHan: 0 });
-    } else if (qh > 0 && qh <= 7) {
-      out.push({ classId: c.id, code: c.code, dot: d.ma, nhanDot: nhanDotBc(d, homNay), han: d.han, soEm, thieu, duLuc: null, quaHan: qh });
-    }
-  }
-  return out;
 }
 
 /**

@@ -51,8 +51,6 @@ const NHOM_CUA_LOAI: Record<string, NhomViec> = {
   meeting_xep_lich: 'y-thuc', meeting_ket_qua: 'y-thuc',   // GV-1 (N58): Meeting CX / GĐCN — nhóm đếm (hồ sơ GV); TAB riêng ở `tabCuaViec`
   ban_giao: 'van-hanh',   // PR-CT (Q19): thuộc nhóm hiển thị Vận hành có sẵn
   chot_len_ft: 'van-hanh',   // PR-MT0 → PR-LCb: Chốt lộ trình
-  xet_lai_lo_trinh: 'van-hanh',   // PR-CL: Xét lại lộ trình
-  xuat_bc_ph: 'van-hanh',   // BAO-CAO-PH b: Admin xuất báo cáo PH
   bc_ph_qua_han: 'van-hanh',   // N49: QL — Báo cáo PH quá hạn > 7 ngày (tab "Việc quản lý")
   bao_cao_ph: 'van-hanh',   // LG-3 (chủ SP 20 ý 4): GV viết Báo cáo PH — tab Vận hành, mục "Báo cáo PH"
 };
@@ -182,8 +180,8 @@ const MUC_CUA_LOAI: Record<string, MaMuc> = {
   ghi_ket_qua_pa: 'kq-pa', phoi_hop_sos: 'phoi-hop', phoi_hop_tvv: 'phoi-hop', meeting_xep_lich: 'xep-lich', meeting_ket_qua: 'kq-meeting', phoi_hop: 'bao-ph-test', bao_ph_yt: 'bao-ph', no_owner: 'phan-cong', nhan_tin: 'nhan-tin',
   /* PHOI-HOP-V2 (mockup #1368 K1): việc Ý thức chung MỘT mục "Vi phạm" — tên dòng nói loại việc, không lặp tên mục. */
   yt_xu_ly: 'vi-pham', yt_thuc_hien: 'vi-pham', khai_bac: 'vi-pham', yt_hoi_tinh_hinh: 'tinh-hinh', yt_tra_lai: 'tra-lai',
-  ban_giao: 'ban-giao', thi_that: 'sau-thi', buoc_tiep: 'sau-thi', chot_len_ft: 'lo-trinh', xet_lai_lo_trinh: 'lo-trinh', ky_vong_dau_ra: 'lo-trinh',
-  missing_data: 'thieu', bo_sung_ho_so: 'bo-sung', mgmt: 'giao', xuat_bc_ph: 'bc-ph', bao_cao_ph: 'bc-ph', bc_ph_qua_han: 'bc-ph',
+  ban_giao: 'ban-giao', thi_that: 'sau-thi', buoc_tiep: 'sau-thi', chot_len_ft: 'lo-trinh', ky_vong_dau_ra: 'lo-trinh',
+  missing_data: 'thieu', bo_sung_ho_so: 'bo-sung', mgmt: 'giao', bao_cao_ph: 'bc-ph', bc_ph_qua_han: 'bc-ph',
 };
 /**
  * VH-1b (N62, chủ SP 21/11): HẠNG MỤC CHÍNH THỐNG của việc tay = các mục đang có ở Công việc (`MUC_CV`), trừ "Việc được giao" / "Khác" (đó là chỗ của việc

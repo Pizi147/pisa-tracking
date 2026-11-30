@@ -229,12 +229,11 @@ export function docDiemXuatPhat(v: unknown): number {
 }
 
 /**
- * LPB-1 (N73 ⑤): trường lộ trình người xem sửa được VÌ đang được giao việc khung (không vì vai): "Chốt ngày thi" của lộ trình → dự kiến thi;
+ * LPB-1 (N73 ⑤): trường lộ trình người xem sửa được VÌ đang được giao việc khung (không vì vai — N108 bỏ "Chốt ngày thi"):
  * "Bổ sung hồ sơ thiếu" của em (lộ trình đang mở) → Tuần bắt đầu khi chưa có, Target khi chưa có (+ lý do). Rỗng = không được giao.
  */
 export function truongGiaoLoTrinh(p: Principal, c: { id: number; student_id: number; status?: string; start_period_id?: number | null; target_score?: number | null }): string[] {
   return [
-    ...(duocGiao(p, 'chot_ngay_thi', c.id) ? ['examDate', 'examMonth', 'examPeriodId'] : []),
     ...(c.status === 'active' && duocGiao(p, 'bo_sung_ho_so', c.student_id) ? truongThieuLoTrinh(c.student_id, c.id, truongDaLam(p, 'bo_sung_ho_so', c.student_id)) : []),
   ];
 }
@@ -362,7 +361,6 @@ export function updateCycle(p: Principal, cycleId: number, patch: any) {
     if (giaoMo.length && !coSua) {
       /* Rà #2280 vòng 3: ghi người làm theo ĐÚNG việc + trường vừa lưu — đổi ngày thi không đánh dấu Bổ sung hồ sơ (và ngược lại). */
       const k = Object.keys(patchVao ?? {});
-      if (k.some((x) => x === 'examDate' || x === 'examMonth' || x === 'examPeriodId')) ghiNguoiLam(p, 'chot_ngay_thi', cycleId);
       const hs = [...(k.some((x) => x === 'startWeek' || x === 'startPeriodId') ? ['start_week'] : []), ...(k.includes('targetScore') ? ['target'] : [])];
       if (hs.length) ghiNguoiLam(p, 'bo_sung_ho_so', c.student_id, hs);
     }

@@ -52,17 +52,12 @@ export async function runPrSvTvvViecTests(t: YThucTestKit) {
   const thangNay = TODAY.slice(0, 7);
   const kq = (p: any, cy: number, ngayThi: string | null) => thiThat.datKetQuaThiThat(p, cy, { ngayThi, l: 6.5, r: 7, w: 6, s: 6.5 });
 
-  await checkAsync('SVTV-1 · Chốt ngày thi: người giữ = TVV của HV (không hạn); GVCN không còn; HV chưa có TVV → QL chi nhánh', () => thu(() => {
+  await checkAsync('SVTV-1 · N108 (chủ SP 01/12): KHÔNG còn việc Chốt ngày thi — TVV · GVCN · QL (Của tôi / Tất cả), HV có hay chưa có TVV', () => thu(() => {
     const tvv = tvvMoi(); const a = moiEm(tvv); const b = moiEm(null);
     for (const x of [a, b]) thi(x.cy, { exam_month: thangNay, exam_date: null, exam_period_id: null });
-    const it = chotNgay(tvv, a.sid);
-    assert(it.length === 1 && it[0].mine && it[0].ownerId === tvv.userId && it[0].due === null && it[0].urgency === 'normal', 'TVV: ' + JSON.stringify(it));
-    assert(chotNgay(gvcn, a.sid).length === 0 && chotNgay(gvcn, b.sid).length === 0, 'GVCN không còn việc Chốt ngày thi');
-    assert(chotNgay(ql, a.sid).length === 0, 'QL "Của tôi" không có việc TVV giữ');
-    assert(chotNgay(ql, a.sid, { nguoi: 'tat-ca' })[0]?.ownerId === tvv.userId, 'QL "Của GV" thấy việc của TVV');
-    const q = chotNgay(ql, b.sid);
-    assert(q.length === 1 && q[0].mine && q[0].ownerId === ql.userId, 'HV chưa có TVV → QL: ' + JSON.stringify(q));
-    assert(chotNgay(tvvMoi(), a.sid).length === 0, 'TVV khác cùng chi nhánh không có');
+    for (const [ten, p, o] of [['TVV', tvv, {}], ['GVCN', gvcn, {}], ['QL', ql, {}], ['QL Tất cả', ql, { nguoi: 'tat-ca' }]] as const) {
+      for (const x of [a, b]) assert(chotNgay(p, x.sid, o).length === 0, `${ten}: còn việc Chốt ngày thi`);
+    }
   }));
 
   await checkAsync('SVTV-2 · Cập nhật KQ thi thật: GVCN → TVV, KHÔNG hạn (thi đã 30 ngày vẫn không quá hạn); thiếu TVV → QL; lưu điểm riêng → hết việc, Bước tiếp mở', () => thu(() => {

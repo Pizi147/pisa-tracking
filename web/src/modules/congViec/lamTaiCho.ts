@@ -16,7 +16,7 @@ export function lamTaiCho(it: WorkItem): boolean {
   if (moCaDong(it) || it.key === KHOA_CHAM_SPEAKING) return true;   // OV-14c: Chấm Speaking — panel hàng đợi từng em
   switch (it.group) {
     case 'cause': case 'ghi_nhan_xet': case 'xem_nx_s': return it.caseId !== null;
-    case 'xet_lai_lo_trinh': case 'chot_len_ft': return it.classId !== null;   // CHOT-LO-TRINH-PANEL (v25): panel Chốt lộ trình tại chỗ. Kỳ vọng KHÔNG ở đây: đi theo `href` máy chủ (Kết quả đầu ra lớp FT / Cuối khoá)
+    case 'chot_len_ft': return it.classId !== null;   // CHOT-LO-TRINH-PANEL (v25): panel Chốt lộ trình tại chỗ. Kỳ vọng KHÔNG ở đây: đi theo `href` máy chủ (Kết quả đầu ra lớp FT / Cuối khoá)
     case 'xac_nhan_pa': case 'ghi_ket_qua_pa': case 'mini_test': return it.caseId !== null && !!it.paId;
     case 'no_plan': return it.caseId !== null;
     case 'score': return (!!it.luot || !!it.periodId) && it.classId !== null;
@@ -32,7 +32,7 @@ export function lamTaiCho(it: WorkItem): boolean {
     case 'yt_thuc_hien': case 'mgmt': case 'buoc_tiep': case 'thi_that': return soCuaKhoa(it.key) !== null;   // OV-13q: Kết quả thi thật tại chỗ
     /* OV-13b (đặc tả OV-13 §1): Điền Target (Thiếu thông tin) · Chọn người phụ trách — tại chỗ. Thiếu thông tin khác (Nhập điểm MT cũ, mốc thi) cần cả trang. */
     case 'bo_sung_ho_so': return !!it.emIds?.length;   // 06/11: sửa thông tin từng em tại chỗ, "Lưu · em tiếp ›"
-    case 'missing_data': return it.studentId !== null && (it.key.startsWith('chot-ngay-thi:') || ((it.key.startsWith('moc:') || it.key.startsWith('mt-thi:')) && !!it.cycleId));   // UI-CV-TVV: Chốt ngày thi · R3-W2: mốc PA · MT-QUA-THI: Lịch MT
+    case 'missing_data': return it.studentId !== null && (it.key.startsWith('moc:') || it.key.startsWith('mt-thi:')) && !!it.cycleId;   // R3-W2: mốc PA · MT-QUA-THI: Lịch MT (N108 bỏ Chốt ngày thi)
     case 'bao_ph_yt': return !!it.viecId && it.studentId !== null;   // UI-CV-TVV: Báo PH (TVV / QL khi em chưa có TVV)
     /* CV-LOI: Phân công GV môn / GVCN còn thiếu — tại chỗ · R1-NO-CU: "Chọn người phụ trách" (lớp đủ người) — hộp đổi người tại chỗ.
        Em không có lớp → hồ sơ em như cũ (không có ai để chọn). */

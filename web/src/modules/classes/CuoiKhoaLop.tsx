@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
@@ -20,7 +20,6 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { chayHangLoat, hoanTacHangLoat } from '../students/hangLoatEm.ts';
 import { ClassCreatePanel } from './ClassCreatePanel.tsx';
 import { KHOI_VANG, NutHomNay, OResetBac, OTuan, guiTheoLo } from './chuyenLopChung.tsx';
-import { ChipXetLaiDong, XetLaiCtx } from './xetLaiChung.tsx';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import {
   KY_VONG_DAU_RA, LO_CHUYEN_NGAY_THUONG, NGUONG_KY_VONG, NORMAL_LADDER, REGULAR_SKILLS, addDaysIso, boMonLich, canLopDich, datFinalMon, datMt0Mon,
@@ -107,10 +106,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const [chon, setChon] = useState<ReadonlySet<number>>(new Set());
   /* Chip lọc trên URL (`?loc=`) — sang hồ sơ em rồi Quay lại / F5 vẫn đúng lọc. "Lỗi" chỉ sống cùng lần lưu (F5 hết lỗi → về Tất cả). */
   const [locUrl, setLoc] = useThamSoUrl('loc', '');
-  /* P9a [XM]: em cần Xét lại lộ trình (lệnh chưa thi hành, em còn ở lớp này) — chip lọc + chip trên dòng mở panel tại trang. */
-  const xetLai = useContext(XetLaiCtx);
   const [loi, setLoi] = useState<Record<number, string>>({});
-  const loc = (['chua-chot', 'con-ban-giao', 'xet-lai'].includes(locUrl) || (locUrl === 'loi' && Object.keys(loi).length) ? locUrl : '') as '' | 'chua-chot' | 'con-ban-giao' | 'loi' | 'xet-lai';
+  const loc = (['chua-chot', 'con-ban-giao'].includes(locUrl) || (locUrl === 'loi' && Object.keys(loi).length) ? locUrl : '') as '' | 'chua-chot' | 'con-ban-giao' | 'loi';
   const [ketQua, setKetQua] = useState<{ ok: number; loi: number; loai: 'chot' | 'nhap' } | null>(null);
   /* N50 (7) (rà PTA ⑨): lớp chi nhánh khác — chỉ tải khi QL mở ô lớp của một em (một lần mỗi lần vào trang). */
   const [lopKhac, setLopKhac] = useState<Lop[]>([]);
@@ -242,8 +239,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const chuaHuong = dongs.filter((r) => !r.e.lenh && !r.x.huong).length;
   const daChot = ds.filter((e) => e.lenh).length;
   const conBanGiao = (e: Em) => !!e.lenh && e.lenh.huong !== 'dung_hoc' && !e.lenh.banGiao.xacNhan;
-  const soXetLai = ds.filter((e) => xetLai?.co.has(e.id)).length;
-  const khop = (e: Em) => (locTam ? locTam.ids.has(e.id) : loc === 'chua-chot' ? !e.lenh : loc === 'con-ban-giao' ? conBanGiao(e) : loc === 'loi' ? !!loi[e.id] : loc === 'xet-lai' ? !!xetLai?.co.has(e.id) : true);
+  const khop = (e: Em) => (locTam ? locTam.ids.has(e.id) : loc === 'chua-chot' ? !e.lenh : loc === 'con-ban-giao' ? conBanGiao(e) : loc === 'loi' ? !!loi[e.id] : true);
   const hien = dongs.filter((r) => khop(r.e));
   /* Dòng đã chốt Lên FT vẫn chọn được để áp Kỳ vọng FT (thanh Áp chỉ đổi Kỳ vọng ở dòng khoá). */
   /* Chủ SP 11/11: ô tick ở MỌI vai — QL theo luật cũ (dòng đã chốt chỉ còn Kỳ vọng); GVCN chọn để ghi cùng nhận xét; vai khác chỉ đánh dấu. */
@@ -892,7 +888,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     const bg = oBanGiao(e);
     return (
       <>
-        <span className="flex flex-wrap items-center gap-x-1.5"><Link className="ten-ho-so" to={`/hoc-vien/${e.id}`}>{e.fullName}</Link><ChipXetLaiDong sid={e.id} />
+        <span className="flex flex-wrap items-center gap-x-1.5"><Link className="ten-ho-so" to={`/hoc-vien/${e.id}`}>{e.fullName}</Link>
           {sua[e.id] && Object.keys(sua[e.id]).some((k) => k !== 'mo') && !loi[e.id] && !(laQl && !khoa(e) && theoNhom(e, x)) && <Nhan tone="doing">{t('đã sửa')}</Nhan>}</span>
         {((mot && nhomCua(e) !== 'cho' && !anNhan) || e.cuoiKhoa?.goiY?.baoPhTvv || bg) && (
           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
@@ -1061,7 +1057,6 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
         {locTam && chip(<>{locTam.nhan} <span aria-hidden>✕</span></>, true, () => setLocTam(null))}
         {soLoi > 0 && chip(<>{t('Lỗi')} <span className="tabular-nums">{soLoi}</span></>, !locTam && loc === 'loi', () => datLoc(loc === 'loi' && !locTam ? '' : 'loi'))}
         {chip(<>{t('Chưa chốt')} <span className="tabular-nums">{ds.length - daChot}</span></>, !locTam && loc === 'chua-chot', () => datLoc(loc === 'chua-chot' && !locTam ? '' : 'chua-chot'))}
-        {soXetLai > 0 && chip(<>{t('Xét lại')} <span className="tabular-nums">{soXetLai}</span></>, !locTam && loc === 'xet-lai', () => datLoc(loc === 'xet-lai' && !locTam ? '' : 'xet-lai'))}
         {ds.some(conBanGiao) && chip(<>{t('Còn bàn giao')} <span className="tabular-nums">{ds.filter(conBanGiao).length}</span></>, !locTam && loc === 'con-ban-giao', () => datLoc(loc === 'con-ban-giao' && !locTam ? '' : 'con-ban-giao'))}
       </span>
     </div>

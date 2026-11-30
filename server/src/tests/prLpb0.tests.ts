@@ -361,8 +361,6 @@ export async function runPrLpb0Tests(t: any) {
     const vs = tvvCua(la);
     assert(vs.length === 2 && vs[1].trang_thai === 'bo' && vs[1].bo_ly_do === 'system_lenh_khoi_phuc', JSON.stringify(vs.map((v: any) => [v.nhan, v.trang_thai, v.bo_ly_do])));
     assert(ntCua(dich).some((x: any) => x.so === 1 && x.trang_thai === 'mo') && ntCua(dich2).every((x: any) => x.so === 0), `BPXL: X ${JSON.stringify(ntCua(dich))} · Y ${JSON.stringify(ntCua(dich2))}`);
-    const src = fs.readFileSync(path.join(REPO, 'server/src/normal/xetLai.ts'), 'utf8');
-    assert(/function khoiPhucLenh\(p: Principal, anh[\s\S]*?dongBoLienPhongLenh\(\[id\], p\.userId\)/.test(src), 'xetLai khoiPhucLenh gọi dongBoLienPhongLenh');
   }));
 
   check('LPB-15 · (rà P1-2) CVXL nhận lớp đích → việc Nhận thông tin đang mở (chưa giao tay) về người nhận; Hoàn tác trả lại', () => thu(() => {

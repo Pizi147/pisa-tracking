@@ -109,7 +109,8 @@ export async function runPrUiHvLopTests(t: Kit) {
       em('An dự kiến 11', 'MB FT 101', 'du-kien', L({ thang: '2026-11' })),
     ];
     const ra = d.xepLichThiTheoLop(ds).map((x: any) => x.ten);
-    assert(JSON.stringify(ra) === JSON.stringify(['Lớp 99', 'Đã thi chờ KQ', 'Chốt 20/10', 'Tuần 12/10', 'An dự kiến 11', 'Dự kiến 11', 'Chưa có', 'Xong', 'Lớp 105']), `thứ tự: ${ra.join(' | ')}`);
+    /* N108 (chủ SP 01/12): HV "Chưa chốt ngày thi" nổi lên đầu — lớp có HV đó đứng trước, trong lớp HV đó trước (dải lớp vẫn liền). */
+    assert(JSON.stringify(ra) === JSON.stringify(['Tuần 12/10', 'Đã thi chờ KQ', 'Chốt 20/10', 'An dự kiến 11', 'Dự kiến 11', 'Chưa có', 'Xong', 'Lớp 99', 'Lớp 105']), `thứ tự: ${ra.join(' | ')}`);
     const goc = fs.readFileSync(path.join(REPO, 'web/src/modules/students/GocLichThi.tsx'), 'utf8');
     const trang = fs.readFileSync(path.join(REPO, 'web/src/modules/students/StudentsPage.tsx'), 'utf8');
     assert(/<GocLichThi[\s\S]{0,600}?loc=\{trongLoc\}/.test(trang), 'StudentsPage không truyền bộ lọc Lớp / khung (trongLoc) cho góc Lịch thi');

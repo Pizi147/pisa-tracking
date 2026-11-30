@@ -7,7 +7,6 @@ import { can, isCoreTeacherOf, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
-import { coXetLaiMiniTest } from './xetLai.ts';
 import { mondayOf } from '../platform/week.ts';
 import { addMilestone } from '../cases/sos.ts';
 import { dongBoTrangThaiCaseLo } from '../cases/sosState.ts';
@@ -694,8 +693,7 @@ function hoanThanhCaseMiniTest(conn: any, caseId: number, p: Principal, ghiChu: 
 
 /**
  * GHI MINI TEST — MỘT hàm cho mọi đường (K1-41). Chạy TRONG tx của nơi gọi (`updateResult` lần ghi cuối, hoặc `ghiMiniTest`).
- * ≥ 70% → mọi Case của nhóm tự Hoàn thành (Q5). < 70% → Case để mở; em có dòng (d) ở Xét lại lộ trình (P9a) → QL quyết ở đó (thẻ chờ tự đóng),
- * không thì thẻ Báo QL cho Quản lý như trước (thông báo do `taoYeuCau`). Trả `dat`.
+ * ≥ 70% → mọi Case của nhóm tự Hoàn thành (Q5). < 70% → Case để mở, thẻ Báo QL cho Head (thông báo do `taoYeuCau`; N108 bỏ Xét lại lộ trình). Trả `dat`.
  */
 export function ghiMiniTestTrongTx(conn: any, p: Principal, mt: any, x: { tyLe: number; ngay: string }, mucPa?: string | null): { dat: boolean } {
   const luc = nowIso();
@@ -710,8 +708,6 @@ export function ghiMiniTestTrongTx(conn: any, p: Principal, mt: any, x: { tyLe: 
   if (dat) {
     for (const id of cases) hoanThanhCaseMiniTest(conn, id, p, `Mini Test ${phanTram}% ≥ ${ptNguong}%`, x.ngay, mucPa);
     chotYeuCau(conn, { loai: 'bao_len_mini_test', doiTuongLoai: 'mini_test', doiTuongId: mt.id }, 'tu_dong', { lyDo: 'Mini Test đã đạt' });
-  } else if (coXetLaiMiniTest(mt.student_id, mt.id)) {
-    chotYeuCau(conn, { loai: 'bao_len_mini_test', doiTuongLoai: 'mini_test', doiTuongId: mt.id }, 'tu_dong', { lyDo: 'Chuyển sang Xét lại lộ trình' });
   } else if (cases.length) {
     const lopId = (conn.prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(mt.student_id) as any)?.class_id ?? null;
     /* PR-CT2 (§8): thẻ về GVCN lớp đang học (không có → chủ Case) — PA nhóm đã khép trước lúc này nên `nguoiGiuMotMiniTest` không còn Người dạy (GV-CU-BO-TRO: giữ như cũ). */

@@ -1900,7 +1900,7 @@ await checkAsync('TURSO-1211 (×3) · Học viên & Lớp kem=sos: trang + Đang
 await checkAsync('TD-QUET (×3) · Hồ sơ lớp một GET: mỗi phần trùng JSON GET lẻ (mọi vai, FT + thường), phần lạ → 400', async () => {
   const LE: Record<string, (l: number) => string> = {
     overview: (l) => `/classes/${l}/overview`, roster: (l) => `/classes/${l}/roster`, diemTheoLuot: (l) => `/classes/${l}/diem-theo-luot`,
-    viecCuaToi: (l) => `/classes/${l}/viec-theo-em?chi=toi`, xetLai: (l) => `/classes/${l}/xet-lai`, xoaKetThuc: (l) => `/classes/${l}/xoa-ket-thuc`,
+    viecCuaToi: (l) => `/classes/${l}/viec-theo-em?chi=toi`, xoaKetThuc: (l) => `/classes/${l}/xoa-ket-thuc`,
     cases: (l) => `/cases?classId=${l}`,
   };
   const loi: string[] = [];
