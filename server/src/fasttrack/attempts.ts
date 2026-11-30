@@ -46,7 +46,7 @@ import { lichMtCua } from '../classes/schedule.ts';
 import { moLaiLop } from '../classes/xoaKetThucLop.ts';
 import { sExCuaHv } from '../cham/sExpert.ts';
 import { MT0_THEO_EM_SQL } from './mt0.ts';
-import { fmtBand } from '../../../shared/domain/display.ts';
+import { fmtBand, thoiGianThongBao } from '../../../shared/domain/display.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 
 export type ScoreRow = {
@@ -2043,7 +2043,23 @@ export type ScorePatch = {
   gvCham?: { performerSelf?: boolean; performerUserId?: number | null; performerName?: string | null } | null;
   /** OV-12b: nhóm nguyên nhân (mã `issuesForTopic`, thứ tự chọn) — chỉ giữ khi band của ô dưới kỳ vọng. `null` = bỏ hết. */
   nhomNguyenNhan?: string[] | null;
+  /** Chấm trùng (PTA 30/11): điểm ô lúc người lưu MỞ — [số câu, band, 4 tiêu chí] (`kiemChamTrung`). Không gửi = không kiểm (đường máy). */
+  diemLucMo?: unknown;
 };
+
+/**
+ * CHẤM TRÙNG (PTA 30/11, kiểm kê 1 B1 / Q4 — chống mất dữ liệu): ô GIỜ có điểm do NGƯỜI KHÁC nhập (`entered_by` chỉ có khi ô có giá trị — MT-P09) mà khác điểm
+ * người lưu thấy lúc mở (`lucMo`; lúc mở trống cũng là khác) → không ghi, hỏi MỘT câu (`canXacNhan`): Ghi đè / Giữ điểm. Người lưu là chính người nhập cuối
+ * (lưới chưa tải lại sau lần lưu của mình) → không hỏi. Ghi đè: nhật ký ô (`before` / `after`) có cả hai điểm. FT và lớp thường dùng chung.
+ */
+export function kiemChamTrung(p: Principal, row: any, lucMo: unknown, hienTai: readonly (number | null)[], diem: string, today: string): void {
+  if (lucMo === undefined || !row || row.entered_by == null || row.entered_by === p.userId) return;
+  if (!Array.isArray(lucMo) || lucMo.length !== hienTai.length || lucMo.some((v) => v !== null && typeof v !== 'number')) throw badRequest('Điểm lúc mở không hợp lệ.');
+  if (lucMo.every((v, i) => v === hienTai[i])) return;
+  const ten = (db().prepare('SELECT full_name FROM users WHERE id = ?').get(row.entered_by) as any)?.full_name ?? '—';
+  canXacNhan('Đã chấm bởi {ten} lúc {luc}: {diem} — ghi đè bằng điểm của bạn?', { ten, luc: thoiGianThongBao(row.entered_at, today), diem },
+    'Ghi đè', { khong: 'Giữ điểm', chamTrung: true });
+}
 
 /**
  * OV-12b: nhóm nguyên nhân sẽ lưu (JSON hoặc NULL) — chỉ giữ khi band của ô dưới kỳ vọng. LUAT-NX-MT (chủ SP 22/10, `10` mục 7.2): thiếu nhận xét /
@@ -2383,6 +2399,11 @@ export function saveScore(
     let existing = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?')
       .get(attemptId, skill) as ScoreRow | undefined;
     const before = existing ? { ...existing } : null;
+    /* Chấm trùng: trong giao dịch (đọc ô = ghi ô) — điểm hay "-" đè điểm người khác vừa nhập → hỏi; Giữ = cuộn lại sạch. */
+    if (existing) {
+      kiemChamTrung(p, existing, patch.diemLucMo, [existing.raw_score, existing.band, existing.c1, existing.c2, existing.c3, existing.c4].map((v) => v ?? null),
+        existing.band != null ? fmtBand(existing.band) : String(existing.raw_score ?? '—'), today);
+    }
 
     /*
      * DẤU '-' — một lệnh, không phải một điểm (PR-G). Trả về NGAY, không đụng tới điểm hay bài khác:

@@ -11,7 +11,7 @@ import { laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts'
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { ensurePeriod, ensurePeriods, mondayOf, skillScoreDeadline } from '../platform/week.ts';
-import { chanKhoiPhucThuong, huyCua, moLaiLuotNeuHuy, kckCuaLuot, lichSuCaseCua, lichSuLichCua, lopHienTaiCua, nguoiLamCuaLuot, regularSkillViews, scoreHistoryOf, weekStartOf } from '../fasttrack/attempts.ts';
+import { chanKhoiPhucThuong, huyCua, kiemChamTrung, moLaiLuotNeuHuy, kckCuaLuot, lichSuCaseCua, lichSuLichCua, lopHienTaiCua, nguoiLamCuaLuot, regularSkillViews, scoreHistoryOf, weekStartOf } from '../fasttrack/attempts.ts';
 import { oCuaToi } from '../worklist/scoreDebt.ts';
 import { coNho, nho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu } from '../platform/mocHeThong.ts';
@@ -680,6 +680,8 @@ export function saveRegularScore(
     score?: number | null; total?: number | null; note?: string | null; noShow?: boolean; lyDo?: string | null;
     /** OV-4b: nhận xét của môn (`null`/rỗng = xoá) — lưu riêng, không phải điểm: không đổi điểm, "Nhập bởi", kết quả. */
     nhanXet?: string | null;
+    /** Chấm trùng (PTA 30/11): [điểm, tổng] lúc mở (`kiemChamTrung`). */
+    diemLucMo?: unknown;
   },
   today: string = demoToday(),
 ) {
@@ -739,6 +741,8 @@ export function saveRegularScore(
   let existing = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?')
     .get(attemptId, skill) as any;
   const before = existing ? { ...existing } : null;
+  /* Chấm trùng (PTA 30/11): điểm đè điểm người khác nhập sau lúc mở → hỏi trước (dòng ô đã đọc — 0 câu thêm). "-" lớp thường đi đường riêng (điểm cất, Khôi phục). */
+  if (existing) kiemChamTrung(p, existing, patch.diemLucMo, [existing.raw_score ?? null, existing.raw_total ?? null], `${existing.raw_score ?? '—'}/${existing.raw_total ?? '—'}`, today);
 
   const score = patch.score !== undefined ? patch.score : existing?.raw_score ?? null;
   const total = patch.total !== undefined ? patch.total : existing?.raw_total ?? null;

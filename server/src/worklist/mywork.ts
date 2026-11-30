@@ -1,6 +1,6 @@
 import { nhinNhuQl, phamViXemViec } from './xemViec.ts';
 import { t } from '../../../shared/i18n/index.ts';
-import { ENTRY_SKILLS, HAN_HANG, chenHan, hanTai, quaHan30 } from '../../../shared/domain/index.ts';
+import { ENTRY_SKILLS, HAN_HANG, chenHan, hanKqPaHieuLuc, hanTai, quaHan30 } from '../../../shared/domain/index.ts';
 import { coKhoa, coNho, nho } from '../platform/nguCanhRequest.ts';
 import { COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, tx } from '../db.ts';
@@ -10,7 +10,7 @@ import { lichMtCua } from '../classes/schedule.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { COT_PRINCIPAL, activeAt, bangLop, giuOCu, boVaiBpxl, boVaiCx, can, coQuyenBuocTiepCtx, coVaiCx, editableSkills, isCoreTeacherOf, qlDiem, loadPrincipal, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, principalTuDong, scopeFor, teachesClass, type Principal } from '../permissions.ts';
+import { COT_PRINCIPAL, activeAt, bangLop, lopDayDu, giuOCu, boVaiBpxl, boVaiCx, can, coQuyenBuocTiepCtx, coVaiCx, editableSkills, isCoreTeacherOf, qlDiem, loadPrincipal, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, principalTuDong, scopeFor, teachesClass, type Principal } from '../permissions.ts';
 import { phamViHoSoGv } from '../giaoVien/phamVi.ts';
 import { allProgrammes } from '../normal/regular.ts';
 import { attemptHref, listAttempts } from '../fasttrack/attempts.ts';
@@ -243,6 +243,9 @@ export type WorkGroupKey =
   | 'meeting_xep_lich' | 'meeting_ket_qua'
   /* LPB-0 (N73 ⑥): BPXL "Nhận thông tin · Chuyển lớp / Đổi GV" — một việc mỗi lớp đích còn mở / mỗi lần lưu × lớp; một nút Xác nhận. Bảng `viec_nhan_tin`. */
   | 'nhan_tin';
+
+/** N90 (chủ SP 30/11): bước chặn cả Case — quá hạn > 30 ngày vẫn hiện (N81 không ẩn); Head đã có thẻ Báo QL. */
+const KHONG_AN_30: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'xac_nhan_pa']);
 
 /**
  * Mỗi nhóm có MỘT DÒNG nói rõ nhóm đó nghĩa là gì.
@@ -916,8 +919,19 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
      ghép như việc giao (trùng khoá giữ một; "Tất cả" của CX tính là của tôi qua `giao`). Chỉ khi có grant Lead TVV gán chi nhánh — vai khác: 0 câu. */
   if (!f.boGiao && laLeadTvv(p)) giao.push(...viecLeadTvv(p, f.branchId ?? null).filter((it) => !f.chiNhom || f.chiNhom === NHOM_VIEC_TVV || f.chiNhom.has(it.group)));
   /* N81: việc quá hạn > 30 ngày thôi hiện (hạn tạm dừng — Chờ GV sửa — không quá hạn nên giữ) — MỘT chỗ lọc cho mọi nơi đọc `myWork` (tab, nhóm, chuông, badge, Tổng quan, hồ sơ).
-     Việc CHẤM (`score`: Nhập điểm, Chấm Speaking — dòng gộp nhiều bài, hạn = bài sớm nhất) không lọc ở đây: hàm đêm huỷ từng ô quá hạn (`huyQuaHan30`), bài còn hạn giữ dòng. */
-  const boQua30 = (ds: WorkItem[]) => { if (!f.kemQuaHan30) { const h = demoToday(); for (let i = ds.length - 1; i >= 0; i--) if (ds[i].group !== 'score' && ds[i].urgency === 'overdue' && quaHan30(ds[i].due, h)) ds.splice(i, 1); } };
+     Việc CHẤM (`score`: Nhập điểm, Chấm Speaking — dòng gộp nhiều bài, hạn = bài sớm nhất) của lớp đang chạy không lọc ở đây: hàm đêm huỷ từng ô quá hạn (`huyQuaHan30`),
+     bài còn hạn giữ dòng; lớp KHÔNG còn chạy (hàm đêm không huỷ ô — giữ dữ liệu Cuối khoá) → dòng chấm ẩn như mọi việc (PTA 30/11, dòng = một lớp × một tuần thi).
+     N90: bước chặn cả Case (Mô tả / Xác nhận Case, Xác nhận PA) KHÔNG ẩn; Kết quả PA không ẩn mà sang kỳ kế (`hanKqPaHieuLuc` ở nhánh dựng việc). */
+  const boQua30 = (ds: WorkItem[]) => {
+    if (f.kemQuaHan30) return;
+    const h = demoToday();
+    for (let i = ds.length - 1; i >= 0; i--) {
+      const it = ds[i];
+      if (it.urgency !== 'overdue' || KHONG_AN_30.has(it.group) || !quaHan30(it.due, h)) continue;
+      if (it.group === 'score' && (!it.classId || lopDayDu().get(it.classId)?.status === 'active')) continue;
+      ds.splice(i, 1);
+    }
+  };
   boQua30(giao);
   const chiGiao = () => {
     const dong = dungDong(giao);
@@ -1278,11 +1292,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   });
   /* PR-SO (D2): chọn PA đại diện nhóm SAU phạm vi/quyền — cùng hàm với chỉ số `pa-can-cap-nhat`. */
   for (const iv of daiDienNhomBoTro(duocThay, boKetQuaChoMiniTest(duocThay, today))) {   // OV-11c (CV-4): lần ghi cuối + Mini Test chờ → chỉ dòng Ghi Mini Test
-    const u = urgencyOf(iv.action_due, today);
+    const han = hanKqPaHieuLuc(iv.action_due, today);   // N90: kỳ quá 30 ngày → kỳ kế (việc không biến)
+    const u = urgencyOf(han, today);
     const mine = iv.owner_id === p.userId;
     reviewedCases.add(iv.case_id);
     /* PR-SOS (T22, M-17): PA theo quy chế chạm mốc → "Ghi kết quả cuối" (PA thường không có mốc — Q28-4). */
-    const tuanCuoi = laLanGhiCuoi({ preset: iv.preset === 1, followupDue: iv.followup_due ?? null, actionDue: iv.action_due ?? null, mienPhi: iv.kind === 'bo_tro_mien_phi' }, today);
+    const tuanCuoi = laLanGhiCuoi({ preset: iv.preset === 1, followupDue: iv.followup_due ?? null, actionDue: han, mienPhi: iv.kind === 'bo_tro_mien_phi' }, today);
     const tenPa = tenPaCua(iv);
     items.push({
       key: `action:${iv.id}`, group: 'ghi_ket_qua_pa', urgency: u, paId: iv.id,
@@ -1303,7 +1318,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         : duongHoSoHocVien(iv.eff_student_id, { caseId: iv.case_id, paId: iv.id, viec: 'ghi-ket-qua' }),
       ownerId: iv.owner_id ?? null,
       owner: iv.owner_id ? null : ((iv.performer_name ?? '').trim() || null),
-      mine, due: iv.action_due, statusLabel: 'Chờ kết quả',
+      mine, due: han, statusLabel: 'Chờ kết quả',
       /* OV-13b: Công việc mở ghi nhanh ngay dưới dòng (cùng luật với Case / panel một em). */
       ghiNhanh: ghiNhanhDuoc({ kind: iv.kind, soBuoi: iv.so_buoi ?? null, lanCuoi: tuanCuoi }),
       /* NHAP-KQ-PA: GV đã lưu nháp kỳ này — chip "Có nháp"; việc vẫn chờ, hạn không đổi. */

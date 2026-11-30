@@ -224,18 +224,18 @@ export const TRAN_LUOT_HUY_30 = 50;
 /**
  * N81 (2) (chủ SP 29/11, PTA rà #2349): ô chưa chấm mà MỐC TRỄ (`han` của sổ nghĩa vụ — cùng luật Công việc / Phân tích) đã quá 30 ngày → kỹ năng
  * "Đã huỷ · quá hạn chấm" (`huy_vang = 3`): hết việc / nợ chấm. KHÔNG `refreshOutcome` — huỷ quá hạn không chốt SOS, không đổi Case, không sinh PA / việc /
- * thông báo (P1-3); kết quả lượt tính lại khi có người ghi điểm. Không đụng lớp đã kết thúc / không active (P1-1: Cuối khoá tính đủ môn), không đụng S chấm
- * chéo ("Chấm Speaking", việc không hạn — OV13g). Sổ nghĩa vụ vẫn đếm "Chưa làm" (N81 (3)); GV nhập điểm muộn → `saveScore` đưa kỹ năng về "đã làm bài",
+ * thông báo (P1-3); kết quả lượt tính lại khi có người ghi điểm. Không đụng lớp đã kết thúc / không active (P1-1: Cuối khoá tính đủ môn — PTA 30/11: Công việc
+ * vẫn ẩn dòng chấm > 30 ngày của lớp đó, `myWork`). S chấm chéo cũng huỷ như mọi bài (PTA 30/11, N81 "kể cả chấm" — trước đây bỏ qua → tab Chấm Speaking đỏ
+ * mãi). Sổ nghĩa vụ vẫn đếm "Chưa làm" (N81 (3)); GV nhập điểm muộn → `saveScore` đưa kỹ năng về "đã làm bài",
  * cờ huỷ hết (N81 (5)). Chạy mỗi đêm ở hàm `doi-chieu-so`; mỗi lượt một giao dịch, tối đa `TRAN_LUOT_HUY_30` lượt / đêm. Trả số kỹ năng huỷ.
  * ponytail: Writing chỉ chấm một task vẫn huỷ cả Writing (kỹ năng là đơn vị huỷ, như Huỷ điểm) — PTA báo chủ SP.
  */
 export function huyQuaHan30(homNay = demoToday(), tran = TRAN_LUOT_HUY_30): number {
   const conn = db();
   const moc = addDays(homNay, -36);   // mốc trễ ≥ Chủ nhật tuần thi → tuần thi trước homNay − 36
-  /* Tập cha: lượt lớp đang mở còn ô chờ (không huỷ / vắng, không S chấm chéo) có tuần thi trước mốc — `idx_attempt_o_cho`. */
+  /* Tập cha: lượt lớp đang mở còn ô chờ (không huỷ / vắng; kể cả S chấm chéo — PTA 30/11) có tuần thi trước mốc — `idx_attempt_o_cho`. */
   const ung = (conn.prepare(`SELECT DISTINCT a.id FROM assessment_attempts a JOIN classes c ON c.id = a.class_id AND c.status = 'active'
       JOIN attempt_skills k ON k.attempt_id = a.id AND k.required = 1 AND k.sit_status NOT IN ('cancelled', 'absent')
-        AND NOT (COALESCE(a.kind, 'mock') IN ('mock', 'mt0') AND k.skill = 'speaking')
       JOIN report_periods rp ON rp.id = k.planned_period_id AND rp.week_start < ?
      WHERE a.status != 'cancelled' AND a.o_cho_tu < ? ORDER BY a.id`).all(moc, moc) as any[]).map((r) => r.id as number);
   let n = 0, luot = 0;
@@ -244,7 +244,7 @@ export function huyQuaHan30(homNay = demoToday(), tran = TRAN_LUOT_HUY_30): numb
     const bai = tinhBaiNhieu(lo);
     const huy = new Map<number, Set<string>>();
     for (const [id, ds] of bai) {
-      const kn = new Set(ds.filter((d) => !d.xongLuc && !d.khongTinh && !d.sCheo && quaHan30(d.han, homNay)).map((d) => d.kieu));
+      const kn = new Set(ds.filter((d) => !d.xongLuc && !d.khongTinh && quaHan30(d.han, homNay)).map((d) => d.kieu));
       if (kn.size) huy.set(id, kn);
     }
     if (!huy.size) continue;

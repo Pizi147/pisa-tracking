@@ -100,7 +100,15 @@ export type SavePatch = {
   gvCham?: ReturnType<typeof gvChamPayload>;
   /** OV-12b: nhóm nguyên nhân (mã, thứ tự chọn) — ô MT dưới kỳ vọng. */
   nhomNguyenNhan?: string[];
+  /** Chấm trùng (PTA 30/11): điểm ô lúc mở hộp (`diemLucMoCua`) — máy chủ hỏi khi người khác vừa nhập điểm khác. */
+  diemLucMo?: (number | null)[];
 };
+
+/** Chấm trùng: "điểm lúc mở" của ô FT — cùng thứ tự máy chủ so (`kiemChamTrung`): [số câu, band, 4 tiêu chí]. */
+export const diemLucMoCua = (c: Pick<Cell, 'rawScore' | 'band' | 'criteria'>): (number | null)[] =>
+  [c.rawScore, c.band, ...[0, 1, 2, 3].map((i) => c.criteria[i] ?? null)];
+/** Người dùng bấm "Giữ điểm" ở câu hỏi chấm trùng (409 `chamTrung`, đã đóng hộp hỏi). */
+export const laGiuDiem = (e: any): boolean => !!e?.huy && !!e?.details?.chamTrung;
 
 /** Tuỳ chọn của một lần lưu. `nem` = ném lỗi ra cho nơi gọi (hộp lý do hiện câu lỗi ngay tại ô) thay vì chỉ toast. */
 /** `xoaDiem` (NHAP-DIEM-b): lần lưu này xoá một điểm đã có (ô trống + Lưu) — nơi lưu báo kèm Hoàn tác (= Khôi phục bản cất). */
@@ -188,6 +196,8 @@ export function useSaveScore(attemptId: number, onSaved?: () => void, tenHv?: st
       onSaved?.();
       return true;
     } catch (e: any) {
+      /* Chấm trùng: "Giữ điểm" — không phải lỗi, không "Lưu lại"; tải lại để ô hiện điểm người kia vừa nhập. */
+      if (laGiuDiem(e)) { tt.bo(skill); ['/attempts', '/my-work'].forEach(invalidate); onSaved?.(); if (opts.nem) throw e; return false; }
       /*
        * Hộp lý do đang mở thì câu lỗi hiện ngay trong hộp — không toast, không bật "Lưu lại" ở ô (người dùng sửa ngay
        * trong hộp; Huỷ là bỏ, không còn gì để thử lại).
@@ -411,7 +421,8 @@ export function ODiemThuong({
   };
   tongCot: number | null;
   canEdit: boolean;
-  onSave: (patch: { score: number | null; total: number | null; lyDo?: string }, opts?: SaveOpts) => Promise<boolean>;
+  /** `diemLucMo` (chấm trùng, PTA 30/11): [điểm, tổng] của ô trước lần sửa này — máy chủ hỏi khi người khác vừa nhập khác. */
+  onSave: (patch: { score: number | null; total: number | null; lyDo?: string; diemLucMo?: (number | null)[] }, opts?: SaveOpts) => Promise<boolean>;
   /** `hoanTac`: lệnh gỡ "-" ĐI QUA Ô (để ô bỏ "-" ngay khi lưới chưa tải lại) — nơi gọi dùng cho nút Hoàn tác của toast (#1418). */
   onDau: (bat: boolean, hoanTac?: () => void) => Promise<boolean>;
   inputRef?: (el: HTMLInputElement | null) => void;
@@ -516,7 +527,7 @@ export function ODiemThuong({
     const total = tt === '' ? null : Number(tt);
     setCanhBao(null);
     if (score === cell.diem && total === cell.tong) { setDirty(false); return; }
-    return gui(() => onSave({ score, total }, score === null && cell.diem !== null ? { xoaDiem: true } : undefined));
+    return gui(() => onSave({ score, total, diemLucMo: [cell.diem, cell.tong] }, score === null && cell.diem !== null ? { xoaDiem: true } : undefined));
   };
   const huy = () => { setDiem(diemDaLuu()); setTong(tongDaLuu()); setDirty(false); setCanhBao(null); goDiem.current = false; };
 

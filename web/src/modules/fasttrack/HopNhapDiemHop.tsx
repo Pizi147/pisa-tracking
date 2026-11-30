@@ -20,7 +20,7 @@ import { useBaoHopLyDoMo } from '../../ui/SaveState.tsx';
 import { cungGvCham, gvChamPayload, gvChamThanhChon } from '../cham/GvCham.tsx';
 import { ChonNhom, viDuNhanXet } from './NhanXet.tsx';
 import {
-  bandBanDau, chanDau, coDiemChinhThuc, type SavePatch} from './ScoreEntry.tsx';
+  bandBanDau, chanDau, coDiemChinhThuc, diemLucMoCua, laGiuDiem, type SavePatch} from './ScoreEntry.tsx';
 import { t } from '@shared/i18n/index.ts';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { khoRoiNhap } from '../../ui/chanRoiNhap.tsx';
@@ -39,6 +39,8 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const laS = cell.skill === 'speaking';
   const laW = cell.skill === 'writing1' || cell.skill === 'writing2';
   const tc = tieuChiNganCua(cell.skill) ?? [];
+  /* Chấm trùng (PTA 30/11): điểm ô LÚC MỞ hộp — máy chủ so với điểm hiện tại, người khác vừa nhập khác → hỏi Ghi đè / Giữ điểm. */
+  const [diemLucMo] = useState(() => diemLucMoCua(cell));
 
   const [t0] = useState(() => {
     if (vang) return '';
@@ -147,12 +149,13 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     setDangLuu(nut); setLoi(null);
     try {
       for (const l of lenh) {
-        const r = await onSave(l, { nem: true });
+        const r = await onSave({ ...l, diemLucMo }, { nem: true });
         /* Lệnh cùng ô đang chạy (Lưu lại ở ô + Enter): không phải lỗi — nói rõ, chữ giữ, bấm lại sau. */
         if (r === 'trung') { setLoi({ cau: t('Ô này đang lưu — chờ một chút rồi bấm lại.'), o: null }); return; }
         if (!r) throw new Error(t('Không lưu được — thử lại.'));
       }
     } catch (e: any) {
+      if (laGiuDiem(e)) { onDong(); return; }   // chấm trùng: giữ điểm người kia — đóng hộp, ô tải lại
       setLoi({ cau: e?.message ?? t('Không lưu được — thử lại.'), o: null });
       return;
     } finally {

@@ -26,6 +26,18 @@ const daysBetweenIso = (from: string, to: string): number =>
 export const NGAY_QUA_HAN_BO = 30;
 export const quaHan30 = (han: string | null | undefined, homNay: string): boolean => !!han && daysBetweenIso(han, homNay) > NGAY_QUA_HAN_BO;
 
+/**
+ * N90 (chủ SP 30/11): kỳ Kết quả PA quá hạn > 30 ngày → kỳ đó "không ghi" và việc SANG KỲ KẾ (hạn + 14 ngày, lặp tới kỳ chưa quá 30 ngày) — việc không biến
+ * khỏi Công việc (N81 không ẩn). Tính lúc đọc, không ghi DB: Phân tích vẫn đếm mỗi kỳ bỏ là một nghĩa vụ thiếu (`obligations` từ `action_due`); GV ghi thì
+ * `hanKeSauGhi` khép mọi kỳ đã qua như cũ. `han` null → null.
+ */
+export function hanKqPaHieuLuc(han: string | null | undefined, homNay: string): string | null {
+  if (!han) return null;
+  let h = han.slice(0, 10);
+  while (quaHan30(h, homNay)) h = addDaysIso(h, 14);
+  return h;
+}
+
 // ====================================================================== Hỗ trợ học viên — lọc nhanh
 
 /** Bốn câu hỏi về hạn (đặc tả §3.4, thắng thiết kế §18.4 cũ — xem "Mâu thuẫn nguồn ↔ mã thật" #5). */
