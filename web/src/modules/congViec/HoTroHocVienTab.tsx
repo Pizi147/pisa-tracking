@@ -742,7 +742,7 @@ export function HoTroHocVienTab() {
         {/* CV-TAB b (mockup a2): QL xem một GV dạy cả chi nhánh khác — việc ở đó do QL chi nhánh đó theo dõi, không hiện ở đây (máy chủ `cnAn`). */}
         {xemMotGv && !!data?.cnAn?.length && (
           <p className="m-0 text-[13px] text-faint" role="note">
-            {t('{gv} dạy cả {cn} — việc ở đó do Head {cn} theo dõi, không hiện ở đây.', { gv: (tenGvChon ?? '').trim().split(/\s+/).pop() ?? '', cn: data.cnAn.join(', ') })}
+            {t('{gv} dạy cả {cn} — việc ở đó Head {cn} theo dõi.', { gv: (tenGvChon ?? '').trim().split(/\s+/).pop() ?? '', cn: data.cnAn.join(', ') })}
           </p>
         )}
         {tab === 'duyet' && <div ref={setKhuLocDuyet} />}

@@ -31,7 +31,7 @@ export const EN_UI_CV_TVV = {
   'Ghi chú kết quả': 'Result note',
   'Gọi {ten} {sdt}': 'Call {ten} {sdt}',
   'HV của tôi ›': 'My students ›',
-  'Lần báo PH của bạn vẫn giữ trong lịch sử. Bạn không cần làm gì.': 'Your parent call stays in the history. Nothing to do.',
+  'Đã giữ ở lịch sử · không cần làm gì.': 'Kept in history · nothing to do.',
   'Lịch sử ({n})': 'History ({n})',
   'Nội dung GVCN': 'Core teacher note',
   'Chưa chốt bước tiếp': 'Next step pending',
