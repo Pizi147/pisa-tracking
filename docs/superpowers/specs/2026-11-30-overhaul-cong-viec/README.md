@@ -1,6 +1,7 @@
 # Overhaul Công việc + rà toàn web (30/11/2026)
 
 - `00-de-bai-chu-sp.md` — đề bài chủ SP (nguyên văn).
+- `01-prompt-ui-fable.md` — đề bài session UI/UX (Fable): mockup `thiet-ke/v30/`.
 - Luật chốt: `plan.md` mục 1.6 dòng N84–N89. Kế hoạch + ai đang làm gì: `plan.md` mục 4 khối "30/11 — OVERHAUL CÔNG VIỆC".
 - Kiểm kê đầu việc (PTA, đọc mã): `kiem-ke-1-cham-test-case.md` · `kiem-ke-2-y-thuc-phoi-hop-hop.md` · `kiem-ke-3-bcph-lo-trinh-van-hanh.md`.
 - Đo compute: `do-compute.md` (session `do-compute`). Rà luồng trên demo: `ra-luong.md` (session `ra-luong`).

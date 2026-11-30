@@ -123,8 +123,10 @@ export const PHIEU_BAN_GIAO_MO_SQL = (l: string) => `${l}.trang_thai != 'huy' AN
  * MỘT hàm cho panel Bàn giao, việc Bàn giao (Công việc, chip hồ sơ GV) và các dải hồ sơ lớp — cùng một số ở mọi nơi.
  */
 export const tuanDotBanGiao = (tuan: string): string => mondayOfDate(tuan);
-export function dotBanGiao<T extends { id: number; tuan_bat_dau: string; xac_nhan_luc?: string | null }>(ds: readonly T[], chon?: number | null): T[] {
-  const mo = new Set(ds.filter((l) => !l.xac_nhan_luc).map((l) => tuanDotBanGiao(l.tuan_bat_dau)));
+/** N80 (chủ SP 28/11): `conViec` = lệnh còn việc của người xem — mặc định "chưa xác nhận" (GVCN); GVBM: còn môn mình chưa ghi (GVCN xác nhận không thay phần GVBM). */
+export function dotBanGiao<T extends { id: number; tuan_bat_dau: string; xac_nhan_luc?: string | null }>(ds: readonly T[], chon?: number | null,
+  conViec: (l: T) => boolean = (l) => !l.xac_nhan_luc): T[] {
+  const mo = new Set(ds.filter(conViec).map((l) => tuanDotBanGiao(l.tuan_bat_dau)));
   const lc = chon ? ds.find((l) => l.id === chon) : undefined;
   if (lc) mo.add(tuanDotBanGiao(lc.tuan_bat_dau));
   const moiNhat = ds.map((l) => tuanDotBanGiao(l.tuan_bat_dau)).sort().at(-1);
