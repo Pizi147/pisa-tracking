@@ -398,6 +398,8 @@ function hanhDong(a, b, e) {
     'dat-cn': () => { S.cn = b.dataset.k; try { localStorage.setItem('v30-cnk', '1'); } catch (x) {} ve(); },
     'doi-theo': () => moNoi(b, Object.keys(NG).filter((k) => k !== v.giu).map((k) => `<button type="button" role="menuitemcheckbox" aria-checked="${theoCua(v).includes(k)}" data-a="chon-theo" data-k="${k}">${ten(k)}<small>${NG[k].vai}</small></button>`).join(''), 'menu'),
     'chon-theo': () => { const ds = theoCua(v); const k = b.dataset.k; v._theo = ds.includes(k) ? ds.filter((x) => x !== k) : [...ds, k]; b.setAttribute('aria-checked', v._theo.includes(k)); if (noiNeo) noiNeo.innerHTML = nhanTheo(v._theo); },
+    'ghi-nhanh': () => { const ds = [...pn.querySelectorAll('[data-chon-hv]:checked')].map((x) => x.dataset.chonHv); if (!ds.length) return baoToast('Tick ít nhất một HV'); moNoi(b, `<b class="hc-ten">Ghi cùng kết quả · ${ds.length} HV</b>${tr('Tiến triển', doan(TIEN, -1), { bb: 1 })}<span class="o lon"><textarea placeholder="Nhận xét chung (sửa riêng từng HV sau)" aria-label="Nhận xét chung"></textarea></span><div class="hc-chan"><span class="dim">Quyết định: Giữ nguyên</span><button type="button" class="nut nut-chinh" data-a="ghi-nhanh-luu" data-ds="${ds.join('|')}">Lưu · ${ds.length} HV</button></div>`, 'menu hop-cham hop-nhanh'); },
+    'ghi-nhanh-luu': () => { if (!$('#noi .doan .on')) return $('#noi .truong').classList.add('thieu'); const ds = b.dataset.ds.split('|'); const s0 = new Set(DA_HV[v.id] || []); DA_HV[v.id] = new Set([...s0, ...ds]); const hvs = mang(v); const con = hvs.filter((h) => !(v.daHv || []).includes(h) && !DA_HV[v.id].has(h)); if (!con.length) XONG.add(v.id); else S.hv = con[0]; dongNoi(); baoToast(`✓ Đã lưu kết quả · ${ds.length} HV`, 'Hoàn tác', () => { DA_HV[v.id] = s0; XONG.delete(v.id); ve(); }); ve(); },
     'hv-case': () => { S.hv = b.dataset.hv; ve(); },
     'dung-nx': () => { const o = pn.querySelector('[data-nhap="mt"]'); o.value = pn.querySelector('[data-nx-cheo]').textContent; ghiNhap('mt', o.value); o.focus(); },
     'buoc-case': () => { const hvs = mang(v); const hv = pn.querySelector('.ds-hv [aria-current="true"]').dataset.hv; (DA_HV[v.id] = DA_HV[v.id] || new Set()).add(hv); const con = hvs.filter((h) => !(v.daHv || []).includes(h) && !DA_HV[v.id].has(h)); if (!con.length) { XONG.add(v.id); baoToast(`✓ ${tenViec(v)} · đủ ${hvs.length} HV`, 'Hoàn tác', () => { XONG.delete(v.id); DA_HV[v.id].delete(hv); ve(); }); } else { S.hv = con[0]; baoToast(`✓ Đã lưu · ${hv}`, 'Hoàn tác', () => { DA_HV[v.id].delete(hv); S.hv = hv; ve(); }); } delete NHAP[v.id]; ve(); },
@@ -417,7 +419,7 @@ function hanhDong(a, b, e) {
       setTimeout(() => { XONG.add(v.id); delete NHAP[v.id]; S.tt = null; baoToast(`✓ ${tenViec(v)} · đã lưu`, 'Hoàn tác', () => { XONG.delete(v.id); ve(); }); ve(); }, 600);
     },
   };
-  const trongMenu = b.closest('#noi.menu') && !['luu-han', 'chon-nguoi', 'chon-theo'].includes(a);
+  const trongMenu = b.closest('#noi.menu') && !['luu-han', 'chon-nguoi', 'chon-theo', 'ghi-nhanh-luu'].includes(a);
   if (A[a]) A[a]();
   if (trongMenu) dongNoi();
 }

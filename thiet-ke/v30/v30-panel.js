@@ -172,10 +172,11 @@ const PN = {
     const tabs = khac.length > 1 ? `<div class="kn-tabs" role="tablist" aria-label="Case của ${hv}">${khac.map((x) => `<button type="button" role="tab" aria-selected="${x.id === v.id}" data-mo-case="${x.id}"><b>${x.kn}</b><span>${x.m}</span></button>`).join('')}</div>` : '';
     const than = tabs + thanCase(v, hv, lo, da(hv));
     const con = hvs.filter((h) => !da(h)).length;
-    const ds = lo ? `<div class="ds-hv" role="listbox" aria-label="Chọn HV"><div class="dau">HV · ${hvs.length}</div>${hvs.map((h) => `<button type="button" role="option" aria-selected="${h === hv}" aria-current="${h === hv}" data-a="hv-case" data-hv="${h}">${h}${da(h) ? dauXong() : ''}</button>`).join('')}</div>` : '';
+    const nhanh = lo && v.buoc === 'ket-qua' && !RO && con > 1; /* đường nhanh: tick nhiều HV → ghi cùng Tiến triển một lần */
+    const ds = lo ? `<div class="ds-hv" role="listbox" aria-label="Chọn HV"><div class="dau">HV · ${hvs.length}</div>${hvs.map((h) => `${nhanh && !da(h) ? `<span class="hv-chon"><input type="checkbox" class="tick" data-chon-hv="${h}" checked aria-label="Chọn ${h} để ghi nhanh">` : ''}<button type="button" role="option" aria-selected="${h === hv}" aria-current="${h === hv}" data-a="hv-case" data-hv="${h}">${h}${da(h) ? dauXong() : ''}</button>${nhanh && !da(h) ? '</span>' : ''}`).join('')}</div>` : '';
     return { tieu: lo ? `${v.m} · ${hvs.length} HV` : `Case ${v.kn} · ${hv}`, ct: `${lo ? v.kn + ' · ' : ''}${v.nguon || v.ct.split(' · ').slice(0, 2).reverse().join(' · ')}${v.sos ? ' · SOS ' + v.sos : ''}`,
       than: (loi ? bao('loi', `Lưu được 2 / ${hvs.length} HV`, `${hvs.length - 2} HV chưa lưu vì mất kết nối. Phần đã lưu giữ nguyên.`) : '') + (lo ? `<div class="hai-cot">${ds}<div class="khoi" style="display:grid;gap:14px">${than}</div></div>` : than),
-      phu: lo && v.buoc === 'xn-pa' && con ? `<button type="button" class="nut" data-a="ca-lo">${loi ? 'Thử lại' : 'Xác nhận cả'} · ${con} HV</button>` : '',
+      phu: nhanh ? `<button type="button" class="nut" data-a="ghi-nhanh" aria-haspopup="dialog" aria-expanded="false">Ghi nhanh HV đã tick</button>` : lo && v.buoc === 'xn-pa' && con ? `<button type="button" class="nut" data-a="ca-lo">${loi ? 'Thử lại' : 'Xác nhận cả'} · ${con} HV</button>` : '',
       luu: lo ? `<span class="luu" data-luu>còn <b class="so">${con}</b> / ${hvs.length} HV</span>` : undefined,
       i: 'Một Case đi một tuyến: Case → Phương án → Kết quả PA → Hoàn thành. Phần đã làm bấm vào là sửa.' };
   },

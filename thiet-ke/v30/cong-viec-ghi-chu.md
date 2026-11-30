@@ -358,3 +358,12 @@ Chủ SP: sáu mục rời (Mô tả Case · Xác nhận Case · Thêm PA · Xá
 **[Chưa vẽ]** lưới ghi kết quả nhiều PA một lượt đang có trên web (`LuoiKetQuaPa`) — mockup dùng danh sách HV + thân Case cho đồng bộ; nếu cần giữ lưới thì thêm sau. Bảng mục 3 chưa sinh lại theo ba mục mới.
 
 **PTA 01/12 (chủ SP đồng ý) — việc `ky_vong_dau_ra`:** đổi tên "Xét kỳ vọng sau lên FT"; mở panel tại chỗ (mục lục d27a) thay dòng "›" đổi trang — XM-16 phần Kỳ vọng hết. Panel: bảng cả lớp cũ, điểm MT0 L R W S + Overall, máy điền Đạt / Không đạt; Không đạt → Trung tâm (nút ghi số Case sẽ tạo) / Học viên (ghi phương án, không Case); thiếu điểm → Chờ MT0; MỘT lần lưu; giữ nút luồng (N105). ⓘ: Đạt MT0 ≥ 4.0 (FOU, BE) / ≥ 4.5 (ELE).
+
+**PTA 01/12 (N106, N107, PR #2394):** Mini Test chỉ ở PA Bổ trợ miễn phí — mockup đúng. Lưới `LuoiKetQuaPa` thay bằng danh sách HV + thân Case, GIỮ đường nhanh (mục lục d5c): tick nhiều HV → "Ghi nhanh HV đã tick" → một Tiến triển cho cả nhóm, quyết định Giữ nguyên.
+
+| Thao tác | TRƯỚC (web) | SAU (mockup) |
+|---|---|---|
+| Ghi kết quả kỳ cho nhiều PA cùng lớp | lưới, mỗi dòng một PA, lưu từng dòng | danh sách HV + thân Case (thấy Case, PA, kỳ trước); hoặc tick nhiều HV → Ghi nhanh một lần |
+| Kết quả cuối / Mini Test / PA đếm buổi | "Mở đầy đủ" từ lưới | mở thẳng thân Case của HV đó |
+
+**[XM]** hộp Ghi nhanh có ô "Nhận xét chung" — luật bắt nhận xét 8–200 cho từng kết quả; cần PTA chốt: dùng chung một nhận xét hay bắt ghi riêng sau.

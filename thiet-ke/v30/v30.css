@@ -695,3 +695,12 @@ details.gap[open] > summary .chev { transform:rotate(-90deg); }
 .kv-hq { flex:1 1 220px; font-size:var(--c13); color:var(--text-dim); } .kv-hq .o { width:100%; }
 .dt .kv { grid-template-columns:minmax(0,1fr) max-content; }
 .dt .kv-h.dau { display:none; } .dt .kv-kl, .dt .kv-diem { grid-column:1 / -1; justify-self:start; }
+
+/* lô Kết quả PA: ô tick trước tên HV + hộp Ghi nhanh */
+.ds-hv .hv-chon { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:center; border-top:1px solid var(--line); }
+.ds-hv .hv-chon > .tick { margin:0 0 0 12px; }
+.ds-hv .hv-chon > button { border-top:0; }
+#noi.hop-nhanh { width:min(520px, calc(100% - 16px)); }
+#noi.hop-nhanh .doan { flex-wrap:wrap; }
+#noi.hop-nhanh .doan button { width:auto; }
+#noi .truong.thieu .lb { color:var(--bad); }
