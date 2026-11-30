@@ -260,13 +260,16 @@ export function huyQuaHan30(homNay = demoToday(), tran = TRAN_LUOT_HUY_30): numb
       const kn = new Set([...kns].map((k) => (isRatio(a) ? k : assessedSkillOf(k))));
       const rows = dong.filter((r) => r.attempt_id === id && kn.has(r.skill) && r.required && r.sit_status !== 'cancelled' && r.sit_status !== 'absent');
       if (!rows.length) continue;
-      tx(() => {
-        for (const row of rows) {
-          rutDeNghiDoi(id, row.skill);
-          huyVangNoi(conn, null, a, row, row.absence_move_count, 'Quá hạn chấm > 30 ngày', true);
-        }
-      });
-      n += rows.length; luot += 1;
+      /* Một lượt lỗi không chặn các lượt sau — ghi log, đêm sau thử lại. */
+      try {
+        tx(() => {
+          for (const row of rows) {
+            rutDeNghiDoi(id, row.skill);
+            huyVangNoi(conn, null, a, row, row.absence_move_count, 'Quá hạn chấm > 30 ngày', true);
+          }
+        });
+        n += rows.length; luot += 1;
+      } catch (e) { console.error(`[huy-qua-han-30] lượt ${id} lỗi`, e); }
     }
   }
   return n;

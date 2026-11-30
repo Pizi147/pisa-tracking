@@ -170,6 +170,12 @@ export async function runPrQuaHan30Tests(t: YThucTestKit) {
     assert(absence.huyQuaHan30(HN) >= 1 && ky(aid, 'listening').huy_vang === 3, 'đã huỷ L');
     const sau = dem0();
     assert(JSON.stringify(truoc) === JSON.stringify(sau), `không đổi Case / PA / việc / thông báo / kết quả lượt: ${JSON.stringify([truoc, sau])}`);
+    xoaNho();
+    const kq = attempts.resultOf(one('SELECT * FROM assessment_attempts WHERE id = ?', aid));
+    assert(kq.chot === false, `lượt chỉ thiếu ô huỷ quá hạn: vẫn tạm (chot = false): ${JSON.stringify(kq.chot)}`);
+    attempts.refreshOutcome(QL, aid);   // lần refresh kế tiếp (người khác thao tác) cũng không chốt
+    const sau2 = dem0();
+    assert(JSON.stringify(truoc) === JSON.stringify(sau2), `refreshOutcome sau đó không đổi: ${JSON.stringify([truoc, sau2])}`);
   }));
 
   check('QH-8 · Writing chấm dở (W1 có điểm, W2 quá hạn) → huỷ cả Writing, điểm W1 giữ (ponytail)', () => thu(() => {
