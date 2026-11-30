@@ -652,7 +652,11 @@ api.get('/my-work', requireAuth, wrap((req) => {
 
   if (nguoi === 'tat-ca') {
     if (!phamViXemViec(p)) throw forbidden('Bạn chỉ xem được việc của mình.');
-    return nheMyWork(myWork(p, { branchId, nguoi: 'tat-ca', tachCuaToi: true }));   // SUA-LOI-CV: web lọc Của tôi tại máy — có việc Chấm Speaking
+    /* TOC-PUT #1b (chủ SP 30/11, giảm compute): `cuaToi=<chi nhánh | 0>` — kèm CHÍNH "Của tôi" (`viecCuaToi`, như Tổng quan TQ-QT-NHE A2) trong CÙNG request:
+       trang Công việc của QL tải lại "Tất cả" thì badge / chuông / "Của tôi" có luôn bản mới (bộ nhớ request dùng chung), khỏi GET `/my-work` thứ hai. */
+    const cuaToiCn = qStr(req, 'cuaToi');
+    const cuaToi = cuaToiCn === undefined ? {} : { cuaToi: viecCuaToi(p, Number(cuaToiCn) || null) };
+    return { ...nheMyWork(myWork(p, { branchId, nguoi: 'tat-ca', tachCuaToi: true })), ...cuaToi };   // SUA-LOI-CV: web lọc Của tôi tại máy — có việc Chấm Speaking
   }
   if (typeof nguoi === 'number') return nheMyWork(viecCuaNguoi(p, nguoi, branchId));
 
@@ -1141,7 +1145,7 @@ api.put('/attempts/:id/scores/:skill', requireAuth, wrap((req) => {
     nhomNguyenNhan: b.nhomNguyenNhan,
     /* Chấm trùng (PTA 30/11): điểm ô lúc mở — `saveScore` kiểm kiểu, khác điểm người khác vừa nhập → hỏi. */
     diemLucMo: b.diemLucMo,
-  });
+  }, undefined, { hang: qInt(req, 'hang') ?? null });   // TOC-PUT: `?hang=<lớp của lưới>` → trả kèm hàng lưới vừa lưu
 }));
 
 /** LG-5c: "GV chấm S" đầu cột lưới FT — người xem × lớp × đợt, nhớ ở máy chủ (`gv: null` = xoá về mặc định). */
@@ -2069,7 +2073,7 @@ api.put('/regular/attempts/:id/scores/:skill', requireAuth, wrap((req) => {
     score: b.score, total: b.total, note: b.note, lyDo: b.lyDo, nhanXet: b.nhanXet,
     noShow: b.noShow === true ? true : b.noShow === false ? false : undefined,
     diemLucMo: b.diemLucMo,   // chấm trùng (PTA 30/11): [điểm, tổng] lúc mở
-  });
+  }, undefined, { hang: qInt(req, 'hang') ?? null });   // TOC-PUT: `?hang=<lớp của lưới>` → trả kèm hàng lưới vừa lưu
 }));
 
 /** Danh sách chương trình học đang dùng. */

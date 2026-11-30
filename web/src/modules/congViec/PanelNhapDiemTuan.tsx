@@ -43,7 +43,8 @@ export function PanelNhapDiemTuan({ it, tuMo, onDong, onDaLam, onTiep }: { it: W
   const motLop = lop.length === 1;
   /* Mockup K2 dòng 2 "MB FT 104 · MT1 · W3 SEP · còn 4 / 10 bài": cùng URL lưới `LuoiNhung` đang đọc (`useApi` gộp GET đang bay / vừa xem) → 0 request thêm.
      Bài = ô kỹ năng của việc ở tuần thi này, sửa được; còn = `conThieuFt`. MT ghi khi cả lớp cùng một lượt. */
-  const dsLop = useApi<Cham>(motLop && lop[0].classId ? duongCham(lop[0].classId, { periodId: lop[0].periodId ?? null, kind: lop[0].kind ?? null }) : null, [motLop]).data;
+  /* TOC-PUT #7: chỉ NGHE bản của lưới (`chiNghe`) — lưới thay hàng vừa lưu tại chỗ thì số đếm theo, không tự tải lại cả lưới sau mỗi ô. */
+  const dsLop = useApi<Cham>(motLop && lop[0].classId ? duongCham(lop[0].classId, { periodId: lop[0].periodId ?? null, kind: lop[0].kind ?? null }) : null, [motLop], { chiNghe: true }).data;
   const demBai = useMemo(() => {
     const x = lop[0]; const kns = x.kns ?? (x.kn ? [x.kn] : null);
     if (!dsLop?.ft || !it.tuanThi) return null;

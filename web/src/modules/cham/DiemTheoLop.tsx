@@ -147,7 +147,9 @@ export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congR
 
   const b = bang.data;
   /* Lưu xong một ô: tải lại bảng này + báo trang cha (Test › Điểm theo lớp gộp tải lại danh sách lớp). */
-  const daLuuO = () => { bang.reload(); onDaLuu?.(); };
+  /* TOC-PUT #7: `daThay` = hàng vừa lưu đã thay bằng bản máy chủ trả (`thayDuLieu`) — khỏi tải lại bảng. */
+  const daLuuO = (daThay?: boolean) => { if (!daThay) bang.reload(); onDaLuu?.(); };
+  const thayBang = bang.setData;
   const chiAttempt = useMemo(() => {
     if (!chiOTrong || !b) return null;
     const ids = b.ft
@@ -254,7 +256,7 @@ export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congR
                     <BaoDangLuuContext.Provider value={baoLuu}>
                       <DongThiContext.Provider value>
                         <OHaiTang.Provider value>
-                        <LuoiChamLop data={b} kind={null} onReload={daLuuO} gon
+                        <LuoiChamLop data={b} kind={null} onReload={daLuuO} thayDuLieu={(f) => thayBang((d) => f(d!), true)} gon
                           chiAttempt={chiAttempt} hangMo={hangMo} anNutTao chiCot={mon ? [mon] : null} nutCaLop={false} onMotKyNang={setMotKyNang}
                           datConTro={!!yeuCau} lanCuon={yeuCau?.seq} />
                         </OHaiTang.Provider>

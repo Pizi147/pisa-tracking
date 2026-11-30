@@ -2366,9 +2366,12 @@ export const TRAN_GHI_LO = {
    * chưa có điểm MB FT 101 + lượt lớp thường), trước → sau: R 96 → 91 · L 94 → 88 · W1 73 → 68 · S 104 → 96 (222 dòng) · W2 chốt lượt 230 → 186 (331 → 231 dòng) ·
    * thường L 61 → 54 · R 61 → 54 · W 84 → 69 · S 96 → 79 (183 → 113 dòng). Bản chép 12/11 (GV thật): R 80 → 76 · L 63 → 57 · W2 183 → 150 · thường 57–65 → 50–56.
    */
-  luuDiemFt: 106, luuDiemFtDong: 289,
-  luuDiemFtChotLuot: 197, luuDiemFtChotLuotDong: 301,   // VAI-0 (N76b) +1: chốt lượt sinh việc TVV → một câu đọc chốt Lead TVV (`chotLeadBaoPh`; bộ đo có Lead TVV MB)
-  luuDiemThuong: 89, luuDiemThuongDong: 147,
+  /* TOC-PUT (chủ SP 30/11, giảm compute): request ghi dùng lại bảng tham chiếu / điểm / lịch kỹ năng đã nhớ (`chuaGhiBang`, `nhoTheoBang`, `nhoTheoId` theo bảng) —
+     đo seed KÈM hàng lưới (`?hang=`, web khỏi tải lại lưới), trước → sau: R 91 → 76 · L 88 → 74 · W1 68 → 56 · S 96 → 81 (106 dòng) · W2 chốt lượt 186 → 172 (161 dòng) ·
+     thường L 54 → 48 · R 54 → 48 · W 69 → 67 · S 79 → 76 (96 dòng). Trần đo + 10, dòng ⌈đo × 1,3⌉. */
+  luuDiemFt: 91, luuDiemFtDong: 138,
+  luuDiemFtChotLuot: 182, luuDiemFtChotLuotDong: 210,   // VAI-0 (N76b) +1: chốt lượt sinh việc TVV → một câu đọc chốt Lead TVV (`chotLeadBaoPh`; bộ đo có Lead TVV MB)
+  luuDiemThuong: 86, luuDiemThuongDong: 125,
   /** TD-HEAD-CX: ghi một vi phạm + POST /students/:id/y-thuc/xu-ly (sinh việc Báo PH + người theo dõi mặc định MỘT câu, gồm Head / CX); đo trong prGiaoViec TD-HEAD-CX. */
   /** TD-HEAD-CX (rà PTA (3)): sửa cả lớp bỏ TVV mọi em MB FT 101 (đồng bộ Head / CX một lần cuối lô) · lưu vai một tài khoản; đo trong prGiaoViec. */
   suaTvvCaLop: 150, luuVai: 27,   // đo 21/11 (seed): bỏ TVV 10 em 115 câu (main 113 — không đồng bộ; nếu đồng bộ từng em: 133) → max(115 + 10, ⌈115 × 1,3⌉); lưu vai 14 câu (không Head / CX — bỏ qua đồng bộ) · 17 câu (có CX) → 17 + 10

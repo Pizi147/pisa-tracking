@@ -43,7 +43,7 @@ export function LuoiNhung({ classId, periodId, kind, tuanDangXem, chiAttempt: ch
   luotChinh?: string | null;
 }) {
   const tvv = useContext(TvvLocContext);
-  const { data, error, reload } = useApi<Cham>(duongCham(classId, { periodId, kind, tvv }));
+  const { data, error, reload, setData } = useApi<Cham>(duongCham(classId, { periodId, kind, tvv }));
   const chiAttempt = useMemo(() => {
     if (chiAttemptVao) return chiAttemptVao;
     const theoEm = chiHv && data ? attemptCuaEm(data.ft?.rows ?? data.thuong?.rows ?? [], chiHv) : null;
@@ -64,7 +64,8 @@ export function LuoiNhung({ classId, periodId, kind, tuanDangXem, chiAttempt: ch
         : (
           <DongThiContext.Provider value={luotDuoiTen}>
             <LuotChinhContext.Provider value={luotChinh}>
-            <LuoiChamLop data={data} kind={kind} kn={kn} onReload={() => { reload(); onDaLuu(); }}
+            <LuoiChamLop data={data} kind={kind} kn={kn} onReload={(daThay?: boolean) => { if (!daThay) reload(); onDaLuu(); }}   /* TOC-PUT #7: đã thay hàng → khỏi tải lại lưới */
+              thayDuLieu={(f) => setData((d) => f(d!), true)}
               gon tuanDangXem={tuanDangXem} chiAttempt={chiAttempt} datConTro={datConTro} thanhTren={link}
               onSoOChuaLuu={onSoOChuaLuu} chiCot={chiCot} sEx={sEx} onHet={onHet} luoiGon={luoiGon} conCho={conCho} />
             </LuotChinhContext.Provider>

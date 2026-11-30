@@ -32,6 +32,8 @@ type Kho = {
   coGhi?: boolean;
   /** Bộ nhớ MỘT request cho giá trị chỉ đổi qua đúng một hàm có tên (xem `nhoCaRequest`) — mở cho MỌI request, kể cả ghi; `xoaNho` KHÔNG xoá. */
   rieng?: Map<string, unknown>;
+  /** TOC-PUT: bảng request đã GHI (bảng đích, `ghiNhanBang`); '*' = có câu ghi không rõ bảng (DDL, ROLLBACK…). Chỉ ở kho gốc của request. */
+  bangGhi?: Set<string> | '*';
   /** RKC (chủ SP 07/11 "không chặn cứng"): các câu hỏi người dùng đã đồng ý (header `x-xac-nhan`, mã câu) — xem `canXacNhan` (util.ts). '*' = mọi câu (phép kiểm). */
   xacNhan?: ReadonlySet<string> | '*';
 };
@@ -103,6 +105,26 @@ export function layMoc(): unknown {
   return kho.getStore()?.moc;
 }
 
+const khoGoc = (): Kho | undefined => { let s = kho.getStore(); while (s?.cha) s = s.cha; return s; };
+
+/**
+ * TOC-PUT (chủ SP 30/11, giảm compute): db.ts gọi ở MỌI câu ghi (`run`, `RETURNING`, `exec`) — nhớ bảng đích. BEGIN / COMMIT / SAVEPOINT / RELEASE không đổi
+ * dữ liệu; câu không đọc được bảng đích (DDL, ROLLBACK, `exec` nhiều câu) → '*' (coi như đã ghi mọi bảng). Trigger chỉ ghi `attempt_skills`, `sos_cases`,
+ * `moc_he_thong` (xem `nhoTheoBang`) — nơi hỏi `chuaGhiBang` không được hỏi ba bảng đó.
+ */
+export function ghiNhanBang(sql: string | null | undefined): void {
+  const s = khoGoc();
+  if (!s || s.bangGhi === '*' || (sql && /^\s*(BEGIN|COMMIT|END|SAVEPOINT|RELEASE)\b/i.test(sql))) return;
+  const b = sql ? bangDichGhi(sql) : null;
+  s.bangGhi = !b ? '*' : new Set(s.bangGhi ?? []).add(b);
+}
+
+/** TOC-PUT: request hiện tại CHƯA ghi vào bảng nào trong `bang` — nhớ theo tiến trình (khoá phiên bản DB) vẫn dùng được ở request ghi. Ngoài request → true. */
+export function chuaGhiBang(bang: readonly string[]): boolean {
+  const g = khoGoc()?.bangGhi;
+  return !g || (g !== '*' && !bang.some((b) => g.has(b)));
+}
+
 /** Request hiện tại đã ghi DB từ lúc đặt mốc chưa? */
 export function coGhiTrongRequest(): boolean {
   return !!kho.getStore()?.coGhi;
@@ -167,7 +189,11 @@ export function quenNhoCaRequest(khoa: string): void {
  */
 export function nhoTheoBang<T>(bang: readonly string[], khoa: string, tinh: () => T): T {
   const s = kho.getStore();
-  if (!s?.ghi) return nho(khoa, tinh);
+  if (!s?.ghi) {
+    /* TOC-PUT: `trongBoNho` trong request ghi (sổ nghĩa vụ) — dùng giá trị kho ngoài đã nhớ (câu ghi bên trong vẫn quên khoá ở kho ngoài). */
+    for (let c = s?.cha; c; c = c.cha) { const cu = c.theoBang?.get(khoa); if (cu) return cu.giaTri as T; }
+    return nho(khoa, tinh);
+  }
   const m = (s.theoBang ??= new Map());
   const cu = m.get(khoa);
   if (cu) return cu.giaTri as T;
@@ -208,17 +234,28 @@ function datNhoVao(m: Map<string, unknown>, khoa: string, giaTri: unknown): void
  * `doc(ids)` như cũ. Có bộ nhớ → Map MỚI (chỉ id có dòng, theo thứ tự `ids`), mảng và từng dòng chép nông: nơi gọi sửa tại chỗ không
  * làm hỏng bộ nhớ dùng chung.
  */
-export function nhoTheoId<T extends object>(tienTo: string, ids: number[], doc: (thieu: number[]) => Map<number, T[]>): Map<number, T[]> {
+export function nhoTheoId<T extends object>(tienTo: string, ids: number[], doc: (thieu: number[]) => Map<number, T[]>,
+  /**
+   * TOC-PUT: bảng nguồn ĐỦ (như `nhoTheoBang`, kể cả bảng nguồn của trigger ghi vào bảng đọc) — request ghi nhớ theo bảng (sống qua câu ghi không chạm
+   * bảng nguồn) thay vì quên ở mọi câu ghi; `trongBoNho` trong request ghi dùng lại bản kho ngoài. Không truyền = như cũ.
+   */
+  bang?: readonly string[]): Map<number, T[]> {
   const s = kho.getStore();
   if (!s || s.nho === null) return doc(ids);
-  const thieu = [...new Set(ids)].filter((id) => !s.nho!.has(tienTo + id));
+  const tb = bang && s.ghi ? (s.theoBang ??= new Map()) : null;
+  const layNgoai = (k: string): unknown => { if (!bang) return undefined; for (let c = s.cha; c; c = c.cha) { const v = c.theoBang?.get(k); if (v) return v.giaTri; } return undefined; };
+  const lay = (k: string): unknown => (tb ? tb.get(k)?.giaTri : s.nho!.get(k) ?? layNgoai(k));
+  const thieu = [...new Set(ids)].filter((id) => lay(tienTo + id) === undefined);
   if (thieu.length) {
     const moi = doc(thieu);
-    for (const id of thieu) datNhoVao(s.nho, tienTo + id, moi.get(id) ?? []);
+    for (const id of thieu) {
+      if (tb) tb.set(tienTo + id, { bang: bang!, giaTri: process.env.PISA_DONG_BANG_NHO === '1' ? dongBangMotTang(moi.get(id) ?? []) : moi.get(id) ?? [] });
+      else datNhoVao(s.nho, tienTo + id, moi.get(id) ?? []);
+    }
   }
   const out = new Map<number, T[]>();
   for (const id of ids) {
-    const rows = s.nho.get(tienTo + id) as T[];
+    const rows = lay(tienTo + id) as T[];
     if (rows.length && !out.has(id)) out.set(id, rows.map((r) => ({ ...r })));
   }
   return out;
