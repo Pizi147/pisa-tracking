@@ -59,6 +59,7 @@ import * as profileSvc from '../students/profile.ts';
 import { hanhTrinhHocVien } from '../students/hanhTrinh.ts';
 import { docHet, docNhieu, thongBaoCua } from '../platform/thongBao.ts';
 import { luiMocQuetSauGhi } from '../platform/mocHeThong.ts';
+import { nhoDoc } from '../platform/boNhoDoc.ts';
 import * as tongQuanQlSvc from '../worklist/tongQuanQl.ts';   // OV-15h1
 import * as tongQuanV5Svc from '../worklist/tongQuanV5.ts';   // UI-TONG-QUAN
 import * as chiNhanhSvc from '../phanTich/chiNhanh.ts';   // Phân tích V2 · Chi nhánh
@@ -1871,10 +1872,16 @@ api.post('/classes/bulk', requireAuth, wrap((req) => {
 // ============================================================ Học viên & Lớp · hồ sơ lớp (PR-Qa)
 
 /** Trang Học viên & Lớp: lớp + số đếm chip + cờ lọc từng học viên — một request cho cả trang (đặc tả §3.6). */
-api.get('/hoc-vien-lop', requireAuth, wrap((req) => {
+api.get('/hoc-vien-lop', requireAuth, wrap((req, res) => {
   maybeSimulateReadError();
-  /* OV-12f + SL2: góc "Đang SOS" = SOS hiện tại (`hv-sos-hien-tai`) trong phạm vi trang — không lọc tuần (link cũ `tuan=` bỏ qua). */
+  /* CP-HV-LOP (do-compute #2): nhớ 60 s theo principal (người + vai + phạm vi) + URL + lần ghi của trình duyệt; mọi câu ghi DB xoá (`boNhoDoc.ts`).
+     `private, no-cache` + ETag sẵn của Express → trình duyệt hỏi lại kèm If-None-Match, không đổi thì 304 không thân. */
+  res.set('Cache-Control', 'private, no-cache');
   const p = principalOf(req);
+  return nhoDoc(`${JSON.stringify(p)}|${req.originalUrl}|${req.get('x-lu-ghi') ?? ''}`, () => trangHocVienLop(req, p));
+}));
+function trangHocVienLop(req: Request, p: Principal) {
+  /* OV-12f + SL2: góc "Đang SOS" = SOS hiện tại (`hv-sos-hien-tai`) trong phạm vi trang — không lọc tuần (link cũ `tuan=` bỏ qua). */
   const fSos = { phamVi: qStr(req, 'phamVi') ?? null, branchId: qInt(req, 'branchId') ?? null, cnNho: qInt(req, 'cnNho') ?? null, q: qStr(req, 'q') ?? null, tvv: qStr(req, 'tvv') ?? null };
   if (qStr(req, 'goc') === 'sos') return hocVienSosSvc.dangSos(p, fSos);
   const trang = hocVienLopSvc.danhSachHocVienLop(p, {
@@ -1889,7 +1896,7 @@ api.get('/hoc-vien-lop', requireAuth, wrap((req) => {
   /* TD-QUET: `kem=sos-dem` — chỉ số trên tab "Đang SOS" (em · lớp · FT · TVV, cùng tập dòng `dangSos`), không Case / PA; bảng tải `goc=sos` khi mở tab. */
   if (kem === 'sos-dem') return { ...trang, sosDem: hocVienSosSvc.xemDuocSos(p) ? hocVienSosSvc.demSos(p, fSos) : null };
   return trang;
-}));
+}
 
 /** PC-GV-A: góc Phân công GV — cả chi nhánh một lần (QL / Quản trị sửa, CX xem; GV / TVV 403). */
 api.get('/hoc-vien-lop/phan-cong', requireAuth, wrap((req) => {

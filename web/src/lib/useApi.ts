@@ -39,10 +39,13 @@ const laMyWork = (path: string) => path === '/my-work' || path.startsWith('/my-w
 /* CP-HO-SO-HV: hồ sơ HV (`/students/:id[?…]` + `y-thuc` + `bai-tren-lop` — ba request mở hồ sơ) dùng lại 60 s — nhưng KHÔNG nếu có lần ghi nào xong sau lúc bản bắt đầu tải (ghi nơi khác không `invalidate` hồ sơ cũng không để lại bản cũ). */
 const HO_SO_HV_MS = 60_000;
 const laHoSoHv = (path: string) => /^\/students\/\d+(\/y-thuc|\/bai-tren-lop)?(\?|$)/.test(path);
+/* CP-HV-LOP (do-compute #2): trang Học viên & Lớp (`/hoc-vien-lop[?…]`, không đường con) dùng lại 5 phút như badge — nhưng chỉ khi chưa ghi gì sau lúc bản bắt đầu tải. */
+const laTrangHvLop = (path: string) => /^\/hoc-vien-lop(\?|$)/.test(path);
 const conMoi = (path: string) => {
   const x = daXem.get(path);
   if (!x) return false;
   if (laHoSoHv(path)) return Date.now() - x.luc < HO_SO_HV_MS && x.bd > luGhiCuoi();
+  if (laTrangHvLop(path)) return Date.now() - x.luc < MOI_MY_WORK_MS && x.bd > luGhiCuoi();
   return Date.now() - x.luc < (laMyWork(path) ? MOI_MY_WORK_MS : MOI_MS);
 };
 /** GIAM-COMPUTE: hook `chiNghe` nhận mọi bản mới của đường mình — khối khác tải cùng đường thì hook này có luôn, không gọi thêm. */

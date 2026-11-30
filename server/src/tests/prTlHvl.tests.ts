@@ -58,7 +58,8 @@ export async function runPrTlHvlTests(t: any) {
       await (await fetch(`http://127.0.0.1:${cong}/api${url}`, { headers: { cookie } })).text();   // lần đầu: nạp nhớ tiến trình bảng tham chiếu
       const k = c(), cau: string[] = [], goc = k.prepare, d0 = soDongSql();
       k.prepare = function (this: unknown, sql: string) { cau.push(sql.replace(/\s+/g, ' ').trim()); return goc.call(this, sql); };
-      try { await (await fetch(`http://127.0.0.1:${cong}/api${url}`, { headers: { cookie } })).text(); } finally { delete k.prepare; }
+      /* CP-HV-LOP: `x-lu-ghi` mới → không trúng bộ nhớ trang `/hoc-vien-lop` (đo bản tính thật, bảng tham chiếu vẫn ấm). */
+      try { await (await fetch(`http://127.0.0.1:${cong}/api${url}`, { headers: { cookie, 'x-lu-ghi': `do-${Date.now()}` } })).text(); } finally { delete k.prepare; }
       return { cau, dong: soDongSql() - d0 };
     } finally { may.close(); }
   }

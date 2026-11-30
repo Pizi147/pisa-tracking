@@ -10126,6 +10126,9 @@ await runPrSosYtTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as 
 // ==================================================================== N91 (chủ SP 30/11): Phối hợp SOS = việc chính, việc con hiện ngay
 const { runPrN91Tests } = bocTep('prN91', await import('./prN91.tests.ts'));
 await runPrN91Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
+// ==================================================================== CP-HV-LOP (PTA 01/12, do-compute #2): /hoc-vien-lop nhớ theo phạm vi, ghi thì xoá, ETag / 304
+const { runPrCpHvLopTests } = bocTep('prCpHvLop', await import('./prCpHvLop.tests.ts'));
+await runPrCpHvLopTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

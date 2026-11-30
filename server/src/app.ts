@@ -10,6 +10,7 @@ import { HAN_HAM_NETLIFY_MS, LOG_CHAM_MS, chayVoiHan } from './platform/hanGio.t
 import { chayTrongRequest, demHienTai, docXacNhan, topLog, type Dem } from './platform/nguCanhRequest.ts';
 import { donGiaoDichTreo, laLoiMatKetNoiTurso, loiTrongGiaoDich, moLaiKetNoi } from './db.ts';
 import { laBanChinh } from './moiTruong.ts';
+import { xoaBoNhoDoc } from './platform/boNhoDoc.ts';
 
 /**
  * ỨNG DỤNG EXPRESS — tách khỏi `index.ts` (chỗ gọi `listen`) để phép kiểm dựng được ĐÚNG ứng dụng đang chạy trên một cổng tạm và
@@ -33,6 +34,8 @@ export function createApp() {
   app.use(moNguCanhRequest);
   /* PR-PH: phản hồi API (nhất là /demo/session) không bao giờ được cache ở trình duyệt/CDN (đặt trước mọi thứ để cả phản hồi lỗi cũng có). */
   app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+  /* CP-HV-LOP: request ghi xong (sau COMMIT) xoá bộ nhớ đọc lần nữa — lời đọc chạy xen giữa câu ghi và COMMIT không được giữ lại. */
+  app.use('/api', (req, res, next) => { if (req.method !== 'GET' && req.method !== 'HEAD') res.on('finish', xoaBoNhoDoc); next(); });
   /* AN-4: đặt trước attachPrincipal — gọi health kèm cookie cũ cũng không tốn một lượt hỏi phiên. */
   app.get('/api/health', taoSuKhoe());
 

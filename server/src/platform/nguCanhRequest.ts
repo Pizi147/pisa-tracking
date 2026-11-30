@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { xoaBoNhoDoc } from './boNhoDoc.ts';
 
 /**
  * NGỮ CẢNH REQUEST (PR-TD, tốc độ trên Turso). Turso trả lời qua mạng (~20–50 ms mỗi câu) — các trang tổng quan
@@ -113,9 +114,11 @@ const khoGoc = (): Kho | undefined => { let s = kho.getStore(); while (s?.cha) s
  * `moc_he_thong` (xem `nhoTheoBang`) — nơi hỏi `chuaGhiBang` không được hỏi ba bảng đó.
  */
 export function ghiNhanBang(sql: string | null | undefined): void {
-  const s = khoGoc();
-  if (!s || s.bangGhi === '*' || (sql && /^\s*(BEGIN|COMMIT|END|SAVEPOINT|RELEASE)\b/i.test(sql))) return;
+  if (sql && /^\s*(BEGIN|COMMIT|END|SAVEPOINT|RELEASE)\b/i.test(sql)) return;
   const b = sql ? bangDichGhi(sql) : null;
+  if (b !== 'demo_sessions') xoaBoNhoDoc();   // CP-HV-LOP: mọi câu ghi (trừ mốc dùng phiên) xoá bộ nhớ đọc theo tiến trình
+  const s = khoGoc();
+  if (!s || s.bangGhi === '*') return;
   s.bangGhi = !b ? '*' : new Set(s.bangGhi ?? []).add(b);
 }
 
