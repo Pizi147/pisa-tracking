@@ -79,6 +79,7 @@ export const EN_R1_EN_LOI = {
   '{ten}: kỹ năng không hợp lệ.': '{ten}: invalid skill.',
   '{x} của {nhan} đã huỷ — không khôi phục được.': '{x} of {nhan} is cancelled — cannot restore.',
   '{x} không có điểm đã huỷ để khôi phục.': '{x} has no cancelled scores to restore.',
+  'Nhập điểm để mở lại ô.': 'Enter a score to reopen this cell.',
   '{x} đã có điểm mới — không khôi phục điểm cũ.': '{x} already has new scores — old scores are not restored.',
   '{x} đã huỷ — "Đưa lại vào đợt" trước rồi mới đặt tuần.': '{x} is cancelled — "Add back to round" first, then set the week.',
   '{x}: trùng dòng.': '{x}: duplicate row.',

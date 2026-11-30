@@ -79,13 +79,14 @@ function tinh(p: Principal, f: LocBaoCao) {
     const ct = tre.chiTiet.get(b);
     for (const gv of ct?.nguoi.length ? ct.nguoi : [ct?.chamCheo ? -1 : 0]) theoGv.set(gv, [...(theoGv.get(gv) ?? []), b]);
   }
-  /* N81 (3): ô huỷ vì quá hạn chấm > 30 ngày (`huy_vang = 3`) vẫn là bài GV chưa làm — người chịu theo sổ nghĩa vụ (cùng nguồn chỉ số GV). */
+  /* N81 (3): ô huỷ vì quá hạn chấm > 30 ngày (`huy_vang = 3`) vẫn là bài GV chưa làm — đếm theo DÒNG sổ nghĩa vụ (Writing FT: W1 / W2 như "Trễ chấm"), người chịu theo sổ. */
   const huy30: number[] = [];
   theoLo(ids, (lo, ph) => {
-    for (const r of conn.prepare(`SELECT k.attempt_id, k.skill, (SELECT MIN(n.nguoi) FROM nghia_vu n WHERE n.khoa LIKE 'bai:' || k.attempt_id || ':' || k.skill || '%'
-        AND n.xong_luc IS NULL AND n.khong_tinh IS NULL) AS nguoi FROM attempt_skills k WHERE k.attempt_id IN (${ph}) AND k.huy_vang = 3 AND k.sit_status = 'cancelled'`).all(...lo) as any[]) {
+    for (const r of conn.prepare(`SELECT k.attempt_id, n.kieu, n.nguoi FROM attempt_skills k JOIN nghia_vu n ON n.khoa >= 'bai:' || k.attempt_id || ':' AND n.khoa < 'bai:' || k.attempt_id || ';'
+        AND (n.kieu = k.skill OR (k.skill = 'writing' AND n.kieu IN ('writing1', 'writing2'))) AND n.loai = 'bai' AND n.xong_luc IS NULL AND n.khong_tinh IS NULL
+       WHERE k.attempt_id IN (${ph}) AND k.huy_vang = 3 AND k.sit_status = 'cancelled'`).all(...lo) as any[]) {
       let b: number;
-      try { b = baiId(r.attempt_id, r.skill); } catch { continue; }   // kỹ năng ngoài bộ ô điểm (dữ liệu cũ)
+      try { b = baiId(r.attempt_id, r.kieu); } catch { continue; }   // kỹ năng ngoài bộ ô điểm (dữ liệu cũ)
       huy30.push(b);
       theoGv.set(r.nguoi ?? 0, [...(theoGv.get(r.nguoi ?? 0) ?? []), b]);
     }

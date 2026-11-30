@@ -142,4 +142,55 @@ export async function runPrQuaHan30Tests(t: YThucTestKit) {
     assert(bc.oBaoCao(QL, { ct: 'ft', tu: CU, den: HN, o: 'bai-qua-han' }).rows.some((r: any) => r.id === id), 'ô vẫn trong danh sách bài quá hạn');
   }));
 
+
+  check('QH-6 · lớp đã kết thúc: không huỷ ô (Cuối khoá tính đủ môn); ô huỷ rồi lớp mới kết thúc → sổ vẫn "Chưa làm", không "khong-con-viec"', () => thu(() => {
+    const { aid } = dung();
+    conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(`${HN}T00:00:00.000Z`, lop);
+    xoaNho();
+    absence.huyQuaHan30(HN);
+    assert(ky(aid, 'listening').sit_status === 'scheduled' && ky(aid, 'listening').huy_vang === 0, 'lớp kết thúc: ô giữ nguyên');
+    conn.prepare(`UPDATE classes SET status = 'active', finished_at = NULL WHERE id = ?`).run(lop);
+    xoaNho();
+    absence.huyQuaHan30(HN);
+    assert(ky(aid, 'listening').huy_vang === 3, 'lớp đang mở: huỷ');
+    conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(`${HN}T00:00:00.000Z`, lop);
+    xoaNho();
+    const bai = baiL(aid);
+    assert(bai && !bai.xongLuc && bai.khongTinh === null, `sổ vẫn Chưa làm sau khi lớp kết thúc: ${JSON.stringify(bai)}`);
+  }));
+
+  check('QH-7 · lượt chỉ còn ô quá hạn: huỷ KHÔNG chốt SOS / đổi Case / sinh PA, việc phối hợp, thông báo', () => thu(() => {
+    const { aid } = dung();
+    for (const [kn, o] of [['reading', { rawScore: 5 }], ['writing1', { band: 3 }], ['writing2', { band: 3 }], ['speaking', { band: 3 }]] as const) attempts.saveScore(QL, aid, kn, o, HN);
+    const dem0 = () => one(`SELECT (SELECT COUNT(*) FROM sos_cases) c, (SELECT group_concat(id || ':' || COALESCE(sos_level, '') || ':' || status) FROM sos_cases) cs,
+      (SELECT COUNT(*) FROM case_interventions) pa, (SELECT COUNT(*) FROM sos_coordination_actions) ph, (SELECT COUNT(*) FROM notifications) tb,
+      (SELECT status || ':' || COALESCE(kck_at_attempt, '') FROM assessment_attempts WHERE id = ${aid}) luot`);
+    const truoc = dem0();
+    xoaNho();
+    assert(absence.huyQuaHan30(HN) >= 1 && ky(aid, 'listening').huy_vang === 3, 'đã huỷ L');
+    const sau = dem0();
+    assert(JSON.stringify(truoc) === JSON.stringify(sau), `không đổi Case / PA / việc / thông báo / kết quả lượt: ${JSON.stringify([truoc, sau])}`);
+  }));
+
+  check('QH-8 · Writing chấm dở (W1 có điểm, W2 quá hạn) → huỷ cả Writing, điểm W1 giữ (ponytail)', () => thu(() => {
+    const { aid } = dung();
+    conn.prepare(`UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND skill IN ('listening', 'writing')`).run(pid(CU), aid);
+    oCho.capNhatConOCho([aid]);
+    attempts.saveScore(QL, aid, 'writing1', { band: 5 }, HN);
+    xoaNho();
+    absence.huyQuaHan30(HN);
+    assert(ky(aid, 'writing').huy_vang === 3, 'Writing huỷ quá hạn');
+    assert(one('SELECT band FROM assessment_scores WHERE attempt_id = ? AND skill = ?', aid, 'writing1')?.band === 5, 'điểm W1 giữ');
+  }));
+
+  check('QH-9 · Khôi phục ô huỷ quá hạn chưa có điểm → chặn "Nhập điểm để mở lại ô."', () => thu(() => {
+    const { aid } = dung();
+    xoaNho();
+    absence.huyQuaHan30(HN);
+    let e: any = null;
+    try { absence.huyDiemKn(gvL, aid, 'listening', false); } catch (x) { e = x; }
+    assert(e && /Nhập điểm để mở lại ô/.test(String(e.message ?? e)), `chặn: ${e?.message}`);
+    assert(ky(aid, 'listening').huy_vang === 3, 'ô vẫn huỷ');
+  }));
+
 }

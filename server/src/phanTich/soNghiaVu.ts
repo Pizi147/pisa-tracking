@@ -135,7 +135,7 @@ export function tinhBaiNhieu(ids: readonly number[]): Map<number, DongNv[]> {
       const huy30 = x.progress === 'cancelled' && skillRows?.find((k: any) => k.skill === (scoringModeOf(a) === 'ratio' ? x.skill : assessedSkillOf(x.skill)))?.huy_vang === 3;
       const khongTinh = a.status === 'cancelled' ? 'huy'
         : (huy30 ? null : KHONG_TINH_TIEN_DO[x.progress]) ?? (x.noShow ? 'dau-tru'
-          : !xongLuc && !a.con_viec ? 'khong-con-viec'
+          : !xongLuc && !a.con_viec && !huy30 ? 'khong-con-viec'   // N81 (PTA rà #2349): ô huỷ quá hạn vẫn là bài chưa làm (lớp không còn ô chờ vì chính ô đó đã huỷ)
           : !dangHocLuc(a, tamDung[a.student_id] ?? [], tuan) || (!xongLuc && !oConNoKhiDung(a.hv_archived, tuan, a.hv_quay_lai)) ? 'nghi-truoc-han'
           : cheo && xongLuc && nguoi == null ? (row?.examiner_name ? 'nguoi-ngoai' : 'khong-ghi-nguoi-cham') : null);
       ds.push({
