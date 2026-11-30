@@ -140,6 +140,7 @@ Tôi không truy cập được Netlify. Từ log chỉ có hàm `api`. Để tr
 - Nếu Init được tính: 1 633 + 180 = 1 813 s (5,0 credit) — gần hơn 5,3–5,6 nhưng vẫn thiếu ~10 %; 2 017 + 180 = 2 197 s (6,1 credit) ≈ ngày cao 26/11 (6,2).
 - **Kết luận: chưa đủ để nói Init có tính tiền.** Bảng Usage khớp "1 GB × Duration (+ có thể Init)" về độ lớn (sai < 15 %), tức giả định 1 GB × 10 credit/GB-giờ đứng được.
   Cách chốt rẻ nhất: chủ SP gửi **Functions compute của đúng 29/11 và 30/11** (ngày của log): ≈ 5,6 → Init không tính; ≈ 6,1 → Init có tính.
+- **Chủ SP gửi 02/12:** 28/11 = 5,6 · 29/11 = 5,3 credit (30/11 chưa có). 29/11 ≤ ước Duration (5,6) → **Init KHÔNG tính tiền** (gần như chắc); compute ≈ 1 GB × Duration. Giảm khởi động lạnh (#2410) chỉ lợi phần Duration lần đầu lạnh + thời gian chờ, không lợi Init.
 - Web requests + Bandwidth (2,3–5,7 credit/ngày) **ngang Functions compute** — tệp `/assets/*` đã có `Cache-Control: public, max-age=31536000, immutable` trên bản chính
   (kiểm `curl -I` 01/12, `public/_headers`), trang `/` `max-age=0, must-revalidate` + ETag (đúng). Phần còn lại là request API (mỗi `/api/*` là một web request) → giảm số request ở web (#1, #7, #10) giảm luôn mục này.
 
