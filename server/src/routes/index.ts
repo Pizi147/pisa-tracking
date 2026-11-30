@@ -1772,6 +1772,11 @@ api.post('/y-thuc/bao-ph/:id/bo', requireAuth, wrap((req) => {
   const b = yThucBody(req);
   return baoPhSvc.boViecBaoPh(principalOf(req), pInt(req, 'id'), { lyDo: b.lyDo, lyDoKhac: b.lyDoKhac });
 }));
+/* PTA 30/11 (kiểm kê 2 Q3): Báo PH đã báo mà lịch họp đổi / huỷ sau đó → "Báo lại PH" mở lại CHÍNH việc đó (hạn mới) · `hoan-tac` = Hoàn tác khi chưa ghi lần mới. */
+api.post('/y-thuc/bao-ph/:id/bao-lai', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return baoPhSvc.baoLaiPhLichHop(principalOf(req), pInt(req, 'id'), { hoanTac: (req.body as any)?.hoanTac === true });
+}));
 /* Q-RL2c: Khôi phục việc Báo PH đã bỏ (Hoàn tác 5 s của web gọi cùng đường) — quyền như Bỏ. */
 api.post('/y-thuc/bao-ph/:id/khoi-phuc', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -2813,6 +2818,15 @@ api.post('/giao-viec/meeting/:id/xong', requireAuth, wrap((req) => {
 api.post('/giao-viec/meeting/:id/mo-lai', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return giaoViecSvc.moLaiPhanMeeting(principalOf(req), pInt(req, 'id'));
+}));
+/* PTA 30/11 (kiểm kê 2 Q3): Huỷ họp { lyDo? } · Khôi phục họp (Hoàn tác huỷ). */
+api.post('/giao-viec/meeting/:id/huy-hop', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return giaoViecSvc.huyHop(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+}));
+api.post('/giao-viec/meeting/:id/khoi-phuc-hop', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return giaoViecSvc.khoiPhucHop(principalOf(req), pInt(req, 'id'));
 }));
 
 /*
