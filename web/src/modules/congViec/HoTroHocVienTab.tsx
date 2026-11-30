@@ -282,7 +282,7 @@ export function HoTroHocVienTab() {
   const tabCua = (it: WorkItem) => (chiChamDiem ? tabAdminCua(it) : tabCuaViec(it, tabTvv));
   const trongTabK = (it: WorkItem, k: string | null) => k === 'tat-ca' || tabCua(it) === k;
   const dongCuaTab = (ds: readonly WorkItem[], k: string) => dongTab(ds.filter((x) => trongTabK(x, k)), moCaDong);
-  /* AUDIT-1611 P1-03: số tab / đầu mục của GV, TVV đếm việc CỦA TÔI (như đầu trang, chuông) — dòng làm thay vẫn vẽ, ghi riêng "· n làm thay". */
+  /* AUDIT-1611 P1-03: số tab của GV, TVV đếm việc CỦA TÔI (như đầu trang, chuông); đầu mục đếm cả danh sách (PTA 30/11). */
   const cuaBan = (ds: readonly WorkItem[]) => (laQuanLy ? ds : dongCuaToi(ds));
   const tenTab = (k: string) => (k === 'theo-doi' ? t('Đang theo dõi') : k === 'duyet' ? t('Chờ bạn duyệt') : chiChamDiem ? NHAN_TAB_ADMIN[k] ?? nhanTabCv(k) : k === 'van-hanh' && laQuanLy ? t('Việc quản lý') : nhanTabCv(k, tabTvv));
   const tabs = useMemo(() => {
@@ -365,14 +365,10 @@ export function HoTroHocVienTab() {
     return new Map([...out].map(([k, ds]) => [k, ds.map((m) => ({ ...m, items: [...m.items].sort((a, b) => vt(a) - vt(b)) }))]));
   }, [hienThi, khung, loai, loc, homNay, khoaLoc, tabTvv, lopLoc]);   // eslint-disable-line react-hooks/exhaustive-deps
   const mucs = (tab && mucTheoTab.get(tab)) || [];
-  /* Số đầu mục chỉ từ máy chủ (`locItems`) — dòng giữ chỗ vừa xong chỉ để vẽ. */
+  /* Số đầu mục chỉ từ máy chủ (`locItems`) — dòng giữ chỗ vừa xong chỉ để vẽ. PTA 30/11: đếm ĐÚNG danh sách đang nhìn (cả dòng của người khác); badge / số tab vẫn `cuaBan`. */
   const demMuc = useMemo(() => {
     if (!tab) return new Map<string, { n: number; quaHan: number }>();
-    const toi = new Map(chiaMucTab(dongCuaTab(cuaBan(locItems), tab), tabTvv, homNay).map((m) => [m.key, m] as const));
-    return new Map(chiaMucTab(dongCuaTab(locItems, tab), tabTvv, homNay).map((m) => {
-      const x = toi.get(m.key);
-      return [m.key, { n: x?.items.length ?? 0, quaHan: x?.quaHan ?? 0 }] as const;
-    }));
+    return new Map(chiaMucTab(dongCuaTab(locItems, tab), tabTvv, homNay).map((m) => [m.key, { n: m.items.length, quaHan: m.quaHan }] as const));
   }, [locItems, tab, tabTvv]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // ------------------------------------------------------------------ việc đang mở ở panel (URL `viec`)

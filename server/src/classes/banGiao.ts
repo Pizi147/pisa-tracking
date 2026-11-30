@@ -416,7 +416,7 @@ export function ghiMon(p: Principal, lenhId: number, mon: string, noiDung: strin
   const l = docLenhPhieu(lenhId);
   const q = quyenBanGiao(p, l, mon, { ct: l.ct });
   const qlSua = !!l.xac_nhan_luc && coTheRaLenh(boVaiCx(p), l.lop_nguon_id);
-  if (!q.ghiMon && !qlSua) throw forbidden('Bạn chỉ ghi được bàn giao cho môn mình được phân công (GVCN điền thay được).');
+  if (!q.ghiMon && !qlSua) throw forbidden('Bạn chỉ ghi được bàn giao cho môn mình được phân công (GVCN viết được mọi môn).');
   if (l.trang_thai === 'huy') throw badRequest('Quyết định chuyển lớp đã huỷ — không ghi bàn giao được.');
   if (!coPhieu(l.huong)) throw badRequest('Quyết định Dừng học hẳn không có phiếu bàn giao.');
   /* W1 · W2 riêng (F05); câu Writing chung cũ chỉ sửa được ở phiếu đã xác nhận giữ bộ môn cũ (17.4). */
@@ -456,7 +456,7 @@ export function goMonVuaChen(p: Principal, lenhId: number, mon: string, noiDung:
   const l = docLenhPhieu(lenhId);
   const q = quyenBanGiao(p, l, mon, { ct: l.ct });
   const qlSua = !!l.xac_nhan_luc && coTheRaLenh(boVaiCx(p), l.lop_nguon_id);
-  if (!q.ghiMon && !qlSua) throw forbidden('Bạn chỉ ghi được bàn giao cho môn mình được phân công (GVCN điền thay được).');
+  if (!q.ghiMon && !qlSua) throw forbidden('Bạn chỉ ghi được bàn giao cho môn mình được phân công (GVCN viết được mọi môn).');
   if (l.trang_thai === 'huy') throw badRequest('Quyết định chuyển lớp đã huỷ — không ghi bàn giao được.');
   const text = String(noiDung ?? '').trim();
   return tx(() => {
@@ -474,7 +474,7 @@ export function xacNhanBanGiao(p: Principal, lenhId: number, nhanXetChung: strin
   if (l.trang_thai === 'huy') throw badRequest('Quyết định chuyển lớp đã huỷ — không xác nhận bàn giao được.');
   if (!coPhieu(l.huong)) throw badRequest('Quyết định Dừng học hẳn không có phiếu bàn giao.');
   const q = quyenBanGiao(p, l, undefined, { ct: l.ct });
-  if (!q.xacNhan) throw forbidden('Chỉ GVCN lớp nguồn xác nhận bàn giao (Head xác nhận thay khi lớp không có GVCN hoặc đã quá hạn).');
+  if (!q.xacNhan) throw forbidden('Chỉ GVCN lớp nguồn xác nhận bàn giao (Head xác nhận được khi lớp không có GVCN hoặc đã quá hạn).');
   if (l.xac_nhan_luc) throw conflict('Phiếu đã được xác nhận.');
   const nx = String(nhanXetChung ?? '').trim();
   const cung = cungGvTheoLo([l]).get(l.id);
@@ -546,7 +546,7 @@ export function luuNhapNhanXet(p: Principal, lenhId: number, chu: unknown): void
   const l = docLenhPhieu(lenhId);
   if (l.trang_thai === 'huy') throw badRequest('Quyết định chuyển lớp đã huỷ — không xác nhận bàn giao được.');
   const qn = quyenBanGiao(p, l, undefined, { ct: l.ct });
-  if (!qn.xacNhan) throw forbidden('Chỉ GVCN lớp nguồn xác nhận bàn giao (Head xác nhận thay khi lớp không có GVCN hoặc đã quá hạn).');
+  if (!qn.xacNhan) throw forbidden('Chỉ GVCN lớp nguồn xác nhận bàn giao (Head xác nhận được khi lớp không có GVCN hoặc đã quá hạn).');
   const nx = chuTuDo(chu, 'Nhận xét chung', 2000);
   if (!db().prepare('UPDATE lenh_chuyen_lop SET nhan_xet_chung = ? WHERE id = ? AND xac_nhan_luc IS NULL').run(nx, lenhId).changes) throw badRequest('Phiếu đã xác nhận — dùng Sửa.');
 }
