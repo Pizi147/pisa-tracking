@@ -131,6 +131,20 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert(items(gvcn).some((x) => x.key === `yt_tra_lai:${c.json.id}` && x.tieuDe.startsWith('Lần xử lý bị trả lại')), 'việc GVCN');
     }));
 
+    await checkAsync('N82 (PTA rà #2352 P1) · Sửa rồi gửi lại chỉ sửa chữ: vi phạm 2 nhóm + 2 kỹ năng GIỮ nguyên, không lịch sử Môn / Nhóm', () => thu(async () => {
+      const sid = moiEm(); const { vids } = xuLy(sid, 3);
+      conn.prepare(`UPDATE violations SET category = 'homework', nhom_ds = 'homework,conduct', skill = 'reading', ky_nang_ds = 'reading,speaking' WHERE id = ?`).run(vids[0]);
+      const a = (await tra(tvv, { violationId: vids[0] })).json.id;
+      const g = await goi(gvbm, 'POST', `/y-thuc/tra-lai/${a}/gui-lai`, { sua: { ten: 'Quên vở, nói chuyện', description: 'Sửa lại mô tả cho rõ hơn' } });
+      assert(g.status === 200, `gửi lại: ${g.status} ${g.json?.error}`);
+      const r = mot('SELECT nhom_ds, ky_nang_ds FROM violations WHERE id = ?', vids[0]);
+      assert(r.nhom_ds === 'homework,conduct' && r.ky_nang_ds === 'reading,speaking', `còn đủ nhóm / kỹ năng: ${JSON.stringify(r)}`);
+      assert(!mot(`SELECT 1 FROM violation_history WHERE violation_id = ? AND field IN ('skill', 'category')`, vids[0]), 'không ghi lịch sử đổi Môn / Nhóm');
+      const b = (await tra(tvv, { violationId: vids[1] })).json.id;
+      assert((await goi(gvbm, 'POST', `/y-thuc/tra-lai/${b}/gui-lai`, { sua: { skills: ['reading', 'writing1'] } })).status === 200
+        && mot('SELECT ky_nang_ds FROM violations WHERE id = ?', vids[1]).ky_nang_ds === 'reading,writing1', 'gửi lại đổi nhiều kỹ năng');
+    }));
+
     await checkAsync('TL-4 · GV: Sửa rồi gửi lại (sửa NGÀY, lịch sử) · Giữ nguyên + trả lời ≥ 8 · Xoá vi phạm (Thùng rác, khôi phục) · cả lần: Thu hồi', () => thu(async () => {
       const sid = moiEm(); const { vids, mid } = xuLy(sid, 3);
       const a = (await tra(tvv, { violationId: vids[0] })).json.id;

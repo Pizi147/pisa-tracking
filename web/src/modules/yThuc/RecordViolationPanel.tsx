@@ -314,11 +314,11 @@ function DongViPham({ d, k, nhieu, today, ct, defaultSkill, editing, sid, loi, l
 }) {
   const [xemTrung, setXemTrung] = useState(false);
   const n = k + 1;
-  const nhom0 = d.nhom[0] ?? '';   // cảnh báo trùng hỏi theo nhóm đầu (máy chủ so cả nhóm thêm của vi phạm đã có)
-  const trung = useApi<{ rows: any[] }>(!editing && sid && nhom0 ? `/violations/similar?studentId=${sid}&category=${nhom0}${d.ngay ? `&occurredOn=${d.ngay}` : ''}` : null, [sid, nhom0, d.ngay, editing]);
-  useEffect(() => { setXemTrung(false); }, [nhom0, d.ngay, sid]);
+  const nhomDs = d.nhom.join(',');   // N82: cảnh báo trùng theo MỌI nhóm đã chọn (máy chủ: chung ít nhất một nhóm)
+  const trung = useApi<{ rows: any[] }>(!editing && sid && nhomDs ? `/violations/similar?studentId=${sid}&category=${nhomDs}${d.ngay ? `&occurredOn=${d.ngay}` : ''}` : null, [sid, nhomDs, d.ngay, editing]);
+  useEffect(() => { setXemTrung(false); }, [nhomDs, d.ngay, sid]);
   const trungRows = !editing && sid ? (trung.data?.rows ?? []) : [];
-  const cauTrung = cauCanhBaoTrung(trungRows, today);
+  const cauTrung = cauCanhBaoTrung(trungRows, today, d.nhom);
 
   const mon = monViPham(ct);
   const monHien = d.daChonMon ? d.mon : (defaultSkill ? [defaultSkill] : d.mon);

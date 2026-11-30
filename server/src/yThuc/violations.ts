@@ -246,7 +246,10 @@ const YC_NHAC = '"Chỉ nhắc nhở" không yêu cầu GVCN xử lý — bỏ m
 /** N82: vi phạm có nhóm `?` (hai tham số cùng giá trị) — nhóm đầu hoặc trong `nhom_ds`. */
 const CO_NHOM = `(v.category = ? OR instr(',' || COALESCE(v.nhom_ds, '') || ',', ',' || ? || ',') > 0)`;
 
-/** V06 — CẢNH BÁO TRÙNG MỀM: cùng học viên, cùng nhóm, cùng ngày xảy ra. Chỉ trả bản đang có; KHÔNG chặn, KHÔNG gộp. */
+/**
+ * V06 — CẢNH BÁO TRÙNG MỀM: cùng học viên, cùng nhóm, cùng ngày xảy ra. Chỉ trả bản đang có; KHÔNG chặn, KHÔNG gộp.
+ * N82: `category` có thể là nhiều nhóm "a,b" — trùng khi có CHUNG ít nhất một nhóm (một câu, `OR`).
+ */
 export function similarViolations(
   p: Principal,
   q: { studentId: number; category: string; occurredOn?: string | null; excludeId?: number | null },
@@ -254,9 +257,11 @@ export function similarViolations(
   loadStudent(q.studentId);
   requireViewStudent(p, q.studentId);
   const on = q.occurredOn || demoToday();
+  const ds = [...new Set(String(q.category ?? '').split(',').map((x) => x.trim()).filter(Boolean))].slice(0, VIOLATION_CATEGORIES.length);
+  if (!ds.length) return [];
   return (db()
-    .prepare(`${SELECT} WHERE v.student_id = ? AND ${CO_NHOM} AND v.occurred_on = ? AND v.id != ? ORDER BY v.id`)
-    .all(q.studentId, q.category, q.category, on, q.excludeId ?? 0) as any[]).map((r) => shapeViolation(r));
+    .prepare(`${SELECT} WHERE v.student_id = ? AND (${ds.map(() => CO_NHOM).join(' OR ')}) AND v.occurred_on = ? AND v.id != ? ORDER BY v.id`)
+    .all(q.studentId, ...ds.flatMap((c) => [c, c]), on, q.excludeId ?? 0) as any[]).map((r) => shapeViolation(r));
 }
 
 /** Một dòng vi phạm đã kiểm (dùng cho cả ghi một em và ghi nhiều em). */
@@ -337,7 +342,7 @@ export function recordViolation(p: Principal, input: {
   const skills = checkSkills(input) ?? monMacDinh(p, classId);
 
   /* Tính bản trùng TRƯỚC khi ghi để không tự thấy chính mình. */
-  const similar = similarViolations(p, { studentId: input.studentId, category, occurredOn });
+  const similar = similarViolations(p, { studentId: input.studentId, category: categories.join(','), occurredOn });
   const truocBatBuoc = dangBatBuoc(input.studentId);
   const laGvcn = laGvcnDangHoc(p, input.studentId);
 

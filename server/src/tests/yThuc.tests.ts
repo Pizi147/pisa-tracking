@@ -398,6 +398,13 @@ export async function runYThucTests(t: YThucTestKit) {
     assert(sua.categories.join(',') === 'other' && (conn.prepare('SELECT nhom_ds FROM violations WHERE id = ?').get(v.id) as any).nhom_ds === null, 'sửa về một nhóm: nhom_ds NULL');
     assert((conn.prepare(`SELECT old_value, new_value FROM violation_history WHERE violation_id = ? AND field = 'category'`).get(v.id) as any)?.old_value === 'homework,conduct', 'lịch sử sửa nhóm ghi danh sách cũ');
     assertThrows(() => record(gvbm, st.id, { categories: ['xx'] }), /nhóm/i, 'nhóm lạ phải 400');
+    /* PTA rà #2352 P2: cảnh báo trùng theo MỌI nhóm (chung ≥ 1 nhóm), câu nêu đúng nhóm trùng; nhãn lịch sử dịch từng mã. */
+    const ngay = (viol.listViolations(gvcn, { studentId: st.id }).rows.find((x: any) => x.categories.includes('attendance')) as any).occurredOn;
+    const tr = viol.similarViolations(gvcn, { studentId: st.id, category: 'conduct,attendance', occurredOn: ngay });
+    assert(tr.length === 1 && tr[0].categories.includes('attendance'), `trùng theo nhóm thứ hai: ${tr.length}`);
+    assert(/Chuyên cần/.test(domain.cauCanhBaoTrung(tr as any, null, ['conduct', 'attendance']) ?? ''), `câu trùng: ${domain.cauCanhBaoTrung(tr as any, null, ['conduct', 'attendance'])}`);
+    const ls = domain.nhanLichSuViPham({ field: 'category', oldValue: 'homework,conduct', newValue: 'other' } as any);
+    assert(ls.cu.includes(' · ') && !ls.cu.includes(','), `nhãn lịch sử: ${JSON.stringify(ls)}`);
   });
 
   check('PR-LUI-a1 · V05 Nhóm `Khác` không còn ô Ghi rõ: ô Vi phạm là chữ ngắn đó, Mô tả đứng riêng', () => {
