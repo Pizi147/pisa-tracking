@@ -126,6 +126,31 @@ Tôi không truy cập được Netlify. Từ log chỉ có hàm `api`. Để tr
 | Cấu hình bộ nhớ hàm có hạ được không (hiện dùng thật TB 261 MB, p95 431)? | | | | | | _(trống — nếu hạ được 1024 → 512 MB, compute −50 % không cần sửa mã; **chưa xác minh**)_ |
 | Số 24 h chung kỳ (Usage 21/10–20/11 hay kỳ mới) | | | | | | _(trống)_ |
 
+### 4.1 Số Usage Netlify chủ SP gửi 01/12 (bản chính = mã #2200, chưa có PR compute nào)
+
+| Mục (credit / ngày) | 25/11 | 26/11 | 27/11 | các ngày gần đây |
+|---|---:|---:|---:|---|
+| Functions compute | 5,3 | 6,2 | 5,5 | 5,3–5,6 |
+| Web requests | 1,6 | 3,7 | 2,7 | |
+| Bandwidth | 0,67 | 2 | 1 | |
+| Production deploys | 15 (ngày có deploy) | 0 | 0 | 0 |
+
+**So với ước mục 0 / 6** (log 24 h là ngày 29–30/11, KHÁC ngày với bảng Usage → chỉ so được độ lớn):
+- 5,5 credit ≈ 0,55 GB-giờ ≈ **1 980 s/ngày** ở 1 GB. Log: ngày thường 1 633 s (4,5 credit), cả ngày có đợt 14:20 là 2 017 s (5,6 credit).
+- Nếu Init được tính: 1 633 + 180 = 1 813 s (5,0 credit) — gần hơn 5,3–5,6 nhưng vẫn thiếu ~10 %; 2 017 + 180 = 2 197 s (6,1 credit) ≈ ngày cao 26/11 (6,2).
+- **Kết luận: chưa đủ để nói Init có tính tiền.** Bảng Usage khớp "1 GB × Duration (+ có thể Init)" về độ lớn (sai < 15 %), tức giả định 1 GB × 10 credit/GB-giờ đứng được.
+  Cách chốt rẻ nhất: chủ SP gửi **Functions compute của đúng 29/11 và 30/11** (ngày của log): ≈ 5,6 → Init không tính; ≈ 6,1 → Init có tính.
+- Web requests + Bandwidth (2,3–5,7 credit/ngày) **ngang Functions compute** — tệp `/assets/*` đã có `Cache-Control: public, max-age=31536000, immutable` trên bản chính
+  (kiểm `curl -I` 01/12, `public/_headers`), trang `/` `max-age=0, must-revalidate` + ETag (đúng). Phần còn lại là request API (mỗi `/api/*` là một web request) → giảm số request ở web (#1, #7, #10) giảm luôn mục này.
+
+### 4.2 Khởi động lạnh (#9 — PR KHOI-LANH, đo 01/12)
+
+- **Gói hàm `api`** (esbuild như Netlify, libsql ngoài): **5 390 KB**, trong đó mã của ta ~3,5 MB (`classes` 580, `worklist` 507, `cases` 445, `yThuc` 360…), `iconv-lite` 530, `mime-db` 208, `express` 79.
+  **`xlsx`, `pdf-lib`, `@pdf-lib/fontkit` KHÔNG có trong gói** — máy chủ xuất Excel bằng `fflate` (`shared/xlsxDep.ts`), PDF dựng ở web; web đã `import()` lười cả ba. Giả định đề xuất #9 ("nạp lười xlsx / pdf-lib") sai → không có gì để nạp lười.
+- **Nạp gói (máy dev, Node 24):** `require` 150 ms TB (5 lần; 88 ms là biên dịch gói), lời gọi đầu 10 ms. Thử: để ngoài `iconv-lite` + `mime-db` → 4 648 KB, **không nhanh hơn** (trong nhiễu); `minify` → 3 629 KB, ~130 ms (−20 ms) nhưng Netlify không cho bật minify ở `[functions]`. Init 0,60 s trên Netlify chủ yếu là khởi động môi trường chạy, không phải gói → **bỏ hướng giảm gói**.
+- **Nguyên nhân thật:** mỗi request song song chiếm một bản hàm. Log 30/11: **163/298 lần lạnh đến theo cụm cùng giây**; `ke-hoach-test/ft/:id` lạnh theo cụm 20, 18, 17, 13, 10… (Xếp lịch MT / Xếp theo HV gọi `Promise.all` cho mọi lớp đã chọn); `classes/:id/cham` cụm 11, 7, 6… (Lịch Test mở nhiều lớp). `NAP_SAN` chỉ nạp mảnh JS (tệp tĩnh), không gọi API — không liên quan.
+- **Sửa:** `web/src/lib/api.ts` — tối đa **4 GET** đang chạy cùng lúc (xếp hàng FIFO; còn lượt thì gọi ngay; ghi không xếp hàng). Ước trên log 30/11: tránh **≥ 75 lần lạnh/ngày** (25 %; chỉ đếm cụm cùng giây) ≈ **−44 s Init + ~−24 s Duration** (lần đầu lạnh 538 ms vs ấm 216 ms). Thời gian chờ 20 lớp: trước ~20 × lạnh song song ≈ 1,1 s; sau 5 vòng × ~0,2 s ≈ 1 s (ngang).
+
 ## 5. Luồng người dùng (đo thật trong web trên bản chép)
 
 Ước thời gian bản chính = `37 + 10,3 × câu` ms cho GET (hồi quy log), `/my-work` dùng 16 ms/câu (TB log). **Thời gian người dùng chờ tới khi thấy nội dung chưa đo** (cần số đo ở máy chủ thật + mạng VN; thêm vòng mạng VN↔us-east-2 và khởi động lạnh 0,6 s mỗi ~30 lần).
@@ -204,7 +229,7 @@ Mức giảm tính trên ngày thường (1 633 s); khi cộng các dòng, trán
 | 6 | **`/students/:id`** (59,8 câu; hồ sơ HV mở chung 3 request): nạp **đầu trang** (~15 câu) trước, các tab (Case, Ý thức, Phối hợp, Lịch sử…) khi mở; **dùng lại bản vừa xem 60 s** cho cùng em (86 lần lặp ≤ 120 s) | ngày thường 172 lần · 64 s; cả ngày 534 lần · 413 s | −35 s ngày thường (**−250 s** nếu đợt 14:20 là luồng web) | Mục 5.1: hỏi chủ SP đợt 14:20 là gì trước khi xếp ưu tiên |
 | 7 | **Sau khi lưu ô: không tải lại lưới 2 lần** — dùng phản hồi PUT cập nhật ô; `cham` + `roster` chỉ tải khi mở | `cham` 637 lần · 69,5 s (49 lạnh) + `roster` 177 · 32,8 s; đo: 2 GET `cham` liên tiếp sau 1 lần lưu | −25 s | Rủi ro thấp (danh sách đã có trong bộ nhớ) |
 | 8 | **Kết nối Turso rớt (`stream not found`) — mở kết nối mới trước khi chạy khi im > N giây, hoặc thử lại từng câu thay vì cả request** | 333 lần/ngày (3,7 %); các request này TB 369 ms (123 s tổng), thừa ~47 s so với trung vị; nhiều nhất `ke-hoach-test/ft/:id` 38, `my-work` 37, `cham` 24 | −45 s | Đụng `server/src/db.ts` (PR-BN ghim cache `prepare` — KHÔNG gỡ); thử trên bản chép + mô phỏng đóng stream |
-| 9 | **Khởi động lạnh** (298 lần · Init 0,60 s = 180 s, lần đầu 538 ms): giảm gói hàm — nạp lười `xlsx`, `pdf-lib`, `fontkit` chỉ ở đường dùng; không dùng ping "giữ ấm" (tốn credit) | 3,4 % lần gọi; `ke-hoach-test/ft/:id` 88 lần đầu lạnh (nghi do tải trước khi mạng yên — `NAP_SAN`) | −75 s **nếu Init tính tiền** (mục 4, chưa xác minh) | Cần đo kích thước `netlify/functions/api` + thời gian import trước khi hứa |
+| 9 | **Khởi động lạnh** (298 lần · Init 0,60 s = 180 s, lần đầu 538 ms): giảm gói hàm — nạp lười `xlsx`, `pdf-lib`, `fontkit` chỉ ở đường dùng; không dùng ping "giữ ấm" (tốn credit) | 3,4 % lần gọi; `ke-hoach-test/ft/:id` 88 lần đầu lạnh (nghi do tải trước khi mạng yên — `NAP_SAN`) | −75 s **nếu Init tính tiền** (mục 4, chưa xác minh) | Cần đo kích thước `netlify/functions/api` + thời gian import trước khi hứa. **01/12 đã đo (mục 4.2):** gói không có xlsx / pdf-lib; làm thay bằng trần 4 GET song song ở web (≥ −75 lần lạnh/ngày) |
 | 10 | **Mở app gọn:** gọi MỘT lần `/tong-quan/v5` (đợi chi nhánh mặc định hoặc tải trước đúng URL), `/demo/session` MỘT lần (hiện 2), `/yeu-cau/dem` không gọi lại ≤ 5 phút, bỏ `PATCH /me/profile` khi không đổi | `v5` 23 lần · 29,5 s (1,3 s TB, tới 3,7 s); `demo/session` 210 lần · 14 s; mở app Head 7 request / 414 câu | −20 s, **nhưng lợi lớn nhất là thời gian chờ nhìn thấy nội dung của Head ~4 s → ~1,2 s** | Đổi vị trí tải trước trong `App.tsx` (lệch URL → thêm 1 GET như cũ — đã ghi ở comment TQ-QT-NHE) |
 | – | *(ngoài top)* `/my-work/cham-speaking` 35,7 s (893 ms · truy vấn 1,1 s); `cham/lich-test` 28,5 s; `ke-hoach-test/dot` 104 câu/lần; `ref/nguoi` 280 lần · 5,9 s | | −20 s cộng lại | |
 
