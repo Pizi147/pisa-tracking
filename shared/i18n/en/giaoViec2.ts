@@ -58,7 +58,7 @@ export const EN_GIAO_VIEC_2 = {
   'Quá {n} ký tự — bớt chữ để lưu': '{n} characters over — shorten to save',
   'Người khác vừa sửa mô tả việc: “{chu}”. Chữ bạn gõ vẫn ở ô — bấm Lưu mô tả việc để thay.': 'Someone just edited the task description: “{chu}”. Your text is still in the box — press Save task description to replace it.', 'Thêm mô tả việc': 'Add task description', '+ Thêm mô tả việc': '+ Add task description', 'Bỏ mô tả việc': 'Remove task description',
   /* AUDIT-2111 gói 3 */
-  'Head làm được': 'Head can do it', 'hạn tạm dừng': 'deadline paused', 'Mở tab Ý thức của HV ›': 'Open the student’s Conduct tab ›', 'Bạn đang theo dõi · TVV của HV vẫn ghi Trao đổi với PH được': 'You are following · as the student’s consultant you can still record the parent report',
+  'Head làm được': 'Head can do it', 'hạn tạm dừng': 'deadline paused', 'Mở tab Ý thức của HV ›': 'Open the student’s Conduct tab ›', 'Bạn đang theo dõi · vẫn ghi Trao đổi với PH được': 'You are following · you can still log Talk with parents',
   /* NHẸ HƠN PR-2b: dòng vi phạm mở ở panel Trao đổi với PH */
   'Ngày · người ghi': 'Date · recorded by', 'Không tải được tệp': 'Could not load files',
   /* PTA 30/11: đổi lịch / huỷ họp · Báo lại PH */

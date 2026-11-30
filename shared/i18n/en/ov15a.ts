@@ -18,7 +18,7 @@ export const EN_OV15A = {
   'Giảm {so}': 'Down {so}',
   'Bằng kỳ vọng': 'Meets expectation',
   'Vượt kỳ vọng': 'Above expectation',
-  'Quá hạn (hết {ngay}) — vẫn nộp được, ghi "nộp muộn".': 'Overdue (closed {ngay}) — you can still submit; it is marked late.',
+  'Quá hạn (hết {ngay}) — vẫn nộp được, ghi nộp muộn.': 'Overdue (ended {ngay}) — still submittable, marked late.',
   'Đã thi · chờ KQ': 'Sat · awaiting result',
   'Có KQ · chờ bước tiếp': 'Result in · next step pending',
   'Theo máy': 'System',

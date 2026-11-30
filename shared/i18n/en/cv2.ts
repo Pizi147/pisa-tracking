@@ -24,5 +24,5 @@ export const EN_CV_2 = {
   'Gạch chân': 'Underline',
   'Ghi Kết quả trước khi Hoàn thành.': 'Write the Result before marking Done.',
   'Người giao · Theo dõi · Lịch sử': 'Assigner · Followers · History',
-  'Mô tả lập sẵn từ điểm lượt SOS, sửa được. Hoàn thành việc chính không đóng việc con.': 'The description is pre-filled from the SOS attempt scores and can be edited. Completing the main task does not close subtasks.',
+  'Hoàn thành việc chính không đóng việc con.': 'Completing the main task does not close sub-tasks.',
 };
