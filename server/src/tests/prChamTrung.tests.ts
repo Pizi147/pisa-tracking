@@ -18,6 +18,7 @@ export async function runPrChamTrungTests(t: YThucTestKit) {
   const mw: any = await import('../worklist/mywork.ts');
   const metrics: any = await import('../worklist/metrics.ts');
   const week: any = await import('../platform/week.ts');
+  const han: any = await import('../../../shared/domain/hanMacDinh.ts');
   const oCho: any = await import('../fasttrack/conOCho.ts');
   const { demoToday } = await import('../demoConfig.ts');
   const { xoaNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
@@ -114,6 +115,24 @@ export async function runPrChamTrungTests(t: YThucTestKit) {
     assert(diemO(a.id, mon).raw_score === 32, 'Ghi đè → lưu');
   }));
 
+  check('CT-4 · FT: GV mở ô 26 câu, Head XOÁ điểm sau đó → GV lưu bị hỏi "Đã xoá điểm bởi…" (Vẫn lưu / Giữ ô trống); chính mình xoá thì không hỏi', () => thu(() => {
+    const aid = dung();
+    attempts.saveScore(gvL, aid, 'listening', { rawScore: 26 }, HN);
+    const o = diemO(aid, 'listening');
+    const lucMo = [o.raw_score, o.band, null, null, null, null];
+    attempts.saveScore(QL, aid, 'listening', { rawScore: null, lyDo: 'Nhầm em' }, HN);   // Head xoá (cất)
+    const e = loi(() => attempts.saveScore(gvL, aid, 'listening', { rawScore: 30, diemLucMo: lucMo }, HN));
+    assert(e?.status === 409 && e.details?.chamTrung && /Đã xoá điểm bởi/.test(String(e.message)) && e.details?.nut === 'Vẫn lưu' && e.details?.khong === 'Giữ ô trống',
+      `hỏi: ${e?.status} ${e?.message} ${JSON.stringify(e?.details)}`);
+    assert(diemO(aid, 'listening').raw_score === null, 'ô vẫn trống');
+    xoaNho();
+    voiXacNhan(() => attempts.saveScore(gvL, aid, 'listening', { rawScore: 30, diemLucMo: lucMo }, HN));
+    assert(diemO(aid, 'listening').raw_score === 30, 'Vẫn lưu → lưu');
+    attempts.saveScore(gvL, aid, 'listening', { rawScore: null }, HN);   // GV tự xoá
+    attempts.saveScore(gvL, aid, 'listening', { rawScore: 28, diemLucMo: [30, diemO(aid, 'listening').band, null, null, null, null] }, HN);
+    assert(diemO(aid, 'listening').raw_score === 28, 'người xoá là chính mình → không hỏi');
+  }));
+
   check('QS-1 · N81 × S chấm chéo: bài S Mock quá hạn chấm > 30 ngày → hàm đêm huỷ "quá hạn chấm"', () => thu(() => {
     const aid = dung(CU);
     xoaNho();
@@ -136,6 +155,27 @@ export async function runPrChamTrungTests(t: YThucTestKit) {
     assert(cu(viec(false)).length === 0, 'Công việc ẩn');
   }));
 
+  check('QS-3 · lớp đã kết thúc: dòng chấm cùng tuần có bài quá hạn > 30 ngày VÀ bài còn trong 30 ngày → chỉ bỏ bài quá hạn, dòng còn', () => thu(() => {
+    const a = dung();
+    conn.prepare(`UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND skill = 'listening'`).run(pid(CU), a);
+    const b = one(`SELECT x.id FROM assessment_attempts x JOIN students s ON s.id = x.student_id AND s.status = 'active' AND s.archived_at IS NULL
+        JOIN enrollments e ON e.student_id = s.id AND e.class_id = x.class_id AND e.status = 'active'
+      WHERE x.class_id = ? AND x.kind = 'mock' AND x.status != 'cancelled' AND x.lich_su = 0 AND x.student_id != (SELECT student_id FROM assessment_attempts WHERE id = ?) ORDER BY x.id DESC LIMIT 1`, lop, a).id;
+    ss.ensureSkillRows(b);
+    conn.prepare('DELETE FROM assessment_scores WHERE attempt_id = ?').run(b);
+    conn.prepare(`UPDATE attempt_skills SET planned_period_id = NULL, sit_status = 'scheduled', huy_vang = 0, deadline_override = NULL WHERE attempt_id = ?`).run(b);
+    conn.prepare(`UPDATE attempt_skills SET planned_period_id = ?, required = 1, deadline_override = ? WHERE attempt_id = ? AND skill = 'listening'`).run(pid(CU), d.addDaysIso(HN, -5), b);
+    conn.prepare(`UPDATE assessment_attempts SET status = 'planned', planned_period_id = ? WHERE id = ?`).run(pid(CU), b);
+    oCho.capNhatConOCho([a, b]);
+    conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(`${d.addDaysIso(HN, -3)}T00:00:00.000Z`, lop);
+    xoaNho();
+    const ds = ((mw.myWork(gvL, {}) as any).items ?? []) as any[];
+    const dong = ds.find((it) => it.group === 'score' && it.classId === lop && it.periodId === pid(CU));
+    const em = (id: number) => one('SELECT student_id FROM assessment_attempts WHERE id = ?', id).student_id;
+    assert(dong && !d.quaHan30(dong.due, HN), `dòng còn, hạn của bài còn trong 30 ngày: ${JSON.stringify(dong && { due: dong.due, em: dong.emIds ?? dong.studentId })}`);
+    assert((dong.emIds ?? [dong.studentId]).includes(em(b)) && !(dong.emIds ?? [dong.studentId]).includes(em(a)), 'chỉ bài còn trong 30 ngày');
+  }));
+
   /** Một PA đang chạy có việc "Ghi kết quả PA" của ai đó (seed). */
   const paCoViec = () => {
     for (const p of [QL, ...Object.values(P)]) {
@@ -146,19 +186,36 @@ export async function runPrChamTrungTests(t: YThucTestKit) {
     return null;
   };
 
-  check('N90-1 · Kết quả PA quá hạn 45 ngày → việc vẫn hiện, hạn hiệu lực = kỳ kế chưa quá 30 ngày (hạn gốc + 28)', () => thu(() => {
+  /** Hạn kỳ k của PA bắt đầu Thứ Hai `t2`, chu kỳ `n` tuần: t2 + 7n·k + 1 (như `hanKyGhiKetQua`); kỳ đầu chưa quá 30 ngày kể từ `goc`. */
+  const kyMongDoi = (t2: string, n: number, goc: string) => {
+    let k = 1; while (d.addDaysIso(t2, 7 * n * k + 1) <= goc || d.quaHan30(d.addDaysIso(t2, 7 * n * k + 1), HN)) k++;
+    return d.addDaysIso(t2, 7 * n * k + 1);
+  };
+
+  check('N90-1 · Kết quả PA quá hạn > 30 ngày → việc vẫn hiện, hạn hiệu lực = kỳ kế THEO LỊCH KỲ PA (chu kỳ 2 tuần và 3 tuần); Tổng quan cùng hạn', () => thu(() => {
     const x = paCoViec();
     assert(x, 'seed: có việc Ghi kết quả PA');
-    const goc = d.addDaysIso(HN, -45);
-    conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run(goc, x!.it.paId);
-    xoaNho();
-    const it = ((mw.myWork(x!.p, { nguoi: 'tat-ca' }) as any).items ?? []).find((y: any) => y.key === x!.it.key);
-    assert(it, 'việc không biến (N81 không ẩn kỳ KQ PA — sang kỳ kế)');
-    assert(it.due === d.addDaysIso(goc, 28) && it.urgency === 'overdue', `hạn kỳ kế: ${it.due} ${it.urgency}`);
-    assert(d.hanKqPaHieuLuc(goc, HN) === d.addDaysIso(goc, 28) && d.hanKqPaHieuLuc(d.addDaysIso(HN, -30), HN) === d.addDaysIso(HN, -30), 'luật thuần');
-    xoaNho();
-    const tq = metrics.metricSet(QL, 'pa-can-cap-nhat', {});
-    assert(tq.ids.includes(x!.it.paId), 'Tổng quan "PA cần cập nhật" vẫn đếm (cùng hạn hiệu lực)');
+    const banGoc = han.cacBanHan();
+    try {
+      for (const n of [2, 3]) {
+        if (n !== 2) han.datNguonHan(() => [...banGoc, { id: 9999, tu: '', v: { ...banGoc[banGoc.length - 1].v, ghi_kq_pa: { kyTuan: n } } }]);
+        const t2 = d.addDaysIso(d.mondayOfDate(HN), -70);
+        const goc = d.addDaysIso(t2, 7 * n + 1);   // hạn kỳ 1
+        conn.prepare(`UPDATE case_interventions SET action_due = ?, started_date = ?, kind = CASE WHEN kind = 'bo_tro_mien_phi' THEN 'bo_tro' ELSE kind END WHERE id = ?`).run(goc, t2, x!.it.paId);
+        const cho = kyMongDoi(t2, n, goc);
+        xoaNho();
+        const it = ((mw.myWork(x!.p, { nguoi: 'tat-ca' }) as any).items ?? []).find((y: any) => y.key === x!.it.key);
+        assert(it, `${n} tuần: việc không biến (sang kỳ kế)`);
+        assert(it.due === cho && it.urgency === 'overdue' && !d.quaHan30(it.due, HN), `${n} tuần: hạn kỳ kế ${it.due} (mong ${cho}) ${it.urgency}`);
+        assert(d.hanKqPaHieuLuc({ action_due: goc, started_date: t2 }, HN) === cho, `${n} tuần: luật thuần`);
+        if (n === 3) { let h = goc; while (d.quaHan30(h, HN)) h = d.addDaysIso(h, 14); assert(cho !== h, `ca có nghĩa: lịch 3 tuần ${cho} ≠ cộng 14 ngày ${h}`); }
+        xoaNho();
+        const tq = metrics.metricSet(QL, 'pa-can-cap-nhat', {});
+        assert(tq.ids.includes(x!.it.paId) && tq.chiTiet?.get(x!.it.paId)?.han?.[0] === cho, `${n} tuần: Tổng quan "PA cần cập nhật" cùng hạn hiệu lực`);
+      }
+    } finally { han.datNguonHan(() => banGoc); xoaNho(); }
+    assert(d.hanKqPaHieuLuc({ action_due: d.addDaysIso(HN, -30) }, HN) === d.addDaysIso(HN, -30), 'chưa quá 30 ngày: giữ hạn');
+    assert(d.hanKqPaHieuLuc({ action_due: d.addDaysIso(HN, -60), kind: 'bo_tro_mien_phi' }, HN) === d.addDaysIso(HN, -60), 'bổ trợ miễn phí: hạn cố định');
   }));
 
   check('N90-2 · Mô tả / Xác nhận Case, Xác nhận PA quá hạn > 30 ngày KHÔNG ẩn (Công việc + Tổng quan)', () => thu(() => {

@@ -2048,17 +2048,27 @@ export type ScorePatch = {
 };
 
 /**
- * CHẤM TRÙNG (PTA 30/11, kiểm kê 1 B1 / Q4 — chống mất dữ liệu): ô GIỜ có điểm do NGƯỜI KHÁC nhập (`entered_by` chỉ có khi ô có giá trị — MT-P09) mà khác điểm
- * người lưu thấy lúc mở (`lucMo`; lúc mở trống cũng là khác) → không ghi, hỏi MỘT câu (`canXacNhan`): Ghi đè / Giữ điểm. Người lưu là chính người nhập cuối
- * (lưới chưa tải lại sau lần lưu của mình) → không hỏi. Ghi đè: nhật ký ô (`before` / `after`) có cả hai điểm. FT và lớp thường dùng chung.
+ * CHẤM TRÙNG (PTA 30/11, kiểm kê 1 B1 / Q4 — chống mất dữ liệu): ô GIỜ khác điểm người lưu thấy lúc mở (`lucMo`; lúc mở trống cũng là khác) mà người đổi
+ * cuối là NGƯỜI KHÁC → không ghi, hỏi MỘT câu (`canXacNhan`). Ô có điểm: người đổi cuối = `entered_by` (chỉ có khi ô có giá trị — MT-P09) → "Đã chấm bởi …
+ * Ghi đè / Giữ điểm". Ô đã bị xoá điểm sau lúc mở (`entered_by` trống — PTA rà #2370): người xoá = dòng nhật ký cuối của ô (`nhatKy`) → "Đã xoá điểm bởi …
+ * Vẫn lưu / Giữ ô trống". Người đổi cuối là chính người lưu (lưới chưa tải lại sau lần lưu của mình) → không hỏi. Ghi đè: nhật ký ô có cả hai. FT + lớp thường.
  */
-export function kiemChamTrung(p: Principal, row: any, lucMo: unknown, hienTai: readonly (number | null)[], diem: string, today: string): void {
-  if (lucMo === undefined || !row || row.entered_by == null || row.entered_by === p.userId) return;
+export function kiemChamTrung(p: Principal, row: any, lucMo: unknown, hienTai: readonly (number | null)[], diem: string, today: string,
+  nhatKy: { loai: string; id: number; nhan?: string }): void {
+  if (lucMo === undefined || !row) return;
   if (!Array.isArray(lucMo) || lucMo.length !== hienTai.length || lucMo.some((v) => v !== null && typeof v !== 'number')) throw badRequest('Điểm lúc mở không hợp lệ.');
   if (lucMo.every((v, i) => v === hienTai[i])) return;
-  const ten = (db().prepare('SELECT full_name FROM users WHERE id = ?').get(row.entered_by) as any)?.full_name ?? '—';
-  canXacNhan('Đã chấm bởi {ten} lúc {luc}: {diem} — ghi đè bằng điểm của bạn?', { ten, luc: thoiGianThongBao(row.entered_at, today), diem },
-    'Ghi đè', { khong: 'Giữ điểm', chamTrung: true });
+  const conn = db();
+  const xoa = row.entered_by == null;
+  const cuoi = xoa
+    ? conn.prepare(`SELECT actor_user_id AS ai, created_at AS luc FROM audit_logs WHERE entity_type = ? AND entity_id = ?${nhatKy.nhan ? ' AND entity_label = ?' : ''}
+        ORDER BY id DESC LIMIT 1`).get(nhatKy.loai, nhatKy.id, ...(nhatKy.nhan ? [nhatKy.nhan] : [])) as any
+    : { ai: row.entered_by, luc: row.entered_at };
+  if (cuoi?.ai == null || cuoi.ai === p.userId) return;
+  const ten = (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(cuoi.ai) as any)?.full_name ?? '—';
+  const luc = thoiGianThongBao(cuoi.luc, today);
+  if (xoa) canXacNhan('Đã xoá điểm bởi {ten} lúc {luc} — vẫn lưu điểm của bạn?', { ten, luc }, 'Vẫn lưu', { khong: 'Giữ ô trống', chamTrung: true });
+  else canXacNhan('Đã chấm bởi {ten} lúc {luc}: {diem} — ghi đè bằng điểm của bạn?', { ten, luc, diem }, 'Ghi đè', { khong: 'Giữ điểm', chamTrung: true });
 }
 
 /**
@@ -2402,7 +2412,7 @@ export function saveScore(
     /* Chấm trùng: trong giao dịch (đọc ô = ghi ô) — điểm hay "-" đè điểm người khác vừa nhập → hỏi; Giữ = cuộn lại sạch. */
     if (existing) {
       kiemChamTrung(p, existing, patch.diemLucMo, [existing.raw_score, existing.band, existing.c1, existing.c2, existing.c3, existing.c4].map((v) => v ?? null),
-        existing.band != null ? fmtBand(existing.band) : String(existing.raw_score ?? '—'), today);
+        existing.band != null ? fmtBand(existing.band) : String(existing.raw_score ?? '—'), today, { loai: 'assessment_attempt', id: attemptId, nhan: skill });
     }
 
     /*

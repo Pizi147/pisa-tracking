@@ -245,7 +245,8 @@ export type WorkGroupKey =
   | 'nhan_tin';
 
 /** N90 (chủ SP 30/11): bước chặn cả Case — quá hạn > 30 ngày vẫn hiện (N81 không ẩn); Head đã có thẻ Báo QL. */
-const KHONG_AN_30: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'xac_nhan_pa']);
+/* Kết quả PA: hạn đã sang kỳ kế (`hanKqPaHieuLuc`) — PA bổ trợ miễn phí hạn cố định cũng không ẩn (việc biến thì không ai ghi Kết quả cuối). */
+const KHONG_AN_30: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'xac_nhan_pa', 'ghi_ket_qua_pa']);
 
 /**
  * Mỗi nhóm có MỘT DÒNG nói rõ nhóm đó nghĩa là gì.
@@ -844,7 +845,7 @@ export function viecNhapDiemCuaEm(p: Principal, studentId: number, today: string
  * cho cả hai nơi để "PA đang chạy" cùng luật với việc sinh ra khi tới hạn.
  */
 export const cauPaGhiKetQua = (them = '', cot = '') =>
-  `SELECT iv.id, iv.case_id, iv.kind, iv.description, iv.action_due, iv.followup_due, iv.preset, iv.nhom_bo_tro, iv.so_buoi, iv.nhap_ket_qua IS NOT NULL AS co_nhap,${cot}
+  `SELECT iv.id, iv.case_id, iv.kind, iv.description, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, iv.preset, iv.nhom_bo_tro, iv.so_buoi, iv.nhap_ket_qua IS NOT NULL AS co_nhap,${cot}
               iv.performer_user_id, iv.performer_name, sc.owner_user_id,
               sc.topic, sc.sos_level, sc.urgency, sc.summary, sc.origin_kind, sc.attempt_id,
               COALESCE(sc.student_id, a.student_id) AS eff_student_id,
@@ -919,16 +920,15 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
      ghép như việc giao (trùng khoá giữ một; "Tất cả" của CX tính là của tôi qua `giao`). Chỉ khi có grant Lead TVV gán chi nhánh — vai khác: 0 câu. */
   if (!f.boGiao && laLeadTvv(p)) giao.push(...viecLeadTvv(p, f.branchId ?? null).filter((it) => !f.chiNhom || f.chiNhom === NHOM_VIEC_TVV || f.chiNhom.has(it.group)));
   /* N81: việc quá hạn > 30 ngày thôi hiện (hạn tạm dừng — Chờ GV sửa — không quá hạn nên giữ) — MỘT chỗ lọc cho mọi nơi đọc `myWork` (tab, nhóm, chuông, badge, Tổng quan, hồ sơ).
-     Việc CHẤM (`score`: Nhập điểm, Chấm Speaking — dòng gộp nhiều bài, hạn = bài sớm nhất) của lớp đang chạy không lọc ở đây: hàm đêm huỷ từng ô quá hạn (`huyQuaHan30`),
-     bài còn hạn giữ dòng; lớp KHÔNG còn chạy (hàm đêm không huỷ ô — giữ dữ liệu Cuối khoá) → dòng chấm ẩn như mọi việc (PTA 30/11, dòng = một lớp × một tuần thi).
+     Việc CHẤM (`score`: dòng gộp nhiều bài, hạn = bài sớm nhất) không lọc ở đây: lớp đang chạy — hàm đêm huỷ từng ô quá hạn (`huyQuaHan30`); lớp KHÔNG còn chạy
+     (hàm đêm không huỷ ô — giữ dữ liệu Cuối khoá) — bỏ TỪNG BÀI quá hạn > 30 ngày trước khi gom (`gomBaiChuaCham`), bài còn hạn giữ dòng (PTA 30/11).
      N90: bước chặn cả Case (Mô tả / Xác nhận Case, Xác nhận PA) KHÔNG ẩn; Kết quả PA không ẩn mà sang kỳ kế (`hanKqPaHieuLuc` ở nhánh dựng việc). */
   const boQua30 = (ds: WorkItem[]) => {
     if (f.kemQuaHan30) return;
     const h = demoToday();
     for (let i = ds.length - 1; i >= 0; i--) {
       const it = ds[i];
-      if (it.urgency !== 'overdue' || KHONG_AN_30.has(it.group) || !quaHan30(it.due, h)) continue;
-      if (it.group === 'score' && (!it.classId || lopDayDu().get(it.classId)?.status === 'active')) continue;
+      if (it.group === 'score' || it.urgency !== 'overdue' || KHONG_AN_30.has(it.group) || !quaHan30(it.due, h)) continue;   // chấm: lọc từng bài (`gomBaiChuaCham`)
       ds.splice(i, 1);
     }
   };
@@ -1052,7 +1052,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   };
 
   // ---------------------------------------------------------------- 1. nhập điểm
-  const gomBaiChuaCham = (dongs: BaiChuaCham[]): WorkItem[] => gomBaiNhapDiem(p, today, ctCua, dongs, xemViec === 'cham-diem');
+  const gomBaiChuaCham = (dongs: BaiChuaCham[]): WorkItem[] => gomBaiNhapDiem(p, today, ctCua, f.kemQuaHan30 ? dongs
+    : dongs.filter((d) => !(d.overdue && quaHan30(d.deadline, today) && d.classId && lopDayDu().get(d.classId)?.status !== 'active')), xemViec === 'cham-diem');
 
   const minhDongs: BaiChuaCham[] = [];
   for (const a of attempts as any[]) {
@@ -1292,7 +1293,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   });
   /* PR-SO (D2): chọn PA đại diện nhóm SAU phạm vi/quyền — cùng hàm với chỉ số `pa-can-cap-nhat`. */
   for (const iv of daiDienNhomBoTro(duocThay, boKetQuaChoMiniTest(duocThay, today))) {   // OV-11c (CV-4): lần ghi cuối + Mini Test chờ → chỉ dòng Ghi Mini Test
-    const han = hanKqPaHieuLuc(iv.action_due, today);   // N90: kỳ quá 30 ngày → kỳ kế (việc không biến)
+    const han = hanKqPaHieuLuc(iv, today);   // N90: kỳ quá 30 ngày → kỳ kế theo lịch kỳ PA (việc không biến)
     const u = urgencyOf(han, today);
     const mine = iv.owner_id === p.userId;
     reviewedCases.add(iv.case_id);

@@ -742,7 +742,7 @@ export function saveRegularScore(
     .get(attemptId, skill) as any;
   const before = existing ? { ...existing } : null;
   /* Chấm trùng (PTA 30/11): điểm đè điểm người khác nhập sau lúc mở → hỏi trước (dòng ô đã đọc — 0 câu thêm). "-" lớp thường đi đường riêng (điểm cất, Khôi phục). */
-  if (existing) kiemChamTrung(p, existing, patch.diemLucMo, [existing.raw_score ?? null, existing.raw_total ?? null], `${existing.raw_score ?? '—'}/${existing.raw_total ?? '—'}`, today);
+  if (existing) kiemChamTrung(p, existing, patch.diemLucMo, [existing.raw_score ?? null, existing.raw_total ?? null], `${existing.raw_score ?? '—'}/${existing.raw_total ?? '—'}`, today, { loai: 'assessment_score', id: existing.id });
 
   const score = patch.score !== undefined ? patch.score : existing?.raw_score ?? null;
   const total = patch.total !== undefined ? patch.total : existing?.raw_total ?? null;

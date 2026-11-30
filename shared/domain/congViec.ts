@@ -8,7 +8,7 @@
  */
 import { catDongPhu } from './hocVienLop.ts';
 import { ngay } from './hienThiNgay.ts';
-import { mondayOfDate } from './week.ts';
+import { hanKyGhiKetQua, mondayOfDate } from './week.ts';
 import { TASK_GROUPS, TASK_PROGRESS_CLOSED, type TaskGroup, type TaskProgress } from './worklist.ts';
 import { demDongViec, type DongDem } from './tongQuan.ts';
 import { t } from '../i18n/index.ts';
@@ -27,14 +27,17 @@ export const NGAY_QUA_HAN_BO = 30;
 export const quaHan30 = (han: string | null | undefined, homNay: string): boolean => !!han && daysBetweenIso(han, homNay) > NGAY_QUA_HAN_BO;
 
 /**
- * N90 (chủ SP 30/11): kỳ Kết quả PA quá hạn > 30 ngày → kỳ đó "không ghi" và việc SANG KỲ KẾ (hạn + 14 ngày, lặp tới kỳ chưa quá 30 ngày) — việc không biến
- * khỏi Công việc (N81 không ẩn). Tính lúc đọc, không ghi DB: Phân tích vẫn đếm mỗi kỳ bỏ là một nghĩa vụ thiếu (`obligations` từ `action_due`); GV ghi thì
- * `hanKeSauGhi` khép mọi kỳ đã qua như cũ. `han` null → null.
+ * N90 (chủ SP 30/11): kỳ Kết quả PA quá hạn > 30 ngày → kỳ đó "không ghi" và việc SANG KỲ KẾ — hạn kỳ kế theo CHÍNH lịch kỳ của PA (`hanKyGhiKetQua`:
+ * tính từ ngày bắt đầu PA, chu kỳ theo bản Hạn mặc định lúc bắt đầu — cùng hàm `hanKeSauGhi` dùng khi ghi), lặp tới kỳ chưa quá 30 ngày. Việc không biến
+ * khỏi Công việc. Tính lúc đọc, không ghi DB: Phân tích vẫn đếm mỗi kỳ bỏ là một nghĩa vụ thiếu (`obligations` từ `action_due`); GV ghi thì `hanKeSauGhi`
+ * khép mọi kỳ đã qua như cũ. PA bổ trợ miễn phí: hạn cố định (ghi không dời hạn) → giữ hạn. `action_due` null → null.
  */
-export function hanKqPaHieuLuc(han: string | null | undefined, homNay: string): string | null {
-  if (!han) return null;
-  let h = han.slice(0, 10);
-  while (quaHan30(h, homNay)) h = addDaysIso(h, 14);
+export function hanKqPaHieuLuc(iv: { action_due?: string | null; started_date?: string | null; cycle_started_on?: string | null; kind?: string | null }, homNay: string): string | null {
+  if (!iv.action_due) return null;
+  let h = iv.action_due.slice(0, 10);
+  if (iv.kind === 'bo_tro_mien_phi') return h;
+  const batDau = (iv.started_date ?? iv.cycle_started_on ?? h).slice(0, 10);
+  while (quaHan30(h, homNay)) h = hanKyGhiKetQua(batDau, h);
   return h;
 }
 
