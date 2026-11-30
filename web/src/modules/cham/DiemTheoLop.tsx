@@ -20,7 +20,7 @@ import {
   yeuCauDoiLuot, type HoiDoiLuot, type TomTatLuot,
 } from '@shared/domain/index.ts';
 import {
-  LuoiChamLop, duongDiemTheoLuot, useManHinhHep, type BangTheoLuot, type DanhSachLuot,
+  LuoiChamLop, duongDiemTheoLuot, useManHinhHep, type BangTheoLuot, type Cham, type DanhSachLuot,
 } from './LuoiChamLop.tsx';
 import type { HangMo } from './LuoiFT.tsx';
 import { DongThiContext } from './DongThi.tsx';
@@ -153,7 +153,7 @@ export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congR
   /* Lưu xong một ô: tải lại bảng này + báo trang cha (Test › Điểm theo lớp gộp tải lại danh sách lớp). */
   /* TOC-PUT #7: `daThay` = hàng vừa lưu đã thay bằng bản máy chủ trả (`thayDuLieu`) — khỏi tải lại bảng. */
   const daLuuO = (daThay?: boolean) => { if (!daThay) bang.reload(); onDaLuu?.(); };
-  const thayBang = bang.setData;
+  const thayBang = (f: <T extends Cham>(d: T) => T) => bang.setData((d) => f(d!), true);
   const chiAttempt = useMemo(() => {
     if (!chiOTrong || !b) return null;
     const ids = b.ft
@@ -260,7 +260,7 @@ export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congR
                     <BaoDangLuuContext.Provider value={baoLuu}>
                       <DongThiContext.Provider value>
                         <OHaiTang.Provider value>
-                        <LuoiChamLop data={b} kind={null} onReload={daLuuO} thayDuLieu={(f) => thayBang((d) => f(d!), true)} gon
+                        <LuoiChamLop data={b} kind={null} onReload={daLuuO} thayDuLieu={thayBang} gon
                           chiAttempt={chiAttempt} hangMo={hangMo} anNutTao chiCot={mon ? [mon] : null} nutCaLop={false} onMotKyNang={setMotKyNang}
                           datConTro={!!yeuCau} lanCuon={yeuCau?.seq} />
                         </OHaiTang.Provider>

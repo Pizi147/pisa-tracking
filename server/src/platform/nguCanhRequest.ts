@@ -187,12 +187,14 @@ export function quenNhoCaRequest(khoa: string): void {
  * `moc_he_thong` → KHÔNG dùng hàm này cho giá trị đọc từ ba bảng đó. GET / `trongBoNho` / ngoài request → đúng như `nho`.
  * Giá trị dùng chung trong request — nơi gọi KHÔNG sửa tại chỗ.
  */
+/** TOC-PUT: giá trị `nhoTheoBang` của kho ngoài (request ghi) khi đang trong `trongBoNho`. */
+const khoNgoai = (s: Kho | undefined, khoa: string) => { for (let c = s?.cha; c; c = c.cha) { const v = c.theoBang?.get(khoa); if (v) return v; } return undefined; };
 export function nhoTheoBang<T>(bang: readonly string[], khoa: string, tinh: () => T): T {
   const s = kho.getStore();
   if (!s?.ghi) {
     /* TOC-PUT: `trongBoNho` trong request ghi (sổ nghĩa vụ) — dùng giá trị kho ngoài đã nhớ (câu ghi bên trong vẫn quên khoá ở kho ngoài). */
-    for (let c = s?.cha; c; c = c.cha) { const cu = c.theoBang?.get(khoa); if (cu) return cu.giaTri as T; }
-    return nho(khoa, tinh);
+    const cu = khoNgoai(s, khoa);
+    return cu ? cu.giaTri as T : nho(khoa, tinh);
   }
   const m = (s.theoBang ??= new Map());
   const cu = m.get(khoa);
@@ -243,8 +245,7 @@ export function nhoTheoId<T extends object>(tienTo: string, ids: number[], doc: 
   const s = kho.getStore();
   if (!s || s.nho === null) return doc(ids);
   const tb = bang && s.ghi ? (s.theoBang ??= new Map()) : null;
-  const layNgoai = (k: string): unknown => { if (!bang) return undefined; for (let c = s.cha; c; c = c.cha) { const v = c.theoBang?.get(k); if (v) return v.giaTri; } return undefined; };
-  const lay = (k: string): unknown => (tb ? tb.get(k)?.giaTri : s.nho!.get(k) ?? layNgoai(k));
+  const lay = (k: string): unknown => (tb ? tb.get(k)?.giaTri : s.nho!.get(k) ?? (bang ? khoNgoai(s, k)?.giaTri : undefined));
   const thieu = [...new Set(ids)].filter((id) => lay(tienTo + id) === undefined);
   if (thieu.length) {
     const moi = doc(thieu);
