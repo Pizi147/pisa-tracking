@@ -153,7 +153,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const dau = {
     /* TUYEN-1 (mockup v27 khung base): hạn chỉ ở khối Phụ trách · Hạn — đầu panel không lặp ngày (còn chip khi khối không tải được). */
     ...dauViec({ em, lop: it.classCode, han: v && v.trangThai === 'mo' && !v.choGvSua && !gv.g ? <ChipHan chuThuong loai="viec-van-hanh" han={v.han} /> : null }),
-    ghim: mucMenu.length ? <MenuDong nhan={t('Thao tác phụ')} muc={mucMenu} lopNut={NUT_DONG} /> : null,   // A3-16: ⋯ cạnh ✕, không rơi dòng · NHẸ HƠN: cùng ô 36 × 36 với ✕
+    ghim: mucMenu.length ? <MenuDong giuMenu nhan={t('Thao tác phụ')} muc={mucMenu} lopNut={NUT_DONG} /> : null,   // A3-16: ⋯ cạnh ✕, không rơi dòng · NHẸ HƠN: cùng ô 36 × 36 với ✕
   };
   if (chiXem) dau.loai = `${t('Đang theo dõi')} · ${laMeeting ? t('Meeting CX/GĐCN') : t('Trao đổi với PH')}`;   // mockup G5: "Đang theo dõi · Trao đổi với PH"
   /* T3a: thẻ "Chờ GV sửa" cạnh tiêu đề (chữ + nền, không chỉ màu). */
@@ -161,7 +161,9 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   if (error) return nhung ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : <KhungPanel hd="bao-ph" tieuDe={tieuDe} dau={dau} onDong={onDong}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!v) return nhung ? <Skeleton rows={4} /> : <KhungPanel hd="bao-ph" tieuDe={tieuDe} dau={dau} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
 
-  const sua = !daLuu && v.coTheGhi;
+  /* CV-2 (N100, N113): việc có nút trạng thái (`hoanThanh` máy chủ) — Kết quả / ghi chú + Đang làm ⇄ Hoàn thành ở khối đầu thay form Kết quả · Ngày · Nội dung cũ. */
+  const moi = !!gv.g?.hoanThanh && !laMeeting;
+  const sua = !daLuu && v.coTheGhi && !moi;
   const daGo = sua && (!!kq || !!ghiChu.trim() || ngay !== hn);
   /* Y-THUC-V2 (chủ SP 11/11): một ô Nội dung cho mọi kết quả, bắt buộc (máy chủ cũng kiểm). */
   const loiO = [
@@ -191,7 +193,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   };
   const suaLai = () => { setKq(daLuu?.kq ?? ''); setDaLuu(null); };
   const nutTiep = onTiep && <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{tenTiep ? t('Việc kế: {ten}', { ten: tenTiep }) : t('Việc tiếp ›')}</button>;
-  const chan = daLuu ? {
+  const chan = moi ? { huy: null, chinh: nutTiep || undefined } : daLuu ? {
     huy: null,
     trai: <span role="status" className="font-semibold text-done">✓ {daLuu.kq === 'da_bao'
       ? t('Đã lưu {gio} · Việc xong', { gio: daLuu.luc })
@@ -242,7 +244,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   };
   const dsVp = v.boiCanh.viPham.length > 0 ? <DsViPhamBaoPh viPham={v.boiCanh.viPham} mo={dsMo} coTheTraLai={traLaiDuoc && !caLanMo} hn={hn}
     onTraLai={(vid, lyDo) => traLai({ violationId: vid }, lyDo)} /> : null;
-  const khoi = gv.g && <KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={daiDoi} gon={laMeeting} anTheoDoi={laMeeting} />;
+  const khoi = gv.g && <KhoiGiaoViec tenHv={it.studentName} g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={daiDoi} gon={laMeeting} anTheoDoi={laMeeting} />;
   const than = (
       <div className={`relative flex flex-col gap-4 ${nhung ? '' : 'pt-4'}`}>
         {chiXem && gv.g && !nhung && <DaiChiXem g={gv.g} onBo={onDong} />}
@@ -278,7 +280,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
         </> : <>{khoi}
           {/* TUYEN-1 (mockup v27 T3): khối Tuyến ngay dưới khối việc — thay dòng tóm lần xử lý (`TomLanXuLy`). Meeting: TUYEN-2. */}
           {/* TUYEN-1 (mockup v27 T3): danh sách vi phạm (bấm xem · Trả lại từng vi phạm) nằm trong bước "GV ghi n vi phạm" của Tuyến — bấm bước là mở. */}
-          <KhoiTuyen tuyen={v.tuyen} moSan={guiCoNoiDung} thanRieng={(b) => (b.khoa === 'ghi' && dsVp ? dsVp : null)} />
+          <KhoiTuyen tuyen={v.tuyen} anCha={!!gv.g?.viecChinh} moSan={guiCoNoiDung} thanRieng={(b) => (b.khoa === 'ghi' && dsVp ? dsVp : null)} />
         </>}
         {v.thuHoiCho && (
           <div role="status" className="flex flex-col gap-1 rounded-lg border border-soon-line bg-soon-bg px-3.5 py-2.5 text-sm">

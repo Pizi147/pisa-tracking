@@ -415,7 +415,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   const meta = (trongCot ? [] : [
     phu, ...(dau ? dau.dong2 : [ngu]), dau?.han,
     ...[...(dau?.su ?? []), ...nguoiLam].filter(([, v]) => v !== null && v !== undefined && v !== '').map(([n, v]) => (
-      <span key={n} className="inline-flex items-baseline gap-1.5"><span className="whitespace-nowrap text-xs font-semibold text-faint">{n}</span><span className="font-semibold text-[color:var(--text)]">{v}</span></span>
+      <span key={n} className={`inline-flex items-baseline gap-1.5 ${n === t('Phụ trách') ? 'pn-pt' : ''}`}><span className="whitespace-nowrap text-xs font-semibold text-faint">{n}</span><span className="font-semibold text-[color:var(--text)]">{v}</span></span>
     )),
     nutXem,
   ]).filter((x) => x !== null && x !== undefined && x !== false && x !== '');
@@ -427,7 +427,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-0.5">
       <h2 className={`m-0 min-w-0 font-bold leading-snug text-slate-100 max-sm:flex-1 max-sm:py-2 sm:flex sm:min-h-9 sm:max-w-full sm:shrink-0 sm:items-center ${trongCot ? 'text-[14px]' : 'text-[16px]'}${dau?.tieu ? ' flex flex-wrap items-center gap-x-2 gap-y-1' : ''}`}>{dau?.tieu ?? tieuDe}</h2>
       {meta.length > 0 && (
-        <div className="-ml-1 min-w-0 overflow-x-clip pl-1 text-sm leading-snug text-dim max-sm:order-3 max-sm:basis-full max-sm:pb-1">
+        <div className="-ml-1 min-w-0 basis-full overflow-x-clip pl-1 text-sm leading-snug text-dim max-sm:order-3 max-sm:pb-1">
           <p className="m-0 -ml-5 flex flex-wrap items-center gap-y-0.5">
             {meta.map((x, i) => (
               <span key={i} className="flex min-w-0 items-center"><span aria-hidden className="w-5 flex-none text-center text-faint">·</span><span className="min-w-0">{x}</span></span>
