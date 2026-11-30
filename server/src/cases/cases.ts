@@ -5037,13 +5037,23 @@ export const hanGvCuTuNgayChuyen = (ngayChuyen: string): string => addDays(monda
  * có phân công; Người dạy chưa ghi kết quả từ ngày đó. Cùng câu cho quyền (`hanGvCuCuaPa`), Công việc 2b', bảng kỹ năng, Ngăn Case, chỉ số. `sid` = biểu thức id em.
  * M-04 (chuyển lớp) chỉ đổi chủ Case, không đổi `performer_user_id` — Người dạy giữ nguyên (phép kiểm N71).
  */
-export function SQL_GV_CU_GHI_PA(iv: string, sid: string): string { return `SELECT substr(cur.started_at, 1, 10) AS ngay FROM enrollments cur
+/*
+ * N79 (chủ SP 28/11, PTA 30/11): nhánh thứ hai — ĐỔI GV ở lớp em đang học (lần đổi đã áp, Người dạy = GV cũ, Case / PA chưa chuyển — `chuyenCaseSauHan`):
+ * GV cũ ghi kết quả cuối tới THỨ BA tuần hiệu lực (mốc + 1). Trả `hiệu lực − 7 ngày` để `hanGvCuTuNgayChuyen` (thứ Hai + 8) ra đúng thứ Ba đó — cùng cột,
+ * cùng nơi dùng (quyền, Công việc 2b', Ngăn Case, chỉ số). Đổi giữa tuần (thứ Tư…) → hạn đã qua (Case chuyển ngay lúc áp như cũ).
+ */
+export function SQL_GV_CU_GHI_PA(iv: string, sid: string): string { return `SELECT NULLIF(MAX(COALESCE((SELECT substr(cur.started_at, 1, 10) FROM enrollments cur
    WHERE cur.student_id = ${sid} AND cur.status = 'active'
      AND EXISTS (SELECT 1 FROM enrollments x WHERE x.student_id = cur.student_id AND x.id != cur.id AND x.status IN ('transferred', 'completed')
                    AND substr(x.ended_at, 1, 10) = substr(cur.started_at, 1, 10)
                    AND EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = x.class_id AND ta.user_id = ${iv}.performer_user_id AND ta.status = 'active'))
      AND NOT EXISTS (SELECT 1 FROM case_followups f WHERE f.intervention_id = ${iv}.id AND substr(f.created_at, 1, 10) >= substr(cur.started_at, 1, 10))
-   ORDER BY cur.id DESC LIMIT 1`; }
+   ORDER BY cur.id DESC LIMIT 1), ''),
+   COALESCE((SELECT date(dg.hieu_luc, '-7 days') FROM doi_phan_cong dg
+   WHERE dg.nguoi_cu = ${iv}.performer_user_id AND dg.trang_thai = 'da_ap' AND dg.nguoi_moi IS NOT NULL AND dg.nguoi_moi != dg.nguoi_cu
+     AND dg.class_id IN (SELECT eg.class_id FROM enrollments eg WHERE eg.student_id = ${sid} AND eg.status = 'active')
+     AND NOT EXISTS (SELECT 1 FROM case_followups f WHERE f.intervention_id = ${iv}.id AND substr(f.created_at, 1, 10) >= dg.hieu_luc)
+   ORDER BY dg.hieu_luc DESC LIMIT 1), '')), '') AS ngay`; }
 /** Cột `gv_cu_ngay` cho câu đọc PA sẵn có (0 câu thêm) — chỉ tính ở PA tự tạo đang chạy có Người dạy. */
 export function COT_GV_CU_NGAY(iv: string, sid: string): string { return `CASE WHEN ${iv}.status IN ('planned', 'started') AND COALESCE(${iv}.preset, 0) != 1
   AND ${iv}.kind NOT IN ('bo_tro', 'bo_tro_mien_phi') AND ${iv}.performer_user_id IS NOT NULL THEN (${SQL_GV_CU_GHI_PA(iv, sid)}) END` }
