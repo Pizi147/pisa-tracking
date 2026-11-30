@@ -982,6 +982,9 @@ async function doMotLuot(dong?: Map<string, number>, lap?: string[]): Promise<Ma
   return ra;
 }
 
+/* logic-cham-case PR2 (B8): Công việc không ghi mốc PA quy chế khi đọc — bản chính có hàm đêm `doi-chieu-so` điền; đo như sau một đêm. */
+const { dienMocQuyChe: dienMocNhuDem } = await import('../cases/sosAuto.ts');
+dienMocNhuDem({ tatCa: true });
 const dongTruocNhan = new Map<string, number>();
 const docLap: string[] = [];
 const truocNhan = await doMotLuot(dongTruocNhan, docLap);
@@ -1199,6 +1202,7 @@ doTurso.bat = true;   // PR-DEPLOY (Q7): từ đây ghi mọi câu SQL — mọi
  * một lần, không phải số câu đọc). Quét trước khi đo để phép so "trước/sau" chỉ đo đường đọc.
  */
 (await import('../duyet/yeuCau.ts')).quetYeuCau();
+dienMocNhuDem({ tatCa: true });   // như hàm đêm (bản sao ×3 cũng có PA quy chế chưa mốc)
 console.log(
   `\nNhân dữ liệu ×3: HV ${soNhanDuLieu.hvTruoc} → ${soNhanDuLieu.hvSau}, Case ${soNhanDuLieu.caseTruoc} → ${soNhanDuLieu.caseSau} (lớp giữ nguyên — Q11).`,
 );
@@ -1466,6 +1470,10 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
   /* PR-B (30/10): chụp lại GVBM toi · QL / QT tat-ca · QT tat-ca cn · GVS toi — đổi CÓ CHỦ Ý (luật chủ SP 30/10 "Cùng GV · không cần bàn giao"): seed kịch bản 6
      MB FOU 23 → lớp đích cùng GV mọi môn, nên mất các việc "Bàn giao môn …" của GVBM và chữ "chờ môn …" ở việc GVCN. So JSON origin/main ↔ nhánh: lệch CHỈ các dòng đó. */
   const ANH: Record<string, string> = {
+    /* logic-cham-case PR2 (30/11): chụp lại 8 băm (QL / QT toi, ADMIN giữ) — đổi CÓ CHỦ Ý: `href` link ngoài việc Case (Xác nhận Case `viec=xac-nhan`, Mô tả /
+       Xác nhận Case S `viec=ghi-nhan-xet`, Xác nhận PA `pa=&viec=xac-nhan-pa`), Xếp lịch MT / MT sau ngày thi (`lo-trinh=&mo=lo-trinh`), Thêm PA hạn hôm nay = "today".
+       Đã kiểm: đảo ngược đúng các chỗ đó (giữ phần Công việc không ghi mốc + mốc điền như hàm đêm) → cả 11 băm trùng ảnh cũ. Trước: GVCN toi 9aa8b4d7347305bb,
+       GVBM toi 81b34ce99fff2aac, GVCN_THUONG toi 9aa8b4d7347305bb, QL tat-ca 52f895be40389d46, QT tat-ca 2d4117007a3cd69c, QT tat-ca cn 94d5189a36adc221, QL gvcn 3ce8fe295ba08b49, GVS toi 204bfff0241a33aa */
     /* BCPH-HS (PTA 30/11): chụp lại 7 băm (QL / QT toi, GVBM, GVS giữ) — đổi CÓ CHỦ Ý: (1) `hint` nhóm Thiếu dữ liệu (bỏ "học viên FT chưa có Target" — N41) ở GVCN / QL / QT; (2) việc "Xuất báo cáo PH" về MỘT Admin / chi nhánh
        (người gán sớm nhất) — tài khoản Admin đo tạo sau seed nên không còn dòng (ADMIN toi = băm rỗng của QT toi). So JSON ×3 mã trước ↔ sau, 11 góc: lệch CHỈ hai điều đó.
        Trước: GVCN toi 9a67050d268d9e81, ADMIN toi 55b7510462572732, QL tat-ca 29a16bb92a473816, QT tat-ca cea4393ea2038152, QT tat-ca cn ec5689b0840df5ab, QL gvcn 860bb685d1d468af */
@@ -1624,14 +1632,14 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        GVBM toi 926ec6a8f4882c77, GVCN_THUONG toi 443d93ad2f57d486, QL tat-ca a5ddc03755bb6365, QT tat-ca a2c98580a36308c5, QT tat-ca cn 8dbaff8030fb4b90, QL gvcn 23c08bc903d6eb33 */
     /* LPB-2b (28/11): chụp lại 4 băm — đổi CÓ CHỦ Ý: việc Báo PH · Chuyển lớp thêm `nhomChuyenLop.vao` (mã tuần) + `chiTiet` ("Lên MB BE 09" · "… · chưa có TVV") cho dòng "Chuyển lớp · vào W…" (mockup v28 L2a / L2c).
        Việc / người / hạn không đổi. Trước: QL toi e06b412e0dab9ceb, QL tat-ca 1d4b787c053ff3a8, QT tat-ca ffeb71493ae399ac, QT tat-ca cn 6cbcb2d84e901c32 */
-    'QL toi': '93e3528f50903e5a', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '9aa8b4d7347305bb', 'GVBM toi': '81b34ce99fff2aac',
+    'QL toi': '93e3528f50903e5a', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '74ec06c139718980', 'GVBM toi': '3c35954143f7fd33',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
        ("đã thi 15/08/2026", "Đã thi 05/09/2026"). Đã kiểm: bỏ "/2026" khỏi mọi ngày trong JSON (trừ "· thi dd/mm/yyyy" của `examPlanOf` vốn đã có năm) →
        băm trùng ảnh cũ. 10 băm khác giữ. Trước: QT tat-ca dc1d7094099dce13 */
-    'GVCN_THUONG toi': '9aa8b4d7347305bb', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': '52f895be40389d46', 'QT tat-ca': '2d4117007a3cd69c',
-    'QT tat-ca cn': '94d5189a36adc221', 'QL gvcn': '3ce8fe295ba08b49', 'GVS toi': '204bfff0241a33aa',
+    'GVCN_THUONG toi': '74ec06c139718980', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'f82cb7d21581b66e', 'QT tat-ca': 'ea46b7620477b9a2',
+    'QT tat-ca cn': '12ddf5157fea1475', 'QL gvcn': 'c799b9297d6f9989', 'GVS toi': '13880619680f3f30',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
@@ -2289,11 +2297,15 @@ await checkAsync(`PR-S3F · Công việc QL (nguoi=tat-ca) với 30 PA "đến l
         cycle_started_on, action_due, confirmed_by, confirmed_at, created_at) VALUES (?, 'tutor', 'Tutor · đến lúc thi', 'started', 0, 1, 'until_exam', ?, 1, ?, ?, ?, ?, ?)`)
       .run(c.id, homNay, homNay, addDays(homNay, 7), USER.QT, bayGio, bayGio);
   }
-  /* OV-13a (B): lần đọc đầu điền mốc MT cuối của lộ trình cho PA chưa có ngày thi (ghi một lần) — đo lần đọc sau, như người dùng mở lại. */
+  /* OV-13a (B): mốc MT cuối của lộ trình cho PA chưa có ngày thi. logic-cham-case PR2 (B8): lượt đọc KHÔNG ghi mốc — hàm đêm `doi-chieu-so`
+     (`dienMocQuyChe`) ghi; đo lần đọc sau hàm đêm, như người dùng mở lại hôm sau. */
+  const demTrong = () => (conn.prepare(`SELECT COUNT(*) n FROM case_interventions WHERE preset = 1 AND moc_quy_che = 'until_exam' AND followup_due IS NULL AND status = 'started'`).get() as any).n;
   const dau = await doSql('QL', 'GET', url);
+  assert(demTrong() >= 30, `lượt đọc không ghi mốc (còn trống ${demTrong()})`);
+  const { mtCuoiCuaLoTrinh, dienMocQuyChe } = await import('../cases/sosAuto.ts');
+  dienMocQuyChe({ tatCa: true });
   const r = await doSql('QL', 'GET', url);
-  const conTrong = (conn.prepare(`SELECT COUNT(*) n FROM case_interventions WHERE preset = 1 AND moc_quy_che = 'until_exam' AND followup_due IS NULL AND status = 'started'`).get() as any).n;
-  const { mtCuoiCuaLoTrinh } = await import('../cases/sosAuto.ts');
+  const conTrong = demTrong();
   const coMt = mtCuoiCuaLoTrinh(cs.map((c) => c.cycle_id));
   const mongTrong = cs.filter((c) => !coMt.has(c.cycle_id)).length;   // lộ trình chưa xếp MT nào: vẫn chưa có mốc → việc "Nhập ngày thi" còn
   assert(dau.status === 200 && r.status === 200 && conTrong === mongTrong, `PA "đến lúc thi" có MT cuối phải nhận mốc (còn trống ${conTrong}, mong ${mongTrong}): ${r.status}`);
