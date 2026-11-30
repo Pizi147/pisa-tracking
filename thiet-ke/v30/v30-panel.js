@@ -66,7 +66,7 @@ function khoiTuyen(tid, vHienTai, moDang) {
   const dau = { xong: '<svg><use href="#i-check"/></svg>', tam: '<svg><use href="#i-tam"/></svg>', bo: '<svg><use href="#i-x"/></svg>' };
   const nhan = { xong: 'Đã xong', dang: 'Đang làm', cho: 'Chưa tới lượt', tam: 'Tạm dừng' };
   const li = t.buoc.map((b, i) => {
-    const [tt, tenB, ct, ng, ngay, kh, vid] = b; const nguoi = ng === 'máy' ? 'Máy' : ng === toi() ? '<span class="ban">Bạn</span>' : ten(ng);
+    const [tt, tenB0, ct, ng, ngay, kh, vid] = b; const tenB = VAI_BUOC[tenB0] || tenB0; const nguoi = ng === 'máy' ? 'Máy' : ng === toi() ? '<span class="ban">Bạn</span>' : ten(ng);
     const cuoi = i === t.buoc.length - 1; const nd = ndBuoc(b); const khoa = `t-${tid}-${i}`;
     const mo = !!nd && (!!(moDang && tt === 'dang') !== S.mo.includes(khoa));
     const vt = vid && VIEC.find((x) => x.id === vid);
@@ -168,13 +168,13 @@ const PN = {
     const hvs = mang(v); const lo = hvs.length > 1; const loi = S.tt === 'lo-loi';
     const da = (h) => (v.daHv || []).includes(h) || !!(DA_HV[v.id] && DA_HV[v.id].has(h)) || (loi && hvs.indexOf(h) < 2);
     const hv = lo ? (hvs.includes(S.hv) ? S.hv : hvs.find((h) => !da(h)) || hvs[0]) : hvs[0];
-    const khac = VIEC.filter((x) => x.n === 'case' && !x.cn && mang(x).includes(hv)); /* HV có nhiều Case (nhiều kỹ năng): tab đổi qua lại ngay trong panel */
-    const tabs = khac.length > 1 ? `<div class="kn-tabs" role="tablist" aria-label="Case của ${hv}">${khac.map((x) => `<button type="button" role="tab" aria-selected="${x.id === v.id}" data-mo-case="${x.id}"><b>${x.kn}</b><span>${x.m}</span></button>`).join('')}</div>` : '';
-    const than = tabs + thanCase(v, hv, lo, da(hv));
+    const knCua = (x) => ((x.rieng || {})[hv] || {}).kn || x.kn; const khac = VIEC.filter((x) => x.n === 'case' && !x.cn && mang(x).includes(hv)); /* HV có nhiều Case (nhiều kỹ năng): tab đổi qua lại ngay trong panel */
+    const tabs = khac.length > 1 ? `<div class="kn-tabs" role="tablist" aria-label="Case của ${hv}">${khac.map((x) => `<button type="button" role="tab" aria-selected="${x.id === v.id}" data-mo-case="${x.id}"><b>${knCua(x)}</b><span>${x.m}</span></button>`).join('')}</div>` : '';
+    const than = tabs + thanCase({ ...v, ...((v.rieng || {})[hv] || {}) }, hv, lo, da(hv));
     const con = hvs.filter((h) => !da(h)).length;
-    const nhanh = lo && v.buoc === 'ket-qua' && !RO && con > 1; /* đường nhanh: tick nhiều HV → ghi cùng Tiến triển một lần */
+    const nhanh = lo && v.buoc === 'ket-qua' && !v.rieng && !RO && con > 1; /* đường nhanh: tick nhiều HV → ghi cùng Tiến triển một lần */
     const ds = lo ? `<div class="ds-hv" role="listbox" aria-label="Chọn HV"><div class="dau">HV · ${hvs.length}</div>${hvs.map((h) => `${nhanh && !da(h) ? `<span class="hv-chon"><input type="checkbox" class="tick" data-chon-hv="${h}" checked aria-label="Chọn ${h} để ghi nhanh">` : ''}<button type="button" role="option" aria-selected="${h === hv}" aria-current="${h === hv}" data-a="hv-case" data-hv="${h}">${h}${da(h) ? dauXong() : ''}</button>${nhanh && !da(h) ? '</span>' : ''}`).join('')}</div>` : '';
-    return { tieu: lo ? `${v.m} · ${hvs.length} HV` : `Case ${v.kn} · ${hv}`, ct: `${lo ? v.kn + ' · ' : ''}${v.nguon || v.ct.split(' · ').slice(0, 2).reverse().join(' · ')}${v.sos ? ' · SOS ' + v.sos : ''}`,
+    return { tieu: lo ? `${v.m} · ${hvs.length} HV` : `Case ${v.kn} · ${hv}`, ct: `${lo && !v.rieng ? v.kn + ' · ' : ''}${v.nguon || v.ct.split(' · ').slice(0, 2).reverse().join(' · ')}${v.sos ? ' · SOS ' + v.sos : ''}`,
       than: (loi ? bao('loi', `Lưu được 2 / ${hvs.length} HV`, `${hvs.length - 2} HV chưa lưu vì mất kết nối. Phần đã lưu giữ nguyên.`) : '') + (lo ? `<div class="hai-cot">${ds}<div class="khoi" style="display:grid;gap:14px">${than}</div></div>` : than),
       phu: nhanh ? `<button type="button" class="nut" data-a="ghi-nhanh" aria-haspopup="dialog" aria-expanded="false">Ghi nhanh HV đã tick</button>` : lo && v.buoc === 'xn-pa' && con ? `<button type="button" class="nut" data-a="ca-lo">${loi ? 'Thử lại' : 'Xác nhận cả'} · ${con} HV</button>` : '',
       luu: lo ? `<span class="luu" data-luu>còn <b class="so">${con}</b> / ${hvs.length} HV</span>` : undefined,
@@ -189,7 +189,7 @@ const PN = {
     return { tieu: `Xử lý vi phạm · ${hv.length} HV`, than: `<div class="hai-cot">${dsHv(hv, 0, { [hv[2]]: ['x', '✓'] })}<div class="khoi" style="display:grid;gap:12px"><div class="vp"><div><span>27/11/2026</span><span>Không làm bài · Grammar</span><span>Bùi Thu Ninh</span></div><div><span>20/11/2026</span><span>Nói chuyện riêng</span><span>Bùi Thu Ninh</span></div><div><span>17/11/2026</span><span>Đi muộn</span><span>Bùi Thu Ninh</span></div></div>${tr('Bậc xử lý', doan(['Report 2 · kế tiếp', 'Nâng bậc', 'Không nâng'], 0))}${tr('Mô tả', oDai('Ví dụ: Đã nhắc HV, hẹn nộp bù', 'mt'))}<section class="tn"><div class="tn-dau"><h3>Tuyến</h3><span class="ten-tn">Vi phạm · ${hv[0]}</span></div><ol class="tn-ds"><li class="tb dang dau-ds"><span class="tb-dau"></span><span class="tb-ten">Xử lý vi phạm</span><span class="tb-ct"></span><span class="tb-ng">${ten(v.giu)}</span><span class="tb-ngay qua">28/11/2026</span><span></span><span class="tb-phu2">${ten(v.giu)}</span></li><li class="tb cho cuoi-ds"><span class="tb-dau"></span><span class="tb-ten">Trao đổi với PH</span><span class="tb-ct">sau khi lưu</span><span class="tb-ng">Phan Mai</span><span class="tb-ngay"></span><span></span><span class="tb-phu2">Phan Mai</span></li></ol></section></div></div>`, nut: 'Lưu · HV tiếp ›' };
   },
   'da-thuc-hien'(v) {
-    return { than: canCu([['Quyết định', 'WL 2'], ['Head duyệt', '27/11/2026']]) + `<div class="hang2">${tr('Ngày thực hiện', oNgay(''), { bb: 1 })}${tr('Người thực hiện', oChon('Trần Ngọc Hà'))}</div>${tr('Ghi chú', oDai('Ví dụ: Đã gặp HV sau giờ học', 'gc'))}<label class="nw" style="display:inline-flex;gap:8px;align-items:center"><input type="checkbox" class="tick"> PH có mặt</label>${khoiTuyen(v.tuyen, v.id)}`, nut: 'Đã thực hiện' };
+    return { than: canCu([['Quyết định', 'WL 2'], ['Head duyệt', '27/11/2026']]) + `<div class="hang2">${tr('Ngày thực hiện', oNgay(''), { bb: 1 })}${tr('Người thực hiện', oChon('Trần Ngọc Hà'))}</div>${tr('Ghi chú', oDai('Ví dụ: Đã gặp HV sau giờ học', 'gc'))}${khoiTuyen(v.tuyen, v.id)}`, nut: 'Đã thực hiện' };
   },
   'tra-lai'(v) {
     const ai = ten(v.giao);
@@ -281,9 +281,12 @@ const PN = {
     return { tieu: `${v.m} · ${v.lop}`, than: `<div class="lo">${hv.map((h, i) => `<div><span></span><b>${h}</b><span>${oChon(i < 2 ? 'Lên FT · MB FT 105' : 'Chọn hướng')}</span><span class="tt-lo ${i < 2 ? 'x' : ''}">${i < 2 ? '✓ đã chốt' : 'Final 78 %'}</span></div>`).join('')}</div>`, nut: 'Chốt · 2 HV', i: 'Hạn: thứ Năm tuần trước Final. Quá hạn không chặn.' };
   },
   'ngay-thi'(v) { return { than: canCu([['Dự kiến', '12/2026'], ['Target', '6.5'], ['MT gần nhất', '6.0']]) + `<div class="hang2">${tr('Ngày thi', oNgay(''), { bb: 1 })}${tr('Chưa chốt được', `<button type="button" class="nut" data-a="toast" data-t="Đã dời dự kiến sang 01/2027 · Hoàn tác">Dời sang 01/2027</button>`)}</div>`, nut: 'Lưu' }; },
-  'thi-that'(v) { return { than: canCu([['Ngày thi', '28/11/2026'], ['Target', '6.5']]) + `<div class="lc" style="--n:5"><div class="h dau"><span></span><span>L</span><span>R</span><span>W</span><span>S</span><span>Overall</span></div><div class="h"><span>Điểm</span>${[0, 1, 2, 3].map(() => `<span class="od"><input inputmode="decimal" aria-label="Điểm" data-diem></span>`).join('')}<span class="ovr">–</span></div></div>`, nut: 'Lưu', phu: `<button type="button" class="nut" data-a="toast" data-t="Đã ghi Không thi · Hoàn tác">Không thi</button>`, i: 'Điểm 0–9, bước 0.5. Đủ 4 kỹ năng thì có việc Chọn bước tiếp.' }; },
-  'buoc-tiep'(v) { return { than: canCu([['Overall', '6.5', 'dat'], ['Target', '6.5'], ['Ngày thi', '22/11/2026']]) + tr('Bước tiếp', doan(['Kết thúc', 'Học tiếp', 'Lộ trình mới'], -1), { bb: 1 }) + tr('Ghi chú', oDai('Ví dụ: PH muốn học tiếp lên 7.0', 'gc')), nut: 'Chốt' }; },
-  /* Lịch MT — đúng panel "Lịch MT" của web (StudentPlanPanel): bảng Lượt · Tuần đề xuất · Hiện tại · Thao tác; xếp / dời mở hộp chọn tuần; chân chỉ có Đóng */
+  'thi-that'(v) {
+    const d = v.coDiem ? ['6.5', '7.0', '6.0', '6.5'] : [null, null, null, null];
+    return { tieu: `Thi thật · ${mang(v)[0]}`, ct: `thi ${v.ct.split(' · ')[0]}`,
+      than: canCu([['Target', '6.5'], ['Ngày thi', v.ct.split(' · ')[0]]]) + `<div class="lc" style="--n:5"><div class="h dau"><span></span><span>L</span><span>R</span><span>W</span><span>S</span><span>Overall</span></div><div class="h"><span>Điểm</span>${d.map((x) => `<span class="od ${x ? 'da' : ''}"><input inputmode="decimal" aria-label="Điểm" value="${x || ''}" data-diem></span>`).join('')}<span class="ovr ${v.coDiem ? 'dat' : ''}">${v.coDiem ? '6.5' : '–'}</span></div></div>` + tr('Bước tiếp', doan(['Kết thúc', 'Học tiếp', 'Lộ trình mới'], -1), { bb: 1, i: 'Chọn sau khi đủ điểm 4 kỹ năng. Chưa có điểm thì để trống.' }) + tr('Ghi chú', oDai('Ví dụ: PH muốn học tiếp lên 7.0', 'gc')),
+      nut: 'Lưu', phu: `<button type="button" class="nut" data-a="toast" data-t="Đã ghi Không thi · Hoàn tác">Không thi</button>`, i: 'Điểm 0–9, bước 0.5. Kết quả và bước tiếp ghi cùng một chỗ.' };
+  },
   'lich-mt'(v) {
     const can = v.sauThi ? 3 : v.ct.includes('MT2') ? 1 : 2;
     const R = [['W2 OCT', 'tuần 6 · 12/10 – 18/10', '5.0'], ['W4 NOV', 'tuần 12 · 23/11 – 29/11', '5.5'], ['W3 DEC', 'tuần 15 · 14/12 – 20/12', '6.0'], ['W1 JAN', 'tuần 17 · 04/01 – 10/01', '6.0']];

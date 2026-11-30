@@ -18,7 +18,7 @@ const quaHan = (v) => hanLop(v) === 'qua';
 const hanChu = (v) => `<span class="hn ${hanLop(v)}">${quaHan(v) ? '<span class="sr">quá hạn </span>' : ''}${fmt(v.han)}</span>`;
 const tenNgan = (k) => ten(k).split(' ').pop();
 const tenGiu = (v) => (v.chung || !v.giu ? 'GV Speaking' : ten(v.giu));
-const tenViec = (v) => (v.pn === 'tay' ? v.ten || mang(v)[0] : v.laCha && v.pn === 'sos-cha' ? `SOS · ${mang(v)[0]}` : v.cha && v.pn === 'sos-con' ? v.ct : v.m);
+const tenViec = (v) => (v.pn === 'tay' ? v.ten || mang(v)[0] : v.laCha && v.pn === 'sos-cha' ? `SOS · ${mang(v)[0]}` : v.cha && v.pn === 'sos-con' ? v.ct : v.viecTen || v.m);
 const N58 = /^(V\d|Y5|Y6a|Y6b|Y7|N91|B\d|Y8|Y9|M2|M3|Y10a|Y10b)$/;          /* việc tay + liên phòng ban: có Mô tả tuỳ chọn (N62) */
 const moiCon = (id) => VIEC.filter((c) => c.cha === id).flatMap((c) => [c, ...moiCon(c.id)]);
 const tienCon = (v) => { const ds = moiCon(v.id); return { xong: ds.filter((c) => c.xong).length, tong: ds.length, mo: ds.filter((c) => !c.xong).length }; };
@@ -49,7 +49,7 @@ const khopLoc = (v) => !S.loc || !!v.khan;
 function tapViec(boNhom) {
   if (S.tt === 'rong') return [];
   return VIEC.filter((v) => trongPhamVi(v) && (!v.xong || XONG.has(v.id)) && khopLoc(v) && (boNhom || S.loc || v.n === nhomDang()))
-    .sort((a, b) => xepHang(a) - xepHang(b) || (a.lop || '').localeCompare(b.lop || '') || (a.han || '9').localeCompare(b.han || '9'));
+    .sort((a, b) => (xepHang(a) === 0 ? 0 : xepHang(a) === 3 ? 3 : 1) - (xepHang(b) === 0 ? 0 : xepHang(b) === 3 ? 3 : 1) || (a.lop || '').localeCompare(b.lop || '') || xepHang(a) - xepHang(b) || (a.han || '9').localeCompare(b.han || '9')); /* chủ SP 01/12: Khẩn lên đầu, còn lại xếp theo lớp (cùng lớp đứng liền nhau), trong lớp quá hạn trước */
 }
 const vuaXong = () => (S.tt === 'rong' ? [] : VIEC.filter((v) => v.xong && !XONG.has(v.id) && trongPhamVi(v) && khopLoc(v) && (S.loc || v.n === nhomDang())));
 const conTrongDs = (id) => S.xem === 'viec' && VIEC.some((v) => v.id === id && (v.cn || (trongPhamVi(v) && khopLoc(v) && (S.loc || v.n === nhomDang()))));
@@ -136,19 +136,20 @@ function veTabs() {
 const dauNhap = () => `<i class="dau-nhap" role="img" aria-label="Có nháp" title="Có nháp"></i>`;
 const khanNhan = () => `<span class="nhan-khan">Khẩn</span>`;
 /* Chi tiết việc theo lượt test: lượt (đậm) · tuần (mờ, chữ số) · kỹ năng (ô chữ) — ba trường ba dáng, không đếm bài */
-function chiTiet(ct, kn0) {
-  const p = ct.split(' · '); const tuan = /^W\d [A-Z]{3}$/.test(p[0]) ? p.shift() : '';
+const KN_TAT = { Listening: 'L', Reading: 'R', Writing: 'W', Speaking: 'S', Grammar: 'G' };
+function chiTiet(ct, kn0, coViec) {
+  const p = ct.split(' · '); const viec = coViec ? p.shift() : ''; const tuan = /^W\d [A-Z]{3}$/.test(p[0]) ? p.shift() : '';
   const kn = kn0 ? kn0.split(' ') : tuan && p.length > 1 && /^([LRWS]\d?|Listening|Reading|Writing|Speaking|Grammar)( |$)/.test(p[p.length - 1]) ? p.pop().split(' ') : [];
-  if (!tuan && !kn.length) return ct;
-  return `<span class="kt">${p[0] ? `<b class="luot">${p[0]}</b>` : ''}${tuan ? `<span class="tuan">${tuan}</span>` : ''}${p.length > 1 ? `<span class="them">${p.slice(1).join(' · ')}</span>` : ''}${kn.length ? `<span class="kn-nhom">${kn.map((k) => `<span class="kn">${k}</span>`).join('')}</span>` : ''}</span>`;
+  if (!tuan && !kn.length && !viec) return ct;
+  return `<span class="kt">${viec ? `<span class="vai-viec">${viec}</span>` : ''}${p[0] ? `<b class="luot">${p[0]}</b>` : ''}${tuan ? `<span class="tuan">${tuan}</span>` : ''}${p.length > 1 ? `<span class="them">${p.slice(1).join(' · ')}</span>` : ''}${kn.length ? `<span class="kn-nhom">${kn.map((k) => `<span class="kn" title="${k}">${KN_TAT[k] || k}</span>`).join('')}</span>` : ''}</span>`;
 }
 function dongViec(v, ds, coPt, laCon) {
   const hv = mang(v); const lo = hv.length > 1; const tay = v.pn === 'tay'; const xong = v.xong || XONG.has(v.id);
-  const sos = v.sos && !laCon ? ` <span class="chip sos${v.sos}" title="SOS ${v.sos}"><span class="sr">SOS ${v.sos}</span><span aria-hidden="true">S${v.sos}</span></span>` : ''; const nhap = (v.nhap || Object.keys(nhapCua(v.id)).length) && !xong ? dauNhap() : '';
+  const bac = v.bac ? ` <span class="chip bac" title="Bậc vi phạm">${v.bac}</span>` : ''; const sos0 = v.sos && !laCon ? ` <span class="chip sos${v.sos}" title="SOS ${v.sos}"><span class="sr">SOS ${v.sos}</span><span aria-hidden="true">S${v.sos}</span></span>` : ''; const sos = sos0 + bac; const nhap = (v.nhap || Object.keys(nhapCua(v.id)).length) && !xong ? dauNhap() : '';
   const tc = v.laCha ? tienCon(v) : null; const tayTu = tay && !v.ten; const daXong = xong || v.chaXong; /* tayTu: việc tay không gắn HV → tên việc chiếm cột đầu */
   const ai = laCon ? v.ct : lo ? `<span class="so-hv">${hv.length} HV</span>${sos}${nhap}` : `${hv[0] || ''}${sos}${nhap}`; /* chủ SP 01/12: không bung danh sách HV ở bên trái — bấm dòng là thấy đủ */
   const chinh = tay && v.cha ? VIEC.find((c) => c.id === v.cha) : null;
-  const goc = laCon ? '' : chinh ? tenViec(chinh) : tay ? (v.ten || (v.laCha ? '' : v.ct)) : chiTiet(v.sos ? v.ct.replace(/^SOS \d · /, '') : v.ct, v.kn);
+  const goc = laCon ? '' : chinh ? tenViec(chinh) : tay ? (v.ten || (v.laCha ? '' : v.ct)) : chiTiet([v.viecTen, v.sos ? v.ct.replace(/^SOS \d · /, '') : v.ct].filter(Boolean).join(' · '), v.knDs || v.kn, !!v.viecTen);
   const ct = [tayTu && v.lop ? v.lop : '', goc, tc && tc.tong ? `<span class="nw">${tc.xong}/${tc.tong} việc con</span>` : ''].filter(Boolean).join(' · ');
   const pt = coPt ? `<span class="pt">${tenGiu(v)}</span>` : '';
   const khan = v.khan && !daXong; /* Khẩn cấp = NHÃN đặc ngay ô hạn (không biểu tượng) */

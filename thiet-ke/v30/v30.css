@@ -742,3 +742,9 @@ details.gap[open] > summary .chev { transform:rotate(-90deg); }
 .dt .lm { grid-template-columns:minmax(0,1fr) max-content; } .dt .lm-h.dau { display:none; } .dt .lm-h > :nth-child(2), .dt .lm-h > :nth-child(3) { grid-column:1; font-size:var(--c13); } .dt .lm-nut { grid-column:2; grid-row:1; }
 .pc-ly-do { margin:0; font-size:var(--c14); color:var(--text-dim); }
 .pc-chon { width:100%; max-width:420px; }
+
+/* ================= chủ SP 01/12 · đợt 4 ================= */
+.kt .kn { min-width:20px; }
+.lg5 .v .ai .chip.bac { color:var(--soon); border-color:var(--soon-vien); background:var(--soon-nen, transparent); }
+.kt .vai-viec { font-weight:600; color:var(--text); }
+.kt .vai-viec + .luot { font-weight:500; color:var(--text-dim); }

@@ -386,3 +386,17 @@ Chủ SP: sáu mục rời (Mô tả Case · Xác nhận Case · Thêm PA · Xá
 **PTA 01/12 (N108, PR #2395):** bỏ hẳn Xét lại lộ trình (máy giữ hướng đã chốt; đổi thì vào Chuyển lớp); Chốt ngày thi không còn là việc (Lịch thi + hồ sơ HV ghi "Chưa chốt ngày thi"). Ghi nhanh Kết quả PA lô: MỘT nhận xét chung 8–200 ký tự chép vào từng kết quả, sửa riêng sau được — đã vẽ ô có bộ đếm, thiếu thì báo tại ô.
 
 **Chủ SP 01/12 (sau đợt 3):** Đang theo dõi + Chờ duyệt Ở LẠI trong khung tab (hai ô cuối, nền khác nhẹ) — bỏ phương án đưa xuống hàng phạm vi ở mục 13 dòng 9.
+
+## 14. Chủ SP 01/12 — đợt 4 (đã sửa, chưa critique)
+
+| # | Chủ SP nói | Đã làm |
+|---|---|---|
+| 1 | Ô kỹ năng viết tắt đồng bộ | L · R · W · S · G ở mọi dòng (rê chuột ra tên đủ). |
+| 2 | Nhãn thang vi phạm đâu | Dòng vi phạm có nhãn bậc (Report 2 · WL 1 · WL 2) cạnh tên HV, cùng họ nhãn S1–S3. |
+| 3 | Bỏ chữ thừa kiểu "chấm chéo" | Bỏ: chấm chéo · chọn PA · GV cũ · nhắc GV · PA chờ mốc · Meeting CX / GĐCN · gộp Kết quả Final… |
+| 4 | "PH có mặt" ở đâu ra | Bỏ ô tick (tôi tự thêm, không có trong luật). |
+| 5 | Cùng lớp bị tách 2–3 việc, cái trên cái dưới | (a) Việc Case cùng mục + cùng lớp + cùng người gộp MỘT dòng (mỗi HV giữ kỹ năng / bước riêng trong panel). (b) Thứ tự: Khẩn → theo lớp → trong lớp quá hạn trước (thay "Khẩn → quá hạn → lớp" để cùng lớp đứng liền nhau). |
+| 6 | Gộp những tuyến ngắn | Mục còn: Ý thức & phối hợp = Vi phạm · Phối hợp SOS · Trao đổi với PH (trước 9 mục). Hồ sơ & lộ trình = Chuyển lớp · Chốt lộ trình · Xét kỳ vọng · Thi thật · Lịch MT · Bổ sung hồ sơ · Phân công (trước 12). Kết quả thi thật + Chọn bước tiếp = MỘT panel "Thi thật". |
+| 7 | Tên việc ở tuyến phải có vai | Bước Tuyến và dòng trong mục gộp ghi vai ở đầu: "GV cũ bàn giao", "BPXL nhận thông tin", "TVV trao đổi với PH", "GVCN xử lý", "BPXL xếp lịch họp", "GĐCN ghi kết quả họp"… |
+
+**[Chạm luật → PTA Plan]** thứ tự dòng đổi so với N105 (Khẩn → lớp → quá hạn); gộp dòng Case theo lớp + người; Thi thật một panel (trước: hai việc H5, H6).
