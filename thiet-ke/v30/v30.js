@@ -59,6 +59,10 @@ const laLong = (v, ds) => S.pv === 'toi' && v.cha && ds.some((c) => c.id === v.c
 const demDong = (ds) => ds.filter((v) => !v.chaXong && !XONG.has(v.id)).length;
 const tuyenCuaToi = () => Object.entries(TUYEN).filter(([, t]) => t.theo.includes(toi()) && S.tt !== 'rong');
 
+/* GỘP DÒNG (N109 ⑤): việc một-HV cùng mục + cùng lớp + cùng người + cùng loại panel hiện MỘT dòng "n HV"; mở ra panel có danh sách HV bên trái, mỗi HV vẫn là việc riêng (hạn, kết quả riêng). */
+const khoaGop = (v) => (Array.isArray(v.hv) || v.pn === 'tay' || v.n === 'case' || v.laCha || v.cn || v.dt || !v.lop || (v.cha && (VIEC.find((c) => c.id === v.cha) || {}).giu === v.giu) ? null : [v.m, v.lop, v.giu, v.pn, v.viecTen || ''].join('|'));
+const gopCua = (v) => { const k = khoaGop(v); return k ? VIEC.filter((x) => khoaGop(x) === k && trongPhamVi(x) && (!x.xong || XONG.has(x.id)) === (!v.xong || XONG.has(v.id))) : [v]; };
+const dongGop = (ds) => { const v = ds[0]; const mo1 = ds.filter((x) => !XONG.has(x.id)); const ct = ds.every((x) => x.ct === v.ct) ? v.ct : ''; return { ...v, hv: ds.map((x) => x.hv), gop: ds.map((x) => x.id), sos: Math.max(0, ...ds.map((x) => x.sos || 0)) || undefined, bac: ds.every((x) => x.bac === v.bac) ? v.bac : undefined, khan: mo1.some((x) => x.khan) ? 1 : 0, han: mo1.map((x) => x.han).filter(Boolean).sort()[0] || v.han, ct, nhap: ds.some((x) => x.nhap) }; };
 /* ---------- lịch sử + vẽ ---------- */
 function day(p, thay) {
   const truoc = S.viec;
@@ -153,7 +157,7 @@ function dongViec(v, ds, coPt, laCon) {
   const ct = [tayTu && v.lop ? v.lop : '', goc, tc && tc.tong ? `<span class="nw">${tc.xong}/${tc.tong} việc con</span>` : ''].filter(Boolean).join(' · ');
   const pt = coPt ? `<span class="pt">${tenGiu(v)}</span>` : '';
   const khan = v.khan && !daXong; /* Khẩn cấp = NHÃN đặc ngay ô hạn (không biểu tượng) */
-  return `<div class="v ${coPt ? 'co-pt' : ''} ${tayTu ? 'kl' : ''} ${S.viec === v.id ? 'chon' : ''} ${daXong ? 'xong' : ''}" role="button" tabindex="0" data-v="${v.id}" ${v.dt ? `data-dt="${v.dt}"` : ''}><span class="lop">${tayTu ? '' : v.lop}</span><span class="ai">${ai}</span><span class="ct">${ct}</span>${pt}<span class="hn ${khan ? 'khan-o' : ''} ${hanLop(v)}">${khan ? '<b>Khẩn</b>' : ''}${quaHan(v) ? '<span class="sr">quá hạn </span>' : ''}${fmt(v.han)}${v.dt ? chev('di') : ''}</span></div>`
+  return `<div class="v ${coPt ? 'co-pt' : ''} ${tayTu ? 'kl' : ''} ${(v.gop || [v.id]).includes(S.viec) ? 'chon' : ''} ${daXong ? 'xong' : ''}" role="button" tabindex="0" data-v="${v.id}" ${v.dt ? `data-dt="${v.dt}"` : ''}><span class="lop">${tayTu ? '' : v.lop}</span><span class="ai">${ai}</span><span class="ct">${ct}</span>${pt}<span class="hn ${khan ? 'khan-o' : ''} ${hanLop(v)}">${khan ? '<b>Khẩn</b>' : ''}${quaHan(v) ? '<span class="sr">quá hạn </span>' : ''}${fmt(v.han)}${v.dt ? chev('di') : ''}</span></div>`
     + (ds.some((c) => c.cha === v.id && laLong(c, ds)) ? `<div class="con con-viec" style="display:grid;grid-template-columns:subgrid">${ds.filter((c) => c.cha === v.id && laLong(c, ds)).map((c) => dongViec(c, ds, coPt, true)).join('')}</div>` : '');
 }
 /* Speaking chi nhánh khác: gập sẵn dưới mục Speaking; chọn chi nhánh ngay trên thanh */
@@ -173,7 +177,7 @@ function veDanhSach() {
     const laBai = DON_VI[m]; const tong = laBai ? vs.reduce((s, v) => s + (v.sl || 1), 0) : new Set(vs.flatMap(mang)).size; const n = demDong(vs);
     const don = !laBai && tong > n && !vs.some((v) => v.pn === 'tay') ? ` · <b>${tong}</b> HV` : '';
     const g = gap[S.vai + m];
-    return `<section class="ds ${g ? 'gap' : ''}" aria-label="${m}"><div class="ds-dau"><button type="button" class="gap-nut" data-gap="${m}" aria-expanded="${!g}" aria-label="Gập / mở ${m}">${chev('')}</button><h3>${m}</h3>${n ? `<span class="don"><b>${n}</b> việc${don}</span>` : ''}${q ? `<span class="qua-chu">${q} quá hạn</span>` : ''}</div>${goc.map((v) => dongViec(v, ds, coPt)).join('')}</section>${m === 'Speaking' && !S.loc ? cnKhac(coPt) : ''}`;
+    return `<section class="ds ${g ? 'gap' : ''}" aria-label="${m}"><div class="ds-dau"><button type="button" class="gap-nut" data-gap="${m}" aria-expanded="${!g}" aria-label="Gập / mở ${m}">${chev('')}</button><h3>${m}</h3>${n ? `<span class="don"><b>${n}</b> việc${don}</span>` : ''}${q ? `<span class="qua-chu">${q} quá hạn</span>` : ''}</div>${goc.filter((v) => gopCua(v)[0].id === v.id).map((v) => { const g = gopCua(v); return dongViec(g.length > 1 ? dongGop(g) : v, ds, coPt); }).join('')}</section>${m === 'Speaking' && !S.loc ? cnKhac(coPt) : ''}`;
   }).join('');
   const dangChay = S.pv === 'toi' && S.vai === 'gv' && nhomDang() === 'case' && !S.loc ? `<section class="ds" aria-label="PA đang chạy"><div class="ds-dau phu-dau"><h3>PA đang chạy</h3>${ii('PA chưa tới hạn ghi kết quả. Không tính là việc.')}</div><div class="v" role="button" tabindex="0" data-a="toast" data-t="Mở form Ghi kết quả PA (Lưu nháp cạnh Lưu)"><span class="lop">MB FT 101</span><span class="ai">Lê Hoàng Anh${dauNhap()}</span><span class="ct">${chiTiet('Tăng cường bài tập · 2/6 buổi', 'Listening')}</span><span class="hn">12/12/2026</span></div></section>` : '';
   const daXong = xg.length ? `<section class="ds ${gapX ? 'gap' : ''}" aria-label="Vừa xong"><div class="ds-dau phu-dau"><button type="button" class="gap-nut" data-gap-xong="v" aria-expanded="${!gapX}" aria-label="Gập / mở Vừa xong">${chev('')}</button><h3>Vừa xong 7 ngày</h3><span class="don"><b>${xg.length}</b> việc</span></div>${xg.map((v) => dongViec(v, xg, coPt)).join('')}</section>` : '';
@@ -229,6 +233,7 @@ function khungPanel() {
   if (!v) return `<aside class="pn" role="dialog" aria-label="Việc"><header class="pn-dau"><button type="button" class="vuong quay" data-a="dong" aria-label="Quay lại">${ic('lui')}</button><div class="td"><h2>Công việc</h2></div><div class="goc"><button type="button" class="vuong" data-a="dong" aria-label="Đóng">${ic('x')}</button></div></header><div class="pn-than"><div class="het-viec"><b>Việc này đã xong hoặc đã đổi</b><button type="button" class="nut" data-a="dong">Về danh sách</button></div></div></aside>`;
   RO = !suaDuoc(v);
   const r = S.dangTai === v.id ? { than: `<div class="xuong" aria-busy="true" aria-label="Đang tải"><i class="ngan"></i><i></i><i></i><i></i></div>` } : PN[v.pn](v);
+  const nhomGop = gopCua(v); if (nhomGop.length > 1 && r.than) r.than = `<div class="hai-cot"><div class="ds-hv" role="listbox" aria-label="Chọn HV"><div class="dau">HV · ${nhomGop.length}</div>${nhomGop.map((x) => `<button type="button" role="option" aria-selected="${x.id === v.id}" aria-current="${x.id === v.id}" data-mo-case="${x.id}">${x.hv}${XONG.has(x.id) || x.xong ? dauXong() : ''}</button>`).join('')}</div><div class="khoi" style="display:grid;gap:12px">${r.than}</div></div>`;
   const t = toi(); const quyenDoi = !RO && DOI_DUOC.test(v.ma) && (v.giu === t || v.giao === t || S.ql);
   const cha = []; for (let c = VIEC.find((x) => x.id === v.cha); c; c = VIEC.find((x) => x.id === c.cha)) cha.unshift(c);
   const duongCha = cha.length ? `<nav class="duong-cha" aria-label="Việc chính">${cha.map((c) => `<button type="button" data-mo="${c.id}">${tenViec(c)}</button>${chev('')}`).join('')}</nav>` : '';
