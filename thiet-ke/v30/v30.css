@@ -414,3 +414,49 @@ details.gap .gap-than.vb-nd { border-radius:0; }
 
 /* dải tab đã cuộn: mờ cả mép trái để không thấy nửa chữ */
 .man.mo-pn .tabs.cuon-trai, .dt .tabs.cuon-trai { -webkit-mask-image:linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 28px), transparent); mask-image:linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 28px), transparent); }
+
+/* ================= vòng 3: sửa theo critique vòng 2 + đo máy ================= */
+/* 375: lưới điểm vừa màn — cột tên co lại (tên xuống dòng đủ), ô điểm 58 px luôn trong màn, kết quả xuống dưới tên */
+.dt .lc { grid-template-columns:minmax(0,1fr) repeat(calc(var(--n) - 1), 58px); overflow-x:visible; }
+.dt .lc > .h { padding-right:12px; }
+.dt .lc > .h > :first-child { white-space:normal; position:static; padding:8px 8px 8px 12px; box-shadow:none; }
+.dt .lc > .h:not(.hoi-o) > :last-child:not(:first-child) { grid-column:1 / -1; justify-self:start; padding:0 12px 8px; }
+.dt .lc > .h > :last-child:empty, .dt .lc > .h.dau > :last-child { display:none; }
+.dt .lc > .h.hoi-o { flex-wrap:wrap; padding:8px 12px; }
+/* dấu Khẩn cấp / ✓ nằm ở rãnh trái của dòng — chữ các dòng thẳng một cột */
+.v .lop .khan, .v .ai > .khan { position:absolute; left:3px; top:50%; margin-top:-8px; }
+.v.xong .ai::before { content:none; }
+.v.xong::before { content:"✓"; position:absolute; left:6px; top:50%; transform:translateY(-50%); color:var(--ok); font:700 var(--c13) var(--phong); }
+@container (max-width:599px) {
+  .lg5 .v .lop .khan, .lg5 .v .ai > .khan { left:0; top:13px; margin-top:0; }
+  .lg5 .v.xong::before { left:3px; top:21px; }
+}
+.con.con-viec .v .ai { padding-left:18px; font-weight:500; }
+.con.con-viec .v .ai::before { content:""; position:absolute; margin-left:-12px; width:7px; height:1.5px; top:50%; background:var(--line-strong); }
+@container (max-width:599px) { .con.con-viec .v .ai::before { top:21px; } }
+/* dấu nháp: cùng một nghĩa ở mọi nơi; trong danh sách HV giữ viền vàng + tên đọc màn */
+.dau-nhap { width:14px; height:14px; }
+.ds-hv button { position:relative; }
+.ds-hv button .dau-nhap { display:block; position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); border:0; }
+.nut-khan[aria-pressed="false"] { border-style:solid; }
+.pn-dau h2 a { color:inherit; }
+.pn-dau h2 a:hover { color:var(--accent); }
+.toi ::placeholder, .sang ::placeholder { color:var(--text-faint); opacity:1; }
+.o-bam .xo { width:14px; height:14px; margin:0 -3px 0 0; }
+.tieu-chi { grid-template-columns:max-content max-content; column-gap:28px; }
+.dt .tieu-chi { grid-template-columns:1fr; }
+.od.vang.xem { border-color:transparent; background:none; }
+.v .di { margin-right:0; }
+/* 375: vùng bấm ≥ 44, ⓘ không đè nút bên cạnh */
+.dt .noi.menu button { min-height:44px; }
+.dt .pn-dau .goc .nut-i { width:44px; height:44px; margin:0; }
+.dt .tn-dau .nut-i { width:44px; height:44px; margin:-10px -6px -10px 0; }
+.dt .kgv .nut-nho { min-width:44px; min-height:44px; }
+.dt .dau-trang .dem { order:3; flex-basis:100%; }
+/* 1280 + panel: phạm vi và hai chip cùng một hàng */
+.man.k1280.mo-pn .hang-dk .doan button { padding:0 9px; }
+.man.k1280.mo-pn .nut-chon .chu { display:none; }
+.man.k1280.mo-pn .nut-chon .khan { margin-right:0; }
+
+.v .lop .khan, .v .ai > .khan { width:13px; height:13px; left:4px; margin-top:-7px; }
+@container (max-width:599px) { .lg5 .v .lop .khan, .lg5 .v .ai > .khan { left:1px; top:15px; } }

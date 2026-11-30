@@ -5,7 +5,7 @@ const ro = () => (RO ? ' readonly tabindex="-1"' : '');
 const mang = (v) => (Array.isArray(v.hv) ? v.hv : [v.hv]);
 const tr = (lb, html, o = {}) => `<div class="truong"><span class="lb">${lb}${o.bb ? ' <span class="sao" title="bắt buộc">*</span>' : ''}${o.i ? ii(o.i) : ''}</span>${html}${o.duoi || ''}</div>`;
 const oChu = (ph, o = {}) => `<span class="o ${o.lop || ''}"><input placeholder="${ph}" value="${o.gt || ''}" aria-label="${o.ten || ph}"${o.k ? ` data-nhap="${o.k}"` : ''}${ro()}></span>`;
-const oDai = (ph, k, o = {}) => `<span class="o lon ${o.lop || ''}"><textarea placeholder="${ph}" aria-label="${o.ten || ph}" data-nhap="${k}"${o.toi ? ` data-toi="${o.toi}"` : ''}${ro()}>${o.gt || ''}</textarea></span>`;
+const oDai = (ph, k, o = {}) => `<span class="o lon ${o.lop || ''}"><textarea placeholder="${ph}" aria-label="${o.ten || ph || 'Nội dung'}" data-nhap="${k}"${o.toi ? ` data-toi="${o.toi}"` : ''}${ro()}>${o.gt || ''}</textarea></span>`;
 const oNgay = (gt = '', ten = 'Ngày') => `<span class="o ngay"><input placeholder="dd/mm/yyyy" inputmode="numeric" value="${gt}" aria-label="${ten}"${ro()}><button type="button" class="vuong" data-a="lich" aria-label="Mở lịch">${ic('cal')}</button></span>`;
 const doan = (ds, on = -1) => `<span class="doan" role="group" data-doan>${ds.map((d, i) => `<button type="button" class="${i === on ? 'on' : ''}" aria-pressed="${i === on}"${RO ? ' disabled' : ''}>${d}</button>`).join('')}</span>`;
 const chon = (ds, on = []) => `<span class="chon-hang" data-nhieu>${ds.map((d, i) => `<button type="button" class="nut-chon ${on.includes(i) ? 'on' : ''}" aria-pressed="${on.includes(i)}"${RO ? ' disabled' : ''}>${d}</button>`).join('')}</span>`;
@@ -34,17 +34,20 @@ function viecCon(v, them = true) {
 }
 /* Khối Tuyến (v27 KhoiTuyen) — cùng một hàm cho panel việc, Đang theo dõi, Chờ duyệt, hồ sơ HV.
    ˅ = mở nội dung bước TẠI CHỖ (đủ thông tin việc, theo quyền xem) · tên bước = mở chính việc đó trong cùng panel. */
+const lichCua = (v) => (VIEC.find((x) => x.cha && x.cha === v.cha && x.pn === 'xep-lich' && x.lich) || {}).lich;
 function ndBuoc(b) {
   if (b[7]) return b[7];
   const v = b[6] && VIEC.find((x) => x.id === b[6]);
   if (!v || (S.vai === 'bpxl' && /^bao-ph/.test(v.pn))) return null; /* BPXL không đọc nội dung Báo PH (N72 ④) */
-  const tt = v.xong ? 'Đã xong' : v.choGv ? 'Chờ GV sửa · hạn tạm dừng' : v.lan ? `Chưa liên hệ được · lần ${v.lan}` : v.xongRoi ? 'Đã xếp lịch' : 'Chưa làm';
+  const lich = v.lich || lichCua(v);
+  /* chỉ ghi Trạng thái khi nó mang tin; "đang làm / chưa làm" đã có ở dấu đầu dòng (N98) */
+  const tt = v.choGv ? 'Chờ GV sửa · hạn tạm dừng' : v.lan ? `Chưa liên hệ được · lần ${v.lan}` : '';
   const R = {
     'sos-con': [],
-    'bao-ph': [['Cần báo', v.ma === 'B1' ? 'HV bị xử lý WL 2 ngày 25/11/2026: 3 lần thiếu bài tập trong 2 tuần.' : 'HV lên SOS 3 sau MT2. Mời PH họp với CX / GĐCN.'], ...(v.doiLich ? [['Lịch họp', '03/12/2026 18:00 · đổi 29/11/2026 từ 02/12/2026 17:30']] : []), ...(v.lan ? [['Lần trước', '26/11/2026 · gọi 2 cuộc, PH không nghe máy']] : []), ['PH', 'Nguyễn Văn Sơn']],
+    'bao-ph': [['Cần báo', v.ma === 'B1' ? 'HV bị xử lý WL 2 ngày 25/11/2026: 3 lần thiếu bài tập trong 2 tuần.' : `HV lên SOS 3. Mời PH họp với CX / GĐCN${lich ? ' ngày ' + lich : ''}.`], ...(v.doiLich && lich ? [['Lịch họp', `${lich} · đổi 29/11/2026 từ 01/12/2026 17:30`]] : []), ...(v.lan ? [['Lần trước', '26/11/2026 · gọi 2 cuộc, PH không nghe máy']] : []), ['PH', 'Nguyễn Văn Sơn']],
     'bao-ph-lo': [['Cần báo', 'Chuyển sang MB BE 05 từ W2 DEC · Final 82 %'], ['Tiến độ', '1/5 HV đã báo']],
-    'xep-lich': [['Lịch họp', v.xongRoi ? '03/12/2026 17:30' : 'chưa xếp'], ['PH', 'Nguyễn Văn Sơn · rảnh sau 17:00']],
-    'ket-qua-hop': [['Lịch họp', '03/12/2026 18:00'], ['Kết quả', 'chưa ghi']],
+    'xep-lich': [['Lịch họp', lich ? lich + (v.doi ? ` · đổi ${v.doi}` : '') : 'chưa xếp'], ['PH', 'Nguyễn Văn Sơn · rảnh sau 17:00']],
+    'ket-qua-hop': [['Lịch họp', lich || 'chưa xếp']],
     'xu-ly': [['Vi phạm', '3 lần / 2 tuần'], ['Bậc kế tiếp', 'WL 1']],
     'da-thuc-hien': [['Quyết định', 'WL 2 · Head duyệt 27/11/2026']],
     'tra-lai': [['Lý do', 'PH nói hôm 26/11/2026 HV có nộp bài qua email.']],
@@ -52,7 +55,8 @@ function ndBuoc(b) {
     'nhan-tin': [['Nội dung', '5 HV vào MB BE 05 từ W2 DEC']],
     'ban-giao': [['Tiến độ', '2/5 HV đã xác nhận']],
   };
-  return [['Trạng thái', (v.khan ? khanIc() + ' Khẩn cấp · ' : '') + tt], ...(R[v.pn] || [['Việc', v.ct]])];
+  const ds = [...(tt ? [['Trạng thái', tt]] : []), ...(R[v.pn] || (v.ct ? [['Việc', v.ct]] : []))];
+  return ds.length ? ds : null; /* bước không có gì để xem thêm: không mũi tên, không tự bung */
 }
 function khoiTuyen(tid, vHienTai, moDang) {
   const t = TUYEN[tid]; if (!t) return '';
@@ -62,7 +66,8 @@ function khoiTuyen(tid, vHienTai, moDang) {
     const [tt, tenB, ct, ng, ngay, kh, vid] = b; const nguoi = ng === 'máy' ? 'Máy' : ng === toi() ? '<span class="ban">Bạn</span>' : ten(ng);
     const cuoi = i === t.buoc.length - 1; const nd = ndBuoc(b); const khoa = `t-${tid}-${i}`;
     const mo = !!nd && (!!(moDang && tt === 'dang') !== S.mo.includes(khoa));
-    const tenHtml = vid && vid !== vHienTai ? `<button type="button" class="tb-lk" data-mo="${vid}">${tenB}</button>` : tenB;
+    const vt = vid && VIEC.find((x) => x.id === vid);
+    const tenHtml = (vt && vt.khan ? khanIc() + ' ' : '') + (vid && vid !== vHienTai ? `<button type="button" class="tb-lk" data-mo="${vid}">${tenB}</button>` : tenB);
     return `<li class="tb ${tt} ${i === 0 ? 'dau-ds' : ''} ${cuoi && !mo ? 'cuoi-ds' : ''}"${vid && vid === vHienTai ? ' aria-current="step"' : ''}><span class="tb-dau">${dau[tt] || ''}</span><span class="tb-ten"><span class="sr">${nhan[tt]}: </span>${tenHtml}</span><span class="tb-ct">${ct}</span><span class="tb-ng">${nguoi}</span><span class="tb-ngay ${kh || ''}">${kh === 'qua' ? '<span class="sr">quá hạn </span>' : ''}${ngay}</span>${nd ? `<button type="button" class="tb-mo" data-bung="${khoa}" aria-expanded="${mo}" aria-label="Nội dung ${tenB}">${chev('')}</button>` : '<span></span>'}<span class="tb-phu2">${nguoi}${ct ? ' · ' + ct : ''}</span></li>${mo ? `<li class="nd ${cuoi ? 'cuoi-ds' : ''}"><div class="nd-than">${nd.map(([k, g]) => `<span class="k">${k}</span><span>${g}</span>`).join('')}</div></li>` : ''}`;
   }).join('');
   const dangLam = t.buoc.filter((b) => b[0] === 'dang').length;
@@ -70,7 +75,7 @@ function khoiTuyen(tid, vHienTai, moDang) {
 }
 /* việc con hiện mô tả của việc chính — gập một dòng, bấm mở */
 const moTaCha = (v) => { const c = VIEC.find((x) => x.id === v.cha); return c && c.pn === 'sos-cha' ? `<details class="gap" data-nho="mtc"><summary><span class="ten-gap">Mô tả việc chính</span><span class="tom"><span>SOS 3 · Overall <b>4.5</b> / 5.5</span><span>R −1.5</span><span>W −1.0</span><span>L −0.5</span></span>${chev('')}</summary><div class="gap-than vb-nd" style="border:0">${MO_TA_SOS(c)}</div></details>` : ''; };
-const MO_TA_SOS = (v) => `<p><b>${mang(v)[0]}</b> lên <b>SOS 3</b> sau ${v.lop === 'MB FT 101' ? 'MT2 · W4 NOV' : 'MT1 · W4 NOV'}.</p><ul><li>Overall <b>4.5</b> · kỳ vọng MT2 <b>5.5</b> · Target 6.5</li><li>Thiếu: Reading <b>−1.5</b> · Writing <b>−1.0</b> · Listening <b>−0.5</b> · Speaking đạt</li><li>Nguồn SOS: 2 MT liền dưới kỳ vọng</li></ul>`;
+const MO_TA_SOS = (v) => `<p><b>${mang(v)[0]}</b> lên <b>SOS 3</b> sau ${v.lop === 'MB FT 101' ? 'MT2 · W4&nbsp;NOV' : 'MT1 · W4&nbsp;NOV'}.</p><ul><li>Overall <b>4.5</b> · kỳ vọng MT2 <b>5.5</b> · Target 6.5</li><li>Thiếu: Reading <b>−1.5</b> · Writing <b>−1.0</b> · Listening <b>−0.5</b> · Speaking đạt</li><li>Nguồn SOS: 2 MT liền dưới kỳ vọng</li></ul>`;
 
 const PN = {
   /* ---------- Chấm bài ---------- */
@@ -82,7 +87,7 @@ const PN = {
       const xd = v.xd && i === 1;
       return `<div class="h"><span>${h}</span>${kn.map((k, j) => (xd && j === 0 ? `<span class="od xung"><input value="7.0" aria-label="${k} · ${h}" data-diem></span>` : o(i === 2 && j === 0 && kn.length > 1 ? '5.5' : null, k + ' · ' + h))).join('')}<span class="kq cho"></span></div>${xd ? `<div class="h hoi-o" role="alertdialog" aria-label="Điểm đã có người chấm"><span>Đã chấm bởi <b>Lê Minh Khoa</b> lúc 08:55: <b class="so">6.5</b></span><span class="phai"><button type="button" class="nut nut-nho" data-a="giu-diem">Giữ 6.5</button><button type="button" class="nut nut-nho nut-chinh" data-a="ghi-de">Ghi đè 7.0</button></span></div>` : ''}`;
     }).join('');
-    const da = hv.slice(thieu).map((h, i) => `<div class="h da"><span>${h}</span>${kn.map((k, j) => (i === 0 ? `<span class="od vang">Vắng</span>` : i === 2 && j === 0 && S.tt === 'cuoi' ? `<span class="od huy">–</span>` : o(['5.0', '6.5', '4.0', '6.0', '5.5'][(i + j) % 5], k + ' · ' + h))).join('')}${i === 0 ? '<span class="kq cho">dời W1 DEC</span>' : i === 2 && S.tt === 'cuoi' ? `<span class="kq huy">Đã huỷ${ii('Quá hạn chấm 30 ngày: điểm coi như huỷ. Nhập điểm vào ô là nhận điểm lại.')}</span>` : i % 2 ? '<span class="kq dat">✓ Đạt</span>' : '<span class="kq chua">✗ SOS 2</span>'}</div>`).join('');
+    const da = hv.slice(thieu).map((h, i) => `<div class="h da"><span>${h}</span>${kn.map((k, j) => (i === 0 ? `<span class="od vang ${RO ? 'xem' : ''}">Vắng</span>` : i === 2 && j === 0 && S.tt === 'cuoi' ? `<span class="od huy">–</span>` : o(['5.0', '6.5', '4.0', '6.0', '5.5'][(i + j) % 5], k + ' · ' + h))).join('')}${i === 0 ? '<span class="kq cho">dời W1 DEC</span>' : i === 2 && S.tt === 'cuoi' ? `<span class="kq huy">Đã huỷ${ii('Quá hạn chấm 30 ngày: điểm coi như huỷ. Nhập điểm vào ô là nhận điểm lại.')}</span>` : i % 2 ? '<span class="kq dat">✓ Đạt</span>' : '<span class="kq chua">✗ SOS 2</span>'}</div>`).join('');
     const con = thieu * kn.length - (thieu > 2 && kn.length > 1 ? 1 : 0);
     return { tieu: `Nhập điểm · ${v.lop}`, than: `<div class="lc" style="--n:${kn.length + 1}" data-luoi>${dau}${hang}<div class="tach" role="button" tabindex="0" data-a="gap-da" aria-expanded="true">${chev('')}Đã có điểm · ${hv.length - thieu} HV</div>${da}</div>`,
       luu: `<span class="luu da" data-luu>✓ Đã lưu 15:40 · còn <b class="so">${con}</b> / ${v.sl} bài</span>`, nut: 'Việc tiếp ›', i: 'Hạn nhập điểm: hết thứ Tư tuần sau tuần thi. HV vắng: gõ "-".' };
@@ -132,7 +137,7 @@ const PN = {
   },
   'tra-lai'(v) {
     const ai = ten(v.giao);
-    return { tieu: `${v.caLan ? 'Lần xử lý bị trả lại' : 'Vi phạm bị trả lại'} · ${mang(v)[0]}`, than: `<div class="khoi"><h4>${ai} trả lại · 29/11/2026</h4><div class="doc khung">PH nói hôm 26/11 HV có nộp bài qua email. Nhờ thầy cô kiểm lại.</div></div>${tr('Cách xử lý', doan(v.caLan ? ['Sửa rồi gửi lại', 'Giữ nguyên', 'Xoá', 'Thu hồi'] : ['Sửa rồi gửi lại', 'Giữ nguyên', 'Xoá vi phạm'], 0))}<div class="hang2">${tr('Ngày vi phạm', oNgay('26/11/2026'))}${tr('Môn', oChon('Writing'))}</div>${tr('Mô tả vi phạm', oDai('', 'mt', { gt: nhapCua(v.id).mt == null ? 'Thiếu bài tập Task 1 tuần W4 NOV.' : '' }))}${khoiTuyen(v.tuyen, v.id)}`, nut: 'Gửi lại', i: 'Trong lúc chờ, hạn Báo PH tạm dừng. Gửi lại thì TVV có lại 5 ngày.' };
+    return { tieu: `${v.caLan ? 'Lần xử lý bị trả lại' : 'Vi phạm bị trả lại'} · ${mang(v)[0]}`, than: `<div class="khoi"><h4>${ai} trả lại · 29/11/2026</h4><div class="doc khung">PH nói hôm 26/11 HV có nộp bài qua email. Nhờ thầy cô kiểm lại.</div></div>${tr('Cách xử lý', doan(v.caLan ? ['Sửa rồi gửi lại', 'Giữ nguyên', 'Xoá', 'Thu hồi'] : ['Sửa rồi gửi lại', 'Giữ nguyên', 'Xoá vi phạm'], 0))}<div class="hang2">${tr('Ngày vi phạm', oNgay('26/11/2026'))}${tr('Môn', oChon('Writing'))}</div>${tr('Mô tả vi phạm', oDai('', 'mt', { ten: 'Mô tả vi phạm', gt: nhapCua(v.id).mt == null ? 'Thiếu bài tập Task 1 tuần W4 NOV.' : '' }))}${khoiTuyen(v.tuyen, v.id)}`, nut: 'Gửi lại', i: 'Trong lúc chờ, hạn Báo PH tạm dừng. Gửi lại thì TVV có lại 5 ngày.' };
   },
   'khai-bac'(v) {
     return { tieu: `Cấp bậc HV cũ · ${mang(v).length} HV`, than: `<div class="lo">${mang(v).map((h) => `<div><span></span><b>${h}</b><span>${oChon('Chưa có vi phạm')}</span><span>${oChu('mm/yyyy', { lop: 'ngan', ten: 'Tháng' })}</span></div>`).join('')}</div>`, nut: `Xác nhận · ${mang(v).length} HV`, i: 'HV mới vào web: xác nhận bậc vi phạm HV đã tới ở sổ cũ. Việc không tính hạn, giữ tới khi xác nhận.' };
@@ -154,9 +159,9 @@ const PN = {
   },
   'bao-ph'(v) {
     const xong = S.tt === 'da-bao';
-    const doi = v.doiLich ? bao('', 'Lịch họp đổi 29/11/2026 15:10', '02/12/2026 17:30 → 03/12/2026 18:00 · Lương Thu Trang', xong ? `<button type="button" class="nut nut-nho nut-chinh" data-a="toast" data-t="Đã mở lại việc Báo PH · hạn 04/12/2026">Báo lại PH</button>` : '') : '';
+    const doi = v.doiLich ? bao('', 'Lịch họp đổi 29/11/2026 15:10', '01/12/2026 17:30 → 02/12/2026 18:00 · Lương Thu Trang', xong ? `<button type="button" class="nut nut-nho nut-chinh" data-a="toast" data-t="Đã mở lại việc Báo PH · hạn 04/12/2026">Báo lại PH</button>` : '') : '';
     const cho = v.choGv ? bao('', 'Chờ GV sửa', 'Hạn tạm dừng tới khi GV gửi lại.', `<button type="button" class="nut nut-nho" data-a="toast" data-t="Đã rút yêu cầu trả lại · Hoàn tác">Rút</button>`) : '';
-    return { than: doi + cho + moTaCha(v) + `<div class="khoi"><h4>Nội dung cần báo${ii('Máy điền từ nguồn sinh việc. TVV đọc cho PH, không cần chép lại.')}</h4><div class="doc khung">${v.ma === 'B1' ? 'HV bị xử lý WL 2 ngày 25/11/2026: 3 lần thiếu bài tập trong 2 tuần. GVCN đã nhắc trực tiếp.' : v.ma === 'B2' ? 'Lần xử lý WL 1 ngày 20/11/2026 đã thu hồi. Báo lại để PH nắm.' : v.ma === 'B3' ? 'GV gửi: HV nghỉ 2 buổi Listening, đang học bù.' : 'HV lên SOS 3 sau MT2. Trung tâm mời PH họp với CX / GĐCN ngày 03/12/2026 18:00.'}</div></div>` + (v.lan ? `<div class="khoi"><h4>Lần trước</h4><ul class="ls"><li><time>26/11/2026</time><span>Chưa liên hệ được · gọi 2 cuộc, PH không nghe máy</span></li></ul></div>` : '') + (xong ? `<div class="khoi"><h4>Đã báo PH · 30/11/2026 · Phan Mai</h4><div class="doc khung">PH đồng ý dự họp, xin dời 30 phút.</div></div>` : tr(`Kết quả${v.lan ? ' · lần ' + v.lan : ''}`, doan(['Đã báo PH', 'Chưa liên hệ được'], 0)) + `<div class="hang2">${tr('Ngày', oNgay('30/11/2026'))}<div class="truong"><span class="lb">PH</span><span class="nw"><b>Nguyễn Văn Sơn</b> · <a href="#" data-a="toast" data-t="Gọi 09xx xxx 214">09xx xxx 214</a></span></div></div>` + tr('Nội dung', oDai('Ví dụ: PH đã nắm, hẹn gọi lại thứ Sáu', 'nd', { lop: S.tt === 'loi-o' ? 'loi' : '', toi: 'nd' }), { bb: 1, duoi: S.tt === 'loi-o' ? '<span class="duoi"><span class="loi-chu">Cần nội dung để lưu</span></span>' : '' })) + (v.tuyen ? khoiTuyen(v.tuyen, v.id) : ''),
+    return { than: doi + cho + moTaCha(v) + `<div class="khoi"><h4>Nội dung cần báo${ii('Máy điền từ nguồn sinh việc. TVV đọc cho PH, không cần chép lại.')}</h4><div class="doc khung">${v.ma === 'B1' ? 'HV bị xử lý WL 2 ngày 25/11/2026: 3 lần thiếu bài tập trong 2 tuần. GVCN đã nhắc trực tiếp.' : v.ma === 'B2' ? 'Lần xử lý WL 1 ngày 20/11/2026 đã thu hồi. Báo lại để PH nắm.' : v.ma === 'B3' ? 'GV gửi: HV nghỉ 2 buổi Listening, đang học bù.' : 'HV lên SOS 3 sau MT2. Trung tâm mời PH họp với CX / GĐCN ngày 02/12/2026 18:00.'}</div></div>` + (v.lan ? `<div class="khoi"><h4>Lần trước</h4><ul class="ls"><li><time>26/11/2026</time><span>Chưa liên hệ được · gọi 2 cuộc, PH không nghe máy</span></li></ul></div>` : '') + (xong ? `<div class="khoi"><h4>Đã báo PH · 30/11/2026 · Phan Mai</h4><div class="doc khung">PH đồng ý dự họp, xin dời 30 phút.</div></div>` : tr(`Kết quả${v.lan ? ' · lần ' + v.lan : ''}`, doan(['Đã báo PH', 'Chưa liên hệ được'], 0)) + `<div class="hang2">${tr('Ngày', oNgay('30/11/2026'))}<div class="truong"><span class="lb">PH</span><span class="nw"><b>Nguyễn Văn Sơn</b> · <a href="#" data-a="toast" data-t="Gọi 09xx xxx 214">09xx xxx 214</a></span></div></div>` + tr('Nội dung', oDai('Ví dụ: PH đã nắm, hẹn gọi lại thứ Sáu', 'nd', { lop: S.tt === 'loi-o' ? 'loi' : '', toi: 'nd' }), { bb: 1, duoi: S.tt === 'loi-o' ? '<span class="duoi"><span class="loi-chu">Cần nội dung để lưu</span></span>' : '' })) + (v.tuyen ? khoiTuyen(v.tuyen, v.id) : ''),
       tieu: `Báo PH · ${mang(v)[0]}`, nut: xong ? '' : 'Lưu', phu: xong ? `<button type="button" class="nut" data-a="toast" data-t="Đã hoàn tác · việc mở lại">Hoàn tác</button>` : '', menu: xong ? [] : (v.ma === 'B1' ? [['Trả lại', 'toast', 'Mở lý do trả lại (ít nhất 8 ký tự)']] : []).concat([['Bỏ việc', 'toast', 'Đã bỏ việc · Hoàn tác']]) };
   },
   'bao-ph-lo'(v) {
@@ -165,12 +170,12 @@ const PN = {
   },
   /* ---------- Họp ---------- */
   'xep-lich'(v) {
-    const xong = v.xongRoi;
-    return { than: moTaCha(v) + (xong ? bao('xong', 'Đã xếp · 03/12/2026 17:30', 'Lương Thu Trang · 27/11/2026') : '') + canCu([['HV', 'SOS 3'], ['PH', 'Nguyễn Văn Sơn'], ['GVCN ghi', 'PH rảnh sau 17:00']]) + `<div class="hang2">${tr('Ngày họp', oNgay(xong ? '03/12/2026' : ''), { i: 'Ngày giờ họp không bắt buộc. Đổi lịch sau khi đã báo PH: TVV và GVCN nhận tin Cập nhật.' })}${tr('Giờ', oChu('hh:mm', { lop: 'ngan', gt: xong ? '17:30' : '' }))}</div>${tr('Ghi chú', oDai('Ví dụ: Phòng họp tầng 2', 'gc'))}` + (v.tuyen ? khoiTuyen(v.tuyen, v.id) : ''),
-      nut: xong ? 'Lưu lịch mới' : 'Hoàn thành', menu: xong ? [['Huỷ họp', 'hoi-huy-hop']] : [] };
+    const [ngay, gio] = (v.lich || ' ').split(' '); const co = !!v.lich;
+    return { than: moTaCha(v) + canCu([['HV', 'SOS 3'], ['PH', 'Nguyễn Văn Sơn'], ['GVCN ghi', 'PH rảnh sau 17:00']]) + `<div class="hang2">${tr('Ngày họp', oNgay(ngay.trim(), 'Ngày họp'), { i: 'Ngày giờ họp không bắt buộc. Đổi lịch sau khi đã báo PH: TVV và GVCN nhận tin Cập nhật.' })}${tr('Giờ', oChu('hh:mm', { lop: 'ngan', gt: gio || '', ten: 'Giờ họp' }))}</div>${tr('Ghi chú', oDai('Ví dụ: Phòng họp tầng 2', 'gc'))}` + (v.tuyen ? khoiTuyen(v.tuyen, v.id) : ''),
+      nut: co ? 'Lưu lịch mới' : 'Hoàn thành', menu: co ? [['Huỷ họp', 'hoi-huy-hop']] : [] };
   },
   'ket-qua-hop'(v) {
-    return { than: moTaCha(v) + canCu([['Lịch họp', v.ct.includes('Họp') ? '03/12/2026 17:30' : 'chưa xếp'], ['Xếp lịch', 'Lương Thu Trang']]) + vb('Kết quả', nhapCua(v.id).kq || '', !RO, 'Ghi kết quả họp') + (v.tuyen ? khoiTuyen(v.tuyen, v.id) : ''), nut: 'Hoàn thành', i: 'TVV của HV nhập hộ được; nhật ký ghi người nhập thật. Kết quả xong thì Xếp lịch họp tự xong.' };
+    return { than: moTaCha(v) + canCu([['Lịch họp', lichCua(v) || (v.ct.includes('Họp') ? '03/12/2026 17:30' : 'chưa xếp')], ['Xếp lịch', 'Lương Thu Trang']]) + vb('Kết quả', nhapCua(v.id).kq || '', !RO, 'Ghi kết quả họp') + (v.tuyen ? khoiTuyen(v.tuyen, v.id) : ''), nut: 'Hoàn thành', i: 'TVV của HV nhập hộ được; nhật ký ghi người nhập thật. Kết quả xong thì Xếp lịch họp tự xong.' };
   },
   'nhan-tin'(v) {
     const b = v.doiGv ? `<div class="lo"><div><span></span><b>Reading</b><span class="dim">Dương Ngọc Ánh → Trần Ngọc Hà · từ W1 DEC</span><span></span></div></div>` : `<div class="lo">${mang(v).map((h) => `<div><span></span><b>${h}</b><span class="dim">MB FOU 23 → MB BE 05 · vào W2 DEC</span><span class="tt-lo">đi theo HV</span></div>`).join('')}</div>`;
@@ -181,7 +186,7 @@ const PN = {
     const hv = mang(v); const phan = v.ct.includes('Chung') ? ['Chung', 'Listening', 'Reading'] : [v.ct.split(' · ')[1]];
     const tc = ['Chuyên cần', 'Làm bài tập', 'Tiến bộ kỹ năng'].map((t, i) => `<span>${t}</span>${doan(['1', '2', '3', '4'], S.tt === 'nhap' || v.nhap ? [2, -1, 1][i] : -1)}`).join('');
     return { tieu: `Báo cáo PH · ${v.lop}`, than: `<div class="hai-cot">${dsHv(hv, 0, { [hv[0]]: ['n', 'nháp'], [hv[1]]: ['n', 'nháp'], [hv[hv.length - 1]]: ['x', '✓ đủ'] })}<div class="khoi" style="display:grid;gap:12px">${phan.length > 1 ? `<div class="tabs" role="tablist" style="margin:0">${phan.map((p, i) => `<button type="button" class="tab" role="tab" aria-selected="${i === 0}" data-a="tab-gia">${p}${i === 1 ? dauXong('Đủ phần này') : ''}</button>`).join('')}</div>` : ''}<div class="tieu-chi">${tc}</div>${tr('Nhận xét', oDai('Viết cho phụ huynh: HV cần cải thiện gì, ở nhà giúp thế nào', 'nx'))}<button type="button" class="nut nut-ma nut-nho" style="justify-self:start" data-a="toast" data-t="Đã đặt mức 3 cho ô còn trống của HV này · Hoàn tác">Đặt nhanh · ô trống</button></div></div>`,
-      luu: `<span class="luu ${v.nhap ? 'nhap' : ''}" data-luu>${v.nhap ? 'Nháp · 2 HV' : 'Chưa nhập'} · còn <b class="so">${hv.length - 1}</b> / ${hv.length} HV</span>`, nut: 'Lưu · HV tiếp ›', i: 'Đủ phần của bạn cho mọi HV thì việc xong. Nháp chưa tính là đủ.' };
+      luu: `<span class="luu ${v.nhap ? 'nhap' : ''}" data-luu>${v.nhap ? 'Nháp · 2 HV' : 'Chưa nhập'} · còn <b class="so">${hv.length - 1}</b> / ${hv.length} HV</span>`, nut: 'Lưu · HV tiếp ›', i: 'Đủ phần của bạn cho mọi HV thì việc xong. Nháp chưa tính là đủ. Viền vàng: HV có nháp. ✓: đủ.' };
   },
   'bcph-nhac'(v) {
     return { tieu: `Báo cáo PH quá hạn · ${v.lop}`, than: canCu([['Đợt', 'Progress · W3 NOV'], ['Hạn đợt', '20/11/2026', 'chua'], ['Lớp', 'thiếu 2 HV']]) + `<div class="lo"><div><span></span><b>Bùi Thu Ninh</b><span class="dim">Chung · còn 2 HV</span><span><button type="button" class="nut nut-nho" data-a="toast" data-t="Đã nhắc Bùi Thu Ninh">Nhắc</button> <button type="button" class="nut nut-nho nut-chinh" data-a="toast" data-t="Mở đúng phần Chung của Bùi Thu Ninh · HV Hoàng Bảo Ngọc">Viết</button></span></div><div><span></span><b>Lê Minh Khoa</b><span class="dim">Writing · còn 1 HV</span><span><button type="button" class="nut nut-nho" data-a="toast" data-t="Đã nhắc Lê Minh Khoa">Nhắc</button> <button type="button" class="nut nut-nho nut-chinh" data-a="toast" data-t="Mở đúng phần Writing của Lê Minh Khoa">Viết</button></span></div></div>`, i: 'GV vẫn giữ việc viết. Việc này xong khi lớp đủ.' };
@@ -198,7 +203,7 @@ const PN = {
       <div><h4>Môn cần bàn giao</h4><div class="mon-bg" style="margin-top:6px"><div><span>L + S</span><span class="cung">Cùng GV ở lớp mới · không cần bàn giao</span></div><div><span>R + W</span><span>${S.tt === 'bo-sung' ? 'Lê Minh Khoa <span class="dim">bổ sung 02/12/2026:</span> Viết câu đơn ổn, cần luyện nối ý.' : '<span class="dim">Lê Minh Khoa chưa ghi · 01/12/2026</span>'}</span></div></div></div>
       ${tr('Nhận xét', oDai('Ví dụ: HV chăm, ngại nói trước lớp. Mẹ theo sát, liên hệ qua Zalo.', 'nx', { lop: chan ? 'loi' : '', toi: 'nx' }), { bb: 1, duoi: `<span class="duoi">${chan ? '<span class="loi-chu">Cần ít nhất 8 ký tự</span>' : ''}<span class="dem-kt">0 / 500</span></span>` })}
       <details class="gap" data-nho="bg-ct"><summary><span class="ten-gap">Chi tiết</span><span class="tom"><span>Kết quả khoá</span><span>Ý thức</span></span>${chev('')}</summary><div class="gap-than"><div class="kv3"><span>Kết quả</span><span>Final 82 % · đạt</span><span>Ý thức</span><span>Chưa có xử lý</span><span>Lệnh</span><span>→ MB BE 05 từ W2 DEC</span></div></div></details>
-    </div></div>`, luu: chan ? `<span class="luu loi">Thiếu nhận xét · <button type="button" class="nut nut-ma" data-a="toi-o" data-o="nx">Tới ô</button></span>` : '<span class="luu da" data-luu>✓ Đã lưu nháp 15:42</span>', nut: 'Xác nhận · 1 HV', i: 'Xác nhận từng HV. Môn GVBM chưa ghi vẫn xác nhận được; GVBM ghi sau thành câu bổ sung.' };
+    </div></div>`, luu: chan ? `<span class="luu loi">Thiếu nhận xét · <button type="button" class="nut nut-ma" data-a="toi-o" data-o="nx">Tới ô</button></span>` : '<span class="luu nhap" data-luu>Nháp · đã lưu 15:42</span>', nut: 'Xác nhận · 1 HV', i: 'Xác nhận từng HV. Môn GVBM chưa ghi vẫn xác nhận được; GVBM ghi sau thành câu bổ sung. Viền vàng: HV có nháp. ✓: đã xác nhận.' };
   },
   'ban-giao-mon'(v) {
     const hv = mang(v); const mon = v.doiGv ? ['Reading'] : ['R', 'W'];

@@ -78,7 +78,7 @@ const MUC_LUC = [
     { id: 'b10', t: 'Vừa xong', s: { vai: 'head', pv: 'tat', nhom: 'bcph', moXong: true }, g: ['Công việc', 'Head', 'Mục "Vừa xong 7 ngày" nằm cuối mỗi nhóm, gập sẵn, nhớ gập / mở.', 'Không còn khối dài cuối trang, không thêm bộ lọc.', []] },
   ]],
   ['C · Đang theo dõi · Chờ duyệt', [
-    { id: 'c1', t: 'Đang theo dõi · một dòng mỗi tuyến', s: { vai: 'head', xem: 'theo' }, g: ['Công việc › Đang theo dõi', 'Head', 'Bấm "4 bước đang làm" để bung. "Vừa xong 7 ngày" gập sẵn, nhớ gập / mở.', 'Một dòng / tuyến: bước đang mở + người giữ. Danh sách rộng hết, không khung chờ.', []] },
+    { id: 'c1', t: 'Đang theo dõi · một dòng mỗi tuyến', s: { vai: 'head', xem: 'theo' }, g: ['Công việc › Đang theo dõi', 'Head', 'Bấm "3 bước đang làm" để bung. "Vừa xong 7 ngày" gập sẵn, nhớ gập / mở.', 'Một dòng / tuyến: bước đang mở + người giữ. Danh sách rộng hết, không khung chờ.', []] },
     { id: 'c2', t: 'Mở một tuyến', s: { vai: 'head', xem: 'theo', td: 'sos1' }, g: ['Công việc › Đang theo dõi', 'Head', 'Bấm một bước: nội dung mở tại chỗ. Bấm TÊN bước: vào chính việc đó. Bước đang làm mở sẵn.', 'Bước mở ra đủ trạng thái, việc cần làm, lịch, lần trước — theo quyền xem.', []] },
     { id: 'c3', t: 'Đang theo dõi · rỗng', s: { vai: 'bpxl', xem: 'theo', tt: 'rong' }, g: ['Công việc › Đang theo dõi', 'BPXL', '—', 'Rỗng: một câu, không vẽ khung nét đứt "Chọn một việc".', []] },
     { id: 'c4', t: 'Chờ duyệt (giữ v24)', s: { vai: 'head', xem: 'duyet', mo: ['d0'] }, g: ['Công việc › Chờ duyệt', 'Head', 'Bấm dòng để mở tại chỗ; có khối Tuyến.', 'Giữ khuôn v24 (mở tại dòng); vẫn là một tab.', []] },
@@ -140,7 +140,9 @@ const MUC_LUC = [
     { id: 'g2', t: 'Chi tiết trọn màn', s: { vai: 'gv', kb: '375', nhom: 'ythuc', viec: 'sos1' }, g: ['Panel SOS', 'GVCN', '‹ hoặc Back trình duyệt về danh sách, đúng bộ lọc.', 'Chi tiết chiếm trọn màn.', []] },
     { id: 'g3', t: 'Bàn giao · thiếu trường + bàn phím', s: { vai: 'head', kb: '375', pv: 'tat', nhom: 'hoso', viec: 'h1', tt: 'chan' }, g: ['Panel Bàn giao', 'Head', 'Chạm ô nhận xét: bàn phím giả mở, ô lỗi vẫn nằm trên bàn phím.', 'Lý do cạnh ô; bàn phím không che.', []] },
     { id: 'g4', t: 'Báo PH', s: { vai: 'tvv', kb: '375', loc: 'bph', viec: 'b1' }, g: ['Panel Báo PH', 'TVV', '—', 'Vùng bấm 44 px.', []] },
-    { id: 'g5', t: 'Đang theo dõi', s: { vai: 'head', kb: '375', xem: 'theo' }, g: ['Công việc › Đang theo dõi', 'Head', 'Bung "4 bước đang làm".', '—', []] },
+    { id: 'g6', t: 'Lưới điểm', s: { vai: 'gv', kb: '375', nhom: 'cham', viec: 'c1' }, g: ['Panel Nhập điểm', 'GV', 'Gõ điểm ở hai ô; kết quả nằm dưới tên.', 'Cột tên co lại, ô điểm luôn trong màn.', []] },
+    { id: 'g7', t: 'Báo cáo PH', s: { vai: 'gv', kb: '375', nhom: 'bcph', viec: 'r1' }, g: ['Panel Báo cáo PH', 'GV', 'Dải HV vuốt ngang; viền vàng = có nháp.', '—', []] },
+    { id: 'g5', t: 'Đang theo dõi', s: { vai: 'head', kb: '375', xem: 'theo' }, g: ['Công việc › Đang theo dõi', 'Head', 'Bung "3 bước đang làm".', '—', []] },
   ]],
   ['H · Danh mục', [
     { id: 'h1', t: 'Danh mục loại việc → panel', s: { trang: 'dm' }, g: ['Bảng ngoài giao diện', '—', 'Bấm một dòng: mở biến thể panel của loại đó.', 'Đủ mọi dòng của 3 tệp kiểm kê.', []] },

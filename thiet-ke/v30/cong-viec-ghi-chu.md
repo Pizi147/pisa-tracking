@@ -96,7 +96,7 @@ Cột **Khung**: mã mục lục có sẵn; "h1" = mở từ Danh mục (bấm d
 | D4 | Tin "Cập nhật" | — | — | — | — | chuông | không là việc |
 | D5 | Đang theo dõi — dòng tuyến | — › Đang theo dõi | người xem | `theo-doi` | c1 · c2 · c3 · g5 | Công việc › Đang theo dõi | N85: bung "n bước đang làm" |
 | D5b | Đang theo dõi — dòng việc N58 | — › Đang theo dõi | người xem | `theo-doi` | c1 · c2 · c3 · g5 | như D5 |  |
-| R1 | Viết Báo cáo PH | Báo cáo PH › Viết báo cáo | GV giữ phần ≥ 3 tuần (N83) | `bcph` | d14 · d15 · h1 | Công việc · hồ sơ lớp · tab Báo cáo PH | Chung + kỹ năng = một dòng · nháp tách riêng |
+| R1 | Viết Báo cáo PH | Báo cáo PH › Viết báo cáo | GV giữ phần ≥ 3 tuần (N83) | `bcph` | d14 · d15 · g7 · h1 | Công việc · hồ sơ lớp · tab Báo cáo PH | Chung + kỹ năng = một dòng · nháp tách riêng |
 | R2 | Báo cáo PH quá hạn (nhắc QL) | Báo cáo PH › Báo cáo quá hạn | MỘT Head (PTA 30/11) | `bcph-nhac` | h1 | Công việc Head | mở thẳng phần GV được chọn |
 | R3 | Xuất báo cáo PH (đủ) | Báo cáo PH › Xuất báo cáo | MỘT Admin / CN | `bcph-xuat` | d16 · h1 | Công việc · Tổng quan Admin | "Đã xuất {ngày} · {người}" |
 | R4 | Xuất báo cáo PH (thiếu) | Báo cáo PH › Xuất báo cáo | Admin | `bcph-xuat` | f8 · h1 | như R3 |  |
@@ -146,7 +146,7 @@ Cột **Khung**: mã mục lục có sẵn; "h1" = mở từ Danh mục (bấm d
 | ~~XM-7~~ PTA chốt 30/11: đúng như vẽ | Việc chính SOS ở "Của tôi" của GVCN | Một dòng cha; việc con **của chính GVCN** lồng ngay dưới. Người khác: việc con nằm thẳng ở mục của nó (Báo PH, Xếp lịch họp…) | N85 "hiện thẳng bước đến lượt" — cần PTA xác nhận cha có là một dòng riêng không |
 | ~~XM-8~~ → **N94** | "{tên} giao" trên dòng việc | **Bỏ** theo lời chủ SP 30/11 ("không cần ghi ai giao cái gì"); người giao vẫn có trong Nhật ký của panel | N58 / N62: việc được giao hiện kèm "{tên} giao" |
 | ~~XM-9~~ PTA đồng ý 30/11 có điều kiện | Admin chấm điểm | Dùng chung lưới điểm của GV — lưới đưa HV còn thiếu lên trước, ô thiếu để trống nên thấy ngay HV nào thiếu kỹ năng nào; khối "Đã có điểm · n HV" gập lại = "Chỉ ô còn trống" | Hiện có panel riêng "từng HV · kỹ năng thiếu" (`PanelLopAdmin`) |
-| ~~XM-10~~ PTA chốt 30/11 | Bàn giao: nhận xét tối thiểu | Vẽ **8 ký tự** (N50 (6); web còn báo 15 là lỗi, PTA giao sửa) | Kiểm kê 3 ghi ≥ 8 ký tự; rà luồng B-3 thấy 15 trên web |
+| ~~XM-10~~ PTA chốt 30/11 | Bàn giao: nhận xét tối thiểu | Vẽ **8 ký tự** (N50 (6); main đã dùng 8 — PTA đính chính 30/11, không có lỗi web) | Kiểm kê 3 ghi ≥ 8 ký tự; rà luồng B-3 thấy 15 trên web |
 | ~~XM-11~~ PTA chốt 30/11 | Khẩn cấp ở việc khung (Bàn giao, Chốt lộ trình, Xét lại, Thi thật, Bước tiếp, Bổ sung hồ sơ, Xếp lịch MT) | **Có nút** (máy chủ #2373 nhận mọi LOAI_GIAO) | N84 chỉ nêu việc tay + việc N58; kiểm kê 3 mục 3 đề xuất cả `LOAI_GIAO` |
 | ~~XM-12~~ PTA đồng ý 30/11 | ⓘ | Mở khi rê, focus và chạm | Web hiện chỉ mở khi bấm (rà luồng D-1) |
 | ~~XM-13~~ → **N93** | "Lọc thêm ▾" (chọn một GV, lớp…) | **Không vẽ** — chủ SP 30/11 muốn ít bộ lọc; cần PTA xác nhận bỏ hay giữ | Tính năng cũ |
@@ -216,7 +216,7 @@ Cột **Khung**: mã mục lục có sẵn; "h1" = mở từ Danh mục (bấm d
 |---|---|---|---|
 | 1 | Việc chính SOS trong "Của tôi" của GVCN | GVCN có MỘT dòng việc chính "SOS · {HV}" (bấm Hạn gia hạn / Hoàn thành), việc con của GVCN lồng ngay dưới; người khác thấy việc con ở mục của nó | b4, d9 — giữ như vẽ |
 | 2 | Khẩn cấp cho việc khung | CÓ — mọi LOAI_GIAO gồm khung (#2373) | Thêm nút ở Bàn giao, Chốt lộ trình, Xét lại, Chốt ngày thi, Thi thật, Bước tiếp, Bổ sung hồ sơ, Xếp lịch MT (d17, d19, d20) |
-| 3 | Số ký tự tối thiểu nhận xét Bàn giao | 8 (N50 (6)); web báo 15 là lỗi | f9, g3: "Cần ít nhất 8 ký tự" |
+| 3 | Số ký tự tối thiểu nhận xét Bàn giao | 8 (N50 (6)); main đã dùng 8 | f9, g3: "Cần ít nhất 8 ký tự" |
 | 4 | Lô Phối hợp SOS của lớp | KHÔNG còn lô — mỗi HV một việc chính (N91) | Bỏ dòng "GVCN meeting · 2 HV" |
 | 5 | Head "Của tôi" có bài Speaking chấm chéo | Chỉ khi Head cũng là GV Speaking (N42); còn lại ở Của GV / Tất cả | a3, a4 — giữ như vẽ |
 | — | "Lọc thêm ▾" | BỎ (N93); ô Chi nhánh giữ khi vai > 1 chi nhánh | a10 |
@@ -250,4 +250,56 @@ Trên `main` từ lúc tách nhánh tới 30/11 tối: không có luật N mới
 
 ## 10. Tự rà theo đề bài (mục 2–4)
 
-{{RA}}
+Rà tay từng ý của đề bài (không dựa vào điểm critique). "Mã" = mục lục trong `cong-viec.html`.
+
+**Mục 2 — luật đã chốt**
+
+| Luật | Thấy ở | Ghi chú |
+|---|---|---|
+| N84 Khẩn cấp | b9, d8, d11, d17 | ⚡ đỏ ở rãnh trái dòng + nút "Khẩn cấp" trong khối Phụ trách (bật = nền đặc, tắt = viền mờ); chỉ người giao + Head / CX / GĐCN bấm được, người nhận thấy chữ; lọc bằng chip; việc khẩn lên đầu mục; việc con ghi "việc chính khẩn" (f11); cả việc khung (PTA chốt) |
+| N85 Của tôi / Đang theo dõi | a1, a3, c1, c2 | "Của tôi" chỉ việc mình giữ; mở việc thấy đường việc chính + Tuyến; Đang theo dõi một dòng / tuyến, "n bước đang làm ▾" bung |
+| N86 cha – con | d9, d22, f11, f12 | Hoàn thành không hỏi; "Hoàn thành · còn n việc con", hết tính quá hạn; Dừng: một câu nêu việc con mọi tầng |
+| N87 không tuyến mới, chia nhiều tầng | d22, d23 | Tuyến chỉ có ở vi phạm, phối hợp, tình hình, cấp bậc, chuyển lớp, đổi GV; Case / Báo cáo PH / Sau thi không có khối Tuyến (chỉ ghi "Bước n/m" ở đầu panel Case); chuỗi 3 tầng, về việc chính một bấm |
+| N88 làm trên việc người khác | a4, d2, d15, d17, f7 | Mở là làm, không dải / nhãn / số; Phụ trách là trường thường; Nhật ký ghi người mở; chỉ xem = cùng panel, ô không viền |
+| N89 "HV" | mọi màn | Đã grep: chữ "em" chỉ còn trong câu người dùng viết ("Cô cho em xin tình hình…") |
+| N90 | d6 | "Kỳ 1 không ghi", việc là kỳ 2 hạn mới |
+| N91 SOS việc chính | b4, d9, d10, e1, e2, g2 | Mô tả lập sẵn (điểm, thiếu từng kỹ năng, nguồn), bấm chữ là sửa; việc con hiện ngay, hạn 02/12 = 5 ngày từ 27/11; việc con có "Mô tả việc chính"; bấm Hạn gia hạn; Hoàn thành bất cứ lúc nào |
+| PTA 30/11 | d2 · d11, f13, d12 · d16 · b4 (Cấp bậc HV cũ không hạn) · f14 | Ghi đè / Giữ tại ô · lần đổi lịch + Báo lại PH + ⋯ Huỷ họp · Đã xuất {ngày} · {người} · bổ sung |
+| N93–N98 (chủ SP 30/11 vòng 2) | mục 9 | đã làm |
+| Luật giao diện | mọi màn | Hạn dd/mm/yyyy chỉ tô chữ · mã tuần một dòng (đo máy: 0 chỗ gãy sau khi sửa) · ô ngày gõ được + nút lịch · tên HV không cắt (đo máy: 0) · không ↗ · "›" chỉ ở dòng đổi trang và nhãn "… tiếp ›" đã duyệt · không điều khiển trong tiêu đề bảng · điểm một chữ số thập phân · 375 vùng bấm ≥ 44 |
+
+**Mục 3 — phương án**
+
+| Ý | Tình trạng |
+|---|---|
+| 3.1 sáu nhóm, phạm vi, Đang theo dõi, Vừa xong, Báo PH, sắp xếp, 78 loại vào 6 nhóm | Có (a1–a10, b1–b10, bảng mục 3). Sửa theo N93: không lọc riêng Speaking / Xếp lịch / Kết quả họp; Vừa xong là mục gập. Danh mục có 77 dòng (đề bài ghi 78 — PTA đối chiếu giúp dòng lệch) |
+| 3.2 dòng việc | Có (a5); hẹp: hai dòng thẳng đường chữ; "n HV ▾" bung, thân dòng mở việc |
+| 3.3 số có đơn vị, cùng phạm vi | Có (b1); bật chip thì số tab cũng theo chip |
+| 3.4 khung 65 % + so sánh, không khung "Chọn một việc", giữ Lớp của tôi / HV của tôi | Có (a2 + nút gạt Panel; a1, a6) |
+| 3.5 panel chung | Có: tên · bước · Phụ trách · Hạn · Khẩn cấp ở đầu; cùng panel khi chuyển việc chính ↔ việc con; Người giao / Theo dõi / Lịch sử trong "Nhật ký" gập; bấm trường để sửa; Mô tả / Kết quả có định dạng, thanh chỉ hiện khi sửa, chữ trơn cũ đọc được (d22 "In đề…"). Nút chính: chân (mặc định) / đầu (nút gạt) — [XM-1] |
+| 3.6 Bàn giao | Có (d17, f9, g3) |
+| 3.7 Đang theo dõi | Có (c1–c3) |
+
+**Mục 4 — phải vẽ**
+
+| Ý | Tình trạng |
+|---|---|
+| Mục lục theo vai × phạm vi, từng nhóm, Đang theo dõi, từng họ panel, danh mục | Có: 78 mục lục + h1 |
+| Một tuyến từ Công việc và từ hồ sơ HV | e1, e2 (cùng hàm `khoiTuyen`) |
+| Trạng thái | rỗng f1 · tải f2 · đang lưu f4 · đã lưu f4b · lỗi lưu f5 · nháp f6 · quá hạn / khẩn / SOS (a5) · đã xong b10 · chỉ xem f7 · bị chặn f8 · lô lỗi một phần f10 · việc chính xong còn con f11 · Ghi đè / Giữ d2 · phản hồi chậm f3 · link việc đã xong f15 |
+| Hành vi bấm thử | chọn dòng đổi panel · đổi nhóm giữ nháp rồi đóng (f6) · Back · chuyển vai · bung "n HV" · ⓘ rê / focus / chạm, tự lật, Esc (f16) · 375 bàn phím không che ô lỗi (g3) — đã chạy máy 78 mục: 0 lỗi JS, 0 tràn |
+| Dữ liệu ca khó | tên HV dài (Trần Hoàng Bảo Ngọc Khánh Linh) · lô 25 HV (b1) · nhiều PA một HV (d5) · GV cũ còn nghĩa vụ (Dương Ngọc Ánh: chấm, Báo cáo PH, Kết quả PA, bàn giao) · Head dạy lớp mở phần GV khác (d15) · việc không hạn |
+
+**Chưa làm / chưa kiểm — nói thẳng**
+- Chỉ xem 8 / 15 ảnh chủ SP (2, 4, 6, 9, 10, 12, 13, 14); ảnh còn lại dựa vào README.
+- Hộp nhập điểm, form "+ Task" / "+ Giao việc", trang đổi tới từ dòng "›": không vẽ (giữ mockup cũ).
+- Dòng danh sách là `role="button"` có nút "n HV" lồng bên trong; dải tab chưa đi được bằng phím mũi tên — ghi cho session code: dòng = hàng có hai nút riêng, tab theo mẫu tablist chuẩn.
+- 375 mới vẽ 7 màn (g1–g7); panel khác ở 375 chạy được nhưng chưa soi từng cái.
+- Chữ chính xác trên nút của các PR logic đã merge (#2366, #2370, #2371, #2372, #2373) chưa đối chiếu từng chuỗi.
+
+**Critique (impeccable, hai agent độc lập + `ui-ux-pro-max`)**
+- Vòng 1 (bản dựng đầu): **27/40**. Lỗi chính: thanh điều khiển chồng tầng, panel SOS lặp nội dung, việc chính xong vẫn đỏ, "›" nhiều nghĩa, khối Mô tả rỗng.
+- Vòng 2 (sau góp ý chủ SP): **28/40**, 2 P1 (lưới điểm vỡ ở 375 · nội dung bước Tuyến tự mâu thuẫn) + 6 P2 — đã sửa hết ở vòng 3.
+- Đo máy (86 màn): 0 lỗi JS, 0 tràn khung, 0 tên HV bị cắt, 0 chồng lấn, tương phản chữ ≥ 4,97; các lỗi nhỏ (ⓘ 22 px ở 375, placeholder 3,99 : 1, focus rơi về body, thiếu aria-haspopup, Tab lọt xuống danh sách dưới panel 375) đã sửa.
+- Vòng 3: {{V3}}
+

@@ -85,7 +85,7 @@ const VIEC = [
   { id: 'sos1', ma: 'N91', n: 'ythuc', m: 'Phối hợp SOS', lop: 'MB FT 101', hv: 'Nguyễn Minh An', sos: 3, ct: 'W4 NOV · MT2', giu: 'ha', han: '2026-12-02', pn: 'sos-cha', laCha: 1, tuyen: 'sos1' },
   { id: 'sos1a', ma: 'Y7', n: 'ythuc', m: 'Phối hợp SOS', lop: 'MB FT 101', hv: 'Nguyễn Minh An', sos: 3, ct: 'Trao đổi ngắn với HV', giu: 'ha', han: '2026-12-02', pn: 'sos-con', cha: 'sos1', tuyen: 'sos1' },
   { id: 'sos1b', ma: 'B4', n: 'ythuc', m: 'Báo PH', lop: 'MB FT 101', hv: 'Nguyễn Minh An', sos: 3, ct: 'SOS 3 · Trao đổi gia đình', giu: 'mai', han: '2026-12-02', pn: 'bao-ph', cha: 'sos1', tuyen: 'sos1', bph: 1, khan: 1, giao: 'vy', doiLich: 1 },
-  { id: 'sos1c', ma: 'M2', n: 'ythuc', m: 'Xếp lịch họp', lop: 'MB FT 101', hv: 'Nguyễn Minh An', sos: 3, ct: 'Meeting CX / GĐCN', giu: 'trang', han: '2026-12-02', pn: 'xep-lich', cha: 'sos1', tuyen: 'sos1' },
+  { id: 'sos1c', ma: 'M2', n: 'ythuc', m: 'Xếp lịch họp', lop: 'MB FT 101', hv: 'Nguyễn Minh An', sos: 3, ct: 'Meeting CX / GĐCN', giu: 'trang', han: '2026-12-02', pn: 'xep-lich', cha: 'sos1', tuyen: 'sos1', xong: 1, lich: '02/12/2026 18:00', doi: '29/11/2026 từ 01/12/2026 17:30' },
   { id: 'sos1d', ma: 'M3', n: 'ythuc', m: 'Kết quả meeting', lop: 'MB FT 101', hv: 'Nguyễn Minh An', sos: 3, ct: 'Meeting CX / GĐCN', giu: 'binh', han: '2026-12-02', pn: 'ket-qua-hop', cha: 'sos1', tuyen: 'sos1' },
   { id: 'sos2', ma: 'N91', n: 'ythuc', m: 'Phối hợp SOS', lop: 'MB FT 102', hv: HV_DAI, sos: 3, ct: 'W4 NOV · MT1', giu: 'vy', han: '2026-11-27', pn: 'sos-cha', laCha: 1, chaXong: 1, khan: 1, tuyen: 'sos2' },
   { id: 'sos2b', ma: 'B4', n: 'ythuc', m: 'Báo PH', lop: 'MB FT 102', hv: HV_DAI, sos: 3, ct: 'SOS 3 · Trao đổi gia đình', giu: 'mai', han: '2026-11-27', pn: 'bao-ph', cha: 'sos2', tuyen: 'sos2', bph: 1, lan: 2 },
@@ -96,7 +96,7 @@ const VIEC = [
   { id: 'b3', ma: 'B3', n: 'ythuc', m: 'Báo PH', lop: 'MB FT 101', hv: 'Trần Bảo Long', ct: 'Tình hình học tập · GV gửi', giu: 'mai', han: '2026-12-04', pn: 'bao-ph', bph: 1, choGv: 1 },
   { id: 'b5', ma: 'B5', n: 'ythuc', m: 'Báo PH', lop: 'MB BE 03', hv: ['Hoàng Bảo Ngọc', 'Dương Minh Quân', 'Tô Gia Hân', 'Nguyễn Hà My'], ct: 'Kết quả Progress', giu: 'mai', han: '2026-12-04', pn: 'bao-ph-lo', bph: 1 },
   { id: 'y9', ma: 'Y9', n: 'ythuc', m: 'Báo PH', lop: 'MB FT 104', hv: 'Lý Minh Khang', sos: 3, ct: 'Meeting CX / GĐCN · họp 03/12 17:30', giu: 'tung', han: '2026-12-01', pn: 'bao-ph', bph: 1, ghiC: 'HV chưa có TVV → Lead TVV' },
-  { id: 'm2', ma: 'M2', n: 'ythuc', m: 'Xếp lịch họp', lop: 'MB FT 104', hv: 'Lý Minh Khang', sos: 3, ct: 'Meeting CX / GĐCN', giu: 'trang', han: '2026-11-28', pn: 'xep-lich', xongRoi: 1 },
+  { id: 'm2', ma: 'M2', n: 'ythuc', m: 'Xếp lịch họp', lop: 'MB FT 104', hv: 'Lý Minh Khang', sos: 3, ct: 'Meeting CX / GĐCN', giu: 'trang', han: '2026-11-28', pn: 'xep-lich', lich: '03/12/2026 17:30' },
   { id: 'm3', ma: 'M3', n: 'ythuc', m: 'Kết quả meeting', lop: 'MB FT 104', hv: 'Lý Minh Khang', sos: 3, ct: 'Họp 03/12/2026 17:30', giu: 'binh', han: '2026-12-11', pn: 'ket-qua-hop' },
   { id: 'gt1', ma: 'V2', n: 'ythuc', m: 'Xếp lịch họp', lop: 'MB BE 03', hv: 'Tô Gia Hân', ct: 'Hẹn PH gặp GVCN', giu: 'trang', han: '2026-12-03', pn: 'tay', giao: 'vy', khan: 1 },
 
@@ -149,7 +149,7 @@ const TUYEN = {
     ['xong', 'Lên SOS 3', 'W4 NOV · MT2 · Overall 4.5', 'máy', '27/11/2026', '', '', [['Điểm', 'Overall 4.5 · kỳ vọng MT2 5.5 · Target 6.5'], ['Thiếu', 'Reading −1.5 · Writing −1.0 · Listening −0.5'], ['Nguồn', '2 MT liền dưới kỳ vọng']]],
     ['dang', 'Trao đổi ngắn với HV', '', 'ha', '02/12/2026', 'gan', 'sos1a'],
     ['dang', 'Báo PH', 'Trao đổi gia đình', 'mai', '02/12/2026', 'gan', 'sos1b'],
-    ['dang', 'Xếp lịch họp', 'Meeting CX / GĐCN', 'trang', '02/12/2026', 'gan', 'sos1c'],
+    ['xong', 'Xếp lịch họp', 'Meeting CX / GĐCN', 'trang', '29/11/2026', '', 'sos1c'],
     ['dang', 'Kết quả meeting', '', 'binh', '02/12/2026', 'gan', 'sos1d'],
   ] },
   sos2: { loai: 'Phối hợp SOS', ten: 'SOS · ' + HV_DAI + ' · MT1', lop: 'MB FT 102', hv: HV_DAI, theo: ['vy', 'cx', 'ha'], buoc: [
