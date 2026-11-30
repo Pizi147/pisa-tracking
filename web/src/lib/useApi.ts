@@ -34,7 +34,8 @@ onInvalidate((prefix) => {
  * khối đang mở tải lại); việc người khác vừa giao hiện chậm tối đa 5 phút (badge còn tải lại khi đổi trang / quay lại tab sau ≥ 5 phút — `henTaiLaiKhiCu`).
  */
 export const MOI_MY_WORK_MS = 5 * 60_000;
-const laMyWork = (path: string) => path === '/my-work' || path.startsWith('/my-work?');
+/* CP-MO-APP: `/yeu-cau/dem` (số "Chờ bạn duyệt" của badge) cùng nhịp 5 phút — mọi nơi gắn lại (Công việc, Tổng quan) dùng bản đã nạp; ghi liên quan thì `invalidate('/yeu-cau')` xoá bản. */
+const laMyWork = (path: string) => path === '/my-work' || path.startsWith('/my-work?') || path === '/yeu-cau/dem' || path.startsWith('/yeu-cau/dem?');
 const conMoi = (path: string) => { const x = daXem.get(path); return !!x && Date.now() - x.luc < (laMyWork(path) ? MOI_MY_WORK_MS : MOI_MS); };
 /** GIAM-COMPUTE: hook `chiNghe` nhận mọi bản mới của đường mình — khối khác tải cùng đường thì hook này có luôn, không gọi thêm. */
 const ngheBan = new Map<string, Set<(d: unknown) => void>>();
@@ -94,7 +95,7 @@ export function henTaiLaiKhiCu(taiLai: () => void, choMs = 60_000, hetMs = Numbe
 
 /** GIAM-COMPUTE: lúc lời gọi mạng ĐANG BAY của mỗi đường bắt đầu (0 = bản nhớ `cachedGet`, không rõ lúc) — hook dùng chung lời gọi lấy đúng lúc này. */
 const batDauGoi = new Map<string, number>();
-function getChung<T>(path: string): Promise<T> {
+export function getChung<T>(path: string): Promise<T> {
   const cu = dangBay.get(path) as Promise<T> | undefined;
   if (cu) return cu;
   const p = TINH.has(path) ? cachedGet<T>(path) : api.get<T>(path);
