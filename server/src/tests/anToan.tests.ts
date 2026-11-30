@@ -747,6 +747,84 @@ export async function runAnToanTests(t: AnToanTestKit) {
     assert(/no-store/.test(String(r.cacheControl ?? '')), `cache-control: ${r.cacheControl}`);
   });
 
+  /*
+   * CP-TURSO-ROT (do-compute #8): log 29–30/11 — Turso bỏ luồng Hrana sau ~30 s im (request cách request trước 20–30 s: 0/153 lỗi; 30–60 s: 36/172).
+   * Kết nối im quá MO_LAI_KHI_IM_MS thì db() mở kết nối mới TRƯỚC câu đầu — không còn 404 "stream not found" rồi chạy lại cả request.
+   * Mô phỏng: kết nối cũ ném lỗi mất luồng ở MỌI câu (luồng đã bị Turso bỏ), đồng hồ nhảy qua ngưỡng.
+   */
+  const imKetNoi = async <T>(imMs: number, fn: (cu: any) => T | Promise<T>): Promise<{ kq: T; log: string; moi: any; cu: any }> => {
+    const cu = dbMod.db();
+    const nowGoc = Date.now;
+    dbMod.datImToiDaChoPhepKiem(dbMod.MO_LAI_KHI_IM_MS);
+    cu.prepare = () => { throw new Error(LOI_LUONG); };   // luồng chết: mọi câu trên kết nối cũ hỏng
+    Date.now = () => nowGoc() + imMs;
+    try {
+      const { kq, log } = await batLog(() => fn(cu));
+      return { kq, log, moi: dbMod.db(), cu };
+    } finally {
+      Date.now = nowGoc;
+      dbMod.datImToiDaChoPhepKiem(Infinity);
+      delete cu.prepare;
+      const moi = dbMod.db();
+      if (moi !== cu) { try { moi.close(); } catch { /* đã đóng */ } }
+      dbMod.datKetNoiChoPhepKiem(cu);
+    }
+  };
+
+  await checkAsync('CP-TURSO-ROT · kết nối im quá ngưỡng (luồng đã chết) → db() mở kết nối mới TRƯỚC câu đầu: GET 200, không lỗi, không chạy lại request', async () => {
+    const mau = await goi('GET', '/ref/branches', { cookie: cookieLuong });
+    dbMod.db();   // đánh dấu "vừa dùng" ở đồng hồ thật
+    const { kq: r, log, moi, cu } = await imKetNoi(dbMod.MO_LAI_KHI_IM_MS + 1_000, () => goi('GET', '/ref/branches', { cookie: cookieLuong }));
+    assert(r.status === 200 && JSON.stringify(r.json) === JSON.stringify(mau.json), `${r.status} ${JSON.stringify(r.json).slice(0, 160)}`);
+    assert(moi !== cu && !/\[turso\]/.test(log), `Phải mở kết nối mới trước, không qua bộ thử lại — log: ${log}`);
+  });
+
+  await checkAsync('CP-TURSO-ROT · PATCH sau lúc im → ghi đúng MỘT lần, không thử lại; câu nhớ của kết nối cũ không dùng trên kết nối mới', async () => {
+    const tk = taoTaiKhoan('cprot.im');
+    const cookie = String((await dangNhap(tk, '203.0.113.71')).setCookie).split(';')[0];
+    const sql = 'SELECT 9 AS cp_rot';
+    const cuStmt = dbMod.db().prepare(sql).stmt;
+    const proto = Object.getPrototypeOf(dbMod.db());
+    const goc = proto.prepare;
+    let ghi = 0;
+    proto.prepare = function (this: unknown, ...a: unknown[]) {
+      if (/UPDATE users SET full_name/.test(String(a[0]))) ghi++;
+      return goc.apply(this, a);
+    };
+    dbMod.db();
+    try {
+      const { kq: r, log, moi, cu } = await imKetNoi(dbMod.MO_LAI_KHI_IM_MS + 1_000, async () => {
+        const out = await goi('PATCH', '/me/profile', { cookie, body: { fullName: 'Thử im lâu' } });
+        const st: any = dbMod.db().prepare(sql);
+        return { out, khacCau: st.stmt !== cuStmt, giaTri: st.get()?.cp_rot };
+      });
+      assert(r.out.status === 200 && ghi === 1 && moi !== cu && !/\[turso\]/.test(log), `status=${r.out.status} ghi=${ghi} log: ${log}`);
+      assert(r.khacCau && r.giaTri === 9, `Kết nối mới phải prepare lại câu (không dùng câu của kết nối chết): ${JSON.stringify(r)}`);
+    } finally {
+      proto.prepare = goc;
+    }
+  });
+
+  await checkAsync('CP-TURSO-ROT · im DƯỚI ngưỡng, hoặc đang trong giao dịch → giữ kết nối (không đổi kết nối giữa tx)', async () => {
+    const cu = dbMod.db();
+    const nowGoc = Date.now;
+    dbMod.datImToiDaChoPhepKiem(dbMod.MO_LAI_KHI_IM_MS);
+    try {
+      dbMod.db();
+      const t0 = nowGoc();
+      Date.now = () => t0 + dbMod.MO_LAI_KHI_IM_MS - 1_000;
+      assert(dbMod.db() === cu, 'Im dưới ngưỡng phải giữ kết nối');
+      let trongTx: any;
+      dbMod.tx(() => { Date.now = () => t0 + 10 * dbMod.MO_LAI_KHI_IM_MS; trongTx = dbMod.db(); });
+      assert(trongTx === cu, 'Trong giao dịch không được đổi kết nối');
+    } finally {
+      Date.now = nowGoc;
+      dbMod.datImToiDaChoPhepKiem(Infinity);
+      const moi = dbMod.db();
+      if (moi !== cu) { try { moi.close(); } catch { /* đã đóng */ } dbMod.datKetNoiChoPhepKiem(cu); }
+    }
+  });
+
   await checkAsync('TURSO-LOG-1311 · câu GHI qua all() / get() (… RETURNING) tính là đã ghi (Dem.ghi) — bộ thử lại không chạy lại request đó; câu đọc thì không tính', async () => {
     const ngu: any = await import('../platform/nguCanhRequest.ts');
     conn.exec('CREATE TABLE IF NOT EXISTS _thu_ghi_tra (v TEXT)');

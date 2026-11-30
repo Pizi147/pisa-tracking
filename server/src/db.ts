@@ -182,7 +182,25 @@ export function laDbTuXa(): boolean { return CAU_HINH.kieu === 'turso'; }
 
 let instance: Database.Database | null = null;
 
+/*
+ * CP-TURSO-ROT (do-compute #8): Turso bỏ luồng Hrana của kết nối im ~30 s — câu đầu của request sau đó hỏng "stream not found" (333 lần/ngày) rồi
+ * `thuLaiKhiMatKetNoi` (app.ts) chạy lại CẢ request. Log 29–30/11 (request cách request trước 20–30 s: 0/153 lỗi; 30–60 s: 36/172): ngưỡng ~30 s, mở lại ở 25 s.
+ * Kết nối im quá MO_LAI_KHI_IM_MS thì db() bỏ nó TRƯỚC câu đầu (như moLaiKetNoi) — không thử lại câu nào nên không có ghi đôi. Không đổi kết nối
+ * khi đang trong giao dịch. Bộ nhớ câu PR-BN khoá theo kết nối (WeakMap) → kết nối mới prepare lại, câu của kết nối cũ đi theo nó khi bị dọn.
+ * Mốc "dùng cuối" là lần gọi db() gần nhất (trước câu chạy) — đo im luôn dư, chỉ làm mở lại sớm hơn, không muộn hơn.
+ * KHÔNG `close()` kết nối cũ: đọc `inTransaction` của kết nối đã đóng làm libsql panic (chết tiến trình), và đóng cũng không trả bộ nhớ (đo bản chép).
+ * Bộ thử lại cả request vẫn giữ cho lỗi lọt (ngưỡng Turso đổi, mất mạng giữa chừng). Chỉ Turso; file cục bộ không có luồng.
+ */
+export const MO_LAI_KHI_IM_MS = 25_000;
+let imToiDa = CAU_HINH.kieu === 'turso' ? MO_LAI_KHI_IM_MS : Infinity;
+let lanDungCuoi = 0;
+/** CHỈ phép kiểm: bật / tắt (Infinity) việc mở lại khi im trên DB file. */
+export function datImToiDaChoPhepKiem(ms: number): void { imToiDa = ms; }
+
 export function db(): Database.Database {
+  const bayGio = Date.now();
+  if (instance && !instance.inTransaction && bayGio - lanDungCuoi > imToiDa) moLaiKetNoi();
+  lanDungCuoi = bayGio;
   if (!instance) {
     if (CAU_HINH.kieu === 'turso') {
       /* Kiểu của libsql thiếu `authToken` (TS2353) dù thư viện có đọc nó lúc chạy — ép kiểu, đã thử 22/09. */
