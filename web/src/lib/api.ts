@@ -128,7 +128,25 @@ export function datHoiXacNhan(fn: (cau: string, nut?: string, khong?: string) =>
 /* CP-HO-SO-HV: lúc lần ghi (POST / PUT / PATCH / DELETE) gần nhất bắt đầu VÀ xong — bản vừa xem của hồ sơ HV bắt đầu tải trước mốc này thì không dùng lại (xem `conMoi`). */
 let luGhi = 0;
 export const luGhiCuoi = () => luGhi;
+/*
+ * KHOI-DONG-LANH #9 (do-compute.md): mỗi request chạy song song trên Netlify chiếm MỘT bản hàm — 20 GET cùng lúc (Xếp lịch MT nhiều lớp,
+ * Lịch Test mở nhiều lớp) = tới 20 lần khởi động lạnh (Init ~0,6 s mỗi lần; log 30/11: 163/298 lần lạnh đến theo cụm cùng giây).
+ * Trần `tranGet` GET đang chạy cùng lúc; còn lượt thì gọi NGAY (không chờ vi tác vụ). Ghi (POST/PUT…) không xếp hàng — lưu không chờ đọc.
+ * Ngoài trình duyệt (phép kiểm giả `fetch`, nhiều lời gọi bỏ treo) không có trần — phép kiểm KHOI-LANH bật bằng `datTranGet`.
+ */
+let tranGet = 'window' in globalThis ? 4 : Infinity;
+export const datTranGet = (n: number) => { tranGet = n; dangGet = 0; };   // chỉ phép kiểm: bỏ lượt của lời gọi giả bị bỏ treo
+let dangGet = 0;
+const hangGet: (() => void)[] = [];
+const xinLuotGet = (): Promise<void> | null => (dangGet < tranGet ? (dangGet++, null) : new Promise<void>((r) => hangGet.push(r)));
+const traLuotGet = () => { const tiep = hangGet.shift(); if (tiep) tiep(); else dangGet--; };
 async function request<T>(method: string, path: string, body?: unknown, isForm = false, xacNhan: readonly string[] = []): Promise<T> {
+  if (method !== 'GET') return guiRequest<T>(method, path, body, isForm, xacNhan);
+  const cho = xinLuotGet();
+  if (cho) await cho;
+  try { return await guiRequest<T>(method, path, body, isForm, xacNhan); } finally { traLuotGet(); }
+}
+async function guiRequest<T>(method: string, path: string, body: unknown, isForm: boolean, xacNhan: readonly string[]): Promise<T> {
   let res: Response;
   if (method !== 'GET') luGhi = Date.now();
   try {
@@ -164,7 +182,7 @@ async function request<T>(method: string, path: string, body?: unknown, isForm =
     const khong = typeof payload?.details?.khong === 'string' ? dich(payload.details.khong) : undefined;   // chấm trùng: "Giữ điểm"
     const ma = payload?.details?.canXacNhan && typeof payload.details.ma === 'string' ? payload.details.ma as string : null;
     if (res.status === 409 && ma && !xacNhan.includes(ma) && hoiXacNhan) {
-      if (await hoiLanLuot(cau, nut, khong)) return request<T>(method, path, body, isForm, [...xacNhan, ma]);   // mỗi câu hỏi riêng — câu mới phát sinh sau thì hỏi tiếp
+      if (await hoiLanLuot(cau, nut, khong)) return guiRequest<T>(method, path, body, isForm, [...xacNhan, ma]);   // mỗi câu hỏi riêng — câu mới phát sinh sau thì hỏi tiếp
       /* Người dùng bấm Đóng / Esc = KHÔNG làm, không phải lỗi: dấu `huy` + câu trung tính; Toast bỏ qua, 409 xung đột thật vẫn là lỗi. */
       throw new ApiError(res.status, cauHuy(), payload?.details, true);
     }

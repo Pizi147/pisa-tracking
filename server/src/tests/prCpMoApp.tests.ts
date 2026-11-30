@@ -77,6 +77,27 @@ export async function runPrCpMoAppTests(t: YThucTestKit) {
       assert(soGoi('/yeu-cau/dem') === 1, 'sau ghi phải tải lại');
       tra('/yeu-cau/dem', { cho: 2 });
     });
+
+    await checkAsync('KHOI-LANH · 6 GET cùng lúc → 4 gọi ngay, 2 chờ lượt; một GET xong thì GET kế đi; POST không xếp hàng', async () => {
+      batDau();
+      await new Promise((r) => setTimeout(r, 0));   // lời gọi của phép kiểm trước còn đang xong dở → trả lượt trước khi đếm lại
+      api.datTranGet(4);
+      try {
+        const gets = [1, 2, 3, 4, 5, 6].map((i) => api.api.get(`/lanh/${i}`));
+        assert(cho.length === 4, `phải gọi ngay 4, thấy ${cho.length}`);
+        const p = api.api.post('/lanh/ghi', {});
+        assert(soGoi('/lanh/ghi') === 1, 'POST phải gửi ngay, không chờ GET');
+        tra('/lanh/1', {});
+        await gets[0];
+        await new Promise((r) => setTimeout(r, 0));
+        assert(soGoi('/lanh/5') === 1 && soGoi('/lanh/6') === 0, `GET thứ 5 phải đi khi GET 1 xong, GET 6 còn chờ: ${cho.map((c) => c.url).join(' ')}`);
+        for (const i of [2, 3, 4, 5]) tra(`/lanh/${i}`, {});
+        await Promise.all(gets.slice(1, 5));
+        await new Promise((r) => setTimeout(r, 0));
+        tra('/lanh/6', {}); tra('/lanh/ghi', {});
+        await Promise.all([gets[5], p]);
+      } finally { api.datTranGet(Infinity); }
+    });
   } finally { globalThis.fetch = goc; Date.now = gocNow; }
 
   check('MO-APP-4 · nối đúng chỗ: phiên tải qua getChung; khung App tải trước Tổng quan theo CHUỖI URL (không theo đối tượng session)', () => {
