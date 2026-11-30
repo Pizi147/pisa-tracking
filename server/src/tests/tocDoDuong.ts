@@ -898,7 +898,7 @@ export const TRAN: Record<string, number> = {
   'CX /mgmt-tasks': 17,   // VH-1: đo 8 (main QL / QT 6: +1 người theo dõi, +1 nhóm)
   'QL /mgmt-tasks/nhom': 10, 'QT /mgmt-tasks/nhom': 10, 'CX /mgmt-tasks/nhom': 10,   // VH-1: đo 3
   'QL /giao-viec/xu_ly/{emXl}': 23, 'QT /giao-viec/xu_ly/{emXl}': 23,   // BAOPH-0 (4.6): đo 13 (trạng thái Ý thức của em + việc con) → đo + 10
-  'QL /giao-viec/bao_ph/{viecBaoPh}': 20, 'QT /giao-viec/bao_ph/{viecBaoPh}': 20, 'TVV /giao-viec/bao_ph/{viecBaoPh}': 18,   // VH-1b: đo 10 · 10 · 8 (+1 câu Mô tả); BAOPH-0: đo 11 (+1 câu việc con)
+  'QL /giao-viec/bao_ph/{viecBaoPh}': 21, 'QT /giao-viec/bao_ph/{viecBaoPh}': 21, 'TVV /giao-viec/bao_ph/{viecBaoPh}': 19,   // VH-1b: đo 10 · 10 · 8 (+1 câu Mô tả); BAOPH-0: đo 11 (+1 câu việc con) · CV-M2b (N103): +1 câu (mô tả lập sẵn việc chính SOS đọc việc con theo vai — một câu, không theo số việc): đo 20 · 19 · 19
   'QL /attachments?ownerType=violation&ownerId={vp}': 13, 'QT /attachments?ownerType=violation&ownerId={vp}': 11, 'TVV /attachments?ownerType=violation&ownerId={vp}': 13,   // NHẸ HƠN PR-2b: đo 7 · 5 · 7 (tệp vi phạm khi mở dòng)
   'GVCN /mgmt-tasks': 12,
   'QL /mgmt-tasks?hang=qua-han': 17,
