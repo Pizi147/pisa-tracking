@@ -57,6 +57,10 @@ const VIEC = [
   { id: 'c4', ma: 'C4', n: 'cham', m: 'Speaking', lop: 'MB FT 101', hv: ['Nguyễn Minh An', 'Trần Bảo Long', 'Phạm Gia Hân', 'Lê Hoàng Anh'], sl: 4, ct: 'W4 NOV · MT2', giu: 'hth', chung: 1, han: null, pn: 'speaking' },
   { id: 'c4b', ma: 'C4', n: 'cham', m: 'Speaking', lop: 'MB FT 102', hv: ['Bùi Hải Yến', 'Bùi Khánh Linh', 'Lê Hoàng Sơn'], sl: 3, ct: 'W4 NOV · MT1', giu: 'hth', chung: 1, han: null, pn: 'speaking' },
   { id: 'c5', ma: 'C5', n: 'cham', m: 'Speaking', lop: 'MB FT 104', hv: ['Phan Khánh Linh', 'Lý Minh Khang'], sl: 2, ct: 'W3 NOV · MT3', giu: null, chung: 1, han: '2026-11-25', pn: 'speaking' },
+  /* Speaking chi nhánh khác (cn): chỉ hiện ở mục "CN khác", không đếm vào việc của chi nhánh mình */
+  { id: 'cn1', ma: 'C5', n: 'cham', m: 'Speaking', cn: 'HD', lop: 'HD FT 21', hv: ['Phan Thảo Nhi', 'Lê Thu Thảo', 'Trần Hải Đăng'], sl: 3, ct: 'W4 NOV · MT2', giu: null, chung: 1, han: null, pn: 'speaking' },
+  { id: 'cn2', ma: 'C5', n: 'cham', m: 'Speaking', cn: 'HD', lop: 'HD BE 12', hv: ['Dương Minh Quân', 'Hoàng Bảo Ngọc'], sl: 2, ct: 'W4 NOV · Progress', giu: null, chung: 1, han: null, pn: 'speaking' },
+  { id: 'cn3', ma: 'C5', n: 'cham', m: 'Speaking', cn: 'BC', lop: 'BC FT 07', hv: ['Ngô Gia Hân', 'Nguyễn Hà My', 'Tô Gia Hân', 'Bùi Hải Yến'], sl: 4, ct: 'W4 NOV · MT1', giu: null, chung: 1, han: null, pn: 'speaking' },
   { id: 'c8', ma: 'C8', n: 'cham', m: 'MT cũ', lop: 'MB FT 101', hv: ['Lê Hoàng Anh', 'Ngô Bảo Châu', 'Phạm Gia Hân'], sl: 3, ct: 'MT1', giu: 'ha', han: null, dt: 'Lưới điểm MT cũ' },
 
   /* === Case & phương án === */
@@ -155,7 +159,7 @@ const TUYEN = {
   sos2: { loai: 'Phối hợp SOS', ten: 'SOS · ' + HV_DAI, lop: 'MB FT 102', hv: HV_DAI, theo: ['vy', 'cx', 'ha'], buoc: [
     ['xong', 'Lên SOS 3', 'W4 NOV · MT1', 'máy', '22/11/2026', '', '', [['Điểm', 'Overall 4.0 · kỳ vọng MT1 5.0'], ['Thiếu', 'Writing −1.5 · Reading −1.0']]],
     ['xong', 'Trao đổi ngắn với HV', '', 'vy', '24/11/2026', '', '', [['Ghi chú', 'HV nhận ra lỗi đọc đề, hẹn luyện 2 bài / tuần.']]],
-    ['dang', 'Báo PH', 'Chưa liên hệ được · lần 2', 'mai', '27/11/2026', 'qua', 'sos2b'],
+    ['dang', 'Báo PH', 'Trao đổi gia đình', 'mai', '27/11/2026', 'qua', 'sos2b'],
     ['dang', 'Xếp lịch họp', 'Meeting CX / GĐCN', 'trang', '27/11/2026', 'qua', 'sos2c'],
     ['xong', 'Kết quả meeting', '', 'binh', '26/11/2026', '', '', [['Kết quả', 'PH đồng ý cho HV kèm Writing 1–1 đến MT2.']]],
   ] },

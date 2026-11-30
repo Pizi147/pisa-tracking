@@ -307,3 +307,24 @@ Rà tay từng ý của đề bài (không dựa vào điểm critique). "Mã" =
 - P2 "kiểu lưu": quy tắc chung của mockup — chân trái panel trống → gõ thì "Nháp · chưa lưu" → bấm nút thì "Đang lưu…" → "✓ Đã lưu hh:mm" (hoặc lỗi, giữ chữ); rời ô / đổi HV / đổi việc đều giữ nháp. Lưới điểm và Bàn giao môn tự lưu từng ô. Chưa đồng nhất hết nhãn nút ("Lưu", "Lưu · HV tiếp ›", "Lưu nháp" là nhãn đã duyệt) — để session code + PTA chốt.
 - Cổng: chạm 30 ở vòng 3; P1 duy nhất đã sửa và tự kiểm → mở PR theo luật cổng (≥ 30 sau các vòng, không còn P0 / P1).
 
+
+## 11. Chủ SP góp ý 01/12 — đợt 1 (đã sửa, chưa critique lại)
+
+| # | Chủ SP nói | Đã làm |
+|---|---|---|
+| 1 | Panel 60 % | Mặc định 60 %; nút gạt 60 % / 720 px để so. Bỏ nửa-nửa và nút gạt "Nút chính". |
+| 2 | Tab không được trượt ngang, không nút "Thêm" | **Bảng nhóm**: mọi nhóm luôn thấy; đủ rộng một hàng, hẹp tự chia hai hàng ô đều (số trên, tên dưới khi rất hẹp). Đang theo dõi / Chờ duyệt là hai ô cuối. |
+| 3.1 · 3.2 | Hoàn thành một nút, bấm lại = huỷ; mọi việc cùng khung | Nút **Hoàn thành** bật / tắt đứng đầu khối việc ở MỌI panel. Chân panel chỉ còn nút từng bước (Lưu · HV tiếp ›, Xuất…). Bỏ ô Tiến độ / Liên quan, bỏ dải "Hoàn thành · còn n việc con". |
+| 3.3 | Lọc "Báo PH" để làm gì | Bỏ chip. Báo PH vẫn là một mục trong Ý thức & phối hợp. |
+| 3.4 | Không thích ⚡ ở danh sách | Ô hạn thành **nhãn đỏ đặc "Khẩn dd/mm/yyyy"**. ⚡ chỉ còn ở nút Khẩn cấp trong panel + chip lọc. |
+| 3.5 · 3.6 · 3.9 | Lớp / HV chưa rõ; SOS 3 to; dòng dưới tham | Lớp = cột mã riêng (chữ số, mờ hơn), HV = tên đậm; nhãn SOS 18 px nằm trên dòng chữ; dòng dưới chỉ còn chi tiết (bỏ "Hoàn thành · còn…", "việc chính khẩn", lặp "SOS 3 ·"). |
+| 3.7 | Mô tả mặc định SOS | Theo nội dung chủ SP gõ: trạng thái · điểm thiếu · kỳ vọng tiếp theo · GVCN / TVV / CX-GĐCN làm gì. |
+| 3.8 | Gạch chân | Thêm nút U ở thanh định dạng. |
+| 3.10 | Theo dõi bấm chọn / xoá | Ô Theo dõi mở danh sách người, tích / bỏ tích tại chỗ. |
+| 3.11 | Bấm Khẩn cấp thì mọc việc | Vì đang bật lọc Khẩn cấp: việc vừa bật khẩn vào danh sách lọc. Đầu trang nay ghi "Khẩn cấp · n việc" khi đang lọc. |
+| 3.12 · 3.13 | Kết quả đơn giản, ba khối chữ | Mọi việc dạng trao đổi: **Mô tả việc chính · Mô tả việc con · Kết quả / ghi chú**. Bỏ "Đã báo PH / Chưa liên hệ được", "lần n", "Lần trước", Ngày, Người làm. Bước Tuyến mở tại chỗ cũng chỉ còn Mô tả / Kết quả. |
+| 4.1 | Ô S / W mở hộp chấm đủ | Có: bấm ô W* / S mở hộp tiêu chí + nhận xét (bản tượng trưng; web giữ hộp đang có). |
+| 4.2 · 4.3 | Không bung HV, không đếm bài, ba trường rõ | "n HV" là chữ thường; bỏ "n bài"; lượt đậm · tuần mờ · kỹ năng trong ô chữ. |
+| 4.4 | Speaking | Bỏ khung nửa-nửa (hết tràn); GV chấm mặc định = người đang dùng; bỏ cột Kết quả + giờ; mục **CN khác** gập sẵn, ô chọn chi nhánh trên thanh. |
+
+**[Chạm logic → PTA Plan]** (a) bỏ "Chưa liên hệ được · lần n" và nút "Báo lại PH" — chưa xong thì ghi vào Kết quả, xong thì bấm Hoàn thành, bấm lại để mở lại · (b) bỏ Tiến độ "Tạm ngưng · xem lại" của việc tay · (c) nút riêng của panel dạng form (Chốt PA, Gửi lại, Lưu xử lý, Phân công…) đang gộp vào Hoàn thành — chờ chủ SP xác nhận · (d) CN khác: ngưỡng "quá cũ" chưa có số · (e) bỏ lọc Báo PH.
