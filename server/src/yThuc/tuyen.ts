@@ -28,6 +28,7 @@ import { tvvConVai } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
 import { HOAT_DONG_O } from '../worklist/hieuLuc.ts';
+import { chaCuaLuot, type ChaSos } from './sosCha.ts';
 
 /* LPB-0 (N73 ④, 4.7): + `chuyen_lop` khoá = id lệnh chuyển lớp (một em) · `doi_gv` khoá = id việc Nhận thông tin · Đổi GV (một lần lưu × lớp — không em). */
 export const LOAI_TUYEN = ['vi_pham', 'phoi_hop', 'tinh_hinh', 'cap_bac', 'chuyen_lop', 'doi_gv'] as const;
@@ -64,6 +65,8 @@ export type Tuyen = {
   head?: string | null;
   /** TUYEN-3 (mockup v27 T9): dòng "Lần trước…" đầu khối — tuyến Vi phạm, người xem được Ý thức em. */
   lanTruoc?: string;
+  /** N91 (chủ SP 30/11): việc chính "SOS · {HV}" của tuyến Phối hợp SOS — chỉ đường đọc MỘT tuyến (panel việc con, `GET /tuyen`), không ở danh sách Đang theo dõi. */
+  cha?: ChaSos | null;
 };
 
 /* ---------------------------------------------------------------- phần dùng chung */
@@ -356,13 +359,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
          Chưa có việc TVV (lượt huỷ / sau thi thật / dữ liệu trước BAOPH-0) → như dòng nguồn. */
       const bpNguon = laViecTvvBaoPh(x.kind) ? ds(x.bp)[0] : null;
       const tenBp = x.kind === 'bao_ph_tvv' ? `Báo PH · Kết quả ${r0.a_kind === 'final' ? 'Final' : 'Progress'}` : `Báo PH · ${ten}`;
-      /* N78 (chủ SP 28/11): Trao đổi gia đình chờ bước đầu (GVCN chưa xác nhận việc của lượt) — chưa có việc / việc đóng chờ → bước ○ "chờ GVCN xác nhận". */
-      const choDau = luot.find((g) => g.status === 'pending' && !laViecTvvBaoPh(g.kind));
-      if (x.kind === 'talk_family' && x.status === 'pending' && choDau && (!bpNguon || (bpNguon.tt === 'bo' && bpNguon.bo === 'system_cho_buoc_dau'))) {
-        /* Rà #2295 P2: "chờ {người giữ việc GVCN đang chờ} xác nhận" (người được giao / GVCN / Head) — bước SAU, không "cùng lúc". */
-        t.buoc.push({ ...baoPhCho(t, { khoa, ten: tenBp, sau: `chờ ${giuGvcn(choDau).nguoi ?? 'GVCN'} xác nhận`, tvvTen: r0.tvv_ten ?? null }), cungLuc: false });
-        continue;
-      }
+      /* N91 (chủ SP 30/11): việc con hiện ngay khi lên SOS — Trao đổi gia đình không còn bước ○ "chờ GVCN xác nhận" (N78 giữ cho tuyến khác). */
       if (bpNguon) {
         for (const b of buocBaoPh(t, bpNguon, { khoa, ten: tenBp, tvvTen: r0.tvv_ten ?? null })) t.buoc.push({ ...b, cungLuc: song });
         continue;
@@ -401,7 +398,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       if (!laMeetingCx(x.kind)) { baoPh(); continue; }
       /* Meeting CX / GĐCN (N58 sửa C8): Xếp lịch họp → (Báo PH cũ nếu có) → Kết quả meeting — bước cuối, dưới cùng. */
       const phan = ds(x.mp);
-      const ngayMt = (p: any) => (x.performed_on && /^\d{4}-\d{2}-\d{2}$/.test(x.performed_on) ? x.performed_on : ngay10(p?.tao) ?? homNay);
+      const ngayMt = (p: any) => ngay10(p?.tao) ?? homNay;   // N91: hạn phần tính từ lúc phần sinh (lên SOS)
       for (const ph of ['xep_lich', 'ket_qua'] as const) {
         if (ph === 'ket_qua') baoPh();
         const r = phan.find((y) => y.phan === ph);
@@ -683,8 +680,10 @@ export function dungTuyenLo(p: Principal, keys: readonly KhoaTuyen[]): Tuyen[] {
 export function dungTuyen(p: Principal, k: KhoaTuyen): Tuyen {
   const t = dungLo([k])[0];
   if (!t || !xemKhung(p, t)) throw notFound('Không tìm thấy tuyến việc.');
-  return xuat(p, t);
+  return kemCha(p, xuat(p, t));
 }
+/** N91: tuyến Phối hợp SOS (Mock) một tuyến → kèm việc chính (một câu + lô điểm cho mô tả lập sẵn); tuyến khác / Báo PH kết quả Test lớp thường: không có. */
+const kemCha = (p: Principal, t: Tuyen): Tuyen => (t.loai === 'phoi_hop' ? { ...t, cha: chaCuaLuot([Number(t.khoa)], p).get(Number(t.khoa)) ?? null } : t);
 
 /* ---------------------------------------------------------------- tìm tuyến của một việc (đường panel thêm trường `tuyen`) */
 
@@ -713,7 +712,7 @@ const XL_CUA_VI_PHAM = (v: string) => `(SELECT MAX(mv.measure_id) FROM measure_v
   WHERE mv.violation_id = ${v} AND m_.status != 'nhap')`;
 
 /** Trường `tuyen` của đường panel — tuyến ngoài quyền → null (không lộ khung). `k` đã biết (panel đọc sẵn) thì 0 câu tìm khoá (P2-9). */
-export const tuyenTheoKhoa = (p: Principal, k: KhoaTuyen | null): Tuyen | null => (k ? dungTuyenLo(p, [k])[0] ?? null : null);
+export const tuyenTheoKhoa = (p: Principal, k: KhoaTuyen | null): Tuyen | null => { const t = k ? dungTuyenLo(p, [k])[0] ?? null : null; return t ? kemCha(p, t) : null; };
 export const tuyenCuaViec = (p: Principal, loai: ViecBuoc['loai'], id: number): Tuyen | null => tuyenTheoKhoa(p, khoaCuaViec(loai, id));
 /** Khoá tuyến từ panel Báo PH đã đọc (`xemViecBaoPh`): lần xử lý / báo lại / tình hình đọc thẳng; việc sau Phối hợp cần lượt → một câu. */
 export function khoaBaoPh(v: { id: number; measureId: number | null; tinhHinhId: number | null; phoiHopId: number | null; boiCanh?: { xuLyId?: number | null }; chuyenLop?: { lenhId: number } | null }): KhoaTuyen | null {

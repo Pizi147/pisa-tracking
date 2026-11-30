@@ -20,7 +20,7 @@ import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { LA_CASE_MT, LA_CASE_SOS } from '../cases/sosState.ts';
 import { COT_SAU_THI, NGAY_CO_KQ } from '../loTrinh/cotSauThi.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
-import { hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, laMeetingCx, laViecTvvBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
+import { KHOA_N91, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, laMeetingCx, laViecTvvBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 
 export type ViecXong = ViecGopDuoc & { xong: string; dung: boolean };
@@ -158,9 +158,11 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
       { key: `yt-xong:${r.hv}:${r.xong}`, group: 'yt_xu_ly', tieuDe: 'Xử lý vi phạm', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) });
   }
 
-  /* 7. Phối hợp SOS — chỉ meeting CX có hạn (`hanPhoiHop`); GVCN lớp em đang học. */
+  /* 7. Phối hợp SOS — có hạn theo `hanPhoiHop`; GVCN lớp em đang học. Rà #2387: việc XONG trước mốc N91 (ngày lên bản — giá trị `KHOA_N91`; chưa migrate = luật cũ)
+     giữ luật + khoá cũ (chỉ Meeting / cấu hình có hạn, đơn vị lớp × hạn) → lịch sử sổ nghĩa vụ không nhảy. */
+  const mocN91 = String((conn.prepare('SELECT value FROM demo_config WHERE key = ?').get(KHOA_N91) as any)?.value ?? '9999-12-31').slice(0, 10);
   for (const r of conn.prepare(
-    `SELECT x.id, x.kind, x.created_at, x.han_chon, x.pb_moc, x.performed_on AS xong, x.phu_trach_id AS giao, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
+    `SELECT x.id, x.kind, x.custom_name, x.created_at, x.han_chon, x.pb_moc, x.performed_on AS xong, x.phu_trach_id AS giao, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
             ${gvLop('l.id', 'x.performed_on', null)} AS owner
        FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id LEFT JOIN assessment_attempts a ON a.id = x.attempt_id
        JOIN classes l ON l.id = ${lopEm('x.student_id', 'a.class_id')}
@@ -168,7 +170,8 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
         AND COALESCE(x.han_chon, substr(x.created_at, 1, 10)) BETWEEN date(?, ?) AND ?`,
   ).all(json, ...maViecCoHan(), c.tu, `-${Math.max(10, hanViecLonNhat() + 5)} day`, c.cuoi) as any[]) {
     /* CAU-HINH-CASE-SOS: việc có hạn theo bản chụp của dòng (bản gốc: chỉ Meeting CX, 5 ngày → cửa sổ 10 như cũ; Quản trị đặt hạn dài → cửa sổ theo hạn). */
-    const han = hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null);
+    const cu = String(r.xong).slice(0, 10) < mocN91;
+    const han = hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null, cu);
     if (!han) continue;
     /* GV-1 (N58): việc đã giao — đơn vị riêng theo hành động (khớp dòng mở `phoi_hop_viec:`), đứng tên người được giao. */
     if (r.giao) {
@@ -177,7 +180,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
       continue;
     }
     them({ ...lopCua(r), hv: null, ten: null, owner: r.owner, han, xong: String(r.xong).slice(0, 10) },
-      { key: `phoi-hop-xong:${r.id}`, group: 'phoi_hop_sos', tieuDe: 'Phối hợp SOS', href: `/hoc-vien/lop/${r.lop}?tab=y-thuc&sub=phoi-hop` });
+      { key: cu ? `phoi-hop-xong:${r.id}` : `phoi-hop-xong:${r.id}:${r.kind === 'other' ? `other:${encodeURIComponent(r.custom_name ?? '')}` : r.kind}`, group: 'phoi_hop_sos', tieuDe: 'Phối hợp SOS', href: `/hoc-vien/lop/${r.lop}?tab=y-thuc&sub=phoi-hop` });
   }
   /*
    * 8. N92 (chủ SP 30/11): mọi việc có hạn + một người — Đã thực hiện (xử lý đã duyệt) · Vi phạm bị trả lại · Tình hình học tập (GVCN trả lời) · Xếp lịch họp ·
@@ -198,14 +201,14 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
        FROM tinh_hinh_hoc_tap t JOIN students s ON s.id = t.student_id LEFT JOIN classes l ON l.id = ${lopEm('t.student_id', 't.class_id')}
       WHERE s.branch_id ${CN_IN} AND t.chieu = 'tvv_gvcn' AND t.trang_thai = 'xong' AND t.han BETWEEN ? AND ?
      UNION ALL
-     SELECT 'mp', mp.id, x.student_id, s.full_name, COALESCE(mp.phu_trach_id, mp.nguoi_luat, CASE WHEN mp.phan = 'xep_lich' THEN s.consultant_user_id END), mp.han_chon, NULL, mp.xong_luc, COALESCE(x.performed_on, mp.tao_luc), mp.phan, s.branch_id, l.id, l.code, l.is_fast_track, l.branch_id
+     SELECT 'mp', mp.id, x.student_id, s.full_name, COALESCE(mp.phu_trach_id, mp.nguoi_luat, CASE WHEN mp.phan = 'xep_lich' THEN s.consultant_user_id END), mp.han_chon, NULL, mp.xong_luc, CASE WHEN substr(mp.xong_luc, 1, 10) < ? THEN COALESCE(x.performed_on, mp.tao_luc) ELSE mp.tao_luc END, mp.phan, s.branch_id, l.id, l.code, l.is_fast_track, l.branch_id
        FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id JOIN students s ON s.id = x.student_id LEFT JOIN classes l ON l.id = ${lopEm('x.student_id', 'NULL')}
       WHERE s.branch_id ${CN_IN} AND mp.trang_thai = 'xong' AND mp.xong_luc >= date(?, '-60 day')
      UNION ALL
      SELECT 'nt', v.id, NULL, NULL, COALESCE(v.phu_trach_id, v.nguoi_luat), v.han_chon, v.han, v.xong_luc, NULL, v.loai, v.branch_id, c.id, c.code, c.is_fast_track, c.branch_id
        FROM viec_nhan_tin v JOIN classes c ON c.id = v.class_id
       WHERE v.branch_id ${CN_IN} AND v.trang_thai = 'xong' AND COALESCE(v.han_chon, v.han) BETWEEN ? AND ?`,
-  ).all(json, c.tu, json, c.tu, c.cuoi, json, c.tu, c.cuoi, json, c.tu, json, c.tu, c.cuoi) as any[]) {
+  ).all(json, c.tu, json, c.tu, c.cuoi, json, c.tu, c.cuoi, mocN91, json, c.tu, json, c.tu, c.cuoi) as any[]) {   // mốc N91: phần Meeting xong trước — hạn từ ngày GVCN xác nhận như cũ
     const ngay = (s: string | null | undefined) => (s ? (/^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ngayTheoGioVN(s)) : null);
     const han = r.l === 'dth' ? r.han_chon ?? (r.moc ? hanTheoNgay(r.moc, hanTai('xu_ly_vi_pham', r.moc).ngay) : null)
       : r.l === 'mp' ? r.han_chon ?? hanPhanMeeting(r.phan, ngay(r.moc) ?? c.homNay)

@@ -15,6 +15,7 @@ import { mtLichSuChuaNhap } from '../cham/canCham.ts';
 import type { SauThiEm } from '../loTrinh/thiThat.ts';
 import { duongHoSoHocVien, quaHanBaoPh } from '../../../shared/domain/index.ts';
 import { dongPhoiHopTheoViec } from '../yThuc/phoiHop.ts';
+import { dongChaCongViec } from '../yThuc/sosCha.ts';
 import { viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { dongViecGiao, viecGiaoChoToi } from '../worklist/giaoViec.ts';
 import { kem, type Bien } from '../../../shared/i18n/index.ts';
@@ -187,6 +188,11 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
       const v = dongViecGiao(r, today, r.phu_trach_id, r.phu_trach_id === p.userId);
       ds.push({ key: v.key, loai: 'phoi-hop-sos', chu: v.tieuDe.split(' · ')[0], kyNang: null, caseId: null, paId: null,
         han: v.due, tone: 'info', nguoiId: r.phu_trach_id, nut: 'Xác nhận', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
+    }
+    /* N91: việc chính "SOS · {HV}" — CÙNG hàm / khoá với Công việc (`sos_cha:{lượt}`), chỉ khi GVCN hết việc con của mình. +1 câu. */
+    for (const c of dongChaCongViec([n.lopId]).filter((x) => x.studentId === sid)) {
+      ds.push({ key: `sos_cha:${c.attemptId}`, loai: 'phoi-hop-sos', ...kem('SOS · {ten}', { ten: c.ten }), kyNang: null, caseId: null, paId: null,
+        han: c.han, tone: 'info', nguoiId: -2, nut: 'Mở', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
     }
   }
   /* P1-04 (B2-07): Báo PH vi phạm / tình hình / sau Meeting CX — CÙNG hàm Công việc (`viecBaoPhCuaToi`: người giữ TVV của em → GVCN / QL), khoá `bao-ph:{id}`.

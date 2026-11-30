@@ -2625,6 +2625,10 @@ CREATE INDEX IF NOT EXISTS idx_tra_lai_xl ON vi_pham_tra_lai(measure_id);
 -- TUYEN-0 (N72 ①): "Bỏ theo dõi" cả tuyến (loai vi_pham | phoi_hop | tinh_hinh | cap_bac · khoa như GET /tuyen/:loai/:khoa). Theo dõi theo tuyến SUY RA khi đọc
 -- (người đã làm một bước + người theo dõi việc N58) — bảng chỉ giữ lần bỏ; làm thêm bước / theo dõi tay sau `luc` thì hiện lại. Chỉ mục người làm bước: tab
 -- Đang theo dõi tìm tuyến của người xem không quét cả bảng. Khớp migrate/prTuyen0.ts.
+-- N91 (chủ SP 30/11): việc chính "SOS · {HV}" của một lần lên SOS (khoá = id lượt) — dòng chỉ có khi GVCN gia hạn / Hoàn thành; trạng thái khác tính khi đọc (`yThuc/sosCha.ts`).
+CREATE TABLE IF NOT EXISTS viec_sos_cha (
+  attempt_id INTEGER PRIMARY KEY REFERENCES assessment_attempts(id), han_chon TEXT, xong_luc TEXT, xong_boi INTEGER REFERENCES users(id)
+);
 CREATE TABLE IF NOT EXISTS tuyen_bo_theo_doi (
   loai TEXT NOT NULL, khoa TEXT NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id), luc TEXT NOT NULL,
   PRIMARY KEY (user_id, loai, khoa)

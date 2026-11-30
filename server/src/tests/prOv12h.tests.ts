@@ -147,6 +147,8 @@ export async function runPrOv12hTests(t: any) {
     const cy = get('SELECT id FROM learning_cycles WHERE student_id = ?', sid).id;
     const aid = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, status, created_at) VALUES (?,?, 1, 'mock', ?, 'done', ?)`)
       .run(cy, sid, LOP, new Date().toISOString()).lastInsertRowid);
+    /* N91: phần Meeting sinh ngay khi lên SOS (khoá ngoại vào việc phối hợp) — xoá trước. */
+    conn.prepare('DELETE FROM meeting_phan WHERE phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE student_id IN (SELECT student_id FROM enrollments WHERE class_id = ?))').run(LOP);
     conn.prepare('DELETE FROM sos_coordination_actions WHERE student_id IN (SELECT student_id FROM enrollments WHERE class_id = ?)').run(LOP);
     const id = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?,?, 'cx_meeting_student', 1, 'pending', ?)`)
       .run(aid, sid, `${ngayTao}T03:00:00.000Z`).lastInsertRowid);
@@ -156,7 +158,8 @@ export async function runPrOv12hTests(t: any) {
   /** GVCN hiện tại của lớp (đọc lúc chạy — bộ kiểm trước có thể đổi phân công). */
   const gvcn = () => loadPrincipal(get(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' ORDER BY id LIMIT 1`, LOP).user_id);
   /* PHOI-HOP-V2: một dòng mỗi (lớp × việc) — khoá `phoi_hop_sos:{lớp}:{việc}`; lớp thử chỉ còn một việc. */
-  const dongPhoiHop = (p: any, o: any = {}) => mywork.myWork(p, o).items.find((it: any) => it.group === 'phoi_hop_sos' && it.classId === LOP);
+  /* N91: dòng việc chính "SOS · {HV}" (`sos_cha:`) không phải dòng lớp × việc — bỏ khỏi phép so dòng Phối hợp. */
+  const dongPhoiHop = (p: any, o: any = {}) => mywork.myWork(p, o).items.find((it: any) => it.group === 'phoi_hop_sos' && it.classId === LOP && !String(it.key).startsWith('sos_cha:'));
 
   check('OV12h-4a · meeting CX tạo 6 ngày trước → GVCN thấy Phối hợp SOS quá hạn (hạn = ngày tạo + 5), QL thấy ở Của GV', () => thu(() => {
     meeting(addDays(TODAY, -6));
@@ -178,7 +181,9 @@ export async function runPrOv12hTests(t: any) {
     assert(a?.han === addDays(TODAY, 3) && a.quaHan === false, `hồ sơ HV: ${a?.han} ${a?.quaHan}`);
     conn.prepare(`UPDATE sos_coordination_actions SET kind = 'talk_student' WHERE id = ?`).run(a.id);
     xoaNho();
-    assert(dongPhoiHop(gvcn()).due === null, 'việc không phải meeting CX vẫn có hạn');
+    /* N91 (chủ SP 30/11): việc SOS khác cũng có hạn 5 ngày từ lúc lên SOS (cấu hình không đặt hạn). */
+    const tao = get('SELECT created_at FROM sos_coordination_actions WHERE id = ?', a.id).created_at;
+    assert(dongPhoiHop(gvcn()).due === d.hanPhoiHop('talk_student', tao), `N91: việc khác hạn 5 ngày từ lúc lên SOS: ${dongPhoiHop(gvcn()).due}`);
   }));
 
   check('OV12h-4c · PHOI-HOP-V2: xác nhận meeting CX — nội dung gửi TVV tuỳ chọn (≥ 10 ký tự chuyển sang bước TVV); xong, hết quá hạn', () => thu(() => {

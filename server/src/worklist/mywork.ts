@@ -46,6 +46,7 @@ import { dongViecGiao, dongXuLyHetDot, ganKhan, viecGiaoChoToi } from './giaoVie
 import { chuKhung, giaoChoNguoi, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
 import { headCua } from './nguoiNhan.ts';
+import { dongChaCongViec } from '../yThuc/sosCha.ts';
 
 /**
  * VIỆC CỦA CHÍNH NGƯỜI ĐANG XEM.
@@ -1680,7 +1681,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     return [...lopDayDu().values()].filter((l) => l.status === 'active' && !coGv.has(l.id) && (!f.branchId || l.branch_id === f.branchId)
       && (tatCa ? can(p, PERMISSIONS.CASE_APPROVE, { classId: l.id }) : giuQl(l.branch_id ?? null))).map((l) => l.id as number);
   };
-  for (const l of !co('phoi_hop_sos') ? [] : dongPhoiHopTheoViec([...new Set([...(tatCa ? gvcnLop().keys() : lopCnPhoiHop()), ...lopKhongGvcn()])], undefined, tatCa ? phoiHopGiao : undefined)) {
+  const lopPhoiHop = !co('phoi_hop_sos') ? [] : [...new Set([...(tatCa ? gvcnLop().keys() : lopCnPhoiHop()), ...lopKhongGvcn()])];
+  for (const l of dongPhoiHopTheoViec(lopPhoiHop, undefined, tatCa ? phoiHopGiao : undefined)) {
     if (f.branchId && bangLop().get(l.classId)?.branchId !== f.branchId) continue;
     const gv = tatCa ? gvcnLop().get(l.classId) ?? headCua(cnLop(l.classId)) ?? p.userId : p.userId;
     const n = l.em.length;
@@ -1698,6 +1700,20 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   for (const r of phoiHopGiao) {
     if (r.phu_trach_id === p.userId || (f.branchId && bangLop().get(r.class_id)?.branchId !== f.branchId)) continue;   // của tôi: đã có từ `viecGiaoChoToi`
     items.push(dongViecGiao(r, today, r.phu_trach_id, false));
+  }
+  /* N91 (chủ SP 30/11): việc chính "SOS · {HV}" — chỉ khi GVCN (lớp không GVCN: MỘT Head) hết việc con của mình mà lượt còn việc con của người khác (TVV, BPXL, CX…);
+     có việc con thì dòng việc con là việc của họ, không cộng thêm (không nhân đôi badge / chuông). Mở panel việc chính (Tuyến + mô tả, gia hạn, Hoàn thành). */
+  for (const c of dongChaCongViec(lopPhoiHop)) {
+    if (f.branchId && bangLop().get(c.classId)?.branchId !== f.branchId) continue;
+    const chu = tatCa ? gvcnLop().get(c.classId) ?? headCua(cnLop(c.classId)) : p.userId;
+    items.push({
+      key: `sos_cha:${c.attemptId}`, group: 'phoi_hop_sos', urgency: urgencyOf(c.han, today),
+      studentId: c.studentId, studentName: c.ten, classId: c.classId, classCode: lopDayDu().get(c.classId)?.code ?? null,
+      attemptId: c.attemptId, attemptNo: null, caseId: null, level: null, contextLabel: null, count: 1, emIds: [c.studentId], emTen: [c.ten],
+      reason: `Việc chính · còn ${c.conMo} việc con của bộ phận khác`, tieuDe: `SOS · ${c.ten}`, actionLabel: 'Mở',
+      href: duongHoSoHocVien(c.studentId, { tab: 'y-thuc', sub: 'phoi-hop' }),
+      ownerId: chu ?? null, owner: null, mine: chu === p.userId, due: c.han, statusLabel: 'Việc con đang chạy',
+    });
   }
   /*
    * PR-LT2b (K5 §3 #10): Ghi Mini Test — hết khi đã ghi; em Tạm dừng ẩn (T65). PR-CT2 (§8): người làm = người giữ việc của nhóm (`nguoiGiuMiniTest` — GVCN lớp em

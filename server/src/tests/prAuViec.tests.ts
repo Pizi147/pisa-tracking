@@ -74,7 +74,8 @@ export async function runPrAuViecTests(t: any) {
   check('P1-04 · hồ sơ HV ↔ Công việc: Phối hợp SOS · Báo PH (vi phạm / Meeting CX) · Bổ sung hồ sơ — cùng khoá, hai chiều', () => {
     const tvv = all(`SELECT DISTINCT s.consultant_user_id AS id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND s.consultant_user_id IS NOT NULL
        UNION SELECT DISTINCT consultant_user_id FROM students WHERE consultant_user_id IS NOT NULL ORDER BY 1 LIMIT 4`).map((r) => loadPrincipal(r.id));
-    const NHOM = new Set(['phoi_hop_sos', 'phoi_hop_tvv', 'bao_ph_yt', 'bo_sung_ho_so']);
+    /* N91: phần Meeting (Xếp lịch · Kết quả) có ngay khi lên SOS — hồ sơ HV xếp chúng vào loại 'phoi-hop-sos' (`LOAI_GIAO_HV`), Công việc nhóm riêng. */
+    const NHOM = new Set(['phoi_hop_sos', 'phoi_hop_tvv', 'bao_ph_yt', 'bo_sung_ho_so', 'meeting_xep_lich', 'meeting_ket_qua']);
     const LOAI = new Set(['phoi-hop-sos', 'phoi-hop-tvv', 'bao-ph-yt', 'bo-sung']);
     let so = 0;
     for (const p of [P.coreTeacher, P.mbManager, ...tvv]) {

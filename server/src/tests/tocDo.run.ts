@@ -1471,6 +1471,9 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
   /* PR-B (30/10): chụp lại GVBM toi · QL / QT tat-ca · QT tat-ca cn · GVS toi — đổi CÓ CHỦ Ý (luật chủ SP 30/10 "Cùng GV · không cần bàn giao"): seed kịch bản 6
      MB FOU 23 → lớp đích cùng GV mọi môn, nên mất các việc "Bàn giao môn …" của GVBM và chữ "chờ môn …" ở việc GVCN. So JSON origin/main ↔ nhánh: lệch CHỈ các dòng đó. */
   const ANH: Record<string, string> = {
+    /* N91 (chủ SP 30/11): chụp lại 8 băm (QT / ADMIN toi, GVS giữ) — đổi CÓ CHỦ Ý: việc Phối hợp SOS có hạn 5 ngày từ lúc lên SOS (dòng gộp lớp tách theo hạn, `due`),
+       phần Meeting (Xếp lịch · Kết quả) + việc TVV Trao đổi gia đình có NGAY khi lên SOS (không chờ GVCN xác nhận). So JSON ×3 PR1 ↔ PR2: lệch CHỈ các điều đó.
+       Trước: QL toi 41e468bf5f0bafcd, GVCN toi 3d4b6026b1b732ea, GVBM toi ce146b1bb39a52cb, GVCN_THUONG toi 3d4b6026b1b732ea, QL tat-ca ade6b04f78fa5984, QT tat-ca 70e1436814659cf1, QT tat-ca cn 631729c46a7690d5, QL gvcn ff6a5cf9f2ce6a25 */
     /* logic-cham-case PR2 (30/11): chụp lại 8 băm (QL / QT toi, ADMIN giữ) — đổi CÓ CHỦ Ý: `href` link ngoài việc Case (Xác nhận Case `viec=xac-nhan`, Mô tả /
        Xác nhận Case S `viec=ghi-nhan-xet`, Xác nhận PA `pa=&viec=xac-nhan-pa`), Xếp lịch MT / MT sau ngày thi (`lo-trinh=&mo=lo-trinh`), Thêm PA hạn hôm nay = "today".
        Đã kiểm: đảo ngược đúng các chỗ đó (giữ phần Công việc không ghi mốc + mốc điền như hàm đêm) → cả 11 băm trùng ảnh cũ. Trước: GVCN toi 9aa8b4d7347305bb,
@@ -1637,14 +1640,14 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        lấy từ nhãn đó ("Báo PH vi phạm · {lớp} · n em" → "Báo PH · …"). Đã so JSON ×3 origin/main ↔ nhánh, 11 góc: lệch CHỈ các chuỗi đó. Trước: QL toi 93e3528f50903e5a,
        QL tat-ca 29a16bb92a473816, QT tat-ca cea4393ea2038152, QT tat-ca cn ec5689b0840df5ab. Gộp main 30/11 (#2370/#2371): chụp lại 3 băm "tat-ca" trên bản gộp
        (main đổi băm vì N90 / Báo cáo PH; trước gộp: 52f895be40389d46 / 2d4117007a3cd69c / 94d5189a36adc221) — QL toi trùng, cùng ba góc có nhóm Báo PH. Gộp main lần 2 (30/11 tối): chụp lại 3 băm "tat-ca" — so JSON ×3 main mới ↔ nhánh, 11 góc: lệch CHỈ nhãn / ⓘ / tiêu đề Báo PH. Gộp #2383 (em → HV): chụp lại cùng 4 góc trên bản gộp (trước gộp main: QL toi e8c62a961bdf9e93, QL tat-ca 748a271fad2ee2d0, QT tat-ca 9142821ed553ef71, QT tat-ca cn 628558bcb303497a). */
-    'QL toi': '41e468bf5f0bafcd', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '3d4b6026b1b732ea', 'GVBM toi': 'ce146b1bb39a52cb',
+    'QL toi': 'f75d1f6863b88d60', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': 'a1d3eecd6e518407', 'GVBM toi': 'e8c64d18c5e83329',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
        ("đã thi 15/08/2026", "Đã thi 05/09/2026"). Đã kiểm: bỏ "/2026" khỏi mọi ngày trong JSON (trừ "· thi dd/mm/yyyy" của `examPlanOf` vốn đã có năm) →
        băm trùng ảnh cũ. 10 băm khác giữ. Trước: QT tat-ca dc1d7094099dce13 */
-    'GVCN_THUONG toi': '3d4b6026b1b732ea', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'ade6b04f78fa5984', 'QT tat-ca': '70e1436814659cf1',
-    'QT tat-ca cn': '631729c46a7690d5', 'QL gvcn': 'ff6a5cf9f2ce6a25', 'GVS toi': '307975d3a8293288',
+    'GVCN_THUONG toi': 'a1d3eecd6e518407', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'f2c1887ed851d58d', 'QT tat-ca': '6f43720004d3ae4c',
+    'QT tat-ca cn': 'ee58941ac0a2b9aa', 'QL gvcn': '14b02147634696f1', 'GVS toi': '307975d3a8293288',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
@@ -2146,6 +2149,8 @@ await checkAsync('TD-GHI · lưu điểm FT 5 môn (môn cuối chốt lượt) 
     await luu(`/attempts/${ft}/scores/${k}`, { band, resultDate: ngay, nhanXet: 'Đo tốc độ lưu điểm.', ...(k === 'speaking' ? { gvCham: { performerName: 'GV ngoài đo tốc độ' } } : {}) }, TRAN_GHI_LO.luuDiemFt, TRAN_GHI_LO.luuDiemFtDong);
   }
   await luu(`/attempts/${ft}/scores/writing2`, { band: 5, resultDate: ngay, nhanXet: 'Đo tốc độ lưu điểm.' }, TRAN_GHI_LO.luuDiemFtChotLuot, TRAN_GHI_LO.luuDiemFtChotLuotDong);
+  /* N91 (PTA 30/11): lưu LẠI môn cuối (lượt đã chốt, SOS không đổi) — KHÔNG đồng bộ lại việc con: đúng số main (103 câu). */
+  await luu(`/attempts/${ft}/scores/writing2`, { band: 5, resultDate: ngay, nhanXet: 'Đo tốc độ lưu lại — SOS không đổi.' }, TRAN_GHI_LO.luuDiemFtLuuLai, TRAN_GHI_LO.luuDiemFtLuuLaiDong);
   const mon = (conn.prepare('SELECT skill FROM programme_skills WHERE programme_code = ? ORDER BY seq').all(th.ct) as any[]).map((r) => r.skill as string);
   for (const k of mon) await luu(`/regular/attempts/${th.id}/scores/${k}`, { score: 5, total: 10 }, TRAN_GHI_LO.luuDiemThuong, TRAN_GHI_LO.luuDiemThuongDong);
   console.log(`      (đo: ${ghi.join(' · ')})`);
