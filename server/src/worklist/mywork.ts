@@ -134,6 +134,8 @@ export type WorkItem = {
   ghiNhanh?: boolean;
   /** NHAP-KQ-PA: Kết quả PA có nháp lưu trên máy chủ (chưa chốt). */
   coNhap?: boolean;
+  /** PTA 30/11 — dòng "Viết Báo cáo PH": trong số em còn thiếu, số em đã có NHÁP (nháp / đủ phần GV / đủ cả lớp là ba trạng thái). Vắng = không em nào nháp. */
+  nhap?: number;
   /** OV-5a: Nhập điểm mở panel một lớp · một lượt (`mt:2`, `thuong:progress`) · kỹ năng đầu tiên của dòng. */
   luot?: string;
   kn?: string;
@@ -374,7 +376,7 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   },
   missing_data: {
     label: 'Thiếu dữ liệu đánh giá',
-    hint: 'Thiếu những thông tin mà không có thì không đánh giá hay lên kế hoạch được: bài chưa xếp vào tuần nào, học viên FT chưa có Target, MT cũ chưa nhập (không tính hạn).',
+    hint: 'Thiếu những thông tin mà không có thì không đánh giá hay lên kế hoạch được: bài chưa xếp vào tuần nào, lịch MT hoặc ngày thi chưa có, MT cũ chưa nhập (không tính hạn). Target còn thiếu: việc "Bổ sung hồ sơ" của TVV.',
   },
   /* ---------------------------------------------------- Ý thức (PR-YT4, V4-2…V4-5, K3-37) — người nhận = GVCN lớp đang học */
   yt_xu_ly: {
@@ -404,11 +406,11 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   },
   xuat_bc_ph: {
     label: 'Xuất báo cáo PH',
-    hint: 'Lớp đã viết đủ báo cáo phụ huynh của đợt — xuất Excel gửi phụ huynh. Đợt quá hạn mà còn thiếu em cũng hiện để biết lớp kẹt. Tự rời sau 7 ngày.',
+    hint: 'Lớp đã viết đủ báo cáo phụ huynh của đợt — xuất Excel / PDF cả lớp gửi phụ huynh. Xong khi đã xuất sau lúc lớp đủ. Đợt quá hạn 1–7 ngày mà còn thiếu em cũng hiện để biết lớp kẹt.',
   },
   bao_cao_ph: {
     label: 'Viết Báo cáo PH',
-    hint: 'Đợt báo cáo phụ huynh đang mở — viết phần của bạn cho mọi em của lớp. Xong khi mọi em đủ phần của bạn. Quá hạn còn hiện 7 ngày.',
+    hint: 'Đợt báo cáo phụ huynh đang mở — viết phần của bạn cho mọi em của lớp. Xong khi mọi em đủ phần của bạn (nháp chưa tính). Quá hạn vẫn giữ tới khi xong.',
   },
   mgmt: {
     label: 'Việc được giao',
@@ -416,7 +418,7 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   },
   bc_ph_qua_han: {
     label: 'Báo cáo PH quá hạn',
-    hint: 'Đợt báo cáo phụ huynh quá hạn hơn 7 ngày mà lớp còn em chưa đủ — việc của GV đã rời. Nhắc GV hoặc viết hộ ở tab Báo cáo PH của lớp. Hết khi lớp đủ.',
+    hint: 'Đợt báo cáo phụ huynh quá hạn hơn 7 ngày mà lớp còn em chưa đủ — việc của Head giữ chi nhánh; GV vẫn giữ việc viết. Nhắc GV hoặc viết hộ ở tab Báo cáo PH của lớp. Hết khi lớp đủ.',
   },
 };
 /** HD3-6 (phép HD-DU): mọi loại dòng việc máy chủ dựng — mỗi loại phải có thẻ Hướng dẫn (`viecWeb`). */
@@ -1736,22 +1738,23 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         /* người trong khoá: hai GV cùng lớp × đợt ở "Tất cả" không trùng; cùng khoá ở mọi góc nhìn */
         key: `bc-ph:${v.userId}:${v.classId}:${v.dot}`, group: 'bao_cao_ph', urgency: urgencyOf(v.han, today),
         studentId: null, studentName: `Lớp ${v.code}`, classId: v.classId, classCode: v.code, attemptId: null, attemptNo: null, caseId: null, level: null,
-        reason: `Còn ${v.thieu}/${v.soEm} em chưa đủ phần của bạn`,
+        reason: v.nhap ? `Còn ${v.thieu}/${v.soEm} em chưa đủ phần của bạn (${v.nhap} đang nháp)` : `Còn ${v.thieu}/${v.soEm} em chưa đủ phần của bạn`,   // EN: 'Còn {n}/{tong} em chưa đủ phần của bạn ({nhap} đang nháp)'
         actionLabel: 'Viết ›', tieuDe: 'Viết Báo cáo PH',
         href: `/hoc-vien/lop/${v.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(v.dot)}`,
         ownerId: v.userId, owner: v.ten, mine: v.userId === p.userId, due: v.han,
-        statusLabel: `còn ${v.thieu}/${v.soEm} em`, contextLabel: v.nhanDot, count: v.thieu,
+        statusLabel: v.nhap ? `còn ${v.thieu}/${v.soEm} em, ${v.nhap} nháp` : `còn ${v.thieu}/${v.soEm} em`, contextLabel: v.nhanDot, count: v.thieu,
+        ...(v.nhap ? { nhap: v.nhap } : {}),
       });
     }
   }
-  /* N49 (chủ SP 16/11): Báo cáo PH quá hạn > 7 ngày còn thiếu em — việc của QL / Quản trị chi nhánh lớp; cùng câu đọc với việc Admin (`dotBcCuaSo`). */
-  for (const v of co('bc_ph_qua_han') ? viecBcPhQuaHanQl(p, f.branchId ?? null, getConfig(KHOA_MOC_BC_PH_VIEC_GV) || today) : []) {
+  /* N49 (chủ SP 16/11) + N74 (PTA 30/11): Báo cáo PH quá hạn > 7 ngày còn thiếu em — việc của MỘT Head chi nhánh lớp (`headCua`); người khác thấy ở "Tất cả"; cùng câu đọc với việc Admin (`dotBcCuaSo`). */
+  for (const v of co('bc_ph_qua_han') ? viecBcPhQuaHanQl(p, f.branchId ?? null, getConfig(KHOA_MOC_BC_PH_VIEC_GV) || today, tatCa) : []) {
     items.push({
       key: `bc-ph-qh:${v.classId}:${v.dot}`, group: 'bc_ph_qua_han', urgency: 'overdue',
       studentId: null, studentName: `Lớp ${v.code}`, classId: v.classId, classCode: v.code, attemptId: null, attemptNo: null, caseId: null, level: null,
       reason: `Đợt đã quá hạn, còn thiếu ${v.thieu} em`, actionLabel: 'Báo cáo PH ›', tieuDe: 'Báo cáo PH quá hạn',
       href: `/hoc-vien/lop/${v.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(v.dot)}`,
-      ownerId: p.userId, owner: null, mine: true, due: v.han, statusLabel: `thiếu ${v.thieu} em`,
+      ownerId: v.nguoi, owner: null, mine: v.nguoi === p.userId, due: v.han, statusLabel: `thiếu ${v.thieu} em`,
       contextLabel: `${v.nhanDot} · thiếu ${v.thieu} em`, count: null,
     });
   }

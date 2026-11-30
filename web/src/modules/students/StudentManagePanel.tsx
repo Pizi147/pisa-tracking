@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Navigate } from 'react-router-dom';
-import { api, invalidate } from '../../lib/api.ts';
+import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { Khoi, KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
@@ -190,9 +190,11 @@ export function HocLaiPanel({ studentId, studentName, lop, onClose, onDone }: Ch
       };
       await api.post(`/students/${studentId}/hoc-lai`, than);
       for (const k of ['/students', '/classes', '/hoc-vien-lop', '/cases']) invalidate(k);
+      invalidateGop('/my-work');   // PTA 30/11: việc hồ sơ tính lúc đọc — sửa xong thì badge / Công việc hết việc đó, không chờ 5 phút
       toast.hoanTac(`${t('Đã cho {ten} quay lại học', { ten: studentName })}${lopMoi ? ` · ${lopMoi.code}` : ''}`, async () => {
         const r = await hoanTacHangLoat('hoc-lai', [studentId]);
         for (const k of ['/students', '/classes', '/hoc-vien-lop', '/cases']) invalidate(k);
+        invalidateGop('/my-work');
         if (r.failed.length) { toast.push('error', dichChu(r.failed[0].message)); return; }
         toast.push('ok', t('Đã hoàn tác'));
         onDone();
@@ -411,11 +413,12 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
         xong.push(t('lộ trình'));
       }
       for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop', '/tong-quan']) invalidate(k);
+      invalidateGop('/my-work');   // PTA 30/11: sửa email / Target / ngày sinh… gỡ việc "Bổ sung hồ sơ" ngay
       const cau = targetDeXuat && doiTarget ? t('Đã lưu · Target gửi Head duyệt') : t('Đã lưu');
       if (khoaDoi.length) {
         toast.hoanTac(xong.length > 1 ? `${cau} · ${t('Hoàn tác chỉ phần thông tin')}` : cau, () => {
           api.patch(`/students/${student.id}`, Object.fromEntries(khoaDoi.map((k) => [k, cuTt[k]])))
-            .then(() => { for (const k of ['/students', '/hoc-vien-lop']) invalidate(k); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
+            .then(() => { for (const k of ['/students', '/hoc-vien-lop']) invalidate(k); invalidateGop('/my-work'); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
         }, { key: `sua-hv:${student.id}` });
       } else if (!daLt) toast.push('ok', cau);
       if (daLt) {
@@ -423,13 +426,13 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
         /* Không ô thông tin nào đổi → toast chung không hiện; giữ câu "Target gửi Quản lý duyệt" ở đây. */
         toast.hoanTac([!khoaDoi.length && targetDeXuat && doiTarget ? cau : null, t('Đã đổi lộ trình {cu} → {moi}', { cu: r.cu, moi: r.moi }), r.cau].filter(Boolean).join(' · '), () => {
           api.post(`/cycles/${cycle.id}/lo-trinh/hoan-tac`, { dao: r.dao })
-            .then(() => { for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop']) invalidate(k); toast.push('ok', t('Đã hoàn tác')); },
+            .then(() => { for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop']) invalidate(k); invalidateGop('/my-work'); toast.push('ok', t('Đã hoàn tác')); },
               (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
         }, { key: `doi-lt:${cycle.id}` });
       }
       onDone();
     } catch (e: any) {
-      if (xong.length) for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop']) invalidate(k);
+      if (xong.length) { for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop']) invalidate(k); invalidateGop('/my-work'); }
       /* P13: lỗi thang Cambridge gắn ô qua `details.o` ("A2 Key: 100–150"). Người dùng đóng hộp xác nhận (`huy`) = không phải lỗi ô. */
       const o = e?.huy ? null : e?.details?.o === 'target' ? { khoa: 'target', nhan: 'Target' } : oCuaLoi(String(e.message ?? ''));
       if (o) setLoiMay({ ...o, lyDo: e?.details?.o === 'target' ? String(e.message) : String(e.message).replace(/^[^:]+:\s*/, '') });

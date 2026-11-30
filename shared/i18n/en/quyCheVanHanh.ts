@@ -44,6 +44,6 @@ export const EN_QUY_CHE_VANHANH = {
   'Khác gợi ý: cần lý do': 'Different from suggestion: reason needed',
   'Hạn {ngay} · tới Thứ Hai tuần bắt đầu máy tự chuyển lớp': 'Due {ngay} · on the Monday of the start week the system moves the class',
   'Tới Thứ Hai tuần bắt đầu máy tự chuyển lớp': 'On the Monday of the start week the system moves the class',
-  'Lớp đủ báo cáo · việc tự rời sau 7 ngày': 'Class reports complete · the task leaves after 7 days',
+  'Lớp đủ báo cáo · việc xong khi đã xuất': 'Class reports complete · the task is done once exported',
   'Đợt quá hạn còn thiếu em: việc Xuất hiện 7 ngày từ hạn': 'Round overdue with students missing: the Export task shows for 7 days from the due date',
 } satisfies Record<string, Dich>;

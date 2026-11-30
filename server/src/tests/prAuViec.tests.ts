@@ -125,6 +125,31 @@ export async function runPrAuViecTests(t: any) {
     }
   });
 
+  check('N74 (PTA 30/11) · nhắc QL Báo cáo PH quá hạn về MỘT người (`headCua`): Head thứ hai / GĐCN không có dòng của mình; "Tất cả" thấy, chủ việc là Head', () => {
+    const mg = 'bc_ph_viec_gv_tu';
+    const goc = getConfig(mg);
+    const mb = one(`SELECT id FROM branches WHERE code = 'MB'`).id;
+    conn.exec('BEGIN IMMEDIATE');
+    try {
+      setConfig(mg, '2026-01-01');
+      const them = (u: number, vai: string) => conn.prepare(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) SELECT ?, id, ?, 'active', '2099-01-01T00:00:00Z' FROM roles WHERE key = ?`).run(u, mb, vai);
+      them(P.coreTeacher.userId, 'manager');        // Head thứ hai, gán sau
+      them(P.w1Teacher.userId, 'branch_director');   // GĐCN
+      xoaNho();
+      const nhac = (p: any, tatCa = false) => { xoaNho(); return (myWork(p, tatCa ? { nguoi: 'tat-ca' } : {}) as any).items.filter((i: any) => i.group === 'bc_ph_qua_han'); };
+      const head = nhac(P.mbManager);
+      assert(head.length > 0 && head.every((i: any) => i.mine), 'Head gán sớm nhất có việc nhắc');
+      const p2 = loadPrincipal(P.coreTeacher.userId), gd = loadPrincipal(P.w1Teacher.userId);
+      assert(!nhac(p2).some((i: any) => i.mine) && !nhac(gd).some((i: any) => i.mine), 'Head thứ hai / GĐCN không có dòng "của tôi" (trước: mỗi người một dòng)');
+      const tc = nhac(p2, true);
+      assert(tc.length === head.length && tc.every((i: any) => !i.mine && i.ownerId === P.mbManager.userId), 'Head thứ hai thấy ở "Tất cả", chủ việc là Head giữ');
+    } finally {
+      conn.exec('ROLLBACK');
+      setConfig(mg, goc);
+      xoaNho();
+    }
+  });
+
   check('N46 (rà #1788) · Case không gắn lộ trình: theo lượt, rồi lộ trình đang chạy lúc tạo Case — thi thật → Lộ trình mới → việc cũ vẫn ẩn', () => {
     xoaNho();
     const coViec = (myWork(P.mbManager, { nguoi: 'tat-ca' }) as any).items.filter((i: any) => NHOM_CASE.has(i.group) && i.caseId).map((i: any) => i.caseId as number);
