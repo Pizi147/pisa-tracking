@@ -535,7 +535,8 @@ function HopDatNhanh({ neo, lopId, lopMa, dot, bo, phan, onDoi, onDong }: {
 
   /* Đang lưu thì chưa đóng (kết quả về sẽ đóng hộp). Không có chữ gõ dở nên không hỏi. */
   const ngoai = () => { if (!busy) onDong(); };
-  /* PTA rà #1719: hai lựa chọn + một nút = HỘP NHỎ neo nút (không panel). 375 → tấm dưới (như hộp Tình hình học tập). */
+  /* PTA rà #1719: hai lựa chọn + một nút = HỘP NHỎ neo nút (không panel). 375 → tấm dưới (như hộp Tình hình học tập).
+     Thang 5 nấc (chủ SP 30/11): hộp 440 → 540 để nhãn "Mức" + 5 nút cùng một hàng. */
   const hep = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches;
   const nhanPhan = (p: (typeof phan)[number]) => p.ten;
   const than = (
@@ -576,7 +577,7 @@ function HopDatNhanh({ neo, lopId, lopMa, dot, bo, phan, onDoi, onDong }: {
       <div className="fixed inset-0 z-[60] flex flex-col justify-end bg-black/60" onClick={(e) => { if (e.target === e.currentTarget) ngoai(); }} onKeyDown={(e) => { if (e.key === 'Escape') ngoai(); }}>
         <div role="dialog" aria-label={t('Đặt nhanh')} className="grid gap-3 rounded-t-[14px] border-t p-4 pb-5" style={{ background: 'var(--surface)', borderColor: 'var(--line-strong)' }}>{than}</div>
       </div>, document.body)
-    : <HopNeo neo={neo} nhan={t('Đặt nhanh')} rong={440} onNgoai={ngoai}>{than}</HopNeo>;
+    : <HopNeo neo={neo} nhan={t('Đặt nhanh')} rong={540} onNgoai={ngoai}>{than}</HopNeo>;
 }
 
 /** Dải nút chọn một (cùng dáng hàng Mức `.thang-bc`): radio, roving tabindex, ← → chuyển. Phần ở hộp Đặt nhanh (≤ 4) · "Cả n tiêu chí" ở panel một em. */
@@ -592,7 +593,7 @@ function DaiChon({ nhan, ds, chon, onChon }: { nhan: string; ds: { k: string; ch
   return (
     <span ref={ref} role="radiogroup" aria-labelledby={nhan} onKeyDown={phim} className="thang-bc">
       {ds.map((x) => (
-        <button key={x.k} type="button" role="radio" aria-checked={x.k === chon} tabIndex={x.k === chon || (!chon && x.k === ds[0].k) ? 0 : -1} title={x.ten} aria-label={x.ten} onClick={() => onChon(x.k)}>{x.chu}</button>
+        <button key={x.k} type="button" role="radio" aria-checked={x.k === chon} tabIndex={x.k === chon || (!chon && x.k === ds[0].k) ? 0 : -1} title={x.ten} aria-label={x.ten} data-chu={x.chu} onClick={() => onChon(x.k)}>{x.chu}</button>
       ))}
     </span>
   );
@@ -926,15 +927,15 @@ function FormEm({ em, phan, form, dotTruoc, thang, homNay, du, nhap, onDoi, onRo
   );
 }
 
-/** Hàng một tiêu chí: tên + nhóm radio 4 mức (roving tabindex; ← → / phím 1–4). Đặt sẵn = viền đứt; còn trống = chấm vàng + viền nhóm vàng. */
+/** Hàng một tiêu chí: tên + nhóm radio 5 mức (roving tabindex; ← → / phím 1–5). Đặt sẵn = viền đứt; còn trống = chấm vàng + viền nhóm vàng. */
 function HangThang({ ten, muc, san, dotTruoc, onChon }: { ten: string; muc: MucBc | null; san: boolean; dotTruoc: string | null; onChon: (m: MucBc) => void }) {
   const ref = useRef<HTMLSpanElement>(null);
   const phim = (ev: KeyboardEvent<HTMLSpanElement>) => {
     const so = Number(ev.key);
     const i = muc ? MUC_BC.indexOf(muc) : -1;
     let j: number | null = null;
-    if (so >= 1 && so <= 4) j = so - 1;
-    else if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') j = Math.min(3, i + 1);
+    if (so >= 1 && so <= MUC_BC.length) j = so - 1;
+    else if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') j = Math.min(MUC_BC.length - 1, i + 1);
     else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') j = Math.max(0, i < 0 ? 0 : i - 1);
     if (j === null) return;
     ev.preventDefault();
@@ -953,7 +954,7 @@ function HangThang({ ten, muc, san, dotTruoc, onChon }: { ten: string; muc: MucB
           return (
             <button key={m} type="button" role="radio" aria-checked={on} tabIndex={on || (!muc && k === 0) ? 0 : -1} aria-keyshortcuts={String(k + 1)}
               className={on && san ? 'san' : undefined} aria-description={on && san && dotTruoc ? t('như {dot}', { dot: dotTruoc }) : undefined}
-              onClick={() => onChon(m)}>{nhanMucBc(m)}</button>
+              data-chu={nhanMucBc(m)} onClick={() => onChon(m)}>{nhanMucBc(m)}</button>
           );
         })}
       </span>
