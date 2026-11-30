@@ -14,7 +14,7 @@ import { LOP_CON_VIEC_SQL, LUOT_CON_KE_HOACH_SQL, LUOT_LO_TRINH_CUOI_SQL, QUAY_L
 import { nguoiGiuO } from '../worklist/scoreDebt.ts';
 import { layMoc, trongBoNho } from '../platform/nguCanhRequest.ts';
 import type { MocHeThong } from '../platform/mocHeThong.ts';
-import type { Principal } from '../permissions.ts';
+import { lopDayDu, type Principal } from '../permissions.ts';
 import { boMonLich, boMonTheoLuot, daGhiLuot, kyNangPhuTrach, laChamCheo } from '../../../shared/domain/index.ts';
 import { dangHocLuc, lopLucThi, nguoiPcLuc, nguoiPcSau, type DongPc, type GhiDanh } from './luatBai.ts';
 import { myWork, type WorkItem } from '../worklist/mywork.ts';
@@ -80,9 +80,8 @@ export function tinhBaiNhieu(ids: readonly number[]): Map<number, DongNv[]> {
     .all(JSON.stringify(sids)) as any[]) (ghiDanh.get(e.student_id) ?? ghiDanh.set(e.student_id, []).get(e.student_id)!).push({ lop: e.class_id, tu: e.tu, den: e.den });
   const lopCo = [...new Set([...rows.map((r) => r.class_id as number), ...[...ghiDanh.values()].flat().map((g) => g.lop)])];
   const lop = new Map<number, { cn: number; ct: string | null }>();
-  for (const c of conn.prepare(`SELECT id, branch_id, programme_code FROM classes WHERE id IN (${DS_JSON})`).all(JSON.stringify(lopCo)) as any[]) {
-    lop.set(c.id, { cn: c.branch_id, ct: c.programme_code ?? null });
-  }
+  const bangLopNho = lopDayDu();   // TOC-PUT: bảng lớp đã nhớ (tiến trình / request) thay một câu mỗi lần ghi sổ
+  for (const id of lopCo) { const c = bangLopNho.get(id); if (c) lop.set(id, { cn: c.branch_id, ct: c.programme_code ?? null }); }
   /* Phân công theo ô `lớp|kỹ năng` — chỉ kỹ năng (GVCN không giữ bài). Cả dòng đã kết thúc: gán người theo ngày. */
   const pc = new Map<string, DongPc[]>();
   for (const a of conn.prepare(`SELECT id, user_id, class_id, skill, effective_from, effective_to FROM teacher_assignments

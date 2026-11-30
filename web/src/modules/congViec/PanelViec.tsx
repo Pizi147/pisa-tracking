@@ -272,8 +272,9 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
   chiEmViec?: boolean;
 }) {
   const { homNay } = useNgayNghiepVu();
-  const { data, error, reload } = useApi<BangTheoLuot>(duongDiemTheoLuot(it.classId!, it.luot!), [it.classId, it.luot]);
-  const daLuu = () => { reload(); onDaLam(); };
+  const { data, error, reload, setData } = useApi<BangTheoLuot>(duongDiemTheoLuot(it.classId!, it.luot!), [it.classId, it.luot]);
+  /* TOC-PUT #7: `daThay` = hàng vừa lưu đã thay bằng bản máy chủ trả (`thayDuLieu`) — khỏi tải lại lưới. */
+  const daLuu = (daThay?: boolean) => { if (!daThay) reload(); onDaLam(); };
   /* OV-15b: link "lớp · lượt" đổi panel này sang Nhập điểm cả lớp (cùng chỗ, không panel lồng panel); "‹ Việc" quay về việc. */
   const [caLop, setCaLop] = useState(false);
   /* Plan mục 4: kỹ năng VÀ tiêu đề giữ như lúc mở — tải lại sau khi lưu (việc còn môn khác) không đổi chữ đầu panel dưới tay người dùng. */
@@ -308,7 +309,7 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
         : !data ? <div className="pt-3"><Skeleton rows={6} /></div>
           : (
             <LuoiTrongPanel className="luoi-trong-panel -mx-4 px-2">
-              <LuoiChamLop data={data} kind={null} kn={kn} onReload={daLuu} gon luoiGon anNutTao chiCot={kns} datConTro={!tuMo}
+              <LuoiChamLop data={data} kind={null} kn={kn} onReload={daLuu} thayDuLieu={(f) => setData((d) => f(d!), true)} gon luoiGon anNutTao chiCot={kns} datConTro={!tuMo}
                 nutCaLop={!chiEmViec} anKetQua={chiEmViec}
                 chiAttempt={chiAttempt?.size ? chiAttempt : null} onHet={hetViec(onTiep)} />
             </LuoiTrongPanel>

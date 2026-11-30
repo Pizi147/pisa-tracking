@@ -8,7 +8,7 @@ import { docGvChamCot, docGvChamCotLo } from '../cham/gvChamCot.ts';
 import { badRequest, canXacNhan, chuTuDo, forbidden, isIsoDate, loi, notFound, nowIso } from '../util.ts';
 import { dotHoanTat, dotHoanTatMany, kiemLopKetThuc, laLopKetThuc, quyenSuaSauHoanTat } from './hoanTat.ts';
 import {
-  CHU_CHAN_NHAP_DIEM, bangLop, can, giuOCu, themLopCu, classScopeSql, coTheXemLuotCham, emChiXemBoTro, xemLuotQuaLopDangHoc, defaultWorkScope, editableSkills, isCoreTeacherOf, laGvSpeaking, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, lopSChiNhanhKhac, mySkills, qlDiem, require_, requireXemLuotCham, scopeFor, scopeLichTest, scopeXemLuotCham, scoreEditPath, type LuotQuyen,
+  CHU_CHAN_NHAP_DIEM, bangLop, can, giuOCu, themLopCu, classScopeSql, coTheXemLuotCham, emChiXemBoTro, xemLuotQuaLopDangHoc, defaultWorkScope, editableSkills, isCoreTeacherOf, laGvSpeaking, lopDayDu, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, lopSChiNhanhKhac, mySkills, qlDiem, require_, requireXemLuotCham, scopeFor, scopeLichTest, scopeXemLuotCham, scoreEditPath, type LuotQuyen,
   type Principal,
 } from '../permissions.ts';
 import { chanBpxlCoDiem, choHuyKhoiPhucLichTest, choKhoiPhucLuot, choSuaLichTest, laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
@@ -23,7 +23,7 @@ import {
   boMonCuaLuot, checkWeekVsNeighbours, completionWeekOf, ensureSkillRows, kiemDaToiTuanThi, kiemVuot, tuanCuoiSauKhiDoi, loadSkillRows, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu,
   setSkillScope, setSkillWeek, skillScheduleOf, skippedSkillsOf, viewSkill, boTaskCuaDong, MON_MOT_LUOT_SQL,
   type SkillRow, type SkillScheduleView,
-  chanCuoiTuan, doiVeTuanNayNeuChua, ghiSitStatus, tuanCacKyNang,
+  chanCuoiTuan, doiVeTuanNayNeuChua, ghiSitStatus, tuanCacKyNang, tuanTheoId, NGUON_LICH_KN,
 } from './skillSchedule.ts';
 import {
   canRequest as canRequestAbsence, chotVangNgay, dauDaChot, duocGoDau, goVangDaChot, pendingMove, rutDeNghiDoi,
@@ -83,7 +83,8 @@ const DIEM_HUY_SQL = `EXISTS (SELECT 1 FROM ket_qua_huy k WHERE k.attempt_id = s
 
 /** PR-TD: nhớ trong request GET theo attemptId — hồ sơ HV gọi lặp cho mỗi lượt của em (`profile.ts`, `students.ts`). */
 export function scoresOf(attemptId: number): ScoreRow[] {
-  return nho(`diem:${attemptId}`, () => db()
+  /* TOC-PUT: request ghi (lưu điểm) nhớ tới câu ghi chạm bảng nguồn — trước đọc lại ×3–4 mỗi lần lưu (`refreshOutcome`, đối soát, `resultOf`). */
+  return nhoTheoBang(NGUON_DIEM, `diem:${attemptId}`, () => db()
     .prepare(
       `SELECT s.*, u.full_name AS entered_by_name, g.full_name AS examiner_user_name, ns.week_start AS no_show_week_start,
               nb.full_name AS no_show_by_name, pt.full_name AS nhan_xet_phu_trach_by_name, ${DIEM_HUY_SQL} FROM assessment_scores s
@@ -115,8 +116,10 @@ export function diemCuaLuot(attemptIds: number[]): Map<number, ScoreRow[]> {
       }
     });
     return out;
-  });
+  }, NGUON_DIEM);
 }
+/** TOC-PUT: bảng nguồn của câu đọc điểm (`scoresOf`, `diemCuaLuot` — cùng khoá `diem:`). */
+const NGUON_DIEM = ['assessment_scores', 'users', 'report_periods', 'ket_qua_huy'] as const;
 
 /**
  * Kỹ năng ĐÁNH GIÁ nằm NGOÀI phạm vi yêu cầu của lượt này. Không có dòng nào = phải đủ bốn.
@@ -125,7 +128,7 @@ export function diemCuaLuot(attemptIds: number[]): Map<number, ScoreRow[]> {
  * Bảng cũ vẫn được giữ đồng bộ để nhật ký và dữ liệu chưa di trú đọc ra cùng một kết luận.
  */
 export function skipsOf(attemptId: number): AssessedSkill[] {
-  return nho(`bo-mon:${attemptId}`, () => {
+  return nhoTheoBang(NGUON_LICH_KN, `bo-mon:${attemptId}`, () => {   // TOC-PUT: request ghi nhớ tới câu ghi chạm bảng nguồn
     const rows = db().prepare(`SELECT skill, required, bo_task, scope_reason, ${MON_MOT_LUOT_SQL} AS mon_luot FROM attempt_skills WHERE attempt_id = ?`).all(attemptId, attemptId) as any[];
     if (rows.length) return [...rows.filter((r) => !r.required).map((r) => r.skill), ...boTaskCuaDong(rows)] as AssessedSkill[];   // P8: + task Writing bỏ
     return (db().prepare('SELECT skill FROM attempt_skill_skips WHERE attempt_id = ?').all(attemptId) as any[])
@@ -298,10 +301,7 @@ export function weekStartOf(attempt: any): string | null {
   if (attempt.period_start) return attempt.period_start;
   if (attempt.week_start) return attempt.week_start;
   if (!attempt.planned_period_id) return null;
-  const row = db()
-    .prepare('SELECT week_start FROM report_periods WHERE id = ?')
-    .get(attempt.planned_period_id) as any;
-  return row?.week_start ?? null;
+  return tuanTheoId([attempt.planned_period_id]).get(attempt.planned_period_id)?.week_start ?? null;   // TOC-PUT: bảng tuần đã nhớ (lưu điểm từng hỏi lại mỗi lần)
 }
 
 export type SkillCell = {
@@ -2302,7 +2302,11 @@ export function saveScore(
   p: Principal, attemptId: number, skill: string, patch: ScorePatch, today: string = demoToday(),
   /** PR-BV: `thiLai` — ô xoá để THI LẠI (Case đóng theo không mở lại khi nhập điểm mới). Chỉ `keHoach.thiLai` truyền.
    */
-  o: { thiLai?: boolean } = {},
+  o: {
+    thiLai?: boolean;
+    /** TOC-PUT: lưới đang mở (`GET /classes/:id/cham` của lớp này) — trả kèm `hang` (hàng vừa lưu, `hangLuoiFt`) để web thay hàng, khỏi tải lại lưới. */
+    hang?: number | null;
+  } = {},
 ) {
   const conn = db();
   let a = loadAttempt(attemptId);
@@ -2728,7 +2732,8 @@ export function saveScore(
     capNhatConOCho([attemptId]);   // TD7b: nhập / sửa / xoá điểm đổi ô chờ
     refreshOutcome(p, attemptId, !!o.thiLai);
     const fresh = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
-    return { score: after, result: resultOf(fresh), attemptStatus: fresh.status };
+    /* TOC-PUT: hàng lưới tính TRONG giao dịch (bộ nhớ request còn ấm: điểm, lịch kỹ năng vừa đọc) — sổ nghĩa vụ ghi trước COMMIT không đổi gì hàng đọc. */
+    return { score: after, result: resultOf(fresh), attemptStatus: fresh.status, ...(o.hang ? { hang: hangLuoiFt(p, attemptId, o.hang, today) } : {}) };
   });
 }
 
@@ -2808,45 +2813,7 @@ export function classScoreSheet(
     period: period ? { id: period.id, code: period.code, weekStart: period.week_start, weekEnd: period.week_end } : null,
     /* OV-13h: lớp đã kết thúc GV vẫn nhập ô trống — cờ từng ô (`canEdit`) quyết, không tắt cả môn. */
     editableSkills: editableSkills(p, classId, ENTRY_SKILLS, chon.theo === 'mt0' ? { lich_su: 0, kind: 'mt0' } : undefined),
-    rows: (() => {
-      const bundle = loadBundle(attempts.map((a) => a.id));
-      /* R11: một câu hỏi cho cả bảng (`dotHoanTatMany`) — không hỏi lẻ từng dòng. */
-      const hoanTatOf = dotHoanTatMany(attempts.map((a) => a.id), today);
-      const vangCu = tuanVangCu(attempts.map((a) => a.id));
-      /* OV-11g: lớp đã kết thúc — đợt coi như hoàn tất (Quản lý sửa qua hộp lý do). RKC: GV đúng môn sửa như thường (`saveScore`). */
-      const ketThuc = cls.status === 'finished';
-      return attempts.map((a) => {
-      const scores = bundle.scores.get(a.id) ?? [];
-      const skips = bundle.skips.get(a.id) ?? [];
-      const ht = hoanTatOf.get(a.id) ?? { hoanTat: false, chuNhatCuoi: null };
-      const hoanTat = ketThuc ? { hoanTat: true, chuNhatCuoi: ht.chuNhatCuoi ?? cls.finished_at ?? null } : ht;
-      const ngung = ngungHocCua(a.student_status, a.student_archived_at);
-      const cells0 = skillCells(p, a, scores, skips, today, bundle.skillRows.get(a.id), hoanTat, vangCu);
-      /* MT0-THEO-EM: MT0 hiện ở lớp FT không là việc / trễ của lớp FT (vẫn ở lớp thường cũ); sửa được hay không giữ theo quyền lớp cũ. */
-      const cells1 = a.class_id !== classId ? cells0.map((c) => ({ ...c, viec: false, overdue: false })) : cells0;
-      /* Lưu trữ (chủ SP 26/11, rà #2217 P2-1): em đã quay lại học — ô thi trước tuần quay lại không còn là việc / quá hạn (cùng `oConNoKhiDung` của nợ điểm). */
-      const cells = cells1.map((c) => (oConNoKhiDung(null, c.weekStart, a.hv_quay_lai) ? c : { ...c, viec: false, overdue: false }));
-      return {
-        attemptId: a.id,
-        studentId: a.student_id,
-        studentName: a.full_name,
-        studentCode: a.student_code,
-        ...(emBoTro && !emBoTro.has(a.student_id) ? { xemHoSo: false } : {}),   // GV-CU-BO-TRO [XM-2]
-        /* OV-15b: Dán từ Excel — phân biệt hai em trùng tên (cột đã có trong ATTEMPT_SELECT, không thêm câu đọc). */
-        studentEmail: a.student_email ?? null,
-        attemptNo: a.attempt_no,
-        status: a.status,
-        /* OV-1d: em đã Kết thúc học / Lưu trữ — ô không việc / quá hạn; vẫn sửa được (RKC). */
-        cells: ngung ? cells.map((c) => ({ ...c, viec: false, overdue: false })) : cells,
-        ...(ngung ? { ngungHoc: ngung.nhan } : {}),
-        result: resultOf(a, scores, skips, bundle.skillRows.get(a.id) ?? []),
-        /* PR-MT0: chip SOS chỉ để nhìn (band ≤ Target − 2.0) thay cho mức SOS. */
-        ...(laMt0(a) ? { mt0Sos: kyNangSosMt0(resultOf(a, scores, skips).bands, a.target_at_attempt ?? null, a.programme_code, kyNangHuy(bundle.skillRows.get(a.id))) } : {}),
-        hoanTat: hoanTat.hoanTat,
-        chuNhatCuoi: hoanTat.chuNhatCuoi,
-      };
-      });
-    })(),
+    rows: dongFt(p, classId, cls, attempts, today, emBoTro),
     /* LG-5c: "GV chấm S" đầu cột đã chọn (người xem × lớp × đợt — `dotGvCham`), 1 câu theo khoá chính. */
     gvChamCot: docGvChamCot(p, classId, dotGvCham(period?.id ?? null, attempts.map((a) => a.attempt_no as number))),
     /* Chủ SP 26/11: cờ quyền cho ⋯ đầu hộp chấm (Dời lịch · Huỷ điểm — `thaoTacKyNang`, một nguồn với hồ sơ Mock); máy chủ vẫn kiểm lại ở từng đường lưu. */
@@ -2858,6 +2825,68 @@ export function classScoreSheet(
     kq.editableSkills = ENTRY_SKILLS.filter((k) => sua.has(k));
   }
   return kq;
+}
+
+/**
+ * Hàng của lưới FT (`classScoreSheet`) cho các lượt đã đọc bằng `ATTEMPT_SELECT` — `cls` = dòng lớp của LƯỚI (`status`, `finished_at`).
+ * TOC-PUT: PUT điểm trả hàng vừa lưu bằng CHÍNH hàm này (`hangLuoiFt`) — web khỏi tải lại cả lưới.
+ */
+function dongFt(p: Principal, classId: number, cls: { status?: string | null; finished_at?: string | null }, attempts: any[], today: string,
+  emBoTro: ReturnType<typeof emChiXemBoTro>) {
+  const bundle = loadBundle(attempts.map((a) => a.id));
+  /* R11: một câu hỏi cho cả bảng (`dotHoanTatMany`) — không hỏi lẻ từng dòng. */
+  const hoanTatOf = dotHoanTatMany(attempts.map((a) => a.id), today);
+  const vangCu = tuanVangCu(attempts.map((a) => a.id));
+  /* OV-11g: lớp đã kết thúc — đợt coi như hoàn tất (Quản lý sửa qua hộp lý do). RKC: GV đúng môn sửa như thường (`saveScore`). */
+  const ketThuc = cls.status === 'finished';
+  return attempts.map((a) => {
+  const scores = bundle.scores.get(a.id) ?? [];
+  const skips = bundle.skips.get(a.id) ?? [];
+  const ht = hoanTatOf.get(a.id) ?? { hoanTat: false, chuNhatCuoi: null };
+  const hoanTat = ketThuc ? { hoanTat: true, chuNhatCuoi: ht.chuNhatCuoi ?? cls.finished_at ?? null } : ht;
+  const ngung = ngungHocCua(a.student_status, a.student_archived_at);
+  const cells0 = skillCells(p, a, scores, skips, today, bundle.skillRows.get(a.id), hoanTat, vangCu);
+  /* MT0-THEO-EM: MT0 hiện ở lớp FT không là việc / trễ của lớp FT (vẫn ở lớp thường cũ); sửa được hay không giữ theo quyền lớp cũ. */
+  const cells1 = a.class_id !== classId ? cells0.map((c) => ({ ...c, viec: false, overdue: false })) : cells0;
+  /* Lưu trữ (chủ SP 26/11, rà #2217 P2-1): em đã quay lại học — ô thi trước tuần quay lại không còn là việc / quá hạn (cùng `oConNoKhiDung` của nợ điểm). */
+  const cells = cells1.map((c) => (oConNoKhiDung(null, c.weekStart, a.hv_quay_lai) ? c : { ...c, viec: false, overdue: false }));
+  return {
+    attemptId: a.id,
+    studentId: a.student_id,
+    studentName: a.full_name,
+    studentCode: a.student_code,
+    ...(emBoTro && !emBoTro.has(a.student_id) ? { xemHoSo: false } : {}),   // GV-CU-BO-TRO [XM-2]
+    /* OV-15b: Dán từ Excel — phân biệt hai em trùng tên (cột đã có trong ATTEMPT_SELECT, không thêm câu đọc). */
+    studentEmail: a.student_email ?? null,
+    attemptNo: a.attempt_no,
+    status: a.status,
+    /* OV-1d: em đã Kết thúc học / Lưu trữ — ô không việc / quá hạn; vẫn sửa được (RKC). */
+    cells: ngung ? cells.map((c) => ({ ...c, viec: false, overdue: false })) : cells,
+    ...(ngung ? { ngungHoc: ngung.nhan } : {}),
+    result: resultOf(a, scores, skips, bundle.skillRows.get(a.id) ?? []),
+    /* PR-MT0: chip SOS chỉ để nhìn (band ≤ Target − 2.0) thay cho mức SOS. */
+    ...(laMt0(a) ? { mt0Sos: kyNangSosMt0(resultOf(a, scores, skips).bands, a.target_at_attempt ?? null, a.programme_code, kyNangHuy(bundle.skillRows.get(a.id))) } : {}),
+    hoanTat: hoanTat.hoanTat,
+    chuNhatCuoi: hoanTat.chuNhatCuoi,
+  };
+  });
+}
+
+/**
+ * TOC-PUT (chủ SP 30/11, giảm compute): hàng lưới FT của MỘT lượt vừa lưu — cùng `dongFt` với `GET /classes/:id/cham` (lưới `classId`), nên web thay hàng
+ * thay vì tải lại cả lưới (trước: 2 lần × 12 câu sau mỗi ô). Lỗi / không xem được → null (web tải lại lưới như cũ) — không bao giờ làm hỏng lần lưu.
+ */
+export function hangLuoiFt(p: Principal, attemptId: number, classId: number, today: string = demoToday()) {
+  try {
+    const a = db().prepare(`${ATTEMPT_SELECT} WHERE a.id = ?`).get(attemptId) as any;
+    const cls = lopDayDu().get(classId);
+    if (!a || !cls) return null;
+    requireXemLuotCham(p, { classId, kind: a.kind === 'mt0' ? 'mt0' : null }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
+    return dongFt(p, classId, cls, [a], today, emChiXemBoTro(p, classId))[0] ?? null;
+  } catch (e) {
+    if ((e as { status?: number })?.status !== 403) console.error('[hang-luoi] lỗi:', (e as Error)?.message ?? e);
+    return null;
+  }
 }
 
 /** OV-14c: tuần thi của ô S (lịch riêng của kỹ năng, không có thì tuần của lượt) — mảnh SQL dùng alias `a`, `pr` của `ATTEMPT_SELECT`. */

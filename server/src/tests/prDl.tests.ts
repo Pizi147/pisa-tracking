@@ -678,7 +678,8 @@ export async function runPrDlTests(t: YThucTestKit) {
     /* GIAM-COMPUTE (11/11): cùng nhịp gộp tải lại thêm ô "bài quá hạn" (`oQuaHan.reload()`). */
     assert(/const baoDaLuu = useGopTaiLai\(\(\) => \{ reload\(\);/.test(lt) && !lt.includes('GOP_TAI_LAI_MS'), 'Lịch Test dùng chung useGopTaiLai');
     const dt = doc('web/src/modules/cham/DiemTheoLop.tsx');
-    assert(dt.includes('const daLuuO = () => { bang.reload(); onDaLuu?.(); };') && /<LuoiChamLop[^>]*onReload=\{daLuuO\}/.test(dt), 'lưu ô báo onDaLuu');
+    /* TOC-PUT #7: hàng vừa lưu đã thay tại chỗ (`daThay`) thì khỏi tải lại bảng — vẫn luôn báo onDaLuu. */
+    assert(dt.includes('const daLuuO = (daThay?: boolean) => { if (!daThay) bang.reload(); onDaLuu?.(); };') && /<LuoiChamLop[^>]*onReload=\{daLuuO\}/.test(dt), 'lưu ô báo onDaLuu');
   });
 
   check('DL fix cuối (4) chip lịch sử: truy vấn lich_su bỏ attempt đã huỷ', () => {
