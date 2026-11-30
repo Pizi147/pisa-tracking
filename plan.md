@@ -1913,6 +1913,7 @@ Nhật ký chi tiết tới 04/10 ở `git show 575e898d:plan.md` (mục 14) và
 
 | Ngày | PR / nhánh · model | Kết quả |
 |---|---|---|
+| 02/12 | CV-M2a `cv-m2-panel` · Opus 5.5 | Máy chủ panel việc: nút trạng thái Hoàn thành bật / tắt một đường (6 loại, gọi luồng sẵn có) · khối Kết quả ghi dở + Mô tả việc chính SOS + còn n việc con · bỏ ghi mới "Chưa liên hệ được", "Báo lại PH" → mở lại, bỏ đặt mới Tạm ngưng. |
 | 01/12 | CV-M1 `cv-m1-nhom-muc` · Opus 5.5 | Máy chủ Công việc v30: năm nhóm + mục (mọi vai), gộp mục + lớp + người + loại panel, thứ tự Khẩn → lớp → hạn, trường `ten` / `kyNang` / `bac` / `sos`, bước Tuyến có vai, Speaking CN khác bỏ bài quá hạn > 30 ngày. Số câu /my-work giữ. |
 | 01/12 | logic-bcph-hs · Sonnet 5.5 | `GET /students/:id` bỏ `standing` / `standingLine` / `suggestedMocks` (web không đọc): −8…−14 câu, trần 90 → 80. Không tách đầu trang / tab (đo: chỉ-tab ~7–10 / ~68 câu) |
 | 30/11 | logic-cham-case PR3 · Opus 5.5 | Mở Case / bảng kỹ năng HV thôi ghi mốc PA quy chế (GET 0 câu ghi; 33 → 31 câu mỗi đường) |

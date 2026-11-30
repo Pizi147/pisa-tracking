@@ -1117,7 +1117,7 @@ export function xemGiaoViec(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
   /* Việc con của "SOS · {HV}" (Phối hợp GVCN · phần Meeting · Trao đổi với PH của lượt): mô tả việc chính đọc khi mở panel (một việc, `chaCuaLuot`). */
   const cha = (loai === 'phoi_hop' || loai === 'meeting' || loai === 'bao_ph') && r.attempt_id ? chaCuaLuot([r.attempt_id], p).get(r.attempt_id) : undefined;
   return {
-    hoanThanh: coHt ? { xong: !!XONG[loai]?.(r), coThe: htDuoc } : null,
+    hoanThanh: coHt ? { xong: laXong(v), coThe: htDuoc } : null,
     ketQua: mt.kq != null ? { noiDung: mt.kq, suaBoi: mt.kq_ten ?? null, suaLuc: mt.kq_luc ?? null } : kqCu ? { noiDung: kqCu, suaBoi: null, suaLuc: null } : null,
     coTheSuaKetQua: htDuoc,
     viecChinh: cha ? { attemptId: cha.attemptId, moTa: cha.moTa, tuDong: cha.moTaTuDong, coTheSua: cha.coTheSua } : null,
