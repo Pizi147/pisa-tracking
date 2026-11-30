@@ -16,11 +16,13 @@
  * ponytail: Bàn giao môn sửa lại câu thì `ghi_luc` là lần sửa cuối; Trao đổi với PH bỏ trượt hạn theo Tạm dừng — thêm cột "xong lần đầu" nếu chủ SP báo lệch.
  */
 import { db } from '../db.ts';
+import type { Principal } from '../permissions.ts';
+import { demoToday } from '../demoConfig.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { LA_CASE_MT, LA_CASE_SOS } from '../cases/sosState.ts';
 import { COT_SAU_THI, NGAY_CO_KQ } from '../loTrinh/cotSauThi.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
-import { KHOA_N91, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, laMeetingCx, laViecTvvBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
+import { KHOA_N91, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, laMeetingCx, laViecTvvBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 
 export type ViecXong = ViecGopDuoc & { xong: string; dung: boolean };
@@ -225,4 +227,26 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
     them({ ...lopCua(r), hv: r.hv ?? null, ten: r.ten ?? null, owner, han, xong: ngay(r.xong) }, x);
   }
   return out;
+}
+
+/** Cửa sổ HẠN đọc cho "Vừa xong 7 ngày": việc xong trong 7 ngày mà hạn cách hôm nay > 60 ngày (rất trễ / rất sớm) không hiện. */
+export const VUA_XONG_HAN_NGAY = 60;
+
+/**
+ * CV-M2b (PTA 02/12): mục "Vừa xong 7 ngày" (gập sẵn) của Công việc — CHỈ gọi khi người dùng mở mục (`GET /my-work/vua-xong`), không vào `/my-work`, badge,
+ * chuông, Tổng quan. Việc CỦA TÔI (người giữ như Công việc) có ngày xong trong 7 ngày, mới trước. Dùng lại `viecXongCn` (7 câu) trên chi nhánh tôi làm việc.
+ * ponytail: chỉ loại có NGÀY XONG của `viecXongCn` — không có Kết quả PA, Chấm Test, việc tay; cửa sổ hạn ±60 ngày. Thêm nhánh đọc nếu chủ SP cần đủ loại.
+ */
+export function vuaXongCuaToi(p: Principal): ViecXong[] {
+  const homNay = demoToday();
+  const cnGrant = p.grants.map((g) => g.branchId);
+  const lop = [...new Set(p.assignments.map((a) => a.classId))];
+  const cns = cnGrant.includes(null)
+    ? (db().prepare('SELECT id FROM branches').all() as any[]).map((r) => r.id as number)
+    : [...new Set([...cnGrant as number[], ...(lop.length ? (db().prepare(`SELECT DISTINCT branch_id FROM classes WHERE id ${CN_IN}`).all(JSON.stringify(lop)) as any[]).map((r) => r.branch_id as number) : [])])];
+  if (!cns.length) return [];
+  const tu7 = addDaysIso(homNay, -7);
+  return [...viecXongCn({ cns, khung: 'ft', tu: addDaysIso(homNay, -VUA_XONG_HAN_NGAY), cuoi: addDaysIso(homNay, VUA_XONG_HAN_NGAY), homNay }).values()].flat()
+    .filter((x) => x.ownerId === p.userId && x.xong >= tu7)
+    .sort((a, b) => b.xong.localeCompare(a.xong));
 }

@@ -441,10 +441,10 @@ export function lichHopCua(phoiHopId: number | null | undefined): LichHop | null
  * CV-M2 (N100, PTA 01/12 — thay "Báo lại PH" #2375): MỞ LẠI việc đã báo (nút trạng thái bấm lại "Hoàn thành" → "Đang làm") — không điều kiện lịch họp, không đếm
  * lần, hạn giữ như cũ; lịch sử `mo_lai`. Đổi lịch họp sau khi đã báo: người làm nhận tin Cập nhật (đã có) và tự bấm. Quyền như ghi kết quả.
  */
-export function moLaiBaoPh(p: Principal, id: number): ViecBaoPhView {
+export function moLaiBaoPh(p: Principal, id: number, o: { traVe?: boolean } = {}): ViecBaoPhView | null {
   const v = loadViec(id);
   requireGhi(p, v);
-  if (v.trang_thai === 'mo') return xemViecBaoPh(p, id);
+  if (v.trang_thai === 'mo') return o.traVe === false ? null : xemViecBaoPh(p, id);
   if (v.trang_thai !== 'xong') throw conflict('Việc đã bỏ — dùng Khôi phục.');
   tx(() => {
     if (!db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo' WHERE id = ? AND trang_thai = 'xong'`).run(id).changes) throw conflict('Việc vừa được cập nhật — mở lại.');
@@ -452,7 +452,7 @@ export function moLaiBaoPh(p: Principal, id: number): ViecBaoPhView {
     ghiLan('bao_ph', id, 'mo_lai', null, null, p.userId);
     writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_mo_lai', entityType: 'viec_bao_ph', entityId: id, entityLabel: `${v.student_code} · Mở lại Trao đổi với PH · ${v.nhan}` });
   });
-  return xemViecBaoPh(p, id);
+  return o.traVe === false ? null : xemViecBaoPh(p, id);
 }
 
 /** Một tên cho trạng thái việc Trao đổi với PH — panel (`xemViecBaoPh`) và hàng em ở tab Ý thức lớp (`bangYThucLop`) đọc chung. */
@@ -530,7 +530,8 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
  * Ghi kết quả cho MỘT hoặc NHIỀU việc (K10: hai lần xử lý cùng em → một lần ghi, mỗi việc một dòng lịch sử). Ngày mặc định hôm nay, không sau hôm nay.
  * Mỗi việc kiểm quyền + trạng thái riêng; lỗi một việc → cả lần ghi lui (một giao dịch).
  */
-export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: unknown; ngay?: unknown; ghiChu?: unknown; khoa?: unknown }): { ok: true; viec: ViecBaoPhView[] } {
+/** `o.traVe = false` (CV-M2b — nút trạng thái tự trả phần đổi): không dựng lại màn từng việc. */
+export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: unknown; ngay?: unknown; ghiChu?: unknown; khoa?: unknown }, o: { traVe?: boolean } = {}): { ok: true; viec: ViecBaoPhView[] } {
   const ids = [...new Set((Array.isArray(v.viecIds) ? v.viecIds : [v.viecIds]).map(Number))];
   if (!ids.length || ids.length > 50 || ids.some((x) => !Number.isInteger(x) || x <= 0)) throw badRequest('Chọn việc Trao đổi với PH cần ghi.');
   const ketQua = String(v.ketQua ?? '') as KetQuaBaoPh;
@@ -549,7 +550,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
   const khoa = v.khoa == null || v.khoa === '' ? null : String(v.khoa).slice(0, 80);
   if (khoa && ids.every((id) => db().prepare('SELECT 1 FROM viec_bao_ph_lan WHERE khoa = ?').get(`${khoa}:${id}`))) {
     for (const id of ids) requireGhi(p, loadViec(id));
-    return { ok: true, viec: ids.map((id) => xemViecBaoPh(p, id)) };
+    return { ok: true, viec: o.traVe === false ? [] : ids.map((id) => xemViecBaoPh(p, id)) };
   }
   tx(() => {
     for (const id of ids) {
@@ -597,7 +598,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
         entityLabel: `${x.student_code} · Trao đổi với PH · ${x.nhan}`, before: { trangThai: x.trang_thai }, after: { trangThai: sau, ketQua, ngay, ghiChu } });
     }
   });
-  return { ok: true, viec: ids.map((id) => xemViecBaoPh(p, id)) };
+  return { ok: true, viec: o.traVe === false ? [] : ids.map((id) => xemViecBaoPh(p, id)) };
 }
 
 /** Kết thúc ngoại lệ (thao tác phụ): lý do bỏ sẵn có, "Khác" bắt chữ. Chỉ việc đang mở. */

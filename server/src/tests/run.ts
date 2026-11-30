@@ -10135,6 +10135,9 @@ await runPrCvM1Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as a
 // ==================================================================== CV-M2a (kế hoạch 2026-12-01 mục 4): nút trạng thái Hoàn thành, ba khối chữ
 const { runPrCvM2Tests } = bocTep('prCvM2', await import('./prCvM2.tests.ts'));
 await runPrCvM2Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
+// ==================================================================== CV-M2b (kế hoạch 2026-12-01 mục 4): mô tả SOS lập sẵn, Ghi nhanh Kết quả PA lô
+const { runPrCvM2bTests } = bocTep('prCvM2b', await import('./prCvM2b.tests.ts'));
+await runPrCvM2bTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

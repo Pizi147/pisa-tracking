@@ -4,8 +4,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
-import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { dotGvCham, ngay, quyCheChamSpeaking } from '@shared/domain/index.ts';
+import { dotGvCham, quyCheChamSpeaking } from '@shared/domain/index.ts';
 import { suaDuoc } from '../fasttrack/ScoreEntry.tsx';
 import { LuoiFT, type FtSheet } from '../cham/LuoiFT.tsx';
 import { NutGvCham, useGvChamCot } from '../cham/GvCham.tsx';
@@ -86,7 +85,6 @@ function ThanLop({ n, onDaLuu, onHet, gvChamCot }: {
   gvChamCot?: { chon: Record<string, NguoiChon | null>; macDinh: NguoiChon | null };
   n: Lop; onDaLuu: () => void; onHet: () => { nhan: string; onClick: () => void } | null;
 }) {
-  const { homNay } = useNgayNghiepVu();
   /* Ô "GV chấm" nhớ theo lớp × đợt: đợt của tuần mới nhất (dòng đầu — `gom` xếp tuần mới trên); chọn một lần dùng cho mọi bài lưu ở lớp này. */
   const moi = n.rows.filter((r) => r.weekStart === n.rows[0]?.weekStart);
   const periodId = moi[0]?.cell.periodId ?? null;
@@ -99,7 +97,7 @@ function ThanLop({ n, onDaLuu, onHet, gvChamCot }: {
   const daCo = n.rows.filter((r) => !r.cho && !choLucMo.has(r.attemptId))
     .map((r) => {
       const ten = r.cell.gvCham?.ten ?? r.cell.enteredByName;
-      return { ...r, phu: ten ? `${t('GV chấm: {ten}', { ten })}${r.cell.enteredAt ? ` · ${ngay(r.cell.enteredAt, homNay)}` : ''}` : null };
+      return { ...r, phu: ten ? t('GV chấm: {ten}', { ten }) : null };   // N104 (chủ SP 01/12): bỏ giờ chấm (+ cột Kết quả — `anKetQua`)
     });
   const sua = n.rows.some((r) => suaDuoc(r.cell));
   /* Lớp một tuần: tuần ở đầu panel, không lặp dưới từng em; nhiều tuần / lượt: ghi dưới tên em (`DongVang`). */
@@ -114,13 +112,13 @@ function ThanLop({ n, onDaLuu, onHet, gvChamCot }: {
   return (
     <div className="pb-1 pt-3">
       {sua && dot && cho.length > 0 && <div className="max-w-[420px] pb-3"><NutGvCham hang nhan={t('GV chấm')} value={gv} onChange={setGv} /></div>}
-      {cho.length > 0 && <LuoiFT data={sheet(cho)} onReload={onDaLuu} chiCot={['speaking']} gon hienTuan={nhieuTuan} gvCham={gv} onHet={onHet} />}
+      {cho.length > 0 && <LuoiFT data={sheet(cho)} onReload={onDaLuu} chiCot={['speaking']} gon anKetQua hienTuan={nhieuTuan} gvCham={gv} onHet={onHet} />}
       {daCo.length > 0 && (
         <details className="group/da mt-1" open={!cho.length || undefined}>
           <summary className="flex min-h-[44px] cursor-pointer list-none sm:min-h-[40px] items-center gap-2 px-3 text-[13px] font-semibold text-slate-400">
             {t('Đã có điểm · {n} bài', { n: daCo.length })}<span aria-hidden className="group-open/da:rotate-90"><MuiTenGap mo={false} /></span>
           </summary>
-          <LuoiFT data={sheet(daCo)} onReload={onDaLuu} chiCot={['speaking']} gon hienTuan={nhieuTuan} gvCham={gv} />
+          <LuoiFT data={sheet(daCo)} onReload={onDaLuu} chiCot={['speaking']} gon anKetQua hienTuan={nhieuTuan} gvCham={gv} />
         </details>
       )}
     </div>
