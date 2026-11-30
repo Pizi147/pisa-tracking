@@ -62,9 +62,9 @@ export async function runKhungTests(t: YThucTestKit) {
     }
   });
 
-  check('G3-17 · việc lớp thường GVCN làm tên "Báo PH kết quả Test" (không còn "qua TVV") — nhãn việc, bản Anh', () => {
+  check('G3-17 · việc lớp thường GVCN làm tên "Trao đổi với PH về kết quả Test" (không còn "qua TVV") — nhãn việc, bản Anh', () => {
     const fs: any = require_fs;
-    assert(fs.readFileSync('shared/domain/sos.ts', 'utf8').includes("bao_ph_tvv: t('Báo PH kết quả Test')"), 'nhãn bao_ph_tvv');
+    assert(fs.readFileSync('shared/domain/sos.ts', 'utf8').includes("bao_ph_tvv: t('Trao đổi với PH về kết quả Test')"), 'nhãn bao_ph_tvv');
     for (const f of ['server/src/worklist/mywork.ts', 'server/src/yThuc/phoiHop.ts', 'server/src/students/viecHocVien.ts', 'shared/domain/chuong.ts', 'shared/domain/hocVienLop.ts']) {
       assert(!/qua TVV/.test(fs.readFileSync(f, 'utf8')), `${f} còn "qua TVV"`);
     }
@@ -80,9 +80,9 @@ export async function runKhungTests(t: YThucTestKit) {
       conn.prepare("INSERT INTO notifications (user_id, kind, title, dedup_key, created_at) VALUES (?, 'x', 'Tin khác', 'g317-b', '2026-11-01T00:00:00Z')").run(uid);
       const lan1: string[] = []; migratePrG317(conn, lan1);
       const tieuDe = (k: string) => (conn.prepare('SELECT title FROM notifications WHERE dedup_key = ?').get(k) as any).title;
-      assert(lan1.length === 1 && tieuDe('g317-a') === 'Báo PH kết quả Test · An · Progress Test' && tieuDe('g317-b') === 'Tin khác', `lần 1: ${lan1} · ${tieuDe('g317-a')}`);
+      assert(lan1.length === 1 && tieuDe('g317-a') === 'Trao đổi với PH về kết quả Test · An · Progress Test' && tieuDe('g317-b') === 'Tin khác', `lần 1: ${lan1} · ${tieuDe('g317-a')}`);
       const lan2: string[] = []; migratePrG317(conn, lan2);
-      assert(lan2.length === 0 && tieuDe('g317-a') === 'Báo PH kết quả Test · An · Progress Test', 'lần 2 không được đổi gì thêm');
+      assert(lan2.length === 0 && tieuDe('g317-a') === 'Trao đổi với PH về kết quả Test · An · Progress Test', 'lần 2 không được đổi gì thêm');
     } finally { conn.exec('ROLLBACK'); }
   });
 

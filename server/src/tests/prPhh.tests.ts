@@ -37,13 +37,13 @@ export async function runPrPhhTests(t: AnToanTestKit) {
     assert(/migratePrPhh\(conn, applied\)/.test(doc('server/src/migrate.ts')), 'migrate.ts chưa gọi migratePrPhh');
   });
 
-  check('PHH-1b..d · xác nhận Báo PH → cột = 4 nội dung lúc xác nhận; sửa sau đó không đổi; dòng cũ (cột NULL/hỏng) → nội dung hiện tại + cờ', () => {
+  check('PHH-1b..d · xác nhận Trao đổi với PH → cột = 4 nội dung lúc xác nhận; sửa sau đó không đổi; dòng cũ (cột NULL/hỏng) → nội dung hiện tại + cờ', () => {
     const bai = conn.prepare(`SELECT a.id, a.student_id sid, co.id vid FROM assessment_attempts a
         JOIN sos_coordination_actions co ON co.attempt_id = a.id AND co.kind = 'bao_ph_tvv' AND co.status = 'pending'
       WHERE a.kind = 'progress' AND a.status != 'cancelled'
         AND EXISTS (SELECT 1 FROM case_signals cs WHERE cs.attempt_id = a.id AND cs.status != 'withdrawn' AND cs.case_id IS NOT NULL)
         AND NOT EXISTS (SELECT 1 FROM case_signals cs JOIN sos_cases c ON c.id = cs.case_id WHERE cs.attempt_id = a.id AND c.status = 'done') LIMIT 1`).get() as any;
-    assert(bai, 'seed không có việc Báo PH chờ có Case chưa đóng');
+    assert(bai, 'seed không có việc Trao đổi với PH chờ có Case chưa đóng');
     const truoc = doc1(bai.sid, bai.id, bai.vid);
     assert(truoc.noiDung?.length === 4 && truoc.noiDungLaHienTai === false, `trước xác nhận: ${JSON.stringify(truoc)}`);
     baoPhSvc.baoXongNguonTvv(bai.vid, TODAY, 'Đã gọi phụ huynh, báo 4 nội dung.');   // BAOPH-0: TVV báo xong → nguồn chụp 4 nội dung

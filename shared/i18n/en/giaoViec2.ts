@@ -58,8 +58,8 @@ export const EN_GIAO_VIEC_2 = {
   'Quá {n} ký tự — bớt chữ để lưu': '{n} characters over — shorten to save',
   'Người khác vừa sửa mô tả việc: “{chu}”. Chữ bạn gõ vẫn ở ô — bấm Lưu mô tả việc để thay.': 'Someone just edited the task description: “{chu}”. Your text is still in the box — press Save task description to replace it.', 'Thêm mô tả việc': 'Add task description', '+ Thêm mô tả việc': '+ Add task description', 'Bỏ mô tả việc': 'Remove task description',
   /* AUDIT-2111 gói 3 */
-  'Head làm được': 'Head can do it', 'hạn tạm dừng': 'deadline paused', 'Mở tab Ý thức của HV ›': 'Open the student’s Conduct tab ›', 'Bạn đang theo dõi · TVV của HV vẫn ghi Báo PH được': 'You are following · as the student’s consultant you can still record the parent report',
-  /* NHẸ HƠN PR-2b: dòng vi phạm mở ở panel Báo PH */
+  'Head làm được': 'Head can do it', 'hạn tạm dừng': 'deadline paused', 'Mở tab Ý thức của HV ›': 'Open the student’s Conduct tab ›', 'Bạn đang theo dõi · TVV của HV vẫn ghi Trao đổi với PH được': 'You are following · as the student’s consultant you can still record the parent report',
+  /* NHẸ HƠN PR-2b: dòng vi phạm mở ở panel Trao đổi với PH */
   'Ngày · người ghi': 'Date · recorded by', 'Không tải được tệp': 'Could not load files',
   /* PTA 30/11: đổi lịch / huỷ họp · Báo lại PH */
   'Huỷ họp': 'Cancel meeting', 'Khôi phục họp': 'Restore meeting', 'Đã huỷ họp': 'Meeting cancelled', 'Đã khôi phục họp': 'Meeting restored',
@@ -67,5 +67,5 @@ export const EN_GIAO_VIEC_2 = {
   /* N91: việc chính SOS (chữ máy chủ dịch theo mẫu) */
   'SOS · {ten}': 'SOS case · {ten}', 'Việc chính · còn {n} việc con của bộ phận khác': 'Main task · {n} sub-tasks still open with other teams', 'Việc con đang chạy': 'Sub-tasks in progress',
   'Tự xong theo việc con': 'Done with its sub-tasks', 'Còn {n} việc con': '{n} sub-tasks open', 'Hạn việc chính': 'Main task due date',
-  'Mô tả việc chính': 'Main task description', 'Bấm để sửa mô tả việc chính': 'Click to edit the main task description', 'Báo lại PH': 'Tell parents again', 'Hoàn tác báo lại PH': 'Undo tell parents again', 'Đã mở lại việc Báo PH': 'Parent report task reopened',
+  'Mô tả việc chính': 'Main task description', 'Bấm để sửa mô tả việc chính': 'Click to edit the main task description', 'Báo lại PH': 'Tell parents again', 'Hoàn tác báo lại PH': 'Undo tell parents again', 'Đã mở lại việc Trao đổi với PH': 'Parent report task reopened',
 } as const;

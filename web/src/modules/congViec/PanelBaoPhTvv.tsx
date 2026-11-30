@@ -35,11 +35,11 @@ type ViecBaoPh = {
   lan: { ketQua: KetQuaBaoPh; nhan: string; ngay: string; ghiChu: string | null; nguoi: string | null; luc: string }[];
   lienHe: { ten: string | null; quanHe: string | null; sdt: string | null };
   coTheGhi: boolean; nhanXuLy: string | null;
-  /** PHOI-HOP-V2: việc "Báo PH · Meeting CX/GĐCN" (sau GVCN xác nhận Meeting) — GV-2: panel hiện cả hai phần Meeting (mockup v22 G8b). */
+  /** PHOI-HOP-V2: việc "Trao đổi với PH · Meeting CX/GĐCN" (sau GVCN xác nhận Meeting) — GV-2: panel hiện cả hai phần Meeting (mockup v22 G8b). */
   phoiHopId: number | null;
-  /** TUYEN-2: việc TVV sinh thẳng từ nguồn (Trao đổi gia đình · Progress · Final) — KHÔNG phải Báo PH Meeting. */
+  /** TUYEN-2: việc TVV sinh thẳng từ nguồn (Trao đổi gia đình · Progress · Final) — KHÔNG phải Trao đổi với PH sau Meeting. */
   nguonTvv?: boolean;
-  /** TINH-HINH: việc "Báo PH · Tình hình học tập" (GV báo) — bối cảnh = người gửi + nội dung, không có vi phạm. */
+  /** TINH-HINH: việc "Trao đổi với PH · Tình hình học tập" (GV báo) — bối cảnh = người gửi + nội dung, không có vi phạm. */
   tinhHinhId?: number | null;
   /** Q-RL2c: việc người dùng đã bỏ, người xem có quyền → nút Khôi phục. */
   khoiPhucDuoc: boolean;
@@ -122,7 +122,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const { data: v, error, reload } = useApi<ViecBaoPh>(`/y-thuc/bao-ph/${it.viecId}`, [it.viecId]);
   /* GV-2 (N58): khối Phụ trách · Hạn · Theo dõi đầu thân panel — một GET song song; Meeting: thêm hai phần (một GET, chỉ khi là việc Meeting). */
   const gv = useGiaoViec('bao_ph', it.viecId);
-  /* TUYEN-2: Báo PH Meeting = việc sau Meeting CX (có `phoiHopId`, không phải việc TVV sinh thẳng từ nguồn) — trước: mọi `phoiHopId` → Progress / Final mở nhầm "Meeting CX/GĐCN". */
+  /* TUYEN-2: Trao đổi với PH sau Meeting = việc sau Meeting CX (có `phoiHopId`, không phải việc TVV sinh thẳng từ nguồn) — trước: mọi `phoiHopId` → Progress / Final mở nhầm "Meeting CX/GĐCN". */
   const laMeeting = v ? v.phoiHopId != null && !v.nguonTvv : it.group === 'phoi_hop_tvv';
   const meet = useMeeting(laMeeting ? v?.phoiHopId : null);
   const [kq, setKq] = useNhap<KetQuaBaoPh | ''>('kq', '');
@@ -143,7 +143,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const khoa = useRef<{ nd: string; k: string } | null>(null);
 
   const em = { id: it.studentId!, ten: it.studentName };
-  const tieuDe = laMeeting ? t('Meeting CX/GĐCN') : it.contextLabel ? t('Báo PH · {bac}', { bac: it.contextLabel }) : t('Báo PH');
+  const tieuDe = laMeeting ? t('Meeting CX/GĐCN') : it.contextLabel ? t('Trao đổi với PH · {bac}', { bac: it.contextLabel }) : t('Trao đổi với PH');
   const xong = v?.trangThai === 'xong' || daLuu?.kq === 'da_bao';
   /* NHẸ HƠN PR-2b (v23 P1 `.meta`, luật hạn): đầu panel ghi hạn "21/11/2026 · quá hạn n ngày" (chỗ DUY NHẤT trong panel có "quá hạn n ngày");
      khối Phụ trách · Hạn chỉ tô màu ngày. Hạn tạm dừng (chờ GV sửa) / việc đã đóng → không ghi. */
@@ -160,7 +160,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
     ...dauViec({ em, lop: it.classCode, han: v && v.trangThai === 'mo' && !v.choGvSua && !gv.g ? <ChipHan chuThuong loai="viec-van-hanh" han={v.han} /> : null }),
     ghim: mucMenu.length ? <MenuDong nhan={t('Thao tác phụ')} muc={mucMenu} lopNut={NUT_DONG} /> : null,   // A3-16: ⋯ cạnh ✕, không rơi dòng · NHẸ HƠN: cùng ô 36 × 36 với ✕
   };
-  if (chiXem) dau.loai = `${t('Đang theo dõi')} · ${laMeeting ? t('Meeting CX/GĐCN') : t('Báo PH')}`;   // mockup G5: "Đang theo dõi · Báo PH"
+  if (chiXem) dau.loai = `${t('Đang theo dõi')} · ${laMeeting ? t('Meeting CX/GĐCN') : t('Trao đổi với PH')}`;   // mockup G5: "Đang theo dõi · Trao đổi với PH"
   /* T3a: thẻ "Chờ GV sửa" cạnh tiêu đề (chữ + nền, không chỉ màu). */
   if (v?.choGvSua && v.trangThai === 'mo') (dau as { tieu?: ReactNode }).tieu = <>{bacDu(tieuDe)}<TheChoGv /></>;   // cùng chữ khung tự vẽ (`bacDu`)
   if (error) return nhung ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : <KhungPanel hd="bao-ph" tieuDe={tieuDe} dau={dau} onDong={onDong}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
@@ -224,7 +224,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const phan = laMeeting ? meet.phan ?? [] : [];
   const lichSu = [
     ...v.lan.map((l) => ({ luc: l.luc, tieu: l.nhan, nguoi: l.nguoi, phu: [l.ngay !== l.luc.slice(0, 10) ? t('ngày {ngay}', { ngay: shortDate(l.ngay, hn) }) : null, l.ghiChu].filter(Boolean) as string[] })),
-    ...dongLichSuGiao(gv.g, hn, laMeeting ? t('Báo PH') : undefined),
+    ...dongLichSuGiao(gv.g, hn, laMeeting ? t('Trao đổi với PH') : undefined),
     ...phan.flatMap((g) => dongLichSuGiao(g, hn, g.meeting?.ten)),
   ].sort((a, b) => b.luc.localeCompare(a.luc));
   const daiDoi = () => { for (const k of KHOA_BAO_PH) invalidate(k); reload(); onDaLam(); };
@@ -241,7 +241,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const rut = async (y: TraLaiMo) => {
     await rutTraLai(y.id);
     sauTraLai();
-    setVua({ chu: t('Đã rút · hạn Báo PH {ngay} chạy lại', { ngay: shortDate(v.han, hn) }), het: Date.now() + HOAN_TAC_MS, hoanTac: async () => {
+    setVua({ chu: t('Đã rút · hạn Trao đổi với PH {ngay} chạy lại', { ngay: shortDate(v.han, hn) }), het: Date.now() + HOAN_TAC_MS, hoanTac: async () => {
       await guiTraLai(y.violationId ? { violationId: y.violationId } : { measureId: y.measureId! }, y.lyDo); setVua(null); sauTraLai();
     } });
   };
@@ -275,10 +275,10 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
         {/* NHẸ HƠN PR-2b (chủ SP 22/11 mục 6.4): Theo dõi chung của việc Meeting lên đầu, trước các phần. */}
         {laMeeting && gv.g && meet.phan && <DongTheoDoi rieng ds={[...meet.phan, gv.g]} reload={() => { gv.reload(); meet.reload(); }}
           dat={(ds) => { meet.dat(ds.filter((x) => x.loai === 'meeting')); const b = ds.find((x) => x.loai === 'bao_ph'); if (b) gv.dat(b); }} />}
-        {/* GV-2 (mockup v22 G1 / G8b): khối ba dòng ĐẦU thân panel. Meeting: hai phần (Xếp lịch họp · Kết quả meeting) trước, rồi phần "Báo PH" của TVV. */}
+        {/* GV-2 (mockup v22 G1 / G8b): khối ba dòng ĐẦU thân panel. Meeting: hai phần (Xếp lịch họp · Kết quả meeting) trước, rồi phần "Trao đổi với PH" của TVV. */}
         {laMeeting ? <>
           {phan.map((g) => <PhanMeeting key={g.id} g={g} dat={(x) => meet.dat(phan.map((y) => (y.id === x.id ? x : y)))} reload={meet.reload} />)}
-          <h3 className="m-0 -mb-1 flex items-center gap-2 text-[14px] font-bold">{t('Báo PH')}</h3>
+          <h3 className="m-0 -mb-1 flex items-center gap-2 text-[14px] font-bold">{t('Trao đổi với PH')}</h3>
           {khoi}
         </> : <>{khoi}
           {/* TUYEN-1 (mockup v27 T3): khối Tuyến ngay dưới khối việc — thay dòng tóm lần xử lý (`TomLanXuLy`). Meeting: TUYEN-2. */}
@@ -317,7 +317,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
           {v.baoLaiDuoc && !chiXem && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => {
             baoLaiPh(v.id).then(() => {
               reload(); gv.reload(); onDaLam();
-              toast.hoanTac(t('Đã mở lại việc Báo PH'), () => { baoLaiPh(v.id, true).then(() => { reload(); gv.reload(); onDaLam(); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được'))); }, { key: `bao-lai-ph:${v.id}` });
+              toast.hoanTac(t('Đã mở lại việc Trao đổi với PH'), () => { baoLaiPh(v.id, true).then(() => { reload(); gv.reload(); onDaLam(); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được'))); }, { key: `bao-lai-ph:${v.id}` });
             }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
           }}>{t('Báo lại PH')}</button>}
         </span>]]} />}
@@ -410,7 +410,7 @@ function BoViec({ id, onDong, onDaBo }: { id: number; onDong: () => void; onDaBo
 
 /**
  * NHÓM NÚT RADIO (mockup V5 `.lua-chon`, bảng mẫu mục 7): radio thật (↑ ↓ đổi), mục chọn viền + nền nhấn; `disabled` = bước chưa mở.
- * Dùng chung panel Báo PH (Kết quả) và Sau thi (Bước tiếp, Lớp).
+ * Dùng chung panel Trao đổi với PH (Kết quả) và Sau thi (Bước tiếp, Lớp).
  */
 export function LuaChonRadio<K extends string>({ ten, nhan, muc, value, onChange, disabled, khungRo, deu, doan }: {
   ten: string; nhan: string; muc: readonly (readonly [K, string])[]; value: K | null; onChange: (k: K) => void; disabled?: boolean;

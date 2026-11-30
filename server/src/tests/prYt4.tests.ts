@@ -378,7 +378,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(bd.nhom.bat_buoc[0].keTiep.nhan === 'Report 1' && bd.nhom.bat_buoc[0].soBatBuoc === 3 && bd.nhom.bat_buoc[0].han === addDays(TODAY, 3), JSON.stringify(bd.nhom.bat_buoc[0]));
     assert(bd.nhom.moi[0].moiTuoi === 0, 'tuổi vi phạm Mới');
   });
-  check('UI-Y-THUC-LOP · Hàng HV: vi phạm chờ (cũ nhất trước) · Báo PH mới nhất · HV sạch còn việc Báo PH mở vào "Chờ TVV báo PH" · UI-Y-THUC-HV: tab HV cùng ô', () => {
+  check('UI-Y-THUC-LOP · Hàng HV: vi phạm chờ (cũ nhất trước) · Trao đổi với PH mới nhất · HV sạch còn việc Trao đổi với PH mở vào "Chờ TVV báo PH" · UI-Y-THUC-HV: tab HV cùng ô', () => {
     const lop = lopMoi('MB FT YTLOP');
     const b = hv(lop.id); ba3(b);
     const d = hv(lop.id);
@@ -389,10 +389,10 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const hb = bd.nhom.bat_buoc[0];
     assert(hb.viPhamCho.length === 3 && hb.viPhamCho.every((v: any) => v.trangThai === 'can_xu_ly' && v.ten)
       && hb.viPhamCho[0].ngay <= hb.viPhamCho[2].ngay, JSON.stringify(hb.viPhamCho));
-    assert(hb.baoPh === null && hb.thuHoi === null, 'HV chưa có xử lý: không Báo PH, không thu hồi');
+    assert(hb.baoPh === null && hb.thuHoi === null, 'HV chưa có xử lý: không Trao đổi với PH, không thu hồi');
     assert(bd.choBaoPh.length === 1 && bd.choBaoPh[0].studentId === d, JSON.stringify(bd.choBaoPh));
     const x = bd.choBaoPh[0].baoPh;
-    assert(x.trangThai === 'mo' && x.quaHan === true && x.nhanTrangThai === 'Chưa báo' && x.coTheGhi === false, `GVCN không ghi Báo PH: ${JSON.stringify(x)}`);
+    assert(x.trangThai === 'mo' && x.quaHan === true && x.nhanTrangThai === 'Chưa báo' && x.coTheGhi === false, `GVCN không ghi Trao đổi với PH: ${JSON.stringify(x)}`);
     assert(board.bangYThucLop(P.mbManager, lop.id).choBaoPh[0].baoPh.coTheGhi === true, 'QL chi nhánh ghi được');
     /* UI-Y-THUC-HV: dòng trạng thái của tab HV = đúng ô của hàng em tab lớp (một hàm `hangCuaEm`, một số liệu). */
     for (const nguoi of [lop.gvcn, P.mbManager]) {
@@ -400,7 +400,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
       assert(JSON.stringify(hangHv.baoPh) === JSON.stringify(hangLop.baoPh) && JSON.stringify(hangHv.thuHoi) === JSON.stringify(hangLop.thuHoi)
         && hangHv.xuLyGanNhat === hangLop.xuLyGanNhat, `tab HV khác tab lớp: ${JSON.stringify(hangHv)}`);
     }
-    assert(xuLyHv.yThucHocVien(lop.gvcn, b).hang.baoPh === null, 'HV chưa có xử lý: tab HV không có Báo PH');
+    assert(xuLyHv.yThucHocVien(lop.gvcn, b).hang.baoPh === null, 'HV chưa có xử lý: tab HV không có Trao đổi với PH');
     /* Rà 25/11 PR 2 (5b): việc mới đã xong KHÔNG giấu việc cũ còn mở (Công việc vẫn có nó) — hết việc mở mới rời hàng. */
     bp(d, TODAY, 'xong');
     assert(board.bangYThucLop(lop.gvcn, lop.id).choBaoPh[0]?.baoPh?.id === x.id, 'việc cũ còn mở bị việc mới đã xong giấu');

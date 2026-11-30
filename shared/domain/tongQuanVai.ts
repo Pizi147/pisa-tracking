@@ -27,7 +27,7 @@ export const loaiTq = (it: { group: string; key: string; kind?: string | null; h
 };
 const NHAN_MUC: Record<string, string> = Object.fromEntries(HANG_MUC_CV);
 export const nhanLoaiTq = (k: string): string =>
-  (k === 'cham' ? t('chấm') : k === 'bao-ph-test' ? t('Báo PH') : k === 'giao' ? t('Việc được giao') : k === 'khac' ? t('Khác') : NHAN_MUC[k] ?? k);
+  (k === 'cham' ? t('chấm') : k === 'bao-ph-test' ? t('Trao đổi với PH') : k === 'giao' ? t('Việc được giao') : k === 'khac' ? t('Khác') : NHAN_MUC[k] ?? k);
 
 export type NhomGv<T> = { ownerId: number | null; owner: string | null; viec: T[]; loai: [string, number][] };
 /** Gom theo người phụ trách: nhiều việc trước, loại nhiều trước; việc chưa ai giữ (`ownerId` null) đứng cuối. */

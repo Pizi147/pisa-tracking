@@ -1,5 +1,5 @@
 /**
- * PHÉP KIỂM PR-LT2a — lớp thường · Giữa khoá: Case tự tạo, PA Bổ trợ, Báo PH kết quả Test.
+ * PHÉP KIỂM PR-LT2a — lớp thường · Giữa khoá: Case tự tạo, PA Bổ trợ, Trao đổi với PH về kết quả Test.
  * PR-CT2 (§8): bỏ nộp / duyệt kế hoạch bài giảng — PA Bổ trợ chạy ngay khi Xác nhận Case; các khối 4, 5, 7, 10, 11 sửa theo luật mới.
  * Kế hoạch: docs/superpowers/plans/2026-09-30-pr-lt2a-giua-khoa.md (khối 1–11 theo Task).
  */
@@ -100,7 +100,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     assert(c.length === 0 && coCot(conn, 'nhom_bo_tro') && coCot(conn, 'han_ke_hoach') && coChiMuc(conn), 'schema.sql thiếu cột/chỉ mục PR-LT2a');
   });
 
-  // ------------------------------------------------------------------ khối 3 · Giữa khoá tự tạo Case + PA Bổ trợ + Báo PH (Task 3)
+  // ------------------------------------------------------------------ khối 3 · Giữa khoá tự tạo Case + PA Bổ trợ + Trao đổi với PH (Task 3)
   /** Thêm một em vào lớp thường + xếp bài Giữa/Cuối khoá (đường QL) → id các lượt. */
   const taoEm = (ten: string, lop: string) => {
     const cid = classId(lop);
@@ -135,17 +135,17 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     nhap(em.pt!, { writing: 11, speaking: 12 });   // lưu lại điểm
     cs = caseCua(em.id);
     assert(cs.length === 2 && cs.flatMap((c) => paCua(c.id)).length === 2, 'chạy lặp không thêm Case/PA');
-    assert(all(`SELECT 1 FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'bao_ph_tvv' AND status = 'pending'`, em.pt).length === 1, 'một dòng Báo PH');
+    assert(all(`SELECT 1 FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'bao_ph_tvv' AND status = 'pending'`, em.pt).length === 1, 'một dòng Trao đổi với PH');
     const tb = all(`SELECT user_id, title, body, dedup_key FROM notifications WHERE dedup_key IN (?, ?, ?)`, `sos-case:${cs[0].id}`, `sos-case:${cs[1].id}`, `bao-ph:${em.pt}`);
-    /* BAOPH-0 (N72 ⑤, thay N6): Báo PH kết quả Progress là việc TVV — GVCN không nhận tin "nhờ TVV"; một việc TVV (chạy lặp không nhân đôi). */
-    assert(!tb.some((x) => x.dedup_key === `bao-ph:${em.pt}`), 'GVCN không còn tin Báo PH kết quả Test');
-    assert(all(`SELECT 1 FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = ? AND x.kind = 'bao_ph_tvv' AND v.trang_thai = 'mo' AND v.nhan = 'Kết quả Progress'`, em.pt).length === 1, 'một việc TVV Báo PH · Kết quả Progress');
+    /* BAOPH-0 (N72 ⑤, thay N6): Trao đổi với PH về kết quả Progress là việc TVV — GVCN không nhận tin "nhờ TVV"; một việc TVV (chạy lặp không nhân đôi). */
+    assert(!tb.some((x) => x.dedup_key === `bao-ph:${em.pt}`), 'GVCN không còn tin Trao đổi với PH về kết quả Test');
+    assert(all(`SELECT 1 FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = ? AND x.kind = 'bao_ph_tvv' AND v.trang_thai = 'mo' AND v.nhan = 'Kết quả Progress'`, em.pt).length === 1, 'một việc TVV Trao đổi với PH · Kết quả Progress');
     assert(tb.filter((x) => /^sos-case:/.test(x.dedup_key)).length === 2, 'mỗi Case một thông báo cho GVBM');
-    /* OV-12c: tên Case mang nhãn SOS theo số môn trượt — thông báo GVBM nói đúng tên Case; Báo PH không nói SOS. */
+    /* OV-12c: tên Case mang nhãn SOS theo số môn trượt — thông báo GVBM nói đúng tên Case; Trao đổi với PH không nói SOS. */
     /* Điểm nhập dần: lúc G+V trượt mới 1 môn (SOS 1), P trượt thì 2 môn (SOS 2) — thông báo nói tên Case lúc Case ra đời. */
     const tbCase = (topic: string) => tb.find((x) => x.dedup_key === `sos-case:${cs.find((c) => c.topic === topic).id}`)?.body ?? '';
     assert(/G\+V không đạt \[SOS 1\]/.test(tbCase('writing')) && /P không đạt \[SOS 2\]/.test(tbCase('speaking')), `thông báo Case nói tên Case có nhãn SOS: ${tbCase('writing')} | ${tbCase('speaking')}`);
-    assert(!tb.some((x) => x.dedup_key === `bao-ph:${em.pt}` && /SOS/.test(`${x.title} ${x.body}`)), 'Báo PH không có chữ SOS');
+    assert(!tb.some((x) => x.dedup_key === `bao-ph:${em.pt}` && /SOS/.test(`${x.title} ${x.body}`)), 'Trao đổi với PH không có chữ SOS');
   });
 
   check('LT2a (3) · BE Progress Test trượt W, S → 2 PA KHÁC nhóm, người dạy = GVBM từng môn', () => {
@@ -159,7 +159,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     assert(dayW === gv('MB BE 04', 'writing') && dayS === gv('MB BE 04', 'speaking'), `người dạy ${dayW}/${dayS}`);
   });
 
-  check('LT2a (3) · Final Test trượt → 0 tín hiệu, 0 Case (cả FOU và Pre FOU); Progress Test sửa lên đạt → Case tự huỷ + PA huỷ, hết môn trượt → Báo PH removed', () => {
+  check('LT2a (3) · Final Test trượt → 0 tín hiệu, 0 Case (cả FOU và Pre FOU); Progress Test sửa lên đạt → Case tự huỷ + PA huỷ, hết môn trượt → Trao đổi với PH removed', () => {
     const em = taoEm('LT2a FOU B', 'MB FOU 12');
     nhap(em.ft!, { listening: 5, reading: 5, writing: 5, speaking: 5 });
     assert(!all('SELECT 1 FROM case_signals WHERE attempt_id = ?', em.ft).length && !caseCua(em.id).length, 'Final Test FOU không tín hiệu/Case');
@@ -172,9 +172,9 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     nhap(em.pt!, { writing: 18 });
     assert(get('SELECT status FROM sos_cases WHERE id = ?', cGv.id).status === 'done' && paCua(cGv.id).every((x) => x.status === 'cancelled'), 'Case G+V phải tự huỷ cùng PA');
     assert(get('SELECT status FROM sos_cases WHERE id = ?', cP.id).status !== 'done', 'Case P giữ');
-    assert(get(`SELECT status FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'bao_ph_tvv'`, em.pt).status === 'pending', 'còn môn trượt → Báo PH giữ');
+    assert(get(`SELECT status FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'bao_ph_tvv'`, em.pt).status === 'pending', 'còn môn trượt → Trao đổi với PH giữ');
     nhap(em.pt!, { speaking: 18 });
-    assert(get(`SELECT status FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'bao_ph_tvv'`, em.pt).status === 'removed', 'hết môn trượt → Báo PH removed');
+    assert(get(`SELECT status FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'bao_ph_tvv'`, em.pt).status === 'removed', 'hết môn trượt → Trao đổi với PH removed');
   });
 
   // ------------------------------------------------------------------ khối 4 · Xác nhận Case → PA Bổ trợ chạy ngay (PR-CT2 bỏ nộp / duyệt kế hoạch)
@@ -326,7 +326,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
   // ------------------------------------------------------------------ khối 7 · Việc cần làm + Phối hợp + thông báo (Task 7)
   const dongViec = (who: any, tienTo: string, hv?: number) => ((mywork.myWork(who) as any).items as any[]).filter((x) => x.key.startsWith(tienTo) && (hv === undefined || x.studentId === hv));
 
-  check('LT2a (7) · GVCN FOU /my-work: "Báo PH kết quả Test" (không hạn); KHÔNG còn "Nộp kế hoạch bổ trợ" (PR-CT2); không có "Xác nhận PA" cho PA bổ trợ', () => {
+  check('LT2a (7) · GVCN FOU /my-work: "Trao đổi với PH về kết quả Test" (không hạn); KHÔNG còn "Nộp kế hoạch bổ trợ" (PR-CT2); không có "Xác nhận PA" cho PA bổ trợ', () => {
     const em = taoEm('LT2a VIEC', 'MB FOU 12');
     nhap(em.pt!, { listening: 18, reading: 18, writing: 11, speaking: 12 });
     const cGv = caseTheoMon(em.id, 'writing');
@@ -334,35 +334,35 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     sosAuto.xacNhanCase(khoa, cGv.id, XN('writing', 'FOU'));
     assert(!dongViec(ha, 'kehoach:', em.id).length && !dongViec(P.mbManager, 'kehoach:', em.id).length, 'không còn dòng Nộp kế hoạch');
     assert(d.LOAI_HAN_CUA_VIEC.ke_hoach_bo_tro === undefined && d.nhomViecCua('phoi_hop') === 'y-thuc', 'nhóm + loại hạn');
-    /* GD-4a (chủ SP 14/11): Báo PH kết quả Test nằm ở tab Ý thức & Phối hợp (GV / GVCN), mục "Báo PH". */
-    assert(d.tabCuaViec({ group: 'phoi_hop', key: 'baoph:1' }, false) === 'y-thuc' && d.mucCuaViec({ group: 'phoi_hop', key: 'baoph:1' }) === 'bao-ph-test', 'Báo PH kết quả Test phải ở tab Ý thức & Phối hợp, mục Báo PH');
-    /* GD-4b (PTA Plan 15/11): mục Báo PH (không hạn) sau Phối hợp SOS ở tab Ý thức của GV; TVV giữ Báo PH trước Phối hợp. */
+    /* GD-4a (chủ SP 14/11): Trao đổi với PH về kết quả Test nằm ở tab Ý thức & Phối hợp (GV / GVCN), mục "Trao đổi với PH". */
+    assert(d.tabCuaViec({ group: 'phoi_hop', key: 'baoph:1' }, false) === 'y-thuc' && d.mucCuaViec({ group: 'phoi_hop', key: 'baoph:1' }) === 'bao-ph-test', 'Trao đổi với PH về kết quả Test phải ở tab Ý thức & Phối hợp, mục Trao đổi với PH');
+    /* GD-4b (PTA Plan 15/11): mục Trao đổi với PH (không hạn) sau Phối hợp SOS ở tab Ý thức của GV; TVV giữ Trao đổi với PH trước Phối hợp. */
     const thuTu = (ds: any[], tvv: boolean) => d.chiaMucTab(ds.map((x, i) => ({ ...x, key: `${x.group}:${i}`, urgency: 'normal', due: null, studentId: 1 })), tvv).map((m: any) => m.key).join(',');
-    assert(thuTu([{ group: 'phoi_hop' }, { group: 'phoi_hop_sos' }, { group: 'yt_xu_ly' }], false) === 'vi-pham,phoi-hop,bao-ph-test', 'GV: mục Báo PH phải sau Vi phạm, Phối hợp SOS');
-    assert(thuTu([{ group: 'phoi_hop_tvv' }, { group: 'bao_ph_yt' }], true) === 'bao-ph,phoi-hop', 'TVV: thứ tự Báo PH → Phối hợp không đổi');
+    assert(thuTu([{ group: 'phoi_hop' }, { group: 'phoi_hop_sos' }, { group: 'yt_xu_ly' }], false) === 'vi-pham,phoi-hop,bao-ph-test', 'GV: mục Trao đổi với PH phải sau Vi phạm, Phối hợp SOS');
+    assert(thuTu([{ group: 'phoi_hop_tvv' }, { group: 'bao_ph_yt' }], true) === 'bao-ph,phoi-hop', 'TVV: thứ tự Trao đổi với PH → Phối hợp không đổi');
     /* GD-4b Q9 (chủ SP 14/11, #1619): MT0 kể cả lớp thường = luật vắng Mock (lần 2 huỷ); Progress / Final lớp thường không tự huỷ. */
     const qc = (o: any) => d.quyCheNhapDiem(o).chu as string;
     assert(/lần 2 huỷ/.test(qc({ thuong: true, mt0: true })) && /lần 2 huỷ/.test(qc({ thuong: false, mt0: true })), 'MT0 (cả lớp thường) phải theo luật vắng Mock');
     assert(/không tự huỷ/.test(qc({ thuong: true })) && !/lần 2 huỷ/.test(qc({ thuong: true })), 'Progress / Final lớp thường: dời, không tự huỷ');
     assert(/lần 2 huỷ/.test(qc({ thuong: false })), 'Mock FT: lần 2 huỷ');
     const bp = dongViec(ha, 'baoph:', em.id);
-    /* BAOPH-0 (N72 ⑤): GVCN thôi việc Báo PH kết quả Test — người giữ việc TVV (TVV của em, không có → Head) thấy `bao-ph:{id}`, hạn 5 ngày (N2). */
-    assert(!bp.length, `GVCN không còn Báo PH kết quả Test: ${JSON.stringify(bp.map((x) => x.key))}`);
+    /* BAOPH-0 (N72 ⑤): GVCN thôi việc Trao đổi với PH về kết quả Test — người giữ việc TVV (TVV của em, không có → Head) thấy `bao-ph:{id}`, hạn 5 ngày (N2). */
+    assert(!bp.length, `GVCN không còn Trao đổi với PH về kết quả Test: ${JSON.stringify(bp.map((x) => x.key))}`);
     const giu = loadPrincipal(baoPhTvvSvc.nguoiGiuBaoPh(em.id)[0]);
     const tvv = dongViec(giu, 'bao-ph:', em.id);
-    assert(tvv.length === 1 && tvv[0].group === 'bao_ph_yt' && tvv[0].due && tvv[0].tieuDe === 'Báo PH · Kết quả Progress · LT2a VIEC', `Việc TVV: ${JSON.stringify(tvv.map((x) => [x.group, x.due, x.tieuDe]))}`);
-    assert(!dongViec(khoa, 'baoph:', em.id).length, 'GVBM G+V không phải GVCN — không thấy Báo PH');
+    assert(tvv.length === 1 && tvv[0].group === 'bao_ph_yt' && tvv[0].due && tvv[0].tieuDe === 'Trao đổi với PH · Kết quả Progress · LT2a VIEC', `Việc TVV: ${JSON.stringify(tvv.map((x) => [x.group, x.due, x.tieuDe]))}`);
+    assert(!dongViec(khoa, 'baoph:', em.id).length, 'GVBM G+V không phải GVCN — không thấy Trao đổi với PH');
     assert(!dongViec(khoa, 'xnpa:', em.id).length && !dongViec(ha, 'xnpa:', em.id).length, 'không có dòng "Xác nhận PA" cho PA bổ trợ');
   });
 
-  /* S3-5 (rà Tutor P2-13): QL xem "Tất cả" — Báo PH của TVV (vi phạm · tình hình) và Báo PH kết quả Test của GVCN từng thành HAI mục cùng tên "Báo PH".
+  /* S3-5 (rà Tutor P2-13): QL xem "Tất cả" — Trao đổi với PH của TVV (vi phạm · tình hình) và Trao đổi với PH về kết quả Test của GVCN từng thành HAI mục cùng tên "Trao đổi với PH".
      Một khái niệm một mục: góc nhìn không TVV gom về mục `bao-ph-test` (vị trí GD-4b); TVV giữ mục `bao-ph` như cũ. */
-  check('S3-5 · Công việc QL "Tất cả": một mục "Báo PH" (không hai mục cùng tên); TVV giữ thứ tự Báo PH → Phối hợp', () => {
+  check('S3-5 · Công việc QL "Tất cả": một mục "Trao đổi với PH" (không hai mục cùng tên); TVV giữ thứ tự Trao đổi với PH → Phối hợp', () => {
     const muc = (ds: string[], tvv: boolean) => d.chiaMucTab(ds.map((g, i) => ({ group: g, key: `${g}:${i}`, urgency: 'normal', due: null, studentId: 1 })), tvv);
     const ql = muc(['bao_ph_yt', 'phoi_hop', 'phoi_hop_sos', 'yt_xu_ly', 'yt_hoi_tinh_hinh'], false);
     const nhan = ql.map((m: any) => m.label);
     assert(new Set(nhan).size === nhan.length, `mục trùng tên: ${nhan.join(', ')}`);
-    assert(ql.find((m: any) => m.key === 'bao-ph-test')?.items.length === 2, 'mục Báo PH gồm cả hai loại việc');
+    assert(ql.find((m: any) => m.key === 'bao-ph-test')?.items.length === 2, 'mục Trao đổi với PH gồm cả hai loại việc');
     assert(muc(['phoi_hop_tvv', 'bao_ph_yt'], true).map((m: any) => m.key).join(',') === 'bao-ph,phoi-hop', 'TVV không đổi');
   });
 
@@ -375,7 +375,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     void cP;
   });
 
-  check('LT2a (7) · Phối hợp: thẻ "Progress Test · 2/4 môn đạt" + 4 nội dung Báo PH; GVCN đánh dấu đã làm → xong; GVBM không phải GVCN → 403', () => {
+  check('LT2a (7) · Phối hợp: thẻ "Progress Test · 2/4 môn đạt" + 4 nội dung Trao đổi với PH; GVCN đánh dấu đã làm → xong; GVBM không phải GVCN → 403', () => {
     const em = taoEm('LT2a PHOIHOP', 'MB FOU 12');
     nhap(em.pt!, { listening: 18, reading: 18, writing: 11, speaking: 12 });
     const cGv = caseTheoMon(em.id, 'writing');
@@ -384,9 +384,9 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     const luot = (phoiHop.coordinationOfStudent(ha, em.id) as any).rows.find((r: any) => r.attemptId === em.pt);
     assert(luot && luot.nhanDot === 'Progress Test' && luot.sosLevel === null && luot.ketQua.chinh === '2/4 môn đạt' && luot.ketQua.phu === 'Không đạt: G+V P', JSON.stringify(luot && { n: luot.nhanDot, s: luot.sosLevel, k: luot.ketQua }));
     const act = luot.actions.find((x: any) => x.kind === 'bao_ph_tvv');
-    assert(act && act.kindLabel === 'Báo PH kết quả Test' && act.noiDung?.length === 4, JSON.stringify(act && act.noiDung));
+    assert(act && act.kindLabel === 'Trao đổi với PH về kết quả Test' && act.noiDung?.length === 4, JSON.stringify(act && act.noiDung));
     assert(act.noiDung[0].includes('2/4 môn đạt') && act.noiDung[1].includes('G+V, P') && act.noiDung[2].includes('HV mất điểm ở phần này') && act.noiDung[3].includes('học lại'), act.noiDung.join(' | '));
-    /* BAOPH-0 (N72 ⑤): GVCN / GVBM không đánh dấu nữa — TVV ghi ở việc Báo PH; nguồn theo (xong + bản chụp 4 nội dung). */
+    /* BAOPH-0 (N72 ⑤): GVCN / GVBM không đánh dấu nữa — TVV ghi ở việc Trao đổi với PH; nguồn theo (xong + bản chụp 4 nội dung). */
     assert(maLoi(() => phoiHop.confirmCoordination(ha, act.id, { performedOn: TODAY, note: 'Đã làm' })) === 400, 'GVCN đánh dấu → 400 (việc TVV)');
     assert(act.lamDuoc === false, 'GVCN không có nút ở nguồn TVV');
     baoPhTvvSvc.baoXongNguonTvv(act.id, TODAY, 'TVV đã gọi phụ huynh, báo 4 nội dung.');
@@ -543,7 +543,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ khối 11 · dữ liệu demo G1–G5 (Task 11)
-  check('LT2a (11) · Demo: 0 tín hiệu pending của lớp thường; G1–G5 đúng trạng thái; mỗi HV trượt Progress Test có đúng 1 dòng Báo PH', () => {
+  check('LT2a (11) · Demo: 0 tín hiệu pending của lớp thường; G1–G5 đúng trạng thái; mỗi HV trượt Progress Test có đúng 1 dòng Trao đổi với PH', () => {
     assert(get(`SELECT COUNT(*) n FROM case_signals cs JOIN assessment_attempts a ON a.id = cs.attempt_id WHERE cs.status = 'pending' AND a.kind IN ('progress', 'final')`).n === 0, 'lớp thường không còn tín hiệu pending');
     const hv = (ten: string) => get('SELECT id FROM students WHERE full_name = ?', ten).id as number;
     const cs = (ten: string, topic: string) => get('SELECT * FROM sos_cases WHERE student_id = ? AND topic = ? ORDER BY id DESC', hv(ten), topic);
@@ -556,11 +556,11 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     /* G1: G+V đã xác nhận → PA chạy; P chưa xác nhận → PA chờ */
     assert(v4('Lê Hoàng Anh', 'writing').k === 'dang-lam' && paCua1('Lê Hoàng Anh', 'writing').status === 'started', JSON.stringify(v4('Lê Hoàng Anh', 'writing')));
     assert(v4('Lê Hoàng Anh', 'speaking').k === 'cho-nguyen-nhan' && paCua1('Lê Hoàng Anh', 'speaking').status === 'planned', JSON.stringify(v4('Lê Hoàng Anh', 'speaking')));
-    /* G2: PA đang chạy + 1 lần ghi kết quả; Báo PH đã làm */
+    /* G2: PA đang chạy + 1 lần ghi kết quả; Trao đổi với PH đã làm */
     assert(v4('Bùi Minh Châu', 'reading').k === 'dang-lam', JSON.stringify(v4('Bùi Minh Châu', 'reading')));
     const paB = get(`SELECT id, status FROM case_interventions WHERE case_id = ? AND kind = 'bo_tro'`, cs('Bùi Minh Châu', 'reading').id);
     assert(paB.status === 'started' && all('SELECT 1 FROM case_followups WHERE intervention_id = ?', paB.id).length === 1, JSON.stringify(paB));
-    assert(get(`SELECT status FROM sos_coordination_actions WHERE student_id = ? AND kind = 'bao_ph_tvv'`, hv('Bùi Minh Châu')).status === 'done', 'Báo PH G2 đã làm');
+    assert(get(`SELECT status FROM sos_coordination_actions WHERE student_id = ? AND kind = 'bao_ph_tvv'`, hv('Bùi Minh Châu')).status === 'done', 'Trao đổi với PH G2 đã làm');
     /* G3: BE, PA 1 buổi/tuần đang chạy */
     assert(v4('Hoàng Quốc Bình', 'writing').k === 'dang-lam', JSON.stringify(v4('Hoàng Quốc Bình', 'writing')));
     /* G4: chưa xác nhận → chờ nguyên nhân */
@@ -572,7 +572,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     const g6 = paCua1('Trương Gia Bảo', 'writing');
     assert(g6.status === 'started' && g6.performer_user_id === P.normalCoreTeacher.userId && g6.confirmed_by === gvOf('MB FOU 15', 'writing').userId, JSON.stringify(g6));
     for (const ten of ['Lê Hoàng Anh', 'Bùi Minh Châu', 'Hoàng Quốc Bình', 'Mai Hải Long', 'Phan Khánh Linh', 'Ngô Gia Hân', 'Trương Gia Bảo']) {
-      assert(get(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE student_id = ? AND kind = 'bao_ph_tvv' AND status != 'removed'`, hv(ten)).n === 1, `Báo PH của ${ten}`);
+      assert(get(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE student_id = ? AND kind = 'bao_ph_tvv' AND status != 'removed'`, hv(ten)).n === 1, `Trao đổi với PH của ${ten}`);
     }
   });
 }

@@ -256,7 +256,7 @@ export async function runSoNghiaVuTests(t: YThucTestKit) {
 
   check('NV-VIEC-RESET · đặt lại hạn (viec_han_lan) → han_goc = hạn cũ lần đầu, han = hạn hiện tại', () => thu(() => {
     const it = mo0.find((x: any) => /^baoph:\d+$/.test(x.key)) ?? mo0.find((x: any) => /^(cause|ghi_nhan_xet|support):\d+$/.test(x.key));
-    assert(it, 'seed phải có việc Báo PH hoặc Case mở');
+    assert(it, 'seed phải có việc Trao đổi với PH hoặc Case mở');
     const m = /^(\w+):(\d+)$/.exec(it.key)!;
     const loai = m[1] === 'baoph' ? 'bao_ph' : m[1] === 'support' ? 'reset_case:han_them_pa' : 'reset_case:han_xac_nhan';
     conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, luc) VALUES (?, ?, '2026-08-01', ?, ?)`).run(loai, Number(m[2]), it.due, `${TODAY}T03:00:00.000Z`);
@@ -683,7 +683,7 @@ export async function runSoNghiaVuTests(t: YThucTestKit) {
   const cuoiKhoa: any = await import('../normal/cuoiKhoa.ts');
   const baoPh: any = await import('../yThuc/baoPhTvv.ts');
   const ngu: any = await import('../platform/nguCanhRequest.ts');
-  check('NV-DUONG-VIEC · đường ghi việc → sổ (cùng khoá, hạn gốc giữ): ghi Mini Test · Báo PH "đã báo" → Đúng hạn', () => thu(() => {
+  check('NV-DUONG-VIEC · đường ghi việc → sổ (cùng khoá, hạn gốc giữ): ghi Mini Test · Trao đổi với PH "đã báo" → Đúng hạn', () => thu(() => {
     nv.ghiSoViecChiNhanh(MB);
     const mt = mo0.find((x: any) => x.group === 'mini_test');
     const k = nv.khoaViec(mt.key);
@@ -699,7 +699,7 @@ export async function runSoNghiaVuTests(t: YThucTestKit) {
     baoPh.ghiKetQuaBaoPh(P.admin, { viecIds: [Number(bp.key.split(':')[1])], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã gọi mẹ HV' });
     nv.lamMoiViec([MB], TODAY);
     const b = so(nv.khoaViec(bp.key));
-    assert(b && b.xong_luc === TODAY, `Báo PH: ${JSON.stringify(b)}`);
+    assert(b && b.xong_luc === TODAY, `Trao đổi với PH: ${JSON.stringify(b)}`);
   }));
 
   const mocHt: any = await import('../platform/mocHeThong.ts');

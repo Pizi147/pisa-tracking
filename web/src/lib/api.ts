@@ -153,6 +153,8 @@ async function guiRequest<T>(method: string, path: string, body: unknown, isForm
     const headers: Record<string, string> = {};
     if (!isForm && body !== undefined) headers['Content-Type'] = 'application/json';
     if (xacNhan.length) headers['x-xac-nhan'] = xacNhan.map(encodeURIComponent).join(',');
+    /* CP-HV-LOP: máy chủ nhớ trang theo cả mốc này — đọc sau lần ghi của chính mình không nhận bản nhớ cũ ở bản hàm Netlify khác. */
+    if (method === 'GET' && luGhi) headers['x-lu-ghi'] = String(luGhi);
     res = await fetch(`/api${path}`, {
       method,
       credentials: 'same-origin',

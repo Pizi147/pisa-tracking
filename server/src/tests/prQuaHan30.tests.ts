@@ -101,14 +101,14 @@ export async function runPrQuaHan30Tests(t: YThucTestKit) {
     assert(absence.huyQuaHan30(HN) === 0 && ky(aid, 'listening').sit_status === 'sat', 'quét sau không huỷ lại');
   }));
 
-  check('QH-3 · việc khác loại (Báo PH) quá hạn 31 ngày → thôi hiện mọi nơi đọc myWork; 30 ngày còn; Phân tích (kemQuaHan30) vẫn có', () => thu(() => {
+  check('QH-3 · việc khác loại (Trao đổi với PH) quá hạn 31 ngày → thôi hiện mọi nơi đọc myWork; 30 ngày còn; Phân tích (kemQuaHan30) vẫn có', () => thu(() => {
     const v = one(`SELECT b.id FROM viec_bao_ph b JOIN students s ON s.id = b.student_id AND s.status = 'active' WHERE b.trang_thai = 'mo' AND b.tra_lai_id IS NULL ORDER BY b.id LIMIT 1`);
-    assert(v, 'seed có việc Báo PH mở');
+    assert(v, 'seed có việc Trao đổi với PH mở');
     const khoa = `bao-ph:${v.id}`;
     const dat = (n: number) => conn.prepare('UPDATE viec_bao_ph SET han = ?, han_chon = NULL WHERE id = ?').run(d.addDaysIso(HN, -n), v.id);
     dat(30);
     const ai = Object.values(P).find((p: any) => viec(p).some((it) => it.key === khoa));
-    assert(ai, 'có người thấy việc Báo PH quá hạn 30 ngày');
+    assert(ai, 'có người thấy việc Trao đổi với PH quá hạn 30 ngày');
     dat(31);
     assert(!viec(ai).some((it) => it.key === khoa), '31 ngày: thôi hiện');
     assert(viec(ai, true).some((it) => it.key === khoa), 'Phân tích (kemQuaHan30) vẫn có');

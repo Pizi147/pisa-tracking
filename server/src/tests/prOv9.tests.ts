@@ -201,17 +201,17 @@ export async function runPrOv9Tests(t: YThucTestKit) {
       return { sid, pt };
     };
     const dat = { listening: 18, reading: 18, writing: 18, speaking: 18 };
-    check('OV9 (3) · lớp thường: HV KCK trượt Progress Test → Case nhẹ (kck, không hạn, không PA Bổ trợ), không Báo PH; HV thường vẫn PA Bổ trợ + Báo PH', () => {
+    check('OV9 (3) · lớp thường: HV KCK trượt Progress Test → Case nhẹ (kck, không hạn, không PA Bổ trợ), không Trao đổi với PH; HV thường vẫn PA Bổ trợ + Trao đổi với PH', () => {
       const k = emThuong('OV9 Thường KCK', '-', { ...dat, reading: 8 });
       const ck = caseCua(k.sid);
       assert(ck.length === 1 && ck[0].kck === 1 && ck[0].han_xac_nhan === null, JSON.stringify(ck.map((c) => [c.category, c.kck, c.han_xac_nhan])));
       assert(n('SELECT COUNT(*) n FROM case_interventions WHERE case_id = ?', ck[0].id) === 0, 'Case nhẹ lớp thường có PA');
-      assert(n(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'bao_ph_tvv' AND status = 'pending'`, k.pt) === 0, 'HV KCK còn Báo PH');
+      assert(n(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'bao_ph_tvv' AND status = 'pending'`, k.pt) === 0, 'HV KCK còn Trao đổi với PH');
       const th = emThuong('OV9 Thường Có Target', '', { ...dat, reading: 8 });
       const ct = caseCua(th.sid);
       assert(ct.length === 1 && ct[0].kck === 0 && ct[0].han_xac_nhan !== null, JSON.stringify(ct.map((c) => [c.kck, c.han_xac_nhan])));
       assert(n(`SELECT COUNT(*) n FROM case_interventions WHERE case_id = ? AND kind = 'bo_tro'`, ct[0].id) === 1, 'HV thường mất PA Bổ trợ');
-      assert(n(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'bao_ph_tvv' AND status = 'pending'`, th.pt) === 1, 'HV thường mất Báo PH');
+      assert(n(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'bao_ph_tvv' AND status = 'pending'`, th.pt) === 1, 'HV thường mất Trao đổi với PH');
     });
   }
 

@@ -165,8 +165,8 @@ export const HD_GV: HuongDan = {
       tuKhac: ['phụ trách', 'giao Case', 'owner'],
     },
     {
-      id: 'bao-ph-test', ten: 'Báo PH kết quả Test', nhom: 'hv', tab: 'y-thuc', chiGvcn: true, viecWeb: ['phoi_hop'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & Phối hợp › Báo PH', duong: CV },
+      id: 'bao-ph-test', ten: 'Trao đổi với PH về kết quả Test', nhom: 'hv', tab: 'y-thuc', chiGvcn: true, viecWeb: ['phoi_hop'],
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & Phối hợp › Trao đổi với PH', duong: CV },
       khiCo: 'Progress Test lớp thường có môn trượt: GVCN lớp HV báo phụ huynh.',
       buoc: ['Bấm <b>Phối hợp</b> ở dòng.', 'Báo phụ huynh, bấm <b>Đánh dấu đã làm</b>, ghi ngày, ghi chú rồi <b>Lưu</b>.'],
       xong: 'Đã đánh dấu đã làm.',
@@ -239,7 +239,7 @@ export const HD_GV: HuongDan = {
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & Phối hợp › Vi phạm bị trả lại', duong: CV },
       khiCo: 'TVV trả lại vi phạm bạn ghi (hoặc lần xử lý của lớp bạn chủ nhiệm) kèm lý do.',
       buoc: ['Đọc lý do.', 'Chọn: <b>Sửa rồi gửi lại</b>, <b>Giữ nguyên</b> + trả lời, hoặc <b>Xoá vi phạm</b>.'],
-      xong: 'TVV nhận chuông; Báo PH tính lại hạn.',
+      xong: 'TVV nhận chuông; Trao đổi với PH tính lại hạn.',
       han: '{han:tra_lai_vi_pham}, tính cả ngày trả.',
       khongDuoc: ['TVV rút yêu cầu hoặc đã báo PH: việc tự hết.'],
       sau: 'Lịch sử vi phạm ghi đủ.',
@@ -454,7 +454,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'chua-co-tvv-target', ten: 'HV chưa có TVV / thiếu Target',
-      may: ['HV chưa có TVV: việc của TVV về Head chi nhánh; Báo PH sau Meeting về GVCN.'],
+      may: ['HV chưa có TVV: việc của TVV về Head chi nhánh; Trao đổi với PH sau Meeting về GVCN.'],
       ban: 'HV chưa có Target: ô Target ở hồ sơ HV ghi Chưa có, bấm <b>Đề xuất sửa</b>.',
       ai: ['Head duyệt đề xuất; TVV bổ sung Target ở việc Bổ sung hồ sơ thiếu.'],
       tuKhac: ['chưa có tvv', 'thiếu target', 'target'],
@@ -470,7 +470,7 @@ export const HD_GV: HuongDan = {
       id: 'khong-thay-nut', ten: 'Không thấy nút / không có quyền',
       may: ['Việc bạn không làm được thì không vào danh sách.', 'Nút bị chặn: nút mờ, lý do ngay cạnh.'],
       ban: 'Đọc lý do cạnh nút; không phải việc của bạn thì nhờ đúng người.',
-      ai: ['Nhập điểm theo kỹ năng ở lớp; Ý thức, Báo PH, Phối hợp: GVCN lớp HV đang học; còn lại: Head.'],
+      ai: ['Nhập điểm theo kỹ năng ở lớp; Ý thức, Trao đổi với PH, Phối hợp: GVCN lớp HV đang học; còn lại: Head.'],
       tuKhac: ['quyền', 'không thấy', 'bị chặn', 'permission'],
     },
     {
@@ -514,7 +514,7 @@ export const HD_GV: HuongDan = {
     { ten: 'Chốt hướng ở trang Cuối khoá', cua: 'việc của Head', tuKhac: ['lên ft', 'học lại', 'end of course'] },
     { ten: 'Khôi phục thứ đã xoá', cua: 'việc của Head', tuKhac: ['thùng rác', 'đã xoá', 'restore', 'undo'] },
     { ten: 'Xoá tài khoản', cua: 'việc của Quản trị', tuKhac: ['tài khoản', 'account'] },
-    { ten: 'Báo PH vi phạm', cua: 'việc của TVV', tuKhac: ['phụ huynh', 'gọi', 'parent'] },
+    { ten: 'Trao đổi với PH về vi phạm', cua: 'việc của TVV', tuKhac: ['phụ huynh', 'gọi', 'parent'] },
     { ten: 'Chốt ngày thi', cua: 'việc của TVV', tuKhac: ['ngày thi', 'exam date'] },
     { ten: 'Chọn bước tiếp sau thi', cua: 'việc của TVV', tuKhac: ['bước tiếp', 'lộ trình mới', 'next step'] },
     { ten: 'Xuất báo cáo PH', cua: 'việc của Admin', tuKhac: ['xuất báo cáo', 'export report'] },
@@ -683,7 +683,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'p-vi-pham', ten: 'Ghi vi phạm đang mở', duong: [], panel: 'vi-pham', the: 'vi-pham',
       dangO: { cau: 'Ghi một hay nhiều vi phạm của một HV.' },
-      khongLam: [{ ten: 'Báo PH vi phạm', cua: 'việc của TVV' }],
+      khongLam: [{ ten: 'Trao đổi với PH về vi phạm', cua: 'việc của TVV' }],
       muc: [
         { id: 'pv-ghi', viec: 'vi-pham', ten: 'Ghi vi phạm',
           buoc: ['Mỗi dòng: <b>Ngày</b> · <b>Môn</b> · <b>Nhóm</b> · <b>Vi phạm</b>; ô có * là bắt buộc.', '<b>Môn</b> tự điền khi bạn dạy một môn ở lớp; dạy từ 2 môn thì chọn.', '<b>+ Thêm vi phạm</b> cho dòng mới; <b>Bằng chứng</b> đính tệp nếu có; <b>Lưu</b>.'] },
@@ -692,7 +692,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'p-xu-ly', ten: 'Xử lý vi phạm đang mở', duong: [], panel: 'xu-ly-vi-pham', the: 'xu-ly-vi-pham',
       dangO: { cau: 'Xử lý, xem vi phạm, ghi việc đã làm của HV.' },
-      khongLam: [{ ten: 'Duyệt xử lý cần Head', cua: 'việc của Head' }, { ten: 'Báo PH vi phạm', cua: 'việc của TVV' }],
+      khongLam: [{ ten: 'Duyệt xử lý cần Head', cua: 'việc của Head' }, { ten: 'Trao đổi với PH về vi phạm', cua: 'việc của TVV' }],
       muc: [
         { id: 'px-xl', viec: 'xu-ly-vi-pham', ten: 'Xử lý vi phạm',
           buoc: ['Đọc các vi phạm và bậc kế tiếp, chọn cách xử lý.', '<b>Xác nhận xử lý</b>; bậc cần Head: <b>Gửi Head duyệt</b>. Lưu xong: TVV có việc báo phụ huynh.', '<b>Lưu · Đã thực hiện</b>: ghi ngày, người làm việc Head đã duyệt.'] },

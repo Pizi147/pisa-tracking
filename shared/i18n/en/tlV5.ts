@@ -91,10 +91,10 @@ export const EN_TL_V5 = {
   'Theo dõi chấm: <b>Lịch Test tuần</b> — <b>Quá hạn chấm</b> và <b>Test tuần này</b>.': 'Track marking: <b>Weekly tests</b> — <b>Overdue</b> and <b>Tests this week</b>.',
   // ---------------------------------------------------------------- TVV
   'Mở Tổng quan mỗi sáng': 'Open Home every morning',
-  '<b>Tổng quan</b>: <b>Báo PH đúng hạn</b> · <b>Thi tháng này</b> · <b>Chờ KQ · Lộ trình tiếp</b>; bấm số mở danh sách.':
+  '<b>Tổng quan</b>: <b>Trao đổi với PH đúng hạn</b> · <b>Thi tháng này</b> · <b>Chờ KQ · Lộ trình tiếp</b>; bấm số mở danh sách.':
     '<b>Home</b>: <b>Parent call on time</b> · <b>Exam this month</b> · <b>Awaiting result · Next path</b>; click a number to open the list.',
   'Ba số của TVV': 'Three consultant figures',
-  'Chỉ HV của bạn: <b>Báo PH đúng hạn</b> (việc Báo PH phát sinh trong kỳ, báo trước hạn) · <b>Thi tháng này</b> · <b>Chờ KQ · Lộ trình tiếp</b>.':
+  'Chỉ HV của bạn: <b>Trao đổi với PH đúng hạn</b> (việc Trao đổi với PH phát sinh trong kỳ, báo trước hạn) · <b>Thi tháng này</b> · <b>Chờ KQ · Lộ trình tiếp</b>.':
     'Your students only: <b>Parent call on time</b> (parent-report tasks raised in the period, reported before the due date) · <b>Exam this month</b> · <b>Awaiting result · Next path</b>.',
   'Mẫu 0: "Chưa có dữ liệu".': 'Empty sample: "No data yet".',
 };

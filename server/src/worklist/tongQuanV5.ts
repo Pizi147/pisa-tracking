@@ -127,7 +127,7 @@ export function tongQuanV5(p: Principal, f: { branchId?: number | null; ct: Chuo
 
 /**
  * TỔNG QUAN TVV (`08` V5-D: chỉ 3 nhóm — Xử lý đúng hạn · Thi tháng này · Chờ KQ / Lộ trình tiếp). Chỉ HV của tôi (`students.consultant_user_id`).
- * "Báo PH đúng hạn" (K6, `05` #12): việc Báo PH PHÁT SINH trong kỳ (tạo trong kỳ, không bị bỏ) — đúng hạn = đã báo, lần "đã báo" ≤ hạn; panel nêu "xong trễ n".
+ * "Trao đổi với PH đúng hạn" (K6, `05` #12): việc Trao đổi với PH PHÁT SINH trong kỳ (tạo trong kỳ, không bị bỏ) — đúng hạn = đã báo, lần "đã báo" ≤ hạn; panel nêu "xong trễ n".
  * Mẫu 0 → web ghi "Chưa có dữ liệu". Chờ KQ / bước tiếp = chip Học viên & Lớp (`/tong-quan/hoc-vien`), web đọc thẳng.
  */
 type DongBaoPh = { id: number; hv: number; ten: string; nhan: string; han: string; trangThai: string; ngayBao: string | null };
@@ -158,7 +158,7 @@ export function tongQuanTvv(p: Principal): { homNay: string; ky: { tu: string; d
   };
 }
 
-/** Panel "Báo PH đúng hạn" (chỉ đọc): CHÍNH tập của số — chưa đúng hạn trước; dòng phụ nhãn · hạn dd/mm · tình trạng. */
+/** Panel "Trao đổi với PH đúng hạn" (chỉ đọc): CHÍNH tập của số — chưa đúng hạn trước; dòng phụ nhãn · hạn dd/mm · tình trạng. */
 export function oTongQuanTvv(p: Principal, o: string): { n: number; tieuDe: string; rows: MetricRow[] } {
   if (!p.roleKeys.includes('consultant')) throw forbidden('Trang này dành cho TVV.');
   if (o !== 'bao-ph') throw badRequest('Số này không có ở Tổng quan.');
@@ -167,7 +167,7 @@ export function oTongQuanTvv(p: Principal, o: string): { n: number; tieuDe: stri
   const tre = ds.filter((d) => d.trangThai === 'xong' && !dungHan(d)).length;
   return {
     n: ds.length,
-    tieuDe: t('Báo PH đúng hạn · {dung}/{tong} việc · xong trễ {tre}', { dung: ds.filter(dungHan).length, tong: ds.length, tre }),
+    tieuDe: t('Trao đổi với PH đúng hạn · {dung}/{tong} việc · xong trễ {tre}', { dung: ds.filter(dungHan).length, tong: ds.length, tre }),
     rows: ds.map((d) => ({
       id: d.id, title: d.ten, href: `/hoc-vien/${d.hv}`,
       sub: [d.nhan, t('hạn {ngay}', { ngay: dd(d.han) }), dungHan(d) ? t('Đúng hạn') : d.trangThai === 'xong' ? t('Xong trễ') : t('Chưa báo')].join(' · '),

@@ -1036,7 +1036,7 @@ export function coQuyenBuocTiepCtx(p: Principal, ctx: Ctx): boolean {
 }
 
 /**
- * N52 (chủ SP 18/11): CX = người quản lý TVV — mọi QUYỀN phía TVV (Bước tiếp, đổi môn / lộ trình / Tuần bắt đầu, KCK, Báo PH, Hỏi tình hình…) như vai TVV,
+ * N52 (chủ SP 18/11): CX = người quản lý TVV — mọi QUYỀN phía TVV (Bước tiếp, đổi môn / lộ trình / Tuần bắt đầu, KCK, Trao đổi với PH, Hỏi tình hình…) như vai TVV,
  * trong phạm vi grant CX. Chỉ dùng cho quyền làm; người GIỮ việc TVV vẫn chỉ vai `consultant` (`worklist/viecTvv.ts`, HV của tôi).
  */
 export const VAI_PHIA_TVV: ReadonlySet<string> = new Set(['consultant', 'cx']);

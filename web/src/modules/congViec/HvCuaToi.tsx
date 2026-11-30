@@ -25,7 +25,7 @@ const xepHan = (a: WorkItem, b: WorkItem) => nang(a.urgency) - nang(b.urgency) |
 
 /**
  * Dựng dòng "HV của tôi" — dữ liệu ĐÃ NẠP (`/tong-quan/tvv/em` + `/my-work`), không request thêm ([XM-13]). Chip theo NHÓM việc TVV, cùng thứ tự tab
- * (Báo PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ — [XM-5]); số = số việc của em trong nhóm; quá hạn đỏ (V22: chỉ màu). "Bổ sung hồ sơ" là một dòng
+ * (Trao đổi với PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ — [XM-5]); số = số việc của em trong nhóm; quá hạn đỏ (V22: chỉ màu). "Bổ sung hồ sơ" là một dòng
  * tổng nhiều em (`emIds`) — chip không số, đổi trang sang hồ sơ em ([XM-4]). Xếp: em có việc (hạn sớm nhất trước) → em chỉ có tình trạng → còn lại.
  */
 export function dungHvCuaToi(em: readonly EmTvv[], viec: readonly WorkItem[], homNay: string): Dong[] {

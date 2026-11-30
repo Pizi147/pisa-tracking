@@ -468,7 +468,7 @@ function academicSignals(
     : null;
   const isRatio = prog?.mode === 'ratio';
   /*
-   * PR-LT2a (N4): LỚP THƯỜNG không còn tín hiệu chờ xác minh. Giữa khoá của em ĐANG HỌC đi đường thật (Case tự tạo + PA Bổ trợ + Báo PH —
+   * PR-LT2a (N4): LỚP THƯỜNG không còn tín hiệu chờ xác minh. Giữa khoá của em ĐANG HỌC đi đường thật (Case tự tạo + PA Bổ trợ + Trao đổi với PH —
    * `refreshRegularOutcome`); Cuối khoá không sinh gì; lộ trình đã khép thì không mở Case mới.
    */
   if (isRatio) {

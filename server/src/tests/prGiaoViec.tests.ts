@@ -1,6 +1,6 @@
 /**
  * PHÉP KIỂM GV-1 (N58, chủ SP 20/11 — giao việc liên phòng ban, máy chủ; thiết kế `docs/superpowers/specs/2026-11-20-bpxl-giao-viec/thiet-ke.md` B, B2):
- *  · giao Báo PH cho Admin → Admin thấy ở /my-work ("{tên} giao"), ghi kết quả được; TVV cũ rời "Của tôi", thành người theo dõi, thấy ở /my-work/theo-doi.
+ *  · giao Trao đổi với PH cho Admin → Admin thấy ở /my-work ("{tên} giao"), ghi kết quả được; TVV cũ rời "Của tôi", thành người theo dõi, thấy ở /my-work/theo-doi.
  *  · Về mặc định · Hoàn tác (+ 409 sau thay đổi khác) · đổi song song · ngoài chi nhánh 400 · không quyền đổi 403 · người theo dõi ghi 403 · IDOR chi nhánh khác.
  *  · Người được giao bị xoá / hết vai → việc về người theo luật, người đó không ghi được · người nhận cũ không ghi được.
  *  · Tin chuông đúng người, không gửi chính người làm, không trùng tin N41 · id dùng lại sau Hoàn tác không thừa hưởng người theo dõi.
@@ -55,7 +55,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvv.userId, st.id);
     return st.id as number;
   };
-  /** Báo PH vi phạm: GVBM ghi một vi phạm, GVCN xác nhận xử lý → việc TVV. */
+  /** Trao đổi với PH về vi phạm: GVBM ghi một vi phạm, GVCN xác nhận xử lý → việc TVV. */
   const xuLy = (sid: number) => {
     const vid = viol.recordViolation(gvbm, { studentId: sid, category: 'conduct', ten: 'Nói chuyện riêng trong giờ', occurredOn: addDays(TODAY, -1) }).violation.id;
     const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [vid], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học, HV hứa sửa' });
@@ -84,7 +84,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
   const tin = (khoa: string) => hang(`SELECT user_id FROM notifications WHERE dedup_key LIKE ?`, `${khoa}%`).map((r) => r.user_id as number);
   const ma = async (fn: () => unknown): Promise<number | null> => { try { await fn(); return null; } catch (e: any) { return e?.status ?? e?.statusCode ?? -1; } };
 
-  await checkAsync('GV1-1 · Báo PH vi phạm: theo dõi mặc định GVCN (gvcn) + GV ghi (gv_ghi) · TVV giao cho Admin → Admin thấy ("{tên} giao"), TVV rời "Của tôi", thành người theo dõi', () => thu(async () => {
+  await checkAsync('GV1-1 · Trao đổi với PH về vi phạm: theo dõi mặc định GVCN (gvcn) + GV ghi (gv_ghi) · TVV giao cho Admin → Admin thấy ("{tên} giao"), TVV rời "Của tôi", thành người theo dõi', () => thu(async () => {
     const sid = moiEm(); const id = baoPhViPham(sid);
     const td0 = theoDoi('bao_ph', id);
     assert(td0.some((r) => r.user_id === gvcn.userId && r.nguon === 'gvcn') && td0.some((r) => r.user_id === gvbm.userId && r.nguon === 'gv_ghi') && !td0.some((r) => r.user_id === tvv.userId),
@@ -220,11 +220,11 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(!items(tvv, { chiNhom: NHOM_VIEC_TVV }).some((x) => x.key === `meeting_ket_qua:${kq.id}`), 'Kết quả meeting không phải việc của TVV');
     const td = theoDoi('meeting', kq.id);
     assert(td.some((r) => r.user_id === tvv.userId && r.nguon === 'tvv') && td.some((r) => r.user_id === gvcn.userId && r.nguon === 'gvcn') && td.some((r) => r.nguon === 'head'), `theo dõi Meeting: ${JSON.stringify(td)}`);
-    assert(!theoDoi('bao_ph', bpId).some((r) => r.user_id === tvv.userId), 'người theo luật (TVV) không theo dõi chính việc Báo PH của mình');
+    assert(!theoDoi('bao_ph', bpId).some((r) => r.user_id === tvv.userId), 'người theo luật (TVV) không theo dõi chính việc Trao đổi với PH của mình');
     assert(items(ql, { nguoi: 'tat-ca' }).some((x) => x.key === `meeting_ket_qua:${kq.id}`), 'Head "Tất cả" thấy phần Meeting của CX');
     const k = gv.xongPhanMeeting(tvv, kq.id, { ketQua: 'Gia đình đồng ý kèm HV thêm' });
     assert(k.meeting.trangThai === 'xong' && k.meeting.nhapHoBoi === 'GIAOVIEC TVV', 'TVV nhập hộ');
-    assert(mot('SELECT trang_thai FROM viec_bao_ph WHERE id = ?', bpId).trang_thai === 'mo', 'Báo PH độc lập');
+    assert(mot('SELECT trang_thai FROM viec_bao_ph WHERE id = ?', bpId).trang_thai === 'mo', 'Trao đổi với PH độc lập');
     conn.prepare("UPDATE meeting_phan SET trang_thai = 'mo', xong_boi = NULL, xong_luc = NULL WHERE id = ?").run(xep.id);   // N67: Xếp lịch họp đã tự xong theo Kết quả — dựng lại 'chưa xong' để thử quyền / sửa hạn (API mo-lai nay 409, C-9)
     assert(await ma(() => gv.xongPhanMeeting(gvbm, xep.id, {})) === 403, 'GVBM (không phụ trách) → 403');
     assert(await ma(() => gv.suaHan(gvbm, 'meeting', xep.id, { han: TODAY, hanCu: null })) === 403, 'GVBM sửa hạn phần Meeting → 403');
@@ -235,7 +235,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
       const k2 = gv.xongPhanMeeting(tvv, xep.id, { ngayGio: `${TODAY} 15:00` });
       assert(k2.meeting.ngayGio === `${TODAY} 15:00` && k2.lichSu.some((l: any) => l.truong === 'sua'), 'sửa có lịch sử');
       const dongBp = items(tvv, { chiNhom: NHOM_VIEC_TVV }).find((x) => x.key === `bao-ph:${bpId}`);
-      assert(dongBp?.phu === `họp ${TODAY.slice(8, 10)}/${TODAY.slice(5, 7)} 15:00`, `A3-09: dòng Báo PH · Meeting của TVV ghi giờ họp: ${dongBp?.phu}`);
+      assert(dongBp?.phu === `họp ${TODAY.slice(8, 10)}/${TODAY.slice(5, 7)} 15:00`, `A3-09: dòng Trao đổi với PH · Meeting của TVV ghi giờ họp: ${dongBp?.phu}`);
       gv.moLaiPhanMeeting(tvv, xep.id);
       assert(mot('SELECT trang_thai FROM meeting_phan WHERE id = ?', xep.id).trang_thai === 'mo', 'Hoàn tác → chưa xong');
     }
@@ -314,7 +314,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(theoDoi('bao_ph', id).length === truoc.td && hang(`SELECT 1 FROM viec_giao_lan WHERE loai = 'bao_ph' AND ref_id = ?`, id).length === truoc.ls, 'khôi phục: theo dõi + lịch sử');
   }));
 
-  await checkAsync('GV1-10 · BPXL thuần (N57: không việc theo luật) được giao một việc Báo PH → thấy ở /my-work, ghi được; Xếp lịch họp ở chi nhánh có BPXL là của BPXL', () => thu(() => voiMeeting(async () => {
+  await checkAsync('GV1-10 · BPXL thuần (N57: không việc theo luật) được giao một việc Trao đổi với PH → thấy ở /my-work, ghi được; Xếp lịch họp ở chi nhánh có BPXL là của BPXL', () => thu(() => voiMeeting(async () => {
     const bpxl = taiKhoan('bpxl', 'scheduler');
     const sid = moiEm(); const id = baoPhViPham(sid);
     giao(tvv, 'bao_ph', id, bpxl.userId);
@@ -332,7 +332,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
 
   const yc: any = await import('../duyet/yeuCau.ts');
   const snv: any = await import('../phanTich/soNghiaVu.ts');
-  await checkAsync('GV1-11 · (A) Hoàn tác DUYỆT xoá việc Báo PH → dọn cả người theo dõi thêm tay + lịch sử (id dùng lại không rò)', () => thu(async () => {
+  await checkAsync('GV1-11 · (A) Hoàn tác DUYỆT xoá việc Trao đổi với PH → dọn cả người theo dõi thêm tay + lịch sử (id dùng lại không rò)', () => thu(async () => {
     const sid = moiEm();
     const ids = [1, 2, 3].map((i) => viol.recordViolation(gvbm, { studentId: sid, category: 'homework', ten: `GV1-11 vi phạm ${i}`, occurredOn: addDays(TODAY, -i) }).violation.id);
     const nhap = xu.deXuat(gvcn, sid, { kind: 'wl_3', violationIds: ids, note: 'HV vi phạm nhiều lần, cần Head quyết' });
@@ -341,7 +341,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const ycId = mot(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho'`, nhap.id).id;
     yc.duyetYeuCau(ql, ycId);
     const v = mot('SELECT id FROM viec_bao_ph WHERE measure_id = ?', nhap.id);
-    assert(v, 'duyệt sinh việc Báo PH');
+    assert(v, 'duyệt sinh việc Trao đổi với PH');
     gv.themTheoDoi(ql, 'bao_ph', v.id, { userIds: [tvv2.userId] });
     yc.huyQuyetDinh(ql, ycId);
     assert(!mot('SELECT id FROM viec_bao_ph WHERE id = ?', v.id), 'Huỷ duyệt xoá việc');
@@ -539,7 +539,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(ve.han === gk.han && ve.hanChon === null, 'Về mặc định → han_chon NULL, hạn mặc định tính lại');
   }));
 
-  await checkAsync('TD-HEAD-CX · (chủ SP 21/11) Báo PH vi phạm: Head + CX chi nhánh HV theo dõi mặc định (head / cx) trong MỘT câu · trừ người theo luật · đổi vai / đổi TVV / đổi chi nhánh chuyển theo · tự bỏ không bị thêm lại · migrate hai lần không đổi', () => thu(async () => {
+  await checkAsync('TD-HEAD-CX · (chủ SP 21/11) Trao đổi với PH về vi phạm: Head + CX chi nhánh HV theo dõi mặc định (head / cx) trong MỘT câu · trừ người theo luật · đổi vai / đổi TVV / đổi chi nhánh chuyển theo · tự bỏ không bị thêm lại · migrate hai lần không đổi', () => thu(async () => {
     const { migratePrGiaoViec: mig } = await import('../migrate/prGiaoViec.ts');
     const cpId = mot(`SELECT id FROM branches WHERE code = 'CP'`).id as number;
     const headMb = nguoiVaiCuaChiNhanh(mbId, 'manager').filter((u: number) => mot('SELECT branch_id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.key = ? AND ur.status = ?', u, 'manager', 'active')?.branch_id === mbId);
@@ -575,7 +575,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     accounts.setRoles(P.admin, cx.userId, [{ role: 'cx', branches: ['MB'] }]);
     assert(co(cx.userId, 'cx'), 'CX lại → thêm lại');
     const head2 = taiKhoan('head2', 'manager');
-    assert(co(head2.userId, 'head'), 'Head mới tạo → theo dõi Báo PH vi phạm đang mở');
+    assert(co(head2.userId, 'head'), 'Head mới tạo → theo dõi Trao đổi với PH về vi phạm đang mở');
     const cxToan = taiKhoan('cxtoan', 'cx'); accounts.setRoles(P.admin, cxToan.userId, [{ role: 'cx', branches: [] }]);
     assert(co(cxToan.userId, 'cx'), 'CX toàn hệ thống cũng tính');
     /* Đổi chi nhánh em (MB → CP): Head / CX MB thôi, CX CP thêm, CX toàn hệ thống giữ. */
@@ -601,7 +601,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(JSON.stringify(theoDoi('bao_ph', id2)) === xong, 'việc đã xong: dòng theo dõi giữ nguyên');
   }));
 
-  await checkAsync('TD-HEAD-CX · tab Đang theo dõi của Head dài (≥ 30 việc Báo PH vi phạm): số câu không tăng theo số việc (≤ trần đường), số dòng ~ số việc', () => thu(async () => {
+  await checkAsync('TD-HEAD-CX · tab Đang theo dõi của Head dài (≥ 30 việc Trao đổi với PH về vi phạm): số câu không tăng theo số việc (≤ trần đường), số dòng ~ số việc', () => thu(async () => {
     const { soCauSql, soDongSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts');
     const { TRAN } = await import('./tocDoDuong.ts');
     const doTab = () => chayTrongRequest('GET', () => { const c = soCauSql(), d = soDongSql(); const r = gv.viecTheoDoi(ql); return { cau: soCauSql() - c, dong: soDongSql() - d, n: r.nhom.reduce((a: number, g: any) => a + g.mo.length, 0) }; });
@@ -700,7 +700,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
   const { migratePrTraLai } = await import('../migrate/prTraLai.ts');
   const { migratePrTuyen0 } = await import('../migrate/prTuyen0.ts');
   const { themCotPrVaiMoi } = await import('../migrate/prVaiMoi.ts');
-  await checkAsync('AU-2111 P0-01 (B1-01) · người giao mất vai ở chi nhánh → xem / sửa hạn / theo dõi / Hoàn tác / mô tả 403 và DB KHÔNG đổi (Báo PH · Phối hợp · đường riêng)', () => thu(async () => {
+  await checkAsync('AU-2111 P0-01 (B1-01) · người giao mất vai ở chi nhánh → xem / sửa hạn / theo dõi / Hoàn tác / mô tả 403 và DB KHÔNG đổi (Trao đổi với PH · Phối hợp · đường riêng)', () => thu(async () => {
     const sid = moiEm(); const id = baoPhViPham(sid); const phId = phoiHopViec(sid);
     const cxRoi = taiKhoan('cxroi', 'cx');
     giao(cxRoi, 'bao_ph', id, tvv2.userId);
@@ -717,9 +717,9 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const truoc = anh();
     const han = addDays(TODAY, 9);
     const ds: [string, () => unknown][] = [
-      ['xem Báo PH', () => gv.xemGiaoViec(roi, 'bao_ph', id)],
-      ['sửa hạn Báo PH (giao việc)', () => gv.suaHan(roi, 'bao_ph', id, { han, hanCu: null })],
-      ['sửa hạn Báo PH (đường riêng)', () => bp.suaHanBaoPh(roi, id, { han, hanCu: null })],
+      ['xem Trao đổi với PH', () => gv.xemGiaoViec(roi, 'bao_ph', id)],
+      ['sửa hạn Trao đổi với PH (giao việc)', () => gv.suaHan(roi, 'bao_ph', id, { han, hanCu: null })],
+      ['sửa hạn Trao đổi với PH (đường riêng)', () => bp.suaHanBaoPh(roi, id, { han, hanCu: null })],
       ['sửa hạn Phối hợp (giao việc)', () => gv.suaHan(roi, 'phoi_hop', phId, { han, hanCu: null })],
       ['sửa hạn Phối hợp (đường riêng)', () => ph.suaHanPhoiHop(roi, phId, { han, hanCu: null })],
       ['thêm theo dõi', () => gv.themTheoDoi(roi, 'bao_ph', id, { userIds: [tvv.userId] })],
@@ -996,7 +996,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
   const khan = (p: any, loai: string, id: number, bat: boolean) => gv.datKhan(p, loai, id, { khan: bat, khanCu: !bat });
   const gdcn = taiKhoan('gdcn', dk.VAI_GDCN);
 
-  await checkAsync('KHAN-1 · N58 Báo PH: Head / người giao / GĐCN bật-tắt, người nhận 403; dòng "Của tôi" + Đang theo dõi + panel mang cờ; tin khi bật, gỡ khi tắt; lịch sử; 409; id dùng lại', () => thu(async () => {
+  await checkAsync('KHAN-1 · N58 Trao đổi với PH: Head / người giao / GĐCN bật-tắt, người nhận 403; dòng "Của tôi" + Đang theo dõi + panel mang cờ; tin khi bật, gỡ khi tắt; lịch sử; 409; id dùng lại', () => thu(async () => {
     const sid = moiEm(); const id = baoPhViPham(sid);
     assert(await ma(() => khan(tvv, 'bao_ph', id, true)) === 403, 'người nhận theo luật (TVV) bật → 403');
     const k = khan(ql, 'bao_ph', id, true);

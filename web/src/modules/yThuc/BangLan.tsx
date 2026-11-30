@@ -136,7 +136,7 @@ function DsVp({ ds, homNay, moId, onMo, chiTiet }: { ds: VpDong[]; homNay: strin
 }
 
 /**
- * MỘT KHỐI LẦN. `hv` = ô Học viên (tab lớp); null ở tab HV. `gv` ② · `ph` ③ · `tiep` Bước tiếp. `duoi` = phần mở tại chỗ dưới khối (Báo PH đủ, thang).
+ * MỘT KHỐI LẦN. `hv` = ô Học viên (tab lớp); null ở tab HV. `gv` ② · `ph` ③ · `tiep` Bước tiếp. `duoi` = phần mở tại chỗ dưới khối (Trao đổi với PH đủ, thang).
  * Khung hẹp: thẻ — ② / ③ có nhãn, nút rộng cả thẻ.
  */
 export function KhoiLan({ id, hv, vp, gv, ph, tiep, nen, duoi, homNay, moVp, onMoVp, chiTietVp }: {
@@ -222,7 +222,7 @@ type ViecBaoPhXem = {
   lan: { ketQua: string; nhan: string; ngay: string; ghiChu: string | null; nguoi: string | null; luc: string }[];
   bo: { nhan: string | null; chu: string | null } | null;
 };
-/** "Xem đủ" Báo PH — mọi lần ghi của TVV (mới nhất trước). Gọi `GET /y-thuc/bao-ph/:id` CHỈ khi mở (máy chủ kiểm quyền xem em). */
+/** "Xem đủ" Trao đổi với PH — mọi lần ghi của TVV (mới nhất trước). Gọi `GET /y-thuc/bao-ph/:id` CHỈ khi mở (máy chủ kiểm quyền xem em). */
 export function BaoPhDu({ id, homNay, onSuaHan }: { id: number; homNay: string; onSuaHan?: () => void }) {
   const { data: v, error, reload } = useApi<ViecBaoPhXem>(`/y-thuc/bao-ph/${id}`, [id]);
   if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
@@ -231,7 +231,7 @@ export function BaoPhDu({ id, homNay, onSuaHan }: { id: number; homNay: string; 
   return (
     <div className="grid gap-2.5 rounded-[10px] border px-4 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>
       <div className="flex flex-wrap items-center gap-2.5">
-        <h4 className="m-0 text-[14px] font-bold text-slate-100">{t('Báo PH · lần {nhan}', { nhan: bacDu(dich(v.nhan)) })}</h4>
+        <h4 className="m-0 text-[14px] font-bold text-slate-100">{t('Trao đổi với PH · lần {nhan}', { nhan: bacDu(dich(v.nhan)) })}</h4>
         {v.trangThai === 'mo' && (() => {
           const chu = t('hạn {ngay}', { ngay: ngay(v.han, homNay) });
           const the = 'rounded-md px-2 text-xs font-semibold leading-[22px] text-slate-400 surface-2';
@@ -258,7 +258,7 @@ export function BaoPhDu({ id, homNay, onSuaHan }: { id: number; homNay: string; 
 export function TienTrinh({ buoc, nay }: { buoc: [ReactNode, ReactNode?][]; nay: number | null }) {
   const ten = [t('Vi phạm'), t('GVCN xử lý'), t('TVV báo PH')];
   /* 375 (mockup K8c / K8d): nhãn ngắn để cột nhãn không xuống ba dòng. */
-  const ngan = [t('Vi phạm'), t('GVCN'), t('Báo PH')];
+  const ngan = [t('Vi phạm'), t('GVCN'), t('Trao đổi với PH')];
   return (
     <ol aria-label={t('Tiến trình xử lý')} className="m-0 grid list-none overflow-hidden rounded-[10px] border p-0 sm:grid-cols-3" style={{ borderColor: 'var(--line)' }}>
       {buoc.map(([gt, ph], i) => (
@@ -278,9 +278,9 @@ export function TienTrinh({ buoc, nay }: { buoc: [ReactNode, ReactNode?][]; nay:
 }
 
 /**
- * NHẸ HƠN PR-6 (v23 khung-panel P1, thay `TienTrinh` ở panel Báo PH): MỘT dòng tóm, chỗ chính in đậm —
+ * NHẸ HƠN PR-6 (v23 khung-panel P1, thay `TienTrinh` ở panel Trao đổi với PH): MỘT dòng tóm, chỗ chính in đậm —
  * "**3 vi phạm** · 09/11/2026 – 18/11/2026 · GVCN **Đinh Thu Hằng** đã xử lý **REPORT 2** ngày 19/11/2026". Chờ Head duyệt: "đề xuất **REPORT 2** · chờ Head duyệt".
- * Trạng thái / hạn Báo PH đã ở đầu panel + khối Phụ trách · Hạn — không lặp.
+ * Trạng thái / hạn Trao đổi với PH đã ở đầu panel + khối Phụ trách · Hạn — không lặp.
  */
 export function TomLanXuLy({ ngayVp, gvcn, nhan, ngayXl, choHead }: {
   ngayVp: string[]; gvcn: string | null; nhan: string; ngayXl: string | null;

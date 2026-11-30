@@ -18,7 +18,7 @@ export async function runPrQtv2HanTests(t: { check: any; assert: any; assertThro
 
   check('QTV2-H-1 · bảng rỗng = bản gốc: hạn ra đúng giá trị cũ', () => thu(() => {
     conn.exec('DELETE FROM cau_hinh_phien_ban'); ch.xoaNhoHan();
-    assert(d.hanBaoPh('2026-09-14') === '2026-09-18', `Báo PH ${d.hanBaoPh('2026-09-14')}`);   // N2: lưu T2 14/09 → hết T6 18/09
+    assert(d.hanBaoPh('2026-09-14') === '2026-09-18', `Trao đổi với PH ${d.hanBaoPh('2026-09-14')}`);   // N2: lưu T2 14/09 → hết T6 18/09
     assert(d.mocLoTrinh('2026-09-21').hanChot === '2026-09-17', 'chốt lộ trình T5 tuần trước Final');
     assert(wk.defaultScoreDeadline('2026-09-14') === '2026-09-23' && d.hanChamMt0('2026-09-16') === '2026-09-23', 'chấm T4 tuần sau');
     assert(d.soNgayHanXacNhan({ sosLevel: 3 }) === 3 && d.soNgayHanXacNhan({ sosLevel: 1 }) === 5 && d.soNgayHanXacNhan({ sosLevel: 3, thuong: true }) === 5, 'xác nhận 5 / 3');
@@ -75,7 +75,7 @@ export async function runPrQtv2HanTests(t: { check: any; assert: any; assertThro
     assert(d.hanTai('xac_nhan_case', '2026-11-11').ngayGap === 3, 'thiếu trường không lấy gốc');
     assert(d.hanTai('xac_nhan_case', '2026-11-10T20:00:00.000Z').ngay === 6 && d.hanTai('xac_nhan_case', '2026-11-10T16:00:00.000Z').ngay === 5, 'mốc ISO UTC không đổi về ngày VN');
   }));
-  /* QTV2 việc để lại (PTA): Báo PH sinh TRƯỚC ngày đổi hạn mà hạn rơi SAU ngày đổi → vẫn theo bản lúc sinh (Tạm dừng / Quay lại tính đúng ngày sinh). */
+  /* QTV2 việc để lại (PTA): Trao đổi với PH sinh TRƯỚC ngày đổi hạn mà hạn rơi SAU ngày đổi → vẫn theo bản lúc sinh (Tạm dừng / Quay lại tính đúng ngày sinh). */
   check('QTV2-H-5 · hanBaoPhHieuLuc chọn bản LÚC SINH việc: việc sinh trước ngày đổi hạn (hạn sau ngày đổi) giữ N cũ khi tính Quay lại học', () => thu(() => {
     conn.exec('DELETE FROM cau_hinh_phien_ban'); ch.xoaNhoHan();
     const homNay = dm.nowNghiepVu().slice(0, 10);

@@ -50,12 +50,14 @@ export async function runPrTlNenTests(t: any) {
     const may = createApp().listen(0);
     const cong = (may.address() as any).port as number;
     const phien = new Map<number, string>();
+    let lanGoi = 0;
     const goi = async (userId: number, url: string, init: RequestInit = {}) => {
       if (!phien.has(userId)) {
         const s = await fetch(`http://127.0.0.1:${cong}/api/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId }) });
         phien.set(userId, (s.headers.get('set-cookie') ?? '').split(';')[0]);
       }
-      return fetch(`http://127.0.0.1:${cong}/api${url}`, { ...init, headers: { 'content-type': 'application/json', cookie: phien.get(userId)!, ...(init.headers ?? {}) } });
+      /* CP-HV-LOP: `x-lu-ghi` mới mỗi lần → không trúng bộ nhớ trang `/hoc-vien-lop` (các phép so ở đây cần bản tính thật). */
+      return fetch(`http://127.0.0.1:${cong}/api${url}`, { ...init, headers: { 'content-type': 'application/json', cookie: phien.get(userId)!, 'x-lu-ghi': `tlnen-${++lanGoi}`, ...(init.headers ?? {}) } });
     };
     try { await fn(goi); } finally { may.close(); }
   }

@@ -191,7 +191,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, ...do
   soHien: number;
   /** Đầu bên phải dải mục đầu (QL "Việc quản lý": Tất cả việc đã giao ›) — đầu mục "Việc được giao"; không có mục đó thì một dòng cuối danh sách. */
   dauPhai?: ReactNode;
-  /** UI-CV-TVV (P1): luật của tab (vd hạn Báo PH) — ⓘ ở dải mục đầu, không thành câu trên màn. */
+  /** UI-CV-TVV (P1): luật của tab (vd hạn Trao đổi với PH) — ⓘ ở dải mục đầu, không thành câu trên màn. */
   luat?: ReactNode;
 }) {
   const [them, setThem] = useState<Record<string, number>>({});
@@ -355,7 +355,7 @@ export const tenBoEm = (it: WorkItem) => tenViec(tenBoEmGoc(it));
 /** GD-1b (chủ SP lời 24, `04-thiet-ke.md` mục 14; mockup ⑤ B): MỌI dòng việc một dạng "Lớp · tên việc ngắn" — kể cả việc của một em (tên em là thẻ phụ). */
 const voiLop = (it: WorkItem, ten: string) => (it.classCode && !ten.split(' · ').includes(it.classCode) ? `${it.classCode} · ${ten}` : ten);
 /** U01 #15: tên việc máy chủ đã ghép "{thao tác} · {kỹ năng}" (`mywork.ts sauCham`) — web chỉ dịch. */
-/* GD-4d (lời 35, ⑤ H5): tên bậc trong tên việc VIẾT HOA, dạng tắt (dòng việc là nơi chật) — "Báo PH · REPORT 1", "WL 1". */
+/* GD-4d (lời 35, ⑤ H5): tên bậc trong tên việc VIẾT HOA, dạng tắt (dòng việc là nơi chật) — "Trao đổi với PH · REPORT 1", "WL 1". */
 export const tenViec = (vi: string) => bacNgan(vi.split(' · ').map((x) => dich(x)).join(' · '));
 /**
  * AUDIT-UI B4 (CV1, chủ SP 08/11): ở DANH SÁCH, tên dòng = đối tượng ("Nhập điểm Listening, Reading" → "Listening, Reading") — động từ đã ở tên mục và ở nút.
@@ -479,14 +479,14 @@ export const ghepChu = (parts: readonly (string | null | undefined | false)[]): 
 /** Dấu đứng trước tên GV (phần cuối) cho ô thông tin `chu`. */
 const dauGv = (chu: string) => (!chu ? '' : LA_MA_TUAN.test(chu) ? ' - ' : ' · ');
 
-/** Việc TVV theo từng em (Báo PH · Sau thi). */
+/** Việc TVV theo từng em (Trao đổi với PH · Sau thi). */
 const laViecTvvTheoEm = (it: WorkItem) => it.studentId !== null && !it.con?.length
   && (it.group === 'bao_ph_yt' || it.group === 'thi_that' || it.group === 'buoc_tiep');
 /* Việc Ý thức & Phối hợp / TVV sau Meeting: tên việc ngắn thay chữ máy chủ (chữ qua `t` lúc vẽ — đổi ngôn ngữ không tải lại mô-đun). */
 const LA_GON = new Set(['phoi_hop_sos', 'phoi_hop_tvv', 'yt_xu_ly', 'yt_thuc_hien', 'khai_bac', 'yt_tra_lai', /* LPB-2a: chữ dòng từ máy chủ, không lặp tên nhóm */ 'nhan_tin']);
 
 /** Đoạn đầu tên việc là ĐỘNG TỪ ("Thêm PA học thuật", "Xác nhận Case", "Nhập điểm …") — tên nhóm đã nói; ở nhóm gộp nhiều loại thì ghi lại bản ngắn ở đầu chi tiết. */
-const DONG_TU_DAU = /^(Thêm PA(?: học thuật)?|Xác nhận PA|Chọn PA|Xác nhận Case|Mô tả Case|Ghi kết quả PA|Ghi Mini Test|Nhập điểm|Viết Báo cáo PH|Xử lý vi phạm|Bàn giao|Báo PH kết quả Test|Báo PH|Chốt lộ trình|Bổ sung hồ sơ thiếu)(?: |$)/;
+const DONG_TU_DAU = /^(Thêm PA(?: học thuật)?|Xác nhận PA|Chọn PA|Xác nhận Case|Mô tả Case|Ghi kết quả PA|Ghi Mini Test|Nhập điểm|Viết Báo cáo PH|Xử lý vi phạm|Bàn giao|Trao đổi với PH về kết quả Test|Trao đổi với PH|Chốt lộ trình|Bổ sung hồ sơ thiếu)(?: |$)/;
 const tenLoaiNgan = (it: WorkItem) => {
   const tg = ({ yt_xu_ly: t('Xử lý vi phạm'), yt_thuc_hien: t('Đã thực hiện'), khai_bac: t('Xác nhận cấp bậc'), yt_tra_lai: t('Vi phạm bị trả lại') } as Record<string, string>)[it.group];
   return tg ?? dich(it.tieuDe.split(' · ')[0]).replace(t('Thêm PA học thuật'), t('Thêm PA')).replace(t('Ghi Mini Test'), 'Mini Test');
@@ -512,7 +512,7 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   if (it.group === 'bo_sung_ho_so') return it.reason ? [t('Thiếu: {x}', { x: it.reason.split(' · ').map((m) => dich(m.replace(/ \d+$/, ''))).join(', ') })] : [];   // reason "Email 1 · Target 1" → "Thiếu: Email, Target"
   /* G4-18: dòng vừa xong không ghi tiến độ cũ (bàn giao, việc cả lớp). */
   const boNgucCanh = daXong && (it.group === 'ban_giao' || it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra');
-  const lead = ghiLoai ? tenLoaiNgan(it).replace(/^Báo PH\s*/, '').replace(/^./, (c) => c.toUpperCase()) : '';
+  const lead = ghiLoai ? tenLoaiNgan(it).replace(/^Trao đổi với PH\s*/, '').replace(/^./, (c) => c.toUpperCase()) : '';
   if (boNgucCanh) return lead ? [lead] : [];
   /* Xử lý vi phạm (cha · con · lẻ): số vi phạm + bậc kế tiếp của chính dòng; cha = tổng số vi phạm của các em. */
   if (it.group === 'yt_xu_ly') {
@@ -531,7 +531,7 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   const hang = [lead, ...tenCon, ...monCon, ctx]
     .flatMap((x) => (x ? x.split(' · ').map((y) => bo(dich(y))) : []))
     .filter((x) => !laThe(x) && !/^SOS \d/.test(x) && x !== it.studentName && x !== t('Công việc quản lý') && x !== t('Ý thức') && !deMuc.includes(x));
-  /* LPB-2b (mockup v28 L2a / L2c): Báo PH · Chuyển lớp — dòng gộp ghi "vào {tuần}" (chỉ khi cả lô cùng một tuần); dòng em ghi hướng · lớp mới ("Lên MB ELE 02"). */
+  /* LPB-2b (mockup v28 L2a / L2c): Trao đổi với PH · Chuyển lớp — dòng gộp ghi "vào {tuần}" (chỉ khi cả lô cùng một tuần); dòng em ghi hướng · lớp mới ("Lên MB ELE 02"). */
   const sau: string[] = [];
   if (it.group === 'bao_ph_yt') {
     const vao = [...new Set((it.con ?? [it]).map((c) => c.nhomChuyenLop?.vao ?? null))];

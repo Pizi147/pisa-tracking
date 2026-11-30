@@ -48,7 +48,7 @@ export async function runPrOv11fTests(t: YThucTestKit) {
     if (pa) assert(/loai=ghi_ket_qua_pa/.test(pa.den ?? ''), pa.den);
   }));
 
-  check('OV11f-3 · chuông Cần làm chỉ việc còn mở: tín hiệu đã vào Case → Để biết, mở đúng Case; Báo PH kết quả Test có đường tới tab Phối hợp', () => thu(() => {
+  check('OV11f-3 · chuông Cần làm chỉ việc còn mở: tín hiệu đã vào Case → Để biết, mở đúng Case; Trao đổi với PH về kết quả Test có đường tới tab Phối hợp', () => thu(() => {
     const gv = P.coreTeacher;
     const ds = thongBao.thongBaoCua(gv.userId) as any[];
     const tin = ds.filter((n) => n.entity_type === 'case_signal');
@@ -58,8 +58,8 @@ export async function runPrOv11fTests(t: YThucTestKit) {
       if (st.status !== 'pending') assert(n.con_viec === 0 && d.nhomThongBao(n) === 'de-biet', `tín hiệu ${n.entity_id} (${st.status}) còn ở Cần làm`);
       if (st.case_id) assert(new RegExp(`case=${st.case_id}`).test(d.duongThongBao(n) ?? ''), `tín hiệu ${n.entity_id} không mở Case ${st.case_id}: ${d.duongThongBao(n)}`);
     }
-    /* BAOPH-0 (N72 ⑤, thay N6): Báo PH kết quả Test là việc TVV — GVCN không còn chuông "nhờ TVV" (chuông TVV đọc từ /my-work như mọi việc Báo PH). */
-    assert(!ds.some((n) => n.kind === 'phoi_hop' && /Báo PH kết quả Test/.test(n.title ?? '')), 'GVCN còn chuông Báo PH kết quả Test');
+    /* BAOPH-0 (N72 ⑤, thay N6): Trao đổi với PH về kết quả Test là việc TVV — GVCN không còn chuông "nhờ TVV" (chuông TVV đọc từ /my-work như mọi việc Trao đổi với PH). */
+    assert(!ds.some((n) => n.kind === 'phoi_hop' && /Trao đổi với PH về kết quả Test/.test(n.title ?? '')), 'GVCN còn chuông Trao đổi với PH về kết quả Test');
   }));
 
   check('OV11f-4 · SOS khung Fast Track chỉ tính lượt của lộ trình FT đang chạy — HV vừa lên FT (Final lớp thường cũ) không vào', () => thu(() => {

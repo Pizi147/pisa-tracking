@@ -38,7 +38,7 @@ export type CoordAction = {
   hanMacDinh?: string | null; hanChon?: string | null;
   /** CAU-HINH-CASE-SOS: ghi chú tối thiểu theo bản chụp của việc (máy chủ tính). */
   toiThieuGhiChu?: number;
-  /** Báo PH kết quả Test (PR-LT2a): bốn nội dung GVCN chuyển cho TVV — null với việc khác. */
+  /** Trao đổi với PH về kết quả Test (PR-LT2a): bốn nội dung GVCN chuyển cho TVV — null với việc khác. */
   noiDung?: string[] | null;
   /** PR-PHH: việc đã xong mà chưa lưu bản chụp (xác nhận trước PR-PHH) — `noiDung` là nội dung hiện tại. */
   noiDungLaHienTai?: boolean;
@@ -289,7 +289,7 @@ function ActionRow({ a, canAct, onChanged }: { a: CoordAction; canAct: boolean; 
   );
 }
 
-/** Xác nhận đã xong — OV-7a: cùng form để Sửa việc đã xong (điền sẵn ngày / người / ghi chú; lưu lại thì Báo PH chụp lại nội dung). */
+/** Xác nhận đã xong — OV-7a: cùng form để Sửa việc đã xong (điền sẵn ngày / người / ghi chú; lưu lại thì Trao đổi với PH chụp lại nội dung). */
 function ConfirmCoordinationForm({ a, onClose, onChanged }: {
   a: CoordAction; onClose: () => void; onChanged?: () => void;
 }) {

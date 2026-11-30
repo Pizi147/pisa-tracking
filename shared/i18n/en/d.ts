@@ -770,7 +770,7 @@ const EN_D_LOI = {
   'Ngày hạn không hợp lệ.': 'Invalid deadline.',
   'Hạn vừa được người khác sửa — mở lại việc để xem hạn mới.': 'Someone else just changed the deadline — reopen the task to see it.',
   'Chỉ TVV, GVCN lớp HV đang học hoặc Head sửa được hạn báo phụ huynh.': 'Only the consultant, the homeroom teacher of the current class or a Head can change this parent-contact deadline.',
-  'Việc Báo PH đã kết thúc — không sửa hạn.': 'This parent-contact task is closed — its deadline cannot be changed.',
+  'Việc Trao đổi với PH đã kết thúc — không sửa hạn.': 'This parent-contact task is closed — its deadline cannot be changed.',
   'Cần chọn ngày thực hiện.': 'Pick the date done.',
   'Ngày thực hiện không hợp lệ.': 'Invalid date done.',
   'Ngày thực hiện không được ở tương lai.': 'The date done cannot be in the future.',

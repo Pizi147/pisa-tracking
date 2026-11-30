@@ -1,9 +1,9 @@
 /** UI-TONG-QUAN (V5 Tổng quan theo vai — phương án B). */
 export const EN_UI_TONG_QUAN = {
-  'Báo PH đúng hạn · {dung}/{tong} việc · xong trễ {tre}': 'Parent call on time · {dung}/{tong} tasks · done late {tre}',
+  'Trao đổi với PH đúng hạn · {dung}/{tong} việc · xong trễ {tre}': 'Parent call on time · {dung}/{tong} tasks · done late {tre}',
   'Xong trễ': 'Done late',
   'Chưa báo': 'Not called',
-  "Báo PH đúng hạn": "Parent call on time",
+  "Trao đổi với PH đúng hạn": "Parent call on time",
   "Báo cáo HV": "Student report",
   "Case chưa chốt PA · {lop}": "Cases without plan · {lop}",
   "Case có PA": "Cases with plan",
@@ -36,7 +36,7 @@ export const EN_UI_TONG_QUAN = {
   "Theo chi nhánh": "By branch",
   "Thi tháng này · {lop}": "Exam this month · {lop}",
   "Tiến bộ": "Progress",
-  "Việc Báo PH đã báo trước hạn / việc Báo PH phát sinh trong kỳ.": "Parent calls done by the deadline / parent-call tasks raised in the period.",
+  "Việc Trao đổi với PH đã báo trước hạn / việc Trao đổi với PH phát sinh trong kỳ.": "Parent calls done by the deadline / parent-call tasks raised in the period.",
   "chưa PA": "without plan",
   "chưa việc nào phát sinh trong kỳ": "no tasks raised in the period",
   "chỉ Fast Track": "Fast Track only",

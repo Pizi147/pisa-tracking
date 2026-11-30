@@ -1,8 +1,8 @@
 /**
  * Hướng dẫn TƯ VẤN VIÊN — HD-V2 (c), HD-V3-C (13/11). Đặc tả `docs/superpowers/specs/2026-11-05-huong-dan-v2/de-xuat.md`; mockup `thiet-ke/v14/huong-dan.html`.
  * Đối chiếu từng việc / màn / panel với mã main ở `docs/superpowers/specs/2026-11-13-huong-dan-v3/doi-chieu-tvv-cx.md` (SAI / CŨ / THIẾU → sửa ở đây).
- * Sự thật mã (kiểm 13/11): TVV có Công việc CHỈ việc của mình — một tab, bốn nhóm (Báo PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ); Test: CHỈ XEM Lịch Test tuần (22/11);
- * Case, điểm, Ý thức, Phối hợp SOS chỉ xem (ngoại lệ: ghi kết quả Báo PH); sửa thông tin / Target / Tạm dừng / thi thật / Lộ trình đang học / Môn học;
+ * Sự thật mã (kiểm 13/11): TVV có Công việc CHỈ việc của mình — một tab, bốn nhóm (Trao đổi với PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ); Test: CHỈ XEM Lịch Test tuần (22/11);
+ * Case, điểm, Ý thức, Phối hợp SOS chỉ xem (ngoại lệ: ghi kết quả Trao đổi với PH); sửa thông tin / Target / Tạm dừng / thi thật / Lộ trình đang học / Môn học;
  * ở Hồ sơ HV các việc là NÚT trên đầu hồ sơ (không phải ⋯ — `vaiXemHocVien`). `lam` là MỘT nguồn (xem `ql.ts`). CX dùng lại phần lớn tệp này
  * (`cx.ts`, N52: CX làm thay phía TVV, không có việc của mình), Head tutor lấy Hồ sơ cá nhân (`headTutor.ts`).
  */
@@ -23,7 +23,7 @@ export const VIEC_TVV: ViecHd[] = [
   {
     id: 'xem-viec', ten: 'Xem việc của bạn', nhom: 'khac',
     loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV, chi: { hd: 'nav-cong-viec', chu: 'Bấm <b>Công việc</b> — mọi việc của bạn ở đây.' } },
-    buoc: ['Mở <b>Công việc</b>: <b>Báo PH</b> · <b>Sau thi</b> · <b>Bổ sung hồ sơ</b>; nhóm trống ẩn.',
+    buoc: ['Mở <b>Công việc</b>: <b>Trao đổi với PH</b> · <b>Sau thi</b> · <b>Bổ sung hồ sơ</b>; nhóm trống ẩn.',
       'Bấm dòng HV: panel mở bên phải, xong không rời trang. Lọc: <b>Mọi hạn</b> · <b>Quá hạn</b> · <b>Hôm nay</b>.',
       'Chuông cạnh <b>?</b>: số = việc quá hạn + hôm nay; khối <b>Việc cần làm</b> mở thẳng đúng loại việc.'],
     tuKhac: ['việc', 'todo', 'tasks', 'chuông', 'thông báo', 'bell'],
@@ -32,16 +32,16 @@ export const VIEC_TVV: ViecHd[] = [
     id: 'xem-thi-thang', ten: 'Xem HV thi tháng này', nhom: 'hv',
     loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV },
     loiTat: ['hoc-vien'], cung: 'mở cùng danh sách.',
-    buoc: ['Dải số đầu <b>Công việc</b>: <b>Việc</b> · <b>Báo PH đúng hạn</b> · <b>Thi tháng này ›</b> · <b>Chờ KQ ›</b> · <b>Chưa chốt bước tiếp ›</b>.',
-      'Bấm số: <b>Báo PH đúng hạn</b> mở panel tại trang; ba số HV mở <b>Học viên & Lớp</b> đúng nhóm HV. Khung <b>HV của tôi</b> bên phải ghi tình trạng từng HV.'],
+    buoc: ['Dải số đầu <b>Công việc</b>: <b>Việc</b> · <b>Trao đổi với PH đúng hạn</b> · <b>Thi tháng này ›</b> · <b>Chờ KQ ›</b> · <b>Chưa chốt bước tiếp ›</b>.',
+      'Bấm số: <b>Trao đổi với PH đúng hạn</b> mở panel tại trang; ba số HV mở <b>Học viên & Lớp</b> đúng nhóm HV. Khung <b>HV của tôi</b> bên phải ghi tình trạng từng HV.'],
     tuKhac: ['sắp thi', 'ngày thi', 'exam month', 'thi', 'chờ kết quả'],
   },
   {
-    /* HD3-3: một thẻ cho dòng "Báo PH" (vi phạm · báo lại sau thu hồi · tình hình học tập — cùng panel, nút, hạn). Sửa câu cũ "có việc ngay kể cả khi Chờ QL
+    /* HD3-3: một thẻ cho dòng "Trao đổi với PH" (vi phạm · báo lại sau thu hồi · tình hình học tập — cùng panel, nút, hạn). Sửa câu cũ "có việc ngay kể cả khi Chờ QL
        duyệt": chỉ Nâng 1 bậc có việc ngay, cách khác khi QL duyệt / máy chốt (`xuLy.ts:206, 1086`). */
-    id: 'bao-ph', ten: 'Báo PH', nhom: 'hv', tab: 'bao-ph', viecWeb: ['bao_ph_yt'],
+    id: 'bao-ph', ten: 'Trao đổi với PH', nhom: 'hv', tab: 'bao-ph', viecWeb: ['bao_ph_yt'],
     tep: ['web/src/modules/congViec/PanelBaoPhTvv.tsx', 'web/src/ui/DongHan.tsx', 'server/src/worklist/mywork.ts', 'server/src/yThuc/baoPhTvv.ts'],
-    loiChinh: { man: 'cong-viec', chu: 'Công việc › Báo PH', duong: CV, chi: { hd: ['p-bao-ph-kq', 'cv-dong'], duong: CV, chu: 'Chọn <b>Kết quả</b> trong panel Báo PH (mở bằng dòng ở nhóm <b>Báo PH</b>).' } },
+    loiChinh: { man: 'cong-viec', chu: 'Công việc › Trao đổi với PH', duong: CV, chi: { hd: ['p-bao-ph-kq', 'cv-dong'], duong: CV, chu: 'Chọn <b>Kết quả</b> trong panel Trao đổi với PH (mở bằng dòng ở nhóm <b>Trao đổi với PH</b>).' } },
     loiTat: ['p-bao-ph'], cung: 'mở cùng panel.',
     khiCo: 'GVCN xử lý vi phạm, thu hồi cần báo lại, hoặc GV báo tình hình.',
     buoc: ['Gọi số phụ huynh trong panel.', 'Chọn <b>Đã báo PH</b> hoặc <b>Chưa liên hệ được</b>, gõ <b>Nội dung</b>.', 'Bấm <b>Lưu · việc tiếp ›</b>.'],
@@ -53,9 +53,9 @@ export const VIEC_TVV: ViecHd[] = [
     tuKhac: ['báo phụ huynh', 'phụ huynh', 'gọi', 'vi phạm', 'ý thức', 'tình hình', 'parent', 'call', 'thu hồi'],
   },
   {
-    id: 'bao-ph-meeting', ten: 'Báo PH · Meeting CX/GĐCN', nhom: 'hv', tab: 'bao-ph', viecWeb: ['phoi_hop_tvv'],
+    id: 'bao-ph-meeting', ten: 'Trao đổi với PH · Meeting CX/GĐCN', nhom: 'hv', tab: 'bao-ph', viecWeb: ['phoi_hop_tvv'],
     tep: ['web/src/modules/yThuc/BangPhoiHop.tsx', 'server/src/worklist/mywork.ts', 'server/src/yThuc/baoPhTvv.ts'],
-    loiChinh: { man: 'cong-viec', chu: 'Công việc › Báo PH', duong: CV, chi: { hd: 'cv-dong', duong: CV, chu: 'Dòng <b>Báo PH · Meeting CX/GĐCN</b> ở nhóm <b>Báo PH</b>.' } },
+    loiChinh: { man: 'cong-viec', chu: 'Công việc › Trao đổi với PH', duong: CV, chi: { hd: 'cv-dong', duong: CV, chu: 'Dòng <b>Trao đổi với PH · Meeting CX/GĐCN</b> ở nhóm <b>Trao đổi với PH</b>.' } },
     loiTat: ['p-phoi-hop'], cung: 'mở cùng bảng.',
     khiCo: 'GVCN xác nhận Meeting CX/GĐCN của HV sau lượt Mock có SOS.',
     buoc: ['Bấm <b>Ghi KQ</b> ở dòng.', 'Ở HV chờ bạn: <b>Ghi kết quả</b>, chọn <b>Đã báo PH</b> hoặc <b>Chưa liên hệ được</b>, gõ <b>Nội dung</b>.', 'Bấm <b>Lưu</b>.'],
@@ -69,7 +69,7 @@ export const VIEC_TVV: ViecHd[] = [
   {
     /* GV-1 (N58, B2): hai phần Meeting CX / GĐCN — BPXL xếp lịch, CX ghi kết quả; TVV xếp khi chi nhánh chưa có BPXL, nhập hộ CX. */
     id: 'meeting-phan', ten: 'Xếp lịch họp, Kết quả meeting', nhom: 'hv', tab: 'bao-ph', viecWeb: ['meeting_xep_lich', 'meeting_ket_qua'],
-    loiChinh: { man: 'cong-viec', chu: 'Công việc › Báo PH', duong: CV },
+    loiChinh: { man: 'cong-viec', chu: 'Công việc › Trao đổi với PH', duong: CV },
     loiTat: ['p-phoi-hop'], cung: 'mở cùng bảng.',
     khiCo: 'GVCN xác nhận Meeting CX/GĐCN của HV sau lượt Mock có SOS.',
     buoc: ['Bấm <b>Hoàn thành</b> ở dòng <b>Xếp lịch họp</b> (ghi ngày giờ họp nếu muốn).', 'Ở <b>Kết quả meeting</b>: ghi kết quả rồi bấm <b>Hoàn thành</b>; TVV cũng ghi được.'],
@@ -79,29 +79,29 @@ export const VIEC_TVV: ViecHd[] = [
     tuKhac: ['meeting', 'xếp lịch họp', 'kết quả meeting', 'bpxl', 'cx', 'họp'],
   },
   {
-    id: 'han-bao-ph', ten: 'Sửa hạn, bỏ việc Báo PH', nhom: 'hv',
-    loiChinh: { man: 'cong-viec', chu: 'Công việc › Báo PH', duong: CV },
+    id: 'han-bao-ph', ten: 'Sửa hạn, bỏ việc Trao đổi với PH', nhom: 'hv',
+    loiChinh: { man: 'cong-viec', chu: 'Công việc › Trao đổi với PH', duong: CV },
     loiTat: ['p-bao-ph'], cung: 'mở cùng panel.',
-    buoc: ['Trong panel Báo PH vi phạm, bấm <b>Sửa hạn</b> › chọn <b>Hạn mới</b> › <b>Lưu hạn</b>; <b>Về mặc định</b> được, không trần, không xin duyệt.',
+    buoc: ['Trong panel Trao đổi với PH về vi phạm, bấm <b>Sửa hạn</b> › chọn <b>Hạn mới</b> › <b>Lưu hạn</b>; <b>Về mặc định</b> được, không trần, không xin duyệt.',
       'Không cần báo nữa: <b>Thao tác phụ</b> › <b>Bỏ việc…</b>, chọn lý do; <b>Hoàn tác</b> hoặc <b>Khôi phục</b> được.'],
     tuKhac: ['hạn', 'gia hạn', 'bỏ việc', 'deadline', 'extend'],
   },
   {
     /* A3-14 (N61): TVV / CX / Head trả lại; GV nhận việc "Vi phạm bị trả lại". */
     id: 'tra-lai-vi-pham', ten: 'Trả lại vi phạm', nhom: 'hv', tab: 'bao-ph',
-    loiChinh: { man: 'cong-viec', chu: 'Công việc › Báo PH', duong: CV },
+    loiChinh: { man: 'cong-viec', chu: 'Công việc › Trao đổi với PH', duong: CV },
     khiCo: 'Vi phạm GVCN ghi chưa đúng, HV chưa thể báo PH.',
-    buoc: ['Ở panel Báo PH vi phạm, bấm <b>Trả lại</b> ở vi phạm đó (cả lần xử lý: <b>Thao tác phụ</b> › <b>Trả lại cả lần xử lý</b>), gõ <b>Lý do trả lại</b>.',
+    buoc: ['Ở panel Trao đổi với PH về vi phạm, bấm <b>Trả lại</b> ở vi phạm đó (cả lần xử lý: <b>Thao tác phụ</b> › <b>Trả lại cả lần xử lý</b>), gõ <b>Lý do trả lại</b>.',
       'Lấy lại: <b>Rút</b>; bấm nhầm: <b>Hoàn tác</b>.'],
-    xong: 'GV nhận việc Vi phạm bị trả lại; hạn Báo PH tạm dừng.',
-    khongDuoc: ['Báo PH đã xong thì không trả lại.'],
+    xong: 'GV nhận việc Vi phạm bị trả lại; hạn Trao đổi với PH tạm dừng.',
+    khongDuoc: ['Trao đổi với PH đã xong thì không trả lại.'],
     tuKhac: ['trả lại', 'vi phạm', 'rút', 'return', 'violation', 'withdraw'],
   },
   {
     id: 'doi-nguoi-han', ten: 'Đổi người, hạn, theo dõi', nhom: 'hv',
     loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV },
     cung: 'mở cùng panel.',
-    khiCo: 'Việc Báo PH, Meeting, Hỏi tình hình cần người khác làm, hoặc đổi hạn.',
+    khiCo: 'Việc Trao đổi với PH, Meeting, Hỏi tình hình cần người khác làm, hoặc đổi hạn.',
     buoc: ['Đầu panel việc, ở <b>Phụ trách</b> bấm <b>Đổi</b>, chọn người có tài khoản ở chi nhánh → <b>Giao</b>; <b>Về mặc định</b> trả lại người theo luật.',
       'Ở <b>Hạn</b> đặt hạn mới; ở <b>Theo dõi</b> bấm <b>+</b> thêm người, ✕ bỏ người.'],
     xong: 'Người nhận làm đúng việc đó; mọi thay đổi có Lịch sử.',
@@ -149,7 +149,7 @@ export const VIEC_TVV: ViecHd[] = [
     loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › Case & phương án' },
     loiTat: ['hoc-vien', 'p-case'], cung: 'mở cùng Case.',
     buoc: ['Mở hồ sơ HV, tab <b>Học thuật</b>, bấm ô kỹ năng.', 'Khối <b>Case & phương án</b>: bấm Case để xem — chỉ xem, GV và Head ghi.',
-      'Cần gọi PH: nút gọi trong panel <b>Báo PH</b>, hoặc ở panel một HV (khối <b>Phụ huynh</b> › <b>Gọi</b>).'],
+      'Cần gọi PH: nút gọi trong panel <b>Trao đổi với PH</b>, hoặc ở panel một HV (khối <b>Phụ huynh</b> › <b>Gọi</b>).'],
     tuKhac: ['Case', 'phương án', 'sos', 'phụ huynh', 'gọi'],
   },
   {
@@ -358,7 +358,7 @@ const MAN_HUONG_DAN: ManHd = {
 const TINH_HUONG_TVV: TinhHuongHd[] = [
   {
     id: 'em-chua-co-tvv', ten: 'HV chưa có TVV / đổi TVV',
-    may: ['HV chưa có TVV: Head chi nhánh giữ việc của TVV; Báo PH sau Meeting về GVCN lớp HV.', 'Đổi TVV: việc đang mở sang TVV mới, hạn giữ nguyên.'],
+    may: ['HV chưa có TVV: Head chi nhánh giữ việc của TVV; Trao đổi với PH sau Meeting về GVCN lớp HV.', 'Đổi TVV: việc đang mở sang TVV mới, hạn giữ nguyên.'],
     ban: 'Gán TVV ở <b>Sửa thông tin</b> của HV.',
     tuKhac: ['chưa có tvv', 'đổi tvv', 'gán tvv'],
   },
@@ -377,7 +377,7 @@ const TINH_HUONG_TVV: TinhHuongHd[] = [
   },
   {
     id: 'em-tam-dung', ten: 'HV tạm dừng / kết thúc học', the: 'tam-dung',
-    may: ['HV vào Lưu trữ: Báo PH ẩn, hạn dừng; Bổ sung hồ sơ hết.', 'Vẫn còn: Cập nhật kết quả thi thật, và Chọn bước tiếp khi HV tạm dừng.'],
+    may: ['HV vào Lưu trữ: Trao đổi với PH ẩn, hạn dừng; Bổ sung hồ sơ hết.', 'Vẫn còn: Cập nhật kết quả thi thật, và Chọn bước tiếp khi HV tạm dừng.'],
     ban: 'Hồ sơ HV: <b>Tạm dừng / Kết thúc học</b>; HV quay lại: <b>Quay lại học</b>.',
     ai: ['HV đã kết thúc học thì Head mở lại.'],
     tuKhac: ['tạm dừng', 'nghỉ học', 'thôi học', 'pause'],
@@ -385,26 +385,26 @@ const TINH_HUONG_TVV: TinhHuongHd[] = [
   {
     id: 'viec-qua-han', ten: 'Việc quá hạn',
     may: ['Dòng việc đỏ, lên đầu mục; vẫn làm được; không có thẻ Báo Head.'],
-    ban: 'Mở dòng làm như thường; Báo PH: <b>Sửa hạn</b>; Bước tiếp: <b>Gia hạn</b>.',
+    ban: 'Mở dòng làm như thường; Trao đổi với PH: <b>Sửa hạn</b>; Bước tiếp: <b>Gia hạn</b>.',
     ai: ['Head thấy việc quá hạn ở Công việc.'],
     tuKhac: ['quá hạn', 'trễ', 'overdue'],
   },
   {
     id: 'khong-thay-nut', ten: 'Không thấy nút / không có quyền',
-    may: ['Danh sách chỉ có việc bạn giữ; việc của TVV khác cùng chi nhánh sửa được từ hồ sơ HV.', 'Case, điểm, Ý thức, Phối hợp SOS: bạn chỉ xem, trừ ghi Báo PH.'],
+    may: ['Danh sách chỉ có việc bạn giữ; việc của TVV khác cùng chi nhánh sửa được từ hồ sơ HV.', 'Case, điểm, Ý thức, Phối hợp SOS: bạn chỉ xem, trừ ghi Trao đổi với PH.'],
     ban: 'Không phải việc của bạn thì nhờ đúng người.',
     ai: ['Chuyển lớp, lịch Test: Head; điểm, Case: GV; vi phạm, Phối hợp: GVCN.'],
     tuKhac: ['quyền', 'không thấy', 'permission'],
   },
   {
     id: 'luu-loi', ten: 'Không lưu được, mất mạng',
-    may: ['Chân panel báo không lưu được, chữ đang gõ vẫn giữ.', 'Báo PH bấm lưu lại không ghi đôi.'],
+    may: ['Chân panel báo không lưu được, chữ đang gõ vẫn giữ.', 'Trao đổi với PH bấm lưu lại không ghi đôi.'],
     ban: 'Bấm <b>Thử lại</b>; đừng đóng trình duyệt khi còn chưa lưu.',
     tuKhac: ['lỗi', 'mất mạng', 'không lưu', 'offline'],
   },
   {
     id: 'xu-ly-thu-hoi', ten: 'GVCN thu hồi / Head từ chối xử lý', the: 'bao-ph',
-    may: ['Việc chưa báo thành Đã bỏ, kèm lý do; việc đã báo giữ nguyên, bạn nhận tin.', 'Thu hồi có nhờ báo lại → việc mới Báo PH đã thu hồi.'],
+    may: ['Việc chưa báo thành Đã bỏ, kèm lý do; việc đã báo giữ nguyên, bạn nhận tin.', 'Thu hồi có nhờ báo lại → việc mới Trao đổi với PH đã thu hồi.'],
     ban: 'Việc đã bỏ không cần làm; báo lại khi có việc mới.',
     tuKhac: ['thu hồi', 'từ chối', 'đã bỏ', 'revoke'],
   },
@@ -444,7 +444,7 @@ export const manPanelTvvCx = (cx: boolean): ManHd[] => [
   },
   ...chiTvvMan(cx, [
     {
-      id: 'p-bao-ph', ten: 'Báo PH vi phạm đang mở', duong: [], panel: 'bao-ph', the: 'bao-ph',
+      id: 'p-bao-ph', ten: 'Trao đổi với PH về vi phạm đang mở', duong: [], panel: 'bao-ph', the: 'bao-ph',
       dangO: { cau: 'Một lần xử lý vi phạm của một HV cần bạn báo PH.' },
       khongLam: [KHONG_VI_PHAM],
       muc: [{ id: 'pbp-ghi', viec: 'bao-ph', ten: 'Ghi kết quả báo PH', buoc: ['Chọn <b>Kết quả</b>, <b>Ngày</b>, gõ <b>Nội dung</b> (bắt buộc).', '<b>Lưu · việc tiếp ›</b>; <b>Chưa liên hệ được</b>: việc vẫn mở, giữ hạn.'] },
@@ -454,7 +454,7 @@ export const manPanelTvvCx = (cx: boolean): ManHd[] => [
       id: 'p-phoi-hop', ten: 'Phối hợp SOS đang mở', duong: [], panel: 'phoi-hop-sos', the: 'bao-ph-meeting',
       dangO: { cau: 'Bảng Phối hợp SOS của một lớp: bạn chỉ ghi kết quả báo PH sau meeting CX/GĐCN.' },
       khongLam: [{ ten: 'Thêm việc, đánh dấu đã làm, xác nhận meeting', cua: 'việc của GVCN' }],
-      muc: [{ id: 'pph-ghi', viec: 'bao-ph-meeting', ten: 'Ghi kết quả báo PH', buoc: ['Cột <b>Báo PH · kết quả</b>: <b>Ghi kết quả</b> ở HV chờ bạn.', 'Chọn <b>Đã báo PH</b> / <b>Chưa liên hệ được</b>, <b>Ngày</b>, <b>Nội dung</b>; <b>Lưu</b>.'] }],
+      muc: [{ id: 'pph-ghi', viec: 'bao-ph-meeting', ten: 'Ghi kết quả báo PH', buoc: ['Cột <b>Trao đổi với PH · kết quả</b>: <b>Ghi kết quả</b> ở HV chờ bạn.', 'Chọn <b>Đã báo PH</b> / <b>Chưa liên hệ được</b>, <b>Ngày</b>, <b>Nội dung</b>; <b>Lưu</b>.'] }],
     },
   ]),
   {
@@ -506,7 +506,7 @@ export const LUAT_TVV: MucHd[] = [
   { id: 'tvv-luat-target', ten: 'Đổi Target', buoc: ['TVV, CX, Head sửa thẳng; <b>Lý do đổi Target</b> bắt buộc.', 'Target mới tính từ hôm nay; kỳ vọng các lượt đã làm bài giữ nguyên.'] },
   { id: 'tvv-luat-tam-dung', ten: 'Tạm dừng', buoc: ['HV Tạm dừng: mọi hạn của HV dừng, việc ẩn, không quá hạn.', 'Bấm nhầm: <b>Hoàn tác</b> ngay trên thông báo.'] },
   { id: 'tvv-luat-thi-that', ten: 'Kết quả thi thật', buoc: ['Nhập được cả khi HV đã Lưu trữ.', 'Có kết quả → việc <b>Chọn bước tiếp</b>; Head hoặc TVV chọn. Hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả (hoặc từ ngày thi nếu muộn hơn), <b>Gia hạn</b> được.'] },
-  { id: 'tvv-luat-bao-ph', ten: 'Báo PH vi phạm', buoc: ['GVCN lưu xử lý Nâng 1 bậc là có việc ngay cho TVV của HV; cách khác có việc khi Head duyệt hoặc máy chốt; hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.',
+  { id: 'tvv-luat-bao-ph', ten: 'Trao đổi với PH về vi phạm', buoc: ['GVCN lưu xử lý Nâng 1 bậc là có việc ngay cho TVV của HV; cách khác có việc khi Head duyệt hoặc máy chốt; hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.',
     'Chưa liên hệ được: việc vẫn mở, giữ hạn. Sửa hạn: TVV, GVCN lớp HV, Head; không trần, không xin duyệt.', 'GVCN thu hồi lần xử lý: lần báo của bạn giữ trong lịch sử; Head nhờ báo lại thì có việc mới.'] },
   { id: 'tvv-luat-phoi-hop', ten: 'Phối hợp SOS', buoc: ['Phối hợp SOS chỉ GVCN làm; Head theo dõi và sửa được. TVV chỉ xem; CX sửa được phần TVV.',
     'Ngoại lệ: GVCN xác nhận meeting CX/GĐCN xong thì BPXL xếp lịch họp, CX ghi kết quả meeting, TVV báo PH — ba phần không chờ nhau; hạn theo cấu hình Case & SOS. HV chưa có TVV: GVCN báo.'] },
@@ -543,11 +543,11 @@ export const HD_TVV: HuongDan = {
       /* UI-CV-TVV (C05): TVV có Công việc — chỉ việc của mình. */
       id: 'cong-viec', ten: 'Công việc', duong: [CV, '/'],   // `/` chuyển thẳng sang Công việc (GD-8, như GV GD-1)
       /* GD-8 (mockup v21 ④): trang đầu TVV — dải 5 chỉ số trên, việc trái, HV của tôi phải; "+ Task" = Hỏi tình hình học tập. */
-      dangO: { cau: 'Trang đầu của bạn: năm chỉ số, việc của bạn (Báo PH, sau thi, bổ sung hồ sơ) và HV của tôi.', sau: { chu: 'Học viên & Lớp', duong: HV } },
+      dangO: { cau: 'Trang đầu của bạn: năm chỉ số, việc của bạn (Trao đổi với PH, sau thi, bổ sung hồ sơ) và HV của tôi.', sau: { chu: 'Học viên & Lớp', duong: HV } },
       khongLam: [KHONG_GV, KHONG_QL],
       muc: [{ id: 'tvv-cv-nhom', ten: 'Cách làm một việc', buoc: ['Bấm dòng HV: panel mở bên phải, làm xong không rời trang; <b>Việc tiếp ›</b> sang việc kế.',
-        'Nút ⓘ cạnh tên nhóm nói hạn: Báo PH {han:bao_ph_vi_pham}; Bước tiếp sau thi {han:buoc_tiep_sau_thi} từ ngày có kết quả; Bổ sung hồ sơ không hạn.', 'Chỉ có việc của bạn; Head mới xem việc người khác.'] },
-      { id: 'tvv-cv-hv', ten: 'HV của tôi · + Task', buoc: ['Chưa chọn việc: khung phải là <b>HV của tôi</b> — HV · lớp · tình trạng (Thi dd/mm · Đã thi · chờ KQ · SOS) · nút <b>Báo PH · n</b>, <b>Sau thi · n</b>… mở việc ngay tại trang; quá hạn màu đỏ.',
+        'Nút ⓘ cạnh tên nhóm nói hạn: Trao đổi với PH {han:bao_ph_vi_pham}; Bước tiếp sau thi {han:buoc_tiep_sau_thi} từ ngày có kết quả; Bổ sung hồ sơ không hạn.', 'Chỉ có việc của bạn; Head mới xem việc người khác.'] },
+      { id: 'tvv-cv-hv', ten: 'HV của tôi · + Task', buoc: ['Chưa chọn việc: khung phải là <b>HV của tôi</b> — HV · lớp · tình trạng (Thi dd/mm · Đã thi · chờ KQ · SOS) · nút <b>Trao đổi với PH · n</b>, <b>Sau thi · n</b>… mở việc ngay tại trang; quá hạn màu đỏ.',
         'HV không việc, không tình trạng gập ở <b>n HV khác</b>; ô <b>Tìm HV</b> lọc cả nhóm gập.', '<b>+ Task</b> › <b>Hỏi tình hình học tập</b>: chọn HV của bạn, gõ câu hỏi, gửi GVCN.'] },
       { id: 'tvv-cv-loc', ten: 'Lọc việc', buoc: ['<b>Lọc theo hạn</b>: <b>Mọi hạn</b> · <b>Quá hạn</b> · <b>Hôm nay</b>.', '<b>Lọc thêm</b>: chi nhánh, khung Fast Track / Lớp thường.'] }],
     },

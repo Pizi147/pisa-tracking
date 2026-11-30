@@ -37,7 +37,7 @@ function quaHeadDuyet(tuyen: Tuyen | null | undefined, soNgay: number): Tuyen | 
   if (!tuyen || i < 0) return tuyen;
   const head: BuocTuyen = { khoa: 'duyet-du-kien', ten: t('Head duyệt'), trangThai: 'cho', chiTiet: t('{n} ngày sau khi gửi', { n: soNgay }), nguoi: tuyen.head ?? t('Head chi nhánh'), laToi: false,
     ngay: null, han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false };
-  /* Sau Head duyệt: "Đã thực hiện" (người đang giữ bước Xử lý) và "Báo PH" chạy cùng lúc — như máy chủ dựng khi đã gửi (mockup v27 T1-375 · T2). */
+  /* Sau Head duyệt: "Đã thực hiện" (người đang giữ bước Xử lý) và "Trao đổi với PH" chạy cùng lúc — như máy chủ dựng khi đã gửi (mockup v27 T1-375 · T2). */
   const xl = tuyen.buoc[i];
   const thucHien: BuocTuyen = { ...head, khoa: 'thuc-hien-du-kien', ten: t('Đã thực hiện'), chiTiet: t('sau khi duyệt'), nguoi: xl.nguoi, laToi: xl.laToi, cungLuc: true };
   const sau = tuyen.buoc.slice(i + 1).map((b) => (b.trangThai === 'cho' && !b.cha ? { ...b, chiTiet: t('sau khi duyệt'), cungLuc: true } : b));
@@ -442,7 +442,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
               {/* Hậu quả đặt ngay dưới lựa chọn (chủ SP 12/11) — không chỉ bằng màu: có ⚠ + chữ. */}
               <p role="note" className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 rounded-lg border border-soon-line bg-soon-bg px-3 py-2.5 text-sm leading-snug text-slate-100">
                 <span aria-hidden className="font-bold text-soon">⚠</span>
-                {/* TUYEN-1: bỏ ⓘ "Sau khi chốt" — bước sau (○ Head duyệt · Đã thực hiện · Báo PH) hiện trong khối Tuyến. */}
+                {/* TUYEN-1: bỏ ⓘ "Sau khi chốt" — bước sau (○ Head duyệt · Đã thực hiện · Trao đổi với PH) hiện trong khối Tuyến. */}
                 <span><b className="font-semibold">{t('Khác mặc định → sẽ gửi Head duyệt.')}</b> {t('Head có {n} ngày (tới {ngay}); hết hạn giữ quyết định của bạn: {nhan}.', { n: soNgayQl, ngay: ngay(hanQl, homNay), nhan: loai ? (loai === 'other' && tenKhac.trim() ? tenKhac.trim() : tenBac(loai)) : '—' })}</span>
               </p>
             </div>

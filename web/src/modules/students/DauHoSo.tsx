@@ -21,7 +21,7 @@ import { dich, dichChu, t, type Bien } from '@shared/i18n/index.ts';
 /** Việc của em theo người — cùng kiểu `ViecHocVien` ở `server/src/students/viecHocVien.ts`. */
 export type Viec = {
   key: string; loai: string; chu: string; khoa?: string; bien?: Bien; kyNang: string | null; caseId: number | null; paId: number | null;
-  /** P1-04: id việc Báo PH — panel Ghi báo PH. */
+  /** P1-04: id việc Trao đổi với PH — panel Ghi báo PH. */
   viecId?: number;
   han: string | null; quaHanNgay: number | null; tone: 'danger' | 'warn' | 'info' | 'wait';
   /** GD-7a (V22): độ gấp của hạn — màu viên hạn. */
@@ -200,7 +200,7 @@ const NHOM_PANEL: Partial<Record<string, string>> = {
   'de-ra-pa': 'no_plan', 'xac-nhan-pa': 'xac_nhan_pa', 'ghi-ket-qua': 'ghi_ket_qua_pa', 'mini-test': 'mini_test',
   'y-thuc': 'yt_xu_ly', 'yt-thuc-hien': 'yt_thuc_hien', 'nhap-diem': 'score', 'tinh-hinh': 'yt_hoi_tinh_hinh',
   'buoc-tiep': 'buoc_tiep', 'thi-that': 'thi_that',
-  /* P1-04: Phối hợp SOS · Báo PH (vi phạm / sau Meeting CX) · Bổ sung hồ sơ — cùng panel Công việc, chỉ em này. */
+  /* P1-04: Phối hợp SOS · Trao đổi với PH (vi phạm / sau Meeting CX) · Bổ sung hồ sơ — cùng panel Công việc, chỉ em này. */
   'phoi-hop-sos': 'phoi_hop_sos', 'phoi-hop-tvv': 'phoi_hop_tvv', 'bao-ph-yt': 'bao_ph_yt', 'bo-sung': 'bo_sung_ho_so',
   /* B2-06 (AUDIT-2111): việc Vận hành có em này là HV liên quan — panel Vận hành tại chỗ. */
   'van-hanh': 'mgmt',
@@ -208,7 +208,7 @@ const NHOM_PANEL: Partial<Record<string, string>> = {
 
 /**
  * GD-7 (③ R3.2, [XM-3]): việc của thanh "Việc cần làm" → `WorkItem` cho CÙNG panel việc của Công việc (`PanelViec`) — khoá việc trùng khoá `myWork` (Q2),
- * nên panel đọc / ghi đúng đường cũ, không đường mới. `null` = việc mở chỗ khác (Báo PH → tab Phối hợp, Bàn giao → trang lớp).
+ * nên panel đọc / ghi đúng đường cũ, không đường mới. `null` = việc mở chỗ khác (Trao đổi với PH → tab Phối hợp, Bàn giao → trang lớp).
  */
 export function viecSangPanel(x: Viec, em: { id: number; ten: string; lopId: number | null; lop: string | null }): WorkItem | null {
   const m = x.mo;

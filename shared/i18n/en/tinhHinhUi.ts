@@ -16,7 +16,7 @@ export const EN_TINH_HINH_UI = {
     'Students with an open step (homeroom teacher, Head or consultant), including pending learning updates. Order: required / overdue, new, awaiting Head, awaiting consultant, updates. Other students by name.',
   'GVCN lớp HV': "Student's homeroom teacher",
   'GVCN trả lời · hạn {ngay}': 'Homeroom replies · due {ngay}',
-  'GVCN: lần xử lý (bậc, ngày). TVV: kết quả báo PH và Nội dung TVV ghi. Báo PH sinh khi GVCN lưu xử lý hoặc khi Head duyệt / tự chốt, hạn {han:bao_ph_vi_pham}.':
+  'GVCN: lần xử lý (bậc, ngày). TVV: kết quả báo PH và Nội dung TVV ghi. Trao đổi với PH sinh khi GVCN lưu xử lý hoặc khi Head duyệt / tự chốt, hạn {han:bao_ph_vi_pham}.':
     'Homeroom: the action (level, date). Consultant: parent-report result and the Content written. The parent-report task appears when the homeroom teacher saves an action, or when the Head approves / it auto-finalises; due in {han:bao_ph_vi_pham}.',
   'Ghi kết quả tình hình học tập': 'Record learning update reply',
   'Gửi GVCN': 'Send to homeroom',

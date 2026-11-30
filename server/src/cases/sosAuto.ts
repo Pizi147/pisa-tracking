@@ -1107,7 +1107,7 @@ export function apDungKhongTheoDoi(conn: any, yc: { doi_tuong_id: number; du_lie
     studentId: c.student_id, cycleId: c.cycle_id ?? null, eventType: 'case_closed', eventDate: today,
     title: 'Không cần theo dõi', detail: note, refTable: 'sos_cases', refId: caseId, createdBy: nguoiDuyet, dedupKey: `case_dismiss:${caseId}`,
   });
-  /* PR-UXF-b (R5-4): Báo phụ huynh theo CASE — môn của Case này rời việc Báo PH của mọi bài Giữa khoá nối với nó (còn môn khác thì việc còn; hết môn thì việc chưa làm tự rút). */
+  /* PR-UXF-b (R5-4): Báo phụ huynh theo CASE — môn của Case này rời việc Trao đổi với PH của mọi bài Giữa khoá nối với nó (còn môn khác thì việc còn; hết môn thì việc chưa làm tự rút). */
   for (const r of conn.prepare(`SELECT DISTINCT attempt_id FROM case_signals WHERE case_id = ? AND attempt_id IS NOT NULL`).all(caseId) as any[]) dongBoBaoPhCuaBai(r.attempt_id);
   writeAudit({
     actorUserId: nguoiDuyet, action: 'case.dismiss', entityType: 'sos_case', entityId: caseId, entityLabel: note,

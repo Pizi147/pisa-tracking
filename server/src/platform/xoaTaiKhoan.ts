@@ -58,8 +58,8 @@ export const COT_TRO_TAI_KHOAN: readonly { bang: string; cot: string; loai: Loai
   c('cycle_target_revisions', 'actor_user_id', DV, 'lộ trình'),
   c('discipline_measures', 'owner_user_id', DV, 'lần xử lý'), c('discipline_measures', 'performed_by', DV, 'lần xử lý'),
   c('discipline_measures', 'confirmed_by', DV, 'lần xử lý'), c('discipline_measures', 'created_by', DV, 'lần xử lý'),
-  c('viec_bao_ph', 'bo_boi', DV, 'việc Báo PH'), c('viec_bao_ph_lan', 'ghi_boi', DV, 'việc Báo PH'),   // SV-YT-TVV
-  c('viec_han_lan', 'boi', DV, 'việc Báo PH'),   // HAN-BAO-PH: người đổi hạn
+  c('viec_bao_ph', 'bo_boi', DV, 'việc Trao đổi với PH'), c('viec_bao_ph_lan', 'ghi_boi', DV, 'việc Trao đổi với PH'),   // SV-YT-TVV
+  c('viec_han_lan', 'boi', DV, 'việc Trao đổi với PH'),   // HAN-BAO-PH: người đổi hạn
   /* GV-1 (N58): giao việc — người được giao / người giao / người theo dõi / người làm phần Meeting (dấu vết: xoá mềm giữ lịch sử). */
   ...(['viec_bao_ph', 'sos_coordination_actions', 'tinh_hinh_hoc_tap', 'meeting_phan', 'viec_xu_ly', 'discipline_measures', 'viec_nhan_tin',
     /* LPB-1 (N73 ⑤): khung việc TVV / Bàn giao / việc Head */

@@ -160,13 +160,13 @@ export type WorkItem = {
   periodId?: number | null; kind?: string | null;
   /** OV-13c: Xác nhận PA — loại PA, nội dung máy gán, người dạy đã có (người chung không đè). */
   pa?: { kind: string; moTa: string | null; nguoiId: number | null; nguoi: string | null; soBuoi: number | null };
-  /** SV-YT-TVV: id việc Báo PH (`viec_bao_ph`) — form ghi kết quả gửi đúng việc. */
+  /** SV-YT-TVV: id việc Trao đổi với PH (`viec_bao_ph`) — form ghi kết quả gửi đúng việc. */
   viecId?: number;
   /** TUYEN-2: việc TVV báo PH sinh từ một nguồn theo đợt (Trao đổi gia đình · Progress · Final) — gộp "n em" theo lớp × nguồn (`khoaGopCua`). */
   gopNguon?: string;
-  /** UI-CV-TVV: số lần đã ghi "Chưa liên hệ được" của việc Báo PH đang mở — dòng "⚠ Chưa liên hệ được · lần n". */
+  /** UI-CV-TVV: số lần đã ghi "Chưa liên hệ được" của việc Trao đổi với PH đang mở — dòng "⚠ Chưa liên hệ được · lần n". */
   soLanThu?: number;
-  /** TL-1 (N61): việc Báo PH có yêu cầu trả lại đang mở — "Chờ GV sửa", hạn tạm dừng (urgency luôn normal). Chỉ có khi đúng. */
+  /** TL-1 (N61): việc Trao đổi với PH có yêu cầu trả lại đang mở — "Chờ GV sửa", hạn tạm dừng (urgency luôn normal). Chỉ có khi đúng. */
   choGvSua?: true;
   /** TL-2 (mockup v22 T4a): việc "Vi phạm bị trả lại" — tên người trả (thẻ "{tên} trả"). */
   nguoiTra?: string | null;
@@ -197,7 +197,7 @@ export type WorkItem = {
   /** B2-06: việc Vận hành có HV liên quan — tên các em (dòng phụ). */
   hocVienLienQuan?: string;
   hangMuc?: string | null;
-  /** LPB-0 (N73 ①): việc Báo PH · Chuyển lớp — lớp NGUỒN của lệnh; web gom một dòng "Chuyển lớp · {lớp cũ} · n em". */
+  /** LPB-0 (N73 ①): việc Trao đổi với PH · Chuyển lớp — lớp NGUỒN của lệnh; web gom một dòng "Chuyển lớp · {lớp cũ} · n em". */
   nhomChuyenLop?: { lopId: number; ma: string; /** LPB-2b: mã tuần vào lớp mới ("W3 SEP") — dòng "Chuyển lớp · vào …". */ vao?: string | null; /** Dòng em: "Lên MB ELE 02" · "Lên FT · MB FT 112". */ chiTiet?: string | null } | null;
 };
 
@@ -215,7 +215,7 @@ export type WorkGroupKey =
   | 'no_owner' | 'missing_data' | 'mgmt'
   /* PR-VAI-a: Phối hợp SOS là việc thật (K5-10); khai bậc Ý thức HS cũ (K1-15); kỳ vọng đầu ra (K5-11). */
   | 'phoi_hop_sos' | 'khai_bac' | 'ky_vong_dau_ra'
-  /* PHOI-HOP-V2: TVV báo gia đình / sắp họp / ghi kết quả sau khi GVCN xác nhận Meeting CX/GĐCN (bảng `viec_bao_ph`, như Báo PH ý thức). */
+  /* PHOI-HOP-V2: TVV báo gia đình / sắp họp / ghi kết quả sau khi GVCN xác nhận Meeting CX/GĐCN (bảng `viec_bao_ph`, như Trao đổi với PH về ý thức). */
   | 'phoi_hop_tvv'
   /* PR-TK (TK-K): GVCN cập nhật kết quả thi thật (L R W S) của em FT đã qua mốc thi. */
   | 'thi_that'
@@ -294,9 +294,9 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
     label: 'Xác nhận Case Speaking',
     hint: 'Người chấm chéo đã ghi nhận xét bài Speaking của HV có Case. Dùng nhận xét đó làm mô tả Case, giữ mô tả đang có hoặc viết mô tả khác — hạn = hạn SOS.',
   },
-  /* BAOPH-0 (N72 ⑤): Báo PH kết quả Test là việc TVV (nhóm Báo PH) — nhóm GVCN cũ không còn dòng. */
+  /* BAOPH-0 (N72 ⑤): Trao đổi với PH về kết quả Test là việc TVV (nhóm Trao đổi với PH) — nhóm GVCN cũ không còn dòng. */
   phoi_hop: {
-    label: 'Báo PH kết quả Test',
+    label: 'Trao đổi với PH về kết quả Test',
     hint: 'Việc này TVV báo phụ huynh.',
   },
 
@@ -305,9 +305,9 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
     label: 'Phối hợp SOS',
     hint: 'Việc phối hợp sau lượt Mock Test có SOS của lớp bạn chủ nhiệm. Xác nhận đã làm và ghi Nội dung; xong từng HV thì HV đó rời dòng.',
   },
-  /* PHOI-HOP-V2 (chủ SP 11/11): TVV báo gia đình, sắp xếp buổi họp, ghi kết quả sau khi GVCN xác nhận Meeting CX/GĐCN — như Báo PH ý thức. */
+  /* PHOI-HOP-V2 (chủ SP 11/11): TVV báo gia đình, sắp xếp buổi họp, ghi kết quả sau khi GVCN xác nhận Meeting CX/GĐCN — như Trao đổi với PH về ý thức. */
   phoi_hop_tvv: {
-    label: 'Báo PH · Meeting CX/GĐCN',
+    label: 'Trao đổi với PH · Meeting CX/GĐCN',
     hint: 'GVCN đã xác nhận Meeting CX/GĐCN (sau Mock) — báo gia đình, sắp xếp buổi họp và ghi kết quả. HV chưa có TVV thì GVCN báo.',
   },
   meeting_xep_lich: {
@@ -389,9 +389,9 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
     label: 'Xử lý vi phạm',
     get hint() { return chenHan('HV có 3 vi phạm trở lên trong tuần này + tuần trước — phải Xác nhận xử lý trong {han:xu_ly_vi_pham} (tính cả ngày ghi). Quá hạn thì Head được báo.'); },
   },
-  /* PTA 30/11 (kiểm kê 2 L5, N72 ⑤): MỘT loại việc "TVV báo PH" cho mọi nguồn — tên loại không gắn "vi phạm"; nguồn ở tên từng việc ("Báo PH · {nguồn} · {HV}"). */
+  /* PTA 30/11 (kiểm kê 2 L5, N72 ⑤): MỘT loại việc "TVV báo PH" cho mọi nguồn — tên loại không gắn "vi phạm"; nguồn ở tên từng việc ("Trao đổi với PH · {nguồn} · {HV}"). */
   bao_ph_yt: {
-    label: 'Báo PH',
+    label: 'Trao đổi với PH',
     get hint() { return chenHan('Báo phụ huynh theo nguồn của việc (xử lý vi phạm, tình hình học tập, Trao đổi gia đình sau SOS, kết quả Progress / Final, chuyển lớp) rồi ghi kết quả (Đã báo PH / Chưa liên hệ được). Hạn {han:bao_ph_vi_pham}, tính cả ngày việc sinh.'); },
   },
   yt_tra_lai: {
@@ -1629,7 +1629,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     for (let i = items.length - 1; i >= 0; i -= 1) if (items[i].group === 'ghi_nhan_xet' && caseXnS.has(items[i].caseId as number)) items.splice(i, 1);
   }
 
-  /* 3c. Báo PH kết quả Test lớp thường: BAOPH-0 (N72 ⑤) — việc TVV (`viecBaoPhCuaToi`), GVCN / Head thôi giữ. */
+  /* 3c. Trao đổi với PH về kết quả Test lớp thường: BAOPH-0 (N72 ⑤) — việc TVV (`viecBaoPhCuaToi`), GVCN / Head thôi giữ. */
   /*
    * PR-VAI-a (K5-10, Q14): PHỐI HỢP SOS là việc thật. Không hạn (P10) — trừ OV-12h: meeting CX / GĐCN hạn 5 ngày từ lúc tạo (`hanPhoiHop`),
    * dòng mang hạn sớm nhất, quá hạn tô như việc khác.
@@ -2023,7 +2023,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   if (co('thi_that')) items.push(...viecThiThat(p, { today, tatCa, branchId: f.branchId ?? null }));
   // ------------------------------------------------- 5e. chọn bước tiếp sau thi (OV-8a) — việc của Quản lý
   if (co('buoc_tiep')) items.push(...viecBuocTiep(p, { today, tatCa, branchId: f.branchId ?? null }));
-  // ------------------------------------------------- 5f. Báo PH sau lưu xử lý vi phạm (SV-YT-TVV) — TVV của em / QL khi em chưa có TVV
+  // ------------------------------------------------- 5f. Trao đổi với PH sau lưu xử lý vi phạm (SV-YT-TVV) — TVV của em / QL khi em chưa có TVV
   if (co('bao_ph_yt', 'phoi_hop_tvv')) items.push(...viecBaoPhCuaToi(p, { today, tatCa, branchId: f.branchId ?? null }));
   // ------------------------------------------------- 5g. TVV hỏi tình hình học tập (TINH-HINH) — GVCN lớp em / QL khi lớp chưa có GVCN
   if (co('yt_hoi_tinh_hinh')) items.push(...viecHoiTinhHinhCuaToi(p, { today, tatCa, branchId: f.branchId ?? null }));

@@ -1,4 +1,4 @@
-/** Y-THUC-V2 (mockup 11/11, chủ SP duyệt) — tab Ý thức hồ sơ lớp / HV: một lần = một khối, GV đọc Nội dung Báo PH. Khoá = chữ Việt trên web. */
+/** Y-THUC-V2 (mockup 11/11, chủ SP duyệt) — tab Ý thức hồ sơ lớp / HV: một lần = một khối, GV đọc Nội dung Trao đổi với PH. Khoá = chữ Việt trên web. */
 import type { Dich } from '../en.ts';
 
 export const EN_Y_THUC_V2 = {
@@ -12,8 +12,8 @@ export const EN_Y_THUC_V2 = {
   'Chờ {vai}': 'Waiting for {vai}',
   'Đề xuất {nhan} · chờ Head': 'Proposed {nhan} · awaiting Head',
   'Head trả lời trước {ngay}': 'Head replies by {ngay}',
-  'Báo PH sinh khi nào': 'When the parent-report task appears',
-  'GVCN lưu xử lý (kể cả đề xuất chờ Head) → TVV của HV có việc Báo PH, hạn 5 ngày. TVV ghi Nội dung: đã báo gì, PH nói gì.':
+  'Trao đổi với PH sinh khi nào': 'When the parent-report task appears',
+  'GVCN lưu xử lý (kể cả đề xuất chờ Head) → TVV của HV có việc Trao đổi với PH, hạn 5 ngày. TVV ghi Nội dung: đã báo gì, PH nói gì.':
     'When the homeroom teacher saves an action (including a proposal awaiting the Head), the student\'s consultant gets a parent-report task due in 5 days. The consultant writes the Content: what was told and what the parent said.',
   'Xong · 7 ngày': 'Done · 7 days',
   'Thang · {ten}': 'Ladder · {ten}',

@@ -67,7 +67,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   /* Em đang mở lịch sử tại chỗ. */
   const [moLs, setMoLs] = useState<ReadonlySet<number>>(new Set());
   const [moHv, setMoHv] = useState<number | null>(() => Number(params.get('hv')) || null);
-  /* Mở tại chỗ: vi phạm (`khối:id`) · Báo PH đủ (id việc). */
+  /* Mở tại chỗ: vi phạm (`khối:id`) · Trao đổi với PH đủ (id việc). */
   const [moVp, setMoVp] = useState<string | null>(null);
   const [moDu, setMoDu] = useState<number | null>(null);
   const chonN = useChonNhieu();
@@ -239,7 +239,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
         )}
       </div>
     );
-    /* Báo PH đang mở = bước còn chờ → cột "Bước đang làm"; đã báo / đã bỏ → "Đã xử lý" dòng TVV. Lịch sử: luôn ở "Đã xử lý". */
+    /* Trao đổi với PH đang mở = bước còn chờ → cột "Bước đang làm"; đã báo / đã bỏ → "Đã xử lý" dòng TVV. Lịch sử: luôn ở "Đã xử lý". */
     const phCho = !o.ls && o.b?.trangThai === 'mo' && o.ph != null;
     const dx = o.dx !== undefined ? o.dx : o.gv || (o.ph && !phCho) ? <ODaXuLy gv={o.gv} tvv={phCho ? null : o.ph} /> : null;
     const tiep = phCho ? <span className="flex flex-col items-stretch gap-2">{o.ph}{o.tiep}</span> : o.tiep;
@@ -278,7 +278,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const nhomBb = [...d.nhom.qua_han.filter((x) => !quaHanChiXem('qua_han', x)).map((x) => ({ x, k: 'qua_han' as NhomEm })), ...d.nhom.bat_buoc.map((x) => ({ x, k: 'bat_buoc' as NhomEm }))];
   const moiDs = [...d.nhom.qua_han.filter((x) => quaHanChiXem('qua_han', x)), ...d.nhom.moi];
   const conMoi = new Set(moiDs.map((x) => x.studentId));
-  /* G3-14: việc Báo PH đang mở gắn với lần xử lý — cả việc "Báo lại PH" của lần đã thu hồi (cùng việc của TVV ở Công việc). */
+  /* G3-14: việc Trao đổi với PH đang mở gắn với lần xử lý — cả việc "Báo lại PH" của lần đã thu hồi (cùng việc của TVV ở Công việc). */
   const phMo = (x: XuLyDong) => (x.status === 'thu_hoi' ? x.baoLai : x.baoPh) ?? null;
   const choTvv = xls.filter((x) => (x.status === 'done' || x.status === 'thu_hoi') && phMo(x)?.trangThai === 'mo' && !thuHoiCho.has(x.id));
   const moiNhatEm = new Map<number, number>();
@@ -286,7 +286,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
 
   /*
    * Rà 11/11 G3-14: "Việc của tôi" = EM có việc của CHÍNH người xem (cùng tập Công việc "Của tôi" — dữ liệu đã nạp, không thêm request): GVCN của lớp
-   * xử lý / xem / ghi Đã thực hiện · QL duyệt · người giữ Báo PH (TVV của em; em chưa có TVV → QL) ghi Báo PH. YT-a: khối em hiện MỌI lần còn chờ của em.
+   * xử lý / xem / ghi Đã thực hiện · QL duyệt · người giữ Trao đổi với PH (TVV của em; em chưa có TVV → QL) ghi Trao đổi với PH. YT-a: khối em hiện MỌI lần còn chờ của em.
    */
   const laGvcn = !!d.laGvcn;
   const giuPh = (sid: number, measureId: number | undefined) => { const x = measureId ? tra.xl.get(measureId) : undefined; return !!tra.em.get(sid)?.giuBaoPh && !!x && phMo(x)?.trangThai === 'mo'; };
@@ -379,7 +379,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     if (ds) ds.push(dongLan({ key: `nn${x.id}`, sid: x.studentId, ten: x.ten, vp: vpCua([x.id]), gv: null, ph: null, the: <TheLoai loai="nn" />,
       tiep: <span className="text-xs text-slate-500">{t('Không cần làm gì')}</span> }));
   }
-  const iBaoPh = <NutLuat label={t('Đã xử lý là gì')}>{chenHan(t('GVCN: lần xử lý (bậc, ngày). TVV: kết quả báo PH và Nội dung TVV ghi. Báo PH sinh khi GVCN lưu xử lý hoặc khi Head duyệt / tự chốt, hạn {han:bao_ph_vi_pham}.'))}</NutLuat>;
+  const iBaoPh = <NutLuat label={t('Đã xử lý là gì')}>{chenHan(t('GVCN: lần xử lý (bậc, ngày). TVV: kết quả báo PH và Nội dung TVV ghi. Trao đổi với PH sinh khi GVCN lưu xử lý hoặc khi Head duyệt / tự chốt, hạn {han:bao_ph_vi_pham}.'))}</NutLuat>;
 
   /* ---------------- Lịch sử của em — mở tại chỗ (K6 cũ, cùng kiểu dòng) ---------------- */
   const hopPhamVi = (x: DongThoiGianYt) => phamVi === 'tat-ca' || x.trongChuoi !== false;
@@ -596,7 +596,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
           onClose={() => setLoMo(null)} onDone={lamMoi} />
       )}
       {baoPh && (
-        /* Báo PH tại chỗ (TVV / QL ghi; GVCN sửa hạn) — cùng panel với Công việc. */
+        /* Trao đổi với PH tại chỗ (TVV / QL ghi; GVCN sửa hạn) — cùng panel với Công việc. */
         <PanelBaoPhTvv key={baoPh.viecId}
           it={{ viecId: baoPh.viecId, studentId: baoPh.studentId, studentName: baoPh.ten, due: baoPh.han, classCode: d.classCode } as WorkItem}
           onDong={() => setBaoPh(null)} onDaLam={lamMoi} onTiep={null} />

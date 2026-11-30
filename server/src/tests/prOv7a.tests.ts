@@ -1,5 +1,5 @@
 /**
- * PHÉP KIỂM PR-OV7a — Sửa sau khi lưu (1/2): Bàn giao · Ý thức · Phối hợp / Báo PH · Mini Test · rút / sửa đề xuất đang chờ · sửa trả lời Xin ý kiến.
+ * PHÉP KIỂM PR-OV7a — Sửa sau khi lưu (1/2): Bàn giao · Ý thức · Phối hợp / Trao đổi với PH · Mini Test · rút / sửa đề xuất đang chờ · sửa trả lời Xin ý kiến.
  * Mỗi nhóm: lưu → sửa → lưu lại đúng giá trị mới, nhật ký trước → sau, quyền (người lưu + QL được, người khác 403), giới hạn, hệ quả đếm lại, không chuông trùng.
  * Mọi nhóm chạy trong giao dịch cuộn lại (`thu`) — không để lại dữ liệu cho phép kiểm khác.
  */
@@ -219,10 +219,10 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     assert(get('SELECT trang_thai AS t FROM viec_xu_ly WHERE id = ?', sid).t === 'mo', 'rút đề xuất: khối giao Xử lý vi phạm chưa mở lại');
     assert(nhatKy('request.withdraw', g.the.id).length === 1, 'nhật ký rút');
     const g2 = guiWl3(sid, [v2]);
-    /* N78 (chủ SP 28/11): đề xuất chờ Head duyệt → CHƯA có việc Báo PH của TVV; duyệt → sinh. */
-    assert(!get('SELECT 1 AS c FROM viec_bao_ph WHERE measure_id = ?', g2.measureId), 'N78: chờ Head duyệt mà đã có việc Báo PH');
+    /* N78 (chủ SP 28/11): đề xuất chờ Head duyệt → CHƯA có việc Trao đổi với PH của TVV; duyệt → sinh. */
+    assert(!get('SELECT 1 AS c FROM viec_bao_ph WHERE measure_id = ?', g2.measureId), 'N78: chờ Head duyệt mà đã có việc Trao đổi với PH');
     yc.duyetYeuCau(P.mbManager, g2.the.id);
-    assert(get('SELECT 1 AS c FROM viec_bao_ph WHERE measure_id = ?', g2.measureId), 'N78: Head duyệt mà chưa sinh việc Báo PH');
+    assert(get('SELECT 1 AS c FROM viec_bao_ph WHERE measure_id = ?', g2.measureId), 'N78: Head duyệt mà chưa sinh việc Trao đổi với PH');
     assert(maLoi(() => yc.rutYeuCau(gvcn, g2.the.id)) === 400 && maLoi(() => yc.suaYeuCau(gvcn, g2.the.id, { note: 'Sửa sau khi Head đã duyệt' })) === 400, 'QL đã trả lời → như nay (400)');
   }));
 
@@ -263,7 +263,7 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     const { r, gv } = viecPhoiHop('talk_student');
     const viec = all(`SELECT id, status FROM sos_coordination_actions WHERE attempt_id = ?`, r.attempt_id);
     const viecK = all(`SELECT id, status, kind FROM sos_coordination_actions WHERE attempt_id = ?`, r.attempt_id);
-    /* BAOPH-0: Trao đổi gia đình / Báo PH kết quả Test xong qua việc TVV. */
+    /* BAOPH-0: Trao đổi gia đình / Trao đổi với PH về kết quả Test xong qua việc TVV. */
     for (const v of viecK) if (v.status === 'pending') { if (laViecTvvBaoPhK(v.kind)) baoPhTvvK.baoXongNguonTvv(v.id, TODAY, 'Đã gọi phụ huynh'); else phoiHop.confirmCoordination(gv, v.id, { performedOn: TODAY, note: 'Đã làm' }); }
     void viec;
     const tap = (id: string) => phoiHop.phoiHopMetric(P.admin, id, {}).ids as number[];
@@ -274,8 +274,8 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     assert(tap('phoi-hop-hoan-thanh').filter((x) => x === r.attempt_id).length === 1, 'không cộng dồn');
   }));
 
-  await checkAsync('OV7a-3c · Báo PH kết quả Test: lưu lại thì chụp lại nội dung đã báo (`noi_dung_luc_bao`)', () => thu(() => {
-    /* BAOPH-0 (N72 ⑤): TVV báo (việc Báo PH) — mỗi lần báo xong nguồn chụp lại 4 nội dung; GVCN không đánh dấu nữa. */
+  await checkAsync('OV7a-3c · Trao đổi với PH về kết quả Test: lưu lại thì chụp lại nội dung đã báo (`noi_dung_luc_bao`)', () => thu(() => {
+    /* BAOPH-0 (N72 ⑤): TVV báo (việc Trao đổi với PH) — mỗi lần báo xong nguồn chụp lại 4 nội dung; GVCN không đánh dấu nữa. */
     const { r } = viecPhoiHop('bao_ph_tvv');
     baoPhTvvK.baoXongNguonTvv(r.id, TODAY, 'Đã gọi phụ huynh');
     conn.prepare(`UPDATE sos_coordination_actions SET noi_dung_luc_bao = '["cũ","cũ","cũ","cũ"]' WHERE id = ?`).run(r.id);

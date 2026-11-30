@@ -2,7 +2,7 @@
  * PHÉP KIỂM SUA-RA-1311 (PTA rà trước deploy 13/11 + đề bài `docs/superpowers/specs/2026-11-13-audit-1454/de-bai.md`) — phần máy chủ:
  *  2 · Hai hàm đêm (`doi-chieu-so`, `chot-vang`) nạp `platform/cauHinhCaseSos.ts` (nguồn cấu hình Case & SOS) và quên nhớ mỗi lượt
  *  U02 · Lưu trữ "Quay lại học · n em": kết quả từng em (vùng nằm lại), Thử lại chỉ gửi em lỗi (`web/.../quayLaiLo.ts`)
- * Mục 1 (Khôi phục lượt mở lại việc Báo PH) ở `prMt.tests.ts`; mục 3 (nguồn lịch chuỗi "-") ở `prBv.tests.ts`.
+ * Mục 1 (Khôi phục lượt mở lại việc Trao đổi với PH) ở `prMt.tests.ts`; mục 3 (nguồn lịch chuỗi "-") ở `prBv.tests.ts`.
  */
 import pathMod from 'node:path';
 import { fileURLToPath } from 'node:url';

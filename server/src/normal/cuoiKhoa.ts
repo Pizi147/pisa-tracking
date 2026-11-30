@@ -44,7 +44,7 @@ const GOP = Object.keys(MON_GOP);
 const GOP_PH = GOP.map(() => '?').join(',');
 
 const TY_LE_CHO = 'ty-le-cho';
-/** TL-VIEC: hẹn lượt cần tỷ lệ — gộp vào `tyLeTongLo` kế tiếp trong request (như `laMtMoiNhatCuaEm`), Công việc (Báo PH + Xét lại) đọc một lần. */
+/** TL-VIEC: hẹn lượt cần tỷ lệ — gộp vào `tyLeTongLo` kế tiếp trong request (như `laMtMoiNhatCuaEm`), Công việc (Trao đổi với PH + Xét lại) đọc một lần. */
 export function henTyLe(attemptIds: readonly number[]): void {
   const cho = nho(TY_LE_CHO, () => new Set<number>());
   for (const id of attemptIds) cho.add(id);
@@ -207,7 +207,7 @@ const CHU_BO_TRO = (n: number, tuan: number, ten: string | null) =>
  * CHẠY TRONG tx của nơi chuyển, SAU khi mở lộ trình mới (và sau `closeCasesOnProgrammeSwitch` nếu sang FT).
  * Thứ tự (Hướng dẫn 1b): (1) lớp thường → lớp thường: Case đang mở (kể cả Case bổ trợ Final đã sinh sớm — PR-CT2) + Mini Test chưa ghi đi theo em sang
  * lộ trình mới TRƯỚC khi tạo Case Cuối khoá, để khoá chống trùng gắn PA vào Case Giữa khoá cùng môn (M-01); (2) lên: Case Cuối khoá + PA Bổ trợ miễn phí
- * + một Mini Test (đã sinh sớm thì thôi — `taoBoTroFinal`); (3) học lại: Báo PH kết quả Test cho Quản lý; (4) sang FT có kết luận "Trung tâm": Case Tutor.
+ * + một Mini Test (đã sinh sớm thì thôi — `taoBoTroFinal`); (3) học lại: Trao đổi với PH về kết quả Test cho Quản lý; (4) sang FT có kết luận "Trung tâm": Case Tutor.
  * Em CHƯA đủ điểm Cuối khoá vẫn chuyển (Q30-4) — phần (2)(3) chờ điểm (`capNhatCuoiKhoaSauChuyen`).
  */
 export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[]): void {
@@ -310,7 +310,7 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
       });
     }
     /* (3) Quản lý báo PH kết quả Test: < 50 % luôn (kể cả cho lên — PTA Plan 25/10), 50–59 % Quản lý quyết học lại (Q6). Cùng luật tóm tắt chân (`tacDongChot`). */
-    /* CAU-HINH-CASE-SOS: mọi việc phối hợp của dải (bản gốc chỉ Báo PH kết quả Test). */
+    /* CAU-HINH-CASE-SOS: mọi việc phối hợp của dải (bản gốc chỉ Trao đổi với PH về kết quả Test). */
     const viec = viecKhiChot(d.huong, goiY);
     if (viec.length) baoPh.set(luot.id, { sid: d.sid, viec });
   }
@@ -340,7 +340,7 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
     const pb = cauHinh('moc_sos').id || null;
     chenNhieuDong('INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, custom_name, preset, status, created_at, pb_moc)',
       [...baoPh].flatMap(([attemptId, x]) => x.viec.filter((k) => !co.has(`${attemptId}|${k}`)).map((k) => [attemptId, x.sid, k, null, 1, 'pending', nowIso(), pb])));
-    /* BAOPH-0 (N72 ⑤): Báo PH kết quả Final là việc TVV (không TVV → Head), người chốt theo dõi — Head thôi giữ việc này. */
+    /* BAOPH-0 (N72 ⑤): Trao đổi với PH về kết quả Final là việc TVV (không TVV → Head), người chốt theo dõi — Head thôi giữ việc này. */
     dongBoViecTvvLuot([...baoPh.keys()], p.userId);
   }
 }
@@ -620,7 +620,7 @@ function huyBoTroFinal(p: Principal, classId: number, mts: readonly { id: number
 }
 
 /**
- * Q30-4: điểm Cuối khoá nhập ĐỦ sau khi em đã chuyển đi — áp luật ở lộ trình MỚI của em (PA bổ trợ, Mini Test, Báo PH). Gọi cuối `refreshRegularOutcome`.
+ * Q30-4: điểm Cuối khoá nhập ĐỦ sau khi em đã chuyển đi — áp luật ở lộ trình MỚI của em (PA bổ trợ, Mini Test, Trao đổi với PH). Gọi cuối `refreshRegularOutcome`.
  * Hướng suy từ nơi em đang học: FT → sang FT · cùng chương trình → học lại · còn lại → lên. Chạy lặp không sinh trùng (Mini Test UNIQUE, Case theo khoá).
  */
 export function capNhatCuoiKhoaSauChuyen(p: Principal, a: { id: number; student_id: number; class_id: number | null }): void {

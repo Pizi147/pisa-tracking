@@ -1,7 +1,7 @@
 /**
  * PHÉP KIỂM RÀ 25/11 PR 2 `sua-so-lieu` — một số liệu một nguồn. Mỗi phép so HAI nơi hiện cùng một số (chạy câu thật; ghi trong BEGIN … ROLLBACK):
  *  S1  hồ sơ lớp: "n việc" đầu dải = Σ việc các chip; cột Việc "Lớp của tôi" cộng VIỆC (không cộng bài của chip Nhập điểm)
- *  S2  hạn Báo PH (em Tạm dừng hai lần): Công việc TVV = việc được giao = tab Ý thức lớp = panel (`khoangTamDung`)
+ *  S2  hạn Trao đổi với PH (em Tạm dừng hai lần): Công việc TVV = việc được giao = tab Ý thức lớp = panel (`khoangTamDung`)
  *  S3  tab Ý thức: TVV "Bỏ việc" không còn mở / quá hạn · việc cũ còn mở không bị việc mới đã xong giấu · người được giao có nút Ghi
  *  S4  ngày "đã báo" = lần ĐẦU (như sổ đúng hạn) · Tổng quan TVV đếm việc giao cho TVV như sổ (`phu_trach_id`)
  *  S5  Họp tuần: việc "Dừng hẳn" đã khép (không Quá hạn)
@@ -67,7 +67,7 @@ export async function runPrSoLieu2511Tests(t: any) {
     return [...Object.values(b.nhom).flat(), ...b.choBaoPh, ...b.choThuHoi].find((x: any) => x.studentId === sid) as any;
   };
 
-  check('S2 · hạn Báo PH HV Tạm dừng hai lần: Công việc TVV = việc được giao = tab Ý thức lớp = panel (đủ khoảng)', () => thu(() => {
+  check('S2 · hạn Trao đổi với PH HV Tạm dừng hai lần: Công việc TVV = việc được giao = tab Ý thức lớp = panel (đủ khoảng)', () => thu(() => {
     const em = emHoc();
     assert(em, 'seed thiếu HV có TVV ở MB FT 101');
     conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE student_id = ? AND trang_thai = 'mo'`).run(em.id);
@@ -122,7 +122,7 @@ export async function runPrSoLieu2511Tests(t: any) {
     for (const ngay of ['2026-11-18', '2026-11-20']) conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_luc) VALUES (?, 'da_bao', ?, ?)`).run(id, ngay, `${ngay}T03:00:00.000Z`);
     const dong = dongBang(P.admin, em.id, '2026-11-25');
     assert(dong?.baoPh?.id === id && dong.baoPh.ngayXong === '2026-11-18', `bảng lớp ngày báo ${dong?.baoPh?.ngayXong} (mong lần đầu 18/11)`);
-    /* TVV khác được giao việc Báo PH của em này → Tổng quan TVV của người đó đếm (người giữ như `viecDaXong`). */
+    /* TVV khác được giao việc Trao đổi với PH của em này → Tổng quan TVV của người đó đếm (người giữ như `viecDaXong`). */
     const khac = one(`SELECT DISTINCT consultant_user_id AS id FROM students WHERE consultant_user_id IS NOT NULL AND consultant_user_id != ? LIMIT 1`, em.tvv);
     assert(khac, 'seed thiếu TVV thứ hai');
     const ky = d.khoangMacDinh(TODAY);

@@ -1,6 +1,6 @@
 /**
- * PHÉP KIỂM YT-BAO-PH (rà toàn bộ 11/11 #7 + [XM 1] — G3-9, G3-10): Báo PH theo trạng thái thật của biện pháp.
- *  · Meeting CX/GĐCN có PH dự → GVCN ghi Đã thực hiện thì việc Báo PH của TVV tự xong (một dòng lịch sử ghi rõ); "Chưa thực hiện" → mở lại.
+ * PHÉP KIỂM YT-BAO-PH (rà toàn bộ 11/11 #7 + [XM 1] — G3-9, G3-10): Trao đổi với PH theo trạng thái thật của biện pháp.
+ *  · Meeting CX/GĐCN có PH dự → GVCN ghi Đã thực hiện thì việc Trao đổi với PH của TVV tự xong (một dòng lịch sử ghi rõ); "Chưa thực hiện" → mở lại.
  *  · Thu hồi lần xử lý TVV đã báo PH → việc "Báo lại PH" cho TVV (mặc định bật, QL tắt được); Huỷ quyết định → việc báo lại gỡ.
  */
 import fs from 'node:fs';
@@ -11,7 +11,7 @@ import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrYtBaoPhTests(t: YThucTestKit) {
   const { checkAsync, assert, conn, TODAY, P, classId, addDays } = t as any;
-  console.log('\nYT-BAO-PH · Báo PH theo trạng thái thật của biện pháp');
+  console.log('\nYT-BAO-PH · Trao đổi với PH theo trạng thái thật của biện pháp');
 
   const thu = async (fn: () => void | Promise<void>) => { conn.exec('BEGIN IMMEDIATE'); try { await fn(); } finally { conn.exec('ROLLBACK'); } };
   const intake: any = await import('../classes/intake.ts');
@@ -57,7 +57,7 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
   const thucHien = (mid: number, o: Record<string, unknown> = {}) =>
     xu.daThucHien(gvcn, mid, { performedOn: TODAY, performerName: 'Cô Hà', note: 'Đã họp PH, CX và GĐCN', ...o });
 
-  await checkAsync('BPH-1 · Meeting CX/GĐCN: Đã thực hiện (PH dự — mặc định) → việc Báo PH tự xong, lịch sử ghi rõ; Chưa thực hiện → mở lại', () => thu(() => {
+  await checkAsync('BPH-1 · Meeting CX/GĐCN: Đã thực hiện (PH dự — mặc định) → việc Trao đổi với PH tự xong, lịch sử ghi rõ; Chưa thực hiện → mở lại', () => thu(() => {
     const sid = moiEm(); const mid = meetingDaDuyet(sid);
     assert(viecCuaXl(mid).trang_thai === 'mo', 'trước: việc mở');
     thucHien(mid);
@@ -70,7 +70,7 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
     assert(viecCuaXl(mid).trang_thai === 'mo' && lanCua(v.id).length === 0, 'Chưa thực hiện → việc mở lại, gỡ dòng tự ghi');
   }));
 
-  await checkAsync('BPH-2 · Meeting CX/GĐCN PH không dự (phDu = false) → việc Báo PH vẫn mở; TVV đã báo trước → giữ nguyên lịch sử', () => thu(() => {
+  await checkAsync('BPH-2 · Meeting CX/GĐCN PH không dự (phDu = false) → việc Trao đổi với PH vẫn mở; TVV đã báo trước → giữ nguyên lịch sử', () => thu(() => {
     const sid = moiEm(); const mid = meetingDaDuyet(sid);
     thucHien(mid, { phDu: false });
     assert(viecCuaXl(mid).trang_thai === 'mo', 'PH không dự');
@@ -81,7 +81,7 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
     assert(lanCua(v2.id).length === 1, 'đã báo: không thêm dòng');
   }));
 
-  await checkAsync('BPH-3 · loại khác Meeting (WL 3) → Đã thực hiện không đụng việc Báo PH', () => thu(() => {
+  await checkAsync('BPH-3 · loại khác Meeting (WL 3) → Đã thực hiện không đụng việc Trao đổi với PH', () => thu(() => {
     const sid = moiEm();
     const nhap = xu.deXuat(gvcn, sid, { kind: 'wl_3', violationIds: [vp(sid)], note: 'Vi phạm lặp lại, cần WL 3' });
     att.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/wl3', displayName: 'Biên bản' });
@@ -178,7 +178,7 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
 
   const board: any = await import('../yThuc/board.ts');
   const vte: any = await import('../classes/viecTheoEm.ts');
-  await checkAsync('BPH-7 · G3-14: việc "Báo lại PH" có dòng ở tab Ý thức lớp (lần đã thu hồi, baoLai mở, TVV ghi được) — HV Báo PH của TVV: tab = dải Việc của tôi = Công việc', () => thu(() => {
+  await checkAsync('BPH-7 · G3-14: việc "Báo lại PH" có dòng ở tab Ý thức lớp (lần đã thu hồi, baoLai mở, TVV ghi được) — HV Trao đổi với PH của TVV: tab = dải Việc của tôi = Công việc', () => thu(() => {
     const sid = moiEm(); const mid = daXuLyDaBao(sid);
     xu.thuHoiXuLy(ql, mid, { lyDo: 'Ghi nhầm HV, vi phạm của bạn khác' });
     const sid2 = moiEm(); xu.xacNhanXuLy(gvcn, sid2, { violationIds: [vp(sid2)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký Report 1' });
@@ -187,7 +187,7 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
     const bd = board.bangYThucLop(tvv, lop);
     const dong = bd.dongThoiGian.find((x: any) => x.loai === 'xu-ly' && x.id === mid);
     assert(dong?.status === 'thu_hoi' && dong.baoLai?.trangThai === 'mo' && dong.baoLai.coTheGhi === true && dong.baoPh?.trangThai === 'xong', JSON.stringify(dong && { st: dong.status, bl: dong.baoLai, bp: dong.baoPh?.trangThai }));
-    /* Tập em mà TVV giữ việc Báo PH đang mở — ba nơi. */
+    /* Tập em mà TVV giữ việc Trao đổi với PH đang mở — ba nơi. */
     const giu = new Set([...Object.values(bd.nhom).flat(), ...bd.choBaoPh, ...bd.choThuHoi].filter((e: any) => e.giuBaoPh).map((e: any) => e.studentId));
     const tab = new Set(bd.dongThoiGian.filter((x: any) => x.loai === 'xu-ly' && giu.has(x.studentId)
       && ((x.status === 'thu_hoi' ? x.baoLai : x.baoPh)?.trangThai === 'mo')).map((x: any) => x.studentId));

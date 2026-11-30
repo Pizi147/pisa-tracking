@@ -13,11 +13,11 @@ import { lucVn } from '../congViec/gioVn.ts';
 /**
  * TRẢ LẠI VI PHẠM (TL-2, luật N61; mockup `thiet-ke/v22/tra-lai-vi-pham.html` T1–T3, T6b, T7b, T8b) — phần dùng chung phía TVV:
  * ô Lý do (≥ 8, báo tại ô, nháp không mất) · khối "Trả lại" mở tại chỗ · dải "Chờ GV sửa" (Rút) · dải "✓ Đã …" (Hoàn tác 60 giây) ·
- * danh sách vi phạm của panel Báo PH (dòng bấm được, MỘT dòng mở một lúc, chi tiết ngay dưới dòng — không panel lồng panel).
+ * danh sách vi phạm của panel Trao đổi với PH (dòng bấm được, MỘT dòng mở một lúc, chi tiết ngay dưới dòng — không panel lồng panel).
  * Máy chủ: `POST /y-thuc/tra-lai`, `…/:id/rut`, `…/:id/hoan-tac` (TL-1). Quyền + luật chặn kiểm ở máy chủ; nút theo cờ máy chủ.
  */
 
-/** Yêu cầu trả lại đang mở (`traLaiDangMo` máy chủ) — panel Báo PH / chi tiết vi phạm đọc cùng câu. */
+/** Yêu cầu trả lại đang mở (`traLaiDangMo` máy chủ) — panel Trao đổi với PH / chi tiết vi phạm đọc cùng câu. */
 export type TraLaiMo = { id: number; violationId: number | null; measureId: number | null; han: string; nguoiTra: number; lyDo: string; traLuc: string; nguoiNhan: string | null };
 /** `GET /y-thuc/tra-lai/:id` (máy chủ `xemTraLai`). */
 export type TraLaiView = {
@@ -168,7 +168,7 @@ export function LichSuViPham({ id, hn }: { id: number; hn: string }) {
 }
 
 /**
- * DANH SÁCH VI PHẠM của panel Báo PH (T1, T3a, T6b, T8b): dòng bấm được (ngày · môn · tên · người ghi · ›), MỘT dòng mở một lúc, chi tiết ngay dưới dòng —
+ * DANH SÁCH VI PHẠM của panel Trao đổi với PH (T1, T3a, T6b, T8b): dòng bấm được (ngày · môn · tên · người ghi · ›), MỘT dòng mở một lúc, chi tiết ngay dưới dòng —
  * Ghi lúc (ngày giờ · người ghi · buổi) · Nội dung (+ Dịch) · Lịch sử vi phạm · "Trả lại" (phía TVV, việc còn mở, vi phạm chưa đang chờ). 375: bỏ cột người ghi.
  * Dữ liệu dòng = dữ liệu panel đã nạp (không request thêm khi mở dòng).
  */

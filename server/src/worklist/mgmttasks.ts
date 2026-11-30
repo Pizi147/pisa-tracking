@@ -108,7 +108,7 @@ function coQuyenViec(p: Principal, t: { branch_id: number | null }): boolean {
   return quanLyVanHanh(p, { branchId: t.branch_id ?? null, anyScope: !t.branch_id });
 }
 /**
- * TUYEN-1 (PTA chốt theo mockup v27, N72 ⑥): việc con của một việc Ý thức / Phối hợp / Báo PH (`cha_loai`, `cha_id`) — NGƯỜI ĐANG GIỮ việc cha (người phụ trách
+ * TUYEN-1 (PTA chốt theo mockup v27, N72 ⑥): việc con của một việc Ý thức / Phối hợp / Trao đổi với PH (`cha_loai`, `cha_id`) — NGƯỜI ĐANG GIỮ việc cha (người phụ trách
  * theo luật hoặc người được giao, `docViec().phuTrach`) tạo / tick / sửa việc con của việc mình trong DANH SÁCH TRẮNG (`TRUONG_GIU_CHA`). Chỉ khi việc cha CHƯA KẾT
  * THÚC (`docViec().mo` — đã xong / bỏ / em tạm dừng hay Lưu trữ → không); Xử lý vi phạm (cha_id = id em) chỉ ĐỢT đang mở (`viec_xu_ly.trang_thai = 'mo'` — việc con
  * đợt trước không dính sang người giữ đợt sau; đợt mới làm dòng mới thì `donViec` tách việc con cũ, `cha_id` 0). Cha kết thúc: người PHỤ TRÁCH việc con vẫn tick / sửa
@@ -937,7 +937,7 @@ export function createMgmtTask(p: Principal, input: {
   hangMuc?: unknown; classId?: unknown; studentIds?: unknown;
   /** VH-2 (V2): Trong kỳ (`in_period`) │ Dài hạn (`long_term`, mặc định — như trước). Việc con theo việc cha. */
   taskType?: unknown;
-  /** BAOPH-0 (N72 ⑥, 4.6): việc con của một việc Ý thức / Phối hợp / Báo PH (`LOAI_GIAO` × id) — thay `parentTaskId`; chi nhánh = chi nhánh của em. */
+  /** BAOPH-0 (N72 ⑥, 4.6): việc con của một việc Ý thức / Phối hợp / Trao đổi với PH (`LOAI_GIAO` × id) — thay `parentTaskId`; chi nhánh = chi nhánh của em. */
   chaLoai?: unknown; chaId?: unknown;
 }) {
   /* TUYEN-1: việc con của việc Ý thức — người giữ việc cha tạo được (kiểm ở dưới, sau khi đọc việc cha). */

@@ -1,5 +1,5 @@
 /**
- * Q-RL2c (YThuc) — phép kiểm Hoàn tác / đảo trạng thái: Bỏ việc Báo PH (TVV) → Khôi phục · Bỏ Phối hợp SOS → mở lại GIỮ dữ liệu.
+ * Q-RL2c (YThuc) — phép kiểm Hoàn tác / đảo trạng thái: Bỏ việc Trao đổi với PH (TVV) → Khôi phục · Bỏ Phối hợp SOS → mở lại GIỮ dữ liệu.
  * Mỗi mục chạy trong giao dịch rồi cuộn lại.
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
@@ -7,7 +7,7 @@ import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrQrl2cYThucTests(t: YThucTestKit) {
   const { checkAsync, assert, conn, TODAY, P, classId, addDays } = t;
-  console.log('\nQ-RL2c YThuc · Bỏ Báo PH / Phối hợp SOS → Hoàn tác / Khôi phục');
+  console.log('\nQ-RL2c YThuc · Bỏ Trao đổi với PH / Phối hợp SOS → Hoàn tác / Khôi phục');
 
   const thu = async (fn: () => void | Promise<void>) => { conn.exec('BEGIN IMMEDIATE'); try { await fn(); } finally { conn.exec('ROLLBACK'); } };
   const intake: any = await import('../classes/intake.ts');
@@ -25,14 +25,14 @@ export async function runPrQrl2cYThucTests(t: YThucTestKit) {
   const nhatKy = (action: string, id: number) => all('SELECT * FROM audit_logs WHERE action = ? AND entity_id IS ? ORDER BY id', action, id);
   const gvcn = P.coreTeacher; const gvbm = P.w1Teacher;
 
-  // ---------------------------------------------------------------- Báo PH (TVV)
+  // ---------------------------------------------------------------- Trao đổi với PH (TVV)
   let dem = 0;
   const tvvMoi = () => {
     dem += 1;
     const uid = accounts.createAccount(P.admin, { email: `q2c.tvv${dem}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-q2c', fullName: `TVV Q2C ${dem}`, roles: [{ role: 'consultant', branches: ['MB'] }] }).userId as number;
     return loadPrincipal(uid);
   };
-  /** Em mới có TVV + một lần xử lý đã lưu → một việc Báo PH đang mở. */
+  /** Em mới có TVV + một lần xử lý đã lưu → một việc Trao đổi với PH đang mở. */
   const viecMoi = (tvv: any) => {
     const ten = `Q2C HV ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
     intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `q2c-${ten}` } as any);
@@ -44,7 +44,7 @@ export async function runPrQrl2cYThucTests(t: YThucTestKit) {
     return get('SELECT * FROM viec_bao_ph WHERE student_id = ?', sid);
   };
 
-  await checkAsync('Q2C-YT1 · Bỏ Báo PH (đã có một lần "Chưa liên hệ được") → Khôi phục: dòng việc + lịch sử y hệt; nhật ký; nút theo quyền; lần hai 409; GVCN / QL chi nhánh khác 403', () => thu(() => {
+  await checkAsync('Q2C-YT1 · Bỏ Trao đổi với PH (đã có một lần "Chưa liên hệ được") → Khôi phục: dòng việc + lịch sử y hệt; nhật ký; nút theo quyền; lần hai 409; GVCN / QL chi nhánh khác 403', () => thu(() => {
     const tvv = tvvMoi(); const v = viecMoi(tvv);
     bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'chua_lien_he', ghiChu: 'Mẹ HV không nghe máy' });
     const truoc = dong('viec_bao_ph', v.id); const lanTruoc = JSON.stringify(all('SELECT * FROM viec_bao_ph_lan WHERE viec_id = ?', v.id));
@@ -64,7 +64,7 @@ export async function runPrQrl2cYThucTests(t: YThucTestKit) {
     assert(bp.khoiPhucViecBaoPh(P.mbManager, v.id).trangThai === 'mo' && dong('viec_bao_ph', v.id) === truoc, 'QL khôi phục');
   }));
 
-  await checkAsync('Q2C-YT2 · Bỏ Báo PH rồi có thay đổi sau → 409, không đổi gì; lần xử lý đã thu hồi → 409; việc hệ thống đóng → 409; việc bỏ trước Q-RL2c (không bản ghi đảo) → mở lại cách cũ', () => thu(() => {
+  await checkAsync('Q2C-YT2 · Bỏ Trao đổi với PH rồi có thay đổi sau → 409, không đổi gì; lần xử lý đã thu hồi → 409; việc hệ thống đóng → 409; việc bỏ trước Q-RL2c (không bản ghi đảo) → mở lại cách cũ', () => thu(() => {
     const tvv = tvvMoi();
     const a = viecMoi(tvv);
     bp.boViecBaoPh(tvv, a.id, { lyDo: 'other', lyDoKhac: 'Gia đình xin dời sang tuần sau' });
@@ -101,7 +101,7 @@ export async function runPrQrl2cYThucTests(t: YThucTestKit) {
   const PH = 'sos_coordination_actions';
 
   await checkAsync('Q2C-PH1 · Bỏ Phối hợp → mở lại: NGUYÊN dòng trước khi bỏ (ghi chú sau "Đã xong → Đưa lại", cả ngày / người / nội dung còn trên dòng) ; GVBM 403; lần hai 409', () => thu(() => {
-    const { r, gv } = viecPhoiHop('gvcn_meeting');   // BAOPH-0: Báo PH kết quả Test là việc TVV — Bỏ / Khôi phục ở việc Báo PH (phép kiểm BAOPH-0)
+    const { r, gv } = viecPhoiHop('gvcn_meeting');   // BAOPH-0: Trao đổi với PH về kết quả Test là việc TVV — Bỏ / Khôi phục ở việc Trao đổi với PH (phép kiểm BAOPH-0)
     phoiHop.confirmCoordination(gv, r.id, { performedOn: TODAY, note: 'Đã nhờ TVV gọi mẹ HV', performerName: 'Cô CS' });
     phoiHop.moLaiCoordination(gv, r.id);   // Đã xong → Đưa lại Cần xử lý (cách cũ: bỏ ngày / người, giữ ghi chú)
     /* Dòng "Cần xử lý" còn mang ngày / người / nội dung (dữ liệu cũ) — cách cũ của Khôi phục xoá trắng; đảo phải giữ. */

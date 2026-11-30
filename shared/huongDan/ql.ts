@@ -258,10 +258,10 @@ const HD_QL_DAY: HuongDan = {
       tuKhac: ['ngày thi', 'tháng thi', 'chốt ngày', 'exam date'],
     },
     {
-      id: 'bao-ph', ten: 'Báo PH vi phạm (việc của TVV)', nhom: 'hv', tab: 'y-thuc',
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & Phối hợp › Báo PH', duong: CV },
+      id: 'bao-ph', ten: 'Trao đổi với PH về vi phạm (việc của TVV)', nhom: 'hv', tab: 'y-thuc',
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & Phối hợp › Trao đổi với PH', duong: CV },
       loiTat: ['p-bao-ph'], cung: 'mở cùng panel.',
-      buoc: ['HV chưa có TVV thì bạn giữ việc; chọn <b>Của GV</b> để thấy cả việc của TVV: mở <b>Công việc</b>, tab <b>Ý thức & Phối hợp</b>, mục Báo PH.', 'Panel <b>Báo PH</b>: ghi <b>Kết quả</b>, <b>Nội dung</b> (báo PH gì, PH nói gì), <b>Lưu</b>; chưa liên hệ được: chọn <b>Chưa liên hệ được</b>, việc vẫn mở.', 'Không cần báo: <b>Bỏ việc…</b> chọn lý do; <b>Khôi phục</b> được.'],
+      buoc: ['HV chưa có TVV thì bạn giữ việc; chọn <b>Của GV</b> để thấy cả việc của TVV: mở <b>Công việc</b>, tab <b>Ý thức & Phối hợp</b>, mục Trao đổi với PH.', 'Panel <b>Trao đổi với PH</b>: ghi <b>Kết quả</b>, <b>Nội dung</b> (báo PH gì, PH nói gì), <b>Lưu</b>; chưa liên hệ được: chọn <b>Chưa liên hệ được</b>, việc vẫn mở.', 'Không cần báo: <b>Bỏ việc…</b> chọn lý do; <b>Khôi phục</b> được.'],
       tuKhac: ['báo ph', 'gọi phụ huynh', 'phụ huynh', 'parent call'],
     },
     {
@@ -406,7 +406,7 @@ const HD_QL_DAY: HuongDan = {
     },
     {
       id: 'em-chua-tvv', ten: 'HV chưa có TVV', the: 'chot-ngay-thi',
-      may: ['Việc của TVV về Head chi nhánh: Báo PH ở tab Ý thức & Phối hợp; Sau thi, Bổ sung hồ sơ ở tab Việc quản lý.'],
+      may: ['Việc của TVV về Head chi nhánh: Trao đổi với PH ở tab Ý thức & Phối hợp; Sau thi, Bổ sung hồ sơ ở tab Việc quản lý.'],
       ban: 'Làm ngay ở <b>Của tôi</b>; HV có TVV thì việc mới về TVV.',
       ai: ['GVCN, GV vẫn làm việc của mình.'],
       tuKhac: ['không có tvv', 'chưa có tvv', 'tư vấn viên', 'consultant'],
@@ -452,7 +452,7 @@ const HD_QL_DAY: HuongDan = {
     { ten: 'Tạo, sửa, xoá tài khoản', cua: 'việc của Quản trị', tuKhac: ['tài khoản', 'account', 'xoá tài khoản'] },
     { ten: 'Đổi quyền', cua: 'việc của Quản trị', tuKhac: ['quyền', 'permission'] },
     { ten: 'Xoá lớp, xoá học viên', cua: 'việc của Quản trị', tuKhac: ['xoá lớp', 'xoá học viên', 'delete class'] },
-    { ten: 'Báo PH vi phạm', cua: 'việc của TVV', tuKhac: ['phụ huynh', 'gọi', 'parent'] },
+    { ten: 'Trao đổi với PH về vi phạm', cua: 'việc của TVV', tuKhac: ['phụ huynh', 'gọi', 'parent'] },
     { ten: 'Chốt ngày thi', cua: 'việc của TVV', tuKhac: ['ngày thi', 'exam date'] },
     { ten: 'Đề xuất chuyển lớp, xin hỗ trợ Head', cua: 'việc của GV', tuKhac: ['đề xuất', 'xin hỗ trợ'] },
   ],
@@ -653,13 +653,13 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'p-vi-pham', ten: 'Ghi vi phạm đang mở', duong: [], panel: 'vi-pham',
       dangO: { cau: 'Ghi một hay nhiều vi phạm của một HV.' },
-      khongLam: [{ ten: 'Báo PH vi phạm', cua: 'việc của TVV' }],
+      khongLam: [{ ten: 'Trao đổi với PH về vi phạm', cua: 'việc của TVV' }],
       muc: [{ id: 'pv-ghi', viec: 'vi-pham', ten: 'Ghi vi phạm', buoc: ['Mỗi dòng: <b>Ngày</b> · <b>Môn</b> · <b>Nhóm</b> · <b>Vi phạm</b>; ô có * là bắt buộc.', '<b>Môn</b> tự điền khi HV chỉ có một môn bạn dạy; Head không dạy môn nào thì để trống được.', '<b>+ Thêm vi phạm</b> cho dòng mới; <b>Bằng chứng</b> đính tệp nếu có; <b>Lưu</b>.'] }],
     },
     {
       id: 'p-xu-ly', ten: 'Xử lý vi phạm đang mở', duong: [], panel: 'xu-ly-vi-pham',
       dangO: { cau: 'Xử lý, xem vi phạm, ghi việc đã làm của HV.' },
-      khongLam: [{ ten: 'Báo PH vi phạm', cua: 'việc của TVV' }],
+      khongLam: [{ ten: 'Trao đổi với PH về vi phạm', cua: 'việc của TVV' }],
       muc: [{ id: 'px-xl', viec: 'xu-ly-vi-pham', ten: 'Xử lý vi phạm', buoc: ['Đọc các vi phạm và bậc kế tiếp, chọn cách xử lý.', 'Nâng 1 bậc: <b>Xác nhận xử lý</b>; cách khác: <b>Lưu xử lý</b>, chốt ngay (sai: <b>Thu hồi…</b> ở lần xử lý). Không cần xử lý: <b>Lưu không xử lý</b> kèm lý do.', '<b>Lưu · Đã thực hiện</b>: ghi ngày, người làm việc Head đã duyệt.'] }],
     },
     {
@@ -712,7 +712,7 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'p-chot-ngay-thi', ten: 'Chốt ngày thi đang mở', duong: [], panel: 'chot-ngay-thi', the: 'chot-ngay-thi',
       dangO: { cau: 'Chốt ngày thi của một HV; chưa có ngày thì ghi tháng thi.' },
-      khongLam: [{ ten: 'Báo PH vi phạm', den: { chu: 'Công việc › Việc quản lý', duong: CV } }],
+      khongLam: [{ ten: 'Trao đổi với PH về vi phạm', den: { chu: 'Công việc › Việc quản lý', duong: CV } }],
       muc: [{ id: 'pcn-chot', viec: 'chot-ngay-thi', ten: 'Chốt ngày thi', buoc: ['Chọn <b>Ngày thi</b> hoặc <b>Tháng thi</b>, bấm <b>Chốt</b>.', '<b>Dời tháng dự kiến</b> khi chưa chắc ngày.'] }],
     },
     {
@@ -734,10 +734,10 @@ const HD_QL_DAY: HuongDan = {
       muc: [{ id: 'pxd-xuat', viec: 'lich-thi', ten: 'Xuất Excel học viên', buoc: ['Chọn <b>Mẫu</b>: <b>Danh sách</b> hoặc <b>Báo cáo PH</b> (chọn <b>Tháng</b>); <b>Phạm vi</b> theo bộ lọc hay cả chi nhánh.', 'Bấm nút xuất ở chân panel: tệp tải về máy, nhật ký ghi lại.'] }],
     },
     {
-      id: 'p-bao-ph', ten: 'Báo PH đang mở', duong: [], panel: 'bao-ph',
+      id: 'p-bao-ph', ten: 'Trao đổi với PH đang mở', duong: [], panel: 'bao-ph',
       dangO: { cau: 'Ghi lần báo phụ huynh sau xử lý vi phạm hoặc Meeting.' },
       khongLam: [{ ten: 'Xử lý vi phạm', den: { chu: 'Công việc › Ý thức & Phối hợp', duong: CV } }],
-      muc: [{ id: 'pbp-ghi', viec: 'bao-ph', ten: 'Báo PH vi phạm', buoc: ['Ghi <b>Kết quả</b> và <b>Nội dung</b> (báo PH gì, PH nói gì), <b>Lưu</b>; <b>Lưu · việc tiếp ›</b> sang HV kế.', '<b>Chưa liên hệ được</b>: việc vẫn mở, giữ hạn.'] }],
+      muc: [{ id: 'pbp-ghi', viec: 'bao-ph', ten: 'Trao đổi với PH về vi phạm', buoc: ['Ghi <b>Kết quả</b> và <b>Nội dung</b> (báo PH gì, PH nói gì), <b>Lưu</b>; <b>Lưu · việc tiếp ›</b> sang HV kế.', '<b>Chưa liên hệ được</b>: việc vẫn mở, giữ hạn.'] }],
     },
     {
       id: 'p-lo-trinh', ten: 'Lộ trình mới đang mở', duong: [], panel: 'lo-trinh',

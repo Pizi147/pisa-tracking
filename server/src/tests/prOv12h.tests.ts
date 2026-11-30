@@ -273,7 +273,7 @@ export async function runPrOv12hTests(t: any) {
     assert(sau.length === 1 && sau[0].id === v.id && sau[0].trang_thai === 'bo' && sau[0].bo_ly_do === 'not_needed', `Sửa không sinh / mở lại việc TVV: ${JSON.stringify(sau)}`);
   }));
 
-  check('B-6 (N24 ②) · ghi lần liên hệ trên việc Báo PH đã bỏ → mở lại / xong và xoá dấu bỏ (bo_ly_do, bo_boi, bo_luc)', () => thu(() => {
+  check('B-6 (N24 ②) · ghi lần liên hệ trên việc Trao đổi với PH đã bỏ → mở lại / xong và xoá dấu bỏ (bo_ly_do, bo_boi, bo_luc)', () => thu(() => {
     const { id, studentId } = meeting(addDays(TODAY, -1));
     const tvv = tvvMoi();
     conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvv.userId, studentId);

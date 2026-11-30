@@ -1,6 +1,6 @@
 /**
  * AU-VIEC (audit 16/11, chủ SP trả lời câu 1 + 4): N46 em có KQ thi thật → việc Case / PA / Phối hợp SOS của lộ trình đó ẩn khỏi Công việc mọi vai
- * (như Tạm dừng, không xoá) — cùng ở hồ sơ HV · P1-04 thanh "Việc cần làm" hồ sơ HV có Phối hợp SOS, Báo PH vi phạm, Bổ sung hồ sơ (cùng khoá Công việc)
+ * (như Tạm dừng, không xoá) — cùng ở hồ sơ HV · P1-04 thanh "Việc cần làm" hồ sơ HV có Phối hợp SOS, Trao đổi với PH về vi phạm, Bổ sung hồ sơ (cùng khoá Công việc)
  * · N49 Báo cáo PH quá hạn > 7 ngày còn thiếu em → một việc mỗi lớp × đợt cho QL.
  */
 export async function runPrAuViecTests(t: any) {
@@ -71,7 +71,7 @@ export async function runPrAuViecTests(t: any) {
     assert(thu > 0, 'seed: không có HV FT chưa thi nào có việc Case');
   });
 
-  check('P1-04 · hồ sơ HV ↔ Công việc: Phối hợp SOS · Báo PH (vi phạm / Meeting CX) · Bổ sung hồ sơ — cùng khoá, hai chiều', () => {
+  check('P1-04 · hồ sơ HV ↔ Công việc: Phối hợp SOS · Trao đổi với PH (vi phạm / Meeting CX) · Bổ sung hồ sơ — cùng khoá, hai chiều', () => {
     const tvv = all(`SELECT DISTINCT s.consultant_user_id AS id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND s.consultant_user_id IS NOT NULL
        UNION SELECT DISTINCT consultant_user_id FROM students WHERE consultant_user_id IS NOT NULL ORDER BY 1 LIMIT 4`).map((r) => loadPrincipal(r.id));
     /* N91: phần Meeting (Xếp lịch · Kết quả) có ngay khi lên SOS — hồ sơ HV xếp chúng vào loại 'phoi-hop-sos' (`LOAI_GIAO_HV`), Công việc nhóm riêng. */

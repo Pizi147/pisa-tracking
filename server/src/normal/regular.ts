@@ -1081,7 +1081,7 @@ export function refreshRegularOutcome(p: Principal, attemptId: number) {
     conn.prepare('UPDATE assessment_attempts SET status = ?, updated_at = ? WHERE id = ?').run(next, nowIso(), attemptId);
   }
   /*
-   * OV-11g (Q4, rà #379): lớp đã kết thúc — sửa điểm không tự tạo / rút Case, tín hiệu, Báo PH ở lớp đã đóng. GIỮ hệ quả Final ở lộ trình MỚI
+   * OV-11g (Q4, rà #379): lớp đã kết thúc — sửa điểm không tự tạo / rút Case, tín hiệu, Trao đổi với PH ở lớp đã đóng. GIỮ hệ quả Final ở lộ trình MỚI
    * bên dưới (Q30-4: lớp tự đóng khi cả lớp đã chuyển, điểm Final về muộn vẫn sinh bổ trợ / Mini Test ở lớp đích).
    */
   const ketThuc = laLopKetThuc(a.class_id);

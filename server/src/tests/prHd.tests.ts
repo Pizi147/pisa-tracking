@@ -388,7 +388,7 @@ export async function runPrHdTests(t: any) {
     'xep-lich-mt': ['ql', 'admin'],                               // Xếp lịch Mock Test / Xếp lịch Test (testPlan)
     'them-hv': ['gv', 'ql', 'tvv', 'cx'],                         // + Học viên (student.add: GVCN lớp mình) — chỗ duy nhất còn Dán Excel
     'xuat-ds': ['gv', 'ql', 'admin', 'tvv', 'cx'],                // Học viên & Lớp › Xuất Excel (mọi vai xem HV)
-    'bao-ph': ['ql', 'tvv'],                                      // việc TVV Báo PH vi phạm; QL làm thay
+    'bao-ph': ['ql', 'tvv'],                                      // việc TVV Trao đổi với PH về vi phạm; QL làm thay
     'xet-lai': ['ql'],                                            // Xét lại lộ trình (QL chi nhánh lớp em đang học)
   };
   check('HD-PANEL · mỗi PANEL_HD có hd="…" trong web/src, có vai mở; mọi vai mở được panel có mục riêng của panel đó', () => {

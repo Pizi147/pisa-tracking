@@ -1,7 +1,7 @@
 /**
  * P1-Y-THUC (rà toàn bộ 11/11, chủ SP "sửa lỗi P1 luôn"):
  * G3-1 em chỉ quá hạn "xem" (không vi phạm bắt buộc) → tab Ý thức xếp nhóm Mới, giữ "Đã xem" — cùng phân loại Công việc (`yt_xem`) + máy chủ (`ghiNhan` cho phép).
- * G3-2 việc Báo PH của TVV khi lần xử lý còn chờ QL duyệt → panel ô ② "Chờ QL duyệt" (`choQlDuyet`), không "✓ WL 3" như đã xong.
+ * G3-2 việc Trao đổi với PH của TVV khi lần xử lý còn chờ QL duyệt → panel ô ② "Chờ QL duyệt" (`choQlDuyet`), không "✓ WL 3" như đã xong.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 export async function runPrP1YThucTests(t: any) {
   const { check, assert, conn } = t;
-  console.log('\nP1-Y-THUC · quá hạn "xem" về nhóm Mới · Báo PH chờ QL duyệt');
+  console.log('\nP1-Y-THUC · quá hạn "xem" về nhóm Mới · Trao đổi với PH chờ QL duyệt');
   const d: any = await import('../../../shared/domain/index.ts');
   const { trangThaiYThuc } = await import('../yThuc/trangThai.ts');
   const { bangYThucLop } = await import('../yThuc/board.ts');
@@ -50,12 +50,12 @@ export async function runPrP1YThucTests(t: any) {
     }
   });
 
-  check('G3-2 · Báo PH TVV: lần xử lý chờ QL duyệt → choQlDuyet (hạn QL trả lời); đã xử lý → null; panel ô ② dùng choQlDuyet', () => {
+  check('G3-2 · Trao đổi với PH TVV: lần xử lý chờ QL duyệt → choQlDuyet (hạn QL trả lời); đã xử lý → null; panel ô ② dùng choQlDuyet', () => {
     const cho = all(`SELECT v.id, s.consultant_user_id AS tvv, y.han_duyet FROM viec_bao_ph v JOIN discipline_measures m ON m.id = v.measure_id JOIN students s ON s.id = v.student_id
       LEFT JOIN yeu_cau_duyet y ON y.loai = 'y_thuc' AND y.doi_tuong_loai = 'discipline_measure' AND y.doi_tuong_id = m.id AND y.trang_thai = 'cho'
       WHERE m.status = 'cho_duyet' AND s.consultant_user_id IS NOT NULL`);
     /* TINH-HINH (N1 sửa 12/11): lần chờ QL KHÔNG sinh việc TVV — seed không còn việc như vậy; `choQlDuyet` chỉ còn cho việc cũ (trước deploy). */
-    assert(cho.length === 0 && all(`SELECT 1 FROM discipline_measures WHERE status = 'cho_duyet'`).length > 0, 'seed: lần chờ QL duyệt có, nhưng không có việc Báo PH');
+    assert(cho.length === 0 && all(`SELECT 1 FROM discipline_measures WHERE status = 'cho_duyet'`).length > 0, 'seed: lần chờ QL duyệt có, nhưng không có việc Trao đổi với PH');
     for (const r of cho) {
       xoaNho();
       const v: any = xemViecBaoPh(loadPrincipal(r.tvv), r.id);
@@ -63,7 +63,7 @@ export async function runPrP1YThucTests(t: any) {
     }
     const xong = all(`SELECT v.id, s.consultant_user_id AS tvv FROM viec_bao_ph v JOIN discipline_measures m ON m.id = v.measure_id JOIN students s ON s.id = v.student_id
       WHERE m.status = 'done' AND s.consultant_user_id IS NOT NULL LIMIT 3`);
-    assert(xong.length > 0, 'seed: có việc Báo PH của lần đã xử lý');
+    assert(xong.length > 0, 'seed: có việc Trao đổi với PH của lần đã xử lý');
     for (const r of xong) { xoaNho(); assert((xemViecBaoPh(loadPrincipal(r.tvv), r.id) as any).choQlDuyet === null, `việc ${r.id}: đã xử lý → null`); }
     assert(/choQlDuyet/.test(nguon('web/src/modules/congViec/PanelBaoPhTvv.tsx')), 'PanelBaoPhTvv đọc choQlDuyet');
   });

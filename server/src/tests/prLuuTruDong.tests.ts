@@ -1,5 +1,5 @@
 /**
- * LUU-TRU-DONG (chủ SP 26/11): em vào Lưu trữ → việc còn mở đóng hẳn (Case / PA khi Tạm dừng, Phối hợp, Báo PH, Tình hình, Trả lại); Quay lại học không mở lại;
+ * LUU-TRU-DONG (chủ SP 26/11): em vào Lưu trữ → việc còn mở đóng hẳn (Case / PA khi Tạm dừng, Phối hợp, Trao đổi với PH, Tình hình, Trả lại); Quay lại học không mở lại;
  * Hoàn tác Tạm dừng / Kết thúc học trả đúng; Chọn bước tiếp không còn cho em Lưu trữ; migrate đóng việc của em đang Lưu trữ (chạy lại không đổi, khôi phục được).
  * Mỗi ca cuộn lại (SAVEPOINT).
  */
@@ -21,7 +21,7 @@ export async function runPrLuuTruDongTests(t: any) {
     conn.exec(`SAVEPOINT ${ten}`);
     try { xoaNho(); fn(); } finally { conn.exec(`ROLLBACK TO ${ten}`); conn.exec(`RELEASE ${ten}`); xoaNho(); }
   };
-  /* Em đang học có Case mở; thêm một việc mở mỗi loại (Phối hợp, Báo PH, Tình hình, Trả lại) để thấy đủ. */
+  /* Em đang học có Case mở; thêm một việc mở mỗi loại (Phối hợp, Trao đổi với PH, Tình hình, Trả lại) để thấy đủ. */
   const em = get(`SELECT s.id, (SELECT MIN(c.id) FROM sos_cases c WHERE c.student_id = s.id AND c.status != 'done') AS ca,
       (SELECT e.class_id FROM enrollments e WHERE e.student_id = s.id AND e.status = 'active' LIMIT 1) AS lop,
       (SELECT MIN(a.id) FROM assessment_attempts a WHERE a.student_id = s.id) AS luot
@@ -48,7 +48,7 @@ export async function runPrLuuTruDongTests(t: any) {
   ].join(',');
   const MO = (ca: string) => `${ca},pending,mo,mo,mo`;
 
-  check('LT-1 · Tạm dừng → đóng Case + Phối hợp + Báo PH + Tình hình + Trả lại; Quay lại học KHÔNG mở lại', () => thu('lt1', () => {
+  check('LT-1 · Tạm dừng → đóng Case + Phối hợp + Trao đổi với PH + Tình hình + Trả lại; Quay lại học KHÔNG mở lại', () => thu('lt1', () => {
     const v = taoViec();
     const ca0 = get('SELECT status FROM sos_cases WHERE id = ?', em.ca).status;
     assert(trangThai(v) === MO(ca0), `tiền đề: ${trangThai(v)}`);
