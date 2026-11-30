@@ -573,7 +573,6 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN'], url: '/students/{hv}/cycles' },
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/cycles/{loTrinhHv}/han-sau-thi' },
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/students/{hv}/case-topics' },
-  { trang: 'Hồ sơ lớp FT', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/classes/{lopFT}/xet-lai' },
   { trang: 'Hồ sơ lớp FT', vai: ['QL', 'QT', 'GVCN'], url: '/classes/{lopFT}/issue-board/needs-evaluation?category=academic' },
   { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/regular/classes/{lopThuong}/sheet' },
   { trang: 'Quản trị', vai: ['QT'], url: '/admin/permissions/matrix' },
@@ -1421,10 +1420,6 @@ export const TRAN: Record<string, number> = {
   'QT /students/{hv}/case-topics': 19,   // đo 9
   'GVCN /students/{hv}/case-topics': 21,   // đo 11
   'GVBM /students/{hv}/case-topics': 21,   // đo 11
-  'QL /classes/{lopFT}/xet-lai': 14,   // đo 4
-  'QT /classes/{lopFT}/xet-lai': 14,   // đo 4
-  'GVCN /classes/{lopFT}/xet-lai': 14,   // đo 4
-  'GVBM /classes/{lopFT}/xet-lai': 13,   // đo 3
   'QL /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 15,   // đo 5
   'QT /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 15,   // đo 5
   'GVCN /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 15,   // đo 5
@@ -2296,10 +2291,6 @@ export const TRAN_DONG: Record<string, number> = {
   'QT /students/{hv}/case-topics': 64,   // đo 14
   'GVCN /students/{hv}/case-topics': 66,   // đo 16
   'GVBM /students/{hv}/case-topics': 66,   // đo 16
-  'QL /classes/{lopFT}/xet-lai': 52,   // đo 2
-  'QT /classes/{lopFT}/xet-lai': 52,   // đo 2
-  'GVCN /classes/{lopFT}/xet-lai': 52,   // đo 2
-  'GVBM /classes/{lopFT}/xet-lai': 52,   // đo 2
   'QL /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 99,   // đo 49
   'QT /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 99,   // đo 49
   'GVCN /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 99,   // đo 49

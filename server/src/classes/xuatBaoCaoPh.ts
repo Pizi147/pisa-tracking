@@ -260,17 +260,17 @@ export function xuatBaoCaoPhNhieu(p: Principal, body: { ids?: unknown; thang?: u
   return { sheets, tenTep: tep(String(body.thang), `${viec.length}-lop`), dem: { hocVien: tong, lop: viec.length }, khongDot, homNay };
 }
 
-export type ViecXuatBc = { classId: number; code: string; dot: string; nhanDot: string; han: string; soEm: number; thieu: number; duLuc: string | null; quaHan: number };
+export type ViecXuatBc = { classId: number; code: string; dot: string; nhanDot: string; han: string; soEm: number; thieu: number; quaHan: number };
 /**
  * Đợt quá hạn > 7 ngày (hạn ≥ ngày bật) kèm số em còn thiếu — nguồn việc QL "Báo cáo PH quá hạn" (N49). KHÔNG trần 30 ngày (giữ tới khi lớp đủ / bỏ đợt /
  * lớp kết thúc) — lọc TRƯỚC câu em / bản ghi. N108 (chủ SP 01/12): bỏ việc Admin "Xuất báo cáo PH" (Admin vẫn xuất ở tab Báo cáo PH, không thành việc).
  * Turso: một câu ghi danh + một câu đếm bản ghi cho mọi lớp đó (+ tiến độ lớp thường); nhớ theo request.
  */
-function dotBcCuaSo(cn: ReadonlySet<number | null>, branchId: number | null, homNay: string, ql: { batTu: string }) {
-  return nho(`bc-ph-cua-so:${[...cn].join(',')}:${branchId ?? ''}:${ql.batTu}`, () => {
+function dotBcCuaSo(cn: ReadonlySet<number | null>, branchId: number | null, homNay: string, batTu: string) {
+  return nho(`bc-ph-cua-so:${[...cn].join(',')}:${branchId ?? ''}:${batTu}`, () => {
     const cap: { c: LopBc; d: DotBc; bo: readonly PhanBc[] }[] = [];
     /* N71 (N49): + lớp đã kết thúc — như việc GV, tới khi xong (`lopBcConViec`). */
-    const lop = [...lopDayDu().values() as Iterable<LopBc>].filter((c) => lopBcConViec(c, ql.batTu) && (cn.has(null) || cn.has(c.branch_id))
+    const lop = [...lopDayDu().values() as Iterable<LopBc>].filter((c) => lopBcConViec(c, batTu) && (cn.has(null) || cn.has(c.branch_id))
       && (branchId == null || c.branch_id === branchId) && boPhanBc(c.programme_code ?? c.kind));
     const tienDo = classProgressMany(lop.map((c) => c.id));   // một lô cho mọi lớp (FT: tuần khai giảng — BC-PH-MOC)
     const tuyChinh = docTuyChinhDot(lop.map((c) => c.id));   // BC-DOT-QL: đợt bỏ không thành việc, không tính "thiếu n em"; đợt thêm như đợt thường
@@ -278,7 +278,7 @@ function dotBcCuaSo(cn: ReadonlySet<number | null>, branchId: number | null, hom
       const dl = dotCuaLop(c, homNay, tienDo, tuyChinh);
       /* RA-LOI-0711e: lọc theo cửa sổ, không lấy "2 đợt mới nhất" — đợt QL thêm (BC-DOT-QL) mở sau đợt tháng từng đẩy đợt tháng ra khỏi 2 đợt đầu. */
       for (const d of dl?.ds ?? []) {
-        if (dl && soNgayQuaHan(d, homNay) > 7 && d.han >= ql.batTu) cap.push({ c, d, bo: dl.bo });
+        if (dl && soNgayQuaHan(d, homNay) > 7 && d.han >= batTu) cap.push({ c, d, bo: dl.bo });
       }
     }
     if (!cap.length) return [];
@@ -313,8 +313,8 @@ export function viecBcPhQuaHanQl(p: Principal, branchId: number | null, batTu = 
   const cn = new Set(p.grants.filter((g) => g.roleKey === 'manager' || g.roleKey === 'system_admin').map((g) => g.branchId));
   if (!cn.size) return [];
   const homNay = demoToday();
-  return nhoTheoGhi(`bc-ph-qh:${[...cn].join(',')}:${branchId ?? ''}:${batTu}`, homNay, () => dotBcCuaSo(cn, branchId, homNay, { batTu }).filter((x) => x.thieu > 0))
-    .flatMap(({ c, d, soEm, thieu, qh }) => { const nguoi = headCua(c.branch_id); return nguoi === p.userId || tatCa ? [{ classId: c.id, code: c.code, dot: d.ma, nhanDot: nhanDotBc(d, homNay), han: d.han, soEm, thieu, duLuc: null, quaHan: qh, nguoi }] : []; });
+  return nhoTheoGhi(`bc-ph-qh:${[...cn].join(',')}:${branchId ?? ''}:${batTu}`, homNay, () => dotBcCuaSo(cn, branchId, homNay, batTu).filter((x) => x.thieu > 0))
+    .flatMap(({ c, d, soEm, thieu, qh }) => { const nguoi = headCua(c.branch_id); return nguoi === p.userId || tatCa ? [{ classId: c.id, code: c.code, dot: d.ma, nhanDot: nhanDotBc(d, homNay), han: d.han, soEm, thieu, quaHan: qh, nguoi }] : []; });
 }
 /**
  * LG-3 VIỆC GV "Báo cáo PH" (chủ SP 13–14/11 — lời 12, 13, 16): mỗi lớp × đợt một việc cho người có phần phải viết theo phân công HÔM NAY

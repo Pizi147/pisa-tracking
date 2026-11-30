@@ -189,15 +189,10 @@ export async function runPrCxN52Tests(t: YThucTestKit) {
       assert(luot || cs, 'demo cần lượt hoặc Case của HV CP');
     });
 
-    await checkAsync('N52-7 · rà bảo mật #1841: CX có class.edit nhưng KHÔNG quyết Xét lại lộ trình (lưu / hoàn tác 403, xem được chỉ xem), KHÔNG bàn giao thay GV, KHÔNG đổi lịch lớp (tiến độ = lịch Test)', async () => {
+    await checkAsync('N52-7 · rà bảo mật #1841: CX có class.edit nhưng KHÔNG bàn giao thay GV, KHÔNG đổi lịch lớp (tiến độ = lịch Test)', async () => {
       const lop = emCp.lop as number;
-      let r = await goi('POST', `/classes/${lop}/xet-lai`, cxCp, { items: [{ studentId: emCp.id, quyetDinh: 'tiep_tuc' }] });
-      assert(r.status === 403, `CX lưu Xét lại: ${r.status} ${r.json?.error}`);
-      r = await goi('POST', `/classes/${lop}/xet-lai/hoan-tac`, cxCp, { ids: [1] });
-      assert(r.status === 403, `CX hoàn tác Xét lại: ${r.status} ${r.json?.error}`);
-      r = await goi('GET', `/classes/${lop}/xet-lai`, cxCp);
-      assert(r.status === 200 && r.json?.chiXem === true, `CX xem Xét lại: ${r.status} ${JSON.stringify(r.json?.chiXem)}`);
-      r = await goi('PATCH', `/classes/${lop}/progress`, cxCp, { startWeek: '2026-09-07' });
+      /* N108: bỏ Xét lại lộ trình (đường /xet-lai gỡ). */
+      let r = await goi('PATCH', `/classes/${lop}/progress`, cxCp, { startWeek: '2026-09-07' });
       assert(r.status === 403, `CX đổi tiến độ lớp: ${r.status} ${r.json?.error}`);
       const p = loadPrincipal(idCxCp);
       assert(!duocSuaLichLop(p, lop), 'CX không sửa lịch lớp');
