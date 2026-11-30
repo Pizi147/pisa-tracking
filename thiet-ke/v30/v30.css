@@ -875,3 +875,15 @@ details.gap[open] > summary .chev { transform:rotate(-90deg); }
 @container (max-width:419px) {
   .o-nhom .tab { flex-basis:calc(100% / 3 - 1px); padding:6px 8px; font-size:var(--c12); }
 }
+/* chủ SP 02/12: tên nhóm tối đa HAI dòng — cột co theo chữ (tên dài được rộng hơn, "Chấm bài" co lại / xuống dòng) */
+@container (max-width:899px) {
+  .o-nhom .tabs { display:grid; grid-template-columns:repeat(var(--n2), minmax(min-content, auto)); }
+  .o-nhom .tab { flex:none; min-width:0; }
+  .o-nhom .tab:last-child { grid-column-end:-1; }
+  .o-nhom .tab .ten { text-wrap:balance; }
+}
+@container (max-width:519px) { .o-nhom .tab { padding:6px 8px; gap:5px; } .o-nhom .tab .bd { font-size:var(--c14); } }
+@container (max-width:419px) { .o-nhom .tabs { grid-template-columns:repeat(3, minmax(min-content, auto)); } }
+/* ô cuối kéo hết phần còn lại của hàng (không ô trống) */
+@container (max-width:899px) { .o-nhom .tab:last-child { grid-column:span calc(var(--du) + 1); } }
+@container (max-width:419px) { .o-nhom .tab:last-child { grid-column:span calc(var(--du3) + 1); } }

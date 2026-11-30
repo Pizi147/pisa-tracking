@@ -416,3 +416,5 @@ Chủ SP: sáu mục rời (Mô tả Case · Xác nhận Case · Thêm PA · Xá
 **Chủ SP 02/12 (nguyên văn):** "để khẩn cấp ngay cạnh hạn đi" → nút Khẩn cấp nằm trong ô Hạn, ngay sau ngày.
 
 **Chủ SP 02/12 (nguyên văn):** "nhớ là bảng công việc bên trái vẫn phải như thế này đấy nhé mấy ảnh kia hơi khác — số bên phải chữ bên trái" → bảng nhóm ở mọi bề rộng (1440 / 1280 / 375) đều tên nhóm bên trái, số bên phải; bỏ kiểu xếp chồng số trên – chữ dưới khi danh sách hẹp.
+
+**Chủ SP 02/12 (nguyên văn):** "đừng để xuống 3 dòng, chấm bài để xuống dòng rồi co lại 1 chút cũng ok" → tên nhóm trong bảng nhóm tối đa hai dòng; cột co theo độ dài chữ (ô tên ngắn hẹp lại, ô tên dài rộng ra).
