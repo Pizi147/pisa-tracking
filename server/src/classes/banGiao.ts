@@ -39,6 +39,13 @@ export const PC_CU_LENH_SQL = (ta: string) => `${ta}.status = 'ended' AND ${ta}.
   AND EXISTS (SELECT 1 FROM lenh_chuyen_lop lx WHERE lx.lop_nguon_id = ${ta}.class_id AND lx.trang_thai != 'huy' AND lx.huong != 'dung_hoc'
     AND substr(lx.tao_luc, 1, 10) >= substr(${ta}.effective_from, 1, 10) AND substr(lx.tao_luc, 1, 10) < substr(${ta}.effective_to, 1, 10))`;
 type DongGiu = { skill: string; tu: string; den: string | null };
+/**
+ * N80: mốc bật — phiếu GVCN xác nhận TỪ ngày này giữ việc GVBM tới khi ghi; phiếu xác nhận trước đó như cũ (rời việc) — deploy không bật lại việc quá hạn
+ * của các lệnh đã xác nhận từ tháng 10 (bản chép 26/11: 15 → 38 việc GVBM nếu không có mốc). Như `MOC_BC_THANG_LIEN_TUC` (#2350).
+ */
+export const MOC_GVBM_SAU_XAC_NHAN = '2026-12-01';
+/** Lệnh còn việc GVBM: chưa xác nhận, hoặc xác nhận từ mốc bật (N80). */
+const conViecGvbm = (l: { xac_nhan_luc?: string | null }) => !l.xac_nhan_luc || l.xac_nhan_luc.slice(0, 10) >= MOC_GVBM_SAU_XAC_NHAN;
 /** Dòng `r` giữ môn ở ngày `ngay` (dòng kết thúc đúng ngày đó là của người sau). */
 const giuNgay = (r: DongGiu, ngay: string) => r.tu <= ngay && (!r.den || r.den > ngay);
 /** Dòng phân công môn ĐÃ KẾT THÚC của MỘT người ở lớp nguồn (`PC_CU_LENH_SQL`) — một câu nhỏ, nhớ theo request; chỉ đường quyền của người không còn phân công môn. */
@@ -290,7 +297,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
   }
   /* N80: GVBM mở panel (môn của việc, hoặc môn mình) — đợt còn môn đó chưa ghi vẫn hiện dù GVCN đã xác nhận (cùng luật việc GVBM). */
   const monXet = f.mon ? f.mon.split(',') : !q.laGvcn && !q.qlThay ? boMonBanGiaoCt(ct).filter((m) => kyNangPhuTrach(ct, m).some((k) => q.kyNang.has(k))) : [];
-  const thieuMon = (r: any) => monXet.some((m) => boMonBanGiaoCt(ct, r.mdk).includes(m) && (!dongMon.get(r.id)?.get(m) || !!dongMon.get(r.id)!.get(m).lam_lai));
+  const thieuMon = (r: any) => conViecGvbm(r) && monXet.some((m) => boMonBanGiaoCt(ct, r.mdk).includes(m) && (!dongMon.get(r.id)?.get(m) || !!dongMon.get(r.id)!.get(m).lam_lai));
   if (q.doNguon && !f.lenhId) thay = dotBanGiao(thay, f.chon, monXet.length ? (r) => !r.xac_nhan_luc || thieuMon(r) : undefined);
   thay = [...thay].sort((a, b) => tuanDotBanGiao(b.tuan_bat_dau).localeCompare(tuanDotBanGiao(a.tuan_bat_dau)));
 
@@ -706,7 +713,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
     }
     /* N80 (chủ SP 28/11): GVCN xác nhận KHÔNG thay phần GVBM — việc môn còn tới khi GVBM ghi, mọi lệnh của lớp (đợt có môn chưa ghi vẫn hiện ở panel — `dotBanGiao`).
        N83: chỉ lệnh tạo lúc người này giữ môn (`giuMon`); môn được giao (khung) thì mọi lệnh. */
-    const tat = theoLop.get(lopId) ?? [];
+    const tat = (theoLop.get(lopId) ?? []).filter(conViecGvbm);
     for (const m of mons) {
       if (!x.chiMon.has(m) && !kyNangPhuTrach(x.ct, m).some((k) => x.kyNang.has(k))) continue;
       const cuaNguoi = (l: any) => x.chiMon.has(m) || giuMon(l, x.ct, m).has(x.userId);
