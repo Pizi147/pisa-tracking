@@ -64,7 +64,7 @@ export async function runPrOv13oTests(t: YThucTestKit) {
         AND NOT EXISTS (SELECT 1 FROM sos_cases sc WHERE sc.student_id = e.student_id AND sc.status != 'done')
         AND EXISTS (SELECT 1 FROM classes f WHERE f.branch_id = c.branch_id AND f.is_fast_track = 1 AND f.status = 'active')
       ORDER BY e.student_id LIMIT 1`);
-    assert(em, 'seed: cần em lớp thường không Case mở, chi nhánh có lớp FT');
+    assert(em, 'seed: cần HV lớp thường không Case mở, chi nhánh có lớp FT');
     const den = get(`SELECT id FROM classes WHERE branch_id = ? AND is_fast_track = 1 AND status = 'active' ORDER BY id LIMIT 1`, em.bid).id;
     const moi = em.tg === 7.5 ? 7 : 7.5;
     students.transferStudent(P.admin, em.sid, den, TODAY, 'Lên FT', { noNote: true, mucTieu: moi });

@@ -13,5 +13,5 @@ if (laDbTuXa() && !choPhepMigrateTurso(DB_PATH, process.env.PISA_CHO_PHEP_MIGRAT
 }
 console.log(`[khoi-phuc-ky-vong-tu-dat] ${DB_PATH}`);
 const ra = tx(() => khoiPhucKyVongTuDat(db()));
-console.log(`[khoi-phuc-ky-vong-tu-dat] Xong: ${ra.em.length} em về "Không đạt" cũ, mở lại ${ra.caseMoLai.length} Case.`);
+console.log(`[khoi-phuc-ky-vong-tu-dat] Xong: ${ra.em.length} HV về "Không đạt" cũ, mở lại ${ra.caseMoLai.length} Case.`);
 closeDb();

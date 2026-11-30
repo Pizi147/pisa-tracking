@@ -18,7 +18,7 @@ export async function runPrBpxl2Tests(t: any) {
   const { mondayOf } = await import('../platform/week.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const d: any = await import('../../../shared/domain/index.ts');
-  console.log('\nBPXL-2 · trang đầu BPXL: dải số lặng, "Vắng · n em", tin chuông vắng gộp lớp × tuần');
+  console.log('\nBPXL-2 · trang đầu BPXL: dải số lặng, "Vắng · n HV", tin chuông vắng gộp lớp × tuần');
 
   const thu = <T>(fn: () => T): T => {
     conn.exec('BEGIN IMMEDIATE');
@@ -47,31 +47,31 @@ export async function runPrBpxl2Tests(t: any) {
   const soVang = () => { xoaNho(); return (kh.danhSachLop(QL, { branchId: MB }).lop as any[]).find((l) => l.id === lop).vangTuanNay as number; };
   const tin = (uid: number) => all(`SELECT * FROM notifications WHERE user_id = ? AND kind = 'vang_lop'`, uid);
 
-  check('B2-1 · "Vắng · n em" = số hàng lưới có cờ vắng (một luật); báo vắng một em → +1, cờ đúng em', () => thu(() => {
+  check('B2-1 · "Vắng · n HV" = số hàng lưới có cờ vắng (một luật); báo vắng một HV → +1, cờ đúng HV', () => thu(() => {
     const em = choThi();
-    assert(em.length >= 2, `cần ≥ 2 em còn thi tuần này ở MB FT 101 (có ${em.length})`);
+    assert(em.length >= 2, `cần ≥ 2 HV còn thi tuần này ở MB FT 101 (có ${em.length})`);
     const truoc = soVang();
     const luoi = () => { xoaNho(); return kh.luoiFT(QL, lop, today).hang as any[]; };
     assert(luoi().filter((h) => h.vangTuan).length === truoc, `cờ lưới ${luoi().filter((h) => h.vangTuan).length} ≠ số ${truoc}`);
     absence.baoVang(QL, em[0].id, em[0].skill, null, today);
     assert(soVang() === truoc + 1, `vắng ${truoc} → ${soVang()} (phép kiểm không nhạy)`);
     const h = luoi();
-    assert(h.find((x) => x.studentId === em[0].student_id)?.vangTuan === true, 'em vừa vắng phải có cờ vangTuan');
+    assert(h.find((x) => x.studentId === em[0].student_id)?.vangTuan === true, 'HV vừa vắng phải có cờ vangTuan');
     assert(h.filter((x) => x.vangTuan).length === truoc + 1, `cờ lưới ${h.filter((x) => x.vangTuan).length} ≠ ${truoc + 1}`);
   }));
 
-  check('B2-2 · tin "n em vắng" gộp lớp × tuần: MỘT BPXL (CVXL nhận lớp) nhận MỘT tin, cập nhật số em, hiện lại là mới; lead toàn hệ thống / BPXL chi nhánh khác / GV không; không là việc', () => thu(() => {
+  check('B2-2 · tin "n HV vắng" gộp lớp × tuần: MỘT BPXL (CVXL nhận lớp) nhận MỘT tin, cập nhật số HV, hiện lại là mới; lead toàn hệ thống / BPXL chi nhánh khác / GV không; không là việc', () => thu(() => {
     const mb = taoBpxl(['MB']); const tat = taoBpxl([]); const cp = taoBpxl(['CP']);
     /* VAI-0 (N74 / N77, rà PTA): tin vắng về MỘT người — CVXL đã nhận lớp (bộ demo MB đã có BPXL khác); lead toàn hệ thống không nhận. */
     conn.prepare('INSERT OR REPLACE INTO lop_xep_lich (class_id, user_id, gan_luc) VALUES (?, ?, ?)').run(lop, mb, '2026-01-01');
     const em = choThi();
     absence.baoVang(QL, em[0].id, em[0].skill, null, today);
     const t1 = tin(mb);
-    assert(t1.length === 1 && t1[0].dedup_key === `vang_lop:${lop}:${tuan}` && /^1 em vắng · MB FT 101 · /.test(t1[0].title), JSON.stringify(t1));
+    assert(t1.length === 1 && t1[0].dedup_key === `vang_lop:${lop}:${tuan}` && /^1 HV vắng · MB FT 101 · /.test(t1[0].title), JSON.stringify(t1));
     conn.prepare('UPDATE notifications SET read_at = ? WHERE id = ?').run(today, t1[0].id);
     absence.baoVang(QL, em[1].id, em[1].skill, null, today);
     const t2 = tin(mb);
-    assert(t2.length === 1 && /^2 em vắng/.test(t2[0].title) && t2[0].read_at === null, `gộp: ${JSON.stringify(t2.map((x: any) => [x.title, x.read_at]))}`);
+    assert(t2.length === 1 && /^2 HV vắng/.test(t2[0].title) && t2[0].read_at === null, `gộp: ${JSON.stringify(t2.map((x: any) => [x.title, x.read_at]))}`);
     const body = JSON.parse(t2[0].body);
     assert(body.soEm === 2 && body.em.length === 2 && body.em.every((e: any) => !e.huy && e.tuanMoi > tuan), t2[0].body);
     assert(tin(tat).length === 0 && tin(cp).length === 0, `toàn hệ thống ${tin(tat).length} · CP ${tin(cp).length}`);
@@ -88,7 +88,7 @@ export async function runPrBpxl2Tests(t: any) {
     assert(one(`SELECT COUNT(*) n FROM notifications WHERE kind = 'vang_lop'`).n === 0, 'không BPXL thì không tin');
   }));
 
-  check('B2-3 · Bỏ vắng: tin bớt em, không hiện lại là mới; hết em → xoá tin; số "Vắng · n em" giảm theo', () => thu(() => {
+  check('B2-3 · Bỏ vắng: tin bớt HV, không hiện lại là mới; hết HV → xoá tin; số "Vắng · n HV" giảm theo', () => thu(() => {
     const mb = taoBpxl(['MB']);
     conn.prepare('INSERT OR REPLACE INTO lop_xep_lich (class_id, user_id, gan_luc) VALUES (?, ?, ?)').run(lop, mb, '2026-01-01');   // VAI-0: một người nhận
     const em = choThi();
@@ -99,10 +99,10 @@ export async function runPrBpxl2Tests(t: any) {
     const go = (e: any) => { const sk = e.skill as string; absence.goVangDaChot(QL, e.id, sk, absence.dauDaChot(e.id, sk), today); };
     go(em[1]);
     const t1 = tin(mb);
-    assert(t1.length === 1 && /^1 em vắng/.test(t1[0].title) && t1[0].read_at !== null, `bớt em: ${JSON.stringify(t1.map((x: any) => [x.title, x.read_at]))}`);
+    assert(t1.length === 1 && /^1 HV vắng/.test(t1[0].title) && t1[0].read_at !== null, `bớt HV: ${JSON.stringify(t1.map((x: any) => [x.title, x.read_at]))}`);
     assert(soVang() === truoc + 1, `số ${soVang()} ≠ ${truoc + 1}`);
     go(em[0]);
-    assert(tin(mb).length === 0, 'hết em → xoá tin');
+    assert(tin(mb).length === 0, 'hết HV → xoá tin');
     assert(soVang() === truoc, `số ${soVang()} ≠ ${truoc}`);
   }));
 
@@ -134,6 +134,6 @@ export async function runPrBpxl2Tests(t: any) {
     const cu = d.oGon({ listening: o({ trangThai: 'vang', sit: 'absent' }), reading: o({}) }, ho);
     assert(cu.tt?.chu === 'L vắng' && cu.tt.loai === 'vang', JSON.stringify(cu.tt));
     assert(![g, ca, h, cu].some((x) => /xếp lại/i.test(JSON.stringify(x))), 'không chữ "xếp lại"');
-    assert(d.tomTatLopFT({ dangThi: null, chuaXep: null, canXepLai: 2 }) === '2 em vắng', 'tóm tắt lớp không "cần xếp lại"');
+    assert(d.tomTatLopFT({ dangThi: null, chuaXep: null, canXepLai: 2 }) === '2 HV vắng', 'tóm tắt lớp không "cần xếp lại"');
   });
 }

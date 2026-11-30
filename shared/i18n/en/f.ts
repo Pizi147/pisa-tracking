@@ -21,15 +21,15 @@ export const EN_F = {
   'SOS · môn': 'SOS · subject',
   'Kết quả đến nay': 'Result so far',
   'chưa xác nhận': 'not confirmed',
-  '{n} em SOS': (b) => `${so(b.n, 'student', 'students')} in SOS`,
-  '{n} em · {m} lượt SOS': (b) => `${so(b.n, 'student', 'students')} · ${so(b.m, 'SOS attempt', 'SOS attempts')}`,
+  '{n} HV SOS': (b) => `${so(b.n, 'student', 'students')} in SOS`,
+  '{n} HV · {m} lượt SOS': (b) => `${so(b.n, 'student', 'students')} · ${so(b.m, 'SOS attempt', 'SOS attempts')}`,
   'Mở {ten}': 'Open {ten}',
   'lớp {ma}': 'class {ma}',
 
   /* Cần làm */
   'Người giữ': 'Owner',
   'Không gắn lớp': 'No class',
-  'Cả lớp · {n} em': (b) => `Whole class · ${so(b.n, 'student', 'students')}`,
+  'Cả lớp · {n} HV': (b) => `Whole class · ${so(b.n, 'student', 'students')}`,
   'Cần làm theo lớp': 'To do by class',
   'Yêu cầu chờ Head': 'Request awaiting Head',
   'Kết quả thi': 'Exam result',
@@ -39,7 +39,7 @@ export const EN_F = {
   /* Panel một em */
   'Hồ sơ': 'Profile',
   'Gọi': 'Call',
-  'Em chưa có Case nào.': 'This student has no Case.',
+  'HV chưa có Case nào.': 'This student has no Case.',
   'chờ xác nhận': 'awaiting confirmation',
   'đã khép': 'closed',
   'Xem thêm ›': 'More ›',

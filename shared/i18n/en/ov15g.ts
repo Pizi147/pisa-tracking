@@ -27,9 +27,9 @@ export const EN_OV15G = {
   'Tháng thi': 'Exam month',
   'Người dùng đã xoá': 'Deleted user',
   'Học viên đã xoá': 'Deleted student',
-  '<b>⋯ › Lịch sử</b> ở hồ sơ em, hồ sơ lớp; <b>⋯ › Lịch sử góp ý tuần</b> ở hồ sơ lớp; nút <b>Lịch sử</b> ở hồ sơ MT, Kết quả thi thật, kết quả Thêm học viên.':
+  '<b>⋯ › Lịch sử</b> ở hồ sơ HV, hồ sơ lớp; <b>⋯ › Lịch sử góp ý tuần</b> ở hồ sơ lớp; nút <b>Lịch sử</b> ở hồ sơ MT, Kết quả thi thật, kết quả Thêm học viên.':
     '<b>⋯ › History</b> on the student and class profiles; <b>⋯ › Weekly feedback history</b> on the class profile; a <b>History</b> button on the MT profile, Real exam result and the Add students result.',
-  'Mỗi lần lưu một mục: ai · lúc · nguồn · lý do · trước → sau. Lô / Excel: một mục, bấm <b>Xem</b> mở từng em.':
+  'Mỗi lần lưu một mục: ai · lúc · nguồn · lý do · trước → sau. Lô / Excel: một mục, bấm <b>Xem</b> mở từng HV.':
     'One entry per save: who · when · source · reason · before → after. Batch / Excel: one entry, tap <b>View</b> to open each student.',
   'Hồ sơ lớp › <b>⋯ › Lịch sử</b>: thông tin lớp, tiến độ, phân công; <b>⋯ › Lịch sử góp ý tuần</b>: góp ý cũ. Hồ sơ MT: nút <b>Lịch sử</b>.':
     'Class profile › <b>⋯ › History</b>: class info, schedule, assignment; <b>⋯ › Weekly feedback history</b>: past feedback. MT profile: the <b>History</b> button.',
@@ -39,7 +39,7 @@ export const EN_OV15G = {
   '{n} dòng · {o} ô': (b) => `${b.n} ${Number(b.n) === 1 ? 'row' : 'rows'} · ${b.o} ${Number(b.o) === 1 ? 'cell' : 'cells'}`,
   'thêm {a} · kết thúc {b}': (b) => `added ${b.a} · ended ${b.b}`,
   'Sửa cả lớp': 'Edit whole class',
-  'Sửa cả lớp · {n} em': (b) => `Edit whole class · ${b.n} ${Number(b.n) === 1 ? 'student' : 'students'}`,
+  'Sửa cả lớp · {n} HV': (b) => `Edit whole class · ${b.n} ${Number(b.n) === 1 ? 'student' : 'students'}`,
   'Học viên đã xoá · {n}': (b) => `Deleted student · ${b.n}`,
   'Đổi chương trình': 'Programme change',
   'Hoàn tác dán Excel': 'Undo Excel paste',

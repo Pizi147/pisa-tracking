@@ -80,8 +80,8 @@ export function PanelGvTre({ nguon, tieuDe, cauHinh, onDong }: { nguon: string; 
       <PanelNhapDiem chiEmViec quayLai={{ nhan: tieuDeDong(d), onClick: xem.lui }} onDong={onDong}
         onDaLam={() => setGiu((m) => new Map(m).set(d.key, { nhom: { ...g, dong: [] }, dong: d }))}
         it={{ key: d.key, classId: d.classId, luot: d.luot ?? undefined, kn: d.kns[0], kns: d.kns, studentId: null, emIds: d.em,
-          tieuDe: g.gvId === toi ? t('Nhập điểm {mon}', { mon: d.knChu }) : t('Nhập hộ {mon}', { mon: d.knChu }), classCode: d.lop ?? '',
-          contextLabel: [d.luotChu, d.tuan ? tuanLich(d.tuan) : null].filter(Boolean).join(' '), due: d.han }} nhapHo={g.gvId !== toi} />
+          tieuDe: t('Nhập điểm {mon}', { mon: d.knChu }), classCode: d.lop ?? '',
+          contextLabel: [d.luotChu, d.tuan ? tuanLich(d.tuan) : null].filter(Boolean).join(' '), due: d.han }} />
     );
   } else if (tim && view === 'em') {
     noiDung = <ViewEm g={tim.g} d={tim.d} toi={toi} loai={cauHinh.loai} veNhan={tieuDe} onLui={xem.lui} onNhap={() => xem.vao('nhap')} onDong={onDong} />;
@@ -239,10 +239,10 @@ function BangEm({ d }: { d: DongGvTre }) {
       return r.skillSchedule.find((x) => x.skill === k)?.overdue ? { trong: true } : { khong: t('không tính') };
     }) }));
   const tenCot = (k: string) => (data.thuong ? data.thuong.monNgan?.[k] ?? data.thuong.skillLabels[k] ?? k : skillShort(k));
-  if (!hang.length) return <p className="m-0 pt-3 text-sm text-slate-300">{t('Các em của dòng này không còn trong lưới lượt — mở lưới lớp để xem.')}</p>;
+  if (!hang.length) return <p className="m-0 pt-3 text-sm text-slate-300">{t('Các HV của dòng này không còn trong lưới lượt — mở lưới lớp để xem.')}</p>;
   const cot = `minmax(0,1fr) repeat(${d.kns.length}, 4.5rem)`;
   return (
-    <div role="table" aria-label={t('Em còn trống')} className="-mx-4 mt-2">
+    <div role="table" aria-label={t('HV còn trống')} className="-mx-4 mt-2">
       <div role="row" className="grid items-end gap-x-2 border-b px-4 pb-2 text-[13px] font-medium text-slate-400" style={{ gridTemplateColumns: cot, borderColor: 'var(--line)' }}>
         <span role="columnheader">{t('Học viên')}</span>
         {d.kns.map((k) => <span key={k} role="columnheader" className="text-center">{tenCot(k)}</span>)}

@@ -21,7 +21,7 @@ export async function runPrGd12bSapThiTests(t: any) {
     /* Bộ demo có thể không có em sắp thi đúng cửa sổ: dựng hai em SOS (một chốt ngày, một tháng dự kiến) rồi trả lại như cũ. */
     const sos = dg.hvSosHienTai(P.mbManager, null, TODAY);
     const cy = conn.prepare(`SELECT id, student_id, exam_date, exam_month FROM learning_cycles WHERE status = 'active' AND thi_that_khong_thi = 0 AND thi_that_ngay IS NULL AND outcome_score IS NULL AND student_id IN (${sos.ids.map(() => '?').join(',') || 'NULL'}) ORDER BY id LIMIT 2`).all(...sos.ids) as any[];
-    assert(cy.length === 2, 'bộ demo cần ít nhất hai em SOS có lộ trình đang chạy');
+    assert(cy.length === 2, 'bộ demo cần ít nhất hai HV SOS có lộ trình đang chạy');
     const cu = cy.map((c) => ({ ...c }));
     const ngay = `${den}-05`;
     try {
@@ -32,7 +32,7 @@ export async function runPrGd12bSapThiTests(t: any) {
       assert(o.n === pn.n && o.n === pn.rows.length && o.n >= 2, `ô ${o.n} · panel ${pn.n}`);
       assert(o.sos[0] + o.sos[1] + o.sos[2] === o.n && o.chot + o.duKien === o.n && o.den === den, JSON.stringify(o));
       for (const m of [1, 2, 3]) assert(st.oSapThiSos(P.mbManager, { ...k, o: `sap-thi:${m}` }).n === o.sos[m - 1], `chip SOS ${m}`);
-      assert(pn.rows.some((r: any) => r.id === cy[0].student_id && r.lichThi.ngay === ngay) && pn.rows.some((r: any) => r.id === cy[1].student_id && !r.lichThi.ngay), 'hai em dựng phải có');
+      assert(pn.rows.some((r: any) => r.id === cy[0].student_id && r.lichThi.ngay === ngay) && pn.rows.some((r: any) => r.id === cy[1].student_id && !r.lichThi.ngay), 'hai HV dựng phải có');
       /* Tập tính lại độc lập: em trong phạm vi ∩ SOS hiện tại ∩ lộ trình đang chạy có lịch trong cửa sổ. */
       const hv = new Set(dg.studentsInScope(P.mbManager, null));
       const coLich = new Set((conn.prepare(`SELECT student_id FROM learning_cycles WHERE status = 'active' AND thi_that_khong_thi = 0 AND thi_that_ngay IS NULL AND outcome_score IS NULL

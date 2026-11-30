@@ -174,7 +174,7 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
       if (che.loai === 'bao' || che.loai === 'hoi') {
         const r = await api.post<{ ids: number[] }>('/tinh-hinh', { chieu: che.loai === 'bao' ? 'gv_tvv' : 'tvv_gvcn', studentIds: em.map((e) => e.id), noiDung: chu.trim() });
         /* F04: Hoàn tác lô đọc kết quả từng em (máy chủ trả `ids` đúng thứ tự em gửi) — một phần lỗi thì nói em nào chưa rút, vì sao. */
-        toast.hoanTac(che.loai === 'bao' ? t('Đã gửi TVV · {n} em', { n: r.ids.length }) : t('Đã gửi GVCN'), () => {
+        toast.hoanTac(che.loai === 'bao' ? t('Đã gửi TVV · {n} HV', { n: r.ids.length }) : t('Đã gửi GVCN'), () => {
           void hoanTacLo(r.ids.map((id, i) => ({ id, ten: em[i]?.ten ?? '' })), (u, b) => api.post(u, b)).then((k) => {
             if (k.loi.length) toast.push('error', t('Đã rút {n}/{m} · chưa rút: {ds}', { n: k.xong, m: k.tong, ds: k.loi.map((x) => `${x.ten} (${x.loi})`).join(', ') }));
             else toast.push('ok', t('Đã rút {n}/{m}', { n: k.xong, m: k.tong }));
@@ -222,8 +222,8 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
           {/* GD-5 (R5.2 #56, mockup ⑤ A4 / F3): có danh sách em để thêm → ô chọn nhiều có tìm (chip ✕ + "n / trần" trong ô); không thì giữ chip. */}
           {chonThem ? (
             <ChonNguoi value={null} onChange={() => {}} nhom="nhan_vien" choToi={false} choNgoai={false} disabled={luu}
-              ariaLabel={t('Chọn em')} tieuDe={t('Học viên')} placeholder={t('Gõ tên em…')} ds={chonThem.map((c) => ({ id: c.id, ten: c.ten, phu: c.phu }))}
-              nhieu={{ chon: em.map((e) => ({ id: e.id, ten: e.ten })), toiDa: toiDaEm, donVi: t('em'),
+              ariaLabel={t('Chọn HV')} tieuDe={t('Học viên')} placeholder={t('Gõ tên HV…')} ds={chonThem.map((c) => ({ id: c.id, ten: c.ten, phu: c.phu }))}
+              nhieu={{ chon: em.map((e) => ({ id: e.id, ten: e.ten })), toiDa: toiDaEm, donVi: t('HV'),
                 onDoi: (ds) => setEm(ds.map((x) => em.find((e) => e.id === x.id) ?? chonThem.find((c) => c.id === x.id)!).filter(Boolean)) }} />
           ) : (
           <span className="flex flex-wrap items-center gap-1.5">
@@ -242,7 +242,7 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
         <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 gap-y-1 text-[13px] text-slate-400">
           <dt>{t('Gửi tới')}</dt>
           <dd className="m-0">{che.loai === 'hoi'
-            ? <b className="font-semibold text-slate-100">{che.gvcn ? t('GVCN {ten}', { ten: che.gvcn }) : t('GVCN lớp em')}</b>
+            ? <b className="font-semibold text-slate-100">{che.gvcn ? t('GVCN {ten}', { ten: che.gvcn }) : t('GVCN lớp HV')}</b>
             : [...new Set(em.map((e) => e.tvv ?? ''))].map((tv) => (
               <span key={tv} className="block"><b className="font-semibold text-slate-100">{tv ? t('TVV {ten}', { ten: tv }) : t('Head chi nhánh')}</b>{/* PTA rà #1708: một em → chỉ người nhận (tên em đã ở dòng Học viên); nhiều em → em nào gửi ai */}{em.length > 1 && <> · {em.filter((e) => (e.tvv ?? '') === tv).map((e) => e.ten).join(', ')}</>}</span>
             ))}</dd>
@@ -262,7 +262,7 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
       <div className="flex justify-end gap-2 border-t pt-2.5" style={{ borderColor: 'var(--line)' }}>
         <button type="button" className="btn max-sm:h-11 max-sm:flex-1" onClick={ngoai}>{t('Đóng')}</button>
         <button type="button" className="btn btn-primary max-sm:h-11 max-sm:flex-1" disabled={luu || ngan || dai || (canEm && !em.length)} onClick={() => void gui()}
-          title={luu ? undefined : canEm && !em.length ? t('Chọn em trước') : ngan ? t('Cần ít nhất {n} ký tự', { n: TOI_THIEU }) : dai ? t('Tối đa {n} ký tự', { n: TOI_DA }) : undefined}>
+          title={luu ? undefined : canEm && !em.length ? t('Chọn HV trước') : ngan ? t('Cần ít nhất {n} ký tự', { n: TOI_THIEU }) : dai ? t('Tối đa {n} ký tự', { n: TOI_DA }) : undefined}>
           {luu ? t('Đang gửi…') : che.loai === 'bao' ? t('Gửi TVV') : che.loai === 'hoi' ? t('Gửi GVCN') : che.loai === 'tra-loi' ? t('Lưu · gửi TVV') : t('Lưu')}
         </button>
       </div>

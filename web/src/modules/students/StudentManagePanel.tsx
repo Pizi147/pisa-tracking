@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Navigate } from 'react-router-dom';
-import { api, invalidate } from '../../lib/api.ts';
+import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { Khoi, KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
@@ -190,9 +190,11 @@ export function HocLaiPanel({ studentId, studentName, lop, onClose, onDone }: Ch
       };
       await api.post(`/students/${studentId}/hoc-lai`, than);
       for (const k of ['/students', '/classes', '/hoc-vien-lop', '/cases']) invalidate(k);
+      invalidateGop('/my-work');   // PTA 30/11: việc hồ sơ tính lúc đọc — sửa xong thì badge / Công việc hết việc đó, không chờ 5 phút
       toast.hoanTac(`${t('Đã cho {ten} quay lại học', { ten: studentName })}${lopMoi ? ` · ${lopMoi.code}` : ''}`, async () => {
         const r = await hoanTacHangLoat('hoc-lai', [studentId]);
         for (const k of ['/students', '/classes', '/hoc-vien-lop', '/cases']) invalidate(k);
+        invalidateGop('/my-work');
         if (r.failed.length) { toast.push('error', dichChu(r.failed[0].message)); return; }
         toast.push('ok', t('Đã hoàn tác'));
         onDone();
@@ -224,7 +226,7 @@ export function HocLaiPanel({ studentId, studentName, lop, onClose, onDone }: Ch
               <>
                 <Truong nhan={t('Lớp')} batBuoc loi={lf.loiCua(loi, 'lop')}>
                   <ChonLop ariaLabel={t('Lớp')} {...lf.o(loi, 'lop')} value={lopMoiId || null} onChange={(id) => setLopMoiId(id ?? '')}
-                    ds={data.lop.filter((l) => l.id !== data.lopCu?.id).map((l) => ({ id: l.id, ma: l.code, phu: [l.ft ? 'Fast Track' : l.tenChuongTrinh, l.gvcn ? `${t('GVCN')} ${l.gvcn}` : null, l.siSo != null ? t('{n} em', { n: l.siSo }) : null].filter(Boolean).join(' · ') }))} />
+                    ds={data.lop.filter((l) => l.id !== data.lopCu?.id).map((l) => ({ id: l.id, ma: l.code, phu: [l.ft ? 'Fast Track' : l.tenChuongTrinh, l.gvcn ? `${t('GVCN')} ${l.gvcn}` : null, l.siSo != null ? t('{n} HV', { n: l.siSo }) : null].filter(Boolean).join(' · ') }))} />
                 </Truong>
                 {canTarget && (
                   <>
@@ -411,11 +413,12 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
         xong.push(t('lộ trình'));
       }
       for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop', '/tong-quan']) invalidate(k);
+      invalidateGop('/my-work');   // PTA 30/11: sửa email / Target / ngày sinh… gỡ việc "Bổ sung hồ sơ" ngay
       const cau = targetDeXuat && doiTarget ? t('Đã lưu · Target gửi Head duyệt') : t('Đã lưu');
       if (khoaDoi.length) {
         toast.hoanTac(xong.length > 1 ? `${cau} · ${t('Hoàn tác chỉ phần thông tin')}` : cau, () => {
           api.patch(`/students/${student.id}`, Object.fromEntries(khoaDoi.map((k) => [k, cuTt[k]])))
-            .then(() => { for (const k of ['/students', '/hoc-vien-lop']) invalidate(k); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
+            .then(() => { for (const k of ['/students', '/hoc-vien-lop']) invalidate(k); invalidateGop('/my-work'); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
         }, { key: `sua-hv:${student.id}` });
       } else if (!daLt) toast.push('ok', cau);
       if (daLt) {
@@ -423,13 +426,13 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
         /* Không ô thông tin nào đổi → toast chung không hiện; giữ câu "Target gửi Quản lý duyệt" ở đây. */
         toast.hoanTac([!khoaDoi.length && targetDeXuat && doiTarget ? cau : null, t('Đã đổi lộ trình {cu} → {moi}', { cu: r.cu, moi: r.moi }), r.cau].filter(Boolean).join(' · '), () => {
           api.post(`/cycles/${cycle.id}/lo-trinh/hoan-tac`, { dao: r.dao })
-            .then(() => { for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop']) invalidate(k); toast.push('ok', t('Đã hoàn tác')); },
+            .then(() => { for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop']) invalidate(k); invalidateGop('/my-work'); toast.push('ok', t('Đã hoàn tác')); },
               (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
         }, { key: `doi-lt:${cycle.id}` });
       }
       onDone();
     } catch (e: any) {
-      if (xong.length) for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop']) invalidate(k);
+      if (xong.length) { for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop']) invalidate(k); invalidateGop('/my-work'); }
       /* P13: lỗi thang Cambridge gắn ô qua `details.o` ("A2 Key: 100–150"). Người dùng đóng hộp xác nhận (`huy`) = không phải lỗi ô. */
       const o = e?.huy ? null : e?.details?.o === 'target' ? { khoa: 'target', nhan: 'Target' } : oCuaLoi(String(e.message ?? ''));
       if (o) setLoiMay({ ...o, lyDo: e?.details?.o === 'target' ? String(e.message) : String(e.message).replace(/^[^:]+:\s*/, '') });
@@ -450,14 +453,14 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   }
 
   return (
-    <KhungPanel hd="sua-thong-tin" tieuDe={tiep && tiep.tong > 1 ? `${NHAN_VIEC.info} · ${t('em {stt}/{tong}', { stt: tiep.stt, tong: tiep.tong })}` : NHAN_VIEC.info} hocVien={studentName} lop={lop} onDong={onClose}
+    <KhungPanel hd="sua-thong-tin" tieuDe={tiep && tiep.tong > 1 ? `${NHAN_VIEC.info} · ${t('HV {stt}/{tong}', { stt: tiep.stt, tong: tiep.tong })}` : NHAN_VIEC.info} hocVien={studentName} lop={lop} onDong={onClose}
       /* GD-4b Q68: đi theo việc Bổ sung hồ sơ (`tiep` — chỉ PanelBoSungHoSo truyền) → dòng quy chế. */
       quyChe={tiep ? quyCheBoSungHoSo() : null}
       chan={{
         daSua,
         conThieu: lf.conThieu(loi),
         phu: tiep?.conLai ? <button type="button" className="btn btn-ghost min-h-[44px] sm:min-h-0" onClick={tiep.boQua} disabled={busy}>{t('Bỏ qua ›')}</button> : undefined,
-        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={luu} disabled={busy}>{busy ? t('Đang lưu…') : tiep?.conLai ? t('Lưu · em tiếp ›') : t('Lưu')}</button>,
+        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={luu} disabled={busy}>{busy ? t('Đang lưu…') : tiep?.conLai ? t('Lưu · HV tiếp ›') : t('Lưu')}</button>,
       }}>
       <Khoi tieuDe={t('Học viên')}>
         <Truong nhan={t('Họ tên')} batBuoc loi={lf.loiCua(loi, 'ho-ten')}>
@@ -603,7 +606,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
         </Khoi>
       ) : (
         <Khoi tieuDe={t('Lộ trình đang học')}>
-          <p className="m-0 text-sm text-slate-400">{t('Em chưa có lộ trình — Dự kiến thi, Target, Điểm đầu vào sửa được sau khi em vào lớp.')}</p>
+          <p className="m-0 text-sm text-slate-400">{t('HV chưa có lộ trình — Dự kiến thi, Target, Điểm đầu vào sửa được sau khi HV vào lớp.')}</p>
         </Khoi>
       )}
     </KhungPanel>
@@ -624,8 +627,8 @@ function s5(v: number | null | undefined): string { return v == null ? '' : Stri
 function oCuaLoi(m: string): { khoa: string; nhan: string } | null {
   /* Câu lỗi đã qua dich() ở api.ts: so cả tên ô tiếng Việt lẫn bản dịch. */
   const o: [string, string][] = [['Họ tên', 'ho-ten'], ['Ngày sinh', 'ngay-sinh'], ['Email', 'email'], ['TVV', 'tvv'], ['Dự kiến thi', 'thi'],
-    ['Điểm đầu vào', 'dau-vao'], ['SĐT em', 'phone'], ['SĐT phụ huynh', 'parentPhone']];
+    ['Điểm đầu vào', 'dau-vao'], ['SĐT HV', 'phone'], ['SĐT phụ huynh', 'parentPhone']];
   const x = o.find(([vi]) => m.startsWith(vi) || m.startsWith(dichChu(vi)));
   if (!x) return m.includes('Target') ? { khoa: 'target', nhan: 'Target' } : null;
-  return { khoa: x[1], nhan: dichChu(x[0] === 'SĐT em' ? NHAN_LIEN_HE.phone : x[0] === 'SĐT phụ huynh' ? NHAN_LIEN_HE.parentPhone : x[0]) };
+  return { khoa: x[1], nhan: dichChu(x[0] === 'SĐT HV' ? NHAN_LIEN_HE.phone : x[0] === 'SĐT phụ huynh' ? NHAN_LIEN_HE.parentPhone : x[0]) };
 }

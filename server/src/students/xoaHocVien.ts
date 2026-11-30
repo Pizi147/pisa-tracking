@@ -39,6 +39,7 @@ export const BANG_CUA_HOC_VIEN: readonly string[] = [
   'thi_that_lich_su',   // HOC-TIEP: KQ thi thật lần trước của lộ trình Học tiếp
   'meeting_phan',   // GV-1: hai phần Meeting CX / GĐCN (Xếp lịch họp · Kết quả meeting) của hành động phối hợp của em
   'vi_pham_tra_lai',   // TL-1: yêu cầu trả lại vi phạm / lần xử lý của em
+  'viec_sos_cha',   // N91: việc chính "SOS · {HV}" (hạn gia hạn · Hoàn thành) của lượt của HV
 ];
 
 /** Dòng của NGƯỜI KHÁC trỏ vào dữ liệu của em (Q5) — đặt NULL, không xoá. Cả ba cột cho phép NULL. */
@@ -70,6 +71,7 @@ const BANG_KHUNG_EM = `WHEN 'viec_chot_ngay_thi' THEN 'chot_ngay_thi' WHEN 'viec
 const VIEC_CUA_EM = (loai: string, id: string) => `((${loai} = 'bao_ph' AND ${id} IN (SELECT id FROM viec_bao_ph WHERE student_id = ?1 OR measure_id IN (${M}) OR bao_lai_cua IN (${M})))
       OR (${loai} = 'phoi_hop' AND ${id} IN (${X})) OR (${loai} = 'tinh_hinh' AND ${id} IN (SELECT id FROM tinh_hinh_hoc_tap WHERE student_id = ?1))
       OR (${loai} = 'meeting' AND ${id} IN (SELECT id FROM meeting_phan WHERE phoi_hop_id IN (${X})))
+      OR (${loai} = 'sos' AND ${id} IN (${A}))   -- N91: việc chính SOS (ref = id lượt) — mô tả, lịch sử
       OR (${loai} = 'tra_lai' AND ${id} IN (SELECT id FROM vi_pham_tra_lai WHERE student_id = ?1 OR violation_id IN (${V}) OR measure_id IN (${M})))
       OR ${VIEC_KHUNG_EM(loai, id)})`;   // LPB-1
 
@@ -110,7 +112,7 @@ export const CAU_XOA_HOC_VIEN: readonly { bang: string; sql: string }[] = [
   /* PR-CT: quyết định chuyển lớp + dòng bàn giao của em (lệnh trỏ thẻ Chờ duyệt nên xoá TRƯỚC thẻ) */
   /* GV-1: người theo dõi + lịch sử giao của việc của em (khoá mềm loai / ref_id, không khoá ngoại) — trước các bảng việc (câu con đọc chúng). LPB-1: trước lộ trình / Case (khung việc đọc id từ chúng). */
   /* VH-1b (N62): + mô tả của việc (khoá mềm loai / ref_id) — id việc dùng lại không thừa hưởng mô tả của em đã xoá. */
-  ...([['viec_theo_doi', 'ref_id'], ['viec_giao_lan', 'ref_id'], ['viec_han_lan', 'viec_id'], ['viec_mo_ta', 'ref_id']] as const).map(([bang, cot]) => ({ bang, sql: `DELETE FROM ${bang} WHERE ${VIEC_CUA_EM('loai', cot)}` })),
+  ...([['viec_theo_doi', 'ref_id'], ['viec_giao_lan', 'ref_id'], ['viec_han_lan', 'viec_id'], ['viec_mo_ta', 'ref_id'], ['viec_khan', 'ref_id']] as const).map(([bang, cot]) => ({ bang, sql: `DELETE FROM ${bang} WHERE ${VIEC_CUA_EM('loai', cot)}` })),
   /* GV-1: bản ghi đảo "giao việc" của việc của em (Hoàn tác đổi người) — không còn việc để đảo. */
   { bang: 'ghi_dao', sql: `DELETE FROM ghi_dao WHERE loai = 'giao_viec' AND ${VIEC_CUA_EM(`CASE bang WHEN 'viec_bao_ph' THEN 'bao_ph' WHEN 'sos_coordination_actions' THEN 'phoi_hop' WHEN 'tinh_hinh_hoc_tap' THEN 'tinh_hinh' WHEN 'meeting_phan' THEN 'meeting' WHEN 'vi_pham_tra_lai' THEN 'tra_lai' ${BANG_KHUNG_EM} END`, 'doi_tuong_id')}` },
   /* Rà PTA #2280: việc con của khung việc của em — cha_id NULL (giữ cha_loai: không lên bảng Vận hành), id lộ trình / em dùng lại không thừa hưởng. */
@@ -147,6 +149,7 @@ export const CAU_XOA_HOC_VIEN: readonly { bang: string; sql: string }[] = [
   { bang: 'sos_cases', sql: `DELETE FROM sos_cases WHERE id IN (${C})` },
   /* Ý thức: vi phạm ↔ PA xử lý (Q4 — PA của em khác lỡ nối vi phạm của em: chỉ mất dòng nối) */
   { bang: 'meeting_phan', sql: `DELETE FROM meeting_phan WHERE phoi_hop_id IN (${X})` },   // GV-1: trước sos_coordination_actions
+  { bang: 'viec_sos_cha', sql: `DELETE FROM viec_sos_cha WHERE attempt_id IN (${A})` },   // N91: trước assessment_attempts
   { bang: 'viec_xu_ly', sql: `DELETE FROM viec_xu_ly WHERE id = ?1 OR student_id = ?1` },   // BAOPH-0 (4.6)
   { bang: 'vi_pham_tra_lai', sql: `DELETE FROM vi_pham_tra_lai WHERE student_id = ?1 OR violation_id IN (${V}) OR measure_id IN (${M})` },   // TL-1: trước vi phạm / lần xử lý
   /* SV-YT-TVV: việc Báo PH của em / của lần xử lý của em (+ lịch sử ghi) trước lần xử lý */

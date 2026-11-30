@@ -70,7 +70,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     assert(gvChiCp, 'dữ liệu demo: cần một GV chỉ thuộc CP');
     await voiMayChu(async (goi) => {
       const mb = await goi(P.mbManager.userId, `/ref/nguoi?nhom=giao_vien&studentId=${emCp.sid}`);
-      assert(mb.status === 403 && !JSON.stringify(mb.json).includes(gvChiCp.full_name), `QL MB hỏi em CP: ${mb.status} ${JSON.stringify(mb.json).slice(0, 200)}`);
+      assert(mb.status === 403 && !JSON.stringify(mb.json).includes(gvChiCp.full_name), `QL MB hỏi HV CP: ${mb.status} ${JSON.stringify(mb.json).slice(0, 200)}`);
       const cp = await goi(P.cpManager.userId, `/ref/nguoi?nhom=giao_vien&studentId=${emCp.sid}`);
       assert(cp.status === 200 && Array.isArray(cp.json) && cp.json.length > 0, `QL CP: ${cp.status}`);
       const tim = await goi(P.mbManager.userId, `/ref/nguoi?nhom=giao_vien&q=${encodeURIComponent(gvChiCp.full_name)}`);
@@ -99,12 +99,12 @@ export async function runPrDonATests(t: YThucTestKit) {
     assert(r.ok.length === 1 && r.ok[0] === id && r.loi.length === 1 && r.loi[0].id === 'abc', JSON.stringify(r));
   });
 
-  check('Dọn-a (1c) · listCases: em chuyển MB → CP, Case cũ gắn lượt lớp MB: lọc lớp CP → QL CP và GVCN CP thấy, branchId = CP; QL MB lọc lớp CP không thấy (Q5)', () => {
+  check('Dọn-a (1c) · listCases: HV chuyển MB → CP, Case cũ gắn lượt lớp MB: lọc lớp CP → QL CP và GVCN CP thấy, branchId = CP; QL MB lọc lớp CP không thấy (Q5)', () => {
     const { sid } = emMoi('MB FT 101');
     const luot = get(`SELECT id FROM assessment_attempts WHERE student_id = ? ORDER BY id LIMIT 1`, sid);
-    assert(luot, 'em FT mới phải có lượt MT tự tạo');
+    assert(luot, 'HV FT mới phải có lượt MT tự tạo');
     const c = cases.reportIssue(P.lrTeacher, { studentId: sid, topic: 'listening', title: 'Case cũ trước khi chuyển chi nhánh',
-      summary: 'Case gắn lượt ở lớp cũ, em đã chuyển chi nhánh.', primaryCode: d.issuesForTopic('listening')[0].code, idempotencyKey: `dona-1c-${sid}` });
+      summary: 'Case gắn lượt ở lớp cũ, HV đã chuyển chi nhánh.', primaryCode: d.issuesForTopic('listening')[0].code, idempotencyKey: `dona-1c-${sid}` });
     /* Dựng tay: Case gắn lượt của lớp MB; em chuyển sang CP FT 110 (ghi danh cũ `transferred`). */
     conn.prepare('UPDATE sos_cases SET attempt_id = ? WHERE id = ?').run(luot.id, c.id);
     conn.prepare(`UPDATE enrollments SET status = 'transferred', ended_at = ? WHERE student_id = ? AND status = 'active'`).run(TODAY, sid);
@@ -116,7 +116,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     assert(cases.listCases(gvcnCua('CP FT 110'), { classId: cpLop }).rows.some((r: any) => r.id === c.id), 'GVCN lớp mới phải thấy Case cũ');
     assert(cases.listCases(P.cpManager, { branchId: CP }).rows.some((r: any) => r.id === c.id), 'QL CP lọc chi nhánh CP');
     assert(!cases.listCases(P.mbManager, { classId: cpLop }).rows.some((r: any) => r.id === c.id), 'phủ định: QL MB lọc lớp CP vẫn thấy Case');
-    assert(!cases.listCases(P.mbManager, {}).rows.some((r: any) => r.id === c.id), 'phủ định: QL MB vẫn thấy Case của em đã sang CP');
+    assert(!cases.listCases(P.mbManager, {}).rows.some((r: any) => r.id === c.id), 'phủ định: QL MB vẫn thấy Case của HV đã sang CP');
   });
 
   const nhapBu = (p: any, studentId: number, khoa?: string) => cases.backfillCase(p, {
@@ -133,7 +133,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     const n = get(`SELECT COUNT(*) n FROM sos_cases WHERE student_id = ? AND origin_kind = 'backfill'`, sid).n;
     assert(a.id === b.id && n === 1, `hai lần: ${a.id} / ${b.id}, số Case ${n}`);
   });
-  check('Dọn-a (1d) · GV MB nhập bù cho em CP (đã có Case nhập bù trùng khoảng) → 403, thân lỗi KHÔNG có duplicateBackfill (quét #6)', () => {
+  check('Dọn-a (1d) · GV MB nhập bù cho HV CP (đã có Case nhập bù trùng khoảng) → 403, thân lỗi KHÔNG có duplicateBackfill (quét #6)', () => {
     nhapBu(P.cpManager, emCp.sid, `dona-bf-cp-${emCp.sid}`);
     const e = loiCua(() => nhapBu(P.w1Teacher, emCp.sid));
     assert(e && e.status === 403 && !JSON.stringify(e.details ?? {}).includes('duplicateBackfill') && !/trùng khoảng/.test(e.message),
@@ -158,7 +158,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     const emMb = emMoi('MB FT 101');
     const truoc = JSON.stringify(luotCua(emCp.cy));
     const e = loiCua(() => svc.createAttempt(P.mbManager, { studentId: emMb.sid, cycleId: emCp.cy, attemptNo: 1, periodId: week.ensurePeriod(tuanNay).id, note: 'ghi đè' }));
-    assert(e?.status === 400 && /Lộ trình không thuộc học viên này/.test(e.message), `lộ trình em khác: ${e?.status} ${e?.message}`);
+    assert(e?.status === 400 && /Lộ trình không thuộc học viên này/.test(e.message), `lộ trình HV khác: ${e?.status} ${e?.message}`);
     assert(JSON.stringify(luotCua(emCp.cy)) === truoc, 'lượt của HV CP bị đổi');
     const moi = svc.createAttempt(P.mbManager, { studentId: emMb.sid, cycleId: emMb.cy, classId: classId('MB FOU 12'), periodId: week.ensurePeriod(t.addDays(tuanNay, 56)).id });
     assert(moi.class_id === classId('MB FT 101'), `lớp lượt mới: ${moi.class_id}`);
@@ -203,7 +203,7 @@ export async function runPrDonATests(t: YThucTestKit) {
       const pr = await goi(P.w1Teacher.userId, `/classes/${classId('CP FT 110')}/progress`);
       assert(pr.status === 403, `progress lớp khác: ${pr.status}`);
       assert((await goi(P.w1Teacher.userId, `/classes/${classId('MB FT 101')}/progress`)).status === 200, 'khẳng định: GV xem lớp mình dạy');
-      assert((await goi(P.mbManager.userId, `/cycles/${emCp.cy}/suggested-mocks`)).status === 403, 'suggested-mocks em CP');
+      assert((await goi(P.mbManager.userId, `/cycles/${emCp.cy}/suggested-mocks`)).status === 403, 'suggested-mocks HV CP');
       assert((await goi(P.cpManager.userId, `/cycles/${emCp.cy}/suggested-mocks`)).status === 200, 'khẳng định: QL CP');
       assert((await goi(P.w1Teacher.userId, '/admin/routes')).status === 403, 'admin/routes GV');
       assert((await goi(null, '/ref/routes')).status === 401, '/ref/routes chưa đăng nhập');
@@ -277,7 +277,7 @@ export async function runPrDonATests(t: YThucTestKit) {
   const { tx } = await import('../db.ts');
   const { chayTrongRequest, nho } = await import('../platform/nguCanhRequest.ts');
 
-  check('Dọn-a (3a) · #14 xếp lịch hàng loạt: 1 200 id (600 em khác nhau) → 400 "Tối đa 500"; 600 id trùng thành 300 em → không báo trần; IN chia lô', () => {
+  check('Dọn-a (3a) · #14 xếp lịch hàng loạt: 1 200 id (600 HV khác nhau) → 400 "Tối đa 500"; 600 id trùng thành 300 HV → không báo trần; IN chia lô', () => {
     const mot = Array.from({ length: 600 }, (_, k) => k + 1);
     const x = { classId: classId('MB FT 101'), attemptNo: 2, tuan: { listening: week.ensurePeriod(tuanNay).id }, xemTruoc: true };
     const e = loiCua(() => keHoach.xepHangLoat(P.mbManager, { ...x, studentIds: [...mot, ...mot] }));
@@ -288,7 +288,7 @@ export async function runPrDonATests(t: YThucTestKit) {
   });
 
   check('Dọn-a (3b) · #16 trần mảng: Thêm HV 201 dòng → 400; quyết định chuyển lớp 501 dòng → 400; nhập bù 51 dòng PA → 400', () => {
-    const e = loiCua(() => intake.previewIntake(P.mbManager, { classId: classId('MB FOU 12'), rows: Array.from({ length: 201 }, (_, k) => ({ fullName: `Em ${k}` })) }));
+    const e = loiCua(() => intake.previewIntake(P.mbManager, { classId: classId('MB FOU 12'), rows: Array.from({ length: 201 }, (_, k) => ({ fullName: `HV ${k}` })) }));
     assert(e?.status === 400 && /Tối đa 200/.test(e.message), `201 dòng: ${e?.status} ${e?.message}`);
     const e2 = loiCua(() => lenh.raLenh(P.mbManager, { lopNguonId: classId('MB FOU 12'), boiCanh: 'cuoi-khoa', tuanChung: null,
       dongs: Array.from({ length: 501 }, (_, k) => ({ studentId: k + 1, huong: 'len_lop' })) }));
@@ -346,7 +346,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     cases.recordIntervention(P.lrTeacher, c.id, { ...pa, idempotencyKey: `dona-pa-${sid}` });
     cases.recordIntervention(P.lrTeacher, c.id, { ...pa, idempotencyKey: `dona-pa-${sid}` });
     const nPa = get('SELECT COUNT(*) n FROM case_interventions WHERE case_id = ?', c.id).n;
-    const fu = { outcome: null, note: 'Em tiến bộ ở dạng điền từ.', idempotencyKey: `dona-fu-${sid}` };
+    const fu = { outcome: null, note: 'HV tiến bộ ở dạng điền từ.', idempotencyKey: `dona-fu-${sid}` };
     cases.recordFollowUp(P.lrTeacher, c.id, fu);
     cases.recordFollowUp(P.lrTeacher, c.id, fu);
     const nFu = get(`SELECT COUNT(*) n FROM case_followups WHERE case_id = ? AND note = ?`, c.id, fu.note).n;
@@ -374,11 +374,11 @@ export async function runPrDonATests(t: YThucTestKit) {
     });
   });
 
-  check('Dọn-a (3g) · #17 bảng vấn đề theo kỹ năng nhận 1 200 em không lỗi; câu IN theo em chia lô', () => {
+  check('Dọn-a (3g) · #17 bảng vấn đề theo kỹ năng nhận 1 200 HV không lỗi; câu IN theo HV chia lô', () => {
     const ids = all('SELECT id FROM students ORDER BY id LIMIT 1200').map((r) => r.id);
     while (ids.length < 1200) ids.push(900000 + ids.length);
     const b = hieuQua.issueBoard({ studentIds: ids }, 'listening');
-    assert(b && Array.isArray(b.rows), 'issueBoard 1 200 em');
+    assert(b && Array.isArray(b.rows), 'issueBoard 1 200 HV');
     assert(!/\.all\(\.\.\.sids\) as any\[\];\s*const mine/.test(docNguon('server/src/cases/effectiveness.ts')), 'còn IN thô theo sids');
   });
 
@@ -425,7 +425,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     const cu = get('SELECT start_date FROM classes WHERE id = ?', lop).start_date;
     conn.prepare(`UPDATE classes SET start_date = '2022-09-05' WHERE id = ?`).run(lop);
     try {
-      const xem = (w: string) => intake.previewIntake(P.mbManager, { classId: lop, rows: [{ fullName: 'Em Dọn-a VN21' }], defaultStartWeek: w })
+      const xem = (w: string) => intake.previewIntake(P.mbManager, { classId: lop, rows: [{ fullName: 'HV Dọn-a VN21' }], defaultStartWeek: w })
         .issues.filter((x: any) => x.row === 0 && x.field === 'startWeek');
       assert(xem('2022-09-05').length === 0, `tuần khai giảng bị chặn: ${JSON.stringify(xem('2022-09-05'))}`);
       assert(xem('2022-09-12').length === 1, 'tuần khác ngoài cận năm phải bị chặn');
@@ -437,14 +437,14 @@ export async function runPrDonATests(t: YThucTestKit) {
     const e = loiCua(() => cyclesSvc.updateCycle(P.mbManager, cy, { targetScore: 7 }));
     assert(e?.status === 400 && /lý do/i.test(e.message), `thiếu lý do: ${e?.status} ${e?.message}`);
     assert(maLoi(() => cyclesSvc.updateCycle(P.coreTeacher, cy, { targetScore: 7, lyDo: 'Thử' })) === 403, 'GVCN');
-    cyclesSvc.updateCycle(P.mbManager, cy, { targetScore: 7, lyDo: 'Em tiến bộ nhanh', note: 'ghi chú' });
+    cyclesSvc.updateCycle(P.mbManager, cy, { targetScore: 7, lyDo: 'HV tiến bộ nhanh', note: 'ghi chú' });
     const rev = all('SELECT * FROM cycle_target_revisions WHERE cycle_id = ?', cy);
     const ht = all(`SELECT * FROM journey_events WHERE student_id = ? AND event_type = 'target_change'`, sid);
     const c = get('SELECT target_score, note FROM learning_cycles WHERE id = ?', cy);
-    assert(rev.length === 1 && rev[0].reason === 'Em tiến bộ nhanh' && ht.length === 1 && c.target_score === 7 && c.note === 'ghi chú', JSON.stringify({ rev: rev.length, ht: ht.length, c }));
+    assert(rev.length === 1 && rev[0].reason === 'HV tiến bộ nhanh' && ht.length === 1 && c.target_score === 7 && c.note === 'ghi chú', JSON.stringify({ rev: rev.length, ht: ht.length, c }));
   });
 
-  check('Dọn-a (4f) · Q11 em FT vào lớp từ 03/08 (LT1), QL mở RF không chuyển lớp → Hành trình, đầu hồ sơ, xemChuyenLop, transitionPlan cùng tuanHoc', () => {
+  check('Dọn-a (4f) · Q11 HV FT vào lớp từ 03/08 (LT1), QL mở RF không chuyển lớp → Hành trình, đầu hồ sơ, xemChuyenLop, transitionPlan cùng tuanHoc', () => {
     const lop = classId('MB FT 101');
     const { sid, cy } = emMoi('MB FT 101');
     conn.prepare(`UPDATE learning_cycles SET started_at = '2026-08-03', start_period_id = ? WHERE id = ?`).run(week.ensurePeriod('2026-08-03').id, cy);
@@ -458,13 +458,13 @@ export async function runPrDonATests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ khối 5 · một luật "em đang học" (Q8), việc nhập điểm theo luật Nợ điểm (Q9), VN18
-  console.log('\nPR-Dọn-a · (5) Một luật "em đang học"; việc nhập điểm = Nợ điểm; chương trình đã ngưng');
+  console.log('\nPR-Dọn-a · (5) Một luật "HV đang học"; việc nhập điểm = Nợ điểm; chương trình đã ngưng');
   const mw: any = await import('../worklist/mywork.ts');
   const debt: any = await import('../worklist/scoreDebt.ts');
   const regular: any = await import('../normal/regular.ts');
   const { HV_DANG_HOC_SQL } = await import('../students/tamDung.ts');
 
-  check('Dọn-a (5a, 5b) · không còn điều kiện "em đang học" viết tay ở server/src (cả hai thứ tự, cùng bí danh); HV_DANG_HOC_SQL giữ đúng chữ cũ (số không đổi — Q8)', () => {
+  check('Dọn-a (5a, 5b) · không còn điều kiện "HV đang học" viết tay ở server/src (cả hai thứ tự, cùng bí danh); HV_DANG_HOC_SQL giữ đúng chữ cũ (số không đổi — Q8)', () => {
     const cungBiDanh = [/\b(\w+)\.status\s*=\s*'active'\s+AND\s+\1\.archived_at IS NULL/, /\b(\w+)\.archived_at IS NULL\s+AND\s+\1\.status\s*=\s*'active'/];
     const goc = path.join(REPO, 'server/src');
     const con: string[] = [];
@@ -519,7 +519,7 @@ export async function runPrDonATests(t: YThucTestKit) {
   const thongBao: any = await import('../platform/thongBao.ts');
   const itemsCua = (p: any, f: any = {}) => (mw.myWork(p, f).groups as any[]).flatMap((x) => x.items);
 
-  check('Dọn-a (6a) · Q10 "Thêm PA": người làm = người phụ trách Case (A) ở Công việc của A (mine), của B (không mine) và ở hồ sơ em — cùng khoá support:{caseId}', () => {
+  check('Dọn-a (6a) · Q10 "Thêm PA": người làm = người phụ trách Case (A) ở Công việc của A (mine), của B (không mine) và ở hồ sơ HV — cùng khoá support:{caseId}', () => {
     const { sid } = emMoi('MB FT 101');
     const A = P.lrTeacher;
     /* B: một GV khác cũng dạy lớp này (GV L có thể kiêm GVCN). */
@@ -537,7 +537,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     assert(hs && (hs.nguoi?.id ?? hs.nguoiId) === A.userId, `hồ sơ: ${JSON.stringify(hs)}`);
   });
 
-  check('Dọn-a (6b) → PR-KV · kỳ vọng đầu ra: em có HAI ghi danh đang học → lớp nguồn có đúng MỘT dòng kyvong:{lớp}, em đếm một lần; Σ em = chỉ số', () => {
+  check('Dọn-a (6b) → PR-KV · kỳ vọng đầu ra: HV có HAI ghi danh đang học → lớp nguồn có đúng MỘT dòng kyvong:{lớp}, HV đếm một lần; Σ HV = chỉ số', () => {
     /* Dựng tay: em lớp BE có lệnh lên Fast Track đang chờ + MT0 đủ điểm ở lớp BE. */
     const lopBe = 'MB BE 04';
     const { sid, cy } = emMoi(lopBe);
@@ -555,13 +555,13 @@ export async function runPrDonATests(t: YThucTestKit) {
     assert(lop.length === 1 && lop[0].chua.filter((x: number) => x === sid).length === 1, `lopKyVong: ${JSON.stringify(lop)}`);
     const dong = itemsCua(ql).filter((i: any) => i.group === 'ky_vong_dau_ra');
     assert(dong.filter((i: any) => i.key === `kyvong:${classId(lopBe)}`).length === 1, `dòng lớp: ${JSON.stringify(dong.map((i: any) => i.key))}`);
-    assert(dong.reduce((n: number, i: any) => n + i.count, 0) === metrics.metricSet(ql, 'hv-len-ft-chua-ky-vong', {}).n, 'Σ em ≠ chỉ số');
+    assert(dong.reduce((n: number, i: any) => n + i.count, 0) === metrics.metricSet(ql, 'hv-len-ft-chua-ky-vong', {}).n, 'Σ HV ≠ chỉ số');
     /* Dọn MT0 dựng tay (không lịch kỹ năng) — phép kiểm sau chụp bảng điểm lớp này. */
     conn.prepare('DELETE FROM assessment_scores WHERE attempt_id = ?').run(a);
     conn.prepare('DELETE FROM assessment_attempts WHERE id = ?').run(a);
   });
 
-  check('Dọn-a (6c) · pa-can-cap-nhat = Ghi kết quả PA: nhóm 3 PA bổ trợ chung quá hạn → 1; cùng người giữ việc; em Tạm dừng → không có ở cả hai', () => {
+  check('Dọn-a (6c) · pa-can-cap-nhat = Ghi kết quả PA: nhóm 3 PA bổ trợ chung quá hạn → 1; cùng người giữ việc; HV Tạm dừng → không có ở cả hai', () => {
     const { sid } = emMoi('MB FOU 12');
     const c = cases.reportIssue(P.normalCoreTeacher, { studentId: sid, topic: 'reading', title: 'Case bổ trợ chung Dọn-a', summary: 'Case dùng cho phép kiểm PA bổ trợ chung.',
       primaryCode: d.issuesForTopic('reading')[0].code, idempotencyKey: `dona-6c-${sid}` });
@@ -579,7 +579,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     const nguoiCs = cs.chiTiet?.get(cuaCs[0])?.nguoi?.[0] ?? null;
     assert(nguoiCs === v[0].ownerId, `người giữ việc: chỉ số ${nguoiCs} · Công việc ${v[0].ownerId}`);
     studentsSvc.setStudentStatus(P.admin, sid, 'inactive', TODAY, 'Tạm dừng thử Dọn-a');
-    assert(!chiSo().ids.some((id: number) => ivIds.includes(id)) && viec().length === 0, 'em Tạm dừng vẫn còn ở chỉ số / Công việc');
+    assert(!chiSo().ids.some((id: number) => ivIds.includes(id)) && viec().length === 0, 'HV Tạm dừng vẫn còn ở chỉ số / Công việc');
   });
 
   check('Dọn-a (6d) · Q13 lớp/môn có hai phân công, một hiệu lực từ tương lai → Nợ điểm, GV chấm (Lịch Test) và "người khác" (Công việc) ra cùng người', () => {
@@ -599,7 +599,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     } finally { conn.prepare('DELETE FROM teacher_assignments WHERE id = ?').run(idSau); }
   });
 
-  check('Dọn-a (6e) · thông báo "bị từ chối" của thẻ Case A vẫn còn việc sau khi cùng người gửi thẻ cùng loại cho Case B của cùng em', () => {
+  check('Dọn-a (6e) · thông báo "bị từ chối" của thẻ Case A vẫn còn việc sau khi cùng người gửi thẻ cùng loại cho Case B của cùng HV', () => {
     const { sid } = emMoi('MB FT 101');
     const moCase = (ten: string) => cases.reportIssue(P.lrTeacher, { studentId: sid, topic: 'listening', title: ten, summary: 'Case dùng cho phép kiểm thông báo từ chối.',
       primaryCode: d.issuesForTopic('listening')[0].code, idempotencyKey: `dona-6e-${ten}-${sid}` });
@@ -617,7 +617,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     assert(tb && tb.con_viec === 1, `thông báo từ chối Case A: ${JSON.stringify(tb && { con_viec: tb.con_viec })}`);
   });
 
-  check('Dọn-a (6f) · khai bậc: em mới Tạm dừng → coTheKhai false ở hồ sơ và Công việc không có việc khai bậc của em', () => {
+  check('Dọn-a (6f) · khai bậc: HV mới Tạm dừng → coTheKhai false ở hồ sơ và Công việc không có việc khai bậc của HV', () => {
     const lop = 'MB FT 101';
     const { sid } = emMoi(lop);
     const gvcn = gvcnCua(lop);
@@ -741,9 +741,9 @@ export async function runPrDonATests(t: YThucTestKit) {
     '/students/': 'PanelViec (OV-13b) — panel Báo PH kết quả Test, chỉ khi bấm việc ở Tổng quan GV',
     /* OV-13b: Tổng quan GV mở việc tại chỗ (`PanelViec`) — cây panel việc chỉ gọi khi bấm một việc, không lúc mở trang. */
     '/attachments': 'PanelViec (OV-13b) — chỉ khi bấm việc',
-    '/tuyen/phoi_hop/': 'BangPhoiHop (TUYEN-2) — khay một em, chỉ khi bấm mở tuyến của em',
+    '/tuyen/phoi_hop/': 'BangPhoiHop (TUYEN-2) — khay một HV, chỉ khi bấm mở tuyến của HV',
     '/tuyen/': 'TheYeuCau (TUYEN-3) — khối Tuyến của thẻ Ý thức, chỉ khi mở dòng Chờ duyệt',
-    '/y-thuc/bao-ph-lo': 'PanelBaoPhNhieu (TUYEN-2) — chỉ khi mở dòng Báo PH "n em"',
+    '/y-thuc/bao-ph-lo': 'PanelBaoPhNhieu (TUYEN-2) — chỉ khi mở dòng Báo PH "n HV"',
     '/lich-su': 'LichSuYeuCau (panel Chờ duyệt Tổng quan = HopChoDuyet của tab Công việc) — chỉ khi mở một dòng yêu cầu rồi mở Lịch sử',
     '/interventions/luoi-ket-qua': 'PanelViec (GD-20c) — lưới Ghi kết quả PA, chỉ khi bấm dòng gộp',
     '/ke-hoach-test/ghi-chu/lich-su': 'HopKyNang (OV-15c) — chỉ khi bấm Lịch sử của ghi chú lịch thi',
@@ -829,7 +829,7 @@ export async function runPrDonATests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ khối 10 · seed demo và badge "em chưa có quyết định chuyển lớp" (Câu 2 = B)
-  console.log('\nPR-Dọn-a · (10) Seed hạn Thứ Hai, câu demo không hàm ý ca học; badge lớp = em chưa có quyết định chuyển lớp');
+  console.log('\nPR-Dọn-a · (10) Seed hạn Thứ Hai, câu demo không hàm ý ca học; badge lớp = HV chưa có quyết định chuyển lớp');
   const lenhSvc: any = await import('../classes/lenhChuyen.ts');
   const classesSvc: any = await import('../classes/classes.ts');
   check('Dọn-a (10a) → OV-12a · bộ demo: mọi hạn ghi kết quả PA (action_due) là Thứ Ba', () => {
@@ -847,15 +847,15 @@ export async function runPrDonATests(t: YThucTestKit) {
     assert(n === 0, `${n} lượt Progress Test ở lớp Pre FOU`);
   });
   /* PR-LCb: dòng Cần xử lý `hv-chua-co-lenh-chuyen` (`lopChoLenhChuyen`) đã bỏ — giữ ý badge = tập em chưa có lệnh (`emChuaCoLenh`) = cờ bảng học viên. */
-  check('Dọn-a (10d) · Câu 2 = B: badge "n HV chưa có quyết định chuyển lớp" của lớp = số em chưa có lệnh (emChuaCoLenh) = số em có cờ ở bảng học viên; em có lệnh chờ → không cờ', () => {
+  check('Dọn-a (10d) · Câu 2 = B: badge "n HV chưa có quyết định chuyển lớp" của lớp = số HV chưa có lệnh (emChuaCoLenh) = số HV có cờ ở bảng học viên; HV có lệnh chờ → không cờ', () => {
     const tom = (classesSvc.listClassSummaries(P.mbManager, { branchId: MB }).rows as any[]).filter((c) => c.soChuaLoTrinhTiep > 0);
-    assert(tom.length > 0, 'dữ liệu demo: cần một lớp thường đã tới Final Test còn em chưa có lệnh');
+    assert(tom.length > 0, 'dữ liệu demo: cần một lớp thường đã tới Final Test còn HV chưa có lệnh');
     const em = lenhSvc.emChuaCoLenh(tom.map((c) => c.id)) as Map<number, number[]>;
     for (const r of tom) {
       const ds = [...(em.get(r.id) ?? [])].sort((a: number, b: number) => a - b);
       const roster = classesSvc.classRoster(P.mbManager, r.id) as any[];
       const coCo = roster.filter((s) => s.chuaLoTrinh).map((s) => s.id).sort((a: number, b: number) => a - b);
-      assert(r.soChuaLoTrinhTiep === ds.length && JSON.stringify(coCo) === JSON.stringify(ds), `${r.code}: badge ${r.soChuaLoTrinhTiep} · em chưa có lệnh ${ds.length} · cờ ${coCo.length}`);
+      assert(r.soChuaLoTrinhTiep === ds.length && JSON.stringify(coCo) === JSON.stringify(ds), `${r.code}: badge ${r.soChuaLoTrinhTiep} · HV chưa có lệnh ${ds.length} · cờ ${coCo.length}`);
     }
     const b = d.badgeLop({ vai: 'ql', needsPlacement: false, canXepLop: 0, soChuaLoTrinhTiep: 3, missingSkills: [], soBaiChoCham: 0, needScoresTitle: null, phase: 'running', missingCount: 0 });
     const x = [...b.hien, ...b.an].find((y: any) => y.key === 'xep-lop');

@@ -58,7 +58,7 @@ export async function runTongQuanTests(t: YThucTestKit) {
   const tinHieu = (attemptId: number, skill: string) =>
     conn.prepare('SELECT * FROM case_signals WHERE attempt_id = ? AND skill = ?').get(attemptId, skill) as any;
   const moCase = (sid: number, topic: string) => cases.reportIssue(P.admin, {
-    studentId: sid, topic, title: `Case thử PR-Pa ${topic}`, summary: 'Em vướng đúng phần này của môn, đã xem lại bài.',
+    studentId: sid, topic, title: `Case thử PR-Pa ${topic}`, summary: 'HV vướng đúng phần này của môn, đã xem lại bài.',
     primaryCode: d.issuesForTopic(topic)[0].code,
   }) as any;
   const ids = (id: string, f: any = {}) => (metricsSvc.metricSet(P.admin, id, f).ids as number[]);
@@ -77,7 +77,7 @@ export async function runTongQuanTests(t: YThucTestKit) {
   check('PR-Pa · Gom nhóm việc GV: 10 loại việc về đúng 4 nhóm, nhóm có việc quá hạn tự mở, Ý thức không bao giờ tự mở', () => {
     /* PR-DUYET: `decide`, `decide_move` không còn là loại việc (thẻ ở hộp Chờ duyệt). */
     const cham = ['score'];
-    const kase = ['cause', 'no_plan', 'ghi_ket_qua_pa', 'do_plan', 'no_owner'];   // PR-VAI-a: result → ghi_ket_qua_pa (V3). PHOI-HOP-V2: Phối hợp SOS sang Ý thức & Phối hợp
+    const kase = ['cause', 'no_plan', 'ghi_ket_qua_pa', 'no_owner'];   // PR-VAI-a: result → ghi_ket_qua_pa (V3). PHOI-HOP-V2: Phối hợp SOS sang Ý thức & Phối hợp
     eq(d.nhomViecCua('phoi_hop_sos'), 'y-thuc', 'phoi_hop_sos');
     const van = ['chot_len_ft', 'mgmt', 'missing_data'];   // PR-LCb: placement → chot_len_ft (Chốt lộ trình)
     for (const g of cham) eq(d.nhomViecCua(g), 'cham-diem', g);
@@ -129,7 +129,7 @@ export async function runTongQuanTests(t: YThucTestKit) {
     /* PR-MON (MH5): câu "môn dưới kỳ vọng" chỉ ở khung Fast Track — ba điểm đo trên ct=ft. */
     const r = d.chonDiemDangChuY(ds, 'ft');
     eq(r.length, 3, 'Ba điểm');
-    eq(r[0].cau, 'Writing: 5/10 học viên dưới kỳ vọng', 'Môn tỷ lệ cao nhất, ≥ 3 em (Reading 2/4 dưới ngưỡng)');
+    eq(r[0].cau, 'Writing: 5/10 học viên dưới kỳ vọng', 'Môn tỷ lệ cao nhất, ≥ 3 HV (Reading 2/4 dưới ngưỡng)');
     eq([r[0].lienKet, r[0].soDanhSach], ['xem 5 học viên', 5], 'Link môn');
     eq([r[1].cau, r[1].soDanhSach], ['5/6 PA học thuật đã kết thúc có cải thiện', 6], 'PA cải thiện — danh sách là mẫu số');
     eq(r[2].cau, '12/20 lần cập nhật PA đúng hạn (30 ngày qua)', 'Đúng hạn < 80%');
@@ -165,7 +165,7 @@ export async function runTongQuanTests(t: YThucTestKit) {
   });
 
   // ================================================================== 3. Lọc chương trình
-  check('PR-Pa · Chương trình: cùng một chỉ số, Lớp thường chỉ có em lớp thường, Fast Track chỉ có em FT, cả hai tập nằm trong tập không lọc', () => {
+  check('PR-Pa · Chương trình: cùng một chỉ số, Lớp thường chỉ có HV lớp thường, Fast Track chỉ có HV FT, cả hai tập nằm trong tập không lọc', () => {
     const thuong = taoHocVien({ classCode: 'MB FOU 12', weekStart: '2026-09-07' });
     const ft = taoHocVien({ classCode: 'MB FT 101', weekStart: '2026-09-07' });
     const cThuong = moCase(thuong.sid, 'listening');
@@ -179,7 +179,7 @@ export async function runTongQuanTests(t: YThucTestKit) {
     }
     const r = metricsSvc.metricSet(P.admin, 'hv-duoi-ky-vong-mon', { program: 'thuong' });
     const mau = (r.denominatorIds ?? []) as number[];
-    assert(mau.length > 0, 'Mẫu số của hv-duoi-ky-vong-mon (Lớp thường) phải có em — nếu rỗng thì phép kiểm bên dưới vô nghĩa');
+    assert(mau.length > 0, 'Mẫu số của hv-duoi-ky-vong-mon (Lớp thường) phải có HV — nếu rỗng thì phép kiểm bên dưới vô nghĩa');
     eq(chuongTrinh.locTheoChuongTrinh('hoc-vien', mau, 'thuong'), mau, 'Mẫu số cũng phải được lọc theo chương trình');
     assert(r.n === r.ids.length && r.ids.every((x: number) => mau.includes(x)), 'n = độ dài tập; tập đếm ⊆ mẫu số');
     eq(chuongTrinh.locTheoChuongTrinh('case', ids('case-xac-dinh-nguyen-nhan-qua-han', { program: 'ft' }), 'thuong'), [], 'Chỉ số Case quá hạn theo Fast Track không lẫn Case lớp thường');
@@ -198,7 +198,7 @@ export async function runTongQuanTests(t: YThucTestKit) {
     const c = taoHocVien({ classCode: 'MB FT 101', weekStart: '2026-09-07' });
     eq(chuongTrinh.tachTheoLop('hoc-vien', [a.sid, b.sid, c.sid]), 'MB FOU 12 (2) · MB FT 101 (1)', 'Hai lớp');
     eq(chuongTrinh.tachTheoLop('hoc-vien', [a.sid, b.sid, c.sid], 1), 'MB FOU 12 (2) · +1 lớp', 'Quá toiDa thì "+k lớp"');
-    eq(chuongTrinh.tachTheoLop('hoc-vien', [c.sid]), 'MB FT 101', 'Một em');
+    eq(chuongTrinh.tachTheoLop('hoc-vien', [c.sid]), 'MB FT 101', 'Một HV');
     eq(chuongTrinh.tachTheoLop('hoc-vien', []), '', 'Rỗng');
     const m = chuongTrinh.lopCuaTap('hoc-vien', [a.sid, c.sid]);
     eq([m.get(a.sid).isFt, m.get(c.sid).isFt], [false, true], 'isFt theo lớp đang học');
@@ -220,8 +220,8 @@ export async function runTongQuanTests(t: YThucTestKit) {
     const { xuLyCaseMany } = await import('../cases/sosState.ts');
     const cho = ids('case-cho-xac-dinh-nguyen-nhan');
     const xl = xuLyCaseMany(cho, TODAY);
-    /* N81: Case quá hạn > 30 ngày thôi hiện ở Tổng quan (cùng `quaHan30` của Công việc). */
-    const quaHan = cho.filter((id) => xl.get(id)?.quaHan && !d.quaHan30(xl.get(id)!.han, TODAY)).sort((a, b) => a - b);
+    /* N90 (chủ SP 30/11, sửa N81): Case chờ nguyên nhân là bước chặn cả Case — quá hạn > 30 ngày VẪN hiện. */
+    const quaHan = cho.filter((id) => xl.get(id)?.quaHan).sort((a, b) => a - b);
     assert(quaHan.length > 0, 'bộ demo phải có Case chờ duyệt quá hạn');
     eq(ids('case-xac-dinh-nguyen-nhan-qua-han'), quaHan, 'Lệch tập');
   });
@@ -320,7 +320,7 @@ export async function runTongQuanTests(t: YThucTestKit) {
     assertThrows(() => tq.diemChuY(P.normalCoreTeacher, { ct: 'ft' }), /Head/, 'GVCN mở Điểm đáng chú ý');
   });
 
-  check('PR-Pa · (PR-VAI-a Q12) Lớp tôi dạy thay Học viên cần hỗ trợ: em chưa đạt ở lớp tôi dạy vào ô "Chưa đạt" của đúng lớp; em đạt hết thì không; GV lớp khác không có hàng lớp đó', () => {
+  check('PR-Pa · (PR-VAI-a Q12) Lớp tôi dạy thay Học viên cần hỗ trợ: HV chưa đạt ở lớp tôi dạy vào ô "Chưa đạt" của đúng lớp; HV đạt hết thì không; GV lớp khác không có hàng lớp đó', () => {
     const co = taoHocVien({ classCode: 'MB FOU 12', weekStart: '2026-09-07' });
     for (const [s, sc, tt] of [['listening', 10, 40], ['reading', 10, 40], ['writing', 5, 20], ['speaking', 20, 25]] as const) diem(co.attemptId, s, sc, tt);
     const khong = taoHocVien({ classCode: 'MB FOU 12', weekStart: '2026-09-07' });
@@ -330,7 +330,7 @@ export async function runTongQuanTests(t: YThucTestKit) {
     const hang = r.rows.find((x: any) => x.classId === cid);
     assert(hang && hang.sos === null && hang.tuanHoc !== undefined, `Thiếu hàng MB FOU 12 hoặc có cột SOS: ${JSON.stringify(hang)}`);
     const o = tq.oLopToiDay(P.normalCoreTeacher, { ct: 'thuong', classId: cid, cot: 'duoiKyVong' });
-    assert(o.rows.some((x: any) => x.id === co.sid) && !o.rows.some((x: any) => x.id === khong.sid), 'em chưa đạt có, em đạt hết không');
+    assert(o.rows.some((x: any) => x.id === co.sid) && !o.rows.some((x: any) => x.id === khong.sid), 'HV chưa đạt có, HV đạt hết không');
     eq(o.n, hang.duoiKyVong, 'số ở ô = số dòng khi bấm');
     assert(!tq.lopToiDay(P.w2Teacher /* GV W2 MB FT 101, không dạy MB FOU 12 */, { ct: 'thuong' }).rows.some((x: any) => x.classId === cid), 'GV lớp khác có hàng lớp này');
   });
@@ -363,7 +363,7 @@ export async function runTongQuanTests(t: YThucTestKit) {
       const hv = idsO('hocVien');
       for (const cot of ['duoiKyVong', 'sos', 'duDuLieu']) {
         const lot = [...idsO(cot)].filter((id) => !hv.has(id));
-        assert(lot.length === 0, `${ct}: tổng ${cot} có em ngoài tổng Học viên: ${JSON.stringify(lot)}`);
+        assert(lot.length === 0, `${ct}: tổng ${cot} có HV ngoài tổng Học viên: ${JSON.stringify(lot)}`);
       }
     }
   });

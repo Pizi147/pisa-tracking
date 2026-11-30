@@ -39,8 +39,8 @@ export async function runPrMtaTests(t: YThucTestKit) {
   let dem = 0;
   /** Em mới ở MB FT 101: MT1, MT2, MT3 ở tuần `w` (mặc định T+1, T+4, T+8), chưa điểm, lịch Quản lý chốt. */
   const emMoi = (w: [number, number, number] = [1, 4, 8]) => {
-    const r = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: `PRMTA Em ${++dem}`, target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
-    assert(r.added === 1, `thêm em: ${JSON.stringify(r.failed)}`);
+    const r = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: `PRMTA HV ${++dem}`, target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
+    assert(r.added === 1, `thêm HV: ${JSON.stringify(r.failed)}`);
     const sid = r.studentIds[0] as number;
     const ds = conn.prepare(`SELECT a.id FROM assessment_attempts a WHERE a.student_id = ? AND a.status != 'cancelled' ORDER BY a.attempt_no`).all(sid) as any[];
     w.forEach((n, i) => {
@@ -227,7 +227,7 @@ export async function runPrMtaTests(t: YThucTestKit) {
     assert(!('kiemTuanDaQua' in d), 'còn hàm cũ');
   });
 
-  check('MTa T1 (C3) · Xếp lịch MT (xepMoi): em vào web hôm nay, MT ở tuần trước → MT thường có hạn chấm; 3 tuần trước → MT cũ', () => {
+  check('MTa T1 (C3) · Xếp lịch MT (xepMoi): HV vào web hôm nay, MT ở tuần trước → MT thường có hạn chấm; 3 tuần trước → MT cũ', () => {
     const a = emTrang();
     const mt = keHoach.xepMoi(QL, { studentId: a.sid, tuan: bon(-1) });
     assert(luot(mt.id).lich_su === 0, 'tuần trước phải là MT thường');
@@ -276,7 +276,7 @@ export async function runPrMtaTests(t: YThucTestKit) {
     assert(b[0].lich_su === 1 && b[1].lich_su === 1 && b[2].lich_su === 0, JSON.stringify(b));
   });
 
-  check('MTa T1 (C8) · MT cũ có điểm đổi sang tuần đã qua khác, không lý do, em vào web từ trước → lưu, điểm giữ', () => {
+  check('MTa T1 (C8) · MT cũ có điểm đổi sang tuần đã qua khác, không lý do, HV vào web từ trước → lưu, điểm giữ', () => {
     const a = emTrang();
     conn.prepare('UPDATE students SET created_at = ? WHERE id = ?').run(`${t.addDays(tuanNay, -70)}T08:00:00.000Z`, a.sid);
     const mt = keHoach.xepMoi(QL, { studentId: a.sid, tuan: bon(-3) });
@@ -559,7 +559,7 @@ export async function runPrMtaTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ T11 chuông GVCN khi người khác dời Test lớp thường
   console.log('\nPR-MTa · T11 chuông GVCN khi người khác dời Test lớp thường');
-  check('MTa T11 (N1) · QL dời → GVCN đúng 1 chuông; GVBM / GVCN dời tay → 403 (R14); "-", FT → 0; hàng loạt 3 em → 1 chuông cả lớp', () => {
+  check('MTa T11 (N1) · QL dời → GVCN đúng 1 chuông; GVBM / GVCN dời tay → 403 (R14); "-", FT → 0; hàng loạt 3 HV → 1 chuông cả lớp', () => {
     const GV_CN = P.normalCoreTeacher;
     const dt = (aid: number) => chuong('doi_lich_thuong', GV_CN.userId, aid);
     const a = baiThuong(2);
@@ -584,9 +584,9 @@ export async function runPrMtaTests(t: YThucTestKit) {
     const ds = [baiThuong(2), baiThuong(2), baiThuong(2)];
     const r = keHoach.xepHangLoat(QL, { classId: LOP_THUONG, kind: 'progress', studentIds: ds.map((x) => x.sid), tuan: bon(5) }, TODAY);
     assert(r.daLuu === 3, JSON.stringify(r.dong.map((x: any) => x.loi)));
-    assert(ds.every((x) => dt(x.aid) === 0), 'chuông từng em ở hàng loạt');
+    assert(ds.every((x) => dt(x.aid) === 0), 'chuông từng HV ở hàng loạt');
     const lop = conn.prepare(`SELECT title, duong FROM notifications WHERE kind = 'doi_lich_thuong' AND user_id = ? AND entity_type = 'class' AND entity_id = ?`).all(GV_CN.userId, LOP_THUONG) as any[];
-    assert(lop.length === 1 && /^Progress Test · 3 em · đổi lịch$/.test(lop[0].title), JSON.stringify(lop));
+    assert(lop.length === 1 && /^Progress Test · 3 HV · đổi lịch$/.test(lop[0].title), JSON.stringify(lop));
     assert(lop[0].duong === `/bang-diem-thuong/${LOP_THUONG}?kind=progress`, `chuông cả lớp mở bảng điểm lớp: ${lop[0].duong}`);
     assert(d.nhomThongBao({ kind: 'doi_lich_thuong' }) === 'de-biet', 'để biết');
   });
@@ -753,7 +753,7 @@ export async function runPrMtaTests(t: YThucTestKit) {
     const soNhac = () => (canCham.mtLichSuChuaNhap(QL, { classIds: [LOP] }) as any[]).find((x: any) => x.classId === LOP)?.soEm ?? 0;
     const coDau = soNhac();
     attemptsSvc.saveScore(P.coreTeacher, cu.id, 'speaking', { noShow: false });
-    assert(soNhac() === coDau + 1, `gỡ "-" thì em lại vào nhắc: ${coDau} → ${soNhac()}`);
+    assert(soNhac() === coDau + 1, `gỡ "-" thì HV lại vào nhắc: ${coDau} → ${soNhac()}`);
     attemptsSvc.saveScore(P.coreTeacher, cu.id, 'speaking', { noShow: true });
     attemptsSvc.saveScore(P.coreTeacher, cu.id, 'speaking', { band: 6 });
     assert(diemCua(cu.id, 'speaking').band === 6 && diemCua(cu.id, 'speaking').no_show_period_id === null, 'điểm đè dấu');

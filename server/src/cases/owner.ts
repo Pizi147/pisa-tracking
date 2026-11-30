@@ -265,13 +265,13 @@ export function doiChuCase(p: Principal, caseId: number, body: { ownerId?: unkno
     const { c: lc } = kiemXemCase(p, caseId);
     const c: CaseDoiChu = { ...lc, student_id: lc.eff_student_id, class_id: lc.current_class_id ?? null,
       full_name: (db().prepare('SELECT full_name FROM students WHERE id = ?').get(lc.eff_student_id) as any)?.full_name ?? null };
-    if (!duocDoi(p, c)) throw loi(403, 'Chỉ Head hoặc GVCN của lớp em đổi được người phụ trách Case.');
+    if (!duocDoi(p, c)) throw loi(403, 'Chỉ Head hoặc GVCN của lớp HV đổi được người phụ trách Case.');
     /* RKC-2b (PTA 07/11 "không chặn ở bất kỳ đâu"): Case đã đóng đổi người phụ trách thẳng được — lịch sử `sos_case_history` + nhật ký; web Hoàn tác = đổi lại người cũ. */
     if (c.tam) throw loi(400, 'Case tạm chưa là việc — chưa đổi người được.');
     if (c.owner_user_id !== ownerCu) throw loi(409, 'Người phụ trách vừa đổi — tải lại.');
     if (ownerId === ownerCu) throw loi(400, 'Người này đang phụ trách Case.');
     const moi = ungVienCua(c).find((u) => u.id === ownerId);
-    if (!moi) throw loi(400, 'Chỉ chọn GV dạy kỹ năng của Case ở lớp em hoặc GVCN.');
+    if (!moi) throw loi(400, 'Chỉ chọn GV dạy kỹ năng của Case ở lớp HV hoặc GVCN.');
     const conn = db();
     if (conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ? AND owner_user_id IS ?').run(ownerId, nowIso(), caseId, ownerCu).changes !== 1) {
       throw loi(409, 'Người phụ trách vừa đổi — tải lại.');
@@ -398,6 +398,8 @@ export function chuyenViecKhiDoi(o: {
   chon?: Map<string, ViecChuyen>;
   /** Lưu nhiều lớp: tên người của cả lô (đọc một lần, đọc thêm id còn thiếu) thay cho một câu mỗi lớp. */
   ten?: (ids: readonly number[]) => ReadonlyMap<number, string>;
+  /** N79: chuyển giao SAU HẠN ghi kết quả cuối (`chuyenCaseSauHan`) — lịch sử PA ghi rõ; thông báo GV mới riêng (chỉ khi có Case / PA chuyển). */
+  sauHan?: boolean;
 }): Map<string, { soCase: number; soPa: number }> {
   const conn = db();
   const chon = o.chon ?? chonViecChuyen(o.classId, o.ct, o.doi, o.conDay, o.gvcnSau ?? null);
@@ -431,7 +433,7 @@ export function chuyenViecKhiDoi(o: {
       ghiLs(paCu.map((id) => {
         const x = v.cu.get(`p${id}`)!;
         const tenCu = ten.get(x.u) ?? '—';
-        return [x.caseId, 'pa_performer', tenCu, `${tenCu} → ${ten.get(moi) ?? ''} (phân công ${o.code} · ${nhan(khoa)})`, o.actorId, o.luc];
+        return [x.caseId, 'pa_performer', tenCu, `${tenCu} → ${ten.get(moi) ?? ''} (phân công ${o.code} · ${nhan(khoa)}${o.sauHan ? ' · chuyển giao sau hạn' : ''})`, o.actorId, o.luc];
       }));
     }
     kq.set(khoa, { soCase: caseCu.length, soPa: paCu.length });
@@ -447,6 +449,11 @@ export function chuyenViecKhiDoi(o: {
     const khoa = [...new Set(ds.map((d) => d.khoa))];
     const soCase = khoa.reduce((n, k) => n + (kq.get(k)?.soCase ?? 0), 0);
     const soPa = khoa.reduce((n, k) => n + (kq.get(k)?.soPa ?? 0), 0);
+    if (o.sauHan) {
+      if (soCase || soPa) notify({ userId: moi, kind: 'phan_cong_moi', title: `Bạn nhận ${o.code} · ${khoa.map(nhan).join(', ')} · ${soCase} Case · ${soPa} PA (chuyển giao sau hạn)`,
+        entityType: 'class', entityId: o.classId, dedupKey: `phan_cong_moi:${ds[0].id ?? o.classId}:sau-han`, duong: `/hoc-vien/lop/${o.classId}` });
+      continue;
+    }
     notify({ userId: moi, kind: 'phan_cong_moi', title: `Bạn nhận ${o.code} · ${khoa.map(nhan).join(', ')}${soCase || soPa ? ` · ${soCase} Case · ${soPa} PA` : ''}`,
       entityType: 'class', entityId: o.classId, dedupKey: `phan_cong_moi:${ds[0].id ?? `${o.classId}:${o.luc}`}`, duong: `/hoc-vien/lop/${o.classId}` });
   }

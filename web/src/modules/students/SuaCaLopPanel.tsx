@@ -204,13 +204,13 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
         } catch (e: any) { onDone(); toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
       }, { key });
       onDone();
-      if (emLoi.size) { khoa.current = moiKhoa(); setLuuDo({ cau: t('Đã lưu {ok} em · {loi} em chưa lưu', { ok: xong, loi: emLoi.size }), lyDo: t('{n} ô cần sửa', { n: soLoi }) }); }
+      if (emLoi.size) { khoa.current = moiKhoa(); setLuuDo({ cau: t('Đã lưu {ok} HV · {loi} HV chưa lưu', { ok: xong, loi: emLoi.size }), lyDo: t('{n} ô cần sửa', { n: soLoi }) }); }
       else onClose();
     } catch (e: any) {
       /* Dừng ở lô lỗi; em chưa lưu giữ nguyên để bấm Lưu lại (khoá mới = lần lưu mới). Chưa lưu em nào → báo như cũ. */
       khoa.current = moiKhoa();
       if (xong) {
-        setLuuDo({ cau: t('Đã lưu {ok} em · {loi} em chưa lưu', { ok: xong, loi: payload.length - xong }), lyDo: e.message });
+        setLuuDo({ cau: t('Đã lưu {ok} HV · {loi} HV chưa lưu', { ok: xong, loi: payload.length - xong }), lyDo: e.message });
         onDone();
       } else toast.push('error', e.message);
     } finally { setBusy(false); setTienDo(null); }
@@ -218,7 +218,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
 
   return (
     <KhungPanel hd="sua-ca-lop" tieuDe={t('Sửa thông tin học viên')} lop={d ? t('Lớp {code}', { code: d.lop.code }) : null} rong="toan" onDong={dong}
-      ngCanh={soEm ? t('Đã sửa {n} em', { n: soEm }) : undefined}
+      ngCanh={soEm ? t('Đã sửa {n} HV', { n: soEm }) : undefined}
       chan={{
         daSua: soEm > 0, tuHoi: true, huy: { onClick: dong, disabled: busy },
         conThieu: lf.conThieu(loiForm),
@@ -227,12 +227,12 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
           /* P8 (mockup k5 chân): tóm tắt đổi môn của em đầu tiên + số em còn lại (đủ từng em ở cột Lưu ý). */
           : xem?.monHoc?.length ? (() => {
             const m = xem.monHoc[0], ten = goc.get(m.studentId)?.fullName ?? '';
-            return <span className="text-xs text-slate-300">{`${ten}: ${m.dong.map((x) => dich(x)).join(' · ')}`}{xem.monHoc.length > 1 ? ` · +${t('{n} em', { n: xem.monHoc.length - 1 })}` : ''}</span>;
+            return <span className="text-xs text-slate-300">{`${ten}: ${m.dong.map((x) => dich(x)).join(' · ')}`}{xem.monHoc.length > 1 ? ` · +${t('{n} HV', { n: xem.monHoc.length - 1 })}` : ''}</span>;
           })() : null,
         chinh: (
           <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luu()}
             disabled={busy || !guiDuoc.length || !xem}>
-            {busy ? (tienDo ? t('Đang lưu {xong}/{tong}…', { xong: tienDo.xong, tong: tienDo.tong }) : t('Đang lưu…')) : guiDuoc.length ? t('Lưu {n} em', { n: guiDuoc.length }) : t('Lưu')}
+            {busy ? (tienDo ? t('Đang lưu {xong}/{tong}…', { xong: tienDo.xong, tong: tienDo.tong }) : t('Đang lưu…')) : guiDuoc.length ? t('Lưu {n} HV', { n: guiDuoc.length }) : t('Lưu')}
           </button>
         ),
       }}>
@@ -244,40 +244,40 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
           <fieldset disabled={busy} className="m-0 min-w-0 space-y-3 border-0 p-0 pt-3">
             {doiTarget && (
               <div className="max-w-xl">
-                <Truong nhan={`${t('Lý do đổi Target')} · ${t('{n} em', { n: soDoiTarget })}`} batBuoc loi={lf.loiCua(loiForm, 'ly-do-target')}>
+                <Truong nhan={`${t('Lý do đổi Target')} · ${t('{n} HV', { n: soDoiTarget })}`} batBuoc loi={lf.loiCua(loiForm, 'ly-do-target')}>
                   <input className="field w-full" {...lf.o(loiForm, 'ly-do-target')} value={lyDo} onChange={(e) => setLyDo(e.target.value)}
                     placeholder={t('Ví dụ: Phụ huynh đổi Target sau buổi tư vấn')} />
                 </Truong>
               </div>
             )}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-3 py-2" style={{ borderColor: 'var(--line)' }} role="group" aria-label={t('Áp chung cho em đã chọn')}>
-              <span className="text-sm font-semibold tabular-nums text-slate-200">{t('{n} em đã chọn', { n: chon.size })}</span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-3 py-2" style={{ borderColor: 'var(--line)' }} role="group" aria-label={t('Áp chung cho HV đã chọn')}>
+              <span className="text-sm font-semibold tabular-nums text-slate-200">{t('{n} HV đã chọn', { n: chon.size })}</span>
               <NutChon nho chon={chon.size > 0 && chon.size === d.rows.length}
                 onClick={() => setChon(chon.size === d.rows.length ? new Set() : new Set(d.rows.map((r) => r.studentId)))}>
                 {t('Chọn tất cả · {n}', { n: d.rows.length })}
               </NutChon>
               {coMon && (
                 <span className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Môn học')}>
-                  <span className="text-xs text-slate-400">{t('Môn học')}</span><NutMon nho ariaLabel={t('Môn học áp cho em đã chọn')} value={apMon} onChange={setApMon} />
-                  <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={!chonFt.length || apMon?.length === 0} aria-label={t('Áp môn học cho {n} em', { n: chonFt.length })}
-                    onClick={() => { for (const r of chonFt) datO(r.studentId, 'monDangKy', chuMonO(apMon)); }}>{t('Áp cho {n} em', { n: chonFt.length })}</button>
+                  <span className="text-xs text-slate-400">{t('Môn học')}</span><NutMon nho ariaLabel={t('Môn học áp cho HV đã chọn')} value={apMon} onChange={setApMon} />
+                  <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={!chonFt.length || apMon?.length === 0} aria-label={t('Áp môn học cho {n} HV', { n: chonFt.length })}
+                    onClick={() => { for (const r of chonFt) datO(r.studentId, 'monDangKy', chuMonO(apMon)); }}>{t('Áp cho {n} HV', { n: chonFt.length })}</button>
                 </span>
               )}
               <span className="flex flex-wrap items-center gap-2" role="group" aria-label="TVV">
                 <span className="text-xs text-slate-400">TVV</span>
-                <span className="w-44"><ChonNguoi nhom="nhan_vien" choToi={false} choNgoai={false} ds={d.tvv} placeholder={t('Chọn')} ariaLabel={t('TVV áp cho em đã chọn')}
+                <span className="w-44"><ChonNguoi nhom="nhan_vien" choToi={false} choNgoai={false} ds={d.tvv} placeholder={t('Chọn')} ariaLabel={t('TVV áp cho HV đã chọn')}
                   value={apTvv ? { kieu: 'tai_khoan', id: apTvv, ten: d.tvv.find((x) => x.id === apTvv)?.ten ?? `#${apTvv}` } : null}
                   onChange={(x) => setApTvv(x?.kieu === 'tai_khoan' ? x.id : null)} /></span>
-                <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={!chon.size || !apTvv} aria-label={t('Áp TVV cho {n} em', { n: chon.size })}
-                  onClick={() => { for (const sid of chon) datO(sid, 'consultantUserId', String(apTvv)); }}>{t('Áp cho {n} em', { n: chon.size })}</button>
+                <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={!chon.size || !apTvv} aria-label={t('Áp TVV cho {n} HV', { n: chon.size })}
+                  onClick={() => { for (const sid of chon) datO(sid, 'consultantUserId', String(apTvv)); }}>{t('Áp cho {n} HV', { n: chon.size })}</button>
               </span>
               {d.coTheSuaTarget && (
                 <span className="flex flex-wrap items-center gap-2" role="group" aria-label="Target">
                   <span className="text-xs text-slate-400">Target</span>
-                  <input className="field w-24 tabular-nums" aria-label={t('Target áp cho em đã chọn')} value={apTarget} autoComplete="off"
+                  <input className="field w-24 tabular-nums" aria-label={t('Target áp cho HV đã chọn')} value={apTarget} autoComplete="off"
                     onChange={(e) => setApTarget(e.target.value)} onBlur={(e) => setApTarget(chuanOTarget(e.target.value))} />
-                  <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={!chonLoTrinh.length || !apTarget.trim()} aria-label={t('Áp Target cho {n} em', { n: chonLoTrinh.length })}
-                    onClick={() => { const v = chuanOTarget(apTarget); for (const r of chonLoTrinh) datO(r.studentId, 'target', v); }}>{t('Áp cho {n} em', { n: chonLoTrinh.length })}</button>
+                  <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={!chonLoTrinh.length || !apTarget.trim()} aria-label={t('Áp Target cho {n} HV', { n: chonLoTrinh.length })}
+                    onClick={() => { const v = chuanOTarget(apTarget); for (const r of chonLoTrinh) datO(r.studentId, 'target', v); }}>{t('Áp cho {n} HV', { n: chonLoTrinh.length })}</button>
                 </span>
               )}
               {chon.size > 0 && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-sm font-semibold sm:min-h-0" onClick={() => setChon(new Set())}>{t('Bỏ chọn')}</button>}
@@ -296,7 +296,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
                     {cot.map((c) => (
                       <Th key={c.key} align={c.so ? 'right' : 'left'}
                         className={c.key === 'fullName' ? 'sticky-col' : ''}
-                        hint={khoaCot(c.key) ?? (c.key === 'target' ? (du.data?.kyThi ? t('{ten}: số nguyên {min}–{max}, không KCK. Bỏ trống = chưa có Target.', { ten: du.data.kyThi.ten, min: du.data.kyThi.min, max: du.data.kyThi.max }) : t('Band 0–9, bước 0,5. Em không cam kết đầu ra: thêm {kck} (ví dụ 6.5 {kck}).', { kck: KCK })) : undefined)}>
+                        hint={khoaCot(c.key) ?? (c.key === 'target' ? (du.data?.kyThi ? t('{ten}: số nguyên {min}–{max}, không KCK. Bỏ trống = chưa có Target.', { ten: du.data.kyThi.ten, min: du.data.kyThi.min, max: du.data.kyThi.max }) : t('Band 0–9, bước 0,5. HV không cam kết đầu ra: thêm {kck} (ví dụ 6.5 {kck}).', { kck: KCK })) : undefined)}>
                         {c.nhan}{c.key === 'email' && <span className="text-bad"> *</span>}
                       </Th>
                     ))}
@@ -321,7 +321,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
                             ? vanDe(r.studentId, c.key).find((i) => i.muc === 'loi')?.message ?? null : null;
                           const khoaO = (O_LO_TRINH.has(c.key) && !r.coLoTrinh) || !!khoaCot(c.key) || (c.key === 'monDangKy' && !r.laFt);
                           /* QUYEN-CN: ô Liên hệ của em ở chi nhánh mình không có vai sửa liên hệ — chỉ đọc (máy chủ 403 nếu gửi). */
-                          const chiDoc = (TRUONG_LIEN_HE as readonly string[]).includes(c.key) && !r.nhapLienHe ? t('Em thuộc chi nhánh bạn không sửa được liên hệ — báo TVV / Head chi nhánh em') : null;
+                          const chiDoc = (TRUONG_LIEN_HE as readonly string[]).includes(c.key) && !r.nhapLienHe ? t('HV thuộc chi nhánh bạn không sửa được liên hệ — báo TVV / Head chi nhánh HV') : null;
                           const nhan = `${c.nhan} · ${r.fullName}`;
                           const idLoi = `loi-${r.studentId}-${c.key}`;
                           return (
@@ -350,7 +350,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
                                       placeholder={c.key === 'email' ? t('Thiếu') : undefined}
                                       value={v} aria-label={nhan} aria-invalid={!!loi || undefined} aria-describedby={loi ? idLoi : undefined}
                                       disabled={khoaO} readOnly={!!chiDoc} style={chiDoc ? { background: 'var(--o-nhap-tat)' } : undefined}
-                                      title={khoaO ? khoaCot(c.key) ?? t('Em chưa có lộ trình') : chiDoc ?? undefined}
+                                      title={khoaO ? khoaCot(c.key) ?? t('HV chưa có lộ trình') : chiDoc ?? undefined}
                                       type={c.key === 'email' ? 'email' : c.key === 'phone' || c.key === 'parentPhone' ? 'tel' : 'text'} autoComplete="off"
                                       inputMode={c.key === 'baseline' ? 'decimal' : c.key === 'email' ? 'email' : c.key === 'phone' || c.key === 'parentPhone' ? 'tel' : undefined}
                                       list={c.key === 'parentRelation' ? 'quan-he-goi-y-lop' : undefined}
@@ -386,7 +386,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
         )}
       <ConfirmDialog open={hoiDong} onClose={() => setHoiDong(false)} onConfirm={() => { setHoiDong(false); onClose(); }} danger
         title={t('Bỏ những gì vừa sửa?')} closeLabel={t('Tiếp tục sửa')} confirmLabel={t('Bỏ thay đổi')}
-        body={t('Đã sửa {n} em nhưng chưa lưu. Đóng panel thì các thay đổi này mất.', { n: soEm })} />
+        body={t('Đã sửa {n} HV nhưng chưa lưu. Đóng panel thì các thay đổi này mất.', { n: soEm })} />
     </KhungPanel>
   );
 }

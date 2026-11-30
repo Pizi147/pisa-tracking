@@ -4,7 +4,6 @@ import type { Dich } from '../en.ts';
 const soNhieu = (n: unknown, mot: string, nhieu: string) => `${n} ${Number(n) === 1 ? mot : nhieu}`;
 
 export const EN_CASE_PA_UI = {
-  '({recordedBy} nhập hộ)': '(entered by {recordedBy})',
   'Case học thuật · đã xong': 'Academic case · done',
   'Case cần ít nhất 1 PA trước': 'The case needs at least 1 plan before',
   'Case hoàn thành được khi mọi PA đã khép.': 'The case can be closed once every plan is closed.',
@@ -21,7 +20,7 @@ export const EN_CASE_PA_UI = {
   'Dùng nhận xét này': 'Use this comment',
   'Xác nhận với mô tả này': 'Confirm with this description',
   'Nháp — bấm Xác nhận với mô tả này để lưu': 'Draft — press Confirm with this description to save',
-  'Em vướng gì ở {kn}? Gõ ở đây': 'What is the student stuck on in {kn}? Type here',
+  'HV vướng gì ở {kn}? Gõ ở đây': 'What is the student stuck on in {kn}? Type here',
   'Esc: bỏ thay đổi': 'Esc: discard changes',
   'Ghi rõ ít nhất {n} ký tự để lưu': 'Describe in at least {n} characters to save',
   'Gõ tên để tìm': 'Type a name to search',
@@ -93,7 +92,7 @@ export const EN_CASE_PA_UI = {
   'Đã lưu kết quả · đã xác nhận PA': 'Result saved · plan confirmed',
   /* #4 bản rà 11/11: một ngưỡng chữ tối thiểu chung (CHU_TOI_THIEU_CASE) */
   'Hoàn thành Case thì phải ghi kết luận — ít nhất {n} ký tự.': 'Closing a case needs a conclusion — at least {n} characters.',
-  'Mô tả ngắn phải nói rõ làm gì cho em — ít nhất {n} ký tự.': 'The short description must say what will be done — at least {n} characters.',
+  'Mô tả ngắn phải nói rõ làm gì cho HV — ít nhất {n} ký tự.': 'The short description must say what will be done — at least {n} characters.',
   'Nhập bù phải có ghi chú kết luận — ít nhất {n} ký tự.': 'A back-entry needs a conclusion — at least {n} characters.',
   'Ghi chú phải nói rõ quan sát được gì — ít nhất {n} ký tự.': 'The note must say what was observed — at least {n} characters.',
   'Mô tả cần ít nhất {n} ký tự — sai ở đâu, bài hay buổi nào.': 'Details need at least {n} characters — where it went wrong, which test or lesson.',

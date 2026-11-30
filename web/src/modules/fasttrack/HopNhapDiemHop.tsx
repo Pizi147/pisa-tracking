@@ -20,7 +20,7 @@ import { useBaoHopLyDoMo } from '../../ui/SaveState.tsx';
 import { cungGvCham, gvChamPayload, gvChamThanhChon } from '../cham/GvCham.tsx';
 import { ChonNhom, viDuNhanXet } from './NhanXet.tsx';
 import {
-  bandBanDau, chanDau, coDiemChinhThuc, type SavePatch} from './ScoreEntry.tsx';
+  bandBanDau, chanDau, coDiemChinhThuc, diemLucMoCua, laGiuDiem, type SavePatch} from './ScoreEntry.tsx';
 import { t } from '@shared/i18n/index.ts';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { khoRoiNhap } from '../../ui/chanRoiNhap.tsx';
@@ -39,6 +39,8 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const laS = cell.skill === 'speaking';
   const laW = cell.skill === 'writing1' || cell.skill === 'writing2';
   const tc = tieuChiNganCua(cell.skill) ?? [];
+  /* Chấm trùng (PTA 30/11): điểm ô LÚC MỞ hộp — máy chủ so với điểm hiện tại, người khác vừa nhập khác → hỏi Ghi đè / Giữ điểm. */
+  const [diemLucMo] = useState(() => diemLucMoCua(cell));
 
   const [t0] = useState(() => {
     if (vang) return '';
@@ -147,12 +149,13 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     setDangLuu(nut); setLoi(null);
     try {
       for (const l of lenh) {
-        const r = await onSave(l, { nem: true });
+        const r = await onSave({ ...l, diemLucMo }, { nem: true });
         /* Lệnh cùng ô đang chạy (Lưu lại ở ô + Enter): không phải lỗi — nói rõ, chữ giữ, bấm lại sau. */
         if (r === 'trung') { setLoi({ cau: t('Ô này đang lưu — chờ một chút rồi bấm lại.'), o: null }); return; }
         if (!r) throw new Error(t('Không lưu được — thử lại.'));
       }
     } catch (e: any) {
+      if (laGiuDiem(e)) { onDong(); return; }   // chấm trùng: giữ điểm người kia — đóng hộp, ô tải lại
       setLoi({ cau: e?.message ?? t('Không lưu được — thử lại.'), o: null });
       return;
     } finally {
@@ -262,7 +265,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <label className="text-xs font-medium text-slate-300" htmlFor="hop-diem-o">
-              {vang ? t('Em có làm bài? Số câu đúng') : theoBand ? 'Band' : t('Số câu đúng')}
+              {vang ? t('HV có làm bài? Số câu đúng') : theoBand ? 'Band' : t('Số câu đúng')}
             </label>
             <input id="hop-diem-o" className={oSo('w-16 max-sm:h-11 max-sm:text-base')} style={stSai(loi?.o === 0)} inputMode="decimal" value={tho}
               aria-invalid={loi?.o === 0 || undefined} disabled={busy}
@@ -277,7 +280,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
         </div>
       ) : (
         <div>
-          {vang && <div className="mb-1.5 text-xs font-medium text-slate-300">{t('Em có làm bài?')}</div>}
+          {vang && <div className="mb-1.5 text-xs font-medium text-slate-300">{t('HV có làm bài?')}</div>}
           <div ref={luoiRef} className="grid grid-cols-[repeat(4,minmax(0,1fr))_4rem] items-end gap-1.5">
             {tc.map((n) => <span key={n} className="text-center text-xs font-medium text-slate-400">{n}</span>)}
             <span className="text-center text-xs font-medium text-slate-400">Band</span>
@@ -387,13 +390,13 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
         <>
           <span role="status" className={`text-[13px] font-semibold ${LOP_DA_LUU}`}>{t('✓ Đã lưu')}</span>
           {onTiep
-            ? <button ref={nutHetRef} type="button" className={`${nut} btn-primary`} onClick={() => onTiep(true)}>{tiepEm ? t('Em tiếp ›') : t('Bài tiếp ›')}</button>
+            ? <button ref={nutHetRef} type="button" className={`${nut} btn-primary`} onClick={() => onTiep(true)}>{tiepEm ? t('HV tiếp ›') : t('Bài tiếp ›')}</button>
             : <button ref={nutHetRef} type="button" className={nut} onClick={onDong}>{t('Đóng')}</button>}
         </>
       ) : (
         <>
           {!onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy} onClick={() => luu(false)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu')}</button>}
-          {onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy} onClick={() => luu(true)}>{dangLuu === 'tiep' ? dangLuuChu : tiepEm ? t('Lưu · em tiếp ›') : t('Lưu · bài tiếp ›')}</button>}
+          {onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy} onClick={() => luu(true)}>{dangLuu === 'tiep' ? dangLuuChu : tiepEm ? t('Lưu · HV tiếp ›') : t('Lưu · bài tiếp ›')}</button>}
           {onTiep && <button type="button" className={nut} disabled={busy} onClick={() => luu(false, true)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu · đóng')}</button>}
         </>
       )}
@@ -417,10 +420,8 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
       lopNut="grid h-9 w-9 shrink-0 place-items-center rounded-md border-0 bg-transparent text-[16px] leading-none text-slate-400 hover:text-slate-100 max-sm:h-11 max-sm:w-11" />
   ) : null;
   const ten = `${skillLabel(cell.skill)} · ${ctx.luot}`;
-  /* QC-Q82 ở MT cũ: phân công đã có trong phiên (0 request); tên GV phụ trách ô không có ở lưới → chỉ nói "Bạn nhập hộ". */
-  const nhapHo = !!ctx.mtCu && !session?.assignments?.some((a) => a.classCode === ctx.lop && (a.skill === cell.skill || a.skill === cell.assessedSkill));
   return (
-    <KhungHop anchor={anchor} ten={ten} phu={<>{[ctx.tenHv, ctx.lop].filter(Boolean).join(' · ')}{tuan && <> · <span className="tabular-nums">{tuan}</span></>}{nhapHo && <> · <b className="font-semibold text-soon">{t('Bạn nhập hộ')}</b></>}</>}
+    <KhungHop anchor={anchor} ten={ten} phu={<>{[ctx.tenHv, ctx.lop].filter(Boolean).join(' · ')}{tuan && <> · <span className="tabular-nums">{tuan}</span></>}</>}
       nhanHop={`${ten} · ${ctx.tenHv}`} daGo={daGo} cauBo={t('Bỏ điểm {skillLabel} · {tenHv}?', { skillLabel: skillLabel(cell.skill), tenHv: ctx.tenHv })} onDong={dong} onKeyDown={phim} chan={chan} menu={nutBaCham}>
       {ketThuc
         ? <p role="status" className="m-0 text-sm text-slate-200">{t('Đã xong phần của bạn · {phamVi}: đã lưu {n} bài', { phamVi: ketThuc.phamVi, n: ketThuc.daLuu })}</p>

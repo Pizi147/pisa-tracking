@@ -34,7 +34,7 @@ export async function runPrQrl2cYThucTests(t: YThucTestKit) {
   };
   /** Em mới có TVV + một lần xử lý đã lưu → một việc Báo PH đang mở. */
   const viecMoi = (tvv: any) => {
-    const ten = `Q2C em ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
+    const ten = `Q2C HV ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
     intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `q2c-${ten}` } as any);
     const sid = get('SELECT id FROM students WHERE full_name = ?', ten).id as number;
     boLichTuTao(conn, get("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", sid).id);
@@ -46,7 +46,7 @@ export async function runPrQrl2cYThucTests(t: YThucTestKit) {
 
   await checkAsync('Q2C-YT1 · Bỏ Báo PH (đã có một lần "Chưa liên hệ được") → Khôi phục: dòng việc + lịch sử y hệt; nhật ký; nút theo quyền; lần hai 409; GVCN / QL chi nhánh khác 403', () => thu(() => {
     const tvv = tvvMoi(); const v = viecMoi(tvv);
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'chua_lien_he', ghiChu: 'Mẹ em không nghe máy' });
+    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'chua_lien_he', ghiChu: 'Mẹ HV không nghe máy' });
     const truoc = dong('viec_bao_ph', v.id); const lanTruoc = JSON.stringify(all('SELECT * FROM viec_bao_ph_lan WHERE viec_id = ?', v.id));
     const x = bp.boViecBaoPh(tvv, v.id, { lyDo: 'other', lyDoKhac: 'Gia đình đổi số, không liên hệ được' });
     assert(x.trangThai === 'bo' && x.khoiPhucDuoc === true, `sau bỏ: ${JSON.stringify(x)}`);
@@ -102,7 +102,7 @@ export async function runPrQrl2cYThucTests(t: YThucTestKit) {
 
   await checkAsync('Q2C-PH1 · Bỏ Phối hợp → mở lại: NGUYÊN dòng trước khi bỏ (ghi chú sau "Đã xong → Đưa lại", cả ngày / người / nội dung còn trên dòng) ; GVBM 403; lần hai 409', () => thu(() => {
     const { r, gv } = viecPhoiHop('gvcn_meeting');   // BAOPH-0: Báo PH kết quả Test là việc TVV — Bỏ / Khôi phục ở việc Báo PH (phép kiểm BAOPH-0)
-    phoiHop.confirmCoordination(gv, r.id, { performedOn: TODAY, note: 'Đã nhờ TVV gọi mẹ em', performerName: 'Cô CS' });
+    phoiHop.confirmCoordination(gv, r.id, { performedOn: TODAY, note: 'Đã nhờ TVV gọi mẹ HV', performerName: 'Cô CS' });
     phoiHop.moLaiCoordination(gv, r.id);   // Đã xong → Đưa lại Cần xử lý (cách cũ: bỏ ngày / người, giữ ghi chú)
     /* Dòng "Cần xử lý" còn mang ngày / người / nội dung (dữ liệu cũ) — cách cũ của Khôi phục xoá trắng; đảo phải giữ. */
     conn.prepare(`UPDATE ${PH} SET performed_on = ?, performer_name = 'Cô CS', noi_dung_luc_bao = '["Nội dung đã báo"]' WHERE id = ?`).run(addDays(TODAY, -1), r.id);
@@ -114,7 +114,7 @@ export async function runPrQrl2cYThucTests(t: YThucTestKit) {
         AND ta.user_id NOT IN (SELECT user_id FROM teacher_assignments WHERE class_id = ? AND is_core = 1) LIMIT 1`, r.class_id, r.class_id)?.user_id ?? gvbm.userId);
     assert(ma(() => phoiHop.moLaiCoordination(gvNgoai, r.id)) === 403, 'GVBM 403');
     const kp = phoiHop.moLaiCoordination(gv, r.id);
-    assert(kp.status === 'pending' && kp.note === 'Đã nhờ TVV gọi mẹ em' && kp.performerName === 'Cô CS', JSON.stringify(kp));
+    assert(kp.status === 'pending' && kp.note === 'Đã nhờ TVV gọi mẹ HV' && kp.performerName === 'Cô CS', JSON.stringify(kp));
     assert(dong(PH, r.id) === truoc, `dòng lệch: ${dong(PH, r.id)} ≠ ${truoc}`);
     assert(get(`SELECT dao_boi FROM ghi_dao WHERE loai = 'bo_phoi_hop' AND doi_tuong_id = ?`, r.id).dao_boi === gv.userId, 'bản ghi đảo đánh dấu');
     assert(JSON.parse(nhatKy('sos_coordination.reopen', r.id).slice(-1)[0].after_json).hoanTac === true, 'nhật ký');

@@ -108,7 +108,7 @@ export async function runPrKhoaLichTests(t: any) {
     assert(e === null, `MT vào +3 được: ${e}`);
   }));
 
-  check('KHL-2d · RKC · Hàng loạt T6 (QL): xem trước không khoá; em MT1 tuần này hỏi đúng dòng; em MT1 tuần +4 → +3 vẫn xếp', () => thu((doiNgay) => {
+  check('KHL-2d · RKC · Hàng loạt T6 (QL): xem trước không khoá; HV MT1 tuần này hỏi đúng dòng; HV MT1 tuần +4 → +3 vẫn xếp', () => thu((doiNgay) => {
     const a = em(); a.luot(1, W.nay);
     const b = em(); b.luot(1, W.c4);
     doiNgay();

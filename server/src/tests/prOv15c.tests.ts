@@ -189,7 +189,7 @@ export async function runPrOv15cTests(t: YThucTestKit) {
       assert(r2.hocVien.some((x: any) => x.ten === 'Đỗ Trọng Tiến'), 'email');
       const r3 = await json(await goi(QL, `/ke-hoach-test/tim?q=${encodeURIComponent('c15tim03')}&branchId=${MB}`));
       assert(r3.lop.some((x: any) => x.id === l && x.soHv === 2), JSON.stringify(r3.lop));
-      assert(r3.hocVien.length === 0, 'mã lớp không kéo theo tên em');
+      assert(r3.hocVien.length === 0, 'mã lớp không kéo theo tên HV');
       const g = await json(await goi(GV, `/ke-hoach-test/tim?q=tien&branchId=${MB}`));   // chủ SP 28/10: GV tìm trong lớp mình dạy
       assert(!g.hocVien.some((x: any) => x.classId === l) && !g.lop.some((x: any) => x.id === l), 'GV không thấy lớp mình không dạy');
       const rong = await json(await goi(QL, `/ke-hoach-test/tim?q=%20`));
@@ -198,7 +198,7 @@ export async function runPrOv15cTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ 4 · ghi chú
-  await checkAsync('C15-6 · Ghi chú lịch thi: em × MT (theo lộ trình) và ghi chú lớp; lưới trả ghi chú mới nhất kèm tác giả; lịch sử đủ; xoá = trống; không dời lịch; GV 403; > 500 ký tự 400', async () => {
+  await checkAsync('C15-6 · Ghi chú lịch thi: HV × MT (theo lộ trình) và ghi chú lớp; lưới trả ghi chú mới nhất kèm tác giả; lịch sử đủ; xoá = trống; không dời lịch; GV 403; > 500 ký tự 400', async () => {
     const l = lop();
     const a = em(l, 'Hoàng Khánh Ngân', null);
     await voiMayChu(async (goi) => {
@@ -221,12 +221,12 @@ export async function runPrOv15cTests(t: YThucTestKit) {
       assert((await goi(QL, '/ke-hoach-test/ghi-chu', post({ classId: l, noiDung: 'x'.repeat(501) }))).status === 400, '> 500');
       assert((await goi(QL, '/ke-hoach-test/ghi-chu', post({ classId: l, studentId: a.sid, dot: 'abc', noiDung: 'x' }))).status === 400, 'đợt lạ');
       const khac = lop();
-      assert((await goi(QL, '/ke-hoach-test/ghi-chu', post({ classId: khac, studentId: a.sid, dot: 'mt1', noiDung: 'x' }))).status === 400, 'em không thuộc lớp');
+      assert((await goi(QL, '/ke-hoach-test/ghi-chu', post({ classId: khac, studentId: a.sid, dot: 'mt1', noiDung: 'x' }))).status === 400, 'HV không thuộc lớp');
     });
   });
 
   // ------------------------------------------------------------------ 5 · xuất
-  await checkAsync('C15-7 · Xuất Excel Kế hoạch Test 13 cột: theo lớp đang lọc, ô lịch có năm, Chưa xếp, MT > 10 ở Thông tin xuất, em 2 lớp một hàng; GV 403; ô "=…" là chữ', async () => {
+  await checkAsync('C15-7 · Xuất Excel Kế hoạch Test 13 cột: theo lớp đang lọc, ô lịch có năm, Chưa xếp, MT > 10 ở Thông tin xuất, HV 2 lớp một hàng; GV 403; ô "=…" là chữ', async () => {
     const cu = lop('MB C15 XUAT 01'), l = lop('MB C15 XUAT 02');
     const a = em(l, 'Bùi Minh Châu', '=HYPERLINK("x")'), b = em(l, 'Đặng Gia Huy', 'giahuy@gmail.com');
     await voiMayChu(async (goi) => {

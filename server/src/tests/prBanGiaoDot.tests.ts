@@ -15,14 +15,14 @@ export async function runPrBanGiaoDotTests(t: YThucTestKit) {
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
   const { myWork } = await import('../worklist/mywork.ts');
-  console.log('\nBAN-GIAO-DOT · Đợt bàn giao không kéo em đợt cũ');
+  console.log('\nBAN-GIAO-DOT · Đợt bàn giao không kéo HV đợt cũ');
 
   const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
 
   // ------------------------------------------------------------------ 1 · hàm thuần
-  check('BGD-1 · dotBanGiao gom theo TUẦN CHUYỂN: đợt đã xác nhận hết không hiện; còn chờ thì cả đợt; nhiều đợt chờ cùng hiện; mở thẳng em đợt cũ → thêm đợt đó; hết chờ → đợt mới nhất', () => {
+  check('BGD-1 · dotBanGiao gom theo TUẦN CHUYỂN: đợt đã xác nhận hết không hiện; còn chờ thì cả đợt; nhiều đợt chờ cùng hiện; mở thẳng HV đợt cũ → thêm đợt đó; hết chờ → đợt mới nhất', () => {
     const l = (id: number, tuan: string, xn: string | null = null) => ({ id, tuan_bat_dau: tuan, xac_nhan_luc: xn });
     const ids = (ds: any[], chon?: number) => d.dotBanGiao(ds, chon).map((x: any) => x.id).join();
     /* Ảnh chủ SP: em chuyển W3 NOV (đã xác nhận) + 5 em W1 DEC (chưa xác nhận). */
@@ -34,7 +34,7 @@ export async function runPrBanGiaoDotTests(t: YThucTestKit) {
     assert(ids([l(1, '2026-12-02'), l(2, '2026-11-30', '2026-11-26T01:00:00Z'), l(3, '2026-11-23', '2026-11-20T01:00:00Z')]) === '1,2', 'chuyển giữa tuần');
     /* Lệnh cũ còn chờ (bị quên) → đợt đó vẫn hiện, không trộn em đã xong của đợt khác. */
     assert(ids([l(1, '2026-10-26'), l(2, '2026-10-26', '2026-10-27T01:00:00Z'), l(3, '2026-11-16', '2026-11-17T01:00:00Z'), l(4, '2026-11-30')]) === '1,2,4', 'nhiều đợt chờ');
-    assert(ids(anh, 1) === '1,2,3,4,5,6', 'mở thẳng em đợt cũ → thêm đúng đợt đó');
+    assert(ids(anh, 1) === '1,2,3,4,5,6', 'mở thẳng HV đợt cũ → thêm đúng đợt đó');
     assert(ids([l(1, '2026-11-16', 'x'), l(2, '2026-11-30', 'x'), l(3, '2026-11-30', 'x')]) === '2,3', 'hết chờ → đợt mới nhất');
     assert(d.dotBanGiao([]).length === 0, 'rỗng');
   });
@@ -73,7 +73,7 @@ export async function runPrBanGiaoDotTests(t: YThucTestKit) {
     const gvcn = loadPrincipal(GV[0].userId);
     /* Đợt cũ: chuyển hai tuần trước tuần chuyển của đợt mới, đã chuyển, GVCN đã xác nhận. */
     const [cu] = ra([em()]);
-    bg.xacNhanBanGiao(gvcn, cu, 'Em chăm, ngại nói trước lớp. Mẹ theo sát.');
+    bg.xacNhanBanGiao(gvcn, cu, 'HV chăm, ngại nói trước lớp. Mẹ theo sát.');
     conn.prepare(`UPDATE lenh_chuyen_lop SET ngay_ra_lenh = ?, tuan_bat_dau = ?, trang_thai = 'da_chuyen' WHERE id = ?`).run(addDays(TODAY, -20), addDays(TUAN[0], -14), cu);
     const moi = ra([em(), em(), em()]);
     xoaNho();
@@ -84,7 +84,7 @@ export async function runPrBanGiaoDotTests(t: YThucTestKit) {
   const pr = (x: ReturnType<typeof dung>) => ({ phase: 'running', finalWeekStart: null, startWeekStart: get('SELECT start_date FROM classes WHERE id = ?', x.nguon).start_date, totalWeeks: 8 });
 
   // ------------------------------------------------------------------ 2 · đợt
-  check('BGD-2 · em xác nhận ở đợt trước không vào đợt mới: panel 3 em · 0/3, việc GVCN "0/3", Công việc, dải hồ sơ lớp cùng số; hồ sơ em cũ vẫn đọc được phiếu', () => thu(() => {
+  check('BGD-2 · HV xác nhận ở đợt trước không vào đợt mới: panel 3 HV · 0/3, việc GVCN "0/3", Công việc, dải hồ sơ lớp cùng số; hồ sơ HV cũ vẫn đọc được phiếu', () => thu(() => {
     const x = dung();
     const ph = bg.phieuBanGiao(x.gvcn, { lopNguonId: x.nguon });
     assert(ph.ds.length === 3 && !ph.ds.some((e: any) => e.lenhId === x.cu), `panel: ${ph.ds.map((e: any) => e.lenhId)}`);
@@ -97,26 +97,26 @@ export async function runPrBanGiaoDotTests(t: YThucTestKit) {
     assert(dl.banGiao && dl.banGiao.tong === 3 && dl.banGiao.daXacNhan === 0, `dải ${JSON.stringify(dl.banGiao)}`);
     /* Dữ liệu cũ giữ: đọc một phiếu theo lệnh (hồ sơ HV) vẫn ra phiếu đã xác nhận. */
     const motPhieu = bg.phieuBanGiao(x.gvcn, { lenhId: x.cu });
-    assert(motPhieu.ds.length === 1 && motPhieu.ds[0].xacNhan, 'hồ sơ em cũ: phiếu đã xác nhận còn đọc được');
+    assert(motPhieu.ds.length === 1 && motPhieu.ds[0].xacNhan, 'hồ sơ HV cũ: phiếu đã xác nhận còn đọc được');
     /* Xác nhận một em đợt mới: vẫn trong đợt, đếm 1/3 ở mọi nơi. */
-    bg.xacNhanBanGiao(x.gvcn, x.moi[0], 'Em chăm, ngại nói trước lớp. Mẹ theo sát.');
+    bg.xacNhanBanGiao(x.gvcn, x.moi[0], 'HV chăm, ngại nói trước lớp. Mẹ theo sát.');
     xoaNho();
     const ph2 = bg.phieuBanGiao(x.gvcn, { lopNguonId: x.nguon });
     assert(ph2.tong === 3 && ph2.daXacNhan === 1 && viecGvcn(x).daXacNhan === 1 && viecGvcn(x).n === 3, `sau xác nhận ${ph2.daXacNhan}/${ph2.tong}`);
   }));
 
-  check('BGD-3 · phía ĐÍCH: GV lớp chuyển đến vẫn đọc phiếu em đợt cũ sau khi lớp nguồn ra đợt mới (không 403)', () => thu(() => {
+  check('BGD-3 · phía ĐÍCH: GV lớp chuyển đến vẫn đọc phiếu HV đợt cũ sau khi lớp nguồn ra đợt mới (không 403)', () => thu(() => {
     const x = dung();
     const ph = bg.phieuBanGiao(x.gvDich, { lopNguonId: x.nguon });
     assert(ph.ds.length === 1 && ph.ds[0].lenhId === x.cu && ph.ds[0].xacNhan, `đích: ${ph.ds.map((e: any) => e.lenhId)}`);
   }));
 
-  check('BGD-4 · mở thẳng em đợt cũ (Sửa phiếu đã xác nhận): panel thêm đúng đợt đó, chia khối theo tuần, đợt mới trên cùng, a/b từng đợt', () => thu(() => {
+  check('BGD-4 · mở thẳng HV đợt cũ (Sửa phiếu đã xác nhận): panel thêm đúng đợt đó, chia khối theo tuần, đợt mới trên cùng, a/b từng đợt', () => thu(() => {
     const x = dung();
     const ph = bg.phieuBanGiao(x.gvcn, { lopNguonId: x.nguon, chon: x.cu });
     assert(ph.ds.length === 4 && ph.ds.at(-1).lenhId === x.cu && ph.ds[0].dot > ph.ds.at(-1).dot, `thứ tự: ${ph.ds.map((e: any) => e.dot)}`);
     assert(JSON.stringify(ph.dot.map((k: any) => [k.daXacNhan, k.tong])) === '[[0,3],[1,1]]', JSON.stringify(ph.dot));
-    assert(ph.ds.find((e: any) => e.lenhId === x.cu).suaDuoc, 'em đợt cũ: Sửa được');
+    assert(ph.ds.find((e: any) => e.lenhId === x.cu).suaDuoc, 'HV đợt cũ: Sửa được');
   }));
 
   check('BGD-5 · hai đợt còn chờ (lệnh cũ bị quên): cả hai đợt hiện, đếm từng đợt; việc GVCN = panel', () => thu(() => {
@@ -129,14 +129,115 @@ export async function runPrBanGiaoDotTests(t: YThucTestKit) {
     assert(v.n === 4 && v.daXacNhan === 0, `việc ${v.daXacNhan}/${v.n}`);
   }));
 
-  check('BGD-6 · dải "Đã chuyển ≤ 14 ngày" (hết đợt chờ) = panel mở không chọn em: chỉ đợt mới nhất', () => thu(() => {
+  check('BGD-6 · dải "Đã chuyển ≤ 14 ngày" (hết đợt chờ) = panel mở không chọn HV: chỉ đợt mới nhất', () => thu(() => {
     const x = dung();
-    for (const id of x.moi) bg.xacNhanBanGiao(x.gvcn, id, 'Em chăm, ngại nói trước lớp. Mẹ theo sát.');
+    for (const id of x.moi) bg.xacNhanBanGiao(x.gvcn, id, 'HV chăm, ngại nói trước lớp. Mẹ theo sát.');
     conn.prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'da_chuyen', tuan_bat_dau = ? WHERE id IN (${x.moi.join(',')})`).run(addDays(TUAN[0], -7));
     xoaNho();
     const dl = dai.daiLop(x.gvcn, x.nguon, { pr: pr(x), ft: false, ct: 'FOU' });
     const ph = bg.phieuBanGiao(x.gvcn, { lopNguonId: x.nguon });
     assert(!dl.banGiao && dl.daChuyen && dl.daChuyen.tong === 3 && dl.daChuyen.tong === ph.tong && dl.daChuyen.daXacNhan === ph.daXacNhan, `dải ${JSON.stringify(dl.daChuyen)} · panel ${ph.daXacNhan}/${ph.tong}`);
     assert(!viecGvcn(x), 'hết việc GVCN');
+  }));
+
+  // ------------------------------------------------------------------ N80 · N83 (chủ SP 28/11 · 30/11): mỗi GVBM một việc riêng; việc ở GV giữ môn lúc ra lệnh
+  const { setConfig } = await import('../demoConfig.ts');
+  const { tinhViecChiNhanh } = await import('../phanTich/soNghiaVu.ts');
+  const datNgay = (n: string) => { setConfig('demo_date', n); xoaNho(); };
+  const NX = 'HV chăm, ngại nói trước lớp. Mẹ theo sát.';
+  const viecBm = (x: ReturnType<typeof dung>, u = x.gvbm.userId) => bg.viecBanGiao(u).filter((v: any) => v.lopId === x.nguon && v.loai === 'gvbm');
+  const soBm = (x: ReturnType<typeof dung>) => tinhViecChiNhanh(MB).filter((r: any) => r.khoa.includes(`ban_giao_mon:${x.nguon}:`));
+
+  check('N80 · từ mốc 01/12/2026, GVCN xác nhận KHÔNG thay phần GVBM: việc GVCN rời, việc GVBM môn L còn (Công việc, panel môn) tới khi GVBM ghi; sổ nghĩa vụ đúng MỘT dòng', () => thu(() => {
+    const x = dung();
+    try {
+      datNgay(bg.MOC_GVBM_SAU_XAC_NHAN);
+      /* Lệnh ra quanh mốc (hạn tháng 9 của bộ dựng đã quá 30 ngày → N81 ẩn khỏi Công việc). */
+      conn.prepare(`UPDATE lenh_chuyen_lop SET han_gvbm = ?, han_gvcn = ? WHERE id IN (${x.moi.join(',')})`).run(addDays(bg.MOC_GVBM_SAU_XAC_NHAN, 3), addDays(bg.MOC_GVBM_SAU_XAC_NHAN, 5));
+      for (const id of x.moi) bg.xacNhanBanGiao(x.gvcn, id, NX);
+      xoaNho();
+      assert(!viecGvcn(x), 'GVCN xác nhận xong → hết việc GVCN');
+      const v = viecBm(x);
+      assert(v.length === 1 && v[0].n === 3 && v[0].daGhi === 0, `việc GVBM sau xác nhận: ${JSON.stringify(v)}`);
+      assert(viecCv(x.gvbm, x.nguon).length === 1, 'Công việc của GVBM còn MỘT việc Bàn giao');
+      const ph = bg.phieuBanGiao(x.gvbm, { lopNguonId: x.nguon, mon: 'listening' });
+      assert(ph.ds.length === 3, `panel môn L: ${ph.ds.length} HV`);
+      const mo = soBm(x);
+      assert(mo.length === 1 && !mo[0].xongLuc && mo[0].nguoi === x.gvbm.userId, `sổ trước khi ghi: ${JSON.stringify(mo)}`);
+      for (const id of x.moi) bg.ghiMon(x.gvbm, id, 'listening', 'Nghe ổn, cần luyện thêm bài dài.');
+      bg.ghiMon(x.gvbm, x.moi[0], 'listening', 'Nghe ổn, sửa lại câu.');   // sửa câu sau đó không báo lại
+      xoaNho();
+      assert(!viecBm(x).length && !viecCv(x.gvbm, x.nguon).length, 'ghi đủ → việc GVBM rời');
+      /* PTA 30/11: câu GVBM sau xác nhận = "bổ sung" (phiếu GVCN không mở lại); người xác nhận + GV lớp mới MỘT tin "Cập nhật" mỗi (lệnh, môn). */
+      assert(x.moi.every((id) => get('SELECT xac_nhan_luc FROM lenh_chuyen_lop WHERE id = ?', id).xac_nhan_luc), 'phiếu vẫn đã xác nhận');
+      for (const u of [x.gvcn.userId, x.gvDich.userId]) {
+        const tb = all(`SELECT dedup_key, title FROM notifications WHERE user_id = ? AND dedup_key LIKE 'ban_giao_bo_sung:%'`, u);
+        assert(tb.length === 3 && tb.every((r) => /^Cập nhật bàn giao · /.test(r.title)) && new Set(tb.map((r) => r.dedup_key)).size === 3, `tin Cập nhật của ${u}: ${JSON.stringify(tb)}`);
+      }
+      assert(!all(`SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key LIKE 'ban_giao_bo_sung:%'`, x.gvbm.userId).length, 'người ghi không tự nhận tin');
+      const xong = soBm(x);
+      assert(xong.length === 1 && !!xong[0].xongLuc && xong[0].nguoi === x.gvbm.userId, `sổ sau khi ghi: ${JSON.stringify(xong)}`);
+    } finally { datNgay(TODAY); }
+  }));
+
+  check('N80 · trước mốc: GVCN xác nhận → việc GVBM rời như cũ (deploy không bật lại việc của lệnh đã xác nhận)', () => thu(() => {
+    const x = dung();
+    for (const id of x.moi) bg.xacNhanBanGiao(x.gvcn, id, NX);
+    xoaNho();
+    assert(!viecBm(x).length && !viecCv(x.gvbm, x.nguon).length, `việc GVBM: ${JSON.stringify(viecBm(x))}`);
+  }));
+
+  check('N83 · đổi GV L SAU khi ra lệnh (GV cũ còn dạy): việc bàn giao L của các lệnh đó ở GV cũ (ghi được), GV mới không nhận; sổ xong đứng tên GV cũ', () => thu(() => {
+    const x = dung();
+    const moc = addDays(TODAY, 1);
+    const gvMoi = GV[2].userId;
+    conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND user_id = ? AND skill = 'listening' AND status = 'active'`).run(moc, x.nguon, x.gvbm.userId);
+    conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?, 'listening', 0, ?, 'active', ?)`)
+      .run(gvMoi, x.nguon, moc, new Date().toISOString());
+    try {
+      datNgay(moc);
+      const v = viecBm(x);
+      assert(v.length === 1 && v[0].n === 3, `GV cũ phải giữ việc: ${JSON.stringify(v)}`);
+      assert(!viecBm(x, gvMoi).length, `GV mới không nhận việc lệnh cũ: ${JSON.stringify(viecBm(x, gvMoi))}`);
+      const cu = loadPrincipal(x.gvbm.userId);
+      for (const id of x.moi) bg.ghiMon(cu, id, 'listening', 'Nghe ổn, cần luyện thêm bài dài.');
+      xoaNho();
+      assert(!viecBm(x).length, 'GV cũ ghi đủ → việc rời');
+      const xong = soBm(x);
+      assert(xong.length === 1 && !!xong[0].xongLuc && xong[0].nguoi === x.gvbm.userId, `sổ: ${JSON.stringify(xong)}`);
+    } finally { datNgay(TODAY); }
+  }));
+
+  check('N83 · đổi GVCN SAU khi ra lệnh (GVCN cũ còn dạy): phiếu các lệnh đó ở GVCN cũ (việc, panel chỉ lệnh của mình, xác nhận được); GVCN mới chỉ lệnh ra từ ngày nhận lớp', () => thu(() => {
+    const x = dung();
+    const moc = addDays(TODAY, 1);
+    const cnMoi = GV[2].userId;
+    conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND user_id = ? AND is_core = 1 AND status = 'active'`).run(moc, x.nguon, x.gvcn.userId);
+    conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?, NULL, 1, ?, 'active', ?)`)
+      .run(cnMoi, x.nguon, moc, new Date().toISOString());
+    try {
+      datNgay(moc);
+      const cn = (u: number) => bg.viecBanGiao(u).find((v: any) => v.lopId === x.nguon && v.loai === 'gvcn');
+      assert(cn(x.gvcn.userId)?.n === 3, `GVCN cũ giữ phiếu 3 lệnh: ${JSON.stringify(cn(x.gvcn.userId))}`);
+      assert(!cn(cnMoi), `GVCN mới không nhận lệnh cũ: ${JSON.stringify(cn(cnMoi))}`);
+      /* Lệnh ra SAU ngày đổi → GVCN mới; GVCN cũ không thấy lệnh đó ở việc / panel. */
+      const em = Number(conn.prepare(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES ('PISA-BGD-N83', 'Hoc vien BGD N83', 'hoc vien bgd n83', ?, 'active', ?)`).run(MB, new Date().toISOString()).lastInsertRowid);
+      conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`).run(em, x.nguon, TODAY, new Date().toISOString());
+      conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, started_at, status, created_at) VALUES (?, 1, NULL, 'FOU', ?, 'active', ?)`).run(em, TODAY, new Date().toISOString());
+      const r = lenh.raLenh(P.mbManager, { lopNguonId: x.nguon, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [{ studentId: em, huong: 'len_lop', toClassId: x.dich, tuan: TUAN[0] }] });
+      assert(r.ok.length === 1, JSON.stringify(r.failed));
+      const moi = get('SELECT id, ngay_ra_lenh FROM lenh_chuyen_lop WHERE student_id = ?', em);
+      assert(moi.ngay_ra_lenh === moc, `ngày ra lệnh = ngày nghiệp vụ: ${moi.ngay_ra_lenh}`);
+      xoaNho();
+      assert(cn(cnMoi)?.n === 1 && cn(x.gvcn.userId)?.n === 3, `chia phiếu: mới ${cn(cnMoi)?.n} · cũ ${cn(x.gvcn.userId)?.n}`);
+      const cu = loadPrincipal(x.gvcn.userId);
+      const ph = bg.phieuBanGiao(cu, { lopNguonId: x.nguon });
+      assert(ph.ds.length === 3 && !ph.ds.some((e: any) => e.lenhId === moi.id), `panel GVCN cũ: ${ph.ds.map((e: any) => e.lenhId)}`);
+      bg.xacNhanBanGiao(cu, x.moi[0], NX);
+      assert(!!get('SELECT xac_nhan_luc FROM lenh_chuyen_lop WHERE id = ?', x.moi[0]).xac_nhan_luc, 'GVCN cũ xác nhận được lệnh của mình');
+      let loi: any = null;
+      try { bg.xacNhanBanGiao(cu, moi.id, NX); } catch (e) { loi = e; }
+      assert(loi?.status === 403, `GVCN cũ xác nhận lệnh của GVCN mới phải 403: ${loi?.status}`);
+    } finally { datNgay(TODAY); }
   }));
 }

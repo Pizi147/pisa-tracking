@@ -34,17 +34,17 @@ export async function runRkcHocVienTests(t: any) {
 
   console.log('\nRKC-5 — hồ sơ Lưu trữ sửa được, Học lại không vòng lặp');
 
-  check('RKC5-1 · em Kết thúc học (Lưu trữ): đổi Target lộ trình → lưu + nhật ký (trước: 400 "Quay lại học trước")', () => thu(() => {
+  check('RKC5-1 · HV Kết thúc học (Lưu trữ): đổi Target lộ trình → lưu + nhật ký (trước: 400 "Quay lại học trước")', () => thu(() => {
     const sid = emKetThuc();
-    assert(!!get('SELECT archived_at FROM students WHERE id = ?', sid).archived_at, 'em phải ở Lưu trữ');
+    assert(!!get('SELECT archived_at FROM students WHERE id = ?', sid).archived_at, 'HV phải ở Lưu trữ');
     const cy = get('SELECT id FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1', sid).id as number;
     const truoc = get(`SELECT COUNT(*) n FROM audit_logs WHERE entity_id = ? AND action LIKE '%target%'`, cy).n;
-    cycles.reviseTarget(QL, cy, { newTarget: 7, reason: 'Em đăng ký thi lại mục tiêu cao hơn' });
+    cycles.reviseTarget(QL, cy, { newTarget: 7, reason: 'HV đăng ký thi lại mục tiêu cao hơn' });
     assert(get('SELECT target_score FROM learning_cycles WHERE id = ?', cy).target_score === 7, 'Target phải đổi');
     assert(get(`SELECT COUNT(*) n FROM cycle_target_revisions WHERE cycle_id = ?`, cy).n >= 1 || get(`SELECT COUNT(*) n FROM audit_logs WHERE entity_id = ? AND action LIKE '%target%'`, cy).n > truoc, 'thiếu lịch sử đổi Target');
   }));
 
-  check('RKC5-2 · em Kết thúc học chưa từng có lớp: Học lại không lớp mới → câu chỉ đường; có lớp mới → đang học ở lớp đó + nhật ký', () => thu(() => {
+  check('RKC5-2 · HV Kết thúc học chưa từng có lớp: Học lại không lớp mới → câu chỉ đường; có lớp mới → đang học ở lớp đó + nhật ký', () => thu(() => {
     const sid = emKetThuc();
     conn.prepare('DELETE FROM enrollments WHERE student_id = ?').run(sid);
     xoaNho();
@@ -53,7 +53,7 @@ export async function runRkcHocVienTests(t: any) {
     const dich = get(`SELECT id FROM classes WHERE status = 'active' AND is_fast_track = 1 AND branch_id = (SELECT branch_id FROM classes WHERE id = ?) AND id != ? ORDER BY id LIMIT 1`, MB_FT, MB_FT)?.id ?? MB_FT;
     students.hocLai(QL, sid, { date: TODAY, lopMoiId: dich, mucTieu: 6.5 });
     const s = get('SELECT status, archived_at FROM students WHERE id = ?', sid);
-    assert(s.status === 'active' && !s.archived_at, `em phải đang học: ${JSON.stringify(s)}`);
+    assert(s.status === 'active' && !s.archived_at, `HV phải đang học: ${JSON.stringify(s)}`);
     assert(!!get(`SELECT 1 FROM enrollments WHERE student_id = ? AND class_id = ? AND status = 'active'`, sid, dich), 'thiếu ghi danh lớp mới');
     assert(!!get(`SELECT 1 FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid), 'phải có lộ trình đang chạy ở lớp mới');
     assert(!!get(`SELECT 1 FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? AND action = 'student.status'`, sid), 'thiếu nhật ký');
@@ -72,7 +72,7 @@ export async function runRkcHocVienTests(t: any) {
   const lenhCua = (sid: number) => get(`SELECT trang_thai FROM lenh_chuyen_lop WHERE student_id = ? ORDER BY id DESC LIMIT 1`, sid).trang_thai;
 
   for (const [ten, status, hoanTac] of [
-    ['Tạm dừng → Hoàn tác (đường một em)', 'inactive', (sid: number) => { students.hoanTacTamDung(QL, sid); thv.traLaiLenhDaHuy(QL, sid); }],
+    ['Tạm dừng → Hoàn tác (đường một HV)', 'inactive', (sid: number) => { students.hoanTacTamDung(QL, sid); thv.traLaiLenhDaHuy(QL, sid); }],
     ['Kết thúc học → Hoàn tác (hàng loạt)', 'finished', (sid: number) => hangLoat.chay(QL, { viec: 'hoan-tac-ket-thuc', studentIds: [sid] })],
   ] as const) {
     check(`RKC5b-1 · ${ten}: quyết định chuyển lớp huỷ cùng lúc được TRẢ LẠI`, () => thu(() => {
@@ -80,7 +80,7 @@ export async function runRkcHocVienTests(t: any) {
       thv.doiTrangThai(QL, sid, { status, date: TODAY, huyLenh: true });
       assert(lenhCua(sid) === 'huy', 'quyết định phải huỷ');
       hoanTac(sid);
-      assert(get('SELECT status FROM students WHERE id = ?', sid).status === 'active', 'em phải đang học lại');
+      assert(get('SELECT status FROM students WHERE id = ?', sid).status === 'active', 'HV phải đang học lại');
       assert(lenhCua(sid) === 'cho', `quyết định phải chờ lại: ${lenhCua(sid)}`);
     }));
   }
@@ -94,7 +94,7 @@ export async function runRkcHocVienTests(t: any) {
     assert(lenhCua(sid) === 'huy', 'quyết định huỷ tay phải giữ huỷ');
   }));
 
-  check('RKC5b-4 · Hoàn tác khi tuần bắt đầu của quyết định đã tới → em vẫn đang học lại, quyết định giữ huỷ, có câu báo kèm bước tiếp (không im lặng)', () => thu(() => {
+  check('RKC5b-4 · Hoàn tác khi tuần bắt đầu của quyết định đã tới → HV vẫn đang học lại, quyết định giữ huỷ, có câu báo kèm bước tiếp (không im lặng)', () => thu(() => {
     const sid = emCoLenh();
     thv.doiTrangThai(QL, sid, { status: 'finished', date: TODAY, huyLenh: true });
     conn.prepare(`UPDATE lenh_chuyen_lop SET tuan_bat_dau = ? WHERE student_id = ?`).run(TODAY, sid);
@@ -103,7 +103,7 @@ export async function runRkcHocVienTests(t: any) {
     assert(lenhCua(sid) === 'huy' && /Chưa trả lại quyết định chuyển lớp.*Chuyển lớp/.test(r.canhBao?.[0]?.message ?? ''), JSON.stringify(r.canhBao));
   }));
 
-  check('RKC5b-3 · hàng loạt Học lại: em chưa từng có lớp — xem trước cờ chuaCoLop (không bỏ); "Về lớp cũ" → báo từng em; "Sang lớp mới" → học lại', () => thu(() => {
+  check('RKC5b-3 · hàng loạt Học lại: HV chưa từng có lớp — xem trước cờ chuaCoLop (không bỏ); "Về lớp cũ" → báo từng HV; "Sang lớp mới" → học lại', () => thu(() => {
     const sid = emKetThuc();
     conn.prepare('DELETE FROM enrollments WHERE student_id = ?').run(sid);
     xoaNho();
@@ -133,20 +133,20 @@ export async function runRkcHocVienTests(t: any) {
 
   const xk: any = await import('../classes/xoaKetThucLop.ts');
   const ttl: any = await import('../classes/thongTinLop.ts');
-  check('RKC4b-1 · Kết thúc lớp FT còn em đang học: hỏi → Kết thúc học từng em + lớp kết thúc; Hoàn tác Kết thúc học + Mở lại lớp được', () => thu(() => {
+  check('RKC4b-1 · Kết thúc lớp FT còn HV đang học: hỏi → Kết thúc học từng HV + lớp kết thúc; Hoàn tác Kết thúc học + Mở lại lớp được', () => thu(() => {
     const sid = emCoLenh();   // em có quyết định chờ → huỷ có dấu, Hoàn tác trả lại
     const n = get(`SELECT COUNT(*) n FROM enrollments WHERE class_id = ? AND status = 'active'`, MB_FT).n;
     const e = loi(() => xk.ketThucLop(QL, MB_FT));
-    assert(e?.status === 409 && e.details?.canXacNhan && new RegExp(`Còn ${n} em đang học`).test(e.message), `phải hỏi: ${e?.status} ${e?.message}`);
+    assert(e?.status === 409 && e.details?.canXacNhan && new RegExp(`Còn ${n} HV đang học`).test(e.message), `phải hỏi: ${e?.status} ${e?.message}`);
     const r = voiXacNhan(() => xk.ketThucLop(QL, MB_FT));
     assert(r.ketThucHoc.length === n && get('SELECT status FROM classes WHERE id = ?', MB_FT).status === 'finished', JSON.stringify({ k: r.ketThucHoc.length, n }));
-    assert(get('SELECT status FROM students WHERE id = ?', sid).status === 'finished' && lenhCua(sid) === 'huy', 'em kết thúc + quyết định huỷ');
+    assert(get('SELECT status FROM students WHERE id = ?', sid).status === 'finished' && lenhCua(sid) === 'huy', 'HV kết thúc + quyết định huỷ');
     xk.moLaiLop(QL, MB_FT);
     hangLoat.chay(QL, { viec: 'hoan-tac-ket-thuc', studentIds: [sid] });
-    assert(get('SELECT status FROM students WHERE id = ?', sid).status === 'active' && lenhCua(sid) === 'cho', 'Hoàn tác: em học lại + quyết định chờ lại');
+    assert(get('SELECT status FROM students WHERE id = ?', sid).status === 'active' && lenhCua(sid) === 'cho', 'Hoàn tác: HV học lại + quyết định chờ lại');
   }));
 
-  check('RKC4b-2 · đổi chương trình lớp đã có HV / bài: hỏi nêu số em + bài → đổi; lộ trình em giữ', () => thu(() => {
+  check('RKC4b-2 · đổi chương trình lớp đã có HV / bài: hỏi nêu số HV + bài → đổi; lộ trình HV giữ', () => thu(() => {
     const lop = get(`SELECT c.id, c.programme_code ct FROM classes c WHERE c.status = 'active' AND c.is_fast_track = 0
       AND EXISTS (SELECT 1 FROM enrollments e WHERE e.class_id = c.id AND e.status = 'active') ORDER BY c.id LIMIT 1`);
     const moi = lop.ct === 'FOU' ? 'BE' : 'FOU';
@@ -156,7 +156,7 @@ export async function runRkcHocVienTests(t: any) {
     assert(e?.status === 409 && /vẫn đổi chương trình/.test(e.message), `phải hỏi: ${e?.status} ${e?.message}`);
     voiXacNhan(() => ttl.capNhatThongTinLop(P.admin, lop.id, { programmeCode: moi }));
     assert(get('SELECT programme_code ct FROM classes WHERE id = ?', lop.id).ct === moi, 'lớp phải đổi chương trình');
-    assert(JSON.stringify(get(`SELECT id, route FROM learning_cycles WHERE id = ?`, lt.id)) === JSON.stringify(lt), 'lộ trình em giữ nguyên');
+    assert(JSON.stringify(get(`SELECT id, route FROM learning_cycles WHERE id = ?`, lt.id)) === JSON.stringify(lt), 'lộ trình HV giữ nguyên');
   }));
 
   check('RKC4b-3 · Mở lại lớp để thêm học viên (`deViec`): hỏi → mở', () => thu(() => {

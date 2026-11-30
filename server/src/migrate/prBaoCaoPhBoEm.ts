@@ -12,5 +12,5 @@ export function migratePrBaoCaoPhBoEm(conn: any, applied: string[]) {
   PRIMARY KEY (student_id, class_id, dot)
 )`);
   conn.exec('CREATE INDEX IF NOT EXISTS idx_bcph_bo_em_lop ON bao_cao_ph_bo_em(class_id, dot)');
-  applied.push('BO-BAO-CAO-PH: thêm bảng bao_cao_ph_bo_em — Head / Quản trị / Admin bỏ Báo cáo PH của từng em trong một đợt.');
+  applied.push('BO-BAO-CAO-PH: thêm bảng bao_cao_ph_bo_em — Head / Quản trị / Admin bỏ Báo cáo PH của từng HV trong một đợt.');
 }

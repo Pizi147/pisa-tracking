@@ -3,7 +3,7 @@ import { C02_GVCN_XU_LY_CASE_TRAI_MON, PERMISSIONS, PHIEU_BAN_GIAO_MO_SQL, addDa
 import { demoToday } from './demoConfig.ts';
 import { forbidden } from './util.ts';
 import { coKhoa, coNho, datNho, nho, nhoTheoBang } from './platform/nguCanhRequest.ts';
-import { nhoThamChieu } from './platform/mocHeThong.ts';
+import { nhoThamChieu, thamChieuNhoDuoc } from './platform/mocHeThong.ts';
 import { laNguoiGiuO, tuanThiCuaO } from './worklist/scoreDebt.ts';
 
 /**
@@ -258,13 +258,13 @@ export function phanCongDangHoatDong(): readonly DongPhanCong[] {
 export const phanCongDaNap = (): readonly DongPhanCong[] | null => (coKhoa('pc-active') ? phanCongDangHoatDong() : null);
 
 function branchOfClass(classId: number): number | null {
-  if (coNho()) return bangLop().get(classId)?.branchId ?? null;
+  if (coNho() || thamChieuNhoDuoc()) return bangLop().get(classId)?.branchId ?? null;   // TOC-PUT: + request ghi (bảng lớp đã nhớ theo tiến trình)
   return nhoTheoBang(['classes'], `cn-lop:${classId}`, () => (db().prepare('SELECT branch_id FROM classes WHERE id = ?').get(classId) as any)?.branch_id ?? null);   // TD-GHI
 }
 
 /** Fast Track hay Normal — sổ SCH-01: quyền dời lịch của giáo viên chỉ mở cho lớp thường. */
 function classIsFastTrack(classId: number): boolean {
-  if (coNho()) return bangLop().get(classId)?.isFastTrack ?? false;
+  if (coNho() || thamChieuNhoDuoc()) return bangLop().get(classId)?.isFastTrack ?? false;
   const r = db().prepare('SELECT is_fast_track FROM classes WHERE id = ?').get(classId) as any;
   return !!r?.is_fast_track;
 }
@@ -277,7 +277,8 @@ function classIsFastTrack(classId: number): boolean {
  * ghi danh `active` nào) thì giữ luật cũ — mọi chi nhánh từng học, để lịch sử vẫn tra được.
  */
 export function branchesOfStudent(studentId: number): number[] {
-  return nho('hv-cn:' + studentId, () => {
+  /* TOC-PUT: request ghi (lưu điểm lớp thường hỏi ×4 — quyền từng môn) nhớ tới câu ghi chạm bảng nguồn. */
+  return nhoTheoBang(['enrollments', 'classes', 'students'], 'hv-cn:' + studentId, () => {
     /* TOC-4: MỘT câu (trước 2–3 câu): k = 0 chi nhánh lớp đang học · 1 mọi lớp từng học · 2 `students.branch_id`. Luật như cũ. */
     const tat = db().prepare(
       `SELECT 0 AS k, b AS b FROM (SELECT DISTINCT c.branch_id AS b FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ?1 AND e.status = 'active')
@@ -817,7 +818,7 @@ export function laAdminCua(p: Principal, ctx: Ctx): boolean {
  * không nhận câu dành cho GV.
  */
 export const CHU_CHAN_NHAP_DIEM = (p: Principal): string => (can(p, PERMISSIONS.SCORE_OVERRIDE, { anyScope: true }) || qlDiem(p, { anyScope: true })   // AU-2111 B1-09: Head nhập hộ bằng `qlDiem`
-  ? 'Học viên ở chi nhánh khác — Head chi nhánh của em nhập điểm.'
+  ? 'Học viên ở chi nhánh khác — Head chi nhánh của HV nhập điểm.'
   : 'Bạn chỉ nhập được điểm của kỹ năng mình được phân công.');
 
 export function require_(p: Principal, permission: string, ctx: Ctx = {}, message?: string) {

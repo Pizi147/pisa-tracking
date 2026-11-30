@@ -45,14 +45,14 @@ const RONG: Partial<Record<CotNhap, number>> = {
   entrySpeaking: 44, target: 80, examDate: 84, daThiToiMt: 100, startWeek: 128, route: 72,   // OV-9: Target 80 cho "6.5 KCK"
 };
 const GOI_Y_COT: Partial<Record<CotNhap, string>> = {
-  fullName: t('Em đã có hồ sơ thì dùng Chuyển lớp, không tạo mới.'),
+  fullName: t('HV đã có hồ sơ thì dùng Chuyển lớp, không tạo mới.'),
   baselineScore: t('Con số trên phiếu điểm chính thức. Nhập độc lập với bốn môn — không phải trung bình cộng.'),
   entryWriting: t('Writing TỔNG trên phiếu điểm — không chia W1/W2.'),
-  target: t('Band 0–9, bước 0,5. Em không cam kết đầu ra: thêm KCK (ví dụ 6.5 KCK; chưa có Target thì gõ KCK) — vẫn có kỳ vọng MT, không tính SOS. Bỏ trống = chưa có Target. Lớp thường: chỉ để theo dõi.'),
+  target: t('Band 0–9, bước 0,5. HV không cam kết đầu ra: thêm KCK (ví dụ 6.5 KCK; chưa có Target thì gõ KCK) — vẫn có kỳ vọng MT, không tính SOS. Bỏ trống = chưa có Target. Lớp thường: chỉ để theo dõi.'),
   examDate: t('Gõ dd/mm/yyyy nếu đã biết ngày, mm/yyyy nếu mới biết tháng.'),
-  daThiToiMt: t('Em cũ đã thi tới MT mấy ngoài web — web tạo sẵn các lượt đó là MT cũ để nhập điểm bù. Bỏ trống = em mới.'),
-  startWeek: t('Theo tuần chọn ở đầu panel; đổi riêng từng dòng được. Em vào muộn: cột Trạng thái báo trước MT nào sẽ là MT cũ.'),
-  route: t('Lộ trình của em — mặc định theo lớp; đổi riêng từng em. Lịch MT tạo theo lộ trình em.'),
+  daThiToiMt: t('HV cũ đã thi tới MT mấy ngoài web — web tạo sẵn các lượt đó là MT cũ để nhập điểm bù. Bỏ trống = HV mới.'),
+  startWeek: t('Theo tuần chọn ở đầu panel; đổi riêng từng dòng được. HV vào muộn: cột Trạng thái báo trước MT nào sẽ là MT cũ.'),
+  route: t('Lộ trình của HV — mặc định theo lớp; đổi riêng từng HV. Lịch MT tạo theo lộ trình HV.'),
 };
 /** TVV-THEM (chủ SP 28/11): cột TVV không bắt buộc, sau cùng (trước Trạng thái) — như ô TVV của Sửa cả lớp. */
 const RONG_TVV = 132;
@@ -287,11 +287,11 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <Outcome tone="ok" mark="✓">
               {t('Đã thêm {n} học viên vào {lop}', { n: ketQua.added, lop: cls?.code ?? t('lớp') })}
-              {ketQua.mt?.soEm ? ` · ${t('đã lên lịch MT cho {n} em', { n: ketQua.mt.soEm })}` : ''}
+              {ketQua.mt?.soEm ? ` · ${t('đã lên lịch MT cho {n} HV', { n: ketQua.mt.soEm })}` : ''}
             </Outcome>
             {!!ketQua.mt?.soLuotLichSu && (
               <span className="text-xs text-soon tabular-nums">
-                {t('{n} MT cũ chưa có điểm ({em})', { n: ketQua.mt.soLuotLichSu, em: t('{n} em', { n: ketQua.mt.soEmCoLichSu }) })}
+                {t('{n} MT cũ chưa có điểm ({em})', { n: ketQua.mt.soLuotLichSu, em: t('{n} HV', { n: ketQua.mt.soEmCoLichSu }) })}
               </span>
             )}
             {ketQua.mt?.luotLichSuDau && (
@@ -317,7 +317,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                     {nhanCot(c.nhan)}{c.batBuoc && <span className="text-bad"> *</span>}
                   </Th>
                 ))}
-                <Th hint={t('Không bắt buộc. TVV thêm em thì mặc định là chính TVV đó — đổi hoặc bỏ trống được.')}>{t('TVV')}</Th>
+                <Th hint={t('Không bắt buộc. TVV thêm HV thì mặc định là chính TVV đó — đổi hoặc bỏ trống được.')}>{t('TVV')}</Th>
                 <Th>{t('Trạng thái')}</Th>
               </tr>
             </thead>

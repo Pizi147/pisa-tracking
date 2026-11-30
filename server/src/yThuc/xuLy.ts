@@ -26,7 +26,7 @@ import { demoToday } from '../demoConfig.ts';
 import { notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { KEY_TAKEN_MESSAGE, canManageDiscipline, lamXuLyDuocGiao, requireManageDiscipline, requireViewStudent } from './access.ts';
-import { conHieuLuc, xongViecXuLy } from '../worklist/giaoViec.ts';
+import { conHieuLuc, noiTheoDoiTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
 
 /**
  * BAOPH-0 (N72 ⑥, 4.6): như `requireManageDiscipline` + người ĐƯỢC GIAO đúng việc này (còn hoạt động + còn vai ở chi nhánh em — như N58) — `pt` đọc người được giao
@@ -50,7 +50,7 @@ import { donViec } from '../worklist/giaoViec.ts';
 import { dongBoTamDung, dongTheoDuongSanCo, xoaTraLaiCuaXuLy } from './traLai.ts';
 import { coTheGhi, dongViecTheoXuLy, moLaiBaoPhMeeting, moLaiViecTheoXuLy, sinhViecBaoPh, xongBaoPhViMeeting } from './baoPhTvv.ts';
 
-export const MANAGE_MESSAGE = 'Chỉ giáo viên chủ nhiệm của lớp em đang học hoặc Head trong phạm vi mới xử lý được Ý thức — giáo viên bộ môn chỉ đọc.';
+export const MANAGE_MESSAGE = 'Chỉ giáo viên chủ nhiệm của lớp HV đang học hoặc Head trong phạm vi mới xử lý được Ý thức — giáo viên bộ môn chỉ đọc.';
 export const MO_TA_MIN = CHU_TOI_THIEU;   // N50 (6)
 export const MO_TA_TOI_DA = 500;
 
@@ -142,8 +142,8 @@ export function ghiNhan(p: Principal, studentId: number, violationIds: unknown):
   const ids = viPhamChon(em, violationIds);
   /* RKC-3a (PTA 07/11, luật thang vi phạm): GV giữ luật — bắt buộc xử lý thì dùng Xác nhận xử lý; Quản lý vượt được, hỏi một câu nêu luật (nhật ký Ghi nhận như thường). */
   if (ids.some((id) => { const t = em.viPham.get(id)!; return t.t === 'can_xu_ly' || t.lyDoQuaHan === 'xu-ly'; })) {
-    if (!duyetYThuc(p, { studentId })) throw badRequest('Em đang phải xử lý bắt buộc — dùng Xác nhận xử lý (Head Ghi nhận được).');
-    canXacNhan('Em đang phải xử lý bắt buộc — vẫn chỉ Ghi nhận (bỏ qua luật xử lý)?', undefined, 'Vẫn ghi nhận');
+    if (!duyetYThuc(p, { studentId })) throw badRequest('HV đang phải xử lý bắt buộc — dùng Xác nhận xử lý (Head Ghi nhận được).');
+    canXacNhan('HV đang phải xử lý bắt buộc — vẫn chỉ Ghi nhận (bỏ qua luật xử lý)?', undefined, 'Vẫn ghi nhận');
   }
   return { ok: true, soGhiNhan: luuGhiNhan(p, hv, studentId, ids, demoToday()) };
 }
@@ -207,7 +207,7 @@ export function xacNhanXuLy(p: Principal, studentId: number, v: XuLyVao): XuLyVi
   const performedOn = ngayThucHien(v.performedOn);
   const nguoi = nguoiThucHien(p, v);
   /* BAOPH-0 (4.6): khối giao việc của đợt chờ xử lý kết thúc (lô: `lo.ts` một câu cho cả lô). */
-  const m = tx(() => { const r = luuXuLy(p, hv, studentId, { violationIds: v.violationIds, performedOn, nguoi, note, key, bacDaThay: v.bacDaThay }, demoToday()); xongViecXuLy([studentId]); return r; });
+  const m = tx(() => { const r = luuXuLy(p, hv, studentId, { violationIds: v.violationIds, performedOn, nguoi, note, key, bacDaThay: v.bacDaThay }, demoToday()); xongViecXuLy([studentId]); noiTheoDoiTuyen([[studentId, r.id]]); return r; });   // PTA 30/11: theo dõi tuyến đi theo lần xử lý
   return xemXuLy(p, m.id);
 }
 
@@ -268,7 +268,7 @@ export function luuKhai(p: Principal, hv: { student_code: string }, studentId: n
   const { bac, thang, ghiChu } = k;
   return tx(() => {
     const em = trangThaiYThuc([studentId], homNay).get(studentId)!;
-    if (!em.chuoi.length) throw badRequest('Em chưa có lộ trình — chưa xác nhận cấp bậc vi phạm được.');
+    if (!em.chuoi.length) throw badRequest('HV chưa có lộ trình — chưa xác nhận cấp bậc vi phạm được.');
     if (em.khai) throw conflict('Chuỗi này đã xác nhận cấp bậc vi phạm — mở lại panel để sửa bậc đã khai.');
     db().prepare(
       `INSERT INTO y_thuc_khai_bac (student_id, chuoi_cycle_id, bac, thang, ghi_chu, khai_boi, khai_luc) VALUES (?,?,?,?,?,?,?)`,
@@ -307,7 +307,7 @@ export function guiSuaKhai(p: Principal, hv: { student_code: string }, studentId
   return tx(() => {
     const em = trangThaiYThuc([studentId], homNay).get(studentId)!;
     if (!em.khai) throw badRequest('Chuỗi này chưa xác nhận cấp bậc vi phạm.');
-    if (o.bacCu !== undefined && em.khai.bac !== o.bacCu) throw conflict('Bậc của em vừa được người khác sửa — mở lại panel.', { bac: em.khai.bac });
+    if (o.bacCu !== undefined && em.khai.bac !== o.bacCu) throw conflict('Bậc của HV vừa được người khác sửa — mở lại panel.', { bac: em.khai.bac });
     /* PTA rà #2058: bậc VÀ ngày / tháng đều như dòng khai thì không có gì để Head duyệt (ghi chú là lý do, không phải nội dung sửa). */
     if (k.bac === em.khai.bac && (k.thang ?? null) === (em.khai.thang ?? null)) throw badRequest('Chưa đổi gì — chọn bậc hoặc ngày / tháng khác với hiện tại.');
     const duLieu: DuLieuSuaKhai = { bacCu: em.khai.bac, bac: k.bac, thang: k.thang, ghiChu: k.ghiChu, cycleId: em.khai.cycleId };
@@ -344,7 +344,7 @@ export function khoiPhucSuaKhai(p: Principal, studentId: number, yeuCauId: numbe
   return tx(() => {
     const y = db().prepare(`SELECT id, du_lieu, ly_do, nguoi_xin FROM yeu_cau_duyet WHERE id = ? AND loai = 'sua_khai_bac' AND doi_tuong_id = ? AND trang_thai = 'cho'`)
       .get(yeuCauId, studentId) as { id: number; du_lieu: string | null; ly_do: string | null; nguoi_xin: number | null } | undefined;
-    if (!y) throw badRequest('Yêu cầu sửa bậc của em không còn chờ Head — không hoàn tác em này.');
+    if (!y) throw badRequest('Yêu cầu sửa bậc của HV không còn chờ Head — không hoàn tác HV này.');
     if (y.nguoi_xin !== p.userId) throw forbidden('Chỉ người gửi mới sửa hoặc rút được yêu cầu này.');
     const d = JSON.parse(y.du_lieu ?? '{}') as { truoc?: { lyDo: string | null; nguoiXin: number | null; duLieu: Record<string, unknown> } };
     if (!d.truoc) return false;
@@ -359,7 +359,7 @@ export function khoiPhucSuaKhai(p: Principal, studentId: number, yeuCauId: numbe
 /** Người gửi (hoặc người đang phụ trách em) Rút thẻ sửa bậc — rời lớp thì 403 như thẻ Ý thức khác (SUA-NO-RA). Bảng nguồn chưa đổi gì. */
 export function kiemRutSuaKhai(p: Principal, studentId: number): void {
   if (!duyetYThuc(p, { studentId }) && !canManageDiscipline(p, studentId)) {
-    throw forbidden('Bạn không còn phụ trách lớp của em — không sửa hoặc rút được yêu cầu này. Head chi nhánh xử lý yêu cầu trong Chờ duyệt.');
+    throw forbidden('Bạn không còn phụ trách lớp của HV — không sửa hoặc rút được yêu cầu này. Head chi nhánh xử lý yêu cầu trong Chờ duyệt.');
   }
 }
 
@@ -383,9 +383,9 @@ export function luuSuaKhai(p: { userId: number }, hv: { student_code: string }, 
   return tx(() => {
     const em = trangThaiYThuc([studentId], homNay).get(studentId)!;
     if (!em.khai) throw badRequest('Chuỗi này chưa xác nhận cấp bậc vi phạm.');
-    if (o.cycleId !== undefined && em.khai.cycleId !== o.cycleId) throw conflict('Bậc của em vừa được người khác sửa — mở lại panel.', { bac: em.khai.bac });
+    if (o.cycleId !== undefined && em.khai.cycleId !== o.cycleId) throw conflict('Bậc của HV vừa được người khác sửa — mở lại panel.', { bac: em.khai.bac });
     if (o.bacCu !== undefined && em.khai.bac !== o.bacCu) {
-      throw conflict(o.hoanTac ? 'Bậc của em đã đổi sau lần lưu này — không hoàn tác em này.' : 'Bậc của em vừa được người khác sửa — mở lại panel.', { bac: em.khai.bac });
+      throw conflict(o.hoanTac ? 'Bậc của HV đã đổi sau lần lưu này — không hoàn tác HV này.' : 'Bậc của HV vừa được người khác sửa — mở lại panel.', { bac: em.khai.bac });
     }
     o.hoanTac?.(em);
     db().prepare(`UPDATE y_thuc_khai_bac SET bac = ?, thang = ?, ghi_chu = ?, sua_boi = ?, sua_luc = ? WHERE student_id = ? AND chuoi_cycle_id = ?`)
@@ -444,7 +444,7 @@ export function daThucHien(p: Principal, measureId: number, v: { performedOn?: u
     const doiBacSau = !!em.khai && em.khai.moc > String(m.created_at ?? '');
     /* Chỉ chặn khi CÓ lần khai / sửa sau đề xuất — bậc đổi vì lần xử lý thường (không ai sửa bậc) không chặn (rkcYThuc RKC3a-3). */
     if ((THANG as readonly string[]).includes(m.kind) && doiBacSau) {
-      throw conflict('Bậc em đã đổi (GVCN sửa cấp bậc) — mở lại.', { bac: em.bac });
+      throw conflict('Bậc HV đã đổi (GVCN sửa cấp bậc) — mở lại.', { bac: em.bac });
     }
     const doi = db().prepare(
       `UPDATE discipline_measures SET status = 'done', performed_on = ?, performed_by = ?, performer_name = ?, confirmed_by = ?, confirmed_at = ?,
@@ -728,9 +728,9 @@ export function khongXuLy(p: Principal, violationId: number, v: { lyDo?: unknown
   const vuotLuat = em0.batBuocLuat.has(r.id);
   if (vuotLuat) {
     if (!duyetYThuc(p, { studentId: r.student_id })) {
-      throw badRequest('Em đang có 3 vi phạm trong 2 tuần — phải Xác nhận xử lý theo luật, không ghi "Không xử lý" được (Head vượt được).');
+      throw badRequest('HV đang có 3 vi phạm trong 2 tuần — phải Xác nhận xử lý theo luật, không ghi "Không xử lý" được (Head vượt được).');
     }
-    canXacNhan('Em đang có 3 vi phạm trong 2 tuần — vẫn "Không xử lý" (bỏ qua luật xử lý)?', undefined, 'Vẫn không xử lý');
+    canXacNhan('HV đang có 3 vi phạm trong 2 tuần — vẫn "Không xử lý" (bỏ qua luật xử lý)?', undefined, 'Vẫn không xử lý');
   }
   const hv = hocVien(r.student_id);
   const luc = nowIso();
@@ -872,6 +872,7 @@ export function guiDeXuat(p: Principal, measureId: number) {
       ghiPhanHoi(vIds);
       chotDeXuatYThuc(measureId, demoToday(), p.userId);
       xongViecXuLy([m.student_id]);   // BAOPH-0 (4.6)
+      noiTheoDoiTuyen([[m.student_id, measureId]]);
       writeAudit({ actorUserId: p.userId, action: 'discipline.apply', entityType: 'discipline_measure', entityId: measureId,
         entityLabel: `${hv.student_code} · Head áp ${nhanLoaiXuLy(m.kind, m.custom_name)}`,
         after: { kind: m.kind, cach: cachDeXuat(m.kind, em.bac), violations: vIds, bangChung: tep } });
@@ -889,6 +890,7 @@ export function guiDeXuat(p: Principal, measureId: number) {
     /* LOI-4b: người được giao lúc gửi (null = GVCN theo luật) — Head từ chối so với giá trị này, không so GVCN lúc quyết (lớp đổi GVCN giữa chừng). */
     const giao = ptXuLy(m.student_id)() ?? null;
     xongViecXuLy([m.student_id]);   // BAOPH-0 (4.6): Xử lý vi phạm rời việc cần làm khi chờ Head — khối giao việc của đợt này kết thúc
+    noiTheoDoiTuyen([[m.student_id, measureId]]);
     taoYeuCau(db(), {
       loai: 'y_thuc', doiTuongLoai: 'discipline_measure', doiTuongId: measureId, hocVienId: m.student_id, lopId: em.lopId,
       nguoiXin: p.userId, lyDo: m.note, bangChung: tep,
@@ -1006,7 +1008,7 @@ export function kiemNguoiGuiYThuc(p: Principal, measureId: number): void {
   if (!m) return;   // lần xử lý không còn — luật của loại báo lỗi riêng
   /* BAOPH-0 (rà #2233 vòng 2 P2 (2)): người được giao Xử lý vi phạm đợt này sửa / rút / Hoàn tác rút đề xuất mình gửi. */
   if (!duyetYThuc(p, { studentId: m.student_id }) && !canManageDiscipline(p, m.student_id) && !lamXuLyDuocGiao(p, m)) {
-    throw forbidden('Bạn không còn phụ trách lớp của em — không sửa hoặc rút được yêu cầu này. Head chi nhánh xử lý yêu cầu trong Chờ duyệt.');
+    throw forbidden('Bạn không còn phụ trách lớp của HV — không sửa hoặc rút được yêu cầu này. Head chi nhánh xử lý yêu cầu trong Chờ duyệt.');
   }
 }
 

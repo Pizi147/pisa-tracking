@@ -24,7 +24,6 @@ export async function runPrQtv2HanTests(t: { check: any; assert: any; assertThro
     assert(d.soNgayHanXacNhan({ sosLevel: 3 }) === 3 && d.soNgayHanXacNhan({ sosLevel: 1 }) === 5 && d.soNgayHanXacNhan({ sosLevel: 3, thuong: true }) === 5, 'xác nhận 5 / 3');
     assert(d.hanDuyetNgay() === 5 && d.hanBanGiao('2026-09-14').gvcn === d.hanTheoNgay('2026-09-14', 7), 'duyệt 5, bàn giao 7');
     assert(d.hanKyGhiKetQua('2026-09-17') === '2026-09-29', 'ghi KQ PA kỳ 1 hạn 29/09');
-    assert(d.hanXetLai({ ma: 'a', tuanBatDau: '2026-09-14', moc: '2026-09-14' }) === '2026-09-27', 'xét lại CN tuần 2');
     assert(!('meeting_cx' in d.HAN_MAC_DINH_GOC) && d.MA_HAN.length === 17, 'Meeting CX / GĐCN phải ở Case & SOS (một hạn một chỗ sửa)');
   }));
 

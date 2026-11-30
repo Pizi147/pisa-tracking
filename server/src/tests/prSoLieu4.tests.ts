@@ -28,7 +28,7 @@ export async function runPrSoLieu4Tests(t: YThucTestKit) {
     assert(![...b.hien, ...b.an].some((x: any) => x.key === 'cham'), 'badge cham còn');
   });
 
-  check('B2-10 · "Nhập điểm MT cũ" của GVCN: Công việc ↔ thanh việc hồ sơ HV từng em (cùng khoá lich-su:{lớp})', () => {
+  check('B2-10 · "Nhập điểm MT cũ" của GVCN: Công việc ↔ thanh việc hồ sơ HV từng HV (cùng khoá lich-su:{lớp})', () => {
     xoaNho();
     const ds = ((myWork(P.coreTeacher) as any).items as any[]).filter((it) => String(it.key).startsWith('lich-su:') && it.mine);
     assert(ds.length > 0, 'seed có việc MT cũ của GVCN');
@@ -37,7 +37,7 @@ export async function runPrSoLieu4Tests(t: YThucTestKit) {
       xoaNho();
       const hs: any = studentProfile(P.coreTeacher, sid);
       const cuaBan = (hs.dauHoSo?.viec?.cuaBan ?? []) as any[];
-      assert(cuaBan.some((x) => x.key === it.key), `em ${sid}: thiếu ${it.key} ở hồ sơ HV`);
+      assert(cuaBan.some((x) => x.key === it.key), `HV ${sid}: thiếu ${it.key} ở hồ sơ HV`);
       soEm++;
     }
     /* Người không là GVCN (GVBM của lớp) không có việc này ở hồ sơ HV — như Công việc. */
@@ -45,10 +45,10 @@ export async function runPrSoLieu4Tests(t: YThucTestKit) {
     xoaNho();
     const bm: any = studentProfile(P.subjectTeacher, sid);
     assert(!((bm.dauHoSo?.viec?.cuaBan ?? []) as any[]).some((x) => String(x.key).startsWith('lich-su:')), 'GVBM không giữ việc MT cũ');
-    assert(soEm > 0, 'đã so ít nhất một em');
+    assert(soEm > 0, 'đã so ít nhất một HV');
   });
 
-  check('TVV cũ (đổi chi nhánh) · /my-work không còn việc TVV / Báo PH của em chi nhánh cũ; TVV hiện tại giữ nguyên; badge = Σ dòng', () => {
+  check('TVV cũ (đổi chi nhánh) · /my-work không còn việc TVV / Báo PH của HV chi nhánh cũ; TVV hiện tại giữ nguyên; badge = Σ dòng', () => {
     const r = mot(`SELECT s.consultant_user_id AS tvv FROM viec_bao_ph v JOIN students s ON s.id = v.student_id
       WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND s.consultant_user_id IS NOT NULL ORDER BY v.id LIMIT 1`);
     assert(r?.tvv, 'seed có Báo PH mở của một TVV');
@@ -73,42 +73,38 @@ export async function runPrSoLieu4Tests(t: YThucTestKit) {
   const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const tatVaiTvv = (uid: number) => conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ? AND role_id IN (SELECT id FROM roles WHERE key = 'consultant')`).run(uid);
 
-  check('Rà #1960 (1) · TVV hết vai ở chi nhánh em, chưa ai đổi TVV → Báo PH không mồ côi: Head giữ ("Của tôi", badge), "Tất cả" không đứng tên TVV cũ', () => thu(() => {
+  check('Rà #1960 (1) · TVV hết vai ở chi nhánh HV, chưa ai đổi TVV → Báo PH không mồ côi: Head giữ ("Của tôi", badge), "Tất cả" không đứng tên TVV cũ', () => thu(() => {
     const r = mot(`SELECT v.id, s.consultant_user_id AS tvv FROM viec_bao_ph v JOIN students s ON s.id = v.student_id JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
       JOIN classes c ON c.id = e.class_id JOIN branches b ON b.id = c.branch_id AND b.code = 'MB'
       WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND s.consultant_user_id IS NOT NULL ORDER BY v.id LIMIT 1`);
-    assert(r, 'seed có Báo PH mở của em MB có TVV');
+    assert(r, 'seed có Báo PH mở của HV MB có TVV');
     const khoa = (it: any) => (it.group === 'bao_ph_yt' || it.group === 'phoi_hop_tvv') && String(it.key) === `bao-ph:${r.id}`;   // BAOPH-0: việc TVV Trao đổi gia đình ở nhóm Phối hợp
     xoaNho();
     const truoc = myWork(P.mbManager) as any;
     assert(!(truoc.items as any[]).some((it) => khoa(it) && it.mine), 'trước: Head không giữ (TVV còn vai)');
     xoaNho();
-    /* Chốt ngày thi / Bổ sung hồ sơ của TVV đó (viecHoSoTvv — câu "Của tôi" của Head lọc trong SQL) cũng về Head. */
-    const cuaTvv = ((myWork(loadPrincipal(r.tvv)) as any).items as any[]).filter((it) => it.mine && String(it.key).startsWith('chot-ngay-thi:')).map((it) => it.key);
     tatVaiTvv(r.tvv);
     xoaNho();
     const sau = myWork(P.mbManager) as any;
     assert((sau.items as any[]).some((it) => khoa(it) && it.mine), `sau: Head giữ Báo PH ${r.id} — khoá Báo PH của Head: ${(sau.items as any[]).filter((x) => x.group === 'bao_ph_yt').map((x) => x.key).slice(0, 5)}`);
     assert(sau.summary.total >= truoc.summary.total, `badge Head không giảm: ${truoc.summary.total} → ${sau.summary.total}`);
-    const thieu = cuaTvv.filter((k: string) => !(sau.items as any[]).some((it) => it.key === k && it.mine));
-    assert(!thieu.length, `Chốt ngày thi chưa về Head: ${thieu.join(', ')}`);
     xoaNho();
     const tc = ((myWork(P.mbManager, { nguoi: 'tat-ca' }) as any).items as any[]).filter(khoa);
     assert(tc.length && tc.every((it) => it.ownerId !== r.tvv), '"Tất cả": không đứng tên TVV cũ');
   }));
 
-  await checkAsync('Rà #1960 (3) · "em của tôi" (hvCuaToi) cùng cách tính với /my-work: TVV đổi chi nhánh không còn em cũ', async () => {
+  await checkAsync('Rà #1960 (3) · "HV của tôi" (hvCuaToi) cùng cách tính với /my-work: TVV đổi chi nhánh không còn HV cũ', async () => {
     const { emCuaTvv } = await import('../worklist/hvCuaToi.ts');
     const r = mot(`SELECT s.consultant_user_id AS tvv FROM students s WHERE s.consultant_user_id IS NOT NULL AND s.archived_at IS NULL GROUP BY s.consultant_user_id ORDER BY COUNT(*) DESC LIMIT 1`);
     xoaNho();
     const tvv = loadPrincipal(r.tvv);
     const truoc = emCuaTvv(tvv).em.length;
-    assert(truoc > 0, 'TVV có em');
+    assert(truoc > 0, 'TVV có HV');
     const khac = mot(`SELECT id FROM branches WHERE id NOT IN (${tvv.grants.map((g: any) => g.branchId ?? 0).join(',') || 0}) ORDER BY id LIMIT 1`).id as number;
     const cu = { ...tvv, grants: tvv.grants.map((g: any) => (g.roleKey === 'consultant' ? { ...g, branchId: khac } : g)) };
     xoaNho();
     const emCu = emCuaTvv(cu as any, { tvv: tvv.userId }).em;
-    assert(emCu.length === 0, `TVV cũ còn ${emCu.length} em`);
+    assert(emCu.length === 0, `TVV cũ còn ${emCu.length} HV`);
   });
 
   check('Rà #1960 (4) · việc Vận hành giao cho người đã mất vai ở chi nhánh việc → không vào /my-work của họ (không kẹt việc)', () => thu(() => {

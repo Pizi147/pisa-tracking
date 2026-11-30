@@ -10,6 +10,8 @@ import { NoiTren } from '../../ui/NoiTren.tsx';
 import { CHIP_NGUOI, NUT_X_CHIP } from '../../ui/Nhan.tsx';
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import { useToast } from '../../ui/Toast.tsx';
+import { NutChon } from '../../ui/ui.tsx';
+import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
 import { ROLE_LABEL, locNguoiChon, shortDate, type NguoiChon } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -24,7 +26,7 @@ import type { Tuyen } from '../yThuc/kieu.ts';
 /* BAOPH-0 / TUYEN-1 (N72 ⑥): + Xử lý vi phạm (`xu_ly`, id = em) · Đã thực hiện (`da_thuc_hien`, id = lần xử lý). */
 export type LoaiGiao = 'bao_ph' | 'phoi_hop' | 'tinh_hinh' | 'meeting' | 'tra_lai' | 'xu_ly' | 'da_thuc_hien' | 'nhan_tin' | LoaiKhung;
 /** LPB-1 (N73 ⑤): việc có khung — cùng danh sách máy chủ (`khungViec.ts` `LOAI_KHUNG`). */
-export type LoaiKhung = 'chot_ngay_thi' | 'buoc_tiep' | 'thi_that' | 'bo_sung_ho_so' | 'ban_giao' | 'ban_giao_mon' | 'ban_giao_gv' | 'chot_lo_trinh' | 'xet_lai' | 'xep_lich_mt';
+export type LoaiKhung = 'buoc_tiep' | 'thi_that' | 'bo_sung_ho_so' | 'ban_giao' | 'ban_giao_mon' | 'ban_giao_gv' | 'chot_lo_trinh' | 'xep_lich_mt';
 type Nguoi = { id: number; ten: string | null };
 export type KhoiGv = {
   /** `van_hanh` (VH-2): việc Vận hành — thao tác đi `/mgmt-tasks` qua `thaoTac`, không qua `/giao-viec`. */
@@ -36,6 +38,7 @@ export type KhoiGv = {
   theoDoi: (Nguoi & { nguon: string; vai: string | null })[]; toiTheoDoi: boolean; coTheDoiNguoi: boolean; coTheSuaTheoDoi: boolean; hoanTacDuoc: boolean;
   /** GV-3 (N62): Mô tả tuỳ chọn — `noiDung` gửi lại làm `moTaCu` khi sửa (so-và-đổi); người theo dõi chỉ đọc (`coTheSuaMoTa` của máy chủ). */
   moTa: { noiDung: string; suaBoi: string | null; suaLuc: string } | null; coTheSuaMoTa: boolean;
+  /** KHAN (N84): cờ Khẩn cấp · người xem bật / tắt được (máy chủ: người giao · Head / Quản trị / CX / GĐCN). */ khan?: boolean; coTheKhan?: boolean;
   lichSu: { truong: string; cu: string | null; moi: string | null; cuTen: string | null; moiTen: string | null; nguoi: string | null; luc: string }[];
   /** BAOPH-0 (N72 ⑥): việc con (N59) gắn việc này — Vận hành không có (việc con ở `subtasks`). */
   viecCon?: { id: number; ten: string; nguoi: string | null; han: string | null; tienDo: string }[];
@@ -43,7 +46,8 @@ export type KhoiGv = {
   /** TUYEN-0: tuyến đi cùng khối (Tình hình · Xử lý vi phạm · Đã thực hiện). */
   tuyen?: Tuyen | null;
   meeting?: { phan: 'xep_lich' | 'ket_qua'; ten: string; phoiHopId: number; trangThai: 'mo' | 'xong' | 'bo'; ngayGio: string | null; ketQua: string | null;
-    xongBoi: string | null; xongLuc: string | null; nhapHoBoi: string | null; coTheLam: boolean };
+    xongBoi: string | null; xongLuc: string | null; nhapHoBoi: string | null; coTheLam: boolean;
+    /** PTA 30/11: họp đã huỷ · được Huỷ họp / Khôi phục họp (máy chủ `huyHop` / `khoiPhucHop`). */ huy?: { lyDo: string | null; nguoi: string | null; luc: string } | null; coTheHuy?: boolean; coTheKhoiPhuc?: boolean };
 };
 export const duongGiaoViec = (loai: KhoiGv['loai'], id: number) => `/giao-viec/${loai}/${id}`;
 
@@ -57,6 +61,8 @@ export type ThaoTacKhoi = {
   suaHan: (g: KhoiGv, han: string | null) => Promise<KhoiGv>;
   themTheoDoi: (g: KhoiGv, ids: number[]) => Promise<KhoiGv>;
   boTheoDoi: (g: KhoiGv, userId: number) => Promise<KhoiGv>;
+  /** KHAN (N84): bật / tắt Khẩn cấp — `khanCu` = ngược lại (409 khi người khác vừa đổi). Không truyền → đường chung. */
+  datKhan?: (g: KhoiGv, bat: boolean) => Promise<KhoiGv>;
   /** Chữ khi chưa có người phụ trách (mặc định "Head chi nhánh" — người theo luật). */ trong?: string;
   /** Loại việc không có người phụ trách theo luật → hộp Đổi người không có "Về mặc định". */ khongMacDinh?: boolean;
 };
@@ -66,6 +72,7 @@ const thaoTacChung: ThaoTacKhoi = {
   suaHan: (g, han) => api.post<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/han`, { han, hanCu: g.loai === 'tinh_hinh' ? g.han : g.hanChon }),
   themTheoDoi: async (g, ids) => { const r = await api.post<KhoiGv | { ok: true }>(`${duongGiaoViec(g.loai, g.id)}/theo-doi`, { userIds: ids }); return r && 'loai' in r ? r : g; },   // tự thêm lại, không còn quyền xem
   boTheoDoi: async (g, userId) => { const r = await api.del<KhoiGv | { ok: true }>(`${duongGiaoViec(g.loai, g.id)}/theo-doi/${userId}`); return r && 'loai' in r ? r : g; },
+  datKhan: (g, bat) => api.post<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/khan`, { khan: bat, khanCu: !bat }),
 };
 /**
  * Sau mọi thao tác giao việc: danh sách việc + tab Đang theo dõi + hồ sơ HV đọc lại. R3-T5 (rà 24/11): biết em (`sid`) → `/students` chỉ hồ sơ đúng em
@@ -149,6 +156,15 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
     toast.push('ok', t('Đã lưu hạn'));
     daDoi(moi);
   };
+  /* KHAN (N84): bật / tắt tại chỗ, Hoàn tác ngắn (toast) như bỏ theo dõi — Hoàn tác = đổi ngược lại một lần. */
+  const [dangKhan, setDangKhan] = useState(false);
+  const doiKhan = async (bat: boolean, choHoanTac = true) => {
+    setDangKhan(true); setLoi(null);
+    try {
+      daDoi(await (thaoTac.datKhan ?? thaoTacChung.datKhan!)(g, bat));
+      if (choHoanTac) toast.hoanTac(bat ? t('Đã bật Khẩn cấp') : t('Đã tắt Khẩn cấp'), () => void doiKhan(!bat, false), { key: `khan:${g.loai}:${g.id}` });
+    } catch (e: any) { setLoi(loiCua(e)); if (loiCua(e).xungDot) reload(); } finally { setDangKhan(false); }
+  };
   const hoanTac = async () => {
     setVuaGiao(null);
     try { daGiao(await thaoTac.hoanTacNguoi(g)); toast.push('ok', t('Đã hoàn tác')); }
@@ -166,6 +182,12 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       )}
       <div role="group" aria-label={t('Phụ trách, hạn, theo dõi')} className={KHUNG_KHOI}
         style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
+        {/* KHAN (N84): chip bật / tắt (người giao · quản lý) — người nhận chỉ thấy dấu Khẩn cấp. */}
+        {!chiHan && (g.coTheKhan && g.mo
+          ? <span className="max-sm:basis-full max-sm:py-1"><NutChon nho chon={!!g.khan} dau="" disabled={dangKhan} onClick={() => void doiKhan(!g.khan)}
+              title={g.khan ? t('Tắt Khẩn cấp') : t('Bật Khẩn cấp')}><span className={g.khan ? 'text-bad' : 'text-faint'}><IconKhan /></span>{t('Khẩn cấp')}</NutChon></span>
+          /* Việc tay: dấu đã ở đầu panel (`NganViecVanHanh`) — không lặp. */
+          : g.khan && g.loai !== 'van_hanh' ? <span className="max-sm:basis-full max-sm:py-1"><DauKhan chu /></span> : null)}
         {/* TUYEN-1 (chủ SP 26/11, C7 — mockup v27 `.o-bam`): tên người phụ trách nằm trong Ô BẤM — bấm thẳng là đổi (không nút "Đổi" riêng); không quyền → chữ trơn. */}
         {!chiHan && <Cum nhan={t('Phụ trách')}>
           {g.coTheDoiNguoi && !anDoi
@@ -292,7 +314,7 @@ function DaiVuaGiao({ chu, het, onHet, onHoanTac }: { chu: string; het: number; 
  * ở chi nhánh của việc (`/ref/nguoi`, có LIMIT). Không request khi chỉ mở hộp ngoài lần tìm đầu (ô `ChonNguoi` trễ 250 ms).
  */
 /** LPB-1 (rà PTA #2280): ô ĐỔI NGƯỜI chỉ liệt kê người nhận được — cùng luật máy chủ (`khungNhanDuoc`): Chốt / Xét lại → quyền chốt; Xếp lịch MT → xếp lịch; việc TVV / Bàn giao → không BPXL. */
-const QUYEN_NHAN: Record<string, string> = { nhan_tin: 'nhan_tin', chot_lo_trinh: 'chot', xet_lai: 'chot', xep_lich_mt: 'xep_lich', chot_ngay_thi: 'khong_bpxl', buoc_tiep: 'khong_bpxl', thi_that: 'khong_bpxl',
+const QUYEN_NHAN: Record<string, string> = { nhan_tin: 'nhan_tin', chot_lo_trinh: 'chot', xep_lich_mt: 'xep_lich', buoc_tiep: 'khong_bpxl', thi_that: 'khong_bpxl',
   bo_sung_ho_so: 'khong_bpxl', ban_giao: 'khong_bpxl', ban_giao_mon: 'khong_bpxl', ban_giao_gv: 'khong_bpxl' };
 function nguonNguoi(g: KhoiGv[], tenCn: () => ReadonlyMap<string, string>, bo: ReadonlySet<number> = new Set(), quyen: string | null = null): (q: string) => Promise<NguoiTrongDs[]> {
   const lq = new Map<number, NguoiTrongDs>();
@@ -533,7 +555,7 @@ export function DaiChiXem({ g, onBo }: { g: KhoiGv; onBo: () => void }) {
       <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 shrink-0 fill-none stroke-current" strokeWidth={1.5}><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" /><circle cx="8" cy="8" r="2" /></svg>
       {/* N63 ⑨ (B1-06): TVV của em vẫn ghi Báo PH sau khi việc giao người khác (quyền vai) — không nói "chỉ xem". */}
       <span className="min-w-0 flex-1">{g.loai === 'bao_ph' && g.theoDoi.some((x) => x.id === session?.user?.id && x.vai === 'tvv')
-        ? t('Bạn đang theo dõi · TVV của em vẫn ghi Báo PH được') : t('Bạn đang theo dõi · chỉ xem')}</span>
+        ? t('Bạn đang theo dõi · TVV của HV vẫn ghi Báo PH được') : t('Bạn đang theo dõi · chỉ xem')}</span>
       {g.toiTheoDoi && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={dang} onClick={() => void bo()}>{t('Bỏ theo dõi')}</button>}
     </div>
   );
@@ -549,6 +571,7 @@ export function dongLichSuGiao(g: KhoiGv | null | undefined, hn: string, ten?: s
     if (l.truong === 'phu_trach') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Đổi người phụ trách')}`, phu: [`${l.cuTen ?? md} → ${l.moiTen ?? md}`] };
     if (l.truong === 'theo_doi') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.moi ? t('Thêm theo dõi') : t('Bỏ theo dõi')}`, phu: [(l.moiTen ?? l.cuTen) ?? ''] };
     if (l.truong === 'han') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Sửa hạn')}`, phu: [`${ngay(l.cu)} → ${ngay(l.moi)}`] };
+    if (l.truong === 'khan') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.moi === '1' ? t('Bật Khẩn cấp') : t('Tắt Khẩn cấp')}`, phu: [] };   // KHAN (N84)
     /* TL-2: hạn do máy tính lại khi GV gửi lại / trả lời (`mac_dinh` 2) — người = GV thao tác. */
     if (l.truong === 'han_tinh_lai') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Hạn tính lại sau khi GV gửi lại')}`, phu: [`${ngay(l.cu)} → ${ngay(l.moi)}`] };
     /* GV-3 (N62): mô tả — dòng phụ là chữ mới (cắt 160 ký tự); bỏ mô tả → chữ cũ. */
@@ -556,6 +579,10 @@ export function dongLichSuGiao(g: KhoiGv | null | undefined, hn: string, ten?: s
       const chu = (l.moi ?? l.cu ?? '').replace(/\s+/g, ' ');
       return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${!l.cu ? t('Thêm mô tả việc') : l.moi ? t('Sửa mô tả việc') : t('Bỏ mô tả việc')}`, phu: [chu.length > 160 ? `${chu.slice(0, 160)}…` : chu] };
     }
+    /* PTA 30/11: Huỷ họp (lý do) · Khôi phục họp · Báo lại PH theo lịch họp mới (+ Hoàn tác). */
+    if (l.truong === 'huy_hop') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Huỷ họp')}`, phu: l.moi ? [l.moi] : [] };
+    if (l.truong === 'khoi_phuc_hop') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Khôi phục họp')}`, phu: [] };
+    if (l.truong === 'bao_lai' || l.truong === 'bao_lai_hoan_tac') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'bao_lai' ? t('Báo lại PH') : t('Hoàn tác báo lại PH')}`, phu: l.moi ? [l.moi] : [] };
     /* N67: Xếp lịch họp tự xong / về như trước theo Kết quả meeting. */
     if (l.truong === 'tu_xong' || l.truong === 'tu_mo_lai') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'tu_xong' ? t('Tự xong theo Kết quả') : t('Mở lại theo Kết quả')}`, phu: [] };
     const kq = (() => { try { const x = JSON.parse(l.moi ?? 'null'); return x ? [x.ngayGio ? t('họp {ngay}', { ngay: lucVn(x.ngayGio.replace(' ', 'T')) }) : null, x.ketQua].filter(Boolean) as string[] : []; } catch { return []; } })();

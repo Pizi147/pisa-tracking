@@ -32,9 +32,9 @@ export const lamMoiYThuc = (pham: PhamViYThuc = null) => lamMoiYThucTheo(['/viol
 
 /**
  * S5 (chỗ 2): đường của MỘT lớp có thể đọc Ý thức — mọi `GET /classes/:id/…` TRỪ phần điểm / người dạy (`diem-theo-luot`, `cham`, `chu-da-ghi`,
- * `ky-vong`, `teachers`: không đọc bảng Ý thức). `xet-lai` đọc trạng thái Ý thức (`trangThaiYThuc`) — giữ. Đường lớp mới đọc Ý thức → thêm vào đây.
+ * `ky-vong`, `teachers`: không đọc bảng Ý thức). Đường lớp mới đọc Ý thức → thêm vào đây.
  */
-const LOP_DOC_Y_THUC = ['roster', 'overview', 'ho-so', 'y-thuc', 'violations', 'xet-lai', 'phoi-hop-sos', 'viec-theo-em', 'bao-cao-ph', 'issue-board',
+const LOP_DOC_Y_THUC = ['roster', 'overview', 'ho-so', 'y-thuc', 'violations', 'phoi-hop-sos', 'viec-theo-em', 'bao-cao-ph', 'issue-board',
   'danh-gia-dau-ra', 'can-ho-tro', 'phan-tich-lop', 'ket-qua-dau-ra', 'gop-y', 'progress', 'tong-ket', 'transition', 'xoa-ket-thuc', 'sua-ca-lop'] as const;
 /** Ý thức đổi ở đâu: `classId` = một lớp; `studentIds` = các em. Thiếu (lô nhiều lớp, không rõ lớp) → làm mới rộng như cũ. */
 export type PhamViYThuc = { classId?: number | null; studentIds?: readonly (number | null | undefined)[] } | null;
@@ -95,6 +95,14 @@ export type Tuyen = {
   buoc: BuocTuyen[]; xong: number; tong: number; soDang: number; ketThuc: boolean;
   /** Tên một Head chi nhánh em (`headCua`, N74) — tuyến "đang chờ xử lý". */ head?: string | null;
   /** TUYEN-3 (mockup v27 T9): "Lần trước: {bậc} · {ngày} · đã báo PH {ngày}" — tuyến Vi phạm, người xem được Ý thức em. */ lanTruoc?: string;
+  /** N91: việc chính "SOS · {HV}" của tuyến Phối hợp SOS (chỉ đường đọc một tuyến). */ cha?: ChaSos | null;
+};
+/** N91 (máy chủ `yThuc/sosCha.ts`). */
+export type ChaSos = {
+  attemptId: number; studentId: number; ten: string; phuTrach: { id: number; ten: string | null } | null;
+  han: string | null; hanMacDinh: string | null; hanChon: string | null; trangThai: 'mo' | 'xong' | 'tu_xong'; xongLuc: string | null; xongBoi: string | null;
+  moTa: string | null; moTaTuDong: boolean; conMo: number; coTheSua: boolean;
+  lichSu: { truong: string; cu: string | null; moi: string | null; nguoi: string | null; luc: string }[];
 };
 
 /** TUYEN-0 `tomTat` — chuỗi chấm một tuyến (bảng nhiều em, hồ sơ). */

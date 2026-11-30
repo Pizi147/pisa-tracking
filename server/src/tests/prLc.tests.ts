@@ -96,7 +96,7 @@ export async function runPrLcTests(t: YThucTestKit) {
   };
 
   // ------------------------------------------------------------------ (a) Lên FT chỉ quyết ở Chuyển tiếp → vẫn có MT0 + LTT (L1)
-  check('LC-a · QL ra lệnh Lên FT cho em chưa có Lộ trình tiếp theo → MT0 chờ ở tuần Final + LTT hướng Lên FT', () => {
+  check('LC-a · QL ra lệnh Lên FT cho HV chưa có Lộ trình tiếp theo → MT0 chờ ở tuần Final + LTT hướng Lên FT', () => {
     const l = taoLop(1);
     const sid = l.sids[0];
     raDu(l.classId, [{ studentId: sid, huong: 'fast_track', toClassId: FT, mucTieu: 6 }]);
@@ -115,7 +115,7 @@ export async function runPrLcTests(t: YThucTestKit) {
     conn.prepare(`UPDATE learning_cycles SET target_score = NULL, khong_cam_ket = 1 WHERE student_id = ? AND status = 'active'`).run(kck);
     conn.prepare(`UPDATE learning_cycles SET target_score = NULL, khong_cam_ket = 0 WHERE student_id = ? AND status = 'active'`).run(trong);
     const r = ra(l.classId, l.sids.map((sid) => ({ studentId: sid, huong: 'fast_track', toClassId: FT })));
-    assert(!r.failed.some((f: any) => f.studentId === co6 || f.studentId === kck), `em có Target khoá không lỗi: ${JSON.stringify(r.failed)}`);
+    assert(!r.failed.some((f: any) => f.studentId === co6 || f.studentId === kck), `HV có Target khoá không lỗi: ${JSON.stringify(r.failed)}`);
     assert(lenhCua(co6)?.muc_tieu === 6 && !lenhCua(co6)?.khong_cam_ket, `khoá 6.0: ${JSON.stringify(lenhCua(co6))}`);
     assert(lenhCua(kck)?.khong_cam_ket === 1 && lenhCua(kck)?.muc_tieu == null, `khoá KCK: ${JSON.stringify(lenhCua(kck))}`);
     const f = r.failed.find((x: any) => x.studentId === trong);
@@ -232,7 +232,7 @@ export async function runPrLcTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ (h) một việc QL mỗi lớp mỗi lúc (T3)
   /* PR-LCb (đảo): hai việc gộp thành MỘT "Chốt lộ trình" — vẫn một việc QL mỗi lớp mỗi lúc. */
-  check('LC-h · tuần Final, em chưa quyết: Công việc QL có đúng MỘT việc "Chốt lộ trình" cùng lớp, KHÔNG có "Chuyển tiếp lớp"', () => {
+  check('LC-h · tuần Final, HV chưa quyết: Công việc QL có đúng MỘT việc "Chốt lộ trình" cùng lớp, KHÔNG có "Chuyển tiếp lớp"', () => {
     const l = taoLop(2);
     const items = mywork.myWork(QL, { branchId: MB }).groups.flatMap((g: any) => g.items).filter((i: any) => i.classId === l.classId);
     assert(items.filter((i: any) => i.group === 'chot_len_ft').length === 1, `một Chốt lộ trình: ${items.map((i: any) => i.group).join()}`);
@@ -240,7 +240,7 @@ export async function runPrLcTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ (i) số câu SQL ra lệnh không tăng theo số em
-  check('LC-i · ra lệnh Lên lớp + Lên FT (Target từ khoá) 3 em và 30 em: cùng số câu SQL, không dòng lỗi', () => {
+  check('LC-i · ra lệnh Lên lớp + Lên FT (Target từ khoá) 3 HV và 30 HV: cùng số câu SQL, không dòng lỗi', () => {
     const it = taoLop(3);
     const nhieu = taoLop(30);
     const dongs = (l: { sids: number[] }, soFt: number) => l.sids.map((sid, i) => (i < soFt
@@ -248,7 +248,7 @@ export async function runPrLcTests(t: YThucTestKit) {
     let ra3: any, ra30: any;
     const a = demCau(() => { ra3 = ra(it.classId, dongs(it, 1)); });
     const b = demCau(() => { ra30 = ra(nhieu.classId, dongs(nhieu, 10)); });
-    assert(a === b, `3 em ${a} câu · 30 em ${b} câu`);
+    assert(a === b, `3 HV ${a} câu · 30 HV ${b} câu`);
     assert(!ra3.failed.length && !ra30.failed.length, `dòng lỗi: ${JSON.stringify([...ra3.failed, ...ra30.failed].slice(0, 3))}`);
   });
 
@@ -267,14 +267,14 @@ export async function runPrLcTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ (k) QL đã quyết → không đổi Hướng ở LTT (QM2, R2)
-  check('LC-k · em có lệnh chờ: đổi Hướng ở LTT (một em / cả lớp) → 409, không lưu dòng nào; cùng Hướng + ghi chú được; đổi Target Lên FT (GVCN, QL) → 409; QL sửa lệnh → LTT theo', () => {
+  check('LC-k · HV có lệnh chờ: đổi Hướng ở LTT (một HV / cả lớp) → 409, không lưu dòng nào; cùng Hướng + ghi chú được; đổi Target Lên FT (GVCN, QL) → 409; QL sửa lệnh → LTT theo', () => {
     const l = taoLop(2);
     const [sid, ban] = l.sids;
     const gvcn = gvcnCua(l.classId, 5);
     raDu(l.classId, [{ studentId: sid, huong: 'len_lop', toClassId: BE }]);
     /* OV-3b: GVCN thôi ghi Hướng → 403 trước mọi luật khác; luật 409 kiểm bằng Quản lý. */
     const e1 = loi(() => loTrinh.ghiLoTrinhTiep(gvcn, sid, { huong: 'hoc_lai' }));
-    assert(e1?.status === 403, `GVCN một em → 403: ${e1?.status ?? 'không ném'} ${e1?.message ?? ''}`);
+    assert(e1?.status === 403, `GVCN một HV → 403: ${e1?.status ?? 'không ném'} ${e1?.message ?? ''}`);
     const e2 = loi(() => loTrinh.ghiLoTrinhTiepCaLop(QL, l.classId, { items: [{ studentId: ban, huong: 'len_lop' }, { studentId: sid, huong: 'hoc_lai' }] }));
     assert(e2?.status === 409, `cả lớp → 409: ${e2?.status ?? 'không ném'} ${e2?.message ?? ''}`);
     assert(!ltt(ban, l.classId) && ltt(sid, l.classId)?.huong !== 'hoc_lai', 'cả lớp 409 → không lưu dòng nào');
@@ -345,7 +345,7 @@ export async function runPrLcTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ (o) Migrate: đủ các nhánh "lệch", hai lớp một lượt
-  check('LC-o · migrate prLc: chưa LTT (Lên lớp; Lên FT → MT0), Lên FT chỉ lệch Target, Lên FT KCK (chưa LTT → Target trống; LTT có số → giữ, không chọn), em đã khớp không đụng; hai lớp, hai người ra lệnh một lượt; lần hai không đổi gì', () => {
+  check('LC-o · migrate prLc: chưa LTT (Lên lớp; Lên FT → MT0), Lên FT chỉ lệch Target, Lên FT KCK (chưa LTT → Target trống; LTT có số → giữ, không chọn), HV đã khớp không đụng; hai lớp, hai người ra lệnh một lượt; lần hai không đổi gì', () => {
     const a = taoLop(4);
     const b = taoLop(2);
     const [lenLop, lenFt, lechTarget, khop] = a.sids;
@@ -363,7 +363,7 @@ export async function runPrLcTests(t: YThucTestKit) {
     tho.run(lechTarget, a.classId, FT, 'fast_track', THU_HAI, 6.5, 0, QL.userId, TODAY, luc);
     tho.run(kck, b.classId, FT, 'fast_track', THU_HAI, null, 1, P.admin.userId, TODAY, luc);
     tho.run(kckSo, b.classId, FT, 'fast_track', THU_HAI, null, 1, P.admin.userId, TODAY, luc);
-    assert(!ltt(lenLop, a.classId) && !ltt(lenFt, a.classId) && !mt0Cua(lenFt).length, 'tiền đề: hai em chưa có LTT, chưa MT0');
+    assert(!ltt(lenLop, a.classId) && !ltt(lenFt, a.classId) && !mt0Cua(lenFt).length, 'tiền đề: hai HV chưa có LTT, chưa MT0');
     /** Ảnh một em: số Hành trình next_step, số nhật ký LTT, số MT0, giờ sửa LTT. */
     const anh = (sid: number) => JSON.stringify([
       get(`SELECT COUNT(*) AS n FROM journey_events WHERE student_id = ? AND event_type = 'next_step'`, sid).n,
@@ -377,7 +377,7 @@ export async function runPrLcTests(t: YThucTestKit) {
 
     const a1: string[] = [];
     migrate.migratePrLc(conn, a1);
-    assert(a1.length === 1 && a1[0].includes('theo 4 quyết định'), `đúng 4 lệnh lệch (em khớp không chọn): ${a1.join(' | ')}`);
+    assert(a1.length === 1 && a1[0].includes('theo 4 quyết định'), `đúng 4 lệnh lệch (HV khớp không chọn): ${a1.join(' | ')}`);
     const t0 = ltt(lenLop, a.classId);
     assert(t0?.huong === 'len_lop' && t0.lop_du_kien_id === BE, `chưa LTT → Lên lớp: ${JSON.stringify({ h: t0?.huong, lop: t0?.lop_du_kien_id })}`);
     assert(hanhTrinh(lenLop)?.startsWith('Head quyết: ') && !hanhTrinh(lenLop)!.includes('(GVCN:'), `Hành trình "QL quyết" không "(GVCN: …)": ${hanhTrinh(lenLop)}`);
@@ -393,7 +393,7 @@ export async function runPrLcTests(t: YThucTestKit) {
     assert(t3?.huong === 'fast_track' && t3.muc_tieu == null, `KCK → LTT Target trống: ${JSON.stringify({ h: t3?.huong, mt: t3?.muc_tieu })}`);
     assert(get(`SELECT actor_user_id AS u FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? AND action = 'student.next_step' ORDER BY id DESC LIMIT 1`, kck).u === P.admin.userId,
       'nhật ký ghi đúng người ra lệnh lớp b');
-    assert(anh(khop) === khop0, `em đã khớp không đụng: ${khop0} → ${anh(khop)}`);
+    assert(anh(khop) === khop0, `HV đã khớp không đụng: ${khop0} → ${anh(khop)}`);
     assert(anh(kckSo) === kckSo0 && ltt(kckSo, b.classId)?.muc_tieu === 6, `lệnh KCK, LTT 6 → không chọn, giữ 6 (I3): ${anh(kckSo)} · ${ltt(kckSo, b.classId)?.muc_tieu}`);
 
     const sau1 = tatCa();
@@ -432,7 +432,7 @@ export async function runPrLcTests(t: YThucTestKit) {
     conn.prepare('UPDATE classes SET final_week_override = 7 WHERE id = ?').run(l.classId);
     const sid = l.sids[0];
     const gvcn = gvcnCua(l.classId, 5);
-    const yc = lenh.guiDeXuatChuyenLop(gvcn, sid, { toClassId: FT, lyDo: 'Em đủ sức lên FT' });
+    const yc = lenh.guiDeXuatChuyenLop(gvcn, sid, { toClassId: FT, lyDo: 'HV đủ sức lên FT' });
     duyetYeuCau(QL, yc.id, { duLieu: { lopDichId: FT, tuan: THU_HAI } });   // không Target → Target khoá 6.0
     const lc = lenhCua(sid);
     assert(lc?.boi_canh === 'cuoi-khoa' && lc.huong === 'fast_track' && lc.lop_dich_id === FT, `lệnh: ${JSON.stringify(lc)}`);
@@ -445,7 +445,7 @@ export async function runPrLcTests(t: YThucTestKit) {
 
     const l5 = taoLop(1, 6, 5);
     const s5 = l5.sids[0];
-    const yc5 = lenh.guiDeXuatChuyenLop(gvcnCua(l5.classId, 6), s5, { toClassId: FT, lyDo: 'Em đủ sức lên FT' });
+    const yc5 = lenh.guiDeXuatChuyenLop(gvcnCua(l5.classId, 6), s5, { toClassId: FT, lyDo: 'HV đủ sức lên FT' });
     duyetYeuCau(QL, yc5.id, { duLieu: { lopDichId: FT, tuan: THU_HAI, mucTieu: 6 } });
     const l5c = lenhCua(s5);
     assert(l5c?.boi_canh === 'giua-khoa' && l5c.huong === 'fast_track', `tuần 5: ${JSON.stringify(l5c)}`);
@@ -459,8 +459,8 @@ export async function runPrLcTests(t: YThucTestKit) {
     const X = addDays(TODAY, 60);
     loTrinh.ghiLoTrinhTiep(QL, a, { huong: 'chua_quyet', ngayXemLai: xemLai });
     raDu(l.classId, [{ studentId: a, huong: 'len_lop', toClassId: BE }, { studentId: b, huong: 'bao_luu', ngayXemLai: X, lyDo: 'Gia đình đi xa' }]);
-    assert(ltt(a, l.classId)?.huong === 'len_lop' && ltt(a, l.classId)?.ngay_xem_lai === xemLai, `em a: ${JSON.stringify(ltt(a, l.classId))}`);
-    assert(ltt(b, l.classId)?.huong === 'bao_luu' && ltt(b, l.classId)?.ngay_xem_lai === X, `em b: ${JSON.stringify(ltt(b, l.classId))}`);
+    assert(ltt(a, l.classId)?.huong === 'len_lop' && ltt(a, l.classId)?.ngay_xem_lai === xemLai, `HV a: ${JSON.stringify(ltt(a, l.classId))}`);
+    assert(ltt(b, l.classId)?.huong === 'bao_luu' && ltt(b, l.classId)?.ngay_xem_lai === X, `HV b: ${JSON.stringify(ltt(b, l.classId))}`);
     const id = lenhCua(b).id as number;
     lenh.huyNhieuLenh(QL, [id], 'Đổi ý');
     conn.prepare('UPDATE lo_trinh_tiep_theo SET ngay_xem_lai = NULL WHERE student_id = ? AND class_id = ?').run(b, l.classId);

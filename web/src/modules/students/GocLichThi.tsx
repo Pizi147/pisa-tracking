@@ -1,7 +1,7 @@
 import { useThamSoUrl } from '../../lib/quayLai.ts';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { api, invalidate } from '../../lib/api.ts';
+import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { NhanLich } from '../../ui/Nhan.tsx';
@@ -38,7 +38,7 @@ export function ChipLichThi({ l, them, haiDong }: { l: LichThi | null | undefine
   if (l.trangThai === 'da-thi') return <NhanLich loai="da-thi" haiDong={haiDong}>{t('Đã thi {ngay}', { ngay: shortDate(l.ngay, homNay) })}{sau}</NhanLich>;
   const moc = l.tuan ? tuanLich(l.tuan, homNay) : nhanThang(l.thang!);
   return l.trangThai === 'chua-chot-ngay'
-    ? <NhanLich loai="du-kien">{t('Chưa chốt · {moc}', { moc })}</NhanLich>
+    ? <NhanLich loai="du-kien">{t('Chưa chốt ngày thi · {moc}', { moc })}</NhanLich>
     : <NhanLich loai="du-kien">{nhanThangDuKien(l.thang!)}</NhanLich>;
 }
 
@@ -160,7 +160,7 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, onIds, ds, locTren,
     api.put<Partial<Hang>>(`/hoc-vien-lop/lich-thi/${r.cycleId}`, body)
       .then((kq) => {
         /* Làm mới các trang khác nhưng KHÔNG đường của chính góc này — tải lại làm em vừa dời tháng biến mất khỏi danh sách. */
-        invalidate('/hoc-vien-lop?'); invalidate('/hoc-vien-lop/theo-vai'); invalidate('/hoc-vien-lop/em'); invalidate('/students');
+        invalidate('/hoc-vien-lop?'); invalidate('/hoc-vien-lop/theo-vai'); invalidate('/hoc-vien-lop/em'); invalidate('/students'); invalidateGop('/my-work');   // PTA 30/11: có ngày thi → việc "Chốt ngày thi" hết
         const doi = !hoanTac && body.ketLuan === 'chuyen-thang' && body.thang && !thang.includes(body.thang) ? { sang: body.thang, truoc: r.lichThi.thang } : null;
         const huy = !hoanTac ? () => luu({ ...r, ...kq, luu: kq.luu ?? r.luu } as HangHien, bodyHoanTac(r, body), true) : undefined;
         /* Nhật ký vừa thêm dòng: số "Lịch sử · n" chưa biết → mở thì đọc đủ (một lần), không tải lại danh sách. */
@@ -278,7 +278,7 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, onIds, ds, locTren,
         <Card>
           <div className="lt-rong">
             {locThi && trongPham.length > 0
-              ? <><span className="lt-rong-t">{t('Không em nào “{loc}” trong {khoang}.', { loc: tenLoc ?? '', khoang })}</span>
+              ? <><span className="lt-rong-t">{t('Không HV nào “{loc}” trong {khoang}.', { loc: tenLoc ?? '', khoang })}</span>
                 <button type="button" className="btn btn-sm nut-nho" onClick={() => chonLoc(null)}>{t('Xem tất cả · {n}', { n: trongPham.length })}</button></>
               : <span className="lt-rong-t">{t('Không có HV có lịch thi trong {khoang}.', { khoang })}</span>}
           </div>

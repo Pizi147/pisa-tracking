@@ -52,7 +52,7 @@ export async function runPrSvBaiLopTests(t: any) {
     assert(bai.themBaiTrenLop(P.w1Teacher, sid, mau({ diem: 6.5 })).id, 'điểm lẻ 6.5 / 10 được');
   }));
 
-  check('SVBL-2 · kiểm dữ liệu: điểm > thang, âm, chữ; thang 0; tên > 120; tuần tương lai; kỹ năng ngoài lớp; em không học lớp → 400', () => thu(() => {
+  check('SVBL-2 · kiểm dữ liệu: điểm > thang, âm, chữ; thang 0; tên > 120; tuần tương lai; kỹ năng ngoài lớp; HV không học lớp → 400', () => thu(() => {
     const sid = em();
     const sai: [string, Record<string, unknown>, number?][] = [
       ['điểm > thang', { diem: 11 }], ['điểm âm', { diem: -1 }], ['điểm chữ', { diem: '7' }], ['thang 0', { thang: 0 }],
@@ -60,7 +60,7 @@ export async function runPrSvBaiLopTests(t: any) {
       ['tuần sai', { tuan: '14/09' }], ['kỹ năng W1', { skill: 'writing1' }], ['nhận xét 501', { nhanXet: 'x'.repeat(501) }], ['thiếu lớp', { classId: null }],
     ];
     for (const [ten, o] of sai) assert(maLoi(() => bai.themBaiTrenLop(P.mbManager, sid, mau(o))) === 400, `${ten} → 400`);
-    assert(maLoi(() => bai.themBaiTrenLop(P.mbManager, em(LOP_THUONG), mau())) === 400, 'em không học lớp → 400');
+    assert(maLoi(() => bai.themBaiTrenLop(P.mbManager, em(LOP_THUONG), mau())) === 400, 'HV không học lớp → 400');
     assert(!get('SELECT 1 AS c FROM bai_tren_lop WHERE student_id = ?', sid), 'không dòng nào lọt');
   }));
 
@@ -103,12 +103,12 @@ export async function runPrSvBaiLopTests(t: any) {
     assert(maLoi(() => lichSu(P.cpManager, { loai: 'bai-lop', id: sid })) === 403, 'lịch sử ngoài phạm vi → 403');
   }));
 
-  check('SVBL-5 · xoá học viên xoá bài trên lớp của em', () => thu(() => {
+  check('SVBL-5 · xoá học viên xoá bài trên lớp của HV', () => thu(() => {
     const sid = em();
     bai.themBaiTrenLop(P.mbManager, sid, mau());
     assert(xoaHV.BANG_CUA_HOC_VIEN.includes('bai_tren_lop'), 'có trong BANG_CUA_HOC_VIEN');
     for (const q of xoaHV.CAU_XOA_HOC_VIEN) if (!q.sql.startsWith('SELECT')) conn.prepare(q.sql).run(sid);
-    assert(!get('SELECT 1 AS c FROM bai_tren_lop WHERE student_id = ?', sid), 'dòng của em đã xoá');
+    assert(!get('SELECT 1 AS c FROM bai_tren_lop WHERE student_id = ?', sid), 'dòng của HV đã xoá');
   }));
   const { default: Database } = await import('libsql');
   check('SVBL-6 · migrate prSvBaiLop chạy lặp được: thiếu bảng thì tạo, lần hai không làm gì', () => {

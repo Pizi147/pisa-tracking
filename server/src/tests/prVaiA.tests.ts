@@ -168,7 +168,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
   });
 
   /* PR-LCb: `hv-chua-co-lenh-chuyen` đã bỏ — cùng ý (hai đường một tập, ra quyết định một em → −1) viết lại trên `lop-chua-chot-len-ft`. */
-  check('VAI-a (2b) · lop-chua-chot-len-ft: tập lớp = lớp của việc "Chốt lộ trình" myWork(QL); ra quyết định cho một em → count −1', () => {
+  check('VAI-a (2b) · lop-chua-chot-len-ft: tập lớp = lớp của việc "Chốt lộ trình" myWork(QL); ra quyết định cho một HV → count −1', () => {
     const cid = classId('MB FOU 12');
     const pr = schedule.classProgress(cid);
     const cu = conn.prepare('SELECT final_week_override, progress_week_override FROM classes WHERE id = ?').get(cid) as any;
@@ -184,13 +184,13 @@ export async function runPrVaiATests(t: YThucTestKit) {
         return viec.find((i) => i.classId === cid);
       };
       const v0 = hai();
-      assert(v0 && v0.count > 0, 'phải có em chưa có quyết định ở MB FOU 12');
+      assert(v0 && v0.count > 0, 'phải có HV chưa có quyết định ở MB FOU 12');
       const sid = (conn.prepare(`SELECT e.student_id id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active'
         AND s.status = 'active' AND s.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = e.student_id AND l.trang_thai = 'cho')
         AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.trang_thai = 'cho' AND y.loai = 'de_xuat_chuyen_lop' AND y.doi_tuong_id = e.student_id) LIMIT 1`).get(cid) as any).id;
       lenh = Number(conn.prepare(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, tao_luc)
         VALUES (?, ?, 'bao_luu', 'cuoi_khoa', ?, ?, ?, ?)`).run(sid, cid, t.addDays(week.mondayOf(TODAY), 7), P.mbManager.userId, TODAY, NOW).lastInsertRowid);
-      eq(hai()?.count ?? 0, v0.count - 1, 'ra quyết định cho một em → −1');
+      eq(hai()?.count ?? 0, v0.count - 1, 'ra quyết định cho một HV → −1');
       assert(!metricsSvc.metricSet(P.cpManager, 'lop-chua-chot-len-ft', {}).ids.includes(cid), 'phủ định: QL CP không thấy lớp MB');
     } finally {
       if (lenh) conn.prepare('DELETE FROM lenh_chuyen_lop WHERE id = ?').run(lenh);
@@ -207,7 +207,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
     for (const k of ['listening', 'reading', 'writing1', 'writing2', 'speaking']) conn.prepare('INSERT INTO assessment_scores (attempt_id, skill, band) VALUES (?,?,?)').run(a, k, band);
   };
 
-  check('VAI-a (2d) · hv-len-ft-chua-ky-vong (PR-KV): em BE có lệnh lên FT + MT0 đủ điểm → có; ghiKetLuanFt(Đạt) → ra; QL CP không thấy', () => {
+  check('VAI-a (2d) · hv-len-ft-chua-ky-vong (PR-KV): HV BE có lệnh lên FT + MT0 đủ điểm → có; ghiKetLuanFt(Đạt) → ra; QL CP không thấy', () => {
     const hv = taoHv('MB BE 04', null);
     try {
       const pr = week.ensurePeriod(week.mondayOf(TODAY)).id;
@@ -218,7 +218,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
       mt0Du(hv);
       const co = (who = P.mbManager) => metricsSvc.metricSet(who, 'hv-len-ft-chua-ky-vong', {}).ids.includes(hv.sid);
       assert(co(), 'lệnh lên FT, MT0 đủ điểm, chưa đánh dấu → có');
-      assert(!co(P.cpManager), 'phủ định: QL CP không thấy em MB');
+      assert(!co(P.cpManager), 'phủ định: QL CP không thấy HV MB');
       cuoiKhoa.ghiKetLuanFt(P.mbManager, hv.sid, { dat: true });
       assert(!co(), 'đánh dấu Đạt → ra');
     } finally { don(hv.sid); }
@@ -343,7 +343,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
       { loai: 'pa-cai-thien', metricId: 'ty-le-co-cai-thien', tu: 12, mau: 15 },
     ];
     const r = d.chonDiemDangChuY(ung, 'thuong');
-    eq(r[0].cau, 'FOU: 5/22 học viên chưa đạt ở bài gần nhất', 'câu chương trình (BE 2 em dưới ngưỡng)');
+    eq(r[0].cau, 'FOU: 5/22 học viên chưa đạt ở bài gần nhất', 'câu chương trình (BE 2 HV dưới ngưỡng)');
     eq(r.map((x: any) => x.muc), ['can-chu-y', 'tot'], 'nhãn chữ');
     assert(d.chonDiemDangChuY(ung, 'ft').every((x: any) => x.loai !== 'lop-chua-dat'), 'FT không có câu lớp thường');
     for (const x of tq.diemChuY(P.admin, { ct: 'thuong' })) {
@@ -352,12 +352,12 @@ export async function runPrVaiATests(t: YThucTestKit) {
     }
   });
 
-  check('VAI-a (5b) · /metrics hv-duoi-ky-vong-mon?ct=thuong&ctLop=FOU ⊆ tập ct=thuong, em đúng chương trình; ctLop lạ / chỉ số khác → 400', () => {
+  check('VAI-a (5b) · /metrics hv-duoi-ky-vong-mon?ct=thuong&ctLop=FOU ⊆ tập ct=thuong, HV đúng chương trình; ctLop lạ / chỉ số khác → 400', () => {
     const tat = new Set(metricsSvc.metricSet(P.admin, 'hv-duoi-ky-vong-mon', { program: 'thuong' }).ids);
     const fou = metricsSvc.metricSet(P.admin, 'hv-duoi-ky-vong-mon', { program: 'thuong', ctLop: 'FOU' });
     assert(fou.ids.every((x: number) => tat.has(x)), 'ctLop ⊆ ct=thuong');
     assert(fou.ids.every((x: number) => (conn.prepare(`SELECT 1 FROM enrollments e JOIN classes c ON c.id = e.class_id
-      WHERE e.student_id = ? AND e.status = 'active' AND c.programme_code = 'FOU'`).get(x))), 'em đang học FOU');
+      WHERE e.student_id = ? AND e.status = 'active' AND c.programme_code = 'FOU'`).get(x))), 'HV đang học FOU');
     assert(fou.ids.every((x: number) => (fou.denominatorIds as number[]).includes(x)), 'tử ⊆ mẫu');
     assertThrows(() => metricsSvc.metricSet(P.admin, 'hv-duoi-ky-vong-mon', { ctLop: 'XYZ' }), /không hợp lệ/, 'ctLop lạ');
     assertThrows(() => metricsSvc.metricSet(P.admin, 'case-mo', { ctLop: 'FOU' }), /không hợp lệ/, 'chỉ số khác nhận ctLop');
@@ -400,15 +400,15 @@ export async function runPrVaiATests(t: YThucTestKit) {
     eq(d.LOC_NHANH_LABEL['den-het-tuan'], 'Đến hết tuần', 'nhãn chip');
   });
 
-  check('VAI-a (6c) · PHOI-HOP-V2: Phối hợp SOS là việc thật — một dòng mỗi (lớp × việc), count = số em còn việc đó ở tab Phối hợp lớp (hai đường); GVBM không có', () => {
+  check('VAI-a (6c) · PHOI-HOP-V2: Phối hợp SOS là việc thật — một dòng mỗi (lớp × việc), count = số HV còn việc đó ở tab Phối hợp lớp (hai đường); GVBM không có', () => {
     let thay = 0;
     for (const gv of [P.coreTeacher, P.normalCoreTeacher]) {
-      const viec = (mywork.myWork(gv).items as any[]).filter((i) => i.group === 'phoi_hop_sos');
+      const viec = (mywork.myWork(gv).items as any[]).filter((i) => i.group === 'phoi_hop_sos' && !String(i.key).startsWith('sos_cha:'));   // N91: dòng việc chính không phải dòng lớp × việc
       for (const it of viec) {
         thay++;
         const cho = phoiHop.coordinationOfClass(gv, it.classId).rows.flatMap((r: any) => r.actions.map((a: any) => ({ r, a })))
           .filter(({ a }: any) => a.status === 'pending' && (a.kind === 'other' ? `other:${encodeURIComponent(a.customName ?? '')}` : a.kind) === it.phoiHop.khoa);
-        eq(it.count, new Set(cho.map(({ r }: any) => r.studentId)).size, `lớp ${it.classCode} · ${it.phoiHop.khoa}: count = số em tab Phối hợp`);
+        eq(it.count, new Set(cho.map(({ r }: any) => r.studentId)).size, `lớp ${it.classCode} · ${it.phoiHop.khoa}: count = số HV tab Phối hợp`);
         /* OV-12h: không hạn, trừ meeting CX / GĐCN (hạn sớm nhất của việc đó trong lớp). */
         const han = cho.map(({ a }: any) => a.han).filter(Boolean).sort()[0] ?? null;
         assert(it.due === han && it.urgency === (han && han < TODAY ? 'overdue' : han === TODAY ? 'today' : 'normal') && it.actionLabel === 'Xác nhận' && it.href.endsWith('?tab=y-thuc&sub=phoi-hop'), JSON.stringify(it));
@@ -430,7 +430,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
 
   // ================================================================== Task 7 · khai bậc Ý thức HS cũ · kỳ vọng đầu ra
   const xuLy: any = await import('../yThuc/xuLy.ts');
-  check('VAI-a (7a) · Khai bậc Ý thức HV cũ: một việc mỗi lớp GVCN, em tạo trong 14 ngày còn khai được; khai xong → giảm; em tạo 20 ngày trước không tính; GVBM không có', () => {
+  check('VAI-a (7a) · Khai bậc Ý thức HV cũ: một việc mỗi lớp GVCN, HV tạo trong 14 ngày còn khai được; khai xong → giảm; HV tạo 20 ngày trước không tính; GVBM không có', () => {
     const cid = classId('MB FT 101');
     const viec = () => (mywork.myWork(P.coreTeacher).items as any[]).find((i) => i.group === 'khai_bac' && i.classId === cid);
     const n0 = viec()?.count ?? 0;
@@ -439,15 +439,15 @@ export async function runPrVaiATests(t: YThucTestKit) {
       conn.prepare('UPDATE students SET created_at = ? WHERE id IN (?, ?)').run(`${t.addDays(TODAY, -3)}T08:00:00.000Z`, a.sid, b.sid);
       conn.prepare('UPDATE students SET created_at = ? WHERE id = ?').run(`${t.addDays(TODAY, -20)}T08:00:00.000Z`, cu.sid);
       const v = viec();
-      assert(v && v.count === n0 + 2, `hai em mới → +2: ${JSON.stringify(v)}`);
-      assert(v.due === null && v.urgency === 'normal' && /^Xác nhận cấp bậc vi phạm HV cũ · MB FT 101 · \d+ em$/.test(v.tieuDe) && d.nhomViecCua(v.group) === 'y-thuc', 'chữ, nhóm, không hạn');
+      assert(v && v.count === n0 + 2, `hai HV mới → +2: ${JSON.stringify(v)}`);
+      assert(v.due === null && v.urgency === 'normal' && /^Xác nhận cấp bậc vi phạm HV cũ · MB FT 101 · \d+ HV$/.test(v.tieuDe) && d.nhomViecCua(v.group) === 'y-thuc', 'chữ, nhóm, không hạn');
       xuLy.khaiBac(P.coreTeacher, a.sid, { bac: 1, ghiChu: 'Report 1 trước khi dùng web' });
-      eq(viec()?.count ?? 0, n0 + 1, 'khai xong một em → giảm');
+      eq(viec()?.count ?? 0, n0 + 1, 'khai xong một HV → giảm');
       assert(!(mywork.myWork(P.subjectTeacher).items as any[]).some((i) => i.group === 'khai_bac'), 'GVBM không có việc khai bậc');
     } finally { for (const x of [a, b, cu]) { conn.prepare('DELETE FROM y_thuc_khai_bac WHERE student_id = ?').run(x.sid); don(x.sid); } }
   });
 
-  check('VAI-a (7b) · Kỳ vọng đầu ra (PR-KV): Σ số em trên dòng việc của QL MB = metricSet("hv-len-ft-chua-ky-vong", { branchId: MB }).n (hai đường); một dòng mỗi lớp; nhóm Vận hành; QL CP không thấy', () => {
+  check('VAI-a (7b) · Kỳ vọng đầu ra (PR-KV): Σ số HV trên dòng việc của QL MB = metricSet("hv-len-ft-chua-ky-vong", { branchId: MB }).n (hai đường); một dòng mỗi lớp; nhóm Vận hành; QL CP không thấy', () => {
     const hv = taoHv('MB BE 04', null);
     try {
       conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, planned_period_id, status, created_at)
@@ -457,8 +457,8 @@ export async function runPrVaiATests(t: YThucTestKit) {
       mt0Du(hv);
       const viec = (who: any, f: any = {}) => (mywork.myWork(who, f).items as any[]).filter((i) => i.group === 'ky_vong_dau_ra');
       const n = metricsSvc.metricSet(P.mbManager, 'hv-len-ft-chua-ky-vong', { branchId: MB }).n;
-      assert(n >= 1, 'em vừa dựng phải vào tập');
-      eq(viec(P.mbManager, { branchId: MB }).reduce((a, i) => a + i.count, 0), n, 'Σ em trên dòng việc = số chỉ số');
+      assert(n >= 1, 'HV vừa dựng phải vào tập');
+      eq(viec(P.mbManager, { branchId: MB }).reduce((a, i) => a + i.count, 0), n, 'Σ HV trên dòng việc = số chỉ số');
       assert(viec(P.mbManager).filter((i) => i.classId === hv.cid).length === 1, 'một dòng cho lớp');
       assert(viec(P.mbManager).some((i) => i.classId === hv.cid && d.nhomViecCua(i.group) === 'van-hanh'), 'nhóm Vận hành');
       assert(!viec(P.cpManager).some((i) => i.classId === hv.cid), 'QL CP không thấy lớp MB');
@@ -562,7 +562,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
       const a = ds.find((x) => x.id === ids[0]), b = ds.find((x) => x.id === ids[1]);
       eq([a?.con_viec, b?.con_viec], [1, 0], 'con_viec');
       eq([d.nhomThongBao(a), d.nhomThongBao(b)], ['can-lam', 'de-biet'], 'nhóm theo việc còn / xong');
-      assert(a.ten_hv !== undefined && 'mon' in a && 'lop' in a, 'có tên em, môn, lớp');
+      assert(a.ten_hv !== undefined && 'mon' in a && 'lop' in a, 'có tên HV, môn, lớp');
       const chuaDoc = ds.map((x) => !x.read_at);
       assert(chuaDoc.every((v, i) => i === 0 || chuaDoc[i - 1] || !v), 'mọi dòng chưa đọc đứng trước');
       assert(ds.length <= thongBaoSvc.THONG_BAO_TOI_DA && thongBaoSvc.THONG_BAO_TOI_DA === 50, 'tối đa 50');

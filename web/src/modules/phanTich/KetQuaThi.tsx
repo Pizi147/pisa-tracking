@@ -11,7 +11,7 @@ import { NhanKq } from '../../ui/Nhan.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
-import { dich, t } from '@shared/i18n/index.ts';
+import { dich, donViHv, t } from '@shared/i18n/index.ts';
 import { DaiChiSo, DauThe, NutXemToanBo, NutXuat, SoO as OSo, VaoHangLoc, thamSoLoc, type PhamViPhanTich } from './dungChung.tsx';
 import { ngayX, ptX, soX, xuatBaoCao } from './xuatV2.ts';
 import { OSapThiSos, type SapThiSosSo } from './SapThiSos.tsx';
@@ -94,8 +94,8 @@ export function KetQuaThi(pv: PhamViPhanTich) {
       [t('Đạt Target · trừ KCK'), n3(tk.tong), ...ba(tk.tong, n3(tk.tong))],
       [t('Tổng thể · gồm KCK'), n3(tk.tong.tongThe), ...ba(tk.tong.tongThe, n3(tk.tong.tongThe))],
     ] : [];
-    const khac: OXlsx[][] = tk ? [[t('Em thi'), tk.tong.thi], [t('Không thi'), tk.tong.khongThi], [t('KCK (gồm WL 2)'), tk.tong.kck], [`${t('Chưa có KQ')} · ${t('hiện tại')}`, data.chuaCoKq ?? 0]] : [];
-    const dau3 = (dau: string): (string | null)[][] => [[dau, t('Em'), ...MUC.flatMap((m) => [NHAN_MUC[m], null])], [null, null, ...MUC.flatMap(() => [t('Số'), '%'])]];
+    const khac: OXlsx[][] = tk ? [[t('HV thi'), tk.tong.thi], [t('Không thi'), tk.tong.khongThi], [t('KCK (gồm WL 2)'), tk.tong.kck], [`${t('Chưa có KQ')} · ${t('hiện tại')}`, data.chuaCoKq ?? 0]] : [];
+    const dau3 = (dau: string): (string | null)[][] => [[dau, t('HV'), ...MUC.flatMap((m) => [NHAN_MUC[m], null])], [null, null, ...MUC.flatMap(() => [t('Số'), '%'])]];
     const danhSach: OXlsx[][] = rows.map((r) => {
       const m = mucDong(r);
       return [r.ten, r.lop ?? '', r.khongThi ? t('Không thi') : ngayX(r.ngayThi), r.thiLai ? thiLai(r.thiLai) : '', ...[r.l, r.r, r.w, r.s, r.ovr].map((b): OXlsx => (b == null ? '' : { v: b, dang: 'band' })), r.target ?? '',
@@ -104,7 +104,7 @@ export function KetQuaThi(pv: PhamViPhanTich) {
     xuatBaoCao({ bao: t('Thi thật'), cn: pv.branchId ? dsCn.data?.find((b) => b.id === pv.branchId)?.name ?? null : null, ct: 'ft', khoang: pv.khoang, homNay }, [
       ...(tk ? [
         { ten: t('Tổng'), coDinhCot: false, dau: dau3(t('Nhóm')), hang: tong },
-        { ten: t('Không vào %'), coDinhCot: false, dau: [[t('Nhóm'), t('Em')]], hang: khac },
+        { ten: t('Không vào %'), coDinhCot: false, dau: [[t('Nhóm'), t('HV')]], hang: khac },
         { ten: t('Theo kỹ năng'), coDinhCot: false, dau: [[t('Kỹ năng'), t('HV'), ...MUC.flatMap((m) => [NHAN_MUC[m], null]), t('Điểm TB')], [null, null, ...MUC.flatMap(() => [t('Số'), '%']), null]],
           hang: KN4.map((k): OXlsx[] => { const x = tk.kyNang[k]; return [NHAN_KN[k], x.hv, ...ba(x, x.hv), x.tb == null ? '—' : { v: x.tb, dang: 'band' }]; }) },
         ...(tk.gv ? [{ ten: t('Theo GV'), dau: [[t('Giáo viên'), t('Kỹ năng'), t('HV'), ...MUC.flatMap((m) => [NHAN_MUC[m], null])], [null, null, null, ...MUC.flatMap(() => [t('Số'), '%'])]],
@@ -209,7 +209,7 @@ function BangKyNang({ tk, so }: { tk: ThongKeThiThatWeb; so: So }) {
 
 const cachTinhGv = (
   <>
-    <p className="m-0">{t('Mỗi GV đếm em mình từng dạy kỹ năng đó có KQ trong kỳ, trừ KCK. Một em có thể tính cho nhiều GV.')}</p>
+    <p className="m-0">{t('Mỗi GV đếm HV mình từng dạy kỹ năng đó có KQ trong kỳ, trừ KCK. Một HV có thể tính cho nhiều GV.')}</p>
     <p className="m-0 mt-1">{t('Điểm kỹ năng GV dạy so Target: trên = Vượt · bằng = Đạt · dưới = Chưa đạt.')}</p>
     <p className="m-0 mt-1">{t('W1 / W2: cùng band W thi thật. GV có Chưa đạt cao trước.')}</p>
   </>
@@ -406,7 +406,7 @@ function KhoiKetQua({ tk, tongThe, onTongThe, so }: { tk: ThongKeThiThatWeb; ton
         </span>
       </span>
       <span className={`font-bold leading-tight tabular-nums ${to ? 'text-[40px] max-sm:text-[26px]' : 'text-[26px] max-sm:text-[20px]'}`}>{mau(x) ? `${pt(x.vuot + x.dat, mau(x))} %` : '—'}</span>
-      <span className="text-[13px] text-dim">{mau(x) ? <><b className="font-semibold tabular-nums text-[color:var(--text)]">{x.vuot + x.dat}/{mau(x)}</b> {t('em')} · {chu}</> : t('chưa em nào có KQ')}</span>
+      <span className="text-[13px] text-dim">{mau(x) ? <><b className="font-semibold tabular-nums text-[color:var(--text)]">{x.vuot + x.dat}/{mau(x)}</b> {donViHv(mau(x))} · {chu}</> : t('chưa HV nào có KQ')}</span>
     </button>
   );
   const x = tongThe ? gom : tru;
@@ -421,7 +421,7 @@ function KhoiKetQua({ tk, tongThe, onTongThe, so }: { tk: ThongKeThiThatWeb; ton
     <section className="card grid gap-2.5 px-4 pb-4 pt-3">
       <div className="flex items-center gap-2 text-[13px] font-medium text-dim">
         {t('Kết quả thi thật')} <i className="not-italic text-faint">· {t('trong kỳ')}</i>
-        <span className="ml-auto"><NutLuat label={t('Cách tính')} phai>{t('KCK gồm em không cam kết Target và em đã nhận WL 2. Em không có Target không tính vào %.')}</NutLuat></span>
+        <span className="ml-auto"><NutLuat label={t('Cách tính')} phai>{t('KCK gồm HV không cam kết Target và HV đã nhận WL 2. HV không có Target không tính vào %.')}</NutLuat></span>
       </div>
       <div role="group" aria-label={t('Cách tính thanh kết quả')} className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-2.5">
         {o(!tongThe, t('Đạt Target'), tru, t('trừ KCK'), true, () => onTongThe(false))}

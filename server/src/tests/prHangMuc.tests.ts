@@ -43,8 +43,8 @@ export async function runPrHangMucTests(t: YThucTestKit) {
   const tao = (p: any, o: Record<string, unknown> = {}) => mg.createMgmtTask(p, { title: `Việc tay ${++soTk}`, branchId: MB, ...o });
 
   await checkAsync('VH1b-1 · Head / CX tạo việc tay có hạng mục + lớp / HV liên quan; GV 403; hạng mục lạ / lớp / HV chi nhánh khác 400; web cũ không gửi → như trước', () => thu(async () => {
-    const v = tao(ql, { hangMuc: 'bao-ph', classId: lop, studentIds: emLop, assigneeUserId: gvcn.userId, note: 'Gọi phụ huynh hai em vắng nhiều' });
-    assert(v.hangMuc === 'bao-ph' && v.classId === lop && v.hocVien.length === emLop.length && v.note === 'Gọi phụ huynh hai em vắng nhiều', `chi tiết: ${JSON.stringify([v.hangMuc, v.classId, v.hocVien])}`);
+    const v = tao(ql, { hangMuc: 'bao-ph', classId: lop, studentIds: emLop, assigneeUserId: gvcn.userId, note: 'Gọi phụ huynh hai HV vắng nhiều' });
+    assert(v.hangMuc === 'bao-ph' && v.classId === lop && v.hocVien.length === emLop.length && v.note === 'Gọi phụ huynh hai HV vắng nhiều', `chi tiết: ${JSON.stringify([v.hangMuc, v.classId, v.hocVien])}`);
     assert(tao(cx, { hangMuc: 'sau-thi' }).hangMuc === 'sau-thi', 'CX tạo được');
     assert(await ma(() => tao(gvcn, { hangMuc: 'bao-ph' })) === 403, 'GV → 403');
     for (const hm of ['giao', 'khac', 'cham-cheo', 'abc']) assert(await ma(() => tao(ql, { hangMuc: hm })) === 400, `hạng mục ${hm} → 400`);
@@ -78,8 +78,8 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     assert(dong && dong.hocVienLienQuan === tenEm && dong.studentId === null, `dòng Công việc: ${JSON.stringify(dong && [dong.hocVienLienQuan, dong.studentId])}`);
     const hs = (sid: number) => { xoaNho(); return viecCuaHocVien(gvcn, sid, cases.skillSupportBoard(gvcn, sid), { trangThaiEm: 'active', lopId: lop, chuongTrinh: null, yThuc: null, miniTest: null, dai: null } as any); };
     const vEm = hs(emLop[0]).cuaBan.find((x: any) => x.key === `mgmt:${coHv.id}`);
-    assert(vEm && vEm.loai === 'van-hanh' && (vEm.mo as any)?.loai === 'duong', `hồ sơ HV em liên quan: ${JSON.stringify(vEm)}`);
-    assert(!hs(emLop[1]).cuaBan.some((x: any) => x.key === `mgmt:${coHv.id}`), 'em không liên quan: không có việc');
+    assert(vEm && vEm.loai === 'van-hanh' && (vEm.mo as any)?.loai === 'duong', `hồ sơ HV HV liên quan: ${JSON.stringify(vEm)}`);
+    assert(!hs(emLop[1]).cuaBan.some((x: any) => x.key === `mgmt:${coHv.id}`), 'HV không liên quan: không có việc');
     /* PTA rà #1956: việc cũ còn khoá `bao-ph-test` vẫn hiện ở bảng / chi tiết như `bao-ph` (không biến khỏi bảng, ô Hạng mục không trống). */
     const cu = tao(ql, { assigneeUserId: gvcn.userId });
     conn.prepare("UPDATE tasks SET hang_muc = 'bao-ph-test' WHERE id = ?").run(cu.id);
@@ -100,8 +100,12 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     }
     const cha = tao(ql, { assigneeUserId: gvcn.userId });
     tao(ql, { parentTaskId: cha.id, title: 'Con chưa xong', assigneeUserId: gvbm.userId });
-    const e = await loiCua(() => mg.updateMgmtTask(gvcn, cha.id, { progress: 'done' }));
-    assert(e?.status === 409 && e?.details?.canXacNhan === true, `việc cha còn việc con → hỏi: ${e?.status} ${JSON.stringify(e?.details)}`);
+    /* CHA-CON (chủ SP 30/11): Hoàn thành cha không hỏi (độc lập); Dừng hẳn vẫn hỏi. */
+    assert(mg.updateMgmtTask(gvcn, cha.id, { progress: 'done' }).progress === 'done', 'việc cha còn việc con → hoàn thành không hỏi');
+    const cha2 = tao(ql, { assigneeUserId: gvcn.userId });
+    tao(ql, { parentTaskId: cha2.id, title: 'Con chưa xong', assigneeUserId: gvbm.userId });
+    const e = await loiCua(() => mg.updateMgmtTask(ql, cha2.id, { progress: 'stopped', reason: 'Không làm nữa' }));
+    assert(e?.status === 409 && e?.details?.canXacNhan === true, `dừng hẳn việc cha còn việc con → hỏi: ${e?.status} ${JSON.stringify(e?.details)}`);
   }));
 
   await checkAsync('VH1b-2 · /my-work: việc tay có hạng mục vào ĐÚNG mục / tab (kèm "{tên} giao"), việc con theo cha; không hạng mục → Việc được giao', () => thu(async () => {
@@ -144,7 +148,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
   /* Việc N58 thật (Báo PH vi phạm) để kiểm Mô tả. */
   let dem = 0;
   const moiEm = (): number => {
-    const ten = `HANGMUC em ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
+    const ten = `HANGMUC HV ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
     intake.commitIntake(P.admin, { classId: lop, rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `hangmuc-${ten}` } as any);
     const st = mot('SELECT id FROM students WHERE full_name = ?', ten);
     boLichTuTao(conn, mot("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", st.id).id);
@@ -153,7 +157,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
   };
   const baoPh = (sid: number): number => {
     const vid = viol.recordViolation(gvbm, { studentId: sid, category: 'conduct', ten: 'Nói chuyện riêng trong giờ', occurredOn: addDays(TODAY, -1) }).violation.id;
-    const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [vid], performedOn: TODAY, performerName: null, note: 'Nhắc nhở em sau giờ học, em hứa sửa' });
+    const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [vid], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học, HV hứa sửa' });
     return mot('SELECT id FROM viec_bao_ph WHERE measure_id = ?', m.id).id as number;
   };
 
@@ -161,10 +165,10 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     const id = baoPh(moiEm());
     let k = gv.xemGiaoViec(tvv, 'bao_ph', id);
     assert(k.moTa === null && k.coTheSuaMoTa === true, 'chưa có mô tả, TVV (người phụ trách) sửa được');
-    k = gv.suaMoTa(tvv, 'bao_ph', id, { moTa: 'Mẹ em đi công tác, gọi bố', moTaCu: null });
-    assert(k.moTa?.noiDung === 'Mẹ em đi công tác, gọi bố' && k.lichSu.some((l: any) => l.truong === 'mo_ta'), 'lưu + lịch sử');
+    k = gv.suaMoTa(tvv, 'bao_ph', id, { moTa: 'Mẹ HV đi công tác, gọi bố', moTaCu: null });
+    assert(k.moTa?.noiDung === 'Mẹ HV đi công tác, gọi bố' && k.lichSu.some((l: any) => l.truong === 'mo_ta'), 'lưu + lịch sử');
     assert(await ma(() => gv.suaMoTa(ql, 'bao_ph', id, { moTa: 'Khác', moTaCu: null })) === 409, 'moTaCu lệch → 409');
-    assert(gv.suaMoTa(ql, 'bao_ph', id, { moTa: 'Head sửa', moTaCu: 'Mẹ em đi công tác, gọi bố' }).moTa.noiDung === 'Head sửa', 'Head sửa');
+    assert(gv.suaMoTa(ql, 'bao_ph', id, { moTa: 'Head sửa', moTaCu: 'Mẹ HV đi công tác, gọi bố' }).moTa.noiDung === 'Head sửa', 'Head sửa');
     assert(gv.suaMoTa(cx, 'bao_ph', id, { moTa: 'CX sửa', moTaCu: 'Head sửa' }).moTa.noiDung === 'CX sửa', 'CX sửa');
     gv.themTheoDoi(ql, 'bao_ph', id, { userIds: [tvv2.userId] });
     assert(gv.xemGiaoViec(tvv2, 'bao_ph', id).moTa.noiDung === 'CX sửa' && gv.xemGiaoViec(tvv2, 'bao_ph', id).coTheSuaMoTa === false, 'người theo dõi đọc, không sửa');
@@ -198,9 +202,9 @@ export async function runPrHangMucTests(t: YThucTestKit) {
   const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
   const ghiMoTa = (p: any, loai: string, id: number, moTa: string) => gv.suaMoTa(p, loai, id, { moTa, moTaCu: gv.xemGiaoViec(P.admin, loai, id).moTa?.noiDung ?? null });
 
-  await checkAsync('VH1b-6 (PTA 1) · xoá hẳn học viên (đường thật) → mô tả việc của em bị dọn; id dùng lại không thừa hưởng', () => thu(async () => {
+  await checkAsync('VH1b-6 (PTA 1) · xoá hẳn học viên (đường thật) → mô tả việc của HV bị dọn; id dùng lại không thừa hưởng', () => thu(async () => {
     const sid = moiEm(); const id = baoPh(sid);
-    ghiMoTa(tvv, 'bao_ph', id, 'Mô tả của em sắp xoá');
+    ghiMoTa(tvv, 'bao_ph', id, 'Mô tả của HV sắp xoá');
     xoaHV.xoaHocVien(P.admin, sid, { maXacNhan: mot('SELECT student_code FROM students WHERE id = ?', sid).student_code });
     assert(!mot('SELECT 1 FROM viec_mo_ta WHERE loai = ? AND ref_id = ?', 'bao_ph', id), 'mô tả dọn cùng xoá học viên');
     const moi = baoPh(moiEm());
@@ -213,7 +217,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     assert(mot('SELECT branch_id FROM tasks WHERE id = ?', toan.id).branch_id === null, 'Head đưa việc về Toàn hệ thống');
     assert(await ma(() => mg.editMgmtTask(ql, toan.id, { classId: lopCp })) === 400, 'lớp CP (ngoài phạm vi xem) → 400');
     assert(await ma(() => mg.editMgmtTask(ql, toan.id, { studentIds: [emCp] })) === 400, 'HV CP → 400');
-    assert(!mg.mgmtTaskDetail(ql, toan.id).hocVien.length && mg.mgmtTaskDetail(ql, toan.id).classCode === null, 'không lộ tên lớp / em chi nhánh khác');
+    assert(!mg.mgmtTaskDetail(ql, toan.id).hocVien.length && mg.mgmtTaskDetail(ql, toan.id).classCode === null, 'không lộ tên lớp / HV chi nhánh khác');
     /* Đổi chi nhánh có HV → HV chi nhánh cũ bỏ. */
     const v = tao(ql, { classId: lop, studentIds: emLop });
     const cp = mot(`SELECT id FROM branches WHERE code = 'CP'`).id;
@@ -263,7 +267,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     accounts.setRoles(P.admin, tvv.userId, [{ role: 'consultant', branches: ['MB'] }]);
     /* Việc đã đóng. */
     const sid2 = moiEm(); const id2 = baoPh(sid2);
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [id2], ketQua: 'da_bao', ghiChu: 'Đã gọi phụ huynh, mẹ em nghe máy' });
+    bp.ghiKetQuaBaoPh(tvv, { viecIds: [id2], ketQua: 'da_bao', ghiChu: 'Đã gọi phụ huynh, mẹ HV nghe máy' });
     assert(await ma(() => gv.suaMoTa(tvv, 'bao_ph', id2, { moTa: 'x', moTaCu: null })) === 200, 'việc đã đóng: R2 C13 — sửa mô tả được');
     /* phoi_hop (GVCN theo luật). */
     const att = mot(`SELECT a.id FROM assessment_attempts a WHERE a.status != 'cancelled' AND COALESCE(a.kind, 'mock') = 'mock' AND a.student_id IS NOT NULL
@@ -272,22 +276,22 @@ export async function runPrHangMucTests(t: YThucTestKit) {
       .run(att, sid2, new Date().toISOString()).lastInsertRowid);
     assert(ghiMoTa(ql, 'phoi_hop', phId, 'Phối hợp: hẹn thứ Sáu').moTa.noiDung === 'Phối hợp: hẹn thứ Sáu', 'phoi_hop');
     /* tinh_hinh (TVV gửi → GVCN trả lời). */
-    const thId = th.guiTinhHinh(tvv, { chieu: 'tvv_gvcn', studentIds: [sid2], noiDung: 'Em dạo này học thế nào ạ?' }).ids[0];
+    const thId = th.guiTinhHinh(tvv, { chieu: 'tvv_gvcn', studentIds: [sid2], noiDung: 'HV dạo này học thế nào ạ?' }).ids[0];
     assert(ghiMoTa(gvcn, 'tinh_hinh', thId, 'Hỏi thêm về bài tập').moTa.noiDung === 'Hỏi thêm về bài tập', 'tinh_hinh: GVCN (người phụ trách) sửa');
     /* meeting (phần Kết quả). */
     const att2 = mot(`SELECT a.id FROM assessment_attempts a WHERE a.status != 'cancelled' AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.kind = 'cx_meeting_student')
         AND NOT ${LUOT_SAU_THI_SQL('a')} LIMIT 1`).id;
     const aid = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting_student', 1, 'pending', ?)`)
       .run(att2, sid2, new Date().toISOString()).lastInsertRowid);
-    ph.confirmCoordination(gvcn, aid, { performedOn: TODAY, note: 'Cần họp CX với em' });
+    ph.confirmCoordination(gvcn, aid, { performedOn: TODAY, note: 'Cần họp CX với HV' });
     const kq = mot(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'ket_qua'`, aid).id;
     assert(ghiMoTa(cx, 'meeting', kq, 'Họp cùng phụ huynh').moTa.noiDung === 'Họp cùng phụ huynh', 'meeting: CX sửa');
     /* tra_lai (TVV trả lại một vi phạm). */
     const sid3 = moiEm();
     const vid = viol.recordViolation(gvbm, { studentId: sid3, category: 'conduct', ten: 'Đi học muộn nhiều lần', occurredOn: addDays(TODAY, -1) }).violation.id;
-    xu.xacNhanXuLy(gvcn, sid3, { violationIds: [vid], performedOn: TODAY, performerName: null, note: 'Nhắc nhở em sau giờ học, em hứa sửa' });
+    xu.xacNhanXuLy(gvcn, sid3, { violationIds: [vid], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học, HV hứa sửa' });
     const r = tl.traLai(tvv, { violationId: vid, lyDo: 'Ngày vi phạm chưa đúng, nhờ GV xem lại' });
-    assert(ghiMoTa(ql, 'tra_lai', r.id, 'Phụ huynh báo em ốm hôm đó').moTa.noiDung === 'Phụ huynh báo em ốm hôm đó', 'tra_lai: Head sửa');
+    assert(ghiMoTa(ql, 'tra_lai', r.id, 'Phụ huynh báo HV ốm hôm đó').moTa.noiDung === 'Phụ huynh báo HV ốm hôm đó', 'tra_lai: Head sửa');
   }));
 
   check('VH1b-10 · so DÒNG /my-work của người không có việc tay: GVBM giữ nguyên tập khoá khi người khác nhận việc tay', () => {
@@ -319,14 +323,14 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     assert(mot('SELECT class_id FROM tasks WHERE id = ?', v.id).class_id === null, 'xoá lớp → gỡ liên kết việc tay');
   }));
 
-  await checkAsync('VH1b-12 (PTA rà lần 2) · đổi chi nhánh teacher_task giữ lớp + em; việc con theo cha bỏ lớp / HV chi nhánh cũ; gửi lại HV đang có không kiểm lại', () => thu(async () => {
+  await checkAsync('VH1b-12 (PTA rà lần 2) · đổi chi nhánh teacher_task giữ lớp + HV; việc con theo cha bỏ lớp / HV chi nhánh cũ; gửi lại HV đang có không kiểm lại', () => thu(async () => {
     const cp = mot(`SELECT id FROM branches WHERE code = 'CP'`).id;
     /* (1) teacher_task: đổi chi nhánh chỉ đổi branch_id. */
     const tt = Number(conn.prepare(`INSERT INTO tasks (code, title, kind, branch_id, class_id, progress, created_by, created_at) VALUES (?, 'Giao GV VH1b-12', 'teacher_task', ?, ?, 'not_started', ?, ?)`)
       .run(mg.nextCode(conn), MB, lop, ql.userId, new Date().toISOString()).lastInsertRowid);
     conn.prepare('INSERT INTO task_students (task_id, student_id, created_at) VALUES (?,?,?)').run(tt, emLop[0], new Date().toISOString());
     mg.editMgmtTask(P.admin, tt, { branchId: cp });
-    assert(mot('SELECT class_id FROM tasks WHERE id = ?', tt).class_id === lop && hang('SELECT 1 FROM task_students WHERE task_id = ?', tt).length === 1, 'teacher_task giữ lớp + em');
+    assert(mot('SELECT class_id FROM tasks WHERE id = ?', tt).class_id === lop && hang('SELECT 1 FROM task_students WHERE task_id = ?', tt).length === 1, 'teacher_task giữ lớp + HV');
     /* (2) việc con có lớp / HV riêng → cha đổi chi nhánh → bỏ. */
     const cha = tao(ql, {});
     const con = tao(ql, { parentTaskId: cha.id, title: 'Con VH1b-12', classId: lop, studentIds: [emLop[0]] });
@@ -336,8 +340,8 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     /* (3) HV đang có đã chuyển lớp — gửi lại danh sách cũ (vd chỉ sửa hạn) không 400; thêm em mới sai vẫn 400. */
     const v = tao(ql, { classId: lop, studentIds: [emLop[0]] });
     conn.prepare(`UPDATE enrollments SET status = 'ended' WHERE student_id = ? AND class_id = ?`).run(emLop[0], lop);
-    assert(mg.editMgmtTask(ql, v.id, { due: addDays(TODAY, 3), classId: lop, studentIds: [emLop[0]] }).hocVien.length === 1, 'gửi lại em đang có → giữ, không 400');
-    assert(await ma(() => mg.editMgmtTask(ql, v.id, { classId: lop, studentIds: [emLop[0], emCp] })) === 400, 'thêm em mới sai → 400');
+    assert(mg.editMgmtTask(ql, v.id, { due: addDays(TODAY, 3), classId: lop, studentIds: [emLop[0]] }).hocVien.length === 1, 'gửi lại HV đang có → giữ, không 400');
+    assert(await ma(() => mg.editMgmtTask(ql, v.id, { classId: lop, studentIds: [emLop[0], emCp] })) === 400, 'thêm HV mới sai → 400');
   }));
 
   const fs = await import('node:fs');

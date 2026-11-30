@@ -12,7 +12,7 @@ export async function runPrSuaNhoQuyenTests(t: { check: any; assert: any; conn: 
   const { loadPrincipal } = await import('../permissions.ts');
   const { studentProfile } = await import('../students/profile.ts');
   const { xoaNho, soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts');
-  console.log('\nSUA-NHO-QUYEN — Chưa có kỹ năng tính người đang dạy · Sửa thông tin em tạm dừng ở Lưu trữ');
+  console.log('\nSUA-NHO-QUYEN — Chưa có kỹ năng tính người đang dạy · Sửa thông tin HV tạm dừng ở Lưu trữ');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const thu = <T>(fn: () => T): T => {
@@ -70,7 +70,7 @@ export async function runPrSuaNhoQuyenTests(t: { check: any; assert: any; conn: 
   const emLop = () => get(`SELECT e.student_id AS id FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN students s ON s.id = e.student_id
      WHERE c.code = 'MB FT 101' AND e.status = 'active' AND s.status = 'active' AND s.archived_at IS NULL ORDER BY e.student_id LIMIT 1`).id as number;
 
-  check('SNQ-3 · Lưu trữ: cờ coTheSuaThongTin (em Tạm dừng) === updateStudent liên hệ không ném, mọi vai; có vai true và vai false', () => thu(() => {
+  check('SNQ-3 · Lưu trữ: cờ coTheSuaThongTin (HV Tạm dừng) === updateStudent liên hệ không ném, mọi vai; có vai true và vai false', () => thu(() => {
     const sid = emLop();
     students.setStudentStatus(P.mbManager, sid, 'inactive', TODAY);
     const kq: string[] = [];
@@ -88,7 +88,7 @@ export async function runPrSuaNhoQuyenTests(t: { check: any; assert: any; conn: 
   }));
 
   /* SUA-LUU-TRU (chủ SP 07/11): em Kết thúc học cũng có nút — cờ = đúng cổng `updateStudent`. RKC (mở Q-B1): trường lộ trình cũng sửa được. */
-  check('SNQ-4 · em Kết thúc học: cờ === PATCH email được (mọi vai); RKC: PATCH điểm đầu vào được', () => thu(() => {
+  check('SNQ-4 · HV Kết thúc học: cờ === PATCH email được (mọi vai); RKC: PATCH điểm đầu vào được', () => thu(() => {
     const sid = emLop();
     students.setStudentStatus(P.mbManager, sid, 'inactive', TODAY);   // tạm dừng → kết thúc: vẫn ở Lưu trữ (SV-4)
     students.setStudentStatus(P.mbManager, sid, 'finished', TODAY, 'Thôi hẳn');
@@ -100,10 +100,10 @@ export async function runPrSuaNhoQuyenTests(t: { check: any; assert: any; conn: 
       assert(co === sua, `${ten}: cờ ${co} ≠ PATCH ${sua}`);
     }
     const e = nem(() => students.updateStudent(P.mbManager, sid, { dauVao: null }));
-    assert(e === null, `RKC: điểm đầu vào em Kết thúc học phải lưu: ${e?.message}`);
+    assert(e === null, `RKC: điểm đầu vào HV Kết thúc học phải lưu: ${e?.message}`);
   }));
 
-  check('SNQ-6 · em Tạm dừng: /students/:id vẫn trả lộ trình đang học (panel Sửa thông tin hiện nhãn lộ trình, không "Em chưa có lộ trình")', () => thu(() => {
+  check('SNQ-6 · HV Tạm dừng: /students/:id vẫn trả lộ trình đang học (panel Sửa thông tin hiện nhãn lộ trình, không "HV chưa có lộ trình")', () => thu(() => {
     const sid = emLop();
     students.setStudentStatus(P.mbManager, sid, 'inactive', TODAY);
     const h = studentProfile(P.mbManager, sid) as any;

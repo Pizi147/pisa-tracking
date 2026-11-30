@@ -38,7 +38,7 @@ export async function runPrAuSoQlTests(t: any) {
     assertThrows(() => gio(() => g.chiSoHoSoGv(ql, 7, { ct: 'abc' })), /Chương trình không hợp lệ/, 'ct lạ → 400');
   });
 
-  check('AUSO-2 · P1-06: ô "Case chưa có PA" = ngoặc "Chưa có PA" của panel (không nhóm paXong) = Σ cột lớp; có PA = mở − chưa có PA; em Tạm dừng không đếm', () => {
+  check('AUSO-2 · P1-06: ô "Case chưa có PA" = ngoặc "Chưa có PA" của panel (không nhóm paXong) = Σ cột lớp; có PA = mở − chưa có PA; HV Tạm dừng không đếm', () => {
     const doc = () => gio(() => {
       const v = tq.tongQuanV5(ql, { ct: 'ft' });
       const o = bc.oBangChiNhanh(ql, { branchId: v.branchId, ct: 'ft', cot: 'caseChuaChot', khoa: 'tong' });
@@ -58,7 +58,7 @@ export async function runPrAuSoQlTests(t: any) {
     try {
       const sau = doc();
       assert(sau.v.casePa.chuaPa === v.casePa.chuaPa - soCaseEm && sau.o.n === sau.v.casePa.chuaPa,
-        `em ${em.id} Tạm dừng: ô ${v.casePa.chuaPa} → ${sau.v.casePa.chuaPa} (bớt ${soCaseEm}), panel ${sau.o.n}`);
+        `HV ${em.id} Tạm dừng: ô ${v.casePa.chuaPa} → ${sau.v.casePa.chuaPa} (bớt ${soCaseEm}), panel ${sau.o.n}`);
     } finally { conn.prepare('UPDATE students SET status = ? WHERE id = ?').run(em.st, em.id); xoaNho(); }
   });
 

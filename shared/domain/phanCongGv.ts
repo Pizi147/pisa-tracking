@@ -8,6 +8,7 @@ import { CHUONG_TRINH_KHONG_CHIA_MON, kyNangPhuTrach } from './normal.ts';
 import { gopChonSau409, kiemPhanCong, moRongPhanCong, oPhanCong, type LoiPhanCong, type OPhanCong, type SlotPhanCong } from './phanCong.ts';
 import { soSanhLop } from './tenLop.ts';
 import { addDaysIso } from './sos.ts';
+import { mondayOfDate } from './week.ts';
 
 /** Một ô đổi người. `khoa` = 'gvcn' | kỹ năng của lớp. `null` = ô trống (Chưa có). */
 export type DoiO = { khoa: string; nguoiCu: number | null; nguoiMoi: number | null };
@@ -79,6 +80,14 @@ export function demPhanCong(lop: readonly { ft: boolean; slots: readonly SlotPha
 /** Hạn việc bàn giao: 5 ngày tính cả ngày tạo (hàm chung). */
 export const hanBanGiaoGv = (ngayTao: string) => hanTheoNgay(ngayTao, hanTai('ban_giao_doi_gv', ngayTao).ngay);   // QTV2-HAN
 export const xemDen = (hieuLuc: string) => addDaysIso(hieuLuc, hanTai('ban_giao_doi_gv', hieuLuc).xemNgay);
+/**
+ * N79 (chủ SP 28/11): đổi GV hiệu lực thứ Hai / thứ Ba → Case / PA đang mở của GV cũ CHƯA chuyển: GV cũ theo dõi + ghi kết quả cuối tới THỨ BA tuần đó
+ * (trả ngày đó), sau đó chuyển GV mới. Hiệu lực giữa tuần → null (chuyển ngay lúc áp). Máy chủ (áp / chuyển sau hạn) và hộp Lưu phân công dùng chung.
+ */
+export const hanGhiCuoiDoiGv = (hieuLuc: string): string | null => {
+  const thuBa = addDaysIso(mondayOfDate(hieuLuc), 1);
+  return hieuLuc <= thuBa ? thuBa : null;
+};
 /** Còn bàn giao mở: xem tới khi xong. */
 export const XEM_TOI_KHI_XONG = '9999-12-31';
 /**

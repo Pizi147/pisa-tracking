@@ -105,18 +105,18 @@ export function buildPrMtDemo(ctx: BuildCtx): { students: number } {
     `SELECT r.id FROM skill_move_requests r JOIN assessment_attempts a ON a.id = r.attempt_id
       WHERE a.cycle_id = ? AND r.status = 'pending'`,
   ).get(tam.cycleId) as any;
-  if (deNghi) decideAbsenceMove(ql, deNghi.id, { approve: true, note: 'Đồng ý dời — em ốm có giấy' });
+  if (deNghi) decideAbsenceMove(ql, deNghi.id, { approve: true, note: 'Đồng ý dời — HV ốm có giấy' });
   /* N38 L2: GVCN bấm Vắng lần hai (nút Vắng của hồ sơ Mock) → huỷ ngay, không thẻ, không chuông. */
   const triet = them(ft101, 'Võ Minh Triết', tuan(-7));
   const trietA = luot(triet.cycleId, 1); luotThuong(trietA);
   daDoiLan1(trietA, 'listening', tuan(-2), tuan(-1));
-  baoVang(gv(null), trietA.id, 'listening', 'Em vắng lần hai', addDays(tuan(-1), 2));
+  baoVang(gv(null), trietA.id, 'listening', 'HV vắng lần hai', addDays(tuan(-1), 2));
 
   // ---------------------------------------------------------------- D6 · huỷ cả lượt rồi tạo lại cùng số
   const linh = them(ft101, 'Phạm Khánh Linh', tuan(0));
   const mt2 = luot(linh.cycleId, 2);
-  huyLuot(ql, luot(linh.cycleId, 3).id, { lyDo: 'Em xin hoãn đợt cuối' });
-  huyLuot(ql, mt2.id, { lyDo: 'Em đổi lịch học' });
+  huyLuot(ql, luot(linh.cycleId, 3).id, { lyDo: 'HV xin hoãn đợt cuối' });
+  huyLuot(ql, mt2.id, { lyDo: 'HV đổi lịch học' });
   createAttempt(ql, { studentId: linh.id, cycleId: linh.cycleId, periodId: mt2.planned_period_id });
 
   // ---------------------------------------------------------------- D16 · LT1 → RF, Case đi theo

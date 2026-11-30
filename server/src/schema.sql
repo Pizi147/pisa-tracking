@@ -1642,8 +1642,8 @@ CREATE TABLE tasks (
    * TIẾN ĐỘ CÔNG VIỆC (mục 8) — bốn cột thêm ở vòng này.
    *
    * `group_key`   một trong bốn nhóm quản lý; NULL với việc cũ chưa phân nhóm
-   * `parent_task_id` công việc con — CHỈ MỘT TẦNG. Cây nhiều tầng nghe thì linh hoạt,
-   *               nhưng đọc một bảng lồng bốn tầng thì không ai biết việc nào của ai nữa.
+   * `parent_task_id` công việc con (CHA-CON, chủ SP 30/11): người phụ trách một việc đang mở chia tiếp việc con
+   *               bên dưới việc của mình — nhiều tầng; bảng chỉ hiện việc gốc, panel đi lại cha ↔ con.
    * `watcher_user_id` người THEO DÕI — nhìn thấy nhưng KHÔNG tự có quyền sửa (mục 8.3)
    * `stop_reason` lý do tạm ngưng hoặc dừng hẳn, bắt buộc với hai trạng thái đó
    * `review_on`   ngày hẹn xem lại của việc đang tạm ngưng
@@ -1692,7 +1692,7 @@ CREATE TABLE tasks (
   /* VH-1b (N62): hạng mục chính thống của Công việc (`HANG_MUC_CV`, shared/domain/tongQuan.ts) — việc tay nằm trong mục đó; NULL = tab Vận hành theo nhóm.
      Lớp liên quan dùng `class_id`, học viên liên quan dùng `task_students` (case_id NULL). */
   hang_muc TEXT,
-  /* BAOPH-0 (N72 ⑥, 4.6): VIỆC CON của một việc Ý thức / Phối hợp / Báo PH (khoá giao việc `LOAI_GIAO` × id) — một tầng, không chặn việc cha, không vào bảng
+  /* BAOPH-0 (N72 ⑥, 4.6): VIỆC CON của một việc Ý thức / Phối hợp / Báo PH (khoá giao việc `LOAI_GIAO` × id) — người phụ trách việc con chia tiếp được (`parent_task_id`), không chặn việc cha, không vào bảng
      Vận hành (người được giao thấy ở "Việc được giao"). NULL = việc Vận hành thường. Migrate `prBaoPh0` chép y. */
   cha_loai TEXT, cha_id INTEGER
 );
@@ -2461,6 +2461,12 @@ CREATE TABLE IF NOT EXISTS viec_mo_ta (
   loai TEXT NOT NULL, ref_id INTEGER NOT NULL, noi_dung TEXT NOT NULL, sua_boi INTEGER REFERENCES users(id), sua_luc TEXT NOT NULL,
   PRIMARY KEY (loai, ref_id)
 );
+-- KHAN (N84, chủ SP 30/11): cờ KHẨN CẤP của việc giao — một dòng mỗi việc đang khẩn (tắt = xoá dòng; lịch sử viec_giao_lan truong 'khan').
+-- loai ∈ LOAI_GIAO ∪ 'van_hanh' (việc giao tay `tasks`). Dọn cùng các chỗ dọn mô tả việc. Không lan từ cha sang con.
+CREATE TABLE IF NOT EXISTS viec_khan (
+  loai TEXT NOT NULL, ref_id INTEGER NOT NULL, boi INTEGER REFERENCES users(id), luc TEXT NOT NULL,
+  PRIMARY KEY (loai, ref_id)
+);
 -- Meeting CX / GĐCN (N58, thiết kế B2): hai phần độc lập của MỘT hành động Phối hợp (sos_coordination_actions), sinh cùng lúc với việc Báo PH Meeting của TVV.
 -- phan: xep_lich (BPXL chi nhánh; không có → TVV của em) | ket_qua (CX chi nhánh; không có → Head; TVV nhập hộ — nhap_ho_boi).
 -- trang_thai: mo | xong | bo (hệ thống: GVCN đưa Meeting về Cần xử lý). branch_id = chi nhánh của em lúc tạo (lọc /my-work theo chỉ mục).
@@ -2619,6 +2625,10 @@ CREATE INDEX IF NOT EXISTS idx_tra_lai_xl ON vi_pham_tra_lai(measure_id);
 -- TUYEN-0 (N72 ①): "Bỏ theo dõi" cả tuyến (loai vi_pham | phoi_hop | tinh_hinh | cap_bac · khoa như GET /tuyen/:loai/:khoa). Theo dõi theo tuyến SUY RA khi đọc
 -- (người đã làm một bước + người theo dõi việc N58) — bảng chỉ giữ lần bỏ; làm thêm bước / theo dõi tay sau `luc` thì hiện lại. Chỉ mục người làm bước: tab
 -- Đang theo dõi tìm tuyến của người xem không quét cả bảng. Khớp migrate/prTuyen0.ts.
+-- N91 (chủ SP 30/11): việc chính "SOS · {HV}" của một lần lên SOS (khoá = id lượt) — dòng chỉ có khi GVCN gia hạn / Hoàn thành; trạng thái khác tính khi đọc (`yThuc/sosCha.ts`).
+CREATE TABLE IF NOT EXISTS viec_sos_cha (
+  attempt_id INTEGER PRIMARY KEY REFERENCES assessment_attempts(id), han_chon TEXT, xong_luc TEXT, xong_boi INTEGER REFERENCES users(id)
+);
 CREATE TABLE IF NOT EXISTS tuyen_bo_theo_doi (
   loai TEXT NOT NULL, khoa TEXT NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id), luc TEXT NOT NULL,
   PRIMARY KEY (user_id, loai, khoa)

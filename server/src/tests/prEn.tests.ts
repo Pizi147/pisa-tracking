@@ -105,7 +105,7 @@ export async function runPrEnTests(t: any) {
     assert(e.message === 'Chưa tới tuần Test W2 OCT — chưa nhập điểm được.' && e.khoa, 'loi() giữ câu Việt + khoá');
     const en = i18n.dichSang('en', e.khoa, e.bien);
     assert(en === 'Test week W2 OCT has not started — scores cannot be entered yet.', en);
-    assert(i18n.dichMau('en', 'Tối đa 500 em một lần lưu.') === 'Save at most 500 students at a time.', 'câu không biến');
+    assert(i18n.dichMau('en', 'Tối đa 500 HV một lần lưu.') === 'Save at most 500 students at a time.', 'câu không biến');
     assert(i18n.dichSang('en', 'Thi thật {ngay}', { ngay: '12/10' }) === 'Real exam 12/10', 'Thi thật {ngay}');
     assert(i18n.dichSang('en', 'Thi thật {kq}', { kq: '7.5' }) === 'Real exam 7.5', 'Thi thật {kq}');
     assert(i18n.dichMau('en', 'tuần 5/5 · Final Test') === 'week 5/5 · Final Test', i18n.dichMau('en', 'tuần 5/5 · Final Test'));   // không "Tests Final"
@@ -236,7 +236,7 @@ export async function runPrEnTests(t: any) {
     const d = (s: string) => i18n.dichMau('en', s) as string;
     const mau: [string, string][] = [
       ['Nhập điểm Listening, Reading', 'Enter scores Listening, Reading'],
-      ['Ghi nhận vi phạm mới · MB FT 101 · 3 em', 'Review new incidents · MB FT 101 · 3 students'],
+      ['Ghi nhận vi phạm mới · MB FT 101 · 3 HV', 'Review new incidents · MB FT 101 · 3 students'],
       ['Ghi Mini Test · Vương Bảo Ngọc', 'Record Mini Test · Vương Bảo Ngọc'],
       ['Case mới sau MT2: [MT2] Reading không đạt [SOS 1] · hạn 18/09', 'New case after MT2: [MT2] Reading not passed [SOS 1] · due 18/09'],
       ['Số câu đúng (35) không thể lớn hơn tổng (30).', 'Correct answers (35) cannot exceed the total (30).'],
@@ -245,8 +245,8 @@ export async function runPrEnTests(t: any) {
       ['Nguyễn Minh An', 'Nguyễn Minh An'],
       /* "{size} lớp" (phần chữ ngắn) chỉ nhận số / mã — chữ người gõ kết thúc bằng "của lớp" không bị dịch bừa. */
       ['Bị từ chối: Tuần sau trùng lịch Final của lớp', 'Declined: Tuần sau trùng lịch Final của lớp'],
-      ['3 em', '3 students'],
-      ['Em ốm, gia đình báo sáng cùng ngày', 'Em ốm, gia đình báo sáng cùng ngày'],
+      ['3 HV', '3 students'],
+      ['HV ốm, gia đình báo sáng cùng ngày', 'HV ốm, gia đình báo sáng cùng ngày'],
       ['Ghi nhận từ buổi học tuần trước', 'Ghi nhận từ buổi học tuần trước'],
       ['Ghi nhận 14/10 09:30', 'Recorded 14/10 09:30'],
       ['Bỏ bước duyệt kế hoạch', 'Bỏ bước duyệt kế hoạch'],
@@ -318,9 +318,9 @@ export async function runPrEnTests(t: any) {
       lenh.raLenh(QL, { lopNguonId: be, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [{ studentId: B, huong: 'len_lop', toClassId: ele1, tuan: (d.tuanChonDuoc(TODAY) as string[])[0] }] });
       const l = get(`SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`, B);
       bg.ghiMon(loadPrincipal(g1), l.id, 'writing', 'Viết ổn, cần thêm từ nối.');
-      bg.xacNhanBanGiao(loadPrincipal(g0), l.id, 'Em chăm, theo kịp lớp.');
+      bg.xacNhanBanGiao(loadPrincipal(g0), l.id, 'HV chăm, theo kịp lớp.');
       lenh.suaLenh(QL, l.id, { toClassId: ele2 });
-      lenh.huyLenh(QL, l.id, 'Em xin học lại');
+      lenh.huyLenh(QL, l.id, 'HV xin học lại');
     });
     /* phan_cong_moi: QL đổi GV Listening của MB FT 101 sang GV khác → người nhận mới. */
     thu('phan_cong_moi', () => {
@@ -452,7 +452,7 @@ export async function runPrEnTests(t: any) {
    * mọi khoá có bản Anh; dịch sang EN (theo khoá, hoặc theo mẫu khi máy chủ không gửi khoá) không còn chữ Việt ngoài DỮ LIỆU (tên người, tên PA, mã).
    * `standingLine` không hiện trên web (chỉ có trong kiểu `RosterRow`) nên không cần khoá.
    */
-  check('EN-HOSO · chữ đầu hồ sơ HV máy chủ gửi có khoá / dịch được sang EN (vai GVCN, các em đang học)', () => {
+  check('EN-HOSO · chữ đầu hồ sơ HV máy chủ gửi có khoá / dịch được sang EN (vai GVCN, các HV đang học)', () => {
     const VIET = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
     const thieu = new Set<string>();
     const sot = new Set<string>();
@@ -499,7 +499,7 @@ export async function runPrEnTests(t: any) {
       }
       chu(d.thongTin?.thiDuKien?.nhan, `thongTin#${sid}`);
     }
-    assert(soEm > 0 && soKhoa > 0, `không có em / không có chữ mang khoá (em ${soEm}, khoá ${soKhoa})`);
+    assert(soEm > 0 && soKhoa > 0, `không có HV / không có chữ mang khoá (HV ${soEm}, khoá ${soKhoa})`);
     assert(thieu.size === 0, `khoá chưa có bản Anh: ${[...thieu].slice(0, 6).join(' · ')}`);
     assert(sot.size === 0, `${sot.size} chữ còn tiếng Việt ở EN: ${[...sot].slice(0, 6).join(' · ')}`);
   });
@@ -526,7 +526,7 @@ export async function runPrEnTests(t: any) {
       ['Kết quả tuần: Tiến bộ rõ', 'Weekly result: Clear progress'],
       ['tuần', 'weeks'], ['Lịch', 'Schedule'], ['Tutor · đến lúc thi', 'Tutor · until the exam'],
     ]) assert(d(vi) === en, `"${vi}" → "${d(vi)}"`);
-    assert(d('Kết quả tuần: Tiến bộ rõ — em tự gõ') === 'Weekly result: Clear progress — em tự gõ', 'chữ người gõ giữ nguyên');
+    assert(d('Kết quả tuần: Tiến bộ rõ — HV tự gõ') === 'Weekly result: Clear progress — HV tự gõ', 'chữ người gõ giữ nguyên');
   });
 }
 

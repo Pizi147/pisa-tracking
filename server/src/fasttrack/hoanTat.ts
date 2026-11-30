@@ -7,7 +7,8 @@
  */
 import { DS_JSON, db } from '../db.ts';
 import { dotDaHoanTat, mondayOfDate, PERMISSIONS } from '../../../shared/domain/index.ts';
-import { can, isCoreTeacherOf, qlDiem, type Principal } from '../permissions.ts';
+import { can, isCoreTeacherOf, lopDayDu, qlDiem, type Principal } from '../permissions.ts';
+import { thamChieuNhoDuoc } from '../platform/mocHeThong.ts';
 import { addDays, badRequest, forbidden } from '../util.ts';
 import { coNho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { diemCuaLuot } from './attempts.ts';
@@ -132,4 +133,5 @@ export const oChuaCoDiem = (r: any): boolean =>
 
 /** Lớp đã kết thúc → sửa điểm chỉ lưu điểm + nhật ký: không tự tạo / rút Case, tín hiệu, bổ trợ (rà PR #379, Q4). */
 export const laLopKetThuc = (classId: number | null): boolean =>
-  !!classId && nhoTheoBang(['classes'], `tt-lop:${classId}`, () => (db().prepare('SELECT status FROM classes WHERE id = ?').get(classId) as any)?.status) === 'finished';
+  !!classId && (thamChieuNhoDuoc() ? lopDayDu().get(classId)?.status   // TOC-PUT: bảng lớp đã nhớ theo tiến trình — lưu điểm từng hỏi ×2
+    : nhoTheoBang(['classes'], `tt-lop:${classId}`, () => (db().prepare('SELECT status FROM classes WHERE id = ?').get(classId) as any)?.status)) === 'finished';

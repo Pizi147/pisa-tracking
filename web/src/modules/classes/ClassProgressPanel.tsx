@@ -142,7 +142,7 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
           ]} />
           {!laLopThuong && data.tomTatMt && (
             <p className="m-0 mt-2 text-sm tabular-nums text-slate-200">
-              {t('{n} em', { n: data.tomTatMt.soEm })} · {t('{n} em có MT sắp tới', { n: data.tomTatMt.coMocSapToi })} · {t('{n} em đã xong MT cuối', { n: data.tomTatMt.daXongMtCuoi })}
+              {t('{n} HV', { n: data.tomTatMt.soEm })} · {t('{n} HV có MT sắp tới', { n: data.tomTatMt.coMocSapToi })} · {t('{n} HV đã xong MT cuối', { n: data.tomTatMt.daXongMtCuoi })}
               {session?.nav?.testPlan && <>{' '}<Link to={`/test/ke-hoach?loai=ft&classId=${classId}`} className="link">{t('Xem ở Kế hoạch Test →')}</Link></>}
             </p>
           )}
@@ -177,7 +177,7 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
                   onChange={(e) => { setTouched(true); setFinalWeek(e.target.value); }} />
               </Field>
             </div>
-          ) : <p className="m-0 text-xs text-slate-400">{t('Đổi tuần khai giảng không dời lịch MT của em đã có.')}</p>}
+          ) : <p className="m-0 text-xs text-slate-400">{t('Đổi tuần khai giảng không dời lịch MT của HV đã có.')}</p>}
         </div>
       )}
     </PhanThongTin>

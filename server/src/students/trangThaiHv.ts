@@ -34,7 +34,7 @@ export function traLaiLenhDaHuy(p: Principal, studentId: number): string | null 
 
 /** Câu khi em có quyết định chuyển lớp chờ mà người làm không huỷ được quyết định (hàng loạt nạp cả lô một lần). */
 export const cauLenhCho = (tuanBatDau: string): string =>
-  `Em đang có quyết định chuyển lớp chờ ${tuanLich(tuanBatDau, demoToday())} — Head phụ trách huỷ quyết định (Chuyển lớp…) hoặc làm việc này, rồi làm lại.`;
+  `HV đang có quyết định chuyển lớp chờ ${tuanLich(tuanBatDau, demoToday())} — Head phụ trách huỷ quyết định (Chuyển lớp…) hoặc làm việc này, rồi làm lại.`;
 
 /**
  * "Khi lưu, web sẽ" của hộp Tạm dừng / Kết thúc học (k2, k3). `ketThuc` = ô "Có thể quay lại học" tắt. Em đã kết thúc / không tìm thấy không tính.
@@ -68,7 +68,7 @@ export function tomTatTrangThai(ids: readonly number[], ketThuc: boolean): { don
 
 function dongTomTat(em: { status: string; lop: string | null; loTrinh: string | null }[], ketThuc: boolean, soCase: number, soPa: number): string[] {
   if (!em.length) return [];
-  const ten = (n: number) => (n === 1 && em.length === 1 ? 'em' : `${n} em`);
+  const ten = (n: number) => (n === 1 && em.length === 1 ? 'HV' : `${n} HV`);
   const mot = em.length === 1 ? em[0] : null;
   if (!ketThuc) {
     const dung = em.filter((e) => e.status === 'active');
@@ -124,7 +124,7 @@ export function doiTrangThai(p: Principal, studentId: number, b: { status: 'acti
   const l = b.status !== 'active' ? lenhChoCua(studentId) : null;
   const chan = l ? chanLenh(p, l) : null;
   if (chan) throw l && khoaLenhNguoiKhac(p, l) ? forbidden(chan) : badRequest(chan);   // kiểm TRƯỚC khi ghi, cùng câu với hộp xem trước
-  if (l && !b.huyLenh) canXacNhan('Em đang có quyết định chuyển lớp chờ {x} — huỷ quyết định rồi lưu?', { x: tuanLich(l.tuan_bat_dau, demoToday()) }, 'Huỷ quyết định và lưu');
+  if (l && !b.huyLenh) canXacNhan('HV đang có quyết định chuyển lớp chờ {x} — huỷ quyết định rồi lưu?', { x: tuanLich(l.tuan_bat_dau, demoToday()) }, 'Huỷ quyết định và lưu');
   return tx(() => {
     if (l) huyLenh(p, l.id, LY_DO_HUY_THEO_TRANG_THAI);
     const s = setStudentStatus(p, studentId, b.status, b.date ?? demoToday(), b.reason, b.endKind ?? null) as any;
@@ -175,13 +175,13 @@ export function thongTinQuayLai(p: Principal, studentId: number) {
  */
 export function quayLaiHoc(p: Principal, studentId: number, o: { lopMoiId?: unknown; date?: unknown }) {
   const tt = thongTinQuayLai(p, studentId);
-  if (tt.huong === 'lo-trinh-moi') throw badRequest('Lộ trình cũ đã đóng — chọn Lộ trình mới để em quay lại học.');
-  if (tt.huong === 'hoc-lai') throw badRequest('Em đã kết thúc học — dùng Quay lại học (về lớp cũ / lớp khác) ở hồ sơ.');
+  if (tt.huong === 'lo-trinh-moi') throw badRequest('Lộ trình cũ đã đóng — chọn Lộ trình mới để HV quay lại học.');
+  if (tt.huong === 'hoc-lai') throw badRequest('HV đã kết thúc học — dùng Quay lại học (về lớp cũ / lớp khác) ở hồ sơ.');
   const date = typeof o.date === 'string' && o.date ? o.date : demoToday();
   if (tt.huong === 'lop-cu') return setStudentStatus(p, studentId, 'active', date, 'Quay lại học');
   const lopMoiId = Number(o.lopMoiId);
-  if (!Number.isInteger(lopMoiId) || lopMoiId <= 0) throw loi(400, 'Lớp {x} đã kết thúc — chọn lớp để em quay lại học.', { x: tt.lopCu?.code ?? 'cũ' });
-  if (tt.lopCu && !can(p, PERMISSIONS.CLASS_EDIT, { classId: tt.lopCu.id })) throw forbidden('Lớp cũ đã kết thúc — chỉ Head chọn lớp mới cho em quay lại học.');
+  if (!Number.isInteger(lopMoiId) || lopMoiId <= 0) throw loi(400, 'Lớp {x} đã kết thúc — chọn lớp để HV quay lại học.', { x: tt.lopCu?.code ?? 'cũ' });
+  if (tt.lopCu && !can(p, PERMISSIONS.CLASS_EDIT, { classId: tt.lopCu.id })) throw forbidden('Lớp cũ đã kết thúc — chỉ Head chọn lớp mới cho HV quay lại học.');
   return tx(() => {
     setStudentStatus(p, studentId, 'active', date, 'Quay lại học', null, { lopKetThucDuoc: true });
     transferStudent(p, studentId, lopMoiId, date, 'Quay lại học — lớp cũ đã kết thúc', { note: `Quay lại học sau tạm dừng — lớp ${tt.lopCu?.code ?? 'cũ'} đã kết thúc.` });

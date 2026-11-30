@@ -152,7 +152,7 @@ async function runTask13(t: YThucTestKit, d: any) {
     assert(d.soSanhLop({ code: 'MB FT 9' }, { code: 'MB FT 10' }) < 0, 'soSanhLop');
   });
 
-  check('S6F-b (13) · chữ theo mockup 24 D1 / 26: ghim chương "Progress Test · 3/4 môn"; chân "Lên FT + bổ trợ S"; chú giải "dự kiến"; ô Sắp tới em Tạm dừng "giữ lịch · Quản lý dời nếu cần"', () => {
+  check('S6F-b (13) · chữ theo mockup 24 D1 / 26: ghim chương "Progress Test · 3/4 môn"; chân "Lên FT + bổ trợ S"; chú giải "dự kiến"; ô Sắp tới HV Tạm dừng "giữ lịch · Quản lý dời nếu cần"', () => {
     const g = d.nhanGhim({ cheDo: 'ratio', attemptNo: 1, kind: 'progress', overall: null, sosLevel: 1, soDat: 3, soYeuCau: 4, soCoDiem: 4 });
     assert(g.chuong === 'Progress Test · 3/4 môn' && g.chu === 'Progress · 3/4 môn đạt', JSON.stringify(g));
     assert(/nhanGhim\([^)]*\)[\s\S]{0,700}nh\.chuong \?\? nh\.chu/.test(doc('web/src/modules/students/ChuongLop.tsx')), 'ChuongLop dùng nhãn chương');
@@ -236,7 +236,7 @@ async function runTask9(t: YThucTestKit, d: any) {
     const lop = lopChoChotLoTrinh(P.mbManager, null, TODAY) as any[];
     const han = lop.map((l) => l.han).filter(Boolean).sort()[0] as string | undefined;
     const dong = (tq.tongQuanQuanLy(P.mbManager, {}).canXuLy as any[]).find((x) => x.metricId === 'lop-chua-chot-len-ft');
-    assert(dong && han, 'bộ demo phải có lớp thường tới hạn Chốt lộ trình còn em chưa có quyết định');
+    assert(dong && han, 'bộ demo phải có lớp thường tới hạn Chốt lộ trình còn HV chưa có quyết định');
     assert(han! < TODAY, `bộ demo: hạn ${han} phải đã qua`);
     assert(dong.trangThai === 'qua-han' && dong.han?.ngay === han && dong.han?.loai === 'chot-len-ft', JSON.stringify({ t: dong.trangThai, han: dong.han }));
   });
@@ -300,7 +300,7 @@ async function runTask8(t: YThucTestKit, d: any) {
     conn.prepare(`UPDATE sos_cases SET status = 'done' WHERE id = ?`).run(caseId);
   });
 
-  check('S6F-b (8) · HAI ĐƯỜNG Ý thức (Q5): việc "Xử lý vi phạm" (yt_xu_ly) và "Ghi Đã thực hiện" (yt_thuc_hien; LG-11 bỏ yt_xem) của GVCN ở Công việc = ở hồ sơ em (cùng khoá, cùng người làm, cùng hạn)', () => {
+  check('S6F-b (8) · HAI ĐƯỜNG Ý thức (Q5): việc "Xử lý vi phạm" (yt_xu_ly) và "Ghi Đã thực hiện" (yt_thuc_hien; LG-11 bỏ yt_xem) của GVCN ở Công việc = ở hồ sơ HV (cùng khoá, cùng người làm, cùng hạn)', () => {
     let so = 0;
     const gvcns = all(`SELECT DISTINCT user_id id FROM teacher_assignments WHERE is_core = 1 AND status = 'active' ORDER BY user_id`).map((r) => r.id as number);
     for (const g of gvcns) {
@@ -335,11 +335,11 @@ async function runTask8(t: YThucTestKit, d: any) {
       const rows = (skillSupportBoard(P.admin, r.id) as any).rows;
       for (const x of duoi) {
         const row = rows.find((y: any) => y.category === x.kn);
-        assert(x.attemptId && x.attemptId === row?.bandAttemptId, `em ${r.id} ${x.kn}: ${x.attemptId} ≠ ${row?.bandAttemptId}`);
+        assert(x.attemptId && x.attemptId === row?.bandAttemptId, `HV ${r.id} ${x.kn}: ${x.attemptId} ≠ ${row?.bandAttemptId}`);
         so++;
       }
     }
-    assert(so > 0, 'bộ demo phải có em FT dưới kỳ vọng');
+    assert(so > 0, 'bộ demo phải có HV FT dưới kỳ vọng');
     /* UI-HO-SO-HV: bốn ô (kyNangHref) bỏ — liên kết kỹ năng → hồ sơ MT ở khối Mock Test (`duongDotTest`). */
   });
 
@@ -393,8 +393,8 @@ async function runTask7(t: YThucTestKit, d: any) {
   const datBatDau = (batDau: string | null) => run('UPDATE learning_cycles SET start_period_id = ? WHERE id = ?', batDau ? week.ensurePeriod(batDau).id : em.sp, em.cy);
 
   // ------------------------------------------------------------------ Task 7 · Hành trình
-  check('S6F-b (7) · em Tạm dừng (ghi danh paused): chương lớp hiện tại vẫn ĐANG HỌC, không chân "Tạm dừng học (bảo lưu)"; tuần học = tuanHocTai = đầu hồ sơ ("tuần học 14 · đang dừng")', () => {
-    assert(em, 'bộ demo phải có em FT một ghi danh');
+  check('S6F-b (7) · HV Tạm dừng (ghi danh paused): chương lớp hiện tại vẫn ĐANG HỌC, không chân "Tạm dừng học (bảo lưu)"; tuần học = tuanHocTai = đầu hồ sơ ("tuần học 14 · đang dừng")', () => {
+    assert(em, 'bộ demo phải có HV FT một ghi danh');
     datBatDau(w(-15));
     run(`UPDATE students SET status = 'inactive' WHERE id = ?`, em.id);
     run(`UPDATE enrollments SET status = 'paused', end_kind = 'bao_luu' WHERE id = ?`, em.enr);
@@ -438,7 +438,7 @@ async function runTask7(t: YThucTestKit, d: any) {
     const th = get(`SELECT e.student_id id FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN students s ON s.id = e.student_id
        WHERE c.is_fast_track = 0 AND e.status = 'active' AND s.id <= ? AND EXISTS (SELECT 1 FROM assessment_attempts a JOIN assessment_scores sc ON sc.attempt_id = a.id WHERE a.class_id = c.id AND a.student_id = s.id)
        ORDER BY s.id LIMIT 1`, seedMax.students);
-    assert(th, 'bộ demo phải có em lớp thường đã có điểm');
+    assert(th, 'bộ demo phải có HV lớp thường đã có điểm');
     const h: any = hanhTrinhHocVien(P.admin, th.id, 'thuong');
     const diem = h.hop.flatMap((x: any) => x.diem);
     assert(diem.length && diem.every((m: any) => m.classId && m.kind), `mốc thiếu kind/classId: ${JSON.stringify(diem.slice(0, 2))}`);
@@ -512,10 +512,10 @@ async function runTask6(t: YThucTestKit, d: any) {
     caLop: (transitionPlan(P.mbManager, em.lop) as any).students.find((s: any) => s.id === em.id)?.tuanHoc,
   });
 
-  check('S6F-b (6) · ba nơi (đầu hồ sơ, panel Chuyển lớp một em, panel cả lớp) CÙNG { tuan: 14, dangDung: true } khi em đang dừng; chữ "tuần học 14 · đang dừng"', () => {
-    assert(em, 'bộ demo phải có em FT sạch');
+  check('S6F-b (6) · ba nơi (đầu hồ sơ, panel Chuyển lớp một HV, panel cả lớp) CÙNG { tuan: 14, dangDung: true } khi HV đang dừng; chữ "tuần học 14 · đang dừng"', () => {
+    assert(em, 'bộ demo phải có HV FT sạch');
     datBatDau(w(-15));
-    try { assert((studentProfile(P.admin, em.id) as any).dauHoSo.thongTin.tuanHoc?.tuan === 16, `tiền đề em ${em.id}: ${JSON.stringify((studentProfile(P.admin, em.id) as any).dauHoSo.thongTin)}`); } finally { datBatDau(null); }
+    try { assert((studentProfile(P.admin, em.id) as any).dauHoSo.thongTin.tuanHoc?.tuan === 16, `tiền đề HV ${em.id}: ${JSON.stringify((studentProfile(P.admin, em.id) as any).dauHoSo.thongTin)}`); } finally { datBatDau(null); }
     voiDung(addDays(TODAY, -1), w(-15), () => {
       for (const [noi, v] of Object.entries(baNoi())) {
         assert(v && v.tuan === 14 && v.dangDung === true && v.tong === null, `${noi}: ${JSON.stringify(v)}`);
@@ -524,7 +524,7 @@ async function runTask6(t: YThucTestKit, d: any) {
     });
   });
 
-  check('S6F-b (6) · dừng ngay tuần đầu → ba nơi đều "đang dừng" (không mất dòng); em không dừng → { tuan: 16, dangDung: false } như cũ', () => {
+  check('S6F-b (6) · dừng ngay tuần đầu → ba nơi đều "đang dừng" (không mất dòng); HV không dừng → { tuan: 16, dangDung: false } như cũ', () => {
     voiDung(TODAY, thu2, () => {
       for (const [noi, v] of Object.entries(baNoi())) assert(v && v.tuan === null && v.dangDung === true, `${noi}: ${JSON.stringify(v)}`);
     });
@@ -534,7 +534,7 @@ async function runTask6(t: YThucTestKit, d: any) {
     } finally { datBatDau(null); }
   });
 
-  check('S6F-b (6) · web: ba nơi hiện chữ qua chuTuanHoc(…, dangDung); Ngăn Case, hàng Case/PA bảng kỹ năng, thẻ PA Ngăn Case: em Tạm dừng → mọi hạn thành nhãn Tạm dừng', () => {
+  check('S6F-b (6) · web: ba nơi hiện chữ qua chuTuanHoc(…, dangDung); Ngăn Case, hàng Case/PA bảng kỹ năng, thẻ PA Ngăn Case: HV Tạm dừng → mọi hạn thành nhãn Tạm dừng', () => {
     for (const f of ['web/src/modules/students/DauHoSo.tsx', 'web/src/modules/students/ChuyenLopPanel.tsx']) {   // P9b R5.3: TransitionPanel đã gỡ
       assert(/chuTuanHoc\([^)]*\.dangDung\)/.test(doc(f)), `${f}: chưa truyền dangDung`);
     }

@@ -83,7 +83,7 @@ export async function runPrOv6b2Tests(t: YThucTestKit) {
     assert(cps(sid).length === 2 && chuaThi(sid) === 1, 'quét lại sinh thêm');
     /* Em thứ hai không nhập: qua tuần thi Checkpoint 1 → quét sinh Checkpoint 2; quét tiếp cùng ngày không sinh thêm. */
     const sid2 = them(lop.id, 'OV6B2 Hai');
-    assert(cps(sid2).length === 1 && chuaThi(sid2) === 0, `em 2: ${JSON.stringify(cps(sid2))}`);
+    assert(cps(sid2).length === 1 && chuaThi(sid2) === 0, `HV 2: ${JSON.stringify(cps(sid2))}`);
     const sau = addDays(tuanNay, 7);
     regular.sinhCheckpointKeTiep([lop.id], sau);
     regular.sinhCheckpointKeTiep([lop.id], sau);
@@ -132,8 +132,8 @@ export async function runPrOv6b2Tests(t: YThucTestKit) {
     const bang = regular.regularSheet(P.admin, lop.id, 'checkpoint', TODAY, 1);
     const hang = (sid: number) => bang.rows.find((r: any) => r.studentId === sid);
     assert(bang.rows.length === 2, `số dòng ${bang.rows.length}`);
-    assert(hang(a).chip?.chu === 'Đạt' && hang(a).chip.dat === true, `em đạt: ${JSON.stringify(hang(a).chip)}`);
-    assert(hang(b).chip?.chu === 'SOS · L' && hang(b).chip.dat === false, `em SOS: ${JSON.stringify(hang(b).chip)}`);
+    assert(hang(a).chip?.chu === 'Đạt' && hang(a).chip.dat === true, `HV đạt: ${JSON.stringify(hang(a).chip)}`);
+    assert(hang(b).chip?.chu === 'SOS · L' && hang(b).chip.dat === false, `HV SOS: ${JSON.stringify(hang(b).chip)}`);
     assert(Math.round(hang(b).result.tyLeTong * 100) === 68, `% tổng ${hang(b).result.tyLeTong}`);
     assert(Object.keys(bang.monNgan).join() === 'listening,speaking,reading,writing' && bang.monNgan.listening === 'L' && bang.monNgan.writing === 'W', JSON.stringify(bang.monNgan));
     const dem = (sql: string) => one(sql.replace('?', `${a},${b}`)).n as number;
@@ -156,7 +156,7 @@ export async function runPrOv6b2Tests(t: YThucTestKit) {
     assert(loi(() => cuoiKhoa.ghiKetLuanFt(P.mbManager, sid, { dat: true }))?.status === 400, 'KQĐR không 400');
     assert(!d.coMt0('PET', 'fast_track'), 'PET có MT0');
     const cy = one(`SELECT id, target_score FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid);
-    assert(cy.target_score === null, `Target lúc thêm em: ${cy.target_score}`);
+    assert(cy.target_score === null, `Target lúc thêm HV: ${cy.target_score}`);
     const e = loi(() => cycles.reviseTarget(P.mbManager, cy.id, { newTarget: 6, reason: 'thử' }));
     assert(e?.status === 400 && e.message === 'B1 Preliminary: 120–170', `Target: ${e?.status} ${e?.message}`);
     const ov = classes.classOverview(P.mbManager, lop.id);
@@ -213,7 +213,7 @@ export async function runPrOv6b2Tests(t: YThucTestKit) {
     assert(!a3.length, `lần hai: ${JSON.stringify(a3)}`);
   }));
 
-  check('OV6b2-7 · demo: lớp MB PET 01 có 3 em, Checkpoint 1 có một Đạt, một SOS', () => {
+  check('OV6b2-7 · demo: lớp MB PET 01 có 3 HV, Checkpoint 1 có một Đạt, một SOS', () => {
     const lop = classId('MB PET 01');
     const bang = regular.regularSheet(P.admin, lop, 'checkpoint', TODAY, 1);
     const chu = bang.rows.map((r: any) => r.chip?.chu ?? null);

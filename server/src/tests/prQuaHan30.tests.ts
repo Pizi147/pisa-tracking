@@ -119,7 +119,7 @@ export async function runPrQuaHan30Tests(t: YThucTestKit) {
   }));
 
   check('QH-4 · Tổng quan QL "Cần xử lý": chỉ số việc có hạn bỏ mục quá hạn > 30 ngày (cùng quaHan30); Phân tích (kemQuaHan30) vẫn đếm', () => {
-    for (const id of ['pa-can-cap-nhat', 'case-xac-dinh-nguyen-nhan-qua-han', 'phoi-hop-qua-han']) {
+    for (const id of ['pa-can-cap-nhat', 'phoi-hop-qua-han']) {   // N90: 'case-xac-dinh-nguyen-nhan-qua-han' không bỏ (prChamTrung N90-2)
       xoaNho();
       const kem = metrics.metricSet(QL, id, { kemQuaHan30: true }), mac = metrics.metricSet(QL, id, {});
       const bo = kem.ids.filter((x: number) => !mac.ids.includes(x));

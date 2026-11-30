@@ -67,13 +67,13 @@ export function buildXlmtDemo(ctx: BuildCtx): { students: number } {
   const trang = them(ft102, 'Kiều Thu Trang', tuan(-6));                // MT1 (tuần học 6) = tuần trước
   luotThuong(trang.cycleId);
   const trangA = luot(trang.cycleId, 1);
-  baoVang(gvcn(ft102), trangA.id, 'speaking', 'Em ốm, phụ huynh đã báo', addDays(tuan(-1), 2));   // lần 1 → máy tự dời sang tuần này
-  baoVang(gvcn(ft102), trangA.id, 'speaking', 'Em vẫn nghỉ ốm tuần này', DEMO_DATE);              // lần 2 → chờ Quản lý duyệt
+  baoVang(gvcn(ft102), trangA.id, 'speaking', 'HV ốm, phụ huynh đã báo', addDays(tuan(-1), 2));   // lần 1 → máy tự dời sang tuần này
+  baoVang(gvcn(ft102), trangA.id, 'speaking', 'HV vẫn nghỉ ốm tuần này', DEMO_DATE);              // lần 2 → chờ Quản lý duyệt
   const long = them(ft102, 'Mạc Đức Long', tuan(-6));
   luotThuong(long.cycleId);
   const longA = luot(long.cycleId, 1);
   nhap(longA, ['l', 'r']);
-  for (const k of ['writing', 'speaking']) setSkillSkip(ql, longA.id, k, true, 'Em nghỉ dài ngày');   // PR-MTGON: Huỷ kỹ năng
+  for (const k of ['writing', 'speaking']) setSkillSkip(ql, longA.id, k, true, 'HV nghỉ dài ngày');   // PR-MTGON: Huỷ kỹ năng
 
   // ---------------------------------------------------------------- X3 · HS mới, đã thi ngoài web MT1–MT4
   const chi = them(ft101, 'Đoàn Khánh Chi', tuan(-20));                 // MT1 −15 · MT2 −9 · MT3 −5 tuần — MT lịch sử; MT4 (−3) chưa có lượt
@@ -93,7 +93,7 @@ export function buildXlmtDemo(ctx: BuildCtx): { students: number } {
   if (namA) {
     /* L thi tuần trước, em nghỉ → Báo vắng có lý do → L dời sang tuần này (không để ô ở tuần tương lai). */
     setSkillWeek(ql, namA.id, 'listening', ensurePeriod(tuan(-1)).id, { force: true, khiTao: true });
-    reportRegularNoShow(gvcn(fou12), namA.id, 'listening', true, addDays(tuan(-1), 2), 'Em nghỉ ốm có phép');
+    reportRegularNoShow(gvcn(fou12), namA.id, 'listening', true, addDays(tuan(-1), 2), 'HV nghỉ ốm có phép');
   }
   return { students: 8 };
 }

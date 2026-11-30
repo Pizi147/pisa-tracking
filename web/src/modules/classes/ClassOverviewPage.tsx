@@ -9,8 +9,6 @@ import { HangTab } from '../../ui/HangTab.tsx';
 import { usePeriods } from '../../ui/Filters.tsx';
 import { ClassYThucCard } from '../yThuc/ClassYThucCard.tsx';
 import { KetThucLopPanel, MoLaiLopPanel, XoaLopPanel } from './XoaKetThucLopPanel.tsx';
-import { XetLaiCtx, duongXetLai } from './xetLaiChung.tsx';
-import type { EmXetLai } from './PanelXetLai.tsx';
 import { DauTrangLop, type HoSoLop, type ViecDauTrang } from './DauTrangLop.tsx';
 import { ThongTinLopPanel } from './ThongTinLopPanel.tsx';
 import { NganXuatTest } from '../test/NganXuatTest.tsx';
@@ -35,7 +33,6 @@ import { dich, t } from '@shared/i18n/index.ts';
 const BanGiaoPanel = lazyHop(() => import('./BanGiaoPanel.tsx').then((x) => x.BanGiaoPanel));
 const SuaCaLopPanel = lazyHop(() => import('../students/SuaCaLopPanel.tsx').then((x) => x.SuaCaLopPanel));
 const IntakePanel = lazyHop(() => import('../students/IntakePanel.tsx').then((x) => x.IntakePanel));
-const PanelXetLai = lazyHop(() => import('./PanelXetLai.tsx').then((x) => x.PanelXetLai));
 const BanGiaoGvPanel = lazyHop(() => import('./BanGiaoGvPanel.tsx').then((x) => x.BanGiaoGvPanel));
 
 /**
@@ -57,7 +54,6 @@ export default function ClassOverviewPage() {
   /** AUDIT-1611 B3-11: ô phân công mở sẵn khi bấm "Đổi" ở dải GV đầu trang. */
   const [oPc, setOPc] = useState<string | null>(null);
   /** P9a: panel Xét lại lộ trình — `studentId` null = cả lớp (việc), số = một em (chip trên dòng). */
-  const [xetLai, setXetLai] = useState<{ studentId: number | null } | null>(null);
   const [moChon, setMoChon] = useState(false);
   /** PR-DL → PR-OV3a: khối "Điểm Test của lớp" cuối trang — mở sẵn, vẫn thu gọn được. UI-HO-SO-LOP: GIỮ vị trí V4 ([XM] truy vết V5 ghi "gập, chỉ tab Học viên"). */
   /* UI-HO-SO-LOP (chủ SP 23/10, [XM] T6): khối điểm GẬP sẵn, nhớ lần mở / gập (máy này). */
@@ -86,7 +82,6 @@ export default function ClassOverviewPage() {
        để máy chủ tự bỏ (`tuy=1`, phần 204). Bó sau `/overview` bên dưới giữ làm lưới: đường đã đang bay / đã có thì không gọi lại. */
     if (params.get('xem') === 'cuoi-khoa') return;
     taiTruocGop(`/classes/${classId}/ho-so`, {
-      xetLai: duongXetLai(id),
       ...(laGvThuan(session?.roles) ? {} : { viecCuaToi: duongViecLop(id) }),
       xoaKetThuc: `/classes/${classId}/xoa-ket-thuc`,
       ...((!tabUrl || tabUrl === 'hoc-vien') && cheDo === 'diem' ? { cases: `/cases?classId=${classId}` } : {}),
@@ -98,17 +93,13 @@ export default function ClassOverviewPage() {
     const id = Number(classId);
     return gopKhiVoHieu(`/classes/${id}/ho-so`, [
       { overview: `/classes/${id}/overview`, roster: `/classes/${id}/roster`, diemTheoLuot: duongDiemTheoLuot(id) },
-      { xetLai: duongXetLai(id), viecCuaToi: duongViecLop(id), xoaKetThuc: `/classes/${id}/xoa-ket-thuc`, cases: `/cases?classId=${id}` },
+      { viecCuaToi: duongViecLop(id), xoaKetThuc: `/classes/${id}/xoa-ket-thuc`, cases: `/cases?classId=${id}` },
     ]);
   }, [classId]);
   const { data, loading, error, reload } = useApi<HoSoLop>(classId ? `/classes/${classId}/overview` : null);
   /* GD-6 (lời 35, V22): badge tab = SỐ, đỏ khi có việc quá hạn của tôi — đọc từ `viec-theo-em` mà dải Việc cần làm đã tải (cùng URL, không thêm lời gọi). */
   const viecLop = useViecLop(data?.id ?? null, !!data && data.status !== 'finished' && params.get('xem') !== 'cuoi-khoa');
-  /* P9a: em có dòng Xét lại → chip "Xét lại" trên dòng em — chỉ gọi khi người xem là QL (`coTheChuyenTiep` = cùng luật ra quyết định) hoặc GVCN lớp này. */
-  const xemXl = !!data && (data.viewer.coTheChuyenTiep || data.viewer.isCoreTeacher);
-  const xl = useApi<{ em: EmXetLai[] }>(classId && xemXl ? duongXetLai(Number(classId)) : null, [classId, xemXl]);
-  const coXetLai = new Set((xl.data?.em ?? []).filter((e) => !e.quyetDinh).map((e) => e.studentId));
-  /* TAI-NHANH-0711c: lớp đã gọi sớm `/xet-lai` + `/cases?classId` (một lần mỗi lớp — dựng lại không gọi thêm). */
+  /* TAI-NHANH-0711c: lớp đã gọi sớm `/cases?classId` (một lần mỗi lớp — dựng lại không gọi thêm). */
   const daGoiSom = useRef<number | null>(null);
 
   useEffect(() => {
@@ -135,11 +126,6 @@ export default function ClassOverviewPage() {
       setMoChon(true);
     } else if (data && v === 'phan-cong' && (data.viewer.canAssign || data.viewer.canAssignSubject)) {
       setViec(v);
-      doiThamSo({ viec: null });
-    } else if (data && v === 'xet-lai') {
-      /* P9a: việc QL "Xét lại lộ trình · {lớp} · n em" → panel Xét lại cả lớp. Trang này là lớp em ĐANG học (QL chi nhánh lớp này);
-         máy chủ lọc theo quyền, người không có quyền thấy "Không còn em cần xét lại." */
-      setXetLai({ studentId: null });
       doiThamSo({ viec: null });
     } else if (data && v === 'ban-giao') {
       /* PR-CT: việc Bàn giao (Công việc) và nút ở hồ sơ HV — `?viec=ban-giao[&mon=][&lenh=]`. Máy chủ chặn người không có quyền đọc phiếu. */
@@ -199,7 +185,7 @@ export default function ClassOverviewPage() {
   const coYThuc = xemYThucTheoVai(session?.roles);   // N63 ⑤: BPXL không có tab Ý thức (máy chủ 403)
   const tab: TabHoSoLop = tabMacDinhLop(params.get('tab'), daKetThuc, !!bc, coYThuc);
   /*
-   * TAI-NHANH-0711c: các đường chỉ biết điều kiện sau `/overview` — `/xet-lai` (hook `xl` trên), việc của tôi (`ThanhViecLop`), Xoá / Kết thúc lớp
+   * TAI-NHANH-0711c: các đường chỉ biết điều kiện sau `/overview` — việc của tôi (`ThanhViecLop`), Xoá / Kết thúc lớp
    * (`DauTrangLop`), Case cả lớp (bảng FT `BangHoSoLop`, tab Học viên · cách xem Tổng hợp) — trước chỉ gọi khi effect của lần dựng đầu chạy, sau khi
    * cả trang lớn dựng xong (~30–100 ms sau `/overview`). Gọi NGAY lúc `/overview` về, CÙNG URL, CÙNG điều kiện gắn → hook dùng lại lời gọi đang bay
    * (`dangBay`), không thêm lần đọc nào. Điều kiện hẹp hơn thực tế (vd `?che-do=ket-qua` bị đổi về Tổng hợp) chỉ là không gọi sớm.
@@ -209,7 +195,6 @@ export default function ClassOverviewPage() {
     const trangChinh = !(params.get('xem') === 'cuoi-khoa' && thuong && !data.lienTuc);   // trang con Cuối khoá không gắn đầu trang / bảng
     /* TD-QUET (đề xuất 2): các đường này đi MỘT lời gọi `/classes/:id/ho-so` (cùng điều kiện, cùng URL lẻ cho khối con). */
     taiTruocGop(`/classes/${data.id}/ho-so`, {
-      ...(xemXl ? { xetLai: duongXetLai(data.id) } : {}),
       ...(trangChinh && !laGvThuan(session?.roles) ? { viecCuaToi: duongViecLop(data.id) } : {}),   // N71: cả lớp đã kết thúc   // AUDIT-1611 gói 13: GV thuần dựng từ /my-work đã nạp
       ...(trangChinh && (data.viewer.coTheXoaKetThuc || data.viewer.coTheKetThucLop) ? { xoaKetThuc: `/classes/${data.id}/xoa-ket-thuc` } : {}),
       ...(trangChinh && !thuong && tab === 'hoc-vien' && cheDo === 'diem' ? { cases: `/cases?classId=${data.id}` } : {}),
@@ -234,20 +219,14 @@ export default function ClassOverviewPage() {
     if (v === 'lo-trinh-ca-lop' || v === 'chuyen-tiep') { if (thuong) doiThamSo({ tab: null, 'che-do': null, xem: 'cuoi-khoa' }, true); }   // push: ‹ về đúng hồ sơ lớp
     else setViec(v);
   };
-  const xong = () => { invalidate('/classes'); invalidate('/hoc-vien-lop'); reload(); xl.reload(); };
-  const ctxXetLai = { co: coXetLai, mo: (sid: number) => setXetLai({ studentId: sid }) };
-  const panelXetLai = xetLai && <PanelXetLai classId={data.id} studentId={xetLai.studentId} onClose={() => setXetLai(null)} onDone={xong} />;
+  const xong = () => { invalidate('/classes'); invalidate('/hoc-vien-lop'); reload(); };
   if (params.get('xem') === 'cuoi-khoa' && thuong && !data.lienTuc) {
     return (
-      <XetLaiCtx.Provider value={ctxXetLai}>
-        <CuoiKhoaLop key={data.id} classId={data.id} theoVai={!!vai && vai !== 'cx'} emMo={Number(params.get('em')) || null} onDaMoEm={() => doiThamSo({ em: null })} />
-        {panelXetLai}
-      </XetLaiCtx.Provider>
+      <CuoiKhoaLop key={data.id} classId={data.id} theoVai={!!vai && vai !== 'cx'} emMo={Number(params.get('em')) || null} onDaMoEm={() => doiThamSo({ em: null })} />
     );
   }
 
   return (
-    <XetLaiCtx.Provider value={ctxXetLai}>
     <div className="page space-y-4 max-sm:space-y-3 max-sm:pb-[100px]">
       <DauTrangLop data={data} onViec={moViec} onDoiGv={(k) => { setOPc(k); moViec('phan-cong'); }} thanhViec={/* N71: lớp đã kết thúc vẫn hiện việc còn của người xem */ <ThanhViecLop classId={data.id} onDoi={xong} />}
         onBanGiao={(o) => { setBg({ mon: o.mon ?? null, lenhId: null, lop: o.lop ?? null }); setViec('ban-giao'); }} onBanGiaoGv={setBgGv} />
@@ -270,7 +249,6 @@ export default function ClassOverviewPage() {
 
       {tab !== 'y-thuc' && tab !== 'bao-cao-ph' && data.viewer.coTheXemDiem && <KhoiDiemLop key={data.id} classId={data.id} thuong={thuong} mo={moDiem} onDoi={() => setMoDiem((m) => !m)} yeuCau={yeuCauDiem} />}
 
-      {panelXetLai}
       {viec === 'lich-su' && <LichSuThayDoi loai="lop" id={data.id} dong2={[data.code]} onClose={dong} />}
       {viec === 'lich-su-gop-y' && <LichSuThayDoi loai="gop-y" id={data.id} dong2={[t('Góp ý hàng tuần'), data.code]} onClose={dong} />}
       {viec === 'ban-giao' && <BanGiaoPanel classId={bg.lop ?? data.id} mon={bg.mon} lenhId={bg.lenhId} onClose={dong} onDone={xong} />}
@@ -301,7 +279,6 @@ export default function ClassOverviewPage() {
         <IntakePanel defaultClass={{ id: data.id, code: data.code }} onClose={dong} onDone={xong} />
       )}
     </div>
-    </XetLaiCtx.Provider>
   );
 }
 

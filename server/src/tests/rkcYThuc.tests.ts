@@ -28,7 +28,7 @@ export async function runRkcYThucTests(t: any) {
 
   console.log('\nRKC-3a — Ý thức: hỏi thay chặn');
 
-  check('RKC3a-1 · ghi vi phạm em Tạm dừng → vào lớp đang giữ chỗ (trước: "Quay lại học trước")', () => thu(() => {
+  check('RKC3a-1 · ghi vi phạm HV Tạm dừng → vào lớp đang giữ chỗ (trước: "Quay lại học trước")', () => thu(() => {
     const sid = moiEm();
     conn.prepare(`UPDATE enrollments SET status = 'paused' WHERE student_id = ?`).run(sid);
     xoaNho();
@@ -36,7 +36,7 @@ export async function runRkcYThucTests(t: any) {
     assert(v.classId === LOP, JSON.stringify(v));
   }));
 
-  check('RKC3a-2 · em bắt buộc xử lý: GV Ghi nhận → 400 chỉ đường; QL → hỏi → Ghi nhận được', () => thu(() => {
+  check('RKC3a-2 · HV bắt buộc xử lý: GV Ghi nhận → 400 chỉ đường; QL → hỏi → Ghi nhận được', () => thu(() => {
     const sid = moiEm();
     const ids = nVp(sid, 3);
     const e = loi(() => xu.ghiNhan(gvcn, sid, ids));
@@ -63,9 +63,9 @@ export async function runRkcYThucTests(t: any) {
     const sid = moiEm();
     const [v1, v2] = nVp(sid, 2);
     const r1 = xuLy(sid, [v1]); const r2 = xuLy(sid, [v2]);
-    const e = loi(() => xu.thuHoiXuLy(QL, r1.id, { lyDo: 'Ghi nhầm em' }));
+    const e = loi(() => xu.thuHoiXuLy(QL, r1.id, { lyDo: 'Ghi nhầm HV' }));
     assert(e?.status === 409 && e.details?.canXacNhan, `phải hỏi: ${e?.status} ${e?.message}`);
-    voiXacNhan(() => xu.thuHoiXuLy(QL, r1.id, { lyDo: 'Ghi nhầm em' }));
+    voiXacNhan(() => xu.thuHoiXuLy(QL, r1.id, { lyDo: 'Ghi nhầm HV' }));
     assert(mot('SELECT status FROM discipline_measures WHERE id = ?', r1.id).status === 'thu_hoi'
       && mot('SELECT status FROM discipline_measures WHERE id = ?', r2.id).status === 'done', 'r1 thu hồi, r2 giữ');
   }));
@@ -75,7 +75,7 @@ export async function runRkcYThucTests(t: any) {
   const mgmt: any = await import('../worklist/mgmttasks.ts');
   console.log('\nRKC-3b — Duyệt + việc + lô Ý thức');
 
-  check('RKC3b-1 · GV lớp ghi danh gần nhất ghi vi phạm cho em Tạm dừng (không 403)', () => thu(() => {
+  check('RKC3b-1 · GV lớp ghi danh gần nhất ghi vi phạm cho HV Tạm dừng (không 403)', () => thu(() => {
     const sid = moiEm();
     conn.prepare(`UPDATE enrollments SET status = 'paused' WHERE student_id = ?`).run(sid);
     xoaNho();
@@ -83,22 +83,22 @@ export async function runRkcYThucTests(t: any) {
     assert(v.classId === LOP, JSON.stringify(v));
   }));
 
-  check('RKC3b-2 · lô Ghi nhận: QL có em bắt buộc xử lý → hỏi MỘT câu cho cả lô → ghi nhận', () => thu(() => {
+  check('RKC3b-2 · lô Ghi nhận: QL có HV bắt buộc xử lý → hỏi MỘT câu cho cả lô → ghi nhận', () => thu(() => {
     const a = moiEm(), b = moiEm();
     nVp(a, 3); nVp(b, 1);
     const e = loi(() => lo.loGhiNhan(QL, LOP, { studentIds: [a, b] }));
-    assert(e?.status === 409 && e.details?.canXacNhan && /1 em đang phải xử lý bắt buộc/.test(e.message), `phải hỏi: ${e?.status} ${e?.message}`);
+    assert(e?.status === 409 && e.details?.canXacNhan && /1 HV đang phải xử lý bắt buộc/.test(e.message), `phải hỏi: ${e?.status} ${e?.message}`);
     const r = voiXacNhan(() => lo.loGhiNhan(QL, LOP, { studentIds: [a, b] }));
     assert(r.em.every((x: any) => x.ok), JSON.stringify(r));
   }));
 
-  check('RKC3b-3 · Hoàn thành việc cha còn việc con → hỏi → khép cả việc con', () => thu(() => {
+  check('RKC3b-3 · Dừng hẳn việc cha còn việc con → hỏi → khép cả việc con (Hoàn thành: độc lập — prChaCon)', () => thu(() => {
     const cha = mgmt.createMgmtTask(QL, { title: 'Việc cha RKC3b', group: 'teacher', branchId: mot(`SELECT id FROM branches WHERE code = 'MB'`).id });
     const con = mgmt.createMgmtTask(QL, { title: 'Việc con RKC3b', group: 'teacher', branchId: mot(`SELECT id FROM branches WHERE code = 'MB'`).id, parentTaskId: cha.id });
-    const e = loi(() => mgmt.updateMgmtTask(QL, cha.id, { progress: 'done' }));
+    const e = loi(() => mgmt.updateMgmtTask(QL, cha.id, { progress: 'stopped', reason: 'Không làm nữa' }));
     assert(e?.status === 409 && e.details?.canXacNhan, `phải hỏi: ${e?.status} ${e?.message}`);
-    voiXacNhan(() => mgmt.updateMgmtTask(QL, cha.id, { progress: 'done' }));
-    assert(mot('SELECT progress FROM tasks WHERE id = ?', con.id).progress === 'done' && mot('SELECT progress FROM tasks WHERE id = ?', cha.id).progress === 'done', 'khép cả hai');
+    voiXacNhan(() => mgmt.updateMgmtTask(QL, cha.id, { progress: 'stopped', reason: 'Không làm nữa' }));
+    assert(mot('SELECT progress FROM tasks WHERE id = ?', con.id).progress === 'stopped' && mot('SELECT progress FROM tasks WHERE id = ?', cha.id).progress === 'stopped', 'khép cả hai');
   }));
 
   /* Huỷ quyết định quyết hôm qua / PA đã có kết quả / Case đã đóng: prLuiA2 LUIa2-10, LUIa2-11 (RKC-3b). */

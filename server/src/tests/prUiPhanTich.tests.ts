@@ -94,16 +94,16 @@ export async function runPrUiPhanTichTests(t: any) {
   const { listCases } = await import('../cases/cases.ts');
   const { chiTietCaseMo } = await import('../cases/caseLop.ts');
   /* DOC-PT: hai đường đọc ít hơn của Phân tích GV phải cho CÙNG tập với đường đủ cũ. */
-  check('DOC-PT · HV cần chú ý trên tập em = chỉ số hv-sos-hien-tai đủ ∩ tập; Case có PA theo người = đường chi tiết Case cũ', () => {
+  check('DOC-PT · HV cần chú ý trên tập HV = chỉ số hv-sos-hien-tai đủ ∩ tập; Case có PA theo người = đường chi tiết Case cũ', () => {
     const cn = v5.tongQuanV5(P.mbManager, { branchId: null, ct: 'ft' }).branchId;
     const em = dg.studentsInScope(P.mbManager, cn) as number[];
     for (const ct of ['ft', 'thuong']) {
       const du = new Set(m.metricSet(P.mbManager, 'hv-sos-hien-tai', { branchId: cn, program: ct }).ids);
-      assert(du.size > 0 || ct === 'thuong', 'bộ demo phải có em SOS FT');
+      assert(du.size > 0 || ct === 'thuong', 'bộ demo phải có HV SOS FT');
       for (const tap of [em, em.filter((_, i) => i % 2), em.slice(0, 7)]) {
         const con = [...m.hvSosHienTaiTrong(P.mbManager, cn, ct, new Set(tap))].sort((a: number, b: number) => a - b).join();
         const mong = tap.filter((s) => du.has(s)).sort((a, b) => a - b).join();
-        assert(con === mong, `${ct} · ${tap.length} em: ${con} ≠ ${mong}`);
+        assert(con === mong, `${ct} · ${tap.length} HV: ${con} ≠ ${mong}`);
       }
       const rows = listCases(P.mbManager, { branchId: cn }).rows.filter((c: any) => c.ownerUserId !== null && c.state !== 'done'
         && (c.homeBranchId ?? c.branchId) === cn && (c.classKind === 'ft' ? 'ft' : 'thuong') === ct);

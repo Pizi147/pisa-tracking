@@ -296,7 +296,7 @@ export async function runPrQuTests(t: YThucTestKit) {
     assert(maLoi(() => cases.closeCaseOutcome(gvL, re.id, { outcome: 'improved', note: 'Thử đóng trái môn.' })) === 403, 'trái môn');
     const chan = cases.closeBlockers(li.id);
     assert(chan.length === 0, `Case L còn chặn: ${chan.join(' · ')}`);
-    cases.closeCaseOutcome(gvL, li.id, { outcome: 'improved', note: 'Em nghe tốt hơn rõ.' });
+    cases.closeCaseOutcome(gvL, li.id, { outcome: 'improved', note: 'HV nghe tốt hơn rõ.' });
     assert(get('SELECT status FROM sos_cases WHERE id = ?', li.id).status === 'done', 'chưa đóng');
     const a = JSON.parse(get(`SELECT after_json FROM audit_logs WHERE action = 'case.outcome' AND entity_id = ? ORDER BY id DESC LIMIT 1`, li.id).after_json);
     assert(a.via === 'gv', JSON.stringify(a));

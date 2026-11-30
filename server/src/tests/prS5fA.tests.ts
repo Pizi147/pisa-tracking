@@ -77,13 +77,13 @@ export async function runPrS5fATests(t: YThucTestKit) {
     conn.prepare(`UPDATE classes SET programme_code = 'FOU' WHERE id = ?`).run(dich);   // lớp chuyển đến đổi chương trình trước Thứ Hai
     const kq = chay(THU_HAI);
     assert(kq.daChuyen === 0 && /chương trình kế tiếp/.test(lenhCua(e1).loi) && lenhCua(e1).thu_ngay === THU_HAI, `${JSON.stringify(kq)} ${JSON.stringify(lenhCua(e1))}`);
-    assert(demNhatKy(nguon) === 0, `không em nào chuyển → không nhật ký, có ${demNhatKy(nguon)}`);
+    assert(demNhatKy(nguon) === 0, `không HV nào chuyển → không nhật ký, có ${demNhatKy(nguon)}`);
     /* Đọc trang lần nữa cùng ngày: chỉ MỘT câu đọc, không mở tx, không ghi. */
     let kq2: any;
     const n = demTruyVan(() => { kq2 = lenh.thiHanhLenhDenHan(THU_HAI); });   // không đổi ngày demo: không có gì để làm
     assert(n === 1 && kq2.daChuyen === 0 && kq2.loi === 0, `${n} câu · ${JSON.stringify(kq2)}`);
     /* GVCN gửi Đề xuất chuyển lớp dù em đang có lệnh lỗi. */
-    const thu = vaoNgay(t.addDays(THU_HAI, 2), () => maLoi(() => lenh.guiDeXuatChuyenLop(gvcn, e2, { lyDo: 'Lớp chuyển đến không mở, xin xếp lớp khác cho em' })));
+    const thu = vaoNgay(t.addDays(THU_HAI, 2), () => maLoi(() => lenh.guiDeXuatChuyenLop(gvcn, e2, { lyDo: 'Lớp chuyển đến không mở, xin xếp lớp khác cho HV' })));
     assert(thu === 'không ném', `GVCN đề xuất: ${thu}`);
     /* Thứ Tư: QL sửa quyết định e1 sang tuần sau + lớp chuyển đến đúng chương trình; huỷ quyết định e2. */
     const THU_TU = t.addDays(THU_HAI, 2);
@@ -191,7 +191,7 @@ export async function runPrS5fATests(t: YThucTestKit) {
     assert(hai?.paId === 2 && / \(lớp cũ\)$/.test(mot?.chu ?? ''), `${JSON.stringify(hai)} ${JSON.stringify(mot)}`);
   });
 
-  check('S5F-a (5)(6) · điểm Final Test nhập muộn → PA bổ trợ + Mini Test tính từ hôm nay (không quá hạn ngay); sửa điểm em đã sang FT không tạo lại Case Tutor đã Hoàn thành', () => {
+  check('S5F-a (5)(6) · điểm Final Test nhập muộn → PA bổ trợ + Mini Test tính từ hôm nay (không quá hạn ngay); sửa điểm HV đã sang FT không tạo lại Case Tutor đã Hoàn thành', () => {
     const nguon = lopMoi({ kind: 'FOU', tuanHienTai: 9 });
     const dich = lopMoi({ kind: 'BE', tuanHienTai: 1 });
     const e = hocVien(nguon, 'FOU', false).sid;
@@ -219,7 +219,7 @@ export async function runPrS5fATests(t: YThucTestKit) {
     assert(dem() === 1, `sửa điểm sau khi Case đã Hoàn thành tạo thêm Case: ${dem()}`);
   });
 
-  check('S5F-a (7) · Case hạng mục ngoài ô chuẩn (Pre FOU "Tổng hợp") của em đang học FOU vẫn có dòng ở bảng kỹ năng', () => {
+  check('S5F-a (7) · Case hạng mục ngoài ô chuẩn (Pre FOU "Tổng hợp") của HV đang học FOU vẫn có dòng ở bảng kỹ năng', () => {
     const lop = lopMoi({ kind: 'FOU', tuanHienTai: 2 });
     const { sid, cyc } = hocVien(lop, 'FOU', false);
     const id = moCase(sid, cyc, 'tong_hop', null);
@@ -248,7 +248,7 @@ export async function runPrS5fATests(t: YThucTestKit) {
     assert(viec?.group === 'chot_len_ft' && viec.urgency === 'overdue', `việc: ${JSON.stringify(viec ?? null)}`);
   });
 
-  check('S5F-a (10) · GVCN đề xuất chuyển em lớp thường ĐÃ HẾT KHOÁ → duyệt ra quyết định hướng Final Test (lên lớp), không "Progress Test / chuyển lớp"', () => {
+  check('S5F-a (10) · GVCN đề xuất chuyển HV lớp thường ĐÃ HẾT KHOÁ → duyệt ra quyết định hướng Final Test (lên lớp), không "Progress Test / chuyển lớp"', () => {
     const lop = lopMoi({ kind: 'FOU', tuanHienTai: 9 });
     const dich = lopMoi({ kind: 'BE', tuanHienTai: 1 });
     ganGv(lop, GV[0], null, true);

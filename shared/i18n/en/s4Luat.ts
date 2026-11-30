@@ -3,5 +3,5 @@ import type { Dich } from '../en.ts';
 
 export const EN_S4_LUAT = {
   'Để trống: máy ghi "{cau}"': 'Leave blank to record "{cau}"',
-  'Để trống: máy ghi bậc · vi phạm của từng em': 'Leave blank to record each student\'s level · incidents',
+  'Để trống: máy ghi bậc · vi phạm của từng HV': 'Leave blank to record each student\'s level · incidents',
 } satisfies Record<string, Dich>;

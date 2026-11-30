@@ -26,12 +26,12 @@ export async function runPrN71Tests(t: any) {
   const NGAY_GOC = getConfig('demo_date');
   const datNgay = (n: string) => { setConfig('demo_date', n); xoaNho(); };
 
-  check('N71 · emTrongDot: em rời lớp trong đợt Final mà bài Final ở lớp này → còn trong đợt; rời trước ngày mở / không có bài đợt đó / đợt tháng → như cũ (rời là ra)', () => {
+  check('N71 · emTrongDot: HV rời lớp trong đợt Final mà bài Final ở lớp này → còn trong đợt; rời trước ngày mở / không có bài đợt đó / đợt tháng → như cũ (rời là ra)', () => {
     const dot = d.dotTuan('final', '2026-09-21');   // mở 21/09, hạn 29/09
     const em = (den: string | null, bai: string | null) => bc.emTrongDot({ tu: '2026-08-03', den, bai }, dot, '2026-09-24');
     assert(em(null, null), 'còn học');
     assert(em('2026-09-23', 'progress,final') && em('2026-09-21', 'final'), 'rời trong đợt, bài Final ở lớp này');
-    assert(!em('2026-09-23', 'progress'), 'rời trong đợt nhưng Final không ở lớp này (chuyển giữa khoá, bài đi theo em)');
+    assert(!em('2026-09-23', 'progress'), 'rời trong đợt nhưng Final không ở lớp này (chuyển giữa khoá, bài đi theo HV)');
     assert(!em('2026-09-20', 'final'), 'rời trước ngày mở đợt');
     assert(!bc.emTrongDot({ tu: '2026-09-25', den: null, bai: null }, dot, '2026-09-24'), 'vào lớp sau mốc');
     assert(!bc.emTrongDot({ tu: '2026-08-01', den: '2026-09-23', bai: 'final' }, d.dotThang(2026, 9), '2026-09-24'), 'đợt tháng FT giữ luật cũ');
@@ -77,7 +77,7 @@ export async function runPrN71Tests(t: any) {
   /** Nhóm việc của người dùng ở một lớp (theo mã lớp trên dòng việc). */
   const viec = (userId: number, ma: string) => { xoaNho(); return (myWork(loadPrincipal(userId), {}).items as any[]).filter((x) => x.classCode === ma).map((x) => x.group as string).sort(); };
   const PHAN = new Map((d.boPhanBc('FOU') as any[]).map((x) => [x.khoa as string, x]));
-  const banGhi = (ph: any, sid: number) => ({ dot: 'final:2026-09-21', phan: ph.khoa, studentId: sid, chu: 'Em cần luyện thêm đoạn văn.',
+  const banGhi = (ph: any, sid: number) => ({ dot: 'final:2026-09-21', phan: ph.khoa, studentId: sid, chu: 'HV cần luyện thêm đoạn văn.',
     muc: Object.fromEntries(d.tieuChiPhan(ph).map((x: any) => [x.khoa, 'kha'])) });
 
   /* FOU khai giảng 03/08 → Final T2 21/09 (đợt Báo cáo PH Final mở 21/09, hạn T3 29/09). GVCN + L R S = GV[0], W = GV[1]; lớp đích: GV[2] GVCN, GV[3] W. */
@@ -113,7 +113,7 @@ export async function runPrN71Tests(t: any) {
         if (kieu === 'tuan') { datNgay('2026-09-28'); lenh.thiHanhLenhDenHan('2026-09-28'); }
         xoaNho();
         assert(get('SELECT status FROM classes WHERE id = ?', fou).status === 'finished', 'tiền đề: lớp cũ đã kết thúc');
-        assert(!all(`SELECT 1 FROM enrollments WHERE class_id = ? AND status = 'active'`, fou).length, 'tiền đề: không còn em nào ở lớp cũ');
+        assert(!all(`SELECT 1 FROM enrollments WHERE class_id = ? AND status = 'active'`, fou).length, 'tiền đề: không còn HV nào ở lớp cũ');
 
         /* Việc còn của GV lớp cũ. */
         const sauW = viec(GV[1], ma), sauCn = viec(GV[0], ma);
@@ -132,20 +132,20 @@ export async function runPrN71Tests(t: any) {
           const ok = async (u: number, url: string, init: RequestInit | undefined, msg: string) => { const s = await st(u, url, init); assert(s === 200, `${msg}: ${s}`); };
           for (const u of [GV[0], GV[1]]) {
             await ok(u, `/classes/${fou}/overview`, undefined, `GV ${u} xem lớp cũ`);
-            await ok(u, `/students/${sids[1]}`, undefined, `GV ${u} xem hồ sơ em`);
+            await ok(u, `/students/${sids[1]}`, undefined, `GV ${u} xem hồ sơ HV`);
           }
           await ok(GV[1], `/regular/attempts/${final(sids[1])}`, undefined, 'GV W xem bài Final');
           await ok(GV[1], `/regular/attempts/${final(sids[1])}/scores/writing`, put({ score: 60, total: 100 }), 'GV W nhập điểm Final');
-          await ok(GV[0], `/classes/${fou}/danh-gia-dau-ra/${sids[1]}`, put({ nhanXet: 'Em chăm, cần tự tin hơn.' }), 'GVCN ghi nhận xét cuối khoá');
+          await ok(GV[0], `/classes/${fou}/danh-gia-dau-ra/${sids[1]}`, put({ nhanXet: 'HV chăm, cần tự tin hơn.' }), 'GVCN ghi nhận xét cuối khoá');
           const l = get(`SELECT id FROM lenh_chuyen_lop WHERE student_id = ? ORDER BY id DESC LIMIT 1`, sids[1]);
           await ok(GV[1], `/lenh-chuyen/${l.id}/ban-giao-mon`, put({ mon: 'writing', noiDung: 'Viết ổn, cần luyện đoạn.' }), 'GV W ghi bàn giao');
-          await ok(GV[0], `/lenh-chuyen/${l.id}/nhan-xet-nhap`, put({ nhanXetChung: 'Em ngoan, chăm làm bài.' }), 'GVCN lưu nhận xét bàn giao');
+          await ok(GV[0], `/lenh-chuyen/${l.id}/nhan-xet-nhap`, put({ nhanXetChung: 'HV ngoan, chăm làm bài.' }), 'GVCN lưu nhận xét bàn giao');
           /* Báo cáo PH đợt Final: đủ 3 em trên trang lớp cũ; GV W + GVCN lưu được phần của mình; viết đủ → việc rời. */
           const trang: any = await (await goi(GV[1], `/classes/${fou}/bao-cao-ph?dot=final:2026-09-21`)).json();
-          assert(trang.em?.length === 3, `trang Báo cáo PH lớp cũ còn ${trang.em?.length} em`);
+          assert(trang.em?.length === 3, `trang Báo cáo PH lớp cũ còn ${trang.em?.length} HV`);
           for (const sid of sids) {
-            await ok(GV[1], `/classes/${fou}/bao-cao-ph`, put(banGhi(PHAN.get('writing'), sid)), `GV W lưu Báo cáo PH em ${sid}`);
-            for (const k of ['chung', 'listening', 'reading', 'speaking']) await ok(GV[0], `/classes/${fou}/bao-cao-ph`, put(banGhi(PHAN.get(k), sid)), `GVCN lưu phần ${k} em ${sid}`);
+            await ok(GV[1], `/classes/${fou}/bao-cao-ph`, put(banGhi(PHAN.get('writing'), sid)), `GV W lưu Báo cáo PH HV ${sid}`);
+            for (const k of ['chung', 'listening', 'reading', 'speaking']) await ok(GV[0], `/classes/${fou}/bao-cao-ph`, put(banGhi(PHAN.get(k), sid)), `GVCN lưu phần ${k} HV ${sid}`);
           }
           if (gvS && mt0) {
             await ok(gvS, `/attempts/${mt0.id}/scores/speaking`, put({ band: 5 }), 'GV Speaking chấm S MT0 lớp cũ');
@@ -190,7 +190,7 @@ export async function runPrN71Tests(t: any) {
   /* 1b (chủ SP 25/11): Case / PA GV TỰ TẠO — GV cũ (Người dạy) ghi nốt kết quả tới thứ Ba tuần sau ngày chuyển; PA theo quy chế không qua đường này. */
   const cases: any = await import('../cases/cases.ts');
   const ma403 = (fn: () => unknown) => { try { fn(); return 200; } catch (e: any) { return e?.status ?? 500; } };
-  check('N71 · PA tự tạo: em chuyển "Ngay hôm nay" T4 23/09 → GV cũ có việc "Ghi kết quả PA" hạn T3 29/09 (ghi được, ghi xong thì rời); quá hạn 30/09 → GV cũ hết việc + 403, việc về chủ Case mới; PA quy chế không gia hạn; chip Báo cáo PH quá hạn > 7 ngày vẫn hiện', () => {
+  check('N71 · PA tự tạo: HV chuyển "Ngay hôm nay" T4 23/09 → GV cũ có việc "Ghi kết quả PA" hạn T3 29/09 (ghi được, ghi xong thì rời); quá hạn 30/09 → GV cũ hết việc + 403, việc về chủ Case mới; PA quy chế không gia hạn; chip Báo cáo PH quá hạn > 7 ngày vẫn hiện', () => {
     try {
       datNgay('2026-09-23');
       const fou = lop('FOU', '2026-08-03'), be = lop('BE', '2026-09-28');
@@ -241,7 +241,7 @@ export async function runPrN71Tests(t: any) {
       }
       const gvW = () => loadPrincipal(GV[1]);
       const viecPa = (u: number, id: number) => { xoaNho(); return (myWork(loadPrincipal(u), {}).items as any[]).find((x) => x.key === `action:${id}`); };
-      const kq = { outcome: 'unchanged', decision: 'keep', observedOn: '2026-09-29', note: 'Em viết đoạn khá hơn, lớp mới luyện tiếp.' };
+      const kq = { outcome: 'unchanged', decision: 'keep', observedOn: '2026-09-29', note: 'HV viết đoạn khá hơn, lớp mới luyện tiếp.' };
       /* Trước hạn (T3 29/09). */
       for (const ngay of ['2026-09-23', '2026-09-29']) {
         datNgay(ngay);

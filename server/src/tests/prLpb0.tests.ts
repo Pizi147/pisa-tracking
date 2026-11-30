@@ -90,7 +90,7 @@ export async function runPrLpb0Tests(t: any) {
   const tvvCua = (lenhId: number) => all('SELECT * FROM viec_bao_ph WHERE lenh_chuyen_id = ? ORDER BY id', lenhId);
   const ntCua = (lopId: number) => all(`SELECT v.*, (SELECT COUNT(*) FROM viec_nhan_tin_dong d WHERE d.viec_id = v.id AND COALESCE(d.mau, '') != 'x') AS so FROM viec_nhan_tin v WHERE v.class_id = ? ORDER BY v.id`, lopId);
 
-  check('LPB-3 · ra lệnh "Từ tuần" 3 em → 3 việc TVV "Chuyển lớp" (hạn Chủ nhật, TVV của em, người ra lệnh theo dõi) + MỘT việc BPXL lớp đích (một người — N74); lệnh sau dồn vào; đã xác nhận → việc mới', () => thu(() => {
+  check('LPB-3 · ra lệnh "Từ tuần" 3 HV → 3 việc TVV "Chuyển lớp" (hạn Chủ nhật, TVV của HV, người ra lệnh theo dõi) + MỘT việc BPXL lớp đích (một người — N74); lệnh sau dồn vào; đã xác nhận → việc mới', () => thu(() => {
     const { nguon, dich } = dung();
     const ss = [em(nguon), em(nguon), em(nguon)];
     const nguoi = nn.nguoiNhanTuDong('scheduler', MB, { lopId: dich }) ?? nn.headCua(MB);
@@ -98,7 +98,7 @@ export async function runPrLpb0Tests(t: any) {
     for (const l of ls) {
       const v = tvvCua(l);
       assert(v.length === 1 && v[0].nhan === 'Chuyển lớp' && v[0].trang_thai === 'mo' && v[0].han === d.hanChuNhat(TODAY), JSON.stringify(v));
-      assert(bp.nguoiGiuBaoPh(v[0].student_id, v[0].nguoi_luat)[0] === TVV, 'TVV của em giữ');
+      assert(bp.nguoiGiuBaoPh(v[0].student_id, v[0].nguoi_luat)[0] === TVV, 'TVV của HV giữ');
       assert(get(`SELECT 1 FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`, v[0].id, P.mbManager.userId), 'người ra lệnh theo dõi');
     }
     let nt = ntCua(dich);
@@ -138,7 +138,7 @@ export async function runPrLpb0Tests(t: any) {
     lpb.dongBoLienPhongLenh([lc], P.mbManager.userId);
     const v = tvvCua(lc)[0];
     assert(v.trang_thai === 'bo' && v.bo_ly_do === 'system_chuyen_ngay', JSON.stringify(v));
-    assert(ntCua(dich).every((x: any) => x.trang_thai === 'bo' && x.so === 0), `BPXL: em rời bảng, việc hết em tự đóng ${JSON.stringify(ntCua(dich))}`);
+    assert(ntCua(dich).every((x: any) => x.trang_thai === 'bo' && x.so === 0), `BPXL: HV rời bảng, việc hết HV tự đóng ${JSON.stringify(ntCua(dich))}`);
   }));
 
   check('LPB-5 · huỷ lệnh: việc mở tự đóng + rời bảng BPXL; khôi phục → mở lại; đã báo PH → "Báo lại · Huỷ chuyển lớp"; BPXL đã xác nhận → tin "Cập nhật", không việc mới', () => thu(() => {
@@ -148,7 +148,7 @@ export async function runPrLpb0Tests(t: any) {
     lenh.huyLenh(P.mbManager, la, 'thử');
     xoaNho();
     assert(tvvCua(la)[0].trang_thai === 'bo' && tvvCua(la)[0].bo_ly_do === 'system_lenh_huy', 'tự đóng');
-    assert(ntCua(dich)[0].so === 1 && ntCua(dich)[0].trang_thai === 'mo', 'rời bảng, việc còn em kia');
+    assert(ntCua(dich)[0].so === 1 && ntCua(dich)[0].trang_thai === 'mo', 'rời bảng, việc còn HV kia');
     lenh.khoiPhucLenh(P.mbManager, [la]);
     xoaNho();
     assert(tvvCua(la).length === 1 && tvvCua(la)[0].trang_thai === 'mo', 'khôi phục mở lại');
@@ -168,7 +168,7 @@ export async function runPrLpb0Tests(t: any) {
     assert(ntCua(dich).length === 1 && ntCua(dich)[0].trang_thai === 'xong', 'không mở lại, không việc mới');
   }));
 
-  check('LPB-6 · sửa lệnh: việc mở đổi nội dung theo lệnh (hạn giữ); đã báo PH mà đổi lớp đích → "Báo lại · Chuyển lớp"; em sang lớp đích khác → việc BPXL của lớp đó', () => thu(() => {
+  check('LPB-6 · sửa lệnh: việc mở đổi nội dung theo lệnh (hạn giữ); đã báo PH mà đổi lớp đích → "Báo lại · Chuyển lớp"; HV sang lớp đích khác → việc BPXL của lớp đó', () => thu(() => {
     const { nguon, dich, dich2 } = dung();
     const [a] = [em(nguon)];
     const [la] = ra(nguon, dich, [a]);
@@ -183,7 +183,7 @@ export async function runPrLpb0Tests(t: any) {
     assert(ntCua(dich).every((x: any) => x.so === 0) && ntCua(dich2).length === 1 && ntCua(dich2)[0].so === 1, 'lớp đích mới nhận việc');
   }));
 
-  check('LPB-7 · gộp "Kết quả Final": em có việc Final đang mở → lệnh nhập vào việc đó (một việc, hạn muộn hơn); huỷ lệnh → bỏ phần chuyển lớp, việc Final còn', () => thu(() => {
+  check('LPB-7 · gộp "Kết quả Final": HV có việc Final đang mở → lệnh nhập vào việc đó (một việc, hạn muộn hơn); huỷ lệnh → bỏ phần chuyển lớp, việc Final còn', () => thu(() => {
     const { nguon, dich } = dung();
     const a = em(nguon);
     const cy = get('SELECT id FROM learning_cycles WHERE student_id = ?', a).id;
@@ -203,7 +203,7 @@ export async function runPrLpb0Tests(t: any) {
     assert(h.trang_thai === 'mo' && h.lenh_chuyen_id == null && h.nhan === f.nhan, JSON.stringify(h));
   }));
 
-  check('LPB-8 · em chưa có TVV → Lead TVV chi nhánh (chốt lúc sinh) → Head', () => thu(() => {
+  check('LPB-8 · HV chưa có TVV → Lead TVV chi nhánh (chốt lúc sinh) → Head', () => thu(() => {
     const { nguon, dich } = dung();
     const a = em(nguon, null);
     const lead = accounts.createAccount(P.admin, { email: `lpb0.lead${accounts.EMAIL_SUFFIX}`, password: 'matkhau-lpb0', fullName: 'Thử LPB0 Lead', roles: [{ role: 'lead_consultant', branches: ['MB'] }] }).userId;
@@ -292,23 +292,23 @@ export async function runPrLpb0Tests(t: any) {
     const k = tu.buoc.map((b: any) => b.khoa);
     assert(k[0] === 'lenh' && k.includes('ban_giao') && k.some((x: string) => x.startsWith('bao_ph:')) && k.some((x: string) => x.startsWith('nhan_tin:')) && k.at(-1) === 'vao_lop', k.join());
     assert(tu.phuTrachChinh === get('SELECT full_name FROM users WHERE id = ?', GV[0]).full_name, `phụ trách chính ${tu.phuTrachChinh}`);
-    assert(tuyen.tuyenNhanTin(loadPrincipal(nt.nguoi_luat), nt.id).length === 2, 'panel lô: chuỗi chấm từng em');
+    assert(tuyen.tuyenNhanTin(loadPrincipal(nt.nguoi_luat), nt.id).length === 2, 'panel lô: chuỗi chấm từng HV');
   }));
 
-  check('LPB-12 · xoá học viên dọn dòng của em trong việc BPXL; việc hết em không hiện ở Công việc', () => thu(() => {
+  check('LPB-12 · xoá học viên dọn dòng của HV trong việc BPXL; việc hết HV không hiện ở Công việc', () => thu(() => {
     const { nguon, dich } = dung();
     const a = em(nguon);
     ra(nguon, dich, [a]);
     const nt = ntCua(dich)[0];
     xoaHv.xoaHocVien(P.admin, a);
     xoaNho();
-    assert(ntCua(dich)[0].so === 0 && ntCua(dich)[0].trang_thai === 'bo' && !get('SELECT 1 FROM viec_bao_ph WHERE student_id = ?', a), 'dọn dòng + việc TVV + việc BPXL hết em tự đóng');
+    assert(ntCua(dich)[0].so === 0 && ntCua(dich)[0].trang_thai === 'bo' && !get('SELECT 1 FROM viec_bao_ph WHERE student_id = ?', a), 'dọn dòng + việc TVV + việc BPXL hết HV tự đóng');
     const w = myWork(loadPrincipal(nt.nguoi_luat), {}) as any;
     const ds = (w.items ?? w.groups?.flatMap((g: any) => g.items) ?? []) as any[];
     assert(!ds.some((i) => i.key === `nhan_tin:${nt.id}`), 'không hiện');
   }));
 
-  check('LPB-13 · tốc độ (rà PTA #2266): ra lệnh 1 em vs 8 em CÙNG điều kiện (đều sinh việc mới ở lớp đích mới) · sửa cả lô sau khi BPXL đã xác nhận (MỘT tin mỗi việc) · panel', () => thu(() => {
+  check('LPB-13 · tốc độ (rà PTA #2266): ra lệnh 1 HV vs 8 HV CÙNG điều kiện (đều sinh việc mới ở lớp đích mới) · sửa cả lô sau khi BPXL đã xác nhận (MỘT tin mỗi việc) · panel', () => thu(() => {
     const { nguon, dich, dich2 } = dung();
     const ss = Array.from({ length: 9 }, () => em(nguon));
     xoaNho();
@@ -326,9 +326,9 @@ export async function runPrLpb0Tests(t: any) {
       xoaNho(); const c0 = soCauSql(); chayTrongRequest('POST', () => lpb.dongBoLienPhongLenh(ids, P.mbManager.userId)); return soCauSql() - c0;
     };
     const dong1 = doDongBo(l1, d3), dong8 = doDongBo(l8, d4);
-    console.log(`    (đo đồng bộ việc liên phòng ban: 1 em ${dong1} câu · 8 em ${dong8} câu)`);
-    assert(dong8 <= dong1 + 1, `đồng bộ tăng theo số em: ${dong1} → ${dong8}`);
-    console.log(`    (đo raLenh có việc liên phòng ban, đều sinh việc mới: 1 em ${n1} câu · 8 em ${n8} câu)`);
+    console.log(`    (đo đồng bộ việc liên phòng ban: 1 HV ${dong1} câu · 8 HV ${dong8} câu)`);
+    assert(dong8 <= dong1 + 1, `đồng bộ tăng theo số HV: ${dong1} → ${dong8}`);
+    console.log(`    (đo raLenh có việc liên phòng ban, đều sinh việc mới: 1 HV ${n1} câu · 8 HV ${n8} câu)`);
     assert(ntCua(dich).length === 1 && ntCua(dich2).length === 1 && ntCua(dich2)[0].so === 8, 'mỗi lớp đích một việc mới');
     /* Panel 1 em vs 8 em — trong request (nhớ trong request như thật). */
     const doXem = (nt: any) => { const bp0 = loadPrincipal(nt.nguoi_luat); xoaNho(); const c0 = soCauSql();
@@ -344,13 +344,13 @@ export async function runPrLpb0Tests(t: any) {
     const t0 = tin();
     const nSua = doRa(dich2, ss.slice(1), TUAN[1]);
     assert(ntCua(dich2).length === 1 && (nt8.nguoi_luat === P.mbManager.userId || tin() === t0 + 1), `một tin mỗi việc: ${t0} → ${tin()}`);
-    console.log(`    (đo GET /giao-viec/nhan_tin/:id 1 em ${xem1} câu · 8 em ${xem} câu · Xác nhận ${xn} câu · sửa 8 lệnh đã xác nhận ${nSua} câu)`);
-    assert(xem <= xem1 + 3, `panel tăng theo số em: ${xem1} → ${xem}`);
+    console.log(`    (đo GET /giao-viec/nhan_tin/:id 1 HV ${xem1} câu · 8 HV ${xem} câu · Xác nhận ${xn} câu · sửa 8 lệnh đã xác nhận ${nSua} câu)`);
+    assert(xem <= xem1 + 3, `panel tăng theo số HV: ${xem1} → ${xem}`);
     assert(nSua <= n8 + 3, `sửa cả lô: ${nSua} câu`);   // sửa 8 lệnh đã xác nhận không đắt hơn lần ra lệnh
     assert(xem <= TRAN_GHI_LO.xemNhanTin && xn <= TRAN_GHI_LO.xacNhanNhanTin, `${xem} / ${xn}`);
   }));
 
-  check('LPB-14 · (rà P1-1) lệnh trở về đúng điều PH đã được báo (sửa X → Y → X): "Báo lại" tự đóng, BPXL lớp X có em, lớp Y không; khôi phục Xét lại gọi cùng hàm đồng bộ', () => thu(() => {
+  check('LPB-14 · (rà P1-1) lệnh trở về đúng điều PH đã được báo (sửa X → Y → X): "Báo lại" tự đóng, BPXL lớp X có HV, lớp Y không; khôi phục Xét lại gọi cùng hàm đồng bộ', () => thu(() => {
     const { nguon, dich, dich2 } = dung();
     const a = em(nguon);
     const [la] = ra(nguon, dich, [a]);
@@ -361,8 +361,6 @@ export async function runPrLpb0Tests(t: any) {
     const vs = tvvCua(la);
     assert(vs.length === 2 && vs[1].trang_thai === 'bo' && vs[1].bo_ly_do === 'system_lenh_khoi_phuc', JSON.stringify(vs.map((v: any) => [v.nhan, v.trang_thai, v.bo_ly_do])));
     assert(ntCua(dich).some((x: any) => x.so === 1 && x.trang_thai === 'mo') && ntCua(dich2).every((x: any) => x.so === 0), `BPXL: X ${JSON.stringify(ntCua(dich))} · Y ${JSON.stringify(ntCua(dich2))}`);
-    const src = fs.readFileSync(path.join(REPO, 'server/src/normal/xetLai.ts'), 'utf8');
-    assert(/function khoiPhucLenh\(p: Principal, anh[\s\S]*?dongBoLienPhongLenh\(\[id\], p\.userId\)/.test(src), 'xetLai khoiPhucLenh gọi dongBoLienPhongLenh');
   }));
 
   check('LPB-15 · (rà P1-2) CVXL nhận lớp đích → việc Nhận thông tin đang mở (chưa giao tay) về người nhận; Hoàn tác trả lại', () => thu(() => {
@@ -427,19 +425,19 @@ export async function runPrLpb0Tests(t: any) {
     assert(soCauSql() - s0 === 1, `một câu đếm: ${soCauSql() - s0}`);
   }));
 
-  check('LPB-19 · (rà P2-1, P2-4) hai lớp nguồn A, B cùng chuyển vào X: GVCN lớp A (phụ trách chính, theo dõi việc X) chỉ thấy em lớp A ở panel, không mở được tuyến em lớp B, Đang theo dõi không có em B · đo theo dõi cả Chuyển lớp + Đổi GV', () => thu(() => {
+  check('LPB-19 · (rà P2-1, P2-4) hai lớp nguồn A, B cùng chuyển vào X: GVCN lớp A (phụ trách chính, theo dõi việc X) chỉ thấy HV lớp A ở panel, không mở được tuyến HV lớp B, Đang theo dõi không có HV B · đo theo dõi cả Chuyển lớp + Đổi GV', () => thu(() => {
     const { nguon: A, dich: X } = dung();
     const B = lop('FOU', 8); gan(B, GV[2], null, true); xoaNho();
     const [la] = ra(A, X, [em(A)]);
     const [lb] = ra(B, X, [em(B)]);
     const nt = ntCua(X)[0];
-    assert(nt.so === 2, `một việc lớp đích, 2 em: ${JSON.stringify(nt)}`);
+    assert(nt.so === 2, `một việc lớp đích, 2 HV: ${JSON.stringify(nt)}`);
     const gA = loadPrincipal(GV[0]);
     assert(get(`SELECT 1 FROM viec_theo_doi WHERE loai = 'nhan_tin' AND ref_id = ? AND user_id = ?`, nt.id, GV[0]), 'GVCN lớp A theo dõi');
     const xem = lpb.xemNhanTin(gA, nt.id);
     assert(xem.em.length === 1 && xem.em[0].lenhId === la, `panel GVCN A: ${JSON.stringify(xem.em.map((x: any) => x.lenhId))}`);
-    assert(ma(() => tuyen.dungTuyen(gA, { loai: 'chuyen_lop', khoa: String(lb) })) === 404, 'tuyến em lớp B: 404');
-    assert(tuyen.dungTuyen(gA, { loai: 'chuyen_lop', khoa: String(la) }).phuTrachChinh, 'tuyến em lớp A: thấy');
+    assert(ma(() => tuyen.dungTuyen(gA, { loai: 'chuyen_lop', khoa: String(lb) })) === 404, 'tuyến HV lớp B: 404');
+    assert(tuyen.dungTuyen(gA, { loai: 'chuyen_lop', khoa: String(la) }).phuTrachChinh, 'tuyến HV lớp A: thấy');
     /* Đổi GV ở lớp A có tích bàn giao → GVCN lớp A (phụ trách chính) theo dõi cả tuyến Đổi GV. */
     gan(A, GV[0], 'reading', false); gan(A, GV[1], 'listening', false); xoaNho();
     const slots = all(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`, A).map((r) => ({ userId: r.user_id, skill: r.skill, isCore: r.is_core === 1 }));
@@ -447,7 +445,7 @@ export async function runPrLpb0Tests(t: any) {
       hieuLuc: { loai: 'tuan', tuanId: week.ensurePeriod(TUAN[0]).id } });
     xoaNho();
     const td = tuyen.theoDoiTuyen(gA).tuyen as any[];
-    assert(!td.some((x) => x.loai === 'chuyen_lop' && (x.khoa === String(lb) || (x.khoaLo ?? []).includes(String(lb)))), 'Đang theo dõi không có em lớp B');
+    assert(!td.some((x) => x.loai === 'chuyen_lop' && (x.khoa === String(lb) || (x.khoaLo ?? []).includes(String(lb)))), 'Đang theo dõi không có HV lớp B');
     /* Tuyến Chuyển lớp của em lớp A không ở Đang theo dõi vì GVCN A đang giữ bước Bàn giao (việc ở "Của tôi") — có tuyến Đổi GV lớp A; đo cả hai loại tuyến được dựng. */
     assert(td.some((x) => x.loai === 'doi_gv'), `theo dõi tuyến Đổi GV: ${td.map((x) => x.loai).join()}`);
     xoaNho(); const c0 = soCauSql();
@@ -473,7 +471,7 @@ export async function runPrLpb0Tests(t: any) {
     assert(ma === 400, `GV CP theo dõi việc MB: ${ma}`);
   }));
 
-  check('L2-10 · Nhận thông tin "n em" ở Công việc bỏ em Lưu trữ — một nguồn với panel (trước: dòng đếm cả em Lưu trữ)', () => thu(() => {
+  check('L2-10 · Nhận thông tin "n HV" ở Công việc bỏ HV Lưu trữ — một nguồn với panel (trước: dòng đếm cả HV Lưu trữ)', () => thu(() => {
     const { nguon, dich } = dung();
     const a = em(nguon), b = em(nguon);
     ra(nguon, dich, [a, b]);
@@ -487,7 +485,7 @@ export async function runPrLpb0Tests(t: any) {
   }));
 
   /* ---------------------------------------------------------------- LPB-2a (panel Nhận thông tin) */
-  await t.checkAsync('LPB2a-1 · HTTP đầu-cuối: MỌI dòng tab Nhận thông tin của Head và của CVXL lớp đích → GET panel 200 (bảng em, chuỗi chấm) → Xác nhận 200 (rời danh sách) → Hoàn tác 200 (về lại)', async () => {
+  await t.checkAsync('LPB2a-1 · HTTP đầu-cuối: MỌI dòng tab Nhận thông tin của Head và của CVXL lớp đích → GET panel 200 (bảng HV, chuỗi chấm) → Xác nhận 200 (rời danh sách) → Hoàn tác 200 (về lại)', async () => {
     const { nguon, dich } = dung();
     const e1 = em(nguon);
     /* PTA rà #2292: lớp thường — lượt Progress đã xếp ở lớp cũ hiện ở cột "Lịch đã xếp" của bảng (BPXL cần để xếp lịch). */

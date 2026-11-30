@@ -139,7 +139,7 @@ export type Row = {
 export function NhanTamDung({ tu }: { tu: string }) {
   return (
     <span className="inline-flex items-center whitespace-nowrap rounded-md bg-soon-bg px-1.5 py-0.5 text-[12px] font-semibold tabular-nums text-soon"
-      title={t('Em đang Tạm dừng học — mọi hạn đang dừng; quay lại học thì hạn tính lại từ ngày quay lại')}>
+      title={t('HV đang Tạm dừng học — mọi hạn đang dừng; quay lại học thì hạn tính lại từ ngày quay lại')}>
       {chuTamDung(ngay(tu), true)}
     </span>
   );

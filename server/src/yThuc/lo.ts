@@ -28,7 +28,7 @@ import { emCuaLop, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { MANAGE_MESSAGE, guiSuaKhai, khoiPhucSuaKhai, kiemKhai, luuGhiNhan, luuKhai, luuSuaKhai, luuXuLy, moTa, ngayThucHien, nguoiThucHien } from './xuLy.ts';
 import { rutYeuCau } from '../duyet/yeuCau.ts';
 import { KEY_TAKEN_MESSAGE } from './access.ts';
-import { xongViecXuLy } from '../worklist/giaoViec.ts';
+import { noiTheoDoiTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
 
 /** Một lô tối đa — một lớp đông nhất ~40 em; chặn thân request quá lớn. */
 const LO_TOI_DA = 200;
@@ -129,8 +129,8 @@ function chuanBi(p: Principal, classId: number, studentIds: unknown[]) {
   const cls = lopCua(classId);
   require_(p, PERMISSIONS.DISCIPLINE_MANAGE, { classId }, MANAGE_MESSAGE);
   const ids = [...new Set(studentIds.map(Number).filter((x) => Number.isInteger(x) && x > 0))];
-  if (!ids.length) throw badRequest('Chọn ít nhất một em.');
-  if (ids.length > LO_TOI_DA) throw loi(400, 'Một lần tối đa {n} em.', { n: LO_TOI_DA });
+  if (!ids.length) throw badRequest('Chọn ít nhất một HV.');
+  if (ids.length > LO_TOI_DA) throw loi(400, 'Một lần tối đa {n} HV.', { n: LO_TOI_DA });
   const homNay = demoToday();
   const trongLop = new Set((db().prepare(`SELECT student_id FROM enrollments WHERE class_id = ? AND status = 'active' AND student_id IN (${ids.map(() => '?').join(',')})`)
     .all(classId, ...ids) as any[]).map((r) => r.student_id as number));
@@ -145,13 +145,13 @@ function tungEm(c: Lo, fn: (sid: number, em: EmYThuc, hv: HvLo) => Omit<KqEm, 's
     const hv = c.hv.get(sid);
     const em = c.trang.get(sid)!;
     const ten = hv?.full_name ?? '';
-    if (!hv || !c.trongLop.has(sid) || em.lopId !== c.cls.id) return { studentId: sid, ten, ok: false, loi: kem('Em không học lớp này') };
+    if (!hv || !c.trongLop.has(sid) || em.lopId !== c.cls.id) return { studentId: sid, ten, ok: false, loi: kem('HV không học lớp này') };
     try {
       return { studentId: sid, ten, ok: true, ...fn(sid, em, hv) };
     } catch (e: any) {
       if (e instanceof HttpError) return { studentId: sid, ten, ok: false, loi: { chu: e.message, khoa: e.khoa, bien: e.bien }, ma: e.status };
       console.error('[y-thuc lô]', sid, e);
-      return { studentId: sid, ten, ok: false, loi: kem('Lỗi máy chủ — chưa lưu em này, thử lại.') };
+      return { studentId: sid, ten, ok: false, loi: kem('Lỗi máy chủ — chưa lưu HV này, thử lại.') };
     }
   });
 }
@@ -176,6 +176,7 @@ export function loXuLy(p: Principal, classId: number, v: {
     const ks = c.ids.map((sid) => khoaEm(sid)!);
     for (const r of db().prepare(`SELECT idempotency_key AS k, student_id, created_by, kind FROM discipline_measures WHERE idempotency_key IN (${ks.map(() => '?').join(',')})`).all(...ks) as any[]) daGui.set(r.k, r);
   }
+  const daLuu: [number, number][] = [];
   const kq = {
     em: tungEm(c, (sid, em, hv) => {
       const k = khoaEm(sid);
@@ -190,11 +191,13 @@ export function loXuLy(p: Principal, classId: number, v: {
       const m = luuXuLy(p, hv, sid, {
         violationIds: viPhamXuLy(em, c.homNay), performedOn, nguoi, note: note ? moTa(note) : chung, key: k, bacDaThay: rieng.get(sid)?.bacDaThay,
       }, c.homNay);
+      daLuu.push([sid, m.id]);
       return { nhan: nhanLoaiXuLy(m.kind) };
     }),
   };
-  /* BAOPH-0 (4.6): khối giao việc Xử lý vi phạm của các em vừa xử lý kết thúc — MỘT câu cho cả lô. */
+  /* BAOPH-0 (4.6): khối giao việc Xử lý vi phạm của các em vừa xử lý kết thúc — MỘT câu cho cả lô. PTA 30/11: theo dõi tuyến đi theo (hai câu cho cả lô). */
   xongViecXuLy(kq.em.filter((e) => e.ok).map((e) => e.studentId));
+  noiTheoDoiTuyen(daLuu);
   return kq;
 }
 
@@ -202,7 +205,7 @@ export function loGhiNhan(p: Principal, classId: number, v: { studentIds?: unkno
   const c = chuanBi(p, classId, Array.isArray(v.studentIds) ? v.studentIds : []);
   /* RKC-3b (PTA 07/11): Quản lý vượt luật bắt buộc xử lý cho cả lô — MỘT câu hỏi nêu số em. */
   const batBuoc = c.laQl ? c.ids.filter((sid) => c.trongLop.has(sid) && (c.trang.get(sid)?.soBatBuoc ?? 0) > 0).length : 0;
-  if (batBuoc) canXacNhan('{n} em đang phải xử lý bắt buộc — vẫn chỉ Ghi nhận cả lô (bỏ qua luật xử lý)?', { n: batBuoc }, 'Vẫn ghi nhận');
+  if (batBuoc) canXacNhan('{n} HV đang phải xử lý bắt buộc — vẫn chỉ Ghi nhận cả lô (bỏ qua luật xử lý)?', { n: batBuoc }, 'Vẫn ghi nhận');
   return {
     em: tungEm(c, (sid, em, hv) => {
       const moi = c.laQl && em.soBatBuoc > 0 ? [...em.viPham].filter(([, t]) => t.t === 'moi' || t.t === 'can_xu_ly' || t.t === 'qua_han').map(([id]) => id) : viPhamMoi(em);
@@ -260,7 +263,7 @@ export function loCapBac(p: Principal, classId: number, v: { em?: unknown; thang
 function chiLanCuaMinh(p: Principal, sid: number, em: EmYThuc, homNay: string, xoa = false) {
   const r = db().prepare('SELECT khai_boi, khai_luc, sua_boi, sua_luc FROM y_thuc_khai_bac WHERE student_id = ? AND chuoi_cycle_id = ?').get(sid, em.khai?.cycleId ?? em.chuoi[0]) as any;
   /* N70: XOÁ dòng khai (về "chưa khai") chỉ khi dòng chưa từng được sửa — dòng đã qua Head duyệt / tự chốt không xoá rồi khai lại để né duyệt. */
-  if (xoa && r?.sua_luc) throw badRequest('Bậc của em đã đổi sau lần lưu này — không hoàn tác em này.');
+  if (xoa && r?.sua_luc) throw badRequest('Bậc của HV đã đổi sau lần lưu này — không hoàn tác HV này.');
   const boi = r?.sua_boi ?? r?.khai_boi, luc: string | null = r?.sua_luc ?? r?.khai_luc ?? null;
   /* N66: lần lưu mới ghi giờ thật (`nowIso`) → so ngày VN với hôm nay thật; dòng cũ ghi ngày nghiệp vụ → so `homNay` như trước. */
   const homNayCuaLuc = luc && luc.length > 10 ? ngayTheoGioVN(luc) === todayInBusinessTz() : luc === homNay;
@@ -295,29 +298,29 @@ export function loHoanTacCapBac(p: Principal, classId: number, v: { em?: unknown
       const x = theoEm.get(sid)!;
       /* N70: em vừa GỬI Head duyệt → Hoàn tác = Rút đúng thẻ đang chờ của em (thẻ của chính người bấm — `rutYeuCau` kiểm). */
       if (x.ycId != null) {
-        if (em.khai?.cho?.id !== Number(x.ycId)) throw badRequest('Yêu cầu sửa bậc của em không còn chờ Head — không hoàn tác em này.');
+        if (em.khai?.cho?.id !== Number(x.ycId)) throw badRequest('Yêu cầu sửa bậc của HV không còn chờ Head — không hoàn tác HV này.');
         /* PTA rà #2058: lô GHI ĐÈ thẻ gửi từ trước → trả nội dung cũ (thẻ vẫn chờ); thẻ lô vừa tạo → rút. */
         if (!khoiPhucSuaKhai(p, sid, em.khai.cho.id)) rutYeuCau(p, em.khai.cho.id);
         return { nhan: '' };
       }
       const sau = Number(x.bac);
-      if (!em.khai || em.khai.bac !== sau) throw badRequest('Bậc của em đã đổi sau lần lưu này — không hoàn tác em này.');
+      if (!em.khai || em.khai.bac !== sau) throw badRequest('Bậc của HV đã đổi sau lần lưu này — không hoàn tác HV này.');
       /* Rà Hoàn tác 25/11: bậc trước lấy từ nhật ký MÁY CHỦ ghi lúc sửa (`truoc` web gửi bỏ qua) — lần ghi cuối là lần sửa của chính người bấm
          thì về bản trước đó; không thì chỉ còn đường xoá dòng vừa khai (dưới), `chiLanCuaMinh` chặn mọi trường hợp khác. Đọc + ghi cùng giao dịch. */
       const tr = tx(() => {
         const b = banTruocCuaMinh(p, sid, sau);
         if (!b) return null;
         /* N70: "về bậc trước" là SỬA bậc đã khai — chỉ người áp thẳng được (Head / Quản trị); GVCN không có lần sửa thẳng nào để hoàn tác. */
-        if (!c.laQl) throw forbidden('Sửa bậc đã khai cần Head duyệt — không hoàn tác em này.');
+        if (!c.laQl) throw forbidden('Sửa bậc đã khai cần Head duyệt — không hoàn tác HV này.');
         luuSuaKhai(p, hv, sid, kiemKhai(b, true), c.homNay, { bacCu: sau, cycleId: b.cycleId, hoanTac: (e) => chiLanCuaMinh(p, sid, e, c.homNay) });
         return b;
       });
       if (tr) return { nhan: tr.bac > 0 ? nhanLoaiXuLy(kindCuaBac(tr.bac)) : BAC_0_NHAN };
       /* Web báo "về bậc trước" mà máy chủ không có lần sửa nào của người bấm để về → không đoán, không xoá thay (lần lưu web nói tới không khớp). */
-      if (x.truoc) throw badRequest('Bậc của em đã đổi sau lần lưu này — không hoàn tác em này.');
+      if (x.truoc) throw badRequest('Bậc của HV đã đổi sau lần lưu này — không hoàn tác HV này.');
       tx(() => {
         const lai = trangThaiYThuc([sid], c.homNay).get(sid)!;
-        if (!lai.khai || lai.khai.bac !== sau) throw badRequest('Bậc của em đã đổi sau lần lưu này — không hoàn tác em này.');
+        if (!lai.khai || lai.khai.bac !== sau) throw badRequest('Bậc của HV đã đổi sau lần lưu này — không hoàn tác HV này.');
         chiLanCuaMinh(p, sid, lai, c.homNay, true);
         db().prepare('DELETE FROM y_thuc_khai_bac WHERE student_id = ? AND chuoi_cycle_id = ?').run(sid, lai.khai.cycleId);
         writeAudit({ actorUserId: p.userId, action: 'discipline.declare_level_undo', entityType: 'student', entityId: sid,
@@ -334,7 +337,7 @@ export function loHoanTacCapBac(p: Principal, classId: number, v: { em?: unknown
  */
 export function hoanTacCapBacEm(p: Principal, studentId: number, v: { bac?: unknown; ycId?: unknown }): KqEm {
   const lop = trangThaiYThuc([studentId], demoToday()).get(studentId)?.lopId;
-  if (!lop) throw badRequest('Em không còn học lớp nào — không hoàn tác được.');
+  if (!lop) throw badRequest('HV không còn học lớp nào — không hoàn tác được.');
   const kq = loHoanTacCapBac(p, lop, { em: [v.ycId != null ? { studentId, ycId: v.ycId } : { studentId, bac: v.bac }] }).em[0];
   if (!kq.ok) {
     const e = new HttpError(kq.ma ?? 400, kq.loi?.chu ?? 'Không hoàn tác được — thử lại.');

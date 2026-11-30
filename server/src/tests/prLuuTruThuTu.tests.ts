@@ -44,7 +44,7 @@ export async function runPrLuuTruThuTuTests(t: { check: any; assert: any; conn: 
     /* Học viên: thứ tự lớp cuối theo đúng thứ tự bảng lớp; cùng lớp → tên tăng dần. */
     const viTri = new Map(kq.lop.map((l: any, i: number) => [l.code, i]));
     const hv = kq.hocVien.filter((s: any) => viTri.has(s.lopCuoi));
-    assert(hv.length >= 10, `cần ≥ 10 em có lớp cuối đã kết thúc (${hv.length})`);
+    assert(hv.length >= 10, `cần ≥ 10 HV có lớp cuối đã kết thúc (${hv.length})`);
     for (let i = 1; i < hv.length; i++) {
       const a = hv[i - 1]; const b = hv[i];
       const sai = (viTri.get(a.lopCuoi) as number) > (viTri.get(b.lopCuoi) as number)

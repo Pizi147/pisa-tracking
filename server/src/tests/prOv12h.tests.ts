@@ -21,7 +21,7 @@ export async function runPrOv12hTests(t: any) {
   const { loadPrincipal } = await import('../permissions.ts');
   const { createApp } = await import('../app.ts');
   const { createSession } = await import('../auth.ts');
-  console.log('\nPR-OV12h · bỏ Nhắc · kết quả PA từng em · Tutor theo buổi · meeting CX hạn 5 ngày');
+  console.log('\nPR-OV12h · bỏ Nhắc · kết quả PA từng HV · Tutor theo buổi · meeting CX hạn 5 ngày');
 
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const maLoi = (fn: () => unknown): number | string => { try { fn(); return 'không ném'; } catch (e: any) { return e?.status ?? String(e?.message ?? e); } };
@@ -83,16 +83,16 @@ export async function runPrOv12hTests(t: any) {
   });
 
   // ------------------------------------------------------------------ (2) kết quả PA từng em
-  check('OV12h-2 · ghi kết quả PA em A không đổi PA em B (cùng mã nhóm bổ trợ, cùng lịch)', () => thu(() => {
+  check('OV12h-2 · ghi kết quả PA HV A không đổi PA HV B (cùng mã nhóm bổ trợ, cùng lịch)', () => thu(() => {
     const a = caseVaPa(em(), { kind: 'self_study', description: 'Tự học nghe chép 15 phút mỗi ngày' });
     const b = caseVaPa(em(), { kind: 'self_study', description: 'Tự học nghe chép 15 phút mỗi ngày' });
     conn.prepare(`UPDATE case_interventions SET kind = 'bo_tro', nhom_bo_tro = 'gk:ov12h' WHERE id IN (?, ?)`).run(a.ivId, b.ivId);
     const truoc = get('SELECT status, action_due, cycle_no FROM case_interventions WHERE id = ?', b.ivId);
-    cases.updateResult(P.mbManager, a.ivId, { decision: 'keep', outcome: 'partial', note: 'Em A đúng 15/20 câu điền số', observedOn: TODAY });
+    cases.updateResult(P.mbManager, a.ivId, { decision: 'keep', outcome: 'partial', note: 'HV A đúng 15/20 câu điền số', observedOn: TODAY });
     const sau = get('SELECT status, action_due, cycle_no FROM case_interventions WHERE id = ?', b.ivId);
-    assert(get('SELECT COUNT(*) n FROM case_followups WHERE intervention_id = ?', b.ivId).n === 0, 'em B nhận bản chép kết quả');
-    assert(JSON.stringify(sau) === JSON.stringify(truoc), `PA em B đổi: ${JSON.stringify(truoc)} → ${JSON.stringify(sau)}`);
-    assert(get('SELECT COUNT(*) n FROM case_followups WHERE intervention_id = ?', a.ivId).n === 1, 'em A phải có kết quả');
+    assert(get('SELECT COUNT(*) n FROM case_followups WHERE intervention_id = ?', b.ivId).n === 0, 'HV B nhận bản chép kết quả');
+    assert(JSON.stringify(sau) === JSON.stringify(truoc), `PA HV B đổi: ${JSON.stringify(truoc)} → ${JSON.stringify(sau)}`);
+    assert(get('SELECT COUNT(*) n FROM case_followups WHERE intervention_id = ?', a.ivId).n === 1, 'HV A phải có kết quả');
   }));
 
   // ------------------------------------------------------------------ (3) Tutor theo buổi
@@ -100,11 +100,11 @@ export async function runPrOv12hTests(t: any) {
     const { caseId, ivId } = caseVaPa(em(), { kind: 'tutor', description: 'Tutor Listening 1-1', soBuoi: 6, performerName: 'Tutor ngoài' });
     const vao = (x: Record<string, unknown>) => ({ decision: 'keep', outcome: 'partial', note: 'Hai buổi tutor, đúng thêm 3 câu', observedOn: TODAY, soBuoi: 2, ...x });
     assert(maLoi(() => cases.updateResult(GV, ivId, vao({}))) === 400, 'không gửi dòng buổi phải 400');
-    assert(maLoi(() => cases.updateResult(GV, ivId, vao({ buoi: [{ tutor: 'Ms Lan', nhanXet: 'Luyện số đếm, em tiến bộ', ...CO3 }] }))) === 400, 'thiếu một dòng phải 400');
+    assert(maLoi(() => cases.updateResult(GV, ivId, vao({ buoi: [{ tutor: 'Ms Lan', nhanXet: 'Luyện số đếm, HV tiến bộ', ...CO3 }] }))) === 400, 'thiếu một dòng phải 400');
     assert(maLoi(() => cases.updateResult(GV, ivId, vao({ buoi: [{ tutor: 'Ms Lan', nhanXet: 'Luyện số đếm', ...CO3 }, { tutor: 'M', nhanXet: 'Luyện bản đồ', ...CO3 }] }))) === 400, 'tên tutor gõ tay 1 ký tự phải 400 (trống được — CRM 29/11)');
     assert(maLoi(() => cases.updateResult(GV, ivId, vao({ buoi: [{ tutor: 'Ms Lan', nhanXet: 'Luyện số đếm', ...CO3 }, { tutor: 'Mr Nam', nhanXet: '', ...CO3 }] }))) === 400, 'nhận xét trống phải 400');
     assert(get('SELECT COUNT(*) n FROM case_followups WHERE intervention_id = ?', ivId).n === 0, 'lỗi mà vẫn ghi');
-    cases.updateResult(GV, ivId, vao({ buoi: [{ tutor: 'Ms Lan', nhanXet: 'Luyện số đếm, em tiến bộ', ...CO3 }, { tutor: 'Mr Nam', nhanXet: 'Luyện bản đồ, còn sai hướng', ...CO3 }] }));
+    cases.updateResult(GV, ivId, vao({ buoi: [{ tutor: 'Ms Lan', nhanXet: 'Luyện số đếm, HV tiến bộ', ...CO3 }, { tutor: 'Mr Nam', nhanXet: 'Luyện bản đồ, còn sai hướng', ...CO3 }] }));
     const f = get('SELECT id FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1', ivId);
     const dong = conn.prepare('SELECT buoi_so, tutor_ten, nhan_xet FROM case_followup_buoi WHERE followup_id = ? ORDER BY buoi_so').all(f.id) as any[];
     assert(dong.length === 2 && dong[0].tutor_ten === 'Ms Lan' && dong[1].buoi_so === 2 && dong[1].nhan_xet === 'Luyện bản đồ, còn sai hướng', `dòng: ${JSON.stringify(dong)}`);
@@ -116,7 +116,7 @@ export async function runPrOv12hTests(t: any) {
     const sau = conn.prepare('SELECT nhan_xet FROM case_followup_buoi WHERE followup_id = ? ORDER BY buoi_so').all(f.id) as any[];
     assert(sau.length === 2 && sau[0].nhan_xet === 'Sửa nhận xét buổi 1', `sau sửa: ${JSON.stringify(sau)}`);
     /* Kỳ 0 buổi (em nghỉ): không cần dòng. */
-    cases.updateResult(GV, ivId, vao({ soBuoi: 0, note: 'Kỳ này em nghỉ, chưa học tutor' }));
+    cases.updateResult(GV, ivId, vao({ soBuoi: 0, note: 'Kỳ này HV nghỉ, chưa học tutor' }));
   }));
 
   check('OV12h-3c · Tutor KHÔNG có Số buổi lúc tạo: vẫn bắt buộc Số buổi kỳ này + đủ dòng; lần ghi cũ (không số buổi) sửa chữ giữ như trước', () => thu(() => {
@@ -131,8 +131,8 @@ export async function runPrOv12hTests(t: any) {
     /* Lần ghi CŨ (trước OV-12h: không số buổi, không dòng) — sửa chữ không hỏi số buổi / dòng. */
     conn.prepare('UPDATE case_followups SET so_buoi = NULL WHERE id = ?').run(f.id);
     conn.prepare('DELETE FROM case_followup_buoi WHERE followup_id = ?').run(f.id);
-    cases.suaKetQua(GV, f.id, { ...kq, note: 'Sửa chữ lần ghi cũ, em tiến bộ phần số' });
-    assert(get('SELECT note, so_buoi FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1', ivId).note === 'Sửa chữ lần ghi cũ, em tiến bộ phần số', 'sửa lần ghi cũ phải lưu');
+    cases.suaKetQua(GV, f.id, { ...kq, note: 'Sửa chữ lần ghi cũ, HV tiến bộ phần số' });
+    assert(get('SELECT note, so_buoi FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1', ivId).note === 'Sửa chữ lần ghi cũ, HV tiến bộ phần số', 'sửa lần ghi cũ phải lưu');
   }));
 
   check('OV12h-3b · PA không phải Tutor: không đòi dòng buổi', () => thu(() => {
@@ -147,6 +147,8 @@ export async function runPrOv12hTests(t: any) {
     const cy = get('SELECT id FROM learning_cycles WHERE student_id = ?', sid).id;
     const aid = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, status, created_at) VALUES (?,?, 1, 'mock', ?, 'done', ?)`)
       .run(cy, sid, LOP, new Date().toISOString()).lastInsertRowid);
+    /* N91: phần Meeting sinh ngay khi lên SOS (khoá ngoại vào việc phối hợp) — xoá trước. */
+    conn.prepare('DELETE FROM meeting_phan WHERE phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE student_id IN (SELECT student_id FROM enrollments WHERE class_id = ?))').run(LOP);
     conn.prepare('DELETE FROM sos_coordination_actions WHERE student_id IN (SELECT student_id FROM enrollments WHERE class_id = ?)').run(LOP);
     const id = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?,?, 'cx_meeting_student', 1, 'pending', ?)`)
       .run(aid, sid, `${ngayTao}T03:00:00.000Z`).lastInsertRowid);
@@ -156,7 +158,8 @@ export async function runPrOv12hTests(t: any) {
   /** GVCN hiện tại của lớp (đọc lúc chạy — bộ kiểm trước có thể đổi phân công). */
   const gvcn = () => loadPrincipal(get(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' ORDER BY id LIMIT 1`, LOP).user_id);
   /* PHOI-HOP-V2: một dòng mỗi (lớp × việc) — khoá `phoi_hop_sos:{lớp}:{việc}`; lớp thử chỉ còn một việc. */
-  const dongPhoiHop = (p: any, o: any = {}) => mywork.myWork(p, o).items.find((it: any) => it.group === 'phoi_hop_sos' && it.classId === LOP);
+  /* N91: dòng việc chính "SOS · {HV}" (`sos_cha:`) không phải dòng lớp × việc — bỏ khỏi phép so dòng Phối hợp. */
+  const dongPhoiHop = (p: any, o: any = {}) => mywork.myWork(p, o).items.find((it: any) => it.group === 'phoi_hop_sos' && it.classId === LOP && !String(it.key).startsWith('sos_cha:'));
 
   check('OV12h-4a · meeting CX tạo 6 ngày trước → GVCN thấy Phối hợp SOS quá hạn (hạn = ngày tạo + 5), QL thấy ở Của GV', () => thu(() => {
     meeting(addDays(TODAY, -6));
@@ -178,7 +181,9 @@ export async function runPrOv12hTests(t: any) {
     assert(a?.han === addDays(TODAY, 3) && a.quaHan === false, `hồ sơ HV: ${a?.han} ${a?.quaHan}`);
     conn.prepare(`UPDATE sos_coordination_actions SET kind = 'talk_student' WHERE id = ?`).run(a.id);
     xoaNho();
-    assert(dongPhoiHop(gvcn()).due === null, 'việc không phải meeting CX vẫn có hạn');
+    /* N91 (chủ SP 30/11): việc SOS khác cũng có hạn 5 ngày từ lúc lên SOS (cấu hình không đặt hạn). */
+    const tao = get('SELECT created_at FROM sos_coordination_actions WHERE id = ?', a.id).created_at;
+    assert(dongPhoiHop(gvcn()).due === d.hanPhoiHop('talk_student', tao), `N91: việc khác hạn 5 ngày từ lúc lên SOS: ${dongPhoiHop(gvcn()).due}`);
   }));
 
   check('OV12h-4c · PHOI-HOP-V2: xác nhận meeting CX — nội dung gửi TVV tuỳ chọn (≥ 10 ký tự chuyển sang bước TVV); xong, hết quá hạn', () => thu(() => {
@@ -199,11 +204,11 @@ export async function runPrOv12hTests(t: any) {
     return loadPrincipal(acc.id);
   })(); })();
 
-  check('PHV2-1 · Công việc GVCN: một dòng mỗi (lớp × việc), tên việc + số em + tên em; không thẻ điểm', () => thu(() => {
+  check('PHV2-1 · Công việc GVCN: một dòng mỗi (lớp × việc), tên việc + số HV + tên HV; không thẻ điểm', () => thu(() => {
     const { studentId } = meeting(addDays(TODAY, -1));
     const it = dongPhoiHop(gvcn());
     assert(it && it.key === `phoi_hop_sos:${LOP}:cx_meeting_student` && it.count === 1, `dòng: ${JSON.stringify(it && { k: it.key, n: it.count })}`);
-    assert(it.emIds?.[0] === studentId && it.emTen?.length === 1 && it.phoiHop?.khoa === 'cx_meeting_student' && !('theSos' in it), `em: ${JSON.stringify(it.emIds)}`);
+    assert(it.emIds?.[0] === studentId && it.emTen?.length === 1 && it.phoiHop?.khoa === 'cx_meeting_student' && !('theSos' in it), `HV: ${JSON.stringify(it.emIds)}`);
   }));
 
   check('PHV2-2 · GVCN xác nhận Meeting CX → việc TVV (hạn + 4, nhóm phoi_hop_tvv); TVV ghi ≥ 10 ký tự; Đưa lại khi đã ghi → giữ KQ, việc "Đã bỏ"; xác nhận lại → mở', () => thu(() => {
@@ -226,7 +231,7 @@ export async function runPrOv12hTests(t: any) {
     assert(viecTvv(id).trang_thai === 'mo', 'xác nhận lại: việc TVV mở lại');
   }));
 
-  check('PHV2-3 · Hoàn tác khi TVV chưa ghi → việc TVV "Đã bỏ" lý do hệ thống (không xoá dòng); em chưa có TVV → Head giữ việc (BAOPH-0), ghi được; GVCN không', () => thu(() => {
+  check('PHV2-3 · Hoàn tác khi TVV chưa ghi → việc TVV "Đã bỏ" lý do hệ thống (không xoá dòng); HV chưa có TVV → Head giữ việc (BAOPH-0), ghi được; GVCN không', () => thu(() => {
     const { id, studentId } = meeting(addDays(TODAY, -1));
     conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id = ?').run(studentId);
     phoiHop.confirmCoordination(gvcn(), id, { performedOn: TODAY });
@@ -239,11 +244,11 @@ export async function runPrOv12hTests(t: any) {
     xoaNho();
     /* BAOPH-0 (N72 ⑤): em chưa có TVV → Head (đồng bộ N6), GVCN thôi giữ / thôi ghi. */
     const tim = (p: any) => mywork.myWork(p, {}).items.flatMap((x: any) => [x, ...(x.con ?? [])]).find((x: any) => x.key === `bao-ph:${v.id}`);
-    assert(!tim(gvcn()), 'GVCN không còn giữ việc báo PH khi em chưa có TVV');
+    assert(!tim(gvcn()), 'GVCN không còn giữ việc báo PH khi HV chưa có TVV');
     const head = loadPrincipal(bp.nguoiGiuBaoPh(studentId)[0]);
     xoaNho();
     const cua = tim(head);
-    assert(cua?.group === 'phoi_hop_tvv' && cua.mine, `Head giữ việc báo PH khi em chưa có TVV: ${JSON.stringify(cua && cua.group)}`);
+    assert(cua?.group === 'phoi_hop_tvv' && cua.mine, `Head giữ việc báo PH khi HV chưa có TVV: ${JSON.stringify(cua && cua.group)}`);
     assert(!bp.coTheGhi(gvcn(), { consultant_user_id: null, student_id: studentId, phoi_hop_id: id }), 'GVCN không ghi được');
     bp.ghiKetQuaBaoPh(head, { viecIds: [v.id], ketQua: 'da_bao', ghiChu: 'Đã họp bố mẹ với GĐCN ngày 12/09' });
     assert(viecTvv(id).trang_thai === 'xong', 'Head ghi xong');
@@ -277,7 +282,7 @@ export async function runPrOv12hTests(t: any) {
     const dong = () => conn.prepare('SELECT trang_thai, bo_ly_do, bo_ly_do_chu, bo_boi, bo_luc FROM viec_bao_ph WHERE id = ?').get(v.id) as any;
     bp.boViecBaoPh(tvv, v.id, { lyDo: 'not_needed' });
     assert(dong().trang_thai === 'bo' && dong().bo_ly_do === 'not_needed' && dong().bo_luc, 'tiền đề: đã bỏ');
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'da_bao', ghiChu: 'Đã gọi mẹ em, mẹ hứa nhắc em học' });
+    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'da_bao', ghiChu: 'Đã gọi mẹ HV, mẹ hứa nhắc HV học' });
     const s = dong();
     assert(s.trang_thai === 'xong' && s.bo_ly_do === null && s.bo_ly_do_chu === null && s.bo_boi === null && s.bo_luc === null, `dấu bỏ còn: ${JSON.stringify(s)}`);
   }));
@@ -311,7 +316,7 @@ export async function runPrOv12hTests(t: any) {
   /* SUA-QL-PHOIHOP (chủ SP 22/11, luật Phối hợp SOS 11/11): dòng gộp nhiều em của GVCN — QL / Quản trị ở góc nhìn QL thấy `lamThay` và làm thay được;
      Head chi nhánh khác, GVBM: 403, DB không đổi. */
   const { apGocNhin } = await import('../auth.ts');
-  check('SQP-1 · QL + Quản trị (góc nhìn QL) làm thay dòng Phối hợp SOS gộp 2 em; Head CP / GVBM 403', () => thu(() => {
+  check('SQP-1 · QL + Quản trị (góc nhìn QL) làm thay dòng Phối hợp SOS gộp 2 HV; Head CP / GVBM 403', () => thu(() => {
     const a = meeting(addDays(TODAY, -1));
     const sid2 = em(), cy2 = get('SELECT id FROM learning_cycles WHERE student_id = ?', sid2).id;
     const aid2 = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, status, created_at) VALUES (?,?, 1, 'mock', ?, 'done', ?)`)
@@ -328,20 +333,20 @@ export async function runPrOv12hTests(t: any) {
       const it = dongPhoiHop(p, { nguoi: 'tat-ca' });
       assert(it && it.count === 2 && !it.mine && it.ownerId === gvcn().userId && it.lamThay === true, `${ten} dòng gộp: ${JSON.stringify(it && { n: it.count, m: it.mine, lt: it.lamThay })}`);
       const rows = phoiHop.coordinationOfClass(p, LOP).rows;
-      assert(rows.filter((r: any) => [a.studentId, sid2].includes(r.studentId)).length === 2 && rows.every((r: any) => r.canAct), `${ten} thấy 2 em, làm được`);
+      assert(rows.filter((r: any) => [a.studentId, sid2].includes(r.studentId)).length === 2 && rows.every((r: any) => r.canAct), `${ten} thấy 2 HV, làm được`);
     }
     const truoc = () => get('SELECT status, performed_by FROM sos_coordination_actions WHERE id = ?', id2);
     for (const [ten, p] of [['Head CP', P.cpManager], ['GVBM', P.subjectTeacher]] as const) {
-      assert(maLoi(() => phoiHop.confirmCoordination(p, id2, { performedOn: TODAY, note: 'Đã họp với gia đình em' })) === 403, `${ten} phải 403`);
+      assert(maLoi(() => phoiHop.confirmCoordination(p, id2, { performedOn: TODAY, note: 'Đã họp với gia đình HV' })) === 403, `${ten} phải 403`);
       assert(maLoi(() => phoiHop.removeCoordination(p, id2, { reasonCode: 'not_needed' })) === 403, `${ten} Bỏ việc phải 403`);
       assert(truoc().status === 'pending', `${ten}: DB không đổi`);
     }
     assert(!mywork.lamThayCua(P.cpManager, [dongPhoiHop(P.mbManager, { nguoi: 'tat-ca' })])(dongPhoiHop(P.mbManager, { nguoi: 'tat-ca' })), 'Head CP: lamThay false');
-    phoiHop.confirmCoordination(P.mbManager, a.id, { performedOn: TODAY, note: 'QL họp với gia đình em' });
-    phoiHop.confirmCoordination(qt, id2, { performedOn: TODAY, note: 'QT họp với gia đình em' });
+    phoiHop.confirmCoordination(P.mbManager, a.id, { performedOn: TODAY, note: 'QL họp với gia đình HV' });
+    phoiHop.confirmCoordination(qt, id2, { performedOn: TODAY, note: 'QT họp với gia đình HV' });
     assert(get('SELECT status, performed_by FROM sos_coordination_actions WHERE id = ?', a.id).performed_by === P.mbManager.userId, 'QL: người làm = QL');
     assert(truoc().status === 'done' && truoc().performed_by === P.admin.userId, `QT: ${JSON.stringify(truoc())}`);
     xoaNho();
-    assert(!dongPhoiHop(P.mbManager, { nguoi: 'tat-ca' }), 'làm xong cả 2 em: hết dòng');
+    assert(!dongPhoiHop(P.mbManager, { nguoi: 'tat-ca' }), 'làm xong cả 2 HV: hết dòng');
   }));
 }

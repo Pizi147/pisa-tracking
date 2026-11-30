@@ -36,7 +36,7 @@ export async function runSexHangTests(t: any) {
   const ma = (fn: () => unknown): number | null => { try { fn(); return null; } catch (e: any) { return e?.status ?? -1; } };
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
 
-  check('SH-2 · máy chủ: QL MB + Admin MB xếp / dời / xoá S Ex em MB; GV bộ môn, QL CP → 403 (công tắc tắt)', () => thu(() => {
+  check('SH-2 · máy chủ: QL MB + Admin MB xếp / dời / xoá S Ex HV MB; GV bộ môn, QL CP → 403 (công tắc tắt)', () => thu(() => {
     if (msl.dangMoSuaLichTest()) msl.datMoSua(P.admin, false);
     const em = get(`SELECT e.student_id AS id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE c.code = 'MB FT 101' AND e.status = 'active' LIMIT 1`).id;
     const ad = perm.loadPrincipal(get(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN branches b ON b.id = ur.branch_id

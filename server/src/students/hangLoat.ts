@@ -43,7 +43,7 @@ const coQuyenViec = (p: Principal, viec: ViecHangLoat, studentId: number): boole
   can(p, PERMISSIONS.CYCLE_EDIT, { studentId }) || (viec === 'hoan-tac-ket-thuc' && can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId }));
 
 /** RKC-5b: em chưa từng có lớp — Học lại chỉ được khi chọn "Sang lớp mới" cho lô. */
-export const CAU_CHUA_CO_LOP_CU = 'Chưa có lớp cũ — chọn "Sang lớp mới" để em học lại.';
+export const CAU_CHUA_CO_LOP_CU = 'Chưa có lớp cũ — chọn "Sang lớp mới" để HV học lại.';
 const chuaCoLopCu = (e: Em) => e.lopCuoi?.status !== 'completed';
 
 /** `coLopMoi`: lô đã chọn lớp mới (xem trước truyền `true` — chưa biết hộp chọn gì, dòng mang cờ `chuaCoLop`). */
@@ -160,7 +160,7 @@ export function chay(p: Principal, input: {
   for (const id of ids) { const bo = lyDoCua(id); if (bo) kq.failed.push({ studentId: id, message: bo }); else lamDuoc.push(id); }
   /* RKC-5b: Tạm dừng / Kết thúc học em có quyết định chuyển lớp chờ → huỷ quyết định trong giao dịch của em đó; hộp chưa nêu thì hỏi MỘT lần cho cả lô. */
   const soHuy = viec === 'tam-dung' || viec === 'ket-thuc' ? lamDuoc.filter((id) => em.get(id)!.lenhCho).length : 0;
-  if (soHuy && input.huyLenh !== true) canXacNhan('{n} em đang có quyết định chuyển lớp chờ — huỷ các quyết định đó rồi lưu?', { n: soHuy }, 'Huỷ quyết định và lưu');
+  if (soHuy && input.huyLenh !== true) canXacNhan('{n} HV đang có quyết định chuyển lớp chờ — huỷ các quyết định đó rồi lưu?', { n: soHuy }, 'Huỷ quyết định và lưu');
 
   /* RKC-4a: Khôi phục quyết định có tuần bắt đầu đã qua → hỏi MỘT lần cho cả lô (cùng câu `khoiPhucLenh`), đồng ý = dời sang tuần sau. */
   if (viec === 'khoi-phuc-lenh') {
@@ -202,7 +202,7 @@ export function chay(p: Principal, input: {
           /* RA-LUONG-12: lỗi máy chủ ở giữa lô — các em trước đã chốt (mỗi em một giao dịch): trả đúng em đã lưu + nhật ký, em này và các em sau "chưa lưu"
              (như lưu lô điểm cũ) — trước đây ném 500, web báo cả lô chưa lưu, Thử lại kẹt ở em đã xong. */
           console.error('[hang-loat]', viec, id, err);
-          kq.failed.push(...lamDuoc.slice(lamDuoc.indexOf(id)).map((sid) => ({ studentId: sid, message: 'Lỗi máy chủ — chưa lưu em này, thử lại.' })));
+          kq.failed.push(...lamDuoc.slice(lamDuoc.indexOf(id)).map((sid) => ({ studentId: sid, message: 'Lỗi máy chủ — chưa lưu HV này, thử lại.' })));
           break;
         }
         kq.failed.push({ studentId: id, message: err.message });

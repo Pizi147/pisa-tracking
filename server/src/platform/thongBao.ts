@@ -74,7 +74,7 @@ export function thongBaoCua(userId: number) {
                              WHERE y2.id > ycd.id AND y2.loai = ycd.loai AND y2.nguoi_xin IS ycd.nguoi_xin
                                AND y2.hoc_vien_id IS ycd.hoc_vien_id AND y2.lop_id IS ycd.lop_id
                                /* PR-Dọn: thẻ gắn Case phải cùng CASE (thẻ cho Case B không xoá việc của thẻ bị từ chối ở Case A); thẻ
-                                  không gắn Case (Ý thức…) gửi lại là một đối tượng mới, nên vẫn so theo em như cũ.
+                                  không gắn Case (Ý thức…) gửi lại là một đối tượng mới, nên vẫn so theo HV như cũ.
                                   ponytail: nối thẻ cũ → thẻ mới bằng cột riêng nếu sau này có luồng gửi lại khác đối tượng. */
                                AND ${CASE_CUA_THE('y2')} IS ${CASE_CUA_THE('ycd')}) THEN 1 ELSE 0 END
                   END AS con_viec
@@ -91,7 +91,7 @@ export function thongBaoCua(userId: number) {
             WHERE n.user_id = ? AND n.kind NOT IN (${KIND_TU_DONG_CU.map((k) => `'${k}'`).join(', ')}) ${trong}
          ) x
          LEFT JOIN students s ON s.id = x.student_id
-        WHERE s.status IS NOT 'finished'   -- NGHI-HOC-LUU-TRU (chủ SP 05/11): em đã nghỉ học không hiện ở chuông; Học lại thì hiện lại
+        WHERE s.status IS NOT 'finished'   -- NGHI-HOC-LUU-TRU (chủ SP 05/11): HV đã nghỉ học không hiện ở chuông; Học lại thì hiện lại
         ${duoi}`;
   const rows = db().prepare(cau('', `ORDER BY (x.read_at IS NULL) DESC, x.id DESC LIMIT ${THONG_BAO_TOI_DA}`)).all(userId) as any[];
   /*

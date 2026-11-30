@@ -38,7 +38,7 @@ export function buildLt2aDemo(ctx: BuildCtx): { em: number } {
   };
   const xn = (topic: string, ct: string) => ({
     primaryCode: issuesForTopic(topic, ct)[0].code, urgency: 'attention',
-    moTa: 'Em mất điểm ở phần này vì thiếu nền tảng ngữ pháp cơ bản, làm bài vội.',
+    moTa: 'HV mất điểm ở phần này vì thiếu nền tảng ngữ pháp cơ bản, làm bài vội.',
   });
   /** Thêm em vào lớp, xếp bài Giữa khoá (đã qua tuần → đường Quản lý), nhập điểm /20 theo môn. */
   const dung = (classId: number, ten: string, diem: Record<string, number>) => {
@@ -62,7 +62,7 @@ export function buildLt2aDemo(ctx: BuildCtx): { em: number } {
   const b = dung(fou15, 'Bùi Minh Châu', { ...dat, reading: 10 });
   xacNhanCase(gv(fou15, 'reading'), caseMon(b, 'reading'), xn('reading', 'FOU'));
   updateResult(gv(fou15, null), pa(caseMon(b, 'reading')), {
-    outcome: 'improved', note: 'Em đọc lướt tốt hơn, còn chậm ở phần Not Given.', decision: 'keep',
+    outcome: 'improved', note: 'HV đọc lướt tốt hơn, còn chậm ở phần Not Given.', decision: 'keep',
   } as any);
   const bao = conn.prepare(`SELECT id FROM sos_coordination_actions WHERE student_id = ? AND kind = 'bao_ph_tvv' AND status = 'pending'`).get(b) as any;
   if (bao) baoXongNguonTvv(bao.id, DEMO_DATE, 'TVV đã gọi phụ huynh, báo 4 nội dung.');   // BAOPH-0: việc TVV

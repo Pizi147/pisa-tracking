@@ -35,7 +35,7 @@ export function ManagerTaskList({ periodId, chiNhanh = 'tat-ca' }: { periodId: n
       {rows.length === 0 ? (
         <div className="p-4">
           <Empty title={t('Chưa giao việc nào trong tuần này')}
-            hint={t('Việc chi nhánh là chuyện giáo trình và vận hành. Việc giao giáo viên gắn với lớp và kỹ năng, và hiện luôn trong hồ sơ từng em.')} />
+            hint={t('Việc chi nhánh là chuyện giáo trình và vận hành. Việc giao giáo viên gắn với lớp và kỹ năng, và hiện luôn trong hồ sơ từng HV.')} />
         </div>
       ) : (
         <ul className="divide-y list-none p-0 m-0" style={{ borderColor: 'var(--line)' }}>
@@ -50,7 +50,7 @@ export function ManagerTaskList({ periodId, chiNhanh = 'tat-ca' }: { periodId: n
                 {r.code}
                 {r.assigneeName && ` · ${r.assigneeName}`}
                 {r.dueDate && ` · ${t('hạn {ngay}', { ngay: fmtDate(r.dueDate) })}`}
-                {r.studentCount ? ` · ${t('{n} em', { n: r.studentCount })}` : ''}
+                {r.studentCount ? ` · ${t('{n} HV', { n: r.studentCount })}` : ''}
               </p>
             </li>
           ))}

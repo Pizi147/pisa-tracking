@@ -20,7 +20,7 @@ import {
   yeuCauDoiLuot, type HoiDoiLuot, type TomTatLuot,
 } from '@shared/domain/index.ts';
 import {
-  LuoiChamLop, duongDiemTheoLuot, useManHinhHep, type BangTheoLuot, type DanhSachLuot,
+  LuoiChamLop, duongDiemTheoLuot, useManHinhHep, type BangTheoLuot, type Cham, type DanhSachLuot,
 } from './LuoiChamLop.tsx';
 import type { HangMo } from './LuoiFT.tsx';
 import { DongThiContext } from './DongThi.tsx';
@@ -44,7 +44,7 @@ export type CongRoi = { roi: (lam: () => void) => void; giu: (e: MouseEvent) => 
 /** Mã đích "ra ngoài bảng" trong luồng hỏi đổi lượt — không bao giờ trùng mã lượt (`docMaLuot`). */
 const DICH_NGOAI = 'ngoai';
 
-export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congRoi, onDaLuu, onLuot, chonMon = false, yeuCau = null }: {
+export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congRoi, onDaLuu, onLuot, onMaLop, chonMon = false, yeuCau = null }: {
   classId: number; luotBanDau?: string; gon?: boolean; congRoi?: MutableRefObject<CongRoi | null>;
   /** OV-15b (mục 5, mockup 2 khung 4): panel Nhập điểm lớp — hàng chọn môn "Tất cả · L · R · W1 · W2 · S" lọc cột lưới. */
   chonMon?: boolean;
@@ -54,6 +54,8 @@ export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congR
   onDaLuu?: () => void;
   /** PR-OV5b: lượt đang xem đổi — Test › Điểm theo lớp ghi `?luot=` để Quay lại từ hồ sơ về đúng lượt. */
   onLuot?: (ma: string, nhan: string) => void;
+  /** B-2: báo mã lớp từ dữ liệu bảng đã tải — panel mở bằng link cũ (không `ma=`) vẫn có tên lớp ở tiêu đề. */
+  onMaLop?: (ma: string) => void;
   /** Hồ sơ lớp: "Nhập điểm" cuộn tới lưới này — mỗi lần bấm `seq` đổi: sang `luot` (không có → lượt mở sẵn), bật "Chỉ ô còn trống" nếu `loc`, đặt con trỏ vào ô trống đầu. */
   yeuCau?: { seq: number; luot: string | null; loc?: 'trong' | 'cu' } | null;
 }) {
@@ -65,6 +67,8 @@ export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congR
      bảng không được tự nhảy (bỏ qua đường chặn → mất điểm đang gõ, hộp lý do). Sau đó chỉ người dùng đổi lượt, qua `sang`. */
   useEffect(() => { if (luot && luot !== chon && !ds.refreshing) setChon(luot); }, [luot, chon, ds.refreshing]);
   const bang = useApi<BangTheoLuot>(luot ? duongDiemTheoLuot(classId, luot) : null, [classId, luot]);
+  const maLop = bang.data?.classCode;
+  useEffect(() => { if (maLop) onMaLop?.(maLop); }, [maLop]); // eslint-disable-line react-hooks/exhaustive-deps
   const nhanLuot = dsLuot.find((l) => l.ma === luot)?.nhan;
   useEffect(() => { if (luot && nhanLuot) onLuot?.(luot, nhanLuot); }, [luot, nhanLuot]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -147,7 +151,9 @@ export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congR
 
   const b = bang.data;
   /* Lưu xong một ô: tải lại bảng này + báo trang cha (Test › Điểm theo lớp gộp tải lại danh sách lớp). */
-  const daLuuO = () => { bang.reload(); onDaLuu?.(); };
+  /* TOC-PUT #7: `daThay` = hàng vừa lưu đã thay bằng bản máy chủ trả (`thayDuLieu`) — khỏi tải lại bảng. */
+  const daLuuO = (daThay?: boolean) => { if (!daThay) bang.reload(); onDaLuu?.(); };
+  const thayBang = (f: <T extends Cham>(d: T) => T) => bang.setData((d) => f(d!), true);
   const chiAttempt = useMemo(() => {
     if (!chiOTrong || !b) return null;
     const ids = b.ft
@@ -254,7 +260,7 @@ export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congR
                     <BaoDangLuuContext.Provider value={baoLuu}>
                       <DongThiContext.Provider value>
                         <OHaiTang.Provider value>
-                        <LuoiChamLop data={b} kind={null} onReload={daLuuO} gon
+                        <LuoiChamLop data={b} kind={null} onReload={daLuuO} thayDuLieu={thayBang} gon
                           chiAttempt={chiAttempt} hangMo={hangMo} anNutTao chiCot={mon ? [mon] : null} nutCaLop={false} onMotKyNang={setMotKyNang}
                           datConTro={!!yeuCau} lanCuon={yeuCau?.seq} />
                         </OHaiTang.Provider>

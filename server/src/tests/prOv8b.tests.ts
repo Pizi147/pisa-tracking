@@ -52,7 +52,7 @@ export async function runPrOv8bTests(t: YThucTestKit) {
   const V = () => ({ TVV: loadPrincipal(idTvv), TVVKhac: loadPrincipal(idTvvKhac), CX: loadPrincipal(idCx), Admin: loadPrincipal(idAdmin) });
   const hs = () => one('SELECT * FROM students WHERE id = ?', em.id);
 
-  check('OV8b-0 · dữ liệu thử đủ (em FT CP có lộ trình, lượt, Case)', () => {
+  check('OV8b-0 · dữ liệu thử đủ (HV FT CP có lộ trình, lượt, Case)', () => {
     assert(em?.id && em.cycleId && luot && caseId, JSON.stringify({ em, luot, caseId }));
   });
 
@@ -60,7 +60,7 @@ export async function runPrOv8bTests(t: YThucTestKit) {
     assert(ROLE_PERMISSIONS.consultant.includes('student.edit_more') && ROLE_PERMISSIONS.cx.includes('student.edit_more'), 'seed TVV / CX thiếu quyền');
     for (const k of ['office_admin', 'teacher', 'manager'] as const) assert(!ROLE_PERMISSIONS[k].includes('student.edit_more'), `${k} không được có`);
     const v = V();
-    assert(can(v.TVV, 'student.edit_more', { studentId: em.id }) && can(v.CX, 'student.edit_more', { studentId: em.id }), 'TVV / CX chi nhánh em phải có');
+    assert(can(v.TVV, 'student.edit_more', { studentId: em.id }) && can(v.CX, 'student.edit_more', { studentId: em.id }), 'TVV / CX chi nhánh HV phải có');
     assert(!can(v.TVVKhac, 'student.edit_more', { studentId: em.id }), 'TVV chi nhánh khác không được có');
     for (const q of ['student.edit', 'cycle.edit', 'score.edit', 'sos.edit', 'sos.report', 'plan.week', 'request.approve', 'discipline.manage']) {
       /* N52 (chủ SP 18/11): CX sửa phía TVV + Ý thức — không học thuật. */
@@ -88,7 +88,7 @@ export async function runPrOv8bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV8b-TUAN · [XM-C1] Tuần bắt đầu: TVV chi nhánh em, CX (N52) đổi được (MT chưa thi dời như QL, MT có điểm giữ, nhật ký) · TVV chi nhánh khác / Admin 403 · ô hiện đúng vai · Bổ sung hồ sơ xong', () => {
+  check('OV8b-TUAN · [XM-C1] Tuần bắt đầu: TVV chi nhánh HV, CX (N52) đổi được (MT chưa thi dời như QL, MT có điểm giữ, nhật ký) · TVV chi nhánh khác / Admin 403 · ô hiện đúng vai · Bổ sung hồ sơ xong', () => {
     thu(() => {
       const v = V();
       const c0 = cycles.cycleById(em.cycleId);
@@ -125,15 +125,15 @@ export async function runPrOv8bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV8b-TUAN-2 · [XM-C1] việc "Bổ sung hồ sơ thiếu" của TVV (Công việc · chuông · sổ cùng `myWork`): thiếu Tuần bắt đầu → có em; TVV điền → hết', () => {
+  check('OV8b-TUAN-2 · [XM-C1] việc "Bổ sung hồ sơ thiếu" của TVV (Công việc · chuông · sổ cùng `myWork`): thiếu Tuần bắt đầu → có HV; TVV điền → hết', () => {
     thu(() => {
       const v = V();
       conn.prepare("UPDATE students SET consultant_user_id = ?, dob = COALESCE(dob, '2010-01-01'), email = COALESCE(email, 'ov8b.tuan@example.com') WHERE id = ?").run(idTvv, em.id);
       conn.prepare('UPDATE learning_cycles SET start_period_id = NULL, target_score = COALESCE(target_score, 6.5) WHERE id = ?').run(em.cycleId);
       const coEm = () => { xoaNho(); return (mywork.myWork(loadPrincipal(idTvv), {}).items ?? []).some((it: any) => it.group === 'bo_sung_ho_so' && (it.emIds ?? []).includes(em.id)); };
-      assert(coEm(), 'thiếu Tuần bắt đầu mà việc Bổ sung hồ sơ không có em');
+      assert(coEm(), 'thiếu Tuần bắt đầu mà việc Bổ sung hồ sơ không có HV');
       cycles.updateCycle(v.TVV, em.cycleId, { startWeek: demoToday() });
-      assert(!coEm(), 'TVV điền Tuần bắt đầu xong mà việc vẫn còn em');
+      assert(!coEm(), 'TVV điền Tuần bắt đầu xong mà việc vẫn còn HV');
     });
   });
 
@@ -158,7 +158,7 @@ export async function runPrOv8bTests(t: YThucTestKit) {
       assert(!qa.tamDung && !qa.ketThuc, `cờ Admin: ${JSON.stringify(qa)}`);
       assert(loi(() => students.setStudentStatus(v.TVVKhac, em.id, 'inactive', homNay, 'x'))?.status === 403, 'TVV chi nhánh khác phải 403');
       assert(loi(() => students.setStudentStatus(v.Admin, em.id, 'inactive', homNay, 'x'))?.status === 403, 'Admin phải 403');
-      students.setStudentStatus(v.TVV, em.id, 'inactive', homNay, 'Em ốm');
+      students.setStudentStatus(v.TVV, em.id, 'inactive', homNay, 'HV ốm');
       assert(hs().status === 'inactive', 'Tạm dừng không ăn');
       assert(one(`SELECT status FROM enrollments WHERE student_id = ? ORDER BY id DESC LIMIT 1`, em.id).status === 'paused', 'ghi danh phải paused');
       students.setStudentStatus(v.TVV, em.id, 'active', homNay);
@@ -177,7 +177,7 @@ export async function runPrOv8bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV8b-5 · Thôi học em CUỐI lớp, lớp đã đóng → TVV Hoàn tác → lớp mở lại (không đòi quyền lớp)', () => {
+  check('OV8b-5 · Thôi học HV CUỐI lớp, lớp đã đóng → TVV Hoàn tác → lớp mở lại (không đòi quyền lớp)', () => {
     thu(() => {
       const v = V();
       const homNay = demoToday();
@@ -193,13 +193,13 @@ export async function runPrOv8bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV8b-6 · Kết quả thi thật: TVV / CX nhập được (L R W S, ngày thi, Không thi); TVV chi nhánh khác → 403; Admin chi nhánh em được (RA-2511 Q4)', () => {
+  check('OV8b-6 · Kết quả thi thật: TVV / CX nhập được (L R W S, ngày thi, Không thi); TVV chi nhánh khác → 403; Admin chi nhánh HV được (RA-2511 Q4)', () => {
     thu(() => {
       const v = V();
       const ngay = demoToday();
       assert(thiThat.coTheNhapThiThat(v.TVV, { id: em.cycleId, student_id: em.id }), 'coTheNhapThiThat phải nhận TVV');
       assert(loi(() => thiThat.datKetQuaThiThat(v.TVVKhac, em.cycleId, { ngayThi: ngay, l: 6, r: 6, w: 6, s: 6 }))?.status === 403, 'TVV chi nhánh khác phải 403');
-      assert(thiThat.coTheNhapThiThat(v.Admin, { id: em.cycleId, student_id: em.id }), 'RA-2511 Q4: Admin chi nhánh em nhập được');
+      assert(thiThat.coTheNhapThiThat(v.Admin, { id: em.cycleId, student_id: em.id }), 'RA-2511 Q4: Admin chi nhánh HV nhập được');
       thiThat.datKetQuaThiThat(v.TVV, em.cycleId, { ngayThi: ngay, l: 6, r: 6.5, w: 5.5, s: 6 });
       const c = cycles.cycleById(em.cycleId);
       assert(c.thi_that_l === 6 && c.thi_that_r === 6.5 && c.thi_that_ngay === ngay, `thi thật: ${JSON.stringify([c.thi_that_l, c.thi_that_r, c.thi_that_ngay])}`);
@@ -208,7 +208,7 @@ export async function runPrOv8bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV8b-7 · Ô TVV: chỉ TVV cùng chi nhánh của em; gán TVV khác chi nhánh → 400 (câu rõ); TVV cũ khác chi nhánh gửi lại không chặn', () => {
+  check('OV8b-7 · Ô TVV: chỉ TVV cùng chi nhánh của HV; gán TVV khác chi nhánh → 400 (câu rõ); TVV cũ khác chi nhánh gửi lại không chặn', () => {
     thu(() => {
       const v = V();
       const ds = students.dsTvv(em.id) as { id: number }[];

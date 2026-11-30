@@ -26,7 +26,7 @@ export async function runPrHfTests(t: YThucTestKit) {
   week.ensurePeriod('2026-11-09');
   const TRONG = '2026-11-04';
 
-  const sid = (intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: 'HF Em A', target: 7, email: 'hf@demo.test', dob: '2010-01-01' }],
+  const sid = (intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: 'HF HV A', target: 7, email: 'hf@demo.test', dob: '2010-01-01' }],
     idempotencyKey: 'hf-a' }).studentIds[0]) as number;
   const luot = all(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' ORDER BY attempt_no`, sid).map((r) => r.id as number).pop()!;
 
@@ -110,7 +110,7 @@ export async function runPrHfTests(t: YThucTestKit) {
     assert(a.status === 200 && nx('listening') === 'Sửa lại: nghe sót số liệu Part 1 và 2.', `GV L: ${a.status} ${await a.text()}`);
     const b = await sua(P.sTeacher.userId, 'speaking', { nhanXet: 'Sửa lại: trả lời ngắn, thiếu ý mở rộng.', nhomNguyenNhan: [nhom('speaking')[0]] });
     assert(b.status === 200, `GV S: ${b.status} ${await b.text()}`);
-    const c = await sua(P.coreTeacher.userId, 'listening', { nhanXet: 'GVCN: em cần luyện nghe số liệu.' });
+    const c = await sua(P.coreTeacher.userId, 'listening', { nhanXet: 'GVCN: HV cần luyện nghe số liệu.' });
     assert(c.status === 200, `GVCN: ${c.status} ${await c.text()}`);
     const d = await sua(khacKyNang.userId, 'listening', { nhanXet: 'GV khác kỹ năng sửa nhận xét L.' });
     assert(d.status === 403, `GV khác kỹ năng phải 403: ${d.status}`);

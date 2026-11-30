@@ -32,13 +32,13 @@ export async function runPrVn5Tests(t: YThucTestKit) {
       for (const s of o) loaiO.add(s.skill);
       thu(() => {
         const n0 = soCauSql();
-        att.huyLuot(QL, a.id, { lyDo: 'Em nghỉ' });
+        att.huyLuot(QL, a.id, { lyDo: 'HV nghỉ' });
         nang = Math.max(nang, soCauSql() - n0);
         assert(all(`SELECT status FROM assessment_attempts WHERE id = ?`, a.id)[0].status === 'cancelled', `bài ${a.id} chưa huỷ`);
         assert(diemCo(a.id).length === 0, `bài ${a.id} còn điểm`);
         const nk = all(`SELECT entity_id FROM audit_logs WHERE entity_type = 'assessment_score' AND action LIKE 'regular.score%'
             AND entity_id IN (${o.map(() => '?').join(',')}) AND json_extract(after_json, '$.raw_score') IS NULL
-            AND json_extract(after_json, '$.lyDo') = 'Em nghỉ'`, ...o.map((s) => s.id));
+            AND json_extract(after_json, '$.lyDo') = 'HV nghỉ'`, ...o.map((s) => s.id));
         assert(nk.length === o.length, `bài ${a.id}: nhật ký ${nk.length}/${o.length} ô`);
       });
     }
@@ -56,7 +56,7 @@ export async function runPrVn5Tests(t: YThucTestKit) {
       if (!att.heQuaHuyLuot(a.id).cachDuoc) continue;
       co++;
       thu(() => {
-        att.huyLuot(QL, a.id, { lyDo: 'Em nghỉ' });
+        att.huyLuot(QL, a.id, { lyDo: 'HV nghỉ' });
         const tt = all(`SELECT DISTINCT trang_thai FROM ban_chup_luot WHERE attempt_id = ?
           AND ban_chup_id = (SELECT MAX(b.id) FROM ban_chup_lo_trinh b JOIN assessment_attempts x ON x.cycle_id = b.cycle_id WHERE x.id = ?)`, a.id, a.id)
           .map((r) => r.trang_thai);

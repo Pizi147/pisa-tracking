@@ -359,7 +359,7 @@ Mọi chuyển lớp thật chỉ đi qua `thiHanhLenhDenHan`; `applyTransition`
 | Lộ trình tiếp theo (nháp, Hướng) | `server/src/classes/loTrinhTiep.ts` (`luuNhap`, `xoaNhap`) |
 | Việc QL "Chốt lộ trình · lớp" | `server/src/classes/lenhChuyen.ts` (`lopChoChotLoTrinh`) · `shared/domain/chuyenLop.ts` (`chuViecChotLoTrinh`) |
 | Quyền chuyển lớp / chốt lộ trình (N52 / N63 ①: CX chuyển lớp lẻ + tạo / sửa lớp, KHÔNG chốt Cuối khoá / Xét lại; lệnh Cuối khoá của người khác chỉ người chốt được sửa) | `server/src/classes/quyenChuyenLop.ts` (`coTheRaLenh`, `coTheChotLoTrinh`) · `server/src/classes/lenhChuyen.ts` (`khoaLenhNguoiKhac`, `quyenLenh`) · `server/src/permissions.ts` (`boVaiCx`) |
-| Xét lại lộ trình (lô, Hoàn tác) | `web/src/modules/classes/PanelXetLai.tsx` · `server/src/normal/xetLai.ts` (`tapXetLai`) · `server/src/normal/cuoiKhoa.ts` (`emXetLaiLoTrinh`) |
+| Xét lại lộ trình — BỎ ở N108 (chủ SP 01/12): giữ hướng đã chốt; bảng `xet_lai_lo_trinh` giữ để đọc lịch sử | `server/src/migrate/prXetLai.ts` (chỉ tạo bảng) |
 | FT → lớp thường (MT0, Mock chưa điểm) | `server/src/fasttrack/mt0.ts` (`keHoachVeThuong`, `huyKhiVeThuong`) |
 | Phiếu bàn giao · quyền chuyển lớp | `web/src/modules/classes/BanGiaoPanel.tsx` · `server/src/classes/banGiao.ts` (`suaBanGiao`) · `server/src/classes/quyenChuyenLop.ts` |
 | PR-B: khung bàn giao chung · "Cùng GV · không cần bàn giao" · nháp nhận xét chung | `web/src/modules/classes/banGiaoChung.tsx` (`DsEmBanGiao`, `TuDienEm`, `OGopY`) · `server/src/classes/banGiao.ts` (`cungGvTuPhanCong`, `luuNhapNhanXet`) |

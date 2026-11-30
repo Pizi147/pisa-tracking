@@ -5,7 +5,7 @@
  */
 export async function runPrLuuTruDongTests(t: any) {
   const { check, assert, conn, P, TODAY } = t;
-  console.log('\nLUU-TRU-DONG · vào Lưu trữ đóng hẳn việc của em');
+  console.log('\nLUU-TRU-DONG · vào Lưu trữ đóng hẳn việc của HV');
   const studentsSvc: any = await import('../students/students.ts');
   const mig: any = await import('../migrate/prLuuTruDong.ts');
   const { choBuocTiep } = await import('../loTrinh/buocTiep.ts');
@@ -29,7 +29,7 @@ export async function runPrLuuTruDongTests(t: any) {
       AND EXISTS (SELECT 1 FROM sos_cases c WHERE c.student_id = s.id AND c.status != 'done')
       AND EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id AND e.status = 'active')
       AND EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.student_id = s.id) ORDER BY s.id LIMIT 1`);
-  assert(em, 'seed: cần em đang học có Case mở');
+  assert(em, 'seed: cần HV đang học có Case mở');
   const now = new Date().toISOString();
   const taoViec = () => ({
     ph: Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, status, created_at, updated_at) VALUES (?, ?, 'bao_ph_tvv', 'pending', ?, ?)`).run(em.luot, em.id, now, now).lastInsertRowid),
@@ -77,12 +77,12 @@ export async function runPrLuuTruDongTests(t: any) {
     });
   });
 
-  check('LT-3 · Chọn bước tiếp: em trong Lưu trữ (Tạm dừng) không còn việc', () => thu('lt3', () => {
+  check('LT-3 · Chọn bước tiếp: HV trong Lưu trữ (Tạm dừng) không còn việc', () => thu('lt3', () => {
     const c = choBuocTiep()[0];
     assert(c, 'seed: cần một lộ trình chờ chọn bước tiếp');
     conn.prepare(`UPDATE students SET status = 'inactive', archived_at = ? WHERE id = ?`).run(TODAY, c.student_id);
     xoaNho();
-    assert(!choBuocTiep().some((x: any) => x.student_id === c.student_id), 'em Tạm dừng vẫn có việc Chọn bước tiếp');
+    assert(!choBuocTiep().some((x: any) => x.student_id === c.student_id), 'HV Tạm dừng vẫn có việc Chọn bước tiếp');
   }));
 
   check('LT-5 · (rà #2219 P1-2) Tạm dừng cả lớp (Chuyển tiếp) = vào Lưu trữ: archived_at, đóng việc; Hoàn tác Tạm dừng trả lại', () => thu('lt5', () => {
@@ -94,7 +94,7 @@ export async function runPrLuuTruDongTests(t: any) {
     assert(trangThai(v) === truoc && !get('SELECT archived_at AS a FROM students WHERE id = ?', em.id).a, `Hoàn tác: ${trangThai(v)} ≠ ${truoc}`);
   }));
 
-  check('LT-6 · (rà #2219 P2-2) em Tạm dừng trước luật mới, migrate đóng việc → Hoàn tác Tạm dừng trả cả việc migrate đóng', () => thu('lt6', () => {
+  check('LT-6 · (rà #2219 P2-2) HV Tạm dừng trước luật mới, migrate đóng việc → Hoàn tác Tạm dừng trả cả việc migrate đóng', () => thu('lt6', () => {
     studentsSvc.setStudentStatus(P.admin, em.id, 'inactive', TODAY, 'Tạm nghỉ');
     /* Việc mở còn sót sau lần dừng (dữ liệu trước luật mới) — migrate đóng. */
     conn.prepare(`UPDATE sos_cases SET status = 'open', system_close_reason = NULL WHERE id = ?`).run(em.ca);
@@ -106,7 +106,7 @@ export async function runPrLuuTruDongTests(t: any) {
     assert(sau === truoc.split(',').slice(1).join(','), `Hoàn tác sau migrate: ${trangThai(v)} ≠ ${truoc}`);
   }));
 
-  check('LT-4 · migrate LUU-TRU-DONG: em đang Lưu trữ còn việc mở → đóng; chạy lại không đổi; khôi phục trả lại', () => thu('lt4', () => {
+  check('LT-4 · migrate LUU-TRU-DONG: HV đang Lưu trữ còn việc mở → đóng; chạy lại không đổi; khôi phục trả lại', () => thu('lt4', () => {
     const v = taoViec();
     const truoc = trangThai(v);
     conn.prepare(`UPDATE students SET status = 'inactive', archived_at = ? WHERE id = ?`).run(TODAY, em.id);   // vào Lưu trữ trước luật mới (không qua đường đóng)
@@ -129,7 +129,7 @@ export async function runPrLuuTruDongTests(t: any) {
       studentsSvc.setStudentStatus(P.admin, em.id, 'inactive', ngay(-3), 'Tạm nghỉ');
       studentsSvc.setStudentStatus(P.admin, em.id, 'active', TODAY, 'Quay lại');
       const k = vpT(v);
-      assert(k.t === 'da_ghi_nhan' && !k.han && k.nhan === 'Dừng — em vào Lưu trữ', `Quay lại học mở lại vi phạm cũ: ${JSON.stringify(k)}`);
+      assert(k.t === 'da_ghi_nhan' && !k.han && k.nhan === 'Dừng — HV vào Lưu trữ', `Quay lại học mở lại vi phạm cũ: ${JSON.stringify(k)}`);
       assert(conn.prepare('SELECT han_xu_ly AS h FROM violations WHERE id = ?').get(v).h == null, 'hạn chốt vi phạm cũ chưa bỏ');
       const moi = taoVp(TODAY);
       assert(BAT_BUOC.has(vpT(moi).t), `vi phạm mới sau quay lại không tính: ${JSON.stringify(vpT(moi))}`);
@@ -155,7 +155,7 @@ export async function runPrLuuTruDongTests(t: any) {
       /* Rà #2223 P2-5: em Kết thúc học (đang Lưu trữ) — vi phạm chưa xử lý Dừng; Hoàn tác Kết thúc học trả lại. */
       const v = taoVp(ngay(-6));
       studentsSvc.setStudentStatus(P.admin, em.id, 'finished', TODAY, 'Thôi học');
-      assert(vpT(v).dung, `em Kết thúc học: ${JSON.stringify(vpT(v))}`);
+      assert(vpT(v).dung, `HV Kết thúc học: ${JSON.stringify(vpT(v))}`);
       studentsSvc.hoanTacKetThuc(P.admin, em.id);
       assert(BAT_BUOC.has(vpT(v).t), `Hoàn tác Kết thúc học: ${JSON.stringify(vpT(v))}`);
     });
@@ -202,7 +202,7 @@ export async function runPrLuuTruDongTests(t: any) {
     assert(!coMt(), 'Học lại hiện lại Mini Test cũ');
   }));
 
-  check('LT-9 · (rà #2219) thẻ Chờ duyệt dời lịch thi / báo Cuối khoá tự đóng khi em vào Lưu trữ', () => thu('lt9', () => {
+  check('LT-9 · (rà #2219) thẻ Chờ duyệt dời lịch thi / báo Cuối khoá tự đóng khi HV vào Lưu trữ', () => thu('lt9', () => {
     const ky = get('SELECT planned_period_id AS k FROM assessment_attempts WHERE id = ?', em.luot).k ?? get('SELECT id FROM report_periods ORDER BY id LIMIT 1').id;
     conn.prepare(`UPDATE assessment_attempts SET status = 'planned' WHERE id = ?`).run(em.luot);
     const mv = Number(conn.prepare(`INSERT INTO skill_move_requests (attempt_id, skill, move_no, from_period_id, to_period_id, requested_on, decide_by, status, created_at)
@@ -215,15 +215,15 @@ export async function runPrLuuTruDongTests(t: any) {
     assert(tt(t1) === 'cho' && tt(t2) === 'cho', `tiền đề: ${tt(t1)} ${tt(t2)}`);
     conn.prepare(`UPDATE students SET status = 'inactive', archived_at = ? WHERE id = ?`).run(TODAY, em.id);
     yc.quetYeuCau(TODAY);
-    assert(tt(t1) === 'tu_dong' && tt(t2) === 'tu_dong', `em Lưu trữ còn thẻ chờ: ${tt(t1)} ${tt(t2)}`);
+    assert(tt(t1) === 'tu_dong' && tt(t2) === 'tu_dong', `HV Lưu trữ còn thẻ chờ: ${tt(t1)} ${tt(t2)}`);
   }));
 
-  check('LT-10 · (rà #2219) tín hiệu đã thu hồi KHÔNG mở lại khi em đang Lưu trữ (Tạm dừng)', () => thu('lt10', () => {
+  check('LT-10 · (rà #2219) tín hiệu đã thu hồi KHÔNG mở lại khi HV đang Lưu trữ (Tạm dừng)', () => thu('lt10', () => {
     const key = signals.signalKey(em.luot, 'listening');
     conn.prepare(`INSERT INTO case_signals (student_id, attempt_id, skill, status, dedup_key, detected_on, raised_on, verify_due, created_at) VALUES (?, ?, 'listening', 'withdrawn', ?, ?, ?, ?, ?)`)
       .run(em.id, em.luot, key, TODAY, TODAY, TODAY, now);
     conn.prepare(`UPDATE students SET status = 'inactive', archived_at = ? WHERE id = ?`).run(TODAY, em.id);
     const r = signals.raiseSignal({ actorUserId: null, studentId: em.id, cycleId: null, attemptId: em.luot, classId: em.lop, skill: 'listening', category: null, detectedOn: TODAY, silent: true });
-    assert(r.status === 'withdrawn', `tín hiệu mở lại cho em Lưu trữ: ${r.status}`);
+    assert(r.status === 'withdrawn', `tín hiệu mở lại cho HV Lưu trữ: ${r.status}`);
   }));
 }

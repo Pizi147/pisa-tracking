@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { useNavigate } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
-import { api, invalidate } from '../../lib/api.ts';
+import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { addDaysStr, fmtBand } from '../../lib/format.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { ConfirmDialog } from '../../ui/Drawer.tsx';
@@ -188,7 +188,7 @@ function HopHuyLich({ attemptId, nhan, hocVien, onDong, onDoi }: {
     setBusy(true); setLoiMay(null);
     try {
       await api.post(`/attempts/${attemptId}/bo-tuan`, { lyDo: t('Xoá lịch') });
-      invalidate('/attempts'); invalidate('/cycles'); invalidate('/ke-hoach-test'); invalidate('/students'); invalidate('/classes');
+      invalidate('/attempts'); invalidate('/cycles'); invalidate('/ke-hoach-test'); invalidate('/students'); invalidate('/classes'); invalidateGop('/my-work');
       toast.push('ok', t('Đã xoá lịch {dot} · {ten}', { dot: nhan, ten: hocVien }));
       onDoi(); onDong();
     } catch (e: any) { setLoiMay(e.message); } finally { setBusy(false); }

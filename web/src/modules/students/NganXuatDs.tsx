@@ -137,7 +137,7 @@ export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
               [t('Lớp thường · đợt có hạn trong tháng {m}', { m: Number(thang.slice(5, 7)) }), dem && t('{l} lớp · {n} HV', { l: dem.thuong.lop, n: dem.thuong.hocVien })],
               [<span key="k" className="inline-flex items-center gap-1">{t('Không có đợt')}{dem && dem.khongDot.length > 0 && <NutLuat label={t('Lớp không có đợt')}>{dem.khongDot.join(', ')}</NutLuat>}</span>,
                 dem && t('{l} lớp', { l: dem.khongDot.length })],
-              [t('Em đủ mọi phần'), dem && `${dem.emDu}/${dem.tong}`],
+              [t('HV đủ mọi phần'), dem && `${dem.emDu}/${dem.tong}`],
             ].map(([k, v], i) => (
               <div key={i} className="flex items-center justify-between gap-3 border-t py-2 first:border-t-0" style={{ borderColor: 'var(--line)' }}>
                 <dt className="text-slate-300">{k}</dt><dd className="m-0 font-semibold tabular-nums text-slate-100">{v ?? '…'}</dd>

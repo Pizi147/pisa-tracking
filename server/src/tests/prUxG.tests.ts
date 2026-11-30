@@ -35,9 +35,9 @@ export async function runPrUxGTests(t: YThucTestKit) {
       if (!kq || dh.o.ketQua.ratio || dh.o.ketQua.kck || !kq.sos || kq.chot) continue;
       coTam++;
       const banner = dh.tomTat.find((m: any) => /SOS \d/.test(m.chu));
-      assert(banner && /SOS \d tạm thời/.test(banner.chu), `em ${id}: banner "${banner?.chu}" thiếu "tạm thời" (${kq.coDiem}/${kq.yeuCau}) ${JSON.stringify(dh.tomTat)}`);
+      assert(banner && /SOS \d tạm thời/.test(banner.chu), `HV ${id}: banner "${banner?.chu}" thiếu "tạm thời" (${kq.coDiem}/${kq.yeuCau}) ${JSON.stringify(dh.tomTat)}`);
     }
-    assert(coTam > 0, 'bộ demo không có em nào SOS tạm thời — phép kiểm rỗng');
+    assert(coTam > 0, 'bộ demo không có HV nào SOS tạm thời — phép kiểm rỗng');
   });
   /* G1c (ô "Kết quả gần nhất" vẽ SOS qua KetQuaDot) gỡ ở UI-HO-SO-HV: bốn ô đầu hồ sơ bỏ (V5 khu c) — kết quả lượt ở khối Mock Test (`KetQuaDot`). */
 
@@ -111,7 +111,7 @@ export async function runPrUxGTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ G5 · 0 vi phạm: không hai nút chính, ô nói "Không có vi phạm"
-  console.log('\nUX-G · G5 em không có vi phạm');
+  console.log('\nUX-G · G5 HV không có vi phạm');
   check('G5a · oYThuc: chưa bậc, 0 vi phạm mở → "Không có vi phạm" (không "Chưa xử lý lần nào", không dòng phụ lặp); có vi phạm mà chưa xử lý lần nào → vẫn "Chưa xử lý lần nào"; có bậc → bậc', () => {
     const y0 = d.oYThuc(null);
     assert(y0.gt === 'Không có vi phạm' && y0.phu === '' && y0.tone === null, JSON.stringify(y0));

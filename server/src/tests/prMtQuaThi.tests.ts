@@ -58,7 +58,7 @@ export async function runPrMtQuaThiTests(t: { check: any; assert: any; conn: any
     assert(!tim(d.key), 'dời MT về trước ngày thi mà việc còn');
   }));
 
-  check('MT-2 · lộ trình có KQ thi thật / MT huỷ / em Lưu trữ → không có việc', () => thu(() => {
+  check('MT-2 · lộ trình có KQ thi thật / MT huỷ / HV Lưu trữ → không có việc', () => thu(() => {
     const d = dung();
     assert(tim(d.key), 'dựng xong phải có việc');
     conn.prepare('UPDATE learning_cycles SET thi_that_khong_thi = 1 WHERE id = ?').run(d.cycle);
@@ -69,10 +69,10 @@ export async function runPrMtQuaThiTests(t: { check: any; assert: any; conn: any
     conn.prepare(`UPDATE assessment_attempts SET status = 'planned' WHERE id = ?`).run(d.attempt);
     assert(tim(d.key), 'MT chưa huỷ lại phải có việc');
     conn.prepare('UPDATE students SET archived_at = ? WHERE id = ?').run('2026-11-01T00:00:00Z', d.sid);
-    assert(!tim(d.key), 'em Lưu trữ mà việc còn');
+    assert(!tim(d.key), 'HV Lưu trữ mà việc còn');
   }));
 
-  check('MT-3 · người không phải Head CN của em không thấy (QL chi nhánh khác, GVCN); bỏ qua 403', () => thu(() => {
+  check('MT-3 · người không phải Head CN của HV không thấy (QL chi nhánh khác, GVCN); bỏ qua 403', () => thu(() => {
     const d = dung();
     assert(tim(d.key), 'Head CN phải thấy');
     assert(!tim(d.key, P.cpManager), 'QL chi nhánh khác thấy việc');
@@ -114,7 +114,7 @@ export async function runPrMtQuaThiTests(t: { check: any; assert: any; conn: any
     assert(!tim(d.key), 'dời bớt MT (tập hiện tại ⊂ tập đã bỏ qua) mà việc hiện lại');
   }));
 
-  check('MT-7 · (rà PTA P2-5) ngày thi thật ưu tiên ngày dự kiến; MT huỷ hết môn (LUOT_HUY_HET); em Tạm dừng → không việc', () => thu(() => {
+  check('MT-7 · (rà PTA P2-5) ngày thi thật ưu tiên ngày dự kiến; MT huỷ hết môn (LUOT_HUY_HET); HV Tạm dừng → không việc', () => thu(() => {
     const d = dung();
     conn.prepare('UPDATE learning_cycles SET exam_date = ?, thi_that_ngay = ? WHERE id = ?').run('2099-01-01', truoc1(d.tuan), d.cycle);
     assert(tim(d.key), 'ngày thi thật trước MT (dự kiến muộn) mà không có việc');
@@ -127,7 +127,7 @@ export async function runPrMtQuaThiTests(t: { check: any; assert: any; conn: any
     conn.prepare(`UPDATE attempt_skills SET sit_status = 'scheduled' WHERE attempt_id = ?`).run(d.attempt);
     assert(tim(d.key), 'MT có môn chưa huỷ phải có việc');
     conn.prepare(`UPDATE students SET status = 'inactive' WHERE id = ?`).run(d.sid);
-    assert(!tim(d.key), 'em Tạm dừng mà việc còn');
+    assert(!tim(d.key), 'HV Tạm dừng mà việc còn');
   }));
 
   check(`MT-5 · trần câu SQL: bỏ qua ≤ ${TRAN_GHI_LO.boQuaViec}`, () => thu(() => {

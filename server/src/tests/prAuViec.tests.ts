@@ -20,7 +20,7 @@ export async function runPrAuViecTests(t: any) {
   const cuaEm = (w: any, sid: number) => (w.items as any[]).filter((i) => i.studentId === sid || (i.studentId === null && (i.emIds ?? []).includes(sid)));
   const hoSo = (p: any, sid: number) => { xoaNho(); const v = (studentProfile(p, sid) as any).dauHoSo.viec; return [...v.cuaBan, ...v.nguoiKhac] as any[]; };
 
-  check('N46 · em có KQ thi thật: việc Case / PA / Phối hợp SOS rời Công việc (GV, QL Tất cả), hồ sơ HV, Tổng quan — hoàn KQ thì về lại', () => {
+  check('N46 · HV có KQ thi thật: việc Case / PA / Phối hợp SOS rời Công việc (GV, QL Tất cả), hồ sơ HV, Tổng quan — hoàn KQ thì về lại', () => {
     /* Em FT chưa có KQ, lộ trình FT mới nhất có Case mở sinh việc cho GV. */
     const em = all(`SELECT cy.id AS cy, cy.student_id AS sid FROM learning_cycles cy JOIN students s ON s.id = cy.student_id AND s.status = 'active' AND s.archived_at IS NULL
        WHERE cy.route IS NOT NULL AND cy.status = 'active' AND cy.thi_that_khong_thi = 0 AND cy.thi_that_l IS NULL AND cy.outcome_score IS NULL AND COALESCE(cy.outcome, 'unknown') = 'unknown'
@@ -39,24 +39,24 @@ export async function runPrAuViecTests(t: any) {
         nguoiXem.forEach((p, i) => {
           xoaNho();
           const con = cuaEm(myWork(p, { nguoi: 'tat-ca' }), sid).filter((x) => NHOM_CASE.has(x.group));
-          assert(!con.length, `${p.fullName} · em ${sid}: còn ${con.map((x) => x.key).join(', ')} (trước ${truoc[i].length})`);
+          assert(!con.length, `${p.fullName} · HV ${sid}: còn ${con.map((x) => x.key).join(', ')} (trước ${truoc[i].length})`);
           xoaNho();
           const conToi = cuaEm(myWork(p, {}), sid).filter((x) => NHOM_CASE.has(x.group));
-          assert(!conToi.length, `${p.fullName} "Của tôi" · em ${sid}: còn ${conToi.map((x) => x.key).join(', ')}`);
+          assert(!conToi.length, `${p.fullName} "Của tôi" · HV ${sid}: còn ${conToi.map((x) => x.key).join(', ')}`);
         });
         /* Hồ sơ HV: không còn việc Case / PA (cùng luật). */
         const hs = hoSo(P.mbManager, sid).filter((v) => ['nguyen-nhan', 'de-ra-pa', 'xac-nhan-pa', 'ghi-ket-qua', 'phoi-hop-sos'].includes(v.loai));
-        assert(!hs.length, `hồ sơ em ${sid}: còn ${hs.map((v) => v.key).join(', ')}`);
+        assert(!hs.length, `hồ sơ HV ${sid}: còn ${hs.map((v) => v.key).join(', ')}`);
         /* Tổng quan: chỉ số dùng chung câu (Case chưa có người · PA cần cập nhật) không còn Case / PA của em. */
         xoaNho();
         const caseEm = new Set(all(`SELECT id FROM sos_cases WHERE cycle_id = ?`, cy).map((r) => r.id));
         const paEm = new Set(all(`SELECT iv.id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE sc.cycle_id = ?`, cy).map((r) => r.id));
-        assert(!metricSet(P.mbManager, 'case-chua-co-nguoi-phu-trach', {}).ids.some((id: number) => caseEm.has(id)), 'Tổng quan Case chưa có người còn Case của em');
-        assert(!metricSet(P.mbManager, 'pa-can-cap-nhat', {}).ids.some((id: number) => paEm.has(id)), 'Tổng quan PA cần cập nhật còn PA của em');
+        assert(!metricSet(P.mbManager, 'case-chua-co-nguoi-phu-trach', {}).ids.some((id: number) => caseEm.has(id)), 'Tổng quan Case chưa có người còn Case của HV');
+        assert(!metricSet(P.mbManager, 'pa-can-cap-nhat', {}).ids.some((id: number) => paEm.has(id)), 'Tổng quan PA cần cập nhật còn PA của HV');
         /* Lộ trình mới (đã chọn): lộ trình cũ vẫn "đã thi thật" → việc cũ không hiện lại. */
         conn.prepare("UPDATE learning_cycles SET buoc_tiep = 'lo_trinh_moi' WHERE id = ?").run(cy);
         xoaNho();
-        assert(!cuaEm(myWork(P.mbManager, { nguoi: 'tat-ca' }), sid).some((x) => NHOM_CASE.has(x.group)), `Lộ trình mới: việc cũ của em ${sid} hiện lại`);
+        assert(!cuaEm(myWork(P.mbManager, { nguoi: 'tat-ca' }), sid).some((x) => NHOM_CASE.has(x.group)), `Lộ trình mới: việc cũ của HV ${sid} hiện lại`);
       } finally {
         conn.prepare('UPDATE learning_cycles SET thi_that_khong_thi = ?, buoc_tiep = NULL WHERE id = ?').run(giu, cy);
       }
@@ -64,17 +64,18 @@ export async function runPrAuViecTests(t: any) {
       nguoiXem.forEach((p, i) => {
         xoaNho();
         const lai = cuaEm(myWork(p, { nguoi: 'tat-ca' }), sid).filter((x) => NHOM_CASE.has(x.group)).map((x) => x.key).sort();
-        assert(JSON.stringify(lai) === JSON.stringify(truoc[i].map((x) => x.key).sort()), `${p.fullName} · em ${sid}: hoàn KQ không về lại đủ việc`);
+        assert(JSON.stringify(lai) === JSON.stringify(truoc[i].map((x) => x.key).sort()), `${p.fullName} · HV ${sid}: hoàn KQ không về lại đủ việc`);
       });
       if (thu >= 3) break;
     }
-    assert(thu > 0, 'seed: không có em FT chưa thi nào có việc Case');
+    assert(thu > 0, 'seed: không có HV FT chưa thi nào có việc Case');
   });
 
   check('P1-04 · hồ sơ HV ↔ Công việc: Phối hợp SOS · Báo PH (vi phạm / Meeting CX) · Bổ sung hồ sơ — cùng khoá, hai chiều', () => {
     const tvv = all(`SELECT DISTINCT s.consultant_user_id AS id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND s.consultant_user_id IS NOT NULL
        UNION SELECT DISTINCT consultant_user_id FROM students WHERE consultant_user_id IS NOT NULL ORDER BY 1 LIMIT 4`).map((r) => loadPrincipal(r.id));
-    const NHOM = new Set(['phoi_hop_sos', 'phoi_hop_tvv', 'bao_ph_yt', 'bo_sung_ho_so']);
+    /* N91: phần Meeting (Xếp lịch · Kết quả) có ngay khi lên SOS — hồ sơ HV xếp chúng vào loại 'phoi-hop-sos' (`LOAI_GIAO_HV`), Công việc nhóm riêng. */
+    const NHOM = new Set(['phoi_hop_sos', 'phoi_hop_tvv', 'bao_ph_yt', 'bo_sung_ho_so', 'meeting_xep_lich', 'meeting_ket_qua']);
     const LOAI = new Set(['phoi-hop-sos', 'phoi-hop-tvv', 'bao-ph-yt', 'bo-sung']);
     let so = 0;
     for (const p of [P.coreTeacher, P.mbManager, ...tvv]) {
@@ -87,14 +88,14 @@ export async function runPrAuViecTests(t: any) {
         let viec: any[];
         try { xoaNho(); viec = (studentProfile(p, sid) as any).dauHoSo.viec.cuaBan; } catch (e: any) { if (e?.status === 403) continue; throw e; }
         const hs = new Set(viec.filter((v) => LOAI.has(v.loai)).map((v) => v.key));
-        for (const k of keys) { so++; assert(hs.has(k), `${p.fullName} · em ${sid}: Công việc có ${k}, hồ sơ không`); }
-        for (const k of hs) assert(khoa.has(k), `${p.fullName} · em ${sid}: hồ sơ có ${k}, Công việc không`);
+        for (const k of keys) { so++; assert(hs.has(k), `${p.fullName} · HV ${sid}: Công việc có ${k}, hồ sơ không`); }
+        for (const k of hs) assert(khoa.has(k), `${p.fullName} · HV ${sid}: hồ sơ có ${k}, Công việc không`);
       }
     }
     assert(so > 3, `phép so quá ít (${so})`);
   });
 
-  check('N49 · Báo cáo PH quá hạn > 7 ngày còn thiếu em → một việc mỗi lớp × đợt cho QL chi nhánh (không cho GV); ngày bật chặn đợt cũ', () => {
+  check('N49 · Báo cáo PH quá hạn > 7 ngày còn thiếu HV → một việc mỗi lớp × đợt cho QL chi nhánh (không cho GV); ngày bật chặn đợt cũ', () => {
     const mg = 'bc_ph_viec_gv_tu';
     const goc = getConfig(mg);
     try {
@@ -102,7 +103,7 @@ export async function runPrAuViecTests(t: any) {
       xoaNho();
       const w: any = myWork(P.mbManager, {});
       const ql = w.items.filter((i: any) => i.group === 'bc_ph_qua_han');
-      assert(ql.length > 0, 'seed 14/09: lớp MB có đợt tháng 8 quá hạn 15 ngày còn thiếu em → QL có việc');
+      assert(ql.length > 0, 'seed 14/09: lớp MB có đợt tháng 8 quá hạn 15 ngày còn thiếu HV → QL có việc');
       assert(new Set(ql.map((i: any) => i.key)).size === ql.length, 'mỗi lớp × đợt một dòng');
       assert(ql.every((i: any) => i.mine && i.urgency === 'overdue' && /^bc-ph-qh:\d+:/.test(i.key)), 'việc của QL, quá hạn');
       assert(w.summary.viec >= ql.length, 'vào số việc');
@@ -120,6 +121,31 @@ export async function runPrAuViecTests(t: any) {
       xoaNho();
       assert(!(myWork(P.mbManager, {}) as any).items.some((i: any) => i.group === 'bc_ph_qua_han'), 'đợt trước ngày bật vẫn sinh việc');
     } finally {
+      setConfig(mg, goc);
+      xoaNho();
+    }
+  });
+
+  check('N74 (PTA 30/11) · nhắc QL Báo cáo PH quá hạn về MỘT người (`headCua`): Head thứ hai / GĐCN không có dòng của mình; "Tất cả" thấy, chủ việc là Head', () => {
+    const mg = 'bc_ph_viec_gv_tu';
+    const goc = getConfig(mg);
+    const mb = one(`SELECT id FROM branches WHERE code = 'MB'`).id;
+    conn.exec('BEGIN IMMEDIATE');
+    try {
+      setConfig(mg, '2026-01-01');
+      const them = (u: number, vai: string) => conn.prepare(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) SELECT ?, id, ?, 'active', '2099-01-01T00:00:00Z' FROM roles WHERE key = ?`).run(u, mb, vai);
+      them(P.coreTeacher.userId, 'manager');        // Head thứ hai, gán sau
+      them(P.w1Teacher.userId, 'branch_director');   // GĐCN
+      xoaNho();
+      const nhac = (p: any, tatCa = false) => { xoaNho(); return (myWork(p, tatCa ? { nguoi: 'tat-ca' } : {}) as any).items.filter((i: any) => i.group === 'bc_ph_qua_han'); };
+      const head = nhac(P.mbManager);
+      assert(head.length > 0 && head.every((i: any) => i.mine), 'Head gán sớm nhất có việc nhắc');
+      const p2 = loadPrincipal(P.coreTeacher.userId), gd = loadPrincipal(P.w1Teacher.userId);
+      assert(!nhac(p2).some((i: any) => i.mine) && !nhac(gd).some((i: any) => i.mine), 'Head thứ hai / GĐCN không có dòng "của tôi" (trước: mỗi người một dòng)');
+      const tc = nhac(p2, true);
+      assert(tc.length === head.length && tc.every((i: any) => !i.mine && i.ownerId === P.mbManager.userId), 'Head thứ hai thấy ở "Tất cả", chủ việc là Head giữ');
+    } finally {
+      conn.exec('ROLLBACK');
       setConfig(mg, goc);
       xoaNho();
     }
@@ -178,21 +204,21 @@ export async function runPrAuViecTests(t: any) {
     assert(em.length, 'seed: MB FT 101 có Phối hợp SOS chờ');
     for (const { sid } of em) {
       const ql = hoSo(P.mbManager, sid).filter((v) => v.loai === 'phoi-hop-sos');
-      assert(ql.length && ql.every((v) => v.nguoi.id === P.coreTeacher.userId && !v.cuaBan), `QL xem em ${sid}: việc của GVCN ${P.coreTeacher.userId}, không "của bạn"`);
-      assert(hoSo(P.coreTeacher, sid).filter((v) => v.loai === 'phoi-hop-sos').every((v) => v.cuaBan), `GVCN xem em ${sid}: "của bạn"`);
+      assert(ql.length && ql.every((v) => v.nguoi.id === P.coreTeacher.userId && !v.cuaBan), `QL xem HV ${sid}: việc của GVCN ${P.coreTeacher.userId}, không "của bạn"`);
+      assert(hoSo(P.coreTeacher, sid).filter((v) => v.loai === 'phoi-hop-sos').every((v) => v.cuaBan), `GVCN xem HV ${sid}: "của bạn"`);
       let gvbm: any[] = [];
       try { gvbm = hoSo(P.subjectTeacher, sid); } catch (e: any) { if (e?.status !== 403) throw e; }
-      assert(!gvbm.some((v) => v.loai === 'phoi-hop-sos'), `GV bộ môn xem em ${sid}: không có Phối hợp SOS`);
+      assert(!gvbm.some((v) => v.loai === 'phoi-hop-sos'), `GV bộ môn xem HV ${sid}: không có Phối hợp SOS`);
     }
   });
 
-  check('D-01 / D-02 (N46) · em đã có KQ thi thật: Case rời "đang mở / chưa có PA / quá hạn" ở Tổng quan, Phân tích, hồ sơ GV — hoàn KQ thì về lại', () => {
+  check('D-01 / D-02 (N46) · HV đã có KQ thi thật: Case rời "đang mở / chưa có PA / quá hạn" ở Tổng quan, Phân tích, hồ sơ GV — hoàn KQ thì về lại', () => {
     const { caseMoCuaGv } = require_hoSo;
     const c = one(`SELECT sc.id, sc.cycle_id cy, sc.owner_user_id gv FROM sos_cases sc JOIN learning_cycles cy ON cy.id = sc.cycle_id AND cy.route IS NOT NULL
        JOIN students s ON s.id = sc.student_id AND s.status = 'active' AND s.archived_at IS NULL
        WHERE sc.status != 'done' AND sc.tam = 0 AND sc.owner_user_id IS NOT NULL AND cy.thi_that_khong_thi = 0 AND cy.thi_that_l IS NULL AND cy.outcome_score IS NULL
          AND COALESCE(cy.outcome, 'unknown') = 'unknown' ORDER BY sc.id LIMIT 1`);
-    assert(c, 'seed: Case mở của em FT chưa thi có người phụ trách');
+    assert(c, 'seed: Case mở của HV FT chưa thi có người phụ trách');
     const ids = () => { xoaNho(); return ['case-mo', 'case-cho-xac-dinh-nguyen-nhan', 'case-xac-dinh-nguyen-nhan-qua-han', 'case-thieu-pa'].map((k) => (metricSet(P.admin, k, {}).ids as number[]).includes(c.id)); };
     const gvCo = () => { xoaNho(); return caseMoCuaGv(P.admin, c.gv, null).some((x: any) => x.id === c.id); };
     assert(ids()[0] && gvCo(), 'trước: Case còn trong "đang mở" (Tổng quan, hồ sơ GV)');

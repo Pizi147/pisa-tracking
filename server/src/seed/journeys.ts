@@ -301,7 +301,7 @@ export const CLASSES: ClassSeed[] = [
     code: 'MB Pre FOU 03', branch: 'MB', kind: 'PREFOU', route: null, isFastTrack: false,
     startDate: '2026-08-17', status: 'active',
     teachers: { tong_hop: 'T_HA' },
-    core: 'T_HA', note: 'Pre FOU 5 tuần — Final Test tuần này, một em chưa nhập điểm.',
+    core: 'T_HA', note: 'Pre FOU 5 tuần — Final Test tuần này, một HV chưa nhập điểm.',
   },
 
   /* ------------------------------------------------------------------ Bãi Cháy */
@@ -336,7 +336,7 @@ export const CLASSES: ClassSeed[] = [
     code: 'HD FOU 05', branch: 'HD', kind: 'FOU', route: null, isFastTrack: false,
     startDate: '2026-06-01', status: 'active',
     teachers: { listening: 'T_YEN', reading: 'T_YEN', writing: 'T_DUNG', speaking: 'T_YEN' },
-    core: 'T_YEN', note: 'Đã học hết 8 tuần — còn hai em chưa được xếp lớp tiếp.',
+    core: 'T_YEN', note: 'Đã học hết 8 tuần — còn hai HV chưa được xếp lớp tiếp.',
   },
   {
     code: 'HD BE 21', branch: 'HD', kind: 'BE', route: null, isFastTrack: false,
@@ -392,12 +392,12 @@ export const CLASSES: ClassSeed[] = [
     code: 'MB BE 04', branch: 'MB', kind: 'BE', route: null, isFastTrack: false,
     startDate: '2026-06-29', status: 'active',
     teachers: { listening: 'T_HA', reading: 'T_HA', writing: 'T_KHOA', speaking: 'T_TRANG' },
-    core: 'T_KHOA', note: 'Tuần 11/10 — Final Test tuần trước; một số em đã chuyển.',
+    core: 'T_KHOA', note: 'Tuần 11/10 — Final Test tuần trước; một số HV đã chuyển.',
   },
   {
     code: 'MB ELE 02', branch: 'MB', kind: 'ELE', route: null, isFastTrack: false,
     startDate: '2026-09-07', status: 'active',
     teachers: { listening: 'T_HA', reading: 'T_KHOA', writing: 'T_KHOA', speaking: 'T_TRANG' },
-    core: 'T_HA', note: 'Tuần 2/10 — nhận em lên từ BE có bổ trợ miễn phí.',
+    core: 'T_HA', note: 'Tuần 2/10 — nhận HV lên từ BE có bổ trợ miễn phí.',
   },
 ];

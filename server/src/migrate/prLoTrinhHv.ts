@@ -6,5 +6,5 @@ export function migratePrLoTrinhHv(conn: any, applied: string[]) {
   const cot = conn.prepare('SELECT name FROM pragma_table_info(?)').all('assessment_attempts') as any[];
   if (!cot.length || cot.some((c) => String(c.name).toLowerCase() === 'route_at_attempt')) return;
   conn.exec('ALTER TABLE assessment_attempts ADD COLUMN route_at_attempt TEXT');
-  applied.push('LO-TRINH-THEO-HV: thêm cột assessment_attempts.route_at_attempt (lộ trình lúc thi khi em đổi lộ trình).');
+  applied.push('LO-TRINH-THEO-HV: thêm cột assessment_attempts.route_at_attempt (lộ trình lúc thi khi HV đổi lộ trình).');
 }

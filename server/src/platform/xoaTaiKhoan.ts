@@ -67,11 +67,13 @@ export const COT_TRO_TAI_KHOAN: readonly { bang: string; cot: string; loai: Loai
   ] as const).flatMap((b) => [c(b, 'phu_trach_id', DV, 'giao việc'), c(b, 'giao_boi', DV, 'giao việc')]),
   c('viec_nhan_tin', 'nguoi_luat', DV, 'giao việc'), c('viec_nhan_tin', 'tao_boi', DV, 'giao việc'), c('viec_nhan_tin', 'xong_boi', DV, 'giao việc'),   // LPB-0
   c('meeting_phan', 'xong_boi', DV, 'giao việc'), c('meeting_phan', 'nhap_ho_boi', DV, 'giao việc'),
+  c('viec_sos_cha', 'xong_boi', DV, 'giao việc'),   // N91: người Hoàn thành việc chính SOS
   c('meeting_phan', 'nguoi_luat', DV, 'giao việc'), c('viec_bao_ph', 'nguoi_luat', DV, 'giao việc'), c('lop_xep_lich', 'gan_boi', DV, 'giao việc'),   // VAI-0 (N74): người theo luật hết hiệu lực → `luatMeeting` lùi
   /* TL-1 (N61): trả lại vi phạm — người trả / người nhận / người xử lý / giao việc (dấu vết). */
   ...(['nguoi_tra', 'nguoi_nhan', 'xong_boi', 'phu_trach_id', 'giao_boi'] as const).map((cot) => c('vi_pham_tra_lai', cot, DV, 'trả lại vi phạm')),
   c('task_groups', 'tao_boi', DV, 'nhóm công việc'),   // VH-1
   c('viec_mo_ta', 'sua_boi', DV, 'mô tả việc'),   // VH-1b
+  c('viec_khan', 'boi', DV, 'giao việc'),   // KHAN (N84)
   c('viec_theo_doi', 'user_id', DV, 'giao việc'), c('viec_theo_doi', 'them_boi', DV, 'giao việc'), c('viec_giao_lan', 'boi', DV, 'giao việc'),
   c('tinh_hinh_hoc_tap', 'nguoi_gui', DV, 'tình hình học tập'), c('tinh_hinh_hoc_tap', 'tra_loi_boi', DV, 'tình hình học tập'), c('tinh_hinh_hoc_tap', 'rut_boi', DV, 'tình hình học tập'),   // TINH-HINH
   c('journey_events', 'created_by', DV, 'hành trình'), c('lo_trinh_tiep_theo', 'updated_by', DV, 'lộ trình tiếp theo'),
@@ -109,7 +111,7 @@ export const COT_TRO_TAI_KHOAN: readonly { bang: string; cot: string; loai: Loai
   c('danh_gia_dau_ra', 'sua_boi', DV, 'đánh giá đầu ra'),   // UI-HO-SO-LOP
   c('bao_cao_ph', 'sua_boi', DV, 'báo cáo PH'),   // BAO-CAO-PH
   c('bao_cao_ph_dot', 'nguoi', DV, 'đợt báo cáo PH'),   // BC-DOT-QL
-  c('bao_cao_ph_bo_em', 'nguoi', DV, 'bỏ báo cáo PH của em'),   // BO-BAO-CAO-PH
+  c('bao_cao_ph_bo_em', 'nguoi', DV, 'bỏ báo cáo PH của HV'),   // BO-BAO-CAO-PH
   c('xet_lai_lo_trinh', 'nguoi_id', DV, 'xét lại lộ trình'),   // P9a XET-LAI
   c('thi_that_lich_su', 'chon_boi', DV, 'Học tiếp sau thi'),   // HOC-TIEP
   c('ghi_chu_lich_thi', 'created_by', DV, 'ghi chú lịch Test'),   // OV-15c
@@ -220,7 +222,7 @@ export function xemXoaTaiKhoan(p: Principal, userId: number): XemXoaTaiKhoan {
           + (SELECT COUNT(*) FROM discipline_measures WHERE owner_user_id = ?1 AND status = 'preparing')
           + (SELECT COUNT(*) FROM tasks WHERE assignee_user_id = ?1 AND completed_at IS NULL) AS n`,
   ).get(userId) as { n: number }).n;
-  if (viec > 0) canhBao.push(`Còn ${viec} Case/việc đang giao cho người này — Case / PA / Case chờ xác nhận nguyên nhân tự chuyển cho GV môn → GVCN lớp của em; chỗ không có ai thì để trống.`);   // E-5 (N69): máy tự chuyển, không còn "đổi sau khi xoá"
+  if (viec > 0) canhBao.push(`Còn ${viec} Case/việc đang giao cho người này — Case / PA / Case chờ xác nhận nguyên nhân tự chuyển cho GV môn → GVCN lớp của HV; chỗ không có ai thì để trống.`);   // E-5 (N69): máy tự chuyển, không còn "đổi sau khi xoá"
   /* OV-11b (QT-10e): TVV đang phụ trách học viên (chưa lưu trữ) — xoá thì các em không còn TVV. */
   const soHv = (conn.prepare('SELECT COUNT(*) n FROM students WHERE consultant_user_id = ?1 AND (archived_at IS NULL OR status = \'inactive\')').get(userId) as { n: number }).n;
   if (soHv > 0) canhBao.push(`${soHv} học viên sẽ không còn TVV.`);

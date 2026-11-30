@@ -137,27 +137,27 @@ export async function runPrTd7bTests(t: YThucTestKit) {
     nhapDu(aid);
     att.saveScore(QL, aid, 'speaking', { rawScore: null, criteria: CHUA, lyDo: 'Mở ô để thử vắng' }, TODAY);
     assert(co(aid) === tuanNay, 'còn ô S chờ');
-    doiCo('xác nhận vắng S', aid, () => skillSch.setSitStatus(QL, aid, 'speaking', 'absent', 'Em vắng'));
-    doiCo('gỡ xác nhận vắng', aid, () => skillSch.setSitStatus(QL, aid, 'speaking', 'scheduled', 'Em có thi'));
+    doiCo('xác nhận vắng S', aid, () => skillSch.setSitStatus(QL, aid, 'speaking', 'absent', 'HV vắng'));
+    doiCo('gỡ xác nhận vắng', aid, () => skillSch.setSitStatus(QL, aid, 'speaking', 'scheduled', 'HV có thi'));
     /* "-" ở ô điểm: vắng lần 1 dời tuần sau → cờ nhảy sang tuần sau. */
     const tuanSau = addDays(tuanNay, 7);
     doiCo('"-" (báo vắng lần 1, dời tuần sau)', aid, () => att.saveScore(QL, aid, 'speaking', { noShow: true }, TODAY));
     assert(co(aid) === tuanSau, `dời tuần sau: cờ ${co(aid)} ≠ ${tuanSau}`);
     doiCo('bỏ "-" (gỡ vắng)', aid, () => att.saveScore(QL, aid, 'speaking', { noShow: false }, TODAY));
-    doiCo('bỏ phạm vi kỹ năng S (không yêu cầu)', aid, () => skillSch.setSkillScope(QL, aid, 'speaking', false, 'Em miễn S'));
+    doiCo('bỏ phạm vi kỹ năng S (không yêu cầu)', aid, () => skillSch.setSkillScope(QL, aid, 'speaking', false, 'HV miễn S'));
     assert(co(aid) === null, 'S ngoài phạm vi: hết ô chờ');
     doiCo('đưa S lại vào phạm vi', aid, () => skillSch.setSkillScope(QL, aid, 'speaking', true, 'Đưa S lại'));
   }));
 
   check('TD7b-6 · Xoá lịch (boTuanLuot), xếp lại tuần, huỷ lượt (ẩn điểm) và khôi phục lượt: cờ theo kịp', () => thu(() => {
     const a1 = emMoi('MB FT 101', 'XoaLich');
-    doiCo('Xoá lịch', a1, () => skillSch.boTuanLuot(QL, a1, { lyDo: 'Em xin nghỉ' }));
+    doiCo('Xoá lịch', a1, () => skillSch.boTuanLuot(QL, a1, { lyDo: 'HV xin nghỉ' }));
     assert(co(a1) === null, 'mất hết tuần: không còn ô chờ');
     doiCo('xếp lại tuần cho từng kỹ năng', a1, () => { for (const k of ['listening', 'reading', 'writing', 'speaking']) skillSch.setSkillWeek(QL, a1, k, week.ensurePeriod(tuanNay).id, { force: true }); });
     const a2 = emMoi('MB FT 101', 'HuyLuot');
     nhapDu(a2);
     assert(co(a2) === null, 'đủ điểm');
-    doiCo('huỷ lượt (điểm cất đi)', a2, () => att.huyLuot(QL, a2, { lyDo: 'Em chuyển lớp' }));
+    doiCo('huỷ lượt (điểm cất đi)', a2, () => att.huyLuot(QL, a2, { lyDo: 'HV chuyển lớp' }));
     doiCo('khôi phục lượt (điểm trả về)', a2, () => att.reopenAttempt(QL, a2, {}));
     assert(co(a2) === null, 'khôi phục: đủ điểm trở lại');
   }));
@@ -215,7 +215,7 @@ export async function runPrTd7bTests(t: YThucTestKit) {
     for (const k of ['writing1', 'writing2']) att.saveScore(QL, a, k, { criteria: S4, nhanXet: NX }, TODAY);
     const st = get('SELECT student_id s, cycle_id c FROM assessment_attempts WHERE id = ?', a);
     luotThu(conn, att.createAttempt, P.admin, { studentId: st.s, cycleId: st.c, classId: classId('MB FT 101'), no: 2, periodId: week.ensurePeriod(addDays(tuanNay, 7)).id });
-    doiCo('báo vắng S chờ Head duyệt (tuần kế bị MT2 chặn)', a, () => absence.baoVang(P.coreTeacher, a, 'speaking', 'Em ốm', TODAY));
+    doiCo('báo vắng S chờ Head duyệt (tuần kế bị MT2 chặn)', a, () => absence.baoVang(P.coreTeacher, a, 'speaking', 'HV ốm', TODAY));
     /* Chuyển lớp một em sang lớp khác chương trình (cờ phải khớp mọi lượt của em). */
     const b = emMoi('MB FOU 12', 'Chuyen');
     const sb = get('SELECT student_id s FROM assessment_attempts WHERE id = ?', b).s;
@@ -243,7 +243,7 @@ export async function runPrTd7bTests(t: YThucTestKit) {
   }));
 
 
-  check('TD7b-12 · vắng lần 2 huỷ phần thi, khôi phục phần thi, Bỏ khỏi đợt (N38 L6, thay "Không mock lại"); Mini đổi mốc lớp (setClassProgress); chuyển lớp một em: cờ theo kịp', () => thu(() => {
+  check('TD7b-12 · vắng lần 2 huỷ phần thi, khôi phục phần thi, Bỏ khỏi đợt (N38 L6, thay "Không mock lại"); Mini đổi mốc lớp (setClassProgress); chuyển lớp một HV: cờ theo kịp', () => thu(() => {
     const aid = emMoi('MB FT 101', 'Vang2');
     for (const k of ['listening', 'reading']) att.saveScore(QL, aid, k, { rawScore: 39, nhanXet: NX }, TODAY);
     for (const k of ['writing1', 'writing2']) att.saveScore(QL, aid, k, { criteria: S4, nhanXet: NX }, TODAY);
@@ -257,7 +257,7 @@ export async function runPrTd7bTests(t: YThucTestKit) {
       /* LUAT-34: Khôi phục đặt lại chuỗi — "-" kế tiếp là lần 1 (dời), "-" ở tuần đã dời tới mới huỷ lại. N38 L6: "Không mock lại" = Bỏ khỏi đợt. */
       att.saveScore(QL, aid, 'speaking', { noShow: true }, TODAY);
       att.saveScore(QL, aid, 'speaking', { noShow: true }, tuanSau);
-      att.setSkillSkip(QL, aid, 'speaking', true, 'Em không thi lại');
+      att.setSkillSkip(QL, aid, 'speaking', true, 'HV không thi lại');
     });
     const b = emMoi('MB FT 101', 'ChuyenNha');
     dung('trước chuyển lớp', b);

@@ -50,7 +50,7 @@ export async function runPrThiLaiTests(t: { check: any; assert: any; conn: any; 
     assert(thiThat.thiTruocCua(cy(id)) === null, 'lần trước thiếu S → không có KQ để lấy');
   }));
 
-  check('TL-3 · em thi lại W: nhập W + L R S lấy lại → overall đúng, Đạt / Chưa đạt đúng, hết "Chờ đủ 4 kỹ năng"', () => thu(() => {
+  check('TL-3 · HV thi lại W: nhập W + L R S lấy lại → overall đúng, Đạt / Chưa đạt đúng, hết "Chờ đủ 4 kỹ năng"', () => thu(() => {
     const { id } = dung();
     thiThat.datKetQuaThiThat(QL, id, { ngayThi: ngayMoi, w: 6.5 });
     assert(cy(id).outcome_score === null && choKq(id), 'chỉ W → còn chờ (như cũ)');

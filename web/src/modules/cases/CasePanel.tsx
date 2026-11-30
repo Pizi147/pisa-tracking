@@ -599,7 +599,7 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong }: {
   const hoanTacS = async () => { await api.post(`/cases/${data.id}/hoan-tac-xac-nhan-s`); onXong(); };
   const o = go && s ? (
     <div className={`o-mo ${nS > TRAN_CHU.moTaCase ? 'loi' : ''}`}>
-      <textarea className="field w-full" rows={3} autoFocus aria-label={t('Mô tả')} value={nhapS} placeholder={t('Em vướng gì ở {kn}? Gõ ở đây', { kn: data.categoryLabel ?? '' })}
+      <textarea className="field w-full" rows={3} autoFocus aria-label={t('Mô tả')} value={nhapS} placeholder={t('HV vướng gì ở {kn}? Gõ ở đây', { kn: data.categoryLabel ?? '' })}
         onChange={(e) => setNhapS(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setNhapS(''); setGo(false); } }} />
       <div className="duoi-o" aria-live="polite">
         {nS > TRAN_CHU.moTaCase ? <span className="tt-luu loi">⚠ {t('Dài quá {toiDa} — rút bớt {n} ký tự để lưu', { toiDa: TRAN_CHU.moTaCase, n: nS - TRAN_CHU.moTaCase })}</span>
@@ -609,7 +609,7 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong }: {
       </div>
     </div>
   ) : go ? (
-    <OGoTuLuu dau={chu} toiThieu={toiThieu} toiDa={TRAN_CHU.moTaCase} nhan={t('Mô tả')} placeholder={t('Em vướng gì ở {kn}? Gõ ở đây', { kn: data.categoryLabel ?? '' })}
+    <OGoTuLuu dau={chu} toiThieu={toiThieu} toiDa={TRAN_CHU.moTaCase} nhan={t('Mô tả')} placeholder={t('HV vướng gì ở {kn}? Gõ ở đây', { kn: data.categoryLabel ?? '' })}
       chan={laMt && !chinh && !s && !nhomNhap.length ? t('Chọn Nguyên nhân ở trên để lưu') : null} goiY={viec} luu={luu} onDong={() => setGo(false)} />
   ) : chu && !s ? (
     sua ? <GiaTriSua kieu="chu" nhan={t('Sửa mô tả')} onClick={() => setGo(true)}><ChuDich chu={chu} nguon={laMt && chinh ? { bang: 'case_issues', id: chinh.id, cot: 'observation' } : { bang: 'sos_cases', id: data.id, cot: 'summary' }} /></GiaTriSua>
@@ -618,7 +618,7 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong }: {
     /* Chip "việc của …" nằm DƯỚI ô, không trong ô: không chen chỗ chữ gợi ý (chủ SP 25/11). */
     <div className="grid w-full justify-items-start gap-1.5">
       <button type="button" className={`o-trong ${viec ? 'viec-toi' : ''}`} onClick={() => setGo(true)}>
-        <span>{t('Em vướng gì ở {kn}? Gõ ở đây', { kn: data.categoryLabel ?? '' })}</span>
+        <span>{t('HV vướng gì ở {kn}? Gõ ở đây', { kn: data.categoryLabel ?? '' })}</span>
       </button>
       {viec}
     </div>
@@ -919,7 +919,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
         <dd>
           {/* G2-09: PA không dạy (Tăng cường bài tập, Xếp tự học…) — "người thực hiện", không "người dạy". */}
           <GiaTriSua kieu="chon" nhan={nhanNguoiDay(iv.kind) === 'Người dạy' ? t('Đổi người dạy') : t('Đổi người thực hiện')} sua={nut.sua} mo={tt('nguoi')} onClick={() => setSua(tt('nguoi') ? null : 'nguoi')}>
-            {iv.performer ? <>{iv.performer}{iv.byProxy && iv.recordedBy ? <span className="ban"> {t('({recordedBy} nhập hộ)', { recordedBy: iv.recordedBy })}</span> : null}</> : <span className="font-semibold text-soon">{t('Chưa chọn')}</span>}
+            {iv.performer || <span className="font-semibold text-soon">{t('Chưa chọn')}</span>}
           </GiaTriSua>
           {tt('nguoi') && (
             <div className="w-full basis-full"><div className="sm:max-w-[340px]">
@@ -1129,7 +1129,7 @@ function KetThucSom({ iv, hoanThanhCase, onThoi, onXong }: { iv: any; hoanThanhC
           </label>
           {htCase && (
             <div className="ml-1 space-y-3 border-l-2 pl-3" style={{ borderColor: 'var(--accent-line)' }}>
-              <Truong nhan={t('Sau cả đợt hỗ trợ, em tiến bộ đến đâu?')} batBuoc as="div" loi={thu ? loiMuc : null}>
+              <Truong nhan={t('Sau cả đợt hỗ trợ, HV tiến bộ đến đâu?')} batBuoc as="div" loi={thu ? loiMuc : null}>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group">
                   {CASE_OUTCOMES.map((x) => (
                     <NutChon key={x} nho chon={htMuc === x} className="justify-center" onClick={() => setHtMuc(x)}>{CASE_OUTCOME_LABEL[x]}</NutChon>

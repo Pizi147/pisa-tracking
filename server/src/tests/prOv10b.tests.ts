@@ -17,7 +17,7 @@ export async function runPrOv10bTests(t: YThucTestKit) {
   const { migratePrOv10b } = await import('../migrate/prOv10b.ts');
   const dm: any = await import('../../../shared/domain/index.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  console.log('\nPR-OV10b · Liên hệ (SĐT em, phụ huynh) + Học viên & Lớp / hồ sơ theo vai TVV · CX');
+  console.log('\nPR-OV10b · Liên hệ (SĐT HV, phụ huynh) + Học viên & Lớp / hồ sơ theo vai TVV · CX');
 
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -52,8 +52,8 @@ export async function runPrOv10bTests(t: YThucTestKit) {
   const hs = (id: number) => one('SELECT * FROM students WHERE id = ?', id);
   const LH = { phone: '0901 234 567', parentName: 'Phạm Văn Long', parentRelation: 'Bố', parentPhone: '+84 912.345-678' };
 
-  check('OV10b-0 · dữ liệu thử đủ (MB FT 101, 4 em, TVV / CX / Admin)', () => {
-    assert(em.length === 4 && idTvv && idCx && idAdmin && gvcn && gvbm, `em ${em.length} gvcn ${gvcn} gvbm ${gvbm}`);
+  check('OV10b-0 · dữ liệu thử đủ (MB FT 101, 4 HV, TVV / CX / Admin)', () => {
+    assert(em.length === 4 && idTvv && idCx && idAdmin && gvcn && gvbm, `HV ${em.length} gvcn ${gvcn} gvbm ${gvbm}`);
   });
 
   check('OV10b-1 · migrate prOv10b: đủ 4 cột ở students; chạy lại không làm gì', () => {
@@ -85,7 +85,7 @@ export async function runPrOv10bTests(t: YThucTestKit) {
       const v = vai().TVV;
       for (const sai of ['abc12345', '1234567', '12345678901234567', '0912 345 678 ext 9', '0912345678#', `0${'.'.repeat(40)}912345678`]) {
         const e = loi(() => students.updateStudent(v, em[0], { phone: sai }));
-        assert(e?.status === 400 && /SĐT em/.test(e.message) && !e.message.includes(sai), `"${sai}": ${e?.status} ${e?.message}`);
+        assert(e?.status === 400 && /SĐT HV/.test(e.message) && !e.message.includes(sai), `"${sai}": ${e?.status} ${e?.message}`);
       }
       const ePh = loi(() => students.updateStudent(v, em[0], { parentPhone: '09-12' }));
       assert(ePh?.status === 400 && /SĐT phụ huynh/.test(ePh.message), `PH: ${ePh?.message}`);
@@ -137,7 +137,7 @@ export async function runPrOv10bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV10b-7 · em thiếu liên hệ KHÔNG vào "Thiếu thông tin"', () => {
+  check('OV10b-7 · HV thiếu liên hệ KHÔNG vào "Thiếu thông tin"', () => {
     thu(() => {
       const v = vai().QL;
       const truoc = profile.studentProfile(v, em[0]).missing.length;
@@ -157,7 +157,7 @@ export async function runPrOv10bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV10b-9 · TVV › Học viên & Lớp: "HV của tôi" mặc định; chip = `chipHocVien` (một nguồn); dòng đủ cột; em Tạm dừng vẫn có dòng', () => {
+  check('OV10b-9 · TVV › Học viên & Lớp: "HV của tôi" mặc định; chip = `chipHocVien` (một nguồn); dòng đủ cột; HV Tạm dừng vẫn có dòng', () => {
     thu(() => {
       for (const id of em) conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(idTvv, id);
       students.updateStudent(P.mbManager, em[1], LH);
@@ -174,7 +174,7 @@ export async function runPrOv10bTests(t: YThucTestKit) {
       assert(d1.lop?.id === lop && d1.lop.code === 'MB FT 101' && 'standing' in d1 && 'duKienThi' in d1 && 'target' in d1, `cột: ${JSON.stringify(d1)}`);
       assert(d1.lienHe.parentPhone === LH.parentPhone && d1.viewer.suaThongTin && d1.viewer.suaThem, `phụ huynh / quyền: ${JSON.stringify(d1)}`);
       const d3 = r.rows.find((d: any) => d.id === em[3]);
-      assert(d3?.status === 'inactive' && d3.lop?.id === lop && r.ids['tam-dung'].includes(em[3]), `em Tạm dừng: ${JSON.stringify(d3)}`);
+      assert(d3?.status === 'inactive' && d3.lop?.id === lop && r.ids['tam-dung'].includes(em[3]), `HV Tạm dừng: ${JSON.stringify(d3)}`);
       /* Cả chi nhánh: chip của cả chi nhánh (cùng hàm, phạm vi chi nhánh). */
       const cn = theoVai.hocVienTheoVai(tvv, { phamVi: 'chi-nhanh' });
       const gocCn = chipHocVien(tvv, { phamVi: 'chi-nhanh', branchId: mb });
@@ -184,14 +184,14 @@ export async function runPrOv10bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV10b-10 · Cần chú ý có lý do đọc được (SOS · Case mới · Ý thức · Chờ QL) cho MỌI em trong chip; em khác không có', () => {
+  check('OV10b-10 · Cần chú ý có lý do đọc được (SOS · Case mới · Ý thức · Chờ QL) cho MỌI HV trong chip; HV khác không có', () => {
     const cx = loadPrincipal(idCx);
     const r = theoVai.hocVienTheoVai(cx, {});
     const chuY = new Set(r.ids['can-chu-y']);
-    assert(chuY.size > 0, 'demo phải có em Cần chú ý');
+    assert(chuY.size > 0, 'demo phải có HV Cần chú ý');
     for (const d of r.rows) {
       const co = !!d.chuY && (!!d.chuY.sos || !!d.chuY.caseMoi?.length || !!d.chuY.yThuc || !!d.chuY.choBuocTiep);
-      assert(co === chuY.has(d.id), `em ${d.id}: chip ${chuY.has(d.id)} lý do ${JSON.stringify(d.chuY)}`);
+      assert(co === chuY.has(d.id), `HV ${d.id}: chip ${chuY.has(d.id)} lý do ${JSON.stringify(d.chuY)}`);
     }
   });
 
@@ -217,7 +217,7 @@ export async function runPrOv10bTests(t: YThucTestKit) {
     const k = (i: any) => dm.mucDongTheoVai(i).map((m: any) => m.key).join();
     assert(k({ suaThongTin: true, suaThem: true, ft: true, status: 'active' }) === 'info,tam-dung-ket-thuc,outcome', `TVV FT: ${k({ suaThongTin: true, suaThem: true, ft: true, status: 'active' })}`);
     assert(k({ suaThongTin: true, suaThem: true, ft: false, status: 'active' }) === 'info,tam-dung-ket-thuc', 'TVV lớp thường: không Kết quả thi thật');
-    assert(k({ suaThongTin: true, suaThem: true, ft: true, status: 'inactive' }) === 'info,tam-dung-ket-thuc,outcome,quay-lai', 'em Tạm dừng (chưa lưu trữ — dữ liệu cũ): Kết thúc học + Quay lại');
+    assert(k({ suaThongTin: true, suaThem: true, ft: true, status: 'inactive' }) === 'info,tam-dung-ket-thuc,outcome,quay-lai', 'HV Tạm dừng (chưa lưu trữ — dữ liệu cũ): Kết thúc học + Quay lại');
     assert(k({ suaThongTin: true, suaThem: false, ft: true, status: 'active' }) === 'info', 'Admin: chỉ Sửa thông tin');
   });
 

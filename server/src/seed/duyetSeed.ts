@@ -71,8 +71,8 @@ export function buildDuyetDemo(ctx: BuildCtx): { the: number } {
       try {
         updateResult(trang, r.id, {
           decision: 'ask_manager', outcome: 'unchanged', observedOn: DEMO_DATE,
-          note: 'Em vẫn nghe sót số và tên riêng ở Part 1, dù đã tự học đều.',
-          decisionNote: 'Có nên chuyển em sang tutor 1-1 không, hay giữ tự học thêm một tuần?',
+          note: 'HV vẫn nghe sót số và tên riêng ở Part 1, dù đã tự học đều.',
+          decisionNote: 'Có nên chuyển HV sang tutor 1-1 không, hay giữ tự học thêm một tuần?',
           /* OV-12h: PA Tutor (kể cả không có Số buổi) ghi Số buổi kỳ này + dòng buổi — giữ đúng PA được chọn như trước. */
           /* TU-a: tên gõ tay "Mr Long" (chưa có trong danh sách) — Không gửi feedback cho GV. */
           /* TU2-1: "1 / 2" — em vắng một buổi (không có khái niệm vắng, chỉ a / b). */
@@ -96,15 +96,15 @@ export function buildDuyetDemo(ctx: BuildCtx): { the: number } {
     guiDeXuatSua(ha, sid, { truong: 'target', moi: 7, lyDo: 'PH đăng ký thi 12/2026, cần 7.0 để nộp hồ sơ du học.' });
     // (g) Yêu cầu của tôi của Hà: một đã duyệt, một bị từ chối
     const sid2 = (hvLop[1] ?? hvLop[0]).id as number;
-    const ok = guiDeXuatSua(ha, sid2, { truong: 'khac', moi: 'Cập nhật số điện thoại phụ huynh', lyDo: 'PH đổi số, em báo lại trong buổi học hôm qua.' });
+    const ok = guiDeXuatSua(ha, sid2, { truong: 'khac', moi: 'Cập nhật số điện thoại phụ huynh', lyDo: 'PH đổi số, HV báo lại trong buổi học hôm qua.' });
     duyetYeuCau(vy, ok.id, { ghiChu: 'Đã cập nhật ở Thông tin học viên' });
-    const bo = guiDeXuatSua(ha, sid2, { truong: 'khac', moi: 'Em chuyển lịch học thêm sang tuần sau', lyDo: 'Em xin nghỉ thi đấu thể thao cấp tỉnh tuần đó.' });
-    tuChoiYeuCau(vy, bo.id, 'Tuần sau trùng lịch Final của lớp — giữ lịch cũ, em thi bù tuần sau.');
+    const bo = guiDeXuatSua(ha, sid2, { truong: 'khac', moi: 'HV chuyển lịch học thêm sang tuần sau', lyDo: 'HV xin nghỉ thi đấu thể thao cấp tỉnh tuần đó.' });
+    tuChoiYeuCau(vy, bo.id, 'Tuần sau trùng lịch Final của lớp — giữ lịch cũ, HV thi bù tuần sau.');
   }
 
   // (d) QL Vy tự ghi một PA cần duyệt → thẻ "tự duyệt được"
   const cd = caseMo();
-  if (cd) deXuat(vy, cd.id, 'Tutor Speaking 4 buổi, ghép nhóm hai em');
+  if (cd) deXuat(vy, cd.id, 'Tutor Speaking 4 buổi, ghép nhóm hai HV');
 
   // (e) Đề xuất PA của em đã kết thúc học → Case đóng hệ thống → thẻ tự đóng (D15)
   const lr = conn.prepare(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND skill = 'listening' AND status = 'active' LIMIT 1`)
@@ -114,10 +114,10 @@ export function buildDuyetDemo(ctx: BuildCtx): { the: number } {
     commitIntake(admin, { classId, defaultStartWeek: tuanKhaiGiang(classId), rows: [{ fullName: ten, target: 6.5, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `duyet-demo-${ten}` } as any);
     const st = conn.prepare('SELECT id FROM students WHERE full_name = ?').get(ten) as any;
     const gv = loadPrincipal(lr.id);
-    const c = reportIssue(gv, { studentId: st.id, topic: 'listening', title: 'Nghe sót chi tiết số', summary: 'Em nghe sót số và tên riêng ở Part 1–2.',
+    const c = reportIssue(gv, { studentId: st.id, topic: 'listening', title: 'Nghe sót chi tiết số', summary: 'HV nghe sót số và tên riêng ở Part 1–2.',
       primaryCode: issuesForTopic('listening')[0].code } as any) as any;
     deXuat(gv, c.id, 'Tutor Listening hai buổi mỗi tuần');
-    setStudentStatus(admin, st.id, 'finished', DEMO_DATE, 'Gia đình chuyển em sang cơ sở khác');
+    setStudentStatus(admin, st.id, 'finished', DEMO_DATE, 'Gia đình chuyển HV sang cơ sở khác');
   }
 
   // (f) Case MT cũ bài chưa nhận xét (bộ SOS v3 — Đỗ Minh Khôi · W2) quá hạn 2 ngày → việc "Ghi nhận xét" quá hạn (OV-12c: Case MT không còn thẻ Báo lên nguyên nhân).

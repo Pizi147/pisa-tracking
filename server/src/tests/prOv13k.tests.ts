@@ -96,7 +96,7 @@ export async function runPrOv13kTests(t: YThucTestKit) {
   };
   /** Em mới ở MB FT 101; `aids` = các lượt Mock theo thứ tự; lượt cuối xếp tuần trước (mẫu prOv13h `emFt`). */
   const emMoi = (n: number) => {
-    const sid = intake.commitIntake(P.admin, { classId: FT101, rows: [{ fullName: `OV13k Em ${n}`, target: 7, email: `ov13k${n}@demo.test`, dob: '2010-01-01' }],
+    const sid = intake.commitIntake(P.admin, { classId: FT101, rows: [{ fullName: `OV13k HV ${n}`, target: 7, email: `ov13k${n}@demo.test`, dob: '2010-01-01' }],
       idempotencyKey: `ov13k-${n}` }).studentIds[0] as number;
     const aids = all(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' ORDER BY attempt_no`, sid).map((r) => r.id as number);
     const aid = aids.at(-1)!;
@@ -137,9 +137,9 @@ export async function runPrOv13kTests(t: YThucTestKit) {
     const url = `/attempts/${aid}/scores/speaking/phu-trach`;
     await ma(await goi(gvPT, url, put({ nhomNguyenNhan: [] })), 200, 'bỏ hết nhóm khi dưới kỳ vọng (LUAT-NX-MT: không 400)');
     const truoc = nk(gvPT);
-    await ma(await goi(gvPT, url, put({ nhanXetPhuTrach: 'Em cần luyện Part 2 thêm 2 phút mỗi buổi.', nhomNguyenNhan: [n2, n1] })), 200, 'GV phụ trách lưu');
+    await ma(await goi(gvPT, url, put({ nhanXetPhuTrach: 'HV cần luyện Part 2 thêm 2 phút mỗi buổi.', nhomNguyenNhan: [n2, n1] })), 200, 'GV phụ trách lưu');
     const r = o();
-    assert(r.comment === NX && r.nhan_xet_phu_trach === 'Em cần luyện Part 2 thêm 2 phút mỗi buổi.' && r.nhan_xet_phu_trach_by === gvPT && r.cho_phu_trach_xem === 1,   // SV-NX-CASE: chỉ Xác nhận Case hạ cờ
+    assert(r.comment === NX && r.nhan_xet_phu_trach === 'HV cần luyện Part 2 thêm 2 phút mỗi buổi.' && r.nhan_xet_phu_trach_by === gvPT && r.cho_phu_trach_xem === 1,   // SV-NX-CASE: chỉ Xác nhận Case hạ cờ
       JSON.stringify({ c: r.comment, pt: r.nhan_xet_phu_trach, by: r.nhan_xet_phu_trach_by, cho: r.cho_phu_trach_xem }));
     assert(JSON.stringify(dm.docNhomNguyenNhan(r.nhom_nguyen_nhan)) === JSON.stringify([n2, n1]), `nhóm: ${r.nhom_nguyen_nhan}`);
     assert(nk(gvPT) === truoc + 1, 'thiếu nhật ký score.nhan_xet_phu_trach');
@@ -153,7 +153,7 @@ export async function runPrOv13kTests(t: YThucTestKit) {
     }
     /* Nhận xét phụ trách không bắt buộc: chỉ đổi nhóm, không gửi nhận xét → nhận xét giữ. */
     await ma(await goi(gvPT, url, put({ nhomNguyenNhan: [n3] })), 200, 'chỉ đổi nhóm');
-    assert(o().nhan_xet_phu_trach === 'Em cần luyện Part 2 thêm 2 phút mỗi buổi.', 'nhận xét phụ trách bị mất khi chỉ đổi nhóm');
+    assert(o().nhan_xet_phu_trach === 'HV cần luyện Part 2 thêm 2 phút mỗi buổi.', 'nhận xét phụ trách bị mất khi chỉ đổi nhóm');
   }));
 
   await checkAsync('OV13k-4 · người chấm sửa nhận xét → ô vẫn chờ; chốt lượt → việc Xác nhận Case (hạn SOS) → Xác nhận Case → việc hết → Xác nhận PA (panel OV-13b)', () => voiMayChu(async (goi) => {
@@ -169,7 +169,7 @@ export async function runPrOv13kTests(t: YThucTestKit) {
     assert(iv, `lượt chốt phải có Case MT Speaking với PA quy chế chờ xác nhận: ${JSON.stringify(all(`SELECT sc.id, sc.topic, sc.status, sc.sos_level, iv.kind, iv.preset, iv.status ivs, iv.confirmed_at FROM sos_cases sc LEFT JOIN case_interventions iv ON iv.case_id = sc.id WHERE sc.attempt_id = ?`, aid))} ${JSON.stringify(one('SELECT status FROM assessment_attempts WHERE id = ?', aid))}`);
     xoaNho();
     const v = viec(gvPT);
-    assert(v.length === 1 && v[0].tieuDe === `Xác nhận Case · Speaking · OV13k Em 1 · ${mt}` && v[0].due, `việc Xác nhận Case: ${JSON.stringify(v)}`);
+    assert(v.length === 1 && v[0].tieuDe === `Xác nhận Case · Speaking · OV13k HV 1 · ${mt}` && v[0].due, `việc Xác nhận Case: ${JSON.stringify(v)}`);
     const caseS = one(`SELECT case_id FROM case_interventions WHERE id = ?`, iv.id).case_id;
     await ma(await goi(gvPT, `/cases/${caseS}/xac-nhan-s`, post({ cach: 'dung' })), 200, 'GV phụ trách Xác nhận Case');
     xoaNho();
@@ -180,7 +180,7 @@ export async function runPrOv13kTests(t: YThucTestKit) {
   await checkAsync('OV13k-5 · hồ sơ MT: ô S có "Nhận xét GV phụ trách" + cờ phuTrachS (GV phụ trách có, người chấm chéo không); Excel có cột "Nhận xét GV phụ trách S"', () => voiMayChu(async (goi) => {
     const d = (await (await goi(gvCheo, `/attempts/${aid}`)).json()) as any;
     const s = d.cells.find((c: any) => c.skill === 'speaking');
-    assert(s.nhanXetPhuTrach?.chu === 'Em cần luyện Part 2 thêm 2 phút mỗi buổi.' && d.phuTrachS === false, JSON.stringify({ n: s.nhanXetPhuTrach, p: d.phuTrachS }));
+    assert(s.nhanXetPhuTrach?.chu === 'HV cần luyện Part 2 thêm 2 phút mỗi buổi.' && d.phuTrachS === false, JSON.stringify({ n: s.nhanXetPhuTrach, p: d.phuTrachS }));
     assert(((await (await goi(gvPT, `/attempts/${aid}`)).json()) as any).phuTrachS === true, 'GV phụ trách phải có cờ phuTrachS');
     const loc = dm.docBoLocXuatMt({ tg: 'dot', dot: ['mt:1', 'mt:2', 'mt:3', 'mt:4', 'mt:5', 'mt:6', 'mt:7', 'mt:8'].join(','), lop: String(FT101), cot: 'day-du' });
     assert(typeof loc !== 'string', String(loc));
@@ -189,7 +189,7 @@ export async function runPrOv13kTests(t: YThucTestKit) {
     const i = tieuDe.indexOf('Nhận xét GV phụ trách S');
     const hv = one('SELECT email FROM students WHERE id = ?', sid).email;   // OV-13f: cột 2 = Email (bỏ cột Mã)
     const r = dong.find((h: any[]) => h[1] === hv && h[5] === mt);
-    assert(i > tieuDe.indexOf('Nhận xét S') && r?.[i] === 'Em cần luyện Part 2 thêm 2 phút mỗi buổi.', `Excel: ${i} ${JSON.stringify(r?.[i])}`);
+    assert(i > tieuDe.indexOf('Nhận xét S') && r?.[i] === 'HV cần luyện Part 2 thêm 2 phút mỗi buổi.', `Excel: ${i} ${JSON.stringify(r?.[i])}`);
   }));
 
   check('OV13k-8 · trần câu SQL: lưu nhận xét GV phụ trách ≤ TRAN_GHI_LO.nhanXetPhuTrach', () => {

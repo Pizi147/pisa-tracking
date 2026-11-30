@@ -174,7 +174,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
       });
       invalidate('/ke-hoach-test'); invalidate('/attempts'); invalidate('/cham');
       const conLai = emGiuLaiSauLuu(r.dong);
-      baoXepCoHoanTac(toast, [r.dao], r.daLuu > 0 ? 'ok' : 'error', conLai.length ? t('Đã xếp {n} em, còn {m} em lỗi.', { n: r.daLuu, m: conLai.length }) : t('Đã xếp {n} em.', { n: r.daLuu }), onDone);
+      baoXepCoHoanTac(toast, [r.dao], r.daLuu > 0 ? 'ok' : 'error', conLai.length ? t('Đã xếp {n} HV, còn {m} HV lỗi.', { n: r.daLuu, m: conLai.length }) : t('Đã xếp {n} HV.', { n: r.daLuu }), onDone);
       onDone();
       if (!conLai.length) { onClose(); return; }
       /* R9b: giữ panel, chỉ còn các em lỗi được tick sẵn để sửa tuần rồi lưu lại. */
@@ -189,7 +189,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
 
   const chinh = (
     <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luu()} disabled={busy}>
-      {busy ? t('Đang lưu…') : t('Lưu lịch cho {n} em · {b} bài', { n: luuDuoc.soEmLuu, b: luuDuoc.soBaiLuu })}
+      {busy ? t('Đang lưu…') : t('Lưu lịch cho {n} HV · {b} bài', { n: luuDuoc.soEmLuu, b: luuDuoc.soBaiLuu })}
     </button>
   );
   const tatCaKn = ky.length > 0 && ky.every((k) => chonKn[k]);
@@ -212,7 +212,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
           </div>
         )}
         <ChonLop className="w-full sm:w-64" ariaLabel={t('Lớp')} value={classId} onChange={setClassId}
-          ds={lopTheoCt.map((l) => ({ id: l.id, ma: l.code, phu: [l.chiNhanh, t('{n} em', { n: l.soHv })].filter(Boolean).join(' · ') }))} />
+          ds={lopTheoCt.map((l) => ({ id: l.id, ma: l.code, phu: [l.chiNhanh, t('{n} HV', { n: l.soHv })].filter(Boolean).join(' · ') }))} />
       </Khoi>
       {!classId ? <div className="py-6 text-sm text-slate-500">{t('Chọn một lớp để xếp lịch.')}</div> : !sanSang ? <div className="py-6 text-sm text-slate-500">{t('Đang tải lớp…')}</div> : (
         <>
@@ -259,7 +259,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
                   </div>
                 );
               })}
-              {!dsEm.length && <span className="text-xs text-slate-500">{t('Không có em nào để xếp.')}</span>}
+              {!dsEm.length && <span className="text-xs text-slate-500">{t('Không có HV nào để xếp.')}</span>}
             </div>
             {dongLoi('hoc-vien')}
           </Khoi>
@@ -328,7 +328,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
                   </label>
                 )}
                 {tomTat.biChan > 0 && (
-                  <div className="text-xs text-bad">{t('Bài bị chặn không lưu — sửa tuần ở khối Kỹ năng hoặc bỏ tích em đó.')}</div>
+                  <div className="text-xs text-bad">{t('Bài bị chặn không lưu — sửa tuần ở khối Kỹ năng hoặc bỏ tích HV đó.')}</div>
                 )}
               </div>
             )}

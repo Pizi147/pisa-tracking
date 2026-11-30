@@ -1,4 +1,5 @@
 import { capNhatConOCho, capNhatConOChoLop } from '../fasttrack/conOCho.ts';
+import { henDienMoc } from '../cases/sosAuto.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import {
@@ -295,6 +296,7 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
       }
       apMonChoLuotMoi(ids);   // P8: lượt mới theo môn đăng ký của lộ trình
       capNhatConOCho(ids);   // TD7b: lượt mới + dòng lịch vừa chèn bằng SQL lô
+      henDienMoc({ luot: ids });   // mốc PA quy chế theo lượt mới (nhật ký lịch ghi lô, không qua `logSchedule`)
       chenNhieuDong(
         'INSERT INTO attempt_schedule_history (attempt_id, action, field, old_value, new_value, reason, actor_user_id, created_at)',
         moi.map((m, i) => [ids[i], 'created', 'planned_period', null, m.s.code, 'Lịch MT mặc định', actorUserId, now]));
@@ -407,7 +409,7 @@ const CLASS_ACTIVE_COUNT_SQL = `
             WHERE lt.student_id = e.student_id AND lt.class_id = e.class_id
               AND lt.huong = 'chua_quyet' AND lt.ngay_xem_lai > ?
          ) OR EXISTS (
-           SELECT 1 FROM lenh_chuyen_lop lc WHERE lc.student_id = e.student_id AND lc.trang_thai = 'cho'   -- PR-CT: em đã có quyết định chuyển lớp không còn "cần xếp lớp"
+           SELECT 1 FROM lenh_chuyen_lop lc WHERE lc.student_id = e.student_id AND lc.trang_thai = 'cho'   -- PR-CT: HV đã có quyết định chuyển lớp không còn "cần xếp lớp"
          ) THEN 0 ELSE 1 END) can_xep_lop
     FROM enrollments e
     JOIN students s ON s.id = e.student_id
@@ -435,6 +437,14 @@ export function mocKetKhoa(pr: TienDoMoc, homNay: string) {
   return { tuanCuoiKhoa: pr?.finalWeekStart ?? null, tuanKetThuc, hetKhoa, tuCuoiKhoa: hetKhoa || (!!pr?.finalWeekStart && thu2 >= pr.finalWeekStart) };
 }
 
+/**
+ * Mốc tuần của MỘT lớp (khai giảng / Progress / Final) KHÔNG đếm em — đếm em là một câu mà đợt Báo cáo PH không dùng (BC-GOP-HANG: bớt một câu mỗi lần lưu).
+ * Không qua bộ nhớ `tien-do-lop` (bản không đếm em không được lẫn vào bản đủ); `activeStudents` / `canXepLop` ở đây là 0 — chỉ đọc các mốc tuần.
+ */
+export function tienDoMocLop(classId: number): ClassProgress | null {
+  return tinhTienDoNhieu([classId], true).get(classId) ?? null;
+}
+
 export function classProgressMany(classIds: number[]): Map<number, ClassProgress> {
   if (!coNho()) return tinhTienDoNhieu(classIds);
   /* RA-DOC-0611: hồ sơ lớp thường gọi 2–3 lần cùng tập lớp trong một request — trả bản chép sâu (dữ liệu thuần).
@@ -449,7 +459,7 @@ export function classProgressMany(classIds: number[]): Map<number, ClassProgress
   return out;
 }
 
-function tinhTienDoNhieu(classIds: number[]): Map<number, ClassProgress> {
+function tinhTienDoNhieu(classIds: number[], boDemEm = false): Map<number, ClassProgress> {
   const out = new Map<number, ClassProgress>();
   if (!classIds.length) return out;
   const conn = db();
@@ -468,7 +478,7 @@ function tinhTienDoNhieu(classIds: number[]): Map<number, ClassProgress> {
   });
   const counts = new Map<number, number>();
   const canXepByClass = new Map<number, number>();
-  theoLoJson(classes.map((c) => c.id as number), (json) => { for (const r of conn
+  if (!boDemEm) theoLoJson(classes.map((c) => c.id as number), (json) => { for (const r of conn
     .prepare(
       `SELECT e.class_id, COUNT(*) n,
               SUM(CASE WHEN EXISTS (
@@ -663,6 +673,7 @@ function doiBaiTheoMoc(p: Principal, classId: number, kind: 'progress' | 'final'
       WHERE id IN (${cua})`,
   ).run(now, classId, kind);
   capNhatConOChoLop([classId]);   // TD7b: tuần của kỹ năng + bài vừa dời cả lớp
+  henDienMoc({ lop: [classId] });   // mốc PA quy chế (MT kế / MT cuối / Cuối khoá) theo lịch lớp mới
   if (kind === 'final') {
     /* MT0 chưa thi, chưa ai dời tay → tuần ĐẦU của Final cùng khoá (như `mt0TheoFinal`). */
     const dich = (cy: string) => `(SELECT k.planned_period_id FROM assessment_attempts f JOIN attempt_skills k ON k.attempt_id = f.id AND k.required = 1 AND k.sit_status != 'cancelled'

@@ -13,7 +13,7 @@ export async function runPrOv1dTests(t: YThucTestKit) {
   const canCham: any = await import('../cham/canCham.ts');
   const week: any = await import('../platform/week.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  console.log('\nPR-OV1d · lưới chấm FT: Bỏ vắng từ tuần gốc, em không còn đang học chỉ đọc');
+  console.log('\nPR-OV1d · lưới chấm FT: Bỏ vắng từ tuần gốc, HV không còn đang học chỉ đọc');
 
   const thu = <T>(fn: () => T): T => {
     conn.exec('BEGIN IMMEDIATE');
@@ -79,7 +79,7 @@ export async function runPrOv1dTests(t: YThucTestKit) {
 
   /* LOC-HIEN-TAI (chủ SP 28/10, PTA Plan): em Kết thúc học / Lưu trữ KHÔNG còn hàng ở bảng điểm lớp đang học (trước: hàng mờ `ngungHoc`); em Tạm dừng giữ như cũ.
    * Đường ghi giữ hành vi cũ: Lưu trữ chặn ghi (400), Kết thúc học vẫn nhập bù được (PR-TK — qua hồ sơ HV / trang lượt). */
-  check('OV1d-2 · RKC · em Lưu trữ: không hàng, VẪN ghi được (mở Q-B1); em Kết thúc học chưa lưu trữ: không hàng nhưng vẫn ghi được (PR-TK); em Tạm dừng như đang học; trở lại học → hàng + ghi được', () => thu(() => {
+  check('OV1d-2 · RKC · HV Lưu trữ: không hàng, VẪN ghi được (mở Q-B1); HV Kết thúc học chưa lưu trữ: không hàng nhưng vẫn ghi được (PR-TK); HV Tạm dừng như đang học; trở lại học → hàng + ghi được', () => thu(() => {
     const a = luot[1], s = sid(a);
     dung(a);
     attempts.saveScore(gvL, a, 'reading', { noShow: true }, TRONG);   // ô dời vì vắng — Bỏ vắng cũng phải khoá khi Lưu trữ
@@ -88,7 +88,7 @@ export async function runPrOv1dTests(t: YThucTestKit) {
     assert(!hang(a, QL, W, THU6), 'Lưu trữ: không còn hàng ở bảng điểm lớp');
     for (const [k, patch] of [['listening', { rawScore: 30 }], ['speaking', { nhanXet: 'x' }]] as const) {
       const e = loi(() => attempts.saveScore(QL, a, k, patch, THU6));
-      assert(e === null, `RKC: em Lưu trữ ghi ${k} phải được: ${e?.status} ${e?.message}`);
+      assert(e === null, `RKC: HV Lưu trữ ghi ${k} phải được: ${e?.status} ${e?.message}`);
     }
     dat(`archived_at = NULL, status = 'finished'`);
     assert(!hang(a, QL, W, THU6), 'Kết thúc học: không còn hàng ở bảng điểm lớp');
@@ -98,19 +98,19 @@ export async function runPrOv1dTests(t: YThucTestKit) {
     conn.prepare(`UPDATE students SET status = 'inactive' WHERE id = ?`).run(s);
     xoaNho();
     const td = hang(a, QL, W, THU6);
-    assert(td?.ngungHoc === 'Tạm dừng' && td.cells.find((c: any) => c.skill === 'reading').daChot?.goDuoc === true, `em Tạm dừng: ${JSON.stringify(td?.ngungHoc)}`);
+    assert(td?.ngungHoc === 'Tạm dừng' && td.cells.find((c: any) => c.skill === 'reading').daChot?.goDuoc === true, `HV Tạm dừng: ${JSON.stringify(td?.ngungHoc)}`);
     attempts.saveScore(gvL, a, 'reading', { noShow: false }, THU6);
     attempts.saveScore(gvL, a, 'reading', { rawScore: 25 }, THU6);
-    assert(one(`SELECT raw_score FROM assessment_scores WHERE attempt_id = ? AND skill = 'reading'`, a).raw_score === 25, 'em Tạm dừng: ghi được');
+    assert(one(`SELECT raw_score FROM assessment_scores WHERE attempt_id = ? AND skill = 'reading'`, a).raw_score === 25, 'HV Tạm dừng: ghi được');
     conn.prepare(`UPDATE students SET status = 'active' WHERE id = ?`).run(s);
     xoaNho();
     const r = hang(a, QL, W, THU6);
-    assert(r && !r.ngungHoc && r.cells.some((c: any) => c.canEdit), 'em học lại: hàng bình thường');
+    assert(r && !r.ngungHoc && r.cells.some((c: any) => c.canEdit), 'HV học lại: hàng bình thường');
     attempts.saveScore(QL, a, 'listening', { rawScore: 30 }, THU6);
     assert(one(`SELECT raw_score FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`, a).raw_score === 30, 'học lại: ghi được');
   }));
 
-  check('OV1d-3 · em lưu trữ: Lịch Test không tính (khớp S6F-a 2b), bảng điểm lớp không hàng (LOC-HIEN-TAI), điểm cũ giữ trong DB; bỏ lưu trữ → hàng về với điểm cũ', () => thu(() => {
+  check('OV1d-3 · HV lưu trữ: Lịch Test không tính (khớp S6F-a 2b), bảng điểm lớp không hàng (LOC-HIEN-TAI), điểm cũ giữ trong DB; bỏ lưu trữ → hàng về với điểm cũ', () => thu(() => {
     const [a, b] = luot;
     dung(a); dung(b);
     attempts.saveScore(QL, b, 'listening', { rawScore: 30 }, TRONG);
@@ -118,8 +118,8 @@ export async function runPrOv1dTests(t: YThucTestKit) {
     const truoc = con();
     conn.prepare(`UPDATE students SET archived_at = '2026-10-01T00:00:00Z' WHERE id = ?`).run(sid(b));
     xoaNho();
-    assert(con() < truoc, `Lịch Test vẫn đếm em lưu trữ: ${truoc} → ${con()}`);
-    assert(!hang(b, QL, W, THU6), 'em lưu trữ không còn hàng ở bảng điểm lớp');
+    assert(con() < truoc, `Lịch Test vẫn đếm HV lưu trữ: ${truoc} → ${con()}`);
+    assert(!hang(b, QL, W, THU6), 'HV lưu trữ không còn hàng ở bảng điểm lớp');
     assert(one(`SELECT raw_score FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`, b).raw_score === 30, 'điểm cũ giữ trong DB');
     conn.prepare(`UPDATE students SET archived_at = NULL WHERE id = ?`).run(sid(b));
     xoaNho();

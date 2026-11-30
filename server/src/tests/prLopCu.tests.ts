@@ -106,7 +106,7 @@ export async function runPrLopCuTests(t: YThucTestKit) {
     return new Set([...r.dong.flatMap((d: any) => d.attemptIds), ...r.hanRieng.map((h: any) => h.attemptId)]);
   };
 
-  check('LOP-CU-A1 · lớp kết thúc (em cuối chuyển đi): Final + MT0 thi trước ngày kết thúc còn trống vẫn là nợ / việc / Lịch Test của GV lớp lúc thi', () => {
+  check('LOP-CU-A1 · lớp kết thúc (HV cuối chuyển đi): Final + MT0 thi trước ngày kết thúc còn trống vẫn là nợ / việc / Lịch Test của GV lớp lúc thi', () => {
     assert(get('SELECT status FROM classes WHERE id = ?', L1.id).status === 'finished', 'tiền đề: L1 đã kết thúc');
     const n = noCuaGv(L1.id);
     assert(n.has(fA) && n.has(m0A), `Nợ điểm L1 của GV: ${[...n]} (cần ${fA}, ${m0A})`);
@@ -125,7 +125,7 @@ export async function runPrLopCuTests(t: YThucTestKit) {
     assert(!viec(lr).has(A) && !viec(gvcnFt).has(A), 'GV lớp FT nhận việc lớp cũ');
   });
 
-  check('LOP-CU-B1 · em lên khoá mới: Final khoá cũ thi trước khi khoá mới bắt đầu vẫn ở nợ / việc / Lịch Test / lưới lớp cũ', () => {
+  check('LOP-CU-B1 · HV lên khoá mới: Final khoá cũ thi trước khi khoá mới bắt đầu vẫn ở nợ / việc / Lịch Test / lưới lớp cũ', () => {
     const n = noCuaGv(L3.id);
     assert(n.has(fB) && n.has(fF), `Nợ điểm L3 của GV: ${[...n]} (cần ${fB}, ${fF})`);
     assert(viec(gv1, 'final').has(B), 'Công việc GV lớp cũ không có bài của B');
@@ -135,7 +135,7 @@ export async function runPrLopCuTests(t: YThucTestKit) {
     assert(so.tinhBai(fB).every((d: any) => d.khongTinh === null && d.nguoi === gv1Id), `sổ nghĩa vụ B: ${JSON.stringify(so.tinhBai(fB))}`);
   });
 
-  check('LOP-CU-B3 · "bài của khoá hiện tại" không lấy bài nợ khoá cũ: MT sắp tới ở hồ sơ, em chưa có bài ở Kế hoạch Test', () => {
+  check('LOP-CU-B3 · "bài của khoá hiện tại" không lấy bài nợ khoá cũ: MT sắp tới ở hồ sơ, HV chưa có bài ở Kế hoạch Test', () => {
     const hv = studentsSvc.listStudents(QL, { classId: L2.id }).rows.find((x: any) => x.id === B);
     const cu = new Set(conn.prepare(`SELECT a.id FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id WHERE a.student_id = ? AND cy.seq = 1`).all(B).map((r: any) => r.id));
     assert(hv && !cu.has(hv.nextMock?.id), `MT sắp tới của B là bài khoá cũ: ${JSON.stringify(hv?.nextMock)}`);
@@ -148,7 +148,7 @@ export async function runPrLopCuTests(t: YThucTestKit) {
     assert(!viec(gv2).has(B), 'GV khoá mới nhận việc khoá cũ');
   });
 
-  check('LOP-CU-C1 · Hành trình: GV / GVCN lớp em đang học mở hồ sơ lượt lớp cũ — chỉ xem', () => {
+  check('LOP-CU-C1 · Hành trình: GV / GVCN lớp HV đang học mở hồ sơ lượt lớp cũ — chỉ xem', () => {
     for (const [ten, p] of [['GVBM FT 101', lr], ['GVCN FT 101', gvcnFt]] as const) {
       const d = regular.regularAttemptDetail(p, fA);
       assert(d.dong?.attemptId === fA, `${ten}: lượt Final lớp cũ`);
@@ -161,7 +161,7 @@ export async function runPrLopCuTests(t: YThucTestKit) {
     assert(dB.dong?.attemptId === fB, 'GV khoá mới: Final khoá cũ của B');
   });
 
-  check('LOP-CU-C2 · quyền: nhập / sửa vẫn theo lớp của lượt; GV không dạy em hiện tại vẫn bị chặn', () => {
+  check('LOP-CU-C2 · quyền: nhập / sửa vẫn theo lớp của lượt; GV không dạy HV hiện tại vẫn bị chặn', () => {
     assertThrows(() => regular.saveRegularScore(lr, fA, 'listening', { score: 5, total: 10 }), /quyền|phạm vi|không được|phân công/i, 'GV lớp FT nhập điểm Final lớp cũ');
     assertThrows(() => attempts.saveScore(lr, m0A, 'listening', { band: 5 }), /quyền|phạm vi|không được|phân công/i, 'GV lớp FT nhập điểm MT0 lớp cũ');
     assertThrows(() => regular.regularAttemptDetail(gv2, fA), /phạm vi|quyền/i, 'GV không dạy A xem Final của A');
@@ -181,7 +181,7 @@ export async function runPrLopCuTests(t: YThucTestKit) {
     assertThrows(() => attempts.attemptDetail(pKhong, m0A), /phạm vi|quyền/i, 'GV không Speaking, không dạy A xem MT0 của A');
     assertThrows(() => regular.regularAttemptDetail(lr, fB), /phạm vi|quyền/i, 'GV FT 101 xem Final của B (không dạy B)');
     /* Quản lý chỉ xem qua grant chi nhánh của lớp lượt — không có lối "đang dạy em" (không phân công). */
-    assert(!perms.xemLuotQuaLopDangHoc(QL, A), 'Quản lý được mở qua "đang dạy em"');
+    assert(!perms.xemLuotQuaLopDangHoc(QL, A), 'Quản lý được mở qua "đang dạy HV"');
   });
 
   check('LOP-CU-A3 · GV lớp lúc thi nhập xong (lớp đã kết thúc / khoá cũ) → hết nợ, hết việc', () => {
@@ -193,7 +193,7 @@ export async function runPrLopCuTests(t: YThucTestKit) {
     assert(so.tinhBai(fA).every((d: any) => d.xongLuc), `sổ chưa ghi xong: ${JSON.stringify(so.tinhBai(fA))}`);
   });
 
-  check('N71-LEN-LOP-1 · em lên FT trước tuần Final: Final + MT0 lớp cũ thi SAU ngày chuyển thuộc GV lớp cũ ở sổ nghĩa vụ (Phân tích GV) như Công việc', () => {
+  check('N71-LEN-LOP-1 · HV lên FT trước tuần Final: Final + MT0 lớp cũ thi SAU ngày chuyển thuộc GV lớp cũ ở sổ nghĩa vụ (Phân tích GV) như Công việc', () => {
     assert(noCuaGv(L3.id).has(fG) && viec(gv1, 'final').has(G), 'tiền đề: Công việc / nợ điểm của GV lớp cũ có Final của G');
     for (const aid of [fG, m0G]) {
       const d = so.tinhBai(aid).filter((x: any) => !x.sCheo);
@@ -211,7 +211,7 @@ export async function runPrLopCuTests(t: YThucTestKit) {
     /* Em quay lại lớp cũ (L1 → L2 → L1, lượt mang L1): ô thi lúc ở L2 theo ghi danh — không ghi công cho L1; lượt thi ở L1 trước khi đi vẫn của L1. */
     const gd = [{ lop: 1, tu: '2026-01-05', den: '2026-03-02' }, { lop: 2, tu: '2026-03-02', den: '2026-05-04' }, { lop: 1, tu: '2026-05-04', den: null }];
     assert(lopLucThi(gd, '2026-03-16', 1) === 2 && lopLucThi(gd, '2026-02-09', 1) === 1 && lopLucThi(gd, '2026-05-11', 1) === 1 && lopLucThi(gd, '2026-03-16', 2) === 2,
-      'lopLucThi khi em quay lại lớp cũ');
+      'lopLucThi khi HV quay lại lớp cũ');
     const tra = mig.khoiPhucVeLopLucThi(conn);
     assert(tra.includes(fH) && get('SELECT class_id FROM assessment_attempts WHERE id = ?', fH).class_id === L2.id && !mig.khoiPhucVeLopLucThi(conn).length, 'khôi phục');
   });

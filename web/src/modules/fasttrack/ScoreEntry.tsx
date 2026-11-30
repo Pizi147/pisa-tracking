@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { ODiem } from '../../ui/ODiem.tsx';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -100,7 +100,15 @@ export type SavePatch = {
   gvCham?: ReturnType<typeof gvChamPayload>;
   /** OV-12b: nhóm nguyên nhân (mã, thứ tự chọn) — ô MT dưới kỳ vọng. */
   nhomNguyenNhan?: string[];
+  /** Chấm trùng (PTA 30/11): điểm ô lúc mở hộp (`diemLucMoCua`) — máy chủ hỏi khi người khác vừa nhập điểm khác. */
+  diemLucMo?: (number | null)[];
 };
+
+/** Chấm trùng: "điểm lúc mở" của ô FT — cùng thứ tự máy chủ so (`kiemChamTrung`): [số câu, band, 4 tiêu chí]. */
+export const diemLucMoCua = (c: Pick<Cell, 'rawScore' | 'band' | 'criteria'>): (number | null)[] =>
+  [c.rawScore, c.band, ...c.criteria];
+/** Người dùng bấm "Giữ điểm" ở câu hỏi chấm trùng (409 `chamTrung`, đã đóng hộp hỏi). */
+export const laGiuDiem = (e: any): boolean => !!e?.huy && !!e?.details?.chamTrung;
 
 /** Tuỳ chọn của một lần lưu. `nem` = ném lỗi ra cho nơi gọi (hộp lý do hiện câu lỗi ngay tại ô) thay vì chỉ toast. */
 /** `xoaDiem` (NHAP-DIEM-b): lần lưu này xoá một điểm đã có (ô trống + Lưu) — nơi lưu báo kèm Hoàn tác (= Khôi phục bản cất). */
@@ -134,10 +142,20 @@ export const apDiemVuaLuu = (cell: Cell, s?: { band?: number | null; raw_score?:
   (!s ? cell : { ...cell, band: s.band ?? null, rawScore: s.raw_score ?? null, criteria: [s.c1 ?? null, s.c2 ?? null, s.c3 ?? null, s.c4 ?? null] });
 
 /**
+ * TOC-PUT #7 (chủ SP 30/11, giảm compute): lưới đang mở (`LuoiChamLop` có `thayDuLieu`) — lưu ô gửi `?hang=<lop>`, máy chủ trả hàng vừa lưu (cùng hàm dựng
+ * lưới) và `thay` đặt hàng đó vào dữ liệu lưới; `true` = đã thay → nơi gọi khỏi tải lại lưới (`onSaved(true)`). Không có (hồ sơ Mock, hàng lịch MT…) = như cũ.
+ */
+export const HangLuoiCtx = createContext<{ lop: number; thay: (hang: { attemptId: number }) => boolean } | null>(null);
+/** `?hang=` của lần lưu (lưới đang mở) — dùng chung cho lưới FT và lớp thường. */
+export const thamSoHang = (h: { lop: number } | null) => (h ? `?hang=${h.lop}` : '');
+
+/**
  * Lưu điểm một kỹ năng. Khi lỗi, giữ nguyên giá trị người dùng vừa gõ để họ bấm lại,
  * không âm thầm quay về giá trị cũ.
  */
-export function useSaveScore(attemptId: number, onSaved?: () => void, tenHv?: string) {
+/* `onSaved(daThay)`: `true` = hàng lưới đã thay bằng bản máy chủ trả (TOC-PUT #7) — khỏi tải lại lưới. */
+export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => void, tenHv?: string) {
+  const hangLuoi = useContext(HangLuoiCtx);
   const toast = useToast();
   const [saving, setSaving] = useState<string | null>(null);
   /*
@@ -159,7 +177,7 @@ export function useSaveScore(attemptId: number, onSaved?: () => void, tenHv?: st
     try {
       const r = patch.khoiPhuc
         ? await api.post<any>(`/attempts/${attemptId}/skills/${skill}/huy-diem`, { huy: false })   // NHAP-DIEM-b: một đường Huỷ điểm ⇄ Khôi phục
-        : await api.put<any>(`/attempts/${attemptId}/scores/${skill}`, patch);
+        : await api.put<any>(`/attempts/${attemptId}/scores/${skill}${thamSoHang(hangLuoi)}`, patch);
       if (patch.khoiPhuc) toast.push('ok', t('Đã khôi phục điểm {x}{x2}', { x: ((r?.o as string[] | undefined) ?? [skill]).map((k) => ENTRY_SKILL_SHORT[k as EntrySkill]).join(' + '), x2: tenHv ? ` · ${tenHv}` : '' }));
       /* PR-BV: xoá "-" đã chốt — máy chủ trả tuần bài về / giữ (mockup bản 2). */
       if (r?.goVang?.tuanVe) {
@@ -185,9 +203,11 @@ export function useSaveScore(attemptId: number, onSaved?: () => void, tenHv?: st
       }
       if (r?.score && patch.noShow === undefined) setVuaLuu((v) => ({ ...v, [skill]: r.score }));
       tt.thanhCong(skill);
-      onSaved?.();
+      onSaved?.(!!(r?.hang && hangLuoi?.thay(r.hang)));   // SAU vô hiệu gộp ở trên (mốc `banTu` của lưới ≥ mốc lần ghi)
       return true;
     } catch (e: any) {
+      /* Chấm trùng: "Giữ điểm" — không phải lỗi, không "Lưu lại"; tải lại để ô hiện điểm người kia vừa nhập. */
+      if (laGiuDiem(e)) { tt.bo(skill); onSaved?.(); if (opts.nem) throw e; return false; }
       /*
        * Hộp lý do đang mở thì câu lỗi hiện ngay trong hộp — không toast, không bật "Lưu lại" ở ô (người dùng sửa ngay
        * trong hộp; Huỷ là bỏ, không còn gì để thử lại).
@@ -411,7 +431,8 @@ export function ODiemThuong({
   };
   tongCot: number | null;
   canEdit: boolean;
-  onSave: (patch: { score: number | null; total: number | null; lyDo?: string }, opts?: SaveOpts) => Promise<boolean>;
+  /** `diemLucMo` (chấm trùng, PTA 30/11): [điểm, tổng] của ô trước lần sửa này — máy chủ hỏi khi người khác vừa nhập khác. */
+  onSave: (patch: { score: number | null; total: number | null; lyDo?: string; diemLucMo?: (number | null)[] }, opts?: SaveOpts) => Promise<boolean>;
   /** `hoanTac`: lệnh gỡ "-" ĐI QUA Ô (để ô bỏ "-" ngay khi lưới chưa tải lại) — nơi gọi dùng cho nút Hoàn tác của toast (#1418). */
   onDau: (bat: boolean, hoanTac?: () => void) => Promise<boolean>;
   inputRef?: (el: HTMLInputElement | null) => void;
@@ -482,7 +503,7 @@ export function ODiemThuong({
 
   /** Lỗi nhập của cặp ô chưa có điểm (ngoài lệnh "-") — một luật cho `commit` và cho phím Enter (A5). */
   const loiNhap = (d: string, tt: string): { o: 'diem' | 'tong'; cau: string } | null => {
-    if (d !== '' && !SO_NGUYEN.test(d)) return { o: 'diem', cau: t('Số câu đúng là số nguyên, hoặc "-" nếu em không làm bài.') };
+    if (d !== '' && !SO_NGUYEN.test(d)) return { o: 'diem', cau: t('Số câu đúng là số nguyên, hoặc "-" nếu HV không làm bài.') };
     if (tt !== '' && (!SO_NGUYEN.test(tt) || Number(tt) <= 0)) return { o: 'tong', cau: t('Tổng số câu là số nguyên lớn hơn 0.') };
     if (d !== '' && tt === '') return { o: 'tong', cau: t('Nhập cả tổng số câu.') };
     if (d !== '' && Number(d) > Number(tt)) return { o: 'diem', cau: t('Số câu đúng ({d}) không thể lớn hơn tổng ({t}).', { d, t: tt }) };
@@ -516,7 +537,7 @@ export function ODiemThuong({
     const total = tt === '' ? null : Number(tt);
     setCanhBao(null);
     if (score === cell.diem && total === cell.tong) { setDirty(false); return; }
-    return gui(() => onSave({ score, total }, score === null && cell.diem !== null ? { xoaDiem: true } : undefined));
+    return gui(() => onSave({ score, total, diemLucMo: [cell.diem, cell.tong] }, score === null && cell.diem !== null ? { xoaDiem: true } : undefined));
   };
   const huy = () => { setDiem(diemDaLuu()); setTong(tongDaLuu()); setDirty(false); setCanhBao(null); goDiem.current = false; };
 
@@ -568,8 +589,8 @@ export function ODiemThuong({
   const oSo = lon
     ? 'field w-[52px] h-11 px-1 text-center tabular-nums text-base'
     : 'field w-11 px-1 py-1 text-center tabular-nums text-[13px]';
-  const nutDauTitle = dau ? t('Em lại không làm bài — môn này dời tiếp sang tuần sau')
-    : t('Em không làm bài — môn này dời sang tuần sau');
+  const nutDauTitle = dau ? t('HV lại không làm bài — môn này dời tiếp sang tuần sau')
+    : t('HV không làm bài — môn này dời sang tuần sau');
 
   /*
    * ---- PR-BV (L2, rủi ro 1): xem TUẦN CÓ "-" mà tuần mới đã có điểm — ô hiện "-" kèm tuần mới. Xoá "-" (tẩy ô + Enter / rời ô) = hết
@@ -639,13 +660,13 @@ export function ODiemThuong({
   const dangDau = diem.trim() === '-';
   const titleDiem = canhBao?.o === 'diem' ? canhBao.cau
     : coDiem ? [pt && ketQuaChu ? `${ketQuaChu} · ${pt}.` : '', t('Đã có điểm — bấm để sửa.'), lamBu].filter(Boolean).join(' ')
-    : cell.khongDuThi ? t('Vắng · {x}. Xoá "-" để bỏ; gõ số khi em đã làm bài.', { x: cell.tuanHienTai ?? '' })
+    : cell.khongDuThi ? t('Vắng · {x}. Xoá "-" để bỏ; gõ số khi HV đã làm bài.', { x: cell.tuanHienTai ?? '' })
     : dau && !cell.chuaToiTuan
-      ? t('Đã dời sang {x} (từ {x2}). Gõ số khi em đã làm bài; em lại không làm bài thì gõ lại "-" để dời tiếp.', { x: cell.tuanHienTai ?? t('tuần này'), x2: cell.tuanDoiTu ?? t('tuần cũ') })
-    : dau ? t('Đã dời sang {x}. Xoá dấu "-" để trả lịch về {x2}; gõ số khi em đã làm bài.', { x: cell.tuanHienTai ?? t('tuần sau'), x2: cell.tuanDoiTu ?? t('tuần cũ') })
-    : t('Số câu đúng. Gõ "-" nếu em không làm bài: môn này dời sang tuần sau.');
+      ? t('Đã dời sang {x} (từ {x2}). Gõ số khi HV đã làm bài; HV lại không làm bài thì gõ lại "-" để dời tiếp.', { x: cell.tuanHienTai ?? t('tuần này'), x2: cell.tuanDoiTu ?? t('tuần cũ') })
+    : dau ? t('Đã dời sang {x}. Xoá dấu "-" để trả lịch về {x2}; gõ số khi HV đã làm bài.', { x: cell.tuanHienTai ?? t('tuần sau'), x2: cell.tuanDoiTu ?? t('tuần cũ') })
+    : t('Số câu đúng. Gõ "-" nếu HV không làm bài: môn này dời sang tuần sau.');
   const titleTong = canhBao?.o === 'tong' ? canhBao.cau
-    : o.vienVang ? t('Khác tổng của cột ({tongCot}) — em làm đề khác.', { tongCot }) : t('Tổng số câu của đề em làm.');
+    : o.vienVang ? t('Khác tổng của cột ({tongCot}) — HV làm đề khác.', { tongCot }) : t('Tổng số câu của đề HV làm.');
   return (
     <span className="inline-flex flex-col items-center">
     <span ref={cap} className="inline-flex items-center justify-center gap-1"
@@ -657,7 +678,7 @@ export function ODiemThuong({
         /* NHAP-DIEM-b: ô đã có điểm — vào ô là chọn cả số, gõ là thay (như hộp sửa cũ); bấm chuột không bỏ chọn. */
         onFocus={coDiem ? (e) => { e.currentTarget.select(); vuaVao.current = true; } : undefined}
         onMouseUp={(e) => { if (vuaVao.current) { vuaVao.current = false; e.preventDefault(); } }}
-        aria-label={t('{tenMon} — số câu đúng. Gõ "-" nếu em không làm bài', { tenMon })}
+        aria-label={t('{tenMon} — số câu đúng. Gõ "-" nếu HV không làm bài', { tenMon })}
         onChange={(e) => {
           const v = e.target.value.trim();
           /* Dự phòng: "--" lọt vào ô (bàn phím ảo không cho chặn trước) → giữ "-", đi đúng đường gõ lại "-". */

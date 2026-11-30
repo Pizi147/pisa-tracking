@@ -7,9 +7,10 @@ import { DauQuaHan, NhanChoGv } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { mucSosTheoNhan } from '../../lib/format.ts';
 import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
+import { DauKhan } from '../../ui/BieuTuong.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
-  CASE_CATEGORY_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demBai, bacNgan, deadlineView, laViecChamCheo, mucHan, shortDate, tuanLich, type MucTab,
+  CASE_CATEGORY_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demBai, bacNgan, deadlineView, laKhan, laViecChamCheo, mucHan, shortDate, tuanLich, type MucTab,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -150,29 +151,26 @@ const loaiNhom = (it: WorkItem): [string, string, number] => {
     case 'ghi_nhan_xet': return ['mo-ta', t('Mô tả Case'), 0];
     case 'cause': case 'xem_nx_s': return ['xn-case', t('Xác nhận Case'), 1];
     case 'no_plan': return ['them-pa', t('Thêm PA'), 2];
-    case 'xac_nhan_pa': case 'do_plan': return ['xn-pa', t('Xác nhận PA'), 3];
+    case 'xac_nhan_pa': return ['xn-pa', t('Xác nhận PA'), 3];
     case 'mini_test': return ['mini-test', t('Ghi Mini Test'), 4];
     case 'ghi_ket_qua_pa': return ['kq-pa', t('Ghi kết quả PA'), 5];
     case 'chot_len_ft': return ['chot-lo-trinh', t('Chốt lộ trình'), 6];
     case 'ky_vong_dau_ra': return ['ky-vong', t('Kỳ vọng'), 6.5];   // 28/11: việc riêng (N22 ②) — không gộp Chốt lộ trình, không mở panel Chốt lộ trình
-    case 'xet_lai_lo_trinh': return ['xet-lai', t('Xét lại lộ trình'), 7];
     case 'yt_xu_ly': return ['xu-ly', t('Xử lý vi phạm'), 8];
     case 'yt_thuc_hien': return ['da-lam', t('Đã thực hiện'), 9];
-    case 'khai_bac': return ['khai-bac', t('Khai cấp bậc'), 10];
+    case 'khai_bac': return ['khai-bac', t('Xác nhận cấp bậc'), 10];
     default: return [it.group, dich(it.tieuDe.split(' · ')[0]), 11];
   }
 };
-type NhomHien = { key: string; mk: string; label: string; items: WorkItem[]; d: { n: number; quaHan: number; lamThay?: number } };
-function tachNhom(muc: readonly MucTab<WorkItem>[], dem: ReadonlyMap<string, { n: number; quaHan: number; lamThay?: number }>, xong: ReadonlySet<string>): NhomHien[] {
+type NhomHien = { key: string; mk: string; label: string; items: WorkItem[]; d: { n: number; quaHan: number } };
+function tachNhom(muc: readonly MucTab<WorkItem>[], dem: ReadonlyMap<string, { n: number; quaHan: number }>, xong: ReadonlySet<string>): NhomHien[] {
   return muc.flatMap((m): NhomHien[] => {
     if (!MUC_TACH.has(m.key)) return [{ key: m.key, mk: m.key, label: m.label, items: m.items, d: m.key === 'cham-cheo' ? demBai(m.items) : dem.get(m.key) ?? { n: 0, quaHan: 0 } }];
     const theo = new Map<string, { label: string; ord: number; items: WorkItem[] }>();
     for (const x of m.items) { const [k, label, ord] = loaiNhom(x); (theo.get(k) ?? theo.set(k, { label, ord, items: [] }).get(k)!).items.push(x); }
     return [...theo].sort(([, a], [, b]) => a.ord - b.ord).map(([k, g]) => {
-      const tinh = g.items.filter((x) => !xong.has(x.key));
-      const lt = tinh.filter((x) => (x as { lamThay?: boolean }).lamThay).length;
-      const dd = tinh.filter((x) => !(x as { lamThay?: boolean }).lamThay);
-      return { key: k === m.key ? k : `${m.key}:${k}`, mk: m.key, label: g.label, items: g.items, d: { n: dd.length, quaHan: dd.filter((x) => x.urgency === 'overdue').length, lamThay: lt || undefined } };
+      const tinh = g.items.filter((x) => !xong.has(x.key));   // PTA 30/11: đếm cả dòng của người khác — cùng danh sách đang nhìn
+      return { key: k === m.key ? k : `${m.key}:${k}`, mk: m.key, label: g.label, items: g.items, d: { n: tinh.length, quaHan: tinh.filter((x) => x.urgency === 'overdue').length } };
     });
   });
 }
@@ -189,8 +187,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, ...do
   /** GAP-MO (N60): khoá nhớ gập / mở ở trình duyệt = người + tab (vd `u7:bao-ph`); không có = không nhớ. Mục theo khoá mục; mặc định mở. */
   nho?: string;
   muc: readonly MucTab<WorkItem>[];
-  /** `lamThay` (AUDIT-1611 P1-03): dòng làm thay trong mục — vẽ nhưng không vào `n`. */
-  dem: ReadonlyMap<string, { n: number; quaHan: number; lamThay?: number }>;
+  dem: ReadonlyMap<string, { n: number; quaHan: number }>;
   soHien: number;
   /** Đầu bên phải dải mục đầu (QL "Việc quản lý": Tất cả việc đã giao ›) — đầu mục "Việc được giao"; không có mục đó thì một dòng cuối danh sách. */
   dauPhai?: ReactNode;
@@ -246,10 +243,8 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, ...do
           <section key={m.key} data-muc={m.key} className="card cvA-sub overflow-clip p-0" aria-label={m.label}>
             <DaiNhom k={ICON_MUC[m.mk] ?? 'van-hanh'} nhan={m.label} chip={`${d.n} ${chung ? t('bài') : t('việc')}`} mo={!dongGap} onMo={() => datGap(m.key, !dongGap)}
               phuPhai={giao ? dauPhai : undefined} trungTinh={chung} chevSauTen dieuKhien={dongGap ? undefined : maMuc} luat={i === 0 ? luat : undefined}
-              phu={d.quaHan > 0 || !!d.lamThay ? <>
-                {d.quaHan > 0 && <span className="font-bold tabular-nums text-late">{d.quaHan} {t('quá hạn')}</span>}
-                {!!d.lamThay && <span className="font-medium text-slate-400">· {t('{n} làm thay', { n: d.lamThay })}</span>}
-              </> : null} />
+              phu={d.quaHan > 0 ?
+                <span className="font-bold tabular-nums text-late">{d.quaHan} {t('quá hạn')}</span> : null} />
             {!dongGap && <div id={maMuc} className="cvA-sub">
             <ul className="cvA-sub">
               {items.slice(0, n).map((x) => (
@@ -327,7 +322,7 @@ export const KeBac2 = () => <span aria-hidden className="absolute left-[46px] ri
 /** Chung của một dòng việc: dòng gộp (`con`), đã xong, đang chọn, người giữ việc. */
 function useDong(it: WorkItem, { chon, xong, moCaDong, nguoiAn, anNguoi }: ChungDong) {
   const con = it.con?.length && !moCaDong(it) ? it.con : null;
-  const viecCaLop = it.group === 'chot_len_ft' || it.group === 'xet_lai_lo_trinh' || it.group === 'ky_vong_dau_ra';
+  const viecCaLop = it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra';
   /* QL Tất cả: người giữ việc cuối ô chi tiết. v12 S3: không lặp điều đã biết — việc của tôi, việc của GV đang xem (`nguoiAn`),
      bài chấm chéo ("GV chấm chéo" = tên nhóm), Admin (người phụ trách ở panel lớp) không ghi người. */
   const cc = laViecChamCheo(it) || dich(it.statusLabel) === CHAM_CHEO;
@@ -417,7 +412,7 @@ export function HanA({ it, daXong }: { it: WorkItem; daXong: boolean }) {
     /* MT-QUA-THI (PTA 26/11): việc MT sau ngày thi (lẻ, không gộp) — ngày thi ở cột ngày (ô chi tiết "MT2, 3 sau ngày thi" một dòng). Chỉ dd/mm/yyyy
        (`statusLabel` "Thi dd/mm/yyyy" ở title): chữ "Thi" làm cột ngày chung của cả danh sách rộng thêm, đẩy dòng khác xuống hai dòng khi panel mở. */
     if (it.key.startsWith('mt-thi:')) return <span className="cvA-hn" title={dich(it.statusLabel)}>{it.statusLabel.slice(-10)}</span>;
-    return <span className="cvA-hn">{it.group === 'xuat_bc_ph' ? dich(it.statusLabel) : laViecChamCheo(it) ? null : <span className="sr-only">{t('không hạn')}</span>}</span>;
+    return <span className="cvA-hn">{laViecChamCheo(it) ? null : <span className="sr-only">{t('không hạn')}</span>}</span>;
   }
   /* GV-2 / TL-1: "Chờ GV sửa" — hạn tạm dừng, không tự so ngày ra "quá hạn" (viên "tạm dừng", ngày ở title). */
   if (it.choGvSua && it.urgency !== 'overdue') return <span className="cvA-hn"><NhanChoGv title={t('hạn {ngay}', { ngay: shortDate(it.due, homNay) })}>{t('tạm dừng')}</NhanChoGv></span>;
@@ -484,16 +479,16 @@ export const ghepChu = (parts: readonly (string | null | undefined | false)[]): 
 /** Dấu đứng trước tên GV (phần cuối) cho ô thông tin `chu`. */
 const dauGv = (chu: string) => (!chu ? '' : LA_MA_TUAN.test(chu) ? ' - ' : ' · ');
 
-/** Việc TVV theo từng em (Báo PH · Sau thi · Chốt ngày thi). */
+/** Việc TVV theo từng em (Báo PH · Sau thi). */
 const laViecTvvTheoEm = (it: WorkItem) => it.studentId !== null && !it.con?.length
-  && (it.group === 'bao_ph_yt' || it.group === 'thi_that' || it.group === 'buoc_tiep' || it.key.startsWith('chot-ngay-thi:'));
+  && (it.group === 'bao_ph_yt' || it.group === 'thi_that' || it.group === 'buoc_tiep');
 /* Việc Ý thức & Phối hợp / TVV sau Meeting: tên việc ngắn thay chữ máy chủ (chữ qua `t` lúc vẽ — đổi ngôn ngữ không tải lại mô-đun). */
-const LA_GON = new Set(['phoi_hop_sos', 'phoi_hop_tvv', 'yt_xu_ly', 'yt_xem', 'yt_thuc_hien', 'khai_bac', 'yt_tra_lai', /* LPB-2a: chữ dòng từ máy chủ, không lặp tên nhóm */ 'nhan_tin']);
+const LA_GON = new Set(['phoi_hop_sos', 'phoi_hop_tvv', 'yt_xu_ly', 'yt_thuc_hien', 'khai_bac', 'yt_tra_lai', /* LPB-2a: chữ dòng từ máy chủ, không lặp tên nhóm */ 'nhan_tin']);
 
 /** Đoạn đầu tên việc là ĐỘNG TỪ ("Thêm PA học thuật", "Xác nhận Case", "Nhập điểm …") — tên nhóm đã nói; ở nhóm gộp nhiều loại thì ghi lại bản ngắn ở đầu chi tiết. */
 const DONG_TU_DAU = /^(Thêm PA(?: học thuật)?|Xác nhận PA|Chọn PA|Xác nhận Case|Mô tả Case|Ghi kết quả PA|Ghi Mini Test|Nhập điểm|Viết Báo cáo PH|Xử lý vi phạm|Bàn giao|Báo PH kết quả Test|Báo PH|Chốt lộ trình|Bổ sung hồ sơ thiếu)(?: |$)/;
 const tenLoaiNgan = (it: WorkItem) => {
-  const tg = ({ yt_xu_ly: t('Xử lý vi phạm'), yt_xem: t('Xem vi phạm mới'), yt_thuc_hien: t('Đã thực hiện'), khai_bac: t('Khai cấp bậc'), yt_tra_lai: t('Vi phạm bị trả lại') } as Record<string, string>)[it.group];
+  const tg = ({ yt_xu_ly: t('Xử lý vi phạm'), yt_thuc_hien: t('Đã thực hiện'), khai_bac: t('Xác nhận cấp bậc'), yt_tra_lai: t('Vi phạm bị trả lại') } as Record<string, string>)[it.group];
   return tg ?? dich(it.tieuDe.split(' · ')[0]).replace(t('Thêm PA học thuật'), t('Thêm PA')).replace(t('Ghi Mini Test'), 'Mini Test');
 };
 
@@ -515,8 +510,8 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
     return xepTin([diem.loai ?? '', diem.mon], loaiDaNoi, diem.tuan);
   }
   if (it.group === 'bo_sung_ho_so') return it.reason ? [t('Thiếu: {x}', { x: it.reason.split(' · ').map((m) => dich(m.replace(/ \d+$/, ''))).join(', ') })] : [];   // reason "Email 1 · Target 1" → "Thiếu: Email, Target"
-  /* 06/11: Xét lại lộ trình không liệt kê tên em (chỉ "n em"); G4-18: dòng vừa xong không ghi tiến độ cũ (bàn giao, việc cả lớp). */
-  const boNgucCanh = it.group === 'xet_lai_lo_trinh' || (daXong && (it.group === 'ban_giao' || it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra'));
+  /* G4-18: dòng vừa xong không ghi tiến độ cũ (bàn giao, việc cả lớp). */
+  const boNgucCanh = daXong && (it.group === 'ban_giao' || it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra');
   const lead = ghiLoai ? tenLoaiNgan(it).replace(/^Báo PH\s*/, '').replace(/^./, (c) => c.toUpperCase()) : '';
   if (boNgucCanh) return lead ? [lead] : [];
   /* Xử lý vi phạm (cha · con · lẻ): số vi phạm + bậc kế tiếp của chính dòng; cha = tổng số vi phạm của các em. */
@@ -574,7 +569,7 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
   /* [XM7] #2070 (SUA-GOP-2511): một em → ô lớp + ô em ghi đúng lớp · tên em (máy chủ trả `emBoSung`); nhiều em giữ "n em", panel ghi tên + lớp từng em. */
   const motBs = boSung && it.emBoSung?.length === 1 ? it.emBoSung[0] : null;
   const soEm = diem ? diem.n : gop ? emCon : chamS ? it.count ?? 0 : it.emTen?.length ? it.count ?? it.emTen.length : soTong || it.count || 0;
-  const aiChu = motEm ? it.studentName : it.gopLop && it.soBai ? t('{n} bài', { n: it.soBai }) : soEm ? t('{n} em', { n: soEm }) : null;
+  const aiChu = motEm ? it.studentName : it.gopLop && it.soBai ? t('{n} bài', { n: it.soBai }) : soEm ? t('{n} HV', { n: soEm }) : null;
   const tenViecKl = !it.classCode && !motEm && !chamS && !boSung;   // việc không lớp (Task Vận hành được giao): tên việc chiếm ô lớp + ô em
   const lopChu = it.classCode ?? motBs?.lop ?? (chamS && it.contextLabel ? dich(it.contextLabel) : null);
   const ct = chamS ? xepTin([t('{soBai} bài', { soBai: it.soBai ?? 0 }), it.baiQuaHan ? `${it.baiQuaHan} ${t('quá hạn')}` : ''], true, null) : chiTiet(it, gop, diem, ghiLoai, daXong, mk);
@@ -582,7 +577,7 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
   const tvv = laViecTvvTheoEm(it) && !daXong && !it.choGvSua ? chuTvv(it) : null;
   const kt = daXong ? null : chuKhongTvv(it);
   /* PTA rà #2326: có lý do TVV → ô chi tiết giữ cụm đầu (mockup V4 "Kết quả Final · chưa có TVV") để dòng một tầng; đủ chữ ở title + panel. */
-  const chu = ghepChu([...(kt ? ct.slice(0, 1) : ct), tvv, giao, it.coNhap ? t('Có nháp') : null]);
+  const chu = ghepChu([...(kt ? ct.slice(0, 1) : ct), tvv, giao, it.coNhap ? t('Có nháp') : null, !daXong && it.chaKhan ? t('việc chính khẩn') : null]);
   const tenNut = tenViecKl ? tenViec(tenBoEmGoc(it)) : motBs ? motBs.ten : aiChu ?? '';
   const sosChip = motEm && !daXong ? chipMucA(it) : null;
   return (
@@ -596,10 +591,11 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
             {daXong && <span aria-hidden className="text-ok">✓ </span>}<span className={daXong ? 'line-through' : undefined}>{motEm ? it.studentName : tenNut}</span>{con && <MuiXo />}
           </button>
           {sosChip}
+          {!daXong && laKhan(it) && <DauKhan />}
         </span>
         <span className="cvA-ct" title={kt ? ghepChu([...ct, kt]) : chu}>{chu}{kt && <span className="whitespace-nowrap text-faint">{chu ? ' · ' : ''}{kt}</span>}{it.choGvSua && !daXong && <span className="ml-2 inline-flex align-middle"><TheChoGv /></span>}{nguoi && !daXong && <span className="text-faint">{dauGv(chu)}{nguoi}</span>}</span>
         <HanA it={it} daXong={daXong} />
-        {dong.moTrang(it) && it.group !== 'xuat_bc_ph' && !con && !daXong && <MuiDi />}
+        {dong.moTrang(it) && !con && !daXong && <MuiDi />}
       </div>
       {con && mo && (
         <ul id={maDs} className="cvA-sub cvA-con" aria-label={dich(it.tieuDe)}>
@@ -616,7 +612,7 @@ function DongCon({ it, mk, ghiLoai, ...dong }: ChungDong & { it: WorkItem & { co
   const bam = () => dong.onOpen(it);
   const diem = dongDiem(it);
   const nEm = diem?.n || it.emIds?.length || it.count || 0;
-  const ai = it.studentId !== null || !nEm ? dich(it.conTen) : t('{n} em', { n: nEm });
+  const ai = it.studentId !== null || !nEm ? dich(it.conTen) : t('{n} HV', { n: nEm });
   const ct = chiTiet(it, false, diem, ghiLoai, daXong, mk);
   const kt = chuKhongTvv(it);
   const chu = ghepChu([...(kt ? ct.slice(0, 1) : ct), it.coNhap ? t('Có nháp') : null]);
@@ -627,6 +623,7 @@ function DongCon({ it, mk, ghiLoai, ...dong }: ChungDong & { it: WorkItem & { co
         <button type="button" className="cvA-ten" aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); bam(); }}>
           {daXong && <span aria-hidden className="text-ok">✓ </span>}<span className={daXong ? 'line-through' : undefined}>{ai}</span></button>
         {!daXong && chipMucA(it)}
+        {!daXong && it.khan && <DauKhan />}
       </span>
       <span className="cvA-ct" title={kt ? ghepChu([...ct, kt]) : chu}>{chu}{kt && <span className="whitespace-nowrap text-faint">{chu ? ' · ' : ''}{kt}</span>}{nguoi && !daXong && <span className="text-faint">{dauGv(chu)}{nguoi}</span>}</span>
       <HanA it={it} daXong={daXong} />

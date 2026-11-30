@@ -42,7 +42,7 @@ export const EN_SOT_HOP_QL = {
   'Chưa có cập nhật nào.': 'No updates yet.',
   'Case làm căn cứ': 'Supporting cases',
   'Về Case làm căn cứ': 'About supporting cases',
-  'Liên kết này chỉ là CĂN CỨ. Hoàn thành công việc quản lý KHÔNG đóng Case nào, và cũng không tự tạo phương án cho em nào.': 'This link is EVIDENCE only. Completing a management task does NOT close any case, nor create a PA for any student.',
+  'Liên kết này chỉ là CĂN CỨ. Hoàn thành công việc quản lý KHÔNG đóng Case nào, và cũng không tự tạo phương án cho HV nào.': 'This link is EVIDENCE only. Completing a management task does NOT close any case, nor create a PA for any student.',
   'Cần ai hỗ trợ': 'Who can help',
   'Ngày xem lại': 'Review date',
   'Từ hôm nay trở đi': 'Today or later',
@@ -51,6 +51,8 @@ export const EN_SOT_HOP_QL = {
   'Người cần hỗ trợ': 'Person to help',
   'Từ ngày cập nhật trở đi.': 'On or after the update date.',
   'Còn {n} việc con chưa khép lại: {ds}': (b) => `${soNhieu(b.n, 'sub-task', 'sub-tasks')} still open: ${b.ds}`,
+  'Việc chính': 'Main task',
+  'Hoàn thành · còn {n} việc con': (b) => `Done · ${soNhieu(b.n, 'sub-task', 'sub-tasks')} still open`,
   'Tên công việc': 'Task name',
   'Lý do dời hạn': 'Reason for new due date',
   'Sửa công việc': 'Edit task',
@@ -59,7 +61,7 @@ export const EN_SOT_HOP_QL = {
   '2–200 ký tự — hạn cũ vẫn hiện lại ở cột Hạn, không mất.': '2–200 characters — the old due date stays visible in the Due column.',
   'Ví dụ: Chờ duyệt ngân sách nhà cung cấp': 'E.g. Waiting for supplier budget approval',
   'Chưa xác định được tuần — bấm Thử lại.': 'Week not resolved — press Retry.',
-  'Đã giao việc cho {n} em lớp {lop}': (b) => `Task assigned to ${soNhieu(b.n, 'student', 'students')} in ${b.lop}`,
+  'Đã giao việc cho {n} HV lớp {lop}': (b) => `Task assigned to ${soNhieu(b.n, 'student', 'students')} in ${b.lop}`,
   'Đã tạo công việc': 'Task created',
   'Giao việc': 'Assign task',
   'Tạo': 'Create',
@@ -125,7 +127,7 @@ export const EN_SOT_HOP_QL = {
   '{n} loại việc': (b) => soNhieu(b.n, 'task type', 'task types'),
   'Không còn việc nào hệ thống tự nhìn ra được trong phạm vi của bạn.': 'No system-detected tasks left in your scope.',
   'Chưa giao việc nào trong tuần này': 'No tasks assigned this week',
-  'Việc chi nhánh là chuyện giáo trình và vận hành. Việc giao giáo viên gắn với lớp và kỹ năng, và hiện luôn trong hồ sơ từng em.':
+  'Việc chi nhánh là chuyện giáo trình và vận hành. Việc giao giáo viên gắn với lớp và kỹ năng, và hiện luôn trong hồ sơ từng HV.':
     'Branch tasks cover materials and operations. Teacher tasks are tied to a class and skill, and show in each student’s profile.',
 
   /* Chờ duyệt (HopChoDuyet) */

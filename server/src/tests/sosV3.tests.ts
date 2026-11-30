@@ -211,7 +211,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     const q = (sql: string, ...a: unknown[]) => Number(m.prepare(sql).run(...a).lastInsertRowid);
     q(`INSERT INTO branches (code, name, created_at) VALUES ('MB', 'Monbay', ?)`, NOW);
     q(`INSERT INTO users (id, code, full_name, email, title, password_hash, password_salt, status, created_at) VALUES (1,'NV1','Quản trị','u1@x.vn','GV','h','s','active',?)`, NOW);
-    q(`INSERT INTO students (id, student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (1,'PISA1','Em 1','em 1',1,'active',?)`, NOW);
+    q(`INSERT INTO students (id, student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (1,'PISA1','HV 1','HV 1',1,'active',?)`, NOW);
     const caseId = q(`INSERT INTO sos_cases (student_id, topic, category, origin_kind, detected_at, status, created_at) VALUES (1,'reading','reading','teacher_report','2026-09-01','open',?)`, NOW);
     q(`INSERT INTO case_interventions (case_id, kind, description, status, created_at) VALUES (?, 'tutor', 'Học tutor Reading', 'started', ?)`, caseId, NOW);
     return m;
@@ -394,7 +394,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     const a = mkAttempt(st, 1); mkAttempt(st, 2, mt2Week);
     enter(P.admin, a, 'listening', 5); enter(P.admin, a, 'reading', 5); enter(P.admin, a, 'speaking', 5);
     const c = caseOf(st.id, 'listening');
-    nhanXetThu(P.admin, c.id, { primaryCode: domain.issuesForTopic('listening', null)[0].code, urgency: 'attention', moTa: 'Em nghe sót ý ở phần 3 và 4.' });
+    nhanXetThu(P.admin, c.id, { primaryCode: domain.issuesForTopic('listening', null)[0].code, urgency: 'attention', moTa: 'HV nghe sót ý ở phần 3 và 4.' });
     sosA.xacNhanPaQuyChe(P.admin, plansOf(c.id)[0].id, duXacNhan(conn, plansOf(c.id)[0].id, { description: 'Tutor Listening hai buổi mỗi tuần tới MT2.' }));
     assert(plansOf(c.id)[0].followup_due === addDays(mt2Week, 6), `${c.category}: ${plansOf(c.id)[0].followup_due}`);
   });
@@ -469,7 +469,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
   check('PR-T · S09 Case TẠO TAY giữ luật cũ: không có phương án điền sẵn, không preset; hạn có phương án `Bình thường` 5 ngày · `Gấp` 3 ngày tính cả ngày đầu, từ ngày tạo', () => {
     const st = makeStudent('S09');
     const mk = (urgency: string, topic: string, code: string) => cases.reportIssue(P.admin, {
-      studentId: st.id, cycleId: st.cycleId, topic, primaryCode: code, urgency, title: `Case tay ${topic}`, summary: 'Em hay mất tập trung ở phần này của bài, cần theo dõi thêm.' });
+      studentId: st.id, cycleId: st.cycleId, topic, primaryCode: code, urgency, title: `Case tay ${topic}`, summary: 'HV hay mất tập trung ở phần này của bài, cần theo dõi thêm.' });
     const c1 = mk('attention', 'reading', 'student.reading.logic') as any, c2 = mk('urgent', 'listening', 'student.listening.technique') as any;
     for (const c of [c1, c2]) {
       assert(plansOf(c.id).length === 0 && get('SELECT origin_kind FROM sos_cases WHERE id = ?', c.id).origin_kind === 'teacher_report', 'Case tạo tay không được có phương án điền sẵn');
@@ -535,7 +535,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
 
   /** PR-SOS: Xác nhận Case W2 (nguyên nhân) — bước 1 của luồng v4. */
   const W2_CODE = domain.issuesForTopic('writing2', null)[0].code;
-  const xacNhanCaseW2 = (who: any, f: any) => nhanXetThu(who, f.w2.id, { primaryCode: W2_CODE, urgency: 'attention', moTa: 'Em viết lạc đề ở Task 2, lập luận yếu.' });
+  const xacNhanCaseW2 = (who: any, f: any) => nhanXetThu(who, f.w2.id, { primaryCode: W2_CODE, urgency: 'attention', moTa: 'HV viết lạc đề ở Task 2, lập luận yếu.' });
   const MO_TA_PA = 'Tự học · 1 tháng — viết 2 bài Task 2 mỗi tuần, GVBM chữa';
   const ycSvc: any = await import('../duyet/yeuCau.ts');
   /** PR-SOS (S4-5): gửi Không cần theo dõi rồi Quản lý MB duyệt thẻ → Case đóng. Trả chi tiết Case sau duyệt. */
@@ -583,7 +583,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assertThrows(() => xacNhanCaseW2(w1T, f), /phân công/, 'GVBM W1 xác nhận Case W2');
     assertThrows(() => sosAuto.xacNhanPaQuyChe(w1T, f.w2Plan.id, duXacNhan(conn, f.w2Plan.id, { description: MO_TA_PA })), /phân công/, 'GVBM W1 xác nhận PA case W2');
     assertThrows(() => sosAuto.guiKhongTheoDoi(w1T, f.w2.id, { reasonCode: 'single_incident' }), /phân công/, 'GVBM W1 đóng case W2');
-    assertThrows(() => xacNhanCaseW2(P.cpManager, f), /phạm vi|phân công|quyền|chi nhánh khác — Head chi nhánh của em/, 'Head chi nhánh khác');   // AU-2111 B1-09: câu dành cho Head
+    assertThrows(() => xacNhanCaseW2(P.cpManager, f), /phạm vi|phân công|quyền|chi nhánh khác — Head chi nhánh của HV/, 'Head chi nhánh khác');   // AU-2111 B1-09: câu dành cho Head
     assert(get('SELECT confirmed_by FROM case_interventions WHERE id = ?', f.w2Plan.id).confirmed_by === null, 'Bị từ chối thì không đổi gì');
     xacNhanCaseW2(P.mbManager, f);
     sosAuto.xacNhanPaQuyChe(P.mbManager, f.w2Plan.id, duXacNhan(conn, f.w2Plan.id, { description: MO_TA_PA }));
@@ -642,7 +642,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     const gp = g.w2Plan;
     xacNhanCaseW2(w2T, g); sosAuto.xacNhanPaQuyChe(w2T, gp.id, duXacNhan(conn, gp.id, { description: MO_TA_PA }));   // PR-SOS: PA chạy khi xác nhận
     xongPaThu(gp.id);
-    cases.closeCaseOutcome(P.mbManager, g.w2.id, { outcome: 'improved', note: 'Em đã tiến bộ rõ ở Writing Task 2', decision: 'end' });
+    cases.closeCaseOutcome(P.mbManager, g.w2.id, { outcome: 'improved', note: 'HV đã tiến bộ rõ ở Writing Task 2', decision: 'end' });
     const before2 = JSON.stringify(casesOf(g.st.id).map((c) => [c.id, c.status]));
     scoreMt2(g.a); enter(P.admin, g.a, 'reading', 7);
     assert(JSON.stringify(casesOf(g.st.id).map((c) => [c.id, c.status])) === before2, 'Case đã chốt kết quả bị tạo lại khi chấm lại cùng lượt');
@@ -655,7 +655,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     conn.prepare('UPDATE case_signals SET raised_on = ? WHERE case_id = ?').run(addDays(TODAY, -10), sp.id);   // case "ra đời" 10 ngày trước
     enter(P.admin, a, 'writing2', 5); enter(P.admin, a, 'writing1', 7);  // SOS2: cùng loại phương án → đồng bộ lại
     assert(plansOf(sp.id)[0].followup_due === null && plansOf(sp.id)[0].moc_quy_che === 'one_month', `Chưa xác nhận thì chưa có mốc: ${plansOf(sp.id)[0].followup_due}`);
-    nhanXetThu(P.mbManager, sp.id, { primaryCode: domain.issuesForTopic('speaking', null)[0].code, urgency: 'attention', moTa: 'Em nói ngắn, thiếu ý mở rộng.' });
+    nhanXetThu(P.mbManager, sp.id, { primaryCode: domain.issuesForTopic('speaking', null)[0].code, urgency: 'attention', moTa: 'HV nói ngắn, thiếu ý mở rộng.' });
     sosAuto.xacNhanPaQuyChe(P.mbManager, plansOf(sp.id)[0].id, duXacNhan(conn, plansOf(sp.id)[0].id, { description: 'Tự học Speaking 1 tháng, ghi âm mỗi tuần.' }));
     assert(plansOf(sp.id)[0].followup_due === domain.sosPlanEndDate('one_month', { createdOn: TODAY }), `followup_due ${plansOf(sp.id)[0].followup_due}`);
   });
@@ -677,7 +677,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     const f = freshSos('NOTE');
     xacNhanCaseW2(w2T, f); sosAuto.xacNhanPaQuyChe(w2T, f.w2Plan.id, duXacNhan(conn, f.w2Plan.id, { description: MO_TA_PA }));   // PR-SOS: PA chạy khi xác nhận
     xongPaThu(f.w2Plan.id);
-    cases.closeCaseOutcome(P.mbManager, f.w2.id, { outcome: 'improved', note: 'Em đã tiến bộ rõ ở Writing Task 2', decision: 'end' });
+    cases.closeCaseOutcome(P.mbManager, f.w2.id, { outcome: 'improved', note: 'HV đã tiến bộ rõ ở Writing Task 2', decision: 'end' });
     const reviews = () => count("SELECT COUNT(*) n FROM notifications WHERE dedup_key LIKE ?", `case_review:${f.w2.id}:%`);
     enter(P.admin, f.a, 'writing2', 7);                                  // sửa điểm nguồn thành đạt
     assert(reviews() === 0, 'Đã gửi thông báo xem lại cho một case đã đóng');
@@ -702,16 +702,16 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assertThrows(() => sosAuto.guiKhongTheoDoi(w2T, f.w2.id, { reasonCode: 'other', reasonText: '   ' }), /ghi rõ|chữ/i, '`Khác` toàn khoảng trắng');
     assertThrows(() => sosAuto.guiKhongTheoDoi(w2T, f.w2.id, { reasonCode: 'bay-ba' }), /lý do/, 'Mã lạ');
     assert(get('SELECT status FROM sos_cases WHERE id = ?', f.w2.id).status !== 'done', 'Lỗi thì case không đóng');
-    khongTheoDoi(w2T, f.w2.id, { reasonCode: 'other', reasonText: 'Em ốm dài ngày, bài này không phản ánh năng lực' });
-    assert(get('SELECT dismiss_reason_text FROM sos_cases WHERE id = ?', f.w2.id).dismiss_reason_text.includes('Em ốm'), 'Lưu chữ của `Khác`');
+    khongTheoDoi(w2T, f.w2.id, { reasonCode: 'other', reasonText: 'HV ốm dài ngày, bài này không phản ánh năng lực' });
+    assert(get('SELECT dismiss_reason_text FROM sos_cases WHERE id = ?', f.w2.id).dismiss_reason_text.includes('HV ốm'), 'Lưu chữ của `Khác`');
     /* PR-N1 Q23/Q24: PA quy chế CÓ KẾT QUẢ TUẦN là việc thật → không "không cần theo dõi" được nữa (PA quy chế chưa ghi gì thì vẫn đóng được — S05 ở trên). */
-    nhanXetThu(P.mbManager, f.sp.id, { primaryCode: domain.issuesForTopic('speaking', null)[0].code, urgency: 'attention', moTa: 'Em nói ngắn, thiếu ý mở rộng.' });
+    nhanXetThu(P.mbManager, f.sp.id, { primaryCode: domain.issuesForTopic('speaking', null)[0].code, urgency: 'attention', moTa: 'HV nói ngắn, thiếu ý mở rộng.' });
     sosAuto.xacNhanPaQuyChe(P.mbManager, f.spPlan.id, duXacNhan(conn, f.spPlan.id, { description: 'Tự học Speaking 1 tháng, ghi âm mỗi tuần.' }));
-    cases.recordFollowUp(P.mbManager, f.sp.id, { interventionId: f.spPlan.id, outcome: 'partial', note: 'Tuần đầu em đã luyện nói đều hơn' });
+    cases.recordFollowUp(P.mbManager, f.sp.id, { interventionId: f.spPlan.id, outcome: 'partial', note: 'Tuần đầu HV đã luyện nói đều hơn' });
     assertThrows(() => sosAuto.guiKhongTheoDoi(P.mbManager, f.sp.id, { reasonCode: 'single_incident' }), /đã xác nhận|đang chạy|chốt kết quả/, 'Đóng case đã có kết quả tuần');
     /* Case tạo tay không phải case từ SOS. */
     const manual = cases.reportIssue(P.mbManager, { studentId: f.st.id, cycleId: f.st.cycleId, topic: 'reading', primaryCode: 'student.reading.logic',
-      title: 'Case tay để thử', summary: 'Em hay mất tập trung ở phần này của bài, cần theo dõi thêm.' }) as any;
+      title: 'Case tay để thử', summary: 'HV hay mất tập trung ở phần này của bài, cần theo dõi thêm.' }) as any;
     assertThrows(() => sosAuto.guiKhongTheoDoi(P.mbManager, manual.id, { reasonCode: 'single_incident' }), /case tự tạo từ SOS|không phải/, 'Đóng case tạo tay');
   });
 
@@ -774,7 +774,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     khongTheoDoi(P.mbManager, f.sp.id, { reasonCode: 'single_incident' });
     assert(!item(gvcn, f.sp.id) && !item(P.mbManager, f.sp.id), 'Case đã đóng không còn dòng');
     const manual = cases.reportIssue(P.mbManager, { studentId: f.st.id, cycleId: f.st.cycleId, topic: 'reading', primaryCode: 'student.reading.logic',
-      title: 'Case tay cho việc cần làm', summary: 'Em hay mất tập trung ở phần này của bài, cần theo dõi thêm.' }) as any;
+      title: 'Case tay cho việc cần làm', summary: 'HV hay mất tập trung ở phần này của bài, cần theo dõi thêm.' }) as any;
     assert(!mywork(P.mbManager).some((i: any) => i.key === key(manual.id)) && !mywork(P.admin).some((i: any) => i.key === key(manual.id)), 'Case tạo tay không thuộc nhóm này');
   });
 
@@ -792,7 +792,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     khongTheoDoi(P.mbManager, f.sp.id, { reasonCode: 'single_incident' });
     assert(!M().includes(f.sp.id), 'Case đã đóng không thuộc tập');
     const manual = cases.reportIssue(P.mbManager, { studentId: f.st.id, cycleId: f.st.cycleId, topic: 'reading', primaryCode: 'student.reading.logic',
-      title: 'Case tay cho chỉ số', summary: 'Em hay mất tập trung ở phần này của bài, cần theo dõi thêm.' }) as any;
+      title: 'Case tay cho chỉ số', summary: 'HV hay mất tập trung ở phần này của bài, cần theo dõi thêm.' }) as any;
     assert(M().includes(manual.id), 'OV-12d: Case tạo tay chưa có PA thuộc tập (chờ người chốt)');
     assertThrows(() => metricsSvc.metricSet(P.cpManager, 'case-cho-xac-dinh-nguyen-nhan', { branchId: bid }), /phạm vi/, 'Head chi nhánh khác hỏi chi nhánh này');
   });
@@ -829,12 +829,12 @@ export async function runSosV3Tests(t: YThucTestKit) {
   check('PR-T · P02 Mức SOS TĂNG khi nhập thêm điểm → THÊM việc còn thiếu (MT2 SOS3 thêm CX/GĐCN meeting HS); việc đã có — kể cả đã xong — giữ nguyên', () => {
     const f = freshSos('P02');
     const td = rowOf(f.a.id, 'gvcn_meeting');   // BAOPH-0: việc GVCN
-    phoiHop.confirmCoordination(gvcn, td.id, { performedOn: addDays(TODAY, -1), note: 'Đã gặp em sau buổi học' });
+    phoiHop.confirmCoordination(gvcn, td.id, { performedOn: addDays(TODAY, -1), note: 'Đã gặp HV sau buổi học' });
     enter(P.admin, f.a, 'reading', 5);                                   // thêm một kỹ năng trượt → SOS3
     const rows = coordOf(f.a.id).filter((r) => r.status !== 'removed');
     assert(rows.map((r) => r.kind).join() === `${KINDS_SOS2},cx_meeting_student`, `Sau khi lên SOS3: ${rows.map((r) => r.kind)}`);
     const again = rowOf(f.a.id, 'gvcn_meeting');
-    assert(again.id === td.id && again.status === 'done' && again.performed_on === addDays(TODAY, -1) && again.note === 'Đã gặp em sau buổi học', `Việc đã xong bị đổi: ${JSON.stringify(again)}`);
+    assert(again.id === td.id && again.status === 'done' && again.performed_on === addDays(TODAY, -1) && again.note === 'Đã gặp HV sau buổi học', `Việc đã xong bị đổi: ${JSON.stringify(again)}`);
     assert(rowOf(f.a.id, 'cx_meeting_student').status === 'pending' && rowOf(f.a.id, 'cx_meeting_student').preset === 1, 'Việc mới thêm phải pending, điền sẵn');
   });
 
@@ -904,7 +904,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assert(rowOf(boCu.a.id, 'talk_student').status === 'pending' && rowOf(boCu.a.id, 'talk_student').id === idBo, 'SOS1 hồi lại việc bị luật mới bỏ');
   });
 
-  check('PR-T · P04 Người thao tác: GVCN của lớp em đang học và Quản lý trong phạm vi; GVBM CHỈ XEM (không thêm/xác nhận/bỏ); người ngoài lớp không xem được; Quản lý chi nhánh khác không', () => {
+  check('PR-T · P04 Người thao tác: GVCN của lớp HV đang học và Quản lý trong phạm vi; GVBM CHỈ XEM (không thêm/xác nhận/bỏ); người ngoài lớp không xem được; Quản lý chi nhánh khác không', () => {
     const f = freshSos('P04');
     const id = rowOf(f.a.id, 'gvcn_meeting').id;
     for (const [who, name] of [[w1T, 'GVBM W1'], [w2T, 'GVBM W2']] as const) {
@@ -921,7 +921,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     /* BAOPH-0 (N72 ⑤): GVCN thôi bước Trao đổi gia đình (việc TVV) — chặn, nói bước tiếp. */
     assertThrows(() => phoiHop.confirmCoordination(gvcn, rowOf(f.a.id, 'talk_family').id, { performedOn: TODAY, note: 'Đã làm' }), /TVV báo phụ huynh/, 'GVCN xác nhận Trao đổi gia đình');
     phoiHop.addCoordination(gvcn, f.a.id, { kind: 'cx_meeting_student' });
-    phoiHop.confirmCoordination(gvcn, rowOf(f.a.id, 'cx_meeting_student').id, { performedOn: TODAY, note: 'Đã gặp em, thống nhất lịch' });
+    phoiHop.confirmCoordination(gvcn, rowOf(f.a.id, 'cx_meeting_student').id, { performedOn: TODAY, note: 'Đã gặp HV, thống nhất lịch' });
     assert(rowOf(f.a.id, 'gvcn_meeting').status === 'done' && rowOf(f.a.id, 'cx_meeting_student').status === 'done', 'Quản lý và GVCN thao tác được');
     assert((phoiHop.coordinationOfStudent(w1T, f.st.id) as any).canAct === false && (phoiHop.coordinationOfStudent(gvcn, f.st.id) as any).canAct === true, 'Cờ canAct cho giao diện ẩn nút');
   });
@@ -953,7 +953,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assertThrows(() => phoiHop.removeCoordination(gvcn, fam, { reasonCode: 'other' }), /ghi rõ|chữ/i, '`Khác` không chữ');
     assertThrows(() => phoiHop.removeCoordination(gvcn, fam, { reasonCode: 'bay-ba' }), /lý do/, 'Mã lạ');
     phoiHop.addCoordination(gvcn, f.a.id, { kind: 'cx_meeting_student' });   // OV-13n: SOS2 chỉ còn 2 việc điền sẵn — thêm một cho đủ 3
-    phoiHop.confirmCoordination(gvcn, rowOf(f.a.id, 'cx_meeting_student').id, { performedOn: TODAY, note: 'Đã gặp em, thống nhất lịch tự học' });
+    phoiHop.confirmCoordination(gvcn, rowOf(f.a.id, 'cx_meeting_student').id, { performedOn: TODAY, note: 'Đã gặp HV, thống nhất lịch tự học' });
     assert((phoiHop.coordinationOfStudent(gvcn, f.st.id) as any).rows[0].summary.label === '1/3', 'Trước khi bỏ: 1/3');
     phoiHop.removeCoordination(gvcn, fam, { reasonCode: 'handled_otherwise' });
     const r = get('SELECT * FROM sos_coordination_actions WHERE id = ?', fam);
@@ -961,8 +961,8 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assert((phoiHop.coordinationOfStudent(gvcn, f.st.id) as any).rows[0].summary.label === '1/2', 'Lượt tính 1/2 sau khi bỏ một việc');
     assert(count("SELECT COUNT(*) n FROM audit_logs WHERE action = 'sos_coordination.remove' AND entity_id = ?", fam) === 1, 'Bỏ việc phải lưu vết');
     const other = (phoiHop.addCoordination(gvcn, f.a.id, { kind: 'other', customName: 'Nhờ CS nhắc lịch học' }) as any).id;
-    phoiHop.removeCoordination(gvcn, other, { reasonCode: 'other', reasonText: 'Em đã chuyển sang lớp khác' });
-    assert(get('SELECT remove_reason_text FROM sos_coordination_actions WHERE id = ?', other).remove_reason_text === 'Em đã chuyển sang lớp khác', 'Lưu chữ của `Khác`');
+    phoiHop.removeCoordination(gvcn, other, { reasonCode: 'other', reasonText: 'HV đã chuyển sang lớp khác' });
+    assert(get('SELECT remove_reason_text FROM sos_coordination_actions WHERE id = ?', other).remove_reason_text === 'HV đã chuyển sang lớp khác', 'Lưu chữ của `Khác`');
   });
 
   check('PR-T · P07 Xác nhận xong: BẮT BUỘC ngày thực hiện, không cho ngày tương lai; ghi chú và tệp tuỳ chọn; tệp đính kèm được (GVCN/QL), GVBM chỉ xem', () => {
@@ -988,9 +988,9 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assertThrows(() => attachmentsSvc.listAttachments(outsiderT, 'sos_coordination_action', id), /phạm vi/, 'Người ngoài lớp xem tệp');
     assertThrows(() => attachmentsSvc.listAttachments(P.admin, 'sos_coordination_action', 999999), /Không tìm thấy/, 'Việc không tồn tại');
     /* Việc có ghi chú riêng. */
-    phoiHop.confirmCoordination(gvcn, id, { performedOn: TODAY, note: 'Mẹ em hứa nhắc em học thêm', performerName: 'CS Lan' });
+    phoiHop.confirmCoordination(gvcn, id, { performedOn: TODAY, note: 'Mẹ HV hứa nhắc HV học thêm', performerName: 'CS Lan' });
     const g = rowOf(f.a.id, 'gvcn_meeting');
-    assert(g.note === 'Mẹ em hứa nhắc em học thêm' && g.performer_name === 'CS Lan', `Ghi chú/người làm: ${JSON.stringify(g)}`);
+    assert(g.note === 'Mẹ HV hứa nhắc HV học thêm' && g.performer_name === 'CS Lan', `Ghi chú/người làm: ${JSON.stringify(g)}`);
   });
 
   check('PR-T · P08+P10 Phối hợp SOS ĐỘC LẬP với case học thuật (hoàn thành cái này không đóng cái kia, và ngược lại) và KHÔNG có hạn cứng: không cột hạn, không vào việc quá hạn, không vào hiệu quả', () => {
@@ -1196,11 +1196,11 @@ export async function runSosV3Tests(t: YThucTestKit) {
     q(`INSERT INTO classes (id, code, branch_id, kind, status, created_at) VALUES (1, 'MB FT 1', 1, 'FT', 'active', ?)`, NOW);
     const viol = (valid: number, desc: string) => q(
       `INSERT INTO violations (student_id, class_id, category, occurred_on, reported_on, reported_by, description, valid, invalid_reason, invalidated_by, invalidated_at, created_at)
-       VALUES (1, 1, 'homework', '2026-09-01', '2026-09-02', 1, ?, ?, ?, ?, ?, ?)`, desc, valid, valid ? null : 'Em đã nộp, tôi bỏ sót', valid ? null : 1, valid ? null : NOW, NOW);
+       VALUES (1, 1, 'homework', '2026-09-01', '2026-09-02', 1, ?, ?, ?, ?, ?, ?)`, desc, valid, valid ? null : 'HV đã nộp, tôi bỏ sót', valid ? null : 1, valid ? null : NOW, NOW);
     const good = viol(1, 'Vi phạm còn hiệu lực giữ lại'), bad = viol(0, 'Vi phạm đã đánh dấu không chính xác');
     const measure = q(`INSERT INTO discipline_measures (student_id, class_id, kind, status, performed_on, violation_count_at_confirm, created_at, created_by) VALUES (1,1,'family_report','done','2026-09-05',2,?,1)`, NOW);
     for (const v of [good, bad]) q('INSERT INTO measure_violations (measure_id, violation_id, added_at) VALUES (?,?,?)', measure, v, NOW);
-    q(`INSERT INTO violation_history (violation_id, field, old_value, new_value, reason, actor_user_id, created_at) VALUES (?, 'valid', '1', '0', 'Em đã nộp, tôi bỏ sót', 1, ?)`, bad, NOW);
+    q(`INSERT INTO violation_history (violation_id, field, old_value, new_value, reason, actor_user_id, created_at) VALUES (?, 'valid', '1', '0', 'HV đã nộp, tôi bỏ sót', 1, ?)`, bad, NOW);
     q(`INSERT INTO attachments (owner_type, owner_id, kind, url, display_name, uploaded_by, created_at) VALUES ('violation', ?, 'link', 'https://x.example', 'Bằng chứng cũ', 1, ?)`, bad, NOW);
     const applied: string[] = [];
     migrateMod.migrateDeleteInvalidViolations(m, applied);
@@ -1209,7 +1209,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assert(n('SELECT COUNT(*) n FROM measure_violations WHERE violation_id = ?', bad) === 0 && n('SELECT COUNT(*) n FROM measure_violations WHERE measure_id = ?', measure) === 1, 'Dòng nối bị gỡ, biện pháp còn với 1 vi phạm');
     assert(n('SELECT COUNT(*) n FROM violation_history WHERE violation_id = ?', bad) === 0 && n("SELECT COUNT(*) n FROM attachments WHERE owner_type = 'violation'") === 0, 'Lịch sử và tệp đi theo');
     const audit = m.prepare("SELECT * FROM audit_logs WHERE action = 'violation.delete'").all() as any[];
-    assert(audit.length === 1 && audit[0].entity_id === bad && JSON.parse(audit[0].before_json).description.includes('không chính xác') && JSON.parse(audit[0].before_json).legacyInvalidReason === 'Em đã nộp, tôi bỏ sót', `Audit: ${JSON.stringify(audit)}`);
+    assert(audit.length === 1 && audit[0].entity_id === bad && JSON.parse(audit[0].before_json).description.includes('không chính xác') && JSON.parse(audit[0].before_json).legacyInvalidReason === 'HV đã nộp, tôi bỏ sót', `Audit: ${JSON.stringify(audit)}`);
     assert(applied.length === 1 && /1 vi phạm/.test(applied[0]), `Báo cáo nâng cấp: ${applied.join(' | ')}`);
     const again: string[] = [];
     migrateMod.migrateDeleteInvalidViolations(m, again);
@@ -1235,12 +1235,12 @@ export async function runSosV3Tests(t: YThucTestKit) {
   const hViol = recordV(w1T, hf.st.id, { description: 'Vi phạm để thử xoá qua đường HTTP' });
   const h = {
     noAuth: await call(null, 'GET', `/students/${hf.st.id}/phoi-hop-sos`),
-    confirmOther: await call(w1T, 'POST', `/cases/${hf.w2.id}/xac-nhan`, { primaryCode: W2_CODE, urgency: 'attention', moTa: 'Em viết lạc đề ở Task 2, lập luận yếu.' }),
+    confirmOther: await call(w1T, 'POST', `/cases/${hf.w2.id}/xac-nhan`, { primaryCode: W2_CODE, urgency: 'attention', moTa: 'HV viết lạc đề ở Task 2, lập luận yếu.' }),
     confirmCu: await call(w2T, 'POST', `/interventions/${hf.w2Plan.id}/confirm`, { description: 'Tự học · 1 tháng — viết 2 bài Task 2 mỗi tuần' }),
     replaceCu: await call(w2T, 'POST', `/interventions/${hf.w2Plan.id}/replace`, { kind: 'tutor', description: 'Tutor kèm Writing Task 2 hai buổi mỗi tuần', performerSelf: true }),
     /* OV-12c: Case MT không còn Xác nhận Case (400) — nguyên nhân = nhận xét + nhóm ghi vào ô (Ghi nhận xét, đường ghi điểm). */
-    xacNhanCaseMt: await call(w2T, 'POST', `/cases/${hf.w2.id}/xac-nhan`, { primaryCode: W2_CODE, urgency: 'attention', moTa: 'Em viết lạc đề ở Task 2, lập luận yếu.' }),
-    xacNhanCase: await call(w2T, 'PUT', `/attempts/${hf.a.id}/scores/writing2`, { nhanXet: 'Em viết lạc đề ở Task 2, lập luận yếu.', nhomNguyenNhan: [W2_CODE] }),
+    xacNhanCaseMt: await call(w2T, 'POST', `/cases/${hf.w2.id}/xac-nhan`, { primaryCode: W2_CODE, urgency: 'attention', moTa: 'HV viết lạc đề ở Task 2, lập luận yếu.' }),
+    xacNhanCase: await call(w2T, 'PUT', `/attempts/${hf.a.id}/scores/writing2`, { nhanXet: 'HV viết lạc đề ở Task 2, lập luận yếu.', nhomNguyenNhan: [W2_CODE] }),
     xacNhanPa: await call(w2T, 'POST', `/interventions/${hf.w2Plan.id}/xac-nhan-pa`, { description: MO_TA_PA }),
     dismissBad: await call(P.mbManager, 'POST', `/cases/${hf.sp.id}/dismiss`, { reasonCode: 'bay-ba' }),
     dismissOk: await call(P.mbManager, 'POST', `/cases/${hf.sp.id}/dismiss`, { reasonCode: 'single_incident' }),
@@ -1323,7 +1323,7 @@ export async function runSosV3DemoTests(t: YThucTestKit) {
     const coord0 = (sid: number) => rows0('SELECT x.*, a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.student_id = ? ORDER BY x.id', sid);
     const cases0 = (sid: number) => rows0('SELECT * FROM sos_cases WHERE student_id = ? ORDER BY id', sid);
 
-  check('PR-T · T8 DEMO Khôi: MT2 SOS2 (W2 + Speaking) → hai case từ SOS; Speaking đã có nguyên nhân (PA quy chế tự chạy), W2 còn CHỜ xác định nguyên nhân; Phối hợp 1/2 xong (OV-13n: SOS2 không có trao đổi với HV); cùng em có vi phạm Ý thức', () => {
+  check('PR-T · T8 DEMO Khôi: MT2 SOS2 (W2 + Speaking) → hai case từ SOS; Speaking đã có nguyên nhân (PA quy chế tự chạy), W2 còn CHỜ xác định nguyên nhân; Phối hợp 1/2 xong (OV-13n: SOS2 không có trao đổi với HV); cùng HV có vi phạm Ý thức', () => {
       const sid = demoStudent(KHOI);
       const cs = cases0(sid);
       assert(cs.map((c) => c.category).sort().join() === 'speaking,writing2' && cs.every((c) => c.origin_kind === 'mock' && sosState.sosCaseState(c.id).fromSos), 'Hai case tự tạo từ SOS');
@@ -1333,7 +1333,7 @@ export async function runSosV3DemoTests(t: YThucTestKit) {
       assert(sosState.sosCaseState(w2.id).choNhanXet && sosState.sosCaseState(w2.id).dueOn, 'W2 còn chờ ghi nhận xét (nguyên nhân), có hạn');
       const co = coord0(sid);
       assert(co.length === 2 && co.every((r) => r.attempt_no === 2) && co.filter((r) => r.status === 'done').length === 1 && co.filter((r) => r.status === 'pending').length === 1, `Phối hợp: ${co.map((r) => r.kind + ':' + r.status)}`);
-      assert(rows0('SELECT COUNT(*) n FROM violations WHERE student_id = ?', sid)[0].n >= 2, 'Cùng em có vi phạm Ý thức');
+      assert(rows0('SELECT COUNT(*) n FROM violations WHERE student_id = ?', sid)[0].n >= 2, 'Cùng HV có vi phạm Ý thức');
     });
 
   check('PR-T · T8 DEMO Lan: MT1 SOS3 → ba case (Tutor · đến MT2); case Speaking đã đóng `Không cần theo dõi · Tình huống đơn lẻ`; Phối hợp SOS3 (gia đình + GVCN meeting, OV-13n) xong 1/2', () => {

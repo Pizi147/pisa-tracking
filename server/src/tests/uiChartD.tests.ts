@@ -22,7 +22,7 @@ export async function runUiChartDTests(t: YThucTestKit) {
   const dong = one(`SELECT a.id AS attempt_id, a.student_id, c.id AS cycle_id FROM assessment_attempts a JOIN learning_cycles c ON c.id = a.cycle_id
      JOIN assessment_scores s ON s.attempt_id = a.id AND s.skill = 'writing1' AND s.band IS NOT NULL
     WHERE c.route IS NOT NULL AND c.status = 'active' AND a.status != 'cancelled' ORDER BY a.id LIMIT 1`);
-  assert(dong, 'demo phải có em FT có điểm W1');
+  assert(dong, 'demo phải có HV FT có điểm W1');
 
   check('mỗi lượt FT có diemKn (W1 / W2 tách) + nhanXet theo kỹ năng', () => thu(() => {
     conn.prepare(`UPDATE assessment_scores SET comment = 'Mở bài rõ quan điểm' WHERE attempt_id = ? AND skill = 'writing1'`).run(dong.attempt_id);
@@ -35,7 +35,7 @@ export async function runUiChartDTests(t: YThucTestKit) {
 
   check('Speaking không có nhận xét người chấm → lấy nhận xét GV phụ trách', () => thu(() => {
     const s = one(`SELECT attempt_id FROM assessment_scores s JOIN assessment_attempts a ON a.id = s.attempt_id WHERE a.student_id = ? AND s.skill = 'speaking' AND s.band IS NOT NULL LIMIT 1`, dong.student_id);
-    assert(s, 'em phải có điểm Speaking');
+    assert(s, 'HV phải có điểm Speaking');
     conn.prepare(`UPDATE assessment_scores SET comment = NULL, nhan_xet_phu_trach = 'Nói trôi hơn' WHERE attempt_id = ? AND skill = 'speaking'`).run(s.attempt_id);
     const a = profile.studentProfile(P.admin, dong.student_id, dong.cycle_id).attempts.find((x: any) => x.id === s.attempt_id);
     assert(a.nhanXet?.speaking === 'Nói trôi hơn', `nhanXet.speaking = ${a.nhanXet?.speaking}`);
@@ -64,7 +64,7 @@ export async function runUiChartDTests(t: YThucTestKit) {
 
   check('lượt lớp thường có nguongDat (ngưỡng đạt của lớp)', () => thu(() => {
     const r = one(`SELECT a.student_id, a.cycle_id FROM assessment_attempts a JOIN learning_cycles c ON c.id = a.cycle_id WHERE c.route IS NULL AND c.status = 'active' AND a.status != 'cancelled' LIMIT 1`);
-    assert(r, 'demo phải có em lớp thường có lượt');
+    assert(r, 'demo phải có HV lớp thường có lượt');
     const a = profile.studentProfile(P.admin, r.student_id, r.cycle_id).attempts.find((x: any) => x.mode === 'ratio');
     assert(a && typeof a.nguongDat === 'number' && a.nguongDat > 0 && a.nguongDat <= 1, `nguongDat = ${a?.nguongDat}`);
   }));

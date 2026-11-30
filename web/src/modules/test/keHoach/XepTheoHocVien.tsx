@@ -88,7 +88,7 @@ export function XepTheoHocVien({ lopDs, lopMoSan, tabs, onClose, onDone }: {
   const taiBang = (ids: number[]) => {
     for (const sid of ids) {
       const h = hangs.find((x) => x.studentId === sid);
-      if (!h?.cycleId) { setBang((m) => new Map(m).set(sid, { loi: tChu('Em chưa có lộ trình đang chạy.') })); continue; }
+      if (!h?.cycleId) { setBang((m) => new Map(m).set(sid, { loi: tChu('HV chưa có lộ trình đang chạy.') })); continue; }
       api.get<BangLich>(`/cycles/${h.cycleId}/suggested-mocks`)
         .then((b) => setBang((m) => new Map(m).set(sid, b)))
         .catch((e) => setBang((m) => new Map(m).set(sid, { loi: e.message ?? tChu('Không tải được lịch MT.') })));
@@ -274,7 +274,7 @@ export function XepTheoHocVien({ lopDs, lopMoSan, tabs, onClose, onDone }: {
       setTaiLai((n) => n + 1);
       onDone();
       const soLoi = Object.keys(loi).length;
-      baoXepCoHoanTac(toast, dao, ok ? 'ok' : 'error', ok ? tChu('Đã lưu lịch {n} em.', { n: ok }) + (soLoi ? ' ' + tChu('{n} em còn lỗi.', { n: soLoi }) : '') : tChu('{n} em chưa lưu được — xem câu lỗi dưới tên em.', { n: soLoi }),
+      baoXepCoHoanTac(toast, dao, ok ? 'ok' : 'error', ok ? tChu('Đã lưu lịch {n} HV.', { n: ok }) + (soLoi ? ' ' + tChu('{n} HV còn lỗi.', { n: soLoi }) : '') : tChu('{n} HV chưa lưu được — xem câu lỗi dưới tên HV.', { n: soLoi }),
         () => { setDaLuu(new Set()); taiBang(emCoDoi); setTaiLai((n) => n + 1); onDone(); });
     } finally { setBusy(false); }
   };
@@ -284,18 +284,18 @@ export function XepTheoHocVien({ lopDs, lopMoSan, tabs, onClose, onDone }: {
   const nutLuu = (
     <button type="button" className={`btn btn-primary min-h-[44px] sm:min-h-0 ${chiTiet ? '' : 'max-sm:hidden'}`} onClick={() => void luu()}
       disabled={busy || !emCoDoi.length}>
-      {busy ? tChu('Đang lưu…') : tChu('Lưu {n} em · {m} thay đổi', { n: emCoDoi.length, m: soThayDoi })}
+      {busy ? tChu('Đang lưu…') : tChu('Lưu {n} HV · {m} thay đổi', { n: emCoDoi.length, m: soThayDoi })}
     </button>
   );
   const nutXep = !chiTiet && (
-    <button type="button" className="btn btn-primary min-h-[44px] sm:hidden" disabled={!chon.length} onClick={() => setChiTiet(true)}>{tChu('Xếp {n} em ›', { n: chon.length })}</button>
+    <button type="button" className="btn btn-primary min-h-[44px] sm:hidden" disabled={!chon.length} onClick={() => setChiTiet(true)}>{tChu('Xếp {n} HV ›', { n: chon.length })}</button>
   );
 
   return (
     <KhungPanel tieuDe={tChu('Xếp lịch Mock Test')} rong="toan" onDong={onClose} tabs={tabs}
       chan={{
         huy: soThayDoi ? { nhan: tChu('Huỷ thay đổi'), onClick: huyNhap } : { nhan: tChu('Đóng'), onClick: onClose }, daSua: soThayDoi > 0,
-        phu: soLoiKiem ? <span className="text-xs text-bad">{tChu('{n} em còn lỗi', { n: soLoiKiem })}</span> : undefined,
+        phu: soLoiKiem ? <span className="text-xs text-bad">{tChu('{n} HV còn lỗi', { n: soLoiKiem })}</span> : undefined,
         chinh: <>{nutXep}{nutLuu}</>, conThieu: lf.conThieu(loiO),
       }}>
       <div className="grid gap-4 pt-3 sm:grid-cols-[300px_minmax(0,1fr)]">
@@ -314,7 +314,7 @@ export function XepTheoHocVien({ lopDs, lopMoSan, tabs, onClose, onDone }: {
             {lopFT.some((l) => !lopChon.includes(l.id)) && (
               <ChonLop className="w-44 max-sm:w-full" ariaLabel={tChu('Thêm lớp')} value={null} placeholder={lopChon.length ? tChu('+ lớp') : tChu('Gõ tên lớp…')}
                 onChange={(id) => { if (id) setLopChon((s) => [...s, id]); }}
-                ds={lopFT.filter((l) => !lopChon.includes(l.id)).map((l) => ({ id: l.id, ma: l.code, phu: tChu('{n} em', { n: l.soHv }) }))} />
+                ds={lopFT.filter((l) => !lopChon.includes(l.id)).map((l) => ({ id: l.id, ma: l.code, phu: tChu('{n} HV', { n: l.soHv }) }))} />
             )}
           </div>
           {!lopChon.length ? (
@@ -342,7 +342,7 @@ export function XepTheoHocVien({ lopDs, lopMoSan, tabs, onClose, onDone }: {
                     return (
                       <li key={h.studentId}>
                         <label className={`flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-2 ${da ? 'border-doing-line bg-doing-bg' : ''} ${het ? 'cursor-not-allowed opacity-60' : ''}`}
-                          style={da ? undefined : { borderColor: 'var(--line)' }} title={het ? tChu('Chọn tối đa {n} em một lần.', { n: TOI_DA_EM }) : undefined}>
+                          style={da ? undefined : { borderColor: 'var(--line)' }} title={het ? tChu('Chọn tối đa {n} HV một lần.', { n: TOI_DA_EM }) : undefined}>
                           <input type="checkbox" className="mt-0.5 h-4 w-4 flex-none accent-sky-400 max-sm:h-5 max-sm:w-5" checked={da} disabled={het}
                             onChange={(e) => doiChon(h.studentId, e.target.checked)} aria-label={tChu('Chọn {ten}', { ten: h.ten })} />
                           <span className="min-w-0 flex-1">
@@ -361,10 +361,10 @@ export function XepTheoHocVien({ lopDs, lopMoSan, tabs, onClose, onDone }: {
                       </li>
                     );
                   })}
-                  {!hienThi.length && <li className="px-1 py-2 text-xs text-slate-500">{tChu('Không có em.')}</li>}
+                  {!hienThi.length && <li className="px-1 py-2 text-xs text-slate-500">{tChu('Không có HV.')}</li>}
                 </ul>
               )}
-              <p className="m-0 text-xs text-slate-500">{tChu('Chọn tối đa {n} em một lần.', { n: TOI_DA_EM })}</p>
+              <p className="m-0 text-xs text-slate-500">{tChu('Chọn tối đa {n} HV một lần.', { n: TOI_DA_EM })}</p>
             </>
           )}
         </aside>
@@ -458,7 +458,7 @@ function BangEm({ sid, ds, homNay, kiem, lf, loiO, onTuan, onBo }: {
   return (
     <>
       <div className="overflow-x-auto max-sm:hidden">
-        <table className="w-full min-w-[860px] border-separate border-spacing-0 text-xs" aria-label={tChu('Lịch MT của em')}>
+        <table className="w-full min-w-[860px] border-separate border-spacing-0 text-xs" aria-label={tChu('Lịch MT của HV')}>
           <thead>
             <tr className="text-left text-xs  text-slate-500">
               {[tChu('Lượt'), tChu('Tuần chung'), ...KY.map((k) => tenMonNgan(null, k)), tChu('Sẽ đổi'), ''].map((c, i) => (

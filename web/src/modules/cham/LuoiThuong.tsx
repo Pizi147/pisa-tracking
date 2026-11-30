@@ -18,7 +18,7 @@ import { OTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
 import { lyDoHuy, nhanKetQuaLuoi, type DinhNghiaCot } from '@shared/domain/index.ts';
 import { ChipDaHuy } from '../../ui/Nhan.tsx';
 import { useTrangThaiLuuO } from '../../ui/SaveState.tsx';
-import { ODiemThuong, laTuChoi, type SaveOpts } from '../fasttrack/ScoreEntry.tsx';
+import { HangLuoiCtx, ODiemThuong, laGiuDiem, laTuChoi, thamSoHang, type SaveOpts } from '../fasttrack/ScoreEntry.tsx';
 import { caseStatusLabel } from '../../lib/format.ts';
 import {
   CHU_THAO_TAC, CHUONG_TRINH_KHONG_CHIA_MON, HOAN_TAC_VANG_MS, PERMISSIONS, duongDotTest, duongHoSoHocVien, nhanBai, nhanGoiY, ketQuaThuong, ngay, tenMon, tenMonNgan, thaoTacKyNang, trangThaiTT, tuanDaQua, tuanLich,
@@ -180,7 +180,8 @@ export function OHuyGo({ ly, children }: { ly: string | null; children: ReactNod
  * Lưu một ô của lưới lớp thường cho MỘT dòng — cùng dáng `useSaveScore` của FT: trạng thái lưu riêng TỪNG Ô,
  * chặn gửi lặp cùng một ô, lỗi thì giữ bản nháp. `nem` = ném lỗi cho hộp lý do hiện câu lỗi tại ô.
  */
-export function useLuuThuong(attemptId: number, onReload: () => void, ct: string | null = null, tenHv?: string) {
+export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => void, ct: string | null = null, tenHv?: string) {
+  const hangLuoi = useContext(HangLuoiCtx);   // TOC-PUT #7: lưới đang mở — máy chủ trả hàng vừa lưu, thay tại chỗ
   const tenO = (k: string) => tenMon(ct, k);
   const toast = useToast();
   /* Trạng thái lưu THEO TỪNG Ô (PR-UX1): một ô hỏng không bị ô lưu sau che thành "Đã lưu". */
@@ -192,14 +193,14 @@ export function useLuuThuong(attemptId: number, onReload: () => void, ct: string
     inflight.current.add(skill);
     tt.batDau(skill);
     try {
-      const r = await api.put<any>(`/regular/attempts/${attemptId}/scores/${skill}`, body);
+      const r = await api.put<any>(`/regular/attempts/${attemptId}/scores/${skill}${thamSoHang(hangLuoi)}`, body);
       /* Không `invalidate('/cham')`: Lịch Test tự tải lại dải số GỘP 1,5 s sau lần lưu cuối (PR-UX1 Q14) qua `onReload` —
          tải lại mỗi ô làm nặng Turso. Lưới (`/classes/:id/cham`) vẫn tải lại qua `/classes`. */
       /* W1: điểm thường → gộp vô hiệu 1,5 s; "-" (vắng, đổi lịch) → ngay. PR-S6F-a: badge /my-work vẫn tải lại sau khi nhập điểm. */
       const ds = ['/regular', '/classes', '/attempts', '/students', '/tong-quan', '/my-work'];
       if ('noShow' in body) ds.forEach(invalidate); else invalidateGop(...ds);
       tt.thanhCong(skill);
-      onReload();
+      onReload(!!(r?.hang && hangLuoi?.thay(r.hang)));   // TOC-PUT #7: SAU vô hiệu gộp — đã thay hàng thì nơi gọi khỏi tải lại lưới
       /* NHAP-DIEM-b: xoá một điểm đã có (ô trống + Lưu) — điểm được cất; Hoàn tác 10 s = Khôi phục (điểm, người nhập, ngày nhập đầu về đủ). */
       if (opts.xoaDiem) {
         toast.push('ok', t('Đã xoá {mon}{ai}', { mon: tenMonNgan(ct, skill), ai: tenHv ? ` · ${tenHv}` : '' }), {
@@ -209,6 +210,8 @@ export function useLuuThuong(attemptId: number, onReload: () => void, ct: string
       }
       return r ?? {};
     } catch (e: any) {
+      /* Chấm trùng: "Giữ điểm" — không lỗi, bỏ bản nháp, tải lại để ô hiện điểm người kia vừa nhập. */
+      if (laGiuDiem(e)) { tt.bo(skill); onReload(); if (opts.nem) throw e; return { giuDiem: true }; }
       /* Hộp lý do đang mở: câu lỗi hiện trong hộp, ô không bật "Lưu lại". */
       if (opts.nem) { tt.bo(skill); throw e; }
       /*
@@ -228,8 +231,8 @@ export function useLuuThuong(attemptId: number, onReload: () => void, ct: string
     }
   };
 
-  const luu = async (skill: string, p: { score: number | null; total: number | null; lyDo?: string }, opts?: SaveOpts) =>
-    (await gui(skill, p.lyDo ? { score: p.score, total: p.total, lyDo: p.lyDo } : { score: p.score, total: p.total }, opts)) !== null;
+  const luu = async (skill: string, p: { score: number | null; total: number | null; lyDo?: string; diemLucMo?: (number | null)[] }, opts?: SaveOpts) =>
+    (await gui(skill, p, opts)) !== null;   // trường trống (lyDo, diemLucMo) JSON tự bỏ
 
   /* Dấu "-" gửi RIÊNG (máy chủ không nhận kèm điểm/tổng): ghi dấu là dời môn sang tuần sau, gỡ dấu là trả về tuần cũ. */
   const dau = async (skill: string, bat: boolean, hoanTac?: () => void) => {
@@ -426,7 +429,7 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
     <div className={`luoi-thuong${gon ? ' luoi-thuong-gon' : ''}`}>
       <Bang ten={t('Bảng điểm {x}', { x: data.class.code })} cot={cotDs} hang={hangLuoi} khoa={(r) => r.attemptId} deu the375={false} khung={false} dinh congCu={congCu}
         hangRieng={(r) => {
-          if (r === TACH) return <DongTach soCot={cotDs.length} nhan={t('Đã có điểm · {n} em', { n: dsXong.length })} mo={moXong} onDoi={() => setMoXong((x) => !x)} />;
+          if (r === TACH) return <DongTach soCot={cotDs.length} nhan={t('Đã có điểm · {n} HV', { n: dsXong.length })} mo={moXong} onDoi={() => setMoXong((x) => !x)} />;
           const ri = data.rows.indexOf(r);
           return (
             <DongThuong
@@ -716,7 +719,7 @@ export function KetQua({ row, sheet, anCase = false, anTyLe = false, motDong = f
   const phu: { chu: string; tone: string; title: string; xuong?: boolean } | null = doiDau
     ? {
       chu: t('{x} dời sang {x2}', { x: doiDau[1].map(ngan).join(', '), x2: doiDau[0] }), tone: 'text-slate-400',
-      title: t('{x}: em không làm bài, môn đã dời sang {x2}.', { x: doiDau[1].map(du).join(', '), x2: doiDau[0] }),
+      title: t('{x}: HV không làm bài, môn đã dời sang {x2}.', { x: doiDau[1].map(du).join(', '), x2: doiDau[0] }),
     }
     : kdt.length ? { chu: t('{x} vắng', { x: kdt.map(ngan).join(', ') }), tone: 'text-slate-400', title: t('{x}: Vắng.', { x: kdt.map(du).join(', ') }) }
     : daHuy.length ? { chu: t('{x} đã huỷ', { x: daHuy.map(ngan).join(', ') }), tone: 'text-slate-400', title: t('{x}: đã huỷ (vắng).', { x: daHuy.map(du).join(', ') }) }

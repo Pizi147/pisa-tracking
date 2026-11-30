@@ -53,16 +53,16 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
 
   // ==================================================================== Task 1 — lưu trữ tự động (§2) + migrate
 
-  console.log('\nPR-XOA (1) · Học viên thôi học tự vào Lưu trữ; migrate users.deleted_at + đưa em đã thôi học vào Lưu trữ (một lần)');
+  console.log('\nPR-XOA (1) · Học viên thôi học tự vào Lưu trữ; migrate users.deleted_at + đưa HV đã thôi học vào Lưu trữ (một lần)');
 
-  check('PR-XOA L1 · setStudentStatus(finished, ngày) → archived_at = ngày đó, em có ở khu Lưu trữ', () => {
+  check('PR-XOA L1 · setStudentStatus(finished, ngày) → archived_at = ngày đó, HV có ở khu Lưu trữ', () => {
     const sid = taoHV(taoLop(3));
     const ngay = addDays(TODAY, -2);
     studentsSvc.setStudentStatus(P.mbManager, sid, 'finished', ngay, 'Nghỉ hẳn');
     const s = hv(sid);
     assert(s.status === 'finished' && s.finished_at === ngay && s.archived_at === ngay, JSON.stringify(s));
     assert(luuTruSvc.danhSachLuuTru(P.mbManager, {}).hocVien.some((h) => h.id === sid && h.archivedAt === ngay),
-      'Em vừa thôi học phải có ở khu Lưu trữ');
+      'HV vừa thôi học phải có ở khu Lưu trữ');
     const audit = conn.prepare(`SELECT after_json FROM audit_logs WHERE action = 'student.status' AND entity_id = ? ORDER BY id DESC LIMIT 1`)
       .get(sid) as any;
     assert(JSON.parse(audit.after_json).archivedAt === ngay, `audit student.status thiếu archivedAt: ${audit.after_json}`);
@@ -76,7 +76,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     assert(hv(sid).archived_at === null, 'Quay lại học ra khỏi Lưu trữ');
   });
 
-  check('PR-XOA L3 · Chuyển tiếp lớp › Dừng học hẳn → em thôi học và đã ở Lưu trữ', () => {
+  check('PR-XOA L3 · Chuyển tiếp lớp › Dừng học hẳn → HV thôi học và đã ở Lưu trữ', () => {
     const cls = taoLop(9);
     const sid = taoHV(cls);
     const r = transitionSvc.applyTransition(P.mbManager, {
@@ -104,7 +104,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
   const archivedOf = (m: any) => Object.fromEntries((m.prepare('SELECT student_code, archived_at FROM students ORDER BY id').all() as any[])
     .map((r) => [r.student_code, r.archived_at]));
 
-  check('PR-XOA L4 · migrateXoaDuLieu trên DB cũ: thêm users.deleted_at, 2 em đã thôi học vào Lưu trữ, em đang học giữ nguyên', () => {
+  check('PR-XOA L4 · migrateXoaDuLieu trên DB cũ: thêm users.deleted_at, 2 HV đã thôi học vào Lưu trữ, HV đang học giữ nguyên', () => {
     const m = dbCu();
     const applied: string[] = [];
     migrateMod.migrateXoaDuLieu(m, applied);
@@ -115,17 +115,17 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     assert(applied.length === 1 && /PR-XOA/.test(applied[0]) && /2 học viên/.test(applied[0]), applied.join(' | '));
   });
 
-  check('PR-XOA L5 · chạy lại migrate sau khi Bỏ lưu trữ một em → em đó VẪN không lưu trữ, không báo gì', () => {
+  check('PR-XOA L5 · chạy lại migrate sau khi Bỏ lưu trữ một HV → HV đó VẪN không lưu trữ, không báo gì', () => {
     const m = dbCu();
     migrateMod.migrateXoaDuLieu(m, []);
     m.prepare(`UPDATE students SET archived_at = NULL WHERE student_code = 'PISA-C1'`).run();   // như unarchiveStudent
     const applied: string[] = [];
     migrateMod.migrateXoaDuLieu(m, applied);
-    assert(archivedOf(m)['PISA-C1'] === null, 'Em đã Bỏ lưu trữ bị lưu trữ lại');
+    assert(archivedOf(m)['PISA-C1'] === null, 'HV đã Bỏ lưu trữ bị lưu trữ lại');
     assert(applied.length === 0, `Lần hai không được báo gì: ${applied.join(' | ')}`);
   });
 
-  check('PR-XOA L6 · DB mới (schema.sql + seed): có users.deleted_at; không em nào của bộ demo thôi học mà chưa lưu trữ', () => {
+  check('PR-XOA L6 · DB mới (schema.sql + seed): có users.deleted_at; không HV nào của bộ demo thôi học mà chưa lưu trữ', () => {
     const cols = (conn.prepare('PRAGMA table_info(users)').all() as any[]).map((c) => c.name);
     assert(cols.includes('deleted_at'), 'schema.sql thiếu users.deleted_at');
     /* PR-TK (TK-L): em FT đã Kết thúc học mà lộ trình còn "Chờ kết quả thi thật" thì CHƯA lưu trữ — tự vào Lưu trữ khi GVCN nhập kết quả / "Không thi". */
@@ -133,12 +133,12 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
         AND NOT EXISTS (SELECT 1 FROM learning_cycles c WHERE c.student_id = s.id AND c.route IS NOT NULL AND c.thi_that_khong_thi = 0
                           AND (c.thi_that_l IS NULL OR c.thi_that_r IS NULL OR c.thi_that_w IS NULL OR c.thi_that_s IS NULL))`)
       .all(seedMax.students ?? 0) as any[];
-    assert(sot.length === 0, `Em demo thôi học chưa lưu trữ: ${sot.map((r) => r.student_code).join(', ')}`);
+    assert(sot.length === 0, `HV demo thôi học chưa lưu trữ: ${sot.map((r) => r.student_code).join(', ')}`);
     assert((conn.prepare(`SELECT COUNT(*) n FROM students WHERE status = 'finished' AND id <= ?`).get(seedMax.students ?? 0) as any).n > 0,
-      'Tiền đề: bộ demo phải có em thôi học');
+      'Tiền đề: bộ demo phải có HV thôi học');
   });
 
-  check('PR-XOA L7 · Hồ sơ em vừa Kết thúc học: chỉ xem, ⋮ chỉ còn Học lại + Bỏ lưu trữ (QL; Học lại: PR-LUI-b)', () => {
+  check('PR-XOA L7 · Hồ sơ HV vừa Kết thúc học: chỉ xem, ⋮ chỉ còn Học lại + Bỏ lưu trữ (QL; Học lại: PR-LUI-b)', () => {
     const sid = taoHV(taoLop(3));
     studentsSvc.setStudentStatus(P.mbManager, sid, 'finished', TODAY, 'Nghỉ hẳn');
     const l = loTrinhTiepSvc.lopHocCua(P.mbManager, sid, null);
@@ -148,7 +148,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
 
   // ==================================================================== Task 2 — xoá học viên + phép kiểm "không sót"
 
-  console.log('\nPR-XOA (2) · Máy chủ: xoá học viên — mọi dòng gắn em trong MỘT giao dịch; phép kiểm "không sót" dựng từ PRAGMA foreign_key_list');
+  console.log('\nPR-XOA (2) · Máy chủ: xoá học viên — mọi dòng gắn HV trong MỘT giao dịch; phép kiểm "không sót" dựng từ PRAGMA foreign_key_list');
 
   const xoaHV = await import('../students/xoaHocVien.ts');
   const khoTepMod = await import('../platform/khoTep.ts');
@@ -296,6 +296,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     ins(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, ?, ?)`, bp1, TODAY, U, now);
     const x1 = ins(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, created_at) VALUES (?,?, 'parent_call', ?)`, a1, sid, now);
     ins(`INSERT INTO meeting_phan (phoi_hop_id, phan, tao_luc, xong_boi, nhap_ho_boi, phu_trach_id, giao_boi) VALUES (?, 'ket_qua', ?, ?, ?, ?, ?)`, x1, now, U, U, U, U);   // GV-1
+    conn.prepare(`INSERT INTO viec_sos_cha (attempt_id, han_chon, xong_luc, xong_boi) VALUES (?, ?, ?, ?)`).run(a1, TODAY, now, U);   // N91: việc chính SOS (người Hoàn thành U — dấu vết)
     /* TL-1: trả lại một vi phạm + cả lần xử lý (người trả / nhận / xử lý / giao = U — dấu vết) */
     ins(`INSERT INTO vi_pham_tra_lai (student_id, violation_id, ly_do, nguoi_tra, tra_luc, han, nguoi_nhan, trang_thai, xong_boi, phu_trach_id, giao_boi) VALUES (?,?, 'Thử trả lại', ?, ?, ?, ?, 'xong', ?, ?, ?)`, sid, v1, U, now, TODAY, U, U, U, U);
     ins(`INSERT INTO vi_pham_tra_lai (student_id, measure_id, ly_do, nguoi_tra, tra_luc, han, trang_thai) VALUES (?,?, 'Thử trả lại cả lần', ?, ?, ?, 'mo')`, sid, m1, U, now, TODAY);
@@ -354,13 +355,13 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     const thua = [...coDinh].filter((b) => !tap.has(b));
     assert(!thieu.length, thieu.map((b) => `Bảng ${b} trỏ tới học viên mà xoaHocVien chưa xoá`).join('; '));
     assert(!thua.length, `BANG_CUA_HOC_VIEN có bảng không trỏ tới học viên: ${thua.join(', ')}`);
-    assert(tap.size === 55, `Bao đóng đổi cỡ (${tap.size}) — cập nhật bảng tham chiếu của kế hoạch`);
+    assert(tap.size === 56, `Bao đóng đổi cỡ (${tap.size}) — cập nhật bảng tham chiếu của kế hoạch`);
   });
 
   check('PR-XOA X2 · Mỗi cạnh FK vào bao đóng có câu trong CAU_XOA_HOC_VIEN (DELETE theo cột, hoặc UPDATE … = NULL cho CANH_NULL); đủ owner_type tệp', () => {
     const tap = baoDongLuocDo();
     const vao = CANH.filter((c) => tap.has(c.toi));
-    assert(vao.length === 93, `Số cạnh vào bao đóng đổi (${vao.length})`);   // BO-BAO-CAO-PH: +1 (bao_cao_ph_bo_em.student_id); BAOPH-0: +2 (viec_xu_ly.id, .student_id); TL-1: +3 (vi_pham_tra_lai.student_id, .violation_id, .measure_id); GV-1: +1 (meeting_phan.phoi_hop_id); HOC-TIEP: +2 (thi_that_lich_su.cycle_id, .student_id); TINH-HINH: +1 (tinh_hinh_hoc_tap.student_id); YT-BAO-PH: +1 (viec_bao_ph.bao_lai_cua); BAO-CAO-PH: +1 (bao_cao_ph.student_id); PR-B: +1 (ban_giao_gv_em.student_id); P9a XET-LAI: +3 (xet_lai_lo_trinh.student_id, .lenh_id, .lenh_moi_id); UI-HO-SO-LOP: +1 (danh_gia_dau_ra.student_id); SV-S-EXPERT: +1 (s_expert.student_id); SV-YT-TVV: +3 (viec_bao_ph.student_id, .measure_id, viec_bao_ph_lan.viec_id); SV-BAI-LOP: +1 (bai_tren_lop.student_id); OV-15c: +2 (ghi_chu_lich_thi.student_id, .cycle_id); OV-12g: +1 (gop_y_tuan.student_id); OV-12h: +1 (case_followup_buoi.followup_id); OV-3b: +1 (lo_trinh_nhap.student_id); PR-MTa: +2 (ket_qua_huy.attempt_id, vuot_boi_attempt_id); PR-TK: +3 (ban_chup_lo_trinh.cycle_id, .student_id, ban_chup_luot.ban_chup_id)
+    assert(vao.length === 94, `Số cạnh vào bao đóng đổi (${vao.length})`);   // N91: +1 (viec_sos_cha.attempt_id); BO-BAO-CAO-PH: +1 (bao_cao_ph_bo_em.student_id); BAOPH-0: +2 (viec_xu_ly.id, .student_id); TL-1: +3 (vi_pham_tra_lai.student_id, .violation_id, .measure_id); GV-1: +1 (meeting_phan.phoi_hop_id); HOC-TIEP: +2 (thi_that_lich_su.cycle_id, .student_id); TINH-HINH: +1 (tinh_hinh_hoc_tap.student_id); YT-BAO-PH: +1 (viec_bao_ph.bao_lai_cua); BAO-CAO-PH: +1 (bao_cao_ph.student_id); PR-B: +1 (ban_giao_gv_em.student_id); P9a XET-LAI: +3 (xet_lai_lo_trinh.student_id, .lenh_id, .lenh_moi_id); UI-HO-SO-LOP: +1 (danh_gia_dau_ra.student_id); SV-S-EXPERT: +1 (s_expert.student_id); SV-YT-TVV: +3 (viec_bao_ph.student_id, .measure_id, viec_bao_ph_lan.viec_id); SV-BAI-LOP: +1 (bai_tren_lop.student_id); OV-15c: +2 (ghi_chu_lich_thi.student_id, .cycle_id); OV-12g: +1 (gop_y_tuan.student_id); OV-12h: +1 (case_followup_buoi.followup_id); OV-3b: +1 (lo_trinh_nhap.student_id); PR-MTa: +2 (ket_qua_huy.attempt_id, vuot_boi_attempt_id); PR-TK: +3 (ban_chup_lo_trinh.cycle_id, .student_id, ban_chup_luot.ban_chup_id)
     const sot: string[] = [];
     for (const c of vao) {
       const ok = laCanhNull(c)
@@ -383,7 +384,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
   let dongS: DongEm = new Map();
   let memS = { tep: [] as number[], thongBao: [] as number[] };
 
-  check('PR-XOA X3 · Fixture phủ: em S có ≥ 1 dòng ở MỌI bảng của bao đóng, đủ 5 tệp và 10 thông báo; em T cùng lớp nối chéo', () => {
+  check('PR-XOA X3 · Fixture phủ: HV S có ≥ 1 dòng ở MỌI bảng của bao đóng, đủ 5 tệp và 10 thông báo; HV T cùng lớp nối chéo', () => {
     S = taoHocVienDuDuLieu();
     T = taoHocVienDuDuLieu();
     const now = new Date().toISOString();
@@ -409,11 +410,11 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     assert(x.mat.every((m) => m.so > 0 && m.nhan), 'mat chỉ gồm loại > 0, có nhãn');
     assert(x.congViecGoLienKet === 2, `congViecGoLienKet = ${x.congViecGoLienKet}`);
     assert(profileSvc.studentProfile(P.admin, S.sid).viewer.coTheXoa === true, 'QT phải có coTheXoa');
-    assert(profileSvc.studentProfile(P.mbManager, S.sid).viewer.coTheXoa === true, 'QL của em có coTheXoa (OV-12a)');
+    assert(profileSvc.studentProfile(P.mbManager, S.sid).viewer.coTheXoa === true, 'QL của HV có coTheXoa (OV-12a)');
     assert(profileSvc.studentProfile(P.coreTeacher, S.sid).viewer.coTheXoa === false, 'GVCN không được có coTheXoa');
   });
 
-  check('PR-XOA X9 · Quyền: QL chi nhánh khác, GVCN → 403 cả xem và xoá, không dòng nào mất; id lạ → 404 (rà 11/11 G5-12: xoá một em không gõ mã)', () => {
+  check('PR-XOA X9 · Quyền: QL chi nhánh khác, GVCN → 403 cả xem và xoá, không dòng nào mất; id lạ → 404 (rà 11/11 G5-12: xoá một HV không gõ mã)', () => {
     for (const [ten, p] of [['Head chi nhánh khác', P.cpManager], ['GVCN', P.coreTeacher]] as const) {   // OV-12a: QL của em xoá được
       assert(maLoi(() => xoaHV.xemXoaHocVien(p, S.sid)) === 403, `${ten} xem phải 403`);
       assert(maLoi(() => xoaHV.xoaHocVien(p, S.sid, { maXacNhan: S.ma })) === 403, `${ten} xoá phải 403`);
@@ -435,7 +436,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     try {
       const nIt = demTruyVan(() => { xoaHV.xoaHocVien(P.admin, it.sid, { maXacNhan: it.ma }); });
       const nNhieu = demTruyVan(() => { xoaHV.xoaHocVien(P.admin, nhieu.sid, { maXacNhan: nhieu.ma }); });
-      assert(nIt <= 88, `xoá tốn ${nIt} câu (> 88)`);   // LPB-1: +7 câu (việc con — chụp + gỡ · bảng phụ khung việc của em (Chốt ngày thi · Bước tiếp · KQ thi thật · Bổ sung hồ sơ · Xếp lịch MT)   // LPB-0: +2 câu (đóng việc BPXL hết em · xoá dòng em trong việc Nhận thông tin)   // BO-BAO-CAO-PH: +1 câu xoá đợt em không cần báo cáo PH (bao_cao_ph_bo_em) · BAOPH-0: +1 câu xoá khối giao việc Xử lý vi phạm (viec_xu_ly)   // VH-1b: +1 câu xoá mô tả việc; TL-1: +1 câu xoá yêu cầu trả lại; GV-1: +5 câu (người theo dõi · lịch sử giao · lịch sử hạn · bản ghi đảo giao việc · phần Meeting của việc của em); UI-HO-SO-LOP: +1 câu xoá đánh giá đầu ra; P9a XET-LAI: +1 câu xoá xét lại
+      assert(nIt <= 90, `xoá tốn ${nIt} câu (> 90)`);   // N91: +1 câu xoá việc chính SOS (viec_sos_cha) của lượt của HV   // KHAN (N84): +1 câu (cờ Khẩn cấp của việc của em)   // LPB-1: +7 câu (việc con — chụp + gỡ · bảng phụ khung việc của em (Chốt ngày thi · Bước tiếp · KQ thi thật · Bổ sung hồ sơ · Xếp lịch MT)   // LPB-0: +2 câu (đóng việc BPXL hết em · xoá dòng em trong việc Nhận thông tin)   // BO-BAO-CAO-PH: +1 câu xoá đợt em không cần báo cáo PH (bao_cao_ph_bo_em) · BAOPH-0: +1 câu xoá khối giao việc Xử lý vi phạm (viec_xu_ly)   // VH-1b: +1 câu xoá mô tả việc; TL-1: +1 câu xoá yêu cầu trả lại; GV-1: +5 câu (người theo dõi · lịch sử giao · lịch sử hạn · bản ghi đảo giao việc · phần Meeting của việc của em); UI-HO-SO-LOP: +1 câu xoá đánh giá đầu ra; P9a XET-LAI: +1 câu xoá xét lại
       assert(nNhieu === nIt, `số câu đổi theo số lượt: ${nIt} → ${nNhieu}`);
     } finally { khoTepMod.datKhoTepChoKiemThu(null); tepDaXoa.length = 0; }
   });
@@ -466,15 +467,15 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     assert(!conn.inTransaction, 'giao dịch còn mở');
   });
 
-  check('PR-XOA X15 · Em chỉ có hồ sơ (chưa xếp lớp, chưa có gì): xem trước rỗng, "Chưa xếp lớp"; xoá được, tập rỗng không làm hỏng câu nào', () => {
+  check('PR-XOA X15 · HV chỉ có hồ sơ (chưa xếp lớp, chưa có gì): xem trước rỗng, "Chưa xếp lớp"; xoá được, tập rỗng không làm hỏng câu nào', () => {
     const now = new Date().toISOString();
-    const sid = ins(`INSERT INTO students (student_code, full_name, normalized_name, status, created_at) VALUES ('PISA-XOA-RONG', 'Em Rong', 'em rong', 'active', ?)`, now);
+    const sid = ins(`INSERT INTO students (student_code, full_name, normalized_name, status, created_at) VALUES ('PISA-XOA-RONG', 'HV Rong', 'HV rong', 'active', ?)`, now);
     const x = xoaHV.xemXoaHocVien(P.admin, sid);
     assert(x.mat.length === 0 && x.lop === null && x.dangHoc === false && x.congViecGoLienKet === 0, JSON.stringify(x));
     const truoc = demBang();
     const r = xoaHV.xoaHocVien(P.admin, sid, { maXacNhan: 'PISA-XOA-RONG' });
     const sau = demBang();
-    assert(r.ok && !conn.prepare('SELECT 1 FROM students WHERE id = ?').get(sid), 'em rỗng phải xoá được');
+    assert(r.ok && !conn.prepare('SELECT 1 FROM students WHERE id = ?').get(sid), 'HV rỗng phải xoá được');
     const lech = MOI_BANG.filter((b) => sau[b] !== truoc[b] - (b === 'students' ? 1 : 0) + (b === 'audit_logs' || b === 'thung_rac' ? 1 : 0));   // Q-RL2b: +1 mục thùng rác
     assert(!lech.length, `bảng khác bị đổi: ${lech.join(', ')}`);
   });
@@ -503,7 +504,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     assert(soLoiFk() <= fkTruoc, `foreign_key_check tăng: ${fkTruoc} → ${soLoiFk()}`);
   });
 
-  check('PR-XOA X5 · Em T cùng lớp không mất dòng nào; ba liên kết của T tới S thành NULL; dòng nối PA xử lý của T ↔ vi phạm của S mất', () => {
+  check('PR-XOA X5 · HV T cùng lớp không mất dòng nào; ba liên kết của T tới S thành NULL; dòng nối PA xử lý của T ↔ vi phạm của S mất', () => {
     const dongTSau = dongCua(T.sid);
     const lech: string[] = [];
     for (const bang of new Set([...dongTTruoc.keys(), ...dongTSau.keys()])) {
@@ -537,9 +538,9 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     assert(sau.tasks === truocXoa.tasks, 'tasks phải giữ nguyên');
   });
 
-  await t.checkAsync('PR-XOA X7 · Kho tệp (Q-RL2b): xoá em GIỮ tệp (thùng rác 30 ngày); dọn thùng rác quá hạn → đúng 5 khoá tệp của S bị xoá, ngoài giao dịch', async () => {
+  await t.checkAsync('PR-XOA X7 · Kho tệp (Q-RL2b): xoá HV GIỮ tệp (thùng rác 30 ngày); dọn thùng rác quá hạn → đúng 5 khoá tệp của S bị xoá, ngoài giao dịch', async () => {
     await khoTepMod.choViecNenKhoTep();
-    assert(tepDaXoa.length === 0, `xoá em mà kho mất tệp: ${tepDaXoa.map((x) => x.khoa).join(', ')}`);
+    assert(tepDaXoa.length === 0, `xoá HV mà kho mất tệp: ${tepDaXoa.map((x) => x.khoa).join(', ')}`);
     conn.prepare(`UPDATE thung_rac SET xoa_luc = '2000-01-01T00:00:00.000Z' WHERE loai = 'hoc_vien' AND doi_tuong_id = ?`).run(S.sid);
     khoTepMod.datKhoTepChoKiemThu(khoGia);
     try { (await import('../platform/thungRac.ts')).donThungRac(); await khoTepMod.choViecNenKhoTep(); } finally { khoTepMod.datKhoTepChoKiemThu(null); }
@@ -588,7 +589,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
   check('PR-XOA (3) · XoaHocVienPanel theo khuôn: KhungPanel, nút đỏ (rà 11/11 G5-12: không ô gõ XOÁ), xoá xong về hồ sơ lớp; không SectionNote/fmtDate/Modal', () => {
     const pn = docNguon('web/src/modules/students/XoaHocVienPanel.tsx');
     assert(/<KhungPanel\b/.test(pn) && /btn btn-danger/.test(pn) && /disabled=\{busy \|\| !d\}/.test(pn) && !/CHU_XAC_NHAN_XOA/.test(pn), 'thiếu khuôn / nút đỏ, hoặc còn ô gõ XOÁ');
-    assert(pn.includes('navigate(d.lopId ? `/hoc-vien/lop/${d.lopId}`'), 'xoá xong phải về hồ sơ lớp của em');
+    assert(pn.includes('navigate(d.lopId ? `/hoc-vien/lop/${d.lopId}`'), 'xoá xong phải về hồ sơ lớp của HV');
     /* PR-N1 A7: không lộ lệnh npm trên màn hình — câu nhắc sao lưu nói với người dùng, không nói lệnh. */
     assert(pn.includes('Khôi phục được trong 30 ngày (Quản trị › Đã xoá hoặc Lưu trữ).'), 'thiếu dòng nhắc khôi phục (Q-RL2b)');
     assert(!/SectionNote|fmtDate\(|<Modal\b/.test(pn), 'panel xoá HV dùng thứ bị cấm');
@@ -629,15 +630,15 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     return { id: userId, email, ten: `Thu Xoa ${ten} ${tkSeq}` };
   };
 
-  check('PR-XOA T1 · COT_TRO_TAI_KHOAN (178 — LPB-1 thêm 20 (phu_trach_id · giao_boi × 9 bảng phụ khung việc + ban_giao_gv), BO-BAO-CAO-PH thêm 1 (bao_cao_ph_bo_em.nguoi), TUYEN-0 thêm 1 thiết lập (tuyen_bo_theo_doi.user_id), VH-1b thêm 1 (viec_mo_ta.sua_boi), VH-1 thêm 1 (task_groups.tao_boi), TL-1 thêm 5 (vi_pham_tra_lai.nguoi_tra, nguoi_nhan, xong_boi, phu_trach_id, giao_boi), GV-1 thêm 13 (phu_trach_id · giao_boi × 4 bảng, meeting_phan.xong_boi · nhap_ho_boi, viec_theo_doi.user_id · them_boi, viec_giao_lan.boi), TU2-1 thêm 1 (tutors.user_id), HOC-TIEP thêm 1 (thi_that_lich_su.chon_boi), LG-12 thêm 1 (violations.khong_xu_ly_boi), LG-5c thêm 2 thiết lập (gv_cham_cot.user_id, examiner_user_id), TINH-HINH thêm 3 (tinh_hinh_hoc_tap.nguoi_gui, tra_loi_boi, rut_boi), QTV2-HAN thêm 1 (cau_hinh_phien_ban.nguoi_id), BC-DOT-QL thêm 1 (bao_cao_ph_dot.nguoi), BAO-CAO-PH thêm 1 (bao_cao_ph.sua_boi), HAN-BAO-PH thêm 1 (viec_han_lan.boi), PR-B thêm 5 (ban_giao_gv.nguoi_cu, nguoi_lam, tao_boi, ban_giao_gv_mon.nguoi_moi, ban_giao_gv_em.nguoi_ghi), PC-GV-A thêm 3 (doi_phan_cong.nguoi_cu, nguoi_moi, tao_boi), BAND-QUY-DOI thêm 1 (bang_quy_doi.nguoi_id), P9a XET-LAI thêm 1 (xet_lai_lo_trinh.nguoi_id), UI-HO-SO-LOP thêm 1 (danh_gia_dau_ra.sua_boi), SV-LOP thêm 1 (s_expert.xoa_boi), SV-S-EXPERT thêm 3, SV-YT-TVV thêm 2, SV-BAI-LOP thêm 2, TU-a thêm 3, OV-15c thêm 1, OV-13k thêm 1, OV-12g thêm 1, OV-3b thêm 2, PR-YT4 thêm 3, PR-HSM thêm 1, PR-LT2b thêm 2, PR-CT thêm 4, PR-MTa thêm 2, PR-LUI-a2 thêm 1, PR-OV2a thêm 1) BẰNG ĐÚNG tập cột FK trỏ users; đúng 12 cột thiết lập', () => {
+  check('PR-XOA T1 · COT_TRO_TAI_KHOAN (179 — KHAN thêm 1 (viec_khan.boi), LPB-1 thêm 20 (phu_trach_id · giao_boi × 9 bảng phụ khung việc + ban_giao_gv), BO-BAO-CAO-PH thêm 1 (bao_cao_ph_bo_em.nguoi), TUYEN-0 thêm 1 thiết lập (tuyen_bo_theo_doi.user_id), VH-1b thêm 1 (viec_mo_ta.sua_boi), VH-1 thêm 1 (task_groups.tao_boi), TL-1 thêm 5 (vi_pham_tra_lai.nguoi_tra, nguoi_nhan, xong_boi, phu_trach_id, giao_boi), GV-1 thêm 13 (phu_trach_id · giao_boi × 4 bảng, meeting_phan.xong_boi · nhap_ho_boi, viec_theo_doi.user_id · them_boi, viec_giao_lan.boi), TU2-1 thêm 1 (tutors.user_id), HOC-TIEP thêm 1 (thi_that_lich_su.chon_boi), LG-12 thêm 1 (violations.khong_xu_ly_boi), LG-5c thêm 2 thiết lập (gv_cham_cot.user_id, examiner_user_id), TINH-HINH thêm 3 (tinh_hinh_hoc_tap.nguoi_gui, tra_loi_boi, rut_boi), QTV2-HAN thêm 1 (cau_hinh_phien_ban.nguoi_id), BC-DOT-QL thêm 1 (bao_cao_ph_dot.nguoi), BAO-CAO-PH thêm 1 (bao_cao_ph.sua_boi), HAN-BAO-PH thêm 1 (viec_han_lan.boi), PR-B thêm 5 (ban_giao_gv.nguoi_cu, nguoi_lam, tao_boi, ban_giao_gv_mon.nguoi_moi, ban_giao_gv_em.nguoi_ghi), PC-GV-A thêm 3 (doi_phan_cong.nguoi_cu, nguoi_moi, tao_boi), BAND-QUY-DOI thêm 1 (bang_quy_doi.nguoi_id), P9a XET-LAI thêm 1 (xet_lai_lo_trinh.nguoi_id), UI-HO-SO-LOP thêm 1 (danh_gia_dau_ra.sua_boi), SV-LOP thêm 1 (s_expert.xoa_boi), SV-S-EXPERT thêm 3, SV-YT-TVV thêm 2, SV-BAI-LOP thêm 2, TU-a thêm 3, OV-15c thêm 1, OV-13k thêm 1, OV-12g thêm 1, OV-3b thêm 2, PR-YT4 thêm 3, PR-HSM thêm 1, PR-LT2b thêm 2, PR-CT thêm 4, PR-MTa thêm 2, PR-LUI-a2 thêm 1, PR-OV2a thêm 1) BẰNG ĐÚNG tập cột FK trỏ users; đúng 12 cột thiết lập', () => {
     const coDinh = xoaTK.COT_TRO_TAI_KHOAN.map((x) => `${x.bang}.${x.cot}`);
     const thieu = COT_USERS.filter((k) => !coDinh.includes(k));
     const thua = coDinh.filter((k) => !COT_USERS.includes(k));
     assert(!thieu.length, thieu.map((k) => `Phân loại cột ${k} (dấu vết hay thiết lập)`).join('; '));
     /* BAOPH-0: +4 (discipline_measures.phu_trach_id · giao_boi, viec_xu_ly.phu_trach_id · giao_boi). TUYEN-0: +1 (tuyen_bo_theo_doi.user_id). BO-BAO-CAO-PH: +1 (bao_cao_ph_bo_em.nguoi). */
     /* VAI-0: +4 (meeting_phan.nguoi_luat, viec_bao_ph.nguoi_luat, lop_xep_lich.gan_boi dấu vết · lop_xep_lich.user_id thiết lập). */
-    /* LPB-0: +5 dấu vết (viec_nhan_tin.phu_trach_id · giao_boi · nguoi_luat · tao_boi · xong_boi). */
-    assert(!thua.length && coDinh.length === 178 && new Set(coDinh).size === 178, `thừa/trùng: ${thua.join(', ')} · ${coDinh.length}`);
+    /* LPB-0: +5 dấu vết (viec_nhan_tin.phu_trach_id · giao_boi · nguoi_luat · tao_boi · xong_boi). N91: +1 dấu vết (viec_sos_cha.xong_boi). */
+    assert(!thua.length && coDinh.length === 180 && new Set(coDinh).size === 180, `thừa/trùng: ${thua.join(', ')} · ${coDinh.length}`);
     const tl = xoaTK.COT_TRO_TAI_KHOAN.filter((x) => x.loai === 'thiet_lap').map((x) => `${x.bang}.${x.cot}`).sort();
     assert(JSON.stringify(tl) === JSON.stringify(['demo_sessions.user_id', 'gv_cham_cot.examiner_user_id', 'gv_cham_cot.user_id', 'lop_xep_lich.user_id', 'notifications.user_id', 'task_followers.user_id', 'teacher_assignments.user_id', 'tuyen_bo_theo_doi.user_id',
       'user_emails.user_id', 'user_permissions.user_id', 'user_prefs.user_id', 'user_roles.user_id', 'user_skills.user_id']), tl.join());
@@ -774,7 +775,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     /* PR-UXF-a U1: lớp sắp theo `soSanhLop` (không theo chữ cái). */
     assert(x2.canhBao.includes('Lớp MB FT 101, MB FOU 12 sẽ thiếu GV môn Reading.') && x2.canhBao.filter((c) => /thiếu GV môn/.test(c)).length === 1,
       x2.canhBao.join(' | '));
-    assert(x.canhBao.some((c) => c === `Còn ${cs.length} Case/việc đang giao cho người này — Case / PA / Case chờ xác nhận nguyên nhân tự chuyển cho GV môn → GVCN lớp của em; chỗ không có ai thì để trống.`   /* E-5 */), x.canhBao.join(' | '));
+    assert(x.canhBao.some((c) => c === `Còn ${cs.length} Case/việc đang giao cho người này — Case / PA / Case chờ xác nhận nguyên nhân tự chuyển cho GV môn → GVCN lớp của HV; chỗ không có ai thì để trống.`   /* E-5 */), x.canhBao.join(' | '));
   });
 
   check('PR-XOA T9 · Quyền: QL → 403 cả xem và xoá; xoá lần hai → 400 "Tài khoản đã xoá."', () => {
@@ -860,7 +861,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
   });
 
   const attemptsSvc = await import('../fasttrack/attempts.ts');
-  check('PR-XOA X14 · Id lượt Test của em đã xoá được cấp lại cho lượt mới → lịch sử điểm của lượt mới KHÔNG lẫn nhật ký cũ (Q1 giữ nhật ký)', () => {
+  check('PR-XOA X14 · Id lượt Test của HV đã xoá được cấp lại cho lượt mới → lịch sử điểm của lượt mới KHÔNG lẫn nhật ký cũ (Q1 giữ nhật ký)', () => {
     const e = taoHocVienDuDuLieu();
     conn.prepare(`INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, entity_label, after_json, created_at)
                   VALUES (?, 'score.edit', 'assessment_attempt', ?, 'cũ', '{}', ?)`).run(U, e.a2, new Date().toISOString());
@@ -870,7 +871,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     const cy = (conn.prepare('SELECT id FROM learning_cycles WHERE student_id = ?').get(moi) as any).id;
     conn.prepare(`INSERT INTO assessment_attempts (id, cycle_id, student_id, attempt_no, created_at) VALUES (?,?,?,1,?)`)
       .run(e.a2, cy, moi, new Date(Date.now() + 1_000).toISOString());
-    assert(attemptsSvc.scoreHistoryOf(e.a2).length === 0, 'lượt mới hiện lịch sử điểm của em đã xoá');
+    assert(attemptsSvc.scoreHistoryOf(e.a2).length === 0, 'lượt mới hiện lịch sử điểm của HV đã xoá');
   });
 
   // ==================================================================== Task 5 — Tài khoản › ⋯ › Xoá tài khoản

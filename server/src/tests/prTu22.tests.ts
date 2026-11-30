@@ -74,7 +74,7 @@ export async function runPrTu22Tests(t: any) {
     assert(ds.every((r) => r.han > mw.hanGhiKetQuaToi(TODAY)), 'mọi dòng chưa tới hạn');
   }));
 
-  check('TU2-2 (3) · em Tạm dừng / lộ trình có KQ thi thật (N46): PA rời paDangChay', () => thu(() => {
+  check('TU2-2 (3) · HV Tạm dừng / lộ trình có KQ thi thật (N46): PA rời paDangChay', () => thu(() => {
     const a = pa(), b = pa();
     conn.prepare("UPDATE students SET status = 'paused' WHERE id = ?").run(a.sid);
     conn.prepare('UPDATE learning_cycles SET thi_that_khong_thi = 1 WHERE student_id = ?').run(b.sid);
@@ -82,7 +82,7 @@ export async function runPrTu22Tests(t: any) {
     assert(!ids.includes(a.ivId) && !ids.includes(b.ivId), `còn: ${ids.filter((x) => x === a.ivId || x === b.ivId)}`);
   }));
 
-  check('TU2-2 (3b) · rà #1864: nhóm Bổ trợ còn PA tới hạn (đã là việc) → PA anh em hạn xa KHÔNG ở paDangChay; hết PA tới hạn thì hiện · em hai ghi danh: một dòng mỗi PA', () => thu(() => {
+  check('TU2-2 (3b) · rà #1864: nhóm Bổ trợ còn PA tới hạn (đã là việc) → PA anh em hạn xa KHÔNG ở paDangChay; hết PA tới hạn thì hiện · HV hai ghi danh: một dòng mỗi PA', () => thu(() => {
     const a = pa({ sau: 1 }), b = pa({ sau: 15 });
     conn.prepare("UPDATE case_interventions SET kind = 'bo_tro', nhom_bo_tro = 'mt:tu22-nhom' WHERE id IN (?, ?)").run(a.ivId, b.ivId);
     assert(viec().some((i) => i.key === `action:${a.ivId}` && i.mine), 'nhóm: PA tới hạn là việc của GV');
@@ -92,7 +92,7 @@ export async function runPrTu22Tests(t: any) {
     const c = pa();
     const lop2 = get('SELECT id FROM classes WHERE id != ? AND branch_id = (SELECT branch_id FROM classes WHERE id = ?) ORDER BY id LIMIT 1', LOP, LOP).id;
     conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', '2026-07-27', ?)`).run(c.sid, lop2, new Date().toISOString());
-    assert(dangChay().filter((r) => r.paId === c.ivId).length === 1, 'em hai ghi danh active: trùng PA');
+    assert(dangChay().filter((r) => r.paId === c.ivId).length === 1, 'HV hai ghi danh active: trùng PA');
   }));
 
   check('TU2-2 (4a) · bỏ cụm "Kết quả PA" 7 ngày (TU2-4): sapToi không còn paToiKy, paDangChay đủ cả PA hạn xa; số câu không theo số PA', () => thu(() => {

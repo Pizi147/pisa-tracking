@@ -4,7 +4,7 @@ import { t } from '../../../shared/i18n/index.ts';
 /** dd/mm — hạn cụ thể trên dòng panel. */
 const ngayNgan = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { ATTEMPT_KIND_SHORT, addDaysIso, quaHan30, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, daiDienNhomBoTro, baiId, duongCase, duongDotTest, nhanLoaiXuLy, nhanTuanGhiKetQua, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type AttemptKind, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv, nhomViPham, nhanNhomViPham } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, addDaysIso, hanKqPaHieuLuc, quaHan30, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, daiDienNhomBoTro, baiId, duongCase, duongDotTest, nhanLoaiXuLy, nhanTuanGhiKetQua, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type AttemptKind, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv, nhomViPham, nhanNhomViPham } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_PR_RESET_HAN_CASE } from '../migrate/prResetHanCase.ts';
 import { bangLop, boVaiBpxl, can, classScopeSql, isCoreTeacherOf, scopeFor, themLopCu, type Principal, type Scope } from '../permissions.ts';
@@ -709,7 +709,7 @@ function overdueUpdatePlans(caseIds: number[], today: string): { ids: number[]; 
      */
     rows.push(...db()
       .prepare(
-        `SELECT iv.id, iv.kind, iv.nhom_bo_tro, iv.action_due, iv.followup_due, sc.topic, sc.owner_user_id, iv.performer_user_id, iv.preset, iv.status,
+        `SELECT iv.id, iv.kind, iv.nhom_bo_tro, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, sc.topic, sc.owner_user_id, iv.performer_user_id, iv.preset, iv.status,
                 ${COT_GV_CU_NGAY('iv', 's.id')} AS gv_cu_ngay,   -- N71: hạn GV cũ đọc cùng câu (0 câu thêm)
                 COALESCE((SELECT e.class_id FROM enrollments e WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1), a.class_id) AS class_id
            FROM case_interventions iv
@@ -733,7 +733,7 @@ function overdueUpdatePlans(caseIds: number[], today: string): { ids: number[]; 
     ids.push(r.id);
     /* N71: PA tự tạo trong hạn GV cũ (Người dạy ≠ người giữ) — người giữ là GV cũ, như Công việc 2b' (`hanGvCuCuaPa`, chỉ hỏi DB ở dòng đó). */
     const nguoi = r.performer_user_id && giu.get(r.id) !== r.performer_user_id && hanGvCuCuaPa(r) ? r.performer_user_id : giu.get(r.id) ?? null;
-    chiTiet.set(r.id, { nguoi: nguoi ? [nguoi] : [], han: [r.action_due] });
+    chiTiet.set(r.id, { nguoi: nguoi ? [nguoi] : [], han: [hanKqPaHieuLuc(r, today)!] });   // N90: kỳ > 30 ngày → kỳ kế theo lịch kỳ PA, như Công việc
   }
   return { ids, chiTiet };
 }
@@ -772,7 +772,8 @@ function effectivenessScopes(p: Principal, branchId: number | null): Array<{ bra
  * tử số/mẫu số/tập chia, nên "9 / 38 đánh giá được" và danh sách khi bấm vẫn cùng một phạm vi.
  */
 /** N81: chỉ số "Cần xử lý" là VIỆC có hạn — mục quá hạn > 30 ngày bỏ như Công việc (Phân tích: `kemQuaHan30`). Chốt lộ trình lọc trong nhánh của nó; bài chấm: hàm đêm huỷ ô. */
-const BO_QUA_HAN_30: ReadonlySet<string> = new Set(['pa-can-cap-nhat', 'case-xac-dinh-nguyen-nhan-qua-han', 'phoi-hop-qua-han']);
+/* N90 (chủ SP 30/11): "Case chưa chốt PA quá hạn" (bước chặn cả Case) và "PA cần cập nhật" (hạn hiệu lực = kỳ kế, như Công việc) không bỏ mục > 30 ngày. */
+const BO_QUA_HAN_30: ReadonlySet<string> = new Set(['phoi-hop-qua-han']);
 
 export function metricSet(
   p: Principal, id: string,

@@ -6,10 +6,9 @@
  */
 import { db, theoLo } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
-import { PERMISSIONS, nhanLichThi, soSanhLop, trangThaiLichThi } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, soSanhLop } from '../../../shared/domain/index.ts';
 import { can, laTvvCuaEm, laVaiThat, scopeFor, type Principal } from '../permissions.ts';
 import { headCua } from './nguoiNhan.ts';
-import { examPlanOf } from '../fasttrack/cycles.ts';
 import { missingForStudent } from '../classes/schedule.ts';
 import type { WorkItem } from './mywork.ts';
 import { chuKhung, giaoChoNguoi } from './khungViec.ts';
@@ -150,13 +149,6 @@ export const SQL_HO_SO_TVV = `SELECT s.id, s.full_name, s.dob, s.email, s.status
        JOIN classes c ON c.id = e.class_id
        LEFT JOIN learning_cycles cy ON cy.student_id = s.id AND cy.status = 'active'
        LEFT JOIN report_periods rp ON rp.id = cy.exam_period_id`;
-/** "Chốt ngày thi" còn là việc của dòng `SQL_HO_SO_TVV` — lịch thi khi còn, null khi không (một nguồn: Công việc + khung). */
-export function lichChotNgayThi(r: any, today: string): ReturnType<typeof trangThaiLichThi> | null {
-  if (r.archived_at || !(r.status === 'active' && r.is_fast_track && r.cycle_id && r.route && !r.exam_date && !r.thi_that_ngay && (r.exam_month || r.exam_period_id)
-      && !r.thi_that_khong_thi && r.outcome_score === null && (r.outcome ?? 'unknown') === 'unknown')) return null;
-  const lich = trangThaiLichThi(r, examPlanOf(r), today);
-  return lich.trangThai === 'chua-chot-ngay' ? lich : null;
-}
 /** Trường hồ sơ còn thiếu của dòng `SQL_HO_SO_TVV` (Ngày sinh · Email · Tuần bắt đầu · Target FT) — rỗng = không còn việc "Bổ sung hồ sơ thiếu". */
 export const thieuHoSoEm = (r: any) => (r.archived_at ? [] : missingForStudent({
   cycle: r.cycle_id ? { start_period_id: r.start_period_id, target_score: r.target_score } : null,
@@ -164,16 +156,13 @@ export const thieuHoSoEm = (r: any) => (r.archived_at ? [] : missingForStudent({
 }));
 
 /**
- * Hai việc không hạn từ hồ sơ em đang học — MỘT câu cho cả hai (TD4-b):
- *  · "Chốt ngày thi": em FT đã tới tháng (tuần) dự kiến thi mà CHƯA có ngày (`trangThaiLichThi` = chưa chốt ngày — LT-SV Q-C3 ①). Hết việc khi có ngày /
- *    dời tháng / có kết quả / "Không thi" / em Tạm dừng, Lưu trữ.
+ * Việc không hạn từ hồ sơ em đang học (N108 chủ SP 01/12: bỏ việc "Chốt ngày thi" — Lịch thi + hồ sơ HV ghi "Chưa chốt ngày thi", xếp lên đầu):
  *  · "Bổ sung hồ sơ thiếu" (Q-D4 ①): MỘT dòng tổng mỗi người giữ — em thiếu một trong 4 trường (`missingForStudent`: Ngày sinh · Email · Tuần bắt đầu ·
  *    Target FT). Tập em = tập chip "Thiếu thông tin" (`danhSachHocVienLop`: em có lớp đang học) — số trên việc = số dòng danh sách khi mở link.
  */
-export function viecHoSoTvv(p: Principal, o: { today: string; tatCa: boolean; branchId: number | null; chot: boolean; boSung: boolean; /** TD-VIEC: chỉ em đang học lớp này */ lop?: number | null }): WorkItem[] {
-  if (!o.chot && !o.boSung) return [];
-  /* LPB-1 (N73 ⑤): em có việc khung giao cho tôi (Chốt ngày thi · Bổ sung hồ sơ) vào tập dù tôi không phải người mặc định — người giữ xét ở `chuKhung`. */
-  const emToi = giaoChoNguoi(p.userId, 'chot_ngay_thi', 'bo_sung_ho_so').map((g) => g.sid).filter((x): x is number => !!x);
+export function viecHoSoTvv(p: Principal, o: { today: string; tatCa: boolean; branchId: number | null }): WorkItem[] {
+  /* LPB-1 (N73 ⑤): em có việc khung giao cho tôi (Bổ sung hồ sơ) vào tập dù tôi không phải người mặc định — người giữ xét ở `chuKhung`. */
+  const emToi = giaoChoNguoi(p.userId, 'bo_sung_ho_so').map((g) => g.sid).filter((x): x is number => !!x);
   if (!coTheGiuViecTvv(p) && !emToi.length) return [];
   const ql = laQl(p);
   const giu = nguoiGiuTvv(p, o.today);
@@ -205,7 +194,6 @@ export function viecHoSoTvv(p: Principal, o: { today: string; tatCa: boolean; br
       }
     }
     if (o.branchId != null) { dkLoc.push('COALESCE(c.branch_id, s.branch_id) = ?'); thamSoLoc.push(o.branchId); }
-    if (o.lop) { dkLoc.push('e.class_id = ?'); thamSoLoc.push(o.lop); }
     /* AUDIT-1611 PR 5: QL "Của tôi" — `giu` chỉ nhận em mình là TVV hoặc em CHƯA có TVV (`nguoiGiuTvv`, không `tatCa`) → lọc ngay trong SQL, không đọc
        mọi em của các chi nhánh (QL 5 chi nhánh: ~820 dòng / lần). Kết quả không đổi. */
     /* AUDIT-2111 (rà #1960): + em có TVV HẾT hiệu lực ở chi nhánh em (như chưa có TVV → Head giữ) — so với vai TVV còn hiệu lực đã đọc (`tvvConVai`, 1 câu nhỏ / request). */
@@ -219,35 +207,13 @@ export function viecHoSoTvv(p: Principal, o: { today: string; tatCa: boolean; br
   const dkGiu = dk.slice(1);
   const dkChung = [dk[0], ...dkLoc];
   const dieuKien = [...dkChung, ...(dkGiu.length ? [emToi.length ? `((${dkGiu.join(' AND ')}) OR s.id IN (SELECT value FROM json_each(?)))` : dkGiu.join(' AND ')] : [])];
-  const ds = db().prepare(`${SQL_HO_SO_TVV} WHERE ${dieuKien.join(' AND ')}`,   /* em Tạm dừng: vẫn Bổ sung hồ sơ (như chip), không Chốt ngày thi */
+  const ds = db().prepare(`${SQL_HO_SO_TVV} WHERE ${dieuKien.join(' AND ')}`,   /* em Tạm dừng: vẫn Bổ sung hồ sơ (như chip) */
   ).all(...thamSoLoc, ...thamSo, ...(dkGiu.length && emToi.length ? [JSON.stringify(emToi)] : [])) as any[];
   const out: WorkItem[] = [];
   /* [XM7] #2070 (Việc để sau 25/11): giữ từng em (lớp · tên · thiếu gì) để dòng gộp mở ra "lớp · em · Thiếu: …" — cùng câu đọc, 0 câu thêm. */
   const theoNguoi = new Map<number | null, { mine: boolean; em: Set<number>; truong: Map<string, number>; con: { r: any; thieu: string[] }[]; han: string | null; giaoBoi: string | null; kt: Set<string | null> }>();
-  const daChot = new Set<number>();
   for (const r of ds.sort((x, y) => soSanhLop({ code: x.class_code }, { code: y.class_code }) || String(x.full_name).localeCompare(String(y.full_name), 'vi'))) {
     const goc = giu(r.branch_id ?? null, r.tvv ?? null, o.tatCa);
-    const lich = o.chot && !daChot.has(r.cycle_id) ? lichChotNgayThi(r, o.today) : null;
-    const chuChot = lich ? chuKhung(p, o.tatCa, 'chot_ngay_thi', r.cycle_id, goc) : null;
-    if (lich && chuChot) {
-      const chu = chuChot;
-      {
-        daChot.add(r.cycle_id);
-        out.push({
-          key: `chot-ngay-thi:${r.cycle_id}`, group: 'missing_data', urgency: 'normal',
-          studentId: r.id, studentName: r.full_name, classId: r.class_id, classCode: r.class_code,
-          attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: nhanLichThi(lich, o.today), count: null,
-          reason: 'Đã tới tháng thi mà chưa có ngày thi',
-          tieuDe: 'Chốt ngày thi', phu: 'Chốt ngày thi', actionLabel: 'Chốt ngày', href: `/hoc-vien?view=lich-thi&thang=${lich.thang}`,
-          ownerId: chu.ownerId, owner: null, mine: chu.mine, due: chu.han ?? null, statusLabel: chu.han ? `hạn ${chu.han.slice(8, 10)}/${chu.han.slice(5, 7)}` : 'Không tính hạn',
-          ...(chu.giaoBoi ? { giaoBoi: chu.giaoBoi } : {}), khungViec: { loai: 'chot_ngay_thi', id: r.cycle_id },
-          /* VAI-1 XM-2: người giữ theo luật không phải TVV của em (Lead TVV / Head) → lý do trên dòng. */
-          ...(khongTvvDong(chu, r.tvv) ? { khongTvv: khongTvvDong(chu, r.tvv)! } : {}),
-          ...(chu.han ? { urgency: chu.han < o.today ? 'overdue' : chu.han === o.today ? 'today' : 'normal' } : {}),
-        });
-      }
-    }
-    if (!o.boSung) continue;
     const thieu = thieuHoSoEm(r);
     if (!thieu.length) continue;
     /* LPB-1: em đã giao (Bổ sung hồ sơ) rời nhóm của người mặc định, vào nhóm người được giao. */
@@ -272,7 +238,7 @@ export function viecHoSoTvv(p: Principal, o: { today: string; tatCa: boolean; br
       studentId: null, studentName: 'Hồ sơ học viên', classId: null, classCode: null,
       attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: g.em.size, emIds: [...g.em],
       reason: [...g.truong].map(([ten, n]) => `${ten} ${n}`).join(' · '),
-      tieuDe: `Bổ sung hồ sơ thiếu · ${g.em.size} em`, actionLabel: 'Bổ sung',
+      tieuDe: `Bổ sung hồ sơ thiếu · ${g.em.size} HV`, actionLabel: 'Bổ sung',
       href, ownerId, owner: null, mine: g.mine, due: g.han, statusLabel: g.han ? `hạn ${g.han.slice(8, 10)}/${g.han.slice(5, 7)}` : 'Không tính hạn',
       ...(g.han ? { urgency: g.han < o.today ? 'overdue' : g.han === o.today ? 'today' : 'normal' } : {}), ...(g.giaoBoi ? { giaoBoi: g.giaoBoi } : {}),
       /* Từng em: lớp · tên · thiếu gì — dòng một em ghi thẳng lớp · tên; panel ghi tên + lớp từng em. Chỉ hiển thị: việc vẫn MỘT dòng mỗi người giữ

@@ -23,11 +23,8 @@ export function quyCheNhapDiem(o: {
   mt0?: boolean; tuanThi?: string | null; homNay?: string | null; han?: string | null;
   /** Q7: ngưỡng Đạt (%) của lớp thường, nếu bảng đã trả. */ nguongDat?: number | null;
   /** Q58: lượt MT cũ (nhập lịch sử). */ mtCu?: boolean;
-  /** Q82: người xem làm việc của người khác (QL / Admin nhập hộ — `WorkItem.mine === false`). */ nhapHo?: boolean;
 }): QuyChe {
-  const qc = quyCheNhapDiemGoc(o);
-  /* QC-Q82: "Bạn nhập hộ · " đứng đầu mọi biến thể — câu sau vẫn đúng luật của lượt (máy chủ kiểm quyền từng ô). */
-  return o.nhapHo ? { ...qc, chu: t('Bạn nhập hộ · {cau}', { cau: qc.chu }) } : qc;
+  return quyCheNhapDiemGoc(o);   // bcph 30/11: việc của người khác cùng câu (bỏ "Bạn nhập hộ · ", Q82)
 }
 
 function quyCheNhapDiemGoc(o: Parameters<typeof quyCheNhapDiem>[0]): QuyChe {
@@ -59,8 +56,8 @@ function quyCheNhapDiemGoc(o: Parameters<typeof quyCheNhapDiem>[0]): QuyChe {
 }
 
 /** Q10 Chấm Speaking (lời 20 / bảng ⑤ mục 0 ý 2); Q12 khi người xem nhập hộ hàng đợi của GV khác (QL / Admin). Q11 là câu theo ô có nhận xét — không ở dòng panel. */
-export const quyCheChamSpeaking = (nhapHo: boolean): QuyChe => ({
-  chu: nhapHo ? t('Bạn nhập hộ: chọn GV chấm trước khi lưu') : t('Mọi GV Speaking chấm được (cả chi nhánh khác) · GV chấm mặc định là bạn'),
+export const quyCheChamSpeaking = (cuaNguoiKhac: boolean): QuyChe => ({
+  chu: cuaNguoiKhac ? t('Chọn GV chấm trước khi lưu') : t('Mọi GV Speaking chấm được (cả chi nhánh khác) · GV chấm mặc định là bạn'),
 });
 
 /** Q37–Q40 Viết Báo cáo PH (luat/3 Y-21; lời 12–16): quá hạn › phần Chung (GVCN) › FT › lớp thường. */
@@ -69,15 +66,15 @@ export function quyCheBaoCaoPh(o: { ft: boolean; chung: boolean; dot: string; ha
   if (o.han && h && o.han < h) return { chu: t('Quá hạn vẫn viết được · việc rời sau 7 ngày') };
   if (o.chung) return { chu: t('Bạn viết phần Chung · GV kỹ năng viết phần môn mình') };
   const han = o.han && h ? shortDate(o.han, h) : null;
-  if (o.ft) return { chu: han ? t('{dot} · hạn {ngay} · bạn viết phần mình cho mọi em', { dot: o.dot, ngay: han }) : t('{dot} · bạn viết phần mình cho mọi em', { dot: o.dot }) };
+  if (o.ft) return { chu: han ? t('{dot} · hạn {ngay} · bạn viết phần mình cho mọi HV', { dot: o.dot, ngay: han }) : t('{dot} · bạn viết phần mình cho mọi HV', { dot: o.dot }) };
   return { chu: han ? t('{dot} · hạn {ngay}', { dot: o.dot, ngay: han }) : o.dot };
 }
 
 /** Q41 Bàn giao môn (GVBM) · Q57 Bàn giao n em (GVCN) — luat/4 L-17: quá hạn em vẫn chuyển. */
 export const quyCheBanGiao = (gvcn: boolean, han: string | null, homNay: string | null): QuyChe => {
   const ngay = han && homNay ? shortDate(han, homNay) : null;
-  const dau = gvcn ? t('Nhận xét chung + Xác nhận') : t('Một câu mỗi em');
-  return { chu: [dau, ngay ? t('hạn {ngay}', { ngay }) : null, t('quá hạn em vẫn chuyển')].filter(Boolean).join(' · ') };
+  const dau = gvcn ? t('Nhận xét chung + Xác nhận') : t('Một câu mỗi HV');
+  return { chu: [dau, ngay ? t('hạn {ngay}', { ngay }) : null, t('quá hạn HV vẫn chuyển')].filter(Boolean).join(' · ') };
 };
 
 /** Q42 Bàn giao khi đổi GV (luat/4 L-18). */
@@ -93,12 +90,9 @@ export const quyCheViecLap = (o: { ky: string; khoang: number | null }): QuyChe 
 /** Q59 Đề xuất chuyển lớp (GVCN) · Q78 / Q79 Chuyển lớp (QL) — luat/4 L-15, L-17; luat/2 C-07. */
 export const quyCheChuyenLop = (o: { deXuat: boolean; ngayNay: boolean; tuan: string | null; homNay: string | null }): QuyChe => (
   o.deXuat ? { chu: t('Head phụ trách lớp nguồn quyết định · duyệt xong bạn nhận việc bàn giao') }
-    : o.ngayNay ? { chu: t('Ngay hôm nay: em sang lớp mới từ hôm nay') }
+    : o.ngayNay ? { chu: t('Ngay hôm nay: HV sang lớp mới từ hôm nay') }
       : { chu: o.tuan && o.homNay ? t('Bắt đầu {tuan} · Case, PA mở sang GV lớp mới', { tuan: tuanLich(o.tuan, o.homNay) }) : t('Bắt đầu Thứ Hai tuần sau · Case, PA mở sang GV lớp mới') }
 );
-
-/** Q76 Xét lại lộ trình (luat/4 L-14). */
-export const quyCheXetLai = (): QuyChe => ({ chu: t('Không làm gì = Tiếp tục · Tiếp tục khi Final < 50 cần lý do') });
 
 /**
  * Q74 / Q75 / Q77 Chốt lộ trình · Kỳ vọng đầu ra — trang Cuối khoá (QC-GAN; luat/4 L-12, L-13, mục 5). Ưu tiên theo lựa chọn đang sửa:
@@ -113,14 +107,6 @@ export function quyCheChotLoTrinh(o: { trungTam: boolean; tutor: number; khacGoi
       : t('Tới Thứ Hai tuần bắt đầu máy tự chuyển lớp'),
   };
 }
-
-/**
- * Q83 Xuất báo cáo PH (luat/3 mục 3, `xuatBaoCaoPh.ts` `viecXuatBaoCaoPh`): việc Admin hiện 7 ngày từ ngày lớp đủ; đợt quá hạn còn thiếu em thì 7 ngày từ hạn.
- * Nút Xuất không có panel → câu đặt trong ⓘ cạnh nút (luật ⓘ = giải thích), không thêm đoạn chú thích.
- */
-export const quyCheXuatBaoCaoPh = (du: boolean): QuyChe => (du
-  ? { chu: t('Lớp đủ báo cáo · việc tự rời sau 7 ngày') }
-  : { chu: t('Đợt quá hạn còn thiếu em: việc Xuất hiện 7 ngày từ hạn') });
 
 /** Q81 Case chưa có người phụ trách (việc no_owner). */
 export const quyChePhanCong = (): QuyChe => ({ chu: t('Phân công xong, Case về người đó') });

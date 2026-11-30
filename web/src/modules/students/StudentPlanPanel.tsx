@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { useApi } from '../../lib/useApi.ts';
-import { api, invalidate } from '../../lib/api.ts';
+import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { Empty, ErrorState, SectionNote, Skeleton, Th } from '../../ui/ui.tsx';
@@ -44,11 +44,11 @@ export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, o
       const r = await api.post<{ created: number; moved: number; kept: number; dao?: number }>(
         `/cycles/${cycleId}/apply-suggested-mocks`, {},
       );
-      invalidate('/attempts'); invalidate('/classes'); invalidate('/students');
+      invalidate('/attempts'); invalidate('/classes'); invalidate('/students'); invalidateGop('/my-work');   // PTA 30/11: lịch MT xếp xong → việc "Xếp lịch MT" hết
       /* R2 C7: Hoàn tác — lượt vừa tạo / dời về như trước (máy chủ chụp `dao`). */
       baoXepCoHoanTac(toast, [r.dao], 'ok',
         t('Đã lên lịch: thêm {them} lượt, xếp {doi} lượt', { them: r.created, doi: r.moved })
-        + (r.kept ? t(', giữ nguyên {n} lượt đã có lịch', { n: r.kept }) : ''), () => { doiLich(); invalidate('/students'); });
+        + (r.kept ? t(', giữ nguyên {n} lượt đã có lịch', { n: r.kept }) : ''), () => { doiLich(); invalidate('/students'); invalidateGop('/my-work'); });
       sugg.reload(); onDone();
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
   };
@@ -70,7 +70,7 @@ export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, o
         <div className="space-y-4 pt-3">
           {ratio ? (
             <SectionNote>
-              {t('Đây là lớp thường nên không có lịch MT riêng từng em — cả lớp làm bài Progress Test và Final Test cùng tuần theo chương trình. Xem và sửa hai mốc đó ở trang lớp.')}
+              {t('Đây là lớp thường nên không có lịch MT riêng từng HV — cả lớp làm bài Progress Test và Final Test cùng tuần theo chương trình. Xem và sửa hai mốc đó ở trang lớp.')}
             </SectionNote>
           ) : (
             <div>

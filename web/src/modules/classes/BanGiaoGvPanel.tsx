@@ -7,10 +7,9 @@ import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { Han } from '../../ui/Han.tsx';
 import { Nhan } from '../../ui/Nhan.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
-import { DaiLamThay } from '../../ui/DaiLamThay.tsx';
 import { addDaysIso, cauBanGiao, chuCuaPhan, mondayOfDate, ngay, quyCheBanGiaoGv, shortDate, trangThaiEmBg, tuanLich, type DuLieuChuDaGhi, type GopYGv, type PhieuBanGiaoGvDto } from '@shared/domain/index.ts';
-import { t } from '@shared/i18n/index.ts';
-import { DsEmBanGiao, OGopY, TuDienEm, chuDangGiao, useHangLuu } from './banGiaoChung.tsx';
+import { donViHv, t } from '@shared/i18n/index.ts';
+import { DsEmBanGiao, OGopY, TuDienEm, useHangLuu } from './banGiaoChung.tsx';
 import { dongSauKhiLuu } from '../../lib/luuChac.ts';
 import { DaiChenLo, useChenLo } from '../../ui/KhoiDaGhi.tsx';
 import { useSession } from '../../lib/session.tsx';
@@ -127,13 +126,13 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
   return (
     <KhungPanel hd="ban-giao" quayLai={quayLai} rong="toan" loai={viet ? t('Việc · Bàn giao') : t('Bàn giao · đọc')} tieuDe={tieuDe} onDong={dong}
       quyChe={viet && cho ? quyCheBanGiaoGv() : null}
-      daiLamThay={dto.nguoiXem.lamThay?.ten ? <DaiLamThay>{chuDangGiao(dto.nguoiXem.lamThay.ten, dto.han, h)}</DaiLamThay> : undefined}
+      dau={{ dong2: [], su: [[t('Phụ trách'), dto.nguoiXem.lamThay?.ten ?? null]] }}
       ngCanh={(
         <span className="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
-          <span><b className="text-slate-100">{ds.length}</b> {t('em')}</span>
-          {cho && <span>{t('{a}/{b} em đủ góp ý', { a: du, b: ds.length })}</span>}
+          <span><b className="text-slate-100">{ds.length}</b> {donViHv(ds.length)}</span>
+          {cho && <span>{t('{a}/{b} HV đủ góp ý', { a: du, b: ds.length })}</span>}
           {cho && <Han loai="viec-van-hanh" han={dto.han} />}
-          {dto.xacNhan && <span>{t('xác nhận {ngay} bởi {ten}', { ngay: ngay(dto.xacNhan.luc, h), ten: dto.xacNhan.boi })}{dto.xacNhan.thay ? ` ${t('(điền thay)')}` : ''}</span>}
+          {dto.xacNhan && <span>{t('xác nhận {ngay} bởi {ten}', { ngay: ngay(dto.xacNhan.luc, h), ten: dto.xacNhan.boi })}</span>}
           <span>{t('hiệu lực {tuan}', { tuan: hl })}</span>
         </span>
       )}
@@ -143,18 +142,18 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
         trai: docThoi ? <span className="text-xs text-slate-500">{t('Chỉ đọc')}</span> : (
           <span className="flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
             {cho && (thieu.length
-              ? <button type="button" className="link border-0 bg-transparent p-0 text-xs font-semibold" onClick={denThieu}>{t('Còn {n} em thiếu góp ý ↑', { n: thieu.length })}</button>
-              : <span className="font-semibold text-done">{t('✓ Đủ {a}/{b} em', { a: du, b: ds.length })}</span>)}
+              ? <button type="button" className="link border-0 bg-transparent p-0 text-xs font-semibold" onClick={denThieu}>{t('Còn {n} HV thiếu góp ý ↑', { n: thieu.length })}</button>
+              : <span className="font-semibold text-done">{t('✓ Đủ {a}/{b} HV', { a: du, b: ds.length })}</span>)}
           </span>
         ),
         /* GD-4d (lời 36, ⓪ 40c): còn việc kế → "Đóng" · Xác nhận bàn giao · "Xác nhận · việc tiếp ›" (chính); lẻ → Xác nhận bàn giao (chính). */
         phu: viet && cho && onTiep ? (
           <button type="button" className={`btn min-h-[44px] sm:min-h-0 ${thieu.length ? "opacity-50" : ""}`} onClick={() => void xacNhan()} disabled={busy}
-            aria-disabled={thieu.length > 0} title={thieu.length ? t('Còn {n} em thiếu góp ý', { n: thieu.length }) : undefined}>{t('Xác nhận bàn giao')}</button>
+            aria-disabled={thieu.length > 0} title={thieu.length ? t('Còn {n} HV thiếu góp ý', { n: thieu.length }) : undefined}>{t('Xác nhận bàn giao')}</button>
         ) : undefined,
         chinh: viet && cho ? (
           <button type="button" className={`btn btn-primary min-h-[44px] sm:min-h-0 ${thieu.length ? "opacity-50" : ""}`} onClick={() => void xacNhan(!!onTiep)} disabled={busy}
-            aria-disabled={thieu.length > 0} title={thieu.length ? t('Còn {n} em thiếu góp ý', { n: thieu.length }) : undefined}>{busy ? t('Đang lưu…') : onTiep ? t('Xác nhận · việc tiếp ›') : t('Xác nhận bàn giao')}</button>
+            aria-disabled={thieu.length > 0} title={thieu.length ? t('Còn {n} HV thiếu góp ý', { n: thieu.length }) : undefined}>{busy ? t('Đang lưu…') : onTiep ? t('Xác nhận · việc tiếp ›') : t('Xác nhận bàn giao')}</button>
         ) : undefined,
       }}>
       <div className="space-y-4 pt-3">
@@ -171,13 +170,13 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
           )}
         </section>
 
-        {!em ? <p className="m-0 text-sm text-slate-400">{t('Lớp không còn em nào đang học.')}</p> : (
+        {!em ? <p className="m-0 text-sm text-slate-400">{t('Lớp không còn HV nào đang học.')}</p> : (
           <div className="grid gap-4 md:grid-cols-[236px_minmax(0,1fr)]">
             <DsEmBanGiao nhan={t('Học viên cần bàn giao')} ds={ds} chon={em.id}
               onChon={(id) => { setChon(id); setDaChenEm((s) => { if (!s.has(id)) return s; const m = new Set(s); m.delete(id); return m; }); }}
               dau={lo.vua ? <DaiChenLo n={new Set(lo.vua.map((c) => c.sid)).size} onHoanTac={() => { void lo.hoanTac(); setDaChenEm(new Set()); }} />
                 : soEmChen >= 2 ? <button type="button" className="btn btn-sm min-h-[44px] justify-center sm:min-h-0"
-                  onClick={() => { void lo.chenLo(choChen); setDaChenEm(new Set(choChen.map((c) => c.sid))); }}>{t('Chèn cho {n} em', { n: soEmChen })}</button> : undefined}
+                  onClick={() => { void lo.chenLo(choChen); setDaChenEm(new Set(choChen.map((c) => c.sid))); }}>{t('Chèn cho {n} HV', { n: soEmChen })}</button> : undefined}
               trangThai={docThoi && !cho ? undefined : (e) => ttHien(e.id)}
               phu={(e) => (
                 <span className="min-w-0 truncate">
@@ -192,8 +191,8 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
               <div className="flex flex-wrap items-center gap-2">
                 <h3 id={`bg-gv-em-${em.id}`} tabIndex={-1} className="m-0 text-base font-semibold text-slate-100 outline-none">{em.ten}</h3>
                 {cho && (() => { const x = ttHien(em.id); return <Nhan tone={x.khoa === 'du' ? 'ok' : x.khoa === 'thieu' ? 'soon' : 'muted'}>{x.nhan}</Nhan>; })()}
-                <span className="text-xs tabular-nums text-slate-500">{t('em {a}/{b}', { a: i + 1, b: ds.length })}</span>
-                {tiep && <button type="button" className="btn btn-sm ml-auto max-md:hidden" onClick={() => setChon(tiep.id)}>{t('Em tiếp: {ten} ↓', { ten: tiep.ten })}</button>}
+                <span className="text-xs tabular-nums text-slate-500">{t('HV {a}/{b}', { a: i + 1, b: ds.length })}</span>
+                {tiep && <button type="button" className="btn btn-sm ml-auto max-md:hidden" onClick={() => setChon(tiep.id)}>{t('HV tiếp: {ten} ↓', { ten: tiep.ten })}</button>}
               </div>
               <TuDienEm tuDien={em.tuDien} daChup={dto.trangThai === 'xong'} />
               <div className={`grid gap-4 ${cot.length > 1 ? 'lg:grid-cols-2' : ''}`}>
@@ -201,7 +200,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
                   const g = gopY(em.id, c.mon);
                   return (
                     <OGopY key={`${em.id}|${c.mon}`} nhan={c.ten} ky={c.nhan} batBuoc docThoi={docThoi} giaTri={g?.noiDung ?? ''}
-                      aiGhi={g?.nguoiGhi ? `${g.nguoiGhi}${g.ghiLuc ? `, ${ngay(g.ghiLuc, h)}` : ''}${g.dienThay ? ` ${t('(điền thay)')}` : ''}` : null}
+                      aiGhi={g?.nguoiGhi ? `${g.nguoiGhi}${g.ghiLuc ? `, ${ngay(g.ghiLuc, h)}` : ''}` : null}
                       placeholder={c.mon === 'gvcn' ? t('Tình hình chung, phụ huynh, ý thức…') : undefined}
                       hang={hang} khoa={`${em.id}|${c.mon}`} onLuu={luuGop(em.id, c.mon)}
                       goiY={coGoiY ? { ds: chuCuaPhan(emDaGhi(em.id), khoaGoiY(c.mon)), nhan: t('Bạn đã ghi tháng này'), toiId, homNay: h, mon: c.mon === 'gvcn' ? null : c.mon,
@@ -209,7 +208,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
                   );
                 })}
               </div>
-              {tiep && <button type="button" className="btn w-full min-h-[44px] md:hidden" onClick={() => setChon(tiep.id)}>{t('Em tiếp: {ten} ↓', { ten: tiep.ten })}</button>}
+              {tiep && <button type="button" className="btn w-full min-h-[44px] md:hidden" onClick={() => setChon(tiep.id)}>{t('HV tiếp: {ten} ↓', { ten: tiep.ten })}</button>}
             </div>
           </div>
         )}

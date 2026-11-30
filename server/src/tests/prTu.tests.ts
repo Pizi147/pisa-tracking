@@ -164,7 +164,7 @@ export async function runPrTuTests(t: any) {
     assert(r.length === 1 && r[0].tutor_ten === '' && r[0].tutor_id === null, `Tutor trống: ${JSON.stringify(r)}`);
   }));
 
-  check('TU-3a · Ghi kết quả PA Tutor 2 buổi: một ô sai kiểu → 400, không ghi; đủ (đánh giá trống được) → lưu đủ cột, lop_id = lớp em, ghi_luc; lịch sử + form Sửa trả đủ trường', () => thu(() => {
+  check('TU-3a · Ghi kết quả PA Tutor 2 buổi: một ô sai kiểu → 400, không ghi; đủ (đánh giá trống được) → lưu đủ cột, lop_id = lớp HV, ghi_luc; lịch sử + form Sửa trả đủ trường', () => thu(() => {
     const { caseId, ivId } = paTutor();
     for (const k of ['chuanBi', 'taiLieu', 'feedbackGv']) assert(maLoi(() => cases.updateResult(GV, ivId, kq({ buoi: hai({ [k]: 'co' }) }))) === 400, `${k} sai kiểu phải 400 (TU5: trống được)`);
     assert(maLoi(() => cases.updateResult(GV, ivId, kq({ buoi: hai({ tutorId: 999999 }) }))) === 400, 'tutor không có trong danh sách phải 400');
@@ -191,9 +191,9 @@ export async function runPrTuTests(t: any) {
     const f = lanCuoi(ivId);
     conn.prepare(`UPDATE case_followup_buoi SET ghi_luc = '2026-01-01T00:00:00.000Z', lop_id = ? WHERE followup_id = ?`).run(get('SELECT id FROM classes WHERE id != ? ORDER BY id LIMIT 1', LOP).id, f);   // lớp chụp lúc ghi khác lớp hiện tại
     const lopCu = dong(f)[0].lop_id;
-    cases.suaKetQua(GV, f, kq({ buoi: hai({ nhanXet: 'Sửa chữ nhận xét buổi 2, em đúng 9/13' }) }));
+    cases.suaKetQua(GV, f, kq({ buoi: hai({ nhanXet: 'Sửa chữ nhận xét buổi 2, HV đúng 9/13' }) }));
     let r = dong(f);
-    assert(r[1].nhan_xet === 'Sửa chữ nhận xét buổi 2, em đúng 9/13' && r.every((x) => x.ghi_luc === '2026-01-01T00:00:00.000Z'), `giữ ghi_luc: ${JSON.stringify(r.map((x) => x.ghi_luc))}`);
+    assert(r[1].nhan_xet === 'Sửa chữ nhận xét buổi 2, HV đúng 9/13' && r.every((x) => x.ghi_luc === '2026-01-01T00:00:00.000Z'), `giữ ghi_luc: ${JSON.stringify(r.map((x) => x.ghi_luc))}`);
     cases.suaKetQua(GV, f, kq({ buoi: hai({ feedbackGv: false }) }));
     r = dong(f);
     assert(r[0].ghi_luc === '2026-01-01T00:00:00.000Z' && r[1].ghi_luc !== '2026-01-01T00:00:00.000Z' && r[1].feedback_gv === 0, `đổi ô buổi 2: ${JSON.stringify(r.map((x) => x.ghi_luc))}`);
@@ -218,7 +218,7 @@ export async function runPrTuTests(t: any) {
     assert(r[0].nhan_xet === 'Sửa lần ghi cũ, buổi 1' && r.every((x) => x.chuan_bi === null && x.ghi_luc === null), `lần ghi cũ: ${JSON.stringify(r)}`);
   }));
 
-  check('TU-3d · QL chi nhánh khác không đọc được Case (và buổi) của em MB qua API', () => thu(() => {
+  check('TU-3d · QL chi nhánh khác không đọc được Case (và buổi) của HV MB qua API', () => thu(() => {
     const { caseId } = paTutor();
     assert(maLoi(() => cases.caseDetail(P.cpManager, caseId)) === 403, 'QL Cẩm Phả đọc Case MB');
   }));

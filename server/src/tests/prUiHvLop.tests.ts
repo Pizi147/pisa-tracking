@@ -30,7 +30,7 @@ export async function runPrUiHvLopTests(t: Kit) {
     assert(d.thangTrongKhoang('2026-01', '2028-01').length === 12, 'trần 12');
   });
 
-  check('UHL-2 · hàng HV: tvv = tên TVV của em (null khi chưa có), lich = trangThaiLichThi của lộ trình đang chạy', () => {
+  check('UHL-2 · hàng HV: tvv = tên TVV của HV (null khi chưa có), lich = trangThaiLichThi của lộ trình đang chạy', () => {
     const r = hvl.danhSachHocVienLop(P.mbManager, { phamVi: 'tat-ca' });
     const hang = r.hocVien.filter((h: any) => !h.ketThuc);
     assert(hang.length > 0 && hang.every((h: any) => h.lich && typeof h.lich.trangThai === 'string' && 'tvv' in h), 'thiếu trường');
@@ -40,13 +40,13 @@ export async function runPrUiHvLopTests(t: Kit) {
       assert((s?.tvv ?? null) === h.tvv, `${h.ten}: tvv ${h.tvv} ≠ ${s?.tvv}`);
     }
     const coTvv = hang.filter((h: any) => h.tvv).length;
-    assert(coTvv > 0 && coTvv < hang.length, 'seed: phải có cả em có TVV và em chưa có TVV');
+    assert(coTvv > 0 && coTvv < hang.length, 'seed: phải có cả HV có TVV và HV chưa có TVV');
   });
 
   check('N27 · UHL-3 · Lịch thi: chốt ngày rồi ghi chú → hàng HV ra "da-chot-ngay" (cùng ngày); chi tiết dưới hàng có lịch sử mới trước', () => {
     const r0 = lt.danhSachLichThi(P.mbManager, { thang: '2026-09', phamVi: 'tat-ca' });
     const em = r0.rows.find((x: any) => x.cycleId && x.coTheSua && x.lichThi.trangThai === 'chua-co');
-    assert(em, 'seed: cần một em chưa có tháng thi');
+    assert(em, 'seed: cần một HV chưa có tháng thi');
     conn.exec('SAVEPOINT uhl3');
     try {
       lt.luuLichThi(P.mbManager, em.cycleId, { ketLuan: 'chot-ngay', ngay: addDays(TODAY, 10) });
@@ -68,7 +68,7 @@ export async function runPrUiHvLopTests(t: Kit) {
     const dh: any = dhv;
     const r = hvl.danhSachHocVienLop(P.coreTeacher, {});
     const co = r.hocVien.filter((h: any) => h.nhapDiem);
-    assert(co.length > 0, 'seed: GVCN MB FT 101 phải có em còn ô chờ nhập');
+    assert(co.length > 0, 'seed: GVCN MB FT 101 phải có HV còn ô chờ nhập');
     /* Cùng đầu vào máy chủ: mọi lớp của trang, lớp của em = dòng ghi danh SAU (Map — em còn hai lớp đang học). */
     const lopCua = new Map(r.hocVien.filter((h: any) => !h.ketThuc).map((h: any) => [h.id, h.classId]));
     const nd = dh.nhapDiemTheoEm(P.coreTeacher, r.rows.map((c: any) => c.id), TODAY, (sid: number) => lopCua.get(sid));
@@ -84,7 +84,7 @@ export async function runPrUiHvLopTests(t: Kit) {
       assert((h.hang.ke?.luot ?? null) === (s0?.nextAttemptLabel ?? null) && (h.hang.ke?.kyVong ?? null) === (s0?.nextAttemptLabel ? s0.nextKyVong ?? null : null), `${h.ten}: ke`);
       if (h.hang.ke) coKe += 1;
     }
-    assert(coKe > 0, 'seed: phải có em có lượt kế');
+    assert(coKe > 0, 'seed: phải có HV có lượt kế');
   });
 
   check('UHL-5 · Đang SOS: việc tiếp mang người làm (PA của việc đó, không thì người giữ Case)', () => {
@@ -109,7 +109,8 @@ export async function runPrUiHvLopTests(t: Kit) {
       em('An dự kiến 11', 'MB FT 101', 'du-kien', L({ thang: '2026-11' })),
     ];
     const ra = d.xepLichThiTheoLop(ds).map((x: any) => x.ten);
-    assert(JSON.stringify(ra) === JSON.stringify(['Lớp 99', 'Đã thi chờ KQ', 'Chốt 20/10', 'Tuần 12/10', 'An dự kiến 11', 'Dự kiến 11', 'Chưa có', 'Xong', 'Lớp 105']), `thứ tự: ${ra.join(' | ')}`);
+    /* N108 (chủ SP 01/12): HV "Chưa chốt ngày thi" nổi lên đầu — lớp có HV đó đứng trước, trong lớp HV đó trước (dải lớp vẫn liền). */
+    assert(JSON.stringify(ra) === JSON.stringify(['Tuần 12/10', 'Đã thi chờ KQ', 'Chốt 20/10', 'An dự kiến 11', 'Dự kiến 11', 'Chưa có', 'Xong', 'Lớp 99', 'Lớp 105']), `thứ tự: ${ra.join(' | ')}`);
     const goc = fs.readFileSync(path.join(REPO, 'web/src/modules/students/GocLichThi.tsx'), 'utf8');
     const trang = fs.readFileSync(path.join(REPO, 'web/src/modules/students/StudentsPage.tsx'), 'utf8');
     assert(/<GocLichThi[\s\S]{0,600}?loc=\{trongLoc\}/.test(trang), 'StudentsPage không truyền bộ lọc Lớp / khung (trongLoc) cho góc Lịch thi');
@@ -117,7 +118,7 @@ export async function runPrUiHvLopTests(t: Kit) {
     assert(!/loai: 'nhom'/.test(goc), 'góc Lịch thi còn dòng nhóm');
   });
 
-  check('LICH-THI-UI · luật nút: tối đa MỘT nút chính; chỉ việc ĐÃ TỚI LÚC (Chốt ngày khi tới tháng · Ghi KQ · Bước tiếp) và chỉ em Fast Track; "Đặt tháng" là chữ phụ, không đếm "Cần làm"', () => {
+  check('LICH-THI-UI · luật nút: tối đa MỘT nút chính; chỉ việc ĐÃ TỚI LÚC (Chốt ngày khi tới tháng · Ghi KQ · Bước tiếp) và chỉ HV Fast Track; "Đặt tháng" là chữ phụ, không đếm "Cần làm"', () => {
     const buoc = ['chua-co', 'du-kien', 'chua-chot-ngay', 'da-chot-ngay', 'cho-kq', 'cho-buoc-tiep', 'xong'];
     const chinh = Object.fromEntries(buoc.map((b) => [b, d.thaoTacLichThi(b, true).chinh]));
     assert(JSON.stringify(chinh) === JSON.stringify({ 'chua-co': null, 'du-kien': null, 'chua-chot-ngay': 'chot-ngay', 'da-chot-ngay': null, 'cho-kq': 'ghi-kq', 'cho-buoc-tiep': 'buoc-tiep', xong: null }), JSON.stringify(chinh));
@@ -128,7 +129,7 @@ export async function runPrUiHvLopTests(t: Kit) {
       && d.buocLichThi(L({ trangThai: 'du-kien' }), 'chua_thi') === 'du-kien', 'buocLichThi');
   });
 
-  check('LICH-THI-UI · "Cần làm" = việc Chốt ngày thi của Công việc (cùng hàm, cùng tập em Fast Track); mỗi hàng có buoc / sauThi / kq và dải mở hàng có truoc + caseMo {id, soPa}', () => {
+  check('LICH-THI-UI · "Cần làm" = việc Chốt ngày thi của Công việc (cùng hàm, cùng tập HV Fast Track); mỗi hàng có buoc / sauThi / kq và dải mở hàng có truoc + caseMo {id, soPa}', () => {
     const r = lt.danhSachLichThi(P.mbManager, { thang: [-1, 0, 1].map((n) => addDays(TODAY, 30 * n).slice(0, 7)).join(','), phamVi: 'tat-ca' });
     assert(r.rows.length > 0 && r.rows.every((x: any) => x.buoc && x.sauThi && 'kq' in x && 'buocTiep' in x), 'thiếu trường mới');
     assert(r.rows.every((x: any) => d.buocLichThi(x.lichThi, x.sauThi.giaiDoan) === x.buoc), 'buoc ≠ buocLichThi(lichThi, sauThi)');
@@ -142,7 +143,7 @@ export async function runPrUiHvLopTests(t: Kit) {
   check('LICH-THI-UI · Hoàn tác (XM-2): Đặt tháng rồi PUT boLich → chưa có lịch, có nhật ký; Đặt tháng + ghi chú rồi hoàn tác cả ghi chú', () => {
     const r0 = lt.danhSachLichThi(P.mbManager, { thang: TODAY.slice(0, 7), phamVi: 'tat-ca' });
     const em = r0.rows.find((x: any) => x.cycleId && x.coTheSua && x.buoc === 'chua-co');
-    assert(em, 'seed: cần một em chưa có tháng thi');
+    assert(em, 'seed: cần một HV chưa có tháng thi');
     conn.exec('SAVEPOINT lthoantac');
     try {
       const thang = d.thangKeTiep(TODAY);
@@ -159,10 +160,10 @@ export async function runPrUiHvLopTests(t: Kit) {
     }
   });
 
-  check('A-2 (N46) · Lịch thi: em đã có KQ thi thật không còn "Test sắp tới" (MT chưa làm không còn là kế hoạch); hoàn KQ thì về lại', () => {
+  check('A-2 (N46) · Lịch thi: HV đã có KQ thi thật không còn "Test sắp tới" (MT chưa làm không còn là kế hoạch); hoàn KQ thì về lại', () => {
     const q = { thang: [-1, 0, 1, 2].map((n) => addDays(TODAY, 30 * n).slice(0, 7)).join(','), phamVi: 'tat-ca' };
     const em = lt.danhSachLichThi(P.mbManager, q).rows.find((x: any) => x.cycleId && x.chiTiet.sapToi);
-    assert(em, 'seed: một em có Test sắp tới');
+    assert(em, 'seed: một HV có Test sắp tới');
     const sapToi = () => lt.danhSachLichThi(P.mbManager, q).rows.find((x: any) => x.studentId === em.studentId)?.chiTiet.sapToi ?? null;
     conn.exec('SAVEPOINT a2');
     try {

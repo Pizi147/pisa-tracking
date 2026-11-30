@@ -49,7 +49,7 @@ export async function runPrBaoCaoPhPdfTests(t: { check: any; checkAsync: any; as
     }
   }));
 
-  check('PDF-3 · xuất PDF một lớp: mỗi em một báo cáo, đầu trang = địa chỉ / SĐT chi nhánh lớp, phần + tiêu chí + mức + điểm chữ cùng nguồn Excel', () => thu(() => {
+  check('PDF-3 · xuất PDF một lớp: mỗi HV một báo cáo, đầu trang = địa chỉ / SĐT chi nhánh lớp, phần + tiêu chí + mức + điểm chữ cùng nguồn Excel', () => thu(() => {
     const tr = bc.trangBaoCaoPh(P.mbManager, lop, null);
     const sid = tr.em[0].id;
     conn.prepare(`UPDATE branches SET dia_chi = 'Số 1 Thử', so_dien_thoai = '0900' WHERE id = (SELECT branch_id FROM classes WHERE id = ?)`).run(lop);
@@ -64,7 +64,7 @@ export async function runPrBaoCaoPhPdfTests(t: { check: any; checkAsync: any; as
     const xl = xbc.xuatLopBaoCaoPh(P.mbManager, lop, tr.dot, sid).sheets[0].aoa;
     assert(xl.some((h: any[]) => h[0] === 'Điểm:\nScore:' && h[1] === '6.5 - 7.0'), 'Excel in điểm chữ');
     const mot = xbc.xuatLopBaoCaoPh(P.mbManager, lop, tr.dot, sid, 'pdf');
-    assert(mot.ds.length === 1 && mot.ds[0].hocVien === tr.em[0].ten, 'một em');
+    assert(mot.ds.length === 1 && mot.ds[0].hocVien === tr.em[0].ten, 'một HV');
     assertThrows(() => xbc.xuatLopBaoCaoPh(P.lrTeacher, lop, tr.dot, null, 'pdf'), /./, 'GV không xuất');
   }));
 
@@ -85,7 +85,7 @@ export async function runPrBaoCaoPhPdfTests(t: { check: any; checkAsync: any; as
     assert(xl[1][1] === gv.ten, `Excel: ${xl[1][1]}`);
   }));
 
-  await checkAsync('PDF-5 · dựng PDF ở Node (pdf-lib + Quicksand trong repo): FT 1 em, lớp thường, FOU (P không tiêu chí), chữ 4 000 ký tự → PDF hợp lệ, trang A4', async () => {
+  await checkAsync('PDF-5 · dựng PDF ở Node (pdf-lib + Quicksand trong repo): FT 1 HV, lớp thường, FOU (P không tiêu chí), chữ 4 000 ký tự → PDF hợp lệ, trang A4', async () => {
     const lib: any = await import('pdf-lib');
     const fontkit: any = (await import('@pdf-lib/fontkit')).default;
     const { dungPdfBaoCao } = await import('../../../shared/domain/pdfBaoCaoPh.ts');
@@ -94,7 +94,7 @@ export async function runPrBaoCaoPhPdfTests(t: { check: any; checkAsync: any; as
     const mau = (ct: string, ft: boolean, chu: string) => ({
       ft, diaChi: 'Số 48 Tô Hiệu, Cẩm Phả, Quảng Ninh', soDienThoai: '082.228.9288', hocVien: 'Nguyễn Văn Ấn', lop: `CP ${ct} 01`,
       phan: d.boPhanBc(ct).map((p: any) => ({ khoa: p.khoa, ngan: p.ngan, gv: 'Trần Thị Ể', chu, diem: p.coDiem ? '6.5 - 7.0' : null,
-        nhom: p.nhom.map((n: any) => ({ vi: n.vi, en: n.en, ds: n.ds.map((x: any, i: number) => ({ vi: x.vi, en: x.en, muc: i % 2 ? 'tot' : null })) })) })),
+        nhom: p.nhom.map((n: any) => ({ vi: n.vi, en: n.en, ds: n.ds.map((x: any, i: number) => ({ vi: x.vi, en: x.en, muc: [null, ...d.MUC_BC][i % 6] })) })) })),
     });
     for (const [ct, ft, chu, toiThieu] of [['FT', true, 'Nhận xét ngắn.', 2], ['ELE', false, 'Ổn.', 4], ['FOU', false, 'Ổn.', 3], ['ELE', false, 'Rất dài. '.repeat(440), 8]] as const) {
       const byte = await dungPdfBaoCao(lib, fontkit, phong, mau(ct, ft, chu) as any);
@@ -105,7 +105,7 @@ export async function runPrBaoCaoPhPdfTests(t: { check: any; checkAsync: any; as
     }
   });
 
-  await checkAsync('PDF-6 · tên tệp từng em có đợt (U05): "{Lớp} - {Tên} - {Đợt}.pdf"; ký tự cấm bị lọc; trùng tên → (2), (3)', async () => {
+  await checkAsync('PDF-6 · tên tệp từng HV có đợt (U05): "{Lớp} - {Tên} - {Đợt}.pdf"; ký tự cấm bị lọc; trùng tên → (2), (3)', async () => {
     const { tenTepPdf } = await import('../../../shared/domain/pdfBaoCaoPh.ts');
     const co: Record<string, unknown> = {};
     const em = { lop: 'CP ELE 01', hocVien: 'An' };

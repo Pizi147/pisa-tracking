@@ -63,7 +63,7 @@ export async function runPrVaiBTests(t: YThucTestKit) {
     assert(d.tuanHocFt(addDays(w(-10), 3), addDays(thu2, 4), []) === 11, 'ngày giữa tuần quy về Thứ Hai');
   });
 
-  check('VAI-b (1) · khoangTamDung: MỘT câu SQL cho nhiều em; ghép cặp theo ngày; đang dừng → den null; em không dừng → không có khoá', () => {
+  check('VAI-b (1) · khoangTamDung: MỘT câu SQL cho nhiều HV; ghép cặp theo ngày; đang dừng → den null; HV không dừng → không có khoá', () => {
     const [a, b, c] = all(`SELECT id FROM students WHERE id NOT IN (SELECT student_id FROM journey_events WHERE event_type IN ('pause', 'resume'))
       ORDER BY id LIMIT 3`).map((r) => r.id as number);
     voiNhatKy(a, [['pause', '2026-08-31'], ['resume', '2026-09-14']], () => voiNhatKy(b, [['pause', '2026-09-07']], () => {
@@ -73,7 +73,7 @@ export async function runPrVaiBTests(t: YThucTestKit) {
       assert(kq[a]?.length === 1 && kq[a][0].tu === '2026-08-31' && kq[a][0].den === '2026-09-14', JSON.stringify(kq[a]));
       assert(kq[a][0].boiId === P.mbManager.userId, 'boiId = người ghi');
       assert(kq[b]?.length === 1 && kq[b][0].den === null, JSON.stringify(kq[b]));
-      assert(!(c in kq), 'em không dừng → không có khoá');
+      assert(!(c in kq), 'HV không dừng → không có khoá');
     }));
   });
 
@@ -93,8 +93,8 @@ export async function runPrVaiBTests(t: YThucTestKit) {
     });
     for (const r of all(`SELECT e.student_id id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.status = 'active' AND c.is_fast_track = 1 LIMIT 12`)) {
       const x = (studentProfile(P.admin, r.id) as any).dauHoSo.thongTin;
-      assert(x.tuanHoc === null || x.tuanHoc.tong === null, `em ${r.id} FT có tong ${x.tuanHoc?.tong}`);
-      assert(!JSON.stringify(x).includes('/16'), `em ${r.id}: có "/16"`);
+      assert(x.tuanHoc === null || x.tuanHoc.tong === null, `HV ${r.id} FT có tong ${x.tuanHoc?.tong}`);
+      assert(!JSON.stringify(x).includes('/16'), `HV ${r.id}: có "/16"`);
     }
     /* Lớp thường: em demo đang học một lớp thường bất kỳ có khoá đang chạy (các phép kiểm trước có thể đã chuyển em MB FOU 12). */
     const th = all(`SELECT e.student_id id FROM enrollments e JOIN students s ON s.id = e.student_id JOIN classes c ON c.id = e.class_id
@@ -102,14 +102,14 @@ export async function runPrVaiBTests(t: YThucTestKit) {
         AND e.id = (SELECT MAX(e2.id) FROM enrollments e2 WHERE e2.student_id = s.id AND e2.status = 'active')
       ORDER BY s.id`, seedMax.students).map((r) => r.id as number)
       .find((id) => (studentProfile(P.admin, id) as any).currentClass?.khoa?.tuanHienTai >= 1);
-    assert(th, 'bộ demo phải còn em lớp thường đang học khoá đã khai giảng');
+    assert(th, 'bộ demo phải còn HV lớp thường đang học khoá đã khai giảng');
     const x = (studentProfile(P.admin, th!) as any);
     const tt2 = x.dauHoSo.thongTin;
     assert(tt2.tuanHoc && tt2.tuanHoc.tong === x.currentClass.khoa.tongTuan && tt2.target === null, `lớp thường: ${JSON.stringify(tt2)}`);
     assert(tt2.thiDuKien?.nhan === 'Final Test' && /^W\d [A-Z]{3}/.test(tt2.thiDuKien.gt), `Final Test mã tuần: ${JSON.stringify(tt2.thiDuKien)}`);
   });
 
-  check('VAI-b (1) · em Tạm dừng: tamDung { tu, lyDo, boi }, tuần học đứng ở tuần trước ngày dừng ("đang dừng")', () => {
+  check('VAI-b (1) · HV Tạm dừng: tamDung { tu, lyDo, boi }, tuần học đứng ở tuần trước ngày dừng ("đang dừng")', () => {
     const ft = emCuaLop('MB FT 101');
     const truoc = (studentProfile(P.admin, ft) as any).dauHoSo.thongTin.tuanHoc.tuan as number;
     conn.prepare(`UPDATE students SET status = 'inactive' WHERE id = ?`).run(ft);
@@ -123,8 +123,8 @@ export async function runPrVaiBTests(t: YThucTestKit) {
     } finally { conn.prepare(`UPDATE students SET status = 'active' WHERE id = ?`).run(ft); }
   });
 
-  check('VAI-b (1) · PHỦ ĐỊNH: Quản lý chi nhánh CP mở hồ sơ em MB → bị chặn', () => {
-    assertThrows(() => studentProfile(P.cpManager, emCuaLop('MB FT 101')), /phạm vi/, 'Head CP xem em MB');
+  check('VAI-b (1) · PHỦ ĐỊNH: Quản lý chi nhánh CP mở hồ sơ HV MB → bị chặn', () => {
+    assertThrows(() => studentProfile(P.cpManager, emCuaLop('MB FT 101')), /phạm vi/, 'Head CP xem HV MB');
   });
 
   // ------------------------------------------------------------------ khối 2 · việc của em theo người (K3-01, Q2, Q3)
@@ -158,7 +158,7 @@ export async function runPrVaiBTests(t: YThucTestKit) {
     assert(chu + ghi > 0, `bộ demo MB FT 101 phải có Case chờ nguyên nhân hoặc PA chạy (${chu}/${ghi})`);
   });
 
-  check('VAI-b (2) · HAI ĐƯỜNG: việc "của tôi" ở Công việc (myWork) của em = việc cuaBan ở đầu hồ sơ (cùng khoá, cùng người làm) — GVBM W2, GVCN FT 101, GVCN FOU 12', () => {
+  check('VAI-b (2) · HAI ĐƯỜNG: việc "của tôi" ở Công việc (myWork) của HV = việc cuaBan ở đầu hồ sơ (cùng khoá, cùng người làm) — GVBM W2, GVCN FT 101, GVCN FOU 12', () => {
     let so = 0;
     for (const [ten, p, lop] of [['GVBM W2', P.w2Teacher, 'MB FT 101'], ['GVCN FT', P.coreTeacher, 'MB FT 101'], ['GVCN FOU', P.normalCoreTeacher, 'MB FOU 12']] as const) {
       const ems = new Set(emLop(lop));
@@ -167,7 +167,7 @@ export async function runPrVaiBTests(t: YThucTestKit) {
       const v = (sid: number) => theoEm.get(sid) ?? theoEm.set(sid, viecCua(p, sid)).get(sid)!;
       for (const it of cuaToi) {
         const x = v(it.studentId).cuaBan.find((y) => y.key === it.key);
-        assert(x, `${ten}: ${it.key} (${it.tieuDe}) có ở Công việc mà không có ở đầu hồ sơ em ${it.studentId}: ${JSON.stringify(v(it.studentId).cuaBan.map((y) => y.key))}`);
+        assert(x, `${ten}: ${it.key} (${it.tieuDe}) có ở Công việc mà không có ở đầu hồ sơ HV ${it.studentId}: ${JSON.stringify(v(it.studentId).cuaBan.map((y) => y.key))}`);
         assert(x.nguoi.id === (it.ownerId ?? p.userId), `${ten}: ${it.key} người làm ${x.nguoi.id} ≠ ${it.ownerId}`);
         so++;
       }
@@ -175,7 +175,7 @@ export async function runPrVaiBTests(t: YThucTestKit) {
       const khoa = new Set(cuaToi.map((it: any) => it.key));
       for (const sid of ems) {
         for (const x of v(sid).cuaBan.filter((y) => LOAI_HOC_VIEN.has(y.loai) && (y.han === null || y.han <= addDays(TODAY, 1)))) {
-          assert(khoa.has(x.key), `${ten}: ${x.key} (${x.chu}) là việc của bạn ở đầu hồ sơ em ${sid} mà Công việc không có`);
+          assert(khoa.has(x.key), `${ten}: ${x.key} (${x.chu}) là việc của bạn ở đầu hồ sơ HV ${sid} mà Công việc không có`);
         }
       }
     }
@@ -199,17 +199,19 @@ export async function runPrVaiBTests(t: YThucTestKit) {
     assert(so > 0, 'bộ demo phải có Case chờ nguyên nhân có người phụ trách');
   });
 
-  check('VAI-b (2) · Quản lý không có việc học thuật nào với em (không thanh việc); em Tạm dừng → không việc nào (mọi hạn dừng, T65)', () => {
+  check('VAI-b (2) · Quản lý không có việc học thuật nào với HV (không thanh việc); HV Tạm dừng → không việc nào (mọi hạn dừng, T65)', () => {
     for (const sid of emLop('MB FT 101')) {
       const v = viecCua(P.mbManager, sid);
-      assert(v.cuaBan.length === 0, `QL có việc với em ${sid}: ${JSON.stringify(v.cuaBan.map((x) => x.key))}`);
+      /* N91: Kết quả meeting của lượt SOS có ngay — chi nhánh demo không CX / GĐCN → Head giữ (không phải việc học thuật). */
+      const hocThuat = v.cuaBan.filter((x) => !String(x.key).startsWith('meeting_'));
+      assert(hocThuat.length === 0, `QL có việc với HV ${sid}: ${JSON.stringify(hocThuat.map((x) => x.key))}`);
     }
     const coViec = emLop('MB FT 101').find((sid) => { const v = viecCua(P.admin, sid); return v.cuaBan.length + v.nguoiKhac.length > 0; })!;
-    assert(coViec, 'bộ demo MB FT 101 phải có em có việc');
+    assert(coViec, 'bộ demo MB FT 101 phải có HV có việc');
     conn.prepare(`UPDATE students SET status = 'inactive' WHERE id = ?`).run(coViec);
     try {
       const v = viecCua(P.admin, coViec);
-      assert(v.cuaBan.length === 0 && v.nguoiKhac.length === 0, `em Tạm dừng vẫn có việc: ${JSON.stringify(v)}`);
+      assert(v.cuaBan.length === 0 && v.nguoiKhac.length === 0, `HV Tạm dừng vẫn có việc: ${JSON.stringify(v)}`);
     } finally { conn.prepare(`UPDATE students SET status = 'active' WHERE id = ?`).run(coViec); }
   });
 
@@ -302,27 +304,27 @@ export async function runPrVaiBTests(t: YThucTestKit) {
       for (const p of vai) {
         const pr = studentProfile(p, sid) as any;
         const mo = (skillSupportBoard(p, sid, pr.cycle?.id ?? null) as any).rows.reduce((n: number, r: any) => n + r.cases.filter((c: any) => c.status !== 'done').length, 0);
-        assert(pr.dauHoSo.o.hocThuat.so === mo, `em ${sid}: ô Học thuật ${pr.dauHoSo.o.hocThuat.so} ≠ ${mo} Case mở của bảng kỹ năng`);
+        assert(pr.dauHoSo.o.hocThuat.so === mo, `HV ${sid}: ô Học thuật ${pr.dauHoSo.o.hocThuat.so} ≠ ${mo} Case mở của bảng kỹ năng`);
         const cauNay = JSON.stringify(pr.dauHoSo.tomTat);
-        assert(cauTruoc === null || cauTruoc === cauNay, `em ${sid}: câu tóm tắt khác theo người xem`);
+        assert(cauTruoc === null || cauTruoc === cauNay, `HV ${sid}: câu tóm tắt khác theo người xem`);
         cauTruoc = cauNay;
         const tatCa = [...pr.dauHoSo.viec.cuaBan, ...pr.dauHoSo.viec.nguoiKhac];
         if (tatCa.some((v: any) => v.quaHanNgay !== null && ['ghi-ket-qua', 'nguyen-nhan', 'xac-nhan-pa', 'mini-test'].includes(v.loai))) {
-          assert(pr.dauHoSo.tomTat.some((m: any) => m.tone === 'danger' && /quá hạn/.test(m.chu)),`em ${sid}: có việc quá hạn mà câu không nêu: ${cauNay}`);
+          assert(pr.dauHoSo.tomTat.some((m: any) => m.tone === 'danger' && /quá hạn/.test(m.chu)),`HV ${sid}: có việc quá hạn mà câu không nêu: ${cauNay}`);
           coQuaHan++;
         }
       }
     }
-    assert(coQuaHan > 0, 'bộ demo MB FT 101 phải có em có việc học thuật quá hạn');
+    assert(coQuaHan > 0, 'bộ demo MB FT 101 phải có HV có việc học thuật quá hạn');
   });
 
   // ------------------------------------------------------------------ khối 4 · Tạm dừng, KCK (T65/K3-41 phần giao diện, Q31-7)
   const { caseDetail } = await import('../cases/cases.ts');
-  check('VAI-b (4) · tamDungTu ở bảng kỹ năng + chi tiết Case: em Tạm dừng = ngày dừng; em đang học / đã Quay lại → null; đầu hồ sơ: không việc, câu mở đầu "Tạm dừng từ", ô Học thuật đổi "Quá hạn"', () => {
+  check('VAI-b (4) · tamDungTu ở bảng kỹ năng + chi tiết Case: HV Tạm dừng = ngày dừng; HV đang học / đã Quay lại → null; đầu hồ sơ: không việc, câu mở đầu "Tạm dừng từ", ô Học thuật đổi "Quá hạn"', () => {
     const sid = emLop('MB FT 101').find((x) => (skillSupportBoard(P.admin, x) as any).rows.some((r: any) => r.cases.some((c: any) => c.status !== 'done')))!;
-    assert(sid, 'bộ demo MB FT 101 phải có em có Case mở');
+    assert(sid, 'bộ demo MB FT 101 phải có HV có Case mở');
     const caseId = (skillSupportBoard(P.admin, sid) as any).rows.flatMap((r: any) => r.cases).find((c: any) => c.status !== 'done').id as number;
-    assert((skillSupportBoard(P.admin, sid) as any).tamDungTu === null && (caseDetail(P.admin, caseId) as any).tamDungTu === null, 'em đang học → null');
+    assert((skillSupportBoard(P.admin, sid) as any).tamDungTu === null && (caseDetail(P.admin, caseId) as any).tamDungTu === null, 'HV đang học → null');
     const tu = addDays(thu2, -7);
     conn.prepare(`UPDATE students SET status = 'inactive' WHERE id = ?`).run(sid);
     try {
@@ -330,7 +332,7 @@ export async function runPrVaiBTests(t: YThucTestKit) {
         assert((skillSupportBoard(P.admin, sid) as any).tamDungTu === tu, 'bảng kỹ năng: tamDungTu = ngày dừng');
         assert((caseDetail(P.admin, caseId) as any).tamDungTu === tu, 'chi tiết Case: tamDungTu = ngày dừng');
         const dh = (studentProfile(P.admin, sid) as any).dauHoSo;
-        assert(dh.viec.cuaBan.length === 0 && dh.viec.nguoiKhac.length === 0, 'em Tạm dừng không có việc');
+        assert(dh.viec.cuaBan.length === 0 && dh.viec.nguoiKhac.length === 0, 'HV Tạm dừng không có việc');
         /* OV-11d (CA2-12): Tạm dừng nói ở dải ngay dưới (ngày · lý do · nút Quay lại học) — câu tóm tắt không lặp, dải có ngày dừng. */
         assert(!dh.tomTat.some((m: any) => m.chu.startsWith('Tạm dừng')) && dh.thongTin.tamDung?.tu === tu, JSON.stringify({ t: dh.tomTat, d: dh.thongTin.tamDung }));
         assert(!dh.o.hocThuat.dong.some((x: any) => x.t === 'qua-han'), `ô Học thuật còn "Quá hạn": ${JSON.stringify(dh.o.hocThuat.dong)}`);
@@ -345,10 +347,10 @@ export async function runPrVaiBTests(t: YThucTestKit) {
   });
 
   /* OV-9: em KCK CHƯA có Target (demo Hồ Gia Hân) — câu mở đầu đổi "KCK · không tính SOS"; Target + KCK tách ở dòng thông tin. */
-  check('VAI-b (4) · KCK (Q31-7 → OV-9): câu mở đầu "KCK · không tính SOS"; ô Kết quả cờ KCK; em KCK chưa có Target: ô Sắp tới không có số kỳ vọng; bảng kỹ năng không kỳ vọng', () => {
+  check('VAI-b (4) · KCK (Q31-7 → OV-9): câu mở đầu "KCK · không tính SOS"; ô Kết quả cờ KCK; HV KCK chưa có Target: ô Sắp tới không có số kỳ vọng; bảng kỹ năng không kỳ vọng', () => {
     const em = all(`SELECT s.id FROM students s JOIN learning_cycles cy ON cy.student_id = s.id AND cy.status = 'active' AND cy.khong_cam_ket = 1
       WHERE s.status = 'active' AND s.id <= ? ORDER BY s.id`, seedMax.students).map((r) => r.id as number)[0];
-    assert(em, 'bộ demo phải có em KCK (Hồ Gia Hân, sosV3Seed)');
+    assert(em, 'bộ demo phải có HV KCK (Hồ Gia Hân, sosV3Seed)');
     const dh = (studentProfile(P.admin, em) as any).dauHoSo;
     assert(dh.tomTat[0].chu === 'KCK · không tính SOS', JSON.stringify(dh.tomTat));
     assert(dh.o.ketQua.kck === true && !/kỳ vọng \d/.test(dh.o.sapToi.phu ?? ''), JSON.stringify(dh.o));
@@ -369,7 +371,7 @@ export async function runPrVaiBTests(t: YThucTestKit) {
     if (em) {
       const the = (yeuCau.hopChoDuyet(P.admin, { studentId: em.id }) as any).the as { hanDuyet: string | null }[];
       const han = the.map((x) => x.hanDuyet ?? '9999');
-      assert(han.every((h, i) => i === 0 || han[i - 1] <= h), `thẻ của em phải xếp quá hạn / hạn sớm lên đầu: ${han}`);
+      assert(han.every((h, i) => i === 0 || han[i - 1] <= h), `thẻ của HV phải xếp quá hạn / hạn sớm lên đầu: ${han}`);
     }
   });
 
@@ -457,9 +459,9 @@ export async function runPrVaiBTests(t: YThucTestKit) {
     for (const sid of emLop('MB FT 101').slice(0, 6)) {
       for (const r of (skillSupportBoard(P.admin, sid) as any).rows.filter((x: any) => x.bandAttemptNo)) {
         const a = get('SELECT attempt_no, student_id FROM assessment_attempts WHERE id = ?', r.bandAttemptId);
-        assert(a && a.attempt_no === r.bandAttemptNo && a.student_id === sid, `em ${sid} ${r.category}: lượt ${r.bandAttemptId} ≠ MT${r.bandAttemptNo}`);
+        assert(a && a.attempt_no === r.bandAttemptNo && a.student_id === sid, `HV ${sid} ${r.category}: lượt ${r.bandAttemptId} ≠ MT${r.bandAttemptNo}`);
         so++;
-        if (so === 1) assertThrows(() => attemptDetail(P.cpManager, r.bandAttemptId), /phạm vi|quyền/, 'Head chi nhánh CP mở hồ sơ Mock em MB');
+        if (so === 1) assertThrows(() => attemptDetail(P.cpManager, r.bandAttemptId), /phạm vi|quyền/, 'Head chi nhánh CP mở hồ sơ Mock HV MB');
       }
     }
     assert(so > 0, 'bộ demo MB FT 101 phải có hàng có điểm');
@@ -467,7 +469,7 @@ export async function runPrVaiBTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ khối 9 · Hành trình máy chủ: chương theo lớp (Q14, Q20, K3-32)
   const { hanhTrinhHocVien } = await import('../students/hanhTrinh.ts');
-  check('VAI-b (9) · chiaChuong: Case mở ở chương 3 còn mở sang chương 4 → chương 3 ghi "đi theo em sang", chương 4 có Case; PA theo ngày bắt đầu; ghim theo lớp; chương không Case rỗng', () => {
+  check('VAI-b (9) · chiaChuong: Case mở ở chương 3 còn mở sang chương 4 → chương 3 ghi "đi theo HV sang", chương 4 có Case; PA theo ngày bắt đầu; ghim theo lớp; chương không Case rỗng', () => {
     const l = (k: number, tu: string, den: string | null, o: Record<string, unknown> = {}) => ({
       enrollmentId: k, classId: 100 + k, code: `MB L${k}`, ngan: `L${k}`, nhan: 'x', ct: 'FOU', ft: false, tu, den, dangHoc: den === null,
       soTuan: null, tuanHoc: null, gvcn: 'GV', endKind: den ? 'len_lop' : null, status: den ? 'transferred' : 'active', endReason: null, lenh: null, ...o,
@@ -537,8 +539,8 @@ export async function runPrVaiBTests(t: YThucTestKit) {
     } finally { conn.prepare(`DELETE FROM enrollments WHERE id IN (${ids.map(() => '?').join(',')})`).run(...ids); }
   });
 
-  check('VAI-b (9) · PHỦ ĐỊNH: Quản lý chi nhánh CP mở Hành trình em MB → bị chặn', () => {
-    assertThrows(() => hanhTrinhHocVien(P.cpManager, emCuaLop('MB FT 101'), null), /phạm vi/, 'Head CP xem Hành trình em MB');
+  check('VAI-b (9) · PHỦ ĐỊNH: Quản lý chi nhánh CP mở Hành trình HV MB → bị chặn', () => {
+    assertThrows(() => hanhTrinhHocVien(P.cpManager, emCuaLop('MB FT 101'), null), /phạm vi/, 'Head CP xem Hành trình HV MB');
   });
 
   // ------------------------------------------------------------------ khối 10 · Hành trình web: thẻ chương thay Lịch sử lớp (mockup 26 bản 2)
@@ -585,7 +587,7 @@ export async function runPrVaiBTests(t: YThucTestKit) {
     assert(d.khoiCho({ soPa: 1, pa: [{}] }) === null, 'có khối PA');
   });
 
-  check('VAI-b (11) · soTuanCot: FT tuần Tạm dừng → null, tuần sau dừng không đếm; khoá 1…n, ngoài khoá → null; tuần này của em FT = tuần học ở đầu hồ sơ (hai đường)', () => {
+  check('VAI-b (11) · soTuanCot: FT tuần Tạm dừng → null, tuần sau dừng không đếm; khoá 1…n, ngoài khoá → null; tuần này của HV FT = tuần học ở đầu hồ sơ (hai đường)', () => {
     const ft = { loai: 'ft' as const, ds: [{ batDau: '2026-09-07', tu: '2026-09-07', den: null }] };
     const dung = [{ tu: '2026-09-21', den: '2026-09-28' }];   // den = ngày Quay lại
     assert(d.soTuanCot(ft, dung, '2026-09-14') === 2 && d.soTuanCot(ft, dung, '2026-09-21') === null && d.soTuanCot(ft, dung, '2026-09-28') === 3, 'FT bỏ tuần dừng');
@@ -622,7 +624,7 @@ export async function runPrVaiBTests(t: YThucTestKit) {
   });
 
   // em Tạm dừng THẬT — ghi danh chuyển `paused`
-  check('VAI-b (12) · Em Tạm dừng thật (ghi danh `paused`): đầu hồ sơ vẫn ghi lớp · GVCN (không "Chưa xếp lớp"); Việc tiếp thay MỌI hạn bằng nhãn Tạm dừng', () => {
+  check('VAI-b (12) · HV Tạm dừng thật (ghi danh `paused`): đầu hồ sơ vẫn ghi lớp · GVCN (không "Chưa xếp lớp"); Việc tiếp thay MỌI hạn bằng nhãn Tạm dừng', () => {
     const sid = emCuaLop('MB FT 101');
     const e = get(`SELECT id, class_id FROM enrollments WHERE student_id = ? AND status = 'active'`, sid);
     conn.prepare(`UPDATE students SET status = 'inactive' WHERE id = ?`).run(sid);
@@ -630,7 +632,7 @@ export async function runPrVaiBTests(t: YThucTestKit) {
     try {
       voiNhatKy(sid, [['pause', TODAY]], () => {
         const tt = (studentProfile(P.admin, sid) as any).dauHoSo.thongTin;
-        assert(tt.lopId === e.class_id && !!tt.gvcn && tt.tamDung?.tu === TODAY, `thông tin em Tạm dừng: ${JSON.stringify(tt)}`);
+        assert(tt.lopId === e.class_id && !!tt.gvcn && tt.tamDung?.tu === TODAY, `thông tin HV Tạm dừng: ${JSON.stringify(tt)}`);
       });
     } finally {
       conn.prepare(`UPDATE enrollments SET status = 'active' WHERE id = ?`).run(e.id);
@@ -638,6 +640,6 @@ export async function runPrVaiBTests(t: YThucTestKit) {
     }
     /* CASE-PA-UI b: TheKyNang (khối Case trang lượt) gỡ — trang lượt dùng CÙNG panel Case (`CaseLuotKn` → `NganCase`), luật ở `CasePanel` / `NganCase`. */
     const the = fs.readFileSync(path.join(REPO, 'web/src/modules/students/NganCase.tsx'), 'utf8') + fs.readFileSync(path.join(REPO, 'web/src/modules/cases/CasePanel.tsx'), 'utf8');
-    assert(/data\.tamDungTu && data\.trangThaiV4\?\.t === 'qua-han' \? <NhanTamDung/.test(the) && /data\.tamDungTu && hanGhi \? <NhanTamDung/.test(the), 'Việc tiếp của em Tạm dừng còn hiện hạn');
+    assert(/data\.tamDungTu && data\.trangThaiV4\?\.t === 'qua-han' \? <NhanTamDung/.test(the) && /data\.tamDungTu && hanGhi \? <NhanTamDung/.test(the), 'Việc tiếp của HV Tạm dừng còn hiện hạn');
   });
 }

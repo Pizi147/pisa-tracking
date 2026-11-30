@@ -11,10 +11,10 @@ import { laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts'
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { ensurePeriod, ensurePeriods, mondayOf, skillScoreDeadline } from '../platform/week.ts';
-import { chanKhoiPhucThuong, huyCua, moLaiLuotNeuHuy, kckCuaLuot, lichSuCaseCua, lichSuLichCua, lopHienTaiCua, nguoiLamCuaLuot, regularSkillViews, scoreHistoryOf, weekStartOf } from '../fasttrack/attempts.ts';
+import { chanKhoiPhucThuong, huyCua, kiemChamTrung, moLaiLuotNeuHuy, kckCuaLuot, lichSuCaseCua, lichSuLichCua, lopHienTaiCua, nguoiLamCuaLuot, regularSkillViews, scoreHistoryOf, weekStartOf } from '../fasttrack/attempts.ts';
 import { oCuaToi } from '../worklist/scoreDebt.ts';
 import { coNho, nho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
-import { nhoThamChieu } from '../platform/mocHeThong.ts';
+import { nhoThamChieu, thamChieuNhoDuoc } from '../platform/mocHeThong.ts';
 import { boMonCuaLuot, lichGopCua, checkSkillWeekMove, doiVeTuanNayNeuChua, ensureSkillRows, loadSkillRows, logSchedule, recomputeCompletionWeek, setSkillWeek, tuanTheoId } from '../fasttrack/skillSchedule.ts';
 import { dotHoanTat, dotHoanTatMany, kiemLopKetThuc, laLopKetThuc, quyenSuaSauHoanTat } from '../fasttrack/hoanTat.ts';
 import { catDiemO, diemHuyMo, dongBanCat } from '../fasttrack/ketQuaHuy.ts';
@@ -153,7 +153,7 @@ function duongGhiLuot(p: Principal, a: { id: number; class_id: number | null; st
 
 export function programmeOfClass(classId: number): ProgrammeInfo | null {
   /* TL-HVL: GET đọc bảng lớp đã nhớ — hồ sơ HV hỏi lại cùng lớp cho từng lượt (`typedResult`), mỗi lần một lượt mạng Turso. */
-  return programmeByCode(coNho() ? bangLop().get(classId)?.ct
+  return programmeByCode(coNho() || thamChieuNhoDuoc() ? bangLop().get(classId)?.ct   // TOC-PUT: + request ghi (bảng lớp nhớ theo tiến trình)
     : nhoTheoBang(['classes'], `ct-lop:${classId}`, () => (db().prepare('SELECT programme_code FROM classes WHERE id = ?').get(classId) as any)?.programme_code));   // TD-GHI: request ghi
 }
 
@@ -656,7 +656,7 @@ export function taoCheckpointTay(classId: number, cycleId: number, studentId: nu
   const conn = db();
   const cu = conn.prepare('SELECT id, kind, status FROM assessment_attempts WHERE cycle_id = ? AND attempt_no = ?').get(cycleId, n) as any;
   if (cu) {
-    if (cu.kind !== 'checkpoint' || cu.status !== 'cancelled') throw loi(400, 'Em đã có bài số {n} — bấm ô Checkpoint đã có để dời tuần.', { n });
+    if (cu.kind !== 'checkpoint' || cu.status !== 'cancelled') throw loi(400, 'HV đã có bài số {n} — bấm ô Checkpoint đã có để dời tuần.', { n });
     conn.prepare(`UPDATE assessment_attempts SET status = 'planned', cancel_reason = NULL, cancelled_at = NULL, class_id = ?, updated_at = ? WHERE id = ?`)
       .run(classId, nowIso(), cu.id);
     logSchedule(cu.id, { action: 'restored', reason: `Khôi phục Checkpoint ${n}`, actor: actorUserId });
@@ -680,8 +680,12 @@ export function saveRegularScore(
     score?: number | null; total?: number | null; note?: string | null; noShow?: boolean; lyDo?: string | null;
     /** OV-4b: nhận xét của môn (`null`/rỗng = xoá) — lưu riêng, không phải điểm: không đổi điểm, "Nhập bởi", kết quả. */
     nhanXet?: string | null;
+    /** Chấm trùng (PTA 30/11): [điểm, tổng] lúc mở (`kiemChamTrung`). */
+    diemLucMo?: unknown;
   },
   today: string = demoToday(),
+  /** TOC-PUT: lưới lớp thường đang mở (lớp `hang`) — trả kèm hàng vừa lưu (`hangLuoiThuong`), web khỏi tải lại lưới. */
+  o: { hang?: number | null } = {},
 ) {
   const conn = db();
   let a = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
@@ -739,6 +743,8 @@ export function saveRegularScore(
   let existing = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?')
     .get(attemptId, skill) as any;
   const before = existing ? { ...existing } : null;
+  /* Chấm trùng (PTA 30/11): điểm đè điểm người khác nhập sau lúc mở → hỏi trước (dòng ô đã đọc — 0 câu thêm). "-" lớp thường đi đường riêng (điểm cất, Khôi phục). */
+  if (existing) kiemChamTrung(p, existing, patch.diemLucMo, [existing.raw_score ?? null, existing.raw_total ?? null], `${existing.raw_score ?? '—'}/${existing.raw_total ?? '—'}`, today, { loai: 'assessment_score', id: existing.id });
 
   const score = patch.score !== undefined ? patch.score : existing?.raw_score ?? null;
   const total = patch.total !== undefined ? patch.total : existing?.raw_total ?? null;
@@ -816,8 +822,21 @@ export function saveRegularScore(
 
     capNhatConOCho([attemptId]);   // TD7b: nhập / sửa / xoá điểm số câu đúng đổi ô chờ
     refreshRegularOutcome(p, attemptId);
-    return { score: after, result: regularResultOf(attemptId) };
+    return { score: after, result: regularResultOf(attemptId), ...(o.hang ? { hang: hangLuoiThuong(p, attemptId, o.hang, today) } : {}) };
   });
+}
+
+/**
+ * TOC-PUT (chủ SP 30/11, giảm compute): hàng lưới lớp thường của MỘT lượt vừa lưu — CHÍNH `regularSheet` (một lượt, `chiLuot`) của lưới `classId`, nên web
+ * thay hàng thay vì tải lại cả lưới. Lỗi / không xem được → null (web tải lại lưới như cũ) — không bao giờ làm hỏng lần lưu.
+ */
+export function hangLuoiThuong(p: Principal, attemptId: number, classId: number, today: string = demoToday()) {
+  try {
+    return regularSheet(p, classId, undefined, today, undefined, attemptId).rows[0] ?? null;
+  } catch (e) {
+    if ((e as { status?: number })?.status !== 403) console.error('[hang-luoi] lỗi:', (e as Error)?.message ?? e);
+    return null;
+  }
 }
 
 /**
@@ -967,7 +986,7 @@ export function reportRegularNoShow(
       conn.prepare('UPDATE attempt_skills SET plan_source_truoc_vang = COALESCE(plan_source_truoc_vang, plan_source) WHERE id = ?').run(row.id);
       /* Dời bằng ĐÚNG hàm dời lịch chung — `force` chỉ vượt được cảnh báo, không bao giờ vượt được chặn. */
       setSkillWeek(p, attemptId, skill, moi.id, {
-        reason: lyDo !== undefined ? (lyDo.trim() ? `Báo vắng: ${lyDo.trim()}` : 'Báo vắng') : `Báo "-": em không làm bài tuần ${tuanLich(cu.weekStart, today)} — môn này dời sang tuần sau (C08).`,
+        reason: lyDo !== undefined ? (lyDo.trim() ? `Báo vắng: ${lyDo.trim()}` : 'Báo vắng') : `Báo "-": HV không làm bài tuần ${tuanLich(cu.weekStart, today)} — môn này dời sang tuần sau (C08).`,
         force: true, today, ghiBuDau: true, hoaVaoFinal,
       });
       writeAudit({
@@ -986,7 +1005,7 @@ export function reportRegularNoShow(
           notify({
             userId: g.user_id, kind: 'sos', entityType: 'assessment_attempt', entityId: attemptId, dedupKey: `vang-thuong:${attemptId}:${skill}:${lan}`,
             title: `${hv?.full_name ?? 'Học viên'} vắng ${tenMonNgan(prog.code, skill)} ${ATTEMPT_KIND_SHORT[a.kind as AttemptKind] ?? 'bài kiểm tra'} lần ${lan} — đã dời sang ${tuanLich(moi.weekStart, today)}`,
-            body: 'Vắng từ lần hai trở đi — GVCN xem có cần trao đổi với em / phụ huynh.',
+            body: 'Vắng từ lần hai trở đi — GVCN xem có cần trao đổi với HV / phụ huynh.',
           });
         }
       }
@@ -1215,7 +1234,7 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
          FROM assessment_attempts a
          JOIN students s ON s.id = a.student_id
          LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
-        WHERE ${where}${chiLuot ? '' : cls.status === 'finished' ? ` AND (s.archived_at IS NULL OR s.status = 'inactive')` :` AND ${LUOT_HIEN_TAI_SQL('a', 's', true)}`}   -- lỗi chủ SP 28/10: lớp đang học chỉ lượt hiện tại (em Tạm dừng giữ như P7); lớp đã kết thúc giữ như cũ
+        WHERE ${where}${chiLuot ? '' : cls.status === 'finished' ? ` AND (s.archived_at IS NULL OR s.status = 'inactive')` :` AND ${LUOT_HIEN_TAI_SQL('a', 's', true)}`}   -- lỗi chủ SP 28/10: lớp đang học chỉ lượt hiện tại (HV Tạm dừng giữ như P7); lớp đã kết thúc giữ như cũ
         ORDER BY a.kind DESC, s.full_name`,
     )
     .all(...params) as any[];

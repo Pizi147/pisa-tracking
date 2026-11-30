@@ -9,13 +9,14 @@ import { HttpError, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowI
 import { can, explain, isCoreTeacherOf, require_, type Principal } from '../permissions.ts';
 import { boKhoaCuoiTuan, chanBpxlCoDiem, choSuaLichTest, laBpxlXepLich, requireSuaLichTest, vuotKhoaCuoiTuan } from '../platform/moSuaLichTest.ts';
 import { demoToday } from '../demoConfig.ts';
-import { coGhiTrongRequest, coNho, layMoc, nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
-import { nhoThamChieu, thamChieuDayDuKhiKiem, xoaNhoThamChieu, type MocHeThong } from '../platform/mocHeThong.ts';
+import { chuaGhiBang, layMoc, nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
+import { NGUON_THAM_CHIEU, nhoThamChieu, thamChieuDayDuKhiKiem, xoaNhoThamChieu, type MocHeThong } from '../platform/mocHeThong.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { programmeByCode } from '../normal/regular.ts';
 import { rutDeNghiDoi } from './absence.ts';
 import { refreshOutcome } from './attempts.ts';
 import { entrySkillsOf } from './scoring.ts';
+import { henDienMoc } from '../cases/sosAuto.ts';
 import { classProgress } from '../classes/schedule.ts';
 import {
   effectiveSkillDeadline, ensurePeriod, mondayOf, quaHanNhapDiem, weekInfo, type ScoringMode,
@@ -168,7 +169,7 @@ export function scoringModeOf(
   /* LECH-KHONG-LOP (`maCtCuaLuot`): lượt không lớp theo chương trình của LỘ TRÌNH — một câu một dòng, chỉ lượt không lớp (hiếm). */
   if (!attempt.class_id) return programmeByCode(ctLoTrinh(attempt.cycle_id))?.scoringMode === 'ratio' ? 'ratio' : 'band';
   const so = (layMoc() as MocHeThong | undefined)?.thamChieu ?? null;
-  if (coNho() && so != null && !coGhiTrongRequest()) return nhoThamChieu('che-do-lop', docCheDoLop).get(attempt.class_id) ?? 'band';
+  if (so != null && chuaGhiBang(NGUON_THAM_CHIEU)) return nhoThamChieu('che-do-lop', docCheDoLop).get(attempt.class_id) ?? 'band';   // TOC-PUT: + request ghi chưa ghi bảng tham chiếu
   if (so != null && so !== soModeByClass) { modeByClass.clear(); soModeByClass = so; }
   const cached = modeByClass.get(attempt.class_id);
   if (cached) return cached;
@@ -261,7 +262,7 @@ export function tuanTheoId(ids: readonly number[]): Map<number, { week_start: st
    * trước ~1 câu mỗi request, 944 / 1 766 lượt đo). Ngoài request có phiên (phép kiểm `trongBoNho`, lệnh ops), request ghi / GET đã ghi giữ đường cũ: tuần vừa chèn trong giao dịch có thể bị huỷ.
    */
   if (!ids.length) return new Map();
-  if (layMoc() != null && coNho() && !coGhiTrongRequest() && !thamChieuDayDuKhiKiem.bat) {   // như `nhoThamChieu`: chỉ request có phiên
+  if (layMoc() != null && chuaGhiBang(['report_periods']) && !thamChieuDayDuKhiKiem.bat) {   // như `nhoThamChieu`: chỉ request có phiên · TOC-PUT: + request ghi chưa ghi bảng tuần
     const conn = db();
     let nhoTt = tuanTheoKetNoi.get(conn);
     if (!nhoTt) tuanTheoKetNoi.set(conn, nhoTt = new Map());
@@ -318,8 +319,10 @@ export function loadSkillRows(attemptIds: number[]): Map<number, SkillRow[]> {
     });
     for (const [k, v] of out) out.set(k, sortRows(v));
     return out;
-  });
+  }, NGUON_LICH_KN);   // TOC-PUT: request ghi (lưu điểm) nhớ tới câu ghi chạm bảng nguồn — trước đọc lại ×3 mỗi lần lưu
 }
+/** TOC-PUT: bảng nguồn của `loadSkillRows` / `skipsOf` — + `classes` (trigger `trg_lop_doi_cn` ghi `attempt_skills`), `attempt_skill_skips` (bảng cũ). */
+export const NGUON_LICH_KN = ['attempt_skills', 'assessment_attempts', 'learning_cycles', 'report_periods', 'classes', 'attempt_skill_skips'] as const;
 
 /**
  * Lịch của từng kỹ năng ở dạng đã sẵn sàng cho mọi nơi dùng, kể cả khi đợt chưa có dòng nào.
@@ -641,6 +644,7 @@ export function logSchedule(attemptId: number, e: {
          e.oldValue === undefined || e.oldValue === null ? null : String(e.oldValue),
          e.newValue === undefined || e.newValue === null ? null : String(e.newValue),
          e.reason ?? null, e.actor, nowIso());
+  henDienMoc({ luot: [attemptId] });   // mốc PA quy chế theo lịch mới — điền trước COMMIT (logic-cham-case PR2)
 }
 
 // ---------------------------------------------------------------- ràng buộc khi đổi lịch
@@ -970,7 +974,7 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
    */
   if (!gvcnCu && !opts.khiTao && !opts.ghiBuDau) {
     requireSuaLichTest(p, { classId: attempt.class_id, studentId: attempt.student_id },
-      'Chỉ Head dời lịch Test. Gõ "-" khi em vắng thì máy tự dời.');
+      'Chỉ Head dời lịch Test. Gõ "-" khi HV vắng thì máy tự dời.');
   } else if (!gvcnCu) {
     requireMoveSkillSchedule(
       p, { classId: attempt.class_id, studentId: attempt.student_id, skill: row.skill },
@@ -1032,7 +1036,7 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
     if (waiting) {
       throw badRequest(
         `${skill} đang có một đề nghị dời do vắng chờ Head trả lời (hạn ${waiting.decide_by}). `
-        + 'Trả lời đề nghị đó thay vì đổi lịch ở đây — nếu không, em bị dời hai lần.',
+        + 'Trả lời đề nghị đó thay vì đổi lịch ở đây — nếu không, HV bị dời hai lần.',
       );
     }
     /* RKC (thay MTG-4c "Khôi phục và đặt tuần trước"): lớp thường — kỹ năng đã huỷ (dữ liệu cũ): đặt tuần = khôi phục luôn (chờ thi ở tuần mới, dưới). */
@@ -1154,7 +1158,7 @@ export function baoGvcnDoiLichThuongLop(p: Principal, classId: number, kind: str
   if (!soEm || gv.includes(p.userId)) return;
   for (const userId of gv) {
     notify({
-      userId, kind: 'doi_lich_thuong', title: `${nhanDot(kind, null)} · ${soEm} em · đổi lịch`, entityType: 'class', entityId: classId,
+      userId, kind: 'doi_lich_thuong', title: `${nhanDot(kind, null)} · ${soEm} HV · đổi lịch`, entityType: 'class', entityId: classId,
       dedupKey: `doi-thuong-lop:${classId}:${homNay}`, duong: duongBangDiemThuong(classId, kind),
     });
   }
@@ -1261,7 +1265,7 @@ export function setSitStatus(p: Principal, attemptId: number, skill: string, sta
     throw loi(400, '{skill} đã có điểm ở đợt này, không thể xác nhận là vắng.', { skill });
   }
   if (status !== 'scheduled' && !row.planned_period_id) {
-    throw loi(400, '{skill} chưa có tuần Test, chưa xác nhận được em đã làm bài hay vắng.', { skill });
+    throw loi(400, '{skill} chưa có tuần Test, chưa xác nhận được HV đã làm bài hay vắng.', { skill });
   }
   if (row.sit_status === status) return { ok: true, unchanged: true };
   return ghiSitStatus(p, attemptId, row, status, note, skill);

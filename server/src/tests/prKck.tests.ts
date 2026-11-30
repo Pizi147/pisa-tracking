@@ -80,7 +80,7 @@ export async function runPrKckTests(t: YThucTestKit) {
 
   /* OV-9 (chủ SP 13/10): KCK là DẤU RIÊNG, Target giữ — em KCK chưa có Target cũng thiếu Target như em thường (đổi ý phép kiểm cũ "không việc Điền target"). */
   /* L6 / 2.3 (chủ SP 13/11): việc "Điền Target" bỏ khỏi GVCN (Target thiếu ở việc TVV "Bổ sung hồ sơ thiếu") — chỉ còn "Thiếu thông tin" target. */
-  check('KCK (4) → OV-9 + L6 · em KCK chưa có Target vẫn "Thiếu thông tin" target (như ô trống); GVCN không còn việc "Điền target"; có Target thì không thiếu', () => {
+  check('KCK (4) → OV-9 + L6 · HV KCK chưa có Target vẫn "Thiếu thông tin" target (như ô trống); GVCN không còn việc "Điền target"; có Target thì không thiếu', () => {
     const keys = [...new Set((myWork(P.coreTeacher, { nguoi: 'toi' }).items ?? []).map((i: any) => i.key as string))];
     assert(!keys.some((k) => k.startsWith('target:')), `GVCN còn việc Điền target: ${keys.filter((k) => k.startsWith('target:'))}`);
     const thieu = (c: any) => missingForStudent({ cycle: { start_period_id: 1, exam_month: '2027-01', baseline: true, ...c },
@@ -106,7 +106,7 @@ export async function runPrKckTests(t: YThucTestKit) {
     const dem = () => ({
       th: tongHop.oTongHop(P.admin, { branchId: null, ct: 'ft', soTuan: 52, classId: null, theo: 'lop', khoa: 'tong', cot: 'luot' }).n as number,
     });
-    check('KCK (4) · số liệu: lượt đã chấm của em KCK ngoài mẫu số "Lượt MT" (Tổng hợp); bỏ KCK thì lại vào', () => {
+    check('KCK (4) · số liệu: lượt đã chấm của HV KCK ngoài mẫu số "Lượt MT" (Tổng hợp); bỏ KCK thì lại vào', () => {
       const co = dem();
       conn.prepare('UPDATE learning_cycles SET khong_cam_ket = 0 WHERE id = ?').run(han.cid);
       const khong = dem();
@@ -137,13 +137,13 @@ export async function runPrKckTests(t: YThucTestKit) {
     assert(cy(x.sid).khong_cam_ket === 0 && cy(x.sid).target_score === 7, JSON.stringify(cy(x.sid)));
     assert(ls2[0].target_at_attempt === 6.5 && ls2.slice(1).every((a) => a.target_at_attempt === 7), JSON.stringify(ls2.map((a) => a.target_at_attempt)));
 
-    cycles.updateCycle(P.mbManager, x.cid, { targetScore: 'kck', lyDo: 'Em chưa cam kết Target' });      // PATCH lộ trình cũng nhận KCK
+    cycles.updateCycle(P.mbManager, x.cid, { targetScore: 'kck', lyDo: 'HV chưa cam kết Target' });      // PATCH lộ trình cũng nhận KCK
     assert(cy(x.sid).khong_cam_ket === 1 && luot(x.sid).slice(1).every((a) => a.target_at_attempt === null), 'PATCH KCK');
-    cycles.updateCycle(P.mbManager, x.cid, { targetScore: 6, lyDo: 'Em đặt lại Target' });
+    cycles.updateCycle(P.mbManager, x.cid, { targetScore: 6, lyDo: 'HV đặt lại Target' });
     assert(cy(x.sid).khong_cam_ket === 0 && cy(x.sid).target_score === 6, 'PATCH số bỏ KCK');
   });
 
-  check('KCK (3) · quyền: GVCN gửi thẳng API đặt KCK cho em đã có lộ trình → 403; OV-11d (Q8): Đề xuất sửa đổi dấu KCK → 403 (chỉ QL / Quản trị / TVV tích KCK)', () => {
+  check('KCK (3) · quyền: GVCN gửi thẳng API đặt KCK cho HV đã có lộ trình → 403; OV-11d (Q8): Đề xuất sửa đổi dấu KCK → 403 (chỉ QL / Quản trị / TVV tích KCK)', () => {
     const x = them('KCK Quyền GVCN', '6.5');
     assert(maLoi(() => cycles.reviseTarget(P.coreTeacher, x.cid, { newTarget: 'KCK', reason: 'GVCN tự đặt' })) === 403, 'reviseTarget');
     assert(maLoi(() => cycles.updateCycle(P.coreTeacher, x.cid, { targetScore: 'KCK' })) === 403, 'PATCH targetScore');

@@ -6,6 +6,7 @@ import { ChuConCho, LuoiFT, type FtSheet, type HangMo, type SExTuan } from './Lu
 import { LuoiThuong, type ThuongSheet } from './LuoiThuong.tsx';
 import { MotKyNang } from './MotKyNang.tsx';
 import type { OnHet } from './phienCham.ts';
+import { HangLuoiCtx } from '../fasttrack/ScoreEntry.tsx';
 import { dongCuaBai, type TomTatLuot } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
@@ -28,6 +29,16 @@ export function duongCham(classId: number, o: { periodId?: number | null; kind?:
   if (o.tvv) q.set('tvv', String(o.tvv));   // LOC-TVV: lưới Lịch Test chỉ em của TVV đang lọc (máy chủ lọc)
   const s = q.toString();
   return `/classes/${classId}/cham${s ? `?${s}` : ''}`;
+}
+
+/**
+ * TOC-PUT #7: thay MỘT hàng (theo `attemptId`) bằng hàng máy chủ trả sau khi lưu ô (`hang` của PUT điểm — cùng hàm dựng lưới). Cờ `lichSu` chỉ bảng theo
+ * lượt gắn (`bangTheoLuot`, không đổi khi lưu điểm) — giữ của hàng cũ. Không có hàng đó → trả nguyên `d`.
+ */
+export function thayHangCham<T extends Cham>(d: T, hang: { attemptId: number }): T {
+  const thay = <R extends { attemptId: number }>(rows: R[]): R[] => rows.map((r) => (r.attemptId !== hang.attemptId ? r
+    : { ...hang, ...('lichSu' in r ? { lichSu: (r as { lichSu?: boolean }).lichSu } : {}) } as unknown as R));
+  return { ...d, ...(d.ft ? { ft: { ...d.ft, rows: thay(d.ft.rows) } } : {}), ...(d.thuong ? { thuong: { ...d.thuong, rows: thay(d.thuong.rows) } } : {}) };
 }
 
 /** PR-DL — điểm theo lượt cả lớp: danh sách lượt (`luot` vắng) hoặc bảng một lượt (`mt:2`, `thuong:final`). */
@@ -75,8 +86,13 @@ export function thuongTheoBai(t: ThuongSheet | null | undefined, kind: string | 
  */
 export function LuoiChamLop({
   data, kind, kn = null, hv = null, onReload, gon = false, tuanDangXem = null, chiAttempt = null, datConTro = true, thanhTren,
-  onSoOChuaLuu, hangMo, anNutTao, chiCot = null, nutCaLop = true, anKetQua = false, sEx, onHet, onMotKyNang, luoiGon = false, conCho = '', lanCuon = 0,
+  onSoOChuaLuu, hangMo, anNutTao, chiCot = null, nutCaLop = true, anKetQua = false, sEx, onHet, onMotKyNang, luoiGon = false, conCho = '', lanCuon = 0, thayDuLieu,
 }: {
+  /**
+   * TOC-PUT #7 (chủ SP 30/11): nơi giữ dữ liệu lưới (`setData(…, true)` của `useApi`) — lưu ô xong thay đúng hàng bằng bản máy chủ trả, `onReload(true)`
+   * (khỏi tải lại lưới; trước: 2 lần tải lại cả lưới mỗi ô). Không truyền = như cũ.
+   */
+  thayDuLieu?: (f: <T extends Cham>(d: T) => T) => void;
   data: Cham; kind: string | null; kn?: string | null; hv?: number | null; onReload: () => void;
   gon?: boolean; tuanDangXem?: string | null; chiAttempt?: ReadonlySet<number> | null; datConTro?: boolean;
   /** Chữ nhỏ ở hàng trên lưới, cùng hàng với nút "Xem dạng bảng" (Lịch Test: "Mở lưới đầy đủ ›"). */
@@ -107,6 +123,20 @@ export function LuoiChamLop({
   lanCuon?: number;
 }) {
   const hep = useManHinhHep();
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const thayRef = useRef(thayDuLieu);
+  thayRef.current = thayDuLieu;
+  const coThay = !!thayDuLieu;
+  const hangLuoi = useMemo(() => (coThay ? {
+    lop: data.classId,
+    thay: (hang: { attemptId: number }) => {
+      const d = dataRef.current;
+      if (!(d.ft?.rows ?? d.thuong?.rows ?? []).some((r) => r.attemptId === hang.attemptId)) return false;   // hàng không có trong lưới → tải lại như cũ
+      thayRef.current?.((x) => thayHangCham(x, hang));
+      return true;
+    },
+  } : null), [coThay, data.classId]);
   /* Mỗi dòng báo số ô lỗi của nó (`useBaoLuu`); cộng lại rồi báo lên trên. */
   const [loiTheoDong, setLoiTheoDong] = useState<Record<string, number>>({});
   const bao = useCallback((khoa: string, n: number) => setLoiTheoDong((x) => {
@@ -184,7 +214,7 @@ export function LuoiChamLop({
   const luoiKhung = gon ? luoi : <Card bodyClass="p-0" className="xl:overflow-clip">{luoi}</Card>;
 
   return (
-    <BaoLuuContext.Provider value={bao}>
+    <BaoLuuContext.Provider value={bao}><HangLuoiCtx.Provider value={hangLuoi}>
     <div ref={khung}>
       {(hep || thanhTren || (nutCaLop && !!chiCot?.length)) && (
         <div className="luoi-cong-cu flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
@@ -197,7 +227,7 @@ export function LuoiChamLop({
           {hep && (
             <button type="button" className="min-h-[44px] px-1 text-xs text-slate-500 hover:text-slate-200"
               onClick={() => setXemBang((v) => !v)}
-              title={xemBang ? t('Quay lại chấm từng kỹ năng, mỗi em một ô to') : t('Mở lưới đủ các cột; lưới cuộn ngang trong thẻ')}>
+              title={xemBang ? t('Quay lại chấm từng kỹ năng, mỗi HV một ô to') : t('Mở lưới đủ các cột; lưới cuộn ngang trong thẻ')}>
               {xemBang ? t('Chấm từng kỹ năng') : t('Xem dạng bảng')}
             </button>
           )}
@@ -205,6 +235,6 @@ export function LuoiChamLop({
       )}
       {luoiKhung}
     </div>
-    </BaoLuuContext.Provider>
+    </HangLuoiCtx.Provider></BaoLuuContext.Provider>
   );
 }

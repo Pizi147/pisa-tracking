@@ -95,23 +95,23 @@ export async function runPrLcbTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ (b) tuần Final: một việc, đỏ, xong khi đủ lệnh
-  check('LCb-b · FOU tuần Final: MỘT việc quá hạn, không "placement"; OV-3b đủ nháp chưa lệnh → "4 em · đủ nháp, chưa chốt"; chốt đủ → hết; huỷ một → "1 em chưa chốt"', () => {
+  check('LCb-b · FOU tuần Final: MỘT việc quá hạn, không "placement"; OV-3b đủ nháp chưa lệnh → "4 HV · đủ nháp, chưa chốt"; chốt đủ → hết; huỷ một → "1 HV chưa chốt"', () => {
     const l = taoLop('FOU', 8, 4);
     const cuaLop = () => items(QL).filter((i) => i.classId === l.classId);
     let v = cuaLop();
     assert(v.length === 1 && v[0].group === 'chot_len_ft' && v[0].urgency === 'overdue', JSON.stringify(v.map((i) => [i.group, i.urgency])));
     assert(!items(QL).some((i) => i.group === 'placement'), 'còn nhóm placement');
-    assert(v[0].reason === '4 em chưa chọn', v[0].reason);
+    assert(v[0].reason === '4 HV chưa chọn', v[0].reason);
     loTrinh.luuNhap(QL, l.classId, { items: l.sids.map((sid) => ({ studentId: sid, huong: 'len_lop' })) });
     v = viecChot(QL, l.classId);
-    assert(v.length === 1 && v[0].reason === '4 em · đủ nháp, chưa chốt' && v[0].contextLabel === v[0].reason && v[0].count === 4, JSON.stringify(v));
+    assert(v.length === 1 && v[0].reason === '4 HV · đủ nháp, chưa chốt' && v[0].contextLabel === v[0].reason && v[0].count === 4, JSON.stringify(v));
     const r = lenh.raLenh(QL, { lopNguonId: l.classId, boiCanh: 'cuoi-khoa', tuanChung: THU_HAI, dongs: l.sids.map((sid) => ({ studentId: sid, huong: 'len_lop', toClassId: BE_DICH })) });
     assert(!r.failed.length, JSON.stringify(r.failed));
     assert(!viecChot(QL, l.classId).length, 'đủ lệnh → hết việc');
     const id = get(`SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`, l.sids[0]).id;
     lenh.huyLenh(QL, id, 'LCb-b huỷ');
     v = viecChot(QL, l.classId);
-    assert(v.length === 1 && v[0].reason === '1 em chưa chọn' && v[0].count === 1, JSON.stringify(v));   // OV-3b: chốt xoá nháp → em huỷ thành "chưa chọn"
+    assert(v.length === 1 && v[0].reason === '1 HV chưa chọn' && v[0].count === 1, JSON.stringify(v));   // OV-3b: chốt xoá nháp → em huỷ thành "chưa chọn"
   });
 
   // ------------------------------------------------------------------ (c) mọi lớp thường; hạn theo tuần Final thật
@@ -132,18 +132,18 @@ export async function runPrLcbTests(t: YThucTestKit) {
   check('LCb-d · chuViecChotLoTrinh (OV-3b chữ mới): chưa chọn / nháp / đủ nháp / chốt một phần / chờ duyệt', () => {
     const c = (tong: number, chuaLenh: number, chuaHuong: number, deXuat: number, choDuyet: number) => d.chuViecChotLoTrinh({ tong, chuaLenh, chuaHuong, deXuat, choDuyet });
     const bang: [string, string][] = [
-      [c(8, 8, 2, 6, 0), '8 em · 2 em chưa chọn · 6 nháp'],
-      [c(7, 7, 7, 0, 0), '7 em chưa chọn'],
-      [c(6, 6, 0, 6, 0), '6 em · đủ nháp, chưa chốt'],
-      [c(4, 1, 0, 1, 0), '1 em chưa chốt'],
-      [c(4, 2, 0, 0, 2), '2 em chờ duyệt đề xuất'],
-      [c(1, 1, 0, 0, 1), '1 em chờ duyệt đề xuất'],
-      [c(3, 3, 2, 0, 1), '3 em · 2 em chưa chọn · 1 em chờ duyệt đề xuất'],
-      [c(5, 3, 0, 2, 1), '2 em chưa chốt · 1 em chờ duyệt đề xuất'],
-      [c(6, 6, 0, 5, 1), '6 em · đủ nháp, chưa chốt · 1 em chờ duyệt đề xuất'],
+      [c(8, 8, 2, 6, 0), '8 HV · 2 HV chưa chọn · 6 nháp'],
+      [c(7, 7, 7, 0, 0), '7 HV chưa chọn'],
+      [c(6, 6, 0, 6, 0), '6 HV · đủ nháp, chưa chốt'],
+      [c(4, 1, 0, 1, 0), '1 HV chưa chốt'],
+      [c(4, 2, 0, 0, 2), '2 HV chờ duyệt đề xuất'],
+      [c(1, 1, 0, 0, 1), '1 HV chờ duyệt đề xuất'],
+      [c(3, 3, 2, 0, 1), '3 HV · 2 HV chưa chọn · 1 HV chờ duyệt đề xuất'],
+      [c(5, 3, 0, 2, 1), '2 HV chưa chốt · 1 HV chờ duyệt đề xuất'],
+      [c(6, 6, 0, 5, 1), '6 HV · đủ nháp, chưa chốt · 1 HV chờ duyệt đề xuất'],
       /* R-B4: đã có em xác nhận → bỏ tiền tố tổng ("7 em ·" dễ đọc nhầm là 7 em còn dở). */
-      [c(7, 1, 1, 0, 0), '1 em chưa chọn'],
-      [c(7, 3, 2, 1, 0), '2 em chưa chọn · 1 nháp'],
+      [c(7, 1, 1, 0, 0), '1 HV chưa chọn'],
+      [c(7, 3, 2, 1, 0), '2 HV chưa chọn · 1 nháp'],
     ];
     for (const [co, can] of bang) assert(co === can, `"${co}" ≠ "${can}"`);
   });
@@ -157,7 +157,7 @@ export async function runPrLcbTests(t: YThucTestKit) {
       r(2, { lenh: { huong: 'len_lop', loi: false }, doiGhiChu: true }),                     // có lệnh, chỉ ghi chú → không gửi, lưu (hướng lệnh)
       r(3, { lenh: { huong: 'len_lop', loi: false }, daSua: true, huong: 'hoc_lai' }),       // có lệnh, QL sửa → gửi
       r(4, { lenh: { huong: 'hoc_lai', loi: true }, huong: 'hoc_lai', huongLtt: 'hoc_lai' }), // lệnh lỗi thi hành → gửi lại
-      r(5, { huong: '', loi: 'Chọn hướng cho em', doiGhiChu: true }),                        // chưa Hướng + ghi chú → chưa gửi, lưu "chua_quyet"
+      r(5, { huong: '', loi: 'Chọn hướng cho HV', doiGhiChu: true }),                        // chưa Hướng + ghi chú → chưa gửi, lưu "chua_quyet"
       r(6, { huong: 'fast_track', loi: 'Ghi Target (hoặc KCK)', huongLtt: 'len_lop' }),      // đổi hướng, thiếu Target → chưa gửi, lưu hướng
       r(7, { lenh: { huong: 'len_lop', loi: false }, daSua: true, huong: 'fast_track', loi: 'Chọn lớp chuyển đến', doiGhiChu: true }), // có lệnh, QL sửa sai + ghi chú
       r(8, { huong: 'len_lop', huongLtt: 'len_lop' }),                                       // chưa lệnh, không đổi gì → gửi, không lưu
@@ -172,7 +172,7 @@ export async function runPrLcbTests(t: YThucTestKit) {
       ['lưu GVCN', luu(d.chonDongLuu(rows, false)), '1:len_lop,2:len_lop,5:chua_quyet,6:fast_track,7:len_lop'],
       /* Xác nhận: 1, 3, 8, 9 ok; 4 lỗi. Lưu sau lệnh: ghi chú của em vừa ok (không có) + dòng lưu được ngoài lô gửi (2, 5, 6, 7). */
       ['sau xác nhận', luu(d.chonLuuSauXacNhan(rows, [1, 3, 8, 9], true)), '2:len_lop,5:chua_quyet,6:fast_track,7:len_lop'],
-      ['sau xác nhận (ghi chú em ok, không gửi Target)', luu(d.chonLuuSauXacNhan([r(1, { doiGhiChu: true, targetMoi: true, huong: 'fast_track' })], [1], true)), '1:fast_track'],
+      ['sau xác nhận (ghi chú HV ok, không gửi Target)', luu(d.chonLuuSauXacNhan([r(1, { doiGhiChu: true, targetMoi: true, huong: 'fast_track' })], [1], true)), '1:fast_track'],
     ];
     for (const [ten, co, can] of bang) assert(co === can, `${ten}: "${co}" ≠ "${can}"`);
 
@@ -188,9 +188,9 @@ export async function runPrLcbTests(t: YThucTestKit) {
         { dongs: { 6: { huong: 'fast_track' }, 7: { huong: 'fast_track' } }, daSua: [6, 7], dong: false }],
       ['Xác nhận hết, mọi ghi chú đã lưu → đóng', d.sauGhiPanel({ 1: { huong: 'len_lop', ghiChu: 'a' }, 2: { ghiChu: 'b' } }, new Set([1]), { ok: [1], failed: [] }, { ids: [1, 2], loi: false }),
         { dongs: {}, daSua: [], dong: true }],
-      ['Lưu sau lệnh lỗi → giữ ghi chú cả em vừa ok', d.sauGhiPanel({ 1: { huong: 'len_lop', ghiChu: 'a' }, 2: { ghiChu: 'b' } }, new Set([1]), { ok: [1], failed: [] }, { ids: [1, 2], loi: true }),
+      ['Lưu sau lệnh lỗi → giữ ghi chú cả HV vừa ok', d.sauGhiPanel({ 1: { huong: 'len_lop', ghiChu: 'a' }, 2: { ghiChu: 'b' } }, new Set([1]), { ok: [1], failed: [] }, { ids: [1, 2], loi: true }),
         { dongs: { 1: { ghiChu: 'a' }, 2: { ghiChu: 'b' } }, daSua: [], dong: false }],
-      ['Một em lỗi lệnh → giữ em lỗi, mở', d.sauGhiPanel({ 1: { huong: 'len_lop' }, 3: { huong: 'hoc_lai' } }, new Set([1, 3]), { ok: [1], failed: [3] }, { ids: [], loi: false }),
+      ['Một HV lỗi lệnh → giữ HV lỗi, mở', d.sauGhiPanel({ 1: { huong: 'len_lop' }, 3: { huong: 'hoc_lai' } }, new Set([1, 3]), { ok: [1], failed: [3] }, { ids: [], loi: false }),
         { dongs: { 3: { huong: 'hoc_lai' } }, daSua: [3], dong: false }],
     ];
     for (const [ten, co, can] of caSau) assert(j(co) === j(can), `${ten}: ${j(co)} ≠ ${j(can)}`);
@@ -286,7 +286,7 @@ export async function runPrLcbTests(t: YThucTestKit) {
     const e = loi(() => loTrinh.ghiLoTrinhTiepCaLop(QL, m.classId, { items: [{ studentId: m.sids[0], huong: 'len_lop', ghiChu: 'Ghi chú sau lệnh' }] }));
     assert(!e && ltt(m.sids[0], m.classId)?.ghi_chu === 'Ghi chú sau lệnh' && ltt(m.sids[0], m.classId)?.lop_du_kien_id === BE_DICH, `QL sửa ghi chú: ${e?.message}`);
     /* N50 (7) (B1-08): MỘT em được lớp dự kiến chi nhánh khác (trước: "Không tìm thấy lớp dự kiến."). */
-    assert(!loi(() => loTrinh.ghiLoTrinhTiep(P.admin, l.sids[0], { huong: 'len_lop', lopDuKienId: BE_DICH })), 'một em: lớp dự kiến chi nhánh khác được');
+    assert(!loi(() => loTrinh.ghiLoTrinhTiep(P.admin, l.sids[0], { huong: 'len_lop', lopDuKienId: BE_DICH })), 'một HV: lớp dự kiến chi nhánh khác được');
   });
 
   // ------------------------------------------------------------------ (i) huongGvcn: đề xuất GVCN còn sau quyết định của Quản lý
@@ -295,7 +295,7 @@ export async function runPrLcbTests(t: YThucTestKit) {
     const [a, b, c] = l.sids;
     const gvcn = ganGv(l.classId, 10, null, true);
     assert(loi(() => loTrinh.ghiLoTrinhTiepCaLop(gvcn, l.classId, { items: [{ studentId: a, huong: 'hoc_lai' }] }))?.status === 403, 'GVCN cả lớp → 403');
-    assert(loi(() => loTrinh.ghiLoTrinhTiep(gvcn, a, { huong: 'hoc_lai' }))?.status === 403, 'GVCN một em → 403');
+    assert(loi(() => loTrinh.ghiLoTrinhTiep(gvcn, a, { huong: 'hoc_lai' }))?.status === 403, 'GVCN một HV → 403');
     /* Đề xuất GVCN cũ (trước OV-3b) dựng thẳng. */
     for (const [sid, h] of [[a, 'hoc_lai'], [b, 'len_lop']] as const) {
       conn.prepare(`INSERT INTO lo_trinh_tiep_theo (student_id, class_id, huong, huong_gvcn, created_at, updated_at) VALUES (?,?,?,?,?,?)`).run(sid, l.classId, h, h, NOW, NOW);
@@ -354,19 +354,19 @@ export async function runPrLcbTests(t: YThucTestKit) {
     thiHanh(l.classId);
     assert(lenhCua(a).trang_thai === 'da_chuyen' && lenhCua(b).trang_thai === 'da_chuyen', `tiền đề thi hành: ${lenhCua(a).trang_thai} ${lenhCua(a).loi ?? ''}`);
     const ft = (sid: number) => get(`SELECT route, exam_month FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid);
-    assert(ft(a)?.route && ft(a).exam_month === '2027-03', `em a: ${JSON.stringify(ft(a))}`);
-    assert(ft(b)?.route && ft(b).exam_month === '2027-05', `em b: ${JSON.stringify(ft(b))}`);
+    assert(ft(a)?.route && ft(a).exam_month === '2027-03', `HV a: ${JSON.stringify(ft(a))}`);
+    assert(ft(b)?.route && ft(b).exam_month === '2027-05', `HV b: ${JSON.stringify(ft(b))}`);
     /* Rà T3 M1: Chuyển lớp MỘT em thường → FT không gửi tháng thi → giữ exam_month (`moLoTrinhMoi` mọi chiều). */
     const m = taoLop('FOU', 8, 1);
     conn.prepare(`UPDATE learning_cycles SET exam_month = '2027-04' WHERE status = 'active' AND student_id = ?`).run(m.sids[0]);
     luatLoTrinh.apDungMotDong(QL, { sid: m.sids[0], toClassId: FT_DICH, ngay: TODAY, mucTieu: 6.5, boiCanh: 'giua-khoa' });
-    assert(ft(m.sids[0])?.route && ft(m.sids[0]).exam_month === '2027-04', `một em thường→FT: ${JSON.stringify(ft(m.sids[0]))}`);
+    assert(ft(m.sids[0])?.route && ft(m.sids[0]).exam_month === '2027-04', `một HV thường→FT: ${JSON.stringify(ft(m.sids[0]))}`);
   });
 
   // ------------------------------------------------------------------ (l) migrate prLcb: thêm cột + điền bù dòng GVCN ghi; chạy lặp được
   /* Phán quyết R-B1: migratePrLcb chạy TRƯỚC migratePrLc; điền bù huong_gvcn = huong cho dòng LTT của em KHÔNG có lệnh cuối khoá đang chờ
      (dòng đó là của GVCN — kể cả GVCN đã đổi người); em có lệnh chờ để trống (hướng có thể đã là của Quản lý). */
-  check('LCb-l · migrate prLcb (chạy trước prLc): thêm cột huong_gvcn; dòng em không có lệnh chờ được điền (cả khi GVCN đã đổi); em có lệnh chờ để trống; chạy lần hai không đổi gì', () => {
+  check('LCb-l · migrate prLcb (chạy trước prLc): thêm cột huong_gvcn; dòng HV không có lệnh chờ được điền (cả khi GVCN đã đổi); HV có lệnh chờ để trống; chạy lần hai không đổi gì', () => {
     const mg = fs.readFileSync(new URL('../../../../server/src/migrate.ts', import.meta.url), 'utf8');
     assert(mg.indexOf('migratePrLcb(conn, applied)') > 0 && mg.indexOf('migratePrLcb(conn, applied)') < mg.indexOf('migratePrLc(conn, applied)'), 'migratePrLcb phải chạy trước migratePrLc');
     const l = taoLop('FOU', 8, 2);
@@ -439,7 +439,7 @@ export async function runPrLcbTests(t: YThucTestKit) {
     for (const chu of ['<OTuan', 'mocLoTrinh(', 'Lưu nháp', 'Chốt', 'Bước tiếp', 'Chưa chốt', "t('Kỳ vọng FT')", 'datFinalMon(', 'Còn bàn giao']) assert(pn.includes(chu), `CuoiKhoaLop thiếu: ${chu}`);
     assert(!pn.includes('placeholder="6.0"') && !/Dự kiến thi/.test(pn), 'không ô Target mờ 6.0, không ô Dự kiến thi');
   });
-  check('LCb-w2 · transitionPlan: em có cờ kck (Target khoá KCK) — panel biết em đã có Target, không hỏi lại', () => {
+  check('LCb-w2 · transitionPlan: HV có cờ kck (Target khoá KCK) — panel biết HV đã có Target, không hỏi lại', () => {
     const l = taoLop('FOU', 8, 1);
     conn.prepare(`UPDATE learning_cycles SET target_score = NULL, khong_cam_ket = 1 WHERE student_id = ?`).run(l.sids[0]);
     const s0 = transition.transitionPlan(QL, l.classId).students[0];

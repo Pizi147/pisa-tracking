@@ -323,10 +323,10 @@ export function previewIntake(
     } else {
       const tk = tachKck(r.target);
       const t = bandOf(tk.so as any);
-      if (t === 'invalid') loi('target', 'Gõ band 0–9, bước 0,5 (ví dụ 6.5), thêm KCK nếu em không cam kết (ví dụ 6.5 KCK)');
+      if (t === 'invalid') loi('target', 'Gõ band 0–9, bước 0,5 (ví dụ 6.5), thêm KCK nếu HV không cam kết (ví dụ 6.5 KCK)');
       /* Lớp thường không có kỳ vọng MT → trống Target không cần nhắc. */
       else {
-        if (t === null && !ratio && !tk.kck) luuY('target', 'Chưa có — vẫn thêm được, bổ sung sau để tính kỳ vọng. Em không cam kết đầu ra thì thêm KCK');
+        if (t === null && !ratio && !tk.kck) luuY('target', 'Chưa có — vẫn thêm được, bổ sung sau để tính kỳ vọng. HV không cam kết đầu ra thì thêm KCK');
         target = tk.kck ? chuTargetKck(t, true) : t;
       }
     }
@@ -383,7 +383,7 @@ export function previewIntake(
       /* Rà #120 (PR-XLMT): đã thi tới MT d mà có MT ≤ d rơi vào tuần chưa qua → tuần bắt đầu để muộn quá, nhắc lùi. */
       const chuaQua = daThiToiMt ? mtDaThiChuaQua(lich, startWeek, daThiToiMt, homNay) : [];
       if (chuaQua.length) {
-        luuY('daThiToiMt', `Đã thi tới MT${daThiToiMt} nhưng ${chuaQua.map((n) => 'MT' + n).join(', ')} rơi vào tuần chưa qua — lùi Tuần bắt đầu về tuần em bắt đầu học thật`);
+        luuY('daThiToiMt', `Đã thi tới MT${daThiToiMt} nhưng ${chuaQua.map((n) => 'MT' + n).join(', ')} rơi vào tuần chưa qua — lùi Tuần bắt đầu về tuần HV bắt đầu học thật`);
       }
     }
 
@@ -404,7 +404,7 @@ export function previewIntake(
     if (duplicates.length) {
       /* OV-13f: mã HV không hiện trên màn — phân biệt bằng email. */
       luuY('fullName', `Có thể trùng ${duplicates.map((d) => `${d.full_name} (${d.email ?? 'chưa có email'})`).join(', ')}`
-        + ' — em đã có hồ sơ thì dùng Chuyển lớp');
+        + ' — HV đã có hồ sơ thì dùng Chuyển lớp');
     }
 
     /* TVV-THEM: chọn ở ô (gửi id / trống) thắng; không gửi → cột chữ khớp tên TVV chi nhánh lớp → người thêm (nếu là TVV). Chặn ở máy chủ, không chỉ web. */
@@ -485,7 +485,7 @@ export function hoanTacNhap(p: Principal, nhapVao: unknown, homNayIso = nowIso()
   if (a.actor_user_id !== p.userId) require_(p, PERMISSIONS.CYCLE_EDIT, { classId: a.entity_id }, 'Chỉ người thêm lô này hoặc Head của lớp hoàn tác được.');
   /* E-9: người thêm cũng phải CÒN quyền thêm HV ở lớp (bị gỡ vai / đổi lớp trong 15 phút thì không bỏ được nữa). */
   else require_(p, PERMISSIONS.STUDENT_ADD, { classId: a.entity_id }, 'Bạn không còn quyền thêm học viên ở lớp này — nhờ Head của lớp hoàn tác.');
-  if (Date.parse(homNayIso) - Date.parse(a.created_at) > HOAN_TAC_PHUT * 60_000) throw loiHttp(409, 'Đã quá {n} phút — xoá từng em ở danh sách học viên.', { n: HOAN_TAC_PHUT });
+  if (Date.parse(homNayIso) - Date.parse(a.created_at) > HOAN_TAC_PHUT * 60_000) throw loiHttp(409, 'Đã quá {n} phút — xoá từng HV ở danh sách học viên.', { n: HOAN_TAC_PHUT });
   const ids = ((JSON.parse(a.after_json ?? '{}').hv ?? []) as { id: number }[]).map((h) => h.id);
   const con = new Set((conn.prepare('SELECT id FROM students WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(ids)) as any[]).map((r) => r.id as number));
   const kq = { ok: [] as number[], thungRac: [] as number[], failed: [] as { studentId: number; message: string }[] };

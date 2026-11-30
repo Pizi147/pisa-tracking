@@ -106,11 +106,11 @@ export function onInvalidate(fn: InvalidateListener) {
  * hỏi người dùng bằng hộp chung (`HopXacNhanChung`), đồng ý thì gửi lại cùng header `x-xac-nhan: 1`. Mọi nơi gọi `api.*` có sẵn, không sửa từng chỗ.
  * Không có hộp (phép kiểm) / bấm Đóng → lỗi đi tiếp như cũ (câu hỏi = câu lỗi).
  */
-let hoiXacNhan: ((cau: string, nut?: string) => Promise<boolean>) | null = null;
+let hoiXacNhan: ((cau: string, nut?: string, khong?: string) => Promise<boolean>) | null = null;
 /* Một hộp một lúc: hai request cùng cần hỏi (gõ nhanh hai ô) → hỏi lần lượt, không hộp sau đè hộp trước (promise treo). */
 let hangHoi: Promise<unknown> = Promise.resolve();
-const hoiLanLuot = (cau: string, nut?: string): Promise<boolean> => {
-  const p = hangHoi.then(() => (hoiXacNhan ? hoiXacNhan(cau, nut) : false));
+const hoiLanLuot = (cau: string, nut?: string, khong?: string): Promise<boolean> => {
+  const p = hangHoi.then(() => (hoiXacNhan ? hoiXacNhan(cau, nut, khong) : false));
   hangHoi = p.catch(() => undefined);
   return p;
 };
@@ -120,13 +120,17 @@ export function datKhiDanhMucDoi(fn: () => void): () => void {
   khiDanhMucDoi = fn;
   return () => { if (khiDanhMucDoi === fn) khiDanhMucDoi = null; };
 }
-export function datHoiXacNhan(fn: (cau: string, nut?: string) => Promise<boolean>): () => void {
+export function datHoiXacNhan(fn: (cau: string, nut?: string, khong?: string) => Promise<boolean>): () => void {
   hoiXacNhan = fn;
   return () => { if (hoiXacNhan === fn) hoiXacNhan = null; };
 }
 
+/* CP-HO-SO-HV: lúc lần ghi (POST / PUT / PATCH / DELETE) gần nhất bắt đầu VÀ xong — bản vừa xem của hồ sơ HV bắt đầu tải trước mốc này thì không dùng lại (xem `conMoi`). */
+let luGhi = 0;
+export const luGhiCuoi = () => luGhi;
 async function request<T>(method: string, path: string, body?: unknown, isForm = false, xacNhan: readonly string[] = []): Promise<T> {
   let res: Response;
+  if (method !== 'GET') luGhi = Date.now();
   try {
     const headers: Record<string, string> = {};
     if (!isForm && body !== undefined) headers['Content-Type'] = 'application/json';
@@ -143,6 +147,7 @@ async function request<T>(method: string, path: string, body?: unknown, isForm =
     throw e;
   }
   const text = await res.text();
+  if (method !== 'GET') luGhi = Date.now();
   let payload: any = null;
   if (text) {
     /* HOTFIX-3: lỗi mà thân không phải JSON (vd 504 HTML của Netlify) → câu "Lỗi {status} — thử lại", không in nguyên HTML. */
@@ -156,9 +161,10 @@ async function request<T>(method: string, path: string, body?: unknown, isForm =
        Mọi chỗ in `e.message` tự đúng tiếng, không phải sửa từng nơi gọi. */
     const cau = typeof payload?.khoa === 'string' ? dich(payload.khoa, payload.bien) : typeof payload?.error === 'string' ? dich(payload.error) : t('Lỗi {status} — thử lại', { status: res.status });
     const nut = typeof payload?.details?.nut === 'string' ? dich(payload.details.nut) : undefined;
+    const khong = typeof payload?.details?.khong === 'string' ? dich(payload.details.khong) : undefined;   // chấm trùng: "Giữ điểm"
     const ma = payload?.details?.canXacNhan && typeof payload.details.ma === 'string' ? payload.details.ma as string : null;
     if (res.status === 409 && ma && !xacNhan.includes(ma) && hoiXacNhan) {
-      if (await hoiLanLuot(cau, nut)) return request<T>(method, path, body, isForm, [...xacNhan, ma]);   // mỗi câu hỏi riêng — câu mới phát sinh sau thì hỏi tiếp
+      if (await hoiLanLuot(cau, nut, khong)) return request<T>(method, path, body, isForm, [...xacNhan, ma]);   // mỗi câu hỏi riêng — câu mới phát sinh sau thì hỏi tiếp
       /* Người dùng bấm Đóng / Esc = KHÔNG làm, không phải lỗi: dấu `huy` + câu trung tính; Toast bỏ qua, 409 xung đột thật vẫn là lỗi. */
       throw new ApiError(res.status, cauHuy(), payload?.details, true);
     }

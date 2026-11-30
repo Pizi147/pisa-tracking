@@ -8,9 +8,9 @@
  */
 import { catDongPhu } from './hocVienLop.ts';
 import { ngay } from './hienThiNgay.ts';
-import { mondayOfDate } from './week.ts';
+import { hanKyGhiKetQua, mondayOfDate } from './week.ts';
 import { TASK_GROUPS, TASK_PROGRESS_CLOSED, type TaskGroup, type TaskProgress } from './worklist.ts';
-import { demDongViec, type DongDem } from './tongQuan.ts';
+import { demDongViec, laKhan, type DongDem } from './tongQuan.ts';
 import { t } from '../i18n/index.ts';
 
 const DAY_MS = 86_400_000;
@@ -26,17 +26,33 @@ const daysBetweenIso = (from: string, to: string): number =>
 export const NGAY_QUA_HAN_BO = 30;
 export const quaHan30 = (han: string | null | undefined, homNay: string): boolean => !!han && daysBetweenIso(han, homNay) > NGAY_QUA_HAN_BO;
 
+/**
+ * N90 (chủ SP 30/11): kỳ Kết quả PA quá hạn > 30 ngày → kỳ đó "không ghi" và việc SANG KỲ KẾ — hạn kỳ kế theo CHÍNH lịch kỳ của PA (`hanKyGhiKetQua`:
+ * tính từ ngày bắt đầu PA, chu kỳ theo bản Hạn mặc định lúc bắt đầu — cùng hàm `hanKeSauGhi` dùng khi ghi), lặp tới kỳ chưa quá 30 ngày. Việc không biến
+ * khỏi Công việc. Tính lúc đọc, không ghi DB: Phân tích vẫn đếm mỗi kỳ bỏ là một nghĩa vụ thiếu (`obligations` từ `action_due`); GV ghi thì `hanKeSauGhi`
+ * khép mọi kỳ đã qua như cũ. PA bổ trợ miễn phí: hạn cố định (ghi không dời hạn) → giữ hạn. `action_due` null → null.
+ */
+export function hanKqPaHieuLuc(iv: { action_due?: string | null; started_date?: string | null; cycle_started_on?: string | null; kind?: string | null }, homNay: string): string | null {
+  if (!iv.action_due) return null;
+  let h = iv.action_due.slice(0, 10);
+  if (iv.kind === 'bo_tro_mien_phi') return h;
+  const batDau = (iv.started_date ?? iv.cycle_started_on ?? h).slice(0, 10);
+  while (quaHan30(h, homNay)) h = hanKyGhiKetQua(batDau, h);
+  return h;
+}
+
 // ====================================================================== Hỗ trợ học viên — lọc nhanh
 
 /** Bốn câu hỏi về hạn (đặc tả §3.4, thắng thiết kế §18.4 cũ — xem "Mâu thuẫn nguồn ↔ mã thật" #5). */
-export const LOC_NHANH = ['tat-ca', 'qua-han', 'hom-nay', 'tuan-nay', 'den-het-tuan'] as const;
+export const LOC_NHANH = ['tat-ca', 'qua-han', 'hom-nay', 'tuan-nay', 'den-het-tuan', 'khan'] as const;
 export type LocNhanh = (typeof LOC_NHANH)[number];
 export const LOC_NHANH_LABEL: Record<LocNhanh, string> = {
-  'tat-ca': t('Tất cả'), 'qua-han': t('Quá hạn'), 'hom-nay': t('Hôm nay'), 'tuan-nay': t('Tuần này'), 'den-het-tuan': t('Đến hết tuần'),
+  'tat-ca': t('Tất cả'), 'qua-han': t('Quá hạn'), 'hom-nay': t('Hôm nay'), 'tuan-nay': t('Tuần này'), 'den-het-tuan': t('Đến hết tuần'), khan: t('Khẩn cấp'),
 };
 
 /** Việc dòng Hỗ trợ học viên tối thiểu cần có — trùng `WorkItem` của `mywork.ts`. */
-export type MucLocNhanh = { urgency: 'overdue' | 'today' | 'normal'; due: string | null };
+export type MucLocNhanh = { urgency: 'overdue' | 'today' | 'normal'; due: string | null; khan?: boolean; con?: readonly { khan?: boolean }[] | null };
+
 
 /**
  * Q4: "Tuần này" là hạn từ HÔM NAY đến CHỦ NHẬT tuần này (gồm cả Hôm nay), CHƯA quá hạn. Việc
@@ -45,6 +61,7 @@ export type MucLocNhanh = { urgency: 'overdue' | 'today' | 'normal'; due: string
  */
 export function khopLocNhanh(it: MucLocNhanh, loc: LocNhanh, homNay: string): boolean {
   if (loc === 'tat-ca') return true;
+  if (loc === 'khan') return laKhan(it);
   if (loc === 'qua-han') return it.urgency === 'overdue';
   if (loc === 'hom-nay') return it.urgency === 'today';
   if (loc === 'den-het-tuan') return trongKhoiHomNay(it, homNay);
@@ -116,6 +133,16 @@ export function thamSoNguoi(s: string | null | undefined): 'toi' | 'tat-ca' | nu
   return null;
 }
 
+/**
+ * A-4 (rà luồng 30/11): đổi người xem / tab khi panel việc đang mở. Việc không còn trong danh sách đích → bỏ `viec` + các tham số của panel khỏi `next`
+ * (đóng panel, đổi lại không hiện lại bất ngờ); còn trong danh sách đích thì giữ. Trả `true` nếu đã đóng.
+ */
+export function boViecLacKhoiUrl(next: URLSearchParams, dangMo: boolean, conTrong: boolean): boolean {
+  if (!dangMo || conTrong) return false;
+  for (const k of ['viec', 'panel', 'lc', 'ln']) next.delete(k);
+  return true;
+}
+
 // ====================================================================== Vận hành — hàng số, facet, bốn trạng thái
 
 /** Một dòng Vận hành, đủ để tính hàng số/facet — không cần toàn bộ bản ghi task. */
@@ -133,6 +160,8 @@ export type DongVanHanh = {
 };
 
 const daKhep = (r: { progress: TaskProgress }): boolean => (TASK_PROGRESS_CLOSED as readonly string[]).includes(r.progress);
+/** CHA-CON (PTA 30/11): cha Hoàn thành còn con mở — vẫn ở lọc "Đang mở" tới khi hết con mở; không quá hạn, không "Cần quyết định" (cha đã khép). */
+const choCon = (r: DongVanHanh): boolean => r.progress === 'done' && r.subOpen > 0;
 
 /** Q8: bốn định nghĩa — "Chờ người khác" và "Cần quyết định" CỐ Ý không chồng nhau. */
 function isQuaHan(r: DongVanHanh, homNay: string): boolean {
@@ -146,11 +175,16 @@ function isCanQuyetDinh(r: DongVanHanh, homNay: string): boolean {
   const chaHetConMo = r.subTotal > 0 && r.subOpen === 0 && !daKhep(r);
   return tamNgungDaToiHan || chaHetConMo;
 }
+/** `completedAt` của cha có con = lúc xong của việc khép SAU CÙNG (cha hoặc con cuối — `listMgmtTasks`): vào "Vừa hoàn thành" khi con cuối xong. */
 function isVuaXong(r: DongVanHanh, homNay: string): boolean {
-  if (r.progress !== 'done' || !r.completedAt) return false;
+  if (r.progress !== 'done' || !r.completedAt || choCon(r)) return false;
   const d = daysBetweenIso(r.completedAt.slice(0, 10), homNay);
   return d >= 0 && d <= 6;
 }
+
+/** CHA-CON (chủ SP 30/11): cha hoàn thành trước con — "Hoàn thành · còn n việc con" (bảng · panel · Đang theo dõi dùng chung). `nhan` = nhãn tiến độ sẵn có. */
+export const nhanTienDoVh = (progress: string, nhan: string, conMo: number): string =>
+  progress === 'done' && conMo > 0 ? t('Hoàn thành · còn {n} việc con', { n: conMo }) : nhan;
 
 export const HANG_SO = ['qua-han', 'cho-nguoi-khac', 'can-quyet-dinh', 'vua-xong'] as const;
 export type HangSo = (typeof HANG_SO)[number];
@@ -178,7 +212,7 @@ export type TrangThaiLoc = (typeof TRANG_THAI_LOC)[number];
 
 function khopTrangThai(r: DongVanHanh, tt: TrangThaiLoc): boolean {
   if (tt === 'tat-ca') return true;
-  if (tt === 'mo') return !daKhep(r);
+  if (tt === 'mo') return !daKhep(r) || choCon(r);
   return r.progress === tt;
 }
 

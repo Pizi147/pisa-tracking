@@ -13,18 +13,18 @@ export async function runPrUiLichTuanTests(t: Kit) {
   console.log('\nV5 · UI-LICH-TUAN — Lịch tuần: HV theo lượt, dải số một tuần, chuyển hướng lưới cũ');
   const tuan = conn.prepare('SELECT id FROM report_periods WHERE week_start = ?').get(d.mondayOfDate(TODAY)) as any;
 
-  check('ULT-1 · hàng lớp: soHv = số em khác nhau làm bài trong tuần; luot tách theo lượt của từng em, đông em trước, khớp Đợt', () => {
+  check('ULT-1 · hàng lớp: soHv = số HV khác nhau làm bài trong tuần; luot tách theo lượt của từng HV, đông HV trước, khớp Đợt', () => {
     const r = cham.lichTest(P.mbManager, tuan.id, null, TODAY, { phamVi: 'tat-ca' });
     assert(r.lop.length > 0, 'seed: tuần hiện tại phải có hàng lớp');
     let nhieuLuot = 0;
     for (const l of r.lop) {
       const tong = l.luot.reduce((n: number, x: any) => n + x.soHv, 0);
       assert(l.soHv > 0 && tong >= l.soHv && Math.max(...l.luot.map((x: any) => x.soHv)) <= l.soHv, `${l.key}: soHv ${l.soHv}, luot ${JSON.stringify(l.luot)}`);
-      assert(l.luot.every((x: any, i: number) => i === 0 || l.luot[i - 1].soHv >= x.soHv), `${l.key}: lượt đông em trước`);
+      assert(l.luot.every((x: any, i: number) => i === 0 || l.luot[i - 1].soHv >= x.soHv), `${l.key}: lượt đông HV trước`);
       assert(l.luot.map((x: any) => x.dot).sort().join() === l.dotLabel.split(', ').sort().join(), `${l.key}: luot ≠ Đợt ${l.dotLabel}`);
       if (l.luot.length > 1) nhieuLuot += 1;
     }
-    assert(nhieuLuot > 0, 'seed: phải có lớp FT có em ở lượt khác nhau trong cùng tuần (MT3 · MT2)');
+    assert(nhieuLuot > 0, 'seed: phải có lớp FT có HV ở lượt khác nhau trong cùng tuần (MT3 · MT2)');
   });
 
   check('ULT-2 · dải số tuần hiện tại = cộng hàng của tuần đang xem (không cộng tuần trước) — QL và GV', () => {

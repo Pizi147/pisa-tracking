@@ -65,7 +65,7 @@ export async function runPrS3CauConTests(t: any) {
     }
     return { sai, coViec, coBaoPh, lan };
   };
-  check('S3-a · việc TVV + Báo PH: câu theo nhánh = câu `(x = ? OR ? = 1)` cũ — mọi người dùng × Của tôi / Của GV × mọi chi nhánh (+ em không TVV, đổi TVV, việc mở thêm)', () => {
+  check('S3-a · việc TVV + Báo PH: câu theo nhánh = câu `(x = ? OR ? = 1)` cũ — mọi người dùng × Của tôi / Của GV × mọi chi nhánh (+ HV không TVV, đổi TVV, việc mở thêm)', () => {
     const r1 = soTvv();
     assert(!r1.sai.length && r1.coViec > 0 && r1.coBaoPh > 0, `DB kiểm (${r1.lan} lần): việc ${r1.coViec} · Báo PH ${r1.coBaoPh} · lệch ${r1.sai.slice(0, 4).join(' | ')}`);
     giaoDich(() => {
@@ -124,7 +124,7 @@ export async function runPrS3CauConTests(t: any) {
     }
     return { sai, dem };
   };
-  check('S3-b · Học viên & Lớp: sáu số lượt (một câu con đọc lượt một lần) = sáu câu con cũ — dòng SQL (cả thứ tự) và cả trang, mọi người dùng × mọi phạm vi × lọc chưa TVV (+ lượt Final / MT0 / huỷ / huỷ hết kỹ năng / chưa tuần / em không lộ trình)', () => {
+  check('S3-b · Học viên & Lớp: sáu số lượt (một câu con đọc lượt một lần) = sáu câu con cũ — dòng SQL (cả thứ tự) và cả trang, mọi người dùng × mọi phạm vi × lọc chưa TVV (+ lượt Final / MT0 / huỷ / huỷ hết kỹ năng / chưa tuần / HV không lộ trình)', () => {
     const r1 = soHvl();
     assert(!r1.sai.length && r1.dem.dong > 100, `DB kiểm: ${JSON.stringify(r1.dem)} · lệch ${r1.sai.slice(0, 4).join(' | ')}`);
     giaoDich(() => {
@@ -147,7 +147,7 @@ export async function runPrS3CauConTests(t: any) {
     });
   });
 
-  check('S3-b2 · EXPLAIN: câu học viên của trang đọc lượt của lộ trình MỘT lần mỗi em (một câu con trên assessment_attempts, trước sáu), đi chỉ mục cycle_id — không SCAN bảng lớn', () => {
+  check('S3-b2 · EXPLAIN: câu học viên của trang đọc lượt của lộ trình MỘT lần mỗi HV (một câu con trên assessment_attempts, trước sáu), đi chỉ mục cycle_id — không SCAN bảng lớn', () => {
     const p = nguoi().find((x) => x.roleKeys.includes('system_admin')) ?? nguoi()[0];
     const r = ghiCau(/AS lop_route/, () => hvl.danhSachHocVienLop(p, {}));
     assert(r.cau.length === 1, `bắt câu: ${r.cau.length}`);
@@ -268,13 +268,13 @@ export async function runPrS3CauConTests(t: any) {
       xoaNho();
       const moi = dg.attemptsNewestFirst(tap) as Map<number, any[]>;
       const cu = luotCu(tap);
-      if (JSON.stringify([...moi.keys()]) !== JSON.stringify([...cu.keys()])) sai.push(`thứ tự em (${tap.length})`);
-      for (const [sid, ds] of cu) if (theoId(ds) !== theoId(moi.get(sid) ?? [])) sai.push(`em ${sid}`);
+      if (JSON.stringify([...moi.keys()]) !== JSON.stringify([...cu.keys()])) sai.push(`thứ tự HV (${tap.length})`);
+      for (const [sid, ds] of cu) if (theoId(ds) !== theoId(moi.get(sid) ?? [])) sai.push(`HV ${sid}`);
     }
     const ft = [...luotCu(ids).values()].flat().filter((r) => r.cy_ft_dang_chay).length;
     return { sai, ft };
   };
-  check('S3-d · attemptsNewestFirst: lộ trình nối + lộ trình FT một lần mỗi em = câu con theo từng lượt cũ — mọi em, nhiều tập / thứ tự (+ hai lộ trình FT đang chạy, lộ trình hết FT / đóng)', () => {
+  check('S3-d · attemptsNewestFirst: lộ trình nối + lộ trình FT một lần mỗi HV = câu con theo từng lượt cũ — mọi HV, nhiều tập / thứ tự (+ hai lộ trình FT đang chạy, lộ trình hết FT / đóng)', () => {
     const r1 = soLuot();
     assert(!r1.sai.length && r1.ft > 20, `DB kiểm: lượt có lộ trình FT ${r1.ft} · lệch ${r1.sai.slice(0, 4).join(' | ')}`);
     giaoDich(() => {

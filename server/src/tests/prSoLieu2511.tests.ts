@@ -67,9 +67,9 @@ export async function runPrSoLieu2511Tests(t: any) {
     return [...Object.values(b.nhom).flat(), ...b.choBaoPh, ...b.choThuHoi].find((x: any) => x.studentId === sid) as any;
   };
 
-  check('S2 · hạn Báo PH em Tạm dừng hai lần: Công việc TVV = việc được giao = tab Ý thức lớp = panel (đủ khoảng)', () => thu(() => {
+  check('S2 · hạn Báo PH HV Tạm dừng hai lần: Công việc TVV = việc được giao = tab Ý thức lớp = panel (đủ khoảng)', () => thu(() => {
     const em = emHoc();
-    assert(em, 'seed thiếu em có TVV ở MB FT 101');
+    assert(em, 'seed thiếu HV có TVV ở MB FT 101');
     conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE student_id = ? AND trang_thai = 'mo'`).run(em.id);
     tamDung(em.id, [['pause', '2026-11-07'], ['resume', '2026-11-08'], ['pause', '2026-11-11'], ['resume', '2026-11-13']]);
     const id = viec(em.id, {});
@@ -143,7 +143,7 @@ export async function runPrSoLieu2511Tests(t: any) {
     const lopThi = one(`SELECT c.id FROM learning_cycles cy JOIN students s ON s.id = cy.student_id AND s.archived_at IS NULL
         JOIN enrollments e ON e.student_id = cy.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
        WHERE c.is_fast_track = 1 AND cy.status != 'abandoned' AND cy.exam_date BETWEEN ? AND ? ORDER BY c.id LIMIT 1`, `${thang}-01`, `${thang}-31`);
-    assert(lopThi, 'seed thiếu lớp FT có em thi tháng này');
+    assert(lopThi, 'seed thiếu lớp FT có HV thi tháng này');
     conn.prepare(`UPDATE classes SET status = 'finished' WHERE id = ?`).run(lopThi.id);
     for (const ct of ['ft', 'thuong']) {
       xoaNho();
@@ -153,7 +153,7 @@ export async function runPrSoLieu2511Tests(t: any) {
       assert(cong((h) => h.thiThangNay) === r.thiThangNay, `${ct} Thi tháng này: Σ hàng ${cong((h) => h.thiThangNay)} ≠ ô ${r.thiThangNay}`);
       if (r.datMt) assert(cong((h) => h.datMt?.mau ?? 0) === r.datMt.mau && cong((h) => h.datMt?.dat ?? 0) === r.datMt.dat, `${ct} Đạt MT: Σ hàng ≠ ô ${JSON.stringify(r.datMt)}`);
       if (r.thiThat) assert(cong((h) => h.thiThat?.mau ?? 0) === r.thiThat.mau && cong((h) => h.thiThat?.dat ?? 0) === r.thiThat.dat, `${ct} Đạt Target thi thật: Σ hàng ≠ ô ${JSON.stringify(r.thiThat)}`);
-      if (ct === 'ft') assert(r.thiThangNay > 0, 'ô Thi tháng này phải còn em của lớp đã kết thúc');
+      if (ct === 'ft') assert(r.thiThangNay > 0, 'ô Thi tháng này phải còn HV của lớp đã kết thúc');
     }
   }));
 

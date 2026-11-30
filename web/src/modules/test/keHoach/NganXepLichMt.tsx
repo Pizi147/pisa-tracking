@@ -221,7 +221,7 @@ function XepTheoTuan({ chiNhanhDau, lopDs, lopMoSan, onClose, onDone, tabs }: Ng
         }
       }
       invalidate('/ke-hoach-test'); invalidate('/attempts'); invalidate('/cham');
-      baoXepCoHoanTac(toast, dao, daLuu > 0 ? 'ok' : 'error', loi.length ? t('Đã xếp {n} em, còn {m} em lỗi.', { n: daLuu, m: loi.length }) : t('Đã xếp {n} em.', { n: daLuu }), onDone);
+      baoXepCoHoanTac(toast, dao, daLuu > 0 ? 'ok' : 'error', loi.length ? t('Đã xếp {n} HV, còn {m} HV lỗi.', { n: daLuu, m: loi.length }) : t('Đã xếp {n} HV.', { n: daLuu }), onDone);
       onDone();
       if (!loi.length) { onClose(); return; }
       /* R9b: giữ ngăn, chỉ còn các em lỗi được tick sẵn. */
@@ -232,7 +232,7 @@ function XepTheoTuan({ chiNhanhDau, lopDs, lopMoSan, onClose, onDone, tabs }: Ng
 
   const nutChinh = (
     <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luu()} disabled={busy || dangXem || !tt.soEm || !kyChon.length}>
-      {busy ? t('Đang lưu…') : t('Xếp lịch {n} em · {b} bài', { n: tt.soEm, b: tt.soBai })}
+      {busy ? t('Đang lưu…') : t('Xếp lịch {n} HV · {b} bài', { n: tt.soEm, b: tt.soBai })}
     </button>
   );
   const lopConLai = lopTheoChiNhanh.filter((l) => !lopChon.includes(l.id));
@@ -264,7 +264,7 @@ function XepTheoTuan({ chiNhanhDau, lopDs, lopMoSan, onClose, onDone, tabs }: Ng
               {lopConLai.length > 0 && (
                 <ChonLop className="oc-trong min-w-[8rem] flex-1" ariaLabel={t('Thêm lớp')} value={null} placeholder={lopChon.length ? t('+ lớp') : t('Gõ tên lớp…')}
                   onChange={(id) => { if (id) { setLopChon((s) => [...s, id]); setGiuLoi(null); } }}
-                  ds={lopConLai.map((l) => ({ id: l.id, ma: l.code, phu: t('{n} em', { n: l.soHv }) }))} />
+                  ds={lopConLai.map((l) => ({ id: l.id, ma: l.code, phu: t('{n} HV', { n: l.soHv }) }))} />
               )}
             </div>
           </div>
@@ -278,7 +278,7 @@ function XepTheoTuan({ chiNhanhDau, lopDs, lopMoSan, onClose, onDone, tabs }: Ng
       <Khoi so={1} tieuDe={t('Đợt')}>
         <div role="group" aria-label={t('Đợt')} className="flex flex-wrap gap-1.5">
           <NutChon nho chon={dot === 'moi'} onClick={() => setDot('moi')}
-            title={t('Mỗi em một đợt riêng: đợt nhỏ nhất chưa có lịch của em; không có thì đợt kế tiếp.')}>{t('MT mới')}</NutChon>
+            title={t('Mỗi HV một đợt riêng: đợt nhỏ nhất chưa có lịch của HV; không có thì đợt kế tiếp.')}>{t('MT mới')}</NutChon>
           {cot.map((n) => <NutChon key={n} nho chon={dot === n} onClick={() => setDot(n)}>MT{n}</NutChon>)}
         </div>
       </Khoi>
@@ -363,7 +363,7 @@ function XepTheoTuan({ chiNhanhDau, lopDs, lopMoSan, onClose, onDone, tabs }: Ng
                       onThiLai={(ks) => { setThiLai((s) => ({ ...s, [h.studentId]: ks })); doiTick(h.studentId, true); }}
                       onKhong={() => boEm(h.studentId)} />
                   ))}
-                  {!hienThi.length && <tr><td colSpan={5} className="px-2.5 py-3 text-slate-500">{t('Không có em.')}</td></tr>}
+                  {!hienThi.length && <tr><td colSpan={5} className="px-2.5 py-3 text-slate-500">{t('Không có HV.')}</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -422,7 +422,7 @@ function HangEm({ h, homNay, cot, dot, d, chon, dangXem, rieng, thiLai, onTick, 
                 return (
                   <OMt key={n} v={{ so: n, attemptId: o?.attemptId ?? null, kn: o?.kn ?? {}, cu: !!o?.lichSu }} homNay={homNay}
                     chon={laDich} chuChon={laDich ? chuTuan : undefined} onClick={() => onDot(n)}
-                    ghiChu={rieng === n ? t('Đợt riêng của em — bấm lại để bỏ') : t('Bấm để xếp đợt này cho riêng em')} />
+                    ghiChu={rieng === n ? t('Đợt riêng của HV — bấm lại để bỏ') : t('Bấm để xếp đợt này cho riêng HV')} />
                 );
               })}
             </div>

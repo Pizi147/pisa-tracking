@@ -38,23 +38,23 @@ export type ChiSo = {
 export const METRICS: readonly ChiSo[] = [
   {
     id: 'hv-sos-hien-tai', ten: 'Học viên có SOS',
-    cauHoi: 'Bao nhiêu em đang có ít nhất một kỹ năng dưới kỳ vọng ở đợt Test mới nhất hợp lệ?',
+    cauHoi: 'Bao nhiêu HV đang có ít nhất một kỹ năng dưới kỳ vọng ở đợt Test mới nhất hợp lệ?',
     donVi: 'hoc-vien',
     tapDuDieuKien: 'Học viên ĐANG HỌC trong phạm vi, có đợt Test mới nhất hợp lệ (không huỷ, đã có điểm) mà SOS ≥ 1. SOS tạm thời (mới chấm một phần) và kết quả cuối (đủ điểm) tách riêng nhưng đều thuộc tập này. Không lấy MAX toàn lịch sử.',
     thoiGian: 'hien-trang', khuTrung: 'Mỗi học viên chỉ đếm 1 lần', drilldown: '/metrics/hv-sos-hien-tai',
   },
   {
     id: 'hv-duoi-ky-vong-mon', ten: 'Học viên dưới kỳ vọng theo môn',
-    cauHoi: 'Bao nhiêu em dưới kỳ vọng ở một môn cụ thể?',
+    cauHoi: 'Bao nhiêu HV dưới kỳ vọng ở một môn cụ thể?',
     donVi: 'hoc-vien',
-    tapDuDieuKien: 'Mẫu số: học viên đang học mà đợt Test mới nhất hợp lệ ĐÁNH GIÁ ĐƯỢC môn đó (có điểm và có kỳ vọng). Tập đếm: những em trong đó dưới kỳ vọng CỦA CHÍNH ĐỢT ĐÓ, không phải Target hiện tại. Không nêu môn thì tính "bất kỳ môn nào".',
+    tapDuDieuKien: 'Mẫu số: học viên đang học mà đợt Test mới nhất hợp lệ ĐÁNH GIÁ ĐƯỢC môn đó (có điểm và có kỳ vọng). Tập đếm: những HV trong đó dưới kỳ vọng CỦA CHÍNH ĐỢT ĐÓ, không phải Target hiện tại. Không nêu môn thì tính "bất kỳ môn nào".',
     thoiGian: 'hien-trang', khuTrung: 'Mỗi học viên chỉ đếm 1 lần ở mỗi môn', drilldown: '/metrics/hv-duoi-ky-vong-mon',
   },
   {
     id: 'hv-co-case-mo', ten: 'Học viên có Case đang mở',
-    cauHoi: 'Bao nhiêu em đang có ít nhất một Case chưa kết luận?',
+    cauHoi: 'Bao nhiêu HV đang có ít nhất một Case chưa kết luận?',
     donVi: 'hoc-vien',
-    tapDuDieuKien: 'Học viên có ít nhất một Case HỌC THUẬT chưa kết luận trong phạm vi, kể cả em đã kết thúc khoá mà Case chưa được kết luận. Ý thức không còn Case (21/09/2026) nên không có mặt ở đây. KHÔNG gộp Case đã đóng (F02). Khác cột "HV đang gặp" ở bảng Thực trạng, vốn chỉ tính em đang học.',
+    tapDuDieuKien: 'Học viên có ít nhất một Case HỌC THUẬT chưa kết luận trong phạm vi, kể cả HV đã kết thúc khoá mà Case chưa được kết luận. Ý thức không còn Case (21/09/2026) nên không có mặt ở đây. KHÔNG gộp Case đã đóng (F02). Khác cột "HV đang gặp" ở bảng Thực trạng, vốn chỉ tính HV đang học.',
     thoiGian: 'hien-trang', khuTrung: 'Mỗi học viên chỉ đếm 1 lần', drilldown: '/metrics/hv-co-case-mo',
   },
   {
@@ -74,9 +74,9 @@ export const METRICS: readonly ChiSo[] = [
   },
   {
     id: 'bai-qua-han-nhap-diem', ten: 'Bài quá hạn chưa nhập điểm',
-    cauHoi: 'Bao nhiêu bài (một kỹ năng của một em trong một lượt) đã quá hạn nhập điểm mà chưa nhập?',
+    cauHoi: 'Bao nhiêu bài (một kỹ năng của một HV trong một lượt) đã quá hạn nhập điểm mà chưa nhập?',
     donVi: 'bai',
-    tapDuDieuKien: 'Bài = một ô điểm (T53 Q2: FT W1 và W2 là hai bài) của lượt không huỷ, lớp đang hoạt động, em đang học (Tạm dừng không sinh nợ — T65), đã quá hạn — cùng luật với ô ở bảng chấm: lớp thường theo số câu đúng, hạn thứ Tư tuần sau tuần Test môn đó (như Fast Track); Fast Track theo band, dấu "-" theo cặp W1/W2. Vắng đã xác nhận, huỷ kỹ năng, chờ duyệt dời không phải nợ. Môn chưa phân công giáo viên vẫn tính (bảng Theo giáo viên có hàng "Chưa phân công").',
+    tapDuDieuKien: 'Bài = một ô điểm (T53 Q2: FT W1 và W2 là hai bài) của lượt không huỷ, lớp đang hoạt động, HV đang học (Tạm dừng không sinh nợ — T65), đã quá hạn — cùng luật với ô ở bảng chấm: lớp thường theo số câu đúng, hạn thứ Tư tuần sau tuần Test môn đó (như Fast Track); Fast Track theo band, dấu "-" theo cặp W1/W2. Vắng đã xác nhận, huỷ kỹ năng, chờ duyệt dời không phải nợ. Môn chưa phân công giáo viên vẫn tính (bảng Theo giáo viên có hàng "Chưa phân công").',
     thoiGian: 'hien-trang', khuTrung: 'Mỗi ô điểm chỉ đếm 1 lần', drilldown: '/metrics/bai-qua-han-nhap-diem',
   },
   {
@@ -146,7 +146,7 @@ export const METRICS: readonly ChiSo[] = [
     id: 'do-phu-danh-gia', ten: 'Tỷ lệ đủ dữ liệu',
     cauHoi: 'Bao nhiêu phần học viên cần đánh giá đã có dữ liệu đủ điều kiện?',
     donVi: 'hoc-vien',
-    tapDuDieuKien: 'Mẫu số: học viên đang học có ít nhất một đợt Test (không huỷ) đã đến lịch — kể cả chưa chấm. Tử số: em mà đợt đã đến lịch mới nhất đủ điểm mọi kỹ năng bắt buộc (dù đạt hay trượt). KHÁC tỷ lệ đạt.',
+    tapDuDieuKien: 'Mẫu số: học viên đang học có ít nhất một đợt Test (không huỷ) đã đến lịch — kể cả chưa chấm. Tử số: HV mà đợt đã đến lịch mới nhất đủ điểm mọi kỹ năng bắt buộc (dù đạt hay trượt). KHÁC tỷ lệ đạt.',
     thoiGian: 'hien-trang', khuTrung: 'Mỗi học viên chỉ đếm 1 lần', drilldown: '/metrics/do-phu-danh-gia',
   },
   /*
@@ -179,7 +179,7 @@ export const METRICS: readonly ChiSo[] = [
     id: 'hv-co-vi-pham', ten: 'Học viên có vi phạm',
     cauHoi: 'Có bao nhiêu học viên có ít nhất một vi phạm trong kỳ?',
     donVi: 'hoc-vien',
-    tapDuDieuKien: 'Học viên có ít nhất một vi phạm xảy ra trong kỳ. Em có ba vi phạm vẫn là MỘT học viên.',
+    tapDuDieuKien: 'Học viên có ít nhất một vi phạm xảy ra trong kỳ. HV có ba vi phạm vẫn là MỘT học viên.',
     thoiGian: 'phat-sinh-trong-ky', khuTrung: 'Mỗi học viên chỉ đếm 1 lần', drilldown: '/metrics/hv-co-vi-pham',
   },
   {
@@ -246,7 +246,7 @@ export const METRICS: readonly ChiSo[] = [
     id: 'phoi-hop-qua-han', ten: 'Meeting CX/GĐCN (sau Mock) quá hạn xác nhận',
     cauHoi: 'Có bao nhiêu lượt SOS có việc "Meeting CX/GĐCN (sau Mock)" chưa xác nhận sau 5 ngày?',
     donVi: 'luot-sos',
-    tapDuDieuKien: 'OV-12h: lượt Mock FT (chưa huỷ) có việc Meeting CX/GĐCN (sau Mock) · HV hoặc HV / PH còn Cần xử lý, tạo đã quá 5 ngày (hạn = ngày tạo + 5, quá hạn khi hôm nay sau hạn). Người phụ trách: GVCN lớp em đang học — cùng dòng Phối hợp SOS ở Công việc.',
+    tapDuDieuKien: 'OV-12h: lượt Mock FT (chưa huỷ) có việc Meeting CX/GĐCN (sau Mock) · HV hoặc HV / PH còn Cần xử lý, tạo đã quá 5 ngày (hạn = ngày tạo + 5, quá hạn khi hôm nay sau hạn). Người phụ trách: GVCN lớp HV đang học — cùng dòng Phối hợp SOS ở Công việc.',
     thoiGian: 'hien-trang', khuTrung: 'Mỗi lượt Test chỉ đếm 1 lần', drilldown: '/metrics/phoi-hop-qua-han',
   },
   /* PR-VAI-a (K1-09, V8, K5-11, Q8): bốn việc "của Bạn" ở Cần xử lý — mỗi chỉ số gọi đúng hàm màn khác đang dùng. */
@@ -254,15 +254,15 @@ export const METRICS: readonly ChiSo[] = [
     id: 'van-hanh-can-quyet-dinh', ten: 'Việc Vận hành cần quyết định',
     cauHoi: 'Bao nhiêu việc Vận hành đang chờ Head quyết định?',
     donVi: 'viec-van-hanh',
-    tapDuDieuKien: 'Việc Vận hành (gốc) trong phạm vi mà tạm ngưng đã tới ngày xem lại, hoặc mọi việc con đã khép mà việc cha chưa khép — đúng hàng số "cần quyết định" của tab Vận hành.',
+    tapDuDieuKien: 'Việc Vận hành (gốc) trong phạm vi mà tạm ngưng đã tới ngày xem lại, hoặc mọi việc con đã khép mà việc chính chưa khép — đúng hàng số "cần quyết định" của tab Vận hành.',
     thoiGian: 'hien-trang', khuTrung: 'Mỗi việc chỉ đếm 1 lần', drilldown: '/metrics/van-hanh-can-quyet-dinh',
   },
   /* PR-LCb: bỏ `hv-chua-co-lenh-chuyen` (việc "Chuyển tiếp lớp") — gộp vào `lop-chua-chot-len-ft` ("Chốt lộ trình"). */
   {
     id: 'hv-len-ft-chua-ky-vong', ten: 'Học viên lên FT chưa kết luận Kết quả đầu ra',
-    cauHoi: 'Bao nhiêu em FOU/BE/ELE lên FT mà Head chưa kết luận Đạt / Không đạt Kết quả đầu ra (Overall MT0)?',
+    cauHoi: 'Bao nhiêu HV FOU/BE/ELE lên FT mà Head chưa kết luận Đạt / Không đạt Kết quả đầu ra (Overall MT0)?',
     donVi: 'hoc-vien',
-    tapDuDieuKien: 'Em có quyết định chuyển lớp hướng Fast Track (đang chờ hoặc đã chuyển) từ lớp FOU/BE/ELE, chưa có kết luận Kết quả đầu ra ở Lộ trình tiếp theo của lớp đó; lớp đó đã có ít nhất một em đủ điểm MT0 (em còn chờ MT0 vẫn đếm). Một việc Head mỗi lớp.',
+    tapDuDieuKien: 'HV có quyết định chuyển lớp hướng Fast Track (đang chờ hoặc đã chuyển) từ lớp FOU/BE/ELE, chưa có kết luận Kết quả đầu ra ở Lộ trình tiếp theo của lớp đó; lớp đó đã có ít nhất một HV đủ điểm MT0 (HV còn chờ MT0 vẫn đếm). Một việc Head mỗi lớp.',
     thoiGian: 'hien-trang', khuTrung: 'Mỗi học viên chỉ đếm 1 lần', drilldown: '/metrics/hv-len-ft-chua-ky-vong',
   },
   /* PR-VAI-a (K1-05, Q6): gốc của "Case chưa có người phụ trách" — lớp có môn mà chưa ai dạy. Dòng Cần xử lý "Sửa phân công". */
@@ -276,9 +276,9 @@ export const METRICS: readonly ChiSo[] = [
   /* PR-MT0 (T5b) → PR-LCb: việc "Chốt lộ trình · lớp" của Quản lý (mã giữ tên cũ) — hết khi mọi em có quyết định chuyển lớp. */
   {
     id: 'lop-chua-chot-len-ft', ten: 'Lớp cần Chốt lộ trình',
-    cauHoi: 'Bao nhiêu lớp thường đã tới lúc chốt lộ trình mà còn em chưa có quyết định chuyển lớp?',
+    cauHoi: 'Bao nhiêu lớp thường đã tới lúc chốt lộ trình mà còn HV chưa có quyết định chuyển lớp?',
     donVi: 'lop',
-    tapDuDieuKien: 'Lớp thường (Pre FOU, FOU, BE, ELE) đang mở trong phạm vi sửa lớp của người xem, từ thứ Hai tuần trước tuần Final Test (hạn thứ Năm tuần đó — N20), không hết hạn cho tới khi mọi em đang học có quyết định chuyển lớp (em chỉ có đề xuất GVCN chờ duyệt vẫn tính là chưa có); cùng hàm với việc "Chốt lộ trình".',
+    tapDuDieuKien: 'Lớp thường (Pre FOU, FOU, BE, ELE) đang mở trong phạm vi sửa lớp của người xem, từ thứ Hai tuần trước tuần Final Test (hạn thứ Năm tuần đó — N20), không hết hạn cho tới khi mọi HV đang học có quyết định chuyển lớp (HV chỉ có đề xuất GVCN chờ duyệt vẫn tính là chưa có); cùng hàm với việc "Chốt lộ trình".',
     thoiGian: 'hien-trang', khuTrung: 'Mỗi lớp chỉ đếm 1 lần', drilldown: '/metrics/lop-chua-chot-len-ft',
   },];
 

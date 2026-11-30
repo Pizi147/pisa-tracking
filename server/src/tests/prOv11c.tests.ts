@@ -47,7 +47,7 @@ export async function runPrOv11cTests(t: YThucTestKit) {
     if (gop) assert(/\d+ bài$/.test(gop.tieuDe), `tiêu đề dòng gộp Nhập điểm: ${gop.tieuDe}`);
   }));
 
-  check('OV11c-2 · dòng phạm vi "m học viên" = số em KHÁC NHAU (dòng cả lớp mang id em; không cộng dồn số em từng dòng)', () => thu(() => {
+  check('OV11c-2 · dòng phạm vi "m học viên" = số HV KHÁC NHAU (dòng cả lớp mang id HV; không cộng dồn số HV từng dòng)', () => thu(() => {
     for (const p of [P.mbManager, P.coreTeacher]) {
       const w = p === P.mbManager ? tatCa(p) : (xoaNho(), mywork.myWork(p));
       const em = new Set<number>();
@@ -60,7 +60,7 @@ export async function runPrOv11cTests(t: YThucTestKit) {
         }
       }
       const pv = d.demPhamVi(w.dong, false);
-      assert(pv.so === em.size && pv.donVi === 'học viên', `${p.fullName}: ${pv.so} học viên ≠ ${em.size} em riêng`);
+      assert(pv.so === em.size && pv.donVi === 'học viên', `${p.fullName}: ${pv.so} học viên ≠ ${em.size} HV riêng`);
     }
   }));
 
@@ -125,11 +125,11 @@ export async function runPrOv11cTests(t: YThucTestKit) {
     assert(metrics.metricSet(P.mbManager, 'pa-can-cap-nhat', {}).ids.includes(giua.id), `pa-can-cap-nhat thiếu PA ${giua.id}`);
   }));
 
-  check('OV11c-5 · Tạm dừng em KHÔNG đóng đề xuất sửa đang chờ; Thôi học thì đóng', () => thu(() => {
+  check('OV11c-5 · Tạm dừng HV KHÔNG đóng đề xuất sửa đang chờ; Thôi học thì đóng', () => thu(() => {
     const em = one(`SELECT s.id, e.class_id FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
       JOIN learning_cycles lc ON lc.student_id = s.id AND lc.status = 'active'
       WHERE s.status = 'active' AND s.archived_at IS NULL AND e.class_id = ? LIMIT 1`, classId('MB FT 101'));
-    const id = deXuat.guiDeXuatSua(P.coreTeacher, em.id, { truong: 'target', moi: 8.5, lyDo: 'Em làm bài tốt, nâng Target' }).id;
+    const id = deXuat.guiDeXuatSua(P.coreTeacher, em.id, { truong: 'target', moi: 8.5, lyDo: 'HV làm bài tốt, nâng Target' }).id;
     conn.prepare(`UPDATE students SET status = 'inactive' WHERE id = ?`).run(em.id);
     xoaNho(); yeuCau.quetYeuCau(TODAY);
     assert(one('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?', id).trang_thai === 'cho', 'Tạm dừng đã đóng đề xuất');
@@ -144,7 +144,7 @@ export async function runPrOv11cTests(t: YThucTestKit) {
     const pa = all(`SELECT iv.id, iv.case_id FROM case_interventions iv WHERE iv.nhom_bo_tro = ? AND iv.status IN ('planned', 'started') ORDER BY iv.id`, mt.nhom_bo_tro);
     assert(pa.length, 'nhóm phải có PA đang chạy');
     const ngay = mt.ngay_du_kien && mt.ngay_du_kien <= TODAY ? mt.ngay_du_kien : TODAY;
-    cases.updateResult(P.mbManager, pa[0].id, { outcome: 'improved', note: 'Em làm Mini Test tốt hơn hẳn', observedOn: TODAY, miniTest: { tyLe: 75, ngay }, soBuoi: 0 });
+    cases.updateResult(P.mbManager, pa[0].id, { outcome: 'improved', note: 'HV làm Mini Test tốt hơn hẳn', observedOn: TODAY, miniTest: { tyLe: 75, ngay }, soBuoi: 0 });
     const kq = all(`SELECT id, outcome, status FROM sos_cases WHERE id IN (${pa.map(() => '?').join(',')})`, ...pa.map((x) => x.case_id));
     assert(kq.every((c) => c.status === 'done' && c.outcome === 'much_better'), `Case: ${JSON.stringify(kq)}`);
   }));

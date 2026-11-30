@@ -556,7 +556,7 @@ export function QuickReport({
       <Khoi tieuDe={t('Case')}
         luat={mode === 'backfill'
           ? t('Nhập bù không có hạn và không tính vào tỷ lệ hiệu quả: đây là trí nhớ, không phải PA đang chạy. Không tạo bài đánh giá, không có mức SOS.')
-          : t('Hệ thống chỉ đọc được con số. Phần này là quan sát của bạn: em sai ở đâu, bài hay buổi nào. Mức độ là nhận định của người báo, không phải mức SOS.')}>
+          : t('Hệ thống chỉ đọc được con số. Phần này là quan sát của bạn: HV sai ở đâu, bài hay buổi nào. Mức độ là nhận định của người báo, không phải mức SOS.')}>
         {/* CHỌN HỌC VIÊN — chỉ khi mở từ trang lớp (mục 13.1); ở hồ sơ một em thì không hỏi lại. */}
         {students && (
           <Truong nhan={t('Học viên')} batBuoc loi={loiCua('hoc-vien')}>

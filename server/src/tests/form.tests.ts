@@ -83,7 +83,7 @@ export async function runFormTests(t: YThucTestKit) {
 
   // ================================================================== 2. Máy chủ: tìm người GET /ref/nguoi
 
-  console.log('\nPR-Form · 2. GET /ref/nguoi — tìm người không dấu, ≥ 3 ký tự, gợi ý GV lớp của em');
+  console.log('\nPR-Form · 2. GET /ref/nguoi — tìm người không dấu, ≥ 3 ký tự, gợi ý GV lớp của HV');
 
   {
     const { createApp } = await import('../app.ts');
@@ -102,10 +102,10 @@ export async function runFormTests(t: YThucTestKit) {
 
     const fouClassId = t.classId('MB FOU 12');
     intake.commitIntake(P.admin, {
-      classId: fouClassId, rows: [{ fullName: 'PR-Form Em Fou', target: 7, email: emailThu(), dob: '2010-01-01' }],
+      classId: fouClassId, rows: [{ fullName: 'PR-Form HV Fou', target: 7, email: emailThu(), dob: '2010-01-01' }],
       idempotencyKey: 'pr-form-ref-nguoi-fou',
     });
-    const fouStudent = conn.prepare(`SELECT id FROM students WHERE full_name = 'PR-Form Em Fou'`).get() as any;
+    const fouStudent = conn.prepare(`SELECT id FROM students WHERE full_name = 'PR-Form HV Fou'`).get() as any;
 
     const noStudent = await call(P.w1Teacher, '/ref/nguoi?q=tr&nhom=giao_vien');
     const searchTeacher = await call(P.w1Teacher, '/ref/nguoi?q=tran+ngoc&nhom=giao_vien');
@@ -151,7 +151,7 @@ export async function runFormTests(t: YThucTestKit) {
       assert(!names.includes(lockedName), `Tài khoản khoá không được hiện: ${lockedName} trong ${JSON.stringify(names)}`);
     });
 
-    check('PR-Form · studentId của em lớp MB FOU 12 + q rỗng → các GV đang dạy lớp đó (cungLop = true) đứng đầu (PR-NEN T14: sau đó là người khác, tối đa 20)', () => {
+    check('PR-Form · studentId của HV lớp MB FOU 12 + q rỗng → các GV đang dạy lớp đó (cungLop = true) đứng đầu (PR-NEN T14: sau đó là người khác, tối đa 20)', () => {
       const rows = suggestFou.json ?? [];
       assert(Array.isArray(rows) && rows.length > 0 && rows.length <= 20, `phải gợi ý ít nhất một GV, tối đa 20: ${JSON.stringify(rows)}`);
       const dauKhac = rows.findIndex((r: any) => r.cungLop !== true);
@@ -402,7 +402,7 @@ export async function runFormTests(t: YThucTestKit) {
       return { sid, cid, cycleId };
     }
 
-    check('PR-Form · caseTopicsOf: em lớp thường (MB FOU 12) → ratio true, 4 môn; em Fast Track (MB FT 101) → 5 ô', () => {
+    check('PR-Form · caseTopicsOf: HV lớp thường (MB FOU 12) → ratio true, 4 môn; HV Fast Track (MB FT 101) → 5 ô', () => {
       const fou = taoHocVien('MB FOU 12');
       const r1 = cases.caseTopicsOf(P.normalCoreTeacher, fou.sid) as any;
       assert(r1.ratio === true, `FOU phải ratio=true: ${JSON.stringify(r1)}`);
@@ -417,11 +417,11 @@ export async function runFormTests(t: YThucTestKit) {
       );
     });
 
-    check('PR-Form · reportIssue: em lớp thường mở Case topic "writing" thành công (F07)', () => {
+    check('PR-Form · reportIssue: HV lớp thường mở Case topic "writing" thành công (F07)', () => {
       const fou = taoHocVien('MB FOU 12');
       const c = cases.reportIssue(P.normalCoreTeacher, {
         studentId: fou.sid, topic: 'writing', title: 'Case Writing lớp thường (PR-Form Task 4)',
-        summary: 'Em còn yếu tổ chức ý ở bài viết lớp thường, cần hỗ trợ thêm.',
+        summary: 'HV còn yếu tổ chức ý ở bài viết lớp thường, cần hỗ trợ thêm.',
         primaryCode: domain.issuesForTopic('writing', 'FOU')[0].code,   // PR-MON: FOU W = G+V
         idempotencyKey: `pr-form-t4-writing-${soThuTu}`,
       }) as any;
@@ -445,7 +445,7 @@ export async function runFormTests(t: YThucTestKit) {
       assert(metrics[0].skill === 'writing' && metrics[0].score === 12 && metrics[0].total === 20, `mục metrics sai: ${JSON.stringify(metrics[0])}`);
     });
 
-    check('PR-Form · skillSupportBoard: em lớp thường có attemptKind progress/final ở điểm', () => {
+    check('PR-Form · skillSupportBoard: HV lớp thường có attemptKind progress/final ở điểm', () => {
       const fou = taoHocVien('MB FOU 12');
       const weekStart1 = '2026-08-03';
       const weekStart2 = '2026-08-31';
@@ -477,7 +477,7 @@ export async function runFormTests(t: YThucTestKit) {
         idempotencyKey: `pr-form-t4-viol-${k}-${soThuTu}`,
       }) as any).violation.id as number;
       const done = xuLySvc.xacNhanXuLy(P.normalCoreTeacher, fou.sid, {
-        violationIds: [ghi('a')], performedOn: TODAY, note: 'Đã trao đổi ngắn với em cuối buổi.',
+        violationIds: [ghi('a')], performedOn: TODAY, note: 'Đã trao đổi ngắn với HV cuối buổi.',
       }) as any;
       const by = (conn.prepare('SELECT performed_by FROM discipline_measures WHERE id = ?').get(done.id) as any).performed_by;
       assert(by === P.normalCoreTeacher.userId, `K2-6d: performed_by phải là người xác nhận: ${by}`);
@@ -488,7 +488,7 @@ export async function runFormTests(t: YThucTestKit) {
         conn.prepare(`UPDATE users SET status = 'inactive' WHERE id = ?`).run(lockedId);
         assertThrows(
           () => xuLySvc.xacNhanXuLy(P.normalCoreTeacher, fou.sid, {
-            violationIds: [v2], performedOn: TODAY, performerUserId: lockedId, note: 'Đã trao đổi ngắn với em cuối buổi.',
+            violationIds: [v2], performedOn: TODAY, performerUserId: lockedId, note: 'Đã trao đổi ngắn với HV cuối buổi.',
           }),
           /nhân viên đang làm việc/,
           'performedBy khoá phải 400',

@@ -20,6 +20,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
+import { DauKhan } from '../../ui/BieuTuong.tsx';
 import { TepCho, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
 import { DaiChiSo, ODai, SoTinh } from '../../ui/DaiChiSo.tsx';
 import { mauOSo } from '../../ui/SoLieu.tsx';
@@ -27,7 +28,7 @@ import { docGap, ghiGap } from '../congViec/DanhSachViec.tsx';
 import { KhoiGiaoViec, type KhoiGv, type ThaoTacKhoi } from '../congViec/KhoiGiaoViec.tsx';
 import { HopNhomViec, KHONG_PHAN_LOAI, OHangMuc, OLocNhom, tenHangMuc, type NhomViec, type NoiViec } from './NhomViec.tsx';
 import { fmtDate } from '../../lib/format.ts';
-import { HOP_DON_VI_BAT } from '@shared/domain/index.ts';
+import { HOP_DON_VI_BAT, nhanTienDoVh } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import {
   ENTRY_SKILLS, ENTRY_SKILL_LABEL, HANG_MUC_CV, HANG_SO, HANG_SO_LABEL, TASK_PROGRESS, TASK_PROGRESS_LABEL,
@@ -53,7 +54,7 @@ type Row = {
   due: string | null; progress: string; progressLabel: string;
   stopReason: string | null; reviewOn: string | null;
   helpUserId: number | null; helpName: string | null;
-  overdue: boolean; subTotal: number; subDone: number; subOpen: number;
+  overdue: boolean; subTotal: number; subDone: number; subOpen: number; /** KHAN (N84). */ khan?: boolean;
   subOverdue: boolean; subOverdueCount: number; subOverdueTitles: string[];
   caseLinks: number;
   hanGoc: string | null; lyDoDoiHan: string | null; soLanDoiHan: number;
@@ -66,7 +67,9 @@ type Row = {
 /** A2-10 (AUDIT-2111): MỘT nhãn "Mô tả việc" + MỘT trần (500, như khối N58 — máy chủ cùng số); chữ cũ dài hơn giữ nguyên tới khi sửa (N35). */
 const TRAN_MO_TA = 500;
 const NHAN: Record<string, TrangThai> = { not_started: 'can-lam', doing: 'dang-lam', paused: 'cho-duyet', stopped: 'da-huy', done: 'xong' };
-const NhanViec = ({ progress, label }: { progress: string; label: string }) => <NhanTrangThai t={NHAN[progress] ?? 'can-lam'} chu={dich(label)} />;
+/** CHA-CON (chủ SP 30/11): cha xong còn con mở → "Hoàn thành · còn n việc con" (cùng hàm `nhanTienDoVh` với Đang theo dõi). */
+const NhanViec = ({ progress, label, conMo = 0 }: { progress: string; label: string; conMo?: number }) =>
+  <NhanTrangThai t={NHAN[progress] ?? 'can-lam'} chu={nhanTienDoVh(progress, dich(label), conMo)} />;
 const dong = (pr: string) => pr === 'done' || pr === 'stopped';
 /** Hạn của việc / việc con: viên hạn (`.han-v`); việc đã khép chỉ còn ngày, không đếm quá hạn. */
 const HanO = ({ han, xong }: { han: string; xong: boolean }) => (xong
@@ -370,7 +373,7 @@ function DongBang({ r, chon, tatCa, homNay, toi, onMo }: { r: Row; chon: boolean
   return (
     <tr className={`cursor-pointer hover:bg-[color:var(--accent-soft)] ${chon ? 'bg-[color:var(--accent-soft)]' : ''}`} aria-label={r.title} {...bamDong(onMo)}>
       <td className={`${td} pl-4`} style={{ borderColor: 'var(--line)', boxShadow: chon ? 'inset 3px 0 0 var(--accent)' : undefined }}>
-        <span className="block font-medium text-slate-100" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{r.title}</span>
+        <span className="block font-medium text-slate-100" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{r.khan && <><DauKhan />{' '}</>}{r.title}</span>
         <PhuViec r={r} tatCa={tatCa} />
       </td>
       <td className={`${td} w-[1%] whitespace-nowrap pl-8 pr-0 text-slate-200`} style={{ borderColor: 'var(--line)' }}>
@@ -383,7 +386,7 @@ function DongBang({ r, chon, tatCa, homNay, toi, onMo }: { r: Row; chon: boolean
         {r.hanGoc && <div className="mt-0.5 max-w-[240px] break-words text-xs text-faint" title={dongHanDaDoi({ hanGoc: r.hanGoc, lyDo: r.lyDoDoiHan }, homNay) ?? undefined}>{dongHanDaDoi({ hanGoc: r.hanGoc, lyDo: null }, homNay)}</div>}
       </td>
       <td className={`${td} w-[1%] whitespace-nowrap pl-8 pr-4`} style={{ borderColor: 'var(--line)' }}>
-        <NhanViec progress={r.progress} label={r.progressLabel} />
+        <NhanViec progress={r.progress} label={r.progressLabel} conMo={r.subOpen} />
         {phuTrangThai && <div className="mt-0.5 max-w-[440px] break-words text-xs text-faint" title={r.progress === 'paused' ? dongTam : r.stopReason ?? ''}>{phuTrangThai}</div>}
       </td>
     </tr>
@@ -395,12 +398,12 @@ function TheViec({ r, chon, onMo }: { r: Row; chon: boolean; onMo: () => void })
   const phu = [r.assigneeName ?? t('chưa giao'), r.subTotal > 0 ? t('{xong}/{tong} việc con', { xong: r.subDone, tong: r.subTotal }) : null].filter(Boolean).join(' · ');
   return (
     <div role="button" aria-label={r.title} className={`grid min-h-[56px] grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-t px-3.5 py-2.5 ${chon ? 'bg-[color:var(--accent-soft)]' : ''}`} style={{ borderColor: 'var(--line)' }} {...bamDong(onMo)}>
-      <span className="font-medium text-slate-100">{r.title}</span>
+      <span className="font-medium text-slate-100">{r.khan && <><DauKhan />{' '}</>}{r.title}</span>
       <span className="whitespace-nowrap pt-0.5 text-right">{r.due ? <HanO han={r.due} xong={dong(r.progress)} /> : <span className="text-xs text-faint">{t('Chưa có hạn')}</span>}</span>
       <span className="flex min-w-0 flex-wrap items-center gap-x-1 text-xs text-faint">
         {phu}{r.lap && !r.lap.dung && <span className="inline-flex items-center gap-1 text-dim"> · <IcLap />{chuLap(r.lap, true)}</span>}
       </span>
-      <span className="text-right"><NhanViec progress={r.progress} label={r.progressLabel} /></span>
+      <span className="text-right"><NhanViec progress={r.progress} label={r.progressLabel} conMo={r.subOpen} /></span>
     </div>
   );
 }
@@ -418,6 +421,7 @@ function khoiCua(d: any): KhoiGv {
     theoDoi: (d.theoDoi ?? []).map((x: any) => ({ id: x.id, ten: x.ten, nguon: x.nguon ?? '', vai: x.vai ?? null })), toiTheoDoi: false,
     coTheDoiNguoi: !!d.viewer?.canEdit && !dong(d.progress), coTheSuaTheoDoi: !!d.viewer?.canSuaTheoDoi && !dong(d.progress), hoanTacDuoc: false, lichSu: [],
     /* GV-3: việc Vận hành có ghi chú riêng (tasks.note) — không dòng Mô tả việc của khối. */ moTa: null, coTheSuaMoTa: false,
+    /* KHAN (N84) */ khan: !!d.khan, coTheKhan: !!d.viewer?.canKhan,
   };
 }
 
@@ -432,6 +436,7 @@ function dongLichSu(l: { truong: string; cu: string | null; moi: string | null; 
     case 'hang_muc': return { tieu: t('Đổi hạng mục'), phu: doi(l.cu && tenHangMuc(l.cu), l.moi && tenHangMuc(l.moi), t('Không phân loại')), nguoi: l.nguoi };
     case 'lap': return { tieu: t('Đổi lặp lại'), phu: null, nguoi: l.nguoi };
     case 'lap_dung': return { tieu: l.moi ? t('Dừng lặp') : t('Lặp lại tiếp'), phu: null, nguoi: l.nguoi };
+    case 'khan': return { tieu: l.moi === '1' ? t('Bật Khẩn cấp') : t('Tắt Khẩn cấp'), phu: null, nguoi: l.nguoi };   // KHAN (N84)
     default: return { tieu: l.moi ? t('Thêm theo dõi') : t('Bỏ theo dõi'), phu: l.moi ?? l.cu, nguoi: l.nguoi };
   }
 }
@@ -458,7 +463,11 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
   const toi = session?.user?.id;
   const toast = useToast();
   const dt = useDienThoai();
-  const { data: tai, loading, reload } = useApi<any>(taskId ? `/mgmt-tasks/${taskId}` : null, [taskId]);
+  /* CHA-CON (chủ SP 30/11): đi lại cha ↔ con trong CÙNG panel (không panel lồng) — "‹ {việc trước}" về đúng việc vừa xem. */
+  const [chuoi, setChuoi] = useState<{ id: number; ten: string }[]>([]);
+  useEffect(() => setChuoi([]), [taskId]);
+  const idMo = chuoi.length ? chuoi[chuoi.length - 1].id : taskId;
+  const { data: tai, loading, reload } = useApi<any>(idMo ? `/mgmt-tasks/${idMo}` : null, [idMo]);
   /* Bản máy chủ vừa trả sau thao tác (PATCH trả chi tiết) — vẽ ngay, không GET lại. */
   const [ban, setBan] = useState<any>(null);
   useEffect(() => setBan(null), [tai]);
@@ -473,10 +482,15 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
     setLuu({ tt: 'dang', loi: null });
     try { const r = await f(); setLuu({ tt: 'da', loi: null }); return r; } catch (e: any) { setLuu({ tt: 'loi', loi: e?.message ?? null }); throw e; }
   };
-  useEffect(() => { setUpdating(false); setEditing(false); setLuu(null); }, [taskId]);
+  useEffect(() => { setUpdating(false); setEditing(false); setLuu(null); }, [idMo]);
 
   if (taskId === null) return null;
   const xong = () => { invalidate('/mgmt-tasks'); onDone(); };
+  /* Mở việc cha / việc con: nhớ việc đang xem để "‹" quay về (tên = tiêu đề việc vừa rời). */
+  const moViec = (id: number) => { if (data) setChuoi((c) => [...c, { id, ten: data.title }]); };
+  /* Nhãn "‹" một dòng: tên việc trước cắt gọn (375: ngắn hơn — tiêu đề panel không bị ép). */
+  const ngan = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+  const veTruoc = chuoi.length ? { nhan: ngan(chuoi[chuoi.length - 1].ten, dt ? 12 : 26), onClick: () => setChuoi((c) => c.slice(0, -1)) } : quayLai;
   /* 6c (bảng kê lỗi 9): Sửa việc = view kế trong CÙNG panel (‹ về việc, ✕ đóng cả panel), không mở panel đè. */
   if (data && editing) return <SuaViec onClose={() => setEditing(false)} dongCa={onClose} task={data} nhom={nhom} onDone={(moi) => { setBan(moi); xong(); }} />;
 
@@ -493,6 +507,12 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
     suaHan: (_g, han) => patch({ due: han }),
     themTheoDoi: (_g, ids) => patch({ theoDoiIds: [...new Set([...data.theoDoi.map((x: any) => x.id), ...ids])] }),
     boTheoDoi: (_g, id) => patch({ theoDoiIds: data.theoDoi.map((x: any) => x.id).filter((x: number) => x !== id) }),
+    /* KHAN (N84): đường chung `/giao-viec/van_hanh/:id/khan` trả chi tiết việc → vẽ ngay. */
+    datKhan: (_g, bat) => ghi(async () => {
+      const moi = await api.post<any>(`/giao-viec/van_hanh/${data.id}/khan`, { khan: bat, khanCu: !bat });
+      setBan(moi); xong(); invalidate('/my-work');
+      return khoiCua(moi);
+    }),
   };
   const lap: Lap | null = data?.lap ?? null;
   const dungLap = async (dung: boolean) => {
@@ -531,12 +551,12 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
   };
 
   return (
-    <KhungPanel tieuDe={data?.title ?? t('Công việc')} rong="rong" onDong={onClose} quayLai={quayLai}
+    <KhungPanel tieuDe={data?.title ?? t('Công việc')} rong="rong" onDong={onClose} quayLai={veTruoc}
       /* Đầu một dòng (NH8 / v24): tên việc · nhóm · loại · hạn (chỉ tô màu chữ) · ⓘ ⋯ ✕. Sửa / Xoá nằm ở ⋯ (cùng ô 36 px với ✕). */
       dau={data ? {
         han: data.due ? (dong(data.progress) ? <HanO han={data.due} xong /> : <Han trongBang loai="viec-van-hanh" han={data.due} />) : undefined,
         /* B3-16 (AUDIT-2111): "{tên} giao" chỉ ở chip khối Phụ trách — không lặp ở dòng phụ đầu panel. */
-        dong2: [tenNhom, data.taskType === 'long_term' ? t('Dài hạn') : t('Trong kỳ')],
+        dong2: [...(data.khan ? [<DauKhan key="khan" chu />] : []), tenNhom, data.taskType === 'long_term' ? t('Dài hạn') : t('Trong kỳ')],
         ghim: menuViec.length ? <MenuDong nhan={t('Thao tác khác')} muc={menuViec} lopNut={NUT_DONG} mat={dt ? <span aria-hidden>⋯</span> : undefined} /> : null,
       } : undefined}
       quyChe={data?.viewer?.canUpdate && !dong(data.progress) ? (lap && !lap.dung ? quyCheViecLap({ ky: chuLap(lap), khoang: null }) : quyCheViecGiao()) : null}
@@ -548,7 +568,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
 
           <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start gap-x-3 gap-y-2.5 rounded-[10px] px-3 py-3 max-sm:grid-cols-[80px_minmax(0,1fr)]" style={{ background: 'var(--surface-2)' }}>
             <DongBc k={t('Trạng thái')}>
-              <NhanViec progress={data.progress} label={data.progressLabel} />
+              <NhanViec progress={data.progress} label={data.progressLabel} conMo={data.openSubTitles?.length ?? 0} />
               {data.viewer.canUpdate && !updating && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => setUpdating(true)}>{t('Cập nhật tiến độ')}</button>}
               {data.progress === 'paused' && (data.stopReason || data.helpName || data.reviewOn) && (
                 <span className="basis-full text-[13px] text-dim">
@@ -557,6 +577,11 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
               )}
               {data.progress === 'stopped' && data.stopReason && <span className="basis-full text-[13px] text-dim">{t('Lý do dừng hẳn:')} {data.stopReason}</span>}
             </DongBc>
+            {data.cha && (
+              <DongBc k={t('Việc chính')}>
+                <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-left text-sm font-semibold sm:min-h-0" onClick={() => moViec(data.cha.id)}>{data.cha.title}</button>
+              </DongBc>
+            )}
             {lap && !data.parentTaskId && (
               <DongBc k={t('Lặp lại')}>
                 {lap.dung ? <span>{t('Không lặp · đã dừng')}</span> : (
@@ -578,8 +603,8 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
           {/* OV-11c (CV-12): cập nhật tiến độ mở NGAY trong thân panel — không ngăn kéo thứ hai đè lên. */}
           {data.viewer.canUpdate && updating && <UpdateDialog task={data} onClose={() => setUpdating(false)} onDone={() => { reload(); xong(); invalidate('/my-work'); }} />}
 
-          {/* ─────────── việc con, một tầng — ô tick = xong (người làm việc con hoặc quản lý) */}
-          {(data.subtasks.length > 0 || (data.viewer.canEdit && !data.parentTaskId)) && (
+          {/* ─────────── việc con — ô tick = xong (người làm việc con hoặc quản lý); tên việc = mở việc con trong cùng panel (CHA-CON: chia tiếp nhiều tầng) */}
+          {(data.subtasks.length > 0 || data.viewer.canThemCon) && (
             <section>
               <h3 className="mb-2 mt-0 flex items-baseline gap-2 text-[13px] font-medium text-dim">{t('Việc con')}
                 {data.subtasks.length > 0 && <span className="text-xs tabular-nums text-faint">{t('{xong} / {tong} xong', { xong: conXong, tong: data.subtasks.length })}</span>}</h3>
@@ -591,13 +616,15 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
                     <div key={x.id} className="grid min-h-[46px] grid-cols-[24px_minmax(0,1fr)_170px_120px] items-center gap-2.5 border-t px-3 py-1.5 text-sm first:border-t-0 max-sm:grid-cols-[24px_minmax(0,1fr)] max-sm:gap-y-1" style={{ borderColor: 'var(--line)' }}>
                       <input type="checkbox" className="h-[18px] w-[18px] accent-[color:var(--accent)] max-sm:h-6 max-sm:w-6" checked={daXong} disabled={!duoc || dangTick === x.id}
                         aria-label={t('Xong: {ten}', { ten: x.title })} onChange={() => void tick(x)} />
-                      <span className={`min-w-0 ${daXong ? 'text-faint line-through' : x.overdue ? 'text-bad' : 'text-slate-100'}`}>{x.title}{x.stopReason ? <span className="text-xs text-faint"> · {x.stopReason}</span> : null}</span>
+                      <span className={`min-w-0 ${daXong ? 'text-faint line-through' : x.overdue ? 'text-bad' : 'text-slate-100'}`}>
+                        <button type="button" className="min-h-[44px] appearance-none border-0 bg-transparent p-0 text-left text-inherit hover:underline sm:min-h-0" onClick={() => moViec(x.id)}>{x.title}</button>
+                        {x.stopReason ? <span className="text-xs text-faint"> · {x.stopReason}</span> : null}</span>
                       <span className="truncate text-[13px] text-dim max-sm:col-start-2"><b className="font-semibold text-slate-100">{x.assigneeName ?? t('chưa giao')}</b></span>
                       <span className="max-sm:col-start-2">{x.due ? <HanO han={x.due} xong={dong(x.progress)} /> : <span className="text-xs text-faint">{t('không hạn')}</span>}</span>
                     </div>
                   );
                 })}
-                {data.viewer.canEdit && !data.parentTaskId && !dong(data.progress) && (
+                {data.viewer.canThemCon && (
                   <div className={`px-3 py-2 ${data.subtasks.length ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)' }}>
                     <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => setAddingSub(true)}>{t('+ Việc con')}</button>
                   </div>
@@ -616,7 +643,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
               <h3 className="mb-2 mt-0 flex items-center gap-1.5 text-[13px] font-medium text-dim">
                 {t('Case làm căn cứ')}
                 <NutLuat label={t('Về Case làm căn cứ')}>
-                  {t('Liên kết này chỉ là CĂN CỨ. Hoàn thành công việc quản lý KHÔNG đóng Case nào, và cũng không tự tạo phương án cho em nào.')}
+                  {t('Liên kết này chỉ là CĂN CỨ. Hoàn thành công việc quản lý KHÔNG đóng Case nào, và cũng không tự tạo phương án cho HV nào.')}
                 </NutLuat>
               </h3>
               <ul className="m-0 list-none space-y-1 p-0 text-xs text-slate-300">
@@ -678,7 +705,7 @@ function UpdateDialog({ onClose, task, onDone }: { onClose: () => void; task: an
     if (loi.length > 0 || busy) return;
     setBusy(true);
     try {
-      /* V3c / RKC-3b: việc cha còn việc con mở → máy chủ hỏi MỘT câu (`canXacNhan`, hộp chung của `api`), đồng ý = khép luôn việc con. */
+      /* V3c / RKC-3b: Dừng hẳn việc cha còn việc con mở → máy chủ hỏi MỘT câu (`canXacNhan`, hộp chung của `api`), đồng ý = khép luôn việc con. Hoàn thành: không hỏi (CHA-CON). */
       await api.post(`/mgmt-tasks/${task.id}/update`, {
         progress, note: note || null, reason: reason || null,
         reviewOn: needHelp ? (reviewOn || null) : null,
@@ -802,13 +829,13 @@ function OHocVien({ value, onChange, lopId, disabled }: { value: NguoiTrongDs[];
   const lop = useRef(lopId);
   lop.current = lopId;
   const [tim] = useState(() => ({
-    toiThieu: 2, goiY: t('Gõ ít nhất 2 chữ của tên em'),
+    toiThieu: 2, goiY: t('Gõ ít nhất 2 chữ của tên HV'),
     goi: async (q: string) => (await api.get<Em[]>(`/tim/hoc-vien?q=${encodeURIComponent(q)}`))
       .filter((e) => !lop.current || e.lopId === lop.current).slice(0, 12).map((e) => ({ id: e.id, ten: e.ten, phu: e.lop })),
   }));
   return (
     <ChonNguoi value={null} onChange={() => {}} nhom="nhan_vien" choToi={false} choNgoai={false} tim={tim} disabled={disabled}
-      nhieu={{ chon: value, toiDa: 50, onDoi: onChange, donVi: t('em') }} ariaLabel={t('Học viên liên quan')} tieuDe={t('Học viên')} placeholder={t('Gõ tên em…')} />
+      nhieu={{ chon: value, toiDa: 50, onDoi: onChange, donVi: t('HV') }} ariaLabel={t('Học viên liên quan')} tieuDe={t('Học viên')} placeholder={t('Gõ tên HV…')} />
   );
 }
 
@@ -882,7 +909,7 @@ function SuaViec({ onClose, dongCa, task, onDone, nhom: nhomSan }: {
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={t('Lớp liên quan')} as="div">
                 <ChonLop ariaLabel={t('Lớp liên quan')} placeholder={t('Không gắn lớp')} value={lopId} onChange={setLopId} macDinhTrong={t('Không gắn lớp')}
-                  khongKhop={classes.data ? undefined : t('Đang tải…')} ds={(classes.data?.rows ?? []).map((c) => ({ id: c.id, ma: c.code, phu: t('{n} em', { n: c.studentCount }) }))} />
+                  khongKhop={classes.data ? undefined : t('Đang tải…')} ds={(classes.data?.rows ?? []).map((c) => ({ id: c.id, ma: c.code, phu: t('{n} HV', { n: c.studentCount }) }))} />
               </Field>
               <Field label={t('Học viên liên quan')} as="div"><OHocVien value={hv} onChange={setHv} lopId={lopId} /></Field>
             </div>
@@ -1029,7 +1056,7 @@ function CreateTaskForm({ onClose, onDone, branchId, parent, defaultGroup, unitR
           classId: Number(classId), topic, idempotencyKey: khoa.current,
         });
         invalidate('/tasks'); invalidate('/cases'); invalidate('/students'); invalidate('/my-work');
-        toast.push('ok', t('Đã giao việc cho {n} em lớp {lop}', { n: cls?.studentCount ?? 0, lop: cls?.code ?? '' }).trim());
+        toast.push('ok', t('Đã giao việc cho {n} HV lớp {lop}', { n: cls?.studentCount ?? 0, lop: cls?.code ?? '' }).trim());
         onDone(); onClose();
         return;
       }
@@ -1116,7 +1143,7 @@ function CreateTaskForm({ onClose, onDone, branchId, parent, defaultGroup, unitR
           <>
             <Field label={t('Lớp')} required loi={lf.loiCua(loi, 'lop')}>
               <ChonLop ariaLabel={t('Lớp')} placeholder={t('Chọn lớp')} {...lf.o(loi, 'lop')} value={classId ? Number(classId) : null} onChange={(id) => setClassId(id ? String(id) : '')}
-                khongKhop={classes.data ? undefined : t('Đang tải…')} ds={(classes.data?.rows ?? []).map((c) => ({ id: c.id, ma: c.code, phu: t('{n} em', { n: c.studentCount }) }))} />
+                khongKhop={classes.data ? undefined : t('Đang tải…')} ds={(classes.data?.rows ?? []).map((c) => ({ id: c.id, ma: c.code, phu: t('{n} HV', { n: c.studentCount }) }))} />
             </Field>
             <Field label={t('Kỹ năng')} required as="div" loi={lf.loiCua(loi, 'ky-nang')}>
               <div className="flex flex-wrap gap-1.5" {...lf.o(loi, 'ky-nang')}>
@@ -1138,7 +1165,7 @@ function CreateTaskForm({ onClose, onDone, branchId, parent, defaultGroup, unitR
                 </div>
               )}
             </Field>
-            {cls && <p className="m-0 text-xs text-slate-400">{t('Hiện ở hồ sơ {n} em lớp {lop} · em chưa có Case kỹ năng này được mở Case mới', { n: cls.studentCount, lop: cls.code })}</p>}
+            {cls && <p className="m-0 text-xs text-slate-400">{t('Hiện ở hồ sơ {n} HV lớp {lop} · HV chưa có Case kỹ năng này được mở Case mới', { n: cls.studentCount, lop: cls.code })}</p>}
             <Field label={t('Mô tả việc')}><textarea className="field" name="mo-ta" autoComplete="off" rows={2} maxLength={TRAN_MO_TA} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} /></Field>
           </>
         ) : (
@@ -1169,7 +1196,7 @@ function CreateTaskForm({ onClose, onDone, branchId, parent, defaultGroup, unitR
                 <Field label={t('Lớp liên quan')} as="div">
                   <ChonLop ariaLabel={t('Lớp liên quan')} placeholder={t('Không gắn lớp')} value={classId ? Number(classId) : null} macDinhTrong={t('Không gắn lớp')}
                     onChange={(id) => setClassId(id ? String(id) : '')}
-                    khongKhop={classes.data ? undefined : t('Đang tải…')} ds={(classes.data?.rows ?? []).map((c) => ({ id: c.id, ma: c.code, phu: t('{n} em', { n: c.studentCount }) }))} />
+                    khongKhop={classes.data ? undefined : t('Đang tải…')} ds={(classes.data?.rows ?? []).map((c) => ({ id: c.id, ma: c.code, phu: t('{n} HV', { n: c.studentCount }) }))} />
                 </Field>
                 <Field label={t('Học viên liên quan')} as="div"><OHocVien value={hv} onChange={setHv} lopId={classId ? Number(classId) : null} /></Field>
               </div>

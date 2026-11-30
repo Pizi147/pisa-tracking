@@ -7,7 +7,6 @@ import { can, isCoreTeacherOf, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
-import { coXetLaiMiniTest } from './xetLai.ts';
 import { mondayOf } from '../platform/week.ts';
 import { addMilestone } from '../cases/sos.ts';
 import { dongBoTrangThaiCaseLo } from '../cases/sosState.ts';
@@ -173,7 +172,7 @@ export function cuoiKhoaTheoHocVien(classId: number, sids?: readonly number[], o
   const dong = conn.prepare(
     `SELECT e.student_id, a.id AS attempt_id FROM enrollments e
        LEFT JOIN assessment_attempts a ON a.student_id = e.student_id AND a.class_id = e.class_id AND a.kind = 'final' AND a.status != 'cancelled'${
-         o.daRoi ? '' : ` AND ${LUOT_LO_TRINH_CUOI_SQL('a')}`}   -- lỗi chủ SP 28/10: lộ trình mới nhất của em; hồ sơ (daRoi) giữ lịch sử
+         o.daRoi ? '' : ` AND ${LUOT_LO_TRINH_CUOI_SQL('a')}`}   -- lỗi chủ SP 28/10: lộ trình mới nhất của HV; hồ sơ (daRoi) giữ lịch sử
       WHERE e.class_id = ? AND e.status ${o.daRoi ? "IN ('active', 'transferred', 'completed')" : "= 'active'"}${loc} ORDER BY a.id`,
   ).all(classId, ...(sids ?? [])) as any[];
   const luotCuaEm = new Map<number, number | null>();
@@ -275,7 +274,7 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
         WHERE iv.kind = 'bo_tro_mien_phi' AND iv.status IN ('planned', 'started') AND iv.performer_user_id IS NOT NULL AND sc.student_id IN (${ph})`,
     ).all(...lo) as any[]) {
       const d = denLop.get(r.sid)!;
-      baoDay.push([r.u, 'bo_tro_mien_phi', 'Em bổ trợ đã chuyển lớp', `Bạn vẫn ghi kết quả và Mini Test (hạn ${ngay(r.han, d.ngay)}) — mở hồ sơ học viên.`, 'student', r.sid,
+      baoDay.push([r.u, 'bo_tro_mien_phi', 'HV bổ trợ đã chuyển lớp', `Bạn vẫn ghi kết quả và Mini Test (hạn ${ngay(r.han, d.ngay)}) — mở hồ sơ học viên.`, 'student', r.sid,
         `bo-tro-mien-phi:${String(r.nhom).slice(3)}:day:${r.u}`, nowIso(), null]);
     }
   });
@@ -364,7 +363,7 @@ function dongMiniTestSangFt(p: Principal, cap: readonly [number, number][]): voi
   if (!mts.length) return;
   theoLo(mts.map((m) => m.id), (lo, ph) => { conn.prepare(`DELETE FROM mini_test WHERE id IN (${ph})`).run(...lo); });
   chenNhieuDong('INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at)',
-    mts.filter((m) => m.case_id !== null).map((m) => [m.case_id, 'dong_mini_test', m.nhom_bo_tro, 'Đóng Mini Test: em chuyển Fast Track', p.userId, nowIso()]));
+    mts.filter((m) => m.case_id !== null).map((m) => [m.case_id, 'dong_mini_test', m.nhom_bo_tro, 'Đóng Mini Test: HV chuyển Fast Track', p.userId, nowIso()]));
   writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.mini_test_dong', entityType: 'mini_test', entityId: null, after: { miniTest: mts.map((m) => m.id), hocVien: mts.map((m) => m.student_id) } });
 }
 
@@ -694,8 +693,7 @@ function hoanThanhCaseMiniTest(conn: any, caseId: number, p: Principal, ghiChu: 
 
 /**
  * GHI MINI TEST — MỘT hàm cho mọi đường (K1-41). Chạy TRONG tx của nơi gọi (`updateResult` lần ghi cuối, hoặc `ghiMiniTest`).
- * ≥ 70% → mọi Case của nhóm tự Hoàn thành (Q5). < 70% → Case để mở; em có dòng (d) ở Xét lại lộ trình (P9a) → QL quyết ở đó (thẻ chờ tự đóng),
- * không thì thẻ Báo QL cho Quản lý như trước (thông báo do `taoYeuCau`). Trả `dat`.
+ * ≥ 70% → mọi Case của nhóm tự Hoàn thành (Q5). < 70% → Case để mở, thẻ Báo QL cho Head (thông báo do `taoYeuCau`; N108 bỏ Xét lại lộ trình). Trả `dat`.
  */
 export function ghiMiniTestTrongTx(conn: any, p: Principal, mt: any, x: { tyLe: number; ngay: string }, mucPa?: string | null): { dat: boolean } {
   const luc = nowIso();
@@ -710,8 +708,6 @@ export function ghiMiniTestTrongTx(conn: any, p: Principal, mt: any, x: { tyLe: 
   if (dat) {
     for (const id of cases) hoanThanhCaseMiniTest(conn, id, p, `Mini Test ${phanTram}% ≥ ${ptNguong}%`, x.ngay, mucPa);
     chotYeuCau(conn, { loai: 'bao_len_mini_test', doiTuongLoai: 'mini_test', doiTuongId: mt.id }, 'tu_dong', { lyDo: 'Mini Test đã đạt' });
-  } else if (coXetLaiMiniTest(mt.student_id, mt.id)) {
-    chotYeuCau(conn, { loai: 'bao_len_mini_test', doiTuongLoai: 'mini_test', doiTuongId: mt.id }, 'tu_dong', { lyDo: 'Chuyển sang Xét lại lộ trình' });
   } else if (cases.length) {
     const lopId = (conn.prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(mt.student_id) as any)?.class_id ?? null;
     /* PR-CT2 (§8): thẻ về GVCN lớp đang học (không có → chủ Case) — PA nhóm đã khép trước lúc này nên `nguoiGiuMotMiniTest` không còn Người dạy (GV-CU-BO-TRO: giữ như cũ). */
@@ -841,7 +837,7 @@ export function ghiKetLuanFt(p: Principal, sid: number, input: { dat?: unknown; 
         WHERE lt.student_id = ? AND lt.huong = 'fast_track' AND lt.da_ap_dung_luc IS NOT NULL AND c.programme_code IN ('FOU', 'BE', 'ELE')
      ) x ORDER BY x.uu, x.k DESC LIMIT 1`,
   ).get(sid, sid) as any;
-  if (!nguon) throw badRequest('Chỉ em lên FT từ lớp FOU/BE/ELE mới có Kỳ vọng.');
+  if (!nguon) throw badRequest('Chỉ HV lên FT từ lớp FOU/BE/ELE mới có Kỳ vọng.');
   const lopBeEle = nguon.class_id as number, ftClass = (nguon.ft_class ?? null) as number | null;
   /* R2 C11 (rà 24/11): `dat: null` = BỎ kết luận (về "chưa kết luận" như trước lần đánh đầu) — Hoàn tác của Đạt / Không đạt. Case Kỳ vọng đã tạo giữ nguyên (GV tự xử lý). */
   if (input.dat === null) {

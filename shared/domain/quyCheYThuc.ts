@@ -55,9 +55,9 @@ export const quyCheKhaiBac = (): QuyChe => ({ chu: t('Sửa được mọi lúc 
 
 /** Q53 / Q54 / Q55 (luat/2 C-21, mục 4; luat/3 Y-19): GVCN › Phối hợp SOS theo lựa chọn. */
 export const quyChePhoiHopSos = (chon: 'xac-nhan' | 'meeting' | 'bo', han: string | null): QuyChe => ({
-  chu: chon === 'bo' ? t('Bỏ: chọn lý do · em rời dòng')
+  chu: chon === 'bo' ? t('Bỏ: chọn lý do · HV rời dòng')
     : chon === 'meeting' ? (han ? t('Meeting: hạn {han} · xác nhận xong: BPXL xếp lịch · CX ghi kết quả · TVV báo PH', { han }) : t('Meeting: xác nhận xong: BPXL xếp lịch · CX ghi kết quả · TVV báo PH'))
-    : t('Ghi ngày làm + nội dung · em rời dòng'),
+    : t('Ghi ngày làm + nội dung · HV rời dòng'),
 });
 
 /** Q62 (luat/2 việc phoi_hop_tvv): TVV › Báo PH sau Meeting CX/GĐCN. */
@@ -65,8 +65,6 @@ export const quyChePhoiHopTvv = (han: string | null): QuyChe => ({
   chu: chenHan(han ? t('Hạn {han} ({han:bao_ph_vi_pham} từ ngày GVCN xác nhận) · GV đọc được nội dung', { han }) : t('Hạn {han:bao_ph_vi_pham} từ ngày GVCN xác nhận · GV đọc được nội dung')),
 });
 
-/** Q56 (luat/3 Y-20): GVCN › Báo PH kết quả Test (lớp thường). */
-export const quyCheBaoPhTest = (): QuyChe => ({ chu: t('Không hạn · đánh dấu khi đã báo PH') });
 
 /** Q60 / Q61 (luat/3 Y-14, Y-15; mục 6.3): TVV › Báo PH (vi phạm · tình hình) theo kết quả đang chọn. */
 export const quyCheBaoPhTvv = (chuaLienHe: boolean, han: string | null): QuyChe => chuaLienHe
@@ -83,10 +81,10 @@ export const quyCheKqThiThat = (): QuyChe => ({ chu: t('Đủ 4 kỹ năng hoặ
 
 /** Q66 (luat/4 L-21): Chọn bước tiếp › Lộ trình mới. */
 /* N50 (12): câu MỘT dòng, bỏ tiền tố "Lộ trình mới:" (trùng tiêu đề panel) để 1440 không cắt khi có ⓘ; gợi ý +1.0 khi đã đạt Target nằm ở ⓘ — ô Target đã ghi "đã đạt · gợi ý +1.0". */
-export const quyCheLoTrinhMoi = (): QuyChe => ({ chu: t('Target giữ, đầu vào = KQ thi thật, Case cũ đóng'), chiTiet: t('Em đã đạt Target: gợi ý Target cũ + 1.0, sửa được.') });
+export const quyCheLoTrinhMoi = (): QuyChe => ({ chu: t('Target giữ, đầu vào = KQ thi thật, Case cũ đóng'), chiTiet: t('HV đã đạt Target: gợi ý Target cũ + 1.0, sửa được.') });
 
 /** Q67 (luat/4 L-09, L-21): Chọn bước tiếp › Tạm dừng / Kết thúc học — hạn của việc Bước tiếp. */
-export const quyCheDungHoc = (han: string | null): QuyChe => ({ chu: han ? t('Em vào Lưu trữ · hạn {han}', { han }) : t('Em vào Lưu trữ') });
+export const quyCheDungHoc = (han: string | null): QuyChe => ({ chu: han ? t('HV vào Lưu trữ · hạn {han}', { han }) : t('HV vào Lưu trữ') });
 
 /** Q68 (luat/3 mục 3 bo_sung_ho_so): TVV › Bổ sung hồ sơ thiếu. */
 export const quyCheBoSungHoSo = (): QuyChe => ({ chu: t('Không hạn · đủ Ngày sinh, Email, Tuần bắt đầu, Target là xong') });

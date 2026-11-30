@@ -69,7 +69,7 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Tổng quan V5 v23', vai: ['QL', 'QT', 'ADMIN'], url: '/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0' },
   { trang: 'Tổng quan V5 v23', vai: ['CX'], url: '/tong-quan/v5?ct=ft&gon=1' },
   { trang: 'Tổng quan V5 · Công việc Tất cả', vai: ['ADMIN'], url: '/my-work?nguoi=tat-ca&branchId={cn}' },
-  { trang: 'Tổng quan V5 · Em cần chú ý', vai: ['CX'], url: '/tong-quan/chi-nhanh/sos23?ids={sos23}' },
+  { trang: 'Tổng quan V5 · HV cần chú ý', vai: ['CX'], url: '/tong-quan/chi-nhanh/sos23?ids={sos23}' },
   { trang: 'Tổng quan V5', vai: ['TVV'], url: '/tong-quan/tvv/o?o=bao-ph' },
   /* GD-8a: trang đầu TVV MỘT GET — em của TVV (HV của tôi) + chỉ số; thay `/tong-quan/tvv` + `/tong-quan/hoc-vien` khi GD-8 giao diện merge. */
   { trang: 'Trang đầu TVV', vai: ['TVV', 'QL', 'GVCN'], url: '/tong-quan/tvv/em', maChuDich: { QL: 400, GVCN: 400 } },
@@ -202,7 +202,7 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Học viên & Lớp', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/hoc-vien-lop?kem=sos' },
   /* TD-QUET (17/11): trang mở = danh sách + SỐ tab Đang SOS (`kem=sos-dem`); bảng SOS `goc=sos` chỉ khi mở tab. */
   { trang: 'Học viên & Lớp', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/hoc-vien-lop?kem=sos-dem' },
-  { trang: 'Học viên & Lớp · panel một em', vai: MOI_VAI, url: '/hoc-vien-lop/em/{hv}' },
+  { trang: 'Học viên & Lớp · panel một HV', vai: MOI_VAI, url: '/hoc-vien-lop/em/{hv}' },
   { trang: 'Hồ sơ HV CX / Admin', vai: ['CX', 'ADMIN'], url: '/students/{hv}' },
   { trang: 'Học viên & Lớp', vai: MOI_VAI, url: '/hoc-vien-lop/luu-tru' },
   /* OV-15f: góc Lịch thi — em có tháng dự kiến thi chọn + em chưa có dự kiến (lọc tháng ngay trong SQL), kết luận ở cột `learning_cycles.lich_thi_*`. */
@@ -545,14 +545,14 @@ export const DUONG_DO: MucDo[] = [
   /* B2-14 (TURSO-5): đo đúng HAI lời gọi gộp trang gửi (`ClassOverviewPage` — tải trước tab Học viên · phần sau khi có `overview`; phần sau đo tập lớn nhất
      mọi vai, vai nào trang không gửi phần nào thì trang thật nhẹ hơn) — trước đo MỘT URL gộp 7 phần trang không bao giờ gửi. */
   { trang: 'Hồ sơ lớp FT', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot' },
-  { trang: 'Hồ sơ lớp FT', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases' },
+  { trang: 'Hồ sơ lớp FT', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases' },
   { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot' },
-  { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc' },
+  { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc' },
   /* R3-T4 / T5 (rà 24/11): lưu xong ở hồ sơ lớp — phần đang hiện tải lại theo hai bó gộp (`gopKhiVoHieu`): tab Học viên = hai URL mở trang (không `cases`) · tab Ý thức (không bảng điểm). */
   /* R3-T3 (rà 24/11): bó phần 2 gửi cùng lúc phần 1 (`tuy=1`: phần không áp dụng / 403 → 204, không gọi lẻ). */
-  { trang: 'Hồ sơ lớp FT', vai: ['QL', 'GVCN', 'GVBM'], url: '/classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases&tuy=1' },
-  { trang: 'Hồ sơ lớp thường', vai: ['QL', 'GVCN_THUONG'], url: '/classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases&tuy=1' },
-  { trang: 'Hồ sơ lớp FT · sau lưu', vai: ['QL', 'GVCN'], url: '/classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc' },
+  { trang: 'Hồ sơ lớp FT', vai: ['QL', 'GVCN', 'GVBM'], url: '/classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases&tuy=1' },
+  { trang: 'Hồ sơ lớp thường', vai: ['QL', 'GVCN_THUONG'], url: '/classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc,cases&tuy=1' },
+  { trang: 'Hồ sơ lớp FT · sau lưu', vai: ['QL', 'GVCN'], url: '/classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc' },
   { trang: 'Hồ sơ lớp FT · sau lưu Ý thức', vai: ['QL', 'GVCN'], url: '/classes/{lopFT}/ho-so?phan=overview,roster' },
   /* TD-QUET (17/11): GET còn thiếu trong bảng đo (đo toàn bộ trên bản chép thật — docs/superpowers/specs/2026-11-17-toc-do/do-toan-bo.md) — có trần để không tăng âm thầm. */
   { trang: 'Chung', vai: ['QL', 'QT', 'GVCN'], url: '/ref/period-window' },
@@ -573,7 +573,6 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN'], url: '/students/{hv}/cycles' },
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/cycles/{loTrinhHv}/han-sau-thi' },
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/students/{hv}/case-topics' },
-  { trang: 'Hồ sơ lớp FT', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/classes/{lopFT}/xet-lai' },
   { trang: 'Hồ sơ lớp FT', vai: ['QL', 'QT', 'GVCN'], url: '/classes/{lopFT}/issue-board/needs-evaluation?category=academic' },
   { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/regular/classes/{lopThuong}/sheet' },
   { trang: 'Quản trị', vai: ['QT'], url: '/admin/permissions/matrix' },
@@ -600,14 +599,14 @@ export const TRAN: Record<string, number> = {
   'TVV /cham/lich-test?tvv=all': 28, 'QL /cham/lich-test?tvv={tvv}': 31, 'CX /cham/lich-test?tvv={tvv}': 31, 'QL /cham/lich-test/qua-han?tvv={tvv}': 19,
   'QL /classes/{lopFT}/cham?tvv={tvv}': 24, 'TVV /classes/{lopFT}/cham?tvv={tvv}': 22,
   /* R3-T3 (24/11): bó phần 2 hồ sơ lớp gửi cùng lúc phần 1 (`tuy=1`). */
-  'QL /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases&tuy=1': 82,   // đo 73   // TOC-4: đo QL 74 → 61 (trần −13)
-  'GVCN /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases&tuy=1': 58,   // đo 44
-  'GVBM /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases&tuy=1': 50,   // đo 38
-  'QL /classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases&tuy=1': 75,   // đo 67   // TOC-4: đo QL 67 → 54 (trần −13)
-  'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases&tuy=1': 48,   // đo 37
+  'QL /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases&tuy=1': 82,   // đo 73   // TOC-4: đo QL 74 → 61 (trần −13)
+  'GVCN /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases&tuy=1': 58,   // đo 44
+  'GVBM /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases&tuy=1': 50,   // đo 38
+  'QL /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc,cases&tuy=1': 75,   // đo 67   // TOC-4: đo QL 67 → 54 (trần −13)
+  'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc,cases&tuy=1': 48,   // đo 37
   /* R3-T4 / T5 (24/11): bó gộp sau lưu ở hồ sơ lớp (trước 6 GET lẻ 145 câu QL tab Học viên → 2 GET 125; Ý thức "Đã xem" 9 GET 178 → 5 GET 152). */
-  'QL /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc': 78,   // đo 70   // TOC-4: đo QL 71 → 58 (trần −13)
-  'GVCN /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc': 54,   // đo 41
+  'QL /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc': 78,   // đo 70   // TOC-4: đo QL 71 → 58 (trần −13)
+  'GVCN /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc': 54,   // đo 41
   'QL /classes/{lopFT}/ho-so?phan=overview,roster': 64,   // đo 49
   'GVCN /classes/{lopFT}/ho-so?phan=overview,roster': 67,   // đo 51
   'QL /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot': 72,   // B2-14 (TURSO-5): URL trang gửi, đo 55
@@ -618,27 +617,27 @@ export const TRAN: Record<string, number> = {
   'TVV /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot': 71,   // B2-14 (TURSO-5): URL trang gửi, đo 54
   'CX /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot': 69,   // B2-14 (TURSO-5): URL trang gửi, đo 53
   'ADMIN /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot': 72,   // B2-14 (TURSO-5): URL trang gửi, đo 55
-  'QL /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 81,   // B2-14 (TURSO-5): URL trang gửi, đo 72   // TOC-4: đo QL 74 → 61 (trần −13)
-  'GVCN /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 58,   // B2-14 (TURSO-5): URL trang gửi, đo 44
-  'GVBM /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 50,   // B2-14 (TURSO-5): URL trang gửi, đo 38
-  'GVCN_THUONG /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 58,   // B2-14 (TURSO-5): URL trang gửi, đo 44
-  'QT /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 81,   // B2-14 (TURSO-5): URL trang gửi, đo 72   // TOC-4: đo QT 73 → 60 (trần −13)
-  'TVV /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 25,   // B2-14 (TURSO-5): URL trang gửi, đo 15
-  'CX /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 21,   // B2-14 (TURSO-5): URL trang gửi, đo 24   // TOC-4: đo CX 24 → 11 (trần −13)
-  'ADMIN /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 32,   // B2-14 (TURSO-5): URL trang gửi, đo 22
+  'QL /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 81,   // B2-14 (TURSO-5): URL trang gửi, đo 72   // TOC-4: đo QL 74 → 61 (trần −13)
+  'GVCN /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 58,   // B2-14 (TURSO-5): URL trang gửi, đo 44
+  'GVBM /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 50,   // B2-14 (TURSO-5): URL trang gửi, đo 38
+  'GVCN_THUONG /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 58,   // B2-14 (TURSO-5): URL trang gửi, đo 44
+  'QT /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 81,   // B2-14 (TURSO-5): URL trang gửi, đo 72   // TOC-4: đo QT 73 → 60 (trần −13)
+  'TVV /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 25,   // B2-14 (TURSO-5): URL trang gửi, đo 15
+  'CX /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 21,   // B2-14 (TURSO-5): URL trang gửi, đo 24   // TOC-4: đo CX 24 → 11 (trần −13)
+  'ADMIN /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 32,   // B2-14 (TURSO-5): URL trang gửi, đo 22
   'QL /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot': 79,   // B2-14 (TURSO-5): URL trang gửi, đo 64
   'QT /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot': 77,   // B2-14 (TURSO-5): URL trang gửi, đo 63
   'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot': 80,   // B2-14 (TURSO-5): URL trang gửi, đo 65
-  'QL /classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc': 73,   // B2-14 (TURSO-5): URL trang gửi, đo 66   // TOC-4: đo QL 67 → 54 (trần −13)
-  'QT /classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc': 75,   // B2-14 (TURSO-5): URL trang gửi, đo 67   // TOC-4: đo QT 67 → 54 (trần −13)
-  'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc': 49,   // B2-14 (TURSO-5): URL trang gửi, đo 37
+  'QL /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 73,   // B2-14 (TURSO-5): URL trang gửi, đo 66   // TOC-4: đo QL 67 → 54 (trần −13)
+  'QT /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 75,   // B2-14 (TURSO-5): URL trang gửi, đo 67   // TOC-4: đo QT 67 → 54 (trần −13)
+  'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 49,   // B2-14 (TURSO-5): URL trang gửi, đo 37
   'GVCN /tong-quan/lop-toi-day/hai-khoi?gon=1': 35,   // B2-14 (TURSO-5): URL trang gửi, đo 25
   'GVBM /tong-quan/lop-toi-day/hai-khoi?gon=1': 35,   // B2-14 (TURSO-5): URL trang gửi, đo 25
   'GVCN_THUONG /tong-quan/lop-toi-day/hai-khoi?gon=1': 35,   // B2-14 (TURSO-5): URL trang gửi, đo 25
   /* GV-1 (N58): tab "Đang theo dõi" — đo 2–3 câu (phiên + MỘT câu theo dõi) → đo + 10. /my-work mọi vai: +1 câu (việc giao cho tôi, UNION ALL), +0 dòng — trần cũ đủ. */
   /* GV-2: ô giao việc — 1 câu tìm (+ quyền), trần 4 / lần gõ. */
   'QL /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 4, 'QL /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 4, 'QT /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 4, 'QT /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 4, 'TVV /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 4, 'TVV /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 4, 'CX /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 4, 'CX /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 4,
-  'QL /my-work/theo-doi': 14, 'QT /my-work/theo-doi': 13, 'GVCN /my-work/theo-doi': 14, 'GVBM /my-work/theo-doi': 13, 'TVV /my-work/theo-doi': 13, 'CX /my-work/theo-doi': 14, 'ADMIN /my-work/theo-doi': 13,   // RA-2711 (LOI-2): GVCN · CX theo dõi tuyến 13 → 14 câu (vai TVV còn hiệu lực — `tvvConVai`, nhớ request; không theo số tuyến) · PTA 28/11 [XM-3]: QL 13 → 14 (Head / GĐCN theo dõi mặc định việc khung đã giao — tập `giaoKhung`, một câu, nhớ request)
+  'QL /my-work/theo-doi': 15, 'QT /my-work/theo-doi': 13, 'GVCN /my-work/theo-doi': 15, 'GVBM /my-work/theo-doi': 13, 'TVV /my-work/theo-doi': 13, 'CX /my-work/theo-doi': 14, 'ADMIN /my-work/theo-doi': 13,   // N91: QL · GVCN 14 → 15 (`nguoiGiuVai` người giữ vai Meeting — MỘT câu mỗi request, chỉ khi danh sách có phần Meeting; bộ demo nay có phần Meeting ngay khi lên SOS; không theo số dòng) · RA-2711 (LOI-2): GVCN · CX theo dõi tuyến 13 → 14 câu (vai TVV còn hiệu lực — `tvvConVai`, nhớ request; không theo số tuyến) · PTA 28/11 [XM-3]: QL 13 → 14 (Head / GĐCN theo dõi mặc định việc khung đã giao — tập `giaoKhung`, một câu, nhớ request)
   /* N52 (chủ SP 18/11): CX có Công việc — badge `/my-work` (không việc của mình: chỉ câu phiên) đo 2 · "Tất cả" (danh sách QL cùng phạm vi, CX demo toàn hệ thống) đo 51 / 51
      · Lịch Test đo 22 · Phân tích GV đo 17 (trước N52: 403) → max(đo + 10, ⌈đo × 1,3⌉). */
   'CX /my-work': 12, 'CX /my-work?nguoi=tat-ca': 67, 'CX /my-work?nguoi=tat-ca&branchId={cn}': 67, 'CX /cham/lich-test': 32, 'TVV /cham/lich-test': 29, 'TVV /cham/lich-test/qua-han': 18,   // SUA-2211-B2: đo 19 · 8 (TVV MB) → đo + 10 'CX /phan-tich/giao-vien?cn={cn}&ct=ft&v2=1': 30,
@@ -710,7 +709,7 @@ export const TRAN: Record<string, number> = {
      LOP-1-LOP: đo GV 60–61 · QL / QT 79 (trước 61–62 · 80) — câu gần như không đổi (các khối khác của `myWork` đọc theo chi nhánh rồi lọc — chờ TRANG-LON); trần giữ;
      Đánh giá đầu ra lớp thường đo 8 / 7 / 9 — trần max(đo+10, ⌈đo×1,3⌉). */
   'GVCN /classes/3/viec-theo-em?chi=toi': 45, 'GVBM /classes/3/viec-theo-em?chi=toi': 44, 'GVCN_THUONG /classes/3/viec-theo-em?chi=toi': 45,
-  'QL /classes/3/viec-theo-em?chi=toi': 56, 'QT /classes/3/viec-theo-em?chi=toi': 56,   // TL-VIEC: đo 46 · 46 (trước 66 · 66), GV đo 35 · 34 · 35 (trước 48 · 47 · 48); còn > 30 câu → trần = đo + 10 (PTA 31/10)
+  'QL /classes/3/viec-theo-em?chi=toi': 58, 'QT /classes/3/viec-theo-em?chi=toi': 58,   // N91: 56 → 58 (việc chính SOS theo HV + mô tả lập sẵn — một lô) · TL-VIEC: đo 46 · 46 (trước 66 · 66), GV đo 35 · 34 · 35 (trước 48 · 47 · 48); còn > 30 câu → trần = đo + 10 (PTA 31/10)
   'QL /classes/6/danh-gia-dau-ra': 18, 'QT /classes/6/danh-gia-dau-ra': 17, 'GVCN_THUONG /classes/6/danh-gia-dau-ra': 19,
   /* SV-SO2: hồ sơ GV theo kỳ, Đạt MT, Thi tháng này, khoảng ~29 tuần (P9) — trần = max(đo+10, ⌈đo×1,3⌉), đo ×3 22/10. `/giao-vien/…`: GIAM-DOC-HSGV hạ lại (xem khối PR-GV (3)). */
   'QL /giao-vien/7/chi-so': 42, 'GVCN /giao-vien/7/chi-so': 41, 'GVBM /giao-vien/7/chi-so': 14, 'GVCN_THUONG /giao-vien/7/chi-so': 41, 'QT /giao-vien/7/chi-so': 42, 'QL /giao-vien/7/chi-so?tu=2026-03-02&den=2026-09-14': 43, 'GVCN /giao-vien/7/chi-so?tu=2026-03-02&den=2026-09-14': 41, 'GVBM /giao-vien/7/chi-so?tu=2026-03-02&den=2026-09-14': 14, 'GVCN_THUONG /giao-vien/7/chi-so?tu=2026-03-02&den=2026-09-14': 41, 'QT /giao-vien/7/chi-so?tu=2026-03-02&den=2026-09-14': 42, 'QL /giao-vien/7/chi-so/o?cot=cham-diem': 21, 'GVCN /giao-vien/7/chi-so/o?cot=cham-diem': 19, 'GVBM /giao-vien/7/chi-so/o?cot=cham-diem': 14, 'GVCN_THUONG /giao-vien/7/chi-so/o?cot=cham-diem': 19, 'QT /giao-vien/7/chi-so/o?cot=cham-diem': 20, 'QL /giao-vien/7/chi-so/o?cot=ket-qua&tu=2026-03-02&den=2026-09-14': 34, 'GVCN /giao-vien/7/chi-so/o?cot=ket-qua&tu=2026-03-02&den=2026-09-14': 32, 'GVBM /giao-vien/7/chi-so/o?cot=ket-qua&tu=2026-03-02&den=2026-09-14': 14, 'GVCN_THUONG /giao-vien/7/chi-so/o?cot=ket-qua&tu=2026-03-02&den=2026-09-14': 32, 'QT /giao-vien/7/chi-so/o?cot=ket-qua&tu=2026-03-02&den=2026-09-14': 33, 'QL /phan-tich/bao-cao/o?ct=ft&o=dat-mt': 33, 'QT /phan-tich/bao-cao/o?ct=ft&o=dat-mt': 33, 'GVCN /phan-tich/bao-cao/o?ct=ft&o=dat-mt': 14, 'QL /phan-tich/bao-cao/o?ct=ft&o=thi-thang-nay': 29, 'QT /phan-tich/bao-cao/o?ct=ft&o=thi-thang-nay': 33, 'GVCN /phan-tich/bao-cao/o?ct=ft&o=thi-thang-nay': 14, 'QL /phan-tich/giao-vien?cn=1&ct=ft&tu=2026-03-02&den=2026-09-14': 97, 'QT /phan-tich/giao-vien?cn=1&ct=ft&tu=2026-03-02&den=2026-09-14': 96,   // TL-TQ: đo 22 (trước 29) · 23 (trước 28) · 19 (trước 23) · 23 (trước 26) · 41 (trước 47) · 40 (trước 44) · TL-NEN: đo 39 (trước 44)   // DOC-PT: Phân tích GV khoảng dài đo 36 · 35 (trước 43 · 42)
@@ -866,10 +865,10 @@ export const TRAN: Record<string, number> = {
   'ADMIN /my-work': 22,   // RA-DOC-0611: đường mới đo — đo 12 (gồm 4 câu việc Xuất báo cáo PH) → max(đo + 10, ⌈đo × 1,3⌉)
   'QL /my-work': 48,   // AU-VIEC N49: đo 39 → 45 (+5 câu như dòng `branchId` dưới), trần giữ · PC-GV-A +1 (quét lịch đổi phân công GV tới hạn — một câu rẻ trong `quetLenhDenHan`, mọi đường đọc có quét); SV-NX-CASE +1 (MT mới nhất của em, một câu / trang); TD4: đo 61 (trước 64); SV-YT-TVV +1 (việc Báo PH: một câu); SV-TVV-VIEC +1 (Chốt ngày thi + Bổ sung hồ sơ: một câu); SEED-UX +1 (em "Đã thi · chờ KQ" theo ngày → câu đọc việc Cập nhật KQ thi thật có dữ liệu); MAIN-DO +1 (SEED-UX BU_MT2: 4 em MT2 chưa đạt có Case → `napTruocPhamVi` nạp thêm một lô; ×1 = ×3); P9a XET-LAI +2 (tập Xét lại: Final + mốc + Mini Test + Báo PH một câu, quyết định, bổ trợ — thay 4 câu cũ; đo 70); TL-NEN: đo 54 (trước 69) · TL-VIEC: đo 39 (trước 54)
   'QT /my-work': 48,   // PC-GV-A +1 (quét lịch đổi phân công GV tới hạn); SV-NX-CASE +1; TD4: đo 60 (trước 64); SV-YT-TVV +1; SV-TVV-VIEC +1; SEED-UX +1 (em "Đã thi · chờ KQ" theo ngày → câu đọc việc Cập nhật KQ thi thật có dữ liệu); MAIN-DO +1 (SEED-UX BU_MT2: 4 em MT2 chưa đạt có Case → `napTruocPhamVi` nạp thêm một lô; ×1 = ×3); P9a XET-LAI +2 (tập Xét lại: Final + mốc + Mini Test + Báo PH một câu, quyết định, bổ trợ — thay 4 câu cũ; đo 70); TL-NEN: đo 54 (trước 69) · TL-VIEC: đo 39 (trước 54)
-  'QL /my-work?nguoi=tat-ca': 72,   // đo 70 + 2 (rà PTA: như các dòng khác) — gộp main 26/11 (4 PR) + VAI-0 · VAI-0 (N74) +1: người giữ vai Head / Quản trị / Lead TVV một câu mỗi request (Head lùi MỘT người `headCua`) · AU-VIEC N49: đo (phép OV11c-9, demo MB) 66 sau khi gộp AU-SO gói 1 (+3 câu: tiến độ lớp + tuỳ chỉnh đợt của chi nhánh; em + bản ghi chỉ khi có đợt quá hạn > 7 ngày), trần đo + 2 · LG-3: "Tất cả" có việc Báo cáo PH của GV trong phạm vi (= "Của một GV") — +5 câu (phân công nhớ, tiến độ lớp, tuỳ chỉnh đợt, em, bản ghi đủ), demo MB đo 63, trần đo + 2; ×3 45 → 50 câu, 2085 → 2252 dòng · GV-CU-BO-TRO +1 (Người dạy nhóm `mt:` — `nguoiDayNhom`, một câu khi tập có PA bổ trợ miễn phí) · PHOI-HOP-SOS-INFO: đo 57 (+3 câu: lượt + điểm + lịch kỹ năng của thẻ kết quả SOS, một lô cho cả tập lớp, không theo lớp / em), trần đo + 2; TD4: đo 69 (trước 76) — một lần `listAttempts`; 16/10 +1 OV-13k (xem_nx_s) +1 OV-13m (Chọn bước tiếp) = 73; SV-YT-TVV +1, SV-TVV-VIEC +1 = 75; SEED-UX +1 (em "Đã thi · chờ KQ" theo ngày → câu đọc việc Cập nhật KQ thi thật có dữ liệu); MAIN-DO +1 (SEED-UX BU_MT2: 4 em MT2 chưa đạt có Case → `napTruocPhamVi` nạp thêm một lô; ×1 = ×3); V5 SV-SO1 +1 (ngữ cảnh Case "Làm thay" một câu); P9a XET-LAI +2 (Xét lại lộ trình: Final + mốc + Mini Test + Báo PH một câu, quyết định, bổ trợ thay 4 câu cũ — đo 80) · TL-VIEC: đo 44 (trước 64)
+  'QL /my-work?nguoi=tat-ca': 75,   // N91 +2: dòng việc chính "SOS · {HV}" (`dongChaCongViec`, một câu cho tập lớp) + giữ vai Head (phần Meeting có ngay — lùi MỘT Head, một câu / request) · KHAN (N84) +1: cờ Khẩn cấp một câu (`ganKhan`, khoá chính viec_khan) · đo 70 + 2 (rà PTA: như các dòng khác) — gộp main 26/11 (4 PR) + VAI-0 · VAI-0 (N74) +1: người giữ vai Head / Quản trị / Lead TVV một câu mỗi request (Head lùi MỘT người `headCua`) · AU-VIEC N49: đo (phép OV11c-9, demo MB) 66 sau khi gộp AU-SO gói 1 (+3 câu: tiến độ lớp + tuỳ chỉnh đợt của chi nhánh; em + bản ghi chỉ khi có đợt quá hạn > 7 ngày), trần đo + 2 · LG-3: "Tất cả" có việc Báo cáo PH của GV trong phạm vi (= "Của một GV") — +5 câu (phân công nhớ, tiến độ lớp, tuỳ chỉnh đợt, em, bản ghi đủ), demo MB đo 63, trần đo + 2; ×3 45 → 50 câu, 2085 → 2252 dòng · GV-CU-BO-TRO +1 (Người dạy nhóm `mt:` — `nguoiDayNhom`, một câu khi tập có PA bổ trợ miễn phí) · PHOI-HOP-SOS-INFO: đo 57 (+3 câu: lượt + điểm + lịch kỹ năng của thẻ kết quả SOS, một lô cho cả tập lớp, không theo lớp / em), trần đo + 2; TD4: đo 69 (trước 76) — một lần `listAttempts`; 16/10 +1 OV-13k (xem_nx_s) +1 OV-13m (Chọn bước tiếp) = 73; SV-YT-TVV +1, SV-TVV-VIEC +1 = 75; SEED-UX +1 (em "Đã thi · chờ KQ" theo ngày → câu đọc việc Cập nhật KQ thi thật có dữ liệu); MAIN-DO +1 (SEED-UX BU_MT2: 4 em MT2 chưa đạt có Case → `napTruocPhamVi` nạp thêm một lô; ×1 = ×3); V5 SV-SO1 +1 (ngữ cảnh Case "Làm thay" một câu); P9a XET-LAI +2 (Xét lại lộ trình: Final + mốc + Mini Test + Báo PH một câu, quyết định, bổ trợ thay 4 câu cũ — đo 80) · TL-VIEC: đo 44 (trước 64)
   'QT /my-work?nguoi=tat-ca': 59,   // PHOI-HOP-SOS-INFO: +3 câu như QL (đo 57); TD4: đo 69 (trước 76); 16/10 +1 OV-13k +1 OV-13m = 73; SV-YT-TVV +1, SV-TVV-VIEC +1 = 75; SEED-UX +1 (em "Đã thi · chờ KQ" theo ngày → câu đọc việc Cập nhật KQ thi thật có dữ liệu); MAIN-DO +1 (SEED-UX BU_MT2: 4 em MT2 chưa đạt có Case → `napTruocPhamVi` nạp thêm một lô; ×1 = ×3); V5 SV-SO1 +1 (ngữ cảnh Case "Làm thay" một câu); P9a XET-LAI +2 (Xét lại lộ trình: Final + mốc + Mini Test + Báo PH một câu, quyết định, bổ trợ thay 4 câu cũ — đo 80) · TL-VIEC: đo 44 (trước 64)
   'GVCN /my-work?nguoi=tat-ca': 12,   // TL-NEN: đo 2 (trước 7)
-  'QL /my-work?nguoi=tat-ca&branchId={cn}': 56, 'QT /my-work?nguoi=tat-ca&branchId={cn}': 56,   // AU-VIEC N49 (Báo cáo PH quá hạn cho QL): đo 49 → 54 (+5: tiến độ lớp, tuỳ chỉnh đợt — chi nhánh; em + bản ghi chỉ khi có đợt quá hạn > 7 ngày sau ngày bật), trần đo + 2 · LG-3: đo 50 (+5 câu như trên; dòng 2037 → 2204 ×3), trần đo + 2 · PHOI-HOP-SOS-INFO: đo 47 (+3 như trên, demo chi nhánh có ít lớp SOS hơn), trần đo + 2; DOC-THUA: đo 44 (Báo PH lọc chi nhánh trong SQL — cùng số câu), trần đo + 2
+  'QL /my-work?nguoi=tat-ca&branchId={cn}': 57, 'QT /my-work?nguoi=tat-ca&branchId={cn}': 57,   // N91: 56 → 57 (`dongChaCongViec` — một câu cho tập lớp) · AU-VIEC N49 (Báo cáo PH quá hạn cho QL): đo 49 → 54 (+5: tiến độ lớp, tuỳ chỉnh đợt — chi nhánh; em + bản ghi chỉ khi có đợt quá hạn > 7 ngày sau ngày bật), trần đo + 2 · LG-3: đo 50 (+5 câu như trên; dòng 2037 → 2204 ×3), trần đo + 2 · PHOI-HOP-SOS-INFO: đo 47 (+3 như trên, demo chi nhánh có ít lớp SOS hơn), trần đo + 2; DOC-THUA: đo 44 (Báo PH lọc chi nhánh trong SQL — cùng số câu), trần đo + 2
   'QL /my-work?nguoi=7': 48,   // P13 KET-PET +1: dữ liệu demo MB PET 01 tách 4 môn (GV 7 dạy L và S thay L+S) — mã P13 trên dữ liệu main đo 68, trên dữ liệu mới 69; TL-NEN: đo 52 (trước 67) · TL-VIEC: đo 38 (trước 52)
   /* OV-14c: GV không phải GV Speaking — rỗng (đo 4); GV Speaking đo ở prOv14c (`TRAN_CHAM_SPEAKING`, đo 14). */
   'GVCN /my-work/cham-speaking': 14, 'GVBM /my-work/cham-speaking': 14, 'QL /my-work/cham-speaking': 14,   // TD4: đo 66 (trước 70)
@@ -1421,10 +1420,6 @@ export const TRAN: Record<string, number> = {
   'QT /students/{hv}/case-topics': 19,   // đo 9
   'GVCN /students/{hv}/case-topics': 21,   // đo 11
   'GVBM /students/{hv}/case-topics': 21,   // đo 11
-  'QL /classes/{lopFT}/xet-lai': 14,   // đo 4
-  'QT /classes/{lopFT}/xet-lai': 14,   // đo 4
-  'GVCN /classes/{lopFT}/xet-lai': 14,   // đo 4
-  'GVBM /classes/{lopFT}/xet-lai': 13,   // đo 3
   'QL /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 15,   // đo 5
   'QT /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 15,   // đo 5
   'GVCN /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 15,   // đo 5
@@ -1470,20 +1465,20 @@ export const TRAN_DONG: Record<string, number> = {
   'TVV /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot': 3072,   // B2-14 (TURSO-5): URL trang gửi, đo 2363
   'CX /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot': 3046,   // B2-14 (TURSO-5): URL trang gửi, đo 2343
   'ADMIN /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot': 3162,   // B2-14 (TURSO-5): URL trang gửi, đo 2432
-  'QL /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 1040,   // B2-14 (TURSO-5): URL trang gửi, đo 800
-  'GVCN /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 795,   // B2-14 (TURSO-5): URL trang gửi, đo 611
-  'GVBM /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 656,   // B2-14 (TURSO-5): URL trang gửi, đo 504
-  'GVCN_THUONG /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 795,   // B2-14 (TURSO-5): URL trang gửi, đo 611
-  'QT /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 1048,   // B2-14 (TURSO-5): URL trang gửi, đo 806
-  'TVV /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 275,   // B2-14 (TURSO-5): URL trang gửi, đo 211
-  'CX /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 237,   // B2-14 (TURSO-5): URL trang gửi, đo 182
-  'ADMIN /classes/{lopFT}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc,cases': 604,   // B2-14 (TURSO-5): URL trang gửi, đo 464
+  'QL /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 1040,   // B2-14 (TURSO-5): URL trang gửi, đo 800
+  'GVCN /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 795,   // B2-14 (TURSO-5): URL trang gửi, đo 611
+  'GVBM /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 656,   // B2-14 (TURSO-5): URL trang gửi, đo 504
+  'GVCN_THUONG /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 795,   // B2-14 (TURSO-5): URL trang gửi, đo 611
+  'QT /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 1048,   // B2-14 (TURSO-5): URL trang gửi, đo 806
+  'TVV /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 275,   // B2-14 (TURSO-5): URL trang gửi, đo 211
+  'CX /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 237,   // B2-14 (TURSO-5): URL trang gửi, đo 182
+  'ADMIN /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 604,   // B2-14 (TURSO-5): URL trang gửi, đo 464
   'QL /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot': 517,   // B2-14 (TURSO-5): URL trang gửi, đo 397
   'QT /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot': 513,   // B2-14 (TURSO-5): URL trang gửi, đo 394
   'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot': 526,   // B2-14 (TURSO-5): URL trang gửi, đo 404
-  'QL /classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc': 459,   // B2-14 (TURSO-5): URL trang gửi, đo 353
-  'QT /classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc': 471,   // B2-14 (TURSO-5): URL trang gửi, đo 362
-  'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=xetLai,viecCuaToi,xoaKetThuc': 251,   // B2-14 (TURSO-5): URL trang gửi, đo 193
+  'QL /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 459,   // B2-14 (TURSO-5): URL trang gửi, đo 353
+  'QT /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 471,   // B2-14 (TURSO-5): URL trang gửi, đo 362
+  'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 251,   // B2-14 (TURSO-5): URL trang gửi, đo 193
   'GVCN /tong-quan/lop-toi-day/hai-khoi?gon=1': 1710,   // B2-14 (TURSO-5): URL trang gửi, đo 1315
   'GVBM /tong-quan/lop-toi-day/hai-khoi?gon=1': 1943,   // B2-14 (TURSO-5): URL trang gửi, đo 1494
   'GVCN_THUONG /tong-quan/lop-toi-day/hai-khoi?gon=1': 1710,   // B2-14 (TURSO-5): URL trang gửi, đo 1315
@@ -1492,7 +1487,7 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 40, 'QL /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 40, 'QT /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 40, 'QT /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 40, 'TVV /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 40, 'TVV /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 40, 'CX /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 40, 'CX /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 40,
   /* BAOPH-0 (N72 ⑤): Head + CX theo dõi MỌI việc Báo PH (không chỉ vi phạm) — QL đo 57 dòng (seed) → đo + 50.
      TUYEN-0 (N72 ①): + một dòng một tuyến (tìm tuyến người xem đã làm bước / theo dõi việc N58 + dựng theo lô) — câu không đổi trần; sau gộp BAOPH-0 đo QL 173 → max(173 + 50, ⌈173 × 1,3⌉) = 225; GVCN 135 → 185 · CX 149 → 200 · vai khác đo ≤ 25 → 100. */
-  'QL /my-work/theo-doi': 250, 'QT /my-work/theo-doi': 100, 'GVCN /my-work/theo-doi': 220, 'GVBM /my-work/theo-doi': 100, 'TVV /my-work/theo-doi': 100, 'CX /my-work/theo-doi': 225, 'ADMIN /my-work/theo-doi': 100,   // LPB-0: QL 225 → 250, CX 200 → 225, GVCN 185 → 200 — đo 235 · 210 · 191 (GVCN = phụ trách chính, theo dõi tuyến Chuyển lớp) (+10 dòng: tra việc Nhận thông tin theo dòng theo dõi + vế phụ trách chính tuyến Chuyển lớp; chủ SP 23/11 bỏ lo dòng đọc) · RA-2711 (LOI-2, rà #2290): GVCN 200 → 220 — đo 198 → đo + ~10 % (vế người ghi Báo PH · người xác nhận Đã thực hiện)
+  'QL /my-work/theo-doi': 250, 'QT /my-work/theo-doi': 100, 'GVCN /my-work/theo-doi': 227, 'GVBM /my-work/theo-doi': 100, 'TVV /my-work/theo-doi': 100, 'CX /my-work/theo-doi': 227, 'ADMIN /my-work/theo-doi': 100,   // N91: GVCN 220 → 227, CX 225 → 227 (việc con SOS có ngay khi lên SOS → thêm tuyến đang chạy) · LPB-0: QL 225 → 250, CX 200 → 225, GVCN 185 → 200 — đo 235 · 210 · 191 (GVCN = phụ trách chính, theo dõi tuyến Chuyển lớp) (+10 dòng: tra việc Nhận thông tin theo dòng theo dõi + vế phụ trách chính tuyến Chuyển lớp; chủ SP 23/11 bỏ lo dòng đọc) · RA-2711 (LOI-2, rà #2290): GVCN 200 → 220 — đo 198 → đo + ~10 % (vế người ghi Báo PH · người xác nhận Đã thực hiện)
   /* N52: CX Công việc "Tất cả" đo 1 198 · một chi nhánh 925 dòng → ⌈đo × 1,3⌉. */
   'CX /my-work?nguoi=tat-ca': 1558, 'CX /my-work?nguoi=tat-ca&branchId={cn}': 1203,
   /* TQ-SOS-CN: đo 477 / 477 / 476 dòng (×3: chi nhánh đo 36 em, cả hệ thống 36 em) → max(đo + 50, ⌈đo × 1,3⌉). */
@@ -1612,9 +1607,9 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /tutors/chon?paId=7': 94, 'QT /tutors/chon?paId=7': 62, 'GVCN /tutors/chon?paId=7': 95,
   'QL /my-work?nguoi=tat-ca&branchId={cn}': 1420, 'QT /my-work?nguoi=tat-ca&branchId={cn}': 1427,   // DOC-THUA: đo QL 1092 · QT 1097 (trước 1093 · 1098 — seed chỉ 1 dòng Báo PH ở chi nhánh khác; DB thật bớt mọi dòng Báo PH chờ của chi nhánh khác)
   /* BPXL-1 (N57): đường mới đo — trần = max(đo + 50, ⌈đo × 1,3⌉); ×3: 3 · 626 · 2 184 · 1 · 657. Tổng quan MT BPXL 281 dòng (Admin 755: không lượt myWork). */
-  'BPXL /demo/session': 53, 'BPXL /ke-hoach-test/lop': 325, 'BPXL /ke-hoach-test/ft/{lopFT}': 978, 'BPXL /my-work': 51, 'BPXL /tong-quan/mock-test': 366,   // đo 3 · 250 · 752 · 1 · 281
+  'BPXL /demo/session': 53, 'BPXL /ke-hoach-test/lop': 325, 'BPXL /ke-hoach-test/ft/{lopFT}': 978, 'BPXL /my-work': 56, 'BPXL /tong-quan/mock-test': 366,   // đo 3 · 250 · 752 · 1 · 281 · N91: BPXL /my-work 51 → 56 (phần Xếp lịch Meeting có ngay khi lên SOS)
   'ADMIN /my-work': 423,   // AUDIT-1611 PR 5: đo 325 (trước 449 — lượt chỉ lớp nhập điểm được) → max(đo + 50, ⌈đo × 1,3⌉) · RA-DOC-0611: đo 449 (việc Xuất báo cáo PH: ghi danh lớp có đợt ~100) → max(đo + 50, ⌈đo × 1,3⌉)
-  'QL /my-work': 288,   // TD-VIEC-2: đo 221 (trước 379 — MT cũ "Của tôi" chỉ lớp chưa có GVCN khác · Case mở chỉ dòng thành việc · em Ý thức theo GVCN) → ⌈đo × 1,3⌉ · TD-VIEC: đo 379 (Xác nhận PA theo tập cha Case mở · QL / QT "Của tôi" chỉ Case cần · Ý thức em lớp GVCN) → ⌈đo × 1,3⌉ · AUDIT-1611 PR 5: đo 921 (trước 1089 — "Của tôi" đọc lượt chỉ lớp nhập điểm được, em TVV lọc trong SQL; bản chép QL 33: 9 260 → 4 998) → ⌈đo × 1,3⌉ · TD4: đo 849 (trước 2155); V5 SV-SO1: đo 1193 (trước 1104) — ô có band thiếu nhận xét bắt buộc (seed: 327 ô) là việc thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 1089 (trước 1147)
+  'QL /my-work': 292,   // N91: 288 → 292 (dòng việc chính SOS + việc con có ngay) · TD-VIEC-2: đo 221 (trước 379 — MT cũ "Của tôi" chỉ lớp chưa có GVCN khác · Case mở chỉ dòng thành việc · em Ý thức theo GVCN) → ⌈đo × 1,3⌉ · TD-VIEC: đo 379 (Xác nhận PA theo tập cha Case mở · QL / QT "Của tôi" chỉ Case cần · Ý thức em lớp GVCN) → ⌈đo × 1,3⌉ · AUDIT-1611 PR 5: đo 921 (trước 1089 — "Của tôi" đọc lượt chỉ lớp nhập điểm được, em TVV lọc trong SQL; bản chép QL 33: 9 260 → 4 998) → ⌈đo × 1,3⌉ · TD4: đo 849 (trước 2155); V5 SV-SO1: đo 1193 (trước 1104) — ô có band thiếu nhận xét bắt buộc (seed: 327 ô) là việc thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 1089 (trước 1147)
   'GVCN /my-work': 987,   // TD-VIEC-2: đo 759 (trước 820 — Case mở chỉ dòng thành việc · tiến độ lớp nhớ theo lớp) → ⌈đo × 1,3⌉ · TD4: đo 822 (trước 1784)   // V5 SV-SO1 sau gộp main: đo 1139 (trần cũ 1069) — ô có band thiếu nhận xét bắt buộc (seed 385 ô) là việc / bài chờ thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 830 (trước 888)   // RA-DOC-0611b: đo 789 (trước 852) — Case mở tập cha theo lớp
   'GVBM /my-work': 689,   // TD-VIEC-2: đo 530 (trước 609) → ⌈đo × 1,3⌉ · TD-VIEC: đo 672 (Xác nhận PA theo tập cha Case mở · QL / QT "Của tôi" chỉ Case cần · Ý thức em lớp GVCN) → ⌈đo × 1,3⌉ · TD4: đo 847 (trước 2016)   // V5 SV-SO1 sau gộp main: đo 1194 (trần cũ 1102) — ô có band thiếu nhận xét bắt buộc (seed 385 ô) là việc / bài chờ thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 853 (trước 911); TL-VIEC: đo 834 (trước 853)   // RA-DOC-0611b: đo 798 (trước 855)
   'GVCN_THUONG /my-work': 773,   // TD-VIEC-2: đo 594 (trước 655) → ⌈đo × 1,3⌉ · TD4: đo 822 (trước 1784)   // V5 SV-SO1 sau gộp main: đo 1139 (trần cũ 1069) — ô có band thiếu nhận xét bắt buộc (seed 385 ô) là việc / bài chờ thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 830 (trước 888)   // RA-DOC-0611b: đo 789 (trước 852)
@@ -2296,10 +2291,6 @@ export const TRAN_DONG: Record<string, number> = {
   'QT /students/{hv}/case-topics': 64,   // đo 14
   'GVCN /students/{hv}/case-topics': 66,   // đo 16
   'GVBM /students/{hv}/case-topics': 66,   // đo 16
-  'QL /classes/{lopFT}/xet-lai': 52,   // đo 2
-  'QT /classes/{lopFT}/xet-lai': 52,   // đo 2
-  'GVCN /classes/{lopFT}/xet-lai': 52,   // đo 2
-  'GVBM /classes/{lopFT}/xet-lai': 52,   // đo 2
   'QL /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 99,   // đo 49
   'QT /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 99,   // đo 49
   'GVCN /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 99,   // đo 49
@@ -2335,6 +2326,13 @@ export const TRAN_BAO_PH_LO = { cau: 23, dong: 165 };
 export const TRAN_BAO_PH_LO_CL = { cau: 30, dong: 200 };
 /** Rà #2273 P2-2: Head / Quản trị — lọc theo danh sách Báo PH "Tất cả" trong phạm vi (dòng theo số việc mở của chi nhánh). Đo 27/11: QL 6 em 19 câu · 205 dòng. */
 export const TRAN_BAO_PH_LO_QL = { cau: 25, dong: 400 };   // đo 27/11: 1 em 15 câu · 30 dòng · 6 em 17 câu · 115 dòng → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉)
+/** KHAN (N84): bật / tắt Khẩn cấp việc giao tay (`POST /giao-viec/:loai/:id/khan`, đường mới — kiểm quyền, ghi, lịch sử, tin, trả chi tiết). Đo 30/11: bật 24 · tắt 23 câu → câu đo + 6. */
+export const TRAN_KHAN = { bat: { cau: 30 }, tat: { cau: 29 } };
+/**
+ * CHA-CON (chủ SP 30/11): TVV phụ trách chia việc cháu (`POST /mgmt-tasks` parentTaskId, qua cổng) · mở việc cháu (quyền theo cây con một câu, hạng mục theo
+ * việc gốc cùng câu đọc việc cha) · hoàn thành cha còn con mở (không hỏi, không ghi gì ở con). Đo 30/11: 32 · 20 câu 11 dòng · 27 → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉).
+ */
+export const TRAN_CHA_CON = { tao: { cau: 38 }, mo: { cau: 26, dong: 61 }, xong: { cau: 33 } };
 export const TRAN_VIEC_CON = { tao: { cau: 41 }, mo: { cau: 27, dong: 67 } };   // đo 26/11: tạo 35 câu (đường tạo việc Vận hành sẵn có + một `docViec` việc cha) · mở 21 câu · 17 dòng (việc Vận hành được giao 15 · 9: + `giuViecCha` đọc việc cha một lần / request)   // đo 15 câu · 9 dòng (QT cùng việc 13 · 7: cổng +2 câu, +2 dòng) → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉)
 
 /**
@@ -2346,7 +2344,8 @@ export const TRAN_VIEC_CON = { tao: { cau: 41 }, mo: { cau: 27, dong: 67 } };   
  * (tìm khoá + dựng, đo ngoài request — đường thật dùng lại bộ nhớ phạm vi); `theoDoi`: phần tuyến của GET /my-work/theo-doi. Số câu không theo số tuyến
  * (prTuyen0 TUYEN0-11 kiểm). Đo 26/11: vi_pham 4 câu · 37 dòng · phoi_hop 5 · 47 · panel Báo PH +3 · 36 (khoá tuyến đọc từ panel — PTA rà #2231 P2-9; trước +6) · theo dõi 9 câu · 130 dòng → câu đo + 3, dòng max(đo + 50, ⌈đo × 1,3⌉) · sau gộp BAOPH-0 (Head + CX theo dõi mọi Báo PH): theo dõi 9 câu · 206 dòng → dòng 270.
  */
-export const TRAN_TUYEN = { mot: { cau: 8 }, panel: { cau: 4 }, theoDoi: { cau: 15, dong: 330 } };   // RA-2711 (LOI-2, PTA rà #2290): theo dõi +1 câu (vai TVV còn hiệu lực — `tvvConVai`, nhớ request, không theo số tuyến) + vế người ghi Báo PH / xác nhận Đã thực hiện: đo 14 câu · 297 dòng → câu đo + 1, dòng đo + ~10 %   // LPB-0: theo dõi +1 câu (dựng tuyến Chuyển lớp / Đổi GV — MỘT câu mỗi loại có mặt, phụ trách chính đọc trong cùng câu; không theo số tuyến) · đo 13 câu 277 dòng (prTuyen0 TUYEN0-11; người theo dõi cả hai loại — prLpb0 LPB-19 — cũng 13) → đo + 1
+/* N91 (chủ SP 30/11): MỘT tuyến Phối hợp SOS kèm việc chính "SOS · {HV}" (`kemCha`: một câu việc chính + tên người + lô điểm mô tả lập sẵn khi GVCN chưa sửa — lượt + 3 câu điểm) — chỉ đường mở panel / GET /tuyen, không danh sách: đo 14 → 15. */
+export const TRAN_TUYEN = { mot: { cau: 8 }, phoiHop: { cau: 15 }, panel: { cau: 4 }, theoDoi: { cau: 15, dong: 385 } };   // N91: bộ demo có việc con (TVV, phần Meeting) ngay khi lên SOS → tuyến Phối hợp của GVCN thêm dòng (dữ liệu, không theo số tuyến): đo 351 → +10 %   // RA-2711 (LOI-2, PTA rà #2290): theo dõi +1 câu (vai TVV còn hiệu lực — `tvvConVai`, nhớ request, không theo số tuyến) + vế người ghi Báo PH / xác nhận Đã thực hiện: đo 14 câu · 297 dòng → câu đo + 1, dòng đo + ~10 %   // LPB-0: theo dõi +1 câu (dựng tuyến Chuyển lớp / Đổi GV — MỘT câu mỗi loại có mặt, phụ trách chính đọc trong cùng câu; không theo số tuyến) · đo 13 câu 277 dòng (prTuyen0 TUYEN0-11; người theo dõi cả hai loại — prLpb0 LPB-19 — cũng 13) → đo + 1
 export const TRAN_PHOI_HOP_MEETING = { cau: 35, dong: 119 };
 
 /** N71 (rà sâu #2111 ④): chip tab Báo cáo PH (đầu hồ sơ lớp) — mọi đợt ứng viên đọc chung (ghi danh + số bản đủ), không một cặp câu mỗi đợt. Đo ở prN71. */
@@ -2359,9 +2358,16 @@ export const TRAN_GHI_LO = {
    * chưa có điểm MB FT 101 + lượt lớp thường), trước → sau: R 96 → 91 · L 94 → 88 · W1 73 → 68 · S 104 → 96 (222 dòng) · W2 chốt lượt 230 → 186 (331 → 231 dòng) ·
    * thường L 61 → 54 · R 61 → 54 · W 84 → 69 · S 96 → 79 (183 → 113 dòng). Bản chép 12/11 (GV thật): R 80 → 76 · L 63 → 57 · W2 183 → 150 · thường 57–65 → 50–56.
    */
-  luuDiemFt: 106, luuDiemFtDong: 289,
-  luuDiemFtChotLuot: 197, luuDiemFtChotLuotDong: 301,   // VAI-0 (N76b) +1: chốt lượt sinh việc TVV → một câu đọc chốt Lead TVV (`chotLeadBaoPh`; bộ đo có Lead TVV MB)
-  luuDiemThuong: 89, luuDiemThuongDong: 147,
+  /* TOC-PUT (chủ SP 30/11, giảm compute): request ghi dùng lại bảng tham chiếu / điểm / lịch kỹ năng đã nhớ (`chuaGhiBang`, `nhoTheoBang`, `nhoTheoId` theo bảng) —
+     đo seed KÈM hàng lưới (`?hang=`, web khỏi tải lại lưới), trước → sau: R 91 → 76 · L 88 → 74 · W1 68 → 56 · S 96 → 81 (106 dòng) · W2 chốt lượt (N91, sinh việc con) 206 → 189 (177 dòng) · W2 lưu lại 103 → 84 (131 dòng) ·
+     thường L 54 → 48 · R 54 → 48 · W 69 → 67 · S 79 → 76 (96 dòng). Trần đo + 10, dòng ⌈đo × 1,3⌉. */
+  luuDiemFt: 91, luuDiemFtDong: 138,
+  /* N91 (PTA 30/11): chốt lượt LÊN SOS thật sinh ngay việc con — việc TVV Trao đổi gia đình (~7 câu, trước chạy lúc GVCN xác nhận) + hai phần Meeting
+     (người nhận + theo dõi theo lô, `sinhPhanMeetingMoi`): đo 189 → 206 câu (trước gộp lô 226), trần đo + 2. Sự kiện hiếm (một lần mỗi lượt lên SOS). */
+  luuDiemFtChotLuot: 199, luuDiemFtChotLuotDong: 231,   // VAI-0 (N76b) +1: chốt lượt sinh việc TVV → một câu đọc chốt Lead TVV (`chotLeadBaoPh`; bộ đo có Lead TVV MB)
+  /* N91 (PTA 30/11): lưu LẠI môn cuối khi lượt đã chốt, SOS không đổi → KHÔNG đồng bộ lại việc con: đúng số main (103 câu · 223 dòng). */
+  luuDiemFtLuuLai: 94, luuDiemFtLuuLaiDong: 171,   // TOC-PUT: đo 84 câu · 131 dòng (kèm hàng lưới)
+  luuDiemThuong: 86, luuDiemThuongDong: 125,
   /** TD-HEAD-CX: ghi một vi phạm + POST /students/:id/y-thuc/xu-ly (sinh việc Báo PH + người theo dõi mặc định MỘT câu, gồm Head / CX); đo trong prGiaoViec TD-HEAD-CX. */
   /** TD-HEAD-CX (rà PTA (3)): sửa cả lớp bỏ TVV mọi em MB FT 101 (đồng bộ Head / CX một lần cuối lô) · lưu vai một tài khoản; đo trong prGiaoViec. */
   suaTvvCaLop: 150, luuVai: 27,   // đo 21/11 (seed): bỏ TVV 10 em 115 câu (main 113 — không đồng bộ; nếu đồng bộ từng em: 133) → max(115 + 10, ⌈115 × 1,3⌉); lưu vai 14 câu (không Head / CX — bỏ qua đồng bộ) · 17 câu (có CX) → 17 + 10
@@ -2383,8 +2389,10 @@ export const TRAN_GHI_LO = {
   hoanTacKhongXuLy: 36,   // đo 15/11: 26 câu → max(26 + 10, ⌈26 × 1,3⌉)
   /** BAO-PH-DAT-NHANH: POST /classes/:id/bao-cao-ph/dat-nhanh — một phần × cả lớp một lần (MB FT 101): lớp, đợt, em, MỘT câu bản ghi, MỘT câu ghi nhiều dòng, MỘT câu nhật ký; đo trong prBaoCaoPh BC-23. */
   datNhanhBaoCaoPh: 24,   // đo 15/11: 14 câu, 50 dòng (33 em, gồm 2 câu báo Admin khi có em vừa đủ) → max(14 + 10, ⌈14 × 1,3⌉)
+  /** BC-GOP-HANG: PUT /classes/:id/bao-cao-ph — một HÀNG (HV × phần: mọi tiêu chí + chữ + điểm) một lần; đo trong prBaoCaoPh BC-25. */
+  luuBaoCaoPhHang: 14,   // đo 01/12 (seed, request nguội, tính cả 3 câu demo_config của bản demo): 14 → 12 câu sau khi bỏ câu đếm em đang học → đo + 2 (chặn hồi quy; bản chính ít hơn 3 câu)
   /** NHAP-DIEM-a/b: POST /attempts/:id/skills/:skill/huy-diem { huy } (Huỷ điểm / Khôi phục một kỹ năng — Mock / MT0 / lớp thường). Trần = trần Huỷ môn cũ (LG-9: đo 46 câu → 60). */
-  huyDiem: 60,
+  huyDiem: 64,   // logic-cham-case PR2 (PTA rà #2377): Khôi phục trả lịch → điền mốc PA quy chế ngay trước COMMIT (`henDienMoc`: tối đa 3 câu cố định — em của lượt, PA quy chế, PA Bổ trợ) → đo 61
   /** #8 (bản rà 11/11): POST /students/:id/transfer tuần = hôm nay (FT → FT) — ra lệnh + thi hành ngay + ghi_dao 21 bảng của MỘT em (thao tác hiếm). */
   chuyenNgay: 201,   // đo 154 câu, 471 dòng (không chụp: xem CLSS-6) → max(154 + 10, ⌈154 × 1,3⌉)
   /** DUONG-LUI-2 (P1-09): POST /classes/:id/transition "Ngay hôm nay" một em (web gửi một em một lời gọi) — ra lệnh Cuối khoá + thi hành + ghi_dao 22 bảng; đo trong prCuoiKhoa CK-7. */
@@ -2467,7 +2475,7 @@ export const TRAN_GHI_LO = {
   raLenhSinhBoTro: 76,   // LPB-0: + việc liên phòng ban theo lô (cố định) — đo 73, trần đo + 3 · OV-3b: + 9 câu cố định (tiến độ lớp nguồn + xoá nháp) → đo 61, trần đo + 3. Trước: đo 51 (10 em có Case Giữa khoá nhận PA — `dongBoTrangThaiCaseLo` theo lô; từng Case: 59), trần đo + 3
   /** PR-CT2 (§8): đổi lệnh 10 em Lên → Học lại → huỷ bổ trợ chưa ai đụng THEO LÔ (đóng Case, huỷ PA, xoá Mini Test / chuông / Hành trình). */
   doiLenhHuyBoTro: 74,   // LPB-0: + việc liên phòng ban theo lô (em rời bảng lớp đích cũ, việc lớp đích mới — cố định) — đo 71, trần đo + 3 · OV-3b: + 13 câu cố định (tiến độ lớp nguồn + xoá nháp + phiếu làm lại khi đổi hướng) → đo 65, trần đo + 3. Trước: đo 52 (10 em có Case Giữa khoá giữ, chỉ huỷ PA + mốc — đồng bộ trạng thái theo lô; từng Case: 70), trần đo + 3
-  chuyenCaLopSangFT: 304,   // TD-HEAD-CX (21/11): +2 câu CỐ ĐỊNH cho cả lô — đồng bộ người theo dõi Head / CX của Báo PH vi phạm theo chi nhánh mới (`theoDoiVaiBaoPh`: DELETE + INSERT … SELECT) → đo 302. GV-1 (N58): +4 câu CỐ ĐỊNH cho cả lô — phần Meeting còn mở theo chi nhánh mới (UPDATE) + người được giao hết vai (SELECT UNION ALL; ghi chỉ khi có) + người theo dõi `gvcn` theo GVCN lớp mới (UPDATE + DELETE) → đo 299. SỔ NGHĨA VỤ (chủ SP 10/11): +8 câu CỐ ĐỊNH — đặt lại hạn việc tuyến Case của Case đổi chủ theo lớp mới (một lần cho lô: đọc Case + PA + 3 câu việc mở + UPDATE theo cột + INSERT nhật ký) → đo 293. DON-LUONG K8: +18 câu GHI (không đọc thêm — kiểm "còn dạy" nằm trong câu `ganChuCaseThieu`) — 6 Case có chủ ở lớp thường mà lớp FT đích không có GV đó → đổi chủ theo lớp mới (UPDATE + lịch sử + chuông mỗi Case) → đo 283; P8 MON-DANG-KY: +1 câu CỐ ĐỊNH — lượt MT mặc định vừa tạo theo môn đăng ký (`apMonChoLuotMoi`, một UPDATE cho cả lô) → đo 265; CV-LOI: +1 câu CỐ ĐỊNH — gán chủ Case chưa có người phụ trách của cả lô theo lớp mới (`ganChuCaseThieu`, một SELECT; 0 Case thì không ghi) → đo 264; PR-TK: +21 câu CỐ ĐỊNH (không theo số em) cho `ghiBanChup` — bản chụp lộ trình đóng, ghi theo lô một lần mỗi lý do → đo 253 → 263; PR-LUI-b: +1 câu mỗi em có Case đóng (chụp PA để Hoàn tác Kết thúc học mở lại đúng) → đo 225 → 232; PR-LT2b (4, 5): đọc Final Test cả lớp + Case/PA bổ trợ theo lô sau chuyển (đo 214; gốc 200, +7 %) → 224; PR-HVL (10): bộ demo H2 thêm 2 em vào MB FOU 12 (một em có 2 Case đóng theo S17, một em có bài Final Test 4 điểm) → đo 191; trần theo dữ liệu, không phải chậm đi của đường
+  chuyenCaLopSangFT: 307,   // logic-cham-case PR2 (PTA rà #2377): +3 câu CỐ ĐỊNH cho cả lô — điền mốc PA quy chế theo lịch MT mặc định mới ngay trước COMMIT (`henDienMoc`: em của lượt + PA quy chế + PA Bổ trợ, một lần) → đo 307.  TD-HEAD-CX (21/11): +2 câu CỐ ĐỊNH cho cả lô — đồng bộ người theo dõi Head / CX của Báo PH vi phạm theo chi nhánh mới (`theoDoiVaiBaoPh`: DELETE + INSERT … SELECT) → đo 302. GV-1 (N58): +4 câu CỐ ĐỊNH cho cả lô — phần Meeting còn mở theo chi nhánh mới (UPDATE) + người được giao hết vai (SELECT UNION ALL; ghi chỉ khi có) + người theo dõi `gvcn` theo GVCN lớp mới (UPDATE + DELETE) → đo 299. SỔ NGHĨA VỤ (chủ SP 10/11): +8 câu CỐ ĐỊNH — đặt lại hạn việc tuyến Case của Case đổi chủ theo lớp mới (một lần cho lô: đọc Case + PA + 3 câu việc mở + UPDATE theo cột + INSERT nhật ký) → đo 293. DON-LUONG K8: +18 câu GHI (không đọc thêm — kiểm "còn dạy" nằm trong câu `ganChuCaseThieu`) — 6 Case có chủ ở lớp thường mà lớp FT đích không có GV đó → đổi chủ theo lớp mới (UPDATE + lịch sử + chuông mỗi Case) → đo 283; P8 MON-DANG-KY: +1 câu CỐ ĐỊNH — lượt MT mặc định vừa tạo theo môn đăng ký (`apMonChoLuotMoi`, một UPDATE cho cả lô) → đo 265; CV-LOI: +1 câu CỐ ĐỊNH — gán chủ Case chưa có người phụ trách của cả lô theo lớp mới (`ganChuCaseThieu`, một SELECT; 0 Case thì không ghi) → đo 264; PR-TK: +21 câu CỐ ĐỊNH (không theo số em) cho `ghiBanChup` — bản chụp lộ trình đóng, ghi theo lô một lần mỗi lý do → đo 253 → 263; PR-LUI-b: +1 câu mỗi em có Case đóng (chụp PA để Hoàn tác Kết thúc học mở lại đúng) → đo 225 → 232; PR-LT2b (4, 5): đọc Final Test cả lớp + Case/PA bổ trợ theo lô sau chuyển (đo 214; gốc 200, +7 %) → 224; PR-HVL (10): bộ demo H2 thêm 2 em vào MB FOU 12 (một em có 2 Case đóng theo S17, một em có bài Final Test 4 điểm) → đo 191; trần theo dữ liệu, không phải chậm đi của đường
   /** POST /ke-hoach-test/hang-loat `xemTruoc` — cả lớp MB FT 101 (63 em trong bộ đo), MT3, 4 kỹ năng tuần tới (PR-XLMT, rà #126). Đo 78 câu. */
   xemTruocXepLichMt: 114,   // PR-LT2b (10): bộ demo D13 thêm 2 em vào MB FT 101 (+3 câu/em) → đo 111; PR-HVL (10): bộ demo H1 thêm 1 em vào MB FT 101 (+3 câu/em) → đo 105
   /** GET /my-work?nguoi=tat-ca (QL) khi 30 PA "đến lúc thi" chưa có ngày thi (PR-S3F, rà cuối đợt 3). Trước 63 → 147 câu; ngày thi + tuần MT kế tiếp nay lấy trong câu chính. Đo 70 câu (68 khi không có PA) → trần max(sau+10, ⌈sau×1.3⌉) = 91. */

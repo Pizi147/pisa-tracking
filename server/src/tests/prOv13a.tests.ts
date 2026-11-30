@@ -55,7 +55,7 @@ export async function runPrOv13aTests(t: YThucTestKit) {
       idempotencyKey: `ov13a-${ten}` }).studentIds[0]) as number;
     return all(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' ORDER BY attempt_no`, sid).map((r) => r.id as number);
   };
-  const luotA = emMoi('OV13a Em A'), luotB = emMoi('OV13a Em B');
+  const luotA = emMoi('OV13a HV A'), luotB = emMoi('OV13a HV B');
   const luot = luotA[luotA.length - 1], truoc = luotA[luotA.length - 2], luotEmB = luotB[luotB.length - 1];
 
   /** Lượt sạch ở tuần W (hoặc W1 khi `luotSau`), kỳ vọng 6.5; em không còn Case / tín hiệu / điểm khác (trừ `luotSau`) — như prOv12c; ngày thi trống. */
@@ -103,7 +103,7 @@ export async function runPrOv13aTests(t: YThucTestKit) {
     return one('SELECT * FROM case_interventions WHERE id = ?', pa.id);
   };
 
-  check('OV13a-0 · tiền đề: GVCN khác GVBM kỹ năng; lượt cuối + lượt trước của em mới', () => {
+  check('OV13a-0 · tiền đề: GVCN khác GVBM kỹ năng; lượt cuối + lượt trước của HV mới', () => {
     assert(!!gvKhac && luotA.length >= 2 && luotB.length >= 1, `gvKhac ${!!gvKhac} · lượt ${luotA.length}/${luotB.length}`);
   });
 
@@ -189,7 +189,7 @@ export async function runPrOv13aTests(t: YThucTestKit) {
     let ct = cases.caseDetail(QL, cL.id);
     assert(/^Kết quả cuối/.test(ct.viecTiep?.chu ?? ''), `việc tiếp: ${ct.viecTiep?.chu}`);
     assert(ct.interventions.find((x: any) => x.id === pa.id).lanCuoi, 'lần ghi tới là lần cuối');
-    cases.updateResult(QL, pa.id, { outcome: 'improved', note: 'Em đã đạt kỳ vọng Listening ở MT sau.' });
+    cases.updateResult(QL, pa.id, { outcome: 'improved', note: 'HV đã đạt kỳ vọng Listening ở MT sau.' });
     xoaNho();
     ct = cases.caseDetail(QL, cL.id);
     assert(one('SELECT status FROM case_interventions WHERE id = ?', pa.id).status === 'completed', 'PA kết thúc');
@@ -226,12 +226,13 @@ export async function runPrOv13aTests(t: YThucTestKit) {
     /* Rà #406 (3): MT cuối sớm hơn ngày xác nhận + 4 tuần (PA sinh ngay ở MT cuối) → mốc = xác nhận + 4 tuần, không kết thúc ngay. */
     conn.prepare('UPDATE assessment_attempts SET planned_period_id = ? WHERE id = ?').run(week.ensurePeriod('2026-09-07').id, luot);
     xoaNho();
-    cases.caseDetail(QL, cL.id);
+    sosAuto.dienMocQuyChe({ caseIds: [cL.id] });   // logic-cham-case PR3: đường ghi lịch (`logSchedule` → `henDienMoc`) điền mốc — mở Case không ghi nữa
     const sau4 = one('SELECT followup_due f FROM case_interventions WHERE id = ?', pa.id).f;
     assert(sau4 === t.addDays(pa.started_date, 28), `mốc ≥ xác nhận + 4 tuần: ${sau4} (xác nhận ${pa.started_date})`);
     assert(!cases.caseDetail(QL, cL.id).interventions.find((x: any) => x.id === pa.id).lanCuoi, 'chưa phải lần ghi cuối');
     conn.prepare('UPDATE learning_cycles SET exam_date = ? WHERE id = (SELECT cycle_id FROM sos_cases WHERE id = ?)').run('2026-12-20', cL.id);
     xoaNho();
+    sosAuto.dienMocQuyChe({ caseIds: [cL.id] });   // như đường ghi ngày thi (`updateCycle` → `henDienMoc`)
     chu = cases.caseDetail(QL, cL.id).interventions.find((x: any) => x.id === pa.id).mocChu as string;
     assert(one('SELECT followup_due f FROM case_interventions WHERE id = ?', pa.id).f === '2026-12-20', 'có ngày thi → mốc theo ngày thi');
     assert(/^đến lúc thi/.test(chu), `chữ mốc theo ngày thi: ${chu}`);
@@ -244,13 +245,13 @@ export async function runPrOv13aTests(t: YThucTestKit) {
     const pa = xacNhanPa(cL.id);
     assert(cases.caseDetail(GVCN, cL.id).viewer.coTheKetThucPa === true, 'GVCN thấy Kết thúc PA');
     assert(cases.caseDetail(gvKhac, cL.id).viewer.coTheKetThucPa === false, 'GV khác không thấy Kết thúc PA');
-    const e403 = loiCua(() => cases.ketThucPaQuyChe(gvKhac, pa.id, { lyDo: 'Em chuyển lịch học, ngừng Tutor.' }));
+    const e403 = loiCua(() => cases.ketThucPaQuyChe(gvKhac, pa.id, { lyDo: 'HV chuyển lịch học, ngừng Tutor.' }));
     assert(e403?.status === 403, `GV khác → 403: ${e403?.status} ${e403?.message}`);
     const e400 = loiCua(() => cases.ketThucPaQuyChe(GVCN, pa.id, { lyDo: 'ngắn' }));
     assert(e400?.status === 400, `lý do < 8 ký tự → 400: ${e400?.status}`);
     const paS = paCua(cS.id).find((x) => x.preset === 1);
     assert(loiCua(() => cases.ketThucPaQuyChe(QL, paS.id, { lyDo: 'Kết thúc PA chưa xác nhận.' }))?.status === 400, 'PA chờ xác nhận → 400');
-    const LY = 'Em chuyển sang lịch học khác, ngừng Tutor.';
+    const LY = 'HV chuyển sang lịch học khác, ngừng Tutor.';
     cases.ketThucPaQuyChe(GVCN, pa.id, { lyDo: LY });
     xoaNho();
     const sau = one('SELECT * FROM case_interventions WHERE id = ?', pa.id);

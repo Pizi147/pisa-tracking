@@ -8,7 +8,7 @@ import { useGiuFocus } from '../../ui/giuFocus.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { addDaysStr } from '../../lib/format.ts';
 import {
-  hanBanGiaoGv, hanChuNhat, mondayOfDate, ngay, tuanLich, xemDen,
+  hanBanGiaoGv, hanChuNhat, hanGhiCuoiDoiGv, mondayOfDate, ngay, tuanLich, xemDen,
   type DoiChoPc, type HieuLucVao, type KetQuaLuuPc, type SlotPhanCong, type XemTruocLuu,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -166,6 +166,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
   const tenCu = motCap ? ten(nguoiCu[0]) : t('GV cũ');
   const tenMoi = motCap ? ten(nguoiMoi[0]) : t('GV mới');
   const ngayHl = loai === 'hom-nay' ? hn : tuan;
+  const hanCuoi = ngayHl ? hanGhiCuoiDoiGv(ngayHl) : null;
   const soO = lop.reduce((n, l) => n + (xt?.lop.find((x) => x.classId === l.classId)?.cap.length ?? 0), 0);
   const soHv = (xt?.lop ?? []).reduce((n, l) => n + l.soEm, 0);
 
@@ -214,7 +215,10 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
         {!c.cotMo && (boTao.has(k)
           ? <span className="ct">{t('Không tạo việc nào cho cặp này')}</span>
           : <span className="ct">{t('Bàn giao · hạn {ngay}', { ngay: ngay(hanBanGiaoGv(hn), hn) })}<br />{t('BPXL nhận thông tin · hạn {ngay}', { ngay: ngay(hanChuNhat(hn), hn) })}</span>)}
-        {chuyen && <span className="ct">{t('Luôn chuyển sang {gv}: {ds}.', { gv: ten(c.nguoiMoi), ds: chuyen })}</span>}
+        {/* N79: hiệu lực thứ Hai / thứ Ba → GV cũ ghi kết quả cuối tới thứ Ba rồi mới chuyển (cùng hàm máy chủ). */}
+        {chuyen && (hanCuoi
+          ? <span className="ct">{t('{cu} ghi kết quả cuối tới {ngay}, rồi chuyển sang {gv}: {ds}.', { cu: ten(c.nguoiCu), ngay: ngay(hanCuoi, hn), gv: ten(c.nguoiMoi), ds: chuyen })}</span>
+          : <span className="ct">{t('Luôn chuyển sang {gv}: {ds}.', { gv: ten(c.nguoiMoi), ds: chuyen })}</span>)}
         {c.nguoiViet.loai !== 'gv-cu' && (
           <span className="ct">{c.nguoiViet.loai === 'gvcn'
             ? t('{gv} đã nghỉ → việc bàn giao do GVCN {x} viết.', { gv: ten(c.nguoiCu), x: ten(c.nguoiViet.id) })
@@ -262,7 +266,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
             {soViec > 0 && (
               <div className="pc-ket-bg">
                 <span>→ {nguoiCu.length === 1 && soViec === 1
-                  ? <><b>{t('1 việc')}</b> {t('cho {gv}', { gv: [...viec.values()][0].nguoi })} · {[...viec.values()][0].cot.join(', ')} × {t('{n} em', { n: [...viec.values()][0].soEm })} = <b>{t('{n} góp ý', { n: soGopY })}</b></>
+                  ? <><b>{t('1 việc')}</b> {t('cho {gv}', { gv: [...viec.values()][0].nguoi })} · {[...viec.values()][0].cot.join(', ')} × {t('{n} HV', { n: [...viec.values()][0].soEm })} = <b>{t('{n} góp ý', { n: soGopY })}</b></>
                   : <b>{t('{n} việc · {k} góp ý', { n: soViec, k: soGopY })}</b>}</span>
                 {/* LPB-2b: hạn là MỘT khối — cả khối xuống dòng cùng nhau, không rơi lẻ một viên. */}
                 <span className="pc-han">{t('hạn {ngay}', { ngay: ngay(hanBanGiaoGv(hn), hn) })}</span>
@@ -335,7 +339,7 @@ export function HopChoDoi({ code, cho, nhanO, ten, neoEl, tamDuoi, onDong, onXon
         {/* Mockup v9 khu 5: "Việc bàn giao của A: a/b em đã viết · hạn" — một dòng mỗi việc (các cặp cùng GV cũ chung một việc). */}
         {[...new Map(cho.filter((c) => c.banGiao).map((c) => [c.banGiao!.id, c] as const)).values()].map((c) => (
           <div key={c.banGiao!.id} className="pc-ket-bg flex-wrap gap-y-1">
-            <span>{t('Việc bàn giao của {gv}:', { gv: ten(c.nguoiCu) })} <b>{t('{a}/{b} em', { a: c.banGiao!.du, b: c.banGiao!.tong })}</b> {t('đã viết')}</span>
+            <span>{t('Việc bàn giao của {gv}:', { gv: ten(c.nguoiCu) })} <b>{t('{a}/{b} HV', { a: c.banGiao!.du, b: c.banGiao!.tong })}</b> {t('đã viết')}</span>
             <span className="pc-han">{t('hạn {ngay}', { ngay: ngay(c.banGiao!.han, hn) })}</span>
           </div>
         ))}

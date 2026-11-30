@@ -7,10 +7,9 @@ import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { Han } from '../../ui/Han.tsx';
 import { Nhan, QuaHan } from '../../ui/Nhan.tsx';
 import { KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
-import { DaiLamThay } from '../../ui/DaiLamThay.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
-import { DsEmBanGiao, TuDienEm, chuDangGiao, useHangLuu } from './banGiaoChung.tsx';
+import { DsEmBanGiao, TuDienEm, useHangLuu } from './banGiaoChung.tsx';
 import { dongSauKhiLuu, type HangLuu } from '../../lib/luuChac.ts';
 import { CHU_CHUYEN_LOP, NHAN_XET_TOI_THIEU, chenHan, chuDiem, dauDiem, mucDiem, deadlineView, luuRoiTiep, ngay, nhanDocDiem, quyCheBanGiao, shortDate, tuanLich, addDaysIso, cauBanGiao, chuCuaPhan, nguonChuDaGhi, type DiemHv, type DuLieuChuDaGhi, type PhieuBanGiaoDto, type PhieuEm } from '@shared/domain/index.ts';
 import { lopKq } from '../../ui/BieuTuong.tsx';
@@ -175,7 +174,6 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
       setDangSua(false); setDaBam(false); reload();
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
   };
-  const chuGhi = (mon: string) => (dto.nguoiXem.monDay?.includes(mon) ? t('Viết') : t('Điền thay'));
   const luuDienThay = async () => {
     if (!dienThay || !dienThay.chu.trim()) return;
     try {
@@ -196,16 +194,16 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
   return (
     <KhungPanel hd="ban-giao" quayLai={quayLai} rong="vua" loai={ghi ? t('Việc · Bàn giao') : t('Bàn giao · đọc')} tieuDe={`${t('Bàn giao')} · ${dto.lop.code}`} onDong={onClose}
       quyChe={ghi && em && !em.xacNhan ? quyCheBanGiao(true, dto.hanGvcn, homNay) : null}
-      /* N64: dải "Đang giao cho {GVCN}" chỉ cho việc GVCN — việc "Bàn giao môn X" của GVBM giữ dải chung "Bạn đang làm thay {GVBM}" của Công việc (PTA rà #1983). */
-      daiLamThay={!laMon && dto.nguoiXem.lamThay?.ten && dto.daXacNhan < dto.tong ? <DaiLamThay>{chuDangGiao(dto.nguoiXem.lamThay.ten, dto.hanGvcn, homNay)}</DaiLamThay> : undefined}
-      ngCanh={chiDoc ? undefined : <span className="tabular-nums">{t('{n} em', { n: dto.tong })} · {t('{a}/{b} đã xác nhận', { a: dto.daXacNhan, b: dto.tong })}{dto.hanGvcn && <> · {t('hạn sớm nhất {ngay}', { ngay: shortDate(dto.hanGvcn, homNay) })}{quaHanSom != null && <> · {dto.hanGvcnEm} <QuaHan ngay={quaHanSom} /></>}</>}</span>}
+      /* bcph 30/11: không dải "làm thay" — "Phụ trách {GVCN}" ở trường đầu panel; việc "Bàn giao môn X" để Công việc ghi Phụ trách {GVBM}. */
+      dau={!laMon && dto.nguoiXem.lamThay?.ten ? { dong2: [], su: [[t('Phụ trách'), dto.nguoiXem.lamThay.ten]] } : undefined}
+      ngCanh={chiDoc ? undefined : <span className="tabular-nums">{t('{n} HV', { n: dto.tong })} · {t('{a}/{b} đã xác nhận', { a: dto.daXacNhan, b: dto.tong })}{dto.hanGvcn && <> · {t('hạn sớm nhất {ngay}', { ngay: shortDate(dto.hanGvcn, homNay) })}{quaHanSom != null && <> · {dto.hanGvcnEm} <QuaHan ngay={quaHanSom} /></>}</>}</span>}
       chan={{
         daSua: daSuaNx,
         huy: gopTiep ? null : suaPhieu
           ? { nhan: t('Huỷ thay đổi'), disabled: busy, onClick: () => { setDangSua(false); setDaBam(false); setDienThay(null); setNhanXet((m) => { const { [em!.lenhId]: _, ...con } = m; return con; }); } }
           : { nhan: t('Đóng'), onClick: onClose },
         dongTren: ghi && em && !em.xacNhan ? (
-          <p className="m-0 px-4 pt-2 text-right text-xs text-slate-400">{t('Môn còn trống sẽ ghi “GVBM chưa bàn giao”.')}</p>
+          <p className="m-0 px-4 pt-2 text-right text-xs text-slate-400">{t('Môn còn trống: GVBM vẫn ghi sau xác nhận.')}</p>
         ) : undefined,
         phu: gopTiep ? <><NutDongPanel busy={busy} /><button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => void xacNhan()} disabled={busy || (canNx && !nhap.trim())} title={canNx && !nhap.trim() ? t('Viết nhận xét chung trước khi xác nhận') : undefined}>{dich(CHU_CHUYEN_LOP.banGiao)}</button></> : undefined,
         chinh: gopTiep && onTiep ? (
@@ -219,7 +217,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
         ) : undefined,
         conThieu: daBam && thieu && em && (ghi || suaPhieu) ? [{ nhan: t('Nhận xét chung'), oId: 'o-nhan-xet' }] : undefined,
       }}>
-      {dto.ds.length === 0 && <p className="mt-3 text-sm text-slate-400">{t('Không có em nào cần bàn giao.')}</p>}
+      {dto.ds.length === 0 && <p className="mt-3 text-sm text-slate-400">{t('Không có HV nào cần bàn giao.')}</p>}
       {em && (
         <div className={`grid gap-4 pt-3 ${chiDoc ? '' : 'md:grid-cols-[236px_minmax(0,1fr)]'}`}>
           {!chiDoc && <DsEmBanGiao nhan={t('Học viên cần bàn giao')} ds={dto.ds.map((e) => ({ ...e, id: e.lenhId }))} chon={em.lenhId} onChon={setChon}
@@ -227,7 +225,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
             nhom={dto.dot.length > 1 ? { khoa: (e) => e.dot, nhan: (k) => { const d = dto.dot.find((x) => x.tuan === k); return d ? <>{tuanLich(d.tuan, homNay)} · {t('{a}/{b} đã xác nhận', { a: d.daXacNhan, b: d.tong })}</> : null; } } : undefined}
             dau={loNx.vua ? <DaiChenLo n={loNx.vua.length} onHoanTac={() => { void loNx.hoanTac(); setDaChenEm(new Set()); }} />
               : choChenNx.length >= 2 ? <button type="button" className="btn btn-sm min-h-[44px] justify-center sm:min-h-0"
-                onClick={() => { void loNx.chenLo(choChenNx); setDaChenEm(new Set(choChenNx.map((c) => c.e.lenhId))); }}>{t('Chèn cho {n} em', { n: choChenNx.length })}</button> : undefined}
+                onClick={() => { void loNx.chenLo(choChenNx); setDaChenEm(new Set(choChenNx.map((c) => c.e.lenhId))); }}>{t('Chèn cho {n} HV', { n: choChenNx.length })}</button> : undefined}
             trangThai={(e) => daChenEm.has(e.lenhId) && !e.xacNhan ? { khoa: 'thieu', nhan: t('Đã chèn') }
               : { khoa: e.phieu.khoa === 'da-xac-nhan' ? 'du' : e.phieu.khoa === 'mon' ? 'thieu' : 'muted', nhan: dich(e.phieu.nhan) }}
             phu={(e) => (
@@ -252,7 +250,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
 
             <section aria-label={t('Thông tin bàn giao của GVBM')}>
               <h4 className="mb-2 mt-0 text-[13px] font-semibold text-slate-500">
-                {t('Bàn giao của GVBM · mỗi môn một câu')}{ghi && !em.xacNhan && em.mon.some((m) => !dto.nguoiXem.monDay?.includes(m.ma) && !m.cungGv) && <span className="ml-2 font-normal normal-case tracking-normal text-slate-500">{t('GVCN điền thay được')}</span>}
+                {t('Bàn giao của GVBM · mỗi môn một câu')}{ghi && !em.xacNhan && em.mon.some((m) => !dto.nguoiXem.monDay?.includes(m.ma) && !m.cungGv) && <span className="ml-2 font-normal normal-case tracking-normal text-slate-500">{t('GVCN viết được')}</span>}
               </h4>
               <ul className="m-0 list-none space-y-1.5 p-0">
                 {em.mon.map((m) => (
@@ -262,7 +260,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
                       {m.cungGv && !m.noiDung ? (
                         <span className="text-slate-400">{t('Cùng GV · không cần bàn giao')}</span>
                       ) : m.noiDung ? (
-                        <span className="text-slate-200"><ChuDich chu={m.noiDung} nguon={m.id ? { bang: 'ban_giao_mon', id: m.id, cot: 'noi_dung' } : null} /> <span className="text-slate-500">— {m.nguoiGhi}, {ngay(m.ghiLuc, homNay)}{m.dienThay ? ` ${t('(điền thay)')}` : ''}{m.lamLai ? '' : ' ✓'}</span>
+                        <span className="text-slate-200"><ChuDich chu={m.noiDung} nguon={m.id ? { bang: 'ban_giao_mon', id: m.id, cot: 'noi_dung' } : null} /> <span className="text-slate-500">— {m.nguoiGhi}, {ngay(m.ghiLuc, homNay)}{em.xacNhan && m.ghiLuc && m.ghiLuc > em.xacNhan.luc ? ` · ${t('bổ sung')}` : ''}{m.lamLai ? '' : ' ✓'}</span>
                           {m.lamLai && <> <Nhan tone="soon">{t('Cần làm lại')}</Nhan></>}</span>
                       ) : em.xacNhan ? (
                         <span className="text-slate-500">{t('GVBM chưa bàn giao')}</span>
@@ -270,17 +268,17 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="text-slate-400">{t('Chưa có')}{m.gvbm.length ? ` · ${m.gvbm.join(', ')}` : ''}, <Han loai="viec-van-hanh" han={em.hanGvbm} /></span>
                           {/* #8 (G4-07): môn của chính người xem (GVCN dạy luôn L, R) → "Viết", không "Điền thay". */}
-                          {ghi && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" aria-label={`${chuGhi(m.ma)} ${m.ngan} · ${em.ten}`} onClick={() => setDienThay({ lenhId: em.lenhId, mon: m.ma, chu: '' })}>{chuGhi(m.ma)}</button>}
+                          {ghi && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" aria-label={`${t('Viết')} ${m.ngan} · ${em.ten}`} onClick={() => setDienThay({ lenhId: em.lenhId, mon: m.ma, chu: '' })}>{t('Viết')}</button>}
                         </span>
                       )}
                       {suaPhieu && (dto.nguoiXem.monGhi.includes(m.ma) || dto.nguoiXem.ql) && !(dienThay?.lenhId === em.lenhId && dienThay.mon === m.ma) && (
                         <button type="button" className="link ml-2 border-0 bg-transparent p-0 text-xs" onClick={() => setDienThay({ lenhId: em.lenhId, mon: m.ma, chu: m.noiDung ?? '' })}>
-                          {m.noiDung ? t('Sửa') : chuGhi(m.ma)}
+                          {m.noiDung ? t('Sửa') : t('Viết')}
                         </button>
                       )}
                       {dienThay && dienThay.lenhId === em.lenhId && dienThay.mon === m.ma && (
                         <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <input className="field min-w-[14rem] flex-1" autoFocus maxLength={500} aria-label={t('{viec} môn {mon}', { viec: m.noiDung ? t('Sửa') : chuGhi(m.ma), mon: m.ngan })} value={dienThay.chu}
+                          <input className="field min-w-[14rem] flex-1" autoFocus maxLength={500} aria-label={t('{viec} môn {mon}', { viec: m.noiDung ? t('Sửa') : t('Viết'), mon: m.ngan })} value={dienThay.chu}
                             placeholder={t('Viết một câu…')} onChange={(e) => setDienThay({ ...dienThay, chu: e.target.value })}
                             onKeyDown={(e) => { if (e.key === 'Enter') void luuDienThay(); if (e.key === 'Escape') { e.stopPropagation(); setDienThay(null); } }} />
                           <button type="button" className="btn btn-sm btn-primary" disabled={!dienThay.chu.trim()} onClick={luuDienThay}>{t('Lưu')}</button>
@@ -305,7 +303,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
               <div className={`viet-ghi${ghi && !em.xacNhan && chuCuaPhan(emDaGhi(em), 'chung').length ? '' : ' mot'}`}>
                 <div className="o-chu">
                   <textarea id="o-nhan-xet" className="field w-full" rows={3} readOnly={docThoi || (!!em.xacNhan && !suaPhieu)} aria-invalid={daBam && thieu && (ghi || suaPhieu)}
-                    value={nhap} placeholder={docThoi ? undefined : t('Ví dụ: Em chăm, ngại nói trước lớp. Mẹ theo sát, liên hệ qua Zalo.')}
+                    value={nhap} placeholder={docThoi ? undefined : t('Ví dụ: HV chăm, ngại nói trước lớp. Mẹ theo sát, liên hệ qua Zalo.')}
                     onChange={(e) => { setNhanXet((m) => ({ ...m, [em.lenhId]: e.target.value })); oCua(em).go(e.target.value); }} onBlur={luuNhapNx} />
                   {ghi && !em.xacNhan && <DuoiOChu tai={daGhi.loading} loi={!!daGhi.error} onThuLai={daGhi.reload} chen={chenMot.gan} onHoanTac={chenMot.hoanTac} />}
                 </div>
@@ -325,14 +323,14 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
             )}
             {em.xacNhan && (
               <p className="m-0 text-xs text-slate-400">
-                {t('Xác nhận bởi {ai}', { ai: em.xacNhan.boi ?? t('GVCN') })}{em.xacNhan.thay ? ` ${t('(Head xác nhận thay)')}` : ''} · {ngay(em.xacNhan.luc, homNay)}
+                {t('Xác nhận bởi {ai}', { ai: em.xacNhan.boi ?? t('GVCN') })} · {ngay(em.xacNhan.luc, homNay)}
               </p>
             )}
-            {!ghi && !em.xacNhan && dto.nguoiXem.xemTuNguon && <p className="m-0 text-xs text-slate-400">{chenHan(t('GVCN lớp cũ xác nhận · hạn {han:ban_giao_chuyen_lop} · Head xác nhận thay được'))}</p>}
+            {!ghi && !em.xacNhan && dto.nguoiXem.xemTuNguon && <p className="m-0 text-xs text-slate-400">{chenHan(t('GVCN lớp cũ xác nhận · hạn {han:ban_giao_chuyen_lop} · Head xác nhận được'))}</p>}
           </div>
         </div>
       )}
-      {!chiDoc && dsXn === 0 && dto.ds.length > 0 && <p className="mt-4 text-xs text-slate-400">{t('Đã xác nhận đủ {n} em.', { n: dto.tong })}</p>}
+      {!chiDoc && dsXn === 0 && dto.ds.length > 0 && <p className="mt-4 text-xs text-slate-400">{t('Đã xác nhận đủ {n} HV.', { n: dto.tong })}</p>}
     </KhungPanel>
   );
 }
@@ -495,7 +493,7 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
     <KhungPanel hd="ban-giao" quayLai={quayLai} rong={hai ? 'vua' : 'rong'} loai={t('Việc · Bàn giao')} onDong={dong}
       quyChe={conThieu.length ? quyCheBanGiao(false, han, homNay) : null}
       tieuDe={hai ? t('Bàn giao môn {mon} · {lop}', { mon: mDs.map((x) => x.ngan).join(' · '), lop: dto.lop.code }) : t('Bàn giao môn {mon} ({ten})', { mon: mDs[0].ngan, ten: mDs[0].ten })}
-      ngCanh={<span className="tabular-nums">{!hai && <>{dto.lop.code} · </>}{t('{n} em', { n: dto.tong })}{han && <> · <Han loai="viec-van-hanh" han={han} /></>} · {hai ? t('mỗi em một câu mỗi task') : t('mỗi em một câu')}</span>}
+      ngCanh={<span className="tabular-nums">{!hai && <>{dto.lop.code} · </>}{t('{n} HV', { n: dto.tong })}{han && <> · <Han loai="viec-van-hanh" han={han} /></>} · {hai ? t('mỗi HV một câu mỗi task') : t('mỗi HV một câu')}</span>}
       chan={{
         daSua,
         huy: { nhan: t('Đóng'), onClick: dongSauKhiLuu(hang, dongHan, baoChuaLuu, true) },
@@ -503,12 +501,12 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
         chinh: onTiep ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={dongSauKhiLuu(hang, () => { onDone(); onTiep(); }, baoChuaLuu, true)}>{t('Việc tiếp ›')}</button> : undefined,
         trai: (
           <span className="flex flex-wrap items-center gap-x-3 text-[13px] text-slate-400">
-            <span className="tabular-nums">{hai ? null : t('{a}/{b} em đã có', { a: dem[0].da, b: dem[0].can })}</span>
+            <span className="tabular-nums">{hai ? null : t('{a}/{b} HV đã có', { a: dem[0].da, b: dem[0].can })}</span>
             {conThieu.length > 0 && (
               <button type="button" className="min-h-[44px] border-0 bg-transparent p-0 text-[13px] font-semibold text-soon hover:underline sm:min-h-0" onClick={denThieu}
-                title={t('Tới em còn thiếu')}>
-                {hai ? t('Còn {ds} ↑', { ds: conThieu.map((x) => t('{mon}: {n} em', { mon: ngan(x.m), n: x.can - x.da })).join(' · ') })
-                  : t('Còn {n} em ↑', { n: conThieu[0].can - conThieu[0].da })}
+                title={t('Tới HV còn thiếu')}>
+                {hai ? t('Còn {ds} ↑', { ds: conThieu.map((x) => t('{mon}: {n} HV', { mon: ngan(x.m), n: x.can - x.da })).join(' · ') })
+                  : t('Còn {n} HV ↑', { n: conThieu[0].can - conThieu[0].da })}
               </button>
             )}
           </span>
@@ -519,8 +517,8 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
         <div className="mt-3 grid gap-2">
           {!lo.vua && (
             <div className="flex items-center gap-2.5 text-[13px] text-slate-400">
-              {!hai && <span className="tabular-nums">{t('{a}/{b} em đã có', { a: dem[0].da, b: dem[0].can })}</span>}
-              <button type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-0" onClick={() => void lo.chenLo(choChen)}>{t('Chèn cho {n} em', { n: choChen.length })}</button>
+              {!hai && <span className="tabular-nums">{t('{a}/{b} HV đã có', { a: dem[0].da, b: dem[0].can })}</span>}
+              <button type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-0" onClick={() => void lo.chenLo(choChen)}>{t('Chèn cho {n} HV', { n: choChen.length })}</button>
             </div>
           )}
           {lo.vua && <DaiChenLo n={new Set(lo.vua.map((c) => c.e.lenhId)).size} onHoanTac={() => void hoanTacLo()} />}
@@ -530,7 +528,7 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
         <div role="row" className={`hidden gap-3.5 px-3.5 py-2 text-[12px] font-semibold text-slate-500 sm:grid ${cot}`}>
           <span role="columnheader">{t('Học viên')}</span><span role="columnheader">{t('Kết quả')}</span>
           {hai ? dem.map((x, i) => (
-            <span key={x.m} role="columnheader">{mDs[i].ngan} · {mDs[i].ten} <span className="font-normal tabular-nums">· {t('{a}/{b} em đã có', { a: x.da, b: x.can })}</span></span>
+            <span key={x.m} role="columnheader">{mDs[i].ngan} · {mDs[i].ten} <span className="font-normal tabular-nums">· {t('{a}/{b} HV đã có', { a: x.da, b: x.can })}</span></span>
           )) : <span role="columnheader">{t('Thông tin bàn giao')}</span>}
         </div>
         {dto.ds.map((e) => {

@@ -37,7 +37,7 @@ export async function runPrUiTongQuanTests(t: any) {
   });
 
   /* NHẸ HƠN PR-3: mọi số Giáo viên / Lớp cần chú ý lọc từ `dong` Công việc "Tất cả" (CHÍNH `myWork` của `/my-work?nguoi=tat-ca`) — số ô = số dòng panel = số Công việc. */
-  check('NHẸ HƠN PR-3 · GV quá hạn = Công việc "Của GV" quá hạn (demDongViec); Σ theo GV / loại = tổng; ô ma trận = việc trong panel; SOS 2–3 lớp = id em', () => {
+  check('NHẸ HƠN PR-3 · GV quá hạn = Công việc "Của GV" quá hạn (demDongViec); Σ theo GV / loại = tổng; ô ma trận = việc trong panel; SOS 2–3 lớp = id HV', () => {
     const homNay = demoToday();
     for (const p of [P.mbManager, P.admin]) {
       const r: any = myWork(p, { nguoi: 'tat-ca', tachCuaToi: true });
@@ -84,15 +84,15 @@ export async function runPrUiTongQuanTests(t: any) {
     assert(ma(() => v5.oTongQuanTvv(tvv, 'khac')) === 400, 'o lạ phải 400');
   });
 
-  check('GD-8a · /tong-quan/tvv/em: em = đúng em của TVV (cùng tập chip HV của tôi), chỉ số = /tong-quan/tvv, trường theo trạng thái; TVV khác / GV 403, QL theo phạm vi', () => {
+  check('GD-8a · /tong-quan/tvv/em: HV = đúng HV của TVV (cùng tập chip HV của tôi), chỉ số = /tong-quan/tvv, trường theo trạng thái; TVV khác / GV 403, QL theo phạm vi', () => {
     const ids = (conn.prepare(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND ur.status = 'active' ORDER BY ur.user_id`).all() as any[]).map((r) => r.id);
     const tvv = loadPrincipal(ids[0]);
     const r = hv.emCuaTvv(tvv);
     const tap = (xs: number[]) => JSON.stringify([...new Set(xs)].sort((a, b) => a - b));
     const goc = (conn.prepare('SELECT id FROM students WHERE consultant_user_id = ? AND archived_at IS NULL').all(tvv.userId) as any[]).map((x) => x.id);
-    assert(r.tvv === tvv.userId && r.em.length > 0 && tap(r.em.map((x: any) => x.id)) === tap(goc), `em ${tap(r.em.map((x: any) => x.id))} ≠ ${tap(goc)}`);
+    assert(r.tvv === tvv.userId && r.em.length > 0 && tap(r.em.map((x: any) => x.id)) === tap(goc), `HV ${tap(r.em.map((x: any) => x.id))} ≠ ${tap(goc)}`);
     const chip = hv.chipHocVien(tvv);
-    assert(tap(r.em.filter((x: any) => x.status !== 'finished').map((x: any) => x.id)) === tap(chip.tatCa), 'em chưa kết thúc ≠ chip Tất cả');
+    assert(tap(r.em.filter((x: any) => x.status !== 'finished').map((x: any) => x.id)) === tap(chip.tatCa), 'HV chưa kết thúc ≠ chip Tất cả');
     assert(tap(r.em.filter((x: any) => x.choKq).map((x: any) => x.id)) === tap(chip.ids['da-thi']), 'choKq ≠ chip Đã thi · chờ KQ');
     assert(tap(r.em.filter((x: any) => x.choBuocTiep).map((x: any) => x.id)) === tap(chip.ids['cho-buoc-tiep']), 'choBuocTiep ≠ chip Chờ bước tiếp');
     assert(tap(r.em.filter((x: any) => x.sos).map((x: any) => x.id)) === tap([...chip.lyDo].filter(([, l]: any) => l.sos).map(([id]: any) => id)), 'SOS ≠ lý do chip');
@@ -104,16 +104,16 @@ export async function runPrUiTongQuanTests(t: any) {
       assert(x.status === 'active' || !x.sos, `${x.ten}: không đang học mà có SOS`);
       assert(!x.thi || Object.keys(x.thi).length === 1, `${x.ten}: lịch thi phải đúng một khoá`);
     }
-    assert(r.em.some((x: any) => x.lop.length && x.lop.every((l: any) => l.id && l.ma)), 'em phải có lớp (id + mã)');
+    assert(r.em.some((x: any) => x.lop.length && x.lop.every((l: any) => l.id && l.ma)), 'HV phải có lớp (id + mã)');
     /* Quyền: TVV xem em TVV khác → 403; GV → 403; QL không `tvv` → 400; QL có `tvv` → em trong phạm vi, không chỉ số. */
     const khac = ids[1] ?? P.mbManager.userId;
-    assert(ma(() => hv.emCuaTvv(tvv, { tvv: khac })) === 403, 'TVV đọc được em của TVV khác');
-    if (ids[1]) assert(ma(() => hv.emCuaTvv(loadPrincipal(ids[1]), { tvv: tvv.userId })) === 403, 'TVV thứ hai đọc được em TVV đầu');
-    assert(ma(() => hv.emCuaTvv(P.coreTeacher, { tvv: tvv.userId })) === 403 && ma(() => hv.emCuaTvv(P.coreTeacher)) === 400, 'GV đọc được em TVV');
+    assert(ma(() => hv.emCuaTvv(tvv, { tvv: khac })) === 403, 'TVV đọc được HV của TVV khác');
+    if (ids[1]) assert(ma(() => hv.emCuaTvv(loadPrincipal(ids[1]), { tvv: tvv.userId })) === 403, 'TVV thứ hai đọc được HV TVV đầu');
+    assert(ma(() => hv.emCuaTvv(P.coreTeacher, { tvv: tvv.userId })) === 403 && ma(() => hv.emCuaTvv(P.coreTeacher)) === 400, 'GV đọc được HV TVV');
     assert(ma(() => hv.emCuaTvv(P.mbManager)) === 400, 'QL thiếu tvv phải 400');
     for (const q of [P.mbManager, P.admin]) {
       const x = hv.emCuaTvv(q, { tvv: tvv.userId });
-      assert(!x.chiSo && x.em.every((e: any) => goc.includes(e.id) && can(q, d.PERMISSIONS.STUDENT_VIEW, { studentId: e.id })), 'QL / QT: em ngoài TVV / ngoài phạm vi hoặc kèm chỉ số');
+      assert(!x.chiSo && x.em.every((e: any) => goc.includes(e.id) && can(q, d.PERMISSIONS.STUDENT_VIEW, { studentId: e.id })), 'QL / QT: HV ngoài TVV / ngoài phạm vi hoặc kèm chỉ số');
     }
   });
 }

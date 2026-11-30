@@ -1,4 +1,5 @@
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
+import { chotNguoiLuatMeeting } from '../worklist/giaoViec.ts';
 import { capNhatConOChoTatCa } from '../fasttrack/conOCho.ts';
 import { GHI_NGAM_NGUOI_CHAM } from '../fasttrack/attempts.ts';
 import { buildBpxlDemo, buildOv2aDemo } from './ov2aSeed.ts';
@@ -345,6 +346,8 @@ function runSeedTho() {
     /* R1-PHAN-CAP-TEST: dữ liệu nghiệm thu Lịch Test (lớp 60 HV + 6 lớp W3 SEP) — CHỈ khi `SEED_LON=1`; tắt thì seed y nguyên. Cuối cùng để id cũ không đổi. */
     if (process.env.SEED_LON === '1') buildLonDemo(conn, adminId);
     buildBpxlDemo(conn);   // BPXL-1 (N57): tài khoản Chuyên viên Xếp lịch — sau mọi bộ demo để id cũ không đổi
+    /* N91: phần Meeting sinh ngay khi lên SOS (trước khi có tài khoản BPXL / CX demo) → chốt người theo luật một lần (cùng hàm với migrate VAI-0). */
+    chotNguoiLuatMeeting();
     theoDoiVaiBaoPh();   // TD-HEAD-CX: TVV / vai demo ghi thẳng SQL sau khi sinh việc Báo PH → đồng bộ Head / CX theo dõi một lần (cùng hàm với migrate)
     capNhatConOChoTatCa();   // TD7b: dữ liệu mẫu ghi thẳng SQL — tính cờ "còn ô chờ điểm" một lần cho mọi lượt
     conn.prepare('UPDATE demo_config SET value = ?, updated_at = ? WHERE key = ?').run(nowIso(), nowIso(), MOC_LICH_SU);   // OV-15g: bộ demo dựng thẳng SQL không có lịch sử — mốc SAU mọi dữ liệu mẫu
@@ -588,9 +591,9 @@ function seedMeeting(conn: any, ctx: {
     unit: unitOf('CP'), branch: 'CP', assignee: 'MGR_CP', due: '2026-09-18',
     progress: 'doing', type: 'in_period', periodId: currentPeriodId, group: 'student_parent',
     updates: [
-      { progress: 'not_started', note: 'Đã lọc được 18 em đủ điều kiện đăng ký.', on: '2026-08-31' },
-      { progress: 'doing', note: 'Gọi được 9/18 phụ huynh, 2 em xin lùi sang tháng 12.', on: '2026-09-07' },
-      { progress: 'doing', note: 'Gọi thêm 3 em. Còn 6 em chưa liên lạc được.', on: '2026-09-11' },
+      { progress: 'not_started', note: 'Đã lọc được 18 HV đủ điều kiện đăng ký.', on: '2026-08-31' },
+      { progress: 'doing', note: 'Gọi được 9/18 phụ huynh, 2 HV xin lùi sang tháng 12.', on: '2026-09-07' },
+      { progress: 'doing', note: 'Gọi thêm 3 HV. Còn 6 HV chưa liên lạc được.', on: '2026-09-11' },
     ],
   });
   conn.prepare(
@@ -640,10 +643,10 @@ function seedMeeting(conn: any, ctx: {
     title: 'Mở lớp Speaking club tối thứ Sáu', unit: unitOf('BC'), branch: 'BC',
     assignee: 'MGR_BC', due: '2026-09-30', progress: 'stopped', type: 'long_term',
     periodId: prevId, group: 'student_parent',
-    stopReason: 'Chỉ 4 em đăng ký, không đủ mở lớp. Gộp vào buổi tutor cuối tuần.',
+    stopReason: 'Chỉ 4 HV đăng ký, không đủ mở lớp. Gộp vào buổi tutor cuối tuần.',
     updates: [
       { progress: 'doing', note: 'Đã khảo sát ba lớp Fast Track.', on: '2026-08-24' },
-      { progress: 'stopped', note: 'Chỉ 4 em đăng ký, không đủ mở lớp.', on: '2026-09-04' },
+      { progress: 'stopped', note: 'Chỉ 4 HV đăng ký, không đủ mở lớp.', on: '2026-09-04' },
     ],
   });
 
@@ -689,7 +692,7 @@ function seedMeeting(conn: any, ctx: {
     )
     .all() as any[]).map((r) => r.id);
   const tutorSchedule = addTask({
-    title: 'Xếp lịch tutor tháng 10 cho các em đang cần hỗ trợ',
+    title: 'Xếp lịch tutor tháng 10 cho các HV đang cần hỗ trợ',
     unit: unitOf('CP'), branch: 'CP', assignee: 'MGR_CP', due: '2026-09-25',
     progress: 'doing', type: 'in_period', periodId: currentPeriodId, group: 'student_parent',
     note: 'Căn cứ là các Case đang dùng PA Tutor — xem danh sách liên kết bên dưới.',

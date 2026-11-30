@@ -71,7 +71,7 @@ export async function runPrLpb1Tests(t: any) {
   const gan = (l: number, u: number, skill: string | null, core: boolean) => conn.prepare(
     `INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,?, '2026-01-01', 'active', ?)`,
   ).run(u, l, skill, core ? 1 : 0, new Date().toISOString());
-  /* Em FT tới tháng thi mà chưa có ngày → việc "Chốt ngày thi" (+ thiếu ngày sinh → "Bổ sung hồ sơ thiếu") của TVV. */
+  /* Em FT của TVV (thiếu ngày sinh → việc "Bổ sung hồ sơ thiếu"; N108 bỏ việc "Chốt ngày thi"). */
   const emFt = (lop: number, o: { dob?: string | null } = {}) => {
     seq += 1;
     const now = new Date().toISOString();
@@ -85,6 +85,8 @@ export async function runPrLpb1Tests(t: any) {
   };
   const viec = (p: any, o: any = {}) => myWork(p, { ...o }).items as any[];
   const coViec = (p: any, key: string, o: any = {}) => viec(p, o).find((i) => i.key === key);
+  /* N108: dòng gộp "Bổ sung hồ sơ thiếu" của người giữ có em này. */
+  const coEm = (p: any, sid: number) => viec(p).find((i) => i.group === 'bo_sung_ho_so' && i.emIds?.includes(sid));
 
   check('LPB1-1 · migrate prLpb1 chạy lặp không đổi; DB trước LPB-1 → migrate → cột + chỉ mục như schema.sql', () => {
     const lan: string[] = [];
@@ -103,69 +105,46 @@ export async function runPrLpb1Tests(t: any) {
     assert(cm(cu) === cm(moi), `chỉ mục: ${cm(cu)} ≠ ${cm(moi)}`);
   });
 
-  await checkAsync('LPB1-2 · HTTP Chốt ngày thi: TVV giao cho GV → việc rời dòng TVV, vào dòng GV ("{tên} giao"); GV chốt được (200); người ngoài 403; GV giao tiếp → GV (người giao cũ, chỉ theo dõi) 403, TVV đổi người 403', () => thuHttp(async ({ vao, goi }) => {
+  await checkAsync('LPB1-2 · HTTP giao việc khung (Bổ sung hồ sơ — N108 bỏ Chốt ngày thi): TVV giao cho GV → việc rời dòng TVV, vào dòng GV ("{tên} giao"); TVV tự theo dõi; A → G → H: A chỉ theo dõi (đổi người / hạn 403); việc hết → quét ngày đóng, người theo dõi thấy "vừa xong"', () => thuHttp(async ({ vao, goi }) => {
     const lop = lopMoi('FT', true);
     const [G, H] = gvRanh(lop, 2);
     assert(TVV && G && H, 'seed: cần TVV + 2 GV ở MB');
-    const { cy } = emFt(lop);
-    const { cy: cyKhac } = emFt(lop);
+    const { sid } = emFt(lop, { dob: null });
     const pT = loadPrincipal(TVV), pG = loadPrincipal(G);
-    assert(coViec(pT, `chot-ngay-thi:${cy}`)?.mine, 'tiền đề: TVV giữ việc Chốt ngày thi');
-    const [ckT, ckG, ckH] = [await vao(TVV), await vao(G), await vao(H)];
-    const ngay = addDays(TODAY, 10);
-    assert((await goi(ckG, 'PUT', `/hoc-vien-lop/lich-thi/${cy}`, { ketLuan: 'chot-ngay', ngay })).status === 403, 'GV chưa được giao mà chốt được ngày thi');
-    const r = await goi(ckT, 'POST', `/giao-viec/chot_ngay_thi/${cy}/phu-trach`, { userId: G, phuTrachCu: null });
+    assert(coEm(pT, sid)?.mine, 'tiền đề: TVV giữ việc Bổ sung hồ sơ');
+    const [ckT, ckG] = [await vao(TVV), await vao(G)];
+    const r = await goi(ckT, 'POST', `/giao-viec/bo_sung_ho_so/${sid}/phu-trach`, { userId: G, phuTrachCu: null });
     assert(r.status === 200 && r.json?.phuTrach?.[0]?.id === G && r.json?.duocGiao, `giao: ${r.status} ${JSON.stringify(r.json).slice(0, 200)}`);
-    assert(!coViec(pT, `chot-ngay-thi:${cy}`), 'việc đã giao còn ở dòng TVV');
-    const it = coViec(pG, `chot-ngay-thi:${cy}`);
-    assert(it?.mine && it.giaoBoi && it.khungViec?.loai === 'chot_ngay_thi' && it.khungViec.id === cy, `dòng GV: ${JSON.stringify(it)}`);
-    assert(get(`SELECT 1 FROM viec_theo_doi WHERE loai = 'chot_ngay_thi' AND ref_id = ? AND user_id = ?`, cy, TVV), 'TVV (người giữ cũ) không tự theo dõi');
-    assert((await goi(ckH, 'PUT', `/hoc-vien-lop/lich-thi/${cy}`, { ketLuan: 'chot-ngay', ngay })).status === 403, 'người ngoài chốt được ngày thi');
+    assert(!coEm(pT, sid), 'việc đã giao còn ở dòng TVV');
+    const it = coEm(pG, sid);
+    assert(it?.mine && it.giaoBoi, `dòng GV: ${JSON.stringify(it)?.slice(0, 200)}`);
+    assert(get(`SELECT 1 FROM viec_theo_doi WHERE loai = 'bo_sung_ho_so' AND ref_id = ? AND user_id = ?`, sid, TVV), 'TVV (người giữ cũ) không tự theo dõi');
     /* N73 ④: người đã giao (người đổi gần nhất) đổi được người / hạn. */
-    assert((await goi(ckT, 'GET', `/giao-viec/chot_ngay_thi/${cy}`)).json?.coTheDoiNguoi === true, 'người đã giao không đổi được người');
-    /* GV giao tiếp cho H: H làm được, G (người giao cũ — đã chuyển đi) không ghi được việc. */
-    const r2 = await goi(ckG, 'POST', `/giao-viec/chot_ngay_thi/${cy}/phu-trach`, { userId: H, phuTrachCu: G });
+    assert((await goi(ckT, 'GET', `/giao-viec/bo_sung_ho_so/${sid}`)).json?.coTheDoiNguoi === true, 'người đã giao không đổi được người');
+    const r2 = await goi(ckG, 'POST', `/giao-viec/bo_sung_ho_so/${sid}/phu-trach`, { userId: H, phuTrachCu: G });
     assert(r2.status === 200, `G giao tiếp: ${r2.status} ${r2.json?.error}`);
     /* A → G → H: A chỉ còn theo dõi — không đổi người / hạn (N73 ④). */
-    assert((await goi(ckT, 'GET', `/giao-viec/chot_ngay_thi/${cy}`)).json?.coTheDoiNguoi === false, 'người theo dõi thấy nút đổi người');
-    assert((await goi(ckT, 'POST', `/giao-viec/chot_ngay_thi/${cy}/han`, { han: addDays(TODAY, 5), hanCu: null })).status === 403, 'người theo dõi sửa được hạn');
-    assert((await goi(ckT, 'POST', `/giao-viec/chot_ngay_thi/${cy}/phu-trach`, { userId: TVV2 ?? TVV, phuTrachCu: H })).status === 403, 'A → G → H: A (theo dõi) đổi được người');
-    assert((await goi(ckG, 'PUT', `/hoc-vien-lop/lich-thi/${cy}`, { ketLuan: 'chot-ngay', ngay })).status === 403, 'người giao cũ còn ghi được việc');
-    const ok = await goi(ckH, 'PUT', `/hoc-vien-lop/lich-thi/${cy}`, { ketLuan: 'chot-ngay', ngay });
-    assert(ok.status === 200, `người được giao chốt ngày thi: ${ok.status} ${ok.json?.error}`);
-    assert(get('SELECT exam_date FROM learning_cycles WHERE id = ?', cy).exam_date === ngay, 'chưa lưu ngày thi');
-    /* Rà PTA #2280: được giao lộ trình A không ghi được lộ trình B; việc xong là mất quyền NGAY (không chờ quét ngày). */
-    assert((await goi(ckH, 'PUT', `/hoc-vien-lop/lich-thi/${cyKhac}`, { ketLuan: 'chot-ngay', ngay })).status === 403, 'người được giao lộ trình A chốt được lộ trình B');
-    /* P1-A (luật "không khoá cứng"): người được giao ĐÃ LÀM giữ quyền sửa lại / Hoàn tác ngay sau khi lưu. */
-    const lai = await goi(ckH, 'PUT', `/hoc-vien-lop/lich-thi/${cy}`, { ketLuan: 'chot-ngay', ngay: addDays(TODAY, 12) });
-    assert(lai.status === 200, `người đã làm sửa lại ngay sau lưu: ${lai.status} ${lai.json?.error}`);
-    /* Rà #2280 vòng 3: Hoàn tác NGẮN — sau lượt quét ngày (dòng 'xong') người đã làm không còn quyền. */
-    gv.dongKhungHetViec(); xoaNho();
-    assert((await goi(ckH, 'PUT', `/hoc-vien-lop/lich-thi/${cy}`, { ketLuan: 'chot-ngay', ngay: addDays(TODAY, 13) })).status === 403, 'sau lượt quét người đã làm còn sửa được');
-    /* Việc giao cho G nhưng TVV (vai) làm → việc hết, G (chưa làm) mất quyền ngay. */
-    const r3 = await goi(ckT, 'POST', `/giao-viec/chot_ngay_thi/${cyKhac}/phu-trach`, { userId: G, phuTrachCu: null });
-    assert(r3.status === 200, `giao lộ trình B: ${r3.status}`);
-    assert((await goi(ckT, 'PUT', `/hoc-vien-lop/lich-thi/${cyKhac}`, { ketLuan: 'chot-ngay', ngay })).status === 200, 'TVV chốt thay');
-    assert((await goi(ckG, 'PUT', `/hoc-vien-lop/lich-thi/${cyKhac}`, { ketLuan: 'chot-ngay', ngay: addDays(TODAY, 12) })).status === 403, 'việc hết do người khác làm mà người được giao còn sửa được');
-    /* Chỉ đúng việc đó: H không sửa được Target / ghi chú lộ trình. */
-    assert((await goi(ckH, 'PATCH', `/cycles/${cy}`, { note: 'x' })).status === 403, 'người được giao sửa được ghi chú lộ trình');
-    /* Việc hết → quét ngày đóng dòng khung; người theo dõi thấy "vừa xong". */
+    assert((await goi(ckT, 'GET', `/giao-viec/bo_sung_ho_so/${sid}`)).json?.coTheDoiNguoi === false, 'người theo dõi thấy nút đổi người');
+    assert((await goi(ckT, 'POST', `/giao-viec/bo_sung_ho_so/${sid}/han`, { han: addDays(TODAY, 5), hanCu: null })).status === 403, 'người theo dõi sửa được hạn');
+    assert((await goi(ckT, 'POST', `/giao-viec/bo_sung_ho_so/${sid}/phu-trach`, { userId: TVV2 ?? TVV, phuTrachCu: H })).status === 403, 'A → G → H: A (theo dõi) đổi được người');
+    /* Việc hết (người khác bổ sung) → quét ngày đóng dòng khung; người theo dõi thấy "vừa xong". */
+    conn.prepare('UPDATE students SET dob = ? WHERE id = ?').run('2011-01-01', sid); xoaNho();
     gv.dongKhungHetViec();
-    assert(get('SELECT trang_thai FROM viec_chot_ngay_thi WHERE id = ?', cy).trang_thai === 'xong', 'quét ngày không đóng việc hết');
+    assert(get('SELECT trang_thai FROM viec_bo_sung_ho_so WHERE id = ?', sid).trang_thai === 'xong', 'quét ngày không đóng việc hết');
     const td = (await goi(ckG, 'GET', '/my-work/theo-doi')).json;
-    assert(td?.nhom?.some((n: any) => n.loai === 'chot_ngay_thi' && n.vuaXong.some((x: any) => x.refId === cy)), `Đang theo dõi: ${JSON.stringify(td).slice(0, 300)}`);
+    assert(td?.nhom?.some((n: any) => n.loai === 'bo_sung_ho_so' && n.vuaXong.some((x: any) => x.refId === sid)), `Đang theo dõi: ${JSON.stringify(td).slice(0, 300)}`);
   }));
 
-  await checkAsync('LPB1-3 · HTTP Bổ sung hồ sơ thiếu: em đã giao rời nhóm TVV; người được giao sửa ĐÚNG trường còn thiếu (Ngày sinh 200; SĐT / tên / Ngày sinh khi đã có 403); người ngoài 403', () => thuHttp(async ({ vao, goi }) => {
+  await checkAsync('LPB1-3 · HTTP Bổ sung hồ sơ thiếu: HV đã giao rời nhóm TVV; người được giao sửa ĐÚNG trường còn thiếu (Ngày sinh 200; SĐT / tên / Ngày sinh khi đã có 403); người ngoài 403', () => thuHttp(async ({ vao, goi }) => {
     const lop = lopMoi('FT', true);
     const [G, H] = gvRanh(lop, 2);
     const { sid } = emFt(lop, { dob: null });
     const pT = loadPrincipal(TVV), pG = loadPrincipal(G);
     const nhom = (p: any) => viec(p).find((i) => i.group === 'bo_sung_ho_so' && i.emIds?.includes(sid));
-    assert(nhom(pT)?.mine, 'tiền đề: em ở nhóm Bổ sung hồ sơ của TVV');
+    assert(nhom(pT)?.mine, 'tiền đề: HV ở nhóm Bổ sung hồ sơ của TVV');
     const [ckT, ckG, ckH] = [await vao(TVV), await vao(G), await vao(H)];
     assert((await goi(ckT, 'POST', `/giao-viec/bo_sung_ho_so/${sid}/phu-trach`, { userId: G, phuTrachCu: null })).status === 200, 'TVV giao');
-    assert(!nhom(pT), 'em đã giao còn trong nhóm TVV');
+    assert(!nhom(pT), 'HV đã giao còn trong nhóm TVV');
     assert(nhom(pG)?.mine && nhom(pG).emIds.length === 1, `nhóm của người được giao: ${JSON.stringify(nhom(pG))}`);
     assert((await goi(ckH, 'PATCH', `/students/${sid}`, { dob: '2011-02-03' })).status === 403, 'người ngoài bổ sung được hồ sơ');
     assert((await goi(ckG, 'PATCH', `/students/${sid}`, { phone: '0900000000' })).status === 403, 'người được giao sửa được SĐT (không phải trường thiếu)');
@@ -177,13 +156,13 @@ export async function runPrLpb1Tests(t: any) {
     assert((await goi(ckH, 'PATCH', `/students/${sid}`, { dob: '2011-02-05' })).status === 403, 'người ngoài sửa được ngày sinh');
     /* Rà PTA #2280: em khác (cùng lớp, cũng thiếu) → 403; em lớp thường thiếu Target: không mở Target (Target chỉ thiếu ở FT — cùng hàm thieuHoSoEm). */
     const { sid: sidKhac } = emFt(lop, { dob: null });
-    assert((await goi(ckG, 'PATCH', `/students/${sidKhac}`, { dob: '2011-02-03' })).status === 403, 'được giao em A sửa được em B');
+    assert((await goi(ckG, 'PATCH', `/students/${sidKhac}`, { dob: '2011-02-03' })).status === 403, 'được giao HV A sửa được HV B');
     const thuong = lopMoi('FOU', false);
     const { sid: sidT, cy: cyT } = emFt(thuong, { dob: null });
     conn.prepare('UPDATE learning_cycles SET target_score = NULL, route = NULL WHERE id = ?').run(cyT);
     xoaNho();
-    assert((await goi(ckT, 'POST', `/giao-viec/bo_sung_ho_so/${sidT}/phu-trach`, { userId: G, phuTrachCu: null })).status === 200, 'giao em lớp thường');
-    assert((await goi(ckG, 'PATCH', `/cycles/${cyT}`, { targetScore: 6, lyDo: 'bổ sung' })).status === 403, 'em lớp thường: người được giao đặt được Target');
+    assert((await goi(ckT, 'POST', `/giao-viec/bo_sung_ho_so/${sidT}/phu-trach`, { userId: G, phuTrachCu: null })).status === 200, 'giao HV lớp thường');
+    assert((await goi(ckG, 'PATCH', `/cycles/${cyT}`, { targetScore: 6, lyDo: 'bổ sung' })).status === 403, 'HV lớp thường: người được giao đặt được Target');
     const bpxl = taoNguoi('scheduler'), bpxlTvv = taoNguoi('scheduler', 'consultant');
     const r = await goi(ckT, 'POST', `/giao-viec/bo_sung_ho_so/${sidKhac}/phu-trach`, { userId: bpxl, phuTrachCu: null });
     assert(r.status === 400 && /BPXL/.test(r.json?.error ?? ''), `giao việc TVV cho BPXL: ${r.status} ${r.json?.error}`);
@@ -232,12 +211,12 @@ export async function runPrLpb1Tests(t: any) {
     const pC = loadPrincipal(GVCN), pG = loadPrincipal(G);
     assert(coViec(pC, `ban_giao:${nguon}`)?.mine, 'tiền đề: GVCN có việc Bàn giao');
     const [ckC, ckL, ckG, ckH] = [await vao(GVCN), await vao(GVL), await vao(G), await vao(H)];
-    const nx = { nhanXetChung: 'Em học chăm, cần luyện thêm nghe.' };
-    assert((await goi(ckC, 'POST', `/lenh-chuyen/${lenhTruoc}/xac-nhan`, nx)).status === 200, 'GVCN xác nhận em thứ hai');
-    assert((await goi(ckG, 'POST', `/lenh-chuyen/${lenhId}/xac-nhan`, { nhanXetChung: 'Em học chăm, cần luyện thêm nghe.' })).status === 403, 'GV ngoài xác nhận được');
+    const nx = { nhanXetChung: 'HV học chăm, cần luyện thêm nghe.' };
+    assert((await goi(ckC, 'POST', `/lenh-chuyen/${lenhTruoc}/xac-nhan`, nx)).status === 200, 'GVCN xác nhận HV thứ hai');
+    assert((await goi(ckG, 'POST', `/lenh-chuyen/${lenhId}/xac-nhan`, { nhanXetChung: 'HV học chăm, cần luyện thêm nghe.' })).status === 403, 'GV ngoài xác nhận được');
     assert((await goi(ckC, 'POST', `/giao-viec/ban_giao/${nguon}/phu-trach`, { userId: G, phuTrachCu: null })).status === 200, 'GVCN giao việc Bàn giao');
     assert(!coViec(pC, `ban_giao:${nguon}`) && coViec(pG, `ban_giao:${nguon}`)?.mine, 'việc chưa rời GVCN / chưa vào người được giao');
-    assert((await goi(ckH, 'POST', `/lenh-chuyen/${lenhId}/xac-nhan`, { nhanXetChung: 'Em học chăm, cần luyện thêm nghe.' })).status === 403, 'người ngoài (GVCN lớp đích) xác nhận được');
+    assert((await goi(ckH, 'POST', `/lenh-chuyen/${lenhId}/xac-nhan`, { nhanXetChung: 'HV học chăm, cần luyện thêm nghe.' })).status === 403, 'người ngoài (GVCN lớp đích) xác nhận được');
     /* Rà #2334 P2-6 (LPB-3 [XM-2]): Tuyến của em trong panel Bàn giao — panel đọc `lenhId` từ GET bàn giao rồi gọi đường tuyến SẴN CÓ; GVCN lớp nguồn xem được,
        người ngoài (GV không dạy lớp nào của em) không (404 — đường tuyến không lộ việc có tồn tại). */
     const bg = await goi(ckC, 'GET', `/lenh-chuyen/ban-giao?lop=${nguon}`);
@@ -245,7 +224,7 @@ export async function runPrLpb1Tests(t: any) {
     const tu = await goi(ckC, 'GET', `/tuyen/chuyen_lop/${lenhId}`);
     assert(tu.status === 200 && tu.json?.buoc?.some((b: any) => b.khoa === 'ban_giao'), `GVCN xem tuyến: ${tu.status} ${tu.json?.error}`);
     const [X] = gvRanh(nguon, 6).filter((u) => ![GVCN, GVL, G, H].includes(u));
-    assert((await goi(await vao(X), 'GET', `/tuyen/chuyen_lop/${lenhId}`)).status === 404, 'người ngoài xem được tuyến Chuyển lớp của em');
+    assert((await goi(await vao(X), 'GET', `/tuyen/chuyen_lop/${lenhId}`)).status === 404, 'người ngoài xem được tuyến Chuyển lớp của HV');
     /* Bàn giao môn (Listening): id khung qua `mo`, giao cho H; H ghi đúng môn đó, môn khác 403. */
     assert((await goi(ckH, 'POST', '/giao-viec/ban_giao_mon/mo', { lopId: nguon, mon: 'listening' })).status === 403, 'người ngoài lớp nguồn mở được id khung môn');
     assert((await goi(ckL, 'POST', '/giao-viec/ban_giao_mon/mo', { lopId: nguon, mon: 'khong_co' })).status === 400, 'cặp (lớp, môn) không có việc vẫn mở được');
@@ -256,7 +235,7 @@ export async function runPrLpb1Tests(t: any) {
     assert((await goi(ckH, 'PUT', `/lenh-chuyen/${lenhId}/ban-giao-mon`, { mon: 'reading', noiDung: 'Đọc ổn.' })).status === 403, 'người được giao môn L ghi được môn R');
     const m = await goi(ckH, 'PUT', `/lenh-chuyen/${lenhId}/ban-giao-mon`, { mon: 'listening', noiDung: 'Nghe cần luyện thêm.' });
     assert(m.status === 200, `người được giao ghi môn được giao: ${m.status} ${m.json?.error}`);
-    const ok = await goi(ckG, 'POST', `/lenh-chuyen/${lenhId}/xac-nhan`, { nhanXetChung: 'Em học chăm, cần luyện thêm nghe.' });
+    const ok = await goi(ckG, 'POST', `/lenh-chuyen/${lenhId}/xac-nhan`, { nhanXetChung: 'HV học chăm, cần luyện thêm nghe.' });
     assert(ok.status === 200 && get('SELECT xac_nhan_boi FROM lenh_chuyen_lop WHERE id = ?', lenhId).xac_nhan_boi === G, `người được giao xác nhận: ${ok.status} ${ok.json?.error}`);
     /* P1-B: Việc đã xong — lệnh xác nhận trước khi giao tính cho GVCN, lệnh sau khi giao tính cho người được giao. */
     const xong = (await import('../phanTich/viecDaXong.ts')).viecXongCn({ cns: [MB], khung: 'thuong', tu: addDays(TODAY, -60), cuoi: addDays(TODAY, 60), homNay: addDays(TODAY, 1) }).get(MB) ?? [];
@@ -352,14 +331,15 @@ export async function runPrLpb1Tests(t: any) {
     assert(ok.status === 200, `người được giao ghi nhận xét: ${ok.status} ${ok.json?.error}`);
   }));
 
-  await checkAsync('LPB1-13 · HTTP (rà #2280 vòng 3): ghi người làm theo ĐÚNG việc + trường — chốt ngày thi không mở Target; bổ sung Ngày sinh sửa lại được Ngày sinh, không Email; hết sau lượt quét', () => thuHttp(async ({ vao, goi }) => {
+  await checkAsync('LPB1-13 · HTTP (rà #2280 vòng 3): ghi người làm theo ĐÚNG việc + trường — bổ sung Ngày sinh sửa lại được Ngày sinh, không Email; hết sau lượt quét', () => thuHttp(async ({ vao, goi }) => {
     const lop = lopMoi('FT', true);
     const [H] = gvRanh(lop, 1);
     const { sid, cy } = emFt(lop, { dob: null });
     const [ckT, ckH] = [await vao(TVV), await vao(H)];
-    for (const [l, id] of [['chot_ngay_thi', cy], ['bo_sung_ho_so', sid]] as const) assert((await goi(ckT, 'POST', `/giao-viec/${l}/${id}/phu-trach`, { userId: H, phuTrachCu: null })).status === 200, `giao ${l}`);
-    assert((await goi(ckH, 'PUT', `/hoc-vien-lop/lich-thi/${cy}`, { ketLuan: 'chot-ngay', ngay: addDays(TODAY, 10) })).status === 200, 'chốt ngày thi');
-    assert((await goi(ckH, 'PATCH', `/cycles/${cy}`, { targetScore: 7, lyDo: 'đổi' })).status === 403, 'chốt ngày thi mở được Target');
+    assert((await goi(ckT, 'POST', `/giao-viec/bo_sung_ho_so/${sid}/phu-trach`, { userId: H, phuTrachCu: null })).status === 200, 'giao bo_sung_ho_so');
+    /* N108: không còn việc giao "Chốt ngày thi" — người được giao Bổ sung hồ sơ không chốt được ngày thi, không sửa Target đã có. */
+    assert((await goi(ckH, 'PUT', `/hoc-vien-lop/lich-thi/${cy}`, { ketLuan: 'chot-ngay', ngay: addDays(TODAY, 10) })).status === 403, 'người được giao Bổ sung hồ sơ chốt được ngày thi');
+    assert((await goi(ckH, 'PATCH', `/cycles/${cy}`, { targetScore: 7, lyDo: 'đổi' })).status === 403, 'Bổ sung hồ sơ mở được Target đã có');
     assert((await goi(ckH, 'PATCH', `/students/${sid}`, { dob: '2011-03-03' })).status === 200, 'bổ sung Ngày sinh');
     assert((await goi(ckH, 'PATCH', `/students/${sid}`, { dob: '2011-03-04' })).status === 200, 'sửa lại Ngày sinh vừa bổ sung');
     assert((await goi(ckH, 'PATCH', `/students/${sid}`, { email: 'khac@vd.test' })).status === 403, 'sửa được Email (không phải trường đã bổ sung)');
@@ -367,17 +347,17 @@ export async function runPrLpb1Tests(t: any) {
     assert((await goi(ckH, 'PATCH', `/students/${sid}`, { dob: '2011-03-05' })).status === 403, 'sau lượt quét vẫn sửa được hồ sơ');
   }));
 
-  check('LPB1-6 · Xét lại / Xếp lịch MT: người nhận hợp lệ theo quyền (khungNhanDuoc) — CX / GV / TVV không chốt được; Head / Quản trị được; Xếp lịch MT: GV không', () => {
+  check('LPB1-6 · Chốt lộ trình / Xếp lịch MT: người nhận hợp lệ theo quyền (khungNhanDuoc) — CX / GV / TVV không chốt được; Head / Quản trị được; Xếp lịch MT: GV không', () => {
     const lop = get(`SELECT id FROM classes WHERE branch_id = ? AND status = 'active' ORDER BY id LIMIT 1`, MB).id as number;
     const cx = get(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'cx' AND ur.status = 'active' ORDER BY ur.user_id LIMIT 1`)?.id;
     const [g] = nguoiVai('teacher', 1);
-    for (const l of ['chot_lo_trinh', 'xet_lai']) {
+    for (const l of ['chot_lo_trinh']) {   // N108: bỏ Xét lại lộ trình
       assert(gv.khungNhanDuoc(l, lop, P.mbManager.userId) && gv.khungNhanDuoc(l, lop, P.admin.userId), `${l}: Head / Quản trị không nhận được`);
       assert(!gv.khungNhanDuoc(l, lop, g) && !gv.khungNhanDuoc(l, lop, TVV), `${l}: GV / TVV nhận được`);
       if (cx) assert(!gv.khungNhanDuoc(l, lop, cx), `${l}: CX nhận được (N63 ①)`);
     }
     assert(gv.khungNhanDuoc('xep_lich_mt', lop, P.mbManager.userId) && !gv.khungNhanDuoc('xep_lich_mt', lop, g), 'Xếp lịch MT: Head không / GV có');
-    assert(gv.khungNhanDuoc('chot_ngay_thi', lop, g, MB), 'việc TVV: ai có tài khoản ở chi nhánh cũng nhận được (N58)');
+    assert(gv.khungNhanDuoc('bo_sung_ho_so', lop, g, MB), 'việc TVV: ai có tài khoản ở chi nhánh cũng nhận được (N58)');
     /* Chi nhánh ngoài phạm vi người gọi → [] (cả khi lọc theo quyền). */
     for (const quyen of ['chot', 'xep_lich', 'khong_bpxl'] as const) assert(!tn.timNguoi(P.cpManager, { moiVai: true, chiNhanh: MB, quyen }).length, `${quyen}: Head CP thấy người MB`);
     /* Ô chọn người (`/ref/nguoi?nhom=giao_viec&quyen=…`) chỉ liệt kê người hợp lệ — cùng luật máy chủ kiểm khi lưu. */
@@ -388,50 +368,48 @@ export async function runPrLpb1Tests(t: any) {
     }
   });
 
-  check('LPB1-7 · Lưu trữ: khung việc TVV của em → bo, Hoàn tác trả mo; xoá HV: dòng khung + người theo dõi đi theo', () => thu(() => {
+  check('LPB1-7 · Lưu trữ: khung việc TVV của HV → bo, Hoàn tác trả mo; xoá HV: dòng khung + người theo dõi đi theo', () => thu(() => {
     const lop = lopMoi('FT', true);
     const [G] = gvRanh(lop, 1);
     const { sid, cy } = emFt(lop, { dob: null });
     const pT = loadPrincipal(TVV);
-    gv.doiPhuTrach(pT, 'chot_ngay_thi', cy, { userId: G, phuTrachCu: null });
     gv.doiPhuTrach(pT, 'bo_sung_ho_so', sid, { userId: G, phuTrachCu: null });
     const dl = luu.dongViecLuuTru(null, sid, TODAY, null);
-    assert(dl.khung?.length === 2 && get('SELECT trang_thai t FROM viec_chot_ngay_thi WHERE id = ?', cy).t === 'bo' && get('SELECT trang_thai t FROM viec_bo_sung_ho_so WHERE id = ?', sid).t === 'bo',
-      `Lưu trữ: ${JSON.stringify(dl.khung)}`);
+    assert(dl.khung?.length === 1 && get('SELECT trang_thai t FROM viec_bo_sung_ho_so WHERE id = ?', sid).t === 'bo', `Lưu trữ: ${JSON.stringify(dl.khung)}`);
     luu.moLaiViecLuuTru(null, sid, dl);
-    assert(get('SELECT trang_thai t, phu_trach_id pt FROM viec_chot_ngay_thi WHERE id = ?', cy).t === 'mo', 'Hoàn tác không trả');
-    assert(all(`SELECT 1 FROM viec_theo_doi WHERE loai IN ('chot_ngay_thi', 'bo_sung_ho_so') AND ref_id IN (?, ?)`, cy, sid).length >= 2, 'tiền đề: có người theo dõi');
+    assert(get('SELECT trang_thai t FROM viec_bo_sung_ho_so WHERE id = ?', sid).t === 'mo', 'Hoàn tác không trả');
+    assert(all(`SELECT 1 FROM viec_theo_doi WHERE loai = 'bo_sung_ho_so' AND ref_id = ?`, sid).length >= 1, 'tiền đề: có người theo dõi');
     for (const q of xoaHv.CAU_XOA_HOC_VIEN) if (!q.sql.startsWith('SELECT')) conn.prepare(q.sql).run(sid);
-    assert(!get('SELECT 1 FROM viec_chot_ngay_thi WHERE id = ?', cy) && !get('SELECT 1 FROM viec_bo_sung_ho_so WHERE id = ?', sid), 'xoá HV còn dòng khung');
-    assert(!get(`SELECT 1 FROM viec_theo_doi WHERE (loai = 'chot_ngay_thi' AND ref_id = ?) OR (loai = 'bo_sung_ho_so' AND ref_id = ?)`, cy, sid), 'xoá HV còn người theo dõi việc khung');
+    assert(!get('SELECT 1 FROM viec_bo_sung_ho_so WHERE id = ?', sid) && !all('SELECT 1 FROM viec_chot_ngay_thi WHERE id = ?', cy).length, 'xoá HV còn dòng khung');
+    assert(!get(`SELECT 1 FROM viec_theo_doi WHERE loai = 'bo_sung_ho_so' AND ref_id = ?`, sid), 'xoá HV còn người theo dõi việc khung');
   }));
 
   check('LPB1-8 · Hạn đặt tay thắng; người được giao hết vai ở chi nhánh → việc về TVV (người mặc định)', () => thu(() => {
     const lop = lopMoi('FT', true);
     const [G] = gvRanh(lop, 1);
-    const { cy } = emFt(lop);
+    const { sid } = emFt(lop, { dob: null });
     const pT = loadPrincipal(TVV);
-    const k = gv.suaHan(pT, 'chot_ngay_thi', cy, { han: addDays(TODAY, 3), hanCu: null });
+    const k = gv.suaHan(pT, 'bo_sung_ho_so', sid, { han: addDays(TODAY, 3), hanCu: null });
     assert(k.han === addDays(TODAY, 3) && k.hanChon === addDays(TODAY, 3), JSON.stringify(k).slice(0, 200));
     xoaNho();
-    assert(coViec(pT, `chot-ngay-thi:${cy}`)?.due === addDays(TODAY, 3), 'hạn đặt tay không lên Công việc');
-    gv.doiPhuTrach(pT, 'chot_ngay_thi', cy, { userId: G, phuTrachCu: null });
+    assert(coEm(pT, sid)?.due === addDays(TODAY, 3), 'hạn đặt tay không lên Công việc');
+    gv.doiPhuTrach(pT, 'bo_sung_ho_so', sid, { userId: G, phuTrachCu: null });
     conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ?`).run(G);
     gv.donGiaoHetHieuLuc({ userId: G }, null);
     xoaNho();
-    assert(coViec(pT, `chot-ngay-thi:${cy}`)?.mine, 'người được giao hết vai mà việc không về TVV');
+    assert(coEm(pT, sid)?.mine, 'người được giao hết vai mà việc không về TVV');
   }));
 
-  check('LPB1-12 · Tốc độ (rà PTA #2280): Đang theo dõi + quét ngày đọc việc khung theo LOẠI — 20 dòng theo dõi (Chốt ngày thi · Bổ sung hồ sơ) không thêm câu theo dòng', () => thu(() => {
+  check('LPB1-12 · Tốc độ (rà PTA #2280): Đang theo dõi + quét ngày đọc việc khung theo LOẠI — 10 dòng theo dõi Bổ sung hồ sơ (+ 5 Bàn giao môn) không thêm câu theo dòng', () => thu(() => {
     const lop = lopMoi('FT', true);
     const [X] = gvRanh(lop, 1);
     const pT = loadPrincipal(TVV), pX = loadPrincipal(X);
     const em = Array.from({ length: 10 }, () => emFt(lop, { dob: null }));
     const dem = () => chayTrongRequest('GET', () => { const a = soCauSql(); gv.viecTheoDoi(pX); return soCauSql() - a; });
-    gv.themTheoDoi(pT, 'chot_ngay_thi', em[0].cy, { userIds: [X] });
+    gv.themTheoDoi(pT, 'bo_sung_ho_so', em[0].sid, { userIds: [X] });
     xoaNho();
     const mot = dem();
-    for (const e of em) { gv.themTheoDoi(pT, 'chot_ngay_thi', e.cy, { userIds: [X] }); gv.themTheoDoi(pT, 'bo_sung_ho_so', e.sid, { userIds: [X] }); }
+    for (const e of em.slice(1)) gv.themTheoDoi(pT, 'bo_sung_ho_so', e.sid, { userIds: [X] });
     /* + 5 dòng Bàn giao môn (5 lớp) — câu theo loại, không theo lớp / dòng. */
     for (let i = 0; i < 5; i++) {
       const l = lopMoi('FOU', false, 8);
@@ -441,14 +419,14 @@ export async function runPrLpb1Tests(t: any) {
     xoaNho();
     const hai = dem();
     const td = gv.viecTheoDoi(pX);
-    assert(td.nhom.find((n: any) => n.loai === 'chot_ngay_thi')?.mo.length === 10 && td.nhom.find((n: any) => n.loai === 'bo_sung_ho_so')?.mo.length === 10, JSON.stringify(td).slice(0, 300));
-    assert(hai - mot <= 12, `Đang theo dõi: 1 dòng ${mot} câu → 25 dòng ${hai} câu (thêm câu theo dòng)`);   // + loại Bàn giao môn (câu theo loại)
-    assert(hai <= 30, `Đang theo dõi 25 dòng khung ${hai} câu > 30`);
+    assert(td.nhom.find((n: any) => n.loai === 'bo_sung_ho_so')?.mo.length === 10, JSON.stringify(td).slice(0, 300));
+    assert(hai - mot <= 12, `Đang theo dõi: 1 dòng ${mot} câu → 15 dòng ${hai} câu (thêm câu theo dòng)`);   // + loại Bàn giao môn (câu theo loại)
+    assert(hai <= 30, `Đang theo dõi 15 dòng khung ${hai} câu > 30`);
     let dong = 0;
     const q = chayTrongRequest('GET', () => { const a = soCauSql(); dong = gv.dongKhungHetViec(); return soCauSql() - a; });
     /* Đọc theo loại (≤ 25 câu) + mỗi dòng ĐÃ HẾT việc một lượt ghi (đóng + tin người theo dõi, ≤ 5 câu) — dòng còn mở không thêm câu. */
-    assert(q <= 25 + 5 * dong, `quét ngày 25 dòng khung (${dong} dòng hết việc) ${q} câu > ${25 + 5 * dong}`);
-    console.log(`      (đo: Đang theo dõi 1 dòng ${mot} câu · 25 dòng ${hai} câu · quét ngày ${q} câu, ${dong} dòng đóng)`);
+    assert(q <= 25 + 5 * dong, `quét ngày 15 dòng khung (${dong} dòng hết việc) ${q} câu > ${25 + 5 * dong}`);
+    console.log(`      (đo: Đang theo dõi 1 dòng ${mot} câu · 15 dòng ${hai} câu · quét ngày ${q} câu, ${dong} dòng đóng)`);
   }));
 
   check('LPB1-9 · Tốc độ: /my-work của GV không có việc giao → +1 câu (đọc khung việc đã giao, một lần mỗi request)', () => {
@@ -460,43 +438,32 @@ export async function runPrLpb1Tests(t: any) {
   });
 
   /* PR máy chủ sau LPB-3 / VAI-1 XM-2 (PTA 28/11). */
-  check('LPB1-16 · khongTvvDong (Chốt ngày thi · Bước tiếp · KQ thi thật · Bổ sung hồ sơ): người giữ theo luật không phải TVV của em → chua_co / da_nghi; TVV giữ / đã giao tay / chưa ai giữ → không; /my-work thật', () => {
+  check('LPB1-16 · khongTvvDong (Bước tiếp · KQ thi thật · Bổ sung hồ sơ): người giữ theo luật không phải TVV của HV → chua_co / da_nghi; TVV giữ / đã giao tay / chưa ai giữ → không', () => {
     const vt = vtMod;
     assert(vt.khongTvvDong({ ownerId: 5 }, null) === 'chua_co', 'chưa có TVV');
     assert(vt.khongTvvDong({ ownerId: 5 }, 9) === 'da_nghi', 'TVV hết vai (người giữ khác TVV)');
     assert(vt.khongTvvDong({ ownerId: 9 }, 9) === null, 'TVV giữ');
     assert(vt.khongTvvDong({ ownerId: 5, giaoBoi: 'Head' }, null) === null, 'đã giao tay');
     assert(vt.khongTvvDong({ ownerId: null }, null) === null, 'chưa ai giữ');
-    /* Đường thật (/my-work): Chốt ngày thi của em chưa có TVV → về Head, dòng `chua_co`; TVV không còn vai TVV ở chi nhánh em → `da_nghi`. */
-    thu(() => {
-      const lop = lopMoi('FT', true);
-      const { sid, cy } = emFt(lop);
-      const k = `chot-ngay-thi:${cy}`;
-      conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id = ?').run(sid); xoaNho();
-      assert(coViec(P.mbManager, k)?.khongTvv === 'chua_co', `chua_co: ${JSON.stringify(coViec(P.mbManager, k))?.slice(0, 160)}`);
-      conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(nguoiVai('teacher', 1)[0], sid); xoaNho();
-      assert(coViec(P.mbManager, k)?.khongTvv === 'da_nghi', 'da_nghi');
-      conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(TVV, sid); xoaNho();
-      assert(coViec(loadPrincipal(TVV), k) && !coViec(loadPrincipal(TVV), k).khongTvv, 'TVV giữ mà vẫn có cờ');
-    });
+    /* N108: đường /my-work của Chốt ngày thi (em chưa TVV → Head `chua_co`) gỡ cùng việc đó; Bước tiếp · KQ thi thật · Bổ sung hồ sơ dùng cùng hàm. */
   });
   check('LPB1-15 · [XM-3] Head + GĐCN theo dõi mặc định việc khung ĐÃ GIAO (tính khi đọc): khối + tab Đang theo dõi cùng hàm; chưa giao → không; bỏ theo dõi → hết ở cả hai, có lịch sử', () => thu(() => {
     const HEAD = nguoiVai('manager', 1)[0];
     const lop = lopMoi('FT', true);
     const [G] = gvRanh(lop, 1);
-    const { cy } = emFt(lop);
+    const { sid } = emFt(lop, { dob: null });
     const pT = loadPrincipal(TVV), pH = loadPrincipal(HEAD);
     const cauTab = () => chayTrongRequest('GET', () => { const a = soCauSql(); gv.viecTheoDoi(pH); return soCauSql() - a; });
     xoaNho();
     const n0 = cauTab();
     const coHead = (k: any) => k.theoDoi.some((x: any) => x.id === HEAD && x.vai === 'head');
-    const trongTab = () => { xoaNho(); return gv.viecTheoDoi(pH).nhom.some((n: any) => n.mo.some((x: any) => x.loai === 'chot_ngay_thi' && x.refId === cy)); };
-    assert(!coHead(gv.xemGiaoViec(pT, 'chot_ngay_thi', cy)) && !trongTab(), 'việc ở người theo luật mà Head đã theo dõi');
-    gv.doiPhuTrach(pT, 'chot_ngay_thi', cy, { userId: G, phuTrachCu: null });
+    const trongTab = () => { xoaNho(); return gv.viecTheoDoi(pH).nhom.some((n: any) => n.mo.some((x: any) => x.loai === 'bo_sung_ho_so' && x.refId === sid)); };
+    assert(!coHead(gv.xemGiaoViec(pT, 'bo_sung_ho_so', sid)) && !trongTab(), 'việc ở người theo luật mà Head đã theo dõi');
+    gv.doiPhuTrach(pT, 'bo_sung_ho_so', sid, { userId: G, phuTrachCu: null });
     xoaNho();
-    const k = gv.xemGiaoViec(pH, 'chot_ngay_thi', cy);
+    const k = gv.xemGiaoViec(pH, 'bo_sung_ho_so', sid);
     assert(coHead(k) && k.toiTheoDoi, `khối thiếu Head: ${JSON.stringify(k.theoDoi)}`);
-    assert(!all(`SELECT 1 FROM viec_theo_doi WHERE loai = 'chot_ngay_thi' AND ref_id = ? AND user_id = ?`, cy, HEAD).length, 'không chèn dòng theo dõi (tính khi đọc)');
+    assert(!all(`SELECT 1 FROM viec_theo_doi WHERE loai = 'bo_sung_ho_so' AND ref_id = ? AND user_id = ?`, sid, HEAD).length, 'không chèn dòng theo dõi (tính khi đọc)');
     assert(trongTab(), 'tab Đang theo dõi của Head thiếu việc đã giao');
     xoaNho();
     /* Tốc độ (rà #2334, PTA chọn A + C): +1 câu lịch sử "bỏ" + kiểm "còn việc" (`docViecLo` lọc id) theo LOẠI có mặt (~+4 câu / loại). */
@@ -504,26 +471,26 @@ export async function runPrLpb1Tests(t: any) {
     console.log(`      (đo: Đang theo dõi của Head ${n0} → ${n1} câu khi có một việc khung đã giao)`);
     assert(n1 - n0 <= 6, `Đang theo dõi ${n0} → ${n1} câu`);
     xoaNho();
-    const sau = gv.boTheoDoi(pH, 'chot_ngay_thi', cy, HEAD);
+    const sau = gv.boTheoDoi(pH, 'bo_sung_ho_so', sid, HEAD);
     assert(!coHead(sau) && !trongTab(), 'bỏ theo dõi mặc định mà vẫn còn');
-    assert(all(`SELECT 1 FROM viec_giao_lan WHERE loai = 'chot_ngay_thi' AND ref_id = ? AND truong = 'theo_doi' AND cu = ? AND moi IS NULL`, cy, String(HEAD)).length === 1, 'thiếu lịch sử bỏ');
+    assert(all(`SELECT 1 FROM viec_giao_lan WHERE loai = 'bo_sung_ho_so' AND ref_id = ? AND truong = 'theo_doi' AND cu = ? AND moi IS NULL`, sid, String(HEAD)).length === 1, 'thiếu lịch sử bỏ');
   }));
   check('LPB1-17 · (rà #2334) việc khung đã giao được NGƯỜI KHÁC làm xong (không lam_boi của người được giao) → rời tab Đang theo dõi của Head NGAY (không chờ quét ngày); người được giao đã làm (lam_boi) → bỏ trước, 0 câu', () => thu(() => {
     const HEAD = nguoiVai('manager', 1)[0];
     const lop = lopMoi('FT', true);
     const [G] = gvRanh(lop, 1);
-    const a = emFt(lop), b = emFt(lop);
+    const a = emFt(lop, { dob: null }), b = emFt(lop, { dob: null });
     const pT = loadPrincipal(TVV), pH = loadPrincipal(HEAD);
-    for (const e of [a, b]) gv.doiPhuTrach(pT, 'chot_ngay_thi', e.cy, { userId: G, phuTrachCu: null });
-    const trong = (cy: number) => { xoaNho(); return gv.viecTheoDoi(pH).nhom.some((n: any) => n.mo.some((x: any) => x.loai === 'chot_ngay_thi' && x.refId === cy)); };
-    assert(trong(a.cy) && trong(b.cy), 'tiền đề: hai việc đã giao ở tab Head');
-    /* (a) người khác chốt ngày thi (đường dữ liệu như Lịch thi — không ghi lam_boi): việc hết, bảng phụ vẫn 'mo' tới lượt quét. */
-    conn.prepare('UPDATE learning_cycles SET exam_date = ? WHERE id = ?').run(addDays(TODAY, 20), a.cy);
-    assert(get(`SELECT trang_thai FROM viec_chot_ngay_thi WHERE id = ?`, a.cy).trang_thai === 'mo', 'tiền đề: bảng phụ chưa đóng (giữ quyền Hoàn tác)');
-    assert(!trong(a.cy), 'việc người khác đã làm xong vẫn "Chưa xong" ở tab Head');
+    for (const e of [a, b]) gv.doiPhuTrach(pT, 'bo_sung_ho_so', e.sid, { userId: G, phuTrachCu: null });
+    const trong = (sid: number) => { xoaNho(); return gv.viecTheoDoi(pH).nhom.some((n: any) => n.mo.some((x: any) => x.loai === 'bo_sung_ho_so' && x.refId === sid)); };
+    assert(trong(a.sid) && trong(b.sid), 'tiền đề: hai việc đã giao ở tab Head');
+    /* (a) người khác bổ sung Ngày sinh (không ghi lam_boi): việc hết, bảng phụ vẫn 'mo' tới lượt quét. */
+    conn.prepare('UPDATE students SET dob = ? WHERE id = ?').run('2011-01-01', a.sid);
+    assert(get(`SELECT trang_thai FROM viec_bo_sung_ho_so WHERE id = ?`, a.sid).trang_thai === 'mo', 'tiền đề: bảng phụ chưa đóng (giữ quyền Hoàn tác)');
+    assert(!trong(a.sid), 'việc người khác đã làm xong vẫn "Chưa xong" ở tab Head');
     /* (b) người được giao đã làm (lam_boi = người được giao) → bỏ khỏi tab, không cần đọc việc. */
-    conn.prepare('UPDATE viec_chot_ngay_thi SET lam_boi = ? WHERE id = ?').run(G, b.cy);
-    assert(!trong(b.cy), 'việc người được giao đã làm vẫn ở tab Head');
+    conn.prepare('UPDATE viec_bo_sung_ho_so SET lam_boi = ? WHERE id = ?').run(G, b.sid);
+    assert(!trong(b.sid), 'việc người được giao đã làm vẫn ở tab Head');
   }));
 
 }

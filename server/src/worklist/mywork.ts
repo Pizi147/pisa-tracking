@@ -1,35 +1,35 @@
 import { nhinNhuQl, phamViXemViec } from './xemViec.ts';
 import { t } from '../../../shared/i18n/index.ts';
-import { ENTRY_SKILLS, HAN_HANG, chenHan, hanTai, quaHan30 } from '../../../shared/domain/index.ts';
+import { ENTRY_SKILLS, HAN_HANG, chenHan, hanKqPaHieuLuc, hanTai, quaHan30 } from '../../../shared/domain/index.ts';
 import { coKhoa, coNho, nho } from '../platform/nguCanhRequest.ts';
 import { COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { CASE_SAU_THI_SQL, CO_KET_QUA_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { ATTEMPT_KIND_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, daiDienNhomBoTro, canChamCheo, laChamCheo, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, tenMon, tenNhomMon, MON_CHON, nhanLoaiXuLy, soSanhLop, type Khung, type AttemptKind, type InterventionKind, nhanBaiThuong, chuTyLeXetLai, gopViecTheoLop, tuanLich, demDongViec, nhomViecCua, type ConGop, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, daiDienNhomBoTro, canChamCheo, laChamCheo, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, tenMon, tenNhomMon, MON_CHON, nhanLoaiXuLy, soSanhLop, type Khung, type AttemptKind, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, nhomViecCua, type ConGop, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { COT_PRINCIPAL, activeAt, bangLop, giuOCu, boVaiBpxl, boVaiCx, can, coQuyenBuocTiepCtx, coVaiCx, editableSkills, isCoreTeacherOf, qlDiem, loadPrincipal, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, principalTuDong, scopeFor, teachesClass, type Principal } from '../permissions.ts';
+import { COT_PRINCIPAL, activeAt, bangLop, lopDayDu, giuOCu, boVaiBpxl, boVaiCx, can, coQuyenBuocTiepCtx, coVaiCx, editableSkills, isCoreTeacherOf, qlDiem, loadPrincipal, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, principalTuDong, scopeFor, teachesClass, type Principal } from '../permissions.ts';
 import { phamViHoSoGv } from '../giaoVien/phamVi.ts';
 import { allProgrammes } from '../normal/regular.ts';
 import { attemptHref, listAttempts } from '../fasttrack/attempts.ts';
 import { viecBanGiao } from '../classes/banGiao.ts';
 import { viecBanGiaoGv } from '../classes/banGiaoGv.ts';
 import { coTheRaLenh } from '../classes/quyenChuyenLop.ts';
-import { viecBaoCaoPhGv, viecBcPhQuaHanQl, viecXuatBaoCaoPh } from '../classes/xuatBaoCaoPh.ts';
+import { viecBaoCaoPhGv, viecBcPhQuaHanQl } from '../classes/xuatBaoCaoPh.ts';
+import { quyenBc } from '../classes/baoCaoPh.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { lopChoChotLoTrinh } from '../classes/lenhChuyen.ts';
 import { CASE_THAT, CHO_DOI_PA, CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, NOT_UNCONFIRMED_PRESET, PA_GV_MO, UNCONFIRMED_PRESET, sosCaseStateMany } from '../cases/sosState.ts';
 import { quyenBoTro } from '../cases/boTro.ts';
 import { boKetQuaChoMiniTest, henTyLe, nguoiGiuMiniTest, tyLeTongLo } from '../normal/cuoiKhoa.ts';
-import { emXetLaiLoTrinh } from '../normal/xetLai.ts';
 import { dongPhoiHopTheoViec } from '../yThuc/phoiHop.ts';
 import { lopKyVong } from '../normal/kyVong.ts';
 import { nguoiGiuO, phanCongDangHieuLuc } from './scoreDebt.ts';
 import { NGUOI_DAY_NHOM, nguoiGiuKetQua } from '../cases/giuKetQua.ts';
-import { dienMocQuyChe } from '../cases/sosAuto.ts';
-import { SQL_GV_CU_GHI_PA, ctxSuaCaseNhieu, hanGvCuTuNgayChuyen, laGvcnLopDangHoc } from '../cases/cases.ts';
+import { keHoachMocQuyChe } from '../cases/sosAuto.ts';
+import { SQL_DOI_KHOP_CASE, SQL_GV_CU_GHI_PA, ctxSuaCaseNhieu, hanGvCuTuNgayChuyen, laGvcnLopDangHoc } from '../cases/cases.ts';
 import { sweepExpiredMoves } from '../fasttrack/absence.ts';
 import { quetYeuCau } from '../duyet/yeuCau.ts';
 import { bangChiNhanhNho, nhoThamChieu, quetTheoMoc } from '../platform/mocHeThong.ts';
@@ -41,9 +41,11 @@ import { giuViecQl, laLeadTvv, viecHoSoTvv } from './viecTvv.ts';
 import { khaiDuoc } from '../yThuc/xuLy.ts';
 import { viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
-import { dongViecGiao, dongXuLyHetDot, viecGiaoChoToi } from './giaoViec.ts';
+import { dongViecGiao, dongXuLyHetDot, ganKhan, viecGiaoChoToi } from './giaoViec.ts';
 import { chuKhung, giaoChoNguoi, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
+import { headCua } from './nguoiNhan.ts';
+import { dongChaCongViec } from '../yThuc/sosCha.ts';
 
 /**
  * VIỆC CỦA CHÍNH NGƯỜI ĐANG XEM.
@@ -133,6 +135,8 @@ export type WorkItem = {
   ghiNhanh?: boolean;
   /** NHAP-KQ-PA: Kết quả PA có nháp lưu trên máy chủ (chưa chốt). */
   coNhap?: boolean;
+  /** PTA 30/11 — dòng "Viết Báo cáo PH": trong số em còn thiếu, số em đã có NHÁP (nháp / đủ phần GV / đủ cả lớp là ba trạng thái). Vắng = không em nào nháp. */
+  nhap?: number;
   /** OV-5a: Nhập điểm mở panel một lớp · một lượt (`mt:2`, `thuong:progress`) · kỹ năng đầu tiên của dòng. */
   luot?: string;
   kn?: string;
@@ -188,6 +192,8 @@ export type WorkItem = {
   /** VH-1b (N62): việc tay có hạng mục chính thống (`HANG_MUC_CV`) — web xếp vào đúng mục / tab đó thay vì "Việc được giao". */
   /** B3-12: việc Vận hành — tiến độ hiện tại (`TASK_PROGRESS`), cho nút "Hoàn thành" trên dòng + Hoàn tác về đúng tiến độ trước. */
   tienDo?: string;
+  /** KHAN (N84): việc đang Khẩn cấp (`ganKhan`, một câu) · việc con của việc tay đang khẩn (chữ nhỏ "việc chính khẩn", không vào lọc Khẩn cấp) · id việc cha (Vận hành). */
+  khan?: boolean; chaKhan?: boolean; chaId?: number;
   /** B2-06: việc Vận hành có HV liên quan — tên các em (dòng phụ). */
   hocVienLienQuan?: string;
   hangMuc?: string | null;
@@ -221,8 +227,6 @@ export type WorkGroupKey =
   | 'ban_giao'
   /* PR-MT0 (T5b) → PR-LCb: "Chốt lộ trình" — Quản lý xác nhận hướng + lớp chuyển đến cho mọi em lớp thường (khoá giữ tên cũ `chot_len_ft`). */
   | 'chot_len_ft'
-  /* PR-CL (B5): "Xét lại lộ trình" — em đã chuyển lớp cuối khoá mà Final không phù hợp lộ trình đã chốt (một việc mỗi lớp nguồn, Quản lý). */
-  | 'xet_lai_lo_trinh'
   /* OV-13k: GV phụ trách Speaking xem nhận xét của người chấm chéo (ghi thêm nhận xét / sửa nhóm / Xác nhận PA). */
   | 'xem_nx_s'
   /* SV-TVV-VIEC (Q-D4 ①): TVV bổ sung 4 trường hồ sơ còn thiếu — một dòng tổng, không hạn. */
@@ -233,8 +237,6 @@ export type WorkGroupKey =
   | 'yt_hoi_tinh_hinh'
   /* TL-1 (N61, chủ SP 20/11): TVV trả lại vi phạm / lần xử lý — người ghi (hết vai → GVCN → Head) / GVCN sửa, giữ nguyên + trả lời, xoá (hoặc Thu hồi); hạn 3 ngày. */
   | 'yt_tra_lai'
-  /* BAO-CAO-PH b: Admin xuất báo cáo PH của lớp đã đủ (7 ngày) / đợt quá hạn chưa đủ (7 ngày từ hạn). QL không nhận. */
-  | 'xuat_bc_ph'
   /* LG-3 (chủ SP 13–14/11): GV viết Báo cáo PH — mỗi lớp × đợt một việc, hạn theo đợt (tab Vận hành, mục "Báo cáo PH"). */
   | 'bao_cao_ph'
   /* N49 (chủ SP 16/11): Báo cáo PH quá hạn > 7 ngày (đã rời việc GV) mà lớp còn thiếu em — một việc mỗi lớp × đợt cho QL (tab "Việc quản lý"). */
@@ -244,13 +246,24 @@ export type WorkGroupKey =
   /* LPB-0 (N73 ⑥): BPXL "Nhận thông tin · Chuyển lớp / Đổi GV" — một việc mỗi lớp đích còn mở / mỗi lần lưu × lớp; một nút Xác nhận. Bảng `viec_nhan_tin`. */
   | 'nhan_tin';
 
+/** N90 (chủ SP 30/11): bước chặn cả Case — quá hạn > 30 ngày vẫn hiện (N81 không ẩn); Head đã có thẻ Báo QL. */
+/* Kết quả PA: hạn đã sang kỳ kế (`hanKqPaHieuLuc`) — PA bổ trợ miễn phí hạn cố định cũng không ẩn (việc biến thì không ai ghi Kết quả cuối). */
+const KHONG_AN_30: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'xac_nhan_pa', 'ghi_ket_qua_pa']);
+
 /**
  * Mỗi nhóm có MỘT DÒNG nói rõ nhóm đó nghĩa là gì.
  *
  * Nhãn cộc lốc kiểu "Ghi kết quả" bắt người đọc tự đoán chuyện gì đã xảy ra và mình phải
  * làm gì. Một dòng giải thích ở đầu nhóm rẻ hơn nhiều so với việc mỗi người tự hiểu một kiểu.
  */
-const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
+/**
+ * PTA 30/11 (kiểm kê 2 L9 / Q6): việc "Xác nhận cấp bậc vi phạm HV cũ" giữ tới khi khai (không hạn, không tự mất sau 14 ngày im lặng). Em hồ sơ tạo TỪ mốc phát hành
+ * giữ việc mãi tới khi khai; em trước mốc giữ cửa sổ 14 ngày cũ (`HAN_HANG.khai_bac`) — không dội việc cho em cũ đã quá cửa sổ khi lên bản.
+ * ponytail: mốc cố định — muốn hiện lại cả em cũ chưa khai thì lùi mốc (một hằng).
+ */
+export const MOC_KHAI_BAC = '2026-11-17';
+export const tuNgayKhaiBac = (today: string): string => { const cu = addDays(today, -(HAN_HANG.khai_bac - 1)); return cu < MOC_KHAI_BAC ? cu : MOC_KHAI_BAC; };
+export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   /*
    * XÁC ĐỊNH NGUYÊN NHÂN (rulebook v3, S04) — Case tự tạo từ Mock Test FT và từ Giữa khoá lớp thường (PR-LT2a).
    *
@@ -279,7 +292,7 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   /* OV-13k (chủ SP 15/10): người chấm chéo đã lưu bài Speaking có nhận xét — GV phụ trách S của lớp xem; không hạn, không đỏ. */
   xem_nx_s: {
     label: 'Xác nhận Case Speaking',
-    hint: 'Người chấm chéo đã ghi nhận xét bài Speaking của em có Case. Dùng nhận xét đó làm mô tả Case, giữ mô tả đang có hoặc viết mô tả khác — hạn = hạn SOS.',
+    hint: 'Người chấm chéo đã ghi nhận xét bài Speaking của HV có Case. Dùng nhận xét đó làm mô tả Case, giữ mô tả đang có hoặc viết mô tả khác — hạn = hạn SOS.',
   },
   /* BAOPH-0 (N72 ⑤): Báo PH kết quả Test là việc TVV (nhóm Báo PH) — nhóm GVCN cũ không còn dòng. */
   phoi_hop: {
@@ -290,47 +303,47 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   /* PR-VAI-a (K5-10, Q14): Phối hợp SOS của GVCN là VIỆC THẬT. PHOI-HOP-V2: một dòng mỗi (lớp × việc); chỉ Meeting CX có hạn. */
   phoi_hop_sos: {
     label: 'Phối hợp SOS',
-    hint: 'Việc phối hợp sau lượt Mock Test có SOS của lớp bạn chủ nhiệm. Xác nhận đã làm và ghi Nội dung; xong từng em thì em đó rời dòng.',
+    hint: 'Việc phối hợp sau lượt Mock Test có SOS của lớp bạn chủ nhiệm. Xác nhận đã làm và ghi Nội dung; xong từng HV thì HV đó rời dòng.',
   },
   /* PHOI-HOP-V2 (chủ SP 11/11): TVV báo gia đình, sắp xếp buổi họp, ghi kết quả sau khi GVCN xác nhận Meeting CX/GĐCN — như Báo PH ý thức. */
   phoi_hop_tvv: {
     label: 'Báo PH · Meeting CX/GĐCN',
-    hint: 'GVCN đã xác nhận Meeting CX/GĐCN (sau Mock) — báo gia đình, sắp xếp buổi họp và ghi kết quả. Em chưa có TVV thì GVCN báo.',
+    hint: 'GVCN đã xác nhận Meeting CX/GĐCN (sau Mock) — báo gia đình, sắp xếp buổi họp và ghi kết quả. HV chưa có TVV thì GVCN báo.',
   },
   meeting_xep_lich: {
     label: 'Xếp lịch họp',
-    hint: 'Meeting CX/GĐCN — xếp lịch họp rồi bấm Hoàn thành (ghi ngày giờ họp nếu muốn). Chi nhánh chưa có BPXL thì TVV của em xếp.',
+    hint: 'Meeting CX/GĐCN — xếp lịch họp rồi bấm Hoàn thành (ghi ngày giờ họp nếu muốn). Chi nhánh chưa có BPXL thì TVV của HV xếp.',
   },
   meeting_ket_qua: {
     label: 'Kết quả meeting',
-    hint: 'Meeting CX/GĐCN — ghi kết quả buổi họp rồi bấm Hoàn thành. TVV nhập hộ được. Chi nhánh chưa có CX thì Head ghi.',
+    hint: 'Meeting CX/GĐCN — ghi kết quả buổi họp rồi bấm Hoàn thành. TVV cũng ghi được. Chi nhánh chưa có CX thì Head ghi.',
   },
   nhan_tin: {
     label: 'Nhận thông tin',
     hint: 'Học viên chuyển lớp / đổi GV — xem thông tin để xếp lịch rồi bấm Xác nhận đã nhận.',
   },
-  /* PR-VAI-a (K1-15, Q15): em cũ mới vào web (14 ngày) mà chưa khai bậc Ý thức trước khi dùng web. */
+  /* PR-VAI-a (K1-15, Q15): em cũ mới vào web mà chưa khai bậc Ý thức trước khi dùng web — giữ tới khi khai (PTA 30/11, `tuNgayKhaiBac`). */
   khai_bac: {
     label: 'Xác nhận cấp bậc vi phạm HV cũ',
-    get hint() { return chenHan('Em đã học ở trung tâm trước khi có web — xác nhận cấp bậc vi phạm đã có để thang tính tiếp đúng. Không có hạn; qua {hang:khai_bac} thì thôi nhắc.'); },
+    get hint() { return chenHan('HV đã học ở trung tâm trước khi có web — xác nhận cấp bậc vi phạm đã có để thang tính tiếp đúng. Không có hạn — việc giữ tới khi xác nhận.'); },
   },
   /* PR-VAI-a (K5-11): em BE/ELE lên Fast Track — Quản lý đánh dấu Đạt / Không đạt kỳ vọng đầu ra. */
   /* N22 ② (P9b): tên "Kỳ vọng" (Kết quả đầu ra lớp thường là cột máy ghi ở trang Cuối khoá). Tiêu đề Case "Kỳ vọng đầu ra…" giữ (chống trùng `LIKE`). */
   ky_vong_dau_ra: {
     label: 'Kỳ vọng',
-    hint: 'Lớp FOU/BE/ELE có em lên FT có MT0 đủ 3 kỹ năng có điểm — Đạt khi Overall MT0 > 3.5 (FOU) / ≥ 4.0 (BE) / ≥ 4.5 (ELE). Một lần lưu cho cả lớp.',
+    hint: 'Lớp FOU/BE/ELE có HV lên FT có MT0 đủ 3 kỹ năng có điểm — Đạt khi Overall MT0 > 3.5 (FOU) / ≥ 4.0 (BE) / ≥ 4.5 (ELE). Một lần lưu cho cả lớp.',
   },
 
   /* PR-TK → SV-TVV-VIEC (21/10-TVV): TVV của em (không có → QL chi nhánh) nhập kết quả thi thật — KHÔNG hạn. */
   thi_that: {
     label: 'Cập nhật kết quả thi thật',
-    hint: 'Em Fast Track đã qua kỳ thi — nhập điểm L, R, W, S em báo về hoặc chọn Không thi. Không tính thời gian.',
+    hint: 'HV Fast Track đã qua kỳ thi — nhập điểm L, R, W, S HV báo về hoặc chọn Không thi. Không tính thời gian.',
   },
   /* OV-8a → SV-TVV-VIEC: TVV của em giữ; hạn = muộn hơn của (ngày thi + 7, ngày có kết quả + 7), đỏ không chặn. */
   buoc_tiep: {
     label: 'Chọn bước tiếp',
     /* L2 (PTA 13/11): web còn HAI hướng (N12). Hạn đọc từ Hạn mặc định (getter: đổi cấu hình → chữ đổi). */
-    get hint() { return t('Em Fast Track đã có kết quả thi thật — chọn Tạm dừng / Kết thúc học, Học tiếp hoặc Lộ trình mới. Hạn {ngay} ngày kể từ ngày có kết quả.', { ngay: hanTai('buoc_tiep_sau_thi').ngay }); },
+    get hint() { return t('HV Fast Track đã có kết quả thi thật — chọn Tạm dừng / Kết thúc học, Học tiếp hoặc Lộ trình mới. Hạn {ngay} ngày kể từ ngày có kết quả.', { ngay: hanTai('buoc_tiep_sau_thi').ngay }); },
   },
   bo_sung_ho_so: {
     label: 'Bổ sung hồ sơ thiếu',
@@ -339,17 +352,17 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   /* PR-LT2b (M-05, T47): Mini Test sau bổ trợ miễn phí — hạn = ngày buổi cuối + 2. */
   mini_test: {
     label: 'Ghi Mini Test',
-    hint: 'Em đã học bổ trợ miễn phí xong — ghi % và ngày làm Mini Test. Đạt thì Case tự hoàn thành, chưa đạt thì Head được báo.',
+    hint: 'HV đã học bổ trợ miễn phí xong — ghi % và ngày làm Mini Test. Đạt thì Case tự hoàn thành, chưa đạt thì Head được báo.',
   },
 
   /* ---------------------------------------------------- ba nhóm học thuật chính (mục 3.2) */
   score: {
     label: 'Nhập điểm',
-    hint: 'Học viên đã làm bài rồi mà kỹ năng này chưa có điểm. Các em cùng lớp, cùng bài, cùng kỹ năng gom thành một dòng để nhập một lượt.',
+    hint: 'Học viên đã làm bài rồi mà kỹ năng này chưa có điểm. Các HV cùng lớp, cùng bài, cùng kỹ năng gom thành một dòng để nhập một lượt.',
   },
   no_plan: {
     label: 'Thiếu PA học thuật',
-    hint: 'Vấn đề đã mở nhưng chưa ai ghi sẽ làm gì cho em.',
+    hint: 'Vấn đề đã mở nhưng chưa ai ghi sẽ làm gì cho HV.',
   },
   ghi_ket_qua_pa: {
     label: 'Kết quả PA',
@@ -365,24 +378,21 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   /* PR-LCb: khoá `chot_len_ft` = "Chốt lộ trình" (giữ tên để không chạm drilldown, nhắc việc, phép kiểm cũ). */
   chot_len_ft: {
     label: 'Chốt lộ trình',
-    get hint() { return chenHan('Head chốt hướng và lớp chuyển đến cho mọi em, hạn {han:chot_lo_trinh} tuần Final Test. Quá hạn vẫn làm được.'); },
-  },
-  xet_lai_lo_trinh: {
-    label: 'Xét lại lộ trình',
-    hint: 'Final chưa khớp hướng đã chốt (lên mà dưới mức Học lại, chốt trước Final mà ở mức Cân nhắc, học lại mà đạt mức Lên) hoặc Mini Test chưa đạt. Hết hạn: em ở lại lớp đang học.',
+    get hint() { return chenHan('Head chốt hướng và lớp chuyển đến cho mọi HV, hạn {han:chot_lo_trinh} tuần Final Test. Quá hạn vẫn làm được.'); },
   },
   missing_data: {
     label: 'Thiếu dữ liệu đánh giá',
-    hint: 'Thiếu những thông tin mà không có thì không đánh giá hay lên kế hoạch được: bài chưa xếp vào tuần nào, học viên FT chưa có Target, MT cũ chưa nhập (không tính hạn).',
+    hint: 'Thiếu những thông tin mà không có thì không đánh giá hay lên kế hoạch được: bài chưa xếp vào tuần nào, lịch MT hoặc ngày thi chưa có, MT cũ chưa nhập (không tính hạn). Target còn thiếu: việc "Bổ sung hồ sơ" của TVV.',
   },
   /* ---------------------------------------------------- Ý thức (PR-YT4, V4-2…V4-5, K3-37) — người nhận = GVCN lớp đang học */
   yt_xu_ly: {
     label: 'Xử lý vi phạm',
-    get hint() { return chenHan('Em có 3 vi phạm trở lên trong tuần này + tuần trước — phải Xác nhận xử lý trong {han:xu_ly_vi_pham} (tính cả ngày ghi). Quá hạn thì Head được báo.'); },
+    get hint() { return chenHan('HV có 3 vi phạm trở lên trong tuần này + tuần trước — phải Xác nhận xử lý trong {han:xu_ly_vi_pham} (tính cả ngày ghi). Quá hạn thì Head được báo.'); },
   },
+  /* PTA 30/11 (kiểm kê 2 L5, N72 ⑤): MỘT loại việc "TVV báo PH" cho mọi nguồn — tên loại không gắn "vi phạm"; nguồn ở tên từng việc ("Báo PH · {nguồn} · {HV}"). */
   bao_ph_yt: {
-    label: 'Báo PH vi phạm',
-    get hint() { return chenHan('Em vừa được lưu xử lý vi phạm — báo phụ huynh rồi ghi kết quả (Đã báo PH / Chưa liên hệ được). Hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.'); },
+    label: 'Báo PH',
+    get hint() { return chenHan('Báo phụ huynh theo nguồn của việc (xử lý vi phạm, tình hình học tập, Trao đổi gia đình sau SOS, kết quả Progress / Final, chuyển lớp) rồi ghi kết quả (Đã báo PH / Chưa liên hệ được). Hạn {han:bao_ph_vi_pham}, tính cả ngày việc sinh.'); },
   },
   yt_tra_lai: {
     label: 'Vi phạm bị trả lại',
@@ -390,7 +400,7 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   },
   yt_hoi_tinh_hinh: {
     label: 'Tình hình học tập',
-    hint: 'TVV hỏi tình hình học tập của em — hỏi GV bộ môn rồi ghi kết quả cho TVV. Hạn 3 ngày, tính cả ngày hỏi.',
+    hint: 'TVV hỏi tình hình học tập của HV — hỏi GV bộ môn rồi ghi kết quả cho TVV. Hạn 3 ngày, tính cả ngày hỏi.',
   },
   yt_thuc_hien: {
     label: 'Ghi "Đã thực hiện"',
@@ -399,15 +409,11 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   ban_giao: {
     label: 'Bàn giao',
     /* L1 (PTA 13/11): GVBM = GVCN, một hạn (hanBanGiao, Hạn mặc định). */
-    get hint() { return t('Lớp có quyết định chuyển lớp: GVBM ghi một câu mỗi em cho môn mình, GVCN gom lại, viết nhận xét chung rồi xác nhận bàn giao. Hạn tối thiểu {ngay} ngày, tính cả ngày ra quyết định (GVBM và GVCN cùng hạn). Quá hạn thì Head được báo — em vẫn chuyển đúng tuần.', { ngay: hanTai('ban_giao_chuyen_lop').ngay }); },
-  },
-  xuat_bc_ph: {
-    label: 'Xuất báo cáo PH',
-    hint: 'Lớp đã viết đủ báo cáo phụ huynh của đợt — xuất Excel gửi phụ huynh. Đợt quá hạn mà còn thiếu em cũng hiện để biết lớp kẹt. Tự rời sau 7 ngày.',
+    get hint() { return t('Lớp có quyết định chuyển lớp: GVBM ghi một câu mỗi HV cho môn mình, GVCN gom lại, viết nhận xét chung rồi xác nhận bàn giao. Hạn tối thiểu {ngay} ngày, tính cả ngày ra quyết định (GVBM và GVCN cùng hạn). Quá hạn thì Head được báo — HV vẫn chuyển đúng tuần.', { ngay: hanTai('ban_giao_chuyen_lop').ngay }); },
   },
   bao_cao_ph: {
     label: 'Viết Báo cáo PH',
-    hint: 'Đợt báo cáo phụ huynh đang mở — viết phần của bạn cho mọi em của lớp. Xong khi mọi em đủ phần của bạn. Quá hạn còn hiện 7 ngày.',
+    hint: 'Đợt báo cáo phụ huynh đang mở — viết phần của bạn cho mọi HV của lớp. Xong khi mọi HV đủ phần của bạn (nháp chưa tính). Quá hạn vẫn giữ tới khi xong.',
   },
   mgmt: {
     label: 'Việc được giao',
@@ -415,7 +421,7 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   },
   bc_ph_qua_han: {
     label: 'Báo cáo PH quá hạn',
-    hint: 'Đợt báo cáo phụ huynh quá hạn hơn 7 ngày mà lớp còn em chưa đủ — việc của GV đã rời. Nhắc GV hoặc viết hộ ở tab Báo cáo PH của lớp. Hết khi lớp đủ.',
+    hint: 'Đợt báo cáo phụ huynh quá hạn hơn 7 ngày mà lớp còn HV chưa đủ — việc của Head giữ chi nhánh; GV vẫn giữ việc viết. Nhắc GV hoặc tự viết ở tab Báo cáo PH của lớp. Hết khi lớp đủ.',
   },
 };
 /** HD3-6 (phép HD-DU): mọi loại dòng việc máy chủ dựng — mỗi loại phải có thẻ Hướng dẫn (`viecWeb`). */
@@ -841,7 +847,7 @@ export function viecNhapDiemCuaEm(p: Principal, studentId: number, today: string
  * cho cả hai nơi để "PA đang chạy" cùng luật với việc sinh ra khi tới hạn.
  */
 export const cauPaGhiKetQua = (them = '', cot = '') =>
-  `SELECT iv.id, iv.case_id, iv.kind, iv.description, iv.action_due, iv.followup_due, iv.preset, iv.nhom_bo_tro, iv.so_buoi, iv.nhap_ket_qua IS NOT NULL AS co_nhap,${cot}
+  `SELECT iv.id, iv.case_id, iv.kind, iv.description, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, iv.preset, iv.nhom_bo_tro, iv.so_buoi, iv.nhap_ket_qua IS NOT NULL AS co_nhap,${cot}
               iv.performer_user_id, iv.performer_name, sc.owner_user_id,
               sc.topic, sc.sos_level, sc.urgency, sc.summary, sc.origin_kind, sc.attempt_id,
               COALESCE(sc.student_id, a.student_id) AS eff_student_id,
@@ -886,7 +892,7 @@ const boVaiAdmin = (p: Principal): Principal => ({ ...p, roleKeys: p.roleKeys.fi
 /** VAI-0 (N76b): việc TVV Lead TVV đang giữ (em chưa có TVV, chi nhánh mình) — cùng các hàm nhóm TVV, chỉ dòng của tôi. */
 function viecLeadTvv(p: Principal, branchId: number | null): WorkItem[] {
   const o = { today: demoToday(), tatCa: false, branchId };
-  return ([...viecHoSoTvv(p, { ...o, chot: true, boSung: true }), ...viecThiThat(p, o), ...viecBuocTiep(p, o), ...viecBaoPhCuaToi(p, o)] as WorkItem[]).filter((it) => it.mine);
+  return ([...viecHoSoTvv(p, o), ...viecThiThat(p, o), ...viecBuocTiep(p, o), ...viecBaoPhCuaToi(p, o)] as WorkItem[]).filter((it) => it.mine);
 }
 
 export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi' | 'tat-ca'; chiNhom?: ReadonlySet<WorkGroupKey>;
@@ -916,10 +922,21 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
      ghép như việc giao (trùng khoá giữ một; "Tất cả" của CX tính là của tôi qua `giao`). Chỉ khi có grant Lead TVV gán chi nhánh — vai khác: 0 câu. */
   if (!f.boGiao && laLeadTvv(p)) giao.push(...viecLeadTvv(p, f.branchId ?? null).filter((it) => !f.chiNhom || f.chiNhom === NHOM_VIEC_TVV || f.chiNhom.has(it.group)));
   /* N81: việc quá hạn > 30 ngày thôi hiện (hạn tạm dừng — Chờ GV sửa — không quá hạn nên giữ) — MỘT chỗ lọc cho mọi nơi đọc `myWork` (tab, nhóm, chuông, badge, Tổng quan, hồ sơ).
-     Việc CHẤM (`score`: Nhập điểm, Chấm Speaking — dòng gộp nhiều bài, hạn = bài sớm nhất) không lọc ở đây: hàm đêm huỷ từng ô quá hạn (`huyQuaHan30`), bài còn hạn giữ dòng. */
-  const boQua30 = (ds: WorkItem[]) => { if (!f.kemQuaHan30) { const h = demoToday(); for (let i = ds.length - 1; i >= 0; i--) if (ds[i].group !== 'score' && ds[i].urgency === 'overdue' && quaHan30(ds[i].due, h)) ds.splice(i, 1); } };
+     Việc CHẤM (`score`: dòng gộp nhiều bài, hạn = bài sớm nhất) không lọc ở đây: lớp đang chạy — hàm đêm huỷ từng ô quá hạn (`huyQuaHan30`); lớp KHÔNG còn chạy
+     (hàm đêm không huỷ ô — giữ dữ liệu Cuối khoá) — bỏ TỪNG BÀI quá hạn > 30 ngày trước khi gom (`gomBaiChuaCham`), bài còn hạn giữ dòng (PTA 30/11).
+     N90: bước chặn cả Case (Mô tả / Xác nhận Case, Xác nhận PA) KHÔNG ẩn; Kết quả PA không ẩn mà sang kỳ kế (`hanKqPaHieuLuc` ở nhánh dựng việc). */
+  const boQua30 = (ds: WorkItem[]) => {
+    if (f.kemQuaHan30) return;
+    const h = demoToday();
+    for (let i = ds.length - 1; i >= 0; i--) {
+      const it = ds[i];
+      if (it.group === 'score' || it.urgency !== 'overdue' || KHONG_AN_30.has(it.group) || !quaHan30(it.due, h)) continue;   // chấm: lọc từng bài (`gomBaiChuaCham`)
+      ds.splice(i, 1);
+    }
+  };
   boQua30(giao);
   const chiGiao = () => {
+    ganKhan(giao);   // KHAN (N84)
     const dong = dungDong(giao);
     const groups = [...new Set(giao.map((i) => i.group))].map((g) => {
       const list = giao.filter((i) => i.group === g);
@@ -952,7 +969,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* PR-OV2a: Admin chỉ có nhóm Chấm điểm (của mình và của GV trong phạm vi, để Nhắc). */
   const xemViec = phamViXemViec(p);
   const chiNhomGoc = f.chiNhom;   // GV-KIEM-ADMIN: nơi gọi muốn tập nhóm nào thì phần GV cũng chỉ tập đó (chuông nhẹ, tab, Admin xem một GV)
-  if (xemViec === 'cham-diem') f = { ...f, chiNhom: new Set<WorkGroupKey>([...(f.chiNhom ?? ['score', 'xuat_bc_ph'])].filter((g) => g === 'score' || g === 'xuat_bc_ph')) };
+  if (xemViec === 'cham-diem') f = { ...f, chiNhom: new Set<WorkGroupKey>([...(f.chiNhom ?? ['score'])].filter((g) => g === 'score')) };
 
   const conn = db();
   quetYeuCau(today);   // PR-DUYET (K5-17): thẻ chết tự đóng, Báo QL tự tạo — một lần mỗi request
@@ -1038,7 +1055,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   };
 
   // ---------------------------------------------------------------- 1. nhập điểm
-  const gomBaiChuaCham = (dongs: BaiChuaCham[]): WorkItem[] => gomBaiNhapDiem(p, today, ctCua, dongs, xemViec === 'cham-diem');
+  const gomBaiChuaCham = (dongs: BaiChuaCham[]): WorkItem[] => gomBaiNhapDiem(p, today, ctCua, f.kemQuaHan30 ? dongs
+    : dongs.filter((d) => !(d.overdue && quaHan30(d.deadline, today) && d.classId && lopDayDu().get(d.classId)?.status !== 'active')), xemViec === 'cham-diem');
 
   const minhDongs: BaiChuaCham[] = [];
   for (const a of attempts as any[]) {
@@ -1151,27 +1169,35 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    * Người dạy (GV cũ) ghi nốt kết quả tới thứ Ba tuần sau ngày chuyển (`gv_cu_ngay` = ngày chuyển, cùng điều kiện quyền `hanGvCuGhiPa`). "Của tôi": lớp người xem
    * dạy, Người dạy = người xem; "Tất cả": lớp trong phạm vi xem, mọi Người dạy (dòng của GV — "Của GV" = "Của một GV").
    */
+  /* N79: GV đã rời lớp (đổi GV, `xemTam`) không còn phân công vẫn có nhánh — ứng viên thứ hai theo `doi_phan_cong` bên dưới. */
+  const coDoiGv = !tatCa && !!p.xemTam?.length;
   const lopGvCu = !co('ghi_ket_qua_pa') ? [] : !tatCa ? [...new Set(p.assignments.map((a) => a.classId))]
     : [...bangLop()].filter(([id, l]) => scope.all || scope.classIds.includes(id) || (l.branchId != null && scope.branchIds.includes(l.branchId))).map(([id]) => id);
   const nguoiDay = tatCa ? '' : ' AND iv.performer_user_id = ?', nguoiDay3 = tatCa ? '' : ' AND iv3.performer_user_id = ?';
-  const nhanhGvCu = !lopGvCu.length ? '' : ` UNION ALL ${cauPaGhiKetQua(`${nguoiDay} AND iv.performer_user_id IS NOT NULL AND COALESCE(iv.preset, 0) != 1 AND iv.kind NOT IN ('bo_tro', 'bo_tro_mien_phi')
+  const nhanhGvCu = !lopGvCu.length && !coDoiGv ? '' : ` UNION ALL ${cauPaGhiKetQua(`${nguoiDay} AND iv.performer_user_id IS NOT NULL AND COALESCE(iv.preset, 0) != 1 AND iv.kind NOT IN ('bo_tro', 'bo_tro_mien_phi')
           AND iv.id IN (SELECT iv3.id FROM enrollments e3 JOIN sos_cases sc3 ON sc3.student_id = e3.student_id AND sc3.status != 'done'
                           JOIN case_interventions iv3 ON iv3.case_id = sc3.id${nguoiDay3} AND iv3.status IN ('planned', 'started')
-                         WHERE e3.class_id IN (SELECT value FROM json_each(?)) AND e3.status IN ('transferred', 'completed') AND substr(e3.ended_at, 1, 10) >= ?)`,
+                         WHERE e3.class_id IN (SELECT value FROM json_each(?)) AND e3.status IN ('transferred', 'completed') AND substr(e3.ended_at, 1, 10) >= ?
+                        UNION SELECT iv4.id FROM doi_phan_cong d4 JOIN enrollments e4 ON e4.class_id = d4.class_id AND e4.status = 'active'
+                          JOIN sos_cases sc4 ON sc4.student_id = e4.student_id AND sc4.status != 'done'
+                          JOIN case_interventions iv4 ON iv4.case_id = sc4.id AND iv4.performer_user_id = d4.nguoi_cu AND iv4.status IN ('planned', 'started')
+                            AND ${SQL_DOI_KHOP_CASE('d4', 'sc4.category')}
+                         WHERE d4.trang_thai = 'da_ap' AND d4.hieu_luc >= ?${tatCa ? ' AND d4.class_id IN (SELECT value FROM json_each(?))' : ' AND d4.nguoi_cu = ?'})`,
     ` 1 AS gv_cu, (${SQL_GV_CU_GHI_PA('iv', 's.id')}) AS gv_cu_ngay,`)}`;
   const docGhiKq = !co('ghi_ket_qua_pa', 'no_plan') ? [] : conn   // `reviewedCases` của 2b loại Case khỏi `no_plan`
     .prepare(
       cauPaGhiKetQua(locGhiKq, nhanhGvCu ? ' 0 AS gv_cu, NULL AS gv_cu_ngay,' : '') + nhanhGvCu,   /* K3-41: em Tạm dừng dừng hạn */
     )
     .all(hanGhiKetQuaToi(today), ...(f.branchId ? [f.branchId] : []), ...(tatCa ? [] : [p.userId, p.userId, p.userId]),
-      ...(nhanhGvCu ? ['9999-12-31', ...(tatCa ? [] : [p.userId, p.userId]), JSON.stringify(lopGvCu), addDays(today, -14)] : [])) as any[];
+      ...(nhanhGvCu ? ['9999-12-31', ...(tatCa ? [] : [p.userId, p.userId]), JSON.stringify(lopGvCu), addDays(today, -14),
+        addDays(today, -14), tatCa ? JSON.stringify(lopGvCu) : p.userId] : [])) as any[];   // N79: nhánh đổi GV (14 ngày, `ix_doi_pc_cu`)
   /* Lọc "Người dạy ≠ người giữ việc" sau khi tính người giữ (cùng lần `nguoiGiuKetQua` của 2b, bên dưới). */
   let paGvCu = [...new Map(docGhiKq.filter((r) => r.gv_cu && r.gv_cu_ngay && today <= hanGvCuTuNgayChuyen(r.gv_cu_ngay)).map((r) => [r.id as number, r])).values()];
   let ghiKetQua = docGhiKq.filter((r) => !r.gv_cu);
   /* TURSO-1211: câu đi chỉ mục hạn (`idx_iv_ghi_kq`) — xếp lại theo PA (sort ổn định) như thứ tự cũ (SCAN theo rowid), JSON không đổi. */
   ghiKetQua.sort((a, b) => a.id - b.id);
   /*
-   * TL-VIEC · PHA ĐỌC: mọi nguồn dòng việc đọc TRƯỚC (đoạn này không có ghi; đọc lại Mốc PA quy chế ở mục riêng sau `dienMocQuyChe`), rồi MỘT lần nạp phạm vi em / chủ Case /
+   * TL-VIEC · PHA ĐỌC: mọi nguồn dòng việc đọc TRƯỚC (đoạn này không có ghi; Mốc PA quy chế ở mục riêng — chỉ đọc, `keHoachMocQuyChe`), rồi MỘT lần nạp phạm vi em / chủ Case /
    * tỷ lệ cho cả tập; pha DỰNG phía dưới giữ nguyên thứ tự `items.push`.
    */
   const locCm = locCaseMo(p, f.branchId, tatCa);
@@ -1231,7 +1257,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
          JOIN enrollments cur ON cur.student_id = s.id AND cur.status = 'active' JOIN classes c ON c.id = cur.class_id
         WHERE m.ty_le IS NULL
           AND NOT EXISTS (SELECT 1 FROM case_interventions ivs JOIN sos_cases sc ON sc.id = ivs.case_id WHERE ivs.nhom_bo_tro = m.nhom_bo_tro AND ${CASE_SAU_THI_SQL('sc', 's.id')})   -- N46
-          /* Lưu trữ (chủ SP 26/11, rà #2219): Case của nhóm bổ trợ đã đóng vì em vào Lưu trữ / kết thúc khoá (không còn Case mở) → Mini Test không hiện lại khi Quay lại / Học lại. */
+          /* Lưu trữ (chủ SP 26/11, rà #2219): Case của nhóm bổ trợ đã đóng vì HV vào Lưu trữ / kết thúc khoá (không còn Case mở) → Mini Test không hiện lại khi Quay lại / Học lại. */
           AND NOT (EXISTS (SELECT 1 FROM case_interventions ivl JOIN sos_cases scl ON scl.id = ivl.case_id WHERE ivl.nhom_bo_tro = m.nhom_bo_tro AND scl.status = 'done' AND scl.system_close_reason IN ('luu_tru', 'course_ended'))
             AND NOT EXISTS (SELECT 1 FROM case_interventions ivo JOIN sos_cases sco ON sco.id = ivo.case_id WHERE ivo.nhom_bo_tro = m.nhom_bo_tro AND sco.status != 'done'))
         ORDER BY m.han, m.id`,
@@ -1278,11 +1304,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   });
   /* PR-SO (D2): chọn PA đại diện nhóm SAU phạm vi/quyền — cùng hàm với chỉ số `pa-can-cap-nhat`. */
   for (const iv of daiDienNhomBoTro(duocThay, boKetQuaChoMiniTest(duocThay, today))) {   // OV-11c (CV-4): lần ghi cuối + Mini Test chờ → chỉ dòng Ghi Mini Test
-    const u = urgencyOf(iv.action_due, today);
+    const han = hanKqPaHieuLuc(iv, today);   // N90: kỳ quá 30 ngày → kỳ kế theo lịch kỳ PA (việc không biến)
+    const u = urgencyOf(han, today);
     const mine = iv.owner_id === p.userId;
     reviewedCases.add(iv.case_id);
     /* PR-SOS (T22, M-17): PA theo quy chế chạm mốc → "Ghi kết quả cuối" (PA thường không có mốc — Q28-4). */
-    const tuanCuoi = laLanGhiCuoi({ preset: iv.preset === 1, followupDue: iv.followup_due ?? null, actionDue: iv.action_due ?? null, mienPhi: iv.kind === 'bo_tro_mien_phi' }, today);
+    const tuanCuoi = laLanGhiCuoi({ preset: iv.preset === 1, followupDue: iv.followup_due ?? null, actionDue: han, mienPhi: iv.kind === 'bo_tro_mien_phi' }, today);
     const tenPa = tenPaCua(iv);
     items.push({
       key: `action:${iv.id}`, group: 'ghi_ket_qua_pa', urgency: u, paId: iv.id,
@@ -1303,7 +1330,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         : duongHoSoHocVien(iv.eff_student_id, { caseId: iv.case_id, paId: iv.id, viec: 'ghi-ket-qua' }),
       ownerId: iv.owner_id ?? null,
       owner: iv.owner_id ? null : ((iv.performer_name ?? '').trim() || null),
-      mine, due: iv.action_due, statusLabel: 'Chờ kết quả',
+      mine, due: han, statusLabel: 'Chờ kết quả',
       /* OV-13b: Công việc mở ghi nhanh ngay dưới dòng (cùng luật với Case / panel một em). */
       ghiNhanh: ghiNhanhDuoc({ kind: iv.kind, soBuoi: iv.so_buoi ?? null, lanCuoi: tuanCuoi }),
       /* NHAP-KQ-PA: GV đã lưu nháp kỳ này — chip "Có nháp"; việc vẫn chờ, hạn không đổi. */
@@ -1364,27 +1391,6 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     });
   }
 
-  // ------------------------------------------------- 2d'. P9a (N21): Xét lại lộ trình — một việc mỗi lớp em ĐANG học (QL chi nhánh lớp đó), hạn sớm nhất, hết hạn tự giữ (cùng hàm với GET /classes/:id/xet-lai)
-  for (const x of co('xet_lai_lo_trinh') ? emXetLaiLoTrinh(p, f.branchId ?? null, today) : []) {
-    const minh = giuQl(cnLop(x.lopId));
-    const giao = chuKhung(p, tatCa, 'xet_lai', x.lopId, minh || tatCa ? { ownerId: null, mine: minh } : null);   // LPB-1 (N73 ⑤)
-    if (!giao) continue;
-    const hanXl = giao.han ?? x.han;
-    const ten = x.em.map((e) => (e.lyDo.ma === 'd' ? `${e.ten} · ${e.lyDo.chu}` : e.final.tyLe !== null ? `${e.ten} ${chuTyLeXetLai(e.final.tyLe)}` : e.ten));
-    items.push({
-      key: `xetlai:${x.lopId}`, group: 'xet_lai_lo_trinh', urgency: urgencyOf(hanXl, today),
-      studentId: null, studentName: `Lớp ${x.code}`, classId: x.lopId, classCode: x.code,
-      attemptId: null, attemptNo: null, caseId: null, level: null,
-      contextLabel: ten.length > 3 ? `${ten.slice(0, 3).join(' · ')} · +${ten.length - 3}` : ten.join(' · '), count: x.em.length, emIds: x.em.map((e) => e.studentId),
-      reason: 'Final chưa khớp hướng đã chốt',
-      tieuDe: `Xét lại lộ trình · ${x.code} · ${x.em.length} em`, actionLabel: 'Xét lại',   // R3-T2: panel tại chỗ ở Công việc (không đổi trang → không "›")
-      href: `/hoc-vien/lop/${x.lopId}?viec=xet-lai`,
-      /* P9a: việc của chính QL đang xem (chỉ người quyết được mới có dòng) — thanh Việc cần làm hồ sơ lớp lấy dòng `mine`. */
-      ownerId: giao.ownerId, owner: null, mine: giao.mine, due: hanXl, statusLabel: 'Chưa quyết',
-      ...(giao.giaoBoi ? { giaoBoi: giao.giaoBoi } : {}), khungViec: { loai: 'xet_lai', id: x.lopId },
-    });
-  }
-
   // ------------------------------------------------- 2e. bàn giao (PR-CT, Q30-2): GVCN một việc mỗi lớp nguồn, GVBM một việc mỗi (lớp, môn)
   /* OV-11c (CV-8, Q6): "Của GV" có Bàn giao của MỌI GV trong phạm vi — cùng hàm với "Của một GV" (`viecBanGiao` một lần cho mọi người). */
   /* LPB-1 (N73 ⑤): việc đã giao (GVCN theo lớp · GVBM theo lớp × môn) đứng tên người được giao — `viecBanGiao` tính sẵn (`userId`, `giaoBoi`, `han`). */
@@ -1402,16 +1408,16 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       items.push({
         ...chung, key: `ban_giao:${v.lopId}`, count: v.n,
         contextLabel: `GVCN · ${v.daXacNhan}/${v.n} đã xác nhận${v.chua.length ? ` · chờ môn ${v.chua.join(', ')}` : ''}`,
-        reason: `${v.n - v.daXacNhan} em chưa xác nhận bàn giao`,
-        tieuDe: v.motEm ? `Bàn giao ${v.motEm.ten}${v.motEm.lopDich ? ` → ${v.motEm.lopDich}` : ''}` : `Bàn giao ${v.n} em · ${v.code}`,
+        reason: `${v.n - v.daXacNhan} HV chưa xác nhận bàn giao`,
+        tieuDe: v.motEm ? `Bàn giao ${v.motEm.ten}${v.motEm.lopDich ? ` → ${v.motEm.lopDich}` : ''}` : `Bàn giao ${v.n} HV · ${v.code}`,
         actionLabel: 'Bàn giao', href: `/hoc-vien/lop/${v.lopId}?viec=ban-giao`, statusLabel: 'Chờ bàn giao',
       });
     } else {
       items.push({
         ...chung, key: `ban_giao_mon:${v.lopId}:${v.mon}`, count: v.tung ? v.emIds.length : v.n - v.daGhi,   // #8: việc gộp nhiều môn — số EM khác nhau
-        contextLabel: `GVBM · ${v.tung ? v.tung.map((x) => `${x.monNgan} ${x.daGhi}/${x.n} em`).join(' · ') : `${v.daGhi}/${v.n} em`}`,
+        contextLabel: `GVBM · ${v.tung ? v.tung.map((x) => `${x.monNgan} ${x.daGhi}/${x.n} HV`).join(' · ') : `${v.daGhi}/${v.n} HV`}`,
         /* #8: việc gộp nhiều môn — số EM còn thiếu ít nhất một môn (số từng môn ở contextLabel), cùng mẫu câu một môn. */
-        reason: `${v.tung ? v.emIds.length : v.n - v.daGhi} em chưa có câu bàn giao môn ${v.monNgan}`,
+        reason: `${v.tung ? v.emIds.length : v.n - v.daGhi} HV chưa có câu bàn giao môn ${v.monNgan}`,
         tieuDe: v.motEm ? `Bàn giao môn ${v.monNgan} · ${v.motEm.ten}${v.motEm.lopDich ? ` → ${v.motEm.lopDich}` : ''}` : `Bàn giao môn ${v.monNgan} · ${v.code}`, actionLabel: `Bàn giao môn ${v.monNgan}`,
         href: `/hoc-vien/lop/${v.lopId}?viec=ban-giao&mon=${v.mon}`, statusLabel: 'Chờ bàn giao',
       });
@@ -1424,7 +1430,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       group: 'ban_giao' as const, urgency: urgencyOf(v.han, today), studentId: null, studentName: `Lớp ${v.code}`, classId: v.lopId, classCode: v.code,
       attemptId: null, attemptNo: null, caseId: null, level: null, ownerId: v.userId, owner: null, mine: v.userId === p.userId, due: v.han, emIds: v.emIds,
       key: `ban_giao_gv:${v.id}`, count: v.tong - v.du, ...(v.giaoBoi ? { giaoBoi: v.giaoBoi } : {}), khungViec: { loai: 'ban_giao_gv' as const, id: v.id },
-      contextLabel: `cho ${v.nguoiMoi} · ${v.du}/${v.tong} em`, reason: `${v.tong - v.du} em chưa đủ góp ý bàn giao`,
+      contextLabel: `cho ${v.nguoiMoi} · ${v.du}/${v.tong} HV`, reason: `${v.tong - v.du} HV chưa đủ góp ý bàn giao`,
       tieuDe: `Bàn giao ${v.code} · ${v.monNgan.join(', ')}`, actionLabel: 'Bàn giao',
       href: `/hoc-vien/lop/${v.lopId}?viec=ban-giao-gv&id=${v.id}`, statusLabel: 'Chờ bàn giao',
     });
@@ -1489,7 +1495,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
      * mức độ chỉ còn hai bậc, mỗi bậc một con số.
      */
     const deadline = hanThemPa(c);   // OV-11c (HV-14, Q10): một hàm với hồ sơ HV
-    const u: WorkUrgency = deadline !== null && today > deadline ? 'overdue' : 'normal';
+    const u = urgencyOf(deadline, today);   // B2: hạn hôm nay = "hôm nay" (badge cần làm ngay) như mọi việc
     const head = caseHeadline({
       summary: c.summary, originKind: c.origin_kind, sosLevel: c.sos_level, attemptNo: c.attempt_no,
       attemptKind: c.attempt_kind ?? null,
@@ -1571,8 +1577,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       reason: [chu.ly, mine ? null : 'người phụ trách chưa làm'].filter(Boolean).join(' — '),
       tieuDe: chu.tieuDe, phu: skillLabel,
       actionLabel: chu.nut,
-      /* PR-DUYET (K5-12): mở thẳng Ngăn Case — Nhắc lưu đường này vào thông báo, chuông về đúng chỗ. */
-      href: duongHoSoHocVien(c.eff_student_id, { caseId: c.id }),
+      /* PR-DUYET (K5-12): mở thẳng Ngăn Case — Nhắc lưu đường này vào thông báo, chuông về đúng chỗ. B6: đúng form (+ đúng PA) như Công việc. */
+      href: duongHoSoHocVien(c.eff_student_id, loai === 'xac_nhan_pa' ? { caseId: c.id, paId: c.iv_id, viec: 'xac-nhan-pa' }
+        : { caseId: c.id, viec: loai === 'cause' ? 'xac-nhan' : 'ghi-nhan-xet' }),
       ownerId: chuLamDuoc ? chu_ : null, owner: null, mine,
       due: c.due ?? null, statusLabel: chu.tt,
       caseSos: true,   // LA_CASE_SOS / PA quy chế — luôn là Case sinh từ SOS
@@ -1613,7 +1620,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         contextLabel: mt, count: null,
         reason: 'Người chấm chéo đã ghi nhận xét Speaking — chọn mô tả Case',
         tieuDe: `Xác nhận Case · Speaking · ${r.full_name} · ${mt}`, phu: 'Speaking',
-        actionLabel: 'Xác nhận Case', href: duongHoSoHocVien(r.student_id, { caseId: r.case_id }),
+        actionLabel: 'Xác nhận Case', href: duongHoSoHocVien(r.student_id, { caseId: r.case_id, viec: 'ghi-nhan-xet' }),
         ownerId: chu_, owner: null, mine, due: r.due ?? null, statusLabel: 'Chờ xác nhận Case',
         caseSos: true,
       });
@@ -1631,16 +1638,26 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const lopCnPhoiHop = () => [...new Set(p.assignments
     .filter((a) => a.isCore && a.effectiveFrom <= today && (!a.effectiveTo || a.effectiveTo >= today)).map((a) => a.classId))];
   const phoiHopGiao: any[] = [];   // GV-1: việc Phối hợp SOS đã giao (rời dòng GVCN) — "Tất cả" dựng việc đứng tên người được giao
-  for (const l of !co('phoi_hop_sos') ? [] : dongPhoiHopTheoViec(tatCa ? [...gvcnLop().keys()] : lopCnPhoiHop(), undefined, tatCa ? phoiHopGiao : undefined)) {
+  /* PTA 30/11 (N74): lớp đang chạy CHƯA có GVCN → dòng Phối hợp SOS của MỘT Head (`headCua`); "Tất cả" mọi lớp như vậy trong phạm vi. Mọi loại lớp (không chỉ FT):
+     việc Phối hợp đi theo lớp em ĐANG học — em rời FT sang lớp thường vẫn còn việc của lượt Mock cũ. Chỉ người có `case.approve` (Head / Quản trị) — GV: 0 câu thêm;
+     Head: GVCN các lớp đọc một lần (`gvcnLop`, nhớ trong request). */
+  const lopKhongGvcn = (): number[] => {
+    if (!p.grants.some((g) => g.permissions.has(PERMISSIONS.CASE_APPROVE))) return [];
+    const coGv = gvcnLop();
+    return [...lopDayDu().values()].filter((l) => l.status === 'active' && !coGv.has(l.id) && (!f.branchId || l.branch_id === f.branchId)
+      && (tatCa ? can(p, PERMISSIONS.CASE_APPROVE, { classId: l.id }) : giuQl(l.branch_id ?? null))).map((l) => l.id as number);
+  };
+  const lopPhoiHop = !co('phoi_hop_sos') ? [] : [...new Set([...(tatCa ? gvcnLop().keys() : lopCnPhoiHop()), ...lopKhongGvcn()])];
+  for (const l of dongPhoiHopTheoViec(lopPhoiHop, undefined, tatCa ? phoiHopGiao : undefined)) {
     if (f.branchId && bangLop().get(l.classId)?.branchId !== f.branchId) continue;
-    const gv = tatCa ? gvcnLop().get(l.classId) ?? p.userId : p.userId;
+    const gv = tatCa ? gvcnLop().get(l.classId) ?? headCua(cnLop(l.classId)) ?? p.userId : p.userId;
     const n = l.em.length;
     items.push({
       key: `phoi_hop_sos:${l.classId}:${l.khoa}`, group: 'phoi_hop_sos', urgency: urgencyOf(l.han, today),   // OV-12h: meeting CX có hạn 5 ngày
       studentId: null, studentName: `Lớp ${l.className}`, classId: l.classId, classCode: l.className,
       attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: n,
-      reason: `${l.ten} · ${n} em cần làm`,
-      tieuDe: `${l.ten} · ${l.className} · ${n} em`, actionLabel: 'Xác nhận',
+      reason: `${l.ten} · ${n} HV cần làm`,
+      tieuDe: `${l.ten} · ${l.className} · ${n} HV`, actionLabel: 'Xác nhận',
       href: `/hoc-vien/lop/${l.classId}?tab=y-thuc&sub=phoi-hop`,
       ownerId: gv, owner: null, mine: gv === p.userId, due: l.han, statusLabel: 'Chưa làm',
       phoiHop: { kind: l.kind, khoa: l.khoa }, emIds: l.em.map((x) => x.id), emTen: l.em.slice(0, 3).map((x) => x.ten),
@@ -1649,6 +1666,20 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   for (const r of phoiHopGiao) {
     if (r.phu_trach_id === p.userId || (f.branchId && bangLop().get(r.class_id)?.branchId !== f.branchId)) continue;   // của tôi: đã có từ `viecGiaoChoToi`
     items.push(dongViecGiao(r, today, r.phu_trach_id, false));
+  }
+  /* N91 (chủ SP 30/11): việc chính "SOS · {HV}" — chỉ khi GVCN (lớp không GVCN: MỘT Head) hết việc con của mình mà lượt còn việc con của người khác (TVV, BPXL, CX…);
+     có việc con thì dòng việc con là việc của họ, không cộng thêm (không nhân đôi badge / chuông). Mở panel việc chính (Tuyến + mô tả, gia hạn, Hoàn thành). */
+  for (const c of dongChaCongViec(lopPhoiHop)) {
+    if (f.branchId && bangLop().get(c.classId)?.branchId !== f.branchId) continue;
+    const chu = tatCa ? gvcnLop().get(c.classId) ?? headCua(cnLop(c.classId)) : p.userId;
+    items.push({
+      key: `sos_cha:${c.attemptId}`, group: 'phoi_hop_sos', urgency: urgencyOf(c.han, today),
+      studentId: c.studentId, studentName: c.ten, classId: c.classId, classCode: lopDayDu().get(c.classId)?.code ?? null,
+      attemptId: c.attemptId, attemptNo: null, caseId: null, level: null, contextLabel: null, count: 1, emIds: [c.studentId], emTen: [c.ten],
+      reason: `Việc chính · còn ${c.conMo} việc con của bộ phận khác`, tieuDe: `SOS · ${c.ten}`, actionLabel: 'Mở',
+      href: duongHoSoHocVien(c.studentId, { tab: 'y-thuc', sub: 'phoi-hop' }),
+      ownerId: chu ?? null, owner: null, mine: chu === p.userId, due: c.han, statusLabel: 'Việc con đang chạy',
+    });
   }
   /*
    * PR-LT2b (K5 §3 #10): Ghi Mini Test — hết khi đã ghi; em Tạm dừng ẩn (T65). PR-CT2 (§8): người làm = người giữ việc của nhóm (`nguoiGiuMiniTest` — GVCN lớp em
@@ -1671,7 +1702,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       classId: m.cur_class_id, classCode: m.class_code ?? null,
       attemptId: null, attemptNo: null, caseId: m.case_id ?? null, level: null,
       contextLabel: 'Bổ trợ miễn phí', count: null,
-      reason: 'Em đã học bổ trợ miễn phí — ghi Mini Test (% và ngày làm). Đạt thì Case tự hoàn thành.',
+      reason: 'HV đã học bổ trợ miễn phí — ghi Mini Test (% và ngày làm). Đạt thì Case tự hoàn thành.',
       tieuDe: `Ghi Mini Test · ${m.full_name ?? 'Học viên'}`,
       actionLabel: 'Ghi Mini Test',
       href: duongHoSoHocVien(m.student_id, { caseId: m.case_id ?? undefined, paId: m.pa_id ?? undefined, viec: 'ghi-ket-qua' }),
@@ -1687,22 +1718,6 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
      thiếu" (`viecHoSoTvv`, em chưa có TVV → QL); GVCN thấy nhắc "Em chưa có Target" + "Đề xuất sửa" ở hồ sơ em (không vào số việc). */
 
   /* SV-TVV-VIEC: hai việc không hạn của TVV (em chưa có TVV → QL chi nhánh) — Chốt ngày thi · Bổ sung hồ sơ thiếu (một dòng tổng). */
-  /* BAO-CAO-PH b: việc Admin "Xuất báo cáo PH" — chỉ vai Admin ở chi nhánh lớp (QL không nhận, đặc tả §12). Đủ: nút Xuất lớp (web); thiếu: link tab. */
-  if (co('xuat_bc_ph')) {
-    for (const v of viecXuatBaoCaoPh(p, f.branchId ?? null)) {
-      items.push({
-        key: `xuat-bc-ph:${v.classId}:${v.dot}`, group: 'xuat_bc_ph', urgency: v.thieu ? 'overdue' : 'normal',
-        studentId: null, studentName: `Lớp ${v.code}`, classId: v.classId, classCode: v.code, attemptId: null, attemptNo: null, caseId: null, level: null,
-        reason: v.thieu ? `Đợt đã quá hạn, còn thiếu ${v.thieu} em` : 'Lớp đã đủ báo cáo PH',   // EN theo mẫu từ điển (biến không chứa "·")
-        actionLabel: v.thieu ? 'Báo cáo PH ›' : '', tieuDe: 'Xuất báo cáo PH',
-        href: `/hoc-vien/lop/${v.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(v.dot)}`,
-        ownerId: p.userId, owner: p.fullName, mine: true, due: v.thieu ? v.han : null,
-        statusLabel: v.thieu ? `thiếu ${v.thieu} em` : `đủ ${v.duLuc!.slice(8, 10)}/${v.duLuc!.slice(5, 7)}`,
-        /* Thẻ phụ (mockup k1): đợt · "thiếu n em" / "n/n em đủ" — web tách mã tuần thành thẻ "tuần W3 SEP" như mọi việc (U01 #3). */
-        contextLabel: `${v.nhanDot} · ${v.thieu ? `thiếu ${v.thieu} em` : `${v.soEm}/${v.soEm} em đủ`}`, count: null,   // EN: 'thiếu {n} em' · '{du}/{tong} em đủ' · 'Tháng {m}'
-      });
-    }
-  }
   /*
    * LG-3: việc GV "Báo cáo PH" — người có phân công phần phải viết (QL / Admin / TVV không phân công thì không có việc). "Tất cả" của QL / QT: việc của mọi GV
    * ở lớp trong phạm vi (như Bàn giao GVBM) — "Của GV" = "Của một GV" (OV11c-3). Phân công đọc một câu (`phanCongDangHoatDong`, nhớ theo request).
@@ -1727,27 +1742,28 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         /* người trong khoá: hai GV cùng lớp × đợt ở "Tất cả" không trùng; cùng khoá ở mọi góc nhìn */
         key: `bc-ph:${v.userId}:${v.classId}:${v.dot}`, group: 'bao_cao_ph', urgency: urgencyOf(v.han, today),
         studentId: null, studentName: `Lớp ${v.code}`, classId: v.classId, classCode: v.code, attemptId: null, attemptNo: null, caseId: null, level: null,
-        reason: `Còn ${v.thieu}/${v.soEm} em chưa đủ phần của bạn`,
+        reason: v.nhap ? `Còn ${v.thieu}/${v.soEm} HV chưa đủ phần của bạn (${v.nhap} đang nháp)` : `Còn ${v.thieu}/${v.soEm} HV chưa đủ phần của bạn`,   // EN: 'Còn {n}/{tong} em chưa đủ phần của bạn ({nhap} đang nháp)'
         actionLabel: 'Viết ›', tieuDe: 'Viết Báo cáo PH',
         href: `/hoc-vien/lop/${v.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(v.dot)}`,
         ownerId: v.userId, owner: v.ten, mine: v.userId === p.userId, due: v.han,
-        statusLabel: `còn ${v.thieu}/${v.soEm} em`, contextLabel: v.nhanDot, count: v.thieu,
+        statusLabel: v.nhap ? `còn ${v.thieu}/${v.soEm} HV, ${v.nhap} nháp` : `còn ${v.thieu}/${v.soEm} HV`, contextLabel: v.nhanDot, count: v.thieu,
+        ...(v.nhap ? { nhap: v.nhap } : {}),
       });
     }
   }
-  /* N49 (chủ SP 16/11): Báo cáo PH quá hạn > 7 ngày còn thiếu em — việc của QL / Quản trị chi nhánh lớp; cùng câu đọc với việc Admin (`dotBcCuaSo`). */
-  for (const v of co('bc_ph_qua_han') ? viecBcPhQuaHanQl(p, f.branchId ?? null, getConfig(KHOA_MOC_BC_PH_VIEC_GV) || today) : []) {
+  /* N49 (chủ SP 16/11) + N74 (PTA 30/11): Báo cáo PH quá hạn > 7 ngày còn thiếu em — việc của MỘT Head chi nhánh lớp (`headCua`); người khác thấy ở "Tất cả"; cùng câu đọc với việc Admin (`dotBcCuaSo`). */
+  for (const v of co('bc_ph_qua_han') ? viecBcPhQuaHanQl(p, f.branchId ?? null, getConfig(KHOA_MOC_BC_PH_VIEC_GV) || today, tatCa) : []) {
     items.push({
       key: `bc-ph-qh:${v.classId}:${v.dot}`, group: 'bc_ph_qua_han', urgency: 'overdue',
       studentId: null, studentName: `Lớp ${v.code}`, classId: v.classId, classCode: v.code, attemptId: null, attemptNo: null, caseId: null, level: null,
-      reason: `Đợt đã quá hạn, còn thiếu ${v.thieu} em`, actionLabel: 'Báo cáo PH ›', tieuDe: 'Báo cáo PH quá hạn',
+      reason: `Đợt đã quá hạn, còn thiếu ${v.thieu} HV`, actionLabel: 'Báo cáo PH ›', tieuDe: 'Báo cáo PH quá hạn',
       href: `/hoc-vien/lop/${v.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(v.dot)}`,
-      ownerId: p.userId, owner: null, mine: true, due: v.han, statusLabel: `thiếu ${v.thieu} em`,
-      contextLabel: `${v.nhanDot} · thiếu ${v.thieu} em`, count: null,
+      ownerId: v.nguoi, owner: null, mine: v.nguoi === p.userId, due: v.han, statusLabel: `thiếu ${v.thieu} HV`,
+      contextLabel: `${v.nhanDot} · thiếu ${v.thieu} HV`, count: null,
     });
   }
-  /* `chiLop`: chỉ việc Chốt ngày thi (mang lớp đang học) có thể gắn lớp; Bổ sung hồ sơ không lớp, không em → nơi gọi bỏ — khỏi dựng. */
-  items.push(...viecHoSoTvv(p, { today, tatCa, branchId: f.branchId ?? null, chot: co('missing_data'), boSung: co('bo_sung_ho_so') && !f.chiLop, lop: f.chiLop ?? null }));
+  /* `chiLop`: Bổ sung hồ sơ không lớp, không em → nơi gọi bỏ — khỏi dựng. N108: bỏ việc Chốt ngày thi. */
+  if (co('bo_sung_ho_so') && !f.chiLop) items.push(...viecHoSoTvv(p, { today, tatCa, branchId: f.branchId ?? null }));
 
   /* K2-32: MT CŨ chưa nhập — một việc XÁM mỗi lớp (GVCN / Quản lý), không hạn, không quá hạn. Cùng hàm với dòng nhắc Lịch Test. */
   /* `chiLop`: chỉ lớp đó — và chỉ khi người xem được nhắc lớp đó (đúng điều kiện `duoc` của `mtLichSuChuaNhap`), khỏi đọc lượt rồi bỏ. */
@@ -1761,7 +1777,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       studentId: null, studentName: `Lớp ${l.classCode}`, classId: l.classId, classCode: l.classCode,
       attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: l.soEm, emIds: l.emIds,
       /* OV-11e (TE-8): số theo lượt — link mở lượt đầu, số đầu = số hàng ở đó. */
-      reason: `Nhập MT cũ · ${l.luot.map((x) => `MT${x.so} · ${x.soEm} em`).join(' · ')} · không tính hạn`,
+      reason: `Nhập MT cũ · ${l.luot.map((x) => `MT${x.so} · ${x.soEm} HV`).join(' · ')} · không tính hạn`,
       tieuDe: 'Nhập điểm MT cũ', actionLabel: 'Nhập điểm ›', href: l.href,   // AUDIT-1611 A1-05: đổi trang → "›" (như "Viết ›")
       ownerId: gvcnLop().get(l.classId) ?? p.userId, owner: null, mine: true, due: null, statusLabel: 'Không tính hạn',   // BADGE-CUA-TOI: cùng chủ ở mọi góc (`mine` tính lại theo `ownerId` cuối hàm)
     });
@@ -1769,7 +1785,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
 
   /*
    * PR-SOS (K3-14, Q8): PA theo quy chế đang chạy mà CHƯA CÓ MỐC (chưa có lịch MT kế / ngày thi) → việc của Quản lý: Nhập ngày thi dự
-   * kiến / Xếp lịch MT. Điền mốc trước (có lịch rồi thì hết việc), rồi đọc lại. Một câu cho cả phạm vi.
+   * kiến / Xếp lịch MT. PA đã có lịch để điền mốc (`keHoachMocQuyChe`, CHỈ ĐỌC) thì không là việc. logic-cham-case PR2 (B8): lượt đọc KHÔNG ghi mốc
+   * nữa (trước: đọc → `dienMocQuyChe` ghi → đọc lại) — mốc ghi ở hàm đêm `doi-chieu-so`, mở Case / bảng Case (`dienMocQuyChe` sẵn có).
    */
   /* LPB-1 (N73 ⑤): "Xếp lịch MT" giao cho tôi (người xếp lịch được — BPXL / Head) — vào nhánh này dù tôi không xem người khác. */
   const mocToi = co('missing_data') && !xemNguoiKhac ? giaoChoNguoi(p.userId, 'xep_lich_mt').map((g) => g.id) : [];
@@ -1778,8 +1795,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   if ((xemNguoiKhac || mocToi.length) && co('missing_data')) {
     const truoc = docMoc();
     if (truoc.length) {
-      dienMocQuyChe({ caseIds: [...new Set(truoc.map((r) => r.case_id as number))] });   // rà #2280: cả mốc được giao (BPXL) — chỉ các mốc đó
-      const sau = docMoc();
+      const coMoc = new Set(keHoachMocQuyChe({ caseIds: [...new Set(truoc.map((r) => r.case_id as number))] }).map((r) => r.id));
+      const sau = truoc.filter((r) => !coMoc.has(r.id));
       napTruocPhamVi(sau.map((r) => r.sid));   // PR-S3F #4: `can()` từng dòng đọc bộ nhớ, không N+1
       for (const r of sau) {
         if (f.branchId && r.branch_id !== f.branchId) continue;
@@ -1807,7 +1824,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
           reason: v.reason, tieuDe: v.tieuDe, phu: v.phu,
           /* R3-W2 (rà 24/11): lộ trình của mốc — Công việc mở tại chỗ panel Chốt ngày thi / Lịch MT (trước sang hồ sơ trơn, tự tìm chỗ). */
           ...(r.cycle_id ? { cycleId: r.cycle_id as number } : {}), ...(v.thi ? { kind: 'thi' } : {}),
-          actionLabel: v.thi ? 'Nhập ngày thi' : 'Xếp lịch', href: r.sid ? `/hoc-vien/${r.sid}` : '/hoc-vien',
+          /* B7: link ngoài mở Lịch MT đúng lộ trình (như panel tại chỗ), không hồ sơ trơn. */
+          actionLabel: v.thi ? 'Nhập ngày thi' : 'Xếp lịch', href: !r.sid ? '/hoc-vien' : duongHoSoHocVien(r.sid, r.cycle_id ? { loTrinh: r.cycle_id, mo: 'lo-trinh' } : {}),
           ownerId: giao.ownerId, owner: null, mine: minh, due: giao.han ?? null, statusLabel: 'Chưa có lịch', boQuaDuoc: quyen,
           ...(giao.han ? { urgency: urgencyOf(giao.han, today) } : {}), ...(giao.giaoBoi ? { giaoBoi: giao.giaoBoi } : {}),
           ...(v.thi ? {} : { khungViec: { loai: 'xep_lich_mt' as const, id: r.id as number } }),
@@ -1835,7 +1853,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         studentId: r.sid, studentName: r.full_name ?? 'Học viên', classId: r.class_id ?? null, classCode: r.class_code ?? null,
         attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: null,
         reason: v.reason, tieuDe: v.tieuDe, ...{ cycleId: r.id as number },   // như `moc:` (R3-W2) — web đọc `cycleId`
-        actionLabel: 'Sửa lịch MT', href: `/hoc-vien/${r.sid}`,
+        actionLabel: 'Sửa lịch MT', href: duongHoSoHocVien(r.sid, { loTrinh: r.id, mo: 'lo-trinh' }),   // B7: mở Lịch MT đúng lộ trình
         ownerId: minh ? p.userId : null, owner: null, mine: minh, due: null, statusLabel: v.thi, boQuaDuoc: true,
       });
     }
@@ -1896,7 +1914,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
          JOIN classes c ON c.id = e.class_id
         WHERE e.status = 'active' AND e.class_id IN (${DS_JSON}) AND substr(s.created_at, 1, 10) BETWEEN ? AND ?
         ORDER BY s.full_name`,
-    ).all(JSON.stringify(lopCn), addDays(today, -(HAN_HANG.khai_bac - 1)), today) as any[] : [];   // HAN_HANG: cùng số Hướng dẫn chèn
+    ).all(JSON.stringify(lopCn), tuNgayKhaiBac(today), today) as any[] : [];
     const trang = trangThaiYThuc([...new Set([...uv.map((r) => r.id), ...emMoi.map((r) => r.id as number)])], today);
     const khaiTheoLop = new Map<number, any[]>();
     for (const r of emMoi) {
@@ -1910,8 +1928,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         key: `khai_bac:${lopId}`, group: 'khai_bac', urgency: 'normal',
         studentId: ds.length === 1 ? ds[0].id : null, studentName: ds.length === 1 ? ds[0].full_name : `Lớp ${ds[0].code}`,
         classId: lopId, classCode: ds[0].code, attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: 'Ý thức', count: ds.length, emIds: ds.map((e) => e.id as number),
-        reason: `${ds.length} em mới vào web chưa xác nhận cấp bậc vi phạm đã có trước đó`,
-        tieuDe: `Xác nhận cấp bậc vi phạm HV cũ · ${ds[0].code} · ${ds.length} em`, actionLabel: 'Xác nhận cấp bậc',
+        reason: `${ds.length} HV mới vào web chưa xác nhận cấp bậc vi phạm đã có trước đó`,
+        tieuDe: `Xác nhận cấp bậc vi phạm HV cũ · ${ds[0].code} · ${ds.length} HV`, actionLabel: 'Xác nhận cấp bậc',
         /* Một em: tab Ý thức của lớp, chọn sẵn em, mở panel Khai bậc (`mo=khai`). OV-13d: nhiều em → panel Xác nhận cấp bậc theo lô (`mo=cap-bac`). */
         href: ds.length === 1 ? `/hoc-vien/lop/${lopId}?tab=y-thuc&hv=${ds[0].id}&mo=khai` : `/hoc-vien/lop/${lopId}?tab=y-thuc&mo=cap-bac&em=${ds.map((e) => e.id).join(',')}`,
         ownerId: p.userId, owner: null, mine: true, due: null, statusLabel: 'Chưa xác nhận cấp bậc',
@@ -1942,15 +1960,16 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     for (const r of uv) {
       const em = trang.get(r.id);
       if (!em || em.tamDung) continue;
-      /* LG-12 (rà #1735 P1): lớp KHÔNG có GVCN mà em có vi phạm được yêu cầu → việc `yt_xu_ly` của Quản lý chi nhánh (chưa ai giữ, QL làm được). Ngoài ra như cũ: không GVCN thì không việc. */
-      const choQl = !em.gvcnId && em.soYeuCau > 0 && can(p, PERMISSIONS.CASE_APPROVE, { classId: em.lopId, studentId: r.id });
-      if (!em.gvcnId && !choQl) continue;
-      const mine = choQl || em.gvcnId === p.userId;
+      /* PTA 30/11 (N74, thay LG-12 "mọi QL" + "luật 3 không GVCN → không ai"): lớp KHÔNG có GVCN → việc của MỘT Head chi nhánh lớp (`headCua`) — có dòng,
+         chuông, hạn như GVCN; cùng người với Tuyến / khối giao việc (`ql(branchId)`). */
+      const chu = em.gvcnId ?? headCua(cnLop(em.lopId));
+      if (!chu) continue;
+      const mine = chu === p.userId;
       if (!mine && !(tatCa && can(p, PERMISSIONS.CASE_APPROVE, { classId: em.lopId, studentId: r.id }))) continue;
       const chung = {
         studentId: r.id, studentName: r.ten, classId: em.lopId, classCode: r.lop,
         attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: 'Ý thức', count: null,
-        ownerId: em.gvcnId, owner: null, mine,
+        ownerId: chu, owner: null, mine,
       };
       const quaHan = [...em.viPham.values()];
       if (em.soBatBuoc > 0 && !em.coChoDuyet) {
@@ -1989,13 +2008,13 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const minh = giuQl(cnLop(x.classId));
     if (!minh && !tatCa) continue;
     const n = x.chua.length;
-    const chu = x.choMt0 === n ? `Chờ MT0 ${n} em` : `MT0 đủ ${n - x.choMt0}/${n}`;
+    const chu = x.choMt0 === n ? `Chờ MT0 ${n} HV` : `MT0 đủ ${n - x.choMt0}/${n}`;
     items.push({
       key: `kyvong:${x.classId}`, group: 'ky_vong_dau_ra', urgency: 'normal',
       studentId: null, studentName: `Lớp ${x.code}`, classId: x.classId, classCode: x.code,
       attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: chu, count: n, emIds: x.chua,
       reason: chu,
-      tieuDe: `Kỳ vọng · ${x.code} · ${n} em`, actionLabel: x.ftDangHoc ? 'Kết quả đầu ra ›' : 'Cuối khoá ›',
+      tieuDe: `Kỳ vọng · ${x.code} · ${n} HV`, actionLabel: x.ftDangHoc ? 'Kết quả đầu ra ›' : 'Cuối khoá ›',
       href: `/hoc-vien/lop/${x.classId}?${x.ftDangHoc ? 'che-do=ket-qua' : 'xem=cuoi-khoa'}`, ownerId: null, owner: null, mine: minh, due: null, statusLabel: 'Chưa có hạn',   // MA-QL-VIEC: việc của người xem (phạm vi `request.approve`) — vào Của tôi, chuông
     });
   }
@@ -2045,7 +2064,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const order: WorkGroupKey[] = [
     'cause', 'ghi_nhan_xet', 'xac_nhan_pa', 'xem_nx_s', 'phoi_hop', 'phoi_hop_sos', 'mini_test', 'score', 'no_plan', 'ghi_ket_qua_pa', 'yt_xu_ly', 'yt_tra_lai', 'yt_thuc_hien', 'bao_ph_yt', 'phoi_hop_tvv',
     'meeting_xep_lich', 'meeting_ket_qua', 'khai_bac',
-    'chot_len_ft', 'xet_lai_lo_trinh', 'ky_vong_dau_ra', 'thi_that', 'buoc_tiep', 'ban_giao', 'no_owner', 'mgmt', 'missing_data', 'bo_sung_ho_so',
+    'chot_len_ft', 'ky_vong_dau_ra', 'thi_that', 'buoc_tiep', 'ban_giao', 'no_owner', 'mgmt', 'missing_data', 'bo_sung_ho_so',
   ];
   const weight = (u: WorkUrgency) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
 
@@ -2080,6 +2099,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   }
 
   ganKhung(items, lopCua);
+  ganKhan(items);   // KHAN (N84): một câu, sau khi đủ dòng (giao + theo luật)
   if (tatCa) {
     const lt = lamThayCua(nguoiXem, items.filter((it) => !it.mine));   // N52: CX làm thay theo quyền thật, không theo lăng kính QL
     for (const it of items) if (!it.mine) it.lamThay = it.lamThay || lt(it);
@@ -2141,8 +2161,8 @@ const chiNhanhCuaViec = (ds: readonly WorkItem[]) => {
   return ids.size > 1 ? bangChiNhanhNho().filter((b) => ids.has(b.id)) : undefined;
 };
 
-/** SV-YT-TVV + SV-TVV-VIEC: nhóm việc của TVV — đọc ở Tổng quan TVV (`/tong-quan/viec-cua-toi`), TVV không có khu Công việc. `missing_data` của TVV chỉ có Chốt ngày thi. */
-export const NHOM_VIEC_TVV: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['bao_ph_yt', 'phoi_hop_tvv', 'missing_data', 'thi_that', 'buoc_tiep', 'bo_sung_ho_so']);
+/** SV-YT-TVV + SV-TVV-VIEC: nhóm việc của TVV — đọc ở Tổng quan TVV (`/tong-quan/viec-cua-toi`), TVV không có khu Công việc. N108: TVV không còn `missing_data` (bỏ Chốt ngày thi). */
+export const NHOM_VIEC_TVV: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['bao_ph_yt', 'phoi_hop_tvv', 'thi_that', 'buoc_tiep', 'bo_sung_ho_so']);
 export const nhanNhomViec = (g: string) => GROUP_META[g as WorkGroupKey]?.label ?? g;
 /** Câu giải thích nhóm — ban_giao / buoc_tiep đọc Hạn mặc định lúc gọi (phép kiểm QTV2-H-8). */
 export const huongDanNhomViec = (g: string) => GROUP_META[g as WorkGroupKey]?.hint ?? '';
@@ -2262,6 +2282,8 @@ export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkI
     if (it.group === 'yt_xu_ly' || it.group === 'yt_thuc_hien') return !!it.classId && can(p, PERMISSIONS.DISCIPLINE_MANAGE, { classId: it.classId, studentId: it.studentId ?? undefined });
     /* N64 (PTA 22/11): Bàn giao (chuyển lớp · môn · đổi GV) — Head lớp (nguồn) điền / xác nhận thay, không hỏi; cùng quyền máy chủ (`quyenBanGiao` / `quyenViec` → `coTheRaLenh`). */
     if (it.group === 'ban_giao') return !!it.classId && coTheRaLenh(boVaiCx(p), it.classId);
+    /* bcph 30/11: Báo cáo PH của GV khác — Head / Quản trị chi nhánh lớp viết hộ, cùng quyền máy chủ khi lưu (`quyenBc().vietHo`, không câu thêm). */
+    if (it.group === 'bao_cao_ph') { const c = it.classId ? bangLop().get(it.classId) : undefined; return !!c && c.branchId != null && quyenBc(p, { id: it.classId!, branch_id: c.branchId }).vietHo; }
     /* N64 (PTA rà #1983 — "mọi loại việc"): cờ = phép kiểm máy chủ khi lưu, theo lớp của dòng (đã có, không câu thêm; em khác chi nhánh lớp hiếm — máy chủ vẫn kiểm lại).
        · Khai bậc · Phối hợp (baoph:) · Hỏi tình hình: `requireManageDiscipline` / `canManageDiscipline` → DISCIPLINE_MANAGE.
        · Trả lại: `coTheLam` = DISCIPLINE_MANAGE trừ chính người trả. · Bước tiếp / Thi thật: `coQuyenBuocTiep` (+ GVCN lớp cuối cho thi thật).

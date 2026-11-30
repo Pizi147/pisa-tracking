@@ -31,7 +31,7 @@ export async function runPrUiChamTestTests(t: Kit) {
       assert(g.cot.length === mong, `${l.code}: ${g.cot.length} cột, mong ${mong} (lịch ${lich})`);
       keTiepVuot += g.hang.filter((h: any) => h.soKeTiep > g.cot.length).length;
     }
-    assert(keTiepVuot > 0, 'seed phải có em xong hết cột (MT kế tiếp > số cột) — QL thêm tay qua "Xếp nhiều MT…"');
+    assert(keTiepVuot > 0, 'seed phải có HV xong hết cột (MT kế tiếp > số cột) — QL thêm tay qua "Xếp nhiều MT…"');
   });
 
   check('UCT-2 · ô đợt xong ghi Overall + kỳ vọng = resultOf của lượt; ô chưa xong không có Overall', () => {

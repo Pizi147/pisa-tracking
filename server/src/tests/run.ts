@@ -68,7 +68,7 @@ const THOI_GIAN_MS: Record<string, number> = {
   luatMayChu: 2000, prHk2: 2000, prDonA: 1900, prNv: 1800, prTk: 1800, hocVienLop: 1700, prS6fB: 1700, prOv15e: 1700, prUiPhanTich: 1600,
   prLt3: 1500, prTd2bc: 1500, prOv12d: 1500, prSvYtTvv: 1500, prHvl: 1400, prMt0: 1400, prQrl2cDuyet: 1400, prUxfA: 1300, prCl: 1300,
   prLocHienTai: 1300, chamDiem: 1200, phanTich: 1200, prLt2b: 1200, prSo: 1200, prPa: 1200, prOv12e: 1200, prOv13j: 1200, prSvSo2: 1200, prLcb: 1100,
-  prOv15e2: 1100, prS5JsonEach: 1100, hoSoHocVien: 1000, lenLop: 1000, prS3Chu: 1000, prDl: 1000, prOv2a: 1000, prSvSExpert: 1000, prXetLai: 1000,
+  prOv15e2: 1100, prS5JsonEach: 1100, hoSoHocVien: 1000, lenLop: 1000, prS3Chu: 1000, prDl: 1000, prOv2a: 1000, prSvSExpert: 1000, prN108: 300,
   congViec: 900, prS4f: 900, prOv13h: 900, prOv13p: 900, prOv15c: 900, prOv15h1: 900, prSvTvvViec: 900, prLt2a: 800, prPb2a: 800, prMta: 800,
   prThungRac: 800, prCt2: 800, prOv8b: 800, prOv10b: 800, prOv11g: 800, prOv15f: 800, prSl1: 800, prSl2: 800, prSvNxCase: 800, prHoanTacXn: 800, prChanRoiNhap: 100,
   nenGiaoDien: 700, prUxG: 700, prOv11c: 600, panelUx3: 600, suaLoiNong: 600, prMon: 600, prXuat: 600, prMtb: 600, prBv: 600,
@@ -1234,7 +1234,7 @@ check('[6.2→v3] Mock Test FT điểm dưới kỳ vọng: tín hiệu nối NG
 
   /* Ghi một việc đã làm, rồi SỬA ĐIỂM Writing thành đạt — việc đã làm KHÔNG được biến mất. */
   cases.recordIntervention(t('listening'), made.id, {
-    kind: 'teaching_adjust', description: 'GVCN điều chỉnh cách chữa bài cho em',
+    kind: 'teaching_adjust', description: 'GVCN điều chỉnh cách chữa bài cho HV',
     performerSelf: true, status: 'completed', completedDate: TODAY,
   });
   attempts.saveScore(t('writing1'), attempt.id, 'writing1', { criteria: tieuChiThu(exp), lyDo: 'Phép kiểm: sửa điểm đã có' }, chuNhatCuoiOf(attempt.id));
@@ -1364,7 +1364,7 @@ check('Gửi null xoá điểm về trống, không biến thành 0', () => {
   const back = conn.prepare(`SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill='listening'`).get(a.id) as any;
   assert(back.band === scoring.bandFromRaw('listening', 30) && back.entered_by === teacher.userId, 'Nhập lại không lưu đúng');
 });
-check('PR-LT (4): Chuyển lớp KHÁC chương trình (FT → lớp thường) đóng khoá cũ, lượt chưa xong Ở LẠI lớp cũ (Q10, Q12 — sửa lại phép kiểm cũ ở đây từng cho lượt chưa xong luôn theo em sang mọi lớp chuyển đến, kể cả khác chương trình; PR-LT chốt: chỉ theo em khi GIỮ khoá). Dữ liệu TỰ DỰNG, không đụng BC FT 205/BC ELE 01 — hai lớp đó là bể chứa chung của nhiều phép kiểm khác (freshPlannedAttempt).', () => {
+check('PR-LT (4): Chuyển lớp KHÁC chương trình (FT → lớp thường) đóng khoá cũ, lượt chưa xong Ở LẠI lớp cũ (Q10, Q12 — sửa lại phép kiểm cũ ở đây từng cho lượt chưa xong luôn theo HV sang mọi lớp chuyển đến, kể cả khác chương trình; PR-LT chốt: chỉ theo HV khi GIỮ khoá). Dữ liệu TỰ DỰNG, không đụng BC FT 205/BC ELE 01 — hai lớp đó là bể chứa chung của nhiều phép kiểm khác (freshPlannedAttempt).', () => {
   const bc = (conn.prepare(`SELECT id FROM branches WHERE code = 'BC'`).get() as any).id as number;
   const now = new Date().toISOString();
   const fromCls = (intake.createClass(P.admin, {
@@ -1394,12 +1394,12 @@ check('PR-LT (4): Chuyển lớp KHÁC chương trình (FT → lớp thường) 
   skillSchedule.ensureSkillRows(plannedId);
 
   students.transferStudent(P.admin, sid, toCls, TODAY, 'Đổi ca học',
-    { note: 'Em còn case Reading đang theo dõi, cô mới nhận lớp đọc kỹ phần phương án.' });
+    { note: 'HV còn case Reading đang theo dõi, cô mới nhận lớp đọc kỹ phần phương án.' });
 
   const after = conn.prepare('SELECT id, class_id, status FROM assessment_attempts WHERE student_id = ?').all(sid) as any[];
   assert(after.find((a) => a.id === doneId)!.class_id === fromCls, 'Lượt đã xong bị viết lại lớp');
   assert(after.find((a) => a.id === plannedId)!.class_id === fromCls,
-    'Khác chương trình: lượt chưa xong phải Ở LẠI lớp cũ (Q12), không đi theo em');
+    'Khác chương trình: lượt chưa xong phải Ở LẠI lớp cũ (Q12), không đi theo HV');
   assert(profile.studentProfile(P.admin, sid).enrollments.length >= 2, 'Lịch sử lớp bị ghi đè');
   const cyc = conn.prepare('SELECT status FROM learning_cycles WHERE id = ?').get(cycleId) as any;
   assert(cyc.status === 'completed', 'Lộ trình FT cũ phải đóng completed (Q10)');
@@ -1422,7 +1422,7 @@ check('Ba trạng thái học viên; lưu trữ chỉ ẩn, không đóng việc
 });
 /* PR-VAI-b (Q31-10, K3-32): "chương" nay là CHƯƠNG THEO LỚP của tab Hành trình (mỗi ghi danh một chương), không còn gom sự kiện nhật ký. */
 const hanhTrinhSvc = await import('../students/hanhTrinh.ts');
-check('Hành trình gom thành CHƯƠNG: mỗi lớp em học một chương, cũ → mới; Case nằm trong chương của lớp em học lúc mở', () => {
+check('Hành trình gom thành CHƯƠNG: mỗi lớp HV học một chương, cũ → mới; Case nằm trong chương của lớp HV học lúc mở', () => {
   const s = conn.prepare(`SELECT student_id AS id FROM enrollments GROUP BY student_id HAVING COUNT(*) >= 2 ORDER BY student_id LIMIT 1`).get() as any;
   const ch = hanhTrinhSvc.hanhTrinhHocVien(P.admin, s.id, null).chuong as any[];
   const soGhiDanh = (conn.prepare('SELECT COUNT(*) n FROM enrollments WHERE student_id = ?').get(s.id) as any).n;
@@ -1431,7 +1431,7 @@ check('Hành trình gom thành CHƯƠNG: mỗi lớp em học một chương, c�
   for (let i = 1; i < ch.length; i += 1) assert(ch[i - 1].tu <= ch[i].tu, `Chương "${ch[i].code}" xếp sai thứ tự thời gian`);
   // Mọi Case của em đều có chỗ trong một chương (không Case nào rơi khỏi hành trình).
   const soCase = (conn.prepare('SELECT COUNT(*) n FROM sos_cases WHERE student_id = ? AND detected_at IS NOT NULL').get(s.id) as any).n;
-  assert(new Set(ch.flatMap((c: any) => c.caseDong.map((x: any) => x.caseId))).size === soCase, 'Mỗi Case của em phải nằm trong một chương');
+  assert(new Set(ch.flatMap((c: any) => c.caseDong.map((x: any) => x.caseId))).size === soCase, 'Mỗi Case của HV phải nằm trong một chương');
 });
 check('Nhiều việc quanh MỘT vấn đề gom lại thành MỘT chương, không thành nhiều dòng rời', () => {
   const row = conn
@@ -1446,7 +1446,7 @@ check('Nhiều việc quanh MỘT vấn đề gom lại thành MỘT chương, k
   const ch = hanhTrinhSvc.hanhTrinhHocVien(P.admin, row.sid, null).chuong as any[];
   const mine = ch.flatMap((c: any) => c.caseDong.filter((x: any) => x.caseId === row.cid));
   assert(ch.every((c: any) => c.caseDong.filter((x: any) => x.caseId === row.cid).length <= 1), `Vấn đề ${row.cid} bị tách thành nhiều khối trong một chương`);
-  assert(mine.length <= 1 || mine.some((x: any) => x.diTheoSang), `Vấn đề ${row.cid} lặp ở ${mine.length} chương mà không đi theo em sang lớp mới`);
+  assert(mine.length <= 1 || mine.some((x: any) => x.diTheoSang), `Vấn đề ${row.cid} lặp ở ${mine.length} chương mà không đi theo HV sang lớp mới`);
 });
 check('Target chốt tại lượt: sửa lộ trình không viết lại lịch sử', () => {
   const a = conn.prepare(`SELECT * FROM assessment_attempts WHERE status='done' ORDER BY id LIMIT 1`).get() as any;
@@ -1539,7 +1539,7 @@ check('T08 · RLW tuần này, S tuần sau: mỗi bảng tuần hiện đúng p
     );
   }
 });
-check('Một em nợ điểm ở từ hai đợt trở lên thì hàng đợi ra đúng số dòng, không gộp', () => {
+check('Một HV nợ điểm ở từ hai đợt trở lên thì hàng đợi ra đúng số dòng, không gộp', () => {
   const rows = attempts.listAttempts(P.admin, { need: 'my_scores', scope: 'managed' }).rows;
   const byStudent = new Map<number, Set<number>>();
   for (const r of rows as any[]) {
@@ -1547,7 +1547,7 @@ check('Một em nợ điểm ở từ hai đợt trở lên thì hàng đợi ra
     byStudent.get(r.studentId)!.add(r.id);
   }
   const twoOrMore = [...byStudent.entries()].find(([, ids]) => ids.size >= 2);
-  assert(twoOrMore, 'Bộ demo phải có ít nhất một em nợ điểm ở từ hai đợt trở lên để kiểm');
+  assert(twoOrMore, 'Bộ demo phải có ít nhất một HV nợ điểm ở từ hai đợt trở lên để kiểm');
   const [studentId, ids] = twoOrMore!;
   const studentRows = rows.filter((r: any) => r.studentId === studentId);
   assert(
@@ -1555,7 +1555,7 @@ check('Một em nợ điểm ở từ hai đợt trở lên thì hàng đợi ra
     `Học viên ${studentId} nợ ${ids.size} đợt nhưng hàng đợi chỉ ra ${studentRows.length} dòng — khoá dòng theo studentId thay vì attemptId`,
   );
 });
-check('Tìm theo tên học viên trả về đúng lớp chứa em đó', () => {
+check('Tìm theo tên học viên trả về đúng lớp chứa HV đó', () => {
   const s = conn
     .prepare(`SELECT s.full_name, c.code FROM students s JOIN enrollments e ON e.student_id=s.id
                JOIN classes c ON c.id=e.class_id WHERE e.status='active' LIMIT 1`)
@@ -1631,7 +1631,7 @@ check('[12.1] Lớp là quyết định của cả lô, cột "Lớp" trong file
   assert(pv.rows[0].classCode === 'MB FT 101',
     `Cột lớp trong file đã đè lên ô chọn lớp: ${pv.rows[0].classCode}`);
   assert(pv.rows[0].issues.some((i) => i.field === 'classCode' && /Bỏ qua — cả lô vào MB FT 101/.test(i.message)),
-    'Bỏ qua cột lớp mà không nói — người nhập tưởng em vào lớp ghi trong file');
+    'Bỏ qua cột lớp mà không nói — người nhập tưởng HV vào lớp ghi trong file');
 });
 
 check('[12.1] Lớp Normal không nhận band từng kỹ năng; Target nhận (chủ sản phẩm 04/10, PR-NT)', () => {
@@ -1642,7 +1642,7 @@ check('[12.1] Lớp Normal không nhận band từng kỹ năng; Target nhận (
   assert(normal, 'Bộ demo thiếu lớp Normal');
   const pv = intake.previewIntake(P.admin, {
     classId: normal.id,
-    rows: [{ fullName: 'Em Lớp Thường', target: '6.5', entryListening: '5.0' }],
+    rows: [{ fullName: 'HV Lớp Thường', target: '6.5', entryListening: '5.0' }],
   });
   assert(pv.ratio === true, 'Không nhận ra đây là lớp Normal');
   /* Q4: file trộn — cột FT dán vào lớp thường bị BỎ QUA có báo (lưu ý), không chặn dòng. */
@@ -1760,7 +1760,7 @@ check('[12.1 → PR-MT M1] Nhập hàng loạt tạo lịch MT MẶC ĐỊNH do 
   assert(r2.added === 1, 'Quản lý phải thêm được học viên');
   const s2 = conn.prepare("SELECT id FROM students WHERE full_name = 'Học Viên Có Quyền Tuần'").get() as any;
   assert((conn.prepare("SELECT COUNT(*) n FROM assessment_attempts WHERE student_id = ? AND plan_source = 'auto'").get(s2.id) as any).n === 3,
-    'Quản lý thêm em cũng chỉ ra lịch mặc định — không xếp tuần qua đường nhập danh sách');
+    'Quản lý thêm HV cũng chỉ ra lịch mặc định — không xếp tuần qua đường nhập danh sách');
 });
 
 check('[12.1] Tuần bắt đầu: mặc định cho cả lô, ghi đè được từng dòng', () => {
@@ -1768,8 +1768,8 @@ check('[12.1] Tuần bắt đầu: mặc định cho cả lô, ghi đè được
     classId: classId('MB FT 101'),
     defaultStartWeek: '2026-10-05',
     rows: [
-      { fullName: 'Em Theo Tuần Chung', email: emailThu(), dob: '2010-01-01' },
-      { fullName: 'Em Vào Muộn Một Tuần', startWeek: '2026-10-12', email: emailThu(), dob: '2010-01-01' },
+      { fullName: 'HV Theo Tuần Chung', email: emailThu(), dob: '2010-01-01' },
+      { fullName: 'HV Vào Muộn Một Tuần', startWeek: '2026-10-12', email: emailThu(), dob: '2010-01-01' },
     ],
     idempotencyKey: 'test-intake-week',
   });
@@ -1780,10 +1780,10 @@ check('[12.1] Tuần bắt đầu: mặc định cho cả lô, ghi đè được
                 JOIN report_periods pr ON pr.id = lc.start_period_id
                WHERE s.full_name = ?`)
     .get(name) as any)?.w;
-  assert(weekOf('Em Theo Tuần Chung') === '2026-10-05',
-    `Tuần mặc định của lô không được áp: ${weekOf('Em Theo Tuần Chung')}`);
-  assert(weekOf('Em Vào Muộn Một Tuần') === '2026-10-12',
-    `Ô tuần của dòng không ghi đè được mặc định: ${weekOf('Em Vào Muộn Một Tuần')}`);
+  assert(weekOf('HV Theo Tuần Chung') === '2026-10-05',
+    `Tuần mặc định của lô không được áp: ${weekOf('HV Theo Tuần Chung')}`);
+  assert(weekOf('HV Vào Muộn Một Tuần') === '2026-10-12',
+    `Ô tuần của dòng không ghi đè được mặc định: ${weekOf('HV Vào Muộn Một Tuần')}`);
 });
 check('Tạo lớp: mã phải bắt đầu bằng mã chi nhánh và không trùng', () => {
   const mb = (conn.prepare("SELECT id FROM branches WHERE code='MB'").get() as any).id;
@@ -2237,7 +2237,7 @@ check('Đủ điểm mọi kỹ năng thì bài mới chuyển sang đã xong', 
   assert(st.status === 'done', 'Đủ điểm rồi mà bài vẫn chưa chuyển sang đã xong');
 });
 
-check('Chạy lại kế hoạch không tạo bài trùng cho em đã có', () => {
+check('Chạy lại kế hoạch không tạo bài trùng cho HV đã có', () => {
   const first = regular.planRegularTests(P.admin, beClass.id) as any;
   const before = (conn.prepare(`SELECT COUNT(*) n FROM assessment_attempts WHERE class_id = ?`).get(beClass.id) as any).n;
   const again = regular.planRegularTests(P.admin, beClass.id) as any;
@@ -2273,7 +2273,7 @@ check('Chuyển từ lớp FT sang lớp thường thì mở KHOÁ MỚI, không
     .get() as any;
   if (both) {
     const routes = conn.prepare('SELECT route FROM learning_cycles WHERE student_id = ?').all(both.student_id) as any[];
-    assert(routes.some((r) => r.route === null), 'Em chuyển lớp phải có một khoá lớp thường riêng');
+    assert(routes.some((r) => r.route === null), 'HV chuyển lớp phải có một khoá lớp thường riêng');
   }
 });
 
@@ -2298,7 +2298,7 @@ check('Giáo viên báo vấn đề khi CHƯA có bài đánh giá nào — khô
     title: 'Vấn đề cần theo dõi ở kỹ năng này',
     primaryCode: 'student.listening.technique',
     studentId: someStudent.id,
-    summary: 'Em nghe được ý chính nhưng hay mất điểm ở phần điền số. Nhà xa, bố mẹ đi làm ca nên em ít có thời gian luyện thêm, em phải trông em nhỏ.',
+    summary: 'HV nghe được ý chính nhưng hay mất điểm ở phần điền số. Nhà xa, bố mẹ đi làm ca nên HV ít có thời gian luyện thêm, HV phải trông em nhỏ.',
     urgency: 'attention',
     topic: 'listening', parallel: true,
     /* Hoàn cảnh nằm trong chính câu mô tả — không còn ô Ghi chú riêng. */
@@ -2328,7 +2328,7 @@ check('Bấm hai lần hoặc thử lại không tạo case trùng', () => {
   const args = {
     studentId: someStudent.id, topic: 'listening',
     title: 'Listening: bắt chưa kịp phần điền số',
-    summary: 'Em nghe được ý chính nhưng mất điểm ở phần điền số và ngày tháng.',
+    summary: 'HV nghe được ý chính nhưng mất điểm ở phần điền số và ngày tháng.',
     primaryCode: 'student.listening.sound',
     idempotencyKey: 'test-report-1', parallel: true,
   };
@@ -2389,10 +2389,10 @@ check('"Đã xong" phải có ngày thực tế; người nhập không mặc đ
    * âm thầm lấy người nhập làm người thực hiện: một bên là lời khai, một bên là suy đoán.
    */
   const mine = cases.recordIntervention(P.coreTeacher, c.id, {
-    kind: 'teaching_adjust', description: 'Tôi đã đổi cách chữa bài cho em', performerSelf: true,
+    kind: 'teaching_adjust', description: 'Tôi đã đổi cách chữa bài cho HV', performerSelf: true,
     status: 'completed', completedDate: TODAY,
   }) as any;
-  const saved = mine.interventions.find((i: any) => i.description === 'Tôi đã đổi cách chữa bài cho em');
+  const saved = mine.interventions.find((i: any) => i.description === 'Tôi đã đổi cách chữa bài cho HV');
   assert(saved && saved.performer, 'Khai "chính tôi làm" mà vẫn không ghi được người thực hiện');
   assert(!saved.byProxy, 'Việc tự mình làm lại bị đánh dấu là nhập hộ');
   // Có tên người ngoài thì tên đó thắng, không bị ghi đè bằng người đang đăng nhập.
@@ -2485,7 +2485,7 @@ check('[9.3] Hoàn thành Case: một đường duy nhất, có kết luận và
     'Phương án chưa có kết quả mà không bị chặn');
   assertThrows(
     () => cases.closeCaseOutcome(P.mbManager, c.id, {
-      outcome: 'improved', note: 'Đã trao đổi, em ổn định lại hẳn',
+      outcome: 'improved', note: 'Đã trao đổi, HV ổn định lại hẳn',
     }),
     /Còn 1 PA chưa khép/, 'Còn phương án chưa cập nhật mà vẫn đóng được không hỏi',   // RKC-2a: hỏi thay chặn
   );
@@ -2493,11 +2493,11 @@ check('[9.3] Hoàn thành Case: một đường duy nhất, có kết luận và
   // Kết thúc PA (tab "Kết thúc") → lúc này mới đóng được.
   cases.updateResult(P.coreTeacher, ivId, {
     mode: 'end', outcome: 'improved', nextStep: 'complete', soBuoi: 0,   // OV-12h: PA Tutor ghi Số buổi kỳ này
-    note: 'Em nghe bắt ý tốt hơn hẳn, đã hết buổi tutor cuối',
+    note: 'HV nghe bắt ý tốt hơn hẳn, đã hết buổi tutor cuối',
   });
   assert(cases.closeBlockers(c.id).length === 0, 'Mọi phương án đã khép mà vẫn còn lý do chặn');
   const done = cases.closeCaseOutcome(P.mbManager, c.id, {
-    outcome: 'improved', note: 'Đã trao đổi và học tutor, em ổn định lại',
+    outcome: 'improved', note: 'Đã trao đổi và học tutor, HV ổn định lại',
   }) as any;
   assert(done.status === 'done' && done.closedAt, 'Không đóng được case dù mọi điều kiện đã đủ');
 
@@ -2513,7 +2513,7 @@ check('[9.3] Hoàn thành Case: một đường duy nhất, có kết luận và
   }) as any;
   const iv2Id = iv2.interventions.find((i: any) => i.description === 'Nghe 30 phút mỗi ngày').id;
   cases.updateResult(P.coreTeacher, iv2Id, {
-    mode: 'end', outcome: 'improved', nextStep: 'complete', note: 'Em đã nghe đều hơn hẳn',
+    mode: 'end', outcome: 'improved', nextStep: 'complete', note: 'HV đã nghe đều hơn hẳn',
   });
   assertThrows(
     () => cases.closeCaseOutcome(P.mbManager, c2.id, {
@@ -2537,7 +2537,7 @@ check('[9.3] Hoàn thành Case: một đường duy nhất, có kết luận và
     /đạt\/tổng/, 'Section của Listening được ghi như một band IELTS',
   );
   const detailed = cases.closeCaseOutcome(P.mbManager, c2.id, {
-    outcome: 'improved', note: 'Em đã bắt được số và tên riêng, còn vướng matching',
+    outcome: 'improved', note: 'HV đã bắt được số và tên riêng, còn vướng matching',
     metrics: [{ skill: 'listening', component: 'Section 3', score: 5, total: 10 }],
   }) as any;
   assert(detailed.status === 'done', 'Không đóng được case dù phần chi tiết đã hợp lệ');
@@ -2574,13 +2574,13 @@ check('[9.1] Hai tab cập nhật kết quả: theo dõi tiếp thì không ph�
   );
   assertThrows(
     () => cases.updateResult(P.coreTeacher, ivId, {
-      mode: 'end', outcome: 'worse', nextStep: 'complete', note: 'Em kém hơn hẳn tuần trước',
+      mode: 'end', outcome: 'worse', nextStep: 'complete', note: 'HV kém hơn hẳn tuần trước',
     }),
     /chỉ kết thúc được bằng/, 'Kết quả "Kém hơn" mà vẫn khép lại được',
   );
   assertThrows(
     () => cases.updateResult(P.coreTeacher, ivId, {
-      mode: 'end', outcome: 'unchanged', nextStep: 'propose', note: 'Em chưa chuyển gì cả',
+      mode: 'end', outcome: 'unchanged', nextStep: 'propose', note: 'HV chưa chuyển gì cả',
     }),
     /phương án mới là gì/, 'Chọn đề xuất phương án mới mà không nói phương án nào',
   );
@@ -2592,7 +2592,7 @@ check('[9.1] Hai tab cập nhật kết quả: theo dõi tiếp thì không ph�
   const before = d.interventions.length;
   const r0 = conn.prepare('SELECT action_due, COALESCE(started_date, cycle_started_on) bat_dau FROM case_interventions WHERE id = ?').get(ivId) as any;
   const after = cases.updateResult(P.coreTeacher, ivId, {
-    outcome: 'unchanged', note: 'Em có làm nhưng chưa đều, còn sai dạng T/F/NG',
+    outcome: 'unchanged', note: 'HV có làm nhưng chưa đều, còn sai dạng T/F/NG',
   }) as any;
   assert(after.interventions.length === before, 'Theo dõi thêm mà lại sinh thêm một phương án');
   const iv2 = after.interventions.find((i: any) => i.id === ivId);
@@ -2604,7 +2604,7 @@ check('[9.1] Hai tab cập nhật kết quả: theo dõi tiếp thì không ph�
 
   // "Thay PA" khép phương án cũ với lý do ĐƯỢC THAY THẾ, không phải đã thành công.
   const replaced = cases.updateResult(P.coreTeacher, ivId, {
-    mode: 'end', outcome: 'worse', nextStep: 'propose', note: 'Tự học không ăn thua với em này',
+    mode: 'end', outcome: 'worse', nextStep: 'propose', note: 'Tự học không ăn thua với HV này',
     decisionNote: 'Tự học không ăn thua nên chuyển sang tutor',
     newPlan: { kind: 'tutor', description: 'Chuyển sang tutor hai buổi mỗi tuần', performerName: 'Tutor C' },
   }) as any;
@@ -3339,7 +3339,7 @@ check('Sửa điểm lên thành đạt thì HẠ MỨC, không xoá mất việ
   assert(after.sos_level === 0, `Điểm đã đạt mà mức vẫn là ${after.sos_level}`);
   const ivAfter = (conn.prepare('SELECT COUNT(*) n FROM case_interventions WHERE case_id = ?')
     .get(row.id) as any).n;
-  assert(ivAfter === ivBefore, 'Sửa điểm đã xoá mất việc đã làm để hỗ trợ em');
+  assert(ivAfter === ivBefore, 'Sửa điểm đã xoá mất việc đã làm để hỗ trợ HV');
   // Và phải để lại mốc "đã đạt kỳ vọng", chứ không lặng lẽ đổi một con số.
   const passed = conn
     .prepare(`SELECT * FROM case_milestones WHERE case_id = ? AND kind = 'passed' AND attempt_id = ?`)
@@ -3420,12 +3420,12 @@ check('Chọn loại trong nhóm Đề xuất TỨC LÀ xin duyệt, không ph�
    */
   assertThrows(
     () => cases.recordIntervention(P.coreTeacher, c.id, {
-      kind: 'reschedule_mt', description: 'Xin lùi MT3 cho em', status: 'planned',
+      kind: 'reschedule_mt', description: 'Xin lùi MT3 cho HV', status: 'planned',
     }),
     /dời cái gì/, 'Đề xuất lùi lịch thi không nói rõ đối tượng mà vẫn gửi được',
   );
   const r = cases.recordIntervention(P.coreTeacher, c.id, {
-    kind: 'reschedule_mt', description: 'Xin lùi MT3 cho em', status: 'planned',
+    kind: 'reschedule_mt', description: 'Xin lùi MT3 cho HV', status: 'planned',
     rescheduleTarget: 'mock_skill',
   }) as any;
   const iv = r.interventions[r.interventions.length - 1];
@@ -3521,7 +3521,7 @@ check('Lộ trình mới chưa có bài nào thì KHÔNG mang SOS của lộ tr�
 
 console.log('\n25. Việc Quản lý giao, toả ra thành phương án');
 
-check('Một task cho cả lớp là MỘT task, toả ra hồ sơ từng em', () => {
+check('Một task cho cả lớp là MỘT task, toả ra hồ sơ từng HV', () => {
   const cls = classId('MB FT 102');
   const before = (conn.prepare('SELECT COUNT(*) n FROM sos_cases').get() as any).n;
   const t = meeting.createTask(P.mbManager, {
@@ -3535,14 +3535,14 @@ check('Một task cho cả lớp là MỘT task, toả ra hồ sơ từng em', (
         WHERE e.class_id = ? AND e.status='active' AND s.status='active' AND s.archived_at IS NULL`,
     )
     .get(cls) as any).n;
-  assert(links.length === roster, `Lớp ${roster} em nhưng chỉ toả ra ${links.length}`);
-  assert(links.every((l) => l.case_id && l.intervention_id), 'Có em không được gắn vấn đề hoặc phương án');
+  assert(links.length === roster, `Lớp ${roster} HV nhưng chỉ toả ra ${links.length}`);
+  assert(links.every((l) => l.case_id && l.intervention_id), 'Có HV không được gắn vấn đề hoặc phương án');
   // MỘT task, không phải N bản sao.
   const tasks = conn.prepare("SELECT COUNT(*) n FROM tasks WHERE title = ?")
     .get('Luyện đọc bấm giờ 10 phút mỗi buổi') as any;
   assert(tasks.n === 1, `Tạo ra ${tasks.n} task thay vì một`);
   const after = (conn.prepare('SELECT COUNT(*) n FROM sos_cases').get() as any).n;
-  assert(after > before, 'Không mở vấn đề nào cho những em chưa có');
+  assert(after > before, 'Không mở vấn đề nào cho những HV chưa có');
 });
 
 check('Vấn đề mở theo yêu cầu Quản lý vào thẳng ĐANG XỬ LÝ, không đội số "chưa có phương án"', () => {
@@ -3578,7 +3578,7 @@ check('Đã có vấn đề đang mở ở kỹ năng đó thì DÙNG LẠI, kh�
         GROUP BY student_id HAVING n > 1`,
     )
     .all() as any[];
-  assert(dup.length === 0, `${dup.length} em bị máy tự mở hai vấn đề Reading cùng lúc`);
+  assert(dup.length === 0, `${dup.length} HV bị máy tự mở hai vấn đề Reading cùng lúc`);
 });
 
 check('Việc chi nhánh KHÔNG gắn học viên nào', () => {
@@ -3832,7 +3832,7 @@ check('Case đã đóng mà MT sau trượt lại → MỞ CASE MỚI nối vào
     if (row.preset === 1 && !row.confirmed_at) {
       /* PR-SOS (Q28-3): Xác nhận Case (nguyên nhân) rồi Xác nhận PA. */
       if (!conn.prepare("SELECT 1 FROM case_issues WHERE case_id = ? AND role = 'primary'").get(c.id)) {
-        sosAutoSvc.xacNhanCase(mgr, c.id, { primaryCode: domain.issuesForTopic(c.topic ?? 'reading', null)[0].code, urgency: 'attention', moTa: 'Em đọc chậm, hết giờ ở passage 3.' });
+        sosAutoSvc.xacNhanCase(mgr, c.id, { primaryCode: domain.issuesForTopic(c.topic ?? 'reading', null)[0].code, urgency: 'attention', moTa: 'HV đọc chậm, hết giờ ở passage 3.' });
       }
       sosAutoSvc.xacNhanPaQuyChe(mgr, iv.id, duXacNhan(conn, iv.id, { description: 'Tutor kèm Reading hai buổi mỗi tuần, cô Hà chữa bài.' }));
     }
@@ -3840,7 +3840,7 @@ check('Case đã đóng mà MT sau trượt lại → MỞ CASE MỚI nối vào
     conn.prepare(`UPDATE case_interventions SET status = 'completed', completed_date = ?, updated_at = ? WHERE id = ?`).run(demoToday(), new Date().toISOString(), iv.id);
   }
   cases.closeCaseOutcome(mgr, c.id, {
-    outcome: 'much_better', note: 'Em đọc nhanh hơn hẳn', decision: 'end',
+    outcome: 'much_better', note: 'HV đọc nhanh hơn hẳn', decision: 'end',
   });
   const closed = conn.prepare('SELECT * FROM sos_cases WHERE id = ?').get(c.id) as any;
   assert(closed.status === 'done', 'Chốt "kết thúc hẳn" mà case không đóng');
@@ -4001,7 +4001,7 @@ check('Lớp Normal: chấm lại một bài CŨ vẫn tìm đúng Case theo h�
       `SELECT sc.id, sc.category, sc.topic, sc.sos_level, a.id AS attempt_id, a.student_id, a.cycle_id
          FROM sos_cases sc
          /*
-          * Lượt phải thuộc CHÍNH LỘ TRÌNH của case. Một em đi Foundation → Beginner có bài
+          * Lượt phải thuộc CHÍNH LỘ TRÌNH của case. Một HV đi Foundation → Beginner có bài
           * ở cả hai chương trình; chấm lại một bài Foundation không nói gì về case của lớp
           * Beginner, và cũng không nên nói.
           */
@@ -4253,7 +4253,7 @@ check('Lọc theo loại lớp thu hẹp CẢ số đếm trên chip, không ch�
 check('Bảng lớp có đủ sáu ô điểm, và mũi tên so với ĐÚNG lượt trước', () => {
   const roster = classesSvc.classRoster(P.admin, mbClass) as any[];
   const withScores = roster.filter((r) => r.scores && r.scores.overall.now !== null);
-  assert(withScores.length > 0, 'Lớp mẫu không có em nào đã có điểm');
+  assert(withScores.length > 0, 'Lớp mẫu không có HV nào đã có điểm');
   for (const r of withScores) {
     for (const k of ['overall', 'listening', 'reading', 'speaking', 'writing1', 'writing2']) {
       assert(k in r.scores, `Thiếu ô điểm ${k}`);
@@ -4592,7 +4592,7 @@ check('Chuyển tiếp: mở lớp mới, chuyển cả lớp, GIỮ NGUYÊN l�
     moves: ids.map((id: number) => ({ studentId: id, toClassId: moi.id })),
     effectiveDate: demoToday(),
   }) as any;
-  assert(r.done.length === ids.length, `Phải chuyển ${ids.length} em, thực tế ${r.done.length}`);
+  assert(r.done.length === ids.length, `Phải chuyển ${ids.length} HV, thực tế ${r.done.length}`);
 
   const created = conn.prepare('SELECT * FROM classes WHERE id = ?').get(moi.id) as any;
   assert(created.programme_code === 'BE', 'Lớp mới sai chương trình');
@@ -4737,7 +4737,7 @@ check('Biểu đồ tiến bộ: một mốc thì nói CHƯA ĐỦ DỮ LIỆU, 
     assert(rd.points.every((pt: any) => pt.kind === 'official' || pt.kind === 'teacher'),
       'Có loại điểm lạ trong biểu đồ');
   }
-  assert(one || many, 'Dữ liệu demo không có em nào có điểm Reading để kiểm');
+  assert(one || many, 'Dữ liệu demo không có HV nào có điểm Reading để kiểm');
 });
 
 check('Case CHƯA CÓ PHƯƠNG ÁN NÀO thì không chốt kết quả được', () => {
@@ -4749,11 +4749,11 @@ check('Case CHƯA CÓ PHƯƠNG ÁN NÀO thì không chốt kết quả được'
         ORDER BY id LIMIT 1`,
     )
     .get() as any;
-  assert(s, 'Không còn em nào chưa có case nào để kiểm');
+  assert(s, 'Không còn HV nào chưa có case nào để kiểm');
   const d = cases.reportIssue(P.admin, {
     primaryCode: 'student.reading.technique',
     studentId: s.id, topic: 'reading', parallel: true,
-    title: 'Reading: làm chậm', summary: 'Ba bài liên tiếp em không kịp thời gian phần cuối',
+    title: 'Reading: làm chậm', summary: 'Ba bài liên tiếp HV không kịp thời gian phần cuối',
   }) as any;
   /* RKC-2a: Case chưa có PA hoàn thành được (có kết luận) — không chặn cứng. */
   const dd = cases.closeCaseOutcome(P.admin, d.id, { outcome: 'improved', note: 'Kết luận đủ dài cho phép kiểm này' }) as any;
@@ -4777,7 +4777,7 @@ check('Chuyển lớp rồi thì hồ sơ học viên vẫn giữ lớp lúc đ�
         ORDER BY e.student_id LIMIT 1`,
     )
     .get() as any;
-  assert(moved, 'Dữ liệu demo không có em nào vừa chuyển lớp vừa có case');
+  assert(moved, 'Dữ liệu demo không có HV nào vừa chuyển lớp vừa có case');
 
   /* PR-Dọn: phần "bảng tổng hợp" (`/summary`, đã xoá — web không gọi) bỏ; Case theo em sang lớp mới đã khoá ở Dọn-a (1c). */
 
@@ -4788,7 +4788,7 @@ check('Chuyển lớp rồi thì hồ sơ học viên vẫn giữ lớp lúc đ�
   const oldCode = (conn.prepare('SELECT code FROM classes WHERE id = ?').get(moved.oldc) as any).code;
   const kept = pr.attempts.some((a: any) => a.classCode === oldCode);
   if (pr.attempts.length) {
-    assert(kept, `Lịch sử bài của em mất lớp cũ ${oldCode} sau khi chuyển lớp`);
+    assert(kept, `Lịch sử bài của HV mất lớp cũ ${oldCode} sau khi chuyển lớp`);
   }
 });
 
@@ -4887,17 +4887,17 @@ check('Case của lớp trước là việc BÀN GIAO, không phải mức SOS c
         ORDER BY e.student_id LIMIT 1`,
     )
     .get() as any;
-  assert(row, 'Dữ liệu demo không có em nào mang case cũ sang lớp mới');
+  assert(row, 'Dữ liệu demo không có HV nào mang case cũ sang lớp mới');
 
   const roster = classesSvc.classRoster(P.admin, row.cid) as any[];
   const me = roster.find((r) => r.id === row.sid);
-  assert(me, 'Không thấy em đó trong bảng lớp mới');
+  assert(me, 'Không thấy HV đó trong bảng lớp mới');
   assert(me.handoverCases > 0, 'Case của lộ trình trước không được đếm là việc bàn giao');
   assert(me.openCases >= me.handoverCases, 'Số case bàn giao lớn hơn tổng số case đang mở');
 
   /* Và case cũ vẫn MỞ RA XEM ĐƯỢC ở phạm vi toàn hành trình của em. */
   const all = cases.listCases(P.admin, { studentId: row.sid }).rows;
-  assert(all.some((c: any) => c.status !== 'done'), 'Case cũ biến mất khỏi danh sách case của em');
+  assert(all.some((c: any) => c.status !== 'done'), 'Case cũ biến mất khỏi danh sách case của HV');
 });
 
 // ============================================================ 33. Mục 9.1 — 12 luồng thực tế
@@ -4965,7 +4965,7 @@ check('[3] Tạo case mới mở đúng case đó; nhiều case cùng kỹ năng
         GROUP BY student_id, category HAVING COUNT(*) > 1 AND category != '${GONE}' LIMIT 1`,
     )
     .get() as any;
-  assert(st, 'Dữ liệu demo không có em nào có hai case cùng một kỹ năng');
+  assert(st, 'Dữ liệu demo không có HV nào có hai case cùng một kỹ năng');
   const mine = cases.listCases(P.admin, { studentId: st.sid }).rows
     .filter((c: any) => c.category === st.category && c.status !== 'done');
   assert(mine.length > 1, 'Danh sách case chỉ trả về một case đại diện');
@@ -5086,7 +5086,7 @@ check('[8] Chuyển tiếp lớp giữ nguyên lịch sử chương trình cũ v
         ORDER BY e.student_id LIMIT 1`,
     )
     .get() as any;
-  assert(row, 'Dữ liệu demo không có em nào đã chuyển lớp');
+  assert(row, 'Dữ liệu demo không có HV nào đã chuyển lớp');
   /* Lớp cũ không bị xoá, không bị đổi chương trình. */
   const oldCls = conn.prepare('SELECT * FROM classes WHERE id = ?').get(row.oldc) as any;
   assert(oldCls && oldCls.status === 'active', 'Lớp cũ biến mất sau khi chuyển tiếp');
@@ -5121,7 +5121,7 @@ check('[9] Điểm chính thức và điểm giáo viên tự chấm tách biệ
         ORDER BY sc.id LIMIT 1`,
     )
     .get() as any;
-  assert(row, 'Không có em nào vừa có điểm cô tự chấm vừa có điểm chính thức');
+  assert(row, 'Không có HV nào vừa có điểm cô tự chấm vừa có điểm chính thức');
   const pr = profile.studentProfile(P.admin, row.sid, row.cid) as any;
   const points = pr.progress.skills.flatMap((s: any) => s.points);
   assert(points.some((pt: any) => pt.kind === 'teacher'), 'Biểu đồ không có điểm cô tự chấm');
@@ -5240,7 +5240,7 @@ check('Chuyển lớp khi còn case dở thì BẮT BUỘC có thông tin bàn g
         ORDER BY e.student_id LIMIT 1`,
     )
     .get() as any;
-  assert(row, 'Dữ liệu demo không có em nào vừa đang học vừa còn case dở');
+  assert(row, 'Dữ liệu demo không có HV nào vừa đang học vừa còn case dở');
   const target = (conn
     .prepare(`SELECT id FROM classes WHERE id != ? AND status = 'active' ORDER BY id LIMIT 1`)
     .get(row.cid) as any).id;
@@ -5261,7 +5261,7 @@ check('Chuyển lớp khi còn case dở thì BẮT BUỘC có thông tin bàn g
   const receiver = (conn.prepare(`SELECT id FROM users WHERE status='active' ORDER BY id LIMIT 1`).get() as any).id;
   /* PR-LT: `target` có thể là lớp Fast Track (Q7) — truyền sẵn mucTieu để không vỡ nếu rơi đúng trường hợp đó. */
   students.transferStudent(P.admin, row.sid, target, demoToday(), 'Đổi lớp', {
-    note: 'Em đang dở phương án Reading, tuần sau có buổi tutor.',
+    note: 'HV đang dở phương án Reading, tuần sau có buổi tutor.',
     receiverUserId: receiver, mucTieu: 6.5,
   });
   for (const c of brief.cases) {
@@ -5301,18 +5301,20 @@ check('Một công việc có MỘT định danh: việc con không lên bảng 
   }
 });
 
-check('Việc con chỉ có MỘT tầng, và tạm ngưng / dừng hẳn bắt buộc có lý do', () => {
+check('Việc con chia tiếp được nhiều tầng (CHA-CON 30/11), và tạm ngưng / dừng hẳn bắt buộc có lý do', () => {
   const board = mgmt.listMgmtTasks(P.admin, {});
   const parent = board.rows.find((r: any) => r.subTotal > 0)!;
   const sub = mgmt.mgmtTaskDetail(P.admin, parent.id).subtasks[0];
 
-  assertThrows(
-    () => mgmt.createMgmtTask(P.admin, {
+  /* CHA-CON: việc cháu tạo được (trong giao dịch rồi bỏ — không đổi dữ liệu demo cho phép kiểm sau). */
+  conn.exec('BEGIN IMMEDIATE');
+  try {
+    const chau = mgmt.createMgmtTask(P.admin, {
       title: 'Việc cháu', group: 'curriculum', assigneeUserId: parent.assigneeUserId,
       due: '2026-10-01', parentTaskId: sub.id,
-    }),
-    /một tầng/i, 'Tạo được việc con của việc con',
-  );
+    });
+    assert(chau.parentTaskId === sub.id, 'Không tạo được việc con của việc con');
+  } finally { conn.exec('ROLLBACK'); }
 
   for (const p of ['paused', 'stopped'] as const) {
     assertThrows(
@@ -5322,13 +5324,13 @@ check('Việc con chỉ có MỘT tầng, và tạm ngưng / dừng hẳn bắt 
   }
 });
 
-check('Việc cha còn việc con dang dở thì chưa đánh dấu hoàn thành được', () => {
+check('Việc cha còn việc con dang dở: dừng hẳn thì hỏi trước (hoàn thành độc lập — prChaCon)', () => {
   const board = mgmt.listMgmtTasks(P.admin, {});
   const parent = board.rows.find((r: any) => r.subTotal > r.subDone);
   assert(parent, 'Dữ liệu demo không có việc cha nào còn việc con dở');
   assertThrows(
-    () => mgmt.updateMgmtTask(P.admin, parent!.id, { progress: 'done', note: 'xong rồi' }),
-    /việc con/i, 'Đóng được việc cha trong khi việc con còn dở',
+    () => mgmt.updateMgmtTask(P.admin, parent!.id, { progress: 'stopped', reason: 'Không làm nữa' }),
+    /việc con/i, 'Dừng hẳn việc cha mà không hỏi việc con còn dở',
   );
 });
 
@@ -5466,10 +5468,10 @@ check('[12.1-1] Lộ trình đã khép vẫn nói được kết quả gần nh�
         LIMIT 1`,
     )
     .get() as any;
-  assert(done, 'Bộ demo thiếu em đã khép lộ trình mà vẫn có điểm');
+  assert(done, 'Bộ demo thiếu HV đã khép lộ trình mà vẫn có điểm');
   const st = standing.standingFor([done.id]).get(done.id)!;
   assert(st.attemptId !== null,
-    'Em đã khép lộ trình lại không có kết quả nào — đầu hồ sơ sẽ ghi "chưa có kết quả"');
+    'HV đã khép lộ trình lại không có kết quả nào — đầu hồ sơ sẽ ghi "chưa có kết quả"');
   assert(!/chưa có kết quả/i.test(standing.standingLine(st)),
     `Câu tình trạng vẫn nói chưa có kết quả: "${standing.standingLine(st)}"`);
 });
@@ -5628,7 +5630,7 @@ check('[10.1] Lớp Normal luôn phải đủ bốn môn — không có thao tá
     .get() as any;
   assert(normal, 'Seed thiếu bài kiểm tra của lớp Normal');
   assertThrows(
-    () => skillSchedule.setSkillScope(P.admin, normal.id, 'speaking', false, 'Em không thi môn này'),
+    () => skillSchedule.setSkillScope(P.admin, normal.id, 'speaking', false, 'HV không thi môn này'),
     /bốn môn|miễn môn/, 'Miễn được một môn của lớp Normal',
   );
 });
@@ -5638,7 +5640,7 @@ check('[10.1→PR-MTGON] Quản lý huỷ được môn đã xác nhận vắng;
   const a = freshPlannedAttempt('CP FT 110');
   const mgr = P.cpManager;
   /* Phải có tuần thi mới xác nhận được đã thi hay vắng. */
-  skillSchedule.setSitStatus(mgr, a.id, 'speaking', 'absent', 'Em nghỉ ốm, GVCN đã xác minh');
+  skillSchedule.setSitStatus(mgr, a.id, 'speaking', 'absent', 'HV nghỉ ốm, GVCN đã xác minh');
   skillSchedule.setSkillScope(mgr, a.id, 'speaking', false, 'Không tính môn này đợt này');
   assert((conn.prepare(`SELECT required FROM attempt_skills WHERE attempt_id = ? AND skill = 'speaking'`).get(a.id) as any).required === 0, 'chưa huỷ');
   /* Và dấu vắng vẫn còn nguyên trong lịch sử. */
@@ -5686,7 +5688,7 @@ check('[10.6] Bộ đếm dời do vắng tính RIÊNG từng kỹ năng trong t
    */
   skillSchedule.setSkillWeek(mgr, a.id, 'speaking', periodOf(week.mondayOf(demoToday())),
     { reason: 'Xếp lịch cho phép kiểm', force: true });
-  absence.baoVang(mgr, a.id, 'speaking', 'Em vắng buổi Speaking');   // N38: nút Vắng — lần 1 dời tuần sau
+  absence.baoVang(mgr, a.id, 'speaking', 'HV vắng buổi Speaking');   // N38: nút Vắng — lần 1 dời tuần sau
 
   const rows = conn
     .prepare('SELECT skill, absence_move_count FROM attempt_skills WHERE attempt_id = ?')
@@ -5860,7 +5862,7 @@ check('[6.2] Lớp thường không còn đường "Bỏ qua" / "Tạo Case từ
   }
   const made = cases.reportIssue(P.admin, {
     studentId: formTestStudent().id, cycleId: formTestStudent().cycle_id, topic: 'listening',
-    title: 'Ghi nhận tay sau khi xem bài', summary: 'Đã xem lại bài và xác định vấn đề cụ thể của em ở phần này.',
+    title: 'Ghi nhận tay sau khi xem bài', summary: 'Đã xem lại bài và xác định vấn đề cụ thể của HV ở phần này.',
     primaryCode: 'student.listening.technique',
     fromSignalId: 999999,   // tham số đã bỏ — máy chủ bỏ qua, không lỗi, không gắn tín hiệu nào
   } as any) as any;
@@ -5879,7 +5881,7 @@ check('[6.2] Quản lý chi nhánh khác không tạo được Case cho học vi
     () => cases.reportIssue(P.cpManager, {
       studentId: st.student_id, topic: 'listening',
       title: 'Xem hộ chi nhánh khác một chút',
-      summary: 'Tôi xem hộ chi nhánh khác một cái cho nhanh, xem em vướng gì.',
+      summary: 'Tôi xem hộ chi nhánh khác một cái cho nhanh, xem HV vướng gì.',
       primaryCode: 'student.listening.technique',
     }),
     /phạm vi/, 'Head chi nhánh khác tạo được Case ngoài phạm vi',
@@ -5934,13 +5936,13 @@ check('[6.3] Bốn trường bắt buộc: tên, mô tả, mức độ hai bậc
     parallel: true,
   } as any;
 
-  assertThrows(() => cases.reportIssue(P.admin, { ...base, summary: 'Em đọc chậm lắm luôn ấy' }),
+  assertThrows(() => cases.reportIssue(P.admin, { ...base, summary: 'HV đọc chậm lắm luôn ấy' }),
     /[Đđ]ặt tên/, 'Mở được case không tên');
   assertThrows(() => cases.reportIssue(P.admin, { ...base, title: 'Reading chậm', summary: 'Chậm' }),
     /cụ thể hơn/, 'Mở được case với mô tả một chữ');
   assertThrows(
     () => cases.reportIssue(P.admin, {
-      ...base, title: 'Reading đọc chậm', summary: 'Em đọc kỹ từng câu nên hết giờ.',
+      ...base, title: 'Reading đọc chậm', summary: 'HV đọc kỹ từng câu nên hết giờ.',
     }),
     /nhóm nguyên nhân/, 'Mở được case không có nhóm nguyên nhân',
   );
@@ -5948,7 +5950,7 @@ check('[6.3] Bốn trường bắt buộc: tên, mô tả, mức độ hai bậc
   /* Mã mức cũ `normal` đã bỏ — gửi lên là bị từ chối, không phải âm thầm hạ xuống. (Chữ "Bình thường" nay là NHÃN của mã `attention`, T7.) */
   assertThrows(
     () => cases.reportIssue(P.admin, {
-      ...base, title: 'Reading đọc chậm', summary: 'Em đọc kỹ từng câu nên hết giờ.',
+      ...base, title: 'Reading đọc chậm', summary: 'HV đọc kỹ từng câu nên hết giờ.',
       primaryCode: 'student.reading.time', urgency: 'normal',
     }),
     /hai bậc/, 'Vẫn nhận được mã mức cũ `normal`',
@@ -5957,7 +5959,7 @@ check('[6.3] Bốn trường bắt buộc: tên, mô tả, mức độ hai bậc
   /* Chọn "Khác" thì phải ghi rõ Khác là gì (≥ 3 ký tự, PR-NEN T13) — nếu không thì "Khác" chính là "Chưa rõ" đổi tên. */
   assertThrows(
     () => cases.reportIssue(P.admin, {
-      ...base, title: 'Reading có vấn đề', summary: 'Em đọc chưa tốt lắm.',
+      ...base, title: 'Reading có vấn đề', summary: 'HV đọc chưa tốt lắm.',
       primaryCode: 'student.reading.other',
     }),
     /Ghi rõ "Khác" là gì/, 'Chọn "Khác" mà không ghi rõ vẫn mở được case',
@@ -5977,7 +5979,7 @@ check('[6.3] Bốn trường bắt buộc: tên, mô tả, mức độ hai bậc
   /* Đủ bốn trường thì mở được, và mức mặc định là "Bình thường" chứ không phải không có mức. */
   const ok = cases.reportIssue(P.admin, {
     ...base, title: 'Reading: hết giờ ở hai câu cuối',
-    summary: 'Em đọc kỹ từng câu nên luôn hết giờ khi còn hai câu cuối của passage 3.',
+    summary: 'HV đọc kỹ từng câu nên luôn hết giờ khi còn hai câu cuối của passage 3.',
     primaryCode: 'student.reading.time',
   }) as any;
   assert(ok.urgency === 'attention', `Mức mặc định phải là "Bình thường", đang là ${ok.urgency}`);
@@ -6006,7 +6008,7 @@ check('[6.4] Bộ phân loại đúng của mục 6.4, và phân loại phải t
     () => cases.reportIssue(P.admin, {
       studentId: st.id, cycleId: st.cycle_id, topic: 'speaking', parallel: true,
       title: 'Speaking nói ngắt quãng',
-      summary: 'Em dừng lâu giữa câu khi gặp chủ đề lạ ngoài vốn từ quen.',
+      summary: 'HV dừng lâu giữa câu khi gặp chủ đề lạ ngoài vốn từ quen.',
       primaryCode: 'student.reading.time',
     }),
     /không thuộc bộ phân loại/, 'Nhận phân loại của môn khác',
@@ -6030,7 +6032,7 @@ check('[7.2] Ngày gửi của hệ thống quyết định cửa sổ — Ý th
   const made = cases.reportIssue(P.admin, {
     studentId: st.id, cycleId: st.cycle_id, topic: 'listening',
     title: 'Listening: quan sát từ buổi học trước',
-    summary: 'Em mất tập trung ở đoạn hội thoại nhiều người nói, quan sát từ buổi tuần trước.',
+    summary: 'HV mất tập trung ở đoạn hội thoại nhiều người nói, quan sát từ buổi tuần trước.',
     primaryCode: 'student.listening.focus',
     detectedAt: addDays(demoToday(), -20),
     parallel: true, // học viên cố định có thể đã có case cùng hạng mục từ test khác trong lượt chạy
@@ -6104,7 +6106,7 @@ function absentSkill(skill: string, weeksAhead = 3, startCount = 0) {
     { reason: 'Xếp lịch cho phép kiểm', force: true });
   conn.prepare('UPDATE attempt_skills SET absence_move_count = ? WHERE attempt_id = ? AND skill = ?')
     .run(startCount, a.id, skill);
-  skillSchedule.setSitStatus(mgr, a.id, skill, 'absent', 'GVCN xác minh em không tới buổi thi');
+  skillSchedule.setSitStatus(mgr, a.id, skill, 'absent', 'GVCN xác minh HV không tới buổi thi');
   return { a, mgr };
 }
 
@@ -6133,7 +6135,7 @@ check('[10.6] N38 · "-" lần 1 dời ĐÚNG tuần sau tuần thi (ghi muộn 
   const mgr = loadPrincipal(userByRole('manager', a.branch_code));
   const truoc = week.mondayOf(addDays(demoToday(), -7));
   skillSchedule.setSkillWeek(mgr, a.id, 'speaking', periodOf(truoc), { reason: 'Buổi thi tuần trước', force: true });
-  const o = absence.baoVang(mgr, a.id, 'speaking', 'Em ốm');
+  const o = absence.baoVang(mgr, a.id, 'speaking', 'HV ốm');
   const sau = conn.prepare(`SELECT pr.week_start, ask.absence_move_count AS n, ask.sit_status FROM attempt_skills ask
     JOIN report_periods pr ON pr.id = ask.planned_period_id WHERE ask.attempt_id = ? AND ask.skill = 'speaking'`).get(a.id) as any;
   /* ĐÚNG MỘT TUẦN sau tuần thi: xử lý muộn không âm thầm cho em thêm tuần. */
@@ -6186,7 +6188,7 @@ check('[10.6] Thẻ dời cũ bị từ chối: Fast Track huỷ PHẦN THI (gi�
     assert(sp2.sit_status === 'sat' && !sp2.huy_vang, `nhập điểm vào phần đã huỷ → bỏ huỷ: ${JSON.stringify(sp2)}`);
   } finally { conn.exec('ROLLBACK TO nd106b'); conn.exec('RELEASE nd106b'); }
   /* N38 L5: Fast Track chọn tuần (Dời) = xếp lại từ đầu — kỹ năng về "đã xếp", bộ đếm 0. */
-  skillSchedule.setSkillWeek(mgr, a.id, 'speaking', periodOf(addDays(demoToday(), cleanWeeksAhead(a, 4) * 7)), { reason: 'Xếp lại cho em thi bù', force: true });
+  skillSchedule.setSkillWeek(mgr, a.id, 'speaking', periodOf(addDays(demoToday(), cleanWeeksAhead(a, 4) * 7)), { reason: 'Xếp lại cho HV thi bù', force: true });
   const after = conn.prepare(`SELECT sit_status, absence_move_count AS n FROM attempt_skills WHERE attempt_id = ? AND skill = 'speaking'`).get(a.id) as any;
   assert(after.sit_status === 'scheduled' && after.n === 0, JSON.stringify(after));
 });
@@ -6208,7 +6210,7 @@ check('[10.6] Lớp Normal (thẻ cũ bị từ chối): huỷ LỊCH HẸN, gi�
   const cls = conn.prepare('SELECT b.code FROM classes c JOIN branches b ON b.id = c.branch_id WHERE c.id = ?').get(row.class_id) as any;
   const mgr = loadPrincipal(userByRole('manager', cls.code));
   skillSchedule.setSkillWeek(mgr, row.id, 'speaking', periodOf(addDays(demoToday(), 21)), { reason: 'Xếp lịch cho phép kiểm', force: true });
-  skillSchedule.setSitStatus(mgr, row.id, 'speaking', 'absent', 'Em không tới buổi nói');
+  skillSchedule.setSitStatus(mgr, row.id, 'speaking', 'absent', 'HV không tới buổi nói');
   const reqId = theDoiCu({ id: row.id }, 'speaking', { toPeriodId: periodOf(addDays(demoToday(), 28)) });
   absence.decideAbsenceMove(mgr, reqId, { approve: false, note: 'Không dời nữa' });
   const sp = conn.prepare(`SELECT sit_status, planned_period_id AS p, required FROM attempt_skills WHERE attempt_id = ? AND skill = 'speaking'`).get(row.id) as any;
@@ -6265,7 +6267,7 @@ check('[4.1] Câu tổng hợp đầu hồ sơ nói rõ TỪNG kỹ năng, khôn
     `Đầu hồ sơ nói ${JSON.stringify(pr.dauHoSo.duoi)} còn bảng nói ${JSON.stringify(belowFromBoard)}`);
 });
 
-check('[4.1] Một em có kỹ năng đạt và kỹ năng chưa đạt thì câu tổng hợp nêu đúng môn chưa đạt', () => {
+check('[4.1] Một HV có kỹ năng đạt và kỹ năng chưa đạt thì câu tổng hợp nêu đúng môn chưa đạt', () => {
   const mixed = conn
     .prepare(
       `SELECT a.student_id sid, a.cycle_id cid, a.id aid FROM assessment_attempts a
@@ -6292,7 +6294,7 @@ check('[4.1] Một em có kỹ năng đạt và kỹ năng chưa đạt thì câ
     }
     break;
   }
-  assert(found, 'Bộ demo thiếu em có kỹ năng đạt lẫn kỹ năng chưa đạt trong cùng một đợt');
+  assert(found, 'Bộ demo thiếu HV có kỹ năng đạt lẫn kỹ năng chưa đạt trong cùng một đợt');
 });
 
 check('[4.2] Mỗi hàng kỹ năng mang ĐỦ case của nó, không chỉ một case đại diện', () => {
@@ -6302,7 +6304,7 @@ check('[4.2] Mỗi hàng kỹ năng mang ĐỦ case của nó, không chỉ mộ
         WHERE category IS NOT NULL GROUP BY student_id, category HAVING n > 1 LIMIT 1`,
     )
     .get() as any;
-  assert(dup, 'Bộ demo thiếu em có nhiều case trong cùng một kỹ năng');
+  assert(dup, 'Bộ demo thiếu HV có nhiều case trong cùng một kỹ năng');
   const cid = (conn.prepare('SELECT cycle_id FROM sos_cases WHERE student_id = ? AND category = ? LIMIT 1')
     .get(dup.sid, dup.category) as any).cycle_id;
   const board = (cases.skillSupportBoard(P.admin, dup.sid, cid) as any).rows;
@@ -6382,21 +6384,21 @@ check('[4.5] Hành trình chỉ giữ mốc xuyên chương trình, không lặp
     'Trục tuần phải còn khối PA để tra lại');
 });
 
-check('[4.5] Hành trình là của CẢ em, không bị cắt theo lộ trình đang xem', () => {
+check('[4.5] Hành trình là của CẢ HV, không bị cắt theo lộ trình đang xem', () => {
   const many = conn
     .prepare(
       `SELECT student_id sid, COUNT(*) n FROM learning_cycles
         GROUP BY student_id HAVING n > 1 LIMIT 1`,
     )
     .get() as any;
-  assert(many, 'Bộ demo thiếu em đi qua nhiều lộ trình');
+  assert(many, 'Bộ demo thiếu HV đi qua nhiều lộ trình');
   const cys = conn.prepare('SELECT id FROM learning_cycles WHERE student_id = ? ORDER BY seq').all(many.sid) as any[];
   /* PR-VAI-b: chương theo lớp là của CẢ em — không đổi theo giai đoạn đang xem trên trục. */
   void cys;
   const a = hanhTrinhSvc.hanhTrinhHocVien(P.admin, many.sid, 'thuong') as any;
   const b = hanhTrinhSvc.hanhTrinhHocVien(P.admin, many.sid, 'ft') as any;
   assert(JSON.stringify(a.chuong) === JSON.stringify(b.chuong),
-    'Đổi giai đoạn đang xem làm chương theo lớp của em dài ngắn khác nhau');
+    'Đổi giai đoạn đang xem làm chương theo lớp của HV dài ngắn khác nhau');
 });
 
 check('[5.1] Kết luận lộ trình KHÔNG lấy một lượt Mock Test làm kết quả thi thật', () => {
@@ -6410,7 +6412,7 @@ check('[5.1] Kết luận lộ trình KHÔNG lấy một lượt Mock Test làm 
     /Mock Test/, 'Lấy được một lượt MT làm kết quả thi thật',
   );
   /* Nhập điểm thật thì bình thường. */
-  cycles.setOutcome(P.admin, cy.id, { outcome: 'reached', score: 6.5, note: 'Em báo điểm BC' });
+  cycles.setOutcome(P.admin, cy.id, { outcome: 'reached', score: 6.5, note: 'HV báo điểm BC' });
   const after = conn.prepare('SELECT outcome_score, outcome_attempt_id FROM learning_cycles WHERE id = ?')
     .get(cy.id) as any;
   assert(after.outcome_score === 6.5, 'Không lưu được điểm thi thật');
@@ -6469,7 +6471,7 @@ check('[4.2] Lớp Normal có kết quả trong bảng kỹ năng — không đ�
   assert(row, 'Bộ demo thiếu bài lớp Normal đã chấm');
   const board = (cases.skillSupportBoard(P.admin, row.sid, row.cid) as any).rows;
   const scored = board.filter((r: any) => r.category !== GONE && r.band !== null);
-  assert(scored.length > 0, 'Bảng kỹ năng của em lớp Normal không có kết quả nào');
+  assert(scored.length > 0, 'Bảng kỹ năng của HV lớp Normal không có kết quả nào');
   for (const r of scored) {
     assert(r.ratio === true, `Hàng ${r.category} không được đánh dấu là lớp Normal`);
     assert(r.total && r.score !== null,
@@ -6515,7 +6517,7 @@ check('[13.4] Năm con số là năm đơn vị khác nhau, và phương án ch�
   const c = cases.reportIssue(P.admin, {
     studentId: st.id, cycleId: st.cycle_id, topic: 'reading',
     parallel: true, title: 'Reading: hết giờ ở passage 3',
-    summary: 'Em đọc kỹ từng câu nên luôn hết giờ khi còn hai câu cuối của passage 3.',
+    summary: 'HV đọc kỹ từng câu nên luôn hết giờ khi còn hai câu cuối của passage 3.',
     primaryCode: 'student.reading.time',
   }) as any;
 
@@ -6545,7 +6547,7 @@ check('[13.4] Năm con số là năm đơn vị khác nhau, và phương án ch�
   });
   cases.updateResult(P.admin, p1, {
     mode: 'end', outcome: 'improved', nextStep: 'complete',
-    note: 'Bài bấm giờ tuần này em làm hết passage 3 còn dư hai phút.',
+    note: 'Bài bấm giờ tuần này HV làm hết passage 3 còn dư hai phút.',
     observedOn: demoToday(), completedOn: demoToday(),
   });
 
@@ -6594,7 +6596,7 @@ check('[13.4] Case chưa phân loại có hàng riêng, không bị dồn vào "
   const c = cases.reportIssue(P.admin, {
     studentId: st.id, cycleId: st.cycle_id, topic: 'listening',
     parallel: true, title: 'Listening: nghe sót số liệu',
-    summary: 'Em nghe sót phần số liệu ở section 2, nghe lại thì nhận ra ngay.',
+    summary: 'HV nghe sót phần số liệu ở section 2, nghe lại thì nhận ra ngay.',
     primaryCode: 'student.listening.technique',
   }) as any;
   /* Dữ liệu cũ có case chưa kịp phân loại — bảng phải hiện chúng, không gộp vào "Khác". */
@@ -6686,13 +6688,13 @@ console.log('\n41. Thực trạng: hàng kỹ năng, phạm vi và bấm số (m
 
 
 
-check('[15.2] Học viên đếm DUY NHẤT, và bảng nói ra khi cộng các hàng lớn hơn số em thật', () => {
+check('[15.2] Học viên đếm DUY NHẤT, và bảng nói ra khi cộng các hàng lớn hơn số HV thật', () => {
   const scope = { ratio: false } as any;
   for (const cat of ['listening', 'reading', 'writing1', 'writing2', 'speaking']) {
     const b = effectiveness.issueBoard(scope, cat) as any;
     if (!b.rows.length) continue;
     const rowSum = b.rows.reduce((n: number, r: any) => n + r.students, 0);
-    assert(b.studentCount <= rowSum, `${cat}: số em duy nhất lớn hơn tổng các hàng — không thể`);
+    assert(b.studentCount <= rowSum, `${cat}: số HV duy nhất lớn hơn tổng các hàng — không thể`);
     if (rowSum > b.studentCount) {
       assert(!!b.note, `${cat}: cộng các hàng ra ${rowSum} mà bảng không giải thích`);
     }
@@ -6829,7 +6831,7 @@ check('[18.2-8] Có case SOS 2 mở từ điểm, chưa có phương án tự si
   assert(ghost === 0, `${ghost} phương án không có ai đứng sau — dấu vết của phương án tự sinh`);
 });
 
-check('[18.2-9] Có em trượt thật ở MT trước rồi tiến bộ ở MT sau', () => {
+check('[18.2-9] Có HV trượt thật ở MT trước rồi tiến bộ ở MT sau', () => {
   const rows = many(
     `SELECT a.student_id, a.attempt_no, s.skill, s.band
        FROM assessment_attempts a JOIN assessment_scores s ON s.attempt_id = a.id
@@ -6841,7 +6843,7 @@ check('[18.2-9] Có em trượt thật ở MT trước rồi tiến bộ ở MT 
     const a = rows[i - 1]; const b = rows[i];
     if (a.student_id === b.student_id && a.skill === b.skill && b.band > a.band) { improved = true; break; }
   }
-  assert(improved, 'Không có em nào có điểm một kỹ năng tăng giữa hai đợt MT');
+  assert(improved, 'Không có HV nào có điểm một kỹ năng tăng giữa hai đợt MT');
 });
 
 check('[18.2-11] Có phương án cập nhật "Chưa đủ dữ liệu" rồi mới tới tiến bộ', () => {
@@ -6879,7 +6881,7 @@ check('[18.2-12] Phương án bị thay thế VẪN giữ kết quả thất b�
     'Phương án bị thay có kết quả thất bại đã biến mất khỏi báo cáo hiệu quả');
 });
 
-check('[18.2-12b] (PR-YT4) Có em ĐÃ được xử lý bằng Report mà vi phạm vẫn tái diễn — nhìn được ở dữ liệu Vi phạm và lần xử lý', () => {
+check('[18.2-12b] (PR-YT4) Có HV ĐÃ được xử lý bằng Report mà vi phạm vẫn tái diễn — nhìn được ở dữ liệu Vi phạm và lần xử lý', () => {
   const rows = many(
     `SELECT dm.student_id,
             (SELECT COUNT(*) FROM violations v
@@ -6887,10 +6889,10 @@ check('[18.2-12b] (PR-YT4) Có em ĐÃ được xử lý bằng Report mà vi ph
        FROM discipline_measures dm
       WHERE dm.kind IN ('report_1', 'report_2', 'report_4_meeting') AND dm.status = 'done'`,
   );
-  assert(rows.some((r) => r.after > 0), 'Không có em nào đã được Report mà sau đó vẫn có vi phạm mới');
+  assert(rows.some((r) => r.after > 0), 'Không có HV nào đã được Report mà sau đó vẫn có vi phạm mới');
 });
 
-check('[18.2-13] Có case bàn giao khi chuyển lớp, và có em chưa xếp lớp tiếp theo', () => {
+check('[18.2-13] Có case bàn giao khi chuyển lớp, và có HV chưa xếp lớp tiếp theo', () => {
   /*
    * BÀN GIAO = case còn mở nhưng thuộc LỘ TRÌNH TRƯỚC của em, đúng định nghĩa mà bảng lớp
    * dùng. Đây là thứ đi theo em sang lớp mới và phải nhìn thấy được, chứ không bị tính thành
@@ -6984,7 +6986,7 @@ check('CASE-01 Task 2 · Case Học thuật vẫn chọn được ngày quá kh�
     studentId: st.id, cycleId: st.cycle_id, topic: 'reading',
     primaryCode: 'student.reading.time',
     title: 'Reading: Head thời gian còn chậm',
-    summary: 'Ghi nhận từ buổi học tuần trước, em làm không kịp hai bài cuối.',
+    summary: 'Ghi nhận từ buổi học tuần trước, HV làm không kịp hai bài cuối.',
     detectedAt: addDays(demoToday(), -10),
     parallel: true,
   });
@@ -7116,7 +7118,7 @@ check('Nhập bù (chốt 6) · Cảnh báo khi trùng với MỘT CASE NHẬP B
     primaryCode: domain.issuesForTopic(authSubjectSkill)[0].code,
     title: `${authSubjectSkill}: nhập bù chốt 6 lần 1`, summary: 'Case nhập bù lần đầu để kiểm chốt 6 — cảnh báo trùng.',
     fromDate: '2026-02-01', toDate: '2026-02-10',
-    actions: [{ ketQua: 'improved', description: 'Ôn bài với em', performerName: 'GV bộ môn', fromDate: '2026-02-01', toDate: '2026-02-10' }],
+    actions: [{ ketQua: 'improved', description: 'Ôn bài với HV', performerName: 'GV bộ môn', fromDate: '2026-02-01', toDate: '2026-02-10' }],
     outcome: 'improved', note: 'Case nhập bù chốt 6, lần 1.',
   }) as any;
   assertThrows(() => cases.backfillCase(P.mbManager, {
@@ -7125,7 +7127,7 @@ check('Nhập bù (chốt 6) · Cảnh báo khi trùng với MỘT CASE NHẬP B
     primaryCode: domain.issuesForTopic(authSubjectSkill)[0].code,
     title: `${authSubjectSkill}: nhập bù chốt 6 lần 2 (trùng)`, summary: 'Case nhập bù thứ hai, TRÙNG khoảng ngày với lần 1.',
     fromDate: '2026-02-05', toDate: '2026-02-15',
-    actions: [{ ketQua: 'improved', description: 'Ôn bài với em', performerName: 'GV bộ môn', fromDate: '2026-02-05', toDate: '2026-02-15' }],
+    actions: [{ ketQua: 'improved', description: 'Ôn bài với HV', performerName: 'GV bộ môn', fromDate: '2026-02-05', toDate: '2026-02-15' }],
     outcome: 'improved', note: 'Case nhập bù chốt 6, lần 2 — phải bị cảnh báo trùng.',
   }), /trùng|nhập bù/, 'Nhập bù trùng khoảng ngày với một case nhập bù khác cùng hạng mục');
   // Xác nhận "đây là lần khác" thì vẫn tạo được.
@@ -7135,7 +7137,7 @@ check('Nhập bù (chốt 6) · Cảnh báo khi trùng với MỘT CASE NHẬP B
     primaryCode: domain.issuesForTopic(authSubjectSkill)[0].code,
     title: `${authSubjectSkill}: nhập bù chốt 6 lần 2 (xác nhận)`, summary: 'Case nhập bù thứ hai, đã xác nhận là lần khác.',
     fromDate: '2026-02-05', toDate: '2026-02-15',
-    actions: [{ ketQua: 'improved', description: 'Ôn bài với em', performerName: 'GV bộ môn', fromDate: '2026-02-05', toDate: '2026-02-15' }],
+    actions: [{ ketQua: 'improved', description: 'Ôn bài với HV', performerName: 'GV bộ môn', fromDate: '2026-02-05', toDate: '2026-02-15' }],
     outcome: 'improved', note: 'Case nhập bù chốt 6, lần 2 — đã xác nhận qua cảnh báo.',
     confirmDuplicate: true,
   }) as any;
@@ -7152,7 +7154,7 @@ check('Nhập bù (chốt 2) · Case nhập bù học thuật không có hạn n
     title: `${authSubjectSkill}: nhập bù chốt 2`, summary: 'Case nhập bù để kiểm chốt 2 — không hạn nào cả.',
     fromDate: '2025-10-01', toDate: '2025-10-10',
     actions: [{ ketQua: 'improved', description: 'Ôn lại kỹ thuật làm bài', performerName: 'GVCN', fromDate: '2025-10-01', toDate: '2025-10-10' }],
-    outcome: 'improved', note: 'Case nhập bù, kiểm chốt 2: em đã làm bài đều trở lại.',
+    outcome: 'improved', note: 'Case nhập bù, kiểm chốt 2: HV đã làm bài đều trở lại.',
   }) as any;
   const row = conn.prepare('SELECT follow_until FROM sos_cases WHERE id = ?').get(done.id) as any;
   assert(row.follow_until === null, `Chốt 2: case nhập bù không được có hạn báo kết quả, đang là ${row.follow_until}`);
@@ -7170,7 +7172,7 @@ check('Nhập bù (chốt 7) · Ghi rõ ai nhập, nhập lúc nào, lưu cùng 
     primaryCode: domain.issuesForTopic(authMismatchSkill)[0].code,
     title: `${authMismatchSkill}: nhập bù chốt 7`, summary: 'Case nhập bù để kiểm chốt 7 — phải ghi rõ ai nhập và lúc nào.',
     fromDate: '2025-09-01', toDate: '2025-09-05',
-    actions: [{ ketQua: 'improved', description: 'Trao đổi riêng với em', performerName: 'GVCN', fromDate: '2025-09-01', toDate: '2025-09-05' }],
+    actions: [{ ketQua: 'improved', description: 'Trao đổi riêng với HV', performerName: 'GVCN', fromDate: '2025-09-01', toDate: '2025-09-05' }],
     outcome: 'improved', note: 'Case nhập bù, kiểm chốt 7.',
   }) as any;
   const row = conn.prepare('SELECT origin_kind, reported_by, created_at FROM sos_cases WHERE id = ?').get(done.id) as any;
@@ -7207,7 +7209,7 @@ check('Nhập bù · Ghi chú kết luận bắt buộc ngay ở máy chủ, kh�
     primaryCode: domain.issuesForTopic(authSubjectSkill)[0].code,
     title: `${authSubjectSkill}: kiểm ghi chú bắt buộc`, summary: 'Case nhập bù để kiểm ghi chú kết luận bắt buộc ở tầng máy chủ.',
     fromDate: '2025-07-01', toDate: '2025-07-05',
-    actions: [{ ketQua: 'improved', description: 'Trao đổi với em', performerName: 'GVCN', fromDate: '2025-07-01', toDate: '2025-07-05' }],
+    actions: [{ ketQua: 'improved', description: 'Trao đổi với HV', performerName: 'GVCN', fromDate: '2025-07-01', toDate: '2025-07-05' }],
     outcome: 'improved', note: 'ngắn',   // #4: ngưỡng chung CHU_TOI_THIEU_CASE = 8
   }), /ghi chú/, 'Gọi thẳng API nhập bù với ghi chú quá ngắn (dưới 8 ký tự)');
   assert((conn.prepare('SELECT COUNT(*) n FROM sos_cases').get() as any).n === before, 'Ghi chú quá ngắn bị từ chối mà vẫn để lại một case');
@@ -7226,7 +7228,7 @@ check('Nhập bù · Chỉ người đóng được Case mới CHỐT được �
     primaryCode: domain.issuesForTopic(traiMon)[0].code,
     title: `${traiMon}: nhập bù bởi GVBM trái môn`, summary: 'GVBM tự nhập bù case kỹ năng mình KHÔNG dạy, nên không có quyền chốt.',
     fromDate: '2026-01-20', toDate: '2026-01-25',
-    actions: [{ ketQua: 'improved', description: 'Ôn bài với em', performerName: 'GV bộ môn', fromDate: '2026-01-20', toDate: '2026-01-25' }],
+    actions: [{ ketQua: 'improved', description: 'Ôn bài với HV', performerName: 'GV bộ môn', fromDate: '2026-01-20', toDate: '2026-01-25' }],
     outcome: 'improved', note: 'GVBM tự nhập, phải bị chặn ở bước chốt kết quả.',
   }), /chủ nhiệm|Head|không có quyền/, 'GVBM trái môn tự chốt được case nhập bù');
   const after = (conn.prepare('SELECT COUNT(*) n FROM sos_cases').get() as any).n;
@@ -7444,9 +7446,9 @@ check('PR-D · Thẻ case đã hoàn thành không còn lý do chặn nào', () 
   }) as any;
   const ivId = ivInfo.interventions.find((i: any) => i.description === 'Nghe 30 phút mỗi ngày (PR-D)').id;
   cases.updateResult(P.coreTeacher, ivId, {
-    mode: 'end', outcome: 'improved', nextStep: 'complete', note: 'Em đã nghe đều hơn hẳn (PR-D)',
+    mode: 'end', outcome: 'improved', nextStep: 'complete', note: 'HV đã nghe đều hơn hẳn (PR-D)',
   });
-  cases.closeCaseOutcome(P.mbManager, c.id, { outcome: 'improved', note: 'Đã xong, em ổn định lại hẳn (PR-D)' });
+  cases.closeCaseOutcome(P.mbManager, c.id, { outcome: 'improved', note: 'Đã xong, HV ổn định lại hẳn (PR-D)' });
   const card = prdCardOf(P.coreTeacher, prdStudent.id, c.id);
   assert(card.status === 'done' && card.closeBlockers.length === 0, 'Case đã xong mà thẻ vẫn ghi còn lý do chặn');
 });
@@ -7513,7 +7515,7 @@ check('PR-D · CASE-06 không nới sang học thuật: case học thuật thi�
     status: 'completed', completedDate: TODAY,
   });
   assertThrows(
-    () => cases.closeCaseOutcome(P.coreTeacher, c.id, { note: 'Đã xong, em ổn định lại hẳn.' } as any),
+    () => cases.closeCaseOutcome(P.coreTeacher, c.id, { note: 'Đã xong, HV ổn định lại hẳn.' } as any),
     /Mức độ thành công/, 'Case học thuật hoàn thành được mà không có mức tiến bộ',
   );
 });
@@ -7740,22 +7742,22 @@ check('PR-F · F02: thêm một case ĐÃ ĐÓNG không làm tăng "HV đang g�
 
   const closed = prfCase(pool[0].id, 'test-prf-f02-closed');
   prfEnd(prfPlan(closed.id, 'Ôn Reading 30 phút mỗi ngày (F02 đóng)'), 'improved', '2026-09-10');
-  cases.closeCaseOutcome(P.admin, closed.id, { outcome: 'improved', note: 'Đã xong, em ổn định lại hẳn (F02).' });
+  cases.closeCaseOutcome(P.admin, closed.id, { outcome: 'improved', note: 'Đã xong, HV ổn định lại hẳn (F02).' });
   const mid = rowOf();
   assert(mid.cases === before.cases + 1, `Số case phải +1, đang ${before.cases} → ${mid.cases}`);
   assert(mid.openCases === before.openCases, 'Case đã đóng không được làm tăng số case đang mở');
   assert(mid.students === before.students,
-    `"HV đang gặp" đếm cả em chỉ có case ĐÃ ĐÓNG (F02): ${before.students} → ${mid.students}`);
-  assert(mid.studentsEver === before.studentsEver + 1, `Chỉ số lịch sử phải đếm em này: ${before.studentsEver} → ${mid.studentsEver}`);
+    `"HV đang gặp" đếm cả HV chỉ có case ĐÃ ĐÓNG (F02): ${before.students} → ${mid.students}`);
+  assert(mid.studentsEver === before.studentsEver + 1, `Chỉ số lịch sử phải đếm HV này: ${before.studentsEver} → ${mid.studentsEver}`);
   assert(mid.success === before.success + 1, 'Hiệu quả lịch sử phải VẪN đọc được phương án của case đã đóng');
 
   const open = prfCase(pool[1].id, 'test-prf-f02-open');
   assert(open.id, 'Không tạo được case mở');
   const after = rowOf();
-  assert(after.students === mid.students + 1, `Em có case đang mở phải được đếm: ${mid.students} → ${after.students}`);
+  assert(after.students === mid.students + 1, `HV có case đang mở phải được đếm: ${mid.students} → ${after.students}`);
   assert(after.openCases === mid.openCases + 1, 'Case mở phải tăng số case đang mở');
 });
-check('PR-F · F03: em chuyển chi nhánh SAU khi kết thúc phương án — hiện trạng sang nơi mới, kết quả lịch sử giữ nơi cũ', () => {
+check('PR-F · F03: HV chuyển chi nhánh SAU khi kết thúc phương án — hiện trạng sang nơi mới, kết quả lịch sử giữ nơi cũ', () => {
   const single = conn.prepare(
     `SELECT s.id, e.id AS enr FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
       WHERE e.class_id = ? AND (SELECT COUNT(*) FROM enrollments x WHERE x.student_id = s.id) = 1
@@ -7781,9 +7783,9 @@ check('PR-F · F03: em chuyển chi nhánh SAU khi kết thúc phương án — 
 
   const mb = branchIdOf('MB'), cp = branchIdOf('CP');
   const ids = (branch: number) => (effectiveness.planOutcomes({ branchIds: [branch], ratio: false }) as any[]).map((r) => r.id);
-  assert(ids(cp).includes(inCp), 'Kết quả lịch sử phải GIỮ ở CP — nơi em học lúc phương án kết thúc');
-  assert(!ids(mb).includes(inCp), 'Kết quả cũ của CP bị quy sang MB chỉ vì em đang học ở MB (F03)');
-  assert(ids(mb).includes(inMb), 'Phương án kết thúc khi em đã ở MB phải thuộc MB');
+  assert(ids(cp).includes(inCp), 'Kết quả lịch sử phải GIỮ ở CP — nơi HV học lúc phương án kết thúc');
+  assert(!ids(mb).includes(inCp), 'Kết quả cũ của CP bị quy sang MB chỉ vì HV đang học ở MB (F03)');
+  assert(ids(mb).includes(inMb), 'Phương án kết thúc khi HV đã ở MB phải thuộc MB');
   assert(!ids(cp).includes(inMb), 'Phương án của MB bị quy sang CP');
   /* Thiếu dữ liệu quá khứ → "chưa xác định nguồn", KHÔNG quy cho nơi hiện tại. */
   assert(!ids(mb).includes(before) && !ids(cp).includes(before), 'Phương án không rõ nguồn bị quy cho một chi nhánh');
@@ -7793,8 +7795,8 @@ check('PR-F · F03: em chuyển chi nhánh SAU khi kết thúc phương án — 
   /* HIỆN TRẠNG vẫn theo nơi đang chăm sóc: case đang mở của em này thuộc MB. PR-Dọn: bảng phân loại cũ đã xoá (không ai gọi) —
      đọc hiện trạng qua danh sách Case (cùng luật lớp đang học, Q5). */
   const openNow = (branch: number) => cases.listCases(P.admin, { branchId: branch }).rows.some((r: any) => r.id === c.id && r.status !== 'done');
-  assert(openNow(mb), 'Hiện trạng: case đang mở phải hiện ở MB — nơi em đang học');
-  assert(!openNow(cp), 'Hiện trạng: case đang mở không được hiện ở CP — em đã rời CP');
+  assert(openNow(mb), 'Hiện trạng: case đang mở phải hiện ở MB — nơi HV đang học');
+  assert(!openNow(cp), 'Hiện trạng: case đang mở không được hiện ở CP — HV đã rời CP');
 });
 
 
@@ -7882,8 +7884,8 @@ check('PR-F · Drill-down: số = độ dài tập, và tập trùng với đố
 
 check('PR-F · Đối soát F10 (nhãn): hai định nghĩa khác nhau thì hai màn KHÔNG dùng chung một nhãn', () => {
   const overviewLabel = domain.metricById('hv-co-case-mo')!;
-  assert(/kể cả em đã kết thúc khoá/.test(overviewLabel.tapDuDieuKien),
-    `Tổng quan phải nói rõ nó đếm CẢ em đã kết thúc khoá mà case còn mở: "${overviewLabel.tapDuDieuKien}"`);
+  assert(/kể cả HV đã kết thúc khoá/.test(overviewLabel.tapDuDieuKien),
+    `Tổng quan phải nói rõ nó đếm CẢ HV đã kết thúc khoá mà case còn mở: "${overviewLabel.tapDuDieuKien}"`);
   assert(overviewLabel.ten === 'Học viên có Case đang mở', `Nhãn Tổng quan: "${overviewLabel.ten}"`);
   /* Thực trạng đếm em ĐANG HỌC — nhãn cột là "HV đang gặp", không phải nhãn của Tổng quan (kiểm cả ở giao diện). */
   assert(overviewLabel.ten !== 'HV đang gặp', 'Hai màn đang dùng chung một nhãn cho hai định nghĩa khác nhau');
@@ -8266,10 +8268,10 @@ const PRH_OLD_STRINGS = [
   // hồ sơ Test
   'Kế hoạch MT', 'Tuần hoàn tất', 'Target lúc đánh giá', 'Chưa xác nhận đã thi', 'Bỏ khỏi phạm vi', 'Đưa lại vào phạm vi',
   // khối case và phương án
-  'Chưa có gì diễn ra', 'Ghi lại phương án đầu tiên', 'chưa ai bắt tay vào việc', 'Chưa làm gì cho em', 'Đã làm gì',
+  'Chưa có gì diễn ra', 'Ghi lại phương án đầu tiên', 'chưa ai bắt tay vào việc', 'Chưa làm gì cho HV', 'Đã làm gì',
   'Người làm', '+ thêm dòng', 'Lịch sử và kết thúc phương án', 'Mở trang riêng',
   // danh sách lớp, học viên, nhập liệu
-  'Lớp là gốc', 'Badge chỉ xuất hiện', 'Em nào vào muộn thì ghi đè', 'Cả lô này vào một lớp', 'Bỏ qua {blocking} dòng lỗi',
+  'Lớp là gốc', 'Badge chỉ xuất hiện', 'HV nào vào muộn thì ghi đè', 'Cả lô này vào một lớp', 'Bỏ qua {blocking} dòng lỗi',
   /* PR-VAI-a: bỏ 'Việc của tôi' khỏi danh sách — mockup 23 đã duyệt đặt lại tên khối GV "Việc của tôi · hôm nay" (nguồn ưu tiên cao hơn PR-H). */
   'Thêm 0 học viên', 'Cả phạm vi Head', 'Hai mốc kiểm tra đếm từ đây', 'Tiến độ lớp',
   // mười hai khái niệm — chữ tuyệt đối không viết
@@ -8430,7 +8432,7 @@ const prnLatestValid = (branchCode: string | null) => {
       `SELECT a.id, a.kind, a.lich_su, a.created_at, pr.week_end FROM assessment_attempts a LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
         WHERE a.student_id = ? AND a.status != 'cancelled'
           AND EXISTS (SELECT 1 FROM assessment_scores x WHERE x.attempt_id = a.id AND (x.band IS NOT NULL OR x.raw_score IS NOT NULL))
-          /* OV-11f (PT-3): em có lộ trình FAST TRACK đang chạy — chỉ lượt của lộ trình đó (không rơi về Final lớp thường cũ). */
+          /* OV-11f (PT-3): HV có lộ trình FAST TRACK đang chạy — chỉ lượt của lộ trình đó (không rơi về Final lớp thường cũ). */
           AND (NOT EXISTS (SELECT 1 FROM learning_cycles f WHERE f.student_id = a.student_id AND f.status = 'active' AND f.route IS NOT NULL)
                OR a.cycle_id = (SELECT MAX(f.id) FROM learning_cycles f WHERE f.student_id = a.student_id AND f.status = 'active' AND f.route IS NOT NULL))
         ORDER BY a.cycle_id DESC, a.attempt_no DESC, a.id DESC`,
@@ -8447,7 +8449,7 @@ const prnLatestValid = (branchCode: string | null) => {
   return out;
 };
 
-check('PR-N · N1 hv-sos-hien-tai: theo ĐỢT MỚI NHẤT HỢP LỆ của từng em (không MAX toàn lịch sử); tạm thời và kết quả cuối tách riêng', () => {
+check('PR-N · N1 hv-sos-hien-tai: theo ĐỢT MỚI NHẤT HỢP LỆ của từng HV (không MAX toàn lịch sử); tạm thời và kết quả cuối tách riêng', () => {
   /* A: MT1 trượt, MT2 (mới hơn) đạt → KHÔNG có SOS hiện tại. B: MT1 đạt, MT2 mới trượt Reading → có, và còn TẠM THỜI. */
   const A = prnMake('PRN Cũ Trượt Mới Đạt'); const B = prnMake('PRN Cũ Đạt Mới Trượt');
   const a1 = prnAttempt(A, '2026-07-27'); prnScore(a1, 'reading', 4.5);
@@ -8462,7 +8464,7 @@ check('PR-N · N1 hv-sos-hien-tai: theo ĐỢT MỚI NHẤT HỢP LỆ của t�
   const truth = prnLatestValid(null);
   const expected = [...truth.entries()].filter(([, v]) => (v.sos ?? 0) > 0).map(([id]) => id).sort((x, y) => x - y);
   assert(JSON.stringify([...r.ids].sort((x: number, y: number) => x - y)) === JSON.stringify(expected),
-    `Tập khác sự thật độc lập: hàm ${r.ids.length} em, sự thật ${expected.length} em`);
+    `Tập khác sự thật độc lập: hàm ${r.ids.length} HV, sự thật ${expected.length} HV`);
   /* Tạm thời (mới chấm một phần) và kết quả cuối (đủ điểm) tách riêng, cộng lại đúng tập chung. */
   const t = new Set<number>(r.splits.tamThoi), c = new Set<number>(r.splits.ketQuaCuoi);
   assert(r.splits && [...t].every((x) => !c.has(x)), 'Tạm thời và kết quả cuối phải loại trừ nhau');
@@ -8474,7 +8476,7 @@ check('PR-N · N1 hv-sos-hien-tai: theo ĐỢT MỚI NHẤT HỢP LỆ của t�
   assert(mb.ids.every((id: number) => r.ids.includes(id)), 'Tập của Quản lý MB phải nằm trong tập của Quản trị');
 });
 
-check('PR-N · N1 hv-duoi-ky-vong-mon: so kỳ vọng của CHÍNH đợt đó; mẫu số là em ĐÁNH GIÁ ĐƯỢC môn đó', () => {
+check('PR-N · N1 hv-duoi-ky-vong-mon: so kỳ vọng của CHÍNH đợt đó; mẫu số là HV ĐÁNH GIÁ ĐƯỢC môn đó', () => {
   const C = prnMake('PRN Môn Mẫu Số');
   const D = prnMake('PRN Chưa Chấm Reading');
   const c1 = prnAttempt(C, '2026-08-03'); prnScore(c1, 'reading', 4.5); prnScore(c1, 'listening', 8.5);
@@ -8483,7 +8485,7 @@ check('PR-N · N1 hv-duoi-ky-vong-mon: so kỳ vọng của CHÍNH đợt đó; 
   assert(rd.ids.includes(C.id), 'C dưới kỳ vọng Reading mà không được đếm');
   assert(!rd.ids.includes(D.id), 'D chưa có điểm Reading mà bị đếm là dưới kỳ vọng — thiếu điểm KHÁC trượt');
   assert(rd.denominatorIds.includes(C.id) && !rd.denominatorIds.includes(D.id),
-    'Mẫu số phải là em đánh giá được Reading: C có, D không');
+    'Mẫu số phải là HV đánh giá được Reading: C có, D không');
   assert(rd.ids.every((id: number) => rd.denominatorIds.includes(id)), 'Tập dưới kỳ vọng phải nằm trong mẫu số');
   const ls = prnIds(P.admin, 'hv-duoi-ky-vong-mon', { skill: 'listening' });
   assert(ls.ids.includes(D.id) && !ls.ids.includes(C.id), 'Listening: D trượt, C đạt');
@@ -8502,7 +8504,7 @@ check('PR-N · N1 hv-duoi-ky-vong-mon: so kỳ vọng của CHÍNH đợt đó; 
     return (conn.prepare('SELECT kind FROM assessment_attempts WHERE id = ?').get(a.attemptId) as any).kind === 'mock';
   });
   assert(JSON.stringify(fromFn.sort((x, y) => x - y)) === JSON.stringify(under.sort((x, y) => x - y)),
-    `Reading FT: hàm ${fromFn.length} em, sự thật ${under.length} em`);
+    `Reading FT: hàm ${fromFn.length} HV, sự thật ${under.length} HV`);
   /* Không có môn → mọi môn: em dưới kỳ vọng ở BẤT KỲ môn nào; mỗi tập môn là tập con của nó. */
   const anyR = prnIds(P.admin, 'hv-duoi-ky-vong-mon');
   assert(rd.ids.every((id: number) => anyR.ids.includes(id)) && ls.ids.every((id: number) => anyR.ids.includes(id)),
@@ -8537,7 +8539,7 @@ check('PR-N · N1 do-phu-danh-gia: HV có dữ liệu đủ điều kiện / HV 
                  < CASE WHEN k.skill = 'writing' THEN 2 ELSE 1 END)))`,
   ).all(today) as any[]).map((x) => x.id as number).sort((x, y) => x - y);
   assert(JSON.stringify([...r.ids].sort((x: number, y: number) => x - y)) === JSON.stringify(need),
-    `Mẫu số: hàm ${r.ids.length} em, sự thật ${need.length} em`);
+    `Mẫu số: hàm ${r.ids.length} HV, sự thật ${need.length} HV`);
 });
 
 check('PR-N · N1 dung-han-cap-nhat: nghĩa vụ (phương án × chu kỳ) đúng hạn / nghĩa vụ đến hạn; KHÔNG đếm số lần bấm ghi chú', () => {
@@ -9220,6 +9222,10 @@ await runPrVn6Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, a
 
 const { runPrCacheTests } = bocTep('prCache', await import('./prCache.tests.ts'));
 await runPrCacheTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+const { runPrCpHoSoHvTests } = bocTep('prCpHoSoHv', await import('./prCpHoSoHv.tests.ts'));
+await runPrCpHoSoHvTests({ check, checkAsync, assert } as any);
+const { runPrCpMoAppTests } = bocTep('prCpMoApp', await import('./prCpMoApp.tests.ts'));
+await runPrCpMoAppTests({ check, checkAsync, assert } as any);
 // ==================================================================== PR-OV1a (MT0 nhập đúng bảng, Điểm theo lớp, lệnh kiểm chỉ đọc)
 const { runPrOv1aTests } = bocTep('prOv1a', await import('./prOv1a.tests.ts'));
 await runPrOv1aTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
@@ -9518,6 +9524,9 @@ await runPrVanHanhTests({ check, checkAsync, assert, assertThrows, conn, TODAY, 
 // VH-1b (N62, chủ SP 21/11): giao việc tay vào hạng mục + Mô tả việc N58
 const { runPrHangMucTests } = bocTep('prHangMuc', await import('./prHangMuc.tests.ts'));
 await runPrHangMucTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+// CHA-CON (chủ SP 30/11): hoàn thành cha / con độc lập · giao nhiều tầng
+const { runPrChaConTests } = bocTep('prChaCon', await import('./prChaCon.tests.ts'));
+await runPrChaConTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 // AUDIT-2111 gói 7 SO-LIEU-4 (N63): số liệu cùng nguồn
 const { runPrSoLieu4Tests } = bocTep('prSoLieu4', await import('./prSoLieu4.tests.ts'));
 await runPrSoLieu4Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
@@ -9663,9 +9672,9 @@ const { runSuaRa1311Tests } = bocTep('suaRa1311', await import('./suaRa1311.test
 await runSuaRa1311Tests({ check, checkAsync, assert, conn, P } as any);
 const { runSexHangTests } =bocTep('sexHang', await import('./sexHang.tests.ts'));
 await runSexHangTests({ check, assert, conn, P, classId } as any);
-// ==================================================================== P9a XET-LAI (Xét lại lộ trình N21: 4 trường hợp, hạn, panel, lô, Hoàn tác, tự giữ)
-const { runPrXetLaiTests } = bocTep('prXetLai', await import('./prXetLai.tests.ts'));
-await runPrXetLaiTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+// ==================================================================== N108 (gọn loại việc: bỏ Xuất báo cáo PH · Xét lại lộ trình · Chốt ngày thi khỏi Công việc; thay P9a XET-LAI)
+const { runPrN108Tests } = bocTep('prN108', await import('./prN108.tests.ts'));
+await runPrN108Tests({ check, assert, conn, P } as any);
 // ==================================================================== P14 DICH (nút Dịch chữ GV nhập — fetch giả)
 const { runPrDichTests } = bocTep('prDich', await import('./prDich.tests.ts'));
 await runPrDichTests({ check, checkAsync, assert, conn, P } as any);
@@ -10063,6 +10072,10 @@ const { runPrNhapDiemTuDoTests } = bocTep('prNhapDiemTuDo', await import('./prNh
 await runPrNhapDiemTuDoTests({ check, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
 const { runPrQuaHan30Tests } = bocTep('prQuaHan30', await import('./prQuaHan30.tests.ts'));
 await runPrQuaHan30Tests({ check, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
+const { runPrChamTrungTests } = bocTep('prChamTrung', await import('./prChamTrung.tests.ts'));
+await runPrChamTrungTests({ check, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
+const { runPrLogicCase2Tests } = bocTep('prLogicCase2', await import('./prLogicCase2.tests.ts'));
+await runPrLogicCase2Tests({ check, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
 // ==================================================================== HEAD (vai manager hiện là "Head" — chủ SP 18/11)
 const { runPrHeadTests } = bocTep('prHead', await import('./prHead.tests.ts'));
 await runPrHeadTests({ check, assert, conn } as any);
@@ -10107,6 +10120,12 @@ await runPrLoi4Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as a
 // ==================================================================== TVV-THEM (chủ SP 28/11): ô TVV khi thêm học viên
 const { runPrTvvThemTests } = bocTep('prTvvThem', await import('./prTvvThem.tests.ts'));
 await runPrTvvThemTests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
+// ==================================================================== SOS-YT (PTA 30/11 + N92): lớp không GVCN → MỘT Head · theo dõi theo tuyến · đổi lịch / huỷ họp · sổ nghĩa vụ
+const { runPrSosYtTests } = bocTep('prSosYt', await import('./prSosYt.tests.ts'));
+await runPrSosYtTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
+// ==================================================================== N91 (chủ SP 30/11): Phối hợp SOS = việc chính, việc con hiện ngay
+const { runPrN91Tests } = bocTep('prN91', await import('./prN91.tests.ts'));
+await runPrN91Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

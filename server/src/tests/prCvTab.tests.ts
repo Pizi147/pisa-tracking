@@ -112,10 +112,10 @@ export async function runPrCvTabTests(t: { check: any; assert: any; P: any; TODA
     const h = '2026-11-22';
     assert(d.viecGapCuaGv({ due: '2026-11-21' }, h) && d.viecGapCuaGv({ due: h }, h) && d.viecGapCuaGv({ due: '2026-11-24' }, h)
       && !d.viecGapCuaGv({ due: '2026-11-25' }, h) && !d.viecGapCuaGv({ due: null }, h), 'quá hạn / hôm nay / còn 2 ngày vào; còn 3 ngày / không hạn ra');
-    assert(d.tabAdminCua({ group: 'score', key: 'k' }) === 'diem' && d.tabAdminCua({ group: 'xuat_bc_ph', key: 'k' }) === 'bao-cao-ph'
+    assert(d.tabAdminCua({ group: 'score', key: 'k' }) === 'diem' && d.tabAdminCua({ group: 'bao_cao_ph', key: 'k' }) === 'bao-cao-ph'
       && d.tabAdminCua({ group: 'missing_data', key: 'k' }) === 'lich-thi' && d.tabAdminCua({ group: 'bo_sung_ho_so', key: 'k' }) === 'ho-so'
       && d.tabAdminCua({ group: 'mgmt', key: 'k' }) === 'van-hanh', 'tab Admin theo loại');
-    for (const x of [{ group: 'score' }, { group: 'xuat_bc_ph' }, { group: 'missing_data' }, { group: 'mgmt' }]) assert(d.TAB_ADMIN.includes(d.tabAdminCua({ ...x, key: 'k' })), `${x.group} không có tab Admin`);
+    for (const x of [{ group: 'score' }, { group: 'bao_cao_ph' }, { group: 'missing_data' }, { group: 'mgmt' }]) assert(d.TAB_ADMIN.includes(d.tabAdminCua({ ...x, key: 'k' })), `${x.group} không có tab Admin`);
     const em = d.gomEmThieu([
       { owner: 'Vũ Thu Lan', ownerId: 1, kind: 'mock', due: '2026-11-21', emThieu: [{ id: 1, ten: 'Tạ Minh Khoa', kns: ['listening', 'reading', 'speaking'] }, { id: 2, ten: 'Ngô Bảo Châu', kns: ['writing2'] }] },
       { owner: 'Hà Quốc Bảo', ownerId: 2, kind: 'progress', due: '2026-11-23', emThieu: [{ id: 1, ten: 'Tạ Minh Khoa', kns: ['writing1'] }] },
@@ -124,7 +124,7 @@ export async function runPrCvTabTests(t: { check: any; assert: any; P: any; TODA
     assert(em.length === 2 && khoa.cap.length === 3, JSON.stringify(em));
     assert(khoa.cap.some((c: any) => c.nguoi === 'GV Speaking' && c.kns.join() === 'speaking') && khoa.cap.some((c: any) => c.nguoi === 'Vũ Thu Lan' && c.kns.join() === 'listening,reading')
       && khoa.cap.some((c: any) => c.nguoi === 'Hà Quốc Bảo'), 'mỗi người một dòng, S Mock = GV Speaking');
-    assert(khoa.due === '2026-11-21', 'hạn em = hạn sớm nhất');
+    assert(khoa.due === '2026-11-21', 'hạn HV = hạn sớm nhất');
     /* PTA rà #2001: Admin gộp dòng Điểm một lớp · đợt; việc khác / lớp khác giữ. */
     const s = (key: string, classId: number, tuanThi: string, kns: string[], emIds: number[], soBai: number, due: string, urgency = 'normal') =>
       ({ key, group: 'score', classId, kind: 'mock', tuanThi, kns, emIds, studentId: null, soBai, due, urgency });

@@ -45,7 +45,7 @@ export async function runPrTocTests(t: YThucTestKit) {
     assert(lo.get('2031-03-04')!.id === lo.get('2031-03-06')!.id, 'hai ngày cùng tuần phải cùng một dòng tuần');
   });
 
-  check('TOC (1) · Thêm 3 em FT một lô: đủ lượt, 4 kỹ năng/lượt, 1 dòng nhật ký lịch/lượt, 1 hành trình + 1 audit/lộ trình; chạy lại không tạo trùng', () => {
+  check('TOC (1) · Thêm 3 HV FT một lô: đủ lượt, 4 kỹ năng/lượt, 1 dòng nhật ký lịch/lượt, 1 hành trình + 1 audit/lộ trình; chạy lại không tạo trùng', () => {
     const r = intake.commitIntake(P.admin, { classId: ft, idempotencyKey: 'toc-1-lo', rows: [
       { fullName: 'Tốc Lô Một', dob: '2010-01-01', email: 'tl1@demo.test' },
       { fullName: 'Tốc Lô Hai', dob: '2010-01-01', email: 'tl2@demo.test', daThiToiMt: '5' },
@@ -54,7 +54,7 @@ export async function runPrTocTests(t: YThucTestKit) {
     assert(r.added === 3 && r.mt.soEm === 3, JSON.stringify(r));
     const cyc = conn.prepare(`SELECT id, student_id FROM learning_cycles WHERE student_id IN (${r.studentIds.join(',')}) ORDER BY student_id`).all() as any[];
     const soLuot = cyc.map((c) => (conn.prepare('SELECT COUNT(*) n FROM assessment_attempts WHERE cycle_id = ?').get(c.id) as any).n);
-    assert(JSON.stringify(soLuot) === '[3,5,3]', `lượt theo em: ${soLuot}`);
+    assert(JSON.stringify(soLuot) === '[3,5,3]', `lượt theo HV: ${soLuot}`);
     for (const c of cyc) {
       const ds = conn.prepare('SELECT * FROM assessment_attempts WHERE cycle_id = ? ORDER BY attempt_no').all(c.id) as any[];
       assert(ds.every((a, i) => a.attempt_no === i + 1 && a.status === 'planned' && a.plan_source === 'auto' && a.class_id === ft
@@ -152,7 +152,7 @@ export async function runPrTocTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ rà #121
 
-  check('TOC rà (2) · lô 901 em FT (> 900 tham số mỗi câu IN): đủ lượt + đủ dòng kỹ năng; bộ môn theo chương trình lớp (PR-MON) = ensureSkillRows', () => {
+  check('TOC rà (2) · lô 901 HV FT (> 900 tham số mỗi câu IN): đủ lượt + đủ dòng kỹ năng; bộ môn theo chương trình lớp (PR-MON) = ensureSkillRows', () => {
     const XONG = new Error('cuộn lại dữ liệu thử');
     try {
       dbMod.tx(() => {

@@ -59,7 +59,7 @@ export function buildLt2bDemo(ctx: BuildCtx): { em: number } {
     ON CONFLICT(student_id, class_id) DO UPDATE SET ky_vong_dat = 0, ky_vong_nguyen_nhan = excluded.ky_vong_nguyen_nhan, ky_vong_mon = excluded.ky_vong_mon,
       ky_vong_ghi_chu = excluded.ky_vong_ghi_chu, updated_by = excluded.updated_by, updated_at = excluded.updated_at`);
   ketLuan.run(minh, be04, 'trung_tam', '["reading"]', null, ql.userId);
-  ketLuan.run(nhi, be04, 'hoc_sinh', '["speaking"]', 'Em nghỉ nhiều — hẹn phụ huynh, tăng tự học 2 buổi mỗi tuần.', ql.userId);
+  ketLuan.run(nhi, be04, 'hoc_sinh', '["speaking"]', 'HV nghỉ nhiều — hẹn phụ huynh, tăng tự học 2 buổi mỗi tuần.', ql.userId);
 
   chuyen(be04, '2026-09-07', [
     { studentId: trang, huong: 'hoc_lai', toClassId: be03 },
@@ -73,7 +73,7 @@ export function buildLt2bDemo(ctx: BuildCtx): { em: number } {
     `SELECT iv.id, iv.performer_user_id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE sc.student_id = ? AND iv.kind = 'bo_tro_mien_phi' AND iv.status = 'started' ORDER BY iv.id LIMIT 1`).get(sid) as any;
   const paVy = pa(vy);
   updateResult(ql, paVy.id, {
-    outcome: 'unchanged', note: 'Em làm Mini Test còn sai nhiều phần Writing và Speaking.', observedOn: '2026-09-14',
+    outcome: 'unchanged', note: 'HV làm Mini Test còn sai nhiều phần Writing và Speaking.', observedOn: '2026-09-14',
     miniTest: { tyLe: 58, ngay: '2026-09-13' },
     soBuoi: 1, nguoiDay: { performerUserId: paVy.performer_user_id },   // PR-PA (§8): PA có Số buổi (Mini Test) → Số buổi tuần này + Người dạy
   } as any);

@@ -52,7 +52,7 @@ export function buildXetLaiDemo(ctx: BuildCtx): void {
   const r = raLenh(quanLy, {
     lopNguonId: fou25, boiCanh: 'cuoi-khoa', tuanChung: tuanChonDuoc(DEMO_DATE)[0],
     dongs: [...ids.map((studentId, i) => ({ studentId, huong: 'len_lop' as const, toClassId: be05, lyDo: i === 0 ? 'Gia đình xin lên, học bổ trợ ngoài giờ' : null })),
-      { studentId: khang, huong: 'len_lop' as const, toClassId: be05, lyDo: 'Phụ huynh muốn em học cùng nhóm bạn' }],
+      { studentId: khang, huong: 'len_lop' as const, toClassId: be05, lyDo: 'Phụ huynh muốn HV học cùng nhóm bạn' }],
   });
   if (r.failed.length) throw new Error(`xetLaiSeed: ${JSON.stringify(r.failed)}`);
   em.forEach(([, , ngayRa, nx], i) => conn.prepare(`UPDATE lenh_chuyen_lop SET ngay_ra_lenh = ?, nhan_xet_chung = ?, tuan_bat_dau = ? WHERE student_id = ? AND trang_thai = 'cho'`)
