@@ -321,8 +321,8 @@ export function OChu({ nhan, anNhan, chu, suaDuoc, tran, placeholder, luc, moSan
       setSua(false); onXong?.();
     } catch (e: any) { const l = loiCua(e); setTt({ k: 'loi', chu: l.chu, xungDot: l.xungDot }); if (l.xungDot) onTaiLai(); }
   };
-  const nhanTt = tt?.k === 'dang' ? <span className="vb-tt">{t('Đang lưu…')}</span>
-    : tt?.k === 'da' ? <span className="vb-tt da">{t('✓ Đã lưu {gio}', { gio: tt.luc })}</span>
+  const nhanTt = tt?.k === 'dang' ? <span role="status" className="vb-tt">{t('Đang lưu…')}</span>
+    : tt?.k === 'da' ? <span role="status" className="vb-tt da">{t('✓ Đã lưu {gio}', { gio: tt.luc })}</span>
       : sua && doi ? <span className="vb-tt nhap">{t('Nháp')}</span> : null;
   return (
     <div className="vb">
