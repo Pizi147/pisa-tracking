@@ -367,3 +367,18 @@ Chủ SP: sáu mục rời (Mô tả Case · Xác nhận Case · Thêm PA · Xá
 | Kết quả cuối / Mini Test / PA đếm buổi | "Mở đầy đủ" từ lưới | mở thẳng thân Case của HV đó |
 
 **[XM]** hộp Ghi nhanh có ô "Nhận xét chung" — luật bắt nhận xét 8–200 cho từng kết quả; cần PTA chốt: dùng chung một nhận xét hay bắt ghi riêng sau.
+
+## 13. Chủ SP 01/12 — đợt 3 (đã sửa, chưa critique)
+
+| # | Chủ SP nói | Đã làm |
+|---|---|---|
+| 1 | Báo cáo PH không là tab riêng; gọn lại; "Báo PH" dễ lẫn | Bỏ nhóm Báo cáo PH. Nhóm **Vận hành** có MỘT mục "Báo cáo PH" (việc viết của GV + việc nhắc khi quá hạn chung mục). Mọi chỗ "Báo PH" → **"Trao đổi với PH"**. |
+| 2 | Không cần việc Xuất báo cáo | Bỏ R3 / R4 khỏi Công việc. |
+| 3 | Không dùng chữ "lệnh"; bỏ Xét lại lộ trình | Bỏ H3. "Ra lệnh / có lệnh / giữ lệnh" → "Chốt / đã chốt / Chuyển lớp". |
+| 4 | Kỳ vọng đầu ra là gì, sinh việc gì | Xem d27a + lời giải thích gửi chủ SP. |
+| 5 | Bỏ Chốt ngày thi khỏi Công việc | Bỏ H4 / T2 / T4. |
+| 6 | Phân công GV, Lịch MT phải khớp chỗ đã có | Vẽ lại theo web: Phân công = một ô đang thiếu + "Giao" / "Người phụ trách" + "Lưu · đóng" (`PanelViec.tsx`). Lịch MT = bảng Lượt · Tuần đề xuất · Hiện tại · Thao tác + "Áp lịch cho n lượt", chân không nút (`StudentPlanPanel`). |
+| 7 · 8 | Form giao tay như Base; đặt vào mục nào cũng được; cần mục "Khác" | Nút "+ Giao việc" mở form Việc mới (b5a): tên · phụ trách · hạn · Khẩn cấp · theo dõi · Mục (mặc định Khác) · lớp / HV liên quan · mô tả · việc con có người + hạn · lặp lại. Mục "Không phân loại" → "Khác". |
+| 9 | Đang theo dõi, Chờ duyệt lạc quẻ trong dải nhóm | Rời bảng nhóm: thành hai nút ở cuối hàng phạm vi (Của tôi · Của GV · Tất cả … Đang theo dõi · Chờ duyệt). Bảng nhóm còn 5 nhóm việc. |
+
+**[Chạm luật → PTA Plan]** bỏ việc Xuất báo cáo PH, Xét lại lộ trình, Chốt ngày thi / Nhập dự kiến thi khỏi Công việc; đổi tên Báo PH → Trao đổi với PH; gộp nhóm.

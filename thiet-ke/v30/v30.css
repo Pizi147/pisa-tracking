@@ -704,3 +704,41 @@ details.gap[open] > summary .chev { transform:rotate(-90deg); }
 #noi.hop-nhanh .doan { flex-wrap:wrap; }
 #noi.hop-nhanh .doan button { width:auto; }
 #noi .truong.thieu .lb { color:var(--bad); }
+
+/* ================= chủ SP 01/12 · đợt 3 ================= */
+/* Đang theo dõi · Chờ duyệt: cùng hàng phạm vi, đẩy sang phải (không còn là ô nhóm) */
+.hang-dk .cum-xem { margin-left:auto; }
+.hang-dk .nut-chon .so:empty { display:none; }
+.hang-dk .nut-chon .so.do { color:var(--bad); }
+.dt .hang-dk .cum-xem { margin-left:0; }
+/* Form Việc mới */
+.pn-tao .tao-ten { display:block; }
+.pn-tao .tao-ten input { width:100%; box-sizing:border-box; height:48px; font:600 var(--c18, 18px) var(--phong); }
+.pn-tao .tao-kgv { border:1px solid var(--line); border-radius:10px; padding:8px 12px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px; }
+.pn-tao .tao-kgv .cum { display:inline-flex; align-items:center; gap:8px; }
+.pn-tao .tao-kgv .lb { font:600 var(--c12) var(--phong); color:var(--text-faint); }
+.tao-con { display:grid; grid-template-columns:minmax(0,1fr) max-content max-content 32px; gap:8px; align-items:center; padding:4px 0; }
+.tao-con .o input { width:100%; box-sizing:border-box; }
+.tao-con .o.ngay { width:150px; }
+.dt .tao-con { grid-template-columns:minmax(0,1fr) 44px; } .dt .tao-con > .o:first-child { grid-column:1; } .dt .tao-con > .o-bam, .dt .tao-con > .o.ngay { grid-column:1; justify-self:start; } .dt .tao-con > .vuong { grid-row:1; grid-column:2; }
+#noi.cuon { max-height:320px; overflow-y:auto; }
+#noi .noi-nhom { display:block; padding:8px 12px 2px; font:600 var(--c12) var(--phong); color:var(--text-faint); }
+
+/* bảng nhóm: flex đều, hàng nào cũng kín bề ngang (không ô trống) */
+.o-nhom .tabs { display:flex; flex-wrap:wrap; }
+.o-nhom .tab { flex:1 1 calc(100% / var(--n) - 1px); }
+.o-nhom .tab:last-child { grid-column-end:auto; }
+@container (max-width:899px) { .o-nhom .tab { flex-basis:calc(100% / var(--n2) - 1px); } }
+/* Lịch MT (đúng bảng của web) */
+.lm-dau { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.lm { display:grid; grid-template-columns:minmax(max-content,3fr) minmax(max-content,3fr) minmax(max-content,3fr) max-content; border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:var(--c14); }
+.lm-h { grid-column:1 / -1; display:grid; grid-template-columns:subgrid; align-items:center; column-gap:16px; min-height:52px; padding:6px 14px; border-top:1px solid var(--line); }
+.lm-h.dau { min-height:36px; border-top:0; font:600 var(--c12) var(--phong); color:var(--text-faint); }
+.lm-h.nay { background:var(--accent-soft); }
+.lm-h small { display:block; font-size:var(--c12); color:var(--text-faint); }
+.lm-h .so { font:600 var(--c14) var(--phong-so); }
+.lm-do { color:var(--bad); font:600 var(--c12) var(--phong); }
+.lm-nut { display:inline-flex; align-items:center; gap:4px; justify-self:end; }
+.dt .lm { grid-template-columns:minmax(0,1fr) max-content; } .dt .lm-h.dau { display:none; } .dt .lm-h > :nth-child(2), .dt .lm-h > :nth-child(3) { grid-column:1; font-size:var(--c13); } .dt .lm-nut { grid-column:2; grid-row:1; }
+.pc-ly-do { margin:0; font-size:var(--c14); color:var(--text-dim); }
+.pc-chon { width:100%; max-width:420px; }
