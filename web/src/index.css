@@ -448,14 +448,14 @@
   /* CV-3 (mockup v30 d4–d6, N106): Case MỘT MẠCH — ① Case → ② Phương án · n → ③ Kết luận. Vòng chặng bên trái (số · ✓ đã xong · nét đứt chưa tới), đường nối dọc;
      dải điểm, ô Nguyên nhân / Bối cảnh, nhãn Mô tả trên ô. Token sẵn có (accent · ok · cs-bad), không màu mới. */
   .cs-mach { counter-reset: buoc; }
-  .cs-mach > .muc.buoc { counter-increment: buoc; position: relative; padding: 18px 0 4px 40px; margin-top: 0; border-top: 0; }
-  .cs-mach > .muc.buoc + .muc.buoc { margin-top: 0; border-top: 0; }
-  .cs-mach > .buoc::before { content: counter(buoc); position: absolute; left: 0; top: 16px; z-index: 1; display: grid; place-items: center; width: 26px; height: 26px;
+  .cs-mach > .muc.cs-buoc { counter-increment: buoc; position: relative; padding: 18px 0 4px 40px; margin-top: 0; border-top: 0; }
+  .cs-mach > .muc.cs-buoc + .muc.cs-buoc { margin-top: 0; border-top: 0; }
+  .cs-mach > .cs-buoc::before { content: counter(buoc); position: absolute; left: 0; top: 16px; z-index: 1; display: grid; place-items: center; width: 26px; height: 26px;
     border: 1.5px dashed var(--line-strong); border-radius: 50%; background: var(--surface); font-size: 12px; font-weight: 700; color: var(--text-dim); }
-  .cs-mach > .buoc[data-tt='dang']::before { border: 0; background: var(--accent-strong); color: var(--accent-ink); }
-  .cs-mach > .buoc[data-tt='xong']::before { content: '✓'; border: 1.5px solid rgb(var(--ok-line-rgb)); background: rgb(var(--ok-bg-rgb)); color: var(--ok); }
-  .cs-mach > .buoc:not(:last-child)::after { content: ''; position: absolute; left: 12px; top: 44px; bottom: -16px; width: 2px; background: var(--line); }
-  .cs-mach > .buoc[data-tt='xong']:not(:last-child)::after { background: rgb(var(--ok-line-rgb)); }
+  .cs-mach > .cs-buoc[data-tt='dang']::before { border: 0; background: var(--accent-strong); color: var(--accent-ink); }
+  .cs-mach > .cs-buoc[data-tt='xong']::before { content: '✓'; border: 1.5px solid rgb(var(--ok-line-rgb)); background: rgb(var(--ok-bg-rgb)); color: var(--ok); }
+  .cs-mach > .cs-buoc:not(:last-child)::after { content: ''; position: absolute; left: 12px; top: 44px; bottom: -16px; width: 2px; background: var(--line); }
+  .cs-mach > .cs-buoc[data-tt='xong']:not(:last-child)::after { background: rgb(var(--ok-line-rgb)); }
   .cs-mach .muc-h { min-height: 26px; margin-bottom: 10px; font-size: 16px; }
   .cs-mach .muc-h::before { display: none; }
   .muc-phu { margin-left: 4px; font-size: 13px; font-weight: 500; color: var(--text-faint); }
@@ -489,7 +489,7 @@
   .hop-chon-o:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   @media (max-width: 639px) { .hop-chon-o { min-height: 44px; } }
   @media (max-width: 639px) {
-    .cs-mach > .muc.buoc { padding-left: 34px; }
+    .cs-mach > .muc.cs-buoc { padding-left: 34px; }
     .cs-hop-nhan { width: 100%; }
   }
   .ds-pa { display: grid; gap: 10px; }

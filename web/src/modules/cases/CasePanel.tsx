@@ -303,13 +303,13 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const phuCase = ttCase === 'xong' && primary ? [primary.byName, primary.createdAt ? ngan(primary.createdAt) : null].filter(Boolean).join(' · ') : t('chờ mô tả');
   const caseMuc = choXacNhan ? (
     /* Progress Test: Xác nhận Case MỘT bước (nhóm + mô tả + PA Bổ trợ) — form cũ đủ trường, đặt ngay trong mục Case. */
-    <div className="muc buoc" data-tt="dang"><p className="muc-h">Case<span className="muc-phu">{t('chờ xác nhận')}</span></p>
+    <div className="muc cs-buoc" data-tt="dang"><p className="muc-h">Case<span className="muc-phu">{t('chờ xác nhận')}</span></p>
       <KhungTrongThe.Provider value>
         <XacNhanCasePanel data={data} onClose={() => {}} onXong={lamMoi} />
       </KhungTrongThe.Provider>
     </div>
   ) : (
-    <div className="muc buoc" data-tt={ttCase}>
+    <div className="muc cs-buoc" data-tt={ttCase}>
       <p className="muc-h">Case{phuCase && <span className="muc-phu">{phuCase}</span>}</p>
       {data.yeuCauCase && vw.canApprove && <div className="pb-2"><TheYeuCau gon yc={data.yeuCauCase} onXong={lamMoi} /></div>}
       {!dauKhoi && (
@@ -378,7 +378,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   if (theXoa) dsThe.splice(Math.min(daXoaPa!.viTri, dsThe.length), 0, theXoa);
   const ttPa = !canDong ? 'xong' : ttCase === 'xong' || dsPa.length ? 'dang' : 'cho';
   const paMuc = (
-    <div className="muc buoc" data-tt={ttPa}>
+    <div className="muc cs-buoc" data-tt={ttPa}>
       <p className="muc-h">{dsPa.length > 0 ? t('Phương án · {n}', { n: dsPa.length }) : t('Phương án')}
         {themPaDuoc && !themPa && (
           <span className="phai-h"><button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0 ${dsPa.length ? '' : 'btn-primary'}`} onClick={() => setThemPa(true)}>{t('+ Thêm PA')}</button></span>
@@ -415,7 +415,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const toiPa = (id: number) => { setMo((m) => ({ ...m, [id]: true })); box.current?.querySelector<HTMLElement>(`[data-pa-id="${id}"]`)?.scrollIntoView({ block: 'center' }); };
   const hienHoanThanh = canDong && !!vw.canClose && !data.sos?.tam;
   const ketLuan = !canDong ? (
-    <div className="muc buoc" data-tt="xong" data-ket-luan>
+    <div className="muc cs-buoc" data-tt="xong" data-ket-luan>
       <p className="muc-h">{t('Kết luận')}</p>
       <dl className="fld">
         <dt>{t('Cả Case')}</dt>
@@ -425,7 +425,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       <MoLaiCase data={data} onXong={lamMoi} />
     </div>
   ) : hoanThanh ? (
-    <div className="muc buoc" data-tt="dang" data-ket-luan>
+    <div className="muc cs-buoc" data-tt="dang" data-ket-luan>
       <p className="muc-h">{t('Hoàn thành Case')}</p>
       <KhungTrongThe.Provider value>
         <HoanThanhCasePanel caseId={data.id} category={data.category} categoryLabel={data.categoryLabel} ratio={!!data.ratio}
@@ -436,7 +436,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       </KhungTrongThe.Provider>
     </div>
   ) : hienHoanThanh ? (
-    <div className="muc buoc" data-tt="cho" data-ket-luan>
+    <div className="muc cs-buoc" data-tt="cho" data-ket-luan>
       <p className="muc-h">{t('Kết luận')}</p>
       <div className="ket-luan">
         {lyNgan ? (
