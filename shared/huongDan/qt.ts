@@ -55,8 +55,8 @@ const VIEC_QT: ViecHd[] = [
   {
     id: 'xoa-hv', ten: 'Xoá học viên', nhom: 'hv',
     loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › ⋯ › Xoá học viên' },
-    buoc: ['Mở hồ sơ em, bấm <b>⋯</b> đầu trang › <b>Xoá học viên</b>.', 'Gõ <b>XOÁ</b> để xác nhận, bấm <b>Xoá</b>. Em đã học xong: nên <b>Lưu trữ</b>.'],
-    tuKhac: ['xoá học viên', 'xoá em', 'delete student'],
+    buoc: ['Mở hồ sơ HV, bấm <b>⋯</b> đầu trang › <b>Xoá học viên</b>.', 'Gõ <b>XOÁ</b> để xác nhận, bấm <b>Xoá</b>. HV đã học xong: nên <b>Lưu trữ</b>.'],
+    tuKhac: ['xoá học viên', 'xoá HV', 'delete student'],
   },
 ];
 

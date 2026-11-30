@@ -23,7 +23,7 @@ type Props = { cycleId: number; ten: string; /** Điểm nơi gọi đang hiện
 
 const NHAN: Record<KnHop, string> = { l: 'L', r: 'R', w: 'W', s: 'S' };
 const KN_CUA: Record<KnDay, KnHop> = { l: 'l', r: 'r', w1: 'w', w2: 'w', s: 's' };
-const CACH_TINH = t('Đếm theo tuần, từ tuần bắt đầu lộ trình đến tuần thi; tuần GV được phân công kỹ năng này ở lớp em học thì tính cho GV đó. Tuần hai GV cùng dạy: chia đôi (0,5 mỗi người), tổng luôn 100 %. Chỉ tính lớp Fast Track.');
+const CACH_TINH = t('Đếm theo tuần, từ tuần bắt đầu lộ trình đến tuần thi; tuần GV được phân công kỹ năng này ở lớp HV học thì tính cho GV đó. Tuần hai GV cùng dạy: chia đôi (0,5 mỗi người), tổng luôn 100 %. Chỉ tính lớp Fast Track.');
 
 /** Ô điểm thi thật bấm được. `lon`: ô điểm lớn (Tổng kết lộ trình). `chu`: nút chữ (panel nhập KQ — "Tuần dạy"). */
 export function OTuanDay({ kn, lon, chu, nhan, children, ...p }: Props & { kn: KnHop | 'ovr'; lon?: boolean; chu?: boolean; nhan?: string; children: ReactNode }) {

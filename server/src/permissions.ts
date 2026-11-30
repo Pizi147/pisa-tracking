@@ -817,7 +817,7 @@ export function laAdminCua(p: Principal, ctx: Ctx): boolean {
  * không nhận câu dành cho GV.
  */
 export const CHU_CHAN_NHAP_DIEM = (p: Principal): string => (can(p, PERMISSIONS.SCORE_OVERRIDE, { anyScope: true }) || qlDiem(p, { anyScope: true })   // AU-2111 B1-09: Head nhập hộ bằng `qlDiem`
-  ? 'Học viên ở chi nhánh khác — Head chi nhánh của em nhập điểm.'
+  ? 'Học viên ở chi nhánh khác — Head chi nhánh của HV nhập điểm.'
   : 'Bạn chỉ nhập được điểm của kỹ năng mình được phân công.');
 
 export function require_(p: Principal, permission: string, ctx: Ctx = {}, message?: string) {

@@ -185,7 +185,7 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
   const oKn = (s: string): DinhNghiaCot => ({ key: s, nhan: (chiCot || trongPanel) && !s.startsWith('writing') ? skillLabel(s) : skillShort(s), kieu: 'diem', rong: trongPanel ? 80 : chiCot ? 80 : 96, sang: khopKn(s, kn), goiY: goiYO(s) });
   const cotDs: DinhNghiaCot[] = [
     /* B8 (chủ SP 08/11 "trải ra hẳn như mockup"): cột tên gốc 230 px (≈ 280 px sau khi chia phần dư theo tỉ lệ ở 1440), phần dư chia đều cho các cột điểm (`deu` của Bang) tới mép phải. */
-    { key: 'hv', nhan: t('Học viên'), kieu: 'ten', rong: chiCot ? 140 : 230,   /* V6 K8c: lưới vài cột vừa 375 (phần dư 1440 vẫn chia theo `deu`) */ goiY: t('Cột này đứng yên khi cuộn ngang, để không lạc mất đang nhập cho em nào.') },
+    { key: 'hv', nhan: t('Học viên'), kieu: 'ten', rong: chiCot ? 140 : 230,   /* V6 K8c: lưới vài cột vừa 375 (phần dư 1440 vẫn chia theo `deu`) */ goiY: t('Cột này đứng yên khi cuộn ngang, để không lạc mất đang nhập cho HV nào.') },
     ...(cot.trangThai ? [{ key: 'tt', nhan: t('Trạng thái'), kieu: 'chip', rong: 146, goiY: t('Lượt đã chấm xong, đang chờ, hay đã huỷ.') } as const] : []),
     ...(cot.han ? [{ key: 'han', nhan: t('Hạn chấm'), kieu: 'tuan', rong: 128, goiY: t('Hạn chấm tính riêng cho từng môn, từ tuần Test của chính môn đó: hết thứ Tư của tuần kế tiếp. Head đặt được hạn riêng.') } as const] : []),
     ...rawCot.map(oKn), ...wCot.map(oKn),
@@ -312,7 +312,7 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
     )}
     {/* gon (Điểm theo lớp / Lịch Test) vừa khung → đầu cột dính; đủ cột (Nhập điểm) rộng hơn khung → cuộn ngang trong khung. */}
     <Bang ten={t('Lưới điểm {dot}', { dot: tenDotFt(data) || 'MT' })} cot={cotDs} hang={hangLuoi} khoa={(r) => r.attemptId} day deu the375={false} khung={false} dinh={gon ? '1440' : false}
-      hangRieng={(r) => (r === TACH ? <DongTach soCot={cotDs.length} nhan={t('Đã có điểm · {n} em', { n: dsXong.length })} mo={moXong} onDoi={() => setMoXong((x) => !x)} /> : (
+      hangRieng={(r) => (r === TACH ? <DongTach soCot={cotDs.length} nhan={t('Đã có điểm · {n} HV', { n: dsXong.length })} mo={moXong} onDoi={() => setMoXong((x) => !x)} /> : (
         <SheetRow
           row={r}
           lop={data.classCode}
@@ -817,7 +817,7 @@ function ChuGiaiKhongHoc() {
     <NutLuat label={t('Ký hiệu')} phai>
       <span className="grid gap-1.5" aria-label={t('Chú giải ô điểm')}>
         <span><b className="font-bold tabular-nums text-slate-200">-</b> {t('vắng')}</span>
-        <span><OKhongHoc /> {t('em không học môn này')}</span>
+        <span><OKhongHoc /> {t('HV không học môn này')}</span>
         <span><span className="text-faint">—</span> {t('chưa có điểm')}</span>
       </span>
     </NutLuat>

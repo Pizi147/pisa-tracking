@@ -6,7 +6,7 @@
 export type LienHe = { phone: string | null; parentName: string | null; parentRelation: string | null; parentPhone: string | null };
 export const TRUONG_LIEN_HE = ['phone', 'parentName', 'parentRelation', 'parentPhone'] as const;
 export const NHAN_LIEN_HE: Record<(typeof TRUONG_LIEN_HE)[number], string> = {
-  phone: 'SĐT em', parentName: 'Tên phụ huynh', parentRelation: 'Quan hệ', parentPhone: 'SĐT phụ huynh',
+  phone: 'SĐT HV', parentName: 'Tên phụ huynh', parentRelation: 'Quan hệ', parentPhone: 'SĐT phụ huynh',
 };
 /** Trần ký tự của ô chữ (sau khi bỏ khoảng trắng hai đầu). */
 export const LIEN_HE_TOI_DA = { parentName: 100, parentRelation: 30, sdt: 25 } as const;

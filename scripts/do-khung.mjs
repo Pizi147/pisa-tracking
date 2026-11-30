@@ -725,7 +725,7 @@ if (LOC === 'cham-lien-mach') {
         if ((await oSo.count()) && !(await oSo.inputValue())) await oSo.fill('20');   // ô còn trống của lượt: chấm rồi đi tiếp
         await emTiep.click(); await p.waitForTimeout(1200);
       }
-      if (p.url() === url1 || !/\/mock-test\/\d+\?kn=/.test(p.url())) loi.push(nhan(`(f) hồ sơ MT không sang em kế (${p.url()})`));
+      if (p.url() === url1 || !/\/mock-test\/\d+\?kn=/.test(p.url())) loi.push(nhan(`(f) hồ sơ MT không sang HV kế (${p.url()})`));
       // (g) Chấm Test — Việc tiếp mở đúng dòng kế
       await p.goto(`${BASE}/test/cham`, { waitUntil: 'networkidle' }); await p.waitForTimeout(600);
       const dong = p.locator('section[aria-label="Bài cần chấm"] li > button:visible');

@@ -128,7 +128,7 @@ export async function runPrDuyetTests(t: YThucTestKit) {
         assert(loi && !/[a-z]+_[a-z]+|request[.]/.test(loi), `câu lỗi lộ mã: ${loi}`);
       }
     });
-    check('[XM] #939 · vai người gửi với em: GVCN lớp em → GVCN, QL chi nhánh → QL; thẻ đã duyệt vẫn có tên người duyệt', () => {
+    check('[XM] #939 · vai người gửi với HV: GVCN lớp HV → GVCN, QL chi nhánh → QL; thẻ đã duyệt vẫn có tên người duyệt', () => {
       const a = tao(), b = tao({ nguoiXin: P.mbManager.userId });
       const hop = yc.hopChoDuyet(P.mbManager).the;
       const v = (id: number) => hop.find((x: any) => x.id === id)?.vaiNguoiXin;
@@ -263,9 +263,9 @@ export async function runPrDuyetTests(t: YThucTestKit) {
   check('DUYET (5) · Xin hỗ trợ QL: PA vẫn Đang làm, hạn kỳ sau như Giữ nguyên, dự kiến kết thúc không đổi; một thẻ Xin ý kiến 5 ngày', () => {
     const { ivId } = paChay();
     const truoc = conn.prepare('SELECT followup_due, action_due, COALESCE(started_date, cycle_started_on) bat_dau FROM case_interventions WHERE id = ?').get(ivId) as any;
-    assert(chuLoi(() => casesSvc.updateResult(P.lrTeacher, ivId, { decision: 'ask_manager', outcome: 'unchanged', note: 'Em vẫn nghe sót số', observedOn: TODAY }))
+    assert(chuLoi(() => casesSvc.updateResult(P.lrTeacher, ivId, { decision: 'ask_manager', outcome: 'unchanged', note: 'HV vẫn nghe sót số', observedOn: TODAY }))
       .includes('cần Head giúp gì'), 'thiếu câu hỏi vẫn gửi được');
-    casesSvc.updateResult(P.lrTeacher, ivId, { decision: 'ask_manager', outcome: 'unchanged', note: 'Em vẫn nghe sót số',
+    casesSvc.updateResult(P.lrTeacher, ivId, { decision: 'ask_manager', outcome: 'unchanged', note: 'HV vẫn nghe sót số',
       decisionNote: 'Có nên chuyển sang tutor không?', observedOn: TODAY });
     const iv = conn.prepare('SELECT status, approval_state, action_due, followup_due FROM case_interventions WHERE id = ?').get(ivId) as any;
     assert(iv.status === 'started' && iv.approval_state == null && iv.action_due === d.hanKe(truoc.bat_dau, truoc.action_due, TODAY)
@@ -279,8 +279,8 @@ export async function runPrDuyetTests(t: YThucTestKit) {
   });
   check('DUYET (5) · Trả lời thiếu chữ → 400; có chữ → Đã trả lời, GV nhận câu trả lời, Ngăn Case có dòng trả lời; Duyệt thẻ này → 400', () => {
     const { caseId, ivId } = paChay();
-    casesSvc.updateResult(P.lrTeacher, ivId, { decision: 'ask_manager', outcome: 'worse', note: 'Em vẫn nghe sót số',
-      decisionNote: 'Cần Head xếp tutor giúp em', observedOn: TODAY });
+    casesSvc.updateResult(P.lrTeacher, ivId, { decision: 'ask_manager', outcome: 'worse', note: 'HV vẫn nghe sót số',
+      decisionNote: 'Cần Head xếp tutor giúp HV', observedOn: TODAY });
     const id = theCua('xin_y_kien', ivId).id;
     assert(casesSvc.caseDetail(P.lrTeacher, caseId).interventions.find((x: any) => x.id === ivId).xinYKien?.trangThai === 'cho', 'Ngăn Case thiếu dòng chờ');
     assert(maLoi(() => yc.traLoiYeuCau(P.mbManager, id, ' ')) === 400 && maLoi(() => yc.duyetYeuCau(P.mbManager, id)) === 400, '400');
@@ -328,9 +328,9 @@ export async function runPrDuyetTests(t: YThucTestKit) {
   check('DUYET (6) · Đề xuất sửa (không tự áp; lịch MT bỏ từ 09/10 → 400): Duyệt không ghi chú → 400; có ghi chú → Đã duyệt, KHÔNG tự đổi gì; trường "lớp" bị bỏ (PR-CT: dùng Đề xuất chuyển lớp → 400); ⋮ có mục Đề xuất sửa cho GV không có cycle.edit', () => {
     const { sid } = hvMoi();
     const lopTruoc = (conn.prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active'`).get(sid) as any).class_id;
-    assert(maLoi(() => deXuat6.guiDeXuatSua(P.coreTeacher, sid, { truong: 'lop', moi: 'Chuyển sang MB FT 102', lyDo: 'Em theo kịp lớp nhanh hơn, PH đồng ý' })) === 400, 'trường lớp đã bỏ');
-    assert(maLoi(() => deXuat6.guiDeXuatSua(P.coreTeacher, sid, { truong: 'lich-mt', moi: 'Dời MT2 sang tuần sau', lyDo: 'Em theo kịp lớp nhanh hơn, PH đồng ý' })) === 400, 'lịch MT đã bỏ');
-    const { id } = deXuat6.guiDeXuatSua(P.coreTeacher, sid, { truong: 'khac', moi: 'Ghi chú khác', lyDo: 'Em theo kịp lớp nhanh hơn, PH đồng ý' });
+    assert(maLoi(() => deXuat6.guiDeXuatSua(P.coreTeacher, sid, { truong: 'lop', moi: 'Chuyển sang MB FT 102', lyDo: 'HV theo kịp lớp nhanh hơn, PH đồng ý' })) === 400, 'trường lớp đã bỏ');
+    assert(maLoi(() => deXuat6.guiDeXuatSua(P.coreTeacher, sid, { truong: 'lich-mt', moi: 'Dời MT2 sang tuần sau', lyDo: 'HV theo kịp lớp nhanh hơn, PH đồng ý' })) === 400, 'lịch MT đã bỏ');
+    const { id } = deXuat6.guiDeXuatSua(P.coreTeacher, sid, { truong: 'khac', moi: 'Ghi chú khác', lyDo: 'HV theo kịp lớp nhanh hơn, PH đồng ý' });
     assert(maLoi(() => yc.duyetYeuCau(P.mbManager, id)) === 400, 'duyệt không ghi chú');
     yc.duyetYeuCau(P.mbManager, id, { ghiChu: 'Đã xử lý' });
     const sau = (conn.prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active'`).get(sid) as any).class_id;
@@ -412,7 +412,7 @@ export async function runPrDuyetTests(t: YThucTestKit) {
   const studentsSvcR: any = await import('../students/students.ts');
   check('DUYET (R1) · Xin hỗ trợ QL lần 2 khi thẻ lần 1 còn chờ → vẫn MỘT thẻ, câu hỏi mới nối vào, followupId mới, QL được báo lại (không 400)', () => {
     const { ivId } = paChay();
-    const hoi = (cau: string) => casesSvc.updateResult(P.lrTeacher, ivId, { decision: 'ask_manager', outcome: 'unchanged', note: 'Em vẫn nghe sót số',
+    const hoi = (cau: string) => casesSvc.updateResult(P.lrTeacher, ivId, { decision: 'ask_manager', outcome: 'unchanged', note: 'HV vẫn nghe sót số',
       decisionNote: cau, observedOn: TODAY });
     hoi('Có nên chuyển sang tutor không?');
     const lan1 = theCua('xin_y_kien', ivId);

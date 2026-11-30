@@ -43,7 +43,7 @@ export async function runPrS3fTests(t: YThucTestKit) {
   });
   const caseOf = (sid: number, category: string) => get('SELECT * FROM sos_cases WHERE student_id = ? AND category = ? ORDER BY id DESC LIMIT 1', sid, category);
   const L_CODE = d.issuesForTopic('listening', null)[0].code;
-  const XN = { primaryCode: L_CODE, urgency: 'attention', moTa: 'Em nghe sót số và tên riêng ở Part 1–2.' };
+  const XN = { primaryCode: L_CODE, urgency: 'attention', moTa: 'HV nghe sót số và tên riêng ở Part 1–2.' };
 
   // ------------------------------------------------------------------ 1 · Huỷ điểm / Thi lại rút Case SOS
   check('S3F (1) · Huỷ điểm L: Case chỉ dựng trên điểm đó → đóng "điểm đã huỷ", tín hiệu rút, PA chưa làm bị huỷ không tính thất bại', () => {
@@ -131,11 +131,11 @@ export async function runPrS3fTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ 5 · em KCK không hiện "Đạt kỳ vọng"
-  check('S3F (5) · Em KCK có điểm: hàng bảng kỹ năng missed = null + kck = true; câu tóm tắt không nói "đạt kỳ vọng"', () => {
+  check('S3F (5) · HV KCK có điểm: hàng bảng kỹ năng missed = null + kck = true; câu tóm tắt không nói "đạt kỳ vọng"', () => {
     intake.commitIntake(P.admin, { classId: CLASS, rows: [{ fullName: 'S3F KCK5', target: 'KCK', email: emailThu(), dob: '2010-01-01' }], idempotencyKey: 's3f-kck5' });
     const st = get('SELECT id FROM students WHERE full_name = ?', 'S3F KCK5');
     const cy = get("SELECT id, khong_cam_ket k FROM learning_cycles WHERE student_id = ? AND status = 'active'", st.id);
-    assert(cy.k === 1, 'em phải là KCK');
+    assert(cy.k === 1, 'HV phải là KCK');
     boLichTuTao(conn, cy.id);
     const a = mkAttempt({ id: st.id, cycleId: cy.id }, 1);
     enter(a, 'listening', 5);
@@ -144,7 +144,7 @@ export async function runPrS3fTests(t: YThucTestKit) {
     /* PR-VAI-b (Task 3): câu tóm tắt dựng ở máy chủ (`cauTomTat`) — em KCK có điểm không bao giờ "đạt kỳ vọng" (cùng ý câu cũ ở web). */
     const cau = d.cauTomTat({ dacBiet: { loai: 'kck' }, ketQua: { dau: 'MT1', ratio: false, sos: null, dat: null, overall: 5, kck: true, soDat: 0, soMon: 4, monTruot: [], phanTram: null },
       hoTro: [], viec: [], yThuc: null, homNay: '2026-09-14' });
-    assert(!cau.some((m: any) => /đạt kỳ vọng/.test(m.chu)) && cau[0].chu.startsWith('KCK'), `câu tóm tắt hồ sơ chưa tách em không kỳ vọng: ${JSON.stringify(cau)}`);
+    assert(!cau.some((m: any) => /đạt kỳ vọng/.test(m.chu)) && cau[0].chu.startsWith('KCK'), `câu tóm tắt hồ sơ chưa tách HV không kỳ vọng: ${JSON.stringify(cau)}`);
   });
 
   // ------------------------------------------------------------------ 6–7 · Ý thức
@@ -182,7 +182,7 @@ export async function runPrS3fTests(t: YThucTestKit) {
 
   const theCho = (loai: string, doiTuongId: number) => get('SELECT * FROM yeu_cau_duyet WHERE loai = ? AND doi_tuong_id = ? ORDER BY id DESC', loai, doiTuongId);
   const deXuatGui = (sid: number, kind: string, ids: number[]) => {
-    const nhap = xuLy.deXuat(gvcn, sid, { kind, violationIds: ids, note: 'Em vi phạm nhiều lần, cần Head quyết' });
+    const nhap = xuLy.deXuat(gvcn, sid, { kind, violationIds: ids, note: 'HV vi phạm nhiều lần, cần Head quyết' });
     attachments.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bang-chung', displayName: 'Biên bản' });
     return xuLy.guiDeXuat(gvcn, nhap.id);
   };
@@ -213,7 +213,7 @@ export async function runPrS3fTests(t: YThucTestKit) {
     nhanXetCaseThu(conn, attemptsSvc.saveScore, P.admin, c.id, XN);   // OV-12c: nguyên nhân Case MT = nhận xét của bài
     const iv = get('SELECT id FROM case_interventions WHERE case_id = ?', c.id);
     sosAuto.xacNhanPaQuyChe(P.admin, iv.id, duXacNhan(conn, iv.id, { description: 'Tutor Listening hai buổi mỗi tuần, cô Hà chữa bài nghe.' }));
-    assertThrows(() => cases.updateResult(P.admin, iv.id, { decision: 'end', outcome: 'improved', note: 'Em nghe tốt hơn hẳn sau hai tuần' }), /luật không thay \/ kết thúc sớm/, 'khép PA quy chế sớm: RKC-2c Quản trị / Head được hỏi');
+    assertThrows(() => cases.updateResult(P.admin, iv.id, { decision: 'end', outcome: 'improved', note: 'HV nghe tốt hơn hẳn sau hai tuần' }), /luật không thay \/ kết thúc sớm/, 'khép PA quy chế sớm: RKC-2c Quản trị / Head được hỏi');
     assert(get('SELECT status FROM case_interventions WHERE id = ?', iv.id).status === 'started', 'PA bị khép');
   });
 
@@ -249,7 +249,7 @@ export async function runPrS3fTests(t: YThucTestKit) {
   const metricsSvc: any = await import('../worklist/metrics.ts');
   const thongKe: any = await import('../yThuc/thongKe.ts');
   const dongHv: any = await import('../classes/dongHocVien.ts');
-  check('S3F (12) · "Biện pháp" ở chỉ số nói đúng trạng thái (không "đang chuẩn bị"); violationDetail không liệt kê nháp đề xuất; huy hiệu lớp = hv-can-xu-ly với em Tạm dừng; lớp chưa có GVCN vẫn Báo QL', () => {
+  check('S3F (12) · "Biện pháp" ở chỉ số nói đúng trạng thái (không "đang chuẩn bị"); violationDetail không liệt kê nháp đề xuất; huy hiệu lớp = hv-can-xu-ly với HV Tạm dừng; lớp chưa có GVCN vẫn Báo QL', () => {
     const sid = hvYt();
     const ids = [-3, -2, -1].map((n) => ghiVp(gvbm, sid, addDays(TODAY, n)));
     const nhap = xuLy.deXuat(gvcn, sid, { kind: 'suspension', violationIds: ids, note: 'Đình chỉ vì vi phạm nặng' });
@@ -264,9 +264,9 @@ export async function runPrS3fTests(t: YThucTestKit) {
     const sid2 = hvYt();
     for (const n of [-3, -2, -1]) ghiVp(gvbm, sid2, addDays(TODAY, n));
     const tap = () => ({ huyHieu: dongHv.canhBaoTheoHocVien(P.admin, CLASS).has(sid2), chiSo: (thongKe.yThucMetric(P.admin, 'hv-can-xu-ly', { classId: CLASS }).ids as number[]).includes(sid2) });
-    assert(tap().huyHieu && tap().chiSo, `em đang học phải có ở cả hai: ${JSON.stringify(tap())}`);
+    assert(tap().huyHieu && tap().chiSo, `HV đang học phải có ở cả hai: ${JSON.stringify(tap())}`);
     studentSvc.setStudentStatus(P.admin, sid2, 'inactive', TODAY, 'Nghỉ bệnh');
-    assert(!tap().huyHieu && !tap().chiSo, `em Tạm dừng phải vắng ở cả hai: ${JSON.stringify(tap())}`);
+    assert(!tap().huyHieu && !tap().chiSo, `HV Tạm dừng phải vắng ở cả hai: ${JSON.stringify(tap())}`);
 
     const sid3 = hvYt();
     /* Chủ SP 06/11: vi phạm chưa xem không còn Báo QL — dùng 3 vi phạm bắt buộc đã quá hạn xử lý (vẫn Báo QL). */
@@ -275,9 +275,9 @@ export async function runPrS3fTests(t: YThucTestKit) {
     const em3 = emYt(sid3);
     assert(lyDoBaoLenYThuc({ ...em3, gvcnId: null }) !== null, 'lớp chưa có GVCN vẫn phải Báo QL');
   });
-  check('S3F (12) · ClassYThucCard: lỗi tải hồ sơ Ý thức của em → ErrorState; chú thích yeuCauDuyet.ts nêu cả hai khoá y_thuc, bao_len_y_thuc', () => {
+  check('S3F (12) · ClassYThucCard: lỗi tải hồ sơ Ý thức của HV → ErrorState; chú thích yeuCauDuyet.ts nêu cả hai khoá y_thuc, bao_len_y_thuc', () => {
     /* Y-THUC-V2: hồ sơ Ý thức của em chỉ đọc khi mở hộp thang (ThangEm) — lỗi tải có Thử lại, không xoay mãi. */
-    assert(/function ThangEm[\s\S]{0,600}error \? <LoiTaiNho[^>]*onRetry=\{reload\}/.test(web('yThuc/ClassYThucCard.tsx')), 'lỗi hồ sơ em chưa có Thử lại');
+    assert(/function ThangEm[\s\S]{0,600}error \? <LoiTaiNho[^>]*onRetry=\{reload\}/.test(web('yThuc/ClassYThucCard.tsx')), 'lỗi hồ sơ HV chưa có Thử lại');
     assert(/'y_thuc' \+ 'bao_len_y_thuc'/.test(fs.readFileSync(path.join(REPO, 'shared/domain/yeuCauDuyet.ts'), 'utf8')), 'chú thích hai khoá');
   });
 }

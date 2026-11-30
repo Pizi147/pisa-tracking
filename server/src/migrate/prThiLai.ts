@@ -6,7 +6,7 @@ export function migratePrThiLai(conn: any, applied: string[]) {
   const co = new Set((conn.prepare(`SELECT name FROM pragma_table_info('learning_cycles')`).all() as any[]).map((c) => c.name as string));
   if (!co.size || co.has('thi_that_lay_lai')) return;
   conn.exec('ALTER TABLE learning_cycles ADD COLUMN thi_that_lay_lai TEXT');
-  applied.push('THI-LAI-1-KN: thêm learning_cycles.thi_that_lay_lai — kỹ năng KQ thi thật lấy điểm lần trước (em thi lại một / vài kỹ năng).');
+  applied.push('THI-LAI-1-KN: thêm learning_cycles.thi_that_lay_lai — kỹ năng KQ thi thật lấy điểm lần trước (HV thi lại một / vài kỹ năng).');
 }
 
 /**

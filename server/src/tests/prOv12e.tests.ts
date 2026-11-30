@@ -78,7 +78,7 @@ export async function runPrOv12eTests(t: YThucTestKit) {
     assert(/mucHan\(/.test(doc('web/src/ui/Han.tsx')), 'Han theo mucHan (luật hạn NHẸ HƠN)');
   });
 
-  check('OV12e-2b · ⋯ cạnh tên em: "Xác nhận xử lý" ngay sau Ghi vi phạm (sau + Case — MENU-DONG 29/10) khi em cần xử lý Ý thức, không có thì không hiện', () => {
+  check('OV12e-2b · ⋯ cạnh tên HV: "Xác nhận xử lý" ngay sau Ghi vi phạm (sau + Case — MENU-DONG 29/10) khi HV cần xử lý Ý thức, không có thì không hiện', () => {
     const q = { laLopThuong: false, dangHoc: true, coTheGhiViPham: true, coTheBaoCase: true, coTheNhapDiem: false, coTheSuaHocVien: false, coTheChuyenLop: false };
     const co = dm.mucMenuDongHocVien({ ...q, coTheXuLyYThuc: true });
     assert(co.join() === 'case,vi-pham,xu-ly-y-thuc' && dm.MUC_MENU_DONG_NHAN['xu-ly-y-thuc'] === 'Xác nhận xử lý', JSON.stringify(co));
@@ -123,7 +123,7 @@ export async function runPrOv12eTests(t: YThucTestKit) {
     const dQl = metrics.rowsFor('case', [paCho.case_id], 'case-mo', P.mbManager, true)[0];
     assert(dQl.viec?.loai === 'xac-nhan-pa' && dQl.viec.paId === paCho.id && dQl.viec.lam === true, `QL: ${JSON.stringify(dQl.viec)}`);
     assert(dQl.viec.pa && typeof dQl.viec.pa.description === 'string', 'Xác nhận PA ngay trong dòng cần nội dung PA');
-    assert(dQl.em?.id === paCho.student_id && typeof dQl.lop === 'string', `đầu dòng em · lớp: ${JSON.stringify([dQl.em, dQl.lop])}`);
+    assert(dQl.em?.id === paCho.student_id && typeof dQl.lop === 'string', `đầu dòng HV · lớp: ${JSON.stringify([dQl.em, dQl.lop])}`);
     /* Ngăn Case chỉ đọc (TVV / CX) có dòng Phụ huynh — cùng liên hệ đầu hồ sơ. */
     const ph = cases.caseDetail(P.mbManager, paCho.case_id).student?.phuHuynh;
     assert(ph && 'parentName' in ph && 'parentPhone' in ph, `phuHuynh: ${JSON.stringify(ph)}`);

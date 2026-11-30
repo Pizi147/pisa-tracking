@@ -33,25 +33,25 @@ export async function runPrDhTests(t: YThucTestKit) {
     assert(c({ khung: 'thuong' }) === null, 'lớp thường hết mốc → null (giữ "—")');
   });
 
-  check('PR-DH (9) · khoaLopThuong: em chưa có quyết định chuyển lớp luôn có chữ cờ, kể cả khi đã ghi lộ trình tiếp theo', () => {
+  check('PR-DH (9) · khoaLopThuong: HV chưa có quyết định chuyển lớp luôn có chữ cờ, kể cả khi đã ghi lộ trình tiếp theo', () => {
     const g = { maChuongTrinh: 'FOU', tuanHienTai: 10, tongTuan: 10, tuanKetThuc: '2026-10-12', homNay: '2026-10-04' };
     const co = d.CHU_CHUYEN_LOP.chua.toLowerCase();
     const phu = (o: object) => d.khoaLopThuong({ ...g, tiepTheo: null, ...o }).phu ?? '';
     assert(phu({ nhacLoTrinh: true }).includes(co), 'chưa ghi lộ trình');
     assert(phu({ tiepTheo: 'BE', nhacLoTrinh: true }).includes(co), 'đã ghi lộ trình, chưa có quyết định');
     assert(/tiếp theo: BE/.test(phu({ tiepTheo: 'BE', nhacLoTrinh: true })), 'vẫn giữ lộ trình đã ghi');
-    assert(!phu({ tiepTheo: 'BE', nhacLoTrinh: false }).includes(co), 'em đã có quyết định: không cờ');
+    assert(!phu({ tiepTheo: 'BE', nhacLoTrinh: false }).includes(co), 'HV đã có quyết định: không cờ');
     assert(phu({ choDuyetChuyen: true, nhacLoTrinh: false }).includes('chờ Head duyệt'), 'đề xuất đang chờ duyệt');
     assert(/^kết thúc /.test(phu({})), 'không cờ, không lộ trình: giữ "kết thúc …"');
   });
 
-  check('PR-DH (3) · keBen: giữa / đầu / cuối / không có trong danh sách / danh sách một em', () => {
+  check('PR-DH (3) · keBen: giữa / đầu / cuối / không có trong danh sách / danh sách một HV', () => {
     const ds = [7, 3, 9, 1];
     assert(JSON.stringify(d.keBen(ds, 3)) === JSON.stringify({ truoc: 7, sau: 9, viTri: 2, tong: 4 }), JSON.stringify(d.keBen(ds, 3)));
     assert(JSON.stringify(d.keBen(ds, 7)) === JSON.stringify({ truoc: null, sau: 3, viTri: 1, tong: 4 }), 'đầu');
     assert(JSON.stringify(d.keBen(ds, 1)) === JSON.stringify({ truoc: 9, sau: null, viTri: 4, tong: 4 }), 'cuối');
     assert(d.keBen(ds, 42) === null && d.keBen([], 1) === null, 'không có');
-    assert(JSON.stringify(d.keBen([5], 5)) === JSON.stringify({ truoc: null, sau: null, viTri: 1, tong: 1 }), 'một em');
+    assert(JSON.stringify(d.keBen([5], 5)) === JSON.stringify({ truoc: null, sau: null, viTri: 1, tong: 1 }), 'một HV');
   });
 
   check('PR-DH (3) · docNguCanhDs: chỉ nhận danh sách đúng dạng, đúng loại, có chứa id đang xem (dữ liệu từ sessionStorage/state là dữ liệu ngoài)', () => {
@@ -64,10 +64,10 @@ export async function runPrDhTests(t: YThucTestKit) {
     ] as const) assert(d.docNguCanhDs(x, loai, id) === null, `phải từ chối: ${vi}`);
   });
 
-  check('PR-DH (3)(4) · hồ sơ HV và hồ sơ lớp dùng ThanhTruocSau; danh sách đi qua link tên em / tên lớp', () => {
+  check('PR-DH (3)(4) · hồ sơ HV và hồ sơ lớp dùng ThanhTruocSau; danh sách đi qua link tên HV / tên lớp', () => {
     assert(/<ThanhTruocSau loai="hoc-vien"/.test(doc('web/src/modules/students/StudentDetailPage.tsx')), 'hồ sơ HV');
     assert(/<ThanhTruocSau loai="lop"/.test(doc('web/src/modules/classes/DauTrangLop.tsx')), 'hồ sơ lớp (DH-4)');
-    assert(/to=\{`\/hoc-vien\/\$\{h\.id\}`\} state=\{\{ ds \}\}/.test(doc('web/src/modules/students/DanhSachHvLop.tsx')), 'DanhSachHvLop: link tên em phải mang state.ds');
+    assert(/to=\{`\/hoc-vien\/\$\{h\.id\}`\} state=\{\{ ds \}\}/.test(doc('web/src/modules/students/DanhSachHvLop.tsx')), 'DanhSachHvLop: link tên HV phải mang state.ds');
     /* U03: bảng FT hồ sơ lớp — tên em mở rộng tại chỗ; "Hồ sơ HV ›" trong tóm tắt kỹ năng mang danh sách. */
     assert(/to=\{duongHoSoHocVien\(r\.id\)\} state=\{\{ ds \}\}/.test(doc('web/src/modules/classes/BangHoSoLop.tsx')), 'BangHoSoLop: Hồ sơ HV › phải mang state.ds');
     /* Lớp thường (04/11): cùng mẫu — tên mở rộng tại chỗ, "Hồ sơ HV ›" trong vùng mở mang danh sách. */
@@ -111,7 +111,7 @@ export async function runPrDhTests(t: YThucTestKit) {
     assert(!/fmtBand|kyVong/.test(b), 'lớp thường chỉ theo dõi Target, không so với điểm');
   });
 
-  await checkAsync('PR-DH (6) · roster lớp thường trả cycle.target + examPlan; em không có chu kỳ → cycle null, examPlan none, không lỗi', async () => {
+  await checkAsync('PR-DH (6) · roster lớp thường trả cycle.target + examPlan; HV không có chu kỳ → cycle null, examPlan none, không lỗi', async () => {
     const cls: any = await import('../classes/classes.ts');
     const lop = t.classId('MB FOU 12');
     const rows = cls.classRoster(P.admin, lop) as any[];
@@ -136,7 +136,7 @@ export async function runPrDhTests(t: YThucTestKit) {
       const st = standingFor([r.sid]).get(r.sid)!;
       return st.nextAttemptNo === r.no && st.nhanLuotChuaXep === null;
     });
-    assert(c, 'seed: cần một em FT có lượt MT kế tiếp đã xếp tuần và có Target');
+    assert(c, 'seed: cần một HV FT có lượt MT kế tiếp đã xếp tuần và có Target');
     const truoc = standingFor([c.sid]).get(c.sid)!;
     assert(truoc.nextAttemptNo === c.no, `lượt kế tiếp ${truoc.nextAttemptNo} ≠ ${c.no}`);
     const mong = expectationFor(c.tgt ?? c.ct, c.no, c.cr);

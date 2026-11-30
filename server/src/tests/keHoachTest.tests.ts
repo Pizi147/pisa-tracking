@@ -481,7 +481,7 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     assert(cWeek.w === far0.weekStart, `C (giu) không được đổi tuần, đang ở ${cWeek.w}`);
   });
 
-  check('PR-Rc2 · Task5(b) Lưu một phần: em bị chặn (chưa có MT1 — số MT liền mạch) giữ nguyên trong "loi", em khác vẫn lưu; xếp MT1 rồi lưu lại thì được (R9b)', () => {
+  check('PR-Rc2 · Task5(b) Lưu một phần: HV bị chặn (chưa có MT1 — số MT liền mạch) giữ nguyên trong "loi", HV khác vẫn lưu; xếp MT1 rồi lưu lại thì được (R9b)', () => {
     const [hvOk, hvLoi] = ['T5b Ok', 'T5b Loi'].map((x) => ({ id: emMoiFT(x) }));
     const attemptNo = 2;
     const target = week.ensurePeriod('2030-03-04');
@@ -510,7 +510,7 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     assert(luuLai.daLuu === 1, `Lưu lại với tuần khác phải thành công, đang ra ${JSON.stringify(luuLai)}`);
   });
 
-  check('PR-Rc2 · Task6(a) luoiThuong: hai cột Progress/Final × 4 kỹ năng từng em; lớp mới chưa có bài → deXuat khớp planRegularTests', () => {
+  check('PR-Rc2 · Task6(a) luoiThuong: hai cột Progress/Final × 4 kỹ năng từng HV; lớp mới chưa có bài → deXuat khớp planRegularTests', () => {
     const foundationClass = classId('MB FOU 12');
     const foundation = keHoachMod.luoiThuong(P.mbManager, foundationClass);
     assert(foundation.cot.length === 2 && foundation.cot[0].nhan === 'Progress Test' && foundation.cot[1].nhan === 'Final Test', 'MB FOU 12 phải có 2 cột Progress/Final Test');
@@ -553,7 +553,7 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     assert(baiGiua.w === deXuatGiua, `Tuần thật (${baiGiua.w}) phải khớp đề xuất (${deXuatGiua})`);
   });
 
-  check('PR-Rc2 · Task6(b) R14: reportRegularNoShow một em môn L → kn.listening của em đó da-doi với tuần mới, em khác không đổi', () => {
+  check('PR-Rc2 · Task6(b) R14: reportRegularNoShow một HV môn L → kn.listening của HV đó da-doi với tuần mới, HV khác không đổi', () => {
     const foundationClass = classId('MB FOU 12');
     const row = conn.prepare(
       `SELECT a.id AS attemptId, a.student_id, ask.planned_period_id, pr.week_start
@@ -562,7 +562,7 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
          JOIN attempt_skills ask ON ask.attempt_id = a.id AND ask.skill = 'listening'
          JOIN report_periods pr ON pr.id = ask.planned_period_id
         WHERE a.class_id = ? AND a.status != 'cancelled' AND a.kind='progress' AND s.status='active' AND s.archived_at IS NULL
-          AND NOT EXISTS (SELECT 1 FROM assessment_attempts f WHERE f.cycle_id = a.cycle_id AND f.kind = 'final' AND f.status != 'cancelled')   /* PR-LT2a M1b: em vào lớp qua Thêm HV nay tự có Final Test (tuần sau chặn dời L, T15) — chọn em chưa có */
+          AND NOT EXISTS (SELECT 1 FROM assessment_attempts f WHERE f.cycle_id = a.cycle_id AND f.kind = 'final' AND f.status != 'cancelled')   /* PR-LT2a M1b: HV vào lớp qua Thêm HV nay tự có Final Test (tuần sau chặn dời L, T15) — chọn HV chưa có */
         LIMIT 1`,
     ).get(foundationClass) as any;
     assert(row, 'Seed thiếu một bài Progress Test ở MB FOU 12 đã có lịch L để kiểm R14');
@@ -581,16 +581,16 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     const hangEm = sau.hang.find((h: any) => h.studentId === row.student_id);
     const l = hangEm.dot.progress.kn.listening;
     assert(l.trangThai === 'da-doi' && l.doiTu === row.week_start && l.tuan && l.tuan > row.week_start,
-      `L của em phải da-doi, dời từ ${row.week_start} sang tuần sau, đang ra ${JSON.stringify(l)}`);
-    assert(hangEm.dot.progress.kn.reading.trangThai !== 'da-doi', 'R của em không được da-doi');
+      `L của HV phải da-doi, dời từ ${row.week_start} sang tuần sau, đang ra ${JSON.stringify(l)}`);
+    assert(hangEm.dot.progress.kn.reading.trangThai !== 'da-doi', 'R của HV không được da-doi');
     for (const h of sau.hang) {
       if (h.studentId === row.student_id) continue;
-      assert(JSON.stringify(h.dot.progress.kn.listening) === lTruoc(h.studentId), `L của em khác (${h.ten}) không được đổi`);
+      assert(JSON.stringify(h.dot.progress.kn.listening) === lTruoc(h.studentId), `L của HV khác (${h.ten}) không được đổi`);
     }
   });
 
   /* PR-MTa T20 thay "em đã có điểm → giu; setSkillWeek từ chối": Quản lý dời được môn đã có điểm, điểm đi theo. */
-  check('PR-Rc2 · Task6(c)(d) luuDot lớp thường: đổi W của MỘT em; em đã có điểm → Quản lý vẫn dời, điểm đi theo (T20)', () => {
+  check('PR-Rc2 · Task6(c)(d) luuDot lớp thường: đổi W của MỘT HV; HV đã có điểm → Quản lý vẫn dời, điểm đi theo (T20)', () => {
     const foundationClass = classId('MB FOU 12');
     const attempts = conn.prepare(
       `SELECT a.id AS attemptId, a.student_id FROM assessment_attempts a
@@ -616,19 +616,19 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     const target = week.ensurePeriod(addDays(wNow.w, -7));
     const lNow = conn.prepare(`SELECT planned_period_id p FROM attempt_skills WHERE attempt_id=? AND skill='listening'`).get(emMove.attemptId) as any;
     const ket = truocNgayDemo(() => keHoachMod.luuDot(P.mbManager, { attemptId: emMove.attemptId, kyNang: [{ skill: 'writing', periodId: target.id }], force: true, reason: 'PR-XLMT: tuần thi đã bắt đầu cần lý do' }));
-    assert(ket.doi.join() === 'writing', `Chỉ W của em này được đổi, đang ra ${JSON.stringify(ket)}`);
+    assert(ket.doi.join() === 'writing', `Chỉ W của HV này được đổi, đang ra ${JSON.stringify(ket)}`);
     const rowW = conn.prepare(`SELECT planned_period_id FROM attempt_skills WHERE attempt_id=? AND skill='writing'`)
       .get(emMove.attemptId) as any;
-    assert(rowW.planned_period_id === target.id, `Em ${emMove.student_id} phải đổi W sang tuần mới`);
+    assert(rowW.planned_period_id === target.id, `HV ${emMove.student_id} phải đổi W sang tuần mới`);
     const rowL = conn.prepare(`SELECT planned_period_id p1 FROM attempt_skills WHERE attempt_id=? AND skill='listening'`)
       .get(emMove.attemptId) as any;
-    assert(rowL.p1 === lNow.p, `L không được đụng vào (đổi W không phải đổi L), em ${emMove.student_id}`);
+    assert(rowL.p1 === lNow.p, `L không được đụng vào (đổi W không phải đổi L), HV ${emMove.student_id}`);
 
     /* T20: W của em này nay có điểm → Quản lý vẫn dời về tuần cũ, điểm đi theo. (Em `emCoDiem` của seed vướng luật thứ tự đợt — không dùng.) */
     conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, raw_score, raw_total, entered_at) VALUES (?,?,?,?,?)`)
       .run(emMove.attemptId, 'writing', 30, 40, '2026-04-01');
     const kiemCoDiem = truocNgayDemo(() => keHoachMod.kiemDot(P.mbManager, { attemptId: emMove.attemptId, kyNang: [{ skill: 'writing', periodId: week.ensurePeriod(wNow.w).id }] }));
-    assert(kiemCoDiem.bai[0].ghiChu !== 'giu' && kiemCoDiem.bai[0].ghiChu !== 'chan', `Em đã có điểm: Quản lý dời được, đang ra ${JSON.stringify(kiemCoDiem)}`);
+    assert(kiemCoDiem.bai[0].ghiChu !== 'giu' && kiemCoDiem.bai[0].ghiChu !== 'chan', `HV đã có điểm: Quản lý dời được, đang ra ${JSON.stringify(kiemCoDiem)}`);
     const luuCoDiem = truocNgayDemo(() => keHoachMod.luuDot(P.mbManager, { attemptId: emMove.attemptId, kyNang: [{ skill: 'writing', periodId: week.ensurePeriod(wNow.w).id }], force: true }));
     const veW = conn.prepare(`SELECT pr.week_start w FROM attempt_skills ask JOIN report_periods pr ON pr.id = ask.planned_period_id WHERE ask.attempt_id = ? AND ask.skill = 'writing'`).get(emMove.attemptId) as any;
     const diemW = conn.prepare(`SELECT raw_score FROM assessment_scores WHERE attempt_id=? AND skill='writing'`).get(emMove.attemptId) as any;
@@ -685,7 +685,7 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
   check('PR-Rc2 · Q6 tuanDaSo — hoà chọn tuần sớm hơn', () => {
     const r = d.tuanDaSo(['2026-10-05', '2026-10-05', '2026-09-28', '2026-09-28']);
     assert(r.tuan === '2026-09-28', `Hoà 2-2 phải chọn tuần sớm hơn, ra "${r.tuan}"`);
-    assert(r.khac.length === 1 && r.khac[0].tuan === '2026-10-05' && r.khac[0].n === 2, 'Tuần còn lại kèm đúng số em');
+    assert(r.khac.length === 1 && r.khac[0].tuan === '2026-10-05' && r.khac[0].n === 2, 'Tuần còn lại kèm đúng số HV');
     const doc = d.tuanDaSo(['2026-09-21', '2026-09-21', '2026-09-21', '2026-09-28']);
     assert(doc.tuan === '2026-09-21' && doc.khac.length === 1 && doc.khac[0].n === 1, 'Không hoà thì chọn đa số thật');
     assert(d.tuanDaSo([null, null]).tuan === null, 'Toàn null thì không có tuần đa số');
@@ -801,7 +801,7 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     { skill, tu, den, ghiChu, cau }
   );
 
-  check('UX2 · tomTatHangLoat — em có bài chặn không tính vào lưu được (Q1)', () => {
+  check('UX2 · tomTatHangLoat — HV có bài chặn không tính vào lưu được (Q1)', () => {
     const dong: any[] = [
       { studentId: 1, ten: 'A', hanhDong: 'tao', bai: ['listening', 'reading', 'writing', 'speaking'].map((s) => baiMau(s, 'moi')), loi: null },
       { studentId: 2, ten: 'B', hanhDong: 'doi', bai: [baiMau('listening', 'canh-bao'), baiMau('reading', 'doi'), baiMau('writing', 'giu'), baiMau('speaking', 'doi')], loi: null },
@@ -814,18 +814,18 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     assert(t.coCanhBao === 1 && t.biChan === 1 && t.soEmLuu === 2, `coCanhBao/biChan/soEmLuu = 1/1/2, ra ${JSON.stringify(t)}`);
   });
 
-  check('UX2 · emGiuLaiSauLuu chỉ trả em lỗi; gomBaiXemTruoc gộp cùng tu/den/ghiChu', () => {
+  check('UX2 · emGiuLaiSauLuu chỉ trả HV lỗi; gomBaiXemTruoc gộp cùng tu/den/ghiChu', () => {
     const dong: any[] = [
       { studentId: 1, ten: 'A', hanhDong: 'tao', bai: [], loi: null },
       { studentId: 2, ten: 'B', hanhDong: 'loi', bai: [], loi: 'x' },
       { studentId: 3, ten: 'C', hanhDong: 'giu', bai: [], loi: null },
       { studentId: 4, ten: 'D', hanhDong: 'loi', bai: [], loi: 'y' },
     ];
-    assert(d.emGiuLaiSauLuu(dong).join() === '2,4', 'R9b: chỉ em lỗi còn ở lại');
+    assert(d.emGiuLaiSauLuu(dong).join() === '2,4', 'R9b: chỉ HV lỗi còn ở lại');
     const g = d.gomBaiXemTruoc([baiMau('writing', 'moi'), baiMau('listening', 'moi'), baiMau('speaking', 'chan', null, '2026-10-19', 'Trùng'), baiMau('reading', 'moi')]);
     assert(g.length === 2 && g[0].kyNang.join() === 'listening,reading,writing' && g[1].ghiChu === 'chan' && g[1].cau === 'Trùng',
       `L R W gộp một dòng, S chặn tách dòng, ra ${JSON.stringify(g)}`);
-    assert(d.tomTatLopFT({ dangThi: 3, chuaXep: { dot: 4, soEm: 4 } }) === 'MT3 đang làm bài · MT4 chưa xếp 4 em', 'tomTatLopFT đủ hai vế');
+    assert(d.tomTatLopFT({ dangThi: 3, chuaXep: { dot: 4, soEm: 4 } }) === 'MT3 đang làm bài · MT4 chưa xếp 4 HV', 'tomTatLopFT đủ hai vế');
     assert(d.tomTatLopFT({ dangThi: null, chuaXep: { dot: 2, soEm: 0 } }) === '', 'tomTatLopFT bỏ vế trống');
   });
 
@@ -853,7 +853,7 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     assert(cach.blockers.length === 0 && cach.warnings.length === 1, `Cách đúng một tuần chỉ cảnh báo, ra ${JSON.stringify(cach)}`);
   });
 
-  check('UX2 · planRegularTests opts.studentIds chỉ tạo bài cho em được chọn', () => {
+  check('UX2 · planRegularTests opts.studentIds chỉ tạo bài cho HV được chọn', () => {
     const branch = conn.prepare('SELECT branch_id AS id FROM classes WHERE id = ?').get(mbClass) as any;
     const now = new Date().toISOString();
     const info = conn.prepare(
@@ -873,10 +873,10 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
         .run(em.id, lopMoi, '2029-06-04', now);
     }
     const ket = regularMod.planRegularTests(P.mbManager, lopMoi, { studentIds: [em1.id], kinds: ['final'] });
-    assert(ket.created === 1, `Chỉ 1 bài (em 1, Final Test), ra ${ket.created}`);
+    assert(ket.created === 1, `Chỉ 1 bài (HV 1, Final Test), ra ${ket.created}`);
     const dem = (em: number, kind: string) => (conn.prepare('SELECT COUNT(*) n FROM assessment_attempts WHERE class_id=? AND student_id=? AND kind=?').get(lopMoi, em, kind) as any).n;
-    assert(dem(em1.id, 'final') === 1 && dem(em1.id, 'progress') === 0, 'Em 1 phải có đúng 1 bài Final Test, không có Progress Test');
-    assert(dem(em2.id, 'final') === 0 && dem(em2.id, 'progress') === 0, 'Em 2 không được có bài nào');
+    assert(dem(em1.id, 'final') === 1 && dem(em1.id, 'progress') === 0, 'HV 1 phải có đúng 1 bài Final Test, không có Progress Test');
+    assert(dem(em2.id, 'final') === 0 && dem(em2.id, 'progress') === 0, 'HV 2 không được có bài nào');
   });
 
   // ------------------------------------------------------------ PR-UX2 · Task 3–5 (máy chủ theo từng kỹ năng)
@@ -897,7 +897,7 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     KY.forEach((k, n) => assert(tuanCua(mt.id, k).w === tuan[n].weekStart, `${k} phải ở ${tuan[n].weekStart}`));
     const hang = keHoachMod.luoiFT(P.mbManager, mbClass).hang.find((h: any) => h.studentId === em);
     const o = hang.dot[1];
-    assert(o.attemptId === mt.id, 'luoiFT phải có cột MT1 của em');
+    assert(o.attemptId === mt.id, 'luoiFT phải có cột MT1 của HV');
     const g = d.gomChip(o.kn);
     assert(g.chip.length === 4 && g.them === 2, `4 tuần khác nhau phải 4 chip, them = 2, ra ${JSON.stringify(g)}`);
   });
@@ -978,13 +978,13 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     return { classId: lop, hv };
   }
 
-  check('UX2 · lớp thường theo HV: luuDot một em đổi S, em khác cùng lớp giữ nguyên; xepMoiThuong tạo đúng 1 lượt cho 1 em', () => {
+  check('UX2 · lớp thường theo HV: luuDot một HV đổi S, HV khác cùng lớp giữ nguyên; xepMoiThuong tạo đúng 1 lượt cho 1 HV', () => {
     const foundationClass = classId('MB FOU 12');
     const dong = conn.prepare(
       `SELECT a.id AS attemptId, a.student_id FROM assessment_attempts a
          JOIN students s ON s.id = a.student_id JOIN enrollments e ON e.student_id=s.id AND e.status='active' AND e.class_id=a.class_id
         WHERE a.class_id = ? AND a.status != 'cancelled' AND a.kind='progress' AND s.status='active' AND s.archived_at IS NULL
-          AND NOT EXISTS (SELECT 1 FROM assessment_attempts f WHERE f.cycle_id = a.cycle_id AND f.kind = 'final' AND f.status != 'cancelled')   /* PR-LT2a M1b: chọn em chưa có Final Test tự tạo (T15 chặn dời S sang tuần thi Final Test) */`,
+          AND NOT EXISTS (SELECT 1 FROM assessment_attempts f WHERE f.cycle_id = a.cycle_id AND f.kind = 'final' AND f.status != 'cancelled')   /* PR-LT2a M1b: chọn HV chưa có Final Test tự tạo (T15 chặn dời S sang tuần thi Final Test) */`,
     ).all(foundationClass) as any[];
     assert(dong.length >= 2, 'Seed thiếu ít nhất 2 bài Progress Test ở MB FOU 12');
     const [emA, emB] = dong;
@@ -994,8 +994,8 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     const sB = tuanCua(emB.attemptId, 'speaking').w as string;
     const target = week.ensurePeriod(addDays(sA, -7));
     truocNgayDemo(() => keHoachMod.luuDot(P.mbManager, { attemptId: emA.attemptId, force: true, reason: 'PR-XLMT: tuần thi đã bắt đầu cần lý do', kyNang: [{ skill: 'speaking', periodId: target.id }] }));
-    assert(tuanCua(emA.attemptId, 'speaking').w === target.weekStart, 'S của em A phải đổi');
-    assert(tuanCua(emB.attemptId, 'speaking').w === sB, 'S của em B (cùng lớp) phải giữ nguyên');
+    assert(tuanCua(emA.attemptId, 'speaking').w === target.weekStart, 'S của HV A phải đổi');
+    assert(tuanCua(emB.attemptId, 'speaking').w === sB, 'S của HV B (cùng lớp) phải giữ nguyên');
 
     const { classId: lopMoi, hv: [em1, em2] } = dungLopThuong('QA-FOU 93', '2029-09-03', 2);
     const cot = keHoachMod.luoiThuong(P.mbManager, lopMoi).cot;
@@ -1005,11 +1005,11 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
       classId: lopMoi, studentId: em1, kind: 'progress', tuan: { listening: giua.id, reading: giua.id, writing: giua.id, speaking: giuaS.id }, force: true,
     });
     const dem = (em: number) => (conn.prepare(`SELECT COUNT(*) n FROM assessment_attempts WHERE class_id=? AND student_id=? AND kind IN ('progress','final')`).get(lopMoi, em) as any).n;
-    assert(dem(em1) === 1 && dem(em2) === 0, `xepMoiThuong phải tạo đúng 1 lượt cho 1 em, ra ${dem(em1)}/${dem(em2)}`);
+    assert(dem(em1) === 1 && dem(em2) === 0, `xepMoiThuong phải tạo đúng 1 lượt cho 1 HV, ra ${dem(em1)}/${dem(em2)}`);
     assert(tuanCua(created.id, 'speaking').w === giuaS.weekStart && tuanCua(created.id, 'listening').w === giua.weekStart, 'Bốn tuần phải đúng như đã chọn');
     assertThrows(
       () => keHoachMod.xepMoiThuong(P.mbManager, { classId: lopMoi, studentId: em1, kind: 'progress', tuan: t4(giua.id), force: true }),
-      /đã có bài/, 'Em đã có bài thì không xếp mới lần nữa',
+      /đã có bài/, 'HV đã có bài thì không xếp mới lần nữa',
     );
     assertThrows(
       () => keHoachMod.xepMoiThuong(P.mbManager, { classId: lopMoi, studentId: em2, kind: 'progress', tuan: { listening: giua.id } }),
@@ -1036,7 +1036,7 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     assert(typeof thuong.hvChuaCoLich === 'number', 'Lớp thường phải có hvChuaCoLich');
   });
 
-  check('UX2 · hàng loạt lớp thường: kind=final, 3 em, S khác tuần L R W → mỗi em đúng 4 tuần; RKC: em trùng tuần Giữa khoá chỉ CẢNH BÁO, xác nhận (force) thì vẫn lưu', () => {
+  check('UX2 · hàng loạt lớp thường: kind=final, 3 HV, S khác tuần L R W → mỗi HV đúng 4 tuần; RKC: HV trùng tuần Giữa khoá chỉ CẢNH BÁO, xác nhận (force) thì vẫn lưu', () => {
     const { classId: lopMoi, hv: [em1, em2, em3] } = dungLopThuong('QA-FOU 94', '2029-12-03', 3);
     regularMod.planRegularTests(P.mbManager, lopMoi, { studentIds: [em3], kinds: ['progress'] });
     const cot = keHoachMod.luoiThuong(P.mbManager, lopMoi).cot;
@@ -1045,19 +1045,19 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     /* Em 3 đã có bài Giữa khoá ở đúng tuần p0 → xếp Cuối khoá L R W vào p0 là TRÙNG tuần (T15) → cả em 3 không lưu. */
     const tuan = { listening: p0.id, reading: p0.id, writing: p0.id, speaking: p1.id };
     const xt = keHoachMod.xepHangLoat(P.mbManager, { classId: lopMoi, kind: 'final', studentIds: [em1, em2, em3], tuan, xemTruoc: true });
-    assert(xt.dong.find((x: any) => x.studentId === em3).hanhDong !== 'loi', `Em 3 không còn bị chặn: ${JSON.stringify(xt.dong.find((x: any) => x.studentId === em3))}`);
-    assert(xt.dong.filter((x: any) => x.hanhDong === 'tao').length === 3, 'Em 1, 2, 3 phải là "tao"');
+    assert(xt.dong.find((x: any) => x.studentId === em3).hanhDong !== 'loi', `HV 3 không còn bị chặn: ${JSON.stringify(xt.dong.find((x: any) => x.studentId === em3))}`);
+    assert(xt.dong.filter((x: any) => x.hanhDong === 'tao').length === 3, 'HV 1, 2, 3 phải là "tao"');
     const luu = keHoachMod.xepHangLoat(P.mbManager, { classId: lopMoi, kind: 'final', studentIds: [em1, em2, em3], tuan, force: true });
-    assert(luu.daLuu === 3, `RKC: cả 3 em lưu (đã xác nhận cảnh báo), ra ${luu.daLuu}`);
+    assert(luu.daLuu === 3, `RKC: cả 3 HV lưu (đã xác nhận cảnh báo), ra ${luu.daLuu}`);
     for (const em of [em1, em2]) {
       const a = conn.prepare(`SELECT id FROM assessment_attempts WHERE class_id=? AND student_id=? AND kind='final'`).get(lopMoi, em) as any;
-      assert(a, `Em ${em} phải có bài Final Test`);
-      for (const k of ['listening', 'reading', 'writing']) assert(tuanCua(a.id, k).w === p0.weekStart, `${k} của em ${em} phải ở tuần đã chọn`);
-      assert(tuanCua(a.id, 'speaking').w === p1.weekStart, `S của em ${em} phải ở tuần riêng`);
+      assert(a, `HV ${em} phải có bài Final Test`);
+      for (const k of ['listening', 'reading', 'writing']) assert(tuanCua(a.id, k).w === p0.weekStart, `${k} của HV ${em} phải ở tuần đã chọn`);
+      assert(tuanCua(a.id, 'speaking').w === p1.weekStart, `S của HV ${em} phải ở tuần riêng`);
     }
     assert(conn.prepare(`SELECT id FROM assessment_attempts WHERE class_id=? AND student_id=? AND kind='final'`).get(lopMoi, em3),
-      'RKC: em trùng tuần Giữa khoá (đã xác nhận cảnh báo) cũng có bài Final Test');
-    assert(d.emGiuLaiSauLuu(luu.dong).length === 0, 'R9b → RKC: không em nào còn ở lại (cả 3 đã lưu)');
+      'RKC: HV trùng tuần Giữa khoá (đã xác nhận cảnh báo) cũng có bài Final Test');
+    assert(d.emGiuLaiSauLuu(luu.dong).length === 0, 'R9b → RKC: không HV nào còn ở lại (cả 3 đã lưu)');
     assertThrows(() => keHoachMod.xepHangLoat(P.mbManager, { classId: lopMoi, attemptNo: 1, studentIds: [em1], tuan, xemTruoc: true }), /lớp thường/, 'Lớp thường không nhận attemptNo');
     assertThrows(() => keHoachMod.xepHangLoat(P.mbManager, { classId: mbClass, kind: 'final', studentIds: [em1], tuan, xemTruoc: true }), /Fast Track/, 'Lớp FT không nhận kind');
   });

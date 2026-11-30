@@ -7,5 +7,5 @@ export const IDX_SCORES_NO_SHOW_SQL = 'CREATE INDEX IF NOT EXISTS idx_scores_no_
 export function migrateDonLuong(conn: any, applied: string[]) {
   if (conn.prepare("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'idx_scores_no_show'").get()) return;
   conn.exec(IDX_SCORES_NO_SHOW_SQL);
-  applied.push('DON-LUONG: chỉ mục idx_scores_no_show (em vắng dời hết vẫn có hàng ở lưới tuần gốc).');
+  applied.push('DON-LUONG: chỉ mục idx_scores_no_show (HV vắng dời hết vẫn có hàng ở lưới tuần gốc).');
 }

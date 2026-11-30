@@ -60,7 +60,7 @@ export async function runPrLuotKhoiPhucTests(t: any) {
     assert(get('SELECT status FROM assessment_attempts WHERE id = ?', l.id).status === 'cancelled' && soLichSu(l.id) === n, 'bị chặn thì không đổi gì');
   }));
 
-  check('LKP-3 · em không còn học lớp → 400 nói lý do + lớp nay + bước tiếp; khoiPhuc.chan cùng câu; không đổi gì', () => thu(() => {
+  check('LKP-3 · HV không còn học lớp → 400 nói lý do + lớp nay + bước tiếp; khoiPhuc.chan cùng câu; không đổi gì', () => thu(() => {
     const l = luotHuy();
     const moi = get(`SELECT id, code FROM classes WHERE id != ? AND branch_id = (SELECT branch_id FROM classes WHERE id = ?) AND status != 'finished' ORDER BY id LIMIT 1`, LOP, LOP);
     conn.prepare(`UPDATE enrollments SET status = 'transferred', ended_at = ? WHERE student_id = ? AND class_id = ? AND status = 'active'`).run(TODAY, l.student_id, LOP);
@@ -73,7 +73,7 @@ export async function runPrLuotKhoiPhucTests(t: any) {
     assert(get('SELECT status FROM assessment_attempts WHERE id = ?', l.id).status === 'cancelled' && soLichSu(l.id) === n, 'bị chặn thì không đổi gì');
   }));
 
-  check('LKP-4 · em đã có Progress Test khác chưa huỷ (cùng lộ trình) → 400 "đã có … đang dùng"', () => thu(() => {
+  check('LKP-4 · HV đã có Progress Test khác chưa huỷ (cùng lộ trình) → 400 "đã có … đang dùng"', () => thu(() => {
     const l = luotHuy();
     conn.prepare(`INSERT INTO assessment_attempts (student_id, cycle_id, class_id, kind, attempt_no, status, created_at, updated_at)
       VALUES (?, ?, ?, 'progress', 99, 'planned', ?, ?)`).run(l.student_id, l.cycle_id, LOP, TODAY, TODAY);
@@ -103,14 +103,14 @@ export async function runPrLuotKhoiPhucTests(t: any) {
     assert(get('SELECT status FROM classes WHERE id = ?', LOP).status === 'active' && get('SELECT status FROM assessment_attempts WHERE id = ?', l.id).status !== 'cancelled', 'đồng ý → lớp mở lại, lượt về');
   }));
 
-  check('LKP-6 · em đã lưu trữ / kết thúc học → 400 "bỏ lưu trữ trước"; khoiPhuc.chan cùng câu; em Tạm dừng (chưa lưu trữ) vẫn khôi phục được', () => {
+  check('LKP-6 · HV đã lưu trữ / kết thúc học → 400 "bỏ lưu trữ trước"; khoiPhuc.chan cùng câu; HV Tạm dừng (chưa lưu trữ) vẫn khôi phục được', () => {
     for (const [sua, chan] of [[`status = 'finished'`, true], [`archived_at = '${TODAY}'`, true], [`status = 'inactive'`, false]] as const) thu(() => {
       const l = luotHuy();
       conn.prepare(`UPDATE students SET ${sua} WHERE id = ?`).run(l.student_id);
       xoaNho();
       const e = loi(() => attempts.reopenAttempt(P.mbManager, l.id));
       if (chan) {
-        assert(e.status === 400 && e.msg.includes('Em đã lưu trữ / kết thúc học') && e.msg.includes('bỏ lưu trữ trước'), `${sua}: ${e.status} ${e.msg}`);
+        assert(e.status === 400 && e.msg.includes('HV đã lưu trữ / kết thúc học') && e.msg.includes('bỏ lưu trữ trước'), `${sua}: ${e.status} ${e.msg}`);
         assert(regular.regularAttemptDetail(P.mbManager, l.id).khoiPhuc.chan === e.msg, `${sua}: hộp và máy chủ cùng một câu`);
       } else assert(e.status === 'không ném', `${sua}: Tạm dừng phải khôi phục được — ${e.status} ${e.msg}`);
     });

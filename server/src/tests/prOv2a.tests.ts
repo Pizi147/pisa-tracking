@@ -130,7 +130,7 @@ export async function runPrOv2aTests(t: YThucTestKit) {
   });
 
   check('OV2a-2 · ma trận vai × việc (đặc tả OV mục 2) — can() đúng từng ô', () => {
-    assert(lop && gvcn && gvbm && em && luot && chuKy, `thiếu dữ liệu CP: lop ${lop} gvcn ${gvcn} gvbm ${gvbm?.id} em ${em} luot ${luot} chuKy ${chuKy}`);
+    assert(lop && gvcn && gvbm && em && luot && chuKy, `thiếu dữ liệu CP: lop ${lop} gvcn ${gvcn} gvbm ${gvbm?.id} HV ${em} luot ${luot} chuKy ${chuKy}`);
     const v = V();
     const cs = { classId: lop }; const hs = { studentId: em };
     const KY_NANG = ['listening', 'reading', 'writing1', 'writing2', 'speaking'];
@@ -240,18 +240,18 @@ export async function runPrOv2aTests(t: YThucTestKit) {
     });
   });
 
-  check('OV2a-6 · Học viên & Lớp: TVV có "HV của tôi" (mặc định khi đã được gán em), chỉ em mình', () => {
+  check('OV2a-6 · Học viên & Lớp: TVV có "HV của tôi" (mặc định khi đã được gán HV), chỉ HV mình', () => {
     thu(() => {
       const p = loadPrincipal(idTvv);
       const truoc = hvl.danhSachHocVienLop(p, {});
-      assert(!truoc.phamVi.coThe.includes('cua-toi') && truoc.phamVi.dangDung === 'chi-nhanh', `chưa gán em: ${JSON.stringify(truoc.phamVi)}`);
+      assert(!truoc.phamVi.coThe.includes('cua-toi') && truoc.phamVi.dangDung === 'chi-nhanh', `chưa gán HV: ${JSON.stringify(truoc.phamVi)}`);
       conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(idTvv, em);
       xoaNho();
       const sau = hvl.danhSachHocVienLop(p, {});
-      assert(sau.phamVi.dangDung === 'cua-toi', `đã gán em: ${JSON.stringify(sau.phamVi)}`);
+      assert(sau.phamVi.dangDung === 'cua-toi', `đã gán HV: ${JSON.stringify(sau.phamVi)}`);
       assert(sau.hocVien.length >= 1 && sau.hocVien.every((h: any) => h.id === em), `hocVien: ${JSON.stringify(sau.hocVien.map((h: any) => h.id))}`);
       const cn = hvl.danhSachHocVienLop(p, { phamVi: 'chi-nhanh' });
-      assert(cn.hocVien.length > sau.hocVien.length, 'Chi nhánh phải nhiều em hơn');
+      assert(cn.hocVien.length > sau.hocVien.length, 'Chi nhánh phải nhiều HV hơn');
     });
   });
 
@@ -391,21 +391,21 @@ export async function runPrOv2aTests(t: YThucTestKit) {
       assert(r2.status === 403, `GV+CX (không QL): ${r2.status}`);
     });
 
-    await checkAsync('OV2a-9 · Tổng quan TVV: chưa gán em → 0 và danh sách rỗng; gán em → em hiện', async () => {
+    await checkAsync('OV2a-9 · Tổng quan TVV: chưa gán HV → 0 và danh sách rỗng; gán HV → HV hiện', async () => {
       const ck = await vao(idTvv);
       const r = await goi('GET', '/tong-quan/hoc-vien', ck);
       assert(r.status === 200 && r.json.tong === 0 && r.json.dem['can-chu-y'] === 0, `trống: ${r.status} ${JSON.stringify(r.json)}`);
       conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(idTvv, em);
       const r2 = await goi('GET', '/tong-quan/hoc-vien', ck);
       conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id = ?').run(em);
-      assert(r2.status === 200 && r2.json.tong === 1, `gán 1 em: ${JSON.stringify(r2.json)}`);
+      assert(r2.status === 200 && r2.json.tong === 1, `gán 1 HV: ${JSON.stringify(r2.json)}`);
       for (const k of ['can-chu-y', 'tam-dung', 'sap-thi', 'thieu_tt', 'cho-buoc-tiep']) assert(typeof r2.json.dem[k] === 'number', `thiếu số ${k}`);
     });
   } finally {
     may.close();
   }
 
-  check('OV2a-11 · demo: một tài khoản mỗi vai mới; TVV Cẩm Phả có em và Tổng quan có số', () => {
+  check('OV2a-11 · demo: một tài khoản mỗi vai mới; TVV Cẩm Phả có HV và Tổng quan có số', () => {
     for (const k of ['office_admin', 'consultant', 'cx']) {
       const n = one(`SELECT COUNT(*) n FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = ? AND ur.user_id <= ?`, k, t.seedMax.users ?? 1e9).n;
       assert(n >= 1, `demo thiếu ${k}`);

@@ -144,7 +144,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
   const kb = new Map<number, any[]>();
   for (const r of conn.prepare(
     `SELECT lc.id, lc.student_id, lc.seq, lc.route, lc.status, lc.reset_bac_y_thuc, k.bac, k.thang, k.ghi_chu, k.khai_luc, k.sua_luc, u.full_name AS boi,
-            /* N70: thẻ sửa bậc đang chờ của em — câu con theo chỉ mục một-thẻ-chờ (ux_ycd_dang_cho), chỉ ở dòng có khai; không thêm vòng mạng. */
+            /* N70: thẻ sửa bậc đang chờ của HV — câu con theo chỉ mục một-thẻ-chờ (ux_ycd_dang_cho), chỉ ở dòng có khai; không thêm vòng mạng. */
             CASE WHEN k.id IS NOT NULL THEN (SELECT json_object('id', y.id, 'han', y.han_duyet, 'nguoiXin', y.nguoi_xin, 'd', json(y.du_lieu)) FROM yeu_cau_duyet y
                WHERE y.loai = 'sua_khai_bac' AND y.doi_tuong_loai = 'hoc_vien_khai_bac' AND y.doi_tuong_id = lc.student_id AND y.trang_thai = 'cho') END AS cho
        FROM learning_cycles lc LEFT JOIN y_thuc_khai_bac k ON k.chuoi_cycle_id = lc.id AND k.student_id = lc.student_id

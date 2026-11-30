@@ -65,7 +65,7 @@ export async function runPrKvTests(t: YThucTestKit) {
   /** Điểm MT0 band (W ghi W1 = W2). */
   const diemMt0 = (sid: number, b: { L: number; R: number; W: number; S: number }) => {
     const a = get(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mt0' AND status != 'cancelled'`, sid);
-    assert(!!a, `em ${sid} chưa có MT0`);
+    assert(!!a, `HV ${sid} chưa có MT0`);
     const now = new Date().toISOString();
     for (const [k, v] of [['listening', b.L], ['reading', b.R], ['writing1', b.W], ['writing2', b.W], ['speaking', b.S]] as const) {
       conn.prepare('INSERT INTO assessment_scores (attempt_id, skill, band, entered_at) VALUES (?,?,?,?)').run(a.id, k, v, now);
@@ -103,15 +103,15 @@ export async function runPrKvTests(t: YThucTestKit) {
     assert(/case 'ky_vong_dau_ra': return \['ky-vong'/.test(doc('DanhSachViec.tsx')) && !/case 'chot_len_ft': case 'ky_vong_dau_ra': return \['chot-lo-trinh'/.test(doc('DanhSachViec.tsx')), 'nhóm Kỳ vọng chưa tách');
     assert(!/case 'chot_len_ft': case 'ky_vong_dau_ra'/.test(doc('PanelViec.tsx')) && !/ky_vong_dau_ra\W+return it\.classId/.test(doc('lamTaiCho.ts')) && !/case 'chot_len_ft': case 'ky_vong_dau_ra': return it\.classId/.test(doc('lamTaiCho.ts')), 'Kỳ vọng còn mở PanelChotLoTrinh');
   });
-  check('KV2 · việc QL: chưa em nào đủ MT0 → không dòng; đủ MT0 → MỘT dòng mỗi lớp FT "Kỳ vọng · lớp · n em" (N22 ② đổi tên), không dòng mỗi em; em tự Đạt không đếm; chỉ số = em chưa đánh dấu; GVCN không thấy', () => {
+  check('KV2 · việc QL: chưa HV nào đủ MT0 → không dòng; đủ MT0 → MỘT dòng mỗi lớp FT "Kỳ vọng · lớp · n HV" (N22 ② đổi tên), không dòng mỗi HV; HV tự Đạt không đếm; chỉ số = HV chưa đánh dấu; GVCN không thấy', () => {
     lenFt(ele, [A, B, C], ft, true);
     assert(!viecKv(P.mbManager).some((i) => i.classId === ft), 'chưa có MT0 mà đã có việc');
     diemMt0(A, { L: 5, R: 4.5, W: 4.5, S: 5.5 });
     diemMt0(B, { L: 4.5, R: 4.5, W: 3.5, S: 4 });
     const v = viecKv(P.mbManager).filter((i) => i.classId === ft);
     assert(v.length === 1 && v[0].key === `kyvong:${ft}` && v[0].count === 2 && v[0].studentId === null, JSON.stringify(v));
-    assert(v[0].tieuDe === `Kỳ vọng · ${maFt} · 2 em` && v[0].href === `/hoc-vien/lop/${ft}?che-do=ket-qua` && v[0].reason === 'MT0 đủ 1/2', JSON.stringify(v[0]));
-    assert(!viecKv(P.mbManager).some((i) => /^ky_vong:/.test(i.key)), 'còn dòng mỗi em cũ');
+    assert(v[0].tieuDe === `Kỳ vọng · ${maFt} · 2 HV` && v[0].href === `/hoc-vien/lop/${ft}?che-do=ket-qua` && v[0].reason === 'MT0 đủ 1/2', JSON.stringify(v[0]));
+    assert(!viecKv(P.mbManager).some((i) => /^ky_vong:/.test(i.key)), 'còn dòng mỗi HV cũ');
     const ids = metrics.metricSet(P.mbManager, 'hv-len-ft-chua-ky-vong', {}).ids as number[];
     assert([B, C].every((x) => ids.includes(x)) && !ids.includes(A), `chỉ số: ${ids}`);
     assert(!viecKv(P.cpManager).some((i) => i.classId === ft), 'QL CP thấy việc MB');
@@ -127,7 +127,7 @@ export async function runPrKvTests(t: YThucTestKit) {
     assert(r.gvCu.writing === get('SELECT full_name FROM users WHERE id = ?', GV[0]).full_name && r.gvCu.speaking, JSON.stringify(r.gvCu));
   });
 
-  check('KV4 · Học viên thiếu lý do → 400, KHÔNG ghi gì (một tx); em chưa đủ MT0 → 400; GVCN / QL chi nhánh khác → 403', () => {
+  check('KV4 · Học viên thiếu lý do → 400, KHÔNG ghi gì (một tx); HV chưa đủ MT0 → 400; GVCN / QL chi nhánh khác → 403', () => {
     const truoc = all('SELECT student_id FROM lo_trinh_tiep_theo WHERE class_id = ? AND ky_vong_dat IS NOT NULL', ele).length;
     const e1 = maLoi(() => kv.luuKyVong(P.mbManager, ele, { dong: [
       { sid: A, dat: true }, { sid: B, dat: false, nguyenNhan: 'hoc_sinh', mon: ['writing'], lyDo: '  ' }] }));
@@ -141,7 +141,7 @@ export async function runPrKvTests(t: YThucTestKit) {
     assert(maLoi(() => kv.panelKyVong(P.normalCoreTeacher, ele))?.status === 403, 'GVCN đọc panel');
   });
 
-  check('KV5 · Lưu: A Đạt không tạo gì; B Trung tâm W S → 2 Case + PA Tutor 10 buổi (Người dạy GV cũ, chủ Case GVBM lớp FT); dòng việc còn 1 em "Chờ MT0 1 em"; lưu lại không nhân đôi', () => {
+  check('KV5 · Lưu: A Đạt không tạo gì; B Trung tâm W S → 2 Case + PA Tutor 10 buổi (Người dạy GV cũ, chủ Case GVBM lớp FT); dòng việc còn 1 HV "Chờ MT0 1 HV"; lưu lại không nhân đôi', () => {
     const r = kv.luuKyVong(P.mbManager, ele, { dong: [{ sid: A, dat: true }, { sid: B, dat: false, nguyenNhan: 'trung_tam', mon: ['writing', 'speaking'] }] });
     assert(r.luu === 2 && r.taoCase === 2, JSON.stringify(r));
     assert(caseKv(A).length === 0, 'A đạt mà có Case');
@@ -155,17 +155,17 @@ export async function runPrKvTests(t: YThucTestKit) {
     const lt = get('SELECT * FROM lo_trinh_tiep_theo WHERE student_id = ? AND class_id = ?', B, ele);
     assert(lt.ky_vong_dat === 0 && lt.ky_vong_nguyen_nhan === 'trung_tam' && lt.ky_vong_mon === '["writing","speaking"]', JSON.stringify(lt));
     const v = viecKv(P.mbManager).filter((i) => i.classId === ft);
-    assert(v.length === 1 && v[0].count === 1 && v[0].reason === 'Chờ MT0 1 em', JSON.stringify(v));
+    assert(v.length === 1 && v[0].count === 1 && v[0].reason === 'Chờ MT0 1 HV', JSON.stringify(v));
     const r2 = kv.luuKyVong(P.mbManager, ele, { dong: [{ sid: B, dat: false, nguyenNhan: 'trung_tam', mon: ['writing', 'speaking'] }] });
     assert(r2.taoCase === 0 && caseKv(B).length === 2, `lưu lại: ${JSON.stringify(r2)}`);
   });
 
-  check('KV6 · C có MT0 trượt → Học viên có phương án: KHÔNG Case (N17); hết em → dòng việc mất', () => {
+  check('KV6 · C có MT0 trượt → Học viên có phương án: KHÔNG Case (N17); hết HV → dòng việc mất', () => {
     diemMt0(C, { L: 4, R: 4, W: 4, S: 4.5 });
     kv.luuKyVong(P.mbManager, ele, { dong: [{ sid: C, dat: false, nguyenNhan: 'hoc_sinh', mon: ['listening', 'reading'], lyDo: 'Nghỉ 5 buổi cuối khoá' }] });
     assert(caseKv(C).length === 0, JSON.stringify(caseKv(C)));
     assert(get('SELECT ky_vong_ghi_chu FROM lo_trinh_tiep_theo WHERE student_id = ? AND class_id = ?', C, ele).ky_vong_ghi_chu === 'Nghỉ 5 buổi cuối khoá', 'lý do');
-    assert(!viecKv(P.mbManager).some((i) => i.classId === ft), 'hết em mà còn việc');
+    assert(!viecKv(P.mbManager).some((i) => i.classId === ft), 'hết HV mà còn việc');
   });
 
   check('KV7 · lệnh chưa thi hành: lưu chỉ ghi kết luận; thi hành → Case Trung tâm có PA, Học viên không Case (N17)', () => {
@@ -186,7 +186,7 @@ export async function runPrKvTests(t: YThucTestKit) {
     assert(cy.length === 0, JSON.stringify(cy));
   });
 
-  check('KV8 · lớp 40 em: Lưu một lần ≤ 200 câu SQL, mỗi em Trung tâm 2 Case có PA', () => {
+  check('KV8 · lớp 40 HV: Lưu một lần ≤ 200 câu SQL, mỗi HV Trung tâm 2 Case có PA', () => {
     const be = lopMoi('BE', false, 11), ft3 = lopMoi('FT', true, 1);
     ganGv(be, GV[0], 'writing'); ganGv(be, GV[1], 'speaking');
     const ds = Array.from({ length: 40 }, () => hocVien(be, 'BE'));
@@ -216,7 +216,7 @@ export async function runPrKvTests(t: YThucTestKit) {
     const ele4 = lopMoi('ELE', false, 11), ft5 = lopMoi('FT', true, 1);
     const [E, F, G] = [hocVien(ele4, 'ELE'), hocVien(ele4, 'ELE'), hocVien(ele4, 'ELE')];
     lenFt(ele4, [E, F, G], ft5, true);
-    assert(!get(`SELECT 1 FROM assessment_attempts WHERE student_id = ? AND kind = 'final'`, E), 'tiền đề: em chưa có bài Final');
+    assert(!get(`SELECT 1 FROM assessment_attempts WHERE student_id = ? AND kind = 'final'`, E), 'tiền đề: HV chưa có bài Final');
     diemMt0(E, { L: 4.5, R: 4.5, W: 3, S: 4.5 });   // 4.125 → 4.0 < 4.5 (4.25 → 4.5 = đạt, KY-VONG-MT0)
     diemMt0(F, { L: 5, R: 5, W: 5, S: 5 });
     const r = ck.ghiKetLuanFt(P.mbManager, E, { dat: false, nguyenNhan: 'hoc_sinh', ghiChu: 'Nghỉ nhiều buổi', mon: [] });
@@ -242,7 +242,7 @@ export async function runPrKvTests(t: YThucTestKit) {
     assert(kv().d === 0 && kv().g === 'Đánh lại', 'đánh lại được');
     assert(maLoi(() => ck.ghiKetLuanFt(P.coreTeacher, E, { dat: null }))?.status === 403, 'GVCN 403');
   });
-  check('KV11 · em đã chuyển FT → FT: chủ Case Kỳ vọng theo lớp FT em ĐANG học, không theo lenh.lop_dich_id', () => {
+  check('KV11 · HV đã chuyển FT → FT: chủ Case Kỳ vọng theo lớp FT HV ĐANG học, không theo lenh.lop_dich_id', () => {
     const ele5 = lopMoi('ELE', false, 11), ftA = lopMoi('FT', true, 1), ftB = lopMoi('FT', true, 1);
     ganGv(ele5, GV[0], 'writing'); ganGv(ftA, GV[2], 'writing2'); ganGv(ftB, GV[3], 'writing2');
     const H = hocVien(ele5, 'ELE');
@@ -255,7 +255,7 @@ export async function runPrKvTests(t: YThucTestKit) {
     assert(cs.length === 1 && cs[0].owner_user_id === GV[3], `chủ Case ${cs[0]?.owner_user_id}, cần GVBM lớp FT đang học ${GV[3]} (lớp cũ ${GV[2]})`);
   });
 
-  check('KV12 · em đang có Case mở cùng kỹ năng: Case kỳ vọng bị bỏ qua và luuKyVong trả boQua = số em', () => {
+  check('KV12 · HV đang có Case mở cùng kỹ năng: Case kỳ vọng bị bỏ qua và luuKyVong trả boQua = số HV', () => {
     const ele6 = lopMoi('ELE', false, 11), ft6 = lopMoi('FT', true, 1);
     ganGv(ft6, GV[2], 'writing2'); ganGv(ft6, GV[3], 'speaking');
     const [J, K] = [hocVien(ele6, 'ELE'), hocVien(ele6, 'ELE')];
@@ -268,7 +268,7 @@ export async function runPrKvTests(t: YThucTestKit) {
     const r = kv.luuKyVong(P.mbManager, ele6, { dong: [J, K].map((sid) => ({ sid, dat: false, nguyenNhan: 'trung_tam', mon: ['writing', 'speaking'] })) });
     assert(r.taoCase === 3 && r.boQua === 1, `taoCase/boQua: ${JSON.stringify(r)}`);
   });
-  check('KV13 · MT0 thiếu kỹ năng (em không thi W): Overall trên kỹ năng có band, kỹ năng thiếu không vào "trượt"; chỉ W1 = W chưa thi; < 3 kỹ năng → Chờ MT0; BE 4.0 / ELE 4.5', () => {
+  check('KV13 · MT0 thiếu kỹ năng (HV không thi W): Overall trên kỹ năng có band, kỹ năng thiếu không vào "trượt"; chỉ W1 = W chưa thi; < 3 kỹ năng → Chờ MT0; BE 4.0 / ELE 4.5', () => {
     const ele7 = lopMoi('ELE', false, 11), ft7 = lopMoi('FT', true, 1);
     const [M, N, Q, R, T] = [hocVien(ele7, 'ELE'), hocVien(ele7, 'ELE'), hocVien(ele7, 'ELE'), hocVien(ele7, 'ELE'), hocVien(ele7, 'ELE')];
     lenFt(ele7, [M, N, Q, R, T], ft7, true);

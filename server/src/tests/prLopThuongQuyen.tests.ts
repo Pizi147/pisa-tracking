@@ -113,7 +113,7 @@ export async function runPrLopThuongQuyenTests(t: YThucTestKit) {
   }));
 
   /* LG-9 (chủ SP 15/11 lời 32: "đã có chữ MT thì tức là Mock test, tính như luật MT bình thường"): MT0 — kể cả MT0 ở lớp THƯỜNG — "-" theo N38 như Mock: lần 1 dời, lần 2 huỷ (thay ngoại lệ PTA 14/11). */
-  check('LTQ-VANG · MT0 lớp thường "-" lần 1 dời tuần sau tuần thi (lưới MT0 tuần mới có em), xoá "-" về tuần gốc, lần 2 HUỶ; nút Vắng cùng luật', () => thu(() => {
+  check('LTQ-VANG · MT0 lớp thường "-" lần 1 dời tuần sau tuần thi (lưới MT0 tuần mới có HV), xoá "-" về tuần gốc, lần 2 HUỶ; nút Vắng cùng luật', () => thu(() => {
     const e = emMt0();
     const tuan = d.mondayOfDate(TODAY);
     const ky = (s: string) => one(`SELECT k.sit_status AS sit, k.huy_vang AS huy, k.absence_move_count AS lan, rp.week_start AS ws FROM attempt_skills k
@@ -193,7 +193,7 @@ export async function runPrLopThuongQuyenTests(t: YThucTestKit) {
   }));
 
   /* B' 6b (chủ SP 10/11 tối): Kế hoạch Test của GV S hiện lớp thường CÓ MT0 — chỉ xem, chỉ ô MT0 (Giữa / Cuối khoá vẫn chỉ GV lớp thấy, chủ SP 08/11). */
-  check('LTQ-5 · Kế hoạch Test GV S: lớp thường có MT0 vào danh sách, chỉ xem, chỉ em có MT0, không lộ Final; lớp không MT0 không vào; QL thấy đủ', () => thu(() => {
+  check('LTQ-5 · Kế hoạch Test GV S: lớp thường có MT0 vào danh sách, chỉ xem, chỉ HV có MT0, không lộ Final; lớp không MT0 không vào; QL thấy đủ', () => thu(() => {
     const coLop = () => kh.danhSachLop(gvS(), {}).lop.some((l: any) => l.id === LOP);
     const truoc = coLop();
     const e = emMt0();
@@ -207,7 +207,7 @@ export async function runPrLopThuongQuyenTests(t: YThucTestKit) {
     const l = kh.luoiThuong(gvS(), LOP, TODAY);
     assert(l.chiXem && l.chiMt0, `chỉ xem + chỉ MT0: ${l.chiXem} ${l.chiMt0}`);
     const h = l.hang.find((x: any) => x.studentId === e.sid);
-    assert(h?.mt0?.attemptId === e.mt0, 'ô MT0 của em');
+    assert(h?.mt0?.attemptId === e.mt0, 'ô MT0 của HV');
     assert(l.hang.every((x: any) => x.mt0) && Object.values(h.dot).every((d: any) => d.attemptId === null), `không lộ Final: ${JSON.stringify(h.dot)}`);
     const ql = kh.luoiThuong(P.mbManager, LOP, TODAY);
     assert(!ql.chiMt0 && Object.values(ql.hang.find((x: any) => x.studentId === e.sid).dot).some((d: any) => d.attemptId === e.fin), 'QL thấy Final');

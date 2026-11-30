@@ -83,7 +83,7 @@ export const EN_QUAN_TRI_V2 = {
   "T5": "Thu",
   "T6": "Fri",
   "T7": "Sat",
-  "TVV của em": "Student's consultant",
+  "TVV của HV": "Student's consultant",
   "Test & điểm": "Test & scores",
   "Thứ": "Day",
   "Tính từ": "Counted from",

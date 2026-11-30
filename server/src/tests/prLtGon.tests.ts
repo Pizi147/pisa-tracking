@@ -41,7 +41,7 @@ export async function runPrLtGonTests(t: YThucTestKit) {
     `SELECT DISTINCT p.week_start w FROM attempt_skills k JOIN report_periods p ON p.id = k.planned_period_id WHERE k.attempt_id = ? AND k.required = 1 AND k.sit_status != 'cancelled'`, aid).map((r) => r.w);
   const tuanLuot = (aid: number) => get(`SELECT p.week_start w FROM assessment_attempts a JOIN report_periods p ON p.id = a.planned_period_id WHERE a.id = ?`, aid).w;
 
-  check('LTG-a · đổi tuần Final: 2 em chưa điểm dời theo, em có điểm giữ nguyên; Progress tương tự; MT0 chưa thi đi theo Final', () => {
+  check('LTG-a · đổi tuần Final: 2 HV chưa điểm dời theo, HV có điểm giữ nguyên; Progress tương tự; MT0 chưa thi đi theo Final', () => {
     const cp0 = schedule.classProgress(LOP);
     const [a, b, c] = [emMoi(), emMoi(), emMoi()];
     /* MT0 chưa thi của em a, tuần Final cũ, chưa ai dời tay. */
@@ -56,10 +56,10 @@ export async function runPrLtGonTests(t: YThucTestKit) {
     const moi = schedule.classProgress(LOP).finalWeekStart;
     assert(moi === t.addDays(cp0.finalWeekStart, -7), `mốc mới ${moi}`);
     for (const e of [a, b]) {
-      assert(tuanCua(e.final).join() === moi && tuanLuot(e.final) === moi, `em chưa điểm phải dời: ${tuanCua(e.final)} / ${tuanLuot(e.final)}`);
+      assert(tuanCua(e.final).join() === moi && tuanLuot(e.final) === moi, `HV chưa điểm phải dời: ${tuanCua(e.final)} / ${tuanLuot(e.final)}`);
       assert(tuanCua(e.progress).join() === cp0.progressWeekStart, 'Progress không đổi khi chỉ đổi Final');
     }
-    assert(tuanCua(c.final).join() === cp0.finalWeekStart, 'em đã có điểm giữ nguyên');
+    assert(tuanCua(c.final).join() === cp0.finalWeekStart, 'HV đã có điểm giữ nguyên');
     assert(tuanCua(m0).join() === moi, `MT0 theo Final: ${tuanCua(m0)}`);
 
     schedule.setClassProgress(P.mbManager, LOP, { progressWeek: cp0.progressWeek - 1 });
@@ -120,7 +120,7 @@ export async function runPrLtGonTests(t: YThucTestKit) {
     assert(loi2.status === 400, 'kéo Final về sớm hơn Progress cũng bị chặn');
   });
 
-  check('LTG-f · em đã chuyển lớp (enrollment không còn active) → không bị dời', () => {
+  check('LTG-f · HV đã chuyển lớp (enrollment không còn active) → không bị dời', () => {
     const cp = datMoc();
     const e = emMoi();
     conn.prepare(`UPDATE enrollments SET status = 'transferred' WHERE student_id = ? AND class_id = ?`).run(e.sid, LOP);

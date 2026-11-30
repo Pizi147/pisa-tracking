@@ -111,7 +111,7 @@ export async function runPrMtTests(t: YThucTestKit) {
   check('PR-MT (2) · chạy thử: lotrinhNhaySo bắt lộ trình MT1 + MT3; luotHuyGiua bắt lượt huỷ ở giữa (K4-09 phần báo)', () => {
     const now = '2026-09-29';
     const sid = Number(t.conn.prepare(`INSERT INTO students (student_code, full_name, normalized_name, status, created_at)
-      VALUES ('PRMT-NHAY', 'Em Nhảy Số', 'em nhay so', 'active', ?)`).run(now).lastInsertRowid);
+      VALUES ('PRMT-NHAY', 'HV Nhảy Số', 'HV nhay so', 'active', ?)`).run(now).lastInsertRowid);
     const cid = Number(t.conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, started_at, status, created_at)
       VALUES (?, 1, 'LT1', ?, 'completed', ?)`).run(sid, now, now).lastInsertRowid);
     const them = (n: number, status: string) => t.conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, status, created_at)
@@ -146,7 +146,7 @@ export async function runPrMtTests(t: YThucTestKit) {
     return r.studentIds[0] as number;
   };
   const tuanNay = week.mondayOf(TODAY);
-  const sA = them('MB FT 101', 'PRMT Em Mới LT1', tuanNay);
+  const sA = them('MB FT 101', 'PRMT HV Mới LT1', tuanNay);
   check('PR-MT (3) · Thêm HV lớp FT LT1, tuần bắt đầu tuần này → MT1/2/3 tuần học 6/12/16, lượt thường, 4 kỹ năng cùng tuần (M1, T33)', () => {
     const ds = luotCua(sA);
     const muon = [6, 12, 16].map((w) => addDays(tuanNay, 7 * (w - 1)));
@@ -154,10 +154,10 @@ export async function runPrMtTests(t: YThucTestKit) {
     assert(ds.every((x, i) => x.tuan === muon[i] && x.lich_su === 0 && x.kn === 4 && x.plan_source === 'auto'), JSON.stringify(ds));
   });
   check('PR-MT (3) · Thêm HV lớp RF → đúng 2 lượt tuần học 4/8 (M1, Q27-4)', () => {
-    const ds = luotCua(them('MB FT RF 12', 'PRMT Em Mới RF', tuanNay));
+    const ds = luotCua(them('MB FT RF 12', 'PRMT HV Mới RF', tuanNay));
     assert(ds.map((x) => `${x.no}:${x.tuan}`).join() === `1:${addDays(tuanNay, 21)},2:${addDays(tuanNay, 49)}`, JSON.stringify(ds));
   });
-  const sH1 = them('MB FT 101', 'PRMT Em Cũ H1', addDays(tuanNay, -7 * 22));
+  const sH1 = them('MB FT 101', 'PRMT HV Cũ H1', addDays(tuanNay, -7 * 22));
   check('PR-MT (3) · H1: tuần bắt đầu 22 tuần trước → 3 lượt MT lịch sử; taoMtMacDinh chạy lại → [] (T34, M1)', () => {
     const ds = luotCua(sH1);
     assert(ds.length === 3 && ds.every((x) => x.lich_su === 1), JSON.stringify(ds));
@@ -166,7 +166,7 @@ export async function runPrMtTests(t: YThucTestKit) {
     assert(j.n === 1, `một dòng hành trình cho cả lộ trình, đang ${j.n}`);
   });
   check('PR-MT (3) · ngayTao truyền vào là mốc lịch sử (K4-02); daThiToiMt kéo tới MT5; ngoài 0–8 bị chặn', () => {
-    const sid = them('MB FT 101', 'PRMT Em Ngày Tạo', tuanNay);
+    const sid = them('MB FT 101', 'PRMT HV Ngày Tạo', tuanNay);
     const cy = conn.prepare(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`).get(sid) as any;
     conn.prepare('DELETE FROM attempt_schedule_history WHERE attempt_id IN (SELECT id FROM assessment_attempts WHERE cycle_id = ?)').run(cy.id);
     conn.prepare('DELETE FROM attempt_skills WHERE attempt_id IN (SELECT id FROM assessment_attempts WHERE cycle_id = ?)').run(cy.id);
@@ -193,7 +193,7 @@ export async function runPrMtTests(t: YThucTestKit) {
     assert(luotCua(sH1).map((x) => x.no).join() === '1,2,3', JSON.stringify(luotCua(sH1)));
   });
   const doiLt: any = await import('../fasttrack/doiLoTrinh.ts');
-  check('PR-MT (3) · Chuyển em LT1 → lớp RF: GIỮ lộ trình của em (LO-TRINH-THEO-HV, thay OV-13l đổi mã); đổi RF ở Sửa thông tin → Case giữ, mốc Sang lộ trình, không Case trùng (K5-60)', () => {
+  check('PR-MT (3) · Chuyển HV LT1 → lớp RF: GIỮ lộ trình của HV (LO-TRINH-THEO-HV, thay OV-13l đổi mã); đổi RF ở Sửa thông tin → Case giữ, mốc Sang lộ trình, không Case trùng (K5-60)', () => {
     /* OV-13l: chạy trong giao dịch cuộn lại — em demo không bị chuyển thật cho các phép kiểm sau. */
     conn.exec('BEGIN IMMEDIATE');
     try {
@@ -205,10 +205,10 @@ export async function runPrMtTests(t: YThucTestKit) {
         WHERE sc.status != 'done' AND sc.dedup_key IS NOT NULL
           AND (SELECT COUNT(*) FROM enrollments x WHERE x.student_id = sc.student_id AND x.status = 'active') = 1
           AND (SELECT COUNT(*) FROM learning_cycles x WHERE x.student_id = sc.student_id AND x.status = 'active') = 1 LIMIT 1`).get() as any;
-    assert(c, 'seed thiếu em FT LT1 có Case mở');
+    assert(c, 'seed thiếu HV FT LT1 có Case mở');
     luat.apDungMotDong(P.admin, { sid: c.student_id, toClassId: classId('MB FT RF 12'), ngay: TODAY, boiCanh: 'giua-khoa' });
     const giu = conn.prepare(`SELECT id, route FROM learning_cycles WHERE student_id = ? AND status = 'active'`).get(c.student_id) as any;
-    assert(giu.route === 'LT1' && giu.id === c.cycle_id, `chuyển lớp phải giữ lộ trình em: ${JSON.stringify(giu)}`);
+    assert(giu.route === 'LT1' && giu.id === c.cycle_id, `chuyển lớp phải giữ lộ trình HV: ${JSON.stringify(giu)}`);
     assert(!conn.prepare(`SELECT 1 FROM case_milestones WHERE case_id = ? AND kind = 'route_changed'`).get(c.id), 'chuyển lớp không còn mốc Sang lộ trình');
     doiLt.doiLoTrinh(P.admin, c.cycle_id, { route: 'RF' });
     const moi = conn.prepare(`SELECT id, route FROM learning_cycles WHERE student_id = ? AND status = 'active'`).get(c.student_id) as any;
@@ -263,7 +263,7 @@ export async function runPrMtTests(t: YThucTestKit) {
     const ph = (conn.prepare("SELECT kind FROM sos_coordination_actions WHERE attempt_id = ? AND status != 'removed' ORDER BY kind").all(rf2.a.id) as any[]).map((x) => x.kind);
     assert(JSON.stringify(ph) === JSON.stringify([...d.DEFAULT_SOS_COORDINATION[4][2]].sort()), JSON.stringify(ph));
   });
-  check('PR-MT (4) · bảng Case, Phân tích lớp, Tổng hợp Test cùng ra kỳ vọng 6.5 cho em RF (K5-49)', () => {
+  check('PR-MT (4) · bảng Case, Phân tích lớp, Tổng hợp Test cùng ra kỳ vọng 6.5 cho HV RF (K5-49)', () => {
     const row = casesSvc.skillSupportBoard(P.admin, rf1.sid).rows.find((x: any) => x.category === 'listening');
     assert(row?.expectation === 6.5 && row.gap === -0.5, JSON.stringify(row && { e: row.expectation, g: row.gap }));
     /* V5 C09 (SV-SO2): Phân tích lớp chỉ tính lượt đủ Overall — MT1 của em này chưa có W nên ngoài mẫu (không tính đạt / chưa đạt). */
@@ -296,26 +296,26 @@ export async function runPrMtTests(t: YThucTestKit) {
   });
   const truoc = chup();
   const r5 = intake.commitIntake(P.admin, { classId: MB101,
-    rows: [{ fullName: 'PRMT Em Cũ H1b', target: 6.5, startWeek: H1_BAT_DAU, email: emailThu(), dob: '2010-01-01' }] });
+    rows: [{ fullName: 'PRMT HV Cũ H1b', target: 6.5, startWeek: H1_BAT_DAU, email: emailThu(), dob: '2010-01-01' }] });
   const sH1b = r5.studentIds[0] as number;
   conn.prepare("UPDATE learning_cycles SET exam_month = '2027-03' WHERE student_id = ?").run(sH1b);   // Thêm HV không nhận tháng thi từ file
-  check('PR-MT (5) · H1: thêm em đã học 22 tuần (MT1–MT3 lịch sử chưa điểm) → Lịch Test, Nợ, Việc cần làm, badge, chỉ số, Theo giáo viên KHÔNG đổi (M3, K4-01)', () => {
+  check('PR-MT (5) · H1: thêm HV đã học 22 tuần (MT1–MT3 lịch sử chưa điểm) → Lịch Test, Nợ, Việc cần làm, badge, chỉ số, Theo giáo viên KHÔNG đổi (M3, K4-01)', () => {
     assert(luotCua(sH1b).length === 3 && luotCua(sH1b).every((x) => x.lich_su === 1), JSON.stringify(luotCua(sH1b)));
     const sau = chup();
     assert(sau === truoc, `trước ${truoc}\nsau   ${sau}`);
   });
-  check('PR-MT (5) · Mốc kế tiếp: em cũ H1 không bật "Thiếu mốc đánh giá"; em mới hôm nay → MT1 (không phải MT3) (K2-05, K2-31)', () => {
+  check('PR-MT (5) · Mốc kế tiếp: HV cũ H1 không bật "Thiếu mốc đánh giá"; HV mới hôm nay → MT1 (không phải MT3) (K2-05, K2-31)', () => {
     const hang = clsSvc.classRoster(P.mbManager, MB101);
     const h1 = hang.find((x: any) => x.id === sH1b);
     assert(h1 && !h1.missing.some((m: any) => m.key === 'next_milestone') && h1.next === null, JSON.stringify(h1?.missing));
-    const moi = them('MB FT 101', 'PRMT Em Sắp Tới', tuanNay);
+    const moi = them('MB FT 101', 'PRMT HV Sắp Tới', tuanNay);
     assert(standingSvc.standingFor([moi]).get(moi).nextAttemptNo === 1, 'standing: lượt sắp tới phải là MT1');
     const r = clsSvc.classRoster(P.mbManager, MB101).find((x: any) => x.id === moi);
     assert(r?.next?.attemptNo === 1 && !r.missing.some((m: any) => m.key === 'next_milestone'), JSON.stringify(r?.next));
   });
   /* L6 / 2.3 (chủ SP 13/11, thay K5-09): việc "Điền Target" bỏ khỏi GVCN; Target thiếu nằm trong việc TVV "Bổ sung hồ sơ thiếu" (em chưa có TVV → QL). */
-  check('PR-MT (5) → L6 · Em FT chưa có target → GVCN KHÔNG có việc "Điền target"; QL (em chưa có TVV) có "Bổ sung hồ sơ thiếu" gồm Target', () => {
-    const r = intake.commitIntake(P.admin, { classId: MB101, rows: [{ fullName: 'PRMT Em Thiếu Target', startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
+  check('PR-MT (5) → L6 · HV FT chưa có target → GVCN KHÔNG có việc "Điền target"; QL (HV chưa có TVV) có "Bổ sung hồ sơ thiếu" gồm Target', () => {
+    const r = intake.commitIntake(P.admin, { classId: MB101, rows: [{ fullName: 'PRMT HV Thiếu Target', startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
     const sid = r.studentIds[0];
     const cn = (mywork.myWork(P.coreTeacher).items ?? []) as any[];
     assert(!cn.some((x) => String(x.key).startsWith('target:')), `GVCN còn việc Điền target: ${JSON.stringify(cn.filter((x) => String(x.key).startsWith('target:')))}`);
@@ -323,7 +323,7 @@ export async function runPrMtTests(t: YThucTestKit) {
     assert(bs && /Target/.test(JSON.stringify(bs)), `QL: Bổ sung hồ sơ thiếu có Target: ${JSON.stringify(bs)}`);
   });
   check('PR-MT (5) · "Mới nhất" = số MT lớn nhất của lộ trình, không theo tuần (K5-54)', () => {
-    const sid = them('MB FT 101', 'PRMT Em Mới Nhất', tuanNay);
+    const sid = them('MB FT 101', 'PRMT HV Mới Nhất', tuanNay);
     const [m1, m2] = luotCua(sid);
     const tuan = (id: number, ws: string) => {
       const pid = week.ensurePeriod(ws).id;
@@ -386,13 +386,13 @@ export async function runPrMtTests(t: YThucTestKit) {
     const hs = profileSvc.studentProfile(P.mbManager, sH1b);
     assert(d.ketQuaTestGanNhat(hs.attempts, TODAY)?.attemptId === mt2H1.id, `đầu hồ sơ: ${JSON.stringify(d.ketQuaTestGanNhat(hs.attempts, TODAY))}`);
     assert(hs.nextCheckpoint === null, `mốc tiếp theo = ${JSON.stringify(hs.nextCheckpoint)}`);
-    assert(metrics.metricSet(P.admin, 'hv-sos-hien-tai', {}).ids.includes(sH1b), '"Đang SOS" phải đếm em có SOS từ MT lịch sử');
+    assert(metrics.metricSet(P.admin, 'hv-sos-hien-tai', {}).ids.includes(sH1b), '"Đang SOS" phải đếm HV có SOS từ MT lịch sử');
   });
-  check('PR-MT (6) · UA-19: em chỉ có SOS từ MT lịch sử — 0 việc ở Công việc (GVCN, QL), 0 chuông, 0 Case sau khi sửa lại điểm', () => {
+  check('PR-MT (6) · UA-19: HV chỉ có SOS từ MT lịch sử — 0 việc ở Công việc (GVCN, QL), 0 chuông, 0 Case sau khi sửa lại điểm', () => {
     attemptsSvc.saveScore(P.mbManager, mt2H1.id, 'listening', { rawScore: scoringSvc.LISTENING_BY_RAW.indexOf(4), lyDo: 'Nhập lại cho đúng' });
     for (const u of [P.coreTeacher, P.mbManager]) {
       const em = mywork.myWork(u).groups.flatMap((g: any) => g.items).filter((x: any) => x.studentId === sH1b);
-      assert(em.length === 0, `việc của em: ${JSON.stringify(em.map((x: any) => x.title))}`);
+      assert(em.length === 0, `việc của HV: ${JSON.stringify(em.map((x: any) => x.title))}`);
     }
     const chuong = (conn.prepare(`SELECT COUNT(*) n FROM notifications WHERE (entity_type = 'assessment_attempt' AND entity_id = ?)
       OR (entity_type = 'student' AND entity_id = ?)`).get(mt2H1.id, sH1b) as any).n;
@@ -442,7 +442,7 @@ export async function runPrMtTests(t: YThucTestKit) {
     conn.prepare('UPDATE assessment_scores SET entered_at = ? WHERE attempt_id = ?').run('2027-03-03T23:00:00.000Z', mt2H1.id);
     assert(cnCua('2026-10-05') === '2026-10-18', 'entered_at làm trôi mốc');
   });
-  const sH3 = them('MB FT 101', 'PRMT Em H3', addDays(tuanNay, -7 * (16 - 1) - 14));
+  const sH3 = them('MB FT 101', 'PRMT HV H3', addDays(tuanNay, -7 * (16 - 1) - 14));
   check('PR-MT (6) · H3: MT3 lịch sử cách 2 tuần có SOS → Case + PA quy chế + Phối hợp, ngày phát hiện = hôm nay (M4, Q7)', () => {
     const mt3 = luotCua(sH3)[2];
     assert(mt3.no === 3 && mt3.lich_su === 1, JSON.stringify(mt3));
@@ -458,11 +458,11 @@ export async function runPrMtTests(t: YThucTestKit) {
   const QL = P.mbManager;
   const t4 = (id: number) => ({ listening: id, reading: id, writing: id, speaking: id });
   const tuanXa = (n: number) => week.ensurePeriod(addDays(tuanNay, 7 * n)).id;
-  const s7 = them('MB FT 101', 'PRMT Em Đánh Số', tuanNay);
+  const s7 = them('MB FT 101', 'PRMT HV Đánh Số', tuanNay);
   const [m1, m2, m3] = luotCua(s7);
   // PR-MTGON (luật 4) thay M-12: Quản lý huỷ MT{n} mọi lượt (MTG-3a); ở đây giữ phần "huỷ rồi tạo lại cùng id".
   check('PR-MT (7) · MT3 huỷ rồi tạo lại → CÙNG id, số MT3 (Q-B)', () => {
-    const kq = attemptsSvc.huyLuot(QL, m3.id, { lyDo: 'Em xin hoãn MT3' });
+    const kq = attemptsSvc.huyLuot(QL, m3.id, { lyDo: 'HV xin hoãn MT3' });
     assert(kq.cach === 'ca-luot', JSON.stringify(kq));
     const lai = attemptsSvc.createAttempt(QL, { studentId: s7, periodId: tuanXa(20) });
     assert(lai.id === m3.id && lai.attempt_no === 3 && lai.status === 'planned', JSON.stringify(lai));
@@ -482,7 +482,7 @@ export async function runPrMtTests(t: YThucTestKit) {
   });
   // PR-MTGON (luật 4) thay Q12: không còn "Huỷ phần còn lại" — Huỷ MT2 (ở giữa, có điểm) bỏ lịch và điểm, Case sinh riêng từ MT2 đóng.
   check('PR-MT (7) · Huỷ MT2 có L R (ở giữa) → MT2 huỷ, điểm xoá, Case chỉ sinh từ MT2 đóng (PR-MTGON)', () => {
-    const sid = them('MB FT 101', 'PRMT Em Huỷ Phần', tuanNay);
+    const sid = them('MB FT 101', 'PRMT HV Huỷ Phần', tuanNay);
     const mt2 = luotCua(sid)[1];
     /* PR-MTa T19 thay "nhập điểm bất kỳ lúc nào": MT2 ở tuần tới — nhập với `today` là Chủ nhật tuần thi. */
     const ngayThi = (conn.prepare(`SELECT MAX(rp.week_end) w FROM attempt_skills k JOIN report_periods rp ON rp.id = k.planned_period_id
@@ -494,7 +494,7 @@ export async function runPrMtTests(t: YThucTestKit) {
     conn.prepare(`INSERT INTO case_milestones (case_id, kind, attempt_id, attempt_no, occurred_on, created_at) VALUES (?, 'opened', ?, 2, ?, ?)`)
       .run(cid, mt2.id, TODAY, TODAY);
     assert(attemptsSvc.heQuaHuyLuot(mt2.id).cachDuoc === 'ca-luot', 'MT2 ở giữa, có điểm');   // OV-15c: web không còn nút Huỷ MT — hệ quả đọc thẳng
-    const kq = attemptsSvc.huyLuot(QL, mt2.id, { lyDo: 'Em nghỉ đợt này' });
+    const kq = attemptsSvc.huyLuot(QL, mt2.id, { lyDo: 'HV nghỉ đợt này' });
     assert(kq.cach === 'ca-luot', JSON.stringify(kq));
     const sau = conn.prepare('SELECT attempt_no, status FROM assessment_attempts WHERE id = ?').get(mt2.id) as any;
     assert(sau.attempt_no === 2 && sau.status === 'cancelled', JSON.stringify(sau));
@@ -503,7 +503,7 @@ export async function runPrMtTests(t: YThucTestKit) {
     assert((conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(cid) as any).status === 'done', 'Case sinh riêng từ MT2 chưa đóng');
   });
   check('PR-MT (7) · Huỷ cả lượt: Phối hợp mở + Case chỉ sinh từ lượt đó → đóng "Lượt đã huỷ"; hộp nói trước đúng số (T67, K4-10)', () => {
-    const sid = them('MB FT 101', 'PRMT Em Huỷ Cả Lượt', tuanNay);
+    const sid = them('MB FT 101', 'PRMT HV Huỷ Cả Lượt', tuanNay);
     const mt3 = luotCua(sid)[2];
     conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'talk_student', 1, 'pending', ?)`)
       .run(mt3.id, sid, TODAY);
@@ -513,7 +513,7 @@ export async function runPrMtTests(t: YThucTestKit) {
       .run(cid, mt3.id, TODAY, TODAY);
     const hq = attemptsSvc.heQuaHuyLuot(mt3.id);   // OV-15c: web không còn nút Huỷ MT — hệ quả đọc thẳng
     assert(hq.cachDuoc === 'ca-luot' && hq.case === 1 && hq.phoiHop === 1, JSON.stringify(hq));
-    attemptsSvc.huyLuot(QL, mt3.id, { lyDo: 'Em chuyển sang học lịch khác' });
+    attemptsSvc.huyLuot(QL, mt3.id, { lyDo: 'HV chuyển sang học lịch khác' });
     const ph = conn.prepare('SELECT status, remove_reason_code FROM sos_coordination_actions WHERE attempt_id = ?').get(mt3.id) as any;
     assert(ph.status === 'removed' && ph.remove_reason_code === 'system_luot_huy', JSON.stringify(ph));
     const c = conn.prepare('SELECT status, system_close_reason FROM sos_cases WHERE id = ?').get(cid) as any;
@@ -521,7 +521,7 @@ export async function runPrMtTests(t: YThucTestKit) {
   });
   /* SUA-RA-1311 (PTA mục 1): huỷ lượt đóng việc TVV Báo PH sau Meeting CX (`system_luot_huy`) — Khôi phục lượt phải mở lại đúng việc đó; việc người bỏ giữ. */
   check('PR-MT (7) · SUA-RA-1311 · Huỷ lượt → việc TVV Báo PH của Phối hợp đã xong đóng; Khôi phục → mở lại; việc người dùng đã bỏ giữ nguyên', () => {
-    const sid = them('MB FT 101', 'PRMT Em Khôi Phục Báo PH', tuanNay);
+    const sid = them('MB FT 101', 'PRMT HV Khôi Phục Báo PH', tuanNay);
     const mt3 = luotCua(sid)[2];
     const ph = (kind: string) => Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, ?, 1, 'done', ?)`)
       .run(mt3.id, sid, kind, TODAY).lastInsertRowid);
@@ -542,7 +542,7 @@ export async function runPrMtTests(t: YThucTestKit) {
   const absence: any = await import('../fasttrack/absence.ts');
   const skillSch: any = await import('../fasttrack/skillSchedule.ts');
   const demoCfg: any = await import('../demoConfig.ts');
-  const s8 = them('MB FT 101', 'PRMT Em Vắng', tuanNay);
+  const s8 = them('MB FT 101', 'PRMT HV Vắng', tuanNay);
   const a8 = luotCua(s8)[0];
   {
     const w = week.ensurePeriod('2026-09-07').id;   // tuần thi đã qua (07–13/09)
@@ -563,7 +563,7 @@ export async function runPrMtTests(t: YThucTestKit) {
     }
     /* CV-SUA-1011: GV W1 gõ "-" là đủ buổi (W2 cùng dấu) — GV W2 được báo; GV W1 vừa gõ đã thấy ngay ở ô — không chuông; W2 "-" sau đó vô hại. */
     const tb = conn.prepare(`SELECT body FROM notifications WHERE user_id = ? AND entity_id = ? AND body LIKE 'Đã tự dời Writing%'`).get(P.w2Teacher.userId, a8.id) as any;
-    assert(tb?.body === 'Đã tự dời Writing của PRMT Em Vắng · MT1 sang W3 SEP (vắng lần 1).', JSON.stringify(tb));
+    assert(tb?.body === 'Đã tự dời Writing của PRMT HV Vắng · MT1 sang W3 SEP (vắng lần 1).', JSON.stringify(tb));
     if (P.w1Teacher.userId !== P.w2Teacher.userId) {
       assert(!conn.prepare(`SELECT 1 FROM notifications WHERE user_id = ? AND entity_id = ? AND body LIKE 'Đã tự dời Writing%'`).get(P.w1Teacher.userId, a8.id),
         'người vừa gõ "-" không cần chuông');
@@ -616,13 +616,13 @@ export async function runPrMtTests(t: YThucTestKit) {
   });
   /* N38 L5 thay K4-12 "QL đổi tuần bài vắng = +1": chọn tuần = xếp lại từ đầu — bộ đếm 0; vắng lần sau là lần 1 (dời), không huỷ. */
   check('PR-MT (8) · QL chọn tuần cho kỹ năng đang vắng = xếp lại từ đầu (bộ đếm 0, N38 L5); vắng sau đó là lần 1 → dời tuần sau tuần thi', () => {
-    skillSch.setSitStatus(P.mbManager, a8.id, 'speaking', 'absent', 'Em vắng buổi Speaking');
+    skillSch.setSitStatus(P.mbManager, a8.id, 'speaking', 'absent', 'HV vắng buổi Speaking');
     skillSch.setSkillWeek(P.mbManager, a8.id, 'speaking', week.ensurePeriod('2026-10-05').id, { force: true });
     const l = lich('speaking');
     assert(l.sit_status === 'scheduled' && l.lan === 0 && l.tuan === '2026-10-05', JSON.stringify(l));
     const h = conn.prepare(`SELECT reason FROM attempt_schedule_history WHERE attempt_id = ? AND action = 'skill_week_set' AND field = 'speaking' ORDER BY id DESC`).get(a8.id) as any;
     assert(h?.reason === 'Xếp lại từ đầu', JSON.stringify(h));
-    const kq = absence.baoVang(P.coreTeacher, a8.id, 'speaking', 'Em lại vắng', '2026-10-07');
+    const kq = absence.baoVang(P.coreTeacher, a8.id, 'speaking', 'HV lại vắng', '2026-10-07');
     const l2 = lich('speaking');
     assert(kq.daDoi && !kq.huyVang && l2.sit_status === 'scheduled' && l2.lan === 1 && l2.tuan === '2026-10-12', JSON.stringify({ kq, l2 }));
   });
@@ -634,7 +634,7 @@ export async function runPrMtTests(t: YThucTestKit) {
     const n = lt.nhacLichSu.find((x: any) => x.classId === MB101);
     assert(n && n.soEm >= 1 && n.href.startsWith(`/test/diem-lop?lop=${MB101}&luot=mt:`), JSON.stringify(lt.nhacLichSu));   // OV-11e (TE-8)
     const viec = mywork.myWork(GVCN).groups.find((g: any) => g.key === 'missing_data')?.items.find((x: any) => x.key === `lich-su:${MB101}`);
-    assert(viec && viec.due === null && viec.urgency === 'normal' && viec.count === n.soEm && viec.reason === `Nhập MT cũ · ${n.luot.map((x: any) => `MT${x.so} · ${x.soEm} em`).join(' · ')} · không tính hạn`,
+    assert(viec && viec.due === null && viec.urgency === 'normal' && viec.count === n.soEm && viec.reason === `Nhập MT cũ · ${n.luot.map((x: any) => `MT${x.so} · ${x.soEm} HV`).join(' · ')} · không tính hạn`,
       JSON.stringify(viec));
     assert(!cham.lichTest(P.sTeacher, week.ensurePeriod(tuanNay).id, null, TODAY, { phamVi: 'tat-ca' }).nhacLichSu.length, 'GVBM không phải GVCN mà thấy dòng nhắc');
   });
@@ -658,7 +658,7 @@ export async function runPrMtTests(t: YThucTestKit) {
   const soThieuDiem = () => (signalsSvc.signalsFor(P.admin) as any[]).filter((x) => x.kind === 'missing_scores').reduce((n, x) => n + x.count, 0);
   check('PR-MT (10) · Rà #119 mục 3: "bài Test còn thiếu điểm" và bộ lọc need=missing_scores bỏ MT lịch sử (T34)', () => {
     const truoc = soThieuDiem();
-    const sid = them('MB FT 101', 'PRMT Em Rà Thiếu Điểm', addDays(tuanNay, -7 * 22));
+    const sid = them('MB FT 101', 'PRMT HV Rà Thiếu Điểm', addDays(tuanNay, -7 * 22));
     const mt1 = luotCua(sid)[0];
     assert(mt1.lich_su === 1, 'tiền đề: MT1 lịch sử');
     attemptsSvc.saveScore(P.admin, mt1.id, 'listening', { rawScore: scoringSvc.LISTENING_BY_RAW.indexOf(6) });
@@ -666,7 +666,7 @@ export async function runPrMtTests(t: YThucTestKit) {
     assert(!attemptsSvc.listAttempts(P.admin, { need: 'missing_scores' }).rows.some((r: any) => r.id === mt1.id), 'bộ lọc thiếu điểm có MT lịch sử');
   });
   check('PR-MT (10) · Rà #119 mục 5: xếp MT mới vào tuần đã kết thúc → MT lịch sử ngay lúc tạo; tuần tới → lượt thường', () => {
-    const sid = them('MB FT 101', 'PRMT Em Rà Tuần Cũ', tuanNay);
+    const sid = them('MB FT 101', 'PRMT HV Rà Tuần Cũ', tuanNay);
     boLichTuTao(conn, luotCua(sid)[0].cycle_id);
     const cu = attemptsSvc.createAttempt(QL, { studentId: sid, periodId: week.ensurePeriod(addDays(tuanNay, -14)).id });
     assert(cu.attempt_no === 1 && cu.lich_su === 1, JSON.stringify({ no: cu.attempt_no, ls: cu.lich_su }));
@@ -679,7 +679,7 @@ export async function runPrMtTests(t: YThucTestKit) {
   });
   // PR-MTGON (luật 4) thay Rà #119 mục 7: đã thi chưa chấm vẫn "Huỷ MT3" được.
   check('PR-MT (10) · MT cuối có kỹ năng đã thi chưa chấm → vẫn huỷ cả lượt (PR-MTGON)', () => {
-    const sid = them('MB FT 101', 'PRMT Em Rà Đã Thi', tuanNay);
+    const sid = them('MB FT 101', 'PRMT HV Rà Đã Thi', tuanNay);
     const m3 = luotCua(sid)[2];
     conn.prepare(`UPDATE attempt_skills SET sit_status = 'sat' WHERE attempt_id = ? AND skill = 'listening'`).run(m3.id);
     assert(attemptsSvc.heQuaHuyLuot(m3.id).cachDuoc === 'ca-luot', 'hộp huỷ');   // OV-15c
@@ -687,7 +687,7 @@ export async function runPrMtTests(t: YThucTestKit) {
     assert((conn.prepare('SELECT status FROM assessment_attempts WHERE id = ?').get(m3.id) as any).status === 'cancelled', 'chưa huỷ');
   });
   check('PR-MT (10) · Rà #119 mục 2, 8: huỷ cả lượt rút đề nghị dời; lượt huỷ không lên Việc cần làm / không duyệt được; xếp lại cùng id không bị quét hết hạn huỷ phần thi; created_at = lúc xếp lại', () => {
-    const sid = them('MB FT 101', 'PRMT Em Rà Huỷ Đề Nghị', tuanNay);
+    const sid = them('MB FT 101', 'PRMT HV Rà Huỷ Đề Nghị', tuanNay);
     const m3 = luotCua(sid)[2];
     const tuan = (conn.prepare('SELECT planned_period_id AS p FROM assessment_attempts WHERE id = ?').get(m3.id) as any).p;
     const deNghi = (lan: number) => Number(conn.prepare(
@@ -695,7 +695,7 @@ export async function runPrMtTests(t: YThucTestKit) {
        VALUES (?, 'speaking', ?, ?, ?, ?, ?, 'pending', ?)`).run(m3.id, lan, tuan, tuan, TODAY, TODAY, TODAY).lastInsertRowid);
     const r1 = deNghi(2);
     conn.prepare(`UPDATE assessment_attempts SET created_at = '2026-01-01T00:00:00.000Z' WHERE id = ?`).run(m3.id);
-    attemptsSvc.huyLuot(QL, m3.id, { lyDo: 'Em xin hoãn MT3' });
+    attemptsSvc.huyLuot(QL, m3.id, { lyDo: 'HV xin hoãn MT3' });
     const tt = (id: number) => (conn.prepare('SELECT status FROM skill_move_requests WHERE id = ?').get(id) as any).status;
     assert(tt(r1) === 'withdrawn', `đề nghị sau huỷ cả lượt: ${tt(r1)}`);
     const r2 = deNghi(3);   // dữ liệu cũ: đề nghị còn treo trên lượt đã huỷ
@@ -711,7 +711,7 @@ export async function runPrMtTests(t: YThucTestKit) {
     assert(sp.sit_status === 'scheduled', `Speaking của MT3 xếp lại bị huỷ: ${sp.sit_status}`);
   });
   check('PR-MT (10) · Rà #119 mục 4: hai tiến trình chốt "-" cùng lúc (danh sách đọc trước) → chỉ chốt MỘT lần, không đề nghị "lần 2" giả', () => {
-    const sid = them('MB FT 101', 'PRMT Em Rà Chạy Đua', tuanNay);
+    const sid = them('MB FT 101', 'PRMT HV Rà Chạy Đua', tuanNay);
     const a = luotCua(sid)[0];
     const w = week.ensurePeriod('2026-09-07').id;
     conn.prepare('UPDATE assessment_attempts SET planned_period_id = ? WHERE id = ?').run(w, a.id);

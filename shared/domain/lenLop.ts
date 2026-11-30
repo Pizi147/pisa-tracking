@@ -227,15 +227,15 @@ export function tomTatChuyenTiep(dongs: readonly DongTomTat[]): {
   }
 
   const cau: string[] = [];
-  for (const x of cauLen) cau.push(`${x.n} em lên ${x.ma}`);
-  for (const x of cauHocLai) cau.push(`${x.n} em học lại ${x.ma}`);
+  for (const x of cauLen) cau.push(`${x.n} HV lên ${x.ma}`);
+  for (const x of cauHocLai) cau.push(`${x.n} HV học lại ${x.ma}`);
   for (const x of cauFt) {
     const chiTiet = x.n === 1 && x.mucTieu !== null ? ` (mở lộ trình FT, Target ${x.mucTieu})` : ' (mở lộ trình FT)';
-    cau.push(`${x.n} em sang ${x.ma}${chiTiet}`);
+    cau.push(`${x.n} HV sang ${x.ma}${chiTiet}`);
   }
-  if (khongChuyen.bao_luu) cau.push(`${khongChuyen.bao_luu} em tạm dừng học (bảo lưu)`);
-  if (khongChuyen.dung_hoc) cau.push(`${khongChuyen.dung_hoc} em dừng học hẳn`);
-  if (khongChuyen.chua_quyet) cau.push(`${khongChuyen.chua_quyet} em chưa quyết`);
+  if (khongChuyen.bao_luu) cau.push(`${khongChuyen.bao_luu} HV tạm dừng học (bảo lưu)`);
+  if (khongChuyen.dung_hoc) cau.push(`${khongChuyen.dung_hoc} HV dừng học hẳn`);
+  if (khongChuyen.chua_quyet) cau.push(`${khongChuyen.chua_quyet} HV chưa quyết`);
 
   return {
     theoLop: [...theoLopMap.entries()].map(([ma, n]) => ({ ma, n })),

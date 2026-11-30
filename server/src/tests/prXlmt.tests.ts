@@ -143,7 +143,7 @@ export async function runPrXlmtMayChu(t: YThucTestKit) {
   const diem = (attemptId: number, skill: string, band = 6) => conn.prepare(
     `INSERT INTO assessment_scores (attempt_id, skill, band, raw_score) VALUES (?,?,?,?)`).run(attemptId, skill, band, 30);
 
-  const sX = them('MB FT 101', 'XLMT Em Hai');
+  const sX = them('MB FT 101', 'XLMT HV Hai');
   const [m1, m2, m3] = luotCua(sX);
   datTuan(m1.id, tuan(0).id);
 
@@ -179,13 +179,13 @@ export async function runPrXlmtMayChu(t: YThucTestKit) {
 
   // N38 L2 (thay PR-MTa T3 "Xin dời"): vắng lần 2 → kỹ năng huỷ (vắng 2 lần) — không đề nghị, không thẻ Lịch thi.
   check('PR-XLMT (2) · Báo vắng (GVCN): lần 1 máy tự dời tuần sau tuần thi; lần 2 huỷ — không đề nghị, không thẻ (N38 L2)', () => {
-    const r1 = absence.baoVang(P.coreTeacher, m1.id, 'speaking', 'Em ốm cả tuần', TODAY);
+    const r1 = absence.baoVang(P.coreTeacher, m1.id, 'speaking', 'HV ốm cả tuần', TODAY);
     assert(r1.daDoi && !r1.huyVang && r1.tuanMoi === t.addDays(tuanNay, 7), JSON.stringify(r1));
     const l = lich(m1.id, 'speaking');
     assert(l.sit_status === 'scheduled' && l.lan === 1, JSON.stringify(l));
     const h = conn.prepare(`SELECT reason FROM attempt_schedule_history WHERE attempt_id = ? AND action = 'skill_no_show_settled' AND field = 'speaking'`).get(m1.id) as any;
-    assert(/Báo vắng: Em ốm cả tuần/.test(h?.reason ?? ''), JSON.stringify(h));
-    const r2 = absence.baoVang(P.coreTeacher, m1.id, 'speaking', 'Em vẫn còn ốm', t.addDays(tuanNay, 8));
+    assert(/Báo vắng: HV ốm cả tuần/.test(h?.reason ?? ''), JSON.stringify(h));
+    const r2 = absence.baoVang(P.coreTeacher, m1.id, 'speaking', 'HV vẫn còn ốm', t.addDays(tuanNay, 8));
     assert(!r2.daDoi && r2.huyVang && lich(m1.id, 'speaking').sit_status === 'cancelled', JSON.stringify(r2));
     const yc = conn.prepare(`SELECT 1 FROM skill_move_requests r WHERE r.attempt_id = ? AND r.skill = 'speaking'`).get(m1.id)
       ?? conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'lich_thi' AND hoc_vien_id = (SELECT student_id FROM assessment_attempts WHERE id = ?)`).get(m1.id);
@@ -196,18 +196,18 @@ export async function runPrXlmtMayChu(t: YThucTestKit) {
   /* LUAT-34: MT cũ không còn bị chặn — Báo vắng ở MT cũ = Đã huỷ ngay (mtTrangThai T06). */
   check('PR-XLMT (2) · Báo vắng: GV ngoài kỹ năng bị chặn; tuần tương lai = báo trước; đã có điểm = cất + vắng, không hỏi (NHAP-DIEM-a/b)', () => {
     /* NHAP-DIEM-a: GV nhập được ô báo vắng được; GV không dạy kỹ năng đó vẫn bị chặn. */
-    assertThrows(() => absence.baoVang(P.sTeacher, m1.id, 'writing', 'Em ốm cả tuần', TODAY), /người nhập được ô/, 'GV ngoài kỹ năng');
+    assertThrows(() => absence.baoVang(P.sTeacher, m1.id, 'writing', 'HV ốm cả tuần', TODAY), /người nhập được ô/, 'GV ngoài kỹ năng');
     /* NHAP-DIEM-a (PTA 14/11): tuần tương lai = báo trước — ghi đúng tuần Test, dời tuần sau nó (thử rồi cuộn lại). */
     conn.exec('SAVEPOINT xlmt2');
     try {
-      const r = absence.baoVang(P.coreTeacher, m2.id, 'writing', 'Em ốm cả tuần', TODAY);
+      const r = absence.baoVang(P.coreTeacher, m2.id, 'writing', 'HV ốm cả tuần', TODAY);
       assert(r.daDoi, `báo trước: ${JSON.stringify(r)}`);
     } finally { conn.exec('ROLLBACK TO xlmt2'); conn.exec('RELEASE xlmt2'); }
     diem(m1.id, 'reading');
     /* NHAP-DIEM-b (PTA 14/11, thay "hỏi 409"): kỹ năng đã có điểm → cất điểm rồi báo vắng, không hỏi; `daCat` để web Hoàn tác = Khôi phục. */
     conn.exec('SAVEPOINT xlmt3');
     try {
-      const r = absence.baoVang(P.coreTeacher, m1.id, 'reading', 'Em ốm cả tuần', TODAY);
+      const r = absence.baoVang(P.coreTeacher, m1.id, 'reading', 'HV ốm cả tuần', TODAY);
       assert(r.daCat && (conn.prepare(`SELECT raw_score FROM assessment_scores WHERE attempt_id = ? AND skill = 'reading'`).get(m1.id) as any)?.raw_score == null, `có điểm: ${JSON.stringify(r)}`);
     } finally { conn.exec('ROLLBACK TO xlmt3'); conn.exec('RELEASE xlmt3'); }
   });
@@ -225,19 +225,19 @@ export async function runPrXlmtMayChu(t: YThucTestKit) {
       .run(cy, sid, LOP, tuan(0).id, NOW).lastInsertRowid);
     skillSch.ensureSkillRows(aid);
 
-    const r = regular.reportRegularNoShow(P.normalCoreTeacher, aid, 'listening', true, TODAY, 'Em nghỉ có phép');
+    const r = regular.reportRegularNoShow(P.normalCoreTeacher, aid, 'listening', true, TODAY, 'HV nghỉ có phép');
     assert(r.moved && lich(aid, 'listening').tuan === t.addDays(tuanNay, 7), JSON.stringify(r));
     const h = conn.prepare(`SELECT reason FROM attempt_schedule_history WHERE attempt_id = ? AND field = 'listening' ORDER BY id DESC`).get(aid) as any;
-    assert(h?.reason === 'Báo vắng: Em nghỉ có phép', JSON.stringify(h));
+    assert(h?.reason === 'Báo vắng: HV nghỉ có phép', JSON.stringify(h));
   });
 
   check('PR-XLMT (2) · Thi lại (Quản lý): L đã có điểm → ô trống, lịch sử điểm còn giá trị cũ, chờ thi, tuần mới; GVCN → 403 (T37, Q13)', () => {
-    const sT = them('MB FT 101', 'XLMT Em Thi Lại');
+    const sT = them('MB FT 101', 'XLMT HV Thi Lại');
     const a = luotCua(sT)[0];
     datTuan(a.id, tuan(0).id);
     attemptsSvc.saveScore(P.lrTeacher, a.id, 'listening', { rawScore: 30 }, TODAY);
     assert(attemptsSvc.scoresOf(a.id).find((s: any) => s.skill === 'listening')?.band != null, 'chưa có điểm L');
-    assertThrows(() => keHoach.thiLai(P.coreTeacher, { attemptId: a.id, skills: ['listening'], periodId: tuan(2).id, lyDo: 'Em làm lại bài' }), /Head/, 'GVCN');
+    assertThrows(() => keHoach.thiLai(P.coreTeacher, { attemptId: a.id, skills: ['listening'], periodId: tuan(2).id, lyDo: 'HV làm lại bài' }), /Head/, 'GVCN');
 
     keHoach.thiLai(P.mbManager, { attemptId: a.id, skills: ['listening'], periodId: tuan(2).id, lyDo: 'Đề lỗi, thi lại', force: true });
     const s = attemptsSvc.scoresOf(a.id).find((x: any) => x.skill === 'listening');
@@ -257,11 +257,11 @@ export async function runPrXlmtMayChu(t: YThucTestKit) {
   const diemDu = (attemptId: number, ks = ['listening', 'reading', 'writing1', 'writing2', 'speaking']) => { for (const k of ks) diem(attemptId, k, 6.5); };
   const bonTuan = (n: number) => ({ listening: tuan(n).id, reading: tuan(n).id, writing: tuan(n).id, speaking: tuan(n).id });
 
-  check('PR-XLMT (3) · Lưới FT: cột tới MT lớn nhất có lượt (UI-CHAM-TEST, C20: MT kế tiếp không mở cột trống; không cứng 8); em có MT8 → 8 cột, không hơn (T37)', () => {
+  check('PR-XLMT (3) · Lưới FT: cột tới MT lớn nhất có lượt (UI-CHAM-TEST, C20: MT kế tiếp không mở cột trống; không cứng 8); HV có MT8 → 8 cột, không hơn (T37)', () => {
     const l0 = keHoach.luoiFT(QL, LOP1, TODAY);
     const maxNo = Math.max(3, ...l0.hang.flatMap((h: any) => Object.entries(h.dot).filter(([, v]: any) => v.attemptId).map(([k]) => Number(k))));
     assert(l0.cot.length === Math.min(8, maxNo) && l0.cot.length < 8, `cột ${l0.cot.length}, mong ${maxNo}`);
-    const s8 = them('MB FT 101', 'XLMT Em Tám MT');
+    const s8 = them('MB FT 101', 'XLMT HV Tám MT');
     const cy = (conn.prepare(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`).get(s8) as any).id;
     for (let n = 4; n <= 8; n++) {
       conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, planned_period_id, status, created_at)
@@ -271,8 +271,8 @@ export async function runPrXlmtMayChu(t: YThucTestKit) {
     assert(l8.cot.length === 8 && l8.cot[7] === 8, JSON.stringify(l8.cot));
   });
 
-  check('PR-XLMT (3) · Em chuyển MB FT 101 → MB FT 102 cùng lộ trình vẫn thấy MT1, "+ xếp" đúng số (Q12)', () => {
-    const s = them('MB FT 101', 'XLMT Em Chuyển Lớp');
+  check('PR-XLMT (3) · HV chuyển MB FT 101 → MB FT 102 cùng lộ trình vẫn thấy MT1, "+ xếp" đúng số (Q12)', () => {
+    const s = them('MB FT 101', 'XLMT HV Chuyển Lớp');
     const mt1 = luotCua(s)[0].id;
     conn.prepare(`UPDATE enrollments SET class_id = ? WHERE student_id = ? AND class_id = ? AND status = 'active'`).run(LOP2, s, LOP1);
     const h = hangCua(LOP2, s);
@@ -282,36 +282,36 @@ export async function runPrXlmtMayChu(t: YThucTestKit) {
   check('PR-XLMT (3) · Chip vắng · chờ Quản lý duyệt · đã huỷ · trễ đúng ô; "cần xếp lại" đếm vắng/huỷ, không đếm chờ duyệt (K4-11, Q7)', () => {
     const dem = () => keHoach.danhSachLop(QL, {}).lop.find((l: any) => l.id === LOP2).canXepLai as number;
     const n0 = dem();
-    const sA = them('MB FT 102', 'XLMT Em Chờ Duyệt');
+    const sA = them('MB FT 102', 'XLMT HV Chờ Duyệt');
     const a = luotCua(sA)[0].id;
     datTuan(a, tuan(0).id);
-    absence.baoVang(P.mbManager, a, 'speaking', 'Em ốm cả tuần', TODAY);
+    absence.baoVang(P.mbManager, a, 'speaking', 'HV ốm cả tuần', TODAY);
     /* N38 L2: vắng lần 2 huỷ kỹ năng = đã xong (thiếu), không "cần xếp lại". Đề nghị chờ duyệt chỉ còn là thẻ CŨ (trước N38) — dựng thẳng. */
-    absence.baoVang(P.mbManager, a, 'speaking', 'Em vẫn còn ốm', t.addDays(tuanNay, 8));
+    absence.baoVang(P.mbManager, a, 'speaking', 'HV vẫn còn ốm', t.addDays(tuanNay, 8));
     assert(dem() === n0, `huỷ vắng 2 lần không phải "cần xếp lại": ${dem()} ≠ ${n0}`);
     conn.prepare(`INSERT INTO skill_move_requests (attempt_id, skill, move_no, from_period_id, to_period_id, reason, requested_on, decide_by, status, created_at)
       VALUES (?, 'speaking', 2, ?, ?, 'Xin dời (thẻ cũ)', ?, ?, 'pending', ?)`)
       .run(a, tuan(1).id, tuan(3).id, t.addDays(tuanNay, 8), t.addDays(tuanNay, 13), new Date().toISOString());
     assert(dem() === n0, `chờ duyệt không phải "cần xếp lại": ${dem()} ≠ ${n0}`);
-    const sB = them('MB FT 102', 'XLMT Em Vắng Huỷ');
+    const sB = them('MB FT 102', 'XLMT HV Vắng Huỷ');
     const b = luotCua(sB)[0].id;
     datTuan(b, tuan(0).id);
-    skillSch.setSitStatus(P.mbManager, b, 'listening', 'absent', 'Em vắng buổi L');
+    skillSch.setSitStatus(P.mbManager, b, 'listening', 'absent', 'HV vắng buổi L');
     conn.prepare(`UPDATE attempt_skills SET sit_status = 'cancelled' WHERE attempt_id = ? AND skill = 'reading'`).run(b);
-    assert(dem() === n0 + 1, `vắng/huỷ phải đếm 1 em: ${dem()} (trước ${n0})`);
-    const sC = them('MB FT 102', 'XLMT Em Trễ');
+    assert(dem() === n0 + 1, `vắng/huỷ phải đếm 1 HV: ${dem()} (trước ${n0})`);
+    const sC = them('MB FT 102', 'XLMT HV Trễ');
     datTuan(luotCua(sC)[0].id, tuan(-1).id);
     const ttA = hangCua(LOP2, sA).dot[1].kn, ttB = hangCua(LOP2, sB).dot[1], ttC = hangCua(LOP2, sC).dot[1].kn;
     assert(ttA.speaking.trangThai === 'cho-duyet' && ttA.speaking.choDuyet, `S: ${ttA.speaking.trangThai}`);
     assert(ttB.kn.listening.trangThai === 'vang' && ttB.kn.reading.trangThai === 'da-huy' && ttB.huyPhan, `B: ${ttB.kn.listening.trangThai}/${ttB.kn.reading.trangThai}`);
     assert(ttC.listening.trangThai === 'tre', `trễ: ${ttC.listening.trangThai}`);
-    assert(/em vắng/.test(keHoach.danhSachLop(QL, {}).lop.find((l: any) => l.id === LOP2).tomTat), 'tóm tắt lớp thiếu vế em vắng (BPXL-2: không chữ "xếp lại")');
+    assert(/HV vắng/.test(keHoach.danhSachLop(QL, {}).lop.find((l: any) => l.id === LOP2).tomTat), 'tóm tắt lớp thiếu vế HV vắng (BPXL-2: không chữ "xếp lại")');
   });
 
   /* Ba em cho hàng loạt: MT1–MT3 ở các tuần đã qua / tuần này để MT4 tuần sau không vướng T15. */
-  const emDu = them('MB FT 101', 'XLMT Em Đủ MT3');
-  const emDo = them('MB FT 102', 'XLMT Em Dở MT3');
-  const emThieu = them('MB FT 101', 'XLMT Em Thiếu MT2');
+  const emDu = them('MB FT 101', 'XLMT HV Đủ MT3');
+  const emDo = them('MB FT 102', 'XLMT HV Dở MT3');
+  const emThieu = them('MB FT 101', 'XLMT HV Thiếu MT2');
   for (const [sid, w3] of [[emDu, -1], [emDo, 0]] as const) {
     const [x1, x2, x3] = luotCua(sid);
     datTuan(x1.id, tuan(-3).id); datTuan(x2.id, tuan(-2).id); datTuan(x3.id, tuan(w3).id);
@@ -354,8 +354,8 @@ export async function runPrXlmtMayChu(t: YThucTestKit) {
   });
 
   // PR-MTa T1/T4 thay K2-33, Q8: QL xếp tuần đã qua — trộn qua/tới được, không xét ngày vào web; MT cũ = tuần muộn nhất cách ≥ 2 tuần.
-  check('PR-XLMT (3) · Tuần đã qua: 4 kỹ năng cách 2 tuần → MT cũ; trộn qua/tới → được (MT thường); em vào web từ trước → được (PR-MTa)', () => {
-    const s = them('MB FT 101', 'XLMT Em MT Cũ');
+  check('PR-XLMT (3) · Tuần đã qua: 4 kỹ năng cách 2 tuần → MT cũ; trộn qua/tới → được (MT thường); HV vào web từ trước → được (PR-MTa)', () => {
+    const s = them('MB FT 101', 'XLMT HV MT Cũ');
     const [x1, x2, x3] = luotCua(s);
     datTuan(x1.id, tuan(-8).id); datTuan(x2.id, tuan(-6).id); datTuan(x3.id, tuan(-4).id);
     const tron = keHoach.xepHangLoat(QL, { classId: LOP1, attemptNo: 4, studentIds: [s], tuan: { ...bonTuan(1), listening: tuan(-2).id }, xemTruoc: true }, TODAY);
@@ -369,14 +369,14 @@ export async function runPrXlmtMayChu(t: YThucTestKit) {
     assert(mt4?.lich_su === 1, JSON.stringify(mt4));
   });
 
-  check('PR-XLMT (3) · Xem trước 20 em / 2 lớp ≤ 16 câu SQL mỗi em (không N+1)', () => {
+  check('PR-XLMT (3) · Xem trước 20 HV / 2 lớp ≤ 16 câu SQL mỗi HV (không N+1)', () => {
     const ids = (lop: number) => (conn.prepare(`SELECT student_id FROM enrollments WHERE class_id = ? AND status = 'active' ORDER BY student_id LIMIT 10`).all(lop) as any[]).map((r) => r.student_id);
     const a = ids(LOP1), b = ids(LOP2);
     const n0 = nguCanh.soCauSql();
     keHoach.xepHangLoat(QL, { classId: LOP1, attemptNo: 3, studentIds: a, tuan: bonTuan(1), xemTruoc: true }, TODAY);
     keHoach.xepHangLoat(QL, { classId: LOP2, attemptNo: 3, studentIds: b, tuan: bonTuan(1), xemTruoc: true }, TODAY);
     const n = nguCanh.soCauSql() - n0;
-    assert(n <= 16 * (a.length + b.length), `${n} câu cho ${a.length + b.length} em`);
+    assert(n <= 16 * (a.length + b.length), `${n} câu cho ${a.length + b.length} HV`);
   });
 
   check('PR-XLMT (3) · Thêm HV: "Đã thi tới MT6" mà tuần bắt đầu = tuần này → lưu ý lùi Tuần bắt đầu (rà #120)', () => {
@@ -441,12 +441,12 @@ export async function runPrXlmtMayChu(t: YThucTestKit) {
     const a = luotCua(s)[0];
     datTuan(a.id, tuan(0).id);
     attemptsSvc.saveScore(QL, a.id, 'reading', { rawScore: 30 }, TODAY);
-    attemptsSvc.saveScore(QL, a.id, 'reading', { noShow: true, lyDo: 'Em nghỉ ốm có phép' }, TODAY);
+    attemptsSvc.saveScore(QL, a.id, 'reading', { noShow: true, lyDo: 'HV nghỉ ốm có phép' }, TODAY);
     const lop = classId('MB FOU 12');
     const at = (conn.prepare(`SELECT a.id FROM assessment_attempts a JOIN assessment_scores s ON s.attempt_id = a.id AND s.skill = 'listening' AND s.raw_score IS NOT NULL
       WHERE a.class_id = ? AND a.status != 'cancelled' ORDER BY a.id LIMIT 1`).get(lop) as any)?.id;
     assert(at, 'Seed: MB FOU 12 cần một bài có điểm L');
-    regular.reportRegularNoShow(QL, at, 'listening', true, TODAY, 'Em nghỉ ốm có phép');
+    regular.reportRegularNoShow(QL, at, 'listening', true, TODAY, 'HV nghỉ ốm có phép');
     const cat = (id: number, k: string) => (conn.prepare(`SELECT diem_json FROM ket_qua_huy WHERE attempt_id = ? AND loai = 'huy_diem' AND khoi_phuc_luc IS NULL`).all(id) as any[])
       .some((x) => JSON.parse(x.diem_json)[0]?.skill === k);
     assert(cat(a.id, 'reading') && cat(at, 'listening'), 'điểm FT + lớp thường phải được cất');

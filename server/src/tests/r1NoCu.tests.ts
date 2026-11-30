@@ -63,7 +63,7 @@ export async function runR1NoCuTests(t: YThucTestKit) {
       `chi tiết Case: ${JSON.stringify(d.doiChu)}`);
   }));
 
-  check('CHU-2 GVCN lớp em đổi → 200 · GV môn 403 · TVV 403 · GVCN lớp khác 403 (chi tiết: doiChu.duoc khớp)', () => thu(() => {
+  check('CHU-2 GVCN lớp HV đổi → 200 · GV môn 403 · TVV 403 · GVCN lớp khác 403 (chi tiết: doiChu.duoc khớp)', () => thu(() => {
     const c = caseCuaLop();
     const pGvcn = perm.loadPrincipal(gvcn());
     const gvMon = gvMonThuan();
@@ -79,7 +79,7 @@ export async function runR1NoCuTests(t: YThucTestKit) {
     assert(owner.doiChuCase(pGvcn, c.id, { ownerId: c.gvMon, ownerCu: gvcn() }).ownerUserId === c.gvMon, 'GVCN đổi được');
   }));
 
-  check('CHU-2b GVCN cũ: em đã chuyển khỏi lớp → quyền theo lớp HIỆN TẠI, GVCN lớp cũ 403', () => thu(() => {
+  check('CHU-2b GVCN cũ: HV đã chuyển khỏi lớp → quyền theo lớp HIỆN TẠI, GVCN lớp cũ 403', () => thu(() => {
     const c = caseCuaLop();
     const pGvcn = perm.loadPrincipal(gvcn());
     const lopMoi = one(`SELECT id FROM classes WHERE id != ? AND status = 'active' AND id NOT IN (SELECT class_id FROM teacher_assignments WHERE user_id = ? AND status = 'active') ORDER BY id`, LOP, pGvcn.userId).id;
@@ -126,7 +126,7 @@ export async function runR1NoCuTests(t: YThucTestKit) {
     assert(reading.every((r) => !ids.includes(r.user_id)), 'GV môn khác không là ứng viên');
   }));
 
-  check('CHU-6 em không có lớp: chỉ case.approve qua quyền; ứng viên rỗng → doiChu.duoc = false; GVCN cũ 403', () => thu(() => {
+  check('CHU-6 HV không có lớp: chỉ case.approve qua quyền; ứng viên rỗng → doiChu.duoc = false; GVCN cũ 403', () => thu(() => {
     const c = caseCuaLop();
     conn.prepare(`UPDATE enrollments SET status = 'transferred' WHERE student_id = ? AND status = 'active'`).run(c.studentId);
     xoaNho();
@@ -185,7 +185,7 @@ export async function runR1NoCuTests(t: YThucTestKit) {
     assert(cases.caseDetail(P.mbManager, c.id).doiChu.ungVien.length > 0, 'QL có danh sách');
   }));
 
-  check('CHU-11 em có hai ghi danh đang học → lớp = ghi danh mới nhất (như activeClassOf): GVCN lớp cũ 403', () => thu(() => {
+  check('CHU-11 HV có hai ghi danh đang học → lớp = ghi danh mới nhất (như activeClassOf): GVCN lớp cũ 403', () => thu(() => {
     const c = caseCuaLop();
     const pGvcn = perm.loadPrincipal(gvcn());
     const lopMoi = one(`SELECT id FROM classes WHERE id != ? AND status = 'active' AND id NOT IN (SELECT class_id FROM teacher_assignments WHERE user_id = ? AND status = 'active') ORDER BY id`, LOP, pGvcn.userId).id;

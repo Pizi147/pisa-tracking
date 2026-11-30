@@ -1495,7 +1495,7 @@ function migrateEntryBands(conn: any, applied: string[]) {
   for (const c of missing) conn.exec(`ALTER TABLE learning_cycles ADD COLUMN ${c} REAL`);
   applied.push(
     'Thêm chỗ ghi band đầu vào từng kỹ năng (mục 12.1). Dữ liệu cũ chỉ có OVR và KHÔNG được '
-      + 'suy ra bốn môn: một em OVR 5.5 có thể là Listening 6.0 và Writing 4.5.',
+      + 'suy ra bốn môn: một HV OVR 5.5 có thể là Listening 6.0 và Writing 4.5.',
   );
 }
 
@@ -1601,7 +1601,7 @@ CREATE TABLE IF NOT EXISTS violations (
   student_id INTEGER NOT NULL REFERENCES students(id),
   -- Lộ trình lúc ghi. Dùng cho phạm vi chuỗi Thư cảnh cáo (Y02) và thống kê theo khoá.
   cycle_id INTEGER REFERENCES learning_cycles(id),
-  -- Lớp em đang học lúc ghi. Giữ để chuyển lớp không mang lịch sử cũ sang lớp mới.
+  -- Lớp HV đang học lúc ghi. Giữ để chuyển lớp không mang lịch sử cũ sang lớp mới.
   class_id INTEGER REFERENCES classes(id),
 
   -- attendance | homework | conduct | classroom | other   (Y04 — NĂM nhóm)

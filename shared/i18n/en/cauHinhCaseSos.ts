@@ -49,7 +49,7 @@ export const EN_CAU_HINH_CASE_SOS = {
   'Số buổi Tutor': 'Tutor sessions',
   'Số tuần bổ trợ': 'Support weeks',
   'Sửa tên': 'Rename',
-  'TVV của em': "Student's consultant",
+  'TVV của HV': "Student's consultant",
   'Thêm nhóm': 'Add group',
   'Thêm phương án cần Head duyệt': 'Add plan needing approval',
   'Thêm phương án': 'Add plan',

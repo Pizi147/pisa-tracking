@@ -44,14 +44,14 @@ export async function runDonLuongTests(t: YThucTestKit) {
     mig.migrateDonLuong(conn, []); mig.migrateDonLuong(conn, []);
     assert(!!one(`SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'idx_scores_no_show'`), 'có chỉ mục');
   });
-  check('K6 · em dời đủ 4 kỹ năng vì vắng: lưới tuần gốc VẪN có hàng em; tuần mới vẫn có hàng', () => thu(() => {
+  check('K6 · HV dời đủ 4 kỹ năng vì vắng: lưới tuần gốc VẪN có hàng HV; tuần mới vẫn có hàng', () => thu(() => {
     const a = luotFt();
     assert(a, 'seed cần một lượt Mock FT đủ 4 kỹ năng chưa có điểm');
     const w3 = doiVang(a, ['listening', 'reading', 'writing', 'speaking']);
     assert(hang(a, a.w).length === 1, `tuần gốc: ${hang(a, a.w).length} hàng`);
     assert(hang(a, w3).length === 1, 'tuần mới giữ hàng');
   }));
-  check('K6 · em dời một phần: một hàng (không trùng) ở tuần gốc', () => thu(() => {
+  check('K6 · HV dời một phần: một hàng (không trùng) ở tuần gốc', () => thu(() => {
     const a = luotFt();
     doiVang(a, ['writing']);
     assert(hang(a, a.w).length === 1, `${hang(a, a.w).length} hàng`);
@@ -80,7 +80,7 @@ export async function runDonLuongTests(t: YThucTestKit) {
     conn.prepare(`UPDATE enrollments SET class_id = ? WHERE student_id = ? AND status = 'active'`).run(lop, sid);
     owner.ganChuCaseThieu({ studentIds: [sid], actorId: P.mbManager.userId, luc: NOW });
   };
-  check('K8 · chuyển em sang lớp không có GV L: Case L của GV cũ → GVCN lớp mới (lịch sử + báo); lớp mới có GV L → về GV đó; chuyển lại lớp cũ → chủ cũ', () => thu(() => {
+  check('K8 · chuyển HV sang lớp không có GV L: Case L của GV cũ → GVCN lớp mới (lịch sử + báo); lớp mới có GV L → về GV đó; chuyển lại lớp cũ → chủ cũ', () => thu(() => {
     const c = caseL();
     assert(c, 'seed cần Case Listening mở có chủ');
     const [gCn, gL] = [gv(), gv()];
@@ -107,7 +107,7 @@ export async function runDonLuongTests(t: YThucTestKit) {
 
   /* ---------------------------------------------------------------- K23 */
   const vp: any = await import('../yThuc/violations.ts');
-  check('K23 · RKC-3a: ghi vi phạm em Tạm dừng / đã chuyển / đã học xong → ghi vào lớp của ghi danh hiện tại (không chặn)', () => thu(() => {
+  check('K23 · RKC-3a: ghi vi phạm HV Tạm dừng / đã chuyển / đã học xong → ghi vào lớp của ghi danh hiện tại (không chặn)', () => thu(() => {
     /* Em đang học ở lớp chi nhánh MB (QL MB ghi được — chỉ còn chặn vì không có lớp đang học). */
     /* Em đang học ở lớp chi nhánh MB, chỉ MỘT ghi danh (không phụ thuộc lịch sử lớp do tệp khác để lại khi chạy đủ bộ). */
     const c = one(`SELECT e.student_id, e.class_id FROM enrollments e JOIN classes c ON c.id = e.class_id AND c.branch_id = ? JOIN students s ON s.id = e.student_id

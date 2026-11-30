@@ -154,7 +154,7 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     pc.hoanTacLuu(QL, { dao: h.dao });
     assert(viecCua(X)[0].trang_thai === 'mo' && cotCua(viecCua(X)[0].id)[0].trang_thai === 'mo', 'mở lại');
   }));
-  check('Sửa nhỏ 05/11 · hộp Chờ đổi: dòng chờ mang việc bàn giao a/b em đã viết + hạn (gộp vào câu lịch chờ, không có việc → không đọc thêm)', () => thu(() => {
+  check('Sửa nhỏ 05/11 · hộp Chờ đổi: dòng chờ mang việc bàn giao a/b HV đã viết + hạn (gộp vào câu lịch chờ, không có việc → không đọc thêm)', () => thu(() => {
     luu(X, { listening: gB }, { hieuLuc: { loai: 'tuan', tuanId: T14 } });
     const v = viecCua(X)[0];
     bg.ghiGopYGv(loadPrincipal(gA), v.id, { studentId: emX[0], mon: 'listening', noiDung: 'Nghe tốt' });
@@ -234,13 +234,13 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     assert(one(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'ban_giao_gv.go_chen'`).n >= 1, 'có nhật ký');
   }));
 
-  check('B2 · xác nhận thiếu 1 em → 400 "Còn 1 em thiếu góp ý."; đủ → xong, B nhận đúng 1 thông báo, B đọc được, tự điền chụp', () => thu(() => {
+  check('B2 · xác nhận thiếu 1 HV → 400 "Còn 1 HV thiếu góp ý."; đủ → xong, B nhận đúng 1 thông báo, B đọc được, tự điền chụp', () => thu(() => {
     luu(X, { listening: gB });
     const v = viecCua(X)[0];
     const a = loadPrincipal(gA);
     bg.ghiGopYGv(a, v.id, { studentId: emX[0], mon: 'listening', noiDung: 'x' });
     const e = maLoi(() => bg.xacNhanBanGiaoGv(a, v.id));
-    assert(e?.status === 400 && e.message === 'Còn 1 em thiếu góp ý.', e?.message);
+    assert(e?.status === 400 && e.message === 'Còn 1 HV thiếu góp ý.', e?.message);
     bg.ghiGopYGv(a, v.id, { studentId: emX[1], mon: 'listening', noiDung: 'y' });
     bg.xacNhanBanGiaoGv(a, v.id);
     const sau = one(`SELECT * FROM ban_giao_gv WHERE id = ?`, v.id);
@@ -265,7 +265,7 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     bg.ghiGopYGv(QL, v.id, { studentId: emX[0], mon: 'listening', noiDung: 'y' });
     assert(one(`SELECT noi_dung FROM ban_giao_gv_em WHERE ban_giao_id = ?`, v.id).noi_dung === 'y', 'quá hạn: vẫn ghi');
   }));
-  check('B2 · phieuBanGiaoGv số câu không tăng theo số em (2 em vs 12 em)', () => thu(() => {
+  check('B2 · phieuBanGiaoGv số câu không tăng theo số HV (2 HV vs 12 HV)', () => thu(() => {
     luu(X, { listening: gB });
     luu(Y, { listening: gB });
     const a = loadPrincipal(gA);
@@ -332,7 +332,7 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     const l = one(`SELECT nhan_xet_chung, xac_nhan_luc FROM lenh_chuyen_lop WHERE id = ?`, id);
     assert(l.nhan_xet_chung === 'ngắn' && l.xac_nhan_luc === null, JSON.stringify(l));
     assert(maLoi(() => banGiao.xacNhanBanGiao(a, id, 'ngắn'))?.status === 400, 'xác nhận < 15 → 400');
-    banGiao.xacNhanBanGiao(a, id, 'Em chăm, mẹ theo sát qua Zalo.');
+    banGiao.xacNhanBanGiao(a, id, 'HV chăm, mẹ theo sát qua Zalo.');
     assert(maLoi(() => banGiao.luuNhapNhanXet(a, id, 'khác'))?.status === 400, 'đã xác nhận → 400');
     assert(maLoi(() => banGiao.luuNhapNhanXet(loadPrincipal(gC), id, 'x'))?.status === 403, 'GVBM 403');
   }));
@@ -351,7 +351,7 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     banGiao.xacNhanBanGiao(loadPrincipal(gA), id, '');
     assert(one(`SELECT xac_nhan_luc FROM lenh_chuyen_lop WHERE id = ?`, id).xac_nhan_luc, 'xác nhận không cần nhận xét chung');
   }));
-  check('Audit 03/11 F05 · chuyển lớp FT: W1 · W2 riêng (hai GV không ghi đè nhau); em không học W2 không bị đòi; câu Writing cũ (17.4) chỉ đọc, phiếu đã xác nhận giữ', () => thu(() => {
+  check('Audit 03/11 F05 · chuyển lớp FT: W1 · W2 riêng (hai GV không ghi đè nhau); HV không học W2 không bị đòi; câu Writing cũ (17.4) chỉ đọc, phiếu đã xác nhận giữ', () => thu(() => {
     /* X: W1 = D, W2 = F · Y: W1, W2 = C (khác) → cả hai cần bàn giao. */
     conn.prepare(`UPDATE teacher_assignments SET user_id = ? WHERE class_id = ? AND skill = 'writing2' AND status = 'active'`).run(gF, X);
     conn.prepare(`UPDATE teacher_assignments SET user_id = ? WHERE class_id = ? AND skill IN ('writing1', 'writing2') AND status = 'active'`).run(gC, Y);
@@ -372,8 +372,8 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     const id2 = lenh(X, Y, emX[1]);
     const e1 = monEm(emX[1]);
     assert(!e1.mon.some((m: any) => m.ma === 'writing2') && e1.mon.some((m: any) => m.ma === 'writing1'), JSON.stringify(e1.mon.map((m: any) => m.ma)));
-    assert(!banGiao.viecBanGiao(gF).some((v: any) => v.lopId === X), 'GV W2 không có việc (em 1 đã ghi, em 2 không học W2)');
-    assert(banGiao.viecBanGiao(gD).some((v: any) => v.lopId === X && v.mon === 'writing1' && v.emIds.includes(emX[1])), 'GV W1 còn việc với em 2');
+    assert(!banGiao.viecBanGiao(gF).some((v: any) => v.lopId === X), 'GV W2 không có việc (HV 1 đã ghi, HV 2 không học W2)');
+    assert(banGiao.viecBanGiao(gD).some((v: any) => v.lopId === X && v.mon === 'writing1' && v.emIds.includes(emX[1])), 'GV W1 còn việc với HV 2');
     /* 17.4: phiếu chưa xác nhận có câu Writing chung cũ → chỉ đọc, W1 · W2 vẫn "chưa có". */
     conn.prepare(`DELETE FROM ban_giao_mon WHERE lenh_id = ?`).run(id);
     conn.prepare(`INSERT INTO ban_giao_mon (lenh_id, mon, noi_dung, nguoi_ghi, dien_thay, ghi_luc) VALUES (?, 'writing', 'Câu chung cũ', ?, 0, ?)`).run(id, gD, NOW);
@@ -388,7 +388,7 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     assert(one(`SELECT noi_dung FROM ban_giao_mon WHERE lenh_id = ? AND mon = 'writing'`, id).noi_dung === 'Câu chung sửa', 'sửa câu cũ sau xác nhận');
     void id2;
   }));
-  check('Mockup v11 (chủ SP 03/11) · GV dạy cả W1 + W2 → MỘT việc "W1 · W2" (mon writing1,writing2), số em từng task; Công việc một dòng', () => thu(() => {
+  check('Mockup v11 (chủ SP 03/11) · GV dạy cả W1 + W2 → MỘT việc "W1 · W2" (mon writing1,writing2), số HV từng task; Công việc một dòng', () => thu(() => {
     /* X: W1 + W2 = D · Y: W1 + W2 = C → D cần bàn giao cả hai task. */
     conn.prepare(`UPDATE teacher_assignments SET user_id = ? WHERE class_id = ? AND skill IN ('writing1', 'writing2') AND status = 'active'`).run(gC, Y);
     xoaNho();
@@ -399,7 +399,7 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     assert(vD.length === 1 && vD[0].mon === 'writing1,writing2' && vD[0].monNgan === 'W1 · W2', JSON.stringify(vD));
     assert(JSON.stringify(vD[0].tung.map((x: any) => [x.mon, x.daGhi, x.n])) === JSON.stringify([['writing1', 1, 2], ['writing2', 0, 2]]), JSON.stringify(vD[0].tung));
     const it = myWork(loadPrincipal(gD)).items.filter((i: any) => String(i.key).startsWith(`ban_giao_mon:${X}:`));
-    assert(it.length === 1 && it[0].key === `ban_giao_mon:${X}:writing1,writing2` && it[0].contextLabel === 'GVBM · W1 1/2 em · W2 0/2 em', JSON.stringify(it));
+    assert(it.length === 1 && it[0].key === `ban_giao_mon:${X}:writing1,writing2` && it[0].contextLabel === 'GVBM · W1 1/2 HV · W2 0/2 HV', JSON.stringify(it));
     /* Một task đã đủ → việc chỉ còn task kia (mở ra vẫn hai cột — panel tự ghép W1 · W2). */
     banGiao.ghiMon(loadPrincipal(gD), id, 'writing1', 'W1 ổn'); banGiao.ghiMon(loadPrincipal(gD), id + 1, 'writing1', 'W1 khá');
     const v2 = banGiao.viecBanGiao(gD).filter((v: any) => v.lopId === X);
@@ -412,7 +412,7 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
       WHERE EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.skill = 'writing1' AND s.band IS NOT NULL)
         AND EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.skill = 'writing2' AND s.band IS NOT NULL)
       ORDER BY a.id LIMIT 1`);
-    assert(em, 'seed không có em FT có điểm W1 + W2');
+    assert(em, 'seed không có HV FT có điểm W1 + W2');
     const dich = one(`SELECT id FROM classes WHERE is_fast_track = 1 AND status = 'active' AND id != ? LIMIT 1`, em.class_id).id;
     const id = lenh(em.class_id, dich, em.student_id);
     const ph = banGiao.phieuBanGiao(P.mbManager, { lopNguonId: em.class_id });

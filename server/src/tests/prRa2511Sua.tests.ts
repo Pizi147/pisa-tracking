@@ -30,12 +30,12 @@ export async function runPrRa2511SuaTests(t: any) {
     emailThu: (await import('../seed/emailThu.ts')).emailThu, fs: await import('node:fs'), path: await import('node:path'), url: await import('node:url'),
   };
 
-  check('R1 · Tổng quan chế độ LỚP: lớp đã kết thúc còn em ở ô Đạt MT / Thi tháng này vẫn có hàng — Σ hàng = ô tổng', () => thu(() => {
+  check('R1 · Tổng quan chế độ LỚP: lớp đã kết thúc còn HV ở ô Đạt MT / Thi tháng này vẫn có hàng — Σ hàng = ô tổng', () => thu(() => {
     const thang = TODAY.slice(0, 7);
     const lopThi = one(`SELECT c.id, c.branch_id FROM learning_cycles cy JOIN students s ON s.id = cy.student_id AND s.archived_at IS NULL
         JOIN enrollments e ON e.student_id = cy.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
        WHERE c.is_fast_track = 1 AND cy.status != 'abandoned' AND cy.exam_date BETWEEN ? AND ? ORDER BY c.id LIMIT 1`, `${thang}-01`, `${thang}-31`);
-    assert(lopThi, 'seed thiếu lớp FT có em thi tháng này');
+    assert(lopThi, 'seed thiếu lớp FT có HV thi tháng này');
     conn.prepare(`UPDATE classes SET status = 'finished' WHERE id = ?`).run(lopThi.id);
     xoaNho();
     const r = tq.tongQuanV5(P.admin, { ct: 'ft', branchId: lopThi.branch_id });
@@ -147,8 +147,8 @@ export async function runPrRa2511SuaTests(t: any) {
     await_.intake.commitIntake(P.admin, { classId: t.classId('MB FT 101'), rows: [{ fullName: ten, target: 6.5, email: await_.emailThu(), dob: '2010-01-01' }], idempotencyKey: `ra2511-${Date.now()}` });
     const sid = one('SELECT id FROM students WHERE full_name = ?', ten).id;
     const nn = await_.dm.issuesForTopic('listening')[0];
-    const r = await_.cases.reportIssue(P.coreTeacher, { studentId: sid, topic: 'listening', primaryCode: nn.code, title: 'Listening · thử', summary: 'Em nghe chậm phần 3', idempotencyKey: `ra2511-c-${sid}` });
-    const dong = () => await_.cases.closeCaseOutcome(P.mbManager, r.id, { outcome: 'improved', note: 'Em đã nghe tốt hơn' });
+    const r = await_.cases.reportIssue(P.coreTeacher, { studentId: sid, topic: 'listening', primaryCode: nn.code, title: 'Listening · thử', summary: 'HV nghe chậm phần 3', idempotencyKey: `ra2511-c-${sid}` });
+    const dong = () => await_.cases.closeCaseOutcome(P.mbManager, r.id, { outcome: 'improved', note: 'HV đã nghe tốt hơn' });
     const tt = () => one('SELECT status FROM sos_cases WHERE id = ?', r.id).status;
     const ma = (f: () => unknown) => { try { f(); return 200; } catch (e: any) { return e?.status; } };
     dong();
@@ -162,12 +162,12 @@ export async function runPrRa2511SuaTests(t: any) {
     assert(/toast\.hoanTac\(t\('Đã hoàn thành Case'\)/.test(web) && /mo-lai`, \{ hoanTac: true \}/.test(web), 'toast Hoàn thành Case có Hoàn tác gọi mo-lai hoanTac');
   }));
 
-  check('R5d · Thẻ chờ duyệt, em chuyển MB → CP: QL CP duyệt được + thấy ở hộp CP; QL MB thôi (trước: cả hai 403)', () => thu(() => {
+  check('R5d · Thẻ chờ duyệt, HV chuyển MB → CP: QL CP duyệt được + thấy ở hộp CP; QL MB thôi (trước: cả hai 403)', () => thu(() => {
     const y = one(`SELECT y.id, y.hoc_vien_id AS sid FROM yeu_cau_duyet y JOIN students s ON s.id = y.hoc_vien_id AND s.status = 'active' AND s.archived_at IS NULL
         JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id AND c.is_fast_track = 1
         JOIN branches b ON b.id = c.branch_id AND b.code = 'MB'
        WHERE y.trang_thai = 'cho' AND y.loai NOT IN ('y_thuc', 'sua_khai_bac') ORDER BY y.id LIMIT 1`);
-    assert(y, 'seed: cần thẻ chờ duyệt của em lớp FT MB');
+    assert(y, 'seed: cần thẻ chờ duyệt của HV lớp FT MB');
     const lopCp = one(`SELECT c.id FROM classes c JOIN branches b ON b.id = c.branch_id AND b.code = 'CP' WHERE c.status = 'active' AND c.is_fast_track = 1 ORDER BY c.id LIMIT 1`);
     assert(lopCp, 'seed: cần lớp FT CP');
     xoaNho();
@@ -176,19 +176,19 @@ export async function runPrRa2511SuaTests(t: any) {
     await_.students.transferStudent(P.admin, y.sid, lopCp.id, TODAY, 'Đổi chi nhánh', { note: 'Chuyển CP' });
     xoaNho();
     const cnCp = one(`SELECT id FROM branches WHERE code = 'CP'`).id;
-    assert(thay(P.cpManager), 'em đã ở CP: QL CP phải duyệt được thẻ');
-    assert(!thay(P.mbManager), 'em đã rời MB: QL MB không còn duyệt');
+    assert(thay(P.cpManager), 'HV đã ở CP: QL CP phải duyệt được thẻ');
+    assert(!thay(P.mbManager), 'HV đã rời MB: QL MB không còn duyệt');
     xoaNho();
     const hop = await_.yc.hopChoDuyet(P.cpManager, { branchId: cnCp, xem: 'cho' }) as any;
     assert(hop.the.some((x: any) => x.id === y.id), 'hộp Chờ duyệt chi nhánh CP phải có thẻ');
   }));
 
-  check('R5d2 · (PTA rà #2190) thẻ VIỆC CỦA LỚP CŨ (Final dời quá tuần) giữ lớp + chi nhánh lúc tạo: em sang CP vẫn QL MB duyệt; QL MB vẫn thấy thẻ đã xử lý ở Đã xử lý', () => thu(() => {
+  check('R5d2 · (PTA rà #2190) thẻ VIỆC CỦA LỚP CŨ (Final dời quá tuần) giữ lớp + chi nhánh lúc tạo: HV sang CP vẫn QL MB duyệt; QL MB vẫn thấy thẻ đã xử lý ở Đã xử lý', () => thu(() => {
     const em = one(`SELECT s.id AS sid, e.class_id AS lop, c.branch_id AS cn FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
         JOIN classes c ON c.id = e.class_id AND c.is_fast_track = 1 JOIN branches b ON b.id = c.branch_id AND b.code = 'MB'
        WHERE s.status = 'active' AND s.archived_at IS NULL ORDER BY s.id LIMIT 1`);
     const luot = one(`SELECT id FROM assessment_attempts WHERE student_id = ? AND status = 'planned' ORDER BY id LIMIT 1`, em.sid);
-    assert(em && luot, 'seed: cần em FT MB có lượt chờ');
+    assert(em && luot, 'seed: cần HV FT MB có lượt chờ');
     const lopCp = one(`SELECT c.id FROM classes c JOIN branches b ON b.id = c.branch_id AND b.code = 'CP' WHERE c.status = 'active' AND c.is_fast_track = 1 ORDER BY c.id LIMIT 1`);
     const viecLop = await_.yc.taoYeuCau(conn, { loai: 'bao_len_cuoi_khoa', doiTuongLoai: 'attempt', doiTuongId: luot.id, hocVienId: em.sid, lopId: em.lop, chiNhanhId: em.cn, nguoiXin: null });
     await_.students.transferStudent(P.admin, em.sid, lopCp.id, TODAY, 'Đổi chi nhánh', { note: 'Chuyển CP' });

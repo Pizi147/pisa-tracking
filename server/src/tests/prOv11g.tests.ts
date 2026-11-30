@@ -32,7 +32,7 @@ export async function runPrOv11gTests(t: YThucTestKit) {
   const d: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  console.log('\nPR-OV11g · Học viên & Lớp · hồ sơ lớp: Thiếu thông tin, em Kết thúc học, lớp đã kết thúc, một mẫu số');
+  console.log('\nPR-OV11g · Học viên & Lớp · hồ sơ lớp: Thiếu thông tin, HV Kết thúc học, lớp đã kết thúc, một mẫu số');
 
   const thu = <T>(fn: () => T): T => {
     conn.exec('BEGIN IMMEDIATE');
@@ -56,18 +56,18 @@ export async function runPrOv11gTests(t: YThucTestKit) {
       WHERE e.class_id = ? AND s.status = 'active' AND s.archived_at IS NULL ORDER BY s.id`, lop).map((r) => r.id as number);
   const trangQl = () => hvl.danhSachHocVienLop(QL, { phamVi: 'chi-nhanh', branchId: mb });
 
-  check('OV11g-1 · Q3: em thiếu email (hoặc ngày sinh) vào "Thiếu thông tin" — chip Học viên & Lớp QL = ô Tổng quan CX cùng chi nhánh', () => thu(() => {
+  check('OV11g-1 · Q3: HV thiếu email (hoặc ngày sinh) vào "Thiếu thông tin" — chip Học viên & Lớp QL = ô Tổng quan CX cùng chi nhánh', () => thu(() => {
     const [a, b] = emDangHoc(FT101);
     run(`UPDATE students SET email = NULL, dob = '2008-01-01' WHERE id = ?`, a);
     run(`UPDATE students SET email = 'b@gmail.com', dob = NULL WHERE id = ?`, b);
     xoaNho();
     const tr = trangQl();
     const thieu = new Set(tr.hocVien.filter((h: any) => h.loc.includes('thieu_tt')).map((h: any) => h.id));
-    assert(thieu.has(a) && thieu.has(b), `chip Thiếu thông tin thiếu em ${a} (không email) / ${b} (không ngày sinh)`);
+    assert(thieu.has(a) && thieu.has(b), `chip Thiếu thông tin thiếu HV ${a} (không email) / ${b} (không ngày sinh)`);
     const keys = (id: number) => classes.classRoster(QL, FT101).find((r: any) => r.id === id).missing.map((m: any) => m.key);
     assert(keys(a).includes('email') && keys(b).includes('dob'), `badge dòng: ${keys(a)} | ${keys(b)}`);
     const cx = hvCuaToi.chipHocVien(loadPrincipal(idCx), { branchId: mb });
-    assert(cx.ids.thieu_tt.includes(a) && cx.ids.thieu_tt.includes(b), 'ô "Thiếu thông tin" CX thiếu em');
+    assert(cx.ids.thieu_tt.includes(a) && cx.ids.thieu_tt.includes(b), 'ô "Thiếu thông tin" CX thiếu HV');
     assert(cx.ids.thieu_tt.length === tr.dem.thieu_tt, `ô CX ${cx.ids.thieu_tt.length} ≠ chip QL ${tr.dem.thieu_tt}`);
   }));
 
@@ -79,18 +79,18 @@ export async function runPrOv11gTests(t: YThucTestKit) {
     const dan = intake.parsePaste('Họ và tên\tNgày sinh\tEmail\nOV11g Dán\t\t', { classId: FT101 });
     assert(!intake.previewIntake(QL, { classId: FT101, rows: dan.rows }).issues.some((i: any) => i.muc === 'loi' && (i.field === 'dob' || i.field === 'email')), 'dán Excel thiếu ngày sinh bị chặn');
     intake.commitIntake(QL, { classId: FT101, rows: [{ fullName: 'OV11g Không NS' }] });
-    assert(one(`SELECT dob, email FROM students WHERE full_name = 'OV11g Không NS'`)?.dob === null, 'không thêm được em thiếu ngày sinh');
+    assert(one(`SELECT dob, email FROM students WHERE full_name = 'OV11g Không NS'`)?.dob === null, 'không thêm được HV thiếu ngày sinh');
     assert(!d.cotLuoiNhap(false).find((x: any) => x.key === 'dob')?.batBuoc, 'cột Ngày sinh còn dấu *');
     const em = emDangHoc(FT101)[0];
     run('UPDATE students SET dob = NULL, email = NULL WHERE id = ?', em);
     const ten = one('SELECT full_name FROM students WHERE id = ?', em).full_name;
     const xt = suaCaLop.xemTruocSuaCaLop(QL, FT101, { rows: [{ studentId: em, fullName: `${ten} X` }] });
-    assert(!xt.rows[0].issues.length, `Sửa cả lớp chặn em thiếu ngày sinh: ${JSON.stringify(xt.rows[0].issues)}`);
+    assert(!xt.rows[0].issues.length, `Sửa cả lớp chặn HV thiếu ngày sinh: ${JSON.stringify(xt.rows[0].issues)}`);
     suaCaLop.luuSuaCaLop(QL, FT101, { rows: [{ studentId: em, fullName: `${ten} X` }] });
     assert(one('SELECT full_name FROM students WHERE id = ?', em).full_name === `${ten} X`, 'Sửa cả lớp không lưu');
   }));
 
-  check('OV11g-2 · U04-3 → NGHI-HOC-LUU-TRU: em Kết thúc học (vào Lưu trữ) — KHÔNG trong /hoc-vien-lop, roster, chip CX; Ctrl K vẫn ra em (cờ archived)', () => thu(() => {
+  check('OV11g-2 · U04-3 → NGHI-HOC-LUU-TRU: HV Kết thúc học (vào Lưu trữ) — KHÔNG trong /hoc-vien-lop, roster, chip CX; Ctrl K vẫn ra HV (cờ archived)', () => thu(() => {
     /* Em chỉ một dòng lớp (bộ kiểm trước có thể để lại em nhiều dòng) — lớp cuối = MB FT 101. */
     const em = emDangHoc(FT101).find((id) => one('SELECT COUNT(*) n FROM enrollments WHERE student_id = ?', id).n === 1)!;
     students.setStudentStatus(QL, em, 'finished', TODAY);
@@ -99,18 +99,18 @@ export async function runPrOv11gTests(t: YThucTestKit) {
     const tr = trangQl();
     const h = tr.hocVien.find((x: any) => x.id === em);
     /* U04-3 (chủ SP 03/11 khuya): em Kết thúc học KHÔNG còn trong danh sách Học viên & Lớp — xem ở Lưu trữ · Ctrl K. */
-    assert(!h, `em kết thúc học còn trong /hoc-vien-lop: ${JSON.stringify(h)}`);
-    assert(!classes.classRoster(QL, FT101).some((r: any) => r.id === em), 'roster của lớp có em kết thúc học');
+    assert(!h, `HV kết thúc học còn trong /hoc-vien-lop: ${JSON.stringify(h)}`);
+    assert(!classes.classRoster(QL, FT101).some((r: any) => r.id === em), 'roster của lớp có HV kết thúc học');
     const ten = one('SELECT full_name FROM students WHERE id = ?', em).full_name;
-    assert(!hvl.danhSachHocVienLop(QL, { phamVi: 'chi-nhanh', branchId: mb, q: ten }).hocVien.some((x: any) => x.id === em), 'tìm trong danh sách vẫn ra em kết thúc học');
+    assert(!hvl.danhSachHocVienLop(QL, { phamVi: 'chi-nhanh', branchId: mb, q: ten }).hocVien.some((x: any) => x.id === em), 'tìm trong danh sách vẫn ra HV kết thúc học');
     /* Lối xem còn lại: Ctrl K (`/students?q=` — `listStudents`) vẫn ra em, gắn cờ Lưu trữ. */
     const ctrlK = students.listStudents(QL, { q: ten });
-    assert((ctrlK.rows ?? ctrlK).some((x: any) => x.id === em && x.archived), 'Ctrl K không ra em kết thúc học (cờ archived)');
+    assert((ctrlK.rows ?? ctrlK).some((x: any) => x.id === em && x.archived), 'Ctrl K không ra HV kết thúc học (cờ archived)');
     /* HL-19 (QL = CX) thay bằng U04-3: chip CX vẫn đếm em (Tổng quan); danh sách Học viên & Lớp của CX bỏ em `finished` ở web (`StudentsPage` › `vaiTrang.them`). */
     /* XM-4 (PTA 03/11): một số liệu một nguồn — "Tất cả" của CX (ô Tổng quan `soHocVien`) = số dòng danh sách theo vai, không đếm em Kết thúc học. */
     const pCx = loadPrincipal(idCx);
     const chipCx = hvCuaToi.chipHocVien(pCx, { branchId: mb });
-    assert(!chipCx.tatCa.includes(em), 'CX vẫn đếm em kết thúc học');
+    assert(!chipCx.tatCa.includes(em), 'CX vẫn đếm HV kết thúc học');
     const dsCx = hvTheoVai.hocVienTheoVai(pCx, { branchId: mb });
     assert(chipCx.tong === dsCx.rows.length && hvCuaToi.soHocVien(pCx, { branchId: mb }).tong === dsCx.rows.length,
       `CX: tong ${chipCx.tong} ≠ dòng danh sách ${dsCx.rows.length}`);
@@ -185,7 +185,7 @@ export async function runPrOv11gTests(t: YThucTestKit) {
     assert(one(`SELECT raw_score FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`, g.id).raw_score === 4, 'sửa điểm không lý do phải lưu');
   }));
 
-  check('OV11g-4 · HL-4: đầu hồ sơ lớp thường "Final Test a/b em có đủ điểm" = duDiem / coLich của khối điểm (danhSachLuot)', () => thu(() => {
+  check('OV11g-4 · HL-4: đầu hồ sơ lớp thường "Final Test a/b HV có đủ điểm" = duDiem / coLich của khối điểm (danhSachLuot)', () => thu(() => {
     const ov = classes.classOverview(QL, FOU12);
     const f = diemLuot.danhSachLuot(QL, FOU12).luot.find((l: any) => l.ma === 'thuong:final');
     assert(!!ov.cuoiKhoa && !!f, `thiếu dữ liệu: ${JSON.stringify(ov.cuoiKhoa)} · ${JSON.stringify(f)}`);
@@ -207,30 +207,30 @@ export async function runPrOv11gTests(t: YThucTestKit) {
       const lopCua = (id: number) => one('SELECT class_id FROM assessment_attempts WHERE id = ?', id).class_id as number | null;
       const ros = classes.classRoster(QL, lop) as any[];
       const coKq = ros.filter((r) => r.standing?.attemptId);
-      assert(coKq.length > 0, `${ma}: không em nào có kết quả`);
+      assert(coKq.length > 0, `${ma}: không HV nào có kết quả`);
       for (const r of ros) {
-        if (r.standing?.attemptId) assert(lopCua(r.standing.attemptId) === lop, `${ma} em ${r.id}: Kết quả lấy ${r.standing.attemptLabel} của lớp ${lopCua(r.standing.attemptId)}`);
-        for (const h of r.history) assert(lopCua(h.id) === lop, `${ma} em ${r.id}: dòng bài ${h.label} của lớp ${lopCua(h.id)}`);
+        if (r.standing?.attemptId) assert(lopCua(r.standing.attemptId) === lop, `${ma} HV ${r.id}: Kết quả lấy ${r.standing.attemptLabel} của lớp ${lopCua(r.standing.attemptId)}`);
+        for (const h of r.history) assert(lopCua(h.id) === lop, `${ma} HV ${r.id}: dòng bài ${h.label} của lớp ${lopCua(h.id)}`);
       }
       const pt = phanTichLop(QL, lop);
       assert(pt.soHocVien === ros.filter((r) => !r.archived).length, `${ma}: Phân tích ${pt.soHocVien} HV ≠ bảng ${ros.filter((r) => !r.archived).length}`);
       for (const r of coKq.filter((x) => !x.archived && x.standing.scored >= x.standing.required)) {
-        assert(Object.values(pt.ds).some((x) => x.dat.includes(r.id) || x.chua.includes(r.id)), `${ma} em ${r.id}: có Kết quả, Phân tích không có`);
+        assert(Object.values(pt.ds).some((x) => x.dat.includes(r.id) || x.chua.includes(r.id)), `${ma} HV ${r.id}: có Kết quả, Phân tích không có`);
       }
     }
   });
 
   /* Chủ SP 10/11 (B' 10): ghi danh lớp đã kết thúc là `completed` — % Cuối khoá bảng Học viên phải có, cùng số tab Tổng kết (trước: "–"). */
-  check('HSL-KET-THUC-SO · lớp thường đã kết thúc: % Final Test bảng Học viên = tab Tổng kết (em ghi danh completed)', () => {
+  check('HSL-KET-THUC-SO · lớp thường đã kết thúc: % Final Test bảng Học viên = tab Tổng kết (HV ghi danh completed)', () => {
     const lop = one('SELECT id FROM classes WHERE code = ?', 'MB FOU 03').id as number;
     const tk = new Map((tongKetLop(QL, lop).dong as any[]).map((x) => [x.studentId, x.cuoiKhoa?.tyLe ?? null]));
     const ros = classes.classRoster(QL, lop) as any[];
-    assert(ros.some((r) => tk.get(r.id) != null), 'Tổng kết không em nào có % Cuối khoá');
-    for (const r of ros) assert((r.cuoiKhoa?.tyLe ?? null) === (tk.get(r.id) ?? null), `em ${r.id}: bảng ${r.cuoiKhoa?.tyLe ?? null} ≠ Tổng kết ${tk.get(r.id)}`);
+    assert(ros.some((r) => tk.get(r.id) != null), 'Tổng kết không HV nào có % Cuối khoá');
+    for (const r of ros) assert((r.cuoiKhoa?.tyLe ?? null) === (tk.get(r.id) ?? null), `HV ${r.id}: bảng ${r.cuoiKhoa?.tyLe ?? null} ≠ Tổng kết ${tk.get(r.id)}`);
   });
 
   /* Chủ SP 10/11 khuya ("Hiện, ghi Lưu trữ"): bấm thử #1297 — MB BE 08 đầu trang "2 HV", Tổng kết 2 em, tab Học viên "Tất cả 1" (em lưu trữ bị ẩn). */
-  check('HSL-LUU-TRU · lớp đã kết thúc: số dòng tab Học viên = "n HV" đầu trang = tab Tổng kết (gồm em đã lưu trữ); lớp đang học vẫn bỏ em lưu trữ', () => {
+  check('HSL-LUU-TRU · lớp đã kết thúc: số dòng tab Học viên = "n HV" đầu trang = tab Tổng kết (gồm HV đã lưu trữ); lớp đang học vẫn bỏ HV lưu trữ', () => {
     for (const ma of ['MB FOU 03', 'MB BE 08']) {
       const lop = one('SELECT id FROM classes WHERE code = ?', ma).id as number;
       const ros = classes.classRoster(QL, lop) as any[];
@@ -240,8 +240,8 @@ export async function runPrOv11gTests(t: YThucTestKit) {
       assert(tab === dau && dau === tk, `${ma}: tab ${tab} · đầu trang ${dau} · Tổng kết ${tk}`);
     }
     const be = classes.classRoster(QL, one('SELECT id FROM classes WHERE code = ?', 'MB BE 08').id) as any[];
-    assert(be.some((r) => r.archived), 'seed MB BE 08 phải có em đã lưu trữ');
-    assert(d.dongTabHocVien(be, false).length === be.filter((r) => !r.archived).length && d.dongTabHocVien(be, false).length < be.length, 'lớp đang học: bỏ em lưu trữ');
+    assert(be.some((r) => r.archived), 'seed MB BE 08 phải có HV đã lưu trữ');
+    assert(d.dongTabHocVien(be, false).length === be.filter((r) => !r.archived).length && d.dongTabHocVien(be, false).length < be.length, 'lớp đang học: bỏ HV lưu trữ');
   });
 
   check('OV11g-6 · HL-8 / HL-14 / HL-12 / CA2-4 / CA2-12: badge Admin, "+ Học viên" khi tìm không ra, lớp cùng chi nhánh lên đầu, câu chặn Kết thúc lớp', () => thu(() => {
@@ -264,8 +264,8 @@ export async function runPrOv11gTests(t: YThucTestKit) {
     /* CA2-4 / CA2-12: Kết thúc lớp còn em — lớp thường nói "chưa chốt Lộ trình tiếp theo", FT giữ câu chuyển lớp. */
     const n = emDangHoc(FOU12).length;
     const tt = xoaKetThuc.xemXoaKetThuc(QL, FOU12);
-    assert(new RegExp(`^Còn \\d+ em (chưa chốt Lộ trình tiếp theo|chờ tới tuần chuyển lớp)\\.$`).test(tt.luuYKetThuc ?? '') && n > 0, `lớp thường: ${tt.luuYKetThuc}`);
-    assert(/chuyển lớp từng em/.test(xoaKetThuc.xemXoaKetThuc(QL, FT101).luuYKetThuc ?? ''), 'FT');
+    assert(new RegExp(`^Còn \\d+ HV (chưa chốt Lộ trình tiếp theo|chờ tới tuần chuyển lớp)\\.$`).test(tt.luuYKetThuc ?? '') && n > 0, `lớp thường: ${tt.luuYKetThuc}`);
+    assert(/chuyển lớp từng HV/.test(xoaKetThuc.xemXoaKetThuc(QL, FT101).luuYKetThuc ?? ''), 'FT');
     assert(d.badgeLop({ vai: 'ql', needsPlacement: false, canXepLop: 0, missingSkills: [], soBaiChoCham: 0, needScoresTitle: null, phase: 'running', missingCount: 0, soChuaLoTrinhTiep: 4 })
       .hien.some((b: any) => b.nhan === 'Chưa chốt lộ trình · 4'), 'badge "n HV chưa chốt lộ trình"');
   }));

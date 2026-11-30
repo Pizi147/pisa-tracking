@@ -104,7 +104,7 @@ export function DongLienHe({ l, email, dob, tvv }: { l: LienHe | null | undefine
   const ph = chuPhuHuynh(l);
   /* U02 dòng 1 (mockup `.lien-he`): liên hệ tách khỏi học thuật — mỗi mục một thẻ nhỏ mờ; chưa có PH ghi "PH: chưa có". */
   const muc: ReactNode[] = [
-    l?.phone && <>{t('Em')} <So sdt={l.phone} /></>,
+    l?.phone && <>{t('HV')} <So sdt={l.phone} /></>,
     (ph || l?.parentPhone) ? <>{t('PH')}{ph ? `: ${ph}` : ''}{l?.parentPhone && <>{ph ? ' · ' : ' '}<So sdt={l.parentPhone} /></>}</> : <>{t('PH: chưa có')}</>,
     email && <span className="truncate">{email}</span>,
     dob && <>{t('Sinh')} <span className="tabular-nums">{ngay(dob)}</span></>,

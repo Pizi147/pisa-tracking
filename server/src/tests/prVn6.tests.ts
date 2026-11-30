@@ -23,7 +23,7 @@ export async function runPrVn6Tests(t: YThucTestKit) {
         JOIN learning_cycles lc ON lc.student_id = e.student_id AND lc.status = 'active'
         JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.skill = 'writing' AND ta.is_core = 0 AND ta.status = 'active'
        WHERE e.status = 'active' ORDER BY e.id LIMIT 1`);
-    assert(!!e, 'seed có em lớp FOU với GV Writing');
+    assert(!!e, 'seed có HV lớp FOU với GV Writing');
     const pid = week.ensurePeriod(week.mondayOf(addDays(TODAY, -14))).id;
     const now = new Date().toISOString();
     const aid = Number(conn.prepare(

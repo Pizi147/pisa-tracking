@@ -13,7 +13,7 @@ export async function runPrPilotGvTreTests(t: YThucTestKit) {
   const { tongQuanMt } = await import('../worklist/tongQuanMt.ts');
   const { treCham } = await import('../worklist/tongQuanQl.ts');
   const { loadPrincipal } = await import('../permissions.ts');
-  console.log('\nM6 · 6b-4 PILOT-GV-TRE — panel GV chấm quá hạn (Admin gvQuaHan · QL treCham), em còn trống, Nhập hộ');
+  console.log('\nM6 · 6b-4 PILOT-GV-TRE — panel GV chấm quá hạn (Admin gvQuaHan · QL treCham), HV còn trống, Nhập hộ');
 
   const mb = (conn.prepare(`SELECT id FROM branches WHERE code = 'MB'`).get() as any).id as number;
   const idAd = (conn.prepare(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN branches b ON b.id = ur.branch_id
@@ -49,7 +49,7 @@ export async function runPrPilotGvTreTests(t: YThucTestKit) {
     assert(coDong, 'bộ demo không có bài quá hạn nào — phép kiểm không soi được gì');
   });
 
-  check('6b-4 · QL (Q8): mỗi GV của Trễ chấm — Σ bài các dòng = số ô "⚠ n" (treCham); dòng đủ lớp · lượt · kỹ năng · em để mở lưới', () => {
+  check('6b-4 · QL (Q8): mỗi GV của Trễ chấm — Σ bài các dòng = số ô "⚠ n" (treCham); dòng đủ lớp · lượt · kỹ năng · HV để mở lưới', () => {
     const { dong } = treCham(P.mbManager, mb, 'ft');
     assert(dong.length > 0, 'bộ demo không có GV trễ chấm ở MB');
     for (const g of dong) {
@@ -59,7 +59,7 @@ export async function runPrPilotGvTreTests(t: YThucTestKit) {
       assert(tong === g.bai && r.nhom[0].soBai === g.bai, `GV ${g.ten}: Σ dòng ${tong} ≠ ô ${g.bai}`);
       for (const d of r.nhom[0].dong) {
         assert(d.classId && d.lop && d.luot && d.kns.length && d.em.length && d.han, `dòng thiếu dữ liệu mở lưới: ${JSON.stringify(d)}`);
-        assert(d.em.length <= d.soBai, `dòng ${d.key}: ${d.em.length} em > ${d.soBai} bài`);
+        assert(d.em.length <= d.soBai, `dòng ${d.key}: ${d.em.length} HV > ${d.soBai} bài`);
       }
     }
     /* GV không còn bài (vừa nhập đủ) → panel rỗng, không 400 (dòng "✓ Đã đủ" giữ chỗ ở web). */

@@ -25,7 +25,7 @@ export async function runPrLg13Tests(t: any) {
 
   // ---------------------------------------------------------------- (a)
   const lopGv = (p: any) => [...new Set(p.assignments.map((a: any) => a.classId as number))] as number[];
-  check('LG-13a · GV lớp: chỉ em đang học của lớp, mỗi câu có chữ + ngày trong khoảng (trừ mô tả Case), không em / kỹ năng rỗng', () => {
+  check('LG-13a · GV lớp: chỉ HV đang học của lớp, mỗi câu có chữ + ngày trong khoảng (trừ mô tả Case), không HV / kỹ năng rỗng', () => {
     /* Lớp có nhiều nhận xét nhất + GV có phân công ở lớp đó. */
     const lop = conn.prepare(`SELECT e.class_id c, (SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = e.class_id AND ta.status = 'active' ORDER BY ta.id LIMIT 1) u
         FROM assessment_scores s JOIN assessment_attempts a ON a.id = s.attempt_id JOIN enrollments e ON e.student_id = a.student_id AND e.status = 'active'
@@ -37,8 +37,8 @@ export async function runPrLg13Tests(t: any) {
     const emLop = new Set(conn.prepare(`SELECT student_id s FROM enrollments WHERE class_id = ? AND status = 'active'`).all(classId).map((x: any) => x.s));
     let n = 0;
     for (const e of r.em) {
-      assert(emLop.has(e.id), `em ${e.id} không thuộc lớp`);
-      assert(Object.keys(e.kyNang).length || e.chung.length, `em ${e.id}: khối rỗng`);
+      assert(emLop.has(e.id), `HV ${e.id} không thuộc lớp`);
+      assert(Object.keys(e.kyNang).length || e.chung.length, `HV ${e.id}: khối rỗng`);
       for (const ds of [...Object.values(e.kyNang), e.chung] as any[]) {
         for (const x of ds) {
           n++;
@@ -49,9 +49,9 @@ export async function runPrLg13Tests(t: any) {
       }
     }
     assert(n > 0, 'demo: lớp của GVCN phải có chữ đã ghi');
-    console.log(`    (${r.em.length} em, ${n} câu)`);
+    console.log(`    (${r.em.length} HV, ${n} câu)`);
   });
-  check('LG-13a · khoảng không có gì → em: []; khoảng sai / quá 120 ngày → 400; người ngoài lớp → 403', () => {
+  check('LG-13a · khoảng không có gì → HV: []; khoảng sai / quá 120 ngày → 400; người ngoài lớp → 403', () => {
     const p = P.coreTeacher, classId = lopGv(p)[0];
     assert(cd.chuDaGhiLop(p, classId, { tu: '2001-01-01', den: '2001-01-31' }).em.every((e: any) => !Object.values(e.kyNang).some((ds: any) => ds.some((x: any) => x.loai !== 'case')) && !e.chung.length),
       'khoảng xưa vẫn có câu ngoài mô tả Case');

@@ -53,7 +53,7 @@ export function FormDoiPa({ d, lf, studentId, chuNgay }: {
         ngay={chuNgay ? <p className="m-0 text-[13px] text-slate-400">{t('Bắt đầu')}: <span className="text-slate-200">{chuNgay}</span></p> : undefined} />
       <Truong nhan={t('Lý do')} batBuoc loi={lf.loiCua(d.loi, 'doi-ly-do')} dem={{ co: d.lyDo.trim().length, can: DOI_PA_TOI_THIEU }}>
         <textarea className="field w-full" rows={2} maxLength={1000} {...lf.o(d.loi, 'doi-ly-do')} value={d.lyDo} onChange={(e) => d.setLyDo(e.target.value)}
-          placeholder={t('Ví dụ: Em không tự học ở nhà được, cần GV kèm trên lớp.')} />
+          placeholder={t('Ví dụ: HV không tự học ở nhà được, cần GV kèm trên lớp.')} />
       </Truong>
     </div>
   );

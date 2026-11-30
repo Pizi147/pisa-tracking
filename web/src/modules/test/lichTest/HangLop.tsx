@@ -73,7 +73,7 @@ export const DauCotLichTest = ({ cot4 = t('Tiến độ') }: { cot4?: string }) 
  */
 type LuotHang = { dot: string; soHv: number; attemptId?: number; kind?: string | null };
 export function chuDot(luot: readonly LuotHang[]) {
-  const chu = (x: LuotHang) => `${dich(x.dot)} · ${t('{n} em', { n: x.soHv })}`;
+  const chu = (x: LuotHang) => `${dich(x.dot)} · ${t('{n} HV', { n: x.soHv })}`;
   return { phu: luot.slice(1).map((x) => `+ ${chu(x)}`).join(' '), nhanChinh: luot[0]?.dot ?? null };
 }
 /**
@@ -87,7 +87,7 @@ export function DotChinh({ luot, classId, kind }: { luot: LuotHang | undefined; 
   return (
     <>
       {luot.attemptId ? <Link to={duongDotTest({ id: luot.attemptId, kind: k, classId })} className="lt-ma-dot" title={t('Mở {dot}', { dot: ten })}>{ten}</Link> : ten}
-      {' · '}{t('{n} em', { n: luot.soHv })}
+      {' · '}{t('{n} HV', { n: luot.soHv })}
     </>
   );
 }

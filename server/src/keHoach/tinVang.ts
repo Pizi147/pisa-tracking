@@ -57,7 +57,7 @@ export function capNhatTinVang(classId: number | null, tuan: string, moi: boolea
   }
   const ds = [...em.values()].sort((x, y) => (y.luc ?? '').localeCompare(x.luc ?? ''));
   const soEm = new Set(dong.map((r) => r.student_id)).size;
-  const title = `${soEm} em vắng · ${lop.code} · ${tuanLich(tuan, today)}`;
+  const title = `${soEm} HV vắng · ${lop.code} · ${tuanLich(tuan, today)}`;
   const body = JSON.stringify({ soEm, lop: lop.code, tuan, em: ds });
   const duong = `/test/ke-hoach?loai=ft&classId=${classId}&lop=${classId}&so=vang`;
   const ghi = conn.prepare(

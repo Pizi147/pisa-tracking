@@ -38,9 +38,9 @@ export const EN_TL_V5 = {
   // ---------------------------------------------------------------- GV
   'Mở <b>Công việc</b> trên thanh trên (số cạnh tên = việc của bạn): một danh sách theo nhóm, quá hạn ở đầu, có ⚠.':
     'Open <b>Tasks</b> in the top bar (the number next to it = your tasks): one list by group, overdue first, marked ⚠.',
-  'Bấm dòng để làm ngay bên phải; dòng gộp nhiều em mở một panel.': 'Click a row to work on it on the right; a row grouping several students opens one panel.',
+  'Bấm dòng để làm ngay bên phải; dòng gộp nhiều HV mở một panel.': 'Click a row to work on it on the right; a row grouping several students opens one panel.',
   'Việc lưu xong rời danh sách.': 'A task leaves the list once saved.',
-  'Bấm lớp, gõ điểm; MT mới nhất của em: ô thiếu <b>nhận xét</b> viền vàng — nên ghi, không chặn lưu.':
+  'Bấm lớp, gõ điểm; MT mới nhất của HV: ô thiếu <b>nhận xét</b> viền vàng — nên ghi, không chặn lưu.':
     'Click a class and type scores; on the student\'s latest MT a cell without a <b>comment</b> has a yellow border — please add one, saving is not blocked.',
   'Bốn số của bạn': 'Your four numbers',
   '<b>Việc của tôi</b> · <b>Case đang xử lý</b> · <b>Đạt kỳ vọng Test</b> · <b>Tiến bộ</b>; bấm số mở danh sách.':
@@ -48,20 +48,20 @@ export const EN_TL_V5 = {
   'Kỹ năng tôi dạy · Lớp tôi chủ nhiệm': 'Skills I teach · My homeroom classes',
   '<b>Kỹ năng tôi dạy</b>: mỗi lớp một dòng — Đạt kỳ vọng Test, Tiến bộ, bài chờ chấm, Test sắp tới.':
     '<b>Skills I teach</b>: one row per class — Test expectation met, Progress, tests to mark, next Test.',
-  '<b>Lớp tôi chủ nhiệm</b>: Dưới kỳ vọng, SOS, Case, Thi tháng này; bấm số mở danh sách em.':
+  '<b>Lớp tôi chủ nhiệm</b>: Dưới kỳ vọng, SOS, Case, Thi tháng này; bấm số mở danh sách HV.':
     '<b>My homeroom classes</b>: Below expectation, SOS, Cases, Exam this month; click a number to open the student list.',
   'Hai khối lớp của bạn ở đây.': 'Your two class blocks are here.',
-  'Tìm em, lớp, GV': 'Find a student, class or teacher',
+  'Tìm HV, lớp, GV': 'Find a student, class or teacher',
   'Bấm <b>/</b> hoặc <b>Ctrl K</b> (hoặc ô tìm trên thanh trên), gõ ít nhất 2 chữ.':
     'Press <b>/</b> or <b>Ctrl K</b> (or click the search box in the top bar) and type at least 2 characters.',
   'Kết quả chia <b>Học viên · Lớp · GV</b>, chỉ người bạn được xem; ↑ ↓ Enter để mở. Gõ "ft101" ra lớp MB FT 101.':
     'Results are grouped <b>Students · Classes · Teachers</b>, only people you may view; ↑ ↓ Enter to open. Typing "ft101" finds class MB FT 101.',
   'Đầu trang: thanh <b>Việc cần làm</b> của lớp — bấm việc làm ngay tại trang.': 'Page top: the class <b>To do</b> bar — click a task to do it right on the page.',
-  'Bảng em: W1 · W2 riêng, bấm điểm W / S xem điểm thành phần; Case + PA mở dưới hàng; <b>⋯</b> ở dòng em: + Vi phạm / Nhắc nhở, + Case, Nhập điểm.':
+  'Bảng HV: W1 · W2 riêng, bấm điểm W / S xem điểm thành phần; Case + PA mở dưới hàng; <b>⋯</b> ở dòng HV: + Vi phạm / Nhắc nhở, + Case, Nhập điểm.':
     'Student table: W1 · W2 separate, click a W / S score to see its parts; Case + PA open under the row; <b>⋯</b> on a student row: + Violation / Reminder, + Case, Enter scores.',
   'Cuối trang: <b>Điểm Mock Test của lớp</b> (lớp thường: <b>Điểm Test của lớp</b>). Lớp thường có thêm tab <b>Đánh giá đầu ra</b>.':
     'Page bottom: <b>Class Mock Test scores</b> (regular classes: <b>Class Test scores</b>). Regular classes also have an <b>End-of-course review</b> tab.',
-  'Thanh <b>Việc cần làm</b> dưới đầu trang: việc của bạn với em, bấm là mở chỗ làm ngay trên trang.':
+  'Thanh <b>Việc cần làm</b> dưới đầu trang: việc của bạn với HV, bấm là mở chỗ làm ngay trên trang.':
     'The <b>To do</b> bar under the page top: your tasks for this student; click to open the work right on the page.',
   'Ô điểm to <b>Overall · L · R · W1 · W2 · S</b>: bấm một ô đổi kỹ năng cho cả phần dưới.':
     'Large score tiles <b>Overall · L · R · W1 · W2 · S</b>: click one to switch the skill for everything below.',
@@ -72,10 +72,10 @@ export const EN_TL_V5 = {
   'Lưới tuần theo lớp: chương đang học, mọi lượt Test, Case / PA theo tuần.': 'Weekly grid by class: current chapter, every Test sitting, Case / PA by week.',
   'Một tuần (<b>‹ W3 SEP ›</b>, <b>Tuần này</b>): <b>Quá hạn chấm</b> (theo hôm nay, không đổi theo tuần) · <b>Test tuần này</b> — mỗi lớp một dòng, hạn dd/mm.':
     'One week (<b>‹ W3 SEP ›</b>, <b>This week</b>): <b>Overdue</b> (as of today, unchanged by week) · <b>Tests this week</b> — one row per class, dd/mm due date.',
-  'Bấm dòng lớp: lưới từng em mở ngay dưới, gõ điểm tại chỗ; S Ex là dòng phụ của em.':
+  'Bấm dòng lớp: lưới từng HV mở ngay dưới, gõ điểm tại chỗ; S Ex là dòng phụ của HV.':
     'Click a class row: the per-student grid opens right below, type scores in place; S Ex is a sub-row of the student.',
-  'Em vắng: gõ <b>-</b>; ô đã dời ghi "vắng W3 SEP".': 'Absent: type <b>-</b>; a moved cell shows "absent W3 SEP".',
-  'MT mới nhất của em: ô thiếu <b>nhận xét</b> (dưới kỳ vọng: thêm <b>nhóm nguyên nhân</b>) viền vàng — nên ghi, dùng làm mô tả Case; không chặn lưu.':
+  'HV vắng: gõ <b>-</b>; ô đã dời ghi "vắng W3 SEP".': 'Absent: type <b>-</b>; a moved cell shows "absent W3 SEP".',
+  'MT mới nhất của HV: ô thiếu <b>nhận xét</b> (dưới kỳ vọng: thêm <b>nhóm nguyên nhân</b>) viền vàng — nên ghi, dùng làm mô tả Case; không chặn lưu.':
     'On the student\'s latest MT a cell without a <b>comment</b> (below expectation: also a <b>cause group</b>) has a yellow border — please add it, it becomes the Case description; saving is not blocked.',
   'Bấm dòng → ô cần điền mở ngay bên; Case mở rộng tại chỗ.': 'Click a row → the fields open right beside it; a Case expands in place.',
   'Lưu trên dòng: "✓ Đã lưu · … · Hoàn tác".': 'Save on the row: "✓ Saved · … · Undo".',

@@ -83,7 +83,7 @@ export async function runPrSvBaiLop2Tests(t: any) {
     assert(tom.includes('Điểm:6 / 10>∅') && tom.includes('Band:∅>6.5') && tom.includes('Tên bài:Part 2>∅'), `lịch sử ${tom}`);
   }));
 
-  check('SVBL2-6 · gopY[]: góp ý tuần cũ của em ở MỌI lớp (mã lớp, người ghi, tuần, kỹ năng), mới trước; TVV đọc được; em khác không lẫn', () => thu(() => {
+  check('SVBL2-6 · gopY[]: góp ý tuần cũ của HV ở MỌI lớp (mã lớp, người ghi, tuần, kỹ năng), mới trước; TVV đọc được; HV khác không lẫn', () => thu(() => {
     const sid = em();
     const LOP2 = classId('MB FOU 12');
     const ky = (w: string) => get('SELECT id FROM report_periods WHERE week_start = ?', w)?.id as number;
@@ -94,7 +94,7 @@ export async function runPrSvBaiLop2Tests(t: any) {
     ghi.run(sid, LOP2, ky(w0), 'reading', 'Đọc chậm phần True / False.', P.normalCoreTeacher.userId, '2026-09-08T03:00:00Z');
     ghi.run(sid, LOP, ky(w1), 'speaking', 'Nói còn ngập ngừng.', P.sTeacher.userId, '2026-09-15T03:00:00Z');
     const khac = get('SELECT student_id FROM enrollments WHERE class_id = ? AND student_id != ? LIMIT 1', LOP, sid).student_id;
-    ghi.run(khac, LOP, ky(w1), 'speaking', 'Của em khác.', P.sTeacher.userId, '2026-09-15T03:00:00Z');
+    ghi.run(khac, LOP, ky(w1), 'speaking', 'Của HV khác.', P.sTeacher.userId, '2026-09-15T03:00:00Z');
     const g = bai.dsBaiTrenLop(P.mbManager, sid).gopY as any[];
     assert(Array.isArray(g) && g.length === 2, `gopY ${JSON.stringify(g)}`);
     assert(g[0].tuan === w1 && g[0].lop === 'MB FT 101' && g[0].classId === LOP && g[0].skill === 'speaking' && g[0].noiDung === 'Nói còn ngập ngừng.'

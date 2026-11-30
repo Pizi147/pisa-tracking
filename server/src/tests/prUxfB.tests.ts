@@ -94,7 +94,7 @@ export async function runPrUxfBTests(t: YThucTestKit) {
     const topic = d.ENTRY_SKILLS[0];
     const ca = (tieuDe: string, tu: string, den: string) => ({
       studentId: sv.student_id, cycleId: cyc?.id, topic, primaryCode: d.issuesForTopic(topic)[0].code, title: `${topic}: ${tieuDe}`, summary: 'Case nhập bù để kiểm chữ lỗi trùng khoảng.',
-      fromDate: tu, toDate: den, actions: [{ ketQua: 'improved', description: 'Ôn bài với em', performerName: 'GV bộ môn', fromDate: tu, toDate: den }],
+      fromDate: tu, toDate: den, actions: [{ ketQua: 'improved', description: 'Ôn bài với HV', performerName: 'GV bộ môn', fromDate: tu, toDate: den }],
       outcome: 'improved', note: 'Nhập bù UXF-b (3).',
     });
     casesSvc.backfillCase(t.P.mbManager, ca('lần 1', '2026-09-01', '2026-09-14'));
@@ -168,7 +168,7 @@ export async function runPrUxfBTests(t: YThucTestKit) {
     assert(d.docThamSoHoSo((k: string) => q.get(k)).muc === 'ket-luan-khoa', 'đọc lại');
     assert(d.docThamSoHoSo((k: string) => (k === 'muc' ? 'xyz' : null)).muc === undefined, 'muc lạ');
   });
-  check('UXF-b (5) → PR-KV → P9b · việc "Kỳ vọng đầu ra · lớp" (QL): href mở trang con Cuối khoá của lớp nguồn (?xem=cuoi-khoa) — không còn mở hồ sơ từng em', () => {
+  check('UXF-b (5) → PR-KV → P9b · việc "Kỳ vọng đầu ra · lớp" (QL): href mở trang con Cuối khoá của lớp nguồn (?xem=cuoi-khoa) — không còn mở hồ sơ từng HV', () => {
     /* CN-3a (rà #743): tự dựng — em BE có lệnh lên FT + MT0 đủ điểm, chưa kết luận kỳ vọng (như VAI-a 2d); trước dựa vào dữ liệu tệp khác,
        trên DB gốc danh sách rỗng nên vòng lặp không kiểm gì. */
     const conn = t.conn, NOW = new Date().toISOString(), TODAY = t.TODAY;
@@ -235,7 +235,7 @@ export async function runPrUxfBTests(t: YThucTestKit) {
     let nem = false; try { casesSvc.skillSupportBoard(t.P.cpManager, sid); } catch { nem = true; }
     assert(nem, 'QL chi nhánh khác phải bị chặn');
   });
-  check('UXF-b (6) · Q13 oHocThuat: em Tạm dừng → mọi dòng có hạn (Quá hạn VÀ Cần làm) là "Tạm dừng từ dd/mm/yyyy"; Chờ duyệt / Đang làm giữ; không Tạm dừng → như cũ', () => {
+  check('UXF-b (6) · Q13 oHocThuat: HV Tạm dừng → mọi dòng có hạn (Quá hạn VÀ Cần làm) là "Tạm dừng từ dd/mm/yyyy"; Chờ duyệt / Đang làm giữ; không Tạm dừng → như cũ', () => {
     const hang = (tt: string) => [{ short: 'R', label: 'Reading', category: 'reading', missed: true,
       cases: [{ status: 'open', trangThaiV4: { t: tt }, viecTiep: { chu: 'Xác nhận PA' }, plans: [] }] }];
     const dung = (tt: string) => d.oHocThuat(hang(tt), '2026-09-10', '2026-09-14').dong[0];
@@ -253,7 +253,7 @@ export async function runPrUxfBTests(t: YThucTestKit) {
   const profileSvc: any = await import('../students/profile.ts');
   const ytTrangThai: any = await import('../yThuc/trangThai.ts');
   const ytBoard: any = await import('../yThuc/board.ts');
-  check('UXF-b (7) · O2: hồ sơ trả soViPhamMo = số vi phạm còn mở của trangThaiYThuc (cùng nguồn với ô Ý thức); em không vi phạm → 0', () => {
+  check('UXF-b (7) · O2: hồ sơ trả soViPhamMo = số vi phạm còn mở của trangThaiYThuc (cùng nguồn với ô Ý thức); HV không vi phạm → 0', () => {
     const ids = (t.conn.prepare('SELECT DISTINCT student_id AS id FROM violations LIMIT 25').all() as any[]).map((r) => r.id as number);
     assert(ids.length > 0, 'seed không có vi phạm');
     let max = 0;
@@ -266,11 +266,11 @@ export async function runPrUxfBTests(t: YThucTestKit) {
       if (m) assert(+m[1] === n, `HV ${id}: ô Ý thức "${h.o.yThuc.phu}" ≠ ${n}`);
       max = Math.max(max, n);
     }
-    assert(max >= 2, `demo phải có em ≥ 2 vi phạm mở (cao nhất ${max})`);
+    assert(max >= 2, `demo phải có HV ≥ 2 vi phạm mở (cao nhất ${max})`);
     const khong = t.conn.prepare('SELECT s.id FROM students s WHERE NOT EXISTS (SELECT 1 FROM violations v WHERE v.student_id = s.id) LIMIT 1').get() as any;
-    assert(profileSvc.studentProfile(t.P.admin, khong.id).dauHoSo.soViPhamMo === 0, 'em không vi phạm');
+    assert(profileSvc.studentProfile(t.P.admin, khong.id).dauHoSo.soViPhamMo === 0, 'HV không vi phạm');
   });
-  check('UXF-b (7) · VN26: dongEm.tuChoi = biện pháp Quản lý đã từ chối mà vi phạm còn mở; em vào bắt buộc vì ≥ 3 vi phạm → null', () => {
+  check('UXF-b (7) · VN26: dongEm.tuChoi = biện pháp Quản lý đã từ chối mà vi phạm còn mở; HV vào bắt buộc vì ≥ 3 vi phạm → null', () => {
     const duc = t.conn.prepare(`SELECT id FROM students WHERE full_name = 'Kiều Minh Đức'`).get() as any;
     const emDuc = ytTrangThai.trangThaiYThuc([duc.id], t.TODAY).get(duc.id);
     const dd = ytBoard.dongEm(emDuc, 'Kiều Minh Đức', 'x', t.TODAY);
@@ -283,9 +283,9 @@ export async function runPrUxfBTests(t: YThucTestKit) {
       const coTuChoi = em.xuLy.some((m: any) => m.status === 'tu_choi');
       if (!coTuChoi) { assert(x.tuChoi === null, `HV ${id}: không có lần từ chối mà tuChoi ≠ null`); khong += 1; }
     }
-    assert(khong > 0, 'phải có em không bị từ chối để kiểm vế null');
+    assert(khong > 0, 'phải có HV không bị từ chối để kiểm vế null');
   });
-  check('UXF-b (7) · quét chữ: panel Tạm dừng có câu "n vi phạm Ý thức đang chờ xử lý"; dòng em Ý thức nhánh tuChoi không in "vi phạm / 2 tuần"', () => {
+  check('UXF-b (7) · quét chữ: panel Tạm dừng có câu "n vi phạm Ý thức đang chờ xử lý"; dòng HV Ý thức nhánh tuChoi không in "vi phạm / 2 tuần"', () => {
     assert(/vi phạm Ý thức đang chờ xử lý/.test(doc('web/src/modules/students/StudentManagePanel.tsx')) && /soViPhamMo=\{data\.dauHoSo\?\.soViPhamMo\}/.test(doc('web/src/modules/students/StudentDetailPage.tsx')), 'O2');
     /* Y-THUC-V2 (mockup 11/11 K9b): QL từ chối → khối "Bắt buộc xử lý", ô ② badge "QL từ chối" + tên lần (bấm mở lần xử lý) — hai tab cùng chữ, không "vi phạm / 2 tuần". */
     for (const f of ['web/src/modules/yThuc/ClassYThucCard.tsx', 'web/src/modules/yThuc/StudentYThucSection.tsx']) {
@@ -361,12 +361,12 @@ export async function runPrUxfBTests(t: YThucTestKit) {
   const tongCase = (b: any) => (b.rows as any[]).reduce((n, r) => n + r.cases.length, 0);
   let emDaChuyen: any = null;
   const await_perm: any = await import('../permissions.ts');
-  check('UXF-b (10) · R5-5: em FOU có Case G+V / P mở lên BE → Case nằm nhóm "Case bàn giao" với tên môn của lớp cũ, KHÔNG ở hàng Writing/Speaking của BE; Σ Case không đổi; L, R giữ hàng', () => {
+  check('UXF-b (10) · R5-5: HV FOU có Case G+V / P mở lên BE → Case nằm nhóm "Case bàn giao" với tên môn của lớp cũ, KHÔNG ở hàng Writing/Speaking của BE; Σ Case không đổi; L, R giữ hàng', () => {
     const cand = t.conn.prepare(`SELECT sc.id AS caseId, sc.student_id AS sid, sc.category AS cat, cl.id AS tu, cl.code AS lop, cl.branch_id AS cn
       FROM sos_cases sc JOIN assessment_attempts a ON a.id = sc.attempt_id JOIN classes cl ON cl.id = a.class_id
       JOIN enrollments e ON e.student_id = sc.student_id AND e.status = 'active' AND e.class_id = cl.id
       WHERE sc.status != 'done' AND cl.programme_code = 'FOU' AND sc.category IN ('writing', 'speaking') ORDER BY sc.id`).all() as any[];
-    assert(cand.length > 0, 'seed không có em FOU có Case G+V / P mở');
+    assert(cand.length > 0, 'seed không có HV FOU có Case G+V / P mở');
     let ch: any = null;
     for (const c of cand) {
       for (const be of t.conn.prepare(`SELECT id FROM classes WHERE programme_code = 'BE' AND branch_id = ? AND status = 'active' ORDER BY id`).all(c.cn) as any[]) {
@@ -375,7 +375,7 @@ export async function runPrUxfBTests(t: YThucTestKit) {
       }
       if (ch) break;
     }
-    assert(ch, 'không chuyển được em nào FOU → BE');
+    assert(ch, 'không chuyển được HV nào FOU → BE');
     emDaChuyen = ch;
     const b = casesSvc.skillSupportBoard(t.P.admin, ch.sid);
     assert(b.chuongTrinh === 'BE', `bảng phải là BE: ${b.chuongTrinh}`);
@@ -389,14 +389,14 @@ export async function runPrUxfBTests(t: YThucTestKit) {
     /* L, R: tên môn giống nhau ở FOU và BE → giữ hàng như cũ. */
     for (const r of b.rows as any[]) if (!r.tuLopTruoc && ['listening', 'reading'].includes(r.category)) assert(r.cases.every((x: any) => !x.tuLopTruoc), 'L/R không vào nhóm riêng');
   });
-  check('UXF-b (10) · R5-5 PHỦ ĐỊNH: GVCN một lớp BE KHÔNG dạy em đó không đọc được bảng kỹ năng (không thấy thêm Case nào)', () => {
-    assert(emDaChuyen, 'phép kiểm trước chưa chuyển em');
+  check('UXF-b (10) · R5-5 PHỦ ĐỊNH: GVCN một lớp BE KHÔNG dạy HV đó không đọc được bảng kỹ năng (không thấy thêm Case nào)', () => {
+    assert(emDaChuyen, 'phép kiểm trước chưa chuyển HV');
     const gv = t.conn.prepare(`SELECT ta.user_id AS id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
       WHERE ta.is_core = 1 AND ta.status = 'active' AND c.programme_code = 'BE' AND ta.class_id != ? AND ta.user_id NOT IN (SELECT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active') LIMIT 1`).get(emDaChuyen.den, emDaChuyen.den) as any;
     assert(gv, 'seed không có GVCN BE khác');
     const { loadPrincipal } = await_perm;
     let nem = false; try { casesSvc.skillSupportBoard(loadPrincipal(gv.id), emDaChuyen.sid); } catch { nem = true; }
-    assert(nem, 'GV không dạy em phải bị chặn');
+    assert(nem, 'GV không dạy HV phải bị chặn');
   });
   check('UXF-b (11) · polish: khung bảng Phân tích GV đủ cao cho một chú thích nổi khi bảng 1–2 hàng (Q18); thẻ Xin ý kiến trên 375 px cho xuống dòng', () => {
     /* UI-PHAN-TICH (Q-7): bảng Phân tích GV không còn chú thích nổi ở tiêu đề (P1) — bỏ kiểm min-height Q18. */

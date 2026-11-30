@@ -74,7 +74,7 @@ export async function runPrS6fATests(t: YThucTestKit) {
     const a = get(`SELECT id FROM assessment_attempts WHERE student_id = ? AND status != 'cancelled' ORDER BY id LIMIT 1`, sid);
     regular.saveRegularScore(P.admin, a.id, 'reading', { score: 20, total: 40 }, TODAY);
     assert(o(a.id, 'reading').nhap_dau_ngay === TODAY, 'lần đầu');
-    regular.saveRegularScore(P.admin, a.id, 'reading', { score: null, total: null, lyDo: 'Nhập nhầm em' }, TODAY);
+    regular.saveRegularScore(P.admin, a.id, 'reading', { score: null, total: null, lyDo: 'Nhập nhầm HV' }, TODAY);
     assert(o(a.id, 'reading').nhap_dau_ngay === TODAY, 'xoá điểm giữ ngày nhập đầu');
   });
   check('S6F-a (1d) · HAI ĐƯỜNG: ô W2 1/4 tiêu chí quá hạn nằm trong CẢ scoreDebtCells(...).overdue VÀ tập "chưa nhập & trễ" của bảng GV', () => {
@@ -86,7 +86,7 @@ export async function runPrS6fATests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ khối 2 · một luật "em đang học" (Q2)
-  console.log('\nPR-S6F-a · (2) Một luật "em đang học": badge, Lịch Test, Phân tích GV, vi phạm');
+  console.log('\nPR-S6F-a · (2) Một luật "HV đang học": badge, Lịch Test, Phân tích GV, vi phạm');
   const classes: any = await import('../classes/classes.ts');
   const canCham: any = await import('../cham/canCham.ts');
   const studentsSvc: any = await import('../students/students.ts');
@@ -110,13 +110,13 @@ export async function runPrS6fATests(t: YThucTestKit) {
   };
 
   /* Lưu trữ (chủ SP 26/11, thay N71): Tạm dừng (trước hay sau tuần thi) → ô không còn là việc; Quay lại học KHÔNG mở lại ô cũ; bỏ Lưu trữ (không mốc quay lại) → trả lại. */
-  check('S6F-a (2a) · em Tạm dừng → badge "n bài chờ chấm" và Lịch Test tuần cũ (conBai, tongQuan.quaHan) cùng giảm đúng số ô của em; bỏ Lưu trữ → tăng lại; Quay lại học → không mở lại', () => {
+  check('S6F-a (2a) · HV Tạm dừng → badge "n bài chờ chấm" và Lịch Test tuần cũ (conBai, tongQuan.quaHan) cùng giảm đúng số ô của HV; bỏ Lưu trữ → tăng lại; Quay lại học → không mở lại', () => {
     const aRow = get('SELECT * FROM assessment_attempts WHERE id = ?', aX.id);
     const oCho = (svc.skillCells(P.admin, aRow, svc.scoresOf(aX.id), [], TODAY,
       svc.loadBundle([aX.id]).skillRows.get(aX.id)) as any[]).filter((c) => c.required && c.band === null);
     const soO = oCho.length;
     const soKhoi1 = oCho.length;   // rà 11/11 #2: S chéo quá hạn vào khối 1
-    assert(soO >= 4, `em X chỉ có ${soO} ô chưa nhập`);
+    assert(soO >= 4, `HV X chỉ có ${soO} ô chưa nhập`);
     const b0 = badge(); const l0 = lt();
     conn.exec('SAVEPOINT s6f2a');
     try {
@@ -125,7 +125,7 @@ export async function runPrS6fATests(t: YThucTestKit) {
       const b3 = badge(); const l3 = lt();
       studentsSvc.setStudentStatus(P.mbManager, eX.sid, 'active', TODAY, 'Đi học lại');
       const b4 = badge(); const l4 = lt();
-      assert(b0 - b3 === soO && l0.conBai - l3.conBai === soO, `Tạm dừng sau tuần thi: badge ${b0} → ${b3}, conBai ${l0.conBai} → ${l3.conBai} (ô của em: ${soO})`);
+      assert(b0 - b3 === soO && l0.conBai - l3.conBai === soO, `Tạm dừng sau tuần thi: badge ${b0} → ${b3}, conBai ${l0.conBai} → ${l3.conBai} (ô của HV: ${soO})`);
       assert(b4 === b3 && l4.conBai === l3.conBai && l4.quaHan === l3.quaHan, `Quay lại học mở lại ô cũ: badge ${b3} → ${b4}, conBai ${l3.conBai} → ${l4.conBai}`);
     } finally { conn.exec('ROLLBACK TO s6f2a'); conn.exec('RELEASE s6f2a'); }
     /* Tạm dừng (Lưu trữ) từ TRƯỚC tuần thi — ghi thẳng trạng thái (không để khoảng tạm dừng trong nhật ký cho phép kiểm sau). */
@@ -133,11 +133,11 @@ export async function runPrS6fATests(t: YThucTestKit) {
     const b1 = badge(); const l1 = lt();
     conn.prepare(`UPDATE students SET status = 'active', archived_at = NULL WHERE id = ?`).run(eX.sid);
     const b2 = badge(); const l2 = lt();
-    assert(b0 - b1 === soO && b2 === b0, `badge ${b0} → ${b1} → ${b2} (ô của em: ${soO})`);
+    assert(b0 - b1 === soO && b2 === b0, `badge ${b0} → ${b1} → ${b2} (ô của HV: ${soO})`);
     assert(l0.conBai - l1.conBai === soO && l2.conBai === l0.conBai, `Lịch Test conBai ${l0.conBai} → ${l1.conBai} → ${l2.conBai}`);
     assert(l0.quaHan - l1.quaHan === soKhoi1 && l2.quaHan === l0.quaHan, `Lịch Test quá hạn ${l0.quaHan} → ${l1.quaHan} → ${l2.quaHan}`);
   });
-  check('S6F-a (2b) · em Kết thúc học / đã lưu trữ có MT2 planned quá hạn → không ở Chấm điểm bảng GV, không ở scoreDebtCells; còn học → có', () => {
+  check('S6F-a (2b) · HV Kết thúc học / đã lưu trữ có MT2 planned quá hạn → không ở Chấm điểm bảng GV, không ở scoreDebtCells; còn học → có', () => {
     const eY = emMoi('MB FT 101');
     boLichTuTao(conn, eY.cy);
     const aY = luotThu(conn, svc.createAttempt, P.admin, { studentId: eY.sid, cycleId: eY.cy, classId: MB_FT, no: 2, periodId: week.ensurePeriod(tuanNay).id });
@@ -148,17 +148,17 @@ export async function runPrS6fATests(t: YThucTestKit) {
       no: voiNgay('2026-09-28', () => (debt.scoreDebtCells(P.admin, '2026-09-28', [MB]) as any[]).some((x) => x.attemptId === aY.id && x.skill === 'listening' && x.overdue)),
     });
     const truoc = coMat();
-    assert(truoc.gv && truoc.no, `em đang học phải có mặt: ${JSON.stringify(truoc)}`);
+    assert(truoc.gv && truoc.no, `HV đang học phải có mặt: ${JSON.stringify(truoc)}`);
     conn.prepare(`UPDATE students SET status = 'finished' WHERE id = ?`).run(eY.sid);
     const thoi = coMat();
     conn.prepare(`UPDATE students SET status = 'active', archived_at = '2026-09-10T00:00:00Z' WHERE id = ?`).run(eY.sid);
     const luu = coMat();
     conn.prepare(`UPDATE students SET archived_at = NULL WHERE id = ?`).run(eY.sid);
-    assert(!thoi.gv && !thoi.no, `em Kết thúc học: ${JSON.stringify(thoi)}`);
-    assert(!luu.gv && !luu.no, `em lưu trữ: ${JSON.stringify(luu)}`);
+    assert(!thoi.gv && !thoi.no, `HV Kết thúc học: ${JSON.stringify(thoi)}`);
+    assert(!luu.gv && !luu.no, `HV lưu trữ: ${JSON.stringify(luu)}`);
   });
   /* 10 (22/10): cột "Xử lý vi phạm" bỏ khỏi Phân tích GV (hàm tập gỡ) — giữ đúng dữ liệu phép kiểm này từng tạo để id phép kiểm sau không lệch. */
-  check('S6F-a (2c) · vi phạm của em Tạm dừng / Kết thúc / học lại vẫn lưu; Phân tích GV không còn cột Xử lý vi phạm', () => {
+  check('S6F-a (2c) · vi phạm của HV Tạm dừng / Kết thúc / học lại vẫn lưu; Phân tích GV không còn cột Xử lý vi phạm', () => {
     const { sid } = emMoi('MB FT 101');
     conn.prepare("UPDATE enrollments SET started_at = '2026-08-03' WHERE student_id = ?").run(sid);
     const ids = ['2026-09-03', '2026-09-04', '2026-09-05'].map((ngay) =>
@@ -180,7 +180,7 @@ export async function runPrS6fATests(t: YThucTestKit) {
     const thieu = no.filter((id) => !tre.has(id));
     assert(no.length > 0 && thieu.length === 0, `${no.length} ô nợ quá hạn, thiếu ở bảng GV: ${thieu.slice(0, 10).join(', ')}`);
   });
-  check('S6F-a (2e) · quét chuỗi: điều kiện "em đang học" của nợ điểm / bảng GV chỉ qua HV_DANG_HOC_SQL (không viết tay)', () => {
+  check('S6F-a (2e) · quét chuỗi: điều kiện "HV đang học" của nợ điểm / bảng GV chỉ qua HV_DANG_HOC_SQL (không viết tay)', () => {
     const goc = path.join(REPO, 'server/src');
     const tep = ['worklist/scoreDebt.ts', 'fasttrack/attempts.ts', 'worklist/signals.ts', 'classes/classes.ts', 'cham/canCham.ts', 'phanTich/giaoVien.ts'];
     const viTay = tep.filter((f) => /s\.status\s*=\s*'active'/.test(fs.readFileSync(path.join(goc, f), 'utf8')));
@@ -288,7 +288,7 @@ export async function runPrS6fATests(t: YThucTestKit) {
   }
   const lopY = lopMoi('MB FT S6FA Y');
 
-  check('S6F-a (4a) · em chuyển lớp giữ khoá sau MT: ô L đúng hạn + Kết quả L vẫn tính cho GV lớp cũ; ô W2 trễ tính cho GV W2 lớp cũ; không ai ở lớp mới', () => {
+  check('S6F-a (4a) · HV chuyển lớp giữ khoá sau MT: ô L đúng hạn + Kết quả L vẫn tính cho GV lớp cũ; ô W2 trễ tính cho GV W2 lớp cũ; không ai ở lớp mới', () => {
     const c0 = voiNgay('2026-09-28', () => pt.nguCanhPtGv(P.mbManager, { ct: 'ft', tu: tuanNay, den: tuanNay }));
     const hanL = dongCham('2026-09-28').get(d.baiId(aT.id, 'listening'))?.han;
     const gvA = c0.nguoiLuc(MB_FT, 'listening', hanL ?? TODAY);
@@ -344,7 +344,7 @@ export async function runPrS6fATests(t: YThucTestKit) {
     try { pt.oChiSoGv(P.cpManager, { ct: 'ft', gv: P.lrTeacher.userId, cot: 'cham-diem' }); } catch (e) { loi = e; }
     assert(loi?.status === 404 && /không có lớp ở chi nhánh này/.test(loi.message), `${loi?.status} ${loi?.message}`);
   });
-  check('S6F-a (4f) · KHÔNG N+1: thêm 2 lớp FT có em + lượt có điểm → số câu SQL của bảng không đổi', () => {
+  check('S6F-a (4f) · KHÔNG N+1: thêm 2 lớp FT có HV + lượt có điểm → số câu SQL của bảng không đổi', () => {
     const dem = () => { const a = nguCanh.soCauSql(); nguCanh.trongBoNho(() => pt.phanTichGiaoVien(P.mbManager, { ct: 'ft', tu: tuanNay, den: tuanNay })); return nguCanh.soCauSql() - a; };
     dem();
     const truoc = dem();
@@ -494,11 +494,11 @@ export async function runPrS6fATests(t: YThucTestKit) {
     const goc = path.join(REPO, 'web/src/modules/classes/ClassCreatePanel.tsx');
     assert(!/map\(skillShort\)/.test(fs.readFileSync(goc, 'utf8')), 'ClassCreatePanel còn ghép mã kỹ năng FT');
   });
-  check('S6F-a (11d) · em lớp thường đã hết khoá, gợi ý "Lên", panel một em (Progress Test) chuyển ngang: không lý do → "Ghi lý do ngắn"; có lý do → khac_goi_y = 1', () => {
+  check('S6F-a (11d) · HV lớp thường đã hết khoá, gợi ý "Lên", panel một HV (Progress Test) chuyển ngang: không lý do → "Ghi lý do ngắn"; có lý do → khac_goi_y = 1', () => {
     const be04 = classId('MB BE 04');
     /* Em Pass (gợi ý "Lên") mà panel một em chọn chuyển NGANG sang lớp thường khác = khác gợi ý (khacGoiY). */
     const hocLai = [...(ck.cuoiKhoaTheoHocVien(be04) as Map<number, any>)].find(([, e]) => e.goiY?.huong === 'len');
-    if (!hocLai) throw new Error('MB BE 04 không có em nào được gợi ý lên lớp');
+    if (!hocLai) throw new Error('MB BE 04 không có HV nào được gợi ý lên lớp');
     const tuan = (d.tuanChonDuoc(TODAY) as string[])[0];
     const ra = (lyDo?: string) => lenh.raLenh(P.mbManager, { lopNguonId: be04, boiCanh: 'giua-khoa', tuanChung: tuan,
       dongs: [{ studentId: hocLai[0], huong: 'chuyen_lop', toClassId: classId('MB BE 03'), lyDo: lyDo ?? null }] });

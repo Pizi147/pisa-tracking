@@ -60,14 +60,14 @@ export async function runPrNtTests(t: YThucTestKit) {
   const soLuotCua = (cid: number, sql: string) => (conn.prepare(`SELECT COUNT(*) n FROM assessment_attempts WHERE cycle_id = ? AND ${sql}`).get(cid) as any).n as number;
   const soLuot = (sql: string) => soLuotCua(em.cid, sql);
 
-  check('NT-2 · em lớp thường có Target: không lượt MT, không target_at_attempt, không Case tự động', () => {
-    assert(soLuot('1 = 1') > 0, 'em lớp thường phải có bài Progress/Final Test (PR-LT2a)');
-    assert(soLuot(`kind = 'mock'`) === 0, 'có lượt MT cho em lớp thường');
+  check('NT-2 · HV lớp thường có Target: không lượt MT, không target_at_attempt, không Case tự động', () => {
+    assert(soLuot('1 = 1') > 0, 'HV lớp thường phải có bài Progress/Final Test (PR-LT2a)');
+    assert(soLuot(`kind = 'mock'`) === 0, 'có lượt MT cho HV lớp thường');
     assert(soLuot('target_at_attempt IS NOT NULL') === 0, 'lượt lớp thường bị chụp target');
     assert((conn.prepare('SELECT COUNT(*) n FROM sos_cases WHERE student_id = ?').get(em.sid) as any).n === 0, 'không Case tự động');
   });
 
-  check('NT-2 · hồ sơ em lớp thường: không kỳ vọng MT; badge thiếu thông tin không đòi Target', () => {
+  check('NT-2 · hồ sơ HV lớp thường: không kỳ vọng MT; badge thiếu thông tin không đòi Target', () => {
     const h = JSON.stringify(prof.studentProfile(P.admin, em.sid));
     assert(!/"kyVong":\s*\d/.test(h), 'kyVong phải null');
     const m = sch.missingForStudent({ cycle: { start_period_id: 1, target_score: null, khong_cam_ket: 0 }, student: null, isFastTrack: false });
@@ -80,13 +80,13 @@ export async function runPrNtTests(t: YThucTestKit) {
     assert(JSON.stringify(plt.danhGiaMon({ ...a, target_at_attempt: 6.5 }, [], prog)) === JSON.stringify(plt.danhGiaMon(a, [], prog)), 'target đổi kết quả lớp thường');
   });
 
-  check('NT-2 · Công việc GVCN lớp thường: em thiếu Target KHÔNG thành việc "Điền Target"', () => {
+  check('NT-2 · Công việc GVCN lớp thường: HV thiếu Target KHÔNG thành việc "Điền Target"', () => {
     conn.prepare('UPDATE learning_cycles SET target_score = NULL, khong_cam_ket = 0 WHERE id = ?').run(em.cid);
     try {
       const w = mw.myWork(P.normalCoreTeacher, {});
       const items: any[] = w.items ?? w;
       assert(Array.isArray(items), 'myWork phải trả danh sách việc');
-      assert(!items.some((x) => x.key === `target:${em.sid}`), 'em lớp thường lọt vào việc Điền Target');
+      assert(!items.some((x) => x.key === `target:${em.sid}`), 'HV lớp thường lọt vào việc Điền Target');
     } finally { conn.prepare('UPDATE learning_cycles SET target_score = 6 WHERE id = ?').run(em.cid); }
   });
 
@@ -98,13 +98,13 @@ export async function runPrNtTests(t: YThucTestKit) {
     assert(n === 0, `${n} PA "đến lúc thi" sinh từ lượt không phải Mock`);
   });
 
-  check('NT-2 · em lớp thường KCK vẫn nằm trong mẫu số Tổng hợp Test lớp thường (luotKck chỉ cho lượt Mock)', () => {
+  check('NT-2 · HV lớp thường KCK vẫn nằm trong mẫu số Tổng hợp Test lớp thường (luotKck chỉ cho lượt Mock)', () => {
     /* OV-11e (Q8): `luotKck` = `kckCuaLuot` — dấu của lượt (`kck_at_attempt`), chưa có thì cờ lộ trình (`cy_kck`). */
     assert(dg.luotKck({ cy_kck: 1, kck_at_attempt: null, kind: 'mock' }), 'Mock KCK phải ngoài mẫu số');
     for (const kind of ['progress', 'final']) assert(!dg.luotKck({ cy_kck: 1, kck_at_attempt: null, kind }), `${kind} KCK bị loại khỏi mẫu số`);
   });
 
-  check('NT-2 · Phân tích giáo viên (lớp thường): em đổi sang KCK vẫn tính ở Kết quả môn — số liệu không đổi', () => {
+  check('NT-2 · Phân tích giáo viên (lớp thường): HV đổi sang KCK vẫn tính ở Kết quả môn — số liệu không đổi', () => {
     const bai = conn.prepare(`SELECT a.cycle_id, k.planned_period_id, rp.week_start, cl.branch_id FROM assessment_attempts a
         JOIN classes cl ON cl.id = a.class_id JOIN programmes pg ON pg.code = cl.programme_code
         JOIN attempt_skills k ON k.attempt_id = a.id JOIN report_periods rp ON rp.id = k.planned_period_id
@@ -115,7 +115,7 @@ export async function runPrNtTests(t: YThucTestKit) {
     const goi = () => JSON.stringify(ptGv.phanTichGiaoVien(P.mbManager, { ct: 'thuong', tu: bai.week_start, den: bai.week_start }));
     const truoc = goi();
     conn.prepare('UPDATE learning_cycles SET khong_cam_ket = 1 WHERE id = ?').run(bai.cycle_id);
-    try { assert(goi() === truoc, 'em lớp thường KCK bị bỏ khỏi Phân tích giáo viên'); }
+    try { assert(goi() === truoc, 'HV lớp thường KCK bị bỏ khỏi Phân tích giáo viên'); }
     finally { conn.prepare('UPDATE learning_cycles SET khong_cam_ket = 0 WHERE id = ?').run(bai.cycle_id); }
   });
 
@@ -172,7 +172,7 @@ export async function runPrNtTests(t: YThucTestKit) {
   const cyc: any = await import('../fasttrack/cycles.ts');
   check('NT-4 · đổi Target lộ trình lớp thường: cần CYCLE_EDIT + lý do, ghi revision + Hành trình; GVCN bị chặn; không chụp target vào bài lớp thường', () => {
     assertThrows(() => cyc.updateCycle(P.admin, em.cid, { targetScore: 6.5 }), /lý do/, 'thiếu lý do');
-    assertThrows(() => cyc.updateCycle(P.normalCoreTeacher, em.cid, { targetScore: 6.5, lyDo: 'Em muốn thi sớm hơn dự kiến' }), /Head|quyền/i, 'GVCN không sửa Target');
+    assertThrows(() => cyc.updateCycle(P.normalCoreTeacher, em.cid, { targetScore: 6.5, lyDo: 'HV muốn thi sớm hơn dự kiến' }), /Head|quyền/i, 'GVCN không sửa Target');
     cyc.updateCycle(P.admin, em.cid, { targetScore: 6.5, lyDo: 'Phụ huynh đổi mục tiêu' });
     const rv = conn.prepare('SELECT * FROM cycle_target_revisions WHERE cycle_id = ? ORDER BY id DESC').get(em.cid) as any;
     assert(rv && rv.new_target === 6.5 && rv.reason === 'Phụ huynh đổi mục tiêu', JSON.stringify(rv));
@@ -214,7 +214,7 @@ export async function runPrNtTests(t: YThucTestKit) {
   const em2 = conn.prepare(`SELECT s.id AS sid, cy.id AS cid FROM students s JOIN learning_cycles cy ON cy.student_id = s.id WHERE s.email = 'nt-ghi2@demo.test'`).get() as any;
   const khoaMoi = (sid: number) => conn.prepare(`SELECT * FROM learning_cycles WHERE student_id = ? AND status = 'active'`).get(sid) as any;
 
-  check('NT-6 · chuyển một em lớp thường → lớp thường (mở khoá mới): giữ Target + ngày thi', () => {
+  check('NT-6 · chuyển một HV lớp thường → lớp thường (mở khoá mới): giữ Target + ngày thi', () => {
     assert(dich, 'seed: cần lớp thường khác chương trình cùng chi nhánh');
     conn.prepare(`UPDATE learning_cycles SET target_score = 6.5, khong_cam_ket = 0, exam_month = '2027-05', exam_date = '2027-05-20', exam_period_id = ? WHERE id = ?`)
       .run((conn.prepare('SELECT exam_period_id FROM learning_cycles WHERE id = ?').get(em.cid) as any).exam_period_id, em.cid);

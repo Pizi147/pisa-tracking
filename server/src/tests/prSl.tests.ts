@@ -55,7 +55,7 @@ export async function runPrSlTests(t: YThucTestKit) {
     assert(s.indexOf('<textarea') < s.lastIndexOf('Đọc nội dung đã dán') && !s.includes('sm:grid-cols-3'), 'nút Đọc phải nằm dưới ô dán');
     /* TVV-THEM (PTA rà #2328): thêm cột TVV, lưới FT vẫn vừa 1440 — Ngày sinh vẫn ≥ 170 (ONgay có nút lịch), Email gọn 128. */
     assert(/dob: 172, email: 128, baselineScore: 64/.test(s), 'bề rộng cột (ô Ngày sinh = ONgay có nút lịch; lưới FT có cột TVV vừa 1440)');
-    assert(s.includes("fullName: t('Em đã có hồ sơ thì dùng Chuyển lớp, không tạo mới.')") && !s.includes('</p>\n          </div>\n        </div>\n      </div>\n    </KhungPanel>'), 'lời nhắc ở ⓘ cột Họ tên, không câu dưới lưới');
+    assert(s.includes("fullName: t('HV đã có hồ sơ thì dùng Chuyển lớp, không tạo mới.')") && !s.includes('</p>\n          </div>\n        </div>\n      </div>\n    </KhungPanel>'), 'lời nhắc ở ⓘ cột Họ tên, không câu dưới lưới');
   });
 
   check('SL-7 · I4: GvCham, hộp 4 tiêu chí, Nhận xét, Xoá vi phạm dùng KhungPanel; StudentDetailPage hết import Modal', () => {
@@ -108,7 +108,7 @@ export async function runPrSlTests(t: YThucTestKit) {
        LEFT JOIN report_periods rp ON rp.id = cy.start_period_id
       WHERE e.class_id = ? AND e.status = 'active' ORDER BY s.id, cy.seq`, lop).map((r) => [r.sid, r] as const)).values()];
   const em = emCua(ft);
-  assert(em.length >= 6, `seed: MB FT 101 cần ≥ 6 em, có ${em.length}`);
+  assert(em.length >= 6, `seed: MB FT 101 cần ≥ 6 HV, có ${em.length}`);
   const soAudit = (sid: number) => get(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'student.update' AND entity_id = ?`, sid).n as number;
   const ten = (sid: number) => get('SELECT full_name FROM students WHERE id = ?', sid).full_name as string;
 
@@ -130,7 +130,7 @@ export async function runPrSlTests(t: YThucTestKit) {
   const khoa = () => `sl-test-${++k}`;
 
   try {
-    await checkAsync('SL-1 (1) · sửa họ tên 2 em + email 1 em → daSua 2, DB đổi đúng, 2 dòng audit student.update', async () => {
+    await checkAsync('SL-1 (1) · sửa họ tên 2 HV + email 1 HV → daSua 2, DB đổi đúng, 2 dòng audit student.update', async () => {
       const [a, b] = em;
       const truoc = [soAudit(a.sid), soAudit(b.sid)];
       const r = await luu(QL, ft, { idempotencyKey: khoa(), rows: [
@@ -141,7 +141,7 @@ export async function runPrSlTests(t: YThucTestKit) {
       const sa = get('SELECT full_name, email, normalized_name FROM students WHERE id = ?', a.sid);
       assert(sa.full_name === 'SL Một Đổi' && sa.email === 'sl.mot@demo.test', JSON.stringify(sa));
       assert(ten(b.sid) === 'SL Hai Đổi', ten(b.sid));
-      assert(soAudit(a.sid) === truoc[0] + 1 && soAudit(b.sid) === truoc[1] + 1, 'mỗi em đúng một dòng audit student.update');
+      assert(soAudit(a.sid) === truoc[0] + 1 && soAudit(b.sid) === truoc[1] + 1, 'mỗi HV đúng một dòng audit student.update');
     });
 
     await checkAsync('SL-1 (2) · một email sai → xem trước báo lỗi đúng dòng; lưu → 400, không dòng nào được ghi', async () => {
@@ -185,10 +185,10 @@ export async function runPrSlTests(t: YThucTestKit) {
       const moi = a.target_score === 7 ? 6.5 : 7;
       const r0 = await luu(QL, ft, { idempotencyKey: khoa(), rows: [{ studentId: a.sid, target: moi }] });
       assert(r0.status === 400 && r0.json.error === 'Ghi lý do đổi Target.', `${r0.status} ${JSON.stringify(r0.json)}`);
-      const r1 = await luu(QL, ft, { idempotencyKey: khoa(), lyDoTarget: 'Em tiến bộ nhanh', rows: [{ studentId: a.sid, target: moi }] });
+      const r1 = await luu(QL, ft, { idempotencyKey: khoa(), lyDoTarget: 'HV tiến bộ nhanh', rows: [{ studentId: a.sid, target: moi }] });
       assert(r1.status === 200 && r1.json.daSua === 1, `${r1.status} ${JSON.stringify(r1.json)}`);
       const rev = get('SELECT * FROM cycle_target_revisions WHERE cycle_id = ? ORDER BY id DESC LIMIT 1', a.cid);
-      assert(rev?.new_target === moi && rev.reason === 'Em tiến bộ nhanh' && rev.effective_from === t.TODAY, JSON.stringify(rev));
+      assert(rev?.new_target === moi && rev.reason === 'HV tiến bộ nhanh' && rev.effective_from === t.TODAY, JSON.stringify(rev));
       assert(get('SELECT target_score FROM learning_cycles WHERE id = ?', a.cid).target_score === moi, 'target lộ trình');
     });
 
@@ -218,7 +218,7 @@ export async function runPrSlTests(t: YThucTestKit) {
           JOIN report_periods rp ON rp.id = cy.start_period_id
          WHERE cy.status = 'active' AND cy.route IS NOT NULL AND EXISTS (SELECT 1 FROM assessment_attempts a
            WHERE a.cycle_id = cy.id AND a.status = 'planned' AND a.plan_source = 'auto' AND NOT ${d.CO_DIEM_SQL('a')}) ORDER BY cy.id LIMIT 1`, ft);
-      assert(a, 'seed: cần một em FT có lượt MT tự xếp chưa điểm');
+      assert(a, 'seed: cần một HV FT có lượt MT tự xếp chưa điểm');
       const moi = t.addDays(a.tuan, 7);
       const pv = await xemTruoc(QL, ft, { rows: [{ studentId: a.sid, startWeek: moi }] });
       assert(pv.status === 200, `${pv.status} ${JSON.stringify(pv.json)}`);
@@ -262,7 +262,7 @@ export async function runPrSlTests(t: YThucTestKit) {
       assert(r.status === 200 && cy.target_score === 6.5 && cy.exam_month === '2027-05' && cy.tuan === tuan, `${r.status} ${JSON.stringify(r.json)} ${JSON.stringify(cy)}`);
     });
 
-    await checkAsync('SL-2 · GET /classes/:id/sua-ca-lop: mọi em đang học A→Z, giá trị hiện tại; Target khoá với GVCN; GVBM → 403', async () => {
+    await checkAsync('SL-2 · GET /classes/:id/sua-ca-lop: mọi HV đang học A→Z, giá trị hiện tại; Target khoá với GVCN; GVBM → 403', async () => {
       const doc2 = async (userId: number) => {
         await goi(userId, '/classes/0/sua-ca-lop/xem-truoc', { rows: [] }).catch(() => null);   // tạo phiên
         const r = await fetch(`http://127.0.0.1:${cong}/api/classes/${ft}/sua-ca-lop`, { headers: { cookie: phien.get(userId)! } });
@@ -272,8 +272,8 @@ export async function runPrSlTests(t: YThucTestKit) {
       assert(ql.status === 200 && ql.json.coTheSuaTarget === true && ql.json.lopThuong === false, `${ql.status} ${JSON.stringify(ql.json)?.slice(0, 200)}`);
       /* Mọi em ĐANG HỌC, kể cả em chưa có lộ trình (ô lộ trình khoá, `coLoTrinh: false`). */
       const dangHoc = get(`SELECT COUNT(*) n FROM enrollments WHERE class_id = ? AND status = 'active'`, ft).n as number;
-      assert(ql.json.rows.length === dangHoc, `số em ${ql.json.rows.length} ≠ ${dangHoc}`);
-      assert(ql.json.rows.filter((r: any) => !r.coLoTrinh).length === dangHoc - em.length, 'em chưa có lộ trình phải có coLoTrinh false');
+      assert(ql.json.rows.length === dangHoc, `số HV ${ql.json.rows.length} ≠ ${dangHoc}`);
+      assert(ql.json.rows.filter((r: any) => !r.coLoTrinh).length === dangHoc - em.length, 'HV chưa có lộ trình phải có coLoTrinh false');
       const ten2 = ql.json.rows.map((r: any) => r.fullName);
       assert(ten2.join('|') === [...ten2].sort((a: string, b: string) => a.localeCompare(b, 'vi')).join('|'), 'A→Z');
       const a = em[4];
@@ -286,19 +286,19 @@ export async function runPrSlTests(t: YThucTestKit) {
       assert(bm.status === 403, `GVBM phải 403, nhận ${bm.status}`);
     });
 
-    await checkAsync('SL-1 · xem trước quá 60 dòng → 400; LƯU quá 10 em một lần → 400 (web chia lô 8 em)', async () => {
+    await checkAsync('SL-1 · xem trước quá 60 dòng → 400; LƯU quá 10 HV một lần → 400 (web chia lô 8 HV)', async () => {
       const r = await xemTruoc(QL, ft, { rows: Array.from({ length: 61 }, () => ({ studentId: em[0].sid })) });
       assert(r.status === 400, `${r.status} ${JSON.stringify(r.json)}`);
       const muoiMot = em.slice(0, 11).map((x, i) => ({ studentId: x.sid, fullName: `SL Trần ${i}` }));
       const truoc = ten(em[0].sid);
       const pv = await xemTruoc(QL, ft, { rows: muoiMot });
-      assert(pv.status === 200, `xem trước 11 em vẫn được (kiểm cả lớp): ${pv.status}`);
+      assert(pv.status === 200, `xem trước 11 HV vẫn được (kiểm cả lớp): ${pv.status}`);
       const l = await luu(QL, ft, { idempotencyKey: khoa(), rows: muoiMot });
       assert(l.status === 400 && /10/.test(l.json?.error ?? ''), `${l.status} ${JSON.stringify(l.json)}`);
       assert(ten(em[0].sid) === truoc, 'quá trần thì không ghi gì');
     });
 
-    check('SL-2b · chia lô: 20 em → 3 lô (8, 8, 4); trần lưu một lần ≥ cỡ lô', () => {
+    check('SL-2b · chia lô: 20 HV → 3 lô (8, 8, 4); trần lưu một lần ≥ cỡ lô', () => {
       const lo = d.chiaLo(Array.from({ length: 20 }, (_, i) => i), d.LO_LUU_SUA_CA_LOP);
       assert(JSON.stringify(lo.map((x: number[]) => x.length)) === '[8,8,4]' && lo.flat().join() === Array.from({ length: 20 }, (_, i) => i).join(), JSON.stringify(lo));
       assert(d.LO_LUU_SUA_CA_LOP <= d.TOI_DA_LUU_SUA_CA_LOP, 'cỡ lô web phải ≤ trần máy chủ');
@@ -306,18 +306,18 @@ export async function runPrSlTests(t: YThucTestKit) {
       /* OV-14a (F05): panel chia lô bằng `chiaLoSuaCaLop` — không có em đổi email cho nhau thì vẫn (8, 8, 4). */
       const lo2 = d.chiaLoSuaCaLop(Array.from({ length: 20 }, (_, i) => ({ studentId: i })), () => null).lo;
       assert(JSON.stringify(lo2.map((x: unknown[]) => x.length)) === '[8,8,4]', JSON.stringify(lo2));
-      assert(pn.includes('chiaLoSuaCaLop(guiDuoc,') && pn.includes('em chưa lưu') && pn.includes("t('Đang lưu {xong}/{tong}…'"),
+      assert(pn.includes('chiaLoSuaCaLop(guiDuoc,') && pn.includes('HV chưa lưu') && pn.includes("t('Đang lưu {xong}/{tong}…'"),
         'panel gửi theo lô, báo lưu dở ở chân panel, hiện tiến độ');
     });
 
     await checkAsync('SL-2b · lưu theo lô: lô 2 lỗi → lô 1 đã ghi, lô 2–3 không ghi; gửi lại lô 1 cùng khoá → không ghi lần hai', async () => {
-      assert(em.length >= 28, `seed: cần ≥ 28 em, có ${em.length}`);
+      assert(em.length >= 28, `seed: cần ≥ 28 HV, có ${em.length}`);
       const nhom = em.slice(8, 28);
       const rows = nhom.map((x, i) => ({ studentId: x.sid, fullName: `SL Lô ${i + 1}` }));
       rows[10] = { ...rows[10], email: 'sai-dang' } as any;          // em thứ 11 → lô 2 hỏng
       const cu = nhom.map((x) => ten(x.sid));
       const lo = d.chiaLo(rows, d.LO_LUU_SUA_CA_LOP);
-      assert(lo.length === 3, `20 em phải ra 3 lô, ra ${lo.length}`);
+      assert(lo.length === 3, `20 HV phải ra 3 lô, ra ${lo.length}`);
       const k1 = khoa();
       const r1 = await luu(QL, ft, { idempotencyKey: k1, rows: lo[0] });
       assert(r1.status === 200 && r1.json.daSua === 8, `lô 1: ${r1.status} ${JSON.stringify(r1.json)}`);
@@ -325,15 +325,15 @@ export async function runPrSlTests(t: YThucTestKit) {
       assert(r2.status === 400, `lô 2 phải 400: ${r2.status} ${JSON.stringify(r2.json)}`);
       /* web dừng ở lô hỏng: lô 3 không gửi. */
       nhom.forEach((x, i) => {
-        if (i < 8) assert(ten(x.sid) === `SL Lô ${i + 1}`, `lô 1 em ${i + 1} phải đã ghi`);
-        else assert(ten(x.sid) === cu[i], `em ${i + 1} (lô ${i < 16 ? 2 : 3}) không được ghi`);
+        if (i < 8) assert(ten(x.sid) === `SL Lô ${i + 1}`, `lô 1 HV ${i + 1} phải đã ghi`);
+        else assert(ten(x.sid) === cu[i], `HV ${i + 1} (lô ${i < 16 ? 2 : 3}) không được ghi`);
       });
       const audit = soAudit(nhom[0].sid);
       const r1b = await luu(QL, ft, { idempotencyKey: k1, rows: lo[0] });
       assert(r1b.status === 200 && r1b.json.daSua === 8 && soAudit(nhom[0].sid) === audit, 'gửi lại cùng khoá không ghi lần hai');
     });
 
-    await checkAsync('SL-1 (3b) · gửi Target bằng giá trị cũ → không đòi lý do, daSua chỉ đếm em đổi thật', async () => {
+    await checkAsync('SL-1 (3b) · gửi Target bằng giá trị cũ → không đòi lý do, daSua chỉ đếm HV đổi thật', async () => {
       const a = em[5];
       const cy = get('SELECT target_score, khong_cam_ket FROM learning_cycles WHERE id = ?', a.cid);
       const r = await luu(QL, ft, { idempotencyKey: khoa(), rows: [{ studentId: a.sid, target: cy.khong_cam_ket ? 'KCK' : cy.target_score }] });

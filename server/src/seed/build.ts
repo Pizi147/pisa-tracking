@@ -370,7 +370,7 @@ function insertAttempt(
         .run(
           aid, t.absent.skill, (t.absent.moveCount ?? 0) + 1,
           ensurePeriod(cur).id, to.id,
-          t.absent.reason ?? 'Em ốm, gia đình đã báo trước',
+          t.absent.reason ?? 'HV ốm, gia đình đã báo trước',
           who, DEMO_DATE, hanDuyetDoiLan2(DEMO_DATE),
           `seed-move:${aid}:${t.absent.skill}`, NOW,
         );
@@ -543,7 +543,7 @@ function academicSignals(
                   resolution_note = ?, updated_at = ? WHERE id = ?`,
         )
         .run(owner?.id ?? ctx.adminId, NOW,
-             'Đã xem lại bài của em: lần này em mất điểm ở một dạng bài lạ, không phải vấn đề kéo dài. '
+             'Đã xem lại bài của HV: lần này HV mất điểm ở một dạng bài lạ, không phải vấn đề kéo dài. '
              + 'Chưa cần mở case, sẽ theo dõi ở đợt sau.',
              NOW, signal.id);
     }

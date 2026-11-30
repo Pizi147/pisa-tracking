@@ -159,7 +159,7 @@ export function migratePrOv1b(conn: any, applied: string[], today: string = demo
     ra.forEach(inDong);
   }
   if (giu.length) {
-    applied.push(`PR-OV1b: ${giu.length} ô "-" em đang chờ thi lại — không đổi:`);
+    applied.push(`PR-OV1b: ${giu.length} ô "-" HV đang chờ thi lại — không đổi:`);
     giu.forEach(inDong);
   }
   return [...ra, ...giu];

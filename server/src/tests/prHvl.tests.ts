@@ -121,14 +121,14 @@ export async function runPrHvlTests(t: YThucTestKit) {
     eq(d.viecTiepCuaEm({ nhapDiem: null, cases: [], yThuc: null, homNay: HN }), [], 'Không việc');
   });
 
-  check('PR-HVL (1) · Q6 tachViecChung: việc Nhập điểm trùng chữ ở ≥ 2 em thành một dòng "Cả lớp"; một em thì không gộp', () => {
+  check('PR-HVL (1) · Q6 tachViecChung: việc Nhập điểm trùng chữ ở ≥ 2 HV thành một dòng "Cả lớp"; một HV thì không gộp', () => {
     const nd = (han: string | null = null) => d.viecTiepCuaEm({ nhapDiem: { kyNang: ['listening', 'reading'], dot: 'Final Test', quaHan: false, han }, cases: [], yThuc: null, homNay: HN })[0];
     const rieng = d.viecTiepCuaEm({ nhapDiem: null, cases: [viecCase(1, 'reading', { chu: 'Xác nhận nguyên nhân', loaiHan: 'xac-minh-sos', han: '2026-09-17' })], yThuc: null, homNay: HN });
     const r = d.tachViecChung([1, 2, 3, 4].map((id) => ({ id, viec: id === 1 ? [nd(), ...rieng] : [nd()] })));
-    eq([r.chung.soEm, r.chung.viec.viec], [4, 'Nhập điểm L, R · Final Test'], 'Bốn em');
-    eq([r.conLai.get(1).map((x: any) => x.viec), r.conLai.get(2)], [['Xác nhận nguyên nhân R'], []], 'Việc chung bỏ khỏi từng em, việc riêng còn');
+    eq([r.chung.soEm, r.chung.viec.viec], [4, 'Nhập điểm L, R · Final Test'], 'Bốn HV');
+    eq([r.conLai.get(1).map((x: any) => x.viec), r.conLai.get(2)], [['Xác nhận nguyên nhân R'], []], 'Việc chung bỏ khỏi từng HV, việc riêng còn');
     const mot = d.tachViecChung([{ id: 1, viec: [nd()] }, { id: 2, viec: [] }]);
-    eq([mot.chung, mot.conLai.get(1).length], [null, 1], 'Một em: không gộp');
+    eq([mot.chung, mot.conLai.get(1).length], [null, 1], 'Một HV: không gộp');
   });
 
   // ------------------------------------------------------------------ Task 1 · Cần hỗ trợ theo kỹ năng, nút chính
@@ -156,7 +156,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
     eq(nhanHang(loc), ['W:1', 'Chung:1'], 'Chỉ W1 → còn hàng W (giữ W2) và hàng Chung');
   });
 
-  check('PR-HVL (1) · sapEmCanHoTro: em có Case quá hạn lên đầu, rồi theo tên tiếng Việt', () => {
+  check('PR-HVL (1) · sapEmCanHoTro: HV có Case quá hạn lên đầu, rồi theo tên tiếng Việt', () => {
     const em = [{ ten: 'Đỗ Minh Khôi', cases: [{ quaHan: false }] }, { ten: 'Bùi Thảo Vy', cases: [{ quaHan: true }] }, { ten: 'An Bình', cases: [] }, { ten: 'Ánh Dương', cases: [{ quaHan: true }] }];
     eq(d.sapEmCanHoTro(em).map((x: any) => x.ten), ['Ánh Dương', 'Bùi Thảo Vy', 'An Bình', 'Đỗ Minh Khôi'], 'Thứ tự');
   });
@@ -219,7 +219,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
     assert(it <= 6, `${it} câu cho một lô`);
   });
 
-  check('PR-HVL (2) · roster: em Chờ xác nhận Case (Progress — OV-12c) → "Xác nhận Case P" (warn, đích Case); em Ý thức bắt buộc → "Xử lý vi phạm"', () => {
+  check('PR-HVL (2) · roster: HV Chờ xác nhận Case (Progress — OV-12c) → "Xác nhận Case P" (warn, đích Case); HV Ý thức bắt buộc → "Xử lý vi phạm"', () => {
     const cho = sosState.awaitingCauseCaseIds(moTatCa().map((c) => c.id));
     assert(cho.length > 0, 'Bộ demo phải có Case chờ xác nhận Case');
     let thay = 0;
@@ -231,17 +231,17 @@ export async function runPrHvlTests(t: YThucTestKit) {
       thay++;
       assert(/^Xác nhận Case /.test(v.viec) && ['warn', 'danger'].includes(v.tone) && v.dich.ghiKetQua === false, JSON.stringify(v));
     }
-    assert(thay > 0, 'Không em nào có việc Xác nhận Case ở cột Việc tiếp theo');
+    assert(thay > 0, 'Không HV nào có việc Xác nhận Case ở cột Việc tiếp theo');
     let yt = 0;
     for (const lopId of (conn.prepare(`SELECT id FROM classes WHERE status = 'active'`).all() as any[]).map((r) => r.id as number)) {
       for (const [sid] of dongHv.canhBaoTheoHocVien(P.admin, lopId)) {
         if ((vtl(P.admin, lopId).get(sid) ?? []).some((x: any) => x.viec === 'Xử lý vi phạm' && x.dich.loai === 'y-thuc')) yt++;
       }
     }
-    assert(yt > 0, 'Không em Ý thức nào có việc "Xử lý vi phạm"');
+    assert(yt > 0, 'Không HV Ý thức nào có việc "Xử lý vi phạm"');
   });
 
-  check('PR-HVL (2) · đếm câu roster: thêm 10 Case cho một em → chênh ≤ 1 câu (không N+1)', () => {
+  check('PR-HVL (2) · đếm câu roster: thêm 10 Case cho một HV → chênh ≤ 1 câu (không N+1)', () => {
     const lop = classId('MB FT 101');
     const hv = classesMod.classRoster(P.admin, lop)[0];
     const dem = () => { const a = soCauSql(); classesMod.classRoster(P.admin, lop); return soCauSql() - a; };
@@ -265,16 +265,16 @@ export async function runPrHvlTests(t: YThucTestKit) {
   const standingMod: any = await import('../students/standing.ts');
   const lopHienTai = (sid: number) => (conn.prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active'`).get(sid) as any)?.class_id as number | undefined;
 
-  check('PR-HVL (3) · chip: "Đang SOS" chỉ em Fast Track (em lớp thường có "SOS n" theo số môn trượt vẫn KHÔNG có cờ sos); dem = demLoc; khung đúng', () => {
+  check('PR-HVL (3) · chip: "Đang SOS" chỉ HV Fast Track (HV lớp thường có "SOS n" theo số môn trượt vẫn KHÔNG có cờ sos); dem = demLoc; khung đúng', () => {
     const r = hvl.danhSachHocVienLop(P.admin, {});
     eq(r.dem, d.demLoc(r.hocVien, 'tat-ca'), 'dem = demLoc');
     const laFt = new Map<number, boolean>(r.rows.map((x: any) => [x.id, x.programmeCode === 'FT']));
     for (const h of r.hocVien) {
-      eq(h.khung, laFt.get(h.classId) ? 'ft' : 'thuong', `khung em ${h.id}`);
-      if (h.khung === 'thuong') assert(!h.loc.includes('sos'), `Em lớp thường ${h.id} còn cờ sos`);
+      eq(h.khung, laFt.get(h.classId) ? 'ft' : 'thuong', `khung HV ${h.id}`);
+      if (h.khung === 'thuong') assert(!h.loc.includes('sos'), `HV lớp thường ${h.id} còn cờ sos`);
     }
     const thuongSos = [...standingMod.standingFor(r.hocVien.filter((h: any) => h.khung === 'thuong').map((h: any) => h.id)).values()].filter((s: any) => (s.sosLevel ?? 0) > 0);
-    assert(thuongSos.length > 0, 'Bộ demo phải có em lớp thường mang mức SOS (để chứng minh không tính vào chip)');
+    assert(thuongSos.length > 0, 'Bộ demo phải có HV lớp thường mang mức SOS (để chứng minh không tính vào chip)');
     assert(r.hocVien.every((h: any) => !h.loc.some((k: string) => k.startsWith('case_'))), 'Còn cờ Case cũ');
   });
 
@@ -288,7 +288,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
     return JSON.stringify(ids(casesMod.listCases(P.admin, { branchId: lop.branchId }).rows)) === JSON.stringify(ids(casesMod.listCases(P.admin, { classId: lop.id }).rows));
   });
 
-  check('PR-HVL (3) · chip Cần làm = em có việc tone danger/warn ở cột Việc tiếp theo (cùng `viecTiepCuaEm`); link cũ case_overdue → can-lam', () => {
+  check('PR-HVL (3) · chip Cần làm = HV có việc tone danger/warn ở cột Việc tiếp theo (cùng `viecTiepCuaEm`); link cũ case_overdue → can-lam', () => {
     const r = hvl.danhSachHocVienLop(P.admin, {});
     const canLam = new Set(r.hocVien.filter((h: any) => h.loc.includes('can-lam')).map((h: any) => h.id));
     const trong = new Set(r.hocVien.map((h: any) => h.id));
@@ -300,14 +300,14 @@ export async function runPrHvlTests(t: YThucTestKit) {
         if (!trong.has(s.id)) continue;
         const co = viec.some((v: any) => v.dich?.loai !== 'nhap-diem' && (v.tone === 'danger' || v.tone === 'warn'));
         if (co) khop++;
-        eq(canLam.has(s.id), co, `Em ${s.id} (lớp ${lop.code}): chip Cần làm ≠ việc gấp ở roster`);
+        eq(canLam.has(s.id), co, `HV ${s.id} (lớp ${lop.code}): chip Cần làm ≠ việc gấp ở roster`);
       }
     }
-    assert(soLop > 0 && khop > 0, `Không có lớp/em để so (${soLop} lớp, ${khop} em)`);
+    assert(soLop > 0 && khop > 0, `Không có lớp/em để so (${soLop} lớp, ${khop} HV)`);
     eq(d.docThamSoLoc('case_overdue'), { loc: 'can-lam' }, 'link cũ');
   });
 
-  check('PR-HVL (3) · Chờ duyệt: số thẻ chờ theo lớp (QL/Quản trị thấy đúng số thẻ demo, GVBM 0); em có thẻ mang chip cho-duyet', () => {
+  check('PR-HVL (3) · Chờ duyệt: số thẻ chờ theo lớp (QL/Quản trị thấy đúng số thẻ demo, GVBM 0); HV có thẻ mang chip cho-duyet', () => {
     /* PR-GVb (J5b): "chờ duyệt" chỉ thẻ QL phải quyết — Báo QL (kieuNut 'nhac') ở tab Để QL biết, không vào badge. */
     const cho = (conn.prepare(`SELECT loai, hoc_vien_id, lop_id FROM yeu_cau_duyet WHERE trang_thai = 'cho'`).all() as any[])
       .filter((y) => d.nhomCuaLoai(y.loai) === 'can-quyet');
@@ -320,13 +320,13 @@ export async function runPrHvlTests(t: YThucTestKit) {
     const gv = hvl.danhSachHocVienLop(P.subjectTeacher, {});
     assert(gv.rows.length > 0 && gv.rows.every((l: any) => l.soChoDuyet === 0), 'GVBM thấy 0');
     const emCo = new Set(cho.filter((y) => y.hoc_vien_id).map((y) => y.hoc_vien_id));
-    for (const h of admin.hocVien) eq(h.loc.includes('cho-duyet'), emCo.has(h.id), `chip cho-duyet em ${h.id}`);
+    for (const h of admin.hocVien) eq(h.loc.includes('cho-duyet'), emCo.has(h.id), `chip cho-duyet HV ${h.id}`);
     const lopA = lopCungCase(admin).find((l: any) => l.soChoDuyet > 0) ?? lopCungCase(admin)[0];
     const ov = classesMod.classOverview(P.admin, lopA.id);
     eq([ov.soChoDuyet, ov.soEmQuaHan], [lopA.soChoDuyet, lopA.soEmQuaHan], 'classOverview cùng hai số với hộp lớp');
   });
 
-  check('PR-HVL (3) · soEmQuaHan = số em có việc tone danger (Case quá hạn / Ý thức quá hạn) — khớp roster', () => {
+  check('PR-HVL (3) · soEmQuaHan = số HV có việc tone danger (Case quá hạn / Ý thức quá hạn) — khớp roster', () => {
     const admin = hvl.danhSachHocVienLop(P.admin, { phamVi: 'tat-ca' });
     let tong = 0;
     const trong = new Set(admin.hocVien.map((h: any) => h.id));
@@ -335,7 +335,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
       eq(lop.soEmQuaHan, n, `soEmQuaHan lớp ${lop.code}`);
       tong += n;
     }
-    assert(tong > 0, 'Bộ demo phải có em quá hạn việc');
+    assert(tong > 0, 'Bộ demo phải có HV quá hạn việc');
   });
 
   // ------------------------------------------------------------------ Task 4 · web Học viên & Lớp (đọc nguồn — web không có bộ kiểm riêng)
@@ -364,10 +364,10 @@ export async function runPrHvlTests(t: YThucTestKit) {
   const LOP_FT = classId('MB FT 101');
   const LOP_FOU = classId('MB FOU 12');
 
-  check('PR-HVL (5) · can-ho-tro: quyền (GV lớp khác bị chặn); chỉ em có Case mở; `tong` khớp; mọi Case vào đúng một hàng', () => {
+  check('PR-HVL (5) · can-ho-tro: quyền (GV lớp khác bị chặn); chỉ HV có Case mở; `tong` khớp; mọi Case vào đúng một hàng', () => {
     assertThrows(() => canHoTro.canHoTroLop(P.cpManager, LOP_FT), /ngoài phạm vi/, 'Head chi nhánh khác');
     const r = canHoTro.canHoTroLop(P.admin, LOP_FT);
-    assert(r.em.length > 0 && r.em.every((e: any) => e.cases.length > 0), 'Chỉ em có Case mở (T19)');
+    assert(r.em.length > 0 && r.em.every((e: any) => e.cases.length > 0), 'Chỉ HV có Case mở (T19)');
     eq([r.tong.soEm, r.tong.soCase], [r.em.length, r.em.reduce((n: number, e: any) => n + e.cases.length, 0)], 'tong.soEm / soCase');
     const tatCa = r.em.flatMap((e: any) => e.cases);
     eq(r.tong.quaHan, tatCa.filter((c: any) => c.quaHan).length, 'tong.quaHan');
@@ -375,9 +375,9 @@ export async function runPrHvlTests(t: YThucTestKit) {
     for (const e of r.em) {
       const hang = d.hangCanHoTro({ ct: r.ct, cases: e.cases });
       const dem = hang.reduce((n: number, h: any) => n + (h.kind === 'hang' ? h.cases.length : 0), 0);
-      eq(dem, e.cases.length, `em ${e.id}: mọi Case vào đúng một hàng`);
+      eq(dem, e.cases.length, `HV ${e.id}: mọi Case vào đúng một hàng`);
     }
-    eq(r.em.map((e: any) => e.id).sort(), [...new Set(canHoTro.canHoTroLop(P.mbManager, LOP_FT).em.map((e: any) => e.id))].sort(), 'Head thấy cùng tập em');
+    eq(r.em.map((e: any) => e.id).sort(), [...new Set(canHoTro.canHoTroLop(P.mbManager, LOP_FT).em.map((e: any) => e.id))].sort(), 'Head thấy cùng tập HV');
   });
 
   check('PR-HVL (5) · can-ho-tro: GVBM thuần có kyNangToi và laGvbmThuan; GVCN/Quản trị thì không (công tắc "Chỉ kỹ năng tôi dạy")', () => {
@@ -400,7 +400,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
     }
   });
 
-  check('PR-HVL (5) · can-ho-tro: thêm 10 Case cho một em → chênh ≤ 1 câu SQL (không N+1)', () => {
+  check('PR-HVL (5) · can-ho-tro: thêm 10 Case cho một HV → chênh ≤ 1 câu SQL (không N+1)', () => {
     const r0 = canHoTro.canHoTroLop(P.admin, LOP_FT);
     const em = r0.em[0];
     const cy = (conn.prepare(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`).get(em.id) as any)?.id ?? null;
@@ -473,7 +473,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
     assert(/<ChipHan loai=\{c\.viecTiep\.loaiHan\}/.test(lt) && !/<QuaHan /.test(lt), 'hạn chỉ bằng màu (ChipHan)');
   });
 
-  check('PR-HVL (5) · web Case theo kỹ năng (lớp thường, chủ SP 04/11 bỏ cách xem Cần hỗ trợ): mở em → `locCanHoTro` + DongCase + Ngăn Case tại chỗ; không còn luật một-Case-chính/em', () => {
+  check('PR-HVL (5) · web Case theo kỹ năng (lớp thường, chủ SP 04/11 bỏ cách xem Cần hỗ trợ): mở HV → `locCanHoTro` + DongCase + Ngăn Case tại chỗ; không còn luật một-Case-chính/em', () => {
     const b = web('modules/classes/BangCanHoTro.tsx');
     const lt = web('modules/classes/BangDiemLopThuong.tsx');
     /* PR-S4F #5: hàng theo kỹ năng đi qua `locCanHoTro` (gọi `hangCanHoTro`). */
@@ -499,7 +499,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
       const tatCa = new Set(t.caseTatCa);
       eq([...t.dangTheoDoi, ...t.daXong].sort((a: number, b: number) => a - b), [...t.caseTatCa].sort((a: number, b: number) => a - b), `${cat}: đang theo dõi ∪ đã xong = mọi Case`);
       assert(t.thanhCong.every((id: number) => t.daXong.includes(id)) && t.daCoPa.every((id: number) => tatCa.has(id)), `${cat}: tập lồng nhau`);
-      assert(new Set(t.caseTatCa).size === t.caseTatCa.length && new Set(t.hvGapVanDe).size === t.hvGapVanDe.length, `${cat}: một Case / một em chỉ đếm một lần`);
+      assert(new Set(t.caseTatCa).size === t.caseTatCa.length && new Set(t.hvGapVanDe).size === t.hvGapVanDe.length, `${cat}: một Case / một HV chỉ đếm một lần`);
       coCase += t.caseTatCa.length;
     }
     assert(coCase > 0, 'Bộ demo phải có Case ở lớp FT');
@@ -554,7 +554,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
       const o = fou.o[k]; coO = true;
       assert(o.dat <= o.tong && o.tong > 0, `${k}: ${JSON.stringify(o)}`);
     }
-    assert(coO, 'Bộ demo phải có em đủ điểm một bài ở MB FOU 12');
+    assert(coO, 'Bộ demo phải có HV đủ điểm một bài ở MB FOU 12');
     assert(!ptlMod.phanTichLop(P.admin, LOP_FT).dong.some((x: any) => x.key === 'ca-bai'), 'FT không có Cả bài');
     const pre = (conn.prepare(`SELECT id FROM classes WHERE code = 'MB Pre FOU 77'`).get() as any)?.id;
     if (pre) assert(!ptlMod.phanTichLop(P.admin, pre).dong.some((x: any) => x.key === 'ca-bai'), 'Pre FOU không có Cả bài');
@@ -573,12 +573,12 @@ export async function runPrHvlTests(t: YThucTestKit) {
   const intakeMod: any = await import('../classes/intake.ts');
   const MB = (conn.prepare(`SELECT id FROM branches WHERE code = 'MB'`).get() as any).id as number;
 
-  check('PR-HVL (7) · K2-22: tomTatMt của lớp FT khớp roster (em có mốc kế tiếp = standing.nextAttemptNo); route progress có tomTatMt chỉ với lớp FT', () => {
+  check('PR-HVL (7) · K2-22: tomTatMt của lớp FT khớp roster (HV có mốc kế tiếp = standing.nextAttemptNo); route progress có tomTatMt chỉ với lớp FT', () => {
     const t = schedMod.tomTatMt(LOP_FT);
     const ro = classesMod.classRoster(P.admin, LOP_FT).filter((r: any) => !r.archived && r.status === 'active');
-    eq(t.soEm, new Set(ro.map((r: any) => r.id)).size, 'số em (đếm mỗi em một lần)');
+    eq(t.soEm, new Set(ro.map((r: any) => r.id)).size, 'số HV (đếm mỗi HV một lần)');
     assert(t.coMocSapToi <= t.soEm && t.daXongMtCuoi <= t.soEm, JSON.stringify(t));
-    eq(t.coMocSapToi, new Set(ro.filter((r: any) => r.standing?.nextAttemptNo != null).map((r: any) => r.id)).size, 'em có MT sắp tới = roster');
+    eq(t.coMocSapToi, new Set(ro.filter((r: any) => r.standing?.nextAttemptNo != null).map((r: any) => r.id)).size, 'HV có MT sắp tới = roster');
     const pr = schedMod.classProgress(LOP_FT);
     eq([pr.coGiuaKhoa, pr.programmeCode], [false, 'FT'], 'FT không có mốc Progress Test chung');
     const src = fs.readFileSync(path.join(REPO, 'server/src/routes/index.ts'), 'utf8');
@@ -596,15 +596,15 @@ export async function runPrHvlTests(t: YThucTestKit) {
     for (const ten of ['HVL7 An', 'HVL7 Binh']) intakeMod.commitIntake(P.admin, { classId: lop, rows: [{ fullName: ten, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `hvl7-${ten}` });
     const ov = classesMod.classOverview(P.admin, lop);
     assert(['final_week', 'finished'].includes(ov.summary.phase), `Lớp khai giảng 7 tuần trước phải ở tuần Final Test: ${ov.summary.phase}`);
-    eq(ov.cuoiKhoa, { du: 0, tong: 2, canQl: 0 }, 'chưa em nào có điểm Final Test');
+    eq(ov.cuoiKhoa, { du: 0, tong: 2, canQl: 0 }, 'chưa HV nào có điểm Final Test');
   });
 
   /* PR-OV3a: nút cố định + menuHoSoLop; "Tuần khai giảng" / "Lịch Test của lớp" là phần của panel Thông tin lớp. */
-  check('PR-HVL (7) · web đầu hồ sơ lớp: nút cố định Nhập điểm · + Case · ⋯ (menuHoSoLop), Thông tin lớp có phần Tuần khai giảng / Lịch Test, LT bọc abbr; không "Lộ trình lớp" / "Mở từng em rồi bấm"; ô Progress Test ẩn với Pre FOU', () => {
+  check('PR-HVL (7) · web đầu hồ sơ lớp: nút cố định Nhập điểm · + Case · ⋯ (menuHoSoLop), Thông tin lớp có phần Tuần khai giảng / Lịch Test, LT bọc abbr; không "Lộ trình lớp" / "Mở từng HV rồi bấm"; ô Progress Test ẩn với Pre FOU', () => {
     const dau = web('modules/classes/DauTrangLop.tsx'); const pn = web('modules/classes/ClassProgressPanel.tsx'); const pg = web('modules/classes/ClassOverviewPage.tsx');
     const tt = web('modules/classes/ThongTinLopPanel.tsx');
     assert(/menuHoSoLop\(/.test(dau) && /<NutTask noi="dau"/.test(dau) && /'Tuần khai giảng'/.test(tt) && /<MenuDong kieu="chip" bieuTuong=\{`\+\$\{bConLai\.an\.length\}`\}/.test(dau), 'DauTrangLop');
-    assert(!/Lộ trình lớp/.test(dau + pn + pg) && !/Mở từng em rồi bấm/.test(pn), 'chữ cũ còn sót');
+    assert(!/Lộ trình lớp/.test(dau + pn + pg) && !/Mở từng HV rồi bấm/.test(pn), 'chữ cũ còn sót');
     assert(/data\.coGiuaKhoa &&/.test(pn) && /onChuyenTiep/.test(pn) && /tomTatMt/.test(pn) && /Đổi tuần khai giảng không dời lịch MT/.test(pn), 'ClassProgressPanel');
     assert(!/rgba\(242, 161, 161/.test(pn), 'khung hết khoá không còn tô đỏ');
   });
@@ -613,13 +613,13 @@ export async function runPrHvlTests(t: YThucTestKit) {
 
   const loTrinhMod: any = await import('../classes/loTrinhTiep.ts');
   const trans: any = await import('../classes/transition.ts');
-  check('PR-HVL (8) · B9: /students/:id/lo-trinh-tiep và /classes/:id/transition trả `ketQua` của em (cùng standingFor)', () => {
+  check('PR-HVL (8) · B9: /students/:id/lo-trinh-tiep và /classes/:id/transition trả `ketQua` của HV (cùng standingFor)', () => {
     const sid = (conn.prepare(`SELECT student_id AS id FROM enrollments WHERE class_id = ? AND status = 'active' LIMIT 1`).get(LOP_FOU) as any).id as number;
     const loTrinh: any = loTrinhMod.layLoTrinhTiep(P.admin, sid);
     assert('ketQua' in loTrinh && (loTrinh.ketQua === null || typeof loTrinh.ketQua.attemptLabel !== 'undefined'), JSON.stringify(loTrinh.ketQua));
     eq(loTrinh.ketQua?.studentId ?? null, standingMod.standingFor([sid]).get(sid)?.studentId ?? null, 'cùng standingFor');
     const plan = trans.transitionPlan(P.admin, LOP_FOU);
-    assert(plan.students.length > 0 && plan.students.every((s: any) => 'ketQua' in s), 'mỗi em phải có khoá ketQua');
+    assert(plan.students.length > 0 && plan.students.every((s: any) => 'ketQua' in s), 'mỗi HV phải có khoá ketQua');
   });
 
   check('PR-HVL (8) · web: bảng điểm FT bỏ Gọn/Đầy đủ, có nhánh MT lịch sử xám + nhãn, cột Theo dõi là ViecTiep bấm được; Lộ trình tiếp theo có Kết quả gần nhất, câu "Chỉ là dự định" hiện thẳng; Chuyển tiếp báo lỗi sau khi sửa/bấm', () => {
@@ -650,15 +650,15 @@ export async function runPrHvlTests(t: YThucTestKit) {
     for (const lopId of (conn.prepare(`SELECT id FROM classes WHERE status = 'active'`).all() as any[]).map((r) => r.id as number)) {
       for (const r of classesMod.classRoster(P.admin, lopId)) {
         for (const h of r.history) {
-          assert(typeof h.lichSu === 'boolean', `history.lichSu thiếu ở em ${r.id}`);
+          assert(typeof h.lichSu === 'boolean', `history.lichSu thiếu ở HV ${r.id}`);
           eq(h.lichSu, !!r.timeline.find((x: any) => x.id === h.id)?.lichSu, `cờ lichSu mốc ${h.id}`);
         }
         const st = r.standing;
-        if (st?.nextAttemptNo != null) { coMoc++; assert(/^\d{4}-\d{2}-\d{2}/.test(st.nextWeekStart ?? ''), `nextWeekStart em ${r.id}: ${st.nextWeekStart}`); }
-        else assert(!st || st.nextWeekStart === null, `nextWeekStart lẻ loi em ${r.id}`);
+        if (st?.nextAttemptNo != null) { coMoc++; assert(/^\d{4}-\d{2}-\d{2}/.test(st.nextWeekStart ?? ''), `nextWeekStart HV ${r.id}: ${st.nextWeekStart}`); }
+        else assert(!st || st.nextWeekStart === null, `nextWeekStart lẻ loi HV ${r.id}`);
       }
     }
-    assert(coMoc > 0, 'Phải có em có mốc kế tiếp');
+    assert(coMoc > 0, 'Phải có HV có mốc kế tiếp');
   });
 }
 

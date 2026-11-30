@@ -141,7 +141,7 @@ export async function runPrHsmTests(t: YThucTestKit) {
     const e = emMoi('Huỷ Điểm');
     svc.saveScore(QL, e.aid, 'speaking', { criteria: S4, nhanXet: 'Nói trôi', gvCham: { performerUserId: P.sTeacher.userId } }, TODAY);
     assert(dong(e.aid, 'speaking').comment === 'Nói trôi' && dong(e.aid, 'speaking').examiner_user_id === P.sTeacher.userId, 'lưu kèm điểm');
-    absence.huyDiemKn(QL, e.aid, 'speaking', true, 'Chấm nhầm bài của em khác');
+    absence.huyDiemKn(QL, e.aid, 'speaking', true, 'Chấm nhầm bài của HV khác');
     const r = dong(e.aid, 'speaking');
     assert(r.band === null && r.comment === 'Nói trôi' && r.examiner_user_id === P.sTeacher.userId, JSON.stringify(r));
     const nk = get(`SELECT before_json FROM audit_logs WHERE entity_id = ? AND entity_label = 'speaking' AND action LIKE 'score.%' ORDER BY id DESC`, e.aid);
@@ -153,7 +153,7 @@ export async function runPrHsmTests(t: YThucTestKit) {
 
   const eV = emMoi('Vắng S');
   check('HSM (2f) · E8 → RKC: kỹ năng đã xác nhận vắng — không là việc; vẫn sửa được (canEdit) ở hồ sơ Mock và lưới; saveScore hỏi (409)', () => {
-    skillSch.setSitStatus(QL, eV.aid, 'speaking', 'absent', 'Em vắng buổi Speaking');
+    skillSch.setSitStatus(QL, eV.aid, 'speaking', 'absent', 'HV vắng buổi Speaking');
     assert(oCua(eV.aid, 'speaking').canEdit === true && oCua(eV.aid, 'speaking').viec === false, 'hồ sơ Mock');
     assert(oCua(eV.aid, 'listening').canEdit === true, 'kỹ năng khác vẫn sửa được');
     const sheet = svc.classScoreSheet(QL, LOP, week.ensurePeriod(tuanNay).id, TODAY);
@@ -170,7 +170,7 @@ export async function runPrHsmTests(t: YThucTestKit) {
   check('HSM (2g) · dời do vắng lần 1 → skillSchedule.doiTu = tuần cũ; lượt huỷ → huy.ai / huy.lyDo', () => {
     /* N38: dời do vắng chỉ còn đi "-" / nút Vắng (bỏ `requestAbsenceMove`) — trả bài về chờ thi rồi GVCN bấm Vắng trong tuần thi. */
     skillSch.setSitStatus(QL, eV.aid, 'speaking', 'scheduled', 'Sửa: để GVCN báo vắng');
-    const kq = absence.baoVang(P.coreTeacher, eV.aid, 'speaking', 'Em vắng buổi Speaking', TODAY);
+    const kq = absence.baoVang(P.coreTeacher, eV.aid, 'speaking', 'HV vắng buổi Speaking', TODAY);
     const n = get('SELECT absence_move_count n FROM attempt_skills WHERE attempt_id = ? AND skill = ?', eV.aid, 'speaking').n;
     assert(kq.daDoi && n === 1, JSON.stringify({ kq, n }));
     const dt = svc.attemptDetail(QL, eV.aid);
@@ -178,13 +178,13 @@ export async function runPrHsmTests(t: YThucTestKit) {
     assert(s.doiTu === d.tuanLich(tuanNay, TODAY), `doiTu ${s.doiTu}`);
     assert(dt.skillSchedule.find((r: any) => r.skill === 'listening').doiTu === null && dt.huy === null, 'L không dời, lượt chưa huỷ');
     const e = emMoi('Huỷ Lượt');
-    svc.huyLuot(QL, e.aid, { lyDo: 'Em chuyển lớp giữa đợt' });
+    svc.huyLuot(QL, e.aid, { lyDo: 'HV chuyển lớp giữa đợt' });
     const h = svc.attemptDetail(QL, e.aid).huy;
     const ten = get('SELECT full_name FROM users WHERE id = ?', QL.userId).full_name;
-    assert(h?.lyDo === 'Em chuyển lớp giữa đợt' && h.ai === ten && !!h.khi, JSON.stringify(h));
+    assert(h?.lyDo === 'HV chuyển lớp giữa đợt' && h.ai === ten && !!h.khi, JSON.stringify(h));
   });
 
-  check('HSM (2h) · hồ sơ HV: em có S dời do vắng → doiKyNang chứa speaking; lượt 2/4 điểm → evaluable false', () => {
+  check('HSM (2h) · hồ sơ HV: HV có S dời do vắng → doiKyNang chứa speaking; lượt 2/4 điểm → evaluable false', () => {
     const a = profile.studentProfile(QL, eV.sid).attempts.find((x: any) => x.id === eV.aid);
     assert(a && a.doiKyNang.includes('speaking') && a.huyPhan === false, JSON.stringify(a && { d: a.doiKyNang, h: a.huyPhan }));
     const e = emMoi('Hai Bốn');

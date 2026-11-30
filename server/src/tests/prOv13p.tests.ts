@@ -126,12 +126,12 @@ export async function runPrOv13pTests(t: YThucTestKit) {
       }
     });
 
-    await checkAsync('OV13p-3 · thêm HV: TVV / CX một em + lô (xem trước + lưu) vào lớp trong phạm vi 200; TVV lớp ngoài chi nhánh 403; GVBM / Admin 403; GVCN lớp mình, QL, QT vẫn 200', async () => {
+    await checkAsync('OV13p-3 · thêm HV: TVV / CX một HV + lô (xem trước + lưu) vào lớp trong phạm vi 200; TVV lớp ngoài chi nhánh 403; GVBM / Admin 403; GVCN lớp mình, QL, QT vẫn 200', async () => {
       const dem = () => one(`SELECT COUNT(*) n FROM enrollments WHERE class_id = ? AND status = 'active'`, lopTvv).n as number;
       let r = await goi('POST', '/intake/preview', tv, { classId: lopTvv, ...mot('OV13p Một') });
       assert(r.status === 200 && !(r.json.issues ?? []).some((i: any) => i.muc === 'loi'), `TVV xem trước: ${r.status} ${JSON.stringify(r.json?.issues)}`);
       r = await goi('POST', '/intake/commit', tv, { classId: lopTvv, ...mot('OV13p Một'), idempotencyKey: 'ov13p-1' });
-      assert(r.status === 200 && dem() === 1, `TVV thêm một em: ${r.status} ${r.json?.error} · ${dem()}`);
+      assert(r.status === 200 && dem() === 1, `TVV thêm một HV: ${r.status} ${r.json?.error} · ${dem()}`);
       const lo = { rows: ['OV13p Lô A', 'OV13p Lô B'].map((fullName) => ({ fullName, target: 6.5, email: emailThu(), dob: '2010-02-02' })) };
       r = await goi('POST', '/intake/commit', cx, { classId: lopTvv, ...lo, idempotencyKey: 'ov13p-2' });
       assert(r.status === 200 && dem() === 3, `CX nhập lô: ${r.status} ${r.json?.error} · ${dem()}`);

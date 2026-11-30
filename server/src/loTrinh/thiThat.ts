@@ -264,7 +264,7 @@ export const SQL_CHO_KET_QUA_THI = `SELECT c.id, c.student_id, s.full_name AS te
         nó ngay trên dòng lộ trình. LT-SV: chỉ tuần / tháng không còn là ngày thi (lọc JS bỏ lộ trình có dự kiến mà chưa ngày). */
      AND COALESCE(c.thi_that_ngay, c.exam_date, c.ended_at) < ?
      AND ${LO_TRINH_MOI_NHAT}
-     /* Đóng vì CHUYỂN LỚP (đóng-mở): em không đi thi — không nhắc. */
+     /* Đóng vì CHUYỂN LỚP (đóng-mở): HV không đi thi — không nhắc. */
      AND NOT EXISTS (SELECT 1 FROM ban_chup_lo_trinh b WHERE b.cycle_id = c.id AND b.ly_do = 'chuyen_lop' AND b.lan = (SELECT MAX(lan) FROM ban_chup_lo_trinh WHERE cycle_id = c.id))`;
 /** TD7: nhớ trong request GET — Công việc, Học viên & Lớp, Tổng quan gọi 2–5 lần mỗi request (cả hệ thống, kết quả như nhau). Người gọi không sửa kết quả. */
 export function loTrinhChoKetQuaThi(today: string): { c: any; s: TrangThaiSauThi }[] {

@@ -31,7 +31,7 @@ export async function runCaseLoTests(t: YThucTestKit) {
   const soCase = (sid: number) => get('SELECT COUNT(*) n FROM sos_cases WHERE student_id = ?', sid).n as number;
   const nn = (topic: string) => d.issuesForTopic(topic)[0].code as string;
   const the = (topic: string, x: Record<string, unknown> = {}) => ({
-    topic, primaryCode: nn(topic), title: `Case ${topic} thử lô`, summary: `Em vướng ${topic} ở bài tuần này, sai nhiều câu.`, ...x,
+    topic, primaryCode: nn(topic), title: `Case ${topic} thử lô`, summary: `HV vướng ${topic} ở bài tuần này, sai nhiều câu.`, ...x,
   });
   const lop = classId('MB FT 101');
   const sid = emMoi('MB FT 101');

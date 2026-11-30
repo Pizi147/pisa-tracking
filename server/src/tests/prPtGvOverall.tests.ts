@@ -69,7 +69,7 @@ export async function runPrPtGvOverallTests(t: YThucTestKit) {
     assert(ketQuaEm(e.sid, 'reading')?.kq === 'Chưa đạt', 'R');
     assert(ketQuaEm(e.sid, 'speaking')?.kq === 'Đạt', 'S');
   }));
-  check('V5GV (T08) · chưa đủ 4 kỹ năng (thiếu Overall) → em ra khỏi mẫu mọi cột kết quả', () => thu(() => {
+  check('V5GV (T08) · chưa đủ 4 kỹ năng (thiếu Overall) → HV ra khỏi mẫu mọi cột kết quả', () => thu(() => {
     const e = mt1({ listening: 4.0, reading: 7.0 });
     assert(ketQuaEm(e.sid, 'reading') === null && ketQuaEm(e.sid, 'listening') === null, 'không vào mẫu');
   }));

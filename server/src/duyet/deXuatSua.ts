@@ -43,7 +43,7 @@ export function guiDeXuatSua(p: Principal, studentId: number, body: { truong?: u
   const conn = db();
   const hv = conn.prepare('SELECT id, full_name, status, archived_at FROM students WHERE id = ?').get(studentId) as any;
   if (!hv) throw notFound('Không tìm thấy học viên');
-  if (!laGvLopDangHoc(p, studentId)) throw forbidden('Chỉ giáo viên của lớp em đang học mới gửi được đề xuất sửa.');
+  if (!laGvLopDangHoc(p, studentId)) throw forbidden('Chỉ giáo viên của lớp HV đang học mới gửi được đề xuất sửa.');
   /* RKC-3b (chủ SP 07/11; trước OV-13h chặn Kết thúc học / Lưu trữ): mọi trạng thái gửi được — QL duyệt vẫn kiểm giá trị. */
   if (body.truong === 'lop') throw badRequest('Dùng Đề xuất chuyển lớp.');   // PR-CT (Q30-1)
   const truong = body.truong as TruongDeXuat;
@@ -56,7 +56,7 @@ export function guiDeXuatSua(p: Principal, studentId: number, body: { truong?: u
       loai: 'sua_thong_tin', doiTuongLoai: `student:${truong}`, doiTuongId: studentId, hocVienId: studentId,
       nguoiXin: p.userId, lyDo, duLieu: { truong, cu, moi, ...(kyThi ? { kyThi } : {}) },
     });
-    if (id === null) throw badRequest(`Đã có một đề xuất sửa ${NHAN_TRUONG_DE_XUAT[truong]} của em đang chờ Head duyệt — sửa ở Công việc › Yêu cầu của tôi.`);
+    if (id === null) throw badRequest(`Đã có một đề xuất sửa ${NHAN_TRUONG_DE_XUAT[truong]} của HV đang chờ Head duyệt — sửa ở Công việc › Yêu cầu của tôi.`);
     writeAudit({ actorUserId: p.userId, action: 'request.create', entityType: 'yeu_cau_duyet', entityId: id,
       entityLabel: `Đề xuất sửa ${NHAN_TRUONG_DE_XUAT[truong]} · ${hv.full_name}`, after: { truong, cu, moi, lyDo } });
     return { ok: true, id };
@@ -86,7 +86,7 @@ export function kiemGiaTriDeXuat(conn: any, studentId: number, truong: TruongDeX
     if (!kt && (!kck || coSo) && (!coSo || !Number.isFinite(n) || n < 0 || n > 9 || Math.round(n * 2) !== n * 2)) {
       throw badRequest('Target mới là một band từ 0 đến 9, bước 0.5 — thêm KCK nếu không cam kết.');
     }
-    if (!ht.cycle) throw badRequest('Em chưa có lộ trình đang chạy để đổi Target.');
+    if (!ht.cycle) throw badRequest('HV chưa có lộ trình đang chạy để đổi Target.');
     /* OV-11d (Q8): đề xuất là đường của GV — dấu KCK chỉ QL / Quản trị / TVV đổi (`reviseTarget`), đề xuất giữ dấu đang có. */
     if (!kt && kck !== !!ht.cycle.khong_cam_ket) throw forbidden(CHI_DOI_KCK);   // P13: khoá KET / PET không có KCK — bỏ qua cờ
     moi = kck ? chuTargetKck(coSo ? n : null, true) : n;
@@ -94,7 +94,7 @@ export function kiemGiaTriDeXuat(conn: any, studentId: number, truong: TruongDeX
     if (cu === moi) throw badRequest('Target mới trùng Target hiện tại.');
     if (kt) return { cu, moi, kyThi: kt.ma };   // P13: thẻ nhớ thang (KET / PET) — Sửa đề xuất kiểm cùng thang
   } else if (truong === 'lo-trinh') {
-    if (!ht.cycle) throw badRequest('Em chưa có lộ trình đang chạy để đổi.');
+    if (!ht.cycle) throw badRequest('HV chưa có lộ trình đang chạy để đổi.');
     moi = kiemLoTrinhMoi({ route: ht.cycle.route ?? null, status: 'active' }, moiVao);   // LO-TRINH-THEO-HV: cùng luật lúc Duyệt (`apDoiLoTrinh`)
     cu = ht.cycle.route ?? null;
   } else {

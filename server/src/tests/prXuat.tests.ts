@@ -319,7 +319,7 @@ async function mayChu(t: YThucTestKit) {
   });
 
   /* R1-EN-2 Task 6 (spec 4.3): tệp theo ngôn ngữ người bấm — tiêu đề, tên sheet, chữ trạng thái EN; dữ liệu (tên em) giữ nguyên. */
-  check('R1-EN-2 · xuất tiếng Anh (dichSheetXuat ở web): hàng tiêu đề, tên sheet, Trạng thái lượt, sheet Bộ lọc tiếng Anh; tên em giữ nguyên', () => {
+  check('R1-EN-2 · xuất tiếng Anh (dichSheetXuat ở web): hàng tiêu đề, tên sheet, Trạng thái lượt, sheet Bộ lọc tiếng Anh; tên HV giữ nguyên', () => {
     const VIET = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
     for (const [p, f] of [[P.mbManager, loc({ chiNhanh: String(mb.id), cot: 'day-du' })], [P.normalCoreTeacher, locThuong({ cot: 'day-du' })]] as const) {
       const vi = xm.xuatExcel(p, f);
@@ -334,7 +334,7 @@ async function mayChu(t: YThucTestKit) {
         }
         const iTt = dau.indexOf('Attempt status');
         assert(iTt >= 0 && than.every((h) => !VIET.test(String(h[iTt] ?? ''))), `Trạng thái lượt: ${than.map((h) => h[iTt]).slice(0, 5).join(' | ')}`);
-        assert(JSON.stringify(than.map((h) => h[0])) === JSON.stringify(vi.sheets[i].aoa.slice(1).map((h) => h[0])), 'tên em giữ nguyên');
+        assert(JSON.stringify(than.map((h) => h[0])) === JSON.stringify(vi.sheets[i].aoa.slice(1).map((h) => h[0])), 'tên HV giữ nguyên');
         const iN = dau.indexOf('Cause groups');   // PTA #599 (4): giá trị máy dựng của cột Nhóm nguyên nhân
         assert(iN < 0 || than.every((h) => !VIET.test(String(h[iN] ?? ''))), `Nhóm nguyên nhân: ${than.map((h) => h[iN]).filter(Boolean).slice(0, 3).join(' | ')}`);
       }

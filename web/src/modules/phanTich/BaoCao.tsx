@@ -73,7 +73,7 @@ export function BaoCao(pv: PhamViPhanTich) {
   const capTl = (x: TyLeCn | null, o: ReactNode) => (x && x.mau ? <span className="cap-so">{o}<span>{x.dat}/{x.mau}</span></span> : o);
   const mauSo = (x: TyLeCn | null, dv: string) => (x && x.mau ? <span className={`ml-1.5 text-xs font-normal tabular-nums ${MO}`}>{x.dat}/{x.mau}{dv && ` ${dv}`}</span> : null);
   const thi = (h: DongChiNhanhV2) => {
-    if (!h.thi) return <span className="text-slate-500" title={t('Không em nào thi trong kỳ')}>—</span>;
+    if (!h.thi) return <span className="text-slate-500" title={t('Không HV nào thi trong kỳ')}>—</span>;
     const o = (n: number, k: 'exceed' | 'dat' | 'fail', kq: 'vuot' | 'dat' | 'duoi', nhan: string) =>
       <OSo giaTri={n} nguon={nThi(h, `tong:${k}`)} tieuDe={`${t('Thi thật')} · ${nhan} · ${h.ten || d.tenChiNhanh || ''}`} className={n ? lopKq(kq) : ''} vung="bang" />;
     /* PTA rà #1681 (⑨ A6): thẻ 375 (ô hẹp) — ba số xuống dòng trong ô, bỏ dấu chấm ngăn; ≥ 640 một dòng như cũ. */
@@ -104,11 +104,11 @@ export function BaoCao(pv: PhamViPhanTich) {
               <span className="grid min-w-0">
                 <i className="not-italic whitespace-nowrap text-sm font-medium text-[color:var(--text-dim)] max-sm:text-[13px]">{t('Đạt Target · trừ KCK')}</i>
                 <b className="so-thi text-[40px] font-bold leading-[1.15] tabular-nums max-sm:text-[26px]">{phanTram({ dat: x.vuot + x.dat, mau }, nThi(tong, 'tong:co-target'), t('Đạt Target · trừ KCK'))}</b>
-                <span className="text-sm text-[color:var(--text-dim)] max-sm:text-[13px]">{mau ? <><Dam>{x.vuot + x.dat}/{mau}</Dam> {t('em')}</> : t('chưa em nào có KQ')}</span>
+                <span className="text-sm text-[color:var(--text-dim)] max-sm:text-[13px]">{mau ? <><Dam>{x.vuot + x.dat}/{mau}</Dam> {t('HV')}</> : t('chưa HV nào có KQ')}</span>
               </span>
               <span className="grid min-w-0">
-                <i className="not-italic text-sm font-medium text-[color:var(--text-dim)] max-sm:text-[13px]">{t('Em thi')}</i>
-                <b className="so-thi text-[40px] font-bold leading-[1.15] tabular-nums max-sm:text-[26px]"><OSo giaTri={x.emThi} nguon={nThi(tong, 'tong:thi')} tieuDe={t('Em thi')} className="so-chinh" /></b>
+                <i className="not-italic text-sm font-medium text-[color:var(--text-dim)] max-sm:text-[13px]">{t('HV thi')}</i>
+                <b className="so-thi text-[40px] font-bold leading-[1.15] tabular-nums max-sm:text-[26px]"><OSo giaTri={x.emThi} nguon={nThi(tong, 'tong:thi')} tieuDe={t('HV thi')} className="so-chinh" /></b>
                 {/* AUDIT-1611 A2-15: "· hiện tại" một cụm — không ngắt "hiện / tại". */}
                 <span className="text-sm text-[color:var(--text-dim)] max-sm:text-[13px]">{t('Chưa có KQ')} {x.chuaCoKq ? <OSo giaTri={x.chuaCoKq} nguon={nMoi('chua-co-kq')} tieuDe={t('Chưa có KQ')} className="text-soon" /> : <span className="o-so-tinh">0</span>} </span>
               </span>
@@ -120,7 +120,7 @@ export function BaoCao(pv: PhamViPhanTich) {
   ) : (
     <>
       {soHv}
-      <SoTo ten={t('Đạt Test')} ky={t('trong kỳ')} luat={t('Đếm BÀI: mỗi bài Progress Test / Final Test của một em (đủ điểm mọi môn) tính một lần. Đạt = Progress đạt hết các môn, Final từ 70 % tổng — cùng ô của bảng Test lớp thường.')}
+      <SoTo ten={t('Đạt Test')} ky={t('trong kỳ')} luat={t('Đếm BÀI: mỗi bài Progress Test / Final Test của một HV (đủ điểm mọi môn) tính một lần. Đạt = Progress đạt hết các môn, Final từ 70 % tổng — cùng ô của bảng Test lớp thường.')}
         gt={phanTram(d.datTest, nTest(tong, 'dat-test'), t('Đạt Test'))} phu={d.datTest?.mau ? <><Dam>{d.datTest.dat}/{d.datTest.mau}</Dam> {t('bài · Progress, Final')}</> : t('Chưa có dữ liệu')} />
       <SoTo ten={t('Cuối khoá')} ky={t('trong kỳ')} luat={t('Đếm HỌC VIÊN có bài Final Test đủ môn trong kỳ (thi lại: bài mới nhất), xếp theo % tổng = Σ điểm / Σ câu các môn: Đạt từ 70 % · 60–69 % · 50–59 % · dưới 50 %.')}
         gt={<>{(d.cuoiKhoa ?? [0, 0, 0, 0]).reduce((a, b) => a + b, 0)}<small className="text-[14px] font-medium text-[color:var(--text-dim)]">{t('HV có Final')}</small></>}>
@@ -184,7 +184,7 @@ export function BaoCao(pv: PhamViPhanTich) {
             [`${t('Thi thật')} · ${t('Vượt')}`, t('trong kỳ · trừ KCK'), soX(d.thiThat.vuot, 'vuot'), d.thiThat.vuot + d.thiThat.dat + d.thiThat.chuaDat, ptX(d.thiThat.vuot, d.thiThat.vuot + d.thiThat.dat + d.thiThat.chuaDat)],
             [`${t('Thi thật')} · ${t('Đạt')}`, t('trong kỳ · trừ KCK'), soX(d.thiThat.dat, 'dat'), d.thiThat.vuot + d.thiThat.dat + d.thiThat.chuaDat, ptX(d.thiThat.dat, d.thiThat.vuot + d.thiThat.dat + d.thiThat.chuaDat)],
             [`${t('Thi thật')} · ${t('Chưa đạt')}`, t('trong kỳ · trừ KCK'), soX(d.thiThat.chuaDat, 'chua-dat'), d.thiThat.vuot + d.thiThat.dat + d.thiThat.chuaDat, ptX(d.thiThat.chuaDat, d.thiThat.vuot + d.thiThat.dat + d.thiThat.chuaDat)],
-            [`${t('Thi thật')} · ${t('Em thi')}`, t('trong kỳ'), d.thiThat.emThi, '', ''], [`${t('Thi thật')} · ${t('Chưa có KQ')}`, t('hiện tại'), d.thiThat.chuaCoKq, '', ''],
+            [`${t('Thi thật')} · ${t('HV thi')}`, t('trong kỳ'), d.thiThat.emThi, '', ''], [`${t('Thi thật')} · ${t('Chưa có KQ')}`, t('hiện tại'), d.thiThat.chuaCoKq, '', ''],
           ] : []),
         ] : [
           [t('Đạt Test'), t('trong kỳ · bài'), ...tyLe(d.datTest)],
@@ -269,7 +269,7 @@ export function BaoCao(pv: PhamViPhanTich) {
         <div className="grid min-w-0 gap-3.5">
           <section className="card overflow-clip">
             <DauThe ten={lop ? t('Theo lớp') : t('Theo chi nhánh')} dem={lop ? t('{n} lớp', { n: d.hang.length }) : t('{n} chi nhánh', { n: d.hang.length })}
-              cachTinh={ft ? t('HV đang học: hiện tại. Đạt MT (HV), Tiến bộ (lượt kỹ năng), Thi thật (em, trừ KCK): trong kỳ. Hàng tổng là tập gốc — một em ở hai lớp tính một lần.')
+              cachTinh={ft ? t('HV đang học: hiện tại. Đạt MT (HV), Tiến bộ (lượt kỹ năng), Thi thật (HV, trừ KCK): trong kỳ. Hàng tổng là tập gốc — một HV ở hai lớp tính một lần.')
                 : t('HV đang học: hiện tại. Đạt Test, Cuối khoá: bài trong kỳ, cùng ô của bảng Test lớp thường.')} />
             {bang}
           </section>

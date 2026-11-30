@@ -35,7 +35,7 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     return loadPrincipal(uid);
   })();
   const moiEm = (): number => {
-    const ten = `TINHHINH em ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
+    const ten = `TINHHINH HV ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
     intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `tinhhinh-${ten}` } as any);
     const st = conn.prepare('SELECT id FROM students WHERE full_name = ?').get(ten) as any;
     const cy = conn.prepare("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'").get(st.id) as any;
@@ -71,7 +71,7 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     const ids = [1, 2, 3].map((d) => ghi(sid, d, true));
     viol.editViolation(gvcn, ids[0], { chiNhac: false }); viol.editViolation(gvcn, ids[1], { chiNhac: false }); viol.editViolation(gvcn, ids[2], { chiNhac: false });
     assert(em(sid).soBatBuoc === 3, 'đổi lại vi phạm → bắt buộc');
-    xu.xacNhanXuLy(gvcn, sid, { violationIds: ids, performedOn: TODAY, note: 'Đã đưa Report 1 cho em' });
+    xu.xacNhanXuLy(gvcn, sid, { violationIds: ids, performedOn: TODAY, note: 'Đã đưa Report 1 cho HV' });
     let loi = '';
     try { viol.editViolation(gvcn, ids[0], { chiNhac: true }); } catch (e: any) { loi = e.message; }
     assert(/lần xử lý/.test(loi), loi);
@@ -108,17 +108,17 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     yc.tuChoiYeuCau(ql, theYc(mid).id, 'Chưa đủ căn cứ vượt bậc');
     assert(viecCuaXl(mid).length === 0, 'từ chối: không việc');
     const sid2 = moiEm();
-    const x = xu.xacNhanXuLy(gvcn, sid2, { violationIds: [ghi(sid2, 1)], performedOn: TODAY, note: 'Đã đưa Report 1 cho em' });
+    const x = xu.xacNhanXuLy(gvcn, sid2, { violationIds: [ghi(sid2, 1)], performedOn: TODAY, note: 'Đã đưa Report 1 cho HV' });
     assert(viecCuaXl(x.id).length === 1, 'mặc định: việc TVV ngay');
   }));
 
   await checkAsync('TH-6 · GV báo tình hình → việc TVV "Báo PH · Tình hình học tập"; TVV ghi Đã báo PH → xong, về GV; Rút sau khi có kết quả → 400', () => thu(() => {
     const sid = moiEm();
-    const { ids: [id] } = th.guiTinhHinh(gvbm, { chieu: 'gv_tvv', studentIds: [sid], noiDung: 'Em nghỉ 3 buổi Writing, bài W2 tụt' });
+    const { ids: [id] } = th.guiTinhHinh(gvbm, { chieu: 'gv_tvv', studentIds: [sid], noiDung: 'HV nghỉ 3 buổi Writing, bài W2 tụt' });
     xoaNho();
     const viec = ((myWork(tvv, {}) as any).items as any[]).find((x) => x.studentId === sid && x.group === 'bao_ph_yt');
     assert(viec && /Tình hình học tập/.test(viec.tieuDe), JSON.stringify(viec));
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [viec.viecId], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ, mẹ nhắc em đi học đủ' });
+    bp.ghiKetQuaBaoPh(tvv, { viecIds: [viec.viecId], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ, mẹ nhắc HV đi học đủ' });
     const v = th.tinhHinhCuaEm(gvbm, [sid])[0];
     assert(v.trangThai === 'xong' && v.baoPh.lan.ketQua === 'da_bao' && /mẹ nhắc/.test(v.baoPh.lan.noiDung), JSON.stringify(v));
     let loi = '';
@@ -128,17 +128,17 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
 
   await checkAsync('TH-7 · Rút khi chưa có kết quả → việc TVV "Đã bỏ"; Hoàn tác ngay sau gửi → xoá hẳn', () => thu(() => {
     const sid = moiEm();
-    const { ids: [a] } = th.guiTinhHinh(gvbm, { chieu: 'gv_tvv', studentIds: [sid], noiDung: 'Em tiến bộ rõ ở Speaking' });
+    const { ids: [a] } = th.guiTinhHinh(gvbm, { chieu: 'gv_tvv', studentIds: [sid], noiDung: 'HV tiến bộ rõ ở Speaking' });
     th.rutTinhHinh(gvbm, a);
     assert(hang('SELECT trang_thai FROM viec_bao_ph WHERE tinh_hinh_id = ?', a)[0].trang_thai === 'bo', 'rút → bỏ việc');
-    const { ids: [b] } = th.guiTinhHinh(gvbm, { chieu: 'gv_tvv', studentIds: [sid], noiDung: 'Gửi nhầm em, hoàn tác ngay' });
+    const { ids: [b] } = th.guiTinhHinh(gvbm, { chieu: 'gv_tvv', studentIds: [sid], noiDung: 'Gửi nhầm HV, hoàn tác ngay' });
     assert(th.rutTinhHinh(gvbm, b, { hoanTac: true }).xoa === true, 'hoàn tác');
     assert(!hang('SELECT 1 FROM tinh_hinh_hoc_tap WHERE id = ?', b).length && !hang('SELECT 1 FROM viec_bao_ph WHERE tinh_hinh_id = ?', b).length, 'xoá hẳn');
   }));
 
   await checkAsync('TH-7b (S4 đề xuất 10) · Rút rồi Hoàn tác → về chờ, việc TVV mở lại, có nhật ký; người khác / đã quá 2 phút → 400; web rút thẳng không window.confirm', () => thu(() => {
     const sid = moiEm();
-    const { ids: [a] } = th.guiTinhHinh(gvbm, { chieu: 'gv_tvv', studentIds: [sid], noiDung: 'Em vắng 2 buổi Reading liền' });
+    const { ids: [a] } = th.guiTinhHinh(gvbm, { chieu: 'gv_tvv', studentIds: [sid], noiDung: 'HV vắng 2 buổi Reading liền' });
     th.rutTinhHinh(gvbm, a);
     let loi = '';
     try { th.boRutTinhHinh(tvv, a); } catch (e: any) { loi = e.message; }
@@ -160,10 +160,10 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     }
   }));
 
-  await checkAsync('TH-9 · Mốc dưới tên em (bảng lớp) = thang của em (hồ sơ HV) — cùng một hàm; em đã xử lý, không còn việc chờ vẫn có mốc', () => thu(() => {
+  await checkAsync('TH-9 · Mốc dưới tên HV (bảng lớp) = thang của HV (hồ sơ HV) — cùng một hàm; HV đã xử lý, không còn việc chờ vẫn có mốc', () => thu(() => {
     const board: any = require_board;
     const sid = moiEm();
-    xu.xacNhanXuLy(gvcn, sid, { violationIds: [ghi(sid, 1)], performedOn: TODAY, note: 'Đã đưa Report 1 cho em' });
+    xu.xacNhanXuLy(gvcn, sid, { violationIds: [ghi(sid, 1)], performedOn: TODAY, note: 'Đã đưa Report 1 cho HV' });
     xoaNho();
     const lop = board.bangYThucLop(gvcn, classId('MB FT 101'));
     const e = lop.emLop.find((x: any) => x.studentId === sid);
@@ -176,12 +176,12 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     const { bacNgan, bacDu } = shared;
     assert(bacNgan('Đã xử lý · Report 1') === 'Đã xử lý · REPORT 1' && bacNgan('Report 4 + Meeting CX/GĐCN') === 'REPORT 4 + MEETING CX/GĐCN' && bacNgan('WL 2') === 'WL 2'
       && bacDu('Bậc kế WL 1') === 'Bậc kế WARNING LETTER 1' && bacDu('Report 7') === 'REPORT 7', `${bacNgan('Report 4 + Meeting CX/GĐCN')} | ${bacDu('Bậc kế WL 1')}`);
-    for (const x of lop.emLop) assert(x.bac === xu.yThucHocVien(gvcn, x.studentId).bac, `em ${x.studentId}`);
+    for (const x of lop.emLop) assert(x.bac === xu.yThucHocVien(gvcn, x.studentId).bac, `HV ${x.studentId}`);
   }));
 
   await checkAsync('TH-8 · TVV hỏi GVCN: hạn 3 ngày, việc GVCN; hỏi trùng → 409; GVBM không trả lời được; GVCN trả lời → TVV đọc; TVV không gửi chiều GV', () => thu(() => {
     const sid = moiEm();
-    const { ids: [id] } = th.guiTinhHinh(tvv, { chieu: 'tvv_gvcn', studentIds: [sid], noiDung: 'PH hỏi em có theo kịp Writing không' });
+    const { ids: [id] } = th.guiTinhHinh(tvv, { chieu: 'tvv_gvcn', studentIds: [sid], noiDung: 'PH hỏi HV có theo kịp Writing không' });
     assert(hang('SELECT han FROM tinh_hinh_hoc_tap WHERE id = ?', id)[0].han === addDays(TODAY, 2), 'hạn = hỏi + 2');
     xoaNho();
     assert(((myWork(gvcn, {}) as any).items as any[]).some((x) => x.key === `yt_hoi_tinh_hinh:${id}` && x.mine), 'việc GVCN');
@@ -191,7 +191,7 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     let cam = false;
     try { th.traLoiTinhHinh(gvbm, id, { traLoi: 'GVBM trả lời thay' }); } catch { cam = true; }
     assert(cam, 'GVBM không trả lời');
-    th.traLoiTinhHinh(gvcn, id, { traLoi: 'Cô Writing nói em theo kịp, cần thêm Task 2' });
+    th.traLoiTinhHinh(gvcn, id, { traLoi: 'Cô Writing nói HV theo kịp, cần thêm Task 2' });
     const v = th.tinhHinhCuaEm(tvv, [sid])[0];
     assert(v.trangThai === 'xong' && /Task 2/.test(v.traLoi), JSON.stringify(v));
     let camTvv = false;
@@ -201,31 +201,31 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
 
   await checkAsync('TH-11 (F05 audit 13/11) · gửi → Rút → gửi lại cùng chữ trong 2 phút: bản MỚI đang mở + việc mới; gửi lại khi chưa rút vẫn trả bản cũ; cả hai chiều + lô', () => thu(() => {
     const [s1, s2] = [moiEm(), moiEm()];
-    const A = 'Em nghỉ 2 buổi Reading liên tiếp';
+    const A = 'HV nghỉ 2 buổi Reading liên tiếp';
     const { ids: [a1, a2] } = th.guiTinhHinh(gvbm, { chieu: 'gv_tvv', studentIds: [s1, s2], noiDung: A });
     const { ids: lai } = th.guiTinhHinh(gvbm, { chieu: 'gv_tvv', studentIds: [s1, s2], noiDung: A });
     assert(JSON.stringify(lai) === JSON.stringify([a1, a2]), `bấm đôi / thử lại: ${JSON.stringify(lai)}`);
     th.rutTinhHinh(gvbm, a1);
     const { ids: [b1, b2] } = th.guiTinhHinh(gvbm, { chieu: 'gv_tvv', studentIds: [s1, s2], noiDung: A });
-    assert(b1 !== a1 && b2 === a2, `sau Rút em 1: ${JSON.stringify({ a1, b1, a2, b2 })}`);
+    assert(b1 !== a1 && b2 === a2, `sau Rút HV 1: ${JSON.stringify({ a1, b1, a2, b2 })}`);
     assert(hang('SELECT trang_thai FROM tinh_hinh_hoc_tap WHERE id = ?', b1)[0].trang_thai === 'mo', 'bản mới đang mở');
     assert(hang("SELECT 1 FROM viec_bao_ph WHERE tinh_hinh_id = ? AND trang_thai = 'mo'", b1).length === 1, 'việc TVV mới');
     assert(hang('SELECT trang_thai FROM tinh_hinh_hoc_tap WHERE id = ?', a1)[0].trang_thai === 'rut', 'bản rút giữ lịch sử');
-    const Q = 'PH hỏi em có theo kịp Listening không';
+    const Q = 'PH hỏi HV có theo kịp Listening không';
     const { ids: [q1] } = th.guiTinhHinh(tvv, { chieu: 'tvv_gvcn', studentIds: [s1], noiDung: Q });
     th.rutTinhHinh(tvv, q1);
     const { ids: [q2] } = th.guiTinhHinh(tvv, { chieu: 'tvv_gvcn', studentIds: [s1], noiDung: Q });
     assert(q2 !== q1 && hang('SELECT trang_thai FROM tinh_hinh_hoc_tap WHERE id = ?', q2)[0].trang_thai === 'mo', `tvv_gvcn: ${q1} → ${q2}`);
     xoaNho();
     assert(((myWork(gvcn, {}) as any).items as any[]).some((x) => x.key === `yt_hoi_tinh_hinh:${q2}`), 'việc GVCN cho câu hỏi lại');
-    th.traLoiTinhHinh(gvcn, q2, { traLoi: 'Em theo kịp, cần luyện thêm Part 3' });
+    th.traLoiTinhHinh(gvcn, q2, { traLoi: 'HV theo kịp, cần luyện thêm Part 3' });
     const { ids: [q3] } = th.guiTinhHinh(tvv, { chieu: 'tvv_gvcn', studentIds: [s1], noiDung: Q });
     assert(q3 === q2, `thử lại sau khi GVCN đã trả lời: không sinh câu thứ hai (${q2} → ${q3})`);
   }));
 
   const fs = await import('node:fs');
   const doc = (p: string) => fs.readFileSync(new URL(`../../../../${p}`, import.meta.url), 'utf8');
-  await checkAsync('TH-12 (F04) · Hoàn tác lô đọc kết quả từng em: 3 em, 1 lỗi → "2/3" + tên em chưa rút; hộp dùng hàm này', async () => {
+  await checkAsync('TH-12 (F04) · Hoàn tác lô đọc kết quả từng HV: 3 HV, 1 lỗi → "2/3" + tên HV chưa rút; hộp dùng hàm này', async () => {
     const lo: any = await import('../../../web/src/modules/yThuc/hoanTacLo.ts');
     const daGui: string[] = [];
     const post = async (u: string) => { daGui.push(u); if (u.includes('/2/')) throw new Error('Đã có kết quả — không rút được.'); return {}; };

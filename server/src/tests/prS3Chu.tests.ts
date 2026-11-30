@@ -230,7 +230,7 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
   ], [...KY_THUAT, ['web/src/modules/platform/WelcomePage.tsx', ''],
     /* BCPH-PDF: chữ in TỆP PDF gửi phụ huynh, chép nguyên mẫu chủ SP ("Học sinh / Student name") — không phải chữ màn web. */
     ['shared/domain/pdfBaoCaoPh.ts', 'Học sinh / Student name']]);
-  check('S3 (6) · Tiêu đề thông báo theo mẫu "việc · em · lớp" (dấu · , không còn "— tên")', () => {
+  check('S3 (6) · Tiêu đề thông báo theo mẫu "việc · HV · lớp" (dấu · , không còn "— tên")', () => {
     const yc = docNguon('server/src/duyet/yeuCau.ts');
     for (const mau of ["'Chờ duyệt'} · ${meta.nhan}", 'Bổ sung · ${meta.nhan}', 'Quá hạn duyệt · ${metaCua', 'Yêu cầu ${meta.nhan}']) assert(yc.includes(mau), mau);
     assert(/Vi phạm mới · \$\{hv\.full_name\}/.test(docNguon('server/src/yThuc/xuLy.ts')), 'xuLy');
@@ -246,7 +246,7 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
     ['vi phạm chưa ai xem', /vi phạm chưa ai xem|vi phạm mới chưa xem/],
     ['tab con cũ', /label: 'Xử lý'|label: 'Vi phạm' \}/],
   ], KY_THUAT);
-  await checkAsync('S3 (7) · "Chưa xử lý lần nào" không áp cho em đã bị xử lý ngoài thang (Đình chỉ…) hoặc đã có bậc — khi đó hiện bậc / lần xử lý đó; Phối hợp SOS (FT) · Phối hợp (lớp thường)', async () => {
+  await checkAsync('S3 (7) · "Chưa xử lý lần nào" không áp cho HV đã bị xử lý ngoài thang (Đình chỉ…) hoặc đã có bậc — khi đó hiện bậc / lần xử lý đó; Phối hợp SOS (FT) · Phối hợp (lớp thường)', async () => {
     const d: any = await import('../../../shared/domain/index.ts');
     assert(d.bacHoacNgoaiThang(0, []) === null, 'chưa gì');
     assert(d.bacHoacNgoaiThang(0, [{ kind: 'suspension', status: 'done', performedOn: '2026-09-01' }]) === d.MEASURE_KIND_LABEL.suspension, 'Đình chỉ → hiện Đình chỉ');

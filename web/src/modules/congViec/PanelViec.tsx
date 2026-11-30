@@ -415,8 +415,8 @@ function PanelChonPhuTrach({ it, onDong, onDaLam }: { it: WorkItem; onDong: () =
                 ? <DoiNguoiPhuTrach caseId={data.id} ownerCu={data.ownerUserId ?? null} ungVien={data.doiChu.ungVien} onXong={() => { onDaLam(); onDong(); }} onTaiLai={reload} />
                 : (
                   <p className="m-0 text-sm text-slate-300" role="status">
-                    {t('Chưa chọn được người ở đây — mở hồ sơ em.')}{' '}
-                    <Link className="link" to={it.href}>{t('Hồ sơ em ›')}</Link>
+                    {t('Chưa chọn được người ở đây — mở hồ sơ HV.')}{' '}
+                    <Link className="link" to={it.href}>{t('Hồ sơ HV ›')}</Link>
                   </p>
                 )}
             </div>
@@ -446,7 +446,7 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
   const n = it.con?.length ?? it.count ?? 1;
   const dau = dauViec({
     han: it.due ? <ChipHan chuThuong loai="phoi-hop" han={it.due} /> : null,
-    ngCanh: <><Link className="ten-ho-so" to={`/hoc-vien/lop/${it.classId}?tab=y-thuc&sub=phoi-hop`}>{it.classCode}</Link>{` · ${tvv ? t('{n} em cần báo', { n }) : t('{n} em cần làm', { n })}`}</>,
+    ngCanh: <><Link className="ten-ho-so" to={`/hoc-vien/lop/${it.classId}?tab=y-thuc&sub=phoi-hop`}>{it.classCode}</Link>{` · ${tvv ? t('{n} HV cần báo', { n }) : t('{n} HV cần làm', { n })}`}</>,
   });
   return (
     <KhungPanel hd="phoi-hop-sos" tieuDe={ten} dau={dau} onDong={onDong} quyChe={data?.rows.some((r) => r.canAct && !r.summary.complete) ? qc : null}

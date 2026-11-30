@@ -42,9 +42,9 @@ export async function runPrOv10cTests(t: YThucTestKit) {
       WHERE c.branch_id = ? AND c.is_fast_track = 1 AND s.status = 'active' AND s.archived_at IS NULL ORDER BY s.id LIMIT 5`, cp).map((r) => r.id as number);
   const giao = () => { for (const id of em) conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(idTvv, id); };
 
-  check('OV10c-0 · dữ liệu thử đủ (5 em FT Cẩm Phả)', () => { assert(em.length === 5, `em: ${em.length}`); });
+  check('OV10c-0 · dữ liệu thử đủ (5 HV FT Cẩm Phả)', () => { assert(em.length === 5, `HV: ${em.length}`); });
 
-  check('OV10c-1 · TVV: phạm vi "HV của tôi"; Tạm dừng, Thiếu thông tin, Cần chú ý đúng em; Thiếu thông tin = chip của Học viên & Lớp', () => {
+  check('OV10c-1 · TVV: phạm vi "HV của tôi"; Tạm dừng, Thiếu thông tin, Cần chú ý đúng HV; Thiếu thông tin = chip của Học viên & Lớp', () => {
     thu(() => {
       giao();
       const tvv = loadPrincipal(idTvv);
@@ -60,19 +60,19 @@ export async function runPrOv10cTests(t: YThucTestKit) {
       xoaNho();
       const sau = chipHocVien(tvv);
       assert(sau.ids['tam-dung'].length === 1 && sau.ids['tam-dung'][0] === em[0], `tạm dừng: ${sau.ids['tam-dung']}`);
-      assert(sau.ids['can-chu-y'].includes(em[1]), 'em có Ý thức hôm nay phải vào Cần chú ý');
-      assert(!sau.ids['can-chu-y'].includes(em[0]) && !sau.ids['sap-thi'].includes(em[0]), 'em Tạm dừng không vào Cần chú ý / Sắp thi');
+      assert(sau.ids['can-chu-y'].includes(em[1]), 'HV có Ý thức hôm nay phải vào Cần chú ý');
+      assert(!sau.ids['can-chu-y'].includes(em[0]) && !sau.ids['sap-thi'].includes(em[0]), 'HV Tạm dừng không vào Cần chú ý / Sắp thi');
       const ds = danhSachHocVienLop(tvv, { phamVi: 'cua-toi' });
-      assert(sau.ids.thieu_tt.includes(em[2]), 'em FT mất Target phải Thiếu thông tin');
+      assert(sau.ids.thieu_tt.includes(em[2]), 'HV FT mất Target phải Thiếu thông tin');
       assert(soHocVien(tvv).dem.thieu_tt === ds.dem.thieu_tt, `Thiếu thông tin ${soHocVien(tvv).dem.thieu_tt} ≠ chip ${ds.dem.thieu_tt}`);
     });
   });
 
-  check('OV10c-2 · Chờ QL chọn bước tiếp = cùng tập việc QL (`choBuocTiep`), chỉ em trong phạm vi', () => {
+  check('OV10c-2 · Chờ QL chọn bước tiếp = cùng tập việc QL (`choBuocTiep`), chỉ HV trong phạm vi', () => {
     const cx = loadPrincipal(idCx);
     const r = chipHocVien(cx);
     const tap = new Set(choBuocTiep().map((c: any) => c.student_id));
-    assert(r.ids['cho-buoc-tiep'].every((id) => tap.has(id)), 'em ngoài tập việc QL');
+    assert(r.ids['cho-buoc-tiep'].every((id) => tap.has(id)), 'HV ngoài tập việc QL');
     assert(r.ids['cho-buoc-tiep'].every((id) => r.ids['can-chu-y'].includes(id)), 'Chờ bước tiếp cũng là Cần chú ý');
     assert(r.ids['cho-buoc-tiep'].length === tap.size, `CX mọi chi nhánh phải thấy đủ ${tap.size}: ${r.ids['cho-buoc-tiep'].length}`);
   });
@@ -83,7 +83,7 @@ export async function runPrOv10cTests(t: YThucTestKit) {
     assert(tatCa.phamVi === 'tat-ca', `phạm vi: ${tatCa.phamVi}`);
     /* XM-4 (PTA 03/11, U04-3): em Kết thúc học không trong danh sách → không đếm ở "Tất cả". */
     const soEm = one(`SELECT COUNT(*) n FROM students WHERE archived_at IS NULL AND status != 'finished'`).n;
-    assert(tatCa.tong === soEm, `CX phải thấy mọi em chưa lưu trữ, chưa kết thúc học: ${tatCa.tong} / ${soEm}`);
+    assert(tatCa.tong === soEm, `CX phải thấy mọi HV chưa lưu trữ, chưa kết thúc học: ${tatCa.tong} / ${soEm}`);
     assert(tatCa.dem.thieu_tt === danhSachHocVienLop(cx, { phamVi: 'tat-ca' }).dem.thieu_tt, 'Thiếu thông tin ≠ chip (tất cả)');
     const motCn = soHocVien(cx, { branchId: cp });
     assert(motCn.phamVi === 'chi-nhanh' && motCn.tong > 0 && motCn.tong < tatCa.tong, `một chi nhánh: ${JSON.stringify(motCn)}`);

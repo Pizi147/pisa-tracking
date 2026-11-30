@@ -7,7 +7,7 @@ export const EN_HV_LOP_SUA = {
   /* HV-LOP-VIEC: hạn trong nút việc "Nhập điểm MT3 · L · ⚠ quá 3 ngày". */
   'quá {n} ngày': (b: Bien) => (Number(b.n) === 1 ? '1 day overdue' : `${b.n} days overdue`),
   'Theo vai': 'By role',
-  'Xếp em trong lớp': 'Order within class',
+  'Xếp HV trong lớp': 'Order within class',
   'Theo tên': 'By name',
   'Cần chú ý trước': 'Needs attention first',
   'SOS mức 1: {a} HV, mức 2: {b} HV, mức 3: {c} HV': 'SOS level 1: {a} students, level 2: {b}, level 3: {c}',

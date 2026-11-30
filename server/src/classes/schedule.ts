@@ -409,7 +409,7 @@ const CLASS_ACTIVE_COUNT_SQL = `
             WHERE lt.student_id = e.student_id AND lt.class_id = e.class_id
               AND lt.huong = 'chua_quyet' AND lt.ngay_xem_lai > ?
          ) OR EXISTS (
-           SELECT 1 FROM lenh_chuyen_lop lc WHERE lc.student_id = e.student_id AND lc.trang_thai = 'cho'   -- PR-CT: em đã có quyết định chuyển lớp không còn "cần xếp lớp"
+           SELECT 1 FROM lenh_chuyen_lop lc WHERE lc.student_id = e.student_id AND lc.trang_thai = 'cho'   -- PR-CT: HV đã có quyết định chuyển lớp không còn "cần xếp lớp"
          ) THEN 0 ELSE 1 END) can_xep_lop
     FROM enrollments e
     JOIN students s ON s.id = e.student_id

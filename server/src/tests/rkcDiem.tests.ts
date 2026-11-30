@@ -86,7 +86,7 @@ export async function runRkcDiemTests(t: any) {
     assert(diem(id, 'listening').raw_score === 28, 'điểm phải lưu');
   }));
 
-  check('RKC-3 · em LƯU TRỮ (Kết thúc học) — mở Q-B1: GV đúng môn + QL nhập / sửa điểm được, không bắt Quay lại học', () => thu(() => {
+  check('RKC-3 · HV LƯU TRỮ (Kết thúc học) — mở Q-B1: GV đúng môn + QL nhập / sửa điểm được, không bắt Quay lại học', () => thu(() => {
     const { id, sid } = luot();
     conn.prepare(`UPDATE students SET status = 'finished', archived_at = ? WHERE id = ?`).run('2026-09-15T00:00:00.000Z', sid);
     xoaNho();

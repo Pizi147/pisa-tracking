@@ -45,7 +45,7 @@ export async function runPrOv3aTests(t: YThucTestKit) {
   const lop = all(`SELECT c.id, c.branch_id FROM classes c WHERE c.is_fast_track = 0 AND c.status = 'active' AND c.programme_code IN ('FOU', 'BE')
       AND (SELECT COUNT(*) FROM enrollments e WHERE e.class_id = c.id AND e.status = 'active') >= 3 ORDER BY c.id LIMIT 1`)[0];
   check('OV3a-2 · roster lớp thường: Lộ trình tiếp theo = hướng QL đã chốt (lệnh / quyết); hướng GVCN, lệnh huỷ, gợi ý tự tính không lọt', () => {
-    assert(lop, 'cần một lớp thường FOU/BE ≥ 3 em');
+    assert(lop, 'cần một lớp thường FOU/BE ≥ 3 HV');
     const ftDich = all(`SELECT id, code FROM classes WHERE is_fast_track = 1 AND branch_id = ? ORDER BY id LIMIT 1`, lop.branch_id)[0]
       ?? all(`SELECT id, code FROM classes WHERE is_fast_track = 1 ORDER BY id LIMIT 1`)[0];
     thu(() => {
@@ -81,7 +81,7 @@ export async function runPrOv3aTests(t: YThucTestKit) {
      WHERE e.status = 'active' AND NOT EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.cycle_id = cy.id AND a.kind = 'mt0')
        AND EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.cycle_id = cy.id AND a.status != 'cancelled') ORDER BY e.student_id LIMIT 1`)[0];
   check('OV3a-3 · FT: dòng "Đầu vào" khi chưa MT0 (chỉ Overall / từng kỹ năng), không có khi đã có MT0, không vào Overall / SOS / Phân tích', () => {
-    assert(ft, 'cần một em FT chưa có MT0');
+    assert(ft, 'cần một HV FT chưa có MT0');
     thu(() => {
       const em = () => (classes.classRoster(QL, ft.classId) as any[]).find((r) => r.id === ft.sid);
       const tinh = (r: any) => JSON.stringify({ s: r.standing, sos: r.sosLevel, sc: r.scores, h: r.history, l: r.latest });

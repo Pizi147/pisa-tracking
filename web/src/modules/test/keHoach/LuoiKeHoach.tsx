@@ -202,11 +202,11 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
                       ) : <OTrong title={t('Xếp MT trước rồi mới tới {maDot}', { maDot: nhanDot(c.dot) })} />
                     ) : /^cp\d+$/.test(c.key) && !(data as LuoiThuongData).cpTay ? (
                       /* OV-6b2: Checkpoint tự sinh theo lịch lớp — em không có Checkpoint này (vào sau) thì không có gì để xếp. TAT-CHECKPOINT: tắt tự sinh → nút Xếp như Progress / Final. */
-                      <OTrong title={t('Em không có Checkpoint này')} />
+                      <OTrong title={t('HV không có Checkpoint này')} />
                     ) : (
                       /* Lớp thường chưa có bài: nút viền đứt "Xếp {tuần đề xuất}" — "đề xuất" ở tooltip. */
                       <NutXepO chu={c.deXuat ? t('Xếp {tuan}', { tuan: tuanLich(c.deXuat) }) : t('chưa xếp')}
-                        title={t('Xếp {maDot} cho em này', { maDot: nhanDot(c.dot) }) + (c.deXuat ? t(' · đề xuất {tuan}', { tuan: tuanLich(c.deXuat) }) + (c.nhanDeXuat ? ` (${dich(c.nhanDeXuat)})` : '') : '')}
+                        title={t('Xếp {maDot} cho HV này', { maDot: nhanDot(c.dot) }) + (c.deXuat ? t(' · đề xuất {tuan}', { tuan: tuanLich(c.deXuat) }) + (c.nhanDeXuat ? ` (${dich(c.nhanDeXuat)})` : '') : '')}
                         onMo={chiXem ? undefined : moHop} />
                     )}
                     {/* PR-MT0 (mockup ④): ô MT0 ngay sau Final — bấm mở hồ sơ Mock để dời / nhập. */}

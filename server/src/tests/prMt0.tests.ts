@@ -6,7 +6,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrMt0Tests(t: YThucTestKit) {
   const { check, assert, conn, P, TODAY, addDays } = t;
-  console.log('\nPR-MT0 · lượt Mock số 0 (em lớp thường lên FT)');
+  console.log('\nPR-MT0 · lượt Mock số 0 (HV lớp thường lên FT)');
   const week: any = await import('../platform/week.ts');
   const intake: any = await import('../classes/intake.ts');
   const regular: any = await import('../normal/regular.ts');
@@ -240,18 +240,18 @@ export async function runPrMt0Tests(t: YThucTestKit) {
     loTrinh.ghiLoTrinhTiep(QL, sid, { huong: 'fast_track' });
     assert(mt0Svc.mt0TheoHocVien([sid]).get(sid)?.trangThai === 'cho' && mt0Cua(sid).length === 1, 'quay lại Lên FT: chờ, không MT0 thứ hai');
   });
-  check('MT0-3e · em Pre FOU Lên FT → không MT0', () => {
+  check('MT0-3e · HV Pre FOU Lên FT → không MT0', () => {
     const l = taoLop('PREFOU', 5, 1);
     loTrinh.ghiLoTrinhTiep(QL, l.sids[0], { huong: 'fast_track' });
     assert(mt0Cua(l.sids[0]).length === 0, 'Pre FOU');
   });
-  check('MT0-3f · cả lớp 30 em Lên FT → 30 MT0; số câu SQL như 3 em', () => {
+  check('MT0-3f · cả lớp 30 HV Lên FT → 30 MT0; số câu SQL như 3 HV', () => {
     const it = taoLop('ELE', 8, 3);
     const nhieu = taoLop('ELE', 8, 30);
     const ghi = (l: { classId: number; sids: number[] }) => () => loTrinh.ghiLoTrinhTiepCaLop(QL, l.classId, { items: l.sids.map((sid) => ({ studentId: sid, huong: 'fast_track' })) });
     const a = demCau(ghi(it));
     const b = demCau(ghi(nhieu));
-    assert(a === b, `3 em ${a} câu · 30 em ${b} câu`);
+    assert(a === b, `3 HV ${a} câu · 30 HV ${b} câu`);
     assert(get(`SELECT COUNT(*) n FROM assessment_attempts WHERE kind = 'mt0' AND class_id = ?`, nhieu.classId).n === 30, 'đủ 30 MT0');
     const ca = loTrinh.layLoTrinhTiepCaLop(QL, nhieu.classId);
     assert(ca.hocVien.every((h: any) => h.mt0?.maTuan) && ca.lop.tuanFinal, 'bảng cả lớp có MT0 + tuần Final');
@@ -288,7 +288,7 @@ export async function runPrMt0Tests(t: YThucTestKit) {
     attempts.setPlanningWeek(QL, e.aid, tuanSo(e.tuanFinal, 2));   // biên: đúng tuần 2 FT (Final + 14 ngày) vẫn được
     assert(tuanKn(e.aid) === addDays(e.tuanFinal, 14), 'biên tuần 2 FT');
   });
-  check('MT0-4 · Q2 (A): dời Final Test của em → MT0 chưa điểm, chưa dời tay đi theo; đã dời tay thì đứng yên; lân cận lớp thường không chặn', () => {
+  check('MT0-4 · Q2 (A): dời Final Test của HV → MT0 chưa điểm, chưa dời tay đi theo; đã dời tay thì đứng yên; lân cận lớp thường không chặn', () => {
     const e = lenFt('ELE', 8);
     const fin = get(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'final'`, e.sid).id as number;
     attempts.setPlanningWeek(QL, fin, tuanSo(e.tuanFinal, 1));   // Final cùng tuần MT0 trước đó: không bị "trùng tuần với MT0"
@@ -375,17 +375,17 @@ export async function runPrMt0Tests(t: YThucTestKit) {
     assert(get('SELECT cycle_id FROM assessment_attempts WHERE id = ?', m).cycle_id === lt(sid).id, 'thuộc lộ trình FT');
     assert(get(`SELECT COUNT(*) n FROM assessment_scores WHERE attempt_id = ? AND band IS NOT NULL`, m).n === 2, 'điểm lưu');
     const s = canCham.chamSheet(QL, l.classId, { kind: 'mt0' });
-    assert(s.ft.rows.some((r: any) => r.attemptId === m), 'lưới MT0 lớp BE cũ vẫn có em');
+    assert(s.ft.rows.some((r: any) => r.attemptId === m), 'lưới MT0 lớp BE cũ vẫn có HV');
     assert(get(`SELECT COUNT(*) n FROM case_signals WHERE student_id = ?`, sid).n === 0, 'không tín hiệu');
   });
-  check('MT0-5d/e/g · chuyển một em sang FT (apDungMotDong) như (a); chuyển giữa hai lớp BE cùng khoá: MT0 không theo, chưa điểm → huỷ "Chuyển lớp"; đầu vào có sẵn không bị ghi đè', () => {
+  check('MT0-5d/e/g · chuyển một HV sang FT (apDungMotDong) như (a); chuyển giữa hai lớp BE cùng khoá: MT0 không theo, chưa điểm → huỷ "Chuyển lớp"; đầu vào có sẵn không bị ghi đè', () => {
     const l = taoLop('BE', 6, 2, 6);
     const [A, B] = l.sids;
     for (const sid of l.sids) loTrinh.ghiLoTrinhTiep(QL, sid, { huong: 'fast_track' });
     const mA = mt0Cua(A)[0].id as number;
     luatLoTrinh.apDungMotDong(QL, { sid: A, toClassId: FT101, ngay: TODAY, mucTieu: 6.5, boiCanh: 'giua-khoa' });
     const ft = lt(A);
-    assert(get('SELECT cycle_id FROM assessment_attempts WHERE id = ?', mA).cycle_id === ft.id && ft.baseline_source === 'mt0', 'một em: nối');
+    assert(get('SELECT cycle_id FROM assessment_attempts WHERE id = ?', mA).cycle_id === ft.id && ft.baseline_source === 'mt0', 'một HV: nối');
     const khac = taoLop('BE', 6, 0);
     const mB = mt0Cua(B)[0].id as number;
     luatLoTrinh.apDungMotDong(QL, { sid: B, toClassId: khac.classId, ngay: TODAY, boiCanh: 'giua-khoa' });
@@ -411,20 +411,20 @@ export async function runPrMt0Tests(t: YThucTestKit) {
   const lenhCho = (sid: number, lop: number, huong: string) => conn.prepare(
     `INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, tao_luc)
      VALUES (?, ?, ?, 'cuoi-khoa', ?, ?, ?, 'cho', ?)`).run(sid, lop, huong, addDays(week.mondayOf(TODAY), 7), QL.userId, TODAY, new Date().toISOString());
-  check('MT0-6a/c · QL: lớp BE tuần 9 → "Chốt lộ trình · {lớp}", hạn = T5 tuần trước Final (N20); nháp một em vẫn còn; mọi em có nháp → "đủ nháp, chưa chốt"; đủ quyết định → tự hết', () => {
+  check('MT0-6a/c · QL: lớp BE tuần 9 → "Chốt lộ trình · {lớp}", hạn = T5 tuần trước Final (N20); nháp một HV vẫn còn; mọi HV có nháp → "đủ nháp, chưa chốt"; đủ quyết định → tự hết', () => {
     const l = taoLop('BE', 9, 2);
     const tuanFinal = schedule.classProgress(l.classId).finalWeekStart as string;
     const code = get('SELECT code FROM classes WHERE id = ?', l.classId).code;
     let v = viecChot(QL).filter((i: any) => i.classId === l.classId);
     assert(v.length === 1 && v[0].tieuDe === `Chốt lộ trình · ${code}` && v[0].due === addDays(tuanFinal, -4) && v[0].urgency !== 'overdue', JSON.stringify(v));
     loTrinh.luuNhap(QL, l.classId, { items: [{ studentId: l.sids[0], huong: 'fast_track' }] });
-    assert(viecChot(QL).some((i: any) => i.classId === l.classId), 'còn em chưa có nháp → chưa xong');
+    assert(viecChot(QL).some((i: any) => i.classId === l.classId), 'còn HV chưa có nháp → chưa xong');
     loTrinh.luuNhap(QL, l.classId, { items: [{ studentId: l.sids[1], huong: 'len_lop' }] });
     v = viecChot(QL).filter((i: any) => i.classId === l.classId);
-    assert(v.length === 1 && v[0].reason === '2 em · đủ nháp, chưa chốt', `mọi em có nháp, chưa chốt → còn: ${JSON.stringify(v.map((i: any) => i.reason))}`);
+    assert(v.length === 1 && v[0].reason === '2 HV · đủ nháp, chưa chốt', `mọi HV có nháp, chưa chốt → còn: ${JSON.stringify(v.map((i: any) => i.reason))}`);
     lenhCho(l.sids[0], l.classId, 'fast_track');
     lenhCho(l.sids[1], l.classId, 'len_lop');
-    assert(!viecChot(QL).some((i: any) => i.classId === l.classId), 'mọi em có quyết định → tự hết');
+    assert(!viecChot(QL).some((i: any) => i.classId === l.classId), 'mọi HV có quyết định → tự hết');
   });
   /* PR-LCb (thay ý LCa R1): qua hạn việc VẪN CÒN, đỏ — không sang "Chuyển tiếp lớp" (đã bỏ). */
   check('MT0-6a · qua hạn (lớp ở tuần Final) → vẫn "Chốt lộ trình", quá hạn; không "Chuyển tiếp lớp"; ghi Lên FT sau hạn vẫn được', () => {
@@ -481,7 +481,7 @@ export async function runPrMt0Tests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ MT0-7 · Kế hoạch Test lớp thường, Lịch Test, ô MT
-  check('MT0-7a/b · Kế hoạch Test lớp thường: em có MT0 → `mt0` (đếm chưa có lịch không đổi); Lịch Test tuần Final: hàng MT0 band, môn IELTS, hạn CN tuần sau, khung Lớp thường', () => {
+  check('MT0-7a/b · Kế hoạch Test lớp thường: HV có MT0 → `mt0` (đếm chưa có lịch không đổi); Lịch Test tuần Final: hàng MT0 band, môn IELTS, hạn CN tuần sau, khung Lớp thường', () => {
     const l = taoLop('BE', 10, 2, 6);
     const truoc = keHoach.luoiThuong(QL, l.classId);
     loTrinh.ghiLoTrinhTiep(QL, l.sids[0], { huong: 'fast_track' });
@@ -489,7 +489,7 @@ export async function runPrMt0Tests(t: YThucTestKit) {
     const sau = keHoach.luoiThuong(QL, l.classId);
     const h0 = sau.hang.find((h: any) => h.studentId === l.sids[0]);
     assert(h0.mt0?.attemptId === m && Object.keys(h0.mt0.kn).length === 4, JSON.stringify(h0.mt0));
-    assert(sau.hang.find((h: any) => h.studentId === l.sids[1]).mt0 === null, 'em không Lên FT: không MT0');
+    assert(sau.hang.find((h: any) => h.studentId === l.sids[1]).mt0 === null, 'HV không Lên FT: không MT0');
     assert(truoc.hvChuaCoLich === sau.hvChuaCoLich && JSON.stringify(truoc.hang.map((h: any) => h.dot)) === JSON.stringify(sau.hang.map((h: any) => h.dot)), 'ô Progress/Final Test không đổi');
     const tuanFinal = schedule.classProgress(l.classId).finalWeekStart as string;
     const lt0 = canCham.lichTest(QL, week.ensurePeriod(tuanFinal).id, MB, TODAY, { classId: l.classId });
@@ -499,7 +499,7 @@ export async function runPrMt0Tests(t: YThucTestKit) {
       JSON.stringify(h));
     assert(h.hrefDayDu === `/test/lich?classId=${l.classId}&periodId=${week.ensurePeriod(tuanFinal).id}`, h.hrefDayDu);   // GD-11a R7.6: cùng đích `duongNhapDiemCu`
     const fin = hang.find((x: any) => x.kind === 'final');
-    assert(fin && fin.mode === 'ratio' && fin.dong.every((d: any) => d.soHv === 2), `Final vẫn 2 em: ${JSON.stringify(fin?.dong)}`);
+    assert(fin && fin.mode === 'ratio' && fin.dong.every((d: any) => d.soHv === 2), `Final vẫn 2 HV: ${JSON.stringify(fin?.dong)}`);
     assert(lt0.tongQuanKhung.thuong.tong === lt0.tongQuan.tong && lt0.tongQuanKhung.ft.tong === 0, 'MT0 đếm vào khung Lớp thường');
   });
   check('MT0-7d · oMt: số 0 xong → kiểu xong (xanh, không chữ việc); khongDung → tooltip "MT0 · không dùng"; ô MT thường không đổi', () => {
@@ -549,7 +549,7 @@ export async function runPrMt0Tests(t: YThucTestKit) {
     for (const sid of [A, B]) {
       const ht = hanhTrinh.hanhTrinhHocVien(QL, sid, null);
       const lo = ht.hop.filter((h: any) => h.diem.some((d: any) => d.kind === 'mt0') || h.dotCho?.kind === 'mt0');
-      assert(lo.length === 0, `em ${sid}: ${JSON.stringify(lo.map((h: any) => [h.kyNang, h.diem, h.dotCho]))}`);
+      assert(lo.length === 0, `HV ${sid}: ${JSON.stringify(lo.map((h: any) => [h.kyNang, h.diem, h.dotCho]))}`);
     }
   });
   check('Rà #226 (2) · Học thuật (skillSupportBoard) lộ trình FT sau nối: điểm MT0 không có kỳ vọng', () => {
@@ -565,7 +565,7 @@ export async function runPrMt0Tests(t: YThucTestKit) {
     assert(diemMt0Bd.length >= 4 && diemMt0Bd.every((x: any) => x[1] === null), `điểm MT0: ${JSON.stringify(diemMt0Bd)}`);
     assert(hangMt0.every((x: any) => x[1] === null && !x[2]), `hàng lấy MT0 làm gần nhất: ${JSON.stringify(hangMt0)}`);
   });
-  check('Rà #226 (3) · em chuyển lớp (giữ khoá) rồi chọn lại Lên FT → MT0 mở lại theo lớp mới, tuần Final lớp mới', () => {
+  check('Rà #226 (3) · HV chuyển lớp (giữ khoá) rồi chọn lại Lên FT → MT0 mở lại theo lớp mới, tuần Final lớp mới', () => {
     const cu = taoLop('BE', 6, 1, 6);
     const moi = taoLop('BE', 5, 0);
     const sid = cu.sids[0];
@@ -579,7 +579,7 @@ export async function runPrMt0Tests(t: YThucTestKit) {
     assert(a.status === 'planned' && a.class_id === moi.classId, `lớp: ${a.class_id} (mới ${moi.classId}), ${a.status}`);
     assert(tuanKn(m) === finalMoi && get('SELECT week_start w FROM report_periods WHERE id = ?', a.planned_period_id).w === finalMoi, `tuần: ${tuanKn(m)} · Final mới ${finalMoi}`);
   });
-  check('Rà #226 (5) · Hành trình em có hai MT0: MT0 cũ (khoá đã đóng, có điểm) ghi "MT0 · không dùng"', () => {
+  check('Rà #226 (5) · Hành trình HV có hai MT0: MT0 cũ (khoá đã đóng, có điểm) ghi "MT0 · không dùng"', () => {
     const l = taoLop('BE', 10, 1, 6);
     const hocLai = taoLop('BE', 9, 0);
     const sid = l.sids[0];

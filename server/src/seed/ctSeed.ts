@@ -107,7 +107,7 @@ export function buildCtDemo(ctx: BuildCtx): { lenh: number; lop: number } {
   for (const [ma, mon] of [['T_HA', 'listening'], ['T_KHOA', 'reading'], ['T_KHOA', 'writing']] as const) {   // thiếu P (speaking)
     for (const e of em22) ghiMon(nguoi(ma), lenh22(e.id), mon, mon === 'listening' ? 'Nghe ý chính tốt, còn yếu dạng điền bản đồ.' : mon === 'reading' ? 'Đọc chậm với bài dài, nên luyện đọc lướt.' : 'Ổn, hay sai thì hiện tại hoàn thành.');
   }
-  guiDeXuatChuyenLop(nguoi('T_HA'), deXuat.id, { toClassId: be09, tuan: TUAN[1], lyDo: 'Phụ huynh xin chuyển em sang lớp có lịch học phù hợp hơn.' });
+  guiDeXuatChuyenLop(nguoi('T_HA'), deXuat.id, { toClassId: be09, tuan: TUAN[1], lyDo: 'Phụ huynh xin chuyển HV sang lớp có lịch học phù hợp hơn.' });
 
   // ---------------------------------------------------------------- 4 · MB FT 103 → MB FT 104 (tách lớp, cùng lộ trình LT1)
   const ft103 = lop('MB FT 103', 'FT', 'LT1', true, '2026-06-01', { listening: 'T_LINH', reading: 'T_LINH', writing1: 'T_KHOA', writing2: 'T_LINH', speaking: 'T_TRANG' }, 'T_LINH');
@@ -118,7 +118,7 @@ export function buildCtDemo(ctx: BuildCtx): { lenh: number; lop: number } {
   const doc = (ftEm[0].cycleId);
   reportIssue(nguoi('T_LINH'), {
     studentId: ftEm[0].id, cycleId: doc, topic: 'reading', title: 'Đọc chậm, hết giờ ở Part 3',
-    summary: 'Em làm Reading chậm, thường không kịp Part 3 dù hiểu bài.', primaryCode: issuesForTopic('reading')[0].code, parallel: true,
+    summary: 'HV làm Reading chậm, thường không kịp Part 3 dù hiểu bài.', primaryCode: issuesForTopic('reading')[0].code, parallel: true,
   } as any);
   ra(ft103, 'giua-khoa', [
     dong(ftEm[0].id, 'chuyen_lop', ft104, { lyDo: 'Lớp MB FT 103 đông, chuyển sang lớp cùng tiến độ' }),
@@ -147,7 +147,7 @@ export function buildCtDemo(ctx: BuildCtx): { lenh: number; lop: number } {
   for (const [ma, mon, chu] of [['T_KHOA', 'listening', 'Nghe tốt, nắm ý chính.'], ['T_KHOA', 'reading', 'Đọc nhanh, cần chú ý câu Not Given.'], ['T_KHOA', 'writing', 'Bố cục rõ, còn sai mạo từ.'], ['T_TRANG', 'speaking', 'Phát âm rõ, ngữ điệu tự nhiên.']] as const) {
     ghiMon(nguoi(ma), lDaChuyen, mon, chu);
   }
-  xacNhanBanGiao(nguoi('T_KHOA'), lDaChuyen, 'Em chăm, ngại nói trước lớp. Mẹ theo sát, liên hệ qua Zalo. Cần khích lệ phần Pronunciation.');
+  xacNhanBanGiao(nguoi('T_KHOA'), lDaChuyen, 'HV chăm, ngại nói trước lớp. Mẹ theo sát, liên hệ qua Zalo. Cần khích lệ phần Pronunciation.');
   thiHanhLenhDenHan(DEMO_DATE);
 
   /* Báo lên (bàn giao quá hạn, lớp hết khoá còn em chưa có lệnh) và thẻ chết được quét sau cùng, cùng ngày demo. */

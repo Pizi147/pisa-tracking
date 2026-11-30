@@ -296,8 +296,8 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
 
   const nhanChinh = dx ? (duyet ? t('Lưu') : t('Gửi đề xuất')) : ngayNay ? t('Chuyển ngay') : duyet ? t('Duyệt và quyết định') : dichChu(lenh ? CHU_CHUYEN_LOP.luu : CHU_CHUYEN_LOP.quyetDinh);
   /* OV-13l: khối "Khi chuyển" của chuyển ngay — em sang lớp mới khi lưu; cùng chương trình (lộ trình giữ) thì bài Test đang dở (kể cả điểm đã nhập) đi theo em. */
-  const dongNgay = ngayNay && dich && dangHoc ? [t('Em sang {lop} ngay khi lưu', { lop: dich.code }),
-    ...(xemLop?.luat?.khoa === 'giu' ? [t('Bài Test đang dở đi theo em sang {moi}; bài đã làm xong ở lại {cu}', { moi: dich.code, cu: dangHoc.lop.code })] : [])] : [];
+  const dongNgay = ngayNay && dich && dangHoc ? [t('HV sang {lop} ngay khi lưu', { lop: dich.code }),
+    ...(xemLop?.luat?.khoa === 'giu' ? [t('Bài Test đang dở đi theo HV sang {moi}; bài đã làm xong ở lại {cu}', { moi: dich.code, cu: dangHoc.lop.code })] : [])] : [];
 
   if (daChuyen) {
     /* Nơi gọi đóng panel trong `onDone` → chỉ báo xong khi người dùng rời trạng thái "Đã chuyển". */
@@ -309,7 +309,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
         if (daChuyen.dao) await api.post(`/students/${studentId}/hoan-tac-chuyen-ngay`, { dao: daChuyen.dao });
         else await api.post(`/yeu-cau/${daChuyen.theDuyet}/huy-quyet-dinh`, {});
         xongChuyen(); invalidate('/yeu-cau');
-        toast.push('ok', t('Đã hoàn tác — em về lại {lop}', { lop: dangHoc?.lop.code ?? lop ?? '' }));
+        toast.push('ok', t('Đã hoàn tác — HV về lại {lop}', { lop: dangHoc?.lop.code ?? lop ?? '' }));
         dong();
       } catch (e: any) { toast.push('error', loiMayChu(e)); } finally { setBusy(false); }
     };
@@ -350,7 +350,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
             </p>
           )}
           {lenh?.loi && !duyet && <p role="alert" className="mb-0 mt-2 text-xs text-late">{t('Chưa chuyển được: {loi}', { loi: dichChu(lenh.loi) })}</p>}
-          {!dx && lenh && !duyet && !lenh.loi && <p className="mb-0 mt-2 text-xs text-slate-400">{t('Em đã có quyết định chuyển lớp bắt đầu {tuan} — sửa hoặc huỷ trước tuần đó.', { tuan: nhanTuanBatDau(lenh.tuan, homNayMay ?? '') })}</p>}
+          {!dx && lenh && !duyet && !lenh.loi && <p className="mb-0 mt-2 text-xs text-slate-400">{t('HV đã có quyết định chuyển lớp bắt đầu {tuan} — sửa hoặc huỷ trước tuần đó.', { tuan: nhanTuanBatDau(lenh.tuan, homNayMay ?? '') })}</p>}
           {!dx && lenh?.loi && !duyet && <p className="mb-0 mt-1 text-xs text-slate-400">{t('Chọn tuần hoặc lớp chuyển đến mới rồi lưu, hoặc huỷ quyết định.')}</p>}
 
           <Khoi tieuDe={dx ? t('Đề xuất') : t('Lớp chuyển đến')}>
@@ -381,7 +381,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
                 placeholder={dx ? t('Ví dụ: Phụ huynh xin chuyển sang lớp khác giờ học') : t('Ghi lý do')} />
             </Truong>
             {oTarget && (
-              <Truong nhan="Target" batBuoc as="div" loi={lf.loiCua(loi, 'muc-tieu')} phu={t('Em chưa có Target · band 0–9, hoặc tích KCK')}>
+              <Truong nhan="Target" batBuoc as="div" loi={lf.loiCua(loi, 'muc-tieu')} phu={t('HV chưa có Target · band 0–9, hoặc tích KCK')}>
                 <OTarget value={mucTieu} onChange={setMucTieu} ariaLabel="Target" oProps={lf.o(loi, 'muc-tieu')} />
               </Truong>
             )}
@@ -498,16 +498,16 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
     if (ok.length) { xongChuyen(); setDaXong((s) => new Set([...s, ...ok])); }
     setLoiEm((m) => ({ ...m, ...hong }));
     const k = Object.keys(hong).length;
-    if (!k) { toast.push('ok', t('Đã quyết định chuyển lớp {n} em', { n: ok.length })); onDone?.(); onClose(); }
-    else toast.push('error', t('{n} em chưa chuyển được — xem lỗi ở từng hàng', { n: k }));
+    if (!k) { toast.push('ok', t('Đã quyết định chuyển lớp {n} HV', { n: ok.length })); onDone?.(); onClose(); }
+    else toast.push('error', t('{n} HV chưa chuyển được — xem lỗi ở từng hàng', { n: k }));
   };
 
-  const tieuDe = data ? `${t('Chuyển lớp')} · ${data.lop.code} · ${t('{n} em', { n: ds.length })}` : t('Chuyển lớp');
+  const tieuDe = data ? `${t('Chuyển lớp')} · ${data.lop.code} · ${t('{n} HV', { n: ds.length })}` : t('Chuyển lớp');
   const dong = () => { if (!busy) onClose(); };
   if (error) return <KhungPanel hd="chuyen-lop" tieuDe={tieuDe} rong="toan" onDong={onClose}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (loading || !data) return <KhungPanel hd="chuyen-lop" tieuDe={tieuDe} rong="toan" onDong={onClose}><div className="mt-3"><Skeleton rows={6} /></div></KhungPanel>;
   if (!ds.length) {
-    return <KhungPanel hd="chuyen-lop" tieuDe={tieuDe} onDong={onClose} chan={{}}><p className="mt-3 text-sm text-slate-400">{t('Không còn em cần xét lại.')}</p></KhungPanel>;
+    return <KhungPanel hd="chuyen-lop" tieuDe={tieuDe} onDong={onClose} chan={{}}><p className="mt-3 text-sm text-slate-400">{t('Không còn HV cần xét lại.')}</p></KhungPanel>;
   }
 
   const tomTat = canGui.map((r) => {
@@ -530,9 +530,9 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
           </p>
         ),
         chinh: <button type="button" className="btn btn-primary min-h-[44px] max-sm:flex-1 sm:min-h-0" onClick={gui} disabled={busy || !canGui.length || choXem}>
-          {busy ? t('Đang lưu…') : homNay && laChuyenNgay(tuan, homNay) ? t('Chuyển ngay · {n} em', { n: canGui.length }) : `${dichChu(CHU_CHUYEN_LOP.quyetDinh)} · ${t('{n} em', { n: canGui.length })}`}</button>,
+          {busy ? t('Đang lưu…') : homNay && laChuyenNgay(tuan, homNay) ? t('Chuyển ngay · {n} HV', { n: canGui.length }) : `${dichChu(CHU_CHUYEN_LOP.quyetDinh)} · ${t('{n} HV', { n: canGui.length })}`}</button>,
       }}>
-      {data.em.length > TOI_DA_NHIEU_EM && <p className="mb-0 mt-1 text-xs text-slate-400">{t('Hiện {a}/{b} em — chuyển xong sẽ hiện tiếp.', { a: TOI_DA_NHIEU_EM, b: data.em.length })}</p>}
+      {data.em.length > TOI_DA_NHIEU_EM && <p className="mb-0 mt-1 text-xs text-slate-400">{t('Hiện {a}/{b} HV — chuyển xong sẽ hiện tiếp.', { a: TOI_DA_NHIEU_EM, b: data.em.length })}</p>}
 
       <div role={dt ? 'list' : 'table'} aria-label={`${t('Chuyển lớp')} · ${data.lop.code}`} className={dt ? 'mt-3 space-y-2' : 'surface-2 mt-3 overflow-x-auto rounded-lg'}>
         {!dt && (
@@ -604,7 +604,7 @@ function HangNhieuEm({ e, dt, chon, xong, lop, loi, busy, onChon, onLop, hoiTarg
     <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
       <span className="text-xs font-bold text-slate-200">Target <span aria-hidden className="text-bad">*</span></span>
       <OTarget value={mucTieu} onChange={onMucTieu} ariaLabel={t('Target của {ten}', { ten: e.ten })} disabled={khoa} oProps={{ id: `o-muc-tieu-${e.studentId}`, 'aria-invalid': !!loiTarget }} />
-      {loiTarget && <span className="text-xs text-late">{loiTarget === t('Chưa điền') ? t('Em chưa có Target — ghi band hoặc tích KCK') : loiTarget}</span>}
+      {loiTarget && <span className="text-xs text-late">{loiTarget === t('Chưa điền') ? t('HV chưa có Target — ghi band hoặc tích KCK') : loiTarget}</span>}
     </span>
   );
   const chuLoi = loi && <span role="alert" className="mt-1 block text-xs text-late">{dichChu(loi)}</span>;

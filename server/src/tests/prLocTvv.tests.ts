@@ -20,7 +20,7 @@ export async function runPrLocTvvTests(t: any) {
      GROUP BY s.consultant_user_id, s.branch_id ORDER BY n DESC`).all() as any[];
   const A = hai[0];
   const B = hai.find((x: any) => x.cn === A.cn && x.id !== A.id) ?? hai.find((x: any) => x.id !== A.id);
-  assert(A && B, 'seed thiếu hai TVV có em');
+  assert(A && B, 'seed thiếu hai TVV có HV');
   const ql = P.mbManager;
   const gv = P.coreTeacher;
   const pA = loadPrincipal(A.id);
@@ -32,7 +32,7 @@ export async function runPrLocTvvTests(t: any) {
     assert(cham.tvvLoc(gv, String(A.id)) === null, 'GV không được lọc theo TVV');
   });
 
-  check('LOC-TVV-6 · Xuất Excel điểm (Head) theo TVV đang lọc: chỉ em của TVV đó, ít hơn / bằng không lọc; GV gửi tvv → bỏ qua; TVV vẫn 403; tvv sai → lỗi nhập', () => {
+  check('LOC-TVV-6 · Xuất Excel điểm (Head) theo TVV đang lọc: chỉ HV của TVV đó, ít hơn / bằng không lọc; GV gửi tvv → bỏ qua; TVV vẫn 403; tvv sai → lỗi nhập', () => {
     const boLoc = (khung: 'ft' | 'thuong', tvv?: unknown) => sd.docBoLocXuatMt({ khung, tg: 'dot', dot: (khung === 'ft' ? sd.DOT_XUAT_FT : sd.DOT_XUAT_THUONG).join(','), ...(tvv === undefined ? {} : { tvv }) });
     const mailA = new Set((conn.prepare(`SELECT email FROM students WHERE consultant_user_id = ?`).all(A.id) as any[]).map((r) => r.email));
     let soDongA = 0;
@@ -42,13 +42,13 @@ export async function runPrLocTvvTests(t: any) {
       assert(loc.dem.luot <= moi.dem.luot, `${khung}: lọc ${loc.dem.luot} > không lọc ${moi.dem.luot}`);
       for (const s of loc.sheets.filter((x: any) => x.ten !== 'Bộ lọc đã dùng')) {
         const iMail = (s.aoa[0] as string[]).indexOf('Email');
-        for (const r of s.aoa.slice(1)) { assert(mailA.has(r[iMail]), `${khung}: dòng em ngoài TVV A`); soDongA++; }
+        for (const r of s.aoa.slice(1)) { assert(mailA.has(r[iMail]), `${khung}: dòng HV ngoài TVV A`); soDongA++; }
       }
       assert(loc.moTa.some((r: string[]) => r[0] === 'TVV'), 'Bộ lọc đã dùng phải ghi TVV');
       const gvMoi = xm.duLieuXuatMt(gv, boLoc(khung)), gvLoc = xm.duLieuXuatMt(gv, boLoc(khung, String(A.id)));
       assert(gvMoi.dem.luot === gvLoc.dem.luot, `${khung}: GV gửi tvv mà tệp đổi`);
     }
-    assert(soDongA > 0, 'em của TVV A không có lượt nào để xuất');
+    assert(soDongA > 0, 'HV của TVV A không có lượt nào để xuất');
     let ma = 0;
     try { xm.duLieuXuatMt(pA, boLoc('ft', String(A.id))); } catch (e: any) { ma = e.status; }
     assert(ma === 403, `TVV xuất: ${ma}`);
@@ -93,10 +93,10 @@ export async function runPrLocTvvTests(t: any) {
     const tuan = one(`SELECT ask.planned_period_id AS id, COUNT(*) n FROM attempt_skills ask JOIN assessment_attempts a ON a.id = ask.attempt_id
         JOIN students s ON s.id = a.student_id WHERE s.consultant_user_id = ? AND ask.planned_period_id IS NOT NULL
        GROUP BY ask.planned_period_id ORDER BY n DESC LIMIT 1`, A.id)?.id;
-    assert(tuan, 'em của TVV A không có ô thi nào');
+    assert(tuan, 'HV của TVV A không có ô thi nào');
     const q = `/cham/lich-test?periodId=${tuan}&branchId=${A.cn}`;
 
-    await checkAsync('LOC-TVV-2 · Head chọn TVV: chỉ lớp / em của TVV đó, dải số = cộng các hàng (cùng tập), có ô chọn TVV', async () => {
+    await checkAsync('LOC-TVV-2 · Head chọn TVV: chỉ lớp / HV của TVV đó, dải số = cộng các hàng (cùng tập), có ô chọn TVV', async () => {
       const moi = await goi(ql.userId, q);
       const loc = await goi(ql.userId, `${q}&tvv=${A.id}`);
       assert(loc.tvv?.dang === A.id && Array.isArray(loc.tvv.ds) && loc.tvv.ds.some((x: any) => x.id === A.id), `tvv: ${JSON.stringify(loc.tvv)}`);
@@ -106,54 +106,54 @@ export async function runPrLocTvvTests(t: any) {
       for (const l of loc.lop) {
         const soEmA = one(`SELECT COUNT(DISTINCT a.student_id) n FROM assessment_attempts a JOIN students s ON s.id = a.student_id
             WHERE a.class_id = ? AND s.consultant_user_id = ?`, l.classId, A.id).n;
-        assert(l.soHv <= soEmA, `${l.classCode}: ${l.soHv} em > ${soEmA} em của TVV A`);
+        assert(l.soHv <= soEmA, `${l.classCode}: ${l.soHv} HV > ${soEmA} HV của TVV A`);
         const goc = moi.lop.find((x: any) => x.key === l.key);
         assert(goc && l.tong <= goc.tong, `${l.classCode}: hàng lọc nhiều bài hơn hàng gốc`);
       }
-      assert(moi.lop.reduce((s: number, l: any) => s + l.soHv, 0) > loc.lop.reduce((s: number, l: any) => s + l.soHv, 0), 'lọc TVV không bớt em nào');
+      assert(moi.lop.reduce((s: number, l: any) => s + l.soHv, 0) > loc.lop.reduce((s: number, l: any) => s + l.soHv, 0), 'lọc TVV không bớt HV nào');
       const tong = loc.lop.reduce((s: number, l: any) => s + l.tong, 0);
       const con = loc.lop.reduce((s: number, l: any) => s + l.conBai, 0);
       assert(loc.tongQuan.tong === tong && loc.tongQuan.conPhaiCham === con, `dải số ${JSON.stringify(loc.tongQuan)} ≠ hàng ${tong}/${con}`);
-      assert(loc.sEx.every((x: any) => emA.has(x.studentId)), 'S Ex lọt em ngoài TVV A');
+      assert(loc.sEx.every((x: any) => emA.has(x.studentId)), 'S Ex lọt HV ngoài TVV A');
     });
 
-    await checkAsync('LOC-TVV-3 · lưới lớp (`/classes/:id/cham?tvv=`) chỉ em của TVV; không tham số → cả lớp như cũ', async () => {
+    await checkAsync('LOC-TVV-3 · lưới lớp (`/classes/:id/cham?tvv=`) chỉ HV của TVV; không tham số → cả lớp như cũ', async () => {
       const loc = await goi(ql.userId, `${q}&tvv=${A.id}`);
       const l = loc.lop.find((x: any) => x.mode === 'ielts_band') ?? loc.lop[0];
       const duong = `/classes/${l.classId}/cham?${l.mode === 'ielts_band' ? `periodId=${l.periodId}` : `kind=${encodeURIComponent(l.kind)}`}`;
       const caLop = await goi(ql.userId, duong);
       const chiA = await goi(ql.userId, `${duong}&tvv=${A.id}`);
       const rows = (b: any) => (b.ft ?? b.thuong).rows as any[];
-      assert(rows(chiA).length > 0 && rows(chiA).every((r) => emA.has(r.studentId)), 'lưới lọc lọt em ngoài TVV A');
+      assert(rows(chiA).length > 0 && rows(chiA).every((r) => emA.has(r.studentId)), 'lưới lọc lọt HV ngoài TVV A');
       assert(rows(caLop).length >= rows(chiA).length && rows(caLop).some((r) => !emA.has(r.studentId)) === rows(caLop).length > rows(chiA).length, 'lưới không tham số phải đủ lớp');
     });
 
-    await checkAsync('LOC-TVV-4 · TVV: mặc định em của mình; gửi id TVV khác (Lịch Test, lưới, ô quá hạn) vẫn chỉ em của mình; all = như trước', async () => {
+    await checkAsync('LOC-TVV-4 · TVV: mặc định HV của mình; gửi id TVV khác (Lịch Test, lưới, ô quá hạn) vẫn chỉ HV của mình; all = như trước', async () => {
       const macDinh = await goi(A.id, q);
       const khac = await goi(A.id, `${q}&tvv=${B.id}`);
       const bo = await goi(A.id, `${q}&tvv=all`);
       assert(macDinh.tvv?.dang === A.id && macDinh.tvv.ds === null, `TVV: ${JSON.stringify(macDinh.tvv)}`);
-      assert(JSON.stringify(khac.lop) === JSON.stringify(macDinh.lop) && khac.tvv.dang === A.id, 'TVV xem được em của TVV khác qua tham số');
+      assert(JSON.stringify(khac.lop) === JSON.stringify(macDinh.lop) && khac.tvv.dang === A.id, 'TVV xem được HV của TVV khác qua tham số');
       assert(bo.tvv.dang === null && bo.lop.reduce((s: number, l: any) => s + l.soHv, 0) >= macDinh.lop.reduce((s: number, l: any) => s + l.soHv, 0), 'all phải bỏ lọc');
       const l = macDinh.lop[0];
       if (l) {
         const duong = `/classes/${l.classId}/cham?${l.mode === 'ielts_band' ? `periodId=${l.periodId}` : `kind=${encodeURIComponent(l.kind)}`}`;
         const g = await goi(A.id, `${duong}&tvv=${B.id}`);
-        assert(((g.ft ?? g.thuong).rows as any[]).every((r) => emA.has(r.studentId)), 'lưới: TVV thấy em của TVV khác qua tham số');
+        assert(((g.ft ?? g.thuong).rows as any[]).every((r) => emA.has(r.studentId)), 'lưới: TVV thấy HV của TVV khác qua tham số');
       }
       const qhKhac = await goi(A.id, `/cham/lich-test/qua-han?tvv=${B.id}&rows=1`);
       const qhToi = await goi(A.id, '/cham/lich-test/qua-han?rows=1');
       assert(qhKhac.n === qhToi.n, `ô quá hạn: id TVV khác ${qhKhac.n} ≠ của tôi ${qhToi.n}`);
     });
 
-    await checkAsync('LOC-TVV-5 · ô quá hạn (Head chọn TVV) ≤ không lọc và chỉ lượt của em TVV', async () => {
+    await checkAsync('LOC-TVV-5 · ô quá hạn (Head chọn TVV) ≤ không lọc và chỉ lượt của HV TVV', async () => {
       const moi = await goi(ql.userId, `/cham/lich-test/qua-han?branchId=${A.cn}`);
       const loc = await goi(ql.userId, `/cham/lich-test/qua-han?branchId=${A.cn}&tvv=${A.id}`);
       assert(loc.n <= moi.n, `quá hạn lọc ${loc.n} > ${moi.n}`);
       const ids = cham.oQuaHanCham(ql, { branchId: A.cn, tvv: A.id }).ids as number[];
       for (const id of ids) {
         const em = one('SELECT student_id FROM assessment_attempts WHERE id = ?', Math.floor(id / 10)).student_id;
-        assert(emA.has(em), `ô quá hạn ${id} của em ngoài TVV A`);
+        assert(emA.has(em), `ô quá hạn ${id} của HV ngoài TVV A`);
       }
     });
   } finally { may.close(); }

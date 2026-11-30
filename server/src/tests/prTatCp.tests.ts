@@ -34,8 +34,8 @@ export async function runPrTatCpTests(t: any) {
   const khaiGiang = addDays(week.mondayOf(TODAY), -35);   // tuần học 6 (Checkpoint 1) = tuần này
   const taoLopKet = () => {
     const lop = intake.taoLopVaPhanCong(P.mbManager, { branchId: MB, chuongTrinh: 'KET', so: '77', startPeriodId: week.ensurePeriod(khaiGiang).id }) as { id: number };
-    const r = intake.commitIntake(P.admin, { classId: lop.id, rows: [{ fullName: 'Em Thử Tắt CP', startWeek: khaiGiang, email: emailThu(), dob: '2012-01-01' }] });
-    assert(r.added === 1, `thêm em: ${JSON.stringify(r.failed)}`);
+    const r = intake.commitIntake(P.admin, { classId: lop.id, rows: [{ fullName: 'HV Thử Tắt CP', startWeek: khaiGiang, email: emailThu(), dob: '2012-01-01' }] });
+    assert(r.added === 1, `thêm HV: ${JSON.stringify(r.failed)}`);
     return { lop: lop.id, sid: r.studentIds[0] as number };
   };
   const cpCua = (sid: number) => all(`SELECT id, attempt_no AS so, status, cancel_reason FROM assessment_attempts WHERE student_id = ? AND kind = 'checkpoint' ORDER BY attempt_no`, sid);
@@ -93,7 +93,7 @@ export async function runPrTatCpTests(t: any) {
     thu(() => {
       /* Dữ liệu như bản chính: sinh khi còn bật — em A đủ điểm Checkpoint 1 (→ Checkpoint 2 tự sinh), em B chưa nhập. */
       const { lop, sid: a } = taoLopKet();
-      const r = intake.commitIntake(P.admin, { classId: lop, rows: [{ fullName: 'Em Thử Tắt CP B', startWeek: khaiGiang, email: emailThu(), dob: '2012-01-01' }] });
+      const r = intake.commitIntake(P.admin, { classId: lop, rows: [{ fullName: 'HV Thử Tắt CP B', startWeek: khaiGiang, email: emailThu(), dob: '2012-01-01' }] });
       const b = r.studentIds[0] as number;
       for (const mon of ['listening', 'speaking', 'reading', 'writing']) regular.saveRegularScore(P.admin, cpCua(a)[0].id, mon, { score: 25, total: 30 }, TODAY);   // KET-PET-4KN: KET L · S · R · W
       xoaNho();
@@ -131,7 +131,7 @@ export async function runPrTatCpTests(t: any) {
     }, true);
   });
 
-  check('TAT-CP-4 · việc Nhập điểm ⇔ panel có bài: mọi tài khoản seed, Tất cả + Của tôi — panel tuần (chamSheet + thuongTheoBai + em của việc) / panel lượt', () => {
+  check('TAT-CP-4 · việc Nhập điểm ⇔ panel có bài: mọi tài khoản seed, Tất cả + Của tôi — panel tuần (chamSheet + thuongTheoBai + HV của việc) / panel lượt', () => {
     const ids = all(`SELECT id FROM users WHERE approval_state = 'approved'`).map((r) => r.id as number);
     let soViec = 0, soCp = 0;
     const hong: string[] = [];

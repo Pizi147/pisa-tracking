@@ -175,7 +175,7 @@ export async function runPrClTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ (b) biến thể: MT0 chưa điểm; vào thẳng FT; không giới hạn thời gian
-  check('CL-b · MT0 chưa điểm → huỷ "Học lại lớp thường"; em vào thẳng FT 20 tuần trước (không khoá thường) → không lỗi, Mock chưa điểm vẫn huỷ', () => {
+  check('CL-b · MT0 chưa điểm → huỷ "Học lại lớp thường"; HV vào thẳng FT 20 tuần trước (không khoá thường) → không lỗi, Mock chưa điểm vẫn huỷ', () => {
     const x = emDaLenFt(FT_A.id, { mt0Diem: false });
     luatLoTrinh.apDungMotDong(QL, { sid: x.sid, toClassId: ELE_DICH.id, ngay: THU_HAI, lyDo: 'CL-b', boiCanh: 'giua-khoa' });
     const a = get('SELECT status, cancel_reason, cycle_id FROM assessment_attempts WHERE id = ?', x.mt0Id);
@@ -346,7 +346,7 @@ export async function runPrClTests(t: YThucTestKit) {
       [{ dichFt: true, routeDich: 'LT2', mt0: { tuXep: null }, target: { giaTri: 'KCK', nguon: 'khoa' } }, ['Đóng lộ trình FOU, mở lộ trình FT LT2', 'MT0 làm đầu vào', 'Target — · KCK (khoá)', 'Điểm đã có ở lại khoá cũ (xem ở hồ sơ)'], false],   // OV-9: KCK chưa có Target → "— · KCK"
       [{ dichFt: true, routeDich: 'LT1' }, ['Đóng lộ trình FOU, mở lộ trình FT LT1', 'Điểm đã có ở lại khoá cũ (xem ở hồ sơ)'], false],
       [{ nguonFt: true, dichFt: true, khoa: 'giu', routeNguon: 'LT1', routeDich: 'LT1', soCase: 1, goiYNhan: 'Trần Ngọc Hà' },
-        ['Giữ lộ trình FT LT1', 'MT chưa làm bài chuyển sang lớp mới', '1 Case đang mở đi theo em, người nhận gợi ý: Trần Ngọc Hà'], false],
+        ['Giữ lộ trình FT LT1', 'MT chưa làm bài chuyển sang lớp mới', '1 Case đang mở đi theo HV, người nhận gợi ý: Trần Ngọc Hà'], false],
       [{ nguonFt: true, dichFt: true, routeNguon: 'LT1', routeDich: 'LT2', doiChiNhanh: true },
         ['Đóng lộ trình cũ và mở lộ trình mới theo lớp chuyển đến', 'Bài chưa làm ở lại lớp cũ', 'Điểm đã có ở lại khoá cũ (xem ở hồ sơ)', 'Head chi nhánh mới và GVCN lớp mới được báo “Sắp nhận”'], false],
       [{}, ['Đóng lộ trình cũ và mở lộ trình mới theo lớp chuyển đến', 'Bài chưa làm ở lại lớp cũ', 'Điểm đã có ở lại khoá cũ (xem ở hồ sơ)'], false],
@@ -360,7 +360,7 @@ export async function runPrClTests(t: YThucTestKit) {
       const r = k(o);
       assert(JSON.stringify(r.khiChuyen) === JSON.stringify(mong) && r.canhBao === cb, `${JSON.stringify(o)} → ${JSON.stringify(r)}`);
     }
-    assert(d.phuLopDich({ ft: true, route: 'LT1', ma: null, branchCode: 'CP', siSo: 9 }, true) === 'FT LT1 · CP · 9 em', 'FT có sĩ số');
+    assert(d.phuLopDich({ ft: true, route: 'LT1', ma: null, branchCode: 'CP', siSo: 9 }, true) === 'FT LT1 · CP · 9 HV', 'FT có sĩ số');
     assert(d.phuLopDich({ ft: false, route: null, ma: 'ELE', branchCode: 'CP', siSo: 4 }, false) === 'ELE · CP', 'GVCN không sĩ số');
     assert(d.huongMotEm({ ft: false, ma: 'FOU' }, { ft: true, ma: null }, false) === 'fast_track' && d.huongMotEm({ ft: true, ma: null }, { ft: false, ma: 'FOU' }, false) === 'chuyen_lop'
       && d.huongMotEm({ ft: false, ma: 'FOU' }, { ft: false, ma: 'FOU' }, true) === 'hoc_lai' && d.huongMotEm({ ft: false, ma: 'FOU' }, { ft: false, ma: 'BE' }, true) === 'len_lop', 'huongMotEm');
@@ -461,18 +461,18 @@ export async function runPrClTests(t: YThucTestKit) {
   const XL_SID = new Set(XL.ds.map((x) => x.sid));
   const emCua = (homNay = TODAY, p: any = QL) => (ck.emXetLaiLoTrinh(p, null, homNay) as any[]).flatMap((g) => g.em).map((e: any) => e.studentId).filter((id: number) => XL_SID.has(id)).sort();
 
-  check('CL-i · Xét lại (P9a N21): một việc mỗi lớp HIỆN TẠI "Xét lại lộ trình · {lớp hiện tại} · n em" (46% Lên BE → BE2, 72% Học lại → FOU2; 55% Lên FT chưa có ngày Final và thiếu môn không); hạn +13 còn, +14 tự giữ; lệnh mới → 1 em, huỷ → 2; thôi học / rời lớp mới / lệnh giữa khoá mới hơn / nguồn FT → mất; sửa Final 55% → mất; QL CP / GVCN / GVBM không có', () => {
+  check('CL-i · Xét lại (P9a N21): một việc mỗi lớp HIỆN TẠI "Xét lại lộ trình · {lớp hiện tại} · n HV" (46% Lên BE → BE2, 72% Học lại → FOU2; 55% Lên FT chưa có ngày Final và thiếu môn không); hạn +13 còn, +14 tự giữ; lệnh mới → 1 HV, huỷ → 2; thôi học / rời lớp mới / lệnh giữa khoá mới hơn / nguồn FT → mất; sửa Final 55% → mất; QL CP / GVCN / GVBM không có', () => {
     const [a, b, c] = XL.ds;
     const v = viecXetLai(QL);
     assert(!v.some((it) => it.key === `xetlai:${XL.fou.id}`), 'không còn dòng theo lớp nguồn');
     for (const [lopHt, pct] of [[BE2, '46 %'], [FOU2, '72 %']] as const) {
       const it = v.find((x) => x.key === `xetlai:${lopHt.id}`);
-      assert(it && it.tieuDe === `Xét lại lộ trình · ${lopHt.code} · ${it.count} em` && it.reason === 'Final chưa khớp hướng đã chốt' && it.due === addDays(THU_HAI, 13)
+      assert(it && it.tieuDe === `Xét lại lộ trình · ${lopHt.code} · ${it.count} HV` && it.reason === 'Final chưa khớp hướng đã chốt' && it.due === addDays(THU_HAI, 13)
         && it.classId === lopHt.id && it.actionLabel === 'Xét lại' && it.href === `/hoc-vien/lop/${lopHt.id}?viec=xet-lai` && it.ownerId === null, JSON.stringify(it));
       assert(it.contextLabel.includes(pct), `contextLabel: ${it.contextLabel}`);
     }
     assert(v.filter((x) => x.key === `xetlai:${FOU2.id}`).length === 1, 'một việc mỗi lớp hiện tại');
-    assert(JSON.stringify(emCua()) === JSON.stringify([a.sid, b.sid].sort()), `em: ${JSON.stringify(emCua())}`);
+    assert(JSON.stringify(emCua()) === JSON.stringify([a.sid, b.sid].sort()), `HV: ${JSON.stringify(emCua())}`);
     assert(d.nhomViecCua('xet_lai_lo_trinh') === 'van-hanh', 'nhóm Vận hành');
     /* Hết Chủ nhật tuần 2 ở lớp mới. */
     assert(emCua(addDays(THU_HAI, 13)).length === 2 && emCua(addDays(THU_HAI, 14)).length === 0, `+13 / +14: ${emCua(addDays(THU_HAI, 13))} / ${emCua(addDays(THU_HAI, 14))}`);
@@ -506,12 +506,12 @@ export async function runPrClTests(t: YThucTestKit) {
     /* Sửa Final thành 55% → hết lệch. */
     tyLeFou(XL.fin[1], 55);
     assert(JSON.stringify(emCua()) === JSON.stringify([a.sid]), `sửa Final: ${JSON.stringify(emCua())}`);
-    assert(!viecXetLai(QL).some((x) => x.key === `xetlai:${FOU2.id}` && /72 %/.test(x.contextLabel)), 'việc FOU2 không còn em 72 %');
+    assert(!viecXetLai(QL).some((x) => x.key === `xetlai:${FOU2.id}` && /72 %/.test(x.contextLabel)), 'việc FOU2 không còn HV 72 %');
     tyLeFou(XL.fin[1], 72);
     assert(c && !emCua().includes(c.sid), 'Lên FT 55% không');
     /* Người khác không có. */
     assert(!viecXetLai(P.cpManager, CP).length && !viecXetLai(P.cpManager, null).some((x) => x.key === `xetlai:${BE2.id}` || x.key === `xetlai:${FOU2.id}`), 'QL CP không có');
-    assert(!emCua(TODAY, P.cpManager).length, 'QL CP: hàm không trả em');
+    assert(!emCua(TODAY, P.cpManager).length, 'QL CP: hàm không trả HV');
     const gvcn = ganGv(BE2.id, 6, null, true);
     const gvbm = ganGv(BE2.id, 7, 'reading');
     assert(!viecXetLai(gvcn, null).length && !viecXetLai(gvbm, null).length, 'GVCN / GVBM không có');
@@ -520,7 +520,7 @@ export async function runPrClTests(t: YThucTestKit) {
       && (mywork.myWork(P.admin, { nguoi: 'tat-ca' }).items as any[]).some((x) => x.key === `xetlai:${BE2.id}` && !x.mine), 'QT: chỉ ở "Tất cả" (làm thay)');
   });
 
-  await checkAsync('CL-j · GET /classes/:id/xet-lai (lớp HIỆN TẠI, P9a): cùng em với việc + daChot.huong, final.tyLe, lopHienTai; lớp nguồn finished vẫn trả; lớp nguồn → em: []; GVCN → chỉ xem', async () => {
+  await checkAsync('CL-j · GET /classes/:id/xet-lai (lớp HIỆN TẠI, P9a): cùng HV với việc + daChot.huong, final.tyLe, lopHienTai; lớp nguồn finished vẫn trả; lớp nguồn → HV: []; GVCN → chỉ xem', async () => {
     const [a, b] = XL.ds;
     conn.prepare(`UPDATE classes SET status = 'finished' WHERE id = ?`).run(XL.fou.id);
     const gvcn = ganGv(BE2.id, 8, null, true);
@@ -569,7 +569,7 @@ export async function runPrClTests(t: YThucTestKit) {
   });
 
   // ---------------------------------------------------------------- T3 · web (C1, C2)
-  check('CL-w1 · bảng thuần: canHoiTarget; chuTyLeXetLai làm tròn xuống (panel nhiều em gỡ ở P9a)', () => {
+  check('CL-w1 · bảng thuần: canHoiTarget; chuTyLeXetLai làm tròn xuống (panel nhiều HV gỡ ở P9a)', () => {
     for (const [nf, df, t, mong] of [[false, true, null, true], [false, true, 6, false], [false, true, 'KCK', false], [true, true, null, false], [false, false, null, false], [false, true, undefined, false]] as const) {
       assert(d.canHoiTarget(nf, df, t) === mong, `canHoiTarget(${nf}, ${df}, ${t})`);
     }
@@ -595,8 +595,8 @@ export async function runPrClTests(t: YThucTestKit) {
     const s = doc('web/src/modules/students/ChuyenLopPanel.tsx');
     assert(!/<select/.test(s) && !/ChonThang/.test(s) && !/api\.patch\(`\/lenh-chuyen/.test(s) && !/ngayThi/.test(s), 'còn select / ChonThang / PATCH / ngayThi');
     assert(/<ChonLop[\s\S]{0,200}ds=\{/.test(s) && /phuLopDich\(/.test(s) && /\.khiChuyen/.test(s) && /canhBao/.test(s), 'thiếu ô gõ tên lớp / khối Khi chuyển máy chủ');
-    assert(/export function ChuyenLopNhieuEm/.test(s) && /chonGuiNhieuEm\(/.test(s) && /TOI_DA_NHIEU_EM/.test(s), 'thiếu panel nhiều em');
-    assert(/ponytail:/.test(s), 'nhiều em: chú thích ponytail (mỗi em một lời gọi)');
+    assert(/export function ChuyenLopNhieuEm/.test(s) && /chonGuiNhieuEm\(/.test(s) && /TOI_DA_NHIEU_EM/.test(s), 'thiếu panel nhiều HV');
+    assert(/ponytail:/.test(s), 'nhiều HV: chú thích ponytail (mỗi HV một lời gọi)');
     /* P9a: Xét lại lộ trình không còn mở panel nhiều em — `?viec=xet-lai` mở PanelXetLai (prXetLai); panel nhiều em chỉ còn cho em đã chọn ở lớp FT. */
     assert(!/xet-lai-lo-trinh/.test(s), 'ChuyenLopNhieuEm còn gọi /xet-lai-lo-trinh (P9a)');
     assert(/PanelXetLai/.test(doc('web/src/modules/classes/ClassOverviewPage.tsx')) && /v === 'xet-lai'/.test(doc('web/src/modules/classes/ClassOverviewPage.tsx')), 'ClassOverviewPage chưa mở PanelXetLai ở ?viec=xet-lai');
@@ -627,7 +627,7 @@ export async function runPrClTests(t: YThucTestKit) {
     });
   });
 
-  await checkAsync('CL-o · lớp hiện tại: em chuyển từ lớp nguồn MB sang lớp CP → QL CP có việc "Xét lại lộ trình · {lớp CP}" + GET trả em; QL MB không', async () => {
+  await checkAsync('CL-o · lớp hiện tại: HV chuyển từ lớp nguồn MB sang lớp CP → QL CP có việc "Xét lại lộ trình · {lớp CP}" + GET trả HV; QL MB không', async () => {
     const nguon = lop('FOU', 8);
     const dichCp = lop('BE', 1, CP);
     const { sid, cyc } = em(dichCp.id, { ma: 'BE' });
@@ -640,7 +640,7 @@ export async function runPrClTests(t: YThucTestKit) {
     assert(co(P.cpManager) && co(P.admin), 'QL CP (lớp hiện tại) / QT phải có');
     assert(!co(QL), 'QL MB (lớp nguồn) không có');
     const it = viecXetLai(P.cpManager, null).find((x) => x.key === `xetlai:${dichCp.id}`);
-    assert(it?.tieuDe === `Xét lại lộ trình · ${dichCp.code} · 1 em` && it.href === `/hoc-vien/lop/${dichCp.id}?viec=xet-lai`, JSON.stringify(it));
+    assert(it?.tieuDe === `Xét lại lộ trình · ${dichCp.code} · 1 HV` && it.href === `/hoc-vien/lop/${dichCp.id}?viec=xet-lai`, JSON.stringify(it));
     assert(!viecXetLai(QL, null).some((x) => x.key === `xetlai:${dichCp.id}`), 'QL MB: không dòng việc');
     await voiMayChu(async (goi) => {
       const r = await goi(P.cpManager.userId, `/classes/${dichCp.id}/xet-lai`);
@@ -652,7 +652,7 @@ export async function runPrClTests(t: YThucTestKit) {
   });
 
   // ---------------------------------------------------------------- Rà cuối (M1 / R-C6, M2, M3)
-  check('CL-p · R-C6: em có lệnh `cho` Lên FT → xem trước dùng Target của lệnh "(đã quyết)"; chỉ LTT có Target (chưa lệnh) → "(GVCN ghi)"', () => {
+  check('CL-p · R-C6: HV có lệnh `cho` Lên FT → xem trước dùng Target của lệnh "(đã quyết)"; chỉ LTT có Target (chưa lệnh) → "(GVCN ghi)"', () => {
     const ele = lop('ELE', 3);
     const ft = lop('FT', 2);
     const x = em(ele.id, { ma: 'ELE' });

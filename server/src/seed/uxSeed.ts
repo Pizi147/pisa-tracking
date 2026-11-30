@@ -147,7 +147,7 @@ export function buildUxDemo(conn: any, adminId: number): { tvv: number; soHvTvv:
   const buoiTutor = (sid: number, topic: string, tuan: [string, Buoi[]][]) => {
     const c = reportIssue(admin, {
       studentId: sid, topic, primaryCode: issuesForTopic(topic, null)[0].code, title: `${topic}: cần luyện thêm với tutor`, ownerUserId: gvLinh,
-      detectedAt: '2026-08-14', summary: 'Em sai lặp lại cùng một dạng bài ở MT1 và bài trên lớp, cần tutor kèm riêng.', idempotencyKey: `ux-tutor-${sid}`,
+      detectedAt: '2026-08-14', summary: 'HV sai lặp lại cùng một dạng bài ở MT1 và bài trên lớp, cần tutor kèm riêng.', idempotencyKey: `ux-tutor-${sid}`,
     } as any) as any;
     recordIntervention(admin, c.id, {
       kind: 'tutor', description: 'Tutor kèm 1–2 buổi/tuần', status: 'started', startedDate: '2026-08-17', performerName: 'Tutor part-time', soBuoi: 12,
@@ -155,10 +155,10 @@ export function buildUxDemo(conn: any, adminId: number): { tvv: number; soHvTvv:
     const iv = (conn.prepare(`SELECT MAX(id) AS id FROM case_interventions WHERE case_id = ?`).get(c.id) as any).id as number;
     for (const [ngay, ds] of tuan) {
       updateResult(admin, iv, {
-        decision: 'keep', outcome: 'partial', observedOn: ngay, note: 'Em theo kịp bài tutor giao, còn chậm ở dạng khó.',
+        decision: 'keep', outcome: 'partial', observedOn: ngay, note: 'HV theo kịp bài tutor giao, còn chậm ở dạng khó.',
         nguoiDay: { performerName: ds[0].tutor }, soBuoi: ds.length,
         buoi: ds.map((b) => ({
-          tutorId: b.tutor === 'Ms Hoa' ? undefined : idTutor(conn, b.tutor), tutor: b.tutor, nhanXet: 'Luyện dạng bài em hay sai, làm lại bài tập về nhà',
+          tutorId: b.tutor === 'Ms Hoa' ? undefined : idTutor(conn, b.tutor), tutor: b.tutor, nhanXet: 'Luyện dạng bài HV hay sai, làm lại bài tập về nhà',
           hinhThuc: 'offline', chuanBi: !b.khong, taiLieu: true, feedbackGv: !b.khong, danhGia: b.danhGia,
           ...(b.khong ? { nhanXetTutor: 'Đến muộn, chưa gửi nhận xét cho GV.' } : {}),
         })),
@@ -192,7 +192,7 @@ export function buildUxDemo(conn: any, adminId: number): { tvv: number; soHvTvv:
   const viPham = (sid: number, ngay: string[], phanHoi: string, gvId = gvLinh, luc = '09:00:00') => {
     const p = loadPrincipal(gvId);   // nạp mỗi lần: phân công lớp thêm sau lần nạp trước
     const ids = ngay.map((d) => (recordViolation(p, { studentId: sid, category: 'homework', description: 'Không làm bài tập về nhà', skill: 'speaking', occurredOn: d }) as any).violation.id as number);
-    xacNhanXuLy(p, sid, { violationIds: ids, performedOn: phanHoi, note: 'Đã trao đổi với em' } as any);
+    xacNhanXuLy(p, sid, { violationIds: ids, performedOn: phanHoi, note: 'Đã trao đổi với HV' } as any);
     const moc = `${phanHoi}T${luc}.000Z`;
     conn.prepare(`UPDATE violations SET reported_on = occurred_on, created_at = occurred_on || 'T09:00:00.000Z', ghi_nhan_luc = occurred_on, phan_hoi_ngay = ?
                    WHERE id IN (${ids.join(',')})`).run(phanHoi);
@@ -233,7 +233,7 @@ export function buildUxDemo(conn: any, adminId: number): { tvv: number; soHvTvv:
   const bao = conn.prepare(`SELECT id FROM sos_coordination_actions WHERE student_id = ? AND kind = 'bao_ph_tvv' AND status = 'pending'`).get(emFou[5]) as any;
   if (bao) baoXongNguonTvv(bao.id, '2026-09-11', 'TVV đã gọi phụ huynh.');   // BAOPH-0: việc TVV
   /* Lần xử lý vi phạm: em đã Báo PH (Giang Hải Nam — TVV ghi 12/09) và em chưa Báo PH (Khúc Thảo My). */
-  baoPh(tvvCn.HD[0], viPham(emFou[5], ['2026-09-08', '2026-09-09', '2026-09-10'], '2026-09-11'), 'da_bao', '2026-09-12', '03:00:00', 'Đã gọi mẹ em, mẹ hứa nhắc em làm bài.');
+  baoPh(tvvCn.HD[0], viPham(emFou[5], ['2026-09-08', '2026-09-09', '2026-09-10'], '2026-09-11'), 'da_bao', '2026-09-12', '03:00:00', 'Đã gọi mẹ HV, mẹ hứa nhắc HV làm bài.');
   viPham(emFou[4], ['2026-09-08', '2026-09-09', '2026-09-10'], '2026-09-12');
 
   /* T10 + K4 (08 mục 2): GVCN Nam lưu Report 1 của Ngô Hải Yến 10:00 T2 14/09 → việc Báo PH của TVV Hương, hạn 18/09; lần thử 1 "Chưa liên hệ được"
@@ -243,7 +243,7 @@ export function buildUxDemo(conn: any, adminId: number): { tvv: number; soHvTvv:
   const hvCp = (ten: string) => (conn.prepare('SELECT id FROM students WHERE full_name = ?').get(ten) as any)?.id as number | undefined;
   const yen = hvCp('Ngô Hải Yến'), binh = hvCp('Lý Tuấn Bình');
   if (gvNam && tvvHuong && yen && binh) {
-    baoPh(tvvHuong, viPham(yen, ['2026-09-09', '2026-09-10', '2026-09-11'], DEMO_DATE, gvNam, '03:00:00'), 'chua_lien_he', DEMO_DATE, '08:30:00', 'Gọi mẹ em hai lần không nghe máy.');
+    baoPh(tvvHuong, viPham(yen, ['2026-09-09', '2026-09-10', '2026-09-11'], DEMO_DATE, gvNam, '03:00:00'), 'chua_lien_he', DEMO_DATE, '08:30:00', 'Gọi mẹ HV hai lần không nghe máy.');
     viPham(binh, ['2026-09-09', '2026-09-10', '2026-09-11'], DEMO_DATE, gvNam, '03:10:00');
   }
 

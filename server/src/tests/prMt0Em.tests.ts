@@ -6,7 +6,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrMt0EmTests(t: YThucTestKit) {
   const { check, assert, conn, P, TODAY, addDays } = t;
-  console.log('\nMT0-THEO-EM · MT0 đi theo em sang lớp FT');
+  console.log('\nMT0-THEO-EM · MT0 đi theo HV sang lớp FT');
   const week: any = await import('../platform/week.ts');
   const intake: any = await import('../classes/intake.ts');
   const regular: any = await import('../normal/regular.ts');
@@ -68,7 +68,7 @@ export async function runPrMt0EmTests(t: YThucTestKit) {
     assert(dm.docMaLuot('mt:0')?.so === 0 && dm.docMaLuot('cp:0') === null && dm.docMaLuot('mt:00') === null, 'mã lượt');
   });
 
-  check('MT0-EM-2 · bảng `mt:0` lớp FT: hai em, chip SOS MT0, không hàng mờ, không việc / trễ; GV FT không sửa được, QL sửa được (quyền lớp cũ)', () => {
+  check('MT0-EM-2 · bảng `mt:0` lớp FT: hai HV, chip SOS MT0, không hàng mờ, không việc / trễ; GV FT không sửa được, QL sửa được (quyền lớp cũ)', () => {
     const b = dtl.bangTheoLuot(QL, FT101, 'mt:0');
     const ids = b.ft.rows.map((r: any) => r.attemptId).sort();
     assert(JSON.stringify(ids) === JSON.stringify([mA, mB].sort()), `hàng: ${JSON.stringify(ids)}`);

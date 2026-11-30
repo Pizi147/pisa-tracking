@@ -149,7 +149,7 @@ export async function runPrTlViecTests(t: any) {
     }
   });
 
-  check('TV · em hai ghi danh active: mỗi Case một dòng Thêm PA', () => {
+  check('TV · HV hai ghi danh active: mỗi Case một dòng Thêm PA', () => {
     const r = c().prepare(`SELECT COALESCE(sc.student_id, a.student_id) AS sid FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
        WHERE sc.status != 'done' AND sc.kck = 0 AND sc.tam = 0 AND sc.disposition IS NULL AND COALESCE(sc.sos_level, 1) > 0 AND sc.owner_user_id IS NOT NULL
          AND NOT EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status != 'cancelled') LIMIT 1`).get() as any;

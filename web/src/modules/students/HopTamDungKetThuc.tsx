@@ -73,8 +73,8 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, onClose, onDone, onChu
   const dongKhiLuu = [...(mot ? motXem.data?.dong ?? [] : nhieuXem?.tong.tomTat ?? []), ...(ketThuc ? [] : dongTamDung)];
   const boQua = mot ? [] : (nhieuXem?.rows ?? []).filter((r) => r.lyDoBo);
   const chan = mot ? motXem.data?.chan ?? null : null;
-  const nhanNut = (ketThuc ? t('Kết thúc học') : t('Tạm dừng')) + (mot ? '' : ` · ${t('{n} em', { n: ds.length - boQua.length })}`);
-  const tieuDe = NHAN_VIEC_QUAN_LY['tam-dung-ket-thuc'] + (mot ? '' : ` · ${t('{n} em', { n: ds.length })}`);
+  const nhanNut = (ketThuc ? t('Kết thúc học') : t('Tạm dừng')) + (mot ? '' : ` · ${t('{n} HV', { n: ds.length - boQua.length })}`);
+  const tieuDe = NHAN_VIEC_QUAN_LY['tam-dung-ket-thuc'] + (mot ? '' : ` · ${t('{n} HV', { n: ds.length })}`);
   const tenCua = (id: number) => ds.find((e) => e.id === id)?.ten ?? nhieuXem?.rows.find((r) => r.studentId === id)?.ten ?? `#${id}`;
   const nguCanh = [lop, ds.map((e) => tenCua(e.id)).join(', ')].filter(Boolean).join(' · ');
 
@@ -110,7 +110,7 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, onClose, onDone, onChu
       }
       const r = await chayHangLoat(viec, ds.map((e) => e.id).filter((id) => !boQua.some((b) => b.studentId === id)), { lyDo: lyDo.trim() || undefined, date: ngay || undefined, huyLenh: (nhieuXem?.tong.lenhHuy ?? 0) > 0 });
       const ten = tenCua;
-      if (r.ok.length) { lamMoi(); hoanTac(r.ok, t('{n} em', { n: r.ok.length })); onDone(); }
+      if (r.ok.length) { lamMoi(); hoanTac(r.ok, t('{n} HV', { n: r.ok.length })); onDone(); }
       if (!r.failed.length) { onClose(); return; }
       /* Lỗi một phần: em đã lưu rời hộp, em lỗi ở lại giữ lý do — "Thử lại n em" gửi đúng các em đó. */
       setDaLuu((cu) => [...cu, ...r.ok.map(ten)]);
@@ -134,13 +134,13 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, onClose, onDone, onChu
           {nutPhu}
           {!chan && (
             <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luu()} disabled={busy || (!mot && ds.length === boQua.length)}>
-              {loi ? t('Thử lại') : loiEm.length ? t('Thử lại {n} em', { n: ds.length }) : nhanNut}
+              {loi ? t('Thử lại') : loiEm.length ? t('Thử lại {n} HV', { n: ds.length }) : nhanNut}
             </button>
           )}
         </>
       )}>
       <div className="space-y-3">
-        {daLuu.length > 0 && <p className={`m-0 text-[13px] font-semibold ${LOP_DA_LUU}`} role="status">✓ {t('Đã lưu {n} em: {ten}', { n: daLuu.length, ten: daLuu.join(', ') })}</p>}
+        {daLuu.length > 0 && <p className={`m-0 text-[13px] font-semibold ${LOP_DA_LUU}`} role="status">✓ {t('Đã lưu {n} HV: {ten}', { n: daLuu.length, ten: daLuu.join(', ') })}</p>}
         {loiEm.map((e) => (
           <p key={e.id} role="alert" className="m-0 flex gap-2 rounded-lg border border-late/50 bg-late/10 px-3 py-2 text-sm text-slate-100">
             <span aria-hidden className="text-late">⚠</span><span><b className="text-late">{t('{ten} chưa lưu.', { ten: e.ten })}</b> {e.message}</span>
@@ -157,7 +157,7 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, onClose, onDone, onChu
             <label className={`flex min-h-[44px] items-center gap-2 text-sm sm:min-h-0 ${tamDungDuoc ? 'cursor-pointer' : 'opacity-60'}`}>
               <input type="checkbox" className="h-4 w-4" checked={quayLai} disabled={!tamDungDuoc || busy} onChange={(e) => setQuayLai(e.target.checked)} />
               <b className="font-semibold text-slate-100">{t('Có thể quay lại học')}</b>
-              {!tamDungDuoc && <span className="text-xs text-slate-400">· {t('em đang tạm dừng')}</span>}
+              {!tamDungDuoc && <span className="text-xs text-slate-400">· {t('HV đang tạm dừng')}</span>}
             </label>
             <KhoiKhiLuu dong={dongKhiLuu} vang={ketThuc} />
             {boQua.length > 0 && (

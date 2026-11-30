@@ -34,7 +34,7 @@ export async function runPrViecDungVaiTests(t: any) {
     assert(m('yt_xu_ly', '3 vi phạm') === null && m('chot_len_ft') === null && m('cause', null) === null && m('cause', '') === null && m('la_moi', 'Reading') === null, 'không môn / lạ');
   });
 
-  check('VDV-5 · trên seed (Admin, mọi chi nhánh): môn của Nhập điểm / Ghi nhận xét = tenMon(chương trình, kn); gộp theo em không mất việc kể cả phu rỗng / lạ', () => {
+  check('VDV-5 · trên seed (Admin, mọi chi nhánh): môn của Nhập điểm / Ghi nhận xét = tenMon(chương trình, kn); gộp theo HV không mất việc kể cả phu rỗng / lạ', () => {
     const { tenMon } = shared;
     const { programmeOfClass } = normal;
     const items = myWork(P.admin, { nguoi: 'tat-ca' }).items as any[];
@@ -44,12 +44,12 @@ export async function runPrViecDungVaiTests(t: any) {
       const mong = tenMon(it.classId ? programmeOfClass(it.classId)?.code ?? null : null, it.kn);
       assert(monCuaViec(it) === mong, `${it.key}: ${monCuaViec(it)} ≠ ${mong}`);
     }
-    assert(so > 0, 'seed cần việc Nhập điểm / Ghi nhận xét theo em');
+    assert(so > 0, 'seed cần việc Nhập điểm / Ghi nhận xét theo HV');
     const theoEm = new Map<number, any[]>();
     for (const it of items) if (it.studentId !== null) theoEm.set(it.studentId, [...(theoEm.get(it.studentId) ?? []), it]);
     for (const [id, ds] of theoEm) {
       const lech = ds.map((x, i) => (i % 3 === 0 ? { ...x, phu: '' } : i % 3 === 1 ? { ...x, phu: 'chữ lạ · đổi' } : x));
-      for (const d of [ds, lech]) assert(gopViecTheoMon(d, monCuaViec).reduce((s, r) => s + 1 + r.them, 0) === d.length, `em ${id}: mất việc khi gộp`);
+      for (const d of [ds, lech]) assert(gopViecTheoMon(d, monCuaViec).reduce((s, r) => s + 1 + r.them, 0) === d.length, `HV ${id}: mất việc khi gộp`);
     }
   });
 
@@ -67,10 +67,10 @@ export async function runPrViecDungVaiTests(t: any) {
       assert(ds.every((v) => v.mine), `${p.fullName}: có việc không phải của mình`);
       assert(khoa(ds) === khoa(myWork(p, { branchId: cn }).items.filter((it: any) => it.mine && cuaLop(it))), `${p.fullName}: khác /my-work (mine)`);
     }
-    assert(co > 0, 'seed: GV MB FT 101 cần có việc theo em');
+    assert(co > 0, 'seed: GV MB FT 101 cần có việc theo HV');
   });
 
-  check('VDV-4 · viec-theo-em: QL nhận đủ việc của em (cả việc của GV khác), số việc khớp /my-work "Tất cả" của lớp', () => {
+  check('VDV-4 · viec-theo-em: QL nhận đủ việc của HV (cả việc của GV khác), số việc khớp /my-work "Tất cả" của lớp', () => {
     const ds = Object.values(viecTheoEmCuaLop(P.mbManager, LOP).theoEm).flat() as any[];
     const goc = myWork(P.mbManager, { branchId: cn, nguoi: 'tat-ca' }).items.filter(cuaLop);
     assert(ds.length === goc.length && khoa(ds) === khoa(goc), `QL: ${ds.length} ≠ ${goc.length}`);

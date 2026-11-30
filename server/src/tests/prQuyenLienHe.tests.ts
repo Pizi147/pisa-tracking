@@ -28,7 +28,7 @@ export async function runPrQuyenLienHeTests(t: YThucTestKit) {
   const tvv = one(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN branches b ON b.id = ur.branch_id AND b.code = 'MB'
                     WHERE r.key = 'consultant' AND ur.status = 'active' ORDER BY ur.id LIMIT 1`)?.id;
 
-  check('QLH · PATCH hồ sơ: GVCN / GVBM đổi SĐT phụ huynh (hoặc SĐT em, tên / quan hệ PH) → 403; dữ liệu không đổi', () => thu(() => {
+  check('QLH · PATCH hồ sơ: GVCN / GVBM đổi SĐT phụ huynh (hoặc SĐT HV, tên / quan hệ PH) → 403; dữ liệu không đổi', () => thu(() => {
     const truoc = one('SELECT phone, parent_name, parent_relation, parent_phone FROM students WHERE id = ?', em);
     for (const [ten, p] of [['GVCN', P.coreTeacher], ['GVBM', P.subjectTeacher]] as const) {
       for (const patch of [{ parentPhone: '0912 345 678' }, { phone: '0987 654 321' }, { parentName: 'Nguyễn Văn A' }, { parentRelation: 'Bố' }]) {
@@ -79,7 +79,7 @@ export async function runPrQuyenLienHeTests(t: YThucTestKit) {
     assert(f(['teacher', 'consultant']) === true && f(['consultant', 'teacher']) === true, 'GV + TVV');
     assert(f(['teacher']) === false && f(['teacher', 'cx']) === false && f([]) === false, 'GV thuần / GV + CX');
   });
-  check('LHT · kiêm GV + TVV: PATCH hồ sơ (cả Bổ sung SĐT em) lưu được; hồ sơ bật ô Liên hệ (web hiện ô)', () => thu(() => {
+  check('LHT · kiêm GV + TVV: PATCH hồ sơ (cả Bổ sung SĐT HV) lưu được; hồ sơ bật ô Liên hệ (web hiện ô)', () => thu(() => {
     const p = taoKiem('gvtvv', [{ role: 'teacher', branches: ['MB'] }, { role: 'consultant', branches: ['MB'] }]);
     st.updateStudent(p, em, { parentPhone: '0913 111 222' });
     st.updateStudent(p, em, { phone: '0987 111 222' });
@@ -87,7 +87,7 @@ export async function runPrQuyenLienHeTests(t: YThucTestKit) {
     assert(/0913/.test(s.parent_phone) && /0987/.test(s.phone), JSON.stringify(s));
     assert(hs.studentProfile(p, em).viewer.nhapLienHe === true, 'hồ sơ: nhapLienHe');
   }));
-  check('LHT · kiêm GV + TVV: em Tạm dừng ở Lưu trữ — đổi liên hệ được; GV thuần (GVCN) 403', () => thu(() => {
+  check('LHT · kiêm GV + TVV: HV Tạm dừng ở Lưu trữ — đổi liên hệ được; GV thuần (GVCN) 403', () => thu(() => {
     const p = taoKiem('gvtvv2', [{ role: 'teacher', branches: ['MB'] }, { role: 'consultant', branches: ['MB'] }]);
     conn.prepare(`UPDATE students SET status = 'inactive', archived_at = ? WHERE id = ?`).run(new Date().toISOString(), em);
     xoaNho();
@@ -124,17 +124,17 @@ export async function runPrQuyenLienHeTests(t: YThucTestKit) {
     xoaNho();
     return loadPrincipal(u);
   };
-  check('QCN · QL MB kiêm GVCN lớp CP: PATCH liên hệ em CP → 403 (ô khác vẫn lưu); em MB lưu được; hồ sơ cờ nhapLienHe theo chi nhánh em', () => thu(() => {
+  check('QCN · QL MB kiêm GVCN lớp CP: PATCH liên hệ HV CP → 403 (ô khác vẫn lưu); HV MB lưu được; hồ sơ cờ nhapLienHe theo chi nhánh HV', () => thu(() => {
     const p = qlMbGvCp();
     const truoc = one('SELECT parent_phone FROM students WHERE id = ?', emCp).parent_phone;
     const e = maLoi(() => st.updateStudent(p, emCp, { parentPhone: '0916 111 222' }));
-    assert(e?.status === 403, `em CP → ${e?.status} ${e?.message ?? ''}`);
+    assert(e?.status === 403, `HV CP → ${e?.status} ${e?.message ?? ''}`);
     assert(one('SELECT parent_phone FROM students WHERE id = ?', emCp).parent_phone === truoc, 'không ghi');
     st.updateStudent(p, emCp, { fullName: `${one('SELECT full_name FROM students WHERE id = ?', emCp).full_name} ` });   // GVCN vẫn sửa ô khác
     st.updateStudent(p, em, { parentPhone: '0916 333 444' });
-    assert(/0916/.test(one('SELECT parent_phone FROM students WHERE id = ?', em).parent_phone), 'em MB lưu được');
-    assert(hs.studentProfile(p, emCp).viewer.nhapLienHe === false, 'hồ sơ em CP: ẩn ô');
-    assert(hs.studentProfile(p, em).viewer.nhapLienHe === true, 'hồ sơ em MB: hiện ô');
+    assert(/0916/.test(one('SELECT parent_phone FROM students WHERE id = ?', em).parent_phone), 'HV MB lưu được');
+    assert(hs.studentProfile(p, emCp).viewer.nhapLienHe === false, 'hồ sơ HV CP: ẩn ô');
+    assert(hs.studentProfile(p, em).viewer.nhapLienHe === true, 'hồ sơ HV MB: hiện ô');
   }));
   check('QCN · QL MB kiêm GVCN lớp CP: Sửa cả lớp CP — cột Liên hệ ẩn, gửi liên hệ → 403; QL MB lớp MB vẫn hiện', () => thu(() => {
     const p = qlMbGvCp();
@@ -153,22 +153,22 @@ export async function runPrQuyenLienHeTests(t: YThucTestKit) {
   const loTrinhLop = (lopId: number) => one(`SELECT cy.* FROM learning_cycles cy JOIN enrollments e ON e.student_id = cy.student_id AND e.class_id = ? AND e.status = 'active'
       WHERE cy.status = 'active' AND cy.route IS NOT NULL AND cy.khong_cam_ket = 0 AND cy.target_score IS NOT NULL ORDER BY cy.id LIMIT 1`, lopId);
   /* N52 (chủ SP 18/11): CX sửa Target như QL (`cycle.edit` ở chi nhánh grant) — trước N52 em CP → 403. */
-  check('QCN · KCK: TVV MB kiêm CX CP — tích KCK em CP (CX N52) và em MB (TVV) được; Target số sửa được', () => thu(() => {
+  check('QCN · KCK: TVV MB kiêm CX CP — tích KCK HV CP (CX N52) và HV MB (TVV) được; Target số sửa được', () => thu(() => {
     const p = taoTk('tvvmbcxcp', [{ role: 'consultant', branches: ['MB'] }, { role: 'cx', branches: ['CP'] }]);
     const cyCp = loTrinhLop(lopCp), cyMb = loTrinhLop(lop);
     assert(cyCp && cyMb, 'demo cần lộ trình FT có Target ở MB FT 101 và CP FT 110');
-    assert(!vaiVoiEm(p, cyCp.student_id).includes('consultant'), `em CP không thuộc MB: ${vaiVoiEm(p, cyCp.student_id)}`);
+    assert(!vaiVoiEm(p, cyCp.student_id).includes('consultant'), `HV CP không thuộc MB: ${vaiVoiEm(p, cyCp.student_id)}`);
     const e = maLoi(() => cycles.reviseTarget(p, cyCp.id, { newTarget: `${cyCp.target_score} KCK`, reason: 'Thử tích KCK khác chi nhánh' }));
-    assert(!e, `em CP → ${e?.status} ${e?.message ?? ''}`);
+    assert(!e, `HV CP → ${e?.status} ${e?.message ?? ''}`);
     assert(one('SELECT khong_cam_ket k FROM learning_cycles WHERE id = ?', cyCp.id).k === 1, 'CX CP tích KCK');
     const moi = cyCp.target_score >= 9 ? cyCp.target_score - 0.5 : cyCp.target_score + 0.5;
     cycles.reviseTarget(p, cyCp.id, { newTarget: moi, reason: 'CX sửa Target số' });
     assert(one('SELECT target_score t FROM learning_cycles WHERE id = ?', cyCp.id).t === moi, 'CX CP sửa Target số được');
     cycles.reviseTarget(p, cyMb.id, { newTarget: `${cyMb.target_score} KCK`, reason: 'TVV MB tích KCK' });
-    assert(one('SELECT khong_cam_ket k FROM learning_cycles WHERE id = ?', cyMb.id).k === 1, 'em MB: TVV tích KCK được');
-    assert(hs.studentProfile(p, cyCp.student_id).viewer.doiKck === true && hs.studentProfile(p, cyMb.student_id).viewer.doiKck === true, 'hồ sơ: ô KCK theo chi nhánh em');
+    assert(one('SELECT khong_cam_ket k FROM learning_cycles WHERE id = ?', cyMb.id).k === 1, 'HV MB: TVV tích KCK được');
+    assert(hs.studentProfile(p, cyCp.student_id).viewer.doiKck === true && hs.studentProfile(p, cyMb.student_id).viewer.doiKck === true, 'hồ sơ: ô KCK theo chi nhánh HV');
   }));
-  check('QCN · Sửa cả lớp MB, CX MB kiêm GV CP: em chi nhánh CP → ô Liên hệ chỉ đọc (rows[].nhapLienHe), gửi → 403; em MB sửa được', () => thu(() => {
+  check('QCN · Sửa cả lớp MB, CX MB kiêm GV CP: HV chi nhánh CP → ô Liên hệ chỉ đọc (rows[].nhapLienHe), gửi → 403; HV MB sửa được', () => thu(() => {
     const p = taoTk('cxmbgvcp', [{ role: 'cx', branches: ['MB'] }, { role: 'teacher', branches: ['CP'] }]);
     const [em1, em2] = (conn.prepare(`SELECT s.id FROM enrollments e JOIN students s ON s.id = e.student_id AND s.status = 'active' AND s.archived_at IS NULL
         WHERE e.class_id = ? AND e.status = 'active' ORDER BY s.id LIMIT 2`).all(lop) as any[]).map((r) => r.id as number);
@@ -177,18 +177,18 @@ export async function runPrQuyenLienHeTests(t: YThucTestKit) {
     const d = scl.duLieuSuaCaLop(p, lop);
     const dong = (id: number) => d.rows.find((r: any) => r.studentId === id);
     assert(d.nhapLienHe === true && dong(em1).nhapLienHe === false && dong(em2).nhapLienHe === true,
-      `cột ${d.nhapLienHe} · em CP ${dong(em1).nhapLienHe} · em MB ${dong(em2).nhapLienHe}`);
+      `cột ${d.nhapLienHe} · HV CP ${dong(em1).nhapLienHe} · HV MB ${dong(em2).nhapLienHe}`);
     const lo1 = { rows: [{ studentId: em1, parentPhone: '0919 111 222' }] };
-    assert(maLoi(() => scl.xemTruocSuaCaLop(p, lop, lo1))?.status === 403, 'em CP: xem trước 403');
-    assert(maLoi(() => scl.luuSuaCaLop(p, lop, lo1))?.status === 403, 'em CP: lưu 403');
+    assert(maLoi(() => scl.xemTruocSuaCaLop(p, lop, lo1))?.status === 403, 'HV CP: xem trước 403');
+    assert(maLoi(() => scl.luuSuaCaLop(p, lop, lo1))?.status === 403, 'HV CP: lưu 403');
     scl.luuSuaCaLop(p, lop, { rows: [{ studentId: em2, parentPhone: '0919 333 444' }] });
-    assert(/0919/.test(one('SELECT parent_phone FROM students WHERE id = ?', em2).parent_phone), 'em MB lưu được');
+    assert(/0919/.test(one('SELECT parent_phone FROM students WHERE id = ?', em2).parent_phone), 'HV MB lưu được');
     /* Một chi nhánh: cờ từng em = cờ lớp (không đọc thêm). */
     assert(scl.duLieuSuaCaLop(P.mbManager, lop).rows.every((r: any) => r.nhapLienHe), 'QL MB: mọi ô sửa được');
     const gv = scl.duLieuSuaCaLop(P.coreTeacher, lop);
     assert(gv.nhapLienHe === false && gv.rows.every((r: any) => !r.nhapLienHe), 'GVCN: ẩn cột');
   }));
-  check('QCN · Quản trị toàn hệ thống đổi liên hệ em CP được', () => thu(() => {
+  check('QCN · Quản trị toàn hệ thống đổi liên hệ HV CP được', () => thu(() => {
     st.updateStudent(P.admin, emCp, { parentPhone: '0918 111 222' });
     assert(/0918/.test(one('SELECT parent_phone FROM students WHERE id = ?', emCp).parent_phone), 'Quản trị lưu');
     assert(hs.studentProfile(P.admin, emCp).viewer.nhapLienHe === true, 'hồ sơ: hiện ô');

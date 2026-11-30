@@ -166,14 +166,14 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
                   <input className="field w-full" name="vi-pham" {...lf.o(loiO, 'ten')} autoComplete="off" value={vTen} onChange={(e) => setTen(e.target.value)} />
                 </Truong>
                 <Truong nhan={t('Mô tả')}>
-                  <textarea className="field w-full" name="mo-ta" rows={3} maxLength={2000} autoComplete="off" value={vMoTa} placeholder={t('Ghi rõ em làm gì, bao lâu, đã nhắc chưa')} onChange={(e) => setMoTa(e.target.value)} />
+                  <textarea className="field w-full" name="mo-ta" rows={3} maxLength={2000} autoComplete="off" value={vMoTa} placeholder={t('Ghi rõ HV làm gì, bao lâu, đã nhắc chưa')} onChange={(e) => setMoTa(e.target.value)} />
                 </Truong>
                 <LichSuViPham id={vp.id} hn={hn} />
               </>
             )}
             {/* B3-08 (AUDIT-2111): link thẳng tới tab Ý thức của em (Quay lại về đúng việc này: địa chỉ giữ `?viec=`) — không tự tìm đường. */}
-            {c === 'sua' && caLan && <p className="m-0 flex flex-wrap items-center gap-x-2 text-sm text-dim">{t('Sửa ghi chú GVCN / từng vi phạm ở tab Ý thức của em, rồi bấm Gửi lại.')}
-              <Link className="link font-semibold max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center" to={duongHoSoHocVien(d.studentId, { tab: 'y-thuc' })}>{t('Mở tab Ý thức của em ›')}</Link></p>}
+            {c === 'sua' && caLan && <p className="m-0 flex flex-wrap items-center gap-x-2 text-sm text-dim">{t('Sửa ghi chú GVCN / từng vi phạm ở tab Ý thức của HV, rồi bấm Gửi lại.')}
+              <Link className="link font-semibold max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center" to={duongHoSoHocVien(d.studentId, { tab: 'y-thuc' })}>{t('Mở tab Ý thức của HV ›')}</Link></p>}
             {(c === 'giu' || c === 'xoa') && vp && (
               <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-[10px] px-4 py-3 text-sm max-sm:grid-cols-1" style={{ background: 'var(--surface-2)' }}>
                 <span className="text-[13px] text-dim">{c === 'xoa' ? t('Sẽ xoá') : t('Vi phạm')}</span>

@@ -173,8 +173,8 @@ export function kiemDongKyVong(x: any, ten: string): DongKyVong {
 export function luuKyVong(p: Principal, classId: number, body: any): { luu: number; taoCase: number; boQua: number } {
   const lop = lopNguon(p, classId);
   const vao: any[] = Array.isArray(body?.dong) ? body.dong : [];
-  if (!vao.length) throw badRequest('Chưa có em nào để lưu.');
-  if (vao.length > 500) throw badRequest('Tối đa 500 em một lần lưu.');
+  if (!vao.length) throw badRequest('Chưa có HV nào để lưu.');
+  if (vao.length > 500) throw badRequest('Tối đa 500 HV một lần lưu.');
   const em = new Map(emKyVong({ classId }).map((e) => [e.id, e]));
   const dong = [...new Map(vao.map((x) => {
     const e = em.get(Number(x?.sid));

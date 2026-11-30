@@ -47,17 +47,17 @@ export async function runV8Pt2Tests(t: YThucTestKit & { P: any }) {
     assert(cai.n === kq.gvThem.tomTat.caiThien + kq.quyChe.tomTat.caiThien && cai.rows.length === cai.n, `cải thiện ${cai.n}`);
   });
 
-  check('V8-PT-2 · lượt MT có soHv = số em khác nhau của chính tập lượt', () => {
+  check('V8-PT-2 · lượt MT có soHv = số HV khác nhau của chính tập lượt', () => {
     const f = { ct: 'ft' as const, soTuan: 26, theo: 'tuan' as const, tu: TU, den: DEN };
     const kq = tongHop(P.mbManager, f);
     const ids = oTongHop(P.mbManager, { ...f, khoa: 'tong', cot: 'luot' }).rows.map((r: any) => r.id);
     assert(ids.length > 0, 'demo phải có lượt');
     const em = new Set((conn.prepare(`SELECT student_id FROM assessment_attempts WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids) as any[]).map((r) => r.student_id));
     assert(kq.soHv === em.size, `soHv ${kq.soHv} ≠ ${em.size}`);
-    assert(kq.soHv <= kq.tong.luot, 'số em không vượt số lượt');
+    assert(kq.soHv <= kq.tong.luot, 'số HV không vượt số lượt');
   });
 
-  check("V8-PT-2 · đường danh sách thẻ Kết quả Test 'dat' trả đúng em của số thẻ (cùng hàm đếm); ≤ 6 câu", () => {
+  check("V8-PT-2 · đường danh sách thẻ Kết quả Test 'dat' trả đúng HV của số thẻ (cùng hàm đếm); ≤ 6 câu", () => {
     const f = { tu: TU, den: DEN };
     const bang = ketQuaMockKq(P.mbManager, f);
     assert(bang.tong.dat > 0, 'demo phải có lượt Đạt');
@@ -65,7 +65,7 @@ export async function runV8Pt2Tests(t: YThucTestKit & { P: any }) {
     assert(o.n === bang.tong.dat && o.rows.length === o.n, `n ${o.n} ≠ thẻ ${bang.tong.dat}`);
     const mong = new Set(bang.rows.filter((r) => r.ketQua === 'dat').map((r) => r.attemptId));
     assert(o.rows.every((r: any) => mong.has(r.id)), 'dòng ngoài tập Đạt');
-    assert(o.rows.every((r: any) => r.href.startsWith('/hoc-vien/') && r.diemHv?.luot.startsWith('MT')), 'dòng phải mở hồ sơ em + kèm điểm đúng lượt');
+    assert(o.rows.every((r: any) => r.href.startsWith('/hoc-vien/') && r.diemHv?.luot.startsWith('MT')), 'dòng phải mở hồ sơ HV + kèm điểm đúng lượt');
     assert(cau <= 6, `${cau} câu`);
   });
 

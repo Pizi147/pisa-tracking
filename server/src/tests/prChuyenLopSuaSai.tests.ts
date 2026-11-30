@@ -61,7 +61,7 @@ export async function runPrChuyenLopSuaSaiTests(t: any) {
 
   for (const [ten, tu, den] of [['FT → FT', 'MB FT 101', 'MB FT 102'], ['FT → RF', 'MB FT 101', 'MB FT RF 12'], ['thường → thường', 'MB BE 03', 'MB BE 04'],
     ['thường → FT', 'MB BE 03', 'MB FT 101'], ['FT → thường', 'MB FT 102', 'MB BE 04']] as const) {
-    check(`CLSS-2 · "Ngay hôm nay" ${ten} → Hoàn tác: em về y như trước (so mọi bảng trừ nhật ký / chuông), chuông của em gỡ; lần hai 409`, () => thu(() => {
+    check(`CLSS-2 · "Ngay hôm nay" ${ten} → Hoàn tác: HV về y như trước (so mọi bảng trừ nhật ký / chuông), chuông của HV gỡ; lần hai 409`, () => thu(() => {
       const sid = emCua(tu);
       const chuong0 = one(`SELECT COUNT(*) n FROM notifications WHERE entity_type = 'student' AND entity_id = ?`, sid).n;
       const truoc = chup();
@@ -72,7 +72,7 @@ export async function runPrChuyenLopSuaSaiTests(t: any) {
       htcn.hoanTacChuyenNgay(P.mbManager, sid, r.dao);
       const d = khac(truoc, chup());
       assert(!d.length, `còn khác sau Hoàn tác: ${d.join(', ')}`);
-      assert(one(`SELECT COUNT(*) n FROM notifications WHERE entity_type = 'student' AND entity_id = ?`, sid).n === chuong0, 'chuông của em');
+      assert(one(`SELECT COUNT(*) n FROM notifications WHERE entity_type = 'student' AND entity_id = ?`, sid).n === chuong0, 'chuông của HV');
       assert(ma(() => htcn.hoanTacChuyenNgay(P.mbManager, sid, r.dao)) === 409, 'Hoàn tác lần hai phải 409');
     }));
   }
@@ -104,9 +104,9 @@ export async function runPrChuyenLopSuaSaiTests(t: any) {
     const r = chuyenNgay(P.mbManager, sid, 'MB FT 102');
     assert(ma(() => htcn.hoanTacChuyenNgay(P.coreTeacher, sid, r.dao)) === 403, 'GVCN 403');
     assert(ma(() => htcn.hoanTacChuyenNgay(P.cpManager, sid, r.dao)) === 403, 'QL chi nhánh khác 403');
-    assert(ma(() => htcn.hoanTacChuyenNgay(P.mbManager, sid + 1, r.dao)) === 404, 'em khác 404');
+    assert(ma(() => htcn.hoanTacChuyenNgay(P.mbManager, sid + 1, r.dao)) === 404, 'HV khác 404');
     const luot = one(`SELECT id, class_id FROM assessment_attempts WHERE student_id = ? AND status = 'planned' AND class_id = ? LIMIT 1`, sid, lop('MB FT 102'));
-    assert(luot, 'tiền đề: có lượt chưa thi đi theo em');
+    assert(luot, 'tiền đề: có lượt chưa thi đi theo HV');
     conn.prepare('UPDATE assessment_attempts SET updated_at = ? WHERE id = ?').run('2099-01-01T00:00:00Z', luot.id);
     assert(ma(() => htcn.hoanTacChuyenNgay(P.mbManager, sid, r.dao)) === 409, 'đã đổi sau → 409');
     assert(one(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active'`, sid).class_id === lop('MB FT 102'), 'không đảo nửa chừng');
@@ -180,7 +180,7 @@ export async function runPrChuyenLopSuaSaiTests(t: any) {
   }));
 
   for (const [ten, tuanCua] of [['Ngay hôm nay', () => today], ['tuần sau', (sid: number) => llt.xemChuyenLop(P.mbManager, sid).tuanChon[1]]] as const) {
-    check(`CLSS-7 · Duyệt đề xuất chuyển lớp (${ten}) → "Huỷ quyết định" của thẻ: thẻ về Chờ duyệt, em + lệnh y như trước (so mọi bảng trừ nhật ký / chuông)`, () => thu(() => {
+    check(`CLSS-7 · Duyệt đề xuất chuyển lớp (${ten}) → "Huỷ quyết định" của thẻ: thẻ về Chờ duyệt, HV + lệnh y như trước (so mọi bảng trừ nhật ký / chuông)`, () => thu(() => {
       const sid = emCua('MB FT 101');
       const tuan = (tuanCua as any)(sid);
       const gvcn = loadPrincipal(one(`SELECT user_id id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active'`, lop('MB FT 101')).id);

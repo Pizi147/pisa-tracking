@@ -17,25 +17,25 @@ export async function runPrHvLocTvvTests(t: any) {
      WHERE s.archived_at IS NULL GROUP BY s.consultant_user_id, s.branch_id ORDER BY n DESC`).all() as any[];
   const A = hai[0];
   const B = hai.find((x: any) => x.cn === A.cn && x.id !== A.id);
-  assert(A && B, 'seed thiếu hai TVV có em cùng chi nhánh');
+  assert(A && B, 'seed thiếu hai TVV có HV cùng chi nhánh');
   const ql = P.mbManager;
   const pA = loadPrincipal(A.id);
   const tvvCua = (id: number) => (conn.prepare('SELECT consultant_user_id c FROM students WHERE id = ?').get(id) as any).c as number | null;
   const ids = (tr: any) => new Set<number>(tr.hocVien.map((h: any) => h.id));
   const cn = { phamVi: 'chi-nhanh', branchId: A.cn };
 
-  check('HVLT-1 · Head chọn một TVV / Chưa có TVV / Tất cả — máy chủ chỉ gửi em khớp; Tất cả = như cũ; tập con của Tất cả', () => {
+  check('HVLT-1 · Head chọn một TVV / Chưa có TVV / Tất cả — máy chủ chỉ gửi HV khớp; Tất cả = như cũ; tập con của Tất cả', () => {
     const tat = hvl.danhSachHocVienLop(ql, cn);
     assert(tat.phamVi.tvv.dang === null && tat.phamVi.tvv.ds.some((x: any) => x.id === A.id), `Head mặc định Tất cả + có ds: ${JSON.stringify(tat.phamVi.tvv)}`);
     assert(JSON.stringify(hvl.danhSachHocVienLop(ql, { ...cn, tvv: 'tat-ca' }).hocVien) === JSON.stringify(tat.hocVien), 'tvv=tat-ca khác không tham số');
     const motTvv = hvl.danhSachHocVienLop(ql, { ...cn, tvv: String(B.id) });
-    assert(motTvv.phamVi.tvv.dang === B.id && motTvv.hocVien.length > 0, 'TVV B không có em');
-    assert(motTvv.hocVien.every((h: any) => tvvCua(h.id) === B.id), 'lọt em không phải của TVV B');
+    assert(motTvv.phamVi.tvv.dang === B.id && motTvv.hocVien.length > 0, 'TVV B không có HV');
+    assert(motTvv.hocVien.every((h: any) => tvvCua(h.id) === B.id), 'lọt HV không phải của TVV B');
     const chua = hvl.danhSachHocVienLop(ql, { ...cn, tvv: '-' });
-    assert(chua.phamVi.tvv.dang === 'chua' && chua.hocVien.every((h: any) => tvvCua(h.id) === null), 'Chưa có TVV lọt em có TVV');
+    assert(chua.phamVi.tvv.dang === 'chua' && chua.hocVien.every((h: any) => tvvCua(h.id) === null), 'Chưa có TVV lọt HV có TVV');
     assert(JSON.stringify(hvl.danhSachHocVienLop(ql, { ...cn, tvv: 'chua' }).hocVien) === JSON.stringify(chua.hocVien), '`chua` (SV-TVV-VIEC) ≠ `-`');
     const tap = ids(tat);
-    for (const x of [motTvv, chua]) assert([...ids(x)].every((id) => tap.has(id)), 'lọc TVV mở thêm em ngoài phạm vi');
+    for (const x of [motTvv, chua]) assert([...ids(x)].every((id) => tap.has(id)), 'lọc TVV mở thêm HV ngoài phạm vi');
     const dem = tat.hocVien.filter((h: any) => tvvCua(h.id) === B.id).length;
     assert(motTvv.hocVien.length === dem, `số dòng TVV B ${motTvv.hocVien.length} ≠ đếm trong Tất cả ${dem}`);
     /* Link cũ `tvv=<tên>` (lọc web trước PR) → cùng kết quả id. */
@@ -45,7 +45,7 @@ export async function runPrHvLocTvvTests(t: any) {
   check('HVLT-2 · TVV: mặc định "Tôi" = HV của tôi (như cũ); link cũ phamVi=cua-toi; chọn TVV khác / Tất cả chỉ trong phạm vi hôm nay', () => {
     const md = hvl.danhSachHocVienLop(pA, {});
     assert(md.phamVi.dangDung === 'cua-toi' && md.phamVi.tvv.dang === 'toi', `mặc định ${JSON.stringify(md.phamVi.dangDung)} ${md.phamVi.tvv.dang}`);
-    assert(md.hocVien.length > 0 && md.hocVien.every((h: any) => tvvCua(h.id) === A.id), 'Tôi lọt em TVV khác');
+    assert(md.hocVien.length > 0 && md.hocVien.every((h: any) => tvvCua(h.id) === A.id), 'Tôi lọt HV TVV khác');
     assert(JSON.stringify(hvl.danhSachHocVienLop(pA, { phamVi: 'cua-toi' }).hocVien) === JSON.stringify(md.hocVien), 'phamVi=cua-toi khác mặc định');
     assert(JSON.stringify(hvl.danhSachHocVienLop(pA, { tvv: 'toi' }).hocVien) === JSON.stringify(md.hocVien), 'tvv=toi khác mặc định');
     const tat = hvl.danhSachHocVienLop(pA, { tvv: 'tat-ca' });
@@ -54,7 +54,7 @@ export async function runPrHvLocTvvTests(t: any) {
     const khac = hvl.danhSachHocVienLop(pA, { tvv: String(B.id) });
     assert(khac.phamVi.dangDung !== 'cua-toi' && khac.hocVien.length > 0 && khac.hocVien.every((h: any) => tvvCua(h.id) === B.id), 'TVV chọn TVV B sai tập');
     const tapHomNay = ids(homNay);
-    assert([...ids(khac), ...ids(tat)].every((id) => tapHomNay.has(id)), 'TVV thấy em ngoài phạm vi trước PR');
+    assert([...ids(khac), ...ids(tat)].every((id) => tapHomNay.has(id)), 'TVV thấy HV ngoài phạm vi trước PR');
     /* "Tôi" kèm phạm vi Chi nhánh = em của tôi trong chi nhánh. */
     const toiCn = hvl.danhSachHocVienLop(pA, { phamVi: 'chi-nhanh', tvv: 'toi' });
     assert(toiCn.phamVi.dangDung === 'chi-nhanh' && toiCn.phamVi.tvv.dang === 'toi' && toiCn.hocVien.every((h: any) => tvvCua(h.id) === A.id), 'Tôi + Chi nhánh sai');
@@ -64,9 +64,9 @@ export async function runPrHvLocTvvTests(t: any) {
     const emB = hvl.emTheoTvv(B.id) as Set<number>;
     const loc = sosSvc.demSos(ql, { ...cn, tvv: String(B.id) }).rows;
     const tat = sosSvc.demSos(ql, cn).rows;
-    assert(loc.every((r: any) => emB.has(r.studentId)), 'SOS lọt em ngoài TVV B');
-    assert(loc.length === tat.filter((r: any) => emB.has(r.studentId)).length, 'SOS lọc thiếu em');
-    assert(sosSvc.dangSos(ql, { ...cn, tvv: '-' }).rows.every((r: any) => tvvCua(r.studentId) === null), 'SOS Chưa có TVV lọt em');
+    assert(loc.every((r: any) => emB.has(r.studentId)), 'SOS lọt HV ngoài TVV B');
+    assert(loc.length === tat.filter((r: any) => emB.has(r.studentId)).length, 'SOS lọc thiếu HV');
+    assert(sosSvc.dangSos(ql, { ...cn, tvv: '-' }).rows.every((r: any) => tvvCua(r.studentId) === null), 'SOS Chưa có TVV lọt HV');
   });
 
   const may = createApp().listen(0);
@@ -85,15 +85,15 @@ export async function runPrHvLocTvvTests(t: any) {
     await checkAsync('HVLT-4 · theo vai (TVV, `theoTrang=1`) + Lịch thi cùng tập TVV đang chọn; không tham số = như cũ', async () => {
       const emB = hvl.emTheoTvv(B.id) as Set<number>;
       const vaiB = await goi(A.id, `/hoc-vien-lop/theo-vai?theoTrang=1&tvv=${B.id}`);
-      assert(vaiB.rows.length > 0 && vaiB.rows.every((r: any) => emB.has(r.id)), 'theo vai lọt em ngoài TVV B');
-      assert(Object.values(vaiB.ids).flat().every((id: any) => emB.has(id)), 'chip theo vai lọt em');
+      assert(vaiB.rows.length > 0 && vaiB.rows.every((r: any) => emB.has(r.id)), 'theo vai lọt HV ngoài TVV B');
+      assert(Object.values(vaiB.ids).flat().every((id: any) => emB.has(id)), 'chip theo vai lọt HV');
       const vaiToi = await goi(A.id, '/hoc-vien-lop/theo-vai?theoTrang=1');
       assert(JSON.stringify(vaiToi) === JSON.stringify(await goi(A.id, '/hoc-vien-lop/theo-vai')), 'theo vai mặc định đổi');
       const thang = '2026-01,2026-02,2026-03,2026-04,2026-05,2026-06,2026-07,2026-08,2026-09,2026-10,2026-11,2026-12';
       const lt = await goi(ql.userId, `/hoc-vien-lop/lich-thi?phamVi=chi-nhanh&branchId=${A.cn}&thang=${thang}&tvv=${B.id}`);
-      assert(lt.rows.every((r: any) => emB.has(r.studentId)), 'Lịch thi lọt em ngoài TVV B');
+      assert(lt.rows.every((r: any) => emB.has(r.studentId)), 'Lịch thi lọt HV ngoài TVV B');
       const ltTat = await goi(ql.userId, `/hoc-vien-lop/lich-thi?phamVi=chi-nhanh&branchId=${A.cn}&thang=${thang}`);
-      assert(lt.rows.length === ltTat.rows.filter((r: any) => emB.has(r.studentId)).length, 'Lịch thi lọc thiếu em');
+      assert(lt.rows.length === ltTat.rows.filter((r: any) => emB.has(r.studentId)).length, 'Lịch thi lọc thiếu HV');
     });
   } finally {
     may.close();

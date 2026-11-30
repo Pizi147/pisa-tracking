@@ -106,7 +106,7 @@ type DongGhi = {
 };
 const GHI_CHU_TOI_DA = 500;
 /** N50 (7): cả lớp / lô giữ cùng chi nhánh — câu báo nói đường làm (dùng chung `raLenh` trang Cuối khoá). */
-export const LOI_KHAC_CHI_NHANH = 'Cả lớp chỉ chuyển trong chi nhánh — lớp chi nhánh khác chọn ở ô lớp của từng em (chốt riêng em đó).';
+export const LOI_KHAC_CHI_NHANH = 'Cả lớp chỉ chuyển trong chi nhánh — lớp chi nhánh khác chọn ở ô lớp của từng HV (chốt riêng HV đó).';
 
 /** Lớp dự kiến theo id — MỘT câu cho cả lô. */
 function docLopDuKien(ids: readonly (number | null | undefined)[]): Map<number, any> {
@@ -308,8 +308,8 @@ export function ghiLoTrinhTiepCaLop(p: Principal, classId: number, body: { items
   lopThuongCua(classId);
   if (!coTheChotLoTrinh(p, classId)) throw forbidden(CHI_QL);
   const items = body?.items;
-  if (!Array.isArray(items) || !items.length) throw badRequest('Chưa có em nào để lưu.');
-  if (items.length > GHI_CA_LOP_TOI_DA) throw loi(400, 'Mỗi lần lưu tối đa {GHI_CA_LOP_TOI_DA} em.', { GHI_CA_LOP_TOI_DA });
+  if (!Array.isArray(items) || !items.length) throw badRequest('Chưa có HV nào để lưu.');
+  if (items.length > GHI_CA_LOP_TOI_DA) throw loi(400, 'Mỗi lần lưu tối đa {GHI_CA_LOP_TOI_DA} HV.', { GHI_CA_LOP_TOI_DA });
   const em = new Map((conn.prepare(
     `SELECT s.id, s.full_name, e.class_id, c.programme_code, c.branch_id FROM enrollments e
        JOIN students s ON s.id = e.student_id JOIN classes c ON c.id = e.class_id
@@ -442,8 +442,8 @@ export function luuNhap(p: Principal, classId: number, body: { items?: unknown }
   const cls = lopThuongCua(classId);
   if (!coTheChotLoTrinh(p, classId)) throw forbidden(CHI_QL_NHAP);
   const items = body?.items;
-  if (!Array.isArray(items) || !items.length) throw badRequest('Chưa có em nào để lưu.');
-  if (items.length > GHI_CA_LOP_TOI_DA) throw loi(400, 'Mỗi lần lưu tối đa {GHI_CA_LOP_TOI_DA} em.', { GHI_CA_LOP_TOI_DA });
+  if (!Array.isArray(items) || !items.length) throw badRequest('Chưa có HV nào để lưu.');
+  if (items.length > GHI_CA_LOP_TOI_DA) throw loi(400, 'Mỗi lần lưu tối đa {GHI_CA_LOP_TOI_DA} HV.', { GHI_CA_LOP_TOI_DA });
   const em = new Set((conn.prepare(
     `SELECT s.id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')}`,
   ).all(classId) as any[]).map((r) => r.id as number));
@@ -466,7 +466,7 @@ export function luuNhap(p: Principal, classId: number, body: { items?: unknown }
     thay.add(sid);
     if (daChot.has(sid)) { loi('Đã chốt — sửa ở ô Lộ trình.'); continue; }
     const huong = String(it?.huong ?? '') as HuongLenh;
-    if (!HUONG_NHAP.includes(huong)) { loi('Chọn hướng cho em.'); continue; }
+    if (!HUONG_NHAP.includes(huong)) { loi('Chọn hướng cho HV.'); continue; }
     const toId = canLopDich(huong) && it?.toClassId ? Number(it.toClassId) : null;
     const lop = toId ? dich.get(toId) : null;
     if (toId && !lop) { loi('Lớp chuyển đến không hợp lệ.'); continue; }

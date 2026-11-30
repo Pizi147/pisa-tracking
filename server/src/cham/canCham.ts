@@ -225,7 +225,7 @@ export function mtLichSuChuaNhap(p: Principal, o: { classIds?: number[] | null; 
   if (o.branchId) { where.push('c.branch_id = ?'); params.push(o.branchId); }
   const rows = db().prepare(
     `SELECT a.class_id, a.student_id, a.attempt_no, c.code FROM assessment_attempts a
-       JOIN students s ON s.id = a.student_id AND ${LUOT_HIEN_TAI_SQL('a', 's', true)}   -- lỗi chủ SP 28/10: chỉ lượt hiện tại; cùng tập hàng Điểm theo lớp (em Tạm dừng giữ như cũ)
+       JOIN students s ON s.id = a.student_id AND ${LUOT_HIEN_TAI_SQL('a', 's', true)}   -- lỗi chủ SP 28/10: chỉ lượt hiện tại; cùng tập hàng Điểm theo lớp (HV Tạm dừng giữ như cũ)
        JOIN classes c ON c.id = a.class_id LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
       WHERE ${where.join(' AND ')} ORDER BY c.code, rp.week_start`,
   ).all(...params) as any[];

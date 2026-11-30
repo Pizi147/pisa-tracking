@@ -2,19 +2,19 @@
 import type { Dich } from '../en.ts';
 
 export const EN_TINH_HINH_UI = {
-  '+ Chọn em': '+ Pick student',
+  '+ Chọn HV': '+ Pick student',
   '3 ngày': '3 days',
   '5 ngày': '5 days',
   'Báo tình hình': 'Send update',
   'Báo tình hình học tập': 'Send learning update',
   'Bạn trả lời · hạn {ngay}': 'You reply · due {ngay}',
   'Chưa liên hệ được · {ngay}': 'Not reached · {ngay}',
-  'Chọn em': 'Pick student',
+  'Chọn HV': 'Pick student',
   'Chữ của bạn vẫn còn.': 'Your text is kept.',
   'Câu hỏi': 'Question',
-  'Em còn bước chưa xong (GVCN, Head hoặc TVV), kể cả tình hình học tập đang chờ. Thứ tự: bắt buộc / quá hạn, mới, chờ Head, chờ TVV, tình hình. Các em khác xếp theo tên.':
+  'HV còn bước chưa xong (GVCN, Head hoặc TVV), kể cả tình hình học tập đang chờ. Thứ tự: bắt buộc / quá hạn, mới, chờ Head, chờ TVV, tình hình. Các HV khác xếp theo tên.':
     'Students with an open step (homeroom teacher, Head or consultant), including pending learning updates. Order: required / overdue, new, awaiting Head, awaiting consultant, updates. Other students by name.',
-  'GVCN lớp em': "Student's homeroom teacher",
+  'GVCN lớp HV': "Student's homeroom teacher",
   'GVCN trả lời · hạn {ngay}': 'Homeroom replies · due {ngay}',
   'GVCN: lần xử lý (bậc, ngày). TVV: kết quả báo PH và Nội dung TVV ghi. Báo PH sinh khi GVCN lưu xử lý hoặc khi Head duyệt / tự chốt, hạn {han:bao_ph_vi_pham}.':
     'Homeroom: the action (level, date). Consultant: parent-report result and the Content written. The parent-report task appears when the homeroom teacher saves an action, or when the Head approves / it auto-finalises; due in {han:bao_ph_vi_pham}.',
@@ -40,7 +40,7 @@ export const EN_TINH_HINH_UI = {
   '{n} nhắc nhở · không việc chờ': ((b) => `${b.n} reminder${Number(b.n) === 1 ? '' : 's'} · nothing pending`) as Dich,
   'Đã báo PH · {ngay}': 'Parent told · {ngay}',
   'Đã gửi GVCN': 'Sent to homeroom',
-  'Đã gửi TVV · {n} em': 'Sent to consultant · {n} students',
+  'Đã gửi TVV · {n} HV': 'Sent to consultant · {n} students',
   'Đã gửi kết quả cho TVV': 'Reply sent to consultant',
   'Đã rút': 'Withdrawn',
   'Đã rút {n}/{m}': 'Withdrawn {n}/{m}',

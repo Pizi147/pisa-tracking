@@ -43,7 +43,7 @@ export async function runPrVn1Tests(t: YThucTestKit) {
     assert(cycles.docTarget(6.5).target === 6.5 && cycles.docTarget('6.5 KCK').kck && cycles.docTarget('KCK').target === null && cycles.docTarget('').target === null, 'giá trị hợp lệ');
   });
 
-  check('VN-1 1b · một em: sửa lộ trình + đổi Target 6.3 → 400, Target giữ', () => {
+  check('VN-1 1b · một HV: sửa lộ trình + đổi Target 6.3 → 400, Target giữ', () => {
     const m1 = loi400(() => cycles.updateCycle(P.admin, cy1, { targetScore: 6.3, lyDo: 'thử' }));
     const m2 = loi400(() => cycles.reviseTarget(P.admin, cy1, { newTarget: '6.3', reason: 'thử' }));
     assert(m1 && BUOC.test(m1) && m2 && BUOC.test(m2), `${m1} | ${m2}`);
@@ -75,12 +75,12 @@ export async function runPrVn1Tests(t: YThucTestKit) {
     assert(m1 && BUOC.test(m1) && m2 && BUOC.test(m2), `${m1} | ${m2}`);
   });
 
-  check('VN-1 2 · Xoá một HV: panel có email để phân biệt em trùng tên', () => {
+  check('VN-1 2 · Xoá một HV: panel có email để phân biệt HV trùng tên', () => {
     const d = xoa.xemXoaHocVien(P.admin, s1);
     assert(d.email === 'vn1.mot@pisa.vn' && d.lop === 'MB VN1-A', JSON.stringify(d));
   });
 
-  check('VN-1 3 · Sửa cả lớp: hai em đổi email cho nhau — xem trước không báo trùng, lưu được', () => {
+  check('VN-1 3 · Sửa cả lớp: hai HV đổi email cho nhau — xem trước không báo trùng, lưu được', () => {
     const rows = [{ studentId: s1, email: 'vn1.hai@pisa.vn' }, { studentId: s2, email: 'VN1.Mot@pisa.vn' }];
     const xt = scl.xemTruocSuaCaLop(P.admin, lopA, { rows });
     assert(xt.rows.every((x: any) => !x.issues.some((i: any) => i.field === 'email')), JSON.stringify(xt.rows));

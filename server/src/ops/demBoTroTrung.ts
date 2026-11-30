@@ -31,5 +31,5 @@ if (process.argv[1] && /demBoTroTrung\.[jt]s$/.test(process.argv[1])) {
   const ra = demBoTroTrung(db());
   closeDb();
   for (const d of ra) console.log(`  ${d.hocVien} (${d.ma}) · bài ${d.nhom} · ${d.soLoTrinh} lộ trình · ${d.soPa} PA / ${d.soMon} môn · tạo ${d.tao}`);
-  console.log(`\n[dem-bo-tro-trung] ${new Set(ra.map((d) => d.sid)).size} em có hơn một bộ PA bổ trợ cùng bài Final.`);
+  console.log(`\n[dem-bo-tro-trung] ${new Set(ra.map((d) => d.sid)).size} HV có hơn một bộ PA bổ trợ cùng bài Final.`);
 }

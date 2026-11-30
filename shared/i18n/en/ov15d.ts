@@ -60,7 +60,7 @@ export const EN_OV15D = {
   'Việc <b>Chưa có người</b>: <b>Phân công…</b> mở Phân công GV môn của lớp.': '<b>Unassigned</b> tasks: <b>Assign…</b> opens the class subject-teacher assignment.',
   'Việc Case, PA nằm ở nhóm <b>Case học thuật</b>.': 'Case and plan tasks are in the <b>Academic Cases</b> group.',
   'Việc cần bạn quyết — quá hạn ở đầu.': 'Tasks needing your decision — overdue first.',
-  'Việc đầu tự mở bên phải; dòng gộp nhiều em mở một panel.': 'The first task opens on the right; a grouped row opens one panel.',
+  'Việc đầu tự mở bên phải; dòng gộp nhiều HV mở một panel.': 'The first task opens on the right; a grouped row opens one panel.',
   'Vào thẳng Công việc': 'Straight to Tasks',
   'Yêu cầu bị từ chối': 'Rejected requests',
   'Đăng nhập là vào <b>Công việc</b>: một danh sách theo nhóm, quá hạn ở đầu, có ⚠.': 'Signing in opens <b>Tasks</b>: one list by group, overdue first, with ⚠.',

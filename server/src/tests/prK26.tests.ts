@@ -19,7 +19,7 @@ export async function runPrK26Tests(t: YThucTestKit) {
     assert(d.nhanHuong('chua_quyet', ctx) === 'Chưa quyết', d.nhanHuong('chua_quyet', ctx));
     assert(d.nhanHuongNgan('chua_quyet', { ...ctx, ngayXemLai: '2026-09-28' }) === 'Chưa quyết · xem lại 28/09/2026', d.nhanHuongNgan('chua_quyet', { ...ctx, ngayXemLai: '2026-09-28' }));
     assert(d.nhanHuongNgan('chua_quyet', ctx) === 'Chưa quyết', 'không ngày');
-    assert(d.tomTatChuyenTiep([{ huong: 'chua_quyet' }]).cau.join() === '1 em chưa quyết', 'tóm tắt');
+    assert(d.tomTatChuyenTiep([{ huong: 'chua_quyet' }]).cau.join() === '1 HV chưa quyết', 'tóm tắt');
   });
   check('K26-1 · xepHuongTheoGoiY: 50–59% → Lên + Học lại đầu; len → Lên; hoc_lai → Học lại; null → như cũ; ELE bỏ len_lop', () => {
     const ql = d.xepHuongTheoGoiY(d.HUONG_TIEP, { huong: null, canQuanLy: true });
@@ -102,13 +102,13 @@ export async function runPrK26Tests(t: YThucTestKit) {
     migratePrK26(conn, lan2);
     assert(lan2.length === 0, `lần hai: ${lan2.join()}`);
   });
-  check('K26-2b · sau gộp: em hẹn xem lại tương lai không vào đỏ Hết khoá; OV-3b: hồ sơ HV thôi nhắc ghi lộ trình (việc QL "Chốt lộ trình" thay)', () => {
+  check('K26-2b · sau gộp: HV hẹn xem lại tương lai không vào đỏ Hết khoá; OV-3b: hồ sơ HV thôi nhắc ghi lộ trình (việc QL "Chốt lộ trình" thay)', () => {
     const l = taoLop('FOU', 9, 2);
-    assert(schedule.classProgress(l.classId).canXepLop === 2, 'tiền đề: 2 em cần xếp');
+    assert(schedule.classProgress(l.classId).canXepLop === 2, 'tiền đề: 2 HV cần xếp');
     chen(l.sids[0], l.classId, 'xep_sau', addDays(TODAY, 14));
     chen(l.sids[1], l.classId, 'chua_ro', null);
     migratePrK26(conn, []);
-    assert(schedule.classProgress(l.classId).canXepLop === 1, `còn 1 em cần xếp: ${schedule.classProgress(l.classId).canXepLop}`);
+    assert(schedule.classProgress(l.classId).canXepLop === 1, `còn 1 HV cần xếp: ${schedule.classProgress(l.classId).canXepLop}`);
     assert(schedule.classProgressMany([l.classId]).get(l.classId).canXepLop === 1, 'classProgressMany cùng số');
     const cur = (sid: number) => get(`SELECT * FROM enrollments WHERE student_id = ? AND status = 'active'`, sid);
     assert(!('nhacLoTrinh' in loTrinh.lopHocCua(P.admin, l.sids[1], cur(l.sids[1]))), 'OV-3b: bỏ nhắc GVCN ghi lộ trình');
@@ -146,7 +146,7 @@ export async function runPrK26Tests(t: YThucTestKit) {
   // ------------------------------------------------------------------ K26-3 · panel một em: gợi ý đứng đầu, 50–59% là đề xuất
   const fs = await import('node:fs');
   const nguon = (f: string) => fs.readFileSync(new URL(`../../../../web/src/${f}`, import.meta.url), 'utf8');
-  check('K26-3a · layLoTrinhTiep: em Final Test 55% → goiY.canQuanLy; 78% → len; 45% → hoc_lai; thiếu điểm → không gợi ý', () => {
+  check('K26-3a · layLoTrinhTiep: HV Final Test 55% → goiY.canQuanLy; 78% → len; 45% → hoc_lai; thiếu điểm → không gợi ý', () => {
     const l = taoLop('BE', 11, 4);
     const gvcn = ganGVCN(l.classId, P.normalCoreTeacher.userId);
     const ql = P.mbManager;   // OV-3b: chỉ Quản lý ghi Hướng
@@ -164,7 +164,7 @@ export async function runPrK26Tests(t: YThucTestKit) {
     const { dau } = d.xepHuongTheoGoiY(d.huongTiepKhaDung('BE'), r.cuoiKhoa.goiY);
     assert(dau.includes(r.banGhi.huong), `hướng đã lưu ${r.banGhi.huong} trong ${dau.join()}`);
   });
-  check('K26-3b · OV-3b: panel một em (LoTrinhTiepPanel) thay bằng hộp Lộ trình ở bảng lớp — Lưu nháp · Chốt, không chữ cũ; nháp chỉ QL', () => {
+  check('K26-3b · OV-3b: panel một HV (LoTrinhTiepPanel) thay bằng hộp Lộ trình ở bảng lớp — Lưu nháp · Chốt, không chữ cũ; nháp chỉ QL', () => {
     assert(!fs.existsSync(new URL('../../../../web/src/modules/students/LoTrinhTiepPanel.tsx', import.meta.url)), 'panel cũ còn');
     const src = nguon('modules/classes/CuoiKhoaLop.tsx');   // P9b: trang Cuối khoá thay hộp Lộ trình
     for (const chu of ['Lưu nháp', 'Chốt', 'Huỷ quyết định', 'lo-trinh-nhap']) assert(src.includes(chu), `thiếu ${chu}`);
@@ -174,7 +174,7 @@ export async function runPrK26Tests(t: YThucTestKit) {
   // ------------------------------------------------------------------ K26-4 · ghi lộ trình tiếp theo cả lớp
   const loi = (fn: () => unknown): any => { try { fn(); } catch (e) { return e; } return null; };
   const soBanGhi = (classId: number) => get('SELECT COUNT(*) n FROM lo_trinh_tiep_theo WHERE class_id = ?', classId).n as number;
-  check('K26-4a · ghiLoTrinhTiepCaLop: Quản lý (OV-3b; trước là GVCN) ghi 3 em một lần → 3 bản ghi + 3 dòng hành trình; giữ chi tiết đã lưu khi cùng hướng', () => {
+  check('K26-4a · ghiLoTrinhTiepCaLop: Quản lý (OV-3b; trước là GVCN) ghi 3 HV một lần → 3 bản ghi + 3 dòng hành trình; giữ chi tiết đã lưu khi cùng hướng', () => {
     const l = taoLop('FOU', 8, 3);
     const gvcn = ganGVCN(l.classId, P.normalCoreTeacher.userId);
     const ql = P.mbManager;   // OV-3b: chỉ Quản lý ghi Hướng
@@ -194,13 +194,13 @@ export async function runPrK26Tests(t: YThucTestKit) {
     const bang = loTrinh.layLoTrinhTiepCaLop(ql, l.classId);
     assert(bang.coTheGhi && bang.hocVien.length === 3 && bang.hocVien.every((h: any) => h.banGhi), 'GET cả lớp đọc lại đủ');
   });
-  check('K26-4a · tất cả hoặc không: em ngoài lớp / lớp dự kiến sai → 400 có studentId, 0 bản ghi mới; GVBM 403; 61 dòng 400; rỗng 400', () => {
+  check('K26-4a · tất cả hoặc không: HV ngoài lớp / lớp dự kiến sai → 400 có studentId, 0 bản ghi mới; GVBM 403; 61 dòng 400; rỗng 400', () => {
     const l = taoLop('FOU', 8, 2);
     const gvcn = ganGVCN(l.classId, P.normalCoreTeacher.userId);
     const ql = P.mbManager;   // OV-3b: chỉ Quản lý ghi Hướng
     const ngoai = taoLop('FOU', 8, 1).sids[0];
     let e = loi(() => loTrinh.ghiLoTrinhTiepCaLop(ql, l.classId, { items: [{ studentId: l.sids[0], huong: 'hoc_lai' }, { studentId: ngoai, huong: 'hoc_lai' }] }));
-    assert(e?.status === 400 && e.details?.studentId === ngoai && soBanGhi(l.classId) === 0, `em ngoài lớp: ${e?.status} ${e?.message}`);
+    assert(e?.status === 400 && e.details?.studentId === ngoai && soBanGhi(l.classId) === 0, `HV ngoài lớp: ${e?.status} ${e?.message}`);
     e = loi(() => loTrinh.ghiLoTrinhTiepCaLop(ql, l.classId, { items: [{ studentId: l.sids[0], huong: 'hoc_lai' }, { studentId: l.sids[1], huong: 'abc' }] }));
     assert(e?.status === 400 && e.details?.studentId === l.sids[1] && e.message.startsWith('Học viên K26-') && soBanGhi(l.classId) === 0,
       `dòng sai giữa chừng phải huỷ cả lô: ${e?.status} ${e?.message} · ${soBanGhi(l.classId)}`);
@@ -213,7 +213,7 @@ export async function runPrK26Tests(t: YThucTestKit) {
     assert(loi(() => loTrinh.ghiLoTrinhTiepCaLop(ql, l.classId, { items: [] }))?.status === 400, 'rỗng');
     assert(soBanGhi(l.classId) === 0, 'không lưu gì');
   });
-  check('K26-4b · GET cả lớp: số câu SQL không tăng theo số em (3 em vs 30 em)', () => {
+  check('K26-4b · GET cả lớp: số câu SQL không tăng theo số HV (3 HV vs 30 HV)', () => {
     const dem = (fn: () => void): number => {
       let n = 0; const goc = conn.prepare.bind(conn);
       (conn as any).prepare = (sql: string) => { n += 1; return goc(sql); };
@@ -227,7 +227,7 @@ export async function runPrK26Tests(t: YThucTestKit) {
     const a = dem(() => loTrinh.layLoTrinhTiepCaLop(P.admin, it.classId));
     const b = dem(() => loTrinh.layLoTrinhTiepCaLop(P.admin, nhieu.classId));
     /* PR-MT0: +MT0 cả lớp (một câu) + tuần Final ở thanh đầu (`classProgress`) — trần 15 → 20, vẫn không tăng theo số em. */
-    assert(a === b && b <= 20, `3 em ${a} câu · 30 em ${b} câu`);
+    assert(a === b && b <= 20, `3 HV ${a} câu · 30 HV ${b} câu`);
   });
   /* PR-LCb: bảng cả lớp gộp vào panel "Lộ trình tiếp theo" (PanelCuoiKhoa) — GVCN ghi trên cùng panel với Quản lý. */
   /* PR-OV3a: menu ⋯ dựng ở `menuHoSoLop` (shared), bỏ dấu "…" — kiểm hành vi thay cho khớp chữ nguồn. */
@@ -240,10 +240,10 @@ export async function runPrK26Tests(t: YThucTestKit) {
     assert(coMuc({ canAddStudents: true }) && coMuc({ coTheChuyenTiep: true }) && !coMuc({}), 'mục menu theo quyền ghi');
     assert(/xem: 'cuoi-khoa'/.test(nguon('modules/classes/ClassOverviewPage.tsx')), 'lối vào cũ mở trang Cuối khoá');
     const pn = nguon('modules/classes/CuoiKhoaLop.tsx');
-    assert(pn.includes('failed.map((f) => [f.studentId, f.message])') && pn.includes('Chốt · {n} em'), 'lỗi theo dòng, nút Chốt · n em');
+    assert(pn.includes('failed.map((f) => [f.studentId, f.message])') && pn.includes('Chốt · {n} HV'), 'lỗi theo dòng, nút Chốt · n HV');
   });
   /* Sau rà mã: Turso tính mỗi câu một lượt mạng — ghi cả lớp phải đọc + ghi theo lô, không N câu cho N em trong một giao dịch. */
-  check('K26-4d · PUT cả lớp: số câu SQL như nhau với 3 em và 32 em; ngày xem lại đã qua, ghi chú quá dài → 400 có studentId', () => {
+  check('K26-4d · PUT cả lớp: số câu SQL như nhau với 3 HV và 32 HV; ngày xem lại đã qua, ghi chú quá dài → 400 có studentId', () => {
     const dem = (fn: () => void): number => {
       let n = 0; const goc = conn.prepare.bind(conn);
       (conn as any).prepare = (sql: string) => { n += 1; return goc(sql); };
@@ -255,7 +255,7 @@ export async function runPrK26Tests(t: YThucTestKit) {
     const ghi = (l: { classId: number; sids: number[] }) => () => loTrinh.ghiLoTrinhTiepCaLop(P.admin, l.classId, { items: l.sids.map((sid) => ({ studentId: sid, huong: 'hoc_lai', ghiChu: 'x' })) });
     const a = dem(ghi(it));
     const b = dem(ghi(nhieu));
-    assert(a === b && b <= 15, `3 em ${a} câu · 32 em ${b} câu`);
+    assert(a === b && b <= 15, `3 HV ${a} câu · 32 HV ${b} câu`);
     assert(soBanGhi(nhieu.classId) === 32, `đủ 32 bản ghi: ${soBanGhi(nhieu.classId)}`);
     let e = loi(() => loTrinh.ghiLoTrinhTiepCaLop(P.admin, it.classId, { items: [{ studentId: it.sids[0], huong: 'chua_quyet', ghiChu: 'y'.repeat(501) }] }));
     assert(e?.status === 400 && e.details?.studentId === it.sids[0] && /tối đa 500/.test(e.message), `ghi chú dài: ${e?.message}`);

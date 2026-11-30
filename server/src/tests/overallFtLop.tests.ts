@@ -38,7 +38,7 @@ export async function runOverallFtLopTests(t: YThucTestKit & { P: any; TODAY: st
   };
   const DU = (b: number) => ({ listening: b, reading: b, writing1: b, writing2: b, speaking: b });
 
-  check('OV-FT · lớp MB FT 101: hàng overall MT1 = đếm tay từ evaluateAttempt; em thiếu kỹ năng ngoài mẫu; KCK ngoài mẫu', () => {
+  check('OV-FT · lớp MB FT 101: hàng overall MT1 = đếm tay từ evaluateAttempt; HV thiếu kỹ năng ngoài mẫu; KCK ngoài mẫu', () => {
     const p = bang();
     assert(p.loai === 'ft' && p.dong[0].key === 'overall' && p.dong[0].nhan === 'Overall' && p.dong[0].moRong === false, `dòng đầu ${JSON.stringify(p.dong[0])}`);
     assert(p.dong.slice(1).map((x: any) => x.key).join() === 'listening,reading,writing1,writing2,speaking', 'năm kỹ năng giữ thứ tự');
@@ -70,17 +70,17 @@ export async function runOverallFtLopTests(t: YThucTestKit & { P: any; TODAY: st
       const thieu = emMt1({ listening: 6.0, reading: 6.0 });
       const bo = bang();
       assert(bo.o[O1].tong === tong + 2, 'thiếu kỹ năng phải ngoài mẫu');
-      assert(!bo.ds[O1].chua.includes(thieu.sid) && !bo.ds[O1].dat.includes(thieu.sid), 'em thiếu không trong ds');
+      assert(!bo.ds[O1].chua.includes(thieu.sid) && !bo.ds[O1].dat.includes(thieu.sid), 'HV thiếu không trong ds');
       const kck = emMt1(DU(5.0));
       conn.prepare('UPDATE learning_cycles SET khong_cam_ket = 1 WHERE id = ?').run(kck.cy);
       assert(bang().o[O1].tong === tong + 2, 'KCK phải ngoài mẫu');
     });
   });
 
-  check('OV-FT (chủ SP 02/11) · em đổi Target sau lượt → ô Overall, ô kỹ năng, panel vẫn so Target LÚC LƯỢT', () => thu(() => {
+  check('OV-FT (chủ SP 02/11) · HV đổi Target sau lượt → ô Overall, ô kỹ năng, panel vẫn so Target LÚC LƯỢT', () => thu(() => {
     const em = emMt1(DU(5.5));   // Target lúc lượt 6.5 → kỳ vọng 5.5, Overall 5.5 đạt
     const truoc = bang();
-    assert(truoc.ds[O1].dat.includes(em.sid) && truoc.ds['reading|mt1'].dat.includes(em.sid), 'trước khi đổi Target em đạt');
+    assert(truoc.ds[O1].dat.includes(em.sid) && truoc.ds['reading|mt1'].dat.includes(em.sid), 'trước khi đổi Target HV đạt');
     conn.prepare('UPDATE learning_cycles SET target_score = 7.5 WHERE id = ?').run(em.cy);   // đổi sau lượt: kỳ vọng hiện tại 6.5
     const sau = bang();
     assert(sau.ds[O1].dat.includes(em.sid), 'Overall phải so Target lúc lượt');
@@ -94,7 +94,7 @@ export async function runOverallFtLopTests(t: YThucTestKit & { P: any; TODAY: st
     const em = emMt1(DU(6.0));
     conn.prepare('UPDATE assessment_attempts SET target_at_attempt = NULL WHERE id = ?').run(em.attemptId);
     const p = bang();
-    assert(!p.ds[O1].dat.includes(em.sid) && !p.ds[O1].chua.includes(em.sid), 'em không có Target lúc lượt phải ngoài mẫu');
+    assert(!p.ds[O1].dat.includes(em.sid) && !p.ds[O1].chua.includes(em.sid), 'HV không có Target lúc lượt phải ngoài mẫu');
   }));
 
   check('OV-FT · lớp thường không có hàng Overall', () => {
@@ -108,13 +108,13 @@ export async function runOverallFtLopTests(t: YThucTestKit & { P: any; TODAY: st
     assert(cau === 9, `đo trước PR 8 câu (GIAM-DOC-0611g: + câu tuần của lịch kỹ năng → 9), nay ${cau}`);
   });
 
-  check('OV-FT · ô overall mở đúng em', () => {
+  check('OV-FT · ô overall mở đúng HV', () => {
     const p = bang();
     const { kq: o, cau } = doCau(() => ptl.oPhanTichLop(P.admin, MB_FT, 'overall', 'overall', 'mt1'));
     const x = p.ds[O1];
     assert(o.n === p.o[O1].tong && o.rows.length === o.n, `số ${p.o[O1].tong}, panel ${o.n}`);
     assert(o.rows.every((r: any) => r.ketQua === (x.dat.includes(r.id) ? 'dat' : 'chua')), 'kết luận lệch ô');
-    assert([...o.rows.map((r: any) => r.id)].sort().join() === [...x.dat, ...x.chua].sort().join(), 'tập em lệch ô');
+    assert([...o.rows.map((r: any) => r.id)].sort().join() === [...x.dat, ...x.chua].sort().join(), 'tập HV lệch ô');
     assert(o.rows.every((r: any) => r.diemHv?.luot === 'MT1' && r.diemHv.overall !== null && r.diemHv.soVoi?.nhan === 'KV' && r.diemHv.tuan && r.href === `/hoc-vien/${r.id}`), JSON.stringify(o.rows[0]));
     assert(o.rows.every((r: any) => (r.ketQua === 'dat') === (r.diemHv.overall >= r.diemHv.soVoi.v)), 'dòng điểm phải giải thích được kết luận');
     assert(cau <= 10, `mở panel ${cau} câu`);   // GIAM-DOC-0611g: + câu tuần của lịch kỹ năng (thay JOIN report_periods từng dòng lịch — bớt dòng đọc Turso): 9 → 10

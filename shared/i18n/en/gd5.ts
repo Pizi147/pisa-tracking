@@ -17,7 +17,7 @@ export const EN_GD5 = {
   'bỏ bớt một {dv}': (b) => `remove one ${b.dv} first`,
   'Xong · {n} {dv}': (b) => `Done · ${b.n} ${b.dv}`,
   'Gõ mã lớp…': 'Type a class code…',
-  'Gõ ít nhất 2 chữ của tên em': 'Type at least 2 letters of the name',
+  'Gõ ít nhất 2 chữ của tên HV': 'Type at least 2 letters of the name',
   'Gõ tên để tìm': 'Type a name to search',
   'mục': 'items',
   'Gõ tên TVV…': 'Type a consultant name…',
