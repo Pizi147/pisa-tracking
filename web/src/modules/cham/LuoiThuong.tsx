@@ -231,7 +231,7 @@ export function useLuuThuong(attemptId: number, onReload: () => void, ct: string
   };
 
   const luu = async (skill: string, p: { score: number | null; total: number | null; lyDo?: string; diemLucMo?: (number | null)[] }, opts?: SaveOpts) =>
-    (await gui(skill, { score: p.score, total: p.total, ...(p.lyDo ? { lyDo: p.lyDo } : {}), ...(p.diemLucMo ? { diemLucMo: p.diemLucMo } : {}) }, opts)) !== null;
+    (await gui(skill, p, opts)) !== null;   // trường trống (lyDo, diemLucMo) JSON tự bỏ
 
   /* Dấu "-" gửi RIÊNG (máy chủ không nhận kèm điểm/tổng): ghi dấu là dời môn sang tuần sau, gỡ dấu là trả về tuần cũ. */
   const dau = async (skill: string, bat: boolean, hoanTac?: () => void) => {

@@ -106,7 +106,7 @@ export type SavePatch = {
 
 /** Chấm trùng: "điểm lúc mở" của ô FT — cùng thứ tự máy chủ so (`kiemChamTrung`): [số câu, band, 4 tiêu chí]. */
 export const diemLucMoCua = (c: Pick<Cell, 'rawScore' | 'band' | 'criteria'>): (number | null)[] =>
-  [c.rawScore, c.band, ...[0, 1, 2, 3].map((i) => c.criteria[i] ?? null)];
+  [c.rawScore, c.band, ...c.criteria];
 /** Người dùng bấm "Giữ điểm" ở câu hỏi chấm trùng (409 `chamTrung`, đã đóng hộp hỏi). */
 export const laGiuDiem = (e: any): boolean => !!e?.huy && !!e?.details?.chamTrung;
 
@@ -197,7 +197,7 @@ export function useSaveScore(attemptId: number, onSaved?: () => void, tenHv?: st
       return true;
     } catch (e: any) {
       /* Chấm trùng: "Giữ điểm" — không phải lỗi, không "Lưu lại"; tải lại để ô hiện điểm người kia vừa nhập. */
-      if (laGiuDiem(e)) { tt.bo(skill); ['/attempts', '/my-work'].forEach(invalidate); onSaved?.(); if (opts.nem) throw e; return false; }
+      if (laGiuDiem(e)) { tt.bo(skill); onSaved?.(); if (opts.nem) throw e; return false; }
       /*
        * Hộp lý do đang mở thì câu lỗi hiện ngay trong hộp — không toast, không bật "Lưu lại" ở ô (người dùng sửa ngay
        * trong hộp; Huỷ là bỏ, không còn gì để thử lại).
