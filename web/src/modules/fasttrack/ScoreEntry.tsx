@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { ODiem } from '../../ui/ODiem.tsx';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -142,10 +142,20 @@ export const apDiemVuaLuu = (cell: Cell, s?: { band?: number | null; raw_score?:
   (!s ? cell : { ...cell, band: s.band ?? null, rawScore: s.raw_score ?? null, criteria: [s.c1 ?? null, s.c2 ?? null, s.c3 ?? null, s.c4 ?? null] });
 
 /**
+ * TOC-PUT #7 (chủ SP 30/11, giảm compute): lưới đang mở (`LuoiChamLop` có `thayDuLieu`) — lưu ô gửi `?hang=<lop>`, máy chủ trả hàng vừa lưu (cùng hàm dựng
+ * lưới) và `thay` đặt hàng đó vào dữ liệu lưới; `true` = đã thay → nơi gọi khỏi tải lại lưới (`onSaved(true)`). Không có (hồ sơ Mock, hàng lịch MT…) = như cũ.
+ */
+export const HangLuoiCtx = createContext<{ lop: number; thay: (hang: { attemptId: number }) => boolean } | null>(null);
+/** `?hang=` của lần lưu (lưới đang mở) — dùng chung cho lưới FT và lớp thường. */
+export const thamSoHang = (h: { lop: number } | null) => (h ? `?hang=${h.lop}` : '');
+
+/**
  * Lưu điểm một kỹ năng. Khi lỗi, giữ nguyên giá trị người dùng vừa gõ để họ bấm lại,
  * không âm thầm quay về giá trị cũ.
  */
-export function useSaveScore(attemptId: number, onSaved?: () => void, tenHv?: string) {
+/* `onSaved(daThay)`: `true` = hàng lưới đã thay bằng bản máy chủ trả (TOC-PUT #7) — khỏi tải lại lưới. */
+export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => void, tenHv?: string) {
+  const hangLuoi = useContext(HangLuoiCtx);
   const toast = useToast();
   const [saving, setSaving] = useState<string | null>(null);
   /*
@@ -167,7 +177,7 @@ export function useSaveScore(attemptId: number, onSaved?: () => void, tenHv?: st
     try {
       const r = patch.khoiPhuc
         ? await api.post<any>(`/attempts/${attemptId}/skills/${skill}/huy-diem`, { huy: false })   // NHAP-DIEM-b: một đường Huỷ điểm ⇄ Khôi phục
-        : await api.put<any>(`/attempts/${attemptId}/scores/${skill}`, patch);
+        : await api.put<any>(`/attempts/${attemptId}/scores/${skill}${thamSoHang(hangLuoi)}`, patch);
       if (patch.khoiPhuc) toast.push('ok', t('Đã khôi phục điểm {x}{x2}', { x: ((r?.o as string[] | undefined) ?? [skill]).map((k) => ENTRY_SKILL_SHORT[k as EntrySkill]).join(' + '), x2: tenHv ? ` · ${tenHv}` : '' }));
       /* PR-BV: xoá "-" đã chốt — máy chủ trả tuần bài về / giữ (mockup bản 2). */
       if (r?.goVang?.tuanVe) {
@@ -193,7 +203,7 @@ export function useSaveScore(attemptId: number, onSaved?: () => void, tenHv?: st
       }
       if (r?.score && patch.noShow === undefined) setVuaLuu((v) => ({ ...v, [skill]: r.score }));
       tt.thanhCong(skill);
-      onSaved?.();
+      onSaved?.(!!(r?.hang && hangLuoi?.thay(r.hang)));   // SAU vô hiệu gộp ở trên (mốc `banTu` của lưới ≥ mốc lần ghi)
       return true;
     } catch (e: any) {
       /* Chấm trùng: "Giữ điểm" — không phải lỗi, không "Lưu lại"; tải lại để ô hiện điểm người kia vừa nhập. */

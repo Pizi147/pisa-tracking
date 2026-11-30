@@ -14,7 +14,7 @@ import { ensurePeriod, ensurePeriods, mondayOf, skillScoreDeadline } from '../pl
 import { chanKhoiPhucThuong, huyCua, kiemChamTrung, moLaiLuotNeuHuy, kckCuaLuot, lichSuCaseCua, lichSuLichCua, lopHienTaiCua, nguoiLamCuaLuot, regularSkillViews, scoreHistoryOf, weekStartOf } from '../fasttrack/attempts.ts';
 import { oCuaToi } from '../worklist/scoreDebt.ts';
 import { coNho, nho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
-import { nhoThamChieu } from '../platform/mocHeThong.ts';
+import { nhoThamChieu, thamChieuNhoDuoc } from '../platform/mocHeThong.ts';
 import { boMonCuaLuot, lichGopCua, checkSkillWeekMove, doiVeTuanNayNeuChua, ensureSkillRows, loadSkillRows, logSchedule, recomputeCompletionWeek, setSkillWeek, tuanTheoId } from '../fasttrack/skillSchedule.ts';
 import { dotHoanTat, dotHoanTatMany, kiemLopKetThuc, laLopKetThuc, quyenSuaSauHoanTat } from '../fasttrack/hoanTat.ts';
 import { catDiemO, diemHuyMo, dongBanCat } from '../fasttrack/ketQuaHuy.ts';
@@ -153,7 +153,7 @@ function duongGhiLuot(p: Principal, a: { id: number; class_id: number | null; st
 
 export function programmeOfClass(classId: number): ProgrammeInfo | null {
   /* TL-HVL: GET đọc bảng lớp đã nhớ — hồ sơ HV hỏi lại cùng lớp cho từng lượt (`typedResult`), mỗi lần một lượt mạng Turso. */
-  return programmeByCode(coNho() ? bangLop().get(classId)?.ct
+  return programmeByCode(coNho() || thamChieuNhoDuoc() ? bangLop().get(classId)?.ct   // TOC-PUT: + request ghi (bảng lớp nhớ theo tiến trình)
     : nhoTheoBang(['classes'], `ct-lop:${classId}`, () => (db().prepare('SELECT programme_code FROM classes WHERE id = ?').get(classId) as any)?.programme_code));   // TD-GHI: request ghi
 }
 
@@ -684,6 +684,8 @@ export function saveRegularScore(
     diemLucMo?: unknown;
   },
   today: string = demoToday(),
+  /** TOC-PUT: lưới lớp thường đang mở (lớp `hang`) — trả kèm hàng vừa lưu (`hangLuoiThuong`), web khỏi tải lại lưới. */
+  o: { hang?: number | null } = {},
 ) {
   const conn = db();
   let a = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
@@ -820,8 +822,21 @@ export function saveRegularScore(
 
     capNhatConOCho([attemptId]);   // TD7b: nhập / sửa / xoá điểm số câu đúng đổi ô chờ
     refreshRegularOutcome(p, attemptId);
-    return { score: after, result: regularResultOf(attemptId) };
+    return { score: after, result: regularResultOf(attemptId), ...(o.hang ? { hang: hangLuoiThuong(p, attemptId, o.hang, today) } : {}) };
   });
+}
+
+/**
+ * TOC-PUT (chủ SP 30/11, giảm compute): hàng lưới lớp thường của MỘT lượt vừa lưu — CHÍNH `regularSheet` (một lượt, `chiLuot`) của lưới `classId`, nên web
+ * thay hàng thay vì tải lại cả lưới. Lỗi / không xem được → null (web tải lại lưới như cũ) — không bao giờ làm hỏng lần lưu.
+ */
+export function hangLuoiThuong(p: Principal, attemptId: number, classId: number, today: string = demoToday()) {
+  try {
+    return regularSheet(p, classId, undefined, today, undefined, attemptId).rows[0] ?? null;
+  } catch (e) {
+    if ((e as { status?: number })?.status !== 403) console.error('[hang-luoi] lỗi:', (e as Error)?.message ?? e);
+    return null;
+  }
 }
 
 /**

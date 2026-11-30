@@ -94,6 +94,8 @@ export function henTaiLaiKhiCu(taiLai: () => void, choMs = 60_000, hetMs = Numbe
     cu() { cu = true; if (!hen && !choHien) hen = setTimeout(toiHen, Math.max(0, luc + choMs - Date.now())); },
     doiTrang() { if (cu || Date.now() - luc >= hetMs) chay(); },
     coBan() { cu = false; luc = Date.now(); bo(); },
+    /** TOC-PUT #1a: cũ, nhưng có khối đang gắn tự tải lại đường này (trang Công việc) — chỉ đánh dấu, không hẹn: khối đó tải xong thì `coBan`, rời trang thì `doiTrang`. */
+    cuKhiRoi() { cu = true; },
     ngay: chay,
     /** BADGE-NHE: chuông mở — bản đã ≥ `ms` thì tải danh sách mới (số trên chuông vẫn là bản đang có tới khi bản mới về). */
     moiNeuCu(ms: number) { if (Date.now() - luc >= ms) chay(); },
@@ -144,6 +146,8 @@ export function taiTruocGop(goc: string, phan: Record<string, string>, tuy = fal
 
 /** R3-T4: số hook ĐANG GẮN (không `chiNghe`) theo đường — `gopKhiVoHieu` chỉ gộp các đường có người đang xem. */
 const dangGan = new Map<string, number>();
+/** TOC-PUT: có khối đang gắn (không `chiNghe`) đường `path` — nó tự tải lại khi bị vô hiệu (vd trang Công việc kèm "Của tôi" của badge, `kem`). */
+export const dangGanDuong = (path: string): boolean => dangGan.has(path);
 /** Đánh dấu một hook đang gắn đường `path`; trả hàm gỡ (effect của `useApi`, phép kiểm gọi thẳng). */
 export function ganDuong(path: string): () => void {
   dangGan.set(path, (dangGan.get(path) ?? 0) + 1);
@@ -253,6 +257,8 @@ export function batDauTai<T>(path: string | null, b: {
   setData: (d: T | null) => void; setFetching: (v: boolean) => void; setError: (e: ApiError | null) => void; reload: () => void;
   /** HV-LOC: đổi truy vấn mà chưa có bản vừa xem → giữ dữ liệu cũ tới khi bản mới về (`setCu(true)` trong lúc đó), không về null. */
   giuCu?: boolean; setCu?: (v: boolean) => void;
+  /** TOC-PUT #1b: đường "kèm" — tải `path` bằng MỘT GET kèm bản của đường này (`taiTruocKem`, máy chủ `cuaToi=`). */
+  kem?: string | null;
 }): void {
   const { latest, currentPath, coDuLieu, reload } = b;
   if (!path) {
@@ -278,6 +284,7 @@ export function batDauTai<T>(path: string | null, b: {
   const seq = ++latest.current;
   b.setFetching(true);
   b.setError(null);
+  if (b.kem) taiTruocKem(path, b.kem);   // TOC-PUT #1b: một GET cho cả hai (bản kèm đã mới / đang bay thì chỉ `path`)
   const tai = taiVaNho<T>(path);
   const batDauLuc = batDauGoi.get(path) ?? 0;   // lời gọi mạng thật (có thể của khối khác, bắt đầu trước lần ghi)
   tai
@@ -326,7 +333,8 @@ export type ApiState<T> = {
   /** Chỉ khi CHƯA có dữ liệu (HOTFIX-3): đã có mà tải lại lỗi → giữ dữ liệu, toast nhỏ "Chưa tải lại được · Thử lại". */
   error: ApiError | null;
   reload: () => void;
-  setData: (updater: T | ((prev: T | null) => T)) => void;
+  /** `moi` (TOC-PUT #7): bản thay đã gồm mọi lần ghi tới giờ — vô hiệu gộp của chúng khỏi tải lại. */
+  setData: (updater: T | ((prev: T | null) => T), moi?: boolean) => void;
 };
 
 /**
@@ -353,6 +361,11 @@ export function useApi<T>(path: string | null, deps: unknown[] = [], opts: {
    * danh sách sau mỗi lần lưu); giá trị đổi (đóng panel = null, đổi tab / bộ lọc) → tải lại MỘT lần nếu đã cũ. Vô hiệu toàn bộ (đổi tài khoản) vẫn tải ngay.
    */
   hoanTaiLai?: string | null;
+  /**
+   * TOC-PUT #1b (chủ SP 30/11, giảm compute): đường "Của tôi" (badge) tải KÈM mỗi lần hook này tải (`taiTruocKem`) — trang Công việc của QL tải lại "Tất cả"
+   * sau khi lưu thì badge / chuông / "Của tôi" có luôn bản mới, khỏi GET `/my-work` thứ hai. Đường kèm tính là đang gắn (`dangGanDuong`).
+   */
+  kem?: string | null;
 } = {}): ApiState<T> {
   const [data, setDataState] = useState<T | null>(() => (path ? (daXem.get(path)?.d as T | undefined) ?? null : null));
   const [fetching, setFetching] = useState(!!path);
@@ -384,6 +397,7 @@ export function useApi<T>(path: string | null, deps: unknown[] = [], opts: {
     if (opts.chiNghe || !path) return undefined;
     return ganDuong(path);
   }, [path, opts.chiNghe]);
+  useEffect(() => (opts.kem ? ganDuong(opts.kem) : undefined), [opts.kem]);
   useEffect(() => {
     if (!opts.chiNghe || !path) return undefined;
     return ngheBanMoi(path, (d) => setDataState(d as T));
@@ -395,14 +409,23 @@ export function useApi<T>(path: string | null, deps: unknown[] = [], opts: {
       return;
     }
     choTai.current = false;   // T8: lần tải này bắt đầu sau mọi vô hiệu đang hoãn
-    batDauTai<T>(path, { latest, currentPath, coDuLieu, setData: setDataState, setFetching, setError, reload, giuCu: opts.giuCu, setCu, banTu });
+    batDauTai<T>(path, { latest, currentPath, coDuLieu, setData: setDataState, setFetching, setError, reload, giuCu: opts.giuCu, setCu, banTu, kem: opts.kem });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, tick, ...deps]);
   /* T8: đặt SAU effect tải — đổi đường cùng lượt thì lần tải đó đã xoá `choTai`, không tải thêm. */
   useEffect(() => { if (choTai.current) { choTai.current = false; reload(); } }, [hoan, reload]);
 
-  const setData = useCallback((updater: any) => {
-    setDataState((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+  /* TOC-PUT #7: `moi` = bản thay tại chỗ đã gồm mọi lần ghi tới lúc này (vd hàng lưới máy chủ trả sau khi lưu ô) — vô hiệu GỘP của các lần ghi đó khỏi
+     tải lại đường này (`canTaiLaiKhiVoHieu`, cùng mốc `banTu` của lần tải). Vô hiệu ngay / đổi tài khoản vẫn tải lại. */
+  const setData = useCallback((updater: any, moi?: boolean) => {
+    if (moi) banTu.current = Date.now();
+    setDataState((prev) => {
+      const d = typeof updater === 'function' ? updater(prev) : updater;
+      /* Khối khác cùng đường (`chiNghe`, vd đếm "còn n / m bài" đầu panel) nhận bản thay — sau lượt vẽ này (không setState lồng lúc vẽ). */
+      const p = currentPath.current;
+      if (moi && p) queueMicrotask(() => nhoBanXem(p, d));
+      return d;
+    });
   }, []);
 
   return { data, loading: fetching && data === null, refreshing: fetching, cu: cu && data !== null, error: loiCanHien(data, error), reload, setData };

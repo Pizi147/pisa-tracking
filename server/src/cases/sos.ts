@@ -7,13 +7,17 @@ import {
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, nowIso } from '../util.ts';
-import { type Principal } from '../permissions.ts';
+import { lopDayDu, type Principal } from '../permissions.ts';
+import { thamChieuNhoDuoc } from '../platform/mocHeThong.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { TIN_HIEU_CASE_DA_XOA, caseDongDoXoaSql, raiseSignal, labelOf, tinHieuDaCoCase } from './signals.ts';
 import { failingEntrySkills, type AttemptResult, type EntryBands } from '../fasttrack/scoring.ts';
-import { resultOf, weekStartOf } from '../fasttrack/attempts.ts';
+import { resultOf, scoresOf, weekStartOf } from '../fasttrack/attempts.ts';
 import { laLopKetThuc } from '../fasttrack/hoanTat.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
+
+/** TOC-PUT: kết nối đã có cột `sos_cases.tam` (DB đã migrate). */
+const coCotTam = new WeakSet<object>();
 import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
 import { announceAutoCase, createPresetPlan, hanKqLucChot, isFastTrackMock, paHetMocTruotLai, paQuyCheTheoGv, paSangKetQuaCuoi, resyncUnconfirmedPresets } from './sosAuto.ts';
 import { CO_THE_KHONG_THEO_DOI, PA_QUY_CHE_CHUA_GHI, UNCONFIRMED_PRESET, dongBoTrangThaiCase, sosCaseState } from './sosState.ts';
@@ -141,6 +145,7 @@ export function caseKhacChuongTrinh(c: { goc_programme_code?: string | null }, c
 /** Mã chương trình của lớp (null: lớp không có mã — Fast Track — hoặc không có lớp). */
 export function chuongTrinhCuaLop(classId: number | null | undefined): string | null {
   if (!classId) return null;
+  if (thamChieuNhoDuoc()) return lopDayDu().get(classId)?.programme_code ?? null;   // TOC-PUT: bảng lớp nhớ theo tiến trình
   return ((db().prepare('SELECT programme_code FROM classes WHERE id = ?').get(classId) as any)?.programme_code ?? null) as string | null;
 }
 
@@ -388,9 +393,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
       ? (conn.prepare('SELECT week_end FROM report_periods WHERE id = ?').get(attempt.planned_period_id) as any)?.week_end ?? null
       : null,
   });
-  const rows = conn
-    .prepare('SELECT skill, band FROM assessment_scores WHERE attempt_id = ?')
-    .all(attempt.id) as any[];
+  const rows = scoresOf(attempt.id);   // TOC-PUT: điểm đã nhớ trong request (cùng bảng, cùng dòng)
   const entry: EntryBands = {};
   for (const r of rows) entry[r.skill as EntrySkill] = r.band;
   const failing = failingEntrySkills(result.expectation, entry, result.boQua);   // D7: trừ môn đã bỏ (`boMonDaBo` trong danh sách bỏ của lượt)
@@ -735,11 +738,11 @@ export function taoCaseTuDong(p: Principal, x: {
 export function keHoachCaseTam(attempt: { id: number; student_id: number; cycle_id?: number | null }, failing: readonly string[]): { tao: string[]; xoa: number[] } {
   const conn = db();
   /* SOS-TAM-PA (Q1, chủ SP 11/11): ô dưới kỳ vọng CÓ ĐIỂM là đủ (không cần nhận xét) — GV ghi mô tả thẳng ở Case tạm. */
-  const coDiem = new Set((conn.prepare(`SELECT skill FROM assessment_scores WHERE attempt_id = ? AND (band IS NOT NULL OR raw_score IS NOT NULL)`)
-    .all(attempt.id) as any[]).map((r) => r.skill as string));
+  const coDiem = new Set(scoresOf(attempt.id).filter((r) => r.band != null || r.raw_score != null).map((r) => r.skill as string));   // TOC-PUT: điểm đã nhớ trong request
   const muon = failing.filter((s) => coDiem.has(s) && !!categoryOf(s));
   /* DB CHƯA migrate (chưa có cột `tam`) → chưa có Case tạm nào để xoá. */
-  const coCot = nho('co_cot_tam', () => !!conn.prepare(`SELECT 1 FROM pragma_table_info('sos_cases') WHERE name = 'tam'`).get());
+  const coCot = coCotTam.has(conn) || nho('co_cot_tam', () => !!conn.prepare(`SELECT 1 FROM pragma_table_info('sos_cases') WHERE name = 'tam'`).get());
+  if (coCot) coCotTam.add(conn);   // TOC-PUT: cột đã có thì có mãi — khỏi hỏi lược đồ mỗi lần lưu điểm
   const xoa = !coCot ? [] : (conn.prepare(`SELECT id, topic FROM sos_cases WHERE attempt_id = ? AND tam = 1 AND status != 'done'`).all(attempt.id) as any[])
     .filter((c) => !muon.includes(c.topic)).map((c) => c.id as number);
   const mo = new Set((conn.prepare(`SELECT id, category FROM sos_cases WHERE student_id = ? AND COALESCE(cycle_id, 0) = ? AND status != 'done'`)
@@ -826,7 +829,7 @@ function luotCaseTam(attemptId: number): { attempt: any; result: AttemptResult; 
     if (!luotSinhViec({ lich_su: 1, tuanKetThuc, created_at: ngayTaoLuot(attempt.created_at) })) return null;
   }
   const entry: EntryBands = {};
-  for (const r of conn.prepare('SELECT skill, band FROM assessment_scores WHERE attempt_id = ?').all(attempt.id) as any[]) entry[r.skill as EntrySkill] = r.band;
+  for (const r of scoresOf(attempt.id)) entry[r.skill as EntrySkill] = r.band;   // TOC-PUT: điểm đã nhớ trong request
   const failing = failingEntrySkills(result.expectation, entry, result.boQua) as string[];
   return { attempt, result, failing, entry, detectedAt: attempt.lich_su ? demoToday() : weekStartOf(attempt) ?? demoToday() };
 }

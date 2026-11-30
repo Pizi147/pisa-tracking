@@ -8,7 +8,7 @@ import { laLopKetThuc } from './hoanTat.ts';
 import { can, isCoreTeacherOf, qlDiem, scoreEditPath, teachesClass, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit, notify } from '../platform/audit.ts';
-import { nho } from '../platform/nguCanhRequest.ts';
+import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import {
@@ -91,7 +91,8 @@ function canDecide(p: Principal, attempt: any): boolean {
  * sổ của tiến trình này không biết tiến trình kia vừa ghi. `nho` chỉ nhớ trong GET và tự xoá khi request ghi bất cứ gì.
  */
 function indexOfPending(): Map<string, MoveRequest> {
-  return nho('de-nghi-doi', () => {
+  /* TOC-PUT: request ghi (lưu điểm) nhớ tới câu ghi chạm hai bảng nguồn — trước hỏi lại ở MỖI ô của hàng lưới / sổ nghĩa vụ. */
+  return nhoTheoBang(['skill_move_requests', 'report_periods'], 'de-nghi-doi', () => {
     const rows = db()
       .prepare(`SELECT r.*, pr.code AS to_code FROM skill_move_requests r LEFT JOIN report_periods pr ON pr.id = r.to_period_id WHERE r.status = 'pending' ORDER BY r.id`)
       .all() as MoveRequest[];

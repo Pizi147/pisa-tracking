@@ -170,7 +170,12 @@ export function HoTroHocVienTab() {
   /* T8 (rà 24/11, chủ SP duyệt): panel việc đang mở → lưu xong không tải lại danh sách (chuỗi "Lưu · việc tiếp" nhanh hơn; số chip / tab lệch tạm);
      tải lại MỘT lần khi đóng panel, đổi tab, đổi bộ lọc. Dòng vừa làm ẩn ngay (`anCho`, dưới). */
   const hoanTaiLai = viec ? ['nhom', 'loc', 'khung', 'loai', 'nguoi', 'cn', 'lop'].map((k) => params.get(k) ?? '').join('|') : null;
-  const { data, loading, error, reload, cu } = useApi<Work>(url, [url], { giuCu: true, hoanTaiLai });
+  /* TOC-PUT #1b (chủ SP 30/11, giảm compute): QL đọc "Tất cả" — mỗi lần tải KÈM "Của tôi" (cùng đường badge / ô "Của tôi") trong MỘT GET: lưu xong đóng panel
+     chỉ một GET cho danh sách + badge; đổi Của tôi ↔ Tất cả không gọi thêm. */
+  const qsToi = new URLSearchParams(qs);
+  qsToi.delete('nguoi');
+  const kem = laQuanLy && qs.get('nguoi') === 'tat-ca' ? `/my-work${qsToi.toString() ? `?${qsToi}` : ''}` : null;
+  const { data, loading, error, reload, cu } = useApi<Work>(url, [url], { giuCu: true, hoanTaiLai, kem });
 
   const { homNay } = useNgayNghiepVu();
   /*

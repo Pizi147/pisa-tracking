@@ -143,6 +143,61 @@ export async function runPrCacheTests(t: YThucTestKit) {
       } finally { (globalThis as any).document = goc; h.huy(); }
     });
 
+    await checkAsync('TOC-PUT #1a · henTaiLaiKhiCu.cuKhiRoi: cũ mà không hẹn (trang đang gắn tự tải) — bản mới về thì hết cũ; rời trang khi còn cũ → tải', async () => {
+      const ngu = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      let n = 0;
+      const h = ua.henTaiLaiKhiCu(() => { n += 1; }, 40);
+      try {
+        h.cuKhiRoi();
+        await ngu(70);
+        assert(n === 0, `cuKhiRoi vẫn hẹn tải lại: ${n}`);
+        h.coBan(); h.doiTrang();
+        assert(n === 0, 'bản của trang đã về mà rời trang vẫn tải');
+        h.cuKhiRoi(); h.doiTrang();
+        assert(n === 1, `rời trang khi còn cũ phải tải: ${n}`);
+      } finally { h.huy(); }
+    });
+
+    await checkAsync('TOC-PUT #1b · useApi `kem`: tải "Tất cả" bằng MỘT GET kèm `cuaToi=` — phần Tất cả bỏ `cuaToi`, đường kèm (badge) có bản mới, khỏi GET riêng', async () => {
+      batDau();
+      const goc1 = '/my-work?branchId=3&nguoi=tat-ca', phu = '/my-work?branchId=3';
+      const log: unknown[] = [];
+      const nhan: unknown[] = [];
+      const go = ua.ngheBanMoi(phu, (d) => nhan.push(d));
+      try {
+        ua.batDauTai(goc1, {
+          latest: { current: 0 }, currentPath: { current: null }, coDuLieu: { current: false }, banTu: { current: 0 },
+          setData: (d: unknown) => log.push(d), setFetching: () => {}, setError: () => {}, reload: () => {}, kem: phu,
+        });
+        assert(cho.length === 1 && cho[0].url === `/api${goc1}&cuaToi=3`, `lời gọi: ${JSON.stringify(cho.map((c) => c.url))}`);
+        tra(`${goc1}&cuaToi=3`, { dong: [1], cuaToi: { summary: { canLamNgay: 2 } } });
+        await xong(); await xong();
+        assert(JSON.stringify(log.at(-1)) === JSON.stringify({ dong: [1] }), `phần Tất cả: ${JSON.stringify(log)}`);
+        assert(JSON.stringify(nhan) === JSON.stringify([{ summary: { canLamNgay: 2 } }]), `badge nhận: ${JSON.stringify(nhan)}`);
+        ua.taiTruoc(phu);
+        assert(soGoi(phu) === 0, 'đường kèm vẫn GET riêng');
+      } finally { go(); }
+    });
+
+    await checkAsync('TOC-PUT #7 · lưu ô: vô hiệu gộp TRƯỚC khi thay hàng; `setData(…, true)` đặt mốc `banTu` → lưới đã thay khỏi tải lại; nơi giữ lưới truyền `thayDuLieu`', async () => {
+      const fs = await import('node:fs');
+      const path = await import('node:path');
+      const { fileURLToPath } = await import('node:url');
+      const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+      const doc = (f: string) => fs.readFileSync(path.join(repo, f), 'utf8').replace(/\r\n/g, '\n');
+      const se = doc('web/src/modules/fasttrack/ScoreEntry.tsx');
+      assert(se.indexOf('invalidateGop(...ds)') < se.indexOf('hangLuoi?.thay(r.hang)'), 'ScoreEntry: thay hàng phải SAU vô hiệu gộp');
+      const lt = doc('web/src/modules/cham/LuoiThuong.tsx');
+      assert(lt.indexOf('invalidateGop(...ds)') < lt.indexOf('hangLuoi?.thay(r.hang)'), 'LuoiThuong: thay hàng phải SAU vô hiệu gộp');
+      assert(/if \(moi\) banTu\.current = Date\.now\(\);/.test(doc('web/src/lib/useApi.ts')), 'useApi.setData(moi) phải đặt banTu');
+      for (const f of ['web/src/modules/congViec/PanelViec.tsx', 'web/src/modules/test/lichTest/LuoiNhung.tsx', 'web/src/modules/cham/DiemTheoLop.tsx']) {
+        assert(/thayDuLieu=\{/.test(doc(f)) && /if \(!daThay\)/.test(doc(f)), `${f}: thiếu thayDuLieu / onReload(daThay)`);
+      }
+      const luc = Date.now();
+      assert(!ua.canTaiLaiKhiVoHieu('/classes/7/diem-theo-luot/mt:2', '/classes', luc, Date.now()), 'lưới đã thay (banTu ≥ lúc ghi) vẫn tải lại');
+      assert(ua.canTaiLaiKhiVoHieu('/classes/7/diem-theo-luot/mt:2', '/classes', undefined, Date.now()), 'vô hiệu ngay (vắng / khôi phục) phải tải lại');
+    });
+
     await checkAsync('AUDIT-1611 BADGE-NHE · henTaiLaiKhiCu hetMs: đổi trang khi bản ≥ hạn → tải; quay lại tab sau ≥ hạn ẩn → tải; chuông mở (moiNeuCu) khi bản ≥ ms → tải', async () => {
       const ngu = (ms: number) => new Promise((r) => setTimeout(r, ms));
       const goc = (globalThis as any).document;
