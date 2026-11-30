@@ -937,6 +937,36 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     assert(/const duTruoc = phanDu\(phan, moi\.daLuu\);[\s\S]{0,700}if \(r\.du !== duTruoc\) invalidateGop\('\/my-work'\)/.test(goc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'lưu đổi đủ → vô hiệu gộp /my-work');
   });
 
+  check('BC-27 · chủ SP 30/11: thang 5 nấc Xuất sắc · Tốt · Khá · Trung bình · Yếu — lưu / đọc / Đặt nhanh / Excel với "Trung bình"; bản ghi 4 nấc cũ đọc như cũ', () => thu(() => {
+    assert(d.MUC_BC.join() === 'xuat_sac,tot,kha,trung_binh,yeu', d.MUC_BC.join());
+    assert(d.MUC_BC.map((m: string) => d.MUC_BC_VI[m]).join() === 'Xuất sắc,Tốt,Khá,Trung bình,Yếu', 'nhãn VI');
+    assert(d.MUC_BC.map((m: string) => d.MUC_BC_EN[m]).join() === 'Outstanding,Good,Sound,Fair,Basic', 'nhãn EN');
+    assert(d.chuMucExcel('trung_binh') === 'Trung bình (Fair)', d.chuMucExcel('trung_binh'));
+    const r0 = dq.doiDotBaoCaoPh(P.mbManager, { viec: 'them', classIds: [lop], ten: 'Đợt 5 nấc', mo: TODAY, han: d.addDaysIso(TODAY, 6) });
+    const ma = r0.ma[0].ma;
+    xoaNho();
+    const [e0, e1] = bc.trangBaoCaoPh(P.lrTeacher, lop, ma).em;
+    /* bản ghi cũ (4 nấc) ghi thẳng vào DB như trước PR → đọc ra y nguyên */
+    const cu = { c1: 'yeu', c2: 'kha', c3: 'tot', c4: 'xuat_sac' };
+    bc.luuBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', studentId: e0.id, muc: cu, chu: 'Cũ' });
+    bc.luuBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', studentId: e1.id, muc: { c1: 'trung_binh' }, chu: 'Mới' });
+    xoaNho();
+    const r = bc.datNhanhBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', muc: 'trung_binh', o: { [e1.id]: ['c2'] } });
+    assert(r.soO === 1, JSON.stringify(r));
+    xoaNho();
+    const ph = bc.phanBaoCaoPh(P.lrTeacher, lop, ma, 'listening');
+    assert(JSON.stringify(ph.em.find((e: any) => e.id === e0.id).banGhi.muc) === JSON.stringify(cu), 'bản ghi 4 nấc giữ nguyên');
+    const m1 = ph.em.find((e: any) => e.id === e1.id).banGhi.muc;
+    assert(m1.c1 === 'trung_binh' && m1.c2 === 'trung_binh', JSON.stringify(m1));
+    const xl = xbc.xuatLopBaoCaoPh(P.mbManager, lop, ma, e1.id).sheets[0].aoa;
+    assert(xl.some((h: any[]) => h.includes('Trung bình (Fair)')), 'Excel in "Trung bình (Fair)"');
+    const pdf = xbc.xuatLopBaoCaoPh(P.mbManager, lop, ma, e1.id, 'pdf');
+    assert(pdf.ds[0].phan.find((p: any) => p.khoa === 'listening').nhom[0].ds[0].muc === 'trung_binh', 'PDF nhận nấc mới');
+    /* web không giả định 4 nấc (phím số, mũi tên) */
+    const goc = (f: string) => fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..', f), 'utf8');
+    assert(!/so <= 4|Math\.min\(3,/.test(goc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'HangThang còn số 4 nấc cứng');
+  }));
+
   check('BC-KP · KET / PET (KET-PET-BC): đợt THÁNG (lớp liên tục) từ khai giảng, chấm đúng/tổng; điểm tự điền = Checkpoint có tuần thi trong tháng; Excel nhóm theo lớp', () => thu(() => {
     const c = conn.prepare(`SELECT * FROM classes WHERE code = 'MB PET 01'`).get() as any;
     /* Mốc bật 01/12/2026 (PTA rà #2350): lớp khai giảng trước đó không có đợt tháng cũ — demo (14/09) chỉ thấy "Đợt đầu" tháng 12. */
