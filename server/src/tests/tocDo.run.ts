@@ -40,7 +40,7 @@ const { myWork, caseMoTapChaKhiKiem } = await import('../worklist/mywork.ts');  
 const { danhSachHocVienLop, thieuThongTinHocVien } = await import('../classes/hocVienLop.ts');   // GIAM-DOC-0611
 const { mtLichSuChuaNhap } = await import('../cham/canCham.ts');
 const { bangChiNhanh } = await import('../worklist/bangChiNhanh.ts');   // TQ-SOS-CN: `{sos23}`   // GIAM-DOC-0611f
-const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_KHAN, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL } = await import('./tocDoDuong.ts');
+const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_KHAN, TRAN_CHA_CON, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL } = await import('./tocDoDuong.ts');
 const nguCanhTd = await import('../platform/nguCanhRequest.ts');   // TD-GHI
 const { demoToday: demoToday15d } = await import('../demoConfig.ts');
 
@@ -2624,6 +2624,34 @@ await checkAsync(`KHAN · bật Khẩn cấp ≤ ${TRAN_KHAN.bat.cau} câu · t�
     gvSvc.donViec('van_hanh', [v.id]);
     conn.prepare('DELETE FROM notifications WHERE dedup_key LIKE ?').run(`gv:van_hanh:${v.id}:%`);
     conn.prepare('DELETE FROM tasks WHERE id = ?').run(v.id);
+  }
+});
+
+/* CHA-CON (chủ SP 30/11): TVV phụ trách việc Vận hành chia việc cháu (tầng ba) dưới việc con của mình · mở việc cháu (quyền theo cây, hạng mục theo việc gốc)
+   · hoàn thành việc gốc còn con mở (không hỏi, không đụng con). Xoá ngay sau đo. */
+await checkAsync(`CHA-CON · TVV phụ trách: POST /mgmt-tasks (parentTaskId) ≤ ${TRAN_CHA_CON.tao.cau} câu · GET việc cháu ≤ ${TRAN_CHA_CON.mo.cau} câu · ≤ ${TRAN_CHA_CON.mo.dong} dòng · hoàn thành cha ≤ ${TRAN_CHA_CON.xong.cau} câu`, async () => {
+  const mg = await import('../worklist/mgmttasks.ts');
+  const gvSvc = await import('../worklist/giaoViec.ts');
+  const cnTvv = (conn.prepare(`SELECT ur.branch_id AS b FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.key = 'consultant' AND ur.status = 'active'`).get(USER.TVV) as any).b as number;
+  const qt = loadPrincipal(USER.QT);
+  const goc = mg.createMgmtTask(qt, { title: 'Đo CHA-CON gốc', branchId: cnTvv, assigneeUserId: USER.TVV, theoDoiIds: [USER.QT], due: demoToday15d(), hangMuc: 'bao-ph' } as any);
+  const con = mg.createMgmtTask(qt, { title: 'Đo CHA-CON con', parentTaskId: goc.id, assigneeUserId: USER.TVV, due: demoToday15d() } as any);
+  const ids = [con.id, goc.id];
+  try {
+    const tao = await doGhi('TVV', '/mgmt-tasks', { title: 'Đo CHA-CON cháu', parentTaskId: con.id, assigneeUserId: USER.TVV, due: demoToday15d(), idempotencyKey: 'do-cha-con-chau' });
+    const chau = (tao.json as any)?.id as number;
+    if (chau) ids.unshift(chau);
+    assert(tao.status === 200 && chau, `tạo: ${tao.status} ${JSON.stringify(tao.json).slice(0, 200)}`);
+    const d = await doSql('TVV', 'GET', `/mgmt-tasks/${chau}`);
+    const xong = await doGhi('TVV', `/mgmt-tasks/${goc.id}/update`, { progress: 'done' });
+    console.log(`      (đo: tạo ${tao.n} câu · mở cháu ${d.status} ${d.n} câu ${d.dong} dòng · hoàn thành cha ${xong.status} ${xong.n} câu)`);
+    assert(d.status === 200 && (d.json as any)?.hangMuc === 'bao-ph' && xong.status === 200, `mở ${d.status} · xong ${xong.status}`);
+    assert(tao.n <= TRAN_CHA_CON.tao.cau, `tạo: ${tao.n} câu > ${TRAN_CHA_CON.tao.cau}`);
+    assert(d.n <= TRAN_CHA_CON.mo.cau && d.dong <= TRAN_CHA_CON.mo.dong, `mở: ${d.n} câu ${d.dong} dòng > ${TRAN_CHA_CON.mo.cau} · ${TRAN_CHA_CON.mo.dong}`);
+    assert(xong.n <= TRAN_CHA_CON.xong.cau, `hoàn thành cha: ${xong.n} câu > ${TRAN_CHA_CON.xong.cau}`);
+  } finally {
+    gvSvc.donViec('van_hanh', ids);
+    for (const id of ids) conn.prepare('DELETE FROM tasks WHERE id = ?').run(id);
   }
 });
 

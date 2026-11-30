@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { api } from '../../lib/api.ts';
+import { api, invalidateGop } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { taiXlsx, type SheetXuat } from '../test/keHoach/taiXlsx.ts';
 import { quenBanXem, useApi } from '../../lib/useApi.ts';
@@ -25,7 +25,7 @@ import { DuoiOChu, KhoiDaGhi, useChen } from '../../ui/KhoiDaGhi.tsx';
 import { useSession } from '../../lib/session.tsx';
 import {
   MUC_BC, DIEM_CHU_TOI_DA, boPhanBc, chuBc, docDiemSua, kqDiemBc, nhanMucBc, nhanOChu, ngay, phanDu, quyCheBaoCaoPh, quyCheXuatBaoCaoPh, tieuChiPhan, tieuChiTrong, tuanLich,
-  chuCuaPhan, type BanGhiBc, type ChuDaGhi, type DiemGocBc, type DuLieuChuDaGhi, type MucBc, type PhanBc,
+  chuCuaPhan, phanCuaViecBc, type BanGhiBc, type ChuDaGhi, type DiemGocBc, type DuLieuChuDaGhi, type MucBc, type PhanBc,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -250,7 +250,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   const nhanBo = (b: { ten: string | null; luc: string }) => [t('Không báo cáo'), b.ten, b.luc ? ngay(b.luc.slice(0, 10), homNay) : null].filter(Boolean).join(' · ');
   const nutDot = 'btn btn-sm min-h-[44px] font-semibold sm:min-h-0';
   /* Phần người xem đặt nhanh được = phần viết được (GV đúng phần · QL viết hộ — như quyền máy chủ) có tiêu chí. */
-  const phanDat = data.dot && em.length ? data.phan.filter((p) => (p.cuaToi || data.vietHo) && canPhan(p.khoa).length && tieuChiPhan(bo.find((x) => x.khoa === p.khoa)!).length) : [];
+  const phanDat = data.dot && em.length ? data.phan.filter((p) => (p.cuaToi || data.vietHo) && canPhan(p.khoa).length && bo.some((x) => x.khoa === p.khoa && tieuChiPhan(x).length > 0)) : [];
   const congCu = (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-3">
       <ChonDangNut aria-label={t('Đợt báo cáo')} value={data.dot ?? data.daBo?.ma ?? data.sapMo?.ma ?? ''} onChange={(ev) => onDot(ev.target.value || null)}>
@@ -297,7 +297,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
       dot={hop === 'bo' && dotHien ? { ma: dotHien.ma, nhan: dotHien.nhan } : undefined}
       sua={hop === 'sua' ? data.sapMo ?? (dotHien?.them ? { ...dotHien, id: Number(dotHien.ma.slice(5)) } : undefined) : undefined}
       onClose={() => setHop(null)} onDone={sauDoi} />
-  ) || (datNhanh && data.dot && (
+  ) || (datNhanh && data.dot && phanDat.length > 0 && (
     <HopDatNhanh neo={nutDatNhanh} lopId={lopId} lopMa={data.lop.ma} dot={data.dot} bo={bo}
       phan={phanDat.map((p) => ({ khoa: p.khoa, ngan: p.ngan, ten: p.khoa === 'chung' ? t('Nhận xét chung') : p.ten, vietHo: !p.cuaToi, conThieu: canPhan(p.khoa).some((e) => e.o[p.khoa] !== 'du') }))}
       onDoi={(ds) => setDoi((x) => ({ ...x, ...ds }))} onDong={() => setDatNhanh(false)} />
@@ -483,11 +483,14 @@ function HopDatNhanh({ neo, lopId, lopMa, dot, bo, phan, onDoi, onDong }: {
   onDoi: (ds: Record<string, OBc>) => void; onDong: () => void;
 }) {
   const toast = useToast();
-  const [khoa, setKhoa] = useState((phan.find((p) => !p.vietHo && p.conThieu) ?? phan.find((p) => p.conThieu) ?? phan[0]).khoa);
+  /* bcph 30/11: phần mặc định tính lại theo danh sách hiện tại — phần đã chọn rời danh sách (dữ liệu đổi khi hộp đang mở) thì về mặc định, không `!` sập trang. */
+  const macDinh = (phan.find((p) => !p.vietHo && p.conThieu) ?? phan.find((p) => p.conThieu) ?? phan[0]).khoa;
+  const [chon, setKhoa] = useState(macDinh);
+  const khoa = phan.some((p) => p.khoa === chon) ? chon : macDinh;
   const [muc, setMuc] = useState<MucBc>('tot');
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
-  const ph = bo.find((x) => x.khoa === khoa)!;
+  const ph = bo.find((x) => x.khoa === khoa)!;   // `phan` lấy từ `bo` (phanDat) — luôn có
   const duong = `/classes/${lopId}/bao-cao-ph`;
   const { data: dl, loading, error, reload } = useApi<DuLieuPhan>(`${duong}/phan?dot=${encodeURIComponent(dot)}&phan=${khoa}`, [lopId, dot, khoa]);
   /* harden: vừa đổi phần mà bản phần cũ còn trên tay → coi như đang tải (không đếm / gửi ô của phần cũ). */
@@ -657,8 +660,9 @@ const json = (f: Form) => JSON.stringify(f);
  * Rà #2353 P1-2 (N83): việc "Viết Báo cáo PH" làm TẠI CHỖ ở Công việc — GV đã rời lớp (không còn quyền xem trang lớp) vẫn viết phần mình; dùng lại `PanelVietBc`
  * của tab. Mở phần của người xem còn thiếu đầu tiên, em thiếu đầu tiên; "Phần tiếp" như ở tab. Đóng: có lưu → `onXong` (Công việc tải lại), không thì `onDong`.
  */
-export function PanelVietBcViec({ lopId, dot, onDong, onXong }: { lopId: number; dot: string; onDong: () => void; onXong: () => void }) {
+export function PanelVietBcViec({ lopId, dot, nguoi, onDong, onXong }: { lopId: number; dot: string; /** Chủ việc (`bc-ph:{người}:…`) — bcph 30/11. */ nguoi: number | null; onDong: () => void; onXong: () => void }) {
   const { data, error, reload } = useApi<TrangBc>(duongTrang(lopId, dot), [lopId, dot]);
+  const toiId = useSession().session?.user?.id ?? null;
   const [doi, setDoi] = useState<Record<string, OBc>>({});
   const [mo, setMo] = useState<{ phan: string; em: number } | null>(null);
   const bo = useMemo(() => boPhanBc(data?.lop.ct ?? null) ?? [], [data?.lop.ct]);
@@ -671,8 +675,9 @@ export function PanelVietBcViec({ lopId, dot, onDong, onXong }: { lopId: number;
   }
   const o = (e: EmBc, k: string): OBc => doi[`${e.id}:${k}`] ?? e.o[k] ?? null;
   const thieu = (k: string) => data.em.filter((e) => !e.bo && can(e, k) && o(e, k) !== 'du').map((e) => e.id);
-  /* Việc của GV khác (QL / QT "Tất cả", viết hộ): mọi phần còn thiếu. */
-  const cuaToi = data.phan.some((p) => p.cuaToi) ? data.phan.filter((p) => p.cuaToi) : data.vietHo ? data.phan : [];
+  /* bcph 30/11: việc của GV khác (QL / QT "Tất cả") → đúng phần người đó, kể cả khi người xem cũng có phần ở lớp; không khớp phần nào mà viết hộ được → mọi phần. */
+  const cuaViec = phanCuaViecBc(data.phan, nguoi, toiId);
+  const cuaToi = cuaViec.length ? cuaViec : data.vietHo ? data.phan : [];
   const dau = mo ?? (() => { const p = cuaToi.find((x) => thieu(x.khoa).length) ?? cuaToi[0]; return p ? { phan: p.khoa, em: thieu(p.khoa)[0] ?? data.em[0]?.id ?? 0 } : null; })();
   const ph = dau && bo.find((x) => x.khoa === dau.phan);
   const dong = () => (Object.keys(doi).length ? onXong() : onDong());
@@ -713,10 +718,13 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, onDoi, phanTiep, onPhanTi
       moi.o = hang.o(String(e.id), json(dau), async (v) => {
         const f: Form = JSON.parse(v ?? json(rong()));
         try {
+          const duTruoc = phanDu(phan, moi.daLuu);
           const r = await api.put<{ du: boolean; suaLuc: string }>(`/classes/${lopId}/bao-cao-ph`, { dot, phan: phan.khoa, studentId: e.id, ...f });
           moi.daLuu = f; moi.luc = r.suaLuc;
           /* RA-LOI-0611: quên bản vừa xem của tab + panel — mở lại panel trong 10 s không dựng form từ bản cũ (lưu tiếp sẽ xoá chữ vừa lưu). Không tải lại. */
           quenBanXem(`/classes/${lopId}/bao-cao-ph`);
+          /* PTA 30/11: em vừa đủ / hết đủ → số việc "Viết Báo cáo PH" đổi — badge / Công việc đánh dấu cũ (gộp, 0 request lúc lưu; tải lại khi đổi trang / ≥ 60 s). */
+          if (r.du !== duTruoc) invalidateGop('/my-work');
           onDoi(e.id, r.du ? 'du' : 'nhap');
           return null;
         } catch (err: any) { return err?.message ?? ''; }

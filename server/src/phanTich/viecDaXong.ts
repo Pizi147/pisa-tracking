@@ -119,7 +119,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
       { key: `buoc_tiep:${r.id}`, group: 'buoc_tiep', tieuDe: 'Chọn bước tiếp', href: duongHoSoHocVien(r.hv, { buocTiep: r.id }) });
   }
 
-  /* 5. Bàn giao — GVCN (lệnh) · GVBM (lệnh × môn) · đổi GV; lớp nguồn, người giữ theo phân công lúc hạn (như `viecBanGiao`).
+  /* 5. Bàn giao — GVCN (lệnh) · GVBM (lệnh × môn) · đổi GV; lớp nguồn, người giữ theo phân công lúc hạn (GVBM: lúc TẠO lệnh — N83, như `viecBanGiao`).
    *    Câu Writing chung cũ (`mon = 'writing'`, trước tách W1 / W2) do GV tự ghi → tính cho người ghi, không cho GV W phân công sau cùng (chủ SP 07/11). */
   for (const r of conn.prepare(
     /* LPB-1 (rà PTA #2280 P1-2): khung Bàn giao (lớp nguồn · lớp × môn · đổi GV) — người được giao thắng người theo phân công, hạn đặt tay thắng hạn luật. */
@@ -130,7 +130,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
       WHERE l.branch_id ${CN_IN} AND k.xac_nhan_luc IS NOT NULL AND COALESCE(kg.han_chon, k.han_gvcn) BETWEEN ? AND ?
      UNION ALL
      SELECT 'gvbm', b.id, COALESCE(km.han_chon, k.han_gvbm), b.ghi_luc,
-            COALESCE(km.phu_trach_id, CASE WHEN b.mon = 'writing' AND b.dien_thay = 0 THEN b.nguoi_ghi ELSE ${gvLop('k.lop_nguon_id', 'k.han_gvbm', 'b.mon')} END), l.id, l.code, l.is_fast_track, b.mon, l.branch_id
+            COALESCE(km.phu_trach_id, CASE WHEN b.mon = 'writing' AND b.dien_thay = 0 THEN b.nguoi_ghi ELSE ${gvLop('k.lop_nguon_id', 'k.ngay_ra_lenh', 'b.mon')} END), l.id, l.code, l.is_fast_track, b.mon, l.branch_id
        FROM ban_giao_mon b JOIN lenh_chuyen_lop k ON k.id = b.lenh_id JOIN classes l ON l.id = k.lop_nguon_id
        LEFT JOIN viec_ban_giao_mon km ON km.lop_id = k.lop_nguon_id AND km.mon = b.mon AND km.trang_thai != 'bo'
          AND b.ghi_luc >= km.tao_luc AND (km.xong_luc IS NULL OR b.ghi_luc <= km.xong_luc)

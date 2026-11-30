@@ -15,7 +15,7 @@ type ViecCon = NonNullable<KhoiGv['viecCon']>[number];
 const XONG = (x: ViecCon) => x.tienDo === 'done' || x.tienDo === 'stopped';
 
 /**
- * VIỆC CON (TUYEN-1, N72 ⑥ — mockup v27 `.vcon`, như việc Vận hành N59): một tầng, tên · người · hạn, tick = xong; không chặn việc cha, không vào số việc của việc cha.
+ * VIỆC CON (TUYEN-1, N72 ⑥ — mockup v27 `.vcon`, như việc Vận hành N59): tên · người · hạn (người phụ trách việc con chia tiếp ở panel việc — CHA-CON), tick = xong; không chặn việc cha, không vào số việc của việc cha.
  * Dữ liệu đi cùng khối giao việc (`GET /giao-viec/:loai/:id` → `viecCon`) — không request riêng. Tạo = `POST /mgmt-tasks` (`chaLoai`, `chaId`, BAOPH-0);
  * PTA chốt (theo mockup): NGƯỜI ĐANG GIỮ việc cha (người phụ trách của khối) tạo / tick / sửa hạn việc con như Head · Quản trị · CX CHI NHÁNH việc (cờ `quanViecCon` của máy chủ — LOI-4); người được giao
  * việc con tick được việc của mình; người theo dõi chỉ xem. Máy chủ kiểm lại (`giuViecCha`, mgmttasks.ts). Hạn = ô bấm (sửa tại chỗ, `PATCH /mgmt-tasks/:id`).

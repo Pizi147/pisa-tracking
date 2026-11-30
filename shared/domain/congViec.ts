@@ -135,6 +135,8 @@ export type DongVanHanh = {
 };
 
 const daKhep = (r: { progress: TaskProgress }): boolean => (TASK_PROGRESS_CLOSED as readonly string[]).includes(r.progress);
+/** CHA-CON (PTA 30/11): cha Hoàn thành còn con mở — vẫn ở lọc "Đang mở" tới khi hết con mở; không quá hạn, không "Cần quyết định" (cha đã khép). */
+const choCon = (r: DongVanHanh): boolean => r.progress === 'done' && r.subOpen > 0;
 
 /** Q8: bốn định nghĩa — "Chờ người khác" và "Cần quyết định" CỐ Ý không chồng nhau. */
 function isQuaHan(r: DongVanHanh, homNay: string): boolean {
@@ -148,11 +150,16 @@ function isCanQuyetDinh(r: DongVanHanh, homNay: string): boolean {
   const chaHetConMo = r.subTotal > 0 && r.subOpen === 0 && !daKhep(r);
   return tamNgungDaToiHan || chaHetConMo;
 }
+/** `completedAt` của cha có con = lúc xong của việc khép SAU CÙNG (cha hoặc con cuối — `listMgmtTasks`): vào "Vừa hoàn thành" khi con cuối xong. */
 function isVuaXong(r: DongVanHanh, homNay: string): boolean {
-  if (r.progress !== 'done' || !r.completedAt) return false;
+  if (r.progress !== 'done' || !r.completedAt || choCon(r)) return false;
   const d = daysBetweenIso(r.completedAt.slice(0, 10), homNay);
   return d >= 0 && d <= 6;
 }
+
+/** CHA-CON (chủ SP 30/11): cha hoàn thành trước con — "Hoàn thành · còn n việc con" (bảng · panel · Đang theo dõi dùng chung). `nhan` = nhãn tiến độ sẵn có. */
+export const nhanTienDoVh = (progress: string, nhan: string, conMo: number): string =>
+  progress === 'done' && conMo > 0 ? t('Hoàn thành · còn {n} việc con', { n: conMo }) : nhan;
 
 export const HANG_SO = ['qua-han', 'cho-nguoi-khac', 'can-quyet-dinh', 'vua-xong'] as const;
 export type HangSo = (typeof HANG_SO)[number];
@@ -180,7 +187,7 @@ export type TrangThaiLoc = (typeof TRANG_THAI_LOC)[number];
 
 function khopTrangThai(r: DongVanHanh, tt: TrangThaiLoc): boolean {
   if (tt === 'tat-ca') return true;
-  if (tt === 'mo') return !daKhep(r);
+  if (tt === 'mo') return !daKhep(r) || choCon(r);
   return r.progress === tt;
 }
 

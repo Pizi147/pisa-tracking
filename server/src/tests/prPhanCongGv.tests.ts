@@ -103,10 +103,15 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const { setConfig } = await import('../demoConfig.ts');
+  const datNgay = (n: string) => { setConfig('demo_date', n); xoaNho(); };
   const maLoi = (fn: () => unknown): any => { try { fn(); return null; } catch (e: any) { return e; } };
   const MB = one(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
   const NOW = new Date().toISOString();
   const T2 = week.mondayOf(TODAY) as string;
+  /* N79: ngày demo là thứ Hai — "lưu ngay" thứ Hai / thứ Ba để Case GV cũ tới hết thứ Ba. Phép kiểm đường CHUYỂN NGAY chạy ở thứ Tư (giữa tuần). */
+  const T4 = addDays(T2, 2);
+  const giuaTuan = <T>(fn: () => T) => () => thu(() => { datNgay(T4); try { return fn(); } finally { datNgay(TODAY); } });
   const tuan = (thuHai: string) => week.ensurePeriod(thuHai).id as number;
   let seq = 0;
   const nguoi = (roles: any[] = [{ role: 'teacher', branches: ['MB'] }]) => accounts.createAccount(P.admin, {
@@ -243,7 +248,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
   const emX = emMoi(X);
   xoaNho();
 
-  check('A3 · đổi L ngay: Case L mở của A → B (có lịch sử); Case R của A giữ A; PA L A thực hiện → B', () => thu(() => {
+  check('A3 · đổi L ngay: Case L mở của A → B (có lịch sử); Case R của A giữ A; PA L A thực hiện → B', giuaTuan(() => {
     const cL = caseMoi(emX, 'listening', gA), cR = caseMoi(emX, 'reading', gA), pa = paMoi(cL, gA);
     pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
     assert(chu(cL) === gB && chu(cR) === gA, `L ${chu(cL)} R ${chu(cR)}`);
@@ -253,7 +258,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     assert(p.u === gB && p.n === null, JSON.stringify(p));
     assert(one(`SELECT 1 FROM sos_case_history WHERE case_id = ? AND field = 'pa_performer'`, cL), 'lịch sử PA');
   }));
-  check('A3 · đổi GVCN, A còn dạy L: Case R (A giữ vì là GVCN) → B; Case L giữ A; Case không kỹ năng → B', () => thu(() => {
+  check('A3 · đổi GVCN, A còn dạy L: Case R (A giữ vì là GVCN) → B; Case L giữ A; Case không kỹ năng → B', giuaTuan(() => {
     const cL = caseMoi(emX, 'listening', gA), cR = caseMoi(emX, 'reading', gA), c0 = caseMoi(emX, null, gA);
     const moi = doiO(X, 'gvcn', gB).concat([{ userId: gB, skill: 'speaking', isCore: false }]).filter((x: any) => !(x.skill === 'speaking' && x.userId === gA));
     pc.luuPhanCong(QL, { lop: [{ classId: X, slots: moi }] });
@@ -268,7 +273,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
     assert(JSON.stringify(one(`SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`, id)) === truoc, 'ô điểm không đổi');
   }));
-  check('A3 · B nhận MỘT thông báo phan_cong_moi (có số Case · PA); lưu lại cùng ô không báo lần hai', () => thu(() => {
+  check('A3 · B nhận MỘT thông báo phan_cong_moi (có số Case · PA); lưu lại cùng ô không báo lần hai', giuaTuan(() => {
     caseMoi(emX, 'listening', gA);
     const r = pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
     pc.luuPhanCong(QL, { lop: [{ classId: X, slots: slotsCua(X) }] });
@@ -291,17 +296,85 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
   /* ---------------------------------------------------------------- A4 · tới hạn · Đổi mốc · Huỷ lịch đổi · Hoàn tác */
   const demTa = (l: number) => one(`SELECT COUNT(*) n FROM teacher_assignments WHERE class_id = ?`, l).n as number;
   const henL = (u: number) => pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', u) }], hieuLuc: { loai: 'tuan', tuanId: T14 } });
-  check('A4 · tới hạn: lịch L A→B (giả tới hạn hôm nay) → apDoiDenHan áp: da_ap, effective_from = hiệu lực, Case L chuyển; chạy lần hai không làm gì', () => thu(() => {
-    const cL = caseMoi(emX, 'listening', gA);
+  const sd: any = await import('../worklist/scoreDebt.ts');
+  const cases: any = await import('../cases/cases.ts');
+  const { myWork } = await import('../worklist/mywork.ts');
+  const nguoiPa = (id: number) => one(`SELECT performer_user_id AS u FROM case_interventions WHERE id = ?`, id).u;
+  const tbSauHan = (u: number) => all(`SELECT title FROM notifications WHERE user_id = ? AND kind = 'phan_cong_moi' AND dedup_key LIKE '%:sau-han'`, u);
+  check('A4 · tới hạn (N79): lịch L A→B hiệu lực thứ Hai → apDoiDenHan áp (da_ap, effective_from = hiệu lực) nhưng Case / PA L GIỮ A tới thứ Ba; bài tuần trước mốc vẫn của A; thứ Tư chuyenCaseSauHan → B (lịch sử "chuyển giao sau hạn", B một thông báo); chạy lại không làm gì', () => thu(() => {
+    const cL = caseMoi(emX, 'listening', gA), pa = paMoi(cL, gA);
     const r = henL(gB);
-    conn.prepare(`UPDATE doi_phan_cong SET hieu_luc = ? WHERE id = ?`).run(TODAY, r.lo);
-    const k1 = pc.apDoiDenHan(TODAY);
+    conn.prepare(`UPDATE doi_phan_cong SET hieu_luc = ? WHERE id = ?`).run(T2, r.lo);
+    const k1 = pc.apDoiDenHan(T2);
     const dong = one(`SELECT * FROM doi_phan_cong WHERE id = ?`, r.lo);
     const moi = one(`SELECT effective_from FROM teacher_assignments WHERE class_id = ? AND user_id = ? AND skill = 'listening' AND status = 'active'`, X, gB);
-    assert(k1.daAp === 1 && dong.trang_thai === 'da_ap' && dong.xem_den === addDays(TODAY, 30) && moi?.effective_from === TODAY && chu(cL) === gB, JSON.stringify({ k1, dong, moi }));
+    assert(k1.daAp === 1 && dong.trang_thai === 'da_ap' && dong.xem_den === addDays(T2, 30) && moi?.effective_from === T2, JSON.stringify({ k1, dong, moi }));
+    assert(chu(cL) === gA && nguoiPa(pa) === gA, `N79: Case / PA phải giữ A tới thứ Ba: ${chu(cL)} ${nguoiPa(pa)}`);
     const n = demTa(X);
-    const k2 = pc.apDoiDenHan(TODAY);
+    const k2 = pc.apDoiDenHan(T2);
     assert(k2.daAp === 0 && demTa(X) === n, JSON.stringify(k2));
+    /* N79 ý 1: bài thi tuần TRƯỚC mốc thuộc GV cũ, từ tuần mốc thuộc GV mới (người phân công lúc thi — `nguoiGiuO`). */
+    const giu = sd.nguoiGiuO([X], T2);
+    assert(giu(X, 'listening', addDays(T2, -7))?.userId === gA && giu(X, 'listening', T2)?.userId === gB,
+      `bài tuần trước ${giu(X, 'listening', addDays(T2, -7))?.userId} · tuần mốc ${giu(X, 'listening', T2)?.userId}`);
+    assert(pc.chuyenCaseSauHan(addDays(T2, 1)) === 0 && chu(cL) === gA, 'thứ Ba: chưa chuyển');
+    const so = pc.chuyenCaseSauHan(T4);
+    assert(so === 2 && chu(cL) === gB && nguoiPa(pa) === gB, `thứ Tư: ${so} · ${chu(cL)} · ${nguoiPa(pa)}`);
+    const ls = JSON.stringify(all(`SELECT * FROM sos_case_history WHERE case_id = ? AND field = 'pa_performer'`, cL));
+    assert(ls.includes('chuyển giao sau hạn'), `lịch sử PA: ${ls}`);
+    assert(pc.chuyenCaseSauHan(T4) === 0 && pc.chuyenCaseSauHan(addDays(T2, 3)) === 0, 'chạy lại không chuyển gì');
+    const tb = tbSauHan(gB);
+    assert(tb.length === 1 && /MB PCGV-X · L · 1 Case · 1 PA/.test(tb[0].title), JSON.stringify(tb));
+  }));
+  check('N79 · đổi R "Ngay hôm nay" THỨ HAI (C → B, C rời lớp): Case / PA R của C giữ C; C có việc Ghi kết quả PA hạn thứ Ba và ghi được; thứ Tư: Case / PA chưa ghi → B, C hết việc + 403; hộp Lưu nói trước', () => thu(() => {
+    try {
+      datNgay(T2);
+      const T3 = addDays(T2, 1);
+      const cR = caseMoi(emX, 'reading', gC), paR = paMoi(cR, gC), cR2 = caseMoi(emX, 'reading', gC), paR2 = paMoi(cR2, gC);
+      conn.prepare(`UPDATE case_interventions SET started_date = ?, action_due = ? WHERE id IN (?, ?)`).run(addDays(T2, -7), addDays(T2, 14), paR, paR2);   // PA đang chạy có hạn ghi
+      assert(d.hanGhiCuoiDoiGv(T2) === T3 && d.hanGhiCuoiDoiGv(T3) === T3 && d.hanGhiCuoiDoiGv(T4) === null, 'luật thuần: thứ Hai / Ba → thứ Ba; thứ Tư → chuyển ngay');
+      const xt = pc.xemTruocLuu(QL, { lop: [{ classId: X, slots: doiO(X, 'reading', gB) }] });
+      assert(xt.lop[0].cap[0].soCase === 2 && xt.lop[0].cap[0].soPa === 2, `xem trước vẫn đếm Case / PA sẽ chuyển: ${JSON.stringify(xt.lop[0].cap[0])}`);
+      pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'reading', gB) }] });
+      xoaNho();
+      assert(ai(X, 'reading')[0] === gB && chu(cR) === gC && chu(cR2) === gC && nguoiPa(paR) === gC, 'N79: lưu thứ Hai — Case / PA giữ C');
+      const viecC = (id: number) => { xoaNho(); return (myWork(loadPrincipal(gC), {}).items as any[]).find((x) => x.key === `action:${id}`); };
+      /* Rà PTA #2367 (2): Head "Tất cả" — lớp CHỈ đổi GV (không em nào chuyển lớp) vẫn thấy việc ghi kết quả cuối của GV cũ, hạn thứ Ba. */
+      xoaNho();
+      const head = (myWork(QL, { nguoi: 'tat-ca' }).items as any[]).find((x) => x.key === `action:${paR}`);
+      assert(head?.group === 'ghi_ket_qua_pa' && head.due === T3, `Head Tất cả: ${JSON.stringify(head && { g: head.group, due: head.due, owner: head.ownerId })}`);
+      for (const ngay of [T2, T3]) {
+        datNgay(ngay);
+        const it = viecC(paR);
+        assert(it?.group === 'ghi_ket_qua_pa' && it.due === T3, `${ngay}: C phải có việc Ghi kết quả PA hạn ${T3}: ${JSON.stringify(it && { g: it.group, due: it.due })}`);
+        assert(cases.hanGvCuGhiPa(loadPrincipal(gC), one('SELECT * FROM case_interventions WHERE id = ?', paR)) === T3, `${ngay}: quyền ghi tới thứ Ba`);
+      }
+      const kq = { outcome: 'unchanged', decision: 'keep', observedOn: T3, note: 'Em đọc khá hơn, GV mới theo tiếp.' };
+      cases.updateResult(loadPrincipal(gC), paR, kq);
+      assert(one('SELECT status FROM case_interventions WHERE id = ?', paR).status === 'completed', 'C ghi kết quả cuối → PA khép');
+      datNgay(T4);
+      const so = pc.chuyenCaseSauHan(T4);
+      assert(chu(cR2) === gB && nguoiPa(paR2) === gB, `thứ Tư: Case / PA chưa ghi phải sang B (${so}): ${chu(cR2)} ${nguoiPa(paR2)}`);
+      assert(!viecC(paR2), 'thứ Tư: C hết việc');
+      assert(maLoi(() => cases.updateResult(loadPrincipal(gC), paR2, { ...kq, observedOn: T4 }))?.status === 403, 'thứ Tư: C ghi phải 403');
+      assert(tbSauHan(gB).length === 1, 'B một thông báo chuyển giao sau hạn');
+    } finally { datNgay(TODAY); }
+  }));
+  check('N79 (rà PTA #2367 · 1) · D dạy W1 + W2, đổi W2 thứ Hai: CHỈ PA W2 của D có hạn ghi kết quả cuối thứ Ba; PA W1 (D vẫn dạy) không vào luật, thứ Tư không chuyển', () => thu(() => {
+    try {
+      datNgay(T2);
+      const T3 = addDays(T2, 1);
+      const c1 = caseMoi(emX, 'writing1', gD), p1 = paMoi(c1, gD), c2 = caseMoi(emX, 'writing2', gD), p2 = paMoi(c2, gD);
+      conn.prepare(`UPDATE case_interventions SET started_date = ?, action_due = ? WHERE id IN (?, ?)`).run(addDays(T2, -7), addDays(T2, 14), p1, p2);
+      pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'writing2', gB) }] });
+      xoaNho();
+      const han = (id: number) => cases.hanGvCuCuaPa(one('SELECT * FROM case_interventions WHERE id = ?', id));
+      assert(han(p2) === T3 && han(p1) === null, `hạn GV cũ: W2 ${han(p2)} · W1 ${han(p1)}`);
+      const ds = (myWork(loadPrincipal(gD), {}).items as any[]).filter((x) => x.key === `action:${p1}` || x.key === `action:${p2}`);
+      assert(!ds.some((x) => x.key === `action:${p1}` && x.due === T3), `PA W1 không mang hạn thứ Ba: ${JSON.stringify(ds.map((x) => [x.key, x.due]))}`);
+      pc.chuyenCaseSauHan(T4);
+      assert(chu(c2) === gB && nguoiPa(p2) === gB && chu(c1) === gD && nguoiPa(p1) === gD, `thứ Tư: W2 → B, W1 giữ D: ${chu(c2)} ${nguoiPa(p2)} · ${chu(c1)} ${nguoiPa(p1)}`);
+    } finally { datNgay(TODAY); }
   }));
   check('A4 · RF4: lịch L GVCN→B hợp lệ lúc lưu; đổi NGAY S GVCN→C; tới hạn → không áp, giữ cho + lỗi "GVCN phải dạy", thu_ngay; người tạo đúng 1 thông báo; quét lại không ghi', () => thu(() => {
     const r = henL(gB);
@@ -318,7 +391,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     pc.apDoiDenHan(TODAY);
     assert(tb() === 1 && dongDoi() === d0, 'quét lại trong ngày không ghi');
   }));
-  check('A4 · Hoàn tác lưu ngay: phân công, chủ Case, người thực hiện PA, thông báo về như trước; ghi_dao có dao_luc', () => thu(() => {
+  check('A4 · Hoàn tác lưu ngay: phân công, chủ Case, người thực hiện PA, thông báo về như trước; ghi_dao có dao_luc', giuaTuan(() => {
     const cL = caseMoi(emX, 'listening', gA), pa = paMoi(cL, gA);
     const truoc = JSON.stringify(all(`SELECT * FROM teacher_assignments WHERE class_id = ? ORDER BY id`, X));
     const r = pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
@@ -329,7 +402,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     assert(!one(`SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'phan_cong_moi'`, gB) && !one(`SELECT 1 FROM doi_phan_cong WHERE id = ?`, r.lo), 'thông báo + dòng đổi gỡ');
     assert(one(`SELECT dao_luc FROM ghi_dao WHERE loai = 'phan_cong.luu' AND doi_tuong_id = ?`, r.lo)?.dao_luc, 'dao_luc');
   }));
-  check('A4 · RF3: lưu ngay → đổi chủ Case vừa chuyển → Hoàn tác 409, phân công KHÔNG đổi', () => thu(() => {
+  check('A4 · RF3: lưu ngay → đổi chủ Case vừa chuyển → Hoàn tác 409, phân công KHÔNG đổi', giuaTuan(() => {
     const cL = caseMoi(emX, 'listening', gA);
     const r = pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
     own.doiChuCase(QL, cL, { ownerId: gA, ownerCu: gB });
@@ -447,7 +520,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     }
     assert(m.size === sql.length, `${m.size} ≠ ${sql.length}`);
   }));
-  check('A6 · xemTruocLuu đổi L có 1 Case L của A → soCase 1, người viết GV cũ, soEm; lưu thật chuyển đúng Case đó', () => thu(() => {
+  check('A6 · xemTruocLuu đổi L có 1 Case L của A → soCase 1, người viết GV cũ, soEm; lưu thật chuyển đúng Case đó', giuaTuan(() => {
     const cL = caseMoi(emX, 'listening', gA);
     const xt = pc.xemTruocLuu(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
     const cap = xt.lop[0].cap;
@@ -612,7 +685,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     const tb = one(`SELECT title FROM notifications WHERE user_id = ? AND kind = 'phan_cong_moi' AND dedup_key = ?`, gF, `phan_cong_moi:${r.lo}`);
     assert(tb && /MB PCGV-Z · R/.test(tb.title), JSON.stringify(tb));
   }));
-  check('PTA-nhỏ · PA của GVBM cũ trên Case không kỹ năng: GV cũ rời lớp → sang GVCN; còn dạy lớp → giữ', () => thu(() => {
+  check('PTA-nhỏ · PA của GVBM cũ trên Case không kỹ năng: GV cũ rời lớp → sang GVCN; còn dạy lớp → giữ', giuaTuan(() => {
     const c0 = caseMoi(emX, null, gA), pa = paMoi(c0, gC);
     pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'reading', gB) }] });
     assert(one(`SELECT performer_user_id u FROM case_interventions WHERE id = ?`, pa).u === gA, 'sang GVCN');
