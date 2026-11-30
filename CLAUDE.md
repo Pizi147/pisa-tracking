@@ -89,7 +89,8 @@ Tệp này tự nạp vào mọi session của repo (planning, code, worktree), 
 - Không cài thêm plugin/skill (toàn máy hoặc vào repo) khi chưa hỏi chủ sản phẩm: mục tiêu là giảm token, và mỗi plugin
   luôn bật đều tốn token ở mọi phiên.
 
-## Tốc độ + compute (chủ SP 23/11 — THAY luật dòng đọc Turso 30/10 · 06/11)
+## Tốc độ + compute (chủ SP 23/11 — THAY luật dòng đọc Turso 30/10 · 06/11; 30/11: giảm mạnh compute)
+- **Chủ SP 30/11:** mọi thay đổi xét tác động tốc độ + compute NGAY khi lập kế hoạch (kế hoạch PR / prompt có dòng "Tốc độ + compute"); đường gọi nhiều hoặc chạy lâu (badge `/my-work`, Công việc, chuông, Tổng quan, Đang theo dõi, hàm đêm `chot-vang` / `doi-chieu-so`) → ghi số đo trước / sau (số request, số câu, thời gian máy chủ) trong PR. Ưu tiên theo TỔNG compute thực tế (số lần gọi × thời gian): dùng lại danh sách đã tải, chỉ nạp chi tiết khi mở, cập nhật ô vừa lưu, gộp lượt đọc trùng, không gọi API cho từng tooltip / HV. Đường cơ sở: `docs/superpowers/specs/2026-11-30-overhaul-cong-viec/do-compute.md`.
 - Chủ SP 23/11: "không cần sợ dòng đọc turso nhiều nữa, thấy hợp lí thì làm, để ý đến compute và tốc độ web thôi là ok". Dòng đọc Turso KHÔNG còn là lý do chặn / bớt tính năng; không cần cảnh báo chủ SP về dòng / ngày.
 - Vẫn LUÔN tối ưu **tốc độ trang + compute Netlify** (mọi PR): ít request, ít câu (mỗi câu là một vòng mạng tới Turso), không câu lặp / N+1, không quét cả bảng khi không cần, không tính lại cái đã có; sau khi lưu chỉ tải lại phần vừa đổi.
 - Đường API mới / đổi: vẫn có trần câu + dòng ở `server/src/tests/tocDoDuong.ts` (chặn hồi quy tốc độ); đo trước → sau trong mô tả PR. Đường vượt ~30 câu hoặc thời gian phản hồi tăng rõ → tìm cách gọn hơn trước khi làm.
