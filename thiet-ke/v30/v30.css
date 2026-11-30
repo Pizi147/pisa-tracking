@@ -546,9 +546,9 @@ details.gap[open] > summary .chev { transform:rotate(-90deg); }
 }
 .dt .o-nhom { margin:0 0 10px; }
 /* --- KHẨN CẤP ở danh sách: nhãn đặc ngay ô hạn (không biểu tượng) --- */
-.v .hn.khan-o { display:inline-flex; align-items:center; gap:6px; justify-self:end; height:22px; padding:0 8px; border-radius:5px; background:var(--bad); color:#fff; font-weight:600; white-space:nowrap; }
+.v .hn.khan-o { display:inline-flex; align-items:center; gap:6px; justify-self:end; height:22px; padding:0 8px; border-radius:5px; white-space:nowrap; }
 .v .hn.khan-o b { font:700 var(--c12) var(--phong); letter-spacing:.02em; }
-.sang .v .hn.khan-o { color:#fff; }
+
 .nhan-khan { display:inline-flex; align-items:center; height:18px; padding:0 6px; border-radius:4px; background:var(--bad); color:#fff; font:700 11px/1 var(--phong); vertical-align:1px; }
 /* --- LỚP và HV là hai trường khác dáng: lớp = mã (chữ số, mờ hơn, cột riêng) · HV = tên đậm --- */
 .lg5 .v .lop { font:600 var(--c13) var(--phong-so); font-variant-numeric:tabular-nums; color:var(--text-dim); letter-spacing:.01em; white-space:nowrap; }
@@ -611,8 +611,7 @@ details.gap[open] > summary .chev { transform:rotate(-90deg); }
 @container (max-width:519px) { .o-nhom .tabs { grid-template-columns:repeat(var(--n2), minmax(0,1fr)); } }
 .dt .o-nhom .tabs { margin:0; padding:0; }
 /* nhãn Khẩn: nền đỏ đặc, chữ tối trên nền tối / trắng trên nền sáng */
-.v .hn.khan-o, .nhan-khan { color:var(--bg); }
-.sang .v .hn.khan-o, .sang .nhan-khan { color:#fff; }
+
 .man.k1280.mo-pn .nut-chon .chu { display:inline; }
 .man.k1280.mo-pn .nut-chon .khan { margin-right:4px; }
 .lg5 .v .ai .chip { margin-left:2px; }
@@ -621,7 +620,6 @@ details.gap[open] > summary .chev { transform:rotate(-90deg); }
 #noi.hop-cham .o.lon { display:block; } #noi.hop-cham textarea { box-sizing:border-box; width:100%; min-height:64px; }
 #noi.hop-cham .nut-chinh { width:auto; height:32px; padding:0 16px; border-radius:6px; background:var(--accent); color:var(--accent-ink); font-weight:600; justify-content:center; }
 /* chủ SP 01/12: nhãn Khẩn nhỏ, cùng họ với nhãn SOS; ngày hạn giữ dáng chữ */
-.v .hn.khan-o { display:inline-flex; align-items:center; gap:7px; height:auto; padding:0; border-radius:0; background:none; color:var(--bad); font-weight:600; }
+.v .hn.khan-o { display:inline-flex; align-items:center; gap:7px; height:auto; padding:0; border-radius:0; background:none; font-weight:600; }
 .v .hn.khan-o b, .nhan-khan { display:inline-flex; align-items:center; height:18px; padding:0 6px; border:1px solid var(--bad-vien); border-radius:4px; background:var(--bad-nen); color:var(--bad); font:700 11px/1 var(--phong); letter-spacing:0; }
-.sang .v .hn.khan-o, .sang .nhan-khan, .sang .v .hn.khan-o b { color:var(--bad); }
-.lg5 .v:has(.hn.khan-o) { box-shadow:inset 3px 0 0 var(--bad); }
+.sang .nhan-khan, .sang .v .hn.khan-o b { color:var(--bad); }

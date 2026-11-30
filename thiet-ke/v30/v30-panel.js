@@ -94,13 +94,13 @@ const PN = {
     const da = hv.slice(thieu).map((h, i) => `<div class="h da"><span>${h}</span>${kn.map((k, j) => (i === 0 ? `<span class="od vang ${RO ? 'xem' : ''}">Vắng</span>` : i === 2 && j === 0 && S.tt === 'cuoi' ? `<span class="od huy">–</span>` : o(['5.0', '6.5', '4.0', '6.0', '5.5'][(i + j) % 5], k + ' · ' + h))).join('')}${i === 0 ? '<span class="kq cho">dời W1 DEC</span>' : i === 2 && S.tt === 'cuoi' ? `<span class="kq huy">Đã huỷ${ii('Quá hạn chấm 30 ngày: điểm coi như huỷ. Nhập điểm vào ô là nhận điểm lại.')}</span>` : i % 2 ? '<span class="kq dat">✓ Đạt</span>' : '<span class="kq chua">✗ SOS 2</span>'}</div>`).join('');
     const con = thieu * kn.length - (thieu > 2 && kn.length > 1 ? 1 : 0);
     return { tieu: `Nhập điểm · ${v.lop}`, than: `<div class="lc" style="--n:${kn.length + 1}" data-luoi>${dau}${hang}<div class="tach" role="button" tabindex="0" data-a="gap-da" aria-expanded="true">${chev('')}Đã có điểm · ${hv.length - thieu} HV</div>${da}</div>`,
-      luu: `<span class="luu da" data-luu>✓ Đã lưu 15:40 · còn <b class="so">${con}</b> / ${v.sl} bài</span>`, nut: 'Hoàn thành', i: 'Hạn nhập điểm: hết thứ Tư tuần sau tuần thi. HV vắng: gõ "-".' };
+      luu: `<span class="luu da" data-luu>✓ Đã lưu 15:40 · còn <b class="so">${con}</b> / ${v.sl} bài</span>`, nut: 'Việc tiếp ›', i: 'Hạn nhập điểm: hết thứ Tư tuần sau tuần thi. HV vắng: gõ "-".' };
   },
   speaking(v) {
     const hv = mang(v);
     const hang = hv.map((h, i) => `<div class="h"><span>${h}</span>${i === hv.length - 1 ? `<span class="od da"><input value="6.0" aria-label="S · ${h}" data-diem data-kn="S"></span>` : `<span class="od"><input inputmode="decimal" aria-label="S · ${h}" data-diem data-kn="S"${ro()}></span>`}</div>`).join('');
     return { tieu: `Chấm Speaking · ${v.lop}`, than: `${tr('GV chấm', oChon(ten(toi())), { i: 'Mặc định là bạn. Người chấm khác GV phụ trách Speaking và có nhận xét: GV phụ trách nhận việc Xác nhận Case.' })}<div class="lc lc-s" style="--n:1" data-luoi><div class="h dau"><span>HV</span><span>S</span></div>${hang}</div>`,
-      luu: `<span class="luu da" data-luu>✓ Đã lưu · còn <b class="so">${hv.length - 1}</b> HV</span>`, nut: 'Hoàn thành', i: 'Mọi GV Speaking chấm được. Bài không của riêng ai. Bấm ô điểm để chấm đủ tiêu chí.' };
+      luu: `<span class="luu da" data-luu>✓ Đã lưu · còn <b class="so">${hv.length - 1}</b> HV</span>`, nut: 'Việc tiếp ›', i: 'Mọi GV Speaking chấm được. Bài không của riêng ai. Bấm ô điểm để chấm đủ tiêu chí.' };
   },
   /* ---------- Case & PA ---------- */
   case(v) {

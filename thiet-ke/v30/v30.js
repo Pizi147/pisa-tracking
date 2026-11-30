@@ -36,7 +36,7 @@ function suaDuoc(v) {
 const aiLamDuoc = (v) => `Chỉ xem · ${tenGiu(v)} hoặc Head làm`;
 
 /* ---------- tập việc đang nhìn ---------- */
-const xepHang = (v) => (v.khan ? 0 : v.chaXong ? 4 : { qua: 1, gan: v.han === HOM_NAY ? 2 : 3, '': 4, khong: 5 }[mucHan(v.han)]);
+const xepHang = (v) => (v.chaXong || v.xong ? 3 : v.khan ? 0 : mucHan(v.han) === 'qua' ? 1 : 2); /* chủ SP 01/12: Khẩn lên đầu → quá hạn → theo lớp */
 function trongPhamVi(v) {
   const t = toi();
   if (v.cn) return false; /* bài Speaking chi nhánh khác: chỉ hiện ở mục CN khác, không đếm */
@@ -48,7 +48,7 @@ const khopLoc = (v) => !S.loc || !!v.khan;
 function tapViec(boNhom) {
   if (S.tt === 'rong') return [];
   return VIEC.filter((v) => trongPhamVi(v) && (!v.xong || XONG.has(v.id)) && khopLoc(v) && (boNhom || S.loc || v.n === nhomDang()))
-    .sort((a, b) => xepHang(a) - xepHang(b) || (a.han || '9').localeCompare(b.han || '9'));
+    .sort((a, b) => xepHang(a) - xepHang(b) || (a.lop || '').localeCompare(b.lop || '') || (a.han || '9').localeCompare(b.han || '9'));
 }
 const vuaXong = () => (S.tt === 'rong' ? [] : VIEC.filter((v) => v.xong && !XONG.has(v.id) && trongPhamVi(v) && khopLoc(v) && (S.loc || v.n === nhomDang())));
 const conTrongDs = (id) => S.xem === 'viec' && VIEC.some((v) => v.id === id && (v.cn || (trongPhamVi(v) && khopLoc(v) && (S.loc || v.n === nhomDang()))));
@@ -150,13 +150,13 @@ function dongViec(v, ds, coPt, laCon) {
   const ct = [tayTu && v.lop ? v.lop : '', goc, tc && tc.tong ? `<span class="nw">${tc.xong}/${tc.tong} việc con</span>` : ''].filter(Boolean).join(' · ');
   const pt = coPt ? `<span class="pt">${tenGiu(v)}</span>` : '';
   const khan = v.khan && !daXong; /* Khẩn cấp = NHÃN đặc ngay ô hạn (không biểu tượng) */
-  return `<div class="v ${coPt ? 'co-pt' : ''} ${tayTu ? 'kl' : ''} ${S.viec === v.id ? 'chon' : ''} ${daXong ? 'xong' : ''}" role="button" tabindex="0" data-v="${v.id}" ${v.dt ? `data-dt="${v.dt}"` : ''}><span class="lop">${tayTu ? '' : v.lop}</span><span class="ai">${ai}</span><span class="ct">${ct}</span>${pt}<span class="hn ${khan ? 'khan-o' : hanLop(v)}">${khan ? '<b>Khẩn</b>' : ''}${quaHan(v) ? '<span class="sr">quá hạn </span>' : ''}${fmt(v.han)}${v.dt ? chev('di') : ''}</span></div>`
+  return `<div class="v ${coPt ? 'co-pt' : ''} ${tayTu ? 'kl' : ''} ${S.viec === v.id ? 'chon' : ''} ${daXong ? 'xong' : ''}" role="button" tabindex="0" data-v="${v.id}" ${v.dt ? `data-dt="${v.dt}"` : ''}><span class="lop">${tayTu ? '' : v.lop}</span><span class="ai">${ai}</span><span class="ct">${ct}</span>${pt}<span class="hn ${khan ? 'khan-o' : ''} ${hanLop(v)}">${khan ? '<b>Khẩn</b>' : ''}${quaHan(v) ? '<span class="sr">quá hạn </span>' : ''}${fmt(v.han)}${v.dt ? chev('di') : ''}</span></div>`
     + (ds.some((c) => c.cha === v.id && laLong(c, ds)) ? `<div class="con con-viec" style="display:grid;grid-template-columns:subgrid">${ds.filter((c) => c.cha === v.id && laLong(c, ds)).map((c) => dongViec(c, ds, coPt, true)).join('')}</div>` : '');
 }
 /* Speaking chi nhánh khác: gập sẵn dưới mục Speaking; chọn chi nhánh ngay trên thanh */
 function cnKhac(coPt) {
   const vs = VIEC.filter((v) => v.cn === S.cn); let moCn = false; try { moCn = localStorage.getItem('v30-cnk') === '1'; } catch (e) {}
-  return `<section class="ds ds-cn ${moCn ? '' : 'gap'}" aria-label="Speaking chi nhánh khác"><div class="ds-dau phu-dau"><button type="button" class="gap-nut" data-a="gap-cn" aria-expanded="${moCn}" aria-label="Gập / mở chi nhánh khác">${chev('')}</button><h3>CN khác</h3><button type="button" class="o-chon" data-a="chon-cn" aria-haspopup="menu" aria-expanded="false" aria-label="Chi nhánh: ${S.cn}">${S.cn}</button><span class="don"><b>${vs.length}</b> việc</span>${ii('Bài Speaking của chi nhánh khác, bạn chấm được. Bài quá hạn hơn 30 ngày đã huỷ chấm, không vào đây.')}</div>${vs.map((v) => dongViec(v, vs, coPt)).join('')}</section>`;
+  return `<section class="ds ds-cn ${moCn ? '' : 'gap'}" aria-label="Speaking chi nhánh khác"><div class="ds-dau phu-dau"><button type="button" class="gap-nut" data-a="gap-cn" aria-expanded="${moCn}" aria-label="Gập / mở chi nhánh khác">${chev('')}</button><h3>Speaking CN khác</h3><button type="button" class="o-chon" data-a="chon-cn" aria-haspopup="menu" aria-expanded="false" aria-label="Chi nhánh: ${S.cn}">${S.cn}</button><span class="don"><b>${vs.length}</b> việc</span>${ii('Bài Speaking của chi nhánh khác, bạn chấm được. Bài quá hạn hơn 30 ngày đã huỷ chấm, không vào đây.')}</div>${vs.map((v) => dongViec(v, vs, coPt)).join('')}</section>`;
 }
 function veDanhSach() {
   const ds = tapViec(); const xg = vuaXong();
@@ -199,6 +199,8 @@ const veChoDuyet = () => `<section class="ds cd" aria-label="Chờ bạn duyệt
 const veHoSo = () => `<div class="hs-dau"><h1>Nguyễn Minh An</h1><div class="phu"><span>MB FT 101</span><span>Target 6.5</span><span>TVV Phan Mai</span></div><span class="chip sos3">SOS 3</span></div><div class="tabs hs-tabs" role="tablist">${['Tổng quan', 'Điểm', 'Case', 'Ý thức & Phối hợp'].map((t, i) => `<button type="button" class="tab" role="tab" aria-selected="${i === 3}">${t}</button>`).join('')}</div><div class="cvx" data-cuon="cvx"><div class="trai" data-cuon="hs" style="display:grid;gap:16px;align-content:start"><section class="ds" aria-label="Phối hợp SOS"><div class="ds-dau"><h3>Phối hợp SOS</h3><span class="don">MT2 · W4 NOV · <b>1/4</b> việc con</span></div><div class="hs-dong" role="button" tabindex="0" data-mo-viec="sos1" style="display:grid"><span class="t">SOS · Nguyễn Minh An</span><span class="cc"><i class="x"></i><i class="d"></i><i class="d"></i><i class="x"></i><i class="d"></i></span><span class="d">3 bước đang làm · Trần Ngọc Hà</span><span class="hn gan">02/12/2026</span></div><div class="hs-khay">${khoiTuyen('sos1')}</div></section><section class="ds" aria-label="Ý thức"><div class="ds-dau"><h3>Ý thức</h3><span class="don">chưa có vi phạm</span></div></section></div></div>`;
 
 /* ---------- KHUNG PANEL CHUNG (mọi loại việc) ---------- */
+/* Hoàn thành bật / tắt: việc liên phòng ban, việc giao tay, việc chỉ cần ghi kết quả rồi báo xong. Việc có luồng riêng (chấm, Case, PA, Báo cáo PH, bàn giao, lộ trình…) tự lưu / giữ nút của luồng. */
+const VIEC_HT = /^(tay|sos-cha|sos-con|bao-ph|bao-ph-lo|xep-lich|ket-qua-hop|tinh-hinh|nhan-tin|da-thuc-hien)$/;
 const theoCua = (v) => v._theo || (v.tuyen ? TUYEN[v.tuyen].theo.filter((k) => k !== v.giu) : v.giao ? [v.giao] : []);
 const nhanTheo = (ds) => (ds.length ? `<b>${ds.slice(0, 2).map(tenNgan).join(', ')}</b>${ds.length > 2 ? ` +${ds.length - 2}` : ''}` : 'Thêm người') + chev('xo');
 function khungPanel() {
@@ -212,9 +214,10 @@ function khungPanel() {
   const duongCha = cha.length ? `<nav class="duong-cha" aria-label="Việc chính">${cha.map((c) => `<button type="button" data-mo="${c.id}">${tenViec(c)}</button>${chev('')}`).join('')}</nav>` : '';
   const daXong = XONG.has(v.id) || !!v.xong || !!v.chaXong;
   /* MỘT nút Hoàn thành cho mọi việc, cùng chỗ (đầu khối việc); bấm lại = mở lại. Chân panel chỉ còn nút của từng bước (HV tiếp, Xuất…). */
-  const buocNut = r.nut && /HV tiếp ›|Thử lại|^Xuất|· \d+ HV$/.test(r.nut);
-  const nut = buocNut && !RO && !r.hoi ? `<button type="button" class="nut nut-chinh" data-a="buoc">${r.nut}</button>` : '';
-  const ht = RO ? (daXong ? `<span class="nut-ht tinh" aria-label="Đã hoàn thành">${ic('check')}Đã hoàn thành</span>` : '') : r.nut || daXong ? `<button type="button" class="nut-ht" aria-pressed="${daXong}" data-a="ht">${ic('check')}${daXong ? 'Đã hoàn thành' : 'Hoàn thành'}</button>` : '';
+  const coHt = VIEC_HT.test(v.pn); const vuaXong1 = XONG.has(v.id);
+  const nhan = coHt ? (/HV tiếp ›/.test(r.nut || '') ? r.nut : '') : vuaXong1 ? 'Việc tiếp ›' : r.nut;
+  const nut = nhan && !RO && !r.hoi ? `<button type="button" class="nut nut-chinh ${S.tt === 'dang-luu' ? 'dang-luu' : ''}" data-a="${coHt ? 'buoc' : vuaXong1 || (/tiếp ›$/.test(nhan) && !/^Lưu|^Xác nhận/.test(nhan)) ? 'viec-tiep' : 'chinh'}" ${S.tt === 'dang-luu' ? 'disabled' : ''}>${nhan}</button>` : '';
+  const ht = !coHt ? '' : RO ? (daXong ? `<span class="nut-ht tinh" aria-label="Đã hoàn thành">${ic('check')}Đã hoàn thành</span>` : '') : `<button type="button" class="nut-ht" aria-pressed="${daXong}" data-a="ht">${ic('check')}${daXong ? 'Đã hoàn thành' : 'Hoàn thành'}</button>`;
   const khan = KHAN_DUOC.test(v.ma) ? (!RO && (v.giao === t || S.ql) ? `<button type="button" class="nut-khan" aria-pressed="${!!v.khan}" data-a="khan">${khanIc()}Khẩn cấp</button>` : v.khan ? `<span class="nut-khan tinh">${khanIc()}Khẩn cấp</span>` : '') : '';
   const theo = theoCua(v);
   const kgv = `<div class="kgv">${ht ? `<span class="cum cum-ht">${ht}</span>` : ''}<span class="cum"><span class="lb">Phụ trách</span>${quyenDoi ? `<button type="button" class="o-bam" data-a="doi-nguoi" aria-haspopup="menu" aria-expanded="false" aria-label="Phụ trách: ${ten(v.giu)}"><b>${ten(v.giu)}</b>${chev('xo')}</button>` : `<span class="o-bam khoa"><b>${tenGiu(v)}</b></span>`}</span>
@@ -223,7 +226,7 @@ function khungPanel() {
     ${!RO || theo.length ? `<span class="cum"><span class="lb">Theo dõi</span>${RO ? `<span>${theo.map(tenNgan).join(', ')}</span>` : `<button type="button" class="o-bam" data-a="doi-theo" aria-haspopup="menu" aria-expanded="false" aria-label="Theo dõi">${nhanTheo(theo)}</button>`}</span>` : ''}</div>`;
   const nk = [v.khan ? ['29/11/2026', `${ten(v.giao || 'vy')} bật Khẩn cấp`] : null, RO || v.giu === t ? null : ['30/11/2026', `${ten(t)} mở việc · phụ trách vẫn là ${tenGiu(v)}`], ['27/11/2026', v.giao ? `${ten(v.giao)} giao cho ${ten(v.giu)}` : 'Máy tạo việc theo luật']].filter(Boolean);
   const chiTiet = `<details class="gap" data-nho="ct"><summary><span class="ten-gap">Nhật ký</span><span class="tom"><span>Người giao</span><span>Theo dõi</span><span>Lịch sử</span></span>${chev('')}</summary><div class="gap-than"><div class="kv3"><span>Người giao</span><span>${v.giao ? ten(v.giao) : 'Máy · theo luật'}</span><span>Theo dõi</span><span>${theo.length ? theo.map(ten).join(' · ') : 'Chưa có'}</span></div><ul class="ls">${nk.map(([n, c]) => `<li><time>${n}</time><span>${c}</span></li>`).join('')}</ul></div></details>`;
-  const luu = S.tt === 'dang-luu' ? '<span class="luu dang">Đang lưu…</span>' : S.tt === 'loi-luu' ? `<span class="luu loi" role="alert">Chưa lưu được. Chữ đang gõ còn nguyên. <button type="button" class="nut nut-ma" data-a="thu-lai">Thử lại</button></span>` : S.tt === 'da-luu' ? '<span class="luu da">✓ Đã lưu 15:40</span>' : RO ? `<span class="luu">${aiLamDuoc(v)}</span>` : r.luu || '<span class="luu" data-luu></span>';
+  const luu = S.tt === 'dang-luu' ? '<span class="luu dang">Đang lưu…</span>' : S.tt === 'loi-luu' ? `<span class="luu loi" role="alert">Chưa lưu được. Chữ đang gõ còn nguyên. <button type="button" class="nut nut-ma" data-a="thu-lai">Thử lại</button></span>` : (vuaXong1 && !coHt) || S.tt === 'da-luu' ? '<span class="luu da">✓ Đã lưu 15:40</span>' : RO ? `<span class="luu">${aiLamDuoc(v)}</span>` : r.luu || '<span class="luu" data-luu></span>';
   MENU_VIEC = (RO ? [] : r.menu || []).concat(quyenDoi && N58.test(v.ma) && !/^(tay|sos-cha)$/.test(v.pn) ? [['Thêm mô tả', 'them-mo-ta']] : []);
   const hv1 = mang(v).length === 1 && v.pn !== 'tay' ? mang(v)[0] : null;
   let tieuHtml = r.tieu || `${tenViec(v)} · ${mang(v).length > 1 ? mang(v).length + ' HV' : mang(v)[0]}`;
