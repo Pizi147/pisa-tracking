@@ -187,7 +187,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
     setDangHt(true); setLoi(null);
     try {
       daDoi(await (thaoTac.hoanThanh ?? thaoTacChung.hoanThanh!)(g, xong));
-      if (choHoanTac) toast.hoanTac(xong ? t('Đã hoàn thành') : t('Đã mở lại việc'), () => void doiHoanThanh(!xong, false), { key: `ht:${g.loai}:${g.id}` });
+      if (choHoanTac) toast.hoanTac(xong ? t('Xong') : t('Đã mở lại việc'), () => void doiHoanThanh(!xong, false), { key: `ht:${g.loai}:${g.id}` });
     } catch (e: any) { setLoi(loiCua(e)); if (loiCua(e).xungDot) reload(); } finally { setDangHt(false); }
   };
   const ht = gGoc.hoanThanh ?? null;
@@ -212,7 +212,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
           <span className="kgv-ht">
             <button type="button" className="nut-ht" aria-pressed={ht.xong} disabled={!ht.coThe || dangHt} onClick={() => void doiHoanThanh(!ht.xong)}
               title={ht.coThe ? (ht.xong ? t('Bấm để mở lại việc') : t('Bấm khi xong việc')) : undefined}>
-              {ht.xong ? <svg aria-hidden viewBox="0 0 16 16" className="vong xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg> : <i aria-hidden className="vong" />}
+              {ht.xong ? <svg aria-hidden viewBox="0 0 16 16" className="vong vong-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg> : <i aria-hidden className="vong" />}
               {ht.xong ? t('Hoàn thành') : t('Đang làm')}
             </button>
             {/* N112: việc chính đã Hoàn thành mà còn việc con mở → "còn n việc con" ngay dưới nút. */}
@@ -276,7 +276,7 @@ function KhoiChu({ g, tenHv, daDoi, reload }: { g: KhoiGv; tenHv?: string; daDoi
       {vc && (vc.moTa || vc.coTheSua) && (
         <div className="vb-gap">
           <button type="button" className="vb-gap-dau" aria-expanded={moChinh} onClick={() => setMoChinh((x) => !x)}>
-            <span className="ten-gap">{t('Mô tả việc chính')}</span><span className="tom">{ten}</span>
+            <span className="ten-gap">{t('Mô tả việc chính')}</span><span className="tom-gap">{ten}</span>
             <svg aria-hidden viewBox="0 0 16 16" className={`ml-auto h-4 w-4 fill-none stroke-current ${moChinh ? '-rotate-90' : 'rotate-90'}`} strokeWidth={1.6}><path d="M6 3.5 10.5 8 6 12.5" /></svg>
           </button>
           {moChinh && <OChu nhan={t('Mô tả việc chính')} anNhan chu={vc.moTa} suaDuoc={vc.coTheSua} tran={2000} onLuu={luu('mo_ta_chinh', vc.tuDong ? null : vc.moTa)} onTaiLai={reload} />}
