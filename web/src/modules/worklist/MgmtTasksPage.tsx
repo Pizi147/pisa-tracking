@@ -661,7 +661,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
               <h3 className="mb-2 mt-0 flex items-center gap-1.5 text-[13px] font-medium text-dim">
                 {t('Case làm căn cứ')}
                 <NutLuat label={t('Về Case làm căn cứ')}>
-                  {t('Liên kết này chỉ là CĂN CỨ. Hoàn thành công việc quản lý KHÔNG đóng Case nào, và cũng không tự tạo phương án cho HV nào.')}
+                  {t('Chỉ là căn cứ: Hoàn thành không đóng Case, không tạo PA.')}
                 </NutLuat>
               </h3>
               <ul className="m-0 list-none space-y-1 p-0 text-xs text-slate-300">

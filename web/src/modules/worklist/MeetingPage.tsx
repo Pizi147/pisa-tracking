@@ -171,7 +171,7 @@ export function MeetingBoard() {
       {board.data?.scope.kind === 'month' ? (
         <p className="text-xs text-slate-500 m-0">
           {t('Đang đọc cả tháng')} <strong>{board.data.scope.month ? hienONgay(board.data.scope.month, 'thang') : ''}</strong>{' '}
-          {t('({tuan}) — chỉ để đọc, ô hiện lần báo cáo gần nhất kèm tình trạng nặng nhất đã xuất hiện.', { tuan: board.data.scope.weeks.join(' · ') })}
+          {t('({tuan}) · chỉ đọc · ô = lần báo gần nhất', { tuan: board.data.scope.weeks.join(' · ') })}
         </p>
       ) : ew && (
         /* Ba trạng thái: chưa mở · trong hạn · quá hạn (OV-13h: vẫn nộp được, lần nộp ghi "nộp muộn" — không còn khoá / Quản trị mở lại). */
@@ -179,8 +179,8 @@ export function MeetingBoard() {
           {!ew.open
             ? t('Chưa mở — mở từ {ngay}.', { ngay: fmtDate(ew.opensOn) })
             : ew.late
-              ? t('Quá hạn (hết {ngay}) — vẫn nộp được, ghi "nộp muộn".', { ngay: fmtDate(ew.closesOn) })
-              : ew.som ? t('Tuần chưa hết — nộp sớm được, sửa lại được tới hết {den}.', { den: fmtDate(ew.closesOn) })
+              ? t('Quá hạn (hết {ngay}) — vẫn nộp được, ghi nộp muộn.', { ngay: fmtDate(ew.closesOn) })
+              : ew.som ? t('Nộp sớm được · sửa tới hết {den}.', { den: fmtDate(ew.closesOn) })
               : t('Nộp từ {tu} đến hết {den}.', { tu: fmtDate(ew.opensOn), den: fmtDate(ew.closesOn) })}
         </p>
       )}
@@ -210,7 +210,7 @@ export function MeetingBoard() {
               <div className="px-4 py-3 space-y-2">
                 <p className="m-0 text-sm text-slate-400">
                   {ew?.opensOn && ew?.closesOn
-                    ? t('Chưa đơn vị nào báo cáo — nộp từ {tu} đến hết {den}.', { tu: fmtDate(ew.opensOn), den: fmtDate(ew.closesOn) })
+                    ? t('Chưa đơn vị nào báo · hạn {tu} – {den}.', { tu: fmtDate(ew.opensOn), den: fmtDate(ew.closesOn) })
                     : t('Chưa đơn vị nào báo cáo.')}
                   {' '}{t('Bấm tên đơn vị để mở ô báo cáo.')}
                 </p>
@@ -423,7 +423,7 @@ function NganBaoCao({ unit, cell, periodId, editable, editWindow, onClose, onSav
               <button className="btn btn-primary btn-sm" disabled={busy !== null || !status || !(editWindow?.open ?? true)} onClick={() => luu(true)}>
                 {busy === 'nop' ? t('Đang nộp…') : daNop ? t('Nộp lại') : t('Nộp')}
               </button>
-              {!(editWindow?.open ?? true) && <span className="text-xs text-slate-500">{t('Chưa tới ngày nộp — vẫn lưu nháp được.')}</span>}
+              {!(editWindow?.open ?? true) && <span className="text-xs text-slate-500">{t('Chưa tới ngày nộp · lưu nháp được.')}</span>}
               {editWindow?.open && editWindow.late && status && <span className="text-xs text-slate-500">{t('Quá hạn — ghi "nộp muộn".')}</span>}
               {(editWindow?.open ?? true) && !status && <span className="text-xs text-slate-500">{t('Chọn mức trước khi nộp.')}</span>}
             </div>

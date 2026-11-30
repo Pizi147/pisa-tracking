@@ -346,7 +346,7 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
   };
   return (
     <KhungPanel hd="phoi-hop-sos" tieuDe={dich(it.tieuDe)} dau={{ ...dauTuViec(it), han: null }} onDong={onDong} chan={chan}
-      quyChe={{ chu: t('Mô tả lập sẵn từ điểm lượt SOS, sửa được. Hoàn thành việc chính không đóng việc con.') }}>
+      quyChe={{ chu: t('Hoàn thành việc chính không đóng việc con.') }}>
       <div className="flex flex-col gap-4 pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} /> : <>
           {cha && <KhoiGiaoViec g={khoiCuaCha(cha)} dat={() => {}} reload={reload} thaoTac={thaoTac} anChu />}

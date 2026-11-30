@@ -694,7 +694,7 @@ export function DaiChiXem({ g, onBo }: { g: KhoiGv; onBo: () => void }) {
       <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 shrink-0 fill-none stroke-current" strokeWidth={1.5}><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" /><circle cx="8" cy="8" r="2" /></svg>
       {/* N63 ⑨ (B1-06): TVV của em vẫn ghi Trao đổi với PH sau khi việc giao người khác (quyền vai) — không nói "chỉ xem". */}
       <span className="min-w-0 flex-1">{g.loai === 'bao_ph' && g.theoDoi.some((x) => x.id === session?.user?.id && x.vai === 'tvv')
-        ? t('Bạn đang theo dõi · TVV của HV vẫn ghi Trao đổi với PH được') : t('Bạn đang theo dõi · chỉ xem')}</span>
+        ? t('Bạn đang theo dõi · vẫn ghi Trao đổi với PH được') : t('Bạn đang theo dõi · chỉ xem')}</span>
       {g.toiTheoDoi && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={dang} onClick={() => void bo()}>{t('Bỏ theo dõi')}</button>}
     </div>
   );

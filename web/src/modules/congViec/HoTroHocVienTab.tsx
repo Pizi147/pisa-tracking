@@ -332,6 +332,8 @@ export function HoTroHocVienTab() {
   const demHan = useMemo(() => demLocNhanh(items, 'tat-ca', homNay), [items, homNay]);
   /* TU2-4: việc dựng từ PA chưa tới hạn (khối "PA đang chạy") đang / vừa mở — không nằm trong `/my-work`; nhớ để panel đứng nguyên khi dữ liệu tải lại (Lưu xong PA rời khối). */
   const pdcMo = useRef(new Map<string, WorkItem>());
+  /* CV-2: việc chính dựng ngoài danh sách (TVV) — khai TRƯỚC `chon` (đọc ở đó; khai sau làm sập trang khi mở bằng `?viec=`). */
+  const ngoai = useRef(new Map<string, WorkItem>());
   /* `viec` trỏ tới việc không có panel (đường cũ, gõ tay) → như chưa chọn. */
   const chon = useMemo(() => {
     /* DON-HINH: việc mở từ chuông / link có thể không thuộc "Của tôi" — tìm cả danh sách QL đã nạp, không riêng dòng đang lọc. */
@@ -448,8 +450,7 @@ export function HoTroHocVienTab() {
   /* CV-2 (N95): bấm tên bước Tuyến → mở việc của bước (có trong danh sách đã nạp — 0 request); panel mới có "‹ {việc trước}". */
   const [truoc, setTruoc] = useState<WorkItem | null>(null);
   useEffect(() => { if (!viec) setTruoc(null); }, [viec]);
-  /* CV-2 (PTA rà #2428): việc chính không có trong danh sách người xem (TVV) → dựng từ việc con đang mở; panel tự đọc `GET /tuyen/phoi_hop/{lượt}`. */
-  const ngoai = useRef(new Map<string, WorkItem>());
+  /* CV-2 (PTA rà #2428): việc chính không có trong danh sách người xem (TVV) → dựng từ việc con đang mở (`ngoai` khai trên `chon`); panel tự đọc `GET /tuyen/phoi_hop/{lượt}`. */
   const chaNgoai = (id: number): WorkItem | null => chon && chon.studentId !== null ? {
     ...chon, key: `sos_cha:${id}`, group: 'phoi_hop_sos', attemptId: id, tieuDe: `SOS · ${chon.studentName}`, due: null, con: undefined, viecId: undefined, mine: false,
   } : null;
@@ -742,7 +743,7 @@ export function HoTroHocVienTab() {
         {/* CV-TAB b (mockup a2): QL xem một GV dạy cả chi nhánh khác — việc ở đó do QL chi nhánh đó theo dõi, không hiện ở đây (máy chủ `cnAn`). */}
         {xemMotGv && !!data?.cnAn?.length && (
           <p className="m-0 text-[13px] text-faint" role="note">
-            {t('{gv} dạy cả {cn} — việc ở đó do Head {cn} theo dõi, không hiện ở đây.', { gv: (tenGvChon ?? '').trim().split(/\s+/).pop() ?? '', cn: data.cnAn.join(', ') })}
+            {t('{gv} dạy cả {cn} — việc ở đó Head {cn} theo dõi.', { gv: (tenGvChon ?? '').trim().split(/\s+/).pop() ?? '', cn: data.cnAn.join(', ') })}
           </p>
         )}
         {tab === 'duyet' && <div ref={setKhuLocDuyet} />}

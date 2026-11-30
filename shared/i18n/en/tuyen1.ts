@@ -9,8 +9,7 @@ export const EN_TUYEN_1 = {
   'Không xem được nội dung': 'You cannot view this content',
   'Xem nội dung {ten}': 'Show content of {ten}',
   'Về tuyến': 'About the flow',
-  'Cả tuyến việc của HV: bước đã xong ✓, bước đang ở ●, bước chưa tới lượt ○ (chưa thành việc của ai), đã bỏ ×, tạm dừng ⏸.':
-    "The student's whole flow: done ✓, current ●, not yet ○ (not anyone's task yet), removed ×, paused ⏸.",
+  'Xong ✓ · đang làm ● · chưa tới lượt ○ · đã bỏ × · tạm dừng ⏸.': 'Done ✓ · in progress ● · not yet ○ · dropped × · paused ⏸.',
   'Bấm một bước đã xong để xem nội dung, nếu bạn được xem phần đó.': 'Click a done step to see its content, if you may view that part.',
   'Đổi người phụ trách: {ten}': 'Change owner: {ten}',
   'dừng · {ngay}': 'paused · {ngay}',

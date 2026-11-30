@@ -822,7 +822,7 @@ const EN_D_LOI = {
   /* OV-13h: báo cáo tuần quá hạn vẫn nộp. */
   'Quá hạn (hết {thu} {ngay}) — vẫn nộp được, ghi "nộp muộn".': 'Past due (end of {thu} {ngay}) — you can still submit; it is marked "late".',
   'nộp muộn': 'late',
-  'Chưa tới ngày nộp — vẫn lưu nháp được.': 'Not open for submission yet — you can still save a draft.',
+  'Chưa tới ngày nộp · lưu nháp được.': 'Not open yet · drafts can be saved.',
   'Quá hạn — ghi "nộp muộn".': 'Past due — marked "late".',
 } satisfies Record<string, Dich>;
 

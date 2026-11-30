@@ -78,7 +78,7 @@ export const EN_KHOA_CUNG = {
   'Vẫn huỷ': 'Undo anyway',
   'PA đã có {n} lần ghi kết quả — vẫn huỷ quyết định? PA về chờ duyệt, kết quả giữ ở lịch sử.': 'The plan has {n} recorded results — undo the decision anyway? The plan goes back to pending; results stay in history.',
   'Vẫn huỷ quyết định': 'Undo decision anyway',
-  'Tuần chưa hết — nộp sớm được, sửa lại được tới hết {den}.': 'The week is not over — you can submit early and edit until {den}.',
+  'Nộp sớm được · sửa tới hết {den}.': 'Early submission OK · editable until {den}.',
   'đang bắt buộc xử lý — dùng Xác nhận xử lý (Head Ghi nhận được)': 'must be disciplined — use Confirm action (Heads can acknowledge)',
   'đã có xử lý trên web · nhờ Head': 'has actions on the web · ask a Head',
   'Case đã hoàn thành — mở lại Case rồi huỷ quyết định?': 'The Case is completed — reopen it and undo the decision?',
