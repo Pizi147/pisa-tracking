@@ -46,7 +46,7 @@ export const EN_OV15F = {
   'Kèm sheet "Thông tin xuất"': 'Includes an "Export info" sheet',
   'Đang tạo file · {n} HV…': (b) => `Creating file · ${b.n} students…`,
   'Bộ lọc vẫn giữ.': 'Your filters are kept.',
-  'Không có học viên phù hợp để xuất. Bỏ bớt bộ lọc để thấy HV.': 'No matching students to export. Remove some filters to see students.',
+  'Không có HV khớp bộ lọc.': 'No students match the filters.',
   'Tên học sinh': 'Student name',
   'Cơ sở': 'Branch',
   'Tạm / Chính thức': 'Provisional / Official',

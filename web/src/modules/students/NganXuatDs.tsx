@@ -169,7 +169,7 @@ export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
             {buocLoi === 'dem' ? t('Chưa đếm được.') : t('Chưa tạo được file.')} {loi} {t('Bộ lọc vẫn giữ.')} <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 sm:min-h-0" onClick={thuLai}>{t('Thử lại')}</button>
           </p>
         )}
-        {!dsId.length && <p className="m-0 text-slate-400">{t('Không có học viên phù hợp để xuất. Bỏ bớt bộ lọc để thấy HV.')}</p>}
+        {!dsId.length && <p className="m-0 text-slate-400">{t('Không có HV khớp bộ lọc.')}</p>}
       </div>
     </KhungPanel>
   );

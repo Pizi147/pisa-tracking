@@ -39,7 +39,7 @@ export function SignalList({ branchId, periodId }: { branchId?: number | null; p
     return (
       <Card title={t('Việc đang tồn')} bodyClass="p-4">
         <p className="text-sm text-slate-400">
-          {t('Không còn việc nào hệ thống tự nhìn ra được trong phạm vi của bạn.')}
+          {t('✓ Không còn việc tồn.')}
         </p>
       </Card>
     );

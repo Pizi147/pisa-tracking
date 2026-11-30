@@ -90,7 +90,7 @@ function BanChinhChuaVaoDuoc({ chuaKhoiTao, onRetry }: { chuaKhoiTao: boolean; o
       <p className="text-sm text-slate-300 mt-2 leading-relaxed">
         {chuaKhoiTao
           ? t('Chưa có tài khoản nào để đăng nhập. Báo Quản trị hệ thống.')
-          : t('Hệ thống tạm thời không phản hồi. Thử lại sau ít phút; nếu vẫn không vào được, báo Quản trị hệ thống.')}
+          : t('Hệ thống chưa phản hồi — thử lại sau ít phút, vẫn lỗi thì báo Quản trị hệ thống.')}
       </p>
       <button className="btn btn-primary mt-4" onClick={onRetry}>{t('Thử lại')}</button>
     </div>
@@ -262,7 +262,7 @@ function RegisterForm({ info, onDone }: { info: AuthInfo | null; onDone: () => v
       <div className="card p-5">
         <h2 className="text-base font-semibold text-slate-100 m-0">{t('Đã gửi đăng ký')}</h2>
         <p className="text-sm text-slate-300 mt-2 leading-relaxed">
-          <ChuDam chu={t('Tài khoản của bạn đang <b>chờ Quản trị hệ thống duyệt</b>.')} /> {t('Sau khi được duyệt bạn đăng nhập bằng chính email và mật khẩu vừa đặt. Trước đó, đăng nhập sẽ báo là đang chờ duyệt — đó là trạng thái bình thường, không phải lỗi.')}
+          <ChuDam chu={t('Tài khoản của bạn đang <b>chờ Quản trị hệ thống duyệt</b>.')} /> {t('Duyệt xong thì đăng nhập bằng email và mật khẩu vừa đặt.')}
         </p>
         <button className="btn mt-4" onClick={onDone}>{t('Về màn đăng nhập')}</button>
       </div>
@@ -306,7 +306,7 @@ function RegisterForm({ info, onDone }: { info: AuthInfo | null; onDone: () => v
         tưởng mình vừa tự cấp cho mình quyền vào năm chi nhánh.
       */}
       <Field as="div" label={t('Chi nhánh bạn đang hoạt động')} required={!VAI_CN_TUY_CHON.includes(role)}
-        hint={t('Đây là đề nghị của bạn — người duyệt sửa lại được trước khi đồng ý.')}>
+        hint={t('Người duyệt sửa được.')}>
         <div className="flex flex-wrap gap-1.5">
           {(branches.data ?? []).map((b) => (
             <NutChon key={b.code} nho chon={picked.has(b.code)} onClick={() => toggle(picked, b.code, setPicked)}>
@@ -317,7 +317,7 @@ function RegisterForm({ info, onDone }: { info: AuthInfo | null; onDone: () => v
       </Field>
 
       {role === 'teacher' && (
-        <Field label={t('Kỹ năng bạn phụ trách được')} hint={t('Dùng để gợi ý khi phân công lớp. Bỏ trống cũng được.')}>
+        <Field label={t('Kỹ năng bạn phụ trách được')} hint={t('Không bắt buộc.')}>
           <ChonKyNang value={skills} onToggle={(s) => toggle(skills, s, setSkills)} />
         </Field>
       )}
@@ -349,7 +349,7 @@ function DemoAccounts({ accounts, loading }: { accounts: Account[]; loading: boo
   return (
     <div>
       <p className="text-sm text-slate-400 mb-4 leading-relaxed">
-        {t('Bấm một tài khoản để vào ngay, không cần mật khẩu. Vai: Quản trị · Head · GV · Admin · TVV · CX; Head / Quản trị nắm ≥ 2 vai đổi được góc nhìn. Dữ liệu demo là dữ liệu giả.')}
+        {t('Bấm một tài khoản để vào. Dữ liệu giả.')}
       </p>
       {loading && <div className="text-slate-400">{t('Đang tải danh sách tài khoản…')}</div>}
 

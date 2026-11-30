@@ -23,7 +23,7 @@ export const EN_SOT_PHAN_TICH = {
   'Trong khoảng đang lọc': 'In the filtered period',
   'Mới · Cần xử lý · Quá hạn (Đã ghi nhận không tính)': 'New · Action needed · Overdue (Noted not counted)',
   'Lần xử lý gần nhất': 'Latest action',
-  'Lần xử lý đã xong gần nhất; lần mới hơn còn chờ duyệt hoặc bị từ chối hiện ở dòng dưới, kèm trạng thái': 'Latest completed action; a newer one awaiting approval or declined shows below, with its status',
+  'Lần đã xong gần nhất; lần chờ duyệt / bị từ chối ở dòng dưới': 'Latest completed; pending / declined ones below',
   'Học viên đang học đang Quá hạn, Bắt buộc xử lý (3 vi phạm trở lên trong tuần này + tuần trước) hoặc có đề xuất Chờ Head duyệt.': 'Current students who are Overdue, Action required (3+ incidents this week + last week) or have a proposal Awaiting Head.',
   'Bậc kế theo thang Report 1 › Report 2 › WL 1 › Report 4 + Meeting CX/GĐCN › WL 2 › WL 3 (cần Head). Đề xuất ngoài thang không đổi bậc.': 'Next level follows the ladder Report 1 › Report 2 › WL 1 › Report 4 + Meeting CX/BD › WL 2 › WL 3 (needs Head). Off-ladder proposals keep the level.',
   'Không có học viên nào cần chú ý trong {ky}': 'No students needing attention in {ky}',
