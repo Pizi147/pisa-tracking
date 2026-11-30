@@ -414,3 +414,5 @@ Chủ SP: sáu mục rời (Mô tả Case · Xác nhận Case · Thêm PA · Xá
 **Chủ SP 02/12 (lần 3, nguyên văn):** "Trạng thái một mình 1 bên, hàng đầu phụ trách + theo dõi, hàng 2 hạn + khẩn cấp, vị trí sao cho hợp lý nhìn k bị khó chịu" → khối đầu panel: ô Trạng thái đứng riêng bên trái (cao hai hàng); bên phải hàng 1 = Phụ trách · Theo dõi, hàng 2 = Hạn · Khẩn cấp; nhãn cùng bề rộng nên giá trị hai hàng thẳng cột. Thay bố cục dải 4 ô ở dòng trên.
 
 **Chủ SP 02/12 (nguyên văn):** "để khẩn cấp ngay cạnh hạn đi" → nút Khẩn cấp nằm trong ô Hạn, ngay sau ngày.
+
+**Chủ SP 02/12 (nguyên văn):** "nhớ là bảng công việc bên trái vẫn phải như thế này đấy nhé mấy ảnh kia hơi khác — số bên phải chữ bên trái" → bảng nhóm ở mọi bề rộng (1440 / 1280 / 375) đều tên nhóm bên trái, số bên phải; bỏ kiểu xếp chồng số trên – chữ dưới khi danh sách hẹp.

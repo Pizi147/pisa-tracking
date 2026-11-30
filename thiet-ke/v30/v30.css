@@ -868,3 +868,10 @@ details.gap[open] > summary .chev { transform:rotate(-90deg); }
 .dt .pn .kgv3.co-ht > .cum-ht { grid-column:1 / -1 !important; }
 .dt .pn .kgv3.co-ht > .c-han, .dt .pn .kgv3 > .c-han { grid-column:1 / -1 !important; padding-top:0; padding-bottom:10px; }
 .dt .pn .kgv3 > .c-han .gt { flex-wrap:wrap; }
+/* chủ SP 02/12: bảng nhóm ở MỌI bề rộng đều chữ bên trái, số bên phải (bỏ kiểu số trên – chữ dưới khi hẹp) */
+@container (max-width:519px) {
+  .o-nhom .tab { flex-direction:row; align-items:center; justify-content:space-between; gap:6px; padding:6px 10px; min-height:44px; font-size:var(--c13); }
+}
+@container (max-width:419px) {
+  .o-nhom .tab { flex-basis:calc(100% / 3 - 1px); padding:6px 8px; font-size:var(--c12); }
+}
