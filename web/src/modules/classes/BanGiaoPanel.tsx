@@ -7,10 +7,9 @@ import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { Han } from '../../ui/Han.tsx';
 import { Nhan, QuaHan } from '../../ui/Nhan.tsx';
 import { KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
-import { DaiLamThay } from '../../ui/DaiLamThay.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
-import { DsEmBanGiao, TuDienEm, chuDangGiao, useHangLuu } from './banGiaoChung.tsx';
+import { DsEmBanGiao, TuDienEm, useHangLuu } from './banGiaoChung.tsx';
 import { dongSauKhiLuu, type HangLuu } from '../../lib/luuChac.ts';
 import { CHU_CHUYEN_LOP, NHAN_XET_TOI_THIEU, chenHan, chuDiem, dauDiem, mucDiem, deadlineView, luuRoiTiep, ngay, nhanDocDiem, quyCheBanGiao, shortDate, tuanLich, addDaysIso, cauBanGiao, chuCuaPhan, nguonChuDaGhi, type DiemHv, type DuLieuChuDaGhi, type PhieuBanGiaoDto, type PhieuEm } from '@shared/domain/index.ts';
 import { lopKq } from '../../ui/BieuTuong.tsx';
@@ -196,8 +195,8 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
   return (
     <KhungPanel hd="ban-giao" quayLai={quayLai} rong="vua" loai={ghi ? t('Việc · Bàn giao') : t('Bàn giao · đọc')} tieuDe={`${t('Bàn giao')} · ${dto.lop.code}`} onDong={onClose}
       quyChe={ghi && em && !em.xacNhan ? quyCheBanGiao(true, dto.hanGvcn, homNay) : null}
-      /* N64: dải "Đang giao cho {GVCN}" chỉ cho việc GVCN — việc "Bàn giao môn X" của GVBM giữ dải chung "Bạn đang làm thay {GVBM}" của Công việc (PTA rà #1983). */
-      daiLamThay={!laMon && dto.nguoiXem.lamThay?.ten && dto.daXacNhan < dto.tong ? <DaiLamThay>{chuDangGiao(dto.nguoiXem.lamThay.ten, dto.hanGvcn, homNay)}</DaiLamThay> : undefined}
+      /* bcph 30/11: không dải "làm thay" — "Phụ trách {GVCN}" ở trường đầu panel; việc "Bàn giao môn X" để Công việc ghi Phụ trách {GVBM}. */
+      dau={!laMon && dto.nguoiXem.lamThay?.ten ? { dong2: [], su: [[t('Phụ trách'), dto.nguoiXem.lamThay.ten]] } : undefined}
       ngCanh={chiDoc ? undefined : <span className="tabular-nums">{t('{n} em', { n: dto.tong })} · {t('{a}/{b} đã xác nhận', { a: dto.daXacNhan, b: dto.tong })}{dto.hanGvcn && <> · {t('hạn sớm nhất {ngay}', { ngay: shortDate(dto.hanGvcn, homNay) })}{quaHanSom != null && <> · {dto.hanGvcnEm} <QuaHan ngay={quaHanSom} /></>}</>}</span>}
       chan={{
         daSua: daSuaNx,
@@ -262,7 +261,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
                       {m.cungGv && !m.noiDung ? (
                         <span className="text-slate-400">{t('Cùng GV · không cần bàn giao')}</span>
                       ) : m.noiDung ? (
-                        <span className="text-slate-200"><ChuDich chu={m.noiDung} nguon={m.id ? { bang: 'ban_giao_mon', id: m.id, cot: 'noi_dung' } : null} /> <span className="text-slate-500">— {m.nguoiGhi}, {ngay(m.ghiLuc, homNay)}{m.dienThay ? ` ${t('(điền thay)')}` : ''}{em.xacNhan && m.ghiLuc && m.ghiLuc > em.xacNhan.luc ? ` · ${t('bổ sung')}` : ''}{m.lamLai ? '' : ' ✓'}</span>
+                        <span className="text-slate-200"><ChuDich chu={m.noiDung} nguon={m.id ? { bang: 'ban_giao_mon', id: m.id, cot: 'noi_dung' } : null} /> <span className="text-slate-500">— {m.nguoiGhi}, {ngay(m.ghiLuc, homNay)}{em.xacNhan && m.ghiLuc && m.ghiLuc > em.xacNhan.luc ? ` · ${t('bổ sung')}` : ''}{m.lamLai ? '' : ' ✓'}</span>
                           {m.lamLai && <> <Nhan tone="soon">{t('Cần làm lại')}</Nhan></>}</span>
                       ) : em.xacNhan ? (
                         <span className="text-slate-500">{t('GVBM chưa bàn giao')}</span>

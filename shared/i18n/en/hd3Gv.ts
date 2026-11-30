@@ -69,7 +69,7 @@ export const EN_HD3_GV = {
   'GVCN bấm <b>GVCN xác nhận bàn giao</b>.': 'The core teacher clicks <b>Core teacher confirms handover</b>.',
   'GVCN có kết quả trước thì ghi ở hồ sơ em, <k>⋯</k> rồi <b>Kết quả thi thật</b>.': 'If the core teacher has the result first, record it on the profile: <k>⋯</k> then <b>Real exam result</b>.',
   'GVCN hoặc Head làm thay được.': 'The core teacher or a Head can do it for you.',
-  'GVCN lớp mới bấm <b>Làm thay</b> khi cần.': 'The new core teacher clicks <b>Do it for them</b> when needed.',
+  'GVCN lớp mới bấm dòng là ghi được khi cần.': 'The new core teacher opens the row and records it when needed.',
   'GVCN đề xuất ở hồ sơ em; GV bộ môn và GVCN lớp cũ làm việc Bàn giao.': 'The core teacher proposes on the profile; subject teachers and the old core teacher do the Handover.',
   'GVCN: hồ sơ em, <k>⋯</k> rồi <b>Tạm dừng / Kết thúc học</b>; em quay lại: <b>Quay lại học</b>.': 'Core teacher: profile, <k>⋯</k> then <b>Pause / End study</b>; on return: <b>Resume</b>.',
   'Ghi <b>Ngày thực hiện</b> và ghi chú.': 'Enter the <b>Date done</b> and a note.',

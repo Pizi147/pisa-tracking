@@ -420,10 +420,8 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
       lopNut="grid h-9 w-9 shrink-0 place-items-center rounded-md border-0 bg-transparent text-[16px] leading-none text-slate-400 hover:text-slate-100 max-sm:h-11 max-sm:w-11" />
   ) : null;
   const ten = `${skillLabel(cell.skill)} · ${ctx.luot}`;
-  /* QC-Q82 ở MT cũ: phân công đã có trong phiên (0 request); tên GV phụ trách ô không có ở lưới → chỉ nói "Bạn nhập hộ". */
-  const nhapHo = !!ctx.mtCu && !session?.assignments?.some((a) => a.classCode === ctx.lop && (a.skill === cell.skill || a.skill === cell.assessedSkill));
   return (
-    <KhungHop anchor={anchor} ten={ten} phu={<>{[ctx.tenHv, ctx.lop].filter(Boolean).join(' · ')}{tuan && <> · <span className="tabular-nums">{tuan}</span></>}{nhapHo && <> · <b className="font-semibold text-soon">{t('Bạn nhập hộ')}</b></>}</>}
+    <KhungHop anchor={anchor} ten={ten} phu={<>{[ctx.tenHv, ctx.lop].filter(Boolean).join(' · ')}{tuan && <> · <span className="tabular-nums">{tuan}</span></>}</>}
       nhanHop={`${ten} · ${ctx.tenHv}`} daGo={daGo} cauBo={t('Bỏ điểm {skillLabel} · {tenHv}?', { skillLabel: skillLabel(cell.skill), tenHv: ctx.tenHv })} onDong={dong} onKeyDown={phim} chan={chan} menu={nutBaCham}>
       {ketThuc
         ? <p role="status" className="m-0 text-sm text-slate-200">{t('Đã xong phần của bạn · {phamVi}: đã lưu {n} bài', { phamVi: ketThuc.phamVi, n: ketThuc.daLuu })}</p>

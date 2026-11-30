@@ -9,7 +9,6 @@ export const EN_UI_CONG_VIEC = {
   'Mọi hạn': 'Any due date',
   'Lọc theo hạn': 'Filter by due date',
   'Nhập hộ': 'Enter for them',
-  'Làm thay': 'Do it for them',
   'Đang xem việc của': 'Viewing tasks of',
   '— chế độ theo dõi.': '— watch mode.',
   'Bạn không có việc đang mở.': 'You have no open tasks.',
@@ -18,6 +17,5 @@ export const EN_UI_CONG_VIEC = {
   'Chọn một việc ở danh sách để làm tại đây.': 'Pick a task from the list to work on it here.',
   'người phụ trách': 'the owner',
   'mở {ngan}': 'opened {ngan}',
-  'Đang làm thay {ai}.': 'Working on behalf of {ai}.',
   'Việc của {ai} — chỉ theo dõi.': 'Task of {ai} — watch only.',
 } satisfies Record<string, Dich>;

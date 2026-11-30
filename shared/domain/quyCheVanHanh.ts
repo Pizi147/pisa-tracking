@@ -23,11 +23,8 @@ export function quyCheNhapDiem(o: {
   mt0?: boolean; tuanThi?: string | null; homNay?: string | null; han?: string | null;
   /** Q7: ngưỡng Đạt (%) của lớp thường, nếu bảng đã trả. */ nguongDat?: number | null;
   /** Q58: lượt MT cũ (nhập lịch sử). */ mtCu?: boolean;
-  /** Q82: người xem làm việc của người khác (QL / Admin nhập hộ — `WorkItem.mine === false`). */ nhapHo?: boolean;
 }): QuyChe {
-  const qc = quyCheNhapDiemGoc(o);
-  /* QC-Q82: "Bạn nhập hộ · " đứng đầu mọi biến thể — câu sau vẫn đúng luật của lượt (máy chủ kiểm quyền từng ô). */
-  return o.nhapHo ? { ...qc, chu: t('Bạn nhập hộ · {cau}', { cau: qc.chu }) } : qc;
+  return quyCheNhapDiemGoc(o);   // bcph 30/11: việc của người khác cùng câu (bỏ "Bạn nhập hộ · ", Q82)
 }
 
 function quyCheNhapDiemGoc(o: Parameters<typeof quyCheNhapDiem>[0]): QuyChe {
@@ -59,8 +56,8 @@ function quyCheNhapDiemGoc(o: Parameters<typeof quyCheNhapDiem>[0]): QuyChe {
 }
 
 /** Q10 Chấm Speaking (lời 20 / bảng ⑤ mục 0 ý 2); Q12 khi người xem nhập hộ hàng đợi của GV khác (QL / Admin). Q11 là câu theo ô có nhận xét — không ở dòng panel. */
-export const quyCheChamSpeaking = (nhapHo: boolean): QuyChe => ({
-  chu: nhapHo ? t('Bạn nhập hộ: chọn GV chấm trước khi lưu') : t('Mọi GV Speaking chấm được (cả chi nhánh khác) · GV chấm mặc định là bạn'),
+export const quyCheChamSpeaking = (cuaNguoiKhac: boolean): QuyChe => ({
+  chu: cuaNguoiKhac ? t('Chọn GV chấm trước khi lưu') : t('Mọi GV Speaking chấm được (cả chi nhánh khác) · GV chấm mặc định là bạn'),
 });
 
 /** Q37–Q40 Viết Báo cáo PH (luat/3 Y-21; lời 12–16): quá hạn › phần Chung (GVCN) › FT › lớp thường. */

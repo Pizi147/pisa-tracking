@@ -2806,6 +2806,12 @@ api.put('/giao-viec/:loai/:id/mo-ta', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return giaoViecSvc.suaMoTa(principalOf(req), giaoViecSvc.docLoai(req.params.loai), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
 }));
+/* KHAN (N84): { khan: boolean, khanCu: boolean } — bật / tắt Khẩn cấp; `:loai` = LOAI_GIAO hoặc `van_hanh` (việc giao tay). Quyền kiểm ở `datKhan` / `datKhanVh`. */
+api.post('/giao-viec/:loai/:id/khan', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  const loai = req.params.loai === 'van_hanh' ? 'van_hanh' as const : giaoViecSvc.docLoai(req.params.loai);
+  return giaoViecSvc.datKhan(principalOf(req), loai, pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+}));
 /* { userIds: số[] } — thêm người theo dõi. DELETE …/theo-doi/:userId — bỏ (tự bỏ: ai cũng được). */
 api.post('/giao-viec/:loai/:id/theo-doi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

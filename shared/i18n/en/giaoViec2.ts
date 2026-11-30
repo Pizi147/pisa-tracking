@@ -37,8 +37,6 @@ export const EN_GIAO_VIEC_2 = {
   'Mở lại theo Kết quả': 'Reopened with the meeting result',
   '{phan} · Xong': '{phan} · Done',
   'Xong: {viec}': 'Done: {viec}',
-  'Bạn nhập hộ CX': 'You are entering this for CX',
-  '{ten} nhập hộ CX': '{ten} entered for CX',
   'Meeting đã đưa về Cần xử lý': 'Meeting moved back to To do',
   'Ngày giờ họp': 'Meeting date & time',
   'Ngày họp': 'Meeting date',
