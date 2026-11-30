@@ -39,7 +39,7 @@ const NHOM = [
 ];
 /* mục cũ → [mục mới, tên việc NGẮN trên dòng]. Vai chỉ ghi ở bước trong Tuyến (VAI_BUOC) — chủ SP 01/12: dòng bên trái phải gọn */
 const GOP_MUC = {
-  'Xử lý vi phạm': ['Vi phạm', 'Xử lý'], 'Đã thực hiện': ['Vi phạm', 'Đã thực hiện'], 'Vi phạm bị trả lại': ['Vi phạm', 'Bị trả lại'], 'Cấp bậc HV cũ': ['Vi phạm', 'Cấp bậc HV cũ'],
+  'Xử lý vi phạm': ['Vi phạm', 'Xử lý'], 'Đã thực hiện': ['Vi phạm', 'Thực hiện xử lý'], 'Vi phạm bị trả lại': ['Vi phạm', 'Sửa vi phạm'], 'Cấp bậc HV cũ': ['Vi phạm', 'Cấp bậc HV cũ'],
   'Xếp lịch họp': ['Phối hợp SOS', 'Xếp lịch họp'], 'Kết quả meeting': ['Phối hợp SOS', 'Kết quả họp'], 'Tình hình học tập': ['Trao đổi với PH', 'Tình hình học'],
   'Bàn giao': ['Chuyển lớp', 'Bàn giao'], 'Nhận thông tin': ['Chuyển lớp', 'Nhận thông tin'], 'Trao đổi với PH · Chuyển lớp': ['Chuyển lớp', 'Trao đổi với PH'],
   'Kết quả thi thật': ['Thi thật', ''], 'Chọn bước tiếp': ['Thi thật', ''],
@@ -74,14 +74,14 @@ const VIEC = [
   /* === Case & phương án === */
   /* CASE (chủ SP 01/12): mỗi Case = HV × kỹ năng, MỘT tuyến Case → Phương án → Kết quả PA. Việc chỉ là "việc tiếp" của Case; panel luôn mở thân Case.
      buoc: mo-ta · xac-nhan (Progress) · xac-nhan-s (S chấm chéo) | them-pa · xn-pa · chon-pa | ket-qua · kq-cuoi · mini. kn = kỹ năng (ô chữ riêng). pa = các PA của Case. */
-  { id: 'k2', ma: 'K2', n: 'case', m: 'Mô tả Case', lop: 'MB FT 101', hv: ['Nguyễn Minh An', 'Trần Bảo Long', 'Phạm Gia Hân', 'Lê Hoàng Anh'], daHv: ['Lê Hoàng Anh'], sos: 3, kn: 'Listening', knDs: 'R L', ct: 'W4 NOV · MT2', giu: 'ha', han: '2026-11-27', pn: 'case', buoc: 'mo-ta',
+  { id: 'k2', ma: 'K2', n: 'case', m: 'Mô tả Case', lop: 'MB FT 101', hv: ['Nguyễn Minh An', 'Trần Bảo Long', 'Phạm Gia Hân', 'Lê Hoàng Anh'], daHv: ['Lê Hoàng Anh'], sos: 3, kn: 'Listening', knDs: 'L R', ct: 'W4 NOV · MT2', giu: 'ha', han: '2026-11-27', pn: 'case', buoc: 'mo-ta',
     rieng: { 'Nguyễn Minh An': { kn: 'Reading', sos: 3 }, 'Trần Bảo Long': { sos: 2 }, 'Phạm Gia Hân': { sos: 2 }, 'Lê Hoàng Anh': { sos: 2 } } },
   { id: 'k1', ma: 'K1', n: 'case', m: 'Mô tả Case', lop: 'MB BE 03', hv: 'Hoàng Bảo Ngọc', kn: 'Grammar', ct: 'Progress', giu: 'ninh', han: '2026-12-01', pn: 'case', buoc: 'xac-nhan' },
   { id: 'k3', ma: 'K3', n: 'case', m: 'Mô tả Case', lop: 'MB FT 101', hv: 'Trần Bảo Long', sos: 2, kn: 'Speaking', ct: 'W4 NOV · MT2', giu: 'hth', han: '2026-12-03', pn: 'case', buoc: 'xac-nhan-s' },
   { id: 'k6', ma: 'K6', n: 'case', m: 'Phương án', lop: 'MB ELE 02', hv: 'Phạm Bảo Ngọc', kn: 'Writing', ct: 'Task 1 thiếu số liệu', giu: 'khoa', han: '2026-11-30', pn: 'case', buoc: 'them-pa' },
   { id: 'k4', ma: 'K4', n: 'case', m: 'Phương án', lop: 'MB FT 101', hv: ['Trần Bảo Long', 'Phạm Gia Hân', 'Lê Hoàng Anh', 'Ngô Bảo Châu'], sos: 2, kn: 'Reading', ct: 'W4 NOV · MT2', giu: 'ha', han: '2026-12-01', pn: 'case', buoc: 'xn-pa' },
   { id: 'k5', ma: 'K5', n: 'case', m: 'Phương án', lop: 'MB FT 101', hv: 'Ngô Bảo Châu', sos: 2, kn: 'Writing', ct: 'W4 NOV · MT2', giu: 'khoa', han: '2026-12-05', pn: 'case', buoc: 'chon-pa' },
-  { id: 'k7', ma: 'K7', n: 'case', m: 'Kết quả PA', lop: 'MB FT 101', hv: ['Nguyễn Minh An', 'Ngô Bảo Châu'], sos: 3, kn: 'Listening', ct: 'kỳ 2 · kết quả cuối', giu: 'ha', han: '2026-12-01', pn: 'case', buoc: 'ket-qua', ky: 2, nguon: 'MT1 · W4 OCT',
+  { id: 'k7', ma: 'K7', n: 'case', m: 'Kết quả PA', lop: 'MB FT 101', hv: ['Nguyễn Minh An', 'Ngô Bảo Châu'], sos: 3, kn: 'Listening', ct: 'Học Tutor · kỳ 2', giu: 'ha', han: '2026-12-01', pn: 'case', buoc: 'ket-qua', ky: 2, nguon: 'MT1 · W4 OCT',
     pa: [{ loai: 'Học Tutor', qc: 1, nd: 'Kèm Listening 1–1 với Tutor, 2 buổi / tuần.', moc: 'đến MT3', buoi: '3 / 10', tt: 'dang', kq: [['Kỳ 1', '17/11/2026', 'Tiến bộ một phần', 'Nghe được ý chính Section 1–2, còn hụt Section 3.']] },
          { loai: 'Tăng cường bài tập', nd: 'Dictation 15 phút mỗi ngày.', moc: 'đến 12/12/2026', day: 'Trần Ngọc Hà', tt: 'dang', kq: [] }],
     rieng: { 'Ngô Bảo Châu': { sos: 2, buoc: 'kq-cuoi', nhap: 1, pa: [{ loai: 'Tăng cường bài tập', nd: 'Luyện Section 3–4, 3 bài / tuần.', moc: 'đến MT2', day: 'Trần Ngọc Hà', tt: 'dang', kq: [['Kỳ 1', '03/11/2026', 'Tiến bộ một phần', 'Bớt sai chính tả, còn chậm ở Section 4.'], ['Kỳ 2', '17/11/2026', 'Tiến bộ rõ', 'MT2 Listening đạt kỳ vọng.']] }] } } },

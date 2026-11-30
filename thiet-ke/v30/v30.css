@@ -755,3 +755,15 @@ details.gap[open] > summary .chev { transform:rotate(-90deg); }
 .pa-dau .pa-tt { white-space:normal; }
 .lm { grid-template-columns:minmax(0,3fr) minmax(0,3fr) minmax(0,3fr) max-content; }
 .lm-h { column-gap:12px; } .lm-h > span { min-width:0; }
+
+/* ================= sau critique vòng 5 (27/40, 3 P1) ================= */
+/* 375: danh sách HV xuống dòng, không cuộn ngang, giữ dấu ✓ */
+.dt .ds-hv { display:flex; flex-wrap:wrap; gap:6px; overflow:visible; grid-auto-flow:row; border:0; background:none; }
+.dt .ds-hv .dau { flex:1 0 100%; padding:0; border:0; background:none; }
+.dt .ds-hv > button, .dt .ds-hv .hv-chon { flex:0 1 auto; width:auto; min-height:44px; border:1px solid var(--line-strong); border-radius:8px; white-space:normal; text-align:left; }
+.dt .ds-hv .hv-chon > button { border:0; min-height:42px; }
+.lm-h small, .lm-h .so { white-space:nowrap; }
+.lm-h .lm-do { font-size:inherit; }
+.lg5 .v .dau-nhap { margin-left:6px; }
+.kt .vai-viec { font-weight:500; color:var(--text-dim); }
+.kt .vai-viec + .luot { font-weight:500; }
