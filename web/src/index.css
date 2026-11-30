@@ -477,6 +477,8 @@
   .cs-mach .pa-bam { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
   .cs-mach .pa-bam .ten-pa { font-size: 14px; color: var(--text-dim); }
   .cs-mach .pa-bam .phu-pa { font-size: 13px; }
+  /* CV-3 (d4b · d5): trạng thái PA là chữ thường mờ ("đang thực hiện", "chờ xác nhận") — chấm màu giữ để quét nhanh, chữ nói đủ nghĩa. */
+  .cs-mach .tt-pa { height: auto; padding: 0; background: none; font-size: 13px; font-weight: 500; }
   /* CV-3 (d5): hộp chọn một trong nhiều (Tiến triển) — một khung, ô chữ không viền, ô chọn viền nhấn. */
   .hop-chon { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 6px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
   .hop-chon-o { appearance: none; min-height: 34px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px; background: none; font: inherit; font-size: 14px; font-weight: 600;
