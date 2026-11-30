@@ -18,4 +18,9 @@ export const EN_CV_2 = {
   '+ Thêm người': '+ Add people',
   'Dừng việc…': 'Stop task…',
   'Mở việc {ten}': 'Open task {ten}',
+  'Định dạng': 'Formatting',
+  'Huỷ họp…': 'Cancel meeting…',
+  'Đậm': 'Bold',
+  'Gạch chân': 'Underline',
+  'Mô tả lập sẵn từ điểm lượt SOS, sửa được. Hoàn thành việc chính không đóng việc con.': 'The description is pre-filled from the SOS attempt scores and can be edited. Completing the main task does not close subtasks.',
 };

@@ -450,7 +450,8 @@ export function HoTroHocVienTab() {
   useEffect(() => { if (!viec) setTruoc(null); }, [viec]);
   const moBuoc = (v: { loai: string; id: number }) => {
     const nhom = NHOM_BUOC[v.loai];
-    const x = nhom ? phang(dsGoc).find((y) => nhom.includes(y.group) && (y.viecId === v.id || soCuaKhoa(y.key) === v.id) && lamTaiCho(y)) : null;
+    const x = v.loai === 'sos_cha' ? phang(dsGoc).find((y) => y.key === `sos_cha:${v.id}`)   // N91: việc chính "SOS · {HV}" (khoá = lượt)
+      : nhom ? phang(dsGoc).find((y) => nhom.includes(y.group) && !y.key.startsWith('sos_cha:') && (y.viecId === v.id || soCuaKhoa(y.key) === v.id) && lamTaiCho(y)) : null;
     return x && x.key !== viec ? () => boChuRoi(() => { setTruoc(chon); mo(x); }) : null;
   };
   /* NHẸ HƠN PR-2a ([XM-C] đề xuất): Admin bấm dòng Nhập điểm → panel lớp (em · thiếu · người phụ trách); "Nhập điểm ›" mở lưới cũ — nhớ theo việc đang mở. */

@@ -91,7 +91,8 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
     }
     const con = !!b.cha || b.cungLuc;
     const rieng = thanRieng?.(b) ?? null;
-    const coNd = b.coNoiDung || !!rieng;
+    /* CV-2 (N95, mockup v30 d9): MỌI bước bung được — không có nội dung riêng thì bung ra tóm tắt bước (trạng thái · người · ngày / hạn); bước không quyền xem giữ đóng. */
+    const coNd = !b.khongQuyen;
     const moNd = coNd && mo.has(b.khoa);
     const nguoi = b.laToi ? <span className="ban">{t('Bạn')}</span> : b.nguoi;
     /* Ngày: đã làm → ngày · đang / tạm dừng → "hạn dd/mm/yyyy" tô theo hạn · chưa tới lượt → điều kiện ("sau khi Head duyệt"). */
@@ -100,13 +101,15 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
     const ngayVe = b.trangThai === 'tam_dung' ? (b.chiTiet ?? (b.han ? ngay(b.han) : null))
       : b.han && !b.ngay ? <><span className="chu">{t('hạn')} </span>{ngay(b.han)}</>
         : b.ngay ? ngay(b.ngay) : cho ? b.chiTiet : null;
-    const chiTiet = cho || b.trangThai === 'tam_dung' ? null : b.chiTiet;
+    /* CV-2 (mockup v30): tên bước ngắn, phần sau " · " của tên máy chủ thành cột chữ phụ ("Trao đổi gia đình") khi bước chưa có chi tiết. */
+    const [tenChinh, ...tenPhu] = b.ten.split(' · ');
+    const chiTiet = cho || b.trangThai === 'tam_dung' ? null : b.chiTiet ?? (tenPhu.join(' · ') || null);
     dong.push(
       /* Cả dòng bấm được nhờ lớp phủ `::after` của nút ˅ (`.tb-mo`) — không gắn click lên <li>. */
       <li key={b.khoa} className={`tb ${LOP[b.trangThai]}${con ? ' con' : ''}`} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>
         <Dau tt={b.trangThai} />
-        <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && moViec?.(b.viec); return f
-          ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: b.ten })}>{b.ten}</button> : b.ten; })()}</span>
+        <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && moViec?.(b.viec); const ten = b.chiTiet ? b.ten : tenChinh; return f
+          ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: b.ten })}>{ten}</button> : ten; })()}</span>
         <span className="tb-ct" title={chiTiet ?? undefined}>{chiTiet}</span>
         <span className="tb-ng">{nguoi}</span>
         <span className={`tb-ngay${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span>
@@ -119,7 +122,8 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
         <span className="tb-phu2"><span className="tb-phu2-t">{[b.laToi ? t('Bạn') : b.nguoi, chiTiet].filter(Boolean).join(' · ')}</span>{ngayVe ? <span className={`tb-ngay2${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span> : null}</span>
       </li>,
     );
-    if (moNd) dong.push(<li key={`nd-${b.khoa}`} className="nd">{rieng ? <div className="nd-rieng">{rieng}</div> : <div className="nd-than">{b.noiDung}</div>}</li>);
+    if (moNd) dong.push(<li key={`nd-${b.khoa}`} className="nd">{rieng ? <div className="nd-rieng">{rieng}</div> : <div className="nd-than">{b.noiDung
+      ?? [DOC[b.trangThai], b.laToi ? t('Bạn') : b.nguoi, b.ngay ? ngay(b.ngay) : b.han ? `${t('hạn')} ${ngay(b.han)}` : null, chiTiet].filter(Boolean).join(' · ')}</div>}</li>);
   });
 
   return (

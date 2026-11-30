@@ -100,7 +100,7 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
           ? <><KhoiTuyen tuyen={g.tuyen} /><BangDoi doi={nt.doi} hn={hn} /></>
           : <BangEm em={nt.em} chuoi={g.chuoiTuyen ?? []} hn={hn} />}
         {nt.trangThai === 'mo' && <MucViecCon g={g} onDoi={reload} />}
-        <LichSuGap so={lichSu.length} tieuDe={t('Nhật ký')}>
+        <LichSuGap so={lichSu.length || null} tieuDe={t('Nhật ký')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>
       </div>

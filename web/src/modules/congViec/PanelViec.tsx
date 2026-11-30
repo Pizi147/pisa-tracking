@@ -19,7 +19,9 @@ import { DoiNguoiPhuTrach } from '../cases/DoiNguoiPhuTrach.tsx';
 import { DaThucHienPanel } from '../yThuc/DaThucHienPanel.tsx';
 import { PanelHoiTinhHinh } from '../yThuc/TinhHinh.tsx';
 import { NganViecVanHanh } from '../worklist/MgmtTasksPage.tsx';
-import { KhoiGiaoViec, OChu, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
+import { KhoiGiaoViec, OChu, dongLichSuGiao, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
+import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
+import { lucVn } from './gioVn.ts';
 import type { ChaSos } from '../yThuc/kieu.ts';
 import { LuoiChamLop, duongCham, duongDiemTheoLuot, type BangTheoLuot, type Cham } from '../cham/LuoiChamLop.tsx';
 import { LuoiNhung } from '../test/lichTest/LuoiNhung.tsx';
@@ -325,6 +327,7 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
  * bấm-là-sửa, rồi khối Tuyến (mọi việc con). Đường lưu riêng của việc chính (`/phoi-hop-sos/luot/:id/viec-chinh/*`) qua `thaoTac`; `GET /tuyen/phoi_hop/{lượt}` mang việc chính.
  */
 function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () => void; onTiep?: (() => void) | null }) {
+  const hn = useNgayNghiepVu().homNay ?? '';
   const { data, error, reload } = useApi<Tuyen>(`/tuyen/phoi_hop/${soCuaKhoa(it.key)}`, [it.key]);
   const [ban, setBan] = useState<ChaSos | null>(null);
   useEffect(() => setBan(null), [data]);
@@ -339,13 +342,19 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
     themTheoDoi: async (g) => g, boTheoDoi: async (g) => g,
   };
   return (
-    <KhungPanel hd="phoi-hop-sos" tieuDe={dich(it.tieuDe)} dau={{ ...dauTuViec(it), han: null }} onDong={onDong} chan={chan}>
+    <KhungPanel hd="phoi-hop-sos" tieuDe={dich(it.tieuDe)} dau={{ ...dauTuViec(it), han: null }} onDong={onDong} chan={chan}
+      quyChe={{ chu: t('Mô tả lập sẵn từ điểm lượt SOS, sửa được. Hoàn thành việc chính không đóng việc con.') }}>
       <div className="flex flex-col gap-4 pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} /> : <>
-          {cha && <KhoiGiaoViec g={khoiCuaCha(cha)} dat={() => {}} reload={reload} thaoTac={thaoTac} anTheoDoi anChu />}
+          {cha && <KhoiGiaoViec g={khoiCuaCha(cha)} dat={() => {}} reload={reload} thaoTac={thaoTac} anChu />}
           {cha && <OChu nhan={t('Mô tả việc chính')} chu={cha.moTa} suaDuoc={cha.coTheSua && cha.trangThai !== 'xong'} tran={2000} placeholder={t('Cần làm gì, lưu ý gì')}
             onLuu={async (moTa) => { sau(await api.post<ChaSos>(duong('mo-ta'), { moTa: moTa || null, moTaCu: cha.moTaTuDong ? null : cha.moTa })); }} onTaiLai={reload} />}
           <KhoiTuyen tuyen={data} anCha />
+          {cha && (() => { const ls = dongLichSuGiao(khoiCuaCha(cha), hn).sort((a, b) => b.luc.localeCompare(a.luc)); return (
+            <LichSuGap so={ls.length || null} tieuDe={t('Nhật ký')}>
+              <DsLichSu dong={ls.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
+            </LichSuGap>
+          ); })()}
         </>}
       </div>
     </KhungPanel>
@@ -356,7 +365,8 @@ const khoiCuaCha = (c: ChaSos): KhoiGv => ({
   loai: 'phoi_hop', id: c.attemptId, tieuDe: c.ten, studentId: c.studentId, mo: c.trangThai !== 'xong', branchId: null,
   phuTrach: c.phuTrach ? [c.phuTrach] : [], macDinh: [], duocGiao: false, giaoBoi: null, giaoLuc: null,
   han: c.han, hanMacDinh: c.hanMacDinh, hanChon: c.hanChon, coTheSuaHan: c.coTheSua,
-  theoDoi: [], toiTheoDoi: false, coTheDoiNguoi: false, coTheSuaTheoDoi: false, hoanTacDuoc: false, moTa: null, coTheSuaMoTa: false, lichSu: [],
+  theoDoi: [], toiTheoDoi: false, coTheDoiNguoi: false, coTheSuaTheoDoi: false, hoanTacDuoc: false, moTa: null, coTheSuaMoTa: false,
+  lichSu: c.lichSu.map((l) => ({ ...l, truong: l.truong === 'hoan_thanh' ? 'xong' : l.truong, cuTen: null, moiTen: null })),
   hoanThanh: { xong: c.trangThai === 'xong', coThe: c.coTheSua }, conMo: c.conMo,
 });
 
