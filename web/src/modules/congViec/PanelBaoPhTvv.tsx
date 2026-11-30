@@ -94,11 +94,6 @@ const sdtDoc = (s: string) => s.replace(/\D/g, '').replace(/^(\d{4})(\d{3})(\d+)
 const KHOA_BAO_PH = ['/my-work', '/tong-quan', '/students', '/y-thuc', '/classes'];
 /** "10/12 · 09:00" từ `YYYY-MM-DD[ HH:MM]`. */
 const ngayGioHop = (s: string | null) => (s ? `${shortDate(s.slice(0, 10))}${s.length > 10 ? ` · ${s.slice(11, 16)}` : ''}` : t('chưa có ngày'));
-/** PTA 30/11: "Báo lại PH" theo lịch họp mới (mở lại CHÍNH việc) · `hoanTac` = về "Đã báo PH". */
-const baoLaiPh = async (id: number, hoanTac = false) => {
-  await api.post(`/y-thuc/bao-ph/${id}/bao-lai`, hoanTac ? { hoanTac: true } : {});
-  for (const k of KHOA_BAO_PH) invalidate(k);
-};
 /** Q-RL2c: Hoàn tác (toast) / Khôi phục (chân panel) việc đã bỏ — cùng một lời gọi. */
 const khoiPhucBaoPh = async (id: number) => {
   await api.post(`/y-thuc/bao-ph/${id}/khoi-phuc`);
@@ -309,17 +304,11 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
           onTraLai={(vid, lyDo) => traLai({ violationId: vid }, lyDo)} />}
         {it.khongTvv && it.studentId != null && <KhoiKhongTvv loai={it.khongTvv} studentId={it.studentId} />}
         {v.chuyenLop && <KhoiChuyenLop c={v.chuyenLop} />}
-        {/* PTA 30/11 (kiểm kê 2 Q3): lần đổi / huỷ lịch họp gần nhất — đã báo PH trước lần đó thì "Báo lại PH" mở lại chính việc này. */}
+        {/* PTA 30/11 (kiểm kê 2 Q3): lần đổi / huỷ lịch họp gần nhất. CV-M2: bỏ "Báo lại PH" — mở lại bằng nút trạng thái (CV-2). */}
         {v.lichHop && <BoiCanh dong={[[t('Lịch họp'), <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-normal">
           <span>{v.lichHop.loai === 'huy' ? [t('Huỷ họp'), v.lichHop.lyDo].filter(Boolean).join(' · ') : v.lichHop.loai === 'khoi_phuc' ? t('Khôi phục họp')
             : <>{ngayGioHop(v.lichHop.cu)} → <b className="font-semibold">{ngayGioHop(v.lichHop.moi)}</b></>}</span>
           <span className="text-[13px] text-dim">{[v.lichHop.nguoi, lucVn(v.lichHop.luc)].filter(Boolean).join(' · ')}</span>
-          {v.baoLaiDuoc && !chiXem && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => {
-            baoLaiPh(v.id).then(() => {
-              reload(); gv.reload(); onDaLam();
-              toast.hoanTac(t('Đã mở lại việc Trao đổi với PH'), () => { baoLaiPh(v.id, true).then(() => { reload(); gv.reload(); onDaLam(); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được'))); }, { key: `bao-lai-ph:${v.id}` });
-            }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
-          }}>{t('Báo lại PH')}</button>}
         </span>]]} />}
         {/* UI-1 (mockup U10 K5): mỗi trường một hàng — không nối "a · b · c". */}
         <BoiCanh dong={[
@@ -343,7 +332,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
         {sua && !bo && (
           <>
             <Truong nhan={t('Kết quả')} as="div" loi={lf.loiCua(loiO, 'kq')}>
-              <div {...lf.o(loiO, 'kq')} data-hd="p-bao-ph-kq" tabIndex={-1} className="outline-none"><LuaChonRadio doan ten={`bao-ph-kq-${v.id}`} nhan={t('Kết quả')} value={kq || null} muc={[['da_bao', t('Đã báo PH')], ['chua_lien_he', t('Chưa liên hệ được')]]}
+              <div {...lf.o(loiO, 'kq')} data-hd="p-bao-ph-kq" tabIndex={-1} className="outline-none"><LuaChonRadio doan ten={`bao-ph-kq-${v.id}`} nhan={t('Kết quả')} value={kq || null} muc={[['da_bao', t('Đã báo PH')]]}   /* CV-M2 (N100): bỏ "Chưa liên hệ được" — chưa xong ghi Nội dung, việc vẫn mở */
                 onChange={(k) => { setKq(k); if (tt === 'loi') setTt(null); }} /></div>
             </Truong>
             <Truong nhan={t('Ngày')}><div className="max-w-[220px]"><ONgay kieu="ngay" value={ngay} onChange={setNgay} toiDa={hn} /></div></Truong>

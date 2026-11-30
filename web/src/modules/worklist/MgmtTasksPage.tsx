@@ -724,7 +724,7 @@ function UpdateDialog({ onClose, task, onDone }: { onClose: () => void; task: an
       <Field label={t('Trạng thái')} as="div">
         <div className="flex flex-wrap gap-1.5">
           {/* B3-12: nút "Hoàn thành" như Quy chế ("ghi Hoàn thành khi xong"). */}
-          {TASK_PROGRESS.map((s) => <NutChon key={s} nho chon={progress === s} onClick={() => setProgress(s)}>{s === 'done' ? t('Hoàn thành') : TASK_PROGRESS_LABEL[s]}</NutChon>)}
+          {TASK_PROGRESS.filter((s) => s !== 'paused' || progress === 'paused').map((s) => <NutChon   /* CV-M2 (N100): bỏ Tạm ngưng (việc cũ đang Tạm ngưng vẫn hiện) */ key={s} nho chon={progress === s} onClick={() => setProgress(s)}>{s === 'done' ? t('Hoàn thành') : TASK_PROGRESS_LABEL[s]}</NutChon>)}
         </div>
       </Field>
       {needReason && (

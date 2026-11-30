@@ -204,7 +204,9 @@ export function buildUxDemo(conn: any, adminId: number): { tvv: number; soHvTvv:
   /** TVV ghi một lần Trao đổi với PH, lùi `ghi_luc` về giờ kịch bản. */
   const baoPh = (tvvId: number, viecId: number | undefined, ketQua: 'da_bao' | 'chua_lien_he', ngay: string, luc: string, ghiChu: string) => {
     if (!viecId) return;
-    ghiKetQuaBaoPh(loadPrincipal(tvvId), { viecIds: [viecId], ketQua, ngay, ghiChu });
+    /* CV-M2 (N100): "Chưa liên hệ được" không ghi mới được nữa — dữ liệu cũ của kịch bản ghi thẳng (đọc như ghi chú). */
+    if (ketQua === 'chua_lien_he') conn.prepare('INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?,?,?,?,?,?)').run(viecId, ketQua, ngay, ghiChu, tvvId, `${ngay}T${luc}.000Z`);
+    else ghiKetQuaBaoPh(loadPrincipal(tvvId), { viecIds: [viecId], ketQua, ngay, ghiChu });
     conn.prepare('UPDATE viec_bao_ph_lan SET ghi_luc = ? WHERE id = (SELECT MAX(id) FROM viec_bao_ph_lan WHERE viec_id = ?)').run(`${ngay}T${luc}.000Z`, viecId);
   };
   viPham(emFt[0], ['2026-09-07', '2026-09-08', '2026-09-09'], '2026-09-11');

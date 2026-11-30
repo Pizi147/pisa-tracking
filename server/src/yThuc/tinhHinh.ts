@@ -17,7 +17,7 @@ import { notify, writeAudit } from '../platform/audit.ts';
 import { activeClassOf, canManageDiscipline, gvcnCuaEm, requireRecordViolation } from './access.ts';
 import { chotLeadBaoPh, coTheGhi } from './baoPhTvv.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
-import { baoTheoDoi, conHieuLuc, donViec, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
+import { baoTheoDoi, conHieuLuc, donViec, ghiLan, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import type { WorkItem } from '../worklist/mywork.ts';
 
@@ -218,6 +218,23 @@ export function traLoiTinhHinh(p: Principal, id: number, v: { traLoi?: unknown }
     }
     writeAudit({ actorUserId: p.userId, action: 'tinh_hinh.tra_loi', entityType: 'tinh_hinh_hoc_tap', entityId: id, entityLabel: `${r.student_code} · tình hình học tập`,
       before: r.tra_loi ? { traLoi: r.tra_loi } : null, after: { traLoi } });
+  });
+  return { ok: true };
+}
+
+/**
+ * CV-M2 (N100): nút trạng thái bấm lại "Hoàn thành" → "Đang làm" — câu hỏi mở lại, KẾT QUẢ GIỮ (đọc ở khối Kết quả, sửa rồi Hoàn thành lại). Quyền như trả lời;
+ * lịch sử `mo_lai`. Khác Hoàn tác ≤ 2 phút (xoá trả lời) bên dưới.
+ */
+export function moLaiTinhHinh(p: Principal, id: number): { ok: true } {
+  const r = load(id);
+  if (r.chieu !== 'tvv_gvcn') throw badRequest('Chỉ câu TVV hỏi mới mở lại được.');
+  if (!(r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) && !canManageDiscipline(p, r.student_id)) throw forbidden('Chỉ GVCN lớp HV đang học, người được giao hoặc Head mở lại được.');
+  if (r.trang_thai !== 'xong') return { ok: true };
+  tx(() => {
+    db().prepare(`UPDATE tinh_hinh_hoc_tap SET trang_thai = 'mo' WHERE id = ? AND trang_thai = 'xong'`).run(id);
+    ghiLan('tinh_hinh', id, 'mo_lai', null, null, p.userId);
+    writeAudit({ actorUserId: p.userId, action: 'tinh_hinh.mo_lai', entityType: 'tinh_hinh_hoc_tap', entityId: id, entityLabel: `${r.student_code} · tình hình học tập` });
   });
   return { ok: true };
 }
