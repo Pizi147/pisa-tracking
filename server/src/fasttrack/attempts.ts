@@ -2066,7 +2066,7 @@ export function kiemChamTrung(p: Principal, row: any, lucMo: unknown, hienTai: r
     : { ai: row.entered_by, luc: row.entered_at };
   if (cuoi?.ai == null || cuoi.ai === p.userId) return;
   const ten = (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(cuoi.ai) as any)?.full_name ?? '—';
-  const luc = thoiGianThongBao(cuoi.luc, today);
+  const luc = thoiGianThongBao(cuoi.luc, today, false);
   if (xoa) canXacNhan('Điểm đã bị {ten} xoá lúc {luc} — vẫn lưu điểm của bạn?', { ten, luc }, 'Vẫn lưu', { khong: 'Giữ ô trống', chamTrung: true });
   else canXacNhan('Đã chấm bởi {ten} lúc {luc}: {diem} — ghi đè bằng điểm của bạn?', { ten, luc, diem }, 'Ghi đè', { khong: 'Giữ điểm', chamTrung: true });
 }

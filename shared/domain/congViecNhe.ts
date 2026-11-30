@@ -20,40 +20,6 @@ export const NHAN_TAB_ADMIN: Record<string, string> = {
   'tat-ca': t('Tất cả'), diem: t('Điểm'), 'bao-cao-ph': t('Báo cáo PH'), 'lich-thi': t('Lịch thi'), 'ho-so': t('Hồ sơ'), 'van-hanh': t('Vận hành'),
 };
 
-/** Người phụ trách bài S của Mock (chấm chéo) ghi "GV Speaking", không tên người (chủ SP 22/11 vòng 3). */
-export const tenPhuTrach = (it: { owner?: string | null; ownerId?: number | null; kind?: string | null }, kn: string, chamCheo: boolean): string | null =>
-  (chamCheo || ((it.kind ?? 'mock') === 'mock' && kn === 'speaking') ? t('GV Speaking') : it.owner ?? (it.ownerId == null ? t('Chưa có người') : null));
-
-/**
- * Panel lớp Admin: gom các dòng Nhập điểm cùng lớp (khác người phụ trách = khác dòng máy chủ) thành bảng từng em —
- * mỗi em nhiều cặp "kỹ năng còn thiếu ↔ người phụ trách" (mỗi người một dòng). Hạn = hạn sớm nhất của em.
- */
-export type CapThieu = { kns: string[]; nguoi: string | null; due: string | null };
-export type EmThieuLop = { id: number; ten: string; cap: CapThieu[]; due: string | null };
-export function gomEmThieu(dong: readonly {
-  emThieu?: { id: number; ten: string; kns: string[] }[]; owner?: string | null; ownerId?: number | null; kind?: string | null; due?: string | null; chamCheo?: boolean;
-}[]): EmThieuLop[] {
-  const em = new Map<number, EmThieuLop>();
-  for (const d of dong) {
-    for (const e of d.emThieu ?? []) {
-      const x = em.get(e.id) ?? em.set(e.id, { id: e.id, ten: e.ten, cap: [], due: null }).get(e.id)!;
-      /* S của Mock tách cặp riêng "GV Speaking"; các kỹ năng khác theo người phụ trách của dòng. */
-      const nhom = new Map<string, string[]>();
-      for (const kn of e.kns) {
-        const ai = tenPhuTrach(d, kn, !!d.chamCheo) ?? '';
-        nhom.set(ai, [...(nhom.get(ai) ?? []), kn]);
-      }
-      for (const [ai, kns] of nhom) {
-        const cu = x.cap.find((c) => (c.nguoi ?? '') === ai);
-        if (cu) cu.kns.push(...kns.filter((k) => !cu.kns.includes(k)));
-        else x.cap.push({ kns, nguoi: ai || null, due: d.due ?? null });
-      }
-      if (d.due && (!x.due || d.due < x.due)) x.due = d.due;
-    }
-  }
-  return [...em.values()].sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || a.ten.localeCompare(b.ten, 'vi'));
-}
-
 /**
  * Admin (v23 ④ A1, PTA rà #2001): danh sách Điểm GỘP một dòng mỗi lớp · loại bài · tuần thi ("MB FT 101 · thiếu 6 bài" + chip L R W1 W2 S) — máy chủ trả
  * một dòng mỗi người phụ trách (khoá việc, làm thay theo người). Dòng gộp giữ khoá của dòng gấp nhất (bấm mở panel lớp — panel đọc lại mọi dòng gốc cùng lớp).
