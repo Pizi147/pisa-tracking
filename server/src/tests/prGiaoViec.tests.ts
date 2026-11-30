@@ -1004,8 +1004,11 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const td = gv.viecTheoDoi(gvcn).nhom.find((g: any) => g.loai === 'bao_ph')?.mo.find((x: any) => x.refId === id);
     assert(td?.khan === true, 'Đang theo dõi (GVCN theo dõi mặc định) mang cờ');
     assert(await ma(() => gv.datKhan(ql, 'bao_ph', id, { khan: false, khanCu: false })) === 409, 'khanCu lệch → 409');
+    /* Rà #2373: bật → tắt ngay — không còn tin khẩn CHƯA ĐỌC cho cả người nhận (TVV) lẫn người theo dõi (GVCN). */
+    const chuaDoc = () => hang(`SELECT user_id FROM notifications WHERE dedup_key LIKE ? AND read_at IS NULL`, `gv:bao_ph:${id}:khan:%`).map((r) => r.user_id as number);
+    assert(chuaDoc().includes(tvv.userId) && chuaDoc().includes(gvcn.userId), `bật: người nhận + người theo dõi có tin: ${chuaDoc()}`);
     khan(ql, 'bao_ph', id, false);
-    assert(!tin(`gv:bao_ph:${id}:khan:`).length, 'tắt: gỡ tin khẩn chưa đọc, không gửi tin mới');
+    assert(!chuaDoc().length && !tin(`gv:bao_ph:${id}:khan:`).length, 'tắt: gỡ tin khẩn chưa đọc của người nhận lẫn người theo dõi, không gửi tin mới');
     assert(!items(tvv, { chiNhom: NHOM_VIEC_TVV }).find((x) => x.key === `bao-ph:${id}`)?.khan, 'tắt: dòng hết cờ');
     /* người giao (TVV giao cho Admin) bật được; người nhận (Admin) 403; GĐCN chi nhánh bật được */
     giao(tvv, 'bao_ph', id, admin.userId);
@@ -1042,6 +1045,11 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const muc = dk.chiaMucTab([b, a], false, TODAY).flatMap((m: any) => m.items.map((x: any) => x.key));
     assert(muc.indexOf(a.key) < muc.indexOf(b.key), `sắp: khẩn trước việc hạn sớm hơn: ${muc}`);
     assert(tin(`gv:van_hanh:${cha.id}:khan:`).includes(gvcn.userId), 'người nhận có tin khi bật');
+    /* Rà #2373: cờ chỉ tính việc CÒN MỞ — việc đã khép giữ dòng viec_khan nhưng bảng / panel không khẩn, con không "việc chính khẩn". */
+    mg.updateMgmtTask(gvcn, cha.id, { progress: 'done' });
+    assert(mot(`SELECT 1 AS c FROM viec_khan WHERE loai = 'van_hanh' AND ref_id = ?`, cha.id), 'việc đã khép giữ dòng cờ');
+    assert(!mg.listMgmtTasks(ql, {}).rows.find((r: any) => r.id === cha.id).khan && !mg.mgmtTaskDetail(ql, cha.id).khan, 'việc đã khép: không khẩn ở bảng / panel');
+    assert(!items(gvbm).find((x) => x.key === `mgmt:${con.id}`)?.chaKhan, 'việc chính đã khép: con không còn "việc chính khẩn"');
     khan(ql, 'van_hanh', thuong.id, true);
     mg.xoaViec(ql, thuong.id);
     assert(!mot(`SELECT 1 AS c FROM viec_khan WHERE loai = 'van_hanh' AND ref_id = ?`, thuong.id), 'xoá việc: dọn cờ');
