@@ -102,6 +102,7 @@ export type ChaSos = {
   attemptId: number; studentId: number; ten: string; phuTrach: { id: number; ten: string | null } | null;
   han: string | null; hanMacDinh: string | null; hanChon: string | null; trangThai: 'mo' | 'xong' | 'tu_xong'; xongLuc: string | null; xongBoi: string | null;
   moTa: string | null; moTaTuDong: boolean; conMo: number; coTheSua: boolean;
+  /** CV-M2b: Kết quả / ghi chú việc chính (`PUT /giao-viec/sos/:lượt/chu`). */ ketQua?: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null;
   lichSu: { truong: string; cu: string | null; moi: string | null; nguoi: string | null; luc: string }[];
 };
 

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { ngay, mucHan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { NutLuat } from '../../ui/NutLuat.tsx';
@@ -7,6 +7,11 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import type { BuocTuyen, TrangThaiBuoc, Tuyen } from './kieu.ts';
 import { KhoiViecChinh } from './KhoiViecChinh.tsx';
 export type { Tuyen } from './kieu.ts';
+/**
+ * CV-2 (N95): bấm TÊN bước = mở đủ panel của việc đó (nơi chứa danh sách việc cung cấp — trang Công việc; panel mới có "‹" về việc trước).
+ * Trả null = việc không mở được ở đây (không trong danh sách người xem) → tên là chữ thường, bấm dòng vẫn bung nội dung tại chỗ.
+ */
+export const MoViecBuoc = createContext<((v: { loai: string; id: number }) => (() => void) | null) | null>(null);
 
 /** Tên đọc màn của trạng thái — đọc TRƯỚC tên bước (dấu khác hình, không chỉ màu). */
 const DOC: Record<TrangThaiBuoc, string> = { xong: t('Xong'), dang: t('Đang ở bước này'), cho: t('Chưa tới lượt'), bo: t('Đã bỏ'), tam_dung: t('Tạm dừng') };
@@ -48,16 +53,17 @@ type PropTuyen = { className?: string;
   /** Bước mở sẵn nội dung (mockup v27: T4 lời TVV trả ở bước đang ở · T7 nội dung GV gửi) — thay hộp nội dung riêng của panel. */ moSan?: (b: BuocTuyen) => boolean;
   /** Nội dung panel tự vẽ cho một bước (vd Trao đổi với PH: danh sách vi phạm có "Trả lại" ở bước "GV ghi n vi phạm") — thay chữ máy chủ khi mở; null = như thường. */
   thanRieng?: (b: BuocTuyen) => ReactNode | null };
-export function KhoiTuyen({ tuyen, ...o }: PropTuyen & { tuyen: Tuyen | null | undefined }) {
+export function KhoiTuyen({ tuyen, anCha, ...o }: PropTuyen & { tuyen: Tuyen | null | undefined; /** CV-2: panel đã có khối "Mô tả việc chính" (việc con của SOS) — không lặp việc chính đầu Tuyến. */ anCha?: boolean }) {
   /* Dựng lại khi đổi tuyến (tải xong sau khối việc) — mở sẵn tính đúng lúc có dữ liệu. */
   if (!tuyen?.buoc.length) return null;
   const than = <ThanTuyen key={`${tuyen.loai}:${tuyen.khoa}`} tuyen={tuyen} {...o} />;
   /* N91: tuyến Phối hợp SOS — việc chính "SOS · {HV}" (mô tả · hạn · Hoàn thành) đầu khối, mọi việc con thấy chung. */
-  return tuyen.cha ? <div className="flex flex-col gap-2"><KhoiViecChinh cha={tuyen.cha} />{than}</div> : than;
+  return tuyen.cha && !anCha ? <div className="flex flex-col gap-2"><KhoiViecChinh cha={tuyen.cha} />{than}</div> : than;
 }
 function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: Tuyen }) {
   const { homNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
+  const moViec = useContext(MoViecBuoc);
   const [mo, setMo] = useState<ReadonlySet<string>>(() => new Set(moSan ? tuyen.buoc.filter((b) => b.coNoiDung && moSan(b)).map((b) => b.khoa) : []));
   const [hetGap, setHetGap] = useState(false);
   const ds = tuyen.buoc;
@@ -85,7 +91,8 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
     }
     const con = !!b.cha || b.cungLuc;
     const rieng = thanRieng?.(b) ?? null;
-    const coNd = b.coNoiDung || !!rieng;
+    /* CV-2 (N95, mockup v30 d9): MỌI bước bung được — không có nội dung riêng thì bung ra tóm tắt bước (trạng thái · người · ngày / hạn); bước không quyền xem giữ đóng. */
+    const coNd = !b.khongQuyen;
     const moNd = coNd && mo.has(b.khoa);
     const nguoi = b.laToi ? <span className="ban">{t('Bạn')}</span> : b.nguoi;
     /* Ngày: đã làm → ngày · đang / tạm dừng → "hạn dd/mm/yyyy" tô theo hạn · chưa tới lượt → điều kiện ("sau khi Head duyệt"). */
@@ -94,12 +101,15 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
     const ngayVe = b.trangThai === 'tam_dung' ? (b.chiTiet ?? (b.han ? ngay(b.han) : null))
       : b.han && !b.ngay ? <><span className="chu">{t('hạn')} </span>{ngay(b.han)}</>
         : b.ngay ? ngay(b.ngay) : cho ? b.chiTiet : null;
-    const chiTiet = cho || b.trangThai === 'tam_dung' ? null : b.chiTiet;
+    /* CV-2 (mockup v30): tên bước ngắn, phần sau " · " của tên máy chủ thành cột chữ phụ ("Trao đổi gia đình") khi bước chưa có chi tiết. */
+    const [tenChinh, ...tenPhu] = b.ten.split(' · ');
+    const chiTiet = cho || b.trangThai === 'tam_dung' ? null : b.chiTiet ?? (tenPhu.join(' · ') || null);
     dong.push(
       /* Cả dòng bấm được nhờ lớp phủ `::after` của nút ˅ (`.tb-mo`) — không gắn click lên <li>. */
       <li key={b.khoa} className={`tb ${LOP[b.trangThai]}${con ? ' con' : ''}`} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>
         <Dau tt={b.trangThai} />
-        <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{b.ten}</span>
+        <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && moViec?.(b.viec); const ten = b.chiTiet ? b.ten : tenChinh; return f
+          ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: b.ten })}>{ten}</button> : ten; })()}</span>
         <span className="tb-ct" title={chiTiet ?? undefined}>{chiTiet}</span>
         <span className="tb-ng">{nguoi}</span>
         <span className={`tb-ngay${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span>
@@ -112,7 +122,8 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
         <span className="tb-phu2"><span className="tb-phu2-t">{[b.laToi ? t('Bạn') : b.nguoi, chiTiet].filter(Boolean).join(' · ')}</span>{ngayVe ? <span className={`tb-ngay2${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span> : null}</span>
       </li>,
     );
-    if (moNd) dong.push(<li key={`nd-${b.khoa}`} className="nd">{rieng ? <div className="nd-rieng">{rieng}</div> : <div className="nd-than">{b.noiDung}</div>}</li>);
+    if (moNd) dong.push(<li key={`nd-${b.khoa}`} className="nd">{rieng ? <div className="nd-rieng">{rieng}</div> : <div className="nd-than">{b.noiDung
+      ?? [DOC[b.trangThai], b.laToi ? t('Bạn') : b.nguoi, b.ngay ? ngay(b.ngay) : b.han ? `${t('hạn')} ${ngay(b.han)}` : null, chiTiet].filter(Boolean).join(' · ')}</div>}</li>);
   });
 
   return (

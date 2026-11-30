@@ -311,11 +311,13 @@ export function PanelHoiTinhHinh({ id, ten, lop, cauHoi, han, dau, onDong, onDaL
   };
   /* F03: đang gửi thì ✕ / Esc chưa đóng — không hỏi "Bỏ chữ" cho câu trả lời máy chủ đang nhận. */
   const nutTiep = onTiep && <button type="button" className={xong ? 'btn btn-primary max-sm:h-11' : 'btn max-sm:h-11'} onClick={onTiep}>{t('Việc tiếp ›')}</button>;
+  /* CV-2 (N100, N105, N113): khối Kết quả / ghi chú + nút trạng thái ở khối đầu thay ô Kết quả + "Lưu · gửi TVV" (Hoàn thành = gửi TVV). */
+  const moi = !!gv.g?.hoanThanh;
   return (
     /* TUYEN-1: hạn chỉ ở khối Phụ trách · Hạn — đầu panel không lặp ngày khi khối đã có. */
     <KhungPanel tieuDe={t('Tình hình học tập · TVV hỏi')} hocVien={ten} lop={lop} dau={dau && gv.g ? { ...dau, han: null } : dau} onDong={() => { if (!luu) onDong(); }} daSua={!xong && !luu && !!chu.trim()}
-      quyChe={xong ? null : quyCheTraLoiTinhHinh(han ? ngay(han, homNay) : null)}
-      chan={{ conThieu: lf.conThieu(loiO),
+      quyChe={xong || moi ? null : quyCheTraLoiTinhHinh(han ? ngay(han, homNay) : null)}
+      chan={moi ? { huy: { nhan: t('Đóng'), onClick: onDong }, chinh: onTiep ? <button type="button" className="btn btn-primary max-sm:h-11" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined } : { conThieu: lf.conThieu(loiO),
         /* GD-18 (lời 36, dòng 40c ⓪): còn việc kế → "Đóng" · "Lưu · gửi TVV" · "Lưu · việc tiếp ›" (chính); mở lẻ → "Lưu · gửi TVV" (chính). */
         ...(xong ? { chinh: nutTiep ?? undefined }
           : onTiep ? {
@@ -323,14 +325,14 @@ export function PanelHoiTinhHinh({ id, ten, lop, cauHoi, han, dau, onDong, onDaL
             chinh: <button type="button" className="btn btn-primary max-sm:h-11" disabled={luu || dai} onClick={() => void luuRoiTiep(gui, onTiep)}>{t('Lưu · việc tiếp ›')}</button>,
           } : { chinh: <button type="button" className="btn btn-primary max-sm:h-11" disabled={luu || dai} onClick={() => void gui()}>{luu ? t('Đang lưu…') : t('Lưu · gửi TVV')}</button> }) }}>
       <div className="flex flex-col gap-4 pt-4">
-        {gv.g && <KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDaLam} />}
+        {gv.g && <KhoiGiaoViec tenHv={ten} g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDaLam} />}
         {/* TUYEN-1 (mockup v27 T7b): Tuyến dưới khối việc — câu TVV hỏi mở sẵn ở bước "TVV hỏi tình hình" (hộp riêng chỉ khi Tuyến không có phần đó). */}
         <KhoiTuyen tuyen={gv.g?.tuyen} moSan={guiCoNoiDung} />
         {!gv.g?.tuyen?.buoc.some(guiCoNoiDung) && <div className="grid gap-1.5 rounded-[10px] border px-4 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
           <span className="flex flex-wrap items-center gap-2"><TheLoai loai="hoi" />{han && !gv.g && !dau && <BadgeViec tong={han < homNay ? 'qua' : 'cho'}>{t('hạn {ngay}', { ngay: ngay(han, homNay) })}</BadgeViec>}</span>
           <NoiDungTinhHinh chu={cauHoi} />
         </div>}
-        {xong ? (
+        {moi ? null : xong ? (
           <div className="grid gap-1.5 rounded-[10px] border border-ok-line bg-ok-bg px-4 py-3">
             <b role="status" className="text-sm font-semibold text-ok">✓ {t('Đã trả lời · Bạn')}</b>
             <span className="whitespace-pre-line text-[13px] text-slate-200">{daGui}</span>

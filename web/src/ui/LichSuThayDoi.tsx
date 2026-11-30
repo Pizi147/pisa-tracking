@@ -130,21 +130,21 @@ export function DsLichSu({ dong, gioiHan, rong }: { dong: DongLs[]; gioiHan?: nu
  * GẬP "Lịch sử · n" (GD-4c, H4) — vỏ chung quanh `DsLichSu`. `so` = 0: không vẽ (lời 40); `null` = chưa biết số (đọc khi mở) → chỉ "Lịch sử".
  * `onMo`: báo mở / gập (nơi đọc lười gọi API khi mở).
  */
-export function LichSuGap({ so, tieuDe, moSan, onMo, className, children }: {
-  so: number | null; tieuDe?: string; moSan?: boolean; onMo?: (mo: boolean) => void; className?: string; children: ReactNode;
+export function LichSuGap({ so, tieuDe, phu, moSan, onMo, className, children }: {
+  so: number | null; tieuDe?: string; /** chữ mờ sau tên (CV-2 v30: "Người giao · Theo dõi · Lịch sử") */ phu?: string; moSan?: boolean; onMo?: (mo: boolean) => void; className?: string; children: ReactNode;
 }) {
   if (so === 0) return null;
   const ten = tieuDe ?? t('Lịch sử');
   return (
     <details className={`ls${className ? ` ${className}` : ''}`} open={moSan} onToggle={onMo ? (e) => onMo(e.currentTarget.open) : undefined}>
-      <summary><DauLs chu={so === null ? ten : `${ten} · ${so}`} /></summary>
+      <summary><DauLs chu={so === null ? ten : `${ten} · ${so}`} phu={phu} /></summary>
       {children}
     </details>
   );
 }
-const DauLs = ({ chu }: { chu: string }) => <>
+const DauLs = ({ chu, phu }: { chu: string; phu?: string }) => <>
   <svg className="ls-ic" viewBox="0 0 16 16" aria-hidden><circle cx="8" cy="8" r="5.5" /><path d="M8 5v3l2 1.5" /></svg>
-  <span>{chu}</span>
+  <span>{chu}</span>{phu && <span className="truncate text-[13px] font-normal text-faint">{phu}</span>}
   <svg className="ls-chev" viewBox="0 0 16 16" aria-hidden><path d="M6 3.5L10.5 8 6 12.5" /></svg>
 </>;
 

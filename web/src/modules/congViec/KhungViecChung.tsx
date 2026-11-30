@@ -5,6 +5,7 @@ import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec, useHn, type LoaiKhung } from './KhoiGiaoViec.tsx';
 import { MucViecCon } from './MucViecCon.tsx';
 import { lucVn } from './gioVn.ts';
+import { t } from '@shared/i18n/index.ts';
 
 /**
  * LPB-3 (N73 ⑤, mockup v28 L6a–L6d): KHUNG VIỆC CHUNG trên panel SẴN CÓ của việc TVV (Chốt ngày thi · Bước tiếp · KQ thi thật), Bàn giao (lớp · môn · đổi GV) và
@@ -51,7 +52,7 @@ function KhungViecChung({ k, children }: { k: KhungCuaViec; children: ReactNode 
       {(conDuoc || lichSu.length > 0 || cuoi) && (
         <div className="flex flex-col gap-4 pt-4">
           {g.mo && <MucViecCon g={g} onDoi={gv.reload} />}
-          <LichSuGap so={lichSu.length}>
+          <LichSuGap so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
             <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
           </LichSuGap>
           {cuoi}

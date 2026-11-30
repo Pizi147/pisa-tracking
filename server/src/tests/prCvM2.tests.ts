@@ -42,6 +42,8 @@ export async function runPrCvM2Tests(t: YThucTestKit) {
     const id = baoPhMo()!;
     assert(ma(() => ht.hoanThanhViec(P.cpManager, 'bao_ph', id, { xong: true })) === 403, 'Head chi nhánh khác bấm được Hoàn thành');
     assert(ma(() => ht.hoanThanhViec(P.admin, 'bao_ph', id, { xong: true })) === 400, 'chưa có Kết quả vẫn Hoàn thành được (luồng cần Nội dung)');
+    let cau = ''; try { ht.hoanThanhViec(P.admin, 'bao_ph', id, { xong: true }); } catch (e: any) { cau = e.message; }
+    assert(cau === 'Ghi Kết quả trước khi Hoàn thành.', `câu chặn chưa nói Kết quả: ${cau}`);   // PTA rà #2428
     const cu = gv.xemGiaoViec(P.admin, 'bao_ph', id).ketQua?.noiDung ?? null;
     assert(ma(() => ht.suaKhoiChu(P.admin, 'bao_ph', id, { khoi: 'ket_qua', noiDung: 'x', noiDungCu: 'chữ khác' })) === 409, 'chữ cũ lệch phải 409');
     const kq = 'Đã gọi mẹ HV, mẹ hứa nhắc HV nộp bài đúng hạn.';
