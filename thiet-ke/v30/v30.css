@@ -411,3 +411,6 @@ details.gap .gap-than.vb-nd { border-radius:0; }
 /* Khẩn cấp tắt = viền đứt, mờ · bật = nền đặc (khác hình, không chỉ khác màu) */
 .nut-khan[aria-pressed="false"] { border-style:dashed; }
 .noi.menu .tim-ng { margin:4px 4px 6px; width:auto; min-height:34px; padding:4px 10px; }
+
+/* dải tab đã cuộn: mờ cả mép trái để không thấy nửa chữ */
+.man.mo-pn .tabs.cuon-trai, .dt .tabs.cuon-trai { -webkit-mask-image:linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 28px), transparent); mask-image:linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 28px), transparent); }

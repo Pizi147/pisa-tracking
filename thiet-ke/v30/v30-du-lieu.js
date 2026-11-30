@@ -90,7 +90,7 @@ const VIEC = [
   { id: 'sos2', ma: 'N91', n: 'ythuc', m: 'Phối hợp SOS', lop: 'MB FT 102', hv: HV_DAI, sos: 3, ct: 'W4 NOV · MT1', giu: 'vy', han: '2026-11-27', pn: 'sos-cha', laCha: 1, chaXong: 1, khan: 1, tuyen: 'sos2' },
   { id: 'sos2b', ma: 'B4', n: 'ythuc', m: 'Báo PH', lop: 'MB FT 102', hv: HV_DAI, sos: 3, ct: 'SOS 3 · Trao đổi gia đình', giu: 'mai', han: '2026-11-27', pn: 'bao-ph', cha: 'sos2', tuyen: 'sos2', bph: 1, lan: 2 },
   { id: 'sos2c', ma: 'M2', n: 'ythuc', m: 'Xếp lịch họp', lop: 'MB FT 102', hv: HV_DAI, sos: 3, ct: 'Meeting CX / GĐCN', giu: 'trang', han: '2026-11-27', pn: 'xep-lich', cha: 'sos2', tuyen: 'sos2', chaKhan: 1 },
-  { id: 'y7lo', ma: 'Y7', n: 'ythuc', m: 'Phối hợp SOS', lop: 'MB BE 03', hv: ['Dương Minh Quân', 'Tô Gia Hân'], sos: 1, ct: 'GVCN meeting', giu: 'ninh', han: '2026-12-04', pn: 'sos-con' },
+  /* PTA chốt 30/11: KHÔNG còn lô Phối hợp SOS theo lớp — mỗi HV một việc chính "SOS · {HV}" */
   { id: 'b1', ma: 'B1', n: 'ythuc', m: 'Báo PH', lop: 'MB FT 101', hv: 'Ngô Bảo Châu', ct: 'Vi phạm · WL 2', giu: 'mai', han: '2026-12-02', pn: 'bao-ph', bph: 1, tuyen: 'vp2' },
   { id: 'b2', ma: 'B2', n: 'ythuc', m: 'Báo PH', lop: 'MB BE 03', hv: 'Nguyễn Hà My', ct: 'Báo lại · thu hồi xử lý', giu: 'mai', han: '2026-12-03', pn: 'bao-ph', bph: 1 },
   { id: 'b3', ma: 'B3', n: 'ythuc', m: 'Báo PH', lop: 'MB FT 101', hv: 'Trần Bảo Long', ct: 'Tình hình học tập · GV gửi', giu: 'mai', han: '2026-12-04', pn: 'bao-ph', bph: 1, choGv: 1 },
@@ -239,7 +239,7 @@ const DANH_MUC = [
   ['Y5', 'Tình hình học tập (TVV hỏi)', 'ythuc', 'Tình hình học tập', 'GVCN → một Head', 'tinh-hinh', 'Công việc · hồ sơ', ''],
   ['Y6a', 'Vi phạm bị trả lại', 'ythuc', 'Vi phạm bị trả lại', 'người ghi → GVCN → Head', 'tra-lai', 'Công việc · chuông', 'khẩn được (N84)'],
   ['Y6b', 'Lần xử lý bị trả lại', 'ythuc', 'Vi phạm bị trả lại', 'GVCN', 'tra-lai', 'như Y6a', '+ Thu hồi'],
-  ['Y7', 'Phối hợp SOS — việc con GVCN', 'ythuc', 'Phối hợp SOS', 'GVCN', 'sos-con', 'Công việc · hồ sơ', 'N91: con của "SOS · {HV}"'],
+  ['Y7', 'Phối hợp SOS — việc con GVCN', 'ythuc', 'Phối hợp SOS', 'GVCN', 'sos-con', 'Công việc · hồ sơ', 'N91: con của "SOS · {HV}"; không còn lô theo lớp (PTA chốt 30/11)'],
   ['N91', 'SOS · {HV} — việc cha', 'ythuc', 'Phối hợp SOS', 'GVCN', 'sos-cha', 'Công việc · hồ sơ HV · Đang theo dõi', '[Chờ máy chủ] mô tả lập sẵn'],
   ['Y8', 'Báo PH (khung chung B1–B6)', 'ythuc', 'Báo PH', 'TVV → Lead TVV → Head', 'bao-ph', 'Công việc · lọc Báo PH · hồ sơ HV · chuông', ''],
   ['B1', 'Báo PH · vi phạm', 'ythuc', 'Báo PH', 'TVV', 'bao-ph', 'như Y8', ''],

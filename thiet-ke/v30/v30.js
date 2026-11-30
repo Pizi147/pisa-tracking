@@ -19,7 +19,8 @@ const hanChu = (v) => `<span class="hn ${hanLop(v)}">${quaHan(v) ? '<span class=
 const tenNgan = (k) => ten(k).split(' ').pop();
 const tenGiu = (v) => (v.chung || !v.giu ? 'GV Speaking' : ten(v.giu));
 const tenViec = (v) => (v.pn === 'tay' ? mang(v)[0] : v.laCha && v.pn === 'sos-cha' ? `SOS · ${mang(v)[0]}` : v.cha && v.pn === 'sos-con' ? v.ct : v.m);
-const KHAN_DUOC = /^(V\d|Y5|Y6a|Y6b|Y7|N91|B\d|Y8|Y9|M2|M3|Y10a|Y10b)$/;
+const N58 = /^(V\d|Y5|Y6a|Y6b|Y7|N91|B\d|Y8|Y9|M2|M3|Y10a|Y10b)$/;          /* việc tay + liên phòng ban: có Mô tả tuỳ chọn (N62) */
+const KHAN_DUOC = /^(V\d|Y5|Y6a|Y6b|Y7|N91|B\d|Y8|Y9|M2|M3|Y10a|Y10b|T1|H[2-9]|S1)$/; /* N84 + PTA chốt 30/11: cả việc khung (mọi LOAI_GIAO — máy chủ #2373) */
 const DOI_DUOC = /^(V\d|Y\d+[ab]?|N91|B\d|M2|M3|T1|H[2-9]|S1)$/;
 
 /* ---------- quyền ---------- */
@@ -84,7 +85,7 @@ function ve() {
   const nay = S.trang === 'dm' ? null : S.viec || S.td; /* focus: mở panel → tiêu đề panel · đóng → về đúng dòng */
   if (nay !== ve.truoc) { const f = nay ? $('.pn h2') : ve.truoc && document.querySelector(`.v[data-v="${ve.truoc}"], .v[data-td="${ve.truoc}"]`); if (f && ve.daVe) f.focus({ preventScroll: true }); ve.truoc = nay; }
   ve.daVe = true;
-  const tabChon = $('.tabs .tab[aria-selected="true"]'); if (tabChon) { const tb = tabChon.parentElement; if (tabChon.offsetLeft + tabChon.offsetWidth > tb.scrollLeft + tb.clientWidth - 28) tb.scrollLeft = tabChon.offsetLeft + tabChon.offsetWidth - tb.clientWidth + 40; }
+  const tabChon = $('.tabs .tab[aria-selected="true"]'); if (tabChon) { const tb = tabChon.parentElement; if (tabChon.offsetLeft + tabChon.offsetWidth > tb.scrollLeft + tb.clientWidth - 28) tb.scrollLeft = tabChon.offsetLeft + tabChon.offsetWidth - tb.clientWidth + 40; tb.classList.toggle('cuon-trai', tb.scrollLeft > 0); }
   const nh = S.viec && NHAP[S.viec]; /* nháp theo việc: mở lại thấy đủ chữ đang gõ */
   if (nh) { document.querySelectorAll('.pn [data-nhap]').forEach((o) => { if (nh[o.dataset.nhap] != null) { o.value = nh[o.dataset.nhap]; const dem = o.closest('.truong') && $('.dem-kt', o.closest('.truong')); if (dem) dem.textContent = `${o.value.length} / ${dem.textContent.split('/ ')[1]}`; } }); const l = $('.pn [data-luu]'); if (l && !XONG.has(S.viec)) { l.className = 'luu nhap'; l.textContent = 'Nháp · chưa lưu'; } }
   const loi = $('.pn .o.loi textarea, .pn .o.loi input'); if (loi) { loi.focus({ preventScroll: true }); loi.scrollIntoView({ block: 'center' }); }
@@ -197,7 +198,7 @@ function khungPanel() {
   const nk = [v.khan ? ['29/11/2026', `${ten(v.giao || 'vy')} bật Khẩn cấp`] : null, RO || v.giu === t ? null : ['30/11/2026', `${ten(t)} mở việc · phụ trách vẫn là ${tenGiu(v)}`], ['27/11/2026', v.giao ? `${ten(v.giao)} giao cho ${ten(v.giu)}` : 'Máy tạo việc theo luật']].filter(Boolean);
   const chiTiet = `<details class="gap" data-nho="ct"><summary><span class="ten-gap">Nhật ký</span><span class="tom"><span>Người giao</span><span>Theo dõi</span><span>Lịch sử</span></span>${chev('')}</summary><div class="gap-than"><div class="kv3"><span>Người giao</span><span>${v.giao ? ten(v.giao) : 'Máy · theo luật'}</span><span>Theo dõi</span><span>${theo.length ? theo.map(ten).join(' · ') : 'Chưa có'}${quyenDoi ? ` <button type="button" class="nut nut-ma nut-nho" data-a="toast" data-t="Mở ô chọn người theo dõi">${ic('plus')}Thêm</button>` : ''}</span></div><ul class="ls">${nk.map(([n, c]) => `<li><time>${n}</time><span>${c}</span></li>`).join('')}</ul></div></details>`;
   const luu = S.tt === 'dang-luu' ? '<span class="luu dang">Đang lưu…</span>' : S.tt === 'loi-luu' ? `<span class="luu loi" role="alert">Chưa lưu được. Chữ đang gõ còn nguyên. <button type="button" class="nut nut-ma" data-a="thu-lai">Thử lại</button></span>` : daXong || S.tt === 'da-luu' ? '<span class="luu da">✓ Đã lưu 15:40</span>' : RO ? `<span class="luu">${aiLamDuoc(v)}</span>` : r.luu || '<span class="luu" data-luu></span>';
-  MENU_VIEC = (RO ? [] : r.menu || []).concat(quyenDoi && KHAN_DUOC.test(v.ma) && !/^(tay|sos-cha)$/.test(v.pn) ? [['Thêm mô tả', 'them-mo-ta']] : [], [['Chép liên kết', 'toast', 'Đã chép liên kết việc'], ['Hồ sơ HV', 'toast', 'Mở hồ sơ HV']]);
+  MENU_VIEC = (RO ? [] : r.menu || []).concat(quyenDoi && N58.test(v.ma) && !/^(tay|sos-cha)$/.test(v.pn) ? [['Thêm mô tả', 'them-mo-ta']] : [], [['Chép liên kết', 'toast', 'Đã chép liên kết việc'], ['Hồ sơ HV', 'toast', 'Mở hồ sơ HV']]);
   const meta = [v.lop ? `<a href="#" data-a="toast" data-t="Mở hồ sơ lớp ${v.lop}">${v.lop}</a>` : '', v.pn === 'tay' || r.ct === '' ? '' : `<span>${r.ct || v.ct}</span>`, r.buoc ? `<span class="buoc">${r.buoc}</span>` : ''].filter(Boolean).join('');
   return `<aside class="pn ${S.tuTd ? 'co-lui' : ''}" role="dialog" aria-label="${r.tieu || tenViec(v)}"><header class="pn-dau"><button type="button" class="vuong quay" data-a="${S.tuTd ? 'lui' : 'dong'}" aria-label="${S.tuTd ? 'Về tuyến' : 'Quay lại'}">${ic('lui')}</button><div class="td">${duongCha}<h2 tabindex="-1">${v.khan ? khanIc() : ''}${(r.tieu || `${tenViec(v)} · ${mang(v).length > 1 ? mang(v).length + ' HV' : mang(v)[0]}`).replace(/([A-Z]{2}) ([A-Z]{2,4}) (\d+)/g, '$1\u00a0$2\u00a0$3')}</h2><div class="meta">${meta}</div></div><div class="goc">${r.i ? ii(r.i) : ''}<button type="button" class="vuong" data-a="menu-viec" aria-label="Thêm thao tác">${ic('them')}</button><button type="button" class="vuong" data-a="dong" aria-label="Đóng">${ic('x')}</button></div></header>${kgv}<div class="pn-than" data-cuon="pn-${v.id}">${r.than}${S.dangTai === v.id ? '' : chiTiet}</div>${r.hoi || ''}<footer class="pn-chan">${luu}<div class="phai">${RO ? '' : r.phu || ''}${nut}${S.tt === 'cuoi' ? ii('Còn 6 bài: 3 HV × 2 kỹ năng. Ô vắng và ô đã huỷ không tính.') : ''}</div></footer><div class="ban-phim" aria-hidden="true">Bàn phím</div></aside>`;
 }
@@ -338,7 +339,7 @@ function hanhDong(a, b, e) {
     'viec-tiep': () => { const ds = tapViec().filter((x) => !x.dt && !XONG.has(x.id) && x.id !== S.viec); ds.length ? moViec(ds[0].id) : dongPanel(); },
     chinh: () => {
       const o = pn.querySelector('[data-toi]'); /* thiếu trường bắt buộc: lý do NGAY cạnh ô, đưa con trỏ tới ô, giữ chữ đang gõ */
-      if (o && o.value.trim().length < (v.pn === 'ban-giao' ? 15 : 1)) return day({ tt: v.pn === 'ban-giao' ? 'chan' : 'loi-o' }, true);
+      if (o && o.value.trim().length < (v.pn === 'ban-giao' ? 8 : 1)) return day({ tt: v.pn === 'ban-giao' ? 'chan' : 'loi-o' }, true);
       if (v.laCha && VIEC.some((c) => c.cha === v.id && !c.xong)) return day({ tt: 'cha-xong' }, true);
       b.classList.add('dang-luu'); b.disabled = true; const l = $('.luu', pn); if (l) { l.className = 'luu dang'; l.textContent = 'Đang lưu…'; }
       setTimeout(() => { XONG.add(v.id); delete NHAP[v.id]; S.tt = null; baoToast(`✓ ${tenViec(v)} · đã lưu`, 'Hoàn tác', () => { XONG.delete(v.id); ve(); }); ve(); }, 600);
