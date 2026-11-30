@@ -83,8 +83,7 @@ export const EN_TL_V5 = {
   'Chọn <b>Từ tuần → Đến tuần</b> (mặc định 4 tuần): <b>Chỉ số</b> (Việc đúng hạn, bài Test) và bảng <b>Học thuật</b> theo lớp / theo kỹ năng — Đạt kỳ vọng Test, Tiến bộ, Kết quả thi thật; bấm số mở danh sách.':
     'Pick <b>From week → To week</b> (default 4 weeks): <b>Figures</b> (Tasks on time, Tests) and the <b>Academic</b> table by class / by skill — Test expectation met, Progress, Real-exam results; click a number to open the list.',
   'Khối <b>Case đang phụ trách</b> và <b>Yêu cầu đã gửi</b>.': 'The <b>Cases owned</b> and <b>Requests sent</b> blocks.',
-  'Theo số kỹ năng dưới kỳ vọng: 1, 2, hoặc 3–4. SOS 1 viền mảnh · SOS 2 viền dày nền cam nhạt · SOS 3 nền đỏ đậm chữ trắng; SOS tạm viền đứt.':
-    'By the number of skills below expectation: 1, 2, or 3–4. SOS 1 thin border · SOS 2 thick border on light orange · SOS 3 deep red with white text; provisional SOS has a dashed border.',
+  'Số kỹ năng dưới kỳ vọng: 1, 2, hoặc 3–4. SOS tạm: viền đứt.': 'Number of skills below expectation: 1, 2, or 3–4. Provisional SOS: dashed border.',
   // ---------------------------------------------------------------- Head tutor · QL
   'Trang đầu tạm dùng góc nhìn GV (Case đang xử lý; khối lớp khi bạn có lớp dạy); trang Tutor tạm ẩn, dữ liệu tutor vẫn giữ nguyên.':
     'The home page uses the teacher view for now (Cases in progress; class blocks when you teach a class); the Tutor page is hidden for now, tutor data is kept.',

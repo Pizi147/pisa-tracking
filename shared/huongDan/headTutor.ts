@@ -43,7 +43,7 @@ export const manTutor = (vai: 'ht' | 'ql' | 'cx'): ManHd => ({
   id: 'tutor', ten: 'Tutor', duong: [TUTOR],
   dangO: { cau: vai === 'cx' ? 'Người dạy tutor trong phạm vi của bạn — chỉ xem, xuất số buổi.' : 'Người dạy tutor: số buổi, tỉ lệ, nhận xét; danh bạ tutor.', ...(vai === 'ht' ? {} : { truoc: { chu: 'Tổng quan', duong: '/' } }) },
   muc: [
-    { id: `${vai}-tutor-bang`, ten: 'Bảng Người dạy', buoc: ['Ba cột <b>Chuẩn bị</b> · <b>Tài liệu</b> · <b>Feedback GV</b> ghi số lần có trên số lần có trả lời; số cam bấm được — panel lọc sẵn lần ghi Không.',
+    { id: `${vai}-tutor-bang`, ten: 'Bảng Người dạy', buoc: ['<b>Chuẩn bị</b> · <b>Tài liệu</b> · <b>Feedback GV</b> = số lần Có / số lần có trả lời; số cam mở các lần ghi Không.',
       vai === 'ht' ? 'Nhận xét và kết luận: Head tutor, Quản trị.' : vai === 'ql' ? 'Head thêm, sửa tutor chi nhánh mình; nhận xét chỉ đọc.' : 'CX chỉ xem; không sửa danh bạ, không nhận xét.'],
       chi: { hd: 'tutor-trang', duong: TUTOR, chu: 'Một bảng cho cả tutor và GV có buổi.' } },
   ],

@@ -44,7 +44,7 @@ export const HD_ADMIN: HuongDan = {
     {
       id: 'xem-so-mt', ten: 'Xem số của chi nhánh', nhom: 'lich',
       loiChinh: { man: 'tong-quan', chu: 'Tổng quan', duong: '/', chi: { hd: 'tq-can-xu-ly', duong: '/', chu: 'Các số của chi nhánh — bấm để mở.' } },
-      buoc: ['Dải đầu trang: <b>Việc của tôi ›</b> · <b>Lượt MT tuần này ›</b> · <b>Bài chưa nhập điểm ›</b> · <b>HV chưa đủ MT ›</b> (ⓘ nói cách đếm); bấm số mở đúng chỗ.', '<b>Lịch tuần ›</b> cạnh tiêu đề; <b>Lịch sắp tới</b> (cột phải): <b>Kế hoạch Test ›</b> mở đúng tuần đang xem.'],
+      buoc: ['Dải đầu trang: bấm số (<b>Lượt MT tuần này ›</b>, <b>Bài chưa nhập điểm ›</b>…) mở đúng chỗ.', '<b>Lịch tuần ›</b> cạnh tiêu đề; <b>Lịch sắp tới</b> (cột phải): <b>Kế hoạch Test ›</b> mở đúng tuần đang xem.'],
       tuKhac: ['số liệu', 'mock test', 'tổng quan', 'thống kê', 'numbers'],
     },
     {
@@ -66,7 +66,7 @@ export const HD_ADMIN: HuongDan = {
       loiChinh: { man: 'ke-hoach', chu: 'Test › Kế hoạch Test › Xuất Excel…', duong: KH, chi: { hd: 'test-xuat', duong: KH, chu: 'Bấm <b>Xuất Excel…</b> ở hàng tiêu đề.' } },
       loiTat: ['lich-test', 'p-xuat'], cung: 'cùng nút Xuất Excel… ở hai trang Test.',
       buoc: ['Bấm <b>Xuất Excel…</b> ở hàng tiêu đề Lịch Test tuần hoặc Kế hoạch Test; panel có hai tab <b>Điểm Test</b> · <b>Lịch Test</b>.',
-        'Tab <b>Điểm Test</b>: chọn khung lớp, chi nhánh, lớp; thời gian <b>Theo tuần</b> · <b>Theo tháng</b> · <b>Theo đợt</b>; <b>Mọi lượt</b> hoặc <b>Chỉ lượt đủ điểm</b>; cột <b>Gọn</b> · <b>Gọn + nhận xét</b> (chỉ Fast Track) · <b>Đầy đủ</b>.',
+        'Tab <b>Điểm Test</b>: chọn lớp, thời gian, <b>Mọi lượt</b> / <b>Chỉ lượt đủ điểm</b>, cột <b>Gọn</b> / <b>Đầy đủ</b>.',
         'Tab <b>Lịch Test</b> (Fast Track): lịch MT các lớp theo bộ lọc; bấm <b>Xuất Excel</b> ở chân panel.'],
       tuKhac: ['excel', 'xuất', 'export', 'download', 'điểm test', 'lịch mt'],
     },
@@ -200,7 +200,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'tong-quan', ten: 'Tổng quan', duong: ['/'],
       dangO: { cau: 'Số của chi nhánh và GV chấm quá hạn.', sau: { chu: 'Công việc', duong: CV } },
       khongLam: [{ ten: 'Xếp, dời lịch Test', den: { chu: 'Kế hoạch Test', duong: KH } }, KHONG_QL],
-      muc: [{ id: 'ad-tq-gv', viec: 'nhap-ho', ten: 'Nhập bù điểm', buoc: ['Khối <b>GV chấm quá hạn</b>: mỗi GV một dòng (kỹ năng · lớp · số bài · lâu nhất); bấm dòng mở panel của GV đó (lớp · lượt · kỹ năng), số GV ở đầu khối mở cả nhóm.', 'Bấm <b>Nhập điểm</b>, gõ điểm HV còn trống.'] }],
+      muc: [{ id: 'ad-tq-gv', viec: 'nhap-ho', ten: 'Nhập bù điểm', buoc: ['Khối <b>GV chấm quá hạn</b>: mỗi GV một dòng; bấm dòng mở bài của GV đó.', 'Bấm <b>Nhập điểm</b>, gõ điểm HV còn trống.'] }],
     },
     {
       id: 'phan-tich', ten: 'Phân tích', duong: ['/phan-tich'],

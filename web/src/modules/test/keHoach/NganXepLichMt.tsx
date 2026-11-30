@@ -461,7 +461,7 @@ function HopThiLai({ h, d, onThiLai, onKhong }: { h: Hang; d: DongHangLoat; onTh
         <div className="sticky left-2.5 w-[min(640px,calc(100vw_-_4rem))] rounded border px-2.5 py-2 text-xs text-slate-200" style={{ borderColor: 'var(--line-strong)' }}>
           <p className="m-0">
             {t('Cho')} <b>{h.ten}</b> {t('thi lại {mon} của MT{n}? {mon} đã có điểm{tuan}.', { mon: ks.map(mon).join(' '), n: d.attemptNo ?? '', tuan: tuan ? ` (${tuanLich(tuan)})` : '' })}
-            {' '}{t('Điểm cũ giữ ở Lịch sử.')}
+            {' '}{t('Chỉ khi thi lại thật — điểm cũ giữ ở Lịch sử.')}
           </p>
           {ks.length > 1 && (
             <div className="mt-1.5 flex flex-wrap gap-3">

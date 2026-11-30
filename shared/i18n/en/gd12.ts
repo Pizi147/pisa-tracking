@@ -30,14 +30,11 @@ export const EN_GD12 = {
   /* Hướng dẫn "?" */
   'Hàng lọc giống nhau ở mọi tab; ô không dùng ở tab đó mờ đi (điện thoại: ẩn).': 'The filter row is the same on every tab; a filter the tab does not use is greyed out (hidden on phones).',
   'Giáo viên · Chưa làm': 'Teachers · Not done',
-  'Tab <b>Giáo viên</b>: bấm số <b>bài</b> / <b>việc</b> ở ô <b>Chưa làm</b> — danh sách bài / việc quá hạn, nhóm theo GV (tab <b>Chấm Test</b> · <b>Việc</b>); nhóm cuối <b>S chéo chung</b> không vào tỉ lệ.':
-    '<b>Teachers</b> tab: click the <b>papers</b> / <b>tasks</b> number in <b>Not done</b> — overdue papers / tasks grouped by teacher (tabs <b>Test marking</b> · <b>Tasks</b>); the last group <b>Shared S</b> is outside the rate.',
+  'Tab <b>Giáo viên</b>: bấm số ở ô <b>Chưa làm</b> xem bài / việc quá hạn theo GV.': '<b>Teachers</b> tab: click a number in <b>Not done</b> to see overdue tests / tasks by teacher.',
   '<b>Tìm GV</b>: gõ để lọc bảng, hoặc chọn một GV.': '<b>Find teacher</b>: type to filter the table, or pick one teacher.',
   'Thi thật · Sắp thi còn SOS': 'Real exams · Exam soon, still SOS',
-  'Tab <b>Thi thật</b>: ô <b>Sắp thi · tới hết T… · còn SOS</b> = HV có lịch thi tháng này hoặc tháng sau (ngày đã chốt hoặc tháng dự kiến) mà vẫn SOS.':
-    '<b>Real exams</b> tab: <b>Exam soon · through M… · still SOS</b> = students with an exam this month or next (set date or planned month) who are still SOS.',
+  'Tab <b>Thi thật</b>: ô <b>Sắp thi · tới hết T… · còn SOS</b> = HV thi tháng này / tháng sau mà còn SOS.': '<b>Real exams</b> tab: <b>Exam soon · through M… · still SOS</b> = students sitting this month / next month who are still SOS.',
   'Bấm số hoặc chip <b>SOS 1 · 2 · 3</b>: danh sách HV (lớp · lịch thi · SOS · TVV) ngay tại trang.': 'Click the number or a <b>SOS 1 · 2 · 3</b> chip: the students (class · exam date · SOS · consultant) right on the page.',
   'Bấm <b>ⓘ</b> ở đầu bảng: giải thích từng cột mở ngay dưới đầu bảng; <b>✕</b> hoặc Esc để đóng.': 'Click <b>ⓘ</b> on a table header: the column notes open right below it; <b>✕</b> or Esc closes them.',
-  'Đổi khoảng bằng <b>Từ tuần</b> → <b>Đến tuần</b>, <b>Toàn bộ</b> hoặc <b>Chọn khoảng tuần</b>; bấm một số là mở danh sách ngay tại trang (cả <b>Chưa làm</b> ở tab Giáo viên, <b>Sắp thi · còn SOS</b> ở tab Thi thật).':
-    'Change the range with <b>From week</b> → <b>To week</b>, <b>All</b> or <b>Pick weeks</b>; click a number to open its list right on the page (also <b>Not done</b> on Teachers, <b>Exam soon · still SOS</b> on Real exams).',
+  'Đổi khoảng ở <b>Từ tuần</b> → <b>Đến tuần</b> hoặc <b>Toàn bộ</b>; bấm số mở danh sách tại trang.': 'Change the range with <b>From week</b> → <b>To week</b> or <b>All time</b>; click a number to open the list in place.',
 };
