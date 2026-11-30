@@ -1,5 +1,5 @@
 import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
-import { mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
+import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL,
   CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
   type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, laViecTvvBaoPh,
@@ -353,14 +353,13 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
   if (!ids.length) return out;
   const luot = docLuotTheoId(ids);
   const bundle = loadBundle([...ids], { boCase: true });
-  const b = (x: number | null | undefined) => (x == null ? '—' : x.toFixed(1));
   for (const id of ids) {
     const a = luot.get(id);
     if (!a) continue;
     const r = resultOf(a, bundle.scores.get(id) ?? [], bundle.skips.get(id) ?? [], bundle.skillRows.get(id) ?? []);
     const thieu = r.verdicts.filter((v) => v.passed === false && v.band != null && r.expectation != null)
-      .map((v) => `${tenMonNgan(null, v.skill)} ${b(v.band)} (thiếu ${b(r.expectation! - v.band!)})`);
-    out.set(id, [`MT${a.attempt_no}${r.sosLevel ? ` · SOS ${r.sosLevel}` : ''} · Overall ${b(r.overall)}${r.expectation != null ? ` / kỳ vọng ${b(r.expectation)}` : ''}${r.provisional || !r.chot ? ' (tạm)' : ''}`,
+      .map((v) => `${tenMonNgan(null, v.skill)} ${fmtBand(v.band)} (thiếu ${fmtBand(r.expectation! - v.band!)})`);
+    out.set(id, [`MT${a.attempt_no}${r.sosLevel ? ` · SOS ${r.sosLevel}` : ''} · Overall ${fmtBand(r.overall)}${r.expectation != null ? ` / kỳ vọng ${fmtBand(r.expectation)}` : ''}${r.provisional || !r.chot ? ' (tạm)' : ''}`,
       thieu.length ? `Thiếu: ${thieu.join(' · ')}` : null].filter(Boolean).join('\n'));
   }
   return out;

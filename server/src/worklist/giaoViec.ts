@@ -1138,12 +1138,10 @@ function sinhPhanMeetingMoi(ds: readonly { id: number; phan: string }[], student
   if (dong.length) db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)
       SELECT 'meeting', json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), json_extract(j.value, '$[2]'), NULL, ?2 FROM json_each(?1) j
       WHERE ${HOAT_DONG_O("json_extract(j.value, '$[1]')", '?3')} ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(JSON.stringify(dong), nowIso(), cn);
-  if (baoPhId) themTheoDoiBaoPhMeeting(baoPhId, tvv, g.gvcn, head, cn);
-}
-const themTheoDoiBaoPhMeeting = (baoPhId: number, tvv: number | null, gvcn: number | null, head: number | null, cn: number | null) => {
+  if (!baoPhId) return;
   const md = docViec('bao_ph', baoPhId).macDinh;
-  for (const [u, nguon] of [[tvv, 'tvv'], [gvcn, 'gvcn'], [head, 'head']] as [number | null, Nguon][]) if (u && !md.includes(u)) themTheoDoiDong('bao_ph', baoPhId, [u], nguon, null, cn);
-};
+  for (const [u, nguon] of [[tvv, 'tvv'], [g.gvcn, 'gvcn'], [head, 'head']] as [number | null, Nguon][]) if (u && !md.includes(u)) themTheoDoiDong('bao_ph', baoPhId, [u], nguon, null, cn);
+}
 
 /** TRONG tx: người theo dõi mặc định (TVV của em · GVCN · Head — trừ người theo luật của chính phần) cho hai phần + việc Báo PH Meeting. Migrate sinh bù gọi lại. */
 export function theoDoiMacDinhMeeting(phoiHopId: number, studentId: number, baoPhId: number | null): void {

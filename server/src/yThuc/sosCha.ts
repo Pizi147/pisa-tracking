@@ -32,6 +32,9 @@ export const BANG_SOS_CHA = `CREATE TABLE IF NOT EXISTS viec_sos_cha (
   attempt_id INTEGER PRIMARY KEY REFERENCES assessment_attempts(id), han_chon TEXT, xong_luc TEXT, xong_boi INTEGER REFERENCES users(id)
 )`;
 
+/** Hạn mặc định việc chính: 5 ngày từ lúc lên SOS (ngày VN). */
+const hanSos = (sosLuc: string | null): string | null => (sosLuc ? addDaysIso(ngayTheoGioVN(sosLuc) ?? sosLuc.slice(0, 10), HAN_SOS_CON_NGAY) : null);
+
 /** Câu con: việc con CÒN MỞ của lượt `a.id` — việc GVCN chờ (không phải nguồn TVV) · việc TVV mở · phần Meeting mở. */
 const CON_MO = `(SELECT COUNT(*) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending' AND x.kind NOT IN (SELECT value FROM json_each(?2)))
   + (SELECT COUNT(*) FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = a.id AND v.trang_thai = 'mo')
@@ -65,7 +68,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal): Map<number, C
   const tenCua = new Map<number, string>(nguoi.length ? (db().prepare(`SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify([...new Set(nguoi)])) as any[]).map((u) => [u.id, u.full_name]) : []);
   for (const r of rows) {
     const pt = (r.gvcn ?? headCua(r.cn)) as number | null;
-    const md = r.sos_luc ? addDaysIso(ngayTheoGioVN(r.sos_luc) ?? r.sos_luc.slice(0, 10), HAN_SOS_CON_NGAY) : null;
+    const md = hanSos(r.sos_luc);
     const lichSu = (JSON.parse(r.lan ?? '[]') as any[]).filter((l) => l && l.luc).sort((x, y) => String(x.luc).localeCompare(String(y.luc)));
     const trangThai = r.xong_luc ? 'xong' : r.con_mo === 0 ? 'tu_xong' : 'mo';
     if (trangThai === 'tu_xong') lichSu.push({ truong: 'tu_xong', cu: null, moi: null, nguoi: null, luc: r.con_luc ?? r.sos_luc });   // "Tự xong theo việc con" — tính khi đọc
@@ -155,5 +158,5 @@ export function dongChaCongViec(classIds: readonly number[]): { attemptId: numbe
   ).all(JSON.stringify([...new Set(classIds)]), JSON.stringify(VIEC_TVV_BAO_PH)) as any[])
     .filter((r) => r.con_mo > 0)
     .map((r) => ({ attemptId: r.id, studentId: r.sid, ten: r.ten, classId: r.class_id, conMo: r.con_mo,
-      han: r.han_chon ?? (r.sos_luc ? addDaysIso(ngayTheoGioVN(r.sos_luc) ?? r.sos_luc.slice(0, 10), HAN_SOS_CON_NGAY) : null) }));
+      han: r.han_chon ?? hanSos(r.sos_luc) }));
 }
