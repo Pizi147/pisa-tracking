@@ -1054,6 +1054,7 @@ const XONG: Partial<Record<LoaiGiao, (r: any) => boolean>> = {
   bao_ph: (r) => r.trang_thai === 'xong', tinh_hinh: (r) => r.trang_thai === 'xong', meeting: (r) => r.trang_thai === 'xong', nhan_tin: (r) => r.trang_thai === 'xong',
   phoi_hop: (r) => r.status === 'done', da_thuc_hien: (r) => r.status === 'done',
 };
+export const laXong = (v: Viec): boolean => !!XONG[v.loai]?.(v.row);
 /** Ai bấm được nút trạng thái — CÙNG điều kiện máy chủ kiểm khi lưu ở từng luồng (`requireGhi` Trao đổi với PH · `requireLam` / `requireLamViecYThuc` Ý thức · Meeting · Nhận tin). */
 export function coTheHoanThanh(p: Principal, v: Viec): boolean {
   const r = v.row;
@@ -1067,6 +1068,13 @@ export function coTheHoanThanh(p: Principal, v: Viec): boolean {
   }
 }
 /** Chữ Kết quả của luồng cũ — khối Kết quả chưa ghi thì đọc như ghi chú (Meeting kết quả · trả lời tình hình · ghi chú xác nhận Phối hợp · lần báo PH cuối). */
+/** Chữ Kết quả đang hiện của một việc (khối Kết quả → chữ luồng cũ) — nút trạng thái đọc riêng, không dựng cả khối. */
+export function ketQuaHienTai(v: Viec): string | null {
+  const kq = (db().prepare(`SELECT noi_dung,
+      CASE WHEN ?1 = 'bao_ph' THEN (SELECT l.ghi_chu FROM viec_bao_ph_lan l WHERE l.viec_id = ?2 ORDER BY l.id DESC LIMIT 1) END AS kq_cu
+    FROM (SELECT 1) x LEFT JOIN viec_ket_qua k ON k.loai = ?1 AND k.ref_id = ?2`).get(v.loai, v.id) as any);
+  return kq.noi_dung ?? ketQuaCu(v.loai, { ...v.row, kq_cu: kq.kq_cu });
+}
 const ketQuaCu = (loai: LoaiGiao, r: any): string | null =>
   (loai === 'meeting' ? r.ket_qua : loai === 'tinh_hinh' ? r.tra_loi : loai === 'phoi_hop' ? r.note : loai === 'bao_ph' ? r.kq_cu : null) ?? null;
 

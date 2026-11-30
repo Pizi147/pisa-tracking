@@ -13,7 +13,9 @@ export async function runPrCvM2Tests(t: YThucTestKit) {
   const ht: any = await import('../worklist/hoanThanh.ts');
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   const mg: any = await import('../worklist/mgmttasks.ts');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
+  const { TRAN_HOAN_THANH } = await import('./tocDoDuong.ts');
+  const dem = <T>(fn: () => T): { x: T; n: number } => { xoaNho(); const s0 = soCauSql(); const x = trongBoNho(fn); return { x, n: soCauSql() - s0 }; };   // như một request
   console.log('\nCV-M2a · Công việc: nút trạng thái Hoàn thành, ba khối chữ, Trao đổi với PH không đếm lần');
 
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -89,5 +91,20 @@ export async function runPrCvM2Tests(t: YThucTestKit) {
     const v = mg.createMgmtTask(P.admin, { title: 'Chuẩn bị phòng họp PH', assigneeUserId: P.mbManager.userId, due: TODAY });
     const r = ma(() => mg.updateMgmtTask(P.admin, v.id, { progress: 'paused', reason: 'Chờ phòng trống', helpName: 'BPXL', on: TODAY }));
     assert(r === 400, `đặt mới Tạm ngưng: ${r}`);
+  }));
+
+  check(`CVM2-7 · tốc độ: đường mới / đổi trong trần (${JSON.stringify(TRAN_HOAN_THANH)})`, () => thu(() => {
+    const id = baoPhMo()!;
+    const x = get(`SELECT x.id FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id WHERE x.status = 'pending' AND s.archived_at IS NULL
+      AND x.kind NOT IN ('talk_family', 'bao_ph_tvv') AND x.attempt_id IS NOT NULL ORDER BY x.id LIMIT 1`);
+    const xem = dem(() => gv.xemGiaoViec(P.admin, 'bao_ph', id)).n;
+    const xemSos = dem(() => gv.xemGiaoViec(P.admin, 'phoi_hop', x.id)).n;
+    const cu = gv.xemGiaoViec(P.admin, 'bao_ph', id).ketQua?.noiDung ?? null;
+    const chu = dem(() => ht.suaKhoiChu(P.admin, 'bao_ph', id, { khoi: 'ket_qua', noiDung: 'Đã gọi mẹ HV, mẹ hứa nhắc HV nộp bài.', noiDungCu: cu })).n;
+    const xong = dem(() => ht.hoanThanhViec(P.admin, 'bao_ph', id, { xong: true })).n;
+    const moLai = dem(() => ht.hoanThanhViec(P.admin, 'bao_ph', id, { xong: false })).n;
+    console.log(`      (đo: xem khối ${xem} · xem việc con SOS ${xemSos} · lưu Kết quả ${chu} · Hoàn thành ${xong} · mở lại ${moLai} câu)`);
+    const T = TRAN_HOAN_THANH;
+    assert(xem <= T.xem && xemSos <= T.xemSos && chu <= T.chu && xong <= T.xong && moLai <= T.moLai, `vượt trần: ${JSON.stringify({ xem, xemSos, chu, xong, moLai })}`);
   }));
 }

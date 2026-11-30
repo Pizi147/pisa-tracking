@@ -2329,6 +2329,12 @@ export const TRAN_BAO_PH_LO_QL = { cau: 25, dong: 400 };   // đo 27/11: 1 em 15
 /** KHAN (N84): bật / tắt Khẩn cấp việc giao tay (`POST /giao-viec/:loai/:id/khan`, đường mới — kiểm quyền, ghi, lịch sử, tin, trả chi tiết). Đo 30/11: bật 24 · tắt 23 câu → câu đo + 6. */
 export const TRAN_KHAN = { bat: { cau: 30 }, tat: { cau: 29 } };
 /**
+ * CV-M2a: GET khối panel việc giao (+ Hoàn thành, Kết quả — cùng câu mô tả) · khối việc con SOS (+ Mô tả việc chính, `chaCuaLuot` khi mở) · PUT …/chu Kết quả (trả phần
+ * vừa đổi, không đọc lại khối) · POST …/hoan-thanh (đọc việc + chữ Kết quả, gọi đường của luồng, trả khối). Đo trong prCvM2 CVM2-7 (Admin, Trao đổi với PH MB):
+ * 18 · 16 · 21 · 46 · 43 câu → trần max(đo + 10, ⌈đo × 1,3⌉).
+ */
+export const TRAN_HOAN_THANH = { xem: 28, xemSos: 26, chu: 31, xong: 60, moLai: 56 };
+/**
  * CHA-CON (chủ SP 30/11): TVV phụ trách chia việc cháu (`POST /mgmt-tasks` parentTaskId, qua cổng) · mở việc cháu (quyền theo cây con một câu, hạng mục theo
  * việc gốc cùng câu đọc việc cha) · hoàn thành cha còn con mở (không hỏi, không ghi gì ở con). Đo 30/11: 32 · 20 câu 11 dòng · 27 → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉).
  */

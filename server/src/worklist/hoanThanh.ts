@@ -9,7 +9,7 @@ import type { Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { LOAI_HOAN_THANH, coTheHoanThanh, docViec, ghiLan, moLaiPhanMeeting, suaMoTa, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao } from './giaoViec.ts';
+import { LOAI_HOAN_THANH, coTheHoanThanh, docViec, ghiLan, ketQuaHienTai, laXong, moLaiPhanMeeting, suaMoTa, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao } from './giaoViec.ts';
 import { ghiKetQuaBaoPh, moLaiBaoPh } from '../yThuc/baoPhTvv.ts';
 import { confirmCoordination, moLaiCoordination } from '../yThuc/phoiHop.ts';
 import { moLaiTinhHinh, traLoiTinhHinh } from '../yThuc/tinhHinh.ts';
@@ -23,10 +23,10 @@ export const TRAN_KET_QUA = 1000;
 export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { xong?: unknown }): KhoiGiaoViec {
   if (typeof body.xong !== 'boolean') throw badRequest('Thiếu trạng thái: xong = true (Hoàn thành) hoặc false (Đang làm).');
   if (!LOAI_HOAN_THANH.has(loai)) throw badRequest('Việc này dùng nút của luồng — không có nút Hoàn thành.');
-  const dang = xemGiaoViec(p, loai, id);
-  if (!dang.hoanThanh!.coThe) throw forbidden('Bạn không bấm Hoàn thành được việc này.');
-  if (dang.hoanThanh!.xong === body.xong) return dang;   // bấm đôi / hai người cùng bấm: không làm hai lần
-  const chu = dang.ketQua?.noiDung ?? '';
+  const v = docViec(loai, id);
+  if (!coTheHoanThanh(p, v)) throw forbidden('Bạn không bấm Hoàn thành được việc này.');
+  if (laXong(v) === body.xong) return xemGiaoViec(p, loai, id);   // bấm đôi / hai người cùng bấm: không làm hai lần
+  const chu = ketQuaHienTai(v) ?? '';
   const homNay = demoToday();
   if (body.xong) {
     if (loai === 'bao_ph') ghiKetQuaBaoPh(p, { viecIds: [id], ketQua: 'da_bao', ngay: homNay, ghiChu: chu });
@@ -68,12 +68,16 @@ export function suaKhoiChu(p: Principal, loai: LoaiGiao, id: number, body: { kho
   const cuGui = body.noiDungCu == null || body.noiDungCu === '' ? null : String(body.noiDungCu);
   if (cuGui !== cuHien) throw conflict('Kết quả vừa được người khác sửa — mở lại việc để xem.');
   if (moi === cuHien) return dang;
+  const luc = nowIso();
   tx(() => {
     if (moi) db().prepare(`INSERT INTO viec_ket_qua (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES (?,?,?,?,?)
-        ON CONFLICT(loai, ref_id) DO UPDATE SET noi_dung = excluded.noi_dung, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc`).run(loai, id, moi, p.userId, nowIso());
+        ON CONFLICT(loai, ref_id) DO UPDATE SET noi_dung = excluded.noi_dung, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc`).run(loai, id, moi, p.userId, luc);
     else db().prepare('DELETE FROM viec_ket_qua WHERE loai = ? AND ref_id = ?').run(loai, id);
     ghiLan(loai, id, 'ket_qua', cuHien, moi, p.userId);
-    writeAudit({ actorUserId: p.userId, action: 'giao_viec.ket_qua', entityType: loai, entityId: id, entityLabel: docViec(loai, id).tieuDe, before: { ketQua: cuHien }, after: { ketQua: moi } });
+    writeAudit({ actorUserId: p.userId, action: 'giao_viec.ket_qua', entityType: loai, entityId: id, entityLabel: dang.tieuDe, before: { ketQua: cuHien }, after: { ketQua: moi } });
   });
-  return xemGiaoViec(p, loai, id);
+  /* Tốc độ: chỉ phần vừa đổi (Kết quả + một dòng lịch sử) — không đọc lại cả khối; xoá chữ thì đọc lại (về chữ của luồng cũ). */
+  if (!moi) return xemGiaoViec(p, loai, id);
+  return { ...dang, ketQua: { noiDung: moi, suaBoi: p.fullName ?? null, suaLuc: luc },
+    lichSu: [...dang.lichSu, { truong: 'ket_qua', cu: cuHien, moi, cuTen: null, moiTen: null, nguoi: p.fullName ?? null, luc }] };
 }
