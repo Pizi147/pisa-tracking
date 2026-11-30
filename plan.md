@@ -1888,6 +1888,7 @@ Nhật ký chi tiết tới 04/10 ở `git show 575e898d:plan.md` (mục 14) và
 
 | Ngày | PR / nhánh · model | Kết quả |
 |---|---|---|
+| 30/11 | logic-cham-case PR2 · Opus 5.5 | Thêm PA hạn hôm nay vào badge · link chuông/Nhắc mở đúng PA + form, Lịch MT đúng lộ trình · gỡ `do_plan` · Công việc Head không ghi mốc PA khi đọc (hàm đêm ghi) |
 | 30/11 | logic-cham-case PR1 · Opus 5.5 | Chấm trùng ô: máy chủ so điểm lúc mở → hỏi Ghi đè / Giữ điểm (FT + lớp thường) · N81: S chéo huỷ quá hạn, lớp kết thúc ẩn không huỷ · N90: KQ PA sang kỳ kế, bước chặn Case không ẩn |
 | 14/11 | OV6-DOC-CHON · Opus 5.5 | Ô chọn / ô tìm đọc ít: Ctrl K `/students?q` LIMIT 6 + gon (QL 545 → 15 câu) · Giao việc `/classes?gon=1` (15 → 3 câu) · Chuyển lớp nhiều em 1 GET thay N · bỏ lượt `/ref/users` chết. |
 | 03/11 | EN-SOT a–e · Opus 5.5 (+4 agent Opus) | Dịch EN mọi màn còn sót (thay luật 26/10 "EN chỉ màn GV"), 5 PR: (a) chữ lẻ + chữ máy chủ + DemoBar · (b) Quản trị · (c) Công việc / Họp QL · (d) Kế hoạch Test · (e) Phân tích. Quét bản build EN 8 vai, 375 không tràn. |

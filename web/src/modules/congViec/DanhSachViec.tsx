@@ -151,7 +151,7 @@ const loaiNhom = (it: WorkItem): [string, string, number] => {
     case 'ghi_nhan_xet': return ['mo-ta', t('Mô tả Case'), 0];
     case 'cause': case 'xem_nx_s': return ['xn-case', t('Xác nhận Case'), 1];
     case 'no_plan': return ['them-pa', t('Thêm PA'), 2];
-    case 'xac_nhan_pa': case 'do_plan': return ['xn-pa', t('Xác nhận PA'), 3];
+    case 'xac_nhan_pa': return ['xn-pa', t('Xác nhận PA'), 3];
     case 'mini_test': return ['mini-test', t('Ghi Mini Test'), 4];
     case 'ghi_ket_qua_pa': return ['kq-pa', t('Ghi kết quả PA'), 5];
     case 'chot_len_ft': return ['chot-lo-trinh', t('Chốt lộ trình'), 6];

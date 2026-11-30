@@ -1,4 +1,4 @@
-import { DS_JSON, db, docNhoTheoId, theoLo, tx } from '../db.ts';
+import { DS_JSON, db, docNhoTheoId, henTruocCommit, theoLo, tx } from '../db.ts';
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { maNhomHopLe, cauHinh, DANH_MUC_DOI,
   CASE_DISMISS_REASONS, CASE_DISMISS_REASON_LABEL, CONFIRM_EDIT_REASON, URGENCY_LEVELS, academicSupportFor, caseTopicLabel, coNguoiPa, issueBranchOf, MOC_QUY_CHE_SOS, tenMonNgan,
@@ -506,13 +506,16 @@ export const mocTheoMtCuoi = (chuNhatMtCuoi: string | null | undefined, ngayXacN
  * dời MT cuối thì mốc đi theo. Gọi ở ĐƯỜNG ĐỌC (`caseDetail`, `skillSupportBoard`, Công việc) và migrate `prOv13a`, không cron.
  * `keHoachMocQuyChe` CHỈ ĐỌC; `dienMocQuyChe` ghi đúng các dòng đó. `theo`: tập Case, mọi Case của một em, hoặc mọi PA (`tatCa`).
  */
-export function keHoachMocQuyChe(theo: { caseIds?: readonly number[]; studentId?: number; tatCa?: boolean }): { id: number; moc: string; span: string }[] {
+export function keHoachMocQuyChe(theo: { caseIds?: readonly number[]; studentId?: number; studentIds?: readonly number[]; tatCa?: boolean }): { id: number; moc: string; span: string }[] {
   const conn = db();
   const dk = `iv.preset = 1 AND iv.status = 'started' AND ((iv.followup_due IS NULL AND iv.moc_quy_che = 'until_next_mt') OR iv.moc_quy_che = 'until_exam')`;
   const rows: any[] = [];
   if (theo.tatCa) rows.push(...conn.prepare(`${CHON_MOC} WHERE sc.status != 'done' AND ${dk}`).all() as any[]);
   if (theo.studentId != null) {
     rows.push(...conn.prepare(`${CHON_MOC} WHERE sc.student_id = ? AND sc.status != 'done' AND ${dk}`).all(theo.studentId) as any[]);
+  }
+  if (theo.studentIds?.length) {
+    rows.push(...conn.prepare(`${CHON_MOC} WHERE sc.student_id IN (SELECT value FROM json_each(?)) AND sc.status != 'done' AND ${dk}`).all(JSON.stringify(theo.studentIds)) as any[]);
   }
   theoLo([...(theo.caseIds ?? [])], (lo, ph) => { rows.push(...conn.prepare(`${CHON_MOC} WHERE iv.case_id IN (${ph}) AND ${dk}`).all(...lo) as any[]); });
   const ra: { id: number; moc: string; span: string }[] = [];
@@ -566,7 +569,7 @@ export function mocPaQuyChe(ivId: number, span: string, batDau: string): string 
   return r ? mocTuDong(r, span, batDau) : null;
 }
 
-export function dienMocQuyChe(theo: { caseIds?: readonly number[]; studentId?: number; tatCa?: boolean }): number[] {
+export function dienMocQuyChe(theo: { caseIds?: readonly number[]; studentId?: number; studentIds?: readonly number[]; tatCa?: boolean }): number[] {
   const conn = db();
   const doi = keHoachMocQuyChe(theo);
   for (const r of doi) conn.prepare('UPDATE case_interventions SET followup_due = ?, updated_at = ? WHERE id = ?').run(r.moc, nowIso(), r.id);
@@ -576,6 +579,7 @@ export function dienMocQuyChe(theo: { caseIds?: readonly number[]; studentId?: n
   const chonBt = `SELECT iv.id, sc.cycle_id, (SELECT a.class_id FROM assessment_attempts a WHERE a.id = sc.attempt_id) AS class_id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id`;
   const bt: any[] = [];
   if (theo.studentId != null) bt.push(...conn.prepare(`${chonBt} WHERE sc.student_id = ? AND ${dkBt}`).all(theo.studentId) as any[]);
+  if (theo.studentIds?.length) bt.push(...conn.prepare(`${chonBt} WHERE sc.student_id IN (SELECT value FROM json_each(?)) AND ${dkBt}`).all(JSON.stringify(theo.studentIds)) as any[]);
   for (let i = 0; i < ids.length; i += 400) {
     const lo = ids.slice(i, i + 400);
     bt.push(...conn.prepare(`${chonBt} WHERE iv.case_id IN (${lo.map(() => '?').join(',')}) AND ${dkBt}`).all(...lo) as any[]);
@@ -585,6 +589,32 @@ export function dienMocQuyChe(theo: { caseIds?: readonly number[]; studentId?: n
     if (moc) conn.prepare('UPDATE case_interventions SET followup_due = ?, updated_at = ? WHERE id = ? AND followup_due IS NULL').run(moc, nowIso(), r.id);
   }
   return doi.map((r) => r.id);
+}
+
+/**
+ * logic-cham-case PR2 (PTA rà #2377): mốc PA quy chế điền NGAY ở đường GHI làm mốc đổi — xếp / dời / huỷ / tạo lại lịch lượt (`logSchedule`), lịch cả lớp,
+ * lượt mới hàng loạt, đổi ngày thi — không chờ đêm, không ghi trong GET Công việc. Gom học viên trong giao dịch, điền MỘT lần ngay trước COMMIT
+ * (`henTruocCommit`, như sổ nghĩa vụ); ngoài giao dịch: ngay. Lỗi điền mốc không chặn lần lưu lịch (hàm đêm `doi-chieu-so` là lưới an toàn).
+ */
+const choMoc = { luot: new Set<number>(), lop: new Set<number>(), hv: new Set<number>() };
+export function henDienMoc(o: { luot?: readonly (number | null | undefined)[]; lop?: readonly number[]; hv?: readonly number[] }): void {
+  for (const x of o.luot ?? []) if (typeof x === 'number') choMoc.luot.add(x);
+  for (const x of o.lop ?? []) choMoc.lop.add(x);
+  for (const x of o.hv ?? []) choMoc.hv.add(x);
+  if (!henTruocCommit('moc-quy-che', xaMoc)) xaMoc();
+}
+function xaMoc(): void {
+  const luot = [...choMoc.luot], lop = [...choMoc.lop], hv = new Set(choMoc.hv);
+  choMoc.luot.clear(); choMoc.lop.clear(); choMoc.hv.clear();
+  if (!luot.length && !lop.length && !hv.size) return;
+  try {
+    if (luot.length || lop.length) {
+      for (const r of db().prepare(`SELECT student_id AS id FROM assessment_attempts WHERE id IN (SELECT value FROM json_each(?))
+          UNION SELECT student_id FROM enrollments WHERE status = 'active' AND class_id IN (SELECT value FROM json_each(?))`)
+        .all(JSON.stringify(luot), JSON.stringify(lop)) as any[]) hv.add(r.id);
+    }
+    if (hv.size) dienMocQuyChe({ studentIds: [...hv] });
+  } catch (e) { console.error('[moc-quy-che] điền mốc sau đổi lịch lỗi (đêm điền lại)', e); }
 }
 /**
  * CHUYỂN LỚP FT → FT CÙNG CHƯƠNG TRÌNH (K3-44, Q13): PA theo quy chế chưa khép của Case đang mở đổi người thực hiện sang GVBM đúng kỹ năng
