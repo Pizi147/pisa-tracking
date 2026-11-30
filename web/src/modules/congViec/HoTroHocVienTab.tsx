@@ -683,7 +683,7 @@ export function HoTroHocVienTab() {
             </span>
           )}
           {data && !data.scopeEmpty && <NutLuat label={t('Dấu trên danh sách')}>{t('Nhãn đỏ "Khẩn" ở cột hạn: việc khẩn cấp · ✓: đã xong · vòng vàng nét đứt: có nháp.')}</NutLuat>}
-          <span className="ml-auto flex flex-wrap items-center gap-2 max-sm:ml-0">{nutTao}</span>
+          <span className="ml-auto flex flex-wrap items-center gap-2">{nutTao}</span>
         </header>
         {/* GD-1 (mockup v21 K8a/b): < 1024 px — công tắc hai đoạn "Việc · Lớp của tôi" thay khung phải. */}
         {(laGv || laTvv) && data && !data.scopeEmpty && (
