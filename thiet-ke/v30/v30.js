@@ -111,9 +111,7 @@ function veCongViec(dt) {
   const pv = V.pv.length > 1 ? `<span class="doan" role="group" aria-label="Phạm vi">${V.pv.map((p) => `<button type="button" class="${S.pv === p ? 'on' : ''}" aria-pressed="${S.pv === p}" data-pv="${p}">${tenPv[p]}</button>`).join('')}</span>` : '';
   const loc = nKhan ? `<button type="button" class="nut-chon ${S.loc === 'khan' ? 'on' : ''}" aria-pressed="${S.loc === 'khan'}" data-loc="khan">${khanIc()}<span class="chu">Khẩn cấp</span><span class="so">${nKhan}</span></button>` : ''; /* chủ SP 01/12: bỏ chip Trao đổi với PH */
   const cn = S.vai === 'gdcn' ? `<button type="button" class="o-chon" data-a="menu-gia" aria-label="Chi nhánh">Monbay</button>` : ''; /* N93: ô Chi nhánh giữ khi vai có > 1 chi nhánh */
-  const nTheo = tuyenCuaToi().filter(([, t]) => !t.xong).length;
-  const xem = `<span class="cum cum-xem" role="group" aria-label="Xem"><button type="button" class="nut-chon ${S.xem === 'theo' ? 'on' : ''}" aria-pressed="${S.xem === 'theo'}" data-xem="theo">Đang theo dõi<span class="so">${nTheo || ''}</span></button>${V.duyet ? `<button type="button" class="nut-chon ${S.xem === 'duyet' ? 'on' : ''}" aria-pressed="${S.xem === 'duyet'}" data-xem="duyet">Chờ duyệt<span class="so do">${DUYET.length}</span></button>` : ''}</span>`;
-  const dk = `<div class="hang-dk">${S.xem === 'viec' ? pv : ''}${S.xem === 'viec' && loc ? `<span class="cum" role="group" aria-label="Lọc">${loc}</span>` : ''}${S.xem === 'viec' ? cn : ''}${xem}</div>`;
+  const dk = S.xem === 'viec' && (pv || loc || cn) ? `<div class="hang-dk">${pv}${loc ? `<span class="cum" role="group" aria-label="Lọc">${loc}</span>` : ''}${cn}</div>` : ''; /* chủ SP 01/12: Đang theo dõi + Chờ duyệt ở lại trong khung tab */
   let than;
   if (S.tt === 'tai') than = `<div class="cvx" data-cuon="cvx"><div class="trai"><div class="xuong" aria-busy="true" aria-label="Đang tải">${'<i class="ngan"></i><i></i><i></i><i></i>'.repeat(2)}</div></div></div>`;
   else if (S.xem === 'theo') than = `<div class="cvx" data-cuon="cvx"><div class="trai kA" data-cuon="td">${veTheoDoi()}</div></div>`;
@@ -129,6 +127,8 @@ function veTabs() {
   const co = S.tt === 'rong' ? [] : nhomCo(); const dang = S.xem === 'viec' && !S.loc ? nhomDang() : null;
   const o = (chon, data, ten, n, q, lop = '') => `<button type="button" class="tab ${lop}" role="tab" aria-selected="${chon}" ${data}><span class="ten">${ten}</span><span class="bd ${q ? 'do' : ''}">${n || ''}</span></button>`;
   const tabs = co.map((n) => { const ds = VIEC.filter((v) => v.n === n.id && trongPhamVi(v) && !v.xong && khopLoc(v)); return o(n.id === dang, `data-nhom="${n.id}"`, n.ten, demDong(ds), ds.some(quaHan)); });
+  tabs.push(o(S.xem === 'theo', 'data-xem="theo"', 'Đang theo dõi', tuyenCuaToi().filter(([, t]) => !t.xong).length, false, 'xem'));
+  if (VAI[S.vai].duyet) tabs.push(o(S.xem === 'duyet', 'data-xem="duyet"', 'Chờ duyệt', DUYET.length, true, 'xem'));
   const n = tabs.length;
   return `<div class="o-nhom"><div class="tabs" role="tablist" aria-label="Nhóm việc" style="--n:${n};--n2:${n <= 4 ? n : Math.ceil(n / 2)}">${tabs.join('')}</div></div>`;
 }
