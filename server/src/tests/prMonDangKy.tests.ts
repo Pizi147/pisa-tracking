@@ -187,19 +187,6 @@ export async function runPrMonDangKyTests(t: { check: any; checkAsync: any; asse
     });
   });
 
-  check('MDK-3e · badge "n bài chờ chấm" = ba khối Lịch Test khi lớp có em chỉ học W2 (ô W1 không là bài chờ chấm)', () => {
-    thu(() => {
-      const huy = emDu({ caseW2: true });
-      mdk.apMonDangKy(P.mbManager, huy.id, CHI_W2);
-      const lop = huy.L;
-      const tom = cls.listClassSummaries(P.mbManager, { scope: 'managed' });
-      const s = ((Array.isArray(tom) ? tom : tom.classes ?? tom.rows ?? []) as any[]).find((c: any) => c.id === lop);
-      const r = cham.lichTest(P.mbManager, week.ensurePeriod(week.mondayOf(TODAY)).id, null, TODAY, { classId: lop, phamVi: 'tat-ca' });
-      const k = r.no.reduce((n: number, x: any) => n + x.conBai, 0) + (r.chamTuanNay ?? []).reduce((n: number, l: any) => n + l.conBai, 0) + r.lop.reduce((n: number, l: any) => n + l.conBai, 0);
-      assert(k === s.needScores, `ba khối ${k} ≠ badge ${s.needScores}`);
-    });
-  });
-
   check('MDK-6 · chỉ học W2: W2 dưới kỳ vọng → có tín hiệu / Case W2 (dù W1 không có điểm); sửa điểm kỹ năng khác không rút tín hiệu W2', () => {
     thu(() => {
       const x = emDu();

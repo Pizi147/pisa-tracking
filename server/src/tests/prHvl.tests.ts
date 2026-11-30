@@ -62,12 +62,12 @@ export async function runPrHvlTests(t: YThucTestKit) {
   });
 
   check('PR-HVL (1) · B4 badge theo vai: thứ tự GV ≠ Quản lý; gộp xep-lop; qua-han danger, cho-duyet info; bỏ "Case mở"', () => {
-    const goc = { needsPlacement: false, canXepLop: 0, soChuaLoTrinhTiep: 3, missingSkills: [], soBaiChoCham: 2, needScoresTitle: null, phase: 'running', missingCount: 0, soChoDuyet: 1, soViecQuaHan: 4 };
+    const goc = { needsPlacement: false, canXepLop: 0, soChuaLoTrinhTiep: 3, missingSkills: [], phase: 'running', missingCount: 0, soChoDuyet: 1, soViecQuaHan: 4 };
     const gv = d.badgeLop({ ...goc, vai: 'gv' });
-    eq([...gv.hien, ...gv.an].map((x: any) => x.key), ['cham', 'qua-han', 'xep-lop', 'cho-duyet'], 'Thứ tự GV');
+    eq([...gv.hien, ...gv.an].map((x: any) => x.key), ['qua-han', 'xep-lop', 'cho-duyet'], 'Thứ tự GV');
     const ql = d.badgeLop({ ...goc, vai: 'ql' });
-    eq([...ql.hien, ...ql.an].map((x: any) => x.key), ['cho-duyet', 'xep-lop', 'cham', 'qua-han'], 'Thứ tự Head');
-    eq([ql.hien.length, ql.an.length], [2, 2], 'Hiện 2, còn lại "+n"');
+    eq([...ql.hien, ...ql.an].map((x: any) => x.key), ['cho-duyet', 'xep-lop', 'qua-han'], 'Thứ tự Head');
+    eq([ql.hien.length, ql.an.length], [2, 1], 'Hiện 2, còn lại "+n"');
     const tat = [...ql.hien, ...ql.an];
     eq(tat.find((x: any) => x.key === 'qua-han'), { key: 'qua-han', nhan: 'Quá hạn · 4 việc', so: 4, tone: 'danger', title: tat.find((x: any) => x.key === 'qua-han').title }, 'qua-han');
     eq(tat.find((x: any) => x.key === 'cho-duyet').tone, 'muted', 'cho-duyet tone (OV-15a bỏ tím)');

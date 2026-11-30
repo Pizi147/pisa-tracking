@@ -141,10 +141,12 @@ function OMotViec({ x, onMo }: { x: ViecEm; onMo: (it: WorkItem) => void }) {
  * (đỏ khi có việc quá hạn — V22 chỉ màu). Bấm = việc gấp nhất của loại đó, làm tại trang; panel đi tiếp hết loại ("Việc tiếp"). Không việc = ô trống.
  */
 export function OViecCan({ v, tvv, onMo }: { v: ViecEm[] | undefined; tvv?: boolean; onMo: MoViec }) {
-  if (!v?.length) return null;   // ⑥ R6.3: không việc = ô trống (không "—")
+  /* Chủ SP 29/11: bỏ chip "Nhập điểm" (việc chấm đã ở Công việc), như hàng lớp. */
+  const chip = (v?.length ? chipViecEm(v.map((x) => x.it), tvv) : []).filter((c) => c.tab !== 'cham-diem');
+  if (!chip.length) return null;   // ⑥ R6.3: không việc = ô trống (không "—")
   return (
     <span className="flex flex-wrap items-center gap-1.5">
-      {chipViecEm(v.map((x) => x.it), tvv).map((c) => <NutChipViec key={c.tab} c={c} onBam={() => onMo(c.dau, c.ds)} />)}
+      {chip.map((c) => <NutChipViec key={c.tab} c={c} onBam={() => onMo(c.dau, c.ds)} />)}
     </span>
   );
 }

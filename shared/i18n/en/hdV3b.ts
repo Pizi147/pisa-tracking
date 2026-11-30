@@ -201,7 +201,7 @@ export const EN_HD_V3B = {
   '<b>Từ tuần</b> → <b>Đến tuần</b>: số đúng hạn, đạt kỳ vọng Test, Case có PA theo khoảng đó; bấm số mở danh sách.': '<b>From week</b> → <b>To week</b>: on-time numbers, Test expectations met, Cases with plan for that range; tap a number to open the list.',
   'Chương trình, chi nhánh, band & ngưỡng, hạn mặc định, Case & SOS (chỉ xem — Quản trị hệ thống sửa) và mục đã xoá.': 'Programmes, branches, bands & thresholds, default deadlines, Case & SOS (view only — the system admin edits) and deleted items.',
   'Menu Tài khoản › <b>Cấu hình hệ thống</b>: tab <b>Chương trình</b> · <b>Chi nhánh</b> · <b>Band & ngưỡng</b> · <b>Hạn mặc định</b> · <b>Case & SOS</b> — chỉ xem.': 'Accounts menu › <b>System settings</b>: tabs <b>Programme</b> · <b>Branch</b> · <b>Bands & thresholds</b> · <b>Default deadlines</b> · <b>Case & SOS</b> — view only.',
-  'Hạn mặc định cho biết hạn bạn trả lời thẻ duyệt; chương trình: môn học của KET / PET mặc định L+S · R+W.': 'Default deadlines show how long you have to answer approval cards; programmes: the subjects of KET / PET default to L+S · R+W.',
+  'Hạn mặc định cho biết hạn bạn trả lời thẻ duyệt; chương trình: môn học của KET / PET mặc định L · S · R · W.': 'Default deadlines show how long you have to answer approval cards; programmes: the subjects of KET / PET default to L · S · R · W.',
   'Các tab của trang ở hàng này.': 'The page\'s tabs in this row.',
   'Cấu hình hệ thống › Đã xoá': 'System settings › Deleted',
   'Kết quả một kỳ PA (hoặc Kết quả cuối) của một em, ghi thay GV.': 'One PA period\'s result (or the Final result) of one student, recorded for the teacher.',

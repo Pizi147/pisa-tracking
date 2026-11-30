@@ -77,19 +77,34 @@ export function kiemTenViPham(text: unknown): string | null {
   return null;
 }
 
+/**
+ * VI-PHAM-NHIEU (N82, chủ SP 30/11): một lần ghi chọn nhiều nhóm / nhiều hoặc không kỹ năng = MỘT vi phạm. DB: `category` / `skill` = giá trị đầu,
+ * `nhom_ds` / `ky_nang_ds` = mọi giá trị (dấu phẩy) khi > 1. Mọi nơi đọc đi qua hai hàm này.
+ */
+export const nhomViPham = (r: { category: string; nhom_ds?: string | null }): string[] => (r.nhom_ds ? r.nhom_ds.split(',') : [r.category]);
+export const kyNangViPham = (r: { skill?: string | null; ky_nang_ds?: string | null }): string[] => (r.ky_nang_ds ? r.ky_nang_ds.split(',') : r.skill ? [r.skill] : []);
+/** Giá trị ghi DB của một danh sách: [cột đơn = giá trị đầu, cột `_ds` = cả danh sách khi > 1]. */
+export const cotViPham = (xs: readonly string[]): [string | null, string | null] => [xs[0] ?? null, xs.length > 1 ? xs.join(',') : null];
+/** Nhãn nhiều nhóm: "BTVN · Chuyên cần". */
+export const nhanNhomViPham = (ds: readonly string[]): string => ds.map((c) => VIOLATION_CATEGORY_LABEL[c as ViolationCategory] ?? c).join(' · ');
+/**
+ * N82: số LẦN một vi phạm tính vào luật 3 vi phạm / 2 tuần (và bậc theo đó) — MỘT lần ghi = 1, dù chọn nhiều nhóm (chủ SP 30/11 "Một lần").
+ * Đổi luật ("mỗi nhóm một lần") thì đổi ĐÚNG hàm này.
+ */
+export const soLanCuaViPham = (_v: unknown): number => 1;
+
 /** Lỗi ô của panel Ghi vi phạm (web dùng cho `useLoiForm`): khoá `hoc-vien`, `nhom-1`, `ten-1`, `nhom-2`… (số dòng bắt đầu từ 1). */
-export function dsLoiGhiViPham(i: { hocVien: readonly number[]; dong: readonly { nhom: string; ten: string; mon?: string }[]; batBuocMon?: boolean }): LoiTruong[] {
+export function dsLoiGhiViPham(i: { hocVien: readonly number[]; dong: readonly { nhom: string | readonly string[]; ten: string }[] }): LoiTruong[] {
   const out: LoiTruong[] = [];
   if (!i.hocVien.length) out.push({ khoa: 'hoc-vien', nhan: t('Học viên'), lyDo: t('Chọn ít nhất một học viên') });
   /* Nhiều học viên = MỘT vi phạm chung (Q1). Báo ngay tại ô, không gửi để máy chủ từ chối cả lô. */
   else if (i.hocVien.length > 1 && i.dong.length > 1) out.push({ khoa: 'hoc-vien', nhan: t('Học viên'), lyDo: t('Chọn nhiều học viên thì ghi một vi phạm.') });
   i.dong.forEach((d, k) => {
     const so = i.dong.length > 1 ? ` ${k + 1}` : '';
-    if (!d.nhom) out.push({ khoa: `nhom-${k + 1}`, nhan: t('Nhóm{so}', { so }), lyDo: t('Chọn Nhóm') });
+    if (!d.nhom.length) out.push({ khoa: `nhom-${k + 1}`, nhan: t('Nhóm{so}', { so }), lyDo: t('Chọn Nhóm') });
     const loi = kiemTenViPham(d.ten);
     if (loi) out.push({ khoa: `ten-${k + 1}`, nhan: t('Vi phạm{so}', { so }), lyDo: loi });
-    /* G3-19 (chủ SP 13/11): dạy từ 2 môn ở lớp → bắt buộc chọn Môn (`mon` = môn đang hiện ở ô, đã gồm môn tự điền). */
-    if (i.batBuocMon && !d.mon) out.push({ khoa: `mon-${k + 1}`, nhan: t('Môn{so}', { so }), lyDo: t('Chọn Môn') });
+    /* G3-19 (bắt buộc Môn khi dạy từ 2 môn) bỏ theo chủ SP 29/11: kỹ năng chọn nhiều hoặc để trống. */
   });
   return out;
 }
@@ -247,7 +262,7 @@ export function batBuocTu(ds: readonly ViPhamVao[]): Map<number, string> {
   for (const v of chua) {
     const tu = addDaysIso(mondayOfDate(v.reportedOn), -7);
     const cung = chua.filter((u) => u.reportedOn <= v.reportedOn && u.occurredOn >= tu && u.occurredOn <= v.reportedOn);
-    if (cung.length >= 3) for (const u of cung) dat(u.id, v.reportedOn);
+    if (cung.reduce((s, u) => s + soLanCuaViPham(u), 0) >= 3) for (const u of cung) dat(u.id, v.reportedOn);   // N82: một lần ghi = 1 lần
   }
   for (const v of chua) {
     for (const x of v.xuLy) if (x.status === 'tu_choi' && x.quyetLuc) dat(v.id, x.quyetLuc.slice(0, 10));

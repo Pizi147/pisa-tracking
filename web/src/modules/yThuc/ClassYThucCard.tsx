@@ -612,7 +612,7 @@ type XuLyDong = Extract<DongThoiGianYt, { loai: 'xu-ly' }>;
 /** Vi phạm trên dòng — từ dòng thời gian đã nạp (bảng lớp hoặc hồ sơ em), không thêm request. */
 const vpTu = (rows: readonly DongThoiGianYt[]) => {
   const m = new Map<number, VpDong>();
-  for (const x of rows) if (x.loai === 'vi-pham') m.set(x.id, { id: x.id, ngay: x.ngay, ten: x.viPham, skill: x.skill ?? null, nhom: x.nhom, nguoiGhi: x.nguoiGhi, moTa: x.moTa ?? '', nhanTrangThai: x.nhanTrangThai });
+  for (const x of rows) if (x.loai === 'vi-pham') m.set(x.id, { id: x.id, ngay: x.ngay, ten: x.viPham, skill: x.skill ?? null, skills: x.skills, nhom: x.nhom, nguoiGhi: x.nguoiGhi, moTa: x.moTa ?? '', nhanTrangThai: x.nhanTrangThai });
   return m;
 };
 

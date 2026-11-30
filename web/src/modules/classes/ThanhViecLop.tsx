@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
-import { moLuoiDiemLop } from '../cham/moLuoiDiemLop.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { invalidate } from '../../lib/api.ts';
 import { DemViecPanel } from '../../ui/KhungPanel.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { NutChipViec, chipViecLop } from '../congViec/LopCuaToi.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { NHAN_LOAI_VIEC, laViecChamCheo, viecLopTuDong } from '@shared/domain/index.ts';
+import { NHAN_LOAI_VIEC, laViecChamCheo, tabCuaViec, viecLopTuDong } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { moCaDong } from '../congViec/lamTaiCho.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -14,7 +13,7 @@ import { t } from '@shared/i18n/index.ts';
 /** `GET /classes/:id/viec-theo-em` (SV-LOP + UI-HO-SO-LOP): việc theo em (cột Case + PA đọc lại) + `cuaToi` = việc của người xem ở lớp.
  * P1 G2-03: `dongToi` = DÒNG hiển thị của `cuaToi` như Công việc (dòng gộp "Cả lớp" = 1, không kèm `con`) — dải vẽ ô + đếm từ đây, cùng số `demDongViec`.
  * LOP-1-LOP: `soQuaHanLop` = badge "n việc quá hạn" đầu hồ sơ lớp (cùng lần `myWork`, cùng `demDongViec` — S11 đếm dòng); `null` = vai không có badge (TVV / CX / Admin). */
-export type ViecLop = { theoEm: Record<number, WorkItem[]>; cuaToi: WorkItem[]; dongToi: WorkItem[]; soQuaHanLop: number | null; /** B2-08: ô "Chờ chấm · n việc" (QL). */ soChoChamLop?: number | null };
+export type ViecLop = { theoEm: Record<number, WorkItem[]>; cuaToi: WorkItem[]; dongToi: WorkItem[]; soQuaHanLop: number | null };
 export const duongViecLop = (classId: number) => `/classes/${classId}/viec-theo-em?chi=toi`;
 
 /** Tài khoản CHỈ là GV (GV / Head tutor, không kiêm QL, Quản trị, Admin, TVV, CX) — máy chủ đi nhánh "việc của mình" (`viecTheoEmCuaLop`). */
@@ -50,13 +49,14 @@ export function ThanhViecLop({ classId, onDoi }: { classId: number; onDoi: () =>
   const [mo, setMo] = useState<{ ds: WorkItem[]; i: number; nhan: string } | null>(null);
   /* AUDIT-1611 P1-01: chip đếm trên DÒNG (`dongToi`, giữ `con`) như "Lớp của tôi" — cùng số ở Công việc, hồ sơ lớp, HV & Lớp. */
   /* AUDIT-2111 B2-03 / D-04: chip Nhập điểm đếm BÀI — rê chuột "n bài · m việc" lấy từ CHÍNH `chipViecLop` (rà 25/11 PR 2: bỏ đếm lại ở đây). */
-  const chip = chipViecLop(data?.dongToi ?? [], classId, moCaDong);
+  /* Chủ SP 29/11: bỏ chip "Nhập điểm · n" (việc chấm ở Công việc; nút Nhập điểm đầu trang vẫn có). */
+  const chip = chipViecLop(data?.dongToi ?? [], classId, moCaDong).filter((c) => c.tab !== 'cham-diem');
   const daLam = () => { invalidate('/my-work'); reload(); onDoi(); };
   const conKhoa = new Set((data?.cuaToi ?? []).map((x) => x.key));
   const keTiep = mo ? mo.ds.findIndex((x, k) => k > mo.i && conKhoa.has(x.key)) : -1;
   const viecMo = mo?.ds[mo.i];
   /* Cùng phạm vi với chip: bỏ việc Chấm Speaking chéo (chỉ ở tab của nó — lời 20). */
-  const dong = (data?.dongToi ?? data?.cuaToi ?? []).filter((x) => !laViecChamCheo(x));
+  const dong = (data?.dongToi ?? data?.cuaToi ?? []).filter((x) => !laViecChamCheo(x) && tabCuaViec(x) !== 'cham-diem');
   const quaHan = dong.filter((x) => x.urgency === 'overdue').length;
   return (
     <>
@@ -69,7 +69,7 @@ export function ThanhViecLop({ classId, onDoi }: { classId: number; onDoi: () =>
           </span>
           {chip.map((c) => (
             <NutChipViec key={c.tab} c={c}
-              onBam={() => (c.tab === 'cham-diem' ? moLuoiDiemLop(classId) : setMo({ ds: c.ds, i: 0, nhan: t('Việc {loai} của bạn ở lớp này', { loai: c.nhan }) }))} />
+              onBam={() => setMo({ ds: c.ds, i: 0, nhan: t('Việc {loai} của bạn ở lớp này', { loai: c.nhan }) })} />
           ))}
         </section>
       )}

@@ -676,7 +676,7 @@ export async function runChamDiemTests(t: YThucTestKit) {
   check('PR-UX1 (rà #92) · Lớp FT: Writing = W1 + W2 (tổng ba khối = badge: PR-LT3 (d))', () => {
     const tom = classSvc.listClassSummaries(P.mbManager, { scope: 'managed' });
     const ds = (Array.isArray(tom) ? tom : tom.classes ?? tom.rows ?? []) as any[];
-    const ft = ds.filter((c: any) => c.scoringMode !== 'ratio' && c.needScores !== undefined);
+    const ft = ds.filter((c: any) => c.scoringMode !== 'ratio');
     assert(ft.length > 0, `Seed: phải có lớp FT trong phạm vi QL MB (${Object.keys(tom)})`);
     let coViet = false;
     for (const c of ft) {

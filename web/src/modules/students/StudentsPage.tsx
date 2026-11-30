@@ -30,7 +30,7 @@ import { GocPhanCongGv } from './GocPhanCongGv.tsx';
 import { BangHvGon, BangSosGon, TheHvGon, coPaQuaHan, type EmVai, type MoViec, type HvGon, type LopGon, type NhomLop, type VaiBang, type ViecEm } from './DanhSachHvLop.tsx';
 import {
   LOC_CASE, LOC_HOC_VIEN_NHAN, LOC_KET_QUA, LOC_KY_NANG, NHAN_LOC_CASE, NHAN_LOC_KET_QUA, KIEU_KHOANG, badgeHienTheoVai, badgeLop, docLocThem, duongLichTest,
-  khoangMacDinh, khopLocThem, locThemBat, nhanKhoang, needScoresText, type BadgeLop, type KieuKhoang,
+  khoangMacDinh, khopLocThem, locThemBat, nhanKhoang, type BadgeLop, type KieuKhoang,
   PHAM_VI_NHAN, coDichLienKet, laVaiQuanLy, docGoc, docThamSoLoc, duongHocVienLop, khungCua, vaiXemHocVien,
   type HangHv, type KhoaCotXuatDs, type LichThi, type LocHocVien, type NguCanhDs, type PhamVi, type ThemEm, type WorkScope, type VaiXemHocVien,
   type ChipVai, dongCuaToi,
@@ -48,7 +48,7 @@ export type LopTrenTrang = {
   id: number; code: string; programmeCode: string | null; programmeName: string | null; scoringMode: string | null;
   /** Lộ trình lớp Fast Track (LT1 / LT2 / RF); lớp thường không có (U14, PR-UXD). */
   route: string | null;
-  branchId: number; branchName: string; studentCount: number; needScores: number; workScope: WorkScope;
+  branchId: number; branchName: string; studentCount: number; workScope: WorkScope;
   phase: string; currentWeek: number | null; totalWeeks: number | null; needsPlacement: boolean;
   missing: { key: string; label: string; who: string }[]; missingSkills: string[];
   gvcn: { id: number; name: string } | null; soCaseMo: number; tuanKetThuc: string | null;
@@ -276,8 +276,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
      của Công việc / hồ sơ lớp GD-6. Dữ liệu `/my-work` đã nạp, không request. */
   /* AUDIT-1611 P1-01: truyền DÒNG của tôi (giữ `con`) như "Lớp của tôi" — chip đếm dòng gộp, không đếm từng em. */
   const viecToi = useMemo(() => dongCuaToi(work.data?.dong ?? []), [work.data]);
-  const [nhapDiemLop, setNhapDiemLop] = useState<{ id: number; code: string } | null>(null);
-  const bamChipLop = (c: ChipViec, l: { id: number; code: string }) => (c.tab === 'cham-diem' ? setNhapDiemLop(l) : moViec(c.dau, c.ds));
+  const bamChipLop = (c: ChipViec) => moViec(c.dau, c.ds);
 
   /* Chương trình (Fast Track · Lớp thường) chỉ có nghĩa khi phạm vi có cả hai loại lớp. */
   const soLopTheoKhung = { ft: 0, thuong: 0 };
@@ -537,7 +536,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
 
       {/* DON-NHO-3 (TAB-A11Y): vùng tab cùng space-y-3 của trang → khoảng cách không đổi. */}
       <div id="hvl-vung" role="tabpanel" aria-label={t('Chế độ xem')} className="space-y-3">
-        {goc !== 'tat-ca' && lopDangLoc && 'needScores' in lopDangLoc && <DaiLop lop={lopDangLoc as LopTrenTrang} vai={vai} dsLop={{ loai: 'lop', nhan: t('Lớp'), ids: (data?.rows ?? []).map((c) => c.id) }} soViecQuaHan={new Set(goc0.filter(coQuaHan).map((h) => h.id)).size}
+        {goc !== 'tat-ca' && lopDangLoc && 'phase' in lopDangLoc && <DaiLop lop={lopDangLoc as LopTrenTrang} vai={vai} dsLop={{ loai: 'lop', nhan: t('Lớp'), ids: (data?.rows ?? []).map((c) => c.id) }} soViecQuaHan={new Set(goc0.filter(coQuaHan).map((h) => h.id)).size}
           onThemHocVien={() => setThem(chiLop ? { id: chiLop, code: lopDangLoc.code } : null)} onBo={() => setParam({ classId: null })} />}
 
         {trang.error && <ErrorState message={trang.error.message} hint={trang.error.hint} status={trang.error.status} onRetry={trang.reload} />}
@@ -701,7 +700,6 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
           onTiep={viecMo.i + 1 < viecMo.ds.length ? () => setViecMo({ ...viecMo, i: viecMo.i + 1 }) : null}
           tenTiep={viecMo.ds[viecMo.i + 1]?.studentId != null ? viecMo.ds[viecMo.i + 1].studentName : null} />
       )}
-      {nhapDiemLop && <PanelNhapDiemLop classId={nhapDiemLop.id} classCode={nhapDiemLop.code} onDong={() => { setNhapDiemLop(null); lamMoi(); }} />}
       {panelEm && (
         <PanelMotEm key={panelEm.id} studentId={panelEm.id} caseMo={panelEm.caseMo} viecTrang={viecHien.get(panelEm.id)?.map((x) => x.it)} onClose={() => setPanelEm(null)}
           onDoi={lamMoi} />
@@ -734,14 +732,12 @@ function NhanLop({ lop, vai, soViecQuaHan, bo }: { lop: LopTrenTrang; vai: VaiXe
   const { session } = useSession();
   const bGoc = badgeLop({
     vai: laVaiQuanLy(session?.roles) ? 'ql' : 'gv', needsPlacement: lop.needsPlacement, canXepLop: lop.canXepLop, missingSkills: lop.missingSkills,
-    soBaiChoCham: lop.needScores, needScoresTitle: lop.needScores > 0 ? needScoresText(lop.workScope, lop.needScores) : null,
     phase: lop.phase, soChoDuyet: lop.soChoDuyet, soViecQuaHan,
     missingCount: lop.missing.filter((m) => m.key !== 'teachers').length, soChuaLoTrinhTiep: lop.soChuaLoTrinhTiep, chuongTrinh: lop.programmeCode,
   });
   const badge = [...bGoc.hien, ...bGoc.an].filter((x) => badgeHienTheoVai(vai, x.key) && !bo?.(x.key));
   const denBadge = (x: BadgeLop): string | null =>
-    x.key === 'cham' && session?.nav?.test ? duongLichTest({ classId: lop.id })
-      : x.key === 'xep-lop' ? (lop.viewer.coTheChuyenTiep ? `/hoc-vien/lop/${lop.id}?viec=chuyen-tiep` : `/hoc-vien/lop/${lop.id}`)
+    x.key === 'xep-lop' ? (lop.viewer.coTheChuyenTiep ? `/hoc-vien/lop/${lop.id}?viec=chuyen-tiep` : `/hoc-vien/lop/${lop.id}`)
       : x.key === 'cho-duyet' && session?.nav?.workApprove ? `/cong-viec?nhom=duyet&lop=${lop.id}`
       : x.key === 'qua-han' ? `/hoc-vien?view=qua-han&classId=${lop.id}`
       : null;
@@ -808,7 +804,7 @@ function DauLop({ lop, hv, vai, dsLop, onThemHocVien, onSos, dangLoc, cuaToi, ch
   dsLop: NguCanhDs; onThemHocVien: (lop: { id: number; code: string }) => void; onSos: (muc: number) => void; dangLoc: boolean; cuaToi: boolean;
   chip: ChipViec[]; onChip: (c: ChipViec, lop: { id: number; code: string }) => void;
 }) {
-  const day = lop && 'needScores' in lop ? (lop as LopTrenTrang) : null;
+  const day = lop && 'phase' in lop ? (lop as LopTrenTrang) : null;
   const sos = [1, 2, 3].map((m) => new Set(hv.filter((h) => h.hang?.hoTro.sos === m).map((h) => h.id)).size);
   const n = soEm(hv);
   return (
@@ -825,10 +821,10 @@ function DauLop({ lop, hv, vai, dsLop, onThemHocVien, onSos, dangLoc, cuaToi, ch
       </>}</span>
       <span className="hl-o">{day && day.scoringMode !== 'ratio' && <OSosLop sos={sos} onSos={onSos} />}</span>
       {/* Quá hạn đã có chip "Có việc quá hạn" của dải lọc. "n bài chờ chấm" → Lịch Test, "chờ duyệt" → Công việc, lộ trình → Hồ sơ lớp. */}
-      {/* ⑥ K1: badge tình trạng (không phải việc của tôi, vd QL "Chờ chấm · 4") rồi chip việc CỦA TÔI; có chip Nhập điểm thì bỏ "Chờ chấm" (cùng số, khỏi lặp). */}
+      {/* Chủ SP 29/11: hàng lớp không còn "Chờ chấm" / "Nhập điểm · n" (việc chấm ở Công việc; ⋯ vẫn có Nhập điểm). */}
       <span className="hl-o flex flex-wrap items-center gap-1.5">
-        {day && <NhanLop lop={day} vai={vai} soViecQuaHan={0} bo={(k) => k === 'qua-han' || (k === 'cham' && chip.some((c) => c.tab === 'cham-diem'))} />}
-        {lop && chip.map((c) => <NutChipViec key={c.tab} c={c} ngu={lop.code} onBam={() => onChip(c, { id: lop.id, code: lop.code })} />)}
+        {day && <NhanLop lop={day} vai={vai} soViecQuaHan={0} bo={(k) => k === 'qua-han'} />}
+        {lop && chip.filter((c) => c.tab !== 'cham-diem').map((c) => <NutChipViec key={c.tab} c={c} ngu={lop.code} onBam={() => onChip(c, { id: lop.id, code: lop.code })} />)}
       </span>
       <span className="hl-o hl-nut">{day && <MenuLop lop={day} dsLop={dsLop} onThemHocVien={() => onThemHocVien({ id: day.id, code: day.code })} />}</span>
     </>

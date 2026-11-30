@@ -191,7 +191,7 @@ export async function runPrLocHienTaiTests(t: any) {
   check('LHT-6 · mọi nguồn danh sách hiện tại dùng vị từ chung (không viết lại điều kiện lộ trình / lưu trữ)', () => {
     const can = {
       'fasttrack/attempts.ts': 3, 'normal/regular.ts': 1, 'worklist/scoreDebt.ts': 1, 'cham/canCham.ts': 2, 'cham/diemTheoLuot.ts': 2,
-      'classes/classes.ts': 1, 'keHoach/keHoachTest.ts': 7, 'classes/transition.ts': 1, 'classes/banGiao.ts': 1, 'worklist/tongQuan.ts': 1,
+      'keHoach/keHoachTest.ts': 7, 'classes/transition.ts': 1, 'classes/banGiao.ts': 1, 'worklist/tongQuan.ts': 1,
       'worklist/highlights.ts': 1, 'students/students.ts': 1, 'normal/cuoiKhoa.ts': 2,
     } as Record<string, number>;
     for (const [f, n] of Object.entries(can)) {

@@ -109,31 +109,6 @@ export async function runPrLt3Tests(t: YThucTestKit) {
     assert(qn.tong === nay.lop.reduce((n: number, l: any) => n + l.tong, 0) && qn.conPhaiCham === nay.lop.reduce((n: number, l: any) => n + l.conBai, 0)
       && !('quaHan' in qn), 'tuần này: dải số = khối 3, không còn ô Quá hạn');
   });
-  check('LT3-2 (d) G-10: tổng ba khối = badge "n bài chờ chấm" ở tuần hiện tại (mỗi lớp FT)', () => {
-    emMoi(4, TRUOC);
-    const tom = cls.listClassSummaries(P.mbManager, { scope: 'managed' });
-    const ds = (Array.isArray(tom) ? tom : tom.classes ?? tom.rows ?? []) as any[];
-    const ft = ds.filter((c: any) => c.scoringMode !== 'ratio' && c.needScores !== undefined);
-    assert(ft.some((c: any) => c.needScores > 0), 'Seed: phải có lớp FT còn bài chờ chấm');
-    for (const s of ft) {
-      const r = cham.lichTest(P.mbManager, pid(NAY), null, TODAY, { classId: s.id, phamVi: 'tat-ca' });
-      const k = [r.no.reduce((n: number, x: any) => n + x.conBai, 0), (r.chamTuanNay ?? []).reduce((n: number, l: any) => n + l.conBai, 0),
-        r.lop.reduce((n: number, l: any) => n + l.conBai, 0)];
-      /* Rà 11/11 #2 (G1-01): S chấm chéo quá hạn vào khối 1 — ba khối cộng đúng badge. */
-      if (k[0] + k[1] + k[2] !== s.needScores) {
-        /* In chi tiết khi lệch (giữ từ G-10 cũ): ô chờ chấm theo khối của chính ô. */
-        const cells = att.listAttempts(P.mbManager, { classId: s.id, scope: 'managed', chiDangHoc: true }).rows
-          .filter((a: any) => a.status !== 'cancelled').flatMap((a: any) => a.pendingDetail ?? []);
-        const dem: Record<string, number> = {};
-        for (const x of cells) {
-          const kh = x.weekStart ? d.khoiCham({ tuanThi: x.weekStart, tuanHomNay: NAY, quaHan: x.overdue }) : 'khong-tuan';
-          dem[kh] = (dem[kh] ?? 0) + 1;
-        }
-        throw new Error(`${s.code}: ba khối ${k.join(' + ')} ≠ badge ${s.needScores} · pendingDetail theo khối ${JSON.stringify(dem)}`);
-      }
-    }
-  });
-
   // ------------------------------------------------------------------ LT3-3 Speaking Mock chấm chéo (T18)
   const debt: any = await import('../worklist/scoreDebt.ts');
   const mw: any = await import('../worklist/mywork.ts');
@@ -156,12 +131,7 @@ export async function runPrLt3Tests(t: YThucTestKit) {
     assert(s.mine === false && s.viec === false && s.canEdit === true, JSON.stringify([s.mine, s.viec, s.canEdit]));
   });
   check('LT3-3 (b) S Mock quá hạn không là nợ của GVBM S / GVCN: badge, Việc cần làm, Nợ điểm (userId null + chamCheo)', () => {
-    /* Badge "n bài chờ chấm" ở Học viên & Lớp (`listClassSummaries`, rà #218 I1) — đếm trước / sau khi thêm một ô S Mock quá hạn. */
-    const badge = (p: any) => ((cls.listClassSummaries(p).rows ?? []) as any[]).find((c) => c.id === LOP)?.needScores ?? 0;
-    const truoc = { s: badge(P.sTeacher), cn: badge(P.coreTeacher), ql: badge(P.mbManager) };
     const aid = emMoi(5, HAI, true);
-    const sau = { s: badge(P.sTeacher), cn: badge(P.coreTeacher), ql: badge(P.mbManager) };
-    assert(sau.s === truoc.s && sau.cn === truoc.cn && sau.ql === truoc.ql + 1, `badge trước ${JSON.stringify(truoc)} → sau ${JSON.stringify(sau)} (GVBM S, GVCN không đổi; QL +1)`);
     const a = att.listAttempts(P.sTeacher, { classId: LOP }).rows.find((x: any) => x.id === aid);
     assert(a && !a.pendingSkills.includes('speaking'), `danh sách cần chấm GVBM S đếm ô S: ${JSON.stringify(a?.pendingSkills)}`);
     const viec = (p: any) => (mw.myWork(p).items as any[])

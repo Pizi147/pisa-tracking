@@ -18,7 +18,7 @@ import { xoaNho } from '../platform/nguCanhRequest.ts';
 import {
   hanTai, NGOAI_THANG, PERMISSIONS, THANG, VIOLATION_CATEGORY_LABEL, XU_LY_STATUS_LABEL, hanTheoNgay,
   LY_DO_SUA_KHAI_LECH, bacCuaLoai, bacDu, bacHienTai, tachTenMoTa, dongThang, duongHoSoHocVien, kindCuaBac, kiemGhiRoKhac, macDinhTick, nhanLoaiXuLy, shortDate,
-  CHU_TOI_THIEU, type MeasureKind, type TheYeuCauDto, type ViolationCategory,
+  CHU_TOI_THIEU, nhanNhomViPham, type MeasureKind, type TheYeuCauDto, type ViolationCategory,
 } from '../../../shared/domain/index.ts';
 import { boVaiCx, can, duyetYThuc, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -613,7 +613,7 @@ export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chu
   const viPham = tatCa.filter((v) => trongChuoi(v.cycleId) || (v.trangThai !== 'da_xu_ly' && v.trangThai !== 'cho_duyet'));
   const canManage = canManageDiscipline(p, studentId);
   const demNhom = new Map<string, number>();
-  for (const v of viPham) demNhom.set(v.category, (demNhom.get(v.category) ?? 0) + 1);
+  for (const v of viPham) for (const c of v.categories) demNhom.set(c, (demNhom.get(c) ?? 0) + 1);   // N82: vi phạm nhiều nhóm đếm ở mỗi nhóm
   /* Một câu: thẻ Báo QL đang chờ + tên GVCN ("Người xử lý", UI-3 — câu con theo khoá chính). */
   const mot = db().prepare(
     `SELECT EXISTS (SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_y_thuc' AND doi_tuong_loai = 'hoc_vien_y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho') AS bao,
@@ -666,13 +666,13 @@ export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chu
  *   · còn lại, người ghi không phải GVCN → MỘT tin Cập nhật (LG-11, lời 47 — thay việc "Đã xem"): GVCN lớp em đang học, không có GVCN → Quản lý
  *     chi nhánh (trừ người ghi). Kể cả "Chỉ nhắc nhở". Không vào số việc (`discipline_de_biet` = Để biết); bấm / ✓ ghi `read_at`. Dedup theo vi phạm.
  */
-export function baoKhiGhiViPham(p: Principal, studentId: number, violationId: number, category: string, truocBatBuoc: boolean, emSau?: EmYThuc,
+export function baoKhiGhiViPham(p: Principal, studentId: number, violationId: number, category: string | readonly string[], truocBatBuoc: boolean, emSau?: EmYThuc,
   o: { chiNhac?: boolean; yeuCau?: boolean } = {}) {
   const em = emSau ?? emCua(studentId);
   if (em.tamDung || em.gvcnId === p.userId) return;
   const hv = hocVien(studentId);
   const homNay = demoToday();
-  const nhom = VIOLATION_CATEGORY_LABEL[category as ViolationCategory] ?? category;
+  const nhom = typeof category === 'string' ? VIOLATION_CATEGORY_LABEL[category as ViolationCategory] ?? category : nhanNhomViPham(category);   // N82: nhiều nhóm
   /* LG-12: người ghi yêu cầu xử lý → GVCN (lớp không GVCN: Quản lý chi nhánh, trừ người ghi) có việc `yt_xu_ly` ngay; tin "Cần làm" (`discipline`,
      còn việc tới khi hết bắt buộc). Dedup theo vi phạm. Không tìm được hạn (em Tạm dừng…) thì bỏ vế "trước". */
   if (o.yeuCau) {

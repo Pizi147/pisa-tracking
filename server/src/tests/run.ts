@@ -1516,44 +1516,6 @@ check('Ô điểm nói rõ kỹ năng có bắt buộc, độc lập với quy�
     'Người không sửa được ô vẫn phải thấy ô nào bắt buộc',
   );
 });
-check('Badge bằng đúng danh sách — cả ba vai, cả hai phạm vi', () => {
-  for (const [who, p] of [
-    ['Quản trị', P.admin], ['Head MB', P.mbManager], ['GV W1', P.w1Teacher],
-  ] as const) {
-    for (const scope of ['mine', 'managed'] as const) {
-      const rows = classesSvc.listClassSummaries(p, { scope }).rows;
-      for (const c of rows) {
-        const listed = attempts
-          .listAttempts(p, { classId: c.id, need: 'my_scores', scope })
-          .rows.reduce((n: number, r: any) => n + r.pendingSkills.length, 0);
-        assert(
-          c.needScores === listed,
-          `${who} · ${scope} · lớp ${c.code}: badge ${c.needScores} khác danh sách ${listed}`,
-        );
-      }
-    }
-  }
-});
-check('Phạm vi quản lý nhìn thấy việc mà người xem không được phân công', () => {
-  const managed = classesSvc.listClassSummaries(P.admin, { scope: 'managed' }).rows
-    .reduce((n: number, c: any) => n + c.needScores, 0);
-  const mine = classesSvc.listClassSummaries(P.admin, { scope: 'mine' }).rows
-    .reduce((n: number, c: any) => n + c.needScores, 0);
-  assert(managed > 0, 'Quản trị phải thấy có việc trong phạm vi quản lý');
-  assert(mine === 0, 'Quản trị không dạy lớp nào nên "việc của tôi" phải bằng 0');
-});
-check('Badge "cần nhập điểm" theo đúng phân công của người đang xem', () => {
-  const mine = classesSvc.listClassSummaries(P.w1Teacher, { scope: 'mine' }).rows;
-  for (const c of mine) {
-    const q = attempts
-      .listAttempts(P.w1Teacher, { classId: c.id, need: 'my_scores', scope: 'mine' })
-      .rows.reduce((n: number, r: any) => n + r.pendingSkills.length, 0);
-    assert(c.needScores === q, `Lớp ${c.code}: badge ${c.needScores} khác hàng đợi ${q} của chính giáo viên đó`);
-  }
-  const asAdmin = classesSvc.listClassSummaries(P.admin, { scope: 'managed' }).rows.find((c) => c.code === 'MB FT 101')!;
-  const asTeacher = mine.find((c) => c.code === 'MB FT 101');
-  assert(!asTeacher || asTeacher.needScores <= asAdmin.needScores, 'Giáo viên không thể có nhiều việc hơn Admin (phạm vi quản lý)');
-});
 check('T08 · RLW tuần này, S tuần sau: mỗi bảng tuần hiện đúng phần của nó', () => {
   const row = conn
     .prepare(
@@ -2273,21 +2235,6 @@ check('Đủ điểm mọi kỹ năng thì bài mới chuyển sang đã xong', 
   regular.saveRegularScore(P.admin, planned.id, prog.skills[prog.skills.length - 1], { score: 30, total: 40 }, chuNhatCuoiOf(planned.id));
   st = conn.prepare('SELECT status FROM assessment_attempts WHERE id = ?').get(planned.id) as any;
   assert(st.status === 'done', 'Đủ điểm rồi mà bài vẫn chưa chuyển sang đã xong');
-});
-
-check('Badge của lớp thường đếm đúng theo bộ kỹ năng của chương trình', () => {
-  const teacher = conn
-    .prepare(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND skill = 'listening' AND status='active'`)
-    .get(fouClass.id) as any;
-  const T = loadPrincipal(teacher.user_id);
-  const summary = (classesSvc.listClassSummaries(T, {}) as any).rows.find((c: any) => c.id === fouClass.id);
-  assert(summary, 'Giáo viên lớp Foundation phải thấy lớp của mình');
-  assert(summary.scoringMode === 'ratio', 'Danh sách lớp phải cho biết lớp này chấm theo tỷ lệ');
-  // Badge đếm BÀI KỸ NĂNG, không đếm LƯỢT — một lượt có thể nợ nhiều môn cùng lúc.
-  const queue = attempts.listAttempts(T, { classId: fouClass.id, need: 'my_scores' }).rows
-    .reduce((n: number, r: any) => n + r.pendingSkills.length, 0);
-  assert(summary.needScores === queue,
-    `Badge ${summary.needScores} khác hàng đợi ${queue} của chính giáo viên đó`);
 });
 
 check('Chạy lại kế hoạch không tạo bài trùng cho em đã có', () => {
@@ -8348,9 +8295,6 @@ check('PR-H · Grep các chuỗi cũ của bảng chữ: không còn ở mã ngu
 });
 
 check('PR-H · Badge đếm nói rõ ĐẾM CỦA AI: việc riêng khác toàn lớp, và phạm vi có tên đúng bộ chữ', () => {
-  assert(domain.needScoresText('mine', 3) === 'Cần chấm: 3 bài', `mine: "${domain.needScoresText('mine', 3)}"`);
-  assert(domain.needScoresText('managed', 5) === 'Lớp còn 5 bài chưa nhập điểm', `managed: "${domain.needScoresText('managed', 5)}"`);
-  assert(domain.needScoresText(null, 5) === 'Lớp còn 5 bài chưa nhập điểm', 'Không nói ai đang xem thì mặc định là toàn lớp');
   assert(domain.WORK_SCOPE_LABEL.mine === 'Tôi' && domain.WORK_SCOPE_LABEL.managed === 'Tất cả trong phạm vi',
     `Nhãn phạm vi: ${JSON.stringify(domain.WORK_SCOPE_LABEL)}`);
 });

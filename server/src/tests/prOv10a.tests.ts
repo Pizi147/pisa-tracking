@@ -101,9 +101,9 @@ export async function runPrOv10aTests(t: YThucTestKit) {
     const n = navOf(V.Admin);
     assert(n.test && n.work && !n.workApprove, 'Admin: có Test, Công việc, không Chờ duyệt');
     const lop = doc('web/src/modules/classes/DauTrangLop.tsx');
-    assert(/x\.key === 'cham' && session\?\.nav\?\.test\b/.test(lop) && /x\.key === 'cho-duyet' && session\?\.nav\?\.workApprove\b/.test(lop), 'DauTrangLop: badge chờ chấm / chờ duyệt theo nav');
+    assert(/x\.key === 'cho-duyet' && session\?\.nav\?\.workApprove\b/.test(lop), 'DauTrangLop: badge chờ duyệt theo nav');
     const ds = doc('web/src/modules/students/StudentsPage.tsx');
-    assert(/x\.key === 'cham' && session\?\.nav\?\.test\b/.test(ds) && /x\.key === 'cho-duyet' && session\?\.nav\?\.workApprove\b/.test(ds), 'StudentsPage: như trên');
+    assert(/x\.key === 'cho-duyet' && session\?\.nav\?\.workApprove\b/.test(ds), 'StudentsPage: như trên');
     /* OV-15e: tab Tổng hợp vấn đề HV (TongHopVanDeHv.tsx) đã bỏ khỏi Phân tích — không còn link Công việc ở đó. */
     assert(/session\?\.nav\?\.testPlan\b/.test(doc('web/src/modules/classes/ClassProgressPanel.tsx')), 'ClassProgressPanel: link Kế hoạch Test theo nav.testPlan');
   });

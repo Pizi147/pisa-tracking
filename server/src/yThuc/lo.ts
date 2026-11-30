@@ -90,7 +90,7 @@ function lyDoCapBac(em: EmYThuc): ChuKhoa | null {
 
 const tomTat = (em: EmYThuc, ids: readonly number[]) => {
   const dem = new Map<string, number>();
-  for (const v of em.dsViPham) if (ids.includes(v.id)) dem.set(v.category, (dem.get(v.category) ?? 0) + 1);
+  for (const v of em.dsViPham) if (ids.includes(v.id)) for (const c of v.categories) dem.set(c, (dem.get(c) ?? 0) + 1);   // N82: mỗi nhóm
   return [...dem].sort((a, b) => b[1] - a[1])
     .map(([k, n]) => `${VIOLATION_CATEGORY_LABEL[k as ViolationCategory] ?? k}${n > 1 ? ` ×${n}` : ''}`).join(' · ');
 };

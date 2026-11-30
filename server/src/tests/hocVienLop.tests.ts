@@ -142,17 +142,17 @@ export async function runHocVienLopTests(t: YThucTestKit) {
   });
 
   check('PR-Qa · Q7 hộp lớp: tối đa 2 badge theo thứ tự ưu tiên, phần còn lại gom "+n"', () => {
-    const goc = { needsPlacement: true, canXepLop: 4, missingSkills: ['writing'], soBaiChoCham: 3, needScoresTitle: 'Lớp còn 3 bài chưa nhập điểm',
+    const goc = { needsPlacement: true, canXepLop: 4, missingSkills: ['writing'], 
       phase: 'final_week', missingCount: 1, soChoDuyet: 2, soViecQuaHan: 1 };
     const ql = d.badgeLop({ ...goc, vai: 'ql' });
     eq(ql.hien.map((x: any) => x.nhan), ['Chờ duyệt · 2', 'Cần xếp lớp tiếp · 4'], 'B4: Head — chờ duyệt, cần xếp lớp trước');
-    eq(ql.an.map((x: any) => x.key), ['cham', 'qua-han', 'thieu-gv', 'chang', 'thieu-tt'], 'Phần gom (Head)');
+    eq(ql.an.map((x: any) => x.key), ['qua-han', 'thieu-gv', 'chang', 'thieu-tt'], 'Phần gom (Head)');
     const gv = d.badgeLop({ ...goc, vai: 'gv' });
-    eq(gv.hien.map((x: any) => x.nhan), ['Chờ chấm · 3 bài', 'Quá hạn · 1 việc'], 'B4: GV — việc của mình trước');
-    eq(gv.an.map((x: any) => x.key), ['chang', 'thieu-gv', 'thieu-tt', 'xep-lop', 'cho-duyet'], 'Phần gom (GV)');
+    eq(gv.hien.map((x: any) => x.key), ['qua-han', 'chang'], 'B4: GV — việc của mình trước (không còn "Chờ chấm", chủ SP 29/11)');
+    eq(gv.an.map((x: any) => x.key), ['thieu-gv', 'thieu-tt', 'xep-lop', 'cho-duyet'], 'Phần gom (GV)');
     eq([...ql.hien, ...ql.an].find((x: any) => x.key === 'qua-han').tone, 'danger', 'qua-han tone danger');
     eq([...ql.hien, ...ql.an].find((x: any) => x.key === 'cho-duyet').tone, 'muted', 'cho-duyet tone muted (OV-15a bỏ tím)');
-    const c = d.badgeLop({ vai: 'gv', needsPlacement: false, canXepLop: 8, missingSkills: [], soBaiChoCham: 0, needScoresTitle: null, phase: 'running', missingCount: 0 });
+    const c = d.badgeLop({ vai: 'gv', needsPlacement: false, canXepLop: 8, missingSkills: [], phase: 'running', missingCount: 0 });
     eq(c.hien, [], 'Không còn badge "Case mở" (K2-06)');
     assert(!/Progress(?! Test)|Final(?! Test)/.test(Object.values(d.CLASS_PHASE_LABEL).join(' ')), 'CLASS_PHASE_LABEL còn Progress/Final');
     eq(d.CLASS_PHASE_LABEL.progress_week, 'Progress Test tuần này', 'Chữ chặng thi');

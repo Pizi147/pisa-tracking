@@ -20,7 +20,7 @@ import { TenGiaoVien } from './TenGiaoVien.tsx';
 import { DongChoDoi, type ChoDoiLop } from './TeacherAssignPanel.tsx';
 import { DaiLopChuyen } from './DaiChuyenLop.tsx';
 import type { TinhTrangXoaKetThuc } from './XoaKetThucLopPanel.tsx';
-import { TAB_HO_SO_LOP_NHAN, duongHoSoHocVien, trangCha, type TabHoSoLop, badgeLop, badgeHienTheoVai, vaiXemHocVien, khungCua, duongLichTest, laVaiQuanLy, needScoresText, menuHoSoLop, nhomGiaoVienBoMon, ketQuaGanNhat, type KetQuaVao, type ViecMenuLop, type NhomGiaoVien, tuanLich, type BadgeLop, type DaiLop, type WorkScope, ngay } from '@shared/domain/index.ts';
+import { TAB_HO_SO_LOP_NHAN, duongHoSoHocVien, trangCha, type TabHoSoLop, badgeLop, badgeHienTheoVai, vaiXemHocVien, khungCua, laVaiQuanLy, menuHoSoLop, nhomGiaoVienBoMon, ketQuaGanNhat, type KetQuaVao, type ViecMenuLop, type NhomGiaoVien, tuanLich, type BadgeLop, type DaiLop, ngay } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { duongViecLop, useViecLop } from './ThanhViecLop.tsx';
 import { NutTask, type EmLop, type LoaiTask } from '../congViec/NutTask.tsx';
@@ -35,7 +35,7 @@ export type HoSoLop = {
   lienTuc?: boolean;
   branchId: number; branchCode: string; branchName: string;
   summary: {
-    studentCount: number; needScores: number; workScope: WorkScope; phase: string;
+    studentCount: number; phase: string;
     currentWeek: number | null; totalWeeks: number | null; needsPlacement: boolean;
     missing: { key: string; label: string; who: string }[]; missingSkills: string[];
     /** PR-LT: số em thật sự cần xếp lớp tiếp (Q9), số em chưa có lộ trình tiếp theo (chỉ hai tuần cuối khoá, Q5). */
@@ -148,10 +148,6 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
   const laQl = laVaiQuanLy(session?.roles) || !!session?.nav?.workOps || !!session?.nav?.workCx;
   const bGoc = badgeLop({
     vai: laQl ? 'ql' : 'gv', needsPlacement: !!s?.needsPlacement, canXepLop: s?.canXepLop ?? 0, missingSkills: s?.missingSkills ?? [],
-    soBaiChoCham: s?.needScores ?? 0,
-    /* AUDIT-2111 B2-08: ô QL đếm việc như trang đích; chưa có số việc (đang tải) → chưa vẽ ô (0), không nhảy 65 → 15. */
-    soViecChoCham: laQl ? viec.data?.soChoChamLop ?? 0 : null,
-    needScoresTitle: s && s.needScores > 0 ? needScoresText(s.workScope, s.needScores) : null,
     /* GD-6 (XM-2, PTA 14/11): GV không có badge "n việc quá hạn của lớp" — máy chủ đếm việc của chính GV, trùng chip đỏ của Việc cần làm; QL giữ (cả lớp). */
     phase: s?.phase ?? 'running', soChoDuyet: data.soChoDuyet, soViecQuaHan: laQl ? soViecQuaHan : 0,
     missingCount: (s?.missing ?? []).filter((m) => m.key !== 'teachers').length,
@@ -160,21 +156,16 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
   });
   /* PR-S5F-a (mockup 20): lớp đã có dải "Lộ trình tiếp theo" (OV-3b) thì bỏ chip "n HV cần xếp lớp tiếp" — hai chỗ nói cùng một việc. */
   const boXep = (ds: BadgeLop[]) => (data.dai?.loTrinh ? ds.filter((x) => x.key !== 'xep-lop') : ds);
-  /*
-   * OV-10b: badge "n bài chờ chấm" dẫn vào Test — vai không có Test không thấy. AUDIT-2111 A1-12: GV không có ô này (chip "Nhập điểm · n" của Việc cần làm đã mở panel tại chỗ); QL giữ. TVV / CX / Admin: `badgeHienTheoVai` (HL-8).
-   */
   const vai = vaiXemHocVien(session?.roles);
-  const boCham = (ds: BadgeLop[]) => ds.filter((x) => (x.key !== 'cham' || (laQl && !!session?.nav?.test)) && badgeHienTheoVai(vai, x.key));
+  const boCham = (ds: BadgeLop[]) => ds.filter((x) => badgeHienTheoVai(vai, x.key));
   const b0 = { hien: boCham(boXep(bGoc.hien)), an: boCham(boXep(bGoc.an)) };
   /* DH: nhãn chặng chỉ là chữ — không vào menu "+n" (mục bấm không làm gì); nếu bị ẩn thì hiện thẳng ở hàng. */
   const b = { hien: [...b0.hien, ...b0.an.filter((x) => x.key === 'chang')], an: b0.an.filter((x) => x.key !== 'chang') };
   const bamBadge = (x: BadgeLop): (() => void) | null =>
     /* PR-S4F #4: cùng đích với hộp lớp ở Học viên & Lớp — số trên badge = số dòng. */
-    /* AUDIT-1611 P1-07: ô của QL đếm việc của MỌI người ở lớp → đích = Công việc › Tất cả lọc lớp (cùng tập `soQuaHanLop` / `needScores` = bài chờ
-       nhập của lớp ở "Tất cả"); GV giữ đích cũ (việc của mình). */
+    /* AUDIT-1611 P1-07: ô của QL đếm việc của MỌI người ở lớp → đích = Công việc › Tất cả lọc lớp (cùng tập `soQuaHanLop`
+       Công việc › Tất cả; GV giữ đích cũ (việc của mình). */
     x.key === 'qua-han' ? () => navigate(laQl ? `/cong-viec?nguoi=tat-ca&khung=tat-ca&loc=qua-han&lop=${data.id}` : `/hoc-vien?view=qua-han&classId=${data.id}`)
-      : x.key === 'cham' && laQl && session?.nav?.work ? () => navigate(`/cong-viec?nguoi=tat-ca&khung=tat-ca&nhom=cham-diem&lop=${data.id}`)
-      : x.key === 'cham' && session?.nav?.test ? () => navigate(duongLichTest({ classId: data.id }))
       : x.key === 'xep-lop' && data.viewer.coTheChuyenTiep ? () => onViec('chuyen-tiep')
       : x.key === 'cho-duyet' && session?.nav?.workApprove ? () => navigate(`/cong-viec?nhom=duyet&lop=${data.id}`)
       /* DH: "Thiếu GV …" → panel Phân công (chỉ ai sửa được phân công, người khác để chữ); "Thiếu n thông tin" → em thiếu của lớp. */

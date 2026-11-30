@@ -304,10 +304,3 @@ export const WORK_SCOPE_LABEL: Record<WorkScope, string> = {
   managed: 'Tất cả trong phạm vi',
 };
 
-/**
- * BADGE ĐẾM NÓI RÕ ĐẾM CỦA AI (TU_DIEN_VA_CHU §2, RB 17.4). Cùng một lớp: GV chỉ thấy phần mình phải làm, Quản lý thấy cả
- * lớp — hai con số khác nhau cho hai câu hỏi khác nhau, nên chữ phải khác. Không bao giờ vừa nói "cả lớp" vừa dẫn tới việc riêng.
- */
-export function needScoresText(scope: WorkScope | null, n: number): string {
-  return scope === 'mine' ? t('Cần chấm: {n} bài', { n }) : t('Lớp còn {n} bài chưa nhập điểm', { n });
-}

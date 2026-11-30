@@ -196,9 +196,6 @@ export async function runPrSuaN71Tests(t: any) {
         const so = [...tinhBaiNhieu(conn.prepare(`SELECT id FROM assessment_attempts WHERE class_id = ?`).all(o.class_id).map((r: any) => r.id)).values()].flat()
           .filter((d: any) => d.nguoi === pp.userId && !d.xongLuc && !d.khongTinh && d.tuan <= TODAY);
         assert(so.length === no.length, `${ten}: sổ ${so.length} ≠ nợ điểm ${no.length}`);
-        /* Badge "n bài chờ chấm" của lớp ở danh sách lớp (GV: phạm vi "của tôi"). GV cũ không còn dạy lớp: lớp không ở danh sách của họ. */
-        const badge = (classesSvc.listClassSummaries(pp).rows as any[]).find((r) => r.id === o.class_id);
-        if (badge || pp === gvMoi) assert(badge?.needScores === no.length, `${ten}: badge lớp ${badge?.needScores} ≠ nợ điểm ${no.length}`);
         const tuanO = conn.prepare(`SELECT kp.id, kp.week_start FROM attempt_skills k JOIN report_periods kp ON kp.id = k.planned_period_id WHERE k.attempt_id = ? AND k.skill = 'listening'`)
           .get(pp === cu ? o.id : sau.id) as any;
         /* P1-B: phạm vi MẶC ĐỊNH ("Lớp tôi dạy") — GV cũ đã rời hẳn lớp vẫn thấy bài của mình. */
