@@ -32,6 +32,7 @@ import { ChuConCho, DauLuu, DauO, VIEN_LOI } from './LuoiFT.tsx';
 import { ChiOTrongContext, DongThi, LuotChinhContext } from './DongThi.tsx';
 import { HopNhanXetThuong, NutNhanXet } from '../fasttrack/HopNhapDiem.tsx';   /* HopNhanXetThuong: bản nạp lười (TD-WEB-2) — lưới không tải mảnh hộp trước khi mở */
 import { dich, t } from '@shared/i18n/index.ts';
+import { HangHoiO, useHoiTaiCho } from '../../ui/HangHoiO.tsx';
 
 type SkillResult = {
   skill: string; label: string;
@@ -180,7 +181,10 @@ export function OHuyGo({ ly, children }: { ly: string | null; children: ReactNod
  * Lưu một ô của lưới lớp thường cho MỘT dòng — cùng dáng `useSaveScore` của FT: trạng thái lưu riêng TỪNG Ô,
  * chặn gửi lặp cùng một ô, lỗi thì giữ bản nháp. `nem` = ném lỗi cho hộp lý do hiện câu lỗi tại ô.
  */
-export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => void, ct: string | null = null, tenHv?: string) {
+export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => void, ct: string | null = null, tenHv?: string,
+  /** ĐB-3 (mockup v30 d2): lưới gõ thẳng ô — chấm trùng hỏi tại hàng (`hoiO` → `HangHoiO`), không hộp giữa màn. Lưu từ hộp (`nem`) vẫn hỏi chung. */
+  taiCho = false) {
+  const hoiCho = useHoiTaiCho();
   const hangLuoi = useContext(HangLuoiCtx);   // TOC-PUT #7: lưới đang mở — máy chủ trả hàng vừa lưu, thay tại chỗ
   const tenO = (k: string) => tenMon(ct, k);
   const toast = useToast();
@@ -193,7 +197,7 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
     inflight.current.add(skill);
     tt.batDau(skill);
     try {
-      const r = await api.put<any>(`/regular/attempts/${attemptId}/scores/${skill}${thamSoHang(hangLuoi)}`, body);
+      const r = await api.put<any>(`/regular/attempts/${attemptId}/scores/${skill}${thamSoHang(hangLuoi)}`, body, taiCho && !opts.nem ? { hoi: hoiCho.hoi } : undefined);
       /* Không `invalidate('/cham')`: Lịch Test tự tải lại dải số GỘP 1,5 s sau lần lưu cuối (PR-UX1 Q14) qua `onReload` —
          tải lại mỗi ô làm nặng Turso. Lưới (`/classes/:id/cham`) vẫn tải lại qua `/classes`. */
       /* W1: điểm thường → gộp vô hiệu 1,5 s; "-" (vắng, đổi lịch) → ngay. PR-S6F-a: badge /my-work vẫn tải lại sau khi nhập điểm. */
@@ -275,7 +279,7 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
 
   return {
     luu, luuHuy, dau, nhanXet, status: tt.status, lastError: tt.lastError, retry, o: tt.o, loi: tt.loi, luuLai, soLoi: tt.soLoi,
-    loiNhap: tt.loiNhap, coGuiLai: tt.coGuiLai,
+    loiNhap: tt.loiNhap, coGuiLai: tt.coGuiLai, hoiO: hoiCho.dang,
   };
 }
 
@@ -518,7 +522,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
   onMove: (row: number, col: number, dr: number, boChiDoc?: boolean) => void;
 }) {
   const lichTest = useContext(LuotChinhContext) !== null;   /* LICH-TEST-GON: một lưới = một bài của lớp, ghi ở hàng lớp — không lặp "{bài} ›" ở mọi em */
-  const { luu, luuHuy, dau, nhanXet, status, lastError, retry, o, loi, luuLai, soLoi, loiNhap, coGuiLai } = useLuuThuong(row.attemptId, onReload, sheet.programme.code, row.studentName);
+  const { luu, luuHuy, dau, nhanXet, status, lastError, retry, o, loi, luuLai, soLoi, loiNhap, coGuiLai, hoiO } = useLuuThuong(row.attemptId, onReload, sheet.programme.code, row.studentName, true);
   const homNay = sheet.today;
   const ct = sheet.programme.code;
   const { menuO, hopO, lichSuO } = useMenuOThuong(row, sheet, onReload);
@@ -527,6 +531,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
   const [nxMo, setNxMo] = useState<string | null>(null);
 
   return (
+    <>
     <tr ref={hang} className={`do-hang group/hang ${row.studentStatus !== 'active' ? 'row-muted' : ''} ${active ? 'dang-mo' : ''}`}
       data-hv={row.studentId}>
       {/* Tên (N33 ④: bỏ nhãn "Đủ điểm"); MỘT dòng phụ: "{bài} ›" · dòng thi · trạng thái lưu của dòng (BANG-1). */}
@@ -678,6 +683,8 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
         </OBang>
       )}
     </tr>
+    {hoiO && <HangHoiO hoi={hoiO} soCot={Object.keys(cc).length} />}
+    </>
   );
 }
 
