@@ -20,14 +20,15 @@ import type { BaoPhLan } from './kieu.ts';
 
 /** Một vi phạm trên dòng — từ dòng thời gian đã nạp (không thêm request). */
 export type VpDong = {
-  id: number; ngay: string; ten: string; skill: string | null; nhom: string | null; nguoiGhi: string | null; moTa: string;
+  id: number; ngay: string; ten: string; skill: string | null; /** N82 */ skills?: string[]; nhom: string | null; nguoiGhi: string | null; moTa: string;
   nhanTrangThai?: string | null;
 };
 
 /** Chip môn (chủ SP 11/11): mã ngắn của môn vi phạm; không ghi môn thì chừa chỗ để chữ thẳng cột. */
 const MON_NGAN: Record<string, string> = { listening: 'L', reading: 'R', writing1: 'W1', writing2: 'W2', writing: 'W', speaking: 'S', pronunciation: 'P' };
-export function ChipMon({ skill }: { skill: string | null }) {
-  const m = skill ? MON_NGAN[skill] ?? skill.slice(0, 2).toUpperCase() : null;
+export function ChipMon({ skill, skills }: { skill: string | null; /** N82: nhiều kỹ năng → "R · S". */ skills?: readonly string[] }) {
+  const ds = skills?.length ? skills : skill ? [skill] : [];
+  const m = ds.length ? ds.map((s) => MON_NGAN[s] ?? s.slice(0, 2).toUpperCase()).join(' · ') : null;
   return (
     <span aria-hidden={!m} className={`mr-2 inline-flex h-5 min-w-[26px] shrink-0 items-center justify-center rounded border px-1 text-xs font-bold tabular-nums text-slate-300 surface-2 ${m ? '' : 'invisible'}`}
       style={{ borderColor: 'var(--line-strong)' }}>{m ? <><span className="sr-only">{t('Môn')} </span>{m}</> : '·'}</span>
@@ -75,7 +76,7 @@ function HopVp({ v, homNay, neo }: { v: VpDong; homNay: string; neo: RefObject<H
     /* SUA-2211-A (chủ SP 22/11 ý 5): vẽ ra lớp trên cùng — khung khối / panel / đáy trang không cắt; thiếu chỗ dưới thì lật lên. */
     <NoiTren neo={neo} cach={8} role="tooltip" className="pointer-events-none grid w-[min(400px,80vw)] gap-2 rounded-[10px] border px-3.5 py-3 text-left shadow-xl [@media(hover:none)]:hidden"
       style={{ background: 'var(--surface)', borderColor: 'var(--line-strong)' }}>
-      <b className="flex items-start text-[14px] font-bold text-slate-100"><ChipMon skill={v.skill} /><TenDich chu={v.ten} nguon={{ bang: 'violations', id: v.id, cot: 'ten' }} /></b>
+      <b className="flex items-start text-[14px] font-bold text-slate-100"><ChipMon skill={v.skill} skills={v.skills} /><TenDich chu={v.ten} nguon={{ bang: 'violations', id: v.id, cot: 'ten' }} /></b>
       <span className="grid grid-cols-[6.5rem_minmax(0,1fr)]">
         {truong.filter(([, g]) => g).map(([n, g], i) => (
           <span key={n} className="contents">
@@ -98,7 +99,7 @@ function TenVp({ v, homNay, mo, onMo }: { v: VpDong; homNay: string; mo: boolean
       onFocus={() => setRe(true)} onBlur={() => setRe(false)}>
       <button type="button" aria-expanded={mo} onClick={onMo}
         className="flex min-w-0 appearance-none items-start border-0 bg-transparent p-0 text-left text-sm font-medium text-slate-100 hover:text-[color:var(--accent)] hover:underline max-sm:min-h-[44px] max-sm:items-center">
-        <ChipMon skill={v.skill} /><span className="min-w-0 break-words"><TenDich chu={v.ten} nguon={{ bang: 'violations', id: v.id, cot: 'ten' }} /></span>
+        <ChipMon skill={v.skill} skills={v.skills} /><span className="min-w-0 break-words"><TenDich chu={v.ten} nguon={{ bang: 'violations', id: v.id, cot: 'ten' }} /></span>
       </button>
       {re && !mo && <HopVp v={v} homNay={homNay} neo={neo} />}
     </span>

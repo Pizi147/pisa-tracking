@@ -174,6 +174,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   const { migratePrPb2b } = await import('../migrate/prPb2b.ts');
   const { migratePrTinhHinh } = await import('../migrate/prTinhHinh.ts');
   const { migratePrYeuCauXuLy: migLg12 } = await import('../migrate/prYeuCauXuLy.ts');
+  const { migratePrViPhamNhieu } = await import('../migrate/prViPhamNhieu.ts');
   const { themCotPrBaoPh0 } = await import('../migrate/prBaoPh0.ts');
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
   const SCHEMA = fs.readFileSync(path.join(REPO, 'server/src/schema.sql'), 'utf8');
@@ -184,6 +185,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
       /* BAOPH-0 (4.6): cột giao việc "Đã thực hiện" thêm SAU quyet_luc + chỉ mục của nó — cắt trước nhất; so cột chạy lại themCotPrBaoPh0 sau cùng. */
       .replace(/,\n  -- BAOPH-0 \(N72 ⑥, 4\.6\): giao việc[^\n]*\n  phu_trach_id[^\n]*\n\);/, '\n);')
       .replace(/CREATE INDEX IF NOT EXISTS idx_dm_giao [^\n]*\n/, '')
+      /* VI-PHAM-NHIEU (N82): hai cột thêm SAU LG-12 — cắt trước nhất; so cột chạy lại migratePrViPhamNhieu sau LG-12. */
+      .replace(/,\n  -- VI-PHAM-NHIEU \(N82[\s\S]*?ky_nang_ds TEXT\n\);/, '\n);')
       /* LG-12: bốn cột thêm SAU TINH-HINH — cắt trước nhất; so cột chạy lại migratePrYeuCauXuLy sau cùng. */
       .replace(/,\n  -- LG-12 \(chủ SP lời 47, 48\)[\s\S]*?khong_xu_ly_vuot INTEGER NOT NULL DEFAULT 0\n\);/, '\n);')   // + DUONG-LUI-2 khong_xu_ly_vuot (cùng migratePrYeuCauXuLy)
       /* TINH-HINH: cột thêm SAU Pb2-b — cắt trước; so cột chạy lại migratePrTinhHinh sau. */
@@ -193,7 +196,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
       .replace(/,\n  -- PR-YT4 \(§5\.4[\s\S]*?ghi_nhan_boi INTEGER REFERENCES users\(id\)\n\);/, '\n);')
       .replace(/,\n  -- PR-YT4: ngày QL duyệt[^\n]*\n  quyet_luc TEXT\n\);/, '\n);')
       .replace(/CREATE TABLE y_thuc_khai_bac \([\s\S]*?\n\);/, '');
-    if (/ghi_nhan_luc|yeu_cau_xu_ly|\n  quyet_luc TEXT\n\)|y_thuc_khai_bac \(/.test(cat)) throw new Error('schema.sql đổi khuôn — sửa bộ cắt của phép kiểm YT4 (2)');
+    if (/ghi_nhan_luc|yeu_cau_xu_ly|nhom_ds|\n  quyet_luc TEXT\n\)|y_thuc_khai_bac \(/.test(cat)) throw new Error('schema.sql đổi khuôn — sửa bộ cắt của phép kiểm YT4 (2)');
     const m = new SqliteDb(':memory:');
     m.exec(cat);
     return m;
@@ -213,6 +216,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     migratePrPb2b(m, []);
     migratePrTinhHinh(m, []);
     migLg12(m, []);
+    migratePrViPhamNhieu(m, []);
     themCotPrBaoPh0(m, []);   // BAOPH-0: bước cuối thêm cột discipline_measures
     const moi = new SqliteDb(':memory:');
     moi.exec(SCHEMA);
@@ -1200,7 +1204,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   });
   check('YT4 (8) · + Vi phạm / Nhắc nhở (T31): tiêu đề "Ghi vi phạm", KHÔNG chọn sẵn nhóm (K3-35), nhóm bắt buộc chọn', () => {
     const s = docW(`${YT}/RecordViolationPanel.tsx`);
-    assert(/'Vi phạm \/ Nhắc nhở'/.test(s) && /nhom: ''/.test(s) && /dsLoiGhiViPham/.test(s), 'panel ghi (nhóm không chọn sẵn, bắt buộc chọn — luật ở dsLoiGhiViPham)');
+    assert(/'Vi phạm \/ Nhắc nhở'/.test(s) && /nhom: \[\]/.test(s) && /dsLoiGhiViPham/.test(s), 'panel ghi (nhóm không chọn sẵn, bắt buộc chọn — luật ở dsLoiGhiViPham)');
     assert(!/Ghi nhận vi phạm/.test(boChuThich(s)), 'chữ cũ');
   });
   /* UI-Y-THUC-LOP (mockup V5): hai khung M6 thay bằng bảng theo HV — nhóm em (NhomHang), bốn khối nghĩa, chi tiết mở dưới hàng. */

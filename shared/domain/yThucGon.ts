@@ -54,8 +54,9 @@ export function nhanLichSuViPham(h: LichSuViPhamRow, homNay?: string | null): { 
   if (tl) return { truong: '', cu: '', moi: h.newValue ? `${tl} «${h.newValue}»` : tl };
   const dich = (v: string | null): string => {
     if (v === null) return '—';
-    if (h.field === 'category') return VIOLATION_CATEGORY_LABEL[v as ViolationCategory] ?? v;
-    if (h.field === 'skill') return VIOLATION_SKILL_LABEL[v] ?? v;
+    /* N82: nhiều nhóm / kỹ năng lưu "a,b" — dịch từng mã, nối " · ". */
+    if (h.field === 'category') return v.split(',').map((x) => VIOLATION_CATEGORY_LABEL[x as ViolationCategory] ?? x).join(' · ');
+    if (h.field === 'skill') return v.split(',').map((x) => VIOLATION_SKILL_LABEL[x] ?? x).join(' · ');
     if (h.field === 'occurred_on') return ngay(v, homNay);
     return v;
   };
@@ -69,11 +70,15 @@ export function nhanLichSuViPham(h: LichSuViPhamRow, homNay?: string | null): { 
  * v4 khác `Chờ QL duyệt` / `Đã xử lý`); `null` khi rỗng.
  */
 export function cauCanhBaoTrung(
-  rows: readonly { category: string; occurredOn: string; trangThai: TrangThaiVp }[],
+  rows: readonly { category: string; categories?: readonly string[]; occurredOn: string; trangThai: TrangThaiVp }[],
   homNay?: string | null,
+  /** N82: nhóm đang chọn ở form — câu nêu ĐÚNG nhóm trùng (giao của nhóm đã chọn với nhóm các vi phạm đã có). */
+  chon?: readonly string[],
 ): string | null {
   if (!rows.length) return null;
-  const nhom = VIOLATION_CATEGORY_LABEL[rows[0].category as ViolationCategory] ?? rows[0].category;
+  const co = new Set(rows.flatMap((r) => r.categories ?? [r.category]));
+  const trung = chon?.length ? chon.filter((c) => co.has(c)) : [];
+  const nhom = (trung.length ? trung : [rows[0].category]).map((c) => VIOLATION_CATEGORY_LABEL[c as ViolationCategory] ?? c).join(' · ');
   const ngayStr = ngay(rows[0].occurredOn, homNay);
   const chuaXuLy = rows.every((r) => r.trangThai !== 'da_xu_ly' && r.trangThai !== 'cho_duyet');
   return t('Đã có {length} vi phạm {nhom} ngày {ngayStr}{x}', { length: rows.length, nhom, ngayStr, x: chuaXuLy ? t(' chưa xử lý') : '' });

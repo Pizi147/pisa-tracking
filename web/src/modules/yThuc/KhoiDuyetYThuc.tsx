@@ -43,7 +43,7 @@ export function KhoiDuyetYThuc({ measureId, luoi = false }: {
             <li key={v.id} className="min-w-0">
               <span className="flex flex-wrap items-baseline gap-x-2">
                 <b className="whitespace-nowrap font-semibold tabular-nums">{ngay(v.occurredOn, homNay)}</b>
-                <span className="inline-flex items-baseline"><ChipMon skill={v.skill} /><span>{v.ten}</span></span>
+                <span className="inline-flex items-baseline"><ChipMon skill={v.skill} skills={v.skills} /><span>{v.ten}</span></span>
               </span>
               <span className="block text-[13px] text-dim">
                 {[dich(v.categoryLabel), v.reportedByName ? t('{ten} ghi', { ten: v.reportedByName }) : null, v.moTa ? `“${v.moTa}”` : null].filter(Boolean).join(' · ')}
@@ -78,7 +78,7 @@ export function KhoiDuyetYThuc({ measureId, luoi = false }: {
           <li key={v.id} className="grid grid-cols-[44px_minmax(0,1fr)] gap-x-2 py-2">
             <span className="pt-0.5 text-[13px] font-semibold tabular-nums text-dim">{ngay(v.occurredOn, homNay)}</span>
             <span className="min-w-0">
-              <span className="flex items-start"><ChipMon skill={v.skill} /><b className="font-semibold text-[color:var(--text)]">{v.ten}</b></span>
+              <span className="flex items-start"><ChipMon skill={v.skill} skills={v.skills} /><b className="font-semibold text-[color:var(--text)]">{v.ten}</b></span>
               <span className="block text-[13px] text-slate-400">
                 {[dich(v.categoryLabel), v.reportedByName ? t('{ten} ghi', { ten: v.reportedByName }) : null, v.moTa ? `“${v.moTa}”` : null].filter(Boolean).join(' · ')}
               </span>

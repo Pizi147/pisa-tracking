@@ -2,6 +2,8 @@ import { db } from '../db.ts';
 import {
   XU_LY_STATUS_LABEL, bacHoacNgoaiThang, khoaLoaiXuLy, nhanLoaiXuLy, tachTenMoTa, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL,
   type DongViPham, type DongViPhamEm, type DongViPhamLop, type ChuongTrinh, type DongHvCanChuY, type DongLopViPham, type ViolationCategory, type YThucPhanTichKetQua,
+  nhomViPham,
+  nhanNhomViPham,
 } from '../../../shared/domain/index.ts';
 import { badRequest, forbidden } from '../util.ts';
 import type { Principal } from '../permissions.ts';
@@ -50,7 +52,7 @@ function tinh(p: Principal, f: FilterYThuc) {
   const maLop = new Map<number, string>();
   const vpKy: any[] = [];
   for (const r of conn.prepare(
-    `SELECT v.id, v.student_id, v.class_id, v.category, v.occurred_on, c.code AS class_code
+    `SELECT v.id, v.student_id, v.class_id, v.category, v.nhom_ds, v.occurred_on, c.code AS class_code
        FROM violations v LEFT JOIN classes c ON c.id = v.class_id
       WHERE ${b.sql} AND v.chi_nhac = 0 AND v.occurred_on >= ? AND v.occurred_on <= ? AND ${cl.sql}${ctSql}`,   /* TINH-HINH: nhắc nhở không là vi phạm */
   ).all(...b.args, tuTruoc, f.to, ...cl.args) as any[]) vpKy.push(r);
@@ -83,11 +85,11 @@ function tinh(p: Principal, f: FilterYThuc) {
   for (const r of vpKy) {
     const k = r.class_id ?? 0;
     if (!maLop.has(k)) maLop.set(k, r.class_code ?? 'Không rõ lớp');
-    const keCon = `${k}|${r.category}`;
     const l = lopMuc.get(k) ?? mucMoi(); lopMuc.set(k, l);
-    const c = conMuc.get(keCon) ?? mucMoi(); conMuc.set(keCon, c);
-    if (r.occurred_on < f.from) { l.truoc += 1; c.truoc += 1; continue; }
-    for (const m of [l, c]) { m.vp.add(r.id); m.hv.add(r.student_id); }
+    /* N82: vi phạm nhiều nhóm vào hàng con của MỖI nhóm; hàng lớp đếm một lần. */
+    const cs = nhomViPham(r).map((nh) => { const keCon = `${k}|${nh}`; const c = conMuc.get(keCon) ?? mucMoi(); conMuc.set(keCon, c); return c; });
+    if (r.occurred_on < f.from) { l.truoc += 1; for (const c of cs) c.truoc += 1; continue; }
+    for (const m of [l, ...cs]) { m.vp.add(r.id); m.hv.add(r.student_id); }
   }
   /*
    * AUDIT-1611 P1-08: "Chưa xử lý" = HIỆN TẠI (như Công việc) ở thẻ, bảng lớp và bảng học viên — mọi vi phạm còn mở của em (cửa trạng thái đã nạp), không
@@ -99,10 +101,10 @@ function tinh(p: Principal, f: FilterYThuc) {
     em.dsViPham.filter((v) => MO.has(em.viPham.get(v.id)?.t ?? '') && lopHopLe.has(v.classId ?? 0));
   for (const em of trangVp.values()) {
     for (const v of chuaCuaEm(em)) {
-      const k = v.classId ?? 0, keCon = `${k}|${v.category}`;
+      const k = v.classId ?? 0;
       const l = lopMuc.get(k) ?? mucMoi(); lopMuc.set(k, l);
-      const c = conMuc.get(keCon) ?? mucMoi(); conMuc.set(keCon, c);
-      for (const m of [l, c]) { m.chua.add(v.id); if (em.viPham.get(v.id)?.t === 'qua_han') m.qua.add(v.id); }
+      const cs = v.categories.map((nh) => { const keCon = `${k}|${nh}`; const c = conMuc.get(keCon) ?? mucMoi(); conMuc.set(keCon, c); return c; });   // N82
+      for (const m of [l, ...cs]) { m.chua.add(v.id); if (em.viPham.get(v.id)?.t === 'qua_han') m.qua.add(v.id); }
     }
   }
 
@@ -265,7 +267,7 @@ function dongViPham(r: Tinh, ids: readonly number[]): MetricRow[] {
   const by = new Map<number, any>();
   for (const lo of chunks([...ids])) {
     for (const v of db().prepare(
-      `SELECT v.id, v.student_id, v.class_id, v.category, v.occurred_on, v.ten, v.description, s.full_name, c.code AS lop, u.full_name AS nguoi
+      `SELECT v.id, v.student_id, v.class_id, v.category, v.nhom_ds, v.occurred_on, v.ten, v.description, s.full_name, c.code AS lop, u.full_name AS nguoi
          FROM violations v JOIN students s ON s.id = v.student_id LEFT JOIN classes c ON c.id = v.class_id LEFT JOIN users u ON u.id = v.reported_by
         WHERE v.id IN (${marks(lo.length)})`,
     ).all(...lo) as any[]) by.set(v.id, v);
@@ -276,7 +278,7 @@ function dongViPham(r: Tinh, ids: readonly number[]): MetricRow[] {
     const tm = tachTenMoTa(v.ten, v.description, v.category);
     const viPham: DongViPham = {
       id, studentId: v.student_id, ten: v.full_name, classId: v.class_id ?? null, lop: v.lop ?? '', ngay: String(v.occurred_on).slice(0, 10),
-      nhom: VIOLATION_CATEGORY_LABEL[v.category as ViolationCategory] ?? v.category, moTa: [tm.ten, tm.moTa].filter(Boolean).join(' — '),
+      nhom: nhanNhomViPham(nhomViPham(v)), moTa: [tm.ten, tm.moTa].filter(Boolean).join(' — '),
       nguoiGhi: v.nguoi ?? null, trangThai: tt?.nhan ?? '—', trangThaiT: tt?.t ?? null, han: tt?.han ?? null,   // SUA-GOP-2511 (PTA rà #2150 P1): CÙNG hàm với nhãn Xử lý (`trangThaiViPham`) — dời mốc lớp / cấu hình hạn đổi theo
     };
     return { id, title: v.full_name, sub: '', href: `/hoc-vien/${v.student_id}`, viPham } as MetricRow;

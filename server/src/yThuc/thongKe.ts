@@ -2,6 +2,7 @@ import { db } from '../db.ts';
 import {
   BAC_REPORT_TIEP, KHOA_LOAI_XU_LY, PERMISSIONS, NHOM_TRANG_THAI_KHOA, THANG, khoaLoaiXuLy, khoaNhomTrangThai,
   type NhomViPhamKhoa, type TrangThaiViPhamKhoa,
+  nhomViPham,
 } from '../../../shared/domain/index.ts';
 import { scopeFor, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, isIsoDate, notFound } from '../util.ts';
@@ -186,7 +187,7 @@ export function yThucMetric(
       const b = branchSql('c.branch_id', scope.branchIds), t = period('v.occurred_on'), cl = classSql('v.class_id', f.classId);
       const rows = db()
         .prepare(
-          `SELECT v.id, v.category, v.student_id
+          `SELECT v.id, v.category, v.nhom_ds, v.student_id
              FROM violations v LEFT JOIN classes c ON c.id = v.class_id
             WHERE v.chi_nhac = 0 AND ${b.sql}${t.sql} AND ${cl.sql} ORDER BY v.id`,
         )
@@ -195,9 +196,10 @@ export function yThucMetric(
       const trang = trangThaiYThuc(rows.map((r) => r.student_id as number), today);
       for (const r of rows) {
         const trangThai = (trang.get(r.student_id)?.viPham.get(r.id)?.t ?? 'moi') as TrangThaiViPhamKhoa;
-        const nhom = r.category as NhomViPhamKhoa;
-        byKind[khoaNhomTrangThai(nhom, trangThai)].push(r.id);
-        byKind[khoaNhomTrangThai(nhom, 'tat-ca')].push(r.id);
+        for (const nhom of nhomViPham(r) as NhomViPhamKhoa[]) {   // N82: vi phạm nhiều nhóm có ở mỗi nhóm; khoá 'tat-ca' một lần
+          byKind[khoaNhomTrangThai(nhom, trangThai)].push(r.id);
+          byKind[khoaNhomTrangThai(nhom, 'tat-ca')].push(r.id);
+        }
         byKind[khoaNhomTrangThai('tat-ca', trangThai)].push(r.id);
         byKind[khoaNhomTrangThai('tat-ca', 'tat-ca')].push(r.id);
       }

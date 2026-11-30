@@ -13,6 +13,7 @@ import { QUAY_LAI_SQL } from '../students/tamDung.ts';
 import {
   bacHienTai, bacKeTiep, batBuocTu, chuoiThang, nhomEm, trangThaiViPham, hanTheoNgay, hanTai, ngayTheoGioVN,
   type MeasureStatus, type NhanYThucEm, type NhomEm, type TrangThaiViPhamKq, type TrangThaiVp, type ViPhamVao,
+  nhomViPham,
 } from '../../../shared/domain/index.ts';
 
 export type XuLyEm = {
@@ -21,7 +22,7 @@ export type XuLyEm = {
   /** N66: mốc ghi "xong" (`confirmed_at`, thiếu thì `created_at`) — so với mốc khai / sửa cấp bậc. */
   moc: string | null;
 };
-export type ViPhamEm = { id: number; category: string; occurredOn: string; reportedOn: string; ghiNhanLuc: string | null; cycleId: number | null; classId: number | null;
+export type ViPhamEm = { id: number; category: string; /** N82: mọi nhóm (`nhom_ds` hoặc [category]). */ categories: string[]; occurredOn: string; reportedOn: string; ghiNhanLuc: string | null; cycleId: number | null; classId: number | null;
   /** LG-12 */ yeuCau: boolean; khongXuLy: string | null; /** N50 (5): QL "Không xử lý" vượt luật 3 / 2 tuần */ vuotLuat?: boolean };
 
 export type EmYThuc = {
@@ -107,7 +108,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
   /*
    * Vi phạm (`loai` 0) và lần xử lý + liên kết (`loai` 1) chung MỘT câu UNION ALL — mỗi câu trên Turso ~20–50 ms. Cột chung đặt tên
    * trung tính; ý nghĩa theo `loai` ghi ngay dưới.
-   *   loai 0: a = category · b = occurred_on · c = reported_on · d = ghi_nhan_luc · e = class_id · f = yeu_cau_xu_ly · g = khong_xu_ly_luc (LG-12) · h = khong_xu_ly_vuot (N50 câu 5)
+   *   loai 0: a = category · b = occurred_on · c = reported_on · d = ghi_nhan_luc · e = class_id · f = yeu_cau_xu_ly · g = khong_xu_ly_luc (LG-12) · h = khong_xu_ly_vuot (N50 câu 5) · i = nhom_ds (N82)
    *   loai 1: a = kind · b = status · c = performed_on · d = quyet_luc · e = violation_id · f = custom_name · g = created_at · h = hạn thẻ chờ · i = confirmed_at (N66)
    */
   const vp = new Map<number, ViPhamEm[]>();
@@ -115,7 +116,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
   for (const r of conn.prepare(
     /* VIEC-NHO 2: MỌI cột vế đầu có AS (cả cột trần `id`) — Turso đặt tên cột khác libsql file (như `scoreHistoryOf` #256; DTL1). */
     `SELECT 0 AS loai, id AS id, student_id AS student_id, cycle_id AS cycle_id,
-            category AS a, occurred_on AS b, reported_on AS c, ghi_nhan_luc AS d, class_id AS e, yeu_cau_xu_ly AS f, khong_xu_ly_luc AS g, khong_xu_ly_vuot AS h, NULL AS i
+            category AS a, occurred_on AS b, reported_on AS c, ghi_nhan_luc AS d, class_id AS e, yeu_cau_xu_ly AS f, khong_xu_ly_luc AS g, khong_xu_ly_vuot AS h, nhom_ds AS i
        FROM violations WHERE student_id IN (${ph}) AND chi_nhac = 0   /* TINH-HINH: nhắc nhở ngoài luật, bậc, việc */
      UNION ALL
      SELECT 1, m.id, m.student_id, m.cycle_id, m.kind, m.status, m.performed_on, m.quyet_luc, mv.violation_id, m.custom_name, m.created_at,
@@ -126,7 +127,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
      ORDER BY 1, 6, 2`).all(json, json) as any[]) {
     if (r.loai === 0) {
       const a = vp.get(r.student_id) ?? []; vp.set(r.student_id, a);
-      a.push({ id: r.id, category: r.a, occurredOn: r.b, reportedOn: r.c, ghiNhanLuc: r.d ?? null, cycleId: r.cycle_id ?? null, classId: r.e ?? null, yeuCau: !!r.f, khongXuLy: r.g ?? null, vuotLuat: !!r.g && !!r.h });
+      a.push({ id: r.id, category: r.a, categories: nhomViPham({ category: r.a, nhom_ds: r.i }), occurredOn: r.b, reportedOn: r.c, ghiNhanLuc: r.d ?? null, cycleId: r.cycle_id ?? null, classId: r.e ?? null, yeuCau: !!r.f, khongXuLy: r.g ?? null, vuotLuat: !!r.g && !!r.h });
       continue;
     }
     const theoEm = xl.get(r.student_id) ?? new Map<number, XuLyEm>(); xl.set(r.student_id, theoEm);

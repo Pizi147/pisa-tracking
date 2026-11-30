@@ -19,6 +19,7 @@ export async function runPrPb2bTests(t: YThucTestKit) {
   const { migratePrOv13k } = await import('../migrate/prOv13k.ts');
   const { migratePrTinhHinh } = await import('../migrate/prTinhHinh.ts');
   const { migratePrYeuCauXuLy } = await import('../migrate/prYeuCauXuLy.ts');
+  const { migratePrViPhamNhieu } = await import('../migrate/prViPhamNhieu.ts');
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
   const SCHEMA = fs.readFileSync(path.join(REPO, 'server/src/schema.sql'), 'utf8').replace(/\r\n/g, '\n');
   const cot = (db: any, bang: string) => (db.prepare(`PRAGMA table_info(${bang})`).all() as any[]).map((c) => `${c.name}:${c.type}:${c.notnull}:${c.pk}`);
@@ -32,12 +33,14 @@ export async function runPrPb2bTests(t: YThucTestKit) {
       .replace(/\n  -- OV-13k [^\n]*\n  --[^\n]*\n  nhan_xet_phu_trach TEXT,\n[^\n]*\n[^\n]*\n  cho_phu_trach_xem INTEGER NOT NULL DEFAULT 0,/, '')
       /* TD7a: chỉ mục một phần trên cột OV-13k — cắt cùng (chỉ so cột, không so chỉ mục). */
       .replace(/\n\/\* TD7a: ô S Mock[^\n]*\nCREATE INDEX idx_score_cho_phu_trach [^\n]*/, '')
+      /* VI-PHAM-NHIEU (N82): hai cột thêm SAU LG-12 — cắt trước nhất; so cột chạy lại migratePrViPhamNhieu sau LG-12. */
+      .replace(/,\n  -- VI-PHAM-NHIEU \(N82[\s\S]*?ky_nang_ds TEXT\n\);/, '\n);')
       /* LG-12: bốn cột thêm SAU TINH-HINH — cắt trước nhất; (1b) chạy lại migratePrYeuCauXuLy sau TINH-HINH. */
       .replace(/,\n  -- LG-12 \(chủ SP lời 47, 48\)[\s\S]*?khong_xu_ly_vuot INTEGER NOT NULL DEFAULT 0\n\);/, '\n);')   // + DUONG-LUI-2 khong_xu_ly_vuot
       /* TINH-HINH: cột thêm SAU Pb2-b — cắt trước; (1b) chạy lại migratePrTinhHinh sau OV-13k. */
       .replace(/,\n  -- TINH-HINH \(chủ SP 12\/11\)[^\n]*\n  chi_nhac INTEGER NOT NULL DEFAULT 0\n\);/, '\n);')
       .replace(/,\n  -- PR-Pb2-b \(Q14\)[\s\S]*?phan_hoi_ngay TEXT\n\);/, '\n);');
-    if (/nhap_dau_ngay|yeu_cau_xu_ly|han_xu_ly|phan_hoi_ngay|nhom_nguyen_nhan|nhan_xet_phu_trach|cho_phu_trach_xem/.test(cat)) throw new Error('schema.sql đổi khuôn — sửa bộ cắt của phép kiểm Pb2b (1)');
+    if (/nhap_dau_ngay|yeu_cau_xu_ly|nhom_ds|han_xu_ly|phan_hoi_ngay|nhom_nguyen_nhan|nhan_xet_phu_trach|cho_phu_trach_xem/.test(cat)) throw new Error('schema.sql đổi khuôn — sửa bộ cắt của phép kiểm Pb2b (1)');
     const m = new SqliteDb(':memory:');
     m.exec(cat);
     return m;
@@ -57,6 +60,7 @@ export async function runPrPb2bTests(t: YThucTestKit) {
     migratePrOv13k(m, []);
     migratePrTinhHinh(m, []);
     migratePrYeuCauXuLy(m, []);
+    migratePrViPhamNhieu(m, []);
     const moi = new SqliteDb(':memory:');
     moi.exec(SCHEMA);
     for (const b of ['assessment_scores', 'violations']) {
