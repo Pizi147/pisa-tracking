@@ -14,6 +14,8 @@ export const EN_BAO_CAO_PH = {
   'Phần báo cáo không hợp lệ': 'Invalid report section',
   'Đợt báo cáo chưa mở hoặc không có ở lớp này': 'This report round is not open or not in this class',
   'Bạn không được phân công viết phần này.': 'You are not assigned to write this section.',
+  'Bạn chỉ xem được đợt báo cáo mình còn phải viết ở lớp cũ.': 'In a former class you can only open report rounds you still have to write.',
+  'Bạn chỉ xem được phần mình viết ở lớp cũ.': 'In a former class you can only open the sections you write.',
   'Học viên không có trong đợt báo cáo này': 'Student is not in this report round',
   'Mức tiêu chí không hợp lệ': 'Invalid criterion level',
   'Phần này không có ô điểm': 'This section has no score',
