@@ -396,3 +396,18 @@ details.gap .gap-than.vb-nd { border-radius:0; }
 .dt .pn .kgv .cum, .dt .pn .kgv .cum:first-child { display:inline-flex; align-items:center; gap:6px; grid-column:auto; }
 .dt .pn .kgv .cum > * { min-height:44px; }
 .dt .pn .kgv .cum > .lb { font-size:var(--c12); }
+
+/* vào việc từ một bước của tuyến: có ‹ lùi về tuyến (desktop cũng hiện) */
+.man .pn.co-lui .pn-dau .quay { display:inline-grid; width:36px; height:36px; margin:2px 0 0 -12px; }
+/* tên bước là link: màu nhấn khi rê, con trỏ tay — phân biệt với phần dòng bung tại chỗ */
+.tb-lk { text-decoration:underline; text-decoration-color:var(--line-strong); text-underline-offset:4px; }
+.tb-lk:hover { text-decoration-color:currentColor; }
+
+/* nhãn trường cao đều (có ⓘ hay không) → ô cùng hàng thẳng nhau */
+.pn .truong > .lb { display:flex; align-items:center; gap:4px; min-height:24px; }
+/* Chờ duyệt: cột nút rộng cố định → các dòng thẳng cột */
+.cd .yc-nut { min-width:176px; justify-content:flex-end; }
+.dt .cd .yc-nut { min-width:0; }
+/* Khẩn cấp tắt = viền đứt, mờ · bật = nền đặc (khác hình, không chỉ khác màu) */
+.nut-khan[aria-pressed="false"] { border-style:dashed; }
+.noi.menu .tim-ng { margin:4px 4px 6px; width:auto; min-height:34px; padding:4px 10px; }
