@@ -74,6 +74,15 @@ const KHONG_GOP = new Set(['mgmt', 'meeting_xep_lich', 'meeting_ket_qua']);
 const gopDuoc = (it: ViecGopDuoc) => it.classId !== null && (it.studentId !== null || it.group === 'score') && !KHONG_GOP.has(it.group)
   && it.chaId == null && !it.key.startsWith('sos_cha:');
 /**
+ * KHOÁ ĐẾM (PTA 02/12 "gộp hiển thị không đổi số", giữ S11): trong MỘT dòng gộp CV-M1, các việc chung khoá này từng là MỘT dòng trước CV-M1 — cùng loại việc;
+ * Kết quả PA thêm kỳ (hạn); Case SOS FT Mô tả / Xác nhận PA thêm tuần thi + mức SOS. null = trước đây mỗi việc một dòng (Thêm PA Case SOS FT, Chọn PA, Phối hợp,
+ * họp, việc tay, Sửa vi phạm, việc TVV không theo nguồn). Lớp / người / nguồn / chấm chéo đã nằm trong khoá dòng gộp. Chỉ dùng để đếm (`donViDem`).
+ */
+const DEM_TUNG_VIEC = new Set(['phoi_hop_sos', 'meeting_xep_lich', 'meeting_ket_qua', 'mgmt', 'yt_tra_lai', 'bao_ph_yt', 'thi_that', 'buoc_tiep', 'phoi_hop_tvv']);
+export const khoaDemCu = (it: Pick<ViecGopDuoc, 'group' | 'due' | 'khung' | 'caseSos' | 'chonPa' | 'gopNguon' | 'tuanThi' | 'sos'>): string | null =>
+  (it.chonPa || (it.khung === 'ft' && it.caseSos && it.group === 'no_plan') || (DEM_TUNG_VIEC.has(it.group) && !it.gopNguon) ? null
+    : [it.group, it.group === 'ghi_ket_qua_pa' ? it.due : '', it.khung === 'ft' && it.caseSos && (it.group === 'ghi_nhan_xet' || it.group === 'xac_nhan_pa') ? `${it.tuanThi}:${it.sos ?? 0}` : ''].join('|'));
+/**
  * Dòng Nhập điểm gộp theo tuần thi qua nhiều lớp (OV-13c). Chấm chéo không gom theo tuần: QL "Tất cả" (u0) gom theo lớp như cũ; GV Speaking có
  * MỘT việc "Chấm Speaking" (OV-14c, `KHOA_CHAM_SPEAKING`, không gắn lớp).
  */

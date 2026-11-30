@@ -10,7 +10,7 @@ import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import { DauKhan } from '../../ui/BieuTuong.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
-  CASE_CATEGORY_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demBai, bacNgan, deadlineView, laKhan, laViecChamCheo, mucHan, shortDate, tuanLich, type MucTab,
+  CASE_CATEGORY_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demBai, donViDem, bacNgan, deadlineView, laKhan, laViecChamCheo, mucHan, shortDate, tuanLich, type MucTab,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -171,7 +171,7 @@ function tachNhom(muc: readonly MucTab<WorkItem>[], dem: ReadonlyMap<string, { n
     const theo = new Map<string, { label: string; ord: number; items: WorkItem[] }>();
     for (const x of m.items) { const [k, label, ord] = loaiNhom(x); (theo.get(k) ?? theo.set(k, { label, ord, items: [] }).get(k)!).items.push(x); }
     return [...theo].sort(([, a], [, b]) => a.ord - b.ord).map(([k, g]) => {
-      const tinh = g.items.filter((x) => !xong.has(x.key));   // PTA 30/11: đếm cả dòng của người khác — cùng danh sách đang nhìn
+      const tinh = donViDem(g.items.filter((x) => !xong.has(x.key)));   // PTA 30/11: đếm cả dòng của người khác · CV-M1: đơn vị đếm như badge
       return { key: k === m.key ? k : `${m.key}:${k}`, mk: m.key, label: g.label, items: g.items, d: { n: tinh.length, quaHan: tinh.filter((x) => x.urgency === 'overdue').length } };
     });
   });

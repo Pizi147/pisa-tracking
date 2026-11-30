@@ -5,7 +5,7 @@
  * Số trên chuông = badge Công việc (`summary.canLamNgay`) — "Dùng số chung".
  */
 import { t } from '../i18n/index.ts';
-import { dongNhinThay, tabCuaViec, nhanTabCv, TAB_CV, type DongDem } from './tongQuan.ts';
+import { donViDem, dongNhinThay, tabCuaViec, nhanTabCv, TAB_CV, type DongDem } from './tongQuan.ts';
 import { laViecChamCheo } from './gopViec.ts';
 import { ngayTheoGioVN } from './display.ts';
 import { mondayOfDate } from './week.ts';
@@ -35,7 +35,7 @@ export type LoaiViecChuong = { loai: string; ten: string; n: number; quaHan: num
  */
 export function gomViecChuong<T extends DongViecChuong>(dong: readonly T[], cuaToi: (d: T) => boolean = (d) => d.mine): LoaiViecChuong[] {
   const ra = new Map<string, LoaiViecChuong>();
-  for (const x of dongNhinThay(dongCuaToi(dong, cuaToi)) as T[]) {
+  for (const x of donViDem(dongCuaToi(dong, cuaToi)) as T[]) {   // CV-M1: cùng đơn vị đếm badge (`demDongViec`)
     if (laViecChamCheo(x)) continue;
     const g: LoaiViecChuong = ra.get(x.group) ?? { loai: x.group, ten: NHAN_LOAI_VIEC[x.group] ?? x.group, n: 0, quaHan: 0, homNay: 0, cn: new Map(), keys: [] };
     g.n++;
@@ -60,9 +60,8 @@ export function gomViecTheoTab<T extends DongViecChuong & { due?: string | null 
     if (laViecChamCheo(x)) continue;
     const k = tabCuaViec(x);
     const g = ra.get(k) ?? { tab: k, ten: k === 'van-hanh' && o.viecQuanLy ? t('Việc quản lý') : nhanTabCv(k), n: 0, quaHan: 0, homNay: 0, gap: [] };
-    g.n++;
-    if (x.urgency === 'overdue') g.quaHan++;
-    else if (x.urgency === 'today') g.homNay++;
+    /* CV-M1 (PTA 02/12): số = đơn vị đếm (`donViDem`, cùng badge) — dòng gộp mới không đổi số. */
+    for (const u of donViDem([x])) { g.n++; if (u.urgency === 'overdue') g.quaHan++; else if (u.urgency === 'today') g.homNay++; }
     /* Phần mở hiện TỪNG việc (mockup ⑪ K1b: "Lớp · việc" + em): dòng gộp theo lớp trải `con` ra. */
     const con = (x as { con?: readonly T[] | null }).con;
     g.gap.push(...(con?.length ? con : [x]));

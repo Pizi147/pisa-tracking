@@ -23,7 +23,7 @@ import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { trangThaiYThuc } from './trangThai.ts';
 import { xemLienHePh, xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG } from './baoPhTvv.ts';
-import { luatMeeting, vaiMeetingXemTruoc } from '../worklist/giaoViec.ts';
+import { TEN_VAI_PHAN, luatMeeting, vaiMeetingXemTruoc } from '../worklist/giaoViec.ts';
 import { tvvConVai } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
@@ -95,18 +95,26 @@ const tenGop = (ten: readonly (string | null | undefined)[]): string | null => {
   return t.length ? `${t[0]}${t.length > 1 ? ` +${t.length - 1}` : ''}` : null;
 };
 /**
- * CV-M1 (N109 ⑦, chủ SP 01/12): bước trong khối Tuyến ghi VAI ở đầu (vai người nhận theo luật — người giữ thật ở `nguoi`); dòng danh sách Công việc giữ tên
- * ngắn (`tenNganViec`). Tên đã có vai (Head duyệt, GV ghi…) / tên việc phối hợp do Quản trị đặt giữ nguyên. Phần sau " · " giữ.
+ * CV-M1 (N109 ⑦, PTA 02/12): bước trong khối Tuyến ghi VAI ở đầu = vai của người ĐANG giữ bước (`vaiTen` của đối tượng người giữ: GVCN / TVV / Lead TVV /
+ * BPXL / GĐCN / CX / Head); người được giao tay → vai mặc định theo luật. Việc phối hợp tên do Quản trị đặt (`themVai`): thêm vai khi tên chưa bắt đầu bằng vai.
+ * Tên đã có vai (Head duyệt, GV ghi…) giữ. Dòng danh sách Công việc giữ tên ngắn (`tenNganViec`). Phần sau " · " giữ.
  */
-const VAI_BUOC: Record<string, string> = {
-  'Xử lý vi phạm': 'GVCN xử lý', 'Đã thực hiện': 'GVCN thực hiện xử lý', 'Trao đổi với PH': 'TVV trao đổi với PH', 'Báo lại PH': 'TVV báo lại PH',
-  'Vi phạm bị trả lại': 'GV sửa vi phạm', 'Lần xử lý bị trả lại': 'GVCN sửa lần xử lý', 'Tình hình học tập': 'GVCN trả lời tình hình',
-  'Nhận thông tin (BPXL)': 'BPXL nhận thông tin', 'Bàn giao': 'GV cũ bàn giao', 'Lưu phân công': 'Head lưu phân công', 'Quyết định chuyển lớp': 'Head chuyển lớp',
-  'Xếp lịch họp': 'BPXL xếp lịch họp', 'Kết quả meeting': 'CX ghi kết quả họp',
+const VAI_BUOC: Record<string, readonly [string, string]> = {
+  'Xử lý vi phạm': ['GVCN', 'xử lý'], 'Đã thực hiện': ['GVCN', 'thực hiện xử lý'], 'Trao đổi với PH': ['TVV', 'trao đổi với PH'], 'Báo lại PH': ['TVV', 'báo lại PH'],
+  'Vi phạm bị trả lại': ['GV', 'sửa vi phạm'], 'Lần xử lý bị trả lại': ['GVCN', 'sửa lần xử lý'], 'Tình hình học tập': ['GVCN', 'trả lời tình hình'],
+  'Nhận thông tin (BPXL)': ['BPXL', 'nhận thông tin'], 'Bàn giao': ['GV cũ', 'bàn giao'], 'Lưu phân công': ['Head', 'lưu phân công'], 'Quyết định chuyển lớp': ['Head', 'chuyển lớp'],
+  'Xếp lịch họp': ['BPXL', 'xếp lịch họp'], 'Kết quả meeting': ['GĐCN', 'ghi kết quả họp'],
 };
-const coVai = (ten: string) => { const [dau, ...sau] = ten.split(' · '); return [VAI_BUOC[dau] ?? dau, ...sau].join(' · '); };
-const buoc = (b: Partial<BuocNoi> & Pick<BuocNoi, 'khoa' | 'ten' | 'trangThai'>): BuocNoi =>
-  ({ chiTiet: null, nguoi: null, ngay: null, han: null, cha: null, cungLuc: false, viec: null, ids: [], lam: [], nd: null, ...b, ten: coVai(b.ten) });
+const LA_VAI = /^(GVCN|GVBM|GV|TVV|Lead TVV|Head|BPXL|CX|GĐCN|Quản trị)\s/;
+const coVai = (ten: string, vai?: string, themVai = false) => {
+  const [dau, ...sau] = ten.split(' · ');
+  const m = VAI_BUOC[dau];
+  const moi = m ? `${vai ?? m[0]} ${m[1]}` : themVai && vai && !LA_VAI.test(`${dau} `) ? `${vai} ${dau.charAt(0).toLowerCase()}${dau.slice(1)}` : dau;
+  return [moi, ...sau].join(' · ');
+};
+type VaoBuoc = Partial<BuocNoi> & Pick<BuocNoi, 'khoa' | 'ten' | 'trangThai'> & { vaiTen?: string; themVai?: boolean };
+const buoc = ({ vaiTen, themVai, ...b }: VaoBuoc): BuocNoi =>
+  ({ chiTiet: null, nguoi: null, ngay: null, han: null, cha: null, cungLuc: false, viec: null, ids: [], lam: [], nd: null, ...b, ten: coVai(b.ten, vaiTen, themVai) });
 
 /** Câu con: GVCN đang hiệu lực của lớp em đang học → `[id, tên]` (như `gvcnCuaEm`). `?2` = hôm nay. */
 const GVCN_SQL = `(SELECT json_array(ta.user_id, gu.full_name) FROM enrollments e_ JOIN teacher_assignments ta ON ta.class_id = e_.class_id AND ta.is_core = 1 AND ta.status = 'active'
@@ -131,7 +139,7 @@ const vaiO = (key: string, cn: number | null): NguoiVai[] =>
   [...new Map(nguoiVai().filter((x) => x.key === key && (x.b === null || x.b === cn)).map((x) => [x.u, x])).values()];
 /* VAI-0 (N74): Head lùi MỘT người (`headCua`) — cùng nguồn với Công việc / panel. */
 const head = (cn: number | null): NguoiVai[] => { const h = headCua(cn); const x = h ? nguoiVai().find((y) => y.u === h) : undefined; return x ? [x] : []; };
-const theoVai = (ng: NguoiVai[], nhan: string) => ({ ids: ng.map((x) => x.u), nguoi: tenGop(ng.map((x) => x.ten)) ?? nhan, vai: true });
+const theoVai = (ng: NguoiVai[], nhan: string) => ({ ids: ng.map((x) => x.u), nguoi: tenGop(ng.map((x) => x.ten)) ?? nhan, vai: true, vaiTen: nhan === 'Head chi nhánh' ? 'Head' : nhan });
 /** Em vào Lưu trữ (`students/dongLuuTru.ts`): mã / lý do đóng hệ thống. */
 const LUU_TRU = 'system_luu_tru';
 const LY_DO_LUU_TRU = 'Học viên vào Lưu trữ';
@@ -141,12 +149,12 @@ const DONG_LUU_TRU = 'Đóng — HV vào Lưu trữ';
 function giuBaoPh(t: TuyenNoi, pt: number | null, ptTen: string | null, tvvTen: string | null, nl: number | null = null, xemTruoc = false) {
   if (pt) return { ids: [pt], nguoi: ptTen, vai: false };
   /* RA-2711: TVV hết vai ở chi nhánh em = chưa có TVV — cùng luật `nguoiGiuBaoPh` / Công việc (trước: Tuyến ghi TVV cũ, Phụ trách ghi Lead TVV / Head). */
-  if (t.tvv && tvvConVai(t.tvv, t.cn)) return { ids: [t.tvv], nguoi: tvvTen, vai: false };
+  if (t.tvv && tvvConVai(t.tvv, t.cn)) return { ids: [t.tvv], nguoi: tvvTen, vai: false, vaiTen: 'TVV' };
   /* VAI-0 (N76b): Lead TVV chốt lúc sinh (`nguoi_luat` đã lưu), còn vai ở CN em. RA-2711 (rà #2290): bước ○ (việc CHƯA sinh) — chưa biết Lead TVV nào
      (`chotLeadBaoPh` chọn người ít việc lúc sinh) → ghi VAI "Lead TVV" (mọi Lead TVV gán CN em), không đoán tên. */
-  if (giuVaiO(nl, 'lead_consultant', t.cn)) return { ids: [nl!], nguoi: nguoiVai().find((y) => y.u === nl)?.ten ?? null, vai: false };
+  if (giuVaiO(nl, 'lead_consultant', t.cn)) return { ids: [nl!], nguoi: nguoiVai().find((y) => y.u === nl)?.ten ?? null, vai: false, vaiTen: 'Lead TVV' };
   const leads = xemTruoc && t.cn != null ? nguoiVai().filter((y) => y.key === 'lead_consultant' && y.b === t.cn) : [];
-  if (leads.length) return { ids: [...new Set(leads.map((y) => y.u))], nguoi: 'Lead TVV', vai: true };
+  if (leads.length) return { ids: [...new Set(leads.map((y) => y.u))], nguoi: 'Lead TVV', vai: true, vaiTen: 'Lead TVV' };
   return theoVai(head(t.cn), 'Head chi nhánh');
 }
 
@@ -217,7 +225,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
       const dmy = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
       t.lanTruoc = `Lần trước: ${nhanLoaiXuLy(p.kind, p.ten)} · ${dmy(p.ngay)}${p.bao ? ` · đã báo PH ${p.bao.slice(8, 10)}/${p.bao.slice(5, 7)}` : ''}`;
     }
-    const giuGvcn = gv ? { ids: [gv[0]], nguoi: gv[1], vai: false } : theoVai(head(t.cn), 'Head chi nhánh');
+    const giuGvcn = gv ? { ids: [gv[0]], nguoi: gv[1], vai: false, vaiTen: 'GVCN' } : theoVai(head(t.cn), 'Head chi nhánh');
     const vp = ds(m.vp).sort((a, b) => a.ngay.localeCompare(b.ngay) || a.id - b.id);
     const nguoiGhi = [...new Set(vp.map((v) => v.boi as number))];
     t.buoc.push(buoc({ khoa: 'ghi', ten: `GV ghi ${vp.length} vi phạm`, trangThai: 'xong', nguoi: tenGop(vp.map((v) => v.boiTen)), ngay: vp.at(-1)?.ngay ?? null, ids: nguoiGhi,
@@ -318,7 +326,7 @@ function dungChoXuLy(sids: number[], homNay: string): TuyenNoi[] {
     t.buoc.push(buoc({ khoa: 'ghi', ten: `GV ghi ${vp.length} vi phạm`, trangThai: 'xong', nguoi: tenGop(vp.map((v) => v.boi_ten)), ngay: vp.at(-1)?.ngay ?? null,
       ids: [...new Set(vp.map((v) => v.boi as number))], nd: vp.map((v) => `${v.ngay} · ${v.ten}${v.boi_ten ? ` · ${v.boi_ten}` : ''}`).join('\n') || null }));
     /* BAOPH-0 (N72 ⑥): "Xử lý vi phạm" giao được (`viec_xu_ly`, id = em) — người được giao thắng GVCN. */
-    const giu = e.xl_pt ? { ids: [e.xl_pt], nguoi: e.xl_pt_ten ?? null, vai: false } : gv ? { ids: [gv[0]], nguoi: gv[1], vai: false } : theoVai(head(t.cn), 'Head chi nhánh');
+    const giu = e.xl_pt ? { ids: [e.xl_pt], nguoi: e.xl_pt_ten ?? null, vai: false } : gv ? { ids: [gv[0]], nguoi: gv[1], vai: false, vaiTen: 'GVCN' } : theoVai(head(t.cn), 'Head chi nhánh');
     /* PTA rà #2231 P2-5: em Lưu trữ — không bước "đang" kèm hạn, không bước sau (tuyến chỉ để xem). */
     if (t.chiXem) { t.buoc.push(buoc({ khoa: 'xu_ly', ten: 'Xử lý vi phạm', trangThai: 'bo', chiTiet: DONG_LUU_TRU, ...giu })); return [t]; }
     t.buoc.push(buoc({ khoa: 'xu_ly', ten: 'Xử lý vi phạm', trangThai: 'dang', chiTiet: nhanLoaiXuLy(em.keTiep.kind), ...giu, han: e.xl_han ?? em.han ?? null,
@@ -356,7 +364,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
     const thuong = r0.a_kind !== 'mock';
     const t: TuyenNoi = { loai: 'phoi_hop', khoa: String(r0.attempt_id), em: { id: r0.sid, ten: r0.em_ten, lop: r0.lop ?? null }, chiXem: !!r0.archived_at,
       tieuDe: thuong ? 'Trao đổi với PH về kết quả Test' : `Phối hợp SOS · MT${r0.attempt_no}${r0.sos ? ` · SOS ${r0.sos}` : ''}`, buoc: [], luc: r0.created_at, tvv: r0.tvv ?? null, cn: r0.cn ?? null };
-    const giuGvcn = (x: any) => (x.phu_trach_id ? { ids: [x.phu_trach_id], nguoi: x.pt_ten ?? null, vai: false } : gv ? { ids: [gv[0]], nguoi: gv[1], vai: false }
+    const giuGvcn = (x: any) => (x.phu_trach_id ? { ids: [x.phu_trach_id], nguoi: x.pt_ten ?? null, vai: false } : gv ? { ids: [gv[0]], nguoi: gv[1], vai: false, vaiTen: 'GVCN' }
       : theoVai(head(t.cn), 'Head chi nhánh'));
     /* Việc hệ thống bỏ (mức SOS đổi, lượt huỷ) không phải bước; việc người dùng bỏ / em vào Lưu trữ hiện ✕ (PTA rà #2231 P2-5). */
     const luuTru = (x: any) => x.status === 'removed' && x.remove_reason_code === LUU_TRU;
@@ -377,11 +385,12 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       }
       const lam = x.status === 'done' ? (x.performed_by ? [x.performed_by] : giuGvcn(x).ids) : [];
       const vx: ViecBuoc = { loai: 'phoi_hop', id: x.id };
+      const tenB = coVai(ten, (giuGvcn(x) as { vaiTen?: string }).vaiTen, true);   // CV-M1 (PTA 02/12): tên do Quản trị đặt — thêm vai người giữ
       t.buoc.push(x.status === 'pending'
-        ? buoc({ khoa, ten, trangThai: 'dang', ...giuGvcn(x), han: hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null), cungLuc: song, viec: vx })
+        ? buoc({ khoa, ten: tenB, trangThai: 'dang', ...giuGvcn(x), han: hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null), cungLuc: song, viec: vx })
         : x.status === 'done'
-          ? buoc({ khoa, ten, trangThai: 'xong', chiTiet: x.performed_by ? null : x.thuc_ten ?? null, nguoi: x.thuc_ten ?? null, ngay: x.performed_on, ids: lam, lam, cungLuc: song, nd: x.note ?? null, viec: vx })
-          : buoc({ khoa, ten, trangThai: 'bo', chiTiet: luuTru(x) ? DONG_LUU_TRU : 'Đã bỏ', ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));
+          ? buoc({ khoa, ten: tenB, trangThai: 'xong', chiTiet: x.performed_by ? null : x.thuc_ten ?? null, nguoi: x.thuc_ten ?? null, ngay: x.performed_on, ids: lam, lam, cungLuc: song, nd: x.note ?? null, viec: vx })
+          : buoc({ khoa, ten: tenB, trangThai: 'bo', chiTiet: luuTru(x) ? DONG_LUU_TRU : 'Đã bỏ', ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));
       t.buoc.at(-1)!.docRieng = (p) => t.buoc.find((b) => b.khoa === khoa)!.ids.includes(p.userId) || theoDoiTayCua(p).has(`phoi_hop:${x.id}`);
       /* TUYEN-2 (mockup v27 T6, PTA chốt): bước GVCN xác nhận Meeting — nội dung = "Nội dung gửi" + Phụ huynh (tên · quan hệ · SĐT). Dòng PH: CHỈ người xem được
          Ý thức em (`xemYThucHv`) — không qua quyền riêng của bước / theo dõi tay. */
@@ -417,8 +426,10 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         /* VAI-0 (N74): một người — cùng nguồn với Công việc / panel. RA-2711 (rà #2290): bước ○ (phần CHƯA sinh) — ghi VAI giữ phần ở chi nhánh em (BPXL · GĐCN → CX;
            người cụ thể chọn lúc sinh theo ít việc — `chonNguoiLuat`), không TVV / Head. */
         const luat = r ? luatMeeting(ph, r.cn ?? t.cn, r.nl ?? null) : vaiMeetingXemTruoc(ph, t.cn);
-        const giu = r?.pt ? { ids: [r.pt], nguoi: r.ptTen ?? null, vai: false } : luat ? { ids: 'ids' in luat ? luat.ids : [luat.u], nguoi: luat.ten, vai: true }
+        const giu0 = r?.pt ? { ids: [r.pt], nguoi: r.ptTen ?? null, vai: false } : luat ? { ids: 'ids' in luat ? luat.ids : [luat.u], nguoi: luat.ten, vai: true }
           : ph === 'xep_lich' && t.tvv ? { ids: [t.tvv], nguoi: tvvTen, vai: false } : theoVai(head(t.cn), 'Head chi nhánh');
+        /* CV-M1 (PTA 02/12): vai trên tên bước = vai người giữ theo luật phần (N58: Xếp lịch BPXL → TVV → Head · Kết quả GĐCN → CX → Head). */
+        const giu = { ...giu0, vaiTen: luat ? ('vai' in luat ? TEN_VAI_PHAN[luat.vai] ?? luat.vai : luat.ten) : ph === 'xep_lich' && t.tvv ? 'TVV' : 'Head' };
         const kp = `${khoa}:${ph}`;
         const nd = r ? [r.ngayGio ? `Họp ${r.ngayGio}` : null, r.kq].filter(Boolean).join('\n') || null : null;
         if (!r) {
@@ -467,7 +478,7 @@ function dungTinhHinh(ids: number[], homNay: string): TuyenNoi[] {
       else tt.buoc.push(baoPhCho(tt, { khoa: 'bao_ph', ten: 'Trao đổi với PH', sau: 'sau khi GV gửi', tvvTen: r.tvv_ten ?? null }));
       return tt;
     }
-    const giu = r.phu_trach_id ? { ids: [r.phu_trach_id], nguoi: r.pt_ten ?? null, vai: false } : gv ? { ids: [gv[0]], nguoi: gv[1], vai: false } : theoVai(head(tt.cn), 'Head chi nhánh');
+    const giu = r.phu_trach_id ? { ids: [r.phu_trach_id], nguoi: r.pt_ten ?? null, vai: false } : gv ? { ids: [gv[0]], nguoi: gv[1], vai: false, vaiTen: 'GVCN' } : theoVai(head(tt.cn), 'Head chi nhánh');
     const vt: ViecBuoc = { loai: 'tinh_hinh', id: r.id };
     tt.buoc.push(r.trang_thai === 'xong'
       ? buoc({ khoa: 'tra_loi', ten: 'Tình hình học tập', trangThai: 'xong', chiTiet: 'GVCN trả lời', nguoi: r.tra_ten ?? null, ...moc(r.tra_loi_luc),

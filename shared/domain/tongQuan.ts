@@ -7,7 +7,7 @@
  */
 import { kyGhiKetQua, type DeadlineKind } from './display.ts';
 import { t } from '../i18n/index.ts';
-import { KHOA_CHAM_SPEAKING, gopViecTheoLop, laViecChamCheo, soSanhDongViec, type ViecGopDuoc } from './gopViec.ts';
+import { KHOA_CHAM_SPEAKING, gopViecTheoLop, khoaDemCu, laViecChamCheo, soSanhDongViec, type ViecGopDuoc } from './gopViec.ts';
 
 // ------------------------------------------------------------------ chương trình
 /* PR-Pb2-a (Q31-1, T60): chỉ còn hai khung, FT trước. Nút "Cả hai" đã bỏ — khối không theo kỹ năng gộp bằng `null`. */
@@ -47,6 +47,22 @@ export const nhomCuaViec = (it: { group: string; key?: string; hangMuc?: string 
 export type DongDem = { key: string; studentId: number | null; urgency: string; con?: readonly DongDem[] | null };
 export const dongNhinThay = <T extends DongDem>(ds: readonly T[]): T[] =>
   ds.flatMap((d) => (d.con?.length && d.con.every((c) => c.studentId !== null && c.studentId === d.con![0].studentId) ? (d.con as T[]) : [d]));
+/**
+ * ĐƠN VỊ ĐẾM — MỘT hàm cho badge menu, đầu trang / tab / đầu mục Công việc, chuông, hồ sơ GV (PTA 02/12 "gộp hiển thị không đổi số", giữ S11).
+ * Dòng thường = 1. Dòng gộp: chia việc con theo `khoaDemCu` — nhóm của nhiều HV = 1 (như dòng gộp cũ "Cả lớp"), nhóm của MỘT HV = từng việc (như `dongNhinThay`),
+ * việc trước đây đứng một dòng = 1 mỗi việc. Mỗi đơn vị đại diện bằng việc gấp nhất (quá hạn / hôm nay như dòng cũ). Không chạm hiển thị.
+ */
+type DongDemDu = DongDem & { due?: string | null } & Partial<Parameters<typeof khoaDemCu>[0]>;
+export function donViDem<T extends DongDem>(ds: readonly T[]): T[] {
+  const nang = (u: string) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
+  return ds.flatMap((d) => {
+    if (!d.con?.length) return [d];
+    const nhom = new Map<string, T[]>();
+    (d.con as unknown as DongDemDu[]).forEach((c, i) => { const k = khoaDemCu(c as never) ?? `#${i}`; nhom.set(k, [...(nhom.get(k) ?? []), c as unknown as T]); });
+    return [...nhom.values()].flatMap((g) => (g.every((c) => c.studentId !== null && c.studentId === g[0].studentId) ? g
+      : [[...g].sort((a, b) => nang(a.urgency) - nang(b.urgency) || ((a as DongDemDu).due ?? '9999').localeCompare((b as DongDemDu).due ?? '9999'))[0]]));
+  });
+}
 
 /**
  * AUDIT-1611 gói 13 (Turso — hồ sơ lớp của GV): việc CỦA TÔI ở MỘT lớp dựng từ `dong` của `/my-work` web ĐÃ NẠP (badge menu) — cùng tập
@@ -63,7 +79,7 @@ export function viecLopTuDong<T extends ViecGopDuoc & { mine: boolean; con?: rea
 }
 export type DemDongViec = { n: number; quaHan: number; homNay: number; canLamNgay: number };
 export function demDongViec(ds: readonly DongDem[]): DemDongViec {
-  const la = dongNhinThay(ds).filter((x) => !laViecChamCheo(x));
+  const la = donViDem(ds).filter((x) => !laViecChamCheo(x));
   const quaHan = la.filter((x) => x.urgency === 'overdue').length, homNay = la.filter((x) => x.urgency === 'today').length;
   return { n: la.length, quaHan, homNay, canLamNgay: quaHan + homNay };
 }
@@ -220,11 +236,13 @@ export function chiaMucTab<T extends ViecGom & { key: string; kind?: string | nu
  */
 /** `bai`: tab "Chấm Speaking" (chủ SP lời 33, `04-thiet-ke.md` mục 15) — số bài; có bài quá hạn → badge ĐỎ như mọi badge (V22, chủ SP 14/11), không thì MỜ; không vào badge menu / chuông. */
 export type BadgeTab = { so: number; n: number; quaHan: number; homNay: number; bai?: { n: number; quaHan: number }; /** B2-11: tab Chờ bạn duyệt đếm "yêu cầu", không "việc". */ yeuCau?: true };
-export function badgeTab(dong: readonly { urgency: string; key?: string }[]): BadgeTab {
-  /* Rà 11/11 #2 (G5-02): S chấm chéo ghi "quá hạn" ở dòng nhưng KHÔNG đếm (T18 06/11) — tab không đỏ khi số đầu trang không có (cùng `demDongViec`). */
-  const tinh = dong.filter((x) => !(x.key && laViecChamCheo({ key: x.key })));
+export function badgeTab(dong: readonly { urgency: string; key?: string; studentId?: number | null; con?: readonly DongDem[] | null }[]): BadgeTab {
+  /* Rà 11/11 #2 (G5-02): S chấm chéo ghi "quá hạn" ở dòng nhưng KHÔNG đếm (T18 06/11) — tab không đỏ khi số đầu trang không có (cùng `demDongViec`).
+     CV-M1 (PTA 02/12): đếm theo đơn vị `donViDem` — dòng gộp mới không đổi số; `n` vẫn gồm chấm chéo (tab hiện khi chỉ có bài chấm chéo). */
+  const dv = donViDem(dong.map((x) => ({ studentId: null, key: '', ...x })));
+  const tinh = dv.filter((x) => !(x.key && laViecChamCheo({ key: x.key })));
   const quaHan = tinh.filter((x) => x.urgency === 'overdue').length, homNay = tinh.filter((x) => x.urgency === 'today').length;
-  return { so: quaHan + homNay, n: dong.length, quaHan, homNay };
+  return { so: quaHan + homNay, n: dv.length, quaHan, homNay };
 }
 /**
  * Mở trang (chưa chọn tab): tab có NHIỀU việc quá hạn nhất của người xem (bằng nhau → tab đứng trước), không có thì tab đầu. AUDIT-1611 A2-11: QL mở

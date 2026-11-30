@@ -148,6 +148,20 @@ export async function runPrCvM1Tests(t: YThucTestKit) {
     }
   });
 
+  /* PTA 02/12 "gộp hiển thị không đổi số": badge (summary.viec · canLamNgay = chuông) MỌI tài khoản trên seed bằng số đo bằng mã main trước CV-M1. */
+  const BADGE_TRUOC = 'CHUA_DO';
+  check('CVM1-7 · đếm (PTA 02/12): badge mọi tài khoản seed trước CV-M1 = sau — dòng gộp mới không đổi số; chuông cùng số', () => {
+    const ids = (conn.prepare(`SELECT u.id FROM users u WHERE u.status = 'active' AND u.deleted_at IS NULL AND EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.status = 'active') ORDER BY u.id`).all() as any[]).map((r) => r.id as number);
+    const so = ids.map((id) => { const w = mywork.myWork(perm.loadPrincipal(id)); return w.summary.viec ? `${id}:${w.summary.viec}/${w.summary.canLamNgay}` : null; }).filter(Boolean).join(' ');
+    assert(so === BADGE_TRUOC, `badge lệch:
+${so}`);
+    for (const id of ids.slice(0, 40)) {
+      const w = mywork.myWork(perm.loadPrincipal(id));
+      const ch = d.gomViecChuong(w.dong);
+      assert(ch.reduce((n: number, g: any) => n + g.n, 0) === w.summary.viec, `user ${id}: chuông ≠ badge`);
+    }
+  });
+
   check('CVM1-6 · Speaking CN khác (N104): bài chờ chấm quá hạn > 30 ngày không vào hàng đợi; ≤ 30 ngày vẫn vào', () => {
     const gvS = (conn.prepare(`SELECT ta.user_id AS id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE ta.skill = 'speaking' AND ta.status = 'active'
       AND c.branch_id = (SELECT id FROM branches WHERE code = 'MB') ORDER BY ta.id LIMIT 1`).get() as any)?.id;
