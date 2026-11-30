@@ -71,7 +71,7 @@ export function XoaTaiKhoanPanel({ userId, onClose, onDone }: { userId: number; 
               ) : d.soDauVet > 0 ? (
                 <>
                   <p className="m-0 text-sm text-slate-200">
-                    {t('Có dấu vết ({n} dòng) → tài khoản bị khoá và ẩn, lịch sử giữ tên kèm (đã xoá)', { n: d.soDauVet })}
+                    {t('Có dấu vết ({n} dòng) → khoá, ẩn; lịch sử giữ tên (đã xoá)', { n: d.soDauVet })}
                   </p>
                   <table className="w-full text-sm" style={{ tableLayout: 'fixed' }}>
                     <tbody>
@@ -85,7 +85,7 @@ export function XoaTaiKhoanPanel({ userId, onClose, onDone }: { userId: number; 
                   </table>
                 </>
               ) : (
-                <p className="m-0 text-sm text-slate-200">{t('Chưa có dấu vết → tài khoản bị khoá và ẩn, khôi phục được ở Đã xoá')}</p>
+                <p className="m-0 text-sm text-slate-200">{t('Chưa có dấu vết → khoá, ẩn; khôi phục ở Đã xoá')}</p>
               )}
               {d.canhBao.map((c) => <p key={c} className="m-0 text-xs text-soon">{c}</p>)}
               {!d.chan && d.soDauVet > 0 && <p className="m-0 text-xs text-slate-400">{t('Nên sao lưu dữ liệu trước lần xoá đầu.')}</p>}

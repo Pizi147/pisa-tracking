@@ -882,8 +882,8 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     const pn = docNguon('web/src/modules/platform/XoaTaiKhoanPanel.tsx');
     assert(/<KhungPanel\b/.test(pn) && /btn btn-danger/.test(pn) && /disabled=\{busy \|\| !d \|\| !!d\.chan\}/.test(pn) && !/khop|Gõ lại email/.test(pn), 'thiếu khuôn / nút đỏ / còn ô gõ lại');
     assert(/toast\.hoanTac\(/.test(pn) && pn.includes('/khoi-phuc`'), 'G5-10: Hoàn tác sau xoá phải gọi Khôi phục');
-    assert(pn.includes('Nên sao lưu dữ liệu trước lần xoá đầu.') && pn.includes('Chưa có dấu vết → tài khoản bị khoá và ẩn, khôi phục được ở Đã xoá')
-      && pn.includes('→ tài khoản bị khoá và ẩn, lịch sử giữ tên kèm (đã xoá)'), 'thiếu câu của đặc tả');
+    assert(pn.includes('Nên sao lưu dữ liệu trước lần xoá đầu.') && pn.includes('Chưa có dấu vết → khoá, ẩn; khôi phục ở Đã xoá')
+      && pn.includes('→ khoá, ẩn; lịch sử giữ tên (đã xoá)'), 'thiếu câu của đặc tả');   // GON-CHU 02/12: rút câu, giữ hậu quả
     assert(!/SectionNote|fmtDate\(|<Modal\b/.test(pn), 'panel xoá tài khoản dùng thứ bị cấm');
   });
 

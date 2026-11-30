@@ -27,7 +27,7 @@ export const EN_PILOT_GV_TRE = {
   'Bài này không thuộc lớp nào — mở ở hồ sơ lượt Test.': 'These papers belong to no class — open them from the test record.',
   'Mở lưới lớp ở Lịch Test ({tuan}) ›': 'Open the class grid in Test schedule ({tuan}) ›',
   'Mở lưới lớp ở Lịch Test ›': 'Open the class grid in Test schedule ›',
-  'Các HV của dòng này không còn trong lưới lượt — mở lưới lớp để xem.': 'These students are no longer in this test grid — open the class grid to check.',
+  'HV dòng này không còn trong lưới — mở lưới lớp.': 'These students are no longer in this grid — open the class grid.',
   'HV còn trống': 'Students with empty cells',
   'không tính': 'not counted',
 } satisfies Record<string, Dich>;

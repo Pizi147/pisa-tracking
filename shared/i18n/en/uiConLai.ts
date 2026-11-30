@@ -6,7 +6,7 @@ export const EN_UI_CON_LAI = {
   'Không thấy “{q}” trong phạm vi của bạn.': 'No “{q}” within your scope.',
   'Tìm trong HV lưu trữ ›': 'Search archived students ›',
   'Chưa có thông báo mới': 'No new notifications',
-  '⚠ Đang mất kết nối. Chữ chưa lưu vẫn giữ trên màn — lưu lại khi có mạng.': '⚠ Offline. Unsaved text stays on screen — save again when back online.',
+  '⚠ Mất mạng — chữ chưa lưu vẫn giữ.': '⚠ Offline — unsaved text is kept.',
   'in {luc}': 'printed {luc}',
   'Bản đã lưu': 'Saved version',
   'Bạn đang sửa': 'Your edit',

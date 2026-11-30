@@ -1,4 +1,4 @@
 /** UI-TQ phần 2 (AUDIT-UI B10, chủ SP 08/11): Phân tích › Ý thức không ghi "quá hạn". */
 export const EN_UI_TQ_Y_THUC = {
-  'Học viên đang học có vi phạm chưa xử lý đã qua hạn, Bắt buộc xử lý (3 vi phạm trở lên trong tuần này + tuần trước) hoặc có đề xuất Chờ Head duyệt.': 'Current students with an unhandled incident past its due date, Action required (3+ incidents this week + last week) or a proposal Awaiting Head.',
+  'HV có vi phạm quá hạn, Bắt buộc xử lý (≥ 3 vi phạm trong 2 tuần) hoặc Chờ Head duyệt.': 'Students with an overdue incident, Action required (≥ 3 incidents in 2 weeks) or Awaiting Head.',
 };

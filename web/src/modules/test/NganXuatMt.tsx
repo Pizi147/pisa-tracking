@@ -176,7 +176,7 @@ export function NganXuatMt({ khung: khungDau, chiNhanh, lop, tvv = null, thoiGia
         )}
         {!phamVi ? <p className="m-0 text-xs text-slate-400">{t('Đang tải phạm vi…')}</p> : (
           <>
-            <Truong nhan={t('Chi nhánh')} as="div" phu={phamVi.chiNhanh.length > 1 && !cn.length ? t('Để trống: xuất mọi chi nhánh bạn được xem.') : undefined}>
+            <Truong nhan={t('Chi nhánh')} as="div" phu={phamVi.chiNhanh.length > 1 && !cn.length ? t('Trống = mọi chi nhánh bạn xem được.') : undefined}>
               {phamVi.chiNhanh.length === 1
                 ? <p className="m-0 text-sm text-slate-100">{phamVi.chiNhanh[0].ten}</p>
                 : <div className="flex flex-wrap gap-1.5">
@@ -258,7 +258,7 @@ export function NganXuatMt({ khung: khungDau, chiNhanh, lop, tvv = null, thoiGia
           <div aria-live="polite" className="space-y-1.5">
             <p className="m-0 text-sm font-bold tabular-nums text-slate-100">{dongDem || (xemGanNhat ? t('Đang tính…') : ' ')}</p>
             {xtHienTai && xtHienTai.dem.luot === 0
-              ? <p className="m-0 text-xs text-slate-400">{t('Không có lượt nào khớp — mở rộng thời gian hoặc bỏ bớt chi nhánh, lớp.')}</p>
+              ? <p className="m-0 text-xs text-slate-400">{t('Không có lượt khớp — nới bộ lọc.')}</p>
               : <ul className="m-0 list-none space-y-0.5 p-0" aria-label={t('Dòng đầu của tệp')}>
                 {(xtHienTai ?? xemGanNhat)?.dauDong.map((d, i) => (
                   /* PR-S4F #12: xuống dòng thay vì cắt — đuôi "tạm thời" / trạng thái lượt không mất. */

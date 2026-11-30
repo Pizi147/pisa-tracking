@@ -182,12 +182,12 @@ export function YThucPhoiHop(props: PhamViPhanTich) {
 
   const cachChon = (
     <>
-      <p className="m-0">{t('Học viên đang học có vi phạm chưa xử lý đã qua hạn, Bắt buộc xử lý (3 vi phạm trở lên trong tuần này + tuần trước) hoặc có đề xuất Chờ Head duyệt.')}</p>
+      <p className="m-0">{t('HV có vi phạm quá hạn, Bắt buộc xử lý (≥ 3 vi phạm trong 2 tuần) hoặc Chờ Head duyệt.')}</p>
       {/* GD-12a (⑨ Y2, R9.2): giải thích từng cột (trước ở `title` tiêu đề cột) + thang là danh sách viết tắt VIẾT HOA (lời 35, 36). */}
       <dl className="m-0 space-y-1">
         {([[t('Vi phạm'), t('Trong khoảng đang lọc')], [t('Chưa xử lý'), t('Mới · Cần xử lý · Quá hạn (Đã ghi nhận không tính)')],
-          [t('Bậc · hiện tại › kế'), t('Bậc cao nhất đã xử lý trên thang (kể cả cấp bậc vi phạm đã xác nhận từ trước khi dùng web) › lần xử lý bắt buộc kế tiếp; WL 3 cần Head duyệt')],
-          [t('Lần xử lý gần nhất'), t('Lần xử lý đã xong gần nhất; lần mới hơn còn chờ duyệt hoặc bị từ chối hiện ở dòng dưới, kèm trạng thái')]] as const).map(([c, g]) => (
+          [t('Bậc · hiện tại › kế'), t('Bậc cao nhất đã xử lý › lần bắt buộc kế tiếp; WL 3 cần Head duyệt')],
+          [t('Lần xử lý gần nhất'), t('Lần đã xong gần nhất; lần chờ duyệt / bị từ chối ở dòng dưới')]] as const).map(([c, g]) => (
           <div key={c}><dt className="inline font-semibold text-slate-200">{c}: </dt><dd className="m-0 inline">{g}</dd></div>
         ))}
       </dl>

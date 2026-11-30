@@ -106,7 +106,7 @@ export const EN_SOT_KE_HOACH_TEST = {
   '· cũ': '· past',
   'Cho': 'Let',
   'thi lại {mon} của MT{n}? {mon} đã có điểm{tuan}.': 'retake {mon} of MT{n}? {mon} already scored{tuan}.',
-  'Chỉ dùng khi thật sự thi lại — điểm cũ giữ trong Lịch sử.': 'Only for a real retake — old scores stay in History.',
+  'Điểm cũ giữ ở Lịch sử.': 'Old scores stay in History.',
 
   /* XepTheoHocVien — xếp lịch MT theo học viên */
   'HV chưa có lộ trình đang chạy.': 'The student has no current pathway.',
