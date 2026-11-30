@@ -3,8 +3,9 @@ import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
-import { ChipHan } from '../../ui/Nhan.tsx';
-import { dotGvCham, quyCheChamSpeaking } from '@shared/domain/index.ts';
+import { LuoiTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
+import { KHOA_CHAM_SPEAKING, dotGvCham, quyCheChamSpeaking } from '@shared/domain/index.ts';
+import { KhoiDauCham } from './PanelNhapDiemTuan.tsx';
 import { suaDuoc } from '../fasttrack/ScoreEntry.tsx';
 import { LuoiFT, type FtSheet } from '../cham/LuoiFT.tsx';
 import { NutGvCham, useGvChamCot } from '../cham/GvCham.tsx';
@@ -58,16 +59,20 @@ export function PanelChamSpeaking({ onDong, onDaLam, lop: lopUrl = null, onLop =
   const dau = {
     /* GD-1b (lời 24): không ghi "Việc chung" — cùng dạng đầu panel việc khác ("Việc · {tab}"). */
     loai: t('Việc · Chấm Speaking'),
-    /* Khuôn A: đầu panel ghi mã tuần như dòng danh sách ("W4 AUG+ · 8 bài" — chủ SP 26/11: nhiều tuần = tuần xa nhất + "+") + hạn sớm nhất. */
-    /* Hết bài của lớp: "đã chấm n bài" (mockup A3), không hạn. */
-    dong2: hien ? [<b key="l" className="font-semibold text-slate-100">{hien.classCode}</b>, ...(tuan ? [<TinLop key="w" phan={[tuan]} />] : []), <TinLop key="n" phan={[hetLop ? t('đã chấm {n} bài', { n: hien.rows.length }) : t('{n} bài', { n: soCho(hien.rows) })]} />] : [],
-    han: hien && !hetLop ? <ChipHan loai="nhap-diem" han={hanSom(hien.rows)} /> : null,
+    /* CV-4 (mockup v30 b2): tiêu đề "Chấm Speaking · {lớp}", dòng phụ chỉ mã tuần (nhiều tuần = tuần xa nhất + "+"); hạn ở khối đầu, số còn ở chân. */
+    /* Hết bài của lớp: "đã chấm n bài" (mockup A3). */
+    dong2: hien ? [...(tuan ? [<TinLop key="w" phan={[tuan]} />] : []), ...(hetLop ? [<TinLop key="n" phan={[t('đã chấm {n} bài', { n: hien.rows.length })]} />] : [])] : [],
   };
   const tiep = onHet();
   const chinh = tiep ? <button type="button" className={hetLop || !hien ? 'btn btn-primary min-h-[44px] sm:min-h-0' : 'btn min-h-[44px] sm:min-h-0'} onClick={tiep.onClick}>{tiep.nhan}</button> : null;
-  const phu = soLuu > 0 ? <span role="status" className={`text-[13px] font-semibold ${LOP_DA_LUU}`}>✓ {t('Đã lưu {n} bài', { n: soLuu })}</span> : undefined;
+  /* CV-4 (mockup b2 chân "✓ Đã lưu · còn 3 HV"): số HV còn bài của lớp + dấu đã lưu khi có lần lưu trong lần mở này. */
+  const conHv = hien ? new Set(hien.rows.filter((r) => r.cho).map((r) => r.studentId)).size : 0;
+  const phu = soLuu > 0 || (hien && !hetLop) ? (
+    <span role="status" className="text-[13px]">{soLuu > 0 && <span className={`font-semibold ${LOP_DA_LUU}`}>✓ {t('Đã lưu {n} bài', { n: soLuu })}</span>}
+      {hien && !hetLop && <span className="tabular-nums text-dim">{soLuu > 0 ? ' · ' : ''}{t('còn {n} HV', { n: conHv })}</span>}</span>
+  ) : undefined;
   return (
-    <KhungPanel hd="nhap-diem" tieuDe={t('Chấm Speaking')} dau={dau} loai={dau.loai} onDong={onDong}
+    <KhungPanel hd="nhap-diem" tieuDe={hien ? t('Chấm Speaking · {lop}', { lop: hien.classCode }) : t('Chấm Speaking')} dau={dau} loai={dau.loai} onDong={onDong}
       /* GD-4b Q10 / Q12: `nguoi` = hàng đợi của GV khác (QL theo dõi, nhập hộ). */
       quyChe={data?.rows.length ? quyCheChamSpeaking(nguoi != null) : null}
       chan={chinh || phu ? { huy: null, phu, chinh: chinh ?? undefined } : undefined}>
@@ -75,7 +80,10 @@ export function PanelChamSpeaking({ onDong, onDaLam, lop: lopUrl = null, onLop =
         : !data || (laKhac && !khac.data && !khac.error) ? <div className="pt-3"><Skeleton rows={6} /></div>
           : khac.error && laKhac ? <ErrorState message={khac.error.message} hint={khac.error.hint} status={khac.error.status} onRetry={khac.reload} />
             : !hien || !dl ? <div className="pt-3"><Empty title={t('Không có bài Speaking chờ chấm')} /></div>
-              : <ThanLop key={hien.khoa} n={hien} onDaLuu={laKhac ? daLuuKhac : daLuu} onHet={onHet} gvChamCot={dl.gvChamCot} />}
+              : <>
+                <div className="pt-4"><KhoiDauCham it={{ key: KHOA_CHAM_SPEAKING, mine: false, owner: null, ownerId: null, due: hetLop ? null : hanSom(hien.rows) }} /></div>
+                <ThanLop key={hien.khoa} n={hien} onDaLuu={laKhac ? daLuuKhac : daLuu} onHet={onHet} gvChamCot={dl.gvChamCot} />
+              </>}
     </KhungPanel>
   );
 }
@@ -110,9 +118,10 @@ function ThanLop({ n, onDaLuu, onHet, gvChamCot }: {
     editableSkills: sua ? ['speaking'] : [], rows: rs,
   });
   return (
-    <div className="pb-1 pt-3">
-      {sua && dot && cho.length > 0 && <div className="max-w-[420px] pb-3"><NutGvCham hang nhan={t('GV chấm')} value={gv} onChange={setGv} /></div>}
-      {cho.length > 0 && <LuoiFT data={sheet(cho)} onReload={onDaLuu} chiCot={['speaking']} gon anKetQua hienTuan={nhieuTuan} gvCham={gv} onHet={onHet} />}
+    <div className="pb-1 pt-4">
+      {sua && dot && cho.length > 0 && <div className="max-w-[420px] pb-4"><NutGvCham hang nhan={t('GV chấm')} value={gv} onChange={setGv} /></div>}
+      {/* CV-4 (mockup b2 `.lc-s`): lưới bài chờ trong khung viền như lưới Nhập điểm — cột HV · S. */}
+      {cho.length > 0 && <LuoiTrongPanel className="luoi-trong-panel luoi-khung"><LuoiFT data={sheet(cho)} onReload={onDaLuu} chiCot={['speaking']} gon anKetQua hienTuan={nhieuTuan} gvCham={gv} onHet={onHet} /></LuoiTrongPanel>}
       {daCo.length > 0 && (
         <details className="group/da mt-1" open={!cho.length || undefined}>
           <summary className="flex min-h-[44px] cursor-pointer list-none sm:min-h-[40px] items-center gap-2 px-3 text-[13px] font-semibold text-slate-400">

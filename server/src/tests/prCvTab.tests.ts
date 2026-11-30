@@ -133,6 +133,10 @@ export async function runPrCvTabTests(t: { check: any; assert: any; P: any; TODA
       s('b', 1, 'W1', ['speaking'], [2, 3], 2, '2026-11-20', 'overdue'), s('c', 2, 'W1', ['reading'], [9], 1, '2026-11-26')]);
     assert(gop.length === 3 && gop[0].key === 'b' && gop[0].gopLop && gop[0].soBai === 4 && gop[0].emIds.length === 3 && gop[0].kns.join() === 'listening,speaking'
       && gop[0].due === '2026-11-20' && gop[1].key === 'x' && gop[2].key === 'c' && !gop[2].gopLop, JSON.stringify(gop));
+    /* CV-4 (XM-9): bỏ panel bảng Admin → dòng gộp mang tên người giữ từng phần + đủ kỹ năng (đầu panel lưới). */
+    const g2 = d.gopDiemAdmin([{ ...s('a', 1, 'W1', ['listening'], [1], 1, '2026-11-25'), owner: 'Vũ Thu Lan', kyNang: ['L'] },
+      { ...s('b', 1, 'W1', ['writing1'], [1], 1, '2026-11-25'), owner: 'Hà Quốc Bảo', kyNang: ['W1'] }]);
+    assert(g2.length === 1 && (g2[0] as any).nguoiGop.join() === 'Vũ Thu Lan,Hà Quốc Bảo' && g2[0].kyNang!.join() === 'L,W1', JSON.stringify(g2));
   });
 
   check('NH2a-2 · /my-work thật: Head "Của GV" = dòng của GV có hạn ≤ hôm nay + 2 (số nút = số dòng quá hạn, cùng demDongViec); Admin có emThieu khớp soBai, GV không có', () => {

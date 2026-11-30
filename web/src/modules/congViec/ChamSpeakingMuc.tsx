@@ -2,10 +2,11 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { useApi } from '../../lib/useApi.ts';
 import { Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { t } from '@shared/i18n/index.ts';
+import { NutLuat } from '../../ui/NutLuat.tsx';
 import { TinLop } from './TinLop.tsx';
 import { type DuLieu, type Lop, duongChamSpeaking, dsTuanCuaLop, gom, hanSom, locQ, soCho, soQua, tuanGon } from './chamSpeakingChung.ts';
 
-type Dai = { nhan: string; chip?: string; phu?: ReactNode; mo: boolean; onMo: () => void; dk?: string };
+type Dai = { nhan: string; chip?: string; phu?: ReactNode; luat?: ReactNode; mo: boolean; onMo: () => void; dk?: string };
 
 /** Số em còn bài của lớp (một em hai lượt = một em). */
 const soEm = (l: Lop) => new Set(l.rows.filter((r) => r.cho).map((r) => r.studentId)).size;
@@ -34,15 +35,20 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
   const { data, error, reload } = useApi<DuLieu>(duongChamSpeaking(nguoi, false), [nguoi], { chiNghe: true });
   const [moKhac, setMoKhac] = useState(false);
   const id = `muc-cham-cheo-${stt}`;
-  const ten = gv ? `${t('Chấm Speaking')} · ${gv}` : t('Chấm Speaking');
+  /* CV-4 (mockup v30 b2, N104): mục "Speaking" của Chấm bài — đếm VIỆC (= dòng lớp, N102), không đếm bài; "Speaking CN khác" gập sẵn + ô chi nhánh. */
+  const ten = gv ? `${t('Speaking')} · ${gv}` : t('Speaking');
+  const [cn, setCn] = useState('');
   const [gapChinh, setGapChinh] = useState(false);
   const khac = useApi<DuLieu>(moKhac ? duongChamSpeaking(nguoi, true) : null, [nguoi, moKhac], { chiNghe: true });
   const [q, setQ] = useState('');
   const loc = useMemo(() => gom(locQ(data?.rows ?? [], q)).filter((l) => soCho(l.rows) > 0), [data, q]);
-  const locKhac = useMemo(() => gom(locQ(khac.data?.rows ?? [], q)).filter((l) => soCho(l.rows) > 0), [khac.data, q]);
+  const locKhacCn = useMemo(() => gom(locQ(khac.data?.rows ?? [], q)).filter((l) => soCho(l.rows) > 0), [khac.data, q]);
+  const dsCn = useMemo(() => [...new Set(locKhacCn.map((l) => l.branchName).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')), [locKhacCn]);
+  const locKhac = cn ? locKhacCn.filter((l) => l.branchName === cn) : locKhacCn;
   const tim = q.trim() !== '';
   const chonId = moSan ? lopChon ?? loc[0]?.classId ?? null : null;
-  const tong = (ds: Lop[]) => ({ bai: ds.reduce((n, l) => n + soCho(l.rows), 0), qua: ds.reduce((n, l) => n + soQua(l.rows), 0) });
+  /* Số trên dải = số dòng (việc) và số dòng quá hạn — cùng đơn vị mục khác (N102). */
+  const tong = (ds: Lop[]) => ({ viec: ds.length, qua: ds.filter((l) => soQua(l.rows) > 0).length });
   const d = tong(loc), dk = tong(locKhac);
   const dong = (l: Lop, cn: boolean) => {
     const bai = soCho(l.rows), qua = soQua(l.rows);
@@ -50,8 +56,9 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
     const ten = [...new Set(l.rows.filter((r) => r.cho).map((r) => r.studentName))].join(', ');
     const dsTuan = dsTuanCuaLop(l.rows);
     const tuan = tuanGon(dsTuan);
-    const phan = (tim ? [t('{n} bài', { n: bai }), tuan] : [tuan, t('{n} bài', { n: bai }), qua ? `${qua} ${t('quá hạn')}` : '']).filter(Boolean);
-    const tin = phan.join(' · ');
+    /* CV-4 (N102, mockup b2): chi tiết chỉ mã tuần (không đếm bài; quá hạn đã ở màu hạn) — số bài, số quá hạn ở `title`. */
+    const phan = [tuan];
+    const tin = [tuan, t('{n} bài', { n: bai }), qua ? `${qua} ${t('quá hạn')}` : ''].filter(Boolean).join(' · ');
     const dangChon = chonId === l.classId;
     const mo = () => onMo(l.classId);
     return (
@@ -81,7 +88,7 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
           placeholder={t('Tìm học viên (tên, email)')} aria-label={t('Tìm học viên (tên, email)')} />
       </div>
       <section data-muc="cham-cheo" className="card cvA-sub overflow-clip p-0" aria-label={ten}>
-        {veDai({ nhan: ten, chip: `${d.bai} ${t('bài')}`, phu: d.qua > 0 ? <span className="font-bold tabular-nums text-late">{d.qua} {t('quá hạn')}</span> : null, mo: !gapChinh, onMo: () => setGapChinh((x) => !x), dk: `${id}` })}
+        {veDai({ nhan: ten, chip: t('{n} việc', { n: d.viec }), phu: d.qua > 0 ? <span className="font-bold tabular-nums text-late">{d.qua} {t('quá hạn')}</span> : null, mo: !gapChinh, onMo: () => setGapChinh((x) => !x), dk: `${id}` })}
         {!gapChinh && (
           error ? <div id={id} className="cvA-sub"><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></div>
             : !data ? <div id={id} className="px-4 py-3"><Skeleton rows={4} /></div>
@@ -95,8 +102,18 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
                 : <div id={id} className="cvA-sub"><ul className="cvA-sub">{loc.map((l) => dong(l, false))}</ul></div>
         )}
       </section>
-      <section data-muc="cham-cheo-khac" className="card cvA-sub overflow-clip p-0" aria-label={t('Chi nhánh khác')}>
-        {veDai({ nhan: t('Chi nhánh khác'), chip: khac.data ? `${dk.bai} ${t('bài')}` : undefined, phu: khac.data && dk.qua > 0 ? <span className="font-bold tabular-nums text-late">{dk.qua} {t('quá hạn')}</span> : null,
+      <section data-muc="cham-cheo-khac" className="card cvA-sub overflow-clip p-0" aria-label={t('Speaking CN khác')}>
+        {veDai({ nhan: t('Speaking CN khác'), chip: khac.data ? t('{n} việc', { n: dk.viec }) : undefined,
+          phu: <>
+            {dsCn.length > 1 && (
+              <select className="field h-8 min-h-0 w-auto py-0 pl-2 pr-7 text-[13px] max-sm:min-h-[44px]" aria-label={t('Chi nhánh')} value={cn} onChange={(e) => setCn(e.target.value)}>
+                <option value="">{t('Mọi chi nhánh')}</option>
+                {dsCn.map((x) => <option key={x} value={x}>{x}</option>)}
+              </select>
+            )}
+            {khac.data && dk.qua > 0 && <span className="font-bold tabular-nums text-late">{dk.qua} {t('quá hạn')}</span>}
+          </>,
+          luat: <NutLuat label={t('Speaking CN khác')}>{t('Bài Speaking chờ chấm của chi nhánh khác — GV Speaking chấm được. Bài quá hạn hơn 30 ngày không vào. Không tính vào số việc.')}</NutLuat>,
           mo: moKhac, onMo: () => setMoKhac((x) => !x), dk: `${id}-khac` })}
         {moKhac && (
           <div id={`${id}-khac`} className="cvA-sub">

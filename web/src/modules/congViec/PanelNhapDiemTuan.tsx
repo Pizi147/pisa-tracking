@@ -6,12 +6,13 @@ import { DauViecCongViec, KhungPanel } from '../../ui/KhungPanel.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { MuiChev } from '../../ui/HangNhom.tsx';
 import { ChuLuu, dauViec } from '../../ui/KhuonViec.tsx';
+import { useSession } from '../../lib/session.tsx';
 import { gioVnNay } from './gioVn.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { duongCham, type Cham } from '../cham/LuoiChamLop.tsx';
 import { LuoiNhung } from '../test/lichTest/LuoiNhung.tsx';
 import { khopKn } from '../cham/LuoiFT.tsx';
-import { demBaiViec, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, tuanLich, quyCheNhapDiem } from '@shared/domain/index.ts';
+import { demBaiViec, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, tuanLich, quyCheNhapDiem } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -21,6 +22,26 @@ export const chanViecTiep = (onTiep: (() => void) | null | undefined, xong: bool
   /* Nút hành động kế (không phải nút lựa chọn — NEN B3): nổi bật khi đã đủ phần người xem. */
   chinh: <button type="button" className={xong ? 'btn btn-primary min-h-[44px] sm:min-h-0' : 'btn min-h-[44px] sm:min-h-0'} onClick={onTiep}>{t('Việc tiếp ›')}</button>,
 } : undefined);
+/**
+ * CV-4 (mockup v30 d1 · d2 · b2): KHỐI ĐẦU panel chấm — cùng khung `.kgv` của CV-2 (N113): Phụ trách · Hạn. Việc chấm có luồng riêng (lưới tự lưu) nên
+ * không nút trạng thái (N105); hạn theo luật chấm (không bấm gia hạn ở đây). Theo dõi: việc chấm chưa có bản ghi giao việc — [XM] khop-khac.
+ */
+export function KhoiDauCham({ it }: { it: Pick<WorkItem, 'key' | 'mine' | 'owner' | 'ownerId' | 'due' | 'nguoiGop'> }) {
+  const { session } = useSession();
+  const pt = it.key === KHOA_CHAM_SPEAKING ? t('GV Speaking') : it.nguoiGop?.length ? it.nguoiGop.join(', ')
+    : it.mine ? session?.user?.fullName ?? '' : it.owner ?? (it.ownerId === null ? t('Chưa có người') : '');
+  return (
+    <div role="group" aria-label={t('Phụ trách, hạn')} className="kgv">
+      <span className="kgv-o kgv-pt"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt"><b>{pt || '—'}</b></span></span>
+      <span className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span>
+        <span className="kgv-gt">{it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC.score ?? 'nhap-diem'} han={it.due} /> : '—'}</span></span>
+    </div>
+  );
+}
+/** CV-4 (mockup d1 chân "✓ Đã lưu 15:40 · còn 5 / 11 bài"): chân trái — giờ lưu ô gần nhất (nếu có) + số bài còn của việc. */
+export const chanTraiCham = (luc: string | null, dem: { con: number; tong: number } | null) => (luc || dem ? (
+  <span className="text-[13px]">{luc && <ChuLuu tt="da" luc={luc} />}{dem && <span className="tabular-nums text-dim">{luc ? ' · ' : ''}{t('còn {con} / {tong} bài', dem)}</span>}</span>
+) : null);
 export const hetViec = (onTiep: (() => void) | null | undefined) => () => (onTiep ? { nhan: t('Việc tiếp ›'), onClick: onTiep } : null);
 
 /**
@@ -55,18 +76,21 @@ export function PanelNhapDiemTuan({ it, tuMo, onDong, onDaLam, onTiep }: { it: W
   }, [dsLop, it.tuanThi]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* A3-05: người xem không nhập được (CX) — tiêu đề "Điểm …", không mời "Nhập điểm"; lưới vẫn theo quyền máy chủ từng ô (chỉ xem). */
   const chiXem = !!useContext(DauViecCongViec)?.chiXem;
-  const [tieuDe] = useState(() => (chiXem ? (motLop && it.tieuDe ? t('Điểm {skills}', { skills: dich(it.tieuDe.replace(/^Nhập điểm /, '')) }) : t('Điểm · {tuan}', { tuan: it.tuanThi ? tuanLich(it.tuanThi) : '' }))
-    : motLop && it.tieuDe ? dich(it.tieuDe) : t('Nhập điểm · {tuan}', { tuan: it.tuanThi ? tuanLich(it.tuanThi) : '' })));
+  /* CV-4 (mockup d1): tiêu đề "Nhập điểm · {lớp}", dòng phụ "tuần · lượt · L R" (kỹ năng viết tắt — chủ SP 01/12). Nhiều lớp: "Nhập điểm · {tuần}". */
+  const [tieuDe] = useState(() => (motLop
+    ? (chiXem ? t('Điểm · {lop}', { lop: it.classCode ?? '' }) : t('Nhập điểm · {lop}', { lop: it.classCode ?? '' }))
+    : (chiXem ? t('Điểm · {tuan}', { tuan: it.tuanThi ? tuanLich(it.tuanThi) : '' }) : t('Nhập điểm · {tuan}', { tuan: it.tuanThi ? tuanLich(it.tuanThi) : '' }))));
   const [mo, setMo] = useState<ReadonlySet<string>>(() => new Set([lop[0].key]));
   /* NHẸ HƠN (v23 C1 chân "✓ Đã lưu 15:40 · 9 / 16 bài"): giờ lưu ô gần nhất (ô đang lưu / lỗi báo ngay tại ô — không lặp ở chân). */
   const [luc, setLuc] = useState<string | null>(null);
   const daLuu = () => { setLuc(gioVnNay()); onDaLam(); };
   const periodId = lop[0].periodId ?? null;
+  /* Hạn + Phụ trách ở khối đầu (`KhoiDauCham`); dòng phụ vẫn là link Lịch Test (giữ thao tác mở lưới tuần). Lớp thường: nhãn lượt đã gồm tuần ("Final Test W3 SEP"). */
+  const luotTuan = it.khung === 'thuong' ? dich(it.contextLabel ?? '') : [it.tuanThi ? tuanLich(it.tuanThi) : null, demBai?.mt].filter(Boolean).join(' · ');
   const dau = dauViec({
-    han: it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC.score ?? 'nhap-diem'} han={it.due} /> : null,
     ngCanh: (
       <Link className="link" to={duongLichTest({ periodId })}>
-        {motLop ? [lop[0].classCode, demBai?.mt, it.tuanThi ? tuanLich(it.tuanThi) : null].filter(Boolean).join(' · ') : t('{n} lớp', { n: new Set(lop.map((x) => x.classId)).size })} · {motLop && demBai ? t('còn {con} / {tong} bài', demBai) : t('{soBai} bài', { soBai: lop.reduce((n, x) => n + (x.soBai ?? 0), 0) })}
+        {motLop ? [luotTuan, it.kyNang?.join(' ')].filter(Boolean).join(' · ') : `${t('{n} lớp', { n: new Set(lop.map((x) => x.classId)).size })} · ${t('{soBai} bài', { soBai: lop.reduce((n, x) => n + (x.soBai ?? 0), 0) })}`}
       </Link>
     ),
   });
@@ -79,16 +103,17 @@ export function PanelNhapDiemTuan({ it, tuMo, onDong, onDaLam, onTiep }: { it: W
                     datConTro={(!tuMo && !!x.kn && x.key === lop[0].key) || x.key === conTro} onHet={hetLop(x)} />
     </LuoiTrongPanel>
   );
-  const trai = luc ? <span className="text-[13px]"><ChuLuu tt="da" luc={luc} />{motLop && demBai ? <span className="tabular-nums text-dim"> · {t('còn {con} / {tong} bài', demBai)}</span> : null}</span> : null;
+  const trai = chanTraiCham(luc, motLop ? demBai : null);
   const chanTiep = chanViecTiep(onTiep, false);
   const chan = chanTiep || trai ? { ...(chanTiep ?? { huy: null }), trai } : undefined;
   return (
     /* PANEL-GON (v24): khung chung 720 (`rong="bang"` cùng cỡ panel việc). */
     <KhungPanel hd="nhap-diem" rong="bang" tieuDe={tieuDe} dau={dau} onDong={onDong} chan={chan} quyChe={quyCheNhapDiem({ thuong: it.khung === 'thuong', mt0: it.kind === 'mt0', tuanThi: it.tuanThi ?? null, homNay, han: it.due })}>
+      <div className="pt-4"><KhoiDauCham it={it} /></div>
       {chiXem && <p className="m-0 pt-2 text-[13px] text-dim">{t('Chỉ xem · GV / Head nhập')}</p>}
       {motLop ? (
         /* PANEL-GON (v24 P1 · P2): một lớp → lưới ngay dưới đầu panel trong một khung viền (lớp · tuần · số bài đã ở đầu panel, không khối lớp lặp lại). */
-        luoiLop(lop[0], 'luoi-trong-panel luoi-khung mt-3')
+        luoiLop(lop[0], 'luoi-trong-panel luoi-khung mt-4')
       ) : (
       /* NHẸ HƠN (v23 C1 `.kl` → `.pc-kl` ở index.css): MỖI LỚP MỘT KHỐI — đầu khối nổi (nền surface-2, vạch nhấn trái, mã lớp 16 / 700) · đợt + tuần · kỹ năng của bạn · số bài.
          Bấm đầu khối gập / mở (giữ: lưới chỉ tải khi mở — không thêm request). Không cắt chữ, xuống dòng khi chật. */

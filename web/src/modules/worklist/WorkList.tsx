@@ -32,6 +32,8 @@ export type WorkItem = {
   emThieu?: { id: number; ten: string; kns: string[] }[];
   /** PTA rà #2001: dòng Điểm Admin gộp một lớp · đợt (web, `gopDiemAdmin`). */
   gopLop?: boolean;
+  /** CV-4: dòng gộp Admin — tên người giữ từng phần (`gopDiemAdmin`). */
+  nguoiGop?: string[];
   /** OV-13b: Kết quả PA ghi nhanh được (máy chủ `ghiNhanhDuoc`) — CV-LOI: form gọn trong khung phải. */
   ghiNhanh?: boolean;
   /** NHAP-KQ-PA: Kết quả PA có nháp lưu trên máy chủ (chưa chốt) — chip "Có nháp". */

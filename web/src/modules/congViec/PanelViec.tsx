@@ -45,7 +45,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { ghiViecMo } from '../../lib/hdNgCanh.ts';
 import { useGiaoViec } from './KhoiGiaoViec.tsx';
 import { BocThan, type KhungCuaViec } from './KhungViecChung.tsx';
-import { PanelNhapDiemTuan, chanViecTiep, hetViec } from './PanelNhapDiemTuan.tsx';
+import { KhoiDauCham, PanelNhapDiemTuan, chanViecTiep, hetViec } from './PanelNhapDiemTuan.tsx';
 import { dauTuViec } from './dauPanelViec.tsx';
 const PanelChotNgayThi = lazyHop(() => import('./PanelSauThi.tsx').then((x) => x.PanelChotNgayThi));
 const PanelSauThi = lazyHop(() => import('./PanelSauThi.tsx').then((x) => x.PanelSauThi));
@@ -285,18 +285,21 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
   /* Plan mục 4: kỹ năng VÀ tiêu đề giữ như lúc mở — tải lại sau khi lưu (việc còn môn khác) không đổi chữ đầu panel dưới tay người dùng. */
   const [kn] = useState(it.kn ?? null);
   const [kns] = useState(() => it.kns ?? (it.kn ? [it.kn] : null));
-  const [tieuDe] = useState(it.tieuDe);
+  /* CV-4 (mockup d1): "Nhập điểm · {lớp}"; panel số liệu (không lớp) giữ tên việc. */
+  const [tieuDe] = useState(it.classCode ? t('Nhập điểm · {lop}', { lop: it.classCode }) : dich(it.tieuDe));
   /* OV-15b (mục 1, mockup 2 khung 1a / 2): lưới chung, chỉ cột của việc + Kết quả, con trỏ ở ô trống đầu. Việc một em: chỉ hàng em đó;
      "Cả lớp" mở mọi em + mọi cột. */
   const em = chiEmViec ? emCuaViec(it) : it.studentId !== null ? [it.studentId] : null;
   const chiAttempt = useMemo(() => (data && em
     ? new Set((data.ft?.rows ?? data.thuong?.rows ?? []).filter((r) => em.includes(r.studentId)).map((r) => r.attemptId)) : null), [data, em?.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* OV-12e: đầu panel v3 — tên việc + chip hạn / link lớp · lượt (xem Điểm theo lớp, tách khỏi ô nhập). */
+  /* CV-4 (mockup d1): mở từ Công việc → Hạn + Phụ trách ở khối đầu (`KhoiDauCham`), dòng phụ "lượt · L R" (nút mở Nhập điểm cả lớp — giữ). Panel số liệu giữ hạn ở đầu. */
+  const tuCv = it.key !== undefined && 'mine' in it;
   const dau = dauViec({
-    han: it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC.score ?? 'nhap-diem'} han={it.due} /> : null,
-    lop: it.classCode, ngCanh: (
+    han: !tuCv && it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC.score ?? 'nhap-diem'} han={it.due} /> : null,
+    lop: tuCv ? null : it.classCode, ngCanh: (
       <button type="button" className="link text-left" onClick={() => setCaLop(true)}>
-        {dich((laViecChamCheo({ key: it.key ?? '' }) ? it.phu : it.contextLabel) ?? '')}
+        {[dich((laViecChamCheo({ key: it.key ?? '' }) ? it.phu : it.contextLabel) ?? ''), tuCv ? (it as WorkItem).kyNang?.join(' ') : null].filter(Boolean).join(' · ')}
       </button>
     ),
   });
@@ -310,6 +313,7 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
         tuanThi: data.luot.tuanStart, homNay, han: it.due ?? data.luot.quaHan ?? null, nguongDat: data.thuong?.passThreshold ?? null, mtCu: data.luot.lichSu,
       }) : null}
       chan={chanViecTiep(onTiep, !!data && !!homNay && conBaiLuoi(data, chiAttempt, kns, homNay) === 0)}>
+      {tuCv && <div className="pt-4"><KhoiDauCham it={it as WorkItem} /></div>}
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
         : !data ? <div className="pt-3"><Skeleton rows={6} /></div>
           : (

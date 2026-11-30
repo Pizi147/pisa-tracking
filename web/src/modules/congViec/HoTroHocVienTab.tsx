@@ -32,7 +32,6 @@ import { khungDaNho, nhoKhung, phamViCoHaiKhung, type KhungLoc } from '../../ui/
 import { DauViecCongViec, KhungTaiCho, NUT_DONG, NhanTruongDam, QuayLaiPanel, boChuRoi } from '../../ui/KhungPanel.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { PanelViec } from './PanelViecLuoi.tsx';
-import { PanelLopAdmin } from './PanelLopAdmin.tsx';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { BaoDaGiao, lamMoiGiaoViec } from './KhoiGiaoViec.tsx';
 import type { DongTd } from './TabTheoDoi.tsx';
@@ -461,7 +460,6 @@ export function HoTroHocVienTab() {
     return x && x.key !== viec ? () => boChuRoi(() => { if (!phang(dsGoc).some((y) => y.key === x.key)) ngoai.current.set(x.key, x); setTruoc(chon); mo(x); }) : null;
   };
   /* NHẸ HƠN PR-2a ([XM-C] đề xuất): Admin bấm dòng Nhập điểm → panel lớp (em · thiếu · người phụ trách); "Nhập điểm ›" mở lưới cũ — nhớ theo việc đang mở. */
-  const [luoiCua, setLuoiCua] = useState<string | null>(null);
   useEffect(() => { setHet(null); }, [viec]);
   /* G1-13 / G4-18: giữ bản dòng lúc lưu LẦN ĐẦU — lưu tiếp (Lưu L rồi Vắng R) không đổi dòng vừa xong thành phần còn lại ("✓ Reading · 1 bài"). */
   /* T8: đã hoàn tác → dòng hiện lại ngay từ bản đang có (danh sách chưa tải lại khi panel còn mở). */
@@ -809,9 +807,8 @@ export function HoTroHocVienTab() {
               <KhungTaiCho.Provider value><NhanTruongDam.Provider value><MoViecBuoc.Provider value={moBuoc}>
                 <QuayLaiPanel.Provider value={truoc && truoc.key !== chon.key ? { nhan: tenBoEm(truoc), onClick: () => boChuRoi(() => { const tr = truoc; setTruoc(null); mo(tr); }) } : null}>
                 {/* N64: làm thay được → form ngay, dải vàng "Bạn đang làm thay …"; tóm tắt chỉ đọc khi không có quyền. */}
-                {chiChamDiem && chon.group === 'score' && !!chon.emThieu?.length && luoiCua !== chon.key ? (
-                  <PanelLopAdmin key={chon.key} it={chon} dong={dsGoc} onDong={dong} onLuoi={() => setLuoiCua(chon.key)} />
-                ) : khoaPanel ? (
+                {/* CV-4 (XM-9): Admin mở thẳng lưới điểm như GV — HV thiếu lên trước, "Đã có điểm · n HV" gập (bỏ panel bảng `PanelLopAdmin`). */}
+                {khoaPanel ? (
                   <TomTatTheoDoi key={chon.key} it={chon} loai={dauPanel!.loai} onDong={dong}
                     onTiep={keTiep ? () => mo(keTiep) : null} tenTiep={viecVuaLuu.ten} />
                 ) : <>
