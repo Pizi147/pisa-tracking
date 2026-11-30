@@ -400,3 +400,5 @@ Chủ SP: sáu mục rời (Mô tả Case · Xác nhận Case · Thêm PA · Xá
 | 7 | Tên việc ở tuyến phải có vai | Bước Tuyến và dòng trong mục gộp ghi vai ở đầu: "GV cũ bàn giao", "BPXL nhận thông tin", "TVV trao đổi với PH", "GVCN xử lý", "BPXL xếp lịch họp", "GĐCN ghi kết quả họp"… |
 
 **[Chạm luật → PTA Plan]** thứ tự dòng đổi so với N105 (Khẩn → lớp → quá hạn); gộp dòng Case theo lớp + người; Thi thật một panel (trước: hai việc H5, H6).
+
+**Chủ SP 01/12 (sửa ý 7 đợt 4):** vai ở đầu tên việc CHỈ áp cho các bước trong khối Tuyến (nhiều dòng, nhiều việc con). Dòng danh sách bên trái giữ tên việc ngắn: Xử lý · Đã thực hiện · Bị trả lại · Bàn giao · Nhận thông tin · Xếp lịch họp · Kết quả họp…

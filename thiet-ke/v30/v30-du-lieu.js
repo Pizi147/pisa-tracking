@@ -37,12 +37,12 @@ const NHOM = [
   { id: 'hoso',  ten: 'Hồ sơ & lộ trình',    muc: ['Chuyển lớp', 'Chốt lộ trình', 'Xét kỳ vọng sau lên FT', 'Thi thật', 'Lịch MT', 'Bổ sung hồ sơ', 'Phân công'] },
   { id: 'vanhanh', ten: 'Vận hành',           muc: ['Báo cáo PH', 'Cơ sở vật chất', 'Sự kiện', 'Khác'] },
 ];
-/* mục cũ → [mục mới, tên việc có vai ở đầu] */
+/* mục cũ → [mục mới, tên việc NGẮN trên dòng]. Vai chỉ ghi ở bước trong Tuyến (VAI_BUOC) — chủ SP 01/12: dòng bên trái phải gọn */
 const GOP_MUC = {
-  'Xử lý vi phạm': ['Vi phạm', 'GVCN xử lý'], 'Đã thực hiện': ['Vi phạm', 'GVCN thực hiện'], 'Vi phạm bị trả lại': ['Vi phạm', 'GV sửa vi phạm bị trả lại'], 'Cấp bậc HV cũ': ['Vi phạm', 'Head cấp bậc HV cũ'],
-  'Xếp lịch họp': ['Phối hợp SOS', 'BPXL xếp lịch họp'], 'Kết quả meeting': ['Phối hợp SOS', 'GĐCN ghi kết quả họp'], 'Tình hình học tập': ['Trao đổi với PH', 'GV trả lời tình hình học'],
-  'Bàn giao': ['Chuyển lớp', 'GV cũ bàn giao'], 'Nhận thông tin': ['Chuyển lớp', 'BPXL nhận thông tin'], 'Trao đổi với PH · Chuyển lớp': ['Chuyển lớp', 'TVV trao đổi với PH'],
-  'Kết quả thi thật': ['Thi thật', 'TVV ghi kết quả'], 'Chọn bước tiếp': ['Thi thật', 'TVV chọn bước tiếp'],
+  'Xử lý vi phạm': ['Vi phạm', 'Xử lý'], 'Đã thực hiện': ['Vi phạm', 'Đã thực hiện'], 'Vi phạm bị trả lại': ['Vi phạm', 'Bị trả lại'], 'Cấp bậc HV cũ': ['Vi phạm', 'Cấp bậc HV cũ'],
+  'Xếp lịch họp': ['Phối hợp SOS', 'Xếp lịch họp'], 'Kết quả meeting': ['Phối hợp SOS', 'Kết quả họp'], 'Tình hình học tập': ['Trao đổi với PH', 'Tình hình học'],
+  'Bàn giao': ['Chuyển lớp', 'Bàn giao'], 'Nhận thông tin': ['Chuyển lớp', 'Nhận thông tin'], 'Trao đổi với PH · Chuyển lớp': ['Chuyển lớp', 'Trao đổi với PH'],
+  'Kết quả thi thật': ['Thi thật', ''], 'Chọn bước tiếp': ['Thi thật', ''],
 };
 /* tên bước trong Tuyến: luôn có VAI ở đầu */
 const VAI_BUOC = { 'Bàn giao': 'GV cũ bàn giao', 'Nhận thông tin': 'BPXL nhận thông tin', 'Trao đổi với PH': 'TVV trao đổi với PH', 'Trao đổi với PH · Chuyển lớp': 'TVV trao đổi với PH', 'Trao đổi ngắn với HV': 'GVCN trao đổi với HV', 'Xếp lịch họp': 'BPXL xếp lịch họp', 'Kết quả meeting': 'GĐCN ghi kết quả họp', 'Xử lý vi phạm': 'GVCN xử lý', 'Đã thực hiện': 'GVCN thực hiện', 'Vi phạm bị trả lại': 'GV sửa vi phạm', 'Ghi vi phạm': 'GV ghi vi phạm', 'Lưu phân công': 'Head lưu phân công', 'Chuyển lớp': 'Head chuyển lớp', 'Lên SOS 3': 'Máy báo SOS 3' };
