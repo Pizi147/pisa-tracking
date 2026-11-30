@@ -13,6 +13,7 @@ import {
 } from '../permissions.ts';
 import { chanBpxlCoDiem, choHuyKhoiPhucLichTest, choKhoiPhucLuot, choSuaLichTest, laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
+import { baoTheoDoi } from '../worklist/giaoViec.ts';
 import {
   ScoreError, assessedSkillOf, bandFromCriteria, bandFromRaw, entrySkillsOf, evaluateAttempt,
   boTaskTrong, oNhapHoc, expectationFor, failingEntrySkills, isCriteriaSkill, isRawSkill, type AttemptResult,
@@ -1834,6 +1835,12 @@ export function huyLuot(p: Principal, attemptId: number, input: { lyDo?: string 
     if (phoiHopIds.length) conn.prepare(
       `UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_luot_huy', removed_by = NULL,
               removed_at = ?, updated_at = ? WHERE attempt_id = ? AND status = 'pending'`).run(nowIso(), nowIso(), attemptId);
+    /* PTA 02/12 (sau #2432): việc con TAY của việc chính "SOS · {HV}" (cha_loai 'sos') là việc người giao, có thể vẫn cần làm — KHÔNG tự dừng (N86 giữ con);
+       chỉ tin "Cập nhật" cho người nhận + người theo dõi việc con (cơ chế sẵn có), họ tự Hoàn thành / Dừng. MỘT câu đọc việc con mở; mỗi việc một câu người nhận. */
+    const viecCon = conn.prepare(`SELECT t.id, t.title, s.full_name AS ten FROM tasks t JOIN students s ON s.id = ?2
+        WHERE t.cha_loai = 'sos' AND t.cha_id = ?1 AND t.progress NOT IN ('done', 'stopped')`).all(attemptId, a.student_id) as { id: number; title: string; ten: string }[];
+    for (const v of viecCon) baoTheoDoi('van_hanh', v.id, p.userId, { suKien: 'huy_cha', tieuDe: v.title, khoa: attemptId, studentId: a.student_id,
+      chiTiet: `SOS · ${v.ten}: MT${a.attempt_no} đã huỷ. Việc con vẫn giữ — Hoàn thành hoặc Dừng nếu không cần nữa.` });
     /* PHOI-HOP-V2 (rà PTA 9): việc TVV sau Meeting CX đã xác nhận của lượt này — lượt huỷ thì việc còn mở đóng, lý do hệ thống. */
     conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = 'system_luot_huy', bo_luc = ?
                    WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)`).run(nowIso(), attemptId);
