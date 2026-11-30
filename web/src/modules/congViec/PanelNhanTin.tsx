@@ -76,7 +76,9 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   if (!g || !nt) return <KhungPanel tieuDe={tieuDe} dau={dau} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
 
   const viecTiep = onTiep ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined;
-  const chan = nt.trangThai === 'mo' && nt.coTheXacNhan
+  /* CV-2 (N105, N113): Nhận thông tin có nút trạng thái ở khối đầu (Đang làm ⇄ Hoàn thành = xác nhận / mở lại) — chân chỉ còn Đóng · Việc tiếp. */
+  const chan = g.hoanThanh ? { huy: { nhan: t('Đóng'), onClick: onDong }, chinh: viecTiep }
+    : nt.trangThai === 'mo' && nt.coTheXacNhan
     ? { huy: { nhan: t('Đóng'), onClick: onDong },
         trai: loi ? <span className="text-bad" role="alert">⚠ {loi} · {t('bấm lại')}</span> : undefined,
         chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" disabled={dang} onClick={() => void xacNhan()}>{dang ? t('Đang lưu…') : t('Xác nhận đã nhận')}</button> }
@@ -93,12 +95,12 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
             <b className="font-semibold">{t('Việc đã đóng')}</b><span className="text-dim">&nbsp;· {nt.loai === 'doi_gv' ? t('lịch đổi GV đã huỷ') : t('không còn HV chuyển vào lớp')}</span>
           </div>
         )}
-        <KhoiGiaoViec g={g} mo={nt.trangThai === 'mo'} dat={datKhoi} reload={reload} onDaDoi={onDaLam} />
+        <KhoiGiaoViec g={g} mo={nt.trangThai === 'mo'} dat={datKhoi} reload={reload} onDaDoi={() => { reload(); onDaLam(); }} />
         {nt.loai === 'doi_gv'
           ? <><KhoiTuyen tuyen={g.tuyen} /><BangDoi doi={nt.doi} hn={hn} /></>
           : <BangEm em={nt.em} chuoi={g.chuoiTuyen ?? []} hn={hn} />}
         {nt.trangThai === 'mo' && <MucViecCon g={g} onDoi={reload} />}
-        <LichSuGap so={lichSu.length}>
+        <LichSuGap so={lichSu.length} tieuDe={t('Nhật ký')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>
       </div>

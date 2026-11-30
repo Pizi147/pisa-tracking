@@ -65,10 +65,12 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   const lichSu = [...phan.flatMap((g) => dongLichSuGiao(g, hn, g.meeting?.ten)), ...dongLichSuGiao(bp.g, hn, t('Trao đổi với PH'))].sort((a, b) => b.luc.localeCompare(a.luc));
   const tuyen = data?.tuyen ?? null;
   const minh = toiPhan ? phan.find((g) => g.id === toiPhan.id) ?? toiPhan : null;
+  /* CV-2 (N100, N105, N113): Kết quả meeting = khối "Kết quả / ghi chú" + nút trạng thái ở khối đầu (không form + nút Hoàn thành riêng). Xếp lịch họp giữ ô ngày giờ. */
+  const htMoi = !!minh?.hoanThanh && minh.meeting?.phan === 'ket_qua';
   if (tuyen && minh) return (
-    <KhungPanel hd="phoi-hop-sos" tieuDe={tieuDe} dau={dau} onDong={onDong} chan={chan}>
+    <KhungPanel hd="phoi-hop-sos" tieuDe={tieuDe} dau={dau} onDong={onDong} chan={htMoi ? { huy: { nhan: t('Đóng'), onClick: onDong }, chinh: viecTiep } : chan}>
       <div className="flex flex-col gap-4 pt-4">
-        <KhoiGiaoViec g={minh} dat={datPhan} reload={reload} onDaDoi={onDaLam} />
+        <KhoiGiaoViec tenHv={it.studentName} g={minh} dat={datPhan} reload={reload} onDaDoi={onDaLam} />
         {/* Bước GVCN xác nhận (cha của hai phần) mở sẵn: nội dung gửi — họp vì sao. */}
         <KhoiTuyen tuyen={tuyen} moSan={(b) => b.coNoiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Trao đổi với PH')} />
         {/* TUYEN-2: Phụ huynh nằm trong nội dung bước GVCN xác nhận (máy chủ, chỉ người xem được em); người không đọc được bước đó (BPXL) giữ dòng liên hệ riêng. */}
@@ -76,9 +78,9 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
           [t('Phụ huynh'), <span className="flex flex-wrap items-center gap-x-1.5">{bc.phuHuynh.ten}{bc.phuHuynh.ten && bc.phuHuynh.quanHe ? ` (${bc.phuHuynh.quanHe})` : ''}
             {bc.phuHuynh.sdt && <>{bc.phuHuynh.ten ? ' · ' : ''}<a className="link tabular-nums max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center" href={`tel:${bc.phuHuynh.sdt.replace(/\D/g, '')}`}>{sdtDoc(bc.phuHuynh.sdt)}</a></>}</span>],
         ]} />}
-        <PhanMeeting g={minh} dat={datPhan} reload={reload} trongPanel baoChan={setNutPhan} />
+        {!htMoi && <PhanMeeting g={minh} dat={datPhan} reload={reload} trongPanel baoChan={setNutPhan} />}
         <MucViecCon g={minh} onDoi={reload} />
-        <LichSuGap so={lichSu.length}>
+        <LichSuGap so={lichSu.length} tieuDe={t('Nhật ký')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>
       </div>
@@ -98,7 +100,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
         ]} />}
         {phan.map((g) => <PhanMeeting key={g.id} g={g} dat={datPhan} reload={reload} />)}
         {bp.g && <DongBaoPh g={bp.g} />}
-        <LichSuGap so={lichSu.length}>
+        <LichSuGap so={lichSu.length} tieuDe={t('Nhật ký')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>
       </div>

@@ -19,6 +19,8 @@ import { DoiNguoiPhuTrach } from '../cases/DoiNguoiPhuTrach.tsx';
 import { DaThucHienPanel } from '../yThuc/DaThucHienPanel.tsx';
 import { PanelHoiTinhHinh } from '../yThuc/TinhHinh.tsx';
 import { NganViecVanHanh } from '../worklist/MgmtTasksPage.tsx';
+import { KhoiGiaoViec, OChu, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
+import type { ChaSos } from '../yThuc/kieu.ts';
 import { LuoiChamLop, duongCham, duongDiemTheoLuot, type BangTheoLuot, type Cham } from '../cham/LuoiChamLop.tsx';
 import { LuoiNhung } from '../test/lichTest/LuoiNhung.tsx';
 import { khopKn } from '../cham/LuoiFT.tsx';
@@ -38,7 +40,7 @@ import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
 import { BangPhoiHop } from '../yThuc/BangPhoiHop.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { ghiViecMo } from '../../lib/hdNgCanh.ts';
-import { KhoiGiaoViec, useGiaoViec } from './KhoiGiaoViec.tsx';
+import { useGiaoViec } from './KhoiGiaoViec.tsx';
 import { BocThan, type KhungCuaViec } from './KhungViecChung.tsx';
 import { PanelNhapDiemTuan, chanViecTiep, hetViec } from './PanelNhapDiemTuan.tsx';
 import { dauTuViec } from './dauPanelViec.tsx';
@@ -212,7 +214,7 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       return <PanelPhoiHop key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     case 'phoi_hop_sos':
       /* N91: dòng việc chính "SOS · {HV}" (GVCN hết việc con) → panel Tuyến của lượt (việc chính + mọi việc con). */
-      if (it.key.startsWith('sos_cha:')) return <PanelViecChinhSos key={it.key} it={it} onDong={onDong} />;
+      if (it.key.startsWith('sos_cha:')) return <PanelViecChinhSos key={it.key} it={it} onDong={onDong} onTiep={onTiep} />;
       return <PanelPhoiHop key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     /* GV-2 (B2, mockup v22 G8): Xếp lịch họp (BPXL) · Kết quả meeting (CX) — panel Meeting ba phần. */
     case 'meeting_xep_lich': case 'meeting_ket_qua':
@@ -318,18 +320,45 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
   );
 }
 
-/** N91: panel việc chính "SOS · {HV}" — `GET /tuyen/phoi_hop/{lượt}` (kèm việc chính), khối Tuyến dùng chung; chân Đóng. */
-function PanelViecChinhSos({ it, onDong }: { it: WorkItem; onDong: () => void }) {
+/**
+ * N91 + CV-2 (N113, mockup v30 d9): panel việc chính "SOS · {HV}" — CÙNG khối đầu panel mọi việc (Đang làm ⇄ Hoàn thành · Phụ trách · Hạn), ô Mô tả việc chính
+ * bấm-là-sửa, rồi khối Tuyến (mọi việc con). Đường lưu riêng của việc chính (`/phoi-hop-sos/luot/:id/viec-chinh/*`) qua `thaoTac`; `GET /tuyen/phoi_hop/{lượt}` mang việc chính.
+ */
+function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () => void; onTiep?: (() => void) | null }) {
   const { data, error, reload } = useApi<Tuyen>(`/tuyen/phoi_hop/${soCuaKhoa(it.key)}`, [it.key]);
-  const chan = { huy: null, chinh: <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={onDong}>{t('Đóng')}</button> };
+  const [ban, setBan] = useState<ChaSos | null>(null);
+  useEffect(() => setBan(null), [data]);
+  const cha = ban ?? data?.cha ?? null;
+  const chan = { huy: { nhan: t('Đóng'), onClick: onDong }, chinh: onTiep ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined };
+  const duong = (x: string) => `/phoi-hop-sos/luot/${cha?.attemptId}/viec-chinh/${x}`;
+  const sau = (c: ChaSos) => { setBan(c); invalidate('/my-work'); return khoiCuaCha(c); };
+  const thaoTac: ThaoTacKhoi = {
+    suaHan: async (_g, han) => sau(await api.post<ChaSos>(duong('han'), { han, hanCu: cha?.hanChon ?? null })),
+    hoanThanh: async (_g, xong) => sau(await api.post<ChaSos>(duong('hoan-thanh'), xong ? {} : { hoanTac: true })),
+    doiNguoi: async (g) => g, hoanTacNguoi: async (g) => g,   // việc chính: không đổi người (coTheDoiNguoi false)
+    themTheoDoi: async (g) => g, boTheoDoi: async (g) => g,
+  };
   return (
-    <KhungPanel hd="phoi-hop-sos" tieuDe={dich(it.tieuDe)} dau={dauTuViec(it)} onDong={onDong} chan={chan}>
-      <div className="flex flex-col gap-3 pt-4">
-        {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} /> : <KhoiTuyen tuyen={data} />}
+    <KhungPanel hd="phoi-hop-sos" tieuDe={dich(it.tieuDe)} dau={{ ...dauTuViec(it), han: null }} onDong={onDong} chan={chan}>
+      <div className="flex flex-col gap-4 pt-4">
+        {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} /> : <>
+          {cha && <KhoiGiaoViec g={khoiCuaCha(cha)} dat={() => {}} reload={reload} thaoTac={thaoTac} anTheoDoi anChu />}
+          {cha && <OChu nhan={t('Mô tả việc chính')} chu={cha.moTa} suaDuoc={cha.coTheSua && cha.trangThai !== 'xong'} tran={2000} placeholder={t('Cần làm gì, lưu ý gì')}
+            onLuu={async (moTa) => { sau(await api.post<ChaSos>(duong('mo-ta'), { moTa: moTa || null, moTaCu: cha.moTaTuDong ? null : cha.moTa })); }} onTaiLai={reload} />}
+          <KhoiTuyen tuyen={data} anCha />
+        </>}
       </div>
     </KhungPanel>
   );
 }
+/** Việc chính SOS → dáng khối việc chung (chỉ các trường khối đầu panel đọc). */
+const khoiCuaCha = (c: ChaSos): KhoiGv => ({
+  loai: 'phoi_hop', id: c.attemptId, tieuDe: c.ten, studentId: c.studentId, mo: c.trangThai !== 'xong', branchId: null,
+  phuTrach: c.phuTrach ? [c.phuTrach] : [], macDinh: [], duocGiao: false, giaoBoi: null, giaoLuc: null,
+  han: c.han, hanMacDinh: c.hanMacDinh, hanChon: c.hanChon, coTheSuaHan: c.coTheSua,
+  theoDoi: [], toiTheoDoi: false, coTheDoiNguoi: false, coTheSuaTheoDoi: false, hoanTacDuoc: false, moTa: null, coTheSuaMoTa: false, lichSu: [],
+  hoanThanh: { xong: c.trangThai === 'xong', coThe: c.coTheSua }, conMo: c.conMo,
+});
 
 type GvLop = {
   programmeCode: string | null;

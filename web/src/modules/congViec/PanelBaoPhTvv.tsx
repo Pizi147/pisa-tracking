@@ -345,7 +345,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
         )}
         {gv.g && !laMeeting && <MucViecCon g={gv.g} onDoi={gv.reload} />}
         {/* GD-4c (H4): một kiểu lịch sử — "Lịch sử · n"; chưa có lần ghi thì không vẽ (lời 40). Chủ SP 22/11 ý 12: luôn gập sẵn. */}
-        <LichSuGap so={lichSu.length}>
+        <LichSuGap so={lichSu.length} tieuDe={t('Nhật ký')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>
       </div>

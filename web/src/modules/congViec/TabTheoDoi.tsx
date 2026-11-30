@@ -226,7 +226,7 @@ function PanelTheoDoiChung({ d, onDong }: { d: DongTd; onDong: () => void }) {
           <DaiChiXem g={g} onBo={onDong} />
           {g.meeting && <PhanMeeting g={g} dat={dat} reload={reload} />}
           <KhoiGiaoViec g={g} dat={dat} reload={reload} />
-          <LichSuGap so={lichSu.length}>
+          <LichSuGap so={lichSu.length} tieuDe={t('Nhật ký')}>
             <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
           </LichSuGap>
         </>}
