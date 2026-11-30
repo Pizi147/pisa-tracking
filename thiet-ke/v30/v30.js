@@ -101,7 +101,8 @@ function veCongViec(dt) {
   const dem = (k) => VIEC.filter((v) => trongPhamVi(v) && v[k] && !v.xong).length; const nKhan = dem('khan'); const nBph = dem('bph');
   const pv = V.pv.length > 1 ? `<span class="doan" role="group" aria-label="Phạm vi">${V.pv.map((p) => `<button type="button" class="${S.pv === p ? 'on' : ''}" aria-pressed="${S.pv === p}" data-pv="${p}">${tenPv[p]}</button>`).join('')}</span>` : '';
   const loc = (nKhan ? `<button type="button" class="nut-chon ${S.loc === 'khan' ? 'on' : ''}" aria-pressed="${S.loc === 'khan'}" data-loc="khan">${khanIc()}Khẩn cấp<span class="so">${nKhan}</span></button>` : '') + (nBph ? `<button type="button" class="nut-chon ${S.loc === 'bph' ? 'on' : ''}" aria-pressed="${S.loc === 'bph'}" data-loc="bph">Báo PH<span class="so">${nBph}</span></button>` : '');
-  const dk = S.xem === 'viec' && (pv || loc) ? `<div class="hang-dk">${pv}${loc ? `<span class="cum" role="group" aria-label="Lọc">${loc}</span>` : ''}</div>` : '';
+  const cn = S.vai === 'gdcn' ? `<button type="button" class="o-chon" data-a="menu-gia" aria-label="Chi nhánh">Monbay</button>` : ''; /* N93: ô Chi nhánh giữ khi vai có > 1 chi nhánh */
+  const dk = S.xem === 'viec' && (pv || loc || cn) ? `<div class="hang-dk">${pv}${loc ? `<span class="cum" role="group" aria-label="Lọc">${loc}</span>` : ''}${cn}</div>` : '';
   let than;
   if (S.tt === 'tai') than = `<div class="cvx" data-cuon="cvx"><div class="trai"><div class="xuong" aria-busy="true" aria-label="Đang tải">${'<i class="ngan"></i><i></i><i></i><i></i>'.repeat(2)}</div></div></div>`;
   else if (S.xem === 'theo') than = `<div class="cvx" data-cuon="cvx"><div class="trai kA" data-cuon="td">${veTheoDoi()}</div></div>`;
