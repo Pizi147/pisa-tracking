@@ -10,6 +10,7 @@ import type { ChuKhoa } from '../../../../shared/i18n/index.ts';
 export type ViPhamV4 = {
   id: number; studentId: number; studentName: string; classCode: string | null; cycleId: number | null;
   category: string; categoryLabel: string; skill: string | null; skillLabel: string | null;
+  /** N82: mọi nhóm / kỹ năng; nhãn ở trên đã ghép. */ categories: string[]; skills: string[];
   occurredOn: string; reportedOn: string; reportedBy: number; reportedByName: string | null;
   /** PR-LUI-a1: `ten` = Vi phạm (dòng chính), `moTa` = Mô tả (có thể rỗng). */
   ten: string; moTa: string; description: string;
@@ -56,7 +57,7 @@ export function lamMoiYThucTheo(duong: readonly string[], pham: PhamViYThuc) {
 export type BacThangDong = { kind: string; nhan: string; trangThai: 'qua' | 'khai' | 'lan-nay' | 'sau' };
 
 export type DongThoiGianYt =
-  | { loai: 'vi-pham'; id: number; studentId: number; ten: string; ngay: string; nhom: string; category: string; mon: string | null;
+  | { loai: 'vi-pham'; id: number; studentId: number; ten: string; ngay: string; nhom: string; category: string; mon: string | null; /** N82 */ skills?: string[]; categories?: string[];
       viPham: string; trangThai: TrangThaiVp; nhanTrangThai: string; han: string | null; nguoiGhi: string | null;
       /** UI-2 (mockup K6): ai / lúc "Đã xem". */
       xemBoi: string | null; xemLuc: string | null; trongChuoi?: boolean;

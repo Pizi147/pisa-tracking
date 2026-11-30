@@ -14,6 +14,7 @@ import { DaiChoGvSua, DaiDaLam, HOAN_TAC_MS, KhoiTraLai, guiTraLai, hoanTacTraLa
 export type ViolationDetail = {
   id: number; studentId: number;
   category: string; skill: string | null; occurredOn: string; ten: string; moTa: string; description: string;
+  /** N82: mọi nhóm / kỹ năng (`category` / `skill` = giá trị đầu). */ categories: string[]; skills: string[];
   /** TINH-HINH: "Chỉ nhắc nhở". */ chiNhac?: boolean;
   canEdit: boolean; attachmentCount: number;
   measures: { id: number; kindLabel: string; status: string; statusLabel: string }[];

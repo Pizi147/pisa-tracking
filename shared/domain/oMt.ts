@@ -195,7 +195,7 @@ export function chipDongKyNang(o: OKyNang, homNay: string, ct?: string | null, c
  */
 export function oKyNangTuLich(r: {
   required: boolean; periodId: number | null; weekStart: string | null; weekEnd?: string | null; sitStatus: string; scored: boolean;
-  pendingMove: unknown; absenceMoveCount: number; deadline: string | null; doiTu: string | null; huyVang?: boolean; huyTay?: boolean;
+  pendingMove: unknown; absenceMoveCount: number; deadline: string | null; doiTu: string | null; huyVang?: boolean; huyTay?: boolean; huyQuaHan?: boolean;
 }, khongDuThi = false): OKyNang {
   const choDuyet = !!r.pendingMove;
   return {
@@ -207,6 +207,7 @@ export function oKyNangTuLich(r: {
     sit: r.sitStatus, tuanKetThuc: r.weekEnd ?? null, choDuyet,
     ...(r.huyVang ? { huyVang: true } : {}),
     ...(r.huyTay ? { huyTay: true } : {}),
+    ...(r.huyQuaHan ? { huyQuaHan: true } : {}),
     ...(khongDuThi ? { khongDuThi: true } : {}),
     hanCham: r.deadline,
   };

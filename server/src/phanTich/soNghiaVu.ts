@@ -7,6 +7,7 @@ import { DS_JSON, db, henTruocCommit } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { loadBundle, regularSkillViews, skillCells } from '../fasttrack/attempts.ts';
 import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
+import { assessedSkillOf } from '../fasttrack/scoring.ts';
 import { allProgrammes } from '../normal/regular.ts';
 import { mocTreNhapDiem } from '../platform/week.ts';
 import { LOP_CON_VIEC_SQL, LUOT_CON_KE_HOACH_SQL, LUOT_LO_TRINH_CUOI_SQL, QUAY_LAI_SQL, khoangTamDung, oConNoKhiDung } from '../students/tamDung.ts';
@@ -130,9 +131,11 @@ export function tinhBaiNhieu(ids: readonly number[]): Map<number, DongNv[]> {
            hiệu lực / chưa có người). Ô đã xong giữ người theo lịch sử phân công ở trên. */
         if (!xongLuc && tuan <= today) nguoi = giu(l, x.skill, tuan)?.userId ?? null;
       }
+      /* N81 (3): ô huỷ vì quá hạn chấm > 30 ngày (`huy_vang = 3`) vẫn là bài GV chưa làm — không loại như ô huỷ khác. */
+      const huy30 = x.progress === 'cancelled' && skillRows?.find((k: any) => k.skill === (scoringModeOf(a) === 'ratio' ? x.skill : assessedSkillOf(x.skill)))?.huy_vang === 3;
       const khongTinh = a.status === 'cancelled' ? 'huy'
-        : KHONG_TINH_TIEN_DO[x.progress] ?? (x.noShow ? 'dau-tru'
-          : !xongLuc && !a.con_viec ? 'khong-con-viec'
+        : (huy30 ? null : KHONG_TINH_TIEN_DO[x.progress]) ?? (x.noShow ? 'dau-tru'
+          : !xongLuc && !a.con_viec && !huy30 ? 'khong-con-viec'   // N81 (PTA rà #2349): ô huỷ quá hạn vẫn là bài chưa làm (lớp không còn ô chờ vì chính ô đó đã huỷ)
           : !dangHocLuc(a, tamDung[a.student_id] ?? [], tuan) || (!xongLuc && !oConNoKhiDung(a.hv_archived, tuan, a.hv_quay_lai)) ? 'nghi-truoc-han'
           : cheo && xongLuc && nguoi == null ? (row?.examiner_name ? 'nguoi-ngoai' : 'khong-ghi-nguoi-cham') : null);
       ds.push({
@@ -364,7 +367,7 @@ export function tinhViecChiNhanh(cn: number): DongViec[] {
  * Chia theo chi nhánh LỚP: em ở chi nhánh khác chi nhánh lớp đang học → `tinhViecNhieuChiNhanh` đã chuyển sang tính từng chi nhánh trước khi tới đây.
  */
 function viecMoTheoCn(cns: readonly number[]): Map<number, WorkItem[]> {
-  const lay = (p: Principal, branchId: number | null) => ((myWork(p, { branchId, nguoi: 'tat-ca', chiNhom: VIEC_CO_HAN }) as { items?: WorkItem[] }).items ?? []);
+  const lay = (p: Principal, branchId: number | null) => ((myWork(p, { branchId, nguoi: 'tat-ca', chiNhom: VIEC_CO_HAN, kemQuaHan30: true }) as { items?: WorkItem[] }).items ?? []);
   const rieng = () => new Map(cns.map((cn) => [cn, lay(quanLyCn(cn), cn)]));
   if (cns.length < 2) return rieng();
   const out = new Map<number, WorkItem[]>(cns.map((cn) => [cn, []]));

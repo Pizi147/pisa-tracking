@@ -124,9 +124,9 @@ export function StudentYThucSection({ studentId, onGoAcademic, thuong: thuongVao
   const thuong = thuongVao ?? d.chuoi.nhan === 'lớp thường';
   const tenPhoiHop = thuong ? t('Phối hợp') : t('Phối hợp SOS');
   /* Vi phạm → dòng: ưu tiên danh sách đầy đủ của em (nhóm, người ghi, mô tả), không có thì dòng thời gian. */
-  const vpDong = (v: ViPhamV4): VpDong => ({ id: v.id, ngay: v.occurredOn, ten: v.ten, skill: v.skill, nhom: v.categoryLabel, nguoiGhi: v.reportedByName, moTa: v.moTa, nhanTrangThai: v.nhanTrangThai });
+  const vpDong = (v: ViPhamV4): VpDong => ({ id: v.id, ngay: v.occurredOn, ten: v.ten, skill: v.skill, skills: v.skills, nhom: v.categoryLabel, nguoiGhi: v.reportedByName, moTa: v.moTa, nhanTrangThai: v.nhanTrangThai });
   const vpTheoId = new Map<number, VpDong>(d.viPham.map((v) => [v.id, vpDong(v)]));
-  for (const x of d.dongThoiGian) if (x.loai === 'vi-pham' && !vpTheoId.has(x.id)) vpTheoId.set(x.id, { id: x.id, ngay: x.ngay, ten: x.viPham, skill: x.skill ?? null, nhom: x.nhom, nguoiGhi: x.nguoiGhi, moTa: x.moTa ?? '' });
+  for (const x of d.dongThoiGian) if (x.loai === 'vi-pham' && !vpTheoId.has(x.id)) vpTheoId.set(x.id, { id: x.id, ngay: x.ngay, ten: x.viPham, skill: x.skill ?? null, skills: x.skills, nhom: x.nhom, nguoiGhi: x.nguoiGhi, moTa: x.moTa ?? '' });
   const vpCua = (ids: readonly number[]) => ids.map((id) => vpTheoId.get(id)).filter((v): v is VpDong => !!v);
   const xemXl = (id: number) => mo({ loai: 'xem', id });
   const xls = d.dongThoiGian.filter((x): x is XuLyDong => x.loai === 'xu-ly');
@@ -239,7 +239,7 @@ export function StudentYThucSection({ studentId, onGoAcademic, thuong: thuongVao
 
   /* ---------------- Cả quá trình (mockup v20 A4) ---------------- */
   const loaiCua = (x: DongThoiGianYt): Exclude<LocLs, 'tat-ca' | 'tinh-hinh'> => (x.loai === 'vi-pham' && x.chiNhac ? 'nhac-nho' : 'vi-pham');
-  const dongLs = d.dongThoiGian.filter((x) => (x.loai === 'vi-pham' ? x.trangThai === 'da_ghi_nhan' && (!nhomVp || x.category === nhomVp) : (x.status === 'done' || x.status === 'thu_hoi') && !nhomVp));
+  const dongLs = d.dongThoiGian.filter((x) => (x.loai === 'vi-pham' ? x.trangThai === 'da_ghi_nhan' && (!nhomVp || (x.categories ?? [x.category]).includes(nhomVp)) : (x.status === 'done' || x.status === 'thu_hoi') && !nhomVp));
   const thLs = nhomVp ? [] : d.tinhHinh.filter((x) => x.trangThai !== 'mo');
   const soLs = { 'vi-pham': dongLs.filter((x) => loaiCua(x) === 'vi-pham').length, 'nhac-nho': dongLs.filter((x) => loaiCua(x) === 'nhac-nho').length, 'tinh-hinh': thLs.length };
   const kLs = [

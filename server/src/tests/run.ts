@@ -9696,6 +9696,9 @@ await runPrThiLaiTests({ check, assert, conn, P, TODAY, addDays } as any);
 // ==================================================================== BAO-CAO-PH (chủ SP 05–06/11: báo cáo gửi phụ huynh — đợt, quyền, em đủ)
 const { runPrBaoCaoPhTests } = bocTep('prBaoCaoPh', await import('./prBaoCaoPh.tests.ts'));
 await runPrBaoCaoPhTests({ check, assert, assertThrows, conn, P, TODAY, classId } as any);
+// N83 (chủ SP 30/11): Báo cáo PH — người nhập theo số tuần giữ trong tháng (GV cũ / GV mới)
+const { runPrN83BcTests } = bocTep('prN83Bc', await import('./prN83Bc.tests.ts'));
+await runPrN83BcTests({ check, assert, assertThrows, conn, P, classId } as any);
 // ==================================================================== CHI-NHANH-LIEN-HE (chủ SP 07/11: địa chỉ + SĐT chi nhánh — đầu tệp Báo cáo PH)
 const { runPrChiNhanhLienHeTests } = bocTep('prChiNhanhLienHe', await import('./prChiNhanhLienHe.tests.ts'));
 await runPrChiNhanhLienHeTests({ check, assert, assertThrows, conn, P } as any);
@@ -10058,6 +10061,8 @@ await runPrTdHvl2Tests({ check, assert, conn } as any);
 // ==================================================================== NHAP-DIEM-a (chủ SP 14/11: Huỷ điểm một kỹ năng = "Đã huỷ" mọi nơi · nhập / vắng tự do)
 const { runPrNhapDiemTuDoTests } = bocTep('prNhapDiemTuDo', await import('./prNhapDiemTuDo.tests.ts'));
 await runPrNhapDiemTuDoTests({ check, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
+const { runPrQuaHan30Tests } = bocTep('prQuaHan30', await import('./prQuaHan30.tests.ts'));
+await runPrQuaHan30Tests({ check, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
 // ==================================================================== HEAD (vai manager hiện là "Head" — chủ SP 18/11)
 const { runPrHeadTests } = bocTep('prHead', await import('./prHead.tests.ts'));
 await runPrHeadTests({ check, assert, conn } as any);

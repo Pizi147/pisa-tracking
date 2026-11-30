@@ -19,6 +19,13 @@ const addDaysIso = (iso: string, n: number): string =>
 const daysBetweenIso = (from: string, to: string): number =>
   Math.round((Date.parse(`${to.slice(0, 10)}T00:00:00Z`) - Date.parse(`${from.slice(0, 10)}T00:00:00Z`)) / DAY_MS);
 
+/**
+ * N81 (chủ SP 29/11): việc chưa xong đã quá HẠN của nó hơn 30 ngày — thôi hiện ở Công việc (mọi tab / chuông / badge / Tổng quan); việc chấm thì ô điểm
+ * thành "Đã huỷ · quá hạn chấm" (`huyQuaHan30`, lượt quét ngày). Phân tích vẫn đếm thiếu. `han` = ngày (YYYY-MM-DD…); null = việc không hạn → không bao giờ.
+ */
+export const NGAY_QUA_HAN_BO = 30;
+export const quaHan30 = (han: string | null | undefined, homNay: string): boolean => !!han && daysBetweenIso(han, homNay) > NGAY_QUA_HAN_BO;
+
 // ====================================================================== Hỗ trợ học viên — lọc nhanh
 
 /** Bốn câu hỏi về hạn (đặc tả §3.4, thắng thiết kế §18.4 cũ — xem "Mâu thuẫn nguồn ↔ mã thật" #5). */

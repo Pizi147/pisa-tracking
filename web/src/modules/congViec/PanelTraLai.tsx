@@ -41,7 +41,8 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   const vp = d && !caLan ? d.viPham[0] ?? null : null;
   const [cach, setCach] = useNhap<Cach>('cach', 'sua');
   const [ngay, setNgay] = useNhap<string | null>('ngay', null);
-  const [mon, setMon] = useNhap<string | null | undefined>('mon', undefined);
+  /** N82: môn chọn nhiều; `undefined` = chưa đụng ô (không gửi — giữ đủ kỹ năng đang có). */
+  const [mon, setMon] = useNhap<string[] | undefined>('mon', undefined);
   const [ten, setTen] = useNhap<string | null>('ten', null);
   const [moTa, setMoTa] = useNhap<string | null>('mo-ta', null);
   const [traLoi, setTraLoi] = useNhap('tra-loi', '');
@@ -67,7 +68,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   const c: Cach = dsCach.some(([k]) => k === cach) ? cach : 'sua';
   /* Ô sửa: giá trị gốc của vi phạm cho tới khi người dùng gõ (null / undefined = chưa đổi). */
   const vNgay = ngay ?? vp?.occurredOn ?? '';
-  const vMon = mon === undefined ? vp?.skill ?? null : mon;
+  const vMon = mon ?? vp?.skills ?? (vp?.skill ? [vp.skill] : []);
   const vTen = ten ?? vp?.ten ?? '';
   const vMoTa = moTa ?? vp?.moTa ?? '';
   /* ponytail: chương trình lấy từ mã lớp "{CN} {MÃ} {số}" (ViolationView chưa có mã chương trình) — sai mã thì về 5 ô FT. */
@@ -92,7 +93,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
     setTt('dang'); setLoi(null);
     try {
       if (c === 'sua') {
-        const sua = vp ? { occurredOn: vNgay, skill: vMon, ten: vTen.trim(), description: vMoTa.trim() } : undefined;
+        const sua = vp ? { occurredOn: vNgay, ...(mon !== undefined ? { skills: mon } : {}), ten: vTen.trim(), description: vMoTa.trim() } : undefined;
         await api.post(`/y-thuc/tra-lai/${id}/gui-lai`, { sua });
         coHoanTac(t('Đã gửi lại · TVV nhận tin'));
       } else if (c === 'giu') {
@@ -158,7 +159,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
                 <div className="grid grid-cols-[220px_minmax(0,1fr)] gap-4 max-sm:grid-cols-1">
                   <Truong nhan={t('Ngày')}><ONgay kieu="ngay" value={vNgay} onChange={(x) => setNgay(x)} toiDa={hn} /></Truong>
                   {dsMon.length > 0 && <Truong nhan={t('Môn')} as="div">
-                    <div className="flex flex-wrap gap-1.5">{dsMon.map((m) => <NutChon key={m} nho chon={vMon === m} onClick={() => setMon(vMon === m ? null : m)}>{tenMonNgan(ct, m)}</NutChon>)}</div>
+                    <div className="flex flex-wrap gap-1.5">{[...dsMon, ...vMon.filter((m) => !dsMon.includes(m))].map((m) => <NutChon key={m} nho chon={vMon.includes(m)} onClick={() => setMon(vMon.includes(m) ? vMon.filter((x) => x !== m) : [...vMon, m])}>{tenMonNgan(ct, m)}</NutChon>)}</div>
                   </Truong>}
                 </div>
                 <Truong nhan={t('Vi phạm')} batBuoc loi={lf.loiCua(loiO, 'ten')} dem={{ co: vTen.trim().length, toiDa: VI_PHAM_TEN_TOI_DA }}>
@@ -176,7 +177,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
             {(c === 'giu' || c === 'xoa') && vp && (
               <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-[10px] px-4 py-3 text-sm max-sm:grid-cols-1" style={{ background: 'var(--surface-2)' }}>
                 <span className="text-[13px] text-dim">{c === 'xoa' ? t('Sẽ xoá') : t('Vi phạm')}</span>
-                <span className="min-w-0 break-words">{[shortDate(vp.occurredOn, hn), vp.skill && tenMonNgan(ct, vp.skill), vp.ten].filter(Boolean).join(' · ')}</span>
+                <span className="min-w-0 break-words">{[shortDate(vp.occurredOn, hn), (vp.skills ?? (vp.skill ? [vp.skill] : [])).map((m) => tenMonNgan(ct, m)).join(' · '), vp.ten].filter(Boolean).join(' · ')}</span>
                 {c === 'xoa' && d.lanXuLy && <>
                   <span className="text-[13px] text-dim">{t('Còn')}</span>
                   <span className="min-w-0">{t('{n} vi phạm trong {lan}', { n: d.lanXuLy.soViPham - 1, lan: bacDu(d.lanXuLy.nhan) })}</span>

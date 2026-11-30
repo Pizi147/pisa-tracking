@@ -4,7 +4,7 @@ import { t } from '../../../shared/i18n/index.ts';
 /** dd/mm — hạn cụ thể trên dòng panel. */
 const ngayNgan = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { ATTEMPT_KIND_SHORT, addDaysIso, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, daiDienNhomBoTro, baiId, duongCase, duongDotTest, nhanLoaiXuLy, nhanTuanGhiKetQua, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type AttemptKind, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, addDaysIso, quaHan30, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, daiDienNhomBoTro, baiId, duongCase, duongDotTest, nhanLoaiXuLy, nhanTuanGhiKetQua, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type AttemptKind, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv, nhomViPham, nhanNhomViPham } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_PR_RESET_HAN_CASE } from '../migrate/prResetHanCase.ts';
 import { bangLop, boVaiBpxl, can, classScopeSql, isCoreTeacherOf, scopeFor, themLopCu, type Principal, type Scope } from '../permissions.ts';
@@ -424,10 +424,10 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
     } else if (unit === 'vi-pham') {
       /* Ý thức (PR-J): dòng vi phạm mở hồ sơ học viên — tab Ý thức là việc của PR-K. */
       for (const r of conn.prepare(
-        `SELECT v.id, v.student_id, v.category, v.skill, v.occurred_on, v.ten, v.description, s.full_name, s.student_code
+        `SELECT v.id, v.student_id, v.category, v.nhom_ds, v.skill, v.occurred_on, v.ten, v.description, s.full_name, s.student_code
            FROM violations v JOIN students s ON s.id = v.student_id WHERE v.id IN (${ph})`,
       ).all(...chunk) as any[]) {
-        const cat = VIOLATION_CATEGORY_LABEL[r.category as keyof typeof VIOLATION_CATEGORY_LABEL] ?? r.category;
+        const cat = nhanNhomViPham(nhomViPham(r));   // N82
         byId.set(r.id, {
           id: r.id, title: `${cat} · ${String(r.occurred_on).slice(8, 10)}/${String(r.occurred_on).slice(5, 7)}`,
           sub: [r.full_name, tachTenMoTa(r.ten, r.description, r.category).ten].filter(Boolean).join(' · '), href: `/hoc-vien/${r.student_id}`,
@@ -771,6 +771,9 @@ function effectivenessScopes(p: Principal, branchId: number | null): Array<{ bra
  * DUY NHẤT mà cả ô số lẫn panel danh sách gọi. Bộ lọc chương trình đặt ở ĐÂY, một lần, cho mọi chỉ số: lọc cả tập đếm lẫn
  * tử số/mẫu số/tập chia, nên "9 / 38 đánh giá được" và danh sách khi bấm vẫn cùng một phạm vi.
  */
+/** N81: chỉ số "Cần xử lý" là VIỆC có hạn — mục quá hạn > 30 ngày bỏ như Công việc (Phân tích: `kemQuaHan30`). Chốt lộ trình lọc trong nhánh của nó; bài chấm: hàm đêm huỷ ô. */
+const BO_QUA_HAN_30: ReadonlySet<string> = new Set(['pa-can-cap-nhat', 'case-xac-dinh-nguyen-nhan-qua-han', 'phoi-hop-qua-han']);
+
 export function metricSet(
   p: Principal, id: string,
   f: {
@@ -780,14 +783,20 @@ export function metricSet(
     classId?: number | null;
     /** PR-VAI-a (Q11): CHỈ `hv-duoi-ky-vong-mon` — chương trình lớp đang học (FOU · BE · ELE · PREFOU); mã lạ → 400. */
     ctLop?: string | null;
+    /** N81: giữ việc quá hạn > 30 ngày — CHỈ Phân tích (vẫn tính thiếu); Tổng quan / danh sách chỉ số bỏ (`BO_QUA_HAN_30`). */
+    kemQuaHan30?: boolean;
   } = {},
 ): MetricResult {
   /* OV-15h1: nhớ trong request — Tổng quan QL đọc cùng chỉ số ở Cần bạn quyết, Lớp cần chú ý, Trễ chấm trong MỘT lần gọi (không tính lại). */
   /* SL2: `pa-co-ket-qua` gán khung theo nơi em học LÚC làm PA (F03, cùng `paCoKetQua` của Hiệu quả PA) — khung đi vào tính, không lọc sau. */
   const khungLucLam = id === 'pa-co-ket-qua';
-  const { program: _ct, ...goc0 } = f;
+  const { program: _ct, kemQuaHan30, ...goc0 } = f;
   const goc = khungLucLam ? { ...goc0, program: f.program ?? null } : goc0;
-  const r = locKhung(id, nho(`chi-so:${p.userId}:${id}:${JSON.stringify(goc)}`, () => metricSetGoc(p, id, goc)), khungLucLam ? null : f.program ?? null);
+  const r0 = locKhung(id, nho(`chi-so:${p.userId}:${id}:${JSON.stringify(goc)}`, () => metricSetGoc(p, id, goc)), khungLucLam ? null : f.program ?? null);
+  /* N81: việc quá hạn > 30 ngày (mọi hạn của mục đã quá 30 ngày) thôi hiện — cùng `quaHan30` của Công việc. */
+  const r = !kemQuaHan30 && BO_QUA_HAN_30.has(id) && r0.chiTiet
+    ? locTheoTap(r0, new Set(r0.ids.filter((x) => { const h = r0.chiTiet!.get(x)?.han ?? []; return !h.length || !h.every((d) => quaHan30(d, demoToday())); })))
+    : r0;
   /* Q25: hạn cũ nhất tính SAU bộ lọc khung — "tuần W4 SEP" của ô Fast Track chỉ từ PA Fast Track. */
   return r.chiTiet ? { ...r, hanCu: r.ids.flatMap((x) => r.chiTiet!.get(x)?.han ?? []).sort()[0] ?? null } : r;
 }
@@ -806,7 +815,11 @@ function locKhung(id: string, r: MetricResult, program: ChuongTrinh | null): Met
   const ct = CHI_SO_GOP.has(id) ? null : program;
   if (!ct) return r;
   const moi = [...new Set([...r.ids, ...(r.numeratorIds ?? []), ...(r.denominatorIds ?? [])])];
-  const giu = new Set(locTheoChuongTrinh(r.unit, moi, ct));
+  return locTheoTap(r, new Set(locTheoChuongTrinh(r.unit, moi, ct)));
+}
+
+/** Kết quả chỉ số chỉ giữ các id trong `giu` (ids, chi tiết, tử / mẫu, tách, theo loại). */
+function locTheoTap(r: MetricResult, giu: ReadonlySet<number>): MetricResult {
   const loc = (xs?: number[]) => xs?.filter((x) => giu.has(x));
   const ids = loc(r.ids)!;
   return {
@@ -1014,7 +1027,7 @@ function metricSetGoc(
       /* PR-LCb: cùng `lopChoChotLoTrinh` của việc "Chốt lộ trình" (`myWork`); PR-LCb bỏ `hv-chua-co-lenh-chuyen` (gộp vào đây). */
     {
       /* OV-11f (TQ-3): dòng phụ = chữ của việc "Chốt lộ trình" (`chuViecChotLoTrinh`) + hạn — cùng hàm, không luật thứ hai. */
-      const ds = lopChoChotLoTrinh(p, scope.branchId, today);
+      const ds = lopChoChotLoTrinh(p, scope.branchId, today).filter((x) => !quaHan30(x.han, today));   // N81: như việc "Chốt lộ trình"
       return done(ds.map((x) => x.classId).sort((a, b) => a - b), {
         dongPhu: new Map(ds.map((x) => [x.classId, [chuViecChotLoTrinh(x), x.han ? `hạn ${ngayNgan(x.han)}` : null].filter(Boolean).join(' · ')])),
       });

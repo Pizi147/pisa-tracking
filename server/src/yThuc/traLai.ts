@@ -389,7 +389,9 @@ export function guiLaiTraLai(p: Principal, id: number, body: { sua?: unknown }):
     const b = body.sua && typeof body.sua === 'object' ? body.sua as Record<string, any> : null;
     /* Cùng ánh xạ với PATCH /violations/:id (không nhận `chiNhac` — đổi Vi phạm ↔ Nhắc nhở đi đường sửa thường). */
     if (r.violation_id && b) editViolation(p, r.violation_id, { ten: 'ten' in b ? (b.ten ?? null) : undefined, description: b.description, category: b.category,
-      skill: 'skill' in b ? (b.skill ?? null) : undefined, occurredOn: 'occurredOn' in b ? (b.occurredOn ?? null) : undefined });
+      skill: 'skill' in b ? (b.skill ?? null) : undefined, occurredOn: 'occurredOn' in b ? (b.occurredOn ?? null) : undefined,
+      /* N82 (PTA rà #2352 P1): nhiều nhóm / kỹ năng — không gửi thì giữ nguyên (không cắt về giá trị đầu). */
+      categories: Array.isArray(b.categories) ? b.categories : undefined, skills: Array.isArray(b.skills) ? b.skills : undefined });
     dong(r, p.userId, { trangThai: 'xong', ketQua: 'da_sua' });
   }));
   return xemTraLai(p, id);

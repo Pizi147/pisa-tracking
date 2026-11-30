@@ -70,6 +70,8 @@ export type Principal = {
    * điểm môn đó (`giuOCu`) tới khi chấm xong; ô nào là việc của ai vẫn theo người lúc thi (`worklist/scoreDebt.ts` `nguoiGiuO`). Đọc cùng câu phiên.
    */
   phanCongCu?: Assignment[];
+  /** N83 (chủ SP 30/11): lớp có dòng phân công đã KẾT THÚC của người này (GVCN / môn, người còn dạy — N69) — Báo cáo PH tồn của GV cũ (`nguoiPhanDot`). Đọc cùng câu phiên. */
+  lopPcHet?: number[];
 };
 /** Principal chỉ còn quyền THẬT — bỏ quyền xem tạm người dạy bổ trợ (`boTroTamCo`) và GV lớp cũ (`lopCuTamCo`, N48): nơi "xem thật" mở quyền ghi (người báo Case sửa / đính kèm). */
 export const khongQuyenTam = (p: Principal): Principal => ({ ...p, boTro: [], khongLopCu: true });
@@ -131,6 +133,8 @@ export const COT_PRINCIPAL = `u.id AS u_id, u.code AS u_code, u.full_name AS u_f
      FROM teacher_assignments ta WHERE ta.user_id = u.id AND ta.status = 'active') AS u_phan_cong,
   (SELECT json_group_array(json_array(ta.id, ta.class_id, ta.skill, ta.effective_from, ta.effective_to))
      FROM teacher_assignments ta WHERE ta.user_id = u.id AND ${PHAN_CONG_CU_SQL('ta')}) AS u_phan_cong_cu,
+  (SELECT json_group_array(DISTINCT ta.class_id) FROM teacher_assignments ta WHERE ta.user_id = u.id AND ta.status = 'ended'
+      AND (ta.is_core = 1 OR ta.skill IS NOT NULL) AND ${GV_CON_DAY_SQL('ta')}) AS u_lop_pc_het,
   (SELECT json_group_array(us.skill) FROM user_skills us WHERE us.user_id = u.id) AS u_ky_nang,
   (SELECT json_group_array(json_array(d.class_id, d.hieu_luc, d.bg_mo, d.id)) FROM (SELECT x.class_id, x.hieu_luc, x.id,
        EXISTS (SELECT 1 FROM ban_giao_gv b WHERE b.class_id = x.class_id AND b.nguoi_cu = x.nguoi_cu AND b.trang_thai = 'mo') AS bg_mo
@@ -189,6 +193,7 @@ export function principalTuDong(row: any): Principal {
     boTro: (row.u_bo_tro ? JSON.parse(row.u_bo_tro) as any[][] : []).map(([studentId, classId]) => ({ studentId, classId: classId ?? null })),
     phanCongCu: (row.u_phan_cong_cu ? JSON.parse(row.u_phan_cong_cu) as any[][] : [])
       .map(([id, classId, skill, effectiveFrom, effectiveTo]) => ({ id, classId, skill, isCore: false, effectiveFrom, effectiveTo })),
+    lopPcHet: row.u_lop_pc_het ? JSON.parse(row.u_lop_pc_het) : [],
     grants,
     /* `granted` không phải một vai trò — nó chỉ là chỗ chứa quyền cấp riêng. */
     roleKeys: [...new Set(grants.map((g) => g.roleKey).filter((k) => k !== 'granted'))],

@@ -3,6 +3,7 @@ export const EN_UI_CHAM_TEST = {
   'Chấm Test': 'Marking',
   'vắng MT cũ': 'absent, old MT',
   'vắng 2 lần': 'absent twice',
+  'quá hạn chấm': 'marking overdue',
   'Head từ chối dời': 'move declined by Head',
   'S Ex': 'Expert S',
   '+ S Ex': '+ Expert S',

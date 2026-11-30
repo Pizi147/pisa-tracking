@@ -442,10 +442,11 @@ export async function runPrMt0Tests(t: YThucTestKit) {
     const gvcn = ganGv(l.classId, gvKhac(7), null, true);
     const gvbm = ganGv(l.classId, gvKhac(8), 'reading');
     assert(viecChot(gvcn).length === 0 && viecChot(gvbm).length === 0, 'GV không có');
-    const ds = viecChot(QL);
+    /* N81: Pre FOU đã qua hạn > 30 ngày — vẫn là việc (Phân tích: `kemQuaHan30`); Công việc + chỉ số Tổng quan cùng bỏ. */
+    const ds = mywork.myWork(QL, { branchId: MB, kemQuaHan30: true }).groups.flatMap((g: any) => g.items).filter((i: any) => i.group === 'chot_len_ft');
     assert(ds.some((i: any) => i.classId === l.classId) && ds.some((i: any) => i.classId === pf.classId) && !ds.some((i: any) => i.classId === xa.classId), JSON.stringify(ds.map((i: any) => i.tieuDe)));
     const n = metrics.metricSet(QL, 'lop-chua-chot-len-ft', { branchId: MB }).n;
-    assert(n === ds.length, `chỉ số ${n} · việc ${ds.length}`);
+    assert(n === viecChot(QL).length, `chỉ số ${n} · việc ${viecChot(QL).length}`);
     const tq = tongQuan.tongQuanQuanLy(QL, { branchId: MB }).canXuLy.find((x: any) => x.metricId === 'lop-chua-chot-len-ft');
     assert(tq?.n === n, JSON.stringify(tq));
   });

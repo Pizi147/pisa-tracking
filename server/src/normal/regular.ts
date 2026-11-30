@@ -1372,6 +1372,8 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
             khongDuThi: !scored && !!row?.no_show_cu && row.no_show_period_id === v.periodId,
             /** LG-9: môn GV đã Huỷ tay (⋯ › Huỷ môn) — web hiện "Khôi phục" một bấm. Cờ từ dòng lịch đã đọc, không thêm câu. */
             huyTay: v.sitStatus === 'cancelled' && (v.huyVang || v.huyTay),
+            /** N81: huỷ vì quá hạn chấm > 30 ngày — chữ "quá hạn chấm", không "Khôi phục" (nhập điểm là hết huỷ). */
+            huyQuaHan: v.sitStatus === 'cancelled' && v.huyQuaHan,
             /** OV-4b: nhận xét của môn (nút "Nhận xét" cạnh ô). */
             nhanXet: (row?.comment ?? null) as string | null,
             /** HSL-MAY-CHU: người nhập điểm môn này (null = chưa có điểm). */
