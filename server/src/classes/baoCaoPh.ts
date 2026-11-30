@@ -7,7 +7,7 @@
 import { DS_JSON, chenNhieuDong, db, theoLoJson, tx } from '../db.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
-import { activeAt, lopDayDu, vaiTaiChiNhanh, type Principal } from '../permissions.ts';
+import { GV_CON_DAY_SQL, activeAt, lopDayDu, vaiTaiChiNhanh, type Principal } from '../permissions.ts';
 import { coNho, nho } from '../platform/nguCanhRequest.ts';
 import { kyVongCuaLuot } from '../fasttrack/attempts.ts';
 import { notify, nguoiVaiCuaChiNhanh, writeAudit, writeAuditLo } from '../platform/audit.ts';
@@ -15,7 +15,8 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, chuTuDo, forbidden, loi, notFound, nowIso, toInt } from '../util.ts';
 import { classProgressMany } from './schedule.ts';
 import {
-  MUC_BC, RATIO_PASS_THRESHOLD, laLienTuc, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, nhanDotBc, phanDu, phanKhongCan, soNgayQuaHan,
+  MUC_BC, RATIO_PASS_THRESHOLD, addDaysIso, laLienTuc, mondayOfDate, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, nhanDotBc, phanDu, phanKhongCan, soNgayQuaHan,
+
   tieuChiPhan, tieuChiTrong, type BanGhiBc, type DiemGocBc, type DotBc, type KhongCan, type MucBc, type PhanBc, type QuyetKyNang, type TuyChinhDot,
 } from '../../../shared/domain/index.ts';
 
@@ -33,20 +34,60 @@ export function docLop(classId: number): Lop {
   return c;
 }
 
-/** Quyền theo vai ở chi nhánh lớp + phân công (đặc tả §7, §12): đọc = QL · QT · Admin · TVV + GV của lớp; viết = GV đúng phần (GVCN phần Chung) · QL viết hộ. */
+/**
+ * Quyền theo vai ở chi nhánh lớp + phân công (đặc tả §7, §12): đọc = QL · QT · Admin · TVV + GV của lớp; viết = GV đúng phần (GVCN phần Chung) · QL viết hộ.
+ * N83 (chủ SP 30/11): phần "của tôi" tính THEO ĐỢT (`cuaToi(d)` = người nhập phần đó của đợt — `nguoiPhanDot`), không theo phân công hôm nay.
+ * Rà #2353 P1-1: `xem` = cả lớp (vai / phân công đang chạy). GV ĐÃ RỜI lớp KHÔNG có `xem`: chỉ `gvCu()` = đợt → phần mình nhập mà còn thiếu (giữ tới khi xong,
+ * N71; hoặc mình vừa sửa trong 1 ngày — panel đang mở không bị chặn ngay sau khi viết em cuối). Tính lười: đường thường 0 câu thêm.
+ */
 export function quyenBc(p: Principal, c: Pick<Lop, 'id' | 'branch_id'>, homNay = demoToday()) {
   const vai = vaiTaiChiNhanh(p, [c.branch_id]);
   const pc = p.assignments.filter((a) => a.classId === c.id && activeAt(a, homNay));
-  const cuaToi = new Set(pc.flatMap((a) => (a.isCore ? ['chung'] : a.skill ? [a.skill] : [])));
+  /* 0 câu khi người xem không có phân công nào (đang / đã hết) ở lớp — QL, TVV, GV lớp khác. */
+  const coTungPc = p.assignments.some((a) => a.classId === c.id) || !!p.lopPcHet?.includes(c.id);
+  const giuDot = (d: Pick<DotBc, 'loai' | 'ma' | 'mo' | 'han'>): Set<string> => !coTungPc ? new Set() : new Set([...nguoiPhanDot(dongPcBc([c.id]), d, homNay)]
+    .filter(([, ds]) => ds.some((x) => x.id === p.userId)).map(([k]) => k));
+  const xem = vai.some((v) => VAI_XUAT_BC.includes(v)) || pc.length > 0;
+  let cu: Map<string, Set<string>> | undefined;
+  const gvCu = (): Map<string, Set<string>> => (cu ??= xem || !p.lopPcHet?.includes(c.id) ? new Map() : gvCuBc(p, c.id, giuDot, homNay));
   return {
-    xem: vai.some((v) => VAI_XUAT_BC.includes(v)) || pc.length > 0,
+    xem,
+    /** Rà #2353 P1-1: GV đã rời lớp — đợt → phần mình còn phải viết (rỗng = không được gì). */
+    gvCu,
     vietHo: vai.some((v) => VAI_VIET_HO.includes(v)),
     /** PR b: xuất Excel — QL, Admin, TVV (chủ SP 05/11). */
     xuat: vai.some((v) => VAI_XUAT_BC.includes(v)),
     /** BC-DOT-QL: bỏ / thêm đợt — QL, Quản trị, Admin ở chi nhánh lớp (TVV, GV không). */
     quyetDot: vai.some((v) => VAI_QUYET_DOT.includes(v)),
-    cuaToi,
+    cuaToi: (d: Pick<DotBc, 'loai' | 'ma' | 'mo' | 'han'>): Set<string> => (xem ? giuDot(d) : gvCu().get(d.ma) ?? new Set()),
   };
+}
+/**
+ * N83 · rà #2353 P1-1, P2-3: đợt → phần GV đã rời lớp còn phải viết (người nhập + còn em thiếu phần đó), hoặc vừa sửa trong 1 ngày.
+ * Một câu ghi danh (`docGhiDanhBc`) + MỘT câu bản ghi cho MỌI đợt họ nhập (tiến độ / tuỳ chỉnh đợt / phân công nhớ theo request).
+ */
+function gvCuBc(p: Principal, classId: number, giuDot: (d: DotBc) => Set<string>, homNay: string): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  const c = docLop(classId);
+  const d0 = dotCuaLop(c, homNay);
+  const giu = (d0?.ds ?? []).map((d) => ({ d, k: giuDot(d) })).filter((x) => x.k.size);
+  if (!d0 || !giu.length) return out;
+  const rows = docGhiDanhBc(classId);
+  const emDot = giu.map((x) => ({ ...x, em: emCuaDot(c, d0.bo, x.d, homNay, false, rows) }));
+  const ids = [...new Set(emDot.flatMap((x) => x.em.map((e) => e.id)))];
+  const du = new Set<string>(), vuaSua = new Set<string>();
+  if (ids.length) {
+    for (const r of db().prepare(`SELECT dot, student_id, phan, du, sua_boi, sua_luc FROM bao_cao_ph WHERE dot IN (SELECT value FROM json_each(?)) AND student_id IN (${DS_JSON})`)
+      .all(JSON.stringify(giu.map((x) => x.d.ma)), JSON.stringify(ids)) as any[]) {
+      if (r.du) du.add(`${r.dot}|${r.student_id}|${r.phan}`);
+      if (r.sua_boi === p.userId && String(r.sua_luc ?? '').slice(0, 10) >= addDaysIso(homNay, -1)) vuaSua.add(`${r.dot}|${r.phan}`);
+    }
+  }
+  for (const { d, k, em } of emDot) {
+    const con = new Set([...k].filter((ph) => vuaSua.has(`${d.ma}|${ph}`) || em.some((e) => !e.khong[ph] && !du.has(`${d.ma}|${e.id}|${ph}`))));
+    if (con.size) out.set(d.ma, con);
+  }
+  return out;
 }
 
 /** ponytail: mốc cố định ngày bật Báo cáo PH tháng KET / PET (đợt tháng 12/2026 là đợt đầu); thành cấu hình nếu cần đổi theo chi nhánh. */
@@ -145,20 +186,25 @@ export type EmDot = { id: number; ten: string; bo: boolean; quyet: QuyetKyNang |
  * BC-PH-KY-NANG: `khong` = phần em không cần làm (`phanKhongCan`); `quyet` = quyết định theo kỹ năng của Head / QT / Admin (null: chưa có);
  * `khongHoc` = kỹ năng em không học theo môn đăng ký, TRƯỚC ghi đè "Cần báo cáo" (thanh chọn hiện nút Cần cho đúng các kỹ năng này).
  */
-export function emCuaDot(c: Lop, bo: readonly PhanBc[], d: DotBc, homNay: string, kemBo = false): EmDot[] {
+export function emCuaDot(c: Lop, bo: readonly PhanBc[], d: DotBc, homNay: string, kemBo = false, rows?: readonly any[]): EmDot[] {
   const moc = d.han < homNay ? d.han : homNay;
   const thay = new Set<number>();
-  return (db().prepare(
-    `SELECT s.id, s.full_name, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon
-       FROM enrollments e JOIN students s ON s.id = e.student_id
-      WHERE e.class_id = ? AND ${HV_DANG_HOC_SQL('s')} AND substr(e.started_at, 1, 10) <= ? AND e.status != 'withdrawn'
-      ORDER BY s.full_name`,
-  ).all(c.id, moc) as any[]).filter((r) => emTrongDot(r, d, homNay, kemBo) && !thay.has(r.id) && thay.add(r.id))
+  return (rows ?? docGhiDanhBc(c.id, moc)).filter((r) => r.tu <= moc && emTrongDot(r, d, homNay, kemBo) && !thay.has(r.id) && thay.add(r.id))
     .map((r) => {
       const b = boCuaDot(r.bo, d.ma);
       const goc = phanKhongCan(bo, lopFt(c), monCuaDot(r.mon, d, homNay), null);
       return { id: r.id, ten: r.full_name, bo: b === 'em', quyet: b === 'em' ? null : b, khong: khongCuaEm(r, c, bo, d, homNay), khongHoc: Object.keys(goc) };
     });
+}
+
+/** Ghi danh lớp cho đợt (bắt đầu ≤ `moc`; không nêu: mọi ghi danh — đọc một lần cho nhiều đợt, `emCuaDot` lọc lại theo mốc từng đợt). Xếp theo tên. */
+function docGhiDanhBc(classId: number, moc = '9999-12-31'): any[] {
+  return db().prepare(
+    `SELECT s.id, s.full_name, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon
+       FROM enrollments e JOIN students s ON s.id = e.student_id
+      WHERE e.class_id = ? AND ${HV_DANG_HOC_SQL('s')} AND substr(e.started_at, 1, 10) <= ? AND e.status != 'withdrawn'
+      ORDER BY s.full_name`,
+  ).all(classId, moc) as any[];
 }
 
 /** N71: loại bài Progress / Final em có ở lớp của ghi danh ĐÃ RỜI (`group_concat`); ghi danh còn mở → NULL, không đọc lượt. `e` bí danh `enrollments`. */
@@ -212,18 +258,65 @@ export function emTrongDot(r: { tu: string | null; den: string | null; bai: stri
   return (d.loai === 'progress' || d.loai === 'final') && r.den >= d.mo && (r.bai ?? '').split(',').includes(d.loai);
 }
 
-/** GV phân công đang giữ mỗi phần (người giữ lúc xem — đặc tả §10). Hai GV cùng kỹ năng: cả hai. */
-function gvTheoPhan(classId: number, homNay: string): Map<string, { id: number; ten: string }[]> {
+/**
+ * N83 (chủ SP 30/11): dòng phân công của các lớp — đang chạy + đã kết thúc (người còn dạy ở chi nhánh — N69: GV nghỉ không giữ việc cũ). Một câu, nhớ theo request.
+ * `k` = phần báo cáo ('chung' = GVCN, còn lại = kỹ năng). `tu` / `den` = ngày (YYYY-MM-DD); `den` = ngày người sau bắt đầu (đổi GV ghi cùng ngày).
+ */
+export type DongPcBc = { classId: number; userId: number; ten: string; k: string; tu: string; den: string | null };
+export function dongPcBc(classIds: readonly number[]): DongPcBc[] {
+  const ids = [...new Set(classIds)].sort((a, b) => a - b);
+  if (!ids.length) return [];
+  return nho(`dong-pc-bc:${ids.join(',')}`, () => {
+    const out: DongPcBc[] = [];
+    theoLoJson(ids, (json) => {
+      for (const r of db().prepare(
+        `SELECT ta.class_id, ta.user_id, u.full_name, ta.skill, ta.is_core, substr(ta.effective_from, 1, 10) AS tu, substr(ta.effective_to, 1, 10) AS den
+           FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
+          WHERE ta.class_id IN (${DS_JSON}) AND (ta.status = 'active' OR (ta.status = 'ended' AND ${GV_CON_DAY_SQL('ta')})) ORDER BY ta.id`,
+      ).all(json) as any[]) {
+        const k = r.is_core ? 'chung' : r.skill;
+        if (k) out.push({ classId: r.class_id, userId: r.user_id, ten: r.full_name, k, tu: r.tu, den: r.den ?? null });
+      }
+    });
+    return out;
+  });
+}
+/** Dòng giữ lớp ở tuần bắt đầu `t2` — dòng kết thúc đúng ngày đó là của người sau (đổi GV từ thứ Hai: tuần đó là của GV mới). */
+const giuTai = (r: DongPcBc, t2: string) => r.tu <= t2 && (!r.den || r.den > t2);
+/** Các thứ Hai thuộc tháng `ym` (YYYY-MM) — tháng sở hữu theo thứ Năm, như mã tuần (W1 OCT…). */
+function tuanCuaThang(ym: string): string[] {
+  const out: string[] = [];
+  for (let i = 0, t = mondayOfDate(`${ym}-01`); i < 6; i++, t = addDaysIso(t, 7)) {
+    const o = owningMonthOf(t);
+    if (`${o.year}-${String(o.month).padStart(2, '0')}` === ym) out.push(t);
+  }
+  return out;
+}
+/**
+ * N83 (chủ SP 30/11) — MỘT hàm chọn NGƯỜI NHẬP mỗi phần của một đợt (tab, quyền viết, việc GV, Sắp tới, xuất cùng hàm):
+ *  · đợt tháng: người giữ phần TỪ 3 TUẦN trở lên trong tháng của đợt; không ai đủ 3 (2–2, GV cũ < 3) → người giữ tuần cuối có người trong tháng (GV mới);
+ *  · đợt Progress / Final / QL thêm (PTA 30/11): người giữ phần ở ngày mở đợt (tuần thi — khớp người chấm);
+ *  · không ai → người giữ ở hạn đợt, rồi người đang giữ hôm nay. Hai GV cùng phần cùng lúc: cả hai. Đổi GV giữa tuần: tuần tính theo người giữ thứ Hai. `dong` = dòng của MỘT lớp.
+ */
+export function nguoiPhanDot(dong: readonly DongPcBc[], d: Pick<DotBc, 'loai' | 'ma' | 'mo' | 'han'>, homNay: string): Map<string, { id: number; ten: string }[]> {
+  const theoK = new Map<string, DongPcBc[]>();
+  for (const r of dong) theoK.set(r.k, [...(theoK.get(r.k) ?? []), r]);
   const out = new Map<string, { id: number; ten: string }[]>();
-  for (const r of db().prepare(
-    `SELECT ta.skill, ta.is_core, u.id, u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
-      WHERE ta.class_id = ? AND ta.status = 'active' AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?) ORDER BY ta.id`,
-  ).all(classId, homNay, homNay) as any[]) {
-    const k = r.is_core ? 'chung' : r.skill;
-    if (!k) continue;
-    const ds = out.get(k) ?? [];
-    if (!ds.some((x) => x.id === r.id)) ds.push({ id: r.id, ten: r.full_name });
-    out.set(k, ds);
+  for (const [k, rs] of theoK) {
+    const luc = (t: string) => rs.filter((r) => giuTai(r, t));
+    let chon: DongPcBc[] = [];
+    if (d.loai === 'thang') {
+      const tuan = tuanCuaThang(d.ma.slice(6));
+      const dem = new Map<number, number>();
+      for (const t of tuan) for (const u of new Set(luc(t).map((r) => r.userId))) dem.set(u, (dem.get(u) ?? 0) + 1);
+      chon = rs.filter((r) => (dem.get(r.userId) ?? 0) >= 3);
+      for (let i = tuan.length - 1; !chon.length && i >= 0; i--) chon = luc(tuan[i]);
+    } else chon = luc(d.mo);
+    if (!chon.length) chon = luc(d.han);   // rà #2353 P2-2: không ai → người giữ ở hạn đợt, rồi mới hôm nay
+    if (!chon.length) chon = luc(homNay);
+    const ds: { id: number; ten: string }[] = [];
+    for (const r of chon) if (!ds.some((x) => x.id === r.userId)) ds.push({ id: r.userId, ten: r.ten });
+    if (ds.length) out.set(k, ds);
   }
   return out;
 }
@@ -238,33 +331,39 @@ export function chonDot(ds: readonly DotBc[], ma: string | null | undefined, hom
   return d;
 }
 
-export function napChung(p: Principal, classId: number) {
+/**
+ * Rà #2353 P1-1: GV đã rời lớp (`q.gvCu()`) chỉ thấy ĐỢT mình còn phần phải viết — đợt khác (`dotMa`) 403; không đợt đã bỏ / sắp mở / đợt đầu.
+ */
+export function napChung(p: Principal, classId: number, dotMa?: string | null) {
   const c = docLop(classId);
   const q = quyenBc(p, c);
-  if (!q.xem) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');
+  if (!q.xem && !q.gvCu().size) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');
+  if (!q.xem && dotMa && !q.gvCu().has(dotMa)) throw forbidden('Bạn chỉ xem được đợt báo cáo mình còn phải viết ở lớp cũ.');
   const homNay = demoToday();
   const d = dotCuaLop(c, homNay);
   if (!d) throw badRequest('Chương trình của lớp chưa có mẫu báo cáo PH');
+  if (!q.xem) return { c, q, homNay, ...d, ds: d.ds.filter((x) => q.gvCu().has(x.ma)), dau: null, daBo: [] as DotBc[], sapMo: [] as DotBc[] };
   return { c, q, homNay, ...d };
 }
 
 /** GET /classes/:id/bao-cao-ph?dot= — chọn đợt + bảng em × phần (ô: đủ / nháp / chưa viết). */
 export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | null) {
-  const { c, q, homNay, bo, ds, dau, daBo, sapMo } = napChung(p, classId);
-  const phanCot = (gv: Map<string, { id: number; ten: string }[]>) => bo.map((x) => ({
-    khoa: x.khoa, ngan: x.ngan, ten: x.ten, gv: gv.get(x.khoa) ?? [], cuaToi: q.cuaToi.has(x.khoa),
+  const { c, q, homNay, bo, ds, dau, daBo, sapMo } = napChung(p, classId, dotMa);
+  /* N83: cột phần = người nhập của ĐỢT đang xem (`nguoiPhanDot`) — GV cũ giữ ≥ 3 tuần vẫn đứng tên, GV mới không. */
+  const phanCot = (gv: Map<string, { id: number; ten: string }[]>, toi: ReadonlySet<string>) => bo.map((x) => ({
+    khoa: x.khoa, ngan: x.ngan, ten: x.ten, gv: gv.get(x.khoa) ?? [], cuaToi: toi.has(x.khoa),
   }));
   const dsDot = ds.map((x) => ({ ma: x.ma, nhan: nhanDotBc(x, homNay), mo: x.mo, han: x.han, them: x.loai === 'them', ten: x.ten ?? null }));
   /* BC-DOT-QL: đợt đã bỏ chỉ QL / Admin thấy (để Khôi phục); chọn đúng một đợt bỏ → không bảng, chỉ thẻ "Không báo cáo". */
   const dsBo = q.quyetDot ? daBo.map((x) => ({ ma: x.ma, nhan: nhanDotBc(x, homNay) })) : [];
   /* LG-2: đợt thêm chưa tới ngày mở — mọi người xem lớp đều thấy "sắp mở {ngày}"; QL / Admin sửa / xoá. `id` = dòng `bao_cao_ph_dot`. */
   const dsSapMo = sapMo.map((x) => ({ ma: x.ma, id: Number(x.ma.slice(5)), nhan: nhanDotBc(x, homNay), ten: x.ten ?? null, mo: x.mo, han: x.han }));
-  const chungTrang = { lop: { id: c.id, ma: c.code, cn: c.branch_id, ft: lopFt(c) }, dsDot, dsBo, dsSapMo, quyetDot: q.quyetDot, vietHo: q.vietHo, xuat: q.xuat };
+  const chungTrang = { lop: { id: c.id, ma: c.code, cn: c.branch_id, ft: lopFt(c), ct: c.programme_code ?? c.kind }, dsDot, dsBo, dsSapMo, quyetDot: q.quyetDot, vietHo: q.vietHo, xuat: q.xuat };
   const daChon = dotMa ? dsBo.find((x) => x.ma === dotMa) ?? null : null;
   const sapChon = dotMa ? dsSapMo.find((x) => x.ma === dotMa) ?? null : !ds.length ? dsSapMo[0] ?? null : null;
   if (!ds.length || daChon || sapChon) {
     return { ...chungTrang, dot: null, daBo: daChon, sapMo: daChon ? null : sapChon, dotDau: dau && !daChon && !sapChon ? nhanDotBc(dau, homNay) : null,
-      phan: phanCot(new Map()), em: [] };
+      phan: phanCot(new Map(), new Set()), em: [] };
   }
   const d = chonDot(ds, dotMa, homNay);
   /* BO-BAO-CAO-PH: em đã bỏ vẫn trả (`bo` = ai, lúc nào) — web hiện mờ cuối bảng, không đếm "n/N"; QL / Admin Khôi phục. Một câu người bỏ, chỉ khi có em bỏ. */
@@ -280,7 +379,7 @@ export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | nu
       .all(d.ma, classId, JSON.stringify(em.filter((e) => e.bo).map((e) => e.id))) as any[]) boBoi.set(r.student_id, { ten: r.full_name ?? null, luc: r.luc });
   }
   return {
-    ...chungTrang, dot: d.ma, daBo: null, sapMo: null, dotDau: null, phan: phanCot(gvTheoPhan(classId, homNay)),
+    ...chungTrang, dot: d.ma, daBo: null, sapMo: null, dotDau: null, phan: phanCot(nguoiPhanDot(dongPcBc([classId]), d, homNay), q.cuaToi(d)),
     em: em.map((e) => ({ id: e.id, ten: e.ten, o: Object.fromEntries(bo.map((x) => [x.khoa, o.get(`${e.id}:${x.khoa}`) ?? null])),
       bo: e.bo ? boBoi.get(e.id) ?? { ten: null, luc: '' } : null, khong: e.khong, khongHoc: e.khongHoc, ghiDe: e.quyet?.can.filter((k) => e.khongHoc.includes(k)) ?? [] })),
   };
@@ -319,10 +418,12 @@ export function diemGoc(c: Lop, d: DotBc, phanKhoa: string, emIds: readonly numb
 
 /** GET /classes/:id/bao-cao-ph/phan?dot=&phan= — panel một phần: em, bản ghi đợt này, mức đợt trước (đặt sẵn), điểm gốc, người sửa cuối. */
 export function phanBaoCaoPh(p: Principal, classId: number, dotMa: string | null | undefined, phanKhoa: string) {
-  const { c, q, homNay, bo, ds } = napChung(p, classId);
+  const { c, q, homNay, bo, ds } = napChung(p, classId, dotMa);
   const ph = bo.find((x) => x.khoa === phanKhoa);
   if (!ph) throw badRequest('Phần báo cáo không hợp lệ');
   const d = chonDot(ds, dotMa, homNay);
+  /* Rà #2353 P1-1: GV đã rời lớp chỉ mở phần mình còn phải viết của đợt đó. */
+  if (!q.xem && !q.cuaToi(d).has(ph.khoa)) throw forbidden('Bạn chỉ xem được phần mình viết ở lớp cũ.');
   const truoc = dotTruoc(d, ds);
   /* BC-PH-KY-NANG: em không cần phần này (không học / Head bỏ) không có trong panel — không phải viết. */
   const em = emCuaDot(c, bo, d, homNay).filter((e) => !e.khong[phanKhoa]);
@@ -337,7 +438,7 @@ export function phanBaoCaoPh(p: Principal, classId: number, dotMa: string | null
   const goc = ph.coDiem ? diemGoc(c, d, phanKhoa, em.map((e) => e.id)) : new Map();
   return {
     lop: { id: c.id, ma: c.code }, dot: { ma: d.ma, nhan: nhanDotBc(d, homNay), han: d.han }, dotTruoc: truoc ? nhanDotBc(truoc, homNay) : null,
-    phan: ph.khoa, viet: q.cuaToi.has(ph.khoa), vietHo: q.vietHo, ft: laDotFt(c, d),
+    phan: ph.khoa, viet: q.cuaToi(d).has(ph.khoa), vietHo: q.vietHo, ft: laDotFt(c, d),
     em: em.map((e) => {
       const r = bg.get(`${d.ma}:${e.id}`);
       const t = truoc && bg.get(`${truoc.ma}:${e.id}`);
@@ -361,7 +462,8 @@ export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
   const ph = d0.bo.find((x) => x.khoa === body?.phan);
   if (!ph) throw badRequest('Phần báo cáo không hợp lệ');
   const q = quyenBc(p, c, homNay);
-  if (!q.cuaToi.has(ph.khoa) && !q.vietHo) throw forbidden('Bạn không được phân công viết phần này.');
+  const toi = q.cuaToi(d).has(ph.khoa);
+  if (!toi && !q.vietHo) throw forbidden('Bạn không được phân công viết phần này.');
   const sid = toInt(body?.studentId);
   /* BO-BAO-CAO-PH: em vừa bị bỏ đợt này vẫn lưu được (panel đang mở — chữ đang gõ không mất); em bỏ không tính "lớp đủ". */
   const emDot = emCuaDot(c, d0.bo, d, homNay, true);
@@ -401,7 +503,7 @@ export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
        diem_sua = excluded.diem_sua, du = excluded.du, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc, bo_diem = excluded.bo_diem`,
   ).run(classId, d.ma, sid, ph.khoa, JSON.stringify(muc), JSON.stringify(datSan), chu, diemSua, du, p.userId, luc, boDiem ? 1 : 0);
   writeAudit({ actorUserId: p.userId, action: 'bao_cao_ph.luu', entityType: 'student', entityId: sid, entityLabel: c.code,
-    after: { dot: d.ma, phan: ph.khoa, du: !!du, vietHo: !q.cuaToi.has(ph.khoa), ...(boDiem ? { boDiem } : {}) } });
+    after: { dot: d.ma, phan: ph.khoa, du: !!du, vietHo: !toi, ...(boDiem ? { boDiem } : {}) } });
   if (du) baoAdminLopDu(c, d, d0.bo, emDot.filter((e) => !e.bo), homNay);
   return { du: !!du, suaLuc: luc };
 }
@@ -423,7 +525,8 @@ export function datNhanhBaoCaoPh(p: Principal, classId: number, body: any) {
   const ph = d0.bo.find((x) => x.khoa === body?.phan);
   if (!ph) throw badRequest('Phần báo cáo không hợp lệ');
   const q = quyenBc(p, c, homNay);
-  if (!q.cuaToi.has(ph.khoa) && !q.vietHo) throw forbidden('Bạn không được phân công viết phần này.');
+  const toi = q.cuaToi(d).has(ph.khoa);
+  if (!toi && !q.vietHo) throw forbidden('Bạn không được phân công viết phần này.');
   const muc = body?.muc as MucBc;
   if (!(MUC_BC as readonly unknown[]).includes(muc)) throw badRequest('Mức tiêu chí không hợp lệ');
   const khoaTc = new Set(tieuChiPhan(ph).map((x) => x.khoa));
@@ -486,7 +589,7 @@ export function datNhanhBaoCaoPh(p: Principal, classId: number, body: any) {
           du = excluded.du, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc`);
       if (xoa.length) db().prepare(`DELETE FROM bao_cao_ph WHERE dot = ? AND phan = ? AND student_id IN (${DS_JSON})`).run(d.ma, ph.khoa, JSON.stringify(xoa));
       writeAuditLo(ket.map((k) => ({ actorUserId: p.userId, action: hoanTac ? 'bao_cao_ph.hoan_dat_nhanh' : 'bao_cao_ph.dat_nhanh', entityType: 'student', entityId: k.studentId,
-        entityLabel: c.code, after: { dot: d.ma, phan: ph.khoa, muc, o: k.khoa, du: k.o === 'du', vietHo: !q.cuaToi.has(ph.khoa) } })));
+        entityLabel: c.code, after: { dot: d.ma, phan: ph.khoa, muc, o: k.khoa, du: k.o === 'du', vietHo: !toi } })));
     });
     if (ket.some((k) => k.o === 'du')) baoAdminLopDu(c, d, d0.bo, emCuaDot(c, d0.bo, d, homNay), homNay);
   }

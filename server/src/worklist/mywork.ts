@@ -1709,16 +1709,19 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    * Mốc bật (`demo_config`, migrate ghi một lần = ngày deploy; đọc qua bộ nhớ cấu hình): đợt có hạn trước mốc không sinh việc; thiếu mốc = hôm nay.
    */
   if (co('bao_cao_ph')) {
-    const nguoi = new Map<number, { userId: number; ten: string | null; assignments: Principal['assignments'] }>([[p.userId, { userId: p.userId, ten: p.fullName, assignments: p.assignments }]]);
+    /* N83: + lớp GV đã rời (`lopPcHet`) — việc phần mình của đợt mình nhập (`nguoiPhanDot`). "Tất cả": mọi người nhập ở lớp trong phạm vi (cả GV cũ). */
+    const nguoi = new Map<number, { userId: number; assignments: Principal['assignments']; lopCu?: readonly number[] }>([[p.userId, { userId: p.userId, assignments: p.assignments, lopCu: p.lopPcHet }]]);
+    const lopTatCa = new Set<number>();
     if (tatCa) {
       for (const a of phanCongDangHoatDong()) {
         if (a.userId === p.userId || (f.branchId != null && a.branchId !== f.branchId) || !can(p, PERMISSIONS.CASE_APPROVE, { classId: a.classId })) continue;
-        const n = nguoi.get(a.userId) ?? { userId: a.userId, ten: a.ten, assignments: [] };
+        lopTatCa.add(a.classId);
+        const n = nguoi.get(a.userId) ?? { userId: a.userId, assignments: [] };
         n.assignments.push({ id: a.id, classId: a.classId, skill: a.skill, isCore: a.isCore, effectiveFrom: a.effectiveFrom, effectiveTo: a.effectiveTo });
         nguoi.set(a.userId, n);
       }
     }
-    for (const v of viecBaoCaoPhGv([...nguoi.values()], today, getConfig(KHOA_MOC_BC_PH_VIEC_GV) || today)) {
+    for (const v of viecBaoCaoPhGv([...nguoi.values()], today, getConfig(KHOA_MOC_BC_PH_VIEC_GV) || today, { tatCa: lopTatCa })) {
       if (f.branchId != null && bangLop().get(v.classId)?.branchId !== f.branchId) continue;
       items.push({
         /* người trong khoá: hai GV cùng lớp × đợt ở "Tất cả" không trùng; cùng khoá ở mọi góc nhìn */
@@ -1727,7 +1730,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         reason: `Còn ${v.thieu}/${v.soEm} em chưa đủ phần của bạn`,
         actionLabel: 'Viết ›', tieuDe: 'Viết Báo cáo PH',
         href: `/hoc-vien/lop/${v.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(v.dot)}`,
-        ownerId: v.userId, owner: nguoi.get(v.userId)?.ten ?? null, mine: v.userId === p.userId, due: v.han,
+        ownerId: v.userId, owner: v.ten, mine: v.userId === p.userId, due: v.han,
         statusLabel: `còn ${v.thieu}/${v.soEm} em`, contextLabel: v.nhanDot, count: v.thieu,
       });
     }

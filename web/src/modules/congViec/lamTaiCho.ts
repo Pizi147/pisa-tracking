@@ -21,6 +21,7 @@ export function lamTaiCho(it: WorkItem): boolean {
     case 'no_plan': return it.caseId !== null;
     case 'score': return (!!it.luot || !!it.periodId) && it.classId !== null;
     case 'ban_giao': return it.classId !== null;
+    case 'bao_cao_ph': return it.classId !== null && it.key.startsWith('bc-ph:');   // rà #2353 P1-2 (N83): viết tại chỗ — GV đã rời lớp không mở được trang lớp
     case 'yt_xu_ly': return it.studentId !== null || laLo(it);
     case 'yt_xem': return laLo(it) || it.studentId !== null;   // OV-13d lô · OV-13b (11.1e): Ghi nhận một em — tại chỗ
     case 'khai_bac': return it.studentId !== null || it.classId !== null;   // OV-13d: nhiều em → Xác nhận cấp bậc theo lô
