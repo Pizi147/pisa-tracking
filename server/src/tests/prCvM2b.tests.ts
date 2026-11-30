@@ -1,6 +1,7 @@
 /**
  * PHÉP KIỂM CV-M2b (kế hoạch `docs/superpowers/plans/2026-12-01-cong-viec-v30.md` mục 4 — từng họ việc; N103 · N106 · N108):
  *  · mô tả lập sẵn việc chính SOS: + kỳ vọng tiếp theo + việc từng vai (một câu cho mọi lượt, không theo số lượt);
+ *  · "Vừa xong 7 ngày" (đường riêng, chỉ gọi khi mở mục): việc của tôi xong trong 7 ngày;
  *  · Ghi nhanh Kết quả PA lô: điều web (CV-2) dựa vào ở đường ghi một PA — nhận xét 8–200, PA lỗi không chặn PA khác, sửa riêng sau.
  * Mọi ghi trong giao dịch huỷ (không đổi dữ liệu cho tệp sau).
  */
@@ -11,6 +12,8 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
   const domain: any = await import('../../../shared/domain/index.ts');
   const cases: any = await import('../cases/cases.ts');
   const ph: any = await import('../yThuc/phoiHop.ts');
+  const vxMod: any = await import('../phanTich/viecDaXong.ts');
+  const { TRAN_VUA_XONG } = await import('./tocDoDuong.ts');
   const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const dem = <T>(fn: () => T): { x: T; n: number } => { xoaNho(); const s0 = soCauSql(); const x = trongBoNho(fn); return { x, n: soCauSql() - s0 }; };   // như một request
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -67,4 +70,20 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     assert(ghi(P.cpManager, a, 'partial', CHUNG) === 403, 'QL chi nhánh khác');
     assert(kq(a).length === 0, 'lỗi không ghi gì');
   }));
+
+  check('CVM2b-4 · "Vừa xong 7 ngày" (`GET /my-work/vua-xong`, chỉ gọi khi mở mục): việc CỦA TÔI xong trong 7 ngày, mới trước; số câu không theo vai', () => {
+    const vx: any = vxMod;
+    const tu7 = domain.addDaysIso(TODAY, -7);
+    let co = 0; const cau: string[] = [];
+    for (const [ten, p] of Object.entries(P) as [string, any][]) {
+      const { x, n } = dem(() => vx.vuaXongCuaToi(p) as any[]);
+      assert(x.every((v: any) => v.ownerId === p.userId && v.xong >= tu7 && v.xong <= TODAY), `${ten}: có việc người khác / ngoài 7 ngày`);
+      assert(x.every((v: any, i: number) => !i || x[i - 1].xong >= v.xong), `${ten}: chưa xếp mới trước`);
+      assert(n <= TRAN_VUA_XONG, `${ten}: ${n} câu > ${TRAN_VUA_XONG}`);
+      if (x.length) co++;
+      cau.push(`${ten} ${n}c/${x.length}`);
+    }
+    console.log(`    vừa xong: ${cau.join(' · ')}`);
+    assert(co > 0, 'seed: không vai nào có việc vừa xong');
+  });
 }

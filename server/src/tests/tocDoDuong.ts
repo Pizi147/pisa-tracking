@@ -133,6 +133,8 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Công việc CX', vai: ['CX'], url: '/my-work?nguoi=tat-ca&branchId={cn}' },
   /* GV-1 (N58): tab "Đang theo dõi" — đường riêng, chỉ gọi khi mở tab (không vào /my-work, không số đếm), mọi vai. */
   { trang: 'Công việc · Đang theo dõi', vai: ['QL', 'QT', 'GVCN', 'GVBM', 'TVV', 'CX', 'ADMIN'], url: '/my-work/theo-doi' },
+  /* CV-M2b (PTA 02/12): mục "Vừa xong 7 ngày" — đường riêng, chỉ gọi khi mở mục (không vào /my-work, không số đếm), mọi vai. */
+  { trang: 'Công việc · Vừa xong 7 ngày', vai: ['QL', 'QT', 'GVCN', 'GVBM', 'TVV', 'CX', 'ADMIN'], url: '/my-work/vua-xong' },
   /* GV-2 (PTA rà #1930 B): ô Đổi người / Thêm theo dõi — một câu theo chi nhánh của việc, LIMIT ở SQL. */
   { trang: 'Công việc · giao việc', vai: ['QL', 'QT', 'TVV', 'CX'], url: '/ref/nguoi?nhom=giao_viec&chiNhanh={cn}' },
   { trang: 'Công việc · giao việc', vai: ['QL', 'QT', 'TVV', 'CX'], url: '/ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}' },
@@ -637,6 +639,7 @@ export const TRAN: Record<string, number> = {
   /* GV-1 (N58): tab "Đang theo dõi" — đo 2–3 câu (phiên + MỘT câu theo dõi) → đo + 10. /my-work mọi vai: +1 câu (việc giao cho tôi, UNION ALL), +0 dòng — trần cũ đủ. */
   /* GV-2: ô giao việc — 1 câu tìm (+ quyền), trần 4 / lần gõ. */
   'QL /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 4, 'QL /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 4, 'QT /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 4, 'QT /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 4, 'TVV /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 4, 'TVV /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 4, 'CX /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 4, 'CX /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 4,
+  'QL /my-work/vua-xong': 23, 'QT /my-work/vua-xong': 24, 'GVCN /my-work/vua-xong': 24, 'GVBM /my-work/vua-xong': 24, 'TVV /my-work/vua-xong': 23, 'CX /my-work/vua-xong': 24, 'ADMIN /my-work/vua-xong': 23,   // CV-M2b: đo 13–14 câu (`viecXongCn` 7 câu + chi nhánh + phiên; không theo số việc) → đo + 10
   'QL /my-work/theo-doi': 15, 'QT /my-work/theo-doi': 13, 'GVCN /my-work/theo-doi': 15, 'GVBM /my-work/theo-doi': 13, 'TVV /my-work/theo-doi': 13, 'CX /my-work/theo-doi': 14, 'ADMIN /my-work/theo-doi': 13,   // N91: QL · GVCN 14 → 15 (`nguoiGiuVai` người giữ vai Meeting — MỘT câu mỗi request, chỉ khi danh sách có phần Meeting; bộ demo nay có phần Meeting ngay khi lên SOS; không theo số dòng) · RA-2711 (LOI-2): GVCN · CX theo dõi tuyến 13 → 14 câu (vai TVV còn hiệu lực — `tvvConVai`, nhớ request; không theo số tuyến) · PTA 28/11 [XM-3]: QL 13 → 14 (Head / GĐCN theo dõi mặc định việc khung đã giao — tập `giaoKhung`, một câu, nhớ request)
   /* N52 (chủ SP 18/11): CX có Công việc — badge `/my-work` (không việc của mình: chỉ câu phiên) đo 2 · "Tất cả" (danh sách QL cùng phạm vi, CX demo toàn hệ thống) đo 51 / 51
      · Lịch Test đo 22 · Phân tích GV đo 17 (trước N52: 403) → max(đo + 10, ⌈đo × 1,3⌉). */
@@ -1487,6 +1490,7 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 40, 'QL /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 40, 'QT /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 40, 'QT /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 40, 'TVV /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 40, 'TVV /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 40, 'CX /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 40, 'CX /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 40,
   /* BAOPH-0 (N72 ⑤): Head + CX theo dõi MỌI việc Trao đổi với PH (không chỉ vi phạm) — QL đo 57 dòng (seed) → đo + 50.
      TUYEN-0 (N72 ①): + một dòng một tuyến (tìm tuyến người xem đã làm bước / theo dõi việc N58 + dựng theo lô) — câu không đổi trần; sau gộp BAOPH-0 đo QL 173 → max(173 + 50, ⌈173 × 1,3⌉) = 225; GVCN 135 → 185 · CX 149 → 200 · vai khác đo ≤ 25 → 100. */
+  'QL /my-work/vua-xong': 325, 'QT /my-work/vua-xong': 395, 'GVCN /my-work/vua-xong': 326, 'GVBM /my-work/vua-xong': 326, 'TVV /my-work/vua-xong': 325, 'CX /my-work/vua-xong': 395, 'ADMIN /my-work/vua-xong': 325,   // CV-M2b: đo 135–169 dòng (việc đã xong ±60 ngày hạn của chi nhánh, lọc của tôi ở JS) → max(đo + 50, ⌈đo × 1,3⌉) + đệm của bộ đo
   'QL /my-work/theo-doi': 250, 'QT /my-work/theo-doi': 100, 'GVCN /my-work/theo-doi': 227, 'GVBM /my-work/theo-doi': 100, 'TVV /my-work/theo-doi': 100, 'CX /my-work/theo-doi': 227, 'ADMIN /my-work/theo-doi': 100,   // N91: GVCN 220 → 227, CX 225 → 227 (việc con SOS có ngay khi lên SOS → thêm tuyến đang chạy) · LPB-0: QL 225 → 250, CX 200 → 225, GVCN 185 → 200 — đo 235 · 210 · 191 (GVCN = phụ trách chính, theo dõi tuyến Chuyển lớp) (+10 dòng: tra việc Nhận thông tin theo dòng theo dõi + vế phụ trách chính tuyến Chuyển lớp; chủ SP 23/11 bỏ lo dòng đọc) · RA-2711 (LOI-2, rà #2290): GVCN 200 → 220 — đo 198 → đo + ~10 % (vế người ghi Trao đổi với PH · người xác nhận Đã thực hiện)
   /* N52: CX Công việc "Tất cả" đo 1 198 · một chi nhánh 925 dòng → ⌈đo × 1,3⌉. */
   'CX /my-work?nguoi=tat-ca': 1558, 'CX /my-work?nguoi=tat-ca&branchId={cn}': 1203,
@@ -2547,3 +2551,6 @@ export const TAI_TRANG: Record<string, { vai: Vai; urls: string[]; tran: number 
     urls: ['/demo/session', '/ref/branches', '/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0'],   // NHẸ HƠN PR-3 ([XM-P3-3]): bỏ khối Mock Test + Lịch sắp tới
   },
 };
+
+/** CV-M2b (PTA 02/12): `GET /my-work/vua-xong` — chỉ khi mở mục "Vừa xong 7 ngày" (`viecXongCn` + chi nhánh). */
+export const TRAN_VUA_XONG = 23;   // đo hàm 10–13 câu mỗi vai (đường + phiên 13–14 — TRAN) — max(đo + 10, ⌈đo × 1,3⌉)

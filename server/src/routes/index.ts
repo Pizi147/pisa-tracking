@@ -83,6 +83,7 @@ import * as dichSvc from '../dich/dich.ts';
 import * as loTrinhTiepSvc from '../classes/loTrinhTiep.ts';
 import * as cuoiKhoaSvc from '../normal/cuoiKhoa.ts';
 import * as kyVongSvc from '../normal/kyVong.ts';
+import * as viecDaXongSvc from '../phanTich/viecDaXong.ts';
 import * as gopYSvc from '../classes/gopYTuan.ts';
 import * as baiLopSvc from '../students/baiTrenLop.ts';
 import * as sExSvc from '../cham/sExpert.ts';
@@ -174,7 +175,9 @@ const KHU_VIEC = [/^\/my-work(\/|$)/, /^\/mgmt-tasks(\/|$)/, /^\/meeting(\/|$)/,
 const laMyWorkTvv = (p: Principal, duong: string, method: string) =>
   method === 'GET' && ((/^\/my-work\/?$/.test(duong) && p.roleKeys.includes('consultant'))
     /* GV-1 (N58): tab "Đang theo dõi" mọi vai — chỉ đọc dòng theo dõi của chính người gọi. */
-    || /^\/my-work\/theo-doi\/?$/.test(duong));
+    || /^\/my-work\/theo-doi\/?$/.test(duong)
+    /* CV-M2b: mục "Vừa xong 7 ngày" mọi vai — chỉ việc của chính người gọi. */
+    || /^\/my-work\/vua-xong\/?$/.test(duong));
 /**
  * AU-2111 P1-01 (N59 / N62: giao việc Vận hành cho bất kỳ ai có tài khoản ở chi nhánh): vai không có khu Công việc (TVV…) vẫn mở / làm MỘT việc được giao —
  * chi tiết (GET), cập nhật tiến độ (POST …/update), sửa hạn / theo dõi (PATCH) — khi là người phụ trách / phụ trách việc con / người theo dõi đúng việc đó
@@ -671,6 +674,11 @@ api.get('/my-work/theo-doi', requireAuth, wrap((req) => {
   const p = principalOf(req);
   /* TUYEN-0 (N72 ①): `tuyen` = một dòng một tuyến Ý thức & Phối hợp (gom việc N58 của tuyến — dòng `viec`); `nhom` cho web hiện tại, bỏ việc của tuyến đã "Bỏ theo dõi". */
   return tuyenSvc.voiTuyen(p, giaoViecSvc.viecTheoDoi(p));
+}));
+/** CV-M2b (PTA 02/12): mục "Vừa xong 7 ngày" — việc của tôi xong trong 7 ngày. Chỉ gọi khi mở mục (không vào /my-work, không số đếm). */
+api.get('/my-work/vua-xong', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return { ds: viecDaXongSvc.vuaXongCuaToi(principalOf(req)) };
 }));
 /** BO-QUA-XEP-MT: QL bỏ qua (`boQua: true`) / khôi phục (`false`) việc `moc:` — chỉ ẩn việc, không đổi lịch / PA. */
 api.post('/my-work/bo-qua', requireAuth, wrap((req) => boQuaViec(principalOf(req), req.body?.key, req.body?.boQua !== false)));

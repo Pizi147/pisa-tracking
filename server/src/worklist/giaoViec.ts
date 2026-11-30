@@ -1067,7 +1067,6 @@ export function coTheHoanThanh(p: Principal, v: Viec): boolean {
     default: return false;
   }
 }
-/** Chữ Kết quả của luồng cũ — khối Kết quả chưa ghi thì đọc như ghi chú (Meeting kết quả · trả lời tình hình · ghi chú xác nhận Phối hợp · lần báo PH cuối). */
 /**
  * Phần khối đổi khi bấm nút trạng thái / cần cho nút (CV-M2b, PTA: Hoàn thành chỉ trả phần đổi) — Kết quả đang hiện (khối Kết quả → chữ luồng cũ) · số việc con mở ·
  * lịch sử từ `tu` (dòng mới của lần bấm). MỘT câu cho Kết quả + việc con, MỘT câu lịch sử (khi có `tu`).
@@ -1086,6 +1085,7 @@ export function phanHoanThanh(v: Viec, tu?: string): { ketQua: KhoiGiaoViec['ket
     lichSuMoi: lan.map((l) => ({ truong: l.truong, cu: l.cu ?? null, moi: l.moi ?? null, cuTen: null, moiTen: null, nguoi: l.nguoi ?? null, luc: l.luc })),
   };
 }
+/** Chữ Kết quả của luồng cũ — khối Kết quả chưa ghi thì đọc như ghi chú (Meeting kết quả · trả lời tình hình · ghi chú xác nhận Phối hợp · lần báo PH cuối). */
 const ketQuaCu = (loai: LoaiGiao, r: any): string | null =>
   (loai === 'meeting' ? r.ket_qua : loai === 'tinh_hinh' ? r.tra_loi : loai === 'phoi_hop' ? r.note : loai === 'bao_ph' ? r.kq_cu : null) ?? null;
 
