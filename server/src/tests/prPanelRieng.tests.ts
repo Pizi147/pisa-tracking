@@ -21,7 +21,6 @@ export async function runPrPanelRiengTests(t: YThucTestKit & { P: any; checkAsyn
   const motEm = doc('web/src/modules/students/PanelMotEm.tsx');
   const canBoSung = doc('web/src/modules/cases/NeedsEvaluation.tsx');
   const hieuQua = doc('web/src/modules/phanTich/HieuQuaPa.tsx');
-  const xetLai = doc('web/src/modules/classes/PanelXetLai.tsx');
   const solieu = doc('web/src/ui/SoLieu.tsx');
   const khung = doc('web/src/ui/KhungPanel.tsx');
   const gvTre = doc('web/src/modules/worklist/PanelGvTre.tsx');
@@ -58,15 +57,7 @@ export async function runPrPanelRiengTests(t: YThucTestKit & { P: any; checkAsyn
     assert(/'PA chưa có kết quả'\), t\('Không tính vào bảng hiệu quả tới khi có kết quả'\)/.test(hieuQua), 'thẻ Chưa tính thiếu ⓘ ở dòng PA chưa có kết quả');
   });
 
-  check('R3 · PanelXetLai: "Khi lưu, web sẽ" chỉ trong ⓘ (NutLuat); thẻ HV dùng DongDiem Final; không còn ✗ đỏ tay cho Final', () => {
-    const i = xetLai.indexOf("{t('Khi lưu, web sẽ')}</p>");
-    assert(i > 0, 'mất 4 ý "Khi lưu, web sẽ"');
-    const mo = xetLai.lastIndexOf('<NutLuat', i), dong = xetLai.indexOf('</NutLuat>', i);
-    assert(mo > 0 && dong > i && xetLai.slice(mo, i).split('</NutLuat>').length === 1, '"Khi lưu, web sẽ" không nằm trong NutLuat');
-    assert(/\{t\('Khi lưu:'\)\}<\/b>\s*<span className="min-w-0 flex-1">\{chuQuyet\(e, chon, lopChu, homNay\)\}/.test(xetLai), 'thiếu dòng tóm "Khi lưu: …" của HV');
-    assert(/<DongDiem d=\{diemFinal\(e\)\}/.test(xetLai), 'thẻ HV chưa dùng DongDiem Final');
-    assert(!/tyLe < 0\.7 \? 'text-bad'/.test(xetLai) && !/m\.dat \? '' : 'text-bad'/.test(xetLai), 'còn tô đỏ tay cho Final');
-  });
+  /* R3 (PanelXetLai) gỡ ở N108 — bỏ Xét lại lộ trình. */
 
   check('XM-1 · KhungPanel dau.tieu; NganDanhSach + PanelGvTre: số trên dòng tiêu đề, Cách tính là ⓘ (không <details>)', () => {
     assert(/tieu\?: ReactNode/.test(khung) && khung.includes('{dau.tieu ?? tieuDe}'), 'KhungPanel thiếu dau.tieu');

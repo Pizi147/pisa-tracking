@@ -409,7 +409,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
 
 // ---------------------------------------------------------------- Chuyển lớp NHIỀU em (R5.3 — em đã chọn ở lớp FT)
 
-/** `huong`, `tyLe` luôn null từ P9a (Xét lại lộ trình có panel riêng `PanelXetLai`) — giữ cột hàng như R5.3. */
+/** `huong`, `tyLe` luôn null từ P9a (Xét lại lộ trình — N108 đã bỏ) — giữ cột hàng như R5.3. */
 type EmXetLai = { studentId: number; ten: string; huong: 'len_lop' | 'fast_track' | 'hoc_lai' | null; tyLe: number | null; lopHienTai: { id: number; code: string } };
 type XemEm = { nap: true } | { loi: string } | { nguonFt: boolean; dichFt: boolean; khiChuyen: string[]; canhBao: boolean; hoiTarget: boolean; canLyDo: boolean };
 const DA_CHOT: Record<NonNullable<EmXetLai['huong']>, string> = { len_lop: t('Lên lớp'), fast_track: t('Lên FT'), hoc_lai: t('Học lại') };
@@ -417,7 +417,7 @@ const DA_CHOT: Record<NonNullable<EmXetLai['huong']>, string> = { len_lop: t('L�
 const LUOI_NHIEU = 'grid grid-cols-[28px_minmax(11rem,1.2fr)_5.5rem_8rem_minmax(16rem,1.6fr)] items-start gap-x-3';
 
 /**
- * CHUYỂN LỚP NHIỀU EM (R5.3) — em đã chọn ở lớp FT ("Chuyển lớp…" khi chọn nhiều em). P9a: Xét lại lộ trình không còn mở panel này (`PanelXetLai`).
+ * CHUYỂN LỚP NHIỀU EM (R5.3) — em đã chọn ở lớp FT ("Chuyển lớp…" khi chọn nhiều em). P9a: Xét lại lộ trình (N108 đã bỏ) không mở panel này.
  * Tuần + Lý do chung, mỗi em một ô lớp; em chưa chọn lớp = bỏ qua.
  * Gửi tuần tự từng em `POST /students/:id/transfer` — em lỗi giữ hàng đỏ + chữ lỗi, em đã chuyển không gửi lại.
  * ponytail: mỗi em một lời gọi (≤ TOI_DA_NHIEU_EM em/lần); cần một lời gọi gộp khi chuyển > 50 em.

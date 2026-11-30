@@ -1,4 +1,3 @@
-import { ChipXetLaiDong } from './xetLaiChung.tsx';
 import type { NguCanhDs, NhanYThucEm } from '@shared/domain/index.ts';
 import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -203,7 +202,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   const oTen = (s: DongThuong) => (
     <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
       {chon?.bat && <OChon chon={chon} id={s.id} ten={s.fullName} />}
-      <span className="flex min-w-0 flex-col items-start">{tenEm(s)}<ChipXetLaiDong sid={s.id} />{dongPhu(s)}</span>
+      <span className="flex min-w-0 flex-col items-start">{tenEm(s)}{dongPhu(s)}</span>
     </span>
   );
   const menu = (s: DongThuong, lopNut?: string) => (

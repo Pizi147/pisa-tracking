@@ -18,13 +18,12 @@ import { ODiem } from '../../ui/ODiem.tsx';
 import { HopDotBaoCaoPh, guiDotBc, lamMoiBaoCaoPh } from './HopDotBaoCaoPh.tsx';
 import { OChon, ThanhChonNhieu, useChonNhieu } from '../students/chonNhieuHocVien.tsx';
 import { ChipHan, Nhan } from '../../ui/Nhan.tsx';
-import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { DuoiOChu, KhoiDaGhi, useChen } from '../../ui/KhoiDaGhi.tsx';
 import { useSession } from '../../lib/session.tsx';
 import {
-  MUC_BC, DIEM_CHU_TOI_DA, boPhanBc, chuBc, docDiemSua, kqDiemBc, nhanMucBc, nhanOChu, ngay, phanDu, quyCheBaoCaoPh, quyCheXuatBaoCaoPh, tieuChiPhan, tieuChiTrong, tuanLich,
+  MUC_BC, DIEM_CHU_TOI_DA, boPhanBc, chuBc, docDiemSua, kqDiemBc, nhanMucBc, nhanOChu, ngay, phanDu, quyCheBaoCaoPh, tieuChiPhan, tieuChiTrong, tuanLich,
   chuCuaPhan, phanCuaViecBc, type BanGhiBc, type ChuDaGhi, type DiemGocBc, type DuLieuChuDaGhi, type MucBc, type PhanBc,
 } from '@shared/domain/index.ts';
 import { dich, donViHv, t } from '@shared/i18n/index.ts';
@@ -288,8 +287,6 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
           title={k === 'pdf' ? t('Mỗi HV một tệp PDF, gói .zip') : undefined}>
           {dangXuat === `${k}:0` ? chuDangXuat(k, td) : k === 'pdf' ? t('Xuất PDF lớp') : t('Xuất Excel lớp')}</button>
       ))}
-      {/* QC-GAN Q83: ⓘ cạnh nút Xuất — việc Admin tự rời Công việc (không panel nên không có dòng quy chế). */}
-      {data.xuat && data.dot && <NutLuat phai label={t('Xuất báo cáo PH')}>{quyCheXuatBaoCaoPh(soDu === em.length).chu}</NutLuat>}
     </div>
   );
   const hopDot = hop && (

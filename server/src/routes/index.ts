@@ -31,7 +31,6 @@ import * as traLaiSvc from '../yThuc/traLai.ts';
 import * as tuyenSvc from '../yThuc/tuyen.ts';
 import * as sosChaSvc from '../yThuc/sosCha.ts';
 import * as lienPhongSvc from '../classes/lienPhongBan.ts';
-import * as xetLaiSvc from '../normal/xetLai.ts';
 import * as sosAutoSvc from '../cases/sosAuto.ts';
 import * as doiPaSvc from '../cases/doiPa.ts';
 import * as luoiKetQuaSvc from '../cases/luoiKetQua.ts';
@@ -1297,7 +1296,8 @@ const PHAN_HO_SO_LOP: Record<string, (p: Principal, classId: number) => unknown>
   roster: (p, id) => rosterTrang(p, id),
   diemTheoLuot: (p, id) => diemTheoLuotSvc.danhSachLuot(p, id),
   viecCuaToi: (p, id) => viecTheoEmCuaLop(p, id, { chiToi: true }),
-  xetLai: (p, id) => xetLaiSvc.xemXetLai(p, id, null),
+  /* N108: bỏ Xét lại lộ trình — trang web cũ còn mở (chưa tải lại sau deploy) vẫn xin phần này: trả rỗng thay 400 cả hồ sơ. ponytail: gỡ sau một đợt deploy. */
+  xetLai: () => ({ em: [] }),
   xoaKetThuc: (p, id) => xoaKetThucLopSvc.xemXoaKetThuc(p, id),
   cases: (p, id) => caseSvc.listCases(p, {   // = GET /cases?classId= (lọc trống như `toInt` / `qStr` của đường đó)
     branchId: null, classId: id, studentId: null, status: undefined, origin: undefined, skill: undefined, queue: undefined, classKind: undefined,
@@ -2271,28 +2271,6 @@ api.get('/classes/:id/transition', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   lenhSvc.quetLenhDenHan();
   return transitionSvc.transitionPlan(principalOf(req), pInt(req, 'id'));
-}));
-
-/**
- * P9a (N21): panel Xét lại lộ trình ở lớp em ĐANG học — CÙNG tập với dòng Công việc (`tapXetLai`). QL lớp đó: đủ dòng + lớp Học lại; GVCN: chỉ xem
- * (`chiXem`); người khác: `em: []`. `?studentId=` — lối vào từ hồ sơ HV (một em). Ghi: lô ≤ 10 em, lỗi từng em giữ dòng; Hoàn tác; nhận xét GVCN mới.
- */
-api.get('/classes/:id/xet-lai', requireAuth, wrap((req) => {
-  maybeSimulateReadError();
-  lenhSvc.quetLenhDenHan();
-  return xetLaiSvc.xemXetLai(principalOf(req), pInt(req, 'id'), qInt(req, 'studentId') ?? null);
-}));
-api.post('/classes/:id/xet-lai', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  return xetLaiSvc.luuXetLai(principalOf(req), pInt(req, 'id'), req.body?.items);
-}));
-api.post('/classes/:id/xet-lai/hoan-tac', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  return xetLaiSvc.hoanTacXetLai(principalOf(req), pInt(req, 'id'), req.body?.ids);
-}));
-api.put('/classes/:id/xet-lai/:sid/nhan-xet', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  return xetLaiSvc.ghiNhanXetGvcnMoi(principalOf(req), pInt(req, 'id'), pInt(req, 'sid'), req.body?.nhanXet);
 }));
 
 /**

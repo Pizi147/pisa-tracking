@@ -94,9 +94,6 @@ export const quyCheChuyenLop = (o: { deXuat: boolean; ngayNay: boolean; tuan: st
       : { chu: o.tuan && o.homNay ? t('Bắt đầu {tuan} · Case, PA mở sang GV lớp mới', { tuan: tuanLich(o.tuan, o.homNay) }) : t('Bắt đầu Thứ Hai tuần sau · Case, PA mở sang GV lớp mới') }
 );
 
-/** Q76 Xét lại lộ trình (luat/4 L-14). */
-export const quyCheXetLai = (): QuyChe => ({ chu: t('Không làm gì = Tiếp tục · Tiếp tục khi Final < 50 cần lý do') });
-
 /**
  * Q74 / Q75 / Q77 Chốt lộ trình · Kỳ vọng đầu ra — trang Cuối khoá (QC-GAN; luat/4 L-12, L-13, mục 5). Ưu tiên theo lựa chọn đang sửa:
  * Kỳ vọng Không đạt do Trung tâm (Q77) › có dòng khác gợi ý (Q75) › mặc định (Q74). Q74 theo mã: hạn chốt lấy `mocLoTrinh` (cấu hình được, không cứng
@@ -110,14 +107,6 @@ export function quyCheChotLoTrinh(o: { trungTam: boolean; tutor: number; khacGoi
       : t('Tới Thứ Hai tuần bắt đầu máy tự chuyển lớp'),
   };
 }
-
-/**
- * Q83 Xuất báo cáo PH (luat/3 mục 3, `xuatBaoCaoPh.ts` `viecXuatBaoCaoPh`): việc Admin hiện tới khi đã xuất cả lớp sau lúc lớp đủ (PTA 30/11, bỏ trần 7 ngày); đợt quá hạn 1–7 ngày còn thiếu em thì 7 ngày từ hạn.
- * Nút Xuất không có panel → câu đặt trong ⓘ cạnh nút (luật ⓘ = giải thích), không thêm đoạn chú thích.
- */
-export const quyCheXuatBaoCaoPh = (du: boolean): QuyChe => (du
-  ? { chu: t('Lớp đủ báo cáo · việc xong khi đã xuất') }
-  : { chu: t('Đợt quá hạn còn thiếu HV: việc Xuất hiện 7 ngày từ hạn') });
 
 /** Q81 Case chưa có người phụ trách (việc no_owner). */
 export const quyChePhanCong = (): QuyChe => ({ chu: t('Phân công xong, Case về người đó') });

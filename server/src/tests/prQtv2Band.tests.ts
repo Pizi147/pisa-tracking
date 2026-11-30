@@ -69,10 +69,6 @@ export async function runPrQtv2BandTests(t: { check: any; assert: any; assertThr
     assert(g?.dai === '50_59' && g?.canQuanLy && g2?.dai === '60_69' && !g2?.canQuanLy, 'gợi ý Cuối khoá theo bản');
     const sql = ch.sqlNguongMiniTest('m.ghi_luc');
     assert(sql === `(CASE WHEN m.ghi_luc >= '${ch.dsBanNguong().at(-1).luc}' THEN 0.65 ELSE 0.7 END)`, sql);
-    const ly = d.lyDoXetLai({ huong: 'hoc_lai', tyLe: 0.57, du: true, ngayRaLenh: truoc, mocFinal: sau, ngayFinal: '2999-01-01', miniTest: null, quyetLuc: null, mocNguong: truoc });
-    assert(ly === null, `học lại 57 % theo bản cũ (lên từ 60) không có Xét lại: ${JSON.stringify(ly)}`);
-    const ly2 = d.lyDoXetLai({ huong: 'hoc_lai', tyLe: 0.57, du: true, ngayRaLenh: truoc, mocFinal: sau, ngayFinal: '2999-01-01', miniTest: null, quyetLuc: null, mocNguong: sau });
-    assert(ly2?.ma === 'c', 'học lại 57 % theo bản mới (lên từ 55) phải Xét lại');
     const h = ch.luuBand(P.admin, 'ky-vong-ft', { giaTri: k.truocGiaTri, tuPhienBan: k.id, khoiPhucTu: k.truocId });
     assert(h.id > k.id && d.expectationDelta(1, null, sau) === 1, 'Hoàn tác không về kỳ vọng cũ');
     const nk = conn.prepare(`SELECT action FROM audit_logs WHERE entity_type = 'cau_hinh.ky_vong_ft' ORDER BY id DESC LIMIT 1`).get() as any;

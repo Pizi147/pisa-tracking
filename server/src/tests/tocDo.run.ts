@@ -1667,14 +1667,18 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        lấy từ nhãn đó ("Báo PH vi phạm · {lớp} · n em" → "Báo PH · …"). Đã so JSON ×3 origin/main ↔ nhánh, 11 góc: lệch CHỈ các chuỗi đó. Trước: QL toi 93e3528f50903e5a,
        QL tat-ca 29a16bb92a473816, QT tat-ca cea4393ea2038152, QT tat-ca cn ec5689b0840df5ab. Gộp main 30/11 (#2370/#2371): chụp lại 3 băm "tat-ca" trên bản gộp
        (main đổi băm vì N90 / Báo cáo PH; trước gộp: 52f895be40389d46 / 2d4117007a3cd69c / 94d5189a36adc221) — QL toi trùng, cùng ba góc có nhóm Báo PH. Gộp main lần 2 (30/11 tối): chụp lại 3 băm "tat-ca" — so JSON ×3 main mới ↔ nhánh, 11 góc: lệch CHỈ nhãn / ⓘ / tiêu đề Báo PH. Gộp #2383 (em → HV): chụp lại cùng 4 góc trên bản gộp (trước gộp main: QL toi e8c62a961bdf9e93, QL tat-ca 748a271fad2ee2d0, QT tat-ca 9142821ed553ef71, QT tat-ca cn 628558bcb303497a). */
-    'QL toi': 'f75d1f6863b88d60', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': 'a1d3eecd6e518407', 'GVBM toi': 'e8c64d18c5e83329',
+    /* N108 (chủ SP 01/12): chụp lại 'QL toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: bỏ việc Xét lại lộ trình (seed xetLaiSeed: 2 dòng
+       `xetlai:*` của Head MB). Đã kiểm trên seed mới (bản dựng main ↔ nhánh, /my-work QL toi · QL / QT Tất cả · Admin · TVV): mất ĐÚNG các dòng `xetlai:*`
+       (+ `xuat-bc-ph:*` ở Admin đầu chi nhánh), mọi dòng còn lại trùng JSON. Trước: QL toi f75d1f6863b88d60, QL tat-ca f2c1887ed851d58d, QT tat-ca 6f43720004d3ae4c,
+       QT tat-ca cn ee58941ac0a2b9aa */
+    'QL toi': 'cd5177eaff6b3460', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': 'a1d3eecd6e518407', 'GVBM toi': 'e8c64d18c5e83329',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
        ("đã thi 15/08/2026", "Đã thi 05/09/2026"). Đã kiểm: bỏ "/2026" khỏi mọi ngày trong JSON (trừ "· thi dd/mm/yyyy" của `examPlanOf` vốn đã có năm) →
        băm trùng ảnh cũ. 10 băm khác giữ. Trước: QT tat-ca dc1d7094099dce13 */
-    'GVCN_THUONG toi': 'a1d3eecd6e518407', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'f2c1887ed851d58d', 'QT tat-ca': '6f43720004d3ae4c',
-    'QT tat-ca cn': 'ee58941ac0a2b9aa', 'QL gvcn': '14b02147634696f1', 'GVS toi': '307975d3a8293288',
+    'GVCN_THUONG toi': 'a1d3eecd6e518407', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': '61ff8d649e47c646', 'QT tat-ca': 'c3e8964d2b3963fd',
+    'QT tat-ca cn': '394bdc0bd1ba5fde', 'QL gvcn': '14b02147634696f1', 'GVS toi': '307975d3a8293288',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
@@ -1927,7 +1931,7 @@ await checkAsync('TURSO-1211 (×3) · Học viên & Lớp kem=sos: trang + Đang
 await checkAsync('TD-QUET (×3) · Hồ sơ lớp một GET: mỗi phần trùng JSON GET lẻ (mọi vai, FT + thường), phần lạ → 400', async () => {
   const LE: Record<string, (l: number) => string> = {
     overview: (l) => `/classes/${l}/overview`, roster: (l) => `/classes/${l}/roster`, diemTheoLuot: (l) => `/classes/${l}/diem-theo-luot`,
-    viecCuaToi: (l) => `/classes/${l}/viec-theo-em?chi=toi`, xetLai: (l) => `/classes/${l}/xet-lai`, xoaKetThuc: (l) => `/classes/${l}/xoa-ket-thuc`,
+    viecCuaToi: (l) => `/classes/${l}/viec-theo-em?chi=toi`, xoaKetThuc: (l) => `/classes/${l}/xoa-ket-thuc`,
     cases: (l) => `/cases?classId=${l}`,
   };
   const loi: string[] = [];

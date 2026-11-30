@@ -1,7 +1,7 @@
 /**
  * LPB-1 (N73 ⑤): đọc việc khung THEO LÔ (một loại, nhiều id — panel giao việc, đường ghi, Đang theo dõi, quét ngày) — người theo luật, còn việc không, hạn luật.
- * MỌI điều kiện "còn việc" / người mặc định gọi CÙNG hàm với Công việc (một nguồn): `lichChotNgayThi` · `thieuHoSoEm` · `choBuocTiep` · `loTrinhChoKetQuaThi` ·
- * `viecBanGiao` · `tinh chốt lộ trình` · `tapXetLai` · `conXepLichMt`. Rà PTA #2280: câu theo LOẠI (không theo dòng) — tập lớn (`choBuocTiep`, `SQL_MOC`, Xét lại,
+ * MỌI điều kiện "còn việc" / người mặc định gọi CÙNG hàm với Công việc (một nguồn): `thieuHoSoEm` · `choBuocTiep` · `loTrinhChoKetQuaThi` ·
+ * `viecBanGiao` · `tinh chốt lộ trình` · `conXepLichMt`. Rà PTA #2280: câu theo LOẠI (không theo dòng) — tập lớn (`choBuocTiep`, `SQL_MOC`,
  * Chốt lộ trình) đọc một lần mỗi request rồi lọc; còn lại một câu `IN (…)` cho cả lô.
  */
 import { DS_JSON, db, docNho } from '../db.ts';
@@ -11,13 +11,12 @@ import { kyNangPhuTrach, tenMonNgan, trangThaiSauThi } from '../../../shared/dom
 import { headCua } from './nguoiNhan.ts';
 import { CN_EM } from './hieuLuc.ts';
 import { BANG_KHUNG, NHAN_KHUNG, datConMo, type LoaiKhung } from './khungViec.ts';
-import { SQL_HO_SO_TVV, leadTvvCua, lichChotNgayThi, thieuHoSoEm, tvvConVai } from './viecTvv.ts';
+import { SQL_HO_SO_TVV, leadTvvCua, thieuHoSoEm, tvvConVai } from './viecTvv.ts';
 import { SQL_MOC, conXepLichMt, viecMoc } from './mocQuyChe.ts';
 import { choBuocTiep } from '../loTrinh/buocTiep.ts';
 import { loTrinhChoKetQuaThi } from '../loTrinh/thiThat.ts';
 import { viecBanGiao } from '../classes/banGiao.ts';
 import { lopChotLoTrinhMo } from '../classes/lenhChuyen.ts';
-import { tapXetLai } from '../normal/xetLai.ts';
 
 export type ViecKhung = {
   row: any; studentId: number | null; tenEm: string; tvv: number | null; gvcn: number | null; branchId: number | null; mo: boolean; tieuDe: string; macDinh: number[];
@@ -54,12 +53,12 @@ export function docViecKhungLo(loai: LoaiKhung, ids: readonly number[]): Map<num
   if (!ids.length) return out;
   const today = demoToday();
   const phu = dongPhuLo(loai, ids);
-  if (loai === 'chot_ngay_thi' || loai === 'buoc_tiep' || loai === 'thi_that' || loai === 'bo_sung_ho_so') {
+  if (loai === 'buoc_tiep' || loai === 'thi_that' || loai === 'bo_sung_ho_so') {
     const em = theoId(loai === 'bo_sung_ho_so'
       ? ds(`SELECT s.id AS id, s.id AS student_id, s.full_name, s.consultant_user_id AS tvv, ${CN_EM('s.id')} AS em_branch FROM students s WHERE s.id IN (${DS_JSON})`, ids)
       : ds(`SELECT lc.id AS id, lc.student_id, s.full_name, s.consultant_user_id AS tvv, ${CN_EM('s.id')} AS em_branch
           FROM learning_cycles lc JOIN students s ON s.id = lc.student_id WHERE lc.id IN (${DS_JSON})`, ids));
-    const hs = loai === 'chot_ngay_thi' || loai === 'bo_sung_ho_so'
+    const hs = loai === 'bo_sung_ho_so'
       ? new Map(ds(`${SQL_HO_SO_TVV} WHERE s.id IN (${DS_JSON})`, [...new Set([...em.values()].map((e) => e.student_id as number))]).map((r) => [r.id as number, r])) : null;
     const bt = loai !== 'buoc_tiep' ? null : ids.length <= LO_NHO
       ? theoId([...new Set([...em.values()].map((e) => e.student_id as number))].flatMap((sid) => choBuocTiep(sid))) : theoId(choBuocTiep());
@@ -69,8 +68,7 @@ export function docViecKhungLo(loai: LoaiKhung, ids: readonly number[]): Map<num
       const cn: number | null = e.em_branch ?? null;
       const h = hs?.get(sid);
       const c = bt?.get(id);
-      const mo = loai === 'bo_sung_ho_so' ? !!h && thieuHoSoEm(h).length > 0 : loai === 'chot_ngay_thi' ? !!h && h.cycle_id === id && !!lichChotNgayThi(h, today)
-        : loai === 'buoc_tiep' ? !!c : tt!.has(id);
+      const mo = loai === 'bo_sung_ho_so' ? !!h && thieuHoSoEm(h).length > 0 : loai === 'buoc_tiep' ? !!c : tt!.has(id);
       out.set(id, { row: { ...phu.get(id), student_id: sid, em_branch: cn, han_luat: c ? trangThaiSauThi(c, today).han ?? null : null }, studentId: sid, tenEm: e.full_name,
         tvv: e.tvv ?? null, gvcn: null, branchId: cn, mo, tieuDe: `${NHAN_KHUNG[loai]} · ${e.full_name}`, macDinh: macDinhTvv(e.tvv ?? null, cn) });
     }
@@ -98,7 +96,6 @@ export function docViecKhungLo(loai: LoaiKhung, ids: readonly number[]): Map<num
       AND effective_from <= ? AND (effective_to IS NULL OR effective_to >= ?) ORDER BY id`).all(JSON.stringify(lopIds), h, h) as any[]) if (!gv.has(r.class_id)) gv.set(r.class_id, r.user_id);
   const bg = loai === 'ban_giao' ? new Map(ds(`SELECT lop_nguon_id AS id, MIN(han_gvcn) AS han, COUNT(*) AS n FROM lenh_chuyen_lop WHERE lop_nguon_id IN (${DS_JSON})
       AND trang_thai != 'huy' AND huong != 'dung_hoc' AND xac_nhan_luc IS NULL GROUP BY lop_nguon_id`, lopIds).map((r) => [r.id as number, r])) : null;
-  const xl = loai === 'xet_lai' ? tapXetLai(today, [...new Set([...lop.values()].map((l) => l.branch_id as number).filter(Boolean))]).filter((e) => !e.quyetDinh) : null;
   /* Bàn giao môn: GV dạy môn từng lớp (một câu) + việc GVBM của các lớp (một lượt `viecBanGiao`). */
   const gvMon = new Map<number, { skill: string; user_id: number }[]>();
   const vbg = loai === 'ban_giao_mon' ? viecBanGiao(null, null, lopIds) : [];
@@ -115,10 +112,6 @@ export function docViecKhungLo(loai: LoaiKhung, ids: readonly number[]): Map<num
         row: { ...(phu.get(id) ?? { id }), class_id: lopId, han_luat: hanLuat, branch_id: cn, khung: true } });
     if (loai === 'ban_giao_gv') { const b = phu.get(id); hang(b.trang_thai === 'mo', b.han, b.nguoi_lam ? [b.nguoi_lam] : ql(cn), `${NHAN_KHUNG[loai]} · ${l.code}`); continue; }
     if (loai === 'chot_lo_trinh') { const x = lopChotLoTrinhMo(lopId!, today, ids.length > LO_NHO); hang(!!x, x?.han ?? null, ql(cn), `${NHAN_KHUNG[loai]} · ${l.code}`); continue; }
-    if (loai === 'xet_lai') {
-      const em = xl!.filter((e) => e.lopHienTai.id === lopId);
-      hang(em.length > 0, em.map((e) => e.han).sort()[0] ?? null, ql(cn), `${NHAN_KHUNG[loai]} · ${l.code}`); continue;
-    }
     if (loai === 'ban_giao') { const v = bg!.get(lopId!); hang(Number(v?.n) > 0, v?.han ?? null, g ? [g] : ql(cn), `${NHAN_KHUNG[loai]} · ${l.code}`, g); continue; }
     /* ban_giao_mon: còn việc khi Công việc còn dòng GVBM của môn đó ở lớp (cùng hàm). Người mặc định: GV dạy môn → GVCN → Head. */
     const mon = phu.get(id).mon as string;

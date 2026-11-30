@@ -210,10 +210,10 @@ function KhoiGiaoVien({ quaHan, tenCn, onMo }: { quaHan: Dong[]; tenCn: ((id: nu
 /* ───────────── Lớp cần chú ý — ma trận C ───────────── */
 
 /** < 640 px: đầu cột một dòng (tên đủ ở `title` của đầu cột, `goiY`). */
-const NHAN_NGAN: Record<CotLop | 'sos', string> = { case: 'Case', diem: t('Điểm'), meeting: 'Meet.', bcph: 'BCPH', sos: 'SOS' };
-const NHAN_COT: Record<CotLop | 'sos', string> = { case: t('Case chưa PA'), diem: t('Điểm thiếu'), meeting: 'Meeting', bcph: t('Báo cáo PH'), sos: t('SOS 2–3') };
+const NHAN_NGAN: Record<CotLop | 'sos', string> = { case: 'Case', diem: t('Điểm'), meeting: 'Meet.', sos: 'SOS' };
+const NHAN_COT: Record<CotLop | 'sos', string> = { case: t('Case chưa PA'), diem: t('Điểm thiếu'), meeting: 'Meeting', sos: t('SOS 2–3') };
 /* Meeting: số ở ô = số VIỆC (mỗi việc là một phần meeting của lớp, có nhiều em) — ghi "em" làm ô "4 em" lệch 4 dòng việc (4 + 6 + 8 + 3 em). */
-const DON_VI: Record<CotLop, (n: number) => string> = { case: (n) => t('{n} HV', { n }), diem: (n) => t('{n} bài', { n }), meeting: (n) => t('{n} việc', { n }), bcph: (n) => t('{n} việc', { n }) };
+const DON_VI: Record<CotLop, (n: number) => string> = { case: (n) => t('{n} HV', { n }), diem: (n) => t('{n} bài', { n }), meeting: (n) => t('{n} việc', { n }) };
 const TOI_DA_LOP = 5;
 /**
  * Ô ma trận = CHỈ con số tô màu chữ (chủ SP 24/11: không đơn vị, không badge / nền / viền, không chú thích màu): đỏ quá hạn · vàng sắp đến (≤ 2 ngày) ·
@@ -414,7 +414,7 @@ export function TongQuanHead({ d, congTac }: { d: TongQuanV5Data; congTac: React
   );
 }
 
-/** ADMIN (góc vận hành): Điểm chưa đủ · Báo cáo PH chưa đủ (Lịch thi / Hồ sơ: Admin không có việc đó trong Công việc — không vẽ ô, [XM-P3-2]) · Lớp cần chú ý ‖ Tình hình. */
+/** ADMIN (góc vận hành): Điểm chưa đủ (N108 bỏ ô việc Xuất báo cáo PH; Lịch thi / Hồ sơ: Admin không có việc đó trong Công việc — không vẽ ô, [XM-P3-2]) · Lớp cần chú ý ‖ Tình hình. */
 export function TongQuanAdmin({ d, congTac }: { d: TongQuanV5Data; congTac: ReactNode }) {
   const { homNay } = useNgayNghiepVu();
   const viec = { data: d.viec ? { dong: d.viec as Dong[] } : null };
@@ -423,28 +423,20 @@ export function TongQuanAdmin({ d, congTac }: { d: TongQuanV5Data; congTac: Reac
   const dong = viec.data?.dong ?? [];
   const tat = laViec(dong);
   const diem = tat.filter((x) => x.group === 'score' && !x.key.endsWith('|cc'));
-  const bcph = tat.filter((x) => x.group === 'xuat_bc_ph');
   const soBai = diem.reduce((s, x) => s + (x.soBai ?? 0), 0);
   const lop = (ds: Dong[]) => new Set(ds.map((x) => x.classId).filter((x) => x != null)).size;
-  const hang = useMemo(() => maTranLop(dong, ['diem', 'bcph'], homNay), [dong, homNay]);
-  const theoLop = (ds: Dong[]): NhomPanel[] => {
-    const m = new Map<string, Dong[]>();
-    for (const x of ds) (m.get(x.classCode ?? '—') ?? m.set(x.classCode ?? '—', []).get(x.classCode ?? '—')!).push(x);
-    return [...m].map(([k, v]) => ({ khoa: k, ten: k, viec: v }));
-  };
+  const hang = useMemo(() => maTranLop(dong, ['diem'], homNay), [dong, homNay]);
   return (
     <>
-      <HangO n={2}>
+      {/* N108 (chủ SP 01/12): bỏ việc Admin "Xuất báo cáo PH" — ô đếm việc đó gỡ cùng. */}
+      <HangO n={1}>
         <OCan ten={t('Điểm chưa đủ')} so={viec.data ? soBai : null} nguy={diem.some((x) => x.urgency === 'overdue')}
           phu={soBai ? t('bài · {n} lớp', { n: lop(diem) }) : undefined}
           onBam={() => setMoDiem(true)} />
-        <OCan ten={t('Báo cáo PH chưa đủ')} so={viec.data ? bcph.length : null} nguy={bcph.some((x) => x.urgency === 'overdue')}
-          phu={bcph.length ? <>{t('{n} lớp', { n: lop(bcph) })}{hanSom(bcph) && <> · <NgayHan han={hanSom(bcph)!} /></>}</> : undefined}
-          onBam={() => setPanel({ tieuDe: t('Báo cáo PH chưa đủ'), phu: t('{n} việc', { n: bcph.length }), nhom: theoLop(bcph), chan: { to: congViec(`nhom=${bcph[0] ? tabCuaViec(bcph[0]) : 'van-hanh'}`), nhan: t('Công việc · Báo cáo PH') } })} />
       </HangO>
       {!viec.data ? null : (
         <div className="grid items-stretch gap-4 min-[1100px]:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-          <LopCanChuYC hang={hang} cot={['diem', 'bcph']} onMo={setPanel} xemHet={congViec('')} />
+          <LopCanChuYC hang={hang} cot={['diem']} onMo={setPanel} xemHet={congViec('')} />
           <TinhHinh d={d} congTac={congTac} />
         </div>
       )}

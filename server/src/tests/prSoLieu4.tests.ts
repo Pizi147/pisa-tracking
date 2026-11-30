@@ -83,15 +83,11 @@ export async function runPrSoLieu4Tests(t: YThucTestKit) {
     const truoc = myWork(P.mbManager) as any;
     assert(!(truoc.items as any[]).some((it) => khoa(it) && it.mine), 'trước: Head không giữ (TVV còn vai)');
     xoaNho();
-    /* Chốt ngày thi / Bổ sung hồ sơ của TVV đó (viecHoSoTvv — câu "Của tôi" của Head lọc trong SQL) cũng về Head. */
-    const cuaTvv = ((myWork(loadPrincipal(r.tvv)) as any).items as any[]).filter((it) => it.mine && String(it.key).startsWith('chot-ngay-thi:')).map((it) => it.key);
     tatVaiTvv(r.tvv);
     xoaNho();
     const sau = myWork(P.mbManager) as any;
     assert((sau.items as any[]).some((it) => khoa(it) && it.mine), `sau: Head giữ Báo PH ${r.id} — khoá Báo PH của Head: ${(sau.items as any[]).filter((x) => x.group === 'bao_ph_yt').map((x) => x.key).slice(0, 5)}`);
     assert(sau.summary.total >= truoc.summary.total, `badge Head không giảm: ${truoc.summary.total} → ${sau.summary.total}`);
-    const thieu = cuaTvv.filter((k: string) => !(sau.items as any[]).some((it) => it.key === k && it.mine));
-    assert(!thieu.length, `Chốt ngày thi chưa về Head: ${thieu.join(', ')}`);
     xoaNho();
     const tc = ((myWork(P.mbManager, { nguoi: 'tat-ca' }) as any).items as any[]).filter(khoa);
     assert(tc.length && tc.every((it) => it.ownerId !== r.tvv), '"Tất cả": không đứng tên TVV cũ');

@@ -233,14 +233,16 @@ export function thaoTacLichThi(buoc: BuocLichThi, ft: boolean): { chinh: ThaoTac
   }
 }
 
-/** Số hạng sắp xếp trong một lớp: có ngày → chỉ có tháng → chưa có lịch → Xong cuối (chủ SP 06/11). */
-const hangXepLichThi = (b: BuocLichThi, l: LichThi): number => (b === 'xong' ? 3 : l.ngay ? 0 : l.thang ? 1 : 2);
+/** Số hạng sắp xếp trong một lớp: Chưa chốt ngày thi (N108) → có ngày → chỉ có tháng → chưa có lịch → Xong cuối (chủ SP 06/11). */
+const hangXepLichThi = (b: BuocLichThi, l: LichThi): number => (b === 'chua-chot-ngay' ? -1 : b === 'xong' ? 3 : l.ngay ? 0 : l.thang ? 1 : 2);
 /**
  * Xếp danh sách Lịch thi (bản 3): theo LỚP (mã A→Z như `soSanhLop`), trong lớp: có ngày (ngày ↑) → có tháng (mốc ↑) → chưa có lịch → Xong cuối; cùng mốc theo tên.
+ * N108 (chủ SP 01/12, bỏ việc Chốt ngày thi): HV "Chưa chốt ngày thi" nổi lên đầu — lớp có HV đó đứng trước, trong lớp HV đó trước (dải lớp vẫn liền).
  * Không đổi mảng gốc. Áp cho cả "Cần làm" và "Tất cả".
  */
 export function xepLichThiTheoLop<T extends { classCode: string; lichThi: LichThi; ten: string; buoc: BuocLichThi }>(ds: readonly T[]): T[] {
-  return [...ds].sort((a, b) => soSanhLop({ code: a.classCode }, { code: b.classCode })
+  const lopChuaChot = new Set(ds.filter((x) => x.buoc === 'chua-chot-ngay').map((x) => x.classCode));
+  return [...ds].sort((a, b) => Number(!lopChuaChot.has(a.classCode)) - Number(!lopChuaChot.has(b.classCode)) || soSanhLop({ code: a.classCode }, { code: b.classCode })
     || hangXepLichThi(a.buoc, a.lichThi) - hangXepLichThi(b.buoc, b.lichThi)
     || mocXepLichThi(a.lichThi).localeCompare(mocXepLichThi(b.lichThi)) || a.ten.localeCompare(b.ten, 'vi'));
 }

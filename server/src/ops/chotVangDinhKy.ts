@@ -1,9 +1,7 @@
 import { isInitialised, tx } from '../db.ts';
 import { thiHanhLenhDenHan } from '../classes/lenhChuyen.ts';
-import { quetXetLaiHetHan } from '../normal/xetLai.ts';
 import { batDauHenDenHan } from '../loTrinh/buocTiep.ts';
 import { todayInBusinessTz } from '../util.ts';
-import { demoToday } from '../demoConfig.ts';
 import { sinhCheckpointKeTiep } from '../normal/regular.ts';
 import { sweepExpiredMoves } from '../fasttrack/absence.ts';
 import { donThungRac } from '../platform/thungRac.ts';
@@ -40,8 +38,6 @@ export function chotVangDinhKy(o: {
   try { daChuyen = (o.chuyen ?? ((n) => thiHanhLenhDenHan(n).daChuyen))(ngay); } catch (e) { console.error('[chot-vang] chuyển lớp', e); }
   /* OV-13m: Lộ trình mới sau thi "Hẹn bắt đầu" tới tuần (lỗi từng em đã bắt trong hàm). */
   if (!o.chuyen) daChuyen += batDauHenDenHan(ngay);
-  /* P9a (N21): Xét lại lộ trình hết hạn → tự ghi "Tiếp tục" (đường đọc chỉ ẩn dòng quá hạn). Ngày nghiệp vụ (`demoToday`), như hạn của dòng. */
-  if (!o.chuyen) try { quetXetLaiHetHan(o.ngay ?? demoToday()); } catch (e) { console.error('[chot-vang] xét lại', e); }
   /* RA-LUONG-18 (Rulebook P08): huỷ phần thi có đề nghị dời quá hạn trả lời — trước CHỈ chạy khi có người mở Công việc / Test; chạy lặp vô hại.
      Thẻ Chờ duyệt quá hạn (`quetYeuCau`) không chạy ở đây: QL mở Chờ duyệt / Công việc hằng ngày là quét, và hàm đó đọc "hôm nay" theo ngày truyền vào. */
   if (!o.chuyen) try { sweepExpiredMoves(); } catch (e) { console.error('[chot-vang] dời quá hạn', e); }

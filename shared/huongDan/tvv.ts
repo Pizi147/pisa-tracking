@@ -23,7 +23,7 @@ export const VIEC_TVV: ViecHd[] = [
   {
     id: 'xem-viec', ten: 'Xem việc của bạn', nhom: 'khac',
     loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV, chi: { hd: 'nav-cong-viec', chu: 'Bấm <b>Công việc</b> — mọi việc của bạn ở đây.' } },
-    buoc: ['Mở <b>Công việc</b>: <b>Báo PH</b> · <b>Sau thi</b> · <b>Chốt ngày thi</b> · <b>Bổ sung hồ sơ</b>; nhóm trống ẩn.',
+    buoc: ['Mở <b>Công việc</b>: <b>Báo PH</b> · <b>Sau thi</b> · <b>Bổ sung hồ sơ</b>; nhóm trống ẩn.',
       'Bấm dòng HV: panel mở bên phải, xong không rời trang. Lọc: <b>Mọi hạn</b> · <b>Quá hạn</b> · <b>Hôm nay</b>.',
       'Chuông cạnh <b>?</b>: số = việc quá hạn + hôm nay; khối <b>Việc cần làm</b> mở thẳng đúng loại việc.'],
     tuKhac: ['việc', 'todo', 'tasks', 'chuông', 'thông báo', 'bell'],
@@ -209,12 +209,12 @@ export const VIEC_TVV: ViecHd[] = [
 /** Việc chỉ của TVV: nằm ở Công việc (CX không có Công việc) hoặc quyền riêng của TVV. */
 const VIEC_RIENG_TVV: ViecHd[] = [
   {
-    id: 'chot-ngay-thi', ten: 'Chốt ngày thi', nhom: 'hv', tab: 'chot-ngay-thi', viecWeb: ['chot_ngay_thi'],
-    tep: ['web/src/modules/congViec/PanelSauThi.tsx', 'server/src/worklist/viecTvv.ts'],
-    loiChinh: { man: 'cong-viec', chu: 'Công việc › Chốt ngày thi', duong: CV, chi: { hd: 'cv-dong', duong: CV, chu: 'Bấm dòng ở nhóm <b>Chốt ngày thi</b>.' } },
-    loiTat: ['p-chot-ngay-thi'], cung: 'mở cùng panel.',
+    /* N108 (chủ SP 01/12): không còn là việc ở Công việc — Lịch thi + hồ sơ HV ghi "Chưa chốt ngày thi", HV đó lên đầu (không quá hạn, không đếm). */
+    id: 'chot-ngay-thi', ten: 'Chốt ngày thi', nhom: 'hv',
+    tep: ['web/src/modules/students/GocLichThi.tsx', 'web/src/modules/students/HangLichThi.tsx'],
+    loiChinh: { man: 'hoc-vien', chu: 'Học viên & Lớp › Lịch thi', duong: HV },
     khiCo: 'HV FT đã tới tháng Dự kiến thi mà chưa có ngày thi.',
-    buoc: ['Bấm <b>Chốt ngày</b> ở dòng.', 'Chọn <b>Ngày thi</b>, hoặc <b>Dời tháng dự kiến</b>.', 'Bấm <b>Chốt ngày</b>.'],
+    buoc: ['Tab <b>Lịch thi</b>: HV <b>Chưa chốt ngày thi</b> ở đầu danh sách.', 'Bấm ô lịch thi: chọn <b>Ngày thi</b> hoặc <b>Tháng dự kiến</b>.'],
     xong: 'Có ngày thi, hoặc đã dời sang tháng mới.',
     sai: 'Sửa ngày ở Học viên & Lớp, góc Lịch thi.',
     khongDuoc: ['HV chưa có TVV: Head chi nhánh làm.'],
@@ -377,7 +377,7 @@ const TINH_HUONG_TVV: TinhHuongHd[] = [
   },
   {
     id: 'em-tam-dung', ten: 'HV tạm dừng / kết thúc học', the: 'tam-dung',
-    may: ['HV vào Lưu trữ: Báo PH ẩn, hạn dừng; Chốt ngày thi, Bổ sung hồ sơ hết.', 'Vẫn còn: Cập nhật kết quả thi thật, và Chọn bước tiếp khi HV tạm dừng.'],
+    may: ['HV vào Lưu trữ: Báo PH ẩn, hạn dừng; Bổ sung hồ sơ hết.', 'Vẫn còn: Cập nhật kết quả thi thật, và Chọn bước tiếp khi HV tạm dừng.'],
     ban: 'Hồ sơ HV: <b>Tạm dừng / Kết thúc học</b>; HV quay lại: <b>Quay lại học</b>.',
     ai: ['HV đã kết thúc học thì Head mở lại.'],
     tuKhac: ['tạm dừng', 'nghỉ học', 'thôi học', 'pause'],
@@ -455,12 +455,6 @@ export const manPanelTvvCx = (cx: boolean): ManHd[] => [
       dangO: { cau: 'Bảng Phối hợp SOS của một lớp: bạn chỉ ghi kết quả báo PH sau meeting CX/GĐCN.' },
       khongLam: [{ ten: 'Thêm việc, đánh dấu đã làm, xác nhận meeting', cua: 'việc của GVCN' }],
       muc: [{ id: 'pph-ghi', viec: 'bao-ph-meeting', ten: 'Ghi kết quả báo PH', buoc: ['Cột <b>Báo PH · kết quả</b>: <b>Ghi kết quả</b> ở HV chờ bạn.', 'Chọn <b>Đã báo PH</b> / <b>Chưa liên hệ được</b>, <b>Ngày</b>, <b>Nội dung</b>; <b>Lưu</b>.'] }],
-    },
-    {
-      id: 'p-chot-ngay-thi', ten: 'Chốt ngày thi đang mở', duong: [], panel: 'chot-ngay-thi', the: 'chot-ngay-thi',
-      dangO: { cau: 'Chốt ngày thi hoặc dời tháng dự kiến cho một HV.' },
-      khongLam: [KHONG_QL],
-      muc: [{ id: 'pct-chot', viec: 'chot-ngay-thi', ten: 'Chốt ngày thi', buoc: ['Ô <b>Chốt</b>: <b>Ngày thi</b> hoặc <b>Dời tháng dự kiến</b>.', '<b>Chốt ngày</b>; việc tự hết.'] }],
     },
   ]),
   {
@@ -549,10 +543,10 @@ export const HD_TVV: HuongDan = {
       /* UI-CV-TVV (C05): TVV có Công việc — chỉ việc của mình. */
       id: 'cong-viec', ten: 'Công việc', duong: [CV, '/'],   // `/` chuyển thẳng sang Công việc (GD-8, như GV GD-1)
       /* GD-8 (mockup v21 ④): trang đầu TVV — dải 5 chỉ số trên, việc trái, HV của tôi phải; "+ Task" = Hỏi tình hình học tập. */
-      dangO: { cau: 'Trang đầu của bạn: năm chỉ số, việc của bạn (Báo PH, sau thi, chốt ngày thi, bổ sung hồ sơ) và HV của tôi.', sau: { chu: 'Học viên & Lớp', duong: HV } },
+      dangO: { cau: 'Trang đầu của bạn: năm chỉ số, việc của bạn (Báo PH, sau thi, bổ sung hồ sơ) và HV của tôi.', sau: { chu: 'Học viên & Lớp', duong: HV } },
       khongLam: [KHONG_GV, KHONG_QL],
       muc: [{ id: 'tvv-cv-nhom', ten: 'Cách làm một việc', buoc: ['Bấm dòng HV: panel mở bên phải, làm xong không rời trang; <b>Việc tiếp ›</b> sang việc kế.',
-        'Nút ⓘ cạnh tên nhóm nói hạn: Báo PH {han:bao_ph_vi_pham}; Bước tiếp sau thi {han:buoc_tiep_sau_thi} từ ngày có kết quả; Chốt ngày thi, Bổ sung hồ sơ không hạn.', 'Chỉ có việc của bạn; Head mới xem việc người khác.'] },
+        'Nút ⓘ cạnh tên nhóm nói hạn: Báo PH {han:bao_ph_vi_pham}; Bước tiếp sau thi {han:buoc_tiep_sau_thi} từ ngày có kết quả; Bổ sung hồ sơ không hạn.', 'Chỉ có việc của bạn; Head mới xem việc người khác.'] },
       { id: 'tvv-cv-hv', ten: 'HV của tôi · + Task', buoc: ['Chưa chọn việc: khung phải là <b>HV của tôi</b> — HV · lớp · tình trạng (Thi dd/mm · Đã thi · chờ KQ · SOS) · nút <b>Báo PH · n</b>, <b>Sau thi · n</b>… mở việc ngay tại trang; quá hạn màu đỏ.',
         'HV không việc, không tình trạng gập ở <b>n HV khác</b>; ô <b>Tìm HV</b> lọc cả nhóm gập.', '<b>+ Task</b> › <b>Hỏi tình hình học tập</b>: chọn HV của bạn, gõ câu hỏi, gửi GVCN.'] },
       { id: 'tvv-cv-loc', ten: 'Lọc việc', buoc: ['<b>Lọc theo hạn</b>: <b>Mọi hạn</b> · <b>Quá hạn</b> · <b>Hôm nay</b>.', '<b>Lọc thêm</b>: chi nhánh, khung Fast Track / Lớp thường.'] }],

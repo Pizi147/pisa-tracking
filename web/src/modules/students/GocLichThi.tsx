@@ -38,7 +38,7 @@ export function ChipLichThi({ l, them, haiDong }: { l: LichThi | null | undefine
   if (l.trangThai === 'da-thi') return <NhanLich loai="da-thi" haiDong={haiDong}>{t('Đã thi {ngay}', { ngay: shortDate(l.ngay, homNay) })}{sau}</NhanLich>;
   const moc = l.tuan ? tuanLich(l.tuan, homNay) : nhanThang(l.thang!);
   return l.trangThai === 'chua-chot-ngay'
-    ? <NhanLich loai="du-kien">{t('Chưa chốt · {moc}', { moc })}</NhanLich>
+    ? <NhanLich loai="du-kien">{t('Chưa chốt ngày thi · {moc}', { moc })}</NhanLich>
     : <NhanLich loai="du-kien">{nhanThangDuKien(l.thang!)}</NhanLich>;
 }
 

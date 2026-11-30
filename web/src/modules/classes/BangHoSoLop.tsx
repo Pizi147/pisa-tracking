@@ -1,4 +1,3 @@
-import { ChipXetLaiDong } from './xetLaiChung.tsx';
 import { Fragment, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { NoiTren } from '../../ui/NoiTren.tsx';
 import { Link } from 'react-router-dom';
@@ -188,7 +187,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
           <span className="flex min-w-0 flex-col items-start">
             <TenEm s={r} mo={mo?.sid === r.id} onMo={() => moTen(r)} ds={ngCanh} />
             {/* Dòng dưới tên (mockup v10 `.chip-phu`): TVV (chữ mờ) · mới vào (chữ) · thiếu thông tin · Ý thức — chỉ việc cần làm có màu. */}
-            <ChipXetLaiDong sid={r.id} />{(ltKhac(r) || r.archived || r.moiVao || r.missing.length > 0 || r.canhBaoYThuc) && <span className="mt-0.5 flex flex-wrap items-center gap-1.5">{chuLt(r)}{nhanPhu(r)}</span>}
+            {(ltKhac(r) || r.archived || r.moiVao || r.missing.length > 0 || r.canhBaoYThuc) && <span className="mt-0.5 flex flex-wrap items-center gap-1.5">{chuLt(r)}{nhanPhu(r)}</span>}
           </span>
         </span>
       );
@@ -224,7 +223,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
           <MenuDong muc={r.archived ? [] : tt.mucCua({ id: r.id, ten: r.fullName, dangHoc: r.status === 'active', nhapDiem: nhapDiemCua(classId, false, r.timeline as any), status: r.status, xuLyYThuc: !!r.canhBaoYThuc, tvv: r.tvv ?? null })}
             lopNut={NUT_BA_CHAM} />
         </div>
-        <ChipXetLaiDong sid={r.id} />
+        
         {coNhan && <span className="flex flex-wrap items-center gap-1.5">{nhanPhu(r)}</span>}
         <dl className="m-0 grid grid-cols-5 rounded-lg bg-[color:var(--surface-2)] px-1 py-1.5">
           {(['l', 'r', 'w', 's', 'ovr'] as const).map((k) => (

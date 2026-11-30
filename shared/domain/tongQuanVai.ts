@@ -42,10 +42,10 @@ export function nhomTheoGv<T extends DongTq>(ds: readonly T[]): NhomGv<T>[] {
 }
 
 /** Cột ma trận "Lớp cần chú ý" (phương án C) — mỗi cột một (nhóm) loại việc của Công việc. */
-export type CotLop = 'case' | 'diem' | 'meeting' | 'bcph';
+export type CotLop = 'case' | 'diem' | 'meeting';
 export const cotLopCua = (it: { group: string; key: string }): CotLop | null =>
   it.group === 'no_plan' ? 'case' : it.group === 'score' ? (laViecChamCheo(it) ? null : 'diem')
-    : it.group === 'phoi_hop_sos' || it.group === 'meeting_xep_lich' || it.group === 'meeting_ket_qua' ? 'meeting' : it.group === 'xuat_bc_ph' ? 'bcph' : null;
+    : it.group === 'phoi_hop_sos' || it.group === 'meeting_xep_lich' || it.group === 'meeting_ket_qua' ? 'meeting' : null;
 export type OLop<T> = { viec: T[]; /** Số hiện ở ô: Điểm = Σ bài, cột khác = số việc. */ so: number; muc: MucHan; hanSom: string | null };
 export type HangLop<T> = { classId: number; classCode: string; o: Partial<Record<CotLop, OLop<T>>> };
 /** Mức của một nhóm việc: có việc quá hạn (máy chủ) → 'qua'; không thì hạn sớm nhất theo `mucHan`. */

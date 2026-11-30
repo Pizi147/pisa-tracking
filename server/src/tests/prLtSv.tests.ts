@@ -103,7 +103,7 @@ export async function runPrLtSvTests(t: YThucTestKit) {
     .flatMap((x: any) => (x.con?.length ? x.con : [x])).filter((x: any) => x.studentId === sid);
   const QL = P.mbManager.userId as number;
 
-  await checkAsync('LTSV-2 · HV FT chỉ có tháng đã tới: KHÔNG "Cập nhật kết quả thi thật"; có "Chốt ngày thi" không hạn — HV chưa có TVV → QL chi nhánh (SV-TVV-VIEC), GVCN không; lớp thường, HV có ngày: không việc', async () => {
+  await checkAsync('LTSV-2 · HV FT chỉ có tháng đã tới: KHÔNG "Cập nhật kết quả thi thật"; KHÔNG việc "Chốt ngày thi" (N108 — Lịch thi ghi Chưa chốt ngày thi); lớp thường, HV có ngày: không việc', async () => {
     const l = lop(); const g = gvcnMoi(l);
     const b = em(l, { exam_month: thangTruoc });
     const a = em(l, { exam_date: addDays(TODAY, 10) });
@@ -112,8 +112,7 @@ export async function runPrLtSvTests(t: YThucTestKit) {
     await voiMayChu(async (goi) => {
       const vb = await viec(goi, QL, b.sid);
       assert(!vb.some((x) => x.group === 'thi_that'), `không còn "tháng = đã thi": ${JSON.stringify(vb)}`);
-      const chot = vb.filter((x) => x.key === `chot-ngay-thi:${b.cy}`);
-      assert(chot.length === 1 && chot[0].due === null && chot[0].urgency === 'normal' && chot[0].tieuDe === 'Chốt ngày thi', JSON.stringify(vb));
+      assert(!vb.some((x) => x.key === `chot-ngay-thi:${b.cy}`), `N108: còn việc Chốt ngày thi ${JSON.stringify(vb)}`);
       assert(!(await viec(goi, g, b.sid)).some((x) => x.key === `chot-ngay-thi:${b.cy}`), 'GVCN không còn việc Chốt ngày thi');
       assert(!(await viec(goi, QL, a.sid)).some((x) => String(x.key).startsWith('chot-ngay-thi:')), 'HV đã có ngày: không việc');
       assert(!(await viec(goi, QL, th.sid)).some((x) => String(x.key).startsWith('chot-ngay-thi:')), 'lớp thường: chỉ chip, không việc');

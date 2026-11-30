@@ -45,12 +45,11 @@ export async function runDonHinhTests(t: any) {
     assert(!/NhanTrangThai/.test(doc('web/src/modules/phanTich/YThucPhoiHop.tsx')), 'Ý thức còn kiểu nhãn thứ hai');
     assert(/PHAN_LOAI_TAI_KHOAN\.filter\(\(k\) => phanLoai\[k\] \|\| loc3\.phanLoai === k\)/.test(doc('web/src/modules/platform/AccountsAdmin.tsx')), 'chip 0 còn hiện');
   });
-  check('CV-0611 · dòng việc gọn: tên "{mã lớp} · {việc}" (không "Cả lớp"), Xét lại lộ trình không liệt kê tên HV, "›" chỉ khi dòng chưa có nút', () => {
+  check('CV-0611 · dòng việc gọn: tên "{mã lớp} · {việc}" (không "Cả lớp"), "›" chỉ khi dòng chưa có nút', () => {
     const s = doc('web/src/modules/congViec/DanhSachViec.tsx');
     /* Khuôn A (24/11): lớp là ô riêng đầu dòng (không "Cả lớp {lop}"); Xét lại lộ trình không liệt kê tên em; "›" chỉ khi dòng mở TRANG, nằm trong lề phải. */
     assert(!/Cả lớp \{lop\}/.test(s) && /className="cvA-lop"/.test(s), 'lớp chưa là ô riêng đầu dòng');
-    assert(/it\.group === 'xet_lai_lo_trinh' \|\|/.test(s), 'Xét lại lộ trình còn liệt kê tên HV');
-    assert(/it\.group !== 'xuat_bc_ph' && !con && !daXong && <MuiDi \/>/.test(s), '"›" chưa chỉ ở dòng mở trang');
+    assert(/dong\.moTrang\(it\) && !con && !daXong && <MuiDi \/>/.test(s), '"›" chưa chỉ ở dòng mở trang');   // N108: bỏ Xét lại · Xuất báo cáo PH
   });
   check('CV-0611 · Bổ sung hồ sơ thiếu mở TẠI CHỖ (panel Sửa thông tin từng HV, "Lưu · HV tiếp ›"), không đổi trang', () => {
     const pv = doc('web/src/modules/congViec/PanelViec.tsx');

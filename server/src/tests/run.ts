@@ -68,7 +68,7 @@ const THOI_GIAN_MS: Record<string, number> = {
   luatMayChu: 2000, prHk2: 2000, prDonA: 1900, prNv: 1800, prTk: 1800, hocVienLop: 1700, prS6fB: 1700, prOv15e: 1700, prUiPhanTich: 1600,
   prLt3: 1500, prTd2bc: 1500, prOv12d: 1500, prSvYtTvv: 1500, prHvl: 1400, prMt0: 1400, prQrl2cDuyet: 1400, prUxfA: 1300, prCl: 1300,
   prLocHienTai: 1300, chamDiem: 1200, phanTich: 1200, prLt2b: 1200, prSo: 1200, prPa: 1200, prOv12e: 1200, prOv13j: 1200, prSvSo2: 1200, prLcb: 1100,
-  prOv15e2: 1100, prS5JsonEach: 1100, hoSoHocVien: 1000, lenLop: 1000, prS3Chu: 1000, prDl: 1000, prOv2a: 1000, prSvSExpert: 1000, prXetLai: 1000,
+  prOv15e2: 1100, prS5JsonEach: 1100, hoSoHocVien: 1000, lenLop: 1000, prS3Chu: 1000, prDl: 1000, prOv2a: 1000, prSvSExpert: 1000, prN108: 300,
   congViec: 900, prS4f: 900, prOv13h: 900, prOv13p: 900, prOv15c: 900, prOv15h1: 900, prSvTvvViec: 900, prLt2a: 800, prPb2a: 800, prMta: 800,
   prThungRac: 800, prCt2: 800, prOv8b: 800, prOv10b: 800, prOv11g: 800, prOv15f: 800, prSl1: 800, prSl2: 800, prSvNxCase: 800, prHoanTacXn: 800, prChanRoiNhap: 100,
   nenGiaoDien: 700, prUxG: 700, prOv11c: 600, panelUx3: 600, suaLoiNong: 600, prMon: 600, prXuat: 600, prMtb: 600, prBv: 600,
@@ -9672,9 +9672,9 @@ const { runSuaRa1311Tests } = bocTep('suaRa1311', await import('./suaRa1311.test
 await runSuaRa1311Tests({ check, checkAsync, assert, conn, P } as any);
 const { runSexHangTests } =bocTep('sexHang', await import('./sexHang.tests.ts'));
 await runSexHangTests({ check, assert, conn, P, classId } as any);
-// ==================================================================== P9a XET-LAI (Xét lại lộ trình N21: 4 trường hợp, hạn, panel, lô, Hoàn tác, tự giữ)
-const { runPrXetLaiTests } = bocTep('prXetLai', await import('./prXetLai.tests.ts'));
-await runPrXetLaiTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+// ==================================================================== N108 (gọn loại việc: bỏ Xuất báo cáo PH · Xét lại lộ trình · Chốt ngày thi khỏi Công việc; thay P9a XET-LAI)
+const { runPrN108Tests } = bocTep('prN108', await import('./prN108.tests.ts'));
+await runPrN108Tests({ check, assert, conn, P } as any);
 // ==================================================================== P14 DICH (nút Dịch chữ GV nhập — fetch giả)
 const { runPrDichTests } = bocTep('prDich', await import('./prDich.tests.ts'));
 await runPrDichTests({ check, checkAsync, assert, conn, P } as any);

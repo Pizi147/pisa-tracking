@@ -5,7 +5,7 @@ import { coKhoa, coNho, nho } from '../platform/nguCanhRequest.ts';
 import { COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { CASE_SAU_THI_SQL, CO_KET_QUA_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { ATTEMPT_KIND_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, daiDienNhomBoTro, canChamCheo, laChamCheo, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, tenMon, tenNhomMon, MON_CHON, nhanLoaiXuLy, soSanhLop, type Khung, type AttemptKind, type InterventionKind, nhanBaiThuong, chuTyLeXetLai, gopViecTheoLop, tuanLich, demDongViec, nhomViecCua, type ConGop, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, daiDienNhomBoTro, canChamCheo, laChamCheo, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, tenMon, tenNhomMon, MON_CHON, nhanLoaiXuLy, soSanhLop, type Khung, type AttemptKind, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, nhomViecCua, type ConGop, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
@@ -17,14 +17,13 @@ import { attemptHref, listAttempts } from '../fasttrack/attempts.ts';
 import { viecBanGiao } from '../classes/banGiao.ts';
 import { viecBanGiaoGv } from '../classes/banGiaoGv.ts';
 import { coTheRaLenh } from '../classes/quyenChuyenLop.ts';
-import { viecBaoCaoPhGv, viecBcPhQuaHanQl, viecXuatBaoCaoPh } from '../classes/xuatBaoCaoPh.ts';
+import { viecBaoCaoPhGv, viecBcPhQuaHanQl } from '../classes/xuatBaoCaoPh.ts';
 import { quyenBc } from '../classes/baoCaoPh.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { lopChoChotLoTrinh } from '../classes/lenhChuyen.ts';
 import { CASE_THAT, CHO_DOI_PA, CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, NOT_UNCONFIRMED_PRESET, PA_GV_MO, UNCONFIRMED_PRESET, sosCaseStateMany } from '../cases/sosState.ts';
 import { quyenBoTro } from '../cases/boTro.ts';
 import { boKetQuaChoMiniTest, henTyLe, nguoiGiuMiniTest, tyLeTongLo } from '../normal/cuoiKhoa.ts';
-import { emXetLaiLoTrinh } from '../normal/xetLai.ts';
 import { dongPhoiHopTheoViec } from '../yThuc/phoiHop.ts';
 import { lopKyVong } from '../normal/kyVong.ts';
 import { nguoiGiuO, phanCongDangHieuLuc } from './scoreDebt.ts';
@@ -228,8 +227,6 @@ export type WorkGroupKey =
   | 'ban_giao'
   /* PR-MT0 (T5b) → PR-LCb: "Chốt lộ trình" — Quản lý xác nhận hướng + lớp chuyển đến cho mọi em lớp thường (khoá giữ tên cũ `chot_len_ft`). */
   | 'chot_len_ft'
-  /* PR-CL (B5): "Xét lại lộ trình" — em đã chuyển lớp cuối khoá mà Final không phù hợp lộ trình đã chốt (một việc mỗi lớp nguồn, Quản lý). */
-  | 'xet_lai_lo_trinh'
   /* OV-13k: GV phụ trách Speaking xem nhận xét của người chấm chéo (ghi thêm nhận xét / sửa nhóm / Xác nhận PA). */
   | 'xem_nx_s'
   /* SV-TVV-VIEC (Q-D4 ①): TVV bổ sung 4 trường hồ sơ còn thiếu — một dòng tổng, không hạn. */
@@ -240,8 +237,6 @@ export type WorkGroupKey =
   | 'yt_hoi_tinh_hinh'
   /* TL-1 (N61, chủ SP 20/11): TVV trả lại vi phạm / lần xử lý — người ghi (hết vai → GVCN → Head) / GVCN sửa, giữ nguyên + trả lời, xoá (hoặc Thu hồi); hạn 3 ngày. */
   | 'yt_tra_lai'
-  /* BAO-CAO-PH b: Admin xuất báo cáo PH của lớp đã đủ (7 ngày) / đợt quá hạn chưa đủ (7 ngày từ hạn). QL không nhận. */
-  | 'xuat_bc_ph'
   /* LG-3 (chủ SP 13–14/11): GV viết Báo cáo PH — mỗi lớp × đợt một việc, hạn theo đợt (tab Vận hành, mục "Báo cáo PH"). */
   | 'bao_cao_ph'
   /* N49 (chủ SP 16/11): Báo cáo PH quá hạn > 7 ngày (đã rời việc GV) mà lớp còn thiếu em — một việc mỗi lớp × đợt cho QL (tab "Việc quản lý"). */
@@ -385,10 +380,6 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
     label: 'Chốt lộ trình',
     get hint() { return chenHan('Head chốt hướng và lớp chuyển đến cho mọi HV, hạn {han:chot_lo_trinh} tuần Final Test. Quá hạn vẫn làm được.'); },
   },
-  xet_lai_lo_trinh: {
-    label: 'Xét lại lộ trình',
-    hint: 'Final chưa khớp hướng đã chốt (lên mà dưới mức Học lại, chốt trước Final mà ở mức Cân nhắc, học lại mà đạt mức Lên) hoặc Mini Test chưa đạt. Hết hạn: HV ở lại lớp đang học.',
-  },
   missing_data: {
     label: 'Thiếu dữ liệu đánh giá',
     hint: 'Thiếu những thông tin mà không có thì không đánh giá hay lên kế hoạch được: bài chưa xếp vào tuần nào, lịch MT hoặc ngày thi chưa có, MT cũ chưa nhập (không tính hạn). Target còn thiếu: việc "Bổ sung hồ sơ" của TVV.',
@@ -419,10 +410,6 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
     label: 'Bàn giao',
     /* L1 (PTA 13/11): GVBM = GVCN, một hạn (hanBanGiao, Hạn mặc định). */
     get hint() { return t('Lớp có quyết định chuyển lớp: GVBM ghi một câu mỗi HV cho môn mình, GVCN gom lại, viết nhận xét chung rồi xác nhận bàn giao. Hạn tối thiểu {ngay} ngày, tính cả ngày ra quyết định (GVBM và GVCN cùng hạn). Quá hạn thì Head được báo — HV vẫn chuyển đúng tuần.', { ngay: hanTai('ban_giao_chuyen_lop').ngay }); },
-  },
-  xuat_bc_ph: {
-    label: 'Xuất báo cáo PH',
-    hint: 'Lớp đã viết đủ báo cáo phụ huynh của đợt — xuất Excel / PDF cả lớp gửi phụ huynh. Xong khi đã xuất sau lúc lớp đủ. Đợt quá hạn 1–7 ngày mà còn thiếu HV cũng hiện để biết lớp kẹt.',
   },
   bao_cao_ph: {
     label: 'Viết Báo cáo PH',
@@ -905,7 +892,7 @@ const boVaiAdmin = (p: Principal): Principal => ({ ...p, roleKeys: p.roleKeys.fi
 /** VAI-0 (N76b): việc TVV Lead TVV đang giữ (em chưa có TVV, chi nhánh mình) — cùng các hàm nhóm TVV, chỉ dòng của tôi. */
 function viecLeadTvv(p: Principal, branchId: number | null): WorkItem[] {
   const o = { today: demoToday(), tatCa: false, branchId };
-  return ([...viecHoSoTvv(p, { ...o, chot: true, boSung: true }), ...viecThiThat(p, o), ...viecBuocTiep(p, o), ...viecBaoPhCuaToi(p, o)] as WorkItem[]).filter((it) => it.mine);
+  return ([...viecHoSoTvv(p, o), ...viecThiThat(p, o), ...viecBuocTiep(p, o), ...viecBaoPhCuaToi(p, o)] as WorkItem[]).filter((it) => it.mine);
 }
 
 export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi' | 'tat-ca'; chiNhom?: ReadonlySet<WorkGroupKey>;
@@ -982,7 +969,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* PR-OV2a: Admin chỉ có nhóm Chấm điểm (của mình và của GV trong phạm vi, để Nhắc). */
   const xemViec = phamViXemViec(p);
   const chiNhomGoc = f.chiNhom;   // GV-KIEM-ADMIN: nơi gọi muốn tập nhóm nào thì phần GV cũng chỉ tập đó (chuông nhẹ, tab, Admin xem một GV)
-  if (xemViec === 'cham-diem') f = { ...f, chiNhom: new Set<WorkGroupKey>([...(f.chiNhom ?? ['score', 'xuat_bc_ph'])].filter((g) => g === 'score' || g === 'xuat_bc_ph')) };
+  if (xemViec === 'cham-diem') f = { ...f, chiNhom: new Set<WorkGroupKey>([...(f.chiNhom ?? ['score'])].filter((g) => g === 'score')) };
 
   const conn = db();
   quetYeuCau(today);   // PR-DUYET (K5-17): thẻ chết tự đóng, Báo QL tự tạo — một lần mỗi request
@@ -1404,27 +1391,6 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     });
   }
 
-  // ------------------------------------------------- 2d'. P9a (N21): Xét lại lộ trình — một việc mỗi lớp em ĐANG học (QL chi nhánh lớp đó), hạn sớm nhất, hết hạn tự giữ (cùng hàm với GET /classes/:id/xet-lai)
-  for (const x of co('xet_lai_lo_trinh') ? emXetLaiLoTrinh(p, f.branchId ?? null, today) : []) {
-    const minh = giuQl(cnLop(x.lopId));
-    const giao = chuKhung(p, tatCa, 'xet_lai', x.lopId, minh || tatCa ? { ownerId: null, mine: minh } : null);   // LPB-1 (N73 ⑤)
-    if (!giao) continue;
-    const hanXl = giao.han ?? x.han;
-    const ten = x.em.map((e) => (e.lyDo.ma === 'd' ? `${e.ten} · ${e.lyDo.chu}` : e.final.tyLe !== null ? `${e.ten} ${chuTyLeXetLai(e.final.tyLe)}` : e.ten));
-    items.push({
-      key: `xetlai:${x.lopId}`, group: 'xet_lai_lo_trinh', urgency: urgencyOf(hanXl, today),
-      studentId: null, studentName: `Lớp ${x.code}`, classId: x.lopId, classCode: x.code,
-      attemptId: null, attemptNo: null, caseId: null, level: null,
-      contextLabel: ten.length > 3 ? `${ten.slice(0, 3).join(' · ')} · +${ten.length - 3}` : ten.join(' · '), count: x.em.length, emIds: x.em.map((e) => e.studentId),
-      reason: 'Final chưa khớp hướng đã chốt',
-      tieuDe: `Xét lại lộ trình · ${x.code} · ${x.em.length} HV`, actionLabel: 'Xét lại',   // R3-T2: panel tại chỗ ở Công việc (không đổi trang → không "›")
-      href: `/hoc-vien/lop/${x.lopId}?viec=xet-lai`,
-      /* P9a: việc của chính QL đang xem (chỉ người quyết được mới có dòng) — thanh Việc cần làm hồ sơ lớp lấy dòng `mine`. */
-      ownerId: giao.ownerId, owner: null, mine: giao.mine, due: hanXl, statusLabel: 'Chưa quyết',
-      ...(giao.giaoBoi ? { giaoBoi: giao.giaoBoi } : {}), khungViec: { loai: 'xet_lai', id: x.lopId },
-    });
-  }
-
   // ------------------------------------------------- 2e. bàn giao (PR-CT, Q30-2): GVCN một việc mỗi lớp nguồn, GVBM một việc mỗi (lớp, môn)
   /* OV-11c (CV-8, Q6): "Của GV" có Bàn giao của MỌI GV trong phạm vi — cùng hàm với "Của một GV" (`viecBanGiao` một lần cho mọi người). */
   /* LPB-1 (N73 ⑤): việc đã giao (GVCN theo lớp · GVBM theo lớp × môn) đứng tên người được giao — `viecBanGiao` tính sẵn (`userId`, `giaoBoi`, `han`). */
@@ -1752,22 +1718,6 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
      thiếu" (`viecHoSoTvv`, em chưa có TVV → QL); GVCN thấy nhắc "Em chưa có Target" + "Đề xuất sửa" ở hồ sơ em (không vào số việc). */
 
   /* SV-TVV-VIEC: hai việc không hạn của TVV (em chưa có TVV → QL chi nhánh) — Chốt ngày thi · Bổ sung hồ sơ thiếu (một dòng tổng). */
-  /* BAO-CAO-PH b: việc Admin "Xuất báo cáo PH" — chỉ vai Admin ở chi nhánh lớp (QL không nhận, đặc tả §12). Đủ: nút Xuất lớp (web); thiếu: link tab. */
-  if (co('xuat_bc_ph')) {
-    for (const v of viecXuatBaoCaoPh(p, f.branchId ?? null)) {
-      items.push({
-        key: `xuat-bc-ph:${v.classId}:${v.dot}`, group: 'xuat_bc_ph', urgency: v.thieu ? 'overdue' : 'normal',
-        studentId: null, studentName: `Lớp ${v.code}`, classId: v.classId, classCode: v.code, attemptId: null, attemptNo: null, caseId: null, level: null,
-        reason: v.thieu ? `Đợt đã quá hạn, còn thiếu ${v.thieu} HV` : 'Lớp đã đủ báo cáo PH',   // EN theo mẫu từ điển (biến không chứa "·")
-        actionLabel: v.thieu ? 'Báo cáo PH ›' : '', tieuDe: 'Xuất báo cáo PH',
-        href: `/hoc-vien/lop/${v.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(v.dot)}`,
-        ownerId: p.userId, owner: p.fullName, mine: true, due: v.thieu ? v.han : null,
-        statusLabel: v.thieu ? `thiếu ${v.thieu} HV` : `đủ ${v.duLuc!.slice(8, 10)}/${v.duLuc!.slice(5, 7)}`,
-        /* Thẻ phụ (mockup k1): đợt · "thiếu n em" / "n/n em đủ" — web tách mã tuần thành thẻ "tuần W3 SEP" như mọi việc (U01 #3). */
-        contextLabel: `${v.nhanDot} · ${v.thieu ? `thiếu ${v.thieu} HV` : `${v.soEm}/${v.soEm} HV đủ`}`, count: null,   // EN: 'thiếu {n} em' · '{du}/{tong} em đủ' · 'Tháng {m}'
-      });
-    }
-  }
   /*
    * LG-3: việc GV "Báo cáo PH" — người có phân công phần phải viết (QL / Admin / TVV không phân công thì không có việc). "Tất cả" của QL / QT: việc của mọi GV
    * ở lớp trong phạm vi (như Bàn giao GVBM) — "Của GV" = "Của một GV" (OV11c-3). Phân công đọc một câu (`phanCongDangHoatDong`, nhớ theo request).
@@ -1812,8 +1762,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       contextLabel: `${v.nhanDot} · thiếu ${v.thieu} HV`, count: null,
     });
   }
-  /* `chiLop`: chỉ việc Chốt ngày thi (mang lớp đang học) có thể gắn lớp; Bổ sung hồ sơ không lớp, không em → nơi gọi bỏ — khỏi dựng. */
-  items.push(...viecHoSoTvv(p, { today, tatCa, branchId: f.branchId ?? null, chot: co('missing_data'), boSung: co('bo_sung_ho_so') && !f.chiLop, lop: f.chiLop ?? null }));
+  /* `chiLop`: Bổ sung hồ sơ không lớp, không em → nơi gọi bỏ — khỏi dựng. N108: bỏ việc Chốt ngày thi. */
+  if (co('bo_sung_ho_so') && !f.chiLop) items.push(...viecHoSoTvv(p, { today, tatCa, branchId: f.branchId ?? null }));
 
   /* K2-32: MT CŨ chưa nhập — một việc XÁM mỗi lớp (GVCN / Quản lý), không hạn, không quá hạn. Cùng hàm với dòng nhắc Lịch Test. */
   /* `chiLop`: chỉ lớp đó — và chỉ khi người xem được nhắc lớp đó (đúng điều kiện `duoc` của `mtLichSuChuaNhap`), khỏi đọc lượt rồi bỏ. */
@@ -2114,7 +2064,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const order: WorkGroupKey[] = [
     'cause', 'ghi_nhan_xet', 'xac_nhan_pa', 'xem_nx_s', 'phoi_hop', 'phoi_hop_sos', 'mini_test', 'score', 'no_plan', 'ghi_ket_qua_pa', 'yt_xu_ly', 'yt_tra_lai', 'yt_thuc_hien', 'bao_ph_yt', 'phoi_hop_tvv',
     'meeting_xep_lich', 'meeting_ket_qua', 'khai_bac',
-    'chot_len_ft', 'xet_lai_lo_trinh', 'ky_vong_dau_ra', 'thi_that', 'buoc_tiep', 'ban_giao', 'no_owner', 'mgmt', 'missing_data', 'bo_sung_ho_so',
+    'chot_len_ft', 'ky_vong_dau_ra', 'thi_that', 'buoc_tiep', 'ban_giao', 'no_owner', 'mgmt', 'missing_data', 'bo_sung_ho_so',
   ];
   const weight = (u: WorkUrgency) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
 
@@ -2211,8 +2161,8 @@ const chiNhanhCuaViec = (ds: readonly WorkItem[]) => {
   return ids.size > 1 ? bangChiNhanhNho().filter((b) => ids.has(b.id)) : undefined;
 };
 
-/** SV-YT-TVV + SV-TVV-VIEC: nhóm việc của TVV — đọc ở Tổng quan TVV (`/tong-quan/viec-cua-toi`), TVV không có khu Công việc. `missing_data` của TVV chỉ có Chốt ngày thi. */
-export const NHOM_VIEC_TVV: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['bao_ph_yt', 'phoi_hop_tvv', 'missing_data', 'thi_that', 'buoc_tiep', 'bo_sung_ho_so']);
+/** SV-YT-TVV + SV-TVV-VIEC: nhóm việc của TVV — đọc ở Tổng quan TVV (`/tong-quan/viec-cua-toi`), TVV không có khu Công việc. N108: TVV không còn `missing_data` (bỏ Chốt ngày thi). */
+export const NHOM_VIEC_TVV: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['bao_ph_yt', 'phoi_hop_tvv', 'thi_that', 'buoc_tiep', 'bo_sung_ho_so']);
 export const nhanNhomViec = (g: string) => GROUP_META[g as WorkGroupKey]?.label ?? g;
 /** Câu giải thích nhóm — ban_giao / buoc_tiep đọc Hạn mặc định lúc gọi (phép kiểm QTV2-H-8). */
 export const huongDanNhomViec = (g: string) => GROUP_META[g as WorkGroupKey]?.hint ?? '';

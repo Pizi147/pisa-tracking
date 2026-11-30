@@ -422,152 +422,7 @@ export async function runPrClTests(t: YThucTestKit) {
       assert(qt.status === 200 && lenhCua(x.sid)?.trang_thai === 'cho', `QT: ${qt.status}`);
     });
   });
-  // ================================================================== T2 · Xét lại lộ trình (B5, B6)
-  const ck: any = await import('../normal/xetLai.ts');   // P9a: Xét lại lộ trình chuyển sang xetLai.ts (N21)
-  const mywork: any = await import('../worklist/mywork.ts');
-  const permissions: any = await import('../permissions.ts');
-  /* CL-h (khongPhuHopLoTrinh) bỏ ở P9a: luật Xét lại là `lyDoXetLai` — XL-1 (prXetLai.tests.ts). */
-  /** Ghi Final lớp FOU: mọi môn `pct`/100; `null` = chỉ một môn (thiếu môn). */
-  const tyLeFou = (attemptId: number, pct: number | null) => {
-    const skills: string[] = regular.allProgrammes().get('FOU').skills;
-    conn.prepare('DELETE FROM assessment_scores WHERE attempt_id = ?').run(attemptId);
-    skills.forEach((sk, i) => {
-      if (pct === null && i > 0) return;
-      conn.prepare('INSERT INTO assessment_scores (attempt_id, skill, raw_score, raw_total, entered_at) VALUES (?,?,?,?,?)').run(attemptId, sk, pct ?? 80, 100, NOW);
-    });
-  };
-  /** Lớp FOU tuần 8: 4 em có Final (46% Lên BE · 72% Học lại · 55% Lên FT · thiếu môn Lên BE) → quyết định cuối khoá → thi hành. */
-  const dungXetLai = () => {
-    const fou = lop('FOU', 8);
-    const ds = [1, 2, 3, 4].map(() => em(fou.id, { ma: 'FOU' }));
-    regular.planRegularTests(P.admin, fou.id);
-    const fin = ds.map((x) => get(`SELECT id FROM assessment_attempts WHERE student_id = ? AND class_id = ? AND kind = 'final' AND status != 'cancelled' ORDER BY id DESC LIMIT 1`, x.sid, fou.id).id as number);
-    [46, 72, 55, null].forEach((pct, i) => tyLeFou(fin[i], pct));
-    const r = lenh.raLenh(QL, { lopNguonId: fou.id, boiCanh: 'cuoi-khoa', tuanChung: THU_HAI, dongs: [
-      { studentId: ds[0].sid, huong: 'len_lop', toClassId: BE2.id, lyDo: 'CL-i' },
-      { studentId: ds[1].sid, huong: 'hoc_lai', toClassId: FOU2.id, lyDo: 'CL-i' },
-      { studentId: ds[2].sid, huong: 'fast_track', toClassId: FT_C.id, lyDo: 'CL-i' },
-      { studentId: ds[3].sid, huong: 'len_lop', toClassId: BE2.id, lyDo: 'CL-i' },
-    ] });
-    assert(!r.failed.length, `raLenh: ${JSON.stringify(r.failed)}`);
-    thiHanh(fou.id);
-    for (const x of ds) assert(lenhCua(x.sid).trang_thai === 'da_chuyen', `thi hành ${x.sid}: ${lenhCua(x.sid).trang_thai} ${lenhCua(x.sid).loi ?? ''}`);
-    return { fou, ds, fin };
-  };
-  const XL = dungXetLai();
-  const viecXetLai = (p: any, branchId: number | null = MB) =>
-    (mywork.myWork(p, branchId ? { branchId } : {}).groups.flatMap((g: any) => g.items) as any[]).filter((it) => it.group === 'xet_lai_lo_trinh');
-  /* Em của lớp nguồn XL.fou trong mọi nhóm (gom theo lớp HIỆN TẠI: a → BE2, b → FOU2). */
-  const XL_SID = new Set(XL.ds.map((x) => x.sid));
-  const emCua = (homNay = TODAY, p: any = QL) => (ck.emXetLaiLoTrinh(p, null, homNay) as any[]).flatMap((g) => g.em).map((e: any) => e.studentId).filter((id: number) => XL_SID.has(id)).sort();
-
-  check('CL-i · Xét lại (P9a N21): một việc mỗi lớp HIỆN TẠI "Xét lại lộ trình · {lớp hiện tại} · n HV" (46% Lên BE → BE2, 72% Học lại → FOU2; 55% Lên FT chưa có ngày Final và thiếu môn không); hạn +13 còn, +14 tự giữ; lệnh mới → 1 HV, huỷ → 2; thôi học / rời lớp mới / lệnh giữa khoá mới hơn / nguồn FT → mất; sửa Final 55% → mất; QL CP / GVCN / GVBM không có', () => {
-    const [a, b, c] = XL.ds;
-    const v = viecXetLai(QL);
-    assert(!v.some((it) => it.key === `xetlai:${XL.fou.id}`), 'không còn dòng theo lớp nguồn');
-    for (const [lopHt, pct] of [[BE2, '46 %'], [FOU2, '72 %']] as const) {
-      const it = v.find((x) => x.key === `xetlai:${lopHt.id}`);
-      assert(it && it.tieuDe === `Xét lại lộ trình · ${lopHt.code} · ${it.count} HV` && it.reason === 'Final chưa khớp hướng đã chốt' && it.due === addDays(THU_HAI, 13)
-        && it.classId === lopHt.id && it.actionLabel === 'Xét lại' && it.href === `/hoc-vien/lop/${lopHt.id}?viec=xet-lai` && it.ownerId === null, JSON.stringify(it));
-      assert(it.contextLabel.includes(pct), `contextLabel: ${it.contextLabel}`);
-    }
-    assert(v.filter((x) => x.key === `xetlai:${FOU2.id}`).length === 1, 'một việc mỗi lớp hiện tại');
-    assert(JSON.stringify(emCua()) === JSON.stringify([a.sid, b.sid].sort()), `HV: ${JSON.stringify(emCua())}`);
-    assert(d.nhomViecCua('xet_lai_lo_trinh') === 'van-hanh', 'nhóm Vận hành');
-    /* Hết Chủ nhật tuần 2 ở lớp mới. */
-    assert(emCua(addDays(THU_HAI, 13)).length === 2 && emCua(addDays(THU_HAI, 14)).length === 0, `+13 / +14: ${emCua(addDays(THU_HAI, 13))} / ${emCua(addDays(THU_HAI, 14))}`);
-    /* +14 đã tự ghi "Tiếp tục" — gỡ để các bước sau đọc lại ở hôm nay. */
-    for (const x of XL.ds) { conn.prepare('DELETE FROM xet_lai_lo_trinh WHERE student_id = ?').run(x.sid); conn.prepare(`DELETE FROM journey_events WHERE student_id = ? AND event_type = 'xet_lai'`).run(x.sid); }
-    /* Em có quyết định mới → bỏ; huỷ quyết định mới → lại có. */
-    const r = lenh.raLenh(QL, { lopNguonId: BE2.id, boiCanh: 'giua-khoa', tuanChung: THU_HAI, dongs: [{ studentId: a.sid, huong: 'chuyen_lop', toClassId: FOU2.id, lyDo: 'Xét lại' }] });
-    assert(!r.failed.length, JSON.stringify(r.failed));
-    assert(JSON.stringify(emCua()) === JSON.stringify([b.sid]), `lệnh mới: ${JSON.stringify(emCua())}`);
-    lenh.huyLenh(QL, lenhCua(a.sid).id, 'Giữ BE');
-    assert(emCua().length === 2, `huỷ lệnh mới: ${JSON.stringify(emCua())}`);
-    /* Thôi học (`finished` — `inactive` là Tạm dừng) → mất (khôi phục lại cho các phép kiểm sau). */
-    const st = get('SELECT status FROM students WHERE id = ?', b.sid).status;
-    conn.prepare(`UPDATE students SET status = 'finished' WHERE id = ?`).run(b.sid);
-    assert(JSON.stringify(emCua()) === JSON.stringify([a.sid]), `thôi học: ${JSON.stringify(emCua())}`);
-    conn.prepare('UPDATE students SET status = ? WHERE id = ?').run(st, b.sid);
-    /* T5 (rà T2): em rời lớp mới (ghi danh không còn active) → mất. */
-    conn.prepare(`UPDATE enrollments SET status = 'completed' WHERE student_id = ? AND class_id = ? AND status = 'active'`).run(b.sid, FOU2.id);
-    assert(JSON.stringify(emCua()) === JSON.stringify([a.sid]), `rời lớp mới: ${JSON.stringify(emCua())}`);
-    conn.prepare(`UPDATE enrollments SET status = 'active' WHERE student_id = ? AND class_id = ? AND status = 'completed'`).run(b.sid, FOU2.id);
-    /* T5: lệnh giữa khoá MỚI HƠN đã thi hành → mất (B5.1: mọi lệnh id lớn hơn chưa huỷ). */
-    const moi = Number(conn.prepare(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, lop_dich_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, tao_luc)
-      VALUES (?,?,?, 'chuyen_lop', 'giua-khoa', ?, ?, ?, 'da_chuyen', ?)`).run(a.sid, BE2.id, BE2.id, THU_HAI, QL.userId, TODAY, NOW).lastInsertRowid);
-    assert(JSON.stringify(emCua()) === JSON.stringify([b.sid]), `lệnh giữa khoá mới: ${JSON.stringify(emCua())}`);
-    conn.prepare('DELETE FROM lenh_chuyen_lop WHERE id = ?').run(moi);
-    /* T5: lớp nguồn FT → không phải Xét lại (FT → FT không ra dòng). */
-    conn.prepare('UPDATE classes SET is_fast_track = 1 WHERE id = ?').run(XL.fou.id);
-    assert(emCua().length === 0, `nguồn FT: ${JSON.stringify(emCua())}`);
-    conn.prepare('UPDATE classes SET is_fast_track = 0 WHERE id = ?').run(XL.fou.id);
-    assert(emCua().length === 2, `khôi phục: ${JSON.stringify(emCua())}`);
-    /* Sửa Final thành 55% → hết lệch. */
-    tyLeFou(XL.fin[1], 55);
-    assert(JSON.stringify(emCua()) === JSON.stringify([a.sid]), `sửa Final: ${JSON.stringify(emCua())}`);
-    assert(!viecXetLai(QL).some((x) => x.key === `xetlai:${FOU2.id}` && /72 %/.test(x.contextLabel)), 'việc FOU2 không còn HV 72 %');
-    tyLeFou(XL.fin[1], 72);
-    assert(c && !emCua().includes(c.sid), 'Lên FT 55% không');
-    /* Người khác không có. */
-    assert(!viecXetLai(P.cpManager, CP).length && !viecXetLai(P.cpManager, null).some((x) => x.key === `xetlai:${BE2.id}` || x.key === `xetlai:${FOU2.id}`), 'QL CP không có');
-    assert(!emCua(TODAY, P.cpManager).length, 'QL CP: hàm không trả HV');
-    const gvcn = ganGv(BE2.id, 6, null, true);
-    const gvbm = ganGv(BE2.id, 7, 'reading');
-    assert(!viecXetLai(gvcn, null).length && !viecXetLai(gvbm, null).length, 'GVCN / GVBM không có');
-    /* DEM-VIEC: chi nhánh có QL → Quản trị chỉ thấy ở "Tất cả" (làm thay), không vào "Của tôi". */
-    assert(!viecXetLai(P.admin, null).some((x) => x.key === `xetlai:${BE2.id}`)
-      && (mywork.myWork(P.admin, { nguoi: 'tat-ca' }).items as any[]).some((x) => x.key === `xetlai:${BE2.id}` && !x.mine), 'QT: chỉ ở "Tất cả" (làm thay)');
-  });
-
-  await checkAsync('CL-j · GET /classes/:id/xet-lai (lớp HIỆN TẠI, P9a): cùng HV với việc + daChot.huong, final.tyLe, lopHienTai; lớp nguồn finished vẫn trả; lớp nguồn → HV: []; GVCN → chỉ xem', async () => {
-    const [a, b] = XL.ds;
-    conn.prepare(`UPDATE classes SET status = 'finished' WHERE id = ?`).run(XL.fou.id);
-    const gvcn = ganGv(BE2.id, 8, null, true);
-    try {
-      await voiMayChu(async (goi) => {
-        const r = await goi(QL.userId, `/classes/${BE2.id}/xet-lai`);
-        const j: any = await thuong(r);
-        assert(r.status === 200 && j.lop?.id === BE2.id && j.lop?.code === BE2.code, `${r.status} ${JSON.stringify(j)}`);
-        const ea = j.em.find((e: any) => e.studentId === a.sid);
-        assert(ea && !j.em.some((e: any) => e.studentId === b.sid), JSON.stringify(j.em));
-        assert(ea.daChot.huong === 'len_lop' && Math.abs(ea.final.tyLe - 0.46) < 1e-9 && ea.lopHienTai?.id === BE2.id && ea.lopHienTai?.code === BE2.code && typeof ea.ten === 'string', JSON.stringify(ea));
-        const jb: any = await thuong(await goi(QL.userId, `/classes/${FOU2.id}/xet-lai`));
-        const eb = jb.em.find((e: any) => e.studentId === b.sid);
-        assert(eb && eb.daChot.huong === 'hoc_lai' && Math.abs(eb.final.tyLe - 0.72) < 1e-9 && eb.lopHienTai?.id === FOU2.id, JSON.stringify(jb));
-        const jn: any = await thuong(await goi(QL.userId, `/classes/${XL.fou.id}/xet-lai`));
-        assert(jn.em.length === 0, `lớp nguồn: ${JSON.stringify(jn)}`);
-        const viec = viecXetLai(QL).find((x) => x.key === `xetlai:${BE2.id}`);
-        assert(viec?.count === j.em.length, `việc ${viec?.count} ≠ GET ${j.em.length}`);
-        const g = await goi(gvcn.userId, `/classes/${BE2.id}/xet-lai`);
-        const jg: any = await thuong(g);
-        assert(g.status === 200 && jg.chiXem === true && !Object.keys(jg.lopHocLai).length, `GVCN: ${g.status} ${JSON.stringify(jg)}`);
-      });
-    } finally { conn.prepare(`UPDATE classes SET status = 'active' WHERE id = ?`).run(XL.fou.id); }
-  });
-
-  check('CL-k · emXetLaiLoTrinh: 3 và 12 lớp (nguồn + hiện tại) — cùng số câu SQL (≤ 14, P9a thêm mốc / Mini Test / quyết định / PH / bổ trợ)', () => {
-    /* Thêm lớp nguồn có em lệch: chèn thẳng lệnh đã thi hành + Final (đủ để đếm câu, không lặp lại cả luồng thi hành). */
-    const them = () => {
-      const nguon = lop('FOU', 8);
-      const dich = lop('BE', 1);
-      const { sid, cyc } = em(dich.id, { ma: 'BE' });
-      conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'transferred', ?, ?)`).run(sid, nguon.id, nguon.start, NOW);
-      conn.prepare(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, lop_dich_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, tao_luc)
-        VALUES (?,?,?, 'len_lop', 'cuoi-khoa', ?, ?, ?, 'da_chuyen', ?)`).run(sid, nguon.id, dich.id, THU_HAI, QL.userId, TODAY, NOW);
-      const fid = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, status, created_at) VALUES (?,?, 1, 'final', ?, 'planned', ?)`).run(cyc, sid, nguon.id, NOW).lastInsertRowid);
-      tyLeFou(fid, 40);
-    };
-    /* Bảng chương trình + bảng lớp là bảng chung đã nhớ trong request (myWork nạp sẵn) — nạp trước, đếm phần riêng của hàm. */
-    const dem = () => trongBoNho(() => { regular.allProgrammes(); permissions.bangLop(); return demCau(() => ck.emXetLaiLoTrinh(QL, null, TODAY)); });
-    for (let i = 0; i < 3; i++) them();
-    const n3 = dem();
-    assert((ck.emXetLaiLoTrinh(QL, null, TODAY) as any[]).length >= 5, 'tiền đề: ≥ 5 lớp hiện tại');
-    for (let i = 0; i < 9; i++) them();
-    const n12 = dem();
-    assert(n3 === n12 && n12 <= 14, `3 lớp: ${n3} câu · 12 lớp: ${n12} câu`);
-  });
-
+  /* T2 Xét lại lộ trình (CL-i … CL-k, CL-o, CL-q) gỡ ở N108 (chủ SP 01/12: bỏ Xét lại lộ trình) — chặn quay lại: N108-XL (prN108.tests.ts). */
   // ---------------------------------------------------------------- T3 · web (C1, C2)
   check('CL-w1 · bảng thuần: canHoiTarget; chuTyLeXetLai làm tròn xuống (panel nhiều HV gỡ ở P9a)', () => {
     for (const [nf, df, t, mong] of [[false, true, null, true], [false, true, 6, false], [false, true, 'KCK', false], [true, true, null, false], [false, false, null, false], [false, true, undefined, false]] as const) {
@@ -586,7 +441,7 @@ export async function runPrClTests(t: YThucTestKit) {
     }
   });
 
-  await checkAsync('CL-w2 · web: ChuyenLopPanel một ô gõ tên lớp (ChonNguoi ds + phuLopDich), không <select / ChonThang / PATCH, khối Khi chuyển từ máy chủ; ClassOverviewPage ?viec=xet-lai → PanelXetLai', async () => {
+  await checkAsync('CL-w2 · web: ChuyenLopPanel một ô gõ tên lớp (ChonNguoi ds + phuLopDich), không <select / ChonThang / PATCH, khối Khi chuyển từ máy chủ', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     const { fileURLToPath } = await import('node:url');
@@ -597,9 +452,7 @@ export async function runPrClTests(t: YThucTestKit) {
     assert(/<ChonLop[\s\S]{0,200}ds=\{/.test(s) && /phuLopDich\(/.test(s) && /\.khiChuyen/.test(s) && /canhBao/.test(s), 'thiếu ô gõ tên lớp / khối Khi chuyển máy chủ');
     assert(/export function ChuyenLopNhieuEm/.test(s) && /chonGuiNhieuEm\(/.test(s) && /TOI_DA_NHIEU_EM/.test(s), 'thiếu panel nhiều HV');
     assert(/ponytail:/.test(s), 'nhiều HV: chú thích ponytail (mỗi HV một lời gọi)');
-    /* P9a: Xét lại lộ trình không còn mở panel nhiều em — `?viec=xet-lai` mở PanelXetLai (prXetLai); panel nhiều em chỉ còn cho em đã chọn ở lớp FT. */
     assert(!/xet-lai-lo-trinh/.test(s), 'ChuyenLopNhieuEm còn gọi /xet-lai-lo-trinh (P9a)');
-    assert(/PanelXetLai/.test(doc('web/src/modules/classes/ClassOverviewPage.tsx')) && /v === 'xet-lai'/.test(doc('web/src/modules/classes/ClassOverviewPage.tsx')), 'ClassOverviewPage chưa mở PanelXetLai ở ?viec=xet-lai');
     /* R5.3 (P9b): TransitionPanel (Chuyển tiếp lớp FT) đã gỡ — OTuan, NutHomNay, KHOI_VANG, guiTheoLo ở tệp chung `chuyenLopChung.tsx`. */
     assert(!fs.existsSync(path.join(ROOT, 'web/src/modules/classes/TransitionPanel.tsx')), 'TransitionPanel còn');
     const tp = doc('web/src/modules/classes/chuyenLopChung.tsx');
@@ -627,30 +480,6 @@ export async function runPrClTests(t: YThucTestKit) {
     });
   });
 
-  await checkAsync('CL-o · lớp hiện tại: HV chuyển từ lớp nguồn MB sang lớp CP → QL CP có việc "Xét lại lộ trình · {lớp CP}" + GET trả HV; QL MB không', async () => {
-    const nguon = lop('FOU', 8);
-    const dichCp = lop('BE', 1, CP);
-    const { sid, cyc } = em(dichCp.id, { ma: 'BE' });
-    conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'transferred', ?, ?)`).run(sid, nguon.id, nguon.start, NOW);
-    conn.prepare(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, lop_dich_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, tao_luc)
-      VALUES (?,?,?, 'len_lop', 'cuoi-khoa', ?, ?, ?, 'da_chuyen', ?)`).run(sid, nguon.id, dichCp.id, THU_HAI, QL.userId, TODAY, NOW);
-    const fid = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, status, created_at) VALUES (?,?, 1, 'final', ?, 'planned', ?)`).run(cyc, sid, nguon.id, NOW).lastInsertRowid);
-    tyLeFou(fid, 40);
-    const co = (p: any) => (ck.emXetLaiLoTrinh(p, null, TODAY) as any[]).some((g) => g.lopId === dichCp.id && g.em.some((e: any) => e.studentId === sid));
-    assert(co(P.cpManager) && co(P.admin), 'QL CP (lớp hiện tại) / QT phải có');
-    assert(!co(QL), 'QL MB (lớp nguồn) không có');
-    const it = viecXetLai(P.cpManager, null).find((x) => x.key === `xetlai:${dichCp.id}`);
-    assert(it?.tieuDe === `Xét lại lộ trình · ${dichCp.code} · 1 HV` && it.href === `/hoc-vien/lop/${dichCp.id}?viec=xet-lai`, JSON.stringify(it));
-    assert(!viecXetLai(QL, null).some((x) => x.key === `xetlai:${dichCp.id}`), 'QL MB: không dòng việc');
-    await voiMayChu(async (goi) => {
-      const r = await goi(P.cpManager.userId, `/classes/${dichCp.id}/xet-lai`);
-      const j: any = await thuong(r);
-      assert(r.status === 200 && j.lop?.id === dichCp.id && j.em.some((e: any) => e.studentId === sid), `QL CP GET: ${r.status} ${JSON.stringify(j)}`);
-      const m: any = await thuong(await goi(QL.userId, `/classes/${dichCp.id}/xet-lai`));
-      assert(!(m.em ?? []).some((e: any) => e.studentId === sid), `QL MB GET: ${JSON.stringify(m)}`);
-    });
-  });
-
   // ---------------------------------------------------------------- Rà cuối (M1 / R-C6, M2, M3)
   check('CL-p · R-C6: HV có lệnh `cho` Lên FT → xem trước dùng Target của lệnh "(đã quyết)"; chỉ LTT có Target (chưa lệnh) → "(GVCN ghi)"', () => {
     const ele = lop('ELE', 3);
@@ -664,18 +493,6 @@ export async function runPrClTests(t: YThucTestKit) {
     conn.prepare(`INSERT INTO lo_trinh_tiep_theo (student_id, class_id, huong, muc_tieu, created_at, updated_at) VALUES (?,?, 'fast_track', 6.5, ?, ?)`).run(y.sid, ele.id, NOW, NOW);
     const vy = luatLoTrinh.xemChuyenLop(QL, y.sid, ft.id);
     assert(vy.khiChuyen.includes('Target 6.5 (GVCN ghi)'), `LTT: ${JSON.stringify(vy.khiChuyen)}`);
-  });
-
-  check('CL-q · M2: tỷ lệ 0.4996 → dòng việc "Xét lại" và panel cùng chữ (chuTyLeXetLai, 49 %)', () => {
-    const [a] = XL.ds;
-    conn.prepare('UPDATE assessment_scores SET raw_score = 49.96 WHERE attempt_id = ?').run(XL.fin[0]);
-    try {
-      const e = ((ck.emXetLaiLoTrinh(QL, null, TODAY) as any[]).find((g) => g.lopId === BE2.id)?.em ?? []).find((z: any) => z.studentId === a.sid);
-      const chu = d.chuTyLeXetLai(e.final.tyLe);
-      assert(chu === '49 %' && e.lyDo.chu === 'Final 49 % · đã cho lên', `panel: ${chu} (${e.final.tyLe})`);
-      const it = viecXetLai(QL).find((z) => z.key === `xetlai:${BE2.id}`);
-      assert(it.contextLabel.includes(chu) && !it.contextLabel.includes('50 %'), `việc: ${it.contextLabel}`);
-    } finally { tyLeFou(XL.fin[0], 46); }
   });
 
   await checkAsync('CL-r · M3: sửa lệnh Lên FT (KCK) → lớp thường không gửi Target → KHÔNG mang Target / KCK; ngày thi vẫn giữ', async () => {

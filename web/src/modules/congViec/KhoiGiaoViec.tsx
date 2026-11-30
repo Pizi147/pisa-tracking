@@ -26,7 +26,7 @@ import type { Tuyen } from '../yThuc/kieu.ts';
 /* BAOPH-0 / TUYEN-1 (N72 ⑥): + Xử lý vi phạm (`xu_ly`, id = em) · Đã thực hiện (`da_thuc_hien`, id = lần xử lý). */
 export type LoaiGiao = 'bao_ph' | 'phoi_hop' | 'tinh_hinh' | 'meeting' | 'tra_lai' | 'xu_ly' | 'da_thuc_hien' | 'nhan_tin' | LoaiKhung;
 /** LPB-1 (N73 ⑤): việc có khung — cùng danh sách máy chủ (`khungViec.ts` `LOAI_KHUNG`). */
-export type LoaiKhung = 'chot_ngay_thi' | 'buoc_tiep' | 'thi_that' | 'bo_sung_ho_so' | 'ban_giao' | 'ban_giao_mon' | 'ban_giao_gv' | 'chot_lo_trinh' | 'xet_lai' | 'xep_lich_mt';
+export type LoaiKhung = 'buoc_tiep' | 'thi_that' | 'bo_sung_ho_so' | 'ban_giao' | 'ban_giao_mon' | 'ban_giao_gv' | 'chot_lo_trinh' | 'xep_lich_mt';
 type Nguoi = { id: number; ten: string | null };
 export type KhoiGv = {
   /** `van_hanh` (VH-2): việc Vận hành — thao tác đi `/mgmt-tasks` qua `thaoTac`, không qua `/giao-viec`. */
@@ -314,7 +314,7 @@ function DaiVuaGiao({ chu, het, onHet, onHoanTac }: { chu: string; het: number; 
  * ở chi nhánh của việc (`/ref/nguoi`, có LIMIT). Không request khi chỉ mở hộp ngoài lần tìm đầu (ô `ChonNguoi` trễ 250 ms).
  */
 /** LPB-1 (rà PTA #2280): ô ĐỔI NGƯỜI chỉ liệt kê người nhận được — cùng luật máy chủ (`khungNhanDuoc`): Chốt / Xét lại → quyền chốt; Xếp lịch MT → xếp lịch; việc TVV / Bàn giao → không BPXL. */
-const QUYEN_NHAN: Record<string, string> = { nhan_tin: 'nhan_tin', chot_lo_trinh: 'chot', xet_lai: 'chot', xep_lich_mt: 'xep_lich', chot_ngay_thi: 'khong_bpxl', buoc_tiep: 'khong_bpxl', thi_that: 'khong_bpxl',
+const QUYEN_NHAN: Record<string, string> = { nhan_tin: 'nhan_tin', chot_lo_trinh: 'chot', xep_lich_mt: 'xep_lich', buoc_tiep: 'khong_bpxl', thi_that: 'khong_bpxl',
   bo_sung_ho_so: 'khong_bpxl', ban_giao: 'khong_bpxl', ban_giao_mon: 'khong_bpxl', ban_giao_gv: 'khong_bpxl' };
 function nguonNguoi(g: KhoiGv[], tenCn: () => ReadonlyMap<string, string>, bo: ReadonlySet<number> = new Set(), quyen: string | null = null): (q: string) => Promise<NguoiTrongDs[]> {
   const lq = new Map<number, NguoiTrongDs>();

@@ -344,7 +344,8 @@ export function oSapToi(i: {
   }
   const n = i.next;
   const l = i.thi;
-  if (l && ((l.trangThai === 'da-chot-ngay' && (!n?.tuan || (l.ngay as string) < n.tuan)) || (!n && l.trangThai === 'chua-chot-ngay'))) {
+  /* N108 (chủ SP 01/12): "Chưa chốt ngày thi" luôn nổi lên ô này (không còn việc ở Công việc) — MT kế ở dòng phụ. */
+  if (l && ((l.trangThai === 'da-chot-ngay' && (!n?.tuan || (l.ngay as string) < n.tuan)) || l.trangThai === 'chua-chot-ngay')) {
     return { tren: 'mốc kế tiếp', gt: nhanLichThi(l, i.homNay), phu: n ? `${n.dau}${n.tuan ? ` · ${tuanLich(n.tuan, i.homNay)}` : ''}` : null, thi: true };
   }
   if (!n) return { tren: 'mốc kế tiếp', gt: 'Chưa có mốc', phu: 'chưa xếp lịch Test' };
