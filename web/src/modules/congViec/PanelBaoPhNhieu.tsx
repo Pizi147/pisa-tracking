@@ -30,9 +30,9 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   const tuanVao = [...new Set(ds.map((c) => lo?.[c.viecId ?? 0]?.tuan).filter(Boolean))];
   const dau = { ...dauViec({ lop: it.classCode, ngCanh: [t('{n} HV', { n: ds.length }), laChuyenLop && tuanVao.length === 1 ? t('vào {tuan}', { tuan: tuanVao[0] }) : null].filter(Boolean).join(' · ') }),
     /* LPB-2b (mockup v28 L2a): ⓘ giải thích ngắn cạnh ✕ — thay đoạn chú thích tĩnh. */
-    ghim: <NutLuat>{t('Mỗi HV một việc Báo PH. Bấm Ghi để mở khay của HV: Phụ trách · Hạn · Theo dõi, Tuyến, nội dung máy điền sẵn và form Kết quả. Lưu xong, HV rời danh sách ở lần tải lại.')}</NutLuat> };
+    ghim: <NutLuat>{t('Mỗi HV một việc Trao đổi với PH. Bấm Ghi để mở khay của HV: Phụ trách · Hạn · Theo dõi, Tuyến, nội dung máy điền sẵn và form Kết quả. Lưu xong, HV rời danh sách ở lần tải lại.')}</NutLuat> };
   return (
-    <KhungPanel hd="bao-ph" tieuDe={t('Báo PH · {bac}', { bac: nguon })} dau={dau} onDong={onDong}
+    <KhungPanel hd="bao-ph" tieuDe={t('Trao đổi với PH · {bac}', { bac: nguon })} dau={dau} onDong={onDong}
       chan={{ huy: null, chinh: onTiep ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined }}>
       <div className="pt-4">
         <div role="table" aria-label={t('Học viên')} className="overflow-hidden rounded-[10px] border text-sm" style={{ borderColor: 'var(--line)' }}>

@@ -31,7 +31,7 @@ import { MucViecCon } from '../congViec/MucViecCon.tsx';
 /**
  * PHOI-HOP-V2 (chủ SP 11/11, mockup `thiet-ke/2026-11-11-phoi-hop-sos-v2` K1–K3): BẢNG ① Học viên → ② Đã làm → ③ Kết quả, mỗi em một dòng.
  * `gvcn` (khoa = một loại việc): nút Xác nhận ở chính ô ② (ngày sẽ hiện ở đó), form tại dòng — Ngày + MỘT ô Nội dung (+ Tệp, Người thực hiện); Hoàn tác 10 s.
- * `tvv`: việc sau Meeting CX — ② GVCN đã xác nhận (ngày, nội dung gửi TVV), ③ Kết quả · Ngày · Nội dung như Báo PH ý thức (`/y-thuc/bao-ph/ghi`).
+ * `tvv`: việc sau Meeting CX — ② GVCN đã xác nhận (ngày, nội dung gửi TVV), ③ Kết quả · Ngày · Nội dung như Trao đổi với PH về ý thức (`/y-thuc/bao-ph/ghi`).
  * Dữ liệu: MỘT request khi mở panel (`/classes/:id/phoi-hop-sos`, việc TVV đã nạp theo lô ở máy chủ); SĐT phụ huynh chỉ đọc khi mở form TVV.
  */
 export const HOAN_TAC_PHOI_HOP_MS = 10_000;
@@ -108,16 +108,16 @@ export function BangPhoiHop({ turns, che, onChanged, chiEm, lop, anHan = false, 
   /* AUDIT-1611 B3-22: ≥ 2 em cùng việc chờ xác nhận → một lần "Xác nhận n em" (ngày hôm nay, MỘT nội dung chung); từng em vẫn Xác nhận / Sửa riêng ở dòng. */
   const choLo = tvv ? [] : can.filter((d) => d.a.status === 'pending' && !vuaLuu.has(d.a.id) && d.luot.canAct);
   const daLuuLo = (ids: number[]) => setVuaLuu((x) => new Set([...x, ...ids]));
-  /* GVCN: hai cột Học viên · Cần làm (Nội dung ghi ngay trong form Xác nhận — mockup B1). TVV: Học viên · GVCN gửi · Báo PH (B2). */
+  /* GVCN: hai cột Học viên · Cần làm (Nội dung ghi ngay trong form Xác nhận — mockup B1). TVV: Học viên · GVCN gửi · Trao đổi với PH (B2). */
   return (
     <AnHan.Provider value={anHan}><ChuoiCuaLuot.Provider value={tvv ? null : chuoi ?? null}>
     {choLo.length >= 2 && <LoXacNhan ds={choLo} onXong={(ids) => { daLuuLo(ids); invalidate('/classes'); invalidate('/students'); invalidate('/my-work'); onChanged(); }} />}
-    <div role="table" className="text-sm" aria-label={tvv ? t('Báo PH · kết quả') : t('Cần làm')}>
+    <div role="table" className="text-sm" aria-label={tvv ? t('Trao đổi với PH · kết quả') : t('Cần làm')}>
       <div role="row" className={`${tvv ? HANG : !tvv && chuoi ? HANG_TUYEN : HANG_GOP} h-10 items-center border-b text-[13px] font-semibold text-dim max-sm:hidden`} style={{ borderColor: 'var(--line)' }}>
         <span role="columnheader" className="pr-2.5">{t('Học viên')}</span>
         {!tvv && chuoi && <span role="columnheader" className="px-2.5">{t('Tuyến')}</span>}
         <span role="columnheader" className="px-2.5">{tvv ? t('GVCN gửi') : t('Cần làm')}</span>
-        {tvv && <span role="columnheader" className="px-2.5">{t('Báo PH')}</span>}
+        {tvv && <span role="columnheader" className="px-2.5">{t('Trao đổi với PH')}</span>}
         <span role="columnheader"><span className="sr-only">{t('Thao tác khác')}</span></span>
       </div>
       {can.map((d) => <DongPhoiHop key={d.a.id} d={d} tvv={tvv} gop={!tvv} noi={d.luot.studentId === chiEm} vua={vuaLuu.has(d.a.id)} onChanged={onChanged}
@@ -333,7 +333,7 @@ function KhayEm({ a, attemptId, onChanged }: { a: CoordAction; attemptId: number
 
 /** Ô ③: Nội dung GVCN ghi (2 dòng + Xem đủ); Meeting CX: TVV báo gì — chờ / chưa liên hệ được / đã báo; người có quyền thấy nút Ghi kết quả. */
 function OKetQua({ a, tvv, du, onDu, onGhi, anHan = false }: { a: CoordAction; tvv: boolean; du: boolean; onDu: () => void; onGhi: () => void;
-  /** Hồ sơ: hạn Báo PH đã ở cột hạn, nút Ghi kết quả / Sửa ở cột nút của dòng. */ anHan?: boolean }) {
+  /** Hồ sơ: hạn Trao đổi với PH đã ở cột hạn, nút Ghi kết quả / Sửa ở cột nút của dòng. */ anHan?: boolean }) {
   const { homNay } = useNgayNghiepVu();
   const v = a.tvv;
   const chu = (s: string | null) => s ? (
@@ -430,7 +430,7 @@ function FormXacNhan({ a, onDong, onLuu, onTaiLai }: { a: CoordAction; onDong: (
   );
 }
 
-/** TVV (hoặc GVCN khi em chưa có TVV) ghi kết quả như Báo PH ý thức: Kết quả · Ngày · Nội dung (≥ 10 ký tự). SĐT phụ huynh đọc khi mở form. */
+/** TVV (hoặc GVCN khi em chưa có TVV) ghi kết quả như Trao đổi với PH về ý thức: Kết quả · Ngày · Nội dung (≥ 10 ký tự). SĐT phụ huynh đọc khi mở form. */
 function FormTvv({ a, onDong, onLuu }: { a: CoordAction; onDong: () => void; onLuu: () => void }) {
   const toast = useToast();
   const { homNay } = useNgayNghiepVu();
@@ -508,7 +508,7 @@ function FormBo({ id, tvv, onDong, onXong }: { id: number; tvv: number | null; o
 /**
  * TAB PHỐI HỢP SOS hồ sơ lớp (`cot1="hocVien"`) / hồ sơ HV (`cot1="luot"`) — NHẸ HƠN PR-6 (v23 ⑧ Y1, Y3): mỗi lượt một dải đầu `.luot-dau` (em / lượt · SOS ·
  * một dòng điểm · x/y xong · + Thêm việc · Học thuật ›), dưới là các việc `.ph-dong`: tên + dòng phụ · THANH CHẤM (cùng thành phần thang) · hạn · một nút.
- * Meeting CX/GĐCN (N58): "GVCN xác nhận" rồi ba phần ĐỘC LẬP Xếp lịch (BPXL) · Kết quả (CX) · Báo PH (TVV); việc chỉ của GVCN một chấm.
+ * Meeting CX/GĐCN (N58): "GVCN xác nhận" rồi ba phần ĐỘC LẬP Xếp lịch (BPXL) · Kết quả (CX) · Trao đổi với PH (TVV); việc chỉ của GVCN một chấm.
  * Người có việc làm tại chỗ (GVCN / QL: Xác nhận; TVV: Ghi kết quả). Dữ liệu = request sẵn có của tab (ba phần Meeting nạp theo lô ở máy chủ).
  */
 export function BangPhoiHopHoSo({ turns, cot1, onChanged, onGoAcademic, khongMo, phamVi, tieuDe, chuoi }: {
@@ -624,7 +624,7 @@ const daBo = (a: CoordAction) => <>{t('Đã bỏ')}{a.removeReasonLabel ? ` · $
 function DongViecHoSo({ luot, a, vua, onVua, onChanged }: { luot: CoordTurn; a: CoordAction; vua: boolean; onVua: (co: boolean) => void; onChanged: () => void }) {
   const lam = a.lamDuoc ?? luot.canAct;   // GV-2: cờ theo từng việc (người được giao)
   const { mo, setMo, du, setDu, doi, moLai, daLuu, luuHan } = useViec(a, onVua, onChanged);
-  /* Meeting đã xác nhận: hạn của phần Báo PH còn mở (phần TVV) ở cột hạn, như khung Y1. */
+  /* Meeting đã xác nhận: hạn của phần Trao đổi với PH còn mở (phần TVV) ở cột hạn, như khung Y1. */
   const han = a.status === 'pending' ? a.han ?? null : a.tvv?.trangThai === 'mo' ? a.tvv.han : null;
   const boDi = a.status === 'removed';
   const ghiTvv = a.status === 'done' && !!a.tvv?.coTheGhi && (a.tvv.trangThai === 'mo' || a.tvv.trangThai === 'xong');

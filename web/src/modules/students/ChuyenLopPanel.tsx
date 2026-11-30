@@ -41,14 +41,14 @@ export type XemChuyenLopData = {
 };
 
 /**
- * LPB-2b (mockup v28 L1a / L1b): "Sau khi lưu · việc tự giao" — ba hàng việc · người nhận · hạn. "Ngay hôm nay" không sinh việc Báo PH / Nhận thông tin (chủ SP 26/11):
+ * LPB-2b (mockup v28 L1a / L1b): "Sau khi lưu · việc tự giao" — ba hàng việc · người nhận · hạn. "Ngay hôm nay" không sinh việc Trao đổi với PH / Nhận thông tin (chủ SP 26/11):
  * còn mỗi hàng Bàn giao + một câu nói rõ điều đó.
  */
 function SeGiao({ g, hanBanGiao, ngayNay }: { g: NonNullable<XemChuyenLopData['seGiao']>; hanBanGiao: string; ngayNay: boolean }) {
   const hang: [string, string | null, string][] = [
     [t('Bàn giao'), g.banGiao ? t('GVCN {ten} + GV bộ môn', { ten: g.banGiao }) : t('GV bộ môn'), hanBanGiao],
     ...(ngayNay ? [] : [
-      [t('Báo PH'), g.baoPh.ten ? `${g.baoPh.laHead ? 'Head' : 'TVV'} ${g.baoPh.ten}` : null, g.han],
+      [t('Trao đổi với PH'), g.baoPh.ten ? `${g.baoPh.laHead ? 'Head' : 'TVV'} ${g.baoPh.ten}` : null, g.han],
       [t('Nhận thông tin'), g.nhanTin ? `BPXL ${g.nhanTin}` : null, g.han],
     ] as [string, string | null, string][]),
   ];
@@ -64,7 +64,7 @@ function SeGiao({ g, hanBanGiao, ngayNay }: { g: NonNullable<XemChuyenLopData['s
           </div>
         ))}
       </dl>
-      {ngayNay && <p className="mb-0 mt-2 text-[13px] text-dim">{t('Chuyển ngay hôm nay: không giao việc Báo PH (TVV) và Nhận thông tin (BPXL).')}</p>}
+      {ngayNay && <p className="mb-0 mt-2 text-[13px] text-dim">{t('Chuyển ngay hôm nay: không giao việc Trao đổi với PH (TVV) và Nhận thông tin (BPXL).')}</p>}
     </section>
   );
 }

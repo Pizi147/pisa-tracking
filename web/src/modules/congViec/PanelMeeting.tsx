@@ -19,7 +19,7 @@ import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
 import type { Tuyen } from '../yThuc/kieu.ts';
 import { MucViecCon } from './MucViecCon.tsx';
 
-/** `GET /phoi-hop-sos/:id/meeting` — hai phần (Xếp lịch họp · Kết quả meeting) + id việc Báo PH Meeting của TVV. */
+/** `GET /phoi-hop-sos/:id/meeting` — hai phần (Xếp lịch họp · Kết quả meeting) + id việc Trao đổi với PH sau Meeting của TVV. */
 export type MeetingBaPhan = { phoiHopId: number; phan: KhoiGv[]; baoPhId: number | null;
   /** Bối cảnh đầu panel (G8a): SOS của lượt · ngày + GVCN xác nhận · ghi chú GVCN · PH (null = người xem không được thấy liên hệ). */
   boiCanh: { sos: number | null; ngay: string | null; gvcn: string | null; ghiChu: string | null; phuHuynh: { ten: string | null; quanHe: string | null; sdt: string | null } | null };
@@ -34,7 +34,7 @@ const ngayGioDoc = (s: string, hn: string) => `${shortDate(s.slice(0, 10), hn)}$
 /**
  * PANEL MEETING CX / GĐCN (GV-2, B2; mockup v22 G8a / G8c / G8d / G8f) — dòng "Xếp lịch họp" (BPXL) và "Kết quả meeting" (CX) mở panel này: ba khối XẾP DỌC
  * cùng kiểu, không thứ tự, không chữ "chờ" — phần của mình mở để làm (khối Phụ trách · Hạn + ô + Hoàn thành), phần người khác gọn một dòng trạng thái.
- * Báo PH (TVV) chỉ một dòng ở đây (form ở panel Báo PH của TVV). Theo dõi: MỘT dòng cho cả việc (thêm / bỏ ở mọi phần). Lịch sử gộp ba phần.
+ * Trao đổi với PH (TVV) chỉ một dòng ở đây (form ở panel Trao đổi với PH của TVV). Theo dõi: MỘT dòng cho cả việc (thêm / bỏ ở mọi phần). Lịch sử gộp ba phần.
  */
 export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: () => void; onDaLam: () => void; onTiep: (() => void) | null }) {
   const hn = useHn();
@@ -47,7 +47,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   /* Mockup G8a: em · lớp · chip SOS của lượt (đầu panel). */
   const dau = dauTuViec(it, bc?.sos ? <ChipSos muc={bc.sos} tinh /> : null);   // R4 P4: + hạn / "quá hạn n ngày"
   /* TUYEN-2 (mockup v27 T6a / T6b): panel là PHẦN CỦA NGƯỜI MỞ (dòng Xếp lịch họp → phần Xếp lịch; Kết quả meeting → phần Kết quả) — phần kia, GVCN xác nhận,
-     Báo PH nằm trong khối Tuyến (một khối thay ba khối riêng). */
+     Trao đổi với PH nằm trong khối Tuyến (một khối thay ba khối riêng). */
   const cuaToi = it.group === 'meeting_ket_qua' ? 'ket_qua' : 'xep_lich';
   const toiPhan = data?.phan.find((g) => g.meeting?.phan === cuaToi) ?? null;
   const tieuDe = toiPhan?.meeting?.ten ?? t('Meeting CX/GĐCN');
@@ -62,7 +62,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   if (error) return <KhungPanel hd="phoi-hop-sos" tieuDe={tieuDe} dau={dau} onDong={onDong}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!phan) return <KhungPanel hd="phoi-hop-sos" tieuDe={tieuDe} dau={dau} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
   const datPhan = (g: KhoiGv) => { setBan(phan.map((x) => (x.id === g.id ? g : x))); onDaLam(); };
-  const lichSu = [...phan.flatMap((g) => dongLichSuGiao(g, hn, g.meeting?.ten)), ...dongLichSuGiao(bp.g, hn, t('Báo PH'))].sort((a, b) => b.luc.localeCompare(a.luc));
+  const lichSu = [...phan.flatMap((g) => dongLichSuGiao(g, hn, g.meeting?.ten)), ...dongLichSuGiao(bp.g, hn, t('Trao đổi với PH'))].sort((a, b) => b.luc.localeCompare(a.luc));
   const tuyen = data?.tuyen ?? null;
   const minh = toiPhan ? phan.find((g) => g.id === toiPhan.id) ?? toiPhan : null;
   if (tuyen && minh) return (
@@ -70,9 +70,9 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
       <div className="flex flex-col gap-4 pt-4">
         <KhoiGiaoViec g={minh} dat={datPhan} reload={reload} onDaDoi={onDaLam} />
         {/* Bước GVCN xác nhận (cha của hai phần) mở sẵn: nội dung gửi — họp vì sao. */}
-        <KhoiTuyen tuyen={tuyen} moSan={(b) => b.coNoiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Báo PH')} />
+        <KhoiTuyen tuyen={tuyen} moSan={(b) => b.coNoiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Trao đổi với PH')} />
         {/* TUYEN-2: Phụ huynh nằm trong nội dung bước GVCN xác nhận (máy chủ, chỉ người xem được em); người không đọc được bước đó (BPXL) giữ dòng liên hệ riêng. */}
-        {bc?.phuHuynh && (bc.phuHuynh.ten || bc.phuHuynh.sdt) && !tuyen.buoc.some((b) => b.coNoiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Báo PH')) && <BoiCanh dong={[
+        {bc?.phuHuynh && (bc.phuHuynh.ten || bc.phuHuynh.sdt) && !tuyen.buoc.some((b) => b.coNoiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Trao đổi với PH')) && <BoiCanh dong={[
           [t('Phụ huynh'), <span className="flex flex-wrap items-center gap-x-1.5">{bc.phuHuynh.ten}{bc.phuHuynh.ten && bc.phuHuynh.quanHe ? ` (${bc.phuHuynh.quanHe})` : ''}
             {bc.phuHuynh.sdt && <>{bc.phuHuynh.ten ? ' · ' : ''}<a className="link tabular-nums max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center" href={`tel:${bc.phuHuynh.sdt.replace(/\D/g, '')}`}>{sdtDoc(bc.phuHuynh.sdt)}</a></>}</span>],
         ]} />}
@@ -106,13 +106,13 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   );
 }
 
-/** Dòng gọn phần Báo PH (TVV) trong panel Meeting — trạng thái · người · hạn (mockup G8a). */
+/** Dòng gọn phần Trao đổi với PH (TVV) trong panel Meeting — trạng thái · người · hạn (mockup G8a). */
 function DongBaoPh({ g }: { g: KhoiGv }) {
   const hn = useHn();
   return (
     <section className="flex min-h-[44px] flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[10px] border px-3 py-2" style={{ borderColor: 'var(--line)', background: g.mo ? 'var(--surface)' : 'var(--surface-2)' }}
-      aria-label={t('Báo PH')}>
-      <h3 className="m-0 text-[14px] font-bold">{t('Báo PH')}</h3>
+      aria-label={t('Trao đổi với PH')}>
+      <h3 className="m-0 text-[14px] font-bold">{t('Trao đổi với PH')}</h3>
       <TheTrangThai xong={!g.mo} chu={g.mo ? t('Chưa xong') : t('Đã báo PH')} />
       <span className="text-[13px] text-dim">{[g.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || null, g.mo && g.han ? t('hạn {ngay}', { ngay: shortDate(g.han, hn) }) : null].filter(Boolean).join(' · ')}</span>
     </section>
@@ -259,7 +259,7 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan }: { g: KhoiGv
 }
 
 /**
- * Hai phần Meeting (Xếp lịch họp · Kết quả meeting) trong panel Báo PH Meeting của TVV (mockup G8b) — Báo PH là form chính của panel đó.
+ * Hai phần Meeting (Xếp lịch họp · Kết quả meeting) trong panel Trao đổi với PH sau Meeting của TVV (mockup G8b) — Trao đổi với PH là form chính của panel đó.
  * Trả `phan` để panel gộp Theo dõi + Lịch sử.
  */
 export function useMeeting(phoiHopId: number | null | undefined) {

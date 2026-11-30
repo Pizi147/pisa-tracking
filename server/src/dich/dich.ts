@@ -66,7 +66,7 @@ export const NGUON_DICH: Record<string, Nguon> = {
       return { chu: cot === 'ten' ? tm.ten : tm.moTa, studentId: r.student_id };
     },
   },
-  /* Ghi chú GVCN của lần xử lý (panel Báo PH). */
+  /* Ghi chú GVCN của lần xử lý (panel Trao đổi với PH). */
   discipline_measures: { cot: ['note'], doc: theoHocVien('discipline_measures') },
   case_issues: { cot: ['observation'], doc: theoCase('case_issues') },
   /* UI-HO-SO-HV-2: Tiến độ trên lớp + góp ý tuần cũ (hồ sơ HV) — quyền như `GET /students/:id/bai-tren-lop` (xem hồ sơ em). */

@@ -97,7 +97,7 @@ export function StudentYThucSection({ studentId, onGoAcademic, thuong: thuongVao
     setParams(p, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.get('mo'), studentId]);
-  /* PR-LT2a: việc "Báo PH kết quả Test" mở `&sub=phoi-hop` — cuộn tới khối Phối hợp SOS (em không có Phối hợp: đầu tab). */
+  /* PR-LT2a: việc "Trao đổi với PH về kết quả Test" mở `&sub=phoi-hop` — cuộn tới khối Phối hợp SOS (em không có Phối hợp: đầu tab). */
   const coSub = params.get('sub') === 'phoi-hop';
   const phXong = !!coord.data || !!coord.error;
   useEffect(() => {
@@ -145,7 +145,7 @@ export function StudentYThucSection({ studentId, onGoAcademic, thuong: thuongVao
         )}
       </div>
     );
-    /* Báo PH còn mở = bước còn chờ → cột "Bước đang làm"; đã báo / bỏ → "Đã xử lý" dòng TVV (như tab lớp). */
+    /* Trao đổi với PH còn mở = bước còn chờ → cột "Bước đang làm"; đã báo / bỏ → "Đã xử lý" dòng TVV (như tab lớp). */
     const phCho = !o.ls && o.b?.trangThai === 'mo' && o.ph != null;
     const dx = o.dx !== undefined ? o.dx : o.gv || (o.ph && !phCho) ? <ODaXuLy gv={o.gv} tvv={phCho ? null : o.ph} /> : null;
     return (
@@ -235,7 +235,7 @@ export function StudentYThucSection({ studentId, onGoAcademic, thuong: thuongVao
   };
   const kThMo = d.tinhHinh.filter((x) => x.trangThai === 'mo').map((x) => dongTh(x));
   const soCanLam = (kCho ? 1 : 0) + (dx ? 1 : 0) + (th ? 1 : 0) + choTvv.length + kThMo.length;
-  const iBaoPh = <NutLuat label={t('Báo PH sinh khi nào')}>{chenHan(t('GVCN: lần xử lý (bậc, ngày). TVV: kết quả báo PH và Nội dung TVV ghi. Báo PH sinh khi GVCN lưu xử lý hoặc khi Head duyệt / tự chốt, hạn {han:bao_ph_vi_pham}.'))}</NutLuat>;
+  const iBaoPh = <NutLuat label={t('Trao đổi với PH sinh khi nào')}>{chenHan(t('GVCN: lần xử lý (bậc, ngày). TVV: kết quả báo PH và Nội dung TVV ghi. Trao đổi với PH sinh khi GVCN lưu xử lý hoặc khi Head duyệt / tự chốt, hạn {han:bao_ph_vi_pham}.'))}</NutLuat>;
 
   /* ---------------- Cả quá trình (mockup v20 A4) ---------------- */
   const loaiCua = (x: DongThoiGianYt): Exclude<LocLs, 'tat-ca' | 'tinh-hinh'> => (x.loai === 'vi-pham' && x.chiNhac ? 'nhac-nho' : 'vi-pham');
@@ -359,7 +359,7 @@ export function StudentYThucSection({ studentId, onGoAcademic, thuong: thuongVao
           </div>
 
       {baoPh && (
-        /* Báo PH tại chỗ (TVV / QL ghi; GVCN sửa hạn) — cùng panel với Công việc và tab lớp. */
+        /* Trao đổi với PH tại chỗ (TVV / QL ghi; GVCN sửa hạn) — cùng panel với Công việc và tab lớp. */
         <PanelBaoPhTvv key={baoPh.viecId}
           it={{ viecId: baoPh.viecId, studentId, studentName: d.ten, due: baoPh.han, classCode: null } as unknown as WorkItem}
           onDong={() => setBaoPh(null)} onDaLam={lamMoi} onTiep={null} />

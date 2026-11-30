@@ -1979,7 +1979,7 @@ export function reopenAttempt(p: Principal, attemptId: number, o: { banId?: numb
     } else {
       conn.prepare(`UPDATE assessment_attempts SET status='planned', cancel_reason=NULL, cancelled_at=NULL, updated_at=? WHERE id=?`).run(nowIso(), attemptId);
     }
-    /* SUA-RA-1311: việc TVV Báo PH sau Meeting CX mà lần huỷ đã đóng (`huyLuot` — mọi nhánh, có / không bản cất) mở lại, hạn giữ. Việc người bỏ giữ nguyên. */
+    /* SUA-RA-1311: việc TVV Trao đổi với PH sau Meeting CX mà lần huỷ đã đóng (`huyLuot` — mọi nhánh, có / không bản cất) mở lại, hạn giữ. Việc người bỏ giữ nguyên. */
     const soViec = conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_ly_do_chu = NULL, bo_boi = NULL, bo_luc = NULL
         WHERE trang_thai = 'bo' AND bo_ly_do = 'system_luot_huy'
           AND phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ? AND status = 'done')`).run(attemptId).changes;

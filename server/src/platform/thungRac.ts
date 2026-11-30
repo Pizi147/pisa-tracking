@@ -24,7 +24,7 @@ type Ban =
   | { k: 'tao'; bang: string; dong: Dong[] };
 /** Bản ghi cha NGOÀI thùng rác mà mục trỏ tới — dấu = cột nhận diện lúc xoá (`created_at`, `student_id`). */
 export type Goc = { bang: string; id: number; dau: string };
-/** `phu`: dữ liệu riêng của thao tác xoá cho bước đồng bộ khi khôi phục (P1-03: yêu cầu trả lại + hạn Báo PH lúc xoá vi phạm). */
+/** `phu`: dữ liệu riêng của thao tác xoá cho bước đồng bộ khi khôi phục (P1-03: yêu cầu trả lại + hạn Trao đổi với PH lúc xoá vi phạm). */
 export type DuLieuRac = { ban: Ban[]; tep: string[]; goc?: Goc[]; phu?: Record<string, unknown> };
 
 // ---------------------------------------------------------------- lược đồ (nhớ theo kết nối)
@@ -64,7 +64,7 @@ const LOAI_BANG: Record<string, string> = {
   task: 'tasks',   // VH-1: tệp của việc Vận hành
 };
 /* P1-04 (AUDIT-2111 B1-02): khung giao việc trỏ việc theo (loại, id) — bảng việc không AUTOINCREMENT, khôi phục cấp id mới thì người theo dõi / lịch sử giao /
-   hạn / mô tả / bản ghi đảo "giao_viec" + liên kết mềm của việc Báo PH phải theo id mới, không dính sang việc của em khác đã nhận lại id cũ. */
+   hạn / mô tả / bản ghi đảo "giao_viec" + liên kết mềm của việc Trao đổi với PH phải theo id mới, không dính sang việc của em khác đã nhận lại id cũ. */
 const bangViec = (loai: unknown) => Object.entries(LOAI_CUA_BANG).find(([, l]) => l === loai)?.[0] ?? null;   // trong hàm: giaoViec ↔ ghiDao nạp vòng
 const VIEC = (id: string) => [{ id, bang: (d: Dong) => bangViec(d.loai) }];
 const MEM: Record<string, { id: string; bang: (d: Dong) => string | null }[]> = {

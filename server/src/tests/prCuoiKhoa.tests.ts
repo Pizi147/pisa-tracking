@@ -21,13 +21,13 @@ export async function runPrCuoiKhoaTests(t: any) {
     assert(d.mocLoTrinh('2026-09-23').hanChot === '2026-09-17', 'ngày giữa tuần Final phải về T2 tuần đó');
   });
 
-  check('CK-1b · tóm tắt chân (tacDongChot): bổ trợ theo môn trượt, Báo PH < 50 % kể cả khi lên, 50–59 học lại có Báo PH, Tutor theo kỹ năng, Học viên không Case', () => {
+  check('CK-1b · tóm tắt chân (tacDongChot): bổ trợ theo môn trượt, Trao đổi với PH < 50 % kể cả khi lên, 50–59 học lại có Trao đổi với PH, Tutor theo kỹ năng, Học viên không Case', () => {
     const g = (tyLe: number, mon: string[] = [], ct = 'FOU') => d.goiYCuoiKhoa({ ct, tyLe, monTruot: mon });
     const em = (huong: string | null, goiY: any, o: any = {}) => ({ huong, goiY, ct: 'FOU', toFt: false, kyVong: null, ...o });
     const r = d.tacDongChot([
       em('len_lop', g(0.66, ['writing', 'speaking'])),                       // 2 Case bổ trợ
-      em('len_lop', g(0.46)),                                                 // < 50 mà lên → Báo PH
-      em('hoc_lai', g(0.55, ['reading'])),                                    // 50–59 học lại → Báo PH, không bổ trợ
+      em('len_lop', g(0.46)),                                                 // < 50 mà lên → Trao đổi với PH
+      em('hoc_lai', g(0.55, ['reading'])),                                    // 50–59 học lại → Trao đổi với PH, không bổ trợ
       em('fast_track', g(0.88), { toFt: true, kyVong: { dat: false, nguyenNhan: 'trung_tam', mon: ['reading', 'writing', 'speaking'] } }),
       em('fast_track', g(0.84), { toFt: true, kyVong: { dat: false, nguyenNhan: 'hoc_sinh', mon: ['reading'] } }),
       em(null, g(0.7)),
@@ -35,7 +35,7 @@ export async function runPrCuoiKhoaTests(t: any) {
     assert(r.caseBoTro === 2 && r.baoPh === 2 && r.caseTutor === 3 && r.chuaHuong === 1, JSON.stringify(r));
     const be = d.tacDongChot([{ huong: 'fast_track', goiY: g(0.64, ['reading'], 'BE'), ct: 'BE', toFt: true, kyVong: null }]);
     assert(be.caseBoTro === 0, 'BE sang FT không bổ trợ (coBoTroFinal)');
-    assert(d.coBaoPhKhiChot('len_lop', g(0.46)) && !d.coBaoPhKhiChot('len_lop', g(0.55)) && d.coBaoPhKhiChot('hoc_lai', g(0.55)), 'luật Báo PH');
+    assert(d.coBaoPhKhiChot('len_lop', g(0.46)) && !d.coBaoPhKhiChot('len_lop', g(0.55)) && d.coBaoPhKhiChot('hoc_lai', g(0.55)), 'luật Trao đổi với PH');
   });
 
   check('CK-1c · chuHopKetLuan: nhãn "Kỳ vọng …" (một khái niệm một tên), không còn "Kết quả đầu ra (…)"', () => {
@@ -221,7 +221,7 @@ export async function runPrCuoiKhoaTests(t: any) {
     const boTro = get(`SELECT COUNT(*) n FROM sos_cases WHERE student_id = ? AND origin_kind = 'chuyen_cap'`, a).n;
     const baoPh = get(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE student_id = ? AND kind = 'bao_ph_tvv'`, b).n;
     assert(truoc.caseBoTro === 2 && boTro === 2, `bổ trợ dự kiến ${truoc.caseBoTro}, tạo ${boTro}`);
-    assert(truoc.baoPh === 1 && baoPh === 1, `Báo PH dự kiến ${truoc.baoPh}, tạo ${baoPh}`);
+    assert(truoc.baoPh === 1 && baoPh === 1, `Trao đổi với PH dự kiến ${truoc.baoPh}, tạo ${baoPh}`);
   }));
 
   check('CK-5 · N22 ②: MT0 quá tuần muộn nhất (tuần 2 FT) vẫn < 3 band → Kỳ vọng mở cho QL (cả lớp + một HV); trước đó 400 "Chờ MT0"; Học viên không bắt kỹ năng, không Case', () => thu(() => {
@@ -335,7 +335,7 @@ export async function runPrCuoiKhoaTests(t: any) {
     assert(!src.includes('setHoiNgay') && src.includes('toast.hoanTac(') && src.includes('/hoan-tac-chuyen-ngay'), 'chốt Ngay hôm nay phải có Hoàn tác, không hộp hỏi');
     assert(src.includes('{ dong: [kvDong(r)] }') && src.includes('kyVong: rieng.filter((r) => laNgay(r)'), 'Kỳ vọng gửi từng HV; HV chuyển ngay gửi kèm lời gọi chuyển (rà PTA ②)');
     assert(!/hoc_sinh' && !x\.kv\.mon/.test(src), 'kvLoi bắt kỹ năng cho Học viên');
-    assert(src.includes('coBaoPhKhiChot(huongLenh(r.x)!'), 'danh sách Báo PH phải dùng coBaoPhKhiChot');
+    assert(src.includes('coBaoPhKhiChot(huongLenh(r.x)!'), 'danh sách Trao đổi với PH phải dùng coBaoPhKhiChot');
   });
 
   check('CK-9 · NHẸ HƠN PR-5 (XM-14): tô màu Final / MT0 dùng mốc thật — khớp daiCuoiKhoa (ngưỡng lớp) và goiYKyVong (mốc chương trình)', () => {

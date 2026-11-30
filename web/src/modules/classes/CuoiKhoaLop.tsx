@@ -722,7 +722,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       theoLop.set(k, (theoLop.get(k) ?? 0) + 1);
     }
     const tuan = [...new Set(lenh.map((r) => r.x.tuan))];
-    /* Bổ trợ / Báo PH chỉ sinh khi có lệnh gửi đi; dòng chỉ đổi Kỳ vọng chỉ tính Case Tutor (goiY null). */
+    /* Bổ trợ / Trao đổi với PH chỉ sinh khi có lệnh gửi đi; dòng chỉ đổi Kỳ vọng chỉ tính Case Tutor (goiY null). */
     const td = tacDongChot(guiDuoc.map((r) => ({ huong: huongLenh(r.x), goiY: r.lenh ? r.e.cuoiKhoa?.goiY ?? null : null, ct: ma, toFt: !!(r.x.lop && lopCua.get(r.x.lop)?.ft) || r.x.huong === 'fast_track',
       kyVong: r.kv && r.x.kv ? { dat: r.x.kv.dat, nguyenNhan: r.x.kv.nn, mon: r.x.kv.mon } : null })));
     const baoPh = lenh.filter((r) => coBaoPhKhiChot(huongLenh(r.x)!, r.e.cuoiKhoa?.goiY ?? null)).map((r) => r.e.fullName);
@@ -735,7 +735,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       ...(tenNgay.length ? [`⚠ ${t('Chuyển ngay: {ten}', { ten: tenNgay.join(', ') })}`] : []),
       ...(choFinal ? [t('Bổ trợ Final và Xét lại lộ trình tự sinh khi có Final')] : []),
       ...(td.caseBoTro ? [t('Tạo {n} Case bổ trợ Final', { n: td.caseBoTro })] : []),
-      ...(td.baoPh ? [`${t('{n} việc Báo PH kết quả Test', { n: td.baoPh })}${baoPh.length ? ` (${baoPh.join(', ')})` : ''}`] : []),
+      ...(td.baoPh ? [`${t('{n} việc Trao đổi với PH về kết quả Test', { n: td.baoPh })}${baoPh.length ? ` (${baoPh.join(', ')})` : ''}`] : []),
       ...(td.caseTutor ? [t('{n} Case Tutor FT', { n: td.caseTutor })] : []),
     ];
     /* Nâng cấp (b): số còn thiếu bấm được — lọc đúng các em đó + con trỏ vào ô cần điền đầu tiên. */
@@ -882,7 +882,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       </span>
     );
   };
-  /** Tên em + nhãn nhóm / Báo PH / bàn giao + chữ nhỏ (`oPhu`) — dùng chung bảng và thẻ. */
+  /** Tên em + nhãn nhóm / Trao đổi với PH / bàn giao + chữ nhỏ (`oPhu`) — dùng chung bảng và thẻ. */
   const oTenEm = (e: Em, x: Dong, anNhan = false) => {
     const mot = !coDai(nhomCua(e));
     const bg = oBanGiao(e);
@@ -894,7 +894,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
             {mot && nhomCua(e) !== 'cho' && !anNhan && <span className="inline-flex h-5 items-center gap-1.5 whitespace-nowrap rounded px-1.5 font-semibold text-dim" style={{ background: 'var(--surface-2)' }}>
               <span aria-hidden className="h-3 w-[3px] rounded-sm" style={{ background: nhomCua(e) === 'lai' ? 'rgb(var(--bad-rgb))' : nhomCua(e) === 'cn' ? 'rgb(var(--soon-rgb))' : 'var(--text-faint)' }} />{TEN_NHOM[nhomCua(e)]}</span>}
-            {e.cuoiKhoa?.goiY?.baoPhTvv && !e.lenh && <span className="whitespace-nowrap text-faint">{t('Báo PH kết quả Test')}</span>}
+            {e.cuoiKhoa?.goiY?.baoPhTvv && !e.lenh && <span className="whitespace-nowrap text-faint">{t('Trao đổi với PH về kết quả Test')}</span>}
             {laQl && bg}
           </span>
         )}

@@ -1,7 +1,7 @@
 /**
  * PHÉP KIỂM S3 (giảm dòng đọc Turso — bỏ câu con theo dòng). Mỗi chỗ: đường mới = đường cũ trên toàn DB kiểm (+ tình huống biên dựng trong giao dịch, cuộn lại),
  * mọi người dùng / nhánh liên quan, và EXPLAIN câu mới không quét bảng lớn ở đường nóng.
- *  (a) việc TVV (`viecHoSoTvv`) + Báo PH (`viecBaoPhCuaToi`): điều kiện theo nhánh thay `(x = ? OR ? = 1)`;
+ *  (a) việc TVV (`viecHoSoTvv`) + Trao đổi với PH (`viecBaoPhCuaToi`): điều kiện theo nhánh thay `(x = ? OR ? = 1)`;
  *  (b) Học viên & Lớp: sáu số lượt của lộ trình bằng MỘT câu con đọc lượt một lần (sáu số ghép chuỗi) thay sáu câu con theo từng em;
  *  (c) phụ liệu dòng Case chỉ của Case đang trả, nhớ theo Case trong request;
  *  (d) `attemptsNewestFirst`: lộ trình nối một lần, lộ trình FT đang chạy một lần mỗi em.
@@ -65,16 +65,16 @@ export async function runPrS3CauConTests(t: any) {
     }
     return { sai, coViec, coBaoPh, lan };
   };
-  check('S3-a · việc TVV + Báo PH: câu theo nhánh = câu `(x = ? OR ? = 1)` cũ — mọi người dùng × Của tôi / Của GV × mọi chi nhánh (+ HV không TVV, đổi TVV, việc mở thêm)', () => {
+  check('S3-a · việc TVV + Trao đổi với PH: câu theo nhánh = câu `(x = ? OR ? = 1)` cũ — mọi người dùng × Của tôi / Của GV × mọi chi nhánh (+ HV không TVV, đổi TVV, việc mở thêm)', () => {
     const r1 = soTvv();
-    assert(!r1.sai.length && r1.coViec > 0 && r1.coBaoPh > 0, `DB kiểm (${r1.lan} lần): việc ${r1.coViec} · Báo PH ${r1.coBaoPh} · lệch ${r1.sai.slice(0, 4).join(' | ')}`);
+    assert(!r1.sai.length && r1.coViec > 0 && r1.coBaoPh > 0, `DB kiểm (${r1.lan} lần): việc ${r1.coViec} · Trao đổi với PH ${r1.coBaoPh} · lệch ${r1.sai.slice(0, 4).join(' | ')}`);
     giaoDich(() => {
       const tvv = all(`SELECT DISTINCT consultant_user_id AS u FROM students WHERE consultant_user_id IS NOT NULL ORDER BY 1`).map((r) => r.u as number);
       conn.prepare(`UPDATE students SET consultant_user_id = NULL WHERE id % 3 = 0`).run();
       if (tvv.length) conn.prepare(`UPDATE students SET consultant_user_id = ? WHERE id % 5 = 1`).run(tvv[0]);
       conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo' WHERE id % 2 = 0`).run();
       const r2 = soTvv();
-      assert(!r2.sai.length && r2.coViec > 0 && r2.coBaoPh > 0, `dữ liệu biên: việc ${r2.coViec} · Báo PH ${r2.coBaoPh} · lệch ${r2.sai.slice(0, 4).join(' | ')}`);
+      assert(!r2.sai.length && r2.coViec > 0 && r2.coBaoPh > 0, `dữ liệu biên: việc ${r2.coViec} · Trao đổi với PH ${r2.coBaoPh} · lệch ${r2.sai.slice(0, 4).join(' | ')}`);
     });
   });
 

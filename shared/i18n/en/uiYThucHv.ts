@@ -10,7 +10,7 @@ export const EN_UI_Y_THUC_HV = {
   'HV không có vi phạm nào chưa xong. Lần gần nhất: {nhan} · {ngay}.': 'No open incidents. Last action: {nhan} · {ngay}.',
   'HV không có vi phạm nào chưa xong.': 'No open incidents.',
   'Nhật ký · {nhan} ({n})': 'Log · {nhan} ({n})',
-  'Duyệt · thu hồi · Báo PH': 'Approval · withdrawal · Parent report',
+  'Duyệt · thu hồi · Trao đổi với PH': 'Approval · withdrawal · Parent report',
   'Chưa có lần xử lý · chưa có gì cần báo PH': 'No action yet · nothing to report to parents',
   '— chưa có lần xử lý cần báo': '— no action to report yet',
   'Head đã duyệt {nhan} · chờ "Đã thực hiện"': 'Head approved {nhan} · waiting for "Done"',

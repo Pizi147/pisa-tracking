@@ -2,8 +2,8 @@
  * PHÉP KIỂM TL-1 (N61, chủ SP 20/11 — trả lại vi phạm, máy chủ), HTTP thật (`createApp().listen`, phiên `POST /demo/session`):
  *  TL-1 quyền (GV · GVCN · Admin · BPXL 403; TVV / TVV cùng chi nhánh / CX / Head 200) + lý do < 8 → 400 · TL-2 việc GV (hạn 3 ngày, /my-work, chuông, theo dõi,
  *  lịch sử) + một yêu cầu mở mỗi vi phạm · TL-3 người ghi đã khoá → GVCN · TL-4 ba lựa chọn (gửi lại sửa NGÀY · giữ nguyên · xoá + Thùng rác) + Thu hồi cả lần ·
- *  TL-5 quyền theo việc (người được giao sửa đúng vi phạm đó) · TL-6 sửa hạn + quá hạn chỉ đỏ · TL-7 Báo PH tạm dừng → tính lại 5 ngày · TL-8 TVV ghi Báo PH
- *  → tự đóng · TL-9 Báo PH đã xong → 400, chưa có xử lý → 200 · TL-10 rút · TL-11 Hoàn tác 60 giây · TL-12 id không dùng lại / không thừa hưởng theo dõi ·
+ *  TL-5 quyền theo việc (người được giao sửa đúng vi phạm đó) · TL-6 sửa hạn + quá hạn chỉ đỏ · TL-7 Trao đổi với PH tạm dừng → tính lại 5 ngày · TL-8 TVV ghi Trao đổi với PH
+ *  → tự đóng · TL-9 Trao đổi với PH đã xong → 400, chưa có xử lý → 200 · TL-10 rút · TL-11 Hoàn tác 60 giây · TL-12 id không dùng lại / không thừa hưởng theo dõi ·
  *  TL-13 xoá HV dọn sạch, khôi phục trả lại · TL-14 migrate hai lần + tự lành.
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
@@ -11,7 +11,7 @@ import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrTraLaiTests(t: YThucTestKit) {
   const { checkAsync, check, assert, conn, TODAY, P, classId, addDays } = t as any;
-  console.log('\nTL-1 · trả lại vi phạm: quyền · ba lựa chọn · Báo PH tạm dừng · rút · Hoàn tác · /my-work · migrate');
+  console.log('\nTL-1 · trả lại vi phạm: quyền · ba lựa chọn · Trao đổi với PH tạm dừng · rút · Hoàn tác · /my-work · migrate');
 
   const intake: any = await import('../classes/intake.ts');
   const accounts: any = await import('../platform/accounts.ts');
@@ -52,7 +52,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
     return st.id as number;
   };
   const viPham = (sid: number, ngay = -1) => viol.recordViolation(gvbm, { studentId: sid, category: 'conduct', ten: 'Nói chuyện riêng trong giờ', occurredOn: addDays(TODAY, ngay) }).violation.id as number;
-  /** GVBM ghi `n` vi phạm, GVCN xác nhận xử lý → một lần xử lý + một việc Báo PH. */
+  /** GVBM ghi `n` vi phạm, GVCN xác nhận xử lý → một lần xử lý + một việc Trao đổi với PH. */
   const xuLy = (sid: number, n = 1) => {
     const vids = Array.from({ length: n }, (_, i) => viPham(sid, -1 - i));
     const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: vids, performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học, HV hứa sửa' });
@@ -101,7 +101,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert(r.status === 200, `${r.status} ${r.json?.error}`);
       const id = r.json.id as number; const d = dong(id);
       assert(d.nguoi_nhan === gvbm.userId && d.han === hanTraLai(TODAY) && d.han === addDays(TODAY, 2), `người nhận / hạn: ${JSON.stringify(d)}`);
-      assert(mot('SELECT tra_lai_id FROM viec_bao_ph WHERE id = ?', bp).tra_lai_id === id, 'Báo PH "Chờ GV sửa"');
+      assert(mot('SELECT tra_lai_id FROM viec_bao_ph WHERE id = ?', bp).tra_lai_id === id, 'Trao đổi với PH "Chờ GV sửa"');
       const it = items(gvbm).find((x) => x.key === `yt_tra_lai:${id}`);
       assert(it && it.mine && it.group === 'yt_tra_lai' && it.due === d.han && it.urgency === 'normal' && /TRALAI TVV trả lại/.test(it.reason), `việc GVBM: ${JSON.stringify(it)}`);
       assert(!items(gvcn).some((x) => x.key === `yt_tra_lai:${id}`), 'GVCN (người theo dõi) không có việc');
@@ -204,9 +204,9 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert(it?.urgency === 'overdue' && dong(id).trang_thai === 'mo', 'quá hạn: đỏ, máy không làm gì');
     }));
 
-    await checkAsync('TL-7 · Báo PH tạm dừng (không quá hạn ở /my-work + panel) → GV giữ nguyên → hạn tính lại 5 ngày từ hôm nay, viec_han_lan', () => thu(async () => {
+    await checkAsync('TL-7 · Trao đổi với PH tạm dừng (không quá hạn ở /my-work + panel) → GV giữ nguyên → hạn tính lại 5 ngày từ hôm nay, viec_han_lan', () => thu(async () => {
       const sid = moiEm(); const { vids, bp } = xuLy(sid);
-      conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE id = ?').run(addDays(TODAY, -2), bp);   // Báo PH đã quá hạn trước khi trả
+      conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE id = ?').run(addDays(TODAY, -2), bp);   // Trao đổi với PH đã quá hạn trước khi trả
       const id = (await tra(tvv, { violationId: vids[0] })).json.id;
       const it = items(tvv).find((x) => x.key === `bao-ph:${bp}`);
       assert(it && it.urgency === 'normal' && it.choGvSua === true && it.statusLabel === 'Chờ GV sửa', `/my-work TVV: ${JSON.stringify(it)}`);
@@ -215,7 +215,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       await goi(gvbm, 'POST', `/y-thuc/tra-lai/${id}/giu-nguyen`, { traLoi: 'HV nói chuyện cả buổi, cô đã nhắc ba lần' });
       const b = mot('SELECT tra_lai_id, han_chon FROM viec_bao_ph WHERE id = ?', bp);
       assert(b.tra_lai_id === null && b.han_chon === hanBaoPh(TODAY), `tính lại: ${JSON.stringify(b)}`);
-      assert(mot(`SELECT han_moi FROM viec_han_lan WHERE loai = 'bao_ph' AND viec_id = ? ORDER BY id DESC LIMIT 1`, bp)?.han_moi === hanBaoPh(TODAY), 'lịch sử hạn Báo PH');
+      assert(mot(`SELECT han_moi FROM viec_han_lan WHERE loai = 'bao_ph' AND viec_id = ? ORDER BY id DESC LIMIT 1`, bp)?.han_moi === hanBaoPh(TODAY), 'lịch sử hạn Trao đổi với PH');
       const sau = items(tvv).find((x) => x.key === `bao-ph:${bp}`);
       assert(sau && !sau.choGvSua && sau.due === hanBaoPh(TODAY) && sau.urgency !== 'overdue', `sau: ${JSON.stringify(sau)}`);
     }));
@@ -231,7 +231,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert(!items(gvbm).some((x) => x.key === `yt_tra_lai:${id}`), 'việc GV rời /my-work');
     }));
 
-    await checkAsync('TL-9 · Báo PH đã xong / đã bỏ → không trả lại (400); vi phạm chưa có lần xử lý → trả được', () => thu(async () => {
+    await checkAsync('TL-9 · Trao đổi với PH đã xong / đã bỏ → không trả lại (400); vi phạm chưa có lần xử lý → trả được', () => thu(async () => {
       const sid = moiEm(); const { vids, mid, bp } = xuLy(sid);
       await goi(tvv, 'POST', '/y-thuc/bao-ph/ghi', { viecIds: [bp], ketQua: 'da_bao', ghiChu: 'Đã gọi mẹ HV, mẹ hứa nhắc HV' });
       const a = await tra(tvv, { violationId: vids[0] }); const b = await tra(tvv, { measureId: mid });
@@ -241,7 +241,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert(c.status === 200 && dong(c.json.id).nguoi_nhan === gvbm.userId, `chưa có xử lý: ${c.status} ${c.json?.error}`);
     }));
 
-    await checkAsync('TL-10 · rút: TVV rút khi GV chưa xử lý (GV nhận tin, việc rời /my-work, Báo PH hết dừng); GV rút 403; sau rút GV xử lý 400; trả lại lần nữa được', () => thu(async () => {
+    await checkAsync('TL-10 · rút: TVV rút khi GV chưa xử lý (GV nhận tin, việc rời /my-work, Trao đổi với PH hết dừng); GV rút 403; sau rút GV xử lý 400; trả lại lần nữa được', () => thu(async () => {
       const sid = moiEm(); const { vids, bp } = xuLy(sid);
       conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE id = ?').run(addDays(TODAY, -2), bp);
       const id = (await tra(tvv, { violationId: vids[0] })).json.id;
@@ -249,7 +249,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       const r = await goi(tvv2, 'POST', `/y-thuc/tra-lai/${id}/rut`);
       assert(r.status === 200 && r.json.trangThai === 'rut' && mot('SELECT tra_lai_id FROM viec_bao_ph WHERE id = ?', bp).tra_lai_id === null, `rút: ${r.status} ${r.json?.error}`);
       assert(mot('SELECT han_chon FROM viec_bao_ph WHERE id = ?', bp).han_chon === null && items(tvv).find((x) => x.key === `bao-ph:${bp}`)?.urgency === 'overdue',
-        'PTA chốt: rút KHÔNG tính lại hạn Báo PH (chỉ gỡ tạm dừng — quá hạn như cũ)');
+        'PTA chốt: rút KHÔNG tính lại hạn Trao đổi với PH (chỉ gỡ tạm dừng — quá hạn như cũ)');
       assert(tin(`tra-lai-kq:${id}`).includes(gvbm.userId) && !items(gvbm).some((x) => x.key === `yt_tra_lai:${id}`), 'GV nhận tin rút, việc rời');
       assert(mot(`SELECT 1 FROM violation_history WHERE violation_id = ? AND field = 'tra_lai_rut'`, vids[0]), 'lịch sử rút');
       assert((await goi(gvbm, 'POST', `/y-thuc/tra-lai/${id}/giu-nguyen`, { traLoi: 'HV nói chuyện cả buổi, cô đã nhắc ba lần' })).status === 409, 'rút trước, GV trả lời sau → 409');
@@ -257,7 +257,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert((await tra(tvv, { violationId: vids[0] })).status === 200, 'trả lại lần nữa');
     }));
 
-    await checkAsync('TL-11 · Hoàn tác 60 giây: người trả, xoá hẳn (tin, lịch sử, theo dõi, Báo PH hết dừng, hạn giữ); người khác 403 / quá 60 giây → 400', () => thu(async () => {
+    await checkAsync('TL-11 · Hoàn tác 60 giây: người trả, xoá hẳn (tin, lịch sử, theo dõi, Trao đổi với PH hết dừng, hạn giữ); người khác 403 / quá 60 giây → 400', () => thu(async () => {
       const sid = moiEm(); const { vids, bp } = xuLy(sid, 2);
       const hanTruoc = mot('SELECT han, han_chon FROM viec_bao_ph WHERE id = ?', bp);
       const id = (await tra(tvv, { violationId: vids[0] })).json.id;
@@ -267,7 +267,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert(h.status === 200 && !dong(id) && !tin(`tra-lai:${id}`).length && !mot(`SELECT 1 FROM violation_history WHERE reason = ?`, `tra_lai:${id}`)
         && !hang(`SELECT 1 FROM viec_theo_doi WHERE loai = 'tra_lai' AND ref_id = ?`, id).length, `hoàn tác: ${h.status} ${h.json?.error}`);
       const b = mot('SELECT han, han_chon, tra_lai_id FROM viec_bao_ph WHERE id = ?', bp);
-      assert(b.tra_lai_id === null && b.han === hanTruoc.han && b.han_chon === hanTruoc.han_chon, 'Báo PH như cũ');
+      assert(b.tra_lai_id === null && b.han === hanTruoc.han && b.han_chon === hanTruoc.han_chon, 'Trao đổi với PH như cũ');
       const id2 = (await tra(tvv, { violationId: vids[1] })).json.id;
       conn.prepare('UPDATE vi_pham_tra_lai SET tra_luc = ? WHERE id = ?').run(new Date(Date.now() - 61_000).toISOString(), id2);
       assert((await goi(tvv, 'POST', `/y-thuc/tra-lai/${id2}/hoan-tac`)).status === 400, 'quá 60 giây → 400');
@@ -302,7 +302,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
     };
     const theoDoi = (loai: string, id: number) => hang('SELECT user_id, nguon FROM viec_theo_doi WHERE loai = ? AND ref_id = ? ORDER BY user_id', loai, id);
 
-    await checkAsync('TL-25 · (AUDIT-2111 P1-03) xoá vi phạm đang bị trả lại → Hoàn tác: yêu cầu "mở" lại, việc GV trở lại, người theo dõi + mô tả còn, Báo PH "Chờ GV sửa" + hạn như trước, TVV nhận tin "GV đã hoàn tác xoá"', () => thu(async () => {
+    await checkAsync('TL-25 · (AUDIT-2111 P1-03) xoá vi phạm đang bị trả lại → Hoàn tác: yêu cầu "mở" lại, việc GV trở lại, người theo dõi + mô tả còn, Trao đổi với PH "Chờ GV sửa" + hạn như trước, TVV nhận tin "GV đã hoàn tác xoá"', () => thu(async () => {
       const sid = moiEm(); const { vids, bp } = xuLy(sid);
       conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE id = ?').run(addDays(TODAY, -2), bp);   // đã quá hạn → đóng sẽ tính lại hạn
       const id = (await tra(tvv, { violationId: vids[0] })).json.id;
@@ -312,7 +312,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       const x = await goi(gvbm, 'DELETE', `/violations/${vids[0]}`);
       assert(x.status === 200 && !dong(id), `xoá: ${x.status} ${x.json?.error}`);
       const giua = mot('SELECT tra_lai_id, han_chon FROM viec_bao_ph WHERE id = ?', bp);
-      assert(giua.tra_lai_id === null && giua.han_chon === hanBaoPh(TODAY), `lúc xoá: Báo PH hết dừng, hạn tính lại: ${JSON.stringify(giua)}`);
+      assert(giua.tra_lai_id === null && giua.han_chon === hanBaoPh(TODAY), `lúc xoá: Trao đổi với PH hết dừng, hạn tính lại: ${JSON.stringify(giua)}`);
       const k = await goi(gvbm, 'POST', `/thung-rac/${x.json.thungRacId}/khoi-phuc`);
       assert(k.status === 200, `Hoàn tác: ${k.status} ${k.json?.error}`);
       assert(dong(id)?.trang_thai === 'mo' && dong(id).ket_qua === null && dong(id).xong_luc === null, `yêu cầu mở lại: ${JSON.stringify(dong(id))}`);
@@ -320,10 +320,10 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert(JSON.stringify(theoDoi('tra_lai', id)) === td && mot(`SELECT noi_dung FROM viec_mo_ta WHERE loai = 'tra_lai' AND ref_id = ?`, id)?.noi_dung === 'Mô tả việc trả lại',
         `người theo dõi + mô tả còn: ${JSON.stringify(theoDoi('tra_lai', id))}`);
       const sau = mot('SELECT tra_lai_id, han_chon FROM viec_bao_ph WHERE id = ?', bp);
-      assert(sau.tra_lai_id === id && sau.han_chon === null && !mot(`SELECT 1 FROM viec_han_lan WHERE loai = 'bao_ph' AND viec_id = ?`, bp), `Báo PH "Chờ GV sửa", hạn như trước: ${JSON.stringify(sau)}`);
+      assert(sau.tra_lai_id === id && sau.han_chon === null && !mot(`SELECT 1 FROM viec_han_lan WHERE loai = 'bao_ph' AND viec_id = ?`, bp), `Trao đổi với PH "Chờ GV sửa", hạn như trước: ${JSON.stringify(sau)}`);
       const kp = hang(`SELECT user_id, title FROM notifications WHERE dedup_key = ?`, `tra-lai-kp:${id}:${x.json.thungRacId}`);
       assert(kp.length === 1 && kp[0].user_id === tvv.userId && /^GV đã hoàn tác xoá · /.test(kp[0].title), `tin TVV: ${JSON.stringify(kp)}`);
-      /* Vi phạm chưa có lần xử lý (không Báo PH): xoá → khôi phục → yêu cầu mở lại. */
+      /* Vi phạm chưa có lần xử lý (không Trao đổi với PH): xoá → khôi phục → yêu cầu mở lại. */
       const le = viPham(sid);
       const id2 = (await tra(tvv, { violationId: le })).json.id;
       const x2 = await goi(gvbm, 'DELETE', `/violations/${le}`);
@@ -355,7 +355,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert(!items(gvbm).some((i) => i.key === `yt_tra_lai:${id}`) && !hang('SELECT 1 FROM notifications WHERE dedup_key LIKE ?', `tra-lai-kp:${id}:%`).length, 'GV không còn việc, TVV không tin "hoàn tác xoá"');
     }));
 
-    await checkAsync('TL-26 · (AUDIT-2111 B1-11) GV "Sửa rồi gửi lại" / "Giữ nguyên" → Hoàn tác 60 giây: yêu cầu "mở", vi phạm như trước khi sửa, Báo PH dừng lại, tin TVV gỡ; người khác / quá 60 giây → 400', () => thu(async () => {
+    await checkAsync('TL-26 · (AUDIT-2111 B1-11) GV "Sửa rồi gửi lại" / "Giữ nguyên" → Hoàn tác 60 giây: yêu cầu "mở", vi phạm như trước khi sửa, Trao đổi với PH dừng lại, tin TVV gỡ; người khác / quá 60 giây → 400', () => thu(async () => {
       const sid = moiEm(); const { vids, bp } = xuLy(sid, 2);
       conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE id = ?').run(addDays(TODAY, -2), bp);
       const ngayCu = mot('SELECT occurred_on FROM violations WHERE id = ?', vids[0]).occurred_on;
@@ -370,7 +370,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
         `về như trước: ${JSON.stringify(dong(a))}`);
       assert(hang('SELECT id FROM violation_history WHERE violation_id = ?', vids[0]).length === ls && !tin(`tra-lai-kq:${a}`).length, 'lịch sử sửa + tin TVV gỡ');
       const b = mot('SELECT tra_lai_id, han_chon FROM viec_bao_ph WHERE id = ?', bp);
-      assert(b.tra_lai_id === a && b.han_chon === null && !mot(`SELECT 1 FROM viec_han_lan WHERE loai = 'bao_ph' AND viec_id = ?`, bp), `Báo PH dừng lại, hạn như cũ: ${JSON.stringify(b)}`);
+      assert(b.tra_lai_id === a && b.han_chon === null && !mot(`SELECT 1 FROM viec_han_lan WHERE loai = 'bao_ph' AND viec_id = ?`, bp), `Trao đổi với PH dừng lại, hạn như cũ: ${JSON.stringify(b)}`);
       assert(items(gvbm).some((i) => i.key === `yt_tra_lai:${a}`), 'việc GV trở lại');
       const gn = await goi(gvbm, 'POST', `/y-thuc/tra-lai/${a}/giu-nguyen`, { traLoi: 'HV nói chuyện cả buổi, cô đã nhắc ba lần' });
       assert(gn.status === 200 && gn.json.ketQua === 'giu_nguyen', `giữ nguyên sau Hoàn tác: ${gn.status} ${gn.json?.error}`);
@@ -385,7 +385,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
 
     await checkAsync('TL-27 · (AUDIT-2111 P1-04) xoá HV → việc mới nhận lại id cũ → khôi phục HV: người theo dõi / lịch sử giao / hạn / mô tả / bản đảo đi theo id MỚI, không dính sang việc của HV khác', () => thu(async () => {
       const a = moiEm(); const xa = xuLy(a);
-      assert(mot('SELECT MAX(id) AS m FROM viec_bao_ph').m === xa.bp, 'Báo PH của HV A là id lớn nhất (id sẽ được dùng lại)');
+      assert(mot('SELECT MAX(id) AS m FROM viec_bao_ph').m === xa.bp, 'Trao đổi với PH của HV A là id lớn nhất (id sẽ được dùng lại)');
       const gi = await goi(ql, 'POST', `/giao-viec/bao_ph/${xa.bp}/phu-trach`, { userId: tvv2.userId, phuTrachCu: null });
       assert(gi.status === 200, `giao: ${gi.status} ${gi.json?.error}`);
       conn.prepare(`INSERT INTO viec_mo_ta (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES ('bao_ph', ?, 'MO TA CUA HV A', ?, ?)`).run(xa.bp, ql.userId, new Date().toISOString());
@@ -434,7 +434,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       }
     }));
 
-    await checkAsync('TL-16 · (rà 2) tạm dừng theo yêu cầu: hai vi phạm cùng lần (một trả lời, một còn mở) · cả lần + một vi phạm · gỡ vi phạm khỏi lần xử lý → Báo PH hết dừng', () => thu(async () => {
+    await checkAsync('TL-16 · (rà 2) tạm dừng theo yêu cầu: hai vi phạm cùng lần (một trả lời, một còn mở) · cả lần + một vi phạm · gỡ vi phạm khỏi lần xử lý → Trao đổi với PH hết dừng', () => thu(async () => {
       const sid = moiEm(); const { vids, mid, bp } = xuLy(sid, 3);
       const cho = () => mot('SELECT tra_lai_id FROM viec_bao_ph WHERE id = ?', bp).tra_lai_id as number | null;
       const a = (await tra(tvv, { violationId: vids[0] })).json.id; const b = (await tra(tvv, { violationId: vids[1] })).json.id;
@@ -449,17 +449,17 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert(cho() === d, 'trả tiếp → dừng');
       conn.prepare('UPDATE viec_bao_ph SET han = ?, han_chon = NULL WHERE id = ?').run(addDays(TODAY, -2), bp);   // hạn gốc đã qua trong lúc chờ
       xu.suaViPhamXuLy(gvcn, mid, { violationIds: [vids[0], vids[1]] });   // GVCN "sửa" bằng cách gỡ vi phạm khỏi lần xử lý
-      assert(cho() === null && mot('SELECT han_chon FROM viec_bao_ph WHERE id = ?', bp).han_chon === hanBaoPh(TODAY), 'gỡ vi phạm → Báo PH hết dừng ngay, hạn tính lại hôm nay + 4');
+      assert(cho() === null && mot('SELECT han_chon FROM viec_bao_ph WHERE id = ?', bp).han_chon === hanBaoPh(TODAY), 'gỡ vi phạm → Trao đổi với PH hết dừng ngay, hạn tính lại hôm nay + 4');
       await goi(gvbm, 'POST', `/y-thuc/tra-lai/${d}/giu-nguyen`, { traLoi: 'HV nói chuyện cả buổi, cô đã nhắc ba lần' });
       assert(cho() === null && dong(d).trang_thai === 'xong', 'đóng sau đó không kẹt');
     }));
 
-    await checkAsync('TL-17 · (rà 5) trả vi phạm CHƯA có lần xử lý → GVCN lưu xử lý chứa nó → Báo PH sinh ra đã "Chờ GV sửa"; TVV báo PH → tự đóng', () => thu(async () => {
+    await checkAsync('TL-17 · (rà 5) trả vi phạm CHƯA có lần xử lý → GVCN lưu xử lý chứa nó → Trao đổi với PH sinh ra đã "Chờ GV sửa"; TVV báo PH → tự đóng', () => thu(async () => {
       const sid = moiEm(); const v = viPham(sid);
       const id = (await tra(tvv, { violationId: v })).json.id;
       const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [v], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học, HV hứa sửa' });
       const bp = mot('SELECT id, tra_lai_id FROM viec_bao_ph WHERE measure_id = ?', m.id);
-      assert(bp.tra_lai_id === id, `Báo PH mới chờ GV sửa: ${JSON.stringify(bp)}`);
+      assert(bp.tra_lai_id === id, `Trao đổi với PH mới chờ GV sửa: ${JSON.stringify(bp)}`);
       await goi(tvv, 'POST', '/y-thuc/bao-ph/ghi', { viecIds: [bp.id], ketQua: 'da_bao', ghiChu: 'Đã gọi mẹ HV, mẹ hứa nhắc HV' });
       assert(dong(id).ket_qua === 'tvv_da_bao', 'tự đóng');
     }));
@@ -476,7 +476,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert(b.trang_thai === 'xong' && b.han_chon === hanBaoPh(TODAY) && b.han_chon >= TODAY, `hạn tính lại trước khi xong: ${JSON.stringify(b)}`);
     }));
 
-    await checkAsync('TL-23 · (rà lần 2) Báo PH đã giao cho người khác, đang chờ GV sửa, quá hạn gốc: dải việc hồ sơ HV của người được giao không đỏ; lần xử lý đã thu hồi → trả lại 400', () => thu(async () => {
+    await checkAsync('TL-23 · (rà lần 2) Trao đổi với PH đã giao cho người khác, đang chờ GV sửa, quá hạn gốc: dải việc hồ sơ HV của người được giao không đỏ; lần xử lý đã thu hồi → trả lại 400', () => thu(async () => {
       const sid = moiEm(); const { vids, bp } = xuLy(sid);
       conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE id = ?').run(addDays(TODAY, -3), bp);
       const gi = await goi(tvv, 'POST', `/giao-viec/bao_ph/${bp}/phu-trach`, { userId: tvv2.userId, phuTrachCu: null });
@@ -488,7 +488,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       const sid2 = moiEm(); const x2 = xuLy(sid2);
       conn.prepare(`UPDATE discipline_measures SET status = 'thu_hoi' WHERE id = ?`).run(x2.mid);
       const r = await tra(tvv, { measureId: x2.mid });
-      assert(r.status === 400 && /Xử lý đã thu hồi — việc Báo PH chỉ xem/.test(r.json?.error ?? ''), `thu hồi: ${r.status} ${r.json?.error}`);
+      assert(r.status === 400 && /Xử lý đã thu hồi — việc Trao đổi với PH chỉ xem/.test(r.json?.error ?? ''), `thu hồi: ${r.status} ${r.json?.error}`);
       assert((await tra(tvv, { violationId: x2.vids[0] })).status === 400, 'vi phạm của lần đã thu hồi → 400');
     }));
 
@@ -534,7 +534,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert((await tra(tvvCu, { violationId: vids[1] })).status === 403, 'TVV của HV đã hết vai TVV → 403');
     }));
 
-    await checkAsync('TL-24 · (TL-2 giao diện) panel đọc đủ: người ghi / lúc ghi, lý do + người giữ, số vi phạm của lần; nút Trả lại ở chi tiết vi phạm theo vai; tin TVV "GV đã sửa · HV · GV" + nội dung, mở đúng panel Báo PH; hạn máy tính lại không là "đã chỉnh"', () => thu(async () => {
+    await checkAsync('TL-24 · (TL-2 giao diện) panel đọc đủ: người ghi / lúc ghi, lý do + người giữ, số vi phạm của lần; nút Trả lại ở chi tiết vi phạm theo vai; tin TVV "GV đã sửa · HV · GV" + nội dung, mở đúng panel Trao đổi với PH; hạn máy tính lại không là "đã chỉnh"', () => thu(async () => {
       const sid = moiEm(); const { vids, bp } = xuLy(sid, 2);
       const tenEm = mot('SELECT full_name FROM students WHERE id = ?', sid).full_name as string;
       assert((await goi(tvv, 'GET', `/violations/${vids[0]}`)).json.traLai?.coThe === true && (await goi(gvbm, 'GET', `/violations/${vids[0]}`)).json.traLai?.coThe === false, 'chi tiết vi phạm: TVV có, GV không');
@@ -560,7 +560,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       const n2 = mot('SELECT title, body FROM notifications WHERE dedup_key = ? AND user_id = ?', `tra-lai-kq:${b.json.id}`, tvv.userId);
       assert(gn.status === 200 && n2?.title === `GV đã trả lời · ${tenEm} · ${gvbm.fullName}` && n2.body === 'HV nói chuyện cả buổi, cô đã nhắc ba lần', `tin trả lời: ${JSON.stringify(n2)}`);
       conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ?").run(bp);
-      assert((await goi(tvv, 'GET', `/y-thuc/bao-ph/${bp}`)).json.coTheTraLai === false && (await goi(tvv, 'GET', `/violations/${vids[1]}`)).json.traLai.coThe === false, 'Báo PH đã xong → không nút Trả lại');
+      assert((await goi(tvv, 'GET', `/y-thuc/bao-ph/${bp}`)).json.coTheTraLai === false && (await goi(tvv, 'GET', `/violations/${vids[1]}`)).json.traLai.coThe === false, 'Trao đổi với PH đã xong → không nút Trả lại');
     }));
 
     await checkAsync('AU-2111 B1-08 · Chuyển lớp sang lớp không có: không 500 — Head / CX 404 "Không tìm thấy lớp chuyển đến", vai không quyền 403 câu "Head hoặc CX"', () => thu(async () => {
@@ -580,7 +580,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       for (const p of [gvcn, gvKhac, bpxl]) assert(CHU_CHAN_NHAP_DIEM(loadPrincipal(p.userId)) === 'Bạn chỉ nhập được điểm của kỹ năng mình được phân công.', `${p.fullName}`);
     });
 
-    await checkAsync('AU-2111 R1 · TVV của HV đã đổi vai sang chi nhánh khác: xem Báo PH (SĐT PH) · ghi KQ · sửa hạn · bỏ việc · trả lại · rút · Hoàn tác trả lại · sửa hạn trả lại → 403 và DB không đổi', () => thu(async () => {
+    await checkAsync('AU-2111 R1 · TVV của HV đã đổi vai sang chi nhánh khác: xem Trao đổi với PH (SĐT PH) · ghi KQ · sửa hạn · bỏ việc · trả lại · rút · Hoàn tác trả lại · sửa hạn trả lại → 403 và DB không đổi', () => thu(async () => {
       const cu = taiKhoan('tvvcu', 'consultant');
       const sid = moiEm();
       conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(cu.userId, sid);

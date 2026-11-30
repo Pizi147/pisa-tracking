@@ -40,7 +40,7 @@ export function ChiTietViPham({ violationId, onSua, onDaXoa, onMoXuLy }: {
   const [errXoa, setErrXoa] = useState<string | null>(null);
   const [xemLichSu, setXemLichSu] = useState(false);
   const [busy, setBusy] = useState(false);
-  /* TL-2: ô lý do mở tại chỗ (như panel Báo PH T1) · dải "✓ Đã trả lại" + Hoàn tác 60 giây. */
+  /* TL-2: ô lý do mở tại chỗ (như panel Trao đổi với PH T1) · dải "✓ Đã trả lại" + Hoàn tác 60 giây. */
   const [traLai, setTraLai] = useState(false);
   const [vua, setVua] = useState<{ chu: string; het: number; id: number } | null>(null);
   /* VI-PHAM-MO: MỘT nút Dịch cho tên + mô tả — chữ tên ở dòng cha đọc cùng bộ nhớ (`TenDich`), đổi theo nút này. */

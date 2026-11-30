@@ -291,7 +291,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     ins(`INSERT INTO violation_history (violation_id, field, created_at) VALUES (?, 'status', ?)`, v1, now);
     const m1 = ins(`INSERT INTO discipline_measures (student_id, cycle_id, kind, created_at, created_by) VALUES (?,?, 'warning', ?, ?)`, sid, y1, now, U);
     conn.prepare('INSERT INTO measure_violations (measure_id, violation_id, added_at) VALUES (?,?,?)').run(m1, v1, now);
-    /* SV-YT-TVV: việc Báo PH của lần xử lý + một lần ghi (người ghi / người bỏ U — dấu vết) */
+    /* SV-YT-TVV: việc Trao đổi với PH của lần xử lý + một lần ghi (người ghi / người bỏ U — dấu vết) */
     const bp1 = ins(`INSERT INTO viec_bao_ph (measure_id, student_id, nhan, han, bo_boi, tao_luc) VALUES (?,?, 'Report 1', ?, ?, ?)`, m1, sid, TODAY, U, now);
     ins(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, ?, ?)`, bp1, TODAY, U, now);
     const x1 = ins(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, created_at) VALUES (?,?, 'parent_call', ?)`, a1, sid, now);

@@ -18,7 +18,7 @@ export const EN_Y_THUC_V10 = {
   'Người xử lý': 'Handled by',
   'Đã tới': 'Reached',
   'Lần này': 'This time',
-  'Báo PH · lần {nhan}': 'Parent contact · {nhan}',
+  'Trao đổi với PH · lần {nhan}': 'Parent contact · {nhan}',
   'Phần': 'Section',
   'mọi lượt': 'all attempts',
   'Xem lại': 'Review',

@@ -179,7 +179,7 @@ export const EN_HDB = {
   'Quyền thêm cho một người ngoài quyền của vai, có lý do.': 'Extra rights for one person beyond their role, with a reason.',
   'Vai không gắn chi nhánh (Quản trị, CX): thấy mọi chi nhánh.': 'A role not tied to a branch (System admin, CX): sees every branch.',
   'Làm việc ở Công việc': 'Work in Tasks',
-  '<b>Công việc</b>: <b>Báo PH</b> · <b>Sau thi</b> (Kết quả thi thật, Chọn bước tiếp) · <b>Chốt ngày thi</b> · <b>Bổ sung hồ sơ</b>.': '<b>Tasks</b>: <b>Parent report</b> · <b>After exam</b> (real exam result, choose next step) · <b>Confirm exam date</b> · <b>Complete profile</b>.',
+  '<b>Công việc</b>: <b>Trao đổi với PH</b> · <b>Sau thi</b> (Kết quả thi thật, Chọn bước tiếp) · <b>Chốt ngày thi</b> · <b>Bổ sung hồ sơ</b>.': '<b>Tasks</b>: <b>Parent report</b> · <b>After exam</b> (real exam result, choose next step) · <b>Confirm exam date</b> · <b>Complete profile</b>.',
   '<b>Học viên & Lớp</b>: lọc <b>Thiếu thông tin</b> · <b>Chờ chọn bước tiếp</b> để xem cả nhóm HV.': '<b>Students & Classes</b>: filter <b>Missing info</b> · <b>Next step not chosen</b> to see the whole group.',
   'Bấm dòng: panel mở ngay trên trang, xong không rời trang.': 'Click a row: the panel opens on the page, you never leave it.',
   'Lọc nhóm HV ở hàng này.': 'Filter groups of students in this row.',

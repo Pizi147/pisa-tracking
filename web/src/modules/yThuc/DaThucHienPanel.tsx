@@ -38,7 +38,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
   const [ngayTh, setNgayTh] = useState(homNay);
   const [nguoi, setNguoi] = useState<NguoiChon | null>({ kieu: 'toi' });
   const [ghiChu, setGhiChu] = useState('');
-  /* YT-BAO-PH ([XM 1]): Meeting CX/GĐCN có PH dự → việc Báo PH của TVV tự xong (mặc định có). */
+  /* YT-BAO-PH ([XM 1]): Meeting CX/GĐCN có PH dự → việc Trao đổi với PH của TVV tự xong (mặc định có). */
   const [phDu, setPhDu] = useState(true);
   const lf = useLoiForm();
   const [busy, setBusy] = useState(false);
@@ -140,7 +140,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
         {laMeeting && (
           <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-200 sm:min-h-0">
             <input type="checkbox" className="h-[18px] w-[18px] accent-[color:var(--accent)]" checked={phDu} onChange={(e) => setPhDu(e.target.checked)} />
-            {t('PH dự họp — việc Báo PH của TVV tự xong')}
+            {t('PH dự họp — việc Trao đổi với PH của TVV tự xong')}
           </label>
         )}
         </>}

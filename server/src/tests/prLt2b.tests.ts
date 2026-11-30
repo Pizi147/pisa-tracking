@@ -40,7 +40,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(b.soBuoi === 2 && b.soTuan === 1 && !b.theoMon, 'Pre FOU 64%');
     assert(d.goiYCuoiKhoa({ ct: 'PREFOU', tyLe: 0.64, monTruot: [] })!.nhan.includes('Lên FOU'), 'nhãn lớp kế');
   });
-  check('LT2b (1) · dưới 50% → học lại + Báo PH kết quả Test; từ 70% → Pass, không bổ trợ', () => {
+  check('LT2b (1) · dưới 50% → học lại + Trao đổi với PH về kết quả Test; từ 70% → Pass, không bổ trợ', () => {
     const a = d.goiYCuoiKhoa({ ct: 'BE', tyLe: 0.45, monTruot: ['reading'] })!;
     assert(a.huong === 'hoc_lai' && a.baoPhTvv && !a.boTroNeuLen && a.nhan === 'Học lại BE' && a.nhanNgan === '→ học lại', 'dưới 50');
     const p = d.goiYCuoiKhoa({ ct: 'ELE', tyLe: 0.72, monTruot: [] })!;
@@ -230,7 +230,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(!conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'quyet_dinh_cuoi_khoa'`).get(), 'không được có thẻ Quyết định Final Test (Q30-3)');
   });
 
-  // ------------------------------------------------------------------ Task 5 · sau khi chuyển (Case Cuối khoá + PA Bổ trợ miễn phí, Báo PH, Tutor FT)
+  // ------------------------------------------------------------------ Task 5 · sau khi chuyển (Case Cuối khoá + PA Bổ trợ miễn phí, Trao đổi với PH, Tutor FT)
   const permMod: any = await import('../permissions.ts');
   const casesMod: any = await import('../cases/cases.ts');
   const sosState: any = await import('../cases/sosState.ts');
@@ -312,14 +312,14 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(!(sosState.awaitingCauseCaseIds([cc.id]) as number[]).includes(cc.id), 'Case Final Test không được chờ nguyên nhân');
     /* 78% Pass: không Case, không PA. */
     assert(caseCuaEm(s2, cycleMoi(s2)).length === 0, '78% không có Case');
-    /* 45% học lại: đúng một việc Báo PH kết quả Test làm bởi Quản lý (không phải GVCN). */
+    /* 45% học lại: đúng một việc Trao đổi với PH về kết quả Test làm bởi Quản lý (không phải GVCN). */
     const baoPh = conn.prepare(`SELECT * FROM sos_coordination_actions WHERE student_id = ? AND kind = 'bao_ph_tvv'`).all(s1) as any[];
     assert(baoPh.length === 1 && baoPh[0].attempt_id === l.luot.get(s1) && baoPh[0].preset === 1 && baoPh[0].status === 'pending', JSON.stringify(baoPh));
-    /* BAOPH-0 (N72 ⑤): Báo PH kết quả Final là việc TVV (`bao-ph:{việc}`) — Head thôi giữ, thấy ở "Tất cả" (người chốt theo dõi). */
+    /* BAOPH-0 (N72 ⑤): Trao đổi với PH về kết quả Final là việc TVV (`bao-ph:{việc}`) — Head thôi giữ, thấy ở "Tất cả" (người chốt theo dõi). */
     const vId = (conn.prepare('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?').get(baoPh[0].id) as any)?.id;
     const viec = (who: any) => (myWorkMod.myWork(who, { nguoi: 'tat-ca' }) as any).items.filter((x: any) => x.key === `bao-ph:${vId}`);
-    assert(vId && viec(P.mbManager).length === 1 && viec(P.mbManager)[0].tieuDe.includes('Kết quả Final'), 'Quản lý phải thấy việc Báo PH: ' + JSON.stringify(viec(P.mbManager).map((x: any) => x.tieuDe)));
-    assert(viec(permMod.loadPrincipal(P.normalCoreTeacher.userId)).length === 0, 'GVCN không có việc Báo PH của Final Test');
+    assert(vId && viec(P.mbManager).length === 1 && viec(P.mbManager)[0].tieuDe.includes('Kết quả Final'), 'Quản lý phải thấy việc Trao đổi với PH: ' + JSON.stringify(viec(P.mbManager).map((x: any) => x.tieuDe)));
+    assert(viec(permMod.loadPrincipal(P.normalCoreTeacher.userId)).length === 0, 'GVCN không có việc Trao đổi với PH của Final Test');
     assert(caseCuaEm(s1, cycleMoi(s1)).length === 0, '45% học lại không có Case bổ trợ');
   });
   check('LT2b (5) · Final Test không sinh tín hiệu / Case ở lớp cũ khi nhập điểm trượt (T70)', () => {
@@ -584,9 +584,9 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const trang = hv('Hồ Thu Trang'), khoi = hv('Đặng Minh Khôi'), ngoc = hv('Vương Bảo Ngọc'), huy = hv('Tạ Đức Huy'), vy = hv('Lâm Khánh Vy');
     assert(lopHienTai(trang).code === 'MB BE 03' && lopHienTai(khoi).code === 'MB BE 04' && lopHienTai(ngoc).code === 'MB ELE 02' && lopHienTai(huy).code === 'MB BE 04', 'lớp hiện tại');
     const bao = conn.prepare(`SELECT status, preset FROM sos_coordination_actions WHERE student_id = ? AND kind = 'bao_ph_tvv'`).all(trang) as any[];
-    assert(bao.length === 1 && bao[0].status === 'pending', '45% học lại: một việc Báo PH');
+    assert(bao.length === 1 && bao[0].status === 'pending', '45% học lại: một việc Trao đổi với PH');
     const ql = permMod.loadPrincipal((conn.prepare(`SELECT id FROM users WHERE full_name = 'Nguyễn Khánh Vy'`).get() as any).id);
-    assert(((myWorkMod.myWork(ql, { nguoi: 'tat-ca' }) as any).items as any[]).some((i) => i.key.startsWith('bao-ph:') && i.studentId === trang), 'Quản lý thấy việc Báo PH');   // BAOPH-0: việc TVV
+    assert(((myWorkMod.myWork(ql, { nguoi: 'tat-ca' }) as any).items as any[]).some((i) => i.key.startsWith('bao-ph:') && i.studentId === trang), 'Quản lý thấy việc Trao đổi với PH');   // BAOPH-0: việc TVV
     const be04 = classId('MB BE 04');
     const e = cuoiKhoaMod.cuoiKhoaTheoHocVien(be04);
     assert(e.get(khoi).goiY.canQuanLy && e.get(huy).goiY.dai === 'dat' && !e.get(huy).goiY.boTroNeuLen, '55% cân nhắc · 78% Pass');

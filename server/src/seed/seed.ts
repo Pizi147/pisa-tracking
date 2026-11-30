@@ -278,7 +278,7 @@ function runSeedTho() {
     buildKckDemo({ conn, adminId, branchId, classId, userId, classBranch, nextStudentCode, studentIdByCode });
     /* BỘ DEMO PR-HSM (H1–H2): nhận xét W/S + GV chấm Speaking (tài khoản và người ngoài) — qua `saveScore`. */
     buildHsmDemo({ conn, adminId, branchId, classId, userId, classBranch, nextStudentCode, studentIdByCode });
-    /* BỘ DEMO PR-LT2a (G1–G6): Giữa khoá lớp thường — Case tự tạo, PA bổ trợ chạy ngay khi Xác nhận Case (PR-CT2), Báo PH kết quả Test. TRƯỚC `buildDuyetDemo` (quét Báo lên). */
+    /* BỘ DEMO PR-LT2a (G1–G6): Giữa khoá lớp thường — Case tự tạo, PA bổ trợ chạy ngay khi Xác nhận Case (PR-CT2), Trao đổi với PH về kết quả Test. TRƯỚC `buildDuyetDemo` (quét Báo lên). */
     buildLt2aDemo({ conn, adminId, branchId, classId, userId, classBranch, nextStudentCode, studentIdByCode });
     /* BỘ DEMO PR-LT2b (D10–D13): Cuối khoá lớp thường — bốn dải, Mini Test, Pre FOU → FOU, kỳ vọng đầu ra lên FT. SAU bộ LT2a, TRƯỚC `buildDuyetDemo` (quét Báo lên). */
     buildLt2bDemo({ conn, adminId, branchId, classId, userId, classBranch, nextStudentCode, studentIdByCode });
@@ -348,7 +348,7 @@ function runSeedTho() {
     buildBpxlDemo(conn);   // BPXL-1 (N57): tài khoản Chuyên viên Xếp lịch — sau mọi bộ demo để id cũ không đổi
     /* N91: phần Meeting sinh ngay khi lên SOS (trước khi có tài khoản BPXL / CX demo) → chốt người theo luật một lần (cùng hàm với migrate VAI-0). */
     chotNguoiLuatMeeting();
-    theoDoiVaiBaoPh();   // TD-HEAD-CX: TVV / vai demo ghi thẳng SQL sau khi sinh việc Báo PH → đồng bộ Head / CX theo dõi một lần (cùng hàm với migrate)
+    theoDoiVaiBaoPh();   // TD-HEAD-CX: TVV / vai demo ghi thẳng SQL sau khi sinh việc Trao đổi với PH → đồng bộ Head / CX theo dõi một lần (cùng hàm với migrate)
     capNhatConOChoTatCa();   // TD7b: dữ liệu mẫu ghi thẳng SQL — tính cờ "còn ô chờ điểm" một lần cho mọi lượt
     conn.prepare('UPDATE demo_config SET value = ?, updated_at = ? WHERE key = ?').run(nowIso(), nowIso(), MOC_LICH_SU);   // OV-15g: bộ demo dựng thẳng SQL không có lịch sử — mốc SAU mọi dữ liệu mẫu
     return {

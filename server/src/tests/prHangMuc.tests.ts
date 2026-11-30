@@ -57,8 +57,8 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     assert(mg.listMgmtTasks(ql, {}).rows.find((r: any) => r.id === v.id).hangMuc === 'bao-ph', 'bảng trả hạng mục');
   }));
 
-  await checkAsync('AUDIT-2111 A2-03 · A2-05: một hạng mục "Báo PH" (khoá cũ bao-ph-test ghi thành bao-ph) · việc giao TVV không hạng mục / hạng mục ngoài TVV → tab Vận hành', () => thu(async () => {
-    assert(d.HANG_MUC_CV.filter(([, ten]: any) => ten === 'Báo PH').length === 1, 'ô Hạng mục chỉ một "Báo PH"');
+  await checkAsync('AUDIT-2111 A2-03 · A2-05: một hạng mục "Trao đổi với PH" (khoá cũ bao-ph-test ghi thành bao-ph) · việc giao TVV không hạng mục / hạng mục ngoài TVV → tab Vận hành', () => thu(async () => {
+    assert(d.HANG_MUC_CV.filter(([, ten]: any) => ten === 'Trao đổi với PH').length === 1, 'ô Hạng mục chỉ một "Trao đổi với PH"');
     const v = tao(ql, { hangMuc: 'bao-ph-test', assigneeUserId: gvcn.userId });
     assert(mg.listMgmtTasks(ql, {}).rows.find((r: any) => r.id === v.id).hangMuc === 'bao-ph', 'web cũ gửi bao-ph-test → lưu bao-ph');
     for (const hangMuc of [null, 'mock']) assert(d.tabCuaViec({ group: 'mgmt', key: 'mgmt:1', hangMuc }, true) === 'van-hanh', `TVV: ${hangMuc} → tab Vận hành`);
@@ -84,7 +84,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     const cu = tao(ql, { assigneeUserId: gvcn.userId });
     conn.prepare("UPDATE tasks SET hang_muc = 'bao-ph-test' WHERE id = ?").run(cu.id);
     assert(mg.listMgmtTasks(ql, {}).rows.find((r: any) => r.id === cu.id).hangMuc === 'bao-ph' && mg.mgmtTaskDetail(ql, cu.id).hangMuc === 'bao-ph', 'bao-ph-test cũ đọc ra bao-ph');
-    for (const group of ['phoi_hop', 'phoi_hop_sos', 'yt_tra_lai', 'yt_hoi_tinh_hinh']) assert(d.tabCuaViec({ group, key: `${group}:1` }, true) === 'bao-ph', `TVV: ${group} → tab Báo PH`);
+    for (const group of ['phoi_hop', 'phoi_hop_sos', 'yt_tra_lai', 'yt_hoi_tinh_hinh']) assert(d.tabCuaViec({ group, key: `${group}:1` }, true) === 'bao-ph', `TVV: ${group} → tab Trao đổi với PH`);
     /* B3-12: Hoàn thành một bấm → Hoàn tác về tiến độ trước (phiên bản đúng 200; người khác vừa sửa → 409); việc cha còn việc con mở → máy chủ hỏi xác nhận (409 canXacNhan). */
     const loiCua = async (fn: () => unknown) => { try { await fn(); return null; } catch (e: any) { return e; } };
     const xong = mg.updateMgmtTask(gvcn, coHv.id, { progress: 'done' });
@@ -115,7 +115,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     const a = viecCua(gvcn, `mgmt:${v.id}`);
     assert(a && a.hangMuc === 'bao-ph' && a.giaoBoi && a.classId === lop, `dòng: ${JSON.stringify(a)}`);
     assert(d.mucCuaViec(a) === 'bao-ph-test' && d.tabCuaViec(a) === 'y-thuc', `mục / tab: ${d.mucCuaViec(a)} · ${d.tabCuaViec(a)}`);
-    assert(d.mucCuaViec(a, true) === 'bao-ph' && d.tabCuaViec(a, true) === 'bao-ph', 'góc TVV: mục / tab Báo PH');
+    assert(d.mucCuaViec(a, true) === 'bao-ph' && d.tabCuaViec(a, true) === 'bao-ph', 'góc TVV: mục / tab Trao đổi với PH');
     const muc = d.chiaMucTab([a], false).map((m: any) => m.key);
     assert(JSON.stringify(muc) === '["bao-ph-test"]', `mục tự hiện: ${muc}`);
     const c = viecCua(gvbm, `mgmt:${con.id}`);
@@ -145,7 +145,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     assert(b.hang_muc === 'sau-thi' && b.class_id === lop, 'bản lặp chép hạng mục + lớp');
   }));
 
-  /* Việc N58 thật (Báo PH vi phạm) để kiểm Mô tả. */
+  /* Việc N58 thật (Trao đổi với PH về vi phạm) để kiểm Mô tả. */
   let dem = 0;
   const moiEm = (): number => {
     const ten = `HANGMUC HV ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
@@ -235,7 +235,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     assert(mot('SELECT class_id FROM tasks WHERE id = ?', tt).class_id === lop, 'lớp của teacher_task giữ');
   }));
 
-  await checkAsync('VH1b-8 (PTA 3, 4, 8) · hai việc tay cùng lớp không gộp; Head nhận MỌI việc giao cho mình (N63 ③); đếm nhóm một nguồn; TVV phoi-hop / tinh-hinh ở tab Báo PH', () => thu(async () => {
+  await checkAsync('VH1b-8 (PTA 3, 4, 8) · hai việc tay cùng lớp không gộp; Head nhận MỌI việc giao cho mình (N63 ③); đếm nhóm một nguồn; TVV phoi-hop / tinh-hinh ở tab Trao đổi với PH', () => thu(async () => {
     const a = tao(ql, { hangMuc: 'bao-ph', classId: lop, assigneeUserId: gvcn.userId });
     const b = tao(ql, { hangMuc: 'tinh-hinh', classId: lop, assigneeUserId: gvcn.userId });
     xoaNho();
@@ -252,7 +252,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     const x = ds.find((i) => i.key === `mgmt:${a.id}`);
     assert(d.demViecTheoNhom([x]).find((g: any) => g.n === 1)?.nhom === d.tabCuaViec(x), 'hồ sơ GV đếm cùng nhóm với tab');
     assert(d.gomNhomViec([x])[0].key === 'y-thuc', 'gomNhomViec theo hạng mục');
-    for (const hm of ['phoi-hop', 'tinh-hinh']) assert(d.tabCuaViec({ group: 'mgmt', key: 'mgmt:1', hangMuc: hm }, true) === 'bao-ph', `TVV ${hm} → Báo PH`);
+    for (const hm of ['phoi-hop', 'tinh-hinh']) assert(d.tabCuaViec({ group: 'mgmt', key: 'mgmt:1', hangMuc: hm }, true) === 'bao-ph', `TVV ${hm} → Trao đổi với PH`);
   }));
 
   await checkAsync('VH1b-9 (PTA 7, 9) · người giao sửa mô tả, mất vai thì 403; việc đã đóng 400; thiếu moTa 400; mô tả "12" không thành tên người; phoi_hop / tinh_hinh / meeting / tra_lai', () => thu(async () => {

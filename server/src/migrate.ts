@@ -232,7 +232,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
     /* LICH-THI-NOI-THI: cột learning_cycles.noi_thi (nơi thi thật) — ĐẦU migrate, chỉ thêm cột NULL. */ buoc(() => themCotPrNoiThi(conn, applied));
     /* BO-QUA-XEP-MT: 3 cột case_interventions.bo_qua_* (Bỏ qua việc Xếp lịch MT) — ĐẦU migrate, chỉ thêm cột NULL (myWork đọc). */ buoc(() => themCotPrBoQuaMoc(conn, applied));
     /* MT-QUA-THI: 3 cột learning_cycles.mt_thi_bo_qua* (Bỏ qua việc MT sau ngày thi) — ĐẦU migrate, chỉ thêm cột NULL (myWork đọc). */ buoc(() => themCotPrMtQuaThi(conn, applied));
-    /* HAN-BAO-PH: han_chon (Báo PH, Meeting CX) + viec_han_lan + viec_bao_ph_lan.khoa — ĐẦU migrate, chỉ thêm (myWork đọc). */ buoc(() => themCotPrHanBaoPh(conn, applied));
+    /* HAN-BAO-PH: han_chon (Trao đổi với PH, Meeting CX) + viec_han_lan + viec_bao_ph_lan.khoa — ĐẦU migrate, chỉ thêm (myWork đọc). */ buoc(() => themCotPrHanBaoPh(conn, applied));
     /* CAU-HINH-CASE-SOS (chủ SP 11/11): bảng phiên bản cấu hình + con trỏ pb_loai / pb_moc + trigger tham chiếu — ĐẦU migrate, chỉ thêm (bước sau đọc cột); bảng rỗng = bản gốc. */ buoc(() => migratePrCauHinhCaseSos(conn, applied));
     /* YT-BAO-PH: viec_bao_ph.bao_lai_cua — ĐẦU migrate, chỉ thêm (myWork đọc). */ buoc(() => themCotPrBaoLaiPh(conn, applied));
     /* RÀ 11/11 G1-02: attempt_skills.plan_source_truoc_vang — ĐẦU migrate, chỉ thêm (đường "-" đọc / ghi). */ buoc(() => themCotPrPlanSourceVang(conn, applied));
@@ -494,8 +494,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
     /* OV-15i1: chỉ mục audit_logs(entity_type, action, entity_id) — Lịch sử góp ý tuần không đọc mọi dòng nhật ký của em (chỉ thêm, chạy lặp được). */ buoc(() => migratePrOv15i1(conn, applied));
     /* CV-LOI: Case mở chưa có người phụ trách → gán theo luật tạo Case (GV môn → GVCN), có lịch sử + nhật ký nguồn (một lần, khoá demo_config — SUA-NO-RA). */ buoc(() => migratePrCvLoi(conn, applied));
     /* SL1: cột notifications.han — chuông Cần làm sắp theo hạn (chỉ thêm cột, chạy lặp được). */ buoc(() => migratePrSl1(conn, applied));
-    /* SV-YT-TVV: bảng việc Báo PH của TVV (chỉ thêm bảng, chạy lặp được). */ buoc(() => migratePrSvYtTvv(conn, applied));
-    /* HAN-BAO-PH: lần 2 — DB cũ vừa có bảng Báo PH ở bước trên (lần ĐẦU migrate bỏ qua bảng chưa có). */ buoc(() => themCotPrHanBaoPh(conn, applied));
+    /* SV-YT-TVV: bảng việc Trao đổi với PH của TVV (chỉ thêm bảng, chạy lặp được). */ buoc(() => migratePrSvYtTvv(conn, applied));
+    /* HAN-BAO-PH: lần 2 — DB cũ vừa có bảng Trao đổi với PH ở bước trên (lần ĐẦU migrate bỏ qua bảng chưa có). */ buoc(() => themCotPrHanBaoPh(conn, applied));
     /* YT-BAO-PH: lần 2 (như HAN-BAO-PH). */ buoc(() => themCotPrBaoLaiPh(conn, applied));
     /* PHOI-HOP-V2: lần 2 (như YT-BAO-PH). */ buoc(() => themCotPrPhoiHopTvv(conn, applied));
     /* TINH-HINH: lần 2 (DB cũ vừa có bảng violations / viec_bao_ph). */ buoc(() => migratePrTinhHinh(conn, applied));
@@ -536,7 +536,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
     /* BC-PH-KY-NANG (chủ SP 28/11): bao_cao_ph_bo_em.phan (bỏ từng kỹ năng) + tính lại bao_cao_ph.du khi mức tiêu chí thôi bắt buộc (một lần, chạy lặp được). */ buoc(() => migratePrBaoCaoPhKyNang(conn, applied));
     /* CHI-NHANH-LIEN-HE (chủ SP 07/11): branches.dia_chi + so_dien_thoai — đầu tệp Báo cáo PH, điền mặc định theo mã (chỉ thêm cột, chạy lặp được). */ buoc(() => migratePrChiNhanhLienHe(conn, applied));
     /* MT0-THEO-EM (chủ SP 06/11): chỉ mục một phần idx_attempt_mt0 — lớp FT hiện MT0 của em (chỉ thêm chỉ mục, chạy lặp được). */ buoc(() => migratePrMt0Em(conn, applied));
-    /* GIAM-DOC-0611: chỉ mục một phần idx_sca_cho — việc Báo PH kết quả Test đang chờ thôi quét cả sos_coordination_actions (chỉ thêm chỉ mục, chạy lặp được). */ buoc(() => migratePrGiamDoc0611(conn, applied));
+    /* GIAM-DOC-0611: chỉ mục một phần idx_sca_cho — việc Trao đổi với PH về kết quả Test đang chờ thôi quét cả sos_coordination_actions (chỉ thêm chỉ mục, chạy lặp được). */ buoc(() => migratePrGiamDoc0611(conn, applied));
     /* GIAM-DOC-0611h: chỉ mục idx_student_branch — Case theo chi nhánh của em (listCases quyền chi nhánh) thôi quét cả students (chỉ thêm chỉ mục, chạy lặp được). */ buoc(() => migratePrGiamDoc0611h(conn, applied));
     /* TAT-CHECKPOINT (chủ SP 06/11): công tắc Checkpoint tự sinh tắt → huỷ mềm Checkpoint chưa có điểm; bật → khôi phục (chạy MỖI lần, chạy lặp không đổi). */ buoc(() => migratePrTatCp(conn, applied));
     /* RESET-HAN-CASE (chủ SP 06/11): cột sos_cases.han_them_pa (mỗi lần) + việc tuyến Case quá hạn → hạn hôm nay + 7, nhật ký viec_han_lan (đổi dữ liệu MỘT lần, khoá demo_config). */ buoc(() => migratePrResetHanCase(conn, applied));
@@ -559,7 +559,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrCauHinhCaseSos(conn, applied));
   /* TURSO-1211 (chủ SP 12/11): 7 chỉ mục cho câu quét cả bảng ở Công việc, Tổng quan, Học viên (chỉ thêm chỉ mục, chạy lặp được). */
   buoc(() => migratePrTurso1211(conn, applied));
-  /* G3-17 (chủ SP 13/11): chuông cũ "Báo phụ huynh qua TVV" → "Báo PH kết quả Test" (đổi chữ MỘT lần). */
+  /* G3-17 (chủ SP 13/11): chuông cũ "Báo phụ huynh qua TVV" → "Trao đổi với PH về kết quả Test" (đổi chữ MỘT lần). */
   buoc(() => migratePrG317(conn, applied));
   /* MON-CT-1311 (chủ SP 13/11): KET / PET còn bộ 4 môn P13 → L+S, R+W qua đường Quản trị đổi môn (đổi dữ liệu MỘT lần, khoá demo_config). */
   buoc(() => migratePrMonCt1311(conn, applied));
@@ -606,7 +606,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrLuuTruDong(conn, applied));
   /* VAI-0: cột viec_bao_ph.nguoi_luat / meeting_phan.nguoi_luat + lop_xep_lich TRƯỚC BAOPH-0 — `dongBoViecTvvLuot` (sinh việc TVV) chốt Lead TVV vào cột này. */
   buoc(() => { const t: string[] = []; themCotPrVaiMoi(conn, t); if (t.length) applied.push(`VAI-0 (cột): ${t.join(', ')}.`); });
-  /* LPB-0 (N73): viec_bao_ph.lenh_chuyen_id / lenh_mau + bảng viec_nhan_tin TRƯỚC BAOPH-0 — `dongBoViecTvvLuot` gộp Kết quả Final với Báo PH · Chuyển lớp đọc cột này. */
+  /* LPB-0 (N73): viec_bao_ph.lenh_chuyen_id / lenh_mau + bảng viec_nhan_tin TRƯỚC BAOPH-0 — `dongBoViecTvvLuot` gộp Kết quả Final với Trao đổi với PH · Chuyển lớp đọc cột này. */
   buoc(() => migratePrLpb0(conn, applied));
   buoc(() => migratePrBaoPh0(conn, applied));   // SAU Lưu trữ: em Lưu trữ không sinh việc TVV
   /* N78 (đóng việc Trao đổi gia đình sinh sớm) GỠ — N91 (chủ SP 30/11) cho việc con hiện ngay; prN91 (dưới) sinh việc còn thiếu của lượt đang chạy. */

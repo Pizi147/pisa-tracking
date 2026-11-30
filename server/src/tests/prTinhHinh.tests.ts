@@ -2,7 +2,7 @@
  * PHÉP KIỂM TINH-HINH (chủ SP 12/11, đặc tả `docs/superpowers/specs/2026-11-12-tinh-hinh-hoc-tap/dac-ta.md`):
  *  · "Chỉ nhắc nhở" ngoài luật 3 vi phạm / 2 tuần, bậc, việc, số vi phạm; đổi được hai chiều.
  *  · Khác mặc định (Không nâng · Vượt bậc · Ngoài thang) → QL duyệt; lần chờ KHÔNG sinh việc TVV (N1 sửa 12/11); duyệt / quá hạn tự chốt → sinh việc.
- *  · GV báo tình hình → việc TVV "Báo PH · Tình hình học tập"; TVV hỏi GVCN hạn 3 ngày → GVCN trả lời; quyền máy chủ.
+ *  · GV báo tình hình → việc TVV "Trao đổi với PH · Tình hình học tập"; TVV hỏi GVCN hạn 3 ngày → GVCN trả lời; quyền máy chủ.
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
 import { readFileSync } from 'node:fs';
@@ -112,7 +112,7 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     assert(viecCuaXl(x.id).length === 1, 'mặc định: việc TVV ngay');
   }));
 
-  await checkAsync('TH-6 · GV báo tình hình → việc TVV "Báo PH · Tình hình học tập"; TVV ghi Đã báo PH → xong, về GV; Rút sau khi có kết quả → 400', () => thu(() => {
+  await checkAsync('TH-6 · GV báo tình hình → việc TVV "Trao đổi với PH · Tình hình học tập"; TVV ghi Đã báo PH → xong, về GV; Rút sau khi có kết quả → 400', () => thu(() => {
     const sid = moiEm();
     const { ids: [id] } = th.guiTinhHinh(gvbm, { chieu: 'gv_tvv', studentIds: [sid], noiDung: 'HV nghỉ 3 buổi Writing, bài W2 tụt' });
     xoaNho();

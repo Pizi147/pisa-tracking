@@ -3,7 +3,7 @@ import { conflict, nowIso } from '../util.ts';
 import { LOAI_CUA_BANG, donViec } from '../worklist/giaoViec.ts';
 
 /**
- * GHI ĐỂ ĐẢO (Q-RL2c, N24 ② "không khoá cứng") — thao tác ĐỔI TRẠNG THÁI (Kết thúc PA, Bỏ việc Báo PH / Phối hợp SOS, Duyệt / Từ chối ở Chờ duyệt)
+ * GHI ĐỂ ĐẢO (Q-RL2c, N24 ② "không khoá cứng") — thao tác ĐỔI TRẠNG THÁI (Kết thúc PA, Bỏ việc Trao đổi với PH / Phối hợp SOS, Duyệt / Từ chối ở Chờ duyệt)
  * chụp các dòng nó SỬA (trước + sau) và các dòng nó THÊM (sau) vào `ghi_dao` cùng giao dịch. Đảo = trả dòng sửa về "trước", xoá dòng thêm — CHỈ khi
  * mọi dòng hiện tại còn y như "sau" (không ai đổi tiếp, không id bị dùng lại); khác / mất → 409 nói rõ, không đảo nửa chừng.
  * Quyền kiểm ở nơi gọi, theo bản ghi HIỆN TẠI (như thao tác gốc).

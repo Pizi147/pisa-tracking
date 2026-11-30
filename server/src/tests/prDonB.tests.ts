@@ -152,7 +152,7 @@ export async function runPrDonBTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ khối 14b · sửa sau rà UXF-b (mục B)
   console.log('\nPR-Dọn-b · (14b) Sửa sau rà UXF-b');
-  check('Dọn-b (B2) · Báo PH đã làm giữ nội dung: chỉ bỏ môn có Case đóng TRƯỚC ngày làm; việc chưa làm bỏ mọi môn đã "Không cần theo dõi"', () => {
+  check('Dọn-b (B2) · Trao đổi với PH đã làm giữ nội dung: chỉ bỏ môn có Case đóng TRƯỚC ngày làm; việc chưa làm bỏ mọi môn đã "Không cần theo dõi"', () => {
     assert(typeof phoiHop.monTinhBaoPh === 'function', 'chưa có monTinhBaoPh');
     const bo = new Map([['reading', '2026-09-20'], ['grammar_vocab', '2026-09-10']]);
     const mon = ['reading', 'grammar_vocab', 'listening'];

@@ -2,7 +2,7 @@
  * LPB-0 (N73 + N74 / N76b / N77, chủ SP 26/11 — đặc tả `docs/superpowers/specs/2026-11-26-viec-lien-phong-ban/thiet-ke.md`, sửa bởi
  * `…/2026-11-26-vai-gdcn-lead-tvv-bpxl/thiet-ke.md`): VIỆC LIÊN PHÒNG BAN khi chuyển lớp / đổi GV, phần máy chủ.
  *
- *  · TVV "Báo PH · Chuyển lớp" = một nguồn nữa của `viec_bao_ph` (`lenh_chuyen_id`): mọi lệnh có lớp đích, thi hành "Từ tuần …" (`raLenh` — lẻ, Cuối khoá,
+ *  · TVV "Trao đổi với PH · Chuyển lớp" = một nguồn nữa của `viec_bao_ph` (`lenh_chuyen_id`): mọi lệnh có lớp đích, thi hành "Từ tuần …" (`raLenh` — lẻ, Cuối khoá,
  *    Xét lại, duyệt đề xuất, Lộ trình mới). "Ngay hôm nay" / không lớp đích (Bảo lưu, Dừng học) / xếp lớp lần đầu: không việc. Hạn Chủ nhật (`hanChuNhat`).
  *    Em chưa có TVV → Lead TVV chốt lúc sinh (`chotLeadBaoPh`) → Head. Theo dõi: Head + CX + Lead TVV (`theoDoiVaiBaoPh`) + người ra lệnh.
  *    Gộp với "Kết quả Final" đang mở (một dòng hai nguồn, hạn muộn hơn) — chiều ngược ở `dongBoViecTvvLuot`.
@@ -73,7 +73,7 @@ export function lenhVuaLuu(lopNguonId: number, sids: readonly number[]): number[
     .all(lopNguonId, J(sids)) as { id: number }[]).map((r) => r.id);
 }
 
-// ---------------------------------------------------------------- TVV · Báo PH · Chuyển lớp
+// ---------------------------------------------------------------- TVV · Trao đổi với PH · Chuyển lớp
 
 function dongBoBaoPh(ls: Lenh[], homNay: string): void {
   const conn = db();
@@ -118,7 +118,7 @@ function dongBoBaoPh(ls: Lenh[], homNay: string): void {
       } else if (cur.trang_thai === 'mo') { if (cur.lenh_mau !== mauLenh(l)) mau.push([cur.id, mauLenh(l)]); }
       else if (cur.trang_thai === 'bo' && cur.bo_ly_do in LY_DO_LENH) { moLai.push(cur.id); mau.push([cur.id, mauLenh(l)]); }
       else if (cur.trang_thai === 'xong' && cur.lenh_mau !== mauLenh(l)) them.push([l.student_id, NHAN_BAO_PH_CL.baoLai, l.id, mauLenh(l)]);
-      /* Người dùng đã bỏ việc: giữ (Khôi phục ở panel Báo PH). */
+      /* Người dùng đã bỏ việc: giữ (Khôi phục ở panel Trao đổi với PH). */
     } else if (cur?.trang_thai === 'mo' && cur.lenh_mau !== 'huy') {
       if (cur.phoi_hop_id) tach.push(cur.id);   // gộp Kết quả Final: việc còn, chỉ bỏ phần chuyển lớp
       else dong[t === 'ngay' ? 'system_chuyen_ngay' : 'system_lenh_huy'].push(cur.id);
@@ -152,7 +152,7 @@ function dongBoBaoPh(ls: Lenh[], homNay: string): void {
 }
 
 /**
- * BAOPH-0 ↔ LPB-0 (chiều ngược của gộp, gọi trong `dongBoViecTvvLuot`): em sắp có việc "Kết quả Final" mà đang có việc Báo PH · Chuyển lớp còn mở → nhập nguồn Final
+ * BAOPH-0 ↔ LPB-0 (chiều ngược của gộp, gọi trong `dongBoViecTvvLuot`): em sắp có việc "Kết quả Final" mà đang có việc Trao đổi với PH · Chuyển lớp còn mở → nhập nguồn Final
  * vào việc đó (một dòng hai nguồn, hạn muộn hơn) thay vì sinh việc thứ hai. Trả id việc đã nhập, không có → null. Một câu đọc + một câu ghi.
  */
 export function gopFinalVaoChuyenLop(phoiHopId: number, studentId: number, nhanFinal: string, han: string): number | null {
@@ -248,8 +248,8 @@ export function phuTrachChinh(ids: readonly number[]): Map<number, { id: number;
 
 /**
  * LPB-2b (mockup v28 L1a): khối "Sau khi lưu · việc tự giao" ở panel Chuyển lớp — AI nhận ba việc nếu lưu lệnh này (cùng luật với lúc sinh việc, không câu mới theo em):
- * Bàn giao → GVCN lớp nguồn (không GVCN → Head) · Báo PH → TVV của em còn vai ở chi nhánh em, không thì Head · Nhận thông tin → người nhận của lớp đích (`boChonNhanTin`).
- * Hạn Báo PH / Nhận thông tin: Chủ nhật từ hôm nay (`hanChuNhat`); hạn Bàn giao do web tính bằng `hanBanGiaoLenh` (đã có `tuanFinal`, `boiCanh` trong cùng GET).
+ * Bàn giao → GVCN lớp nguồn (không GVCN → Head) · Trao đổi với PH → TVV của em còn vai ở chi nhánh em, không thì Head · Nhận thông tin → người nhận của lớp đích (`boChonNhanTin`).
+ * Hạn Trao đổi với PH / Nhận thông tin: Chủ nhật từ hôm nay (`hanChuNhat`); hạn Bàn giao do web tính bằng `hanBanGiaoLenh` (đã có `tuanFinal`, `boiCanh` trong cùng GET).
  */
 export function seGiaoChuyenLop(sid: number, lopNguonId: number, lopDich: { id: number; branch_id: number | null }): { banGiao: string | null; baoPh: { ten: string | null; laHead: boolean }; nhanTin: string | null; han: string } {
   const s = db().prepare(`SELECT s.consultant_user_id AS tvv, c.branch_id AS cn FROM students s JOIN classes c ON c.id = ?2 WHERE s.id = ?1`).get(sid, lopNguonId) as { tvv: number | null; cn: number | null } | undefined;

@@ -2,7 +2,7 @@
  * HAN-BAO-PH (chủ SP 03/11, 17.1–17.3) — CHỈ THÊM: `viec_bao_ph.han_chon` + `sos_coordination_actions.han_chon` (NULL = hạn mặc định) · bảng
  * `viec_han_lan` (mỗi lần đổi hạn một dòng: hạn hiệu lực cũ → mới) · X04 `viec_bao_ph_lan.khoa` + chỉ mục duy nhất (gửi lại cùng khoá không ghi đôi).
  * Dữ liệu cũ giữ nguyên (dùng mặc định); chạy lặp không làm gì; khớp `schema.sql`. Gọi ĐẦU migrate (myWork đọc các cột này) và
- * lại SAU `migratePrSvYtTvv` (DB cũ chưa có bảng Báo PH: bảng tạo ở đó, cột thêm ở lần gọi sau).
+ * lại SAU `migratePrSvYtTvv` (DB cũ chưa có bảng Trao đổi với PH: bảng tạo ở đó, cột thêm ở lần gọi sau).
  */
 const COT: [string, string, string][] = [['viec_bao_ph', 'han_chon', 'TEXT'], ['sos_coordination_actions', 'han_chon', 'TEXT'], ['viec_bao_ph_lan', 'khoa', 'TEXT']];
 
@@ -23,5 +23,5 @@ export function themCotPrHanBaoPh(conn: any, applied: string[]) {
     conn.exec('CREATE UNIQUE INDEX IF NOT EXISTS uq_viec_bao_ph_lan_khoa ON viec_bao_ph_lan(khoa)');
   }
   if (!coBang) da.push('bảng viec_han_lan');
-  if (da.length) applied.push(`HAN-BAO-PH: thêm ${da.join(', ')} (sửa hạn Báo PH / Meeting CX, chống ghi đôi kết quả). Dữ liệu cũ giữ nguyên.`);
+  if (da.length) applied.push(`HAN-BAO-PH: thêm ${da.join(', ')} (sửa hạn Trao đổi với PH / Meeting CX, chống ghi đôi kết quả). Dữ liệu cũ giữ nguyên.`);
 }

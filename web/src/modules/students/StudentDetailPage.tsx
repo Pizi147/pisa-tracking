@@ -242,7 +242,7 @@ export default function StudentDetailPage() {
   const emHs = emCuaHoSo(data);
   const dsViec: Viec[] = data.dauHoSo?.viec?.cuaBan ?? [];
   /**
-   * Bấm một việc ở "Việc cần làm" (③ R3.2, [XM-3]): CÙNG panel việc của Công việc, nổi phải, tại hồ sơ (không nhảy tab). Việc không có panel (Báo PH → tab
+   * Bấm một việc ở "Việc cần làm" (③ R3.2, [XM-3]): CÙNG panel việc của Công việc, nổi phải, tại hồ sơ (không nhảy tab). Việc không có panel (Trao đổi với PH → tab
    * Phối hợp, Bàn giao → trang lớp) mở như cũ.
    */
   const lamViec = (x: Viec, ds: Viec[] = dsViec) => {

@@ -1,7 +1,7 @@
 /**
  * Hướng dẫn CX — HD-V2 (c), HD-V3-C (13/11, đối chiếu `docs/superpowers/specs/2026-11-13-huong-dan-v3/doi-chieu-tvv-cx.md`). Như TVV nhưng theo chi nhánh của
  * CX (bỏ trống = toàn hệ thống): Tổng quan V5 (5 ô + Theo chi nhánh), Học viên & Lớp, Kết quả thi thật ở Hồ sơ HV. N52 (chủ SP 18/11): xem mọi thứ như QL (Test,
- * Công việc, phần GV); sửa phía TVV (Bước tiếp, lộ trình, môn, Báo PH…) + Ý thức + lớp / chuyển lớp; không học thuật (điểm, Case / PA). N58 + N63 (21/11): CX có việc riêng — Kết quả meeting
+ * Công việc, phần GV); sửa phía TVV (Bước tiếp, lộ trình, môn, Trao đổi với PH…) + Ý thức + lớp / chuyển lớp; không học thuật (điểm, Case / PA). N58 + N63 (21/11): CX có việc riêng — Kết quả meeting
  * và việc được giao; Cuối khoá: chỉ xem.
  * Việc, màn, luật dùng lại của `tvv.ts` (`lam` là MỘT nguồn — xem `ql.ts`).
  */
@@ -37,7 +37,7 @@ const VIEC_CX: ViecHd[] = [
     id: 'meeting', ten: 'Theo dõi meeting CX/GĐCN', nhom: 'hv',
     loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › Ý thức & Phối hợp' },
     buoc: ['GVCN bấm <b>Xác nhận meeting</b> (MT3 SOS 3: có cả phụ huynh) thì BPXL xếp lịch họp, bạn ghi kết quả meeting, TVV của HV báo PH; hạn theo Hạn mặc định.',
-      'Xem tiến độ: hồ sơ HV › tab <b>Ý thức & Phối hợp</b> › <b>Phối hợp SOS</b>; cột báo PH ghi “Chờ TVV” hoặc kết quả.', 'Kết quả meeting là việc của bạn: <b>Công việc › Báo PH</b>, ghi kết quả rồi <b>Hoàn thành</b> (chi nhánh chưa có CX: Head).'],
+      'Xem tiến độ: hồ sơ HV › tab <b>Ý thức & Phối hợp</b> › <b>Phối hợp SOS</b>; cột báo PH ghi “Chờ TVV” hoặc kết quả.', 'Kết quả meeting là việc của bạn: <b>Công việc › Trao đổi với PH</b>, ghi kết quả rồi <b>Hoàn thành</b> (chi nhánh chưa có CX: Head).'],
     tuKhac: ['sos 3', 'ý thức', 'gđcn', 'họp', 'report 4', 'meeting'],
   },
   {
@@ -74,7 +74,7 @@ const HD_CX_DAY: HuongDan = {
   tinhHuong: TINH_HUONG_CX,
   vaiKhac: [
     ...VAI_KHAC_TVV,
-    { ten: 'Báo PH vi phạm, chốt ngày thi', cua: 'việc của TVV', tuKhac: ['phụ huynh', 'gọi', 'ngày thi', 'parent', 'exam date'] },
+    { ten: 'Trao đổi với PH về vi phạm, chốt ngày thi', cua: 'việc của TVV', tuKhac: ['phụ huynh', 'gọi', 'ngày thi', 'parent', 'exam date'] },
     { ten: 'Xuất báo cáo PH, đổi lộ trình đang học', cua: 'việc của TVV', tuKhac: ['báo cáo phụ huynh', 'lộ trình', 'môn học', 'route'] },
     { ten: 'Chọn bước tiếp sau thi', cua: 'việc của Head, TVV', tuKhac: ['bước tiếp', 'lộ trình mới', 'next step'] },
   ],
@@ -114,7 +114,7 @@ const HD_CX_DAY: HuongDan = {
       id: 'cong-viec', ten: 'Công việc', duong: [CV],
       dangO: { cau: 'Mọi việc trong phạm vi của bạn — xem, sửa khi cần; Kết quả meeting và việc được giao là của bạn.', truoc: { chu: 'Tổng quan', duong: '/' } },
       muc: [{ id: 'cx-cv', ten: 'Xem, sửa việc', buoc: ['Mặc định <b>Của tôi</b> khi bạn có việc riêng (Kết quả meeting, việc được giao), không có thì <b>Tất cả</b>; <b>Của GV</b> chỉ việc GV giữ; một GV: <b>Lọc thêm</b>.',
-        'Bấm dòng mở việc ngay tại trang; lưu là xong — lịch sử ghi tên bạn, việc vẫn của người giữ.', '<b>Kết quả meeting</b> (nhóm Báo PH) và việc được giao ở <b>Bảng giao việc</b> là việc bạn làm; việc bạn giao người khác theo dõi ở Bảng giao việc.'] }],
+        'Bấm dòng mở việc ngay tại trang; lưu là xong — lịch sử ghi tên bạn, việc vẫn của người giữ.', '<b>Kết quả meeting</b> (nhóm Trao đổi với PH) và việc được giao ở <b>Bảng giao việc</b> là việc bạn làm; việc bạn giao người khác theo dõi ở Bảng giao việc.'] }],
     },
     { id: 'yeu-cau', ten: 'Yêu cầu của tôi', duong: [`${CV}/yeu-cau`], dangO: { cau: 'Đề nghị bạn đã gửi và kết quả.', truoc: { chu: 'Công việc', duong: CV } },
       muc: [{ id: 'cx-yc', ten: 'Xem yêu cầu đã gửi', buoc: ['Mỗi dòng một đề nghị: trạng thái <b>Chờ</b> · <b>Đã duyệt</b> · <b>Từ chối</b>; bấm dòng xem chi tiết.'] }] },

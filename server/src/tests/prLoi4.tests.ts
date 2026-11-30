@@ -1,7 +1,7 @@
 /**
- * PHÉP KIỂM LOI-4 (chủ SP 28/11 — trả lời 7 [Hỏi] của đợt rà lỗi tuyến công việc, `plan.md` mục 4): GĐCN theo dõi Báo PH như Head · Head từ chối đề xuất → việc về
+ * PHÉP KIỂM LOI-4 (chủ SP 28/11 — trả lời 7 [Hỏi] của đợt rà lỗi tuyến công việc, `plan.md` mục 4): GĐCN theo dõi Trao đổi với PH như Head · Head từ chối đề xuất → việc về
  * người gửi · Bảo lưu / Dừng học không "Báo lại · Huỷ chuyển lớp" · GVCN lớp nguồn khác chi nhánh theo dõi việc BPXL · ghi chú GVCN gửi Meeting theo xem Ý thức em ·
- * Trao đổi gia đình thêm sau Meeting → MỘT Báo PH (C8) · cờ "+ Việc con" theo đúng quyền máy chủ. Mỗi ca cuộn lại; qua đường nghiệp vụ thật.
+ * Trao đổi gia đình thêm sau Meeting → MỘT Trao đổi với PH (C8) · cờ "+ Việc con" theo đúng quyền máy chủ. Mỗi ca cuộn lại; qua đường nghiệp vụ thật.
  */
 export async function runPrLoi4Tests(t: any) {
   const { check, assert, conn, TODAY, P, addDays } = t;
@@ -71,8 +71,8 @@ export async function runPrLoi4Tests(t: any) {
       WHERE e.student_id = ?1 AND e.status = 'active' ORDER BY e.id DESC LIMIT 1), (SELECT branch_id FROM students WHERE id = ?1))`, sid).code as string;
   const theoDoi = (loai: string, id: number, u: number) => !!get(`SELECT 1 AS c FROM viec_theo_doi WHERE loai = ? AND ref_id = ? AND user_id = ?`, loai, id, u);
 
-  // ------------------------------------------------------------------ (1) GĐCN theo dõi mặc định Báo PH như Head
-  check('LOI4-1 · GĐCN chi nhánh HV tự vào người theo dõi mặc định của việc Báo PH (như Head) — cả khi Head giữ việc; GĐCN chi nhánh khác không; thôi vai → bỏ', () => thu(() => {
+  // ------------------------------------------------------------------ (1) GĐCN theo dõi mặc định Trao đổi với PH như Head
+  check('LOI4-1 · GĐCN chi nhánh HV tự vào người theo dõi mặc định của việc Trao đổi với PH (như Head) — cả khi Head giữ việc; GĐCN chi nhánh khác không; thôi vai → bỏ', () => thu(() => {
     const gd = tao([{ role: 'branch_director', branches: ['MB'] }]);
     const gdCp = tao([{ role: 'branch_director', branches: ['CP'] }]);
     const nguon = lop(MB, 'FOU', 8), dich = lop(MB, 'BE', 1);
@@ -80,7 +80,7 @@ export async function runPrLoi4Tests(t: any) {
     const [a, b] = [em(nguon, MB), em(nguon, MB, null)];
     const [la, lb] = ra(nguon, dich, [a, b]);
     const va = tvvCua(la)[0], vb = tvvCua(lb)[0];
-    assert(va && vb, 'có việc Báo PH');
+    assert(va && vb, 'có việc Trao đổi với PH');
     assert(theoDoi('bao_ph', va.id, gd), 'GĐCN MB không theo dõi việc TVV giữ');
     assert(theoDoi('bao_ph', vb.id, gd), 'GĐCN MB không theo dõi việc Head giữ (HV chưa TVV)');
     assert(!theoDoi('bao_ph', va.id, gdCp), 'GĐCN CP theo dõi việc HV MB');
@@ -216,7 +216,7 @@ export async function runPrLoi4Tests(t: any) {
     const r = get('SELECT trang_thai, phu_trach_id, han_chon FROM viec_xu_ly WHERE id = ?', xl.sid);
     assert(r.trang_thai === 'mo' && r.phu_trach_id === gvbm && r.han_chon === null, `dòng sau từ chối: ${JSON.stringify(r)}`);
   }));
-  check('LOI4-1b · (PTA rà #2300 P2-1) Head duyệt đề xuất → Báo PH vi phạm sinh: GĐCN chi nhánh HV theo dõi nguồn "head" ngay lúc sinh', () => thu(() => {
+  check('LOI4-1b · (PTA rà #2300 P2-1) Head duyệt đề xuất → Trao đổi với PH về vi phạm sinh: GĐCN chi nhánh HV theo dõi nguồn "head" ngay lúc sinh', () => thu(() => {
     assert(xl, 'seed');
     const gd = tao([{ role: 'branch_director', branches: [cnCode(xl.sid)] }]);
     const pG = loadPrincipal(xl.gvcn);
@@ -226,7 +226,7 @@ export async function runPrLoi4Tests(t: any) {
     xu.guiDeXuat(pG, nhap.id);
     yc.duyetYeuCau(P.admin, get(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho'`, nhap.id).id);
     const v = get('SELECT id FROM viec_bao_ph WHERE measure_id = ?', nhap.id);
-    assert(v, 'duyệt sinh Báo PH');
+    assert(v, 'duyệt sinh Trao đổi với PH');
     assert(get(`SELECT nguon FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`, v.id, gd)?.nguon === 'head', 'GĐCN không theo dõi nguồn head lúc sinh');
   }));
 
@@ -333,8 +333,8 @@ export async function runPrLoi4Tests(t: any) {
     assert(!bB || bB.khongQuyen, `Tuyến BPXL: bước Meeting không báo "không quyền": ${JSON.stringify(bB)}`);
   }));
 
-  // ------------------------------------------------------------------ (6) C8: Trao đổi gia đình thêm sau Meeting → một Báo PH
-  check('LOI4-6 · C8: Meeting đã có Báo PH (TVV đã ghi "chưa liên hệ được") rồi GVCN thêm Trao đổi gia đình → TVV có MỘT việc Báo PH mở của lượt', () => thu(() => {
+  // ------------------------------------------------------------------ (6) C8: Trao đổi gia đình thêm sau Meeting → một Trao đổi với PH
+  check('LOI4-6 · C8: Meeting đã có Trao đổi với PH (TVV đã ghi "chưa liên hệ được") rồi GVCN thêm Trao đổi gia đình → TVV có MỘT việc Trao đổi với PH mở của lượt', () => thu(() => {
     assert(tf?.gvcn, 'seed');
     /* Lượt chưa có Trao đổi gia đình. */
     conn.prepare('DELETE FROM viec_bao_ph WHERE phoi_hop_id = ?').run(tf.id);
@@ -344,13 +344,13 @@ export async function runPrLoi4Tests(t: any) {
     const m = ph.addCoordination(pG, tf.attempt_id, { kind: 'cx_meeting_family' });
     ph.confirmCoordination(pG, m.id, { performedOn: TODAY, note: GHI });
     const bm = get('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ? AND trang_thai = ?', m.id, 'mo');
-    assert(bm, 'Meeting không sinh Báo PH');
+    assert(bm, 'Meeting không sinh Trao đổi với PH');
     bp.ghiKetQuaBaoPh(pT, { viecIds: [bm.id], ketQua: 'chua_lien_he', ngay: TODAY, ghiChu: 'Gọi chưa được, sẽ gọi lại.' });
     ph.addCoordination(pG, tf.attempt_id, { kind: 'talk_family' });
     xoaNho();
     const mo = all(`SELECT v.id, v.nhan FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = ? AND v.trang_thai = 'mo'`, tf.attempt_id);
-    assert(mo.length === 1, `việc Báo PH mở của lượt: ${JSON.stringify(mo)}`);
-    /* PTA rà #2300 P2-3: Báo PH Meeting đã gộp nhưng có lần ghi → Tuyến giữ bước, nhãn "Gộp vào Trao đổi gia đình". */
+    assert(mo.length === 1, `việc Trao đổi với PH mở của lượt: ${JSON.stringify(mo)}`);
+    /* PTA rà #2300 P2-3: Trao đổi với PH sau Meeting đã gộp nhưng có lần ghi → Tuyến giữ bước, nhãn "Gộp vào Trao đổi gia đình". */
     xoaNho();
     const bs = tuyen.dungTuyen(pG, tuyen.khoaCuaViec('phoi_hop', m.id)).buoc as any[];
     assert(bs.some((b) => b.viec?.loai === 'bao_ph' && b.viec.id === bm.id && b.chiTiet === 'Gộp vào Trao đổi gia đình')
@@ -364,7 +364,7 @@ export async function runPrLoi4Tests(t: any) {
     migratePrLoi4(conn, lan2);
     assert(!lan2.length, `chạy lại còn đổi: ${lan2}`);
   }));
-  check('LOI4-5b · (PTA rà #2300 P2-2) panel Báo PH Meeting: ghi chú GVCN chỉ người xem được Ý thức HV — BPXL theo dõi tay không thấy; TVV / GVCN thấy', () => thu(() => {
+  check('LOI4-5b · (PTA rà #2300 P2-2) panel Trao đổi với PH sau Meeting: ghi chú GVCN chỉ người xem được Ý thức HV — BPXL theo dõi tay không thấy; TVV / GVCN thấy', () => thu(() => {
     assert(tf?.gvcn, 'seed');
     conn.prepare('DELETE FROM viec_bao_ph WHERE phoi_hop_id = ?').run(tf.id);
     conn.prepare('DELETE FROM sos_coordination_actions WHERE id = ?').run(tf.id);
@@ -373,7 +373,7 @@ export async function runPrLoi4Tests(t: any) {
     const m = ph.addCoordination(pG, tf.attempt_id, { kind: 'cx_meeting_family' });
     ph.confirmCoordination(pG, m.id, { performedOn: TODAY, note: GHI });
     const bm = get('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', m.id);
-    assert(bm, 'Meeting không sinh Báo PH');
+    assert(bm, 'Meeting không sinh Trao đổi với PH');
     const bpxl = tao([{ role: 'scheduler', branches: [cnCode(tf.student_id)] }]);
     gv.themTheoDoi(P.admin, 'bao_ph', bm.id, { userIds: [bpxl] });
     xoaNho();
@@ -384,7 +384,7 @@ export async function runPrLoi4Tests(t: any) {
     xoaNho();
     assert(bp.xemViecBaoPh(pG, bm.id).boiCanh.ghiChu === GHI, 'GVCN không thấy ghi chú');
   }));
-  check('LOI4-6b · C8: Meeting Báo PH chưa ai ghi → thêm Trao đổi gia đình gộp (một việc mở); Trao đổi gia đình xong trước Meeting → Meeting không sinh Báo PH (giữ)', () => thu(() => {
+  check('LOI4-6b · C8: Meeting Trao đổi với PH chưa ai ghi → thêm Trao đổi gia đình gộp (một việc mở); Trao đổi gia đình xong trước Meeting → Meeting không sinh Trao đổi với PH (giữ)', () => thu(() => {
     assert(tf?.gvcn, 'seed');
     conn.prepare('DELETE FROM viec_bao_ph WHERE phoi_hop_id = ?').run(tf.id);
     conn.prepare('DELETE FROM sos_coordination_actions WHERE id = ?').run(tf.id);
@@ -394,13 +394,13 @@ export async function runPrLoi4Tests(t: any) {
     ph.confirmCoordination(pG, m.id, { performedOn: TODAY, note: GHI });
     const t2 = ph.addCoordination(pG, tf.attempt_id, { kind: 'talk_family' });
     const mo = all(`SELECT v.id FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = ? AND v.trang_thai = 'mo'`, tf.attempt_id);
-    assert(mo.length === 1, `việc Báo PH mở: ${JSON.stringify(mo)}`);
-    /* Trao đổi gia đình xong → Meeting thứ hai không sinh Báo PH. */
+    assert(mo.length === 1, `việc Trao đổi với PH mở: ${JSON.stringify(mo)}`);
+    /* Trao đổi gia đình xong → Meeting thứ hai không sinh Trao đổi với PH. */
     const v = get('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', t2.id);
     bp.ghiKetQuaBaoPh(pT, { viecIds: [v.id], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo gia đình kết quả và lịch họp.' });
     const m2 = ph.addCoordination(pG, tf.attempt_id, { kind: 'cx_meeting_student' });
     ph.confirmCoordination(pG, m2.id, { performedOn: TODAY, note: GHI });
-    assert(!get('SELECT 1 AS c FROM viec_bao_ph WHERE phoi_hop_id = ?', m2.id), 'Meeting sau Trao đổi gia đình xong vẫn sinh Báo PH');
+    assert(!get('SELECT 1 AS c FROM viec_bao_ph WHERE phoi_hop_id = ?', m2.id), 'Meeting sau Trao đổi gia đình xong vẫn sinh Trao đổi với PH');
   }));
 
   // ------------------------------------------------------------------ (7) cờ "+ Việc con" theo quyền máy chủ
@@ -408,7 +408,7 @@ export async function runPrLoi4Tests(t: any) {
     const v = get(`SELECT v.id, v.student_id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND s.archived_at IS NULL
         AND (SELECT COALESCE((SELECT c.branch_id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1), s.branch_id)) = ?
       ORDER BY v.id LIMIT 1`, MB);
-    assert(v, 'seed: cần việc Báo PH mở của HV MB');
+    assert(v, 'seed: cần việc Trao đổi với PH mở của HV MB');
     const u = tao([{ role: 'manager', branches: ['CP'] }, { role: 'teacher', branches: ['MB'] }]);
     gv.themTheoDoi(P.admin, 'bao_ph', v.id, { userIds: [u] });
     xoaNho();

@@ -41,7 +41,7 @@ export type DongEm = {
    * UI-Y-THUC-LOP (mockup V5 `lop-y-thuc-*`, brief 22/10 mục 10) — bốn khối nghĩa của một hàng em:
    *  · `viPhamCho`: vi phạm còn chờ (Mới · Cần xử lý · Quá hạn), cũ nhất trước. Chỉ `bangYThucLop` điền (một câu cho cả lớp).
    *  · `thuHoi`: lần xử lý đang xin thu hồi (`cho`, chờ QL) hoặc lần đã thu hồi mới hơn lần xử lý gần nhất (luật 5 — giữ dòng, lịch sử).
-   *  · `baoPh`: việc Báo PH mới nhất của em (TVV) — trạng thái đọc cùng tên với panel (`nhanTrangThaiBaoPh`).
+   *  · `baoPh`: việc Trao đổi với PH mới nhất của em (TVV) — trạng thái đọc cùng tên với panel (`nhanTrangThaiBaoPh`).
    */
   viPhamCho: { id: number; ngay: string; ten: string; trangThai: TrangThaiVp; /** GD-19: được yêu cầu xử lý (chưa "Không xử lý") — người ghi. */ yeuCau?: string | null }[];
   thuHoi: { id: number; nhan: string; cho: boolean } | null;
@@ -49,7 +49,7 @@ export type DongEm = {
   baoPh: { id: number; nhan: string; han: string; trangThai: 'mo' | 'xong' | 'bo'; nhanTrangThai: string; quaHan: boolean; ngayXong: string | null; coTheGhi: boolean; daChinh: boolean } | null;
   /** UI-2 (mockup K1): TVV của em dưới tên — chỉ `bangYThucLop` điền (cùng câu đọc tên em). */
   tvv: string | null;
-  /** G3-14: người xem GIỮ việc Báo PH của em (TVV của em; em chưa có TVV → QL) — chỉ bảng lớp. */
+  /** G3-14: người xem GIỮ việc Trao đổi với PH của em (TVV của em; em chưa có TVV → QL) — chỉ bảng lớp. */
   giuBaoPh?: boolean;
 };
 
@@ -76,7 +76,7 @@ export type DongThoiGianYt =
       trongChuoi?: boolean };
 
 /**
- * Y-THUC-V2 (chủ SP 11/11 — GV đọc được kết quả Báo PH): việc Báo PH CỦA ĐÚNG LẦN xử lý (`measure_id`), đọc trong câu phụ sẵn có của dòng thời gian.
+ * Y-THUC-V2 (chủ SP 11/11 — GV đọc được kết quả Trao đổi với PH): việc Trao đổi với PH CỦA ĐÚNG LẦN xử lý (`measure_id`), đọc trong câu phụ sẵn có của dòng thời gian.
  * `lan` = lần ghi mới nhất của TVV (kết quả · ngày · nội dung); `ngay` = ngày "Đã báo PH" mới nhất. Mọi lần ghi: `GET /y-thuc/bao-ph/:id` khi người dùng mở.
  */
 export type BaoPhLan = {
@@ -254,13 +254,13 @@ export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()
     }
   }
   const nhom = Object.fromEntries(NHOM_EM.map((k) => [k, [] as DongEm[]])) as Record<NhomEm, DongEm[]>;
-  const giaoCho = new Map<number, number>();   // em → người được giao việc Báo PH đang mở (N58)
+  const giaoCho = new Map<number, number>();   // em → người được giao việc Trao đổi với PH đang mở (N58)
   const baoPh = baoPhMoiNhat(p, ids, homNay, giaoCho);
   const choBaoPh: DongEm[] = [];
   const choThuHoi: DongEm[] = [];
   const dongCuaEm = new Map<number, DongEm>();
   /* Hàng dựng trong bộ nhớ cho mọi em; "đang xin thu hồi" đọc MỘT câu cho cả lớp (UI-2: em chỉ còn việc thu hồi chờ QL vẫn có hàng — K4). */
-  /* G3-14: người GIỮ việc Báo PH của em (như Công việc): TVV của em; em chưa có TVV → QL trong phạm vi. */
+  /* G3-14: người GIỮ việc Trao đổi với PH của em (như Công việc): TVV của em; em chưa có TVV → QL trong phạm vi. */
   const coTheDuyet = duyetYThuc(p, { classId });   // N52: CX duyệt Ý thức như Head
   const tatCa = ids.map((id) => ({ ...dongEm(trang.get(id)!, info.get(id)?.ten ?? '', info.get(id)?.ma ?? '', homNay), baoPh: baoPh.get(id) ?? null, tvv: info.get(id)?.tvv ?? null,
     /* Rà 25/11 PR 2 (N58): việc đã giao → người được giao giữ (TVV đã giao đi không còn "của tôi"), như Công việc. */
@@ -330,14 +330,14 @@ function danhDauDangXinThuHoi(dong: DongEm[]) {
   }
 }
 
-/** UI-Y-THUC-HV: hàng của MỘT em (Duyệt · thu hồi, Báo PH) cho tab Ý thức hồ sơ HV — cùng hàm, cùng câu với bảng lớp. */
+/** UI-Y-THUC-HV: hàng của MỘT em (Duyệt · thu hồi, Trao đổi với PH) cho tab Ý thức hồ sơ HV — cùng hàm, cùng câu với bảng lớp. */
 export function hangCuaEm(p: Principal, em: EmYThuc, ten: string, maHv: string, homNay: string): DongEm {
   const hang = { ...dongEm(em, ten, maHv, homNay), baoPh: baoPhMoiNhat(p, [em.studentId], homNay).get(em.studentId) ?? null };
   danhDauDangXinThuHoi([hang]);
   return hang;
 }
 
-/** Việc Báo PH của mỗi em (một câu cho cả lớp): việc còn MỞ cũ nhất (gấp nhất), không còn việc mở thì việc mới nhất — rà 25/11 PR 2: trước lấy MAX(id), việc cũ còn mở bị giấu.
+/** Việc Trao đổi với PH của mỗi em (một câu cho cả lớp): việc còn MỞ cũ nhất (gấp nhất), không còn việc mở thì việc mới nhất — rà 25/11 PR 2: trước lấy MAX(id), việc cũ còn mở bị giấu.
  *  Hạn hiệu lực trừ ngày tạm dừng như panel TVV. */
 function baoPhMoiNhat(p: Principal, ids: readonly number[], homNay: string, giaoCho?: Map<number, number>): Map<number, NonNullable<DongEm['baoPh']>> {
   const out = new Map<number, NonNullable<DongEm['baoPh']>>();
@@ -348,7 +348,7 @@ function baoPhMoiNhat(p: Principal, ids: readonly number[], homNay: string, giao
               (SELECT COUNT(*) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id) AS so_lan,
               (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao') AS ngay_xong   -- rà 25/11 PR 2: lần "đã báo" ĐẦU như sổ đúng hạn
          FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN discipline_measures m ON m.id = v.measure_id
-        WHERE v.id IN (SELECT COALESCE(MIN(CASE WHEN trang_thai = 'mo' THEN id END), MAX(id)) FROM viec_bao_ph WHERE student_id IN (${ph}) AND phoi_hop_id IS NULL AND tinh_hinh_id IS NULL AND lenh_chuyen_id IS NULL GROUP BY student_id)`   /* PHOI-HOP-V2: việc TVV sau Meeting CX không phải Báo PH ý thức */,
+        WHERE v.id IN (SELECT COALESCE(MIN(CASE WHEN trang_thai = 'mo' THEN id END), MAX(id)) FROM viec_bao_ph WHERE student_id IN (${ph}) AND phoi_hop_id IS NULL AND tinh_hinh_id IS NULL AND lenh_chuyen_id IS NULL GROUP BY student_id)`   /* PHOI-HOP-V2: việc TVV sau Meeting CX không phải Trao đổi với PH về ý thức */,
     ).all(...lo) as any[]) {
       const han = hanBaoPhHieuLuc(r.han, khoang[r.student_id], r.han_chon);
       if (r.trang_thai === 'mo' && r.phu_trach_id != null) giaoCho?.set(r.student_id, r.phu_trach_id);

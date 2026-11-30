@@ -65,7 +65,7 @@ export type HangHv = {
   ke: { luot: string; kyVong: number | null } | null;
   hoTro: { sos: number | null; kyNang: string[]; soCase: number; soPa: number; quaHan: boolean };
   yThuc: string | null;
-  /** K7 (U10): hộp nhỏ của chip bậc — việc cần làm (quá hạn / bắt buộc + hạn), số vi phạm chờ, bậc lần này, Báo PH của lần gần nhất. */
+  /** K7 (U10): hộp nhỏ của chip bậc — việc cần làm (quá hạn / bắt buộc + hạn), số vi phạm chờ, bậc lần này, Trao đổi với PH của lần gần nhất. */
   yThucHop?: { canLam: NhanYThucEm | null; viPhamCho: number; lanNay: string; baoPh: { lan: string; xong: boolean; ngay: string | null } | null };
 };
 
@@ -524,7 +524,7 @@ export function viecTiepCuaEm(i: {
   yThuc: NhanYThucEm | null;
   homNay: string;
   chuongTrinh?: string | null;
-  /** PR-LT2a (#133): người xem là GVCN của em và còn việc Báo PH kết quả Test chưa làm — xếp SAU các việc có hạn. */
+  /** PR-LT2a (#133): người xem là GVCN của em và còn việc Trao đổi với PH về kết quả Test chưa làm — xếp SAU các việc có hạn. */
   baoPh?: boolean;
   /** PR-LT2b (M-05): em còn Mini Test chưa ghi và người xem là người làm — hạn = ngày buổi cuối + 2. */
   miniTest?: { han: string; caseId: number | null; paId: number | null } | null;
@@ -592,8 +592,8 @@ export function viecTiepCuaEm(i: {
     }
   }
   const xep = out.map((v, idx) => ({ v, idx })).sort((a, b) => HANG_TONE[a.v.tone] - HANG_TONE[b.v.tone] || a.idx - b.idx).map((x) => x.v);
-  /* Báo PH kết quả Test: không hạn → luôn SAU việc có hạn (mở tab Ý thức & Phối hợp). */
-  if (i.baoPh) xep.push({ viec: t('Báo PH kết quả Test'), han: null, quaHanNgay: null, tone: 'info', dich: { loai: 'y-thuc' }, title: t('Báo PH kết quả Test · Progress Test') });
+  /* Trao đổi với PH về kết quả Test: không hạn → luôn SAU việc có hạn (mở tab Ý thức & Phối hợp). */
+  if (i.baoPh) xep.push({ viec: t('Trao đổi với PH về kết quả Test'), han: null, quaHanNgay: null, tone: 'info', dich: { loai: 'y-thuc' }, title: t('Trao đổi với PH về kết quả Test · Progress Test') });
   return xep;
 }
 

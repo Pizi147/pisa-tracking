@@ -535,7 +535,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
    * lâu nhất trước → nhóm đầu là nhóm có bài quá hạn lâu nhất; trong nhóm giữ thứ tự đó. Dòng nhóm là dòng giả của `Bang` (`hang-nhom-lop`, không bấm).
    */
   type DongVc = HVc | NhomLop;
-  /* Chủ SP 29/11: việc (không phải bài chấm) nhóm theo LOẠI VIỆC (thứ tự Case · Bàn giao · Ý thức · Báo PH · Khác) — loại việc nay ở dòng nhóm, không lặp ở dòng phụ. */
+  /* Chủ SP 29/11: việc (không phải bài chấm) nhóm theo LOẠI VIỆC (thứ tự Case · Bàn giao · Ý thức · Trao đổi với PH · Khác) — loại việc nay ở dòng nhóm, không lặp ở dòng phụ. */
   const loaiVc = (g: boolean | null) => nhomHoa(tatVc.filter((h) => g === null || !!h.sChung === g), (h) => h.tab, (k) => dich(TAB_VIEC_HAN_LABEL[k as TabViecHan]), (n) => t('{n} việc', { n }),
     (a, b) => TAB_VIEC_HAN.indexOf(a as TabViecHan) - TAB_VIEC_HAN.indexOf(b as TabViecHan));
   const vcXep = laBai ? tatVc : loaiVc(null).xep;   // sắp theo nhóm trước khi cắt "Xem thêm"

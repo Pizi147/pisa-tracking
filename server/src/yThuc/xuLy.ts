@@ -9,7 +9,7 @@
  * Bậc kế cần QL (WL 3) hoặc hết thang → phải đi đường Đề xuất (thẻ `y_thuc`, `deXuat*` ở cuối file). Bậc không lùi (V4-12): bậc đọc từ
  * `kind` của lần xử lý, xoá vi phạm không xoá lần xử lý. Trạng thái mọi vi phạm đọc qua `trangThaiYThuc()` (một cửa).
  * TINH-HINH (chủ SP 12/11): GVCN chọn tại chỗ Nâng 1 bậc (mặc định, `luuXuLy`) · Không nâng · Vượt bậc · Ngoài thang (ba cách sau = Đề xuất, QL có
- * 5 ngày — hết hạn TỰ CHỐT theo GVCN, `quetYThucHetHan`). N1 sửa 12/11: lần chờ QL KHÔNG sinh việc TVV — việc Báo PH sinh lúc chốt (`chotDeXuatYThuc`).
+ * 5 ngày — hết hạn TỰ CHỐT theo GVCN, `quetYThucHetHan`). N1 sửa 12/11: lần chờ QL KHÔNG sinh việc TVV — việc Trao đổi với PH sinh lúc chốt (`chotDeXuatYThuc`).
  * LUAT-5 (luật 5, 21/10): lần xử lý đã lưu KHÔNG xoá — "Thu hồi…" kèm lý do (GVCN gửi QL duyệt, QL làm thẳng) → `thu_hoi` giữ dòng; xử lý không
  * tăng bậc = Đề xuất với bậc ≤ bậc hiện tại. [XM 5] (PTA 11/11, thay B15): Hoàn tác 10 s ở toast (`hoanTacXuLy`); quá hạn thì Thu hồi.
  */
@@ -426,7 +426,7 @@ function hoiNgayTruocDuyet(m: { quyet_luc?: string | null }, performedOn: string
   if (duyet && performedOn < duyet) canXacNhan('Ngày thực hiện trước ngày Head duyệt ({x}) — vẫn lưu?', { x: duyet.split('-').reverse().join('/') }, 'Vẫn lưu');
 }
 
-/** YT-BAO-PH ([XM 1]): Meeting CX/GĐCN có PH dự (`phDu`, mặc định có) → việc Báo PH của TVV tự xong. */
+/** YT-BAO-PH ([XM 1]): Meeting CX/GĐCN có PH dự (`phDu`, mặc định có) → việc Trao đổi với PH của TVV tự xong. */
 export function daThucHien(p: Principal, measureId: number, v: { performedOn?: unknown; performerUserId?: unknown; performerName?: unknown; note?: unknown; phDu?: unknown }) {
   const m = db().prepare('SELECT * FROM discipline_measures WHERE id = ?').get(measureId) as any;
   if (!m) throw notFound('Không tìm thấy lần xử lý');
@@ -474,7 +474,7 @@ export function chuaThucHien(p: Principal, measureId: number): XuLyView {
     ).run(nowIso(), measureId).changes;
     if (!doi) throw conflict('Lần xử lý này vừa được cập nhật — mở lại.');
     chotHanXuLy([m.student_id]);
-    moLaiBaoPhMeeting(measureId);   // YT-BAO-PH: Báo PH tự xong vì Meeting → mở lại
+    moLaiBaoPhMeeting(measureId);   // YT-BAO-PH: Trao đổi với PH tự xong vì Meeting → mở lại
     writeAudit({ actorUserId: p.userId, action: 'discipline.not_performed', entityType: 'discipline_measure', entityId: measureId,
       entityLabel: `${hv.student_code} · ${nhanLoaiXuLy(m.kind, m.custom_name)} · chưa thực hiện`,
       before: { status: 'done', performedOn: m.performed_on ?? null, performedBy: m.performed_by ?? null, performerName: m.performer_name ?? null }, after: { status: 'da_duyet' } });
@@ -586,7 +586,7 @@ export type YThucHocVien = {
   dongThoiGian: DongThoiGianYt[];
   /** Dòng chữ cuối (K3 §4f): số vi phạm trong phạm vi, theo nhóm. */
   demCuoi: { tong: number; theoNhom: { nhom: string; so: number }[] };
-  /** UI-Y-THUC-HV: dòng trạng thái "Duyệt · thu hồi | Báo PH (TVV)" — cùng hàng em của bảng lớp (`hangCuaEm`). */
+  /** UI-Y-THUC-HV: dòng trạng thái "Duyệt · thu hồi | Trao đổi với PH (TVV)" — cùng hàng em của bảng lớp (`hangCuaEm`). */
   hang: Pick<DongEm, 'xuLyGanNhat' | 'tuChoi' | 'thuHoi' | 'baoPh'>;
   /** TINH-HINH: tình hình học tập hai chiều GV ↔ TVV của em (mới nhất trước). */
   tinhHinh: TinhHinhView[]; tvv: string | null;
@@ -859,7 +859,7 @@ export function guiDeXuat(p: Principal, measureId: number) {
   const tep = (db().prepare(`SELECT id FROM attachments WHERE owner_type = 'discipline_measure' AND owner_id = ? ORDER BY id`).all(measureId) as any[]).map((r) => r.id as number);
   if (!tep.length && canTep(m.kind)) throw badRequest('Cần đính kèm tệp hoặc liên kết làm bằng chứng trước khi gửi Head.');
   /* MA-QL-VIEC (PTA 16/11): người gửi là người duyệt (QL / Quản trị trong phạm vi em) → ÁP THẲNG một bước: không thẻ Chờ duyệt, chốt ngay như Duyệt
-     (`chotDeXuatYThuc`: da_duyet + việc Báo PH TVV + tin GVCN). GVCN vẫn gửi QL duyệt như cũ. Sai: Thu hồi ở lần xử lý (QL thu hồi ngay). */
+     (`chotDeXuatYThuc`: da_duyet + việc Trao đổi với PH TVV + tin GVCN). GVCN vẫn gửi QL duyệt như cũ. Sai: Thu hồi ở lần xử lý (QL thu hồi ngay). */
   if (duyetYThuc(p, { studentId: m.student_id })) {
     tx(() => {
       const em = emCua(m.student_id);
@@ -959,7 +959,7 @@ export function suaViPhamXuLy(p: Principal, measureId: number, v: { violationIds
     const link = db().prepare('INSERT INTO measure_violations (measure_id, violation_id, added_by, added_at) VALUES (?,?,?,?)');
     for (const id of them) { link.run(measureId, id, p.userId, nowIso()); noteMeasureChange(id, null, measureId, p.userId); }
     ghiPhanHoi(them);
-    /* TL-1 (rà #1927 (2)): vi phạm vào / ra lần xử lý → "Chờ GV sửa" của Báo PH theo yêu cầu còn mở của lần đó (hết dừng → tính lại hạn). */
+    /* TL-1 (rà #1927 (2)): vi phạm vào / ra lần xử lý → "Chờ GV sửa" của Trao đổi với PH theo yêu cầu còn mở của lần đó (hết dừng → tính lại hạn). */
     const bp = db().prepare('SELECT id FROM viec_bao_ph WHERE measure_id = ?').get(measureId) as { id: number } | undefined;
     if (bp) dongBoTamDung([bp.id], p.userId, true);
     db().prepare('UPDATE discipline_measures SET updated_at = ? WHERE id = ?').run(nowIso(), measureId);
@@ -1081,8 +1081,8 @@ function apDungThuHoi(boi: number | null, m: any, hv: { student_code: string }, 
   const vIds = viPhamCua(m.id);
   for (const vid of vIds) noteMeasureChange(vid, m.id, null, boi);
   chotHanXuLy([m.student_id]);
-  /* TL-1 (N61, PTA chốt rà #1927): thu hồi CHỐT (Head làm thẳng / duyệt / tự chốt) → yêu cầu trả lại cả lần còn mở đóng "thu hồi" — trước khi Báo PH đóng.
-     GVCN mới gửi chờ duyệt: yêu cầu còn mở, Báo PH vẫn "Chờ GV sửa". */
+  /* TL-1 (N61, PTA chốt rà #1927): thu hồi CHỐT (Head làm thẳng / duyệt / tự chốt) → yêu cầu trả lại cả lần còn mở đóng "thu hồi" — trước khi Trao đổi với PH đóng.
+     GVCN mới gửi chờ duyệt: yêu cầu còn mở, Trao đổi với PH vẫn "Chờ GV sửa". */
   dongTheoDuongSanCo({ measureId: m.id }, 'thu_hoi', boi);
   dongViecTheoXuLy(m.id, 'system_thu_hoi', lyDo, boi, { baoLai });
   const daBaoPh = !!db().prepare("SELECT 1 FROM sos_coordination_actions WHERE student_id = ? AND kind = 'bao_ph_tvv' AND status = 'done' LIMIT 1").get(m.student_id);
@@ -1152,7 +1152,7 @@ function xoaXuLyTrongTx(p: Principal, m: any, hv: { student_code: string }, khoa
   const files = purgeAttachmentsOf('discipline_measure', measureId, p.userId, khoaTep);
   for (const id of vIds) noteMeasureChange(id, measureId, null, p.userId);
   db().prepare('DELETE FROM measure_violations WHERE measure_id = ?').run(measureId);
-  /* SV-YT-TVV (rà #516): rút chỉ xoá lần CÒN chờ — câu xoá có điều kiện `cho_duyet` (không đổi dòng → lui cả giao dịch, việc Báo PH không bị đóng). */
+  /* SV-YT-TVV (rà #516): rút chỉ xoá lần CÒN chờ — câu xoá có điều kiện `cho_duyet` (không đổi dòng → lui cả giao dịch, việc Trao đổi với PH không bị đóng). */
   dongViecTheoXuLy(measureId, 'system_rut', lyDoDong, p.userId);
   xoaTraLaiCuaXuLy(measureId);   // TL-1: lần xử lý bị xoá — yêu cầu trả lại cả lần gỡ theo
   if (!db().prepare(`DELETE FROM discipline_measures WHERE id = ? AND status = 'cho_duyet'`).run(measureId).changes) throw conflict('Đề xuất này không còn chờ Head duyệt — mở lại.');
@@ -1189,7 +1189,7 @@ const HOAN_TAC_XU_LY_GIAY = 60;
 
 /**
  * [XM 5] (PTA Plan 11/11 duyệt, theo lời chủ SP mới hơn B15 / LUAT-5: 07/11 "mở mọi chặn cứng", 11/11 #10 "Hoàn tác 10 s ở mọi nơi"): người VỪA lưu
- * Xác nhận xử lý bấm Hoàn tác ở toast → xoá hẳn lần xử lý + việc Báo PH (TVV chưa ghi), vi phạm về như trước. Quá hạn / TVV đã ghi / đã có lần sau /
+ * Xác nhận xử lý bấm Hoàn tác ở toast → xoá hẳn lần xử lý + việc Trao đổi với PH (TVV chưa ghi), vi phạm về như trước. Quá hạn / TVV đã ghi / đã có lần sau /
  * lần qua QL duyệt → 400, dùng Thu hồi như cũ. Nhật ký `discipline.measure_undo` đủ nội dung.
  */
 export function hoanTacXuLy(p: Principal, measureId: number): { ok: true } {
@@ -1266,7 +1266,7 @@ export function baoSauDuyetDeXuat(boi: number | null, measureId: number, homNay:
 }
 
 /**
- * TINH-HINH — CHỐT một đề xuất Ý thức (QL Duyệt, hoặc quá hạn tự chốt theo GVCN): `cho_duyet` → `da_duyet` + việc Báo PH của TVV (N1 sửa 12/11) +
+ * TINH-HINH — CHỐT một đề xuất Ý thức (QL Duyệt, hoặc quá hạn tự chốt theo GVCN): `cho_duyet` → `da_duyet` + việc Trao đổi với PH của TVV (N1 sửa 12/11) +
  * tin "ghi Đã thực hiện" cho GVCN (+ CX khi Meeting). Gọi TRONG giao dịch của nơi gọi. Không còn chờ (đã rút / đã chốt) → false, không làm gì.
  */
 export function chotDeXuatYThuc(measureId: number, homNay: string, boi: number | null, tuChot = false): boolean {

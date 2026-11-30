@@ -28,5 +28,5 @@ const SQL = `
 export function migratePrSvYtTvv(conn: any, applied: string[]) {
   if (conn.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'viec_bao_ph_lan'").get()) return;
   conn.exec(SQL);
-  applied.push('Ý thức: việc Báo PH của TVV sau mỗi lần lưu xử lý (SV-YT-TVV)');
+  applied.push('Ý thức: việc Trao đổi với PH của TVV sau mỗi lần lưu xử lý (SV-YT-TVV)');
 }

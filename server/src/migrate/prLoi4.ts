@@ -2,7 +2,7 @@
  * LOI-4 (chủ SP 28/11, câu 5) — chạy lặp không đổi gì: lệnh chuyển lớp đã báo PH rồi sửa sang Bảo lưu / Dừng học (không lớp đích) KHÔNG còn việc TVV
  * "Báo lại · Huỷ chuyển lớp". Việc như vậy đã sinh theo luật cũ, CHƯA ai ghi, còn mở → đóng lý do hệ thống `system_lenh_huy` (khôi phục lệnh về "Từ tuần" thì
  * `dongBoLienPhongLenh` xử lý như việc tự đóng). Việc đã ghi một lần: giữ.
- * + Lỗi nghi C8 (Trao đổi gia đình thêm sau Meeting): lượt có việc TVV Trao đổi gia đình ĐANG MỞ mà Báo PH Meeting của cùng lượt cũng còn mở (đã ghi "chưa liên hệ được"
+ * + Lỗi nghi C8 (Trao đổi gia đình thêm sau Meeting): lượt có việc TVV Trao đổi gia đình ĐANG MỞ mà Trao đổi với PH sau Meeting của cùng lượt cũng còn mở (đã ghi "chưa liên hệ được"
  * nên luật cũ không gộp) → gộp như `dongBoViecTvvLuot` (`system_gop_trao_doi`). Nhật ký: số việc theo mã chi nhánh (không tên).
  */
 import { CHI_NHANH_EM } from '../yThuc/baoPhTvv.ts';
@@ -41,5 +41,5 @@ function gopMeetingDoi(conn: any, applied: string[]): void {
   if (!ds.length) return;
   conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = 'system_gop_trao_doi', bo_boi = NULL, bo_luc = ? WHERE trang_thai = 'mo' AND id IN (SELECT value FROM json_each(?))`)
     .run(new Date().toISOString(), JSON.stringify(ds.map((r) => r.id)));
-  applied.push(`LOI-4 (C8): ${ds.length} việc Báo PH Meeting còn mở cạnh việc Trao đổi gia đình đang mở → gộp (${demCn(ds)}).`);
+  applied.push(`LOI-4 (C8): ${ds.length} việc Trao đổi với PH sau Meeting còn mở cạnh việc Trao đổi gia đình đang mở → gộp (${demCn(ds)}).`);
 }

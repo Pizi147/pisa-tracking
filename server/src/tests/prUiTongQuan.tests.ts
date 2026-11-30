@@ -72,7 +72,7 @@ export async function runPrUiTongQuanTests(t: any) {
     assert(qt.sos[1] + qt.sos[2] === s23, `SOS 2 + 3 cả phạm vi ${qt.sos[1] + qt.sos[2]} ≠ Σ chi nhánh ${s23}`);
   });
 
-  check('UI-TONG-QUAN · quyền: GV không đọc Tổng quan V5; chỉ TVV đọc /tong-quan/tvv; TVV mẫu 0 Báo PH → tong 0 (web "Chưa có dữ liệu")', () => {
+  check('UI-TONG-QUAN · quyền: GV không đọc Tổng quan V5; chỉ TVV đọc /tong-quan/tvv; TVV mẫu 0 Trao đổi với PH → tong 0 (web "Chưa có dữ liệu")', () => {
     assert(ma(() => v5.tongQuanV5(P.coreTeacher, { ct: 'ft' })) === 403, 'GV đọc được /tong-quan/v5');
     assert(ma(() => v5.tongQuanTvv(P.mbManager)) === 403 && ma(() => v5.oTongQuanTvv(P.coreTeacher, 'bao-ph')) === 403, 'không phải TVV đọc được Tổng quan TVV');
     const tvvId = (conn.prepare(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND ur.status = 'active' LIMIT 1`).get() as any)?.id;
@@ -80,7 +80,7 @@ export async function runPrUiTongQuanTests(t: any) {
     const tvv = loadPrincipal(tvvId);
     const x = v5.tongQuanTvv(tvv);
     const o = v5.oTongQuanTvv(tvv, 'bao-ph');
-    assert(o.n === x.baoPh.tong && x.baoPh.dung + x.baoPh.treXong <= x.baoPh.tong, `panel Báo PH ${o.n} ≠ số ${x.baoPh.tong}`);
+    assert(o.n === x.baoPh.tong && x.baoPh.dung + x.baoPh.treXong <= x.baoPh.tong, `panel Trao đổi với PH ${o.n} ≠ số ${x.baoPh.tong}`);
     assert(ma(() => v5.oTongQuanTvv(tvv, 'khac')) === 400, 'o lạ phải 400');
   });
 

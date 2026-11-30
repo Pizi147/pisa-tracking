@@ -1,5 +1,5 @@
 /**
- * Q-RL2c GHI-DAO (N24 ②, chủ SP 29/10): bảng `ghi_dao` — nhật ký để HOÀN TÁC thao tác đổi trạng thái (Kết thúc PA, Bỏ việc Báo PH / Phối hợp SOS,
+ * Q-RL2c GHI-DAO (N24 ②, chủ SP 29/10): bảng `ghi_dao` — nhật ký để HOÀN TÁC thao tác đổi trạng thái (Kết thúc PA, Bỏ việc Trao đổi với PH / Phối hợp SOS,
  * Duyệt / Từ chối ở Chờ duyệt): dòng bị sửa (trước + sau) và dòng thêm (`platform/ghiDao.ts`). Chỉ thêm bảng, chạy lặp được. Cùng định nghĩa trong `schema.sql`.
  */
 export const GHI_DAO_SQL = `CREATE TABLE ghi_dao (

@@ -1,11 +1,11 @@
 /**
  * BỘ DEMO PR-LT2a (K5 §6 D9, D10 phần Giữa khoá; K1-55) — lớp thường · Giữa khoá. Đi qua CHÍNH các hàm dịch vụ (thêm HV → xếp bài Giữa khoá → nhập điểm
- * → Case tự tạo + PA Bổ trợ → Xác nhận Case (PA chạy ngay — PR-CT2 bỏ nộp / duyệt kế hoạch) → ghi kết quả → Báo PH kết quả Test); chỉ lùi ngày bằng SQL ở G5.
+ * → Case tự tạo + PA Bổ trợ → Xác nhận Case (PA chạy ngay — PR-CT2 bỏ nộp / duyệt kế hoạch) → ghi kết quả → Trao đổi với PH về kết quả Test); chỉ lùi ngày bằng SQL ở G5.
  * Hai lớp MỚI cuối mảng `CLASSES`: MB FOU 15 (khai giảng 17/08 — Giữa khoá tuần 4 = W2 SEP) và MB BE 03 (10/08 — Giữa khoá tuần 5 = W2 SEP).
  * Bài Giữa khoá đã QUA tuần nên `commitIntake` (M1b) không dựng — Quản lý xếp tay bằng `planRegularTests` (được phép với tuần đã qua).
  *
- *  G1 (D9)  FOU 15 · Lê Hoàng Anh — trượt G+V, P: G+V đã xác nhận (Khoa) → PA G+V chạy; P chưa xác nhận (PA P Chưa bắt đầu); Báo PH chưa làm.
- *  G2       FOU 15 · Bùi Minh Châu — trượt R: Hà xác nhận → PA đang chạy, một lần ghi kết quả; Báo PH đã làm.
+ *  G1 (D9)  FOU 15 · Lê Hoàng Anh — trượt G+V, P: G+V đã xác nhận (Khoa) → PA G+V chạy; P chưa xác nhận (PA P Chưa bắt đầu); Trao đổi với PH chưa làm.
+ *  G2       FOU 15 · Bùi Minh Châu — trượt R: Hà xác nhận → PA đang chạy, một lần ghi kết quả; Trao đổi với PH đã làm.
  *  G3 (D10) BE 03  · Hoàng Quốc Bình — trượt W: Khoa xác nhận → PA 1 buổi/tuần đang chạy.
  *  G4       BE 03  · Mai Hải Long — trượt S: chưa xác nhận → việc "Xác nhận nguyên nhân" của Trang.
  *  G6       FOU 15 · Trương Gia Bảo — trượt G+V: Khoa xác nhận (không phải người dạy) → PA chạy, người dạy GVCN Hà ghi Kết quả.
@@ -58,7 +58,7 @@ export function buildLt2aDemo(ctx: BuildCtx): { em: number } {
   const a = dung(fou15, 'Lê Hoàng Anh', { ...dat, writing: 11, speaking: 12 });
   xacNhanCase(gv(fou15, 'writing'), caseMon(a, 'writing'), xn('writing', 'FOU'));
 
-  // G2 · FOU 15 — trượt R: Hà xác nhận → PA chạy + một lần ghi kết quả; Báo PH đã làm
+  // G2 · FOU 15 — trượt R: Hà xác nhận → PA chạy + một lần ghi kết quả; Trao đổi với PH đã làm
   const b = dung(fou15, 'Bùi Minh Châu', { ...dat, reading: 10 });
   xacNhanCase(gv(fou15, 'reading'), caseMon(b, 'reading'), xn('reading', 'FOU'));
   updateResult(gv(fou15, null), pa(caseMon(b, 'reading')), {

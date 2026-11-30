@@ -273,12 +273,12 @@ const BG_GV = (() => {
   }
 }
 
-/** VH-1b (N62): một việc Báo PH (khối giao việc N58 + Mô tả) — đường `/giao-viec/bao_ph/{viecBaoPh}`. */
+/** VH-1b (N62): một việc Trao đổi với PH (khối giao việc N58 + Mô tả) — đường `/giao-viec/bao_ph/{viecBaoPh}`. */
 const VIEC_BAO_PH = (conn.prepare(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE s.branch_id = ? ORDER BY v.id LIMIT 1`).get(CN) as any)?.id as number;
-assert(VIEC_BAO_PH, 'Seed thiếu việc Báo PH ở chi nhánh MB');
+assert(VIEC_BAO_PH, 'Seed thiếu việc Trao đổi với PH ở chi nhánh MB');
 /** BAOPH-0 (4.6): một em ở chi nhánh MB — khối giao việc "Xử lý vi phạm" (`/giao-viec/xu_ly/{emXl}`, khoá việc = em). */
 const EM_XL = (conn.prepare(`SELECT s.id FROM students s WHERE s.branch_id = ? AND EXISTS (SELECT 1 FROM violations x WHERE x.student_id = s.id) ORDER BY s.id LIMIT 1`).get(CN) as any)?.id as number;
-/** NHẸ HƠN PR-2b: một vi phạm ở chi nhánh MB — tệp của vi phạm tải khi mở dòng ở panel Báo PH (`/attachments?ownerType=violation`). */
+/** NHẸ HƠN PR-2b: một vi phạm ở chi nhánh MB — tệp của vi phạm tải khi mở dòng ở panel Trao đổi với PH (`/attachments?ownerType=violation`). */
 const VP = (conn.prepare(`SELECT x.id FROM violations x JOIN students s ON s.id = x.student_id WHERE s.branch_id = ? ORDER BY x.id LIMIT 1`).get(CN) as any)?.id as number;
 assert(VP, 'Seed thiếu vi phạm ở chi nhánh MB');
 const server = createApp().listen(0);
@@ -575,7 +575,7 @@ await checkAsync('PR-TD Task1(g) · mọi đường trong DUONG_DO × vai của 
 });
 
 /* B2-14 (TURSO-5): vai TVV đo bằng TVV MB (cùng chi nhánh lớp mẫu) → ba đường trước đo 403 nay 200 ở Task1(g); giữ phép kiểm TVV chi nhánh KHÁC vẫn 403. */
-await checkAsync('B2-14 · TVV Cẩm Phả (chi nhánh khác lớp mẫu MB) vẫn 403 ở Báo cáo PH · chữ đã ghi · khối giao việc Báo PH', async () => {
+await checkAsync('B2-14 · TVV Cẩm Phả (chi nhánh khác lớp mẫu MB) vẫn 403 ở Báo cáo PH · chữ đã ghi · khối giao việc Trao đổi với PH', async () => {
   const tvvCp = userByRole('consultant', 'CP');
   for (const mau of ['/classes/{lopFT}/bao-cao-ph', '/classes/{lopFT}/chu-da-ghi?tu=2026-06-01&den=2026-09-28', '/giao-viec/bao_ph/{viecBaoPh}']) {
     const r = await callHttpUser(tvvCp, 'GET', urlFor(mau));
@@ -1393,7 +1393,7 @@ await checkAsync('TD6 (×3) · câu đã sửa không SCAN bảng lớn; migrate
      không thuộc TD6. Hai câu cuối trước đây đã SEARCH nhưng theo chỉ mục một cột (duyệt mọi lượt của lớp / mọi thẻ cùng loại) → khoá theo tên chỉ mục. */
   const CAU: [string, RegExp, string[], string?][] = [
     ['Case theo lượt (loadBundle)', /FROM sos_cases c\s+\/\*[^*]*\*\/\s+LEFT JOIN case_interventions iv/, ['case_interventions', 'sos_cases']],
-    ['Báo PH chưa làm', /FROM sos_coordination_actions x JOIN assessment_attempts/, ['assessment_attempts']],
+    ['Trao đổi với PH chưa làm', /FROM sos_coordination_actions x JOIN assessment_attempts/, ['assessment_attempts']],
     ['Ý thức cần xử lý', /AND s\.id IN \(SELECT v\.student_id FROM violations/, ['students', 'yeu_cau_duyet']],
     ['ngày kết quả lộ trình', /j\.cycle_id = c\.id AND j\.event_type/, ['journey_events']],
     ['HV chưa có lượt Mock', /a\.student_id = s\.id AND a\.class_id = e\.class_id/, ['assessment_attempts'], 'idx_attempt_student_class'],
@@ -1404,7 +1404,7 @@ await checkAsync('TD6 (×3) · câu đã sửa không SCAN bảng lớn; migrate
   doQuet.ghi = ghi;
   process.env.PISA_DO_QUET = '1';   // TL-NEN: câu "thẻ Báo lên Ý thức" nằm trong lượt quét — đo khi quét chạy
   try {
-    /* GIAM-DOC-0611: chip TVV / CX không dựng cả danh sách Học viên & Lớp nữa → câu "Báo PH chưa làm" (`viecHocVienTheoLop`) bắt ở `QL /hoc-vien-lop`. */
+    /* GIAM-DOC-0611: chip TVV / CX không dựng cả danh sách Học viên & Lớp nữa → câu "Trao đổi với PH chưa làm" (`viecHocVienTheoLop`) bắt ở `QL /hoc-vien-lop`. */
     for (const [vai, url] of [['CX', '/tong-quan/hoc-vien'], ['GVCN', '/my-work'], ['QL', '/classes/{lopFT}/diem-theo-luot/mt:2'], ['TVV', '/hoc-vien-lop/theo-vai'], ['QL', '/hoc-vien-lop']] as [Vai, string][]) {
       assert((await doSql(vai, 'GET', urlFor(url))).status === 200, `${vai} ${url} không 200`);
     }
@@ -1468,7 +1468,7 @@ await checkAsync('TD6 (×3) · câu đã sửa không SCAN bảng lớn; migrate
  * 16/10 OV-13k gộp main 1694175 (OV-13l): chụp lại 4 băm dưới trên bản gộp — đã so JSON main 1694175 ↔ bản gộp trên bộ demo (QL / QT "Tất cả",
  *   "QT tat-ca cn", GVS / QL / GVCN "Của tôi", QL xem GVCN): chỉ thêm 3 việc `xem_nx_s` + hai nhãn "còn tồn từ" của GV S như dưới; còn lại trùng.
  * 21/10 SV-YT-TVV: chụp lại 5 băm QL / QT (Của tôi, Tất cả, Tất cả chi nhánh) — đổi CÓ CHỦ Ý: seed gửi đề xuất Ý thức qua `guiDeXuat` nên có việc
- *   "Báo PH vi phạm" (`bao_ph_yt`) — em demo chưa có TVV → QL chi nhánh giữ. Việc GV không đổi (6 băm GV / Admin giữ).
+ *   "Trao đổi với PH về vi phạm" (`bao_ph_yt`) — em demo chưa có TVV → QL chi nhánh giữ. Việc GV không đổi (6 băm GV / Admin giữ).
  * 30/11 N89 (chủ SP 30/11): chụp lại 9 băm — đổi CÓ CHỦ Ý CHỈ chữ: "em" → "HV" ở tên / dòng phụ / lý do việc do máy chủ ghép; id, số, thứ tự không đổi.
  * 28/11 LOI-3 N78 (chủ SP 28/11): chụp lại 'QL toi' / 'GVCN toi' / 'GVCN_THUONG toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' / 'QL gvcn' — đổi CÓ CHỦ Ý:
  *   việc TVV Trao đổi gia đình chỉ sinh sau khi GVCN xác nhận việc của lượt; bộ demo Khôi / Lan: GVCN đã xác nhận GVCN meeting (GVCN bớt dòng), việc TVV đang mở thay vì TVV đã báo. Các băm khác giữ.
@@ -1476,8 +1476,8 @@ await checkAsync('TD6 (×3) · câu đã sửa không SCAN bảng lớn; migrate
  *   "Chuyển lớp · n em" → "Chuyển lớp · vào {tuần}" như mockup v28 L3a (chỉ bốn góc nhìn có việc Nhận thông tin của Head demo). Các băm khác giữ.
  * 21/10 SV-TVV-VIEC: chụp lại 5 băm QL / QT (Của tôi, Tất cả, Tất cả chi nhánh) — đổi CÓ CHỦ Ý: Chốt ngày thi / Cập nhật KQ thi thật / Chọn bước tiếp có
  *   MỘT người giữ (TVV của em; em demo chưa có TVV → QL chi nhánh), KQ thi thật không hạn, thêm dòng "Bổ sung hồ sơ thiếu". 6 băm GV / Admin giữ.
- * 22/10 UI-CV-TVV: chụp lại 'QT toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý (mockup `tvv.html`): Báo PH · KQ thi thật · Chọn bước tiếp ·
- *   Chốt ngày thi không gộp lớp (mỗi em một dòng, `gopViec` GIU_TUNG_DONG_TVV), nhãn nút "Ghi báo PH" / "Chốt bước tiếp" / "Nhập KQ thi", Báo PH thêm `soLanThu`. 7 băm khác giữ.
+ * 22/10 UI-CV-TVV: chụp lại 'QT toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý (mockup `tvv.html`): Trao đổi với PH · KQ thi thật · Chọn bước tiếp ·
+ *   Chốt ngày thi không gộp lớp (mỗi em một dòng, `gopViec` GIU_TUNG_DONG_TVV), nhãn nút "Ghi báo PH" / "Chốt bước tiếp" / "Nhập KQ thi", Trao đổi với PH thêm `soLanThu`. 7 băm khác giữ.
  * 22/10 SV-TVV-VIEC #517 (chụp lại ở SV-SO2 vì main đỏ): 'QL toi' / 'QT toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: việc TVV của em
  *   không có TVV về QL chi nhánh (R1) và 4 việc TVV mới (N6) hiện ở Công việc của QL / QT.
  * 21/10 CV-LOI (sửa theo rà): chụp lại 'QT tat-ca' — chuyển lớp nay gán chủ Case trống (`ganChuCaseThieu` trong `apDungMotDong`): em chưa có lớp của
@@ -1524,7 +1524,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* LUAT-NX-MT (chủ SP 22/10): ô có band thiếu nhận xét không còn là việc Nhập điểm → GV / QL "tất cả" đổi CÓ CHỦ Ý; QL / QT "của tôi", ADMIN giữ. */
     /* MAIN-DO: chụp lại theo dữ liệu SEED-UX cuối (BU_MT2, 32504e72 → 9a078719) — so JSON 58a2d268 ↔ 9a078719: việc lệch CHỈ ở 4 em MT2 chưa đạt
        (Ngô Bảo Châu, Lý Thanh Tâm, Phạm Khánh Linh, Kiều Thảo Nhi: việc Case MT2; Case cũ của Kiều Thảo Nhi đổi) và dòng lớp MB FT 101 (MT2 dời W3 AUG); id Case dời. ADMIN giữ.
-       SEED-UX: băm đổi theo dữ liệu thêm (TVV, thi thật, MT2 MB FT 101, Báo PH Yến / Bình, lớp HD) — ADMIN không đổi. */
+       SEED-UX: băm đổi theo dữ liệu thêm (TVV, thi thật, MT2 MB FT 101, Trao đổi với PH Yến / Bình, lớp HD) — ADMIN không đổi. */
     /* P8 MON-DANG-KY: chụp lại 'QT tat-ca' — so JSON origin/main 41a95e8 (sau gộp P13, R1-LUU-TIEP, R1-DICH-2, EN-1, SUA-NHO) ↔ nhánh (seed mới, QT "Tất cả"): lệch CHỈ việc "Thêm PA học thuật Speaking · Bùi Thu Ninh"
        (seed cho em không học S → Case S đóng "Không còn học môn", N13 Q5) + tổng / quá hạn −1. 10 băm khác giữ. Trước: QT tat-ca 47c64efa1375e602 (main) */
     /* P9b CUOI-KHOA (25/10): chụp lại 10 băm (ADMIN giữ) — so JSON ×3 main 186e73a ↔ nhánh, chuẩn hoá id Case / PA: lệch CÓ CHỦ Ý chỉ ở (1) việc "Chốt lộ trình"
@@ -1537,7 +1537,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        GV 8: Reading + Writing → Reading, Writing; mỗi việc 1 → 2 bài, `kns` / `kn` / đường mở theo môn tách). Trước: GVCN toi 48d4fd7f1dc1645a,
        GVBM toi bbfbcccdcf9d71b4, GVCN_THUONG toi 48d4fd7f1dc1645a, QL tat-ca dd8a7166b581b998, QT tat-ca 364be4cb77b9f362, QT tat-ca cn 7166c9b66b3098c4, QL gvcn 5afa68eea7a17883 */
     /* P9a XET-LAI (sau gộp P9b / P7): so JSON origin/main 87a3bc3 ↔ nhánh (GVCN / GVBM MB FT 101, QL, QL tất cả, QT): lệch CHỈ do bộ demo Xét lại (4 em
-       MB FOU 25 → MB BE 05): "Bàn giao 4 em · MB FOU 25" (GVCN, QL tất cả), "Xét lại lộ trình · MB BE 05 / MB FOU 25" (QL / QT), "Báo PH kết quả Test ·
+       MB FOU 25 → MB BE 05): "Bàn giao 4 em · MB FOU 25" (GVCN, QL tất cả), "Xét lại lộ trình · MB BE 05 / MB FOU 25" (QL / QT), "Trao đổi với PH về kết quả Test ·
        Hứa Đức Anh 46%", "Ghi Mini Test" 2 em bổ trợ (55 / 57 %). ADMIN giữ. Trước (P9b): QL toi 53d8168836891e39, QT toi 3111c55ff8027ff3, GVCN toi 48d4fd7f1dc1645a,
        GVBM toi bbfbcccdcf9d71b4, QL tat-ca dd8a7166b581b998, QT tat-ca 364be4cb77b9f362, QT tat-ca cn 7166c9b66b3098c4, QL gvcn 5afa68eea7a17883, GVS toi 8b6b85a70a44d3dd */
     /* P13 gộp P9a (26/10): chụp lại 7 băm trên bản gộp (QL / QT toi, ADMIN, GVS giữ) — so JSON ×3 origin/main (P9a, 65357d4^2) ↔ nhánh, 11 góc: lệch CHỈ việc
@@ -1578,7 +1578,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        (việc của người chốt được) + `summary` đếm thêm các dòng đó. Trước: QL toi f2cc522d889b43ca, QT toi 51fe838d1a390ccb, QL tat-ca 68eb7bf00d5d3794,
        QT tat-ca 5a8f912d0266aeb4, QT tat-ca cn 699c581b1c85ef3a */
     /* YT-BAO-PH (rà 11/11 #7, [XM 1]): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: seed ghi "Đã thực hiện" Meeting CX/GĐCN (Hà Phương Linh) nên việc
-       Báo PH của TVV tự xong, rời Công việc "Tất cả". Trước: QL tat-ca 7f94dda317035ed0, QT tat-ca 57fda42f27026a88, QT tat-ca cn e2258962068479d4. */
+       Trao đổi với PH của TVV tự xong, rời Công việc "Tất cả". Trước: QL tat-ca 7f94dda317035ed0, QT tat-ca 57fda42f27026a88, QT tat-ca cn e2258962068479d4. */
     /* #8 bản rà 11/11 (G4-06): chụp lại 7 băm — đổi CÓ CHỦ Ý chỉ việc Bàn giao chuyển lớp: GVCN dạy luôn môn → không còn "Bàn giao môn …" (viết trong phiếu GVCN);
        GVBM nhiều môn một lớp → MỘT việc "Bàn giao môn L · R" (count = số em khác nhau). Đã kiểm: trả banGiao.ts + mywork.ts về origin/main trên nhánh → TD4-a đạt
        với băm cũ. Trước: GVCN toi 9d92644a93b70d7c, GVBM toi e089af060bbfcf23, GVCN_THUONG toi 9d92644a93b70d7c, QL tat-ca 44df50bdddf5043e, QT tat-ca 893884b8134ff493, QT tat-ca cn 0ae00a58528bfe32, QL gvcn d72da0f9c7bf9628 */
@@ -1591,11 +1591,11 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Học lại…") để không lệch khi Quản trị đổi ngưỡng. Đã kiểm: trả mywork.ts về origin/main (sau #1384) trên nhánh → TD4-a đạt với băm cũ. Trước: QL toi
        15eb3872996a260a, QT toi 6627fb30cb9de2f7, GVCN toi 6f6d75efb833e0e7, GVCN_THUONG toi 6f6d75efb833e0e7, QL tat-ca f35cfb2ed97a60cc, QT tat-ca 650abfb450588c2e,
        QT tat-ca cn 46b64ddbd555658b, QL gvcn f6ba5ccba208842e, GVS toi 85067c7b764cb801 */
-    /* G3-17 (13/11): chụp lại 8 băm — đổi CÓ CHỦ Ý chỉ chữ việc "Báo phụ huynh qua TVV" → "Báo PH kết quả Test" (tiêu đề / nhãn). */
+    /* G3-17 (13/11): chụp lại 8 băm — đổi CÓ CHỦ Ý chỉ chữ việc "Báo phụ huynh qua TVV" → "Trao đổi với PH về kết quả Test" (tiêu đề / nhãn). */
     /* MON-CT-1311 (13/11): chụp lại 7 băm (QL / QT toi, ADMIN, GVS giữ) — đổi CÓ CHỦ Ý: seed MB PET 01 về L+S · R+W (KET / PET mặc định hai môn). Đã kiểm: trả
        seed PET + hằng `CHUONG_TRINH_LIEN_TUC_CO_SAN` về 4 môn trên nhánh → TD4-a đạt với băm cũ (mọi mã khác của nhánh giữ). Trước: GVCN toi 940b335430de8caf,
        GVBM toi 619ada104fec5944, GVCN_THUONG toi 940b335430de8caf, QL tat-ca 7d767d49828b74e7, QT tat-ca 82c3472f2a05bcdf, QT tat-ca cn b3eff2d5295fb05c, QL gvcn 52d159aa5665aa06 */
-    /* TINH-HINH (chủ SP 12/11, N1 sửa): chụp lại 3 băm "Tất cả" — đổi CÓ CHỦ Ý: lần xử lý CHỜ QL không còn sinh việc Báo PH của TVV (seed có đề xuất chờ) — việc
+    /* TINH-HINH (chủ SP 12/11, N1 sửa): chụp lại 3 băm "Tất cả" — đổi CÓ CHỦ Ý: lần xử lý CHỜ QL không còn sinh việc Trao đổi với PH của TVV (seed có đề xuất chờ) — việc
        sinh khi duyệt / tự chốt. "Của tôi" mọi vai không đổi. Trước: QL tat-ca 7ed19aebd00614bd, QT tat-ca b656f012db13e5bd, QT tat-ca cn cab3fd0e23981a6d */
     /* GV-CU-BO-TRO (chủ SP 13/11, A): chụp lại 8 băm (QL / QT toi, ADMIN giữ) — đổi CÓ CHỦ Ý: việc "Ghi Mini Test" (nhóm `mt:`) về Người dạy (GV cũ), GVCN theo dõi.
        So JSON ×3 origin/main ↔ nhánh, 11 góc: lệch CHỈ `minitest:1` / `minitest:4` — người giữ GVCN 7 → Người dạy 8 (tên, `mine`), GV 8 (GVBM, GVS) có thêm hai dòng đó,
@@ -1644,29 +1644,29 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* SUA-GOP-2511 ([XM7] #2070): chụp lại 'QL toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý CHỈ thêm `emBoSung` (lớp · tên · thiếu từng em, chỉ hiển thị)
        vào việc Bổ sung hồ sơ thiếu; 0 câu thêm (dòng đã đọc). Đã kiểm: `emBoSung: undefined` → cả 11 băm trùng ảnh cũ.
        Trước: QL toi 4f025585561f2eab, QL tat-ca 50125dbbf3460fcc, QT tat-ca 99b9f7ce08e5b071, QT tat-ca cn 41c0c2a404b291fa */
-    /* BAOPH-0 (N72 ⑤ ⑥, 26/11): chụp lại 8 băm — đổi CÓ CHỦ Ý: GVCN / Head thôi việc Báo PH kết quả Test + Trao đổi gia đình (mục 3c bỏ, nguồn TVV rời dòng Phối hợp), việc TVV mới ở nhóm Báo PH (dữ liệu mẫu báo qua TVV), hint nhóm phoi_hop. QT toi / ADMIN toi / GVS toi giữ. Trước: QL toi 4b9329d8861262f3, GVCN toi 6dacfaab65010b5f, GVBM toi ffba3d289a958121, GVCN_THUONG toi 6dacfaab65010b5f, QL tat-ca 6619650d184e792e, QT tat-ca c86ee14b9dbdd191, QT tat-ca cn 9043067ed4ef66da, QL gvcn f298a4e8477e0426 */
+    /* BAOPH-0 (N72 ⑤ ⑥, 26/11): chụp lại 8 băm — đổi CÓ CHỦ Ý: GVCN / Head thôi việc Trao đổi với PH về kết quả Test + Trao đổi gia đình (mục 3c bỏ, nguồn TVV rời dòng Phối hợp), việc TVV mới ở nhóm Trao đổi với PH (dữ liệu mẫu báo qua TVV), hint nhóm phoi_hop. QT toi / ADMIN toi / GVS toi giữ. Trước: QL toi 4b9329d8861262f3, GVCN toi 6dacfaab65010b5f, GVBM toi ffba3d289a958121, GVCN_THUONG toi 6dacfaab65010b5f, QL tat-ca 6619650d184e792e, QT tat-ca c86ee14b9dbdd191, QT tat-ca cn 9043067ed4ef66da, QL gvcn f298a4e8477e0426 */
     /* VAI-0 (N74, N76b — 26/11): chụp lại 4 băm — đổi CÓ CHỦ Ý. Đã kiểm từng nguyên nhân trên nhánh: (1) tài khoản đo Lead TVV MB (tạo sau seed) → việc tính từ hồ sơ của em
        chưa có TVV (Chốt ngày thi, Bổ sung hồ sơ, Bước tiếp, KQ thi thật) về Lead TVV, rời Head — bỏ 2 tài khoản đo thì 'QL toi' / 'QL tat-ca' về băm cũ; (2) Head lùi MỘT người
        (`headCua`) + phần Meeting chưa chốt (`nguoi_luat` NULL — seed tạo BPXL cuối seed) không nhảy sang BPXL → 'QT tat-ca' / 'QT tat-ca cn' đổi ownerId. Trước: QL toi
        b38fc43debef4461, QL tat-ca 8d8946c963a08012, QT tat-ca f1b6a1a61ac9fa54, QT tat-ca cn 05751b21042eb7cf */
     /* LPB-0 (N73, 26/11): chụp lại 4 băm — đổi CÓ CHỦ Ý. Đã kiểm trên seed: 3 lô lệnh "Từ tuần" của seed (ctSeed / xetLaiSeed qua `raLenh`) giờ sinh 3 việc BPXL
-       Nhận thông tin (Head MB giữ — seed tạo BPXL cuối seed) + 13 việc TVV Báo PH · Chuyển lớp (1 gộp Kết quả Final) → dòng mới ở 'QL toi' / 'QL tat-ca' / 'QT tat-ca' /
+       Nhận thông tin (Head MB giữ — seed tạo BPXL cuối seed) + 13 việc TVV Trao đổi với PH · Chuyển lớp (1 gộp Kết quả Final) → dòng mới ở 'QL toi' / 'QL tat-ca' / 'QT tat-ca' /
        'QT tat-ca cn'; 7 băm khác giữ. Trước: QL toi 3b5b2c5cc315bb67, QL tat-ca 6daa449480d10d2b, QT tat-ca 5b6062172b9e63fd, QT tat-ca cn c0b53eb771110380 */
     /* TUYEN-2 (N72 ⑤, mockup v27 T11c — 27/11): chụp lại 4 băm — đổi CÓ CHỦ Ý: việc TVV "Trao đổi gia đình" vào nhóm `bao_ph_yt` (trước `phoi_hop_tvv`),
        nhãn "Trao đổi gia đình · MT{n}" + trường `gopNguon` (gộp lớp × nguồn) ở mọi việc TVV báo PH từ nguồn. Việc / người / hạn không đổi. Trước: QL toi 3b5b2c5cc315bb67,
        QL tat-ca 6daa449480d10d2b, QT tat-ca 5b6062172b9e63fd, QT tat-ca cn c0b53eb771110380 */
-    /* TUYEN-2 sau gộp LPB-0 (27/11): chụp lại 4 băm — đổi CÓ CHỦ Ý: việc Báo PH · Chuyển lớp mang `gopNguon` + lớp của dòng = lớp NGUỒN lệnh (dòng gộp
+    /* TUYEN-2 sau gộp LPB-0 (27/11): chụp lại 4 băm — đổi CÓ CHỦ Ý: việc Trao đổi với PH · Chuyển lớp mang `gopNguon` + lớp của dòng = lớp NGUỒN lệnh (dòng gộp
        "Chuyển lớp · {lớp cũ} · n em", mockup v27 T11c), cộng đổi Trao đổi gia đình ở trên. Trước (main sau LPB-0): QL toi b716cdf0509e9853, QL tat-ca 16673cf5d9e3c76f,
        QT tat-ca f51ee151b7d33334, QT tat-ca cn fcdec41d090473ae */
     /* KET-PET-4KN (chủ SP 29/11): chụp lại 7 băm — đổi CÓ CHỦ Ý: lớp demo MB PET 01 bốn môn L · S · R · W (việc Nhập điểm / Chờ chấm theo môn tách).
        Đã kiểm: trả seed PET + hằng `CHUONG_TRINH_LIEN_TUC_CO_SAN` về main trên nhánh → TD4-a đạt với băm cũ. Trước: GVCN toi 443d93ad2f57d486,
        GVBM toi 926ec6a8f4882c77, GVCN_THUONG toi 443d93ad2f57d486, QL tat-ca a5ddc03755bb6365, QT tat-ca a2c98580a36308c5, QT tat-ca cn 8dbaff8030fb4b90, QL gvcn 23c08bc903d6eb33 */
-    /* LPB-2b (28/11): chụp lại 4 băm — đổi CÓ CHỦ Ý: việc Báo PH · Chuyển lớp thêm `nhomChuyenLop.vao` (mã tuần) + `chiTiet` ("Lên MB BE 09" · "… · chưa có TVV") cho dòng "Chuyển lớp · vào W…" (mockup v28 L2a / L2c).
+    /* LPB-2b (28/11): chụp lại 4 băm — đổi CÓ CHỦ Ý: việc Trao đổi với PH · Chuyển lớp thêm `nhomChuyenLop.vao` (mã tuần) + `chiTiet` ("Lên MB BE 09" · "… · chưa có TVV") cho dòng "Chuyển lớp · vào W…" (mockup v28 L2a / L2c).
        Việc / người / hạn không đổi. Trước: QL toi e06b412e0dab9ceb, QL tat-ca 1d4b787c053ff3a8, QT tat-ca ffeb71493ae399ac, QT tat-ca cn 6cbcb2d84e901c32 */
-    /* SOS-YT (PTA 30/11, kiểm kê 2 L5): chụp lại 4 băm — đổi CÓ CHỦ Ý chỉ nhãn + ⓘ nhóm `bao_ph_yt` ("Báo PH vi phạm" → "Báo PH", ⓘ theo nguồn) và tiêu đề dòng gộp
-       lấy từ nhãn đó ("Báo PH vi phạm · {lớp} · n em" → "Báo PH · …"). Đã so JSON ×3 origin/main ↔ nhánh, 11 góc: lệch CHỈ các chuỗi đó. Trước: QL toi 93e3528f50903e5a,
+    /* SOS-YT (PTA 30/11, kiểm kê 2 L5): chụp lại 4 băm — đổi CÓ CHỦ Ý chỉ nhãn + ⓘ nhóm `bao_ph_yt` ("Trao đổi với PH về vi phạm" → "Trao đổi với PH", ⓘ theo nguồn) và tiêu đề dòng gộp
+       lấy từ nhãn đó ("Trao đổi với PH về vi phạm · {lớp} · n em" → "Trao đổi với PH · …"). Đã so JSON ×3 origin/main ↔ nhánh, 11 góc: lệch CHỈ các chuỗi đó. Trước: QL toi 93e3528f50903e5a,
        QL tat-ca 29a16bb92a473816, QT tat-ca cea4393ea2038152, QT tat-ca cn ec5689b0840df5ab. Gộp main 30/11 (#2370/#2371): chụp lại 3 băm "tat-ca" trên bản gộp
-       (main đổi băm vì N90 / Báo cáo PH; trước gộp: 52f895be40389d46 / 2d4117007a3cd69c / 94d5189a36adc221) — QL toi trùng, cùng ba góc có nhóm Báo PH. Gộp main lần 2 (30/11 tối): chụp lại 3 băm "tat-ca" — so JSON ×3 main mới ↔ nhánh, 11 góc: lệch CHỈ nhãn / ⓘ / tiêu đề Báo PH. Gộp #2383 (em → HV): chụp lại cùng 4 góc trên bản gộp (trước gộp main: QL toi e8c62a961bdf9e93, QL tat-ca 748a271fad2ee2d0, QT tat-ca 9142821ed553ef71, QT tat-ca cn 628558bcb303497a). */
+       (main đổi băm vì N90 / Báo cáo PH; trước gộp: 52f895be40389d46 / 2d4117007a3cd69c / 94d5189a36adc221) — QL toi trùng, cùng ba góc có nhóm Trao đổi với PH. Gộp main lần 2 (30/11 tối): chụp lại 3 băm "tat-ca" — so JSON ×3 main mới ↔ nhánh, 11 góc: lệch CHỈ nhãn / ⓘ / tiêu đề Trao đổi với PH. Gộp #2383 (em → HV): chụp lại cùng 4 góc trên bản gộp (trước gộp main: QL toi e8c62a961bdf9e93, QL tat-ca 748a271fad2ee2d0, QT tat-ca 9142821ed553ef71, QT tat-ca cn 628558bcb303497a). */
     /* N108 (chủ SP 01/12): chụp lại 'QL toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: bỏ việc Xét lại lộ trình (seed xetLaiSeed: 2 dòng
        `xetlai:*` của Head MB). Đã kiểm trên seed mới (bản dựng main ↔ nhánh, /my-work QL toi · QL / QT Tất cả · Admin · TVV): mất ĐÚNG các dòng `xetlai:*`
        (+ `xuat-bc-ph:*` ở Admin đầu chi nhánh), mọi dòng còn lại trùng JSON. Trước: QL toi f75d1f6863b88d60, QL tat-ca f2c1887ed851d58d, QT tat-ca 6f43720004d3ae4c,
@@ -1858,10 +1858,10 @@ await checkAsync('DOC-IT-5 (×3) · Lưu trữ HV đi chỉ mục một phần, 
   assert(!loi.length, loi.join(' · '));
 });
 
-/* GIAM-DOC-0611c: việc "Báo PH kết quả Test" đang chờ (`mywork.ts` 3c, `emCoBaoPhChuaLam`) `x.kind = ? AND x.status = 'pending'` trước SCAN cả `sos_coordination_actions`
+/* GIAM-DOC-0611c: việc "Trao đổi với PH về kết quả Test" đang chờ (`mywork.ts` 3c, `emCoBaoPhChuaLam`) `x.kind = ? AND x.status = 'pending'` trước SCAN cả `sos_coordination_actions`
    (bản chính 29/10: 436 dòng, 117 đang chờ) — nay đi chỉ mục một phần idx_sca_cho. */
-/* BAOPH-0 (N72 ⑤): mục 3c (GVCN / Head giữ Báo PH kết quả Test) đã bỏ — việc là của TVV (`viec_bao_ph`), GVCN /my-work KHÔNG còn câu này. */
-await checkAsync('GIAM-DOC-0611c (×3) · BAOPH-0: GVCN /my-work không còn câu Báo PH kết quả Test (việc TVV); migrate chạy lặp được', async () => {
+/* BAOPH-0 (N72 ⑤): mục 3c (GVCN / Head giữ Trao đổi với PH về kết quả Test) đã bỏ — việc là của TVV (`viec_bao_ph`), GVCN /my-work KHÔNG còn câu này. */
+await checkAsync('GIAM-DOC-0611c (×3) · BAOPH-0: GVCN /my-work không còn câu Trao đổi với PH về kết quả Test (việc TVV); migrate chạy lặp được', async () => {
   const { migratePrGiamDoc0611 } = await import('../migrate/prGiamDoc0611.ts');
   const lan: string[][] = [[], []];
   migratePrGiamDoc0611(conn, lan[0]); migratePrGiamDoc0611(conn, lan[1]);
@@ -1872,7 +1872,7 @@ await checkAsync('GIAM-DOC-0611c (×3) · BAOPH-0: GVCN /my-work không còn câ
     assert((await doSql('GVCN', 'GET', '/my-work')).status === 200, 'GVCN /my-work không 200');
   } finally { doQuet.ghi = null; }
   const cau = [...new Map(ghi.filter((g) => /FROM sos_coordination_actions x JOIN students s[\s\S]*x\.kind = 'bao_ph_tvv' AND x\.status = 'pending'/.test(g.sql)).map((g) => [g.sql, g])).values()];
-  assert(!cau.length, `GVCN /my-work còn câu Báo PH kết quả Test: ${cau.length}`);
+  assert(!cau.length, `GVCN /my-work còn câu Trao đổi với PH về kết quả Test: ${cau.length}`);
 });
 
 /* TURSO-1211 (đo bản chép bản chính, docs/superpowers/specs/2026-11-12-turso-toc-do/ra.md mục A): 7 câu trước quét cả bảng nay đi chỉ mục mới. */
@@ -2084,7 +2084,7 @@ await checkAsync('TD7b (×3) · câu đọc lượt của Nợ điểm / badge l
  */
 check('TD4-b (×3) · /my-work mọi vai: dòng ≤ 70 % mốc trước TD4 (V5 SV-SO1; trước 40 %), số câu không tăng theo dữ liệu', () => {
   const MOC: Record<string, [number, number]> = {
-    /* SV-YT-TVV + SV-TVV-VIEC (21/10): QL / QT "Của tôi" +2 câu — việc Báo PH (một câu) + Chốt ngày thi / Bổ sung hồ sơ (một câu cho cả hai). */
+    /* SV-YT-TVV + SV-TVV-VIEC (21/10): QL / QT "Của tôi" +2 câu — việc Trao đổi với PH (một câu) + Chốt ngày thi / Bổ sung hồ sơ (một câu cho cả hai). */
     /* MAIN-DO (BU_MT2 SEED-UX): +1 câu QL / QT như trần TRAN; dòng ×3 mọi vai +~150 (58a2d268 → 9a078719, QL 2 202 → 2 352) — mốc dòng QL 5 647 → 5 880. */
     /* PC-GV-A +1 câu (quét lịch đổi phân công GV tới hạn trong `quetLenhDenHan`). */
     /* PR-B +1 câu (việc bàn giao khi đổi GV). */
@@ -2524,7 +2524,7 @@ await checkAsync('OV-13c · POST /interventions/xac-nhan-pa-lo (×3): lô 3 PA �
 });
 
 /*
- * GV-1 (N58, rà PTA 3 · 4): seed CÓ phần Meeting CX / GĐCN (30 hành động × 2 phần, ba chi nhánh) + Head MB theo dõi mọi phần + 20 việc Báo PH (≥ 60 dòng theo dõi):
+ * GV-1 (N58, rà PTA 3 · 4): seed CÓ phần Meeting CX / GĐCN (30 hành động × 2 phần, ba chi nhánh) + Head MB theo dõi mọi phần + 20 việc Trao đổi với PH (≥ 60 dòng theo dõi):
  * `/my-work` của TVV / Head / Quản trị / CX — phần Meeting tìm theo chỉ mục (`idx_meeting_phan_mo` / `_giao`), không SCAN bảng; `/my-work/theo-doi` trong trần.
  * Dữ liệu thêm xoá ngay sau đo (không lẫn phép đo khác).
  */
@@ -2579,11 +2579,11 @@ await checkAsync('GV-1 (×3) · /my-work + /my-work/theo-doi có phần Meeting 
 });
 
 /*
- * TL-1 (N61): seed CÓ yêu cầu trả lại — 30 vi phạm (MB) trả về GVBM + 10 về GVCN, mọi việc Báo PH đang mở của em TVV đo "Chờ GV sửa" (`tra_lai_id`).
+ * TL-1 (N61): seed CÓ yêu cầu trả lại — 30 vi phạm (MB) trả về GVBM + 10 về GVCN, mọi việc Trao đổi với PH đang mở của em TVV đo "Chờ GV sửa" (`tra_lai_id`).
  * Đo TRƯỚC → SAU trên cùng DB: /my-work GVBM · GVCN · TVV · QL — 0 câu thêm (hai vế UNION ALL trong câu "việc giao cho tôi"), dòng thêm ≤ số yêu cầu của
  * người đó; câu tra_lai đi chỉ mục (không SCAN); panel GET /y-thuc/tra-lai/:id + /y-thuc/bao-ph/:id (Chờ GV sửa) trong trần nhỏ. Xoá dữ liệu thêm sau đo.
  */
-await checkAsync('TL-1 (×3) · /my-work có yêu cầu trả lại + Báo PH "Chờ GV sửa": 0 câu thêm, dòng ≤ số yêu cầu, không SCAN vi_pham_tra_lai; panel trong trần', async () => {
+await checkAsync('TL-1 (×3) · /my-work có yêu cầu trả lại + Trao đổi với PH "Chờ GV sửa": 0 câu thêm, dòng ≤ số yêu cầu, không SCAN vi_pham_tra_lai; panel trong trần', async () => {
   const luc = new Date().toISOString();
   const vp = conn.prepare(`SELECT v.id, v.student_id FROM violations v JOIN enrollments e ON e.student_id = v.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
       WHERE c.branch_id = ? ORDER BY v.id LIMIT 40`).all(CN) as any[];
@@ -2620,15 +2620,15 @@ await checkAsync('TL-1 (×3) · /my-work có yêu cầu trả lại + Báo PH "C
     so.push(`panel trả lại ${pn.n} câu ${pn.dong} dòng`);
     if (bp.length) {
       const b = await doSql('TVV', 'GET', `/y-thuc/bao-ph/${bp[0].id}`);
-      assert(b.status === 200 && (b.json as any).choGvSua === true && b.n <= 25, `panel Báo PH: ${b.status} ${b.n} câu`);
-      so.push(`panel Báo PH (Chờ GV sửa) ${b.n} câu ${b.dong} dòng`);
+      assert(b.status === 200 && (b.json as any).choGvSua === true && b.n <= 25, `panel Trao đổi với PH: ${b.status} ${b.n} câu`);
+      so.push(`panel Trao đổi với PH (Chờ GV sửa) ${b.n} câu ${b.dong} dòng`);
     }
   } finally {
     doQuet.ghi = null;
     for (const b of bp) conn.prepare('UPDATE viec_bao_ph SET tra_lai_id = NULL WHERE id = ?').run(b.id);
     if (ids.length) conn.prepare(`DELETE FROM vi_pham_tra_lai WHERE id IN (${ids.map(() => '?').join(',')})`).run(...ids);
   }
-  console.log(`      (đo: ${ids.length} yêu cầu · ${bp.length} Báo PH chờ — ${so.join(' · ')})`);
+  console.log(`      (đo: ${ids.length} yêu cầu · ${bp.length} Trao đổi với PH chờ — ${so.join(' · ')})`);
   const loi: string[] = [];
   const cau = [...new Map(ghi.filter((g) => /FROM vi_pham_tra_lai t/.test(g.sql)).map((g) => [g.sql, g])).values()];
   assert(cau.length >= 1, `không bắt được câu trả lại (${cau.length})`);
@@ -2663,12 +2663,12 @@ await checkAsync(`AU-2111 P1-01 · TVV mở việc Vận hành được giao: GE
   }
 });
 
-/* TUYEN-1 (PTA rà #2261): TVV giữ việc Báo PH tạo việc con qua cổng khu Công việc (`chaLoai`) rồi mở việc con — xoá ngay sau đo. */
-await checkAsync(`TUYEN-1 · TVV giữ Báo PH: POST /mgmt-tasks (chaLoai) ≤ ${TRAN_VIEC_CON.tao.cau} câu · GET việc con ≤ ${TRAN_VIEC_CON.mo.cau} câu · ≤ ${TRAN_VIEC_CON.mo.dong} dòng`, async () => {
+/* TUYEN-1 (PTA rà #2261): TVV giữ việc Trao đổi với PH tạo việc con qua cổng khu Công việc (`chaLoai`) rồi mở việc con — xoá ngay sau đo. */
+await checkAsync(`TUYEN-1 · TVV giữ Trao đổi với PH: POST /mgmt-tasks (chaLoai) ≤ ${TRAN_VIEC_CON.tao.cau} câu · GET việc con ≤ ${TRAN_VIEC_CON.mo.cau} câu · ≤ ${TRAN_VIEC_CON.mo.dong} dòng`, async () => {
   const gvSvc = await import('../worklist/giaoViec.ts');
   const v = conn.prepare(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL
       AND s.consultant_user_id = ? AND s.archived_at IS NULL ORDER BY v.id LIMIT 1`).get(USER.TVV) as any;
-  assert(v, 'seed: TVV đo cần một việc Báo PH đang mở của HV mình');
+  assert(v, 'seed: TVV đo cần một việc Trao đổi với PH đang mở của HV mình');
   const tao = await doGhi('TVV', '/mgmt-tasks', { title: 'Đo TUYEN-1 việc con', chaLoai: 'bao_ph', chaId: v.id, assigneeUserId: USER.TVV, due: demoToday15d(), idempotencyKey: 'do-tuyen1-viec-con' });
   const id = (tao.json as any)?.id as number;
   try {
@@ -2730,18 +2730,18 @@ await checkAsync(`CHA-CON · TVV phụ trách: POST /mgmt-tasks (parentTaskId) �
   }
 });
 
-/* TUYEN-2 (PTA chốt): bảng Báo PH nhiều em — một GET theo lô khi mở panel; số câu không theo số em (lô). */
-await checkAsync(`TUYEN-2 · TVV mở bảng Báo PH nhiều HV: GET /y-thuc/bao-ph-lo ≤ ${TRAN_BAO_PH_LO.cau} câu · ≤ ${TRAN_BAO_PH_LO.dong} dòng; một HV và nhiều HV cùng số câu`, async () => {
+/* TUYEN-2 (PTA chốt): bảng Trao đổi với PH nhiều em — một GET theo lô khi mở panel; số câu không theo số em (lô). */
+await checkAsync(`TUYEN-2 · TVV mở bảng Trao đổi với PH nhiều HV: GET /y-thuc/bao-ph-lo ≤ ${TRAN_BAO_PH_LO.cau} câu · ≤ ${TRAN_BAO_PH_LO.dong} dòng; một HV và nhiều HV cùng số câu`, async () => {
   const ids = (conn.prepare(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.phoi_hop_id IS NOT NULL AND v.phu_trach_id IS NULL
       AND s.consultant_user_id = ? AND s.archived_at IS NULL ORDER BY v.id LIMIT 6`).all(USER.TVV) as any[]).map((r) => r.id as number);
-  assert(ids.length >= 2, `seed: TVV đo cần ≥ 2 việc Báo PH từ nguồn (có ${ids.length})`);
+  assert(ids.length >= 2, `seed: TVV đo cần ≥ 2 việc Trao đổi với PH từ nguồn (có ${ids.length})`);
   const mot1 = await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${ids[0]}`);
   const nhieu = await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${ids.join(',')}`);
   console.log(`      (đo: 1 HV ${mot1.n} câu ${mot1.dong} dòng · ${ids.length} HV ${nhieu.n} câu ${nhieu.dong} dòng)`);
   assert(nhieu.status === 200 && Object.keys(nhieu.json as object).length === ids.length, `trả ${Object.keys(nhieu.json as object).length}/${ids.length}`);
   assert(nhieu.n <= TRAN_BAO_PH_LO.cau && nhieu.dong <= TRAN_BAO_PH_LO.dong, `${nhieu.n} câu ${nhieu.dong} dòng > ${TRAN_BAO_PH_LO.cau} · ${TRAN_BAO_PH_LO.dong}`);
   assert(nhieu.n <= mot1.n + 2, `N+1: 1 HV ${mot1.n} câu · ${ids.length} HV ${nhieu.n} câu`);
-  /* Rà PTA #2273 P2-2: Head / Quản trị (danh sách "Tất cả" của Báo PH) — cùng trần. */
+  /* Rà PTA #2273 P2-2: Head / Quản trị (danh sách "Tất cả" của Trao đổi với PH) — cùng trần. */
   for (const v of ['QL', 'QT'] as const) {
     const r = await doSql(v, 'GET', `/y-thuc/bao-ph-lo?ids=${ids.join(',')}`);
     console.log(`      (đo ${v}: ${ids.length} HV ${r.n} câu ${r.dong} dòng)`);
@@ -2750,7 +2750,7 @@ await checkAsync(`TUYEN-2 · TVV mở bảng Báo PH nhiều HV: GET /y-thuc/bao
   /* Rà PTA #2273 P2-4 (quyền): việc của em TVV khác / em chi nhánh khác → bị bỏ, trả {}; việc được GIAO cho TVV (phu_trach_id) → trả. */
   const la = (conn.prepare(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.phoi_hop_id IS NOT NULL AND v.phu_trach_id IS NULL
       AND s.consultant_user_id IS NOT NULL AND s.consultant_user_id != ? ORDER BY v.id LIMIT 3`).all(USER.TVV) as any[]).map((r) => r.id as number);
-  assert(la.length > 0, 'seed: cần việc Báo PH từ nguồn của HV TVV khác');
+  assert(la.length > 0, 'seed: cần việc Trao đổi với PH từ nguồn của HV TVV khác');
   const khac = await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${la.join(',')}`);
   assert(khac.status === 200 && JSON.stringify(khac.json) === '{}', `TVV đọc việc HV TVV khác: ${JSON.stringify(khac.json)}`);
   const cnKhac = (conn.prepare(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.phoi_hop_id IS NOT NULL
@@ -2767,10 +2767,10 @@ await checkAsync(`TUYEN-2 · TVV mở bảng Báo PH nhiều HV: GET /y-thuc/bao
 });
 
 /* LPB-2b (mockup v28 L2a): cùng đường `bao-ph-lo`, nay có cả việc nguồn Chuyển lớp (lớp mới · tuần · TVV · chuỗi chấm tuyến) — số câu không theo số em. */
-await checkAsync(`LPB-2b · TVV mở bảng Báo PH · Chuyển lớp: GET /y-thuc/bao-ph-lo ≤ ${TRAN_BAO_PH_LO_CL.cau} câu · ≤ ${TRAN_BAO_PH_LO_CL.dong} dòng; một HV và nhiều HV cùng số câu`, async () => {
+await checkAsync(`LPB-2b · TVV mở bảng Trao đổi với PH · Chuyển lớp: GET /y-thuc/bao-ph-lo ≤ ${TRAN_BAO_PH_LO_CL.cau} câu · ≤ ${TRAN_BAO_PH_LO_CL.dong} dòng; một HV và nhiều HV cùng số câu`, async () => {
   const ids = (conn.prepare(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.lenh_chuyen_id IS NOT NULL AND v.phu_trach_id IS NULL
       AND s.consultant_user_id = ? AND s.archived_at IS NULL ORDER BY v.id LIMIT 6`).all(USER.TVV) as any[]).map((r) => r.id as number);
-  assert(ids.length >= 2, `seed: TVV đo cần ≥ 2 việc Báo PH · Chuyển lớp (có ${ids.length})`);
+  assert(ids.length >= 2, `seed: TVV đo cần ≥ 2 việc Trao đổi với PH · Chuyển lớp (có ${ids.length})`);
   const mot1 = await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${ids[0]}`);
   const nhieu = await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${ids.join(',')}`);
   console.log(`      (đo: 1 HV ${mot1.n} câu ${mot1.dong} dòng · ${ids.length} HV ${nhieu.n} câu ${nhieu.dong} dòng)`);

@@ -747,13 +747,13 @@ export async function runYThucTests(t: YThucTestKit) {
     assert(wl3Link.status === 200 && wl3Gui.status === 200 && wl3Gui.json?.status === 'cho_duyet', `Có liên kết thì gửi được: ${wl3Gui.status} ${wl3Gui.json?.error}`);
   });
 
-  check('MA-QL-VIEC · QL gửi cách khác Nâng 1 bậc → áp thẳng: da_duyet, không thẻ Chờ duyệt, có việc Báo PH, nhật ký "QL áp"; GVCN vẫn qua QL (qlApThang false)', () => {
+  check('MA-QL-VIEC · QL gửi cách khác Nâng 1 bậc → áp thẳng: da_duyet, không thẻ Chờ duyệt, có việc Trao đổi với PH, nhật ký "QL áp"; GVCN vẫn qua QL (qlApThang false)', () => {
     assert(qlHv.json?.qlApThang === true && gvcnHv.json?.qlApThang === false, `qlApThang QL / GVCN: ${qlHv.json?.qlApThang} / ${gvcnHv.json?.qlApThang}`);
     assert(qlNhap.status === 200 && qlLink.status === 200 && qlGui.status === 200 && qlGui.json?.status === 'da_duyet', `QL gửi: ${qlGui.status} ${JSON.stringify(qlGui.json)}`);
     const id = qlNhap.json?.id;
     assert(one("SELECT COUNT(*) n FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ?", id) === 0, 'QL áp thẳng không tạo thẻ Chờ duyệt');
     assert(one("SELECT COUNT(*) n FROM audit_logs WHERE action = 'discipline.apply' AND entity_id = ? AND entity_label LIKE '%Head áp%'", id) === 1, 'Nhật ký "QL áp"');
-    assert(one('SELECT COUNT(*) n FROM viec_bao_ph WHERE measure_id = ?', id) === 1, 'Áp thẳng sinh việc Báo PH như khi QL duyệt');
+    assert(one('SELECT COUNT(*) n FROM viec_bao_ph WHERE measure_id = ?', id) === 1, 'Áp thẳng sinh việc Trao đổi với PH như khi QL duyệt');
     assert(wl3Gui.json?.status === 'cho_duyet', 'GVCN vẫn gửi QL duyệt');
   });
 

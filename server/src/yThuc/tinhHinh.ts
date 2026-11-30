@@ -1,8 +1,8 @@
 /**
  * TÌNH HÌNH HỌC TẬP (chủ SP 12/11, đặc tả `docs/superpowers/specs/2026-11-12-tinh-hinh-hoc-tap/dac-ta.md` mục 1a, 1e; mockup `thiet-ke/v20/tinh-hinh.html`).
  *
- *   `gv_tvv`   GV đang dạy em / QL (quyền ghi vi phạm) báo TVV — nội dung tự do, KHÔNG phân loại. Sinh việc TVV "Báo PH · Tình hình học tập" trong
- *              `viec_bao_ph` (`tinh_hinh_id`) — cùng luật Báo PH: hạn 5 ngày, sửa hạn N34, Đã báo PH / Chưa liên hệ được, bỏ việc. Kết quả về người gửi.
+ *   `gv_tvv`   GV đang dạy em / QL (quyền ghi vi phạm) báo TVV — nội dung tự do, KHÔNG phân loại. Sinh việc TVV "Trao đổi với PH · Tình hình học tập" trong
+ *              `viec_bao_ph` (`tinh_hinh_id`) — cùng luật Trao đổi với PH: hạn 5 ngày, sửa hạn N34, Đã báo PH / Chưa liên hệ được, bỏ việc. Kết quả về người gửi.
  *   `tvv_gvcn` TVV của em / TVV cùng chi nhánh / QL hỏi GVCN lớp em đang học — hạn 3 ngày tính cả ngày hỏi. GVCN (QL làm thẳng) ghi kết quả → TVV đọc;
  *              web không theo dõi tiếp. Mỗi em một câu đang chờ của cùng người hỏi.
  *
@@ -41,7 +41,7 @@ export type TinhHinhView = {
   trangThai: 'mo' | 'xong' | 'rut' | 'bo';
   /** `tvv_gvcn`: kết quả GVCN ghi. */
   traLoi: string | null; traLoiBoi: string | null; traLoiLuc: string | null;
-  /** `gv_tvv`: việc Báo PH của TVV — id + lần ghi mới nhất. */
+  /** `gv_tvv`: việc Trao đổi với PH của TVV — id + lần ghi mới nhất. */
   baoPh: { id: number; trangThai: 'mo' | 'xong' | 'bo'; tvv: string | null; lan: { ketQua: string; ngay: string; noiDung: string | null } | null; coTheGhi: boolean } | null;
   coTheSua: boolean; coTheTraLoi: boolean; hoanTacDuoc: boolean;
 };
@@ -98,11 +98,11 @@ export function guiTinhHinh(p: Principal, v: { chieu?: unknown; studentIds?: unk
       ).run(s.id, g.lopId, chieu, noiDung, p.userId, nowIso(), chieu === 'tvv_gvcn' ? hanHoiTinhHinh(homNay) : null).lastInsertRowid);
       out.push(id);
       if (chieu === 'gv_tvv') {
-        /* Việc TVV — người giữ suy khi đọc (TVV của em; không có → QL), chuông từ /my-work như Báo PH. */
+        /* Việc TVV — người giữ suy khi đọc (TVV của em; không có → QL), chuông từ /my-work như Trao đổi với PH. */
         const viec = Number(db().prepare(`INSERT INTO viec_bao_ph (measure_id, student_id, nhan, han, trang_thai, tao_luc, tinh_hinh_id) VALUES (NULL, ?, ?, ?, 'mo', ?, ?)`)
           .run(s.id, NHAN_VIEC_TINH_HINH, hanBaoPh(homNay), nowIso(), id).lastInsertRowid);
         chotLeadBaoPh([viec]);   // VAI-0 (N76b)
-        /* BAOPH-0 (N72 ⑤): theo dõi mặc định — người gửi + Head + CX (như Báo PH vi phạm). */
+        /* BAOPH-0 (N72 ⑤): theo dõi mặc định — người gửi + Head + CX (như Trao đổi với PH về vi phạm). */
         themTheoDoiDong('bao_ph', viec, [p.userId], 'tay', p.userId, g.branchId ?? s.branch_id ?? null);
         emViec.push(s.id);
       } else {

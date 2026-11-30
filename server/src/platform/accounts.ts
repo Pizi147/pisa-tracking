@@ -248,7 +248,7 @@ export function approve(p: Principal, userId: number, o: {
 
   return tx(() => {
     grantRole(conn, userId, role, codes);
-    if (VAI_THEO_DOI.has(role)) theoDoiVaiBaoPh({ userId });   // TD-HEAD-CX: duyệt thành Head / CX chi nhánh → theo dõi Báo PH vi phạm đang mở của chi nhánh
+    if (VAI_THEO_DOI.has(role)) theoDoiVaiBaoPh({ userId });   // TD-HEAD-CX: duyệt thành Head / CX chi nhánh → theo dõi Trao đổi với PH về vi phạm đang mở của chi nhánh
     conn
       .prepare(
         `UPDATE users SET approval_state = 'approved', approved_by = ?, approved_at = ?,
@@ -433,7 +433,7 @@ export function setRoles(p: Principal, userId: number, roles: { role: string; br
     conn.prepare("UPDATE user_roles SET status = 'ended' WHERE user_id = ? AND status = 'active'").run(userId);
     for (const r of roles) grantRole(conn, userId, r.role, r.branches ?? []);
     if ([...cu.map((g) => g.key), ...roles.map((r) => r.role)].some((k) => VAI_THEO_DOI.has(k))) theoDoiVaiBaoPh({ userId });   // TD-HEAD-CX: thôi / thành Head · CX → dòng theo dõi chuyển theo; không có vai này cả trước lẫn sau → bỏ qua
-    /* RA-2711 (rà #2290 (7)): TVV thôi / thêm vai TVV → người giữ Báo PH các em của họ đổi (TVV ↔ Lead TVV / Head) → đồng bộ lại theo dõi Head / CX của các em đó. */
+    /* RA-2711 (rà #2290 (7)): TVV thôi / thêm vai TVV → người giữ Trao đổi với PH các em của họ đổi (TVV ↔ Lead TVV / Head) → đồng bộ lại theo dõi Head / CX của các em đó. */
     if (cu.some((g) => g.key === 'consultant') || roles.some((r) => r.role === 'consultant')) {
       theoDoiVaiBaoPh({ studentIds: (conn.prepare('SELECT id FROM students WHERE consultant_user_id = ?').all(userId) as { id: number }[]).map((r) => r.id) });
     }

@@ -89,10 +89,10 @@ export async function runPrS5fbTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ 5 · Phối hợp lớp thường không còn dấu SOS
-  check('S5F-b (5) · Phối hợp Progress Test: GVBM đánh dấu Báo PH → 403 với câu KHÔNG nói "SOS"; thẻ Progress Test không có "+ Thêm việc"; màn rỗng không nói SOS', () => {
+  check('S5F-b (5) · Phối hợp Progress Test: GVBM đánh dấu Trao đổi với PH → 403 với câu KHÔNG nói "SOS"; thẻ Progress Test không có "+ Thêm việc"; màn rỗng không nói SOS', () => {
     const { hv, khoa } = emFou('S5F-b FOU PH');
     const act = get(`SELECT id FROM sos_coordination_actions WHERE student_id = ? AND kind = 'bao_ph_tvv'`, hv);
-    assert(act, 'Progress Test trượt phải có việc Báo PH kết quả Test');
+    assert(act, 'Progress Test trượt phải có việc Trao đổi với PH về kết quả Test');
     let loi: any = null;
     try { phoiHop.confirmCoordination(khoa, act.id, { performedOn: TODAY, note: 'Đã làm' }); } catch (e) { loi = e; }
     /* BAOPH-0 (N72 ⑤): việc TVV — GVCN / GVBM không đánh dấu; câu chặn nói bước tiếp, không nói SOS. */

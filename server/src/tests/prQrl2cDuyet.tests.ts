@@ -102,7 +102,7 @@ export async function runPrQrl2cDuyetTests(t: YThucTestKit) {
     }
     return null;
   };
-  check('QRL2cD-3 · Không cần theo dõi Duyệt (Case đóng, PA huỷ, mốc, lịch sử, Hành trình, Báo PH) → Huỷ: y hệt; Case đổi sau → 409', () => thu(() => {
+  check('QRL2cD-3 · Không cần theo dõi Duyệt (Case đóng, PA huỷ, mốc, lịch sử, Hành trình, Trao đổi với PH) → Huỷ: y hệt; Case đổi sau → 409', () => thu(() => {
     const the = theKtd();
     assert(the, 'không dựng được thẻ Không cần theo dõi');
     quyetRoiHuy(the.id, () => yc.duyetYeuCau(QL, the.id), 'KTD duyệt');
@@ -131,7 +131,7 @@ export async function runPrQrl2cDuyetTests(t: YThucTestKit) {
     yc.duyetYeuCau(QL, id);
     doiSauThi409(id, () => conn.prepare(`UPDATE discipline_measures SET note = 'sửa sau' WHERE id = ?`).run(measureId), 'YT duyệt');
   }));
-  check('QRL2cD-6 · Ý thức Từ chối (lần xử lý, việc Báo PH, hạn chốt vi phạm) → Huỷ: y hệt, thẻ về chờ', () => thu(() => {
+  check('QRL2cD-6 · Ý thức Từ chối (lần xử lý, việc Trao đổi với PH, hạn chốt vi phạm) → Huỷ: y hệt, thẻ về chờ', () => thu(() => {
     const { id } = guiWl3();
     quyetRoiHuy(id, () => yc.tuChoiYeuCau(QL, id, 'Chưa đủ căn cứ'), 'YT từ chối');
   }));

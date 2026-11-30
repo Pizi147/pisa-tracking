@@ -94,15 +94,15 @@ export async function runPrSuaQuyenTests(t: any) {
     }
   }));
 
-  check('SQ-1c · PTA rà #2176 vòng 2 (N63 ⑤): BPXL không đọc việc Báo PH / khối giao việc của người khác (tên vi phạm, ghi chú) — 403; Hành trình không có nút "Đọc bàn giao"; phiếu bàn giao GV bỏ vai BPXL', () => thu(() => {
+  check('SQ-1c · PTA rà #2176 vòng 2 (N63 ⑤): BPXL không đọc việc Trao đổi với PH / khối giao việc của người khác (tên vi phạm, ghi chú) — 403; Hành trình không có nút "Đọc bàn giao"; phiếu bàn giao GV bỏ vai BPXL', () => thu(() => {
     const bp = loadPrincipal(taoBpxl());
     const bao = one(`SELECT v.id FROM viec_bao_ph v JOIN enrollments e ON e.student_id = v.student_id AND e.status = 'active' JOIN classes cl ON cl.id = e.class_id
         JOIN branches b ON b.id = cl.branch_id WHERE b.code = 'MB' ORDER BY v.id LIMIT 1`)?.id;
-    assert(bao, 'seed thiếu việc Báo PH ở MB');
+    assert(bao, 'seed thiếu việc Trao đổi với PH ở MB');
     const bpx: any = baoPh;
-    assert(ma(() => bpx.xemViecBaoPh(P.mbManager, bao)) === null, 'Head MB phải đọc được việc Báo PH');
-    assert(ma(() => bpx.xemViecBaoPh(bp, bao)) === 403, 'BPXL đọc được việc Báo PH (Ý thức)');
-    assert(ma(() => giaoViec.xemGiaoViec(bp, 'bao_ph', bao)) === 403, 'BPXL đọc được khối giao việc Báo PH');
+    assert(ma(() => bpx.xemViecBaoPh(P.mbManager, bao)) === null, 'Head MB phải đọc được việc Trao đổi với PH');
+    assert(ma(() => bpx.xemViecBaoPh(bp, bao)) === 403, 'BPXL đọc được việc Trao đổi với PH (Ý thức)');
+    assert(ma(() => giaoViec.xemGiaoViec(bp, 'bao_ph', bao)) === 403, 'BPXL đọc được khối giao việc Trao đổi với PH');
     assert(/phieuBanGiaoGv[\s\S]*?can\(boVaiBpxl\(p\), PERMISSIONS\.STUDENT_VIEW, \{ classId: b\.class_id \}\)/.test(nguon('server/src/classes/banGiaoGv.ts')), 'phiếu bàn giao GV còn đọc theo vai BPXL');
     const em = emFt();
     const coNut = (x: any) => (x.chuong ?? []).some((c: any) => c.ra?.docBanGiao);

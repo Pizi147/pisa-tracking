@@ -125,7 +125,7 @@ export async function runPrLop1LopTests(t: any) {
   });
 
   /*
-   * RF1 dựng dữ liệu (PTA 30/10): khối Case / PA / Báo PH / Bước tiếp / TVV của `myWork` lấy lớp = COALESCE(…, lớp đang học) nên em đang học không có việc
+   * RF1 dựng dữ liệu (PTA 30/10): khối Case / PA / Trao đổi với PH / Bước tiếp / TVV của `myWork` lấy lớp = COALESCE(…, lớp đang học) nên em đang học không có việc
    * `classId null` từ đó; chỗ DUY NHẤT `classIds` có thể làm mất việc là LƯỢT không gắn lớp (`class_id NULL`) của em đang học — việc Nhập điểm của lượt đó
    * mang `classId null` nếu đường đủ có đọc. Dựng: (a) một lượt quá hạn của em lớp 3 bỏ `class_id`; (b) một Case không gắn lượt (`attempt_id NULL`) của em
    * khác lớp 3. Mọi vai: `viec-theo-em` (theoEm + cuaToi) giống hệt đường đủ, badge = công thức cũ; Case (b) có mặt ở QL.

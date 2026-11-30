@@ -109,7 +109,7 @@ function ghepKhoang(ds: KhoangTamDung[], r: { event_type: string; event_date: st
 }
 
 /**
- * R1-L2 (rà 24/11): sự kiện Tạm dừng / Quay lại của em `sid` (biểu thức SQL) thành MỘT cột JSON trong câu đang đọc — hạn Báo PH ở danh sách (Đang theo dõi,
+ * R1-L2 (rà 24/11): sự kiện Tạm dừng / Quay lại của em `sid` (biểu thức SQL) thành MỘT cột JSON trong câu đang đọc — hạn Trao đổi với PH ở danh sách (Đang theo dõi,
  * panel Phối hợp, Phân tích) tính cùng khoảng với panel (`khoangTamDung`) mà không thêm câu. Đọc lại bằng `khoangTuSuKien`.
  */
 export const SU_KIEN_TAM_DUNG_SQL = (sid: string) =>

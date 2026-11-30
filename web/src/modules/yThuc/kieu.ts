@@ -70,14 +70,14 @@ export type DongThoiGianYt =
       chiNhac?: boolean }
   | { loai: 'xu-ly'; id: number; studentId: number; ten: string; ngay: string; nhan: string; kind: string; status: string;
       statusLabel: string; soViPham: number; nguoi: string | null; soTep: number;
-      /** UI-3 (mockup K6): tên vi phạm của lần · Báo PH của lần (null = không có việc). */
+      /** UI-3 (mockup K6): tên vi phạm của lần · Trao đổi với PH của lần (null = không có việc). */
       tenViPham: string[]; baoPh: BaoPhLan | null; trongChuoi?: boolean;
       /** G3-14: lần đã thu hồi — việc "Báo lại PH" của TVV (`baoPh` giữ việc gốc). */
       baoLai?: BaoPhLan | null;
       /** Y-THUC-V2: vi phạm của lần (một lần = một khối dòng). */
       viPhamIds: number[] };
 
-/** Y-THUC-V2 — việc Báo PH của ĐÚNG lần xử lý (khớp `BaoPhLan` ở `server/src/yThuc/board.ts`). `lan` = lần ghi mới nhất của TVV. */
+/** Y-THUC-V2 — việc Trao đổi với PH của ĐÚNG lần xử lý (khớp `BaoPhLan` ở `server/src/yThuc/board.ts`). `lan` = lần ghi mới nhất của TVV. */
 export type BaoPhLan = {
   id: number; trangThai: 'mo' | 'xong' | 'bo'; ngay: string | null; han: string; quaHan: boolean; daChinh: boolean; coTheGhi: boolean; coTheSuaHan?: boolean;
   soLan: number; lan: { ketQua: string; ngay: string; noiDung: string | null } | null;
@@ -186,7 +186,7 @@ export type DongEm = {
   baoPh: { id: number; nhan: string; han: string; trangThai: 'mo' | 'xong' | 'bo'; nhanTrangThai: string; quaHan: boolean; ngayXong: string | null; coTheGhi: boolean; daChinh: boolean } | null;
   /** UI-2: TVV của em (chỉ bảng lớp). */
   tvv: string | null;
-  /** G3-14: người xem GIỮ việc Báo PH của em — chỉ bảng lớp. */
+  /** G3-14: người xem GIỮ việc Trao đổi với PH của em — chỉ bảng lớp. */
   giuBaoPh?: boolean;
 };
 

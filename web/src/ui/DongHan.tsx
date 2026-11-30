@@ -8,7 +8,7 @@ import { DauQuaHan, LOP_MUC_HAN, NhanChoGv } from './Nhan.tsx';
 import { HanBam } from './HanBam.tsx';
 
 /**
- * DÒNG HẠN + SỬA HẠN TẠI CHỖ (HAN-BAO-PH, chủ SP 03/11 N34; mockup `thiet-ke/audit-0311/u10-y-thuc.html` K5 · K8) — dùng chung việc Báo PH và Meeting CX.
+ * DÒNG HẠN + SỬA HẠN TẠI CHỖ (HAN-BAO-PH, chủ SP 03/11 N34; mockup `thiet-ke/audit-0311/u10-y-thuc.html` K5 · K8) — dùng chung việc Trao đổi với PH và Meeting CX.
  * Xem: ngày hạn (bấm được khi có quyền — chủ SP 26/11, không nút "Sửa hạn"). Sửa: ô ngày (gõ + lịch) · Lưu hạn · Huỷ · Về mặc định — lưu RIÊNG, không lý do,
  * không trần; ngày đã qua vẫn nhận (hiện quá hạn). 409 (người khác vừa sửa): ngày đang gõ giữ trong ô + Tải lại. Quyền kiểm ở máy chủ (`suaHanBaoPh`, `suaHanPhoiHop`).
  * GV-2 (N58, mockup v22 G1 / G2b): cụm Hạn của khối Phụ trách · Hạn · Theo dõi (`khoi` — nơi gọi dựng cụm từ giá trị); việc không hạn → "Chưa có hạn" · "Đặt hạn".
@@ -17,7 +17,7 @@ import { HanBam } from './HanBam.tsx';
 export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, onLuu, onTaiLai, gon, khoi, tamDung, moSan, onDong }: {
   /** Mở ô sửa ngay lúc vẽ (người bấm ngày ở dòng khác) · `onDong` báo khi ô sửa đóng. */
   moSan?: boolean; onDong?: () => void;
-  /** TL-1 / GV-2: hạn đang tạm dừng (Báo PH "Chờ GV sửa", cờ máy chủ) — không đếm ngày / không tô quá hạn. */
+  /** TL-1 / GV-2: hạn đang tạm dừng (Trao đổi với PH "Chờ GV sửa", cờ máy chủ) — không đếm ngày / không tô quá hạn. */
   tamDung?: boolean;
   /** Hạn hiệu lực (`YYYY-MM-DD`); null = việc không hạn (GV-2: đặt hạn được). */
   han: string | null;

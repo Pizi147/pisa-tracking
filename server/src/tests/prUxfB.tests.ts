@@ -309,13 +309,13 @@ export async function runPrUxfBTests(t: YThucTestKit) {
     assert(/yc\.dong\.map\(\(d, i\) => <p key=\{i\} className="m-0 whitespace-pre-line">/.test(doc('web/src/modules/duyet/TheYeuCau.tsx')), 'TheYeuCau');
   });
 
-  // ------------------------------------------------------------------ Task 9 · Báo PH kết quả Test theo CASE, không theo môn trượt (R5-4, Câu 2 = A)
+  // ------------------------------------------------------------------ Task 9 · Trao đổi với PH về kết quả Test theo CASE, không theo môn trượt (R5-4, Câu 2 = A)
   const phoiHopSvc: any = await import('../yThuc/phoiHop.ts');
   const sosAutoSvc: any = await import('../cases/sosAuto.ts');
-  check('UXF-b (9) · R5-4: bài Progress Test 2 môn trượt + 2 Case → MỘT việc Báo PH; Case G+V "Không cần theo dõi" → việc còn, "môn khó khăn" chỉ còn môn kia; cả hai → việc chưa làm tự rút; mở lại → hồi; việc đã làm không đụng; chạy lặp không nhân đôi', () => {
+  check('UXF-b (9) · R5-4: bài Progress Test 2 môn trượt + 2 Case → MỘT việc Trao đổi với PH; Case G+V "Không cần theo dõi" → việc còn, "môn khó khăn" chỉ còn môn kia; cả hai → việc chưa làm tự rút; mở lại → hồi; việc đã làm không đụng; chạy lặp không nhân đôi', () => {
     const bai = t.conn.prepare(`SELECT a.id, a.student_id AS sid FROM assessment_attempts a JOIN sos_coordination_actions co ON co.attempt_id = a.id AND co.kind = 'bao_ph_tvv' AND co.status = 'pending'
       WHERE a.kind = 'progress' AND (SELECT COUNT(DISTINCT cs.skill) FROM case_signals cs WHERE cs.attempt_id = a.id AND cs.status != 'withdrawn' AND cs.case_id IS NOT NULL) >= 2 LIMIT 1`).get() as any;
-    assert(bai, 'seed không có bài Progress Test 2 môn trượt có Báo PH');
+    assert(bai, 'seed không có bài Progress Test 2 môn trượt có Trao đổi với PH');
     const sig = t.conn.prepare(`SELECT skill, case_id FROM case_signals WHERE attempt_id = ? AND status != 'withdrawn' AND case_id IS NOT NULL ORDER BY id`).all(bai.id) as any[];
     const [s1, s2] = [sig[0], sig.find((x) => x.skill !== sig[0].skill)];
     const viec = () => t.conn.prepare(`SELECT id, status, remove_reason_code FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'bao_ph_tvv'`).all(bai.id) as any[];
@@ -340,13 +340,13 @@ export async function runPrUxfBTests(t: YThucTestKit) {
     assert(viec().length === 1 && viec()[0].status === 'pending', `mở lại → hồi: ${JSON.stringify(viec())}`);
     assert(monKho().includes(ten(s2.skill)) && !monKho().includes(ten(s1.skill)), `sau hồi: ${monKho()}`);
   });
-  check('UXF-b (9) · R5-4 phủ định: việc Báo PH ĐÃ LÀM (done) không bao giờ bị đụng khi Case đổi trạng thái; Case xong (không phải "Không cần theo dõi") vẫn tính', () => {
+  check('UXF-b (9) · R5-4 phủ định: việc Trao đổi với PH ĐÃ LÀM (done) không bao giờ bị đụng khi Case đổi trạng thái; Case xong (không phải "Không cần theo dõi") vẫn tính', () => {
     const bai = t.conn.prepare(`SELECT a.id FROM assessment_attempts a JOIN sos_coordination_actions co ON co.attempt_id = a.id AND co.kind = 'bao_ph_tvv' AND co.status = 'done' WHERE a.kind = 'progress' LIMIT 1`).get() as any;
-    assert(bai, 'seed không có việc Báo PH đã làm');
+    assert(bai, 'seed không có việc Trao đổi với PH đã làm');
     const cs = t.conn.prepare(`SELECT case_id FROM case_signals WHERE attempt_id = ? AND case_id IS NOT NULL LIMIT 1`).get(bai.id) as any;
     sosAutoSvc.apDungKhongTheoDoi(t.conn, { doi_tuong_id: cs.case_id, du_lieu: null, ly_do: 'UXF-b (9)' }, t.P.mbManager.userId);
     assert((t.conn.prepare(`SELECT status FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'bao_ph_tvv'`).get(bai.id) as any).status === 'done', 'việc đã làm bị đụng');
-    /* Case đã XONG bình thường (không Không cần theo dõi, không rút) vẫn tính vào Báo PH. */
+    /* Case đã XONG bình thường (không Không cần theo dõi, không rút) vẫn tính vào Trao đổi với PH. */
     const x = t.conn.prepare(`SELECT cs.attempt_id, cs.skill FROM case_signals cs JOIN sos_cases c ON c.id = cs.case_id WHERE c.status = 'done' AND c.dismiss_reason_code IS NULL AND COALESCE(c.outcome_note, '') NOT LIKE ? AND cs.attempt_id IS NOT NULL LIMIT 1`).get('Không còn hợp lệ%') as any;
     if (x) assert(phoiHopSvc.monBaoPh(x.attempt_id, [x.skill]).includes(x.skill), 'Case xong vẫn tính');
   });

@@ -28,7 +28,7 @@ export type ThamSoHoSo = {
   loTrinh?: number;
   /** Việc mở sẵn trong ngăn Case: `ghi-ket-qua` (cần `caseId` + `paId`). PR-CT2: bỏ `ke-hoach` (Nộp kế hoạch bổ trợ) — liên kết cũ bỏ qua tham số. */
   viec?: 'ghi-ket-qua' | 'thi-that' | 'them-pa' | 'bo-sung' | ViecCase;   // OV-11c (TQ-5): Thêm PA mở thẳng Case · SUA-2211-B: 'bo-sung' mở sẵn panel Bổ sung hồ sơ
-  /** Tab con của Ý thức & Phối hợp (PR-LT2a): `phoi-hop` — Việc Báo PH kết quả Test mở thẳng thẻ Phối hợp. */
+  /** Tab con của Ý thức & Phối hợp (PR-LT2a): `phoi-hop` — Việc Trao đổi với PH về kết quả Test mở thẳng thẻ Phối hợp. */
   sub?: 'phoi-hop';
   /** PR-UXF-b (Q10): hồ sơ cuộn tới một khối — `ket-luan-khoa` (hộp Kết luận khoá, `id="ket-luan-khoa"`). */
   muc?: 'ket-luan-khoa';
@@ -176,7 +176,7 @@ const LOAI_CAN_LAM = new Set([
   'cham_qua_han', 'case_chua_chot_pa', 'chot_lo_trinh', 'case_giao',
   /* P1 rà 11/11 G5-11: Admin — Xuất báo cáo PH quá hạn (thông báo tự động, máy chủ chỉ giữ khi việc còn). */
   'xuat_bc_ph_qua_han',
-  /* SV-YT-TVV: việc Báo PH sau lưu xử lý vi phạm (một dòng mỗi việc; máy chủ báo `con_viec`). */
+  /* SV-YT-TVV: việc Trao đổi với PH sau lưu xử lý vi phạm (một dòng mỗi việc; máy chủ báo `con_viec`). */
   'bao_ph_xu_ly',
   /* #6 (rà 11/11 G3-7): QL đã duyệt đề xuất Ý thức — GVCN ghi "Đã thực hiện" (máy chủ báo `con_viec`). */
   'yt_da_duyet',
@@ -283,7 +283,7 @@ export function duongThongBao(n: ThongBaoRow): string | null {
         return n.student_id != null ? duongHoSoHocVien(n.student_id, { dot: n.attempt_id ?? n.entity_id }) : null;
       }
       if (n.kind === 'schedule_move' || n.kind === 'tu_doi_lich' || n.kind === 'huy_vang') return duongDotTest({ id: n.attempt_id ?? n.entity_id });
-      /* OV-11f (TQ-6): Báo PH kết quả Test — chỗ làm là thẻ Phối hợp trong hồ sơ em. */
+      /* OV-11f (TQ-6): Trao đổi với PH về kết quả Test — chỗ làm là thẻ Phối hợp trong hồ sơ em. */
       if (n.kind === 'phoi_hop') return n.student_id != null ? duongHoSoHocVien(n.student_id, { tab: 'y-thuc', sub: 'phoi-hop' }) : null;
       return null;
     case 'skill_move_requests':

@@ -116,7 +116,7 @@ export const EN_HD_V2 = {
   'Duyệt / chuyển lớp': 'Approve / transfer class',
   'Khôi phục thứ đã xoá': 'Restore deleted items',
   'việc của Quản trị': 'system admin’s task',
-  'Báo PH vi phạm': 'Notify parents of incidents',
+  'Trao đổi với PH về vi phạm': 'Notify parents of incidents',
   // ---------------------------------------------------------------- GV · màn
   'Số của bạn và các lớp bạn dạy, chủ nhiệm.': 'Your numbers and the classes you teach or lead.',
   'Mọi việc của bạn, quá hạn ở đầu.': 'All your tasks, overdue first.',
