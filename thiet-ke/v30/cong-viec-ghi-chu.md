@@ -382,3 +382,5 @@ Chủ SP: sáu mục rời (Mô tả Case · Xác nhận Case · Thêm PA · Xá
 | 9 | Đang theo dõi, Chờ duyệt lạc quẻ trong dải nhóm | Rời bảng nhóm: thành hai nút ở cuối hàng phạm vi (Của tôi · Của GV · Tất cả … Đang theo dõi · Chờ duyệt). Bảng nhóm còn 5 nhóm việc. |
 
 **[Chạm luật → PTA Plan]** bỏ việc Xuất báo cáo PH, Xét lại lộ trình, Chốt ngày thi / Nhập dự kiến thi khỏi Công việc; đổi tên Báo PH → Trao đổi với PH; gộp nhóm.
+
+**PTA 01/12 (N108, PR #2395):** bỏ hẳn Xét lại lộ trình (máy giữ hướng đã chốt; đổi thì vào Chuyển lớp); Chốt ngày thi không còn là việc (Lịch thi + hồ sơ HV ghi "Chưa chốt ngày thi"). Ghi nhanh Kết quả PA lô: MỘT nhận xét chung 8–200 ký tự chép vào từng kết quả, sửa riêng sau được — đã vẽ ô có bộ đếm, thiếu thì báo tại ô.
