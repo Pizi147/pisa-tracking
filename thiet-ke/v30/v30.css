@@ -772,3 +772,91 @@ details.gap[open] > summary .chev { transform:rotate(-90deg); }
 .lm-h > span:first-child small { white-space:normal; }
 
 .ht-con { margin-left:8px; font-size:var(--c13); color:var(--text-dim); white-space:nowrap; }
+
+/* ================= chủ SP 02/12: nút trạng thái + khối đầu panel hai hàng ================= */
+/* Đang làm (vòng rỗng, xám) → bấm → Hoàn thành (✓ xanh). Cả hai nền trong suốt; khác nhau ở dấu + màu + chữ. */
+.nut-ht { background:none; border:1.5px solid var(--line-strong); color:var(--text-dim); }
+.nut-ht .vong { width:16px; height:16px; border-radius:50%; border:1.5px dashed currentColor; flex:none; }
+.nut-ht:hover { background:var(--surface-2); border-color:var(--ok-vien); color:var(--ok); }
+.nut-ht[aria-pressed="true"], .nut-ht.tinh { background:none; border-color:var(--ok); color:var(--ok); }
+.nut-ht[aria-pressed="true"] .ic, .nut-ht.tinh .ic { width:18px; height:18px; padding:2px; border-radius:50%; border:0; background:var(--ok); color:var(--bg); stroke-width:3; }
+.nut-ht[aria-pressed="true"]:hover { background:var(--ok-nen); }
+.pn .kgv.kgv2 { display:grid; gap:8px; padding:10px 20px; }
+.kgv2 .kgv-h1 { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:32px; }
+.kgv2 .kgv-h1 .cum-khan { margin-left:auto; }
+.kgv2 .kgv-h2 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; }
+.kgv2 .kgv-h2 .cum { display:grid; gap:4px; align-content:start; min-width:0; white-space:normal; }
+.kgv2 .kgv-h2 .o-bam { justify-self:start; max-width:100%; }
+.kgv2 .kgv-h2 .o-bam b { overflow-wrap:anywhere; white-space:normal; }
+.dt .pn .kgv.kgv2 { display:grid; padding:8px 16px; gap:6px; }
+.dt .kgv2 .kgv-h1 { display:flex; } .dt .kgv2 .kgv-h2 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+.dt .pn .kgv2 .cum, .dt .pn .kgv2 .cum:first-child { display:grid; gap:2px; grid-column:auto; }
+.dt .kgv2 .kgv-h1 .cum { display:inline-flex !important; align-items:center; }
+.dt .pn .kgv2 .cum > * { min-height:0; } .dt .pn .kgv2 .o-bam, .dt .pn .kgv2 .nut-ht, .dt .pn .kgv2 .nut-khan { min-height:40px; }
+.dt .kgv2 .o-bam { height:auto; padding:4px 8px; white-space:normal; text-align:left; }
+/* khối đầu hai hàng ở 375: đè lưới 2 cột cũ của v27 */
+.kgv2 .kgv-h2 .o-bam b { overflow-wrap:normal; }
+.dt .pn .kgv.kgv2 { display:block; padding:8px 16px; }
+.dt .pn .kgv2 .kgv-h1 { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
+.dt .pn .kgv2 .kgv-h1 .cum { display:inline-flex !important; align-items:center; gap:8px; }
+.dt .pn .kgv2 .kgv-h2 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+.dt .pn .kgv2 .kgv-h2 .cum { display:grid !important; gap:2px; grid-column:auto !important; min-width:0; }
+.dt .pn .kgv2 .kgv-h2 .o-bam { height:auto; min-height:40px; padding:4px 8px; white-space:normal; text-align:left; justify-self:stretch; }
+.dt .pn .kgv2 .kgv-h2 .o-bam.khoa { padding:4px 0; }
+.kgv2 .kgv-h2 .cum, .dt .pn .kgv2 .kgv-h2 .cum { display:flex !important; flex-direction:column; align-items:flex-start; gap:3px; }
+.dt .pn .kgv2 .kgv-h2 .o-bam { align-self:stretch; }
+
+/* ================= chủ SP 02/12 (lần 2): khối đầu panel = MỘT dải ô đều, nhãn trên – giá trị dưới, vạch chia giữa các ô ================= */
+.pn .kgv.kgv3 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:0; padding:0; margin:12px 20px 0; border:1px solid var(--line); border-radius:10px; background:var(--surface); overflow:hidden; }
+.pn .kgv.kgv3.co-ht { grid-template-columns:repeat(4, minmax(0,1fr)); }
+.pn .kgv3 > .cum, .dt .pn .kgv3 > .cum, .dt .pn .kgv3 > .cum:first-child { display:flex !important; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:6px; min-width:0; padding:10px 14px 12px; border-left:1px solid var(--line); white-space:normal; grid-column:auto !important; }
+.pn .kgv3 > .cum:first-child { border-left:0; }
+.pn .kgv3 .lb { font:600 var(--c12) var(--phong); color:var(--text-faint); }
+.pn .kgv3 .gt { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; min-width:0; }
+.pn .kgv3 .o-bam { max-width:100%; }
+.pn .kgv3 .o-bam.khoa { height:32px; }
+.pn .kgv3 .nut-ht { height:32px; }
+.pn .kgv3 .nut-khan { height:30px; padding:0 9px; font-size:var(--c13); }
+.pn .kgv3 .ht-con { margin:0; flex-basis:100%; font-size:var(--c12); }
+.pn .kgv3 + .pn-than { padding-top:14px; }
+.dt .pn .kgv.kgv3, .dt .pn .kgv.kgv3.co-ht { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); margin:10px 16px 0; padding:0; }
+.dt .pn .kgv3 > .cum:nth-child(odd) { border-left:0; }
+.dt .pn .kgv3 > .cum:nth-child(n+3) { border-top:1px solid var(--line); }
+.dt .pn .kgv3 .o-bam, .dt .pn .kgv3 .nut-ht, .dt .pn .kgv3 .nut-khan { min-height:40px; height:auto; }
+.dt.go-phim .pn .kgv3 { display:none; }
+
+/* ================= chủ SP 02/12 (lần 3): Trạng thái một mình một bên · hàng 1 Phụ trách + Theo dõi · hàng 2 Hạn + Khẩn cấp ================= */
+.pn .kgv.kgv3, .pn .kgv.kgv3.co-ht { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:"pt theo" "han khan"; gap:0; margin:12px 20px 0; padding:4px 0; border:1px solid var(--line); border-radius:10px; background:var(--surface); overflow:hidden; }
+.pn .kgv.kgv3.co-ht { grid-template-columns:max-content minmax(0,1fr) minmax(0,1fr); grid-template-areas:"ht pt theo" "ht han khan"; }
+.pn .kgv3 > .cum, .dt .pn .kgv3 > .cum, .dt .pn .kgv3 > .cum:first-child { display:flex !important; flex-direction:row; align-items:center; justify-content:flex-start; gap:10px; min-width:0; min-height:40px; padding:4px 16px; border:0; white-space:nowrap; grid-column:auto !important; }
+.pn .kgv3 > .cum > .lb { flex:0 0 64px; }
+.pn .kgv3 > .c-pt { grid-area:pt; } .pn .kgv3 > .c-theo { grid-area:theo; } .pn .kgv3 > .c-han { grid-area:han; } .pn .kgv3 > .c-khan { grid-area:khan; padding-left:90px; }
+.pn .kgv3 > .cum-ht { grid-area:ht; align-self:stretch; justify-content:center; padding:4px 20px; margin:-4px 0; border-right:1px solid var(--line); background:var(--surface-2); }
+.pn .kgv3 > .cum-ht > .lb { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); flex:none; }
+.pn .kgv3 > .cum-ht .gt { flex-direction:column; align-items:center; gap:4px; }
+.pn .kgv3 .ht-con { flex-basis:auto; }
+.pn .kgv3 .nut-khan { height:30px; padding:0 10px; font-size:var(--c14); }
+.pn .kgv3 .c-khan:empty::after { content:""; }
+/* 375: trạng thái một hàng riêng ở trên; dưới là 2 × 2, nhãn trên giá trị */
+.dt .pn .kgv.kgv3, .dt .pn .kgv.kgv3.co-ht { grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:"pt theo" "han khan"; margin:10px 16px 0; }
+.dt .pn .kgv.kgv3.co-ht { grid-template-areas:"ht ht" "pt theo" "han khan"; }
+.dt .pn .kgv3 > .cum, .dt .pn .kgv3 > .cum:first-child { flex-direction:column; align-items:flex-start; gap:2px; padding:6px 12px; }
+.dt .pn .kgv3 > .cum > .lb { flex:none; }
+.dt .pn .kgv3 > .cum-ht { flex-direction:row; justify-content:flex-start; margin:-4px 0 4px; padding:8px 12px; border-right:0; border-bottom:1px solid var(--line); }
+.dt .pn .kgv3 > .cum-ht .gt { flex-direction:row; }
+.dt .pn .kgv3 > .c-khan { padding-left:12px; justify-content:flex-end; }
+/* vị trí ô đặt tường minh (không dựa vào xếp tự động) */
+.pn .kgv3 > .cum, .dt .pn .kgv3 > .cum, .dt .pn .kgv3 > .cum:first-child, .dt .pn .kgv3 > .cum:nth-child(n) { border:0; }
+.pn .kgv3 > .c-pt { grid-column:1 !important; grid-row:1; } .pn .kgv3 > .c-theo { grid-column:2 !important; grid-row:1; }
+.pn .kgv3 > .c-han { grid-column:1 !important; grid-row:2; } .pn .kgv3 > .c-khan { grid-column:2 !important; grid-row:2; }
+.pn .kgv3.co-ht > .cum-ht { grid-column:1 !important; grid-row:1 / span 2; border-right:1px solid var(--line); }
+.pn .kgv3.co-ht > .c-pt { grid-column:2 !important; } .pn .kgv3.co-ht > .c-theo { grid-column:3 !important; }
+.pn .kgv3.co-ht > .c-han { grid-column:2 !important; } .pn .kgv3.co-ht > .c-khan { grid-column:3 !important; }
+/* 375: Trạng thái + Khẩn cấp một hàng trên; dưới là Phụ trách · Theo dõi · Hạn, nhãn trên giá trị */
+.dt .pn .kgv.kgv3, .dt .pn .kgv.kgv3.co-ht { grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:none; padding:0; }
+.dt .pn .kgv3 > .cum, .dt .pn .kgv3 > .cum:first-child { min-height:0; padding:8px 12px; gap:4px; }
+.dt .pn .kgv3.co-ht > .cum-ht { grid-column:1 !important; grid-row:1; margin:0; padding:10px 12px; border-right:0; border-bottom:1px solid var(--line); background:var(--surface-2); flex-direction:row; align-items:center; }
+.dt .pn .kgv3.co-ht > .c-khan { grid-column:2 !important; grid-row:1; padding:10px 12px; border-bottom:1px solid var(--line); background:var(--surface-2); align-items:flex-end; justify-content:center; }
+.dt .pn .kgv3.co-ht > .c-pt { grid-column:1 !important; grid-row:2; } .dt .pn .kgv3.co-ht > .c-theo { grid-column:2 !important; grid-row:2; }
+.dt .pn .kgv3.co-ht > .c-han { grid-column:1 !important; grid-row:3; padding-top:0; }
+.dt .pn .kgv3:not(.co-ht) > .c-khan { align-items:flex-start; justify-content:flex-end; padding-left:12px; }
