@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hồ sơ đồng bộ · v31</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../v23/v23.css">
+<link rel="stylesheet" href="../v27/v24-chep.css">
+<link rel="stylesheet" href="../v27/v27.css">
+<link rel="stylesheet" href="../v30/v30.css"><link rel="stylesheet" href="v31.css">
+<style>.nut-mk { font:600 13px 'Be Vietnam Pro'; padding:5px 10px; border-radius:6px; border:1px solid #7f8aa6; background:#fff; color:#141a2b; cursor:pointer; } #mk-bao { min-height:20px; font:600 13px 'Be Vietnam Pro'; color:#4a3a06; } #mk-bao:not(:empty) { background:#fffbea; border:1px dashed #d9a93a; border-radius:6px; padding:3px 8px; justify-self:start; }</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.75M8 4.9v.2"/></symbol>
+  <symbol id="i-them" viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.4"/></symbol>
+  <symbol id="i-khan" viewBox="0 0 16 16"><path d="M9.2 1 3 9.2h4L6.3 15 13 6.4H8.8z"/></symbol>
+  <symbol id="i-lui" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></symbol>
+  <symbol id="i-link" viewBox="0 0 16 16"><path d="M6.8 9.2a2.8 2.8 0 0 0 4 0l2-2a2.8 2.8 0 0 0-4-4l-.8.8M9.2 6.8a2.8 2.8 0 0 0-4 0l-2 2a2.8 2.8 0 0 0 4 4l.8-.8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></symbol>
+  <symbol id="i-tep" viewBox="0 0 16 16"><path d="M12.5 7.5 8 12a2.8 2.8 0 0 1-4-4l5-5a1.9 1.9 0 0 1 2.7 2.7l-4.8 4.8a1 1 0 0 1-1.4-1.4L9.6 5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 16 16"><path d="M6 4.5h7M6 8h7M6 11.5h7M3 4.5h.01M3 8h.01M3 11.5h.01"/></symbol>
+  <symbol id="i-tam" viewBox="0 0 16 16"><path d="M6 4v8M10 4v8"/></symbol>
+  <symbol id="i-chuong" viewBox="0 0 16 16"><path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1H3zM6.8 14h2.4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 16 16"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></symbol>
+  <symbol id="i-canh" viewBox="0 0 16 16"><path d="M8 2.2 14.2 13H1.8zM8 6.5v3M8 11.3v.2"/></symbol>
+</svg>
+
+<div class="vo">
+  <aside class="ben" aria-label="Mục lục mockup">
+    <div>
+      <h1>v31 · Hồ sơ lớp + hồ sơ HV đồng bộ với panel việc</h1>
+      <p class="nho">Bản bấm thử. Dữ liệu demo, hôm nay thứ Hai 30/11/2026 (W1 DEC), chi nhánh Monbay. Ghi chú vàng nằm NGOÀI giao diện. Chi tiết: <code>dong-bo-ghi-chu.md</code>.</p>
+    </div>
+    <section class="gc" id="ghi-chu" aria-live="polite"></section>
+    <nav class="ml" id="muc-luc" aria-label="Mục lục"></nav>
+  </aside>
+  <main class="chinh">
+    <div class="dk" id="dieu-khien" aria-label="Điều khiển mockup"></div>
+    <div id="mk-bao" role="status"></div>
+    <div id="khung"></div>
+  </main>
+</div>
+
+
+<script src="../v30/v30-du-lieu.js"></script>
+<script>
+/* MỤC LỤC v31: s = trạng thái bản bấm thử · g = [trang, vai, thử, khác hiện trạng, nhãn] · ht = hiện trạng web (ảnh chữ) · dx đề xuất · ly lý do · buoc số bước. Mọi chữ ở đây NẰM NGOÀI giao diện. */
+const HT_YT_LOP = `Hồ sơ lớp › Ý thức & Phối hợp
+[Tình hình học tập / Ý thức] [Phối hợp SOS 2]   ← 2 tab con
+(Tất cả · 6)(Việc của tôi · 3) [Tìm HV]   Báo tình hình  + Vi phạm / Nhắc nhở  ⋯
+Học viên    │ Vấn đề         │ Đã xử lý ⓘ      │ Bước đang làm
+Chưa xong · 4 HV
+┌ Lê Hoàng Anh ──────────────────────────────────────────┐
+│ 3 vi phạm/2 tuần │ –                │ Yêu cầu xử lý [Xử lý] │
+└──────────────────────────────────────────────────────────┘
+┌ Ngô Bảo Châu ──────────────────────────────────────────┐
+│ Thiếu bài · W    │ GVCN WL 2 · 25/11 │ [Đánh dấu đã thực hiện]│
+│                  │ TVV –             │ Chờ TVV Phan Mai       │
+└──────────────────────────────────────────────────────────┘
+Các HV khác: ✓ Chưa có vi phạm · Lịch sử · n (gập từng HV)
+
+— tab con Phối hợp SOS —
+SOS · Nguyễn Minh An · Overall/Trượt · 1/4 việc xong
+  Xem việc ▸ · + Thêm việc · (có Tuyến: "Xem tuyến")
+  GVCN trao đổi với HV · 02/12 · [Xác nhận] ⋯
+    └ form Ngày · Nội dung · + Tệp · Người thực hiện NGAY TẠI DÒNG
+
+Mỗi nút mở một panel riêng 720 px (XacNhanXuLy,
+DaThucHien, PanelBaoPhTvv, PanelDuyet…): không khối
+Phụ trách · Hạn · Theo dõi, không "Việc tiếp".`;
+const HT_YT_HV = `Hồ sơ HV › Ý thức & Phối hợp
+┌ Thang 7 ô ───────────┐ ┌ Đang chờ · 2 việc ─────────────────────┐
+│ Xác nhận / Sửa cấp bậc│ │ Ngày │ Vấn đề │ Đã xử lý │ Bước đang làm │
+│ Hỏi · Báo tình hình   │ │ 25/11│ Thiếu W│ WL 2     │ [Đánh dấu…]   │
+│ + Vi phạm / Nhắc nhở  │ └─────────────────────────────────────────┘
+└───────────────────────┘
+Phối hợp SOS · n việc [+ Thêm việc]  │  Vi phạm · 1 lần xử lý
+ MT1 · SOS 2 · 3/3 việc xong         │   WL 2 ●●●○ Đang ở GVCN · …  ˅
+ Học thuật › · form Ngày · Nội dung   │   (bấm: Tuyến mở dưới dòng)
+   ngay tại dòng                      │
+Lịch sử · n (gập) [Tất cả|Vi phạm|Nhắc nhở|Tình hình]
+                  · Lộ trình | Cả lịch sử · Mọi nhóm
+→ cùng một vi phạm hiện ở HAI khối (Đang chờ + Vi phạm).`;
+const HT_CASE = `Hồ sơ HV › Học thuật (Overall)
+Mock Test (bảng)              │ Case & PA
+Tiến độ trên lớp              │  Listening · Học Tutor · kỳ 2      ▸
+                              │  Reading · Xếp tự học · chờ xác nhận ▸
+                              │  Writing · Tăng cường bài tập       ▸
+Bấm dòng Case → NganCase mở NGAY TRONG CỘT (khung ~700 px).
+Cùng Case mở từ Công việc → panel 720 px, thân khác.
+Điện thoại: NganCase là panel.`;
+const HT_DAI = `Hồ sơ lớp: Việc cần làm · 5 việc · 1 quá hạn
+           [Case · 3] [Ý thức · 5] [Vận hành · 1]
+  bấm chip → PanelViec 720 px, "i / n", chân "Việc tiếp ›"
+Hồ sơ HV:  Việc cần làm · 3 việc
+  dòng: icon · tên · thẻ phụ · hạn · nút động từ → PanelViec 720 px
+  (không "i / n")
+Báo cáo PH: bấm ô → PanelVietBc 960 px (Công việc: cùng panel).`;
+const MUC_LUC = [
+  ['A · Hồ sơ lớp › Ý thức & Phối hợp (đổi cấu trúc)', [
+    { id: 'a1', t: 'GVCN · danh sách HV, việc cần làm lên đầu', s: { trang: 'lop', vai: 'gv', tab: 'yt' }, g: ['Hồ sơ lớp MB FT 101 › Ý thức & Phối hợp', 'GVCN · Trần Ngọc Hà', 'Bấm TÊN BƯỚC (gạch chân) ở cột Bước đang làm: panel việc 60 % ngay trên hồ sơ. Bấm phần còn lại của dòng: bung Tuyến. Bấm "Lịch sử · n": lịch sử vi phạm của HV ngay trong khối.', 'Giữ khung cũ (chủ SP 02/12): hai tab con, mỗi HV một khối, HV còn việc lên đầu, cùng cột Học viên · Vấn đề · Đã xử lý · Bước đang làm.', ['Đề xuất: chờ chủ SP duyệt']], ht: HT_YT_LOP,
+      dx: '<b>Giữ khung cũ</b>: hai tab con · lọc Tất cả / Việc của tôi · Tìm HV · mỗi HV một khối, HV còn bước chưa xong lên đầu (khẩn → quá hạn → việc của bạn → chờ người khác) · cột Học viên · Vấn đề · Đã xử lý · Bước đang làm. <b>Chỉ đổi phần làm việc</b> cho khớp Công việc: cột Bước đang làm = chuỗi chấm + <b>tên bước</b> (bấm → panel việc 60 %, cùng panel Công việc) + người + hạn (Khẩn đỏ); bấm dòng → khối Tuyến bung tại chỗ; Head duyệt ngay trong khay. <b>Lịch sử vi phạm</b> mỗi HV: bảng Ngày · Vi phạm · Đã xử lý · Báo PH, mở ngay trong khối HV.',
+      ly: 'Chủ SP 02/12: giữ danh sách theo HV, việc cần làm lên đầu, xem rõ lịch sử vi phạm từng HV. Đồng bộ chỉ ở chỗ cùng một việc đang có hai khung: nút trên dòng mở panel riêng 720 px (không Phụ trách · Hạn · Theo dõi) → nay mở đúng panel Công việc (N113); tuyến vi phạm trước chỉ xem được ở hồ sơ HV → nay bung ngay tại dòng.',
+      buoc: 'GVCN xử lý vi phạm: 2 → 2 bấm. Head duyệt: 2 (nút → panel) → 2 (dòng → Duyệt). Xem lịch sử vi phạm một HV: 1 → 1. Xem tuyến một lần xử lý: đổi trang sang hồ sơ HV → 1 bấm tại chỗ. Đổi trang: 0.' },
+    { id: 'a2', t: 'Bung tuyến WL 2 + bấm vấn đề', s: { trang: 'lop', vai: 'gv', tab: 'yt', mo: ['y-vp2', 'vp-vp1'] }, g: ['Hồ sơ lớp › Ý thức & Phối hợp', 'GVCN', 'Bấm "3 vi phạm / 2 tuần": danh sách vi phạm + Sửa · Xoá ngay dưới dòng (như web). Bấm "Thực hiện xử lý": mở việc.', 'Trước: tuyến vi phạm chỉ xem ở hồ sơ HV.', []], ht: HT_YT_LOP },
+    { id: 'a3', t: 'Bấm "Xử lý" → panel 60 % trên hồ sơ', s: { trang: 'lop', vai: 'gv', tab: 'yt', viec: 'y1' }, g: ['Hồ sơ lớp › panel Xử lý vi phạm', 'GVCN', 'Đóng (✕ / Esc) → về đúng dòng. Danh sách co lại hai tầng khi panel mở.', 'Trước: XacNhanXuLyPanel 720 px riêng, không Phụ trách · Hạn · Theo dõi.', ['Dùng lại panel v30 d7']], ht: HT_YT_LOP },
+    { id: 'a4', t: 'Tab con Phối hợp SOS → dòng SOS · HV + panel việc chính', s: { trang: 'lop', vai: 'gv', tab: 'yt', sub: 'ph', viec: 'sos1' }, g: ['Hồ sơ lớp › panel SOS · Nguyễn Minh An', 'GVCN', 'Trong panel: bấm tên một bước → sang việc con, "‹" về việc chính.', 'Kiểm kê #13: mỗi HV một dòng SOS + Tuyến, bỏ lô Xác nhận (N91). Trước: form Xác nhận ngay tại dòng; "+ Thêm việc" → nay "+ Thêm việc con" trong panel.', ['Dùng lại panel v30 d9']], ht: HT_YT_LOP },
+    { id: 'a16', t: 'Trả lời tình hình → panel (thay hộp)', s: { trang: 'lop', vai: 'gv', tab: 'yt', viec: 'y5' }, g: ['Hồ sơ lớp › panel Tình hình học', 'GVCN', 'Bấm "Trả lời tình hình" ở khối Trần Bảo Long. Hộp HỎI của TVV vẫn là hộp nhỏ (việc ngắn).', 'Kiểm kê #14: trước GVCN ghi kết quả trong hộp nhỏ HopTinhHinh; nay cùng panel Công việc (Mô tả · Kết quả · Hoàn thành + Tuyến).', ['Đề xuất: chờ chủ SP duyệt']], ht: HT_YT_LOP },
+    { id: 'a17', t: 'Đầu panel N113 khi mở từ hồ sơ', s: { trang: 'lop', vai: 'gv', tab: 'yt', sub: 'ph', viec: 'sos1a', mau: 'sang' }, g: ['Hồ sơ lớp › panel việc con SOS', 'GVCN', 'Bấm Đang làm ↔ Hoàn thành; bấm Hạn; Theo dõi.', 'Kiểm kê #11: panel mở từ hồ sơ trước KHÔNG có khối Trạng thái · Phụ trách · Hạn · Khẩn · Theo dõi; nay luôn qua khung panel việc (N113).', ['Đề xuất: chờ chủ SP duyệt']], ht: HT_YT_LOP },
+    { id: 'a5', t: 'Head · chờ duyệt ngay trong tuyến', s: { trang: 'lop', vai: 'head', tab: 'yt', mo: ['y-vp5'], mau: 'sang' }, g: ['Hồ sơ lớp › Ý thức & Phối hợp', 'Head · Nguyễn Khánh Vy', 'Duyệt / Từ chối ngay trong khay tuyến (cùng nút thẻ Chờ duyệt v24).', 'Trước: nút Duyệt / Từ chối… trên cột Bước đang làm → PanelDuyet.', []], ht: HT_YT_LOP },
+    { id: 'a5b', t: 'Head · Từ chối mở ô lý do', s: { trang: 'lop', vai: 'head', tab: 'yt', mo: ['y-vp5'], duyet: 'tu-choi' }, g: ['Hồ sơ lớp › khay tuyến', 'Head', 'Gõ lý do → Gửi từ chối; Huỷ về hai nút.', 'Cùng luồng PanelDuyet cũ: từ chối cần lý do, GVCN nhận lại việc Xử lý.', []], ht: HT_YT_LOP },
+    { id: 'a5c', t: 'Head · đã duyệt + Hoàn tác', s: { trang: 'lop', vai: 'head', tab: 'yt', mo: ['y-vp5'], duyet: 'da', mau: 'sang' }, g: ['Hồ sơ lớp › khay tuyến', 'Head', 'Hoàn tác về trước khi duyệt.', 'Bước Head duyệt thành ✓, TVV trao đổi với PH tới lượt. "Duyệt thu hồi" dùng đúng khay này ở tuyến có bước "Xin thu hồi".', []], ht: HT_YT_LOP },
+    { id: 'a6', t: 'TVV · việc của TVV nổi lên', s: { trang: 'lop', vai: 'tvv', tab: 'yt' }, g: ['Hồ sơ lớp › Ý thức & Phối hợp', 'TVV · Phan Mai', 'Dòng có "Bạn" là việc của TVV (Trao đổi với PH).', 'TVV có "Hỏi tình hình" thay "Báo tình hình"; không ⋯ cấp bậc.', []], ht: HT_YT_LOP },
+    { id: 'a7', t: 'GVBM · chỉ việc mình + ghi vi phạm', s: { trang: 'lop', vai: 'gvbm', tab: 'yt' }, g: ['Hồ sơ lớp › Ý thức & Phối hợp', 'GVBM · Lê Minh Khoa', 'Bấm "Sửa vi phạm" (việc của GVBM).', 'Giữ "+ Vi phạm / Nhắc nhở" (K2-39).', []], ht: HT_YT_LOP },
+    { id: 'a8', t: 'Lịch sử vi phạm của một HV · Cả lịch sử', s: { trang: 'lop', vai: 'gv', tab: 'yt', mo: ['ls-Ngô Bảo Châu'], pvLs: 'tat' }, g: ['Hồ sơ lớp › Ý thức & Phối hợp › Lịch sử', 'GVCN', 'Bấm "Lịch sử · n" ở khối HV; đổi Lộ trình | Cả lịch sử.', 'Giữ chỗ cũ (gập trong khối HV); bày rõ hơn: một bảng Ngày · Vi phạm · Đã xử lý (nhãn bậc) · Báo PH ✓.', []], ht: HT_YT_LOP },
+    { id: 'a9', t: 'Tìm HV không khớp', s: { trang: 'lop', vai: 'gv', tab: 'yt', tim: 'Khánh Vy' }, g: ['Hồ sơ lớp › Ý thức & Phối hợp', 'GVCN', 'Gõ / xoá ô Tìm HV.', 'Giữ ô Tìm HV.', []], ht: HT_YT_LOP },
+    { id: 'a18', t: 'Lọc Việc của tôi', s: { trang: 'lop', vai: 'gv', tab: 'yt', cuaToi: true }, g: ['Hồ sơ lớp › Ý thức & Phối hợp', 'GVCN', 'Bấm Tất cả / Việc của tôi.', 'Giữ như web.', []], ht: HT_YT_LOP },
+    { id: 'a10', t: 'Lớp chưa có gì', s: { trang: 'lop', vai: 'gv', tab: 'yt', tt: 'rong' }, g: ['Hồ sơ lớp › Ý thức & Phối hợp', 'GVCN', '—', 'Lớp chưa có HV; nút ghi vi phạm vẫn ở trên.', []] },
+    { id: 'a11', t: 'Đang tải', s: { trang: 'lop', vai: 'gv', tab: 'yt', tt: 'tai' }, g: ['Hồ sơ lớp › Ý thức & Phối hợp', 'GVCN', '—', 'Khung xương, không nhảy bố cục.', []] },
+    { id: 'a12', t: 'Lỗi tải', s: { trang: 'lop', vai: 'gv', tab: 'yt', tt: 'loi-tai' }, g: ['Hồ sơ lớp › Ý thức & Phối hợp', 'GVCN', 'Thử lại.', 'Nói lý do + bước tiếp.', []] },
+    { id: 'a13', t: '375 · khối HV + một tuyến bung', s: { trang: 'lop', vai: 'gv', tab: 'yt', kb: '375', mo: ['y-vp1'], mau: 'sang' }, g: ['Hồ sơ lớp (375)', 'GVCN', 'Cuộn; bấm dòng; vùng bấm ≥ 44.', 'Khối HV xếp dọc: Vấn đề + hạn ｜ Đã xử lý ｜ Bước đang làm.', []] },
+    { id: 'a14', t: '375 · panel trọn màn', s: { trang: 'lop', vai: 'gv', tab: 'yt', kb: '375', viec: 'y1' }, g: ['Hồ sơ lớp (375) › Xử lý vi phạm', 'GVCN', '‹ Quay lại về đúng dòng.', 'Cùng panel 375 của Công việc.', []] },
+    { id: 'a15', t: '1280 · Head mở việc của GVCN', s: { trang: 'lop', vai: 'head', tab: 'yt', kb: '1280', viec: 'y2' }, g: ['Hồ sơ lớp › Thực hiện xử lý', 'Head', 'Head mở là làm (N88).', 'Không dải "làm thay".', []] },
+  ]],
+  ['B · Hồ sơ HV › Ý thức & Phối hợp (đổi cấu trúc)', [
+    { id: 'b1', t: 'GVCN · thang + Đang chờ + Lịch sử', s: { trang: 'hv', vai: 'gv', tab: 'yt', hvTen: 'Ngô Bảo Châu' }, g: ['Hồ sơ HV Ngô Bảo Châu › Ý thức & Phối hợp', 'GVCN', 'Bấm "Thực hiện xử lý": panel 60 %. Bấm dòng: bung Tuyến.', 'Giữ khung cũ: thang trái · Đang chờ phải · Phối hợp SOS · Lịch sử.', ['Đề xuất: chờ chủ SP duyệt']], ht: HT_YT_HV,
+      dx: '<b>Giữ khung cũ</b>: khối Cấp bậc (Đã tới · Bậc kế · thang 7 mốc, WL đỏ khi đã tới, bậc kế nét đứt) + Báo / Hỏi tình hình · + Vi phạm / Nhắc nhở · Sửa cấp bậc; bên phải <b>Đang chờ</b> (Ngày · Vấn đề · Đã xử lý · Bước đang làm — CÙNG dòng với hồ sơ lớp, tên bước mở panel 60 %, bung Tuyến tại dòng). Dưới: <b>Phối hợp SOS</b> = dòng SOS · lượt + Tuyến (kiểm kê #12); <b>Lịch sử vi phạm</b> luôn thấy, cùng bảng với hồ sơ lớp.',
+      ly: 'Chủ SP 02/12: giữ ý đồ cũ, xem rõ lịch sử vi phạm. Khối "Vi phạm · n lần xử lý" (DongTuyenHs) gộp vào Đang chờ vì nay mỗi dòng Đang chờ đã bung được Tuyến — hết một vi phạm hiện hai nơi.',
+      buoc: 'GVCN đánh dấu đã thực hiện 2 → 2 · TVV ghi trao đổi PH (SOS): 3 (dải lượt → form tại dòng → Lưu) → 2 · xem lịch sử vi phạm: 1 (mở Lịch sử) → 0 (luôn thấy). Đổi trang 0.' },
+    { id: 'b2', t: 'Bung tuyến WL 2 + lượt SOS đã xong', s: { trang: 'hv', vai: 'gv', tab: 'yt', hvTen: 'Ngô Bảo Châu', mo: ['y-vp2'], phXong: true, pvLs: 'tat' }, g: ['Hồ sơ HV › Ý thức & Phối hợp', 'GVCN', 'Hiện lượt đã xong; Lịch sử Cả lịch sử.', 'Lượt SOS cũ (MT1 · W3 OCT · S2) bung được Tuyến.', []], ht: HT_YT_HV },
+    { id: 'b3', t: 'TVV · SOS 3 bung tuyến', s: { trang: 'hv', vai: 'tvv', tab: 'yt', hvTen: 'Nguyễn Minh An', mo: ['y-sos1'], mau: 'sang' }, g: ['Hồ sơ HV Nguyễn Minh An › Ý thức & Phối hợp', 'TVV · Phan Mai', 'Bấm "Trao đổi với PH" (bước của bạn).', 'Trước: bảng Phối hợp form tại dòng.', []], ht: HT_YT_HV },
+    { id: 'b4', t: 'TVV · mở Trao đổi với PH', s: { trang: 'hv', vai: 'tvv', tab: 'yt', hvTen: 'Nguyễn Minh An', viec: 'sos1b' }, g: ['Hồ sơ HV › panel Trao đổi với PH', 'TVV', 'Hoàn thành bật / tắt; Mô tả việc chính gập một dòng.', 'Dùng lại panel v30 d11.', []], ht: HT_YT_HV },
+    { id: 'b5', t: 'BPXL · chỉ Phối hợp SOS', s: { trang: 'hv', vai: 'bpxl', tab: 'yt', hvTen: 'Nguyễn Minh An', mo: ['y-sos1'] }, g: ['Hồ sơ HV › Phối hợp SOS', 'BPXL · Lương Thu Trang', 'Bước "Xếp lịch họp" là của BPXL. Không xem nội dung Trao đổi với PH (N63 ⑤).', 'Tab đổi tên "Phối hợp SOS" như web.', []], ht: HT_YT_HV },
+    { id: 'b6', t: '375 · hồ sơ HV', s: { trang: 'hv', vai: 'gv', tab: 'yt', hvTen: 'Ngô Bảo Châu', kb: '375', mo: ['y-vp2'] }, g: ['Hồ sơ HV (375)', 'GVCN', 'Cuộn tới dòng; bung; bấm bước.', 'Thang xuống dòng, nút kéo hết hàng.', []], ht: HT_YT_HV },
+  ]],
+  ['C · Hồ sơ HV › Học thuật › Case & PA (đổi cách mở)', [
+    { id: 'c1', t: 'Danh sách Case một HV', s: { trang: 'hv', vai: 'gv', tab: 'ht', hvTen: 'Ngô Bảo Châu' }, g: ['Hồ sơ HV › Học thuật', 'GVCN', 'Bấm một dòng Case → panel 60 % thân Case.', 'Dòng Case có chuỗi 3 chặng Case → Phương án → Kết quả PA + người giữ + hạn.', ['Đề xuất: chờ chủ SP duyệt']], ht: HT_CASE,
+      dx: 'Mỗi Case một dòng: kỹ năng · chuỗi 3 chặng · Đang ở {chặng} · {người} + mô tả · hạn. Bấm → panel 60 % với CÙNG thân Case như Công việc (① Case → ② Phương án → ③ Kết luận), chỉ HV này, tab kỹ năng đổi trong panel. Mock Test, Tiến độ trên lớp giữ.',
+      ly: 'N106: Case một mạch, một thân Case mọi nơi. Mở trong cột (~700 px) chật cho thẻ PA + form kỳ; hai dáng cho cùng một Case (cột ở hồ sơ, panel ở Công việc).',
+      buoc: 'Ghi kết quả PA: 1 bấm → 1 bấm. Đổi kỹ năng khi đang xem: đóng rồi mở dòng khác (2) → bấm tab kỹ năng trong panel (1). Đổi trang: 0.' },
+    { id: 'c2', t: 'Mở Case Listening · ghi kết quả kỳ 2', s: { trang: 'hv', vai: 'gv', tab: 'ht', hvTen: 'Ngô Bảo Châu', viec: 'k7', mau: 'sang' }, g: ['Hồ sơ HV › panel Case Listening', 'GVCN', 'Đổi tab Reading / Writing trong panel.', 'Không danh sách HV bên trái (đã ở hồ sơ một HV).', ['Dùng lại thân Case v30 d5']], ht: HT_CASE },
+    { id: 'c3', t: 'Case của GV khác · chỉ xem', s: { trang: 'hv', vai: 'gv', tab: 'ht', hvTen: 'Ngô Bảo Châu', viec: 'k5' }, g: ['Hồ sơ HV › panel Case Writing', 'GVCN (Case của Lê Minh Khoa)', 'Ô không viền; chân ghi ai làm được.', 'Cùng panel, chỉ đọc (N88).', []], ht: HT_CASE },
+    { id: 'c5', t: '375 · danh sách Case', s: { trang: 'hv', vai: 'gv', tab: 'ht', hvTen: 'Ngô Bảo Châu', kb: '375', mau: 'sang' }, g: ['Hồ sơ HV (375) › Học thuật', 'GVCN', 'Chạm một dòng Case.', 'Dòng hai tầng: kỹ năng + hạn ｜ chặng + đang ở.', []], ht: HT_CASE },
+    { id: 'c4', t: '375 · panel Case', s: { trang: 'hv', vai: 'gv', tab: 'ht', hvTen: 'Ngô Bảo Châu', kb: '375', viec: 'k4' }, g: ['Hồ sơ HV (375) › Case Reading', 'GVCN', '‹ Quay lại.', 'Như web hiện (điện thoại đã là panel).', []], ht: HT_CASE },
+  ]],
+  ['D · Dùng lại, không đổi cấu trúc (session code làm luôn)', [
+    { id: 'd1', t: 'Hồ sơ lớp · Việc cần làm → panel 60 %', s: { trang: 'lop', vai: 'gv', tab: 'hv', viec: 'k2' }, g: ['Hồ sơ lớp › dải Việc cần làm', 'GVCN', 'Bấm chip Case / Ý thức / Vận hành.', 'Chỉ đổi bề rộng panel 720 → 60 % và thân panel v30. Không cần duyệt riêng.', []], ht: HT_DAI },
+    { id: 'd2', t: 'Hồ sơ HV · Việc cần làm → panel 60 %', s: { trang: 'hv', vai: 'gv', tab: 'ht', hvTen: 'Ngô Bảo Châu', viec: 'y2' }, g: ['Hồ sơ HV › Việc cần làm', 'GVCN', 'Bấm một dòng.', 'Như trên.', []], ht: HT_DAI },
+  ]],
+];
+</script>
+<script src="../v30/v30-panel.js"></script>
+<script src="../v30/v30.js"></script>
+<script src="v31.js"></script>
+</body>
+</html>
