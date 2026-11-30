@@ -82,7 +82,8 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone }
     setBac(Object.fromEntries(em.filter((e) => e.capBac.khai !== null).map((e) => [e.studentId, e.capBac.khai!])));
   }, [data, ds, studentIds, viec]);
 
-  const tieuDe = viec === 'xu-ly' ? t('Xác nhận xử lý chung') : viec === 'ghi-nhan' ? t('Ghi nhận') : t('Xác nhận cấp bậc');
+  /* CV-6 (N110, mockup v30 h1 `xu-ly-lo`): cùng tên việc ở danh sách. */
+  const tieuDe = viec === 'xu-ly' ? t('Xử lý vi phạm') : viec === 'ghi-nhan' ? t('Ghi nhận') : t('Xác nhận cấp bậc');
   const dau = (n: number) => ({ loai: t('Việc'), han: han ? <ChipHan loai="xu-ly-vi-pham" han={han} /> : undefined, dong2: [<b key="n" className="text-slate-100">{t('{n} HV', { n })}</b>, lop ?? data?.classCode ?? null, t('Ý thức')] });
   /* R4 P7: đầu panel dựng từ props (hạn · lớp) ngay lúc tải / lỗi; lỗi tải có Thử lại. */
   const dauTai = { loai: t('Việc'), han: han ? <ChipHan loai="xu-ly-vi-pham" han={han} /> : undefined, dong2: [lop ?? null, t('Ý thức')] };

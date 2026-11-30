@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { NutLuat } from '../../ui/NutLuat.tsx';
 import { api, ApiError } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -13,7 +15,7 @@ import { OKhac } from '../../ui/OKhac.tsx';
 import { BoLocDoan, ErrorState, NutChon } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import {
-  CHU_TOI_THIEU, KHAC_TOI_THIEU, MEASURE_KIND_LABEL, addDaysIso, mondayOfDate, QUY_CHE_KHONG_XU_LY, bacDu, bacKhongNgat, luuRoiTiep, hanBaoPh, hanDuyetNgay, THANG, dsLoi, hanTheoNgay, kiemGhiRoKhac, ngay, nguoiThanhPayload, nguoiThieu, quyCheXuLy, type NguoiChon,
+  CHU_TOI_THIEU, KHAC_TOI_THIEU, MEASURE_KIND_LABEL, duongHoSoHocVien, addDaysIso, mondayOfDate, QUY_CHE_KHONG_XU_LY, bacDu, bacKhongNgat, luuRoiTiep, hanBaoPh, hanDuyetNgay, THANG, dsLoi, hanTheoNgay, kiemGhiRoKhac, ngay, nguoiThanhPayload, nguoiThieu, quyCheXuLy, type NguoiChon,
 } from '@shared/domain/index.ts';
 import { MuiTenGap, NhanViPham } from './NhanViPham.tsx';
 import { DUONG_LAM_MOI_Y_THUC, lamMoiYThucTheo, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
@@ -21,7 +23,6 @@ import { chuMoc } from './BangLan.tsx';
 import { DongViPham } from './DongViPham.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { KhoiTuyen } from './KhoiTuyen.tsx';
-import { ChipRadio } from '../../ui/ChipRadio.tsx';
 import type { BuocTuyen, Tuyen } from './kieu.ts';
 import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
 import { MucViecCon } from '../congViec/MucViecCon.tsx';
@@ -136,7 +137,9 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const dau = (han: boolean) => {
     const x = dauViec({ em: { id: d.studentId, ten: d.ten }, lop });
     /* TUYEN-1 (mockup v27 khung base): hạn chỉ ở khối Phụ trách · Hạn — đầu panel không lặp ngày (còn chip khi khối không tải được). */
-    return { ...x, loai: t('Việc · Ý thức & Phối hợp'), dong2: [...x.dong2, han && d.han && !gv.g ? <ChipHan loai="xu-ly-vi-pham" han={d.han} /> : null] };
+    /* CV-6 (mockup v30 d7): tiêu đề "Xử lý · {HV}" (tên là link hồ sơ — giữ lối mở hồ sơ), dòng phụ chỉ lớp. */
+    return { ...x, loai: t('Việc · Ý thức & Phối hợp'), tieu: <>{t('Xử lý')} · <Link className="text-inherit no-underline hover:underline" to={duongHoSoHocVien(d.studentId)}>{d.ten}</Link></>,
+      dong2: [lop ?? null, han && d.han && !gv.g ? <ChipHan loai="xu-ly-vi-pham" han={d.han} /> : null] };
   };
 
   const theoId = new Map(d.viPham.map((v) => [v.id, v]));
@@ -348,7 +351,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const hanh = (diTiep: boolean) => (cheDo === 'xu-ly' ? luuXuLy(diTiep) : guiDeXuat(diTiep));
   const luu = (diTiep: boolean) => { setBam(diTiep ? 'tiep' : 'luu'); void (diTiep && onTiep ? luuRoiTiep(() => hanh(true), onTiep) : hanh(false)); };
   const nutChinh = <NutVaTiep busy={busy} bam={bam} luu={luu} tiep={onTiep ? { ten: null, lam: () => {} } : undefined} chuTiep={t('Lưu · việc tiếp ›')}
-    chu={cheDo === 'xu-ly' ? (bacKe ? t('Xác nhận · {nhan}', { nhan: bacDu(dich(bacKe.nhan)) }) : t('Xác nhận xử lý')) : d.qlApThang ? t('Lưu xử lý') : t('Gửi Head duyệt')} />;
+    chu={cheDo === 'xu-ly' || d.qlApThang ? t('Lưu xử lý') : t('Gửi Head duyệt')} />;
   /* Lựa chọn bậc của từng cách (máy chủ kiểm lại `deXuatHopLe`). */
   const bacGiu = THANG.slice(0, Math.min(d.bac, THANG.length)).reverse() as string[];
   const bacVuot = THANG.slice(Math.min(d.bac + 1, THANG.length)) as string[];
@@ -375,26 +378,17 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
         /* Mockup v20 D1 · ⑤ D1a: chân lưu chung — trái trạng thái lưu, phải "Đóng" (NutVaTiep) + nút việc + "Lưu · việc tiếp ›". `huy: null`: không vẽ "Đóng" thứ hai. */
         huy: null, chinh: nutChinh, daSua: !!moTa.trim(),
         conThieu: lf.conThieu(loi) ?? (lf.daBam && loiNguoi ? [{ nhan: t('Người thực hiện'), lyDo: loiNguoi }] : undefined),
+        /* CV-6 (chân lưu CV-2): trống → Nháp (đã gõ) → Đang lưu… / lỗi giữ chữ — không chữ "Chưa lưu" thường trực. */
         trai: busy || loiLuu ? <TrangThaiLuu tt={busy ? 'dang' : 'loi'} loi={loiLuu} onThuLai={() => void (cheDo === 'xu-ly' ? luuXuLy() : guiDeXuat())} />
-          : <span className="text-slate-400">{t('Chưa lưu')}</span>,
+          : moTa.trim() ? <TrangThaiLuu tt="nhap" /> : null,
       }}>
       <div className="flex flex-col gap-4 pt-4">
         {/* TUYEN-1 (mockup v27 T1): khối việc → Tuyến → nội dung → Việc con → Lịch sử. */}
         {gv.g && <KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDone} />}
-        <KhoiTuyen tuyen={cach !== 'nang' && !d.qlApThang ? quaHeadDuyet(d.tuyen, soNgayQl) : d.tuyen} />
         {khoiYc}
         {chonLoi && <div>{chonLoi}</div>}
-        {/* GD-4d (⑤ D1a): khối bối cảnh nền lặng "Bậc hiện tại · Bậc kế · TVV" (viết đủ, viết hoa; TVV chỉ khi em có) + hàng "Thang xử lý" dạng vạch. */}
-        <div className="flex flex-col gap-3">
-          <p className="m-0 flex flex-wrap gap-x-[18px] gap-y-1.5 rounded-lg px-3 py-2.5 text-[13px] text-slate-400" style={{ background: 'var(--surface-2)' }}>
-            <span>{t('Bậc hiện tại')} <b className="font-semibold text-slate-100">{chuMoc(d.bac, d.viPham.length > 0)}</b></span>
-            {bacKe && <span>{t('Bậc kế')} <b className="font-semibold text-slate-100">{bacDu(dich(bacKe.nhan))}</b></span>}
-            {d.tvv && <span>{t('TVV')} <b className="font-semibold text-slate-100">{d.tvv}</b></span>}
-          </p>
-          {/* TUYEN-1 (mockup v27 T1): bỏ dòng "Thang xử lý" (vạch) — bậc hiện tại · bậc kế ở dòng trên, thang đủ ở hồ sơ HV › Ý thức. */}
-        </div>
           <div>
-            {nhanO(t('{n} vi phạm đưa vào', { n: chon.size }))}
+            {nhanO(t('Vi phạm · {n}', { n: chon.size }))}
             {tick.length + cuHon.length === 0 ? (
               <p className="m-0 text-sm text-slate-300">{t('HV không còn vi phạm nào chưa xử lý.')}</p>
             ) : (
@@ -414,12 +408,14 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
             )}
           </div>
 
-          {/* Mockup v20 D: cách xử lý chọn tại chỗ — 4 ô, "Nâng 1 bậc" mặc định. */}
+          {/* CV-6 (mockup v30 d7, N109 ② bớt badge): "Bậc xử lý" là MỘT nút đoạn — mục đầu "{bậc kế} · kế tiếp"; bậc hiện tại · TVV · hậu quả ở ⓘ (thay dải bối cảnh). Cách không dùng được ẩn. */}
           <div className="flex flex-col gap-2">
-            {nhanO(t('Cách xử lý'))}
-            {/* TUYEN-1 (mockup v27 T1): bốn cách là một hàng CHIP tròn (thay 4 thẻ cao) — "Nâng 1 bậc · mặc định" trước; bậc hiện tại → kế đã ở dòng bối cảnh trên, chữ phụ của từng cách ở title. */}
-            <ChipRadio nhan={t('Cách xử lý')} value={cach} onChange={chonCach} disabled={busy}
-              muc={CACH.map((c) => ({ k: c.k, tat: c.tat, title: c.phu ? bacKhongNgat(c.phu) : undefined, chu: c.k === 'nang' ? t('{ten} · mặc định', { ten: c.ten }) : c.ten }))} />
+            <span className="flex items-center gap-1.5">{nhanO(t('Bậc xử lý'))}
+              <span className="mb-1.5"><NutLuat label={t('Bậc xử lý')}>{[`${t('Bậc hiện tại')}: ${chuMoc(d.bac, d.viPham.length > 0)}`, bacKe ? `${t('Bậc kế')}: ${bacDu(dich(bacKe.nhan))}` : null,
+                d.tvv ? `${t('TVV')}: ${d.tvv}` : null].filter(Boolean).join(' · ')}. {t('Chọn khác bậc kế tiếp: Head duyệt trước khi báo PH.')}</NutLuat></span></span>
+            <div><BoLocDoan v8 ariaLabel={t('Bậc xử lý')} value={cach} onChange={(k) => { if (!busy) chonCach(k); }}
+              muc={CACH.filter((c) => !c.tat).map((c) => ({ key: c.k, title: c.phu ? bacKhongNgat(c.phu) : undefined,
+                nhan: c.k === 'nang' ? (bacKe ? t('{nhan} · kế tiếp', { nhan: bacDu(dich(bacKe.nhan)) }) : c.ten) : c.ten }))} /></div>
             {d.chuoi.soXuLy === 0 && !d.khai && d.coTheKhai && onKhai && (
               <p className="m-0 text-xs text-slate-300">
                 <button type="button" title={t('Đã có mức độ vi phạm từ trước?')} className="link inline-flex min-h-[44px] items-center appearance-none border-0 bg-transparent p-0 sm:min-h-0" onClick={() => onKhai(d.studentId)}>{t('Xác nhận cấp bậc')}</button>
@@ -478,6 +474,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
           <Truong nhan={t('Bằng chứng')} batBuoc={cheDo === 'de-xuat' && canTep(loai)} tuyChon={!(cheDo === 'de-xuat' && canTep(loai))} as="div" loi={lf.loiCua(loi, 'tep')}>
             <div id={lf.oId('tep')} tabIndex={-1}><TepCho value={tep} onChange={setTep} khoa={busy} /></div>
           </Truong>
+          <KhoiTuyen tuyen={cach !== 'nang' && !d.qlApThang ? quaHeadDuyet(d.tuyen, soNgayQl) : d.tuyen} />
           {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} />}
           {gv.g && (() => { const ls = dongLichSuGiao(gv.g, homNay ?? ''); return (
             <LichSuGap so={ls.length}><DsLichSu dong={ls.reverse().map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} /></LichSuGap>
