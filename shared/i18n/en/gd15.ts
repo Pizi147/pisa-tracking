@@ -32,8 +32,7 @@ export const EN_GD15 = {
   '<b>Việc & Case</b>: bấm dòng <b>Cần làm trước</b> để làm việc ngay tại trang; <b>Việc đang tồn</b> bấm số xem danh sách, tên nhóm › mở Công việc; <b>Yêu cầu đã gửi</b>.':
     '<b>Tasks & Cases</b>: click a <b>Do first</b> row to work on it right on the page; <b>Open tasks</b>: click a number for the list, a group name › opens To do; <b>Requests sent</b>.',
   'Ba tab của hồ sơ ở đây.': 'The profile\'s three tabs are here.',
-  '<b>Từ tuần</b> → <b>Đến tuần</b>: dải Việc · Chấm Test (% đúng hạn · Chưa làm) và tab <b>Học thuật</b> theo khoảng đó; bấm số mở danh sách ngay tại trang.':
-    '<b>From week</b> → <b>To week</b>: the Tasks · Test marking strip (% on time · Not done) and the <b>Academic</b> tab follow that range; click a number for the list right on the page.',
+  '<b>Từ tuần</b> → <b>Đến tuần</b> đổi khoảng cho mọi số; bấm số mở danh sách tại trang.': '<b>From week</b> → <b>To week</b> sets the range for every number; click a number to open the list in place.',
   'Kỹ năng của GV: <b>Sửa</b> → <b>Lưu</b>, lỡ tay thì <b>Hoàn tác</b> (Head, Quản trị).': 'Teacher skills: <b>Edit</b> → <b>Save</b>, <b>Undo</b> if it was a slip (Head, System admin).',
   'Tab <b>Việc & Case</b>: bấm dòng <b>Cần làm trước</b> để làm ngay; nút việc của GV ở đầu trang mở Công việc của GV.':
     '<b>Tasks & Cases</b> tab: click a <b>Do first</b> row to do it now; the teacher\'s tasks button in the page header opens their To do.',

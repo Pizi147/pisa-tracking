@@ -8,7 +8,7 @@ export const EN_HD_V3B = {
   'Bấm <b>Xuất Excel…</b> ở hàng tiêu đề.': 'Press <b>Export Excel…</b> in the title row.',
   'cùng nút Xuất Excel… ở hai trang Test.': 'the same Export Excel… button on both Test pages.',
   'Bấm <b>Xuất Excel…</b> ở hàng tiêu đề Lịch Test tuần hoặc Kế hoạch Test; panel có hai tab <b>Điểm Test</b> · <b>Lịch Test</b>.': 'Press <b>Export Excel…</b> in the title row of Weekly tests or Test plan; the panel has two tabs <b>Test scores</b> · <b>Test schedule</b>.',
-  'Tab <b>Điểm Test</b>: chọn khung lớp, chi nhánh, lớp; thời gian <b>Theo tuần</b> · <b>Theo tháng</b> · <b>Theo đợt</b>; <b>Mọi lượt</b> hoặc <b>Chỉ lượt đủ điểm</b>; cột <b>Gọn</b> · <b>Gọn + nhận xét</b> (chỉ Fast Track) · <b>Đầy đủ</b>.': 'Tab <b>Test scores</b>: pick class type, branch, class; time <b>By week</b> · <b>By month</b> · <b>By round</b>; <b>All attempts</b> or <b>Only attempts with all scores</b>; columns <b>Compact</b> · <b>Compact + comments</b> (Fast Track only) · <b>Full</b>.',
+  'Tab <b>Điểm Test</b>: chọn lớp, thời gian, <b>Mọi lượt</b> / <b>Chỉ lượt đủ điểm</b>, cột <b>Gọn</b> / <b>Đầy đủ</b>.': '<b>Test scores</b> tab: pick classes, time, <b>All attempts</b> / <b>Fully scored only</b>, columns <b>Compact</b> / <b>Full</b>.',
   'Tab <b>Lịch Test</b> (Fast Track): lịch MT các lớp theo bộ lọc; bấm <b>Xuất Excel</b> ở chân panel.': 'Tab <b>Test schedule</b> (Fast Track): the MT schedule of classes by filter; press <b>Export Excel</b> in the panel footer.',
   'Xuất báo cáo PH của lớp': 'Export the class parent report',
   'Công việc › Vận hành › Báo cáo PH': 'Tasks › Operations › Parent report',
