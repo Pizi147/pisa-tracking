@@ -58,6 +58,7 @@ export const EN_PHAN_CONG_GV = {
   "Không hoàn tác được": "Could not undo",
   "Không đọc được": "Could not load",
   "Luôn chuyển sang {gv}: {ds}.": "Always moved to {gv}: {ds}.",
+  "{cu} ghi kết quả cuối tới {ngay}, rồi chuyển sang {gv}: {ds}.": "{cu} writes the final result by {ngay}, then it moves to {gv}: {ds}.",
   "Lưu cả {n} lớp…": "Save all {n} classes…",
   "Lưu mốc mới": "Save new date",
   "Lưu nhiều lớp": "Save several classes",

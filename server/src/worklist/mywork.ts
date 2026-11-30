@@ -30,7 +30,7 @@ import { lopKyVong } from '../normal/kyVong.ts';
 import { nguoiGiuO, phanCongDangHieuLuc } from './scoreDebt.ts';
 import { NGUOI_DAY_NHOM, nguoiGiuKetQua } from '../cases/giuKetQua.ts';
 import { dienMocQuyChe } from '../cases/sosAuto.ts';
-import { SQL_GV_CU_GHI_PA, ctxSuaCaseNhieu, hanGvCuTuNgayChuyen, laGvcnLopDangHoc } from '../cases/cases.ts';
+import { SQL_DOI_KHOP_CASE, SQL_GV_CU_GHI_PA, ctxSuaCaseNhieu, hanGvCuTuNgayChuyen, laGvcnLopDangHoc } from '../cases/cases.ts';
 import { sweepExpiredMoves } from '../fasttrack/absence.ts';
 import { quetYeuCau } from '../duyet/yeuCau.ts';
 import { bangChiNhanhNho, nhoThamChieu, quetTheoMoc } from '../platform/mocHeThong.ts';
@@ -1152,20 +1152,28 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    * Người dạy (GV cũ) ghi nốt kết quả tới thứ Ba tuần sau ngày chuyển (`gv_cu_ngay` = ngày chuyển, cùng điều kiện quyền `hanGvCuGhiPa`). "Của tôi": lớp người xem
    * dạy, Người dạy = người xem; "Tất cả": lớp trong phạm vi xem, mọi Người dạy (dòng của GV — "Của GV" = "Của một GV").
    */
+  /* N79: GV đã rời lớp (đổi GV, `xemTam`) không còn phân công vẫn có nhánh — ứng viên thứ hai theo `doi_phan_cong` bên dưới. */
+  const coDoiGv = !tatCa && !!p.xemTam?.length;
   const lopGvCu = !co('ghi_ket_qua_pa') ? [] : !tatCa ? [...new Set(p.assignments.map((a) => a.classId))]
     : [...bangLop()].filter(([id, l]) => scope.all || scope.classIds.includes(id) || (l.branchId != null && scope.branchIds.includes(l.branchId))).map(([id]) => id);
   const nguoiDay = tatCa ? '' : ' AND iv.performer_user_id = ?', nguoiDay3 = tatCa ? '' : ' AND iv3.performer_user_id = ?';
-  const nhanhGvCu = !lopGvCu.length ? '' : ` UNION ALL ${cauPaGhiKetQua(`${nguoiDay} AND iv.performer_user_id IS NOT NULL AND COALESCE(iv.preset, 0) != 1 AND iv.kind NOT IN ('bo_tro', 'bo_tro_mien_phi')
+  const nhanhGvCu = !lopGvCu.length && !coDoiGv ? '' : ` UNION ALL ${cauPaGhiKetQua(`${nguoiDay} AND iv.performer_user_id IS NOT NULL AND COALESCE(iv.preset, 0) != 1 AND iv.kind NOT IN ('bo_tro', 'bo_tro_mien_phi')
           AND iv.id IN (SELECT iv3.id FROM enrollments e3 JOIN sos_cases sc3 ON sc3.student_id = e3.student_id AND sc3.status != 'done'
                           JOIN case_interventions iv3 ON iv3.case_id = sc3.id${nguoiDay3} AND iv3.status IN ('planned', 'started')
-                         WHERE e3.class_id IN (SELECT value FROM json_each(?)) AND e3.status IN ('transferred', 'completed') AND substr(e3.ended_at, 1, 10) >= ?)`,
+                         WHERE e3.class_id IN (SELECT value FROM json_each(?)) AND e3.status IN ('transferred', 'completed') AND substr(e3.ended_at, 1, 10) >= ?
+                        UNION SELECT iv4.id FROM doi_phan_cong d4 JOIN enrollments e4 ON e4.class_id = d4.class_id AND e4.status = 'active'
+                          JOIN sos_cases sc4 ON sc4.student_id = e4.student_id AND sc4.status != 'done'
+                          JOIN case_interventions iv4 ON iv4.case_id = sc4.id AND iv4.performer_user_id = d4.nguoi_cu AND iv4.status IN ('planned', 'started')
+                            AND ${SQL_DOI_KHOP_CASE('d4', 'sc4.category')}
+                         WHERE d4.trang_thai = 'da_ap' AND d4.hieu_luc >= ?${tatCa ? ' AND d4.class_id IN (SELECT value FROM json_each(?))' : ' AND d4.nguoi_cu = ?'})`,
     ` 1 AS gv_cu, (${SQL_GV_CU_GHI_PA('iv', 's.id')}) AS gv_cu_ngay,`)}`;
   const docGhiKq = !co('ghi_ket_qua_pa', 'no_plan') ? [] : conn   // `reviewedCases` của 2b loại Case khỏi `no_plan`
     .prepare(
       cauPaGhiKetQua(locGhiKq, nhanhGvCu ? ' 0 AS gv_cu, NULL AS gv_cu_ngay,' : '') + nhanhGvCu,   /* K3-41: em Tạm dừng dừng hạn */
     )
     .all(hanGhiKetQuaToi(today), ...(f.branchId ? [f.branchId] : []), ...(tatCa ? [] : [p.userId, p.userId, p.userId]),
-      ...(nhanhGvCu ? ['9999-12-31', ...(tatCa ? [] : [p.userId, p.userId]), JSON.stringify(lopGvCu), addDays(today, -14)] : [])) as any[];
+      ...(nhanhGvCu ? ['9999-12-31', ...(tatCa ? [] : [p.userId, p.userId]), JSON.stringify(lopGvCu), addDays(today, -14),
+        addDays(today, -14), tatCa ? JSON.stringify(lopGvCu) : p.userId] : [])) as any[];   // N79: nhánh đổi GV (14 ngày, `ix_doi_pc_cu`)
   /* Lọc "Người dạy ≠ người giữ việc" sau khi tính người giữ (cùng lần `nguoiGiuKetQua` của 2b, bên dưới). */
   let paGvCu = [...new Map(docGhiKq.filter((r) => r.gv_cu && r.gv_cu_ngay && today <= hanGvCuTuNgayChuyen(r.gv_cu_ngay)).map((r) => [r.id as number, r])).values()];
   let ghiKetQua = docGhiKq.filter((r) => !r.gv_cu);
