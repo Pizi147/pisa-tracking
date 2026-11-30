@@ -919,7 +919,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
         <dd>
           {/* G2-09: PA không dạy (Tăng cường bài tập, Xếp tự học…) — "người thực hiện", không "người dạy". */}
           <GiaTriSua kieu="chon" nhan={nhanNguoiDay(iv.kind) === 'Người dạy' ? t('Đổi người dạy') : t('Đổi người thực hiện')} sua={nut.sua} mo={tt('nguoi')} onClick={() => setSua(tt('nguoi') ? null : 'nguoi')}>
-            {iv.performer ? <>{iv.performer}{iv.byProxy && iv.recordedBy ? <span className="ban"> {t('({recordedBy} nhập hộ)', { recordedBy: iv.recordedBy })}</span> : null}</> : <span className="font-semibold text-soon">{t('Chưa chọn')}</span>}
+            {iv.performer || <span className="font-semibold text-soon">{t('Chưa chọn')}</span>}
           </GiaTriSua>
           {tt('nguoi') && (
             <div className="w-full basis-full"><div className="sm:max-w-[340px]">

@@ -4,7 +4,7 @@ import type { Dich } from '../en.ts';
 export const EN_BAO_PH_DAT_NHANH = {
   'Đặt nhanh': 'Quick fill',
   '<b>Đặt nhanh</b> (thanh trên bảng): chọn phần + mức → <b>Áp cho n ô trống</b> — chỉ điền ô trống, ô đã chấm giữ. Trong panel một em: <b>Cả n tiêu chí</b> đặt mọi tiêu chí một mức rồi sửa lẻ. <b>Hoàn tác</b> ở thông báo.': '<b>Quick fill</b> (bar above the table): pick a section + level → <b>Apply to n empty cells</b> — only empty cells are filled, rated cells stay. In one student’s panel: <b>All n criteria</b> sets every criterion to one level, then fix the odd ones. <b>Undo</b> in the notice.',
-  'Phần còn thiếu của GV: bạn viết hộ — nút <b>Viết …</b> từng phần (chữ tự lưu khi rời ô), hoặc <b>Đặt nhanh</b> một mức cho mọi ô trống của một phần; trong panel một em <b>Cả n tiêu chí</b> rồi sửa lẻ (<b>Hoàn tác</b> ở thông báo).': 'The teacher’s missing parts: you write for them — the <b>Write …</b> button for each part (text saves when you leave the cell), or <b>Quick fill</b> one level into every empty cell of a part; in one student’s panel <b>All n criteria</b>, then fix the odd ones (<b>Undo</b> in the notice).',
+  'Phần còn thiếu của GV: bấm ô là viết (chữ tự lưu khi rời ô), hoặc <b>Đặt nhanh</b> một mức cho mọi ô trống của một phần; trong panel một em <b>Cả n tiêu chí</b> rồi sửa lẻ (<b>Hoàn tác</b> ở thông báo).': 'The teacher’s missing parts: click a cell to write (text saves when you leave the box), or <b>Quick set</b> one level for every empty cell of a part; in a student panel use <b>All n criteria</b>, then adjust (<b>Undo</b> in the notice).',
   'Áp cho {n} ô trống': 'Apply to {n} empty cells',
   'Không còn ô trống': 'No empty cells',
   'ô trống': 'empty cells',

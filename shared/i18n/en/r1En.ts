@@ -357,7 +357,6 @@ export const EN_R1_EN = {
   'Thông tin bàn giao của GVBM': 'Subject teacher handover notes',
   'Bàn giao của GVBM · mỗi môn một câu': 'Subject teacher handover · one sentence per subject',
   'GVCN điền thay được': 'The core teacher can fill in',
-  '(điền thay)': '(filled in by core teacher)',
   'bổ sung': 'added later',
   'Cần làm lại': 'Needs redoing',
   'GVBM chưa bàn giao': 'Subject teacher has not handed over',

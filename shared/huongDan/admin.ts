@@ -26,7 +26,7 @@ export const HD_ADMIN: HuongDan = {
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Chấm điểm', duong: CV, chi: { hd: 'cv-loc-them', duong: CV, chu: 'Lọc bài chấm theo một GV ở đây.' } },
       loiTat: ['tong-quan', 'lich-test', 'diem-lop', 'nhap-diem', 'p-nhap-diem'], tatThem: ['⋯ hàng lớp › Nhập điểm'], cung: 'mở cùng lưới nhập.',
       khiCo: 'Bài trong chi nhánh chưa có điểm, từ thứ Hai tuần Test.',
-      buoc: ['Ở tab Chấm điểm; một GV: <b>Lọc thêm</b> rồi chọn GV.', 'Bấm <b>Nhập hộ</b> ở dòng, gõ điểm; em vắng: gõ <b>-</b>.', 'Bấm <b>Lưu · bài tiếp ›</b>.'],
+      buoc: ['Ở tab Chấm điểm; một GV: <b>Lọc thêm</b> rồi chọn GV.', 'Bấm dòng, gõ điểm; em vắng: gõ <b>-</b>.', 'Bấm <b>Lưu · bài tiếp ›</b>.'],
       xong: 'Mọi ô có điểm hoặc "-"; dòng rời ở cả hai bên.',
       han: 'Theo hạn GV: {han:cham_test}; Admin không dời hạn.',
       sai: 'Bấm lại ô, ghi <b>Lý do sửa</b> nếu cần; nhật ký ghi người sửa.',
@@ -37,7 +37,7 @@ export const HD_ADMIN: HuongDan = {
     {
       id: 'xem-gv-tre', ten: 'Xem GV nào còn nợ điểm', nhom: 'diem',
       loiChinh: { man: 'tong-quan', chu: 'Tổng quan › GV chấm quá hạn', duong: '/' },
-      buoc: ['Ở <b>Tổng quan</b>, khối <b>GV chấm quá hạn</b>: mỗi GV một dòng (kỹ năng · lớp · số bài · lâu nhất).', 'Bấm dòng GV mở panel của GV đó, rồi <b>Nhập hộ</b>; việc tự hết khi đủ điểm.'],
+      buoc: ['Ở <b>Tổng quan</b>, khối <b>GV chấm quá hạn</b>: mỗi GV một dòng (kỹ năng · lớp · số bài · lâu nhất).', 'Bấm dòng GV mở panel của GV đó, rồi <b>Nhập điểm</b>; việc tự hết khi đủ điểm.'],
       tuKhac: ['quá hạn', 'nợ điểm', 'chấm trễ', 'overdue', 'late'],
     },
     /* ---------------------------------------------------------------- Lịch Test */
@@ -146,7 +146,7 @@ export const HD_ADMIN: HuongDan = {
     {
       id: 'nhap-ho-gv', ten: 'Nhập điểm hộ GV', the: 'nhap-ho',
       may: ['Bài GV chưa nhập hiện cho bạn ngay, không chờ quá hạn; lưu xong dòng rời ở cả hai bên.'],
-      ban: 'Bấm <b>Nhập hộ</b> ở Công việc, Tổng quan hoặc Lịch Test tuần.',
+      ban: 'Bấm dòng ở Công việc, Tổng quan hoặc Lịch Test tuần rồi gõ điểm.',
       ai: ['Lượt chốt: GV, GVCN nhận việc Case, PA như thường.'],
       tuKhac: ['nhập hộ', 'chấm thay', 'nhập bù'],
     },
@@ -202,7 +202,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'tong-quan', ten: 'Tổng quan', duong: ['/'],
       dangO: { cau: 'Số của chi nhánh và GV chấm quá hạn.', sau: { chu: 'Công việc', duong: CV } },
       khongLam: [{ ten: 'Xếp, dời lịch Test', den: { chu: 'Kế hoạch Test', duong: KH } }, KHONG_QL],
-      muc: [{ id: 'ad-tq-gv', viec: 'nhap-ho', ten: 'Nhập hộ, nhập bù điểm', buoc: ['Khối <b>GV chấm quá hạn</b>: mỗi GV một dòng (kỹ năng · lớp · số bài · lâu nhất); bấm dòng mở panel của GV đó (lớp · lượt · kỹ năng), số GV ở đầu khối mở cả nhóm.', 'Bấm <b>Nhập hộ</b>, gõ điểm em còn trống.'] }],
+      muc: [{ id: 'ad-tq-gv', viec: 'nhap-ho', ten: 'Nhập hộ, nhập bù điểm', buoc: ['Khối <b>GV chấm quá hạn</b>: mỗi GV một dòng (kỹ năng · lớp · số bài · lâu nhất); bấm dòng mở panel của GV đó (lớp · lượt · kỹ năng), số GV ở đầu khối mở cả nhóm.', 'Bấm <b>Nhập điểm</b>, gõ điểm em còn trống.'] }],
     },
     {
       id: 'phan-tich', ten: 'Phân tích', duong: ['/phan-tich'],

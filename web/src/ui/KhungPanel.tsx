@@ -163,9 +163,7 @@ export const KhungTrongThe = createContext(false);
 export const DauViecCongViec = createContext<{ loai: string; dai?: ReactNode;
   /** Khuôn A (24/11): nút ⋯ đầu panel của việc (vd "Bỏ qua") — dùng khi panel con không tự khai `dau.ghim`. */
   ghim?: ReactNode;
-  /** N56 ① (PTA rà #1880): dải "Bạn đang làm thay … · Chỉ xem" — LUÔN thấy: ngay dưới đầu panel, ngoài vùng cuộn (1440), dính đầu vùng nhìn (375). */
-  daiLamThay?: ReactNode;
-  /** UI-CONG-VIEC (khung A3): đang làm thay — dải sự kiện thêm "Phụ trách {tên}". */
+  /** UI-CONG-VIEC (khung A3) · bcph 30/11: việc của người khác — dải sự kiện thêm "Phụ trách {tên}" (trường bình thường, không dải "làm thay"). */
   nguoiLam?: string | null;
   /** A3-05: người xem không làm được việc (CX với việc chấm chưa có người) — panel đổi tiêu đề "Điểm …" + một dòng "Chỉ xem · GV / Head nhập". */
   chiXem?: boolean } | null>(null);
@@ -200,7 +198,7 @@ export const DemViecPanel = createContext<{ i: number; n: number; nhan: string }
  */
 export const BocThanPanel = createContext<((than: ReactNode) => ReactNode) | null>(null);
 
-export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRieng, tabs, vungTab, ngCanh, daiLamThay: daiRieng, quayLai: quayLaiRieng, chan, quyChe, daSua: daSuaRieng, longTrong, z = 'z-50', dau, anDau = false, hd, nutHd = true, onDong, children: thanGoc }: {
+export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRieng, tabs, vungTab, ngCanh, quayLai: quayLaiRieng, chan, quyChe, daSua: daSuaRieng, longTrong, z = 'z-50', dau, anDau = false, hd, nutHd = true, onDong, children: thanGoc }: {
   tieuDe: string;
   /** NHẸ HƠN: phần phụ CÙNG DÒNG đầu panel, sau tên việc (em · lớp · hạn) — chữ phụ, "·" giữa các mục. */
   phu?: ReactNode;
@@ -224,8 +222,6 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   /** `vua` 1180 px: panel bàn giao (mockup v11 — bảng hai cột không trải hết 1440). */
   rong?: 'viec' | 'hep' | 'rong' | 'vua' | 'toan' | /** PT-a (mockup v19 khung 2a): panel sổ nghĩa vụ bài chấm của một GV — 640. */ 'so' | /** PT-PANEL (mockup v13 A1) + chủ SP 09/11: panel bảng số rộng 1040 — cột ngắn co theo nội dung, cột tên / việc thoải mái, không cắt chữ. */ 'bang' | /** TU2-6 (mockup Ⓣ2 P1): panel một người dạy — 880. */ 'nguoi-day' | /** SO-720 (chủ SP 24/11, mockup v24 `phan-tich-panel-so.html` B0): panel số của Phân tích — 720, CAO HẾT như panel Công việc (chủ SP 25/11, #2119: dưới thanh menu tới đáy, danh sách ngắn chừa trống), KHÔNG nền mờ (trang bên trái vẫn đọc / bấm được, bấm số khác thì đổi nội dung); thân sát mép, không chân. ≤ 639 toàn màn. */ 'so720' | /** BC-PH-KY-NANG (chủ SP 28/11 "làm panel rộng hơn cũng được"): panel viết Báo cáo PH — 960 (danh sách em + form + khối "Bạn đã ghi" dưới ô chữ). */ 'viet';
   tabs?: ReactNode; ngCanh?: ReactNode;
-  /** N64: dải làm thay của chính panel (vd bàn giao: "Đang giao cho … — bạn làm thay") — cùng chỗ, thắng dải chung của Công việc. */
-  daiLamThay?: ReactNode;
   /** DON-NHO-3 (TAB-A11Y): thân cuộn là vùng của `tabs` (`role="tabpanel"`, id = `panelId` của HangTab) — chỉ gắn thuộc tính, không bọc thêm (Khoi `first:` giữ khoảng cách). */
   vungTab?: { id: string; nhan: string };
   /** M6 6b-3: `xem` = không phải lùi mà vào view kế ("Xem Case" của panel việc) — vẽ thành link cuối dòng 2 của đầu, không thành nút ‹. */
@@ -414,11 +410,12 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
       <span aria-hidden className="text-[16px] leading-none">‹</span><span className="ten-hv min-w-0">{lui.nhan}</span>
     </button>
   );
-  const nguoiLam = cvNgoai?.nguoiLam ? [[t('Phụ trách'), cvNgoai.nguoiLam] as [string, ReactNode]] : [];
+  /* bcph 30/11: panel tự khai "Phụ trách" (bàn giao) thì không thêm lần hai từ Công việc. */
+  const nguoiLam = cvNgoai?.nguoiLam && !dau?.su?.some(([n, v]) => n === t('Phụ trách') && v) ? [[t('Phụ trách'), cvNgoai.nguoiLam] as [string, ReactNode]] : [];
   const meta = (trongCot ? [] : [
     phu, ...(dau ? dau.dong2 : [ngu]), dau?.han,
     ...[...(dau?.su ?? []), ...nguoiLam].filter(([, v]) => v !== null && v !== undefined && v !== '').map(([n, v]) => (
-      <span key={n} className="inline-flex items-baseline gap-1.5"><span className="text-xs font-semibold text-faint">{n}</span><span className="font-semibold text-[color:var(--text)]">{v}</span></span>
+      <span key={n} className="inline-flex items-baseline gap-1.5"><span className="whitespace-nowrap text-xs font-semibold text-faint">{n}</span><span className="font-semibold text-[color:var(--text)]">{v}</span></span>
     )),
     nutXem,
   ]).filter((x) => x !== null && x !== undefined && x !== false && x !== '');
@@ -450,9 +447,6 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
           /* Chỉ form có hạn riêng (Kết quả PA · tuần + hạn — v16 e1) mới cần dòng đầu; Thêm PA / Hoàn thành đã có tên ở thẻ / mục. */
           dau?.han ? <div className="muc-h mt-3 flex-wrap">{dau.tieu ?? tieuDe}<span className="phai-h">{dau.han}</span></div> : null
         ) : anDau && !lui ? null : dauMot}
-        {(daiRieng ?? cvNgoai?.daiLamThay) && (
-          <div className="shrink-0 px-4 pt-2.5 max-sm:sticky max-sm:-top-4 max-sm:z-20 max-sm:pb-1" style={{ background: 'var(--surface)' }}>{daiRieng ?? cvNgoai?.daiLamThay}</div>
-        )}
         {tabs && <div className="shrink-0 border-b px-4" style={{ borderColor: 'var(--line)' }}>{tabs}</div>}
         {/* PR-KHUNG: pb-2 — thân cuộn bắt đầu cách dòng ngữ cảnh; không có thì ô bị cắt ngay sát chữ, trông như đè nhãn (rà LUI-a1, 375). */}
         {ngCanh && <div className="shrink-0 truncate px-4 pb-2 pt-2 text-xs text-slate-400 max-sm:whitespace-normal">{ngCanh}</div>}

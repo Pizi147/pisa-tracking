@@ -21,7 +21,6 @@ const EN_D_WEB = {
   '· kết thúc theo dõi {tuanLich}': '· tracking ended {tuanLich}',
   'Lịch sử kết quả ({length})': 'Result history ({length})',
   'đến {tuanLich}': 'to {tuanLich}',
-  ' ({recordedBy} nhập hộ)': ' (entered by {recordedBy})',
   'PA Bổ trợ bắt buộc đến Cuối khoá — không thay, không kết thúc sớm': 'Required extra-class PA until end of course — cannot be replaced or ended early',
   'PA theo quy chế SOS — chỉ GVCN / Head kết thúc sớm (⋯)': 'Rule-based SOS PA — only the homeroom teacher / Head can end it early (⋯)',
   'Hạn Head trả lời {ngan}': 'Head reply due {ngan}',
