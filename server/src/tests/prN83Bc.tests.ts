@@ -102,6 +102,26 @@ export async function runPrN83BcTests(t: { check: any; assert: any; assertThrows
     }
   });
 
+  check('N83-4 · lớp liên tục (KET / PET, đợt tháng): đổi GV giữa tháng — cùng luật ≥ 3 tuần', () => thu(() => {
+    const pet = conn.prepare(`SELECT c.id FROM classes c WHERE c.programme_code IN ('PET', 'KET') AND c.status = 'active' ORDER BY c.id LIMIT 1`).get() as any;
+    assert(pet, 'tiền đề: seed có lớp KET / PET');
+    const dot = bc.dotCuaLop(bc.docLop(pet.id))?.ds.find((x: any) => x.loai === 'thang');
+    assert(dot, 'tiền đề: lớp liên tục có đợt tháng');
+    const r = conn.prepare(`SELECT id, user_id, skill FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND is_core = 0 AND skill IS NOT NULL ORDER BY id LIMIT 1`).get(pet.id) as any;
+    const khac = conn.prepare(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'teacher' AND ur.status = 'active' AND ur.user_id != ? ORDER BY ur.user_id LIMIT 1`).get(r.user_id) as any;
+    const w = tuanThang(dot.ma.slice(6));
+    for (const [i, giuCu] of [[w.length - 1, true], [1, false]] as const) {
+      conn.exec('SAVEPOINT n83');
+      conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE id = ?`).run(w[i], r.id);
+      conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?, ?, ?, 0, ?, 'active', ?)`)
+        .run(khac.id, pet.id, r.skill, w[i], new Date().toISOString());
+      xoaNho();
+      const gv = bc.trangBaoCaoPh(P.mbManager, pet.id, dot.ma).phan.find((x: any) => x.khoa === r.skill)?.gv.map((x: any) => x.id) ?? [];
+      assert(gv.join() === String(giuCu ? r.user_id : khac.id), `KET/PET tuần đổi ${i}: ${gv.join()}`);
+      conn.exec('ROLLBACK TO n83'); conn.exec('RELEASE n83'); xoaNho();
+    }
+  }));
+
   check('N83-3 · GV cũ không thấy lớp khác; GV đã nghỉ (hết vai) không giữ phần — về GV đang giữ (N69)', () => thu(() => {
     const dot = bc.dotCuaLop(bc.docLop(lop)).ds.find((x: any) => x.loai === 'thang');
     const w = tuanThang(dot.ma.slice(6));

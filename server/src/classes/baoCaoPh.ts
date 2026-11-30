@@ -15,7 +15,8 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, chuTuDo, forbidden, loi, notFound, nowIso, toInt } from '../util.ts';
 import { classProgressMany } from './schedule.ts';
 import {
-  MUC_BC, RATIO_PASS_THRESHOLD, addDaysIso, mondayOfDate, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, nhanDotBc, phanDu, phanKhongCan, soNgayQuaHan,
+  MUC_BC, RATIO_PASS_THRESHOLD, addDaysIso, laLienTuc, mondayOfDate, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, nhanDotBc, phanDu, phanKhongCan, soNgayQuaHan,
+
   tieuChiPhan, tieuChiTrong, type BanGhiBc, type DiemGocBc, type DotBc, type KhongCan, type MucBc, type PhanBc, type QuyetKyNang, type TuyChinhDot,
 } from '../../../shared/domain/index.ts';
 
@@ -25,7 +26,7 @@ const VAI_QUYET_DOT = ['manager', 'system_admin', 'office_admin'];
 
 export type LopBc = Lop;
 type Lop = { id: number; code: string; branch_id: number; programme_code: string | null; kind: string; is_fast_track: number; start_date: string | null;
-  created_at: string; nguong_dat: number | null; status: string };
+  created_at: string; nguong_dat: number | null; status: string; moc_lap?: number | null };
 
 export function docLop(classId: number): Lop {
   const c = ((coNho() ? lopDayDu().get(classId) : null) ?? db().prepare('SELECT * FROM classes WHERE id = ?').get(classId)) as Lop | undefined;
@@ -76,9 +77,11 @@ function gvCuXemBc(p: Principal, classId: number, cuaToi: (d: DotBc) => Set<stri
   return false;
 }
 
+/** ponytail: mốc cố định ngày bật Báo cáo PH tháng KET / PET (đợt tháng 12/2026 là đợt đầu); thành cấu hình nếu cần đổi theo chi nhánh. */
+export const MOC_BC_THANG_LIEN_TUC = '2026-12-01';
 export const lopFt = (c: Pick<Lop, 'programme_code' | 'is_fast_track'>): boolean => (c.programme_code ?? '') === 'FT' || !!c.is_fast_track;
 /** Đợt chấm theo band (FT): đợt tháng, hoặc đợt thêm của lớp FT. */
-export const laDotFt = (c: Pick<Lop, 'programme_code' | 'is_fast_track'>, d: Pick<DotBc, 'loai'>): boolean => d.loai === 'thang' || (d.loai === 'them' && lopFt(c));
+export const laDotFt = (c: Pick<Lop, 'programme_code' | 'is_fast_track'>, d: Pick<DotBc, 'loai'>): boolean => lopFt(c) && (d.loai === 'thang' || d.loai === 'them');   // KET-PET-BC: đợt tháng lớp liên tục chấm đúng/tổng
 
 /**
  * BC-DOT-QL: quyết định đợt của NHIỀU lớp — MỘT câu (`bao_cao_ph_dot`, chỉ mục theo lớp). Lớp không có dòng nào → không có trong kết quả.
@@ -109,10 +112,14 @@ export function dotCuaLop(c: Lop, homNay = demoToday(), tienDo?: Map<number, { p
   const bo = boPhanBc(c.programme_code ?? c.kind);
   if (!bo) return null;
   const ft = lopFt(c);
+  const thang = ft || laLienTuc(c);   // KET-PET-BC: lớp liên tục (KET / PET) không Progress / Final → đợt tháng như FT
   /* BC-PH-MOC: FT tính từ TUẦN KHAI GIẢNG (`start_period_id`, cùng nguồn "tuần n" đầu trang — Sửa lịch lớp đổi cái này); `start_date` chỉ khi chưa chọn tuần.
      Tiến độ nhớ theo request: hồ sơ lớp đã nạp → không thêm câu. */
   const pr = (tienDo ?? classProgressMany([c.id])).get(c.id) ?? null;
-  return { bo, ...dsDotLop({ ft, batDau: ft ? (pr?.startWeekStart ?? c.start_date ?? c.created_at).slice(0, 10) : null,
+  const khaiGiang = (pr?.startWeekStart ?? c.start_date ?? c.created_at).slice(0, 10);
+  /* KET-PET-BC (PTA rà #2350): lớp liên tục không có đợt tháng trước mốc bật — deploy không sinh việc quá hạn cho tháng cũ. */
+  const batDau = ft ? khaiGiang : thang ? [khaiGiang, MOC_BC_THANG_LIEN_TUC].sort()[1] : null;
+  return { bo, ...dsDotLop({ ft: thang, batDau,
     progress: pr?.progressWeekStart ?? null, final: pr?.finalWeekStart ?? null }, homNay, (tuyChinh ?? docTuyChinhDot([c.id])).get(c.id)) };
 }
 
@@ -364,6 +371,7 @@ export function diemGoc(c: Lop, d: DotBc, phanKhoa: string, emIds: readonly numb
   const ft = laDotFt(c, d);
   /* BC-DOT-QL: đợt thêm bất chợt = lượt gần nhất CÓ ĐIỂM, tuần thi ≤ hạn (FT: Mock; lớp thường: Progress / Final của lớp này; lượt chưa gắn tuần: tính). */
   const them = d.loai === 'them';
+  const cp = !ft && d.loai === 'thang';   // KET-PET-BC: đợt tháng lớp liên tục = Checkpoint của lớp có tuần thi trong tháng
   const trongHan = '(pr.week_start IS NULL OR pr.week_start <= ?)';
   const rows = db().prepare(
     `SELECT a.student_id, a.kind, a.attempt_no, a.target_at_attempt, a.created_at, COALESCE(a.route_at_attempt, cy.route) AS route, pr.week_start, sc.band, sc.raw_score, sc.raw_total
@@ -371,15 +379,15 @@ export function diemGoc(c: Lop, d: DotBc, phanKhoa: string, emIds: readonly numb
        LEFT JOIN learning_cycles cy ON cy.id = a.cycle_id LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
       WHERE a.student_id IN (${DS_JSON}) AND a.status != 'cancelled'
         AND ${ft ? `a.kind = 'mock' AND sc.band IS NOT NULL AND ${them ? trongHan : 'pr.year = ? AND pr.month = ?'}`
-          : `${them ? "a.kind IN ('progress', 'final')" : 'a.kind = ?'} AND a.class_id = ? AND sc.raw_score IS NOT NULL${them ? ` AND ${trongHan}` : ''}`}
+          : `${them ? "a.kind IN ('progress', 'final', 'checkpoint')" : cp ? "a.kind = 'checkpoint'" : 'a.kind = ?'} AND a.class_id = ? AND sc.raw_score IS NOT NULL${them ? ` AND ${trongHan}` : cp ? ' AND pr.year = ? AND pr.month = ?' : ''}`}
       ORDER BY pr.week_start DESC, a.attempt_no DESC, a.id DESC`,
-  ).all(phanKhoa, JSON.stringify(emIds), ...(ft ? (them ? [d.han] : [Number(d.mo.slice(0, 4)), Number(d.mo.slice(5, 7))]) : them ? [c.id, d.han] : [d.loai, c.id])) as any[];
+  ).all(phanKhoa, JSON.stringify(emIds), ...(ft ? (them ? [d.han] : [Number(d.mo.slice(0, 4)), Number(d.mo.slice(5, 7))]) : them ? [c.id, d.han] : cp ? [c.id, Number(d.mo.slice(0, 4)), Number(d.mo.slice(5, 7))] : [d.loai, c.id])) as any[];
   const nguong = c.nguong_dat || RATIO_PASS_THRESHOLD;
   for (const r of rows) {
     if (out.has(r.student_id)) continue;   // mới nhất trước
     out.set(r.student_id, ft
       ? { so: r.band, tong: null, kyVong: kyVongCuaLuot(r), nguong: null, luot: `MT${r.attempt_no}`, tuan: r.week_start ?? null }
-      : { so: r.raw_score, tong: r.raw_total ?? null, kyVong: null, nguong, luot: r.kind === 'progress' ? 'Progress' : 'Final', tuan: r.week_start ?? null });
+      : { so: r.raw_score, tong: r.raw_total ?? null, kyVong: null, nguong, luot: r.kind === 'progress' ? 'Progress' : r.kind === 'checkpoint' ? `Checkpoint ${r.attempt_no}` : 'Final', tuan: r.week_start ?? null });
   }
   return out;
 }
