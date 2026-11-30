@@ -1557,10 +1557,10 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
     if (r.loai === 'meeting' && r.phu_trach_id !== p.userId) {
       /* Theo luật (N58, VAI-0 N74 một người): Xếp lịch — CVXL / BPXL chi nhánh, không có → TVV của em, không có → Head; Kết quả — GĐCN → CX chi nhánh, không có → Head. */
       mine = r.phu_trach_id == null && (r.vai_id ? r.vai_id === p.userId
-        : r.phan === 'xep_lich' && r.tvv ? laTvvCuaEm(p, { consultant_user_id: r.tvv, student_id: r.student_id, em_branch: branchId ?? undefined }) : ql(branchId)[0] === p.userId);   // VAI-0: Head lùi một người   // TVV cũ (đổi chi nhánh) không giữ
+        : r.phan === 'xep_lich' && r.tvv ? laTvvCuaEm(p, { consultant_user_id: r.tvv, student_id: r.student_id, em_branch: branchId ?? undefined }) : headCua(branchId) === p.userId);   // VAI-0: Head lùi một người (`headCua` — cùng người với `ownerId` dưới, Tuyến, sổ)   // TVV cũ (đổi chi nhánh) không giữ
       if (!mine && !o.tatCa) continue;
-      /* N92 (30/11): không ai theo vai → MỘT Head (`ql`) đứng tên — cùng người với Tuyến; trước để trống → sổ nghĩa vụ không tính cho ai. */
-      ownerId = mine ? p.userId : r.phu_trach_id ?? r.vai_id ?? (r.phan === 'xep_lich' ? r.tvv : null) ?? ql(branchId)[0] ?? null;
+      /* N92 (30/11): không ai theo vai → MỘT Head (`headCua`, chi nhánh hiện tại của em) đứng tên — cùng người với Tuyến / sổ; trước để trống → sổ không tính cho ai. */
+      ownerId = mine ? p.userId : r.phu_trach_id ?? r.vai_id ?? (r.phan === 'xep_lich' ? r.tvv : null) ?? headCua(branchId) ?? null;
     }
     if (r.loai === 'tra_lai') {
       const giuViec = r.phu_trach_id ?? r.vai_id ?? null;

@@ -1670,12 +1670,13 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const lopCnPhoiHop = () => [...new Set(p.assignments
     .filter((a) => a.isCore && a.effectiveFrom <= today && (!a.effectiveTo || a.effectiveTo >= today)).map((a) => a.classId))];
   const phoiHopGiao: any[] = [];   // GV-1: việc Phối hợp SOS đã giao (rời dòng GVCN) — "Tất cả" dựng việc đứng tên người được giao
-  /* PTA 30/11 (N74): lớp FT đang chạy CHƯA có GVCN → dòng Phối hợp SOS của MỘT Head (`headCua`); "Tất cả" mọi lớp như vậy trong phạm vi. Chỉ người có
-     `case.approve` (Head / Quản trị) — GV: 0 câu thêm; Head: GVCN các lớp đọc một lần (`gvcnLop`, nhớ trong request). */
+  /* PTA 30/11 (N74): lớp đang chạy CHƯA có GVCN → dòng Phối hợp SOS của MỘT Head (`headCua`); "Tất cả" mọi lớp như vậy trong phạm vi. Mọi loại lớp (không chỉ FT):
+     việc Phối hợp đi theo lớp em ĐANG học — em rời FT sang lớp thường vẫn còn việc của lượt Mock cũ. Chỉ người có `case.approve` (Head / Quản trị) — GV: 0 câu thêm;
+     Head: GVCN các lớp đọc một lần (`gvcnLop`, nhớ trong request). */
   const lopKhongGvcn = (): number[] => {
     if (!p.grants.some((g) => g.permissions.has(PERMISSIONS.CASE_APPROVE))) return [];
     const coGv = gvcnLop();
-    return [...lopDayDu().values()].filter((l) => l.status === 'active' && l.is_fast_track && !coGv.has(l.id) && (!f.branchId || l.branch_id === f.branchId)
+    return [...lopDayDu().values()].filter((l) => l.status === 'active' && !coGv.has(l.id) && (!f.branchId || l.branch_id === f.branchId)
       && (tatCa ? can(p, PERMISSIONS.CASE_APPROVE, { classId: l.id }) : giuQl(l.branch_id ?? null))).map((l) => l.id as number);
   };
   for (const l of !co('phoi_hop_sos') ? [] : dongPhoiHopTheoViec([...new Set([...(tatCa ? gvcnLop().keys() : lopCnPhoiHop()), ...lopKhongGvcn()])], undefined, tatCa ? phoiHopGiao : undefined)) {
