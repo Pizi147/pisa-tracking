@@ -47,6 +47,8 @@ export type WorkItem = {
   emBoSung?: { id: number; ten: string; lop: string | null; thieu: string }[];
   /** OV-13c: tuần thi (thứ Hai) · mức SOS · Nhập điểm: tuần + loại bài (lưới Lịch Test) · Xác nhận PA: PA đang chờ. */
   tuanThi?: string | null; sos?: number | null; periodId?: number | null; kind?: string | null; phu?: string | null;
+  /** CV-M1 (N109 ① ② ③): tên ngắn của loại việc trên dòng · ô kỹ năng L R W S G · bậc xử lý vi phạm. */
+  ten?: string; kyNang?: string[]; bac?: string;
   pa?: { kind: string; moTa: string | null; nguoiId: number | null; nguoi: string | null; soBuoi?: number | null };
   /** OV-13q: Cập nhật kết quả thi thật · Chọn bước tiếp — lộ trình (nút Gia hạn) + hạn đã gia hạn. */
   cycleId?: number; daGiaHan?: boolean;
