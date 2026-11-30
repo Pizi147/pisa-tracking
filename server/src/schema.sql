@@ -1642,8 +1642,8 @@ CREATE TABLE tasks (
    * TIẾN ĐỘ CÔNG VIỆC (mục 8) — bốn cột thêm ở vòng này.
    *
    * `group_key`   một trong bốn nhóm quản lý; NULL với việc cũ chưa phân nhóm
-   * `parent_task_id` công việc con — CHỈ MỘT TẦNG. Cây nhiều tầng nghe thì linh hoạt,
-   *               nhưng đọc một bảng lồng bốn tầng thì không ai biết việc nào của ai nữa.
+   * `parent_task_id` công việc con (CHA-CON, chủ SP 30/11): người phụ trách một việc đang mở chia tiếp việc con
+   *               bên dưới việc của mình — nhiều tầng; bảng chỉ hiện việc gốc, panel đi lại cha ↔ con.
    * `watcher_user_id` người THEO DÕI — nhìn thấy nhưng KHÔNG tự có quyền sửa (mục 8.3)
    * `stop_reason` lý do tạm ngưng hoặc dừng hẳn, bắt buộc với hai trạng thái đó
    * `review_on`   ngày hẹn xem lại của việc đang tạm ngưng
@@ -1692,7 +1692,7 @@ CREATE TABLE tasks (
   /* VH-1b (N62): hạng mục chính thống của Công việc (`HANG_MUC_CV`, shared/domain/tongQuan.ts) — việc tay nằm trong mục đó; NULL = tab Vận hành theo nhóm.
      Lớp liên quan dùng `class_id`, học viên liên quan dùng `task_students` (case_id NULL). */
   hang_muc TEXT,
-  /* BAOPH-0 (N72 ⑥, 4.6): VIỆC CON của một việc Ý thức / Phối hợp / Báo PH (khoá giao việc `LOAI_GIAO` × id) — một tầng, không chặn việc cha, không vào bảng
+  /* BAOPH-0 (N72 ⑥, 4.6): VIỆC CON của một việc Ý thức / Phối hợp / Báo PH (khoá giao việc `LOAI_GIAO` × id) — người phụ trách việc con chia tiếp được (`parent_task_id`), không chặn việc cha, không vào bảng
      Vận hành (người được giao thấy ở "Việc được giao"). NULL = việc Vận hành thường. Migrate `prBaoPh0` chép y. */
   cha_loai TEXT, cha_id INTEGER
 );

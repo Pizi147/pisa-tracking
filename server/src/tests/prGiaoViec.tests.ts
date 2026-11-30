@@ -957,7 +957,8 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
 
   /* B2-13 (TURSO-5): lượt quét ngày dọn dòng theo dõi của việc ĐÃ ĐÓNG > 30 ngày; việc mở / đóng ≤ 30 ngày / chưa rõ lúc đóng giữ; chạy lại 0 dòng. */
   await checkAsync('B2-13 · donTheoDoiCu: việc đóng 31 ngày mất dòng theo dõi, đóng 29 ngày / còn mở giữ; lần hai 0 dòng; quetLopTrong gọi kèm', () => thu(() => {
-    const vh = hang(`SELECT id FROM tasks ORDER BY id LIMIT 3`).map((r) => r.id as number);
+    /* CHA-CON: việc không có con — cha xong còn con mở vẫn được theo dõi (không dọn). */
+    const vh = hang(`SELECT id FROM tasks t WHERE NOT EXISTS (SELECT 1 FROM tasks c WHERE c.parent_task_id = t.id) ORDER BY id LIMIT 3`).map((r) => r.id as number);
     const bp2 = hang(`SELECT id FROM viec_bao_ph ORDER BY id LIMIT 3`).map((r) => r.id as number);
     assert(vh.length === 3 && bp2.length === 3, `seed thiếu việc: ${vh} · ${bp2}`);
     const ngay = (n: number) => `${addDays(TODAY, -n)}T03:00:00.000Z`;
