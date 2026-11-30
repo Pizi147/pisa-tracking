@@ -52,7 +52,7 @@ const conTrongDs = (id) => S.xem === 'viec' && VIEC.some((v) => v.id === id && t
 const nhomCo = () => NHOM.filter((n) => VIEC.some((v) => v.n === n.id && trongPhamVi(v)));
 const nhomDang = () => { const co = nhomCo(); return co.some((n) => n.id === S.nhom) ? S.nhom : co[0] && co[0].id; };
 const laLong = (v, ds) => S.pv === 'toi' && v.cha && ds.some((c) => c.id === v.cha && c.giu === v.giu);
-const demDong = (ds) => ds.filter((v) => !laLong(v, ds) && !XONG.has(v.id)).length;
+const demDong = (ds) => ds.filter((v) => !v.chaXong && !XONG.has(v.id)).length;
 const tuyenCuaToi = () => Object.entries(TUYEN).filter(([, t]) => t.theo.includes(toi()) && S.tt !== 'rong');
 
 /* ---------- lịch sử + vẽ ---------- */
@@ -116,11 +116,11 @@ function veCongViec(dt) {
     const phai = !dt && !S.viec && !S.loc && (S.vai === 'gv' || S.vai === 'tvv') && tat.length;
     than = `<div class="cvx ${phai ? 'co-phai' : ''}" data-cuon="cvx"><div class="trai kA" data-cuon="ds">${veDanhSach()}</div>${phai ? `<div class="phai-cot">${S.vai === 'gv' ? lopCuaToi() : hvCuaToi()}</div>` : ''}</div>`;
   }
-  return dau + dk + (S.tt === 'tai' ? '' : veTabs()) + than;
+  return dau + (S.tt === 'tai' ? '' : veTabs()) + dk + than;
 }
 function veTabs() {
   const co = S.tt === 'rong' ? [] : nhomCo(); const dang = S.xem === 'viec' && !S.loc ? nhomDang() : null;
-  const tabs = co.map((n) => { const ds = VIEC.filter((v) => v.n === n.id && trongPhamVi(v) && !v.xong && khopLoc(v)); const q = ds.some(quaHan); return `<button type="button" class="tab" role="tab" aria-selected="${n.id === dang}" data-nhom="${n.id}">${n.ten}<span class="bd ${q ? 'do' : ''}">${demDong(ds)}</span></button>`; }).join('');
+  const tabs = co.map((n) => { const ds = VIEC.filter((v) => v.n === n.id && trongPhamVi(v) && !v.xong && khopLoc(v)); const q = ds.some(quaHan); return `<button type="button" class="tab" role="tab" aria-selected="${n.id === dang}" data-nhom="${n.id}">${n.ten}${demDong(ds) ? `<span class="bd ${q ? 'do' : ''}">${demDong(ds)}</span>` : ''}</button>`; }).join('');
   const them = `<button type="button" class="tab tach-tab" role="tab" aria-selected="${S.xem === 'theo'}" data-xem="theo">Đang theo dõi</button>${VAI[S.vai].duyet ? `<button type="button" class="tab" role="tab" aria-selected="${S.xem === 'duyet'}" data-xem="duyet">Chờ duyệt<span class="bd do">${DUYET.length}</span></button>` : ''}`;
   return `<div class="tabs" role="tablist" aria-label="Nhóm việc">${tabs}${them}</div>`;
 }
@@ -132,10 +132,10 @@ function dongViec(v, ds, coPt, laCon) {
   const soCon = v.laCha ? VIEC.filter((c) => c.cha === v.id && !c.xong).length : 0;
   const ai = laCon ? v.ct : lo ? `<button type="button" class="nhv" data-bung="${v.id}" aria-expanded="${S.mo.includes(v.id)}">${hv.length} HV${chev('')}</button>${sos}${nhap}` : `${hv[0] || ''}${sos}${nhap}`;
   const chinh = tay && v.cha ? VIEC.find((c) => c.id === v.cha) : null;
-  const ct = [laCon ? '' : chinh ? tenViec(chinh) : v.ct + (v.sl && v.n === 'cham' ? ` · ${v.sl} bài` : ''), v.chaXong ? `Hoàn thành · còn ${soCon} việc con` : soCon && v.pn === 'sos-cha' ? `${soCon} việc con` : '', v.chaKhan ? '<span class="cha-khan">việc chính khẩn</span>' : '', v.ghiC && coPt ? v.ghiC : ''].filter(Boolean).join(' · ');
+  const ct = [tay && v.lop ? v.lop : '', laCon ? '' : chinh ? tenViec(chinh) : v.ct + (v.sl && v.n === 'cham' ? ` · ${v.sl} bài` : ''), v.chaXong ? `Hoàn thành · còn ${soCon} việc con` : soCon && v.pn === 'sos-cha' ? `${soCon} việc con` : '', v.chaKhan ? '<span class="cha-khan">việc chính khẩn</span>' : '', v.ghiC && coPt ? v.ghiC : ''].filter(Boolean).join(' · ');
   const pt = coPt ? `<span class="pt">${tenGiu(v)}</span>` : '';
-  const lop = `<span class="lop">${v.khan ? khanIc() : ''}${tay && !v.lop ? '' : v.lop}</span>`;
-  let h = `<div class="v ${coPt ? 'co-pt' : ''} ${tay && !v.lop ? 'kl' : ''} ${S.viec === v.id ? 'chon' : ''} ${xong ? 'xong' : ''} ${S.mo.includes(v.id) ? 'mo' : ''}" role="button" tabindex="0" data-v="${v.id}" ${v.dt ? `data-dt="${v.dt}"` : ''}>${lop}<span class="ai">${tay && !v.lop && v.khan ? khanIc() : ''}${ai}</span><span class="ct">${ct}</span>${pt}<span class="hn ${hanLop(v)}">${quaHan(v) ? '<span class="sr">quá hạn </span>' : ''}${fmt(v.han)}${v.dt ? chev('di') : ''}</span></div>`;
+  const lop = `<span class="lop">${v.khan && !tay ? khanIc() : ''}${tay ? '' : v.lop}</span>`;
+  let h = `<div class="v ${coPt ? 'co-pt' : ''} ${tay ? 'kl' : ''} ${S.viec === v.id ? 'chon' : ''} ${xong || v.chaXong ? 'xong' : ''} ${S.mo.includes(v.id) ? 'mo' : ''}" role="button" tabindex="0" data-v="${v.id}" ${v.dt ? `data-dt="${v.dt}"` : ''}>${lop}<span class="ai">${tay && v.khan ? khanIc() : ''}${ai}</span><span class="ct">${ct}</span>${pt}<span class="hn ${hanLop(v)}">${quaHan(v) ? '<span class="sr">quá hạn </span>' : ''}${fmt(v.han)}${v.dt ? chev('di') : ''}</span></div>`;
   const con = ds.filter((c) => c.cha === v.id && laLong(c, ds));
   if (lo && S.mo.includes(v.id)) h += `<div class="con">${hv.map((t) => `<div class="v ${coPt ? 'co-pt' : ''}" role="button" tabindex="0" data-v="${v.id}"><span class="lop"></span><span class="ai">${t}</span><span class="ct"></span>${coPt ? '<span class="pt"></span>' : ''}<span class="hn"></span></div>`).join('')}</div>`;
   if (con.length) h += `<div class="con con-viec" style="display:grid;grid-template-columns:subgrid">${con.map((c) => dongViec(c, ds, coPt, true)).join('')}</div>`;
@@ -150,7 +150,7 @@ function veDanhSach() {
   if (S.moXong) gapX = false;
   const khoi = muc.map((m) => {
     const vs = ds.filter((v) => v.m === m); const goc = vs.filter((v) => !laLong(v, ds)); const q = vs.filter(quaHan).length;
-    const laBai = DON_VI[m]; const tong = vs.reduce((s, v) => s + (laBai ? v.sl || 1 : mang(v).length), 0); const n = demDong(vs);
+    const laBai = DON_VI[m]; const tong = laBai ? vs.reduce((s, v) => s + (v.sl || 1), 0) : new Set(vs.flatMap(mang)).size; const n = demDong(vs);
     const don = tong > n && !vs.some((v) => v.pn === 'tay') ? ` · <b>${tong}</b> ${laBai || 'HV'}` : '';
     const g = gap[S.vai + m];
     return `<section class="ds ${g ? 'gap' : ''}" aria-label="${m}"><div class="ds-dau"><button type="button" class="gap-nut" data-gap="${m}" aria-expanded="${!g}" aria-label="Gập / mở ${m}">${chev('')}</button><h3>${m}</h3><span class="don"><b>${n}</b> việc${don}</span>${q ? `<span class="qua-chu">${q} quá hạn</span>` : ''}</div>${goc.map((v) => dongViec(v, ds, coPt)).join('')}</section>`;
@@ -193,7 +193,7 @@ function khungPanel() {
   const duongCha = cha.length ? `<nav class="duong-cha" aria-label="Việc chính">${cha.map((c) => `<button type="button" data-mo="${c.id}">${tenViec(c)}</button>${chev('')}`).join('')}</nav>` : '';
   const daXong = XONG.has(v.id);
   const nut = r.nut && !RO && !r.hoi ? `<button type="button" class="nut nut-chinh ${S.tt === 'dang-luu' ? 'dang-luu' : ''}" data-a="${daXong || /tiếp ›$/.test(r.nut) && !/^Lưu|^Xác nhận/.test(r.nut) ? 'viec-tiep' : 'chinh'}" ${S.tt === 'dang-luu' ? 'disabled' : ''}>${daXong ? 'Việc tiếp ›' : r.nut}</button>` : '';
-  const khan = KHAN_DUOC.test(v.ma) ? (!RO && (v.giao === t || S.ql) ? `<button type="button" class="nut-khan" aria-pressed="${!!v.khan}" data-a="khan">${khanIc()}Khẩn cấp</button>` : v.khan ? `<span class="nut-khan tinh" aria-pressed="true">${khanIc()}Khẩn cấp</span>` : '') : '';
+  const khan = KHAN_DUOC.test(v.ma) ? (!RO && (v.giao === t || S.ql) ? `<button type="button" class="nut-khan" aria-pressed="${!!v.khan}" data-a="khan">${khanIc()}Khẩn cấp</button>` : v.khan ? `<span class="nut-khan tinh">${khanIc()}Khẩn cấp</span>` : '') : '';
   const theo = v.tuyen ? TUYEN[v.tuyen].theo.filter((k) => k !== v.giu) : v.giao ? [v.giao] : [];
   const kgv = `<div class="kgv"><span class="cum"><span class="lb">Phụ trách</span>${quyenDoi ? `<button type="button" class="o-bam" data-a="doi-nguoi" aria-haspopup="menu" aria-expanded="false" aria-label="Phụ trách: ${ten(v.giu)}"><b>${ten(v.giu)}</b>${chev('xo')}</button>` : `<span class="o-bam khoa"><b>${tenGiu(v)}</b></span>`}</span>
     <span class="cum"><span class="lb">Hạn</span>${quyenDoi ? `<button type="button" class="o-bam han ${hanLop(v)}" data-a="doi-han" aria-haspopup="dialog" aria-expanded="false" aria-label="Hạn: ${v.han ? fmt(v.han) : 'chưa đặt'}">${v.han ? fmt(v.han) : 'Đặt hạn'}</button>` : `<span class="o-bam khoa han ${hanLop(v)}">${v.han ? fmt(v.han) : '–'}</span>`}</span>
@@ -209,7 +209,7 @@ function khungPanel() {
   const coLop = !!v.lop && tieuHtml.includes(v.lop);
   if (coLop) tieuHtml = tieuHtml.replace(v.lop, `<a href="#" data-a="toast" data-t="Mở hồ sơ lớp">${v.lop}</a>`);
   tieuHtml = tieuHtml.replace(/(MB|BC|CP|HD|UB) ([A-Z]{2,4}) (\d+)/g, '$1\u00a0$2\u00a0$3');
-  const meta = [v.lop && !coLop ? `<a href="#" data-a="toast" data-t="Mở hồ sơ lớp ${v.lop}">${v.lop}</a>` : '', v.pn === 'tay' || r.ct === '' ? '' : `<span>${r.ct || v.ct}</span>`, r.buoc ? `<span class="buoc">${r.buoc}</span>` : ''].filter(Boolean).join('');
+  const meta = [v.lop && !coLop ? `<a href="#" data-a="toast" data-t="Mở hồ sơ lớp ${v.lop}">${v.lop}</a>` : '', v.pn === 'tay' || !(r.ct ?? v.ct) ? '' : `<span>${r.ct ?? v.ct}</span>`, r.buoc ? `<span class="buoc">${r.buoc}</span>` : ''].filter(Boolean).join('');
   return `<aside class="pn ${S.tuTd ? 'co-lui' : ''}" role="dialog" aria-label="${r.tieu || tenViec(v)}"><header class="pn-dau"><button type="button" class="vuong quay" data-a="${S.tuTd ? 'lui' : 'dong'}" aria-label="${S.tuTd ? 'Về tuyến' : 'Quay lại'}">${ic('lui')}</button><div class="td">${duongCha}<h2 tabindex="-1">${tieuHtml}</h2><div class="meta">${meta}</div></div><div class="goc">${r.i ? ii(r.i) : ''}${MENU_VIEC.length ? `<button type="button" class="vuong" data-a="menu-viec" aria-haspopup="menu" aria-expanded="false" aria-label="Thao tác khác">${ic('them')}</button>` : ''}<button type="button" class="vuong" data-a="dong" aria-label="Đóng">${ic('x')}</button></div></header>${kgv}<div class="pn-than" data-cuon="pn-${v.id}">${r.than}${S.dangTai === v.id ? '' : chiTiet}</div>${r.hoi || ''}<footer class="pn-chan">${luu}<div class="phai">${RO ? '' : r.phu || ''}${nut}${S.tt === 'cuoi' ? ii('Còn 6 bài: 3 HV × 2 kỹ năng. Ô vắng và ô đã huỷ không tính.') : ''}</div></footer><div class="ban-phim" aria-hidden="true">Bàn phím</div></aside>`;
 }
 function panelTuyen() {

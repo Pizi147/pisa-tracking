@@ -460,3 +460,23 @@ details.gap .gap-than.vb-nd { border-radius:0; }
 
 .v .lop .khan, .v .ai > .khan { width:13px; height:13px; left:4px; margin-top:-7px; }
 @container (max-width:599px) { .lg5 .v .lop .khan, .lg5 .v .ai > .khan { left:1px; top:15px; } }
+
+/* ================= vòng 4: sửa theo critique vòng 3 ================= */
+/* tiêu đề panel: chữ chảy liền một khối (không flex → không vỡ thành cột ở 375) */
+.pn-dau h2 { display:block; }
+.dt .pn-dau h2 a { display:inline; min-height:0; }
+.hang-dk { padding:0 0 10px; margin-top:-2px; }
+/* 375 */
+.dt .doan { flex-wrap:wrap; }
+.dt .doan button { flex:1 1 40%; }
+.dt .hang-dk .doan button { flex:1 1 0; }
+.dt .bg-mon { grid-template-columns:1fr !important; }
+.dt .bg-mon > b { padding-top:0 !important; }
+.dt .lc .od { width:56px; }
+.dt .duong-cha button { min-height:44px; }
+.dt .nut-chon { height:44px; }
+/* chế độ sáng: viền nháp đậm hơn cho đủ thấy trên nền trắng */
+.sang .ds-hv button:has(.dau-nhap) { outline-color:var(--soon-vien); outline-width:2px; }
+/* 375: link trong ĐẦU panel là chữ thường trong dòng (vùng bấm 44 chỉ áp cho link trong thân panel) */
+.dt .pn .pn-dau a[data-a] { display:inline; min-height:0; }
+.con.con-viec .v .lop { visibility:hidden; }

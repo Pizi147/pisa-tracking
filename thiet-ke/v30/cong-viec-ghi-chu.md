@@ -29,7 +29,7 @@ Dòng "Mockup: …" màu vàng phía trên khung = việc sẽ xảy ra ngoài p
 | D · Panel theo họ việc | d1–d27 | Chấm · Lịch MT · Case (Mô tả, Kết quả PA, N90) · Ý thức · SOS cha / con (N91) · Báo PH · Họp · Báo cáo PH · Bàn giao · Lộ trình · Nhận thông tin · Việc tay 3 tầng · Việc lặp |
 | E · Một tuyến, hai lối vào | e1–e2 | SOS · Nguyễn Minh An từ Công việc và từ hồ sơ HV (cùng hàm `khoiTuyen`) |
 | F · Trạng thái | f1–f16 (+ f4b) | Rỗng · đang tải · phản hồi chậm · đang lưu · đã lưu · lỗi lưu · nháp · chỉ xem · bị chặn · thiếu trường · lô lỗi một phần · cha xong còn con · dừng cha · Báo lại PH · bổ sung · link việc đã xong · ⓘ |
-| G · 375 | g1–g5 | Danh sách · chi tiết trọn màn + Back · thiếu trường + bàn phím · Báo PH · Đang theo dõi |
+| G · 375 | g1–g7 | Danh sách · chi tiết trọn màn + Back · thiếu trường + bàn phím · Báo PH · Đang theo dõi · lưới điểm · Báo cáo PH |
 | H · Danh mục | h1 | Bảng mọi loại việc; bấm một dòng mở biến thể panel |
 
 ## 3. Loại việc → nhóm → panel → lối vào
@@ -301,5 +301,6 @@ Rà tay từng ý của đề bài (không dựa vào điểm critique). "Mã" =
 - Vòng 1 (bản dựng đầu): **27/40**. Lỗi chính: thanh điều khiển chồng tầng, panel SOS lặp nội dung, việc chính xong vẫn đỏ, "›" nhiều nghĩa, khối Mô tả rỗng.
 - Vòng 2 (sau góp ý chủ SP): **28/40**, 2 P1 (lưới điểm vỡ ở 375 · nội dung bước Tuyến tự mâu thuẫn) + 6 P2 — đã sửa hết ở vòng 3.
 - Đo máy (86 màn): 0 lỗi JS, 0 tràn khung, 0 tên HV bị cắt, 0 chồng lấn, tương phản chữ ≥ 4,97; các lỗi nhỏ (ⓘ 22 px ở 375, placeholder 3,99 : 1, focus rơi về body, thiếu aria-haspopup, Tab lọt xuống danh sách dưới panel 375) đã sửa.
-- Vòng 3: {{V3}}
+- Vòng 3: **31/40**, không P0, 1 P1 (tiêu đề panel vỡ dòng ở 375 do `h2` là flex) + 5 P2 (dải tab nhảy khi sang Đang theo dõi · số đếm việc con lồng / việc chính đã xong · việc Xếp lịch họp còn mở mà đã có lịch · "Mức tiến bộ" và Bàn giao môn chật ở 375 · khối Mô tả bấm-là-sửa chưa báo cho trình đọc màn). **Đã sửa hết sau vòng 3; chưa chạy lại critique** — tự kiểm bằng ảnh 375 (d5, d10, d12, d17, d18, f11) + chạy máy 78 mục (0 lỗi JS, 0 tràn).
+- Cổng: chạm 30 ở vòng 3; P1 duy nhất đã sửa và tự kiểm → mở PR theo luật cổng (≥ 30 sau các vòng, không còn P0 / P1).
 

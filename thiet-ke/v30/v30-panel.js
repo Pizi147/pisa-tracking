@@ -19,7 +19,7 @@ const dsHv = (ds, on, tt = {}) => `<div class="ds-hv" role="listbox" aria-label=
 
 /* Mô tả / Kết quả: thanh định dạng chỉ hiện khi sửa; văn bản cũ (chữ trơn) vẫn đọc được */
 function vb(ten, html, sua, trong = 'Chưa có') {
-  const nd = html ? `<div class="vb-nd ${sua ? 'bam" tabindex="0' : ''}">${html}</div>` : `<div class="vb-nd trong ${sua ? 'bam" tabindex="0' : ''}">${trong}</div>`;
+  const nd = html ? `<div class="vb-nd ${sua ? 'bam" tabindex="0" aria-description="Bấm để sửa' : ''}">${html}</div>` : `<div class="vb-nd trong ${sua ? 'bam" tabindex="0" aria-description="Bấm để sửa' : ''}">${trong}</div>`;
   const cmd = [['bold', 'Đậm', '<b>B</b>'], ['italic', 'Nghiêng', '<i>I</i>'], ['insertUnorderedList', 'Danh sách', ic('list')], ['createLink', 'Liên kết', ic('link')]];
   return `<div class="vb" data-vb><div class="vb-dau"><h4>${ten}</h4></div>${nd}
   <div class="vb-thanh" role="toolbar" aria-label="Định dạng">${cmd.map(([c, t, h]) => `<button type="button" data-cmd="${c}" aria-label="${t}" title="${t}">${h}</button>`).join('')}<span class="phai"><button type="button" class="nut" data-a="vb-huy">Huỷ</button><button type="button" class="nut nut-chinh" data-a="vb-luu">Lưu</button></span></div></div>`;
@@ -27,10 +27,10 @@ function vb(ten, html, sua, trong = 'Chưa có') {
 /* Việc con nhiều tầng (N87): tên · người · hạn · ›; cháu thụt dưới con */
 function viecCon(v, them = true) {
   const dong = (c, tang) => { const x = c.xong; return `<div class="vc-dong ${x ? 'xong' : ''} ${['', 'chau', 'chat'][tang]}" role="button" tabindex="0" data-mo="${c.id}"><span class="tb-dau" style="width:16px;height:16px;${x ? 'border-color:var(--ok-vien);background:var(--ok-nen)' : ''}">${x ? '<svg style="stroke:var(--ok)"><use href="#i-check"/></svg>' : ''}</span><span class="vc-ten">${c.khan ? khanIc() + ' ' : ''}${tenViec(c)}</span><span class="dim">${ten(c.giu)}</span>${hanChu(c)}</div>${VIEC.filter((k) => k.cha === c.id).map((k) => dong(k, tang + 1)).join('')}`; };
-  const con = VIEC.filter((c) => c.cha === v.id);
+  const con = VIEC.filter((c) => c.cha === v.id); const moi = (id) => VIEC.filter((c) => c.cha === id).flatMap((c) => [c, ...moi(c.id)]); const tatCa = moi(v.id);
   if (!con.length && (!them || RO)) return '';
-  const xong = con.filter((c) => c.xong).length;
-  return `<div class="vcon"><h4>Việc con${con.length ? `<span class="tien-con"><b>${xong}/${con.length}</b> xong</span>` : ''}</h4>${con.map((c) => dong(c, 0)).join('')}${them && !RO ? `<button type="button" class="nut nut-ma nut-nho vc-them" data-a="them-con">${ic('plus')}Thêm việc con</button>` : ''}</div>`;
+  const xong = tatCa.filter((c) => c.xong).length;
+  return `<div class="vcon"><h4>Việc con${con.length ? `<span class="tien-con"><b>${xong}/${tatCa.length}</b> xong</span>` : ''}</h4>${con.map((c) => dong(c, 0)).join('')}${them && !RO ? `<button type="button" class="nut nut-ma nut-nho vc-them" data-a="them-con">${ic('plus')}Thêm việc con</button>` : ''}</div>`;
 }
 /* Khối Tuyến (v27 KhoiTuyen) — cùng một hàm cho panel việc, Đang theo dõi, Chờ duyệt, hồ sơ HV.
    ˅ = mở nội dung bước TẠI CHỖ (đủ thông tin việc, theo quyền xem) · tên bước = mở chính việc đó trong cùng panel. */
@@ -67,7 +67,7 @@ function khoiTuyen(tid, vHienTai, moDang) {
     const cuoi = i === t.buoc.length - 1; const nd = ndBuoc(b); const khoa = `t-${tid}-${i}`;
     const mo = !!nd && (!!(moDang && tt === 'dang') !== S.mo.includes(khoa));
     const vt = vid && VIEC.find((x) => x.id === vid);
-    const tenHtml = (vt && vt.khan ? khanIc() + ' ' : '') + (vid && vid !== vHienTai ? `<button type="button" class="tb-lk" data-mo="${vid}">${tenB}</button>` : tenB);
+    const tenHtml = (vid && vid !== vHienTai ? `<button type="button" class="tb-lk" data-mo="${vid}">${tenB}</button>` : tenB) + (vt && vt.khan ? ' ' + khanIc() : '');
     return `<li class="tb ${tt} ${i === 0 ? 'dau-ds' : ''} ${cuoi && !mo ? 'cuoi-ds' : ''}"${vid && vid === vHienTai ? ' aria-current="step"' : ''}><span class="tb-dau">${dau[tt] || ''}</span><span class="tb-ten"><span class="sr">${nhan[tt]}: </span>${tenHtml}</span><span class="tb-ct">${ct}</span><span class="tb-ng">${nguoi}</span><span class="tb-ngay ${kh || ''}">${kh === 'qua' ? '<span class="sr">quá hạn </span>' : ''}${ngay}</span>${nd ? `<button type="button" class="tb-mo" data-bung="${khoa}" aria-expanded="${mo}" aria-label="Nội dung ${tenB}">${chev('')}</button>` : '<span></span>'}<span class="tb-phu2">${nguoi}${ct ? ' · ' + ct : ''}</span></li>${mo ? `<li class="nd ${cuoi ? 'cuoi-ds' : ''}"><div class="nd-than">${nd.map(([k, g]) => `<span class="k">${k}</span><span>${g}</span>`).join('')}</div></li>` : ''}`;
   }).join('');
   const dangLam = t.buoc.filter((b) => b[0] === 'dang').length;
@@ -143,7 +143,7 @@ const PN = {
     return { tieu: `Cấp bậc HV cũ · ${mang(v).length} HV`, than: `<div class="lo">${mang(v).map((h) => `<div><span></span><b>${h}</b><span>${oChon('Chưa có vi phạm')}</span><span>${oChu('mm/yyyy', { lop: 'ngan', ten: 'Tháng' })}</span></div>`).join('')}</div>`, nut: `Xác nhận · ${mang(v).length} HV`, i: 'HV mới vào web: xác nhận bậc vi phạm HV đã tới ở sổ cũ. Việc không tính hạn, giữ tới khi xác nhận.' };
   },
   'tinh-hinh'(v) {
-    return { than: `<div class="khoi"><h4>Phan Mai hỏi · 28/11/2026</h4><div class="doc khung">PH hỏi vì sao điểm Listening MT2 giảm. Cô cho em xin tình hình trên lớp.</div></div>${tr('Trả lời', oDai('Ví dụ: HV nghỉ 2 buổi, đang học bù', 'tl'), { bb: 1 })}${khoiTuyen(v.tuyen, v.id)}`, nut: 'Gửi trả lời' };
+    return { than: `<div class="khoi"><h4>Phan Mai hỏi · 28/11/2026</h4><div class="doc khung">PH hỏi vì sao điểm Listening MT2 giảm. Cô cho em xin tình hình trên lớp.</div></div>${tr('Trả lời', oDai('Ví dụ: HV nghỉ 2 buổi, đang học bù', 'tl', { gt: S.tt === 'loi-luu' && nhapCua(v.id).tl == null ? 'HV nghỉ 2 buổi Listening, đang học bù.' : '' }), { bb: 1 })}${khoiTuyen(v.tuyen, v.id)}`, nut: 'Gửi trả lời' };
   },
   /* ---------- Phối hợp SOS: việc cha N91 + việc con ---------- */
   'sos-cha'(v) {
@@ -186,7 +186,7 @@ const PN = {
     const hv = mang(v); const phan = v.ct.includes('Chung') ? ['Chung', 'Listening', 'Reading'] : [v.ct.split(' · ')[1]];
     const tc = ['Chuyên cần', 'Làm bài tập', 'Tiến bộ kỹ năng'].map((t, i) => `<span>${t}</span>${doan(['1', '2', '3', '4'], S.tt === 'nhap' || v.nhap ? [2, -1, 1][i] : -1)}`).join('');
     return { tieu: `Báo cáo PH · ${v.lop}`, than: `<div class="hai-cot">${dsHv(hv, 0, { [hv[0]]: ['n', 'nháp'], [hv[1]]: ['n', 'nháp'], [hv[hv.length - 1]]: ['x', '✓ đủ'] })}<div class="khoi" style="display:grid;gap:12px">${phan.length > 1 ? `<div class="tabs" role="tablist" style="margin:0">${phan.map((p, i) => `<button type="button" class="tab" role="tab" aria-selected="${i === 0}" data-a="tab-gia">${p}${i === 1 ? dauXong('Đủ phần này') : ''}</button>`).join('')}</div>` : ''}<div class="tieu-chi">${tc}</div>${tr('Nhận xét', oDai('Viết cho phụ huynh: HV cần cải thiện gì, ở nhà giúp thế nào', 'nx'))}<button type="button" class="nut nut-ma nut-nho" style="justify-self:start" data-a="toast" data-t="Đã đặt mức 3 cho ô còn trống của HV này · Hoàn tác">Đặt nhanh · ô trống</button></div></div>`,
-      luu: `<span class="luu ${v.nhap ? 'nhap' : ''}" data-luu>${v.nhap ? 'Nháp · 2 HV' : 'Chưa nhập'} · còn <b class="so">${hv.length - 1}</b> / ${hv.length} HV</span>`, nut: 'Lưu · HV tiếp ›', i: 'Đủ phần của bạn cho mọi HV thì việc xong. Nháp chưa tính là đủ. Viền vàng: HV có nháp. ✓: đủ.' };
+      luu: `<span class="luu" data-luu>còn <b class="so">${hv.length - 1}</b> / ${hv.length} HV</span>`, nut: 'Lưu · HV tiếp ›', i: 'Đủ phần của bạn cho mọi HV thì việc xong. Nháp chưa tính là đủ. Viền vàng: HV có nháp. ✓: đủ.' };
   },
   'bcph-nhac'(v) {
     return { tieu: `Báo cáo PH quá hạn · ${v.lop}`, than: canCu([['Đợt', 'Progress · W3 NOV'], ['Hạn đợt', '20/11/2026', 'chua'], ['Lớp', 'thiếu 2 HV']]) + `<div class="lo"><div><span></span><b>Bùi Thu Ninh</b><span class="dim">Chung · còn 2 HV</span><span><button type="button" class="nut nut-nho" data-a="toast" data-t="Đã nhắc Bùi Thu Ninh">Nhắc</button> <button type="button" class="nut nut-nho nut-chinh" data-a="toast" data-t="Mở đúng phần Chung của Bùi Thu Ninh · HV Hoàng Bảo Ngọc">Viết</button></span></div><div><span></span><b>Lê Minh Khoa</b><span class="dim">Writing · còn 1 HV</span><span><button type="button" class="nut nut-nho" data-a="toast" data-t="Đã nhắc Lê Minh Khoa">Nhắc</button> <button type="button" class="nut nut-nho nut-chinh" data-a="toast" data-t="Mở đúng phần Writing của Lê Minh Khoa">Viết</button></span></div></div>`, i: 'GV vẫn giữ việc viết. Việc này xong khi lớp đủ.' };
@@ -203,11 +203,11 @@ const PN = {
       <div><h4>Môn cần bàn giao</h4><div class="mon-bg" style="margin-top:6px"><div><span>L + S</span><span class="cung">Cùng GV ở lớp mới · không cần bàn giao</span></div><div><span>R + W</span><span>${S.tt === 'bo-sung' ? 'Lê Minh Khoa <span class="dim">bổ sung 02/12/2026:</span> Viết câu đơn ổn, cần luyện nối ý.' : '<span class="dim">Lê Minh Khoa chưa ghi · 01/12/2026</span>'}</span></div></div></div>
       ${tr('Nhận xét', oDai('Ví dụ: HV chăm, ngại nói trước lớp. Mẹ theo sát, liên hệ qua Zalo.', 'nx', { lop: chan ? 'loi' : '', toi: 'nx' }), { bb: 1, duoi: `<span class="duoi">${chan ? '<span class="loi-chu">Cần ít nhất 8 ký tự</span>' : ''}<span class="dem-kt">0 / 500</span></span>` })}
       <details class="gap" data-nho="bg-ct"><summary><span class="ten-gap">Chi tiết</span><span class="tom"><span>Kết quả khoá</span><span>Ý thức</span></span>${chev('')}</summary><div class="gap-than"><div class="kv3"><span>Kết quả</span><span>Final 82 % · đạt</span><span>Ý thức</span><span>Chưa có xử lý</span><span>Lệnh</span><span>→ MB BE 05 từ W2 DEC</span></div></div></details>
-    </div></div>`, luu: chan ? `<span class="luu loi">Thiếu nhận xét · <button type="button" class="nut nut-ma" data-a="toi-o" data-o="nx">Tới ô</button></span>` : '<span class="luu nhap" data-luu>Nháp · đã lưu 15:42</span>', nut: 'Xác nhận · 1 HV', i: 'Xác nhận từng HV. Môn GVBM chưa ghi vẫn xác nhận được; GVBM ghi sau thành câu bổ sung. Viền vàng: HV có nháp. ✓: đã xác nhận.' };
+    </div></div>`, luu: chan ? `<span class="luu loi">Thiếu nhận xét · <button type="button" class="nut nut-ma" data-a="toi-o" data-o="nx">Tới ô</button></span>` : '<span class="luu" data-luu>Tự lưu khi rời ô</span>', nut: 'Xác nhận · 1 HV', i: 'Xác nhận từng HV. Môn GVBM chưa ghi vẫn xác nhận được; GVBM ghi sau thành câu bổ sung. Viền vàng: HV có nháp. ✓: đã xác nhận.' };
   },
   'ban-giao-mon'(v) {
     const hv = mang(v); const mon = v.doiGv ? ['Reading'] : ['R', 'W'];
-    return { tieu: v.doiGv ? `Bàn giao · ${v.lop} · Reading` : `Bàn giao môn · ${v.lop} → MB BE 05`, ct: v.doiGv ? 'Đổi GV' : 'môn R · W', buoc: `0/${hv.length} HV`, than: (S.tt === 'bo-sung' ? bao('', 'GVCN đã xác nhận 2 HV', 'Câu của bạn vào phiếu dạng bổ sung.') : '') + `<div class="lo">${hv.map((h, i) => `<div style="grid-template-columns:minmax(max-content,2fr) minmax(0,5fr);align-items:start;padding:8px 0"><b style="padding-top:10px">${h}</b><span style="display:grid;gap:6px">${mon.map((m) => `<span class="o"><span class="mo3 nw">${m}</span><input placeholder="${i ? '' : 'Ví dụ: HV đọc chậm, cần luyện skimming'}" aria-label="${m} · ${h}" data-nhap="m${i}${m}"></span>`).join('')}</span></div>`).join('')}</div>`, luu: '<span class="luu" data-luu>Tự lưu khi rời ô</span>', nut: 'Việc tiếp ›', i: v.doiGv ? 'GV cũ ghi cho GV mới, mỗi HV một câu.' : 'Mỗi môn một câu cho GV lớp mới. Môn cùng GV ở lớp mới không cần ghi.' };
+    return { tieu: v.doiGv ? `Bàn giao · ${v.lop} · Reading` : `Bàn giao môn · ${v.lop} → MB BE 05`, ct: v.doiGv ? 'Đổi GV' : 'môn R · W', buoc: `0/${hv.length} HV`, than: (S.tt === 'bo-sung' ? bao('', 'GVCN đã xác nhận 2 HV', 'Câu của bạn vào phiếu dạng bổ sung.') : '') + `<div class="lo">${hv.map((h, i) => `<div class="bg-mon" style="grid-template-columns:minmax(max-content,2fr) minmax(0,5fr);align-items:start;padding:8px 0"><b style="padding-top:10px">${h}</b><span style="display:grid;gap:6px">${mon.map((m) => `<span class="o"><span class="mo3 nw">${m}</span><input placeholder="${i ? '' : m === 'W' ? 'Ví dụ: Câu đơn ổn, cần luyện nối ý' : 'Ví dụ: HV đọc chậm, cần luyện skimming'}" aria-label="${m} · ${h}" data-nhap="m${i}${m}"></span>`).join('')}</span></div>`).join('')}</div>`, luu: '<span class="luu" data-luu>Tự lưu khi rời ô</span>', nut: 'Việc tiếp ›', i: v.doiGv ? 'GV cũ ghi cho GV mới, mỗi HV một câu.' : 'Mỗi môn một câu cho GV lớp mới. Môn cùng GV ở lớp mới không cần ghi.' };
   },
   /* ---------- Lộ trình ---------- */
   'chot-lo-trinh'(v) {

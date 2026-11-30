@@ -47,7 +47,7 @@ const HV25 = ['Bùi Hải Yến', 'Bùi Khánh Linh', 'Bùi Minh Châu', 'Bùi Q
 const HV_DAI = 'Trần Hoàng Bảo Ngọc Khánh Linh';
 const VIEC = [
   /* === Chấm bài === */
-  { id: 'c1', ma: 'C1', n: 'cham', m: 'Mock Test', lop: 'MB FT 101', hv: ['Nguyễn Minh An', 'Trần Bảo Long', 'Phạm Gia Hân', 'Lê Hoàng Anh', 'Ngô Bảo Châu', HV_DAI], sl: 11, ct: 'W4 NOV · MT2 · L R', giu: 'ha', han: '2026-12-02', pn: 'luoi', nhap: 1 },
+  { id: 'c1', ma: 'C1', n: 'cham', m: 'Mock Test', lop: 'MB FT 101', hv: ['Nguyễn Minh An', 'Trần Bảo Long', 'Phạm Gia Hân', 'Lê Hoàng Anh', 'Ngô Bảo Châu', HV_DAI], sl: 11, ct: 'W4 NOV · MT2 · L R', giu: 'ha', han: '2026-12-02', pn: 'luoi' },
   { id: 'c1b', ma: 'C1', n: 'cham', m: 'Mock Test', lop: 'MB FT 102', hv: HV25, sl: 50, ct: 'W4 NOV · MT1 · L R', giu: 'ha', han: '2026-12-02', pn: 'luoi' },
   { id: 'c6', ma: 'C6', n: 'cham', m: 'Mock Test', lop: 'MB FT 101', hv: ['Nguyễn Minh An', 'Trần Bảo Long', 'Phạm Gia Hân', 'Lê Hoàng Anh', 'Ngô Bảo Châu', HV_DAI], sl: 12, ct: 'W4 NOV · MT2 · W1 W2', giu: 'khoa', han: '2026-11-25', pn: 'luoi', xd: 1 },
   { id: 'c7', ma: 'C7', n: 'cham', m: 'Mock Test', lop: 'MB FT 104', hv: ['Phan Khánh Linh', 'Bùi Minh Châu', 'Lý Minh Khang'], sl: 3, ct: 'W3 NOV · MT3 · R', giu: 'anh', han: '2026-11-26', pn: 'luoi' },
@@ -96,12 +96,12 @@ const VIEC = [
   { id: 'b3', ma: 'B3', n: 'ythuc', m: 'Báo PH', lop: 'MB FT 101', hv: 'Trần Bảo Long', ct: 'Tình hình học tập · GV gửi', giu: 'mai', han: '2026-12-04', pn: 'bao-ph', bph: 1, choGv: 1 },
   { id: 'b5', ma: 'B5', n: 'ythuc', m: 'Báo PH', lop: 'MB BE 03', hv: ['Hoàng Bảo Ngọc', 'Dương Minh Quân', 'Tô Gia Hân', 'Nguyễn Hà My'], ct: 'Kết quả Progress', giu: 'mai', han: '2026-12-04', pn: 'bao-ph-lo', bph: 1 },
   { id: 'y9', ma: 'Y9', n: 'ythuc', m: 'Báo PH', lop: 'MB FT 104', hv: 'Lý Minh Khang', sos: 3, ct: 'Meeting CX / GĐCN · họp 03/12 17:30', giu: 'tung', han: '2026-12-01', pn: 'bao-ph', bph: 1, ghiC: 'HV chưa có TVV → Lead TVV' },
-  { id: 'm2', ma: 'M2', n: 'ythuc', m: 'Xếp lịch họp', lop: 'MB FT 104', hv: 'Lý Minh Khang', sos: 3, ct: 'Meeting CX / GĐCN', giu: 'trang', han: '2026-11-28', pn: 'xep-lich', lich: '03/12/2026 17:30' },
+  { id: 'm2', ma: 'M2', n: 'ythuc', m: 'Xếp lịch họp', lop: 'MB FT 104', hv: 'Lý Minh Khang', sos: 3, ct: 'Meeting CX / GĐCN', giu: 'trang', han: '2026-11-28', pn: 'xep-lich', lich: '03/12/2026 17:30', xong: 1 },
   { id: 'm3', ma: 'M3', n: 'ythuc', m: 'Kết quả meeting', lop: 'MB FT 104', hv: 'Lý Minh Khang', sos: 3, ct: 'Họp 03/12/2026 17:30', giu: 'binh', han: '2026-12-11', pn: 'ket-qua-hop' },
   { id: 'gt1', ma: 'V2', n: 'ythuc', m: 'Xếp lịch họp', lop: 'MB BE 03', hv: 'Tô Gia Hân', ct: 'Hẹn PH gặp GVCN', giu: 'trang', han: '2026-12-03', pn: 'tay', giao: 'vy', khan: 1 },
 
   /* === Báo cáo PH === */
-  { id: 'r1', ma: 'R1', n: 'bcph', m: 'Viết báo cáo', lop: 'MB FT 101', hv: ['Nguyễn Minh An', 'Trần Bảo Long', 'Phạm Gia Hân', 'Lê Hoàng Anh', 'Ngô Bảo Châu', HV_DAI], ct: 'Tháng 11 · Chung + L R · 2 nháp', giu: 'ha', han: '2026-11-30', pn: 'bcph', nhap: 1 },
+  { id: 'r1', ma: 'R1', n: 'bcph', m: 'Viết báo cáo', lop: 'MB FT 101', hv: ['Nguyễn Minh An', 'Trần Bảo Long', 'Phạm Gia Hân', 'Lê Hoàng Anh', 'Ngô Bảo Châu', HV_DAI], ct: 'Tháng 11 · Chung + L R', giu: 'ha', han: '2026-11-30', pn: 'bcph', nhap: 1 },
   { id: 'r1b', ma: 'R1', n: 'bcph', m: 'Viết báo cáo', lop: 'MB FT 101', hv: ['Nguyễn Minh An', 'Trần Bảo Long', 'Phạm Gia Hân'], ct: 'Tháng 11 · Writing', giu: 'khoa', han: '2026-11-30', pn: 'bcph' },
   { id: 'r1c', ma: 'R1', n: 'bcph', m: 'Viết báo cáo', lop: 'MB FT 104', hv: ['Phan Khánh Linh', 'Bùi Minh Châu'], ct: 'Tháng 11 · Reading · GV cũ', giu: 'anh', han: '2026-11-30', pn: 'bcph' },
   { id: 'r1d', ma: 'R1', n: 'bcph', m: 'Viết báo cáo', lop: 'MB FT 102', hv: ['Bùi Hải Yến', 'Bùi Khánh Linh', 'Lê Hoàng Sơn', 'Lê Lan Hương'], ct: 'Tháng 11 · Reading', giu: 'vy', han: '2026-11-30', pn: 'bcph' },
@@ -145,14 +145,14 @@ const VIEC = [
 
 /* ---------- TUYẾN (N87: chỉ tuyến đã có). bước: [trạng thái, tên, chi tiết, người, ngày/hạn, kiểu hạn, id việc] ---------- */
 const TUYEN = {
-  sos1: { loai: 'Phối hợp SOS', ten: 'SOS · Nguyễn Minh An · MT2', lop: 'MB FT 101', hv: 'Nguyễn Minh An', theo: ['vy', 'cx', 'ha', 'mai'], buoc: [
+  sos1: { loai: 'Phối hợp SOS', ten: 'SOS · Nguyễn Minh An', lop: 'MB FT 101', hv: 'Nguyễn Minh An', theo: ['vy', 'cx', 'ha', 'mai'], buoc: [
     ['xong', 'Lên SOS 3', 'W4 NOV · MT2 · Overall 4.5', 'máy', '27/11/2026', '', '', [['Điểm', 'Overall 4.5 · kỳ vọng MT2 5.5 · Target 6.5'], ['Thiếu', 'Reading −1.5 · Writing −1.0 · Listening −0.5'], ['Nguồn', '2 MT liền dưới kỳ vọng']]],
     ['dang', 'Trao đổi ngắn với HV', '', 'ha', '02/12/2026', 'gan', 'sos1a'],
     ['dang', 'Báo PH', 'Trao đổi gia đình', 'mai', '02/12/2026', 'gan', 'sos1b'],
     ['xong', 'Xếp lịch họp', 'Meeting CX / GĐCN', 'trang', '29/11/2026', '', 'sos1c'],
     ['dang', 'Kết quả meeting', '', 'binh', '02/12/2026', 'gan', 'sos1d'],
   ] },
-  sos2: { loai: 'Phối hợp SOS', ten: 'SOS · ' + HV_DAI + ' · MT1', lop: 'MB FT 102', hv: HV_DAI, theo: ['vy', 'cx', 'ha'], buoc: [
+  sos2: { loai: 'Phối hợp SOS', ten: 'SOS · ' + HV_DAI, lop: 'MB FT 102', hv: HV_DAI, theo: ['vy', 'cx', 'ha'], buoc: [
     ['xong', 'Lên SOS 3', 'W4 NOV · MT1', 'máy', '22/11/2026', '', '', [['Điểm', 'Overall 4.0 · kỳ vọng MT1 5.0'], ['Thiếu', 'Writing −1.5 · Reading −1.0']]],
     ['xong', 'Trao đổi ngắn với HV', '', 'vy', '24/11/2026', '', '', [['Ghi chú', 'HV nhận ra lỗi đọc đề, hẹn luyện 2 bài / tuần.']]],
     ['dang', 'Báo PH', 'Chưa liên hệ được · lần 2', 'mai', '27/11/2026', 'qua', 'sos2b'],
