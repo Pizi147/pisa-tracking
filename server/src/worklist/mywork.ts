@@ -29,7 +29,7 @@ import { dongPhoiHopTheoViec } from '../yThuc/phoiHop.ts';
 import { lopKyVong } from '../normal/kyVong.ts';
 import { nguoiGiuO, phanCongDangHieuLuc } from './scoreDebt.ts';
 import { NGUOI_DAY_NHOM, nguoiGiuKetQua } from '../cases/giuKetQua.ts';
-import { dienMocQuyChe } from '../cases/sosAuto.ts';
+import { keHoachMocQuyChe } from '../cases/sosAuto.ts';
 import { SQL_DOI_KHOP_CASE, SQL_GV_CU_GHI_PA, ctxSuaCaseNhieu, hanGvCuTuNgayChuyen, laGvcnLopDangHoc } from '../cases/cases.ts';
 import { sweepExpiredMoves } from '../fasttrack/absence.ts';
 import { quetYeuCau } from '../duyet/yeuCau.ts';
@@ -1197,7 +1197,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* TURSO-1211: câu đi chỉ mục hạn (`idx_iv_ghi_kq`) — xếp lại theo PA (sort ổn định) như thứ tự cũ (SCAN theo rowid), JSON không đổi. */
   ghiKetQua.sort((a, b) => a.id - b.id);
   /*
-   * TL-VIEC · PHA ĐỌC: mọi nguồn dòng việc đọc TRƯỚC (đoạn này không có ghi; đọc lại Mốc PA quy chế ở mục riêng sau `dienMocQuyChe`), rồi MỘT lần nạp phạm vi em / chủ Case /
+   * TL-VIEC · PHA ĐỌC: mọi nguồn dòng việc đọc TRƯỚC (đoạn này không có ghi; Mốc PA quy chế ở mục riêng — chỉ đọc, `keHoachMocQuyChe`), rồi MỘT lần nạp phạm vi em / chủ Case /
    * tỷ lệ cho cả tập; pha DỰNG phía dưới giữ nguyên thứ tự `items.push`.
    */
   const locCm = locCaseMo(p, f.branchId, tatCa);
@@ -1516,7 +1516,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
      * mức độ chỉ còn hai bậc, mỗi bậc một con số.
      */
     const deadline = hanThemPa(c);   // OV-11c (HV-14, Q10): một hàm với hồ sơ HV
-    const u: WorkUrgency = deadline !== null && today > deadline ? 'overdue' : 'normal';
+    const u = urgencyOf(deadline, today);   // B2: hạn hôm nay = "hôm nay" (badge cần làm ngay) như mọi việc
     const head = caseHeadline({
       summary: c.summary, originKind: c.origin_kind, sosLevel: c.sos_level, attemptNo: c.attempt_no,
       attemptKind: c.attempt_kind ?? null,
@@ -1598,8 +1598,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       reason: [chu.ly, mine ? null : 'người phụ trách chưa làm'].filter(Boolean).join(' — '),
       tieuDe: chu.tieuDe, phu: skillLabel,
       actionLabel: chu.nut,
-      /* PR-DUYET (K5-12): mở thẳng Ngăn Case — Nhắc lưu đường này vào thông báo, chuông về đúng chỗ. */
-      href: duongHoSoHocVien(c.eff_student_id, { caseId: c.id }),
+      /* PR-DUYET (K5-12): mở thẳng Ngăn Case — Nhắc lưu đường này vào thông báo, chuông về đúng chỗ. B6: đúng form (+ đúng PA) như Công việc. */
+      href: duongHoSoHocVien(c.eff_student_id, loai === 'xac_nhan_pa' ? { caseId: c.id, paId: c.iv_id, viec: 'xac-nhan-pa' }
+        : { caseId: c.id, viec: loai === 'cause' ? 'xac-nhan' : 'ghi-nhan-xet' }),
       ownerId: chuLamDuoc ? chu_ : null, owner: null, mine,
       due: c.due ?? null, statusLabel: chu.tt,
       caseSos: true,   // LA_CASE_SOS / PA quy chế — luôn là Case sinh từ SOS
@@ -1640,7 +1641,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         contextLabel: mt, count: null,
         reason: 'Người chấm chéo đã ghi nhận xét Speaking — chọn mô tả Case',
         tieuDe: `Xác nhận Case · Speaking · ${r.full_name} · ${mt}`, phu: 'Speaking',
-        actionLabel: 'Xác nhận Case', href: duongHoSoHocVien(r.student_id, { caseId: r.case_id }),
+        actionLabel: 'Xác nhận Case', href: duongHoSoHocVien(r.student_id, { caseId: r.case_id, viec: 'ghi-nhan-xet' }),
         ownerId: chu_, owner: null, mine, due: r.due ?? null, statusLabel: 'Chờ xác nhận Case',
         caseSos: true,
       });
@@ -1797,7 +1798,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
 
   /*
    * PR-SOS (K3-14, Q8): PA theo quy chế đang chạy mà CHƯA CÓ MỐC (chưa có lịch MT kế / ngày thi) → việc của Quản lý: Nhập ngày thi dự
-   * kiến / Xếp lịch MT. Điền mốc trước (có lịch rồi thì hết việc), rồi đọc lại. Một câu cho cả phạm vi.
+   * kiến / Xếp lịch MT. PA đã có lịch để điền mốc (`keHoachMocQuyChe`, CHỈ ĐỌC) thì không là việc. logic-cham-case PR2 (B8): lượt đọc KHÔNG ghi mốc
+   * nữa (trước: đọc → `dienMocQuyChe` ghi → đọc lại) — mốc ghi ở hàm đêm `doi-chieu-so`, mở Case / bảng Case (`dienMocQuyChe` sẵn có).
    */
   /* LPB-1 (N73 ⑤): "Xếp lịch MT" giao cho tôi (người xếp lịch được — BPXL / Head) — vào nhánh này dù tôi không xem người khác. */
   const mocToi = co('missing_data') && !xemNguoiKhac ? giaoChoNguoi(p.userId, 'xep_lich_mt').map((g) => g.id) : [];
@@ -1806,8 +1808,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   if ((xemNguoiKhac || mocToi.length) && co('missing_data')) {
     const truoc = docMoc();
     if (truoc.length) {
-      dienMocQuyChe({ caseIds: [...new Set(truoc.map((r) => r.case_id as number))] });   // rà #2280: cả mốc được giao (BPXL) — chỉ các mốc đó
-      const sau = docMoc();
+      const coMoc = new Set(keHoachMocQuyChe({ caseIds: [...new Set(truoc.map((r) => r.case_id as number))] }).map((r) => r.id));
+      const sau = truoc.filter((r) => !coMoc.has(r.id));
       napTruocPhamVi(sau.map((r) => r.sid));   // PR-S3F #4: `can()` từng dòng đọc bộ nhớ, không N+1
       for (const r of sau) {
         if (f.branchId && r.branch_id !== f.branchId) continue;
@@ -1835,7 +1837,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
           reason: v.reason, tieuDe: v.tieuDe, phu: v.phu,
           /* R3-W2 (rà 24/11): lộ trình của mốc — Công việc mở tại chỗ panel Chốt ngày thi / Lịch MT (trước sang hồ sơ trơn, tự tìm chỗ). */
           ...(r.cycle_id ? { cycleId: r.cycle_id as number } : {}), ...(v.thi ? { kind: 'thi' } : {}),
-          actionLabel: v.thi ? 'Nhập ngày thi' : 'Xếp lịch', href: r.sid ? `/hoc-vien/${r.sid}` : '/hoc-vien',
+          /* B7: link ngoài mở Lịch MT đúng lộ trình (như panel tại chỗ), không hồ sơ trơn. */
+          actionLabel: v.thi ? 'Nhập ngày thi' : 'Xếp lịch', href: !r.sid ? '/hoc-vien' : duongHoSoHocVien(r.sid, r.cycle_id ? { loTrinh: r.cycle_id, mo: 'lo-trinh' } : {}),
           ownerId: giao.ownerId, owner: null, mine: minh, due: giao.han ?? null, statusLabel: 'Chưa có lịch', boQuaDuoc: quyen,
           ...(giao.han ? { urgency: urgencyOf(giao.han, today) } : {}), ...(giao.giaoBoi ? { giaoBoi: giao.giaoBoi } : {}),
           ...(v.thi ? {} : { khungViec: { loai: 'xep_lich_mt' as const, id: r.id as number } }),
@@ -1863,7 +1866,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         studentId: r.sid, studentName: r.full_name ?? 'Học viên', classId: r.class_id ?? null, classCode: r.class_code ?? null,
         attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: null,
         reason: v.reason, tieuDe: v.tieuDe, ...{ cycleId: r.id as number },   // như `moc:` (R3-W2) — web đọc `cycleId`
-        actionLabel: 'Sửa lịch MT', href: `/hoc-vien/${r.sid}`,
+        actionLabel: 'Sửa lịch MT', href: duongHoSoHocVien(r.sid, { loTrinh: r.id, mo: 'lo-trinh' }),   // B7: mở Lịch MT đúng lộ trình
         ownerId: minh ? p.userId : null, owner: null, mine: minh, due: null, statusLabel: v.thi, boQuaDuoc: true,
       });
     }
