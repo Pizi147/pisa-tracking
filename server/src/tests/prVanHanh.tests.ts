@@ -260,7 +260,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     assert(loi.lap === null && typeof loi.bai === 'number', 'việc lặp lỗi → đối chiếu vẫn chạy');
   }));
 
-  await checkAsync('VH1-13 (PTA 4, 8) · bản mới theo người của bản gần nhất (còn hiệu lực) → việc gốc → Chưa giao; đổi lịch / Hoàn tác không sinh kỳ đã qua; Dừng hẳn thôi lặp', () => thu(async () => {
+  await checkAsync('VH1-13 (PTA 4, 8; CHA-CON PTA 30/11) · bản mới theo người của VIỆC GỐC (còn hiệu lực) → Chưa giao; đổi người một kỳ chỉ áp kỳ đó; đổi lịch / Hoàn tác không sinh kỳ đã qua; Dừng hẳn thôi lặp', () => thu(async () => {
     const x = taiKhoan('x', 'teacher'); const y = taiKhoan('y', 'teacher');
     const goc = tao(cx, { assigneeUserId: x.userId, lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7] } });
     mg.taoViecLap(addDays(TODAY, 1));
@@ -268,10 +268,10 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     mg.editMgmtTask(cx, b1, { assigneeUserId: y.userId });
     mg.taoViecLap(addDays(TODAY, 2));
     const nguoi = (k: number) => mot('SELECT assignee_user_id u FROM tasks WHERE lap_goc_id = ? AND lap_ky = ?', goc.id, addDays(TODAY, k)).u;
-    assert(nguoi(2) === y.userId, 'giao lại bản tuần này → bản sau theo người mới');
+    assert(nguoi(2) === x.userId, 'giao lại bản tuần này → chỉ kỳ đó; bản sau theo người của việc gốc');
     accounts.setRoles(P.admin, y.userId, [{ role: 'teacher', branches: ['CP'] }]);
     mg.taoViecLap(addDays(TODAY, 3));
-    assert(nguoi(3) === x.userId, 'người bản gần nhất hết vai → người của việc gốc');
+    assert(nguoi(3) === x.userId, 'người của việc gốc còn vai → vẫn người đó');
     accounts.setRoles(P.admin, x.userId, [{ role: 'teacher', branches: ['CP'] }]);
     mg.taoViecLap(addDays(TODAY, 4));
     assert(nguoi(4) === null, 'cả hai hết vai → Chưa giao');

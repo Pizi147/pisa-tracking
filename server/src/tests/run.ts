@@ -5301,18 +5301,20 @@ check('Một công việc có MỘT định danh: việc con không lên bảng 
   }
 });
 
-check('Việc con chỉ có MỘT tầng, và tạm ngưng / dừng hẳn bắt buộc có lý do', () => {
+check('Việc con chia tiếp được nhiều tầng (CHA-CON 30/11), và tạm ngưng / dừng hẳn bắt buộc có lý do', () => {
   const board = mgmt.listMgmtTasks(P.admin, {});
   const parent = board.rows.find((r: any) => r.subTotal > 0)!;
   const sub = mgmt.mgmtTaskDetail(P.admin, parent.id).subtasks[0];
 
-  assertThrows(
-    () => mgmt.createMgmtTask(P.admin, {
+  /* CHA-CON: việc cháu tạo được (trong giao dịch rồi bỏ — không đổi dữ liệu demo cho phép kiểm sau). */
+  conn.exec('BEGIN IMMEDIATE');
+  try {
+    const chau = mgmt.createMgmtTask(P.admin, {
       title: 'Việc cháu', group: 'curriculum', assigneeUserId: parent.assigneeUserId,
       due: '2026-10-01', parentTaskId: sub.id,
-    }),
-    /một tầng/i, 'Tạo được việc con của việc con',
-  );
+    });
+    assert(chau.parentTaskId === sub.id, 'Không tạo được việc con của việc con');
+  } finally { conn.exec('ROLLBACK'); }
 
   for (const p of ['paused', 'stopped'] as const) {
     assertThrows(
@@ -5322,13 +5324,13 @@ check('Việc con chỉ có MỘT tầng, và tạm ngưng / dừng hẳn bắt 
   }
 });
 
-check('Việc cha còn việc con dang dở thì chưa đánh dấu hoàn thành được', () => {
+check('Việc cha còn việc con dang dở: dừng hẳn thì hỏi trước (hoàn thành độc lập — prChaCon)', () => {
   const board = mgmt.listMgmtTasks(P.admin, {});
   const parent = board.rows.find((r: any) => r.subTotal > r.subDone);
   assert(parent, 'Dữ liệu demo không có việc cha nào còn việc con dở');
   assertThrows(
-    () => mgmt.updateMgmtTask(P.admin, parent!.id, { progress: 'done', note: 'xong rồi' }),
-    /việc con/i, 'Đóng được việc cha trong khi việc con còn dở',
+    () => mgmt.updateMgmtTask(P.admin, parent!.id, { progress: 'stopped', reason: 'Không làm nữa' }),
+    /việc con/i, 'Dừng hẳn việc cha mà không hỏi việc con còn dở',
   );
 });
 
@@ -9518,6 +9520,9 @@ await runPrVanHanhTests({ check, checkAsync, assert, assertThrows, conn, TODAY, 
 // VH-1b (N62, chủ SP 21/11): giao việc tay vào hạng mục + Mô tả việc N58
 const { runPrHangMucTests } = bocTep('prHangMuc', await import('./prHangMuc.tests.ts'));
 await runPrHangMucTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+// CHA-CON (chủ SP 30/11): hoàn thành cha / con độc lập · giao nhiều tầng
+const { runPrChaConTests } = bocTep('prChaCon', await import('./prChaCon.tests.ts'));
+await runPrChaConTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 // AUDIT-2111 gói 7 SO-LIEU-4 (N63): số liệu cùng nguồn
 const { runPrSoLieu4Tests } = bocTep('prSoLieu4', await import('./prSoLieu4.tests.ts'));
 await runPrSoLieu4Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);

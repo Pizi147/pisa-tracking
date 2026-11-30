@@ -2335,6 +2335,11 @@ export const TRAN_BAO_PH_LO = { cau: 23, dong: 165 };
 export const TRAN_BAO_PH_LO_CL = { cau: 30, dong: 200 };
 /** Rà #2273 P2-2: Head / Quản trị — lọc theo danh sách Báo PH "Tất cả" trong phạm vi (dòng theo số việc mở của chi nhánh). Đo 27/11: QL 6 em 19 câu · 205 dòng. */
 export const TRAN_BAO_PH_LO_QL = { cau: 25, dong: 400 };   // đo 27/11: 1 em 15 câu · 30 dòng · 6 em 17 câu · 115 dòng → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉)
+/**
+ * CHA-CON (chủ SP 30/11): TVV phụ trách chia việc cháu (`POST /mgmt-tasks` parentTaskId, qua cổng) · mở việc cháu (quyền theo cây con một câu, hạng mục theo
+ * việc gốc cùng câu đọc việc cha) · hoàn thành cha còn con mở (không hỏi, không ghi gì ở con). Đo 30/11: 32 · 20 câu 11 dòng · 27 → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉).
+ */
+export const TRAN_CHA_CON = { tao: { cau: 38 }, mo: { cau: 26, dong: 61 }, xong: { cau: 33 } };
 export const TRAN_VIEC_CON = { tao: { cau: 41 }, mo: { cau: 27, dong: 67 } };   // đo 26/11: tạo 35 câu (đường tạo việc Vận hành sẵn có + một `docViec` việc cha) · mở 21 câu · 17 dòng (việc Vận hành được giao 15 · 9: + `giuViecCha` đọc việc cha một lần / request)   // đo 15 câu · 9 dòng (QT cùng việc 13 · 7: cổng +2 câu, +2 dòng) → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉)
 
 /**

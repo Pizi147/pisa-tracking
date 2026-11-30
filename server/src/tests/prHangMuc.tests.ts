@@ -100,8 +100,12 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     }
     const cha = tao(ql, { assigneeUserId: gvcn.userId });
     tao(ql, { parentTaskId: cha.id, title: 'Con chưa xong', assigneeUserId: gvbm.userId });
-    const e = await loiCua(() => mg.updateMgmtTask(gvcn, cha.id, { progress: 'done' }));
-    assert(e?.status === 409 && e?.details?.canXacNhan === true, `việc cha còn việc con → hỏi: ${e?.status} ${JSON.stringify(e?.details)}`);
+    /* CHA-CON (chủ SP 30/11): Hoàn thành cha không hỏi (độc lập); Dừng hẳn vẫn hỏi. */
+    assert(mg.updateMgmtTask(gvcn, cha.id, { progress: 'done' }).progress === 'done', 'việc cha còn việc con → hoàn thành không hỏi');
+    const cha2 = tao(ql, { assigneeUserId: gvcn.userId });
+    tao(ql, { parentTaskId: cha2.id, title: 'Con chưa xong', assigneeUserId: gvbm.userId });
+    const e = await loiCua(() => mg.updateMgmtTask(ql, cha2.id, { progress: 'stopped', reason: 'Không làm nữa' }));
+    assert(e?.status === 409 && e?.details?.canXacNhan === true, `dừng hẳn việc cha còn việc con → hỏi: ${e?.status} ${JSON.stringify(e?.details)}`);
   }));
 
   await checkAsync('VH1b-2 · /my-work: việc tay có hạng mục vào ĐÚNG mục / tab (kèm "{tên} giao"), việc con theo cha; không hạng mục → Việc được giao', () => thu(async () => {

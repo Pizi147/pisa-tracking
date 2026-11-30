@@ -33,7 +33,7 @@ import type { WorkItem } from './mywork.ts';
 import { VAI_GIAO_VIEC } from '../platform/timNguoi.ts';
 import { CON_VAI_BPXL, KHONG_TVV_SQL, conVaiO, headCua, headGdcnO, nguoiNhanTuDong } from './nguoiNhan.ts';
 import { nhanTinHetHieuLuc } from '../classes/lienPhongBan.ts';
-import { VAI_GDCN, VAI_LEAD_TVV, tenMon, tuanLich } from '../../../shared/domain/index.ts';
+import { VAI_GDCN, VAI_LEAD_TVV, nhanTienDoVh, tenMon, tuanLich } from '../../../shared/domain/index.ts';
 import { BANG_KHUNG, CN_KHUNG, KHUNG_CO_QUYEN, KHUNG_KHONG_BPXL, LOAI_KHUNG, NHAN_KHUNG, SID_KHUNG, giaoCua, giaoKhung, laKhung, type GiaoKhung, type LoaiKhung } from './khungViec.ts';
 import { docViecKhung, docViecKhungLo, type ViecKhung } from './khungDoc.ts';
 import { coTheChotLoTrinh } from '../classes/quyenChuyenLop.ts';
@@ -59,6 +59,14 @@ const BANG: Record<LoaiTheoDoi, string> = { bao_ph: 'viec_bao_ph', phoi_hop: 'so
 export const LOAI_CUA_BANG: Readonly<Record<string, LoaiTheoDoi>> = Object.fromEntries(Object.entries(BANG).map(([l, b]) => [b, l as LoaiTheoDoi]));
 /** Câu SQL chi nhánh của việc Vận hành cho `HOAT_DONG_O` (`cn` = biểu thức chi nhánh; NULL → mọi vai đang hiệu lực). */
 export const CN_VH = (cn: string) => `COALESCE(${cn}, ur_.branch_id)`;
+/**
+ * CHA-CON (chủ SP 30/11, việc nhiều tầng): id việc GỐC (không còn cha) của việc `col` — hạng mục / lớp / HV của việc con theo việc gốc. Câu con tương quan, chạy theo
+ * chỉ mục khoá chính (vài tầng). UNION (không ALL): dữ liệu lỡ thành vòng cha–con thì câu dừng (không có gốc → NULL), không treo.
+ */
+export const GOC_VH = (col: string) => `(WITH RECURSIVE len_(id, cha) AS (SELECT id, parent_task_id FROM tasks WHERE id = ${col}
+  UNION SELECT x_.id, x_.parent_task_id FROM tasks x_ JOIN len_ ON x_.id = len_.cha) SELECT id FROM len_ WHERE cha IS NULL)`;
+/** CHA-CON: mọi việc con / cháu của việc `ph` (chỉ mục `idx_task_parent`) — dùng `${CAY_VH(ph)} SELECT id FROM cay_`. UNION: vòng không treo. */
+export const CAY_VH = (ph: string) => `WITH RECURSIVE cay_(id) AS (SELECT id FROM tasks WHERE parent_task_id = ${ph} UNION SELECT x_.id FROM tasks x_ JOIN cay_ ON x_.parent_task_id = cay_.id)`;
 /** Điều kiện "việc còn mở" của từng bảng (không bí danh). */
 const MO: Record<LoaiGiao, string> = { bao_ph: `trang_thai = 'mo'`, phoi_hop: `status = 'pending'`, tinh_hinh: `trang_thai = 'mo'`, meeting: `trang_thai = 'mo'`, tra_lai: `trang_thai = 'mo'`,
   xu_ly: `trang_thai = 'mo'`, da_thuc_hien: `status = 'da_duyet'`, nhan_tin: `trang_thai = 'mo'`,
@@ -1335,12 +1343,13 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
        B2-06 (AUDIT-2111): HV liên quan (`task_students` của việc / việc cha) — quay_lai = tên các em (dòng phụ; student_id giữ NULL: dòng Vận hành không là việc
        của một em ở các bộ lọc / gộp); hồ sơ HV (`studentId`):
        chỉ việc có em này. Câu con chỉ chạy trên dòng Vận hành còn mở giao cho tôi (vài dòng, chỉ mục `task_id`) — CÙNG câu, không thêm câu. */
-    const hv = `FROM task_students ts WHERE ts.task_id IN (t.id, pt.id) AND ts.case_id IS NULL`;
+    /* CHA-CON: việc nhiều tầng — hạng mục / lớp / HV theo việc GỐC (`gt`, câu con chỉ cho dòng có cha); `pt` = việc cha trực tiếp (tên ở dòng phụ). */
+    const hv = `FROM task_students ts WHERE ts.task_id IN (t.id, pt.id, gt.id) AND ts.case_id IS NULL`;
     thamSo.push(p.userId, ...(o.studentId ? [o.studentId] : []));
     ve.push(`SELECT 'van_hanh', t.id, NULL, t.assignee_user_id, CASE WHEN t.created_by != t.assignee_user_id THEN t.created_by END, t.due_date, NULL, t.title, t.parent_task_id,
-              COALESCE(pt.group_id, t.group_id), COALESCE(t.class_id, pt.class_id), t.progress, pt.title, NULL, t.branch_id, NULL, COALESCE(pt.hang_muc, t.hang_muc), NULL, NULL,
-              (SELECT GROUP_CONCAT(ten, ', ') FROM (SELECT DISTINCT s.full_name AS ten FROM task_students ts JOIN students s ON s.id = ts.student_id WHERE ts.task_id IN (t.id, pt.id) AND ts.case_id IS NULL)), NULL
-         FROM tasks t LEFT JOIN tasks pt ON pt.id = t.parent_task_id
+              COALESCE(pt.group_id, t.group_id), COALESCE(t.class_id, pt.class_id, gt.class_id), t.progress, pt.title, NULL, t.branch_id, NULL, COALESCE(gt.hang_muc, t.hang_muc), NULL, NULL,
+              (SELECT GROUP_CONCAT(ten, ', ') FROM (SELECT DISTINCT s.full_name AS ten FROM task_students ts JOIN students s ON s.id = ts.student_id WHERE ts.task_id IN (t.id, pt.id, gt.id) AND ts.case_id IS NULL)), NULL
+         FROM tasks t LEFT JOIN tasks pt ON pt.id = t.parent_task_id LEFT JOIN tasks gt ON t.parent_task_id IS NOT NULL AND gt.id = ${GOC_VH('t.parent_task_id')}
         WHERE t.assignee_user_id = ? AND t.progress NOT IN ('done','stopped') AND t.kind = 'branch_ops'
           AND ${HOAT_DONG_O('t.assignee_user_id', CN_VH('t.branch_id'))}${o.studentId ? ` AND EXISTS (SELECT 1 ${hv} AND ts.student_id = ?)` : ''}`);
   }
@@ -1583,7 +1592,7 @@ export function donTheoDoiCu(homNay: string): number {
         OR (th.trang_thai != 'mo' AND COALESCE(th.tra_loi_luc, th.rut_luc) < ?1)
         OR (mp.trang_thai != 'mo' AND mp.xong_luc < ?1)
         OR (tl.trang_thai != 'mo' AND tl.xong_luc < ?1)
-        OR (vh.progress IN ('done', 'stopped') AND vh.updated_at < ?1)
+        OR (vh.progress IN ('done', 'stopped') AND vh.updated_at < ?1 AND NOT EXISTS (${CAY_VH('vh.id')} SELECT 1 FROM cay_ JOIN tasks c_ ON c_.id = cay_.id WHERE c_.progress NOT IN ('done','stopped')))   -- CHA-CON: cha xong còn con mở → vẫn theo dõi
         ${LOAI_KHUNG.map((l) => `OR (t.loai = '${l}' AND EXISTS (SELECT 1 FROM ${BANG_KHUNG[l]} k_ WHERE k_.id = t.ref_id AND k_.trang_thai != 'mo' AND k_.xong_luc < ?1))`).join(' ')}`)
     .all(moc) as { id: number }[]).map((r) => r.id);   // LPB-1: việc khung đã xong / bỏ (`xong_luc`)
   return ids.length ? db().prepare(`DELETE FROM viec_theo_doi WHERE id IN (SELECT value FROM json_each(?1))`).run(JSON.stringify(ids)).changes : 0;
@@ -1615,6 +1624,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
             th.trang_thai AS th_tt, th.han AS th_han, COALESCE(th.tra_loi_luc, th.rut_luc) AS th_luc,
             mp.trang_thai AS mp_tt, mp.phan AS mp_phan, mp.nguoi_luat AS mp_nl, mp.branch_id AS mp_cn, mp.han_chon AS mp_hc, mp.xong_luc AS mp_luc, COALESCE(mx.performed_on, mp.tao_luc) AS mp_ngay,
             vh.title AS vh_ten, vh.progress AS vh_tt, vh.due_date AS vh_han, vh.updated_at AS vh_luc,
+            (${CAY_VH('vh.id')} SELECT COUNT(*) FROM cay_ JOIN tasks c_ ON c_.id = cay_.id WHERE c_.progress NOT IN ('done','stopped')) AS vh_con_mo,
             nt.trang_thai AS nt_tt, COALESCE(nt.han_chon, nt.han) AS nt_han, COALESCE(nt.xong_luc, nt.bo_luc) AS nt_luc, nt.loai AS nt_loai, nt.nguoi_luat AS nt_nl,
             CASE WHEN nt.id IS NOT NULL THEN (SELECT nc.code FROM classes nc WHERE nc.id = nt.class_id) END AS nt_lop,
             CASE WHEN nt.id IS NOT NULL THEN (SELECT nlu.full_name FROM users nlu WHERE nlu.id = nt.nguoi_luat) END AS nt_nl_ten,
@@ -1654,7 +1664,8 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
         OR (t.loai = 'tinh_hinh' AND (th.trang_thai = 'mo' OR COALESCE(th.tra_loi_luc, th.rut_luc) >= ?3))
         OR (t.loai = 'meeting' AND (mp.trang_thai = 'mo' OR mp.xong_luc >= ?3))
         OR (t.loai = 'tra_lai' AND (tl.trang_thai = 'mo' OR tl.xong_luc >= ?3))
-        OR (t.loai = 'van_hanh' AND (vh.progress NOT IN ('done','stopped') OR vh.updated_at >= ?3)))`,
+        OR (t.loai = 'van_hanh' AND (vh.progress NOT IN ('done','stopped') OR vh.updated_at >= ?3
+          OR EXISTS (${CAY_VH('vh.id')} SELECT 1 FROM cay_ JOIN tasks c_ ON c_.id = cay_.id WHERE c_.progress NOT IN ('done','stopped')))))`,   // CHA-CON: cha xong còn con mở → tuyến vẫn theo dõi
   ).all(p.userId, today, tu) as any[];
   /* PTA 28/11 (a): Head / GĐCN — việc khung đã GIAO cho người khác ở chi nhánh mình, theo dõi mặc định tính khi đọc (CÙNG `theoDoiMacDinhKhung` với khối); trừ việc
      đã có dòng theo dõi và việc người xem đã bỏ theo dõi. +1 câu (tập việc khung đã giao `giaoKhung`, nhớ theo request) · +1 câu lịch sử "bỏ" chỉ khi có ứng viên.
@@ -1737,7 +1748,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
       luatLaToi = r.gvcn_id ? r.gvcn_id === p.userId : giu(r.em_branch);
     } else if (loai === 'van_hanh') {
       tt = r.vh_tt === 'done' ? 'xong' : r.vh_tt === 'stopped' ? 'bo' : 'mo'; han = r.vh_han ?? null; luc = r.vh_luc ?? null;
-      tieuDe = r.vh_ten; nhan = TASK_PROGRESS_LABEL[r.vh_tt as TaskProgress] ?? r.vh_tt; ptLuat = 'Chưa giao'; luatLaToi = false;
+      tieuDe = r.vh_ten; nhan = nhanTienDoVh(r.vh_tt, TASK_PROGRESS_LABEL[r.vh_tt as TaskProgress] ?? r.vh_tt, r.vh_con_mo ?? 0); ptLuat = 'Chưa giao'; luatLaToi = false;
     } else if (loai === 'tra_lai') {
       /* `nguoi_nhan` giữ đúng người theo luật (`capNhatNguoiNhanTraLai` ở mọi chỗ người giữ đổi). */
       tt = r.tl_tt === 'mo' ? 'mo' : r.tl_tt === 'xong' ? 'xong' : 'bo'; han = r.tl_han; luc = r.tl_luc;

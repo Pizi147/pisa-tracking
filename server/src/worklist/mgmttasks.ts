@@ -11,7 +11,7 @@ import { ensurePeriod } from '../platform/week.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { caseAccess } from '../cases/cases.ts';
-import { CN_VH, HOAT_DONG_O, baoTheoDoi, damBaoDong, docLoai, docViec, ghiLan, laNguoiTheoDoi, themTheoDoiDong, type SuKien } from './giaoViec.ts';
+import { CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, baoTheoDoi, damBaoDong, docLoai, docViec, ghiLan, laNguoiTheoDoi, themTheoDoiDong, type SuKien } from './giaoViec.ts';
 import { laKhung } from './khungViec.ts';
 import { GhiDao, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
@@ -30,8 +30,8 @@ import { nho } from '../platform/nguCanhRequest.ts';
  *    một bản sao. Tuần chỉ dùng để LỌC các lần cập nhật — và mỗi lần cập nhật là một dòng
  *    riêng có người, có thời điểm, có ghi chú. (VH-1: việc LẶP LẠI là ngoại lệ có chủ ý —
  *    mỗi kỳ một bản mới, trỏ việc gốc.)
- * 2. CÔNG VIỆC CON CHỈ MỘT TẦNG (mục 8.6). Cây nhiều tầng nghe thì linh hoạt, nhưng đọc
- *    một bảng lồng bốn tầng thì không ai biết việc nào của ai.
+ * 2. CÔNG VIỆC CON (mục 8.6; CHA-CON chủ SP 30/11): bảng chỉ hiện việc gốc. Người phụ trách một việc đang mở chia tiếp việc con BÊN DƯỚI việc của
+ *    mình (nhiều tầng, mỗi tầng một người — panel đi lại cha ↔ con). Hoàn thành cha / con độc lập: cha xong không đụng con còn mở.
  * 3. TẠM NGƯNG KHÁC DỪNG HẲN (mục 8.5). Tạm ngưng là còn sống, tiếp tục được bất kỳ lúc
  *    nào; dừng hẳn là đã quyết định không làm. Cả hai bắt buộc ghi lý do (PR-Ra: Tạm ngưng
  *    còn bắt buộc thêm người cần hỗ trợ + ngày xem lại — Q10).
@@ -114,7 +114,15 @@ function coQuyenViec(p: Principal, t: { branch_id: number | null }): boolean {
  * đợt trước không dính sang người giữ đợt sau; đợt mới làm dòng mới thì `donViec` tách việc con cũ, `cha_id` 0). Cha kết thúc: người PHỤ TRÁCH việc con vẫn tick / sửa
  * việc của chính mình (đường người được giao sẵn có). Người theo dõi việc cha chỉ xem. Nhớ theo request (cha × người) — một lần đọc việc cha.
  */
-function giuViecCha(p: Principal, t: { cha_loai?: string | null; cha_id?: number | null }): boolean {
+function giuViecCha(p: Principal, t: { cha_loai?: string | null; cha_id?: number | null; parent_task_id?: number | null }): boolean {
+  /* CHA-CON (chủ SP 30/11): việc con Vận hành — người PHỤ TRÁCH việc cha (còn hiệu lực, cha chưa khép) quản việc con như người giữ việc Ý thức. */
+  if (t.parent_task_id) {
+    const cha = t.parent_task_id;
+    return nho(`giu-cha:vh:${cha}:${p.userId}`, () => {
+      const c = db().prepare('SELECT assignee_user_id, branch_id, progress FROM tasks WHERE id = ?').get(cha) as any;
+      return !!c && c.assignee_user_id === p.userId && c.progress !== 'stopped' && laHieuLuc(p.userId, c.branch_id ?? null);
+    });
+  }
   if (!t.cha_loai || !t.cha_id) return false;
   const loai = t.cha_loai, id = t.cha_id;
   return nho(`giu-cha:${loai}:${id}:${p.userId}`, () => {
@@ -292,7 +300,8 @@ export function kyGanNhat(lap: LapLai, homNay: string): string | null {
 /**
  * HÀM ĐÊM (`ops/doiChieuSo.ts`, MỘT lần mỗi đêm — lượt đầu; chạy lại không đổi): mỗi việc gốc còn lặp (chưa Dừng lặp, chưa Dừng hẳn) tới kỳ mới
  * (> kỳ của việc gốc và > `lap_tu`, chưa có bản kỳ đó) → bản mới kèm việc con (trạng thái mới, hạn = kỳ + khoảng hạn của bản gốc, người theo dõi chép theo).
- * Người phụ trách bản mới = người của BẢN GẦN NHẤT trong chuỗi nếu còn hiệu lực, không thì của việc gốc nếu còn hiệu lực, không thì "Chưa giao" (PTA mục 4).
+ * Người phụ trách bản mới = người của VIỆC GỐC (việc con mẫu) nếu còn hiệu lực, không thì "Chưa giao" (PTA 30/11, thay PTA mục 4: đổi người ở một kỳ chỉ áp kỳ đó —
+ * muốn đổi lâu dài thì sửa việc gốc). Chỉ việc con TRỰC TIẾP của việc gốc lặp theo; việc con thêm ở một bản kỳ / việc cháu không lặp.
  * Không tạo trùng: khoá duy nhất (`lap_goc_id`, `lap_ky`) + `ON CONFLICT DO NOTHING` — bản con trỏ việc con mẫu. Một việc gốc lỗi không chặn việc khác.
  * Đọc mỗi đêm: 1 câu việc gốc (chỉ mục một phần `idx_tasks_lap_mo`, dòng = số việc gốc còn lặp) + 1 câu bản đã có (chỉ khi có việc tới kỳ); ghi khi tới kỳ.
  */
@@ -309,12 +318,9 @@ export function taoViecLap(homNay = demoToday()): { goc: number; tao: number; lo
   let tao = 0, loi = 0;
   /** Lớp liên quan của bản mới: lớp mẫu nếu còn hoạt động (và cùng chi nhánh), không thì bỏ. */
   const lopCon = (m: any): number | null => (m.class_id && (conn.prepare("SELECT 1 FROM classes WHERE id = ? AND status = 'active' AND (? IS NULL OR branch_id = ?)").get(m.class_id, m.branch_id ?? null, m.branch_id ?? null)) ? m.class_id : null);
-  /** Người phụ trách của bản mới theo mẫu `m` (việc gốc / việc con mẫu). */
-  const nguoiCua = (m: any): { uid: number | null; ten: string | null } => {
-    const gan = conn.prepare('SELECT assignee_user_id FROM tasks WHERE lap_goc_id = ? ORDER BY lap_ky DESC LIMIT 1').get(m.id) as any;
-    for (const r of [gan, m]) if (r?.assignee_user_id && laHieuLuc(r.assignee_user_id, m.branch_id ?? null)) return { uid: r.assignee_user_id, ten: null };
-    return { uid: null, ten: m.assignee_user_id ? null : m.assignee_name ?? null };
-  };
+  /** Người phụ trách của bản mới theo mẫu `m` (việc gốc / việc con mẫu) — người của mẫu còn hiệu lực, không thì "Chưa giao". */
+  const nguoiCua = (m: any): { uid: number | null; ten: string | null } =>
+    m.assignee_user_id && laHieuLuc(m.assignee_user_id, m.branch_id ?? null) ? { uid: m.assignee_user_id, ten: null } : { uid: null, ten: m.assignee_user_id ? null : m.assignee_name ?? null };
   for (const { g, ky } of toiKy) {
     if (co.has(`${g.id}:${ky}`)) continue;
     try {
@@ -446,7 +452,9 @@ export function listMgmtTasks(p: Principal, f: TaskFilter = {}) {
   const childrenOf = new Map<number, any[]>();
   if (ph) {
     for (const c of conn
-      .prepare(`SELECT parent_task_id, id, title, progress, due_date FROM tasks WHERE parent_task_id IN (${ph})`)
+      .prepare(`SELECT c0.parent_task_id, c0.id, c0.title, c0.progress, c0.due_date, c0.completed_at,
+          (${CAY_VH('c0.id')} SELECT COUNT(*) FROM cay_ JOIN tasks d ON d.id = cay_.id WHERE d.progress NOT IN ('done','stopped')) AS chau_mo
+          FROM tasks c0 WHERE c0.parent_task_id IN (${ph})`)   // rà #2366 (3): đếm cả cháu còn mở
       .all(...ids) as any[]) {
       (childrenOf.get(c.parent_task_id) ?? childrenOf.set(c.parent_task_id, []).get(c.parent_task_id)!).push(c);
     }
@@ -495,8 +503,9 @@ export function listMgmtTasks(p: Principal, f: TaskFilter = {}) {
       progress: r.progress as TaskProgress,
       due: r.due_date as string | null,
       reviewOn: r.review_on as string | null,
-      completedAt: r.completed_at as string | null,
-      subOpen: children.filter((c) => !closed(c.progress)).length,
+      /* CHA-CON: cha có con → lúc xong = việc khép sau cùng (cha hoặc con cuối) — "Vừa hoàn thành" tính từ khi con cuối xong. */
+      completedAt: [r.completed_at as string | null, ...children.map((c) => c.completed_at as string | null)].reduce((a, b) => (b && (!a || b > a) ? b : a), null),
+      subOpen: children.filter((c) => !closed(c.progress)).length + children.reduce((n, c) => n + (c.chau_mo ?? 0), 0),
       subTotal: children.length,
       group: r.nhom_khoa as TaskGroup,
       assigneeUserId: r.assignee_user_id as number | null,
@@ -602,7 +611,7 @@ function docTask(taskId: number): any {
 export const laHieuLuc = (uid: number, branchId: number | null) =>
   (db().prepare(`SELECT ${HOAT_DONG_O('?', CN_VH('?'))} AS ok`).get(uid, branchId) as any).ok === 1;
 
-/** Người xem một việc: quản lý · người phụ trách · người tạo · người theo dõi (còn hiệu lực) · người phụ trách việc con. */
+/** Người xem một việc: quản lý · người phụ trách · người tạo · người theo dõi (còn hiệu lực) · người phụ trách việc con / cháu (CHA-CON: đi ngược lên tới việc gốc). */
 function quyenXem(p: Principal, t: any) {
   const quanLy = coQuyenViec(p, t) || giuViecCha(p, t);
   /* PTA mục 7: người phụ trách / người tạo chỉ còn quyền theo việc khi còn hoạt động + còn vai ở chi nhánh của việc. */
@@ -610,7 +619,7 @@ function quyenXem(p: Principal, t: any) {
   const phuTrach = conVai && t.assignee_user_id === p.userId;
   const nguoiTao = conVai && t.created_by === p.userId;
   const xem = quanLy || xemQuanLy(p, t) || phuTrach || nguoiTao || laNguoiTheoDoi('van_hanh', t.id, p.userId, t.branch_id ?? null)
-    || (!!db().prepare('SELECT 1 FROM tasks WHERE parent_task_id = ? AND assignee_user_id = ?').get(t.id, p.userId) && laHieuLuc(p.userId, t.branch_id ?? null));
+    || (!!db().prepare(`${CAY_VH('?1')} SELECT 1 FROM cay_ JOIN tasks c ON c.id = cay_.id WHERE c.assignee_user_id = ?2 LIMIT 1`).get(t.id, p.userId) && laHieuLuc(p.userId, t.branch_id ?? null));
   return { quanLy, phuTrach, nguoiTao, xem };
 }
 
@@ -683,13 +692,16 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     group: (nhom?.khoa ?? null) as TaskGroup | null,
     groupId: t.group_id ?? null, groupName: nhom?.ten ?? null,
     /** VH-1b (N62): hạng mục, lớp + học viên liên quan (`note` = Mô tả của việc tay). */
-    /* Việc con theo hạng mục / lớp của việc cha — cùng luật `/my-work` (COALESCE). */
+    /* Việc con theo hạng mục / lớp của việc cha → việc GỐC (CHA-CON, nhiều tầng) — cùng luật `/my-work` (COALESCE). Cùng câu: việc cha (link "Việc cha" ở panel). */
     ...(() => {
-      const cha = t.parent_task_id ? conn.prepare('SELECT hang_muc, class_id FROM tasks WHERE id = ?').get(t.parent_task_id) as any : null;
+      const cha = t.parent_task_id ? conn.prepare(`SELECT c.id, c.title, g.hang_muc, COALESCE(c.class_id, g.class_id) AS class_id
+          FROM tasks c LEFT JOIN tasks g ON g.id = ${GOC_VH('c.id')} WHERE c.id = ?`).get(t.parent_task_id) as any : null;
       const lopId = t.class_id ?? cha?.class_id ?? null;
       const hm = (cha ? cha.hang_muc : t.hang_muc) ?? null;
       return { hangMuc: hm ? chuanHangMuc(hm) : null, classId: lopId,
-        classCode: lopId ? (conn.prepare('SELECT code FROM classes WHERE id = ?').get(lopId) as any)?.code ?? null : null };
+        classCode: lopId ? (conn.prepare('SELECT code FROM classes WHERE id = ?').get(lopId) as any)?.code ?? null : null,
+        /** CHA-CON: việc cha trực tiếp — panel con một bấm về cha. */
+        cha: cha ? { id: cha.id as number, title: cha.title as string } : null };
     })(),
     hocVien: conn.prepare('SELECT s.id, s.full_name AS ten FROM task_students x JOIN students s ON s.id = x.student_id WHERE x.task_id = ? ORDER BY s.full_name').all(taskId) as { id: number; ten: string }[],
     taskType: t.task_type,
@@ -753,6 +765,8 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       canSuaTheoDoi: coQuyen || q.phuTrach || q.nguoiTao,
       canTep: coQuyen || q.phuTrach || q.nguoiTao,
       canDungLap: !!goc?.lap_kieu && coQuyenViec(p, goc),
+      /** CHA-CON (chủ SP 30/11): "+ Việc con" — Head / Quản trị / CX của chi nhánh hoặc người phụ trách việc (đang mở); cùng điều kiện `createMgmtTask`. */
+      canThemCon: !closed(t.progress) && (coQuyenViec(p, t) || q.phuTrach),
       /** R2 C8: Xoá (Thùng rác) — chưa có cập nhật; cùng hàm với `xoaViec`. */
       canXoa: quyenXoaViec(p, t) && chanXoaViec(t) === null,
     },
@@ -905,7 +919,8 @@ export function createMgmtTask(p: Principal, input: {
   chaLoai?: unknown; chaId?: unknown;
 }) {
   /* TUYEN-1: việc con của việc Ý thức — người giữ việc cha tạo được (kiểm ở dưới, sau khi đọc việc cha). */
-  if (!canSeeBoard(p) && (input.chaLoai == null || input.chaLoai === '')) throw forbidden('Chỉ Head, Quản trị hoặc CX mới tạo được công việc vận hành.');
+  /* CHA-CON: việc con của một việc Vận hành — người phụ trách việc cha tạo được (kiểm ở dưới, sau khi đọc việc cha). */
+  if (!canSeeBoard(p) && (input.chaLoai == null || input.chaLoai === '') && !input.parentTaskId) throw forbidden('Chỉ Head, Quản trị hoặc CX mới tạo được công việc vận hành.');
   /* PR-Dọn (Q4, quét #24): chữ tự do có kiểu và trần. */
   const title = chuTuDo(input.title, 'Tên công việc', 200) ?? '';
   chuTuDo(input.note, 'Mô tả việc', TRAN_MO_TA_VH);
@@ -915,9 +930,10 @@ export function createMgmtTask(p: Principal, input: {
 
   const conn = db();
   let parent: any = null;
-  /* 4.6: việc cha là việc Ý thức (đọc + quyền xem theo khối giao việc); một tầng — không kèm việc cha Vận hành, không lặp. */
+  let phuTrachCha = false;
+  /* 4.6: việc cha là việc Ý thức (đọc + quyền xem theo khối giao việc) — một việc cha (không kèm việc cha Vận hành), không lặp. */
   const cha = input.chaLoai == null || input.chaLoai === '' ? null : (() => {
-    if (input.parentTaskId) throw badRequest('Việc con chỉ có một tầng.');
+    if (input.parentTaskId) throw badRequest('Việc con chỉ gắn một việc cha.');
     if (input.unitReportId) throw badRequest('Việc con của việc Ý thức không gắn họp đơn vị.');   // PTA rà #2261 P2
     const loai = docLoai(input.chaLoai), id = Number(input.chaId);
     /* PTA rà #2261 P2: đọc việc cha một lần, kiểm quyền (người giữ · Head / QT / CX chi nhánh việc cha) TRƯỚC — không lộ trạng thái việc cha cho người ngoài. */
@@ -930,10 +946,16 @@ export function createMgmtTask(p: Principal, input: {
   if (input.parentTaskId) {
     parent = conn.prepare('SELECT * FROM tasks WHERE id = ?').get(input.parentTaskId) as any;
     if (!parent) throw notFound('Không tìm thấy công việc cha.');
-    /* MỘT TẦNG (mục 8.6): việc con của một việc con là chỗ bảng bắt đầu không đọc được nữa. */
-    if (parent.parent_task_id) throw badRequest('Việc con chỉ có một tầng.');
-    /* PR-Dọn (quét #5b): việc con chỉ gắn vào việc cha mình quản lý được — không tạo việc con ở chi nhánh khác. */
-    if (!coQuyenViec(p, parent)) throw forbidden('Bạn không quản lý công việc cha này.');
+    /*
+     * PR-Dọn (quét #5b): việc con chỉ gắn vào việc cha mình quản lý được — không tạo việc con ở chi nhánh khác. CHA-CON (chủ SP 30/11): người PHỤ TRÁCH việc cha
+     * (còn hiệu lực ở chi nhánh, việc đang mở) chia tiếp việc con bên dưới việc của mình — nhiều tầng. Việc mới luôn là lá của cây (không đổi cha sau khi tạo) → không thành vòng.
+     */
+    if (!coQuyenViec(p, parent)) {
+      phuTrachCha = parent.assignee_user_id === p.userId && laHieuLuc(p.userId, parent.branch_id ?? null);
+      if (!phuTrachCha) throw forbidden('Chỉ người phụ trách việc này, Head, Quản trị hoặc CX mới chia được việc con.');
+    }
+    /* Rà #2366 (4): việc đã khép không chia thêm — mọi người, như nút `canThemCon`. */
+    if (closed(parent.progress)) throw badRequest('Việc đã khép — không chia thêm việc con.');
   }
 
   /*
@@ -942,7 +964,7 @@ export function createMgmtTask(p: Principal, input: {
    */
   const pv = phamVi(p);
   const taskBranchId = cha ? cha.branchId : input.branchId ?? parent?.branch_id ?? (!pv.all && pv.branchIds.length === 1 ? pv.branchIds[0] : null);
-  if (!cha?.giu && !quanLyVanHanh(p, { branchId: taskBranchId })) throw forbidden(cha ? 'Chỉ người đang giữ việc này, Head, Quản trị hoặc CX mới thêm được việc con.' : 'Chỉ Head, Quản trị hoặc CX mới tạo được công việc vận hành.');
+  if (!cha?.giu && !phuTrachCha && !quanLyVanHanh(p, { branchId: taskBranchId })) throw forbidden(cha ? 'Chỉ người đang giữ việc này, Head, Quản trị hoặc CX mới thêm được việc con.' : 'Chỉ Head, Quản trị hoặc CX mới tạo được công việc vận hành.');
   kiemNguoiVh('Người phụ trách', input.assigneeUserId, taskBranchId);
   const theoDoi = [...(docTheoDoi(input.theoDoiIds, taskBranchId) ?? []), ...(input.watcherUserId ? [input.watcherUserId] : [])];
   kiemNguoiVh('Người theo dõi', input.watcherUserId, taskBranchId);
@@ -1091,15 +1113,15 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
   }
 
   /*
-   * HOÀN THÀNH và DỪNG HẲN việc CHA đều cần việc con đã khép lại trước (mục 8.6, Q11) — đánh
-   * dấu cha xong hoặc dừng hẳn trong khi con còn dở là nói dối bảng tiến độ, và con sẽ treo
-   * mãi ở "Việc cần làm" của người được giao mà không ai còn nhớ tới cha của nó nữa.
+   * CHA-CON (chủ SP 30/11): HOÀN THÀNH cha và con ĐỘC LẬP — cha xong chỉ cập nhật cha; con còn mở giữ người nhận, hạn, trạng thái, lịch sử, chỗ ở "Của tôi"
+   * (panel / bảng / Đang theo dõi hiện "Hoàn thành · còn n việc con", `nhanTienDoVh`). Không hỏi gì.
+   * DỪNG HẲN (N86, chủ SP 30/11): hỏi MỘT câu, đồng ý = khép luôn mọi việc con / cháu còn mở (cả cây).
    */
   let khepCon = false;
-  if ((input.progress === 'done' || input.progress === 'stopped') && !t.parent_task_id) {
+  if (input.progress === 'stopped') {
     const openSubs = conn
-      .prepare(`SELECT title FROM tasks WHERE parent_task_id = ? AND progress NOT IN ('done','stopped') ORDER BY id`)
-      .all(taskId) as any[];
+      .prepare(`${CAY_VH('?1')} SELECT t.title FROM cay_ JOIN tasks t ON t.id = cay_.id WHERE t.progress NOT IN ('done','stopped') ORDER BY t.id`)
+      .all(taskId) as any[];   // rà #2366 (1): cả cây con / cháu
     /* RKC-3b (chủ SP 07/11 "không chặn cứng"): hỏi MỘT câu nêu việc con; đồng ý = khép luôn việc con cùng tiến độ (nhật ký từng việc con). */
     if (openSubs.length > 0) {
       canXacNhan('Còn {n} việc con chưa khép ({ds}) — khép luôn các việc con rồi lưu?', { n: openSubs.length, ds: tenViecConMo(openSubs.map((s) => s.title)) }, 'Khép cả việc con');
@@ -1137,14 +1159,14 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
       .run(taskId, before, input.progress, p.userId, nowIso());
     /* RKC-3b: khép luôn việc con còn mở cùng tiến độ của việc cha (đã hỏi) — mỗi việc con một dòng tiến độ + lịch sử. */
     if (khepCon) {
-      for (const s of conn.prepare(`SELECT id, title, progress, updated_at FROM tasks WHERE parent_task_id = ? AND progress NOT IN ('done','stopped')`).all(taskId) as any[]) {
-        conn.prepare(`UPDATE tasks SET progress = ?, stop_reason = ?, completed_at = ?, updated_at = ? WHERE id = ?`)
-          .run(input.progress, input.progress === 'stopped' ? (reason || 'Việc cha dừng hẳn') : null, input.progress === 'done' ? on : null, lucMoi(s.updated_at), s.id);
+      for (const s of conn.prepare(`${CAY_VH('?1')} SELECT t.id, t.title, t.progress, t.updated_at FROM cay_ JOIN tasks t ON t.id = cay_.id WHERE t.progress NOT IN ('done','stopped')`).all(taskId) as any[]) {
+        conn.prepare(`UPDATE tasks SET progress = ?, stop_reason = ?, completed_at = NULL, updated_at = ? WHERE id = ?`)
+          .run(input.progress, reason || 'Việc cha dừng hẳn', lucMoi(s.updated_at), s.id);
         conn.prepare(`INSERT INTO task_updates (task_id, period_id, progress, note, actor_user_id, updated_on, created_at) VALUES (?,?,?,?,?,?,?)`)
           .run(s.id, ensurePeriod(on).id, input.progress, 'Khép cùng việc cha', p.userId, on, nowIso());
         conn.prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'progress', ?, ?, ?, ?)`)
           .run(s.id, s.progress, input.progress, p.userId, nowIso());
-        bao(s, p.userId, input.progress === 'done' ? 'xong' : 'dung', 'Khép cùng việc cha', uid);   // PTA (nhỏ): người phụ trách việc con biết
+        bao(s, p.userId, 'dung', 'Khép cùng việc cha', uid);   // PTA (nhỏ): người phụ trách việc con biết
       }
     }
     /* VH-1 (N59): chuông "Cập nhật" — xong / dừng hẳn / tiến độ. */
@@ -1359,12 +1381,12 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
       ).run(taskId, h.field, h.oldValue, h.newValue, h.reason, p.userId, luc);
     }
     if (doiHv) ghiHocVien(taskId, hvMoi!);
-    /* Nhóm / chi nhánh của việc con theo việc cha. */
+    /* Nhóm / chi nhánh của việc con theo việc cha — CHA-CON: mọi tầng (cây con). */
     if (!t.parent_task_id && (doiCn || (groupId !== undefined && groupId !== (t.group_id ?? null)))) {
-      conn.prepare('UPDATE tasks SET group_id = ?, branch_id = ? WHERE parent_task_id = ?').run(groupId !== undefined ? groupId : t.group_id ?? null, cnMoi, taskId);
+      conn.prepare(`UPDATE tasks SET group_id = ?1, branch_id = ?2 WHERE id IN (${CAY_VH('?3')} SELECT id FROM cay_)`).run(groupId !== undefined ? groupId : t.group_id ?? null, cnMoi, taskId);
       /* PTA rà lần 2 #1936 (2): việc con ở chi nhánh mới — lớp / HV riêng của việc con không còn hợp lệ thì bỏ (không lộ mã lớp / tên em chi nhánh cũ). */
       if (doiCn && laVh && cnMoi !== null) {
-        for (const c of conn.prepare(`SELECT t.id, t.class_id, c.branch_id AS lop_cn FROM tasks t LEFT JOIN classes c ON c.id = t.class_id WHERE t.parent_task_id = ?`).all(taskId) as any[]) {
+        for (const c of conn.prepare(`${CAY_VH('?1')} SELECT t.id, t.class_id, c.branch_id AS lop_cn FROM cay_ JOIN tasks t ON t.id = cay_.id LEFT JOIN classes c ON c.id = t.class_id`).all(taskId) as any[]) {
           const lop = c.class_id && c.lop_cn === cnMoi ? c.class_id : null;
           if (lop !== (c.class_id ?? null)) conn.prepare('UPDATE tasks SET class_id = NULL WHERE id = ?').run(c.id);
           const hv = (conn.prepare('SELECT student_id FROM task_students WHERE task_id = ? AND case_id IS NULL').all(c.id) as any[]).map((r) => r.student_id as number);
