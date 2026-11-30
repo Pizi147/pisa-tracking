@@ -770,3 +770,5 @@ details.gap[open] > summary .chev { transform:rotate(-90deg); }
 
 /* sau critique vòng 6 */
 .lm-h > span:first-child small { white-space:normal; }
+
+.ht-con { margin-left:8px; font-size:var(--c13); color:var(--text-dim); white-space:nowrap; }

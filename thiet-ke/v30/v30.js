@@ -239,10 +239,11 @@ function khungPanel() {
   const duongCha = cha.length ? `<nav class="duong-cha" aria-label="Việc chính">${cha.map((c) => `<button type="button" data-mo="${c.id}">${tenViec(c)}</button>${chev('')}`).join('')}</nav>` : '';
   const daXong = XONG.has(v.id) || !!v.xong || !!v.chaXong;
   /* MỘT nút Hoàn thành cho mọi việc, cùng chỗ (đầu khối việc); bấm lại = mở lại. Chân panel chỉ còn nút của từng bước (HV tiếp, Xuất…). */
+  const conMo = moiCon(v.id).filter((c) => !c.xong && !XONG.has(c.id)).length; /* chủ SP 02/12: việc chính xong mà còn việc con mở → ghi ngay cạnh nút */
   const coHt = VIEC_HT.test(v.pn); const vuaXong1 = XONG.has(v.id);
   const nhan = coHt ? (/HV tiếp ›/.test(r.nut || '') ? r.nut : '') : vuaXong1 ? 'Việc tiếp ›' : r.nut;
   const nut = nhan && !RO && !r.hoi ? `<button type="button" class="nut nut-chinh ${S.tt === 'dang-luu' ? 'dang-luu' : ''}" data-a="${coHt ? 'buoc' : vuaXong1 || (/tiếp ›$/.test(nhan) && !/^Lưu|^Xác nhận/.test(nhan)) ? 'viec-tiep' : 'chinh'}" ${S.tt === 'dang-luu' ? 'disabled' : ''}>${nhan}</button>` : '';
-  const ht = !coHt ? '' : RO ? (daXong ? `<span class="nut-ht tinh" aria-label="Đã hoàn thành">${ic('check')}Đã hoàn thành</span>` : '') : `<button type="button" class="nut-ht" aria-pressed="${daXong}" data-a="ht">${ic('check')}${daXong ? 'Đã hoàn thành' : 'Hoàn thành'}</button>`;
+  const ht = !coHt ? '' : RO ? (daXong ? `<span class="nut-ht tinh" aria-label="Đã hoàn thành">${ic('check')}Đã hoàn thành</span>` : '') : `<button type="button" class="nut-ht" aria-pressed="${daXong}" data-a="ht">${ic('check')}${daXong ? 'Đã hoàn thành' : 'Hoàn thành'}</button>${daXong && conMo ? `<span class="ht-con">còn ${conMo} việc con</span>` : ''}`;
   const khan = KHAN_DUOC.test(v.ma) ? (!RO && (v.giao === t || S.ql) ? `<button type="button" class="nut-khan" aria-pressed="${!!v.khan}" data-a="khan">${khanIc()}Khẩn cấp</button>` : v.khan ? `<span class="nut-khan tinh">${khanIc()}Khẩn cấp</span>` : '') : '';
   const theo = theoCua(v);
   const kgv = `<div class="kgv">${ht ? `<span class="cum cum-ht">${ht}</span>` : ''}<span class="cum"><span class="lb">Phụ trách</span>${quyenDoi ? `<button type="button" class="o-bam" data-a="doi-nguoi" aria-haspopup="menu" aria-expanded="false" aria-label="Phụ trách: ${ten(v.giu)}"><b>${ten(v.giu)}</b>${chev('xo')}</button>` : `<span class="o-bam khoa"><b>${tenGiu(v)}</b></span>`}</span>
