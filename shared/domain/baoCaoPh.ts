@@ -173,6 +173,14 @@ export function boCuaDot(bo: string | null | undefined, ma: string): 'em' | Quye
   return null;
 }
 /**
+ * bcph 30/11: phần của MỘT việc "Viết Báo cáo PH" (`bc-ph:{người}:{lớp}:{đợt}`). Việc của chính người xem (hoặc không rõ chủ) → phần mình
+ * (`cuaToi`, máy chủ tính theo đợt — gồm GV cũ N83); việc của GV khác (Head / QT ở "Tất cả") → đúng phần người đó đứng tên ở đợt (`gv`, cùng `nguoiPhanDot`).
+ */
+export function phanCuaViecBc<T extends { gv: readonly { id: number }[]; cuaToi: boolean }>(phan: readonly T[], nguoi: number | null, toi: number | null): T[] {
+  return nguoi == null || nguoi === toi ? phan.filter((p) => p.cuaToi) : phan.filter((p) => p.gv.some((g) => g.id === nguoi));
+}
+
+/**
  * BAO-PH-DAT-NHANH (chủ SP 15/11): tiêu chí còn TRỐNG của một em ở một phần — bản đã lưu, chưa có thì mức đặt sẵn như đợt trước (như panel viết:
  * đặt sẵn tính là có mức). Một hàm cho hộp "Đặt nhanh" (đếm ô) và máy chủ (điền đúng ô đó, không đè ô đã có).
  */
