@@ -47,11 +47,11 @@ export const EN_GIAO_VIEC = {
   'Chỉ CX, TVV của em hoặc Head ghi được kết quả meeting.': 'Only CX, the student\'s counsellor or Head can record the meeting result.',
   'Chỉ BPXL, người được giao hoặc Head xếp được lịch họp.': 'Only the scheduler, the assignee or Head can schedule the meeting.',
   'Việc của tình hình này là Báo PH của TVV — giao ở việc Báo PH.': 'This update\'s task is the counsellor\'s parent call — assign it there.',
-  'Việc cha đã kết thúc — không thêm việc con.': 'The parent task is closed — no sub-tasks can be added.',
+  'Việc chính đã kết thúc — không thêm việc con.': 'The main task is closed — no sub-tasks can be added.',
   /* KHAN (N84) */
   'Khẩn cấp': 'Urgent',
   'Đổi Khẩn cấp': 'Change urgent',
-  'cha khẩn': 'parent urgent',
+  'việc chính khẩn': 'main task urgent',
   'Đã bật Khẩn cấp': 'Marked urgent',
   'Đã tắt Khẩn cấp': 'Urgent removed',
   'Bật Khẩn cấp': 'Mark urgent',

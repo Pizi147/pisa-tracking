@@ -253,7 +253,7 @@ kết quả (phương án bị thay nằm ở cột "Đã dừng", không bao gi
 **Học viên**: MB FT 101 (Fast Track: Target · Dự kiến thi · Mốc · OVR · L · R · S · W1 · W2); MB FOU 12 (Normal: điểm đạt/tổng,
 không Target); UB-FOUND 07 và HD FOU 05 hết chương trình → "N em cần xếp lớp".
 
-**Tiến độ công việc** (chỉ Quản trị và Quản lý): việc cha có bốn việc con (Writing quá hạn khi việc cha còn hạn); một việc
+**Tiến độ công việc** (chỉ Quản trị và Quản lý): việc chính có bốn việc con (Writing quá hạn khi việc chính còn hạn); một việc
 từng tạm ngưng rồi tiếp tục; một việc dừng hẳn có lý do; một việc gắn case làm căn cứ nhưng không tự tạo phương án.
 
 ---
@@ -412,7 +412,7 @@ Sáu đơn vị **không bao giờ** được trộn, và mỗi bảng phải n�
 
 Bảng **Tiến độ công việc** chỉ Quản trị và Quản lý thấy. Một định danh xuyên nhiều tuần; bốn nhóm (Học sinh / Phụ huynh ·
 Giáo trình · Giáo viên · Tutor); năm trạng thái (Chưa bắt đầu · Tiếp tục xử lý · Đã hoàn thành · Tạm ngưng · Dừng hẳn). Tạm
-ngưng và Dừng hẳn **bắt buộc lý do**. Việc con **một tầng**; không đóng việc cha khi còn việc con chưa khép. Mỗi lần cập nhật
+ngưng và Dừng hẳn **bắt buộc lý do**. Người phụ trách chia tiếp việc con bên dưới việc của mình (nhiều tầng); hoàn thành việc chính và việc con độc lập ("Hoàn thành · còn n việc con"), Dừng hẳn việc chính thì hỏi rồi khép cả việc con. Mỗi lần cập nhật
 là một dòng lịch sử. Gắn case làm căn cứ **không** tự tạo phương án hay đóng case.
 
 ## B9. Vai trò và quyền

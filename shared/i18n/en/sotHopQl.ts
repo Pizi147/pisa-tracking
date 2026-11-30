@@ -51,7 +51,7 @@ export const EN_SOT_HOP_QL = {
   'Người cần hỗ trợ': 'Person to help',
   'Từ ngày cập nhật trở đi.': 'On or after the update date.',
   'Còn {n} việc con chưa khép lại: {ds}': (b) => `${soNhieu(b.n, 'sub-task', 'sub-tasks')} still open: ${b.ds}`,
-  'Việc cha': 'Parent task',
+  'Việc chính': 'Main task',
   'Hoàn thành · còn {n} việc con': (b) => `Done · ${soNhieu(b.n, 'sub-task', 'sub-tasks')} still open`,
   'Tên công việc': 'Task name',
   'Lý do dời hạn': 'Reason for new due date',

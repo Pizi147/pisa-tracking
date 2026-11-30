@@ -579,7 +579,7 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
   const tvv = laViecTvvTheoEm(it) && !daXong && !it.choGvSua ? chuTvv(it) : null;
   const kt = daXong ? null : chuKhongTvv(it);
   /* PTA rà #2326: có lý do TVV → ô chi tiết giữ cụm đầu (mockup V4 "Kết quả Final · chưa có TVV") để dòng một tầng; đủ chữ ở title + panel. */
-  const chu = ghepChu([...(kt ? ct.slice(0, 1) : ct), tvv, giao, it.coNhap ? t('Có nháp') : null, !daXong && it.chaKhan ? t('cha khẩn') : null]);
+  const chu = ghepChu([...(kt ? ct.slice(0, 1) : ct), tvv, giao, it.coNhap ? t('Có nháp') : null, !daXong && it.chaKhan ? t('việc chính khẩn') : null]);
   const tenNut = tenViecKl ? tenViec(tenBoEmGoc(it)) : motBs ? motBs.ten : aiChu ?? '';
   const sosChip = motEm && !daXong ? chipMucA(it) : null;
   return (

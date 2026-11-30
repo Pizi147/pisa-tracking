@@ -254,7 +254,7 @@ export const METRICS: readonly ChiSo[] = [
     id: 'van-hanh-can-quyet-dinh', ten: 'Việc Vận hành cần quyết định',
     cauHoi: 'Bao nhiêu việc Vận hành đang chờ Head quyết định?',
     donVi: 'viec-van-hanh',
-    tapDuDieuKien: 'Việc Vận hành (gốc) trong phạm vi mà tạm ngưng đã tới ngày xem lại, hoặc mọi việc con đã khép mà việc cha chưa khép — đúng hàng số "cần quyết định" của tab Vận hành.',
+    tapDuDieuKien: 'Việc Vận hành (gốc) trong phạm vi mà tạm ngưng đã tới ngày xem lại, hoặc mọi việc con đã khép mà việc chính chưa khép — đúng hàng số "cần quyết định" của tab Vận hành.',
     thoiGian: 'hien-trang', khuTrung: 'Mỗi việc chỉ đếm 1 lần', drilldown: '/metrics/van-hanh-can-quyet-dinh',
   },
   /* PR-LCb: bỏ `hv-chua-co-lenh-chuyen` (việc "Chuyển tiếp lớp") — gộp vào `lop-chua-chot-len-ft` ("Chốt lộ trình"). */
