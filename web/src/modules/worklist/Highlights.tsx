@@ -7,7 +7,7 @@ import { HangTab } from '../../ui/HangTab.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { DUONG_TAB_TEST, boMonLich, tenMonNgan, thamSoCt, tuanLich, type ChuongTrinh } from '@shared/domain/index.ts';
-import { t } from '@shared/i18n/index.ts';
+import { donViHv, t } from '@shared/i18n/index.ts';
 
 /**
  * LỊCH SẮP TỚI (PR-Pa, §3.2; trước đây 'Sự kiện nổi bật') — khối nhỏ trên Tổng quan.
@@ -123,7 +123,7 @@ export function LichSapToi({ branchId, ct, duLieu }: { branchId: number | null; 
                   : <b className="truncate font-semibold text-slate-200">{d.code}</b>}
                 <span className="flex min-w-0 flex-wrap gap-1.5">
                   {d.chip.map((c) => {
-                    const noiDung = <>{c.chu}{c.so !== null && <i className="not-italic text-slate-500">· <span className="tabular-nums">{c.so}</span><span className="max-sm:hidden"> {t('HV')}</span></i>}</>;
+                    const noiDung = <>{c.chu}{c.so !== null && <i className="not-italic text-slate-500">· <span className="tabular-nums">{c.so}</span><span className="max-sm:hidden"> {donViHv(c.so)}</span></i>}</>;
                     const cls = 'inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded-md border px-[7px] text-xs text-slate-300';
                     return c.den
                       ? <Link key={c.chu} to={c.den} className={`${cls} no-underline hover:underline`} style={{ borderColor: 'var(--line-strong)' }}>{noiDung}</Link>
