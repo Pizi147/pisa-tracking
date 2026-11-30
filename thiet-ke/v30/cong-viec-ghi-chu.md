@@ -412,3 +412,5 @@ Chủ SP: sáu mục rời (Mô tả Case · Xác nhận Case · Thêm PA · Xá
 **Chủ SP 02/12 (lần 2):** bố cục hai hàng ba cột còn thưa và xấu → khối đầu panel là MỘT dải ô đều có vạch chia: Trạng thái · Phụ trách · Hạn (+ nút Khẩn ngay cạnh ngày, khớp nhãn Khẩn cạnh hạn ở danh sách) · Theo dõi; nhãn trên, giá trị dưới. Việc không có nút trạng thái: ba ô. Ở 375: lưới 2 × 2.
 
 **Chủ SP 02/12 (lần 3, nguyên văn):** "Trạng thái một mình 1 bên, hàng đầu phụ trách + theo dõi, hàng 2 hạn + khẩn cấp, vị trí sao cho hợp lý nhìn k bị khó chịu" → khối đầu panel: ô Trạng thái đứng riêng bên trái (cao hai hàng); bên phải hàng 1 = Phụ trách · Theo dõi, hàng 2 = Hạn · Khẩn cấp; nhãn cùng bề rộng nên giá trị hai hàng thẳng cột. Thay bố cục dải 4 ô ở dòng trên.
+
+**Chủ SP 02/12 (nguyên văn):** "để khẩn cấp ngay cạnh hạn đi" → nút Khẩn cấp nằm trong ô Hạn, ngay sau ngày.

@@ -860,3 +860,11 @@ details.gap[open] > summary .chev { transform:rotate(-90deg); }
 .dt .pn .kgv3.co-ht > .c-pt { grid-column:1 !important; grid-row:2; } .dt .pn .kgv3.co-ht > .c-theo { grid-column:2 !important; grid-row:2; }
 .dt .pn .kgv3.co-ht > .c-han { grid-column:1 !important; grid-row:3; padding-top:0; }
 .dt .pn .kgv3:not(.co-ht) > .c-khan { align-items:flex-start; justify-content:flex-end; padding-left:12px; }
+
+/* chủ SP 02/12: Khẩn cấp đứng NGAY CẠNH ngày hạn (cùng ô Hạn) */
+.pn .kgv3 > .c-han .gt { flex-wrap:nowrap; gap:8px; }
+.pn .kgv3 > .c-han { grid-column:1 / -1 !important; }
+.pn .kgv3.co-ht > .c-han { grid-column:2 / -1 !important; }
+.dt .pn .kgv3.co-ht > .cum-ht { grid-column:1 / -1 !important; }
+.dt .pn .kgv3.co-ht > .c-han, .dt .pn .kgv3 > .c-han { grid-column:1 / -1 !important; padding-top:0; padding-bottom:10px; }
+.dt .pn .kgv3 > .c-han .gt { flex-wrap:wrap; }
