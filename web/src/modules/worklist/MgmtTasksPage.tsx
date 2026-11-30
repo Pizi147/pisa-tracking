@@ -611,6 +611,12 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
           {/* CV-2 (N100, N97): Mô tả bấm-là-sửa (PATCH ghi chú việc — cùng đường Sửa công việc, so phiên bản). */}
           {(data.note || data.viewer.canEdit) && <OChu nhan={data.cha ? t('Mô tả việc con') : t('Mô tả việc chính')} chu={data.note ?? null} suaDuoc={!!data.viewer.canEdit} tran={TRAN_MO_TA}
             placeholder={t('Cần làm gì, lưu ý gì')} onLuu={async (note) => { await patch({ note: note || null }); }} onTaiLai={reload} />}
+          {/* CV-M2b (mockup v30 d22): Kết quả / ghi chú — bấm là sửa; lưu trả phần đổi, vẽ ngay (không GET lại). */}
+          {(data.ketQua || data.coTheSuaKetQua) && <OChu nhan={t('Kết quả / ghi chú')} chu={data.ketQua?.noiDung ?? null} suaDuoc={!!data.coTheSuaKetQua} tran={1000} luc={data.ketQua?.suaLuc ?? null}
+            placeholder={t('Ghi kết quả, ghi chú')} onTaiLai={reload} onLuu={async (noiDung) => {
+              const r = await api.put<{ ketQua: any }>(`/giao-viec/van_hanh/${data.id}/chu`, { khoi: 'ket_qua', noiDung, noiDungCu: data.ketQua?.noiDung ?? '' });
+              setBan({ ...data, ketQua: r.ketQua }); invalidate('/my-work');
+            }} />}
 
           {/* OV-11c (CV-12): cập nhật tiến độ mở NGAY trong thân panel — không ngăn kéo thứ hai đè lên. */}
           {data.viewer.canUpdate && updating && <UpdateDialog task={data} onClose={() => setUpdating(false)} onDone={() => { reload(); xong(); invalidate('/my-work'); }} />}

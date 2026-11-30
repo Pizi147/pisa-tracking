@@ -349,6 +349,12 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
           {cha && <KhoiGiaoViec g={khoiCuaCha(cha)} dat={() => {}} reload={reload} thaoTac={thaoTac} anChu />}
           {cha && <OChu nhan={t('Mô tả việc chính')} chu={cha.moTa} suaDuoc={cha.coTheSua && cha.trangThai !== 'xong'} tran={2000} placeholder={t('Cần làm gì, lưu ý gì')}
             onLuu={async (moTa) => { sau(await api.post<ChaSos>(duong('mo-ta'), { moTa: moTa || null, moTaCu: cha.moTaTuDong ? null : cha.moTa })); }} onTaiLai={reload} />}
+          {/* CV-M2b (mockup v30 d9): Kết quả / ghi chú việc chính — bấm là sửa; máy chủ trả phần đổi. */}
+          {cha && (cha.ketQua || cha.coTheSua) && <OChu nhan={t('Kết quả / ghi chú')} chu={cha.ketQua?.noiDung ?? null} suaDuoc={cha.coTheSua} tran={1000} luc={cha.ketQua?.suaLuc ?? null}
+            placeholder={t('Ghi kết quả, ghi chú')} onTaiLai={reload} onLuu={async (noiDung) => {
+              const r = await api.put<{ ketQua: ChaSos['ketQua'] }>(`/giao-viec/sos/${cha.attemptId}/chu`, { khoi: 'ket_qua', noiDung, noiDungCu: cha.ketQua?.noiDung ?? '' });
+              setBan({ ...cha, ketQua: r.ketQua });
+            }} />}
           <KhoiTuyen tuyen={data} anCha />
           {cha && (() => { const ls = dongLichSuGiao(khoiCuaCha(cha), hn).sort((a, b) => b.luc.localeCompare(a.luc)); return (
             <LichSuGap so={ls.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>

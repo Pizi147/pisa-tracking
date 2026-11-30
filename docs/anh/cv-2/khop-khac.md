@@ -18,8 +18,8 @@ Luật: N95 · N97 · N100 · N102 · N105 · N112 · N113. Máy chủ: CV-M2a (
 | Khối Tuyến: bấm dòng bung, bấm TÊN bước mở việc có "‹" (N95) | `KhoiTuyen` + `MoViecBuoc` (Công việc) | THÊM | ~ (xem XM-3) |
 | Trao đổi với PH (một việc) | `PanelBaoPhTvv` | SỬA: bỏ form Kết quả · Ngày · Nội dung → khối Kết quả + nút trạng thái | ✓ |
 | Kết quả meeting · Hỏi tình hình · Nhận thông tin | `PanelMeeting` · `PanelHoiTinhHinh` · `PanelNhanTin` | SỬA tương tự | ✓ |
-| Việc chính SOS (d9) | `PanelViecChinhSos` | SỬA: khối đầu chung + Mô tả việc chính bấm-là-sửa + Tuyến | ✓ (không Kết quả — XM-4) |
-| Việc tay (d22) | `NganViecVanHanh` | SỬA: nút trạng thái, Mô tả bấm-là-sửa, Dừng việc vào ⋯ | ✓ (không Kết quả — XM-4) |
+| Việc chính SOS (d9) | `PanelViecChinhSos` | SỬA: khối đầu chung + Mô tả việc chính + Kết quả / ghi chú bấm-là-sửa + Tuyến + Nhật ký | ✓ (thiếu "+ Thêm việc con" — cần máy chủ) |
+| Việc tay (d22) | `NganViecVanHanh` | SỬA: nút trạng thái, Mô tả bấm-là-sửa, Dừng việc vào ⋯, Kết quả / ghi chú | ✓ |
 | Nhật ký gập | `LichSuGap tieuDe="Nhật ký" phu=…` | SỬA nhãn + chữ phụ | ✓ |
 | 375: khối đầu hai cột, nhãn trên giá trị (g2) | CSS `.kgv` < 640 | SỬA | ✓ |
 | Xếp lịch họp (d12) · Thực hiện xử lý · Phối hợp lô | giữ form của luồng (ngày giờ họp · ngày / người thực hiện) | GIỮ | — |
@@ -44,7 +44,7 @@ Luật: N95 · N97 · N100 · N102 · N105 · N112 · N113. Máy chủ: CV-M2a (
 - **XM-1** Nhận thông tin: làm theo N105 — nút trạng thái thay "Xác nhận đã nhận".
 - **XM-2** Định dạng chữ: lưu chữ trơn có ký hiệu nhẹ (`**đậm**`, `__gạch chân__`, dòng `- ` = danh sách); `ChuNhe` dựng phần tử React (không HTML). Nút B / U / • chỉ chèn ký hiệu.
 - **XM-3** Mở panel từ bước Tuyến ở hồ sơ HV: chờ mockup v31. Ở Công việc: việc có trong danh sách đã nạp mở ngay; riêng việc chính "SOS · {HV}" mở được cả khi người xem (TVV) không có trong danh sách — dựng từ việc con đang mở, panel tự đọc `GET /tuyen/phoi_hop/{lượt}`.
-- **XM-4** Kết quả / ghi chú của việc chính SOS và việc tay: CV-M2b (máy chủ). Web vẽ khối khi máy chủ trả `hoanThanh` (đang ẩn ở hai loại này).
+- **XM-4** Kết quả / ghi chú của việc chính SOS và việc tay: CV-M2b (#2429) đã merge → khối Kết quả bấm-là-sửa ở d9 (`PUT /giao-viec/sos/:lượt/chu`) và d22 (`PUT /giao-viec/van_hanh/:id/chu`); lưu trả phần đổi, vẽ ngay. Nút trạng thái ghép phần đổi máy chủ trả (`hoanThanh` · `ketQua` · `conMo` · `lichSuMoi`).
 - **XM-5** Huỷ họp vào ⋯ đầu panel (làm trong PR này).
 - **Còn thiếu, cần máy chủ:** "+ Thêm việc con" ở việc chính SOS (d9) — chưa có đường thêm bước vào lượt phối hợp; Theo dõi của việc chính SOS ghi "Chưa có" (máy chủ chưa lưu).
 
