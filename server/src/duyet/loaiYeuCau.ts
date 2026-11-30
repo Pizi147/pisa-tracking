@@ -505,7 +505,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         }
       },
     },
-    /* Q-RL2c: Duyệt đóng Case + huỷ PA còn sống + mốc, lịch sử, Hành trình, việc Báo PH của các bài nối với Case; Từ chối đổi hạn xác nhận + mốc. */
+    /* Q-RL2c: Duyệt đóng Case + huỷ PA còn sống + mốc, lịch sử, Hành trình, việc Trao đổi với PH của các bài nối với Case; Từ chối đổi hạn xác nhận + mốc. */
     dao: {
       duyet: (yc) => [
         { bang: 'sos_cases', dk: 'id = ?', args: [yc.doi_tuong_id], k: 'sua' },
@@ -513,7 +513,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         { bang: 'sos_case_history', dk: 'case_id = ?', args: [yc.doi_tuong_id], k: 'them' },
         { bang: 'case_milestones', dk: 'case_id = ?', args: [yc.doi_tuong_id], k: 'them' },
         { bang: 'sos_coordination_actions', dk: `kind = 'bao_ph_tvv' AND attempt_id IN (SELECT attempt_id FROM case_signals WHERE case_id = ?)`, args: [yc.doi_tuong_id], k: 'ca' },
-        /* BAOPH-0: việc TVV của nguồn Báo PH kết quả Test đóng / mở theo nguồn — chụp cùng để Hoàn tác trả cả hai. */
+        /* BAOPH-0: việc TVV của nguồn Trao đổi với PH về kết quả Test đóng / mở theo nguồn — chụp cùng để Hoàn tác trả cả hai. */
         { bang: 'viec_bao_ph', dk: `phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE kind = 'bao_ph_tvv' AND attempt_id IN (SELECT attempt_id FROM case_signals WHERE case_id = ?))`, args: [yc.doi_tuong_id], k: 'ca' },
         ...hanhTrinh(yc),
       ],
@@ -549,7 +549,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
   /* ------------------------------------------------------------ PR-YT4 · Xử lý Ý thức cần duyệt (V4-9, V4-10, M-11, T29, T30) */
   {
     loai: 'y_thuc',
-    /* TINH-HINH: chốt = da_duyet + việc Báo PH TVV (N1 sửa 12/11) + tin GVCN "Cần làm" (#6 G3-7) + CX khi Meeting (G3-8). */
+    /* TINH-HINH: chốt = da_duyet + việc Trao đổi với PH TVV (N1 sửa 12/11) + tin GVCN "Cần làm" (#6 G3-7) + CX khi Meeting (G3-8). */
     khiDuyet: (p, yc) => { chotDeXuatYThuc(yc.doi_tuong_id, demoToday(), p.userId); },
     /* TINH-HINH: QL có 5 ngày — hết hạn tự chốt theo GVCN. */
     quet: (conn, homNay) => quetYThucHetHan(conn, homNay),
@@ -572,11 +572,11 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       /* PR-Pb2-b (Q14): vi phạm chưa từng bắt buộc nay thành Cần xử lý → chốt hạn; đã chốt thì giữ. */
       if (yc.hoc_vien_id) chotHanXuLy([yc.hoc_vien_id]);
     },
-    /* Q-RL2c: lần xử lý (cả hai) · Từ chối thêm việc Báo PH của lần đó + hạn chốt các vi phạm của em. */
+    /* Q-RL2c: lần xử lý (cả hai) · Từ chối thêm việc Trao đổi với PH của lần đó + hạn chốt các vi phạm của em. */
     dao: {
-      /* TINH-HINH: duyệt sinh việc Báo PH TVV — Hoàn tác bỏ cả việc đó. */
+      /* TINH-HINH: duyệt sinh việc Trao đổi với PH TVV — Hoàn tác bỏ cả việc đó. */
       duyet: (yc) => [{ bang: 'discipline_measures', dk: 'id = ?', args: [yc.doi_tuong_id], k: 'sua' }, { bang: 'viec_bao_ph', dk: 'measure_id = ?', args: [yc.doi_tuong_id], k: 'them' },
-        /* GV-1: người theo dõi mặc định của việc Báo PH vừa sinh — Hoàn tác gỡ cùng. */
+        /* GV-1: người theo dõi mặc định của việc Trao đổi với PH vừa sinh — Hoàn tác gỡ cùng. */
         { bang: 'viec_theo_doi', dk: `loai = 'bao_ph' AND ref_id IN (SELECT id FROM viec_bao_ph WHERE measure_id = ?)`, args: [yc.doi_tuong_id], k: 'them' }],
       tuChoi: (yc) => [
         { bang: 'discipline_measures', dk: 'id = ?', args: [yc.doi_tuong_id], k: 'sua' },
@@ -924,7 +924,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
          OR EXISTS (SELECT 1 FROM students s WHERE s.id = y.hoc_vien_id AND s.archived_at IS NOT NULL)`,
       lyDo: 'Lần xử lý không còn để thu hồi',
     },
-    /* UI-CON-LAI k3 (T22): bối cảnh đủ để quyết — ngày thực hiện lần xử lý + việc Báo PH của TVV (lần "Đã báo PH" mới nhất). Một câu cho cả lô.
+    /* UI-CON-LAI k3 (T22): bối cảnh đủ để quyết — ngày thực hiện lần xử lý + việc Trao đổi với PH của TVV (lần "Đã báo PH" mới nhất). Một câu cho cả lô.
        SUA-NO-RA (LUAT-5-b): thẻ còn chờ → thêm `song` = bậc về / số vi phạm tính sống (GVCN có thể sửa vi phạm của lần xử lý sau khi gửi). */
     nap: (conn, ds) => {
       const nen = napTheoDoiTuong(conn, ds,
@@ -946,7 +946,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       const [baoNgay, baoAi] = (x?.da_bao ?? '').split('|');
       /* Luật giữ nguyên (`apDungThuHoi` → `dongViecTheoXuLy`): lần báo PH đã ghi giữ trong lịch sử; việc chưa xong thành "Đã bỏ". */
       const tvv = x?.bao_tt === 'xong' && baoNgay ? `TVV đã báo PH ${ngay(baoNgay, ngu)}${baoAi ? ` · ${baoAi}` : ''} — giữ trong lịch sử`
-        : x?.bao_tt === 'mo' ? 'TVV chưa báo PH — duyệt thì việc Báo PH thành "Đã bỏ"' : null;
+        : x?.bao_tt === 'mo' ? 'TVV chưa báo PH — duyệt thì việc Trao đổi với PH thành "Đã bỏ"' : null;
       return {
         tieuDe: `Thu hồi ${nhanLoaiXuLy(d.kind ?? '', d.customName ?? null)}`,
         phu: d.soViPham ? `${d.soViPham} vi phạm` : null,

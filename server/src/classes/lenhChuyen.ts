@@ -251,7 +251,7 @@ export function raLenh(p: Principal, v: {
       const ngayEm = hang.filter((h) => h[5] === homNay).map((h) => h[0] as number);
       if (ngayEm.length) daChuyen.push(...thiHanhNgay(v.lopNguonId, v.boiCanh, homNay, ngayEm));
       thongBaoSapNhan(p, nguon, [...new Set(hang.map((h) => h[2]).filter(Boolean))] as number[], dich, homNay);
-      /* LPB-0 (N73 ①): việc TVV Báo PH · Chuyển lớp + việc BPXL Nhận thông tin theo lệnh vừa lưu — SAU thi hành ngay (lệnh "Ngay hôm nay" không sinh việc). Theo lô. */
+      /* LPB-0 (N73 ①): việc TVV Trao đổi với PH · Chuyển lớp + việc BPXL Nhận thông tin theo lệnh vừa lưu — SAU thi hành ngay (lệnh "Ngay hôm nay" không sinh việc). Theo lô. */
       dongBoLienPhongLenh(lenhVuaLuu(v.lopNguonId, hang.map((h) => h[0] as number)), p.userId);
     }
     return { ok: hang.map((h) => h[0] as number), failed, daChuyen };

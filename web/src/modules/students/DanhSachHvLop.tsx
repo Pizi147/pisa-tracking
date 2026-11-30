@@ -235,8 +235,8 @@ function DaiEm({ g, v, onMoViec }: { g: HangHv | undefined; v: ViecEm[] | undefi
 }
 
 /**
- * Ý THỨC (K7 của U10, chủ SP 03/11): chip bậc bấm → hộp nhỏ ngay dưới chip — Cần làm · Vi phạm chờ · Đã tới · Lần này · Báo PH; "Hồ sơ ›" sang tab Ý thức hồ sơ HV;
- * "Xác nhận xử lý" (người ghi vi phạm được, khi em đang cần xử lý) mở panel Xác nhận như ⋯. Dữ liệu từ trạng thái Ý thức trang đã đọc (+1 câu Báo PH).
+ * Ý THỨC (K7 của U10, chủ SP 03/11): chip bậc bấm → hộp nhỏ ngay dưới chip — Cần làm · Vi phạm chờ · Đã tới · Lần này · Trao đổi với PH; "Hồ sơ ›" sang tab Ý thức hồ sơ HV;
+ * "Xác nhận xử lý" (người ghi vi phạm được, khi em đang cần xử lý) mở panel Xác nhận như ⋯. Dữ liệu từ trạng thái Ý thức trang đã đọc (+1 câu Trao đổi với PH).
  */
 function OYThuc({ h, g, lop, onDoi }: { h: HvGon; g: HangHv; lop: LopGon | undefined; onDoi: () => void }) {
   const { homNay } = useNgayNghiepVu();
@@ -259,7 +259,7 @@ function OYThuc({ h, g, lop, onDoi }: { h: HvGon; g: HangHv; lop: LopGon | undef
           <dt>{t('Vi phạm chờ')}</dt><dd className="tabular-nums">{y.viPhamCho}</dd>
           <dt>{t('Mốc')}</dt><dd>{mocTuNhan(dich(g.yThuc))}</dd>
           <dt>{t('Lần này')}</dt><dd>{bacDu(dich(y.lanNay))}</dd>
-          {y.baoPh && <><dt>{t('Báo PH')}</dt><dd>{t('lần {lan}', { lan: dich(y.baoPh.lan) })} <span className={`vh ${y.baoPh.xong ? 'vh-xong' : 'vh-chua'}`}>
+          {y.baoPh && <><dt>{t('Trao đổi với PH')}</dt><dd>{t('lần {lan}', { lan: dich(y.baoPh.lan) })} <span className={`vh ${y.baoPh.xong ? 'vh-xong' : 'vh-chua'}`}>
             {y.baoPh.xong ? (y.baoPh.ngay ? t('Đã báo {ngay}', { ngay: shortDate(y.baoPh.ngay, homNay) }) : t('Đã báo PH')) : t('Chưa báo')}</span></dd></>}
         </dl>
         <span className="hop-chan">

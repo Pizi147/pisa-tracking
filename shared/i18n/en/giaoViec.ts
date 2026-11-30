@@ -62,7 +62,7 @@ export const EN_GIAO_VIEC = {
   'Họp không ở trạng thái huỷ — mở lại để xem.': 'The meeting is not cancelled — reopen to see it.',
   'Không có lần đổi lịch họp mới sau lần báo PH — không cần báo lại.': 'No meeting change since parents were told — no need to tell them again.',
   'Không hoàn tác được nữa — việc đã ghi lần mới hoặc đã đổi.': 'Can no longer undo — the task has a new entry or has changed.',
-  'Việc của tình hình này là Báo PH của TVV — giao ở việc Báo PH.': 'This update\'s task is the counsellor\'s parent call — assign it there.',
+  'Việc của tình hình này là Trao đổi với PH của TVV — giao ở việc Trao đổi với PH.': 'This update\'s task is the counsellor\'s parent call — assign it there.',
   'Việc chính đã kết thúc — không thêm việc con.': 'The main task is closed — no sub-tasks can be added.',
   /* KHAN (N84) */
   'Khẩn cấp': 'Urgent',
@@ -76,7 +76,7 @@ export const EN_GIAO_VIEC = {
   'Khẩn cấp vừa được người khác đổi — mở lại việc để xem.': 'Someone just changed Urgent — reopen the task to see it.',
   'Chỉ người giao, Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.': 'Only the assigner, a Head, an Admin, CX or the branch director can change Urgent.',
   'Việc đã kết thúc — không đổi Khẩn cấp.': 'The task is closed — Urgent cannot be changed.',
-  'Việc này là Báo PH của TVV — giao ở việc Báo PH.':'This is the counsellor\'s parent call — assign it there.',
+  'Việc này là Trao đổi với PH của TVV — giao ở việc Trao đổi với PH.':'This is the counsellor\'s parent call — assign it there.',
   'Ngày hạn không hợp lệ.': 'Invalid deadline.',
   'Xếp lịch họp, Kết quả meeting': 'Schedule meeting, Meeting result',
   'Bấm <b>Hoàn thành</b> ở dòng <b>Xếp lịch họp</b> (ghi ngày giờ họp nếu muốn).': 'Click <b>Done</b> on the <b>Schedule meeting</b> row (add the meeting date and time if you like).',

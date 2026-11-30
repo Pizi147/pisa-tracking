@@ -128,9 +128,9 @@ export function HoTroHocVienTab() {
   /* VAI-1 (N75, mockup v29 V3c): GĐCN (chỉ nhận Kết quả meeting) mở như CX — có việc → "Của tôi", không → "Tất cả". Kiêm Head thật thì như Head. */
   const laGdcn = !!session?.grants?.some((g) => g.vaiThat === 'branch_director') && !session?.grants?.some((g) => g.role === 'manager' && !g.vaiThat);
   const nguoi = laQuanLy ? thamSoNguoi(params.get('nguoi') ?? (chiChamDiem ? null : laCx || laGdcn ? nguoiDaNho(uid) ?? macDinhCx : nguoiDaNho(uid) ?? 'toi')) : 'tat-ca';
-  /* UI-CV-TVV (mockup `tvv.html`): TVV — chỉ việc của mình, chia nhóm theo việc TVV (Báo PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ). */
+  /* UI-CV-TVV (mockup `tvv.html`): TVV — chỉ việc của mình, chia nhóm theo việc TVV (Trao đổi với PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ). */
   const laTvv = !laQuanLy && !!session?.nav?.hvCuaToi;
-  /* VAI-1 (N76b, mockup v29 V4): Lead TVV ở "Của tôi" giữ việc TVV của em chưa có TVV — chia tab như TVV (Báo PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ);
+  /* VAI-1 (N76b, mockup v29 V4): Lead TVV ở "Của tôi" giữ việc TVV của em chưa có TVV — chia tab như TVV (Trao đổi với PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ);
      "Của GV" / "Tất cả" vẫn tab như CX. Chỉ đổi cách chia tab, không đổi quyền / nút. */
   const laLeadTvv = !!session?.grants?.some((g) => g.vaiThat === 'lead_consultant');
   const tabTvv = laTvv || (nguoi === 'toi' && laLeadTvv);
@@ -573,7 +573,7 @@ export function HoTroHocVienTab() {
   const cuoiTuan = chiaVachHan([], homNay).cuoiTuan;
   /* N56 ① → N64 (chủ SP 22/11 "cứ làm luôn"): việc của người khác mà mình làm thay được (`lamThay` máy chủ) mở THẲNG form (bcph 30/11: không dải / nhãn "làm thay" — Phụ trách ở trường bình thường);
      không nút "Làm thay" / "Chỉ xem". Không có quyền → tóm tắt chỉ đọc. Quyền máy chủ không đổi. */
-  /* GV-2 (N58): việc giao được (Báo PH · Meeting) có cờ quyền từ máy chủ ở chính panel — mở THẲNG panel như việc của mình (`theoDoiChon` false; nhãn đầu panel vẫn "Theo dõi") (khối Phụ trách: Head / CX "Đổi"; không quyền ghi thì form chỉ xem), không tóm tắt. */
+  /* GV-2 (N58): việc giao được (Trao đổi với PH · Meeting) có cờ quyền từ máy chủ ở chính panel — mở THẲNG panel như việc của mình (`theoDoiChon` false; nhãn đầu panel vẫn "Theo dõi") (khối Phụ trách: Head / CX "Đổi"; không quyền ghi thì form chỉ xem), không tóm tắt. */
   const coKhoiGiao = !!chon && /^(bao_ph_yt|phoi_hop_tvv|meeting_xep_lich|meeting_ket_qua)$/.test(chon.group) && !chon.con?.length;
   const theoDoiViec = !!chon && theoDoi(chon);
   const theoDoiChon = theoDoiViec && !coKhoiGiao;
@@ -1008,5 +1008,5 @@ function LoiVanHanh({ cn }: { cn: number | null }) {
 }
 
 /** UI-CV-TVV (P1): luật hạn của nhóm việc TVV — ⓘ cạnh số đầu nhóm (mockup ghi thành chữ "· hạn 23:59 ngày lưu + 4"). */
-const luatNhomTvv = (k: string) => (k === 'bao-ph' ? <NutLuat label={t('Hạn Báo PH')}>{t('Hạn 23:59 ngày lưu xử lý + 4 (tính cả T7, CN). Chưa liên hệ được: việc vẫn mở, giữ hạn.')}</NutLuat>
+const luatNhomTvv = (k: string) => (k === 'bao-ph' ? <NutLuat label={t('Hạn Trao đổi với PH')}>{t('Hạn 23:59 ngày lưu xử lý + 4 (tính cả T7, CN). Chưa liên hệ được: việc vẫn mở, giữ hạn.')}</NutLuat>
   : k === 'sau-thi' ? <NutLuat label={t('Sau thi')}>{chenHan(t('Lưu điểm thi thật trước; bước tiếp hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả.'))}</NutLuat> : null);

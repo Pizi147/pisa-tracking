@@ -8,7 +8,7 @@
  *       KQ 14/09, chưa chọn bước tiếp (T09) · UB FT 401 Phan Hải Anh thi 05/09 "Đã thi · chờ KQ". Em chưa chốt ngày thi = các em chỉ có tháng (sẵn có).
  *   U5  lớp mới HD FT 306 (GV mới Mạc Thùy Linh, TVV Vũ Hồng Nhung): MT1 cũ có "-" (S, ghi khi MT đã qua → Không dự thi); 3 em PA Tutor, 12 buổi
  *       17/08–13/09 (6 tutor danh sách + 1 tên gõ tay, một tutor có buổi "Không" → nhóm chú ý của trang Tutor); 2 em có lần xử lý vi phạm (11/09, 03/09).
- *   U6  lớp thường mới HD FOU 06: Giữa khoá W2 SEP — 4 em đủ điểm mọi môn đạt, 1 em "17/25" một môn trượt (Báo PH chưa làm), 1 em trượt đã Báo PH.
+ *   U6  lớp thường mới HD FOU 06: Giữa khoá W2 SEP — 4 em đủ điểm mọi môn đạt, 1 em "17/25" một môn trượt (Trao đổi với PH chưa làm), 1 em trượt đã Trao đổi với PH.
  *   U7  kẹp `notifications.created_at` về ≤ ngày demo (không gì ở tương lai).
  * Đi qua hàm dịch vụ; SQL thẳng chỉ để lùi ngày nghiệp vụ / gán TVV. Dựng SAU `buildHeadTutor` (id người dùng cũ không đổi). Tên, SĐT GIẢ.
  */
@@ -188,7 +188,7 @@ export function buildUxDemo(conn: any, adminId: number): { tvv: number; soHvTvv:
   ]);
 
   /* Vi phạm + lần xử lý (GVCN Linh): em 1 xử lý 11/09 (gần đây), em 2 xử lý 03/09 (cũ hơn). */
-  /** Vi phạm + lần xử lý do `gvId` lưu ngày `phanHoi` (lúc `luc` giờ UTC) — việc Báo PH (SV-YT-TVV) hạn = ngày lưu + 4. Trả id việc Báo PH. */
+  /** Vi phạm + lần xử lý do `gvId` lưu ngày `phanHoi` (lúc `luc` giờ UTC) — việc Trao đổi với PH (SV-YT-TVV) hạn = ngày lưu + 4. Trả id việc Trao đổi với PH. */
   const viPham = (sid: number, ngay: string[], phanHoi: string, gvId = gvLinh, luc = '09:00:00') => {
     const p = loadPrincipal(gvId);   // nạp mỗi lần: phân công lớp thêm sau lần nạp trước
     const ids = ngay.map((d) => (recordViolation(p, { studentId: sid, category: 'homework', description: 'Không làm bài tập về nhà', skill: 'speaking', occurredOn: d }) as any).violation.id as number);
@@ -201,14 +201,14 @@ export function buildUxDemo(conn: any, adminId: number): { tvv: number; soHvTvv:
     conn.prepare(`UPDATE viec_bao_ph SET han = ?, tao_luc = ? WHERE measure_id = ?`).run(addDays(phanHoi, 4), moc, m);
     return (conn.prepare('SELECT id FROM viec_bao_ph WHERE measure_id = ?').get(m) as any)?.id as number | undefined;
   };
-  /** TVV ghi một lần Báo PH, lùi `ghi_luc` về giờ kịch bản. */
+  /** TVV ghi một lần Trao đổi với PH, lùi `ghi_luc` về giờ kịch bản. */
   const baoPh = (tvvId: number, viecId: number | undefined, ketQua: 'da_bao' | 'chua_lien_he', ngay: string, luc: string, ghiChu: string) => {
     if (!viecId) return;
     ghiKetQuaBaoPh(loadPrincipal(tvvId), { viecIds: [viecId], ketQua, ngay, ghiChu });
     conn.prepare('UPDATE viec_bao_ph_lan SET ghi_luc = ? WHERE id = (SELECT MAX(id) FROM viec_bao_ph_lan WHERE viec_id = ?)').run(`${ngay}T${luc}.000Z`, viecId);
   };
   viPham(emFt[0], ['2026-09-07', '2026-09-08', '2026-09-09'], '2026-09-11');
-  viPham(emFt[2], ['2026-08-31', '2026-09-01', '2026-09-02'], '2026-09-03');   // CỐ Ý: việc Báo PH hạn 07/09 chưa ghi → ca "Báo PH quá hạn" của TVV HD
+  viPham(emFt[2], ['2026-08-31', '2026-09-01', '2026-09-02'], '2026-09-03');   // CỐ Ý: việc Trao đổi với PH hạn 07/09 chưa ghi → ca "Trao đổi với PH quá hạn" của TVV HD
 
   // ---------------------------------------------------------------- U6 · HD FOU 06 (lớp thường, Giữa khoá đủ điểm) — ở HD cùng lý do U5
   const kgFou = '2026-08-17';
@@ -232,12 +232,12 @@ export function buildUxDemo(conn: any, adminId: number): { tvv: number; soHvTvv:
   });
   const bao = conn.prepare(`SELECT id FROM sos_coordination_actions WHERE student_id = ? AND kind = 'bao_ph_tvv' AND status = 'pending'`).get(emFou[5]) as any;
   if (bao) baoXongNguonTvv(bao.id, '2026-09-11', 'TVV đã gọi phụ huynh.');   // BAOPH-0: việc TVV
-  /* Lần xử lý vi phạm: em đã Báo PH (Giang Hải Nam — TVV ghi 12/09) và em chưa Báo PH (Khúc Thảo My). */
+  /* Lần xử lý vi phạm: em đã Trao đổi với PH (Giang Hải Nam — TVV ghi 12/09) và em chưa Trao đổi với PH (Khúc Thảo My). */
   baoPh(tvvCn.HD[0], viPham(emFou[5], ['2026-09-08', '2026-09-09', '2026-09-10'], '2026-09-11'), 'da_bao', '2026-09-12', '03:00:00', 'Đã gọi mẹ HV, mẹ hứa nhắc HV làm bài.');
   viPham(emFou[4], ['2026-09-08', '2026-09-09', '2026-09-10'], '2026-09-12');
 
-  /* T10 + K4 (08 mục 2): GVCN Nam lưu Report 1 của Ngô Hải Yến 10:00 T2 14/09 → việc Báo PH của TVV Hương, hạn 18/09; lần thử 1 "Chưa liên hệ được"
-     14/09 15:30. Lý Tuấn Bình: việc Báo PH kế tiếp (chưa ghi). Giờ lưu UTC = giờ VN − 7. */
+  /* T10 + K4 (08 mục 2): GVCN Nam lưu Report 1 của Ngô Hải Yến 10:00 T2 14/09 → việc Trao đổi với PH của TVV Hương, hạn 18/09; lần thử 1 "Chưa liên hệ được"
+     14/09 15:30. Lý Tuấn Bình: việc Trao đổi với PH kế tiếp (chưa ghi). Giờ lưu UTC = giờ VN − 7. */
   const gvNam = (conn.prepare(`SELECT id FROM users WHERE full_name = 'Ngô Bảo Nam'`).get() as any)?.id as number | undefined;
   const tvvHuong = (conn.prepare(`SELECT id FROM users WHERE full_name = 'Nguyễn Thu Hương'`).get() as any)?.id as number | undefined;
   const hvCp = (ten: string) => (conn.prepare('SELECT id FROM students WHERE full_name = ?').get(ten) as any)?.id as number | undefined;

@@ -50,12 +50,12 @@ export type WorkItem = {
   pa?: { kind: string; moTa: string | null; nguoiId: number | null; nguoi: string | null; soBuoi?: number | null };
   /** OV-13q: Cập nhật kết quả thi thật · Chọn bước tiếp — lộ trình (nút Gia hạn) + hạn đã gia hạn. */
   cycleId?: number; daGiaHan?: boolean;
-  /** UI-CV-TVV: Báo PH — id việc (`viec_bao_ph`) · số lần "Chưa liên hệ được". */
+  /** UI-CV-TVV: Trao đổi với PH — id việc (`viec_bao_ph`) · số lần "Chưa liên hệ được". */
   viecId?: number; soLanThu?: number;
-  /** TUYEN-2: Báo PH theo nguồn × đợt — gộp "n em" theo lớp × nguồn. */ gopNguon?: string;
+  /** TUYEN-2: Trao đổi với PH theo nguồn × đợt — gộp "n em" theo lớp × nguồn. */ gopNguon?: string;
   /** LPB-1 (N73 ⑤): việc có khung (Phụ trách · Hạn · Theo dõi · Việc con) — panel bọc `KhungViecChung` (LPB-3). */
   khungViec?: { loai: LoaiKhung; id: number | null };
-  /** LPB-0 / LPB-2b: Báo PH · Chuyển lớp — lớp NGUỒN của lệnh + mã tuần vào lớp mới (dòng "Chuyển lớp · vào W3 SEP"). */
+  /** LPB-0 / LPB-2b: Trao đổi với PH · Chuyển lớp — lớp NGUỒN của lệnh + mã tuần vào lớp mới (dòng "Chuyển lớp · vào W3 SEP"). */
   nhomChuyenLop?: { lopId: number; ma: string; vao?: string | null; chiTiet?: string | null } | null;
   /** VAI-1 XM-2: việc TVV về Lead TVV / Head vì em chưa có TVV (`chua_co`) / TVV đã nghỉ (`da_nghi`). */
   khongTvv?: 'chua_co' | 'da_nghi';
@@ -63,7 +63,7 @@ export type WorkItem = {
   chonPa?: boolean;
   /** BO-QUA-XEP-MT: QL bỏ qua được ngay trên dòng (việc `moc:` Xếp lịch MT / Nhập dự kiến thi). */
   boQuaDuoc?: boolean;
-  /** TL-1: Báo PH "Chờ GV sửa" — hạn tạm dừng (máy chủ đã để `urgency` normal); cột hạn không tô quá hạn. */
+  /** TL-1: Trao đổi với PH "Chờ GV sửa" — hạn tạm dừng (máy chủ đã để `urgency` normal); cột hạn không tô quá hạn. */
   choGvSua?: boolean;
   /** GV-2 (N58): việc người khác giao cho tôi — tên người giao (thẻ "{tên} giao"). */
   giaoBoi?: string | null;

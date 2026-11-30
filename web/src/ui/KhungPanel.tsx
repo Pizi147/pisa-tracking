@@ -260,7 +260,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   const quayLai = quayLaiRieng ?? quayLaiNgoai ?? undefined;
   const boc = useContext(BocThanPanel);
   const children = boc && !quayLaiRieng ? boc(thanGoc) : thanGoc;
-  /* GD-4d (⑤ H5): tên bậc trong tiêu đề panel viết hoa, viết đủ (panel là nơi quyết) — chuỗi máy chủ "Báo PH · Report 1" → "REPORT 1". */
+  /* GD-4d (⑤ H5): tên bậc trong tiêu đề panel viết hoa, viết đủ (panel là nơi quyết) — chuỗi máy chủ "Trao đổi với PH · Report 1" → "REPORT 1". */
   const tieuDe = bacDu(tieuDeGoc);
   const dongRef = useRef(onDong);
   dongRef.current = onDong;

@@ -82,7 +82,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   const daGo = ngay !== null || mon !== undefined || ten !== null || moTa !== null || !!traLoi.trim() || !!lyDoTh.trim();
 
   const sau = () => { xoaNhap(); setTt(null); lf.datLai(); lamMoiTraLai(); reload(); gv.reload(); onDaLam(); };
-  /* B1-11 (AUDIT-2111): Gửi lại / Giữ nguyên có Hoàn tác 60 giây (như Trả lại) — máy chủ đảo yêu cầu về "mở", Báo PH dừng lại, tin TVV gỡ. */
+  /* B1-11 (AUDIT-2111): Gửi lại / Giữ nguyên có Hoàn tác 60 giây (như Trả lại) — máy chủ đảo yêu cầu về "mở", Trao đổi với PH dừng lại, tin TVV gỡ. */
   const coHoanTac = (chu: string) => toast.hoanTac(chu, () => {
     hoanTacTraLai(id).then(() => { reload(); gv.reload(); onDaLam(); toast.push('ok', t('Đã hoàn tác')); },
       (e: any) => toast.push('error', e?.message ?? t('Không hoàn tác được')));
@@ -112,8 +112,8 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   };
 
   const nutChinh = c === 'giu' ? t('Gửi trả lời') : c === 'xoa' ? t('Xoá vi phạm') : c === 'thu_hoi' ? t('Gửi Head duyệt') : t('Gửi lại');
-  const quyChe = !lamDuoc ? null : c === 'sua' ? t('Gửi lại: TVV nhận tin, Báo PH hạn mới 5 ngày · không đổi bậc')
-    : c === 'giu' ? t('Giữ nguyên: TVV nhận trả lời, Báo PH hạn mới 5 ngày')
+  const quyChe = !lamDuoc ? null : c === 'sua' ? t('Gửi lại: TVV nhận tin, Trao đổi với PH hạn mới 5 ngày · không đổi bậc')
+    : c === 'giu' ? t('Giữ nguyên: TVV nhận trả lời, Trao đổi với PH hạn mới 5 ngày')
     : c === 'xoa' ? t('Vào Đã xoá 30 ngày · khôi phục được') : t('Thu hồi: Head duyệt → "Đã thu hồi", giữ dòng + lịch sử');
   const chan = lamDuoc ? {
     huy: null, daSua: daGo, conThieu: lf.conThieu(loiO),

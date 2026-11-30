@@ -127,7 +127,7 @@ export function soHocVien(p: Principal, f: { branchId?: number | null } = {}): S
 }
 
 /**
- * GD-8a (Overhaul V6, [XM-13]): trang đầu TVV MỘT GET — khung "HV của tôi" (em · lớp · tình trạng) + dải chỉ số (Báo PH đúng hạn · Thi tháng này của
+ * GD-8a (Overhaul V6, [XM-13]): trang đầu TVV MỘT GET — khung "HV của tôi" (em · lớp · tình trạng) + dải chỉ số (Trao đổi với PH đúng hạn · Thi tháng này của
  * `tongQuanTvv`); Chờ KQ thi thật / Chưa chốt LT tiếp = đếm cờ `choKq` / `choBuocTiep` của `em` (cùng hàm với chip `da-thi` / `cho-buoc-tiep`). Việc từng em
  * lấy từ `/my-work` đã nạp. Thay `/tong-quan/tvv` + `/tong-quan/hoc-vien` ở trang đầu: một câu em đi chỉ mục `idx_student_consultant` (~40 dòng),
  * không câu Case / Ý thức / Thiếu thông tin của `chipHocVien`.

@@ -7,9 +7,9 @@
  *    `tra_lai_vi_pham`), sửa hạn + đổi người + theo dõi qua khung giao việc (`giaoViec.ts`, loại `tra_lai`). Quá hạn chỉ đỏ.
  *  · GV chọn: Sửa rồi gửi lại (`guiLai` — sửa qua `editViolation`, lịch sử từng trường) · Giữ nguyên + trả lời ≥ 8 (`giuNguyen`) · Xoá vi phạm (đường
  *    `deleteViolation` sẵn có — tự đóng "đã xoá", Thùng rác 30 ngày). Cả lần xử lý: GVCN thêm Thu hồi (đường `thuHoiXuLy` sẵn có — tự đóng "thu hồi").
- *  · Trong lúc chờ: việc Báo PH của lần xử lý chứa vi phạm đó `tra_lai_id` ≠ NULL = "Chờ GV sửa", không quá hạn; đóng / rút → hạn Báo PH tính lại
+ *  · Trong lúc chờ: việc Trao đổi với PH của lần xử lý chứa vi phạm đó `tra_lai_id` ≠ NULL = "Chờ GV sửa", không quá hạn; đóng / rút → hạn Trao đổi với PH tính lại
  *    `hanBaoPh(hôm nay)` (không rút ngắn hạn đang có), ghi `viec_han_lan`. TVV ghi "Đã báo PH" khi đang chờ → yêu cầu tự đóng "TVV đã báo PH".
- *    Báo PH đã xong / đã bỏ → không trả lại. Vi phạm chưa có lần xử lý → trả được, không có gì tạm dừng.
+ *    Trao đổi với PH đã xong / đã bỏ → không trả lại. Vi phạm chưa có lần xử lý → trả được, không có gì tạm dừng.
  *  · Rút (phía TVV) khi còn chờ · Hoàn tác 60 giây (người trả) xoá hẳn · một yêu cầu mở mỗi vi phạm / lần xử lý (chỉ mục UNIQUE một phần).
  *  · Không đổi bậc, luật 3 vi phạm / 2 tuần, việc `yt_xu_ly`. Lịch sử vi phạm: `violation_history` field `tra_lai*` (reason = `tra_lai:{id}`).
  */
@@ -56,17 +56,17 @@ function load(id: number): any {
 
 /** Câu SQL con: lần xử lý liên quan của một yêu cầu (`?1` = measure_id, `?2` = violation_id). */
 const XU_LY_LIEN_QUAN = `SELECT m.id AS measure_id FROM discipline_measures m WHERE m.id = ?1 UNION SELECT mv.measure_id AS measure_id FROM measure_violations mv WHERE mv.violation_id = ?2`;
-/** Việc Báo PH (vi phạm, không phải "báo lại") của các lần xử lý liên quan. */
+/** Việc Trao đổi với PH (vi phạm, không phải "báo lại") của các lần xử lý liên quan. */
 const baoPhLienQuan = (measureId: number | null, violationId: number | null) => db().prepare(
   `SELECT v.id, v.trang_thai, v.measure_id, v.bao_lai_cua, v.phoi_hop_id, v.tinh_hinh_id, m.status AS xu_ly_status FROM viec_bao_ph v
      LEFT JOIN discipline_measures m ON m.id = v.measure_id WHERE v.measure_id IN (${XU_LY_LIEN_QUAN}) ORDER BY v.id`,
 ).all(measureId, violationId) as { id: number; trang_thai: string; measure_id: number; xu_ly_status: string | null }[];
 
 /**
- * TRONG tx: đặt lại "Chờ GV sửa" của các việc Báo PH `ids` theo yêu cầu trả lại ĐANG MỞ của lần xử lý của việc đó (cả lần, hoặc một vi phạm còn trong lần đó).
+ * TRONG tx: đặt lại "Chờ GV sửa" của các việc Trao đổi với PH `ids` theo yêu cầu trả lại ĐANG MỞ của lần xử lý của việc đó (cả lần, hoặc một vi phạm còn trong lần đó).
  * Việc vừa HẾT dừng + `tinhLai` + còn mở → hạn = `hanBaoPh(hôm nay)` (N2) khi muộn hơn hạn hiệu lực đang có (`han_chon` + `viec_han_lan`; PTA chốt: không rút ngắn).
  * Một câu đọc + chỉ ghi khi đổi. Gọi khi: trả lại (việc liên quan) · đóng / rút / Hoàn tác (việc đang trỏ yêu cầu đó — `tra_lai_id`, rà #1927 (2)) ·
- * sửa vi phạm của lần xử lý. (Sinh việc Báo PH: đặt `tra_lai_id` ngay trong câu INSERT của `sinhViecBaoPh` — rà #1927 (5).)
+ * sửa vi phạm của lần xử lý. (Sinh việc Trao đổi với PH: đặt `tra_lai_id` ngay trong câu INSERT của `sinhViecBaoPh` — rà #1927 (5).)
  */
 export function dongBoTamDung(ids: readonly number[], boi: number | null, tinhLai: boolean): void {
   if (!ids.length) return;
@@ -87,7 +87,7 @@ export function dongBoTamDung(ids: readonly number[], boi: number | null, tinhLa
     db().prepare('INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc) VALUES (?,?,?,?,2,?,?)').run('bao_ph', b.id, cu, moi, boi, nowIso());   // TL-2: 2 = máy tính lại (không phải người chỉnh)
   }
 }
-/** Việc Báo PH đang dừng vì yêu cầu `id` (chỉ mục một phần `idx_viec_bao_ph_tra_lai`). */
+/** Việc Trao đổi với PH đang dừng vì yêu cầu `id` (chỉ mục một phần `idx_viec_bao_ph_tra_lai`). */
 const baoPhDangDung = (id: number) => (db().prepare('SELECT id FROM viec_bao_ph WHERE tra_lai_id = ?').all(id) as any[]).map((r) => r.id as number);
 
 /** Vi phạm ghi lịch sử của yêu cầu (một vi phạm → nó; cả lần xử lý → mọi vi phạm của lần đó). */
@@ -159,13 +159,13 @@ export function traLai(p: Principal, body: { violationId?: unknown; measureId?: 
   if (!goc) throw notFound(vid ? 'Không tìm thấy vi phạm.' : 'Không tìm thấy lần xử lý.');
   const s = db().prepare(`SELECT s.id AS student_id, s.full_name, s.student_code, s.consultant_user_id, ${CHI_NHANH_EM} AS em_branch FROM students s WHERE s.id = ?`).get(goc.student_id) as any;
   if (!coTheTraLai(p, s)) throw forbidden('Chỉ TVV, CX hoặc Head của HV trả lại được vi phạm.');
-  /* N61 ĐÃ CHỐT: Báo PH đã xong / đã bỏ thì không trả lại. Vi phạm chưa có lần xử lý (chưa sinh Báo PH) → trả được. Cả lần xử lý: Báo PH phải còn mở. */
+  /* N61 ĐÃ CHỐT: Trao đổi với PH đã xong / đã bỏ thì không trả lại. Vi phạm chưa có lần xử lý (chưa sinh Trao đổi với PH) → trả được. Cả lần xử lý: Trao đổi với PH phải còn mở. */
   const bp = baoPhLienQuan(mid, vid);
-  /* rà #1927 lần 2: lần xử lý không còn (thu hồi / Head từ chối) → việc Báo PH chỉ xem — cùng câu với giao diện (`xuLyCon`). */
+  /* rà #1927 lần 2: lần xử lý không còn (thu hồi / Head từ chối) → việc Trao đổi với PH chỉ xem — cùng câu với giao diện (`xuLyCon`). */
   const moBp = bp.filter((b) => b.trang_thai === 'mo' && xuLyCon(b) === 'con');
   const ngoai = bp.find((b) => b.trang_thai === 'mo' && xuLyCon(b) !== 'con');
   if ((bp.length || mid) && !moBp.length) {
-    throw badRequest(ngoai ? `${(LY_DO_HE_THONG as Record<string, string>)[`system_${xuLyCon(ngoai)}`]} — việc Báo PH chỉ xem.` : 'Việc Báo PH của lần xử lý này đã xong hoặc đã bỏ — không trả lại được nữa.');
+    throw badRequest(ngoai ? `${(LY_DO_HE_THONG as Record<string, string>)[`system_${xuLyCon(ngoai)}`]} — việc Trao đổi với PH chỉ xem.` : 'Việc Trao đổi với PH của lần xử lý này đã xong hoặc đã bỏ — không trả lại được nữa.');
   }
   const cot = vid ? 'violation_id' : 'measure_id';
   const DANG_CHO = vid ? 'Vi phạm này đang chờ GV sửa — rút yêu cầu cũ nếu muốn trả lại lần nữa.' : 'Lần xử lý này đang chờ GVCN sửa — rút yêu cầu cũ nếu muốn trả lại lần nữa.';
@@ -206,7 +206,7 @@ export function traLai(p: Principal, body: { violationId?: unknown; measureId?: 
 }
 
 /**
- * Hoàn tác (người trả, ≤ 60 giây, còn chờ) → xoá hẳn: Báo PH bỏ tạm dừng (hạn như cũ), lịch sử + tin của lần trả gỡ.
+ * Hoàn tác (người trả, ≤ 60 giây, còn chờ) → xoá hẳn: Trao đổi với PH bỏ tạm dừng (hạn như cũ), lịch sử + tin của lần trả gỡ.
  * B1-11 (AUDIT-2111): GV vừa "Sửa rồi gửi lại" / "Giữ nguyên" (người làm, ≤ 60 giây) → đảo về "mở" (`hoanTacGv`).
  */
 export function hoanTacTraLai(p: Principal, id: number): { ok: true } {
@@ -222,7 +222,7 @@ export function hoanTacTraLai(p: Principal, id: number): { ok: true } {
     db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`tra-lai:${id}`);
     if (!db().prepare(`DELETE FROM vi_pham_tra_lai WHERE id = ? AND trang_thai = 'mo'`).run(id).changes) throw conflict('Yêu cầu vừa được cập nhật — mở lại để xem.');
     donViec('tra_lai', [id]);
-    dongBoTamDung(dung, p.userId, false);   // Hoàn tác: hạn Báo PH như cũ
+    dongBoTamDung(dung, p.userId, false);   // Hoàn tác: hạn Trao đổi với PH như cũ
     writeAudit({ actorUserId: p.userId, action: 'tra_lai.hoan_tac', entityType: 'vi_pham_tra_lai', entityId: id, entityLabel: `${r.student_code} · hoàn tác trả lại`,
       before: { violationId: r.violation_id, measureId: r.measure_id, lyDo: r.ly_do } });
   });
@@ -235,8 +235,8 @@ const LOAI_DAO_GV = 'tra_lai.gv';
 const gvHoanTacDuoc = (p: Principal, r: any) => r.trang_thai === 'xong' && GV_HOAN_TAC.has(r.ket_qua) && r.xong_boi === p.userId && Date.now() - Date.parse(r.xong_luc) <= HOAN_TAC_MS;
 
 /**
- * TRONG tx: GV gửi lại / giữ nguyên — chụp yêu cầu + vi phạm + Báo PH đang dừng (sửa), lịch sử vi phạm · lịch sử hạn Báo PH · tin vừa thêm (`ghi_dao`).
- * Đảo = về đúng lúc trước (yêu cầu "mở", vi phạm như trước khi sửa, Báo PH "Chờ GV sửa" + hạn cũ, tin gỡ) — chỉ khi chưa ai đổi tiếp (không → 409).
+ * TRONG tx: GV gửi lại / giữ nguyên — chụp yêu cầu + vi phạm + Trao đổi với PH đang dừng (sửa), lịch sử vi phạm · lịch sử hạn Trao đổi với PH · tin vừa thêm (`ghi_dao`).
+ * Đảo = về đúng lúc trước (yêu cầu "mở", vi phạm như trước khi sửa, Trao đổi với PH "Chờ GV sửa" + hạn cũ, tin gỡ) — chỉ khi chưa ai đổi tiếp (không → 409).
  */
 function ghiDaoGv(r: any, boi: number, fn: () => void): void {
   const g = new GhiDao(db());
@@ -270,10 +270,10 @@ function hoanTacGv(p: Principal, r: any): { ok: true } {
   return { ok: true };
 }
 
-/** P1-03 (AUDIT-2111 A1-01): lúc xoá vi phạm — yêu cầu còn mở + Báo PH đang dừng vì chúng (hạn trước / sau khi máy tính lại, dòng lịch sử hạn máy vừa thêm). */
+/** P1-03 (AUDIT-2111 A1-01): lúc xoá vi phạm — yêu cầu còn mở + Trao đổi với PH đang dừng vì chúng (hạn trước / sau khi máy tính lại, dòng lịch sử hạn máy vừa thêm). */
 export type TraLaiKhiXoa = { mo: number[]; baoPh: { id: number; sid: number; truoc: string | null; sau: string | null; lan: number[] }[] };
 
-/** TRONG tx của `deleteViolation`: đóng "GV đã xoá vi phạm" (tin TVV, Báo PH hết dừng — đường cũ) và trả lại phần cần để khôi phục như cũ. */
+/** TRONG tx của `deleteViolation`: đóng "GV đã xoá vi phạm" (tin TVV, Trao đổi với PH hết dừng — đường cũ) và trả lại phần cần để khôi phục như cũ. */
 export function dongKhiXoaViPham(violationId: number, boi: number): TraLaiKhiXoa {
   const mo = (db().prepare(`SELECT id FROM vi_pham_tra_lai WHERE violation_id = ? AND trang_thai = 'mo'`).all(violationId) as any[]).map((r) => r.id as number);
   if (!mo.length) return { mo, baoPh: [] };
@@ -288,7 +288,7 @@ export function dongKhiXoaViPham(violationId: number, boi: number): TraLaiKhiXoa
 }
 
 /**
- * TRONG tx khôi phục vi phạm (Hoàn tác / Thùng rác — yêu cầu đã về "mở" theo bản chụp): Báo PH của đúng em, còn mở → "Chờ GV sửa"; hạn như trước khi hạn còn đúng
+ * TRONG tx khôi phục vi phạm (Hoàn tác / Thùng rác — yêu cầu đã về "mở" theo bản chụp): Trao đổi với PH của đúng em, còn mở → "Chờ GV sửa"; hạn như trước khi hạn còn đúng
  * hạn máy vừa tính lúc xoá (ai đã sửa sau đó thì giữ); TVV người trả nhận MỘT tin "GV đã hoàn tác xoá". `khoa` = id mục Thùng rác (mỗi lần khôi phục một tin).
  */
 export function khoiPhucTraLaiKhiXoa(k: TraLaiKhiXoa | undefined, nguoi: number, khoa: number): void {
@@ -309,7 +309,7 @@ export function khoiPhucTraLaiKhiXoa(k: TraLaiKhiXoa | undefined, nguoi: number,
   for (const b of k.baoPh) {
     const r = con.get(b.id);
     if (r && r.student_id === b.sid && r.trang_thai === 'xong') baoXong = true;
-    if (!r || r.student_id !== b.sid || r.trang_thai !== 'mo') continue;   // id việc đã thuộc em khác / Báo PH đã xong → không đụng
+    if (!r || r.student_id !== b.sid || r.trang_thai !== 'mo') continue;   // id việc đã thuộc em khác / Trao đổi với PH đã xong → không đụng
     dung.push(b.id);
     if (b.truoc === b.sau || !db().prepare('UPDATE viec_bao_ph SET han_chon = ? WHERE id = ? AND han_chon IS ?').run(b.truoc, b.id, b.sau).changes) continue;
     if (b.lan.length) db().prepare(`DELETE FROM viec_han_lan WHERE loai = 'bao_ph' AND viec_id = ? AND id IN (${DS_JSON})`).run(b.id, JSON.stringify(b.lan));
@@ -330,12 +330,12 @@ export function khoiPhucTraLaiKhiXoa(k: TraLaiKhiXoa | undefined, nguoi: number,
 
 /**
  * TRONG tx: đóng một yêu cầu đang mở — `xong` + kết quả, hoặc `rut`. So-và-đổi (`trang_thai = 'mo'`) → hai người cùng bấm: người sau 409.
- * Bỏ tạm dừng Báo PH + tính lại hạn · lịch sử vi phạm · tin: TVV người trả (GV đã sửa / trả lời / xoá / thu hồi) · người phụ trách (khi TVV rút / đã báo PH) ·
+ * Bỏ tạm dừng Trao đổi với PH + tính lại hạn · lịch sử vi phạm · tin: TVV người trả (GV đã sửa / trả lời / xoá / thu hồi) · người phụ trách (khi TVV rút / đã báo PH) ·
  * người theo dõi (khung giao việc). Không gửi người thao tác.
  */
 function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut'; ketQua?: KetQuaTraLai; traLoi?: string | null }): void {
   const phuTrach = docViec('tra_lai', r.id).phuTrach;
-  const dungBp = baoPhDangDung(r.id);   // TL-2: đọc TRƯỚC khi gỡ tạm dừng — tin TVV mở đúng panel Báo PH
+  const dungBp = baoPhDangDung(r.id);   // TL-2: đọc TRƯỚC khi gỡ tạm dừng — tin TVV mở đúng panel Trao đổi với PH
   if (!db().prepare(`UPDATE vi_pham_tra_lai SET trang_thai = ?, ket_qua = ?, tra_loi = ?, xong_luc = ?, xong_boi = ? WHERE id = ? AND trang_thai = 'mo'`)
     .run(o.trangThai, o.ketQua ?? null, o.traLoi ?? null, nowIso(), boi, r.id).changes) throw conflict(DA_DOI);
   /* PTA chốt (rà #1927): TVV RÚT → chỉ gỡ tạm dừng, giữ hạn cũ (không kéo hạn bằng trả lại rồi rút); còn lại tính lại hạn. */
@@ -350,7 +350,7 @@ function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut'; ketQua
     studentId: r.student_id, duong: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }), boQua: [phiaTvv ? null : r.nguoi_tra] });
   /* rà #1927 (8): người trả chỉ nhận tin khi còn hoạt động + còn vai ở chi nhánh em. */
   const den = phiaTvv ? phuTrach : conHieuLuc(r.nguoi_tra, r.student_id) ? [r.nguoi_tra] : [];
-  /* TL-2 (mockup v22 T6a): tin TVV = "{kết quả} · {em} · {người làm}" + nội dung (vi phạm sau sửa / lời trả lời); bấm tin mở đúng panel Báo PH đang chờ.
+  /* TL-2 (mockup v22 T6a): tin TVV = "{kết quả} · {em} · {người làm}" + nội dung (vi phạm sau sửa / lời trả lời); bấm tin mở đúng panel Trao đổi với PH đang chờ.
      Tin phía GV (TVV rút / đã báo PH) giữ chữ cũ, mở hồ sơ HV › Ý thức. */
   const tenBoi = !phiaTvv && boi ? (db().prepare('SELECT full_name FROM users WHERE id = ?').get(boi) as any)?.full_name ?? null : null;
   const sau = o.ketQua === 'da_sua' && r.violation_id ? db().prepare('SELECT ten, description, category FROM violations WHERE id = ?').get(r.violation_id) as any : null;
@@ -419,7 +419,7 @@ export function dongTheoDuongSanCo(o: { violationId?: number; measureId?: number
   for (const x of rows) dong(load(x.id), boi, { trangThai: 'xong', ketQua });
 }
 
-/** TRONG tx của chỗ xoá dòng gốc (Hoàn tác xử lý, rút đề xuất): gỡ hẳn yêu cầu của lần xử lý + dọn khung giao việc (Báo PH của lần đó cũng bị gỡ). */
+/** TRONG tx của chỗ xoá dòng gốc (Hoàn tác xử lý, rút đề xuất): gỡ hẳn yêu cầu của lần xử lý + dọn khung giao việc (Trao đổi với PH của lần đó cũng bị gỡ). */
 export function xoaTraLaiCuaXuLy(measureId: number): void {
   const ids = (db().prepare('SELECT id FROM vi_pham_tra_lai WHERE measure_id = ?').all(measureId) as any[]).map((r) => r.id as number);
   if (!ids.length) return;
@@ -427,7 +427,7 @@ export function xoaTraLaiCuaXuLy(measureId: number): void {
   donViec('tra_lai', ids);
 }
 
-/** Yêu cầu mở của các vi phạm / lần xử lý (panel Báo PH, tab Ý thức) — MỘT câu. */
+/** Yêu cầu mở của các vi phạm / lần xử lý (panel Trao đổi với PH, tab Ý thức) — MỘT câu. */
 export type TraLaiMo = { id: number; violationId: number | null; measureId: number | null; han: string; nguoiTra: number; lyDo: string; traLuc: string; nguoiNhan: string | null };
 /* TL-2 (mockup v22 T3a / T7b): dải "Chờ GV sửa" cần lý do + người đang giữ việc — đọc CÙNG câu (người được giao trước, không thì người nhận theo luật). */
 export function traLaiDangMo(o: { violationIds: readonly number[]; measureIds: readonly number[] }): TraLaiMo[] {
@@ -439,8 +439,8 @@ export function traLaiDangMo(o: { violationIds: readonly number[]; measureIds: r
 }
 
 /**
- * TL-2: nút "Trả lại" ở chi tiết vi phạm (tab Ý thức lớp / HV) — người xem phía TVV + đúng luật chặn của `traLai` (Báo PH của lần xử lý còn mở; chưa có lần xử lý
- * thì trả được) + yêu cầu đang mở (dải "Chờ GV sửa"). Phía TVV mới đọc Báo PH (một câu); yêu cầu mở một câu.
+ * TL-2: nút "Trả lại" ở chi tiết vi phạm (tab Ý thức lớp / HV) — người xem phía TVV + đúng luật chặn của `traLai` (Trao đổi với PH của lần xử lý còn mở; chưa có lần xử lý
+ * thì trả được) + yêu cầu đang mở (dải "Chờ GV sửa"). Phía TVV mới đọc Trao đổi với PH (một câu); yêu cầu mở một câu.
  */
 export function traLaiCuaViPham(p: Principal, violationId: number, s: { consultant_user_id: number | null; student_id: number }): { coThe: boolean; dangMo: TraLaiMo | null } {
   const dangMo = traLaiDangMo({ violationIds: [violationId], measureIds: [] })[0] ?? null;
@@ -448,7 +448,7 @@ export function traLaiCuaViPham(p: Principal, violationId: number, s: { consulta
   const bp = baoPhLienQuan(null, violationId);
   if (!bp.length) return { coThe: true, dangMo };
   const mo = bp.filter((b) => b.trang_thai === 'mo' && xuLyCon(b) === 'con');
-  /* PTA chốt (TL-2): lần xử lý đang chờ Head duyệt thu hồi → không trả lại (như panel Báo PH ẩn nút khi có thẻ "GVCN đang xin thu hồi"). */
+  /* PTA chốt (TL-2): lần xử lý đang chờ Head duyệt thu hồi → không trả lại (như panel Trao đổi với PH ẩn nút khi có thẻ "GVCN đang xin thu hồi"). */
   const choThuHoi = mo.length ? db().prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND trang_thai = 'cho' AND doi_tuong_id IN (${DS_JSON}) LIMIT 1`)
     .get(JSON.stringify(mo.map((b) => b.measure_id))) : null;
   return { coThe: mo.length > 0 && !choThuHoi, dangMo };

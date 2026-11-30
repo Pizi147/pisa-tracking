@@ -40,7 +40,7 @@ export type ViecHocVien = {
   /** U02 (mockup `audit-0311/u02` dòng 3): thẻ phụ dưới tên việc — "Kỳ W5 OCT – W1 NOV" · "PA Học Tutor" (chữ, tên PA giữ nguyên). */
   the?: { chu: string; khoa?: string; bien?: Bien }[];
   kyNang: string | null; caseId: number | null; paId: number | null;
-  /** P1-04: id việc Báo PH (`viec_bao_ph`) — panel Ghi báo PH của Công việc ghi đúng việc. */
+  /** P1-04: id việc Trao đổi với PH (`viec_bao_ph`) — panel Ghi báo PH của Công việc ghi đúng việc. */
   viecId?: number;
   han: string | null; quaHanNgay: number | null;
   /** GD-7a (luật hạn V22): độ gấp để web tô màu — đỏ quá hạn · vàng gần tới hạn (≤ `HAN_GAN_NGAY`) · thường chưa tới · null không hạn. KHÔNG chuỗi ⚠. */
@@ -77,10 +77,10 @@ type Nguon = {
 /**
  * VIỆC CỦA MỘT EM THEO NGƯỜI (PR-VAI-b Task 2, K3-01) — mọi việc đang mở của em, MỖI VIỆC CÓ NGƯỜI LÀM, cùng luật người làm với Công việc (Q2):
  *   Xác nhận nguyên nhân / Thêm PA / Xác nhận PA → người phụ trách Case · Ghi kết quả PA → người giữ việc (`nguoiGiuKetQua`, đọc từ `plan.nguoiId` của bảng)
- *   · Báo PH kết quả Test, Xử lý vi phạm, Ghi nhận vi phạm mới, Ghi "Đã thực hiện" → GVCN (Báo PH Cuối khoá → Quản lý) · Mini Test → người giữ việc (`nguoiGiuMiniTest`, PR-CT2), không có thì GVCN · Bàn giao → người xem
+ *   · Trao đổi với PH về kết quả Test, Xử lý vi phạm, Ghi nhận vi phạm mới, Ghi "Đã thực hiện" → GVCN (Trao đổi với PH Cuối khoá → Quản lý) · Mini Test → người giữ việc (`nguoiGiuMiniTest`, PR-CT2), không có thì GVCN · Bàn giao → người xem
  *   theo `dai.nut` · "Chờ Quản lý duyệt…" → "Quản lý" (không ai trong số giáo viên, không vào thanh việc).
  * KHÔNG chạy `myWork` (quét cả phạm vi): Case/PA đọc từ `board` đã dựng, Ý thức / Mini Test / dải chuyển lớp do hồ sơ nạp sẵn.
- * Thêm hai câu: Báo PH của em · tên + vai người làm. Em Tạm dừng / đã kết thúc → rỗng (mọi hạn dừng, T65) — trừ "Chọn bước tiếp sau thi" (OV-12a).
+ * Thêm hai câu: Trao đổi với PH của em · tên + vai người làm. Em Tạm dừng / đã kết thúc → rỗng (mọi hạn dừng, T65) — trừ "Chọn bước tiếp sau thi" (OV-12a).
  */
 export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }, n: Nguon): { cuaBan: ViecHocVien[]; nguoiKhac: ViecHocVien[] } {
   const today = demoToday();
@@ -111,7 +111,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   if (n.trangThaiEm !== 'active') return { cuaBan: bt, nguoiKhac: [] };
   const conn = db();
   type Nhap = Omit<ViecHocVien, 'nguoi' | 'cuaBan' | 'quaHanNgay' | 'gap'> & { nguoiId: number | null; vaiChu?: string; cuaBanTheoVai?: boolean; quaHan?: boolean;
-    /** TL-1 (rà #1927 (3)): Báo PH "Chờ GV sửa" — hạn tạm dừng (`quaHanBaoPh`). */ tamDung?: boolean };
+    /** TL-1 (rà #1927 (3)): Trao đổi với PH "Chờ GV sửa" — hạn tạm dừng (`quaHanBaoPh`). */ tamDung?: boolean };
   const ds: Nhap[] = [];
 
   /* N46: Case của lộ trình đã có KQ thi thật (`sauThi`, cùng `CASE_SAU_THI_SQL` với Công việc) không sinh việc. */
@@ -195,11 +195,11 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
         han: c.han, tone: 'info', nguoiId: -2, nut: 'Mở', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
     }
   }
-  /* P1-04 (B2-07): Báo PH vi phạm / tình hình / sau Meeting CX — CÙNG hàm Công việc (`viecBaoPhCuaToi`: người giữ TVV của em → GVCN / QL), khoá `bao-ph:{id}`.
+  /* P1-04 (B2-07): Trao đổi với PH về vi phạm / tình hình / sau Meeting CX — CÙNG hàm Công việc (`viecBaoPhCuaToi`: người giữ TVV của em → GVCN / QL), khoá `bao-ph:{id}`.
      `tatCa`: QL thấy cả việc TVV giữ (dòng "người khác"). Người xem không giữ được việc này (GV) → 0 câu; còn lại +1 câu. */
   for (const v of viecBaoPhCuaToi(p, { today, tatCa: true, branchId: null, studentId: sid })) {
     const tvv = v.group === 'phoi_hop_tvv';
-    ds.push({ key: v.key, loai: tvv ? 'phoi-hop-tvv' : 'bao-ph-yt', chu: tvv ? 'Báo PH · Meeting CX/GĐCN' : v.phu ?? v.tieuDe, kyNang: null, caseId: null, paId: null,
+    ds.push({ key: v.key, loai: tvv ? 'phoi-hop-tvv' : 'bao-ph-yt', chu: tvv ? 'Trao đổi với PH · Meeting CX/GĐCN' : v.phu ?? v.tieuDe, kyNang: null, caseId: null, paId: null,
       viecId: v.viecId ?? undefined, han: v.due, tone: 'info', nguoiId: v.ownerId, nut: tvv ? 'Ghi KQ' : 'Ghi báo PH', tamDung: !!v.choGvSua,
       mo: { loai: 'tab', tab: 'y-thuc', ...(tvv ? { sub: 'phoi-hop' as const } : {}) } });
   }
@@ -286,13 +286,13 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     if (hien) { hien.nguoiId = p.userId; continue; }
     if (coKhoa.has(v.key)) continue;
     ds.push({ key: v.key, loai: LOAI_GIAO_HV[v.group] ?? 'phoi-hop-sos', chu: v.group === 'mgmt' ? v.tieuDe : v.phu ?? v.tieuDe.split(' · ')[0], kyNang: null, caseId: null, paId: null, viecId: v.viecId ?? undefined,
-      han: v.due, tone: 'info', nguoiId: p.userId, nut: v.actionLabel, tamDung: !!v.choGvSua,   // TL-1 (rà #1927 lần 2): Báo PH đã giao, đang chờ GV sửa
+      han: v.due, tone: 'info', nguoiId: p.userId, nut: v.actionLabel, tamDung: !!v.choGvSua,   // TL-1 (rà #1927 lần 2): Trao đổi với PH đã giao, đang chờ GV sửa
       mo: v.group === 'mgmt' ? { loai: 'duong', href: v.href }
         : v.group === 'yt_hoi_tinh_hinh' && v.viecId ? { loai: 'tinh-hinh', viecId: v.viecId, cauHoi: String(v.reason ?? '') }
         : { loai: 'tab', tab: 'y-thuc', ...(v.group === 'bao_ph_yt' || v.group === 'yt_tra_lai' ? {} : { sub: 'phoi-hop' as const }) } });
   }
 
-  /* Tên + vai người làm — MỘT câu: người có việc + GVCN lớp đang học (Báo PH / Mini Test không người dạy dùng `-1` = GVCN). */
+  /* Tên + vai người làm — MỘT câu: người có việc + GVCN lớp đang học (Trao đổi với PH / Mini Test không người dạy dùng `-1` = GVCN). */
   const ids = [...new Set(ds.map((x) => x.nguoiId).filter((x): x is number => !!x && x > 0))];
   const nguoi = new Map<number, { ten: string; gvcn: boolean; mon: string[] }>();
   let gvcnId: number | null = null;

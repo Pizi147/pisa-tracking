@@ -1,5 +1,5 @@
 /**
- * PHÉP KIỂM SV-YT-TVV (luật 1–2, Q-D1 ①, Q-D3 ①; v4b L1 K1–K12) — việc "Báo PH · {bậc} · {em}" của TVV sau mỗi lần lưu xử lý vi phạm.
+ * PHÉP KIỂM SV-YT-TVV (luật 1–2, Q-D1 ①, Q-D3 ①; v4b L1 K1–K12) — việc "Trao đổi với PH · {bậc} · {em}" của TVV sau mỗi lần lưu xử lý vi phạm.
  * Mỗi mục chạy trong giao dịch rồi cuộn lại (không để dữ liệu cho phép kiểm sau).
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
@@ -7,7 +7,7 @@ import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrSvYtTvvTests(t: YThucTestKit) {
   const { check, checkAsync, assert, conn, TODAY, P, classId, addDays } = t as any;
-  console.log('\nSV-YT-TVV · việc Báo PH của TVV sau lưu xử lý vi phạm');
+  console.log('\nSV-YT-TVV · việc Trao đổi với PH của TVV sau lưu xử lý vi phạm');
 
   const thu = async (fn: () => void | Promise<void>) => { conn.exec('BEGIN IMMEDIATE'); try { await fn(); } finally { conn.exec('ROLLBACK'); } };
   const d: any = await import('../../../shared/domain/index.ts');
@@ -24,7 +24,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
   const loaiYc: any = await import('../duyet/loaiYeuCau.ts');
   const { myWork } = await import('../worklist/mywork.ts');
   const { gomViecChuong } = await import('../../../shared/domain/chuong.ts');
-  /** CHUONG-V2: dòng "Báo PH vi phạm" của chuông = việc `bao_ph_yt` của chính người đó trong `/my-work` (không còn thông báo tự động). */
+  /** CHUONG-V2: dòng "Trao đổi với PH về vi phạm" của chuông = việc `bao_ph_yt` của chính người đó trong `/my-work` (không còn thông báo tự động). */
   const chuong = (p: any) => { xoaNho(); return gomViecChuong(((myWork(p, {}) as any).dong ?? []) as any[]).filter((l) => l.loai === 'bao_ph_yt'); };
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -72,13 +72,13 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(h('2026-09-18', [{ tu: '2026-09-15', den: '2026-09-15' }]) === '2026-09-19', 'dừng 1 ngày → 15 + 4');
   });
 
-  await checkAsync('SVYT-K1 · GVCN lưu xử lý → MỘT việc "Báo PH · Report 1 · HV", hạn hôm nay + 4, người giữ = TVV (việc của tôi + chuông)', () => thu(() => {
+  await checkAsync('SVYT-K1 · GVCN lưu xử lý → MỘT việc "Trao đổi với PH · Report 1 · HV", hạn hôm nay + 4, người giữ = TVV (việc của tôi + chuông)', () => thu(() => {
     const tvv = tvvMoi(); const sid = moiEm(tvv); const [v1] = nVp(sid, 1);
     const r = xuLy(gvcn, sid, [v1]);
     const ds = viecCua(sid);
     assert(ds.length === 1 && ds[0].measure_id === r.id && ds[0].trang_thai === 'mo' && ds[0].han === addDays(TODAY, 4) && ds[0].nhan === 'Report 1', JSON.stringify(ds));
     const it = viecToi(tvv, sid);
-    assert(it.length === 1 && it[0].mine && it[0].ownerId === tvv.userId && it[0].due === addDays(TODAY, 4) && /^Báo PH · Report 1 · SVYT HV/.test(it[0].tieuDe)
+    assert(it.length === 1 && it[0].mine && it[0].ownerId === tvv.userId && it[0].due === addDays(TODAY, 4) && /^Trao đổi với PH · Report 1 · SVYT HV/.test(it[0].tieuDe)
       && it[0].viecId === ds[0].id && it[0].urgency === 'normal' && it[0].statusLabel === 'Chưa báo', JSON.stringify(it));
     const tb = chuong(tvv);
     assert(tb.length === 1 && tb[0].n === 1 && tb[0].quaHan === 0, 'chuông TVV: ' + JSON.stringify(tb));
@@ -103,7 +103,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     xuLy(gvcn, sid, [v1]);
     const it = viecToi(ql, sid);
     assert(it.length === 1 && it[0].mine && it[0].ownerId === ql.userId, 'QL giữ: ' + JSON.stringify(it));
-    assert(chuong(ql).length === 1, 'QL nhận chuông (một dòng loại Báo PH vi phạm)');
+    assert(chuong(ql).length === 1, 'QL nhận chuông (một dòng loại Trao đổi với PH về vi phạm)');
     const han = viecCua(sid)[0].han;
     const a = tvvMoi(); const b = tvvMoi();
     conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(a.userId, sid);
@@ -249,7 +249,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(viecCua(s3)[0].trang_thai === 'mo' && hang('SELECT 1 FROM viec_bao_ph_lan WHERE viec_id = ?', viecCua(s3)[0].id).length === 0, 'lui cả lần ghi');
   }));
 
-  await checkAsync('SVYT-K11 · chuông Báo PH (CHUONG-V2, từ `/my-work`): MỘT dòng loại mỗi người · quá hạn đếm · đổi TVV → sang người mới · HV Tạm dừng → không đếm · ghi xong → hết', () => thu(() => {
+  await checkAsync('SVYT-K11 · chuông Trao đổi với PH (CHUONG-V2, từ `/my-work`): MỘT dòng loại mỗi người · quá hạn đếm · đổi TVV → sang người mới · HV Tạm dừng → không đếm · ghi xong → hết', () => thu(() => {
     const tvv = tvvMoi(); const moi = tvvMoi(); const sid = moiEm(tvv); const [v1] = nVp(sid, 1);
     xuLy(gvcn, sid, [v1]);
     const [v] = viecCua(sid);
@@ -283,7 +283,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     ld.khiTuChoi(ql, { id: the, doi_tuong_id: n.id, hoc_vien_id: sid }, 'Muộn');
     assert(viecCua(sid)[0].trang_thai === 'mo', 'lần xử lý không còn chờ → việc giữ');
     conn.prepare("UPDATE discipline_measures SET kind = 'suspension' WHERE id = ?").run(n.id);
-    assert(viecToi(tvv, sid)[0].tieuDe.startsWith(`Báo PH · ${d.nhanLoaiXuLy('suspension')} ·`) && bp.xemViecBaoPh(tvv, viecCua(sid)[0].id).nhan === d.nhanLoaiXuLy('suspension'), 'tên theo loại mới');
+    assert(viecToi(tvv, sid)[0].tieuDe.startsWith(`Trao đổi với PH · ${d.nhanLoaiXuLy('suspension')} ·`) && bp.xemViecBaoPh(tvv, viecCua(sid)[0].id).nhan === d.nhanLoaiXuLy('suspension'), 'tên theo loại mới');
   }));
 
   await checkAsync('SVYT-K12 · xử lý lô 3 HV → 3 việc (mỗi HV một việc, đúng người giữ)', () => thu(() => {
@@ -301,9 +301,9 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(d.hanBaoPhHieuLuc('2026-09-18', [{ tu: '2026-09-15', den: '2026-09-25' }], '2026-09-20') === '2026-09-20', 'chọn thắng Quay lại');
     assert(d.hanBaoPhHieuLuc('2026-09-18', [], null) === '2026-09-18', 'null = mặc định');
     assert(d.hanPhoiHop('cx_meeting_family', '2026-09-14T03:00:00Z', '2026-09-30') === '2026-09-30' && d.hanPhoiHop('cx_meeting_family', '2026-09-14T03:00:00Z') === '2026-09-19', 'meeting');
-    /* N91 (chủ SP 30/11): việc SOS không hạn trong cấu hình → 5 ngày từ lúc lên SOS; nguồn Báo PH kết quả Test lớp thường vẫn không hạn, đặt hạn được (GV-1). */
+    /* N91 (chủ SP 30/11): việc SOS không hạn trong cấu hình → 5 ngày từ lúc lên SOS; nguồn Trao đổi với PH về kết quả Test lớp thường vẫn không hạn, đặt hạn được (GV-1). */
     assert(d.hanPhoiHop('talk_family', '2026-09-14T03:00:00Z') === '2026-09-19' && d.hanPhoiHop('bao_ph_tvv', '2026-09-14T03:00:00Z') === null
-      && d.hanPhoiHop('bao_ph_tvv', '2026-09-14T03:00:00Z', '2026-09-30') === '2026-09-30', 'việc SOS 5 ngày (N91); Báo PH kết quả Test không hạn, đặt hạn được (GV-1, sửa N34 ②)');
+      && d.hanPhoiHop('bao_ph_tvv', '2026-09-14T03:00:00Z', '2026-09-30') === '2026-09-30', 'việc SOS 5 ngày (N91); Trao đổi với PH về kết quả Test không hạn, đặt hạn được (GV-1, sửa N34 ②)');
   });
 
   const suaHan = (p: any, id: number, han: string | null, hanCu: string | null) => bp.suaHanBaoPh(p, id, { han, hanCu });
@@ -397,7 +397,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(bp.lichSuHan('phoi_hop', m).length === 1, 'lịch sử');
   }));
 
-  await checkAsync('HAN-6 · trần câu SQL sửa hạn (Báo PH, Meeting CX); bối cảnh panel tách vi phạm + ghi chú GVCN', () => thu(async () => {
+  await checkAsync('HAN-6 · trần câu SQL sửa hạn (Trao đổi với PH, Meeting CX); bối cảnh panel tách vi phạm + ghi chú GVCN', () => thu(async () => {
     const { TRAN_GHI_LO } = await import('./tocDoDuong.ts');
     const { soCauSql } = await import('../platform/nguCanhRequest.ts');
     const ph: any = await import('../yThuc/phoiHop.ts');

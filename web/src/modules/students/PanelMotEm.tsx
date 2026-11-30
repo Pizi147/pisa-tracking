@@ -78,7 +78,7 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
   /* OV-13q: việc sau thi THAY nội dung panel (như Ngăn Case, "← tên em"); Gia hạn là hộp nhỏ đè. */
   const [sauThiMo, setSauThiMo] = useState<'thi-that' | 'buoc-tiep' | null>(null);
   const [giaHan, setGiaHan] = useState(false);
-  /* HV-LOP-VIEC: việc ngoài Case (Nhập điểm, Điền Target, Ý thức, Báo PH…) làm tại chỗ — PanelViec THAY nội dung panel, "← tên em" về đây. */
+  /* HV-LOP-VIEC: việc ngoài Case (Nhập điểm, Điền Target, Ý thức, Trao đổi với PH…) làm tại chỗ — PanelViec THAY nội dung panel, "← tên em" về đây. */
   const [viecKhacMo, setViecKhacMo] = useState<WorkItem | null>(null);
   const { homNay } = useNgayNghiepVu();
 

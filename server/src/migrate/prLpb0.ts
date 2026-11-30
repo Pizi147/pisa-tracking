@@ -1,7 +1,7 @@
 /**
  * LPB-0 (N73, chủ SP 26/11 — đặc tả `docs/superpowers/specs/2026-11-26-viec-lien-phong-ban/thiet-ke.md`, sửa bởi `…/2026-11-26-vai-gdcn-lead-tvv-bpxl/thiet-ke.md`),
  * chạy lặp không đổi, khớp `schema.sql`, chỉ THÊM (không đổi dữ liệu — việc chỉ sinh theo lệnh / lần lưu phân công MỚI):
- *   1. `viec_bao_ph.lenh_chuyen_id` + `lenh_mau` (việc TVV "Báo PH · Chuyển lớp").
+ *   1. `viec_bao_ph.lenh_chuyen_id` + `lenh_mau` (việc TVV "Trao đổi với PH · Chuyển lớp").
  *   2. Bảng `viec_nhan_tin` + `viec_nhan_tin_dong` (việc BPXL "Nhận thông tin · Chuyển lớp / Đổi GV").
  */
 const co = (conn: any, ten: string) => !!conn.prepare('SELECT 1 FROM sqlite_master WHERE name = ?').get(ten);

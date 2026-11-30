@@ -122,10 +122,10 @@ export async function runPrVaiMoiTests(t: any) {
     assert(sau.length === 1 && sau[0] !== gdcnMb, `sau gỡ: ${sau}`);
   }));
 
-  check('VM-5 · HV chưa có TVV → Lead TVV chi nhánh giữ việc Báo PH (Head chỉ thấy ở Tất cả); Lead TVV theo dõi Báo PH HV có TVV', () => thu(() => {
+  check('VM-5 · HV chưa có TVV → Lead TVV chi nhánh giữ việc Trao đổi với PH (Head chỉ thấy ở Tất cả); Lead TVV theo dõi Trao đổi với PH HV có TVV', () => thu(() => {
     const v = one(`SELECT v.id, v.student_id FROM viec_bao_ph v JOIN enrollments e ON e.student_id = v.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
         WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND c.branch_id = ? ORDER BY v.id LIMIT 1`, MB);
-    assert(v, 'seed cần việc Báo PH mở ở MB');
+    assert(v, 'seed cần việc Trao đổi với PH mở ở MB');
     conn.prepare(`UPDATE students SET consultant_user_id = NULL WHERE id = ?`).run(v.student_id);
     xoaNho();
     assert(leadTvvCua(MB) === leadMb, 'Lead TVV MB');
@@ -192,7 +192,7 @@ export async function runPrVaiMoiTests(t: any) {
     assert(co(loadPrincipal(leadMb)).length === 1, 'Lead Của tôi');
     assert(co(loadPrincipal(leadMb), 'tat-ca').length === 1, 'Lead Tất cả');
     assert(!co(P.mbManager).length, 'Head Của tôi không còn');
-    /* (rà PTA P1-2) hồ sơ HV: việc của Lead TVV là "của bạn"; (P1-3) người giữ Báo PH cùng nguồn. */
+    /* (rà PTA P1-2) hồ sơ HV: việc của Lead TVV là "của bạn"; (P1-3) người giữ Trao đổi với PH cùng nguồn. */
     const lp = loadPrincipal(leadMb);
     const lopEm = one(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`, v.student_id).c;
     const kq = viecCuaHocVien(lp, v.student_id, cases.skillSupportBoard(lp, v.student_id), { trangThaiEm: 'active', lopId: lopEm, chuongTrinh: null, yThuc: null, miniTest: null, dai: null } as any);
@@ -308,7 +308,7 @@ export async function runPrVaiMoiTests(t: any) {
     assert(xl.xemXepLich(MB_FT)?.userId === bpA, 'Head gán hộ');
   }));
 
-  check('VM-16 · (rà PTA) Báo PH sinh qua đường nghiệp vụ THẬT (Trao đổi gia đình → dongBoViecTvvLuot) khi HV chưa có TVV / TVV hết vai → chốt Lead TVV CN HV', () => thu(() => {
+  check('VM-16 · (rà PTA) Trao đổi với PH sinh qua đường nghiệp vụ THẬT (Trao đổi gia đình → dongBoViecTvvLuot) khi HV chưa có TVV / TVV hết vai → chốt Lead TVV CN HV', () => thu(() => {
     const bp: any = bpMod;
     const tvvCu = tao('consultant', ['MB']);
     const thu1 = (tvv: number | null) => {
@@ -350,10 +350,10 @@ export async function runPrVaiMoiTests(t: any) {
     assert(gv.vaiMeetingXemTruoc('ket_qua', null) === null, 'không chi nhánh');
   });
 
-  check('L2-7 · Head theo dõi Báo PH theo NGƯỜI GIỮ: Lead TVV đã chốt → Head theo dõi · không TVV / Lead (Head giữ) → không · đã giao người khác → theo dõi', () => thu(() => {
+  check('L2-7 · Head theo dõi Trao đổi với PH theo NGƯỜI GIỮ: Lead TVV đã chốt → Head theo dõi · không TVV / Lead (Head giữ) → không · đã giao người khác → theo dõi', () => thu(() => {
     const v = one(`SELECT v.id, v.student_id FROM viec_bao_ph v JOIN enrollments e ON e.student_id = v.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
         WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND c.branch_id = ? ORDER BY v.id LIMIT 1`, MB);
-    assert(v, 'seed cần việc Báo PH mở ở MB');
+    assert(v, 'seed cần việc Trao đổi với PH mở ở MB');
     const head = P.mbManager.userId;
     const coHead = () => { gv.theoDoiVaiBaoPh({ studentIds: [v.student_id] }); return !!one(`SELECT 1 c FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ? AND them_boi IS NULL`, v.id, head); };
     conn.prepare(`UPDATE students SET consultant_user_id = NULL WHERE id = ?`).run(v.student_id);
@@ -369,21 +369,21 @@ export async function runPrVaiMoiTests(t: any) {
     assert(coHead(), 'việc đã giao người khác mà Head không theo dõi');
   }));
 
-  check('L2-5 · TVV hết vai ở chi nhánh HV → bước Báo PH của Tuyến không còn ghi TVV cũ (cùng luật Công việc)', () => thu(() => {
+  check('L2-5 · TVV hết vai ở chi nhánh HV → bước Trao đổi với PH của Tuyến không còn ghi TVV cũ (cùng luật Công việc)', () => thu(() => {
     const v = one(`SELECT v.id, v.measure_id mid, s.consultant_user_id tvv, u.full_name ten FROM viec_bao_ph v JOIN students s ON s.id = v.student_id JOIN users u ON u.id = s.consultant_user_id
         JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
         WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND v.measure_id IS NOT NULL AND c.branch_id = ? ORDER BY v.id LIMIT 1`, MB);
-    assert(v, 'seed cần Báo PH vi phạm mở ở MB, HV có TVV');
+    assert(v, 'seed cần Trao đổi với PH về vi phạm mở ở MB, HV có TVV');
     const nguoiBp = () => { xoaNho(); return (tu.dungTuyen(P.mbManager, { loai: 'vi_pham', khoa: String(v.mid) }).buoc as any[]).find((b) => b.khoa === 'bao_ph' && b.trangThai === 'dang')?.nguoi; };
     assert(nguoiBp() === v.ten, `trước: ${nguoiBp()}`);
     conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE user_id = ? AND role_id = (SELECT id FROM roles WHERE key = 'consultant')`).run(v.tvv);
-    assert(nguoiBp() !== v.ten, 'TVV hết vai vẫn đứng tên bước Báo PH');
+    assert(nguoiBp() !== v.ten, 'TVV hết vai vẫn đứng tên bước Trao đổi với PH');
   }));
 
-  await t.checkAsync('L2-1 · HTTP /y-thuc/bao-ph-lo: CX (toàn hệ thống) · Lead TVV MB nhận nội dung việc Báo PH của "Tất cả" (trước {}) · Lead TVV CP không (đúng phạm vi)', async () => {
+  await t.checkAsync('L2-1 · HTTP /y-thuc/bao-ph-lo: CX (toàn hệ thống) · Lead TVV MB nhận nội dung việc Trao đổi với PH của "Tất cả" (trước {}) · Lead TVV CP không (đúng phạm vi)', async () => {
     const vMb = one(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
         WHERE v.trang_thai = 'mo' AND v.phoi_hop_id IS NOT NULL AND c.branch_id = ? ORDER BY v.id LIMIT 1`, MB);
-    assert(vMb, 'seed cần Báo PH từ Phối hợp mở ở MB');
+    assert(vMb, 'seed cần Trao đổi với PH từ Phối hợp mở ở MB');
     const leadCp = tao('lead_consultant', ['CP']);
     const cx = tao('cx', []);
     const { createApp } = await import('../app.ts');

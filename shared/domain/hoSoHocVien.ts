@@ -176,7 +176,7 @@ export type ManhCau = ChuKhoa & { tone: ToneManh };
 
 const noiVaK = (ds: readonly string[]): ChuKhoa => (ds.length < 2 ? { chu: ds.join('') } : kem('{dau} và {cuoi}', { dau: ds.slice(0, -1).join(', '), cuoi: ds[ds.length - 1] }));
 const toneSos = (n: number): ToneManh => (n >= 3 ? 'sos3' : n === 2 ? 'sos2' : 'sos1');
-/** Việc học thuật (mệnh đề 2) — Ý thức, Báo PH, Bàn giao không tính ở đây. */
+/** Việc học thuật (mệnh đề 2) — Ý thức, Trao đổi với PH, Bàn giao không tính ở đây. */
 const VIEC_HOC_THUAT = new Set(['nguyen-nhan', 'de-ra-pa', 'xac-nhan-pa', 'ghi-ket-qua', 'cho-duyet', 'mini-test']);
 
 export type DauVaoCau = {

@@ -26,7 +26,7 @@ export function BadgeViec({ tong, children, onClick, title, xuong = false, duong
   xuong?: boolean;
   /** GD-19 (mockup ⑪ K7a): "Không xử lý" — viên viền ĐỨT (việc đã xong, không phải đã xử lý). */
   duong?: 'dut' }) {
-  /* Badge bấm được (Báo PH, đề xuất): `title` cũng là tên truy cập — nói việc sẽ mở, không chỉ trạng thái. */
+  /* Badge bấm được (Trao đổi với PH, đề xuất): `title` cũng là tên truy cập — nói việc sẽ mở, không chỉ trạng thái. */
   /* V22 (PTA rà #1649): badge báo hạn / việc chờ (`qua` quá hạn, `cho` chờ · hạn) chỉ màu — không chấm; xong ✓; trạng thái khác giữ chấm. */
   const dau = tong === 'qua' || tong === 'cho' ? null
     : tong === 'xong' ? <span aria-hidden className="text-xs">✓</span>

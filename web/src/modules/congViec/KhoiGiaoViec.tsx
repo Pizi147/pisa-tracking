@@ -19,8 +19,8 @@ import { lucVn } from './gioVn.ts';
 import type { Tuyen } from '../yThuc/kieu.ts';
 
 /**
- * KHỐI PHỤ TRÁCH · HẠN · THEO DÕI (GV-2, N58; mockup `thiet-ke/v22/giao-viec.html` G1–G4, G7) — đầu thân MỌI panel việc giao được (Báo PH vi phạm · tình hình ·
- * Meeting, Phối hợp SOS một việc, Báo PH kết quả Test, Hỏi tình hình, phần Meeting). Một nguồn: `GET /giao-viec/:loai/:id`; nút theo cờ máy chủ
+ * KHỐI PHỤ TRÁCH · HẠN · THEO DÕI (GV-2, N58; mockup `thiet-ke/v22/giao-viec.html` G1–G4, G7) — đầu thân MỌI panel việc giao được (Trao đổi với PH về vi phạm · tình hình ·
+ * Meeting, Phối hợp SOS một việc, Trao đổi với PH về kết quả Test, Hỏi tình hình, phần Meeting). Một nguồn: `GET /giao-viec/:loai/:id`; nút theo cờ máy chủ
  * (`coTheDoiNguoi` · `coTheSuaHan` · `coTheSuaTheoDoi`), không tự suy. Hạn = `DongHan` (một chỗ sửa hạn). Mỗi thao tác máy chủ trả lại khối → vẽ ngay, không GET thêm.
  */
 /* BAOPH-0 / TUYEN-1 (N72 ⑥): + Xử lý vi phạm (`xu_ly`, id = em) · Đã thực hiện (`da_thuc_hien`, id = lần xử lý). */
@@ -33,7 +33,7 @@ export type KhoiGv = {
   loai: LoaiGiao | 'van_hanh'; id: number; tieuDe: string; studentId: number; mo: boolean; branchId: number | null;
   phuTrach: Nguoi[]; macDinh: Nguoi[]; duocGiao: boolean; giaoBoi: Nguoi | null; giaoLuc: string | null;
   han: string | null; hanMacDinh: string | null; hanChon: string | null; coTheSuaHan: boolean;
-  /** Báo PH "Chờ GV sửa" (TL-1): hạn tạm dừng — không tô quá hạn. */ tamDung?: boolean;
+  /** Trao đổi với PH "Chờ GV sửa" (TL-1): hạn tạm dừng — không tô quá hạn. */ tamDung?: boolean;
   /** TL-2: hạn do máy tính lại sau khi GV gửi lại (không "đã chỉnh"). */ hanTinhLai?: boolean;
   theoDoi: (Nguoi & { nguon: string; vai: string | null })[]; toiTheoDoi: boolean; coTheDoiNguoi: boolean; coTheSuaTheoDoi: boolean; hoanTacDuoc: boolean;
   /** GV-3 (N62): Mô tả tuỳ chọn — `noiDung` gửi lại làm `moTaCu` khi sửa (so-và-đổi); người theo dõi chỉ đọc (`coTheSuaMoTa` của máy chủ). */
@@ -146,9 +146,9 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   const ten = (n: Nguoi) => n.ten ?? t('(đã xoá)');
   const nguoiPt = g.phuTrach.length ? g.phuTrach.map(ten).join(', ') : thaoTac.trong ?? t('Head chi nhánh');
   const laToi = toi != null && g.phuTrach.some((x) => x.id === toi);
-  /* N63 ⑦ (A2-15): "Báo PH kết quả Test" nằm ở "Của tôi" của Head (lời 11/11) — khối ghi "Phụ trách {GVCN} · Head làm được" để khỏi hiểu là việc người khác.
+  /* N63 ⑦ (A2-15): "Trao đổi với PH về kết quả Test" nằm ở "Của tôi" của Head (lời 11/11) — khối ghi "Phụ trách {GVCN} · Head làm được" để khỏi hiểu là việc người khác.
      `tieuDe` do máy chủ dựng (`tenViec('bao_ph_tvv')`), không dịch. */
-  const headLam = !laToi && g.mo && g.loai === 'phoi_hop' && g.tieuDe.startsWith('Báo PH kết quả Test') && !!session?.nav?.workOps;
+  const headLam = !laToi && g.mo && g.loai === 'phoi_hop' && g.tieuDe.startsWith('Trao đổi với PH về kết quả Test') && !!session?.nav?.workOps;
   /* TUYEN-1 (mockup v27, critique ⑮): "mặc định" / "{tên} giao" là chữ phụ không viền — khỏi lẫn với ô bấm. */
   const theGiao = g.duocGiao ? <span className="whitespace-nowrap text-[13px] text-faint">{g.giaoBoi?.id === toi ? t('bạn giao') : t('{ten} giao', { ten: g.giaoBoi?.ten ?? '—' })}</span> : null;
   const suaHan = async (han: string | null) => {
@@ -553,9 +553,9 @@ export function DaiChiXem({ g, onBo }: { g: KhoiGv; onBo: () => void }) {
   return (
     <div className="flex min-h-[40px] items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm text-dim" style={{ background: 'var(--surface-2)' }}>
       <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 shrink-0 fill-none stroke-current" strokeWidth={1.5}><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" /><circle cx="8" cy="8" r="2" /></svg>
-      {/* N63 ⑨ (B1-06): TVV của em vẫn ghi Báo PH sau khi việc giao người khác (quyền vai) — không nói "chỉ xem". */}
+      {/* N63 ⑨ (B1-06): TVV của em vẫn ghi Trao đổi với PH sau khi việc giao người khác (quyền vai) — không nói "chỉ xem". */}
       <span className="min-w-0 flex-1">{g.loai === 'bao_ph' && g.theoDoi.some((x) => x.id === session?.user?.id && x.vai === 'tvv')
-        ? t('Bạn đang theo dõi · TVV của HV vẫn ghi Báo PH được') : t('Bạn đang theo dõi · chỉ xem')}</span>
+        ? t('Bạn đang theo dõi · TVV của HV vẫn ghi Trao đổi với PH được') : t('Bạn đang theo dõi · chỉ xem')}</span>
       {g.toiTheoDoi && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={dang} onClick={() => void bo()}>{t('Bỏ theo dõi')}</button>}
     </div>
   );

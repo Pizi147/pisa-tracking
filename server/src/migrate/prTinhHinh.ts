@@ -2,7 +2,7 @@
  * TINH-HINH (chủ SP 12/11, đặc tả `docs/superpowers/specs/2026-11-12-tinh-hinh-hoc-tap/dac-ta.md` mục 2) — CHỈ THÊM, chạy lặp không làm gì, khớp `schema.sql`:
  *   1. `violations.chi_nhac` — "Chỉ nhắc nhở" (1): không vào luật 3 vi phạm / 2 tuần, bậc, việc, số vi phạm. Dữ liệu cũ = 0.
  *   2. Bảng `tinh_hinh_hoc_tap` — GV báo tình hình cho TVV (`gv_tvv`) · TVV hỏi GVCN (`tvv_gvcn`, hạn 3 ngày).
- *   3. `viec_bao_ph.tinh_hinh_id` — việc TVV "Báo PH · Tình hình học tập" (cùng bảng, cùng luật Báo PH).
+ *   3. `viec_bao_ph.tinh_hinh_id` — việc TVV "Trao đổi với PH · Tình hình học tập" (cùng bảng, cùng luật Trao đổi với PH).
  */
 const BANG = `
   CREATE TABLE IF NOT EXISTS tinh_hinh_hoc_tap (

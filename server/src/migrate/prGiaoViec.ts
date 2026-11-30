@@ -5,7 +5,7 @@ import { theoDoiMacDinhMeeting, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts'
  *   1. `phu_trach_id`, `giao_boi`, `giao_luc` trên viec_bao_ph · sos_coordination_actions · tinh_hinh_hoc_tap (NULL = theo luật — dữ liệu cũ giữ nguyên).
  *   2. Bảng viec_theo_doi (người theo dõi) · viec_giao_lan (lịch sử giao) · meeting_phan (Meeting CX / GĐCN: Xếp lịch họp, Kết quả meeting).
  *   3. Chỉ mục một phần `phu_trach_id IS NOT NULL` (việc giao cho tôi) — dòng cũ đều NULL nên không vào chỉ mục, câu cũ không đổi kế hoạch / thứ tự.
- *   4. ĐỔI DỮ LIỆU (chỉ thêm): Meeting CX / GĐCN đã xác nhận trước GV-1 mà việc Báo PH của TVV còn mở → sinh hai phần (chưa xong) để panel / Công việc có
+ *   4. ĐỔI DỮ LIỆU (chỉ thêm): Meeting CX / GĐCN đã xác nhận trước GV-1 mà việc Trao đổi với PH của TVV còn mở → sinh hai phần (chưa xong) để panel / Công việc có
  *      + người theo dõi mặc định của phần vừa sinh (GV-2).
  * Mỗi khối TỰ LÀNH: thiếu bảng HOẶC thiếu chỉ mục nào → chạy lại cả khối (`IF NOT EXISTS`). Bảng gốc chưa có (DB rất cũ ở lần đầu) → bỏ qua; lần sau làm nốt.
  */
@@ -75,7 +75,7 @@ export function migratePrGiaoViec(conn: any, applied: string[]) {
     conn.exec(MEETING);
     applied.push('GV-1: bảng meeting_phan (Meeting CX / GĐCN: Xếp lịch họp · Kết quả meeting) + chỉ mục.');
   }
-  /* 4. Meeting đã xác nhận trước GV-1, việc Báo PH của TVV còn mở, chưa có hai phần → sinh (chi nhánh của em như lúc sinh việc mới). Chạy lặp: ON CONFLICT bỏ qua. */
+  /* 4. Meeting đã xác nhận trước GV-1, việc Trao đổi với PH của TVV còn mở, chưa có hai phần → sinh (chi nhánh của em như lúc sinh việc mới). Chạy lặp: ON CONFLICT bỏ qua. */
   if (co(conn, 'viec_bao_ph') && co(conn, 'students')) {
     const luc = new Date().toISOString();
     const n = conn.prepare(
@@ -90,7 +90,7 @@ export function migratePrGiaoViec(conn: any, applied: string[]) {
     /* GV-2: phần vừa sinh bù chưa có người theo dõi mặc định (TVV · GVCN · Head, như Meeting mới — `theoDoiMacDinhMeeting`). Chạy lặp: chỉ phần sinh ở lần này. */
     if (n) for (const r of conn.prepare(`SELECT DISTINCT mp.phoi_hop_id AS ph, x.student_id AS sid, v.id AS bp FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id
         LEFT JOIN viec_bao_ph v ON v.phoi_hop_id = mp.phoi_hop_id WHERE mp.tao_luc = ?`).all(luc) as any[]) theoDoiMacDinhMeeting(r.ph, r.sid, r.bp ?? null);
-    if (n) applied.push(`GV-1: sinh ${n} phần Meeting CX / GĐCN (Xếp lịch họp · Kết quả meeting) cho Meeting đã xác nhận, Báo PH của TVV còn mở.`);
+    if (n) applied.push(`GV-1: sinh ${n} phần Meeting CX / GĐCN (Xếp lịch họp · Kết quả meeting) cho Meeting đã xác nhận, Trao đổi với PH của TVV còn mở.`);
   }
   /* N67 (chủ SP 24/11, PTA 24/11 "có bù"): Meeting đã có Kết quả meeting xong mà Xếp lịch họp còn mở → Xếp lịch tự xong (`xong_boi` NULL, `xong_luc` = lúc Kết quả xong)
      + lịch sử `tu_xong` (người NULL = hệ thống), như ghi Kết quả sau N67. ĐỔI DỮ LIỆU, chạy lặp không đổi (lần sau không còn dòng `mo` khớp). */
@@ -107,10 +107,10 @@ export function migratePrGiaoViec(conn: any, applied: string[]) {
     for (const r of ds) ghi.run(r.id, r.xong_luc ?? luc);
     if (ds.length) applied.push(`N67: ${ds.length} phần Xếp lịch họp tự xong theo Kết quả meeting đã xong (dữ liệu trước N67).`);
   }
-  /* TD-HEAD-CX (chủ SP 21/11): Báo PH vi phạm ĐANG MỞ thêm bù Head + CX chi nhánh em theo dõi (bỏ dòng hết điều kiện). Tự lành — chạy lại chỉ đổi khi vai / dữ liệu đổi;
+  /* TD-HEAD-CX (chủ SP 21/11): Trao đổi với PH về vi phạm ĐANG MỞ thêm bù Head + CX chi nhánh em theo dõi (bỏ dòng hết điều kiện). Tự lành — chạy lại chỉ đổi khi vai / dữ liệu đổi;
      người đã bỏ theo dõi không bị thêm lại. */
   if (co(conn, 'viec_bao_ph') && co(conn, 'viec_theo_doi') && co(conn, 'viec_giao_lan')) {
     const n = theoDoiVaiBaoPh();
-    if (n) applied.push(`TD-HEAD-CX: ${n} dòng người theo dõi Head / CX của Báo PH vi phạm (thêm bù việc đang mở / bỏ dòng hết vai / dọn việc đóng quá 7 ngày).`);
+    if (n) applied.push(`TD-HEAD-CX: ${n} dòng người theo dõi Head / CX của Trao đổi với PH về vi phạm (thêm bù việc đang mở / bỏ dòng hết vai / dọn việc đóng quá 7 ngày).`);
   }
 }

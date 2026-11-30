@@ -414,7 +414,7 @@ function hangHvFt(hv: readonly any[], standing: Map<number, Standing>, allCases:
     for (const r of db().prepare(`SELECT code, week_start FROM report_periods WHERE code IN (${ph})`).all(...lo) as any[]) tuanCua.set(r.code, r.week_start);
   });
   const diem = diemCuaLuot(hv.map((h) => standing.get(h.id)?.attemptId).filter((x): x is number => !!x));
-  /* K7: Báo PH của lần xử lý gần nhất (em có bậc) — MỘT câu, chỉ em có chip bậc. */
+  /* K7: Trao đổi với PH của lần xử lý gần nhất (em có bậc) — MỘT câu, chỉ em có chip bậc. */
   const baoPh = new Map<number, { lan: string; xong: boolean; ngay: string | null }>();
   theoLoJson(hv.map((h) => h.id as number).filter((id) => vl.yThucHop.has(id)), (json) => {
     for (const r of db().prepare(`SELECT v.student_id, v.nhan, v.trang_thai,

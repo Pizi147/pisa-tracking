@@ -273,7 +273,7 @@ export async function runPrLpb0Tests(t: any) {
     assert(ntCua(dich)[0].trang_thai === 'bo', 'Hoàn tác lưu → tự đóng');
   }));
 
-  check('LPB-11 · /my-work: BPXL có nhóm "Nhận thông tin"; TVV có dòng Báo PH · Chuyển lớp (nhomChuyenLop = lớp nguồn); tuyến Chuyển lớp đủ bước, phụ trách chính = GVCN lớp cũ', () => thu(() => {
+  check('LPB-11 · /my-work: BPXL có nhóm "Nhận thông tin"; TVV có dòng Trao đổi với PH · Chuyển lớp (nhomChuyenLop = lớp nguồn); tuyến Chuyển lớp đủ bước, phụ trách chính = GVCN lớp cũ', () => thu(() => {
     const { nguon, dich } = dung();
     const [la] = ra(nguon, dich, [em(nguon), em(nguon)]);
     const nt = ntCua(dich)[0];

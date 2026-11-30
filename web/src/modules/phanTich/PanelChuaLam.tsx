@@ -35,7 +35,7 @@ function gopBai(ds: readonly DongViecHan[]): Dong[] {
     if (!x) m.set(k, { d, n: 1 });
     else { x.n += 1; if ((d.treNgay ?? 0) > (x.d.treNgay ?? 0)) x.d = { ...x.d, treNgay: d.treNgay }; }
   }
-  /* Chủ SP 29/11: việc xếp theo LOẠI VIỆC (Case · Bàn giao · Ý thức · Báo PH · Khác); bài chấm giữ thứ tự máy chủ (quá hạn lâu nhất trước). Sắp ổn định. */
+  /* Chủ SP 29/11: việc xếp theo LOẠI VIỆC (Case · Bàn giao · Ý thức · Trao đổi với PH · Khác); bài chấm giữ thứ tự máy chủ (quá hạn lâu nhất trước). Sắp ổn định. */
   return [...m.values()].sort((a, b) => TAB_VIEC_HAN.indexOf(a.d.tab) - TAB_VIEC_HAN.indexOf(b.d.tab));
 }
 

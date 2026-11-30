@@ -1,6 +1,6 @@
 /**
  * PHÉP KIỂM SUA-RA-1228 (chủ SP 07/11, "Giao nhóm A" từ bản rà ngoài #1228) — phần chạy được ngoài trình duyệt:
- *  F01 · Việc đã xong "Báo PH" lọc theo HẠN HIỆU LỰC (hạn chọn) — không theo hạn gốc
+ *  F01 · Việc đã xong "Trao đổi với PH" lọc theo HẠN HIỆU LỰC (hạn chọn) — không theo hạn gốc
  *  F05 · Đóng / Esc hộp xác nhận (409 canXacNhan) = `ApiError.huy`, không phải lỗi; 409 xung đột thật KHÔNG bị nuốt
  *  F08 · Nhận xét Tutor: `coSua` (người ghi, mọi lúc) tách `coXoa` (thêm trong 24 giờ) — LUAT-34
  * F02–F04, F06, F07, 8.3 là hành vi của React trong trang → bấm thử trên dev server (mô tả PR).
@@ -12,14 +12,14 @@ export async function runSuaRa1228Tests(t: any) {
   const api = await import('../../../web/src/lib/api.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { loadPrincipal } = await import('../permissions.ts');
-  console.log('\nSUA-RA-1228 · F01 Báo PH hạn chọn · F05 huỷ hộp xác nhận · F08 coSua / coXoa');
+  console.log('\nSUA-RA-1228 · F01 Trao đổi với PH hạn chọn · F05 huỷ hộp xác nhận · F08 coSua / coXoa');
 
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const run = (sql: string, ...a: unknown[]) => conn.prepare(sql).run(...a);
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
 
   // ---------------------------------------------------------------- F01
-  check('F01 · Báo PH xong: hạn gốc 20/09 hoặc 01/12, hạn chọn 05/11 → tháng 11 có tính (đúng hạn); bỏ hạn chọn → về hạn gốc, không tính tháng 11', () => thu(() => {
+  check('F01 · Trao đổi với PH xong: hạn gốc 20/09 hoặc 01/12, hạn chọn 05/11 → tháng 11 có tính (đúng hạn); bỏ hạn chọn → về hạn gốc, không tính tháng 11', () => thu(() => {
     const s = one(`SELECT s.id, s.branch_id cn FROM students s WHERE s.consultant_user_id IS NOT NULL AND EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id AND e.status = 'active') LIMIT 1`);
     const ky = (khung: 'ft' | 'thuong') => ({ cns: [s.cn], khung, tu: '2026-11-01', cuoi: '2026-11-30', homNay: '2026-11-07' });
     const co = (id: number) => vx.viecXongCn(ky('ft')).get(s.cn).find((x: any) => x.key === `bao-ph:${id}`);   // PR-3: viecDaXong (theo người, theo khung) bỏ — viecXongCn mọi khung

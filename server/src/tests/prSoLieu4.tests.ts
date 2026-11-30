@@ -2,7 +2,7 @@
  * PHÉP KIỂM GÓI 7 SO-LIEU-4 (AUDIT-2111, N63) — mỗi mục so HAI đường cùng một số:
  *  · B2-08: (đã bỏ 29/11) ô "Chờ chấm" ở hồ sơ lớp không còn — phép kiểm chỉ giữ không-còn-badge.
  *  · B2-10: "Nhập điểm MT cũ" (`lich-su:{lớp}`) của GVCN ở Công việc có ở thanh việc hồ sơ HV của MỌI em trong `emIds` (cùng khoá).
- *  · TVV cũ (sau #1948): vai TVV chuyển sang chi nhánh khác → `/my-work` không còn việc TVV / Báo PH của em chi nhánh cũ; TVV hiện tại vẫn còn, badge = Σ dòng.
+ *  · TVV cũ (sau #1948): vai TVV chuyển sang chi nhánh khác → `/my-work` không còn việc TVV / Trao đổi với PH của em chi nhánh cũ; TVV hiện tại vẫn còn, badge = Σ dòng.
  *  · B2-07 / B2-03 (hàm chung): `badgeTab` đếm cần làm ngay, `n` = tổng dòng; `badgeLop` ô Chờ chấm theo việc khi có `soViecChoCham`.
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
@@ -48,10 +48,10 @@ export async function runPrSoLieu4Tests(t: YThucTestKit) {
     assert(soEm > 0, 'đã so ít nhất một HV');
   });
 
-  check('TVV cũ (đổi chi nhánh) · /my-work không còn việc TVV / Báo PH của HV chi nhánh cũ; TVV hiện tại giữ nguyên; badge = Σ dòng', () => {
+  check('TVV cũ (đổi chi nhánh) · /my-work không còn việc TVV / Trao đổi với PH của HV chi nhánh cũ; TVV hiện tại giữ nguyên; badge = Σ dòng', () => {
     const r = mot(`SELECT s.consultant_user_id AS tvv FROM viec_bao_ph v JOIN students s ON s.id = v.student_id
       WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND s.consultant_user_id IS NOT NULL ORDER BY v.id LIMIT 1`);
-    assert(r?.tvv, 'seed có Báo PH mở của một TVV');
+    assert(r?.tvv, 'seed có Trao đổi với PH mở của một TVV');
     xoaNho();
     const tvv = loadPrincipal(r.tvv);
     const truoc = myWork(tvv) as any;
@@ -73,11 +73,11 @@ export async function runPrSoLieu4Tests(t: YThucTestKit) {
   const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const tatVaiTvv = (uid: number) => conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ? AND role_id IN (SELECT id FROM roles WHERE key = 'consultant')`).run(uid);
 
-  check('Rà #1960 (1) · TVV hết vai ở chi nhánh HV, chưa ai đổi TVV → Báo PH không mồ côi: Head giữ ("Của tôi", badge), "Tất cả" không đứng tên TVV cũ', () => thu(() => {
+  check('Rà #1960 (1) · TVV hết vai ở chi nhánh HV, chưa ai đổi TVV → Trao đổi với PH không mồ côi: Head giữ ("Của tôi", badge), "Tất cả" không đứng tên TVV cũ', () => thu(() => {
     const r = mot(`SELECT v.id, s.consultant_user_id AS tvv FROM viec_bao_ph v JOIN students s ON s.id = v.student_id JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
       JOIN classes c ON c.id = e.class_id JOIN branches b ON b.id = c.branch_id AND b.code = 'MB'
       WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND s.consultant_user_id IS NOT NULL ORDER BY v.id LIMIT 1`);
-    assert(r, 'seed có Báo PH mở của HV MB có TVV');
+    assert(r, 'seed có Trao đổi với PH mở của HV MB có TVV');
     const khoa = (it: any) => (it.group === 'bao_ph_yt' || it.group === 'phoi_hop_tvv') && String(it.key) === `bao-ph:${r.id}`;   // BAOPH-0: việc TVV Trao đổi gia đình ở nhóm Phối hợp
     xoaNho();
     const truoc = myWork(P.mbManager) as any;
@@ -86,7 +86,7 @@ export async function runPrSoLieu4Tests(t: YThucTestKit) {
     tatVaiTvv(r.tvv);
     xoaNho();
     const sau = myWork(P.mbManager) as any;
-    assert((sau.items as any[]).some((it) => khoa(it) && it.mine), `sau: Head giữ Báo PH ${r.id} — khoá Báo PH của Head: ${(sau.items as any[]).filter((x) => x.group === 'bao_ph_yt').map((x) => x.key).slice(0, 5)}`);
+    assert((sau.items as any[]).some((it) => khoa(it) && it.mine), `sau: Head giữ Trao đổi với PH ${r.id} — khoá Trao đổi với PH của Head: ${(sau.items as any[]).filter((x) => x.group === 'bao_ph_yt').map((x) => x.key).slice(0, 5)}`);
     assert(sau.summary.total >= truoc.summary.total, `badge Head không giảm: ${truoc.summary.total} → ${sau.summary.total}`);
     xoaNho();
     const tc = ((myWork(P.mbManager, { nguoi: 'tat-ca' }) as any).items as any[]).filter(khoa);

@@ -124,13 +124,13 @@ export function syncSosCoordination(attempt: { id: number; student_id: number; a
  */
 export function dongBoBaoPh(attempt: { id: number; student_id: number; class_id?: number | null; cycle_id?: number | null }, monTruot: string[]) {
   dongBoNguonBaoPh(attempt, monTruot);
-  /* BAOPH-0 (N72 ⑤, thay N6 phần GVCN): việc Báo PH kết quả Progress là việc TVV — sinh / đóng / mở lại theo dòng nguồn (thay tin "nhờ TVV" cho GVCN). */
+  /* BAOPH-0 (N72 ⑤, thay N6 phần GVCN): việc Trao đổi với PH về kết quả Progress là việc TVV — sinh / đóng / mở lại theo dòng nguồn (thay tin "nhờ TVV" cho GVCN). */
   dongBoViecTvvLuot([attempt.id]);
 }
 function dongBoNguonBaoPh(attempt: { id: number; student_id: number; class_id?: number | null; cycle_id?: number | null }, monTruot: string[]) {
   const conn = db();
-  if (kckCuaLuot(attempt)) monTruot = [];   // OV-9: em KCK — Case nhẹ, không Báo PH (việc chưa làm tự rút như hết môn trượt)
-  /* CAU-HINH-CASE-SOS: việc của mốc Progress Test theo bản của bài (bản gốc chỉ Báo PH kết quả Test) — việc khác cùng luật sinh / rút / hồi. */
+  if (kckCuaLuot(attempt)) monTruot = [];   // OV-9: em KCK — Case nhẹ, không Trao đổi với PH (việc chưa làm tự rút như hết môn trượt)
+  /* CAU-HINH-CASE-SOS: việc của mốc Progress Test theo bản của bài (bản gốc chỉ Trao đổi với PH về kết quả Test) — việc khác cùng luật sinh / rút / hồi. */
   const coSan = conn.prepare('SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND preset = 1').all(attempt.id) as any[];
   const pb = pbCuaLuot(coSan);
   const viec = mocThuong(pb).progress.viec;
@@ -157,7 +157,7 @@ function dongBoNguonBaoPh(attempt: { id: number; student_id: number; class_id?: 
 }
 
 /**
- * MÔN BỊ BỎ KHỎI BÁO PHỤ HUYNH (PR-UXF-b R5-4, Câu 2 = A): Báo PH tính THEO CASE của bài Giữa khoá, không theo môn trượt. Môn nào có Case (nối qua tín hiệu của
+ * MÔN BỊ BỎ KHỎI BÁO PHỤ HUYNH (PR-UXF-b R5-4, Câu 2 = A): Trao đổi với PH tính THEO CASE của bài Giữa khoá, không theo môn trượt. Môn nào có Case (nối qua tín hiệu của
  * CHÍNH bài đó) đã được Quản lý duyệt "Không cần theo dõi" hoặc bị rút vì sửa điểm thì không còn trong việc; Case đang mở HOẶC đã xong bình thường vẫn tính.
  * Môn trượt chưa có Case nào (lớp không tự tạo Case) vẫn tính — chỉ bỏ khi nhà trường đã quyết không theo dõi. MỘT câu theo lô 400 cho cả tập bài.
  */
@@ -177,7 +177,7 @@ export function monBoKhoiBaoPh(attemptIds: readonly number[]): Map<number, Map<s
 }
 
 /**
- * "Môn tính" của Báo PH: môn trượt trừ môn đã bỏ (`bo`: môn → ngày đóng Case). Việc ĐÃ LÀM (`daLamNgay`) giữ đúng nội dung đã báo phụ huynh —
+ * "Môn tính" của Trao đổi với PH: môn trượt trừ môn đã bỏ (`bo`: môn → ngày đóng Case). Việc ĐÃ LÀM (`daLamNgay`) giữ đúng nội dung đã báo phụ huynh —
  * chỉ trừ môn có Case đóng TRƯỚC ngày làm (rà UXF-b P2: duyệt "Không cần theo dõi" sau đó không viết lại việc đã làm).
  */
 export function monTinhBaoPh(monTruot: readonly string[], bo: ReadonlyMap<string, string> | undefined, daLamNgay: string | null): string[] {
@@ -187,7 +187,7 @@ export function monTinhBaoPh(monTruot: readonly string[], bo: ReadonlyMap<string
 export const monBaoPh = (attemptId: number, monTruot: string[]): string[] => monTinhBaoPh(monTruot, monBoKhoiBaoPh([attemptId]).get(attemptId), null);
 
 /**
- * Đồng bộ lại Báo PH của MỘT bài Giữa khoá sau khi Case của nó đổi trạng thái (Quản lý duyệt "Không cần theo dõi", mở lại). Môn trượt lấy từ tín hiệu còn hiệu lực
+ * Đồng bộ lại Trao đổi với PH của MỘT bài Giữa khoá sau khi Case của nó đổi trạng thái (Quản lý duyệt "Không cần theo dõi", mở lại). Môn trượt lấy từ tín hiệu còn hiệu lực
  * của chính bài (cùng nguồn `turnsOf`). Bài không phải Giữa khoá lớp thường: không làm gì.
  */
 export function dongBoBaoPhCuaBai(attemptId: number) {
@@ -198,7 +198,7 @@ export function dongBoBaoPhCuaBai(attemptId: number) {
   dongBoBaoPh(a, monBaoPh(attemptId, mon));
 }
 
-/** Những em (trong `studentIds`) còn việc Báo PH kết quả Test CHƯA làm — MỘT câu (một tham số JSON — S5) (cột Việc tiếp theo của GVCN, PR-LT2a).
+/** Những em (trong `studentIds`) còn việc Trao đổi với PH về kết quả Test CHƯA làm — MỘT câu (một tham số JSON — S5) (cột Việc tiếp theo của GVCN, PR-LT2a).
  *  TD6: JOIN lượt thay `attempt_id IN (SELECT … FROM assessment_attempts)` — câu cũ quét cả bảng lượt. */
 export function emCoBaoPhChuaLam(studentIds: readonly number[]): Set<number> {
   const out = new Set<number>();
@@ -226,7 +226,7 @@ export type CoordinationAction = {
   han: string | null; quaHan: boolean;
   /** HAN-BAO-PH (chủ SP 03/11, 17.2): meeting CX — hạn mặc định (tạo + 5) · hạn người dùng chọn (null = mặc định). Việc khác: null · null. */
   hanMacDinh: string | null; hanChon: string | null;
-  /** PR-LT2a (N3): 4 nội dung Báo PH kết quả Test (chỉ việc `bao_ph_tvv`) — kết quả · môn khó khăn · nguyên nhân · phương án + khả năng học lại. */
+  /** PR-LT2a (N3): 4 nội dung Trao đổi với PH về kết quả Test (chỉ việc `bao_ph_tvv`) — kết quả · môn khó khăn · nguyên nhân · phương án + khả năng học lại. */
   noiDung: string[] | null;
   /** PR-PHH: true khi việc `bao_ph_tvv` đã xong mà chưa lưu bản chụp (xác nhận trước PR này) — `noiDung` là nội dung HIỆN TẠI, không phải nội dung đã báo. */
   noiDungLaHienTai: boolean;
@@ -423,7 +423,7 @@ export function tvvCuaHanhDong(p: Principal, ids: readonly number[]): Map<number
 
 /**
  * PHOI-HOP-V2 (chủ SP 11/11: "TVV… báo với gia đình, sắp xếp buổi họp và báo lại kết quả, như phần ý thức") — TRONG tx, sau mọi lần đổi trạng thái một
- * hành động Meeting CX: chuyển sang Xong → có việc TVV (sinh mới, hạn = hôm nay + 4 như Báo PH; việc hệ thống đóng khi "Đưa lại" thì mở lại); không còn xác nhận
+ * hành động Meeting CX: chuyển sang Xong → có việc TVV (sinh mới, hạn = hôm nay + 4 như Trao đổi với PH; việc hệ thống đóng khi "Đưa lại" thì mở lại); không còn xác nhận
  * (Hoàn tác / Đưa lại / Bỏ) → việc TVV còn mở thành "Đã bỏ" lý do hệ thống (không xoá dòng), đã xong giữ kết quả. Chạy lặp không đổi gì.
  */
 /** N91: Meeting CX/GĐCN chưa bỏ của lượt → hai phần mở (chạy lặp không đổi — khoá duy nhất phần). */
@@ -438,10 +438,10 @@ function dongBoViecTvv(id: number, truoc: string): void {
   /* N91 (chủ SP 30/11): việc TVV Trao đổi gia đình không còn chờ GVCN xác nhận (sinh khi lên SOS) — xác nhận / Hoàn tác việc GVCN không đụng việc TVV. */
   const v = db().prepare('SELECT id, trang_thai, bo_ly_do FROM viec_bao_ph WHERE phoi_hop_id = ?').get(id) as { id: number; trang_thai: string; bo_ly_do: string | null } | undefined;
   /* CAU-HINH-CASE-SOS: bước TVV theo bản chụp của dòng (`pb_moc`); không có bước TVV → không sinh việc.
-     BAOPH-0 C8 (chủ SP 26/11): lượt đã có Trao đổi gia đình (việc TVV báo PH, nói luôn việc họp) → Meeting KHÔNG sinh việc Báo PH thứ hai — còn hai phần Xếp lịch → Kết quả. */
+     BAOPH-0 C8 (chủ SP 26/11): lượt đã có Trao đổi gia đình (việc TVV báo PH, nói luôn việc họp) → Meeting KHÔNG sinh việc Trao đổi với PH thứ hai — còn hai phần Xếp lịch → Kết quả. */
   const buoc = laMeetingCx(r.kind) && db().prepare(`SELECT 1 FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'talk_family' AND status != 'removed'`).get(r.attempt_id)
     ? null : buocTvvViec(r);
-  const hanTvv = () => addDaysIso(demoToday(), (buoc?.hanNgay ?? HAN_MEETING_CX_NGAY) - 1);   // n ngày lịch = hôm nay + (n − 1), như Báo PH
+  const hanTvv = () => addDaysIso(demoToday(), (buoc?.hanNgay ?? HAN_MEETING_CX_NGAY) - 1);   // n ngày lịch = hôm nay + (n − 1), như Trao đổi với PH
   if (r.status === 'done') {
     /* Rà PTA (4): "Sửa" việc đã xong (ngày, chữ) không sinh lại việc TVV / chuông — chỉ lần chuyển sang Xong. */
     if (truoc === 'done') return;
@@ -455,7 +455,7 @@ function dongBoViecTvv(id: number, truoc: string): void {
       db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_ly_do_chu = NULL, bo_boi = NULL, bo_luc = NULL, han = ?, han_chon = NULL WHERE id = ?`)
         .run(hanTvv(), v.id);
     }
-    /* GV-1 (N58, B2): Meeting CX / GĐCN = ba phần độc lập — Xếp lịch họp (BPXL) + Kết quả meeting (CX) cạnh Báo PH của TVV (chỉ khi cấu hình có bước TVV);
+    /* GV-1 (N58, B2): Meeting CX / GĐCN = ba phần độc lập — Xếp lịch họp (BPXL) + Kết quả meeting (CX) cạnh Trao đổi với PH của TVV (chỉ khi cấu hình có bước TVV);
        hai phần sinh cả khi không có bước TVV. Người theo dõi mặc định; chạy lặp không đổi. */
     if (laMeetingCx(r.kind)) moPhanMeeting(id, r.student_id, bp);
     return;
@@ -531,7 +531,7 @@ function turnsOf(p: Principal, rows: any[]): CoordinationTurn[] {
         kind: a.kind, ct: a.programme_code ?? null, scored: r.scored, required: r.required, failedSkills: skills, tyLeTong: r.tyLeTong,
         khongChiaMon: CHUONG_TRINH_KHONG_CHIA_MON.includes(a.programme_code), nguong: r.passThreshold,
       });
-      /* R5-4: Báo PH theo CASE — môn đã "Không cần theo dõi" / rút vì sửa điểm không nằm trong "môn khó khăn". Việc đã làm: chỉ môn đóng trước ngày làm. */
+      /* R5-4: Trao đổi với PH theo CASE — môn đã "Không cần theo dõi" / rút vì sửa điểm không nằm trong "môn khó khăn". Việc đã làm: chỉ môn đóng trước ngày làm. */
       const truot = skills;
       noiDungCua = (daLamNgay) => { const tinh = monTinhBaoPh(truot, boBaoPh.get(attemptId), daLamNgay); return noiDungBaoPh({
         ketQua: [kq.chinh, kq.phu].filter(Boolean).join(' · '),
@@ -699,7 +699,7 @@ export function coordinationOfStudent(p: Principal, studentId: number) {
     .prepare('SELECT * FROM sos_coordination_actions WHERE student_id = ? ORDER BY attempt_id, id')
     .all(studentId) as any[];
   /* GV-2 (N58, PTA rà quyền #1930 A): người được giao làm ĐÚNG việc của mình — không `student.view` thì chỉ nhận lượt + hành động giao cho mình, còn mở,
-     lượt chưa huỷ (không mức SOS các lượt khác, không việc / ghi chú / nội dung Báo PH của việc khác). Không việc nào như vậy (hoặc hết hiệu lực) → 403 như cũ. */
+     lượt chưa huỷ (không mức SOS các lượt khác, không việc / ghi chú / nội dung Trao đổi với PH của việc khác). Không việc nào như vậy (hoặc hết hiệu lực) → 403 như cũ. */
   if (!can(p, PERMISSIONS.STUDENT_VIEW, { studentId })) {
     const huy = new Set((db().prepare(`SELECT id FROM assessment_attempts WHERE student_id = ? AND status = 'cancelled'`).all(studentId) as any[]).map((a) => a.id));
     rows = rows.filter((r) => r.phu_trach_id === p.userId && r.status === 'pending' && !huy.has(r.attempt_id));
@@ -789,7 +789,7 @@ export function addCoordination(p: Principal, attemptId: number, input: { kind?:
 /**
  * P07 — XÁC NHẬN ĐÃ XONG. Bắt buộc NGÀY THỰC HIỆN (không cho ngày tương lai); ghi chú và tệp tuỳ chọn; không hỏi tiến bộ (đó là chuyện của Case
  * học thuật, không phải của Phối hợp). Người thực hiện mặc định là người xác nhận; ghi `performerName` khi việc do người khác làm (CS, GĐCN…).
- * OV-7a: việc ĐÃ XONG lưu lại được (sửa ngày / ghi chú / người) — cùng form, cùng kiểm; Báo PH chụp lại nội dung; nhật ký giữ bản trước.
+ * OV-7a: việc ĐÃ XONG lưu lại được (sửa ngày / ghi chú / người) — cùng form, cùng kiểm; Trao đổi với PH chụp lại nội dung; nhật ký giữ bản trước.
  */
 export function confirmCoordination(p: Principal, id: number, input: { performedOn?: string | null; note?: string | null; performerName?: string | null;
   /** L3-web: `updatedAt` của bản panel đã thấy (null = việc chưa từng sửa). Không gửi (web cũ) → chỉ so-và-đổi trong giao dịch như R1. */ updatedAt?: string | null }): CoordinationAction {
@@ -881,7 +881,7 @@ export function removeCoordination(p: Principal, id: number, input: { reasonCode
   return viewOf(id, p);
 }
 
-/** PR-PHH → BAOPH-0: bản chụp 4 nội dung Báo PH kết quả Test lúc báo xong (ngày `ngay`) — cùng `turnsOf` đang hiển thị. TRONG tx, trước khi đổi dòng. */
+/** PR-PHH → BAOPH-0: bản chụp 4 nội dung Trao đổi với PH về kết quả Test lúc báo xong (ngày `ngay`) — cùng `turnsOf` đang hiển thị. TRONG tx, trước khi đổi dòng. */
 export function banChupBaoPh(p: Principal, id: number, ngay: string): string[] | null {
   return turnsOf(p, [{ ...loadAction(id), status: 'done', performed_on: ngay, noi_dung_luc_bao: null }])[0]?.actions[0]?.noiDung ?? null;
 }
@@ -900,7 +900,7 @@ export function noiDungNguonTvv(p: Principal, id: number): string | null {
     .filter(Boolean).join('\n');
 }
 
-/** TUYEN-2 (mockup v27 T11a): `noiDungNguonTvv` theo LÔ — MỘT câu đọc các việc nguồn + `turnsOf` một lần (bảng Báo PH nhiều em). */
+/** TUYEN-2 (mockup v27 T11a): `noiDungNguonTvv` theo LÔ — MỘT câu đọc các việc nguồn + `turnsOf` một lần (bảng Trao đổi với PH nhiều em). */
 export function noiDungNguonTvvLo(p: Principal, ids: readonly number[]): Map<number, string | null> {
   const ra = new Map<number, string | null>();
   if (!ids.length) return ra;
@@ -916,13 +916,13 @@ export function noiDungNguonTvvLo(p: Principal, ids: readonly number[]): Map<num
 
 const LOAI_BO_PHOI_HOP = 'bo_phoi_hop';
 /** BAOPH-0 (N72 ⑤): GVCN / Head thôi bước báo PH — nói lý do + bước tiếp. */
-const NGUON_TVV = 'Việc này TVV báo phụ huynh — ghi kết quả, bỏ hay khôi phục ở việc Báo PH của TVV (GVCN theo dõi).';
+const NGUON_TVV = 'Việc này TVV báo phụ huynh — ghi kết quả, bỏ hay khôi phục ở việc Trao đổi với PH của TVV (GVCN theo dõi).';
 /** Rà #2233 P2-4 (không khoá cứng): việc TVV do GVCN THÊM TAY (`preset = 0`) mà TVV chưa ghi lần nào — GVCN tự gỡ / khôi phục được (thêm nhầm). */
 const themNham = (r: { id: number; preset: number }): boolean =>
   r.preset === 0 && !db().prepare('SELECT 1 FROM viec_bao_ph_lan l JOIN viec_bao_ph v ON v.id = l.viec_id WHERE v.phoi_hop_id = ?').get(r.id);
 
 /**
- * OV-7a: việc "Đã xong" bấm nhầm → "Đưa lại Cần xử lý" (bỏ ngày / người / bản chụp Báo PH; ghi chú giữ để lưu lại); việc người dùng đã Bỏ → "Khôi phục".
+ * OV-7a: việc "Đã xong" bấm nhầm → "Đưa lại Cần xử lý" (bỏ ngày / người / bản chụp Trao đổi với PH; ghi chú giữ để lưu lại); việc người dùng đã Bỏ → "Khôi phục".
  * Việc HỆ THỐNG bỏ (mức SOS đổi, lượt huỷ) theo điểm — không khôi phục tay. Số liệu Phối hợp đọc trạng thái hiện tại nên tự đếm lại.
  */
 export function moLaiCoordination(p: Principal, id: number): CoordinationAction {

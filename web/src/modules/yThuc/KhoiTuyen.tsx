@@ -46,7 +46,7 @@ function Dau({ tt }: { tt: TrangThaiBuoc }) {
  */
 type PropTuyen = { className?: string;
   /** Bước mở sẵn nội dung (mockup v27: T4 lời TVV trả ở bước đang ở · T7 nội dung GV gửi) — thay hộp nội dung riêng của panel. */ moSan?: (b: BuocTuyen) => boolean;
-  /** Nội dung panel tự vẽ cho một bước (vd Báo PH: danh sách vi phạm có "Trả lại" ở bước "GV ghi n vi phạm") — thay chữ máy chủ khi mở; null = như thường. */
+  /** Nội dung panel tự vẽ cho một bước (vd Trao đổi với PH: danh sách vi phạm có "Trả lại" ở bước "GV ghi n vi phạm") — thay chữ máy chủ khi mở; null = như thường. */
   thanRieng?: (b: BuocTuyen) => ReactNode | null };
 export function KhoiTuyen({ tuyen, ...o }: PropTuyen & { tuyen: Tuyen | null | undefined }) {
   /* Dựng lại khi đổi tuyến (tải xong sau khối việc) — mở sẵn tính đúng lúc có dữ liệu. */

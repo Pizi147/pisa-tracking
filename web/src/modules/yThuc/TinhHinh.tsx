@@ -22,7 +22,7 @@ import { MucViecCon } from '../congViec/MucViecCon.tsx';
 
 /**
  * TÌNH HÌNH HỌC TẬP (chủ SP 12/11, mockup `thiet-ke/v20/tinh-hinh.html` A1 · C · F) — dòng trong khối em + hộp nhỏ neo nút.
- *   `gv_tvv`: GV báo tình hình cho TVV, nội dung tự do (KHÔNG phân loại); TVV ghi "Đã báo PH" qua panel Báo PH sẵn có.
+ *   `gv_tvv`: GV báo tình hình cho TVV, nội dung tự do (KHÔNG phân loại); TVV ghi "Đã báo PH" qua panel Trao đổi với PH sẵn có.
  *   `tvv_gvcn`: TVV hỏi GVCN, hạn 3 ngày tính cả hôm nay; GVCN ghi kết quả. Chữ ngắn: không "TVV {tên}" (tên TVV đã ở dưới tên em — chủ SP 12/11).
  */
 const TOI_DA = 500, TOI_THIEU = CHU_TOI_THIEU;   // N50 (6), cùng máy chủ
@@ -86,7 +86,7 @@ export function daXuLyTinhHinh(x: TinhHinhView, homNay: string): { gv?: ReactNod
 }
 
 export type ThaoTacTh = {
-  /** TVV / QL ghi kết quả báo PH (panel Báo PH sẵn có). */ onGhiBaoPh: (x: TinhHinhView) => void;
+  /** TVV / QL ghi kết quả báo PH (panel Trao đổi với PH sẵn có). */ onGhiBaoPh: (x: TinhHinhView) => void;
   onSua: (x: TinhHinhView, neo: RefObject<HTMLElement | null>) => void;
   onRut: (x: TinhHinhView) => void;
   onTraLoi: (x: TinhHinhView, neo: RefObject<HTMLElement | null>) => void;

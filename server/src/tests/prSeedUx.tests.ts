@@ -56,7 +56,7 @@ export async function runPrSeedUxTests(t: { check: (n: string, fn: () => void) =
       AND (SELECT COUNT(*) FROM assessment_scores sc WHERE sc.attempt_id = a.id AND sc.raw_score >= 18) = 4`).n;
     assert(du >= 4, `Progress đủ điểm: ${du}`);
   });
-  check('SU-9 K3 + K4: BC FT 205 MT2 thi W1 SEP (31/08); lần thử Báo PH Ngô Hải Yến 14/09 15:30 "Chưa liên hệ được", hạn 18/09', () => {
+  check('SU-9 K3 + K4: BC FT 205 MT2 thi W1 SEP (31/08); lần thử Trao đổi với PH Ngô Hải Yến 14/09 15:30 "Chưa liên hệ được", hạn 18/09', () => {
     assert(one(`SELECT 1 FROM assessment_attempts a JOIN classes c ON c.id = a.class_id JOIN report_periods p ON p.id = a.planned_period_id
                 WHERE c.code = 'BC FT 205' AND a.attempt_no = 2 AND p.week_start = '2026-08-31'`), 'BC FT 205 MT2 không ở W1 SEP');
     const l = one(`SELECT l.ket_qua, l.ghi_luc, v.han FROM viec_bao_ph_lan l JOIN viec_bao_ph v ON v.id = l.viec_id JOIN students s ON s.id = v.student_id

@@ -79,7 +79,7 @@ export async function runPrR1Tests(t: any) {
   const gv: any = await import('../worklist/giaoViec.ts');
   const ph: any = await import('../yThuc/phoiHop.ts');
   const { viecXongCn } = await import('../phanTich/viecDaXong.ts');
-  check('L2 · HV Tạm dừng → Quay lại: hạn Báo PH ở Đang theo dõi / panel Phối hợp TVV / Phân tích = hạn panel (khoangTamDung), không phải hạn gốc', () => thu(() => {
+  check('L2 · HV Tạm dừng → Quay lại: hạn Trao đổi với PH ở Đang theo dõi / panel Phối hợp TVV / Phân tích = hạn panel (khoangTamDung), không phải hạn gốc', () => thu(() => {
     const em = one(`SELECT s.id, s.branch_id AS cn FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' WHERE s.status = 'active' AND s.branch_id IS NOT NULL ORDER BY s.id LIMIT 1`);
     const x = one(`SELECT x.id, x.student_id AS sid FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id
        WHERE NOT EXISTS (SELECT 1 FROM viec_bao_ph v WHERE v.phoi_hop_id = x.id) ORDER BY x.id LIMIT 1`);
@@ -183,7 +183,7 @@ export async function runPrR1Tests(t: any) {
     assert(thi() === 0 && danhSach() === 0, `HV Tạm dừng không còn vào "Thi tháng này": ô ${thi()} · danh sách ${danhSach()}`);
   }));
 
-  check('L6 · ngày VN: Báo PH tạo 01:00 VN ngày đầu kỳ vào kỳ, 01:00 VN ngày sau kỳ ra kỳ (Tổng quan TVV); Case tạo 00:30 VN ngày đầu cửa sổ vào "Cần chú ý"', () => thu(() => {
+  check('L6 · ngày VN: Trao đổi với PH tạo 01:00 VN ngày đầu kỳ vào kỳ, 01:00 VN ngày sau kỳ ra kỳ (Tổng quan TVV); Case tạo 00:30 VN ngày đầu cửa sổ vào "Cần chú ý"', () => thu(() => {
     assert(dauNgayVnUtc('2026-11-24') === '2026-11-23T17:00:00.000Z', dauNgayVnUtc('2026-11-24'));
     const em = one(`SELECT s.id, s.consultant_user_id AS tvv FROM students s JOIN user_roles ur ON ur.user_id = s.consultant_user_id AND ur.status = 'active'
        JOIN roles r ON r.id = ur.role_id AND r.key = 'consultant' WHERE s.status = 'active' ORDER BY s.id LIMIT 1`);
@@ -198,8 +198,8 @@ export async function runPrR1Tests(t: any) {
       xoaNho();
       return tong() - truoc;
     };
-    assert(them(mot(dauNgayVnUtc(ky.tu))) === 1, 'Báo PH tạo 01:00 VN ngày đầu kỳ không vào kỳ');
-    assert(them(mot(dauNgayVnUtc(addDays(ky.den, 1)))) === 1, 'Báo PH tạo 01:00 VN ngày sau kỳ vẫn vào kỳ');
+    assert(them(mot(dauNgayVnUtc(ky.tu))) === 1, 'Trao đổi với PH tạo 01:00 VN ngày đầu kỳ không vào kỳ');
+    assert(them(mot(dauNgayVnUtc(addDays(ky.den, 1)))) === 1, 'Trao đổi với PH tạo 01:00 VN ngày sau kỳ vẫn vào kỳ');
     /* Cần chú ý: Case mới trong 14 ngày — em chưa có lý do nào trước đó */
     const chip = () => hvt.chipHocVien(tvv);
     const c0 = chip();

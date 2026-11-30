@@ -43,7 +43,7 @@ const nen = (v: string) => (v.startsWith('--') ? `var(${v})` : v);
 const THANG: Array<[string, string, string, string?]> = [
   ['28 / 700', '75 %', 'text-2xl font-bold tabular-nums', 'số lớn chỉ số (chữ số Inter)'],
   ['22 / 700', 'Tổng quan', 'text-xl font-bold', 'tiêu đề trang'],
-  ['17 / 700', 'Báo PH · Ngô Hải Yến', 'text-lg font-bold', 'tiêu đề panel, khối'],
+  ['17 / 700', 'Trao đổi với PH · Ngô Hải Yến', 'text-lg font-bold', 'tiêu đề panel, khối'],
   ['15 / 400', 'Chữ thường, ô bảng, nút — Nguyễn Minh An · MB FT 101', 'text-base'],
   ['14 / 400', 'Lưới dày, giá trị trong panel', 'text-sm'],
   ['13 / 600', 'Nhãn, đầu cột', 'text-[13px] font-semibold text-slate-400'],
@@ -230,7 +230,7 @@ export function BangMauV5() {
             {([
               ['nhap', <><button type="button" className="btn btn-sm">Lưu</button><button type="button" className="btn btn-sm btn-primary">Lưu · việc tiếp ›</button></>],
               ['dang', <><button type="button" className="btn btn-sm" disabled>Lưu</button><button type="button" className="btn btn-sm btn-primary" disabled>Lưu · việc tiếp ›</button></>],
-              ['da', <><button type="button" className="btn btn-sm">Đóng</button><button type="button" className="btn btn-sm btn-primary">Việc kế: Báo PH · Lý Tuấn Bình</button></>],
+              ['da', <><button type="button" className="btn btn-sm">Đóng</button><button type="button" className="btn btn-sm btn-primary">Việc kế: Trao đổi với PH · Lý Tuấn Bình</button></>],
               ['loi', <button type="button" className="btn btn-sm btn-primary">Thử lại</button>],
             ] as const).map(([tt, nut]) => (
               <div key={tt} className={`flex flex-wrap items-center gap-2.5 rounded-lg border px-4 py-2.5 text-[13px] ${tt === 'loi' ? 'border-bad-line bg-bad-bg' : ''}`} style={tt === 'loi' ? undefined : { borderColor: 'var(--line)' }}>
@@ -252,7 +252,7 @@ export function BangMauV5() {
   );
 }
 
-/** Mục 7: panel việc Báo PH (TVV Hương mở việc của em Yến) — khung thật, lưu giả lập 600 ms, "Lưu · việc tiếp ›" chỉ sau khi lưu xong. */
+/** Mục 7: panel việc Trao đổi với PH (TVV Hương mở việc của em Yến) — khung thật, lưu giả lập 600 ms, "Lưu · việc tiếp ›" chỉ sau khi lưu xong. */
 function PanelViecMau() {
   const [kq, setKq] = useNhap('kq', 'da-bao');
   const [ngay, setNgay] = useNhap('ngay', HOM_NAY);
@@ -270,7 +270,7 @@ function PanelViecMau() {
   });
   const trangThai: TtLuu | null = tt ?? (daGo ? 'nhap' : null);
   return (
-    <KhungPanel tieuDe="Báo PH · Ngô Hải Yến" loai="VIỆC · BÁO PH" onDong={() => undefined}
+    <KhungPanel tieuDe="Trao đổi với PH · Ngô Hải Yến" loai="VIỆC · BÁO PH" onDong={() => undefined}
       dau={{ dong2: ['CP FT 110', 'Lần 1', <ChipHan key="h" loai="phoi-hop" han="2026-09-16" />] }}
       chan={{
         huy: null, daSua: daGo && tt !== 'da',
@@ -303,7 +303,7 @@ function PanelViecMau() {
         </Truong>
         <label className="flex items-center gap-2 text-[13px] text-slate-400"><input type="checkbox" checked={mat} onChange={(e) => setMat(e.target.checked)} /> Giả lập mất mạng khi lưu</label>
         <LichSuGap so={2}>
-          <DsLichSu dong={[{ key: 1, gio: '14/09 10:00', ai: 'Ngô Bảo Nam', viec: 'lưu xử lý Report 1 → tạo việc Báo PH' }, { key: 2, gio: '12/09 18:20', ai: 'Ngô Bảo Nam', viec: 'ghi vi phạm lần 2 (nghỉ không phép)' }]} />
+          <DsLichSu dong={[{ key: 1, gio: '14/09 10:00', ai: 'Ngô Bảo Nam', viec: 'lưu xử lý Report 1 → tạo việc Trao đổi với PH' }, { key: 2, gio: '12/09 18:20', ai: 'Ngô Bảo Nam', viec: 'ghi vi phạm lần 2 (nghỉ không phép)' }]} />
         </LichSuGap>
       </div>
     </KhungPanel>

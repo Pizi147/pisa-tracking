@@ -22,7 +22,7 @@ export type ViecGopDuoc = {
   studentId: number | null; studentName: string; classId: number | null; classCode: string | null;
   khung?: 'ft' | 'thuong' | null; ownerId: number | null;
   tieuDe: string; contextLabel: string | null; count: number | null; href: string; actionLabel: string;
-  /** TUYEN-2: Báo PH theo nguồn × đợt (Trao đổi gia đình · Progress · Final) — gộp theo lớp × nguồn dù nhóm giữ từng dòng (vi phạm, tình hình vẫn mỗi em một dòng). */
+  /** TUYEN-2: Trao đổi với PH theo nguồn × đợt (Trao đổi gia đình · Progress · Final) — gộp theo lớp × nguồn dù nhóm giữ từng dòng (vi phạm, tình hình vẫn mỗi em một dòng). */
   gopNguon?: string;
   /** PR-DON: phần riêng của việc khi nằm trong dòng gộp (kỹ năng, bài, việc cụ thể) — dòng phụ của em; dòng đã gom sẵn: tên việc. Không có → dòng phụ chỉ là `contextLabel`. */
   phu?: string | null;
@@ -59,12 +59,12 @@ export const VIEC_CHAM_CHEO = 'Chấm Speaking';
 /** OV-14c: khoá MỘT việc "Chấm Speaking · n bài" của GV Speaking — panel hàng đợi từng em. */
 export const KHOA_CHAM_SPEAKING = 'score:cham-speaking|cc';
 
-/** TUYEN-3 (rà PTA #2281): tên bước NGẮN cho dòng "Đang ở {bước} · {người}" — phần đầu tên ("Báo PH · Kết quả Progress" → "Báo PH"); "Nhận thông tin" → "Nhận tin". */
+/** TUYEN-3 (rà PTA #2281): tên bước NGẮN cho dòng "Đang ở {bước} · {người}" — phần đầu tên ("Trao đổi với PH · Kết quả Progress" → "Trao đổi với PH"); "Nhận thông tin" → "Nhận tin". */
 export const buocNgan = (ten: string): string => { const d = ten.split(' · ')[0]; return d === 'Nhận thông tin' ? 'Nhận tin' : d; };
 export const khoaDongGop = (group: string, classId: number, ownerId: number | null) => `gop:${group}:${classId}:u${ownerId ?? 0}`;
 
-/** UI-CV-TVV (mockup `tvv.html`): việc TVV theo từng em — mỗi việc một dòng, một panel (Báo PH có lịch sử từng em; Sau thi; Chốt ngày thi). */
-const GIU_TUNG_DONG_TVV = new Set(['bao_ph_yt', 'thi_that', 'buoc_tiep', 'phoi_hop_tvv']);   // GV-2 ([XM 1] PTA): Báo PH Meeting mỗi em một dòng — panel ba phần là đường làm chính
+/** UI-CV-TVV (mockup `tvv.html`): việc TVV theo từng em — mỗi việc một dòng, một panel (Trao đổi với PH có lịch sử từng em; Sau thi; Chốt ngày thi). */
+const GIU_TUNG_DONG_TVV = new Set(['bao_ph_yt', 'thi_that', 'buoc_tiep', 'phoi_hop_tvv']);   // GV-2 ([XM 1] PTA): Trao đổi với PH sau Meeting mỗi em một dòng — panel ba phần là đường làm chính
 /** PHOI-HOP-V2 (mockup #1368 K1): dòng Phối hợp SOS đã là (lớp × việc) — không gộp các việc của một lớp lại. */
 /* GV-2 (mockup v22 G8a / G8e): Xếp lịch họp · Kết quả meeting — mỗi em một dòng (nút Hoàn thành bấm thẳng trên dòng). */
 /* TL-2 (mockup v22 T4a): Vi phạm bị trả lại — mỗi yêu cầu một dòng (lý do, người trả, hạn riêng). VH-1b: việc tay (Vận hành) mỗi việc một dòng — gắn lớp không gộp "Cả lớp". */

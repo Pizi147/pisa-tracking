@@ -492,7 +492,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     closeCasesBySystem({ actorUserId: p.userId, studentId: d.sid, reason: 'ket_thuc_lo_trinh', on: d.ngay, cycleIds: [cuoiCycle.id] });
     dongPhoiHopLoTrinh([cuoiCycle.id], d.ngay);   // Q-RL3
   }
-  /* PR-LT2b: lên / học lại / sang FT từ lớp thường — Case đi theo + Cuối khoá (bổ trợ miễn phí, Báo PH, Tutor FT). Sau `closeCasesOnProgrammeSwitch`. */
+  /* PR-LT2b: lên / học lại / sang FT từ lớp thường — Case đi theo + Cuối khoá (bổ trợ miễn phí, Trao đổi với PH, Tutor FT). Sau `closeCasesOnProgrammeSwitch`. */
   if (luat.khoa === 'dong-mo' && (luat.endKind === 'len_lop' || luat.endKind === 'hoc_lai' || luat.endKind === 'sang_ft') && !tuLop.ft) {
     sauChuyenCuoiKhoa(p, [{
       sid: d.sid, fromClassId: enr.class_id, toClassId: d.toClassId, toFt: denLop.ft, ngay: d.ngay,
@@ -853,7 +853,7 @@ export function apDungCaLop(p: Principal, o: {
     if (coViecMo.has(sid)) closeCasesOnProgrammeSwitch(p.userId, sid, 'ft', o.ngay);
   }
 
-  // 6b) PR-LT2b: Cuối khoá — Case đi theo em (lớp thường → lớp thường) + bổ trợ miễn phí, Báo PH kết quả Test, Tutor FT. Sau bước 6 (Case FT đã đóng).
+  // 6b) PR-LT2b: Cuối khoá — Case đi theo em (lớp thường → lớp thường) + bổ trợ miễn phí, Trao đổi với PH về kết quả Test, Tutor FT. Sau bước 6 (Case FT đã đóng).
   if (isRatioClass(o.fromClass.id)) {
     sauChuyenCuoiKhoa(p, o.dongs.map((d) => ({ sid: d.sid, fromClassId: o.fromClass.id, toClassId: d.toClassId, toFt: d.toClass.ft, huong: d.huong, ngay: o.ngay })));
   }

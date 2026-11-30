@@ -9512,7 +9512,7 @@ await runPrTinhHinhTests({ check, checkAsync, assert, assertThrows, conn, TODAY,
 // GV-1 (N58, chủ SP 20/11): giao việc liên phòng ban — phụ trách · theo dõi · hạn · Meeting ba phần · /my-work
 const { runPrGiaoViecTests } = bocTep('prGiaoViec', await import('./prGiaoViec.tests.ts'));
 await runPrGiaoViecTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
-// TL-1 (N61, chủ SP 20/11): trả lại vi phạm — quyền · ba lựa chọn · Báo PH tạm dừng · rút · Hoàn tác · /my-work · migrate (HTTP thật)
+// TL-1 (N61, chủ SP 20/11): trả lại vi phạm — quyền · ba lựa chọn · Trao đổi với PH tạm dừng · rút · Hoàn tác · /my-work · migrate (HTTP thật)
 const { runPrTraLaiTests } = bocTep('prTraLai', await import('./prTraLai.tests.ts'));
 await runPrTraLaiTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // TUYEN-0 (N72, chủ SP 26/11): tuyến việc Ý thức & Phối hợp — dựng tuyến · bước tương lai · quyền nội dung (C3) · theo dõi theo tuyến (C1)
@@ -9530,7 +9530,7 @@ await runPrChaConTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as
 // AUDIT-2111 gói 7 SO-LIEU-4 (N63): số liệu cùng nguồn
 const { runPrSoLieu4Tests } = bocTep('prSoLieu4', await import('./prSoLieu4.tests.ts'));
 await runPrSoLieu4Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
-// Rà 25/11 PR 2 sua-so-lieu: một số liệu một nguồn (chip / cột Việc, hạn + ngày Báo PH, tab Ý thức, Họp tuần, Tổng quan chi nhánh, Chọn bước tiếp)
+// Rà 25/11 PR 2 sua-so-lieu: một số liệu một nguồn (chip / cột Việc, hạn + ngày Trao đổi với PH, tab Ý thức, Họp tuần, Tổng quan chi nhánh, Chọn bước tiếp)
 const { runPrSoLieu2511Tests } = bocTep('prSoLieu2511', await import('./prSoLieu2511.tests.ts'));
 await runPrSoLieu2511Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // Rà 25/11 việc để lại 1–6 (Tổng quan lớp đã kết thúc, chuyển lớp FT ô tuần sau, thi thật ghi sổ, theo dõi N+1, Case S nháp, Rút vi phạm, Hoàn tác Case, thẻ em đổi chi nhánh)
@@ -9556,7 +9556,7 @@ await runPrSl2Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, a
 // ==================================================================== CHU-THI (Rulebook §21.4: Thi = thi thật, Test = "làm bài" — chặn chữ cũ trong tệp Test)
 const { runPrChuThiTests } = bocTep('prChuThi', await import('./prChuThi.tests.ts'));
 await runPrChuThiTests({ checkAsync, assert } as any);
-// ==================================================================== SV-YT-TVV (việc Báo PH của TVV sau lưu xử lý vi phạm — K1–K12, thu hồi / từ chối / rút, quyền)
+// ==================================================================== SV-YT-TVV (việc Trao đổi với PH của TVV sau lưu xử lý vi phạm — K1–K12, thu hồi / từ chối / rút, quyền)
 const { runPrSvYtTvvTests } = bocTep('prSvYtTvv', await import('./prSvYtTvv.tests.ts'));
 await runPrSvYtTvvTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // ==================================================================== V5 Phân tích GV theo Overall (C08–C10), bỏ gợi ý MT4 (C20)
@@ -9591,7 +9591,7 @@ await runPrUiCongViecTests({ check, assert } as any);
 // ==================================================================== V5 UI-CHAM-TEST (Kế hoạch Test 3 MT + Overall, lý do "Đã huỷ")
 const { runPrUiChamTestTests } = bocTep('prUiChamTest', await import('./prUiChamTest.tests.ts'));
 await runPrUiChamTestTests({ check, assert, conn, P, classId } as any);
-// ==================================================================== V5 UI-CV-TVV (TVV có Công việc chỉ việc của mình, dòng từng em, bối cảnh Báo PH)
+// ==================================================================== V5 UI-CV-TVV (TVV có Công việc chỉ việc của mình, dòng từng em, bối cảnh Trao đổi với PH)
 const { runPrUiCvTvvTests } = bocTep('prUiCvTvv', await import('./prUiCvTvv.tests.ts'));
 await runPrUiCvTvvTests({ check, checkAsync, assert, conn, P, classId, TODAY } as any);
 // ==================================================================== V5 UI-LICH-TUAN (Lịch tuần: HV theo lượt, dải số một tuần, chuyển hướng /nhap-diem)
@@ -9775,7 +9775,7 @@ await runPrKhtGonTests({ check, assert } as any);
 // ==================================================================== RA-LUONG (rà soát luồng đêm 29/10)
 const { runPrRaLuongTests } = bocTep('prRaLuong', await import('./prRaLuong.tests.ts'));
 await runPrRaLuongTests({ check, assert, conn, P, TODAY, addDays } as any);
-// ==================================================================== P1-Y-THUC (rà toàn bộ 11/11: quá hạn "xem" về nhóm Mới · Báo PH chờ QL duyệt)
+// ==================================================================== P1-Y-THUC (rà toàn bộ 11/11: quá hạn "xem" về nhóm Mới · Trao đổi với PH chờ QL duyệt)
 const { runPrP1YThucTests } = bocTep('prP1YThuc', await import('./prP1YThuc.tests.ts'));
 await runPrP1YThucTests({ check, assert, conn } as any);
 // ==================================================================== W1 (gộp tải lại sau lưu điểm — giảm dòng đọc Turso)

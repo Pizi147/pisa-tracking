@@ -125,7 +125,7 @@ export const NHAN_VIEC_GOC: Record<CoordinationKind, string> = {
   cx_meeting_student: t('Meeting CX/GĐCN (sau Mock) · {x}', { x: 'HV' }),
   cx_meeting_family: t('Meeting CX/GĐCN (sau Mock) · {x}', { x: 'HV / PH' }),
   other: t('Khác'),
-  bao_ph_tvv: t('Báo PH kết quả Test'),
+  bao_ph_tvv: t('Trao đổi với PH về kết quả Test'),
 };
 
 /** CAU-HINH-CASE-SOS: việc trong danh mục của bản `pb` (dòng việc chụp lúc sinh; null → đang dùng). */
@@ -148,7 +148,7 @@ export function buocTvvViec(dong: { kind: string; pb_moc?: number | null }): Non
 /** Mã việc CÓ HẠN ở bản gốc hoặc bản đang dùng — lọc SQL trước (`kind IN (…)`), `hanPhoiHop(…, pb)` của từng dòng quyết sau.
  *  ponytail: bản giữa (có hạn rồi bỏ) không vào lọc — thêm hợp mọi phiên bản nếu Quản trị hay đổi qua lại. */
 export function maViecCoHan(): string[] {
-  /* N91 (chủ SP 30/11): mọi việc phối hợp SOS có hạn (5 ngày từ lúc lên SOS) — trừ nguồn Báo PH kết quả Test lớp thường (việc TVV, hạn N2 riêng). */
+  /* N91 (chủ SP 30/11): mọi việc phối hợp SOS có hạn (5 ngày từ lúc lên SOS) — trừ nguồn Trao đổi với PH về kết quả Test lớp thường (việc TVV, hạn N2 riêng). */
   return COORDINATION_KINDS.filter((k) => k !== 'bao_ph_tvv');
 }
 /** Hạn dài nhất (ngày) trong danh mục việc đang dùng — cửa sổ đọc của số liệu "việc đúng hạn". */
@@ -180,7 +180,7 @@ export const laViecTvvBaoPh = (kind: string): boolean => (VIEC_TVV_BAO_PH as rea
 export const hanPhoiHop = (kind: string, taoLuc: string | null | undefined, hanChon?: string | null, pb?: number | null, truocN91 = false): string | null => {
   /* CAU-HINH-CASE-SOS: hạn n ngày của việc theo bản chụp của dòng; mã không có trong cấu hình → luật cũ (chỉ Meeting CX, 5 ngày). */
   const v = viecCua(kind, pb);
-  /* N91: việc SOS không hạn trong cấu hình → 5 ngày từ lúc lên SOS; nguồn Báo PH kết quả Test lớp thường giữ luật cũ (việc TVV có hạn N2 riêng). */
+  /* N91: việc SOS không hạn trong cấu hình → 5 ngày từ lúc lên SOS; nguồn Trao đổi với PH về kết quả Test lớp thường giữ luật cũ (việc TVV có hạn N2 riêng). */
   const so = kind === 'bao_ph_tvv' || truocN91 ? (v ? v.hanNgay : laMeetingCx(kind) ? HAN_MEETING_CX_NGAY : null)   // `truocN91`: luật cũ (chỉ Meeting CX / cấu hình)
     : v?.hanNgay ?? (laMeetingCx(kind) ? HAN_MEETING_CX_NGAY : HAN_SOS_CON_NGAY);
   if (so == null) return hanChon || null;   // GV-1 (N58, sửa N34 ②): việc không hạn đặt hạn được

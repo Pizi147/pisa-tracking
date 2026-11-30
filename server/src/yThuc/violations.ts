@@ -551,7 +551,7 @@ export function deleteViolation(p: Principal, id: number): { ok: true; removedFr
     chup.ghiGoc('students', row.student_id);
     chup.chupXoa('attachments', `owner_type = 'violation' AND owner_id = ?`, id);
     const files = purgeAttachmentsOf('violation', id, p.userId, chup.tep);
-    /* TL-1 (N61): yêu cầu trả lại đang mở → "GV đã xoá vi phạm" (Báo PH bỏ tạm dừng, TVV nhận tin); mọi yêu cầu của vi phạm vào Thùng rác cùng nó.
+    /* TL-1 (N61): yêu cầu trả lại đang mở → "GV đã xoá vi phạm" (Trao đổi với PH bỏ tạm dừng, TVV nhận tin); mọi yêu cầu của vi phạm vào Thùng rác cùng nó.
        P1-03 (AUDIT-2111 A1-01): chụp yêu cầu (còn "mở") + khung giao việc của nó TRƯỚC khi đóng — Hoàn tác / Khôi phục trả lại như cũ (`khoiPhucTraLaiKhiXoa`). */
     const traLaiIds = (db().prepare('SELECT id FROM vi_pham_tra_lai WHERE violation_id = ?').all(id) as any[]).map((r) => r.id as number);
     if (traLaiIds.length) {

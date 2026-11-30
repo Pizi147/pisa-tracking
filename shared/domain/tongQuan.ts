@@ -43,8 +43,8 @@ const NHOM_CUA_LOAI: Record<string, NhomViec> = {
   score: 'cham-diem',
   cause: 'case-hoc-thuat', ghi_nhan_xet: 'case-hoc-thuat', xac_nhan_pa: 'case-hoc-thuat', xem_nx_s: 'case-hoc-thuat', mini_test: 'case-hoc-thuat', no_plan: 'case-hoc-thuat', ghi_ket_qua_pa: 'case-hoc-thuat',
   /* PHOI-HOP-V2 (mockup #1368): Phối hợp SOS sang tab "Ý thức & Phối hợp". */
-  no_owner: 'case-hoc-thuat', phoi_hop_sos: 'y-thuc', phoi_hop_tvv: 'y-thuc', bao_ph_yt: 'y-thuc',   // MA-QL-VIEC: Báo PH vi phạm ở tab Ý thức (QL giữ khi em chưa có TVV)
-  /* GD-4a (chủ SP 14/11 "tất nhiên nó phải ở ý thức phối hợp rồi"): "Báo PH kết quả Test" sang tab Ý thức & Phối hợp — badge tab, chip Ý thức, hồ sơ GV cùng hàm này. */
+  no_owner: 'case-hoc-thuat', phoi_hop_sos: 'y-thuc', phoi_hop_tvv: 'y-thuc', bao_ph_yt: 'y-thuc',   // MA-QL-VIEC: Trao đổi với PH về vi phạm ở tab Ý thức (QL giữ khi em chưa có TVV)
+  /* GD-4a (chủ SP 14/11 "tất nhiên nó phải ở ý thức phối hợp rồi"): "Trao đổi với PH về kết quả Test" sang tab Ý thức & Phối hợp — badge tab, chip Ý thức, hồ sơ GV cùng hàm này. */
   phoi_hop: 'y-thuc',
   mgmt: 'van-hanh', missing_data: 'van-hanh', ky_vong_dau_ra: 'van-hanh', thi_that: 'van-hanh', buoc_tiep: 'van-hanh',
   yt_xu_ly: 'y-thuc', yt_thuc_hien: 'y-thuc', khai_bac: 'y-thuc', yt_hoi_tinh_hinh: 'y-thuc', yt_tra_lai: 'y-thuc',   // TL-1 (N61)
@@ -97,15 +97,15 @@ export const LOAI_HAN_CUA_VIEC: Partial<Record<string, DeadlineKind>> = {
 };
 
 /**
- * UI-CV-TVV (mockup `thiet-ke/v5/tvv.html`): Công việc của TVV chia theo VIỆC của TVV, không theo 4 nhóm GV — Báo PH · Sau thi (KQ thi thật → bước tiếp) ·
+ * UI-CV-TVV (mockup `thiet-ke/v5/tvv.html`): Công việc của TVV chia theo VIỆC của TVV, không theo 4 nhóm GV — Trao đổi với PH · Sau thi (KQ thi thật → bước tiếp) ·
  * Chốt ngày thi · Bổ sung hồ sơ. `missing_data` của TVV chỉ có Chốt ngày thi (máy chủ `NHOM_VIEC_TVV`).
  */
 export const NHOM_CV_TVV = ['bao-ph', 'sau-thi', 'chot-ngay-thi', 'bo-sung', 'van-hanh'] as const;
 export type NhomViecTvv = (typeof NHOM_CV_TVV)[number];
 export const NHOM_CV_TVV_LABEL: Record<NhomViecTvv, string> = {
-  'bao-ph': t('Báo PH'), 'sau-thi': t('Sau thi'), 'chot-ngay-thi': t('Chốt ngày thi'), 'bo-sung': t('Bổ sung hồ sơ'), 'van-hanh': t('Vận hành'),
+  'bao-ph': t('Trao đổi với PH'), 'sau-thi': t('Sau thi'), 'chot-ngay-thi': t('Chốt ngày thi'), 'bo-sung': t('Bổ sung hồ sơ'), 'van-hanh': t('Vận hành'),
 };
-/* PTA rà #1956: việc giao cho TVV từ nhóm Phối hợp / Vi phạm bị trả lại / Hỏi tình hình ở tab Báo PH (không rơi Vận hành). */
+/* PTA rà #1956: việc giao cho TVV từ nhóm Phối hợp / Vi phạm bị trả lại / Hỏi tình hình ở tab Trao đổi với PH (không rơi Vận hành). */
 const NHOM_TVV_CUA_LOAI: Record<string, NhomViecTvv> = { phoi_hop: 'bao-ph', phoi_hop_sos: 'bao-ph', yt_tra_lai: 'bao-ph', yt_hoi_tinh_hinh: 'bao-ph', bao_ph_yt: 'bao-ph', phoi_hop_tvv: 'bao-ph', meeting_xep_lich: 'bao-ph', meeting_ket_qua: 'bao-ph', thi_that: 'sau-thi', buoc_tiep: 'sau-thi', missing_data: 'chot-ngay-thi', bo_sung_ho_so: 'bo-sung' };
 /** A2-05 = B3-02 (AUDIT-2111, N62): việc Vận hành được giao (không hạng mục / hạng mục ngoài 4 tab TVV) → tab "Vận hành" như GV, không rơi "Bổ sung hồ sơ". */
 export const nhomViecTvvCua = (loai: string): NhomViecTvv => NHOM_TVV_CUA_LOAI[loai] ?? 'van-hanh';
@@ -166,10 +166,10 @@ export const nhanTabCv = (k: string, tvv = false): string =>
  */
 const MUC_CV = [
   ['mock', t('Mock Test')], ['pf', t('Progress / Final Test')], ['cp', t('Checkpoint')], ['cham-cheo', t('Chấm Speaking')],
-  ['mo-ta', t('Mô tả Case')], ['pa', t('Phương án')], ['kq-pa', t('Kết quả PA')], ['bao-ph', t('Báo PH')], ['vi-pham', t('Vi phạm')], ['tra-lai', t('Vi phạm bị trả lại')], ['tinh-hinh', t('Tình hình học tập')], ['phoi-hop', t('Phối hợp SOS')], ['xep-lich', t('Xếp lịch họp')], ['kq-meeting', t('Kết quả meeting')], ['nhan-tin', t('Nhận thông tin')],
-  /* GD-4b (PTA Plan 15/11): "Báo PH kết quả Test" của GVCN (không hạn) đứng SAU Phối hợp SOS — việc có hạn lên trước. Mục riêng, cùng tên "Báo PH":
-     TVV giữ mục `bao-ph` (Báo PH vi phạm · tình hình) ở chỗ cũ, thứ tự tab Báo PH của TVV không đổi. */
-  ['bao-ph-test', t('Báo PH')], ['phan-cong', t('Phân công')],
+  ['mo-ta', t('Mô tả Case')], ['pa', t('Phương án')], ['kq-pa', t('Kết quả PA')], ['bao-ph', t('Trao đổi với PH')], ['vi-pham', t('Vi phạm')], ['tra-lai', t('Vi phạm bị trả lại')], ['tinh-hinh', t('Tình hình học tập')], ['phoi-hop', t('Phối hợp SOS')], ['xep-lich', t('Xếp lịch họp')], ['kq-meeting', t('Kết quả meeting')], ['nhan-tin', t('Nhận thông tin')],
+  /* GD-4b (PTA Plan 15/11): "Trao đổi với PH về kết quả Test" của GVCN (không hạn) đứng SAU Phối hợp SOS — việc có hạn lên trước. Mục riêng, cùng tên "Trao đổi với PH":
+     TVV giữ mục `bao-ph` (Trao đổi với PH về vi phạm · tình hình) ở chỗ cũ, thứ tự tab Trao đổi với PH của TVV không đổi. */
+  ['bao-ph-test', t('Trao đổi với PH')], ['phan-cong', t('Phân công')],
   ['ban-giao', t('Bàn giao')], ['sau-thi', t('Sau thi')], ['lo-trinh', t('Lộ trình')], ['chot-ngay', t('Chốt ngày thi')], ['lich-mt', t('Lịch MT')], ['thieu', t('Thiếu dữ liệu')],
   ['bo-sung', t('Bổ sung hồ sơ')], ['giao', t('Việc được giao')], ['bc-ph', t('Báo cáo PH')], ['khac', t('Khác')],
 ] as const;
@@ -189,12 +189,12 @@ const MUC_CUA_LOAI: Record<string, MaMuc> = {
  * `tabCuaViec` đọc `hangMuc` trước); không có → "Việc được giao" tab Vận hành. Máy chủ kiểm khoá bằng danh sách này.
  */
 export const HANG_MUC_CV: readonly (readonly [string, string])[] = MUC_CV.filter(([k]) => k !== 'giao' && k !== 'khac' && k !== 'cham-cheo' && k !== 'bao-ph-test' && k !== 'lich-mt' && k !== 'nhan-tin');   // LPB-0: Nhận thông tin chỉ việc máy   // MT-QUA-THI: Lịch MT chỉ việc máy
-/** A2-03 (AUDIT-2111): MỘT hạng mục "Báo PH" (`bao-ph`) — mục theo vai người nhận do `mucCuaViec` quy (GVCN → Báo PH kết quả Test, TVV → Báo PH).
+/** A2-03 (AUDIT-2111): MỘT hạng mục "Trao đổi với PH" (`bao-ph`) — mục theo vai người nhận do `mucCuaViec` quy (GVCN → Trao đổi với PH về kết quả Test, TVV → Trao đổi với PH).
     Khoá cũ `bao-ph-test` (web cũ gửi) vẫn nhận, máy chủ ghi thành `bao-ph` (`chuanHangMuc`). */
 export const laHangMucCv = (k: unknown): k is string => typeof k === 'string' && (k === 'bao-ph-test' || HANG_MUC_CV.some(([m]) => m === k));
 export const chuanHangMuc = (k: string): string => (k === 'bao-ph-test' ? 'bao-ph' : k);
 /** Loại việc đại diện của một mục — để suy tab / nhóm (Mock / Progress / Checkpoint → Chấm điểm); mọi số đếm theo nhóm đi qua hàm này cho việc tay (một nguồn). */
-/** Góc TVV: việc theo luật cùng loại của TVV (Phối hợp → Báo PH Meeting / Báo PH kết quả Test, Tình hình → Báo PH tình hình) ở tab Báo PH. */
+/** Góc TVV: việc theo luật cùng loại của TVV (Phối hợp → Trao đổi với PH sau Meeting / Trao đổi với PH về kết quả Test, Tình hình → Trao đổi với PH tình hình) ở tab Trao đổi với PH. */
 const DAI_DIEN_TVV: Record<string, string> = { 'phoi-hop': 'phoi_hop_tvv', 'tinh-hinh': 'bao_ph_yt', 'bao-ph-test': 'bao_ph_yt' };
 export function nhomDaiDienMuc(muc: string, tvv = false): string | null {
   if (tvv && DAI_DIEN_TVV[muc]) return DAI_DIEN_TVV[muc];
@@ -206,13 +206,13 @@ export function nhomDaiDienMuc(muc: string, tvv = false): string | null {
 
 /** Mã mục của một việc (`MUC_CV`). */
 export function mucCuaViec(it: { group: string; key: string; kind?: string | null; hangMuc?: string | null }, tvv = false): MaMuc {
-  /* VH-1b (N62): việc tay theo hạng mục; ngoài góc TVV "Báo PH" chung mục với Báo PH kết quả Test (như S3-5). */
+  /* VH-1b (N62): việc tay theo hạng mục; ngoài góc TVV "Trao đổi với PH" chung mục với Trao đổi với PH về kết quả Test (như S3-5). */
   if (it.hangMuc && laHangMucCv(it.hangMuc)) return (!tvv && it.hangMuc === 'bao-ph' ? 'bao-ph-test' : it.hangMuc) as MaMuc;
   if (laViecChamCheo(it)) return 'cham-cheo';
   if (it.group === 'score') return it.kind === 'progress' || it.kind === 'final' ? 'pf' : it.kind === 'checkpoint' ? 'cp' : 'mock';
   if (laViecLichMt(it)) return 'lich-mt';   // MT-QUA-THI (PTA 26/11): MT sau ngày thi không phải "thiếu dữ liệu"
   if (tvv && it.group === 'missing_data') return 'chot-ngay';   // việc `missing_data` của TVV chỉ có Chốt ngày thi
-  /* S3-5 (rà Tutor P2-13): ngoài góc TVV (QL "Tất cả" / "Của GV"), Báo PH của TVV chung mục "Báo PH" với Báo PH kết quả Test — không hai mục cùng tên. */
+  /* S3-5 (rà Tutor P2-13): ngoài góc TVV (QL "Tất cả" / "Của GV"), Trao đổi với PH của TVV chung mục "Trao đổi với PH" với Trao đổi với PH về kết quả Test — không hai mục cùng tên. */
   if (!tvv && it.group === 'bao_ph_yt') return 'bao-ph-test';
   return MUC_CUA_LOAI[it.group] ?? 'khac';
 }

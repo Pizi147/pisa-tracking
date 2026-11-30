@@ -3,7 +3,7 @@
  * PR-TK / OV-8a (em FT có lộ trình chạy Kết thúc học thì chưa lưu trữ):
  *   (1) Kết thúc học LUÔN vào Lưu trữ (cả em FT có lộ trình chạy); KQ thi thật vẫn nhập được sau; (2) migrate một lần lưu trữ em `finished` chưa lưu trữ;
  *   (3) chuông bỏ thông báo về em đã nghỉ học; (4) Excel (Xuất điểm Test, Xuất kết quả Test) bỏ lượt chưa thi của em không còn học, giữ lượt đã thi;
- *   (5) ô tìm thanh trên: em Lưu trữ xếp cuối, có cờ `archived`; (6) KPI TVV "Báo PH đúng hạn" bỏ em đã nghỉ học.
+ *   (5) ô tìm thanh trên: em Lưu trữ xếp cuối, có cờ `archived`; (6) KPI TVV "Trao đổi với PH đúng hạn" bỏ em đã nghỉ học.
  */
 export async function runPrNghiHocLuuTruTests(t: { check: any; assert: any; conn: any; P: any; TODAY: string; classId: (code: string) => number }) {
   const { check, assert, conn, P, TODAY } = t;
@@ -113,10 +113,10 @@ export async function runPrNghiHocLuuTruTests(t: { check: any; assert: any; conn
     assert(rows[1].archived === true && rows[0].archived === false, `cờ: ${JSON.stringify(rows.map((r) => r.archived))}`);
   }));
 
-  check('NH-6 · KPI TVV "Báo PH đúng hạn" bỏ việc của HV đã nghỉ học', () => thu(() => {
+  check('NH-6 · KPI TVV "Trao đổi với PH đúng hạn" bỏ việc của HV đã nghỉ học', () => thu(() => {
     const v = get(`SELECT v.id, v.student_id, s.consultant_user_id AS tvv FROM viec_bao_ph v JOIN students s ON s.id = v.student_id
-       WHERE v.trang_thai != 'bo' AND v.phoi_hop_id IS NULL AND s.consultant_user_id IS NOT NULL AND s.status = 'active' AND s.archived_at IS NULL ORDER BY v.id LIMIT 1`);   // BAOPH-0: KPI chỉ đếm Báo PH không nguồn Phối hợp (PHOI-HOP-V2)
-    assert(v, 'seed cần việc Báo PH có TVV');
+       WHERE v.trang_thai != 'bo' AND v.phoi_hop_id IS NULL AND s.consultant_user_id IS NOT NULL AND s.status = 'active' AND s.archived_at IS NULL ORDER BY v.id LIMIT 1`);   // BAOPH-0: KPI chỉ đếm Trao đổi với PH không nguồn Phối hợp (PHOI-HOP-V2)
+    assert(v, 'seed cần việc Trao đổi với PH có TVV');
     conn.prepare(`UPDATE viec_bao_ph SET tao_luc = ? WHERE id = ?`).run(`${d.khoangMacDinh(TODAY).tu}T08:00:00.000Z`, v.id);   // kỳ mặc định = 2 tuần trước
     const p = loadPrincipal(v.tvv);
     const truoc = tq.tongQuanTvv(p).baoPh.tong as number;

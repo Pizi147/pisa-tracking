@@ -7,13 +7,13 @@
  *   Xác nhận Case · Mô tả Case (cả Xác nhận Case S) — `sos_cases.mo_ta_luc` (migrate `prNgayXong0711`; Xác nhận Case cũ: mốc `xac_nhan_case`) · hạn `han_xac_nhan`
  *   Xác nhận PA — `confirmed_at` của PA quy chế · hạn `han_xac_nhan` (một Case một việc)
  *   Thêm PA — PA đầu tiên (`created_at`) của Case không có PA quy chế · hạn `hanThemPa`
- *   Ghi Mini Test — `ghi_luc` · `han`  ·  Báo PH — lần "đã báo" đầu (`viec_bao_ph_lan.ngay`) · `hanBaoPhHieuLuc` (không trượt theo Tạm dừng)
+ *   Ghi Mini Test — `ghi_luc` · `han`  ·  Trao đổi với PH — lần "đã báo" đầu (`viec_bao_ph_lan.ngay`) · `hanBaoPhHieuLuc` (không trượt theo Tạm dừng)
  *   Chọn bước tiếp — `buoc_tiep_luc` · `trangThaiSauThi`  ·  Bàn giao — `xac_nhan_luc` / `ban_giao_mon.ghi_luc` / `ban_giao_gv.xong_luc` · hạn của lệnh
  *   Xử lý vi phạm — `phan_hoi_ngay` · `han_xu_ly` (một lần phản hồi một việc)  ·  Phối hợp SOS — meeting CX `performed_on` · `hanPhoiHop`
  *   N92: Đã thực hiện — `performed_on` · quyết + 5 · Trả lại / Tình hình / phần Meeting / Nhận thông tin — lúc xong · hạn hiệu lực (mục 8)
  * Người giữ việc: như Công việc khi đọc lại được (chủ Case, GVCN / GVBM theo phân công lúc hạn, TVV của em, người giữ Mini Test); không ai giữ → không tính.
  * Lớp như Công việc: Case — lớp của lượt, không thì lớp đang học (`COT_CASE`); việc khác — lớp đang học. Đọc: 7 câu cho MỌI chi nhánh của lời gọi (TOC-DO-2511c).
- * ponytail: Bàn giao môn sửa lại câu thì `ghi_luc` là lần sửa cuối; Báo PH bỏ trượt hạn theo Tạm dừng — thêm cột "xong lần đầu" nếu chủ SP báo lệch.
+ * ponytail: Bàn giao môn sửa lại câu thì `ghi_luc` là lần sửa cuối; Trao đổi với PH bỏ trượt hạn theo Tạm dừng — thêm cột "xong lần đầu" nếu chủ SP báo lệch.
  */
 import { db } from '../db.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
@@ -89,7 +89,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
   for (const m of mini) them({ ...lopCua(m), owner: giu.get(m.id) ?? null, han: m.han, xong: ngayTheoGioVN(m.ghi_luc) },
     { key: `minitest:${m.id}`, group: 'mini_test', tieuDe: 'Ghi Mini Test', href: duongHoSoHocVien(m.hv) });
 
-  /* 3. Báo PH (TVV của em) — lần "đã báo" đầu. PHOI-HOP-V2: việc sau Meeting CX là loại việc riêng (`phoi_hop_tvv`, khớp Công việc). */
+  /* 3. Trao đổi với PH (TVV của em) — lần "đã báo" đầu. PHOI-HOP-V2: việc sau Meeting CX là loại việc riêng (`phoi_hop_tvv`, khớp Công việc). */
   for (const r of conn.prepare(
     `SELECT v.id, v.phoi_hop_id, v.nhan, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS ph_kind, v.student_id AS hv, s.full_name AS ten, COALESCE(v.phu_trach_id, s.consultant_user_id) AS owner, v.han, v.han_chon, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
             (SELECT MIN(x.ngay) FROM viec_bao_ph_lan x WHERE x.viec_id = v.id AND x.ket_qua = 'da_bao') AS xong,
@@ -98,17 +98,17 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
       WHERE s.branch_id ${CN_IN} AND v.trang_thai = 'xong' AND COALESCE(v.han_chon, v.han) BETWEEN ? AND ?`,
   ).all(json, c.tu, c.cuoi) as any[]) {
     them({ ...lopCua(r), owner: r.owner, han: hanBaoPhHieuLuc(r.han, khoangTuSuKien(r.dung), r.han_chon), xong: r.xong ? String(r.xong).slice(0, 10) : null },
-      /* rà #2233 vòng 2 P2 (3): nhãn theo nguồn thật — Meeting CX · Trao đổi gia đình (Phối hợp SOS) · kết quả Progress / Final (Báo PH). */
-      /* TUYEN-2 (rà PTA #2273 P2-1): Trao đổi gia đình cùng nhóm Báo PH như Công việc (`laViecTvvBaoPh`) — chỉ Báo PH Meeting còn nhóm riêng. */
+      /* rà #2233 vòng 2 P2 (3): nhãn theo nguồn thật — Meeting CX · Trao đổi gia đình (Phối hợp SOS) · kết quả Progress / Final (Trao đổi với PH). */
+      /* TUYEN-2 (rà PTA #2273 P2-1): Trao đổi gia đình cùng nhóm Trao đổi với PH như Công việc (`laViecTvvBaoPh`) — chỉ Trao đổi với PH sau Meeting còn nhóm riêng. */
       r.phoi_hop_id != null && !laViecTvvBaoPh(r.ph_kind ?? '')
-        ? { key: `bao-ph:${r.id}`, group: 'phoi_hop_tvv', tieuDe: 'Báo PH · Meeting CX/GĐCN', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) }
-        : r.phoi_hop_id != null ? { key: `bao-ph:${r.id}`, group: 'bao_ph_yt', tieuDe: r.ph_kind === 'talk_family' ? 'Báo PH · Trao đổi gia đình' : `Báo PH · ${r.nhan}`, href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) }
-        : { key: `bao-ph:${r.id}`, group: 'bao_ph_yt', tieuDe: 'Báo PH', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) });
+        ? { key: `bao-ph:${r.id}`, group: 'phoi_hop_tvv', tieuDe: 'Trao đổi với PH · Meeting CX/GĐCN', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) }
+        : r.phoi_hop_id != null ? { key: `bao-ph:${r.id}`, group: 'bao_ph_yt', tieuDe: r.ph_kind === 'talk_family' ? 'Trao đổi với PH · Trao đổi gia đình' : `Trao đổi với PH · ${r.nhan}`, href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) }
+        : { key: `bao-ph:${r.id}`, group: 'bao_ph_yt', tieuDe: 'Trao đổi với PH', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) });
   }
 
   /* 4. Chọn bước tiếp (TVV của em) — hạn tính lại như lúc chờ (`buoc_tiep` = NULL). */
   for (const r of conn.prepare(
-    /* LPB-1 (rà PTA #2280 P1-2): như Báo PH — người được giao (khung `viec_buoc_tiep`) thắng TVV, hạn đặt tay thắng hạn sau thi. */
+    /* LPB-1 (rà PTA #2280 P1-2): như Trao đổi với PH — người được giao (khung `viec_buoc_tiep`) thắng TVV, hạn đặt tay thắng hạn sau thi. */
     `SELECT c.id, c.student_id AS hv, s.full_name AS ten, COALESCE(kb.phu_trach_id, s.consultant_user_id) AS owner, kb.han_chon, ${COT_SAU_THI}, ${NGAY_CO_KQ} AS ngay_kq_dau, c.buoc_tiep_luc,
             l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_
        FROM learning_cycles c JOIN students s ON s.id = c.student_id LEFT JOIN report_periods ep ON ep.id = c.exam_period_id

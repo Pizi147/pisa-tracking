@@ -5,7 +5,7 @@ export const EN_Y_THUC_V3 = {
   'Bước đang làm': 'Current step',
   'Thu gọn lịch sử': 'Hide history',
   'Đã xử lý là gì': 'What “Actioned” shows',
-  'GVCN: lần xử lý (bậc, ngày) hoặc Đã xem. TVV: kết quả báo PH và Nội dung TVV ghi. Báo PH sinh khi GVCN lưu xử lý (kể cả đề xuất chờ Head), hạn 5 ngày.':
+  'GVCN: lần xử lý (bậc, ngày) hoặc Đã xem. TVV: kết quả báo PH và Nội dung TVV ghi. Trao đổi với PH sinh khi GVCN lưu xử lý (kể cả đề xuất chờ Head), hạn 5 ngày.':
     'Homeroom: the action (level, date) or Seen. Consultant: the parent-call result and its Notes. The parent call is created when the homeroom teacher saves an action (including a proposal awaiting the Head), due in 5 days.',
   'Lộ trình này chưa có gì — xem Cả lịch sử.': 'Nothing in this pathway — see Full history.',
   'Phạm vi lịch sử': 'History scope',

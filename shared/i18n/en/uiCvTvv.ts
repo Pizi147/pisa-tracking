@@ -1,14 +1,14 @@
-/** V5 UI-CV-TVV — Công việc của TVV (mockup `thiet-ke/v5/tvv.html`): nhóm việc TVV, panel Báo PH · Sau thi · Chốt ngày thi. Khoá = chữ Việt trên web. */
+/** V5 UI-CV-TVV — Công việc của TVV (mockup `thiet-ke/v5/tvv.html`): nhóm việc TVV, panel Trao đổi với PH · Sau thi · Chốt ngày thi. Khoá = chữ Việt trên web. */
 import type { Dich } from '../en.ts';
 
 export const EN_UI_CV_TVV = {
-  '<b>Báo PH</b> · <b>Sau thi</b> · <b>Chốt ngày thi</b> · <b>Bổ sung hồ sơ</b> — bấm dòng, làm ngay ở panel bên phải.':
+  '<b>Trao đổi với PH</b> · <b>Sau thi</b> · <b>Chốt ngày thi</b> · <b>Bổ sung hồ sơ</b> — bấm dòng, làm ngay ở panel bên phải.':
     '<b>Parent call</b> · <b>After exam</b> · <b>Confirm exam date</b> · <b>Complete profile</b> — click a row and work in the panel on the right.',
-  '<b>Báo PH</b>: chọn <b>Đã báo PH</b> hoặc <b>Chưa liên hệ được</b>, ghi chú, <b>Lưu · việc tiếp ›</b>. Chưa liên hệ được: việc vẫn mở, giữ hạn.':
+  '<b>Trao đổi với PH</b>: chọn <b>Đã báo PH</b> hoặc <b>Chưa liên hệ được</b>, ghi chú, <b>Lưu · việc tiếp ›</b>. Chưa liên hệ được: việc vẫn mở, giữ hạn.':
     '<b>Parent call</b>: choose <b>Parent informed</b> or <b>Could not reach</b>, add a note, <b>Save &amp; next task ›</b>. Could not reach: the task stays open, same due date.',
   '<b>Sau thi</b>: lưu điểm thi thật trước, chốt bước tiếp sau.': '<b>After exam</b>: save the real exam scores first, confirm the next step later.',
-  'Báo PH · {bac}': 'Parent call · {bac}',
-  'Báo PH': 'Parent call',
+  'Trao đổi với PH · {bac}': 'Parent call · {bac}',
+  'Trao đổi với PH': 'Parent call',
   'Bước tiếp chưa chốt': 'Next step not confirmed',
   'Bấm dòng để làm việc.': 'Click a row to work on it.',
   'Bỏ việc · chọn lý do': 'Drop task · choose a reason',
@@ -61,7 +61,7 @@ export const EN_UI_CV_TVV = {
   'đã xong': 'done',
   'Trao đổi với HV / PH': 'Talk with the student / parent',
   'Việc cần làm': 'To do',
-  'Hạn Báo PH': 'Parent call due date',
+  'Hạn Trao đổi với PH': 'Parent call due date',
   'Hạn 23:59 ngày lưu xử lý + 4 (tính cả T7, CN). Chưa liên hệ được: việc vẫn mở, giữ hạn.': 'Due 23:59 on the measure save date + 4 (weekends count). Could not reach: the task stays open, same due date.',
   'Lưu điểm thi thật trước; bước tiếp hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả.': 'Save the real exam scores first; the next step is due {han:buoc_tiep_sau_thi} after the result.',
 } satisfies Record<string, Dich>;

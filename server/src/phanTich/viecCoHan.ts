@@ -16,7 +16,7 @@ export const VIEC_CO_HAN: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>([
 
 /**
  * Người giữ việc theo Công việc "Tất cả" của QUẢN LÝ chi nhánh (vai `manager` ở `cn`, không là người cụ thể) — bảng, panel bảng và hồ sơ GV (GV tự xem,
- * QL, QT) cùng MỘT cách gán: việc "chưa ai giữ" mà nhiều người làm được (Bước tiếp, Báo PH dự phòng QL) không thành việc của từng QL / TVV kiêm GV.
+ * QL, QT) cùng MỘT cách gán: việc "chưa ai giữ" mà nhiều người làm được (Bước tiếp, Trao đổi với PH dự phòng QL) không thành việc của từng QL / TVV kiêm GV.
  */
 export const quanLyCn = (cn: number): Principal => nho(`pt-gv:ql-cn:${cn}`, () => {
   /* TOC-DO-2511c: quyền vai `manager` không theo chi nhánh — một câu cho mọi chi nhánh trong request. */

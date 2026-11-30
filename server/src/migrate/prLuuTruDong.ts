@@ -1,6 +1,6 @@
 /**
  * LUU-TRU-DONG (chủ SP 26/11 "vào Lưu trữ thì mọi việc dứt luôn") — ĐỔI DỮ LIỆU MỘT LẦN lúc deploy: em ĐANG trong Lưu trữ mà còn việc mở (Case / PA, Phối hợp SOS,
- * Meeting, Báo PH, Tình hình, Trả lại) → đóng như lúc vào Lưu trữ từ nay (`dongViecLuuTru`). Mỗi em một dòng nhật ký `student.luu_tru_dong` giữ id đã đóng →
+ * Meeting, Trao đổi với PH, Tình hình, Trả lại) → đóng như lúc vào Lưu trữ từ nay (`dongViecLuuTru`). Mỗi em một dòng nhật ký `student.luu_tru_dong` giữ id đã đóng →
  * `khoiPhucLuuTruDong` trả lại. Khoá `demo_config`; hàm đổi chạy lại không đổi gì (không còn việc mở).
  */
 import { nowIso } from '../util.ts';
@@ -52,5 +52,5 @@ export function migratePrLuuTruDong(conn: any, applied: string[]) {
   if (conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_LUU_TRU_DONG)) return;
   const k = dongLuuTruCu(conn);
   conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_LUU_TRU_DONG, demoToday(), nowIso());
-  if (k.em) applied.push(`LUU-TRU-DONG: ${k.em} HV đang Lưu trữ — đóng ${k.case} Case, ${k.phoiHop} Phối hợp, ${k.meeting} Meeting, ${k.baoPh} Báo PH, ${k.tinhHinh} Tình hình, ${k.traLai} Trả lại (khôi phục: khoiPhucLuuTruDong).`);
+  if (k.em) applied.push(`LUU-TRU-DONG: ${k.em} HV đang Lưu trữ — đóng ${k.case} Case, ${k.phoiHop} Phối hợp, ${k.meeting} Meeting, ${k.baoPh} Trao đổi với PH, ${k.tinhHinh} Tình hình, ${k.traLai} Trả lại (khôi phục: khoiPhucLuuTruDong).`);
 }

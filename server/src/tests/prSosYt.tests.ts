@@ -1,6 +1,6 @@
 /**
  * PHÉP KIỂM SOS-YT (PTA tự quyết 30/11 + N92 — kiểm kê 2 `docs/superpowers/specs/2026-11-30-overhaul-cong-viec/kiem-ke-2-y-thuc-phoi-hop-hop.md` mục 5):
- * lớp / em không GVCN → MỘT Head (`headCua`, N74) · theo dõi / bỏ theo dõi đi theo khi tuyến Vi phạm đổi khoá · chuông Báo PH theo nguồn · đổi lịch / huỷ họp ·
+ * lớp / em không GVCN → MỘT Head (`headCua`, N74) · theo dõi / bỏ theo dõi đi theo khi tuyến Vi phạm đổi khoá · chuông Trao đổi với PH theo nguồn · đổi lịch / huỷ họp ·
  * việc Xác nhận cấp bậc HV cũ không tự mất · sổ nghĩa vụ mọi việc có hạn + một người. Mỗi ca cuộn lại; qua đường nghiệp vụ thật.
  */
 export async function runPrSosYtTests(t: any) {
@@ -114,16 +114,16 @@ export async function runPrSosYtTests(t: any) {
     assert(tuyenCua(tdTay).includes(`vi_pham:${m.id}`), `người theo dõi tay mất tuyến: ${JSON.stringify(tuyenCua(tdTay))}`);
   }));
 
-  // ------------------------------------------------------------------ (3) chuông / ⓘ Báo PH theo nguồn
-  check('SOSYT-3 · tên loại việc `bao_ph_yt` là "Báo PH" (mọi nguồn) — chuông + Công việc cùng chữ; ⓘ không còn "Em vừa được lưu xử lý vi phạm" cho mọi nguồn', () => {
-    assert(d.NHAN_LOAI_VIEC.bao_ph_yt === 'Báo PH' && mw.GROUP_META.bao_ph_yt.label === 'Báo PH', `nhãn: ${d.NHAN_LOAI_VIEC.bao_ph_yt} / ${mw.GROUP_META.bao_ph_yt.label}`);
+  // ------------------------------------------------------------------ (3) chuông / ⓘ Trao đổi với PH theo nguồn
+  check('SOSYT-3 · tên loại việc `bao_ph_yt` là "Trao đổi với PH" (mọi nguồn) — chuông + Công việc cùng chữ; ⓘ không còn "Em vừa được lưu xử lý vi phạm" cho mọi nguồn', () => {
+    assert(d.NHAN_LOAI_VIEC.bao_ph_yt === 'Trao đổi với PH' && mw.GROUP_META.bao_ph_yt.label === 'Trao đổi với PH', `nhãn: ${d.NHAN_LOAI_VIEC.bao_ph_yt} / ${mw.GROUP_META.bao_ph_yt.label}`);
     const h = mw.GROUP_META.bao_ph_yt.hint as string;
     assert(!/lưu xử lý vi phạm/.test(h) && /Progress/.test(h) && /chuyển lớp/i.test(h), `ⓘ: ${h}`);
   });
 
   // ------------------------------------------------------------------ (4) đổi lịch / huỷ họp sau khi đã xếp
   const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
-  /** Em lớp có GVCN + TVV, Meeting CX đã GVCN xác nhận (hai phần), việc Báo PH của lượt đã "Đã báo PH". */
+  /** Em lớp có GVCN + TVV, Meeting CX đã GVCN xác nhận (hai phần), việc Trao đổi với PH của lượt đã "Đã báo PH". */
   const hop = () => {
     const l = lop();
     const gvcn = tao([{ role: 'teacher', branches: ['MB'] }]);
@@ -146,7 +146,7 @@ export async function runPrSosYtTests(t: any) {
     return { sid, gvcn, aid, xep, kq, bpId };
   };
   const tin = (khoa: string) => all(`SELECT user_id FROM notifications WHERE dedup_key LIKE ?`, `${khoa}%`).map((r) => r.user_id as number);
-  check('SOSYT-4a · BPXL đổi lịch họp SAU khi TVV đã báo PH: không việc mới; TVV + GVCN nhận tin "Lịch họp đổi {cũ → mới}"; panel Báo PH ghi lần đổi + "Báo lại PH" mở lại CHÍNH việc đó (Hoàn tác được)', () => thu(() => {
+  check('SOSYT-4a · BPXL đổi lịch họp SAU khi TVV đã báo PH: không việc mới; TVV + GVCN nhận tin "Lịch họp đổi {cũ → mới}"; panel Trao đổi với PH ghi lần đổi + "Báo lại PH" mở lại CHÍNH việc đó (Hoàn tác được)', () => thu(() => {
     const h = hop();
     const dem = () => get(`SELECT (SELECT COUNT(*) FROM viec_bao_ph WHERE student_id = ?1) + (SELECT COUNT(*) FROM meeting_phan WHERE phoi_hop_id = ?2) AS n`, h.sid, h.aid).n;
     const n0 = dem();
@@ -168,14 +168,14 @@ export async function runPrSosYtTests(t: any) {
     gv.xongPhanMeeting(P.admin, h.xep.id, { ngayGio: addDays(TODAY, 7) + ' 14:00', ketQua: 'Đã gọi PH xác nhận' });
     assert(tin(`gv:meeting:${h.xep.id}:lich_hop:`).length === truoc, 'sửa ghi chú cũng gửi tin đổi lịch');
   }));
-  check('SOSYT-4b · Huỷ họp (lý do tuỳ chọn): hai phần Meeting "Đã bỏ · Huỷ họp", người theo dõi nhận tin, Báo PH ghi "Huỷ họp" + Báo lại PH; Khôi phục họp về như trước; họp đã có kết quả → 409', () => thu(() => {
+  check('SOSYT-4b · Huỷ họp (lý do tuỳ chọn): hai phần Meeting "Đã bỏ · Huỷ họp", người theo dõi nhận tin, Trao đổi với PH ghi "Huỷ họp" + Báo lại PH; Khôi phục họp về như trước; họp đã có kết quả → 409', () => thu(() => {
     const h = hop();
     const k = gv.huyHop(P.admin, h.xep.id, { lyDo: 'PH bận, hẹn tuần sau' });
     assert(k.meeting.trangThai === 'bo' && k.meeting.huy?.lyDo === 'PH bận, hẹn tuần sau' && k.meeting.coTheKhoiPhuc && !k.meeting.coTheHuy, `phần: ${JSON.stringify(k.meeting)}`);
     assert(all('SELECT trang_thai FROM meeting_phan WHERE phoi_hop_id = ?', h.aid).every((r) => r.trang_thai === 'bo'), 'phần còn mở');
     assert(tin(`gv:meeting:${h.xep.id}:huy_hop:`).includes(TVV), 'TVV không nhận tin huỷ họp');
     const v = bp.xemViecBaoPh(loadPrincipal(TVV), h.bpId);
-    assert(v.lichHop?.loai === 'huy' && v.lichHop.lyDo === 'PH bận, hẹn tuần sau' && v.baoLaiDuoc, `panel Báo PH: ${JSON.stringify(v.lichHop)}`);
+    assert(v.lichHop?.loai === 'huy' && v.lichHop.lyDo === 'PH bận, hẹn tuần sau' && v.baoLaiDuoc, `panel Trao đổi với PH: ${JSON.stringify(v.lichHop)}`);
     xoaNho();
     const kp = gv.khoiPhucHop(P.admin, h.xep.id);
     assert(kp.meeting.trangThai === 'xong' && !kp.meeting.huy && get('SELECT trang_thai FROM meeting_phan WHERE id = ?', h.kq.id).trang_thai === 'mo', `khôi phục: ${kp.meeting.trangThai}`);

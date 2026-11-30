@@ -26,9 +26,9 @@ const DONG: { ma: MaHan; nhom: string; viec: string; tu: string; ai: string; hie
   { ma: 'ghi_kq_pa', nhom: t('Case & PA'), viec: t('Ghi kết quả PA'), tu: t('ngày bắt đầu PA'), ai: t('người làm PA'), hien: (v) => t('{n} tuần / lần · hết T3', { n: v.kyTuan }) },
   { ma: 'ket_thuc_pa', nhom: t('Case & PA'), viec: t('PA quy chế "1 tháng"'), tu: t('ngày tạo PA'), ai: '—', hien: (v) => t('{n} ngày, tới CN', { n: v.ngay }) },
   { ma: 'xu_ly_vi_pham', nhom: t('Ý thức'), viec: t('Xử lý vi phạm'), tu: t('ngày Head duyệt'), ai: t('GVCN'), hien: (v) => ngay(v.ngay) },
-  { ma: 'bao_ph_vi_pham', nhom: t('Ý thức'), viec: t('Báo PH sau xử lý vi phạm'), tu: t('ngày GVCN lưu'), ai: t('TVV của HV'), hien: (v) => ngay(v.ngay), luat: t('N1, N2 · ngày lưu là ngày 1 · gồm T7, CN · hết 23:59.') },
-  { ma: 'tra_lai_vi_pham', nhom: t('Ý thức'), viec: t('Vi phạm bị trả lại'), tu: t('ngày TVV trả lại'), ai: t('GV ghi / GVCN'), hien: (v) => ngay(v.ngay), luat: t('N61 · ngày trả là ngày 1 · chờ GV sửa thì hạn Báo PH tạm dừng.') },
-  /* GV-2 (chủ SP 22/11): Meeting CX / GĐCN — hai phần có hạn mặc định (Báo PH của TVV dùng hạn Báo PH ở trên). */
+  { ma: 'bao_ph_vi_pham', nhom: t('Ý thức'), viec: t('Trao đổi với PH sau xử lý vi phạm'), tu: t('ngày GVCN lưu'), ai: t('TVV của HV'), hien: (v) => ngay(v.ngay), luat: t('N1, N2 · ngày lưu là ngày 1 · gồm T7, CN · hết 23:59.') },
+  { ma: 'tra_lai_vi_pham', nhom: t('Ý thức'), viec: t('Vi phạm bị trả lại'), tu: t('ngày TVV trả lại'), ai: t('GV ghi / GVCN'), hien: (v) => ngay(v.ngay), luat: t('N61 · ngày trả là ngày 1 · chờ GV sửa thì hạn Trao đổi với PH tạm dừng.') },
+  /* GV-2 (chủ SP 22/11): Meeting CX / GĐCN — hai phần có hạn mặc định (Trao đổi với PH của TVV dùng hạn Trao đổi với PH ở trên). */
   { ma: 'meeting_xep_lich', nhom: t('Ý thức'), viec: t('Xếp lịch họp CX/GĐCN'), tu: t('ngày GVCN xác nhận Meeting'), ai: t('BPXL'), hien: (v) => ngay(v.ngay), luat: t('N58 · ngày xác nhận là ngày 1 · chi nhánh chưa có BPXL thì TVV của HV.') },
   { ma: 'meeting_ket_qua', nhom: t('Ý thức'), viec: t('Kết quả meeting CX/GĐCN'), tu: t('ngày GVCN xác nhận Meeting'), ai: 'CX', hien: (v) => ngay(v.ngay), luat: t('N58 · ngày xác nhận là ngày 1 · chi nhánh chưa có CX thì Head.') },
   { ma: 'chot_lo_trinh', nhom: t('Lộ trình & lớp'), viec: t('Chốt lộ trình lớp thường'), tu: t('tuần Final'), ai: t('Head'), hien: (v) => `${THU[v.thu]} ${TUAN[v.tuanLech]}`, luat: t('N20 · nhắc từ T2 tuần trước Final; bàn giao hết CN tuần Final.') },

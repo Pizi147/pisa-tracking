@@ -1,6 +1,6 @@
 /**
  * PHOI-HOP-V2 (chủ SP 11/11, mockup #1368) — CHỈ THÊM `viec_bao_ph.phoi_hop_id`: việc TVV báo gia đình / sắp họp / báo kết quả sinh khi GVCN xác nhận
- * Meeting CX/GĐCN (sau Mock) — cùng bảng, cùng luật với Báo PH Ý thức. NULL = việc Báo PH ý thức. Dữ liệu cũ giữ nguyên; chạy lặp không làm gì; khớp `schema.sql`.
+ * Meeting CX/GĐCN (sau Mock) — cùng bảng, cùng luật với Trao đổi với PH Ý thức. NULL = việc Trao đổi với PH về ý thức. Dữ liệu cũ giữ nguyên; chạy lặp không làm gì; khớp `schema.sql`.
  * ponytail: không khoá ngoại (giữ bao đóng xoá học viên như cũ — dòng xoá theo `student_id`); thêm FK khi bảng phối hợp có xoá cứng riêng.
  */
 export function themCotPrPhoiHopTvv(conn: any, applied: string[]) {

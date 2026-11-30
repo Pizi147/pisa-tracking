@@ -7,7 +7,7 @@ import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrUiCvTvvTests(t: any) {
   const { check, checkAsync, assert, conn, P, classId, TODAY } = t;
-  console.log('\nUI-CV-TVV · Công việc của TVV (menu, /my-work chỉ việc TVV, dòng từng HV, bối cảnh Báo PH)');
+  console.log('\nUI-CV-TVV · Công việc của TVV (menu, /my-work chỉ việc TVV, dòng từng HV, bối cảnh Trao đổi với PH)');
 
   const thu = async (fn: () => void | Promise<void>) => { conn.exec('BEGIN IMMEDIATE'); try { await fn(); } finally { conn.exec('ROLLBACK'); } };
   const intake: any = await import('../classes/intake.ts');
@@ -41,7 +41,7 @@ export async function runPrUiCvTvvTests(t: any) {
     conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvv.userId, st.id);
     return st.id as number;
   };
-  /** GVCN lưu xử lý 3 vi phạm "Đi học muộn" → một việc Báo PH (id). */
+  /** GVCN lưu xử lý 3 vi phạm "Đi học muộn" → một việc Trao đổi với PH (id). */
   const xuLy = (sid: number): { viecId: number; measureId: number } => {
     const ids = [1, 2, 3].map((i) => viol.recordViolation(gvcn, { studentId: sid, category: 'attendance', skill: 'writing1', ten: 'Đi học muộn', occurredOn: `2026-09-0${i + 6}` }).violation.id as number);
     xu.xacNhanXuLy(gvcn, sid, { violationIds: ids, performedOn: TODAY, performerName: 'Cô Thu', note: 'Nhắc nhở lần 1' });
@@ -80,7 +80,7 @@ export async function runPrUiCvTvvTests(t: any) {
       }
     });
 
-    await checkAsync('UICV-3 · Báo PH hai HV cùng lớp = HAI dòng (không gộp lớp); dòng mang viecId + số lần "Chưa liên hệ được"', async () => {
+    await checkAsync('UICV-3 · Trao đổi với PH hai HV cùng lớp = HAI dòng (không gộp lớp); dòng mang viecId + số lần "Chưa liên hệ được"', async () => {
       const a = tvvMoi();
       const e1 = moiEm(a), e2 = moiEm(a);
       const v1 = xuLy(e1); xuLy(e2);
@@ -92,7 +92,7 @@ export async function runPrUiCvTvvTests(t: any) {
       assert(d1.soLanThu === 1 && d1.statusLabel === 'Chưa liên hệ được' && d1.actionLabel === 'Ghi báo PH', JSON.stringify(d1));
     });
 
-    await checkAsync('UICV-4 · Xem việc Báo PH: bối cảnh lần xử lý (GVCN lưu · lớp · vi phạm + ghi chú); GVCN xin thu hồi → thuHoiCho, lịch sử báo giữ', () => thu(() => {
+    await checkAsync('UICV-4 · Xem việc Trao đổi với PH: bối cảnh lần xử lý (GVCN lưu · lớp · vi phạm + ghi chú); GVCN xin thu hồi → thuHoiCho, lịch sử báo giữ', () => thu(() => {
       const a = tvvMoi();
       const em = moiEm(a);
       const v = xuLy(em);

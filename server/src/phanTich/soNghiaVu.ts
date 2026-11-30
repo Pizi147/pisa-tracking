@@ -265,7 +265,7 @@ function hanGocCn(): (loai: string, id: number | null | undefined) => string | n
   return (loai, id) => (id == null ? null : m.get(`${loai}|${id}`) ?? null);
 }
 
-/** Loại viec_han_lan + id của một khoá Công việc / việc đã xong (Case: id Case; Báo PH: id việc; Phối hợp: id hành động). */
+/** Loại viec_han_lan + id của một khoá Công việc / việc đã xong (Case: id Case; Trao đổi với PH: id việc; Phối hợp: id hành động). */
 const NHAT_KY_HAN: [RegExp, string][] = [
   [/^(?:cause|ghi_nhan_xet|xnpa-case):(\d+)$/, 'reset_case:han_xac_nhan'],
   [/^support:(\d+)$/, 'reset_case:han_them_pa'],
@@ -330,7 +330,7 @@ const monDonVi = (mon: string) => (/^writing/.test(mon) ? 'w' : mon);
 /**
  * KHOÁ ĐƠN VỊ (PTA 10/11, PR-2 mục 2): một khoá = một việc như Công việc, CÙNG khoá lúc mở và lúc xong — việc xong nối tiếp dòng việc mở (giữ hạn gốc),
  * không thành dòng mới. Bàn giao theo lệnh (GVCN: lớp nguồn + hạn · GVBM: lớp + môn + GV + hạn · đổi GV: id) · Phối hợp SOS theo lớp + hạn ·
- * Xác nhận PA theo Case · Xử lý vi phạm theo em + hạn. Việc theo em khác (Mô tả / Xác nhận Case, Thêm PA, Mini Test, Báo PH, bước tiếp) giữ khoá Công việc.
+ * Xác nhận PA theo Case · Xử lý vi phạm theo em + hạn. Việc theo em khác (Mô tả / Xác nhận Case, Thêm PA, Mini Test, Trao đổi với PH, bước tiếp) giữ khoá Công việc.
  */
 export function khoaDonVi(key: string, it: { due?: string | null; caseId?: number | null; classId?: number | null; studentId?: number | null; ownerId?: number | null }): string {
   const han = it.due ?? '';
@@ -449,7 +449,7 @@ function motChiNhanh(cn: number, ch: ReturnType<typeof chuyenLop1Cn>, dsXong: re
   for (const it of items) {
     if (!it.due || !VIEC_CO_HAN.has(it.group)) continue;
     if (it.key.startsWith('sos_cha:')) continue;   // N91: việc chính SOS — việc con đã tính (không nhân đôi nghĩa vụ)
-    if (it.choGvSua) continue;   // TL-1 (rà #1927 (3)): Báo PH "Chờ GV sửa" — hạn tạm dừng, không là việc tới hạn / quá hạn (cùng luật `quaHanBaoPh`)
+    if (it.choGvSua) continue;   // TL-1 (rà #1927 (3)): Trao đổi với PH "Chờ GV sửa" — hạn tạm dừng, không là việc tới hạn / quá hạn (cùng luật `quaHanBaoPh`)
     const { khoa, hanGoc: hg } = theoDoan(khoaDonVi(it.key, it), homNay, it.caseId, it.key);
     out.set(khoa, { loai: 'viec', kieu: it.group, khoa, chiNhanh: cn, lop: it.classId ?? null, hocVien: it.studentId ?? null,
       nguoi: nguoiChiuViec(it), sCheo: false, pcNhapSau: false, han: it.due, tuan: null,
@@ -486,7 +486,7 @@ function ghiSoViecDaTinh(cn: number, ds: ReturnType<typeof tinhViecChiNhanh>, lu
  * TASK 7a (PTA 10/11 "số hằng ngày không trễ một đêm"): GẮN MỌI ĐƯỜNG GHI VIỆC bằng một chỗ — mọi lần ghi thành công qua API tăng bộ đếm `so-viec`
  * (`luiMocQuetSauGhi`, cùng câu sẵn có: 0 câu thêm). Nơi ĐỌC sổ việc (Phân tích GV, hồ sơ GV) gọi hàm này trước: chi nhánh có lần ghi mới từ lần ghi sổ
  * trước, hoặc sang ngày nghiệp vụ mới (việc tới hạn theo ngày) → ghi lại sổ việc chi nhánh đó (~50 câu, như cách đếm cũ mỗi lần mở); không đổi → 0 câu
- * (mốc đọc kèm câu phiên); lần ghi sổ trước < 5 phút (`LAM_MOI_VIEC_MS`) → đọc sổ đang có. Không đường ghi nào bị quên (Case, PA, Kết quả PA, Mini Test, Báo PH, bước tiếp, bàn giao, vi phạm, phối hợp, đặt lại hạn…),
+ * (mốc đọc kèm câu phiên); lần ghi sổ trước < 5 phút (`LAM_MOI_VIEC_MS`) → đọc sổ đang có. Không đường ghi nào bị quên (Case, PA, Kết quả PA, Mini Test, Trao đổi với PH, bước tiếp, bàn giao, vi phạm, phối hợp, đặt lại hạn…),
  * thao tác ghi không chậm thêm. Nhận lượt bằng upsert có điều kiện: nhiều tiến trình không ghi trùng. Ngoài request có phiên (phép kiểm, ops) → ghi luôn.
  * ponytail: đếm MỌI lần ghi (cả nhập điểm, sửa hồ sơ…) — đọc sổ sau một lần ghi bất kỳ ghi lại sổ việc; tách theo bảng nếu đọc Turso tăng.
  */

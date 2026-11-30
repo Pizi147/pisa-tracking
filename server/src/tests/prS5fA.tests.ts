@@ -297,7 +297,7 @@ export async function runPrS5fATests(t: YThucTestKit) {
     conn.prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'huy' WHERE lop_nguon_id = ?`).run(nguon);
   });
 
-  check('S5F-a (13) · Final Test sau chuyển: hồ sơ vẫn thấy %, thẻ Test gần nhất ghi %, tên Case giữ môn gốc, việc tiếp không nhồi mô tả PA, kết luận FT cần bài Final Test, Trung tâm thiếu điểm Final → Case Tutor ngay khi chuyển (PR-KV), Báo PH có GVCN', () => {
+  check('S5F-a (13) · Final Test sau chuyển: hồ sơ vẫn thấy %, thẻ Test gần nhất ghi %, tên Case giữ môn gốc, việc tiếp không nhồi mô tả PA, kết luận FT cần bài Final Test, Trung tâm thiếu điểm Final → Case Tutor ngay khi chuyển (PR-KV), Trao đổi với PH có GVCN', () => {
     /* Hồ sơ HV sau chuyển FOU → BE: vẫn thấy % Cuối khoá của lớp vừa rời. */
     const fou = lopMoi({ kind: 'FOU', tuanHienTai: 9 });
     const be = lopMoi({ kind: 'BE', tuanHienTai: 1 });
@@ -344,7 +344,7 @@ export async function runPrS5fATests(t: YThucTestKit) {
     vaoNgay(t.addDays(THU_HAI, 7), () => reg.saveRegularScore(P.admin, af.id, 'speaking', { score: 20, total: 25 }));
     assert(tutor() === 1, `điểm về → không thêm Case Tutor: ${tutor()}`);
 
-    /* BAOPH-0 (N72 ⑤, thay N6): Báo PH Giữa khoá là việc TVV — Quản lý xem "Tất cả" thấy người giữ (TVV của em, không có → Head), không GVCN. */
+    /* BAOPH-0 (N72 ⑤, thay N6): Trao đổi với PH Giữa khoá là việc TVV — Quản lý xem "Tất cả" thấy người giữ (TVV của em, không có → Head), không GVCN. */
     reg.planRegularTests(P.admin, be, { studentIds: [e], kinds: ['progress'] });
     const aGk = get(`SELECT id FROM assessment_attempts WHERE student_id = ? AND class_id = ? AND kind = 'progress' ORDER BY id DESC LIMIT 1`, e, be) ?? aBe;
     const bp = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?,?, 'bao_ph_tvv', 1, 'pending', ?)`)
@@ -352,7 +352,7 @@ export async function runPrS5fATests(t: YThucTestKit) {
     const [vId] = baoPhS5.dongBoViecTvvLuot([aGk.id]);
     const viec = (myWork(P.mbManager, { nguoi: 'tat-ca' }) as any).items.find((i: any) => i.key === `bao-ph:${vId}`);
     const tvvEm = get('SELECT consultant_user_id AS u FROM students WHERE id = ?', e).u ?? P.mbManager.userId;
-    assert(vId && viec && viec.ownerId === tvvEm && viec.ownerId !== GV[3], `Báo PH: ${JSON.stringify(viec ?? null)}`);
+    assert(vId && viec && viec.ownerId === tvvEm && viec.ownerId !== GV[3], `Trao đổi với PH: ${JSON.stringify(viec ?? null)}`);
     void bp;
   });
 }

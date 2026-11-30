@@ -1,4 +1,4 @@
-/** TL-2 (N61, mockup v22 tra-lai-vi-pham) — giao diện trả lại vi phạm: panel Báo PH (TVV), chi tiết vi phạm, việc GV "Vi phạm bị trả lại". Khoá = chữ Việt. */
+/** TL-2 (N61, mockup v22 tra-lai-vi-pham) — giao diện trả lại vi phạm: panel Trao đổi với PH (TVV), chi tiết vi phạm, việc GV "Vi phạm bị trả lại". Khoá = chữ Việt. */
 export const EN_TRA_LAI_2 = {
   '1 vi phạm': '1 incident',
   'Bạn chỉ xem': 'View only',
@@ -14,9 +14,9 @@ export const EN_TRA_LAI_2 = {
   'Ghi rõ HV làm gì, bao lâu, đã nhắc chưa': 'What the student did, for how long, reminded or not',
   'Giữ nguyên + trả lời': 'Keep + reply',
   'Giữ nguyên, trả lời': 'Kept, replied',
-  'Giữ nguyên: TVV nhận trả lời, Báo PH hạn mới 5 ngày': 'Keep: the consultant gets your reply, parent report gets a new 5-day due date',
+  'Giữ nguyên: TVV nhận trả lời, Trao đổi với PH hạn mới 5 ngày': 'Keep: the consultant gets your reply, parent report gets a new 5-day due date',
   'Gửi lại': 'Send back',
-  'Gửi lại: TVV nhận tin, Báo PH hạn mới 5 ngày · không đổi bậc': 'Send back: the consultant is notified, parent report gets a new 5-day due date · level unchanged',
+  'Gửi lại: TVV nhận tin, Trao đổi với PH hạn mới 5 ngày · không đổi bậc': 'Send back: the consultant is notified, parent report gets a new 5-day due date · level unchanged',
   'Lý do thu hồi': 'Withdrawal reason',
   'Lý do trả lại': 'Reason for returning',
   'Lần xử lý bị trả lại · {nhan}': 'Action returned · {nhan}',
@@ -44,7 +44,7 @@ export const EN_TRA_LAI_2 = {
   'Đã gửi Head thu hồi': 'Sent to Head for withdrawal',
   'Đã gửi lại · TVV nhận tin': 'Sent back · consultant notified',
   'Đã gửi trả lời · TVV nhận tin': 'Reply sent · consultant notified',
-  'Đã rút · hạn Báo PH {ngay} chạy lại': 'Withdrawn · parent report due {ngay} runs again',
+  'Đã rút · hạn Trao đổi với PH {ngay} chạy lại': 'Withdrawn · parent report due {ngay} runs again',
   'Đã trả lại cho {ten}': 'Returned to {ten}',
   'Hạn tạm dừng khi chờ GV · GV gửi lại → hạn mới 5 ngày': 'Due date paused while waiting for the teacher · teacher sends back → new 5-day due date',
   'Rút yêu cầu trả lại': 'Withdraw send-back',

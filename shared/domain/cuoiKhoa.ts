@@ -123,11 +123,11 @@ export const coBoTroFinal = (ct: string | null, toFt: boolean): boolean => !(toF
 /** Lúc thi hành lệnh Cuối khoá: lên (lớp kế / FT) + bổ trợ (60–69 %, hoặc 50–59 % QL cho lên) → mỗi môn trượt một Case bổ trợ; BE/ELE → FT không (PR-CT2). */
 export const coBoTroKhiChot = (huong: string | null, goiY: GoiYCuoiKhoa | null, ct: string | null, toFt: boolean): boolean =>
   (huong === 'len_lop' || huong === 'fast_track') && !!goiY?.boTroNeuLen && coBoTroFinal(ct, toFt);
-/** Báo PH kết quả Test: Final < 50 % LUÔN (kể cả QL cho lên — PTA Plan 25/10), 50–59 % mà QL chọn học lại (Q6). Tạm dừng / Dừng học không qua đây. */
+/** Trao đổi với PH về kết quả Test: Final < 50 % LUÔN (kể cả QL cho lên — PTA Plan 25/10), 50–59 % mà QL chọn học lại (Q6). Tạm dừng / Dừng học không qua đây. */
 export const coBaoPhKhiChot = (huong: string | null, goiY: GoiYCuoiKhoa | null): boolean => viecKhiChot(huong, goiY).includes('bao_ph_tvv');
 /**
  * CAU-HINH-CASE-SOS: việc phối hợp sinh khi thi hành Cuối khoá, theo dải Final + hướng (Quản trị đặt ở Mốc SOS › Lớp thường). Bản gốc = luật cũ:
- * < 50 % → Báo PH kết quả Test (kể cả cho lên), 50–59 % học lại → Báo PH kết quả Test, còn lại không việc. Tạm dừng / Dừng học không qua đây.
+ * < 50 % → Trao đổi với PH về kết quả Test (kể cả cho lên), 50–59 % học lại → Trao đổi với PH về kết quả Test, còn lại không việc. Tạm dừng / Dừng học không qua đây.
  */
 export function viecKhiChot(huong: string | null, goiY: GoiYCuoiKhoa | null): readonly string[] {
   if (!goiY || !(huong === 'len_lop' || huong === 'fast_track' || huong === 'hoc_lai')) return [];

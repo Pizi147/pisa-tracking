@@ -24,7 +24,7 @@ export type HangPtGv = {
   dangDay: { lop: number; hv: number };
   /** `chamDiem` = "Điểm đúng hạn" (đơn vị BÀI). */
   chamDiem: OPtGv; ghiKetQuaPa: OPtGv;
-  /** V5 (05 #8): "Việc đúng hạn" — gộp các việc có hạn (Ghi kết quả PA; + Báo PH ở SV-TVV), đơn vị VIỆC (Σ tử / Σ mẫu). "Xử lý vi phạm" bỏ khỏi bảng (10, 22/10). */
+  /** V5 (05 #8): "Việc đúng hạn" — gộp các việc có hạn (Ghi kết quả PA; + Trao đổi với PH ở SV-TVV), đơn vị VIỆC (Σ tử / Σ mẫu). "Xử lý vi phạm" bỏ khỏi bảng (10, 22/10). */
   viecDungHan: OPtGv;
   /** Chỉ Fast Track. */
   paHieuQua?: OPtGv;

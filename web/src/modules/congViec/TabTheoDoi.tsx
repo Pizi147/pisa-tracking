@@ -35,9 +35,9 @@ export const khoaTd = (d: Pick<DongTd, 'loai' | 'refId' | 'tuyen'>) => (d.tuyen 
 /* LPB-3: việc có khung (LPB-1) theo dõi được → nhóm dùng dấu Vận hành. */
 const ICON: Partial<Record<LoaiTd, string>> = { bao_ph: 'bao-ph', phoi_hop: 'y-thuc', tinh_hinh: 'tinh-hinh', meeting: 'y-thuc', tra_lai: 'y-thuc', xu_ly: 'y-thuc', da_thuc_hien: 'y-thuc', van_hanh: 'van-hanh', tuyen: 'y-thuc' };
 /** Tên mục / tên tuyến — đúng tên nhóm việc ở Công việc (đặc tả 4.4). */
-/** Mục = tên tuyến (phần đầu `tieuDe` máy chủ: "Vi phạm · WL 3", "Phối hợp SOS · MT2 · SOS 3", "Báo PH kết quả Test"…) — thứ tự như mockup T8a, tên lạ xếp sau. */
+/** Mục = tên tuyến (phần đầu `tieuDe` máy chủ: "Vi phạm · WL 3", "Phối hợp SOS · MT2 · SOS 3", "Trao đổi với PH về kết quả Test"…) — thứ tự như mockup T8a, tên lạ xếp sau. */
 const tenTuyen = (x: Pick<DongTuyen, 'tieuDe'>) => x.tieuDe.split(' · ')[0];
-const THU_TU_TUYEN = ['Vi phạm', 'Phối hợp SOS', 'Báo PH kết quả Test', 'Tình hình học tập', 'Sửa cấp bậc'];
+const THU_TU_TUYEN = ['Vi phạm', 'Phối hợp SOS', 'Trao đổi với PH về kết quả Test', 'Tình hình học tập', 'Sửa cấp bậc'];
 const thuTu = (ten: string) => { const i = THU_TU_TUYEN.indexOf(ten); return i < 0 ? THU_TU_TUYEN.length : i; };
 /** Dòng tuyến → dòng danh sách chung (khoá `tuyen:{loai}:{khoa}`, nhãn "Đang ở {bước} · {người}" / "Xong {ngày}"). */
 const tuDongTuyen = (x: DongTuyen): DongTd => ({ loai: 'tuyen', refId: 0, tieuDe: x.tieuDe, studentId: x.studentId, studentName: x.studentName, classCode: x.classCode,
@@ -86,10 +86,10 @@ export function DsTheoDoi({ chon, onMo, onCo, nho }: { chon: string | null; onMo
         const k = `tuyen:${g.l}`, id = `td-tuyen-${i}`, dongGap = gap.has(k), q = g.mo.filter((x) => x.quaHan).length;
         return (
           <section key={k} className="card cvA-sub overflow-clip p-0" aria-label={dich(g.l)}>
-            <DaiNhom k={g.l === 'Tình hình học tập' ? 'tinh-hinh' : g.l.startsWith('Báo PH') ? 'bao-ph' : 'y-thuc'} nhan={dich(g.l)} chip={t('{n} việc', { n: g.mo.length })} mo={!dongGap} onMo={() => doi(k, !dongGap)} chevSauTen
+            <DaiNhom k={g.l === 'Tình hình học tập' ? 'tinh-hinh' : g.l.startsWith('Trao đổi với PH') ? 'bao-ph' : 'y-thuc'} nhan={dich(g.l)} chip={t('{n} việc', { n: g.mo.length })} mo={!dongGap} onMo={() => doi(k, !dongGap)} chevSauTen
               dieuKhien={dongGap ? undefined : id} phu={q ? <span className="font-bold tabular-nums text-late">{q} {t('quá hạn')}</span> : null} />
             {!dongGap && <ul id={id} className="cvA-sub">
-              <DsDong ds={g.mo} gop={g.l.startsWith('Báo PH')} chon={chon} onMo={onMo} />
+              <DsDong ds={g.mo} gop={g.l.startsWith('Trao đổi với PH')} chon={chon} onMo={onMo} />
             </ul>}
           </section>
         );
@@ -122,16 +122,16 @@ export function DsTheoDoi({ chon, onMo, onCo, nho }: { chon: string | null; onMo
 /** Tên việc (bỏ mã lớp và tên em — hai ô riêng của dòng). */
 const tenDong = (d: DongTd) => d.tieuDe.split(' · ').filter((x) => x !== d.classCode && x !== d.studentName).join(' · ');
 /**
- * TUYEN-3 (rà PTA #2281): chữ chi tiết MỘT tầng, cùng khuôn mọi dòng — tuyến: nhãn máy chủ ("Đang ở Báo PH · Phan Mai" / "Xong 12/09/2026");
+ * TUYEN-3 (rà PTA #2281): chữ chi tiết MỘT tầng, cùng khuôn mọi dòng — tuyến: nhãn máy chủ ("Đang ở Trao đổi với PH · Phan Mai" / "Xong 12/09/2026");
  * việc theo dõi tay (N58) còn mở: "Đang ở {tên việc ngắn} · {người phụ trách}" (nguồn đã ở tên mục); đã xong: trạng thái.
  */
 const chuDong = (d: DongTd) => (d.tuyen || d.trangThai !== 'mo' ? dich(d.nhanTrangThai)
   : [`${t('Đang ở')} ${dich(buocNgan(tenDong(d)))}`, d.phuTrach ? dich(d.phuTrach) : null].filter(Boolean).join(' · '));
-/** Khoá gộp lớp × nguồn (mục Báo PH): tuyến — tên tuyến; việc N58 — tên việc đầy đủ ("Báo PH · Trao đổi với gia đình"). */
+/** Khoá gộp lớp × nguồn (mục Trao đổi với PH): tuyến — tên tuyến; việc N58 — tên việc đầy đủ ("Trao đổi với PH · Trao đổi với gia đình"). */
 const khoaGop = (d: DongTd) => `${d.classCode ?? ''}|${d.tuyen ? tenTuyen(d.tuyen) : tenDong(d)}`;
 
 /**
- * Dòng của một mục. `gop` (mục Báo PH — mockup v27 T8a "MB FOU 15 · 4 em"): em cùng lớp × nguồn gộp MỘT dòng "n em"; bấm dòng bung danh sách em ngay dưới
+ * Dòng của một mục. `gop` (mục Trao đổi với PH — mockup v27 T8a "MB FOU 15 · 4 em"): em cùng lớp × nguồn gộp MỘT dòng "n em"; bấm dòng bung danh sách em ngay dưới
  * (mỗi em mở panel của mình). Em đang chọn (đường dẫn `theo=`) → dòng gộp bung sẵn.
  */
 function DsDong({ ds, gop, chon, onMo }: { ds: DongTd[]; gop: boolean; chon: string | null; onMo: (d: DongTd) => void }) {
@@ -177,7 +177,7 @@ function DongGop({ ds, bung, onBam }: { ds: DongTd[]; bung: boolean; onBam: () =
   );
 }
 
-/** Khuôn A: lớp · em · việc · phụ trách · trạng thái · hạn (ngày tô màu; cờ quá hạn của máy chủ — Báo PH "Chờ GV sửa" không quá hạn). */
+/** Khuôn A: lớp · em · việc · phụ trách · trạng thái · hạn (ngày tô màu; cờ quá hạn của máy chủ — Trao đổi với PH "Chờ GV sửa" không quá hạn). */
 function DongTheoDoiViec({ d, chon, onMo }: { d: DongTd; chon: boolean; onMo: () => void }) {
   const hn = useHn();
   /* TUYEN-3 (mockup v27 T8a, rà PTA #2281): MỘT khuôn dòng — "Đang ở {bước ngắn} · {người}" / "Xong …"; chip SOS (Phối hợp SOS) cạnh tên em. */
@@ -198,7 +198,7 @@ function DongTheoDoiViec({ d, chon, onMo }: { d: DongTd; chon: boolean; onMo: ()
 }
 
 /**
- * PANEL CHỈ ĐỌC của việc đang theo dõi (mockup G5): Báo PH → panel Báo PH sẵn có (máy chủ trả `coTheGhi = false`, chân chỉ Đóng) + dải "Bạn đang theo dõi";
+ * PANEL CHỈ ĐỌC của việc đang theo dõi (mockup G5): Trao đổi với PH → panel Trao đổi với PH sẵn có (máy chủ trả `coTheGhi = false`, chân chỉ Đóng) + dải "Bạn đang theo dõi";
  * loại khác → khối Phụ trách · Hạn · Theo dõi (nút theo quyền máy chủ — GVCN vẫn "Sửa hạn" theo N34) · phần Meeting · Lịch sử.
  */
 export function PanelTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
@@ -206,7 +206,7 @@ export function PanelTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
   if (d.loai === 'van_hanh') return <NganViecVanHanh key={khoaTd(d)} taskId={d.refId} onClose={onDong} onDone={() => {}} />;
   if (d.loai === 'bao_ph') {
     const it = { key: `td:${khoaTd(d)}`, group: 'bao_ph_yt', viecId: d.refId, studentId: d.studentId, studentName: d.studentName, classCode: d.classCode,
-      classId: null, contextLabel: d.tieuDe.match(/^Báo PH · (?!Meeting)(.+) · /)?.[1] ?? null, urgency: 'normal', due: d.han } as unknown as WorkItem;
+      classId: null, contextLabel: d.tieuDe.match(/^Trao đổi với PH · (?!Meeting)(.+) · /)?.[1] ?? null, urgency: 'normal', due: d.han } as unknown as WorkItem;
     return <PanelBaoPhTvv key={it.key} it={it} chiXem onDong={onDong} onDaLam={() => {}} onTiep={null} />;
   }
   return <PanelTheoDoiChung key={khoaTd(d)} d={d} onDong={onDong} />;
@@ -272,8 +272,8 @@ function PanelTuyenTheoDoi({ x, onDong }: { x: DongTuyen; onDong: () => void }) 
 }
 /**
  * Thân một tuyến (chủ SP 27/11: panel không được chỉ một dòng chữ — phải có thông tin làm việc):
- * bước đang ở là MỘT việc Báo PH → nhúng panel Báo PH chỉ xem (Tuyến + Phụ trách · Hạn + Máy điền sẵn / bối cảnh + liên hệ PH + lần liên hệ + Lịch sử — cùng đường
- * máy chủ, quyền như panel Báo PH); còn lại → khối Tuyến MỞ SẴN nội dung bước đang ở + bước xong gần nhất (theo quyền C3).
+ * bước đang ở là MỘT việc Trao đổi với PH → nhúng panel Trao đổi với PH chỉ xem (Tuyến + Phụ trách · Hạn + Máy điền sẵn / bối cảnh + liên hệ PH + lần liên hệ + Lịch sử — cùng đường
+ * máy chủ, quyền như panel Trao đổi với PH); còn lại → khối Tuyến MỞ SẴN nội dung bước đang ở + bước xong gần nhất (theo quyền C3).
  */
 function TuyenTai({ duong, lo, onDong }: { duong: string; lo: boolean; onDong: () => void }) {
   const { data, error, reload } = useApi<Tuyen>(duong, [duong]);
