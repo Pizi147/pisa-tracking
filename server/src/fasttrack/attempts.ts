@@ -2050,7 +2050,7 @@ export type ScorePatch = {
 /**
  * CHẤM TRÙNG (PTA 30/11, kiểm kê 1 B1 / Q4 — chống mất dữ liệu): ô GIỜ khác điểm người lưu thấy lúc mở (`lucMo`; lúc mở trống cũng là khác) mà người đổi
  * cuối là NGƯỜI KHÁC → không ghi, hỏi MỘT câu (`canXacNhan`). Ô có điểm: người đổi cuối = `entered_by` (chỉ có khi ô có giá trị — MT-P09) → "Đã chấm bởi …
- * Ghi đè / Giữ điểm". Ô đã bị xoá điểm sau lúc mở (`entered_by` trống — PTA rà #2370): người xoá = dòng nhật ký cuối của ô (`nhatKy`) → "Đã xoá điểm bởi …
+ * Ghi đè / Giữ điểm". Ô đã bị xoá điểm sau lúc mở (`entered_by` trống — PTA rà #2370): người xoá = dòng nhật ký cuối của ô (`nhatKy`) → "Điểm đã bị … xoá
  * Vẫn lưu / Giữ ô trống". Người đổi cuối là chính người lưu (lưới chưa tải lại sau lần lưu của mình) → không hỏi. Ghi đè: nhật ký ô có cả hai. FT + lớp thường.
  */
 export function kiemChamTrung(p: Principal, row: any, lucMo: unknown, hienTai: readonly (number | null)[], diem: string, today: string,
@@ -2067,7 +2067,7 @@ export function kiemChamTrung(p: Principal, row: any, lucMo: unknown, hienTai: r
   if (cuoi?.ai == null || cuoi.ai === p.userId) return;
   const ten = (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(cuoi.ai) as any)?.full_name ?? '—';
   const luc = thoiGianThongBao(cuoi.luc, today);
-  if (xoa) canXacNhan('Đã xoá điểm bởi {ten} lúc {luc} — vẫn lưu điểm của bạn?', { ten, luc }, 'Vẫn lưu', { khong: 'Giữ ô trống', chamTrung: true });
+  if (xoa) canXacNhan('Điểm đã bị {ten} xoá lúc {luc} — vẫn lưu điểm của bạn?', { ten, luc }, 'Vẫn lưu', { khong: 'Giữ ô trống', chamTrung: true });
   else canXacNhan('Đã chấm bởi {ten} lúc {luc}: {diem} — ghi đè bằng điểm của bạn?', { ten, luc, diem }, 'Ghi đè', { khong: 'Giữ điểm', chamTrung: true });
 }
 

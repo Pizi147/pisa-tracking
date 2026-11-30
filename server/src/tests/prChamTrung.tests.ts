@@ -115,14 +115,14 @@ export async function runPrChamTrungTests(t: YThucTestKit) {
     assert(diemO(a.id, mon).raw_score === 32, 'Ghi đè → lưu');
   }));
 
-  check('CT-4 · FT: GV mở ô 26 câu, Head XOÁ điểm sau đó → GV lưu bị hỏi "Đã xoá điểm bởi…" (Vẫn lưu / Giữ ô trống); chính mình xoá thì không hỏi', () => thu(() => {
+  check('CT-4 · FT: GV mở ô 26 câu, Head XOÁ điểm sau đó → GV lưu bị hỏi "Điểm đã bị … xoá" (Vẫn lưu / Giữ ô trống); chính mình xoá thì không hỏi', () => thu(() => {
     const aid = dung();
     attempts.saveScore(gvL, aid, 'listening', { rawScore: 26 }, HN);
     const o = diemO(aid, 'listening');
     const lucMo = [o.raw_score, o.band, null, null, null, null];
     attempts.saveScore(QL, aid, 'listening', { rawScore: null, lyDo: 'Nhầm em' }, HN);   // Head xoá (cất)
     const e = loi(() => attempts.saveScore(gvL, aid, 'listening', { rawScore: 30, diemLucMo: lucMo }, HN));
-    assert(e?.status === 409 && e.details?.chamTrung && /Đã xoá điểm bởi/.test(String(e.message)) && e.details?.nut === 'Vẫn lưu' && e.details?.khong === 'Giữ ô trống',
+    assert(e?.status === 409 && e.details?.chamTrung && /Điểm đã bị .+ xoá lúc/.test(String(e.message)) && e.details?.nut === 'Vẫn lưu' && e.details?.khong === 'Giữ ô trống',
       `hỏi: ${e?.status} ${e?.message} ${JSON.stringify(e?.details)}`);
     assert(diemO(aid, 'listening').raw_score === null, 'ô vẫn trống');
     xoaNho();
