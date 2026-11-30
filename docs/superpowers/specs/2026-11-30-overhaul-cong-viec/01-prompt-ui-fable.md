@@ -1,0 +1,60 @@
+# Đề bài session UI/UX (Fable) — mockup overhaul Công việc 30/11
+
+**Model: Fable 5.2 · high.** Nói rõ model thật đầu phiên. Người điều phối + rà cuối: session **PTA Plan** (nhắn tới tên này khi xong / khi cần quyết logic). Chủ sản phẩm (chủ SP) không biết code, đọc tiếng Việt đơn giản.
+
+## 0. Việc của bạn
+Vẽ lại **danh sách Công việc + TOÀN BỘ panel việc** thành một bộ mockup HTML bấm thử được. Không viết mã sản phẩm. Đầu ra:
+- `thiet-ke/v30/cong-viec.html` (+ tệp phụ trong `thiet-ke/v30/` nếu cần: css / js / data dùng chung) — **mục lục bấm được** ở đầu; mỗi mục một màn / một trạng thái.
+- **Ghi chú NGOÀI giao diện** cho từng màn: đang xem trang nào, vai nào, cần thử thao tác gì, khác hiện trạng chỗ nào (cột ghi chú bên cạnh khung, không nằm trong màn). Trong khung chỉ có **đúng chữ sẽ hiện trên web** (plan.md 1.1).
+- **Desktop 1440 + mobile 375**, chế độ tối (CLAUDE.md); 375: chi tiết chiếm trọn màn, Back về đúng dòng / bộ lọc.
+- `thiet-ke/v30/cong-viec-ghi-chu.md`: bảng **loại việc → khung id → panel → lối vào** (đủ mọi dòng của 3 tệp kiểm kê), danh sách **[XM]** (chỗ mockup trái luật / mockup cũ / tính năng cũ — không tự bỏ), danh sách thao tác **TRƯỚC → SAU** (mất thao tác nào phải có lý do).
+- Một PR (chỉ `thiet-ke/v30/`), **không merge** — PTA Plan đối chiếu từng loại việc với luồng thật, rồi chủ SP duyệt.
+
+## 1. Đọc trước (theo thứ tự)
+1. `CLAUDE.md` (luật mặc định, thứ tự nguồn khi mâu thuẫn, impeccable, chữ ngắn) · `DESIGN.md` (mục "Luật V5" rồi "Luật 21/10" — chuẩn giao diện, phông Be Vietnam Pro, bảng màu, đã khoá).
+2. `docs/superpowers/specs/2026-11-30-overhaul-cong-viec/00-de-bai-chu-sp.md` — đề bài chủ SP (mục 4 + 5 là phần của bạn; "GPT đề xuất" = phương án cần vẽ để chủ SP chọn, CHƯA duyệt).
+3. `plan.md` mục 1.6 — **luật chốt N84–N92** (đọc bằng `grep -n '^| N8\|^| N9' plan.md`), cùng N30, N44, N53, N55, N58–N64, N72–N78; mục 4 khối "30/11 — OVERHAUL CÔNG VIỆC" (danh sách **PTA tự quyết 30/11**).
+4. **Danh mục đủ mọi loại việc** (78 dòng — mỗi dòng có nguồn, người làm, hạn, đầu ra, panel, lối vào, trường + hành động, trạng thái, cách đếm): `kiem-ke-1-cham-test-case.md` · `kiem-ke-2-y-thuc-phoi-hop-hop.md` · `kiem-ke-3-bcph-lo-trinh-van-hanh.md` (cùng thư mục).
+5. Khi có (session khác đang làm — PTA sẽ nhắn): `ra-luong.md` (tái hiện lỗi danh sách ↔ panel, lối vào, rà theo vai, tooltip, 375) · `do-compute.md` (nguyên tắc nạp dữ liệu).
+6. **Mockup đã duyệt làm nền** (`thiet-ke/`): `v23/cong-viec-{gv,head,tvv,admin}.html`, `v23/khung-panel.html`, `v23/panel-cham-diem.html`, `v23/thang-y-thuc.html` · `v24/cong-viec-gon.html` (khuôn A) · `v26/cham-speaking.html` (danh sách nửa trái cố định — chủ SP duyệt 25/11), `v26/hs-hoc-thuat.html`, `v26/yeu-cau-cua-toi.html` · `v27/tuyen-cong-viec.html` (khối Tuyến) · `v28/viec-lien-phong-ban.html` · `v22/giao-viec.html`, `v22/van-hanh.html` · `v21/theo-doi.html`, `v21/ho-so-hv.html`, `v21/trang-dau-gv.html`, `v21/trang-dau-tvv.html`. Mỗi tệp có `-ghi-chu.md` cạnh bên.
+7. **15 ảnh chủ SP** (hiện trạng bản chính + tham chiếu Base.vn): ở máy chủ SP `D:\Download\Pisa tracking web\anh-30-11\` — mục lục ở `README.md` cùng thư mục đề bài. **Không chép ảnh vào repo** (repo công khai, ảnh có tên thật). Base.vn (ảnh 12–14) chỉ để tham khảo cách làm cha / con, Mô tả / Kết quả, thanh định dạng — **giữ phông, màu, thuật ngữ PISA**.
+
+## 2. Luật đã chốt — vẽ đúng, không bàn lại
+| Luật | Phải thấy trên mockup |
+|---|---|
+| N84 Khẩn cấp | Việc giao tay + việc liên phòng ban (Báo PH, Phối hợp SOS, Meeting, Hỏi tình hình, Trả lại…). MỘT biểu tượng có tên truy cập "Khẩn cấp" ở dòng + đầu panel; bật / tắt chỉ cho người giao + quản lý (Head / Quản trị / CX / GĐCN); người nhận thấy + lọc; việc khẩn lên đầu. Không lan cha → con (con hiện chữ nhỏ "cha khẩn"). |
+| N85 Của tôi / Đang theo dõi | "Của tôi" = thẳng bước đến lượt người xem (chỉ việc mình giữ). Mở bước thấy việc cha + toàn tuyến theo quyền. "Đang theo dõi" một dòng mỗi tuyến: bước đang mở + người giữ; nhánh song song "2 bước đang làm" bung ra xem. |
+| N86 Cha – con | Hoàn thành cha / con thứ tự nào cũng được; cha xong còn con → "Hoàn thành · còn 2 việc con". Không hỏi "khép luôn việc con". Dừng / huỷ cha: MỘT câu hỏi nêu việc con, đồng ý dừng cả con. |
+| N87 Tuyến | KHÔNG thêm tuyến mới: chỉ các tuyến đã có (vi phạm, phối hợp, tình hình, cấp bậc, chuyển lớp, đổi GV). Người phụ trách bước chia được việc nhỏ bên dưới, **nhiều tầng** (vẽ chuỗi 3 tầng, link con → cha một bấm). |
+| N88 Làm trên việc người khác | Có quyền sửa → bấm là làm ngay trên cùng form. BỎ panel đọc trung gian, nút chuyển chế độ, dải vàng, nhãn, số đếm "làm hộ / viết hộ / làm thay" (ảnh 2, 4, 10 là hiện trạng phải bỏ). Người phụ trách ở trường "Phụ trách" bình thường; nhật ký ghi người làm thật. Người chỉ xem: nội dung chỉ đọc theo phạm vi. |
+| N89 | Mọi chữ hệ thống chỉ học viên dùng "HV" ("5 HV", "Đã có điểm · 5 HV", mẫu nhập "Ví dụ: HV chăm…", nhãn đọc màn hình). |
+| N90 | Kết quả PA quá 30 ngày: kỳ đó "không ghi", việc kỳ kế mới; Mô tả / Xác nhận Case / Xác nhận PA không ẩn. |
+| N91 Phối hợp SOS | Việc cha "SOS · {HV}" (GVCN) — **mô tả lập sẵn**: điểm lượt, thiếu bao nhiêu mỗi kỹ năng, nguồn SOS; GVCN sửa được. Việc con (GVCN, TVV báo PH, BPXL xếp lịch họp, CX / GĐCN kết quả meeting) hiện NGAY, hạn 5 ngày từ lúc lên SOS; việc con hiện mô tả cha. Cha tự xong khi hết con; GVCN bấm hạn cha để gia hạn, bấm Hoàn thành cha bất cứ lúc nào. |
+| PTA tự quyết 30/11 | Hai người cùng chấm một ô → hỏi tại ô "Đã chấm bởi {X} lúc {Y}: 6.5 — Ghi đè / Giữ" · đổi lịch họp sau khi đã báo PH → tin "Cập nhật" + panel Báo PH ghi lần đổi gần nhất + nút "Báo lại PH"; thêm "Huỷ họp" · Xuất báo cáo PH có trạng thái "Đã xuất {ngày} · {người}" · "Xác nhận cấp bậc HV cũ" không hạn · bàn giao: GVBM viết sau khi GVCN xác nhận = câu "bổ sung". |
+
+Luật giao diện cứng (CLAUDE.md, DESIGN.md, memory chủ SP): chữ ngắn (nhãn 1–3 từ), không đoạn giải thích trên màn (giải thích qua ⓘ) · thời gian = **mã tuần** `W2 OCT` một dòng; ngày chỉ cho hạn / ngày thi / nhật ký; **hạn = dd/mm/yyyy tô màu chữ**, không badge / nền / chữ "hạn" · ô ngày gõ được + nút lịch · **tên HV không bao giờ cắt "…"** (N55) · cột cân hết bề ngang, không cột trống thừa · ✕ / ⋯ căn đúng hàng tiêu đề, cùng cỡ ô · không mũi tên ↗ · ô số bấm = mở tại chỗ, "›" = đổi trang · không điều khiển trong tiêu đề bảng · trạng thái không chỉ bằng màu · vùng bấm 44 px ở 375 · điểm band luôn một chữ số thập phân (N53).
+
+## 3. Phương án cần vẽ để chủ SP chọn (đề xuất — ghi rõ "đề xuất" trong ghi chú)
+1. **Sáu nhóm** thay dải tab hiện tại (ảnh 4–10): **Chấm bài · Case & phương án · Ý thức & phối hợp · Báo cáo PH · Hồ sơ & lộ trình · Việc vận hành**. "Của tôi / Của GV / Tất cả" = phạm vi; "Đang theo dõi" = chế độ xem; "Vừa xong" = lọc trạng thái; "Báo PH" = bộ lọc hành động xuyên tuyến có liên hệ PH; lọc riêng Speaking, Xếp lịch, Ghi kết quả họp; việc giao tay có hạng mục chính thống nằm cùng nghiệp vụ tương ứng. Sắp: khẩn → quá hạn → hôm nay → sắp đến hạn → chưa hạn; trong nhóm hạn sớm trước. **Xếp đủ 78 loại vào 6 nhóm** (bảng trong ghi chú; TVV, BPXL, Admin dùng cùng khung với phần của vai). **[XM] Chấm Speaking** đang là tab riêng, dáng nửa-nửa chủ SP duyệt 25/11 (`v26/cham-speaking.html`) — vẽ phương án gộp vào Chấm bài (lọc Speaking) mà vẫn giữ dáng nửa-nửa khi lọc; để chủ SP chọn.
+2. **Dòng việc:** mặc định **Lớp · HV / số HV · Phụ trách · Hạn**; MỘT tiêu đề cột cho cả danh sách; tên hành động nằm ở tiêu đề nhóm, không lặp trên từng dòng (ảnh 7–8); tuần / kỹ năng chỉ khi cần phân biệt bài. Ví dụ dưới "Xếp lịch họp": `CP FT 137 · {HV} ｜ {Phụ trách} ｜ 02/12/2026`. Hẹp: người + hạn xuống dòng hai; tên HV dài xuống dòng đủ tên. Bấm "5 HV" bung danh sách, bấm thân dòng mở việc.
+3. **Số đếm có đơn vị** ("việc" / "HV" / "bài") và CÙNG phạm vi danh sách đang nhìn (ảnh 10: "0 việc" mà nhiều dòng là lỗi phải hết). Vẽ ví dụ một mục có lô nhiều HV để thấy đang đếm gì.
+4. **Khung danh sách – chi tiết:** desktop thử **panel 65 %** (60–70 %, danh sách còn đọc được) — so với khung panel 720 px (`v23/khung-panel.html`) và nửa-nửa (`v26`) trong ghi chú. Vùng phải chỉ có lời nhắc "Chọn một việc" → trả bề ngang cho danh sách (ảnh 6). Giữ "Lớp của tôi" (GV) / "HV của tôi" (TVV) ở màn có ích.
+5. **Panel chung (mọi loại việc):** đầu panel = tên việc · bước hiện tại · người giữ · hạn · hành động chính (+ Khẩn cấp); cùng MỘT panel khi chuyển cha ↔ con; Người giao / Người theo dõi / Nhật ký mở khi cần; bấm trường để sửa tại chỗ khi có quyền; **Mô tả / Kết quả** có đậm, nghiêng, danh sách, liên kết — thanh định dạng chỉ hiện khi sửa, văn bản cũ đọc lại được (ảnh 14).
+6. **Panel Bàn giao** (ảnh 4–10 bên phải): bỏ dải làm thay; đầu panel **Bàn giao · lớp → lớp đích**, người giữ, hạn, tiến độ; phần nhập: chọn HV → thông tin cần lưu ý → môn cần bàn giao (đánh dấu môn cùng GV) → nhận xét; HV còn cần nhập lên trước; không ngoại lệ thì gập bối cảnh tự điền vào "Chi tiết" (bỏ nhiều dòng "Không có"); nút xác nhận ghi rõ tác động một HV hay cả lô; thiếu trường → lý do NGAY cạnh ô, có đường tới ô, giữ chữ đang gõ (375).
+7. **Đang theo dõi:** một dòng / tuyến, bước + người giữ; lịch sử thu gọn mặc định, nhớ gập / mở; "Vừa xong" không dài vô tận (ảnh 6).
+
+## 4. Phải vẽ (mỗi loại việc một biến thể xem + thử được — dùng chung khung, đổi dữ liệu)
+- **Mục lục**: Danh sách theo vai (GV/GVCN, Head, TVV, Admin, BPXL, CX/GĐCN) × phạm vi · từng nhóm · Đang theo dõi · mỗi họ việc một panel đặc thù (Chấm / chấm chéo S · Kế hoạch Test & điểm thiếu · Case → PA → Kết quả PA / Mini Test · Ý thức & Phối hợp SOS (việc cha N91) · Họp (xếp lịch / kết quả / Báo lại PH / Huỷ họp) · Báo cáo PH (GV viết, nhiều phần Chung + kỹ năng, nhắc QL, xuất) · Lộ trình / sau thi / bàn giao / chuyển lớp · Hồ sơ & phân công · Vận hành / việc tay / việc lặp / việc con 3 tầng) · **danh mục 78 loại** (chọn loại → panel biến thể).
+- **Một tuyến mở từ cả Công việc lẫn hồ sơ HV** (cùng khối Tuyến, cùng bước, cùng lịch sử — `v27/tuyen-cong-viec.html`).
+- **Trạng thái** (chỉ những cái khác nhau thật): rỗng · đang tải · đang lưu / đã lưu / lỗi lưu (giữ chữ) · nháp · quá hạn · khẩn · SOS · đã xong · chỉ xem · bị chặn (luật nào · ai xử lý được · tiếp tục ở đâu) · lô lỗi một phần (HV nào đã lưu, thử lại phần lỗi) · cha xong còn con · "Đã chấm bởi … — Ghi đè / Giữ" · phản hồi đến chậm.
+- **Hành vi bấm thử (JS trong mockup):** chọn dòng → panel đổi đúng; đổi nhóm làm việc đang mở rời danh sách → (đề xuất) giữ nháp rồi đóng chi tiết; Back trình duyệt; chuyển vai; bấm "5 HV" bung; ⓘ mở bằng hover / focus / chạm, tự đổi hướng ở mép màn, hàng cuối bảng cuộn, dưới chân panel cố định, Esc đóng, không bị cắt; 375: bàn phím không che ô lỗi.
+- **Dữ liệu mẫu:** tên lớp / HV / GV lấy từ dữ liệu demo (seed của repo) — **KHÔNG dùng tên trong 15 ảnh**. Đủ ca khó: tên HV dài, lô 25 HV, nhiều PA một HV, GV cũ còn nghĩa vụ (N83), Head cũng dạy lớp nhưng mở phần của GV khác, việc không hạn.
+
+## 5. Còn chờ logic — vẽ theo luật, ghi [Chờ máy chủ] trong ghi chú
+Session code đang làm song song: Khẩn cấp (N84), cha–con nhiều tầng (N86/N87), việc cha SOS (N91), chấm cùng lúc, Báo lại PH / Huỷ họp, Xuất báo cáo PH. Trường / nút phụ thuộc mà chưa rõ dữ liệu → hỏi PTA Plan, không tự chế luật.
+
+## 6. Cách làm + cổng chất lượng
+- Skill: **impeccable** (`shape` trước khi vẽ, `critique` sau mỗi vòng) + `ui-ux-pro-max` khi rà UX lớn — tối đa 2 skill UI / phiên. Không taste-skill; `frontend-design-ui-ux` / `claude-frontforge` không tạo hệ thiết kế mới.
+- Cổng: critique **≥ 35/40**; chạm 30 thì tối đa 2 vòng nữa, rồi chỉ cần không còn P0 / P1. Tự rà TỪNG ý của mục 2–4 file này trước khi báo (không tin điểm critique). Chụp ảnh CẢ MÀN (danh sách + panel) 1440 / 1280 / 375, soi: cột cân, tên HV không cắt, ✕ / ⋯ thẳng, mã tuần một dòng, không chữ xuống dòng lạ.
+- Không đổi phông, bảng màu, bố cục đã khoá ngoài phạm vi Công việc + panel việc.
+- Xong: PR chỉ `thiet-ke/v30/` (soi `git diff --stat` không có tệp ngoài phạm vi), báo PTA Plan ≤ 20 dòng: link PR, mục lục, [XM], chỗ [Chờ máy chủ], điểm critique. Tệp tạm chỉ ở scratchpad.
