@@ -620,3 +620,8 @@ details.gap[open] > summary .chev { transform:rotate(-90deg); }
 .hc-dong .od input { box-sizing:border-box; width:100%; height:100%; padding:0; text-align:center; border:1px solid var(--line-strong); border-radius:6px; background:var(--bg); font:600 var(--c14) var(--phong-so); }
 #noi.hop-cham .o.lon { display:block; } #noi.hop-cham textarea { box-sizing:border-box; width:100%; min-height:64px; }
 #noi.hop-cham .nut-chinh { width:auto; height:32px; padding:0 16px; border-radius:6px; background:var(--accent); color:var(--accent-ink); font-weight:600; justify-content:center; }
+/* chủ SP 01/12: nhãn Khẩn nhỏ, cùng họ với nhãn SOS; ngày hạn giữ dáng chữ */
+.v .hn.khan-o { display:inline-flex; align-items:center; gap:7px; height:auto; padding:0; border-radius:0; background:none; color:var(--bad); font-weight:600; }
+.v .hn.khan-o b, .nhan-khan { display:inline-flex; align-items:center; height:18px; padding:0 6px; border:1px solid var(--bad-vien); border-radius:4px; background:var(--bad-nen); color:var(--bad); font:700 11px/1 var(--phong); letter-spacing:0; }
+.sang .v .hn.khan-o, .sang .nhan-khan, .sang .v .hn.khan-o b { color:var(--bad); }
+.lg5 .v:has(.hn.khan-o) { box-shadow:inset 3px 0 0 var(--bad); }
