@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, api, boLoiGoiDangBay, cachedGet, khopTienTo, onInvalidate, theHe, xaGop } from './api.ts';
+import { ApiError, api, boLoiGoiDangBay, cachedGet, khopTienTo, luGhiCuoi, onInvalidate, theHe, xaGop } from './api.ts';
 
 /*
  * PR-S6F-b (D14): GET ĐANG BAY cùng đường dẫn dùng chung MỘT lời gọi — Tổng quan có nhiều khối cùng đọc `/my-work`, `/tong-quan/quan-ly`.
@@ -12,7 +12,7 @@ const dangBay = new Map<string, Promise<unknown>>();
  * ~0,3 s; trước đây mỗi lần đổi trang đều hiện khung chờ). Bị xoá cùng lúc với `dangBay`: đổi tài khoản (prefix = null) là xoá sạch, nên không
  * lộ dữ liệu của tài khoản trước; ghi dữ liệu xong thì xoá đúng các đường dẫn bị ảnh hưởng.
  */
-const daXem = new Map<string, { d: unknown; luc: number }>();
+const daXem = new Map<string, { d: unknown; luc: number; /** lúc lời gọi BẮT ĐẦU (0 = không rõ) — so với lần ghi gần nhất */ bd: number }>();
 const DA_XEM_TOI_DA = 60;
 /*
  * PR-TD2-c: `luc` = lúc lưu bản vừa xem. Hook MỚI GẮN gặp bản lưu chưa quá MOI_MS thì dùng luôn, không gọi lại máy chủ — bản tải trước
@@ -36,12 +36,20 @@ onInvalidate((prefix) => {
 export const MOI_MY_WORK_MS = 5 * 60_000;
 /* CP-MO-APP: `/yeu-cau/dem` (số "Chờ bạn duyệt" của badge) cùng nhịp 5 phút — mọi nơi gắn lại (Công việc, Tổng quan) dùng bản đã nạp; ghi liên quan thì `invalidate('/yeu-cau')` xoá bản. */
 const laMyWork = (path: string) => path === '/my-work' || path.startsWith('/my-work?') || path === '/yeu-cau/dem' || path.startsWith('/yeu-cau/dem?');
-const conMoi = (path: string) => { const x = daXem.get(path); return !!x && Date.now() - x.luc < (laMyWork(path) ? MOI_MY_WORK_MS : MOI_MS); };
+/* CP-HO-SO-HV: hồ sơ HV (`/students/:id[?…]` + `y-thuc` + `bai-tren-lop` — ba request mở hồ sơ) dùng lại 60 s — nhưng KHÔNG nếu có lần ghi nào xong sau lúc bản bắt đầu tải (ghi nơi khác không `invalidate` hồ sơ cũng không để lại bản cũ). */
+const HO_SO_HV_MS = 60_000;
+const laHoSoHv = (path: string) => /^\/students\/\d+(\/y-thuc|\/bai-tren-lop)?(\?|$)/.test(path);
+const conMoi = (path: string) => {
+  const x = daXem.get(path);
+  if (!x) return false;
+  if (laHoSoHv(path)) return Date.now() - x.luc < HO_SO_HV_MS && x.bd > luGhiCuoi();
+  return Date.now() - x.luc < (laMyWork(path) ? MOI_MY_WORK_MS : MOI_MS);
+};
 /** GIAM-COMPUTE: hook `chiNghe` nhận mọi bản mới của đường mình — khối khác tải cùng đường thì hook này có luôn, không gọi thêm. */
 const ngheBan = new Map<string, Set<(d: unknown) => void>>();
-function nhoBanXem(path: string, d: unknown) {
+function nhoBanXem(path: string, d: unknown, bd = 0) {
   daXem.delete(path);
-  daXem.set(path, { d, luc: Date.now() });
+  daXem.set(path, { d, luc: Date.now(), bd });
   if (daXem.size > DA_XEM_TOI_DA) daXem.delete(daXem.keys().next().value as string);
   ngheBan.get(path)?.forEach((f) => f(d));
 }
@@ -193,9 +201,10 @@ export function taiTruocKem(goc: string, phu: string): void {
  */
 export function taiVaNho<T>(path: string): Promise<{ d: T } | null> {
   const g = theHe(path);
+  const bd = (dangBay.has(path) && batDauGoi.get(path)) || Date.now();   // đang bay (khối khác gọi): lúc nó bắt đầu thật; không thì bây giờ
   return getChung<T>(path).then((d) => {
     if (theHe(path) !== g) return null;
-    nhoBanXem(path, d);
+    nhoBanXem(path, d, bd);
     return { d };
   });
 }
