@@ -23,6 +23,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { DuoiOChu, KhoiDaGhi, useChen } from '../../ui/KhoiDaGhi.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
+import { phimHangTab } from '../../ui/HangTab.tsx';
 import {
   MUC_BC, DIEM_CHU_TOI_DA, boPhanBc, chuBc, docDiemSua, kqDiemBc, nhanMucBc, nhanOChu, ngay, phanDu, quyCheBaoCaoPh, tieuChiPhan, tieuChiTrong, tuanLich,
   chuCuaPhan, phanCuaViecBc, type BanGhiBc, type ChuDaGhi, type DiemGocBc, type DuLieuChuDaGhi, type MucBc, type PhanBc,
@@ -850,7 +851,7 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
                     <li key={e.id} className="border-b last:border-b-0" style={{ borderColor: 'var(--line)' }}>
                       <button type="button" aria-current={e.id === em.id || undefined} onClick={() => setChon(e.id)}
                         aria-label={`${e.ten}${du ? ` · ${t('Đủ')}` : nhap ? ` · ${t('Nháp')}` : ''}`}
-                        className={`flex min-h-[44px] w-full appearance-none items-center gap-2 border-0 px-3 py-1.5 text-left text-sm font-semibold text-slate-100 hover:bg-[color:var(--accent-soft)] ${e.id === em.id ? 'bg-[color:var(--accent-soft)] shadow-[inset_3px_0_0_var(--accent)]' : 'bg-transparent'} ${nhap ? 'outline-dashed outline-1 -outline-offset-4 outline-[color:var(--soon)]' : ''}`}>
+                        className={`flex min-h-[44px] w-full appearance-none items-center gap-2 border-0 px-3 py-1.5 text-left text-sm font-semibold text-slate-100 hover:bg-[color:var(--accent-soft)] ${e.id === em.id ? 'bg-[color:var(--accent-soft)] shadow-[inset_3px_0_0_var(--accent)]' : 'bg-transparent'} ${nhap ? 'outline-dashed outline-1 -outline-offset-4 outline-[color:rgb(var(--soon-rgb))]' : ''}`}>
                         <span className="min-w-0 flex-1">{e.ten}</span>
                         {du && <span aria-hidden className="shrink-0 text-[14px] font-bold text-ok">✓</span>}
                       </button>
@@ -875,9 +876,9 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
 /** CV-6 (mockup v30 d14 `.tabs`): tab phần của việc Báo cáo PH (Chung · Listening · Reading…) — ✓ = phần đủ mọi HV. Đổi phần: đẩy lưu phần đang viết trước. */
 function TabPhan({ tabs, dang, onTab }: { tabs: { khoa: string; ten: string; du: boolean }[]; dang: string; onTab: (khoa: string) => void }) {
   return (
-    <div role="tablist" aria-label={t('Phần báo cáo')} className="mb-3 flex gap-5 border-b" style={{ borderColor: 'var(--line)' }}>
+    <div role="tablist" aria-label={t('Phần báo cáo')} onKeyDown={phimHangTab} className="mb-3 flex gap-5 border-b" style={{ borderColor: 'var(--line)' }}>
       {tabs.map((x) => (
-        <button key={x.khoa} type="button" role="tab" aria-selected={x.khoa === dang} onClick={() => { if (x.khoa !== dang) onTab(x.khoa); }}
+        <button key={x.khoa} type="button" role="tab" aria-selected={x.khoa === dang} tabIndex={x.khoa === dang ? 0 : -1} onClick={() => { if (x.khoa !== dang) onTab(x.khoa); }}
           className={`-mb-px inline-flex min-h-[44px] items-center gap-1.5 border-0 border-b-2 bg-transparent px-1 text-sm font-semibold sm:min-h-[40px] ${x.khoa === dang ? 'border-[color:var(--accent)] text-slate-100' : 'border-transparent text-slate-400 hover:text-slate-200'}`}>
           {x.ten}{x.du && <span aria-label={t('Đủ')} className="text-ok">✓</span>}
         </button>
