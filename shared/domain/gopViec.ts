@@ -61,7 +61,6 @@ export const KHOA_CHAM_SPEAKING = 'score:cham-speaking|cc';
 
 /** TUYEN-3 (rà PTA #2281): tên bước NGẮN cho dòng "Đang ở {bước} · {người}" — phần đầu tên ("Trao đổi với PH · Kết quả Progress" → "Trao đổi với PH"); "Nhận thông tin" → "Nhận tin". */
 export const buocNgan = (ten: string): string => { const d = ten.split(' · ')[0]; return d === 'Nhận thông tin' ? 'Nhận tin' : d; };
-export const khoaDongGop = (group: string, classId: number, ownerId: number | null) => `gop:${group}:${classId}:u${ownerId ?? 0}`;
 
 /**
  * CV-M1 (N109 ⑤ ⑥, mockup v30 mục 14): GỘP = việc MỘT HV cùng mục + lớp + người + LOẠI PANEL → một dòng "n HV"; mỗi HV vẫn là việc riêng (`con`).
@@ -176,7 +175,7 @@ export function gopViecTheoLop<T extends ViecGopDuoc>(items: readonly T[], nhan:
     const tuan = theoTuanThi(it) ? tuanLich(it.tuanThi) : null;
     const dong = {
       ...it,
-      key: k, urgency: dau.urgency, due, khan: nhom.some((x) => x.khan) || undefined,
+      key: k, urgency: dau.urgency, due,
       /* CV-M1 (mockup v30 `dongGop`): tên / bậc chung khi mọi việc giống nhau · kỹ năng hợp · mức SOS cao nhất. */
       ten: nhom.every((x) => x.ten === it.ten) ? it.ten : undefined, bac: nhom.every((x) => x.bac === it.bac) ? it.bac : undefined,
       kyNang: nhom.some((x) => x.kyNang?.length) ? [...new Set(nhom.flatMap((x) => x.kyNang ?? []))] : undefined,
