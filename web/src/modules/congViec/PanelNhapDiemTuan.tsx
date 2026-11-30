@@ -7,6 +7,7 @@ import { ChipHan } from '../../ui/Nhan.tsx';
 import { MuiChev } from '../../ui/HangNhom.tsx';
 import { ChuLuu, dauViec } from '../../ui/KhuonViec.tsx';
 import { useSession } from '../../lib/session.tsx';
+import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
 import { gioVnNay } from './gioVn.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { duongCham, type Cham } from '../cham/LuoiChamLop.tsx';
@@ -30,13 +31,7 @@ export function KhoiDauCham({ it }: { it: Pick<WorkItem, 'key' | 'mine' | 'owner
   const { session } = useSession();
   const pt = it.key === KHOA_CHAM_SPEAKING ? t('GV Speaking') : it.nguoiGop?.length ? it.nguoiGop.join(', ')
     : it.mine ? session?.user?.fullName ?? '' : it.owner ?? (it.ownerId === null ? t('Chưa có người') : '');
-  return (
-    <div role="group" aria-label={t('Phụ trách, hạn')} className="kgv">
-      <span className="kgv-o kgv-pt"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt"><b>{pt || '—'}</b></span></span>
-      <span className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span>
-        <span className="kgv-gt">{it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC.score ?? 'nhap-diem'} han={it.due} /> : '—'}</span></span>
-    </div>
-  );
+  return <KhoiPtHan pt={pt} han={it.due} loaiHan={LOAI_HAN_CUA_VIEC.score ?? 'nhap-diem'} />;
 }
 /** CV-4 (mockup d1 chân "✓ Đã lưu 15:40 · còn 5 / 11 bài"): chân trái — giờ lưu ô gần nhất (nếu có) + số bài còn của việc. */
 export const chanTraiCham = (luc: string | null, dem: { con: number; tong: number } | null) => (luc || dem ? (

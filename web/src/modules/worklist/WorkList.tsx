@@ -28,8 +28,6 @@ export type WorkItem = {
   baiQuaHan?: number;
   /** OV-15b: mọi kỹ năng của việc Nhập điểm — panel chỉ hiện các cột này. */
   kns?: string[];
-  /** NHẸ HƠN PR-2a: Nhập điểm, chỉ Admin — từng em còn thiếu kỹ năng nào (panel lớp). */
-  emThieu?: { id: number; ten: string; kns: string[] }[];
   /** PTA rà #2001: dòng Điểm Admin gộp một lớp · đợt (web, `gopDiemAdmin`). */
   gopLop?: boolean;
   /** CV-4: dòng gộp Admin — tên người giữ từng phần (`gopDiemAdmin`). */
