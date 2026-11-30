@@ -11,7 +11,7 @@ import { NhanKq } from '../../ui/Nhan.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
-import { dich, t } from '@shared/i18n/index.ts';
+import { dich, donViHv, t } from '@shared/i18n/index.ts';
 import { DaiChiSo, DauThe, NutXemToanBo, NutXuat, SoO as OSo, VaoHangLoc, thamSoLoc, type PhamViPhanTich } from './dungChung.tsx';
 import { ngayX, ptX, soX, xuatBaoCao } from './xuatV2.ts';
 import { OSapThiSos, type SapThiSosSo } from './SapThiSos.tsx';
@@ -406,7 +406,7 @@ function KhoiKetQua({ tk, tongThe, onTongThe, so }: { tk: ThongKeThiThatWeb; ton
         </span>
       </span>
       <span className={`font-bold leading-tight tabular-nums ${to ? 'text-[40px] max-sm:text-[26px]' : 'text-[26px] max-sm:text-[20px]'}`}>{mau(x) ? `${pt(x.vuot + x.dat, mau(x))} %` : '—'}</span>
-      <span className="text-[13px] text-dim">{mau(x) ? <><b className="font-semibold tabular-nums text-[color:var(--text)]">{x.vuot + x.dat}/{mau(x)}</b> {t('HV')} · {chu}</> : t('chưa HV nào có KQ')}</span>
+      <span className="text-[13px] text-dim">{mau(x) ? <><b className="font-semibold tabular-nums text-[color:var(--text)]">{x.vuot + x.dat}/{mau(x)}</b> {donViHv(mau(x))} · {chu}</> : t('chưa HV nào có KQ')}</span>
     </button>
   );
   const x = tongThe ? gom : tru;

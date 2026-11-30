@@ -12,7 +12,7 @@ import { DauThe, NutXemToanBo, NutXuat, RongDau, VaoHangLoc, thamSoLoc, type Pha
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { napDanhSach, ptX, sheetDanhSachHoacLoi, soX, xuatBaoCao } from './xuatV2.ts';
 import type { OXlsx, SheetDep } from '../../lib/xlsxDep.ts';
-import { t } from '@shared/i18n/index.ts';
+import { donViHv, t } from '@shared/i18n/index.ts';
 import { nhanKhoang, tenMonNgan, type ChiNhanhV2Kq, type DongChiNhanhV2, type TyLeCn } from '@shared/domain/index.ts';
 
 /**
@@ -104,7 +104,7 @@ export function BaoCao(pv: PhamViPhanTich) {
               <span className="grid min-w-0">
                 <i className="not-italic whitespace-nowrap text-sm font-medium text-[color:var(--text-dim)] max-sm:text-[13px]">{t('Đạt Target · trừ KCK')}</i>
                 <b className="so-thi text-[40px] font-bold leading-[1.15] tabular-nums max-sm:text-[26px]">{phanTram({ dat: x.vuot + x.dat, mau }, nThi(tong, 'tong:co-target'), t('Đạt Target · trừ KCK'))}</b>
-                <span className="text-sm text-[color:var(--text-dim)] max-sm:text-[13px]">{mau ? <><Dam>{x.vuot + x.dat}/{mau}</Dam> {t('HV')}</> : t('chưa HV nào có KQ')}</span>
+                <span className="text-sm text-[color:var(--text-dim)] max-sm:text-[13px]">{mau ? <><Dam>{x.vuot + x.dat}/{mau}</Dam> {donViHv(mau)}</> : t('chưa HV nào có KQ')}</span>
               </span>
               <span className="grid min-w-0">
                 <i className="not-italic text-sm font-medium text-[color:var(--text-dim)] max-sm:text-[13px]">{t('HV thi')}</i>

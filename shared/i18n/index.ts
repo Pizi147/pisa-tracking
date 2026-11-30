@@ -56,6 +56,8 @@ export const dichDu = (s: string | null | undefined): string => {
 export const dichMau = (nn: NgonNgu, vi: string): string => (nn === 'en' ? dichTho(vi) : dichSang(nn, vi));
 
 /** PR-EN-c: chữ máy chủ dựng có biến — câu Việt + khoá + biến (máy chủ luôn Việt; web dịch bằng `dichChu`). */
+/** N89: đơn vị "HV" đứng sau một số — số nhiều đúng ở EN ("students"), VI vẫn "HV". */
+export const donViHv = (n: number): string => t('{n} HV', { n }).replace(/^\S+\s*/, '');
 export const kem = (khoa: Khoa, bien?: Bien): ChuKhoa => ({ chu: dichSang('vi', khoa, bien), khoa, bien });
 /** Chữ máy chủ gửi (`{ chu, khoa?, bien? }`) theo tiếng của trang: có khoá → dịch theo khoá; không → như `dich` (đúng chữ, rồi theo mẫu). */
 export const dichChu = (x: ChuKhoa): string => dich(x.khoa ?? x.chu, x.bien);

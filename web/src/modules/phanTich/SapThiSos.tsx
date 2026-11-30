@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { t } from '@shared/i18n/index.ts';
+import { donViHv, t } from '@shared/i18n/index.ts';
 import { tuanLich, ngay } from '@shared/domain/index.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
@@ -35,7 +35,7 @@ export function OSapThiSos({ so, nguon, ngCanh }: { so: SapThiSosSo; nguon: (o: 
       <span className="chi-so-gt flex items-baseline gap-2 text-[26px] font-bold leading-tight tabular-nums text-[color:var(--text)] [font-family:var(--phong-so,inherit)]">
         {so.n ? <button type="button" className={`${LOP_OSO} so-chinh`} aria-haspopup="dialog" aria-label={t('{n} HV — xem danh sách', { n: so.n })} onClick={() => setMo('sap-thi')}>{so.n}</button>
           : <span className="font-medium text-faint">0</span>}
-        <small className="text-[13px] font-medium text-[color:var(--text-dim)]">{t('HV')}</small>
+        <small className="text-[13px] font-medium text-[color:var(--text-dim)]">{donViHv(so.n)}</small>
       </span>
       {so.n > 0 && (
         <span className="flex flex-wrap gap-1.5">
