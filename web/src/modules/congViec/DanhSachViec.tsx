@@ -1,5 +1,5 @@
 import { TheChoGv } from '../yThuc/TraLai.tsx';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { LOP_DA_LUU, NutHoanTac } from '../../ui/KhuonViec.tsx';
 import { Level } from '../../ui/ui.tsx';
 import { DauQuaHan, NhanChoGv, lopSos } from '../../ui/Nhan.tsx';
@@ -203,12 +203,12 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, vuaXo
         /* KHUÔN A (25/11): việc Chấm Speaking của MỘT người → mỗi lớp một dòng + ô tìm + Chi nhánh khác gập (`ChamSpeakingMuc`); nhiều người (QL "Tất cả") giữ dòng gộp cũ. */
         if (chung && dong.chamS && items.length && items.every((x) => x.key === KHOA_CHAM_SPEAKING)) {
           const cs = dong.chamS;
-          return <>{items.map((itCham, j) => (
+          return <Fragment key={m.key}>{items.map((itCham, j) => (
             <ChamSpeakingMuc key={`${m.key}|${itCham.ownerId ?? ''}`} nguoi={itCham.mine ? null : itCham.ownerId ?? null} gv={items.length > 1 ? itCham.owner ?? null : null} stt={j}
               moSan={dong.chon === itCham.key && (!cs.nguoi || cs.nguoi === itCham.ownerId)} lopChon={cs.lop} onMo={(id) => cs.mo(itCham, id)} con={cs.con} onTiep={cs.onTiep}
-              veDai={(o) => <DaiNhom k="cham-cheo" nhan={o.nhan} chip={o.chip} mo={o.mo} onMo={o.onMo} trungTinh chevSauTen dieuKhien={o.mo ? o.dk : undefined} phu={o.phu} luat={i === 0 && j === 0 && o.dk === 'muc-cham-cheo-0' ? luat : undefined} />}
+              veDai={(o) => <DaiNhom k="cham-cheo" nhan={o.nhan} chip={o.chip} mo={o.mo} onMo={o.onMo} trungTinh chevSauTen dieuKhien={o.mo ? o.dk : undefined} phu={o.phu} luat={o.luat ?? (i === 0 && j === 0 && o.dk === 'muc-cham-cheo-0' ? luat : undefined)} />}
               han={(due) => (due ? <HanA it={{ due, group: 'score', key: itCham.key } as unknown as WorkItem} daXong={false} /> : <span className="cvA-hn" />)} />
-          ))}</>;
+          ))}</Fragment>;
         }
         return (
           <section key={m.key} data-muc={m.key} className="card cvA-sub overflow-clip p-0" aria-label={m.label}>

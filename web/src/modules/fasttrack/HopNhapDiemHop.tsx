@@ -72,6 +72,12 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   /* V12: "Lưu" ở lại — ảnh chữ lúc lưu xong; chữ còn y nguyên = "✓ Đã lưu" (gõ tiếp là chưa lưu). */
   const [luuAnh, setLuuAnh] = useState<string | null>(null);
   const loiRef = useRef<HTMLDivElement>(null);
+  /* CV-4 (mockup v30 d2): chấm trùng hỏi NGAY TRONG hộp neo ở ô ("Đã chấm bởi … : 6.5 — ghi đè…?" · Giữ / Ghi đè), không hộp chung giữa màn. */
+  const [hoiTrung, setHoiTrung] = useState<{ cau: string; nut?: string; khong?: string; tra: (ok: boolean) => void } | null>(null);
+  const hoiTaiO = (cau: string, nut?: string, khong?: string) => new Promise<boolean>((tra) => setHoiTrung({ cau, nut, khong, tra: (ok) => { setHoiTrung(null); tra(ok); } }));
+  /* Focus vào "Giữ điểm" (an toàn) — Enter nhầm không đè điểm người khác. */
+  const nutGiuRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (hoiTrung) nutGiuRef.current?.focus(); }, [hoiTrung]);
   const nutHetRef = useRef<HTMLButtonElement>(null);
   /* Chủ SP 26/11: ⋯ ở đầu hộp có "Huỷ điểm" — hỏi MỘT dòng ở chân ("Huỷ điểm Listening · Minh Anh?" · Giữ · Huỷ điểm), rồi Hoàn tác 10 giây như đường cũ. */
   const [hoiHuy, setHoiHuy] = useState(false);
@@ -149,7 +155,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     setDangLuu(nut); setLoi(null);
     try {
       for (const l of lenh) {
-        const r = await onSave({ ...l, diemLucMo }, { nem: true });
+        const r = await onSave({ ...l, diemLucMo }, { nem: true, hoi: hoiTaiO });
         /* Lệnh cùng ô đang chạy (Lưu lại ở ô + Enter): không phải lỗi — nói rõ, chữ giữ, bấm lại sau. */
         if (r === 'trung') { setLoi({ cau: t('Ô này đang lưu — chờ một chút rồi bấm lại.'), o: null }); return; }
         if (!r) throw new Error(t('Không lưu được — thử lại.'));
@@ -355,6 +361,18 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
       {loi && (
         <div ref={loiRef} role="alert" className="rounded-lg border border-bad-line bg-bad-bg px-3 py-2.5 text-[13px] text-slate-200">
           <b className="text-bad">{t('Chưa lưu:')}</b> {loi.cau}
+        </div>
+      )}
+      {hoiTrung && (
+        /* Esc = Giữ (không ghi đè) — không lan ra đóng hộp. */
+        <div role="alertdialog" aria-label={t('Điểm đã có người chấm')} className="grid gap-2 rounded-lg border px-3 py-2.5 text-[13px]"
+          style={{ borderColor: 'var(--os-vang-vien)', background: 'var(--os-vang-nen)', color: 'var(--text)' }}
+          onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); hoiTrung.tra(false); } }}>
+          <span>{hoiTrung.cau}</span>
+          <span className="flex justify-end gap-2">
+            <button ref={nutGiuRef} type="button" className="btn btn-sm max-sm:min-h-[44px]" onClick={() => hoiTrung.tra(false)}>{hoiTrung.khong ?? t('Giữ điểm')}</button>
+            <button type="button" className="btn btn-sm btn-primary max-sm:min-h-[44px]" onClick={() => hoiTrung.tra(true)}>{hoiTrung.nut ?? t('Ghi đè')}</button>
+          </span>
         </div>
       )}
     </>

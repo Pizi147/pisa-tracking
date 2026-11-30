@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { ODiem } from '../../ui/ODiem.tsx';
-import { api, invalidate, invalidateGop } from '../../lib/api.ts';
+import { api, invalidate, invalidateGop, type HoiTaiCho } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { thongBaoVang } from '../cham/thongBaoVang.ts';
 import { Info, Status } from '../../ui/ui.tsx';
@@ -112,7 +112,9 @@ export const laGiuDiem = (e: any): boolean => !!e?.huy && !!e?.details?.chamTrun
 
 /** Tuỳ chọn của một lần lưu. `nem` = ném lỗi ra cho nơi gọi (hộp lý do hiện câu lỗi ngay tại ô) thay vì chỉ toast. */
 /** `xoaDiem` (NHAP-DIEM-b): lần lưu này xoá một điểm đã có (ô trống + Lưu) — nơi lưu báo kèm Hoàn tác (= Khôi phục bản cất). */
-export type SaveOpts = { nem?: boolean; xoaDiem?: boolean };
+export type SaveOpts = { nem?: boolean; xoaDiem?: boolean;
+  /** CV-4 (mockup v30 d2): hỏi chấm trùng TẠI Ô (trong hộp nhập điểm neo ở ô) thay hộp chung giữa màn — `api.put` gọi hàm này với câu máy chủ. */
+  hoi?: HoiTaiCho };
 
 
 /** Ô KHÔNG nhận lệnh "-" mới: đang mang dấu của chính tuần này. "-" đã chốt mà bài đã dời (`doiSang`) là dấu tuần cũ — tuần mới vẫn báo vắng được. */
@@ -177,7 +179,7 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
     try {
       const r = patch.khoiPhuc
         ? await api.post<any>(`/attempts/${attemptId}/skills/${skill}/huy-diem`, { huy: false })   // NHAP-DIEM-b: một đường Huỷ điểm ⇄ Khôi phục
-        : await api.put<any>(`/attempts/${attemptId}/scores/${skill}${thamSoHang(hangLuoi)}`, patch);
+        : await api.put<any>(`/attempts/${attemptId}/scores/${skill}${thamSoHang(hangLuoi)}`, patch, opts.hoi ? { hoi: opts.hoi } : undefined);
       if (patch.khoiPhuc) toast.push('ok', t('Đã khôi phục điểm {x}{x2}', { x: ((r?.o as string[] | undefined) ?? [skill]).map((k) => ENTRY_SKILL_SHORT[k as EntrySkill]).join(' + '), x2: tenHv ? ` · ${tenHv}` : '' }));
       /* PR-BV: xoá "-" đã chốt — máy chủ trả tuần bài về / giữ (mockup bản 2). */
       if (r?.goVang?.tuanVe) {

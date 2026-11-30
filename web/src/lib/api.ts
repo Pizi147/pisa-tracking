@@ -140,13 +140,15 @@ let dangGet = 0;
 const hangGet: (() => void)[] = [];
 const xinLuotGet = (): Promise<void> | null => (dangGet < tranGet ? (dangGet++, null) : new Promise<void>((r) => hangGet.push(r)));
 const traLuotGet = () => { const tiep = hangGet.shift(); if (tiep) tiep(); else dangGet--; };
-async function request<T>(method: string, path: string, body?: unknown, isForm = false, xacNhan: readonly string[] = []): Promise<T> {
-  if (method !== 'GET') return guiRequest<T>(method, path, body, isForm, xacNhan);
+/** CV-4 (mockup v30 d2): câu hỏi 409 `canXacNhan` hỏi TẠI CHỖ (vd hàng "Đã chấm bởi … · Giữ / Ghi đè" dưới ô điểm) thay hộp chung. */
+export type HoiTaiCho = (cau: string, nut?: string, khong?: string) => Promise<boolean>;
+async function request<T>(method: string, path: string, body?: unknown, isForm = false, xacNhan: readonly string[] = [], hoi?: HoiTaiCho): Promise<T> {
+  if (method !== 'GET') return guiRequest<T>(method, path, body, isForm, xacNhan, hoi);
   const cho = xinLuotGet();
   if (cho) await cho;
   try { return await guiRequest<T>(method, path, body, isForm, xacNhan); } finally { traLuotGet(); }
 }
-async function guiRequest<T>(method: string, path: string, body: unknown, isForm: boolean, xacNhan: readonly string[]): Promise<T> {
+async function guiRequest<T>(method: string, path: string, body: unknown, isForm: boolean, xacNhan: readonly string[], hoi?: HoiTaiCho): Promise<T> {
   let res: Response;
   if (method !== 'GET') luGhi = Date.now();
   try {
@@ -183,8 +185,8 @@ async function guiRequest<T>(method: string, path: string, body: unknown, isForm
     const nut = typeof payload?.details?.nut === 'string' ? dich(payload.details.nut) : undefined;
     const khong = typeof payload?.details?.khong === 'string' ? dich(payload.details.khong) : undefined;   // chấm trùng: "Giữ điểm"
     const ma = payload?.details?.canXacNhan && typeof payload.details.ma === 'string' ? payload.details.ma as string : null;
-    if (res.status === 409 && ma && !xacNhan.includes(ma) && hoiXacNhan) {
-      if (await hoiLanLuot(cau, nut, khong)) return guiRequest<T>(method, path, body, isForm, [...xacNhan, ma]);   // mỗi câu hỏi riêng — câu mới phát sinh sau thì hỏi tiếp
+    if (res.status === 409 && ma && !xacNhan.includes(ma) && (hoi || hoiXacNhan)) {
+      if (await (hoi ?? hoiLanLuot)(cau, nut, khong)) return guiRequest<T>(method, path, body, isForm, [...xacNhan, ma], hoi);   // mỗi câu hỏi riêng — câu mới phát sinh sau thì hỏi tiếp
       /* Người dùng bấm Đóng / Esc = KHÔNG làm, không phải lỗi: dấu `huy` + câu trung tính; Toast bỏ qua, 409 xung đột thật vẫn là lỗi. */
       throw new ApiError(res.status, cauHuy(), payload?.details, true);
     }
@@ -200,7 +202,7 @@ async function guiRequest<T>(method: string, path: string, body: unknown, isForm
 export const api = {
   get: <T,>(path: string) => request<T>('GET', path),
   post: <T,>(path: string, body?: unknown) => request<T>('POST', path, body),
-  put: <T,>(path: string, body?: unknown) => request<T>('PUT', path, body),
+  put: <T,>(path: string, body?: unknown, o?: { hoi?: HoiTaiCho }) => request<T>('PUT', path, body, false, [], o?.hoi),
   patch: <T,>(path: string, body?: unknown) => request<T>('PATCH', path, body),
   del: <T,>(path: string) => request<T>('DELETE', path),
   upload: <T,>(path: string, form: FormData) => request<T>('POST', path, form, true),

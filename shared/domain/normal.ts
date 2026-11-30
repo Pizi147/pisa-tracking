@@ -200,8 +200,10 @@ const KY_HIEU: Record<string, string> = { listening: 'L', reading: 'R', writing:
 export function kyHieuKyNang(ct: string | null | undefined, ...mon: string[]): string[] {
   const ra = mon.flatMap((o) => { const k = oChuan(o); return MON_GOP[k] ?? [k]; })
     .map((k) => (k === 'writing' && programmeOf(ct) === 'FOU' ? 'G' : KY_HIEU[k])).filter((x): x is string => !!x);
-  return [...new Set(ra)];
+  /* CV-4 (chủ SP 01/12 "L R" — ô kỹ năng một thứ tự): theo thứ tự chuẩn, không theo thứ tự môn còn thiếu. */
+  return [...new Set(ra)].sort((a, b) => THU_KY_HIEU.indexOf(a) - THU_KY_HIEU.indexOf(b));
 }
+const THU_KY_HIEU = ['L', 'R', 'W', 'G', 'S'];
 /**
  * MON-CT-1311 PR 2: bộ môn THẬT của mọi chương trình (`programme_skills`) cho nơi chỉ có mã chương trình — web: phiên mang xuống (`boMonCt`,
  * máy chủ nhớ theo tiến trình, 0 câu thêm), cấp một lần ở `session.tsx`. Máy chủ không đặt (đọc bảng qua `programmeByCode`). null = mẫu.

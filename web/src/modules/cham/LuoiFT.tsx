@@ -182,10 +182,11 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
      cột tên lấy phần còn lại (index.css `.luoi-trong-panel`). */
   const trongPanel = useContext(OTrongPanel);
   const chiTrong = useContext(ChiOTrongContext);
-  const oKn = (s: string): DinhNghiaCot => ({ key: s, nhan: (chiCot || trongPanel) && !s.startsWith('writing') ? skillLabel(s) : skillShort(s), kieu: 'diem', rong: trongPanel ? 80 : chiCot ? 80 : 96, sang: khopKn(s, kn), goiY: goiYO(s) });
+  /* CV-4 (mockup v30 d1, chủ SP 01/12 "ô kỹ năng viết tắt đồng bộ"): trong panel việc đầu cột viết tắt L · R · W1 · S (tên đủ ở `goiY`). */
+  const oKn = (s: string): DinhNghiaCot => ({ key: s, nhan: chiCot && !trongPanel && !s.startsWith('writing') ? skillLabel(s) : skillShort(s), kieu: 'diem', rong: trongPanel ? 80 : chiCot ? 80 : 96, sang: khopKn(s, kn), goiY: goiYO(s) });
   const cotDs: DinhNghiaCot[] = [
     /* B8 (chủ SP 08/11 "trải ra hẳn như mockup"): cột tên gốc 230 px (≈ 280 px sau khi chia phần dư theo tỉ lệ ở 1440), phần dư chia đều cho các cột điểm (`deu` của Bang) tới mép phải. */
-    { key: 'hv', nhan: t('Học viên'), kieu: 'ten', rong: chiCot ? 140 : 230,   /* V6 K8c: lưới vài cột vừa 375 (phần dư 1440 vẫn chia theo `deu`) */ goiY: t('Cột này đứng yên khi cuộn ngang, để không lạc mất đang nhập cho HV nào.') },
+    { key: 'hv', nhan: trongPanel ? t('HV') : t('Học viên'), kieu: 'ten', rong: chiCot ? 140 : 230,   /* V6 K8c: lưới vài cột vừa 375 (phần dư 1440 vẫn chia theo `deu`) */ goiY: t('Cột này đứng yên khi cuộn ngang, để không lạc mất đang nhập cho HV nào.') },
     ...(cot.trangThai ? [{ key: 'tt', nhan: t('Trạng thái'), kieu: 'chip', rong: 146, goiY: t('Lượt đã chấm xong, đang chờ, hay đã huỷ.') } as const] : []),
     ...(cot.han ? [{ key: 'han', nhan: t('Hạn chấm'), kieu: 'tuan', rong: 128, goiY: t('Hạn chấm tính riêng cho từng môn, từ tuần Test của chính môn đó: hết thứ Tư của tuần kế tiếp. Head đặt được hạn riêng.') } as const] : []),
     ...rawCot.map(oKn), ...wCot.map(oKn),
@@ -448,7 +449,8 @@ function SheetRow({ row, lop, active, cot, cc, hien, tuanDangXem, tuanXem, onRel
   const luotChinh = useContext(LuotChinhContext);
   /* PANEL-GON (chủ SP 24/11, mockup P1 · P2): trong panel việc (`trongPanel`) — dòng em MỘT dòng tên (đầu panel đã ghi lượt / tuần): bỏ "MTn ›", dòng thi,
      ghi chú; giữ dòng vắng (thông tin việc) + dấu lưu. Lượt mở qua tên em → hồ sơ (MT trong hồ sơ). Kết quả một dòng. */
-  const hienLuot = !trongPanel && (luotChinh === null || `MT${row.attemptNo}` !== luotChinh);
+  /* CV-4: lưới nhiều tuần / lượt (Chấm Speaking, `hienTuan`) giữ "MTn ›" — đầu panel không ghi được một lượt. */
+  const hienLuot = (!trongPanel || cot.tuan) && (luotChinh === null || `MT${row.attemptNo}` !== luotChinh);
   const oHien = row.cells.filter((c) => hien(c.skill) && c.required && !khacTuanFt(c, tuanDangXem));
   const chuVang = oHien.map((c) => chuVangO(c, tuanXem, homNay));
   /* V6 K3: lưới một cột (Chấm Speaking) — "vắng W2 SEP" dưới tên như mockup, ô không lặp. */
@@ -572,8 +574,9 @@ function SheetRow({ row, lop, active, cot, cc, hien, tuanDangXem, tuanXem, onRel
             tuanChuaToi ? tuanLich(tuanChuaToi) : null, choMon(row)].filter(Boolean).join(' · ');
           return (
             <span className="kq-mot-dong inline-flex items-center whitespace-nowrap" title={tieuDe}>
-              <span aria-hidden className={`kq-ngan font-semibold ${mau}`}>{dau ?? '–'}</span>
-              <span className={`kq-day text-[14px] ${dau ? `font-semibold ${mau}` : 'font-medium text-faint'}`}>{chu}</span>
+              <span aria-hidden className={`kq-ngan font-semibold ${mau}`}>{dau ?? ''}</span>
+              {/* CV-4 (N98): chưa có / chưa đủ điểm → ô trống (ô điểm trống đã nói), tên đọc màn giữ chữ. */}
+              <span className={`kq-day text-[14px] ${dau ? `font-semibold ${mau}` : 'sr-only'}`}>{chu}</span>
             </span>
           );
         })() : (
