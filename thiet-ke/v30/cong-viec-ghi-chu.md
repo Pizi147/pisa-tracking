@@ -1,0 +1,214 @@
+# v30 · Công việc + toàn bộ panel việc — ghi chú mockup
+
+Đề bài: `docs/superpowers/specs/2026-11-30-overhaul-cong-viec/01-prompt-ui-fable.md`. Model: Fable 5.2 · high. Skill: impeccable (`shape`, `critique`) + `ui-ux-pro-max`.
+Mockup là **đề xuất chờ chủ SP duyệt** — chưa là luật. Luật đã chốt (N84–N92, PTA tự quyết 30/11) vẽ đúng, không bàn lại.
+
+## 1. Tệp và cách xem
+
+| Tệp | Nội dung |
+|---|---|
+| `cong-viec.html` | Vỏ mockup: mục lục + ghi chú vàng (NGOÀI giao diện) bên trái, khung web bên phải. Mục lục và ghi chú từng màn nằm trong tệp này (`MUC_LUC`). |
+| `v30.css` | Phần thêm so với nền `../v23/v23.css` + `../v27/v24-chep.css` + `../v27/v27.css` (không sửa nền, không màu mới). |
+| `v30-du-lieu.js` | Người, vai, 6 nhóm + mục, ~90 việc mẫu, tuyến, danh mục loại việc. Tên lấy từ seed demo. |
+| `v30-panel.js` | Thân panel theo họ việc (`PN`). Mọi loại đi qua MỘT khung `khungPanel` ở `v30.js`. |
+| `v30.js` | Lõi bấm thử: trạng thái, danh sách, khung panel, lịch sử (Back), hộp ⓘ, nháp. |
+
+Mở: `python -m http.server 5480 --directory thiet-ke` (cấu hình `thiet-ke` trong `.claude/launch.json`) → `http://localhost:5480/v30/cong-viec.html`. Liên kết sâu: `#mk=<mã mục lục>` (vd `#mk=d17`).
+
+**Điều khiển ngoài khung:** Vai (đổi tài khoản demo) · Khung 1440 / 1280 / 375 · Màu Tối / Sáng · **Panel 65 % / 720 px / nửa-nửa** · **Nút chính Chân / Đầu** · Ẩn mục lục.
+Hôm nay trong mockup: thứ Hai **30/11/2026 (W1 DEC)**, chi nhánh Monbay. Hạn: trước 30/11 đỏ · 30/11–02/12 vàng · còn lại thường.
+Dòng "Mockup: …" màu vàng phía trên khung = việc sẽ xảy ra ngoài phạm vi vẽ (mở hồ sơ, mở lịch, tải tệp) — không phải chữ trên web.
+
+## 2. Mục lục
+
+| Nhóm | Mã | Nội dung |
+|---|---|---|
+| A · Danh sách theo vai | a1–a10 | GV (Của tôi + Lớp của tôi · mở việc 65 %) · Head (Của tôi / Của GV / Tất cả) · TVV (HV của tôi) · Admin · BPXL · CX · GĐCN |
+| B · Nhóm + lọc | b1–b10 | Sáu nhóm · đếm việc / bài / HV · Speaking gộp · lọc Báo PH · Khẩn cấp · Vừa xong |
+| C · Đang theo dõi · Chờ duyệt | c1–c4 | Một dòng / tuyến, bung "n bước đang làm" · mở tuyến · rỗng · Chờ duyệt (giữ v24) |
+| D · Panel theo họ việc | d1–d24 | Chấm · Lịch MT · Case (Mô tả, Kết quả PA, N90) · Ý thức · SOS cha / con (N91) · Báo PH · Họp · Báo cáo PH · Bàn giao · Lộ trình · Nhận thông tin · Việc tay 3 tầng · Việc lặp |
+| E · Một tuyến, hai lối vào | e1–e2 | SOS · Nguyễn Minh An từ Công việc và từ hồ sơ HV (cùng hàm `khoiTuyen`) |
+| F · Trạng thái | f1–f16 | Rỗng · đang tải · phản hồi chậm · đang lưu · lỗi lưu · nháp · chỉ xem · bị chặn · thiếu trường · lô lỗi một phần · cha xong còn con · dừng cha · Báo lại PH · bổ sung · link việc đã xong · ⓘ |
+| G · 375 | g1–g5 | Danh sách · chi tiết trọn màn + Back · thiếu trường + bàn phím · Báo PH · Đang theo dõi |
+| H · Danh mục | h1 | Bảng mọi loại việc; bấm một dòng mở biến thể panel |
+
+## 3. Loại việc → nhóm → panel → lối vào
+
+Mã C · T · K = kiểm kê 1 · Y · B · M · D = kiểm kê 2 · R · H · S · V = kiểm kê 3 (tệp 3 không đánh mã — đánh theo thứ tự bảng 1A · 1B · 1C · 1D). N91 = việc cha SOS (luật mới, chưa có trong kiểm kê).
+Cột **Khung**: mã mục lục có sẵn; "h1" = mở từ Danh mục (bấm dòng cùng mã). Cột **Thân panel** = khoá trong `PN` (`v30-panel.js`); "›" = đổi trang, không panel.
+
+| Mã | Loại việc | Nhóm › mục | Người làm | Thân panel | Khung | Lối vào | Ghi chú |
+|---|---|---|---|---|---|---|---|
+| C1 | Nhập điểm Mock Test (cả MT0) | Chấm bài › Mock Test | GVBM giữ ô lúc thi | `luoi` | a2 · d1 · f7 · f16 | Công việc · Lớp của tôi · hồ sơ HV / lớp · Lịch Test · chuông |  |
+| C2 | Nhập điểm Progress / Final | Chấm bài › Progress / Final | GVBM | `luoi` | h1 | như C1 | GV cũ lớp đã kết thúc vẫn giữ (N83) |
+| C3 | Nhập điểm Checkpoint | Chấm bài › Checkpoint | GVBM | `luoi` | h1 | như C1 |  |
+| C4 | Chấm Speaking · n bài | Chấm bài › Speaking | mọi GV Speaking cùng CN | `speaking` | b2 · h1 | Công việc (lọc Speaking) · Tổng quan GV | [XM-2] gộp tab riêng vào Chấm bài, giữ nửa-nửa |
+| C5 | Chấm chéo theo lớp (QL "Tất cả") | Chấm bài › Speaking | không chủ · QL mở thẳng | `speaking` | h1 | Công việc Tất cả |  |
+| C6 | Việc chấm của GV khác | Chấm bài › Mock Test | GV giữ ô · Head / Admin sửa được | `luoi` | d2 · h1 | Của GV · Tất cả · hồ sơ GV | N88: mở là nhập, không dải |
+| C7 | Chấm điểm (Admin) | Chấm bài › Mock Test | GV giữ ô · Admin nhập được | `luoi` | h1 | Công việc Admin | cùng lưới C1 (bỏ panel từng HV) |
+| C8 | Nhập điểm MT cũ | Chấm bài › MT cũ | GVCN | `›` | h1 | Công việc · Lịch Test | đổi trang, không hạn |
+| T1 | Xếp lịch MTn cho HV | Hồ sơ & lộ trình › Lịch MT | Head · giao được BPXL | `lich-mt` | d3 · h1 | Công việc · BPXL việc được giao | trỏ đúng MT cần xếp |
+| T2 | Nhập dự kiến thi | Hồ sơ & lộ trình › Chốt ngày thi | Head | `ngay-thi` | h1 | Công việc |  |
+| T3 | MT sau ngày thi | Hồ sơ & lộ trình › Lịch MT | Head | `lich-mt` | h1 | Công việc |  |
+| T4 | Chốt ngày thi (tham chiếu = H4) | Hồ sơ & lộ trình › Chốt ngày thi | TVV | `ngay-thi` | h1 | Công việc TVV | trùng H4 |
+| K1 | Xác nhận Case (Progress, KCK) | Case & phương án › Xác nhận Case | chủ Case | `case` | h1 | Công việc · hồ sơ HV / lớp · chuông |  |
+| K2 | Mô tả Case (MT) | Case & phương án › Mô tả Case | GVBM kỹ năng | `case` | d4 · h1 | như K1 | N90: quá 30 ngày không ẩn |
+| K3 | Xác nhận Case · Speaking | Case & phương án › Xác nhận Case | GV phụ trách S | `case` | h1 | như K1 |  |
+| K4 | Xác nhận PA (một / lô) | Case & phương án › Xác nhận PA | chủ Case | `pa-lo` | f10 · h1 | như K1 | lô lỗi một phần |
+| K5 | Chọn PA | Case & phương án › Xác nhận PA | chủ Case | `case` | h1 | như K1 |  |
+| K6 | Thêm PA học thuật | Case & phương án › Thêm PA | chủ Case → Head | `case` | h1 | như K1 |  |
+| K7 | Ghi kết quả PA / Kết quả cuối | Case & phương án › Kết quả PA | người giữ KQ | `case` | d5 · d6 · f6 · h1 | Công việc · PA đang chạy · hồ sơ | N90: kỳ quá 30 ngày "không ghi", việc kỳ kế |
+| K8 | Ghi kết quả PA · GV cũ | Case & phương án › Kết quả PA | Người dạy (GV cũ) | `case` | h1 | Công việc GV cũ |  |
+| K9 | Ghi Mini Test | Case & phương án › Mini Test | GVCN lớp đang học | `case` | h1 | Công việc · hồ sơ HV |  |
+| K10 | Phân công GV môn / GVCN | Hồ sơ & lộ trình › Phân công | Head | `phan-cong` | h1 | Công việc Head · hồ sơ lớp |  |
+| K10b | Chọn người phụ trách Case | Hồ sơ & lộ trình › Phân công | Head | `phan-cong` | h1 | như K10 |  |
+| K11 | do_plan | — | — | — | — | — | không nơi sinh — mã chết, không vẽ |
+| K12 | PA đang chạy (N54) | — | người giữ KQ | `case` | b3 · h1 | khối dưới mục Kết quả PA | không là việc, không đếm |
+| K13 | Tutor (N54) | — | — | — | — | ô Tutor trong Ghi kết quả PA | không sinh việc |
+| Y1 | Xử lý vi phạm (một HV) | Ý thức & phối hợp › Xử lý vi phạm | GVCN → một Head | `xu-ly` | d7 · h1 | Công việc · hồ sơ lớp / HV · chuông |  |
+| Y1b | Xử lý vi phạm (lô lớp) | Ý thức & phối hợp › Xử lý vi phạm | GVCN | `xu-ly-lo` | h1 | như Y1 | lô có chuỗi chấm từng HV |
+| Y2 | Ghi "Đã thực hiện" | Ý thức & phối hợp › Đã thực hiện | GVCN | `da-thuc-hien` | h1 | Công việc · hồ sơ lớp |  |
+| Y3 | Xác nhận cấp bậc HV cũ | Ý thức & phối hợp › Cấp bậc HV cũ | GVCN | `khai-bac` | h1 | Công việc · hồ sơ lớp | không hạn, giữ tới khi khai (PTA 30/11) |
+| Y3b | Nút Khai / sửa cấp bậc | — | — | — | — | hồ sơ HV / lớp | nút, không là việc |
+| Y4 | Sửa cấp bậc (thẻ Chờ duyệt) | — › Chờ duyệt | Head duyệt | `cho-duyet` | c4 · h1 | Chờ duyệt · Yêu cầu của tôi | giữ v24 |
+| Y5 | Tình hình học tập (TVV hỏi) | Ý thức & phối hợp › Tình hình học tập | GVCN → một Head | `tinh-hinh` | f4 · f5 · h1 | Công việc · hồ sơ |  |
+| Y6a | Vi phạm bị trả lại | Ý thức & phối hợp › Vi phạm bị trả lại | người ghi → GVCN → Head | `tra-lai` | d8 · h1 | Công việc · chuông | khẩn được (N84) |
+| Y6b | Lần xử lý bị trả lại | Ý thức & phối hợp › Vi phạm bị trả lại | GVCN | `tra-lai` | h1 | như Y6a | + Thu hồi |
+| Y7 | Phối hợp SOS — việc con GVCN | Ý thức & phối hợp › Phối hợp SOS | GVCN | `sos-con` | d10 · h1 | Công việc · hồ sơ | N91: con của "SOS · {HV}" |
+| N91 | SOS · {HV} — việc cha | Ý thức & phối hợp › Phối hợp SOS | GVCN | `sos-cha` | d9 · e1 · f11 · g2 | Công việc · hồ sơ HV · Đang theo dõi | [Chờ máy chủ] mô tả lập sẵn |
+| Y8 | Báo PH (khung chung B1–B6) | Ý thức & phối hợp › Báo PH | TVV → Lead TVV → Head | `bao-ph` | g4 · b8 · h1 | Công việc · lọc Báo PH · hồ sơ HV · chuông |  |
+| B1 | Báo PH · vi phạm | Ý thức & phối hợp › Báo PH | TVV | `bao-ph` | g4 · h1 | như Y8 |  |
+| B2 | Báo lại PH | Ý thức & phối hợp › Báo PH | TVV | `bao-ph` | h1 | như Y8 |  |
+| B3 | Báo PH · Tình hình (GV gửi) | Ý thức & phối hợp › Báo PH | TVV | `bao-ph` | h1 | như Y8 | Chờ GV sửa |
+| B4 | Báo PH · Trao đổi gia đình (SOS) | Ý thức & phối hợp › Báo PH | TVV | `bao-ph` | d11 · f13 · h1 | như Y8 | N91: hiện ngay · đổi lịch họp → Báo lại PH |
+| B5 | Báo PH · Kết quả Progress / Final | Ý thức & phối hợp › Báo PH | TVV | `bao-ph-lo` | h1 | như Y8 | lô theo lớp |
+| B6 | Báo PH · Chuyển lớp | Hồ sơ & lộ trình › Báo PH · Chuyển lớp | TVV | `bao-ph-lo` | h1 | như Y8 | gộp Kết quả Final |
+| Y9 | Báo PH · Meeting CX / GĐCN (cũ) | Ý thức & phối hợp › Báo PH | TVV | `bao-ph` | h1 | như Y8 |  |
+| Y10a | Nhận thông tin · Chuyển lớp | Hồ sơ & lộ trình › Nhận thông tin | CVXL lớp đích | `nhan-tin` | d21 · h1 | Công việc BPXL · chuông |  |
+| Y10b | Nhận thông tin · Đổi GV | Hồ sơ & lộ trình › Nhận thông tin | CVXL | `nhan-tin` | h1 | như Y10a |  |
+| M1 | GVCN xác nhận Meeting (= Y7) | Ý thức & phối hợp › Phối hợp SOS | GVCN | `sos-con` | d10 · h1 | như Y7 | N91: Xếp lịch / Kết quả hiện ngay, không chờ M1 |
+| M2 | Xếp lịch họp | Ý thức & phối hợp › Xếp lịch họp | CVXL lớp → BPXL → TVV → Head | `xep-lich` | d12 · h1 | Công việc · chuông | Huỷ họp · đổi lịch gửi tin |
+| M3 | Kết quả meeting | Ý thức & phối hợp › Kết quả meeting | GĐCN → CX → Head | `ket-qua-hop` | d13 · h1 | Công việc · chuông |  |
+| M4 | Liên hệ PH | — | — | — | — | trong Báo PH B4 | không là loại riêng |
+| D1 | Thẻ Xử lý Ý thức | — › Chờ duyệt | Head | `cho-duyet` | c4 · h1 | Chờ duyệt | giữ v24 + Tuyến |
+| D2 | Thẻ Thu hồi xử lý | — › Chờ duyệt | Head | `cho-duyet` | c4 · h1 | Chờ duyệt | giữ v24 |
+| D3 | Thẻ Ý thức quá hạn (Nhắc) | — › Chờ duyệt | Head | `cho-duyet` | c4 · h1 | Chờ duyệt | giữ v24 |
+| D4 | Tin "Cập nhật" | — | — | — | — | chuông | không là việc |
+| D5 | Đang theo dõi — dòng tuyến | — › Đang theo dõi | người xem | `theo-doi` | c1 · c2 · c3 · g5 | Công việc › Đang theo dõi | N85: bung "n bước đang làm" |
+| D5b | Đang theo dõi — dòng việc N58 | — › Đang theo dõi | người xem | `theo-doi` | c1 · c2 · c3 · g5 | như D5 |  |
+| R1 | Viết Báo cáo PH | Báo cáo PH › Viết báo cáo | GV giữ phần ≥ 3 tuần (N83) | `bcph` | d14 · d15 · h1 | Công việc · hồ sơ lớp · tab Báo cáo PH | Chung + kỹ năng = một dòng · nháp tách riêng |
+| R2 | Báo cáo PH quá hạn (nhắc QL) | Báo cáo PH › Báo cáo quá hạn | MỘT Head (PTA 30/11) | `bcph-nhac` | h1 | Công việc Head | mở thẳng phần GV được chọn |
+| R3 | Xuất báo cáo PH (đủ) | Báo cáo PH › Xuất báo cáo | MỘT Admin / CN | `bcph-xuat` | d16 · h1 | Công việc · Tổng quan Admin | "Đã xuất {ngày} · {người}" |
+| R4 | Xuất báo cáo PH (thiếu) | Báo cáo PH › Xuất báo cáo | Admin | `bcph-xuat` | f8 · h1 | như R3 |  |
+| H1 | Kỳ vọng đầu ra | Hồ sơ & lộ trình › Kỳ vọng đầu ra | Head | `›` | h1 | Công việc Head | đổi trang Cuối khoá |
+| H2 | Chốt lộ trình | Hồ sơ & lộ trình › Chốt lộ trình | Head | `chot-lo-trinh` | d19 · h1 | Công việc · Cuối khoá |  |
+| H3 | Xét lại lộ trình | Hồ sơ & lộ trình › Xét lại lộ trình | Head | `chot-lo-trinh` | h1 | Công việc · hồ sơ lớp |  |
+| H4 | Chốt ngày thi | Hồ sơ & lộ trình › Chốt ngày thi | TVV → Lead TVV → Head | `ngay-thi` | h1 | Công việc TVV |  |
+| H5 | Cập nhật kết quả thi thật | Hồ sơ & lộ trình › Kết quả thi thật | TVV | `thi-that` | d20 · h1 | Công việc · hồ sơ HV |  |
+| H6 | Chọn bước tiếp | Hồ sơ & lộ trình › Chọn bước tiếp | TVV | `buoc-tiep` | h1 | Công việc · hồ sơ HV |  |
+| H7 | Bàn giao (GVCN) | Hồ sơ & lộ trình › Bàn giao | GVCN lớp nguồn | `ban-giao` | d17 · f9 · g3 · h1 | Công việc · hồ sơ lớp · Cuối khoá | bỏ dải làm thay · HV còn thiếu lên trước |
+| H8 | Bàn giao môn (GVBM) | Hồ sơ & lộ trình › Bàn giao | GV môn | `ban-giao-mon` | d18 · f14 · h1 | như H7 | N80: giữ tới khi ghi, "bổ sung" |
+| H9 | Bàn giao · đổi GV | Hồ sơ & lộ trình › Bàn giao | GV cũ | `ban-giao-mon` | h1 | Công việc · hồ sơ lớp |  |
+| S1 | Bổ sung hồ sơ thiếu | Hồ sơ & lộ trình › Bổ sung hồ sơ | TVV | `bo-sung` | h1 | Công việc · chip Thiếu thông tin |  |
+| V1 | Việc vận hành (việc tay) | Việc vận hành › nhóm tự đặt | 1 người | `tay` | d22 · f12 · h1 | Công việc · bảng Vận hành · chuông | Mô tả + Kết quả |
+| V2 | Việc tay có hạng mục (N62) | theo hạng mục › mục của hạng mục | 1 người | `tay` | h1 | nằm cùng nghiệp vụ, nhãn "{tên} giao" |  |
+| V3 | Việc con Vận hành — nhiều tầng | Việc vận hành › theo cha | người làm con | `tay` | d23 · h1 | panel cha · Công việc người làm con | N87 chuỗi 3 tầng |
+| V4 | Việc con của việc khung / Ý thức | theo cha | người giữ cha chia | `tay` | d10 · h1 | khối Việc con trong panel cha |  |
+| V5 | Bản lặp (hằng tuần / tháng) | Việc vận hành › theo gốc | người của việc gốc | `tay` | d24 · h1 | như V1 | Dừng lặp |
+| V6 | Giao GV theo lớp (họp đơn vị) | — | — | — | — | — | không là dòng Công việc |
+
+## 4. Phương án cho chủ SP chọn (đề xuất — chưa duyệt)
+
+| # | Phương án | Xem ở | Ghi chú |
+|---|---|---|---|
+| P1 | **Sáu nhóm** thay dải tab + menu "Thêm ▾": Chấm bài · Case & phương án · Ý thức & phối hợp · Báo cáo PH · Hồ sơ & lộ trình · Việc vận hành. Dưới mỗi nhóm là hàng "mục" (lọc riêng Speaking, Xếp lịch họp, Kết quả meeting…). | a1, a5, b1–b7 | Vai nào chỉ thấy nhóm có việc của vai. |
+| P2 | **Phạm vi / chế độ xem / lọc tách ba cụm**: Của tôi · Của GV · Tất cả ｜ Việc · Đang theo dõi · Chờ duyệt ｜ Khẩn cấp · Báo PH · Vừa xong. | a5, b8–b10, c1 | "Báo PH" bật thì gộp MỘT danh sách xuyên nhóm. |
+| P3 | **Dòng việc**: Lớp · HV / "n HV ▾" · Chi tiết (chỉ thứ phân biệt bài) · Phụ trách · Hạn. Một tiêu đề cột dính đầu danh sách. Tên hành động chỉ ở đầu mục. | a5 | Hẹp: dòng hai tầng, tên HV xuống dòng đủ tên. |
+| P4 | **Số đếm có đơn vị**: đầu trang + tab = số **việc** (dòng) trong phạm vi đang nhìn; đầu mục "n việc · m bài / HV · k quá hạn". | b1 | Hết "0 việc mà nhiều dòng". |
+| P5 | **Bề rộng panel** — gạt nút "Panel" để so: | a2 | |
+| | · **65 %** (1440: panel 936, danh sách 456 · 1280: 832 / 400) — form hai cột (chọn HV ｜ làm) vừa một màn; danh sách thành dòng hai tầng, vẫn đọc được lớp · HV · hạn. | | Khuyến nghị cho panel có danh sách HV (Bàn giao, Báo cáo PH, Case lô). |
+| | · **720 px** (v23 / v24, đang là luật NH10) — danh sách còn 672 px, giữ bốn cột một dòng; form hai cột chật (cột làm còn ~430). | | An toàn nhất, ít đổi nhất. |
+| | · **nửa-nửa** (v26) — danh sách đứng yên một nửa; hợp việc lặp nhanh qua nhiều lớp. | b2 | Đang chỉ dùng cho Speaking. |
+| P6 | **Nút chính ở chân hay ở đầu panel** — gạt "Nút chính". Mặc định vẽ **chân** (luật V12, luôn thấy, cạnh trạng thái lưu); phương án "Đầu" đặt nút cùng hàng Phụ trách · Hạn như Base. | mọi panel | [XM-1] |
+| P7 | **Speaking gộp vào Chấm bài**: mục lọc "Speaking", bật thì khung thành nửa-nửa. | b2 | [XM-2] |
+| P8 | **Đổi nhóm khi việc đang mở rời danh sách → giữ nháp, đóng chi tiết**, báo "Đã giữ nháp · Mở lại". | f6 | Sửa lỗi panel đứng sai nhóm (rà luồng A-1, A-4). |
+
+## 5. [XM] — chỗ mockup trái luật / mockup cũ / tính năng cũ (không tự bỏ, chờ PTA Plan + chủ SP)
+
+| # | Chỗ | Vẽ thế nào | Trái với |
+|---|---|---|---|
+| XM-1 | Hành động chính | Mặc định ở **chân** panel; có nút gạt xem bản ở đầu | Đề bài mục 3.5 "hành động chính ở đầu panel" ↔ luật V12 (chân lưu) |
+| XM-2 | Chấm Speaking | Thành một mục của Chấm bài, giữ nửa-nửa khi lọc | Tab riêng chủ SP duyệt 25/11 (`v26/cham-speaking.html`) |
+| XM-3 | Badge tab nhóm | = số dòng trong phạm vi đang nhìn, đỏ khi có quá hạn (mọi phạm vi) | V13: badge = việc cần làm ngay của người xem; "Của GV / Tất cả" không số |
+| XM-4 | Panel 65 % | Danh sách co còn 35 % → dòng hai tầng ngay ở 1440 | NH10: MỘT khung 720 px, danh sách 680 |
+| XM-5 | Màu Khẩn cấp | Tia sét **đỏ** (token `--bad` sẵn có); khác quá hạn bằng HÌNH + tên truy cập, không bằng màu | Đề bài: "màu có ý nghĩa riêng cho quá hạn, khẩn cấp, SOS" ↔ luật không thêm màu, hồng không mang nghĩa cảnh báo (V2) |
+| XM-6 | Cột Phụ trách | Ẩn ở "Của tôi" (toàn là mình); việc được giao ghi "{tên} giao" ở Chi tiết | Đề bài mục 3.2: mặc định có Phụ trách |
+| XM-7 | Việc cha SOS ở "Của tôi" của GVCN | Một dòng cha; việc con **của chính GVCN** lồng ngay dưới. Người khác: việc con nằm thẳng ở mục của nó (Báo PH, Xếp lịch họp…) | N85 "hiện thẳng bước đến lượt" — cần PTA xác nhận cha có là một dòng riêng không |
+| XM-8 | Chờ duyệt | Thành chế độ xem thứ ba (giữ khuôn v24: mở tại dòng, Từ chối · Duyệt) | Đề bài không nêu; hiện là tab |
+| XM-9 | Admin chấm điểm | Dùng chung lưới điểm của GV | Hiện có panel riêng "từng HV · kỹ năng thiếu" (`PanelLopAdmin`) |
+| XM-10 | Bàn giao: nhận xét tối thiểu | Vẽ "Cần ít nhất 15 ký tự" | Kiểm kê 3 ghi ≥ 8 ký tự; rà luồng B-3 thấy 15 trên web |
+| XM-11 | Khẩn cấp ở việc khung (Bàn giao, Chốt lộ trình, Thi thật, Bước tiếp, Bổ sung hồ sơ, Xếp lịch MT) | Chưa vẽ nút | N84 chỉ nêu việc tay + việc N58; kiểm kê 3 mục 3 đề xuất cả `LOAI_GIAO` |
+| XM-12 | ⓘ | Mở khi rê, focus và chạm | Web hiện chỉ mở khi bấm (rà luồng D-1) |
+| XM-13 | "Lọc thêm ▾" (chọn một GV, lớp…) | Chưa vẽ lại — GIỮ | Tính năng cũ ngoài 3 chip lọc mới |
+| XM-14 | "Xem thêm n dòng" trong mục dài | Chưa vẽ (mockup ít dòng) — GIỮ | Tính năng cũ |
+| XM-15 | Hộp nhập điểm (lịch sử ô, tiêu chí W / S, nhận xét, ⋯ Huỷ điểm / Khôi phục) | Không vẽ lại — GIỮ theo `v23/panel-cham-diem.html` | Ngoài phạm vi; lưới ở đây chỉ để thấy khung + Ghi đè / Giữ |
+| XM-16 | "Nhập điểm MT cũ", "Kỳ vọng đầu ra" | Vẫn đổi trang (dòng có "›") | Đề bài muốn làm tại chỗ khi được; hiện trạng đổi trang |
+
+## 6. [Chờ máy chủ] — vẽ theo luật, session code đang làm
+
+| Việc | Ở mockup | Cần từ máy chủ |
+|---|---|---|
+| Khẩn cấp (N84) | b9, d8; biểu tượng ở dòng + đầu panel; nút bật / tắt cho người giao + Head / CX / GĐCN; người nhận chỉ thấy; con ghi "cha khẩn" | cờ khẩn theo (loại, id), quyền bật, tin "Cập nhật", Hoàn tác |
+| Cha – con nhiều tầng (N86 / N87) | d22, d23, f11, f12 | bỏ "một tầng", Hoàn thành cha không khép con, Dừng cha hỏi một câu |
+| Việc cha SOS (N91) | d9, d10, e1, e2 | việc cha + mô tả lập sẵn (điểm lượt, thiếu mỗi kỹ năng, nguồn SOS) + việc con hiện ngay, hạn 5 ngày; gia hạn cha không dời con |
+| Chấm cùng lúc | d2 | so "điểm lúc mở", trả người chấm trước + giờ + điểm |
+| Báo lại PH / Huỷ họp | d11, d12, f13 | lần đổi lịch gần nhất (cũ → mới, ai, lúc nào); mở lại chính việc Báo PH |
+| Xuất báo cáo PH | d16 | ghi lần xuất (ngày, người) |
+| N90 | d6 | kỳ "không ghi" + việc kỳ kế |
+| GVBM bổ sung sau GVCN xác nhận (N80) | f14 | câu "bổ sung" trong phiếu |
+
+## 7. Thao tác TRƯỚC → SAU
+
+| # | Trước (bản chính) | Sau (v30) | Mất? |
+|---|---|---|---|
+| 1 | Tab Chấm điểm · Chấm Speaking · Case học thuật · Thêm ▾ (Ý thức & Phối hợp · Xếp lịch họp · Kết quả meeting · Việc quản lý · Đang theo dõi) | Sáu nhóm + hàng mục | Không — mọi mục cũ có chỗ (bảng mục 3) |
+| 2 | Của tôi · Của GV · Tất cả | Giữ | Không |
+| 3 | Lọc thêm ▾ | Giữ (chưa vẽ lại) + thêm chip Khẩn cấp · Báo PH · Vừa xong | Không |
+| 4 | + Giao việc / + Task | Giữ | Không |
+| 5 | Gập / mở mục, nhớ theo người | Giữ (N60) | Không |
+| 6 | "n em ▾" bung HV · bấm dòng mở panel | "n HV ▾" · giữ | Không |
+| 7 | Dòng lặp tên hành động + người + trạng thái | Lớp · HV · Chi tiết · Phụ trách · Hạn | Không (thông tin chuyển về đầu mục / cột) |
+| 8 | Việc người khác: panel tóm tắt → nút "Làm thay / Viết hộ" → dải vàng | Mở là làm trên cùng form; không quyền thì cùng panel chỉ đọc | **Bỏ có chủ ý** (N88) |
+| 9 | Đầu mục "0 việc · n làm thay" | "n việc" = số dòng | **Bỏ có chủ ý** (N88) |
+| 10 | Khung phải "Chọn một việc ở danh sách" | Bỏ; danh sách rộng hết | **Bỏ có chủ ý** (đề bài 3.4) |
+| 11 | Đổi tab giữ panel cũ | Việc rời danh sách → giữ nháp, đóng chi tiết | Sửa lỗi |
+| 12 | Việc tiếp › · Lớp tiếp › | Giữ | Không |
+| 13 | Tab Đang theo dõi (dòng tuyến, Bỏ theo dõi) | Chế độ xem; thêm bung "n bước đang làm" | Không |
+| 14 | Khối "Vừa xong 7 ngày" cuối trang | Lọc "Vừa xong" (Việc); mục gập sẵn (Đang theo dõi) | Không |
+| 15 | Tab Chờ bạn duyệt | Chế độ xem Chờ duyệt | Không |
+| 16 | Khối Phụ trách · Hạn · Theo dõi (N58) | Giữ, có ở MỌI panel (không quyền: chữ thường); thêm Khẩn cấp | Không |
+| 17 | Mô tả một dòng trong khối giao việc (N62) | Khối Mô tả riêng, có định dạng; việc tay thêm Kết quả | Không |
+| 18 | Hoàn thành cha → hỏi "khép luôn việc con" | Hoàn thành ngay, "Hoàn thành · còn n việc con" | **Bỏ có chủ ý** (N86) |
+| 19 | Dừng cha → hỏi | Giữ một câu, nêu từng việc con | Không |
+| 20 | Việc con một tầng, chỉ quản lý thêm | Nhiều tầng, người giữ việc thêm | Thêm |
+| 21 | Bàn giao: nút khoá + lý do trong title · "↑↓ đi từng em" · "Còn n em ↑" | Nút luôn bấm, lý do cạnh ô + "Tới ô" · HV còn thiếu lên trước | "↑↓" và "Còn n em ↑" **bỏ** vì danh sách đã sắp HV thiếu lên đầu |
+| 22 | Bàn giao: khối "Tự điền · chỉ đọc" 4 dòng | "Cần lưu ý" chỉ hiện ngoại lệ; phần còn lại trong "Chi tiết" | Không |
+| 23 | Báo cáo PH: Đặt nhanh · Lưu · em tiếp › · đổi phần | Giữ ("HV tiếp") | Không |
+| 24 | Xuất báo cáo PH | Thêm "Đã xuất {ngày} · {người}", Xuất lại | Thêm |
+| 25 | Xếp lịch họp: Hoàn thành / Sửa | Thêm Huỷ họp; đổi lịch báo sẽ gửi tin | Thêm |
+| 26 | Báo PH: Đã báo / Chưa liên hệ được / Bỏ việc / Trả lại / Rút | Giữ; thêm dải lần đổi lịch + Báo lại PH | Thêm |
+| 27 | Lịch MT: Bỏ qua / Khôi phục | Giữ; hàng MT cần xếp được tô sẵn | Không |
+| 28 | Lớp của tôi (GV) · HV của tôi (TVV) | Giữ khi chưa mở việc | Không |
+| 29 | Admin: panel từng HV → lưới | Mở thẳng lưới | Bớt một bước ([XM-9]) |
+
+## 8. Câu hỏi cho PTA Plan (logic — không tự quyết)
+
+1. **Việc cha SOS trong "Của tôi" của GVCN** ([XM-7]): cha là một dòng riêng (để gia hạn / Hoàn thành) hay chỉ hiện việc con, cha mở từ đường "việc cha" trong panel?
+2. **Khẩn cấp cho việc khung** ([XM-11]): Bàn giao, Chốt lộ trình, Thi thật, Bước tiếp, Bổ sung hồ sơ, Xếp lịch MT có bật được không?
+3. **Số ký tự tối thiểu nhận xét Bàn giao** ([XM-10]): 8 hay 15?
+4. **Lô Phối hợp SOS của lớp** (Y7 "n HV"): sau N91 còn dòng gộp lớp không, hay mỗi HV một việc cha?
+5. **Head "Của tôi" có bài Speaking chấm chéo không?** Mockup: chỉ GV Speaking thấy ở "Của tôi"; Head thấy ở "Của GV / Tất cả".
+
+## 9. Tự rà theo đề bài (mục 2–4)
+
+{{RA}}
