@@ -1592,7 +1592,7 @@ export function donTheoDoiCu(homNay: string): number {
         OR (th.trang_thai != 'mo' AND COALESCE(th.tra_loi_luc, th.rut_luc) < ?1)
         OR (mp.trang_thai != 'mo' AND mp.xong_luc < ?1)
         OR (tl.trang_thai != 'mo' AND tl.xong_luc < ?1)
-        OR (vh.progress IN ('done', 'stopped') AND vh.updated_at < ?1 AND NOT EXISTS (SELECT 1 FROM tasks c_ WHERE c_.parent_task_id = vh.id AND c_.progress NOT IN ('done','stopped')))   -- CHA-CON: cha xong còn con mở → vẫn theo dõi
+        OR (vh.progress IN ('done', 'stopped') AND vh.updated_at < ?1 AND NOT EXISTS (${CAY_VH('vh.id')} SELECT 1 FROM cay_ JOIN tasks c_ ON c_.id = cay_.id WHERE c_.progress NOT IN ('done','stopped')))   -- CHA-CON: cha xong còn con mở → vẫn theo dõi
         ${LOAI_KHUNG.map((l) => `OR (t.loai = '${l}' AND EXISTS (SELECT 1 FROM ${BANG_KHUNG[l]} k_ WHERE k_.id = t.ref_id AND k_.trang_thai != 'mo' AND k_.xong_luc < ?1))`).join(' ')}`)
     .all(moc) as { id: number }[]).map((r) => r.id);   // LPB-1: việc khung đã xong / bỏ (`xong_luc`)
   return ids.length ? db().prepare(`DELETE FROM viec_theo_doi WHERE id IN (SELECT value FROM json_each(?1))`).run(JSON.stringify(ids)).changes : 0;
@@ -1624,7 +1624,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
             th.trang_thai AS th_tt, th.han AS th_han, COALESCE(th.tra_loi_luc, th.rut_luc) AS th_luc,
             mp.trang_thai AS mp_tt, mp.phan AS mp_phan, mp.nguoi_luat AS mp_nl, mp.branch_id AS mp_cn, mp.han_chon AS mp_hc, mp.xong_luc AS mp_luc, COALESCE(mx.performed_on, mp.tao_luc) AS mp_ngay,
             vh.title AS vh_ten, vh.progress AS vh_tt, vh.due_date AS vh_han, vh.updated_at AS vh_luc,
-            (SELECT COUNT(*) FROM tasks c_ WHERE c_.parent_task_id = vh.id AND c_.progress NOT IN ('done','stopped')) AS vh_con_mo,
+            (${CAY_VH('vh.id')} SELECT COUNT(*) FROM cay_ JOIN tasks c_ ON c_.id = cay_.id WHERE c_.progress NOT IN ('done','stopped')) AS vh_con_mo,
             nt.trang_thai AS nt_tt, COALESCE(nt.han_chon, nt.han) AS nt_han, COALESCE(nt.xong_luc, nt.bo_luc) AS nt_luc, nt.loai AS nt_loai, nt.nguoi_luat AS nt_nl,
             CASE WHEN nt.id IS NOT NULL THEN (SELECT nc.code FROM classes nc WHERE nc.id = nt.class_id) END AS nt_lop,
             CASE WHEN nt.id IS NOT NULL THEN (SELECT nlu.full_name FROM users nlu WHERE nlu.id = nt.nguoi_luat) END AS nt_nl_ten,
@@ -1665,7 +1665,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
         OR (t.loai = 'meeting' AND (mp.trang_thai = 'mo' OR mp.xong_luc >= ?3))
         OR (t.loai = 'tra_lai' AND (tl.trang_thai = 'mo' OR tl.xong_luc >= ?3))
         OR (t.loai = 'van_hanh' AND (vh.progress NOT IN ('done','stopped') OR vh.updated_at >= ?3
-          OR EXISTS (SELECT 1 FROM tasks c_ WHERE c_.parent_task_id = vh.id AND c_.progress NOT IN ('done','stopped')))))`,   // CHA-CON: cha xong còn con mở → tuyến vẫn theo dõi
+          OR EXISTS (${CAY_VH('vh.id')} SELECT 1 FROM cay_ JOIN tasks c_ ON c_.id = cay_.id WHERE c_.progress NOT IN ('done','stopped')))))`,   // CHA-CON: cha xong còn con mở → tuyến vẫn theo dõi
   ).all(p.userId, today, tu) as any[];
   /* PTA 28/11 (a): Head / GĐCN — việc khung đã GIAO cho người khác ở chi nhánh mình, theo dõi mặc định tính khi đọc (CÙNG `theoDoiMacDinhKhung` với khối); trừ việc
      đã có dòng theo dõi và việc người xem đã bỏ theo dõi. +1 câu (tập việc khung đã giao `giaoKhung`, nhớ theo request) · +1 câu lịch sử "bỏ" chỉ khi có ứng viên.

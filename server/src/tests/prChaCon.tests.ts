@@ -167,4 +167,24 @@ export async function runPrChaConTests(t: YThucTestKit) {
     mg.editMgmtTask(ql, goc.id, { groupId: g.id });
     assert(mot('SELECT group_id FROM tasks WHERE id = ?', y.id).group_id === g.id, 'tầng ba theo nhóm việc gốc');
   }));
+
+  await checkAsync('CC-7 (rà #2366) · ba tầng: đếm cả cháu · người giữ cha đã Hoàn thành vẫn quản con · dừng cha khép cả cây · không chia dưới việc đã khép', () => thu(async () => {
+    const x = taiKhoan('x7'), y = taiKhoan('y7'), z = taiKhoan('z7'), w = taiKhoan('w7');
+    const a = tao(ql, { assigneeUserId: x.userId, theoDoiIds: [w.userId] });
+    const b = tao(x, { parentTaskId: a.id, title: 'Con B', assigneeUserId: y.userId });
+    const c = tao(y, { parentTaskId: b.id, title: 'Cháu C', assigneeUserId: z.userId, due: addDays(TODAY, 3) });
+    mg.updateMgmtTask(y, b.id, { progress: 'done' });
+    assert(await ma(() => mg.editMgmtTask(y, c.id, { due: addDays(TODAY, 9) })) === 200, 'người giữ B (đã Hoàn thành) vẫn sửa hạn cháu C');
+    mg.updateMgmtTask(x, a.id, { progress: 'done' });
+    const dongA = mg.listMgmtTasks(ql, {}).rows.find((r: any) => r.id === a.id);
+    assert(dongA?.subOpen === 1, `A còn 1 (cháu): ${dongA?.subOpen}`);
+    const td = theoDoi(w, a.id);
+    assert(td.length === 1 && td[0].nhanTrangThai === 'Hoàn thành · còn 1 việc con', `Đang theo dõi A: ${JSON.stringify(td)}`);
+    assert(await ma(() => tao(ql, { parentTaskId: a.id })) === 400, 'Head không chia dưới việc đã khép');
+    const a2 = tao(ql, { assigneeUserId: x.userId });
+    const b2 = tao(x, { parentTaskId: a2.id, assigneeUserId: y.userId });
+    const c2 = tao(y, { parentTaskId: b2.id, assigneeUserId: z.userId });
+    voiXacNhan(() => mg.updateMgmtTask(ql, a2.id, { progress: 'stopped', reason: 'Không làm nữa' }));
+    assert(dong(b2.id).progress === 'stopped' && dong(c2.id).progress === 'stopped', `dừng cả cây: ${dong(b2.id).progress} ${dong(c2.id).progress}`);
+  }));
 }

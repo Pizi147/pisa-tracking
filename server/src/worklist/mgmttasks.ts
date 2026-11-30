@@ -120,7 +120,7 @@ function giuViecCha(p: Principal, t: { cha_loai?: string | null; cha_id?: number
     const cha = t.parent_task_id;
     return nho(`giu-cha:vh:${cha}:${p.userId}`, () => {
       const c = db().prepare('SELECT assignee_user_id, branch_id, progress FROM tasks WHERE id = ?').get(cha) as any;
-      return !!c && c.assignee_user_id === p.userId && !closed(c.progress) && laHieuLuc(p.userId, c.branch_id ?? null);
+      return !!c && c.assignee_user_id === p.userId && c.progress !== 'stopped' && laHieuLuc(p.userId, c.branch_id ?? null);
     });
   }
   if (!t.cha_loai || !t.cha_id) return false;
@@ -452,7 +452,9 @@ export function listMgmtTasks(p: Principal, f: TaskFilter = {}) {
   const childrenOf = new Map<number, any[]>();
   if (ph) {
     for (const c of conn
-      .prepare(`SELECT parent_task_id, id, title, progress, due_date, completed_at FROM tasks WHERE parent_task_id IN (${ph})`)
+      .prepare(`SELECT c0.parent_task_id, c0.id, c0.title, c0.progress, c0.due_date, c0.completed_at,
+          (${CAY_VH('c0.id')} SELECT COUNT(*) FROM cay_ JOIN tasks d ON d.id = cay_.id WHERE d.progress NOT IN ('done','stopped')) AS chau_mo
+          FROM tasks c0 WHERE c0.parent_task_id IN (${ph})`)   // rà #2366 (3): đếm cả cháu còn mở
       .all(...ids) as any[]) {
       (childrenOf.get(c.parent_task_id) ?? childrenOf.set(c.parent_task_id, []).get(c.parent_task_id)!).push(c);
     }
@@ -503,7 +505,7 @@ export function listMgmtTasks(p: Principal, f: TaskFilter = {}) {
       reviewOn: r.review_on as string | null,
       /* CHA-CON: cha có con → lúc xong = việc khép sau cùng (cha hoặc con cuối) — "Vừa hoàn thành" tính từ khi con cuối xong. */
       completedAt: [r.completed_at as string | null, ...children.map((c) => c.completed_at as string | null)].reduce((a, b) => (b && (!a || b > a) ? b : a), null),
-      subOpen: children.filter((c) => !closed(c.progress)).length,
+      subOpen: children.filter((c) => !closed(c.progress)).length + children.reduce((n, c) => n + (c.chau_mo ?? 0), 0),
       subTotal: children.length,
       group: r.nhom_khoa as TaskGroup,
       assigneeUserId: r.assignee_user_id as number | null,
@@ -951,8 +953,9 @@ export function createMgmtTask(p: Principal, input: {
     if (!coQuyenViec(p, parent)) {
       phuTrachCha = parent.assignee_user_id === p.userId && laHieuLuc(p.userId, parent.branch_id ?? null);
       if (!phuTrachCha) throw forbidden('Chỉ người phụ trách việc này, Head, Quản trị hoặc CX mới chia được việc con.');
-      if (closed(parent.progress)) throw badRequest('Việc đã khép — không chia thêm việc con.');
     }
+    /* Rà #2366 (4): việc đã khép không chia thêm — mọi người, như nút `canThemCon`. */
+    if (closed(parent.progress)) throw badRequest('Việc đã khép — không chia thêm việc con.');
   }
 
   /*
@@ -1112,13 +1115,13 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
   /*
    * CHA-CON (chủ SP 30/11): HOÀN THÀNH cha và con ĐỘC LẬP — cha xong chỉ cập nhật cha; con còn mở giữ người nhận, hạn, trạng thái, lịch sử, chỗ ở "Của tôi"
    * (panel / bảng / Đang theo dõi hiện "Hoàn thành · còn n việc con", `nhanTienDoVh`). Không hỏi gì.
-   * DỪNG HẲN: GIỮ luật cũ (mục 8.6, Q11, RKC-3b) — hỏi MỘT câu, đồng ý = khép luôn việc con trực tiếp; chủ SP đang được hỏi, đổi riêng nhánh này.
+   * DỪNG HẲN (N86, chủ SP 30/11): hỏi MỘT câu, đồng ý = khép luôn mọi việc con / cháu còn mở (cả cây).
    */
   let khepCon = false;
   if (input.progress === 'stopped') {
     const openSubs = conn
-      .prepare(`SELECT title FROM tasks WHERE parent_task_id = ? AND progress NOT IN ('done','stopped') ORDER BY id`)
-      .all(taskId) as any[];
+      .prepare(`${CAY_VH('?1')} SELECT t.title FROM cay_ JOIN tasks t ON t.id = cay_.id WHERE t.progress NOT IN ('done','stopped') ORDER BY t.id`)
+      .all(taskId) as any[];   // rà #2366 (1): cả cây con / cháu
     /* RKC-3b (chủ SP 07/11 "không chặn cứng"): hỏi MỘT câu nêu việc con; đồng ý = khép luôn việc con cùng tiến độ (nhật ký từng việc con). */
     if (openSubs.length > 0) {
       canXacNhan('Còn {n} việc con chưa khép ({ds}) — khép luôn các việc con rồi lưu?', { n: openSubs.length, ds: tenViecConMo(openSubs.map((s) => s.title)) }, 'Khép cả việc con');
@@ -1156,7 +1159,7 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
       .run(taskId, before, input.progress, p.userId, nowIso());
     /* RKC-3b: khép luôn việc con còn mở cùng tiến độ của việc cha (đã hỏi) — mỗi việc con một dòng tiến độ + lịch sử. */
     if (khepCon) {
-      for (const s of conn.prepare(`SELECT id, title, progress, updated_at FROM tasks WHERE parent_task_id = ? AND progress NOT IN ('done','stopped')`).all(taskId) as any[]) {
+      for (const s of conn.prepare(`${CAY_VH('?1')} SELECT t.id, t.title, t.progress, t.updated_at FROM cay_ JOIN tasks t ON t.id = cay_.id WHERE t.progress NOT IN ('done','stopped')`).all(taskId) as any[]) {
         conn.prepare(`UPDATE tasks SET progress = ?, stop_reason = ?, completed_at = NULL, updated_at = ? WHERE id = ?`)
           .run(input.progress, reason || 'Việc cha dừng hẳn', lucMoi(s.updated_at), s.id);
         conn.prepare(`INSERT INTO task_updates (task_id, period_id, progress, note, actor_user_id, updated_on, created_at) VALUES (?,?,?,?,?,?,?)`)
