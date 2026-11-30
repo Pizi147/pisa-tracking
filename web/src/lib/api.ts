@@ -125,8 +125,12 @@ export function datHoiXacNhan(fn: (cau: string, nut?: string, khong?: string) =>
   return () => { if (hoiXacNhan === fn) hoiXacNhan = null; };
 }
 
+/* CP-HO-SO-HV: lúc lần ghi (POST / PUT / PATCH / DELETE) gần nhất bắt đầu VÀ xong — bản vừa xem của hồ sơ HV bắt đầu tải trước mốc này thì không dùng lại (xem `conMoi`). */
+let luGhi = 0;
+export const luGhiCuoi = () => luGhi;
 async function request<T>(method: string, path: string, body?: unknown, isForm = false, xacNhan: readonly string[] = []): Promise<T> {
   let res: Response;
+  if (method !== 'GET') luGhi = Date.now();
   try {
     const headers: Record<string, string> = {};
     if (!isForm && body !== undefined) headers['Content-Type'] = 'application/json';
@@ -143,6 +147,7 @@ async function request<T>(method: string, path: string, body?: unknown, isForm =
     throw e;
   }
   const text = await res.text();
+  if (method !== 'GET') luGhi = Date.now();
   let payload: any = null;
   if (text) {
     /* HOTFIX-3: lỗi mà thân không phải JSON (vd 504 HTML của Netlify) → câu "Lỗi {status} — thử lại", không in nguyên HTML. */
