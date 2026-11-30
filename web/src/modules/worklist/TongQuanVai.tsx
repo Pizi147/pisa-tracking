@@ -20,7 +20,7 @@ import { useDienThoai } from '../../ui/TheDong.tsx';
 import {
   laViec, mucHan, ngay, tenMonNgan, tuanLich, loaiTq, maTranLop, nhanLoaiTq, nhomTheoGv, quaHanCuaGv, tabCuaViec, type CotLop, type HangLop, type KhoaChip, type TheYeuCauDto,
 } from '@shared/domain/index.ts';
-import { dich, t } from '@shared/i18n/index.ts';
+import { dich, donViHv, t } from '@shared/i18n/index.ts';
 
 /**
  * NHẸ HƠN PR-3 — TỔNG QUAN "Hôm nay có gì bất thường?" (mockup `thiet-ke/v23/tong-quan.html` T1–T4 + đặc tả 2026-11-22 mục 3, 6.1–6.3).
@@ -533,7 +533,7 @@ export function TongQuanCx({ d, congTac }: { d: TongQuanV5Data; congTac: ReactNo
           o={<span className="text-[26px] font-bold leading-none"><OSo giaTri={s2 + s3} tieuDe={t('HV SOS 2–3')} nguon={nguonSos} className="so-chinh text-late" /></span>} />
         <OCan ten={t('Meeting chờ kết quả')} so={toi ? meeting.length : null} phu={hanSom(meeting) ? <>{t('gần nhất')} <NgayHan han={hanSom(meeting)!} /></> : undefined}
           onBam={() => setPanel({ tieuDe: t('Meeting chờ kết quả'), phu: t('{n} việc', { n: meeting.length }), nhom: [{ khoa: 'm', ten: t('Kết quả meeting'), viec: meeting }], chan: { to: '/cong-viec?nhom=kq-meeting', nhan: t('Công việc · Kết quả meeting') } })} />
-        <OCan ten={t('Chưa chốt bước tiếp')} so={choBuoc} phu={choBuoc ? t('HV') : undefined} to={`/hoc-vien?phamVi=${hv.data?.phamVi ?? 'tat-ca'}${cnQ}&view=cho-buoc-tiep`} />
+        <OCan ten={t('Chưa chốt bước tiếp')} so={choBuoc} phu={choBuoc ? donViHv(choBuoc) : undefined} to={`/hoc-vien?phamVi=${hv.data?.phamVi ?? 'tat-ca'}${cnQ}&view=cho-buoc-tiep`} />
       </HangO>
       {ids.length > 0 && (
         <Card bodyClass="p-0" title={<span className="inline-flex items-baseline gap-2">{t('HV cần chú ý')}<span className="text-[13px] font-medium text-dim">{t('{n} HV', { n: ids.length })}</span></span>}
