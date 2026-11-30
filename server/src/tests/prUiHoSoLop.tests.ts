@@ -23,7 +23,7 @@ export async function runPrUiHoSoLopTests(t: any) {
   const cn = conn.prepare('SELECT branch_id FROM classes WHERE id = ?').get(LOP).branch_id;
   const emLop = new Set((conn.prepare(`SELECT student_id FROM enrollments WHERE class_id = ? AND status = 'active'`).all(LOP) as any[]).map((r) => r.student_id));
 
-  check('HSL-1 (thanh Việc cần làm) · cuaToi = việc của chính người xem ở lớp (em của lớp + việc cấp lớp), đúng tập /my-work, không việc người khác', () => {
+  check('HSL-1 (thanh Việc cần làm) · cuaToi = việc của chính người xem ở lớp (HV của lớp + việc cấp lớp), đúng tập /my-work, không việc người khác', () => {
     for (const p of [P.coreTeacher, P.w1Teacher, P.mbManager]) {
       const { cuaToi, theoEm } = viecTheoEmCuaLop(p, LOP);
       const goc = mywork.myWork(p, phamViXemViec(p) ? { branchId: cn, nguoi: 'tat-ca' } : { branchId: cn }).items
@@ -31,19 +31,19 @@ export async function runPrUiHoSoLopTests(t: any) {
       assert(JSON.stringify(cuaToi.map((v: any) => v.key).sort()) === JSON.stringify(goc.map((it: any) => it.key).sort()), `${p.fullName}: cuaToi khác /my-work`);
       assert(cuaToi.every((v: any) => v.mine && !('con' in v)), `${p.fullName}: có việc không phải của tôi`);
       const cuaEm = Object.values(theoEm).flat().filter((v: any) => v.mine).map((v: any) => v.key);
-      assert(cuaEm.every((k) => cuaToi.some((v: any) => v.key === k)), `${p.fullName}: việc của tôi ở cột em thiếu trên thanh`);
+      assert(cuaEm.every((k) => cuaToi.some((v: any) => v.key === k)), `${p.fullName}: việc của tôi ở cột HV thiếu trên thanh`);
     }
     assert(viecTheoEmCuaLop(P.coreTeacher, LOP).cuaToi.length > 0, 'seed: GVCN MB FT 101 cần có việc ở lớp');
   });
 
-  check('HSL-2b · Học viên & Lớp: ?kieu=tiep = việc tiếp theo cùng hàm badge lớp — số em có việc đỏ = soEmQuaHan của hồ sơ lớp; ngoài phạm vi 403', () => {
+  check('HSL-2b · Học viên & Lớp: ?kieu=tiep = việc tiếp theo cùng hàm badge lớp — số HV có việc đỏ = soEmQuaHan của hồ sơ lớp; ngoài phạm vi 403', () => {
     for (const p of [P.admin, P.coreTeacher, P.mbManager]) {
       const v = viecTiepTheoCuaLop(p, LOP).viecTiep;
       const doEm = Object.values(v).filter((ds: any) => ds.some((x: any) => x.tone === 'danger')).length;
       assert(doEm === classes.classOverview(p, LOP).soEmQuaHan, `${p.fullName}: ${doEm} ≠ soEmQuaHan`);
-      assert(Object.keys(v).every((id) => emLop.has(Number(id))), 'em ngoài lớp');
+      assert(Object.keys(v).every((id) => emLop.has(Number(id))), 'HV ngoài lớp');
     }
-    assert(Object.values(viecTiepTheoCuaLop(P.admin, LOP).viecTiep).some((ds: any) => ds.length > 0), 'seed: phải có em có việc');
+    assert(Object.values(viecTiepTheoCuaLop(P.admin, LOP).viecTiep).some((ds: any) => ds.length > 0), 'seed: phải có HV có việc');
     assert(maLoi(() => viecTiepTheoCuaLop(P.cpManager, LOP)) === 403, 'QL CP → 403');
   });
 
@@ -100,13 +100,13 @@ export async function runPrUiHoSoLopTests(t: any) {
       assert(xemDanhGiaDauRa(gv, FOU).rows.find((r: any) => r.studentId === emFou)!.nhanXet === 'GVCN đè', 'ghi đè có chủ ý');
       let e2: any = null;
       try { ghiDanhGiaDauRa(gv, FOU, (conn.prepare(`SELECT student_id FROM enrollments WHERE class_id = ? AND status = 'active' ORDER BY student_id LIMIT 1 OFFSET 1`).get(FOU) as any).student_id, { nhanXet: 'x', luc: '2026-01-01T00:00:00Z' }); } catch (e) { e2 = e; }
-      assert(e2?.status === 409, 'em chưa có bản mà gửi luc → 409');
+      assert(e2?.status === 409, 'HV chưa có bản mà gửi luc → 409');
       ghiDanhGiaDauRa(P.mbManager, FOU, emFou, { nhanXet: null });   // QL của lớp cũng ghi được, xoá được
       assert(xemDanhGiaDauRa(P.mbManager, FOU).rows.find((r: any) => r.studentId === emFou)!.nhanXet === null, 'QL xoá nhận xét');
     } finally { conn.exec('ROLLBACK'); xoaNho(); }
   });
 
-  check('HSL-4 (quyền, dữ liệu) · GVBM không GVCN → 403; QL chi nhánh khác → 403 (đọc + ghi); đề xuất → 403 / nhận xét > 2000 → 400; lớp FT → 400; em không học lớp → 400', () => {
+  check('HSL-4 (quyền, dữ liệu) · GVBM không GVCN → 403; QL chi nhánh khác → 403 (đọc + ghi); đề xuất → 403 / nhận xét > 2000 → 400; lớp FT → 400; HV không học lớp → 400', () => {
     if (gvbmFou) assert(maLoi(() => ghiDanhGiaDauRa(loadPrincipal(gvbmFou), FOU, emFou, { nhanXet: 'x' })) === 403, 'GVBM ghi được');
     assert(maLoi(() => xemDanhGiaDauRa(P.cpManager, FOU)) === 403, 'QL CP đọc được');
     assert(maLoi(() => ghiDanhGiaDauRa(P.cpManager, FOU, emFou, { nhanXet: 'x' })) === 403, 'QL CP ghi được');
@@ -116,7 +116,7 @@ export async function runPrUiHoSoLopTests(t: any) {
     assert(maLoi(() => ghiDanhGiaDauRa(gv, FOU, emFou, { nhanXet: 5 })) === 400, 'nhận xét không phải chữ');
     assert(maLoi(() => xemDanhGiaDauRa(P.admin, LOP)) === 400, 'lớp FT có Đánh giá đầu ra');
     const emKhac = [...emLop][0];
-    assert(maLoi(() => ghiDanhGiaDauRa(P.admin, FOU, emKhac, { nhanXet: 'x' })) === 400, 'em lớp khác');
+    assert(maLoi(() => ghiDanhGiaDauRa(P.admin, FOU, emKhac, { nhanXet: 'x' })) === 400, 'HV lớp khác');
   });
 
   check('HSL-5 · migrate danh_gia_dau_ra chạy lặp không làm gì (DB đã có bảng)', () => {

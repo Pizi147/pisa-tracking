@@ -743,7 +743,7 @@ export function thiLai(p: Principal, i: { attemptId: number; skills: string[]; p
   const diem = scoresOf(i.attemptId);
   for (const k of i.skills.map(chonKyNang)) {
     if (!entrySkillsOf(k as any).some((e) => diem.some((x) => x.skill === e && (x.band != null || x.raw_score != null)))) {
-      throw badRequest(`${tenMon(null, k)} chưa có điểm — không thi lại. Em vắng hoặc kỹ năng đã huỷ thì chọn tuần mới (Dời).`);
+      throw badRequest(`${tenMon(null, k)} chưa có điểm — không thi lại. HV vắng hoặc kỹ năng đã huỷ thì chọn tuần mới (Dời).`);
     }
     /* BPXL-1 (N57, PTA rà #1923): thi lại huỷ điểm đã có — chặn TRƯỚC giao dịch người không sửa được điểm (BPXL), không 403 giữa chừng. */
     if (entrySkillsOf(k as any).some((e) => !scoreEditPath(p, a.class_id, e, { lich_su: 0, kind: a.kind, id: a.id }))) throw forbidden(THI_LAI_MSG);
@@ -1062,15 +1062,15 @@ function xetMotEmThuong(i: {
     ? conn.prepare(`SELECT * FROM assessment_attempts WHERE cycle_id = ? AND kind = 'checkpoint' AND attempt_no = ? AND status != 'cancelled'`).get(cycle.id, Number(cp[1])) as any
     : conn.prepare(`SELECT * FROM assessment_attempts WHERE cycle_id = ? AND kind = ?`).get(cycle.id, i.kind) as any;
 
-  if (!existing && cp && CONG_TAC_CP.tuSinh) return loi(`Em chưa có ${nhanDot} — Checkpoint tự xếp theo lịch lớp.`);
+  if (!existing && cp && CONG_TAC_CP.tuSinh) return loi(`HV chưa có ${nhanDot} — Checkpoint tự xếp theo lịch lớp.`);
   if (!existing) {
     /* Em chưa có bài: bài mới luôn tạo đủ dòng lịch (Q2) nên cần đủ bộ môn. */
-    if (co.length < i.bo.length) return loi(`Em chưa có ${nhanDot} — ${cauThieuMon(i.bo).replace(/^C/, 'c')}`);
+    if (co.length < i.bo.length) return loi(`HV chưa có ${nhanDot} — ${cauThieuMon(i.bo).replace(/^C/, 'c')}`);
     /* TAT-CHECKPOINT: Checkpoint xếp tay giữ số n (số chung cả lớp) — số đã có lượt khác (không phải Checkpoint n đã ẩn) thì chặn như `taoCheckpointTay`. */
     if (cp) {
       const trung = cycle ? conn.prepare('SELECT kind, status FROM assessment_attempts WHERE cycle_id = ? AND attempt_no = ?').get(cycle.id, Number(cp[1])) as any : null;
       if (!cycle) return loi('Học viên chưa có lộ trình lớp thường.');
-      if (trung && (trung.kind !== 'checkpoint' || trung.status !== 'cancelled')) return loi(`Em đã có bài số ${cp[1]} — bấm ô Checkpoint đã có để dời tuần.`);
+      if (trung && (trung.kind !== 'checkpoint' || trung.status !== 'cancelled')) return loi(`HV đã có bài số ${cp[1]} — bấm ô Checkpoint đã có để dời tuần.`);
     }
     const attemptNo = cp ? Number(cp[1]) : cycle ? ((conn.prepare('SELECT MAX(attempt_no) m FROM assessment_attempts WHERE cycle_id = ?').get(cycle.id) as any)?.m ?? 0) + 1 : 1;
     const kiem = kiemTuanMoi(cycle?.id ?? null, attemptNo, co.map((k) => i.periods.get(i.tuan[k]!).week_start), cp ? 'checkpoint' : i.kind);
@@ -1163,7 +1163,7 @@ function xetMotEmFT(i: {
     const kyChon = i.kyChon ?? KY_NANG_KE_HOACH;
     if (kyChon.some((k) => !i.tuan[k])) {
       const cho = kyChon.length === KY_NANG_KE_HOACH.length ? 'cả 4 kỹ năng' : 'kỹ năng đã chọn';
-      return { dong: dong({ loi: `Em chưa có MT${attemptNo} — cần chọn tuần cho ${cho}.`, viec: 'tao', attemptNo }), attemptId: null };
+      return { dong: dong({ loi: `HV chưa có MT${attemptNo} — cần chọn tuần cho ${cho}.`, viec: 'tao', attemptNo }), attemptId: null };
     }
     /* T1/T4 (PR-MTa): Quản lý xếp được tuần đã qua — `mtCu` báo trước lượt sẽ là MT cũ (tuần muộn nhất cách ≥ 2 tuần). */
     const qua = kiemTuanXep({ ketThuc: co.map((k) => i.periods.get(i.tuan[k]!).week_end), homNay: i.homNay, quanLy: true });

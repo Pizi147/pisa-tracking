@@ -13,7 +13,7 @@ export const EN_GD20C_LUOI_KET_QUA = {
   '{n} / {m} dòng đủ': '{n} / {m} rows complete',
   'Nháp · chưa lưu kết quả': 'Draft · result not saved',
   'Việc · Case học thuật': 'Task · Academic case',
-  '{n} PA · {m} em': '{n} plans · {m} students',
+  '{n} PA · {m} HV': '{n} plans · {m} students',
   'Ghi kết quả PA · {lop}': 'Record plan results · {lop}',
   'Không tải được lưới': 'Could not load the grid',
   'đã lưu': 'saved',
@@ -40,9 +40,9 @@ export const EN_GD20C_LUOI_KET_QUA = {
   'Tiến triển · {ten}': 'Progress · {ten}',
   'Nhận xét ≥ {n} ký tự': 'Comment ≥ {n} characters',
   'nháp lưu {gio}': 'draft saved {gio}',
-  'PA đang chạy: ghi mỗi kỳ <b>2 tuần</b>, hạn <b>Thứ Ba</b> sau kỳ. Bấm dòng <b>Ghi kết quả PA</b> — nhiều em cùng lớp, cùng kỳ mở <b>một lưới</b>.':
+  'PA đang chạy: ghi mỗi kỳ <b>2 tuần</b>, hạn <b>Thứ Ba</b> sau kỳ. Bấm dòng <b>Ghi kết quả PA</b> — nhiều HV cùng lớp, cùng kỳ mở <b>một lưới</b>.':
     'Running plan: record every <b>2-week</b> period, due the <b>Tuesday</b> after. Click the <b>Record plan results</b> row — several students of one class and period open <b>one grid</b>.',
-  'Ghi nhiều em một lưới': 'Record several students in one grid',
+  'Ghi nhiều HV một lưới': 'Record several students in one grid',
   'Mỗi dòng một PA: chọn <b>Tiến triển</b>, gõ <b>Nhận xét</b> (≥ 8 ký tự) — dòng đủ hiện <b>Sẵn lưu</b>.':
     'One row per plan: pick <b>Progress</b>, type a <b>Comment</b> (≥ 8 characters) — a complete row shows <b>Ready to save</b>.',
   'Bấm <b>Lưu n dòng</b> (đủ hết: <b>Lưu · việc tiếp ›</b>): các dòng lưu <b>Giữ nguyên</b>; dòng lỗi báo tại dòng, chữ giữ, <b>Thử lại</b>.':

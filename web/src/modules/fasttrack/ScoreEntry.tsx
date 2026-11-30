@@ -493,7 +493,7 @@ export function ODiemThuong({
 
   /** Lỗi nhập của cặp ô chưa có điểm (ngoài lệnh "-") — một luật cho `commit` và cho phím Enter (A5). */
   const loiNhap = (d: string, tt: string): { o: 'diem' | 'tong'; cau: string } | null => {
-    if (d !== '' && !SO_NGUYEN.test(d)) return { o: 'diem', cau: t('Số câu đúng là số nguyên, hoặc "-" nếu em không làm bài.') };
+    if (d !== '' && !SO_NGUYEN.test(d)) return { o: 'diem', cau: t('Số câu đúng là số nguyên, hoặc "-" nếu HV không làm bài.') };
     if (tt !== '' && (!SO_NGUYEN.test(tt) || Number(tt) <= 0)) return { o: 'tong', cau: t('Tổng số câu là số nguyên lớn hơn 0.') };
     if (d !== '' && tt === '') return { o: 'tong', cau: t('Nhập cả tổng số câu.') };
     if (d !== '' && Number(d) > Number(tt)) return { o: 'diem', cau: t('Số câu đúng ({d}) không thể lớn hơn tổng ({t}).', { d, t: tt }) };
@@ -579,8 +579,8 @@ export function ODiemThuong({
   const oSo = lon
     ? 'field w-[52px] h-11 px-1 text-center tabular-nums text-base'
     : 'field w-11 px-1 py-1 text-center tabular-nums text-[13px]';
-  const nutDauTitle = dau ? t('Em lại không làm bài — môn này dời tiếp sang tuần sau')
-    : t('Em không làm bài — môn này dời sang tuần sau');
+  const nutDauTitle = dau ? t('HV lại không làm bài — môn này dời tiếp sang tuần sau')
+    : t('HV không làm bài — môn này dời sang tuần sau');
 
   /*
    * ---- PR-BV (L2, rủi ro 1): xem TUẦN CÓ "-" mà tuần mới đã có điểm — ô hiện "-" kèm tuần mới. Xoá "-" (tẩy ô + Enter / rời ô) = hết
@@ -650,13 +650,13 @@ export function ODiemThuong({
   const dangDau = diem.trim() === '-';
   const titleDiem = canhBao?.o === 'diem' ? canhBao.cau
     : coDiem ? [pt && ketQuaChu ? `${ketQuaChu} · ${pt}.` : '', t('Đã có điểm — bấm để sửa.'), lamBu].filter(Boolean).join(' ')
-    : cell.khongDuThi ? t('Vắng · {x}. Xoá "-" để bỏ; gõ số khi em đã làm bài.', { x: cell.tuanHienTai ?? '' })
+    : cell.khongDuThi ? t('Vắng · {x}. Xoá "-" để bỏ; gõ số khi HV đã làm bài.', { x: cell.tuanHienTai ?? '' })
     : dau && !cell.chuaToiTuan
-      ? t('Đã dời sang {x} (từ {x2}). Gõ số khi em đã làm bài; em lại không làm bài thì gõ lại "-" để dời tiếp.', { x: cell.tuanHienTai ?? t('tuần này'), x2: cell.tuanDoiTu ?? t('tuần cũ') })
-    : dau ? t('Đã dời sang {x}. Xoá dấu "-" để trả lịch về {x2}; gõ số khi em đã làm bài.', { x: cell.tuanHienTai ?? t('tuần sau'), x2: cell.tuanDoiTu ?? t('tuần cũ') })
-    : t('Số câu đúng. Gõ "-" nếu em không làm bài: môn này dời sang tuần sau.');
+      ? t('Đã dời sang {x} (từ {x2}). Gõ số khi HV đã làm bài; HV lại không làm bài thì gõ lại "-" để dời tiếp.', { x: cell.tuanHienTai ?? t('tuần này'), x2: cell.tuanDoiTu ?? t('tuần cũ') })
+    : dau ? t('Đã dời sang {x}. Xoá dấu "-" để trả lịch về {x2}; gõ số khi HV đã làm bài.', { x: cell.tuanHienTai ?? t('tuần sau'), x2: cell.tuanDoiTu ?? t('tuần cũ') })
+    : t('Số câu đúng. Gõ "-" nếu HV không làm bài: môn này dời sang tuần sau.');
   const titleTong = canhBao?.o === 'tong' ? canhBao.cau
-    : o.vienVang ? t('Khác tổng của cột ({tongCot}) — em làm đề khác.', { tongCot }) : t('Tổng số câu của đề em làm.');
+    : o.vienVang ? t('Khác tổng của cột ({tongCot}) — HV làm đề khác.', { tongCot }) : t('Tổng số câu của đề HV làm.');
   return (
     <span className="inline-flex flex-col items-center">
     <span ref={cap} className="inline-flex items-center justify-center gap-1"
@@ -668,7 +668,7 @@ export function ODiemThuong({
         /* NHAP-DIEM-b: ô đã có điểm — vào ô là chọn cả số, gõ là thay (như hộp sửa cũ); bấm chuột không bỏ chọn. */
         onFocus={coDiem ? (e) => { e.currentTarget.select(); vuaVao.current = true; } : undefined}
         onMouseUp={(e) => { if (vuaVao.current) { vuaVao.current = false; e.preventDefault(); } }}
-        aria-label={t('{tenMon} — số câu đúng. Gõ "-" nếu em không làm bài', { tenMon })}
+        aria-label={t('{tenMon} — số câu đúng. Gõ "-" nếu HV không làm bài', { tenMon })}
         onChange={(e) => {
           const v = e.target.value.trim();
           /* Dự phòng: "--" lọt vào ô (bàn phím ảo không cho chặn trước) → giữ "-", đi đúng đường gõ lại "-". */

@@ -71,7 +71,7 @@ export function XoaHocVienPanel({ studentId, studentName, lop, onClose }: {
                 </table>
               )}
               {d.congViecGoLienKet > 0 && (
-                <p className="m-0 text-xs text-slate-400">{t('{n} công việc giữ lại, bỏ liên kết với em.', { n: d.congViecGoLienKet })}</p>
+                <p className="m-0 text-xs text-slate-400">{t('{n} công việc giữ lại, bỏ liên kết với HV.', { n: d.congViecGoLienKet })}</p>
               )}
             </Khoi>
             <Khoi tieuDe={t('Xác nhận')}>

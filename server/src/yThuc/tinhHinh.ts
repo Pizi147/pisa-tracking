@@ -61,7 +61,7 @@ const studentRow = (sid: number) => {
 const quyenGui = (p: Principal, chieu: ChieuTinhHinh, s: any): void => {
   if (chieu === 'gv_tvv') { requireRecordViolation(p, s.id); return; }
   if (!coTheGhi(p, { consultant_user_id: s.consultant_user_id ?? null, student_id: s.id })) {
-    throw forbidden('Chỉ TVV hoặc Head của em hỏi được tình hình học tập.');
+    throw forbidden('Chỉ TVV hoặc Head của HV hỏi được tình hình học tập.');
   }
 };
 
@@ -71,7 +71,7 @@ export function guiTinhHinh(p: Principal, v: { chieu?: unknown; studentIds?: unk
   if (!(CHIEU_TINH_HINH as readonly string[]).includes(chieu)) throw badRequest('Chiều không hợp lệ.');
   const ids = [...new Set((Array.isArray(v.studentIds) ? v.studentIds : [v.studentIds]).map(Number))];
   if (!ids.length || ids.length > LO_EM || ids.some((x) => !Number.isInteger(x) || x <= 0)) throw badRequest(`Chọn từ 1 đến ${LO_EM} học viên.`);
-  if (chieu === 'tvv_gvcn' && ids.length > 1) throw badRequest('Hỏi tình hình từng em một.');
+  if (chieu === 'tvv_gvcn' && ids.length > 1) throw badRequest('Hỏi tình hình từng HV một.');
   const noiDung = kiemChu(v.noiDung, chieu === 'gv_tvv' ? 'Nội dung' : 'Câu hỏi');
   const homNay = demoToday();
   const em = ids.map(studentRow);
@@ -89,7 +89,7 @@ export function guiTinhHinh(p: Principal, v: { chieu?: unknown; studentIds?: unk
       const cu = daCo(s.id);
       if (cu) { out.push(cu); continue; }
       if (chieu === 'tvv_gvcn' && db().prepare(`SELECT 1 FROM tinh_hinh_hoc_tap WHERE student_id = ? AND nguoi_gui = ? AND chieu = 'tvv_gvcn' AND trang_thai = 'mo'`).get(s.id, p.userId)) {
-        throw conflict('Bạn đang hỏi tình hình em này — sửa câu đang chờ hoặc Rút.');
+        throw conflict('Bạn đang hỏi tình hình HV này — sửa câu đang chờ hoặc Rút.');
       }
       const g = gvcnCuaEm(s.id, homNay);
       const id = Number(db().prepare(
@@ -205,7 +205,7 @@ export function traLoiTinhHinh(p: Principal, id: number, v: { traLoi?: unknown }
   const r = load(id);
   if (r.chieu !== 'tvv_gvcn') throw badRequest('Chỉ trả lời câu TVV hỏi.');
   /* GV-1 (N58): người được giao trả lời được đúng câu này. */
-  if (!(r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) && !canManageDiscipline(p, r.student_id)) throw forbidden('Chỉ GVCN lớp em đang học, người được giao hoặc Head ghi được kết quả.');
+  if (!(r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) && !canManageDiscipline(p, r.student_id)) throw forbidden('Chỉ GVCN lớp HV đang học, người được giao hoặc Head ghi được kết quả.');
   if (r.trang_thai === 'rut') throw badRequest('TVV đã rút câu hỏi.');
   const traLoi = kiemChu(v.traLoi, 'Kết quả');
   tx(() => {

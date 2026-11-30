@@ -69,7 +69,7 @@ export async function runR1LuuTiepTests({ check, assert }: Kit) {
       assert(!d.conThieuFt(o({ progress: p })), p);
     }
   });
-  check('BT-12 · MT lịch sử (nhập bù, chưa band, sửa được) là còn thiếu — "Lưu · bài tiếp" sang em kế, không báo hết sớm', () => {
+  check('BT-12 · MT lịch sử (nhập bù, chưa band, sửa được) là còn thiếu — "Lưu · bài tiếp" sang HV kế, không báo hết sớm', () => {
     assert(d.conThieuFt(o({ progress: 'lich_su' })), 'lich_su chưa band phải là thiếu');
     assert(!d.conThieuFt(o({ progress: 'lich_su', band: 6 })), 'lich_su có band thì xong');
     const r = ke(day([1, 2, 3], L, { progress: 'lich_su' }), 1, L);
@@ -80,10 +80,10 @@ export async function runR1LuuTiepTests({ check, assert }: Kit) {
     assert(ds?.loai === 'luot' && ds.ids.join() === '5,6', JSON.stringify(ds));
     assert(d.docNguCanhDs({ loai: 'luot', ids: [5, 6], nhan: 'x' }, 'hoc-vien', 6) === null, 'khác loại → null');
   });
-  check('HOP · nút tiếp mặc định "Lưu · bài tiếp ›"; "Lưu · em tiếp ›" chỉ ở trang một em (tiepEm)', () => {
+  check('HOP · nút tiếp mặc định "Lưu · bài tiếp ›"; "Lưu · HV tiếp ›" chỉ ở trang một HV (tiepEm)', () => {
     const src = fs.readFileSync('web/src/modules/fasttrack/HopNhapDiemHop.tsx', 'utf8');
-    const em = src.split("t('Lưu · em tiếp ›')").length - 1;
-    assert(em === src.split("tiepEm ? t('Lưu · em tiếp ›')").length - 1, 'còn "Lưu · em tiếp ›" ngoài nhánh tiepEm');
+    const em = src.split("t('Lưu · HV tiếp ›')").length - 1;
+    assert(em === src.split("tiepEm ? t('Lưu · HV tiếp ›')").length - 1, 'còn "Lưu · HV tiếp ›" ngoài nhánh tiepEm');
     assert(src.includes("t('Lưu · bài tiếp ›')"), 'thiếu "Lưu · bài tiếp ›"');
   });
 }

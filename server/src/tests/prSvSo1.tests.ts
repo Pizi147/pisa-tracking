@@ -27,7 +27,7 @@ export async function runPrSvSo1Tests(t: YThucTestKit) {
   };
   console.log('\nV5 · SV-SO1 — đơn vị đếm Công việc, S chéo không nợ, không gợi ý MT4, chế độ theo dõi, chuông = tin');
 
-  check('S11 (UI-CV-V12, T03) · demDongViec: một dòng = 1 — Case R + Case W cùng em = 2; dòng "Cả lớp" Nhập điểm L, R × 18 em = 1 (không nhân kỹ năng × em); dòng gộp của MỘT em = từng việc; chấm chéo 0', () => {
+  check('S11 (UI-CV-V12, T03) · demDongViec: một dòng = 1 — Case R + Case W cùng HV = 2; dòng "Cả lớp" Nhập điểm L, R × 18 HV = 1 (không nhân kỹ năng × HV); dòng gộp của MỘT HV = từng việc; chấm chéo 0', () => {
     const ca = (k: string, u = 'normal') => ({ key: `cause:${k}`, group: 'cause', studentId: 7, urgency: u });
     const con = Array.from({ length: 18 }, (_, i) => ({ key: `score:${i}`, group: 'score', studentId: 100 + i, urgency: i ? 'normal' : 'overdue' }));
     const caLop = { key: 'gop:score:1:u5', group: 'score', studentId: null, urgency: 'overdue', kns: ['listening', 'reading'], soBai: 36, con };

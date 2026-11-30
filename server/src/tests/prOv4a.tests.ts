@@ -52,7 +52,7 @@ export async function runPrOv4aTests(t: YThucTestKit) {
    * (mốc) với PA Tự học kết quả gần nhất "Chưa đủ dữ liệu" và PA Tutor kết quả "Tiến bộ" — Case này không sinh riêng (đã có kết quả PA).
    */
   const dung = () => {
-    const r = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: `OV4a Em ${++dem}`, target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
+    const r = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: `OV4a HV ${++dem}`, target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
     const sid = r.studentIds[0] as number;
     const ds = all(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' ORDER BY attempt_no`, sid).map((x) => x.id as number);
     [-1, 4, 8].forEach((w, i) => datTuan(ds[i], w));
@@ -102,7 +102,7 @@ export async function runPrOv4aTests(t: YThucTestKit) {
     assert(hq.caseDong.length === 2 && hq.paDong.map((x: any) => x.id).join() === String(e.paThieu) && hq.paGiu.map((x: any) => x.id).join() === String(e.paTot)
       && hq.phoiHop === 1 && /tự học Writing Task 2/i.test(hq.paDong[0].ten), `hệ quả Case/PA: ${JSON.stringify(hq)}`);
     const caseSinh = hq.caseIds as number[];
-    attempts.huyLuot(QL, e.m1, { lyDo: 'Em ốm cả tuần' });
+    attempts.huyLuot(QL, e.m1, { lyDo: 'HV ốm cả tuần' });
     assert(one('SELECT status FROM assessment_attempts WHERE id = ?', e.m1).status === 'cancelled', 'lượt chưa huỷ');
     assert(all('SELECT 1 FROM assessment_scores WHERE attempt_id = ?', e.m1).length === 0, 'điểm còn trong assessment_scores');
     const sheet = attempts.classScoreSheet(P.admin, LOP, tuan(-1), TODAY) as any;

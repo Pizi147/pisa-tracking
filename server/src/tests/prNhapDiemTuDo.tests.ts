@@ -310,7 +310,7 @@ export async function runPrNhapDiemTuDoTests(t: YThucTestKit) {
     assert(!all(`SELECT 1 FROM attempt_schedule_history WHERE attempt_id = ? AND field = 'reading' AND action = 'skill_week_set'`, aid).length, 'không có lần dời về tuần này');
     attempts.saveScore(gvL, aid, 'reading', { noShow: true }, HN);
     assert(ky(aid, 'reading').absence_move_count === 1 && ky(aid, 'reading').ws === W2S, 'gõ lại vô hại');
-    const b = absence.baoVang(gvcn, aid, 'speaking', 'Em báo nghỉ trước', HN);
+    const b = absence.baoVang(gvcn, aid, 'speaking', 'HV báo nghỉ trước', HN);
     assert(b.daDoi && ky(aid, 'speaking').ws === W2S && ky(aid, 'speaking').absence_move_count === 1, `nút Vắng trước tuần Test: ${JSON.stringify([b, ky(aid, 'speaking')])}`);
     const e = emThuong();
     conn.prepare(`UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND skill = 'listening'`).run(pid(W1S), e.fin);

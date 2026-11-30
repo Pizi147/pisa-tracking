@@ -83,7 +83,7 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone }
   }, [data, ds, studentIds, viec]);
 
   const tieuDe = viec === 'xu-ly' ? t('Xác nhận xử lý chung') : viec === 'ghi-nhan' ? t('Ghi nhận') : t('Xác nhận cấp bậc');
-  const dau = (n: number) => ({ loai: t('Việc'), han: han ? <ChipHan loai="xu-ly-vi-pham" han={han} /> : undefined, dong2: [<b key="n" className="text-slate-100">{t('{n} em', { n })}</b>, lop ?? data?.classCode ?? null, t('Ý thức')] });
+  const dau = (n: number) => ({ loai: t('Việc'), han: han ? <ChipHan loai="xu-ly-vi-pham" han={han} /> : undefined, dong2: [<b key="n" className="text-slate-100">{t('{n} HV', { n })}</b>, lop ?? data?.classCode ?? null, t('Ý thức')] });
   /* R4 P7: đầu panel dựng từ props (hạn · lớp) ngay lúc tải / lỗi; lỗi tải có Thử lại. */
   const dauTai = { loai: t('Việc'), han: han ? <ChipHan loai="xu-ly-vi-pham" han={han} /> : undefined, dong2: [lop ?? null, t('Ý thức')] };
   if (error) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
@@ -150,26 +150,26 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone }
     const hong = r.filter((x) => x.status === 'rejected').length;
     setKq((m) => { const n = new Map(m); ok.forEach((x, i) => { if (r[i].status === 'fulfilled') n.delete(x.studentId); }); return n; });
     onDone?.(); lamMoiYThucCua({ classId }); reload();
-    if (hong) toast.push('error', t('{n} em chưa hoàn tác được — thử lại.', { n: hong }));
+    if (hong) toast.push('error', t('{n} HV chưa hoàn tác được — thử lại.', { n: hong }));
   };
 
   const xongHet = soOk > 0 && !gui.length;
   const nhanNut = xongHet ? t('Xong')
-    : soLoi > 0 && soOk > 0 ? t('Thử lại · {n} em', { n: gui.length })
-    : viec === 'xu-ly' ? t('Xác nhận xử lý · {n} em', { n: gui.length })
-    : viec === 'ghi-nhan' ? t('Ghi nhận · {n} em', { n: gui.length }) : t('Xác nhận cấp bậc · {n} em', { n: gui.length });
+    : soLoi > 0 && soOk > 0 ? t('Thử lại · {n} HV', { n: gui.length })
+    : viec === 'xu-ly' ? t('Xác nhận xử lý · {n} HV', { n: gui.length })
+    : viec === 'ghi-nhan' ? t('Ghi nhận · {n} HV', { n: gui.length }) : t('Xác nhận cấp bậc · {n} HV', { n: gui.length });
   const nutChinh = (
     <button type="button" className="btn btn-primary min-h-[40px] px-4 font-bold" disabled={busy || (!xongHet && !gui.length)}
       onClick={xongHet ? onClose : () => void luu()}>{busy ? t('Đang lưu…') : nhanNut}</button>
   );
-  const dongTren = busy && tienDo ? <span role="status" className="font-semibold text-slate-300">{t('Đang lưu… {a}/{b} em', { a: tienDo.xong, b: tienDo.tong })}</span>
+  const dongTren = busy && tienDo ? <span role="status" className="font-semibold text-slate-300">{t('Đang lưu… {a}/{b} HV', { a: tienDo.xong, b: tienDo.tong })}</span>
     : busy || loiLuu ? <TrangThaiLuu tt={busy ? 'dang' : 'loi'} loi={loiLuu} onThuLai={() => void luu()} />
     : soOk || soLoi ? (
       <span role="status" className="flex w-full flex-wrap items-center gap-2">
         {soOk > 0 && <span className="font-semibold text-ok">✓ {viec === 'ghi-nhan'
-          ? t('Đã ghi nhận {so} vi phạm · {n} em', { so: [...kq.values()].reduce((s, x) => s + (x.ok ? x.ids?.length ?? 0 : 0), 0), n: soOk })
-          : t('Đã lưu {n} em', { n: soOk })}</span>}
-        {soLoi > 0 && <span role="alert" className="font-semibold text-bad">⚠ {t('{n} em chưa lưu', { n: soLoi })}</span>}
+          ? t('Đã ghi nhận {so} vi phạm · {n} HV', { so: [...kq.values()].reduce((s, x) => s + (x.ok ? x.ids?.length ?? 0 : 0), 0), n: soOk })
+          : t('Đã lưu {n} HV', { n: soOk })}</span>}
+        {soLoi > 0 && <span role="alert" className="font-semibold text-bad">⚠ {t('{n} HV chưa lưu', { n: soLoi })}</span>}
         <span className="flex-1" />
         {viec === 'ghi-nhan' && soOk > 0 && <NutChu disabled={busy} onClick={() => void hoanTac()}>{t('Hoàn tác')}</NutChu>}
       </span>
@@ -204,7 +204,7 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone }
           <div className="mt-2 pl-[26px]">
             <Truong nhan={t('Mô tả riêng')}>
               <textarea className="field w-full" rows={2} value={rieng[e.studentId] ?? ''} autoFocus
-                onChange={(ev) => setRieng((r) => ({ ...r, [e.studentId]: ev.target.value }))} placeholder={moTa || t('Ví dụ: Đã đưa REPORT 1, nhắc em trước lớp')} />
+                onChange={(ev) => setRieng((r) => ({ ...r, [e.studentId]: ev.target.value }))} placeholder={moTa || t('Ví dụ: Đã đưa REPORT 1, nhắc HV trước lớp')} />
             </Truong>
           </div>
         )}
@@ -241,16 +241,16 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone }
         <CanLam>
           {viec === 'cap-bac' ? (
             <>
-              <p className="m-0 text-xs text-slate-300">{t('Chọn bậc đã xử lý gần nhất trước khi dùng web. Em chưa chọn bậc không gửi.')}</p>
+              <p className="m-0 text-xs text-slate-300">{t('Chọn bậc đã xử lý gần nhất trước khi dùng web. HV chưa chọn bậc không gửi.')}</p>
               <ul className="m-0 list-none divide-y p-0" style={{ borderColor: 'var(--line)' }}>{[...ds].sort((x, y) => Number(y.capBac.duoc) - Number(x.capBac.duoc)).map(hangBac)}</ul>
             </>
           ) : duoc.length === 0 ? (
-            <p className="m-0 text-sm text-slate-300">{t('Không em nào trong số đã chọn làm được việc này.')}</p>
+            <p className="m-0 text-sm text-slate-300">{t('Không HV nào trong số đã chọn làm được việc này.')}</p>
           ) : (
             <div id={lf.oId('em')} tabIndex={-1}>
               <span className="mb-1 block text-[13px] font-semibold text-slate-300">{t('Học viên · {a}/{b}', { a: tick.size, b: duoc.length })}</span>
               <ul className="m-0 list-none divide-y p-0" style={{ borderColor: 'var(--line)' }}>{duoc.map(dongEm)}</ul>
-              {lf.loiCua(loi, 'em') && !soOk && <p className="m-0 mt-1 text-xs text-late">{t('Chọn ít nhất một em.')}</p>}
+              {lf.loiCua(loi, 'em') && !soOk && <p className="m-0 mt-1 text-xs text-late">{t('Chọn ít nhất một HV.')}</p>}
             </div>
           )}
           {viec === 'xu-ly' && duoc.length > 0 && !xongHet && (
@@ -265,7 +265,7 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone }
               </Hang2>
               <Truong nhan={t('Mô tả chung')} tuyChon loi={lf.loiCua(loi, 'mo-ta')} dem={{ co: moTa.trim().length, can: MO_TA_MIN }}>
                 <textarea className="field w-full" {...lf.o(loi, 'mo-ta')} rows={3} value={moTa} readOnly={busy} onChange={(ev) => setMoTa(ev.target.value)}
-                  placeholder={t('Để trống: máy ghi bậc · vi phạm của từng em')} />
+                  placeholder={t('Để trống: máy ghi bậc · vi phạm của từng HV')} />
               </Truong>
             </>
           )}

@@ -26,7 +26,7 @@ export const STUDENTS: StudentSeed[] = [
   {
     code: 'J01', name: 'Nguyễn Minh An', branch: 'MB', dob: '2008-04-11',
     story: 'Hành trình dài nhất: Foundation (12/2025) → Beginner → Fast Track. Lớp cũ, điểm cũ '
-      + 'và một case Reading từ lớp Beginner vẫn còn mở, nên nó theo em sang lớp mới như một '
+      + 'và một case Reading từ lớp Beginner vẫn còn mở, nên nó theo HV sang lớp mới như một '
       + 'việc bàn giao. Ý thức: bảy vi phạm của bốn giáo viên, trong đó bốn cái chưa ai xử lý (cũ nhất 9 ngày → cảnh báo) '
       + 'và một Report cho gia đình đang chuẩn bị, được gộp thêm vi phạm sau khi tạo (`yThucSeed.ts`).',
     enrollments: [
@@ -70,7 +70,7 @@ export const STUDENTS: StudentSeed[] = [
             topic: 'reading', fromTest: 2, sosLevel: 1, detectedAt: '2026-04-26',
             primaryCode: 'student.reading.technique',
             title: 'Reading Final Test Beginner còn dưới ngưỡng',
-            summary: 'Em làm hết bài nhưng sai nhiều câu dạng matching headings.',
+            summary: 'HV làm hết bài nhưng sai nhiều câu dạng matching headings.',
             status: 'in_progress', owner: 'T_KHOA',
             plans: [
               {
@@ -109,7 +109,7 @@ export const STUDENTS: StudentSeed[] = [
             no: 3, kind: 'mock', week: '2026-09-14', status: 'planned',
             absent: {
               skill: 'speaking',
-              note: 'GVCN xác minh em không tới buổi Speaking',
+              note: 'GVCN xác minh HV không tới buổi Speaking',
             },
           },
         ],
@@ -131,7 +131,7 @@ export const STUDENTS: StudentSeed[] = [
                 closedReason: 'done',
                 followups: [{
                   on: '2026-08-24', outcome: 'improved', nextStep: 'complete',
-                  note: 'MT2 Reading 6.0, đạt kỳ vọng. Em tự làm được dạng bài này.',
+                  note: 'MT2 Reading 6.0, đạt kỳ vọng. HV tự làm được dạng bài này.',
                 }],
               },
             ],
@@ -177,8 +177,8 @@ export const STUDENTS: StudentSeed[] = [
             no: 3, kind: 'mock', week: '2026-09-14', status: 'planned',
             absent: {
               skill: 'speaking', moveCount: 1, pending: true,
-              note: 'GVCN xác minh em không tới buổi Speaking',
-              reason: 'Em ốm, gia đình báo sáng cùng ngày',
+              note: 'GVCN xác minh HV không tới buổi Speaking',
+              reason: 'HV ốm, gia đình báo sáng cùng ngày',
             },
           },
         ],
@@ -187,7 +187,7 @@ export const STUDENTS: StudentSeed[] = [
             topic: 'reading', fromTest: 1, sosLevel: 2, detectedAt: '2026-07-12',
             primaryCode: 'student.reading.time',
             title: 'Reading chậm, không kịp giờ',
-            summary: 'Em đọc kỹ từng câu nên hết giờ khi còn 8 câu chưa làm.',
+            summary: 'HV đọc kỹ từng câu nên hết giờ khi còn 8 câu chưa làm.',
             status: 'done', owner: 'T_HA', disposition: 'action', outcome: 'improved',
             outcomeNote: 'MT2 Reading 5.5, đạt kỳ vọng. Kỹ thuật skimming đã dùng được.',
             closedOn: '2026-08-24', closedBy: 'T_HA',
@@ -208,7 +208,7 @@ export const STUDENTS: StudentSeed[] = [
             topic: 'speaking', fromTest: 1, sosLevel: 2, detectedAt: '2026-07-12',
             primaryCode: 'student.speaking.fluency',
             title: 'Speaking Part 2 nói ngắn',
-            summary: 'Part 2 em chỉ nói được khoảng 45 giây rồi dừng.',
+            summary: 'Part 2 HV chỉ nói được khoảng 45 giây rồi dừng.',
             status: 'in_progress', owner: 'T_TRANG',
             repeatsAt: [2],
             plans: [
@@ -236,12 +236,12 @@ export const STUDENTS: StudentSeed[] = [
 
   {
     code: 'J03', name: 'Lê Quang Huy', branch: 'MB', dob: '2008-09-30',
-    story: 'HỒ SƠ DÀY NHẤT của bộ demo — dựng để xem một em nhiều case thì màn hình ra sao. '
+    story: 'HỒ SƠ DÀY NHẤT của bộ demo — dựng để xem một HV nhiều case thì màn hình ra sao. '
       + 'Sáu case ở năm hạng mục, đủ mọi trạng thái: một case Listening đi qua hai chu kỳ hỗ '
       + 'trợ mà chưa xong; một case Reading đã khép lại có kết quả tốt; một case Writing 2 có '
       + 'phương án KHÔNG ăn thua rồi bị thay bằng phương án khác — kết quả thất bại cũ vẫn ở '
       + 'lại trong báo cáo; một case Speaking đã đóng rồi TÁI DIỄN nên có case mới nối vào case '
-      + 'cũ. Chuyện Ý thức của em nằm ở phần Vi phạm và Biện pháp (`yThucSeed.ts`): sáu vi phạm đi vào ba biện pháp, một vi '
+      + 'cũ. Chuyện Ý thức của HV nằm ở phần Vi phạm và Biện pháp (`yThucSeed.ts`): sáu vi phạm đi vào ba biện pháp, một vi '
       + 'phạm nằm trong hai biện pháp ở hai thời điểm khác nhau, và một vi phạm đã bị đánh dấu không chính xác sau khi biện pháp '
       + 'đã thực hiện.',
     enrollments: [{ class: 'MB FT 101', from: '2026-06-01', status: 'active' }],
@@ -269,7 +269,7 @@ export const STUDENTS: StudentSeed[] = [
             topic: 'listening', fromTest: 1, sosLevel: 1, detectedAt: '2026-07-12',
             primaryCode: 'student.listening.technique',
             title: 'Listening mất điểm ở Section 3',
-            summary: 'Em theo kịp Section 1–2 nhưng mất mạch khi có ba người nói.',
+            summary: 'HV theo kịp Section 1–2 nhưng mất mạch khi có ba người nói.',
             status: 'in_progress', owner: 'T_HA', repeatsAt: [2],
             plans: [
               {
@@ -299,7 +299,7 @@ export const STUDENTS: StudentSeed[] = [
             topic: 'reading', fromTest: 1, sosLevel: 1, detectedAt: '2026-07-12',
             primaryCode: 'student.reading.time',
             title: 'Reading: hết giờ khi còn hai câu cuối',
-            summary: 'Em đọc kỹ từng câu nên luôn hết giờ khi còn hai câu cuối của Passage 3.',
+            summary: 'HV đọc kỹ từng câu nên luôn hết giờ khi còn hai câu cuối của Passage 3.',
             status: 'done', owner: 'T_HA',
             disposition: 'action', outcome: 'improved',
             outcomeNote: 'MT2 Reading 6.0, làm hết bài còn dư hai phút. Khép lại, theo dõi ở MT3.',
@@ -322,7 +322,7 @@ export const STUDENTS: StudentSeed[] = [
                   },
                   {
                     on: '2026-08-24', outcome: 'improved', nextStep: 'complete',
-                    note: 'Bài bấm giờ hai tuần liền em làm hết Passage 3 còn dư hai phút.',
+                    note: 'Bài bấm giờ hai tuần liền HV làm hết Passage 3 còn dư hai phút.',
                     metrics: [{ skill: 'reading', score: 32, total: 40 }],
                   },
                 ],
@@ -341,7 +341,7 @@ export const STUDENTS: StudentSeed[] = [
             topic: 'writing2', fromTest: 1, sosLevel: 1, detectedAt: '2026-07-12',
             primaryCode: 'student.writing.organisation',
             title: 'Task 2: hai thân bài nói chồng ý nhau',
-            summary: 'Hai thân bài của em nói cùng một ý bằng hai cách, kết luận nhắc lại đề.',
+            summary: 'Hai thân bài của HV nói cùng một ý bằng hai cách, kết luận nhắc lại đề.',
             status: 'in_progress', owner: 'T_HA',
             plans: [
               {
@@ -351,7 +351,7 @@ export const STUDENTS: StudentSeed[] = [
                 closedReason: 'superseded',
                 followups: [{
                   on: '2026-08-24', outcome: 'unchanged', nextStep: 'propose',
-                  note: 'Bốn tuần nộp dàn ý nhưng bài viết vẫn chồng ý — em làm dàn ý xong lại '
+                  note: 'Bốn tuần nộp dàn ý nhưng bài viết vẫn chồng ý — HV làm dàn ý xong lại '
                     + 'viết theo cách cũ. Đổi cách khác.',
                 }],
               },
@@ -371,7 +371,7 @@ export const STUDENTS: StudentSeed[] = [
             topic: 'speaking', fromTest: 1, sosLevel: 1, detectedAt: '2026-07-12',
             primaryCode: 'student.speaking.fluency',
             title: 'Speaking Part 2 nói chưa đủ hai phút',
-            summary: 'Part 2 em nói khoảng một phút rồi dừng, phần lý do bỏ trống.',
+            summary: 'Part 2 HV nói khoảng một phút rồi dừng, phần lý do bỏ trống.',
             status: 'done', owner: 'T_TRANG',
             disposition: 'action', outcome: 'improved',
             outcomeNote: 'MT2 Speaking 6.0, nói đủ hai phút. Khép lại.',
@@ -384,7 +384,7 @@ export const STUDENTS: StudentSeed[] = [
                 closedReason: 'done',
                 followups: [{
                   on: '2026-08-24', outcome: 'improved', nextStep: 'complete',
-                  note: 'Em nói đủ hai phút, có phần lý do. MT2 Speaking 6.0.',
+                  note: 'HV nói đủ hai phút, có phần lý do. MT2 Speaking 6.0.',
                 }],
               },
             ],
@@ -396,7 +396,7 @@ export const STUDENTS: StudentSeed[] = [
             primaryCode: 'student.speaking.lexical',
             linksPreviousOf: 'speaking',
             title: 'Speaking tái diễn: nói dài nhưng lặp từ',
-            summary: 'Nay em nói đủ giờ nhưng dùng đi dùng lại bốn năm từ, Part 3 gần như không '
+            summary: 'Nay HV nói đủ giờ nhưng dùng đi dùng lại bốn năm từ, Part 3 gần như không '
               + 'triển khai được ý nào mới.',
             status: 'open', owner: 'T_TRANG', reportedBy: 'T_TRANG',
           },
@@ -456,7 +456,7 @@ export const STUDENTS: StudentSeed[] = [
 
   {
     code: 'S01', name: 'Vũ Hải Đăng', branch: 'MB', dob: '2008-11-17',
-    story: 'Học viên ổn định — không có case nào. Bảng nào cũng cần một em như vậy để người '
+    story: 'Học viên ổn định — không có case nào. Bảng nào cũng cần một HV như vậy để người '
       + 'đọc biết màn hình trống là tin tốt chứ không phải lỗi dữ liệu.',
     enrollments: [{ class: 'MB FT 101', from: '2026-06-01', status: 'active' }],
     cycles: [
@@ -481,7 +481,7 @@ export const STUDENTS: StudentSeed[] = [
 
   {
     code: 'S26', name: 'Chu Minh Hiếu', branch: 'MB', dob: '2008-02-19',
-    story: 'Lớp Fast Track thứ hai của Monbay: MT1 đã xong, MT2 rơi đúng tuần này. Em ổn định.',
+    story: 'Lớp Fast Track thứ hai của Monbay: MT1 đã xong, MT2 rơi đúng tuần này. HV ổn định.',
     enrollments: [{ class: 'MB FT 102', from: '2026-06-29', status: 'active' }],
     cycles: [{
       seq: 1, route: 'LT2', target: 6.0, classCode: 'MB FT 102', status: 'active',
@@ -535,9 +535,9 @@ export const STUDENTS: StudentSeed[] = [
         {
           topic: 'listening', fromTest: 1, sosLevel: 1, detectedAt: '2026-08-09',
           primaryCode: 'student.listening.sound',
-          summary: 'Em mất điểm ở phần điền số và ngày tháng.',
+          summary: 'HV mất điểm ở phần điền số và ngày tháng.',
           status: 'done', owner: 'T_LINH', disposition: 'monitor', outcome: 'improved',
-          outcomeNote: 'Sau ba tuần luyện nghe số, cô nghe thử lại thấy em bắt được. '
+          outcomeNote: 'Sau ba tuần luyện nghe số, cô nghe thử lại thấy HV bắt được. '
             + 'Chốt theo dõi tiếp ở MT2.',
           closedOn: '2026-08-31', closedBy: 'T_LINH',
           plans: [
@@ -548,7 +548,7 @@ export const STUDENTS: StudentSeed[] = [
               closedReason: 'done',
               followups: [{
                 on: '2026-08-31', outcome: 'improved', nextStep: 'monitor',
-                note: 'Cô cho làm thử một section, em bắt đúng cả 10 câu số.',
+                note: 'Cô cho làm thử một section, HV bắt đúng cả 10 câu số.',
                 metrics: [{ skill: 'listening', score: 10, total: 10 }],
               }],
             },
@@ -634,7 +634,7 @@ export const STUDENTS: StudentSeed[] = [
 
   {
     code: 'S04', name: 'Bùi Khánh Linh', branch: 'MB', dob: '2011-08-27',
-    story: 'Lớp Normal: Progress Test THIẾU điểm Speaking (em vắng buổi đó). Ba môn đã chấm đều '
+    story: 'Lớp Normal: Progress Test THIẾU điểm Speaking (HV vắng buổi đó). Ba môn đã chấm đều '
       + 'đạt, nhưng thiếu điểm KHÔNG được đọc thành "đạt" — bảng phải ghi là chưa kết luận được.',
     enrollments: [{ class: 'MB FOU 12', from: '2026-07-27', status: 'active' }],
     cycles: [
@@ -688,7 +688,7 @@ export const STUDENTS: StudentSeed[] = [
           {
             topic: 'listening', fromTest: 1, sosLevel: 2, detectedAt: '2026-08-23',
             primaryCode: 'student.listening.sound',
-            summary: 'Em chưa quen tốc độ nói của bài nghe.',
+            summary: 'HV chưa quen tốc độ nói của bài nghe.',
             status: 'in_progress', owner: 'T_HA',
             plans: [
               {
@@ -759,7 +759,7 @@ export const STUDENTS: StudentSeed[] = [
             topic: 'writing1', fromTest: 1, sosLevel: 2, detectedAt: '2026-07-19',
             primaryCode: 'student.writing.task',
             title: 'Writing Task 1: đọc sai xu hướng của biểu đồ',
-            summary: 'Em tả đủ số liệu nhưng nêu sai xu hướng chính, và thiếu câu tổng quan.',
+            summary: 'HV tả đủ số liệu nhưng nêu sai xu hướng chính, và thiếu câu tổng quan.',
             status: 'in_progress', owner: 'T_TRANG',
             plans: [
               {
@@ -783,12 +783,12 @@ export const STUDENTS: StudentSeed[] = [
                 performer: 'T_TRANG', cycleStart: '2026-07-20', status: 'cancelled',
                 approval: {
                   state: 'declined', due: '2026-07-27', on: '2026-07-24', by: 'MGR_BC',
-                  note: 'Tám buổi vượt định mức quý này. Đề xuất lại ở mức 4 buổi, hoặc ghép nhóm hai em.',
+                  note: 'Tám buổi vượt định mức quý này. Đề xuất lại ở mức 4 buổi, hoặc ghép nhóm hai HV.',
                 },
               },
               {
                 /* ĐỀ XUẤT SỬA LẠI — được duyệt, chu kỳ chạy TỪ ngày duyệt. */
-                kind: 'extra_support', description: 'Tutor Speaking 4 buổi, ghép nhóm hai em',
+                kind: 'extra_support', description: 'Tutor Speaking 4 buổi, ghép nhóm hai HV',
                 performer: 'T_TRANG', cycleNo: 2, cycleStart: '2026-07-28', status: 'completed',
                 approval: { state: 'approved', due: '2026-08-04', on: '2026-07-28', by: 'MGR_BC' },
                 startedOn: '2026-07-30', completedOn: '2026-08-20', followupDue: '2026-08-31',
@@ -803,7 +803,7 @@ export const STUDENTS: StudentSeed[] = [
               },
               {
                 /* ĐANG CHỜ QUẢN LÝ DUYỆT — bên kia không đi tiếp được cho tới khi có trả lời. */
-                kind: 'teacher_change_request', description: 'Xin chuyển em sang lớp Speaking nhỏ hơn',
+                kind: 'teacher_change_request', description: 'Xin chuyển HV sang lớp Speaking nhỏ hơn',
                 performer: 'T_TRANG', cycleNo: 3, cycleStart: '2026-09-01', status: 'planned',
                 approval: { state: 'pending', due: '2026-09-08' },
               },
@@ -816,7 +816,7 @@ export const STUDENTS: StudentSeed[] = [
 
   {
     code: 'J11', name: 'Đặng Thu Vân', branch: 'BC', dob: '2009-04-02',
-    story: 'Ý thức: ba vi phạm chuyên cần tháng 8 đã được xử lý bằng hai biện pháp (meeting với em, report cho gia đình), '
+    story: 'Ý thức: ba vi phạm chuyên cần tháng 8 đã được xử lý bằng hai biện pháp (meeting với HV, report cho gia đình), '
       + 'rồi một vi phạm mới ngày 06/09 chưa ai xử lý — cảnh báo 8 ngày hiện ở tab Ý thức của lớp. Học thuật chưa có case.',
     enrollments: [{ class: 'BC FT 205', from: '2026-06-08', status: 'active' }],
     cycles: [
@@ -836,7 +836,7 @@ export const STUDENTS: StudentSeed[] = [
 
   {
     code: 'S06', name: 'Trương Gia Huy', branch: 'BC', dob: '2008-12-25',
-    story: 'Ổn định, không case. Ở lớp này em vẫn nằm trong nhóm chờ nhập điểm MT2 quá hạn.',
+    story: 'Ổn định, không case. Ở lớp này HV vẫn nằm trong nhóm chờ nhập điểm MT2 quá hạn.',
     enrollments: [{ class: 'BC FT 205', from: '2026-06-08', status: 'active' }],
     cycles: [
       {
@@ -896,7 +896,7 @@ export const STUDENTS: StudentSeed[] = [
             topic: 'reading', fromTest: 1, sosLevel: 1, detectedAt: '2026-07-19',
             primaryCode: 'student.reading.logic',
             originKind: 'manager_task',
-            summary: 'Em bỏ trống phần True/False/Not Given.',
+            summary: 'HV bỏ trống phần True/False/Not Given.',
             status: 'in_progress', owner: 'T_QUAN',
             plans: [
               {
@@ -986,7 +986,7 @@ export const STUDENTS: StudentSeed[] = [
   },
   {
     code: 'S11', name: 'Lê Thu Thảo', branch: 'BC', dob: null,
-    story: 'Cùng lớp với S09. Em này CHƯA CÓ NGÀY SINH — thiếu thông tin hành chính, nhưng nó '
+    story: 'Cùng lớp với S09. HV này CHƯA CÓ NGÀY SINH — thiếu thông tin hành chính, nhưng nó '
       + 'KHÔNG cản trở buổi dạy nào nên không lên badge cảnh báo học thuật.',
     enrollments: [{ class: 'BC ELE 01', from: '2026-08-17', status: 'active' }],
     cycles: [{
@@ -1036,7 +1036,7 @@ export const STUDENTS: StudentSeed[] = [
             topic: 'reading', fromTest: 1, sosLevel: 1, detectedAt: '2026-05-24',
             primaryCode: 'student.reading.technique',
             title: 'Reading MT1 dưới kỳ vọng',
-            summary: 'Em chưa quen dạng bài True/False/Not Given.',
+            summary: 'HV chưa quen dạng bài True/False/Not Given.',
             status: 'done', owner: 'T_NAM', disposition: 'action', outcome: 'improved',
             outcomeNote: 'MT2 Reading 6.0, đạt kỳ vọng. Khép lại.',
             closedOn: '2026-07-06', closedBy: 'T_NAM',
@@ -1048,7 +1048,7 @@ export const STUDENTS: StudentSeed[] = [
                 closedReason: 'done',
                 followups: [{
                   on: '2026-07-06', outcome: 'improved', nextStep: 'complete',
-                  note: 'MT2 Reading 6.0. Em làm đúng dạng bài này rồi.',
+                  note: 'MT2 Reading 6.0. HV làm đúng dạng bài này rồi.',
                 }],
               },
             ],
@@ -1128,7 +1128,7 @@ export const STUDENTS: StudentSeed[] = [
             topic: 'writing2', fromTest: 2, sosLevel: 1, detectedAt: '2026-07-05',
             primaryCode: 'student.writing.lexical',
             title: 'Task 2: vốn từ học thuật còn hẹp',
-            summary: 'Em lặp lại đúng những từ trong đề, chưa paraphrase được.',
+            summary: 'HV lặp lại đúng những từ trong đề, chưa paraphrase được.',
             status: 'in_progress', owner: 'T_DUNG', parallel: true,
             plans: [
               {
@@ -1182,9 +1182,9 @@ export const STUDENTS: StudentSeed[] = [
             topic: 'listening', fromTest: 1, sosLevel: 1, detectedAt: '2026-05-24',
             primaryCode: 'student.listening.sound',
             title: 'Listening không theo kịp bài',
-            summary: 'Ban đầu nhận định là em thiếu từ vựng.',
+            summary: 'Ban đầu nhận định là HV thiếu từ vựng.',
             status: 'done', owner: 'T_NAM', disposition: 'action', outcome: 'improved',
-            outcomeNote: 'Nhận định ban đầu sai: vấn đề là em không quen giọng, không phải thiếu từ. '
+            outcomeNote: 'Nhận định ban đầu sai: vấn đề là HV không quen giọng, không phải thiếu từ. '
               + 'Sau khi đổi cách luyện, MT3 Listening đạt 6.0.',
             closedOn: '2026-08-24', closedBy: 'T_NAM',
             repeatsAt: [2],
@@ -1197,7 +1197,7 @@ export const STUDENTS: StudentSeed[] = [
                 closedReason: 'superseded',
                 followups: [{
                   on: '2026-07-06', outcome: 'unchanged', nextStep: 'propose',
-                  note: 'MT2 Listening vẫn 5.0. Nghe lại bài của em thì thấy em biết từ nhưng '
+                  note: 'MT2 Listening vẫn 5.0. Nghe lại bài của HV thì thấy HV biết từ nhưng '
                     + 'không nhận ra khi người nói nối âm — vấn đề là giọng, không phải từ vựng.',
                 }],
               },
@@ -1221,7 +1221,7 @@ export const STUDENTS: StudentSeed[] = [
   {
     code: 'S12', name: 'Ngô Hải Yến', branch: 'CP', dob: '2009-07-19',
     story: 'Tiến bộ đều qua ba lượt MT, học thuật chưa từng có case. Nhưng chuyện BTVN thì có: hai giáo viên khác nhau '
-      + '(cô Reading và cô Listening) cùng ghi vi phạm BTVN của em — hai dòng độc lập, không gộp, không có "đợt" nào.',
+      + '(cô Reading và cô Listening) cùng ghi vi phạm BTVN của HV — hai dòng độc lập, không gộp, không có "đợt" nào.',
     enrollments: [{ class: 'CP FT 110', from: '2026-04-13', status: 'active' }],
     cycles: [
       {
@@ -1245,7 +1245,7 @@ export const STUDENTS: StudentSeed[] = [
   {
     code: 'S13', name: 'Bùi Thu Ninh', branch: 'CP', dob: '2008-05-23',
     story: 'Case Speaking đang mở mà CHƯA CÓ AI NHẬN điều phối — một dòng việc riêng ở Toàn cảnh. '
-      + 'Cũng là em có Writing Task 1 thấp hơn Task 2 nhưng band Writing gộp vẫn ĐẠT, nên KHÔNG '
+      + 'Cũng là HV có Writing Task 1 thấp hơn Task 2 nhưng band Writing gộp vẫn ĐẠT, nên KHÔNG '
       + 'sinh case Writing nào.',
     enrollments: [{ class: 'CP FT 110', from: '2026-04-13', status: 'active' }],
     cycles: [
@@ -1273,7 +1273,7 @@ export const STUDENTS: StudentSeed[] = [
           {
             topic: 'speaking', fromTest: 3, sosLevel: 1, detectedAt: '2026-08-23',
             primaryCode: 'student.speaking.fluency',
-            summary: 'Em ngại nói, Part 3 gần như không trả lời được.',
+            summary: 'HV ngại nói, Part 3 gần như không trả lời được.',
             reportedBy: 'T_NAM',
             status: 'open',
           },
@@ -1287,7 +1287,7 @@ export const STUDENTS: StudentSeed[] = [
 
   {
     code: 'S14', name: 'Hoàng Tuấn Phong', branch: 'HD', dob: '2011-01-08',
-    story: 'Lớp đã hết chương trình mà em CHƯA ĐƯỢC XẾP LỚP TIẾP. Đây là một việc cần xử lý, '
+    story: 'Lớp đã hết chương trình mà HV CHƯA ĐƯỢC XẾP LỚP TIẾP. Đây là một việc cần xử lý, '
       + 'không phải một sự kiện đã qua.',
     enrollments: [{ class: 'HD FOU 05', from: '2026-06-01', status: 'active' }],
     cycles: [{
@@ -1323,11 +1323,11 @@ export const STUDENTS: StudentSeed[] = [
 
   {
     code: 'J10', name: 'Phạm Gia Hân', branch: 'HD', dob: '2010-12-02',
-    story: 'CHUYỂN LỚP KHI CASE CÒN MỞ: case Writing mở ở lớp Foundation đi theo em sang lớp '
+    story: 'CHUYỂN LỚP KHI CASE CÒN MỞ: case Writing mở ở lớp Foundation đi theo HV sang lớp '
       + 'Beginner cùng một ghi chú bàn giao. Lịch sử nơi phát sinh và người làm trước giữ nguyên.',
     enrollments: [
       { class: 'HD FOU 05', from: '2026-06-01', to: '2026-08-03', status: 'transferred',
-        handover: 'Case Writing của em đang ở chu kỳ hai, cô Yến đã chữa câu được ba tuần. '
+        handover: 'Case Writing của HV đang ở chu kỳ hai, cô Yến đã chữa câu được ba tuần. '
           + 'Nhờ lớp mới giữ nhịp 15 phút chữa bài mỗi buổi.' },
       { class: 'HD BE 21', from: '2026-08-03', status: 'active' },
     ],
@@ -1347,7 +1347,7 @@ export const STUDENTS: StudentSeed[] = [
             topic: 'writing', fromTest: 1, sosLevel: 1, detectedAt: '2026-06-28',
             primaryCode: 'student.writing.grammar',
             title: 'Writing: câu sai ngữ pháp cơ bản',
-            summary: 'Em viết được ý nhưng sai thì và sai giới từ gần như mọi câu.',
+            summary: 'HV viết được ý nhưng sai thì và sai giới từ gần như mọi câu.',
             status: 'in_progress', owner: 'T_YEN', repeatsAt: [2],
             plans: [
               {
@@ -1441,7 +1441,7 @@ export const STUDENTS: StudentSeed[] = [
           {
             topic: 'reading', fromTest: 1, sosLevel: 1, detectedAt: '2026-09-06',
             primaryCode: 'student.reading.time',
-            summary: 'Em đọc từng chữ nên không kịp hết bài.',
+            summary: 'HV đọc từng chữ nên không kịp hết bài.',
             status: 'in_progress', owner: 'T_YEN',
             plans: [
               {
@@ -1461,12 +1461,12 @@ export const STUDENTS: StudentSeed[] = [
 
   {
     code: 'J09', name: 'Trần Hải Kiên', branch: 'HD', dob: '2009-03-12',
-    story: 'Lộ trình MỚI, CHƯA có kết quả MT nào — nên em KHÔNG có mức SOS hiện tại. Nhưng em '
+    story: 'Lộ trình MỚI, CHƯA có kết quả MT nào — nên HV KHÔNG có mức SOS hiện tại. Nhưng HV '
       + 'vẫn mang theo một case từ chương trình Beginner cũ, và case đó phải nhìn thấy được '
       + 'như một việc bàn giao chứ không bị đọc thành SOS của lộ trình mới.',
     enrollments: [
       { class: 'HD BE 21', from: '2026-08-03', to: '2026-08-10', status: 'transferred',
-        handover: 'Em chuyển lên Fast Track sớm. Case Speaking còn dở, nhờ cô Yến theo tiếp.' },
+        handover: 'HV chuyển lên Fast Track sớm. Case Speaking còn dở, nhờ cô Yến theo tiếp.' },
       { class: 'HD FT 302', from: '2026-08-10', status: 'active' },
     ],
     cycles: [
@@ -1480,18 +1480,18 @@ export const STUDENTS: StudentSeed[] = [
             topic: 'speaking', originKind: 'teacher_report',
             primaryCode: 'student.speaking.fluency',
             title: 'Gần như không nói trong giờ Speaking',
-            summary: 'Ba buổi liền em chỉ trả lời một câu rồi im.',
+            summary: 'Ba buổi liền HV chỉ trả lời một câu rồi im.',
             detectedAt: '2026-08-05', urgency: 'attention',
             status: 'in_progress', owner: 'T_YEN', reportedBy: 'T_YEN',
             plans: [
               {
-                kind: 'teaching_adjust', description: 'Gặp riêng em, tìm hiểu vì sao ngại nói',
+                kind: 'teaching_adjust', description: 'Gặp riêng HV, tìm hiểu vì sao ngại nói',
                 performer: 'T_YEN', cycleStart: '2026-08-05', status: 'completed',
                 startedOn: '2026-08-06', completedOn: '2026-08-06', followupDue: '2026-08-31',
                 closedReason: 'done',
                 followups: [{
                   on: '2026-08-31', outcome: 'partial', nextStep: 'monitor',
-                  note: 'Em nói sợ phát âm sai bị cười. Đã đổi sang cho em nói theo cặp trước. Có nói nhiều hơn.',
+                  note: 'HV nói sợ phát âm sai bị cười. Đã đổi sang cho HV nói theo cặp trước. Có nói nhiều hơn.',
                 }],
               },
               {
@@ -1626,7 +1626,7 @@ export const STUDENTS: StudentSeed[] = [
                 closedReason: 'done',
                 followups: [{
                   on: '2026-08-24', outcome: 'insufficient', nextStep: 'complete',
-                  note: 'Em đi thi ngay sau đó nên chưa có bài mock nào để so. Không đủ căn cứ kết luận '
+                  note: 'HV đi thi ngay sau đó nên chưa có bài mock nào để so. Không đủ căn cứ kết luận '
                     + 'cách này có tác dụng hay không — ghi đúng như vậy, không suy thành công hay thất bại.',
                 }],
               },
@@ -1659,7 +1659,7 @@ export const STUDENTS: StudentSeed[] = [
   },
   {
     code: 'S21', name: 'Trương Ngọc Bích', branch: 'UB', dob: '2008-09-03',
-    story: 'MT4 có một kỹ năng ĐƯỢC ĐÁNH DẤU KHÔNG MOCK (em vắng buổi Speaking có lý do), nên '
+    story: 'MT4 có một kỹ năng ĐƯỢC ĐÁNH DẤU KHÔNG MOCK (HV vắng buổi Speaking có lý do), nên '
       + 'mức SOS tính trên ba kỹ năng còn lại — không đếm kỹ năng vắng thành một môn trượt.',
     enrollments: [{ class: 'UB FT 401', from: '2026-02-23', status: 'active' }],
     cycles: [{
@@ -1704,7 +1704,7 @@ export const STUDENTS: StudentSeed[] = [
   {
     code: 'S22', name: 'Cao Minh Tuấn', branch: 'UB', dob: '2011-07-12',
     story: 'Lớp mang mã cũ "FOUND" — hệ thống đọc đúng ra chương trình Foundation mà không sửa '
-      + 'mã lớp. Lớp đã hết chương trình, em chưa được xếp lớp tiếp.',
+      + 'mã lớp. Lớp đã hết chương trình, HV chưa được xếp lớp tiếp.',
     enrollments: [{ class: 'UB FOU 07', from: '2026-07-06', status: 'active' }],
     cycles: [{
       seq: 1, route: null, target: null, classCode: 'UB FOU 07', status: 'active',
@@ -1754,7 +1754,7 @@ export const STUDENTS: StudentSeed[] = [
   {
     code: 'S24', name: 'Vũ Thu Uyên', branch: 'MB', dob: '2009-12-08',
     status: 'finished', finishedAt: '2026-04-26',
-    story: 'ĐÃ KẾT THÚC HỌC. Hồ sơ vẫn tra lại được đầy đủ. Case còn dở của em được HỆ THỐNG tự đóng với lý do '
+    story: 'ĐÃ KẾT THÚC HỌC. Hồ sơ vẫn tra lại được đầy đủ. Case còn dở của HV được HỆ THỐNG tự đóng với lý do '
       + '"Học viên kết thúc khoá" (S16) — xem lại được trong lịch sử, việc đóng không tính là kết quả hỗ trợ.',
     enrollments: [{ class: 'MB BE 08', from: '2026-02-16', to: '2026-04-26', status: 'completed' }],
     cycles: [{
@@ -1771,7 +1771,7 @@ export const STUDENTS: StudentSeed[] = [
         {
           topic: 'reading', fromTest: 2, sosLevel: 1, detectedAt: '2026-04-26',
           primaryCode: 'student.reading.other',
-          summary: 'Reading Final Test còn dưới ngưỡng; em nghỉ học ngay sau đó nên chưa xử lý xong.',
+          summary: 'Reading Final Test còn dưới ngưỡng; HV nghỉ học ngay sau đó nên chưa xử lý xong.',
           status: 'in_progress', owner: 'T_KHOA',
         },
       ],
@@ -1794,7 +1794,7 @@ export const STUDENTS: StudentSeed[] = [
         baseline: { score: 4.5, source: 'entrance' },
         outcome: 'reached',
         outcomeNote: 'Thi IELTS ngày 20/06/2026, Overall 6.0. Đạt target của lộ trình 1, '
-          + 'em đăng ký học tiếp lộ trình 2 để lên 7.0.',
+          + 'HV đăng ký học tiếp lộ trình 2 để lên 7.0.',
         tests: [
           { no: 1, kind: 'mock', week: '2026-03-30', status: 'done',
             bands: { listening: 5.0, reading: 5.0, writing1: 5.0, writing2: 5.0, speaking: 5.0 } },
@@ -1806,7 +1806,7 @@ export const STUDENTS: StudentSeed[] = [
              * MT chạy tiếp lên 5 chứ KHÔNG mở lộ trình mới — target vẫn là 6.0.
              */
             no: 5, kind: 'mock', week: '2026-06-01', status: 'done',
-            note: 'Học tiếp lộ trình — em xin thêm hai tháng ôn trước kỳ thi.',
+            note: 'Học tiếp lộ trình — HV xin thêm hai tháng ôn trước kỳ thi.',
             bands: { listening: 6.0, reading: 6.0, writing1: 6.0, writing2: 6.0, speaking: 6.0 },
           },
         ],

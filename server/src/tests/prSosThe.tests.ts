@@ -31,7 +31,7 @@ export async function runPrSosTheTests(t: YThucTestKit & { P: any }) {
     let soThe = 0;
     for (const gv of [P.coreTeacher, P.mbManager, P.admin]) {
       for (const it0 of (mywork.myWork(gv, gv === P.coreTeacher ? {} : { nguoi: 'tat-ca' }).items as any[]).filter((i) => i.group === 'phoi_hop_sos')) {
-        assert(!('theSos' in it0) && Array.isArray(it0.emTen) && it0.emTen.length === Math.min(it0.count, 3), `lớp ${it0.classCode}: dòng còn thẻ / thiếu tên em`);
+        assert(!('theSos' in it0) && Array.isArray(it0.emTen) && it0.emTen.length === Math.min(it0.count, 3), `lớp ${it0.classCode}: dòng còn thẻ / thiếu tên HV`);
         const it = { ...it0, theSos: phoiHop.coordinationOfClass(gv, it0.classId).rows.filter((r: any) => it0.emIds.includes(r.studentId)).slice(0, 3) };
         const lop = new Map<number, any>(phoiHop.coordinationOfClass(gv, it.classId).rows.map((r: any) => [r.attemptId, r]));
         for (const x of it.theSos as any[]) {
@@ -48,11 +48,11 @@ export async function runPrSosTheTests(t: YThucTestKit & { P: any }) {
     assert(soThe > 0, 'bộ demo phải có dòng Phối hợp SOS có thẻ');
   });
 
-  check('S3 · luật Turso: thẻ cả tập lớp không thêm câu theo lớp / em', () => {
+  check('S3 · luật Turso: thẻ cả tập lớp không thêm câu theo lớp / HV', () => {
     const lopCoLuot = [...new Set((phoiHop.dongPhoiHopLop((conn.prepare(`SELECT id FROM classes WHERE status = 'active'`).all() as any[]).map((r) => r.id)) as any[]).map((l) => l.classId))] as number[];
     assert(lopCoLuot.length > 0, 'phải có lớp còn lượt');
     const cau = (ids: number[]) => chayTrongRequest('GET', () => { const a = soCauSql(); phoiHop.dongPhoiHopLop(ids); return soCauSql() - a; });
     const mot = cau([lopCoLuot[0]]), tatCa = cau((conn.prepare(`SELECT id FROM classes WHERE status = 'active'`).all() as any[]).map((r) => r.id));
-    assert(tatCa <= mot + 2, `${tatCa} câu cho mọi lớp so ${mot} câu cho một lớp — thẻ đang đọc theo lớp / em`);
+    assert(tatCa <= mot + 2, `${tatCa} câu cho mọi lớp so ${mot} câu cho một lớp — thẻ đang đọc theo lớp / HV`);
   });
 }

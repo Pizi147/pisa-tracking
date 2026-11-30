@@ -259,7 +259,7 @@ export async function runBanChinhTests(t: BanChinhTestKit) {
   await checkAsync('PR-Z2 · (PR-YT4) Xoá NHÁP đề xuất Ý thức: tệp trong kho chỉ bị xoá SAU KHI giao dịch đã chốt (giao dịch lui thì dòng còn mà tệp mất là không hoàn tác được)', async () => {
     const sv = t.conn.prepare(`SELECT v.student_id AS sid, v.id FROM violations v JOIN enrollments e ON e.student_id = v.student_id AND e.status = 'active'
       WHERE NOT EXISTS (SELECT 1 FROM measure_violations mv WHERE mv.violation_id = v.id) ORDER BY v.id LIMIT 1`).get() as { sid: number; id: number } | undefined;
-    assert(sv, 'Bộ demo phải có ít nhất một vi phạm chưa xử lý của em đang học');
+    assert(sv, 'Bộ demo phải có ít nhất một vi phạm chưa xử lý của HV đang học');
     const m = xuLySvc.deXuat(t.admin, sv!.sid, { kind: 'suspension', violationIds: [sv!.id], note: 'Đề xuất nháp dùng cho phép kiểm xoá tệp' });
     const kho = new Map<string, Buffer>();
     const trongGiaoDichLucXoa: boolean[] = [];

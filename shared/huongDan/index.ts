@@ -186,7 +186,7 @@ export function theCuaViec(vaiXem: VaiHd, ma: string, mine: boolean): { the: Vie
 export const CO_GI_MOI: { chu: Khoa; the?: string }[] = [
   { chu: 'Đang mở một việc, bấm "?" là thấy thẻ của đúng việc đó.' },
   { chu: 'Mỗi thẻ việc trả lời: khi nào có, làm gì, hạn, làm sai thì sửa ở đâu.' },
-  { chu: 'Tab <b>Trường hợp</b>: tra khi em vắng, chuyển lớp, lưu lỗi…' },
+  { chu: 'Tab <b>Trường hợp</b>: tra khi HV vắng, chuyển lớp, lưu lỗi…' },
   { chu: '<b>Tuần của tôi</b> thành bộ lọc nhịp ở tab <b>Tôi muốn…</b>.' },
   { chu: 'ⓘ ở dòng <b>Quy chế</b> mở thẻ việc của panel đang làm.' },
 ];

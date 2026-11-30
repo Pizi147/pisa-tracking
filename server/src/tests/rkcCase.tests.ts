@@ -79,7 +79,7 @@ export async function runRkcCaseTests(t: any) {
     assert(!!mot(`SELECT 1 x FROM case_milestones WHERE case_id = ? AND kind = 'reopened'`, c), 'thiếu mốc Mở lại');
   }));
 
-  check('RKC2a-4 · Case hệ thống đóng (em kết thúc học) → Quản lý Mở lại tay được, gỡ lý do hệ thống', () => thu(() => {
+  check('RKC2a-4 · Case hệ thống đóng (HV kết thúc học) → Quản lý Mở lại tay được, gỡ lý do hệ thống', () => thu(() => {
     const c = taoCase(moiEm());
     conn.prepare(`UPDATE sos_cases SET status = 'done', closed_at = ?, system_close_reason = 'student_finished', dedup_key = NULL WHERE id = ?`).run(TODAY, c);
     xoaNho();
@@ -104,14 +104,14 @@ export async function runRkcCaseTests(t: any) {
 
   check('RKC2b-2 · Kết quả PA trên Case đã hoàn thành: sửa chữ thẳng (Case giữ xong); đổi lựa chọn → hỏi → Mở lại Case', () => thu(() => {
     const c = taoCase(moiEm()); const iv = themPa(c);
-    cases.updateResult(P.lrTeacher, iv, { ...KQ, decision: 'end', outcome: 'improved', note: 'Em nghe số và tên riêng đúng hết' });
+    cases.updateResult(P.lrTeacher, iv, { ...KQ, decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết' });
     cases.closeCaseOutcome(QL, c, KL);
     const f = fuMoi(iv).id;
-    cases.suaKetQua(QL, f, { decision: 'end', outcome: 'improved', note: 'Em nghe số, tên riêng và ngày tháng đúng hết' });
+    cases.suaKetQua(QL, f, { decision: 'end', outcome: 'improved', note: 'HV nghe số, tên riêng và ngày tháng đúng hết' });
     assert(mot('SELECT status FROM sos_cases WHERE id = ?', c).status === 'done' && /ngày tháng/.test(fuMoi(iv).note), 'sửa chữ, Case giữ xong');
-    const e = loi(() => cases.suaKetQua(QL, f, { decision: 'end', outcome: 'partial', note: 'Em nghe số, tên riêng và ngày tháng đúng hết' }));
+    const e = loi(() => cases.suaKetQua(QL, f, { decision: 'end', outcome: 'partial', note: 'HV nghe số, tên riêng và ngày tháng đúng hết' }));
     assert(e?.status === 409 && e.details?.canXacNhan, `đổi lựa chọn phải hỏi: ${e?.status} ${e?.message}`);
-    voiXacNhan(() => cases.suaKetQua(QL, f, { decision: 'end', outcome: 'partial', note: 'Em nghe số, tên riêng và ngày tháng đúng hết' }));
+    voiXacNhan(() => cases.suaKetQua(QL, f, { decision: 'end', outcome: 'partial', note: 'HV nghe số, tên riêng và ngày tháng đúng hết' }));
     assert(mot('SELECT status FROM sos_cases WHERE id = ?', c).status !== 'done' && fuMoi(iv).outcome === 'partial', 'Case mở lại + kết quả đổi');
   }));
 
@@ -135,7 +135,7 @@ export async function runRkcCaseTests(t: any) {
     assert(mot('SELECT started_date d FROM case_interventions WHERE id = ?', iv).d === lui, 'ngày bắt đầu trước KQ đầu');
     const sau = new Date(Date.parse(dau) + 864e5).toISOString().slice(0, 10);
     assert(loi(() => cases.suaPa(P.lrTeacher, iv, { startedDate: sau }))?.status === 400, 'sau KQ đầu → 400');
-    cases.updateResult(P.lrTeacher, iv, { ...KQ, decision: 'end', outcome: 'improved', note: 'Em nghe số và tên riêng đúng hết' });
+    cases.updateResult(P.lrTeacher, iv, { ...KQ, decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết' });
     cases.suaPa(P.lrTeacher, iv, { description: 'Tự học Listening — nghe chép 20 phút mỗi ngày' });
     assert(pa(iv).status === 'completed' && /20 phút/.test(mot('SELECT description d FROM case_interventions WHERE id = ?', iv).d), 'sửa PA đã kết thúc');
   }));
@@ -151,7 +151,7 @@ export async function runRkcCaseTests(t: any) {
 
   check('RKC2c-1 · Kết thúc PA khi "Chưa đủ dữ liệu": GV → 400 chỉ đường nhờ QL; QL → hỏi nêu luật → lưu', () => thu(() => {
     const c = taoCase(moiEm()); const iv = themPa(c);
-    const vao = { ...KQ, decision: 'end', outcome: 'insufficient', note: 'Em vắng hai buổi, chưa đủ bài để nhìn', decisionNote: 'Gia đình xin dừng' };
+    const vao = { ...KQ, decision: 'end', outcome: 'insufficient', note: 'HV vắng hai buổi, chưa đủ bài để nhìn', decisionNote: 'Gia đình xin dừng' };
     const e = loi(() => cases.updateResult(P.lrTeacher, iv, vao));
     assert(e?.status === 400 && /nhờ Head/.test(e.message), `GV: ${e?.status} ${e?.message}`);
     const e2 = loi(() => cases.updateResult(QL, iv, vao));

@@ -36,10 +36,10 @@ export async function runPrOv11fTests(t: YThucTestKit) {
     assert(maLoi(() => tongQuan.diemChuY(vai('cx'), { ct: 'ft' })) === 0, 'CX vẫn xem Điểm đáng chú ý');
   }));
 
-  check('OV11f-2 · dòng "lớp cần Chốt lộ trình" mở trang Cuối khoá (?xem=cuoi-khoa, P9b), dòng phụ "n em …" không chữ "thiếu"', () => thu(() => {
+  check('OV11f-2 · dòng "lớp cần Chốt lộ trình" mở trang Cuối khoá (?xem=cuoi-khoa, P9b), dòng phụ "n HV …" không chữ "thiếu"', () => thu(() => {
     const r = metrics.metricResponse(metrics.metricSet(P.mbManager, 'lop-chua-chot-len-ft', {}), true);
     assert(r.rows.length > 0, 'demo phải có lớp cần Chốt lộ trình');
-    for (const x of r.rows) assert(x.href === `/hoc-vien/lop/${x.id}?xem=cuoi-khoa` && /em/.test(x.sub) && !/thiếu/.test(x.sub), JSON.stringify(x));
+    for (const x of r.rows) assert(x.href === `/hoc-vien/lop/${x.id}?xem=cuoi-khoa` && /HV/.test(x.sub) && !/thiếu/.test(x.sub), JSON.stringify(x));
     /* "Lớp thiếu GV môn" giữ dòng cũ (Sửa phân công). */
     const t2 = metrics.metricResponse(metrics.metricSet(P.mbManager, 'lop-thieu-gv-mon', {}), true);
     assert(t2.rows.every((x: any) => x.href.endsWith('?viec=phan-cong')), JSON.stringify(t2.rows));
@@ -62,7 +62,7 @@ export async function runPrOv11fTests(t: YThucTestKit) {
     assert(!ds.some((n) => n.kind === 'phoi_hop' && /Báo PH kết quả Test/.test(n.title ?? '')), 'GVCN còn chuông Báo PH kết quả Test');
   }));
 
-  check('OV11f-4 · SOS khung Fast Track chỉ tính lượt của lộ trình FT đang chạy — em vừa lên FT (Final lớp thường cũ) không vào', () => thu(() => {
+  check('OV11f-4 · SOS khung Fast Track chỉ tính lượt của lộ trình FT đang chạy — HV vừa lên FT (Final lớp thường cũ) không vào', () => thu(() => {
     const minh = em('Chu Nhật Minh');
     assert(minh, 'demo phải có Chu Nhật Minh');
     for (const id of ['hv-sos-hien-tai', 'hv-duoi-ky-vong-mon']) {
@@ -71,16 +71,16 @@ export async function runPrOv11fTests(t: YThucTestKit) {
     }
   }));
 
-  check('OV11f-5 · "Dưới kỳ vọng" bỏ lượt em KCK (tử và mẫu, như Phân tích Q29-1)', () => thu(() => {
+  check('OV11f-5 · "Dưới kỳ vọng" bỏ lượt HV KCK (tử và mẫu, như Phân tích Q29-1)', () => thu(() => {
     const r0 = metrics.metricSet(P.mbManager, 'hv-duoi-ky-vong-mon', { program: 'ft' });
     const sid = r0.ids[0];
-    assert(sid, 'demo phải có em FT dưới kỳ vọng');
+    assert(sid, 'demo phải có HV FT dưới kỳ vọng');
     conn.prepare(`UPDATE learning_cycles SET khong_cam_ket = 1 WHERE student_id = ? AND status = 'active'`).run(sid);
     /* OV-11e (Q8): KCK theo lượt — lượt đã chốt giữ dấu lúc chốt; em KCK ngay lúc chốt thì dấu trên lượt cũng là KCK. */
     conn.prepare(`UPDATE assessment_attempts SET kck_at_attempt = 1 WHERE student_id = ? AND kck_at_attempt IS NOT NULL`).run(sid);
     xoaNho();
     const r1 = metrics.metricSet(P.mbManager, 'hv-duoi-ky-vong-mon', { program: 'ft' });
-    assert(!r1.ids.includes(sid) && !r1.denominatorIds.includes(sid), 'em KCK còn trong Dưới kỳ vọng');
+    assert(!r1.ids.includes(sid) && !r1.denominatorIds.includes(sid), 'HV KCK còn trong Dưới kỳ vọng');
   }));
 
   /* OV11f-6 ("xong MT{n}, chưa có MT kế") bỏ cùng chỉ số — V5 C20. */

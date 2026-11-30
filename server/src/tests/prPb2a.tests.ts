@@ -167,7 +167,7 @@ export async function runPrPb2aTests(t: YThucTestKit) {
   });
 
   const hanhTrinhSvc = await import('../students/hanhTrinh.ts');
-  check('Pb2-a (2) · rowsFor Case / PA / nghĩa vụ và dòng Case của hồ sơ HV: Case có em → hồ sơ HV mở Ngăn Case, không /hoc-thuat/case/', () => {
+  check('Pb2-a (2) · rowsFor Case / PA / nghĩa vụ và dòng Case của hồ sơ HV: Case có HV → hồ sơ HV mở Ngăn Case, không /hoc-thuat/case/', () => {
     const c = get(`SELECT sc.id, sc.student_id AS sid, (SELECT iv.id FROM case_interventions iv WHERE iv.case_id = sc.id LIMIT 1) AS iv
       FROM sos_cases sc WHERE sc.student_id IS NOT NULL AND EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id) ORDER BY sc.id LIMIT 1`);
     assert(c, 'dữ liệu demo có Case có PA');
@@ -408,7 +408,7 @@ export async function runPrPb2aTests(t: YThucTestKit) {
     assert(!tc.some((c: any) => /SOS/.test(c.nhan('thuong') + c.goiY)), 'không chữ SOS');
   });
 
-  check('Pb2-a (4) · Mini Test 75 % → mini-dat ở dòng bài Final Test gốc; bấm ô ra đúng em (oTongHop = đường SQL thứ hai)', () => {
+  check('Pb2-a (4) · Mini Test 75 % → mini-dat ở dòng bài Final Test gốc; bấm ô ra đúng HV (oTongHop = đường SQL thứ hai)', () => {
     const tu = d.tuDauKhoang(TODAY, 52), den = d.mondayOfDate(TODAY);
     const a = get(`SELECT a.id, a.student_id, a.cycle_id FROM assessment_attempts a JOIN classes c ON c.id = a.class_id JOIN report_periods rp ON rp.id = a.planned_period_id
       JOIN learning_cycles cy ON cy.id = a.cycle_id
@@ -423,7 +423,7 @@ export async function runPrPb2aTests(t: YThucTestKit) {
       const cuoi = k.hang.find((h: any) => h.khoa === 'dot:cuoi');
       assert(cuoi && cuoi.o['mini-dat'] >= 1, `dòng Final Test: ${JSON.stringify(cuoi?.o)}`);
       const o = th.oTongHop(P.admin, { ...T(), khoa: 'dot:cuoi', cot: 'mini-dat' });
-      assert(o.n === cuoi.o['mini-dat'] && o.rows.some((r: any) => r.id === a.student_id), 'bấm ô ra đúng em');
+      assert(o.n === cuoi.o['mini-dat'] && o.rows.some((r: any) => r.id === a.student_id), 'bấm ô ra đúng HV');
       const sql = (conn.prepare(`SELECT DISTINCT m.student_id AS id FROM mini_test m JOIN assessment_attempts a ON a.id = m.tu_attempt_id JOIN classes c ON c.id = a.class_id
         JOIN report_periods rp ON rp.id = a.planned_period_id JOIN learning_cycles cy ON cy.id = a.cycle_id
         WHERE c.is_fast_track = 0 AND a.kind = 'final' AND a.status != 'cancelled' AND rp.week_start >= ? AND rp.week_start <= ? AND COALESCE(cy.khong_cam_ket, 0) = 0

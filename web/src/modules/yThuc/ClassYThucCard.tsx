@@ -167,7 +167,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     setBusyLo(true);
     const r = await Promise.allSettled(ok.map((x) => api.post(`/students/${x.studentId}/y-thuc/bo-ghi-nhan`, { violationIds: x.ids })));
     setBusyLo(false);
-    if (r.some((x) => x.status === 'rejected')) toast.push('error', t('{n} em chưa hoàn tác được — thử lại.', { n: r.filter((x) => x.status === 'rejected').length }));
+    if (r.some((x) => x.status === 'rejected')) toast.push('error', t('{n} HV chưa hoàn tác được — thử lại.', { n: r.filter((x) => x.status === 'rejected').length }));
     setGhiNhanKq(null);
     lamMoiYThucCua({ classId, studentIds: ok.map((x) => x.studentId) });
     lamMoi();
@@ -489,7 +489,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
           <>
             <ChipLoc ariaLabel={t('Lọc học viên')} value={locEm} onChange={setLocEm}
               muc={[{ key: 'tat-ca', nhan: t('Tất cả'), so: d.emLop.length }, { key: 'cua-toi', nhan: t('Việc của tôi'), so: cuaToi.size }]} />
-            <input type="search" className="field h-9 w-[200px] py-1 max-sm:h-11 max-sm:w-full" aria-label={t('Tìm em')} placeholder={t('Tìm em')} autoComplete="off" value={tim} onChange={(e) => setTim(e.target.value)} />
+            <input type="search" className="field h-9 w-[200px] py-1 max-sm:h-11 max-sm:w-full" aria-label={t('Tìm HV')} placeholder={t('Tìm HV')} autoComplete="off" value={tim} onChange={(e) => setTim(e.target.value)} />
           </>
         )}
         <span className="ml-auto flex flex-wrap items-center gap-2 max-sm:order-first max-sm:ml-0 max-sm:w-full">
@@ -533,7 +533,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
         <div className="p-4"><Empty title={t('Lớp chưa có học viên')} /></div>
       ) : !emCho.length && !emKhac.length ? (
         <div className="p-4">
-          <Empty title={locEm === 'cua-toi' && !timChu ? t('Không có việc Ý thức nào của bạn ở lớp này') : t('Không em nào khớp')}
+          <Empty title={locEm === 'cua-toi' && !timChu ? t('Không có việc Ý thức nào của bạn ở lớp này') : t('Không HV nào khớp')}
             action={<button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => { setLocEm('tat-ca'); setTim(''); }}>{t('Xem tất cả {n} HV', { n: d.emLop.length })}</button>} />
         </div>
       ) : (
@@ -542,7 +542,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
           {emCho.length > 0 && (
             <>
               {dauNhom(t('Chưa xong'), t('{n} HV', { n: emCho.length }),
-                <NutLuat label={t('Thứ tự')}>{t('Em còn bước chưa xong (GVCN, Head hoặc TVV), kể cả tình hình học tập đang chờ. Thứ tự: bắt buộc / quá hạn, mới, chờ Head, chờ TVV, tình hình. Các em khác xếp theo tên.')}</NutLuat>)}
+                <NutLuat label={t('Thứ tự')}>{t('HV còn bước chưa xong (GVCN, Head hoặc TVV), kể cả tình hình học tập đang chờ. Thứ tự: bắt buộc / quá hạn, mới, chờ Head, chờ TVV, tình hình. Các HV khác xếp theo tên.')}</NutLuat>)}
               <div className="grid gap-2.5 px-3 max-sm:px-2">
                 {emCho.map(([sid, ds]) => (
                   <KhoiEm key={sid} id={`yt-em-${sid}`} ten={emLop.get(sid)?.ten ?? ''} hv={hvEm(sid)} mo={moHv === sid}
@@ -558,7 +558,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
           )}
           {emKhac.length > 0 && (
             <>
-              {dauNhom(emCho.length ? t('Các em khác') : t('Các em'), t('{n} HV · không có vi phạm chờ · theo tên', { n: emKhac.length }))}
+              {dauNhom(emCho.length ? t('Các HV khác') : t('Các HV'), t('{n} HV · không có vi phạm chờ · theo tên', { n: emKhac.length }))}
               <div className="mx-3 overflow-hidden rounded-[10px] border max-sm:mx-2" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>
                 {emKhac.map((e) => (
                   <DongEmGon key={e.studentId} id={`yt-em-${e.studentId}`} hv={hvEm(e.studentId)} mo={moLs.has(e.studentId) || moHv === e.studentId}>
@@ -586,7 +586,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
         onViec={(k) => (k === 'ghi-nhan' ? void ghiNhanLo() : setLoMo({ viec: k as ViecLo, ids: [...chonN.chon] }))}
         dongTren={okGhiNhan.length ? (
           <>
-            <span className="font-semibold text-ok">✓ {t('Đã xem {so} vi phạm · {n} em', { so: okGhiNhan.reduce((s, x) => s + (x.ids?.length ?? 0), 0), n: okGhiNhan.length })}</span>
+            <span className="font-semibold text-ok">✓ {t('Đã xem {so} vi phạm · {n} HV', { so: okGhiNhan.reduce((s, x) => s + (x.ids?.length ?? 0), 0), n: okGhiNhan.length })}</span>
             <span className="flex-1" />
             <NutChu disabled={busyLo} onClick={() => void hoanTacGhiNhan()}>{t('Hoàn tác')}</NutChu>
           </>
@@ -636,7 +636,7 @@ function ThangEm({ sid, ten, homNay, onKhai, onLichSu }: { sid: number; ten: str
       {/* NHẸ HƠN PR-6 (v23 ⑧ Y2): hộp thang = thanh bước 7 ô + các lần xử lý (gập khi > 3). */}
       {error ? <LoiTaiNho chu={error.message} onRetry={reload} className="px-0 py-1" /> : !hv ? <Skeleton rows={2} /> : <ThangYThuc d={hv} homNay={homNay} phu={ten} lanXuLy khung={false} />}
       <span className="flex items-center justify-between gap-3">
-        <button type="button" className="link min-h-[30px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold max-sm:min-h-[44px]" onClick={onLichSu}>{t('Lịch sử của em ›')}</button>
+        <button type="button" className="link min-h-[30px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold max-sm:min-h-[44px]" onClick={onLichSu}>{t('Lịch sử của HV ›')}</button>
         {hv?.canManage && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={onKhai}>{t('Khai / sửa cấp bậc')}</button>}
       </span>
     </>

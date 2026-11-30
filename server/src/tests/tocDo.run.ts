@@ -790,7 +790,7 @@ await checkAsync('PR-TD Task3(3) · facets của gọi trực tiếp và của G
   assert(saiFacets.length === 0, `Facets lệch:\n${saiFacets.slice(0, 10).join('\n')}`);
 });
 
-check('RA-DOC-0611 · standingFor nhớ theo em (tập con, khác thứ tự: 0 câu, như tính thẳng) · chiSoHoSoGv chiHocThuat giữ số Tổng quan GV', () => {
+check('RA-DOC-0611 · standingFor nhớ theo HV (tập con, khác thứ tự: 0 câu, như tính thẳng) · chiSoHoSoGv chiHocThuat giữ số Tổng quan GV', () => {
   const ids = (conn.prepare('SELECT id FROM students WHERE branch_id = ? ORDER BY id LIMIT 80').all(CN) as any[]).map((r) => r.id as number);
   const con = ids.filter((_, i) => i % 2).reverse();
   const thang = JSON.stringify([...standingFor(con)]);   // ngoài request: tính thẳng, không nhớ
@@ -799,7 +799,7 @@ check('RA-DOC-0611 · standingFor nhớ theo em (tập con, khác thứ tự: 0 
     const truoc = soCauSql();
     const lai = standingFor(con);
     assert(soCauSql() === truoc, `Tập con đã nhớ phải 0 câu SQL thêm: được ${soCauSql() - truoc}`);
-    assert(JSON.stringify([...lai]) === thang, 'standingFor nhớ theo em phải trùng tính thẳng (cả thứ tự Map)');
+    assert(JSON.stringify([...lai]) === thang, 'standingFor nhớ theo HV phải trùng tính thẳng (cả thứ tự Map)');
   });
   const p = PRINCIPAL_CUA.get(USER.GVCN)!;
   const du = chiSoHoSoGv(p, p.userId, {}), gon = chiSoHoSoGv(p, p.userId, {}, true);
@@ -1365,7 +1365,7 @@ await checkAsync('TD6 (×3) · câu đã sửa không SCAN bảng lớn; migrate
     ['Báo PH chưa làm', /FROM sos_coordination_actions x JOIN assessment_attempts/, ['assessment_attempts']],
     ['Ý thức cần xử lý', /AND s\.id IN \(SELECT v\.student_id FROM violations/, ['students', 'yeu_cau_duyet']],
     ['ngày kết quả lộ trình', /j\.cycle_id = c\.id AND j\.event_type/, ['journey_events']],
-    ['em chưa có lượt Mock', /a\.student_id = s\.id AND a\.class_id = e\.class_id/, ['assessment_attempts'], 'idx_attempt_student_class'],
+    ['HV chưa có lượt Mock', /a\.student_id = s\.id AND a\.class_id = e\.class_id/, ['assessment_attempts'], 'idx_attempt_student_class'],
     ['thẻ Báo lên Ý thức', /y\.loai = 'bao_len_y_thuc' AND y\.doi_tuong_id = s\.id/, ['yeu_cau_duyet'], 'idx_ycd_loai_doi_tuong_cho'],
   ];
   const ghi: { sql: string; args: unknown[] }[] = [];
@@ -1438,6 +1438,7 @@ await checkAsync('TD6 (×3) · câu đã sửa không SCAN bảng lớn; migrate
  *   "QT tat-ca cn", GVS / QL / GVCN "Của tôi", QL xem GVCN): chỉ thêm 3 việc `xem_nx_s` + hai nhãn "còn tồn từ" của GV S như dưới; còn lại trùng.
  * 21/10 SV-YT-TVV: chụp lại 5 băm QL / QT (Của tôi, Tất cả, Tất cả chi nhánh) — đổi CÓ CHỦ Ý: seed gửi đề xuất Ý thức qua `guiDeXuat` nên có việc
  *   "Báo PH vi phạm" (`bao_ph_yt`) — em demo chưa có TVV → QL chi nhánh giữ. Việc GV không đổi (6 băm GV / Admin giữ).
+ * 30/11 N89 (chủ SP 30/11): chụp lại 9 băm — đổi CÓ CHỦ Ý CHỈ chữ: "em" → "HV" ở tên / dòng phụ / lý do việc do máy chủ ghép; id, số, thứ tự không đổi.
  * 28/11 LOI-3 N78 (chủ SP 28/11): chụp lại 'QL toi' / 'GVCN toi' / 'GVCN_THUONG toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' / 'QL gvcn' — đổi CÓ CHỦ Ý:
  *   việc TVV Trao đổi gia đình chỉ sinh sau khi GVCN xác nhận việc của lượt; bộ demo Khôi / Lan: GVCN đã xác nhận GVCN meeting (GVCN bớt dòng), việc TVV đang mở thay vì TVV đã báo. Các băm khác giữ.
  * 28/11 LPB-2a (PTA rà #2292): chụp lại 'QL toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: chữ dòng việc Nhận thông tin (`contextLabel`)
@@ -1624,14 +1625,14 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        GVBM toi 926ec6a8f4882c77, GVCN_THUONG toi 443d93ad2f57d486, QL tat-ca a5ddc03755bb6365, QT tat-ca a2c98580a36308c5, QT tat-ca cn 8dbaff8030fb4b90, QL gvcn 23c08bc903d6eb33 */
     /* LPB-2b (28/11): chụp lại 4 băm — đổi CÓ CHỦ Ý: việc Báo PH · Chuyển lớp thêm `nhomChuyenLop.vao` (mã tuần) + `chiTiet` ("Lên MB BE 09" · "… · chưa có TVV") cho dòng "Chuyển lớp · vào W…" (mockup v28 L2a / L2c).
        Việc / người / hạn không đổi. Trước: QL toi e06b412e0dab9ceb, QL tat-ca 1d4b787c053ff3a8, QT tat-ca ffeb71493ae399ac, QT tat-ca cn 6cbcb2d84e901c32 */
-    'QL toi': '93e3528f50903e5a', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '9aa8b4d7347305bb', 'GVBM toi': '81b34ce99fff2aac',
+    'QL toi': 'e8c62a961bdf9e93', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '48a0a4cdaa80b1d6', 'GVBM toi': '74ce877a70e3320f',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
        ("đã thi 15/08/2026", "Đã thi 05/09/2026"). Đã kiểm: bỏ "/2026" khỏi mọi ngày trong JSON (trừ "· thi dd/mm/yyyy" của `examPlanOf` vốn đã có năm) →
        băm trùng ảnh cũ. 10 băm khác giữ. Trước: QT tat-ca dc1d7094099dce13 */
-    'GVCN_THUONG toi': '9aa8b4d7347305bb', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': '52f895be40389d46', 'QT tat-ca': '2d4117007a3cd69c',
-    'QT tat-ca cn': '94d5189a36adc221', 'QL gvcn': '3ce8fe295ba08b49', 'GVS toi': '204bfff0241a33aa',
+    'GVCN_THUONG toi': '48a0a4cdaa80b1d6', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': '54f0e785ab1caa2b', 'QT tat-ca': 'f8a7ac92b2d1f530',
+    'QT tat-ca cn': 'b7e97adca2e5e0bb', 'QL gvcn': '5b24a8c1b3edd935', 'GVS toi': '5c911eaaa2fb8aef',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
@@ -2095,8 +2096,8 @@ await checkAsync(`PR-XLMT · Xem trước Xếp lịch MT cả lớp MB FT 101 (
   const r = await doGhi('QL', '/ke-hoach-test/hang-loat', {
     classId: LOP_FT, attemptNo: 3, studentIds: sids, xemTruoc: true, tuan: { listening: tuan, reading: tuan, writing: tuan, speaking: tuan },
   });
-  assert(r.status === 200 && r.json.dong.length === sids.length, `Xem trước phải trả đủ ${sids.length} em: ${r.status}`);
-  console.log(`      (đo: ${sids.length} em, ${r.n} câu)`);
+  assert(r.status === 200 && r.json.dong.length === sids.length, `Xem trước phải trả đủ ${sids.length} HV: ${r.status}`);
+  console.log(`      (đo: ${sids.length} HV, ${r.n} câu)`);
   assert(r.n <= TRAN_GHI_LO.xemTruocXepLichMt, `${r.n} câu > trần ${TRAN_GHI_LO.xemTruocXepLichMt}`);
 });
 
@@ -2154,22 +2155,22 @@ await checkAsync(`OV-15f · Xuất Excel danh sách HV mẫu Theo dõi SOS cả 
   const r = await callHttp('QL', 'POST', '/hoc-vien-lop/xuat', { ids: sids, mau: 'theo-doi-sos', boLoc: 'Đang SOS', xemTruoc: true, sos: { tuan: 'tat-ca' } });
   const n = soCauSql() - truoc;
   assert(r.status === 200 && r.json.dem.hocVien === sids.length, `xuất ${r.status}`);
-  console.log(`      (đo: ${sids.length} em, ${n} câu, ${soDongSql() - dongTruoc} dòng)`);
+  console.log(`      (đo: ${sids.length} HV, ${n} câu, ${soDongSql() - dongTruoc} dòng)`);
   assert(n <= TRAN_GHI_LO.xuatDanhSachSos, `${n} câu > trần ${TRAN_GHI_LO.xuatDanhSachSos}`);
 });
 
-await checkAsync(`PR-TOC · Thêm 35 em lớp FT (POST /intake/commit) ≤ ${TRAN_GHI_LO.themHocVien35FT} câu SQL, đủ lịch MT mặc định`, async () => {
+await checkAsync(`PR-TOC · Thêm 35 HV lớp FT (POST /intake/commit) ≤ ${TRAN_GHI_LO.themHocVien35FT} câu SQL, đủ lịch MT mặc định`, async () => {
   const r = await doGhi('QL', '/intake/commit', { classId: LOP_FT, rows: dongNhap('Tốc Độ FT', 35, true), idempotencyKey: 'pr-toc-35' });
-  assert(r.status === 200 && r.json.added === 35, `Phải thêm đủ 35 em: ${r.status} ${JSON.stringify(r.json)}`);
-  assert(r.json.mt.soEm === 35, `Em nào cũng có lịch MT: ${JSON.stringify(r.json.mt)}`);
+  assert(r.status === 200 && r.json.added === 35, `Phải thêm đủ 35 HV: ${r.status} ${JSON.stringify(r.json)}`);
+  assert(r.json.mt.soEm === 35, `HV nào cũng có lịch MT: ${JSON.stringify(r.json.mt)}`);
   const luot = (conn.prepare(
     `SELECT COUNT(*) n FROM assessment_attempts WHERE student_id IN (${r.json.studentIds.join(',')})`).get() as any).n;
-  assert(luot === 35 * 3 + 7, `35 em × MT1–3 + 7 em thêm MT4 = 112 lượt, được ${luot}`);
+  assert(luot === 35 * 3 + 7, `35 HV × MT1–3 + 7 HV thêm MT4 = 112 lượt, được ${luot}`);
   console.log(`      (đo: ${r.n} câu)`);
   assert(r.n <= TRAN_GHI_LO.themHocVien35FT, `${r.n} câu > trần ${TRAN_GHI_LO.themHocVien35FT}`);
 });
 
-await checkAsync(`OV-3b · Lưu nháp lộ trình cả lớp thường (PUT /classes/:id/lo-trinh-nhap) ≤ ${TRAN_GHI_LO.luuNhapCaLop} câu SQL, không tăng theo số em`, async () => {
+await checkAsync(`OV-3b · Lưu nháp lộ trình cả lớp thường (PUT /classes/:id/lo-trinh-nhap) ≤ ${TRAN_GHI_LO.luuNhapCaLop} câu SQL, không tăng theo số HV`, async () => {
   const sids = (conn.prepare(
     `SELECT s.id FROM enrollments e JOIN students s ON s.id = e.student_id
       WHERE e.class_id = ? AND e.status = 'active' AND s.status = 'active' AND s.archived_at IS NULL`).all(LOP_THUONG) as any[]).map((x) => x.id);
@@ -2182,14 +2183,14 @@ await checkAsync(`OV-3b · Lưu nháp lộ trình cả lớp thường (PUT /cla
   const ca = await luu(sids);
   conn.prepare('DELETE FROM lo_trinh_nhap WHERE class_id = ?').run(LOP_THUONG);
   assert(ca.status === 200 && ca.json.ok.length + ca.json.failed.length === sids.length, `Lưu nháp: ${ca.status} ${JSON.stringify(ca.json).slice(0, 300)}`);
-  console.log(`      (đo: 1 em ${mot.n} câu, ${sids.length} em ${ca.n} câu)`);
-  assert(ca.n === mot.n, `số câu tăng theo số em: ${mot.n} → ${ca.n}`);
+  console.log(`      (đo: 1 HV ${mot.n} câu, ${sids.length} HV ${ca.n} câu)`);
+  assert(ca.n === mot.n, `số câu tăng theo số HV: ${mot.n} → ${ca.n}`);
   assert(ca.n <= TRAN_GHI_LO.luuNhapCaLop, `${ca.n} câu > trần ${TRAN_GHI_LO.luuNhapCaLop}`);
 });
 
 await checkAsync(`PR-TOC · Quyết định chuyển lớp cả lớp thường sang FT (POST /classes/:id/transition, PR-CT) ≤ ${TRAN_GHI_LO.raLenhCaLop} câu SQL`, async () => {
   const them = await callHttp('QL', 'POST', '/intake/commit', { classId: LOP_THUONG, rows: dongNhap('Tốc Độ Thường', 20, false), idempotencyKey: 'pr-toc-20' });
-  assert(them.status === 200 && them.json.added === 20, `Chuẩn bị lớp thường 20 em: ${them.status} ${JSON.stringify(them.json)}`);
+  assert(them.status === 200 && them.json.added === 20, `Chuẩn bị lớp thường 20 HV: ${them.status} ${JSON.stringify(them.json)}`);
   const sids = (conn.prepare(
     `SELECT s.id FROM enrollments e JOIN students s ON s.id = e.student_id
       WHERE e.class_id = ? AND e.status = 'active' AND s.status = 'active' AND s.archived_at IS NULL`).all(LOP_THUONG) as any[]).map((x) => x.id);
@@ -2199,7 +2200,7 @@ await checkAsync(`PR-TOC · Quyết định chuyển lớp cả lớp thường 
     tuanChung: tuanChonDuoc(demoToday())[0], dongs: sids.map((studentId) => ({ studentId, huong: 'fast_track', toClassId: LOP_FT, mucTieu: 6.5 })),
   });
   assert(r.status === 200 && r.json.ok?.length === sids.length && !r.json.failed?.length, `Ra lệnh phải thành công: ${r.status} ${JSON.stringify(r.json).slice(0, 300)}`);
-  console.log(`      (đo: ${sids.length} em, ${r.n} câu)`);
+  console.log(`      (đo: ${sids.length} HV, ${r.n} câu)`);
   assert(r.n <= TRAN_GHI_LO.raLenhCaLop, `${r.n} câu > trần ${TRAN_GHI_LO.raLenhCaLop}`);
 });
 
@@ -2230,7 +2231,7 @@ await checkAsync(`PHEP-DO-LO · Huỷ ${LO_HANG_LOAT_EM} quyết định chuyể
   assert(lo.n <= TRAN_GHI_LO.huyNhieuLenh8, `${lo.n} câu > trần ${TRAN_GHI_LO.huyNhieuLenh8}`);
 });
 
-await checkAsync(`PHEP-DO-LO · Gán chủ Case chưa người phụ trách của mọi em có Case mở (≤ 500, nhiều lớp) (ganChuCaseThieu → suggestCaseOwner) ≤ ${TRAN_GHI_LO.ganChuCase500Em} câu SQL`, async () => {
+await checkAsync(`PHEP-DO-LO · Gán chủ Case chưa người phụ trách của mọi HV có Case mở (≤ 500, nhiều lớp) (ganChuCaseThieu → suggestCaseOwner) ≤ ${TRAN_GHI_LO.ganChuCase500Em} câu SQL`, async () => {
   const { ganChuCaseThieu } = await import('../cases/owner.ts');
   const sids = (conn.prepare(
     `SELECT DISTINCT COALESCE(sc.student_id, a.student_id) AS id FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
@@ -2246,11 +2247,11 @@ await checkAsync(`PHEP-DO-LO · Gán chủ Case chưa người phụ trách củ
   assert(soGan > 0, `Phải gán được chủ: ${soGan}/${soCase}`);
   /* 2 câu chuẩn bị (UPDATE, đếm lớp) nằm trong r — trừ ra. */
   const n = r.n - 2;
-  console.log(`      (đo: ${sids.length} em, ${soLop} lớp, ${soCase} Case, gán ${soGan} — ${n} câu, ${r.dong} dòng)`);
+  console.log(`      (đo: ${sids.length} HV, ${soLop} lớp, ${soCase} Case, gán ${soGan} — ${n} câu, ${r.dong} dòng)`);
   assert(n <= TRAN_GHI_LO.ganChuCase500Em, `${n} câu > trần ${TRAN_GHI_LO.ganChuCase500Em}`);
 });
 
-await checkAsync(`PR-TOC · THI HÀNH quyết định chuyển lớp cả lớp thường sang FT (thiHanhLenhDenHan, PR-CT) ≤ ${TRAN_GHI_LO.chuyenCaLopSangFT} câu SQL, mỗi em có lịch MT mặc định`, async () => {
+await checkAsync(`PR-TOC · THI HÀNH quyết định chuyển lớp cả lớp thường sang FT (thiHanhLenhDenHan, PR-CT) ≤ ${TRAN_GHI_LO.chuyenCaLopSangFT} câu SQL, mỗi HV có lịch MT mặc định`, async () => {
   const { thiHanhLenhDenHan } = await import('../classes/lenhChuyen.ts');
   const { demoToday } = await import('../demoConfig.ts');
   const { mondayOfDate } = await import('../../../shared/domain/index.ts');
@@ -2267,8 +2268,8 @@ await checkAsync(`PR-TOC · THI HÀNH quyết định chuyển lớp cả lớp 
   const coLich = (conn.prepare(
     `SELECT COUNT(DISTINCT c.student_id) n FROM learning_cycles c JOIN assessment_attempts a ON a.cycle_id = c.id
       WHERE c.status = 'active' AND c.route IS NOT NULL AND c.student_id IN (${sids.join(',')})`).get() as any).n;
-  assert(coLich === sids.length, `Em nào sang FT cũng có lịch MT: ${coLich}/${sids.length}`);
-  console.log(`      (đo: ${sids.length} em, ${n} câu)`);
+  assert(coLich === sids.length, `HV nào sang FT cũng có lịch MT: ${coLich}/${sids.length}`);
+  console.log(`      (đo: ${sids.length} HV, ${n} câu)`);
   assert(n <= TRAN_GHI_LO.chuyenCaLopSangFT, `${n} câu > trần ${TRAN_GHI_LO.chuyenCaLopSangFT}`);
 });
 
@@ -2281,7 +2282,7 @@ await checkAsync(`PR-S3F · Công việc QL (nguoi=tat-ca) với 30 PA "đến l
     `SELECT MIN(sc.id) AS id, sc.cycle_id FROM sos_cases sc JOIN students s ON s.id = sc.student_id
       WHERE sc.status != 'done' AND s.status = 'active' AND s.archived_at IS NULL AND sc.cycle_id IS NOT NULL
       GROUP BY sc.student_id ORDER BY sc.student_id LIMIT 30`).all() as any[];
-  assert(cs.length === 30, `Cần 30 Case mở của 30 em khác nhau, có ${cs.length}`);
+  assert(cs.length === 30, `Cần 30 Case mở của 30 HV khác nhau, có ${cs.length}`);
   const homNay = demoToday(), bayGio = new Date().toISOString();
   for (const c of cs) {
     conn.prepare(`UPDATE learning_cycles SET exam_date = NULL, exam_month = NULL, exam_period_id = NULL WHERE id = ?`).run(c.cycle_id);
@@ -2302,7 +2303,7 @@ await checkAsync(`PR-S3F · Công việc QL (nguoi=tat-ca) với 30 PA "đến l
 });
 
 /* PR-SL: Sửa cả lớp — xem trước kiểm cả lớp một lần; LƯU theo lô `LO_LUU_SUA_CA_LOP` em (web chia lô), mỗi lô gọi lần lượt hàm ghi một em trong MỘT giao dịch. Trần chốt mốc một lô. */
-await checkAsync(`PR-SL · Sửa cả lớp MB FT 101: xem trước 30 em + lưu một lô ${LO_LUU_SUA_CA_LOP} em đổi họ tên (POST /classes/:id/sua-ca-lop) ≤ ${TRAN_GHI_LO.xemTruocSuaCaLop30} / ${TRAN_GHI_LO.luuSuaCaLopMotLo} câu SQL`, async () => {
+await checkAsync(`PR-SL · Sửa cả lớp MB FT 101: xem trước 30 HV + lưu một lô ${LO_LUU_SUA_CA_LOP} HV đổi họ tên (POST /classes/:id/sua-ca-lop) ≤ ${TRAN_GHI_LO.xemTruocSuaCaLop30} / ${TRAN_GHI_LO.luuSuaCaLopMotLo} câu SQL`, async () => {
   const sids = (conn.prepare(`SELECT student_id AS id FROM enrollments WHERE class_id = ? AND status = 'active' ORDER BY student_id LIMIT 30`).all(LOP_FT) as any[]).map((x) => x.id);
   /* PR-OV2b: dòng có sửa phải đủ email + ngày sinh — em demo có ngày sinh, thiếu email. */
   const rows = sids.map((studentId, i) => ({ studentId, fullName: `Tốc Độ Sửa ${i + 1}`, email: `tocdo${i + 1}@demo.test` }));
@@ -2310,7 +2311,7 @@ await checkAsync(`PR-SL · Sửa cả lớp MB FT 101: xem trước 30 em + lưu
   const co = LO_LUU_SUA_CA_LOP;
   const luu = await doGhi('QL', `/classes/${LOP_FT}/sua-ca-lop`, { rows: rows.slice(0, co), idempotencyKey: 'pr-sl-lo' });
   assert(xem.status === 200 && luu.status === 200 && luu.json.daSua === co, `${xem.status} ${luu.status} ${JSON.stringify(luu.json)}`);
-  console.log(`      (đo: xem trước ${sids.length} em ${xem.n} câu, lưu một lô ${co} em ${luu.n} câu)`);
+  console.log(`      (đo: xem trước ${sids.length} HV ${xem.n} câu, lưu một lô ${co} HV ${luu.n} câu)`);
   assert(xem.n <= TRAN_GHI_LO.xemTruocSuaCaLop30 && luu.n <= TRAN_GHI_LO.luuSuaCaLopMotLo, `${xem.n} / ${luu.n} câu > trần`);
 });
 
@@ -2323,7 +2324,7 @@ await checkAsync(`PR-S5F-b · Công việc GVCN + QL (nguoi=tat-ca) với 60 nh�
       WHERE sc.status != 'done' AND s.status = 'active' AND s.archived_at IS NULL
         AND EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary')
       GROUP BY sc.student_id ORDER BY sc.student_id LIMIT 30`).all() as any[];
-  assert(cs.length === 30, `Cần 30 Case mở đã có nguyên nhân của 30 em khác nhau, có ${cs.length}`);
+  assert(cs.length === 30, `Cần 30 Case mở đã có nguyên nhân của 30 HV khác nhau, có ${cs.length}`);
   const homNay = demoToday(), bayGio = new Date().toISOString();
   [...cs, ...cs].forEach((c, i) => {
     const chay = i < 30;   // mỗi Case hai nhóm: 30 nhóm đang chạy (Ghi kết quả) · 30 nhóm chờ nộp kế hoạch
@@ -2382,17 +2383,17 @@ await checkAsync(`PR-XUAT · Xuất Excel cả chi nhánh MB, MT1–MT8, cột �
   assert(r.n <= TRAN_GHI_LO.xuatMtChiNhanh, `${r.n} câu > trần ${TRAN_GHI_LO.xuatMtChiNhanh}`);
 });
 
-await checkAsync(`PR-LT2a (M1b) · Thêm 30 em lớp thường (POST /intake/commit) ≤ ${TRAN_GHI_LO.themHocVien30Thuong} câu SQL, em nào cũng có bài Final Test tự tạo`, async () => {
+await checkAsync(`PR-LT2a (M1b) · Thêm 30 HV lớp thường (POST /intake/commit) ≤ ${TRAN_GHI_LO.themHocVien30Thuong} câu SQL, HV nào cũng có bài Final Test tự tạo`, async () => {
   const r = await doGhi('QL', '/intake/commit', { classId: LOP_THUONG, rows: dongNhap('Tốc Độ Thường LT2a', 30, false), idempotencyKey: 'pr-lt2a-30' });
-  assert(r.status === 200 && r.json.added === 30, `Phải thêm đủ 30 em: ${r.status} ${JSON.stringify(r.json).slice(0, 200)}`);
+  assert(r.status === 200 && r.json.added === 30, `Phải thêm đủ 30 HV: ${r.status} ${JSON.stringify(r.json).slice(0, 200)}`);
   const coBai = (conn.prepare(
     `SELECT COUNT(DISTINCT student_id) n FROM assessment_attempts WHERE kind = 'final' AND status = 'planned' AND student_id IN (${r.json.studentIds.join(',')})`).get() as any).n;
-  assert(coBai === 30, `Em nào vào lớp thường cũng có bài Final Test: ${coBai}/30`);
-  console.log(`      (đo: 30 em, ${r.n} câu)`);
+  assert(coBai === 30, `HV nào vào lớp thường cũng có bài Final Test: ${coBai}/30`);
+  console.log(`      (đo: 30 HV, ${r.n} câu)`);
   assert(r.n <= TRAN_GHI_LO.themHocVien30Thuong, `${r.n} câu > trần ${TRAN_GHI_LO.themHocVien30Thuong}`);
 });
 
-await checkAsync(`PR-CT2 · Ra lệnh cả lớp thường 10 em Final đủ điểm, có Case Giữa khoá (sinh bổ trợ sớm) ≤ ${TRAN_GHI_LO.raLenhSinhBoTro} · đổi 10 em lên → học lại (huỷ bổ trợ) ≤ ${TRAN_GHI_LO.doiLenhHuyBoTro} câu SQL`, async () => {
+await checkAsync(`PR-CT2 · Ra lệnh cả lớp thường 10 HV Final đủ điểm, có Case Giữa khoá (sinh bổ trợ sớm) ≤ ${TRAN_GHI_LO.raLenhSinhBoTro} · đổi 10 HV lên → học lại (huỷ bổ trợ) ≤ ${TRAN_GHI_LO.doiLenhHuyBoTro} câu SQL`, async () => {
   const { createClass } = await import('../classes/intake.ts');
   const { ensurePeriod } = await import('../platform/week.ts');
   const { planRegularTests } = await import('../normal/regular.ts');
@@ -2431,7 +2432,7 @@ await checkAsync(`PR-CT2 · Ra lệnh cả lớp thường 10 em Final đủ đi
   assert(sinh.status === 200 && sinh.json.ok?.length === 10 && soMt() === 10, `Ra lệnh phải sinh 10 Mini Test: ${sinh.status} ${soMt()} ${JSON.stringify(sinh.json).slice(0, 300)}`);
   const huy = await doGhi('QL', `/classes/${nguon}/transition`, { tuanChung, dongs: sids.map((studentId) => ({ studentId, huong: 'hoc_lai', toClassId: hocLai })) });
   assert(huy.status === 200 && huy.json.ok?.length === 10 && soMt() === 0, `Đổi học lại phải huỷ hết: ${huy.status} ${soMt()} ${JSON.stringify(huy.json).slice(0, 300)}`);
-  console.log(`      (đo: 10 em, sinh ${sinh.n} câu · huỷ ${huy.n} câu)`);
+  console.log(`      (đo: 10 HV, sinh ${sinh.n} câu · huỷ ${huy.n} câu)`);
   assert(sinh.n <= TRAN_GHI_LO.raLenhSinhBoTro, `sinh ${sinh.n} câu > trần ${TRAN_GHI_LO.raLenhSinhBoTro}`);
   assert(huy.n <= TRAN_GHI_LO.doiLenhHuyBoTro, `huỷ ${huy.n} câu > trần ${TRAN_GHI_LO.doiLenhHuyBoTro}`);
 });
@@ -2596,7 +2597,7 @@ await checkAsync(`TUYEN-1 · TVV giữ Báo PH: POST /mgmt-tasks (chaLoai) ≤ $
   const gvSvc = await import('../worklist/giaoViec.ts');
   const v = conn.prepare(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL
       AND s.consultant_user_id = ? AND s.archived_at IS NULL ORDER BY v.id LIMIT 1`).get(USER.TVV) as any;
-  assert(v, 'seed: TVV đo cần một việc Báo PH đang mở của em mình');
+  assert(v, 'seed: TVV đo cần một việc Báo PH đang mở của HV mình');
   const tao = await doGhi('TVV', '/mgmt-tasks', { title: 'Đo TUYEN-1 việc con', chaLoai: 'bao_ph', chaId: v.id, assigneeUserId: USER.TVV, due: demoToday15d(), idempotencyKey: 'do-tuyen1-viec-con' });
   const id = (tao.json as any)?.id as number;
   try {
@@ -2659,33 +2660,33 @@ await checkAsync(`CHA-CON · TVV phụ trách: POST /mgmt-tasks (parentTaskId) �
 });
 
 /* TUYEN-2 (PTA chốt): bảng Báo PH nhiều em — một GET theo lô khi mở panel; số câu không theo số em (lô). */
-await checkAsync(`TUYEN-2 · TVV mở bảng Báo PH nhiều em: GET /y-thuc/bao-ph-lo ≤ ${TRAN_BAO_PH_LO.cau} câu · ≤ ${TRAN_BAO_PH_LO.dong} dòng; một em và nhiều em cùng số câu`, async () => {
+await checkAsync(`TUYEN-2 · TVV mở bảng Báo PH nhiều HV: GET /y-thuc/bao-ph-lo ≤ ${TRAN_BAO_PH_LO.cau} câu · ≤ ${TRAN_BAO_PH_LO.dong} dòng; một HV và nhiều HV cùng số câu`, async () => {
   const ids = (conn.prepare(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.phoi_hop_id IS NOT NULL AND v.phu_trach_id IS NULL
       AND s.consultant_user_id = ? AND s.archived_at IS NULL ORDER BY v.id LIMIT 6`).all(USER.TVV) as any[]).map((r) => r.id as number);
   assert(ids.length >= 2, `seed: TVV đo cần ≥ 2 việc Báo PH từ nguồn (có ${ids.length})`);
   const mot1 = await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${ids[0]}`);
   const nhieu = await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${ids.join(',')}`);
-  console.log(`      (đo: 1 em ${mot1.n} câu ${mot1.dong} dòng · ${ids.length} em ${nhieu.n} câu ${nhieu.dong} dòng)`);
+  console.log(`      (đo: 1 HV ${mot1.n} câu ${mot1.dong} dòng · ${ids.length} HV ${nhieu.n} câu ${nhieu.dong} dòng)`);
   assert(nhieu.status === 200 && Object.keys(nhieu.json as object).length === ids.length, `trả ${Object.keys(nhieu.json as object).length}/${ids.length}`);
   assert(nhieu.n <= TRAN_BAO_PH_LO.cau && nhieu.dong <= TRAN_BAO_PH_LO.dong, `${nhieu.n} câu ${nhieu.dong} dòng > ${TRAN_BAO_PH_LO.cau} · ${TRAN_BAO_PH_LO.dong}`);
-  assert(nhieu.n <= mot1.n + 2, `N+1: 1 em ${mot1.n} câu · ${ids.length} em ${nhieu.n} câu`);
+  assert(nhieu.n <= mot1.n + 2, `N+1: 1 HV ${mot1.n} câu · ${ids.length} HV ${nhieu.n} câu`);
   /* Rà PTA #2273 P2-2: Head / Quản trị (danh sách "Tất cả" của Báo PH) — cùng trần. */
   for (const v of ['QL', 'QT'] as const) {
     const r = await doSql(v, 'GET', `/y-thuc/bao-ph-lo?ids=${ids.join(',')}`);
-    console.log(`      (đo ${v}: ${ids.length} em ${r.n} câu ${r.dong} dòng)`);
+    console.log(`      (đo ${v}: ${ids.length} HV ${r.n} câu ${r.dong} dòng)`);
     assert(r.status === 200 && r.n <= TRAN_BAO_PH_LO_QL.cau && r.dong <= TRAN_BAO_PH_LO_QL.dong, `${v}: ${r.status} · ${r.n} câu ${r.dong} dòng > ${TRAN_BAO_PH_LO_QL.cau} · ${TRAN_BAO_PH_LO_QL.dong}`);
   }
   /* Rà PTA #2273 P2-4 (quyền): việc của em TVV khác / em chi nhánh khác → bị bỏ, trả {}; việc được GIAO cho TVV (phu_trach_id) → trả. */
   const la = (conn.prepare(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.phoi_hop_id IS NOT NULL AND v.phu_trach_id IS NULL
       AND s.consultant_user_id IS NOT NULL AND s.consultant_user_id != ? ORDER BY v.id LIMIT 3`).all(USER.TVV) as any[]).map((r) => r.id as number);
-  assert(la.length > 0, 'seed: cần việc Báo PH từ nguồn của em TVV khác');
+  assert(la.length > 0, 'seed: cần việc Báo PH từ nguồn của HV TVV khác');
   const khac = await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${la.join(',')}`);
-  assert(khac.status === 200 && JSON.stringify(khac.json) === '{}', `TVV đọc việc em TVV khác: ${JSON.stringify(khac.json)}`);
+  assert(khac.status === 200 && JSON.stringify(khac.json) === '{}', `TVV đọc việc HV TVV khác: ${JSON.stringify(khac.json)}`);
   const cnKhac = (conn.prepare(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.phoi_hop_id IS NOT NULL
       AND s.branch_id != (SELECT ur.branch_id FROM user_roles ur WHERE ur.user_id = ? AND ur.branch_id IS NOT NULL LIMIT 1) ORDER BY v.id LIMIT 3`).all(USER.QL) as any[]).map((r) => r.id as number);
   if (cnKhac.length) {
     const r = await doSql('QL', 'GET', `/y-thuc/bao-ph-lo?ids=${cnKhac.join(',')}`);
-    assert(r.status === 200 && JSON.stringify(r.json) === '{}', `Head MB đọc việc em chi nhánh khác: ${JSON.stringify(r.json)}`);
+    assert(r.status === 200 && JSON.stringify(r.json) === '{}', `Head MB đọc việc HV chi nhánh khác: ${JSON.stringify(r.json)}`);
   }
   conn.prepare('UPDATE viec_bao_ph SET phu_trach_id = ? WHERE id = ?').run(USER.TVV, la[0]);
   try {
@@ -2695,17 +2696,17 @@ await checkAsync(`TUYEN-2 · TVV mở bảng Báo PH nhiều em: GET /y-thuc/bao
 });
 
 /* LPB-2b (mockup v28 L2a): cùng đường `bao-ph-lo`, nay có cả việc nguồn Chuyển lớp (lớp mới · tuần · TVV · chuỗi chấm tuyến) — số câu không theo số em. */
-await checkAsync(`LPB-2b · TVV mở bảng Báo PH · Chuyển lớp: GET /y-thuc/bao-ph-lo ≤ ${TRAN_BAO_PH_LO_CL.cau} câu · ≤ ${TRAN_BAO_PH_LO_CL.dong} dòng; một em và nhiều em cùng số câu`, async () => {
+await checkAsync(`LPB-2b · TVV mở bảng Báo PH · Chuyển lớp: GET /y-thuc/bao-ph-lo ≤ ${TRAN_BAO_PH_LO_CL.cau} câu · ≤ ${TRAN_BAO_PH_LO_CL.dong} dòng; một HV và nhiều HV cùng số câu`, async () => {
   const ids = (conn.prepare(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND v.lenh_chuyen_id IS NOT NULL AND v.phu_trach_id IS NULL
       AND s.consultant_user_id = ? AND s.archived_at IS NULL ORDER BY v.id LIMIT 6`).all(USER.TVV) as any[]).map((r) => r.id as number);
   assert(ids.length >= 2, `seed: TVV đo cần ≥ 2 việc Báo PH · Chuyển lớp (có ${ids.length})`);
   const mot1 = await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${ids[0]}`);
   const nhieu = await doSql('TVV', 'GET', `/y-thuc/bao-ph-lo?ids=${ids.join(',')}`);
-  console.log(`      (đo: 1 em ${mot1.n} câu ${mot1.dong} dòng · ${ids.length} em ${nhieu.n} câu ${nhieu.dong} dòng)`);
+  console.log(`      (đo: 1 HV ${mot1.n} câu ${mot1.dong} dòng · ${ids.length} HV ${nhieu.n} câu ${nhieu.dong} dòng)`);
   const ra = nhieu.json as Record<string, { lopMoi?: string | null; tuan?: string | null }>;
   assert(nhieu.status === 200 && Object.keys(ra).length === ids.length && ids.every((id) => !!ra[id]?.lopMoi && !!ra[id]?.tuan), `thiếu lớp mới / tuần: ${JSON.stringify(ra)}`);
   assert(nhieu.n <= TRAN_BAO_PH_LO_CL.cau && nhieu.dong <= TRAN_BAO_PH_LO_CL.dong, `${nhieu.n} câu ${nhieu.dong} dòng > ${TRAN_BAO_PH_LO_CL.cau} · ${TRAN_BAO_PH_LO_CL.dong}`);
-  assert(nhieu.n <= mot1.n + 2, `N+1: 1 em ${mot1.n} câu · ${ids.length} em ${nhieu.n} câu`);
+  assert(nhieu.n <= mot1.n + 2, `N+1: 1 HV ${mot1.n} câu · ${ids.length} HV ${nhieu.n} câu`);
 });
 
 check('PR-DEPLOY (3b) · Giới hạn Turso trên mọi (đường × vai) sau nhân dữ liệu ×3 + mọi đường ghi lô: mỗi câu ≤ 900 tham số, ≤ 20 vế UNION, 0 tham số đặt tên', () => {

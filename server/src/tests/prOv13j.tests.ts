@@ -50,9 +50,9 @@ export async function runPrOv13jTests(t: YThucTestKit) {
 
   try {
     const them = await goi(QL, '/intake/commit', 'POST', { classId: lop, idempotencyKey: `ov13j-${Date.now()}`, rows: [
-      { fullName: 'OV13j Em A', email: 'a.ov13j@demo.test', dob: '2010-01-01', target: 7 },
-      { fullName: 'OV13j Em B', email: 'b.ov13j@demo.test', dob: '2010-02-02', target: 6.5 },
-      { fullName: 'OV13j Em C', email: 'c.ov13j@demo.test', dob: '2010-03-03', target: 6.5 },
+      { fullName: 'OV13j HV A', email: 'a.ov13j@demo.test', dob: '2010-01-01', target: 7 },
+      { fullName: 'OV13j HV B', email: 'b.ov13j@demo.test', dob: '2010-02-02', target: 6.5 },
+      { fullName: 'OV13j HV C', email: 'c.ov13j@demo.test', dob: '2010-03-03', target: 6.5 },
     ] });
     assert(them.status === 200 && them.json.studentIds.length === 3, `intake ${them.status} ${JSON.stringify(them.json)}`);
     const [a, b, c] = them.json.studentIds as number[];
@@ -62,7 +62,7 @@ export async function runPrOv13jTests(t: YThucTestKit) {
       const r = await ls(a);
       assert(r.dong.length === 1 && r.dong[0].nguon === 'Thêm học viên · MB FT 101', JSON.stringify(r.dong));
       const ht = truong(r.dong[0], 'Họ tên'); const tg = truong(r.dong[0], 'Target');
-      assert(ht?.cu === null && ht.moi === 'OV13j Em A' && tg?.moi === '7.0', JSON.stringify(r.dong[0].truong));
+      assert(ht?.cu === null && ht.moi === 'OV13j HV A' && tg?.moi === '7.0', JSON.stringify(r.dong[0].truong));
     });
 
     await checkAsync('OV13j-2 · QL sửa email → một khối "Email: cũ → mới", người = QL; gửi lại nguyên → không thêm khối', async () => {
@@ -114,20 +114,20 @@ export async function runPrOv13jTests(t: YThucTestKit) {
       assert((await goi(QL, `/students/${b}/lich-su-sua?loai=xyz`)).status === 400, 'loai lạ → 400');
     });
 
-    await checkAsync('OV13j-7 · Sửa cả lớp → mỗi em MỘT khối có nguồn "Sửa cả lớp MB FT 101" (hồ sơ + lộ trình gộp)', async () => {
+    await checkAsync('OV13j-7 · Sửa cả lớp → mỗi HV MỘT khối có nguồn "Sửa cả lớp MB FT 101" (hồ sơ + lộ trình gộp)', async () => {
       const r = await goi(QL, `/classes/${lop}/sua-ca-lop`, 'POST', { rows: [
         { studentId: b, email: 'b2.ov13j@demo.test', target: 7, examDate: '2026-12' },
-        { studentId: c, fullName: 'OV13j Em C Mới' },
+        { studentId: c, fullName: 'OV13j HV C Mới' },
       ], lyDoTarget: 'Sửa cả lớp', idempotencyKey: `ov13j-scl-${Date.now()}` });
       assert(r.status === 200 && r.json.daSua === 2, `${r.status} ${JSON.stringify(r.json)}`);
       const db_ = await moiNhat(b); const dc = await moiNhat(c);
       assert(db_.nguon === 'Sửa cả lớp MB FT 101' && dc.nguon === 'Sửa cả lớp MB FT 101', `${db_.nguon} / ${dc.nguon}`);
       assert(truong(db_, 'Email')?.moi === 'b2.ov13j@demo.test' && truong(db_, 'Target')?.moi === '7.0' && truong(db_, 'Dự kiến thi')?.moi, JSON.stringify(db_.truong));
-      assert((await ls(b)).dong.filter((x) => x.nguon === 'Sửa cả lớp MB FT 101').length === 1, 'em B đúng một khối Sửa cả lớp');
-      assert(truong(dc, 'Họ tên')?.cu === 'OV13j Em C' && truong(dc, 'Họ tên')?.moi === 'OV13j Em C Mới', JSON.stringify(dc.truong));
+      assert((await ls(b)).dong.filter((x) => x.nguon === 'Sửa cả lớp MB FT 101').length === 1, 'HV B đúng một khối Sửa cả lớp');
+      assert(truong(dc, 'Họ tên')?.cu === 'OV13j HV C' && truong(dc, 'Họ tên')?.moi === 'OV13j HV C Mới', JSON.stringify(dc.truong));
     });
 
-    await checkAsync('OV13j-8 · Tạm dừng cả lớp (chuyển tiếp, bảo lưu) → mỗi em một khối Trạng thái', async () => {
+    await checkAsync('OV13j-8 · Tạm dừng cả lớp (chuyển tiếp, bảo lưu) → mỗi HV một khối Trạng thái', async () => {
       const p = { ...P.mbManager };
       conn.exec('BEGIN IMMEDIATE');
       try {

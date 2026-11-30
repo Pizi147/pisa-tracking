@@ -72,7 +72,7 @@ export async function runPrLoi4Tests(t: any) {
   const theoDoi = (loai: string, id: number, u: number) => !!get(`SELECT 1 AS c FROM viec_theo_doi WHERE loai = ? AND ref_id = ? AND user_id = ?`, loai, id, u);
 
   // ------------------------------------------------------------------ (1) GĐCN theo dõi mặc định Báo PH như Head
-  check('LOI4-1 · GĐCN chi nhánh em tự vào người theo dõi mặc định của việc Báo PH (như Head) — cả khi Head giữ việc; GĐCN chi nhánh khác không; thôi vai → bỏ', () => thu(() => {
+  check('LOI4-1 · GĐCN chi nhánh HV tự vào người theo dõi mặc định của việc Báo PH (như Head) — cả khi Head giữ việc; GĐCN chi nhánh khác không; thôi vai → bỏ', () => thu(() => {
     const gd = tao([{ role: 'branch_director', branches: ['MB'] }]);
     const gdCp = tao([{ role: 'branch_director', branches: ['CP'] }]);
     const nguon = lop(MB, 'FOU', 8), dich = lop(MB, 'BE', 1);
@@ -82,8 +82,8 @@ export async function runPrLoi4Tests(t: any) {
     const va = tvvCua(la)[0], vb = tvvCua(lb)[0];
     assert(va && vb, 'có việc Báo PH');
     assert(theoDoi('bao_ph', va.id, gd), 'GĐCN MB không theo dõi việc TVV giữ');
-    assert(theoDoi('bao_ph', vb.id, gd), 'GĐCN MB không theo dõi việc Head giữ (em chưa TVV)');
-    assert(!theoDoi('bao_ph', va.id, gdCp), 'GĐCN CP theo dõi việc em MB');
+    assert(theoDoi('bao_ph', vb.id, gd), 'GĐCN MB không theo dõi việc Head giữ (HV chưa TVV)');
+    assert(!theoDoi('bao_ph', va.id, gdCp), 'GĐCN CP theo dõi việc HV MB');
     assert(get(`SELECT nguon FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`, va.id, gd).nguon === 'head', 'nguồn dòng theo dõi = head');
     xoaNho();
     const chip = gv.xemGiaoViec(P.admin, 'bao_ph', va.id).theoDoi.find((x: any) => x.id === gd);
@@ -103,7 +103,7 @@ export async function runPrLoi4Tests(t: any) {
   })();
   const guiVaTuChoi = (nguoiGui: any, skill?: string) => {
     const vids = [1, 2, 3].map((i) => viol.recordViolation(nguoiGui, { studentId: xl.sid, category: 'homework', ten: `LOI4 vi phạm ${i}`, occurredOn: addDays(TODAY, -i), ...(skill ? { skill } : {}) }).violation.id);
-    const nhap = xu.deXuat(nguoiGui, xl.sid, { kind: 'wl_3', violationIds: vids, note: 'Em vi phạm nhiều lần, cần Head quyết' });
+    const nhap = xu.deXuat(nguoiGui, xl.sid, { kind: 'wl_3', violationIds: vids, note: 'HV vi phạm nhiều lần, cần Head quyết' });
     att.addLink(nguoiGui, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bang-chung', displayName: 'Biên bản' });
     xu.guiDeXuat(nguoiGui, nhap.id);
     xoaNho();
@@ -114,7 +114,7 @@ export async function runPrLoi4Tests(t: any) {
     return id;
   };
   check('LOI4-2 · Head từ chối đề xuất Xử lý vi phạm → việc làm lại về NGƯỜI ĐÃ GỬI (người được giao); Huỷ quyết định → như trước', () => thu(() => {
-    assert(xl, 'seed: cần em có việc Xử lý vi phạm');
+    assert(xl, 'seed: cần HV có việc Xử lý vi phạm');
     const pG = loadPrincipal(xl.gvcn);
     const gvbm = get(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE r.key = 'teacher' AND u.status = 'active'
         AND ur.branch_id = (SELECT branch_id FROM students WHERE id = ?) AND u.id != ? ORDER BY u.id LIMIT 1`, xl.sid, xl.gvcn).id as number;
@@ -145,7 +145,7 @@ export async function runPrLoi4Tests(t: any) {
         AND ur.branch_id = (SELECT branch_id FROM students WHERE id = ?) AND u.id != ? ORDER BY u.id LIMIT 1`, xl.sid, xl.gvcn).id as number;
     const pCu = loadPrincipal(xl.gvcn);
     const vids = [1, 2, 3].map((i) => viol.recordViolation(pCu, { studentId: xl.sid, category: 'homework', ten: `LOI4d ${i}`, occurredOn: addDays(TODAY, -i), skill: 'speaking' }).violation.id);
-    const nhap = xu.deXuat(pCu, xl.sid, { kind: 'wl_3', violationIds: vids, note: 'Em vi phạm nhiều lần, cần Head quyết' });
+    const nhap = xu.deXuat(pCu, xl.sid, { kind: 'wl_3', violationIds: vids, note: 'HV vi phạm nhiều lần, cần Head quyết' });
     att.addLink(pCu, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bang-chung', displayName: 'Biên bản' });
     xu.guiDeXuat(pCu, nhap.id);
     /* Đợt mới đã có dòng "mo" chưa giao (vi phạm mới sau khi gửi) — trước LOI-4b dòng này bị gán GVCN cũ. */
@@ -171,7 +171,7 @@ export async function runPrLoi4Tests(t: any) {
     xoaNho();
     const pB = loadPrincipal(gvbm);
     const vids = [1, 2, 3].map((i) => viol.recordViolation(pB, { studentId: xl.sid, category: 'homework', ten: `LOI4e ${i}`, occurredOn: addDays(TODAY, -i) }).violation.id);
-    const nhap = xu.deXuat(pB, xl.sid, { kind: 'wl_3', violationIds: vids, note: 'Em vi phạm nhiều lần, cần Head quyết' });
+    const nhap = xu.deXuat(pB, xl.sid, { kind: 'wl_3', violationIds: vids, note: 'HV vi phạm nhiều lần, cần Head quyết' });
     att.addLink(pB, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bang-chung', displayName: 'Biên bản' });
     xu.guiDeXuat(pB, nhap.id);
     const id = get(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho'`, nhap.id).id;
@@ -205,7 +205,7 @@ export async function runPrLoi4Tests(t: any) {
     xoaNho();
     const pB = loadPrincipal(gvbm);
     const vids = [1, 2, 3].map((i) => viol.recordViolation(pB, { studentId: xl.sid, category: 'homework', ten: `LOI4c ${i}`, occurredOn: addDays(TODAY, -i) }).violation.id);
-    const nhap = xu.deXuat(pB, xl.sid, { kind: 'wl_3', violationIds: vids, note: 'Em vi phạm nhiều lần, cần Head quyết' });
+    const nhap = xu.deXuat(pB, xl.sid, { kind: 'wl_3', violationIds: vids, note: 'HV vi phạm nhiều lần, cần Head quyết' });
     att.addLink(pB, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bang-chung', displayName: 'Biên bản' });
     xu.guiDeXuat(pB, nhap.id);
     /* Đợt mới đã có dòng "mo" chưa giao ai, mang hạn chọn đã quá. */
@@ -216,12 +216,12 @@ export async function runPrLoi4Tests(t: any) {
     const r = get('SELECT trang_thai, phu_trach_id, han_chon FROM viec_xu_ly WHERE id = ?', xl.sid);
     assert(r.trang_thai === 'mo' && r.phu_trach_id === gvbm && r.han_chon === null, `dòng sau từ chối: ${JSON.stringify(r)}`);
   }));
-  check('LOI4-1b · (PTA rà #2300 P2-1) Head duyệt đề xuất → Báo PH vi phạm sinh: GĐCN chi nhánh em theo dõi nguồn "head" ngay lúc sinh', () => thu(() => {
+  check('LOI4-1b · (PTA rà #2300 P2-1) Head duyệt đề xuất → Báo PH vi phạm sinh: GĐCN chi nhánh HV theo dõi nguồn "head" ngay lúc sinh', () => thu(() => {
     assert(xl, 'seed');
     const gd = tao([{ role: 'branch_director', branches: [cnCode(xl.sid)] }]);
     const pG = loadPrincipal(xl.gvcn);
     const vids = [1, 2, 3].map((i) => viol.recordViolation(pG, { studentId: xl.sid, category: 'homework', ten: `LOI4b ${i}`, occurredOn: addDays(TODAY, -i), skill: 'speaking' }).violation.id);
-    const nhap = xu.deXuat(pG, xl.sid, { kind: 'wl_3', violationIds: vids, note: 'Em vi phạm nhiều lần, cần Head quyết' });
+    const nhap = xu.deXuat(pG, xl.sid, { kind: 'wl_3', violationIds: vids, note: 'HV vi phạm nhiều lần, cần Head quyết' });
     att.addLink(pG, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bang-chung', displayName: 'Biên bản' });
     xu.guiDeXuat(pG, nhap.id);
     yc.duyetYeuCau(P.admin, get(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho'`, nhap.id).id);
@@ -261,7 +261,7 @@ export async function runPrLoi4Tests(t: any) {
   }));
 
   // ------------------------------------------------------------------ (4) GVCN lớp nguồn khác chi nhánh theo dõi việc BPXL
-  check('LOI4-4 · chuyển lớp khác chi nhánh: GVCN lớp nguồn theo dõi + mở được việc BPXL "Nhận thông tin" (chỉ thấy em lớp mình); Head lớp nguồn (lớp không GVCN) không', () => thu(() => {
+  check('LOI4-4 · chuyển lớp khác chi nhánh: GVCN lớp nguồn theo dõi + mở được việc BPXL "Nhận thông tin" (chỉ thấy HV lớp mình); Head lớp nguồn (lớp không GVCN) không', () => thu(() => {
     const [gvCp] = gvCua(CP, 1);
     assert(gvCp && !get(`SELECT 1 AS c FROM user_roles WHERE user_id = ? AND status = 'active' AND (branch_id IS NULL OR branch_id = ?)`, gvCp, MB), 'seed: GV CP không có vai MB');
     const nguon = lop(CP, 'FOU', 8), nguon2 = lop(CP, 'FOU', 8), dich = lop(MB, 'BE', 1);
@@ -274,7 +274,7 @@ export async function runPrLoi4Tests(t: any) {
     assert(theoDoi('nhan_tin', nt.id, gvCp), 'GVCN lớp nguồn CP không theo dõi việc BPXL lớp MB');
     const pGv = loadPrincipal(gvCp);
     const k = lpb.xemNhanTin(pGv, nt.id);
-    assert(k.em.length === 1 && k.em[0].studentId === a, `GVCN thấy em: ${JSON.stringify(k.em.map((x: any) => x.studentId))}`);
+    assert(k.em.length === 1 && k.em[0].studentId === a, `GVCN thấy HV: ${JSON.stringify(k.em.map((x: any) => x.studentId))}`);
     assert(ma(() => gv.xemGiaoViec(pGv, 'nhan_tin', nt.id)) === null, 'GVCN lớp nguồn mở việc 403');
     xoaNho();
     assert(gv.viecTheoDoi(pGv).nhom.some((g: any) => g.mo.some((x: any) => x.loai === 'nhan_tin' && x.refId === nt.id)), 'Đang theo dõi không có việc');
@@ -292,12 +292,12 @@ export async function runPrLoi4Tests(t: any) {
     WHERE x.kind = 'talk_family' AND x.status = 'pending' AND s.consultant_user_id IS NOT NULL ORDER BY x.id LIMIT 1`);
   const xongBuocDau = (attemptId: number) => {
     for (const x of all(`SELECT id FROM sos_coordination_actions WHERE attempt_id = ? AND status = 'pending' AND kind NOT IN ('talk_family', 'bao_ph_tvv')`, attemptId)) {
-      ph.confirmCoordination(P.admin, x.id, { performedOn: TODAY, note: 'GVCN đã làm việc này với em.' });
+      ph.confirmCoordination(P.admin, x.id, { performedOn: TODAY, note: 'GVCN đã làm việc này với HV.' });
     }
     xoaNho();
   };
-  const GHI = 'Em hay bỏ buổi, nhờ CX nói rõ hậu quả';
-  check('LOI4-5 · ghi chú GVCN gửi Meeting: MỘT luật xem Ý thức em (`xemYThucHv`) cho panel Meeting · Tuyến · hồ sơ HV; SĐT PH vẫn theo `xemLienHePh`', () => thu(() => {
+  const GHI = 'HV hay bỏ buổi, nhờ CX nói rõ hậu quả';
+  check('LOI4-5 · ghi chú GVCN gửi Meeting: MỘT luật xem Ý thức HV (`xemYThucHv`) cho panel Meeting · Tuyến · hồ sơ HV; SĐT PH vẫn theo `xemLienHePh`', () => thu(() => {
     assert(tf?.gvcn, 'seed: cần lượt có GVCN');
     xongBuocDau(tf.attempt_id);
     const pG = loadPrincipal(tf.gvcn);
@@ -328,7 +328,7 @@ export async function runPrLoi4Tests(t: any) {
     /* Hồ sơ HV · Phối hợp: người xem không xem được Ý thức (BPXL) → ghi chú Meeting ẩn; GVCN thấy. */
     const note = (p: any) => (ph.coordinationOfStudent(p, tf.student_id).rows as any[]).flatMap((r) => r.actions).find((x: any) => x.id === m.id)?.note;
     assert(note(pG) === GHI, `hồ sơ GVCN: ${note(pG)}`);
-    assert(ma(() => ph.coordinationOfStudent(pB, tf.student_id)) === null, 'BPXL không mở được Phối hợp của em');
+    assert(ma(() => ph.coordinationOfStudent(pB, tf.student_id)) === null, 'BPXL không mở được Phối hợp của HV');
     assert(!note(pB), `hồ sơ BPXL thấy ghi chú: ${note(pB)}`);
     assert(!bB || bB.khongQuyen, `Tuyến BPXL: bước Meeting không báo "không quyền": ${JSON.stringify(bB)}`);
   }));
@@ -364,7 +364,7 @@ export async function runPrLoi4Tests(t: any) {
     migratePrLoi4(conn, lan2);
     assert(!lan2.length, `chạy lại còn đổi: ${lan2}`);
   }));
-  check('LOI4-5b · (PTA rà #2300 P2-2) panel Báo PH Meeting: ghi chú GVCN chỉ người xem được Ý thức em — BPXL theo dõi tay không thấy; TVV / GVCN thấy', () => thu(() => {
+  check('LOI4-5b · (PTA rà #2300 P2-2) panel Báo PH Meeting: ghi chú GVCN chỉ người xem được Ý thức HV — BPXL theo dõi tay không thấy; TVV / GVCN thấy', () => thu(() => {
     assert(tf?.gvcn, 'seed');
     conn.prepare('DELETE FROM viec_bao_ph WHERE phoi_hop_id = ?').run(tf.id);
     conn.prepare('DELETE FROM sos_coordination_actions WHERE id = ?').run(tf.id);
@@ -408,7 +408,7 @@ export async function runPrLoi4Tests(t: any) {
     const v = get(`SELECT v.id, v.student_id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND s.archived_at IS NULL
         AND (SELECT COALESCE((SELECT c.branch_id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1), s.branch_id)) = ?
       ORDER BY v.id LIMIT 1`, MB);
-    assert(v, 'seed: cần việc Báo PH mở của em MB');
+    assert(v, 'seed: cần việc Báo PH mở của HV MB');
     const u = tao([{ role: 'manager', branches: ['CP'] }, { role: 'teacher', branches: ['MB'] }]);
     gv.themTheoDoi(P.admin, 'bao_ph', v.id, { userIds: [u] });
     xoaNho();

@@ -61,7 +61,7 @@ export async function runPrSvSo2Tests(t: YThucTestKit) {
   }));
 
   let gvR: number | null = null;
-  check('SVSO2 (T06, K5) · hồ sơ GV theo kỳ: Kết quả R của GV R = ô bảng Phân tích GV; panel "lượt kỹ năng", em T06 Đạt, không khối việc', () => thu(() => {
+  check('SVSO2 (T06, K5) · hồ sơ GV theo kỳ: Kết quả R của GV R = ô bảng Phân tích GV; panel "lượt kỹ năng", HV T06 Đạt, không khối việc', () => thu(() => {
     const e = mt1(DU(5.0));
     xoaNho();
     const bang = pt.phanTichGiaoVien(P.mbManager, { ct: 'ft', tu: tuanNay, den: tuanNay });

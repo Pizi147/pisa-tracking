@@ -155,13 +155,13 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
             : d.moHopDuyet ? <Link className="link whitespace-nowrap font-semibold" to={duongThe(cho.id, 'duyet')}>{t('Mở Chờ duyệt')} ›</Link> : null}
         </p>
       )}
-      <Khoi tieuDe={t('Bậc em đã tới')} luat={t('Bậc em đã tới — dùng khi bậc trên web chưa đúng; lần xử lý cũ vẫn giữ.')}>
+      <Khoi tieuDe={t('Bậc HV đã tới')} luat={t('Bậc HV đã tới — dùng khi bậc trên web chưa đúng; lần xử lý cũ vẫn giữ.')}>
         {/* MOCKUP-1111 K5: cùng hàng chip một bấm với panel cả lớp (cỡ lớn); bậc đã khai = chip nền nhạt. */}
         <div {...lf.o(loi, 'bac')}>
           <ChipBac lon chon={bac} cu={laSua && d.khai ? d.khai.bac : null} onPick={setBac} nhan={t('Bậc đã xử lý')} />
         </div>
-        {lf.loiCua(loi, 'bac') && <p className="m-0 text-xs text-late">{chuaDoi ? t('Chưa đổi gì — chọn bậc hoặc ngày / tháng khác với hiện tại.') : t('Chọn bậc cao nhất em đã bị xử lý')}</p>}
-        {bac !== null && <p className="m-0 text-xs text-slate-500">{t('Lần xử lý kế tiếp của em: {nhanLoaiXuLy}.', { nhanLoaiXuLy: bacDu(nhanLoaiXuLy(kindCuaBac(bac + 1))) })}</p>}
+        {lf.loiCua(loi, 'bac') && <p className="m-0 text-xs text-late">{chuaDoi ? t('Chưa đổi gì — chọn bậc hoặc ngày / tháng khác với hiện tại.') : t('Chọn bậc cao nhất HV đã bị xử lý')}</p>}
+        {bac !== null && <p className="m-0 text-xs text-slate-500">{t('Lần xử lý kế tiếp của HV: {nhanLoaiXuLy}.', { nhanLoaiXuLy: bacDu(nhanLoaiXuLy(kindCuaBac(bac + 1))) })}</p>}
       </Khoi>
       <Khoi tieuDe={t('Chi tiết')}>
         <Truong nhan={t('Ngày / tháng xử lý')} tuyChon>

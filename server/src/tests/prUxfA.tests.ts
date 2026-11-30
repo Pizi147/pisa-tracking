@@ -89,7 +89,7 @@ export async function runPrUxfATests(t: YThucTestKit) {
     const ck = cuoiKhoaMod.cuoiKhoaTheoHocVien(be04);
     const tp = transition.transitionPlan(P.mbManager, be04);
     let coGoiY = 0;
-    assert(roster.length > 0, 'lớp có em');
+    assert(roster.length > 0, 'lớp có HV');
     for (const r of roster) {
       const e = ck.get(r.id);
       assert(r.cuoiKhoa && e && r.cuoiKhoa.tyLe === e.tyLe && !('goiY' in r.cuoiKhoa), `tyLe ${r.fullName}`);
@@ -158,7 +158,7 @@ export async function runPrUxfATests(t: YThucTestKit) {
     void luotZ;
   });
 
-  check('UXF-a (3) · VN29 hai đường: GVBM L có ô L quá hạn → em vào Cần làm + Quá hạn; dem = số dòng = badge hồ sơ lớp; PHỦ ĐỊNH GVBM R không nhận việc của ô L', () => {
+  check('UXF-a (3) · VN29 hai đường: GVBM L có ô L quá hạn → HV vào Cần làm + Quá hạn; dem = số dòng = badge hồ sơ lớp; PHỦ ĐỊNH GVBM R không nhận việc của ô L', () => {
     const r = hvl.danhSachHocVienLop(pL, { phamVi: 'toi' });
     const x = r.hocVien.find((h: any) => h.id === X.sid);
     assert(x && x.loc.includes('can-lam') && x.loc.includes('qua-han'), `X: ${JSON.stringify(x)}`);
@@ -227,18 +227,18 @@ export async function runPrUxfATests(t: YThucTestKit) {
   ghiNhatKy(F.sid, 'pause', t.addDays(tuanTruoc(7), 2));
   ghiNhatKy(F.sid, 'resume', t.addDays(tuanTruoc(5), 1));
 
-  check('UXF-a (4) · khoangTamDung một câu SQL cho cả lô; em không dừng không có khoá; em đang dừng den = null', () => {
+  check('UXF-a (4) · khoangTamDung một câu SQL cho cả lô; HV không dừng không có khoá; HV đang dừng den = null', () => {
     const G = taoHv(LOP_FT, true);
     ghiNhatKy(G.sid, 'pause', TODAY);
     let k: any;
     assert(dem(() => { k = tamDung.khoangTamDung([F.sid, G.sid, Y.sid]); }) === 1, 'một câu');
     assert(k[F.sid].length === 1 && k[F.sid][0].tu === t.addDays(tuanTruoc(7), 2) && k[F.sid][0].den === t.addDays(tuanTruoc(5), 1), JSON.stringify(k[F.sid]));
     assert(k[G.sid][0].den === null && k[G.sid][0].lyDo === 'Ốm', JSON.stringify(k[G.sid]));
-    assert(!(Y.sid in k), 'em không dừng: không khoá');
+    assert(!(Y.sid in k), 'HV không dừng: không khoá');
     conn.prepare('DELETE FROM enrollments WHERE student_id = ?').run(G.sid);   // G chỉ dùng cho phép này
   });
 
-  check('UXF-a (4) · xemChuyenLop: em FT → { tuan: n, tong: null } (bỏ 2 tuần dừng = 9; Trịnh Bảo Ngọc 8 tuần trước = 9); em lớp thường → tong = số tuần lớp; transitionPlan FT không mẫu số', () => {
+  check('UXF-a (4) · xemChuyenLop: HV FT → { tuan: n, tong: null } (bỏ 2 tuần dừng = 9; Trịnh Bảo Ngọc 8 tuần trước = 9); HV lớp thường → tong = số tuần lớp; transitionPlan FT không mẫu số', () => {
     const xf = luatLoTrinh.xemChuyenLop(P.mbManager, F.sid).hienTai.tuanHoc;
     assert(xf && xf.tuan === 9 && xf.tong === null, `F: ${JSON.stringify(xf)}`);
     const ngoc = luatLoTrinh.xemChuyenLop(P.mbManager, emId('Trịnh Bảo Ngọc')).hienTai.tuanHoc;
@@ -247,9 +247,9 @@ export async function runPrUxfATests(t: YThucTestKit) {
     assert(!huy || typeof huy.tong === 'number', `lớp thường: ${JSON.stringify(huy)}`);
     const tp = transition.transitionPlan(P.mbManager, lopId('MB FT 101'));
     assert(tp.students.length > 0 && tp.students.every((s: any) => !s.tuanHoc || s.tuanHoc.tong === null), 'FT: tong null');
-    assert(tp.students.find((s: any) => s.id === emId('Trịnh Bảo Ngọc')).tuanHoc.tuan === 9, 'panel FT: Ngọc tuần học 9 — cùng số với panel một em');
+    assert(tp.students.find((s: any) => s.id === emId('Trịnh Bảo Ngọc')).tuanHoc.tuan === 9, 'panel FT: Ngọc tuần học 9 — cùng số với panel một HV');
     const tpF = transition.transitionPlan(P.mbManager, LOP_FT).students.find((s: any) => s.id === F.sid);
-    assert(tpF.tuanHoc.tuan === xf.tuan, 'hai đường: panel cả lớp = panel một em');
+    assert(tpF.tuanHoc.tuan === xf.tuan, 'hai đường: panel cả lớp = panel một HV');
     for (const x of [tp, luatLoTrinh.xemChuyenLop(P.mbManager, F.sid)]) assert(!/"tong":16/.test(JSON.stringify(x)), 'không payload FT nào có tong 16');
   });
 
@@ -311,7 +311,7 @@ export async function runPrUxfATests(t: YThucTestKit) {
     assert(!cpIds.some((id) => get('SELECT c.branch_id FROM assessment_attempts a JOIN classes c ON c.id = a.class_id WHERE a.id = ?', d.tachBaiId(id).attemptId).branch_id === MB), 'QL CP thấy bài MB');
   });
 
-  check('UXF-a (5) · T65: Tạm dừng em có ô quá hạn → ô Tổng quan, bảng GV, hồ sơ GV, Việc, dòng Nợ Lịch Test đều giảm đúng 1 bài; Quay lại → tăng lại; hồ sơ (lượt) vẫn còn ô', () => {
+  check('UXF-a (5) · T65: Tạm dừng HV có ô quá hạn → ô Tổng quan, bảng GV, hồ sơ GV, Việc, dòng Nợ Lịch Test đều giảm đúng 1 bài; Quay lại → tăng lại; hồ sơ (lượt) vẫn còn ô', () => {
     const tuanNay = week.ensurePeriod(d.mondayOfDate(TODAY)).id;
     const doc = () => ({
       o: baiQuaHan(P.mbManager, { branchId: MB }).n as number,
@@ -465,7 +465,7 @@ export async function runPrUxfATests(t: YThucTestKit) {
   // ==================================================================== Task 9 · bảng chi nhánh theo lớp của lượt; U1 soSanhLop; F5 chip "Tất cả"
   const bangCn: any = await import('../worklist/bangChiNhanh.ts');
 
-  check('UXF-a (9) · bảng chi nhánh khung FT: Case từ lượt FT của em nay học lớp thường nằm ở HÀNG LỚP CỦA LƯỢT (cùng hàm bộ lọc khung); số ô = số dòng; = Case mở ở hồ sơ GV phụ trách', () => {
+  check('UXF-a (9) · bảng chi nhánh khung FT: Case từ lượt FT của HV nay học lớp thường nằm ở HÀNG LỚP CỦA LƯỢT (cùng hàm bộ lọc khung); số ô = số dòng; = Case mở ở hồ sơ GV phụ trách', () => {
     const H = taoHv(LOP_FT, true);
     const luotH = themLuot({ ...H, cid: LOP_FT, no: 1, kind: 'mock', tuan: tuanTruoc(1) });
     const caseH = Number(conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, attempt_id, category, topic, origin_kind, status, owner_user_id, detected_at, created_at) VALUES (?,?,?, 'reading', 'reading', 'mock', 'in_progress', ?, ?, ?)`)
@@ -479,7 +479,7 @@ export async function runPrUxfATests(t: YThucTestKit) {
     const tongFt = b.hang.reduce((n: number, h: any) => n + h.o.caseMo.n, 0);
     assert(tongFt <= b.tong.caseMo.n && metricsSvc.metricSet(P.mbManager, 'case-mo', { branchId: MB, program: 'ft' }).ids.includes(caseH), 'Case thuộc khung FT ở ô tổng');
     const thuong = bangCn.bangChiNhanh(P.mbManager, { branchId: MB, ct: 'thuong' }).hang.find((h: any) => h.id === LOP);
-    assert(!thuong || !bangCn.oBangChiNhanh(P.mbManager, { branchId: MB, ct: 'thuong', cot: 'caseMo', khoa: `lop:${LOP}` }).rows.some((r: any) => r.id === caseH), 'không rơi sang hàng lớp thường em đang học');
+    assert(!thuong || !bangCn.oBangChiNhanh(P.mbManager, { branchId: MB, ct: 'thuong', cot: 'caseMo', khoa: `lop:${LOP}` }).rows.some((r: any) => r.id === caseH), 'không rơi sang hàng lớp thường HV đang học');
     assert(hoSoGv.caseMoCuaGv(P.mbManager, gvMb[0], [MB], 'ft').some((c: any) => c.id === caseH), 'hồ sơ GV phụ trách (khung FT) có Case này');
   });
 

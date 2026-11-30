@@ -71,7 +71,7 @@ export function tinhTrangLop(classId: number) {
   const cho = { n: r.cho_n, tu: r.cho_tu };
   const treo = [
     nMiniTest > 0 ? `${nMiniTest} Mini Test chưa ghi` : null,
-    cho.n > 0 && cho.tu ? `${CHU_CHUYEN_LOP.sapChuyen(tuanLich(cho.tu, demoToday()))} (${cho.n} em)` : null,
+    cho.n > 0 && cho.tu ? `${CHU_CHUYEN_LOP.sapChuyen(tuanLich(cho.tu, demoToday()))} (${cho.n} HV)` : null,
   ].filter(Boolean);
   return { soTungGhiDanh, soDangHoc, soSapNhan, gan, coDuLieu: soTungGhiDanh > 0 || gan.length > 0, conTreo: treo.length ? `Còn treo: ${treo.join(' · ')}` : null };
 }
@@ -81,9 +81,9 @@ export function tinhTrangLop(classId: number) {
  * Lộ trình tiếp theo cùng hàm badge "n HV chưa chốt lộ trình" (`emChuaCoLenh`), đã chốt hết thì chỉ còn chờ tới tuần chuyển.
  */
 function lyDoConEm(c: { id: number; is_fast_track: number }, soDangHoc: number): string {
-  if (c.is_fast_track) return `Còn ${soDangHoc} học viên đang học — chuyển lớp từng em hoặc chuyển nhiều em trước.`;
+  if (c.is_fast_track) return `Còn ${soDangHoc} học viên đang học — chuyển lớp từng HV hoặc chuyển nhiều HV trước.`;
   const chuaChot = emChuaCoLenh([c.id]).get(c.id)?.length ?? 0;
-  return chuaChot > 0 ? `Còn ${chuaChot} em chưa chốt Lộ trình tiếp theo.` : `Còn ${soDangHoc} em chờ tới tuần chuyển lớp.`;
+  return chuaChot > 0 ? `Còn ${chuaChot} HV chưa chốt Lộ trình tiếp theo.` : `Còn ${soDangHoc} HV chờ tới tuần chuyển lớp.`;
 }
 
 const lyDoSapNhan = (n: number) => `Còn ${n} quyết định chuyển lớp ĐẾN lớp này — huỷ hoặc đổi lớp đến trước.`;
@@ -171,8 +171,8 @@ export function ketThucLop(p: Principal | null, classId: number, o: { lyDo?: str
     const dangHoc = (db().prepare(`SELECT student_id FROM enrollments WHERE class_id = ? AND status = 'active'`).all(classId) as any[]).map((r) => r.student_id as number);
     ketThucEm = c.is_fast_track ? dangHoc : (emChuaCoLenh([classId]).get(classId) ?? []);
     conCho = dangHoc.length - ketThucEm.length;
-    if (conCho) canXacNhan('Còn {n} em đang học — Kết thúc học {k} em (vào Lưu trữ); {c} em đã chốt Lộ trình tiếp giữ nguyên, lớp tự kết thúc khi các em chuyển đi. Tiếp tục?', { n: dangHoc.length, k: ketThucEm.length, c: conCho }, 'Kết thúc học các em');
-    else canXacNhan('Còn {n} em đang học — Kết thúc học {n} em (vào Lưu trữ) rồi kết thúc lớp?', { n: dangHoc.length }, 'Kết thúc học và kết thúc lớp');
+    if (conCho) canXacNhan('Còn {n} HV đang học — Kết thúc học {k} HV (vào Lưu trữ); {c} HV đã chốt Lộ trình tiếp giữ nguyên, lớp tự kết thúc khi các HV chuyển đi. Tiếp tục?', { n: dangHoc.length, k: ketThucEm.length, c: conCho }, 'Kết thúc học các HV');
+    else canXacNhan('Còn {n} HV đang học — Kết thúc học {n} HV (vào Lưu trữ) rồi kết thúc lớp?', { n: dangHoc.length }, 'Kết thúc học và kết thúc lớp');
   }
   /* RKC-4a (chủ SP 07/11; trước: "huỷ hoặc đổi lớp đến trước"): người làm được hỏi MỘT câu nêu số quyết định đến, đồng ý = huỷ cùng giao dịch (lý do ghi
      rõ, Khôi phục ở Chuyển lớp). Hệ thống (`p = null`, lớp trống) không hỏi — giữ chặn. */

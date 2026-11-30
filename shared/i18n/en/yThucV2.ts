@@ -13,7 +13,7 @@ export const EN_Y_THUC_V2 = {
   'Đề xuất {nhan} · chờ Head': 'Proposed {nhan} · awaiting Head',
   'Head trả lời trước {ngay}': 'Head replies by {ngay}',
   'Báo PH sinh khi nào': 'When the parent-report task appears',
-  'GVCN lưu xử lý (kể cả đề xuất chờ Head) → TVV của em có việc Báo PH, hạn 5 ngày. TVV ghi Nội dung: đã báo gì, PH nói gì.':
+  'GVCN lưu xử lý (kể cả đề xuất chờ Head) → TVV của HV có việc Báo PH, hạn 5 ngày. TVV ghi Nội dung: đã báo gì, PH nói gì.':
     'When the homeroom teacher saves an action (including a proposal awaiting the Head), the student\'s consultant gets a parent-report task due in 5 days. The consultant writes the Content: what was told and what the parent said.',
   'Xong · 7 ngày': 'Done · 7 days',
   'Thang · {ten}': 'Ladder · {ten}',
@@ -25,11 +25,11 @@ export const EN_Y_THUC_V2 = {
   'Tiến trình xử lý': 'Handling steps',
   'chỉ khi xử lý': 'only when actioned',
   'Sau khi lưu': 'After saving',
-  'việc cho TVV của em, hạn 5 ngày': 'a task for the student\'s consultant, due in 5 days',
-  'Hồ sơ Ý thức của em ›': 'Student\'s conduct profile ›',
+  'việc cho TVV của HV, hạn 5 ngày': 'a task for the student\'s consultant, due in 5 days',
+  'Hồ sơ Ý thức của HV ›': 'Student\'s conduct profile ›',
   /* YT-b (mockup v19 B1–B5, chủ SP duyệt #1482): panel Phối hợp ở Công việc chỉ còn em cần làm. */
   'GVCN gửi': 'Homeroom sent',
-  'Không còn em nào cần làm': 'No students left to do',
+  'Không còn HV nào cần làm': 'No students left to do',
   'Xong việc này ở {lop}': (b) => `This task is done for ${b.lop}`,
   'Đã báo · hồ sơ lớp ›': 'Reported · class profile ›',
   'Đã làm · hồ sơ lớp ›': 'Done · class profile ›',

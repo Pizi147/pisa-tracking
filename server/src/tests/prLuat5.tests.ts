@@ -20,7 +20,7 @@ export async function runPrLuat5Tests(t: YThucTestKit) {
   const gvbm = P.w1Teacher; const gvcn = P.coreTeacher; const ql = P.mbManager;
   let dem = 0;
   const moiEm = (): number => {
-    const ten = `LUAT5 em ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
+    const ten = `LUAT5 HV ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
     intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `luat5-${ten}` } as any);
     const st = conn.prepare('SELECT id FROM students WHERE full_name = ?').get(ten) as any;
     const cy = conn.prepare("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'").get(st.id) as any;
@@ -97,7 +97,7 @@ export async function runPrLuat5Tests(t: YThucTestKit) {
   await checkAsync('L5-5 · QL từ chối → giữ nguyên, GVCN thấy lý do; GVCN rút thẻ còn chờ → lần xử lý giữ', () => thu(() => {
     const sid = moiEm(); const [v1] = nVp(sid, 1);
     const r1 = xuLy(gvcn, sid, [v1]);
-    xu.thuHoiXuLy(gvcn, r1.id, { lyDo: 'Em không vi phạm' });
+    xu.thuHoiXuLy(gvcn, r1.id, { lyDo: 'HV không vi phạm' });
     yc.tuChoiYeuCau(ql, theThuHoi(r1.id)[0].id, 'Đã đối chiếu, vi phạm đúng');
     assert(trangThai(r1.id) === 'done' && bac(sid) === 1, 'giữ nguyên');
     const x = xu.xemXuLy(gvcn, r1.id);
@@ -110,10 +110,10 @@ export async function runPrLuat5Tests(t: YThucTestKit) {
   await checkAsync('L5-6 · QL thu hồi thẳng (lý do bắt buộc) → "Đã thu hồi" ngay, thẻ tự duyệt (ai · lúc · lý do)', () => thu(() => {
     const sid = moiEm(); const [v1] = nVp(sid, 1);
     const r1 = xuLy(gvcn, sid, [v1]);
-    xu.thuHoiXuLy(ql, r1.id, { lyDo: 'Ghi nhầm em' });
+    xu.thuHoiXuLy(ql, r1.id, { lyDo: 'Ghi nhầm HV' });
     const the = theThuHoi(r1.id);
     assert(trangThai(r1.id) === 'thu_hoi' && bac(sid) === 0, 'thu hồi ngay');
-    assert(the.length === 1 && the[0].trang_thai === 'duyet' && the[0].tu_duyet === 1 && the[0].nguoi_xin === ql.userId && the[0].nguoi_duyet === ql.userId && the[0].ly_do === 'Ghi nhầm em', JSON.stringify(the[0]));
+    assert(the.length === 1 && the[0].trang_thai === 'duyet' && the[0].tu_duyet === 1 && the[0].nguoi_xin === ql.userId && the[0].nguoi_duyet === ql.userId && the[0].ly_do === 'Ghi nhầm HV', JSON.stringify(the[0]));
   }));
 
   await checkAsync('L5-7 · mọi số đếm bỏ lần "Đã thu hồi" (một cửa trạng thái) — dòng thời gian vẫn hiện; vi phạm xử lý lại được', () => thu(() => {
@@ -121,7 +121,7 @@ export async function runPrLuat5Tests(t: YThucTestKit) {
     const r1 = xuLy(gvcn, sid, [v1]);
     const xong = () => tk.yThucMetric(ql, 'bien-phap-da-thuc-hien', { from: TODAY, to: TODAY }).ids as number[];
     assert(xong().includes(r1.id), 'trước: có trong số đã thực hiện');
-    xu.thuHoiXuLy(ql, r1.id, { lyDo: 'Ghi nhầm em' });
+    xu.thuHoiXuLy(ql, r1.id, { lyDo: 'Ghi nhầm HV' });
     const hv = xu.yThucHocVien(ql, sid);
     assert(hv.chuoi.soXuLy === 0 && hv.bac === 0 && hv.coTheKhai === true, `soXuLy ${hv.chuoi.soXuLy} bac ${hv.bac}`);
     assert(!xong().includes(r1.id), 'Phân tích không đếm lần đã thu hồi');
@@ -151,7 +151,7 @@ export async function runPrLuat5Tests(t: YThucTestKit) {
     const sid = moiEm(); const [v1, v2, v3, v4] = nVp(sid, 4);
     xuLy(gvcn, sid, [v1]); xuLy(gvcn, sid, [v2]);
     assert(ma(() => xu.deXuat(gvcn, sid, { kind: 'wl_1', violationIds: [v3], note: 'Không tăng bậc nhưng chọn bậc kế' })) === 400, 'bậc kế không phải "không tăng bậc"');
-    const nhap = xu.deXuat(gvcn, sid, { kind: 'report_2', violationIds: [v3], note: 'Em tiến bộ, giữ Report 2' });
+    const nhap = xu.deXuat(gvcn, sid, { kind: 'report_2', violationIds: [v3], note: 'HV tiến bộ, giữ Report 2' });
     const m = xu.guiDeXuat(gvcn, nhap.id);
     assert(m.status === 'cho_duyet', 'gửi được không cần tệp');
     const the = yc.theCuaDoiTuong('discipline_measure', [nhap.id]).find((c: any) => c.loai === 'y_thuc');
@@ -163,7 +163,7 @@ export async function runPrLuat5Tests(t: YThucTestKit) {
     const thap = xu.deXuat(gvcn, sid, { kind: 'report_1', violationIds: [v4], note: 'Nhẹ hơn: Report 1 lặp lại' });
     assert(xu.guiDeXuat(gvcn, thap.id).status === 'cho_duyet', 'bậc thấp hơn');
     const em2 = moiEm(); const [w1] = nVp(em2, 1);
-    assert(ma(() => xu.deXuat(gvcn, em2, { kind: 'report_1', violationIds: [w1], note: 'Chưa có bậc nào cả' })) === 400, 'em chưa có bậc: không có "không tăng bậc"');
+    assert(ma(() => xu.deXuat(gvcn, em2, { kind: 'report_1', violationIds: [w1], note: 'Chưa có bậc nào cả' })) === 400, 'HV chưa có bậc: không có "không tăng bậc"');
   }));
 
   await checkAsync('L5-10 · quyền: GVCN lớp khác / QL chi nhánh khác thu hồi → 403, QL chi nhánh khác duyệt thẻ → 403; cờ thuHoiThang do máy chủ; QL thẳng → chuông GVCN', () => thu(async () => {
@@ -180,14 +180,14 @@ export async function runPrLuat5Tests(t: YThucTestKit) {
     xu.thuHoiXuLy(gvcn, r1.id, { lyDo: 'Bấm nhầm' });
     assert(ma(() => yc.duyetYeuCau(P.cpManager, theThuHoi(r1.id)[0].id)) === 403 && trangThai(r1.id) === 'done', 'QL chi nhánh khác duyệt thẻ');
     yc.rutYeuCau(gvcn, theThuHoi(r1.id)[0].id);
-    xu.thuHoiXuLy(ql, r1.id, { lyDo: 'Ghi nhầm em' });
+    xu.thuHoiXuLy(ql, r1.id, { lyDo: 'Ghi nhầm HV' });
     assert(hang("SELECT id FROM notifications WHERE user_id = ? AND dedup_key = ?", gvcn.userId, `yt-thu-hoi:${r1.id}`).length === 1, 'GVCN nhận chuông "để biết"');
   }));
 
   await checkAsync('L5-11 · đã xác nhận cấp bậc sau khi thu hồi → không huỷ quyết định được (400, nói lý do); thu hồi giữ', () => thu(() => {
     const sid = moiEm(); const [v1] = nVp(sid, 1);
     const r1 = xuLy(gvcn, sid, [v1]);
-    xu.thuHoiXuLy(ql, r1.id, { lyDo: 'Ghi nhầm em' });
+    xu.thuHoiXuLy(ql, r1.id, { lyDo: 'Ghi nhầm HV' });
     xu.khaiBac(gvcn, sid, { bac: 2, ghiChu: 'Report 2 tháng 8, cô Hà gửi' });
     yc.huyQuyetDinh(ql, theThuHoi(r1.id)[0].id);   // RKC-3a: khai sau thu hồi vẫn huỷ được (bậc = max, không đếm hai lần)
     assert(trangThai(r1.id) !== 'thu_hoi', 'huỷ quyết định thu hồi → lần xử lý về');

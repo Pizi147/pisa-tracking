@@ -9,7 +9,7 @@ import { chuPhuHuynh, type LienHe } from '@shared/domain/index.ts';
 export function OPhuHuynh({ l }: { l: LienHe }) {
   const ten = chuPhuHuynh(l);
   if (!ten && !l.parentPhone) {
-    return l.phone ? <span className="text-xs text-slate-400">{t('Em')} · <span className="tabular-nums text-slate-200">{l.phone}</span></span>
+    return l.phone ? <span className="text-xs text-slate-400">{t('HV')} · <span className="tabular-nums text-slate-200">{l.phone}</span></span>
       : <span className="text-xs text-slate-500">{t('chưa có')}</span>;
   }
   return (

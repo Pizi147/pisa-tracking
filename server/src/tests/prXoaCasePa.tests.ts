@@ -69,7 +69,7 @@ export async function runPrXoaCasePaTests(t: any) {
     assert(lech.length === 0, `khôi phục lệch bảng: ${lech.join(', ')}`);
   }));
 
-  check('XCP-2 · Quyền: GV môn khác / QL chi nhánh khác 403 (Case + PA); GVCN lớp em xoá thẳng; QL thấy "ngay"', () => thu(() => {
+  check('XCP-2 · Quyền: GV môn khác / QL chi nhánh khác 403 (Case + PA); GVCN lớp HV xoá thẳng; QL thấy "ngay"', () => thu(() => {
     const caseId = taoCase();
     const iv = themPa(caseId);
     for (const ai of [P.w1Teacher, P.cpManager]) {

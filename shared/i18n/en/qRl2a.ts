@@ -16,5 +16,5 @@ export const EN_Q_RL2A = {
   'Khôi phục được trong 30 ngày (Quản trị › Đã xoá hoặc Lưu trữ).': 'Can be restored within 30 days (Admin › Deleted or Archive).',
   'Khôi phục {ok}, lỗi {loi}: {ly}': 'Restored {ok}, failed {loi}: {ly}',
   'Đã khôi phục {n} học viên': '{n} students restored',
-  'Xoá hồ sơ và mọi dữ liệu của các em này.': 'Deletes the profile and all data of these students.',
+  'Xoá hồ sơ và mọi dữ liệu của các HV này.': 'Deletes the profile and all data of these students.',
 } satisfies Record<string, Dich>;

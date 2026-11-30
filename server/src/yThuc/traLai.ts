@@ -158,7 +158,7 @@ export function traLai(p: Principal, body: { violationId?: unknown; measureId?: 
     : db().prepare('SELECT id, student_id, kind, custom_name FROM discipline_measures WHERE id = ?').get(mid) as any;
   if (!goc) throw notFound(vid ? 'Không tìm thấy vi phạm.' : 'Không tìm thấy lần xử lý.');
   const s = db().prepare(`SELECT s.id AS student_id, s.full_name, s.student_code, s.consultant_user_id, ${CHI_NHANH_EM} AS em_branch FROM students s WHERE s.id = ?`).get(goc.student_id) as any;
-  if (!coTheTraLai(p, s)) throw forbidden('Chỉ TVV, CX hoặc Head của em trả lại được vi phạm.');
+  if (!coTheTraLai(p, s)) throw forbidden('Chỉ TVV, CX hoặc Head của HV trả lại được vi phạm.');
   /* N61 ĐÃ CHỐT: Báo PH đã xong / đã bỏ thì không trả lại. Vi phạm chưa có lần xử lý (chưa sinh Báo PH) → trả được. Cả lần xử lý: Báo PH phải còn mở. */
   const bp = baoPhLienQuan(mid, vid);
   /* rà #1927 lần 2: lần xử lý không còn (thu hồi / Head từ chối) → việc Báo PH chỉ xem — cùng câu với giao diện (`xuLyCon`). */
@@ -213,7 +213,7 @@ export function hoanTacTraLai(p: Principal, id: number): { ok: true } {
   const r = load(id);
   if (r.trang_thai === 'xong' && GV_HOAN_TAC.has(r.ket_qua)) return hoanTacGv(p, r);
   if (r.nguoi_tra !== p.userId) throw forbidden('Chỉ người trả lại hoàn tác được — dùng Rút yêu cầu.');   // AU-2111 B1-07: nói đúng lý do
-  if (!conHieuLuc(p.userId, r.student_id)) throw forbidden('Bạn không còn vai ở chi nhánh của em — nhờ Head chi nhánh của em rút yêu cầu.');   // AU-2111 R1
+  if (!conHieuLuc(p.userId, r.student_id)) throw forbidden('Bạn không còn vai ở chi nhánh của HV — nhờ Head chi nhánh của HV rút yêu cầu.');   // AU-2111 R1
   if (r.trang_thai !== 'mo' || Date.now() - Date.parse(r.tra_luc) > HOAN_TAC_MS) throw badRequest('Quá thời gian Hoàn tác — dùng Rút yêu cầu.');
   tx(() => {
     const dung = baoPhDangDung(id);
@@ -367,7 +367,7 @@ function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut'; ketQua
 /** Rút (phía TVV, khi GV chưa xử lý). */
 export function rutTraLai(p: Principal, id: number): TraLaiView {
   const r = load(id);
-  if (!coTheTraLai(p, r)) throw forbidden('Chỉ TVV, CX hoặc Head của em rút được yêu cầu.');
+  if (!coTheTraLai(p, r)) throw forbidden('Chỉ TVV, CX hoặc Head của HV rút được yêu cầu.');
   if (r.trang_thai !== 'mo') throw conflict(DA_DOI);
   tx(() => dong(r, p.userId, { trangThai: 'rut' }));
   return xemTraLai(p, id);
@@ -375,7 +375,7 @@ export function rutTraLai(p: Principal, id: number): TraLaiView {
 
 function requireLam(p: Principal, r: any): void {
   if (r.trang_thai !== 'mo') throw conflict(r.trang_thai === 'rut' ? 'TVV đã rút yêu cầu — mở lại để xem.' : DA_DOI);
-  if (!coTheLam(p, docViec('tra_lai', r.id))) throw forbidden('Chỉ người nhận việc, GVCN lớp em đang học hoặc Head xử lý được yêu cầu trả lại.');
+  if (!coTheLam(p, docViec('tra_lai', r.id))) throw forbidden('Chỉ người nhận việc, GVCN lớp HV đang học hoặc Head xử lý được yêu cầu trả lại.');
 }
 
 /**

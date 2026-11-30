@@ -44,7 +44,7 @@ export async function runPrOv10aTests(t: YThucTestKit) {
       WHERE b.code = 'CP' AND c.is_fast_track = 1 AND c.status = 'active' AND e.status = 'active' ORDER BY e.student_id LIMIT 1`);
   const luot = one(`SELECT id FROM assessment_attempts WHERE student_id = ? AND class_id = ? AND status != 'cancelled' ORDER BY id LIMIT 1`, em?.id, em?.lop)?.id;
 
-  check('OV10a-0 · dữ liệu thử đủ (em FT CP, lượt MT)', () => { assert(em?.id && luot, JSON.stringify({ em, luot })); });
+  check('OV10a-0 · dữ liệu thử đủ (HV FT CP, lượt MT)', () => { assert(em?.id && luot, JSON.stringify({ em, luot })); });
 
   /* ---- Bảng (vai × nút → khoá): vai thiếu khoá thì máy chủ 403, nút phải dùng đúng khoá đó ---- */
   check('OV10a-1 · "+ Case cho {kỹ năng}" (khoá sos.report): TVV · CX · Admin không có khoá, báo Case → 403; nút theo cờ máy chủ `canReport`', () => {

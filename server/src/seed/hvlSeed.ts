@@ -62,7 +62,7 @@ export function buildHvlDemo(ctx: BuildCtx): { students: number } {
   /* Case Reading thứ hai do GV tạo tay — song song có chủ ý với Case SOS tự tạo cùng kỹ năng. */
   reportIssue(nguoiDay(ft101, 'reading'), {
     studentId: ngoc.id, cycleId: ngoc.cycleId, topic: 'reading', title: 'Đọc chậm, hết giờ ở Part 3',
-    summary: 'Em làm Reading chậm, thường không kịp Part 3 dù hiểu bài.', primaryCode: primary('reading'), parallel: true,
+    summary: 'HV làm Reading chậm, thường không kịp Part 3 dù hiểu bài.', primaryCode: primary('reading'), parallel: true,
   } as any);
 
   // ---------------------------------------------------------------- H2 · MB FOU 12
@@ -70,11 +70,11 @@ export function buildHvlDemo(ctx: BuildCtx): { students: number } {
   const gvcn12 = nguoiDay(fou12, null);
   reportIssue(gvcn12, {
     studentId: linh.id, cycleId: linh.cycleId, topic: 'writing', title: 'Chia thì sai ở câu phức',
-    summary: 'Em hay chia sai thì trong câu phức và dùng sai mạo từ.', primaryCode: primary('writing', 'FOU'),
+    summary: 'HV hay chia sai thì trong câu phức và dùng sai mạo từ.', primaryCode: primary('writing', 'FOU'),
   } as any);
   reportIssue(gvcn12, {
     studentId: linh.id, cycleId: linh.cycleId, topic: 'speaking', title: 'Phát âm âm cuối',
-    summary: 'Em bỏ âm cuối /s/ và /t/ khi đọc từ, cần luyện lại.', primaryCode: primary('speaking', 'FOU'),
+    summary: 'HV bỏ âm cuối /s/ và /t/ khi đọc từ, cần luyện lại.', primaryCode: primary('speaking', 'FOU'),
   } as any);
   const vy = them(fou12, 'Nguyễn Thảo Vy', null, '-');
   planRegularTests(loadPrincipal(ctx.userId.get('MGR_MB')!), fou12, { studentIds: [vy.id], kinds: ['final'] });

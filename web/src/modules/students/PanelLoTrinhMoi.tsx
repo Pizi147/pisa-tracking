@@ -29,8 +29,8 @@ export type GiaTriDung = { ngay: string; lyDo: string; quayLai: boolean };
 export function KhoiDung({ v, onChange, loTrinh, disabled }: { v: GiaTriDung; onChange: (v: GiaTriDung) => void; loTrinh: string | null; disabled?: boolean }) {
   const { homNay } = useNgayNghiepVu();
   const dong = v.quayLai
-    ? [t('Đưa em vào Lưu trữ · Tạm dừng'), t('Đóng lộ trình {lt} · KQ thi giữ ở hồ sơ', { lt: loTrinh ?? '' }), t('Quay lại học ở Lưu trữ mở Lộ trình mới')]
-    : [t('Đưa em vào Lưu trữ · Kết thúc học'), t('Kết thúc lộ trình {lt} · KQ thi giữ ở hồ sơ', { lt: loTrinh ?? '' }), t('Việc Bước tiếp xong')];
+    ? [t('Đưa HV vào Lưu trữ · Tạm dừng'), t('Đóng lộ trình {lt} · KQ thi giữ ở hồ sơ', { lt: loTrinh ?? '' }), t('Quay lại học ở Lưu trữ mở Lộ trình mới')]
+    : [t('Đưa HV vào Lưu trữ · Kết thúc học'), t('Kết thúc lộ trình {lt} · KQ thi giữ ở hồ sơ', { lt: loTrinh ?? '' }), t('Việc Bước tiếp xong')];
   return (
     <div className="flex flex-col gap-3">
       <Truong nhan={t('Từ ngày')}><div className="max-w-[220px]"><ONgay kieu="ngay" value={v.ngay || null} onChange={(ngay) => onChange({ ...v, ngay })} toiDa={homNay ?? undefined} disabled={disabled} /></div></Truong>
@@ -57,7 +57,7 @@ export const thanHocTiep = (v: GiaTriHocTiep) => ({
 });
 /** id ô Lớp của Học tiếp = `lf.oId('lop-hoc-tiep')` ở form gọi (`loiHocTiep`) — "n ô cần sửa ↑" nhảy tới ô / nút Thử lại. */
 const O_LOP_HOC_TIEP = 'o-lop-hoc-tiep';
-const CHU_KHONG_HOC_TIEP = () => t('Chỉ khi em đang học lộ trình này — chọn Lộ trình mới.');
+const CHU_KHONG_HOC_TIEP = () => t('Chỉ khi HV đang học lộ trình này — chọn Lộ trình mới.');
 export const loiHocTiep = (v: GiaTriHocTiep, bt: TrangThaiBuocTiep) => (bt.hocTiepDuoc === false ? [{ khoa: 'chon', nhan: t('Học tiếp'), lyDo: CHU_KHONG_HOC_TIEP() }]
   : v.lopKhac && !v.lopMoiId ? [{ khoa: 'lop-hoc-tiep', nhan: t('Lớp'), lyDo: t('Chọn lớp') }] : []);
 export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 'var(--surface)' }: {

@@ -64,8 +64,8 @@ export function capNhatThongTinLop(
     const m = (conn.prepare('SELECT COUNT(*) n FROM assessment_attempts WHERE class_id = ?').get(classId) as any).n as number;
     if (n || m) {
       canXacNhan(doiCt
-        ? 'Lớp có {n} học viên, {m} bài Test — vẫn đổi chương trình? Lộ trình {n} em giữ nguyên, bài cũ giữ chương trình cũ, bài mới theo chương trình mới.'
-        : 'Lớp có {n} học viên, {m} bài Test — vẫn đổi lộ trình? Lộ trình {n} em giữ nguyên, bài cũ giữ lộ trình cũ, bài mới theo lộ trình mới.', { n, m }, doiCt ? 'Đổi chương trình' : 'Đổi lộ trình');
+        ? 'Lớp có {n} học viên, {m} bài Test — vẫn đổi chương trình? Lộ trình {n} HV giữ nguyên, bài cũ giữ chương trình cũ, bài mới theo chương trình mới.'
+        : 'Lớp có {n} học viên, {m} bài Test — vẫn đổi lộ trình? Lộ trình {n} HV giữ nguyên, bài cũ giữ lộ trình cũ, bài mới theo lộ trình mới.', { n, m }, doiCt ? 'Đổi chương trình' : 'Đổi lộ trình');
     }
   }
 

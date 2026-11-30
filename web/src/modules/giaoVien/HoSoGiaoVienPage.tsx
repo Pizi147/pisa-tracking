@@ -308,8 +308,8 @@ function ChipBanGiaoLop({ l }: { l: LopHs }) {
   if (!b) return null;
   return (
     <Link to={`/hoc-vien/lop/${l.id}?viec=ban-giao${b.maMon ? `&mon=${b.maMon}` : ''}`} className={`${CHIP_TRON} bg-soon-bg tabular-nums text-soon no-underline hover:underline`}
-      title={b.loai === 'gvcn' ? t('Phiếu bàn giao đã xác nhận / số em có quyết định chuyển lớp') : t('Môn {mon}: số em đã ghi bàn giao / số em cần ghi', { mon: b.mon })}>
-      {t('Bàn giao{mon} {da}/{n} em', { mon: b.mon ? ` ${b.mon} ·` : '', da: b.da, n: b.n })}
+      title={b.loai === 'gvcn' ? t('Phiếu bàn giao đã xác nhận / số HV có quyết định chuyển lớp') : t('Môn {mon}: số HV đã ghi bàn giao / số HV cần ghi', { mon: b.mon })}>
+      {t('Bàn giao{mon} {da}/{n} HV', { mon: b.mon ? ` ${b.mon} ·` : '', da: b.da, n: b.n })}
     </Link>
   );
 }
@@ -508,7 +508,7 @@ function KhoiHocThuat({ data, cs, ky }: { data: HoSo; cs: ApiCs; ky: string }) {
         <span className="flex items-center gap-2 max-sm:w-full">
           {coKhung.size > 1 && <CongTac v8 value={khung} onChange={(k) => setChon(k)} muc={[['ft', 'Fast Track'], ['thuong', t('Lớp thường')]]} />}
           <NutLuat label={t('Học thuật')} phai>
-            {t('Test (MT, Progress, Final — không gồm thi thật): theo quy tắc Overall, một lượt = một lượt Test của một HV × kỹ năng GV dạy, gán theo lớp em học lúc Test. Tiến bộ: lượt có điểm cao hơn lượt MT trước của chính HV ở cùng kỹ năng (Fast Track). Thi thật (IELTS): mỗi HV × kỹ năng GV từng dạy em, so Target overall — Pass = bằng hoặc trên Target, Exceed = trên Target. Bảng lớp: lớp khai giảng lâu nhất lên đầu, rồi lớp đáng lo; lớp đã kết thúc ở cuối.')}
+            {t('Test (MT, Progress, Final — không gồm thi thật): theo quy tắc Overall, một lượt = một lượt Test của một HV × kỹ năng GV dạy, gán theo lớp HV học lúc Test. Tiến bộ: lượt có điểm cao hơn lượt MT trước của chính HV ở cùng kỹ năng (Fast Track). Thi thật (IELTS): mỗi HV × kỹ năng GV từng dạy HV, so Target overall — Pass = bằng hoặc trên Target, Exceed = trên Target. Bảng lớp: lớp khai giảng lâu nhất lên đầu, rồi lớp đáng lo; lớp đã kết thúc ở cuối.')}
           </NutLuat>
         </span>
       </div>
@@ -701,8 +701,8 @@ function KhoiBoTro({ ds }: { ds: BoTroHs[] }) {
     return x.hanMiniTest ? <ChipHan loai="mini-test" han={x.hanMiniTest} vien /> : <span className="text-slate-500">—</span>;
   };
   return (
-    <Card title={<span className="inline-flex items-center">{t('Em đang bổ trợ')}<DemDau n={ds.length} /></span>} bodyClass="p-0">
-      <Bang ten={t('Em đang bổ trợ')} deu khung={false} khoa={(x) => x.hvId} hang={ds}
+    <Card title={<span className="inline-flex items-center">{t('HV đang bổ trợ')}<DemDau n={ds.length} /></span>} bodyClass="p-0">
+      <Bang ten={t('HV đang bổ trợ')} deu khung={false} khoa={(x) => x.hvId} hang={ds}
         cot={[
           { key: 'ten', nhan: t('Học viên'), kieu: 'ten', linhHoat: true, rong: 220 },
           { key: 'buoi', nhan: t('Bổ trợ miễn phí'), kieu: 'chu', rong: 240 },

@@ -45,7 +45,7 @@ export function LopKeHoach({ lop, mo, onToggle, onHienDien, loc = null, hvChon =
   };
   const nutXep = lop.loai === 'thuong' && lop.hvChuaCoLich > 0 && !lop.chiXem ? (
     <button type="button" className="btn btn-sm min-h-[28px] font-normal" disabled={busy} onClick={(e) => { e.stopPropagation(); void xepCaLop(); }}
-      title={t('{n} em chưa có Progress Test / Final Test', { n: lop.hvChuaCoLich })}>
+      title={t('{n} HV chưa có Progress Test / Final Test', { n: lop.hvChuaCoLich })}>
       {busy ? t('Đang tạo…') : t('Xếp cả lớp theo đề xuất')}
     </button>
   ) : null;
@@ -62,11 +62,11 @@ export function LopKeHoach({ lop, mo, onToggle, onHienDien, loc = null, hvChon =
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           {lop.chiXem ? <span className={`${CHIP_TRON} !border-[var(--line-strong)] bg-[var(--surface)] text-dim`}>{t('Chỉ xem')}</span>
             : lop.loai === 'ft' && lop.chuaCoLichTiep > 0 && (!loc || loc === 'chua-xep') ? (
-              <button type="button" className="o-so" onClick={(e) => { e.stopPropagation(); onLocLop?.('chua-xep'); }}>{t('Chưa đủ lịch MT · {n} em', { n: lop.chuaCoLichTiep })}</button>
+              <button type="button" className="o-so" onClick={(e) => { e.stopPropagation(); onLocLop?.('chua-xep'); }}>{t('Chưa đủ lịch MT · {n} HV', { n: lop.chuaCoLichTiep })}</button>
             ) : null}
           {lop.loai === 'ft' && lop.vangTuanNay > 0 && (!loc || loc === 'vang') && (
             /* BPXL-2 (N38): em vắng tuần này — chỉ thông tin (đã dời / đã huỷ); bấm = lọc em vắng của lớp. */
-            <button type="button" className="o-so" onClick={(e) => { e.stopPropagation(); onLocLop?.('vang'); }}>{t('Vắng · {n} em', { n: lop.vangTuanNay })}</button>
+            <button type="button" className="o-so" onClick={(e) => { e.stopPropagation(); onLocLop?.('vang'); }}>{t('Vắng · {n} HV', { n: lop.vangTuanNay })}</button>
           )}
           {nutXep}
         </span>

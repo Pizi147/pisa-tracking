@@ -301,7 +301,7 @@ function chiTietLichThi(p: Principal, ds: readonly any[], standing: ReturnType<t
 export function lichSuLichThiMotEm(p: Principal, cycleId: number): DongLichSu[] {
   const c = cycleById(cycleId);
   if (!c) throw notFound('Không tìm thấy lộ trình');
-  if (!can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id }) && !duocGiao(p, 'chot_ngay_thi', cycleId)) throw forbidden('Bạn không có quyền xem em này.');   // LPB-1
+  if (!can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id }) && !duocGiao(p, 'chot_ngay_thi', cycleId)) throw forbidden('Bạn không có quyền xem HV này.');   // LPB-1
   return lichSuLichThi([cycleId], 50).get(cycleId) ?? [];
 }
 
@@ -317,7 +317,7 @@ export function luuLichThi(
   if (!c) throw notFound('Không tìm thấy lộ trình');
   /* LPB-1 (N73 ⑤): người được giao "Chốt ngày thi" của lộ trình này làm được đúng việc đó (lịch thi của lộ trình — `updateCycle` mở đúng ba trường dự kiến thi). */
   const quaGiao = !coTheSua(p, c.student_id);
-  if (quaGiao && !duocGiao(p, 'chot_ngay_thi', cycleId)) throw forbidden('Bạn không có quyền sửa dự kiến thi của em này.');
+  if (quaGiao && !duocGiao(p, 'chot_ngay_thi', cycleId)) throw forbidden('Bạn không có quyền sửa dự kiến thi của HV này.');
   const doc = () => db().prepare(`SELECT cy.*, rp.week_start AS exam_week_start, ${cotSauThi('cy', 'rp')}, ${COT_LICH_THI_SQL} FROM learning_cycles cy
       LEFT JOIN report_periods rp ON rp.id = cy.exam_period_id LEFT JOIN users gu ON gu.id = cy.lich_thi_ghi_chu_boi WHERE cy.id = ?`).get(cycleId) as any;
   const cu = luuTuCot(doc());

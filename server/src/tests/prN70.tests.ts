@@ -186,7 +186,7 @@ export async function runPrN70Tests(t: YThucTestKit) {
     assert((conn.prepare('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?').get(xau) as any).trang_thai === 'cho', 'thẻ lỗi giữ nguyên (cuộn lại riêng)');
   }));
 
-  await checkAsync('N70-8 · Lô cả lớp (GVCN): em chưa khai áp ngay, em đã khai → gửi Head duyệt từng em (bậc giữ); thiếu ghi chú chung → em đã khai báo riêng; Hoàn tác lô: xoá dòng vừa khai + rút thẻ vừa gửi; GVCN không hoàn tác "về bậc trước" được; Head lô áp ngay', () => thu(() => {
+  await checkAsync('N70-8 · Lô cả lớp (GVCN): HV chưa khai áp ngay, HV đã khai → gửi Head duyệt từng HV (bậc giữ); thiếu ghi chú chung → HV đã khai báo riêng; Hoàn tác lô: xoá dòng vừa khai + rút thẻ vừa gửi; GVCN không hoàn tác "về bậc trước" được; Head lô áp ngay', () => thu(() => {
     const moi = moiEm(), cu = moiEm(), cu2 = moiEm();
     xu.khaiBac(gvcn, cu, { bac: 2, ghiChu: 'Report 2' }); xu.khaiBac(gvcn, cu2, { bac: 3, ghiChu: 'WL 1' });
     const bang = lo.loYThucLop(gvcn, cid);
@@ -233,7 +233,7 @@ export async function runPrN70Tests(t: YThucTestKit) {
   const { soCauSql } = await import('../platform/nguCanhRequest.ts');
   const dem = (fn: () => unknown) => { const truoc = soCauSql(); fn(); return soCauSql() - truoc; };
   const { TRAN_GHI_LO }: any = await import('./tocDoDuong.ts');
-  await checkAsync('N70-9 · Tốc độ: hồ sơ Ý thức + bảng lô KHÔNG thêm câu khi em có thẻ sửa bậc đang chờ; một lần gửi + lô 4 em gửi Head duyệt trong trần `TRAN_GHI_LO` (tocDoDuong.ts)', () => thu(() => {
+  await checkAsync('N70-9 · Tốc độ: hồ sơ Ý thức + bảng lô KHÔNG thêm câu khi HV có thẻ sửa bậc đang chờ; một lần gửi + lô 4 HV gửi Head duyệt trong trần `TRAN_GHI_LO` (tocDoDuong.ts)', () => thu(() => {
     const a = moiEm();
     xu.khaiBac(gvcn, a, { bac: 2, ghiChu: 'Report 2' });
     const hs0 = dem(() => hs(gvcn, a)), lo0 = dem(() => lo.loYThucLop(gvcn, cid));
@@ -243,9 +243,9 @@ export async function runPrN70Tests(t: YThucTestKit) {
     const ems = Array.from({ length: 4 }, () => moiEm());
     for (const sid of ems) xu.khaiBac(gvcn, sid, { bac: 2, ghiChu: 'Report 2' });
     const n = dem(() => { const r = lo.loCapBac(gvcn, cid, { em: ems.map((studentId) => ({ studentId, bac: 1 })), ghiChu: 'Rà lại hồ sơ giấy' }); assert(r.em.every((x: any) => x.ok && x.guiDuyet), JSON.stringify(r)); });
-    console.log(`      đo: hồ sơ Ý thức ${hs1} câu · bảng lô ${lo1} câu (có / không thẻ chờ như nhau) · một lần gửi ${n1} câu · lô gửi duyệt ${n} câu / 4 em = ${(n / 4).toFixed(1)}`);
+    console.log(`      đo: hồ sơ Ý thức ${hs1} câu · bảng lô ${lo1} câu (có / không thẻ chờ như nhau) · một lần gửi ${n1} câu · lô gửi duyệt ${n} câu / 4 HV = ${(n / 4).toFixed(1)}`);
     assert(n1 <= TRAN_GHI_LO.guiSuaKhai, `một lần gửi ${n1} câu > trần ${TRAN_GHI_LO.guiSuaKhai}`);
-    assert(n <= TRAN_GHI_LO.loGuiSuaKhai4Em, `lô gửi duyệt 4 em ${n} câu > trần ${TRAN_GHI_LO.loGuiSuaKhai4Em}`);
+    assert(n <= TRAN_GHI_LO.loGuiSuaKhai4Em, `lô gửi duyệt 4 HV ${n} câu > trần ${TRAN_GHI_LO.loGuiSuaKhai4Em}`);
   }));
 
   /* ---------------------------------------------------------------- PTA rà sâu #2058 */
@@ -258,22 +258,22 @@ export async function runPrN70Tests(t: YThucTestKit) {
     assert(r.guiDuyet === true && JSON.parse(the(sid)[0].du_lieu).thang === NGAY, 'chỉ đổi ngày / tháng: gửi được');
   }));
 
-  await checkAsync('N70-11 · Hoàn tác lô với em có thẻ gửi TỪ TRƯỚC lô (lô ghi đè): thẻ KHÔNG bị rút — khôi phục nội dung cũ (lý do, bậc xin, ngày / tháng, người gửi); thẻ mới tạo trong lô thì rút', () => thu(() => {
+  await checkAsync('N70-11 · Hoàn tác lô với HV có thẻ gửi TỪ TRƯỚC lô (lô ghi đè): thẻ KHÔNG bị rút — khôi phục nội dung cũ (lý do, bậc xin, ngày / tháng, người gửi); thẻ mới tạo trong lô thì rút', () => thu(() => {
     const cu = moiEm(), moi = moiEm();
     xu.khaiBac(gvcn, cu, { bac: 2, ghiChu: 'Report 2' }); xu.khaiBac(gvcn, moi, { bac: 2, ghiChu: 'Report 2' });
-    const r0 = xu.suaKhaiBac(gvcn, cu, { bac: 1, thang: NGAY, ghiChu: 'Gửi từ panel một em', bacCu: 2 });
+    const r0 = xu.suaKhaiBac(gvcn, cu, { bac: 1, thang: NGAY, ghiChu: 'Gửi từ panel một HV', bacCu: 2 });
     const r = lo.loCapBac(gvcn, cid, { em: [{ studentId: cu, bac: 4 }, { studentId: moi, bac: 3 }], ghiChu: 'Lô ghi đè' });
     const kq = (sid: number) => r.em.find((x: any) => x.studentId === sid);
     assert(kq(cu).ycId === r0.yeuCauId && kq(cu).ghiDe === true && !kq(moi).ghiDe && JSON.parse(the(cu)[0].du_lieu).bac === 4, JSON.stringify(r));
     const ht = lo.loHoanTacCapBac(gvcn, cid, { em: [{ studentId: cu, ycId: kq(cu).ycId }, { studentId: moi, ycId: kq(moi).ycId }] });
     assert(ht.em.every((x: any) => x.ok), JSON.stringify(ht));
     const y = the(cu)[0]; const d = JSON.parse(y.du_lieu);
-    assert(the(cu).length === 1 && y.id === r0.yeuCauId && y.trang_thai === 'cho' && y.ly_do === 'Gửi từ panel một em' && d.bac === 1 && d.thang === NGAY && d.truoc === undefined
+    assert(the(cu).length === 1 && y.id === r0.yeuCauId && y.trang_thai === 'cho' && y.ly_do === 'Gửi từ panel một HV' && d.bac === 1 && d.thang === NGAY && d.truoc === undefined
       && y.nguoi_xin === gvcn.userId, JSON.stringify(y));
     assert(hs(gvcn, cu).khai.cho.bac === 1 && the(moi)[0].trang_thai === 'tu_dong' && khai(cu).bac === 2 && khai(moi).bac === 2, 'thẻ cũ còn chờ đúng nội dung; thẻ mới của lô đã rút');
   }));
 
-  await checkAsync('N70-12 · Quyền: người DUYỆT thẻ sửa bậc = đúng tập người sửa thẳng (`duyetYThuc`) — CX chi nhánh của em duyệt / từ chối được, CX chi nhánh khác 403; CX sửa thẳng áp ngay; cờ mở hộp Chờ duyệt chỉ cho người có hộp', () => thu(() => {
+  await checkAsync('N70-12 · Quyền: người DUYỆT thẻ sửa bậc = đúng tập người sửa thẳng (`duyetYThuc`) — CX chi nhánh của HV duyệt / từ chối được, CX chi nhánh khác 403; CX sửa thẳng áp ngay; cờ mở hộp Chờ duyệt chỉ cho người có hộp', () => thu(() => {
     const taoCx = (cn: string) => loadPrincipal(accounts.createAccount(P.admin, { email: `cxn70.${cn.toLowerCase()}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-cxn70', fullName: `Thử CX N70 ${cn}`,
       roles: [{ role: 'cx', branches: [cn] }] }).userId);
     const cxMb = taoCx('MB'), cxCp = taoCx('CP');

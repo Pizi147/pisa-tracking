@@ -80,7 +80,7 @@ const SELECT = `
  */
 function lopGhiViPham(studentId: number): number {
   const lop = lopGanNhat(studentId);
-  if (!lop) throw loi(400, 'Em chưa xếp lớp — xếp lớp trước khi ghi vi phạm.');
+  if (!lop) throw loi(400, 'HV chưa xếp lớp — xếp lớp trước khi ghi vi phạm.');
   return lop;
 }
 

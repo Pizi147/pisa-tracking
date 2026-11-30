@@ -80,9 +80,9 @@ function KhoiChuyenLop({ c }: { c: NonNullable<ViecBaoPh['chuyenLop']> }) {
 function KhoiKhongTvv({ loai, studentId }: { loai: NonNullable<WorkItem['khongTvv']>; studentId: number }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <h3 className="m-0 text-[14px] font-bold">{loai === 'chua_co' ? t('Em chưa có TVV') : t('TVV của em đã nghỉ')}</h3>
+      <h3 className="m-0 text-[14px] font-bold">{loai === 'chua_co' ? t('HV chưa có TVV') : t('TVV của HV đã nghỉ')}</h3>
       <BoiCanh dong={[[t('TVV'), <span className="font-normal"><span className="text-dim">{loai === 'chua_co' ? t('Chưa gán') : t('Đã nghỉ')}</span> · <Link className="link whitespace-nowrap"
-        to={duongHoSoHocVien(studentId, { viec: 'bo-sung' })}>{t('Gán TVV cho em ›')}</Link></span>]]} />
+        to={duongHoSoHocVien(studentId, { viec: 'bo-sung' })}>{t('Gán TVV cho HV ›')}</Link></span>]]} />
     </div>
   );
 }

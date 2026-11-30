@@ -27,7 +27,7 @@ type NhanTin = { id: number; loai: 'chuyen_lop' | 'doi_gv'; lop: { id: number; c
 const DUONG = (id: number) => duongGiaoViec('nhan_tin' as KhoiGv['loai'], id);
 type KhoiNhanTin = KhoiGv & { nhanTin: NhanTin; tuyen?: Tuyen | null; chuoiTuyen?: TomTuyen[] };
 
-const NHAN_LICH: Record<DongEm['lichMock'][number]['kieu'], () => string> = { di_theo: () => t('đi theo em'), o_lai: () => t('ở lại lớp cũ'), huy: () => t('huỷ') };
+const NHAN_LICH: Record<DongEm['lichMock'][number]['kieu'], () => string> = { di_theo: () => t('đi theo HV'), o_lai: () => t('ở lại lớp cũ'), huy: () => t('huỷ') };
 /** Lưới bảng em: 4 cột cân hết bề ngang, cột Tuyến căn phải (mockup v28 `.bnt`); không lịch Mock → 3 cột. ≤ 639: tên + chấm · lớp mới · lịch xếp dòng. */
 const LUOI_4 = 'sm:grid-cols-[minmax(0,1.1fr)_minmax(0,0.8fr)_minmax(0,1.5fr)_max-content]';
 const LUOI_3 = 'sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_max-content]';
@@ -53,7 +53,7 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   const tuanVao = nt?.loai === 'chuyen_lop' ? [...new Set(nt.em.filter((e) => e.trangThai !== 'huy').map((e) => e.tuan))] : [];
   const ngCanh = nt ? (nt.loai === 'doi_gv'
     ? [t('{n} môn', { n: nt.doi.length }), nt.doi[0] ? t('từ {tuan}', { tuan: tuanLich(nt.doi[0].hieuLuc, hn) }) : null].filter(Boolean).join(' · ')
-    : [t('{n} em', { n: nt.em.length }), tuanVao.length === 1 ? t('vào {tuan}', { tuan: tuanLich(tuanVao[0], hn) }) : null].filter(Boolean).join(' · ')) : null;
+    : [t('{n} HV', { n: nt.em.length }), tuanVao.length === 1 ? t('vào {tuan}', { tuan: tuanLich(tuanVao[0], hn) }) : null].filter(Boolean).join(' · ')) : null;
   const dau = dauViec({ lop: nt?.lop.code ?? it.classCode, ngCanh: [loaiChu, ngCanh].filter(Boolean).join(' · ') || null });
 
   const datKhoi = (k: KhoiGv) => setBan((cu) => (cu ? { ...cu, ...k } : cu));
@@ -90,7 +90,7 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
       <div className="flex flex-col gap-4 pt-4">
         {nt.trangThai === 'bo' && (
           <div role="status" className="flex min-h-[40px] items-center rounded-lg px-3 py-1.5 text-sm" style={{ background: 'var(--surface-2)' }}>
-            <b className="font-semibold">{t('Việc đã đóng')}</b><span className="text-dim">&nbsp;· {nt.loai === 'doi_gv' ? t('lịch đổi GV đã huỷ') : t('không còn em chuyển vào lớp')}</span>
+            <b className="font-semibold">{t('Việc đã đóng')}</b><span className="text-dim">&nbsp;· {nt.loai === 'doi_gv' ? t('lịch đổi GV đã huỷ') : t('không còn HV chuyển vào lớp')}</span>
           </div>
         )}
         <KhoiGiaoViec g={g} mo={nt.trangThai === 'mo'} dat={datKhoi} reload={reload} onDaDoi={onDaLam} />
@@ -113,7 +113,7 @@ function BangEm({ em, chuoi, hn }: { em: DongEm[]; chuoi: TomTuyen[]; hn: string
   const moc = em.some((e) => e.lichMock.some((m) => m.ten.startsWith('MT')));
   const luoi = LUOI_4;
   const chuoiCua = new Map(chuoi.map((c) => [c.khoa, c.chuoi]));
-  if (!em.length) return <p className="m-0 text-sm text-dim">{t('Không còn em nào trong việc này.')}</p>;
+  if (!em.length) return <p className="m-0 text-sm text-dim">{t('Không còn HV nào trong việc này.')}</p>;
   return (
     <div role="table" aria-label={t('Học viên chuyển lớp')} className="overflow-hidden rounded-[10px] border text-sm" style={{ borderColor: 'var(--line)' }}>
       <div role="row" className={`grid h-9 items-center gap-x-4 px-3.5 text-xs font-semibold text-faint max-sm:hidden ${luoi}`}>

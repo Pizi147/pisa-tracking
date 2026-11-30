@@ -1,0 +1,49 @@
+// N89 (chủ SP 30/11) — chữ "em" chỉ học viên KHÔNG quay lại trên web: mọi chuỗi / JSX người dùng thấy (web/src, shared, server/src) dùng "HV".
+// Quét chuỗi (không quét chú thích, tên biến). Bỏ qua: tệp kiểm (tests), seed dữ liệu mẫu (chữ GV viết sẵn — dữ liệu người dùng), mã nội bộ đúng
+// `'em'` (khoá / loại / tham số URL), và "em" dính đường dẫn / tham số / {biến} (xem RE). Ngoại lệ cố ý: thêm vào NGOAI_LE kèm lý do.
+import fs from 'node:fs';
+import path from 'node:path';
+import ts from 'typescript';
+
+const RE = /(?<![\p{L}\p{N}_\-/=&?.#$@{[])em(?![\p{L}\p{N}_\-/=}[(]|\.[\p{L}\p{N}_]|:?\$\{|'\s*\|\|)/iu;
+/** "tệp:chuỗi bắt đầu bằng" → lý do. Rỗng = không có ngoại lệ. */
+const NGOAI_LE = {};
+const BO_QUA_TEP = /[\\/](tests|node_modules|dist)[\\/]|\.tests?\.|seed[\\/]students\.ts$/;
+
+function duyet(d, ra = []) {
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) { if (e.name !== 'node_modules' && e.name !== 'dist') duyet(p, ra); }
+    else if (/\.tsx?$/.test(e.name) && !BO_QUA_TEP.test(p)) ra.push(p);
+  }
+  return ra;
+}
+const LOAI = new Set([ts.SyntaxKind.StringLiteral, ts.SyntaxKind.NoSubstitutionTemplateLiteral, ts.SyntaxKind.TemplateHead, ts.SyntaxKind.TemplateMiddle, ts.SyntaxKind.TemplateTail, ts.SyntaxKind.JsxText]);
+
+export function chuoiCoEm(nguon, ten = 'x.tsx') {
+  const sf = ts.createSourceFile(ten, nguon, ts.ScriptTarget.Latest, true, ten.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const ra = [];
+  (function v(n) {
+    if (LOAI.has(n.kind)) {
+      const t = nguon.slice(n.getStart(sf), n.end);
+      if (!/^['"`]em['"`]$/.test(t) && RE.test(t)) ra.push({ dong: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, chu: t.replace(/\s+/g, ' ').slice(0, 90) });
+    }
+    ts.forEachChild(n, v);
+  })(sf);
+  return ra;
+}
+
+// Tự kiểm: phép quét bắt chữ "em" chỉ HV, bỏ qua mã nội bộ.
+if (chuoiCoEm("const a = t('Em chăm học');").length !== 1 || chuoiCoEm("const a = `/hoc-vien/lop/7?em=3&x=${y}`; const b = 'em'; const c = t('{em} HV');").length !== 0) {
+  console.error('kiem-chu-em: phép tự kiểm hỏng'); process.exit(1);
+}
+
+const loi = [];
+for (const d of ['web/src', 'shared', 'server/src']) for (const f of duyet(d)) {
+  for (const x of chuoiCoEm(fs.readFileSync(f, 'utf8'), f)) {
+    const k = `${f.split(path.sep).join('/')}:${x.chu.slice(1, 25)}`;
+    if (!Object.keys(NGOAI_LE).some((n) => k.startsWith(n))) loi.push(`${f.split(path.sep).join('/')}:${x.dong}  ${x.chu}`);
+  }
+}
+if (loi.length) { console.error(`kiem-chu-em: còn ${loi.length} chuỗi dùng "em" chỉ HV (N89) — đổi thành "HV":\n${loi.join('\n')}`); process.exit(1); }
+console.log('kiem-chu-em: OK — không còn chữ "em" chỉ HV trong chuỗi giao diện / máy chủ');

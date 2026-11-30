@@ -571,7 +571,7 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
   /* [XM7] #2070 (SUA-GOP-2511): một em → ô lớp + ô em ghi đúng lớp · tên em (máy chủ trả `emBoSung`); nhiều em giữ "n em", panel ghi tên + lớp từng em. */
   const motBs = boSung && it.emBoSung?.length === 1 ? it.emBoSung[0] : null;
   const soEm = diem ? diem.n : gop ? emCon : chamS ? it.count ?? 0 : it.emTen?.length ? it.count ?? it.emTen.length : soTong || it.count || 0;
-  const aiChu = motEm ? it.studentName : it.gopLop && it.soBai ? t('{n} bài', { n: it.soBai }) : soEm ? t('{n} em', { n: soEm }) : null;
+  const aiChu = motEm ? it.studentName : it.gopLop && it.soBai ? t('{n} bài', { n: it.soBai }) : soEm ? t('{n} HV', { n: soEm }) : null;
   const tenViecKl = !it.classCode && !motEm && !chamS && !boSung;   // việc không lớp (Task Vận hành được giao): tên việc chiếm ô lớp + ô em
   const lopChu = it.classCode ?? motBs?.lop ?? (chamS && it.contextLabel ? dich(it.contextLabel) : null);
   const ct = chamS ? xepTin([t('{soBai} bài', { soBai: it.soBai ?? 0 }), it.baiQuaHan ? `${it.baiQuaHan} ${t('quá hạn')}` : ''], true, null) : chiTiet(it, gop, diem, ghiLoai, daXong, mk);
@@ -614,7 +614,7 @@ function DongCon({ it, mk, ghiLoai, ...dong }: ChungDong & { it: WorkItem & { co
   const bam = () => dong.onOpen(it);
   const diem = dongDiem(it);
   const nEm = diem?.n || it.emIds?.length || it.count || 0;
-  const ai = it.studentId !== null || !nEm ? dich(it.conTen) : t('{n} em', { n: nEm });
+  const ai = it.studentId !== null || !nEm ? dich(it.conTen) : t('{n} HV', { n: nEm });
   const ct = chiTiet(it, false, diem, ghiLoai, daXong, mk);
   const kt = chuKhongTvv(it);
   const chu = ghepChu([...(kt ? ct.slice(0, 1) : ct), it.coNhap ? t('Có nháp') : null]);

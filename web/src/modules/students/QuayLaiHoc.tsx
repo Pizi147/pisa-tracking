@@ -19,7 +19,7 @@ type Em = { id: number; ten: string; lop?: string | null };
 
 const LAM_MOI = ['/students', '/classes', '/hoc-vien-lop', '/cases', '/my-work', '/tong-quan', '/cycles'];
 const lamMoi = () => LAM_MOI.forEach((k) => invalidate(k));
-const phuLop = (l: LopDich) => [l.ft ? `FT ${l.route ?? ''}`.trim() : l.tenChuongTrinh, l.branchCode, l.siSo != null ? t('{n} em', { n: l.siSo }) : null].filter(Boolean).join(' · ');
+const phuLop = (l: LopDich) => [l.ft ? `FT ${l.route ?? ''}`.trim() : l.tenChuongTrinh, l.branchCode, l.siSo != null ? t('{n} HV', { n: l.siSo }) : null].filter(Boolean).join(' · ');
 
 /**
  * QUAY LẠI HỌC (P7 SV-LO-TRINH, N11, N22 ⑤ — mockup V6 `trang-thai-hv.html` k5, k6): MỘT nút cho em tạm dừng và em đã kết thúc, ở trang Lưu trữ và đầu hồ sơ lưu trữ.
@@ -106,7 +106,7 @@ function HopChonLopQuayLai({ em, tt, onClose, onDone }: { em: Em; tt: ThongTin; 
         <Truong nhan={t('Lớp')} as="div">
           <ChonLop ds={ds} value={lopId} onChange={setLopId} ariaLabel={t('Lớp')} />
         </Truong>
-        <KhoiKhiLuu dong={lop ? [t('Bỏ lưu trữ · em đang học ở {lop}', { lop: lop.code }), t('Chuyển lớp theo luật Chuyển lớp · Case chạy hạn lại')] : []} />
+        <KhoiKhiLuu dong={lop ? [t('Bỏ lưu trữ · HV đang học ở {lop}', { lop: lop.code }), t('Chuyển lớp theo luật Chuyển lớp · Case chạy hạn lại')] : []} />
         {loi && (
           <p role="alert" className="m-0 flex gap-2 rounded-lg border border-late/50 bg-late/10 px-3 py-2 text-sm text-slate-100">
             <span aria-hidden className="text-late">⚠</span><span><b className="text-late">{t('Không lưu được')}.</b> {loi}</span>

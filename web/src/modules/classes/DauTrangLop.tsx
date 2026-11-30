@@ -295,7 +295,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
           {tomTat?.luot && <ODai nhan={t('Lượt mới nhất')}><SoTinh n={tomTat.luot} /></ODai>}
           {tomTat?.dat && (
             <ODai nhan={tomTat.dat.nhan} phu={`${tomTat.dat.so}/${tomTat.dat.tong} HV`}
-              luat={t('Em đạt kỳ vọng ở lượt gần nhất đã đủ điểm của từng em / số em có lượt đủ điểm. Cùng kết luận với cột Kết quả.')}>
+              luat={t('HV đạt kỳ vọng ở lượt gần nhất đã đủ điểm của từng HV / số HV có lượt đủ điểm. Cùng kết luận với cột Kết quả.')}>
               {/* PTA Plan quyết [XM-D2]: 0 % mà mẫu số > 0 VẪN bấm (có danh sách em chưa đạt để xem); "0 không bấm" chỉ khi không có gì để mở. */}
               {tomTat.dat.tong > 0
                 ? <OSo giaTri={tomTat.dat.tong} nhan={`${Math.round((tomTat.dat.so / tomTat.dat.tong) * 100)} %`} dong={tomTat.dat.dong} khoa={`lop-${data.id}-dat`} tieuDe={`${tomTat.dat.nhan} · ${data.code}`} />

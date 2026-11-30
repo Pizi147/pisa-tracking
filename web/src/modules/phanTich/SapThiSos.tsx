@@ -30,12 +30,12 @@ export function OSapThiSos({ so, nguon, ngCanh }: { so: SapThiSosSo; nguon: (o: 
     <div className="flex min-w-0 flex-col gap-1 rounded-xl border px-3 pb-3 pt-2.5 sm:px-4 sm:pb-3.5 sm:pt-3" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
       <span className="flex items-start gap-2 text-[13px] font-medium text-[color:var(--text-dim)]">
         <span className="min-w-0 flex-1">{ten}</span>
-        <NutLuat phai label={ten}>{t('Em đang học có lịch thi trong tháng này hoặc tháng sau — ngày đã chốt hoặc tháng dự kiến chưa chốt ngày — và đang SOS ở lượt MT mới nhất (hiện tại, không theo kỳ đang chọn). Đếm em, không đếm lượt: khác số của tab SOS.')}</NutLuat>
+        <NutLuat phai label={ten}>{t('HV đang học có lịch thi trong tháng này hoặc tháng sau — ngày đã chốt hoặc tháng dự kiến chưa chốt ngày — và đang SOS ở lượt MT mới nhất (hiện tại, không theo kỳ đang chọn). Đếm HV, không đếm lượt: khác số của tab SOS.')}</NutLuat>
       </span>
       <span className="chi-so-gt flex items-baseline gap-2 text-[26px] font-bold leading-tight tabular-nums text-[color:var(--text)] [font-family:var(--phong-so,inherit)]">
-        {so.n ? <button type="button" className={`${LOP_OSO} so-chinh`} aria-haspopup="dialog" aria-label={t('{n} em — xem danh sách', { n: so.n })} onClick={() => setMo('sap-thi')}>{so.n}</button>
+        {so.n ? <button type="button" className={`${LOP_OSO} so-chinh`} aria-haspopup="dialog" aria-label={t('{n} HV — xem danh sách', { n: so.n })} onClick={() => setMo('sap-thi')}>{so.n}</button>
           : <span className="font-medium text-faint">0</span>}
-        <small className="text-[13px] font-medium text-[color:var(--text-dim)]">{t('em')}</small>
+        <small className="text-[13px] font-medium text-[color:var(--text-dim)]">{t('HV')}</small>
       </span>
       {so.n > 0 && (
         <span className="flex flex-wrap gap-1.5">
@@ -81,7 +81,7 @@ function PanelSapThi({ nguon, tieuDe, ngCanh, so, onDong }: { nguon: string; tie
         : (
           <div className="flex flex-col gap-3">
             <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] font-bold text-[color:var(--text)]">
-              {t('{n} em', { n: data.n })}
+              {t('{n} HV', { n: data.n })}
               {/* ⑨ C5: dòng chip chia SOS (mức có em) + "đã chốt ngày n · dự kiến n" — chỉ đọc. */}
               {so.sos.map((n, i) => n > 0 && <span key={i} className="inline-flex h-7 items-center rounded-full border px-3 text-[13px] font-medium" style={{ borderColor: 'var(--line-strong)' }}>SOS {i + 1} <b className="ml-1.5 tabular-nums">{n}</b></span>)}
               <span className="inline-flex h-7 items-center rounded-full border px-3 text-[13px] font-medium" style={{ borderColor: 'var(--line-strong)' }}>{data.dem}</span>
@@ -93,7 +93,7 @@ function PanelSapThi({ nguon, tieuDe, ngCanh, so, onDong }: { nguon: string; tie
                   <div className="flex items-center gap-3 text-sm">{oCua(r, cot[2])}<span className="ml-auto text-[13px] text-[color:var(--text-dim)]">{r.tvv ?? ''}</span></div>
                 </div>
               )}
-              rong={{ tieuDe: t('Không em nào sắp thi còn SOS.') }} />
+              rong={{ tieuDe: t('Không HV nào sắp thi còn SOS.') }} />
           </div>
         )}
     </KhungPanel>

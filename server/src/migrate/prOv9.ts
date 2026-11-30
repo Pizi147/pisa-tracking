@@ -6,5 +6,5 @@ export function migratePrOv9(conn: any, applied: string[]) {
   const cot = conn.prepare('SELECT name FROM pragma_table_info(?)').all('sos_cases') as any[];
   if (!cot.length || cot.some((c) => c.name === 'kck')) return;
   conn.exec('ALTER TABLE sos_cases ADD COLUMN kck INTEGER NOT NULL DEFAULT 0');
-  applied.push('PR-OV9: thêm cột sos_cases.kck (Case nhẹ của em KCK). Dữ liệu cũ giữ nguyên.');
+  applied.push('PR-OV9: thêm cột sos_cases.kck (Case nhẹ của HV KCK). Dữ liệu cũ giữ nguyên.');
 }

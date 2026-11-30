@@ -638,7 +638,7 @@ export function reportIssue(p: Principal, input: {
   }
   const summary = chuTuDo(input.summary, 'Mô tả', TRAN_CHU.moTaCase) ?? '';   // N35
   if (summary.length < CHU_TOI_THIEU_CASE) {   // #4: ngưỡng chung (trước 15)
-    throw badRequest('Cần mô tả vấn đề cụ thể hơn: em sai ở đâu, sai như thế nào.');
+    throw badRequest('Cần mô tả vấn đề cụ thể hơn: HV sai ở đâu, sai như thế nào.');
   }
 
   /* Hai mức, không ba: `attention` (hiện là "Bình thường" từ 21/09/2026 — chỉ đổi chữ, mã giữ nguyên) và `urgent` (Gấp). Không chọn thì là `attention`. */
@@ -1047,7 +1047,7 @@ export function recordIntervention(p: Principal, caseId: number, input: {
    */
   const moTa = chuTuDo(input.description, 'Mô tả ngắn', TRAN_CHU.noiDungPa) ?? '';   // N35: cùng trần với Sửa PA, Điều chỉnh, Xác nhận PA và ô nhập
   if (moTa.length < CHU_TOI_THIEU_CASE) {
-    throw loi(400, 'Mô tả ngắn phải nói rõ làm gì cho em — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
+    throw loi(400, 'Mô tả ngắn phải nói rõ làm gì cho HV — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
   }
   /* T13: PA đề xuất "Khác" cần ô Ghi rõ ≥ 3 ký tự; không có cột riêng nên ghép `{ghi rõ} — {mô tả}` (Q9). */
   if (input.kind === 'other_proposal') {
@@ -1777,7 +1777,7 @@ export function ketThucPaQuyChe(p: Principal, interventionId: number, input: { l
   const iv = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(interventionId) as any;
   if (!iv) throw notFound('Không tìm thấy phương án.');
   const c = loadCase(iv.case_id);
-  if (!coTheKetThucPa(p, c)) throw forbidden('Chỉ GVCN lớp em đang học hoặc Head kết thúc sớm PA theo quy chế.');
+  if (!coTheKetThucPa(p, c)) throw forbidden('Chỉ GVCN lớp HV đang học hoặc Head kết thúc sớm PA theo quy chế.');
   if (iv.preset !== 1 || laBoTro(iv)) throw badRequest('Chỉ PA theo quy chế có "Kết thúc PA" ở đây — PA khác kết thúc khi ghi Kết quả.');
   if (c.status === 'done') throw badRequest('Case đã hoàn thành — không còn PA để kết thúc.');
   chanPaChuaChay(iv, 'PA theo quy chế chưa được xác nhận — chưa chạy thì chưa có gì để kết thúc.');
@@ -1834,7 +1834,7 @@ export function hoanTacKetThucPa(p: Principal, interventionId: number) {
   const iv = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(interventionId) as any;
   if (!iv) throw notFound('Không tìm thấy phương án.');
   const c = loadCase(iv.case_id);
-  if (!coTheKetThucPa(p, c)) throw forbidden('Chỉ GVCN lớp em đang học hoặc Head mở lại PA đã kết thúc.');
+  if (!coTheKetThucPa(p, c)) throw forbidden('Chỉ GVCN lớp HV đang học hoặc Head mở lại PA đã kết thúc.');
   return tx(() => {
     /* Trong giao dịch: Case vừa được Đóng chen giữa lúc kiểm và lúc đảo không lọt qua. */
     /* RKC-2a: Case đã hoàn thành → hỏi rồi Mở lại Case cùng giao dịch. */
@@ -5161,7 +5161,7 @@ export function suaPa(p: Principal, interventionId: number, input: {
   let description = oldDesc;
   if (typeof input.description === 'string' && input.description.trim() !== (oldDesc ?? '').trim()) {
     description = chuTuDo(input.description, 'Mô tả ngắn', TRAN_CHU.noiDungPa) ?? '';   // N35 (chỉ khi chữ đổi)
-    if (description.length < CHU_TOI_THIEU_CASE) throw loi(400, 'Mô tả ngắn phải nói rõ làm gì cho em — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
+    if (description.length < CHU_TOI_THIEU_CASE) throw loi(400, 'Mô tả ngắn phải nói rõ làm gì cho HV — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
   }
   const soBuoi = soBuoiMoi(iv, input.soBuoi, daDayCua(interventionId));
   const { performerUserId, performerName } = nguoiSauSua(p, iv, input);

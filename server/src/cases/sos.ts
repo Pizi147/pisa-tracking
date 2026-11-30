@@ -621,7 +621,7 @@ export function xoaSosOverallDat(actor: number | null, attempt: any, result: Att
     else for (const id of dong) {
       /* SOS-TAM-PA (Q5): Case tạm có mô tả GV sửa riêng / tệp → đóng, không xoá. */
       if (tamCua(id) && giuCaseTamDaLam(actor, id, attempt, `Overall ${fmtBand(result.overall)} ≥ kỳ vọng ${fmtBand(result.expectation)}`)) continue;
-      xoaCaseHeThong(conn, id, actor, `${SYSTEM_CLOSE_REASON_LABEL.overall_dat} — em đạt lại, Case chưa có PA được xác nhận`);
+      xoaCaseHeThong(conn, id, actor, `${SYSTEM_CLOSE_REASON_LABEL.overall_dat} — HV đạt lại, Case chưa có PA được xác nhận`);
     }
   }
   if (!luatOv1c && giu.length) {
@@ -697,7 +697,7 @@ export function taoCaseTuDong(p: Principal, x: {
   addMilestone({
     caseId: up.id, kind: 'opened', attemptId: attempt.id, attemptNo: attempt.attempt_no,
     band: x.band, expectation: x.expectation, sosLevel: x.sosLevel,
-    occurredOn: x.detectedAt, note: x.kck ? `${boTro ? 'Progress Test' : 'Mock Test'}: em KCK dưới kỳ vọng — Case nhẹ, không PA quy chế, không hạn`
+    occurredOn: x.detectedAt, note: x.kck ? `${boTro ? 'Progress Test' : 'Mock Test'}: HV KCK dưới kỳ vọng — Case nhẹ, không PA quy chế, không hạn`
       : boTro ? 'Progress Test tự tạo Case' : 'SOS tự tạo Case từ kết quả Mock Test', createdBy: p.userId,
     dedupKey: `mt:${attempt.id}:${up.id}:opened`,
   });
@@ -712,8 +712,8 @@ export function taoCaseTuDong(p: Principal, x: {
       `UPDATE case_signals SET status = 'linked', case_id = ?, resolved_by = NULL, resolved_at = ?,
               resolution_note = ?, updated_at = ? WHERE id = ?`,
     )
-    .run(up.id, nowIso(), x.kck ? (boTro ? 'Em KCK dưới kỳ vọng — đã mở Case nhẹ (không PA Bổ trợ, không hạn), chờ GV xác nhận Case.'
-        : 'Em KCK dưới kỳ vọng — đã mở Case nhẹ (không PA quy chế, không hạn), nguyên nhân từ nhận xét MT.')
+    .run(up.id, nowIso(), x.kck ? (boTro ? 'HV KCK dưới kỳ vọng — đã mở Case nhẹ (không PA Bổ trợ, không hạn), chờ GV xác nhận Case.'
+        : 'HV KCK dưới kỳ vọng — đã mở Case nhẹ (không PA quy chế, không hạn), nguyên nhân từ nhận xét MT.')
       : boTro ? 'Progress Test đã tự tạo Case và PA Bổ trợ cho môn này — chờ GV xác nhận Case.'
       : 'Mock Test có SOS đã tự tạo Case và PA theo quy chế cho kỹ năng này (nguyên nhân từ nhận xét MT) — chờ xác nhận PA.', nowIso(), x.signalId);
   announceAutoCase({

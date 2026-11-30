@@ -95,7 +95,7 @@ export async function runPrThungRacTests(t: YThucTestKit) {
     assert(mot('SELECT 1 FROM case_interventions WHERE id = ? AND case_id = ?', ivId, caseId), 'PA về Case');
   }));
 
-  check('TR-4 · Case mới (em khác) chiếm lại id của Case đã xoá → khôi phục được với id MỚI; Case mới giữ nguyên; Case cùng em cùng kỹ năng đang mở → 409 nói rõ', () => thu(() => {
+  check('TR-4 · Case mới (HV khác) chiếm lại id của Case đã xoá → khôi phục được với id MỚI; Case mới giữ nguyên; Case cùng HV cùng kỹ năng đang mở → 409 nói rõ', () => thu(() => {
     const caseId = taoCase(moiEm());
     const r = cases.xoaCase(QL, caseId);
     const moi = taoCase(moiEm());
@@ -154,11 +154,11 @@ export async function runPrThungRacTests(t: YThucTestKit) {
 
   // ---------------------------------------------------------------- rà sâu PTA #700
   const dongCase = (caseId: number, ivId: number) => {
-    cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'Em nghe số và tên riêng đúng hết', soBuoi: 0 });
+    cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết', soBuoi: 0 });
     cases.closeCaseOutcome(QL, caseId, { outcome: 'much_better', note: 'MT3 Listening lên 6.0, không còn sai dạng điền số' });
   };
 
-  check('TR-10 · Id cha bị dùng lại: PA của Case C (em A) đã xoá, C xoá, Case mới của em B nhận lại id C → khôi phục PA 409, không gắn vào Case em B', () => thu(() => {
+  check('TR-10 · Id cha bị dùng lại: PA của Case C (HV A) đã xoá, C xoá, Case mới của HV B nhận lại id C → khôi phục PA 409, không gắn vào Case HV B', () => thu(() => {
     const cA = taoCase(moiEm());
     const iv = themPa(cA);
     const rPa = cases.xoaPa(QL, iv);
@@ -166,7 +166,7 @@ export async function runPrThungRacTests(t: YThucTestKit) {
     const cB = taoCase(moiEm());
     if (cB !== cA) return;   // id không bị dùng lại — không có ca
     assert(/khôi phục mục gốc trước/.test(chuLoi(() => kp.khoiPhucRac(QL, rPa.thungRacId))), 'PA phải 409 khi Case cha là bản ghi khác');
-    assert(!mot('SELECT 1 FROM case_interventions WHERE case_id = ?', cB), 'PA gắn nhầm vào Case em B');
+    assert(!mot('SELECT 1 FROM case_interventions WHERE case_id = ?', cB), 'PA gắn nhầm vào Case HV B');
     assert(!kp.danhSachRac(QL).find((x: any) => x.id === rPa.thungRacId)?.khoiPhucDuoc, 'Đã xoá còn cho khôi phục');
   }));
 
@@ -243,10 +243,10 @@ export async function runPrThungRacTests(t: YThucTestKit) {
     try { return !!mot(`SELECT 1 FROM ${b} WHERE ${b === 'students' ? 'id' : 'student_id'} = ? LIMIT 1`, sid); } catch { return false; }
   }).length;
 
-  check('TR-8 · Xoá MỘT học viên nhiều dữ liệu (≥ 8 bảng của em) → Khôi phục: mọi bảng nghiệp vụ y hệt; quyền khôi phục như Xoá (GV 403)', () => thu(() => {
+  check('TR-8 · Xoá MỘT học viên nhiều dữ liệu (≥ 8 bảng của HV) → Khôi phục: mọi bảng nghiệp vụ y hệt; quyền khôi phục như Xoá (GV 403)', () => thu(() => {
     const em = emGiau();
     const n = soBangCo(em.id);
-    assert(n >= 8, `em seed chỉ có dữ liệu ở ${n} bảng`);
+    assert(n >= 8, `HV seed chỉ có dữ liệu ở ${n} bảng`);
     const truoc = anh();
     const r = xoaHV.xoaHocVien(QL, em.id, { maXacNhan: em.ma });
     assert(r.thungRacId && !mot('SELECT 1 FROM students WHERE id = ?', em.id), 'chưa xoá');
@@ -256,14 +256,14 @@ export async function runPrThungRacTests(t: YThucTestKit) {
     assert(!lech.length, `bảng lệch sau khôi phục HV: ${lech.join(', ')}`);
   }));
 
-  check('TR-9 · Xoá HÀNG LOẠT lỗi một phần: em trong phạm vi xoá + chụp (mỗi em một mục), em ngoài phạm vi giữ nguyên; Khôi phục các mục → y hệt', () => thu(() => {
+  check('TR-9 · Xoá HÀNG LOẠT lỗi một phần: HV trong phạm vi xoá + chụp (mỗi HV một mục), HV ngoài phạm vi giữ nguyên; Khôi phục các mục → y hệt', () => thu(() => {
     const a = moiEm(), b = moiEm();
     const ngoai = emGiau('CP');
-    assert(ngoai, 'không có em chi nhánh CP');
+    assert(ngoai, 'không có HV chi nhánh CP');
     const truoc = anh();
     const kq = hl.chay(QL, { viec: 'xoa', studentIds: [a, ngoai.id, b], xacNhan: d.CHU_XAC_NHAN_XOA });
     assert(kq.ok.length === 2 && kq.failed.length === 1 && kq.failed[0].studentId === ngoai.id && kq.thungRac?.length === 2, JSON.stringify(kq));
-    assert(mot('SELECT 1 FROM students WHERE id = ?', ngoai.id) && !mot('SELECT 1 FROM students WHERE id = ?', a), 'em lỗi phải giữ, em đúng phải xoá');
+    assert(mot('SELECT 1 FROM students WHERE id = ?', ngoai.id) && !mot('SELECT 1 FROM students WHERE id = ?', a), 'HV lỗi phải giữ, HV đúng phải xoá');
     for (const id of kq.thungRac) kp.khoiPhucRac(QL, id);
     const lech = soAnh(truoc, anh());
     assert(!lech.length, `bảng lệch: ${lech.join(', ')}`);

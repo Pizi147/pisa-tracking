@@ -21,7 +21,7 @@ export async function runPrLoTrinhHvTests(t: YThucTestKit) {
   const skillSchedule: any = await import('../fasttrack/skillSchedule.ts');
   const hvl: any = await import('../classes/hocVienLop.ts');
   const qlhv: any = await import('../../../shared/domain/quanLyHocVien.ts');
-  console.log('\nLO-TRINH-THEO-HV · đổi lộ trình của em · lượt có điểm đứng yên · lịch MT theo lộ trình mới · Hoàn tác');
+  console.log('\nLO-TRINH-THEO-HV · đổi lộ trình của HV · lượt có điểm đứng yên · lịch MT theo lộ trình mới · Hoàn tác');
 
   const thu = <T>(fn: () => T): T => {
     conn.exec('BEGIN IMMEDIATE');
@@ -40,7 +40,7 @@ export async function runPrLoTrinhHvTests(t: YThucTestKit) {
   }).id as number;
   /** Em vào lớp qua Thêm học viên (lịch MT mặc định tự tạo theo lộ trình lớp). Tuần bắt đầu = `W(-n)` → em đang ở tuần học n + 1. */
   const them = (lop: number, start: string) => {
-    const r = intake.commitIntake(P.admin, { classId: lop, rows: [{ fullName: `LTHV Em ${++so}`, target: 6.5, startWeek: start, email: emailThu(), dob: '2010-01-01' }] });
+    const r = intake.commitIntake(P.admin, { classId: lop, rows: [{ fullName: `LTHV HV ${++so}`, target: 6.5, startWeek: start, email: emailThu(), dob: '2010-01-01' }] });
     assert(r.added === 1, JSON.stringify(r.failed));
     const sid = r.studentIds[0] as number;
     return { sid, cy: one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id as number };
@@ -124,7 +124,7 @@ export async function runPrLoTrinhHvTests(t: YThucTestKit) {
     assert(/Chuyển lớp/.test(loiCua(() => deXuat.guiDeXuatSua(gvbm, e.sid, { truong: 'lo-trinh', moi: 'LT2', lyDo: 'Thử' }))), 'lớp thường');
   }));
 
-  check('LTHV-4 · RF → LT2 (em RF trong lớp RF): MT1–MT2 dời theo lịch LT, MT3 tạo; lượt QL xếp tay đứng yên', () => thu(() => {
+  check('LTHV-4 · RF → LT2 (HV RF trong lớp RF): MT1–MT2 dời theo lịch LT, MT3 tạo; lượt QL xếp tay đứng yên', () => thu(() => {
     const e = them(lopMoi('RF', W(-2)), W(-2));   // RF 4/8 = W(1) · W(5); LT 6/12/16 = W(3) · W(9) · W(13)
     conn.prepare(`UPDATE assessment_attempts SET plan_source = 'manual' WHERE id = ?`).run(mt(e.cy, 2).id);
     const r = lt.doiLoTrinh(P.mbManager, e.cy, { route: 'LT2' });
@@ -162,7 +162,7 @@ export async function runPrLoTrinhHvTests(t: YThucTestKit) {
     assert(route(e.cy) === 'LT1', `Admin Hoàn tác: ${route(e.cy)}`);
   }));
 
-  check('LTHV-6 · chặn: lớp thường, "Khác", trùng, mã lạ, lộ trình đã đóng → 400 nói rõ; em tạm dừng vẫn đổi được', () => thu(() => {
+  check('LTHV-6 · chặn: lớp thường, "Khác", trùng, mã lạ, lộ trình đã đóng → 400 nói rõ; HV tạm dừng vẫn đổi được', () => thu(() => {
     const e = them(lopMoi('LT1', W(-7)), W(-7));
     assert(/trùng/.test(loiCua(() => lt.doiLoTrinh(P.admin, e.cy, { route: 'LT1' }))), 'trùng');
     assert(/Lộ trình mới/.test(loiCua(() => lt.doiLoTrinh(P.admin, e.cy, { route: 'KHAC' }))), 'Khác');
@@ -217,10 +217,10 @@ export async function runPrLoTrinhHvTests(t: YThucTestKit) {
     assert(n <= TRAN_GHI_LO.doiLoTrinh && h <= TRAN_GHI_LO.hoanTacDoiLoTrinh, `${n} / ${h}`);
   }));
 
-  check('LTHV-10 · Thêm học viên (#9): cột Lộ trình từng em — trống = lộ trình lớp; LT2 / rf nhận (chữ thường được); mã lạ / "Khác" lưu ý rồi theo lớp; lịch MT theo lộ trình em', () => thu(() => {
+  check('LTHV-10 · Thêm học viên (#9): cột Lộ trình từng HV — trống = lộ trình lớp; LT2 / rf nhận (chữ thường được); mã lạ / "Khác" lưu ý rồi theo lớp; lịch MT theo lộ trình HV', () => thu(() => {
     const lop = lopMoi('LT1', W(-7));
     const dong = [['', 'LT1'], ['rf', 'RF'], ['LT2', 'LT2'], ['LT9', 'LT1'], ['KHAC', 'LT1']] as const;
-    const rows = dong.map(([r]) => ({ fullName: `LTHV Em ${++so}`, target: 6.5, startWeek: W(-7), email: emailThu(), dob: '2010-01-01', route: r }));
+    const rows = dong.map(([r]) => ({ fullName: `LTHV HV ${++so}`, target: 6.5, startWeek: W(-7), email: emailThu(), dob: '2010-01-01', route: r }));
     const pv = intake.previewIntake(P.mbManager, { classId: lop, rows });
     dong.forEach(([, ky], i) => assert(pv.rows[i].route === ky, `xem trước dòng ${i + 1}: ${pv.rows[i].route}`));
     for (const i of [0, 1, 2]) assert(!pv.rows[i].issues.some((x: any) => x.field === 'route'), JSON.stringify(pv.rows[i].issues));
@@ -235,12 +235,12 @@ export async function runPrLoTrinhHvTests(t: YThucTestKit) {
     /* Lịch MT theo lộ trình em: RF 2 MT (tuần 4 · 8), LT1 3 MT (6 · 12 · 16). */
     assert(luot(cy[1].id).length === 2 && luot(cy[0].id).length === 3, `${luot(cy[1].id).length} / ${luot(cy[0].id).length}`);
     assert(mt(cy[1].id, 1).tuan === W(-4) && mt(cy[0].id, 1).tuan === W(-2), `${mt(cy[1].id, 1).tuan} · ${mt(cy[0].id, 1).tuan}`);
-    assert(one(`SELECT 1 x FROM journey_events WHERE student_id = ? AND title = 'Bắt đầu lộ trình RF'`, r.studentIds[1]), 'Hành trình theo lộ trình em');
+    assert(one(`SELECT 1 x FROM journey_events WHERE student_id = ? AND title = 'Bắt đầu lộ trình RF'`, r.studentIds[1]), 'Hành trình theo lộ trình HV');
   }));
 
   check('LTHV-11 · Học viên & Lớp (#9): ô Lộ trình ghi mã lộ trình khi khác lộ trình lớp (0 câu thêm) — cùng lộ trình lớp thì không', () => thu(() => {
     const lop = lopMoi('LT1', W(-7));
-    const r = intake.commitIntake(P.mbManager, { classId: lop, rows: ['', 'RF'].map((route) => ({ fullName: `LTHV Em ${++so}`, target: 6.5, startWeek: W(-7), email: emailThu(), dob: '2010-01-01', route })) });
+    const r = intake.commitIntake(P.mbManager, { classId: lop, rows: ['', 'RF'].map((route) => ({ fullName: `LTHV HV ${++so}`, target: 6.5, startWeek: W(-7), email: emailThu(), dob: '2010-01-01', route })) });
     const hv = hvl.danhSachHocVienLop(P.mbManager, { phamVi: 'chi-nhanh', q: 'MB LTHV' }).hocVien;
     const cua = (sid: number) => hv.find((h: any) => h.id === sid)?.hang?.loTrinh;
     assert(cua(r.studentIds[0]) && cua(r.studentIds[0]).khacLop === undefined, JSON.stringify(cua(r.studentIds[0])));

@@ -377,7 +377,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
   });
 
   console.log('\nGD-6 · Hồ sơ lớp (mockup ②)');
-  check('GD-6 · đầu trang: "+ Task" (lopId + em của lớp đã nạp, mục theo quyền) thay "+ Case"; bản nổi 375; lớp đã kết thúc không nút', () => {
+  check('GD-6 · đầu trang: "+ Task" (lopId + HV của lớp đã nạp, mục theo quyền) thay "+ Case"; bản nổi 375; lớp đã kết thúc không nút', () => {
     const s = doc('web/src/modules/classes/DauTrangLop.tsx');
     assert(!/>\+ Case<\/button>/.test(s), 'còn nút "+ Case" ở đầu hồ sơ lớp');
     assert(/<NutTask noi="dau" lopId=\{data\.id\} muc=\{loaiTask\} dsEm=\{tomTat\?\.emTask\} \/>/.test(s), 'thiếu "+ Task" đầu trang');
@@ -385,8 +385,8 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/loaiTask\.length > 0 && data\.status !== 'finished'/.test(s), '[XM-9] lớp đã kết thúc vẫn có "+ Task"');
     assert(/canReportCase \? \['case'/.test(s) && /canRecordViolation \? \['vi-pham'/.test(s), 'mục "+ Task" không theo quyền');
     const n = doc('web/src/modules/congViec/NutTask.tsx');
-    assert(/const timTaiCho: TimXa \| null = dsEm \?/.test(n) && /t\('Lớp này'\)/.test(n), '[XM-7] chọn em ở hồ sơ lớp phải lọc tại chỗ, nhóm "Lớp này"');
-    assert(!/api\.get[^\n]*dsEm/.test(n), 'chọn em từ em đã nạp không được gọi máy chủ');
+    assert(/const timTaiCho: TimXa \| null = dsEm \?/.test(n) && /t\('Lớp này'\)/.test(n), '[XM-7] chọn HV ở hồ sơ lớp phải lọc tại chỗ, nhóm "Lớp này"');
+    assert(!/api\.get[^\n]*dsEm/.test(n), 'chọn HV từ HV đã nạp không được gọi máy chủ');
   });
   check('D-04 · GD-6 · "Việc cần làm": chip theo loại dùng chung với "Lớp của tôi", mở thẳng panel "i / n" + "Việc tiếp ›"; bỏ "+n việc ở Công việc"', () => {
     const s = doc('web/src/modules/classes/ThanhViecLop.tsx');
@@ -401,9 +401,9 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     const k = doc('web/src/ui/KhungPanel.tsx');
     assert(/export const DemViecPanel = createContext/.test(k) && /\{oDem\}(?:\{dau\?\.ghim(?: \?\? cvNgoai\?\.ghim)?\})?\{nutDong\}/.test(k), 'KhungPanel thiếu ô "i / n" trước ✕');
   });
-  check('GD-6 · phần mở rộng em: TVV chỉ ở "Điểm theo lượt"; thẻ kỹ năng / môn quá hạn chỉ màu (V22); lịch sử Case + Nhật ký PA = LichSuGap', () => {
+  check('GD-6 · phần mở rộng HV: TVV chỉ ở "Điểm theo lượt"; thẻ kỹ năng / môn quá hạn chỉ màu (V22); lịch sử Case + Nhật ký PA = LichSuGap', () => {
     const b = doc('web/src/modules/classes/BangHoSoLop.tsx');
-    assert(!/tvvChinhCuaLop|tvvRieng/.test(b), 'còn TVV dưới tên em');
+    assert(!/tvvChinhCuaLop|tvvRieng/.test(b), 'còn TVV dưới tên HV');
     assert(/\{r\.tvv && <span className="ml-auto text-xs font-medium text-faint">TVV \{r\.tvv\}<\/span>\}/.test(b), 'thiếu TVV nhỏ ở đầu khối Điểm theo lượt');
     assert(/quaHan\.has\(k\) \? 'text-late' : 'text-slate-100'/.test(b), 'thẻ kỹ năng quá hạn phải tô màu');
     const lt = doc('web/src/modules/classes/BangDiemLopThuong.tsx');
@@ -422,7 +422,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     /* NHẸ HƠN PR-6 (v23 ⑧ Y2): hộp thang tab lớp = thanh bước (`ThangYThuc`) + các lần xử lý — thay dòng thang vạch (lời 28, 36). */
     assert(/<ThangYThuc d=\{hv\} homNay=\{homNay\} phu=\{ten\} lanXuLy khung=\{false\} \/>/.test(doc('web/src/modules/yThuc/ClassYThucCard.tsx')), 'hộp thang tab Ý thức lớp thiếu thanh bước');
   });
-  check('GD-6 rà PTA · chip lớp "loại · số" MỘT thành phần (hồ sơ lớp + Học viên & Lớp); badge tab là số; tab Báo cáo PH chỉ nhãn; ⋯ thẻ em chung; TVV không dưới tên em tab Ý thức', () => {
+  check('GD-6 rà PTA · chip lớp "loại · số" MỘT thành phần (hồ sơ lớp + Học viên & Lớp); badge tab là số; tab Báo cáo PH chỉ nhãn; ⋯ thẻ HV chung; TVV không dưới tên HV tab Ý thức', () => {
     const b = d.badgeLop({ vai: 'gv', needsPlacement: false, canXepLop: 0, soChuaLoTrinhTiep: 7, missingSkills: [], phase: 'running', missingCount: 3, soChoDuyet: 8, soViecQuaHan: 2 });
     const nhan = Object.fromEntries([...b.hien, ...b.an].map((x: any) => [x.key, x.nhan]));
     assert(nhan.cham === undefined && nhan['cho-duyet'] === 'Chờ duyệt · 8' && nhan['qua-han'] === 'Quá hạn · 2 việc' && nhan['xep-lop'] === 'Chưa chốt lộ trình · 7' && nhan['thieu-tt'] === 'Thiếu thông tin · 3', JSON.stringify(nhan));
@@ -430,9 +430,9 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/<ChipBadgeLop key=\{x\.key\} x=\{x\}/.test(dau) && /<ChipBadgeLop key=\{x\.key\} x=\{x\}/.test(sp) && !/toneBadgeLop\(x\)/.test(dau + sp), 'chip lớp chưa dùng một thành phần');
     const pg = doc('web/src/modules/classes/ClassOverviewPage.tsx');
     assert(/\.\.\.badgeTabLop\(k\)/.test(pg) && !/chip: k === 'bao-cao-ph'/.test(pg) && !/canhBao: k === 'y-thuc'/.test(pg), 'tab hồ sơ lớp: badge số, không chip / chấm trong nhãn');
-    assert(/lopNut=\{NUT_BA_CHAM\}/.test(doc('web/src/modules/classes/BangHoSoLop.tsx')) && /menu\(s, NUT_BA_CHAM\)/.test(doc('web/src/modules/classes/BangDiemLopThuong.tsx')), '⋯ thẻ em chưa dùng NUT_BA_CHAM');
+    assert(/lopNut=\{NUT_BA_CHAM\}/.test(doc('web/src/modules/classes/BangHoSoLop.tsx')) && /menu\(s, NUT_BA_CHAM\)/.test(doc('web/src/modules/classes/BangDiemLopThuong.tsx')), '⋯ thẻ HV chưa dùng NUT_BA_CHAM');
     const yt = doc('web/src/modules/yThuc/ClassYThucCard.tsx');
-    assert(!/tvvChinh|t\('TVV \{ten\}', \{ ten: tvv \}\)/.test(yt) && /<NutLichSuGap /.test(yt), 'tab Ý thức: TVV dưới tên em / lịch sử chưa cùng dáng');
+    assert(!/tvvChinh|t\('TVV \{ten\}', \{ ten: tvv \}\)/.test(yt) && /<NutLichSuGap /.test(yt), 'tab Ý thức: TVV dưới tên HV / lịch sử chưa cùng dáng');
     assert(/demChotTheoLop\(\[classId\]\)/.test(doc('server/src/classes/daiChuyenLop.ts')), 'dải Chốt lộ trình cho mọi người xem lớp');
   });
 
@@ -534,7 +534,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     /* GD-20c (PTA rà #1738): 375 quy chế xuống dòng đủ chữ, không "…"; ⓘ chỉ khi có chi tiết (bỏ ⓘ nhắc lại câu). */
     assert(/className="min-w-0 flex-1">\{qc\.chu\}/.test(kp) && /\{qc\.chiTiet && <(NutLuat|NutHdQuyChe)/.test(kp) && !/\{qc\.chu\}<\/NutLuat>/.test(kp), 'quy chế không cắt "…" ở mọi bề rộng (PANEL-GON 720); ⓘ chỉ khi có chiTiet');
   });
-  check('NT-SUA P1-2 · đếm bài của việc Nhập điểm: dòng việc "n bài" = đầu panel "còn n / m" (em ngoài dòng việc / ngừng học không vào)', () => {
+  check('NT-SUA P1-2 · đếm bài của việc Nhập điểm: dòng việc "n bài" = đầu panel "còn n / m" (HV ngoài dòng việc / ngừng học không vào)', () => {
     const o = (band: number | null) => ({ required: true, canEdit: true, band, noShow: null, progress: band === null ? 'due' : 'scored' });
     const cells = (b: number | null) => [{ skill: 'listening', weekStart: '2026-07-06', ...o(b) }, { skill: 'reading', weekStart: '2026-07-06', ...o(b) }];
     const rows = [
@@ -544,12 +544,12 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     ];
     const cot = (s: string) => s === 'listening' || s === 'reading';
     const viec = d.demBaiViec(rows as any, { em: [1, 2], tuan: '2026-07-06', cot });
-    assert(viec.con === 4 && viec.tong === 4, `dòng việc 2 em × L, R: ${JSON.stringify(viec)}`);
+    assert(viec.con === 4 && viec.tong === 4, `dòng việc 2 HV × L, R: ${JSON.stringify(viec)}`);
     const caLop = d.demBaiViec(rows as any, { em: null, tuan: '2026-07-06', cot });
-    assert(caLop.con === 6 && caLop.tong === 6, `việc cả lớp bỏ em ngừng học: ${JSON.stringify(caLop)}`);
+    assert(caLop.con === 6 && caLop.tong === 6, `việc cả lớp bỏ HV ngừng học: ${JSON.stringify(caLop)}`);
     const sau = d.demBaiViec([{ ...rows[0], cells: cells(6.5) }, rows[1]] as any, { em: [1, 2], tuan: '2026-07-06', cot });
-    assert(sau.con === 2 && sau.tong === 4, `nhập xong một em: còn 2 / 4: ${JSON.stringify(sau)}`);
-    assert(/demBaiViec\(dsLop\.ft\.rows, \{ em: emCuaViec\(x\)/.test(doc('web/src/modules/congViec/PanelNhapDiemTuan.tsx')), 'đầu panel dùng demBaiViec với em của việc');
+    assert(sau.con === 2 && sau.tong === 4, `nhập xong một HV: còn 2 / 4: ${JSON.stringify(sau)}`);
+    assert(/demBaiViec\(dsLop\.ft\.rows, \{ em: emCuaViec\(x\)/.test(doc('web/src/modules/congViec/PanelNhapDiemTuan.tsx')), 'đầu panel dùng demBaiViec với HV của việc');
   });
 
   console.log('\nGD-18 · Chữ đồng bộ toàn web');

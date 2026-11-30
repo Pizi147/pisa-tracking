@@ -32,7 +32,7 @@ export async function runPrHslMayChuTests(t: any) {
     `INSERT INTO s_expert (student_id, tuan, diem, nhan_xet, cham_boi, cham_luc, them_boi, them_luc) VALUES (?,?,?,?,?,?,?,?)`,
   ).run(sid, tuan, diem, 'Fluency tốt', cham, TODAY, P.mbManager.userId, TODAY).lastInsertRowid);
 
-  check('HSLM-1 · FT: sEx = lượt S Ex của em trong tuần của lượt (điểm, GV, tuần); tuần khác / đã xoá không hiện; em không có → []', () => thu(() => {
+  check('HSLM-1 · FT: sEx = lượt S Ex của HV trong tuần của lượt (điểm, GV, tuần); tuần khác / đã xoá không hiện; HV không có → []', () => thu(() => {
     const l = luotFt();
     assert(l, 'demo phải có lượt Mock đang học ở MB FT 101');
     conn.prepare('DELETE FROM s_expert WHERE student_id = ?').run(l.student_id);
@@ -51,7 +51,7 @@ export async function runPrHslMayChuTests(t: any) {
     assert(JSON.stringify(d.result) === JSON.stringify(truoc.result), 'S Ex không được đổi kết quả lượt');
   }));
 
-  check('HSLM-2 · FT: lopHienTai null khi em còn ở lớp của lượt; đã chuyển lớp → { id, code } lớp mới (classCode vẫn là lớp lúc Test)', () => thu(() => {
+  check('HSLM-2 · FT: lopHienTai null khi HV còn ở lớp của lượt; đã chuyển lớp → { id, code } lớp mới (classCode vẫn là lớp lúc Test)', () => thu(() => {
     const l = luotFt();
     assert(attempts.attemptDetail(P.mbManager, l.id).lopHienTai === null, 'cùng lớp → null');
     const moi = get(`SELECT id, code FROM classes WHERE id != ? AND branch_id = (SELECT branch_id FROM classes WHERE id = ?) AND status != 'finished' ORDER BY id LIMIT 1`, LOP_FT, LOP_FT);
@@ -122,7 +122,7 @@ export async function runPrHslMayChuTests(t: any) {
     assert(d.lopHienTai?.id === moi.id && d.lopHienTai.code === moi.code && d.class.id === LOP, `lopHienTai: ${JSON.stringify(d.lopHienTai)}`);
   }));
 
-  check('HSLM-8 · lượt lớp thường mới (QL xếp — planRegularTests; em vào lớp — taoBaiThuongMacDinh) ghi dòng lịch sử "created" như FT', () => thu(() => {
+  check('HSLM-8 · lượt lớp thường mới (QL xếp — planRegularTests; HV vào lớp — taoBaiThuongMacDinh) ghi dòng lịch sử "created" như FT', () => thu(() => {
     const br = get('SELECT branch_id b FROM classes WHERE id = ?', LOP).b;
     const taoEm = (ma: string) => {
       const sid = Number(conn.prepare(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?, 'active', ?)`)

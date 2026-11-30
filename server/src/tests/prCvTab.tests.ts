@@ -124,7 +124,7 @@ export async function runPrCvTabTests(t: { check: any; assert: any; P: any; TODA
     assert(em.length === 2 && khoa.cap.length === 3, JSON.stringify(em));
     assert(khoa.cap.some((c: any) => c.nguoi === 'GV Speaking' && c.kns.join() === 'speaking') && khoa.cap.some((c: any) => c.nguoi === 'Vũ Thu Lan' && c.kns.join() === 'listening,reading')
       && khoa.cap.some((c: any) => c.nguoi === 'Hà Quốc Bảo'), 'mỗi người một dòng, S Mock = GV Speaking');
-    assert(khoa.due === '2026-11-21', 'hạn em = hạn sớm nhất');
+    assert(khoa.due === '2026-11-21', 'hạn HV = hạn sớm nhất');
     /* PTA rà #2001: Admin gộp dòng Điểm một lớp · đợt; việc khác / lớp khác giữ. */
     const s = (key: string, classId: number, tuanThi: string, kns: string[], emIds: number[], soBai: number, due: string, urgency = 'normal') =>
       ({ key, group: 'score', classId, kind: 'mock', tuanThi, kns, emIds, studentId: null, soBai, due, urgency });

@@ -41,7 +41,7 @@ export const EN_OV12E = {
   'Kết thúc PA này?': 'End this PA?',
   'Ít nhất {n} ký tự': 'At least {n} characters',
   'Ghi lý do kết thúc PA, ít nhất {n} ký tự.': 'Give a reason for ending the PA, at least {n} characters.',
-  'Chỉ GVCN lớp em đang học hoặc Head kết thúc sớm PA theo quy chế.': 'Only the homeroom teacher of the student\'s current class or a Head can end a rule-based PA early.',
+  'Chỉ GVCN lớp HV đang học hoặc Head kết thúc sớm PA theo quy chế.': 'Only the homeroom teacher of the student\'s current class or a Head can end a rule-based PA early.',
   'Chỉ PA theo quy chế có "Kết thúc PA" ở đây — PA khác kết thúc khi ghi Kết quả.': 'Only rule-based PAs have "End PA" here — other PAs end when you record a result.',
   'Case đã hoàn thành — không còn PA để kết thúc.': 'The case is complete — no PA left to end.',
   'PA theo quy chế chưa được xác nhận — chưa chạy thì chưa có gì để kết thúc.': 'This rule-based PA has not been confirmed — it is not running, so there is nothing to end.',

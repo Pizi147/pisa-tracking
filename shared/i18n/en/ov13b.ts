@@ -26,7 +26,7 @@ export const EN_OV13B = {
   "Head từ chối PA khác": "Head declined the other PA",
   "Head từ chối đổi PA": "Head declined the PA change",
   "Thay cho {loai}": "Replaces {loai}",
-  "Ví dụ: Em không tự học ở nhà được, cần GV kèm trên lớp.": "Example: the student cannot self-study at home and needs in-class support.",
+  "Ví dụ: HV không tự học ở nhà được, cần GV kèm trên lớp.": "Example: the student cannot self-study at home and needs in-class support.",
   "Xem Case": "View Case",
   "chưa chạy": "not running",
   "gửi {ngay}": "sent {ngay}",
@@ -68,5 +68,5 @@ export const EN_OV13B = {
   "Head đã duyệt đổi PA — không hoàn tác được.": "The Head approved the PA change \u2014 cannot undo.",
   "PA gốc đã kết thúc": "The original PA has ended",
   "Số buổi / 2 tuần": "Sessions / 2 weeks",
-  "Em đã có số buổi giữ nguyên": "Students who already have sessions keep them",
+  "HV đã có số buổi giữ nguyên": "Students who already have sessions keep them",
 } satisfies Record<string, Dich>;

@@ -40,20 +40,20 @@ export async function runPrOv14bTests(t: YThucTestKit) {
   const chuaThi = em('C', { exam_date: addDays(TODAY, 20), exam_month: addDays(TODAY, 20).slice(0, 7) });
   xoaNho();
 
-  check('OV14b-1 · roster (Học viên & Lớp QL / GV, hồ sơ lớp FT) cùng giai đoạn + hạn với panel một em; lọc "Đã thi · chờ kết quả" = tập chip TVV / CX', () => {
+  check('OV14b-1 · roster (Học viên & Lớp QL / GV, hồ sơ lớp FT) cùng giai đoạn + hạn với panel một HV; lọc "Đã thi · chờ kết quả" = tập chip TVV / CX', () => {
     const ro = classes.classRoster(QL, l, undefined, true) as any[];
     const dong = (sid: number) => ro.find((r) => r.id === sid);
     for (const sid of [daThi, coKq]) {
       const a = dong(sid)?.sauThi, b = thiThat.sauThiCuaEm(QL, sid);
-      assert(a && b && a.giaiDoan === b.giaiDoan && a.han === b.han && a.quaHan === b.quaHan, `em ${sid}: roster ${JSON.stringify(a)} ≠ panel ${JSON.stringify(b)}`);
+      assert(a && b && a.giaiDoan === b.giaiDoan && a.han === b.han && a.quaHan === b.quaHan, `HV ${sid}: roster ${JSON.stringify(a)} ≠ panel ${JSON.stringify(b)}`);
     }
     assert(dong(daThi).sauThi.giaiDoan === 'da_thi_cho_kq' && dong(coKq).sauThi.giaiDoan === 'cho_buoc_tiep', 'giai đoạn sai');
-    assert(dong(chuaThi) && dong(chuaThi).sauThi === null, 'em chưa thi không có nhãn');
+    assert(dong(chuaThi) && dong(chuaThi).sauThi === null, 'HV chưa thi không có nhãn');
     const tr = hvl.danhSachHocVienLop(QL, { phamVi: 'chi-nhanh', branchId: MB });
     const coLoc = new Set((tr.hocVien as any[]).filter((h) => h.loc.includes('da-thi')).map((h) => h.id));
     const chipTvv = new Set(thiThat.loTrinhChoKetQuaThi(TODAY).map((x: any) => x.c.student_id));
     assert(coLoc.has(daThi) && !coLoc.has(coKq) && !coLoc.has(chuaThi), `lọc QL: ${[...coLoc]}`);
-    assert([...coLoc].every((id) => chipTvv.has(id)), 'lọc QL có em ngoài tập chip TVV / CX');
+    assert([...coLoc].every((id) => chipTvv.has(id)), 'lọc QL có HV ngoài tập chip TVV / CX');
     assert(tr.dem['da-thi'] === coLoc.size, `số chip ${tr.dem['da-thi']} ≠ ${coLoc.size}`);
   });
 

@@ -117,7 +117,7 @@ export function suaLichTheoKetLuan(i: {
       if (!laThangIso(i.thang)) return { loi: 'Chọn tháng thi.' };
       return { examDate: i.thang };
     case 'giu-thang':
-      if (!i.thangDuKien) return { loi: 'Em chưa có tháng dự kiến để giữ.' };
+      if (!i.thangDuKien) return { loi: 'HV chưa có tháng dự kiến để giữ.' };
       /* Đang có ngày chốt mà bấm "Giữ tháng" = bỏ ngày, về lại tháng đó. */
       return { examDate: i.coNgay ? i.thangDuKien : undefined };
     case 'can-xac-nhan':

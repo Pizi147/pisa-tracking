@@ -113,14 +113,14 @@ export async function runPrQrl2cDuyetTests(t: YThucTestKit) {
   check('QRL2cD-4 · Không cần theo dõi Từ chối (hạn mới, mốc) → Huỷ: y hệt', () => thu(() => {
     const the = theKtd();
     assert(the, 'không dựng được thẻ Không cần theo dõi');
-    quyetRoiHuy(the.id, () => yc.tuChoiYeuCau(QL, the.id, 'Em cần theo dõi thêm'), 'KTD từ chối');
+    quyetRoiHuy(the.id, () => yc.tuChoiYeuCau(QL, the.id, 'HV cần theo dõi thêm'), 'KTD từ chối');
   }));
 
   // ------------------------------------------------------------------ Ý thức
   const guiWl3 = (): { measureId: number; id: number } => {
     const sid = moiEm();
     const ids = [1, 2, 3].map((i) => viol.recordViolation(P.subjectTeacher, { studentId: sid, category: 'homework', ten: `Vi phạm QRL2c ${i}`, occurredOn: addDays(TODAY, -i) }).violation.id);
-    const nhap = xu.deXuat(gvcn, sid, { kind: 'wl_3', violationIds: ids, note: 'Em vi phạm nhiều lần, cần Head quyết' });
+    const nhap = xu.deXuat(gvcn, sid, { kind: 'wl_3', violationIds: ids, note: 'HV vi phạm nhiều lần, cần Head quyết' });
     att.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bang-chung', displayName: 'Biên bản' });
     xu.guiDeXuat(gvcn, nhap.id);
     return { measureId: nhap.id, id: mot(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho'`, nhap.id).id };
@@ -139,7 +139,7 @@ export async function runPrQrl2cDuyetTests(t: YThucTestKit) {
   // ------------------------------------------------------------------ Từ chối loại khác + lich_thi
   check('QRL2cD-7 · Từ chối Đề xuất chuyển lớp → Huỷ: y hệt; Duyệt chuyển lớp không qua đường này (huỷ lệnh riêng)', () => thu(() => {
     const sid = moiEm();
-    const { id } = lenh.guiDeXuatChuyenLop(gvcn, sid, { lyDo: 'Em theo không kịp lớp' });
+    const { id } = lenh.guiDeXuatChuyenLop(gvcn, sid, { lyDo: 'HV theo không kịp lớp' });
     quyetRoiHuy(id, () => yc.tuChoiYeuCau(QL, id, 'Chờ thêm một MT'), 'chuyển lớp từ chối');
   }));
   /* RKC-3c (PTA 07/11): Dời lịch Test (lich_thi) huỷ được bằng đường đảo riêng — kỹ năng về vắng chờ dời ở tuần cũ, đề nghị về chờ. */
@@ -201,7 +201,7 @@ export async function runPrQrl2cDuyetTests(t: YThucTestKit) {
   }));
 
   // ------------------------------------------------------------------ rà sâu PTA: việc làm SAU quyết định ở dòng ngoài ảnh chụp → chặn (`dao.chan`)
-  check('QRL2cD-9 · Ý thức Từ chối M1 → GVCN gửi M2 cho đúng các vi phạm đó → Huỷ 409 (không hai lần xử lý sống); vi phạm KHÁC của em đổi sau không chặn', () => thu(() => {
+  check('QRL2cD-9 · Ý thức Từ chối M1 → GVCN gửi M2 cho đúng các vi phạm đó → Huỷ 409 (không hai lần xử lý sống); vi phạm KHÁC của HV đổi sau không chặn', () => thu(() => {
     const { measureId, id } = guiWl3();
     const sid = mot('SELECT student_id FROM discipline_measures WHERE id = ?', measureId).student_id as number;
     const khac = viol.recordViolation(P.subjectTeacher, { studentId: sid, category: 'homework', ten: 'Vi phạm ngoài đề xuất', occurredOn: addDays(TODAY, -5) }).violation.id;
@@ -224,7 +224,7 @@ export async function runPrQrl2cDuyetTests(t: YThucTestKit) {
     /* Dựng thẳng trạng thái PTA nêu: PA còn sống của Case có thẻ Xin ý kiến đang chờ (đường giao diện bị chặn lúc thẻ Không cần theo dõi chờ). */
     const iv = mot(`SELECT id FROM case_interventions WHERE case_id = ? AND status IN ('planned', 'started') ORDER BY id LIMIT 1`, the.doi_tuong_id);
     assert(iv, 'Case không có PA còn sống');
-    const paId = yc.taoYeuCau(conn, { loai: 'xin_y_kien', doiTuongLoai: 'intervention', doiTuongId: iv.id, hocVienId: the.hoc_vien_id, nguoiXin: the.nguoi_xin, lyDo: 'Em có nên đổi PA?' });
+    const paId = yc.taoYeuCau(conn, { loai: 'xin_y_kien', doiTuongLoai: 'intervention', doiTuongId: iv.id, hocVienId: the.hoc_vien_id, nguoiXin: the.nguoi_xin, lyDo: 'HV có nên đổi PA?' });
     assert(paId, 'không tạo được thẻ Xin ý kiến');
     const pa = { id: paId };
     const kq = yc.duyetYeuCau(QL, the.id);
@@ -242,7 +242,7 @@ export async function runPrQrl2cDuyetTests(t: YThucTestKit) {
     yc.duyetYeuCau(QL, id);
     const luot = mot(`SELECT a.id FROM assessment_attempts a JOIN learning_cycles c ON c.id = a.cycle_id
       WHERE c.student_id = ? AND c.status = 'active' AND a.kind = 'mock' AND a.target_at_attempt = 7.5 ORDER BY a.id LIMIT 1`, sid);
-    assert(luot, 'em không có lượt Mock nhận Target mới');
+    assert(luot, 'HV không có lượt Mock nhận Target mới');
     conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, band) VALUES (?, 'listening', 6)`).run(luot.id);
     const truoc = anh();
     const e = (() => { try { yc.huyQuyetDinh(QL, id); return null; } catch (x: any) { return x; } })();
@@ -253,8 +253,8 @@ export async function runPrQrl2cDuyetTests(t: YThucTestKit) {
     assert(mot(`SELECT target_score FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).target_score !== 7.5, 'Target về trước đề xuất');
   }));
   check('QRL2cD-12 · Hàng loạt không tính cờ Hoàn tác từng thẻ (trần câu SQL) — một thẻ vẫn tính', () => thu(() => {
-    const a = lenh.guiDeXuatChuyenLop(gvcn, moiEm(), { lyDo: 'Em theo không kịp lớp' }).id;
-    const b = lenh.guiDeXuatChuyenLop(gvcn, moiEm(), { lyDo: 'Em theo không kịp lớp' }).id;
+    const a = lenh.guiDeXuatChuyenLop(gvcn, moiEm(), { lyDo: 'HV theo không kịp lớp' }).id;
+    const b = lenh.guiDeXuatChuyenLop(gvcn, moiEm(), { lyDo: 'HV theo không kịp lớp' }).id;
     assert(yc.tuChoiYeuCau(QL, a, 'Chờ thêm một MT', { boCo: true }).coTheHuy === undefined, 'lô: không tính');
     assert(yc.tuChoiYeuCau(QL, b, 'Chờ thêm một MT').coTheHuy === true, 'một thẻ: tính');
   }));

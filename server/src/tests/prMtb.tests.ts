@@ -36,8 +36,8 @@ export async function runPrMtbTests(t: YThucTestKit) {
   let dem = 0;
   /** Em mới ở MB FT 101: MT1, MT2, MT3 ở tuần `w` (mặc định T+1, T+6, T+9), chưa điểm — mẫu `emMoi` của prMta. */
   const emMoi = (w: [number, number, number] = [1, 6, 9]) => {
-    const r = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: `PRMTB Em ${++dem}`, target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
-    assert(r.added === 1, `thêm em: ${JSON.stringify(r.failed)}`);
+    const r = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: `PRMTB HV ${++dem}`, target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
+    assert(r.added === 1, `thêm HV: ${JSON.stringify(r.failed)}`);
     const sid = r.studentIds[0] as number;
     const ds = conn.prepare(`SELECT a.id FROM assessment_attempts a WHERE a.student_id = ? AND a.status != 'cancelled' ORDER BY a.attempt_no`).all(sid) as any[];
     w.forEach((n, i) => {
@@ -159,7 +159,7 @@ export async function runPrMtbTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ DB
-  check('MTb (2) · xepHangLoat attemptNo "moi": mỗi em đúng MT riêng (MT2 chưa tuần → dời · không có MT2 → tạo), xem trước không ghi', () => {
+  check('MTb (2) · xepHangLoat attemptNo "moi": mỗi HV đúng MT riêng (MT2 chưa tuần → dời · không có MT2 → tạo), xem trước không ghi', () => {
     const a = emMt2ChuaTuan();
     const b = emMt1Xong();
     const truoc = demLuot();
@@ -176,7 +176,7 @@ export async function runPrMtbTests(t: YThucTestKit) {
     assert(au?.entity_label === 'MT mới', `nhãn audit: ${au?.entity_label}`);
   });
 
-  check('MTb (2) · attemptNo: 1 cho em MT1 đã xong → dòng lỗi "MT1 đã xong."; em khác không bị ảnh hưởng', () => {
+  check('MTb (2) · attemptNo: 1 cho HV MT1 đã xong → dòng lỗi "MT1 đã xong."; HV khác không bị ảnh hưởng', () => {
     const xong = emMt1Xong();
     const dang = emMoi();        // MT1 ở T+1 chưa điểm, MT2 ở T+6
     const r = keHoach.xepHangLoat(QL, { classId: LOP, attemptNo: 1, studentIds: [xong.sid, dang.sid], tuan: bon(3), xemTruoc: true }, TODAY);
@@ -185,7 +185,7 @@ export async function runPrMtbTests(t: YThucTestKit) {
     assert(dd.hanhDong === 'doi' && dd.attemptNo === 1 && !dd.loi, JSON.stringify(dd));
     const luu = keHoach.xepHangLoat(QL, { classId: LOP, attemptNo: 1, studentIds: [xong.sid, dang.sid], tuan: bon(3), force: true }, TODAY);
     assert(luu.daLuu === 1 && kyNangRow(dang.m1, 'listening').planned_period_id === tuan(3).id, JSON.stringify(luu.dong));
-    assert(luotSo(xong.sid, 2) === undefined, 'không được tự tạo MT2 cho em đã xong MT1');
+    assert(luotSo(xong.sid, 2) === undefined, 'không được tự tạo MT2 cho HV đã xong MT1');
   });
 
   check('MTb (2) · kyNang tick: đợt TẠO MỚI → kỹ năng bỏ tick có required = 0; đợt ĐÃ CÓ → kỹ năng bỏ tick giữ nguyên lịch', () => {
@@ -246,7 +246,7 @@ export async function runPrMtbTests(t: YThucTestKit) {
     assert(lay().listening.hanCham === t.addDays(han, 3), 'hạn riêng');
   });
 
-  check('MTb (2) · "moi": RKC — em đã có MT8 → xếp MT9 (không trần); em chưa có lộ trình → dòng đỏ, em khác vẫn xếp được (Review Focus 5)', () => {
+  check('MTb (2) · "moi": RKC — HV đã có MT8 → xếp MT9 (không trần); HV chưa có lộ trình → dòng đỏ, HV khác vẫn xếp được (Review Focus 5)', () => {
     const day = emMoi();
     for (let n = 4; n <= 8; n++) {
       const cy = (conn.prepare('SELECT cycle_id c FROM assessment_attempts WHERE id = ?').get(day.m1) as any).c;
@@ -265,7 +265,7 @@ export async function runPrMtbTests(t: YThucTestKit) {
     assert(dt.hanhDong === 'tao' && dt.attemptNo === 2, JSON.stringify(dt));
     assert(d.nhanSeXep(dk, null).tone === 'bad', 'dòng chưa có lộ trình đỏ');
     const luu = keHoach.xepHangLoat(QL, { classId: LOP, attemptNo: 'moi', studentIds: [day.sid, khong, tot.sid], tuan: bon(3), force: true }, TODAY);
-    assert(luu.daLuu === 2 && luotSo(tot.sid, 2) && luotSo(day.sid, 9), 'em khác vẫn lưu; em đủ MT8 có MT9');
+    assert(luu.daLuu === 2 && luotSo(tot.sid, 2) && luotSo(day.sid, 9), 'HV khác vẫn lưu; HV đủ MT8 có MT9');
   });
 
   // ------------------------------------------------------------------ menu kỹ năng đã có điểm (Task 0 mục 6a)
@@ -800,12 +800,12 @@ export async function runPrMtbTests(t: YThucTestKit) {
     assert(/<span className="ten-hv block">\{tieuDe\}<\/span>/.test(tieuDe), 'đợt mới phải là chữ (N55: ten-hv, không cắt)');
   });
 
-  check('MTb sau rà đợt 2 (2) · panel Xếp lịch: số em / bài và danh sách GỬI chỉ gồm em đang thấy (ẩn bởi Tìm / chip lọc thì không đếm, không gửi)', () => {
+  check('MTb sau rà đợt 2 (2) · panel Xếp lịch: số HV / bài và danh sách GỬI chỉ gồm HV đang thấy (ẩn bởi Tìm / chip lọc thì không đếm, không gửi)', () => {
     const n = nguon('web/src/modules/test/keHoach/NganXepLichMt.tsx');
     assert(/const daChonThay = hienThi\.filter\(\(h\) => dangTick\(h\.studentId\)\)/.test(n), 'thiếu daChonThay từ hienThi');
     assert(/const dongChon = daChonThay\.map/.test(n), 'số trên nút phải theo daChonThay');
     assert(/const ids = daChonThay\.filter\(\(h\) => h\.classId === id\)\.map/.test(n), 'danh sách gửi phải theo daChonThay');
-    assert(!/hangs\.filter\(\(h\) => dangTick/.test(n) && !/hangs\.filter\(\(h\) => h\.classId === id && dangTick/.test(n), 'còn đếm / gửi em đang ẩn');
+    assert(!/hangs\.filter\(\(h\) => dangTick/.test(n) && !/hangs\.filter\(\(h\) => h\.classId === id && dangTick/.test(n), 'còn đếm / gửi HV đang ẩn');
     assert(/const dem = demSeXep\(trongLoc\./.test(n) && /const tickDuoc = hienThi\.filter/.test(n), 'chip đếm theo tìm/lớp; Chọn tất cả theo hienThi');
   });
 

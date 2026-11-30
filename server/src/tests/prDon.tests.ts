@@ -18,7 +18,7 @@ export async function runPrDonTests(t: YThucTestKit) {
   const xoaNhac = () => conn.prepare(`DELETE FROM notifications WHERE kind = 'nhac_viec' AND dedup_key LIKE ?`).run(homNay);
   const demNhac = () => (conn.prepare(`SELECT COUNT(*) n FROM notifications WHERE kind = 'nhac_viec' AND dedup_key LIKE ?`).get(homNay) as any).n as number;
 
-  check('DON-2 · dòng gộp: dòng phụ của từng em lấy từ `phu` của việc, không cắt tiêu đề — "Thêm PA học thuật Speaking" → "Speaking"; đổi chữ tiêu đề không đổi dòng phụ', () => {
+  check('DON-2 · dòng gộp: dòng phụ của từng HV lấy từ `phu` của việc, không cắt tiêu đề — "Thêm PA học thuật Speaking" → "Speaking"; đổi chữ tiêu đề không đổi dòng phụ', () => {
     const v = (o: Record<string, unknown>) => ({
       key: 'k', group: 'no_plan', urgency: 'normal', due: null, studentId: 1, studentName: 'An', classId: 10, classCode: 'MB FOU 15', khung: 'thuong', ownerId: 7,
       tieuDe: 'Thêm PA học thuật Speaking', phu: 'Speaking', contextLabel: null, count: null, href: '/hoc-vien/1', actionLabel: 'Thêm PA', ...o,
@@ -42,7 +42,7 @@ export async function runPrDonTests(t: YThucTestKit) {
     assert(ma(() => kv.panelKyVong(P.admin, 9_999_999)) === 404, `Quản trị id lạ: ${ma(() => kv.panelKyVong(P.admin, 9_999_999))}`);
   });
 
-  check('DON-5 · docFtTheoLo (xếp MT hàng loạt): mọi câu ≤ 900 tham số khi danh sách em / lượt lớn (Turso); kết quả như đọc một lần', () => {
+  check('DON-5 · docFtTheoLo (xếp MT hàng loạt): mọi câu ≤ 900 tham số khi danh sách HV / lượt lớn (Turso); kết quả như đọc một lần', () => {
     const kh: any = require_kh;
     const that = (conn.prepare('SELECT id FROM students ORDER BY id').all() as any[]).map((r) => r.id as number);
     const ids = [...that, ...Array.from({ length: Math.max(0, 1000 - that.length) }, (_, i) => 9_000_000 + i)];

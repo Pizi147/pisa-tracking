@@ -228,7 +228,7 @@ function tinhTapXetLai(today: string, o: { chiEm?: number; cn?: readonly number[
 /** Quyết được: QL / Quản trị chi nhánh lớp em ĐANG học (`class.edit` lớp đó — cùng quyền ra lệnh). */
 /* N52: CX có `class.edit` (sửa lớp) nhưng KHÔNG quyết Xét lại lộ trình (học thuật) — chỉ xem như Head (`xemXetLai`). */
 const quyetDuoc = (p: Principal, lopId: number) => coTheChotLoTrinh(p, lopId);
-const CHI_QL = 'Chỉ Head chi nhánh của lớp em đang học mới xét lại lộ trình.';
+const CHI_QL = 'Chỉ Head chi nhánh của lớp HV đang học mới xét lại lộ trình.';
 
 /** Việc QL: một dòng mỗi lớp em đang học (chỉ dòng CHƯA quyết), hạn sớm nhất. Cùng tập với GET panel. */
 export function emXetLaiLoTrinh(p: Principal, branchId: number | null, today: string): LopXetLai[] {
@@ -272,7 +272,7 @@ export function xemXetLai(p: Principal, classId: number, studentId: number | nul
     /* Q-RL6 (chủ SP 29/10): Học lại / Lên ở thẻ Xét lại = đường Chuyển lớp một em — MỌI chi nhánh (N17 chỉ giới hạn cả lớp); lớp cùng chi nhánh đứng trước. */
     const ds = danhSachLopDich(classId, true).lop.slice().sort((a, b) => Number(a.chiNhanhId !== lop.branch_id) - Number(b.chiNhanhId !== lop.branch_id));
     const chon = (f: (x: (typeof ds)[number]) => boolean) => ds.filter(f)
-      .map((x) => ({ id: x.id, code: x.code, ft: !!x.ft, phu: [x.ft ? `FT${x.route ? ` ${x.route}` : ''}` : x.ma, x.branchCode, x.tuan ? `tuần ${x.tuan.slice(1).split('/')[0]}` : null, `${(x as any).siSo ?? 0} em`].filter(Boolean).join(' · ') }));
+      .map((x) => ({ id: x.id, code: x.code, ft: !!x.ft, phu: [x.ft ? `FT${x.route ? ` ${x.route}` : ''}` : x.ma, x.branchCode, x.tuan ? `tuần ${x.tuan.slice(1).split('/')[0]}` : null, `${(x as any).siSo ?? 0} HV`].filter(Boolean).join(' · ') }));
     for (const ct of ctCu) {
       lopHocLai[ct] = chon((x) => x.ma === ct && !x.ft);
       if (em.some((e) => e.lopNguon.ct === ct && e.lyDo.ma === 'c')) lopLen[ct] = chon((x) => x.ft || x.ma === NORMAL_LADDER[ct as ProgrammeCode]);
@@ -330,7 +330,7 @@ export function luuXetLai(p: Principal, classId: number, itemsVao: unknown) {
         /* Sửa: quyết định cũ đảo lại, giữ trong dòng mới (`quyet_cu`) — Hoàn tác lần Sửa trả lại đúng nó. */
         const cu = it.suaId ? daoQuyet(p, it.suaId, it.studentId) : null;
         const e = it.suaId ? tinhTapXetLai(today, { chiEm: it.studentId }).find((x) => x.lopHienTai.id === classId) : tap.get(it.studentId);
-        if (!e || e.quyetDinh) throw new HttpError(409, 'Em không còn cần xét lại.');
+        if (!e || e.quyetDinh) throw new HttpError(409, 'HV không còn cần xét lại.');
         return motEm(p, e, it, today, classId, cu && JSON.stringify(cu));
       }));
     } catch (err) {
@@ -349,7 +349,7 @@ function motEm(p: Principal, e: EmXetLai, it: MucXetLai, today: string, classId:
     cot.chu = e.daThiHanh ? `Tiếp tục ${e.lopHienTai.ft ? 'FT' : kyHieuLop(e.lopHienTai.ct, null) ?? e.lopHienTai.code}` : `Giữ ${e.daChot.chu}`;
   } else if (it.quyetDinh === 'hoc_lai' || it.quyetDinh === 'len') {
     const len = it.quyetDinh === 'len';
-    if (len && e.lyDo.ma !== 'c') throw badRequest('Lên lớp chỉ dùng cho em đang học lại mà Final đạt mức "Lên từ".');
+    if (len && e.lyDo.ma !== 'c') throw badRequest('Lên lớp chỉ dùng cho HV đang học lại mà Final đạt mức "Lên từ".');
     const dich = it.toClassId ? lopDichHopLe(it.toClassId, e.lopHienTai.id) : null;
     if (!dich) throw badRequest(len ? 'Chọn lớp' : 'Chọn lớp học lại');
     const ke = NORMAL_LADDER[e.lopNguon.ct as ProgrammeCode] ?? null;
@@ -476,7 +476,7 @@ function daoQuyet(p: Principal, id: number, studentId?: number): QuyetCu {
   if (!x || (studentId !== undefined && x.student_id !== studentId)) throw notFound('Không tìm thấy quyết định xét lại.');
   if (!quyetDuoc(p, x.lop_id)) throw forbidden(CHI_QL);   // quyền theo lớp LÚC QUYẾT (em có thể đã đổi lớp)
   if (CHUYEN.includes(x.quyet_dinh)) {
-    if (x.lm_tt !== 'cho') throw new HttpError(409, 'Em đã chuyển lớp — dùng Chuyển lớp để đổi.');
+    if (x.lm_tt !== 'cho') throw new HttpError(409, 'HV đã chuyển lớp — dùng Chuyển lớp để đổi.');
     if (x.lenh_cu) khoiPhucLenh(p, JSON.parse(x.lenh_cu));
     else huyLenh(p, x.lenh_moi_id, 'Hoàn tác xét lại lộ trình');
   } else if (x.quyet_dinh === 'dung') {
@@ -504,7 +504,7 @@ function daoQuyet(p: Principal, id: number, studentId?: number): QuyetCu {
 function traLaiQuyetCu(p: Principal, cu: QuyetCu): void {
   const today = demoToday();
   const e = tinhTapXetLai(today, { chiEm: cu.muc.studentId }).find((x) => x.lopHienTai.id === cu.lopId);
-  if (!e || e.quyetDinh) throw conflict('Không trả lại được quyết định trước khi Sửa — em đã đổi lớp.');
+  if (!e || e.quyetDinh) throw conflict('Không trả lại được quyết định trước khi Sửa — HV đã đổi lớp.');
   const r = motEm(p, e, cu.muc, today, cu.lopId, cu.quyetCu);
   db().prepare('UPDATE xet_lai_lo_trinh SET nguoi_id = ?, luc = ? WHERE id = ?').run(cu.nguoiId, cu.luc, r.id);
 }
@@ -541,7 +541,7 @@ export function ghiNhanXetGvcnMoi(p: Principal, classId: number, studentId: numb
       });
     }
   }
-  if (!e || e.daChot.lopDichId !== classId || !isCoreTeacherOf(p, classId)) throw forbidden('Chỉ GVCN lớp mới của em ghi được nhận xét này.');
+  if (!e || e.daChot.lopDichId !== classId || !isCoreTeacherOf(p, classId)) throw forbidden('Chỉ GVCN lớp mới của HV ghi được nhận xét này.');
   const nd = chuTuDo(chu, 'Nhận xét', 1000) ?? null;
   return tx(() => {
     const conn = db();

@@ -108,7 +108,7 @@ export async function runPrTkTests(t: YThucTestKit) {
     const fx = get(`SELECT c.id, c.student_id, a.class_id, a.id AS aid FROM learning_cycles c JOIN assessment_attempts a ON a.cycle_id = c.id AND a.kind = 'final' AND a.status != 'cancelled'
                       JOIN enrollments e ON e.student_id = c.student_id AND e.class_id = a.class_id AND e.status = 'active'
                      WHERE c.route IS NULL AND EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.raw_score IS NOT NULL) LIMIT 1`);
-    assert(fx, 'tiền đề: bộ demo có em lớp thường đã có điểm Final Test');
+    assert(fx, 'tiền đề: bộ demo có HV lớp thường đã có điểm Final Test');
     const prog = regular.programmeOfClass(fx.class_id);
     const [bcId] = ghiBanChup(conn, [fx.id], { lyDo: 'len_lop', ngay: NGAY });
     const bc = get('SELECT * FROM ban_chup_lo_trinh WHERE id = ?', bcId);
@@ -179,21 +179,21 @@ export async function runPrTkTests(t: YThucTestKit) {
     studentsSvc.transferStudent(P.admin, c.sid, ft2, NGAY, 'Đổi lịch học', { noNote: true });
     assert(trangThai(c.cy) === 'active' && banChup(c.cy).length === 0, 'FT → FT giữ lộ trình: không đóng, không bản chụp');
   }));
-  await checkAsync('TK-3 · Chuyển tiếp cả lớp (lên lớp / học lại / sang FT, ≥ 3 em một lô): mỗi em đúng một bản chụp, đúng lý do, lớp cũ', () => thu(() => {
+  await checkAsync('TK-3 · Chuyển tiếp cả lớp (lên lớp / học lại / sang FT, ≥ 3 HV một lô): mỗi HV đúng một bản chụp, đúng lý do, lớp cũ', () => thu(() => {
     const cls = taoLop('FOU', false); const be = taoLop('BE', false); const fou = taoLop('FOU', false); const ft = taoLop('FT', true);
     const em = [taoHV(cls, 'FOU', false), taoHV(cls, 'FOU', false), taoHV(cls, 'FOU', false), taoHV(cls, 'FOU', false)];
     const r = transitionSvc.applyTransition(P.admin, { fromClassId: cls, effectiveDate: NGAY, dongs: [
       { studentId: em[0].sid, huong: 'len_lop', toClassId: be }, { studentId: em[1].sid, huong: 'len_lop', toClassId: be },
       { studentId: em[2].sid, huong: 'hoc_lai', toClassId: fou }, { studentId: em[3].sid, huong: 'fast_track', toClassId: ft, mucTieu: 6.5 }] }) as any;
     assert(r.done.length === 4 && r.failed.length === 0, JSON.stringify(r));
-    const lyDo = em.map((e) => { const l = banChup(e.cy); assert(l.length === 1 && l[0].class_id === cls, `em ${e.sid}: ${l.length} bản chụp`); return l[0].ly_do; });
+    const lyDo = em.map((e) => { const l = banChup(e.cy); assert(l.length === 1 && l[0].class_id === cls, `HV ${e.sid}: ${l.length} bản chụp`); return l[0].ly_do; });
     assert(lyDo.join() === 'len_lop,len_lop,hoc_lai,sang_ft', lyDo.join());
   }));
   await checkAsync('TK-3 · Kết thúc học (POST /students/:id/status) và dừng học ở Chuyển tiếp → ket_thuc', () => thu(() => {
     const cls = taoLop('FOU', false);
     const a = taoHV(cls, 'FOU', false);
     studentsSvc.setStudentStatus(P.admin, a.sid, 'finished', NGAY, 'Nghỉ học');
-    assert(trangThai(a.cy) === 'abandoned' && dongCuaCycle(a.cy).ly_do === 'ket_thuc' && dongCuaCycle(a.cy).huong_tiep === 'ket_thuc', 'một em');
+    assert(trangThai(a.cy) === 'abandoned' && dongCuaCycle(a.cy).ly_do === 'ket_thuc' && dongCuaCycle(a.cy).huong_tiep === 'ket_thuc', 'một HV');
     const cls2 = taoLop('FOU', false); const x = taoHV(cls2, 'FOU', false);
     transitionSvc.applyTransition(P.admin, { fromClassId: cls2, effectiveDate: NGAY, dongs: [{ studentId: x.sid, huong: 'dung_hoc', lyDo: 'Gia đình chuyển nhà' }] });
     assert(banChup(x.cy).length === 1 && banChup(x.cy)[0].ly_do === 'ket_thuc', 'dừng học');
@@ -249,7 +249,7 @@ export async function runPrTkTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ TK-5 · điểm nhập / sửa sau khi đóng cập nhật bản chụp
   const attemptsSvc: any = await import('../fasttrack/attempts.ts');
-  await checkAsync('TK-5 · em Kết thúc học, MT thiếu S → nhập bù S: bản chụp có S, OVR, SOS mới; kỳ vọng giữ; đổi route rồi sửa tiếp vẫn giữ', () => thu(() => {
+  await checkAsync('TK-5 · HV Kết thúc học, MT thiếu S → nhập bù S: bản chụp có S, OVR, SOS mới; kỳ vọng giữ; đổi route rồi sửa tiếp vẫn giữ', () => thu(() => {
     /* OV-13l: lượt có S đã ghi vắng / huỷ không dùng được cho "nhập bù S" — bỏ qua (dữ liệu sau run.ts có em giữ lộ trình khi chuyển lớp). */
     /* CN-2: tự dựng — lượt PHẢI có S bắt buộc đang `scheduled` (trước: "không có S đã thi/vắng" vớ cả lượt không có S trong phạm vi → saveScore 400 khi chạy riêng). */
     const fx = get(`SELECT c.id, c.student_id FROM learning_cycles c WHERE c.route IS NOT NULL AND c.status = 'active' AND EXISTS (SELECT 1 FROM assessment_attempts a JOIN report_periods rp ON rp.id = a.planned_period_id WHERE a.cycle_id = c.id AND a.status != 'cancelled' AND rp.week_start <= ? AND EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.band IS NOT NULL) AND EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND k.skill = 'speaking' AND k.required = 1 AND k.sit_status = 'scheduled')) ORDER BY c.id LIMIT 1`, NGAY);
@@ -319,7 +319,7 @@ export async function runPrTkTests(t: YThucTestKit) {
     assert(b.thi_that_ovr === 6.5 && b.thi_that_l === 7 && b.thi_that_ngay === NGAY && b.target === 6.5 && b.ket_luan === 'reached' && b.lam_moi_luc !== null, JSON.stringify(b));
     assert(em(a.cy).outcome === 'not_reached', 'số sống so Target hiện tại (9) — khác bản chụp');
   }));
-  await checkAsync('TK-K · việc nhắc (OV-13q → SV-TVV-VIEC): hiện từ hôm sau ngày thi, KHÔNG hạn; có kết quả / Không thi → mất; người giữ = QL chi nhánh (em chưa có TVV), GVCN / GVBM không', () => thu(() => {
+  await checkAsync('TK-K · việc nhắc (OV-13q → SV-TVV-VIEC): hiện từ hôm sau ngày thi, KHÔNG hạn; có kết quả / Không thi → mất; người giữ = QL chi nhánh (HV chưa có TVV), GVCN / GVBM không', () => thu(() => {
     const ft = taoLop('FT', true);
     const a = taoHV(ft, 'FT', true, 6.5);
     const gvcn = ganGvcn(ft, P.normalCoreTeacher.userId);
@@ -346,7 +346,7 @@ export async function runPrTkTests(t: YThucTestKit) {
   const luuTruSvc: any = await import('../classes/luuTru.ts');
   const trongLuuTru = (sid: number) => (luuTruSvc.danhSachLuuTru(P.admin, {}) as any).hocVien?.some?.((h: any) => h.id === sid) ?? null;
   /* NGHI-HOC-LUU-TRU (chủ SP 05/11, thay TK-L / OV-8a): Kết thúc học LUÔN vào Lưu trữ ngay; KQ thi thật vẫn nhập được sau (OV-13h). */
-  await checkAsync('TK-L · (1) FT chưa có kết quả → Kết thúc học: lộ trình đóng, có bản chụp, vào Lưu trữ ngay; (2)(4) KQ thi thật (thiếu S, đủ 4) vẫn nhập được, em ở lại Lưu trữ', () => thu(() => {
+  await checkAsync('TK-L · (1) FT chưa có kết quả → Kết thúc học: lộ trình đóng, có bản chụp, vào Lưu trữ ngay; (2)(4) KQ thi thật (thiếu S, đủ 4) vẫn nhập được, HV ở lại Lưu trữ', () => thu(() => {
     const ft = taoLop('FT', true);
     const a = taoHV(ft, 'FT', true, 6.5);
     const gvcn = ganGvcn(ft, P.normalCoreTeacher.userId);
@@ -372,7 +372,7 @@ export async function runPrTkTests(t: YThucTestKit) {
     studentsSvc.setStudentStatus(P.admin, c.sid, 'finished', NGAY, 'Nghỉ');
     assert(hoSo(c.sid).archived_at === NGAY, 'lớp thường → lưu trữ ngay');
   }));
-  await checkAsync('TK-L · (7) kết thúc học NHIỀU em trộn FT chờ + FT có kết quả + lớp thường: cả ba vào Lưu trữ; (8) Hoàn tác về đúng trạng thái trước', () => thu(() => {
+  await checkAsync('TK-L · (7) kết thúc học NHIỀU HV trộn FT chờ + FT có kết quả + lớp thường: cả ba vào Lưu trữ; (8) Hoàn tác về đúng trạng thái trước', () => thu(() => {
     const ft = taoLop('FT', true); const th = taoLop('FOU', false);
     const gvcn = ganGvcn(ft, P.normalCoreTeacher.userId);
     const cho = taoHV(ft, 'FT', true, 6.5); const co = taoHV(ft, 'FT', true, 6.5); const thuong = taoHV(th, 'FOU', false);
@@ -383,7 +383,7 @@ export async function runPrTkTests(t: YThucTestKit) {
     studentsSvc.hoanTacKetThuc(P.admin, cho.sid);
     assert(hoSo(cho.sid).status === 'active' && hoSo(cho.sid).archived_at === null && trangThai(cho.cy) === 'active', 'Hoàn tác: ra khỏi Lưu trữ');
     studentsSvc.hoanTacKetThuc(P.admin, co.sid);
-    assert(hoSo(co.sid).status === 'active' && hoSo(co.sid).archived_at === null, 'Hoàn tác (em FT có kết quả): trả về học');
+    assert(hoSo(co.sid).status === 'active' && hoSo(co.sid).archived_at === null, 'Hoàn tác (HV FT có kết quả): trả về học');
     const ql = loadPrincipal(P.mbManager.userId);
     void ql;
   }));
@@ -434,7 +434,7 @@ export async function runPrTkTests(t: YThucTestKit) {
     const r2 = tongKetSvc.tongKetLoTrinh(P.admin, a.cy);
     assert(r2.ketQua.ovr === 6.5 && r2.ketQua.nhan === 'Đạt Target' && r2.ketQua.choNhap === false, JSON.stringify(r2.ketQua));
   }));
-  await checkAsync('TK-7 · tongKetLop FT: lớp chưa kết thúc → 404; đúng lượt đại diện, lượt cuối huỷ ghi rõ, em chuyển lớp giữ lộ trình → roiSom (không lộ điểm lớp mới)', () => thu(() => {
+  await checkAsync('TK-7 · tongKetLop FT: lớp chưa kết thúc → 404; đúng lượt đại diện, lượt cuối huỷ ghi rõ, HV chuyển lớp giữ lộ trình → roiSom (không lộ điểm lớp mới)', () => thu(() => {
     const ft = taoLop('FT', true); const ft2 = taoLop('FT', true);
     const a = taoHV(ft, 'FT', true, 6.5); const b = taoHV(ft, 'FT', true, 6.5); const c = taoHV(ft, 'FT', true, 6.5);
     themLuot(a, ft, 1, { band: 5.5 }); themLuot(a, ft, 2, { band: 6.5 });
@@ -503,7 +503,7 @@ export async function runPrTkTests(t: YThucTestKit) {
     const a = dung(2); const b = dung(7);
     const dong = demTruyVan(() => { ghiBanChup(conn, a.hv.map((x) => x.cy), { lyDo: 'ket_thuc', ngay: NGAY }); });
     const dongNhieu = demTruyVan(() => { ghiBanChup(conn, b.hv.map((x) => x.cy), { lyDo: 'ket_thuc', ngay: NGAY }); });
-    assert(dongNhieu <= dong + 4, `ghiBanChup: ${dong} câu (2 em) → ${dongNhieu} câu (7 em)`);   // chỉ tăng theo số lô INSERT (trần ~800 tham số / câu), không theo em
+    assert(dongNhieu <= dong + 4, `ghiBanChup: ${dong} câu (2 HV) → ${dongNhieu} câu (7 HV)`);   // chỉ tăng theo số lô INSERT (trần ~800 tham số / câu), không theo em
     for (const { ft, hv } of [a, b]) {
       for (const x of hv) conn.prepare(`UPDATE learning_cycles SET status = 'abandoned', ended_at = ? WHERE id = ?`).run(NGAY, x.cy);
       conn.prepare(`UPDATE enrollments SET status = 'completed' WHERE class_id = ?`).run(ft);
@@ -511,7 +511,7 @@ export async function runPrTkTests(t: YThucTestKit) {
     }
     const lop = demTruyVan(() => { tongKetSvc.tongKetLop(P.admin, a.ft); });
     const lopNhieu = demTruyVan(() => { tongKetSvc.tongKetLop(P.admin, b.ft); });
-    assert(lopNhieu === lop, `tongKetLop: ${lop} câu (2 em) → ${lopNhieu} câu (7 em)`);
+    assert(lopNhieu === lop, `tongKetLop: ${lop} câu (2 HV) → ${lopNhieu} câu (7 HV)`);
     const hs = demTruyVan(() => { tongKetSvc.cacLoTrinh(P.admin, a.hv[0].sid); });
     cyclesSvc.createCycle(P.admin, { studentId: b.hv[0].sid, route: 'LT2', targetScore: 7 }); cyclesSvc.createCycle(P.admin, { studentId: b.hv[0].sid, route: 'LT2', targetScore: 7 });
     const hsNhieu = demTruyVan(() => { tongKetSvc.cacLoTrinh(P.admin, b.hv[0].sid); });
@@ -533,7 +533,7 @@ export async function runPrTkTests(t: YThucTestKit) {
     assert(viecThi(P.mbManager, a.sid).length === 1, 'tiền đề: lộ trình đang chạy qua mốc thi → nhắc');
     studentsSvc.transferStudent(P.admin, a.sid, thuong, NGAY, 'Xếp lại trình độ', { noNote: true });
     assert(trangThai(a.cy) === 'completed' && dongCuaCycle(a.cy).ly_do === 'chuyen_lop', 'tiền đề: đóng vì chuyển lớp');
-    assert(viecThi(P.mbManager, a.sid).length === 0, 'chuyển lớp: em không đi thi → hết nhắc');
+    assert(viecThi(P.mbManager, a.sid).length === 0, 'chuyển lớp: HV không đi thi → hết nhắc');
     const r = tongKetSvc.tongKetLoTrinh(P.admin, a.cy);
     assert(r.ketQua.khongCoThi === true && r.ketQua.choNhap === false && r.ketQua.coTheNhap === false, JSON.stringify(r.ketQua));
     assert(tongKetSvc.cacLoTrinh(P.admin, a.sid).find((x: any) => x.id === a.cy).ketQua === null, 'khối Các lộ trình: kết quả —');
@@ -591,7 +591,7 @@ export async function runPrTkTests(t: YThucTestKit) {
     assert(ra.ovr === 6.5 && ra.nhan === 'Đạt Target' && ra.choNhap === false, JSON.stringify(ra));
     assert(rb.ovr === 6.5 && rb.nhan === '' && rb.choNhap === false, JSON.stringify(rb));
   }));
-  await checkAsync('TK-rà B3 · bảng lớp FT: "Chờ kết quả" không đếm em chuyển lớp và em "Không thi"; 4a · nhập thi thật cho lộ trình đóng vì chuyển lớp → sửa được (HOTFIX-MO-KHOA)', () => thu(() => {
+  await checkAsync('TK-rà B3 · bảng lớp FT: "Chờ kết quả" không đếm HV chuyển lớp và HV "Không thi"; 4a · nhập thi thật cho lộ trình đóng vì chuyển lớp → sửa được (HOTFIX-MO-KHOA)', () => thu(() => {
     const ft = taoLop('FT', true); const thuong = taoLop('FOU', false);
     const gvcn = ganGvcn(ft, P.normalCoreTeacher.userId);
     const cho = taoHV(ft, 'FT', true, 6.5); const khong = taoHV(ft, 'FT', true, 6.5); const chuyen = taoHV(ft, 'FT', true, 6.5);

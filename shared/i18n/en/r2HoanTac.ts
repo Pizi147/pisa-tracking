@@ -6,7 +6,7 @@ export const EN_R2_HOAN_TAC = {
   'Bỏ {ok} học viên, lỗi {loi}: {ly}': 'Removed {ok} students, {loi} failed: {ly}',
   'Đã bỏ {n} học viên vừa thêm': 'Removed {n} just-added students',
   'Không còn lô thêm học viên này.': 'This batch of added students is no longer available.',
-  'Đã quá {n} phút — xoá từng em ở danh sách học viên.': 'More than {n} minutes have passed — delete students one by one from the student list.',
+  'Đã quá {n} phút — xoá từng HV ở danh sách học viên.': 'More than {n} minutes have passed — delete students one by one from the student list.',
   'Thiếu lô cần hoàn tác.': 'Missing the batch to undo.',
   '{x} của {nhan} đã huỷ — mở lại {x} rồi khôi phục kết quả?': '{x} of {nhan} was cancelled — reopen {x} and restore the result?',
   'Mở lại và khôi phục': 'Reopen and restore',

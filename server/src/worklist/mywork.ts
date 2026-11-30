@@ -288,7 +288,7 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   /* OV-13k (chủ SP 15/10): người chấm chéo đã lưu bài Speaking có nhận xét — GV phụ trách S của lớp xem; không hạn, không đỏ. */
   xem_nx_s: {
     label: 'Xác nhận Case Speaking',
-    hint: 'Người chấm chéo đã ghi nhận xét bài Speaking của em có Case. Dùng nhận xét đó làm mô tả Case, giữ mô tả đang có hoặc viết mô tả khác — hạn = hạn SOS.',
+    hint: 'Người chấm chéo đã ghi nhận xét bài Speaking của HV có Case. Dùng nhận xét đó làm mô tả Case, giữ mô tả đang có hoặc viết mô tả khác — hạn = hạn SOS.',
   },
   /* BAOPH-0 (N72 ⑤): Báo PH kết quả Test là việc TVV (nhóm Báo PH) — nhóm GVCN cũ không còn dòng. */
   phoi_hop: {
@@ -299,16 +299,16 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   /* PR-VAI-a (K5-10, Q14): Phối hợp SOS của GVCN là VIỆC THẬT. PHOI-HOP-V2: một dòng mỗi (lớp × việc); chỉ Meeting CX có hạn. */
   phoi_hop_sos: {
     label: 'Phối hợp SOS',
-    hint: 'Việc phối hợp sau lượt Mock Test có SOS của lớp bạn chủ nhiệm. Xác nhận đã làm và ghi Nội dung; xong từng em thì em đó rời dòng.',
+    hint: 'Việc phối hợp sau lượt Mock Test có SOS của lớp bạn chủ nhiệm. Xác nhận đã làm và ghi Nội dung; xong từng HV thì HV đó rời dòng.',
   },
   /* PHOI-HOP-V2 (chủ SP 11/11): TVV báo gia đình, sắp xếp buổi họp, ghi kết quả sau khi GVCN xác nhận Meeting CX/GĐCN — như Báo PH ý thức. */
   phoi_hop_tvv: {
     label: 'Báo PH · Meeting CX/GĐCN',
-    hint: 'GVCN đã xác nhận Meeting CX/GĐCN (sau Mock) — báo gia đình, sắp xếp buổi họp và ghi kết quả. Em chưa có TVV thì GVCN báo.',
+    hint: 'GVCN đã xác nhận Meeting CX/GĐCN (sau Mock) — báo gia đình, sắp xếp buổi họp và ghi kết quả. HV chưa có TVV thì GVCN báo.',
   },
   meeting_xep_lich: {
     label: 'Xếp lịch họp',
-    hint: 'Meeting CX/GĐCN — xếp lịch họp rồi bấm Hoàn thành (ghi ngày giờ họp nếu muốn). Chi nhánh chưa có BPXL thì TVV của em xếp.',
+    hint: 'Meeting CX/GĐCN — xếp lịch họp rồi bấm Hoàn thành (ghi ngày giờ họp nếu muốn). Chi nhánh chưa có BPXL thì TVV của HV xếp.',
   },
   meeting_ket_qua: {
     label: 'Kết quả meeting',
@@ -321,25 +321,25 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   /* PR-VAI-a (K1-15, Q15): em cũ mới vào web (14 ngày) mà chưa khai bậc Ý thức trước khi dùng web. */
   khai_bac: {
     label: 'Xác nhận cấp bậc vi phạm HV cũ',
-    get hint() { return chenHan('Em đã học ở trung tâm trước khi có web — xác nhận cấp bậc vi phạm đã có để thang tính tiếp đúng. Không có hạn; qua {hang:khai_bac} thì thôi nhắc.'); },
+    get hint() { return chenHan('HV đã học ở trung tâm trước khi có web — xác nhận cấp bậc vi phạm đã có để thang tính tiếp đúng. Không có hạn; qua {hang:khai_bac} thì thôi nhắc.'); },
   },
   /* PR-VAI-a (K5-11): em BE/ELE lên Fast Track — Quản lý đánh dấu Đạt / Không đạt kỳ vọng đầu ra. */
   /* N22 ② (P9b): tên "Kỳ vọng" (Kết quả đầu ra lớp thường là cột máy ghi ở trang Cuối khoá). Tiêu đề Case "Kỳ vọng đầu ra…" giữ (chống trùng `LIKE`). */
   ky_vong_dau_ra: {
     label: 'Kỳ vọng',
-    hint: 'Lớp FOU/BE/ELE có em lên FT có MT0 đủ 3 kỹ năng có điểm — Đạt khi Overall MT0 > 3.5 (FOU) / ≥ 4.0 (BE) / ≥ 4.5 (ELE). Một lần lưu cho cả lớp.',
+    hint: 'Lớp FOU/BE/ELE có HV lên FT có MT0 đủ 3 kỹ năng có điểm — Đạt khi Overall MT0 > 3.5 (FOU) / ≥ 4.0 (BE) / ≥ 4.5 (ELE). Một lần lưu cho cả lớp.',
   },
 
   /* PR-TK → SV-TVV-VIEC (21/10-TVV): TVV của em (không có → QL chi nhánh) nhập kết quả thi thật — KHÔNG hạn. */
   thi_that: {
     label: 'Cập nhật kết quả thi thật',
-    hint: 'Em Fast Track đã qua kỳ thi — nhập điểm L, R, W, S em báo về hoặc chọn Không thi. Không tính thời gian.',
+    hint: 'HV Fast Track đã qua kỳ thi — nhập điểm L, R, W, S HV báo về hoặc chọn Không thi. Không tính thời gian.',
   },
   /* OV-8a → SV-TVV-VIEC: TVV của em giữ; hạn = muộn hơn của (ngày thi + 7, ngày có kết quả + 7), đỏ không chặn. */
   buoc_tiep: {
     label: 'Chọn bước tiếp',
     /* L2 (PTA 13/11): web còn HAI hướng (N12). Hạn đọc từ Hạn mặc định (getter: đổi cấu hình → chữ đổi). */
-    get hint() { return t('Em Fast Track đã có kết quả thi thật — chọn Tạm dừng / Kết thúc học, Học tiếp hoặc Lộ trình mới. Hạn {ngay} ngày kể từ ngày có kết quả.', { ngay: hanTai('buoc_tiep_sau_thi').ngay }); },
+    get hint() { return t('HV Fast Track đã có kết quả thi thật — chọn Tạm dừng / Kết thúc học, Học tiếp hoặc Lộ trình mới. Hạn {ngay} ngày kể từ ngày có kết quả.', { ngay: hanTai('buoc_tiep_sau_thi').ngay }); },
   },
   bo_sung_ho_so: {
     label: 'Bổ sung hồ sơ thiếu',
@@ -348,17 +348,17 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   /* PR-LT2b (M-05, T47): Mini Test sau bổ trợ miễn phí — hạn = ngày buổi cuối + 2. */
   mini_test: {
     label: 'Ghi Mini Test',
-    hint: 'Em đã học bổ trợ miễn phí xong — ghi % và ngày làm Mini Test. Đạt thì Case tự hoàn thành, chưa đạt thì Head được báo.',
+    hint: 'HV đã học bổ trợ miễn phí xong — ghi % và ngày làm Mini Test. Đạt thì Case tự hoàn thành, chưa đạt thì Head được báo.',
   },
 
   /* ---------------------------------------------------- ba nhóm học thuật chính (mục 3.2) */
   score: {
     label: 'Nhập điểm',
-    hint: 'Học viên đã làm bài rồi mà kỹ năng này chưa có điểm. Các em cùng lớp, cùng bài, cùng kỹ năng gom thành một dòng để nhập một lượt.',
+    hint: 'Học viên đã làm bài rồi mà kỹ năng này chưa có điểm. Các HV cùng lớp, cùng bài, cùng kỹ năng gom thành một dòng để nhập một lượt.',
   },
   no_plan: {
     label: 'Thiếu PA học thuật',
-    hint: 'Vấn đề đã mở nhưng chưa ai ghi sẽ làm gì cho em.',
+    hint: 'Vấn đề đã mở nhưng chưa ai ghi sẽ làm gì cho HV.',
   },
   ghi_ket_qua_pa: {
     label: 'Kết quả PA',
@@ -374,11 +374,11 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   /* PR-LCb: khoá `chot_len_ft` = "Chốt lộ trình" (giữ tên để không chạm drilldown, nhắc việc, phép kiểm cũ). */
   chot_len_ft: {
     label: 'Chốt lộ trình',
-    get hint() { return chenHan('Head chốt hướng và lớp chuyển đến cho mọi em, hạn {han:chot_lo_trinh} tuần Final Test. Quá hạn vẫn làm được.'); },
+    get hint() { return chenHan('Head chốt hướng và lớp chuyển đến cho mọi HV, hạn {han:chot_lo_trinh} tuần Final Test. Quá hạn vẫn làm được.'); },
   },
   xet_lai_lo_trinh: {
     label: 'Xét lại lộ trình',
-    hint: 'Final chưa khớp hướng đã chốt (lên mà dưới mức Học lại, chốt trước Final mà ở mức Cân nhắc, học lại mà đạt mức Lên) hoặc Mini Test chưa đạt. Hết hạn: em ở lại lớp đang học.',
+    hint: 'Final chưa khớp hướng đã chốt (lên mà dưới mức Học lại, chốt trước Final mà ở mức Cân nhắc, học lại mà đạt mức Lên) hoặc Mini Test chưa đạt. Hết hạn: HV ở lại lớp đang học.',
   },
   missing_data: {
     label: 'Thiếu dữ liệu đánh giá',
@@ -387,11 +387,11 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   /* ---------------------------------------------------- Ý thức (PR-YT4, V4-2…V4-5, K3-37) — người nhận = GVCN lớp đang học */
   yt_xu_ly: {
     label: 'Xử lý vi phạm',
-    get hint() { return chenHan('Em có 3 vi phạm trở lên trong tuần này + tuần trước — phải Xác nhận xử lý trong {han:xu_ly_vi_pham} (tính cả ngày ghi). Quá hạn thì Head được báo.'); },
+    get hint() { return chenHan('HV có 3 vi phạm trở lên trong tuần này + tuần trước — phải Xác nhận xử lý trong {han:xu_ly_vi_pham} (tính cả ngày ghi). Quá hạn thì Head được báo.'); },
   },
   bao_ph_yt: {
     label: 'Báo PH vi phạm',
-    get hint() { return chenHan('Em vừa được lưu xử lý vi phạm — báo phụ huynh rồi ghi kết quả (Đã báo PH / Chưa liên hệ được). Hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.'); },
+    get hint() { return chenHan('HV vừa được lưu xử lý vi phạm — báo phụ huynh rồi ghi kết quả (Đã báo PH / Chưa liên hệ được). Hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.'); },
   },
   yt_tra_lai: {
     label: 'Vi phạm bị trả lại',
@@ -399,7 +399,7 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   },
   yt_hoi_tinh_hinh: {
     label: 'Tình hình học tập',
-    hint: 'TVV hỏi tình hình học tập của em — hỏi GV bộ môn rồi ghi kết quả cho TVV. Hạn 3 ngày, tính cả ngày hỏi.',
+    hint: 'TVV hỏi tình hình học tập của HV — hỏi GV bộ môn rồi ghi kết quả cho TVV. Hạn 3 ngày, tính cả ngày hỏi.',
   },
   yt_thuc_hien: {
     label: 'Ghi "Đã thực hiện"',
@@ -408,15 +408,15 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   ban_giao: {
     label: 'Bàn giao',
     /* L1 (PTA 13/11): GVBM = GVCN, một hạn (hanBanGiao, Hạn mặc định). */
-    get hint() { return t('Lớp có quyết định chuyển lớp: GVBM ghi một câu mỗi em cho môn mình, GVCN gom lại, viết nhận xét chung rồi xác nhận bàn giao. Hạn tối thiểu {ngay} ngày, tính cả ngày ra quyết định (GVBM và GVCN cùng hạn). Quá hạn thì Head được báo — em vẫn chuyển đúng tuần.', { ngay: hanTai('ban_giao_chuyen_lop').ngay }); },
+    get hint() { return t('Lớp có quyết định chuyển lớp: GVBM ghi một câu mỗi HV cho môn mình, GVCN gom lại, viết nhận xét chung rồi xác nhận bàn giao. Hạn tối thiểu {ngay} ngày, tính cả ngày ra quyết định (GVBM và GVCN cùng hạn). Quá hạn thì Head được báo — HV vẫn chuyển đúng tuần.', { ngay: hanTai('ban_giao_chuyen_lop').ngay }); },
   },
   xuat_bc_ph: {
     label: 'Xuất báo cáo PH',
-    hint: 'Lớp đã viết đủ báo cáo phụ huynh của đợt — xuất Excel / PDF cả lớp gửi phụ huynh. Xong khi đã xuất sau lúc lớp đủ. Đợt quá hạn 1–7 ngày mà còn thiếu em cũng hiện để biết lớp kẹt.',
+    hint: 'Lớp đã viết đủ báo cáo phụ huynh của đợt — xuất Excel / PDF cả lớp gửi phụ huynh. Xong khi đã xuất sau lúc lớp đủ. Đợt quá hạn 1–7 ngày mà còn thiếu HV cũng hiện để biết lớp kẹt.',
   },
   bao_cao_ph: {
     label: 'Viết Báo cáo PH',
-    hint: 'Đợt báo cáo phụ huynh đang mở — viết phần của bạn cho mọi em của lớp. Xong khi mọi em đủ phần của bạn (nháp chưa tính). Quá hạn vẫn giữ tới khi xong.',
+    hint: 'Đợt báo cáo phụ huynh đang mở — viết phần của bạn cho mọi HV của lớp. Xong khi mọi HV đủ phần của bạn (nháp chưa tính). Quá hạn vẫn giữ tới khi xong.',
   },
   mgmt: {
     label: 'Việc được giao',
@@ -424,7 +424,7 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   },
   bc_ph_qua_han: {
     label: 'Báo cáo PH quá hạn',
-    hint: 'Đợt báo cáo phụ huynh quá hạn hơn 7 ngày mà lớp còn em chưa đủ — việc của Head giữ chi nhánh; GV vẫn giữ việc viết. Nhắc GV hoặc viết hộ ở tab Báo cáo PH của lớp. Hết khi lớp đủ.',
+    hint: 'Đợt báo cáo phụ huynh quá hạn hơn 7 ngày mà lớp còn HV chưa đủ — việc của Head giữ chi nhánh; GV vẫn giữ việc viết. Nhắc GV hoặc viết hộ ở tab Báo cáo PH của lớp. Hết khi lớp đủ.',
   },
 };
 /** HD3-6 (phép HD-DU): mọi loại dòng việc máy chủ dựng — mỗi loại phải có thẻ Hướng dẫn (`viecWeb`). */
@@ -1260,7 +1260,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
          JOIN enrollments cur ON cur.student_id = s.id AND cur.status = 'active' JOIN classes c ON c.id = cur.class_id
         WHERE m.ty_le IS NULL
           AND NOT EXISTS (SELECT 1 FROM case_interventions ivs JOIN sos_cases sc ON sc.id = ivs.case_id WHERE ivs.nhom_bo_tro = m.nhom_bo_tro AND ${CASE_SAU_THI_SQL('sc', 's.id')})   -- N46
-          /* Lưu trữ (chủ SP 26/11, rà #2219): Case của nhóm bổ trợ đã đóng vì em vào Lưu trữ / kết thúc khoá (không còn Case mở) → Mini Test không hiện lại khi Quay lại / Học lại. */
+          /* Lưu trữ (chủ SP 26/11, rà #2219): Case của nhóm bổ trợ đã đóng vì HV vào Lưu trữ / kết thúc khoá (không còn Case mở) → Mini Test không hiện lại khi Quay lại / Học lại. */
           AND NOT (EXISTS (SELECT 1 FROM case_interventions ivl JOIN sos_cases scl ON scl.id = ivl.case_id WHERE ivl.nhom_bo_tro = m.nhom_bo_tro AND scl.status = 'done' AND scl.system_close_reason IN ('luu_tru', 'course_ended'))
             AND NOT EXISTS (SELECT 1 FROM case_interventions ivo JOIN sos_cases sco ON sco.id = ivo.case_id WHERE ivo.nhom_bo_tro = m.nhom_bo_tro AND sco.status != 'done'))
         ORDER BY m.han, m.id`,
@@ -1407,7 +1407,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       attemptId: null, attemptNo: null, caseId: null, level: null,
       contextLabel: ten.length > 3 ? `${ten.slice(0, 3).join(' · ')} · +${ten.length - 3}` : ten.join(' · '), count: x.em.length, emIds: x.em.map((e) => e.studentId),
       reason: 'Final chưa khớp hướng đã chốt',
-      tieuDe: `Xét lại lộ trình · ${x.code} · ${x.em.length} em`, actionLabel: 'Xét lại',   // R3-T2: panel tại chỗ ở Công việc (không đổi trang → không "›")
+      tieuDe: `Xét lại lộ trình · ${x.code} · ${x.em.length} HV`, actionLabel: 'Xét lại',   // R3-T2: panel tại chỗ ở Công việc (không đổi trang → không "›")
       href: `/hoc-vien/lop/${x.lopId}?viec=xet-lai`,
       /* P9a: việc của chính QL đang xem (chỉ người quyết được mới có dòng) — thanh Việc cần làm hồ sơ lớp lấy dòng `mine`. */
       ownerId: giao.ownerId, owner: null, mine: giao.mine, due: hanXl, statusLabel: 'Chưa quyết',
@@ -1432,16 +1432,16 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       items.push({
         ...chung, key: `ban_giao:${v.lopId}`, count: v.n,
         contextLabel: `GVCN · ${v.daXacNhan}/${v.n} đã xác nhận${v.chua.length ? ` · chờ môn ${v.chua.join(', ')}` : ''}`,
-        reason: `${v.n - v.daXacNhan} em chưa xác nhận bàn giao`,
-        tieuDe: v.motEm ? `Bàn giao ${v.motEm.ten}${v.motEm.lopDich ? ` → ${v.motEm.lopDich}` : ''}` : `Bàn giao ${v.n} em · ${v.code}`,
+        reason: `${v.n - v.daXacNhan} HV chưa xác nhận bàn giao`,
+        tieuDe: v.motEm ? `Bàn giao ${v.motEm.ten}${v.motEm.lopDich ? ` → ${v.motEm.lopDich}` : ''}` : `Bàn giao ${v.n} HV · ${v.code}`,
         actionLabel: 'Bàn giao', href: `/hoc-vien/lop/${v.lopId}?viec=ban-giao`, statusLabel: 'Chờ bàn giao',
       });
     } else {
       items.push({
         ...chung, key: `ban_giao_mon:${v.lopId}:${v.mon}`, count: v.tung ? v.emIds.length : v.n - v.daGhi,   // #8: việc gộp nhiều môn — số EM khác nhau
-        contextLabel: `GVBM · ${v.tung ? v.tung.map((x) => `${x.monNgan} ${x.daGhi}/${x.n} em`).join(' · ') : `${v.daGhi}/${v.n} em`}`,
+        contextLabel: `GVBM · ${v.tung ? v.tung.map((x) => `${x.monNgan} ${x.daGhi}/${x.n} HV`).join(' · ') : `${v.daGhi}/${v.n} HV`}`,
         /* #8: việc gộp nhiều môn — số EM còn thiếu ít nhất một môn (số từng môn ở contextLabel), cùng mẫu câu một môn. */
-        reason: `${v.tung ? v.emIds.length : v.n - v.daGhi} em chưa có câu bàn giao môn ${v.monNgan}`,
+        reason: `${v.tung ? v.emIds.length : v.n - v.daGhi} HV chưa có câu bàn giao môn ${v.monNgan}`,
         tieuDe: v.motEm ? `Bàn giao môn ${v.monNgan} · ${v.motEm.ten}${v.motEm.lopDich ? ` → ${v.motEm.lopDich}` : ''}` : `Bàn giao môn ${v.monNgan} · ${v.code}`, actionLabel: `Bàn giao môn ${v.monNgan}`,
         href: `/hoc-vien/lop/${v.lopId}?viec=ban-giao&mon=${v.mon}`, statusLabel: 'Chờ bàn giao',
       });
@@ -1454,7 +1454,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       group: 'ban_giao' as const, urgency: urgencyOf(v.han, today), studentId: null, studentName: `Lớp ${v.code}`, classId: v.lopId, classCode: v.code,
       attemptId: null, attemptNo: null, caseId: null, level: null, ownerId: v.userId, owner: null, mine: v.userId === p.userId, due: v.han, emIds: v.emIds,
       key: `ban_giao_gv:${v.id}`, count: v.tong - v.du, ...(v.giaoBoi ? { giaoBoi: v.giaoBoi } : {}), khungViec: { loai: 'ban_giao_gv' as const, id: v.id },
-      contextLabel: `cho ${v.nguoiMoi} · ${v.du}/${v.tong} em`, reason: `${v.tong - v.du} em chưa đủ góp ý bàn giao`,
+      contextLabel: `cho ${v.nguoiMoi} · ${v.du}/${v.tong} HV`, reason: `${v.tong - v.du} HV chưa đủ góp ý bàn giao`,
       tieuDe: `Bàn giao ${v.code} · ${v.monNgan.join(', ')}`, actionLabel: 'Bàn giao',
       href: `/hoc-vien/lop/${v.lopId}?viec=ban-giao-gv&id=${v.id}`, statusLabel: 'Chờ bàn giao',
     });
@@ -1669,8 +1669,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       key: `phoi_hop_sos:${l.classId}:${l.khoa}`, group: 'phoi_hop_sos', urgency: urgencyOf(l.han, today),   // OV-12h: meeting CX có hạn 5 ngày
       studentId: null, studentName: `Lớp ${l.className}`, classId: l.classId, classCode: l.className,
       attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: n,
-      reason: `${l.ten} · ${n} em cần làm`,
-      tieuDe: `${l.ten} · ${l.className} · ${n} em`, actionLabel: 'Xác nhận',
+      reason: `${l.ten} · ${n} HV cần làm`,
+      tieuDe: `${l.ten} · ${l.className} · ${n} HV`, actionLabel: 'Xác nhận',
       href: `/hoc-vien/lop/${l.classId}?tab=y-thuc&sub=phoi-hop`,
       ownerId: gv, owner: null, mine: gv === p.userId, due: l.han, statusLabel: 'Chưa làm',
       phoiHop: { kind: l.kind, khoa: l.khoa }, emIds: l.em.map((x) => x.id), emTen: l.em.slice(0, 3).map((x) => x.ten),
@@ -1701,7 +1701,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       classId: m.cur_class_id, classCode: m.class_code ?? null,
       attemptId: null, attemptNo: null, caseId: m.case_id ?? null, level: null,
       contextLabel: 'Bổ trợ miễn phí', count: null,
-      reason: 'Em đã học bổ trợ miễn phí — ghi Mini Test (% và ngày làm). Đạt thì Case tự hoàn thành.',
+      reason: 'HV đã học bổ trợ miễn phí — ghi Mini Test (% và ngày làm). Đạt thì Case tự hoàn thành.',
       tieuDe: `Ghi Mini Test · ${m.full_name ?? 'Học viên'}`,
       actionLabel: 'Ghi Mini Test',
       href: duongHoSoHocVien(m.student_id, { caseId: m.case_id ?? undefined, paId: m.pa_id ?? undefined, viec: 'ghi-ket-qua' }),
@@ -1723,13 +1723,13 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       items.push({
         key: `xuat-bc-ph:${v.classId}:${v.dot}`, group: 'xuat_bc_ph', urgency: v.thieu ? 'overdue' : 'normal',
         studentId: null, studentName: `Lớp ${v.code}`, classId: v.classId, classCode: v.code, attemptId: null, attemptNo: null, caseId: null, level: null,
-        reason: v.thieu ? `Đợt đã quá hạn, còn thiếu ${v.thieu} em` : 'Lớp đã đủ báo cáo PH',   // EN theo mẫu từ điển (biến không chứa "·")
+        reason: v.thieu ? `Đợt đã quá hạn, còn thiếu ${v.thieu} HV` : 'Lớp đã đủ báo cáo PH',   // EN theo mẫu từ điển (biến không chứa "·")
         actionLabel: v.thieu ? 'Báo cáo PH ›' : '', tieuDe: 'Xuất báo cáo PH',
         href: `/hoc-vien/lop/${v.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(v.dot)}`,
         ownerId: p.userId, owner: p.fullName, mine: true, due: v.thieu ? v.han : null,
-        statusLabel: v.thieu ? `thiếu ${v.thieu} em` : `đủ ${v.duLuc!.slice(8, 10)}/${v.duLuc!.slice(5, 7)}`,
+        statusLabel: v.thieu ? `thiếu ${v.thieu} HV` : `đủ ${v.duLuc!.slice(8, 10)}/${v.duLuc!.slice(5, 7)}`,
         /* Thẻ phụ (mockup k1): đợt · "thiếu n em" / "n/n em đủ" — web tách mã tuần thành thẻ "tuần W3 SEP" như mọi việc (U01 #3). */
-        contextLabel: `${v.nhanDot} · ${v.thieu ? `thiếu ${v.thieu} em` : `${v.soEm}/${v.soEm} em đủ`}`, count: null,   // EN: 'thiếu {n} em' · '{du}/{tong} em đủ' · 'Tháng {m}'
+        contextLabel: `${v.nhanDot} · ${v.thieu ? `thiếu ${v.thieu} HV` : `${v.soEm}/${v.soEm} HV đủ`}`, count: null,   // EN: 'thiếu {n} em' · '{du}/{tong} em đủ' · 'Tháng {m}'
       });
     }
   }
@@ -1757,11 +1757,11 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         /* người trong khoá: hai GV cùng lớp × đợt ở "Tất cả" không trùng; cùng khoá ở mọi góc nhìn */
         key: `bc-ph:${v.userId}:${v.classId}:${v.dot}`, group: 'bao_cao_ph', urgency: urgencyOf(v.han, today),
         studentId: null, studentName: `Lớp ${v.code}`, classId: v.classId, classCode: v.code, attemptId: null, attemptNo: null, caseId: null, level: null,
-        reason: v.nhap ? `Còn ${v.thieu}/${v.soEm} em chưa đủ phần của bạn (${v.nhap} đang nháp)` : `Còn ${v.thieu}/${v.soEm} em chưa đủ phần của bạn`,   // EN: 'Còn {n}/{tong} em chưa đủ phần của bạn ({nhap} đang nháp)'
+        reason: v.nhap ? `Còn ${v.thieu}/${v.soEm} HV chưa đủ phần của bạn (${v.nhap} đang nháp)` : `Còn ${v.thieu}/${v.soEm} HV chưa đủ phần của bạn`,   // EN: 'Còn {n}/{tong} em chưa đủ phần của bạn ({nhap} đang nháp)'
         actionLabel: 'Viết ›', tieuDe: 'Viết Báo cáo PH',
         href: `/hoc-vien/lop/${v.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(v.dot)}`,
         ownerId: v.userId, owner: v.ten, mine: v.userId === p.userId, due: v.han,
-        statusLabel: v.nhap ? `còn ${v.thieu}/${v.soEm} em, ${v.nhap} nháp` : `còn ${v.thieu}/${v.soEm} em`, contextLabel: v.nhanDot, count: v.thieu,
+        statusLabel: v.nhap ? `còn ${v.thieu}/${v.soEm} HV, ${v.nhap} nháp` : `còn ${v.thieu}/${v.soEm} HV`, contextLabel: v.nhanDot, count: v.thieu,
         ...(v.nhap ? { nhap: v.nhap } : {}),
       });
     }
@@ -1771,10 +1771,10 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     items.push({
       key: `bc-ph-qh:${v.classId}:${v.dot}`, group: 'bc_ph_qua_han', urgency: 'overdue',
       studentId: null, studentName: `Lớp ${v.code}`, classId: v.classId, classCode: v.code, attemptId: null, attemptNo: null, caseId: null, level: null,
-      reason: `Đợt đã quá hạn, còn thiếu ${v.thieu} em`, actionLabel: 'Báo cáo PH ›', tieuDe: 'Báo cáo PH quá hạn',
+      reason: `Đợt đã quá hạn, còn thiếu ${v.thieu} HV`, actionLabel: 'Báo cáo PH ›', tieuDe: 'Báo cáo PH quá hạn',
       href: `/hoc-vien/lop/${v.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(v.dot)}`,
-      ownerId: v.nguoi, owner: null, mine: v.nguoi === p.userId, due: v.han, statusLabel: `thiếu ${v.thieu} em`,
-      contextLabel: `${v.nhanDot} · thiếu ${v.thieu} em`, count: null,
+      ownerId: v.nguoi, owner: null, mine: v.nguoi === p.userId, due: v.han, statusLabel: `thiếu ${v.thieu} HV`,
+      contextLabel: `${v.nhanDot} · thiếu ${v.thieu} HV`, count: null,
     });
   }
   /* `chiLop`: chỉ việc Chốt ngày thi (mang lớp đang học) có thể gắn lớp; Bổ sung hồ sơ không lớp, không em → nơi gọi bỏ — khỏi dựng. */
@@ -1792,7 +1792,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       studentId: null, studentName: `Lớp ${l.classCode}`, classId: l.classId, classCode: l.classCode,
       attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: l.soEm, emIds: l.emIds,
       /* OV-11e (TE-8): số theo lượt — link mở lượt đầu, số đầu = số hàng ở đó. */
-      reason: `Nhập MT cũ · ${l.luot.map((x) => `MT${x.so} · ${x.soEm} em`).join(' · ')} · không tính hạn`,
+      reason: `Nhập MT cũ · ${l.luot.map((x) => `MT${x.so} · ${x.soEm} HV`).join(' · ')} · không tính hạn`,
       tieuDe: 'Nhập điểm MT cũ', actionLabel: 'Nhập điểm ›', href: l.href,   // AUDIT-1611 A1-05: đổi trang → "›" (như "Viết ›")
       ownerId: gvcnLop().get(l.classId) ?? p.userId, owner: null, mine: true, due: null, statusLabel: 'Không tính hạn',   // BADGE-CUA-TOI: cùng chủ ở mọi góc (`mine` tính lại theo `ownerId` cuối hàm)
     });
@@ -1941,8 +1941,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         key: `khai_bac:${lopId}`, group: 'khai_bac', urgency: 'normal',
         studentId: ds.length === 1 ? ds[0].id : null, studentName: ds.length === 1 ? ds[0].full_name : `Lớp ${ds[0].code}`,
         classId: lopId, classCode: ds[0].code, attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: 'Ý thức', count: ds.length, emIds: ds.map((e) => e.id as number),
-        reason: `${ds.length} em mới vào web chưa xác nhận cấp bậc vi phạm đã có trước đó`,
-        tieuDe: `Xác nhận cấp bậc vi phạm HV cũ · ${ds[0].code} · ${ds.length} em`, actionLabel: 'Xác nhận cấp bậc',
+        reason: `${ds.length} HV mới vào web chưa xác nhận cấp bậc vi phạm đã có trước đó`,
+        tieuDe: `Xác nhận cấp bậc vi phạm HV cũ · ${ds[0].code} · ${ds.length} HV`, actionLabel: 'Xác nhận cấp bậc',
         /* Một em: tab Ý thức của lớp, chọn sẵn em, mở panel Khai bậc (`mo=khai`). OV-13d: nhiều em → panel Xác nhận cấp bậc theo lô (`mo=cap-bac`). */
         href: ds.length === 1 ? `/hoc-vien/lop/${lopId}?tab=y-thuc&hv=${ds[0].id}&mo=khai` : `/hoc-vien/lop/${lopId}?tab=y-thuc&mo=cap-bac&em=${ds.map((e) => e.id).join(',')}`,
         ownerId: p.userId, owner: null, mine: true, due: null, statusLabel: 'Chưa xác nhận cấp bậc',
@@ -2020,13 +2020,13 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const minh = giuQl(cnLop(x.classId));
     if (!minh && !tatCa) continue;
     const n = x.chua.length;
-    const chu = x.choMt0 === n ? `Chờ MT0 ${n} em` : `MT0 đủ ${n - x.choMt0}/${n}`;
+    const chu = x.choMt0 === n ? `Chờ MT0 ${n} HV` : `MT0 đủ ${n - x.choMt0}/${n}`;
     items.push({
       key: `kyvong:${x.classId}`, group: 'ky_vong_dau_ra', urgency: 'normal',
       studentId: null, studentName: `Lớp ${x.code}`, classId: x.classId, classCode: x.code,
       attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: chu, count: n, emIds: x.chua,
       reason: chu,
-      tieuDe: `Kỳ vọng · ${x.code} · ${n} em`, actionLabel: x.ftDangHoc ? 'Kết quả đầu ra ›' : 'Cuối khoá ›',
+      tieuDe: `Kỳ vọng · ${x.code} · ${n} HV`, actionLabel: x.ftDangHoc ? 'Kết quả đầu ra ›' : 'Cuối khoá ›',
       href: `/hoc-vien/lop/${x.classId}?${x.ftDangHoc ? 'che-do=ket-qua' : 'xem=cuoi-khoa'}`, ownerId: null, owner: null, mine: minh, due: null, statusLabel: 'Chưa có hạn',   // MA-QL-VIEC: việc của người xem (phạm vi `request.approve`) — vào Của tôi, chuông
     });
   }

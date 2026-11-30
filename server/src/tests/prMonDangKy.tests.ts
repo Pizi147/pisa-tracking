@@ -239,7 +239,7 @@ export async function runPrMonDangKyTests(t: { check: any; checkAsync: any; asse
       const huy = emDu({ caseW2: true });
       const caseW2 = get(`SELECT id FROM sos_cases WHERE student_id = ? AND topic = 'writing2' AND status != 'done'`, huy.sid);
       mdk.apMonDangKy(P.mbManager, huy.id, CHI_W2);
-      assert(get('SELECT status FROM sos_cases WHERE id = ?', caseW2.id).status !== 'done', 'Case W2 của em chỉ học W2: giữ mở');
+      assert(get('SELECT status FROM sos_cases WHERE id = ?', caseW2.id).status !== 'done', 'Case W2 của HV chỉ học W2: giữ mở');
       const bat = mdk.apMonDangKy(P.mbManager, ha.id, null);
       const s3 = dong(ha.mt(3).id, 'speaking');
       assert(s3.required === 1 && s3.scope_reason === null && bat.batLai >= 1, `bật lại: ${s3.required} ${s3.scope_reason}`);
@@ -297,7 +297,7 @@ export async function runPrMonDangKyTests(t: { check: any; checkAsync: any; asse
     });
   });
 
-  check('MDK-4b · Sửa cả lớp: 3 em, 1 em lộ trình không phải FT → lỗi tại dòng, 2 em lưu; rỗng môn → lỗi tại ô', () => {
+  check('MDK-4b · Sửa cả lớp: 3 HV, 1 HV lộ trình không phải FT → lỗi tại dòng, 2 HV lưu; rỗng môn → lỗi tại ô', () => {
     thu(() => {
       const L = lop();
       const a = emMoi(L), b = emMoi(L), c = emMoi(L, null);
@@ -311,7 +311,7 @@ export async function runPrMonDangKyTests(t: { check: any; checkAsync: any; asse
       assert(xem.monHoc?.length === 2 && xem.monHoc.every((m: any) => m.sau === 'L · R · W1 · W2'), `tóm tắt môn: ${JSON.stringify(xem.monHoc)}`);
       const r = suaCaLop.luuSuaCaLop(P.mbManager, L, { rows: rows.slice(0, 2) });
       assert(r.daSua === 2, `lưu: ${JSON.stringify(r)}`);
-      assert([a, b].every((x) => get('SELECT mon_dang_ky m FROM learning_cycles WHERE id = ?', x.cy).m === JSON.stringify(KHONG_S)), 'đã lưu 2 em');
+      assert([a, b].every((x) => get('SELECT mon_dang_ky m FROM learning_cycles WHERE id = ?', x.cy).m === JSON.stringify(KHONG_S)), 'đã lưu 2 HV');
       const rong = suaCaLop.xemTruocSuaCaLop(P.mbManager, L, { rows: [{ studentId: a.sid, monDangKy: [] }] });
       assert(/ít nhất một môn/.test(rong.rows[0].issues[0]?.message ?? ''), 'rỗng → lỗi tại ô');
     });
@@ -445,7 +445,7 @@ export async function runPrMonDangKyTests(t: { check: any; checkAsync: any; asse
       assert(o.join() === 'writing2', `ô "-": ${o.join()}`);
     });
   });
-  check('MDK-14 · đổi môn bỏ task W1 khi W2 đã có điểm dưới kỳ vọng → tín hiệu / Case W2 ngay; xem trước không sinh; lưu lại không thêm; Sửa cả lớp 2 em mỗi em một', () => {
+  check('MDK-14 · đổi môn bỏ task W1 khi W2 đã có điểm dưới kỳ vọng → tín hiệu / Case W2 ngay; xem trước không sinh; lưu lại không thêm; Sửa cả lớp 2 HV mỗi HV một', () => {
     thu(() => {
       /* Lượt MT3 đủ L R S + W2 thấp, W1 chưa chấm → chưa có tín hiệu W2 (lượt chưa đủ điểm). */
       const chuanBi = (x: any) => {

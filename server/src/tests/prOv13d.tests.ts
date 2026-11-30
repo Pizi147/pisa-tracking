@@ -8,7 +8,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrOv13dTests(t: YThucTestKit) {
   const { checkAsync, assert, conn, TODAY, P, addDays, classId } = t;
-  console.log('\nOV-13d · Ý thức nhiều em cùng lúc');
+  console.log('\nOV-13d · Ý thức nhiều HV cùng lúc');
 
   const thu = async (fn: () => void | Promise<void>) => { conn.exec('BEGIN IMMEDIATE'); try { await fn(); } finally { conn.exec('ROLLBACK'); } };
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -41,11 +41,11 @@ export async function runPrOv13dTests(t: YThucTestKit) {
   const kq = (r: any, sid: number) => r.em.find((x: any) => x.studentId === sid);
   const MO_TA = 'Đã gửi Report cho phụ huynh qua Zalo, PH đã đọc.';
 
-  await checkAsync('OV13d-1 · Lô xử lý: mỗi em tự lấy bậc kế (An → Report 1 · Bình khai Report 1 → Report 2); em có đề xuất chờ QL và em chưa bắt buộc bị loại kèm lý do; mô tả riêng thắng mô tả chung', () => thu(() => {
+  await checkAsync('OV13d-1 · Lô xử lý: mỗi HV tự lấy bậc kế (An → Report 1 · Bình khai Report 1 → Report 2); HV có đề xuất chờ QL và HV chưa bắt buộc bị loại kèm lý do; mô tả riêng thắng mô tả chung', () => thu(() => {
     const an = moiEm(), binh = moiEm(), chi = moiEm(), huy = moiEm();
     nVp(an, 3); nVp(binh, 3); const vChi = nVp(chi, 3); nVp(huy, 1);
     xu.khaiBac(gvcn, binh, { bac: 1, ghiChu: 'Report 1 trước khi dùng web' });
-    const nhap = xu.deXuat(gvcn, chi, { kind: 'wl_3', violationIds: vChi, note: 'Em vi phạm nhiều lần, cần Head quyết' });
+    const nhap = xu.deXuat(gvcn, chi, { kind: 'wl_3', violationIds: vChi, note: 'HV vi phạm nhiều lần, cần Head quyết' });
     attachments.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bb', displayName: 'Biên bản' });
     xu.guiDeXuat(gvcn, nhap.id);
 
@@ -56,31 +56,31 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     assert(!dong(huy).xuLy.duoc && /Ghi nhận/.test(dong(huy).xuLy.lyDo.chu) && dong(huy).ghiNhan.soMoi === 1, JSON.stringify(dong(huy)));
 
     const r = lo.loXuLy(gvcn, cid, {
-      em: [{ studentId: an }, { studentId: binh, note: 'Đã gửi WL qua Zalo, bố em xác nhận đọc.' }, { studentId: chi }, { studentId: huy }],
+      em: [{ studentId: an }, { studentId: binh, note: 'Đã gửi WL qua Zalo, bố HV xác nhận đọc.' }, { studentId: chi }, { studentId: huy }],
       performedOn: TODAY, note: MO_TA, idempotencyKey: 'ov13d-1',
     });
     assert(kq(r, an).ok && kq(r, an).nhan === 'Report 1' && kq(r, binh).ok && kq(r, binh).nhan === 'Report 2', JSON.stringify(r));
     assert(!kq(r, chi).ok && /chờ Head/.test(kq(r, chi).loi.chu) && !kq(r, huy).ok && /Ghi nhận/.test(kq(r, huy).loi.chu), JSON.stringify(r));
     assert(get(`SELECT note FROM discipline_measures WHERE student_id = ? AND status = 'done'`, binh).note.startsWith('Đã gửi WL') &&
       get(`SELECT note FROM discipline_measures WHERE student_id = ? AND status = 'done'`, an).note === MO_TA, 'mô tả riêng / chung');
-    assert(soXuLy(chi) === 0 && soXuLy(huy) === 0, 'em bị loại không có lần xử lý');
+    assert(soXuLy(chi) === 0 && soXuLy(huy) === 0, 'HV bị loại không có lần xử lý');
     assert(xu.yThucHocVien(gvcn, an).soBatBuoc === 0 && xu.yThucHocVien(gvcn, binh).bac === 2, 'hết bắt buộc · bậc mới');
   }));
 
-  await checkAsync('OV13d-2 · Lỗi một em (bậc vừa đổi → 409) không làm hỏng em khác; gửi lại cùng khoá không tạo lần xử lý thứ hai', () => thu(() => {
+  await checkAsync('OV13d-2 · Lỗi một HV (bậc vừa đổi → 409) không làm hỏng HV khác; gửi lại cùng khoá không tạo lần xử lý thứ hai', () => thu(() => {
     const an = moiEm(), binh = moiEm();
     nVp(an, 3); nVp(binh, 3);
     const body = { em: [{ studentId: an, bacDaThay: 0 }, { studentId: binh, bacDaThay: 3 }], performedOn: TODAY, note: MO_TA, idempotencyKey: 'ov13d-2' };
     const r = lo.loXuLy(gvcn, cid, body);
     assert(kq(r, an).ok && !kq(r, binh).ok && /Bậc đã đổi/.test(kq(r, binh).loi.chu), JSON.stringify(r));
-    assert(soXuLy(an) === 1 && soXuLy(binh) === 0, 'em lỗi không ghi, em kia vẫn ghi');
+    assert(soXuLy(an) === 1 && soXuLy(binh) === 0, 'HV lỗi không ghi, HV kia vẫn ghi');
     const r2 = lo.loXuLy(gvcn, cid, { ...body, em: [{ studentId: an, bacDaThay: 0 }] });
     assert(kq(r2, an).ok && soXuLy(an) === 1, `gửi trùng: ${JSON.stringify(r2)} · ${soXuLy(an)}`);
-    assert(maLoi(() => lo.loXuLy(gvcn, cid, { ...body, note: 'ngắn' })) === 400, 'mô tả chung ngắn (không em nào có mô tả riêng) → 400');
+    assert(maLoi(() => lo.loXuLy(gvcn, cid, { ...body, note: 'ngắn' })) === 400, 'mô tả chung ngắn (không HV nào có mô tả riêng) → 400');
     assert(maLoi(() => lo.loXuLy(gvcn, cid, { ...body, performedOn: addDays(TODAY, 1) })) === 400, 'ngày tương lai → 400');
   }));
 
-  await checkAsync('OV13d-3 · Quyền: GVCN lớp + QL đúng chi nhánh làm được; GVBM / QL chi nhánh khác 403; em không thuộc lớp báo riêng', () => thu(() => {
+  await checkAsync('OV13d-3 · Quyền: GVCN lớp + QL đúng chi nhánh làm được; GVBM / QL chi nhánh khác 403; HV không thuộc lớp báo riêng', () => thu(() => {
     const an = moiEm(), binh = moiEm();
     nVp(an, 3); nVp(binh, 3);
     const body = (sid: number, k: string) => ({ em: [{ studentId: sid }], performedOn: TODAY, note: MO_TA, idempotencyKey: k });
@@ -94,12 +94,12 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     assert(!kq(r, khac).ok && /không học lớp/.test(kq(r, khac).loi.chu), JSON.stringify(r));
   }));
 
-  await checkAsync('OV13d-4 · Ghi nhận lô: mọi vi phạm Mới của các em được ghi nhận; em bắt buộc bị loại; trả id để Hoàn tác', () => thu(() => {
+  await checkAsync('OV13d-4 · Ghi nhận lô: mọi vi phạm Mới của các HV được ghi nhận; HV bắt buộc bị loại; trả id để Hoàn tác', () => thu(() => {
     const huy = moiEm(), lan = moiEm(), an = moiEm();
     const vHuy = nVp(huy, 1); nVp(lan, 2); nVp(an, 3);
     const r = lo.loGhiNhan(gvcn, cid, { studentIds: [huy, lan, an] });
     assert(kq(r, huy).ok && kq(r, huy).ids.length === 1 && kq(r, lan).ok && kq(r, lan).ids.length === 2, JSON.stringify(r));
-    assert(!kq(r, an).ok && /bắt buộc/.test(kq(r, an).loi.chu), 'em bắt buộc bị loại');
+    assert(!kq(r, an).ok && /bắt buộc/.test(kq(r, an).loi.chu), 'HV bắt buộc bị loại');
     assert(get('SELECT ghi_nhan_luc FROM violations WHERE id = ?', vHuy[0]).ghi_nhan_luc === TODAY, 'đã ghi nhận');
     const lai = lo.loGhiNhan(gvcn, cid, { studentIds: [huy, lan] });   // rà #408 (3): mất phản hồi → gửi lại
     assert(kq(lai, huy).ok && kq(lai, huy).ids.length === 1 && kq(lai, lan).ok, `gửi lại báo đã ghi nhận: ${JSON.stringify(lai)}`);
@@ -107,11 +107,11 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     assert(get('SELECT ghi_nhan_luc FROM violations WHERE id = ?', vHuy[0]).ghi_nhan_luc === null, 'Hoàn tác');
   }));
 
-  await checkAsync('OV13d-5 · Xác nhận cấp bậc lô: bậc 0 "Chưa có xử lý vi phạm" lưu được và em thoát việc 14 ngày; N66: em đã có xử lý trên web chưa khai GVCN khai được; N50 (8): bậc đã khai GVCN sửa được', () => thu(() => {
+  await checkAsync('OV13d-5 · Xác nhận cấp bậc lô: bậc 0 "Chưa có xử lý vi phạm" lưu được và HV thoát việc 14 ngày; N66: HV đã có xử lý trên web chưa khai GVCN khai được; N50 (8): bậc đã khai GVCN sửa được', () => thu(() => {
     const moi = moiEm(), cu = moiEm(), daXl = moiEm(), ql = moiEm();
     conn.prepare('UPDATE students SET created_at = ? WHERE id IN (?, ?, ?, ?)').run(`${addDays(TODAY, -2)}T08:00:00.000Z`, moi, cu, daXl, ql);
     const viec = () => (mywork.myWork(gvcn).items as any[]).find((i) => i.group === 'khai_bac' && i.classId === cid);
-    assert(viec()?.emIds?.includes(moi), 'trước: em mới nằm trong việc khai bậc');
+    assert(viec()?.emIds?.includes(moi), 'trước: HV mới nằm trong việc khai bậc');
     const v = nVp(daXl, 1);
     xu.xacNhanXuLy(gvcn, daXl, { violationIds: v, performedOn: TODAY, note: MO_TA });
     xu.khaiBac(gvcn, ql, { bac: 2, ghiChu: 'Report 2 tháng 8' });
@@ -120,14 +120,14 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     const bang = lo.loYThucLop(gvcn, cid);
     const dong = (sid: number) => bang.em.find((x: any) => x.studentId === sid);
     assert(dong(moi).capBac.duoc && dong(moi).capBac.khai === null, JSON.stringify(dong(moi)));
-    assert(dong(daXl).capBac.duoc && dong(ql).capBac.duoc, 'N66: GVCN khai được em đã xử lý trên web (chưa khai); em đã khai mở (N50 câu 8)');
-    assert(lo.loYThucLop(P.mbManager, cid).em.find((x: any) => x.studentId === ql).capBac.duoc, 'QL thấy mở (em đã khai)');
+    assert(dong(daXl).capBac.duoc && dong(ql).capBac.duoc, 'N66: GVCN khai được HV đã xử lý trên web (chưa khai); HV đã khai mở (N50 câu 8)');
+    assert(lo.loYThucLop(P.mbManager, cid).em.find((x: any) => x.studentId === ql).capBac.duoc, 'QL thấy mở (HV đã khai)');
 
     const r = lo.loCapBac(gvcn, cid, { em: [{ studentId: moi, bac: 0 }, { studentId: cu, bac: 3 }, { studentId: daXl, bac: 1 }] });
     assert(kq(r, moi).ok && kq(r, cu).ok && kq(r, daXl).ok, JSON.stringify(r));
     assert(xu.yThucHocVien(gvcn, daXl).bac === 1 && xu.yThucHocVien(gvcn, daXl).keTiep.nhan === 'Report 2', 'N66: khai mới hơn lần xử lý = bậc đã tới');
     assert(get('SELECT bac FROM y_thuc_khai_bac WHERE student_id = ?', moi).bac === 0 && xu.yThucHocVien(gvcn, cu).keTiep.nhan === 'Report 4 + Meeting CX/GĐCN', 'bậc 0 / bậc 3 lưu');
-    assert(!viec()?.emIds?.includes(moi) && !viec()?.emIds?.includes(cu), 'sau: hai em thoát việc 14 ngày');
+    assert(!viec()?.emIds?.includes(moi) && !viec()?.emIds?.includes(cu), 'sau: hai HV thoát việc 14 ngày');
     assert(xu.yThucHocVien(gvcn, moi).keTiep.nhan === 'Report 1', 'bậc 0 → lần kế Report 1');
     /* N70 (chủ SP 24/11): GVCN sửa bậc đã khai trong lô → gửi Head duyệt (cần ghi chú chung làm lý do), bậc giữ. */
     const g = kq(lo.loCapBac(gvcn, cid, { em: [{ studentId: ql, bac: 3 }], ghiChu: 'Rà lại hồ sơ giấy' }), ql);
@@ -143,18 +143,18 @@ export async function runPrOv13dTests(t: YThucTestKit) {
 
   const { soCauSql: demCau } = await import('../platform/nguCanhRequest.ts');
   const { TRAN_GHI_LO } = await import('./tocDoDuong.ts');
-  await checkAsync('KHAI-BAC-LO · lô cấp bậc: tháng + ghi chú chung (rỗng hợp lệ), N66 em đã xử lý trên web vẫn lưu, Hoàn tác cả lô (về chưa khai / bậc cũ), bậc đã đổi thì không đè; khai từng em ghi chú rỗng hợp lệ', () => thu(() => {
+  await checkAsync('KHAI-BAC-LO · lô cấp bậc: tháng + ghi chú chung (rỗng hợp lệ), N66 HV đã xử lý trên web vẫn lưu, Hoàn tác cả lô (về chưa khai / bậc cũ), bậc đã đổi thì không đè; khai từng HV ghi chú rỗng hợp lệ', () => thu(() => {
     const a = moiEm(), b = moiEm(), khoa = moiEm(), c = moiEm();
     const bacDb = (sid: number) => get('SELECT bac, thang, ghi_chu FROM y_thuc_khai_bac WHERE student_id = ?', sid);
     xu.khaiBac(gvcn, b, { bac: 1, thang: '2026-08', ghiChu: '' });   // khai từng em: ghi chú tuỳ chọn
-    assert(bacDb(b).bac === 1 && bacDb(b).ghi_chu === '', `khai một em ghi chú rỗng: ${JSON.stringify(bacDb(b))}`);
+    assert(bacDb(b).bac === 1 && bacDb(b).ghi_chu === '', `khai một HV ghi chú rỗng: ${JSON.stringify(bacDb(b))}`);
     xu.xacNhanXuLy(gvcn, khoa, { violationIds: nVp(khoa, 1), performedOn: TODAY, note: MO_TA });   // N66: có xử lý trên web vẫn khai được
     assert(maLoi(() => lo.loCapBac(gvcn, cid, { em: [{ studentId: a, bac: 3 }], thang: '2026-13' })) === 400, 'tháng sai → cả lô 400');
 
     /* N70: lô có em ĐÃ KHAI (b) — Head lưu thì áp ngay + Hoàn tác về bậc cũ; GVCN lưu em đã khai = gửi duyệt (prN70-8). */
     const head = P.mbManager;
     const r = lo.loCapBac(head, cid, { em: [{ studentId: a, bac: 3 }, { studentId: b, bac: 2 }, { studentId: khoa, bac: 1 }], thang: '2026-09', ghiChu: '' });
-    assert(kq(r, a).ok && kq(r, b).ok && kq(r, khoa).ok, `N66: em đã xử lý trên web cũng lưu: ${JSON.stringify(r)}`);
+    assert(kq(r, a).ok && kq(r, b).ok && kq(r, khoa).ok, `N66: HV đã xử lý trên web cũng lưu: ${JSON.stringify(r)}`);
     assert(kq(r, a).truoc === null && kq(r, a).bac === 3 && kq(r, b).truoc.bac === 1 && kq(r, b).bac === 2, `trả bậc trước / bậc vừa lưu: ${JSON.stringify(r)}`);
     assert(bacDb(a).thang === '2026-09' && /Xác nhận theo lớp/.test(bacDb(a).ghi_chu), `khai mới: tháng chung, ghi chú tự điền: ${JSON.stringify(bacDb(a))}`);
     assert(bacDb(b).bac === 2 && bacDb(b).thang === '2026-09' && bacDb(b).ghi_chu === '', `sửa: tháng chung, giữ ghi chú cũ: ${JSON.stringify(bacDb(b))}`);
@@ -171,7 +171,7 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     const c0 = demCau();
     const h = lo.loHoanTacCapBac(head, cid, { em: [lai(kq(r, a)), { ...lai(kq(r, b)), truoc: { bac: 5, thang: '2026-01', ghiChu: 'giả' } }] });
     const cauHt = demCau() - c0;
-    console.log(`      đo: hoàn tác cấp bậc 2 em ${cauHt} câu`);
+    console.log(`      đo: hoàn tác cấp bậc 2 HV ${cauHt} câu`);
     assert(cauHt <= TRAN_GHI_LO.loHoanTacCapBac2Em, `hoàn tác cấp bậc ${cauHt} câu > ${TRAN_GHI_LO.loHoanTacCapBac2Em}`);
     assert(kq(h, a).ok && kq(h, b).ok, JSON.stringify(h));
     assert(!bacDb(a) && bacDb(b).bac === 1 && bacDb(b).thang === '2026-08', `hoàn tác: ${JSON.stringify([bacDb(a), bacDb(b)])}`);
@@ -194,7 +194,7 @@ export async function runPrOv13dTests(t: YThucTestKit) {
   const { soCauSql } = await import('../platform/nguCanhRequest.ts');
   const dem = (fn: () => unknown) => { const truoc = soCauSql(); fn(); return soCauSql() - truoc; };
   const accounts: any = await import('../platform/accounts.ts');
-  await checkAsync('OV13d-6 · Tốc độ: Xác nhận xử lý ≤ 19 câu / em (SV-YT-TVV +2: việc Báo PH + chuông người giữ; VAI-0 +2 khi chi nhánh có Lead TVV, em chưa có TVV: một câu đọc + một câu chốt — N76b, đo 19.0) (lô 4 em, mỗi em 3 vi phạm) · Xác nhận cấp bậc ≤ 6 câu / em (lô 12 em)', () => thu(() => {
+  await checkAsync('OV13d-6 · Tốc độ: Xác nhận xử lý ≤ 19 câu / HV (SV-YT-TVV +2: việc Báo PH + chuông người giữ; VAI-0 +2 khi chi nhánh có Lead TVV, HV chưa có TVV: một câu đọc + một câu chốt — N76b, đo 19.0) (lô 4 HV, mỗi HV 3 vi phạm) · Xác nhận cấp bậc ≤ 6 câu / HV (lô 12 HV)', () => thu(() => {
     /* VAI-0 (rà PTA): đo khi chi nhánh lớp CÓ Lead TVV và em chưa có TVV — đường chốt Lead TVV (`chotLeadBaoPh`) chạy thật. */
     const cnLop = (conn.prepare('SELECT b.code FROM classes c JOIN branches b ON b.id = c.branch_id WHERE c.id = ?').get(cid) as any).code as string;
     accounts.createAccount(P.admin, { email: `ov13d.lead${accounts.EMAIL_SUFFIX}`, password: 'matkhau-ov13d-lead', fullName: 'Đo Lead TVV', roles: [{ role: 'lead_consultant', branches: [cnLop] }] });
@@ -203,8 +203,8 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     const nXl = dem(() => { const r = lo.loXuLy(gvcn, cid, { em: ems.map((studentId) => ({ studentId })), performedOn: TODAY, note: MO_TA, idempotencyKey: 'ov13d-6' }); assert(r.em.every((x: any) => x.ok), JSON.stringify(r)); });
     const moi = Array.from({ length: 12 }, () => moiEm());
     const nCb = dem(() => { const r = lo.loCapBac(gvcn, cid, { em: moi.map((studentId) => ({ studentId, bac: 0 })) }); assert(r.em.every((x: any) => x.ok), JSON.stringify(r)); });
-    console.log(`      đo: xử lý ${nXl} câu / 4 em = ${(nXl / 4).toFixed(1)} · cấp bậc ${nCb} câu / 12 em = ${(nCb / 12).toFixed(1)}`);
-    assert(nXl / 4 <= 19, `xử lý ${(nXl / 4).toFixed(1)} câu / em`);
-    assert(nCb / 12 <= 6, `cấp bậc ${(nCb / 12).toFixed(1)} câu / em`);
+    console.log(`      đo: xử lý ${nXl} câu / 4 HV = ${(nXl / 4).toFixed(1)} · cấp bậc ${nCb} câu / 12 HV = ${(nCb / 12).toFixed(1)}`);
+    assert(nXl / 4 <= 19, `xử lý ${(nXl / 4).toFixed(1)} câu / HV`);
+    assert(nCb / 12 <= 6, `cấp bậc ${(nCb / 12).toFixed(1)} câu / HV`);
   }));
 }

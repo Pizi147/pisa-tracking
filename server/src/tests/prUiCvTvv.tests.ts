@@ -7,7 +7,7 @@ import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrUiCvTvvTests(t: any) {
   const { check, checkAsync, assert, conn, P, classId, TODAY } = t;
-  console.log('\nUI-CV-TVV · Công việc của TVV (menu, /my-work chỉ việc TVV, dòng từng em, bối cảnh Báo PH)');
+  console.log('\nUI-CV-TVV · Công việc của TVV (menu, /my-work chỉ việc TVV, dòng từng HV, bối cảnh Báo PH)');
 
   const thu = async (fn: () => void | Promise<void>) => { conn.exec('BEGIN IMMEDIATE'); try { await fn(); } finally { conn.exec('ROLLBACK'); } };
   const intake: any = await import('../classes/intake.ts');
@@ -33,7 +33,7 @@ export async function runPrUiCvTvvTests(t: any) {
     return loadPrincipal(uid);
   };
   const moiEm = (tvv: any): number => {
-    const ten = `UICV em ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
+    const ten = `UICV HV ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
     intake.commitIntake(P.admin, { classId: classId(LOP), rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `uicv-${ten}` } as any);
     const st = conn.prepare('SELECT id FROM students WHERE full_name = ?').get(ten) as any;
     const cy = conn.prepare("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'").get(st.id) as any;
@@ -64,7 +64,7 @@ export async function runPrUiCvTvvTests(t: any) {
       assert(g.work && g.workSupport && !g.workApprove && q.work && q.workApprove, 'GV / QL giữ cờ cũ');
     }));
 
-    await checkAsync('UICV-2 · TVV GET /my-work: 200, chỉ nhóm việc TVV, chỉ em của mình; ?nguoi=tat-ca / id GV, /my-work/cham-speaking, /mgmt-tasks → 403', async () => {
+    await checkAsync('UICV-2 · TVV GET /my-work: 200, chỉ nhóm việc TVV, chỉ HV của mình; ?nguoi=tat-ca / id GV, /my-work/cham-speaking, /mgmt-tasks → 403', async () => {
       const a = tvvMoi(), b = tvvMoi();
       const emA = moiEm(a), emB = moiEm(b);
       xuLy(emA); xuLy(emB);
@@ -73,14 +73,14 @@ export async function runPrUiCvTvvTests(t: any) {
       assert(r.status === 200, `status ${r.status}`);
       const viec = (r.json.dong as any[]).flatMap((d) => d.con ?? [d]);
       assert(viec.length > 0 && viec.every((x) => NHOM_VIEC_TVV.has(x.group)), 'chỉ nhóm TVV: ' + viec.map((x) => x.group).join(','));
-      assert(viec.some((x) => x.group === 'bao_ph_yt' && x.studentId === emA) && !viec.some((x) => x.studentId === emB), 'chỉ việc em của TVV này');
+      assert(viec.some((x) => x.group === 'bao_ph_yt' && x.studentId === emA) && !viec.some((x) => x.studentId === emB), 'chỉ việc HV của TVV này');
       for (const url of ['/my-work?nguoi=tat-ca', `/my-work?nguoi=${gvcn.userId}`, '/my-work/cham-speaking', '/mgmt-tasks']) {
         const x = await goi(a.userId, url);
         assert(x.status === 403, `${url}: ${x.status}`);
       }
     });
 
-    await checkAsync('UICV-3 · Báo PH hai em cùng lớp = HAI dòng (không gộp lớp); dòng mang viecId + số lần "Chưa liên hệ được"', async () => {
+    await checkAsync('UICV-3 · Báo PH hai HV cùng lớp = HAI dòng (không gộp lớp); dòng mang viecId + số lần "Chưa liên hệ được"', async () => {
       const a = tvvMoi();
       const e1 = moiEm(a), e2 = moiEm(a);
       const v1 = xuLy(e1); xuLy(e2);
@@ -96,7 +96,7 @@ export async function runPrUiCvTvvTests(t: any) {
       const a = tvvMoi();
       const em = moiEm(a);
       const v = xuLy(em);
-      bp.ghiKetQuaBaoPh(a, { viecIds: [v.viecId], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Mẹ em đã nghe' });
+      bp.ghiKetQuaBaoPh(a, { viecIds: [v.viecId], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Mẹ HV đã nghe' });
       const x = bp.xemViecBaoPh(a, v.viecId);
       assert(x.boiCanh.nguoiLuu === gvcn.fullName && x.boiCanh.lop === LOP && !!x.boiCanh.luuLuc, JSON.stringify(x.boiCanh));
       assert(x.boiCanh.noiDung === 'Đi học muộn (07/09, 08/09, 09/09). Nhắc nhở lần 1', x.boiCanh.noiDung);
@@ -112,11 +112,11 @@ export async function runPrUiCvTvvTests(t: any) {
       let ma: number | null = null;
       try { buocTiep.chonBuocTiep(P.mbManager, cy, { chon: 'tam_dung', ghiChu: 'x'.repeat(2001) }); } catch (e: any) { ma = e?.status ?? -1; }
       assert(ma === 400 && !(conn.prepare('SELECT buoc_tiep FROM learning_cycles WHERE id = ?').get(cy) as any).buoc_tiep, `quá dài: ${ma}`);
-      buocTiep.chonBuocTiep(P.mbManager, cy, { chon: 'tam_dung', ghiChu: '  Mẹ em xin nghỉ 1 tháng  ' });
+      buocTiep.chonBuocTiep(P.mbManager, cy, { chon: 'tam_dung', ghiChu: '  Mẹ HV xin nghỉ 1 tháng  ' });
       const r = conn.prepare('SELECT buoc_tiep, buoc_tiep_json FROM learning_cycles WHERE id = ?').get(cy) as any;
-      assert(r.buoc_tiep === 'tam_dung' && JSON.parse(r.buoc_tiep_json).ghiChu === 'Mẹ em xin nghỉ 1 tháng', r.buoc_tiep_json);
+      assert(r.buoc_tiep === 'tam_dung' && JSON.parse(r.buoc_tiep_json).ghiChu === 'Mẹ HV xin nghỉ 1 tháng', r.buoc_tiep_json);
       const nk = conn.prepare(`SELECT after_json FROM audit_logs WHERE action = 'cycle.buoc_tiep' AND entity_id = ? ORDER BY id DESC`).get(cy) as any;
-      assert(nk && JSON.parse(nk.after_json).ghiChu === 'Mẹ em xin nghỉ 1 tháng', 'nhật ký có ghi chú');
+      assert(nk && JSON.parse(nk.after_json).ghiChu === 'Mẹ HV xin nghỉ 1 tháng', 'nhật ký có ghi chú');
     }));
   } finally {
     httpApp.close();

@@ -418,7 +418,7 @@ function ChonHocVien({ ds, chon, onChange, loi, lf, loiList, rieng, onRieng }: {
         <ChonNguoi value={null} onChange={() => {}} nhom="nhan_vien" choToi={false} choNgoai={false} id={o.id} onBlur={o.onBlur} invalid={o['aria-invalid']}
           ariaLabel={t('Tìm học viên')} tieuDe={t('Học viên')} placeholder={t('Gõ tên…')} ds={dsO}
           dau={{ nhan: t('Cả lớp · {length}', { length: ds.length }), bat: tatCa, nhom: t('Lớp này'), onChon: () => onChange(tatCa ? [] : ds.slice(0, TOI_DA_EM_GHI_VI_PHAM).map((s) => s.id)) }}
-          nhieu={{ chon: chon.map((id) => dsO.find((x) => x.id === id) ?? { id, ten: String(id) }), toiDa: TOI_DA_EM_GHI_VI_PHAM, donVi: t('em'),
+          nhieu={{ chon: chon.map((id) => dsO.find((x) => x.id === id) ?? { id, ten: String(id) }), toiDa: TOI_DA_EM_GHI_VI_PHAM, donVi: t('HV'),
             onDoi: (v) => { const ids = v.map((x) => x.id); const con = { ...rieng }; for (const id of chon) if (!ids.includes(id)) delete con[id]; onRieng(con); onChange(ids); } }} />
       </Truong>
       {chon.length > 1 && chon.length <= LO_GHI_VI_PHAM && (

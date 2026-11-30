@@ -40,7 +40,7 @@ function soViecMo(ids: readonly number[]): Map<number, number> {
       UNION ALL SELECT mp.nguoi_luat ${MP} AND mp.phu_trach_id IS NULL AND mp.nguoi_luat IN (SELECT value FROM json_each(?1))
       UNION ALL SELECT v.phu_trach_id ${VIEC_TVV} AND v.phu_trach_id IN (SELECT value FROM json_each(?1))
       UNION ALL SELECT v.nguoi_luat ${VIEC_TVV} AND v.phu_trach_id IS NULL AND v.nguoi_luat IN (SELECT value FROM json_each(?1))
-        AND EXISTS (SELECT 1 FROM students s WHERE s.id = v.student_id AND ${KHONG_TVV_SQL('s')})   -- chỉ việc Lead TVV đang giữ thật (em chưa có TVV)
+        AND EXISTS (SELECT 1 FROM students s WHERE s.id = v.student_id AND ${KHONG_TVV_SQL('s')})   -- chỉ việc Lead TVV đang giữ thật (HV chưa có TVV)
       UNION ALL SELECT x.phu_trach_id FROM sos_coordination_actions x LEFT JOIN assessment_attempts pa ON pa.id = x.attempt_id
         WHERE x.status = 'pending' AND ${CON_VIEC('pa')} AND x.phu_trach_id IN (SELECT value FROM json_each(?1))
       UNION ALL SELECT phu_trach_id FROM tinh_hinh_hoc_tap WHERE trang_thai = 'mo' AND phu_trach_id IN (SELECT value FROM json_each(?1))

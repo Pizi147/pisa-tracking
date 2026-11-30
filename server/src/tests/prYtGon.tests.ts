@@ -7,7 +7,7 @@ export async function runPrYtGonTests(t: YThucTestKit) {
   console.log('\nYT-GON · Khai cấp bậc khi đề xuất chờ / bị từ chối');
 
   const { locCanLam } = await import('../../../shared/domain/index.ts') as any;
-  check('GON-0 · G3-14 locCanLam: một em một dòng (bỏ dòng không phải việc mình khi em có việc của mình; Xong bỏ khi em còn dòng) · số = em có việc của mình', () => {
+  check('GON-0 · G3-14 locCanLam: một HV một dòng (bỏ dòng không phải việc mình khi HV có việc của mình; Xong bỏ khi HV còn dòng) · số = HV có việc của mình', () => {
     /* GVCN: em 1 Mới (của mình) + Chờ TVV (không) · em 2 chỉ Chờ TVV · em 3 Mới + Xong · em 4 chỉ Xong. */
     const r = locCanLam([[{ sid: 1, cuaToi: true }, { sid: 3, cuaToi: true }], [{ sid: 1, cuaToi: false }, { sid: 2, cuaToi: false }]], [{ sid: 3 }, { sid: 4 }]);
     assert(JSON.stringify(r.nhom.map((ds: any[]) => ds.map((x) => x.sid))) === '[[1,3],[2]]' && JSON.stringify(r.xong.map((x: any) => x.sid)) === '[4]' && r.soEm === 2, JSON.stringify(r));
@@ -26,7 +26,7 @@ export async function runPrYtGonTests(t: YThucTestKit) {
   const gvbm = P.w1Teacher; const gvcn = P.coreTeacher; const ql = P.mbManager;
   let dem = 0;
   const moiEm = (): number => {
-    const ten = `YTGON em ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
+    const ten = `YTGON HV ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
     intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `ytgon-${ten}` } as any);
     const st = conn.prepare('SELECT id FROM students WHERE full_name = ?').get(ten) as any;
     const cy = conn.prepare("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'").get(st.id) as any;
@@ -62,13 +62,13 @@ export async function runPrYtGonTests(t: YThucTestKit) {
   /* N66 (chủ SP 24/11) thay "có lần xử lý → không khai": GVCN vẫn khai được (bậc đã tới). */
   await checkAsync('GON-3 → N66 · có lần xử lý đã xong → GVCN vẫn khai được', () => thu(() => {
     const sid = moiEm(); const v = vp(sid);
-    xu.xacNhanXuLy(gvcn, sid, { violationIds: [v], performedOn: TODAY, performerName: 'Cô Hà', note: 'Đã gặp em và gửi Report 1' });
+    xu.xacNhanXuLy(gvcn, sid, { violationIds: [v], performedOn: TODAY, performerName: 'Cô Hà', note: 'Đã gặp HV và gửi Report 1' });
     assert(xu.yThucHocVien(gvcn, sid).coTheKhai === true, 'đã có lần xử lý vẫn khai');
   }));
 
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
-  const xuLy = (sid: number, ids: number[]) => xu.xacNhanXuLy(gvcn, sid, { violationIds: ids, performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp em sau giờ học, ký Report 1' });
+  const xuLy = (sid: number, ids: number[]) => xu.xacNhanXuLy(gvcn, sid, { violationIds: ids, performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký Report 1' });
   const ma = (fn: () => unknown): number | null => { try { fn(); return null; } catch (e: any) { return e?.status ?? -1; } };
 
   await checkAsync('GON-4 · [XM 5] Hoàn tác ngay sau Xác nhận xử lý: lần xử lý + việc Báo PH xoá hẳn, vi phạm về Mới, bậc về 0, nhật ký measure_undo', () => thu(() => {
@@ -88,7 +88,7 @@ export async function runPrYtGonTests(t: YThucTestKit) {
     assert(ma(() => xu.hoanTacXuLy(ql, m1.id)) === 400, 'QL không phải người vừa lưu');
     const m2 = xuLy(sid, [b]);
     assert(ma(() => xu.hoanTacXuLy(gvcn, m1.id)) === 400, 'đã có lần sau');
-    bp.ghiKetQuaBaoPh(ql, { viecIds: [hang('SELECT id FROM viec_bao_ph WHERE measure_id = ?', m2.id)[0].id], ketQua: 'da_bao', ghiChu: 'Đã gọi mẹ em' });
+    bp.ghiKetQuaBaoPh(ql, { viecIds: [hang('SELECT id FROM viec_bao_ph WHERE measure_id = ?', m2.id)[0].id], ketQua: 'da_bao', ghiChu: 'Đã gọi mẹ HV' });
     assert(ma(() => xu.hoanTacXuLy(gvcn, m2.id)) === 400, 'đã ghi Báo PH');
     const sid2 = moiEm(); const m3 = xuLy(sid2, [vp(sid2)]);
     conn.prepare('UPDATE discipline_measures SET created_at = ? WHERE id = ?').run(new Date(Date.now() - 61_000).toISOString(), m3.id);

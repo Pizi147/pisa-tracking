@@ -125,7 +125,7 @@ export function BangKqdrLopFt({ classId }: { classId: number }) {
   const dongDot = (d: Dot) => (
     <span className="flex flex-wrap items-baseline gap-x-2 text-[13px] text-slate-400">
       <b className="font-semibold text-slate-200">{t('Đợt')} {tuan(d.vao)}</b>
-      {d.hienToi ? <span>{t('hiện tới hết')} {tuan(d.hienToi)}</span> : <span>{t('còn em chưa chốt')}</span>}
+      {d.hienToi ? <span>{t('hiện tới hết')} {tuan(d.hienToi)}</span> : <span>{t('còn HV chưa chốt')}</span>}
     </span>
   );
 

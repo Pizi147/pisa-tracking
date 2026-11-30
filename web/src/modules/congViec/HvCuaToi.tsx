@@ -87,13 +87,13 @@ export function HvCuaToi({ em, viec, onMo, dangTai, loi }: {
         style={{ borderBottomColor: 'var(--line)', borderLeftColor: 'var(--accent)' }}>
         <h2 id="hv-cua-toi" className="m-0 flex items-baseline gap-2 text-[16px] font-bold leading-snug">
           <span className="text-[color:var(--text)]">{t('HV của tôi')}</span>
-          {!!em?.length && <span className="text-[13px] font-medium tabular-nums text-dim">{t('{n} em', { n: em.length })}</span>}
+          {!!em?.length && <span className="text-[13px] font-medium tabular-nums text-dim">{t('{n} HV', { n: em.length })}</span>}
         </h2>
         {!!em?.length && (
           <label className="ml-auto flex h-[34px] w-[200px] items-center gap-1.5 rounded-lg border px-2.5 text-faint focus-within:border-[color:var(--accent)] focus-within:shadow-[0_0_0_3px_var(--accent-soft)] max-sm:ml-0 max-sm:h-11 max-sm:w-full"
             style={{ borderColor: 'var(--o-nhap-vien)', background: 'var(--o-nhap-nen)' }}>
             <IconNhom k="tim" />
-            <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder={t('Tìm em')} aria-label={t('Tìm em')} autoComplete="off"
+            <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder={t('Tìm HV')} aria-label={t('Tìm HV')} autoComplete="off"
               className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[color:var(--text)] outline-none placeholder:text-faint max-sm:text-base" />
           </label>
         )}
@@ -102,7 +102,7 @@ export function HvCuaToi({ em, viec, onMo, dangTai, loi }: {
         : dangTai ? <div className="p-4"><Skeleton rows={5} /></div>
           : !em?.length ? <p className="m-0 px-4 py-6 text-[14px] text-dim">{t('Chưa có học viên nào do bạn phụ trách.')}</p>
             : <>
-              {khop && !khop.length ? <p className="m-0 px-4 py-5 text-[14px] text-dim">{t('Không thấy em nào khớp.')}</p>
+              {khop && !khop.length ? <p className="m-0 px-4 py-5 text-[14px] text-dim">{t('Không thấy HV nào khớp.')}</p>
                 : <>
                   <div className={`${COT} min-h-[30px] border-b text-xs font-semibold text-faint`} style={{ borderColor: 'var(--line)' }} aria-hidden>
                     <span>{t('Học viên')}</span><span>{t('Trạng thái')}</span><span className="text-right">{t('Việc')}</span>
@@ -114,7 +114,7 @@ export function HvCuaToi({ em, viec, onMo, dangTai, loi }: {
                   <button type="button" aria-expanded={moKhac} onClick={() => setMoKhac((x) => !x)}
                     className="flex min-h-[44px] w-full appearance-none items-center gap-2 border-0 border-t bg-transparent px-4 text-left text-sm font-semibold text-dim hover:text-[color:var(--text)]"
                     style={{ borderColor: 'var(--line-strong)' }}>
-                    <IconGap mo={moKhac} />{t('{n} em khác', { n: khac.length })}
+                    <IconGap mo={moKhac} />{t('{n} HV khác', { n: khac.length })}
                   </button>
                   {moKhac && <div className="border-t" style={{ borderColor: 'var(--line)' }}><NhomLop ds={khac} siSo={siSo} homNay={homNay} onMo={onMo} nhat /></div>}
                 </>
@@ -139,7 +139,7 @@ function NhomLop({ ds, siSo, homNay, onMo, nhat = false }: {
         <li key={g.id} className={gi ? 'border-t' : ''} style={{ borderColor: 'var(--line-strong)' }}>
           <div className="flex min-h-[34px] items-center gap-1.5 bg-[color:var(--surface-2)] px-4 text-[13px]">
             {g.id ? <Link to={`/hoc-vien/lop/${g.id}`} className="font-bold !text-[color:var(--text)] no-underline hover:underline">{g.ma}</Link> : <b>{g.ma}</b>}
-            <span className="text-dim">· {t('{n} em', { n: siSo.get(g.id) ?? g.em.length })}</span>
+            <span className="text-dim">· {t('{n} HV', { n: siSo.get(g.id) ?? g.em.length })}</span>
           </div>
           <ul className="m-0 list-none p-0">{g.em.map((d) => <DongEm key={d.em.id} d={d} homNay={homNay} onMo={onMo} nhat={nhat} />)}</ul>
         </li>

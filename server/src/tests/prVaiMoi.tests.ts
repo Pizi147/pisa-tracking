@@ -122,7 +122,7 @@ export async function runPrVaiMoiTests(t: any) {
     assert(sau.length === 1 && sau[0] !== gdcnMb, `sau gỡ: ${sau}`);
   }));
 
-  check('VM-5 · em chưa có TVV → Lead TVV chi nhánh giữ việc Báo PH (Head chỉ thấy ở Tất cả); Lead TVV theo dõi Báo PH em có TVV', () => thu(() => {
+  check('VM-5 · HV chưa có TVV → Lead TVV chi nhánh giữ việc Báo PH (Head chỉ thấy ở Tất cả); Lead TVV theo dõi Báo PH HV có TVV', () => thu(() => {
     const v = one(`SELECT v.id, v.student_id FROM viec_bao_ph v JOIN enrollments e ON e.student_id = v.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
         WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND c.branch_id = ? ORDER BY v.id LIMIT 1`, MB);
     assert(v, 'seed cần việc Báo PH mở ở MB');
@@ -182,7 +182,7 @@ export async function runPrVaiMoiTests(t: any) {
     assert(ma(() => xl.ganXepLich(P.admin, MB_FT, { userId: P.coreTeacher.userId, cu: bpB })) === 400, 'người không BPXL → 400');
   }));
 
-  check('VM-8 · (rà C1) Lead TVV thấy việc em chưa có TVV ở /my-work THẬT (Của tôi + Tất cả); Head "Của tôi" không còn', () => thu(() => {
+  check('VM-8 · (rà C1) Lead TVV thấy việc HV chưa có TVV ở /my-work THẬT (Của tôi + Tất cả); Head "Của tôi" không còn', () => thu(() => {
     const v = one(`SELECT v.id, v.student_id FROM viec_bao_ph v JOIN enrollments e ON e.student_id = v.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
         WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND c.branch_id = ? ORDER BY v.id LIMIT 1`, MB);
     conn.prepare(`UPDATE students SET consultant_user_id = NULL WHERE id = ?`).run(v.student_id);
@@ -206,7 +206,7 @@ export async function runPrVaiMoiTests(t: any) {
     assert(co(loadPrincipal(leadMb))[0]?.khongTvv === 'da_nghi', 'da_nghi');
   }));
 
-  check('VM-9 · (rà C2) CVXL chi nhánh X nhận lớp MB → phần Xếp lịch họp của em lớp đó ở /my-work của CVXL', () => thu(() => {
+  check('VM-9 · (rà C2) CVXL chi nhánh X nhận lớp MB → phần Xếp lịch họp của HV lớp đó ở /my-work của CVXL', () => thu(() => {
     xl.ganXepLich(loadPrincipal(bpA), MB_FT, { userId: bpA, cu: null });
     const { xep } = taoMeeting();
     assert(xep.nguoi_luat === bpA, `nguoi_luat ${xep.nguoi_luat}`);
@@ -308,7 +308,7 @@ export async function runPrVaiMoiTests(t: any) {
     assert(xl.xemXepLich(MB_FT)?.userId === bpA, 'Head gán hộ');
   }));
 
-  check('VM-16 · (rà PTA) Báo PH sinh qua đường nghiệp vụ THẬT (Trao đổi gia đình → dongBoViecTvvLuot) khi em chưa có TVV / TVV hết vai → chốt Lead TVV CN em', () => thu(() => {
+  check('VM-16 · (rà PTA) Báo PH sinh qua đường nghiệp vụ THẬT (Trao đổi gia đình → dongBoViecTvvLuot) khi HV chưa có TVV / TVV hết vai → chốt Lead TVV CN HV', () => thu(() => {
     const bp: any = bpMod;
     const tvvCu = tao('consultant', ['MB']);
     const thu1 = (tvv: number | null) => {
@@ -322,11 +322,11 @@ export async function runPrVaiMoiTests(t: any) {
       bp.dongBoViecTvvLuot([att.id]);
       return one('SELECT nguoi_luat FROM viec_bao_ph WHERE student_id = ? AND trang_thai = ? ORDER BY id DESC LIMIT 1', att.student_id, 'mo')?.nguoi_luat;
     };
-    assert(thu1(null) === leadMb, 'em chưa có TVV → Lead TVV');
+    assert(thu1(null) === leadMb, 'HV chưa có TVV → Lead TVV');
     conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ?`).run(tvvCu);
     assert(thu1(tvvCu) === leadMb, 'TVV hết vai → Lead TVV');
     const tvvCon = one(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND ur.branch_id = ? AND ur.status = 'active' LIMIT 1`, MB).u;
-    assert(thu1(tvvCon) == null, 'em có TVV → không chốt');
+    assert(thu1(tvvCon) == null, 'HV có TVV → không chốt');
   }));
 
   /* ---------------------------------------------------------------- LOI-2 (RA-2711, PTA rà #2290) */
@@ -341,7 +341,7 @@ export async function runPrVaiMoiTests(t: any) {
     assert(tu.lamTruocKetThuc([x, y], '2026-11-27', x) && !tu.lamTruocKetThuc([x, y], '2026-11-27', y), 'không giờ → thứ tự bước');
   });
 
-  check('L2-6 · bước ○ Meeting ghi VAI ở chi nhánh em: Kết quả = GĐCN (mọi GĐCN gán CN) · Xếp lịch = BPXL gán CN (không BPXL toàn hệ thống); chưa ai → null', () => {
+  check('L2-6 · bước ○ Meeting ghi VAI ở chi nhánh HV: Kết quả = GĐCN (mọi GĐCN gán CN) · Xếp lịch = BPXL gán CN (không BPXL toàn hệ thống); chưa ai → null', () => {
     xoaNho();
     const kq = gv.vaiMeetingXemTruoc('ket_qua', MB);
     assert(kq?.ten === 'GĐCN' && kq.ids.includes(gdcnMb), JSON.stringify(kq));
@@ -369,11 +369,11 @@ export async function runPrVaiMoiTests(t: any) {
     assert(coHead(), 'việc đã giao người khác mà Head không theo dõi');
   }));
 
-  check('L2-5 · TVV hết vai ở chi nhánh em → bước Báo PH của Tuyến không còn ghi TVV cũ (cùng luật Công việc)', () => thu(() => {
+  check('L2-5 · TVV hết vai ở chi nhánh HV → bước Báo PH của Tuyến không còn ghi TVV cũ (cùng luật Công việc)', () => thu(() => {
     const v = one(`SELECT v.id, v.measure_id mid, s.consultant_user_id tvv, u.full_name ten FROM viec_bao_ph v JOIN students s ON s.id = v.student_id JOIN users u ON u.id = s.consultant_user_id
         JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
         WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND v.measure_id IS NOT NULL AND c.branch_id = ? ORDER BY v.id LIMIT 1`, MB);
-    assert(v, 'seed cần Báo PH vi phạm mở ở MB, em có TVV');
+    assert(v, 'seed cần Báo PH vi phạm mở ở MB, HV có TVV');
     const nguoiBp = () => { xoaNho(); return (tu.dungTuyen(P.mbManager, { loai: 'vi_pham', khoa: String(v.mid) }).buoc as any[]).find((b) => b.khoa === 'bao_ph' && b.trangThai === 'dang')?.nguoi; };
     assert(nguoiBp() === v.ten, `trước: ${nguoiBp()}`);
     conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE user_id = ? AND role_id = (SELECT id FROM roles WHERE key = 'consultant')`).run(v.tvv);
@@ -394,8 +394,8 @@ export async function runPrVaiMoiTests(t: any) {
         .headers.get('set-cookie')?.split(';')[0] ?? '';
       const lo = async (userId: number) => (await (await fetch(`http://127.0.0.1:${cong}/api/y-thuc/bao-ph-lo?ids=${vMb.id}`, { headers: { cookie: await vao(userId) } })).json()) as Record<string, unknown>;
       const co = async (u: number) => Object.keys(await lo(u)).map(Number).includes(vMb.id);
-      assert(await co(cx), 'CX: panel nhiều em rỗng');
-      assert(await co(leadMb), 'Lead TVV MB: panel nhiều em rỗng');
+      assert(await co(cx), 'CX: panel nhiều HV rỗng');
+      assert(await co(leadMb), 'Lead TVV MB: panel nhiều HV rỗng');
       assert(!(await co(leadCp)), 'Lead TVV CP đọc được việc MB');
     } finally { may.close(); }
   });

@@ -26,7 +26,7 @@ export async function runPrLuoiKqTests(t: YThucTestKit) {
     conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', '2026-07-27', ?)`).run(sid, lop, NOW);
     conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, started_at, status, created_at) VALUES (?, 1, 'LT1', '2026-07-27', 'active', ?)`).run(sid, NOW);
     const c = cases.reportIssue(P.lrTeacher, {
-      studentId: sid, topic: 'listening', title: `Nghe chi tiết còn yếu (lưới ${i})`, summary: 'Em bỏ sót số và tên riêng ở Section 2.',
+      studentId: sid, topic: 'listening', title: `Nghe chi tiết còn yếu (lưới ${i})`, summary: 'HV bỏ sót số và tên riêng ở Section 2.',
       primaryCode: domain.issuesForTopic('listening')[0].code, idempotencyKey: `luoi-kq-${i}`,
     }) as any;
     const d = cases.recordIntervention(P.lrTeacher, c.id, {

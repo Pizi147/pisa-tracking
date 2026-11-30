@@ -108,7 +108,7 @@ export async function runPrOv13qTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ 2 · việc thi_that
-  await checkAsync('Q13-2 · việc "Cập nhật kết quả thi thật" hiện HÔM SAU ngày thi, KHÔNG hạn, người giữ = TVV của em (SV-TVV-VIEC); QL "Tất cả" thấy, GVCN / GVBM không; lộ trình cũ / em Lưu trữ không', async () => {
+  await checkAsync('Q13-2 · việc "Cập nhật kết quả thi thật" hiện HÔM SAU ngày thi, KHÔNG hạn, người giữ = TVV của HV (SV-TVV-VIEC); QL "Tất cả" thấy, GVCN / GVBM không; lộ trình cũ / HV Lưu trữ không', async () => {
     const x = em({ exam_date: TODAY });
     await voiMayChu(TODAY, async (goi) => {
       assert((await viec(goi, TVV, 'thi_that', x.sid)).length === 0, 'thi hôm nay → chưa có việc (từ hôm sau)');
@@ -131,12 +131,12 @@ export async function runPrOv13qTests(t: YThucTestKit) {
     conn.prepare('UPDATE students SET archived_at = ? WHERE id = ?').run(NOW, z.sid);
     await voiMayChu(TODAY, async (goi) => {
       assert((await viec(goi, TVV, 'thi_that', y.sid)).length === 0, 'lộ trình không mới nhất → không việc');
-      assert((await viec(goi, TVV, 'thi_that', z.sid)).length === 0, 'em Lưu trữ → không việc');
+      assert((await viec(goi, TVV, 'thi_that', z.sid)).length === 0, 'HV Lưu trữ → không việc');
     });
   });
 
   // ------------------------------------------------------------------ 3 · không hạn ở mọi nơi
-  await checkAsync('Q13-3 · chờ kết quả không hạn ở Công việc · Tổng quan TVV (ô Đã thi · chờ kết quả, Sắp thi không còn em) · Học viên & Lớp TVV / CX · panel một em · hồ sơ', async () => {
+  await checkAsync('Q13-3 · chờ kết quả không hạn ở Công việc · Tổng quan TVV (ô Đã thi · chờ kết quả, Sắp thi không còn HV) · Học viên & Lớp TVV / CX · panel một HV · hồ sơ', async () => {
     const x = em({ exam_date: addDays(TODAY, -2) });
     await voiMayChu(TODAY, async (goi) => {
       const v = await viec(goi, TVV, 'thi_that', x.sid);
@@ -264,7 +264,7 @@ export async function runPrOv13qTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ rà #436
-  await checkAsync('Q13-9 · em Kết thúc học (lộ trình bỏ dở) CHƯA có kết quả: không việc, không nhãn, không ô Tổng quan, migrate không đặt hạn; đã có kết quả → vẫn Chọn bước tiếp', async () => {
+  await checkAsync('Q13-9 · HV Kết thúc học (lộ trình bỏ dở) CHƯA có kết quả: không việc, không nhãn, không ô Tổng quan, migrate không đặt hạn; đã có kết quả → vẫn Chọn bước tiếp', async () => {
     const x = em({ exam_date: addDays(TODAY, -20) });
     conn.prepare(`UPDATE students SET status = 'finished' WHERE id = ?`).run(x.sid);
     conn.prepare(`UPDATE learning_cycles SET status = 'abandoned', ended_at = ? WHERE id = ?`).run(addDays(TODAY, -15), x.cy);
@@ -273,7 +273,7 @@ export async function runPrOv13qTests(t: YThucTestKit) {
     conn.prepare(`UPDATE learning_cycles SET status = 'abandoned', ended_at = ?, thi_that_ngay = ?, thi_that_l = 6, thi_that_r = 6, thi_that_w = 6, thi_that_s = 6, outcome = 'not_reached', outcome_score = 6 WHERE id = ?`)
       .run(addDays(TODAY, -15), addDays(TODAY, -20), y.cy);
     await voiMayChu(TODAY, async (goi) => {
-      assert((await viec(goi, TVV, 'thi_that', x.sid)).length === 0 && (await viec(goi, QL, 'thi_that', x.sid, '?nguoi=tat-ca')).length === 0, 'em thôi học: không việc');
+      assert((await viec(goi, TVV, 'thi_that', x.sid)).length === 0 && (await viec(goi, QL, 'thi_that', x.sid, '?nguoi=tat-ca')).length === 0, 'HV thôi học: không việc');
       const pm = await json(await goi(x.gvcn, `/hoc-vien-lop/em/${x.sid}`));
       const hs = await json(await goi(x.gvcn, `/students/${x.sid}`));
       const cl = await json(await goi(TVV, '/hoc-vien-lop/theo-vai'));
@@ -301,7 +301,7 @@ export async function runPrOv13qTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ 8 · câu SQL
-  check('Q13-8 · EXPLAIN: câu việc thi thật / bước tiếp / Học viên & Lớp / migrate không SCAN learning_cycles hay journey_events cho từng em', () => {
+  check('Q13-8 · EXPLAIN: câu việc thi thật / bước tiếp / Học viên & Lớp / migrate không SCAN learning_cycles hay journey_events cho từng HV', () => {
     const cau: [string, unknown[]][] = [
       [thiThat.SQL_CHO_KET_QUA_THI, [TODAY]], [buocTiep.SQL_CHO_BUOC_TIEP, []],
       [`SELECT s.id, ${thiThat.cotSauThi('cy', 'rp')} FROM students s
@@ -319,6 +319,6 @@ export async function runPrOv13qTests(t: YThucTestKit) {
         if (tuongQuan) loi.push(`${r.detail} · ${sql.replace(/\s+/g, ' ').slice(0, 80)}`);
       }
     }
-    assert(!loi.length, `quét cả bảng cho từng em:\n        ${loi.join('\n        ')}`);
+    assert(!loi.length, `quét cả bảng cho từng HV:\n        ${loi.join('\n        ')}`);
   });
 }

@@ -108,7 +108,7 @@ export async function runPrS4fTests(t: YThucTestKit) {
     const caseA = moCaseR(a, a.pt);
     await voiMayChu(async (goi) => {
       const r = await goi(P.admin.userId, `/regular/attempts/${a.pt}/scores/reading`, {
-        method: 'PUT', body: JSON.stringify({ score: null, total: null, lyDo: 'Nhập nhầm bài của em khác' }),
+        method: 'PUT', body: JSON.stringify({ score: null, total: null, lyDo: 'Nhập nhầm bài của HV khác' }),
       });
       assert(r.status === 200, `PUT xoá điểm: ${r.status} ${await r.text()}`);
     });
@@ -135,7 +135,7 @@ export async function runPrS4fTests(t: YThucTestKit) {
       assert(mocDat(caseC).some((m: any) => m.dedup_key === `mt:${c.ft}:${caseC}:passed`), `lượt sau đạt phải có mốc: ${JSON.stringify(mocDat(caseC))}`);
       assert(mucTruoc >= 1 && get('SELECT sos_level FROM sos_cases WHERE id = ?', caseC).sos_level === mucTruoc, 'Case Progress Test: nhãn SOS của Progress Test — lượt sau đạt không đổi mức');
     } else {
-      assert(false, 'dữ liệu: em mới không có bài Final Test');
+      assert(false, 'dữ liệu: HV mới không có bài Final Test');
     }
   });
 
@@ -144,7 +144,7 @@ export async function runPrS4fTests(t: YThucTestKit) {
   const hvl: any = await import('../classes/hocVienLop.ts');
   const fs = await import('node:fs');
   const docWeb = (f: string) => fs.readFileSync(new URL(`../../../../web/src/${f}`, import.meta.url), 'utf8');
-  check('S4F (4) · soEmQuaHan của mỗi lớp = số em có cờ qua-han (cùng viecHocVienTheoLop); hai badge trỏ view=qua-han&classId=', () => {
+  check('S4F (4) · soEmQuaHan của mỗi lớp = số HV có cờ qua-han (cùng viecHocVienTheoLop); hai badge trỏ view=qua-han&classId=', () => {
     let coSo = 0;
     for (const p of [P.coreTeacher, P.mbManager, P.admin]) {
       const r = hvl.danhSachHocVienLop(p, { phamVi: 'tat-ca' });
@@ -156,7 +156,7 @@ export async function runPrS4fTests(t: YThucTestKit) {
         assert(r.hocVien.every((h: any) => !h.loc.includes('qua-han') || h.loc.includes('can-lam')), `${lop.code}: qua-han phải ⊂ can-lam`);
       }
     }
-    assert(coSo > 0, 'dữ liệu demo: phải có lớp có em quá hạn việc');
+    assert(coSo > 0, 'dữ liệu demo: phải có lớp có HV quá hạn việc');
     assert(d.docThamSoLoc('qua-han').hasOwnProperty('loc') && (d.docThamSoLoc('qua-han') as any).loc === 'qua-han', 'view=qua-han');
     assert(!d.chipHienLoc('qua-han', 'tat-ca') && d.chipHienLoc('qua-han', 'qua-han') && d.chipHienLoc('can-lam', null), 'chip qua-han chỉ hiện khi đang lọc');
     assert(docWeb('modules/students/StudentsPage.tsx').includes("x.key === 'qua-han' ? `/hoc-vien?view=qua-han&classId=${lop.id}`"), 'badge hộp lớp');
@@ -166,7 +166,7 @@ export async function runPrS4fTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ 5 · Cần hỗ trợ "Chỉ kỹ năng tôi dạy" + badge chờ duyệt lọc đúng lớp
   const canHoTro: any = await import('../classes/canHoTro.ts');
-  check('S4F (5) · Cần hỗ trợ bật "Chỉ kỹ năng tôi dạy": em không Case kỹ năng đó bị bỏ; dòng tổng + cột trái đếm SAU lọc', () => {
+  check('S4F (5) · Cần hỗ trợ bật "Chỉ kỹ năng tôi dạy": HV không Case kỹ năng đó bị bỏ; dòng tổng + cột trái đếm SAU lọc', () => {
     const cs = (id: number, topic: string | null, quaHan = false) => ({ id, topic, quaHan, trangThai: { k: 'x' }, pas: [] });
     const r0 = d.locCanHoTro({ ct: 'FT', chiKyNang: ['speaking'], em: [
       { ten: 'An', cases: [cs(1, 'listening', true), cs(2, 'reading')] },
@@ -230,7 +230,7 @@ export async function runPrS4fTests(t: YThucTestKit) {
     for (const k of ['listening', 'reading', 'speaking']) nhapBand(e.aid, k, 5);
     const c = get(`SELECT id FROM sos_cases WHERE student_id = ? AND category = 'listening'`, e.sid);
     assert(c, 'chưa có Case L tự tạo');
-    nhanXetCaseThu(conn, attemptsSvc.saveScore, P.admin, c.id, { primaryCode: d.issuesForTopic('listening', null)[0].code, urgency: 'attention', moTa: 'Em nghe sót số và tên riêng ở Part 1–2.' });
+    nhanXetCaseThu(conn, attemptsSvc.saveScore, P.admin, c.id, { primaryCode: d.issuesForTopic('listening', null)[0].code, urgency: 'attention', moTa: 'HV nghe sót số và tên riêng ở Part 1–2.' });
     const iv = get('SELECT id FROM case_interventions WHERE case_id = ? AND preset = 1', c.id);
     await voiMayChu(async (goi) => {
       for (const body of [{}, { description: '' }, { description: '   ' }, { description: null }]) {

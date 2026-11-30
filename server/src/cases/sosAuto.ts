@@ -295,8 +295,8 @@ export function announceAutoCase(input: {
   addJourney({
     studentId: input.studentId, cycleId: input.cycleId, eventType: 'case_opened', eventDate: input.detectedOn,
     title: input.dot === 'giua-khoa' ? `Progress Test tự tạo Case ${ten}` : `SOS tự tạo Case ${ten}`,
-    detail: input.kck ? (input.dot === 'giua-khoa' ? 'Em KCK dưới kỳ vọng — Case nhẹ: GV xác nhận Case, không hạn, không PA Bổ trợ.'
-        : 'Em KCK dưới kỳ vọng — Case nhẹ: nguyên nhân từ nhận xét MT, không hạn, không PA quy chế.')
+    detail: input.kck ? (input.dot === 'giua-khoa' ? 'HV KCK dưới kỳ vọng — Case nhẹ: GV xác nhận Case, không hạn, không PA Bổ trợ.'
+        : 'HV KCK dưới kỳ vọng — Case nhẹ: nguyên nhân từ nhận xét MT, không hạn, không PA quy chế.')
       : input.dot === 'giua-khoa' ? 'Chờ GV xác nhận Case — nhóm nguyên nhân, mô tả và PA Bổ trợ.' : 'Nguyên nhân từ nhận xét MT — PA theo quy chế chờ xác nhận.',
     refTable: 'sos_cases', refId: input.caseId, createdBy: input.actorUserId,
     dedupKey: `case_open:${input.caseId}`,
@@ -801,7 +801,7 @@ export function xacNhanPaNhieu(p: Principal, body: unknown): { ok: number[]; loi
     };
     /* SOS-TAM-PA: Case có PA của GV khác PA quy chế = việc "Chọn PA" — không chọn thay GV trong lô (xác nhận sẽ khép PA của GV). */
     const q = db().prepare('SELECT case_id, kind FROM case_interventions WHERE id = ?').get(id) as any;
-    if (q && paGvKhacLoai(q).length) { hong.push({ id, loi: 'Case có PA của GV khác PA quy chế — mở "Chọn PA" cho em này.', ma: 409 }); continue; }
+    if (q && paGvKhacLoai(q).length) { hong.push({ id, loi: 'Case có PA của GV khác PA quy chế — mở "Chọn PA" cho HV này.', ma: 409 }); continue; }
     try { xacNhanPaQuyChe(p, id, than, { chiGhi: true }); ok.push(id); } catch (e: any) { hong.push({ id, loi: e?.message ?? 'Không xác nhận được.', ma: e?.status ?? 500 }); }
   }
   return { ok, loi: hong, chuaLam };

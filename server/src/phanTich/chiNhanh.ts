@@ -229,16 +229,16 @@ export function oCuoiKhoaChiNhanh(p: Principal, f: LocChiNhanh & { o: string; kh
   if (!tap) throw badRequest('Không tìm thấy dòng này trong bảng — có thể bộ lọc vừa đổi.');
   const ids = cuoiKhoaTheoEm([tap])(tap)[dai];
   const nhan = ['Từ 70%', '60–69%', '50–59%', 'Dưới 50%'][dai];
-  return panelBaiThuong(ids, `${ids.length} HV — Final Test (% tổng) · ${nhan}`, 'Mỗi em một dòng: bài Final đủ môn mới nhất trong kỳ, xếp theo % tổng (Σ điểm / Σ câu các môn). Đạt từ 70 % · 60–69 % · 50–59 % · dưới 50 %.', f.branchId);
+  return panelBaiThuong(ids, `${ids.length} HV — Final Test (% tổng) · ${nhan}`, 'Mỗi HV một dòng: bài Final đủ môn mới nhất trong kỳ, xếp theo % tổng (Σ điểm / Σ câu các môn). Đạt từ 70 % · 60–69 % · 50–59 % · dưới 50 %.', f.branchId);
 }
 
 /** Panel ô mới của Chi nhánh: `vao` · `ket-thuc` · `chua-co-kq` (em). Các ô khác mở panel sẵn có (bảng chi nhánh, Báo cáo, Thi thật, Test). */
 export function oChiNhanh(p: Principal, f: LocChiNhanh & { o: string; khoa?: string | null }): { n: number; tieuDe: string; ids: number[] } {
-  if (f.o === 'chua-co-kq') { const ids = tapChuaCoKq(p, f); return { n: ids.length, tieuDe: `${ids.length} em — đã thi, chưa có KQ`, ids }; }
+  if (f.o === 'chua-co-kq') { const ids = tapChuaCoKq(p, f); return { n: ids.length, tieuDe: `${ids.length} HV — đã thi, chưa có KQ`, ids }; }
   if (f.o === 'vao' || f.o === 'ket-thuc') {
     const m = tapVaoKetThuc(p, f)[f.o === 'vao' ? 'vao' : 'ketThuc'];
     const ids = [...m.keys()].sort((a, b) => a - b);
-    return { n: ids.length, tieuDe: `${ids.length} em — ${f.o === 'vao' ? 'vào học trong kỳ' : 'kết thúc học trong kỳ'}`, ids };
+    return { n: ids.length, tieuDe: `${ids.length} HV — ${f.o === 'vao' ? 'vào học trong kỳ' : 'kết thúc học trong kỳ'}`, ids };
   }
   throw badRequest('Số này không có ở báo cáo Chi nhánh — có thể bộ lọc vừa đổi.');
 }

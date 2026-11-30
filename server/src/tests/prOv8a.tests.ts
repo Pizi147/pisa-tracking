@@ -67,7 +67,7 @@ export async function runPrOv8aTests(t: YThucTestKit) {
     assert(d.LUA_CHON_SAU_THI.every((k: string) => typeof d.NHAN_SAU_THI[k] === 'string'), 'đủ nhãn');
   });
 
-  await checkAsync('OV8a-1 · nhập kết quả → em KHÔNG tự Lưu trữ, việc QL "Chọn bước tiếp sau thi" (hạn +7, Vận hành); GVCN không có việc; Tổng kết có mục Bước tiếp + gợi ý', () => thu(() => {
+  await checkAsync('OV8a-1 · nhập kết quả → HV KHÔNG tự Lưu trữ, việc QL "Chọn bước tiếp sau thi" (hạn +7, Vận hành); GVCN không có việc; Tổng kết có mục Bước tiếp + gợi ý', () => thu(() => {
     const lop = taoLop();
     const gvcn = ganGvcn(lop, P.normalCoreTeacher.userId);
     const a = emChoThi(lop);
@@ -102,12 +102,12 @@ export async function runPrOv8aTests(t: YThucTestKit) {
   }));
 
   /* HOC-TIEP (N51, chủ SP 18/11): "Học tiếp lộ trình mới" của OV-8a nay là Lộ trình mới (LT2, lớp khác); `hoc_tiep` = cùng lộ trình chạy tiếp (prSvLoTrinh HT-*). */
-  await checkAsync('OV8a-3 · Lộ trình mới LT2 ở lớp khác (em đã Kết thúc) → lộ trình mới ở lớp đã chọn, em hết Lưu trữ, bản chụp + kết quả thi lộ trình cũ còn; Học tiếp (em đã nghỉ) → 400', () => thu(() => {
+  await checkAsync('OV8a-3 · Lộ trình mới LT2 ở lớp khác (HV đã Kết thúc) → lộ trình mới ở lớp đã chọn, HV hết Lưu trữ, bản chụp + kết quả thi lộ trình cũ còn; Học tiếp (HV đã nghỉ) → 400', () => thu(() => {
     const lop = taoLop(); const lt2 = taoLop('LT2');
     const a = emDaKetThuc(lop);
     thiThatSvc.datKetQuaThiThat(P.admin, a.cy, NHAP4);
     studentsSvc.archiveStudent(QL, a.sid);   // QL đã lưu trữ tay: Học tiếp vẫn đưa ra khỏi Lưu trữ
-    assert(maLoi(() => chon(QL, a.cy, { chon: 'hoc_tiep' })) === 400, 'N51: em đã nghỉ → Học tiếp 400 (chọn Lộ trình mới)');
+    assert(maLoi(() => chon(QL, a.cy, { chon: 'hoc_tiep' })) === 400, 'N51: HV đã nghỉ → Học tiếp 400 (chọn Lộ trình mới)');
     chon(QL, a.cy, { chon: 'lo_trinh_moi', route: 'LT2', lopMoiId: lt2 });
     const moi = dangChay(a.sid);
     assert(hoSo(a.sid).status === 'active' && hoSo(a.sid).archived_at === null, JSON.stringify(hoSo(a.sid)));
@@ -172,7 +172,7 @@ export async function runPrOv8aTests(t: YThucTestKit) {
     assert(hoSo(a.sid).archived_at === null && loTrinh(a.cy).buoc_tiep === null, 'không đổi gì');
   }));
 
-  await checkAsync('OV8a-7 · Không thi → việc + gợi ý Học lại; nhiều em cùng lớp → mỗi em một dòng (UI-CV-TVV); NGHI-HOC-LUU-TRU: Kết thúc học em FT đã có kết quả → Lưu trữ, hết việc', () => thu(() => {
+  await checkAsync('OV8a-7 · Không thi → việc + gợi ý Học lại; nhiều HV cùng lớp → mỗi HV một dòng (UI-CV-TVV); NGHI-HOC-LUU-TRU: Kết thúc học HV FT đã có kết quả → Lưu trữ, hết việc', () => thu(() => {
     const lop = taoLop();
     const a = emChoThi(lop);
     thiThatSvc.datKetQuaThiThat(P.admin, a.cy, { khongThi: true });

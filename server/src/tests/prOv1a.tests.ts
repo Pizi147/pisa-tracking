@@ -47,7 +47,7 @@ export async function runPrOv1aTests(t: YThucTestKit) {
   const diem = (id: number) => JSON.stringify(all(`SELECT skill, raw_score, raw_total, band, no_show_at FROM assessment_scores WHERE attempt_id = ? ORDER BY skill`, id));
 
   check('OV1a-1 · saveRegularScore vào lượt MT0 (đúng/tổng hoặc "-") → 400 chữ MT0, điểm không đổi', () => {
-    assert(em, 'cần một em lớp thường BE/FOU/ELE');
+    assert(em, 'cần một HV lớp thường BE/FOU/ELE');
     thu(() => {
       const m = taoMt0();
       const truoc = diem(m.id);
@@ -75,7 +75,7 @@ export async function runPrOv1aTests(t: YThucTestKit) {
     thu(() => {
       const m = taoMt0();
       conn.prepare('INSERT INTO assessment_scores (attempt_id, skill, band, nhap_dau_ngay) VALUES (?,?,?,?)').run(m.id, 'listening', 4, t.TODAY);
-      attempts.huyLuot(QL, m.id, { lyDo: 'Em nghỉ' });
+      attempts.huyLuot(QL, m.id, { lyDo: 'HV nghỉ' });
       assert(all('SELECT status FROM assessment_attempts WHERE id = ?', m.id)[0].status === 'cancelled', 'chưa huỷ');
     });
   });

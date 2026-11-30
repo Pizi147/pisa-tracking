@@ -203,7 +203,7 @@ export function kiemDongLenh(d: {
   huong: HuongLenh | null; lopDichId: number | null; lopDichFt: boolean; nguonFt: boolean; tuan: string | null; homNay: string;
   lyDo: string | null; khacGoiY: boolean; mucTieu: MucTieuLenh | null; ngayXemLai: string | null;
 }): string | null {
-  if (!d.huong) return 'Chọn hướng cho em';
+  if (!d.huong) return 'Chọn hướng cho HV';
   if (canLopDich(d.huong) && !d.lopDichId) return 'Chọn lớp chuyển đến';
   if (!d.tuan) return 'Chọn tuần bắt đầu.';   // HL-12: ô trống khác tuần sai
   if (!tuanHopLe(d.tuan, d.homNay)) return LOI_TUAN_BAT_DAU;
@@ -249,7 +249,7 @@ export function tomTatLenh(ds: readonly DongTomTatLenh[], homNay: string): strin
       const tu = !tuan ? '' : laChuyenNgay(tuan, homNay) ? ` ${t('ngay hôm nay')}` : ` từ ${tuanLich(tuan, homNay)}`;
       const ten = g.map((x) => (huong === 'fast_track' && x.mucTieu != null ? `${x.ten}, Target ${x.mucTieu}` : x.ten)).join(', ');
       const phu = g.filter((x) => x.ghiChu).map((x) => ` ${x.ten} ${x.ghiChu}.`).join('');
-      const dau = `${g.length} em`;
+      const dau = `${g.length} HV`;
       const than = huong === 'len_lop' ? `${dau} lên ${lopDich}${tu}`
         : huong === 'fast_track' ? `${dau} lên FT ${lopDich}${tu}`
         : huong === 'chuyen_lop' ? `${dau} chuyển sang ${lopDich}${tu}`
@@ -275,11 +275,11 @@ export type DemChotLoTrinh = { tong: number; chuaLenh: number; chuaHuong: number
 export function chuViecChotLoTrinh(x: DemChotLoTrinh): string {
   const conLai = x.chuaLenh - x.choDuyet;
   const chu = x.chuaHuong > 0
-    ? `${x.chuaHuong === x.tong || x.chuaLenh < x.tong ? '' : `${x.tong} em · `}${x.chuaHuong} em chưa chọn${x.deXuat > 0 ? ` · ${x.deXuat} nháp` : ''}`
+    ? `${x.chuaHuong === x.tong || x.chuaLenh < x.tong ? '' : `${x.tong} HV · `}${x.chuaHuong} HV chưa chọn${x.deXuat > 0 ? ` · ${x.deXuat} nháp` : ''}`
     : conLai <= 0 ? ''
-    : x.deXuat === conLai && x.chuaLenh === x.tong ? `${x.tong} em · đủ nháp, chưa chốt`
-    : `${conLai} em chưa chốt`;
-  return [chu, x.choDuyet > 0 ? `${x.choDuyet} em chờ duyệt đề xuất` : ''].filter(Boolean).join(' · ');
+    : x.deXuat === conLai && x.chuaLenh === x.tong ? `${x.tong} HV · đủ nháp, chưa chốt`
+    : `${conLai} HV chưa chốt`;
+  return [chu, x.choDuyet > 0 ? `${x.choDuyet} HV chờ duyệt đề xuất` : ''].filter(Boolean).join(' · ');
 }
 
 /** Trạng thái phiếu một em cho danh sách trái màn F. */
@@ -459,7 +459,7 @@ export function huongMotEm(
 export function phuLopDich(
   c: { ft: boolean; route?: string | null; ma: string | null; branchCode?: string | null; siSo?: number | null }, coSiSo: boolean,
 ): string {
-  return [c.ft ? `FT ${c.route ?? ''}`.trim() : kyHieuLop(c.ma, null), c.branchCode, coSiSo && typeof c.siSo === 'number' ? `${c.siSo} em` : null]
+  return [c.ft ? `FT ${c.route ?? ''}`.trim() : kyHieuLop(c.ma, null), c.branchCode, coSiSo && typeof c.siSo === 'number' ? `${c.siSo} HV` : null]
     .filter(Boolean).join(' · ');
 }
 
@@ -511,7 +511,7 @@ export function dongKhiChuyen(x: DuLieuKhiChuyen): { khiChuyen: string[]; canhBa
   if (x.soCase) {
     dong.push(x.dongCase === 'ft' ? `${x.soCase} Case đang mở tự đóng “Lên FT”`
       : x.dongCase === 'normal' ? `${x.soCase} Case FT tự đóng`
-        : `${x.soCase} Case đang mở đi theo em${x.goiYNhan ? `, người nhận gợi ý: ${x.goiYNhan}` : ''}`);
+        : `${x.soCase} Case đang mở đi theo HV${x.goiYNhan ? `, người nhận gợi ý: ${x.goiYNhan}` : ''}`);
   }
   if (x.doiChiNhanh) dong.push('Head chi nhánh mới và GVCN lớp mới được báo “Sắp nhận”');
   return { khiChuyen: dong, canhBao: x.nguonFt && !x.dichFt };

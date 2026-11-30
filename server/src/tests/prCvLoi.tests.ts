@@ -157,7 +157,7 @@ export async function runPrCvLoiTests(t: YThucTestKit) {
     assert(dm.viecTuMo([{ key: 'h', mine: true }], { manHep: false, dangMo: false, daTuMo: false }) === 'h', 'việc đầu của tôi → tự mở');
   });
 
-  check('K8 chuyển em có Case không chủ sang lớp đủ GV → Case có chủ cùng giao dịch; số Tổng quan = số dòng Công việc', () => thu(() => {
+  check('K8 chuyển HV có Case không chủ sang lớp đủ GV → Case có chủ cùng giao dịch; số Tổng quan = số dòng Công việc', () => thu(() => {
     const luatLoTrinh: any = require_luat;
     const metrics: any = require_metrics;
     /* Case không chủ, KHÔNG gắn lượt (eff lớp = lớp đang học), của một em lớp thường MB FOU 12; lớp đích MB FOU 15 có GV Reading. */
@@ -180,7 +180,7 @@ export async function runPrCvLoiTests(t: YThucTestKit) {
     assert(dem() === dong(), `sau chuyển: Tổng quan ${dem()} ≠ Công việc ${dong()}`);
   }));
 
-  check('K9 gán chủ bỏ qua em Lưu trữ / Tạm dừng và Case tạm; Case lớp đủ người nhưng trống chủ có dòng dự phòng "Chọn người phụ trách"', () => thu(() => {
+  check('K9 gán chủ bỏ qua HV Lưu trữ / Tạm dừng và Case tạm; Case lớp đủ người nhưng trống chủ có dòng dự phòng "Chọn người phụ trách"', () => thu(() => {
     const c = caseCuaLop();
     const sid = one('SELECT COALESCE(sc.student_id, a.student_id) s FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE sc.id = ?', c.id).s;
     /* Dòng dự phòng: lớp đủ người, Case trống (dữ liệu cũ chưa migrate) — vẫn có việc cho QL, số Tổng quan khớp. */
@@ -188,7 +188,7 @@ export async function runPrCvLoiTests(t: YThucTestKit) {
     assert(ql.length === 1 && ql[0].tieuDe === 'Chọn người phụ trách' && !ql[0].thieuNguoi, `dự phòng: ${JSON.stringify(ql.map((x: any) => x.tieuDe))}`);
     conn.prepare(`UPDATE students SET archived_at = '2026-09-01T00:00:00Z' WHERE id = ?`).run(sid);
     owner.ganChuCaseThieu({ classId: LOP, actorId: null, luc: '2026-10-21T00:00:00Z' });
-    assert(chuCua(c.id) === null, 'em Lưu trữ → không gán');
+    assert(chuCua(c.id) === null, 'HV Lưu trữ → không gán');
     conn.prepare(`UPDATE students SET archived_at = NULL WHERE id = ?`).run(sid);
     conn.prepare('UPDATE sos_cases SET tam = 1 WHERE id = ?').run(c.id);
     owner.ganChuCaseThieu({ classId: LOP, actorId: null, luc: '2026-10-21T00:00:00Z' });

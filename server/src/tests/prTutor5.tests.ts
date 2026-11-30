@@ -292,7 +292,7 @@ export async function runPrTutor5Tests(t: any) {
     assert(tong[0] === 'Tổng' && tong[tong.length - 1] === x.dem.buoi, `dòng tổng: ${tong}`);
     assert(one(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'tutor.xuat_so_buoi' AND actor_user_id = ?`, QT.userId).n === 1, 'có dòng nhật ký xuất');
     const xh = tr.xuatSoBuoi(HMB, '2026-10', '2026-11');
-    assert(!dongXuat(xh, 'Thử Xuất B') && dongXuat(xh, 'Thử Xuất A') && dongXuat(xh, 'Cô Gõ Tay (gõ tay)'), 'Head MB không thấy người chỉ dạy em CP');
+    assert(!dongXuat(xh, 'Thử Xuất B') && dongXuat(xh, 'Thử Xuất A') && dongXuat(xh, 'Cô Gõ Tay (gõ tay)'), 'Head MB không thấy người chỉ dạy HV CP');
     assert(dongXuat(tr.xuatSoBuoi(CXALL, '2026-10', '2026-11'), 'Thử Xuất B')?.[4] === 5, 'CX toàn hệ thống thấy cả CP');
     assert(!dongXuat(tr.xuatSoBuoi(QT, '2026-10', '2026-10'), tenGv), 'một tháng: người chỉ dạy tháng 11 không có dòng');
     assert(ma(() => tr.xuatSoBuoi(GV, '2026-10', '2026-11')) === 403, 'GV 403');

@@ -487,8 +487,8 @@ export function setOutcome(p: Principal, cycleId: number, input: {
    */
   if (input.attemptId) {
     throw badRequest(
-      'Không lấy một lượt Mock Test làm kết quả thi thật. Nhập điểm IELTS em báo về, '
-      + 'hoặc để trống nếu em chưa thi.',
+      'Không lấy một lượt Mock Test làm kết quả thi thật. Nhập điểm IELTS HV báo về, '
+      + 'hoặc để trống nếu HV chưa thi.',
     );
   }
   let score = input.score ?? null;

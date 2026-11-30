@@ -81,14 +81,14 @@ export async function runPrSoTests(t: YThucTestKit) {
       .run(r.user_id, r.permission_id, r.branch_id, r.note, r.granted_by, r.created_at);
   });
 
-  check('SO-2c (D5) · cờ ⋮ hồ sơ (chuyenLop, tamDung, ketThuc, luuTru, ghiLoTrinhTiep) = hàm ghi không ném lỗi quyền — QT, QL, GVCN, GVBM × em đang học / đã kết thúc (đã bỏ lưu trữ)', () => {
+  check('SO-2c (D5) · cờ ⋮ hồ sơ (chuyenLop, tamDung, ketThuc, luuTru, ghiLoTrinhTiep) = hàm ghi không ném lỗi quyền — QT, QL, GVCN, GVBM × HV đang học / đã kết thúc (đã bỏ lưu trữ)', () => {
     const { lopHocCua } = loTrinh;
     const lop = classId('MB FOU 12');
     const dangHoc = emMoi('MB FOU 12');
     const daXong = emMoi('MB FOU 12');
     studentsSvc.setStudentStatus(P.admin, daXong, 'finished', TODAY, 'Kết thúc thử SO-2c');
     /* Kết thúc học tự vào Lưu trữ → hồ sơ chỉ xem, mọi cờ tắt theo thiết kế (PR-XOA §2). Bỏ lưu trữ để soi cờ theo QUYỀN. */
-    assert(Object.entries(loTrinh.lopHocCua(P.admin, daXong, null).quyen).every(([k, v]) => k === 'boLuuTru' || k === 'hocLai' || v === false), 'em trong Lưu trữ còn cờ ghi');
+    assert(Object.entries(loTrinh.lopHocCua(P.admin, daXong, null).quyen).every(([k, v]) => k === 'boLuuTru' || k === 'hocLai' || v === false), 'HV trong Lưu trữ còn cờ ghi');
     studentsSvc.unarchiveStudent(P.admin, daXong);
     /* Gọi trong giao dịch rồi cuộn lại: chỉ cần biết hàm ghi có ném lỗi QUYỀN (403) không. */
     const CUON = new Error('cuộn lại');
@@ -116,7 +116,7 @@ export async function runPrSoTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ SO-3 · D4 xoá completeIntervention, tín hiệu, dọn khoá gửi
-  console.log('\nPR-SO · (3) D4 xoá completeIntervention · tín hiệu em đã kết thúc · dọn khoá gửi cũ');
+  console.log('\nPR-SO · (3) D4 xoá completeIntervention · tín hiệu HV đã kết thúc · dọn khoá gửi cũ');
   const signals: any = await import('../cases/signals.ts');
   check('SO-3a (D4) · cases.ts không còn completeIntervention; khép PA quy chế trước mốc qua updateResult vẫn bị chặn, PA còn chạy', () => {
     assert(!('completeIntervention' in cases), 'completeIntervention còn export');
@@ -128,20 +128,20 @@ export async function runPrSoTests(t: YThucTestKit) {
        VALUES (?, 'tutor', 'PA quy chế SO-3a', ?, ?, 'started', ?, ?, ?, 1, ?, 1, ?)`).run(c.id, P.lrTeacher.userId, P.lrTeacher.userId, addDays(TODAY, -7), addDays(TODAY, 7),
       addDays(TODAY, 28), new Date().toISOString(), new Date().toISOString()).lastInsertRowid);
     let loi: any = null;
-    try { cases.updateResult(P.admin, iv, { decision: 'end', outcome: 'improved', note: 'Em nghe tốt hơn hẳn sau hai tuần' }); } catch (e) { loi = e; }
+    try { cases.updateResult(P.admin, iv, { decision: 'end', outcome: 'improved', note: 'HV nghe tốt hơn hẳn sau hai tuần' }); } catch (e) { loi = e; }
     assert(loi?.status === 409 && /luật không thay \/ kết thúc sớm/.test(loi.message), `updateResult end: ${loi?.status} ${loi?.message}`);   // RKC-2c: Quản trị được hỏi (chưa lưu)
     assert(get('SELECT status FROM case_interventions WHERE id = ?', iv).status === 'started', 'PA bị khép');
   });
 
-  check('SO-3b · em đã kết thúc học, tín hiệu đã thu hồi; raiseSignal lại cùng khoá (sửa điểm xuống dưới kỳ vọng) → vẫn withdrawn, case_id giữ', () => {
+  check('SO-3b · HV đã kết thúc học, tín hiệu đã thu hồi; raiseSignal lại cùng khoá (sửa điểm xuống dưới kỳ vọng) → vẫn withdrawn, case_id giữ', () => {
     const sid = emMoi('MB FT 101');
     const at = get('SELECT id, cycle_id, class_id FROM assessment_attempts WHERE student_id = ? ORDER BY id LIMIT 1', sid)
       ?? get(`SELECT id, cycle_id, class_id FROM assessment_attempts WHERE cycle_id = (SELECT id FROM learning_cycles WHERE student_id = ? ORDER BY id LIMIT 1) ORDER BY id LIMIT 1`, sid);
-    assert(at, 'dựng dữ liệu: em cần một lượt thi');
+    assert(at, 'dựng dữ liệu: HV cần một lượt thi');
     const goi = () => signals.raiseSignal({ actorUserId: null, studentId: sid, cycleId: at.cycle_id, attemptId: at.id, classId: at.class_id, skill: 'listening',
       category: 'listening', band: 4, expectation: 5.5, detectedOn: TODAY, silent: true });
     const sg = goi();
-    const c = cases.reportIssue(P.lrTeacher, { studentId: sid, topic: 'listening', title: 'Case SO-3b', summary: 'Case dùng cho phép kiểm tín hiệu em đã kết thúc.',
+    const c = cases.reportIssue(P.lrTeacher, { studentId: sid, topic: 'listening', title: 'Case SO-3b', summary: 'Case dùng cho phép kiểm tín hiệu HV đã kết thúc.',
       primaryCode: d.issuesForTopic('listening')[0].code, idempotencyKey: `prso-3b-${sid}` });
     studentsSvc.setStudentStatus(P.admin, sid, 'finished', TODAY, 'Kết thúc thử SO-3b');
     conn.prepare(`UPDATE case_signals SET status = 'withdrawn', case_id = ?, withdrawn_reason = 'Điểm đã sửa' WHERE id = ?`).run(c.id, sg.id);

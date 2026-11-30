@@ -49,7 +49,7 @@ export async function runPrTkDuKyNangTests(t: { check: any; assert: any; conn: a
        WHERE s.status = 'active' AND s.archived_at IS NULL
          AND EXISTS (SELECT 1 FROM assessment_attempts a JOIN assessment_scores sc ON sc.attempt_id = a.id WHERE a.cycle_id = cy.id AND sc.skill = 'writing1' AND sc.band IS NOT NULL)
        ORDER BY s.id LIMIT 1`);
-    assert(r, 'seed cần em FT MB đang học có điểm W1');
+    assert(r, 'seed cần HV FT MB đang học có điểm W1');
     conn.prepare('UPDATE learning_cycles SET target_score = 7, khong_cam_ket = 0 WHERE id = ?').run(r.cy);
     thiThat.datKetQuaThiThat(P.mbManager, r.cy, { ngayThi: TODAY, l: 6, r: 6, w: 6, s: 6 });
     buocTiep.chonBuocTiep(P.mbManager, r.cy, { chon: 'ket_thuc' });

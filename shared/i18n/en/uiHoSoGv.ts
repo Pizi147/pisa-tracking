@@ -17,7 +17,7 @@ export const EN_UI_HO_SO_GV = {
   'lượt Test': 'test attempts',
   'việc quá hạn': 'overdue tasks',
   'Đạt Test': 'Test met',
-  'Đạt kỳ vọng Test theo quy tắc Overall; lượt = một lượt Test của một HV × kỹ năng GV dạy, gán theo lớp em học lúc Test. Thi thật (IELTS) tính riêng. Bảng lớp: lớp đang học khai giảng lâu nhất lên đầu, rồi lớp đáng lo; lớp đã kết thúc ở cuối.': 'Test expectation met by the Overall rule; attempt = one student test × a skill the teacher teaches, by the class at test time. Real IELTS exams are separate. Class table: oldest running class first, then classes of concern; finished classes last.',
+  'Đạt kỳ vọng Test theo quy tắc Overall; lượt = một lượt Test của một HV × kỹ năng GV dạy, gán theo lớp HV học lúc Test. Thi thật (IELTS) tính riêng. Bảng lớp: lớp đang học khai giảng lâu nhất lên đầu, rồi lớp đáng lo; lớp đã kết thúc ở cuối.': 'Test expectation met by the Overall rule; attempt = one student test × a skill the teacher teaches, by the class at test time. Real IELTS exams are separate. Class table: oldest running class first, then classes of concern; finished classes last.',
   'Đạt kỳ vọng Test': 'Test expectation met',
   'đã kết thúc': 'finished',
   'Test (MT, Progress, Final — không gồm thi thật): theo quy tắc Overall, một lượt = một lượt Test của một HV × kỹ năng GV dạy, gán người dạy ở tuần thi. Tiến bộ: lượt có điểm cao hơn lượt MT trước của chính HV ở cùng kỹ năng (Fast Track).': "Tests (MT, Progress, Final — not real exams): Overall rule, one attempt = one student test × a skill the teacher teaches, credited at the test week. Progress: attempts scoring higher than the student's previous MT in the same skill (Fast Track).",

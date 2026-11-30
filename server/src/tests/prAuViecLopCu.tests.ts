@@ -26,8 +26,8 @@ export async function runPrAuViecLopCuTests(t: any) {
     ORDER BY e.ended_at DESC LIMIT 1`).get(P.coreTeacher.userId) as any;
 
   check('N48 · GVCN lớp cũ: mở hồ sơ (chỉ đọc) — nhãn lớp cũ, mọi cờ ghi tắt, quyền ghi máy chủ không mở', () => {
-    assert(em, 'seed: cần em vừa rời MB FT 101 sang lớp GVCN 101 không dạy');
-    assert(TODAY <= ngayCong(em.roi, NGAY_XEM_LOP_CU), `seed: em ${em.sid} rời ${em.roi} đã quá ${NGAY_XEM_LOP_CU} ngày`);
+    assert(em, 'seed: cần HV vừa rời MB FT 101 sang lớp GVCN 101 không dạy');
+    assert(TODAY <= ngayCong(em.roi, NGAY_XEM_LOP_CU), `seed: HV ${em.sid} rời ${em.roi} đã quá ${NGAY_XEM_LOP_CU} ngày`);
     xoaNho();
     const hs: any = studentProfile(P.coreTeacher, em.sid);
     assert(hs.viewer.lopCu?.lopCu === 'MB FT 101' && hs.viewer.lopCu.den === ngayCong(em.roi, NGAY_XEM_LOP_CU), `nhãn lớp cũ: ${JSON.stringify(hs.viewer.lopCu)}`);
@@ -68,7 +68,7 @@ export async function runPrAuViecLopCuTests(t: any) {
     } finally { conn.exec('ROLLBACK TO n68'); conn.exec('RELEASE n68'); xoaNho(); }
   });
 
-  check('N48 · hết 30 ngày → chặn như GV không dạy em; chưa tới ngày rời → không có ngoại lệ', () => {
+  check('N48 · hết 30 ngày → chặn như GV không dạy HV; chưa tới ngày rời → không có ngoại lệ', () => {
     assert(em, 'seed');
     const sau = ngayCong(em.roi, NGAY_XEM_LOP_CU + 1);
     xoaNho();
@@ -86,24 +86,24 @@ export async function runPrAuViecLopCuTests(t: any) {
      WHERE e.id = (SELECT MAX(x.id) FROM enrollments x WHERE x.student_id = e.student_id) LIMIT 1`).get() as any;
     if (kt) {
       xoaNho();
-      assert(can(loadPrincipal(kt.gv), PERMISSIONS.STUDENT_VIEW, { studentId: kt.sid }), `GV lớp cuối của em Kết thúc học ${kt.sid} phải còn xem`);
+      assert(can(loadPrincipal(kt.gv), PERMISSIONS.STUDENT_VIEW, { studentId: kt.sid }), `GV lớp cuối của HV Kết thúc học ${kt.sid} phải còn xem`);
     }
   });
 
-  check('N48 · GV không dạy em (chưa từng dạy lớp em) vẫn 403; người không phân công ở lớp cũ ngày rời không được', () => {
+  check('N48 · GV không dạy HV (chưa từng dạy lớp HV) vẫn 403; người không phân công ở lớp cũ ngày rời không được', () => {
     const khac = conn.prepare(`SELECT e.student_id AS sid FROM enrollments e JOIN classes c ON c.id = e.class_id AND c.branch_id = (SELECT branch_id FROM classes WHERE code = 'MB FT 101')
       WHERE e.status = 'active' AND NOT EXISTS (SELECT 1 FROM enrollments x JOIN teacher_assignments ta ON ta.class_id = x.class_id AND ta.user_id = ? WHERE x.student_id = e.student_id)
       LIMIT 1`).get(P.coreTeacher.userId) as any;
-    assert(khac, 'seed: em cùng chi nhánh GVCN 101 chưa từng dạy');
+    assert(khac, 'seed: HV cùng chi nhánh GVCN 101 chưa từng dạy');
     xoaNho();
-    assertThrows(() => studentProfile(P.coreTeacher, khac.sid), /phạm vi|quyền/, 'GV không dạy em phải bị chặn');
+    assertThrows(() => studentProfile(P.coreTeacher, khac.sid), /phạm vi|quyền/, 'GV không dạy HV phải bị chặn');
     /* Phân công bắt đầu SAU ngày em rời → không phải GV lớp cũ của em. */
     const p2 = { ...P.coreTeacher, assignments: P.coreTeacher.assignments.map((a: any) => ({ ...a, effectiveFrom: ngayCong(em.roi, 1) })) };
     xoaNho();
     assert(lopCuXem(p2, em.sid) === null, 'phân công sau ngày rời không mở');
   });
 
-  check('N48 (rà bảo mật #1804) · GV lớp cũ ĐÃ BÁO Case của em: không sửa / xoá Case, không xoá PA, không thêm / gỡ tệp (quyền tạm chỉ xem)', () => {
+  check('N48 (rà bảo mật #1804) · GV lớp cũ ĐÃ BÁO Case của HV: không sửa / xoá Case, không xoá PA, không thêm / gỡ tệp (quyền tạm chỉ xem)', () => {
     assert(em, 'seed');
     const now = new Date().toISOString();
     const cid = Number(conn.prepare(`INSERT INTO sos_cases (student_id, topic, category, origin_kind, status, reported_by, summary, created_at)
@@ -125,11 +125,11 @@ export async function runPrAuViecLopCuTests(t: any) {
     }
   });
 
-  check('N48 (rà bảo mật #1804) · danh sách / số đếm KHÔNG gồm em lớp cũ (chỉ mở hồ sơ một em) · ended_at hỏng không lỗi', () => {
+  check('N48 (rà bảo mật #1804) · danh sách / số đếm KHÔNG gồm HV lớp cũ (chỉ mở hồ sơ một HV) · ended_at hỏng không lỗi', () => {
     assert(em, 'seed');
     xoaNho();
-    assert(!chipHocVien(P.coreTeacher).tatCa.includes(em.sid), 'chip / số Học viên của GV không có em lớp cũ');
-    assert(!danhSachLuuTru(P.coreTeacher).hocVien.some((x: any) => x.id === em.sid), 'Lưu trữ không có em lớp cũ');
+    assert(!chipHocVien(P.coreTeacher).tatCa.includes(em.sid), 'chip / số Học viên của GV không có HV lớp cũ');
+    assert(!danhSachLuuTru(P.coreTeacher).hocVien.some((x: any) => x.id === em.sid), 'Lưu trữ không có HV lớp cũ');
     const goc = conn.prepare(`SELECT id, ended_at FROM enrollments WHERE student_id = ? AND status IN ('transferred', 'completed') AND class_id = (SELECT id FROM classes WHERE code = 'MB FT 101')`).get(em.sid) as any;
     try {
       conn.prepare('UPDATE enrollments SET ended_at = ? WHERE id = ?').run('hỏng', goc.id);

@@ -120,7 +120,7 @@ export async function runPrChamTrungTests(t: YThucTestKit) {
     attempts.saveScore(gvL, aid, 'listening', { rawScore: 26 }, HN);
     const o = diemO(aid, 'listening');
     const lucMo = [o.raw_score, o.band, null, null, null, null];
-    attempts.saveScore(QL, aid, 'listening', { rawScore: null, lyDo: 'Nhầm em' }, HN);   // Head xoá (cất)
+    attempts.saveScore(QL, aid, 'listening', { rawScore: null, lyDo: 'Nhầm HV' }, HN);   // Head xoá (cất)
     const e = loi(() => attempts.saveScore(gvL, aid, 'listening', { rawScore: 30, diemLucMo: lucMo }, HN));
     assert(e?.status === 409 && e.details?.chamTrung && /Điểm đã bị .+ xoá lúc/.test(String(e.message)) && e.details?.nut === 'Vẫn lưu' && e.details?.khong === 'Giữ ô trống',
       `hỏi: ${e?.status} ${e?.message} ${JSON.stringify(e?.details)}`);

@@ -147,7 +147,7 @@ export function themSEx(p: Principal, body: Record<string, unknown>) {
   if (!studentId) throw badRequest('Thiếu học viên.');
   if (!db().prepare('SELECT 1 AS c FROM students WHERE id = ?').get(studentId)) throw notFound('Không tìm thấy học viên.');
   requireSuaLichTest(p, { studentId }, QL_MSG);
-  if (!lopDangHoc(studentId).length) throw badRequest('Học viên không có lớp đang học (hoặc đang tạm dừng) — xếp em vào lớp / cho em học lại trước khi thêm lượt S Expert.');
+  if (!lopDangHoc(studentId).length) throw badRequest('Học viên không có lớp đang học (hoặc đang tạm dừng) — xếp HV vào lớp / cho HV học lại trước khi thêm lượt S Expert.');
   const t = docThan(body, null, today);
   /* BPXL-1 (N57): tạo lượt kèm điểm / nhận xét = chấm → người chấm được (`chamDuoc`); BPXL chỉ tạo lượt trống. */
   if ((t.diem !== null || t.nhanXet) && !chamDuoc(p, studentId)) throw forbidden(CHAM_MSG);

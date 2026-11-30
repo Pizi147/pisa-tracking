@@ -37,12 +37,12 @@ export async function runPrBaoPh0Tests(t: any) {
   /* N78 (chủ SP 28/11): việc TVV Trao đổi gia đình chỉ sinh khi GVCN đã xác nhận các việc của lượt (bước đầu) — các ca dưới dựng trạng thái đó trước. */
   const xongBuocDau = (attemptId: number) => {
     for (const x of conn.prepare(`SELECT id, student_id FROM sos_coordination_actions WHERE attempt_id = ? AND status = 'pending' AND kind NOT IN ('talk_family', 'bao_ph_tvv')`).all(attemptId) as any[]) {
-      ph.confirmCoordination(P.admin, x.id, { performedOn: TODAY, note: 'GVCN đã làm việc này với em.' });
+      ph.confirmCoordination(P.admin, x.id, { performedOn: TODAY, note: 'GVCN đã làm việc này với HV.' });
     }
     xoaNho();
   };
   check('BP0-1 · Trao đổi gia đình = việc TVV: có việc + theo dõi GVCN/Head; GVCN không còn dòng, không xác nhận / bỏ được; TVV ghi → nguồn theo (xong · mở lại · bỏ · khôi phục)', () => thu('bp1', () => {
-    assert(tf && tf.gvcn, 'seed: cần Trao đổi gia đình đang chờ (em có TVV, lớp có GVCN)');
+    assert(tf && tf.gvcn, 'seed: cần Trao đổi gia đình đang chờ (HV có TVV, lớp có GVCN)');
     xongBuocDau(tf.attempt_id);
     const v = get('SELECT id, trang_thai, nhan FROM viec_bao_ph WHERE phoi_hop_id = ?', tf.id);
     assert(v?.trang_thai === 'mo' && v.nhan === 'Trao đổi với gia đình', `việc TVV: ${JSON.stringify(v)}`);
@@ -52,10 +52,10 @@ export async function runPrBaoPh0Tests(t: any) {
     const pG = loadPrincipal(tf.gvcn), pT = loadPrincipal(tf.tvv);
     assert(![...khoa(pG)].some((k) => k.endsWith(':talk_family')), 'GVCN còn dòng Trao đổi gia đình');
     assert(khoa(pT).has(`bao-ph:${v.id}`), 'TVV chưa có việc');
-    assert(/TVV báo phụ huynh/.test(loi(() => ph.confirmCoordination(pG, tf.id, { performedOn: TODAY, note: 'Đã gọi cho mẹ em' }))), 'GVCN xác nhận được nguồn TVV');
+    assert(/TVV báo phụ huynh/.test(loi(() => ph.confirmCoordination(pG, tf.id, { performedOn: TODAY, note: 'Đã gọi cho mẹ HV' }))), 'GVCN xác nhận được nguồn TVV');
     assert(/TVV báo phụ huynh/.test(loi(() => ph.removeCoordination(pG, tf.id, { reasonCode: 'not_needed' }))), 'GVCN bỏ được nguồn TVV');
     assert(/Báo PH của TVV/.test(loi(() => gv.xemGiaoViec(pG, 'phoi_hop', tf.id))), 'giao việc trên dòng nguồn');
-    bp.ghiKetQuaBaoPh(pT, { viecIds: [v.id], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo mẹ em kết quả MT và lịch họp.' });
+    bp.ghiKetQuaBaoPh(pT, { viecIds: [v.id], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo mẹ HV kết quả MT và lịch họp.' });
     assert(nguon(tf.id).status === 'done' && nguon(tf.id).boi === tf.tvv, `Đã báo PH → nguồn xong, người làm = TVV: ${JSON.stringify(nguon(tf.id))}`);
     assert(!khoa(pT).has(`bao-ph:${v.id}`), 'TVV còn việc sau khi báo');
     bp.ghiKetQuaBaoPh(pT, { viecIds: [v.id], ketQua: 'chua_lien_he', ngay: TODAY, ghiChu: 'Ghi nhầm — gọi lại chưa được.' });
@@ -115,7 +115,7 @@ export async function runPrBaoPh0Tests(t: any) {
     conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id = ?').run(tf.student_id);
     const k = gv.xemGiaoViec(P.admin, 'bao_ph', v.id);
     assert(!k.macDinh.some((n: any) => n.id === tf.gvcn) && k.macDinh.length > 0, `không TVV → người theo luật: ${JSON.stringify(k.macDinh)}`);
-    assert(!bp.coTheGhi(pG, { consultant_user_id: null, student_id: tf.student_id, phoi_hop_id: tf.id }) || P.mbManager.userId === tf.gvcn, 'GVCN còn ghi được Báo PH khi em không TVV');
+    assert(!bp.coTheGhi(pG, { consultant_user_id: null, student_id: tf.student_id, phoi_hop_id: tf.id }) || P.mbManager.userId === tf.gvcn, 'GVCN còn ghi được Báo PH khi HV không TVV');
   }));
 
   check('BP0-4 · migrate: nguồn chờ → việc TVV; Báo PH Meeting mở gộp vào Trao đổi gia đình / đổi thành Trao đổi gia đình; chạy lại không đổi; khôi phục trả lại', () => thu('bp4', () => {
@@ -162,7 +162,7 @@ export async function runPrBaoPh0Tests(t: any) {
   })();
 
   check('BP0-5 · 4.6 giao Xử lý vi phạm: người được giao thấy việc + làm được; GVCN thôi dòng; hạn sửa được; Hoàn tác về GVCN; lưu xử lý xoá khối giao việc', () => thu('bp5', () => {
-    assert(xl, 'seed: cần em có việc Xử lý vi phạm');
+    assert(xl, 'seed: cần HV có việc Xử lý vi phạm');
     const pG = loadPrincipal(xl.gvcn);
     const k0 = gv.xemGiaoViec(pG, 'xu_ly', xl.sid);
     assert(k0.mo && k0.phuTrach[0]?.id === xl.gvcn && k0.han, `khối mặc định: ${JSON.stringify({ mo: k0.mo, pt: k0.phuTrach, han: k0.han })}`);
@@ -295,7 +295,7 @@ export async function runPrBaoPh0Tests(t: any) {
         AND ur.branch_id = (SELECT branch_id FROM students WHERE id = ?) AND u.id != ? ORDER BY u.id LIMIT 1`, xl.sid, xl.gvcn);
     assert(ngoai, 'seed: cần GV khác cùng chi nhánh');
     const pN = loadPrincipal(ngoai.id);
-    const c = mg.createMgmtTask(pG, { title: 'Gọi mẹ em hẹn gặp', chaLoai: 'xu_ly', chaId: xl.sid, assigneeUserId: xl.gvcn, due: TODAY });
+    const c = mg.createMgmtTask(pG, { title: 'Gọi mẹ HV hẹn gặp', chaLoai: 'xu_ly', chaId: xl.sid, assigneeUserId: xl.gvcn, due: TODAY });
     assert(gv.xemGiaoViec(pG, 'xu_ly', xl.sid).viecCon.some((x: any) => x.id === c.id), 'người giữ việc không tạo được việc con');
     mg.updateMgmtTask(pG, c.id, { progress: 'done' });
     assert(get('SELECT progress AS p FROM tasks WHERE id = ?', c.id).p === 'done', 'người giữ việc không tick được');
@@ -321,7 +321,7 @@ export async function runPrBaoPh0Tests(t: any) {
     assert(/403/.test(loi(() => mg.editMgmtTask(loadPrincipal(xl.gvcn), c2.id, { title: 'GVCN đã giao đi sửa' }))), 'GVCN đã giao việc cha đi vẫn sửa được việc con');
   }));
 
-  check('TUYEN-1 (PTA rà #2261) · việc con: người giữ việc cha chỉ sửa DANH SÁCH TRẮNG (lap / hangMuc / taskType / groupId / branchId 403); chaLoai sai 400; em khác chi nhánh 403; cha kết thúc 400; đợt Xử lý trước không dính', () => thu('tuyen1vc2', () => {
+  check('TUYEN-1 (PTA rà #2261) · việc con: người giữ việc cha chỉ sửa DANH SÁCH TRẮNG (lap / hangMuc / taskType / groupId / branchId 403); chaLoai sai 400; HV khác chi nhánh 403; cha kết thúc 400; đợt Xử lý trước không dính', () => thu('tuyen1vc2', () => {
     assert(xl, 'seed');
     const pG = loadPrincipal(xl.gvcn);
     const c = mg.createMgmtTask(pG, { title: 'Việc con đợt 1', chaLoai: 'xu_ly', chaId: xl.sid });
@@ -336,8 +336,8 @@ export async function runPrBaoPh0Tests(t: any) {
     assert(/400/.test(loi(() => mg.createMgmtTask(pG, { title: 'x', chaLoai: 'xu_ly', chaId: xl.sid, unitReportId: 1 } as any))), 'việc con gắn họp đơn vị không 400');
     /* Em chi nhánh khác: GVCN không giữ, không quản lý → 403 (không lộ trạng thái việc cha). */
     const emKhac = get(`SELECT s.id FROM students s WHERE s.archived_at IS NULL AND s.branch_id != (SELECT branch_id FROM students WHERE id = ?) ORDER BY s.id LIMIT 1`, xl.sid);
-    assert(emKhac, 'seed: cần em chi nhánh khác');
-    assert(/403/.test(loi(() => mg.createMgmtTask(pG, { title: 'x', chaLoai: 'xu_ly', chaId: emKhac.id }))), 'em chi nhánh khác không 403');
+    assert(emKhac, 'seed: cần HV chi nhánh khác');
+    assert(/403/.test(loi(() => mg.createMgmtTask(pG, { title: 'x', chaLoai: 'xu_ly', chaId: emKhac.id }))), 'HV chi nhánh khác không 403');
     /* Đợt Xử lý xong → việc con đợt đó không còn của người giữ đợt sau; khối không hiện việc con cũ; tạo thêm → 400 (cha kết thúc) hoặc đợt mới tách việc cũ. */
     gv.xongViecXuLy([xl.sid]);
     xoaNho();
@@ -397,19 +397,19 @@ export async function runPrBaoPh0Tests(t: any) {
       WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL AND s.consultant_user_id IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.doi_tuong_loai = 'discipline_measure' AND y.doi_tuong_id = m.id AND (y.nguoi_duyet = ? OR y.nguoi_xin = ?))
       ORDER BY v.id LIMIT 1`, head, head, head, head);
-    assert(v, 'seed: cần Báo PH vi phạm đang mở ở MB (em có TVV) mà Head chưa làm bước nào');
+    assert(v, 'seed: cần Báo PH vi phạm đang mở ở MB (HV có TVV) mà Head chưa làm bước nào');
     conn.prepare(`DELETE FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`).run(v.id, head);   // Head không theo dõi việc này — chỉ còn đường "đã làm"
     const co = () => { xoaNho(); return (tu.theoDoiTuyen(P.mbManager).tuyen as any[]).some((x) => x.loai === 'vi_pham' && String(x.khoa) === String(v.mid)); };
     assert(!co(), 'seed: tuyến đã ở Đang theo dõi của Head trước khi ghi');
-    bp.ghiKetQuaBaoPh(P.mbManager, { viecIds: [v.id], ketQua: 'chua_lien_he', ngay: TODAY, ghiChu: 'Head gọi thay TVV — mẹ em chưa nghe máy.' });
+    bp.ghiKetQuaBaoPh(P.mbManager, { viecIds: [v.id], ketQua: 'chua_lien_he', ngay: TODAY, ghiChu: 'Head gọi thay TVV — mẹ HV chưa nghe máy.' });
     assert(co(), 'Head ghi thay "Chưa liên hệ được" mà tuyến không ở Đang theo dõi của Head');
   }));
-  check('LOI2-2 · RA-2711: đợt Xử lý vi phạm hết mà không ai lưu (vi phạm bị gỡ) → lượt quét đóng dòng giao việc; em còn bắt buộc thì giữ', () => thu('loi22', () => {
-    assert(xl, 'seed: cần em có việc Xử lý vi phạm');
+  check('LOI2-2 · RA-2711: đợt Xử lý vi phạm hết mà không ai lưu (vi phạm bị gỡ) → lượt quét đóng dòng giao việc; HV còn bắt buộc thì giữ', () => thu('loi22', () => {
+    assert(xl, 'seed: cần HV có việc Xử lý vi phạm');
     gv.doiPhuTrach(loadPrincipal(xl.gvcn), 'xu_ly', xl.sid, { userId: P.mbManager.userId, phuTrachCu: null });
     const quet = () => { conn.prepare(`UPDATE moc_he_thong SET luc = NULL, ngay = NULL WHERE khoa LIKE 'quet:%'`).run(); xoaNho(); myWork(P.mbManager, {} as any); };   // lượt quét nền đi qua /my-work
     quet();
-    assert(get('SELECT trang_thai AS t FROM viec_xu_ly WHERE id = ?', xl.sid).t === 'mo', 'em còn bắt buộc xử lý mà dòng bị đóng');
+    assert(get('SELECT trang_thai AS t FROM viec_xu_ly WHERE id = ?', xl.sid).t === 'mo', 'HV còn bắt buộc xử lý mà dòng bị đóng');
     for (const r of conn.prepare(`SELECT id FROM violations WHERE student_id = ?`).all(xl.sid) as any[]) { xoaNho(); vio.deleteViolation(P.admin, r.id); }   // Xoá vi phạm (đường thật, có Thùng rác)
     quet();
     assert(get('SELECT trang_thai AS t FROM viec_xu_ly WHERE id = ?', xl.sid).t === 'xong', 'đợt hết mà dòng giao việc còn mở (người được giao / hạn cũ sẽ dính đợt sau)');

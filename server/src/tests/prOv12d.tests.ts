@@ -111,7 +111,7 @@ export async function runPrOv12dTests(t: YThucTestKit) {
     });
   });
 
-  check('OV12d (8) · chủ SP chọn A: Progress đã Xác nhận Case mà Bổ trợ chưa chạy · PA xong hết chưa Hoàn thành Case → Chờ duyệt, CÙNG nhóm ở Tổng hợp và panel một em (/hoc-vien-lop/em/:id)', () => {
+  check('OV12d (8) · chủ SP chọn A: Progress đã Xác nhận Case mà Bổ trợ chưa chạy · PA xong hết chưa Hoàn thành Case → Chờ duyệt, CÙNG nhóm ở Tổng hợp và panel một HV (/hoc-vien-lop/em/:id)', () => {
     const dangFt = [...ids(oCua(P.mbManager, 'ft', 'tong', 'dangLam'))][0];
     const thuong = all(`SELECT sc.id FROM sos_cases sc WHERE sc.status != 'done' AND sc.dismiss_reason_code IS NULL AND sc.system_close_reason IS NULL
         AND sc.id IN (${[...ids(oCua(P.mbManager, 'thuong', 'tong', 'case'))].join(',') || 0}) ORDER BY sc.id LIMIT 1`)[0]?.id;
@@ -131,7 +131,7 @@ export async function runPrOv12dTests(t: YThucTestKit) {
         assert(ids(oCua(P.mbManager, ct, 'tong', 'choDuyet')).has(id) && !ids(oCua(P.mbManager, ct, 'tong', 'dangLam')).has(id), `[${ct}] Case ${id} phải ở Chờ duyệt Tổng hợp`);
         const em = one('SELECT COALESCE(sc.student_id, a.student_id) s FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE sc.id = ?', id).s;
         const c = hocVienSos.panelMotEm(P.mbManager, em).cases.find((x: any) => x.id === id);
-        assert(c?.nhom === 'cho-duyet', `[${ct}] panel một em: ${JSON.stringify(c?.nhom)}`);
+        assert(c?.nhom === 'cho-duyet', `[${ct}] panel một HV: ${JSON.stringify(c?.nhom)}`);
       }
     });
   });
@@ -144,7 +144,7 @@ export async function runPrOv12dTests(t: YThucTestKit) {
       GROUP BY a.id ORDER BY a.id LIMIT 1`, lop);
 
   check('OV12d (6) · hồ sơ MT: khối Case = Case sinh từ lượt (sc.attempt_id) + Case trượt lại ở lượt (mốc lặp, "lặp từ MTn"); có PA + trạng thái + việc tiếp', () => {
-    assert(luot, 'dữ liệu demo: lượt MT có Case ở MB FT 101 (em có lượt trước)');
+    assert(luot, 'dữ liệu demo: lượt MT có Case ở MB FT 101 (HV có lượt trước)');
     const goc = all('SELECT id FROM sos_cases WHERE attempt_id = ? ORDER BY id', luot.id).map((r) => r.id as number);
     const d = attempts.attemptDetail(P.mbManager, luot.id);
     assert(Array.isArray(d.caseLuot), `QL phải có khối Case: ${JSON.stringify(d.caseLuot)}`);

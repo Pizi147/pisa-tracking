@@ -428,7 +428,7 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
     <div className={`luoi-thuong${gon ? ' luoi-thuong-gon' : ''}`}>
       <Bang ten={t('Bảng điểm {x}', { x: data.class.code })} cot={cotDs} hang={hangLuoi} khoa={(r) => r.attemptId} deu the375={false} khung={false} dinh congCu={congCu}
         hangRieng={(r) => {
-          if (r === TACH) return <DongTach soCot={cotDs.length} nhan={t('Đã có điểm · {n} em', { n: dsXong.length })} mo={moXong} onDoi={() => setMoXong((x) => !x)} />;
+          if (r === TACH) return <DongTach soCot={cotDs.length} nhan={t('Đã có điểm · {n} HV', { n: dsXong.length })} mo={moXong} onDoi={() => setMoXong((x) => !x)} />;
           const ri = data.rows.indexOf(r);
           return (
             <DongThuong
@@ -718,7 +718,7 @@ export function KetQua({ row, sheet, anCase = false, anTyLe = false, motDong = f
   const phu: { chu: string; tone: string; title: string; xuong?: boolean } | null = doiDau
     ? {
       chu: t('{x} dời sang {x2}', { x: doiDau[1].map(ngan).join(', '), x2: doiDau[0] }), tone: 'text-slate-400',
-      title: t('{x}: em không làm bài, môn đã dời sang {x2}.', { x: doiDau[1].map(du).join(', '), x2: doiDau[0] }),
+      title: t('{x}: HV không làm bài, môn đã dời sang {x2}.', { x: doiDau[1].map(du).join(', '), x2: doiDau[0] }),
     }
     : kdt.length ? { chu: t('{x} vắng', { x: kdt.map(ngan).join(', ') }), tone: 'text-slate-400', title: t('{x}: Vắng.', { x: kdt.map(du).join(', ') }) }
     : daHuy.length ? { chu: t('{x} đã huỷ', { x: daHuy.map(ngan).join(', ') }), tone: 'text-slate-400', title: t('{x}: đã huỷ (vắng).', { x: daHuy.map(du).join(', ') }) }

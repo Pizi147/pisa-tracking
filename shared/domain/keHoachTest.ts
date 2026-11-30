@@ -234,8 +234,8 @@ export function gomBaiXemTruoc(bai: BaiXemTruoc[]): Array<Omit<BaiXemTruoc, 'ski
 export function tomTatLopFT(i: { dangThi: number | null; chuaXep: { dot: number; soEm: number } | Array<{ dot: number; soEm: number }> | null; canXepLai?: number }): string {
   const ve: string[] = [];
   if (i.dangThi !== null) ve.push(`MT${i.dangThi} đang làm bài`);
-  for (const c of i.chuaXep ? [i.chuaXep].flat() : []) if (c.soEm > 0) ve.push(`MT${c.dot} chưa xếp ${c.soEm} em`);
-  if (i.canXepLai) ve.push(`${i.canXepLai} em vắng`);
+  for (const c of i.chuaXep ? [i.chuaXep].flat() : []) if (c.soEm > 0) ve.push(`MT${c.dot} chưa xếp ${c.soEm} HV`);
+  if (i.canXepLai) ve.push(`${i.canXepLai} HV vắng`);
   return ve.join(' · ');
 }
 

@@ -23,7 +23,7 @@ export async function runPrCt2Tests(t: YThucTestKit) {
 
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
-  const KQ = { decision: 'keep', outcome: 'partial', note: 'Em nghe chép đều hơn tuần trước' };
+  const KQ = { decision: 'keep', outcome: 'partial', note: 'HV nghe chép đều hơn tuần trước' };
 
   check('CT2-0 · Kết quả PA Tutor 10 buổi: 2 buổi không người dạy → lưu, phu_trach_* NULL; loiKetQuaTuan không lỗi nguoi-day; tên ngoài 1 ký tự vẫn lỗi', () => {
     const cid = classId('MB FT 101');
@@ -123,7 +123,7 @@ export async function runPrCt2Tests(t: YThucTestKit) {
   const gvOf = (lop: string, skill: string) => loadPrincipal(get(`SELECT ta.user_id u FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE c.code = ? AND ta.skill = ? AND ta.status = 'active'`, lop, skill).u);
   const caseMon = (sid: number, topic: string) => get('SELECT * FROM sos_cases WHERE student_id = ? AND topic = ? ORDER BY id DESC', sid, topic);
   const paBt = (caseId: number) => get(`SELECT * FROM case_interventions WHERE case_id = ? AND kind = 'bo_tro' AND status != 'cancelled' ORDER BY id LIMIT 1`, caseId);
-  const XN = (topic: string, ct: string) => ({ primaryCode: d.issuesForTopic(topic, ct)[0].code, urgency: 'attention', moTa: 'Em mất điểm ở phần này, thiếu nền tảng cơ bản.' });
+  const XN = (topic: string, ct: string) => ({ primaryCode: d.issuesForTopic(topic, ct)[0].code, urgency: 'attention', moTa: 'HV mất điểm ở phần này, thiếu nền tảng cơ bản.' });
 
   check('CT2-3 · BE trượt S → Xác nhận Case (không kế hoạch) → PA chạy ngay, hạn T2 tuần sau; không thẻ kế hoạch; Công việc không có nhóm đó; việc tiếp Kết quả', () => {
     const sid = emTruot('CT2 BE S', 'MB BE 04', { speaking: 10 });
@@ -431,7 +431,7 @@ export async function runPrCt2Tests(t: YThucTestKit) {
     assert(paMt(f.a).some((x) => x.case_id === gk), 'Case Giữa khoá phải nhận PA Final');
     assert(get('SELECT status FROM sos_cases WHERE id = ?', gk).status === 'in_progress', `trạng thái: ${get('SELECT status FROM sos_cases WHERE id = ?', gk).status}`);
   });
-  check('CT2-10 · migrate C: em đủ điểm Final + lệnh chờ lên, chưa Mini Test (dữ liệu trước PR-CT2) → đủ bộ, người ra lệnh ghi; lần hai applied rỗng; em đã chuyển có bổ trợ → không đổi', () => {
+  check('CT2-10 · migrate C: HV đủ điểm Final + lệnh chờ lên, chưa Mini Test (dữ liệu trước PR-CT2) → đủ bộ, người ra lệnh ghi; lần hai applied rỗng; HV đã chuyển có bổ trợ → không đổi', () => {
     /* Em đã chuyển (bổ trợ sinh sẵn) — ảnh chụp trước migrate. */
     const g = dungFou();
     ra(g.nguon, g.sid, 'len_lop', g.dich);
@@ -451,7 +451,7 @@ export async function runPrCt2Tests(t: YThucTestKit) {
     assert(chuKy(pa) === `speaking:4:${GV[2]} writing:4:${GV[1]}` && pa.every((y) => y.cycle_id === f.cyc && y.recorded_by === lenhCua(f.sid).nguoi_ra_lenh), `PA: ${chuKy(pa)}`);
     assert(mts(f.sid).length === 1 && mts(f.sid)[0].so_buoi === 4, JSON.stringify(mts(f.sid)));
     assert(x.some((s) => /PR-CT2/.test(s) && /bổ trợ Final/.test(s)), `applied: ${JSON.stringify(x)}`);
-    assert(anh() === truocG, `em đã chuyển bị đổi: ${anh()} ≠ ${truocG}`);
+    assert(anh() === truocG, `HV đã chuyển bị đổi: ${anh()} ≠ ${truocG}`);
     const y: string[] = [];
     migratePrCt2(conn, y);
     assert(y.length === 0 && paMt(f.a).length === 2 && mts(f.sid).length === 1, `lần hai: ${JSON.stringify(y)}`);
@@ -546,10 +546,10 @@ export async function runPrCt2Tests(t: YThucTestKit) {
     });
     for (const u of [GV[1], GV[2]]) {
       const tb = get(`SELECT title, read_at FROM notifications WHERE user_id = ? AND dedup_key = ?`, u, `bo-tro-mien-phi:${f.a}:day:${u}`);
-      assert(tb?.title === 'Em bổ trợ đã chuyển lớp' && tb.read_at === null, `chuông GV ${u}: ${JSON.stringify(tb)}`);
+      assert(tb?.title === 'HV bổ trợ đã chuyển lớp' && tb.read_at === null, `chuông GV ${u}: ${JSON.stringify(tb)}`);
     }
   });
-  check('GVCU-3 · GV không phải Người dạy vẫn 403; GV cũ chỉ XEM lớp mới (nhập điểm, báo Case, vi phạm, sửa HV, em khác → không); câu phiên đi chỉ mục', () => {
+  check('GVCU-3 · GV không phải Người dạy vẫn 403; GV cũ chỉ XEM lớp mới (nhập điểm, báo Case, vi phạm, sửa HV, HV khác → không); câu phiên đi chỉ mục', () => {
     const f = daChuyen();
     const la = loadPrincipal(get(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'teacher' AND ur.status = 'active' AND ur.branch_id = ?
       AND ur.user_id NOT IN (${GV.join(',')}) AND NOT EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.performer_user_id = ur.user_id AND iv.kind = 'bo_tro_mien_phi')
@@ -581,7 +581,7 @@ export async function runPrCt2Tests(t: YThucTestKit) {
   });
 
   const hoSoGv: any = await import('../giaoVien/hoSo.ts');
-  check('GVCU-5 · lối vào: lớp cũ chưa kết thúc có dòng "Đã chuyển · đang bổ trợ" CHỈ cho Người dạy; hồ sơ GV "Em đang bổ trợ"; lớp mới chỉ xem có số HV đúng', () => {
+  check('GVCU-5 · lối vào: lớp cũ chưa kết thúc có dòng "Đã chuyển · đang bổ trợ" CHỈ cho Người dạy; hồ sơ GV "HV đang bổ trợ"; lớp mới chỉ xem có số HV đúng', () => {
     const f = daChuyen(true);
     const khacMoi = hocVien(f.dich, 'BE').sid;
     assert(get('SELECT status FROM classes WHERE id = ?', f.nguon).status === 'active', 'lớp cũ phải chưa kết thúc');
@@ -589,16 +589,16 @@ export async function runPrCt2Tests(t: YThucTestKit) {
       const cu = (u: number) => (classesSvc.classRoster(loadPrincipal(u), f.nguon) as any[]).find((r) => r.id === f.sid);
       const dong = cu(GV[1]);
       assert(dong?.dangBoTro?.lopMoi === get('SELECT code FROM classes WHERE id = ?', f.dich).code, `dòng lớp cũ của GV cũ: ${JSON.stringify(dong?.dangBoTro)}`);
-      assert(!cu(GV[0]), 'GVCN lớp cũ (không dạy bổ trợ) không thấy em đã chuyển');
+      assert(!cu(GV[0]), 'GVCN lớp cũ (không dạy bổ trợ) không thấy HV đã chuyển');
       const bt = (hoSoGv.hoSoGiaoVien(loadPrincipal(GV[1]), GV[1]).boTro as any[]).filter((x) => x.hvId === f.sid);
       assert(bt.length === 1 && bt[0].hvId === f.sid && bt[0].lopId === f.dich && bt[0].paId === f.w.id && bt[0].soBuoi === f.w.so_buoi && bt[0].hanMiniTest === f.mt.han,
-        `Em đang bổ trợ: ${JSON.stringify(bt)}`);
+        `HV đang bổ trợ: ${JSON.stringify(bt)}`);
       assert(hoSoGv.hoSoGiaoVien(loadPrincipal(GV[3]), GV[3]).boTro.length === 0, 'GVCN mới không phải Người dạy');
       /* [XM-2] lớp mới chỉ xem: em mình dạy mở được hồ sơ; em khác `xemHoSo: false` (không link tới 403); người dạy thật của lớp không có cờ. */
       const ro = (u: number) => classesSvc.classRoster(loadPrincipal(u), f.dich) as any[];
       const moi = ro(GV[1]);
       assert(moi.find((r) => r.id === f.sid)?.xemHoSo === undefined && moi.find((r) => r.id === khacMoi)?.xemHoSo === false, `lớp mới GV cũ: ${JSON.stringify(moi.map((r) => [r.id, r.xemHoSo]))}`);
-      assert(ro(GV[3]).every((r) => r.xemHoSo === undefined), 'GVCN lớp mới mở được mọi em');
+      assert(ro(GV[3]).every((r) => r.xemHoSo === undefined), 'GVCN lớp mới mở được mọi HV');
       const bang = (u: number) => (regular.regularSheet(loadPrincipal(u), f.dich).rows as any[]);
       assert(bang(GV[1]).some((r) => r.studentId === khacMoi && r.xemHoSo === false) && bang(GV[1]).every((r) => r.studentId === khacMoi || r.xemHoSo === undefined),
         `bảng điểm lớp mới GV cũ: ${JSON.stringify(bang(GV[1]).map((r) => [r.studentId, r.xemHoSo]))}`);
@@ -633,7 +633,7 @@ export async function runPrCt2Tests(t: YThucTestKit) {
     assert(mts(g.sid).length === 1 && paMt(g.a).length === 2, `đã có Kết quả mà vẫn huỷ: ${mts(g.sid).length} · ${chuKy(paMt(g.a))}`);
   });
 
-  check('DON-7 · bộ bổ trợ đã có Kết quả rồi đổi quyết định sang FT → thi hành: Mini Test chưa ghi + việc "Ghi Mini Test" tự đóng, lịch sử Case một dòng "Đóng Mini Test: em chuyển Fast Track"; không sinh bộ mới', () => {
+  check('DON-7 · bộ bổ trợ đã có Kết quả rồi đổi quyết định sang FT → thi hành: Mini Test chưa ghi + việc "Ghi Mini Test" tự đóng, lịch sử Case một dòng "Đóng Mini Test: HV chuyển Fast Track"; không sinh bộ mới', () => {
     /* FOU → FT: đường khó hơn (thi hành FOU → FT vốn sinh bộ ở lộ trình FT — bộ cũ phải chặn sinh trùng). */
     for (const ma of ['FOU']) {
       const f = dungFou();
@@ -648,7 +648,7 @@ export async function runPrCt2Tests(t: YThucTestKit) {
       assert(all('SELECT * FROM mini_test WHERE student_id = ? AND ty_le IS NULL', f.sid).length === 0, `${ma}: còn Mini Test chưa ghi ${JSON.stringify(mts(f.sid))}`);
       assert(!ck.emConMiniTest([f.sid]).get(f.sid), `${ma}: việc Ghi Mini Test còn treo`);
       const ls = all(`SELECT new_value v FROM sos_case_history WHERE field = 'dong_mini_test' AND old_value = ? AND case_id IN (SELECT case_id FROM case_interventions WHERE nhom_bo_tro = ?)`, `mt:${f.a}`, `mt:${f.a}`);
-      assert(ls.length === 1 && ls[0].v === 'Đóng Mini Test: em chuyển Fast Track', `${ma}: lịch sử ${JSON.stringify(ls)}`);
+      assert(ls.length === 1 && ls[0].v === 'Đóng Mini Test: HV chuyển Fast Track', `${ma}: lịch sử ${JSON.stringify(ls)}`);
       assert(mts(f.sid).length === 0 && paMt(f.a).every((x) => x.cycle_id === f.cyc), `${ma}: sinh bộ mới ở FT: ${JSON.stringify(mts(f.sid))} · ${chuKy(paMt(f.a))}`);
     }
   });

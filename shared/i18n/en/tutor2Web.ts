@@ -9,7 +9,7 @@ export const EN_TUTOR2_WEB = {
   'Các dòng tutor': 'Tutor rows',
   'Dùng tên: gõ tên ở ô trên': 'Use a name: type it above',
   'Dùng tên: «{ten}»': (b) => `Use name: «${b.ten}»`,
-  'Em học được gì, còn yếu gì': 'What the student learned, what is still weak',
+  'HV học được gì, còn yếu gì': 'What the student learned, what is still weak',
   'Gợi ý · {nhom}': 'Suggested · {nhom}',
   'Nhập số buổi dự kiến': 'Enter planned sessions',
   'Nội dung dòng {n}': 'Content row {n}',

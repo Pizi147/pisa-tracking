@@ -20,7 +20,7 @@ export async function runPrKiemDuLieuMtTests(t: YThucTestKit) {
   let dem = 0;
   /** Em mới ở MB FT 101: MT1 (T+1), MT2 (T+4), MT3 (T+8) — lịch nhất quán, lượt và kỹ năng cùng tuần. */
   const emMoi = () => {
-    const r = intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: `KDLMT Em ${++dem}`, target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
+    const r = intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: `KDLMT HV ${++dem}`, target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
     const ds = conn.prepare(`SELECT id FROM assessment_attempts WHERE student_id = ? AND status != 'cancelled' ORDER BY attempt_no`).all(r.studentIds[0]) as any[];
     const m = ds.map((x) => x.id as number);
     [1, 4, 8].forEach((w, i) => datTuan(m[i], w));
@@ -34,7 +34,7 @@ export async function runPrKiemDuLieuMtTests(t: YThucTestKit) {
   const huy = (id: number, luc: string) => conn.prepare(
     `INSERT INTO ket_qua_huy (attempt_id, vuot_boi_attempt_id, diem_json, lich_json, so_diem, ly_do, huy_luc) VALUES (?, NULL, '[]', '[]', 0, 'x', ?)`).run(id, luc);
 
-  check('KDLMT · mỗi loại 1 ca dựng trên DB demo được phát hiện đúng, em sạch không bị báo, tìm hai lần ra cùng kết quả', () => {
+  check('KDLMT · mỗi loại 1 ca dựng trên DB demo được phát hiện đúng, HV sạch không bị báo, tìm hai lần ra cùng kết quả', () => {
     const truoc = new Set(kiemDuLieuMt(conn).map((d) => `${d.nhom}:${d.luotId}`));   // DB demo đã có ca lệch từ các phép kiểm trước — chỉ xét phần MỚI
     const sach = emMoi();
     const xac = emMoi();
@@ -60,7 +60,7 @@ export async function runPrKiemDuLieuMtTests(t: YThucTestKit) {
     assert(ids(4).length === 1 && ids(4)[0] === mat.m2, `loại 4: ${ids(4)}`);
     assert(ids(5).includes(lech.m2) && !ids(5).includes(xac.m2), `loại 5: ${ids(5)}`);
     const bi = new Set(ra.map((d) => d.luotId));
-    assert(![sach.m1, sach.m2, sach.m3].some((x) => bi.has(x)), 'em sạch bị báo nhầm');
+    assert(![sach.m1, sach.m2, sach.m3].some((x) => bi.has(x)), 'HV sạch bị báo nhầm');
     assert(ra.every((d) => d.hocVien && d.ma && d.lop && d.mt), 'dòng thiếu tên / mã / lớp / MT');
     assert(JSON.stringify(kiemDuLieuMt(conn)) === JSON.stringify(tat), 'hai lần chạy khác nhau');
   });

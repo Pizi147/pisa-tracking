@@ -69,8 +69,8 @@ export async function runPrSvNxCaseTests(t: YThucTestKit) {
   let dem = 0;
   /** Em mới ở MB FT 101 (kỳ vọng 6.5 mọi lượt): MT1 tuần trước, MT2 tuần này, MT3 + 4 tuần; chưa điểm. */
   const emMoi = () => {
-    const r = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: `SNC Em ${++dem}`, target: 7, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
-    assert(r.added === 1, `thêm em: ${JSON.stringify(r.failed)}`);
+    const r = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: `SNC HV ${++dem}`, target: 7, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
+    assert(r.added === 1, `thêm HV: ${JSON.stringify(r.failed)}`);
     const sid = r.studentIds[0] as number;
     const ds = all(`SELECT id, attempt_no FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' AND status != 'cancelled' ORDER BY attempt_no`, sid);
     [-1, 0, 4].forEach((w, i) => {
@@ -99,7 +99,7 @@ export async function runPrSvNxCaseTests(t: YThucTestKit) {
   const viec = (p: any, nhom: string, caseId?: number) => (mywork.myWork(p).items as any[]).filter((x) => x.group === nhom && (caseId == null || x.caseId === caseId));
 
   // ---------------------------------------------------------------- ① MT mới nhất
-  check('NX1 · MT mới nhất của em: ô có điểm thiếu nhận xét → nhắc "ghi-nhan-xet"', () => thu(() => {
+  check('NX1 · MT mới nhất của HV: ô có điểm thiếu nhận xét → nhắc "ghi-nhan-xet"', () => thu(() => {
     const a = emMoi();
     svc.saveScore(QL, a.m1, 'listening', { rawScore: 30 }, TODAY);
     xoaNho();
@@ -164,11 +164,11 @@ export async function runPrSvNxCaseTests(t: YThucTestKit) {
     const c = chot(a.m1, { bandS: 5, nxS: NX.speaking, nguoiLuuS: gvPT });
     const chinh = moTa(c.id);
     const code = one(`SELECT taxonomy_code FROM case_issues WHERE case_id = ? AND role = 'primary'`, c.id).taxonomy_code;
-    cases.suaCase(gvPT, c.id, { primaryCode: code, observation: 'Em ngại nói, cần luyện Part 1 trước.' });
-    assert(moTa(c.id)?.observation === 'Em ngại nói, cần luyện Part 1 trước.' && moTa(c.id)?.created_by === gvPT.userId, JSON.stringify({ truoc: chinh, sau: moTa(c.id) }));
+    cases.suaCase(gvPT, c.id, { primaryCode: code, observation: 'HV ngại nói, cần luyện Part 1 trước.' });
+    assert(moTa(c.id)?.observation === 'HV ngại nói, cần luyện Part 1 trước.' && moTa(c.id)?.created_by === gvPT.userId, JSON.stringify({ truoc: chinh, sau: moTa(c.id) }));
     assert(one(`SELECT COUNT(*) n FROM sos_case_history WHERE case_id = ? AND field = 'mo_ta_nguon' AND new_value = 'sua_rieng'`, c.id).n === 1, 'thiếu lịch sử tách mô tả');
     svc.saveScore(gvPT, a.m1, 'speaking', { nhanXet: 'Nhận xét mới sau khi đã sửa mô tả riêng.' }, TODAY);
-    assert(moTa(c.id)?.observation === 'Em ngại nói, cần luyện Part 1 trước.', `mô tả sửa riêng bị đè: ${moTa(c.id)?.observation}`);
+    assert(moTa(c.id)?.observation === 'HV ngại nói, cần luyện Part 1 trước.', `mô tả sửa riêng bị đè: ${moTa(c.id)?.observation}`);
     /* Đổi mức độ / tên ở Case MT không gửi mô tả → không tách (Case khác cùng em không có ở đây; kiểm 400 mô tả ngắn). */
     let loi: any = null;
     try { cases.suaCase(gvPT, c.id, { primaryCode: code, observation: 'ngắn' }); } catch (e) { loi = e; }
@@ -184,7 +184,7 @@ export async function runPrSvNxCaseTests(t: YThucTestKit) {
     const chu = loadPrincipal(one('SELECT owner_user_id u FROM sos_cases WHERE id = ?', c.id).u);
     const v = viec(chu, 'ghi_nhan_xet', c.id);
     assert(v.length === 1 && v[0].urgency === 'overdue', JSON.stringify(v.map((x) => ({ u: x.urgency, due: x.due }))));
-    cases.suaCase(chu, c.id, { primaryCode: d.issuesForTopic('speaking')[0].code, observation: 'Em ngại nói, Part 2 dừng sau 1 phút.' });
+    cases.suaCase(chu, c.id, { primaryCode: d.issuesForTopic('speaking')[0].code, observation: 'HV ngại nói, Part 2 dừng sau 1 phút.' });
     xoaNho();
     assert(!viec(chu, 'ghi_nhan_xet', c.id).length && cases.caseDetail(QL, c.id).trangThaiV4.k === 'cho-xac-nhan-pa', JSON.stringify(cases.caseDetail(QL, c.id).trangThaiV4));
   }));
@@ -228,13 +228,13 @@ export async function runPrSvNxCaseTests(t: YThucTestKit) {
     let loi: any = null;
     try { cases.xacNhanCaseS(gvCheo, c.id, { cach: 'dung' }); } catch (e) { loi = e; }
     assert(loi?.status === 403, `người chấm chéo phải 403: ${loi?.status}`);
-    svc.luuNhanXetPhuTrach(gvPT, a.m1, { nhanXetPhuTrach: 'GV phụ trách: em cần thêm 2 buổi Part 2.' });
+    svc.luuNhanXetPhuTrach(gvPT, a.m1, { nhanXetPhuTrach: 'GV phụ trách: HV cần thêm 2 buổi Part 2.' });
     xoaNho();
     assert(viec(gvPT, 'xem_nx_s', c.id).length === 1, 'Nhận xét GV phụ trách không thay Xác nhận Case');
-    cases.xacNhanCaseS(gvPT, c.id, { cach: 'viet', moTa: 'Em ngại nói trước lớp, Part 2 dừng sớm.' });
-    assert(moTa(c.id)?.observation === 'Em ngại nói trước lớp, Part 2 dừng sớm.' && moTa(c.id)?.created_by === gvPT.userId, JSON.stringify(moTa(c.id)));
+    cases.xacNhanCaseS(gvPT, c.id, { cach: 'viet', moTa: 'HV ngại nói trước lớp, Part 2 dừng sớm.' });
+    assert(moTa(c.id)?.observation === 'HV ngại nói trước lớp, Part 2 dừng sớm.' && moTa(c.id)?.created_by === gvPT.userId, JSON.stringify(moTa(c.id)));
     svc.saveScore(gvCheo, a.m1, 'speaking', { nhanXet: 'Người chấm sửa nhận xét sau khi đã xác nhận.' }, TODAY);
-    assert(moTa(c.id)?.observation === 'Em ngại nói trước lớp, Part 2 dừng sớm.', 'mô tả viết riêng bị đè');
+    assert(moTa(c.id)?.observation === 'HV ngại nói trước lớp, Part 2 dừng sớm.', 'mô tả viết riêng bị đè');
   }));
 
   check('NX18 · (chủ SP 14/11) Case MT / S cùng ngưỡng chung CHU_TOI_THIEU_CASE = 8 (trước 10): Sửa Case MT + Xác nhận Case S viết mô tả 8 ký tự được, 7 → 400', () => thu(() => {
@@ -396,13 +396,13 @@ export async function runPrSvNxCaseTests(t: YThucTestKit) {
     const c = chot(a.m1, { bandS: 5, nguoiLuuS: gvPT });
     const bo = d.issuesForTopic('speaking').map((i: any) => i.code);
     let loi: any = null;
-    try { cases.suaCase(gvPT, c.id, { nhom: [bo[0], 'khong-co'], observation: 'Em ngại nói, Part 2 dừng sau 1 phút.' }); } catch (e) { loi = e; }
+    try { cases.suaCase(gvPT, c.id, { nhom: [bo[0], 'khong-co'], observation: 'HV ngại nói, Part 2 dừng sau 1 phút.' }); } catch (e) { loi = e; }
     assert(loi?.status === 400 && !moTa(c.id), `nhóm ngoài bộ phải 400: ${loi?.status}`);
-    cases.suaCase(gvPT, c.id, { nhom: [bo[1], bo[0]], observation: 'Em ngại nói, Part 2 dừng sau 1 phút.' });
+    cases.suaCase(gvPT, c.id, { nhom: [bo[1], bo[0]], observation: 'HV ngại nói, Part 2 dừng sau 1 phút.' });
     xoaNho();
     const ds = all(`SELECT role, taxonomy_code, observation, created_by FROM case_issues WHERE case_id = ? ORDER BY CASE role WHEN 'primary' THEN 0 ELSE 1 END, id`, c.id);
     assert(ds.length === 2 && ds[0].taxonomy_code === bo[1] && ds[1].taxonomy_code === bo[0] && ds[1].role === 'secondary'
-      && ds[0].observation === 'Em ngại nói, Part 2 dừng sau 1 phút.' && ds[0].created_by === gvPT.userId, JSON.stringify(ds));
+      && ds[0].observation === 'HV ngại nói, Part 2 dừng sau 1 phút.' && ds[0].created_by === gvPT.userId, JSON.stringify(ds));
     assert(!viec(gvPT, 'ghi_nhan_xet', c.id).length && cases.caseDetail(QL, c.id).trangThaiV4.k === 'cho-xac-nhan-pa', 'hết việc, sang Xác nhận PA');
   }));
 }

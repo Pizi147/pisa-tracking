@@ -61,7 +61,7 @@ export async function runPrMtDemTests(t: { check: any; assert: any; conn: any; P
     assert(!d.thieuMt(3, 3) && !d.thieuMt(2, 2) && d.thieuMt(2, 3) && !d.thieuMt(5, 0), 'thieuMt');
   });
 
-  check('MTD-3 · Học viên & Lớp: MT1–3 xong + MT4 chưa xếp tuần → loTrinh 3/4; huỷ MT4 → 3/3; em chưa có lượt → 0/0', () => thu(() => {
+  check('MTD-3 · Học viên & Lớp: MT1–3 xong + MT4 chưa xếp tuần → loTrinh 3/4; huỷ MT4 → 3/3; HV chưa có lượt → 0/0', () => thu(() => {
     const a = em(MB_FT);
     for (const n of [1, 2, 3]) a.luot(n, { xong: true, tuan: t.addDays(tuanNay, -7 * (8 - n)) });
     const mt4 = a.luot(4, { tuan: null });
@@ -75,7 +75,7 @@ export async function runPrMtDemTests(t: { check: any; assert: any; conn: any; P
     assert(lt?.mt === 0 && lt.soMt === 0, `chưa có lượt: ${JSON.stringify(lt)}`);
   }));
 
-  check('MTD-4 · "chưa đủ MT": em xong đủ 3 MT mặc định (kể cả có MT4 chưa xếp tuần) không đếm; em xong 2/3 vẫn đếm', () => thu(() => {
+  check('MTD-4 · "chưa đủ MT": HV xong đủ 3 MT mặc định (kể cả có MT4 chưa xếp tuần) không đếm; HV xong 2/3 vẫn đếm', () => thu(() => {
     const goc = lopKh(MB_FT).chuaCoLichTiep as number;
     const a = em(MB_FT);
     for (const n of [1, 2, 3]) a.luot(n, { xong: true, tuan: t.addDays(tuanNay, -7 * (8 - n)) });
@@ -86,7 +86,7 @@ export async function runPrMtDemTests(t: { check: any; assert: any; conn: any; P
     assert(lopKh(MB_FT).chuaCoLichTiep === goc + 1, `2/3: ${lopKh(MB_FT).chuaCoLichTiep} ≠ ${goc + 1}`);
   }));
 
-  check('MTD-5 · lớp RF (lịch 2): đang làm MT2 → KHÔNG gợi ý "MT3 chưa xếp"; QL tạo MT3 cho một em → có "MT3 chưa xếp"', () => thu(() => {
+  check('MTD-5 · lớp RF (lịch 2): đang làm MT2 → KHÔNG gợi ý "MT3 chưa xếp"; QL tạo MT3 cho một HV → có "MT3 chưa xếp"', () => thu(() => {
     /* Mọi MT1 của lớp coi như xong, chưa em nào có MT3 (seed D16 có — huỷ) → MT đang làm = 2, MT kế = 3. */
     conn.prepare("UPDATE assessment_attempts SET status = 'done' WHERE class_id = ? AND kind = 'mock' AND attempt_no = 1 AND status = 'planned'").run(RF);
     conn.prepare("UPDATE assessment_attempts SET status = 'cancelled' WHERE class_id = ? AND kind = 'mock' AND attempt_no > 2").run(RF);
@@ -97,10 +97,10 @@ export async function runPrMtDemTests(t: { check: any; assert: any; conn: any; P
     assert(/MT2 đang làm bài/.test(tt) && !/MT3 chưa xếp/.test(tt), tt);
     a.luot(3, { tuan: null });
     tt = lopKh(RF).tomTat as string;
-    assert(/MT3 chưa xếp \d+ em/.test(tt), `có MT3: ${tt}`);
+    assert(/MT3 chưa xếp \d+ HV/.test(tt), `có MT3: ${tt}`);
   }));
 
-  check('MTD-6 · Tổng quan Admin "HV chưa đủ MT" = Σ chuaCoLichTiep lớp FT; em đủ MT mặc định không làm tăng', () => thu(() => {
+  check('MTD-6 · Tổng quan Admin "HV chưa đủ MT" = Σ chuaCoLichTiep lớp FT; HV đủ MT mặc định không làm tăng', () => thu(() => {
     const { loadPrincipal } = perm;
     const id = get(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN branches b ON b.id = ur.branch_id
       WHERE r.key = 'office_admin' AND b.code = 'MB' ORDER BY ur.user_id LIMIT 1`)?.id;

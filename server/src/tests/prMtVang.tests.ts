@@ -33,7 +33,7 @@ export async function runPrMtVangTests(t: YThucTestKit) {
     assert(!dm.laMtCuKyNang(WS, '2026-11-15') && dm.laMtCuKyNang(WS, '2026-11-16') && dm.laMtCuKyNang('2026-10-26', QUA), 'mốc MT cũ = thứ Hai tuần thi + 14');
     const lt = (homNay: string) => dm.luatVangThuong(WS, homNay);
     assert(lt(TRONG).tuanMoi === W1S && lt(BU).tuanMoi === W1S && lt(QUA).khongDuThi === true, `lớp thường: ${JSON.stringify([lt(TRONG), lt(BU), lt(QUA)])}`);
-    assert(!dm.cauDaGhiVang('L', 'Em', { kq: 'khong-du-thi' }).includes('huỷ') && dm.cauDaGhiVang('L', 'Em', { kq: 'khong-du-thi' }).includes('Không dự thi'), 'câu Không dự thi');
+    assert(!dm.cauDaGhiVang('L', 'HV', { kq: 'khong-du-thi' }).includes('huỷ') && dm.cauDaGhiVang('L', 'HV', { kq: 'khong-du-thi' }).includes('Không dự thi'), 'câu Không dự thi');
   });
 
   check('MV-0b · thao tác: hộp kỹ năng 3 nút Dời · Vắng · Xoá; không còn Xếp lại bài vắng / Đưa lại vào đợt / Không mock lại', () => {
@@ -185,7 +185,7 @@ export async function runPrMtVangTests(t: YThucTestKit) {
     dung(a);
     const truoc = one(`SELECT x.id FROM assessment_attempts x JOIN assessment_attempts a ON a.id = ? AND x.cycle_id = a.cycle_id
       WHERE x.kind = 'mock' AND x.id != a.id AND x.status != 'cancelled' ORDER BY x.attempt_no DESC LIMIT 1`, a);
-    assert(!!truoc, 'tiền đề: em có MT trước');
+    assert(!!truoc, 'tiền đề: HV có MT trước');
     conn.prepare(`UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND required = 1 AND sit_status != 'cancelled'`).run(W, truoc.id);
     xoaNho();
     const r = vang(a, 'listening', TRONG);

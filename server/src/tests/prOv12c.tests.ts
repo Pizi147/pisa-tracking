@@ -25,7 +25,7 @@ export async function runPrOv12cTests(t: YThucTestKit) {
   const { migratePrOv12c } = await import('../migrate/prOv12c.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  console.log('\nPR-OV12c · Case SOS MT từ nhận xét · Progress "Xác nhận Case" · xoá Case khi em đạt');
+  console.log('\nPR-OV12c · Case SOS MT từ nhận xét · Progress "Xác nhận Case" · xoá Case khi HV đạt');
 
   const thu = <T>(fn: () => T): T => {
     conn.exec('BEGIN IMMEDIATE');
@@ -42,7 +42,7 @@ export async function runPrOv12cTests(t: YThucTestKit) {
   week.ensurePeriod('2026-11-16');
 
   /* Em MỚI ở MB FT 101 — lượt MT cuối tự tạo. */
-  const sid = (intake.commitIntake(P.admin, { classId: lop, rows: [{ fullName: 'OV12c Em A', target: 7, email: emailThu(), dob: '2010-01-01' }],
+  const sid = (intake.commitIntake(P.admin, { classId: lop, rows: [{ fullName: 'OV12c HV A', target: 7, email: emailThu(), dob: '2010-01-01' }],
     idempotencyKey: 'ov12c-a' }).studentIds[0]) as number;
   const luotEm = all(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' ORDER BY attempt_no`, sid).map((r) => r.id as number);
   const luot = luotEm[luotEm.length - 1];
@@ -160,7 +160,7 @@ export async function runPrOv12cTests(t: YThucTestKit) {
     assert(one('SELECT status, confirmed_by FROM case_interventions WHERE id = ?', pa2.id).status === 'started', 'PA chạy');
   }));
 
-  check('OV12c-5 · em đạt lại (Overall ≥ kỳ vọng) → Case chưa xác nhận PA XOÁ HẲN; đã xác nhận PA / PA có tệp đính thì giữ + mốc "Overall đã đạt"', () => thu(() => {
+  check('OV12c-5 · HV đạt lại (Overall ≥ kỳ vọng) → Case chưa xác nhận PA XOÁ HẲN; đã xác nhận PA / PA có tệp đính thì giữ + mốc "Overall đã đạt"', () => thu(() => {
     for (const ca of ['xoa', 'xac-nhan', 'tep'] as const) {
       const daXacNhan = ca !== 'xoa';
       dung(luot);

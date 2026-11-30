@@ -197,7 +197,7 @@ export function LuoiChamLop({
           {hep && (
             <button type="button" className="min-h-[44px] px-1 text-xs text-slate-500 hover:text-slate-200"
               onClick={() => setXemBang((v) => !v)}
-              title={xemBang ? t('Quay lại chấm từng kỹ năng, mỗi em một ô to') : t('Mở lưới đủ các cột; lưới cuộn ngang trong thẻ')}>
+              title={xemBang ? t('Quay lại chấm từng kỹ năng, mỗi HV một ô to') : t('Mở lưới đủ các cột; lưới cuộn ngang trong thẻ')}>
               {xemBang ? t('Chấm từng kỹ năng') : t('Xem dạng bảng')}
             </button>
           )}

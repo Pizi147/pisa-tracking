@@ -373,7 +373,7 @@ function hoanTac(p: Principal, c: any) {
     .run(cu ? 'tam_dung' : null, cu?.luc ?? null, cu?.boi ?? null, cu ? cu.json ?? '{}' : null, c.id);
 }
 
-const KHONG_HOC_TIEP = 'Học tiếp chỉ khi em đang học lộ trình này (lộ trình đã đóng, hoặc em tạm dừng / đã nghỉ) — chọn Lộ trình mới.';
+const KHONG_HOC_TIEP = 'Học tiếp chỉ khi HV đang học lộ trình này (lộ trình đã đóng, hoặc HV tạm dừng / đã nghỉ) — chọn Lộ trình mới.';
 /** Em đang học CHÍNH lộ trình này: lộ trình mở, em đang học (không Lưu trữ), ghi danh đang học — điều kiện Học tiếp (một chỗ cho panel và lúc lưu). */
 const dangHocLoTrinh = (c: any) => c.status === 'active' && c.em_status === 'active' && c.ghi_danh === 'active' && !c.em_archived;
 /**
@@ -508,7 +508,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
     const c = docLoTrinh(cycleId);
     /* Đã có lựa chọn: lộ trình sau là của nó (Lộ trình mới đã có dữ liệu, hoàn tác không gỡ được) — Đổi không chặn. */
     const coLtSau = c.seq !== c.seq_cuoi;
-    if (coLtSau && !cu.buoc_tiep) throw badRequest('Em đã có lộ trình sau lộ trình này — bước tiếp chọn ở lộ trình mới nhất.');
+    if (coLtSau && !cu.buoc_tiep) throw badRequest('HV đã có lộ trình sau lộ trình này — bước tiếp chọn ở lộ trình mới nhất.');
     /* Ghi lựa chọn TRƯỚC khi làm: "Ngay bây giờ" ở lớp khác chuyển ngay trong cùng giao dịch, `apDungMotDong` đọc lựa chọn này để đóng lộ trình đã xong, mở lộ trình mới. */
     conn.prepare('UPDATE learning_cycles SET buoc_tiep = ?, buoc_tiep_luc = ?, buoc_tiep_boi = ?, buoc_tiep_hen = ?, buoc_tiep_json = ? WHERE id = ?').run(chon, homNay, p.userId, hen, JSON.stringify(ghi), cycleId);
     if (chon === 'ket_thuc') {
@@ -594,7 +594,7 @@ export function hoanTacHocTiepDoiLop(p: Principal, cycleId: number, daoVao: unkn
   const g = conn.prepare('SELECT * FROM ghi_dao WHERE id = ? AND loai = ? AND bang = ? AND doi_tuong_id = ?').get(Number(daoVao), LOAI_HOC_TIEP_DOI_LOP, 'learning_cycles', cycleId) as BanGhiDao | undefined;
   if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
   /* PTA rà #2026: cùng hạn với Hoàn tác xếp lịch / thêm HV — quá hạn thì Chuyển lớp (đổi lại bằng đường Chuyển lớp). */
-  if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw conflict(`Đã quá ${HOAN_TAC_PHUT} phút — dùng Chuyển lớp để đưa em về lớp cũ.`);
+  if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw conflict(`Đã quá ${HOAN_TAC_PHUT} phút — dùng Chuyển lớp để đưa HV về lớp cũ.`);
   tx(() => {
     conn.pragma('defer_foreign_keys = ON');
     daoLai(conn, g, p.userId);
@@ -700,7 +700,7 @@ export const SQL_CHO_BUOC_TIEP = `SELECT c.id, c.student_id, s.full_name AS ten,
        COALESCE(b.class_id, e.class_id) AS class_id, COALESCE(b.class_code, l.code) AS class_code, COALESCE(b.branch_id, l.branch_id) AS branch_id
   FROM learning_cycles c JOIN students s ON s.id = c.student_id LEFT JOIN ban_chup_lo_trinh b ON ${BAN_CHUP_CUOI} LEFT JOIN report_periods ep ON ep.id = c.exam_period_id
   LEFT JOIN enrollments e ON e.id = ${GHI_DANH} LEFT JOIN classes l ON l.id = e.class_id
- WHERE c.route IS NOT NULL AND c.buoc_tiep IS NULL AND s.archived_at IS NULL   -- chủ SP 26/11: em trong Lưu trữ không còn việc Chọn bước tiếp (đã có Quay lại học; thay P7)
+ WHERE c.route IS NOT NULL AND c.buoc_tiep IS NULL AND s.archived_at IS NULL   -- chủ SP 26/11: HV trong Lưu trữ không còn việc Chọn bước tiếp (đã có Quay lại học; thay P7)
    AND (c.status = 'active' OR COALESCE(b.ly_do, '') != 'chuyen_lop') AND ${CO_KET_QUA}
    AND c.seq = (SELECT MAX(seq) FROM learning_cycles x WHERE x.student_id = c.student_id)`;
 /** TD7: cả hệ thống nhớ trong request GET (Công việc, Học viên & Lớp gọi nhiều lần). Người gọi không sửa kết quả. */

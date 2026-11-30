@@ -147,7 +147,7 @@ function PanelKhongDat({ studentId, studentName, lop, ct, monTruot, ban, onDong,
         </div>
         {lf.loiCua(loi, 'nguyen-nhan') && <span className="mt-1 block text-xs text-late">{lf.loiCua(loi, 'nguyen-nhan')}</span>}
         <p className="m-0 mt-1 text-xs text-slate-500">
-          {nn === 'trung_tam' ? t('Sau khi em sang Fast Track: mỗi kỹ năng một Case + PA Tutor {n} buổi.', { n: mocThuong().khongDatKyVong.tutor })
+          {nn === 'trung_tam' ? t('Sau khi HV sang Fast Track: mỗi kỹ năng một Case + PA Tutor {n} buổi.', { n: mocThuong().khongDatKyVong.tutor })
             : nn === 'hoc_sinh' ? t('Ghi phương án, không Case.') : t('Trung tâm chưa dạy đủ hay học viên chưa theo kịp?')}
         </p>
       </Khoi>

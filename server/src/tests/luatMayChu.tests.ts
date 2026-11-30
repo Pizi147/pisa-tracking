@@ -107,7 +107,7 @@ export async function runLuatMayChuTests(t: YThucTestKit) {
     const q = (sql: string, ...a: unknown[]) => Number(m.prepare(sql).run(...a).lastInsertRowid);
     const N = '2026-09-10T00:00:00.000Z';
     q(`INSERT INTO branches (code, name, created_at) VALUES ('MB', 'Monbay', ?)`, N);
-    q(`INSERT INTO students (id, student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (1,'PISA1','Em 1','em 1',1,'active',?)`, N);
+    q(`INSERT INTO students (id, student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (1,'PISA1','HV 1','HV 1',1,'active',?)`, N);
     q(`INSERT INTO learning_cycles (id, student_id, seq, started_at, status, created_at) VALUES (1, 1, 1, '2026-07-01', 'active', ?)`, N);
     q(`INSERT INTO assessment_attempts (id, cycle_id, student_id, attempt_no, kind, status, created_at) VALUES (1, 1, 1, 1, 'mock', 'planned', ?)`, N);
     q(`INSERT INTO attempt_skills (attempt_id, skill, sit_status, sit_note, created_at) VALUES (1, 'listening', 'absent', 'Không dự thi — dấu "-" còn nguyên đến hết Chủ nhật.', ?)`, N);
@@ -150,7 +150,7 @@ export async function runLuatMayChuTests(t: YThucTestKit) {
     assert(!second.applied.some((x: string) => /PR-S1/.test(x)), `Lần hai áp lại PR-S1: ${second.applied.join(' | ')}`);
   });
 
-  check('PR-S1 · Tiền đề: dựng được học viên lớp thường và FT riêng cho phép kiểm, mỗi em một lượt có đủ bốn dòng lịch kỹ năng', () => {
+  check('PR-S1 · Tiền đề: dựng được học viên lớp thường và FT riêng cho phép kiểm, mỗi HV một lượt có đủ bốn dòng lịch kỹ năng', () => {
     const a = taoHocVien({ classCode: 'MB FOU 12', weekStart: '2026-09-07' });
     const b = taoHocVien({ classCode: 'MB FT 101', weekStart: '2026-09-14' });
     for (const x of [a, b]) {
@@ -179,7 +179,7 @@ export async function runLuatMayChuTests(t: YThucTestKit) {
 
   check('S11 · Vắng do Quản lý/GVCN xác nhận bằng tay KHÔNG mang cờ chốt dấu "-"', () => {
     const hv = taoHocVien({ classCode: 'MB FT 101', weekStart: '2026-09-14' });
-    skillSchedule.setSitStatus(P.mbManager, hv.attemptId, 'speaking', 'absent', 'Head xác nhận em vắng buổi Speaking');
+    skillSchedule.setSitStatus(P.mbManager, hv.attemptId, 'speaking', 'absent', 'Head xác nhận HV vắng buổi Speaking');
     assert(sit(hv.attemptId, 'speaking').sit_status === 'absent' && sit(hv.attemptId, 'speaking').flag === 0,
       `Vắng tay phải cờ 0: ${JSON.stringify(sit(hv.attemptId, 'speaking'))}`);
   });
@@ -215,7 +215,7 @@ export async function runLuatMayChuTests(t: YThucTestKit) {
     conn.prepare(`INSERT INTO skill_move_requests (attempt_id, skill, move_no, from_period_id, to_period_id, reason, requested_on, decide_by, status, created_at)
       VALUES (?, 'listening', 1, ?, ?, 'Vắng (thẻ cũ)', '2026-09-28', '2026-10-04', 'pending', ?)`).run(hv.attemptId, hv.periodId, week.ensurePeriod('2026-10-05').id, NOW);
     assert(settledCount(hv.attemptId, 'listening') === 1, 'Tiền đề: phải chốt đúng một lần');
-    skillSchedule.setSitStatus(P.mbManager, hv.attemptId, 'listening', 'scheduled', 'Head sửa: em có làm bài');
+    skillSchedule.setSitStatus(P.mbManager, hv.attemptId, 'listening', 'scheduled', 'Head sửa: HV có làm bài');
     assert(!conn.prepare(`SELECT 1 FROM skill_move_requests WHERE attempt_id = ? AND status = 'pending'`).get(hv.attemptId),
       'Quản lý đổi kết luận thì đề nghị dời máy đã gửi phải được rút');
     attempts.saveScore(P.lrTeacher, hv.attemptId, 'listening', { noShow: true }, '2026-09-29');
@@ -284,7 +284,7 @@ export async function runLuatMayChuTests(t: YThucTestKit) {
     const before = countOf('no_plan');
     const hv = taoHocVien({ classCode: 'MB FOU 12', weekStart: '2026-09-07' });
     conn.prepare(`UPDATE assessment_attempts SET status = 'done' WHERE id = ?`).run(hv.attemptId);
-    assert(countOf('no_plan') === before, `Em lớp thường bị đếm vào "chưa có tuần MT": ${before} → ${countOf('no_plan')}`);
+    assert(countOf('no_plan') === before, `HV lớp thường bị đếm vào "chưa có tuần MT": ${before} → ${countOf('no_plan')}`);
   });
 
   check('§6 · Lượt lớp thường đủ bốn môn (số câu đúng) KHÔNG còn "thiếu điểm"; thiếu một môn thì có', () => {
@@ -429,7 +429,7 @@ export async function runLuatMayChuTests(t: YThucTestKit) {
     }), /Chủ đề không hợp lệ/, 'Học viên FT tạo Case Writing chung');
   });
 
-  check('S1→LT2a · Case Progress Test nằm đúng lộ trình của lượt (không phải khoá cũ đã hoàn tất của cùng em)', () => {
+  check('S1→LT2a · Case Progress Test nằm đúng lộ trình của lượt (không phải khoá cũ đã hoàn tất của cùng HV)', () => {
     const hv = taoHocVien({ classCode: 'MB FOU 12', weekStart: '2026-09-07' });
     const other = Number(conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, started_at, status, created_at)
       VALUES (?, 2, NULL, 'FOU', ?, 'completed', ?)`).run(hv.sid, '2026-05-04', NOW).lastInsertRowid);
@@ -550,7 +550,7 @@ export async function runLuatMayChuTests(t: YThucTestKit) {
     /* PR-QU (chủ sản phẩm 04/10): GVBM hoàn thành được Case ĐÚNG môn mình dạy, không được Case môn khác. */
     assert(cases.canCloseCase(P.sTeacher, ctx('speaking')) === true, 'GVBM Speaking phải hoàn thành được Case Speaking (PR-QU)');
     assert(cases.canCloseCase(P.sTeacher, ctx('listening')) === (P.sTeacher.userId === P.coreTeacher.userId), 'GVBM Speaking hoàn thành được Case Listening');
-    assertThrows(() => cases.closeCaseOutcome(P.coreTeacher, sp.id, { outcome: 'improved', note: 'Em đã tiến bộ rõ ở phần nói.' }),
+    assertThrows(() => cases.closeCaseOutcome(P.coreTeacher, sp.id, { outcome: 'improved', note: 'HV đã tiến bộ rõ ở phần nói.' }),
       /Head|GVCN/, 'GVCN hoàn thành Case Speaking qua đường chốt kết quả');
     const card = (cases.skillSupportBoard(P.coreTeacher, hv.sid) as any).rows.flatMap((r: any) => r.cases);
     assert(card.find((x: any) => x.id === sp.id)?.canClose === false && card.find((x: any) => x.id === li.id)?.canClose === true,
@@ -632,7 +632,7 @@ export async function runLuatMayChuTests(t: YThucTestKit) {
     assert(st(xb.caseId).status === 'done' && st(xb.caseId).r === 'luu_tru', `Tạm dừng: ${JSON.stringify(st(xb.caseId))}`);
   });
 
-  check('S16 · FT "Kết luận lộ trình": kèm cờ dongCaseKhiKetThuc (em thôi học) → đóng Case; không cờ (học tiếp) → Case giữ', () => {
+  check('S16 · FT "Kết luận lộ trình": kèm cờ dongCaseKhiKetThuc (HV thôi học) → đóng Case; không cờ (học tiếp) → Case giữ', () => {
     const mk = () => {
       const hv = taoHocVien({ classCode: 'MB FT 101', weekStart: '2026-09-07' });
       const c = cases.reportIssue(P.mbManager, {
@@ -666,7 +666,7 @@ export async function runLuatMayChuTests(t: YThucTestKit) {
     const r1 = systemClose.closeCasesOnProgrammeSwitch(P.mbManager.userId, hv.sid, 'normal', TODAY);
     const st = (id: number) => conn.prepare('SELECT status, system_close_reason AS r FROM sos_cases WHERE id = ?').get(id) as any;
     assert(r1.closedCaseIds.includes(ftCase.id) && st(ftCase.id).r === 'moved_to_normal', `FT → lớp thường: ${JSON.stringify(st(ftCase.id))}`);
-    assert(st(nCase.id).status !== 'done', 'Case lớp thường không được đóng khi em SANG lớp thường');
+    assert(st(nCase.id).status !== 'done', 'Case lớp thường không được đóng khi HV SANG lớp thường');
     assert(domain.SYSTEM_CLOSE_REASON_LABEL.moved_to_normal === 'Chuyển sang lớp thường', 'Không viết "Normal" trên màn (đặc tả §2)');
     systemClose.closeCasesOnProgrammeSwitch(P.mbManager.userId, hv.sid, 'ft', TODAY);
     assert(st(nCase.id).status === 'done' && st(nCase.id).r === 'moved_to_ft', `Lớp thường → FT: ${JSON.stringify(st(nCase.id))}`);
@@ -676,15 +676,15 @@ export async function runLuatMayChuTests(t: YThucTestKit) {
 
   console.log('\nPR-S1 · 13. Bộ demo theo luật mới');
 
-  check('S16 · Bộ demo: em đã kết thúc học (Vũ Thu Uyên) không còn Case mở — Case của em đóng "Học viên kết thúc khoá"', () => {
+  check('S16 · Bộ demo: HV đã kết thúc học (Vũ Thu Uyên) không còn Case mở — Case của HV đóng "Học viên kết thúc khoá"', () => {
     const rows = conn.prepare(
       `SELECT sc.id, sc.status, sc.system_close_reason AS r FROM sos_cases sc
          LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
          JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
         WHERE s.status = 'finished' AND sc.id <= ?`,
     ).all(t.seedMax.sos_cases) as any[];
-    assert(rows.length > 0, 'Bộ demo phải có em đã kết thúc học từng có Case');
-    assert(rows.every((x) => x.status === 'done'), `Còn Case mở của em đã kết thúc: ${JSON.stringify(rows.filter((x) => x.status !== 'done'))}`);
+    assert(rows.length > 0, 'Bộ demo phải có HV đã kết thúc học từng có Case');
+    assert(rows.every((x) => x.status === 'done'), `Còn Case mở của HV đã kết thúc: ${JSON.stringify(rows.filter((x) => x.status !== 'done'))}`);
     assert(rows.some((x) => x.r === 'course_ended'), 'Phải có Case đóng bởi hệ thống "Học viên kết thúc khoá"');
   });
 
@@ -720,7 +720,7 @@ export async function runLuatMayChuTests(t: YThucTestKit) {
     assert(j && String(j.detail).includes('Đổi lịch học') && String(j.detail).includes('Không có lưu ý'), `Hành trình: ${j?.detail}`);
   });
 
-  check('RB-3 · Em còn Case mở thì KHÔNG được chọn "Không có lưu ý" — phải ghi bàn giao (Q10)', () => {
+  check('RB-3 · HV còn Case mở thì KHÔNG được chọn "Không có lưu ý" — phải ghi bàn giao (Q10)', () => {
     const hv = taoHocVien({ classCode: 'MB FOU 12', weekStart: '2026-09-07' });
     diem(hv.attemptId, 'listening', 10, 40);
     caseTuTinHieu(pGvcnFou, tinHieu(hv.attemptId, 'listening'));
@@ -732,10 +732,10 @@ export async function runLuatMayChuTests(t: YThucTestKit) {
 
   console.log('\nPR-S1 · 15. RB-9 — lưu trữ học viên chỉ khi Quản lý bấm, không có tác vụ ngầm');
 
-  check('RB-9 · Không còn hàm tự lưu trữ sau N ngày; Quản lý lưu trữ / bỏ lưu trữ được em đã kết thúc, có audit; GV không được; em đang học không lưu trữ được', () => {
+  check('RB-9 · Không còn hàm tự lưu trữ sau N ngày; Quản lý lưu trữ / bỏ lưu trữ được HV đã kết thúc, có audit; GV không được; HV đang học không lưu trữ được', () => {
     assert(!('archiveDueStudents' in studentsSvc) && domain.ARCHIVE_AFTER_DAYS === undefined, 'Còn đường tự lưu trữ sau N ngày');
     const hv = taoHocVien({ classCode: 'MB FOU 12', weekStart: '2026-09-07' });
-    assertThrows(() => studentsSvc.archiveStudent(P.mbManager, hv.sid), /đã kết thúc/, 'Lưu trữ em đang học');
+    assertThrows(() => studentsSvc.archiveStudent(P.mbManager, hv.sid), /đã kết thúc/, 'Lưu trữ HV đang học');
     studentsSvc.setStudentStatus(P.mbManager, hv.sid, 'finished', TODAY, 'Kết thúc');
     /* PR-XOA §2: Kết thúc học đã tự lưu trữ — bỏ lưu trữ trước để thử lại đúng nút Lưu trữ của Quản lý. */
     studentsSvc.unarchiveStudent(P.mbManager, hv.sid);

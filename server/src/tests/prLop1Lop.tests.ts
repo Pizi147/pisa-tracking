@@ -130,11 +130,11 @@ export async function runPrLop1LopTests(t: any) {
    * mang `classId null` nếu đường đủ có đọc. Dựng: (a) một lượt quá hạn của em lớp 3 bỏ `class_id`; (b) một Case không gắn lượt (`attempt_id NULL`) của em
    * khác lớp 3. Mọi vai: `viec-theo-em` (theoEm + cuaToi) giống hệt đường đủ, badge = công thức cũ; Case (b) có mặt ở QL.
    */
-  check('L1 · RF1 dựng dữ liệu: lượt class_id NULL của em đang học + Case không gắn lượt — viec-theo-em + badge như đường đủ', () => {
+  check('L1 · RF1 dựng dữ liệu: lượt class_id NULL của HV đang học + Case không gắn lượt — viec-theo-em + badge như đường đủ', () => {
     const lop = lopActive.find((l) => l.id === 3)!;
     /* Lượt có việc Nhập điểm quá hạn của một em lớp 3 (QL đường đủ) — bỏ class_id thì việc đó chỉ còn ở đường đủ nếu đường đủ đọc lượt không gắn lớp. */
     const viec0 = (Object.values(chay(P.mbManager, 3, true).r.theoEm).flat() as any[]).find((it) => it.group === 'score' && it.attemptId && it.urgency === 'overdue');
-    assert(viec0, 'dữ liệu demo: cần việc Nhập điểm quá hạn của em lớp 3');
+    assert(viec0, 'dữ liệu demo: cần việc Nhập điểm quá hạn của HV lớp 3');
     const luot = { id: viec0.attemptId as number, student_id: viec0.studentId as number };
     const em2 = (conn.prepare(`SELECT student_id FROM enrollments WHERE class_id = 3 AND status = 'active' AND student_id != ? ORDER BY student_id LIMIT 1`).get(luot.student_id) as any).student_id;
     const cy = (conn.prepare(`SELECT id FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1`).get(em2) as any).id;

@@ -92,5 +92,5 @@ export function migratePrKyVongTuDat(conn: any, applied: string[]) {
   if (conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_KY_VONG_TU_DAT)) return;
   const r = suaKyVongTuDat(conn);
   conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_KY_VONG_TU_DAT, demoToday(), nowIso());
-  if (r.em.length) applied.push(`KY-VONG-MT0: ${r.em.length} em "Không đạt" mà MT0 đạt mốc → Đạt, đóng ${r.caseDong.length} Case Kỳ vọng (khôi phục: npm run khoi-phuc-ky-vong-tu-dat).`);
+  if (r.em.length) applied.push(`KY-VONG-MT0: ${r.em.length} HV "Không đạt" mà MT0 đạt mốc → Đạt, đóng ${r.caseDong.length} Case Kỳ vọng (khôi phục: npm run khoi-phuc-ky-vong-tu-dat).`);
 }

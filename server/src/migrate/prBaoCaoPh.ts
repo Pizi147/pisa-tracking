@@ -16,5 +16,5 @@ export function migratePrBaoCaoPh(conn: any, applied: string[]) {
   UNIQUE (dot, student_id, phan)
 )`);
   conn.exec('CREATE INDEX IF NOT EXISTS idx_bcph_lop_dot ON bao_cao_ph(class_id, dot)');
-  applied.push('BAO-CAO-PH: thêm bảng bao_cao_ph — báo cáo gửi phụ huynh theo (đợt, em, phần).');
+  applied.push('BAO-CAO-PH: thêm bảng bao_cao_ph — báo cáo gửi phụ huynh theo (đợt, HV, phần).');
 }

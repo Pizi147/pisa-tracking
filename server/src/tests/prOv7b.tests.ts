@@ -52,12 +52,12 @@ export async function runPrOv7bTests(t: YThucTestKit) {
   const NOTE = 'Đúng 15/20 câu điền số tuần này';
   const LUA_CHON: Record<string, Record<string, unknown>> = {
     keep: { decision: 'keep', outcome: 'partial', note: NOTE },
-    end: { decision: 'end', outcome: 'improved', note: 'Em nghe số và tên riêng đúng hết' },
+    end: { decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết' },
     adjust: { decision: 'adjust', outcome: 'unchanged', note: 'Vẫn sai số có hai chữ số', decisionNote: 'Đổi cách luyện',
       adjust: { description: 'Tự học Listening — nghe chép số liệu 20 phút mỗi ngày' } },
     replace: { decision: 'replace', outcome: 'worse', note: 'Sai nhiều hơn tuần trước', decisionNote: 'Tự học không hiệu quả',
       newPlan: { kind: 'extra_support', description: 'Học kèm 1-1 với Tutor 2 buổi/tuần' } },
-    ask_manager: { decision: 'ask_manager', outcome: 'unchanged', note: 'Không tiến bộ sau hai tuần', decisionNote: 'Cần Head xếp tutor buổi tối cho em' },
+    ask_manager: { decision: 'ask_manager', outcome: 'unchanged', note: 'Không tiến bộ sau hai tuần', decisionNote: 'Cần Head xếp tutor buổi tối cho HV' },
   };
   const ghi = (ivId: number, k: string, p = GV) => cases.updateResult(p, ivId, LUA_CHON[k]);
   const fuMoi = (ivId: number) => get('SELECT * FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1', ivId);
@@ -167,7 +167,7 @@ export async function runPrOv7bTests(t: YThucTestKit) {
       adjust: { description: 'Bổ trợ 2 buổi/tuần — tập trung bài đọc dài' } },
     ask: { decision: 'ask_manager', outcome: 'unchanged', note: 'Chưa tiến bộ rõ ở dạng bài dài', decisionNote: 'Cần Head xếp thêm phòng học buổi tối' },
   };
-  const MT = (tyLe: number, outcome = 'improved') => ({ outcome, note: 'Hết mốc bổ trợ, em làm Mini Test', miniTest: { tyLe, ngay: TODAY } });
+  const MT = (tyLe: number, outcome = 'improved') => ({ outcome, note: 'Hết mốc bổ trợ, HV làm Mini Test', miniTest: { tyLe, ngay: TODAY } });
   for (const [ten, cu, moi] of [['keep → adjust', BT.keep, BT.adjust], ['adjust → ask', BT.adjust, BT.ask], ['ask → keep', BT.ask, BT.keep]] as const) {
     check(`OV7b-2 · nhóm bổ trợ: ${ten} — kết quả chép sang PA anh em đảo theo, = như chỉ ghi lần mới`, () => thu(() => {
       const [a, b] = soSanh(nhomBoTro(false), () => cu, () => moi);
@@ -285,7 +285,7 @@ export async function runPrOv7bTests(t: YThucTestKit) {
   // ==================================================================== 5 · Xem lại sau hỗ trợ
   check('OV7b-9 · sửa "Xem lại sau hỗ trợ" lần mới nhất: người ghi + QL, nhật ký trước → sau, Hành trình cùng dòng; lần cũ 400; GV khác 403', () => thu(() => {
     const s = em(); const { caseId, ivId } = caseVaPa(s);
-    cases.recordFollowUp(GV, caseId, { interventionId: ivId, outcome: 'partial', note: 'Xem lại: em nghe số khá hơn' });
+    cases.recordFollowUp(GV, caseId, { interventionId: ivId, outcome: 'partial', note: 'Xem lại: HV nghe số khá hơn' });
     const cu = get('SELECT * FROM case_followups WHERE case_id = ? AND next_step IS NULL ORDER BY id DESC LIMIT 1', caseId);
     cases.recordFollowUp(GV, caseId, { interventionId: ivId, outcome: 'improved', note: 'Xem lại lần hai: đúng hết số' });
     const moi = get('SELECT * FROM case_followups WHERE case_id = ? AND next_step IS NULL ORDER BY id DESC LIMIT 1', caseId);

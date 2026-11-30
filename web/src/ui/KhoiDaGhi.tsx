@@ -108,7 +108,7 @@ export function useChenLo<T>(chen: (c: T) => Promise<unknown> | void, go: (c: T)
 export function DaiChenLo({ n, onHoanTac }: { n: number; onHoanTac: () => void }) {
   return (
     <div className="bao-chen" role="status">
-      <b>✓ {t('Đã chèn {n} em', { n })}</b>
+      <b>✓ {t('Đã chèn {n} HV', { n })}</b>
       <button type="button" className="link-nho" onClick={onHoanTac}>{t('Hoàn tác')}</button>
     </div>
   );

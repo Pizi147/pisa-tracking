@@ -187,7 +187,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
     q.can.length ? t('Cần báo cáo {ky}', { ky: nganKy(q.can) }) : null].filter(Boolean).join(' · ');
   const boEm = async (ds: { id: number; ten: string }[], q: QuyetDinh) => {
     if (!ds.length || dangBo) return;
-    const ai = ds.length === 1 ? ds[0].ten : t('{n} em', { n: ds.length });
+    const ai = ds.length === 1 ? ds[0].ten : t('{n} HV', { n: ds.length });
     const nhan = q === null ? t('Đã khôi phục báo cáo · {ten}', { ten: ai })
       : q === 'em' ? t('Không báo cáo · {ten}', { ten: ai }) : `${chuKy(q)} · ${ai}`;
     setDangBo(true);
@@ -229,7 +229,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
         <span className="grid gap-1.5">
           <span role="group" aria-label={t('Không cần báo cáo')} className="flex flex-wrap items-center gap-1.5">
             <span className="mr-1 min-w-[124px] text-[13px] text-slate-400">{t('Không cần báo cáo')}</span>
-            <button type="button" aria-pressed={!kyQuyet} className={`btn btn-sm min-h-[44px] sm:min-h-0 ${!kyQuyet ? NUT_BAT : ''}`} onClick={() => { setKyBo([]); setKyCan([]); }}>{t('Cả em')}</button>
+            <button type="button" aria-pressed={!kyQuyet} className={`btn btn-sm min-h-[44px] sm:min-h-0 ${!kyQuyet ? NUT_BAT : ''}`} onClick={() => { setKyBo([]); setKyCan([]); }}>{t('Cả HV')}</button>
             {kyNang.map((p) => nutKy(p, kyBo.includes(p.khoa), 'bo'))}
           </span>
           {kyKhongHoc.length > 0 && (
@@ -242,8 +242,8 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
         </span>
       )}
       viec={[
-        ...(chonCan.length ? [{ key: 'bo', nhan: kyQuyet ? `${chuKy(kyQuyet)} · ${t('{n} em', { n: chonCan.length })}` : t('Không báo cáo · {n} em', { n: chonCan.length }), chinh: true }] : []),
-        ...(chonBo.length ? [{ key: 'khoi-phuc', nhan: t('Khôi phục · {n} em', { n: chonBo.length }), chinh: !chonCan.length }] : []),
+        ...(chonCan.length ? [{ key: 'bo', nhan: kyQuyet ? `${chuKy(kyQuyet)} · ${t('{n} HV', { n: chonCan.length })}` : t('Không báo cáo · {n} HV', { n: chonCan.length }), chinh: true }] : []),
+        ...(chonBo.length ? [{ key: 'khoi-phuc', nhan: t('Khôi phục · {n} HV', { n: chonBo.length }), chinh: !chonCan.length }] : []),
       ]} />
   );
   const oTick = (e: { id: number; ten: string }) => data.quyetDot && <OChon chon={chon} id={e.id} ten={e.ten} />;
@@ -264,11 +264,11 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
       {(dotHien ?? (data.dot ? null : data.sapMo)) && <ChipHan loai="viec-van-hanh" han={(dotHien ?? data.sapMo)!.han} vien />}
       {data.dot && toiCon !== null && (
         <span className="text-[13px] text-dim">{toiCon > 0
-          ? <>{t('bạn còn')} <b className="text-[14px] tabular-nums text-slate-100">{toiCon}</b> / {em.length} {t('em')}</>
+          ? <>{t('bạn còn')} <b className="text-[14px] tabular-nums text-slate-100">{toiCon}</b> / {em.length} {t('HV')}</>
           : <span className="font-semibold text-ok">✓ {t('Xong phần của bạn')}</span>}</span>
       )}
       <span className="flex-1" />
-      {data.dot && <span className="text-[13px] text-dim">{t('Cả lớp đủ')} <b className="text-[14px] tabular-nums text-slate-100">{soDu}</b> / {em.length} {t('em')}</span>}
+      {data.dot && <span className="text-[13px] text-dim">{t('Cả lớp đủ')} <b className="text-[14px] tabular-nums text-slate-100">{soDu}</b> / {em.length} {t('HV')}</span>}
       {/* BAO-PH-DAT-NHANH (chủ SP 15/11): thanh công cụ của tab, không trong tiêu đề bảng (V5). Chỉ khi người xem viết được một phần có tiêu chí. */}
       {phanDat.length > 0 && <button ref={nutDatNhanh} type="button" className={nutDot} aria-expanded={datNhanh} onClick={() => { setMo(null); setDatNhanh((x) => !x); }}>{t('Đặt nhanh')}</button>}
       {data.quyetDot && (data.sapMo || (data.dot && dotHien?.them)) && <>
@@ -285,7 +285,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
       )}
       {data.xuat && data.dot && (['xlsx', 'pdf'] as const).map((k) => (
         <button key={k} type="button" className="btn btn-sm min-h-[44px] font-semibold sm:min-h-0" disabled={dangXuat !== null} onClick={() => void xuat(null, k)}
-          title={k === 'pdf' ? t('Mỗi em một tệp PDF, gói .zip') : undefined}>
+          title={k === 'pdf' ? t('Mỗi HV một tệp PDF, gói .zip') : undefined}>
           {dangXuat === `${k}:0` ? chuDangXuat(k, td) : k === 'pdf' ? t('Xuất PDF lớp') : t('Xuất Excel lớp')}</button>
       ))}
       {/* QC-GAN Q83: ⓘ cạnh nút Xuất — việc Admin tự rời Công việc (không panel nên không có dòng quy chế). */}
@@ -392,7 +392,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
             );
           })}
         </ul>
-        {!them && em.length > 8 && <button type="button" className="btn mt-2 min-h-[44px] font-semibold" onClick={() => setThem(true)}>{t('Xem thêm {n} em', { n: em.length - 8 })}</button>}
+        {!them && em.length > 8 && <button type="button" className="btn mt-2 min-h-[44px] font-semibold" onClick={() => setThem(true)}>{t('Xem thêm {n} HV', { n: em.length - 8 })}</button>}
         {/* BO-BAO-CAO-PH: em đã bỏ — danh sách mờ riêng sau mọi em cần báo cáo; Khôi phục bấm thẳng (Head / Quản trị / Admin). */}
         {emBo.length > 0 && (
           <ul className="m-0 mt-2 list-none divide-y border-t p-0" style={{ borderColor: 'var(--line)' }}>
@@ -511,7 +511,7 @@ function HopDatNhanh({ neo, lopId, lopMa, dot, bo, phan, onDoi, onDong }: {
       const r = await api.post<KqDatNhanh>(`${duong}/dat-nhanh`, { dot, phan: khoa, muc, o });
       quenBanXem(duong);
       onDoi(nhan(r));
-      const phu = [r.thieuChu ? t('{n} em còn thiếu {o}', { n: r.thieuChu, o: oChu }) : null,
+      const phu = [r.thieuChu ? t('{n} HV còn thiếu {o}', { n: r.thieuChu, o: oChu }) : null,
         r.boQua ? t('{n} ô vừa có người chấm — giữ nguyên', { n: r.boQua }) : null].filter(Boolean).join(' · ');
       const kq = Object.fromEntries(r.o.map((x) => [x.studentId, x.khoa]));
       const moi = r.o.filter((x) => x.moi).map((x) => x.studentId);
@@ -558,10 +558,10 @@ function HopDatNhanh({ neo, lopId, lopMa, dot, bo, phan, onDoi, onDong }: {
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
           : loading || !data ? <Skeleton rows={2} />
           : soO ? <>
-            <p className="m-0 text-slate-100"><b className="tabular-nums">{soO}</b> {t('ô trống')} · <b className="tabular-nums">{soEm}</b> {t('em')}</p>
+            <p className="m-0 text-slate-100"><b className="tabular-nums">{soO}</b> {t('ô trống')} · <b className="tabular-nums">{soEm}</b> {t('HV')}</p>
             <p className="m-0 mt-1 text-slate-400">{t('Ô đã chấm giữ nguyên.')}</p>
-            {thieuChu > 0 && <p className="m-0 mt-1 font-semibold text-soon">{t('{n} em còn thiếu {o} — viết từng em sau', { n: thieuChu, o: oChu })}</p>}
-          </> : <p className="m-0 text-slate-400">{t('Mọi em đã có mức ở phần này.')}</p>}
+            {thieuChu > 0 && <p className="m-0 mt-1 font-semibold text-soon">{t('{n} HV còn thiếu {o} — viết từng HV sau', { n: thieuChu, o: oChu })}</p>}
+          </> : <p className="m-0 text-slate-400">{t('Mọi HV đã có mức ở phần này.')}</p>}
         {loi && <p role="alert" className="m-0 mt-2 font-semibold text-bad">{loi} · {t('Chưa ô nào được lưu.')}</p>}
       </div>
       <div className="flex justify-end gap-2 border-t pt-2.5" style={{ borderColor: 'var(--line)' }}>
@@ -749,7 +749,7 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
   const ds = data?.em ?? [];
   const duCua = (e: EmPhan) => phanDu(phan, ban.current.get(e.id)?.daLuu ?? e.banGhi);
   const soDu = ds.filter(duCua).length;
-  const ngCanh = data && [dich(data.dot.nhan), <span key="du"><b className="text-slate-100">{soDu}/{ds.length}</b> {t('em đủ')}</span>, t('hạn {ngay}', { ngay: ngay(data.dot.han, homNay) })];
+  const ngCanh = data && [dich(data.dot.nhan), <span key="du"><b className="text-slate-100">{soDu}/{ds.length}</b> {t('HV đủ')}</span>, t('hạn {ngay}', { ngay: ngay(data.dot.han, homNay) })];
   const em = ds.find((e) => e.id === chon) ?? ds[0];
   const b = em ? lay(em) : null;
   const i = em ? ds.indexOf(em) : -1;
@@ -783,7 +783,7 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
       <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={dongNut}>{t('Đóng')}</button>
     </>,
     chinh: <button type="button" className="btn btn-primary min-h-[44px] font-semibold max-sm:w-full sm:min-h-0" onClick={() => void luuTiep()}>
-      {b?.tt === 'dang' ? t('Đang lưu…') : t('Lưu · em tiếp ›')}</button>,
+      {b?.tt === 'dang' ? t('Đang lưu…') : t('Lưu · HV tiếp ›')}</button>,
   };
 
   return (
@@ -799,19 +799,19 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
           <div className="grid gap-0 sm:grid-cols-[200px_minmax(0,1fr)] sm:-mx-4 sm:-my-3">
             {dt ? (
               <div className="mb-3 flex items-center gap-2">
-                <button type="button" className="btn h-11 w-11 justify-center" aria-label={t('Em trước')} disabled={i <= 0} onClick={() => setChon(ds[i - 1].id)}>‹</button>
+                <button type="button" className="btn h-11 w-11 justify-center" aria-label={t('HV trước')} disabled={i <= 0} onClick={() => setChon(ds[i - 1].id)}>‹</button>
                 {/* GD-5 (R5.2 #48): đi tới em bằng ô chọn có tìm — em chưa viết xong lên trước, "Xong" sau; giữ ‹ › hai bên. */}
                 <div className="min-w-0 flex-1">
-                  <ChonNguoi key={em.id} value={{ kieu: 'tai_khoan', id: em.id, ten: em.ten, phu: t('Em {n}', { n: i + 1 }) }} nhom="nhan_vien" choToi={false} choNgoai={false}
-                    ariaLabel={t('Học viên')} placeholder={t('Gõ tên em…')} onChange={(v) => { if (v?.kieu === 'tai_khoan') setChon(v.id); }}
+                  <ChonNguoi key={em.id} value={{ kieu: 'tai_khoan', id: em.id, ten: em.ten, phu: t('HV {n}', { n: i + 1 }) }} nhom="nhan_vien" choToi={false} choNgoai={false}
+                    ariaLabel={t('Học viên')} placeholder={t('Gõ tên HV…')} onChange={(v) => { if (v?.kieu === 'tai_khoan') setChon(v.id); }}
                     ds={[...ds.map((e, k) => ({ e, k })).filter((x) => !duCua(x.e)), ...ds.map((e, k) => ({ e, k })).filter((x) => duCua(x.e))]
-                      .map(({ e, k }) => ({ id: e.id, ten: e.ten, phu: t('Em {n}', { n: k + 1 }), nhom: duCua(e) ? t('Xong') : t('Chưa xong') }))} />
+                      .map(({ e, k }) => ({ id: e.id, ten: e.ten, phu: t('HV {n}', { n: k + 1 }), nhom: duCua(e) ? t('Xong') : t('Chưa xong') }))} />
                 </div>
-                <button type="button" className="btn h-11 w-11 justify-center" aria-label={t('Em sau')} disabled={i >= ds.length - 1} onClick={() => setChon(ds[i + 1].id)}>›</button>
+                <button type="button" className="btn h-11 w-11 justify-center" aria-label={t('HV sau')} disabled={i >= ds.length - 1} onClick={() => setChon(ds[i + 1].id)}>›</button>
               </div>
             ) : (
               <ul className="m-0 list-none border-r py-2.5 pl-0" style={{ borderColor: 'var(--line)' }} aria-label={t('Học viên')}>
-                <li className="px-4 pb-2 text-[13px] font-medium text-slate-500">{t('{n} em', { n: ds.length })}</li>
+                <li className="px-4 pb-2 text-[13px] font-medium text-slate-500">{t('{n} HV', { n: ds.length })}</li>
                 {ds.map((e) => {
                   const bb = ban.current.get(e.id);
                   const du = duCua(e);
@@ -848,7 +848,7 @@ function HetEm({ lopMa, phan, dotNhan, so, phanTiep, onPhanTiep, onDong }: {
   return (
     <div className="py-2">
       <h3 className="m-0 text-[16px] font-bold text-slate-100">{t('Xong phần của bạn')}</h3>
-      <p className="m-0 mt-1 text-sm text-slate-400">{lopMa} · {phan.khoa === 'chung' ? t('Nhận xét chung') : phan.ten} · {dotNhan}: {t('{so} em đủ', { so })}</p>
+      <p className="m-0 mt-1 text-sm text-slate-400">{lopMa} · {phan.khoa === 'chung' ? t('Nhận xét chung') : phan.ten} · {dotNhan}: {t('{so} HV đủ', { so })}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         {tiep && <button type="button" className="btn btn-primary min-h-[44px] font-semibold sm:min-h-0" onClick={() => onPhanTiep(tiep.khoa, tiep.thieu[0] ?? 0)}>
           {t('Phần tiếp: {phan} ›', { phan: tiep.khoa === 'chung' ? t('Nhận xét chung') : tiep.ten })}</button>}
@@ -915,7 +915,7 @@ function FormEm({ em, phan, form, dotTruoc, thang, homNay, du, nhap, onDoi, onRo
         <div className="viet-ghi mot">
           <div className="o-chu">
             <textarea id={`bc-chu-${em.id}`} className="field w-full" rows={4} value={form.chu}
-              placeholder={phan.khoa === 'chung' ? t('Viết cho phụ huynh: tình hình chung, ý thức, điều gia đình cần phối hợp') : t('Viết cho phụ huynh: em cần cải thiện gì, ở nhà giúp thế nào')} onChange={(ev) => { const chu = ev.target.value; onDoi((f) => ({ ...f, chu }), false); }} onBlur={onRoiChu} />
+              placeholder={phan.khoa === 'chung' ? t('Viết cho phụ huynh: tình hình chung, ý thức, điều gia đình cần phối hợp') : t('Viết cho phụ huynh: HV cần cải thiện gì, ở nhà giúp thế nào')} onChange={(ev) => { const chu = ev.target.value; onDoi((f) => ({ ...f, chu }), false); }} onBlur={onRoiChu} />
             <DuoiOChu tai={daGhi.tai} loi={daGhi.loi} onThuLai={daGhi.thuLai} chen={chen.gan} onHoanTac={chen.hoanTac} />
           </div>
           <KhoiDaGhi nhan={daGhi.nhan} ds={daGhi.ds} toiId={daGhi.toiId} homNay={homNay} mon={phan.khoa === 'chung' ? null : phan.khoa}

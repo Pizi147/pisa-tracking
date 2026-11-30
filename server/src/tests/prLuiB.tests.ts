@@ -12,7 +12,7 @@ export async function runPrLuiBTests(t: YThucTestKit) {
   const d: any = await import('../../../shared/domain/index.ts');
   console.log('\nPR-LUI-b · Đường lui Học viên & Lớp');
 
-  check('LUIb-1 · menu ⋮: "Quay lại học" (P7 — đường Học lại cũ) hiện đúng khi có quyền hocLai và em đã kết thúc; GVCN không có', () => {
+  check('LUIb-1 · menu ⋮: "Quay lại học" (P7 — đường Học lại cũ) hiện đúng khi có quyền hocLai và HV đã kết thúc; GVCN không có', () => {
     const quyen = (o: Record<string, boolean>) => ({ lopHoc: { quyen: { ghiLoTrinhTiep: false, chuyenLop: false, tamDung: false, quayLai: false, ketThuc: false, luuTru: false, boLuuTru: false, ...o } } });
     const keys = (o: Record<string, boolean>, status: string) => d.mucQuanLyHocVien({ canEdit: false, cycle: null, status, ...quyen(o) }).map((m: any) => m.key);
     assert(keys({ hocLai: true, boLuuTru: true }, 'finished').join() === 'quay-lai', keys({ hocLai: true, boLuuTru: true }, 'finished').join());
@@ -74,9 +74,9 @@ export async function runPrLuiBTests(t: YThucTestKit) {
     assert(dangC.every((id) => c[id] === 'active') && c[cuC] === 'abandoned', `lộ trình: ${JSON.stringify(c)}`);
   }));
 
-  await checkAsync('LUIb-4 · hocLai: chỉ QL / QT; GVCN 403, QL chi nhánh khác 403; em đang học 400; ngày trước ngày kết thúc 400; ngày tương lai 400', () => thu(() => {
+  await checkAsync('LUIb-4 · hocLai: chỉ QL / QT; GVCN 403, QL chi nhánh khác 403; HV đang học 400; ngày trước ngày kết thúc 400; ngày tương lai 400', () => thu(() => {
     const sid = emDangHoc('MB FT 101');
-    assert(maLoi(() => svc.hocLai(P.mbManager, sid)) === 400, 'em đang học → 400');
+    assert(maLoi(() => svc.hocLai(P.mbManager, sid)) === 400, 'HV đang học → 400');
     svc.setStudentStatus(P.mbManager, sid, 'finished', TODAY, 'Nghỉ học');
     assert(maLoi(() => svc.hocLai(P.coreTeacher, sid)) === 403, 'GVCN 403');
     assert(maLoi(() => svc.hocLai(P.cpManager, sid)) === 403, 'QL chi nhánh khác 403');
@@ -89,7 +89,7 @@ export async function runPrLuiBTests(t: YThucTestKit) {
   await checkAsync('LUIb-5 · Case đã đóng "Học viên kết thúc khoá" GIỮ đóng khi học lại', () => thu(() => {
     const row = conn.prepare(`SELECT s.id FROM students s JOIN sos_cases c ON c.student_id = s.id AND c.status != 'done'
         JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' WHERE s.status = 'active' AND e.class_id = ? ORDER BY s.id LIMIT 1`).get(classId('MB FT 101')) as any;
-    assert(row, 'cần một em có Case mở ở MB FT 101');
+    assert(row, 'cần một HV có Case mở ở MB FT 101');
     const sid = row.id as number;
     svc.setStudentStatus(P.mbManager, sid, 'finished', TODAY, 'Nghỉ học');
     const dong = (conn.prepare(`SELECT COUNT(*) n FROM sos_cases WHERE student_id = ? AND system_close_reason = 'course_ended'`).get(sid) as any).n;
@@ -124,7 +124,7 @@ export async function runPrLuiBTests(t: YThucTestKit) {
     assert((conn.prepare('SELECT status FROM students WHERE id = ?').get(sid) as any).status === 'finished', '400 không được đổi gì');
     assert(maLoi(() => svc.hocLai(P.mbManager, sid, { moLaiLop: true })) === null, 'có moLaiLop phải xong');
     assert((conn.prepare('SELECT status FROM classes WHERE id = ?').get(lop) as any).status === 'active', 'lớp phải mở lại');
-    assert((conn.prepare('SELECT status FROM students WHERE id = ?').get(sid) as any).status === 'active', 'em phải đang học');
+    assert((conn.prepare('SELECT status FROM students WHERE id = ?').get(sid) as any).status === 'active', 'HV phải đang học');
   }));
 
   await checkAsync('LUIb-7b · hocLai SANG LỚP MỚI: ghi danh + lộ trình cũ ở nguyên, lộ trình mới active ở lớp mới, ra khỏi Lưu trữ; sang FT từ lớp thường cần Target; lớp mới không hợp lệ 400', () => thu(() => {
@@ -313,7 +313,7 @@ export async function runPrLuiBTests(t: YThucTestKit) {
   });
 
   // ---------------------------------------------------------------- Task 6, 8, 9, 10 · web (đọc nguồn)
-  check('LUIb-14 · web Học lại (hồ sơ em): chọn đích Về lớp cũ / Sang lớp mới, Target khi sang Fast Track, Hoàn tác = hoan-tac-hoc-lai, lý do tuỳ chọn', () => {
+  check('LUIb-14 · web Học lại (hồ sơ HV): chọn đích Về lớp cũ / Sang lớp mới, Target khi sang Fast Track, Hoàn tác = hoan-tac-hoc-lai, lý do tuỳ chọn', () => {
     const s = doc('web/src/modules/students/StudentManagePanel.tsx');
     const hl = s.slice(s.indexOf('function HocLaiPanel'));
     /* P7: panel Học lại cũ mở từ "Quay lại học" (QuayLaiHoc.tsx, hướng `hoc-lai` của máy chủ). */
@@ -485,7 +485,7 @@ export async function runPrLuiBTests(t: YThucTestKit) {
     assert(tb && tb.body.includes('MB FOU 12') && !tb.body.includes('(—)'), `chuông: ${JSON.stringify(tb)}`);
   }));
 
-  check('LUIb-28 · web sau rà #213: Học lại nói tên lộ trình + sĩ số lớp + "Lên FT cần Target"; Kết thúc học một em có Hoàn tác; Hoàn tác đi qua việc hoan-tac-*; lỗi mạng tiếng Việt', () => {
+  check('LUIb-28 · web sau rà #213: Học lại nói tên lộ trình + sĩ số lớp + "Lên FT cần Target"; Kết thúc học một HV có Hoàn tác; Hoàn tác đi qua việc hoan-tac-*; lỗi mạng tiếng Việt', () => {
     const sm = doc('web/src/modules/students/StudentManagePanel.tsx');
     for (const chu of ['Lên FT cần Target', 'Lộ trình chạy tiếp', 'Lộ trình mới', 'siSo']) assert(sm.includes(chu), `StudentManagePanel thiếu "${chu}"`);
     /* P7: Kết thúc học một em ở hộp Tạm dừng / Kết thúc học — Hoàn tác đi qua hoan-tac-* (`VIEC_NGUOC`). */
@@ -510,7 +510,7 @@ export async function runPrLuiBTests(t: YThucTestKit) {
     assert((conn.prepare('SELECT COUNT(*) n FROM learning_cycles WHERE id = ?').get(cyMoi) as any).n === 0, 'lộ trình mới phải gỡ');
   }));
 
-  await checkAsync('LUIb-30 · Vòng 2 (2): Hoàn tác Học lại chỉ đóng lại lớp khi KHÔNG còn ghi danh đang học nào (kể cả em khác cũng vừa Học lại)', () => thu(() => {
+  await checkAsync('LUIb-30 · Vòng 2 (2): Hoàn tác Học lại chỉ đóng lại lớp khi KHÔNG còn ghi danh đang học nào (kể cả HV khác cũng vừa Học lại)', () => thu(() => {
     const [a, b] = dangHocTrong('MB FOU 12', 2);
     const lop = classId('MB FOU 12');
     const ngayKt = addDays(TODAY, -20);
@@ -521,11 +521,11 @@ export async function runPrLuiBTests(t: YThucTestKit) {
     svc.hocLai(P.mbManager, a, { moLaiLop: true });
     svc.hocLai(P.mbManager, b);
     svc.hoanTacHocLai(P.mbManager, a);
-    assert((conn.prepare('SELECT status FROM classes WHERE id = ?').get(lop) as any).status === 'active', 'em b vẫn đang học → lớp phải còn hoạt động');
-    assert((conn.prepare(`SELECT status FROM enrollments WHERE student_id = ? AND class_id = ? ORDER BY id DESC`).get(b, lop) as any).status === 'active', 'em b vẫn đang học');
+    assert((conn.prepare('SELECT status FROM classes WHERE id = ?').get(lop) as any).status === 'active', 'HV b vẫn đang học → lớp phải còn hoạt động');
+    assert((conn.prepare(`SELECT status FROM enrollments WHERE student_id = ? AND class_id = ? ORDER BY id DESC`).get(b, lop) as any).status === 'active', 'HV b vẫn đang học');
   }));
 
-  await checkAsync('LUIb-31 · Vòng 2 (3b): Hoàn tác chỉ khi là thao tác MỚI NHẤT của em — sau đó có Chuyển lớp thì 409 câu rõ', () => thu(() => {
+  await checkAsync('LUIb-31 · Vòng 2 (3b): Hoàn tác chỉ khi là thao tác MỚI NHẤT của HV — sau đó có Chuyển lớp thì 409 câu rõ', () => thu(() => {
     const sid = dangHocTrong('MB FOU 12', 1)[0];
     const lopMoi = (conn.prepare(`SELECT id FROM classes WHERE status = 'active' AND is_fast_track = 0 AND branch_id = ? AND id != ? ORDER BY id LIMIT 1`).get(mbId, classId('MB FOU 12')) as any).id as number;
     const lopKhac = (conn.prepare(`SELECT id FROM classes WHERE status = 'active' AND is_fast_track = 0 AND branch_id = ? AND id NOT IN (?, ?) ORDER BY id LIMIT 1`).get(mbId, classId('MB FOU 12'), lopMoi) as any).id as number;

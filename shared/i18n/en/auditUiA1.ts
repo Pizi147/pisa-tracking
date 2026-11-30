@@ -4,7 +4,7 @@ export const EN_AUDIT_UI_A1 = {
   'Chỉ Quản trị hệ thống đổi được.': 'Only the system admin can change this.',
   'Email khác: cách nhau bằng dấu phẩy, chỉ để liên lạc, không đăng nhập được.': 'Other emails: separate with commas; contact only, not sign-in.',
   'Kỹ năng: dùng để gợi ý khi phân công, không phải quyền nhập điểm.': 'Skills: used as hints when assigning, not permission to enter scores.',
-  'Hệ thống chỉ đọc được con số. Phần này là quan sát của bạn: em sai ở đâu, bài hay buổi nào. Mức độ là nhận định của người báo, không phải mức SOS.':
+  'Hệ thống chỉ đọc được con số. Phần này là quan sát của bạn: HV sai ở đâu, bài hay buổi nào. Mức độ là nhận định của người báo, không phải mức SOS.':
     "The system only reads numbers. This is your observation: where the student went wrong, which test or lesson. Urgency is the reporter's judgement, not the SOS level.",
   'Tính tới hôm nay, không theo kỳ. Việc lấy từ Công việc. Bấm để mở đúng danh sách. Ý thức & Phối hợp: chỉ việc có hạn.':
     'As of today, not by period. Tasks come from Tasks. Click to open the matching list. Conduct & SOS: only tasks with a deadline.',

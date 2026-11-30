@@ -134,7 +134,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep }: {
   const coLoi = conLai.some((x) => loiMay[x.key]);
   const nut = conLai.length ? (
     <button type="button" className="btn btn-primary min-h-[40px] px-4 font-bold" disabled={busy || !chon.length} onClick={() => void gui()}>
-      {busy ? (tienDo ? t('Đang xác nhận {n}/{m} em', tienDo) : t('Đang lưu…')) : coLoi ? t('Thử lại · {n} em', { n: chon.length }) : t('Xác nhận PA · {n} em', { n: chon.length })}
+      {busy ? (tienDo ? t('Đang xác nhận {n}/{m} HV', tienDo) : t('Đang lưu…')) : coLoi ? t('Thử lại · {n} HV', { n: chon.length }) : t('Xác nhận PA · {n} HV', { n: chon.length })}
     </button>
   ) : onTiep ? <button type="button" className="btn btn-primary min-h-[40px] px-4 font-bold" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined;
   const dau = dauViec({
@@ -150,7 +150,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep }: {
         {xong.size > 0 && (
           <div className="flex flex-col gap-1">
             <DaiVuaLuu key={vuaXn?.lan ?? 0} ai={null} onHoanTac={() => setVuaXn(null)}
-              x={{ chu: t('Đã xác nhận {n} em', { n: xong.size }), phu: ds.filter((x) => xong.has(x.key)).map((x) => x.studentName).join(' · '), hoanTac: hoanTacLo }} />
+              x={{ chu: t('Đã xác nhận {n} HV', { n: xong.size }), phu: ds.filter((x) => xong.has(x.key)).map((x) => x.studentName).join(' · '), hoanTac: hoanTacLo }} />
             {!conLai.length && nut && <div className="pt-2 max-sm:hidden">{nut}</div>}
           </div>
         )}
@@ -166,7 +166,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep }: {
                 <ONgay kieu="ngay" value={ngay} onChange={setBatDau} toiThieu={homNay ? addDaysIso(homNay, -30) : null} toiDa={homNay ? addDaysIso(homNay, 30) : null} disabled={busy} />
               </Truong>
               {coNguoi && (
-                <Truong nhan={t('Người dạy')} as="div" tuyChon phu={t('Em đã có người dạy giữ nguyên')}>
+                <Truong nhan={t('Người dạy')} as="div" tuyChon phu={t('HV đã có người dạy giữ nguyên')}>
                   <ChonNguoi nhom="giao_vien" value={nguoi} onChange={setNguoi} choTrong={t('Để trống')} placeholder={t('Chưa chọn · gõ tên để tìm')}
                     ariaLabel={t('Người dạy')} disabled={busy} id={lf.oId('nguoi')} onBlur={lf.roi('nguoi')} invalid={!!lf.loiCua(loi, 'nguoi')} />
                 </Truong>
@@ -213,7 +213,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep }: {
                           </Truong>
                           {onMo && (
                             <button type="button" className="link min-h-[44px] w-fit appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0"
-                              onClick={() => onMo(x)}>{t('Đề xuất PA khác cho em này…')}</button>
+                              onClick={() => onMo(x)}>{t('Đề xuất PA khác cho HV này…')}</button>
                           )}
                         </div>
                       )}

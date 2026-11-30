@@ -145,7 +145,7 @@ export async function runPrCuoiKhoaTests(t: any) {
     assert(mt0(sid2).status === 'cancelled', 'MT0 chưa huỷ khi sửa sang Lên ELE thứ Sáu');
   }));
 
-  check('CK-3a · N50 (7) thay N17: lớp đích gợi ý cùng chi nhánh (chi nhánh khác tải khi cần); trang Cuối khoá (caLop): lô giữ cùng chi nhánh, MỘT em đánh dấu + quyền lớp đích sang chi nhánh khác được; lệnh cũ chỉ đổi tuần, suaLenh vẫn được', () => thu(() => {
+  check('CK-3a · N50 (7) thay N17: lớp đích gợi ý cùng chi nhánh (chi nhánh khác tải khi cần); trang Cuối khoá (caLop): lô giữ cùng chi nhánh, MỘT HV đánh dấu + quyền lớp đích sang chi nhánh khác được; lệnh cũ chỉ đổi tuần, suaLenh vẫn được', () => thu(() => {
     const be = lop('BE', '2026-07-20'), ele = lop('ELE', '2026-09-28'), eleKhac = lop('ELE', '2026-09-28', { cn: KHAC }), beKhac = lop('BE', '2026-08-24', { cn: KHAC });
     const [a, b] = [hocVien(be, 'BE'), hocVien(be, 'BE')];
     datNgay('2026-09-17');
@@ -159,15 +159,15 @@ export async function runPrCuoiKhoaTests(t: any) {
     const chan = lenh.raLenh(P.admin, { lopNguonId: be, boiCanh: 'cuoi-khoa', tuanChung: null, caLop: true, dongs: [{ studentId: a, huong: 'len_lop', toClassId: eleKhac, tuan: '2026-09-28' }] });
     assert(!chan.ok.length && /Cả lớp chỉ chuyển trong chi nhánh/.test(chan.failed[0]?.message ?? ''), `không đánh dấu: ${JSON.stringify(chan)}`);
     const lo = lenh.raLenh(P.admin, { lopNguonId: be, boiCanh: 'cuoi-khoa', tuanChung: null, caLop: true, dongs: [a, b].map((studentId) => lenh.dongTuBody({ studentId, huong: 'len_lop', toClassId: eleKhac, tuan: '2026-09-28', khacChiNhanh: true })) });
-    assert(!lo.ok.length && lo.failed.length === 2, `lô 2 em có đánh dấu: ${JSON.stringify(lo)}`);
+    assert(!lo.ok.length && lo.failed.length === 2, `lô 2 HV có đánh dấu: ${JSON.stringify(lo)}`);
     const qlMb = lenh.raLenh(QL, { lopNguonId: be, boiCanh: 'cuoi-khoa', tuanChung: null, caLop: true, dongs: [lenh.dongTuBody({ studentId: a, huong: 'len_lop', toClassId: eleKhac, tuan: '2026-09-28', khacChiNhanh: true })] });
     assert(!qlMb.ok.length && /chi nhánh khác — cần Head/.test(qlMb.failed[0]?.message ?? ''), `QL MB không có quyền lớp đích: ${JSON.stringify(qlMb)}`);
     const r = lenh.raLenh(P.admin, { lopNguonId: be, boiCanh: 'cuoi-khoa', tuanChung: null, caLop: true, dongs: [lenh.dongTuBody({ studentId: a, huong: 'len_lop', toClassId: eleKhac, tuan: '2026-09-28', khacChiNhanh: true })] });
-    assert(r.ok.includes(a), `trang Cuối khoá, một em khác chi nhánh (đánh dấu, có quyền): ${JSON.stringify(r)}`);
+    assert(r.ok.includes(a), `trang Cuối khoá, một HV khác chi nhánh (đánh dấu, có quyền): ${JSON.stringify(r)}`);
     lenh.huyLenh(P.admin, get(`SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`, a).id);
     /* Một em (hồ sơ HV / duyệt yêu cầu — không `caLop`) sang lớp khác chi nhánh: được. */
     const motEm = lenh.raLenh(P.admin, { lopNguonId: be, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [{ studentId: b, huong: 'len_lop', toClassId: eleKhac, tuan: '2026-09-28' }] });
-    assert(motEm.ok.includes(b), `một em khác chi nhánh: ${JSON.stringify(motEm)}`);
+    assert(motEm.ok.includes(b), `một HV khác chi nhánh: ${JSON.stringify(motEm)}`);
     /* Lệnh cũ giữ lớp đến, chỉ đổi tuần — ở trang Cuối khoá (caLop) và qua suaLenh: không chặn. */
     const doiTuan = lenh.raLenh(P.admin, { lopNguonId: be, boiCanh: 'cuoi-khoa', tuanChung: null, caLop: true, dongs: [{ studentId: b, huong: 'len_lop', toClassId: eleKhac, tuan: '2026-10-05' }] });
     assert(doiTuan.ok.includes(b), `lệnh cũ đổi tuần: ${JSON.stringify(doiTuan)}`);
@@ -175,7 +175,7 @@ export async function runPrCuoiKhoaTests(t: any) {
     assert(loi(() => lenh.suaLenh(P.admin, l.id, { tuan: '2026-09-28' })) === null, 'suaLenh đổi tuần lệnh cũ bị chặn');
     assert(get(`SELECT tuan_bat_dau FROM lenh_chuyen_lop WHERE id = ?`, l.id).tuan_bat_dau === '2026-09-28', 'suaLenh không đổi tuần');
     const mot = lenh.raLenh(P.admin, { lopNguonId: be, boiCanh: 'giua-khoa', tuanChung: null, dongs: [{ studentId: a, huong: 'chuyen_lop', toClassId: beKhac, tuan: '2026-09-21', lyDo: 'gia đình chuyển nhà' }] });
-    assert(mot.ok.includes(a), `Chuyển lớp một em khác chi nhánh: ${JSON.stringify(mot)}`);
+    assert(mot.ok.includes(a), `Chuyển lớp một HV khác chi nhánh: ${JSON.stringify(mot)}`);
   }));
 
   check('CK-3b · N22 ①: GVCN gửi Hướng (đề xuất) → 403; chỉ Nhận xét → lưu, đề xuất cũ giữ để đọc; GVCN đề xuất Kỳ vọng → 403', () => thu(() => {
@@ -203,7 +203,7 @@ export async function runPrCuoiKhoaTests(t: any) {
     /* Final: a 66 % (W, S < 70) · b 46 %. */
     const fin = (sid: number, pct: [number, number, number, number]) => {
       const at = get(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'final' AND status != 'cancelled'`, sid);
-      assert(!!at, `em ${sid} không có bài Final`);
+      assert(!!at, `HV ${sid} không có bài Final`);
       ['listening', 'reading', 'writing', 'speaking'].forEach((k, i) => conn.prepare(
         `INSERT INTO assessment_scores (attempt_id, skill, raw_score, raw_total, entered_at) VALUES (?,?,?,100,?)`).run(at.id, k, pct[i], new Date().toISOString()));
       conn.prepare(`UPDATE assessment_attempts SET status = 'done' WHERE id = ?`).run(at.id);
@@ -224,19 +224,19 @@ export async function runPrCuoiKhoaTests(t: any) {
     assert(truoc.baoPh === 1 && baoPh === 1, `Báo PH dự kiến ${truoc.baoPh}, tạo ${baoPh}`);
   }));
 
-  check('CK-5 · N22 ②: MT0 quá tuần muộn nhất (tuần 2 FT) vẫn < 3 band → Kỳ vọng mở cho QL (cả lớp + một em); trước đó 400 "Chờ MT0"; Học viên không bắt kỹ năng, không Case', () => thu(() => {
+  check('CK-5 · N22 ②: MT0 quá tuần muộn nhất (tuần 2 FT) vẫn < 3 band → Kỳ vọng mở cho QL (cả lớp + một HV); trước đó 400 "Chờ MT0"; Học viên không bắt kỹ năng, không Case', () => thu(() => {
     const { be, ft, sid } = chotFtCuoiTuan();
     datNgay('2026-09-17');
     lenh.raLenh(QL, { lopNguonId: be, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [{ studentId: sid, huong: 'fast_track', toClassId: ft, tuan: '2026-09-28', mucTieu: 6 }] });
     /* Học viên: chỉ phương án, không kỹ năng (mockup khung 4) — MT0 < 3 band không có kỹ năng gợi ý. */
-    const dong = [{ sid, dat: false, nguyenNhan: 'hoc_sinh', mon: [], lyDo: 'Em nghỉ 5 buổi cuối khoá' }];
-    const motEm = { dat: false, nguyenNhan: 'hoc_sinh', mon: [], ghiChu: 'Em nghỉ 5 buổi cuối khoá' };
+    const dong = [{ sid, dat: false, nguyenNhan: 'hoc_sinh', mon: [], lyDo: 'HV nghỉ 5 buổi cuối khoá' }];
+    const motEm = { dat: false, nguyenNhan: 'hoc_sinh', mon: [], ghiChu: 'HV nghỉ 5 buổi cuối khoá' };
     datNgay('2026-10-04');   // CN tuần 1 FT: còn trong hạn MT0
     assert(loi(() => kv.luuKyVong(QL, be, { dong }))?.status === 400, 'trong hạn MT0 thiếu band mà lưu được');
-    assert(loi(() => ck.ghiKetLuanFt(QL, sid, motEm))?.status === 400, 'một em: trong hạn MT0 thiếu band mà lưu được');
+    assert(loi(() => ck.ghiKetLuanFt(QL, sid, motEm))?.status === 400, 'một HV: trong hạn MT0 thiếu band mà lưu được');
     datNgay('2026-10-12');   // T2 tuần 3 FT: quá tuần muộn nhất
     assert(/kỹ năng/.test(loi(() => kv.luuKyVong(QL, be, { dong: [{ sid, dat: false, nguyenNhan: 'trung_tam', mon: [] }] }))?.msg ?? ''), 'Trung tâm không kỹ năng phải 400');
-    assert(loi(() => ck.ghiKetLuanFt(QL, sid, motEm)) === null, 'một em (hồ sơ HV): quá hạn MT0 phải đánh được');
+    assert(loi(() => ck.ghiKetLuanFt(QL, sid, motEm)) === null, 'một HV (hồ sơ HV): quá hạn MT0 phải đánh được');
     const r = kv.luuKyVong(QL, be, { dong });
     assert(r.luu === 1 && r.taoCase === 0, JSON.stringify(r));
     assert(get(`SELECT ky_vong_dat, ky_vong_nguyen_nhan FROM lo_trinh_tiep_theo WHERE student_id = ? AND class_id = ?`, sid, be).ky_vong_nguyen_nhan === 'hoc_sinh', 'chưa ghi Kỳ vọng');
@@ -250,7 +250,7 @@ export async function runPrCuoiKhoaTests(t: any) {
   const BO = new Set(['audit_logs', 'ghi_dao', 'notifications', 'moc_he_thong']);
   const bang = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`).map((r) => r.name as string).filter((b) => !BO.has(b));
   const chup = () => new Map(bang.map((b) => [b, JSON.stringify(all(`SELECT rowid AS __r, * FROM "${b}" ORDER BY rowid`))]));
-  check('CK-7 · P1-09: chốt cả lớp "Ngay hôm nay" (2 em, mỗi em một lời gọi như web) → em sang lớp mới + `dao`; Hoàn tác (lô sau trước) → mọi bảng y như trước; lần hai 409; GVCN / QL chi nhánh khác 403; tuần sau không chụp', () => thu(() => {
+  check('CK-7 · P1-09: chốt cả lớp "Ngay hôm nay" (2 HV, mỗi HV một lời gọi như web) → HV sang lớp mới + `dao`; Hoàn tác (lô sau trước) → mọi bảng y như trước; lần hai 409; GVCN / QL chi nhánh khác 403; tuần sau không chụp', () => thu(() => {
     const be = lop('BE', '2026-07-20'), ele = lop('ELE', '2026-09-28');
     ganGv(be, GV[0]); ganGv(ele, GV[1] ?? GV[0]);
     const [a, b] = [hocVien(be, 'BE'), hocVien(be, 'BE')];   // cả lớp đi hết → lớp thường tự kết thúc, Hoàn tác mở lại
@@ -265,7 +265,7 @@ export async function runPrCuoiKhoaTests(t: any) {
       const r = htcn.chotCaLop(QL, be, { tuanChung: null, dongs: [{ studentId: sid, huong: 'len_lop', toClassId: ele, tuan: homNay, lyDo: 'CK-7' }] });
       const n = soCauSql() - c0;
       do_.push(`${n} câu ${soDongSql() - r0} dòng`);
-      assert(n <= TRAN_GHI_LO.chotCaLopNgay, `chốt một em có chụp: ${n} câu > trần ${TRAN_GHI_LO.chotCaLopNgay}`);
+      assert(n <= TRAN_GHI_LO.chotCaLopNgay, `chốt một HV có chụp: ${n} câu > trần ${TRAN_GHI_LO.chotCaLopNgay}`);
       assert(r.daChuyen.includes(sid) && r.dao, `chốt ${sid}: ${JSON.stringify(r)}`);
       dao.push(r.dao);
       xoaNho();
@@ -274,7 +274,7 @@ export async function runPrCuoiKhoaTests(t: any) {
     const ttLop = get('SELECT status FROM classes WHERE id = ?', be).status;
     assert(loi(() => htcn.hoanTacChuyenNgay(P.coreTeacher, be, dao[1], 'classes'))?.status === 403, 'GVCN 403');
     assert(loi(() => htcn.hoanTacChuyenNgay(P.cpManager, be, dao[1], 'classes'))?.status === 403, 'QL chi nhánh khác 403');
-    assert(loi(() => htcn.hoanTacChuyenNgay(QL, be, dao[1]))?.status === 404, 'bản ghi lớp không mở được qua đường một em');
+    assert(loi(() => htcn.hoanTacChuyenNgay(QL, be, dao[1]))?.status === 404, 'bản ghi lớp không mở được qua đường một HV');
     for (const id of [...dao].reverse()) {
       const c0 = soCauSql(), r0 = soDongSql();
       htcn.hoanTacChuyenNgay(QL, be, id, 'classes');
@@ -330,10 +330,10 @@ export async function runPrCuoiKhoaTests(t: any) {
   }));
 
   /* Trang Cuối khoá (web): kiểm nguồn — chốt "Ngay hôm nay" không hỏi lại, có toast Hoàn tác; Kỳ vọng gửi từng em, Học viên không bắt kỹ năng. */
-  check('CK-6 · CuoiKhoaLop: Ngay hôm nay không hộp xác nhận + toast Hoàn tác; Kỳ vọng từng em; kvLoi giống máy chủ; chân chỉ tính dòng có lệnh', () => {
+  check('CK-6 · CuoiKhoaLop: Ngay hôm nay không hộp xác nhận + toast Hoàn tác; Kỳ vọng từng HV; kvLoi giống máy chủ; chân chỉ tính dòng có lệnh', () => {
     const src = fs.readFileSync(path.join(ROOT, 'web/src/modules/classes/CuoiKhoaLop.tsx'), 'utf8') as string;
     assert(!src.includes('setHoiNgay') && src.includes('toast.hoanTac(') && src.includes('/hoan-tac-chuyen-ngay'), 'chốt Ngay hôm nay phải có Hoàn tác, không hộp hỏi');
-    assert(src.includes('{ dong: [kvDong(r)] }') && src.includes('kyVong: rieng.filter((r) => laNgay(r)'), 'Kỳ vọng gửi từng em; em chuyển ngay gửi kèm lời gọi chuyển (rà PTA ②)');
+    assert(src.includes('{ dong: [kvDong(r)] }') && src.includes('kyVong: rieng.filter((r) => laNgay(r)'), 'Kỳ vọng gửi từng HV; HV chuyển ngay gửi kèm lời gọi chuyển (rà PTA ②)');
     assert(!/hoc_sinh' && !x\.kv\.mon/.test(src), 'kvLoi bắt kỹ năng cho Học viên');
     assert(src.includes('coBaoPhKhiChot(huongLenh(r.x)!'), 'danh sách Báo PH phải dùng coBaoPhKhiChot');
   });
@@ -360,9 +360,9 @@ export async function runPrCuoiKhoaTests(t: any) {
   });
   /* SUA-GOP-2511 (tệp rà ngoài `01-CRM-PISA-sua-loi.md`, PTA Plan xác nhận 25/11): 6 lỗi Cuối khoá / Tạo lớp + 3 nâng cấp chủ SP duyệt 25/11 — kiểm nguồn
      (trang không có phép kiểm dựng React; mỗi mẫu là đúng chỗ sửa, gỡ là lỗi quay lại). */
-  check('CK-10 · lỗi 1: "+ Mở lớp mới…" từ thanh Áp đổ lớp vào NGAY các em đang chọn (apNgay), không toast "Đã mở" trùng "Đã tạo lớp"', () => {
+  check('CK-10 · lỗi 1: "+ Mở lớp mới…" từ thanh Áp đổ lớp vào NGAY các HV đang chọn (apNgay), không toast "Đã mở" trùng "Đã tạo lớp"', () => {
     const src = fs.readFileSync(path.join(ROOT, 'web/src/modules/classes/CuoiKhoaLop.tsx'), 'utf8') as string;
-    assert(src.includes("else if (g === 'thanh') apNgay({ lop: lop.id });"), 'lớp mới từ thanh chỉ vào ô thanh, không vào các em đã tick');
+    assert(src.includes("else if (g === 'thanh') apNgay({ lop: lop.id });"), 'lớp mới từ thanh chỉ vào ô thanh, không vào các HV đã tick');
     assert(!src.includes("t('Đã mở {lop}'"), 'còn toast thứ hai');
     /* PTA rà #2144 ⑤: lớp vừa mở vào danh sách tạm ngay (kiểm dòng / nhãn Chốt / ô Lớp) — không "—" / báo sai trong lúc chờ tải lại. */
     assert(src.includes('setLopMoiTam((m) => [...m, moi]);') && src.includes('ungVien.push(moi); lopCua.set(moi.id, moi);')
@@ -376,13 +376,13 @@ export async function runPrCuoiKhoaTests(t: any) {
     assert(src.includes('useEffect(() => { if (!chon.size) setAp(AP_TRONG); }, [chon.size]);'), 'chọn lại sau khi bỏ hết vẫn mang giá trị thanh cũ');
     /* PTA rà #2144 ③: Lớp từ thanh kèm hướng thanh cho em chưa có / theo gợi ý; em sửa tay hướng khác chỉ nhận lớp hợp hướng. */
     assert(src.includes("const h = a.huong && r.x.huong !== a.huong && (!r.x.huong || sua[r.e.id]?.huong === undefined) ? a.huong : r.x.huong;")
-      && src.includes('if (h && lopTheoHuong([...ungVien, ...lopKhac], h, ma, ke).some((c) => c.id === a.lop))'), 'lớp từ thanh gán cho em không có hướng / sai hướng');
+      && src.includes('if (h && lopTheoHuong([...ungVien, ...lopKhac], h, ma, ke).some((c) => c.id === a.lop))'), 'lớp từ thanh gán cho HV không có hướng / sai hướng');
   });
-  check('CK-12 · lỗi 3: Lưu nháp — xoá nháp từng em có try riêng, em lỗi giữ dòng + "Thử lại" chỉ gửi em lỗi', () => {
+  check('CK-12 · lỗi 3: Lưu nháp — xoá nháp từng HV có try riêng, HV lỗi giữ dòng + "Thử lại" chỉ gửi HV lỗi', () => {
     const src = fs.readFileSync(path.join(ROOT, 'web/src/modules/classes/CuoiKhoaLop.tsx'), 'utf8') as string;
-    assert(/try \{ await api\.del\(`\/classes\/\$\{classId\}\/lo-trinh-nhap\/\$\{x\.e\.id\}`\); r\.ok\.push\(x\.e\.id\); \}\s*catch/.test(src), 'vòng DELETE nháp thiếu try từng em');
+    assert(/try \{ await api\.del\(`\/classes\/\$\{classId\}\/lo-trinh-nhap\/\$\{x\.e\.id\}`\); r\.ok\.push\(x\.e\.id\); \}\s*catch/.test(src), 'vòng DELETE nháp thiếu try từng HV');
     assert(src.includes("ketThuc(r.ok, r.failed, 'nhap')") && src.includes("(ketQua.loai === 'nhap' ? luuNhap : chot)(Object.keys(loi).map(Number))"), 'Thử lại của Lưu nháp gọi nhầm Chốt');
-    assert(src.includes('const trong = (r: (typeof dongs)[number]) => !chiEm || chiEm.includes(r.e.id)') && src.includes('onClick={() => luuNhap()}'), 'Thử lại gửi lại cả em đã lưu');
+    assert(src.includes('const trong = (r: (typeof dongs)[number]) => !chiEm || chiEm.includes(r.e.id)') && src.includes('onClick={() => luuNhap()}'), 'Thử lại gửi lại cả HV đã lưu');
   });
   check('CK-13 · lỗi 4: Lưu nhận xét không xoá chữ gõ trong lúc lưu; số đổi so NỘI DUNG (gõ rồi trả về như cũ = 0)', () => {
     const src = fs.readFileSync(path.join(ROOT, 'web/src/modules/classes/CuoiKhoaLop.tsx'), 'utf8') as string;
@@ -404,8 +404,8 @@ export async function runPrCuoiKhoaTests(t: any) {
   });
   check('CK-15 · nâng cấp 25/11: (a) nút Chốt nói tác động · (b) số thiếu ở chân bấm được → lọc + con trỏ · (c) tách "đã chọn" với "sẵn sàng chốt"', () => {
     const src = fs.readFileSync(path.join(ROOT, 'web/src/modules/classes/CuoiKhoaLop.tsx'), 'utf8') as string;
-    assert(src.includes("t('Chốt {n} em → {dich}'") && src.includes("t('{n} lớp', { n: maLop.length })") && src.includes("t('{n} tuần', { n: tuan.length })") && src.includes(': chuChot}</button>'), '(a)');
+    assert(src.includes("t('Chốt {n} HV → {dich}'") && src.includes("t('{n} lớp', { n: maLop.length })") && src.includes("t('{n} tuần', { n: tuan.length })") && src.includes(': chuChot}</button>'), '(a)');
     assert(src.includes('onClick={() => locThieu(m)}') && src.includes('locTam ? locTam.ids.has(e.id)') && src.includes('o?.focus()'), '(b)');
-    assert(src.includes("t('{k} sẵn sàng chốt'") && src.includes("{t('{n} em đã chọn', { n: chon.size })}{chonChot}"), '(c)');
+    assert(src.includes("t('{k} sẵn sàng chốt'") && src.includes("{t('{n} HV đã chọn', { n: chon.size })}{chonChot}"), '(c)');
   });
 }

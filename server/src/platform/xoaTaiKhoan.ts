@@ -110,7 +110,7 @@ export const COT_TRO_TAI_KHOAN: readonly { bang: string; cot: string; loai: Loai
   c('danh_gia_dau_ra', 'sua_boi', DV, 'đánh giá đầu ra'),   // UI-HO-SO-LOP
   c('bao_cao_ph', 'sua_boi', DV, 'báo cáo PH'),   // BAO-CAO-PH
   c('bao_cao_ph_dot', 'nguoi', DV, 'đợt báo cáo PH'),   // BC-DOT-QL
-  c('bao_cao_ph_bo_em', 'nguoi', DV, 'bỏ báo cáo PH của em'),   // BO-BAO-CAO-PH
+  c('bao_cao_ph_bo_em', 'nguoi', DV, 'bỏ báo cáo PH của HV'),   // BO-BAO-CAO-PH
   c('xet_lai_lo_trinh', 'nguoi_id', DV, 'xét lại lộ trình'),   // P9a XET-LAI
   c('thi_that_lich_su', 'chon_boi', DV, 'Học tiếp sau thi'),   // HOC-TIEP
   c('ghi_chu_lich_thi', 'created_by', DV, 'ghi chú lịch Test'),   // OV-15c
@@ -221,7 +221,7 @@ export function xemXoaTaiKhoan(p: Principal, userId: number): XemXoaTaiKhoan {
           + (SELECT COUNT(*) FROM discipline_measures WHERE owner_user_id = ?1 AND status = 'preparing')
           + (SELECT COUNT(*) FROM tasks WHERE assignee_user_id = ?1 AND completed_at IS NULL) AS n`,
   ).get(userId) as { n: number }).n;
-  if (viec > 0) canhBao.push(`Còn ${viec} Case/việc đang giao cho người này — Case / PA / Case chờ xác nhận nguyên nhân tự chuyển cho GV môn → GVCN lớp của em; chỗ không có ai thì để trống.`);   // E-5 (N69): máy tự chuyển, không còn "đổi sau khi xoá"
+  if (viec > 0) canhBao.push(`Còn ${viec} Case/việc đang giao cho người này — Case / PA / Case chờ xác nhận nguyên nhân tự chuyển cho GV môn → GVCN lớp của HV; chỗ không có ai thì để trống.`);   // E-5 (N69): máy tự chuyển, không còn "đổi sau khi xoá"
   /* OV-11b (QT-10e): TVV đang phụ trách học viên (chưa lưu trữ) — xoá thì các em không còn TVV. */
   const soHv = (conn.prepare('SELECT COUNT(*) n FROM students WHERE consultant_user_id = ?1 AND (archived_at IS NULL OR status = \'inactive\')').get(userId) as { n: number }).n;
   if (soHv > 0) canhBao.push(`${soHv} học viên sẽ không còn TVV.`);

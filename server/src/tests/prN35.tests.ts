@@ -21,7 +21,7 @@ export async function runPrN35Tests(t: any) {
   const maLoi = (fn: () => unknown): { status: number | null; msg: string } => {
     try { fn(); return { status: null, msg: 'không ném' }; } catch (e: any) { return { status: e?.status ?? null, msg: String(e?.message ?? e) }; }
   };
-  const chu = (n: number) => 'Em sai phần ' + 'x'.repeat(n - 12);   // đúng n ký tự, đủ dài cho trần tối thiểu
+  const chu = (n: number) => 'HV sai phần ' + 'x'.repeat(n - 12);   // đúng n ký tự, đủ dài cho trần tối thiểu
   const LOP = classId('MB FT 101');
   let so = 0;
   const caseThu = (summary = 'Case dựng cho phép kiểm N35 — nghe chép.') => {

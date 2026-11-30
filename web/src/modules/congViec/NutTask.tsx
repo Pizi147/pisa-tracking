@@ -143,7 +143,7 @@ function useTimEm(lopId?: number, dsEm?: EmLop[]): TimEm {
   const tenNhom = (e: Em) => (hang(e) === 0 ? `${t('Lớp này')} · ${e.lop}` : hang(e) === 1 ? (chuNhiem.has(e.lopId) ? `${e.lop} · ${t('chủ nhiệm')}` : e.lop) : t('Lớp khác'));
   /* GD-6: em của lớp đã nạp → lọc tại chỗ (không dấu, từ một chữ), dòng phụ = tình trạng em. */
   const timTaiCho: TimXa | null = dsEm ? {
-    toiThieu: 1, goiY: t('Gõ tên em'),
+    toiThieu: 1, goiY: t('Gõ tên HV'),
     goi: async (q) => {
       const kim = boDau(q).toLowerCase().trim();
       return dsEm.filter((e) => boDau(e.ten).toLowerCase().includes(kim)).slice(0, 12)
@@ -151,7 +151,7 @@ function useTimEm(lopId?: number, dsEm?: EmLop[]): TimEm {
     },
   } : null;
   const tim: TimXa = timTaiCho ?? {
-    toiThieu: 2, goiY: t('Gõ ít nhất 2 chữ của tên em'),
+    toiThieu: 2, goiY: t('Gõ ít nhất 2 chữ của tên HV'),
     goi: async (q) => {
       const r = await api.get<Em[]>(`/tim/hoc-vien?q=${encodeURIComponent(q)}&lop=toi`);
       for (const e of r) emCua.set(e.id, e);
@@ -165,8 +165,8 @@ function useTimEm(lopId?: number, dsEm?: EmLop[]): TimEm {
 /** GD-4d (⓪ 40d): ô chọn em trong hộp Tình hình học tập — chọn nhiều ≤ 8 (chip + "n / 8"); em kèm TVV cho khối "Gửi tới". */
 const chonEmTinhHinh = (timEm: TimEm): ChonEmTinhHinh => ({ em, setEm, luu }) => (
   <ChonNguoi id={O_TIM_EM} value={null} onChange={() => {}} nhom="nhan_vien" choToi={false} choNgoai={false} tim={timEm.tim} disabled={luu}
-    ariaLabel={t('Gõ tên em')} tieuDe={t('Học viên')} placeholder={t('Gõ tên em…')}
-    nhieu={{ chon: em.map((e) => ({ id: e.id, ten: e.ten })), toiDa: TOI_DA_TINH_HINH, donVi: t('em'),
+    ariaLabel={t('Gõ tên HV')} tieuDe={t('Học viên')} placeholder={t('Gõ tên HV…')}
+    nhieu={{ chon: em.map((e) => ({ id: e.id, ten: e.ten })), toiDa: TOI_DA_TINH_HINH, donVi: t('HV'),
       onDoi: (ds) => setEm(ds.flatMap((x) => {
         const co = em.find((e) => e.id === x.id); if (co) return [co];
         const m = timEm.emCua.get(x.id); return m ? [{ id: m.id, ten: m.ten, tvv: m.tvv }] : [];
@@ -186,10 +186,10 @@ function HopChonEm({ neo, loai, timEm, onDong, onChon }: {
       <div className="-mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b pb-2.5" style={{ borderColor: 'var(--line)' }}>
         <b className="min-w-0 text-[14px] font-bold text-slate-100">{tieuDe}</b>
         <button type="button" className={`${NUT_DONG} -mr-1`} aria-label={t('Đóng')} onClick={onDong}>✕</button>
-        <span className="text-[13px] text-dim">{t('Chọn em')}</span>
+        <span className="text-[13px] text-dim">{t('Chọn HV')}</span>
       </div>
       <ChonNguoi id={O_TIM_EM} value={null} nhom="nhan_vien" choToi={false} choNgoai={false} tim={timEm.tim} tuMo tinh
-        ariaLabel={t('Gõ tên em')} tieuDe={t('Học viên')} placeholder={t('Gõ tên em…')}
+        ariaLabel={t('Gõ tên HV')} tieuDe={t('Học viên')} placeholder={t('Gõ tên HV…')}
         onChange={(v) => { const e = v?.kieu === 'tai_khoan' ? timEm.emCua.get(v.id) : undefined; if (e) onChon([e]); }} />
     </HopNeo>
   );

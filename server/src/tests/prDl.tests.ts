@@ -151,7 +151,7 @@ export async function runPrDlTests(t: YThucTestKit) {
   /* LO-TRINH-THEO-HV: `moi` đổi vì em seed chuyển FT → FT sang lớp khác lộ trình nay GIỮ lộ trình em (kỳ vọng / lịch theo lộ trình em) — trả lại luật cũ thì về băm cũ 1948335ce82a6b6d. */
   /* NHAP-DIEM-a (chủ SP 14/11): ô chưa tới tuần mở cho người nhập được ô (lưu thì máy tự dời về tuần này) — `moi` (góc GVBM) đổi; đã đo: trả điều kiện
      `canEdit` cũ thì ra đúng băm cũ 6dfe12384db98d90 → chỉ cờ `canEdit` đổi, không trường nào khác. */
-  const ANH_CHUP = { tuan: '84a618be9795c451', moi: 'd3fc581b916c9b1f' };
+  const ANH_CHUP = { tuan: '84a618be9795c451', moi: '826488e42e55b598' };
   /* Mã cố ý độc lập với hàm: điều kiện lọc tuần của bản trước refactor, viết lại bằng SQL. */
   const idsTuan = (periodId: number) => (conn.prepare(
     `SELECT a.id FROM assessment_attempts a JOIN students s ON s.id = a.student_id
@@ -243,7 +243,7 @@ export async function runPrDlTests(t: YThucTestKit) {
   intake.commitIntake(P.admin, { classId: lopT, rows: [{ fullName: 'DL3 Bảo', email: emailThu(), dob: '2010-01-01' }], idempotencyKey: 'dl3-bao' });
   const sidB = get(`SELECT id FROM students WHERE full_name = 'DL3 Bảo'`).id as number;
 
-  check('DL-3 regularSheet(gvcn, lớp, "progress"): bài Progress Test đã qua có điểm cũ; lịch riêng của lớp vẫn ra đúng bài; em vào sau không có hàng', () => {
+  check('DL-3 regularSheet(gvcn, lớp, "progress"): bài Progress Test đã qua có điểm cũ; lịch riêng của lớp vẫn ra đúng bài; HV vào sau không có hàng', () => {
     assert(t.addDays(giuaA.week_start, 6) < TODAY, `tiền đề: Progress Test phải đã qua (${giuaA.week_start})`);
     const sh = regular.regularSheet(gvcn, lopT, 'progress', TODAY);
     assert(sh.rows.length === 1 && sh.rows[0].attemptId === giuaA.id && sh.rows[0].kind === 'progress', JSON.stringify(sh.rows.map((r: any) => [r.studentId, r.kind])));
@@ -252,10 +252,10 @@ export async function runPrDlTests(t: YThucTestKit) {
     assert((sched.get('listening') as any).weekStart === giuaA.week_start, 'Listening giữ tuần mặc định');
     const l = sh.rows[0].result.skills.find((k: any) => k.skill === 'listening');
     assert(l && l.score === 31, `điểm cũ Listening: ${JSON.stringify(l)}`);
-    assert(!sh.rows.some((r: any) => r.studentId === sidB), 'em vào sau Progress Test không có hàng');
+    assert(!sh.rows.some((r: any) => r.studentId === sidB), 'HV vào sau Progress Test không có hàng');
   });
 
-  check('DL-3 regularSheet(gvcn, lớp, "final"): cả hai em, đúng một bài Final Test mỗi em (attempt_no theo từng em, không dùng làm khoá)', () => {
+  check('DL-3 regularSheet(gvcn, lớp, "final"): cả hai HV, đúng một bài Final Test mỗi HV (attempt_no theo từng HV, không dùng làm khoá)', () => {
     const sh = regular.regularSheet(gvcn, lopT, 'final', TODAY);
     assert(sh.rows.every((r: any) => r.skillSchedule[0].weekStart > TODAY), 'tiền đề: Final Test chưa thi');
     const ids = sh.rows.map((r: any) => r.studentId).sort((x: number, y: number) => x - y);
@@ -370,7 +370,7 @@ export async function runPrDlTests(t: YThucTestKit) {
       assert(ds.macDinh === 'mt:2', `macDinh ${ds.macDinh}`);
     });
 
-    check('DL-5 fix lịch sử theo từng em: lượt toàn lịch sử → lichSu; lượt lẫn → không; hàng bảng mang lichSu của em', () => {
+    check('DL-5 fix lịch sử theo từng HV: lượt toàn lịch sử → lichSu; lượt lẫn → không; hàng bảng mang lichSu của HV', () => {
       const lop5 = intake.createClass(P.admin, { code: 'MB FT DL5', branchId: MB, kind: 'FT', route: 'LT1', startDate: tuanNay }).id as number;
       const em = (ten: string) => {
         intake.commitIntake(P.admin, { classId: lop5, rows: [{ fullName: ten, target: 6.5, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `dl5-${ten}` });
@@ -385,7 +385,7 @@ export async function runPrDlTests(t: YThucTestKit) {
       const ls = () => Object.fromEntries(dl.danhSachLuot(P.admin, lop5, TODAY).luot.map((l: any) => [l.ma, l.lichSu]));
       assert(ls()['mt:1'] === true && ls()['mt:2'] === false, `toàn lịch sử: ${JSON.stringify(ls())}`);
       /* Fix 2: cả lượt lịch sử → callout của bảng, KHÔNG chip từng em. */
-      assert(dl.bangTheoLuot(P.admin, lop5, 'mt:1', TODAY).ft.rows.every((r: any) => r.lichSu === false), 'lượt toàn lịch sử: không chip từng em');
+      assert(dl.bangTheoLuot(P.admin, lop5, 'mt:1', TODAY).ft.rows.every((r: any) => r.lichSu === false), 'lượt toàn lịch sử: không chip từng HV');
       conn.prepare('UPDATE assessment_attempts SET lich_su = 0 WHERE id = ?').run(mt1B);
       assert(ls()['mt:1'] === false, `lượt lẫn: ${JSON.stringify(ls())}`);
       const hang = dl.bangTheoLuot(P.admin, lop5, 'mt:1', TODAY).ft.rows.map((r: any) => [r.attemptId, r.lichSu]);
@@ -400,7 +400,7 @@ export async function runPrDlTests(t: YThucTestKit) {
       assert(b.mode === 'ielts_band' && b.luot.ma === 'mt:2', 'đầu bảng');
       assert(b.ft.rows.every((r: any) => r.attemptNo === 2) && b.ft.rows.some((r: any) => r.attemptId === binh.aid), 'hàng MT2');
       assert(b.chuaCoLich.some((h: any) => h.studentId === chi && h.fullName === 'DL Chi' && typeof h.studentCode === 'string'), 'Chi phải trong chuaCoLich');
-      assert(!b.chuaCoLich.some((h: any) => h.studentId === anh.sid || h.studentId === binh.sid), 'em có MT2 không ở chuaCoLich');
+      assert(!b.chuaCoLich.some((h: any) => h.studentId === anh.sid || h.studentId === binh.sid), 'HV có MT2 không ở chuaCoLich');
       assert(soAttempt() === truoc, 'đường đọc tạo attempt');
       /* Đếm của lượt khớp đúng số hàng bảng hiện — kể cả khi có em đã lưu trữ. LOC-HIEN-TAI (chủ SP 28/10): em lưu trữ nay KHÔNG còn hàng (trước: hàng mờ OV-1d). */
       assert(b.luot.coLich === b.ft.rows.length, `coLich ${b.luot.coLich} ≠ ${b.ft.rows.length} hàng`);
@@ -408,7 +408,7 @@ export async function runPrDlTests(t: YThucTestKit) {
         conn.prepare('UPDATE students SET archived_at = ? WHERE id = ?').run(TODAY, binh.sid);
         const b2 = dl.bangTheoLuot(QL, LOP, 'mt:2', TODAY);
         assert(!b2.ft.rows.some((r: any) => r.attemptId === binh.aid) && b2.luot.coLich === b2.ft.rows.length,
-          `em lưu trữ: coLich ${b2.luot.coLich} ≠ ${b2.ft.rows.length} hàng`);
+          `HV lưu trữ: coLich ${b2.luot.coLich} ≠ ${b2.ft.rows.length} hàng`);
       } finally { conn.prepare('UPDATE students SET archived_at = NULL WHERE id = ?').run(binh.sid); }
     });
 
@@ -444,7 +444,7 @@ export async function runPrDlTests(t: YThucTestKit) {
       } finally { conn.prepare(`DELETE FROM assessment_scores WHERE attempt_id = ? AND skill = 'speaking'`).run(anh.aid); }
     });
 
-    check('DL-4 lớp thường: lượt thuong:progress / thuong:final theo kind; bảng progress chỉ em có bài; chuaCoLich rỗng', () => {
+    check('DL-4 lớp thường: lượt thuong:progress / thuong:final theo kind; bảng progress chỉ HV có bài; chuaCoLich rỗng', () => {
       const ds = dl.danhSachLuot(gvcn, lopT, TODAY);
       assert(ds.mode === 'ratio' && JSON.stringify(ds.luot.map((l: any) => l.ma).sort()) === '["thuong:final","thuong:progress"]', JSON.stringify(ds.luot));
       assert(luotCua(ds, 'thuong:progress').coLich === 1 && luotCua(ds, 'thuong:final').coLich === 2, 'đếm theo kind');
@@ -552,7 +552,7 @@ export async function runPrDlTests(t: YThucTestKit) {
     assert(!/'MT\d|Progress Test|Final Test|lần 2/.test(f), 'nhãn lượt lấy từ máy chủ, không viết cứng');
   });
 
-  check('DL-5 fix: Điểm theo lớp ẩn nút "Tạo bài kiểm tra theo chương trình"; chip "lịch sử" cạnh tên em ở bảng và 375', () => {
+  check('DL-5 fix: Điểm theo lớp ẩn nút "Tạo bài kiểm tra theo chương trình"; chip "lịch sử" cạnh tên HV ở bảng và 375', () => {
     const f = (ten: string) => doc(`web/src/modules/cham/${ten}.tsx`);
     assert(/<LuoiChamLop[^>]*anNutTao/.test(f('DiemTheoLop')), 'DiemTheoLop phải truyền anNutTao');
     const lcl = f('LuoiChamLop');
