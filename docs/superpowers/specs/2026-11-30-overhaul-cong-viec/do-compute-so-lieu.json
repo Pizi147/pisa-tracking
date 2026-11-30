@@ -1,0 +1,1612 @@
+{
+ "ghiChu": "Số liệu thô cho do-compute.md. logRoutes = log Netlify hàm api 24h (29/11 19:53 → 30/11 19:44, 8 880 lần gọi, nguồn D:\\Github\netlify-api-24h.txt do chủ SP gửi). duongBanChep = scripts/do-ban-chep.mjs trên bản chép mig.sqlite (26/11) đã migrate bằng mã main bf0db88fc — ms là CPU máy chủ cục bộ (SQLite trong tiến trình), KHÔNG phải thời gian bản chính. cron = ops/doiChieuSo + ops/chotVangDinhKy gọi đúng như netlify/functions/*.ts.",
+ "tongLog": {
+  "lanGoi": 8880,
+  "giayHam": 2016.8,
+  "gbGio1GB": 0.56,
+  "tinDung10PerGbGio": 5.6,
+  "khoiDongLanh": 298,
+  "initGiay": 180.1,
+  "ketNoiTursoRot": 333,
+  "ghi": 2081,
+  "giayGhi": 316.6
+ },
+ "dotBatThuong": {
+  "cuaSo": "30/11 14:20–14:29",
+  "lanGoi": 587,
+  "giayHam": 383.3,
+  "chinh": "GET /students/:id ×362 + PATCH /students/:id ×84"
+ },
+ "logRoutes": [
+  {
+   "route": "GET /my-work",
+   "n": 589,
+   "tot_s": 445.7,
+   "mean": 756.7,
+   "p50": 598.0,
+   "p95": 1846.4,
+   "max": 7777.4,
+   "q": 45.7,
+   "rows": 2106.3,
+   "slow": 140,
+   "init": 23
+  },
+  {
+   "route": "GET /students/:id",
+   "n": 534,
+   "tot_s": 413.4,
+   "mean": 774.2,
+   "p50": 869.8,
+   "p95": 1315.5,
+   "max": 1637.5,
+   "q": 59.8,
+   "rows": 114.3,
+   "slow": 185,
+   "init": 46
+  },
+  {
+   "route": "GET /hoc-vien-lop",
+   "n": 167,
+   "tot_s": 154.2,
+   "mean": 923.2,
+   "p50": 859.5,
+   "p95": 1719.5,
+   "max": 2843.5,
+   "q": 56.4,
+   "rows": 5347.2,
+   "slow": 50,
+   "init": 3
+  },
+  {
+   "route": "GET /classes/:id/ho-so",
+   "n": 417,
+   "tot_s": 121.7,
+   "mean": 291.9,
+   "p50": 238.8,
+   "p95": 757.1,
+   "max": 1357.0,
+   "q": 32.4,
+   "rows": 715.1,
+   "slow": 4,
+   "init": 7
+  },
+  {
+   "route": "PUT /classes/:id/bao-cao-ph",
+   "n": 1140,
+   "tot_s": 112.2,
+   "mean": 98.5,
+   "p50": 83.7,
+   "p95": 186.1,
+   "max": 427.3,
+   "q": 10.4,
+   "rows": 25.9,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /classes/:id/cham",
+   "n": 637,
+   "tot_s": 69.5,
+   "mean": 109.2,
+   "p50": 82.4,
+   "p95": 256.1,
+   "max": 330.2,
+   "q": 13.9,
+   "rows": 93.2,
+   "slow": 0,
+   "init": 49
+  },
+  {
+   "route": "GET /ke-hoach-test/ft/:id",
+   "n": 288,
+   "tot_s": 60.7,
+   "mean": 210.8,
+   "p50": 218.0,
+   "p95": 371.4,
+   "max": 403.4,
+   "q": 13.7,
+   "rows": 337.8,
+   "slow": 0,
+   "init": 88
+  },
+  {
+   "route": "GET /my-work/cham-speaking",
+   "n": 40,
+   "tot_s": 35.7,
+   "mean": 893.1,
+   "p50": 831.7,
+   "p95": 1778.7,
+   "max": 1896.0,
+   "q": 11.2,
+   "rows": 1769.7,
+   "slow": 16,
+   "init": 0
+  },
+  {
+   "route": "GET /classes/:id/roster",
+   "n": 177,
+   "tot_s": 32.8,
+   "mean": 185.2,
+   "p50": 131.9,
+   "p95": 534.0,
+   "max": 879.5,
+   "q": 14.3,
+   "rows": 381.4,
+   "slow": 0,
+   "init": 6
+  },
+  {
+   "route": "GET /tong-quan/v5",
+   "n": 23,
+   "tot_s": 29.5,
+   "mean": 1282.3,
+   "p50": 1151.8,
+   "p95": 2562.8,
+   "max": 3692.7,
+   "q": 53.5,
+   "rows": 6658,
+   "slow": 13,
+   "init": 0
+  },
+  {
+   "route": "GET /cham/lich-test",
+   "n": 80,
+   "tot_s": 28.5,
+   "mean": 356.3,
+   "p50": 351.8,
+   "p95": 808.4,
+   "max": 992.5,
+   "q": 17.7,
+   "rows": 1429.3,
+   "slow": 0,
+   "init": 1
+  },
+  {
+   "route": "POST /ke-hoach-test/dot",
+   "n": 54,
+   "tot_s": 26.4,
+   "mean": 489.7,
+   "p50": 499.0,
+   "p95": 781.0,
+   "max": 855.1,
+   "q": 104.0,
+   "rows": 308.2,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /students/:id/y-thuc",
+   "n": 236,
+   "tot_s": 24.2,
+   "mean": 102.5,
+   "p50": 88.0,
+   "p95": 205.7,
+   "max": 282.4,
+   "q": 16.2,
+   "rows": 28.7,
+   "slow": 0,
+   "init": 5
+  },
+  {
+   "route": "PUT /attempts/:id/scores/reading",
+   "n": 60,
+   "tot_s": 23.8,
+   "mean": 397.3,
+   "p50": 313.5,
+   "p95": 968.5,
+   "max": 1144.6,
+   "q": 71.8,
+   "rows": 216.2,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "PUT /attempts/:id/scores/writing1",
+   "n": 66,
+   "tot_s": 21.2,
+   "mean": 320.5,
+   "p50": 288.4,
+   "p95": 623.5,
+   "max": 774.4,
+   "q": 58.8,
+   "rows": 189.8,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /classes/:id/diem-theo-luot/mt:*",
+   "n": 150,
+   "tot_s": 21.0,
+   "mean": 140.1,
+   "p50": 126.8,
+   "p95": 239.3,
+   "max": 368.7,
+   "q": 18.8,
+   "rows": 412.1,
+   "slow": 0,
+   "init": 2
+  },
+  {
+   "route": "GET /cham/lich-test/qua-han",
+   "n": 75,
+   "tot_s": 20.5,
+   "mean": 272.9,
+   "p50": 290.3,
+   "p95": 491.7,
+   "max": 939.9,
+   "q": 8.1,
+   "rows": 1225.3,
+   "slow": 0,
+   "init": 2
+  },
+  {
+   "route": "PUT /attempts/:id/scores/writing2",
+   "n": 54,
+   "tot_s": 19.9,
+   "mean": 368.1,
+   "p50": 357.7,
+   "p95": 694.7,
+   "max": 967.0,
+   "q": 63.1,
+   "rows": 223.6,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /cases/:id",
+   "n": 81,
+   "tot_s": 18.1,
+   "mean": 223.8,
+   "p50": 210.0,
+   "p95": 379.1,
+   "max": 484.1,
+   "q": 36.7,
+   "rows": 52.4,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "PUT /attempts/:id/scores/listening",
+   "n": 41,
+   "tot_s": 17.7,
+   "mean": 432.1,
+   "p50": 408.9,
+   "p95": 562.2,
+   "max": 869.5,
+   "q": 76.7,
+   "rows": 238.6,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /attempts/:id",
+   "n": 108,
+   "tot_s": 15.6,
+   "mean": 144.3,
+   "p50": 108.4,
+   "p95": 320.8,
+   "max": 519.2,
+   "q": 21.1,
+   "rows": 48.4,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /demo/session",
+   "n": 210,
+   "tot_s": 14.1,
+   "mean": 67.0,
+   "p50": 40.4,
+   "p95": 229.2,
+   "max": 715.7,
+   "q": 4.1,
+   "rows": 9.7,
+   "slow": 0,
+   "init": 14
+  },
+  {
+   "route": "GET /classes/:id/diem-theo-luot",
+   "n": 112,
+   "tot_s": 11.8,
+   "mean": 105.7,
+   "p50": 93.2,
+   "p95": 215.0,
+   "max": 321.9,
+   "q": 10.1,
+   "rows": 343.7,
+   "slow": 0,
+   "init": 6
+  },
+  {
+   "route": "PATCH /students/:id",
+   "n": 96,
+   "tot_s": 10.9,
+   "mean": 113.6,
+   "p50": 100.0,
+   "p95": 191.6,
+   "max": 364.6,
+   "q": 16.7,
+   "rows": 9.9,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /classes/:id/y-thuc",
+   "n": 79,
+   "tot_s": 10.2,
+   "mean": 129.3,
+   "p50": 108.4,
+   "p95": 244.8,
+   "max": 346.4,
+   "q": 17.6,
+   "rows": 166.9,
+   "slow": 0,
+   "init": 3
+  },
+  {
+   "route": "GET /classes/:id/phoi-hop-sos",
+   "n": 91,
+   "tot_s": 10.1,
+   "mean": 111.2,
+   "p50": 94.9,
+   "p95": 213.2,
+   "max": 437.0,
+   "q": 12.5,
+   "rows": 193.3,
+   "slow": 0,
+   "init": 3
+  },
+  {
+   "route": "POST /ke-hoach-test/dot/kiem",
+   "n": 114,
+   "tot_s": 10.0,
+   "mean": 87.3,
+   "p50": 76.3,
+   "p95": 104.7,
+   "max": 1100.8,
+   "q": 15.3,
+   "rows": 25.9,
+   "slow": 1,
+   "init": 0
+  },
+  {
+   "route": "GET /hoc-vien-lop/theo-vai",
+   "n": 27,
+   "tot_s": 9.8,
+   "mean": 364.0,
+   "p50": 302.1,
+   "p95": 759.9,
+   "max": 1047.8,
+   "q": 23.7,
+   "rows": 2558.6,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /students/:id/bai-tren-lop",
+   "n": 148,
+   "tot_s": 9.4,
+   "mean": 63.4,
+   "p50": 52.4,
+   "p95": 118.9,
+   "max": 246.6,
+   "q": 9.1,
+   "rows": 13.5,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /classes/:id/xet-lai",
+   "n": 202,
+   "tot_s": 7.6,
+   "mean": 37.4,
+   "p50": 22.4,
+   "p95": 125.3,
+   "max": 163.0,
+   "q": 4.0,
+   "rows": 9.5,
+   "slow": 0,
+   "init": 3
+  },
+  {
+   "route": "PUT /attempts/:id/scores/speaking",
+   "n": 20,
+   "tot_s": 7.5,
+   "mean": 373.8,
+   "p50": 292.6,
+   "p95": 925.1,
+   "max": 1266.6,
+   "q": 68.5,
+   "rows": 318.9,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /ke-hoach-test/lop",
+   "n": 49,
+   "tot_s": 7.1,
+   "mean": 144.6,
+   "p50": 119.1,
+   "p95": 268.6,
+   "max": 426.0,
+   "q": 8.7,
+   "rows": 1052.4,
+   "slow": 0,
+   "init": 5
+  },
+  {
+   "route": "POST /auth/login",
+   "n": 39,
+   "tot_s": 7.0,
+   "mean": 180.1,
+   "p50": 183.0,
+   "p95": 257.1,
+   "max": 267.9,
+   "q": 5.1,
+   "rows": 3,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /tong-quan/tvv/em",
+   "n": 34,
+   "tot_s": 6.9,
+   "mean": 202.6,
+   "p50": 205.2,
+   "p95": 299.3,
+   "max": 379.4,
+   "q": 14.3,
+   "rows": 1150.8,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /classes/:id/chu-da-ghi",
+   "n": 115,
+   "tot_s": 6.2,
+   "mean": 54.3,
+   "p50": 39.2,
+   "p95": 116.2,
+   "max": 350.8,
+   "q": 7.0,
+   "rows": 60.6,
+   "slow": 0,
+   "init": 2
+  },
+  {
+   "route": "GET /classes/:id/bao-cao-ph/phan",
+   "n": 121,
+   "tot_s": 6.2,
+   "mean": 51.6,
+   "p50": 33.9,
+   "p95": 152.7,
+   "max": 280.6,
+   "q": 6.2,
+   "rows": 29.5,
+   "slow": 0,
+   "init": 2
+  },
+  {
+   "route": "GET /ref/nguoi",
+   "n": 280,
+   "tot_s": 5.9,
+   "mean": 21.2,
+   "p50": 13.2,
+   "p95": 72.2,
+   "max": 138.7,
+   "q": 2.0,
+   "rows": 19.0,
+   "slow": 0,
+   "init": 2
+  },
+  {
+   "route": "POST /students/:id/y-thuc/xu-ly",
+   "n": 18,
+   "tot_s": 5.8,
+   "mean": 322.0,
+   "p50": 304.9,
+   "p95": 498.0,
+   "max": 543.5,
+   "q": 49.8,
+   "rows": 74.3,
+   "slow": 0,
+   "init": 1
+  },
+  {
+   "route": "GET /yeu-cau/dem",
+   "n": 45,
+   "tot_s": 5.6,
+   "mean": 125.2,
+   "p50": 123.8,
+   "p95": 276.9,
+   "max": 335.1,
+   "q": 9.9,
+   "rows": 794.7,
+   "slow": 0,
+   "init": 1
+  },
+  {
+   "route": "POST /ref/periods/resolve",
+   "n": 139,
+   "tot_s": 5.5,
+   "mean": 39.8,
+   "p50": 31.2,
+   "p95": 81.6,
+   "max": 224.0,
+   "q": 2.1,
+   "rows": 2,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /classes/:id/overview",
+   "n": 19,
+   "tot_s": 5.0,
+   "mean": 263.4,
+   "p50": 256.9,
+   "p95": 498.1,
+   "max": 554.1,
+   "q": 32.1,
+   "rows": 608.8,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /attachments",
+   "n": 106,
+   "tot_s": 5.0,
+   "mean": 47.1,
+   "p50": 30.9,
+   "p95": 140.4,
+   "max": 196.2,
+   "q": 5.4,
+   "rows": 18.3,
+   "slow": 0,
+   "init": 4
+  },
+  {
+   "route": "POST /violations/nhieu",
+   "n": 14,
+   "tot_s": 4.9,
+   "mean": 347.2,
+   "p50": 323.7,
+   "p95": 567.1,
+   "max": 755.9,
+   "q": 46.9,
+   "rows": 82.5,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /classes/:id/diem-theo-luot/thuong:*",
+   "n": 41,
+   "tot_s": 4.6,
+   "mean": 111.4,
+   "p50": 105.9,
+   "p95": 185.1,
+   "max": 232.6,
+   "q": 16.8,
+   "rows": 289.3,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /y-thuc/bao-ph/:id",
+   "n": 77,
+   "tot_s": 4.5,
+   "mean": 58.9,
+   "p50": 49.4,
+   "p95": 150.8,
+   "max": 223.5,
+   "q": 8.2,
+   "rows": 4.9,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "POST /violations",
+   "n": 16,
+   "tot_s": 4.3,
+   "mean": 268.4,
+   "p50": 233.4,
+   "p95": 492.8,
+   "max": 524.4,
+   "q": 36.5,
+   "rows": 49.8,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /lenh-chuyen/ban-giao",
+   "n": 38,
+   "tot_s": 4.3,
+   "mean": 112.0,
+   "p50": 113.5,
+   "p95": 169.8,
+   "max": 253.0,
+   "q": 18.6,
+   "rows": 84.6,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /attempts",
+   "n": 94,
+   "tot_s": 4.2,
+   "mean": 45.1,
+   "p50": 40.2,
+   "p95": 77.1,
+   "max": 138.6,
+   "q": 7.6,
+   "rows": 34.5,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /giao-viec/bao_ph/:id",
+   "n": 65,
+   "tot_s": 4.1,
+   "mean": 63.5,
+   "p50": 55.0,
+   "p95": 143.4,
+   "max": 196.0,
+   "q": 10.7,
+   "rows": 16.7,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /ref/classes",
+   "n": 97,
+   "tot_s": 4.0,
+   "mean": 41.7,
+   "p50": 26.8,
+   "p95": 135.1,
+   "max": 212.5,
+   "q": 2.9,
+   "rows": 39.1,
+   "slow": 0,
+   "init": 1
+  },
+  {
+   "route": "GET /violations/similar",
+   "n": 92,
+   "tot_s": 4.0,
+   "mean": 43.9,
+   "p50": 36.5,
+   "p95": 86.9,
+   "max": 165.1,
+   "q": 7.6,
+   "rows": 7.7,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /classes/:id/viec-theo-em",
+   "n": 13,
+   "tot_s": 3.5,
+   "mean": 266.0,
+   "p50": 164.8,
+   "p95": 515.0,
+   "max": 1028.8,
+   "q": 23.4,
+   "rows": 656.3,
+   "slow": 1,
+   "init": 0
+  },
+  {
+   "route": "GET /ref/period-window",
+   "n": 77,
+   "tot_s": 3.5,
+   "mean": 44.8,
+   "p50": 32.1,
+   "p95": 127.3,
+   "max": 150.2,
+   "q": 4.1,
+   "rows": 15.1,
+   "slow": 0,
+   "init": 3
+  },
+  {
+   "route": "GET /ref/branches",
+   "n": 80,
+   "tot_s": 3.3,
+   "mean": 41.8,
+   "p50": 23.7,
+   "p95": 124.3,
+   "max": 216.0,
+   "q": 2.7,
+   "rows": 6.8,
+   "slow": 0,
+   "init": 2
+  },
+  {
+   "route": "GET /students",
+   "n": 118,
+   "tot_s": 3.3,
+   "mean": 28.2,
+   "p50": 22.1,
+   "p95": 73.2,
+   "max": 157.9,
+   "q": 3.2,
+   "rows": 4.4,
+   "slow": 0,
+   "init": 1
+  },
+  {
+   "route": "GET /phoi-hop-sos/:id/meeting",
+   "n": 31,
+   "tot_s": 3.3,
+   "mean": 107.3,
+   "p50": 94.9,
+   "p95": 173.3,
+   "max": 219.9,
+   "q": 21.4,
+   "rows": 47.7,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /notifications",
+   "n": 38,
+   "tot_s": 3.3,
+   "mean": 87.5,
+   "p50": 81.7,
+   "p95": 190.0,
+   "max": 212.8,
+   "q": 4.6,
+   "rows": 78.1,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /ref/periods",
+   "n": 72,
+   "tot_s": 3.3,
+   "mean": 45.9,
+   "p50": 28.7,
+   "p95": 114.6,
+   "max": 235.6,
+   "q": 3.2,
+   "rows": 28,
+   "slow": 0,
+   "init": 3
+  },
+  {
+   "route": "GET /tong-quan/hoc-vien",
+   "n": 7,
+   "tot_s": 3.3,
+   "mean": 468.5,
+   "p50": 435.0,
+   "p95": 534.8,
+   "max": 670.4,
+   "q": 15.7,
+   "rows": 4793.9,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /students/:id/phoi-hop-sos",
+   "n": 47,
+   "tot_s": 3.1,
+   "mean": 65.9,
+   "p50": 44.6,
+   "p95": 154.9,
+   "max": 185.2,
+   "q": 10.6,
+   "rows": 17,
+   "slow": 0,
+   "init": 1
+  },
+  {
+   "route": "POST /interventions/:id/xac-nhan-pa",
+   "n": 6,
+   "tot_s": 3.1,
+   "mean": 515.7,
+   "p50": 525.0,
+   "p95": 573.7,
+   "max": 940.0,
+   "q": 65.7,
+   "rows": 68.2,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "POST /intake/commit",
+   "n": 8,
+   "tot_s": 3.0,
+   "mean": 378.6,
+   "p50": 337.7,
+   "p95": 582.5,
+   "max": 589.5,
+   "q": 53,
+   "rows": 116.4,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /classes/:id/bao-cao-ph",
+   "n": 55,
+   "tot_s": 2.9,
+   "mean": 52.8,
+   "p50": 39.2,
+   "p95": 164.0,
+   "max": 182.7,
+   "q": 6.4,
+   "rows": 72.8,
+   "slow": 0,
+   "init": 3
+  },
+  {
+   "route": "POST /interventions/:id/result",
+   "n": 6,
+   "tot_s": 2.5,
+   "mean": 423.7,
+   "p50": 468.6,
+   "p95": 477.7,
+   "max": 600.5,
+   "q": 61.3,
+   "rows": 70.2,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "POST /students/:id/status",
+   "n": 9,
+   "tot_s": 2.4,
+   "mean": 269.3,
+   "p50": 230.7,
+   "p95": 435.5,
+   "max": 458.8,
+   "q": 41.4,
+   "rows": 145.8,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "POST /ke-hoach-test/hang-loat",
+   "n": 19,
+   "tot_s": 2.4,
+   "mean": 123.8,
+   "p50": 135.2,
+   "p95": 174.6,
+   "max": 257.8,
+   "q": 20.9,
+   "rows": 334.6,
+   "slow": 0,
+   "init": 0
+  },
+  {
+   "route": "GET /hoc-vien-lop/ids",
+   "n": 70,
+   "tot_s": 2.3,
+   "mean": 33.5,
+   "p50": 19.0,
+   "p95": 106.7,
+   "max": 220.6,
+   "q": 2.2,
+   "rows": 14.8,
+   "slow": 0,
+   "init": 2
+  },
+  {
+   "route": "POST /lenh-chuyen/:id/xac-nhan",
+   "n": 12,
+   "tot_s": 2.2,
+   "mean": 185.6,
+   "p50": 169.1,
+   "p95": 293.5,
+   "max": 366.7,
+   "q": 25.7,
+   "rows": 53.2,
+   "slow": 0,
+   "init": 0
+  }
+ ],
+ "duongBanChep": {
+  "Head · /auth/info": {
+   "status": 200,
+   "n": 1,
+   "dong": 1,
+   "ms": 7,
+   "kb": 0
+  },
+  "Head · /yeu-cau/dem": {
+   "status": 200,
+   "n": 5,
+   "dong": 254,
+   "ms": 20,
+   "kb": 0
+  },
+  "Head · /my-work?branchId=3": {
+   "status": 200,
+   "n": 57,
+   "dong": 1852,
+   "ms": 52,
+   "kb": 9
+  },
+  "Head · /my-work": {
+   "status": 200,
+   "n": 51,
+   "dong": 1286,
+   "ms": 32,
+   "kb": 9
+  },
+  "Head · /my-work?nguoi=tat-ca": {
+   "status": 200,
+   "n": 66,
+   "dong": 5012,
+   "ms": 125,
+   "kb": 393
+  },
+  "Head · /my-work/theo-doi": {
+   "status": 200,
+   "n": 13,
+   "dong": 1050,
+   "ms": 48,
+   "kb": 59
+  },
+  "Head · /my-work/cham-speaking": {
+   "status": 200,
+   "n": 1,
+   "dong": 1,
+   "ms": 14,
+   "kb": 0
+  },
+  "Head · /notifications": {
+   "status": 200,
+   "n": 7,
+   "dong": 76,
+   "ms": 24,
+   "kb": 23
+  },
+  "Head · /tong-quan/v5?branchId=3&gon=1&kemViec=1": {
+   "status": 200,
+   "n": 83,
+   "dong": 8099,
+   "ms": 153,
+   "kb": 396
+  },
+  "Head · /tong-quan/v5?gon=1&kemViec=1": {
+   "status": 200,
+   "n": 82,
+   "dong": 8096,
+   "ms": 138,
+   "kb": 396
+  },
+  "Head · /hoc-vien-lop": {
+   "status": 200,
+   "n": 46,
+   "dong": 7880,
+   "ms": 131,
+   "kb": 109
+  },
+  "Head · /classes/15/ho-so": {
+   "status": 400,
+   "n": 1,
+   "dong": 1,
+   "ms": 15,
+   "kb": 0
+  },
+  "Head · /classes/15/cham": {
+   "status": 200,
+   "n": 12,
+   "dong": 327,
+   "ms": 26,
+   "kb": 143
+  },
+  "Head · /classes/15/roster": {
+   "status": 200,
+   "n": 24,
+   "dong": 953,
+   "ms": 39,
+   "kb": 54
+  },
+  "Head · /classes/15/diem-theo-luot/thuong%3Aprogress": {
+   "status": 400,
+   "n": 2,
+   "dong": 2,
+   "ms": 10,
+   "kb": 0
+  },
+  "Head · /students/204": {
+   "status": 200,
+   "n": 37,
+   "dong": 56,
+   "ms": 26,
+   "kb": 12
+  },
+  "Head · /students/204/y-thuc": {
+   "status": 200,
+   "n": 14,
+   "dong": 8,
+   "ms": 5,
+   "kb": 2
+  },
+  "Head · /students/204/bai-tren-lop": {
+   "status": 200,
+   "n": 7,
+   "dong": 10,
+   "ms": 14,
+   "kb": 0
+  },
+  "Head · /cases/1452": {
+   "status": 403,
+   "n": 4,
+   "dong": 5,
+   "ms": 16,
+   "kb": 0
+  },
+  "Head · /ref/branches": {
+   "status": 200,
+   "n": 2,
+   "dong": 6,
+   "ms": 14,
+   "kb": 0
+  },
+  "Head · /ref/periods": {
+   "status": 200,
+   "n": 3,
+   "dong": 28,
+   "ms": 2,
+   "kb": 3
+  },
+  "Head · /cham/lich-test": {
+   "status": 200,
+   "n": 19,
+   "dong": 826,
+   "ms": 40,
+   "kb": 39
+  },
+  "Head · /cham/lich-test/qua-han": {
+   "status": 200,
+   "n": 7,
+   "dong": 871,
+   "ms": 43,
+   "kb": 0
+  },
+  "Head · /ke-hoach-test/lop": {
+   "status": 200,
+   "n": 8,
+   "dong": 738,
+   "ms": 14,
+   "kb": 7
+  },
+  "Head · /hoc-vien-lop/theo-vai": {
+   "status": 403,
+   "n": 1,
+   "dong": 1,
+   "ms": 5,
+   "kb": 0
+  },
+  "Admin · /my-work": {
+   "status": 200,
+   "n": 52,
+   "dong": 2885,
+   "ms": 73,
+   "kb": 9
+  },
+  "Admin · /my-work?nguoi=tat-ca": {
+   "status": 200,
+   "n": 65,
+   "dong": 12237,
+   "ms": 292,
+   "kb": 1306
+  },
+  "Admin · /tong-quan/v5?gon=1&kemViec=1": {
+   "status": 200,
+   "n": 85,
+   "dong": 26657,
+   "ms": 382,
+   "kb": 1313
+  },
+  "Admin · /hoc-vien-lop": {
+   "status": 200,
+   "n": 42,
+   "dong": 5699,
+   "ms": 91,
+   "kb": 168
+  },
+  "Admin · /notifications": {
+   "status": 200,
+   "n": 7,
+   "dong": 76,
+   "ms": 19,
+   "kb": 23
+  },
+  "GV · /auth/info": {
+   "status": 200,
+   "n": 1,
+   "dong": 1,
+   "ms": 7,
+   "kb": 0
+  },
+  "GV · /my-work": {
+   "status": 200,
+   "n": 38,
+   "dong": 697,
+   "ms": 48,
+   "kb": 20
+  },
+  "GV · /my-work/theo-doi": {
+   "status": 200,
+   "n": 9,
+   "dong": 114,
+   "ms": 15,
+   "kb": 4
+  },
+  "GV · /my-work/cham-speaking": {
+   "status": 200,
+   "n": 1,
+   "dong": 1,
+   "ms": 4,
+   "kb": 0
+  },
+  "GV · /notifications": {
+   "status": 200,
+   "n": 7,
+   "dong": 57,
+   "ms": 9,
+   "kb": 21
+  },
+  "GV · /classes/34/cham": {
+   "status": 200,
+   "n": 11,
+   "dong": 191,
+   "ms": 19,
+   "kb": 77
+  },
+  "GV · /classes/34/ho-so": {
+   "status": 400,
+   "n": 1,
+   "dong": 1,
+   "ms": 8,
+   "kb": 0
+  },
+  "GV · /classes/34/roster": {
+   "status": 200,
+   "n": 22,
+   "dong": 281,
+   "ms": 25,
+   "kb": 17
+  },
+  "GV · /students/70": {
+   "status": 200,
+   "n": 43,
+   "dong": 91,
+   "ms": 13,
+   "kb": 17
+  },
+  "GV · /students/70/y-thuc": {
+   "status": 200,
+   "n": 14,
+   "dong": 10,
+   "ms": 8,
+   "kb": 1
+  },
+  "GV · /classes/34/bao-cao-ph": {
+   "status": 200,
+   "n": 6,
+   "dong": 12,
+   "ms": 16,
+   "kb": 2
+  },
+  "GV · /classes/34/bao-cao-ph/phan": {
+   "status": 400,
+   "n": 3,
+   "dong": 2,
+   "ms": 15,
+   "kb": 0
+  },
+  "TVV · /auth/info": {
+   "status": 200,
+   "n": 1,
+   "dong": 1,
+   "ms": 3,
+   "kb": 0
+  },
+  "TVV · /yeu-cau/dem": {
+   "status": 403,
+   "n": 1,
+   "dong": 1,
+   "ms": 15,
+   "kb": 0
+  },
+  "TVV · /my-work": {
+   "status": 200,
+   "n": 10,
+   "dong": 282,
+   "ms": 20,
+   "kb": 52
+  },
+  "TVV · /my-work/theo-doi": {
+   "status": 200,
+   "n": 9,
+   "dong": 101,
+   "ms": 8,
+   "kb": 3
+  },
+  "TVV · /tong-quan/tvv/em": {
+   "status": 200,
+   "n": 17,
+   "dong": 1650,
+   "ms": 33,
+   "kb": 12
+  },
+  "TVV · /notifications": {
+   "status": 200,
+   "n": 2,
+   "dong": 1,
+   "ms": 6,
+   "kb": 0
+  },
+  "TVV · /hoc-vien-lop": {
+   "status": 200,
+   "n": 44,
+   "dong": 4206,
+   "ms": 82,
+   "kb": 70
+  },
+  "TVV · /students/204": {
+   "status": 403,
+   "n": 3,
+   "dong": 4,
+   "ms": 15,
+   "kb": 0
+  },
+  "TVV · /students/204/y-thuc": {
+   "status": 403,
+   "n": 4,
+   "dong": 4,
+   "ms": 15,
+   "kb": 0
+  },
+  "Head · /classes/15/ho-so?phan=overview,roster&tuy=1": {
+   "status": 200,
+   "n": 48,
+   "dong": 1346,
+   "ms": 47,
+   "kb": 57
+  },
+  "Head · /classes/15/ho-so?phan=diemTheoLuot,viecCuaToi,xetLai,cases&tuy=1": {
+   "status": 200,
+   "n": 72,
+   "dong": 3000,
+   "ms": 73,
+   "kb": 55
+  },
+  "Head · /classes/15/diem-theo-luot/mt%3A1": {
+   "status": 200,
+   "n": 18,
+   "dong": 405,
+   "ms": 28,
+   "kb": 71
+  },
+  "Head · /hoc-vien-lop/ids": {
+   "status": 200,
+   "n": 2,
+   "dong": 24,
+   "ms": 8,
+   "kb": 1
+  },
+  "Head · /classes/15/overview": {
+   "status": 200,
+   "n": 26,
+   "dong": 382,
+   "ms": 19,
+   "kb": 3
+  },
+  "Head · /classes/15/y-thuc": {
+   "status": 200,
+   "n": 17,
+   "dong": 106,
+   "ms": 13,
+   "kb": 3
+  },
+  "Head · /classes/15/phoi-hop-sos": {
+   "status": 200,
+   "n": 18,
+   "dong": 439,
+   "ms": 23,
+   "kb": 36
+  },
+  "Head · /classes/15/xet-lai": {
+   "status": 200,
+   "n": 3,
+   "dong": 2,
+   "ms": 16,
+   "kb": 0
+  },
+  "GV · /classes/34/ho-so?phan=overview,roster&tuy=1": {
+   "status": 200,
+   "n": 48,
+   "dong": 365,
+   "ms": 18,
+   "kb": 19
+  },
+  "GV · /classes/34/ho-so?phan=diemTheoLuot,viecCuaToi,xetLai,cases&tuy=1": {
+   "status": 200,
+   "n": 37,
+   "dong": 392,
+   "ms": 17,
+   "kb": 18
+  },
+  "GV · /classes/34/bao-cao-ph/phan?dot=1&phan=l": {
+   "status": 400,
+   "n": 3,
+   "dong": 2,
+   "ms": 11,
+   "kb": 0
+  },
+  "GV · /classes/34/diem-theo-luot/mt%3A1": {
+   "status": 200,
+   "n": 17,
+   "dong": 203,
+   "ms": 16,
+   "kb": 16
+  },
+  "TVV · /students/431": {
+   "status": 200,
+   "n": 62,
+   "dong": 234,
+   "ms": 28,
+   "kb": 36
+  },
+  "TVV · /students/431/y-thuc": {
+   "status": 200,
+   "n": 18,
+   "dong": 48,
+   "ms": 11,
+   "kb": 2
+  },
+  "TVV · /students/431/bai-tren-lop": {
+   "status": 200,
+   "n": 7,
+   "dong": 11,
+   "ms": 14,
+   "kb": 0
+  },
+  "TVV · /students/432": {
+   "status": 200,
+   "n": 61,
+   "dong": 153,
+   "ms": 21,
+   "kb": 31
+  },
+  "TVV · /students/432/y-thuc": {
+   "status": 200,
+   "n": 18,
+   "dong": 17,
+   "ms": 3,
+   "kb": 3
+  }
+ },
+ "cron": {
+  "chiNhanh": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "doiChieuSo": [
+   {
+    "lan": "lan-1-dem-dau",
+    "luot": 0,
+    "cn": [
+     1
+    ],
+    "ms": 1015,
+    "cau": 941,
+    "dong": 24831,
+    "kq": {
+     "cn": 1,
+     "bai": 890,
+     "lechBai": 250,
+     "doiViec": 34,
+     "lap": {
+      "goc": 0,
+      "tao": 0,
+      "loi": 0
+     }
+    }
+   },
+   {
+    "lan": "lan-1-dem-dau",
+    "luot": 1,
+    "cn": [
+     2
+    ],
+    "ms": 184,
+    "cau": 111,
+    "dong": 9768,
+    "kq": {
+     "cn": 1,
+     "bai": 339,
+     "lechBai": 15,
+     "doiViec": 21,
+     "lap": null
+    }
+   },
+   {
+    "lan": "lan-1-dem-dau",
+    "luot": 2,
+    "cn": [
+     3
+    ],
+    "ms": 353,
+    "cau": 116,
+    "dong": 19615,
+    "kq": {
+     "cn": 1,
+     "bai": 580,
+     "lechBai": 18,
+     "doiViec": 27,
+     "lap": null
+    }
+   },
+   {
+    "lan": "lan-1-dem-dau",
+    "luot": 3,
+    "cn": [
+     4
+    ],
+    "ms": 327,
+    "cau": 130,
+    "dong": 16157,
+    "kq": {
+     "cn": 1,
+     "bai": 552,
+     "lechBai": 33,
+     "doiViec": 32,
+     "lap": null
+    }
+   },
+   {
+    "lan": "lan-1-dem-dau",
+    "luot": 4,
+    "cn": [
+     5
+    ],
+    "ms": 54,
+    "cau": 80,
+    "dong": 2625,
+    "kq": {
+     "cn": 1,
+     "bai": 17,
+     "lechBai": 0,
+     "doiViec": 0,
+     "lap": null
+    }
+   },
+   {
+    "lan": "lan-2-on-dinh",
+    "luot": 0,
+    "cn": [
+     1
+    ],
+    "ms": 379,
+    "cau": 126,
+    "dong": 21613,
+    "kq": {
+     "cn": 1,
+     "bai": 887,
+     "lechBai": 0,
+     "doiViec": 0,
+     "lap": {
+      "goc": 0,
+      "tao": 0,
+      "loi": 0
+     }
+    }
+   },
+   {
+    "lan": "lan-2-on-dinh",
+    "luot": 1,
+    "cn": [
+     2
+    ],
+    "ms": 172,
+    "cau": 96,
+    "dong": 9762,
+    "kq": {
+     "cn": 1,
+     "bai": 339,
+     "lechBai": 0,
+     "doiViec": 0,
+     "lap": null
+    }
+   },
+   {
+    "lan": "lan-2-on-dinh",
+    "luot": 2,
+    "cn": [
+     3
+    ],
+    "ms": 304,
+    "cau": 98,
+    "dong": 19619,
+    "kq": {
+     "cn": 1,
+     "bai": 580,
+     "lechBai": 0,
+     "doiViec": 0,
+     "lap": null
+    }
+   },
+   {
+    "lan": "lan-2-on-dinh",
+    "luot": 3,
+    "cn": [
+     4
+    ],
+    "ms": 248,
+    "cau": 97,
+    "dong": 16148,
+    "kq": {
+     "cn": 1,
+     "bai": 552,
+     "lechBai": 0,
+     "doiViec": 0,
+     "lap": null
+    }
+   },
+   {
+    "lan": "lan-2-on-dinh",
+    "luot": 4,
+    "cn": [
+     5
+    ],
+    "ms": 39,
+    "cau": 80,
+    "dong": 2625,
+    "kq": {
+     "cn": 1,
+     "bai": 17,
+     "lechBai": 0,
+     "doiViec": 0,
+     "lap": null
+    }
+   }
+  ],
+  "chotVang": [
+   {
+    "lan": "lan-1",
+    "ms": 36,
+    "cau": 75,
+    "dong": 1029,
+    "kq": {
+     "ngay": "2026-11-30",
+     "daChuyen": 1,
+     "boQua": null,
+     "ms": 36
+    }
+   },
+   {
+    "lan": "lan-2",
+    "ms": 11,
+    "cau": 17,
+    "dong": 970,
+    "kq": {
+     "ngay": "2026-11-30",
+     "daChuyen": 0,
+     "boQua": null,
+     "ms": 11
+    }
+   }
+  ],
+  "phu": {
+   "hopLe": true,
+   "soNghiaVu": [
+    {
+     "loai": "bai",
+     "n": 15310
+    },
+    {
+     "loai": "viec",
+     "n": 2639
+    }
+   ]
+  }
+ }
+}
