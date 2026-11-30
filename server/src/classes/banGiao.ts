@@ -5,7 +5,7 @@ import {
   NHAN_XET_TOI_THIEU, PERMISSIONS, dotBanGiao, tuanDotBanGiao, duongHoSoHocVien, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
 import { badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
-import { GV_CON_DAY_SQL, boVaiBpxl, boVaiCx, can, phanCongDaNap, type Principal } from '../permissions.ts';
+import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, phanCongDaNap, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import type { DiemHv, PhieuBanGiaoDto, PhieuEm, PhieuMon, TuDien } from '../../../shared/domain/index.ts';
@@ -32,13 +32,15 @@ import { duocGiao, ghiNguoiLam, giaoChoNguoi, giaoCua, giaoKhung } from '../work
  * đã xác nhận/đã chuyển (Q15).
  */
 /**
- * N83 (chủ SP 30/11, PTA 30/11): phân công MÔN đã KẾT THÚC (người còn dạy — N69) mà có lệnh chuyển lớp (không huỷ) tạo trong thời gian dòng hiệu lực —
- * GV cũ vẫn giữ việc bàn giao môn của các lệnh đó (người giữ môn ngày tạo lệnh). `ta` = bí danh dòng phân công.
+ * N83 (chủ SP 30/11, PTA 30/11): phân công MÔN / GVCN đã KẾT THÚC (người còn dạy — N69) mà có lệnh chuyển lớp (không huỷ) tạo trong thời gian dòng hiệu lực —
+ * GV cũ vẫn giữ việc bàn giao (môn / xác nhận phiếu) của các lệnh đó (người giữ ngày ra lệnh; GV mới chỉ làm lệnh ra từ ngày mình nhận lớp). `ta` = bí danh dòng phân công.
+ * Ngày tạo lệnh = `ngay_ra_lenh` (ngày nghiệp vụ, cùng hệ ngày với `effective_from/to`) — KHÔNG `tao_luc` (giờ thật: bản demo lệch ngày, plan.md 1.5 mục 11).
  */
-export const PC_CU_LENH_SQL = (ta: string) => `${ta}.status = 'ended' AND ${ta}.is_core = 0 AND ${ta}.skill IS NOT NULL AND ${ta}.effective_to IS NOT NULL AND ${GV_CON_DAY_SQL(ta)}
+export const PC_CU_LENH_SQL = (ta: string) => `${ta}.status = 'ended' AND (${ta}.is_core = 1 OR ${ta}.skill IS NOT NULL) AND ${ta}.effective_to IS NOT NULL AND ${GV_CON_DAY_SQL(ta)}
   AND EXISTS (SELECT 1 FROM lenh_chuyen_lop lx WHERE lx.lop_nguon_id = ${ta}.class_id AND lx.trang_thai != 'huy' AND lx.huong != 'dung_hoc'
-    AND substr(lx.tao_luc, 1, 10) >= substr(${ta}.effective_from, 1, 10) AND substr(lx.tao_luc, 1, 10) < substr(${ta}.effective_to, 1, 10))`;
-type DongGiu = { skill: string; tu: string; den: string | null };
+    AND lx.ngay_ra_lenh >= substr(${ta}.effective_from, 1, 10) AND lx.ngay_ra_lenh < substr(${ta}.effective_to, 1, 10))`;
+/** Một dòng phân công theo ngày — `core` = dòng GVCN (`skill` null). */
+type DongGiu = { skill: string | null; tu: string; den: string | null; core?: boolean };
 /**
  * N80: mốc bật — phiếu GVCN xác nhận TỪ ngày này giữ việc GVBM tới khi ghi; phiếu xác nhận trước đó như cũ (rời việc) — deploy không bật lại việc quá hạn
  * của các lệnh đã xác nhận từ tháng 10 (bản chép 26/11: 15 → 38 việc GVBM nếu không có mốc). Như `MOC_BC_THANG_LIEN_TUC` (#2350).
@@ -48,19 +50,20 @@ export const MOC_GVBM_SAU_XAC_NHAN = '2026-12-01';
 const conViecGvbm = (l: { xac_nhan_luc?: string | null }) => !l.xac_nhan_luc || l.xac_nhan_luc.slice(0, 10) >= MOC_GVBM_SAU_XAC_NHAN;
 /** Dòng `r` giữ môn ở ngày `ngay` (dòng kết thúc đúng ngày đó là của người sau). */
 const giuNgay = (r: DongGiu, ngay: string) => r.tu <= ngay && (!r.den || r.den > ngay);
-/** Dòng phân công môn ĐÃ KẾT THÚC của MỘT người ở lớp nguồn (`PC_CU_LENH_SQL`) — một câu nhỏ, nhớ theo request; chỉ đường quyền của người không còn phân công môn. */
+/** Dòng phân công ĐÃ KẾT THÚC của MỘT người ở lớp nguồn (`PC_CU_LENH_SQL`) — một câu nhỏ, nhớ theo request; chỉ đường quyền của người không là GVCN hiện tại. */
 function pcCuLenh(userId: number, classId: number): DongGiu[] {
-  return nho(`pc-cu-lenh:${userId}:${classId}`, () => db().prepare(
-    `SELECT ta.skill, substr(ta.effective_from, 1, 10) AS tu, substr(ta.effective_to, 1, 10) AS den FROM teacher_assignments ta
+  return nho(`pc-cu-lenh:${userId}:${classId}`, () => (db().prepare(
+    `SELECT ta.skill, ta.is_core, substr(ta.effective_from, 1, 10) AS tu, substr(ta.effective_to, 1, 10) AS den FROM teacher_assignments ta
       WHERE ta.user_id = ? AND ta.class_id = ? AND ${PC_CU_LENH_SQL('ta')}`,
-  ).all(userId, classId) as DongGiu[]);
+  ).all(userId, classId) as any[]).map((r) => ({ skill: r.skill, tu: r.tu, den: r.den, core: !!r.is_core })));
 }
 
-export function quyenBanGiao(p: Principal, l: { lop_nguon_id: number; tao_luc?: string | null }, mon?: string, o: { ct?: string | null } = {}) {
+export function quyenBanGiao(p: Principal, l: { lop_nguon_id: number; ngay_ra_lenh?: string | null }, mon?: string, o: { ct?: string | null } = {}) {
   const pc = phanCongO(db(), p.userId, l.lop_nguon_id);
-  /* N83: GV cũ (phân công môn đã hết) — ghi môn mình đã giữ lúc tạo lệnh `l` (không nêu lệnh: lệnh bất kỳ của lớp). GVCN lớp nguồn ghi mọi môn → không hỏi. */
-  const cu = pc.gvcn ? [] : pcCuLenh(p.userId, l.lop_nguon_id).filter((r) => !l.tao_luc || giuNgay(r, l.tao_luc.slice(0, 10)));
-  for (const r of cu) pc.kyNang.add(r.skill);
+  const coHienTai = pc.gvcn || pc.kyNang.size > 0;
+  /* N83: GV cũ (phân công đã hết) — làm phần mình đã giữ lúc ra lệnh `l` (GVCN cũ: xác nhận; GVBM cũ: ghi môn). Không nêu lệnh: lệnh bất kỳ của lớp. GVCN hiện tại làm mọi phần → không hỏi. */
+  const cu = pc.gvcn ? [] : pcCuLenh(p.userId, l.lop_nguon_id).filter((r) => !l.ngay_ra_lenh || giuNgay(r, l.ngay_ra_lenh.slice(0, 10)));
+  for (const r of cu) { if (r.core) pc.gvcn = true; else pc.kyNang.add(r.skill!); }
   const ql = coTheRaLenh(boVaiCx(p), l.lop_nguon_id);
   /* RKC-4b → N64 (chủ SP 22/11 "cứ làm luôn"): QL lớp nguồn làm thay mọi lúc, không hỏi, không xét hạn — panel hiện dải "Đang giao cho … — bạn làm thay". */
   const qlThay = ql;
@@ -78,6 +81,8 @@ export function quyenBanGiao(p: Principal, l: { lop_nguon_id: number; tao_luc?: 
     laGvcn: pc.gvcn || giaoGvcn, kyNang: pc.kyNang, qlThay,
     /** Rà #2280 P1-A: quyền đến từ việc được giao (không từ vai) — đường ghi ghi người đã làm. */
     quaGiaoGvcn: giaoGvcn && !pc.gvcn && !qlThay, quaGiaoMon: giaoMon && !pc.gvcn && !dungMon && !qlThay,
+    /** N83: quyền CHỈ từ phân công cũ → panel chỉ các lệnh ra trong thời gian người này giữ lớp / môn (ngày ra lệnh). */
+    chiCu: !coHienTai && !ql && !giaoGvcn && !giaoMotMon && cu.length ? (ngay: string) => cu.some((r) => giuNgay(r, String(ngay).slice(0, 10))) : null,
   };
 }
 
@@ -265,7 +270,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
   /* Quyền đọc: phía nguồn xem hết; phía đích chỉ dòng đã xác nhận/đã chuyển của lớp chuyển đến mình có quyền. */
   /* N64: Quản lý lớp nguồn xác nhận thay mọi lúc (không xét hạn — bỏ luật PR-S5F-a theo hạn dòng chưa xác nhận). */
   const q = quyenBanGiao(p, { lop_nguon_id: lopId }, undefined, { ct });
-  let thay = rows;
+  let thay = q.chiCu ? rows.filter((r) => q.chiCu!(r.ngay_ra_lenh)) : rows;
   if (!q.doNguon) {
     const dich = [...new Set(rows.map((r) => r.lop_dich_id).filter((x): x is number => !!x))];
     const laGvDich = new Set<number>();
@@ -439,6 +444,7 @@ export function ghiMon(p: Principal, lenhId: number, mon: string, noiDung: strin
     }
     writeAudit({ actorUserId: p.userId, action: 'ban_giao.ghi_mon', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name,
       before: cu ? { lenhId, mon, noiDung: cu.noi_dung } : undefined, after: { lenhId, mon, noiDung: text, dienThay: !q.gvbmDungMon } });
+    if (l.xac_nhan_luc && !cu) baoBoSung(p, l, mon);
   });
 }
 
@@ -499,22 +505,38 @@ function baoBanGiao(p: Principal, l: any, nx: string) {
     studentId: l.student_id, eventType: 'handover', eventDate: demoToday(), title: `Bàn giao từ ${l.nguon_code}`,
     detail: nx, refTable: 'lenh_chuyen_lop', refId: l.id, createdBy: p.userId, dedupKey: `ban_giao:${l.id}`,
   });
-  if (!l.lop_dich_id) return;
-  /* RA-LOI-0611 (PTA 06/11): chỉ GV có phân công HIỆU LỰC hôm gửi — lịch đổi GV tương lai / phân công đã hết không nhận chuông. */
+  for (const userId of nguoiNhanLopMoi(l)) {
+    if (userId === p.userId) continue;
+    notify({
+      userId, kind: 'ban_giao', title: `Đã có bàn giao · ${l.full_name}`, body: `Từ ${l.nguon_code}`,
+      entityType: 'student', entityId: l.student_id, dedupKey: `ban_giao:${l.id}`, duong: duongLopMoi(l),
+    });
+  }
+}
+/** GV lớp chuyển đến nhận tin bàn giao: GVCN + GVBM các môn em học (N13). RA-LOI-0611 (PTA 06/11): chỉ phân công HIỆU LỰC hôm gửi. Một câu. */
+function nguoiNhanLopMoi(l: any): Set<number> {
+  if (!l.lop_dich_id) return new Set();
   const homNay = demoToday();
   const gv = db().prepare(
     `SELECT ta.user_id, ta.is_core, ta.skill, c.programme_code AS ct FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
       WHERE ta.class_id = ? AND ta.status = 'active' AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)`,
   ).all(l.lop_dich_id, homNay, homNay) as { user_id: number; is_core: number; skill: string | null; ct: string | null }[];
   const hoc = boMonBanGiaoCt(gv[0]?.ct ?? null, l.mdk);   // môn em học ở lớp mới (N13), dạng kỹ năng GV (FT: W1 · W2)
-  const nhan = new Set(gv.filter((r) => r.is_core || (!!r.skill && hoc.includes(r.skill))).map((r) => r.user_id));
-  for (const userId of nhan) {
-    if (userId === p.userId) continue;
+  return new Set(gv.filter((r) => r.is_core || (!!r.skill && hoc.includes(r.skill))).map((r) => r.user_id));
+}
+/** BAN-GIAO-2: lệnh còn chờ → GV lớp mới chưa xem được hồ sơ em → trang lớp mới, phiếu mở sẵn. */
+const duongLopMoi = (l: any) => (l.trang_thai === 'da_chuyen' ? duongHoSoHocVien(l.student_id, { banGiao: l.id }) : `/hoc-vien/lop/${l.lop_dich_id}?ban-giao=${l.id}`);
+/**
+ * N80 (PTA 30/11): GVBM ghi môn SAU khi GVCN đã xác nhận → câu "bổ sung" (phần GVCN không mở lại); người đã xác nhận phiếu + GV lớp mới nhận MỘT tin "Cập nhật"
+ * mỗi (lệnh, môn) — sửa câu sau đó không báo lại.
+ */
+function baoBoSung(p: Principal, l: any, mon: string) {
+  for (const userId of new Set([l.xac_nhan_boi as number | null, ...nguoiNhanLopMoi(l)])) {
+    if (!userId || userId === p.userId) continue;
     notify({
-      userId, kind: 'ban_giao', title: `Đã có bàn giao · ${l.full_name}`, body: `Từ ${l.nguon_code}`,
-      entityType: 'student', entityId: l.student_id, dedupKey: `ban_giao:${l.id}`,
-      /* BAN-GIAO-2: lệnh còn chờ → GV lớp mới chưa xem được hồ sơ em → trang lớp mới, phiếu mở sẵn. */
-      duong: l.trang_thai === 'da_chuyen' ? duongHoSoHocVien(l.student_id, { banGiao: l.id }) : `/hoc-vien/lop/${l.lop_dich_id}?ban-giao=${l.id}`,
+      userId, kind: 'ban_giao', title: `Cập nhật bàn giao · ${l.full_name}`, body: `Môn ${tenMonNgan(l.ct, mon)} · từ ${l.nguon_code}`,
+      entityType: 'student', entityId: l.student_id, dedupKey: `ban_giao_bo_sung:${l.id}:${mon}`,
+      duong: userId === l.xac_nhan_boi ? duongHoSoHocVien(l.student_id, { banGiao: l.id }) : duongLopMoi(l),
     });
   }
 }
@@ -610,11 +632,6 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
       `SELECT ta.user_id, ta.class_id, ta.is_core, ta.skill, c.code, c.programme_code AS ct FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
         WHERE ${dk.join(' AND ')}`,
     ).all(...[userId, branchId].filter((x) => x !== null && x !== undefined)) as any[];
-  /* N83: + phân công môn đã hết của GV cũ còn lệnh tạo lúc họ giữ lớp (`PC_CU_LENH_SQL`) — việc bàn giao môn ở GV giữ môn ngày tạo lệnh. Một câu. */
-  pc = [...pc, ...conn.prepare(
-    `SELECT ta.user_id, ta.class_id, 0 AS is_core, ta.skill, c.code, c.programme_code AS ct FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
-      WHERE ${PC_CU_LENH_SQL('ta')}${userId !== null ? ' AND ta.user_id = ?' : ''}${branchId ? ' AND c.branch_id = ?' : ''}`,
-  ).all(...[userId, branchId].filter((x) => x !== null && x !== undefined)) as any[]];
   if (lopIds) pc = pc.filter((r) => lopIds.includes(r.class_id));
   /* LPB-1: lớp có khung Bàn giao giao cho một người KHÔNG phân công ở lớp (vd. GV khác, Head) → dòng giả cho người đó: GVCN (xác nhận) hoặc đúng môn được giao. */
   const gia: { user_id: number; class_id: number; gvcn: boolean; mon: string | null }[] = [];
@@ -629,33 +646,57 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
     for (const x of gia) {
       const l = lopGia.find((c) => c.id === x.class_id);
       if (!l || (branchId && l.branch_id !== branchId)) continue;
-      pc = [...(pc as any[]), { user_id: x.user_id, class_id: x.class_id, is_core: x.gvcn ? 1 : 0, skill: null, code: l.code, ct: l.ct ?? null, chiMon: x.mon }];
+      pc = [...(pc as any[]), { user_id: x.user_id, class_id: x.class_id, is_core: x.gvcn ? 1 : 0, skill: null, code: l.code, ct: l.ct ?? null, chiMon: x.mon, gia: true }];
     }
   }
-  if (!pc.length) return [];
+  const ids = [...new Set(pc.map((r) => r.class_id as number))];
+  /*
+   * N83 (PTA 30/11): + lớp GV cũ (phân công môn đã hết — `PC_CU_LENH_SQL`) còn lệnh tạo lúc họ giữ môn: vế OR trong CÙNG câu lệnh; `dg_json` = dòng môn đang chạy
+   * + đã hết của lớp nguồn (người giữ môn ngày ra lệnh, `giuMon`). Không thêm câu (trần `/my-work`). Không có lớp nào → vẫn chạy một lượt (id 0) cho vế OR.
+   */
+  const lenhTheoId = new Map<number, any>();
+  /* Vế OR theo chỉ mục: có người → `idx_ta_user`; không (QL) → lớp của chi nhánh từ bảng lớp đã nhớ (`bangLop`, 0 câu) rồi `idx_ta_class`. */
+  const thamCu = userId !== null ? [userId, ...(branchId ? [branchId] : [])]
+    : [JSON.stringify([...bangLop()].filter(([, c]) => !branchId || c.branchId === branchId).map(([id]) => id))];
+  theoLoJson(ids.length ? ids : [0], (json) => {
+    for (const r of conn.prepare(
+      `SELECT l.id, l.student_id, l.lop_nguon_id, l.lop_dich_id, l.han_gvbm, l.han_gvcn, l.xac_nhan_luc, l.tuan_bat_dau, l.ngay_ra_lenh, s.full_name, d.code AS dich,
+              n.code AS ma_nguon, n.branch_id AS cn_nguon, n.programme_code AS ct_nguon, d.programme_code AS ct_dich, ${MDK_SQL('l')} AS mdk,
+              (SELECT json_group_array(json_array(ta.user_id, ta.skill, substr(ta.effective_from, 1, 10), substr(ta.effective_to, 1, 10), ta.status != 'active', ta.is_core))
+                FROM teacher_assignments ta WHERE ta.class_id = l.lop_nguon_id AND (ta.is_core = 1 OR ta.skill IS NOT NULL)
+                  AND (ta.status = 'active' OR (${PC_CU_LENH_SQL('ta')}))) AS dg_json,
+              CASE WHEN l.lop_dich_id IS NOT NULL THEN (SELECT json_group_array(json_array(ta.class_id, ta.user_id, ta.skill, ta.is_core))
+                FROM teacher_assignments ta WHERE ta.status = 'active' AND ta.class_id IN (l.lop_nguon_id, l.lop_dich_id)) END AS pc_json
+         FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id JOIN classes n ON n.id = l.lop_nguon_id LEFT JOIN classes d ON d.id = l.lop_dich_id
+        WHERE (l.lop_nguon_id IN (${DS_JSON}) OR l.lop_nguon_id IN (${userId !== null
+          ? `SELECT ta.class_id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE ta.user_id = ? AND ${PC_CU_LENH_SQL('ta')}${branchId ? ' AND c.branch_id = ?' : ''}`
+          : `SELECT j.value FROM json_each(?) j WHERE EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = j.value AND ${PC_CU_LENH_SQL('ta')})`}))
+          AND l.trang_thai != 'huy' AND l.huong != 'dung_hoc' ORDER BY s.full_name`,
+    ).all(json, ...thamCu) as any[]) if (!lenhTheoId.has(r.id)) lenhTheoId.set(r.id, r);
+  });
+  const lenh = [...lenhTheoId.values()].filter((l) => !lopIds || lopIds.includes(l.lop_nguon_id));
+  if (!lenh.length) return [];
+  /* N83: dòng môn của lớp nguồn (một lần mỗi lớp) + phân công đã hết của GV cũ thành dòng (người, lớp) như phân công đang chạy. */
+  const dongLop = new Map<number, (DongGiu & { userId: number })[]>();
+  for (const l of lenh) {
+    if (dongLop.has(l.lop_nguon_id)) continue;
+    const rs = (JSON.parse(l.dg_json ?? '[]') as any[][]).map(([u, skill, tu, den, het, core]) => ({ userId: u as number, skill: skill as string | null, tu: tu as string, den: (den ?? null) as string | null, het: !!het, core: !!core }));
+    dongLop.set(l.lop_nguon_id, rs);
+    if (branchId && l.cn_nguon !== branchId) continue;
+    for (const r of rs) if (r.het && (userId === null || r.userId === userId)) pc.push({ user_id: r.userId, class_id: l.lop_nguon_id, is_core: r.core ? 1 : 0, skill: r.skill, code: l.ma_nguon, ct: l.ct_nguon ?? null });
+  }
   /* Khoá (người, lớp). */
-  const lop = new Map<string, { userId: number; lopId: number; code: string; ct: string | null; gvcn: boolean; kyNang: Set<string>; chiMon: Set<string> }>();
+  const lop = new Map<string, { userId: number; lopId: number; code: string; ct: string | null; gvcn: boolean; giaoCn: boolean; kyNang: Set<string>; chiMon: Set<string> }>();
   for (const r of pc) {
     const k = `${r.user_id}|${r.class_id}`;
-    const x = lop.get(k) ?? { userId: r.user_id as number, lopId: r.class_id as number, code: r.code as string, ct: (r.ct ?? null) as string | null, gvcn: false, kyNang: new Set<string>(), chiMon: new Set<string>() };
+    const x = lop.get(k) ?? { userId: r.user_id as number, lopId: r.class_id as number, code: r.code as string, ct: (r.ct ?? null) as string | null, gvcn: false, giaoCn: false, kyNang: new Set<string>(), chiMon: new Set<string>() };
     if (r.is_core) x.gvcn = true;
+    if (r.is_core && r.gia) x.giaoCn = true;   // LPB-1: khung GVCN giao cho người này → mọi lệnh của lớp
     if (r.skill) x.kyNang.add(r.skill);
     if (r.chiMon) x.chiMon.add(r.chiMon);   // LPB-1: môn được giao (không phân công)
     lop.set(k, x);
   }
-  const ids = [...new Set(pc.map((r) => r.class_id as number))];
-  const lenh: any[] = [];
-  theoLoJson(ids, (json) => {
-    lenh.push(...conn.prepare(
-      `SELECT l.id, l.student_id, l.lop_nguon_id, l.lop_dich_id, l.han_gvbm, l.han_gvcn, l.xac_nhan_luc, l.tuan_bat_dau, l.tao_luc, s.full_name, d.code AS dich,
-              n.programme_code AS ct_nguon, d.programme_code AS ct_dich, ${MDK_SQL('l')} AS mdk,
-              CASE WHEN l.lop_dich_id IS NOT NULL THEN (SELECT json_group_array(json_array(ta.class_id, ta.user_id, ta.skill, ta.is_core))
-                FROM teacher_assignments ta WHERE ta.status = 'active' AND ta.class_id IN (l.lop_nguon_id, l.lop_dich_id)) END AS pc_json
-         FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id JOIN classes n ON n.id = l.lop_nguon_id LEFT JOIN classes d ON d.id = l.lop_dich_id
-        WHERE l.lop_nguon_id IN (${DS_JSON}) AND l.trang_thai != 'huy' AND l.huong != 'dung_hoc' ORDER BY s.full_name`,
-    ).all(json) as any[]);
-  });
-  if (!lenh.length) return [];
+
   const daGhi = new Set<string>();   // `${lenhId}:${mon}`
   theoLoJson(lenh.map((l) => l.id as number), (json) => {
     for (const r of conn.prepare(`SELECT lenh_id, mon FROM ban_giao_mon WHERE lam_lai = 0 AND lenh_id IN (${DS_JSON})`).all(json) as any[]) daGhi.add(`${r.lenh_id}:${r.mon}`);
@@ -672,18 +713,11 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
   }
   /* N80: cả lệnh ĐÃ xác nhận (việc GVBM còn tới khi ghi) — môn cùng GV ở lớp mới vẫn không là việc. */
   const cung = cungGvTuPhanCong(lenh, pcLop);
-  /* N83 (PTA 30/11): người giữ MÔN ngày tạo lệnh — dòng môn đang chạy + đã hết (người còn dạy) của lớp nguồn, một câu; không ai giữ hôm đó (GV đã nghỉ…) → người đang giữ. */
-  const dongLop = new Map<number, (DongGiu & { userId: number })[]>();
-  theoLoJson(ids, (json) => {
-    for (const r of conn.prepare(
-      `SELECT ta.class_id, ta.user_id, ta.skill, substr(ta.effective_from, 1, 10) AS tu, substr(ta.effective_to, 1, 10) AS den FROM teacher_assignments ta
-        WHERE ta.class_id IN (${DS_JSON}) AND ta.is_core = 0 AND ta.skill IS NOT NULL AND (ta.status = 'active' OR (${PC_CU_LENH_SQL('ta')}))`,
-    ).all(json) as any[]) (dongLop.get(r.class_id) ?? dongLop.set(r.class_id, []).get(r.class_id)!).push({ userId: r.user_id, skill: r.skill, tu: r.tu, den: r.den ?? null });
-  });
+  /* N83 (PTA 30/11): người giữ MÔN (`m = 'gvcn'`: GVCN) ngày ra lệnh (`dongLop` từ `dg_json`); không ai giữ hôm đó (GV đã nghỉ…) → người đang giữ. */
   const giuMon = (l: any, ct: string | null, m: string): Set<number> => {
     const kn = kyNangPhuTrach(ct, m);
-    const rs = (dongLop.get(l.lop_nguon_id) ?? []).filter((r) => kn.includes(r.skill));
-    const luc = rs.filter((r) => giuNgay(r, String(l.tao_luc ?? '').slice(0, 10)));
+    const rs = (dongLop.get(l.lop_nguon_id) ?? []).filter((r) => (m === 'gvcn' ? r.core : !r.core && kn.includes(r.skill!)));
+    const luc = rs.filter((r) => giuNgay(r, String(l.ngay_ra_lenh ?? '').slice(0, 10)));
     return new Set((luc.length ? luc : rs.filter((r) => !r.den)).map((r) => r.userId));
   };
   /* BAN-GIAO-DOT (chủ SP 26/11): mỗi lớp nguồn chỉ các đợt còn em chờ (cùng hàm với panel) — "a/n đã xác nhận" của việc = của panel. */
@@ -696,11 +730,12 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
   const out: ViecBanGiao[] = [];
   for (const x of lop.values()) {
     const { lopId } = x;
-    const cua = dot.get(lopId) ?? [];
+    /* N83 (PTA 30/11): phiếu GVCN của lệnh thuộc GVCN NGÀY RA LỆNH — GVCN mới chỉ lệnh ra từ ngày nhận lớp; khung GVCN giao người: mọi lệnh. */
+    const laCn = (l: any) => x.gvcn && (x.giaoCn || giuMon(l, x.ct, 'gvcn').has(x.userId));
+    const cua = (dot.get(lopId) ?? []).filter(laCn);
     const chuaXn = cua.filter((l) => !l.xac_nhan_luc);
     const mons = boMonBanGiaoCt(x.ct);
-    if (x.gvcn) {
-      if (!chuaXn.length) continue;
+    if (x.gvcn && chuaXn.length) {
       const thieu = mons.filter((m) => chuaXn.some((l) => canMon(l, m))).map((m) => tenMonNgan(x.ct, m));
       out.push({
         loai: 'gvcn', userId: x.userId, lopId, code: x.code, n: cua.length, daXacNhan: cua.length - chuaXn.length, chua: thieu,
@@ -708,12 +743,12 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
         motEm: cua.length === 1 ? { ten: cua[0].full_name, lopDich: cua[0].dich ?? null } : null,
         emIds: cua.map((l) => l.student_id as number),
       });
-      /* #8 (G4-06, chủ SP 11/11): GVCN dạy luôn môn của em → môn đó viết ngay trong phiếu GVCN (một việc "Bàn giao", không thêm "Bàn giao môn L / R"). */
-      continue;
     }
+    /* #8 (G4-06, chủ SP 11/11): GVCN dạy luôn môn của em → môn đó viết ngay trong phiếu GVCN (một việc "Bàn giao", không thêm "Bàn giao môn L / R") — lệnh của phiếu
+       mình (`laCn`) không thành việc môn; lệnh của GVCN khác (đổi GVCN, N83) thì môn mình dạy vẫn là việc GVBM. */
     /* N80 (chủ SP 28/11): GVCN xác nhận KHÔNG thay phần GVBM — việc môn còn tới khi GVBM ghi, mọi lệnh của lớp (đợt có môn chưa ghi vẫn hiện ở panel — `dotBanGiao`).
        N83: chỉ lệnh tạo lúc người này giữ môn (`giuMon`); môn được giao (khung) thì mọi lệnh. */
-    const tat = (theoLop.get(lopId) ?? []).filter(conViecGvbm);
+    const tat = (theoLop.get(lopId) ?? []).filter((l) => conViecGvbm(l) && !laCn(l));
     for (const m of mons) {
       if (!x.chiMon.has(m) && !kyNangPhuTrach(x.ct, m).some((k) => x.kyNang.has(k))) continue;
       const cuaNguoi = (l: any) => x.chiMon.has(m) || giuMon(l, x.ct, m).has(x.userId);

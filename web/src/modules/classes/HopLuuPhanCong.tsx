@@ -8,7 +8,7 @@ import { useGiuFocus } from '../../ui/giuFocus.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { addDaysStr } from '../../lib/format.ts';
 import {
-  hanBanGiaoGv, hanChuNhat, mondayOfDate, ngay, tuanLich, xemDen,
+  hanBanGiaoGv, hanChuNhat, hanGhiCuoiDoiGv, mondayOfDate, ngay, tuanLich, xemDen,
   type DoiChoPc, type HieuLucVao, type KetQuaLuuPc, type SlotPhanCong, type XemTruocLuu,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -166,6 +166,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
   const tenCu = motCap ? ten(nguoiCu[0]) : t('GV cũ');
   const tenMoi = motCap ? ten(nguoiMoi[0]) : t('GV mới');
   const ngayHl = loai === 'hom-nay' ? hn : tuan;
+  const hanCuoi = ngayHl ? hanGhiCuoiDoiGv(ngayHl) : null;
   const soO = lop.reduce((n, l) => n + (xt?.lop.find((x) => x.classId === l.classId)?.cap.length ?? 0), 0);
   const soHv = (xt?.lop ?? []).reduce((n, l) => n + l.soEm, 0);
 
@@ -214,7 +215,10 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
         {!c.cotMo && (boTao.has(k)
           ? <span className="ct">{t('Không tạo việc nào cho cặp này')}</span>
           : <span className="ct">{t('Bàn giao · hạn {ngay}', { ngay: ngay(hanBanGiaoGv(hn), hn) })}<br />{t('BPXL nhận thông tin · hạn {ngay}', { ngay: ngay(hanChuNhat(hn), hn) })}</span>)}
-        {chuyen && <span className="ct">{t('Luôn chuyển sang {gv}: {ds}.', { gv: ten(c.nguoiMoi), ds: chuyen })}</span>}
+        {/* N79: hiệu lực thứ Hai / thứ Ba → GV cũ ghi kết quả cuối tới thứ Ba rồi mới chuyển (cùng hàm máy chủ). */}
+        {chuyen && (hanCuoi
+          ? <span className="ct">{t('{cu} ghi kết quả cuối tới {ngay}, rồi chuyển sang {gv}: {ds}.', { cu: ten(c.nguoiCu), ngay: ngay(hanCuoi, hn), gv: ten(c.nguoiMoi), ds: chuyen })}</span>
+          : <span className="ct">{t('Luôn chuyển sang {gv}: {ds}.', { gv: ten(c.nguoiMoi), ds: chuyen })}</span>)}
         {c.nguoiViet.loai !== 'gv-cu' && (
           <span className="ct">{c.nguoiViet.loai === 'gvcn'
             ? t('{gv} đã nghỉ → việc bàn giao do GVCN {x} viết.', { gv: ten(c.nguoiCu), x: ten(c.nguoiViet.id) })
