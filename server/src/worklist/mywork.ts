@@ -41,7 +41,7 @@ import { giuViecQl, laLeadTvv, viecHoSoTvv } from './viecTvv.ts';
 import { khaiDuoc } from '../yThuc/xuLy.ts';
 import { viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
-import { dongViecGiao, dongXuLyHetDot, viecGiaoChoToi } from './giaoViec.ts';
+import { dongViecGiao, dongXuLyHetDot, ganKhan, viecGiaoChoToi } from './giaoViec.ts';
 import { chuKhung, giaoChoNguoi, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
 
@@ -188,6 +188,8 @@ export type WorkItem = {
   /** VH-1b (N62): việc tay có hạng mục chính thống (`HANG_MUC_CV`) — web xếp vào đúng mục / tab đó thay vì "Việc được giao". */
   /** B3-12: việc Vận hành — tiến độ hiện tại (`TASK_PROGRESS`), cho nút "Hoàn thành" trên dòng + Hoàn tác về đúng tiến độ trước. */
   tienDo?: string;
+  /** KHAN (N84): việc đang Khẩn cấp (`ganKhan`, một câu) · việc con của việc tay đang khẩn (chữ nhỏ "cha khẩn", không vào lọc Khẩn cấp) · id việc cha (Vận hành). */
+  khan?: boolean; chaKhan?: boolean; chaId?: number;
   /** B2-06: việc Vận hành có HV liên quan — tên các em (dòng phụ). */
   hocVienLienQuan?: string;
   hangMuc?: string | null;
@@ -920,6 +922,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const boQua30 = (ds: WorkItem[]) => { if (!f.kemQuaHan30) { const h = demoToday(); for (let i = ds.length - 1; i >= 0; i--) if (ds[i].group !== 'score' && ds[i].urgency === 'overdue' && quaHan30(ds[i].due, h)) ds.splice(i, 1); } };
   boQua30(giao);
   const chiGiao = () => {
+    ganKhan(giao);   // KHAN (N84)
     const dong = dungDong(giao);
     const groups = [...new Set(giao.map((i) => i.group))].map((g) => {
       const list = giao.filter((i) => i.group === g);
@@ -2080,6 +2083,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   }
 
   ganKhung(items, lopCua);
+  ganKhan(items);   // KHAN (N84): một câu, sau khi đủ dòng (giao + theo luật)
   if (tatCa) {
     const lt = lamThayCua(nguoiXem, items.filter((it) => !it.mine));   // N52: CX làm thay theo quyền thật, không theo lăng kính QL
     for (const it of items) if (!it.mine) it.lamThay = it.lamThay || lt(it);

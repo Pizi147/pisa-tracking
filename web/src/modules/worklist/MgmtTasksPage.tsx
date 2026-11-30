@@ -20,6 +20,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
+import { DauKhan } from '../../ui/BieuTuong.tsx';
 import { TepCho, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
 import { DaiChiSo, ODai, SoTinh } from '../../ui/DaiChiSo.tsx';
 import { mauOSo } from '../../ui/SoLieu.tsx';
@@ -53,7 +54,7 @@ type Row = {
   due: string | null; progress: string; progressLabel: string;
   stopReason: string | null; reviewOn: string | null;
   helpUserId: number | null; helpName: string | null;
-  overdue: boolean; subTotal: number; subDone: number; subOpen: number;
+  overdue: boolean; subTotal: number; subDone: number; subOpen: number; /** KHAN (N84). */ khan?: boolean;
   subOverdue: boolean; subOverdueCount: number; subOverdueTitles: string[];
   caseLinks: number;
   hanGoc: string | null; lyDoDoiHan: string | null; soLanDoiHan: number;
@@ -370,7 +371,7 @@ function DongBang({ r, chon, tatCa, homNay, toi, onMo }: { r: Row; chon: boolean
   return (
     <tr className={`cursor-pointer hover:bg-[color:var(--accent-soft)] ${chon ? 'bg-[color:var(--accent-soft)]' : ''}`} aria-label={r.title} {...bamDong(onMo)}>
       <td className={`${td} pl-4`} style={{ borderColor: 'var(--line)', boxShadow: chon ? 'inset 3px 0 0 var(--accent)' : undefined }}>
-        <span className="block font-medium text-slate-100" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{r.title}</span>
+        <span className="block font-medium text-slate-100" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{r.khan && <><DauKhan />{' '}</>}{r.title}</span>
         <PhuViec r={r} tatCa={tatCa} />
       </td>
       <td className={`${td} w-[1%] whitespace-nowrap pl-8 pr-0 text-slate-200`} style={{ borderColor: 'var(--line)' }}>
@@ -395,7 +396,7 @@ function TheViec({ r, chon, onMo }: { r: Row; chon: boolean; onMo: () => void })
   const phu = [r.assigneeName ?? t('chưa giao'), r.subTotal > 0 ? t('{xong}/{tong} việc con', { xong: r.subDone, tong: r.subTotal }) : null].filter(Boolean).join(' · ');
   return (
     <div role="button" aria-label={r.title} className={`grid min-h-[56px] grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-t px-3.5 py-2.5 ${chon ? 'bg-[color:var(--accent-soft)]' : ''}`} style={{ borderColor: 'var(--line)' }} {...bamDong(onMo)}>
-      <span className="font-medium text-slate-100">{r.title}</span>
+      <span className="font-medium text-slate-100">{r.khan && <><DauKhan />{' '}</>}{r.title}</span>
       <span className="whitespace-nowrap pt-0.5 text-right">{r.due ? <HanO han={r.due} xong={dong(r.progress)} /> : <span className="text-xs text-faint">{t('Chưa có hạn')}</span>}</span>
       <span className="flex min-w-0 flex-wrap items-center gap-x-1 text-xs text-faint">
         {phu}{r.lap && !r.lap.dung && <span className="inline-flex items-center gap-1 text-dim"> · <IcLap />{chuLap(r.lap, true)}</span>}
@@ -418,6 +419,7 @@ function khoiCua(d: any): KhoiGv {
     theoDoi: (d.theoDoi ?? []).map((x: any) => ({ id: x.id, ten: x.ten, nguon: x.nguon ?? '', vai: x.vai ?? null })), toiTheoDoi: false,
     coTheDoiNguoi: !!d.viewer?.canEdit && !dong(d.progress), coTheSuaTheoDoi: !!d.viewer?.canSuaTheoDoi && !dong(d.progress), hoanTacDuoc: false, lichSu: [],
     /* GV-3: việc Vận hành có ghi chú riêng (tasks.note) — không dòng Mô tả việc của khối. */ moTa: null, coTheSuaMoTa: false,
+    /* KHAN (N84) */ khan: !!d.khan, coTheKhan: !!d.viewer?.canKhan,
   };
 }
 
@@ -432,6 +434,7 @@ function dongLichSu(l: { truong: string; cu: string | null; moi: string | null; 
     case 'hang_muc': return { tieu: t('Đổi hạng mục'), phu: doi(l.cu && tenHangMuc(l.cu), l.moi && tenHangMuc(l.moi), t('Không phân loại')), nguoi: l.nguoi };
     case 'lap': return { tieu: t('Đổi lặp lại'), phu: null, nguoi: l.nguoi };
     case 'lap_dung': return { tieu: l.moi ? t('Dừng lặp') : t('Lặp lại tiếp'), phu: null, nguoi: l.nguoi };
+    case 'khan': return { tieu: l.moi === '1' ? t('Bật Khẩn cấp') : t('Tắt Khẩn cấp'), phu: null, nguoi: l.nguoi };   // KHAN (N84)
     default: return { tieu: l.moi ? t('Thêm theo dõi') : t('Bỏ theo dõi'), phu: l.moi ?? l.cu, nguoi: l.nguoi };
   }
 }
@@ -493,6 +496,12 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
     suaHan: (_g, han) => patch({ due: han }),
     themTheoDoi: (_g, ids) => patch({ theoDoiIds: [...new Set([...data.theoDoi.map((x: any) => x.id), ...ids])] }),
     boTheoDoi: (_g, id) => patch({ theoDoiIds: data.theoDoi.map((x: any) => x.id).filter((x: number) => x !== id) }),
+    /* KHAN (N84): đường chung `/giao-viec/van_hanh/:id/khan` trả chi tiết việc → vẽ ngay. */
+    datKhan: (_g, bat) => ghi(async () => {
+      const moi = await api.post<any>(`/giao-viec/van_hanh/${data.id}/khan`, { khan: bat, khanCu: !bat });
+      setBan(moi); xong(); invalidate('/my-work');
+      return khoiCua(moi);
+    }),
   };
   const lap: Lap | null = data?.lap ?? null;
   const dungLap = async (dung: boolean) => {
@@ -536,7 +545,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
       dau={data ? {
         han: data.due ? (dong(data.progress) ? <HanO han={data.due} xong /> : <Han trongBang loai="viec-van-hanh" han={data.due} />) : undefined,
         /* B3-16 (AUDIT-2111): "{tên} giao" chỉ ở chip khối Phụ trách — không lặp ở dòng phụ đầu panel. */
-        dong2: [tenNhom, data.taskType === 'long_term' ? t('Dài hạn') : t('Trong kỳ')],
+        dong2: [...(data.khan ? [<DauKhan key="khan" chu />] : []), tenNhom, data.taskType === 'long_term' ? t('Dài hạn') : t('Trong kỳ')],
         ghim: menuViec.length ? <MenuDong nhan={t('Thao tác khác')} muc={menuViec} lopNut={NUT_DONG} mat={dt ? <span aria-hidden>⋯</span> : undefined} /> : null,
       } : undefined}
       quyChe={data?.viewer?.canUpdate && !dong(data.progress) ? (lap && !lap.dung ? quyCheViecLap({ ky: chuLap(lap), khoang: null }) : quyCheViecGiao()) : null}

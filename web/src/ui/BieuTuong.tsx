@@ -19,6 +19,23 @@ export function IconCanhBao(p: P) {
   );
 }
 
+/** KHAN (N84): tia chớp — việc Khẩn cấp. */
+export function IconKhan(p: P) {
+  return (
+    <svg {...khung(p)}>
+      <path d="M6.9 1 2.7 6.8h3l-.7 4.2 4.4-6H6.4z" fill="currentColor" />
+    </svg>
+  );
+}
+/** KHAN (N84): MỘT dấu Khẩn cấp ở dòng / đầu panel — biểu tượng có tên truy cập (không chỉ màu); `chu` = kèm chữ "Khẩn cấp". */
+export function DauKhan({ chu }: { chu?: boolean }) {
+  return (
+    <span role="img" aria-label={t('Khẩn cấp')} title={t('Khẩn cấp')} className="inline-flex shrink-0 items-center gap-1 align-middle text-[13px] font-semibold text-bad">
+      <IconKhan size={14} />{chu && <span aria-hidden>{t('Khẩn cấp')}</span>}
+    </span>
+  );
+}
+
 /** Khoá — dòng chỉ QL sửa (MOCKUP-1111 Khai cấp bậc). */
 export function IconKhoa(p: P) {
   return (

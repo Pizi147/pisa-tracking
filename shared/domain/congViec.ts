@@ -10,7 +10,7 @@ import { catDongPhu } from './hocVienLop.ts';
 import { ngay } from './hienThiNgay.ts';
 import { mondayOfDate } from './week.ts';
 import { TASK_GROUPS, TASK_PROGRESS_CLOSED, type TaskGroup, type TaskProgress } from './worklist.ts';
-import { demDongViec, type DongDem } from './tongQuan.ts';
+import { demDongViec, laKhan, type DongDem } from './tongQuan.ts';
 import { t } from '../i18n/index.ts';
 
 const DAY_MS = 86_400_000;
@@ -29,14 +29,15 @@ export const quaHan30 = (han: string | null | undefined, homNay: string): boolea
 // ====================================================================== Hỗ trợ học viên — lọc nhanh
 
 /** Bốn câu hỏi về hạn (đặc tả §3.4, thắng thiết kế §18.4 cũ — xem "Mâu thuẫn nguồn ↔ mã thật" #5). */
-export const LOC_NHANH = ['tat-ca', 'qua-han', 'hom-nay', 'tuan-nay', 'den-het-tuan'] as const;
+export const LOC_NHANH = ['tat-ca', 'qua-han', 'hom-nay', 'tuan-nay', 'den-het-tuan', 'khan'] as const;
 export type LocNhanh = (typeof LOC_NHANH)[number];
 export const LOC_NHANH_LABEL: Record<LocNhanh, string> = {
-  'tat-ca': t('Tất cả'), 'qua-han': t('Quá hạn'), 'hom-nay': t('Hôm nay'), 'tuan-nay': t('Tuần này'), 'den-het-tuan': t('Đến hết tuần'),
+  'tat-ca': t('Tất cả'), 'qua-han': t('Quá hạn'), 'hom-nay': t('Hôm nay'), 'tuan-nay': t('Tuần này'), 'den-het-tuan': t('Đến hết tuần'), khan: t('Khẩn cấp'),
 };
 
 /** Việc dòng Hỗ trợ học viên tối thiểu cần có — trùng `WorkItem` của `mywork.ts`. */
-export type MucLocNhanh = { urgency: 'overdue' | 'today' | 'normal'; due: string | null };
+export type MucLocNhanh = { urgency: 'overdue' | 'today' | 'normal'; due: string | null; khan?: boolean; con?: readonly { khan?: boolean }[] | null };
+
 
 /**
  * Q4: "Tuần này" là hạn từ HÔM NAY đến CHỦ NHẬT tuần này (gồm cả Hôm nay), CHƯA quá hạn. Việc
@@ -45,6 +46,7 @@ export type MucLocNhanh = { urgency: 'overdue' | 'today' | 'normal'; due: string
  */
 export function khopLocNhanh(it: MucLocNhanh, loc: LocNhanh, homNay: string): boolean {
   if (loc === 'tat-ca') return true;
+  if (loc === 'khan') return laKhan(it);
   if (loc === 'qua-han') return it.urgency === 'overdue';
   if (loc === 'hom-nay') return it.urgency === 'today';
   if (loc === 'den-het-tuan') return trongKhoiHomNay(it, homNay);

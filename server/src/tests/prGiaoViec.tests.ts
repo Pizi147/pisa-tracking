@@ -980,4 +980,69 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(gv.donTheoDoiCu(TODAY) === 0, 'lần hai còn xoá');
     assert(/donTheoDoiCu\(homNay\)/.test(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../server/src/classes/xoaKetThucLop.ts'), 'utf8')), 'quetLopTrong không gọi donTheoDoiCu');
   }));
+
+  /* KHAN (N84, chủ SP 30/11): cờ Khẩn cấp — việc giao tay (`van_hanh`) + việc liên phòng ban N58. Bật / tắt: người giao + Head / Quản trị / CX / GĐCN của chi nhánh;
+     người nhận chỉ thấy. Bật: người nhận một tin; tắt: không tin, gỡ tin khẩn chưa đọc. Lịch sử `viec_giao_lan` (khan). Dòng / panel / Đang theo dõi mang cờ. */
+  const mg: any = await import('../worklist/mgmttasks.ts');
+  const dk: any = await import('../../../shared/domain/index.ts');
+  const lanKhan = (loai: string, id: number) => hang(`SELECT cu, moi, boi FROM viec_giao_lan WHERE loai = ? AND ref_id = ? AND truong = 'khan' ORDER BY id`, loai, id);
+  const khan = (p: any, loai: string, id: number, bat: boolean) => gv.datKhan(p, loai, id, { khan: bat, khanCu: !bat });
+  const gdcn = taiKhoan('gdcn', dk.VAI_GDCN);
+
+  await checkAsync('KHAN-1 · N58 Báo PH: Head / người giao / GĐCN bật-tắt, người nhận 403; dòng "Của tôi" + Đang theo dõi + panel mang cờ; tin khi bật, gỡ khi tắt; lịch sử; 409; id dùng lại', () => thu(async () => {
+    const sid = moiEm(); const id = baoPhViPham(sid);
+    assert(await ma(() => khan(tvv, 'bao_ph', id, true)) === 403, 'người nhận theo luật (TVV) bật → 403');
+    const k = khan(ql, 'bao_ph', id, true);
+    assert(k.khan === true && k.coTheKhan === true, `Head bật: ${k.khan} ${k.coTheKhan}`);
+    assert(gv.xemGiaoViec(tvv, 'bao_ph', id).khan === true && gv.xemGiaoViec(tvv, 'bao_ph', id).coTheKhan === false, 'TVV thấy cờ, không bật / tắt được');
+    const dong = items(tvv, { chiNhom: NHOM_VIEC_TVV }).find((x) => x.key === `bao-ph:${id}`);
+    assert(dong?.khan === true, `dòng luật của TVV mang cờ: ${JSON.stringify(dong?.khan)}`);
+    assert(tin(`gv:bao_ph:${id}:khan:`).includes(tvv.userId), 'người nhận (theo luật) có MỘT tin khi bật');
+    assert(tin(`gv:bao_ph:${id}:khan:`).filter((u) => u === tvv.userId).length === 1, 'đúng một tin');
+    xoaNho();
+    const td = gv.viecTheoDoi(gvcn).nhom.find((g: any) => g.loai === 'bao_ph')?.mo.find((x: any) => x.refId === id);
+    assert(td?.khan === true, 'Đang theo dõi (GVCN theo dõi mặc định) mang cờ');
+    assert(await ma(() => gv.datKhan(ql, 'bao_ph', id, { khan: false, khanCu: false })) === 409, 'khanCu lệch → 409');
+    khan(ql, 'bao_ph', id, false);
+    assert(!tin(`gv:bao_ph:${id}:khan:`).length, 'tắt: gỡ tin khẩn chưa đọc, không gửi tin mới');
+    assert(!items(tvv, { chiNhom: NHOM_VIEC_TVV }).find((x) => x.key === `bao-ph:${id}`)?.khan, 'tắt: dòng hết cờ');
+    /* người giao (TVV giao cho Admin) bật được; người nhận (Admin) 403; GĐCN chi nhánh bật được */
+    giao(tvv, 'bao_ph', id, admin.userId);
+    assert(await ma(() => khan(admin, 'bao_ph', id, true)) === 403, 'người được giao bật → 403');
+    assert(khan(tvv, 'bao_ph', id, true).khan === true, 'người giao bật được');
+    assert(items(admin).find((x) => x.key === `bao-ph:${id}`)?.khan === true, 'dòng giao cho Admin mang cờ');
+    assert(khan(gdcn, 'bao_ph', id, false).khan === false, 'GĐCN chi nhánh tắt được');
+    assert(JSON.stringify(lanKhan('bao_ph', id).map((l) => l.moi)) === JSON.stringify(['1', '0', '1', '0']), `lịch sử: ${JSON.stringify(lanKhan('bao_ph', id))}`);
+    assert(gv.xemGiaoViec(ql, 'bao_ph', id).lichSu.some((l: any) => l.truong === 'khan'), 'lịch sử ở khối panel');
+    khan(ql, 'bao_ph', id, true);
+    gv.donViec('bao_ph', [id]);
+    assert(!mot(`SELECT 1 AS c FROM viec_khan WHERE loai = 'bao_ph' AND ref_id = ?`, id), 'id dùng lại: dọn cờ');
+  }));
+
+  await checkAsync('KHAN-2 · việc giao tay: người giao / Head bật, người nhận 403; bảng + "Của tôi" + panel mang cờ, khẩn lên đầu; con của việc khẩn chỉ "cha khẩn", không vào lọc Khẩn cấp; xoá việc dọn cờ', () => thu(async () => {
+    const cha = mg.createMgmtTask(ql, { title: 'KHAN việc tay', branchId: mbId, assigneeUserId: gvcn.userId, due: addDays(TODAY, 9) });
+    const thuong = mg.createMgmtTask(ql, { title: 'KHAN việc thường', branchId: mbId, assigneeUserId: gvcn.userId, due: addDays(TODAY, 1) });
+    const con = mg.createMgmtTask(ql, { title: 'KHAN việc con', parentTaskId: cha.id, assigneeUserId: gvbm.userId, due: addDays(TODAY, 3) });
+    assert(await ma(() => khan(gvcn, 'van_hanh', cha.id, true)) === 403, 'người nhận bật → 403');
+    assert(await ma(() => khan(tvv, 'van_hanh', cha.id, true)) === 403, 'người ngoài bật → 403');
+    const d = khan(ql, 'van_hanh', cha.id, true);
+    assert(d.khan === true, 'người giao (Head) bật');
+    assert(mg.mgmtTaskDetail(ql, cha.id).khan === true && mg.mgmtTaskDetail(ql, cha.id).viewer.canKhan === true, 'panel: cờ + quyền');
+    assert(mg.mgmtTaskDetail(gvcn, cha.id).viewer.canKhan === false, 'người nhận không có quyền bật / tắt');
+    const rows = mg.listMgmtTasks(ql, {}).rows;
+    const i = rows.findIndex((r: any) => r.id === cha.id), j = rows.findIndex((r: any) => r.id === thuong.id);
+    assert(rows[i].khan === true && i < j, `bảng: khẩn lên trước việc hạn sớm hơn (${i} < ${j})`);
+    const viecGvcn = items(gvcn);
+    const a = viecGvcn.find((x) => x.key === `mgmt:${cha.id}`), b = viecGvcn.find((x) => x.key === `mgmt:${thuong.id}`);
+    assert(a?.khan === true && !b?.khan, '"Của tôi": cờ trên đúng việc');
+    const c = items(gvbm).find((x) => x.key === `mgmt:${con.id}`);
+    assert(c && !c.khan && c.chaKhan === true, `con: chỉ "cha khẩn": ${JSON.stringify({ khan: c?.khan, chaKhan: c?.chaKhan })}`);
+    assert(dk.khopLocNhanh(a, 'khan', TODAY) && !dk.khopLocNhanh(c, 'khan', TODAY) && !dk.khopLocNhanh(b, 'khan', TODAY), 'lọc Khẩn cấp: chỉ việc khẩn');
+    const muc = dk.chiaMucTab([b, a], false, TODAY).flatMap((m: any) => m.items.map((x: any) => x.key));
+    assert(muc.indexOf(a.key) < muc.indexOf(b.key), `sắp: khẩn trước việc hạn sớm hơn: ${muc}`);
+    assert(tin(`gv:van_hanh:${cha.id}:khan:`).includes(gvcn.userId), 'người nhận có tin khi bật');
+    khan(ql, 'van_hanh', thuong.id, true);
+    mg.xoaViec(ql, thuong.id);
+    assert(!mot(`SELECT 1 AS c FROM viec_khan WHERE loai = 'van_hanh' AND ref_id = ?`, thuong.id), 'xoá việc: dọn cờ');
+  }));
 }

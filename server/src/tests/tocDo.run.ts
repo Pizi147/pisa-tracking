@@ -40,7 +40,7 @@ const { myWork, caseMoTapChaKhiKiem } = await import('../worklist/mywork.ts');  
 const { danhSachHocVienLop, thieuThongTinHocVien } = await import('../classes/hocVienLop.ts');   // GIAM-DOC-0611
 const { mtLichSuChuaNhap } = await import('../cham/canCham.ts');
 const { bangChiNhanh } = await import('../worklist/bangChiNhanh.ts');   // TQ-SOS-CN: `{sos23}`   // GIAM-DOC-0611f
-const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL } = await import('./tocDoDuong.ts');
+const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_KHAN, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL } = await import('./tocDoDuong.ts');
 const nguCanhTd = await import('../platform/nguCanhRequest.ts');   // TD-GHI
 const { demoToday: demoToday15d } = await import('../demoConfig.ts');
 
@@ -2605,6 +2605,25 @@ await checkAsync(`TUYEN-1 · TVV giữ Báo PH: POST /mgmt-tasks (chaLoai) ≤ $
     assert(d.n <= TRAN_VIEC_CON.mo.cau && d.dong <= TRAN_VIEC_CON.mo.dong, `mở: ${d.n} câu ${d.dong} dòng > ${TRAN_VIEC_CON.mo.cau} · ${TRAN_VIEC_CON.mo.dong}`);
   } finally {
     if (id) { gvSvc.donViec('van_hanh', [id]); conn.prepare('DELETE FROM tasks WHERE id = ?').run(id); }
+  }
+});
+
+/* KHAN (N84): Quản trị bật Khẩn cấp việc giao tay của TVV (`POST /giao-viec/van_hanh/:id/khan` — kiểm quyền + ghi + lịch sử + tin + trả chi tiết) rồi tắt. Xoá sau đo. */
+await checkAsync(`KHAN · bật Khẩn cấp ≤ ${TRAN_KHAN.bat.cau} câu · tắt ≤ ${TRAN_KHAN.tat.cau} câu`, async () => {
+  const mg = await import('../worklist/mgmttasks.ts');
+  const gvSvc = await import('../worklist/giaoViec.ts');
+  const cnTvv = (conn.prepare(`SELECT ur.branch_id AS b FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.key = 'consultant' AND ur.status = 'active'`).get(USER.TVV) as any).b as number;
+  const v = mg.createMgmtTask(loadPrincipal(USER.QT), { title: 'Đo KHAN việc TVV', branchId: cnTvv, assigneeUserId: USER.TVV, due: demoToday15d() } as any);
+  try {
+    const bat = await doGhi('QT', `/giao-viec/van_hanh/${v.id}/khan`, { khan: true, khanCu: false });
+    const tat = await doGhi('QT', `/giao-viec/van_hanh/${v.id}/khan`, { khan: false, khanCu: true });
+    console.log(`      (đo: bật ${bat.status} ${bat.n} câu · tắt ${tat.status} ${tat.n} câu)`);
+    assert(bat.status === 200 && tat.status === 200, `bật ${bat.status} · tắt ${tat.status}`);
+    assert(bat.n <= TRAN_KHAN.bat.cau && tat.n <= TRAN_KHAN.tat.cau, `bật ${bat.n} · tắt ${tat.n} câu > trần`);
+  } finally {
+    gvSvc.donViec('van_hanh', [v.id]);
+    conn.prepare('DELETE FROM notifications WHERE dedup_key LIKE ?').run(`gv:van_hanh:${v.id}:%`);
+    conn.prepare('DELETE FROM tasks WHERE id = ?').run(v.id);
   }
 });
 

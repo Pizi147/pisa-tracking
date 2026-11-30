@@ -112,7 +112,10 @@ const NHOM_TVV_CUA_LOAI: Record<string, NhomViecTvv> = { phoi_hop: 'bao-ph', pho
 /** A2-05 = B3-02 (AUDIT-2111, N62): việc Vận hành được giao (không hạng mục / hạng mục ngoài 4 tab TVV) → tab "Vận hành" như GV, không rơi "Bổ sung hồ sơ". */
 export const nhomViecTvvCua = (loai: string): NhomViecTvv => NHOM_TVV_CUA_LOAI[loai] ?? 'van-hanh';
 
-export type ViecGom = { group: string; urgency: 'overdue' | 'today' | 'normal'; due: string | null; key?: string; hangMuc?: string | null };
+/** KHAN (N84): dòng đang Khẩn cấp — dòng gộp khẩn khi có việc khẩn bên trong. Việc con của việc khẩn (`chaKhan`) KHÔNG tính. */
+export const laKhan = (it: { khan?: boolean; con?: readonly { khan?: boolean }[] | null }): boolean => !!it.khan || !!it.con?.some((c) => c.khan);
+export type ViecGom = { group: string; urgency: 'overdue' | 'today' | 'normal'; due: string | null; key?: string; hangMuc?: string | null;
+  /** KHAN (N84): việc Khẩn cấp lên đầu mục (`laKhan`). */ khan?: boolean; con?: readonly { khan?: boolean }[] | null };
 export type NhomViecXem<T> = {
   key: NhomViec | NhomViecTvv; label: string; items: T[];
   /** Số việc — mọi số đếm từ `items` (PR-VAI-a: không còn dòng nhắc mềm cộng tay). */
@@ -233,8 +236,10 @@ export function chiaMucTab<T extends ViecGom & { key: string; kind?: string | nu
      trong vạch: lớp thường có bài → mã lớp → tuần gần nhất (`soSanhViecCham`). */
   const cuoiTuan = homNay ? addDaysIso(mondayOfDate(homNay), 6) : null;
   const vach = (x: T) => (x.urgency === 'overdue' ? 0 : x.urgency === 'today' ? 1 : !x.due ? 4 : cuoiTuan && x.due.slice(0, 10) <= cuoiTuan ? 2 : 3);
-  const xepCham = (a: T, b: T) => vach(a) - vach(b) || soSanhViecCham(a as never, b as never);
-  const xep = (a: T, b: T) => Number(b.key === KHOA_CHAM_SPEAKING) - Number(a.key === KHOA_CHAM_SPEAKING) || w(a.urgency) - w(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999');
+  /* KHAN (N84, chủ SP 30/11): khẩn → quá hạn → hôm nay → sắp đến hạn → chưa hạn; trong nhóm hạn sớm trước. */
+  const k = (a: T, b: T) => Number(laKhan(b)) - Number(laKhan(a));
+  const xepCham = (a: T, b: T) => k(a, b) || vach(a) - vach(b) || soSanhViecCham(a as never, b as never);
+  const xep = (a: T, b: T) => Number(b.key === KHOA_CHAM_SPEAKING) - Number(a.key === KHOA_CHAM_SPEAKING) || k(a, b) || w(a.urgency) - w(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999');
   const out: MucTab<T>[] = [];
   for (const [m, nhan] of MUC_CV) {
     /* XEP-CHAM-TEST (chủ SP 16/11): mục chấm Test (Mock · Progress / Final · Checkpoint) theo lớp → tuần gần nhất (`soSanhViecCham`), không theo hạn. */
