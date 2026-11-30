@@ -39,7 +39,7 @@ export async function runPrViecCuaToiTests(t: any) {
   check('G5-04 / G1-05 · Công việc: ô lọc hạn đếm cùng tập với đầu trang ("n việc · m quá hạn"), ẩn ở tab Chờ bạn duyệt', () => {
     const s = nguon('web/src/modules/congViec/HoTroHocVienTab.tsx');
     assert(/demLocNhanh\(items, 'tat-ca', homNay\)/.test(s), 'demLocNhanh trên items (mọi tab)');
-    assert(/tab !== 'duyet' && \(\s*<ChonDangNut/.test(s), 'ẩn ô lọc hạn ở tab duyệt');
+    assert(!/<ChonDangNut/.test(s) && /coChipKhan = tab !== 'duyet' && tab !== 'theo-doi'/.test(s), 'ẩn ô lọc hạn ở tab duyệt');   // CV-1 (N93): bỏ ô "Mọi hạn", chip Khẩn cấp ẩn ở Chờ duyệt / Đang theo dõi
   });
 
   check('G1-13 / G4-18 · dòng vừa xong giữ bản dòng lúc lưu LẦN ĐẦU (tên việc gốc), không bản sau lần lưu cuối', () => {
