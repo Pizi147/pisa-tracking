@@ -457,8 +457,7 @@ function FormTvv({ a, onDong, onLuu }: { a: CoordAction; onDong: () => void; onL
       {lh?.sdt && <span className="flex flex-wrap items-center gap-2 text-[13px] text-dim">{t('PH')} <b className="text-[color:var(--text)]">{[lh.ten, lh.quanHe && `(${lh.quanHe})`].filter(Boolean).join(' ')}</b>
         <a className="btn btn-sm min-h-[44px] tabular-nums no-underline sm:min-h-[30px]" href={`tel:${lh.sdt}`}>{lh.sdt}</a></span>}
       <span className="flex flex-wrap items-center gap-2"><span className="text-sm font-bold">{t('Kết quả')}</span>
-        <NutChon nho chon={kq === 'da_bao'} onClick={() => setKq('da_bao')}>{t('Đã báo PH')}</NutChon>
-        <NutChon nho chon={kq === 'chua_lien_he'} onClick={() => setKq('chua_lien_he')}>{t('Chưa liên hệ được')}</NutChon></span>
+        <NutChon nho chon={kq === 'da_bao'} onClick={() => setKq('da_bao')}>{t('Đã báo PH')}</NutChon></span>{/* CV-M2 (N100): bỏ "Chưa liên hệ được" */}
       <span className="flex flex-wrap items-center gap-x-3 gap-y-2"><span className="text-sm font-bold">{t('Ngày')} <span className="text-late">*</span></span>
         <span className="block w-[11.5rem]"><ONgay kieu="ngay" value={ngay} onChange={setNgay} toiDa={homNay} ariaLabel={t('Ngày')} /></span></span>
       <label className="grid gap-1.5 text-sm font-bold"><span>{t('Nội dung')} <span className="text-late">*</span></span>

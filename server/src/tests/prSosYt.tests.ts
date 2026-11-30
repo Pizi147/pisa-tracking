@@ -146,7 +146,7 @@ export async function runPrSosYtTests(t: any) {
     return { sid, gvcn, aid, xep, kq, bpId };
   };
   const tin = (khoa: string) => all(`SELECT user_id FROM notifications WHERE dedup_key LIKE ?`, `${khoa}%`).map((r) => r.user_id as number);
-  check('SOSYT-4a · BPXL đổi lịch họp SAU khi TVV đã báo PH: không việc mới; TVV + GVCN nhận tin "Lịch họp đổi {cũ → mới}"; panel Trao đổi với PH ghi lần đổi + "Báo lại PH" mở lại CHÍNH việc đó (Hoàn tác được)', () => thu(() => {
+  check('SOSYT-4a · BPXL đổi lịch họp SAU khi TVV đã báo PH: không việc mới; TVV + GVCN nhận tin "Lịch họp đổi {cũ → mới}"; panel Trao đổi với PH ghi lần đổi; mở lại bằng nút trạng thái (CV-M2) (Hoàn tác được)', () => thu(() => {
     const h = hop();
     const dem = () => get(`SELECT (SELECT COUNT(*) FROM viec_bao_ph WHERE student_id = ?1) + (SELECT COUNT(*) FROM meeting_phan WHERE phoi_hop_id = ?2) AS n`, h.sid, h.aid).n;
     const n0 = dem();
@@ -158,11 +158,11 @@ export async function runPrSosYtTests(t: any) {
     const tieu = get(`SELECT title, body FROM notifications WHERE dedup_key LIKE ? AND user_id = ?`, `gv:meeting:${h.xep.id}:lich_hop:%`, TVV);
     assert(/^Lịch họp đổi/.test(tieu.title) && tieu.body.includes(' → '), `tin: ${JSON.stringify(tieu)}`);
     const v = bp.xemViecBaoPh(loadPrincipal(TVV), h.bpId);
-    assert(v.lichHop?.loai === 'doi' && v.lichHop.cu === addDays(TODAY, 5) + ' 09:00' && v.lichHop.moi === addDays(TODAY, 7) + ' 14:00' && v.baoLaiDuoc, `panel: ${JSON.stringify({ lh: v.lichHop, bl: v.baoLaiDuoc })}`);
-    const sau = bp.baoLaiPhLichHop(loadPrincipal(TVV), h.bpId);
-    assert(sau.id === h.bpId && sau.trangThai === 'mo' && !sau.baoLaiDuoc && dem() === n0, `báo lại: ${JSON.stringify({ tt: sau.trangThai, id: sau.id })}`);
-    const lai = bp.baoLaiPhLichHop(loadPrincipal(TVV), h.bpId, { hoanTac: true });
-    assert(lai.trangThai === 'xong' && lai.baoLaiDuoc, `hoàn tác: ${lai.trangThai}`);
+    assert(v.lichHop?.loai === 'doi' && v.lichHop.cu === addDays(TODAY, 5) + ' 09:00' && v.lichHop.moi === addDays(TODAY, 7) + ' 14:00' && !('baoLaiDuoc' in v), `panel: ${JSON.stringify({ lh: v.lichHop })}`);
+    /* CV-M2 (N100): bỏ "Báo lại PH" — TVV nhận tin Cập nhật (trên) và tự bấm mở lại (nút trạng thái); không tự mở lại, không việc mới. */
+    assert(get('SELECT trang_thai AS t FROM viec_bao_ph WHERE id = ?', h.bpId).t === 'xong', 'đổi lịch tự mở lại việc đã báo');
+    const sau = bp.moLaiBaoPh(loadPrincipal(TVV), h.bpId);
+    assert(sau.id === h.bpId && sau.trangThai === 'mo' && dem() === n0, `mở lại: ${JSON.stringify({ tt: sau.trangThai, id: sau.id })}`);
     /* Sửa chỉ ghi chú (không đổi ngày giờ) → không tin đổi lịch. */
     const truoc = tin(`gv:meeting:${h.xep.id}:lich_hop:`).length;
     gv.xongPhanMeeting(P.admin, h.xep.id, { ngayGio: addDays(TODAY, 7) + ' 14:00', ketQua: 'Đã gọi PH xác nhận' });
@@ -175,7 +175,7 @@ export async function runPrSosYtTests(t: any) {
     assert(all('SELECT trang_thai FROM meeting_phan WHERE phoi_hop_id = ?', h.aid).every((r) => r.trang_thai === 'bo'), 'phần còn mở');
     assert(tin(`gv:meeting:${h.xep.id}:huy_hop:`).includes(TVV), 'TVV không nhận tin huỷ họp');
     const v = bp.xemViecBaoPh(loadPrincipal(TVV), h.bpId);
-    assert(v.lichHop?.loai === 'huy' && v.lichHop.lyDo === 'PH bận, hẹn tuần sau' && v.baoLaiDuoc, `panel Trao đổi với PH: ${JSON.stringify(v.lichHop)}`);
+    assert(v.lichHop?.loai === 'huy' && v.lichHop.lyDo === 'PH bận, hẹn tuần sau', `panel Trao đổi với PH: ${JSON.stringify(v.lichHop)}`);
     xoaNho();
     const kp = gv.khoiPhucHop(P.admin, h.xep.id);
     assert(kp.meeting.trangThai === 'xong' && !kp.meeting.huy && get('SELECT trang_thai FROM meeting_phan WHERE id = ?', h.kq.id).trang_thai === 'mo', `khôi phục: ${kp.meeting.trangThai}`);

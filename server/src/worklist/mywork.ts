@@ -164,8 +164,6 @@ export type WorkItem = {
   viecId?: number;
   /** TUYEN-2: việc TVV báo PH sinh từ một nguồn theo đợt (Trao đổi gia đình · Progress · Final) — gộp "n em" theo lớp × nguồn (`khoaGopCua`). */
   gopNguon?: string;
-  /** UI-CV-TVV: số lần đã ghi "Chưa liên hệ được" của việc Trao đổi với PH đang mở — dòng "⚠ Chưa liên hệ được · lần n". */
-  soLanThu?: number;
   /** TL-1 (N61): việc Trao đổi với PH có yêu cầu trả lại đang mở — "Chờ GV sửa", hạn tạm dừng (urgency luôn normal). Chỉ có khi đúng. */
   choGvSua?: true;
   /** TL-2 (mockup v22 T4a): việc "Vi phạm bị trả lại" — tên người trả (thẻ "{tên} trả"). */

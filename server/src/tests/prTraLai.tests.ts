@@ -224,7 +224,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       const sid = moiEm(); const { vids, bp } = xuLy(sid);
       const id = (await tra(tvv, { violationId: vids[0] })).json.id;
       const c = await goi(tvv, 'POST', '/y-thuc/bao-ph/ghi', { viecIds: [bp], ketQua: 'chua_lien_he', ghiChu: 'Gọi mẹ HV hai lần không nghe máy' });
-      assert(c.status === 200 && dong(id).trang_thai === 'mo', `chưa liên hệ: ${c.status} ${c.json?.error}`);
+      assert(c.status === 400 && dong(id).trang_thai === 'mo', `CV-M2: chưa liên hệ không ghi mới: ${c.status} ${c.json?.error}`);
       const r = await goi(tvv, 'POST', '/y-thuc/bao-ph/ghi', { viecIds: [bp], ketQua: 'da_bao', ghiChu: 'Đã gọi mẹ HV, mẹ hứa nhắc HV' });
       assert(r.status === 200 && dong(id).trang_thai === 'xong' && dong(id).ket_qua === 'tvv_da_bao', `đã báo: ${r.status} ${r.json?.error} ${JSON.stringify(dong(id))}`);
       assert(JSON.stringify(tin(`tra-lai-kq:${id}`)) === JSON.stringify([gvbm.userId]), `GV nhận tin: ${JSON.stringify(tin(`tra-lai-kq:${id}`))}`);

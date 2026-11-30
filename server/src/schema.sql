@@ -2912,3 +2912,9 @@ CREATE TABLE gv_cham_cot (
   cap_nhat TEXT NOT NULL,
   PRIMARY KEY (user_id, class_id, dot)
 );
+-- CV-M2 (N100): khối chữ KẾT QUẢ / ghi chú của việc có khối giao việc — ghi dở khi việc còn mở; Hoàn thành dùng làm nội dung luồng việc. Lịch sử viec_giao_lan
+-- (truong ket_qua); dọn cùng chỗ dọn mô tả việc.
+CREATE TABLE IF NOT EXISTS viec_ket_qua (
+  loai TEXT NOT NULL, ref_id INTEGER NOT NULL, noi_dung TEXT NOT NULL, sua_boi INTEGER REFERENCES users(id), sua_luc TEXT NOT NULL,
+  PRIMARY KEY (loai, ref_id)
+);

@@ -1105,6 +1105,8 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
   if (!(TASK_PROGRESS as readonly string[]).includes(input.progress)) {
     throw badRequest('Trạng thái không hợp lệ.');
   }
+  /* CV-M2 (N100, chủ SP 01/12): bỏ "Tạm ngưng · xem lại" — chưa xong thì ghi vào Kết quả, việc vẫn mở; việc cũ đang Tạm ngưng giữ (đọc như ghi chú), không đặt mới. */
+  if (input.progress === 'paused' && t.progress !== 'paused') throw badRequest('Tạm ngưng đã bỏ — ghi vào Kết quả, việc vẫn mở; xong bấm Hoàn thành.');
   const needReason = (TASK_PROGRESS_NEEDS_REASON as readonly string[]).includes(input.progress);
   const reason = chuTuDo(input.reason, 'Lý do', 2000) ?? '';   // PR-Dọn (Q4, quét #24)
   chuTuDo(input.note, 'Ghi chú', 2000);
@@ -1507,7 +1509,7 @@ export function xoaViec(p: Principal, taskId: number): { ok: true; thungRacId: n
     for (const sql of [
       'DELETE FROM task_followers WHERE task_id = ?', 'DELETE FROM task_history WHERE task_id = ?', 'DELETE FROM task_students WHERE task_id = ?',
       'DELETE FROM task_case_links WHERE task_id = ?', 'DELETE FROM unit_report_task_links WHERE task_id = ?',
-      `DELETE FROM viec_theo_doi WHERE ${v}`, `DELETE FROM viec_giao_lan WHERE ${v}`, `DELETE FROM viec_mo_ta WHERE ${v}`, `DELETE FROM viec_khan WHERE ${v}`,
+      `DELETE FROM viec_theo_doi WHERE ${v}`, `DELETE FROM viec_giao_lan WHERE ${v}`, `DELETE FROM viec_mo_ta WHERE ${v}`, `DELETE FROM viec_ket_qua WHERE ${v}`, `DELETE FROM viec_khan WHERE ${v}`,
       `DELETE FROM viec_han_lan WHERE loai = 'van_hanh' AND viec_id = ?`, `DELETE FROM ghi_dao WHERE bang = 'tasks' AND doi_tuong_id = ?`,
       `DELETE FROM notifications WHERE entity_type = 'task' AND entity_id = ?`, `DELETE FROM attachments WHERE owner_type = 'task' AND owner_id = ?`,
       'DELETE FROM tasks WHERE id = ?',

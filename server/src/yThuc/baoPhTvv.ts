@@ -356,8 +356,8 @@ export const xuLyCon = (v: any): 'con' | 'thu_hoi' | 'tu_choi' | 'rut' =>
 
 export type ViecBaoPhView = {
   id: number; measureId: number | null; studentId: number; ten: string; nhan: string; tieuDe: string;
-  /** PTA 30/11 (kiểm kê 2 Q3): lần đổi / huỷ / khôi phục lịch họp GẦN NHẤT của lượt (Meeting CX/GĐCN) · `baoLaiDuoc` = việc đã báo trước lần đó → nút "Báo lại PH". */
-  lichHop: LichHop | null; baoLaiDuoc: boolean;
+  /** PTA 30/11 (kiểm kê 2 Q3): lần đổi / huỷ / khôi phục lịch họp GẦN NHẤT của lượt (Meeting CX/GĐCN). CV-M2: bỏ "Báo lại PH" — mở lại bằng nút trạng thái. */
+  lichHop: LichHop | null;
   /** PHOI-HOP-V2: việc sau Meeting CX/GĐCN (id hành động phối hợp); null = Trao đổi với PH về ý thức. */
   phoiHopId: number | null;
   /** TUYEN-2: việc TVV báo PH sinh thẳng từ nguồn (Trao đổi gia đình · kết quả Progress / Final — `laViecTvvBaoPh`), KHÔNG phải Trao đổi với PH sau Meeting — panel không vẽ hai phần Meeting. */
@@ -437,40 +437,20 @@ export function lichHopCua(phoiHopId: number | null | undefined): LichHop | null
   return null;
 }
 /** Lần đổi lịch họp mới hơn lần "Đã báo PH" cuối của việc đã xong → báo lại được. */
-const coBaoLai = (v: any, lh: LichHop | null): boolean => {
-  if (v.trang_thai !== 'xong' || !lh) return false;
-  const cuoi = (db().prepare(`SELECT MAX(ghi_luc) AS l FROM viec_bao_ph_lan WHERE viec_id = ? AND ket_qua = 'da_bao'`).get(v.id) as { l: string | null }).l;
-  return !cuoi || lh.luc > cuoi;
-};
-
 /**
- * PTA 30/11 (kiểm kê 2 Q3): BÁO LẠI PH theo lịch họp mới — mở lại CHÍNH việc đã báo (không sinh việc mới; như "Báo lại PH" sau thu hồi): `mo`, hạn mới (N2 từ hôm
- * nay), lịch sử giữ hạn cũ. `hoanTac` (chưa ghi lần mới) → về "Đã báo PH" + hạn cũ. Quyền như ghi kết quả.
+ * CV-M2 (N100, PTA 01/12 — thay "Báo lại PH" #2375): MỞ LẠI việc đã báo (nút trạng thái bấm lại "Hoàn thành" → "Đang làm") — không điều kiện lịch họp, không đếm
+ * lần, hạn giữ như cũ; lịch sử `mo_lai`. Đổi lịch họp sau khi đã báo: người làm nhận tin Cập nhật (đã có) và tự bấm. Quyền như ghi kết quả.
  */
-export function baoLaiPhLichHop(p: Principal, id: number, o: { hoanTac?: boolean } = {}): ViecBaoPhView {
+export function moLaiBaoPh(p: Principal, id: number): ViecBaoPhView {
   const v = loadViec(id);
   requireGhi(p, v);
-  if (o.hoanTac) {
-    const l = db().prepare(`SELECT truong, cu, luc FROM viec_giao_lan WHERE loai = 'bao_ph' AND ref_id = ? AND truong IN ('bao_lai', 'bao_lai_hoan_tac') ORDER BY id DESC LIMIT 1`).get(id) as any;
-    const sau = l && db().prepare('SELECT 1 AS c FROM viec_bao_ph_lan WHERE viec_id = ? AND ghi_luc > ?').get(id, l.luc);
-    if (v.trang_thai !== 'mo' || l?.truong !== 'bao_lai' || sau) throw conflict('Không hoàn tác được nữa — việc đã ghi lần mới hoặc đã đổi.');
-    const cu = JSON.parse(l.cu) as { han: string; hanChon: string | null };
-    tx(() => {
-      db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'xong', han = ?, han_chon = ? WHERE id = ? AND trang_thai = 'mo'`).run(cu.han, cu.hanChon, id);
-      ghiLan('bao_ph', id, 'bao_lai_hoan_tac', null, null, p.userId);
-      writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_bao_lai_hoan_tac', entityType: 'viec_bao_ph', entityId: id, entityLabel: `${v.student_code} · Hoàn tác Báo lại PH · ${v.nhan}` });
-    });
-    return xemViecBaoPh(p, id);
-  }
-  const lh = lichHopCua(v.phoi_hop_id);
-  if (!coBaoLai(v, lh)) throw conflict('Không có lần đổi lịch họp mới sau lần báo PH — không cần báo lại.');
-  const chu = lh!.loai === 'huy' ? `Huỷ họp${lh!.lyDo ? `: ${lh!.lyDo}` : ''}` : lh!.loai === 'khoi_phuc' ? 'Khôi phục họp' : `Lịch họp đổi ${lh!.cu ?? '—'} → ${lh!.moi ?? '—'}`;
+  if (v.trang_thai === 'mo') return xemViecBaoPh(p, id);
+  if (v.trang_thai !== 'xong') throw conflict('Việc đã bỏ — dùng Khôi phục.');
   tx(() => {
-    if (!db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', han = ?, han_chon = NULL WHERE id = ? AND trang_thai = 'xong'`).run(hanBaoPh(demoToday()), id).changes) {
-      throw conflict('Việc vừa được cập nhật — mở lại.');
-    }
-    ghiLan('bao_ph', id, 'bao_lai', JSON.stringify({ han: v.han, hanChon: v.han_chon ?? null }), chu, p.userId);
-    writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_bao_lai', entityType: 'viec_bao_ph', entityId: id, entityLabel: `${v.student_code} · Báo lại PH · ${v.nhan}`, after: { lyDo: chu } });
+    if (!db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo' WHERE id = ? AND trang_thai = 'xong'`).run(id).changes) throw conflict('Việc vừa được cập nhật — mở lại.');
+    nguonTheoViecTvv(p, v, 'mo');   // BAOPH-0: dòng nguồn (Trao đổi gia đình / kết quả Test) mở theo — như ghi "Chưa liên hệ được" trước CV-M2
+    ghiLan('bao_ph', id, 'mo_lai', null, null, p.userId);
+    writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_mo_lai', entityType: 'viec_bao_ph', entityId: id, entityLabel: `${v.student_code} · Mở lại Trao đổi với PH · ${v.nhan}` });
   });
   return xemViecBaoPh(p, id);
 }
@@ -506,7 +486,7 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
   const lichHop = lichHopCua(v.phoi_hop_id);
   return {
     id, measureId: v.measure_id ?? null, studentId: v.student_id, ten: v.full_name, nhan: v.nhan, tieuDe: `Trao đổi với PH · ${v.nhan} · ${v.full_name}`, phoiHopId: v.phoi_hop_id ?? null, tinhHinhId: v.tinh_hinh_id ?? null,
-    lichHop, baoLaiDuoc: ghi && xl === 'con' && coBaoLai(v, lichHop),
+    lichHop,
     nguonTvv: v.phoi_hop_id != null && laViecTvvBaoPh(v.ph_kind),
     han, quaHan: v.trang_thai === 'mo' && quaHanBaoPh(han, homNay, v.tra_lai_id), trangThai: v.trang_thai, nhanTrangThai: v.trang_thai === 'mo' && v.tra_lai_id ? CHO_GV_SUA : nhanTrangThai,
     hanMacDinh, hanChon: v.han_chon ?? null, coTheSuaHan: v.trang_thai === 'mo' && xl === 'con' && coTheSuaHan(p, v), lichSuHan: lichSuHan('bao_ph', id),
@@ -554,7 +534,9 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
   const ids = [...new Set((Array.isArray(v.viecIds) ? v.viecIds : [v.viecIds]).map(Number))];
   if (!ids.length || ids.length > 50 || ids.some((x) => !Number.isInteger(x) || x <= 0)) throw badRequest('Chọn việc Trao đổi với PH cần ghi.');
   const ketQua = String(v.ketQua ?? '') as KetQuaBaoPh;
-  if (!(KET_QUA_BAO_PH as readonly string[]).includes(ketQua)) throw badRequest('Chọn kết quả: Đã báo PH hoặc Chưa liên hệ được.');
+  if (!(KET_QUA_BAO_PH as readonly string[]).includes(ketQua)) throw badRequest('Chọn kết quả: Đã báo PH.');
+  /* CV-M2 (N100, PTA 01/12): bỏ kết quả "Chưa liên hệ được · lần n" — chưa liên hệ được thì ghi vào Kết quả, việc vẫn mở; xong bấm Hoàn thành. Dữ liệu cũ giữ (đọc như ghi chú). */
+  if (ketQua !== 'da_bao') throw badRequest('Chưa liên hệ được: ghi vào Kết quả, việc vẫn mở. Xong thì bấm Hoàn thành.');
   const homNay = demoToday();
   const ngay = v.ngay == null || v.ngay === '' ? homNay : String(v.ngay);
   if (!isIsoDate(ngay)) throw badRequest('Ngày không hợp lệ.');
@@ -746,7 +728,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
   if (!ql && !tvv && !lead) return [];   // GV không giữ việc này — khỏi tốn câu (BAOPH-0: em chưa có TVV → Head, GVCN thôi giữ việc sau Meeting)
   const trongPv = (branchId: number | null) => pv.all || (branchId !== null && pv.branchIds.includes(branchId));
   const COT = `SELECT v.id, v.student_id, v.phu_trach_id, v.nguoi_luat, v.tra_lai_id, v.nhan, v.bao_lai_cua, v.phoi_hop_id, v.tinh_hinh_id, (SELECT u.full_name FROM tinh_hinh_hoc_tap th JOIN users u ON u.id = th.nguoi_gui WHERE th.id = v.tinh_hinh_id) AS th_nguoi, m.kind AS m_kind, m.custom_name AS m_custom, v.han, v.han_chon, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS branch_id,
-            e.class_id, c.code AS class_code, (SELECT COUNT(*) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id) AS so_lan, ${HOP_MEETING_SQL('v')} AS hop,
+            e.class_id, c.code AS class_code, ${HOP_MEETING_SQL('v')} AS hop,
             ${SU_KIEN_TAM_DUNG_SQL('s.id')} AS dung,   -- rà 25/11 PR 2 (N34 ③): ĐỦ khoảng Tạm dừng như panel / bảng lớp (khoangTuSuKien), không ghép một khoảng
             ph.kind AS ph_kind, pa.kind AS ph_a_kind, pa.attempt_no AS ph_luot,   -- BAOPH-0: nguồn của việc TVV (Trao đổi gia đình · kết quả Progress / Final)
             v.lenh_chuyen_id, (SELECT l.lop_nguon_id FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS lc_nguon_id,   -- LPB-0
@@ -802,7 +784,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
         tieuDe: `Trao đổi với PH · ${traoDoi ? 'Trao đổi gia đình' : r.nhan} · ${r.full_name}`, phu: `Trao đổi với PH · ${r.nhan}`, actionLabel: 'Ghi báo PH',
         href: traoDoi && r.class_id ? `/hoc-vien/lop/${r.class_id}?tab=y-thuc&sub=phoi-hop` : duongHoSoHocVien(r.student_id, { tab: 'y-thuc', sub: 'phoi-hop' }),
         ownerId, owner: null, mine: ownerId === p.userId,
-        due: han, statusLabel: r.so_lan ? 'Chưa liên hệ được' : 'Chưa báo', viecId: r.id, soLanThu: r.so_lan, ...kt,
+        due: han, statusLabel: 'Chưa báo', viecId: r.id, ...kt,
       });
       continue;
     }
@@ -816,7 +798,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
         tieuDe: `Trao đổi với PH · Meeting CX/GĐCN · ${r.full_name}`, phu: chuHop(r.hop), actionLabel: 'Ghi KQ',
         href: r.class_id ? `/hoc-vien/lop/${r.class_id}?tab=y-thuc&sub=phoi-hop` : duongHoSoHocVien(r.student_id, { tab: 'y-thuc', sub: 'phoi-hop' }),
         ownerId, owner: null, mine: ownerId === p.userId,
-        due: han, statusLabel: r.so_lan ? 'Chưa liên hệ được' : 'Chưa báo', viecId: r.id, soLanThu: r.so_lan, ...kt,
+        due: han, statusLabel: 'Chưa báo', viecId: r.id, ...kt,
       });
       continue;
     }
@@ -832,7 +814,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
         reason: `${r.lc_nguon ?? ''} → ${r.lc_dich ?? ''} — báo phụ huynh và ghi kết quả`,
         tieuDe: `Trao đổi với PH · ${r.nhan} · ${r.full_name}`, phu: `Trao đổi với PH · ${r.nhan}`, actionLabel: 'Ghi báo PH',
         href: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }), ownerId, owner: null, mine: ownerId === p.userId,
-        due: han, statusLabel: r.so_lan ? 'Chưa liên hệ được' : 'Chưa báo', viecId: r.id, soLanThu: r.so_lan, ...kt,
+        due: han, statusLabel: 'Chưa báo', viecId: r.id, ...kt,
         nhomChuyenLop: r.lc_nguon_id ? { lopId: r.lc_nguon_id, ma: r.lc_nguon, vao: r.lc_tuan ? tuanLich(r.lc_tuan, o.today) : null,
           chiTiet: r.lc_dich ? (({ len_lop: `Lên ${r.lc_dich}`, fast_track: `Lên FT · ${r.lc_dich}`, hoc_lai: `Học lại · ${r.lc_dich}` } as Record<string, string>)[r.lc_huong] ?? r.lc_dich) : null } : null,
       });
@@ -847,7 +829,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
         reason: `${r.th_nguoi ?? 'GV'} báo tình hình học tập — báo phụ huynh và ghi kết quả`,
         tieuDe: `Trao đổi với PH · ${r.nhan} · ${r.full_name}`, phu: `Trao đổi với PH · ${r.nhan}`, actionLabel: 'Ghi báo PH',
         href: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }), ownerId, owner: null, mine: ownerId === p.userId,
-        due: han, statusLabel: r.so_lan ? 'Chưa liên hệ được' : 'Chưa báo', viecId: r.id, soLanThu: r.so_lan, ...kt,
+        due: han, statusLabel: 'Chưa báo', viecId: r.id, ...kt,
       });
       continue;
     }
@@ -859,7 +841,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
       reason: r.bao_lai_cua ? `${r.nhan} — báo lại phụ huynh và ghi kết quả` : `Đã lưu xử lý ${r.nhan} — báo phụ huynh và ghi kết quả`,
       tieuDe: `Trao đổi với PH · ${r.nhan} · ${r.full_name}`, phu: `Trao đổi với PH · ${r.nhan}`, actionLabel: 'Ghi báo PH',
       href: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }), ownerId, owner: null, mine: ownerId === p.userId,
-      due: han, statusLabel: r.tra_lai_id ? CHO_GV_SUA : r.so_lan ? 'Chưa liên hệ được' : 'Chưa báo', viecId: r.id, soLanThu: r.so_lan, ...cho, ...kt,
+      due: han, statusLabel: r.tra_lai_id ? CHO_GV_SUA : 'Chưa báo', viecId: r.id, ...cho, ...kt,
     });
   }
   return items;

@@ -24,6 +24,7 @@ import * as accessSvc from '../yThuc/access.ts';
 import * as xuLySvc from '../yThuc/xuLy.ts';
 import * as loYThucSvc from '../yThuc/lo.ts';
 import * as phoiHopSvc from '../yThuc/phoiHop.ts';
+import * as hoanThanhSvc from '../worklist/hoanThanh.ts';
 import * as baoPhSvc from '../yThuc/baoPhTvv.ts';
 import * as giaoViecSvc from '../worklist/giaoViec.ts';
 import * as tinhHinhSvc from '../yThuc/tinhHinh.ts';
@@ -1783,9 +1784,9 @@ api.post('/y-thuc/bao-ph/:id/bo', requireAuth, wrap((req) => {
   return baoPhSvc.boViecBaoPh(principalOf(req), pInt(req, 'id'), { lyDo: b.lyDo, lyDoKhac: b.lyDoKhac });
 }));
 /* PTA 30/11 (kiểm kê 2 Q3): Trao đổi với PH đã báo mà lịch họp đổi / huỷ sau đó → "Báo lại PH" mở lại CHÍNH việc đó (hạn mới) · `hoan-tac` = Hoàn tác khi chưa ghi lần mới. */
-api.post('/y-thuc/bao-ph/:id/bao-lai', requireAuth, wrap((req) => {
+api.post('/y-thuc/bao-ph/:id/mo-lai', requireAuth, wrap((req) => {   // CV-M2: thay "Báo lại PH" — mở lại việc đã báo (nút trạng thái)
   maybeSimulateSaveFailure();
-  return baoPhSvc.baoLaiPhLichHop(principalOf(req), pInt(req, 'id'), { hoanTac: (req.body as any)?.hoanTac === true });
+  return baoPhSvc.moLaiBaoPh(principalOf(req), pInt(req, 'id'));
 }));
 /* Q-RL2c: Khôi phục việc Trao đổi với PH đã bỏ (Hoàn tác 5 s của web gọi cùng đường) — quyền như Bỏ. */
 api.post('/y-thuc/bao-ph/:id/khoi-phuc', requireAuth, wrap((req) => {
@@ -2789,6 +2790,16 @@ api.delete('/tuyen/:loai/:khoa/theo-doi', requireAuth, wrap((req) => {
 api.post('/tuyen/:loai/:khoa/theo-doi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return tuyenSvc.theoDoiLaiTuyen(principalOf(req), tuyenSvc.docKhoaTuyen(req.params.loai, req.params.khoa));
+}));
+/* CV-M2 (N100, N105, N113): nút trạng thái { xong: true | false } — chỉ loại `LOAI_HOAN_THANH`; gọi đường xong / mở lại của luồng → khối mới. */
+api.post('/giao-viec/:loai/:id/hoan-thanh', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return hoanThanhSvc.hoanThanhViec(principalOf(req), giaoViecSvc.docLoai(req.params.loai), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+}));
+/* CV-M2 (N100, N97): MỘT đường lưu ba khối chữ { khoi: mo_ta | ket_qua | mo_ta_chinh, noiDung, noiDungCu } → khối mới (409 khi chữ vừa bị sửa). */
+api.put('/giao-viec/:loai/:id/chu', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return hoanThanhSvc.suaKhoiChu(principalOf(req), giaoViecSvc.docLoai(req.params.loai), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
 }));
 /* { userId: số | null (về mặc định), phuTrachCu? } → khối + `hoanTac` (id bản ghi đảo; null = không đổi gì). */
 api.post('/giao-viec/:loai/:id/phu-trach', requireAuth, wrap((req) => {

@@ -224,7 +224,7 @@ export async function runPrOv12hTests(t: any) {
     const a = phoiHop.coordinationOfClass(gvcn(), LOP, { includeDone: true }).rows.flatMap((x: any) => x.actions).find((x: any) => x.id === id);
     assert(a?.tvv?.viecId === v.id && a.tvv.trangThai === 'mo' && a.tvv.coTheGhi === false, `GVCN đọc ô ③: ${JSON.stringify(a?.tvv)}`);
     assert(maLoi(() => bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'da_bao', ghiChu: 'Đã gọi' })) === 400, 'Nội dung < 10 ký tự phải 400');
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'chua_lien_he', ghiChu: 'Gọi mẹ hai lần không nghe máy' });
+    conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, ?, ?, ?)`).run(v.id, TODAY, 'Gọi mẹ hai lần không nghe máy', tvv.userId, new Date().toISOString());   // CV-M2: dữ liệu cũ (không ghi mới được)
     phoiHop.moLaiCoordination(gvcn(), id);
     assert(viecTvv(id).trang_thai === 'bo', 'Đưa lại khi TVV đã ghi: việc TVV phải "Đã bỏ", giữ lần ghi');
     phoiHop.confirmCoordination(gvcn(), id, { performedOn: TODAY });
@@ -266,7 +266,7 @@ export async function runPrOv12hTests(t: any) {
     conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvv.userId, studentId);
     phoiHop.confirmCoordination(gvcn(), id, { performedOn: TODAY });
     const v = viecTvv(id);
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'chua_lien_he', ghiChu: 'Gọi máy' });   // (10) ngắn vẫn được khi chưa liên hệ
+    conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, ?, ?, ?)`).run(v.id, TODAY, 'Gọi máy', tvv.userId, new Date().toISOString());   // CV-M2: dữ liệu cũ (không ghi mới được)
     bp.boViecBaoPh(tvv, v.id, { lyDo: 'not_needed' });
     phoiHop.confirmCoordination(gvcn(), id, { performedOn: addDays(TODAY, -1), note: 'Sửa ngày gặp' });   // Sửa
     const sau = conn.prepare('SELECT id, trang_thai, bo_ly_do FROM viec_bao_ph WHERE phoi_hop_id = ?').all(id) as any[];

@@ -1,0 +1,83 @@
+/**
+ * CV-M2 (N100, N105, N113 — kế hoạch `docs/superpowers/plans/2026-12-01-cong-viec-v30.md` mục 4): MỘT đường cho nút trạng thái "Đang làm" ⇄ "Hoàn thành" và MỘT
+ * đường lưu ba khối chữ (Mô tả việc chính · Mô tả việc con · Kết quả / ghi chú) của panel việc liên phòng ban.
+ * Nút trạng thái gọi lại đường xong / mở lại SẴN CÓ của từng luồng — quyền, lịch sử, tin Cập nhật, tự xong việc chính giữ nguyên chỗ cũ; nội dung luồng cần
+ * (Nội dung báo PH, kết quả tình hình, ghi chú Phối hợp, kết quả họp) = chữ của khối Kết quả. Thiếu chữ → lỗi của chính luồng (nói rõ cần ghi gì).
+ */
+import { db, tx } from '../db.ts';
+import type { Principal } from '../permissions.ts';
+import { badRequest, chuTuDo, conflict, forbidden, nowIso } from '../util.ts';
+import { demoToday } from '../demoConfig.ts';
+import { writeAudit } from '../platform/audit.ts';
+import { LOAI_HOAN_THANH, coTheHoanThanh, docViec, ghiLan, ketQuaHienTai, laXong, moLaiPhanMeeting, suaMoTa, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao } from './giaoViec.ts';
+import { ghiKetQuaBaoPh, moLaiBaoPh } from '../yThuc/baoPhTvv.ts';
+import { confirmCoordination, moLaiCoordination } from '../yThuc/phoiHop.ts';
+import { moLaiTinhHinh, traLoiTinhHinh } from '../yThuc/tinhHinh.ts';
+import { chuaThucHien, daThucHien } from '../yThuc/xuLy.ts';
+import { moLaiNhanTin, xacNhanNhanTin } from '../classes/lienPhongBan.ts';
+import { suaMoTaCha } from '../yThuc/sosCha.ts';
+
+/** Trần chữ khối Kết quả = trần nhỏ nhất của các luồng nhận nó (ghi chú Phối hợp 1000). */
+export const TRAN_KET_QUA = 1000;
+
+export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { xong?: unknown }): KhoiGiaoViec {
+  if (typeof body.xong !== 'boolean') throw badRequest('Thiếu trạng thái: xong = true (Hoàn thành) hoặc false (Đang làm).');
+  if (!LOAI_HOAN_THANH.has(loai)) throw badRequest('Việc này dùng nút của luồng — không có nút Hoàn thành.');
+  const v = docViec(loai, id);
+  if (!coTheHoanThanh(p, v)) throw forbidden('Bạn không bấm Hoàn thành được việc này.');
+  if (laXong(v) === body.xong) return xemGiaoViec(p, loai, id);   // bấm đôi / hai người cùng bấm: không làm hai lần
+  const chu = ketQuaHienTai(v) ?? '';
+  const homNay = demoToday();
+  if (body.xong) {
+    if (loai === 'bao_ph') ghiKetQuaBaoPh(p, { viecIds: [id], ketQua: 'da_bao', ngay: homNay, ghiChu: chu });
+    else if (loai === 'phoi_hop') confirmCoordination(p, id, { performedOn: homNay, note: chu });
+    else if (loai === 'tinh_hinh') traLoiTinhHinh(p, id, { traLoi: chu });
+    else if (loai === 'meeting') xongPhanMeeting(p, id, chu ? { ketQua: chu } : {});
+    else if (loai === 'nhan_tin') xacNhanNhanTin(p, id);
+    else daThucHien(p, id, { performedOn: homNay, note: chu });
+  } else {
+    if (loai === 'bao_ph') moLaiBaoPh(p, id);
+    else if (loai === 'phoi_hop') moLaiCoordination(p, id);
+    else if (loai === 'tinh_hinh') moLaiTinhHinh(p, id);
+    else if (loai === 'meeting') moLaiPhanMeeting(p, id);
+    else if (loai === 'nhan_tin') moLaiNhanTin(p, id);
+    else chuaThucHien(p, id);
+  }
+  return xemGiaoViec(p, loai, id);
+}
+
+/**
+ * Lưu MỘT khối chữ (bấm chữ là sửa — N97): `khoi` = `mo_ta` (Mô tả việc con — `viec_mo_ta`) · `ket_qua` (Kết quả / ghi chú — `viec_ket_qua`) · `mo_ta_chinh`
+ * (Mô tả việc chính "SOS · {HV}" — `sosCha.suaMoTaCha`). So-và-đổi: `noiDungCu` khác chữ đang hiện → 409, không đè chữ người khác. Trả khối mới.
+ */
+export function suaKhoiChu(p: Principal, loai: LoaiGiao, id: number, body: { khoi?: unknown; noiDung?: unknown; noiDungCu?: unknown }): KhoiGiaoViec {
+  if (!('noiDungCu' in body)) throw badRequest('Thiếu chữ đang xem — mở lại việc rồi sửa.');
+  if (body.khoi === 'mo_ta') return suaMoTa(p, loai, id, { moTa: body.noiDung, moTaCu: body.noiDungCu });
+  if (body.khoi === 'mo_ta_chinh') {
+    const cha = xemGiaoViec(p, loai, id).viecChinh;
+    if (!cha) throw badRequest('Việc này không có việc chính.');
+    suaMoTaCha(p, cha.attemptId, { moTa: body.noiDung, moTaCu: body.noiDungCu });
+    return xemGiaoViec(p, loai, id);
+  }
+  if (body.khoi !== 'ket_qua') throw badRequest('Khối chữ không hợp lệ (mo_ta · ket_qua · mo_ta_chinh).');
+  if (!LOAI_HOAN_THANH.has(loai)) throw badRequest('Việc này ghi kết quả trong luồng của nó.');
+  const dang = xemGiaoViec(p, loai, id);
+  if (!dang.coTheSuaKetQua) throw forbidden('Bạn không ghi Kết quả được việc này.');
+  const moi = chuTuDo(body.noiDung, 'Kết quả', TRAN_KET_QUA)?.trim() || null;
+  const cuHien = dang.ketQua?.noiDung ?? null;
+  const cuGui = body.noiDungCu == null || body.noiDungCu === '' ? null : String(body.noiDungCu);
+  if (cuGui !== cuHien) throw conflict('Kết quả vừa được người khác sửa — mở lại việc để xem.');
+  if (moi === cuHien) return dang;
+  const luc = nowIso();
+  tx(() => {
+    if (moi) db().prepare(`INSERT INTO viec_ket_qua (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES (?,?,?,?,?)
+        ON CONFLICT(loai, ref_id) DO UPDATE SET noi_dung = excluded.noi_dung, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc`).run(loai, id, moi, p.userId, luc);
+    else db().prepare('DELETE FROM viec_ket_qua WHERE loai = ? AND ref_id = ?').run(loai, id);
+    ghiLan(loai, id, 'ket_qua', cuHien, moi, p.userId);
+    writeAudit({ actorUserId: p.userId, action: 'giao_viec.ket_qua', entityType: loai, entityId: id, entityLabel: dang.tieuDe, before: { ketQua: cuHien }, after: { ketQua: moi } });
+  });
+  /* Tốc độ: chỉ phần vừa đổi (Kết quả + một dòng lịch sử) — không đọc lại cả khối; xoá chữ thì đọc lại (về chữ của luồng cũ). */
+  if (!moi) return xemGiaoViec(p, loai, id);
+  return { ...dang, ketQua: { noiDung: moi, suaBoi: p.fullName ?? null, suaLuc: luc },
+    lichSu: [...dang.lichSu, { truong: 'ket_qua', cu: cuHien, moi, cuTen: null, moiTen: null, nguoi: p.fullName ?? null, luc }] };
+}

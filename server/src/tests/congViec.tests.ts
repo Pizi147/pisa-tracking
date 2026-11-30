@@ -593,6 +593,7 @@ export async function runCongViecTests(t: YThucTestKit) {
 
   check('PR-Ra Q10 · Tạm ngưng thiếu người cần hỗ trợ / thiếu ngày xem lại / ngày xem lại trước ngày cập nhật → 400', () => {
     const v = taoViecRa();
+    conn.prepare("UPDATE tasks SET progress = 'paused' WHERE id = ?").run(v.id);   // CV-M2 (N100): Tạm ngưng không đặt mới — kiểm trên việc CŨ đang Tạm ngưng
     assertThrows(() => mgmt.updateMgmtTask(P.mbManager, v.id, { progress: 'paused', reason: 'Chờ duyệt ngân sách.', reviewOn: '2026-10-01' }),
       /cần ai hỗ trợ/i, 'Thiếu người cần hỗ trợ phải 400');
     assertThrows(() => mgmt.updateMgmtTask(P.mbManager, v.id, { progress: 'paused', reason: 'Chờ duyệt ngân sách.', helpUserId: gvMB.userId }),
@@ -604,6 +605,7 @@ export async function runCongViecTests(t: YThucTestKit) {
 
   check('PR-Ra Q10 · Tạm ngưng đủ ba ý → lưu help_user_id/help_name; rời Tạm ngưng thì cả hai về NULL; helpUserId là HV/tài khoản khoá → 400', () => {
     const v = taoViecRa();
+    conn.prepare("UPDATE tasks SET progress = 'paused' WHERE id = ?").run(v.id);   // CV-M2 (N100): Tạm ngưng không đặt mới — kiểm trên việc CŨ đang Tạm ngưng
     mgmt.updateMgmtTask(P.mbManager, v.id, {
       progress: 'paused', reason: 'Chờ duyệt ngân sách.', helpUserId: gvMB.userId, on: '2026-09-14', reviewOn: '2026-09-20',
     });

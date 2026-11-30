@@ -58,8 +58,8 @@ export async function runPrBaoPh0Tests(t: any) {
     bp.ghiKetQuaBaoPh(pT, { viecIds: [v.id], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo mẹ HV kết quả MT và lịch họp.' });
     assert(nguon(tf.id).status === 'done' && nguon(tf.id).boi === tf.tvv, `Đã báo PH → nguồn xong, người làm = TVV: ${JSON.stringify(nguon(tf.id))}`);
     assert(!khoa(pT).has(`bao-ph:${v.id}`), 'TVV còn việc sau khi báo');
-    bp.ghiKetQuaBaoPh(pT, { viecIds: [v.id], ketQua: 'chua_lien_he', ngay: TODAY, ghiChu: 'Ghi nhầm — gọi lại chưa được.' });
-    assert(nguon(tf.id).status === 'pending', 'Chưa liên hệ được (sửa nhầm) → nguồn mở lại');
+    bp.moLaiBaoPh(pT, v.id);   // CV-M2: nút trạng thái bấm lại (thay "Chưa liên hệ được" sửa nhầm)
+    assert(nguon(tf.id).status === 'pending', 'Mở lại → nguồn mở lại');
     bp.boViecBaoPh(pT, v.id, { lyDo: 'not_needed' });
     assert(nguon(tf.id).status === 'removed' && nguon(tf.id).ly_do === 'not_needed', 'Bỏ việc → nguồn bỏ cùng lý do');
     bp.khoiPhucViecBaoPh(pT, v.id);
@@ -402,8 +402,8 @@ export async function runPrBaoPh0Tests(t: any) {
     conn.prepare(`DELETE FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`).run(v.id, head);   // Head không theo dõi việc này — chỉ còn đường "đã làm"
     const co = () => { xoaNho(); return (tu.theoDoiTuyen(P.mbManager).tuyen as any[]).some((x) => x.loai === 'vi_pham' && String(x.khoa) === String(v.mid)); };
     assert(!co(), 'seed: tuyến đã ở Đang theo dõi của Head trước khi ghi');
-    bp.ghiKetQuaBaoPh(P.mbManager, { viecIds: [v.id], ketQua: 'chua_lien_he', ngay: TODAY, ghiChu: 'Head gọi thay TVV — mẹ HV chưa nghe máy.' });
-    assert(co(), 'Head ghi thay "Chưa liên hệ được" mà tuyến không ở Đang theo dõi của Head');
+    conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, 'Head gọi thay TVV — mẹ HV chưa nghe máy.', ?, ?)`).run(v.id, TODAY, P.mbManager.userId, new Date().toISOString());   // CV-M2: dữ liệu cũ (Head ghi thay)
+    assert(co(), 'Head ghi thay mà tuyến không ở Đang theo dõi của Head');
   }));
   check('LOI2-2 · RA-2711: đợt Xử lý vi phạm hết mà không ai lưu (vi phạm bị gỡ) → lượt quét đóng dòng giao việc; HV còn bắt buộc thì giữ', () => thu('loi22', () => {
     assert(xl, 'seed: cần HV có việc Xử lý vi phạm');

@@ -345,7 +345,7 @@ export async function runPrLoi4Tests(t: any) {
     ph.confirmCoordination(pG, m.id, { performedOn: TODAY, note: GHI });
     const bm = get('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ? AND trang_thai = ?', m.id, 'mo');
     assert(bm, 'Meeting không sinh Trao đổi với PH');
-    bp.ghiKetQuaBaoPh(pT, { viecIds: [bm.id], ketQua: 'chua_lien_he', ngay: TODAY, ghiChu: 'Gọi chưa được, sẽ gọi lại.' });
+    conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, ?, ?, ?)`).run(bm.id, TODAY, 'Gọi chưa được, sẽ gọi lại.', pT.userId, new Date().toISOString());   // CV-M2: dữ liệu cũ (không ghi mới được)
     ph.addCoordination(pG, tf.attempt_id, { kind: 'talk_family' });
     xoaNho();
     const mo = all(`SELECT v.id, v.nhan FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = ? AND v.trang_thai = 'mo'`, tf.attempt_id);

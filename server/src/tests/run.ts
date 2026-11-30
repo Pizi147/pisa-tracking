@@ -5316,12 +5316,12 @@ check('Việc con chia tiếp được nhiều tầng (CHA-CON 30/11), và tạm
     assert(chau.parentTaskId === sub.id, 'Không tạo được việc con của việc con');
   } finally { conn.exec('ROLLBACK'); }
 
-  for (const p of ['paused', 'stopped'] as const) {
-    assertThrows(
-      () => mgmt.updateMgmtTask(P.admin, parent.id, { progress: p, note: null }),
-      /lý do|vì sao/i, `Đổi sang "${p}" mà không cần nói lý do`,
-    );
-  }
+  assertThrows(
+    () => mgmt.updateMgmtTask(P.admin, parent.id, { progress: 'stopped', note: null }),
+    /lý do|vì sao/i, 'Đổi sang "stopped" mà không cần nói lý do',
+  );
+  /* CV-M2 (N100): "Tạm ngưng" không đặt mới được nữa (việc cũ đang Tạm ngưng giữ). */
+  assertThrows(() => mgmt.updateMgmtTask(P.admin, parent.id, { progress: 'paused', note: null }), /Tạm ngưng đã bỏ/, 'vẫn đặt mới được Tạm ngưng');
 });
 
 check('Việc cha còn việc con dang dở: dừng hẳn thì hỏi trước (hoàn thành độc lập — prChaCon)', () => {
@@ -10132,6 +10132,9 @@ await runPrCpHvLopTests({ check, checkAsync, assert, conn, TODAY, P, addDays } a
 // ==================================================================== CV-M1 (kế hoạch 2026-12-01 mục 2): năm nhóm + mục, thứ tự, gộp dòng, tên việc
 const { runPrCvM1Tests } = bocTep('prCvM1', await import('./prCvM1.tests.ts'));
 await runPrCvM1Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
+// ==================================================================== CV-M2a (kế hoạch 2026-12-01 mục 4): nút trạng thái Hoàn thành, ba khối chữ
+const { runPrCvM2Tests } = bocTep('prCvM2', await import('./prCvM2.tests.ts'));
+await runPrCvM2Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

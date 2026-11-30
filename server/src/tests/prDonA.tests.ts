@@ -142,6 +142,7 @@ export async function runPrDonATests(t: YThucTestKit) {
 
   check('Dọn-a (1e) · Tạm ngưng việc Vận hành: helpName 121 ký tự → 400 "Tối đa 120 ký tự"; 120 → ok; helpName: 42 → 400 (không phải 500)', () => {
     const v = mgmt.createMgmtTask(P.mbManager, { title: 'Việc thử helpName Dọn-a', group: 'teacher', branchId: MB });
+    conn.prepare("UPDATE tasks SET progress = 'paused' WHERE id = ?").run(v.id);   // CV-M2 (N100): Tạm ngưng không đặt mới — kiểm trên việc CŨ đang Tạm ngưng
     const tamNgung = (helpName: unknown) => mgmt.updateMgmtTask(P.mbManager, v.id, { progress: 'paused', reason: 'Chờ người hỗ trợ.', reviewOn: TODAY, helpName });
     const e = loiCua(() => tamNgung('a'.repeat(121)));
     assert(e?.status === 400 && /Tối đa 120 ký tự/.test(e.message), `121: ${e?.status} ${e?.message}`);
