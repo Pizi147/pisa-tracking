@@ -15,6 +15,8 @@ export async function runPrN91Tests(t: any) {
   const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
   const { myWork } = await import('../worklist/mywork.ts');
   const { migratePrN91 } = await import('../migrate/prN91.ts');
+  const xoaHV: any = await import('../students/xoaHocVien.ts');
+  const khoTep: any = await import('../platform/khoTep.ts');
   console.log('\nN91 · Phối hợp SOS = việc chính, việc con hiện ngay');
 
   const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -93,6 +95,19 @@ export async function runPrN91Tests(t: any) {
     let ma: number | null = null;
     try { cha.hoanThanhCha(loadPrincipal(get(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND ur.status = 'active' LIMIT 1`).u), l.id, {}); } catch (e: any) { ma = e?.status ?? -1; }
     assert(ma === 403, `TVV hoàn thành việc chính: ${ma}`);
+  }));
+
+  check('N91-7 · xoá HV: dọn hết dữ liệu việc chính SOS — hạn / Hoàn thành (`viec_sos_cha`), mô tả GVCN sửa (`viec_mo_ta` loai sos), lịch sử (`viec_giao_lan` loai sos)', () => thu(() => {
+    const l = lenSos();
+    const p = loadPrincipal(l.gvcn);
+    cha.suaMoTaCha(p, l.id, { moTa: 'Mô tả GVCN sửa' });
+    cha.suaHanCha(p, l.id, { han: d.addDaysIso(TODAY, 9), hanCu: null });
+    const con = () => [get(`SELECT COUNT(*) n FROM viec_sos_cha WHERE attempt_id = ?`, l.id).n, get(`SELECT COUNT(*) n FROM viec_mo_ta WHERE loai = 'sos' AND ref_id = ?`, l.id).n,
+      get(`SELECT COUNT(*) n FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ?`, l.id).n];
+    assert(con().every((n) => n > 0), `chưa ghi đủ: ${con()}`);
+    khoTep.datKhoTepChoKiemThu({ async ghi() {}, async doc() { return null; }, async xoa() {} });
+    try { xoaHV.xoaHocVien(P.admin, l.student_id); } finally { khoTep.datKhoTepChoKiemThu(null); }
+    assert(con().every((n) => n === 0), `còn sót dữ liệu việc chính sau xoá HV: ${con()}`);
   }));
 
   check('N91-5 · việc chính TỰ XONG khi mọi việc con xong / bỏ (lịch sử "Tự xong theo việc con"); dòng việc chính chỉ hiện cho GVCN khi GVCN không còn việc con (không cộng đôi); không vào sổ nghĩa vụ', () => thu(() => {
