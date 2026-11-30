@@ -19,7 +19,7 @@ export const EN_SOS_TAM_PA = {
   'Đang chờ Head duyệt — Rút trước nếu muốn chọn lại.': 'Awaiting Head approval — withdraw first to choose again.',
   'Case không có PA của GV khác PA quy chế — Xác nhận PA quy chế.': 'The case has no teacher PA different from the rule-based PA — confirm the rule-based PA.',
   'Đã gửi Head duyệt rồi.': 'Already sent to the Head.',
-  'Case có PA của GV khác PA quy chế — mở "Chọn PA" cho em này.': 'The case has a teacher PA different from the rule-based PA — open "Choose PA" for this student.',
+  'Case có PA của GV khác PA quy chế — mở "Chọn PA" cho HV này.': 'The case has a teacher PA different from the rule-based PA — open "Choose PA" for this student.',
   'Giữ {gv} · quá {han:giu_pa_gv} chưa trả lời: chốt theo PA của bạn': (b) => `Keep ${b.gv} · no answer after {han:giu_pa_gv}: your PA is kept`,
   'Chờ Head duyệt PA của GV': 'Awaiting Head · teacher’s PA',
   'PA của GV vẫn chạy': 'teacher’s PA still running',

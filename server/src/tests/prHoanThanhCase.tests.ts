@@ -23,18 +23,18 @@ export async function runPrHoanThanhCaseTests(t: YThucTestKit) {
     intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: ten, target: 6.5, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `htcase-${seq}` });
     const sid = (conn.prepare('SELECT id FROM students WHERE full_name = ?').get(ten) as any).id as number;
     const c = cases.reportIssue(P.lrTeacher, { studentId: sid, topic: 'listening', primaryCode: d.issuesForTopic('listening')[0].code, title: 'Listening · thử',
-      summary: 'Em bỏ sót số ở Section 2.', idempotencyKey: `htcase-c-${seq}` });
+      summary: 'HV bỏ sót số ở Section 2.', idempotencyKey: `htcase-c-${seq}` });
     const iv = cases.recordIntervention(P.lrTeacher, c.id, { kind: 'self_study', description: 'Tự học nghe chép 15 phút', performerSelf: true, status: 'started', startedDate: demoToday() });
     return { caseId: c.id as number, ivId: (iv.interventions ?? iv).find?.((x: any) => x.kind === 'self_study')?.id ?? iv.id };
   };
 
   check('HTC-1 · Kết thúc PA cuối rồi Hoàn thành Case (mức theo Tiến triển, kết luận = Nhận xét) cùng lần bấm; Hoàn tác: Mở lại Case → bỏ lần ghi → PA chạy lại', () => thu(() => {
     const { caseId, ivId } = caseMotPa();
-    const ct = cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'Em nghe số đúng hết' });
+    const ct = cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số đúng hết' });
     const f = (ct.followups ?? []).find((x: any) => x.interventionId === ivId);
     const muc = d.CASE_OUTCOMES.find((x: string) => d.CASE_OUTCOME_LABEL[x] === d.outcomeLabelFor('improved'));
     assert(muc === 'much_better', `mức theo Tiến triển: ${muc}`);
-    cases.closeCaseOutcome(P.lrTeacher, caseId, { outcome: muc, note: 'Em nghe số đúng hết' });
+    cases.closeCaseOutcome(P.lrTeacher, caseId, { outcome: muc, note: 'HV nghe số đúng hết' });
     assert((conn.prepare('SELECT status, outcome FROM sos_cases WHERE id = ?').get(caseId) as any).status === 'done', 'Case xong');
     cases.moLaiCase(P.lrTeacher, caseId);
     cases.hoanTacKetQua(P.lrTeacher, f.id);

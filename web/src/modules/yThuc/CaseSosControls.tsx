@@ -442,7 +442,7 @@ export function KhongTheoDoiForm({ caseId, onClose, onDone }: { caseId: number; 
           </NutChon>
         ))}
       </div>
-      <OKhac hien={reasonNeedsText(reason)} value={text} onChange={setText} goiY={t('Ví dụ: Em nghỉ ốm cả tuần Test')} loi={daBam ? loiGhiRo : null} />
+      <OKhac hien={reasonNeedsText(reason)} value={text} onChange={setText} goiY={t('Ví dụ: HV nghỉ ốm cả tuần Test')} loi={daBam ? loiGhiRo : null} />
       {daBam && thieu && <p className="m-0 text-xs text-bad" role="alert">{thieu}</p>}
       {/* GD-4b Q15: dòng quy chế ngay trên hàng nút. */}
       <DongQuyChe px="px-0" qc={quyCheKhongTheoDoi(hanDuyetNgay())} />

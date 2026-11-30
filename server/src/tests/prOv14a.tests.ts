@@ -81,7 +81,7 @@ export async function runPrOv14aTests(t: YThucTestKit) {
     assert(tt[tt.length - 1] === 'xong' && hang.chuaLuu.size === 0, `${tt} · chuaLuu ${hang.chuaLuu.size}`);
   });
 
-  await checkAsync('Audit 03/11 F01 · ô đã gỡ (đổi em / đóng) mà lưu lỗi → chữ giữ theo khoá ô; không đóng / không xác nhận; gõ về bản máy chủ thì bỏ', async () => {
+  await checkAsync('Audit 03/11 F01 · ô đã gỡ (đổi HV / đóng) mà lưu lỗi → chữ giữ theo khoá ô; không đóng / không xác nhận; gõ về bản máy chủ thì bỏ', async () => {
     let h = hua<string | null>();
     const hang = lc.taoHangLuu();
     let o = hang.o('7|writing2', 'cu', () => h.p, () => {});
@@ -233,9 +233,9 @@ export async function runPrOv14aTests(t: YThucTestKit) {
   }
 
   /* ---------------- F05 · Sửa cả lớp: lô theo email ---------------- */
-  check('OV-14a F05 · 9 dòng, dòng 1 ↔ dòng 9 đổi email cho nhau → cùng một lô; mỗi lô ≤ 8; nhóm 9 em vòng quanh → báo', () => {
+  check('OV-14a F05 · 9 dòng, dòng 1 ↔ dòng 9 đổi email cho nhau → cùng một lô; mỗi lô ≤ 8; nhóm 9 HV vòng quanh → báo', () => {
     const cu = new Map<number, string>(Array.from({ length: 9 }, (_, i) => [i + 1, `e${i + 1}@x.vn`]));
-    const rows = Array.from({ length: 9 }, (_, i) => ({ studentId: i + 1, fullName: `Em ${i + 1}` })) as any[];
+    const rows = Array.from({ length: 9 }, (_, i) => ({ studentId: i + 1, fullName: `HV ${i + 1}` })) as any[];
     rows[0].email = 'e9@x.vn';
     rows[8].email = 'E1@x.vn';
     const { lo, qua } = dm.chiaLoSuaCaLop(rows, (sid: number) => cu.get(sid) ?? null);
@@ -244,7 +244,7 @@ export async function runPrOv14aTests(t: YThucTestKit) {
     assert(lo.flat().length === 9 && !qua.length, 'mất / thừa dòng');
     /* Vòng 9 em: em i lấy email em i+1. */
     const vong = Array.from({ length: 9 }, (_, i) => ({ studentId: i + 1, email: `e${(i + 1) % 9 + 1}@x.vn` }));
-    assert(dm.chiaLoSuaCaLop(vong, (sid: number) => cu.get(sid) ?? null).qua.length === 9, 'vòng 9 em không báo');
+    assert(dm.chiaLoSuaCaLop(vong, (sid: number) => cu.get(sid) ?? null).qua.length === 9, 'vòng 9 HV không báo');
   });
 
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a)[0] as any;
@@ -254,12 +254,12 @@ export async function runPrOv14aTests(t: YThucTestKit) {
   const ids = intake.commitIntake(P.admin, { classId: lop, idempotencyKey: 'ov14a-9',
     rows: Array.from({ length: 9 }, (_, i) => ({ fullName: `Ov Mười Bốn ${i + 1}`, email: `ov14a.${i + 1}@pisa.vn`, target: 6.5 })) }).studentIds as number[];
 
-  check('OV-14a F05 · qua máy chủ: 9 em đổi email vòng quanh → xem trước báo lỗi ô Email từng em (giới hạn một lần lưu)', () => {
+  check('OV-14a F05 · qua máy chủ: 9 HV đổi email vòng quanh → xem trước báo lỗi ô Email từng HV (giới hạn một lần lưu)', () => {
     const rows = ids.map((id, i) => ({ studentId: id, email: `ov14a.${(i + 1) % 9 + 1}@pisa.vn` }));
     const xt = scl.xemTruocSuaCaLop(P.admin, lop, { rows });
     assert(xt.rows.every((x: any) => x.issues.some((i: any) => i.field === 'email' && i.muc === 'loi' && /tối đa 8/.test(i.message))), JSON.stringify(xt.rows.map((x: any) => x.issues)));
   });
-  check('OV-14a F05 · qua máy chủ: 9 em, em đầu ↔ em cuối đổi email, 7 em đổi tên → xem trước đạt, lưu theo lô đạt', () => {
+  check('OV-14a F05 · qua máy chủ: 9 HV, HV đầu ↔ HV cuối đổi email, 7 HV đổi tên → xem trước đạt, lưu theo lô đạt', () => {
     const rows: any[] = ids.map((id, i) => ({ studentId: id, fullName: `Ov Mười Bốn ${i + 1} mới` }));
     rows[0].email = 'ov14a.9@pisa.vn';
     rows[8].email = 'ov14a.1@pisa.vn';

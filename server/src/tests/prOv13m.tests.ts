@@ -95,10 +95,10 @@ export async function runPrOv13mTests(t: YThucTestKit) {
     return { ...e, lop: l, gvcn: g };
   };
 
-  await checkAsync('M13-1 · lưu kết quả (em còn học) → lộ trình "Đã xong", việc Chọn bước tiếp sinh ngay (SV-TVV-VIEC: hạn = muộn hơn của ngày thi + 7 và ngày có KQ + 7), số Tổng quan TVV = góc Cần làm TVV', async () => {
+  await checkAsync('M13-1 · lưu kết quả (HV còn học) → lộ trình "Đã xong", việc Chọn bước tiếp sinh ngay (SV-TVV-VIEC: hạn = muộn hơn của ngày thi + 7 và ngày có KQ + 7), số Tổng quan TVV = góc Cần làm TVV', async () => {
     await voiMayChu(TODAY, async (goi) => {
       const x = await coKetQua(goi);
-      assert(hs(x.sid).status === 'active' && lt(x.cy).status === 'active', 'lưu kết quả không đóng lộ trình / không đổi trạng thái em');
+      assert(hs(x.sid).status === 'active' && lt(x.cy).status === 'active', 'lưu kết quả không đóng lộ trình / không đổi trạng thái HV');
       const bt = await json(await goi(QL, `/cycles/${x.cy}/buoc-tiep`));
       assert(bt.daXong === 'Đã xong · OVR 6.5 · Đạt Target' && bt.chon === null && bt.coTheChon && bt.han === addDays(TODAY, 7) && bt.target === '6.5' && bt.lopNay?.id === x.lop, JSON.stringify(bt));
       const v = viecBt(await json(await goi(QL, '/my-work'))).filter((i: any) => i.studentId === x.sid);
@@ -130,7 +130,7 @@ export async function runPrOv13mTests(t: YThucTestKit) {
     });
   });
 
-  await checkAsync('M13-3 · Thôi học = Kết thúc học + Lưu trữ (lộ trình đóng, hết việc); Hoàn tác → em đang học, lộ trình mở lại, việc quay lại', async () => {
+  await checkAsync('M13-3 · Thôi học = Kết thúc học + Lưu trữ (lộ trình đóng, hết việc); Hoàn tác → HV đang học, lộ trình mở lại, việc quay lại', async () => {
     await voiMayChu(TODAY, async (goi) => {
       const x = await coKetQua(goi);
       const r = await json(await goi(QL, `/cycles/${x.cy}/buoc-tiep`, post({ chon: 'ket_thuc' })));
@@ -144,7 +144,7 @@ export async function runPrOv13mTests(t: YThucTestKit) {
     });
   });
 
-  await checkAsync('M13-4 · Tạm dừng (TVV): đóng lộ trình + em Tạm dừng; Quay lại học = Lộ trình mới lớp này → em đang học, lộ trình MỚI tuần này là tuần 1, Target giữ', async () => {
+  await checkAsync('M13-4 · Tạm dừng (TVV): đóng lộ trình + HV Tạm dừng; Quay lại học = Lộ trình mới lớp này → HV đang học, lộ trình MỚI tuần này là tuần 1, Target giữ', async () => {
     await voiMayChu(TODAY, async (goi) => {
       const x = await coKetQua(goi);
       await json(await goi(TVV, `/cycles/${x.cy}/buoc-tiep`, post({ chon: 'tam_dung' })));
@@ -214,7 +214,7 @@ export async function runPrOv13mTests(t: YThucTestKit) {
     });
   });
 
-  await checkAsync('M13-8 · Lộ trình mới · Lớp này · hẹn tuần sau: chưa đổi gì (em chờ); tới Thứ Hai tự bắt đầu ở lớp cũ (tuần đó = tuần 1), hết "Hẹn"', async () => {
+  await checkAsync('M13-8 · Lộ trình mới · Lớp này · hẹn tuần sau: chưa đổi gì (HV chờ); tới Thứ Hai tự bắt đầu ở lớp cũ (tuần đó = tuần 1), hết "Hẹn"', async () => {
     let x: any;
     await voiMayChu(TODAY, async (goi) => {
       x = await coKetQua(goi);
@@ -283,7 +283,7 @@ export async function runPrOv13mTests(t: YThucTestKit) {
     }
   });
 
-  await checkAsync('M13-15 · rà #422: Tạm dừng → Quay lại học (hẹn) → Huỷ hẹn → Hoàn tác → em đang học, lộ trình mở lại', async () => {
+  await checkAsync('M13-15 · rà #422: Tạm dừng → Quay lại học (hẹn) → Huỷ hẹn → Hoàn tác → HV đang học, lộ trình mở lại', async () => {
     await voiMayChu(TODAY, async (goi) => {
       const x = await coKetQua(goi);
       await json(await goi(QL, `/cycles/${x.cy}/buoc-tiep`, post({ chon: 'tam_dung' })));

@@ -153,11 +153,11 @@ export function gopViecTheoLop<T extends ViecGopDuoc>(items: readonly T[], nhan:
      */
     const laBai = it.group === 'score';
     const theoEm = !laBai && nhom.every((x) => x.studentId !== null);
-    const donVi = laBai ? 'bài' : theoEm ? 'em' : 'việc';
+    const donVi = laBai ? 'bài' : theoEm ? 'HV' : 'việc';
     const dem = (ds: readonly T[]) => (laBai ? ds.reduce((n, x) => n + (x.soBai ?? x.count ?? 1), 0) : theoEm ? new Set(ds.map((x) => x.studentId)).size : ds.length);
     const so = dem(nhom);
     /* Plan mục 4: một em hai việc (hai PA) — "1 em · 2 việc", không mất số việc. */
-    const chuSo = theoEm && nhom.length > so ? `${so} em · ${nhom.length} việc` : `${so} ${donVi}`;
+    const chuSo = theoEm && nhom.length > so ? `${so} HV · ${nhom.length} việc` : `${so} ${donVi}`;
     const quaHan = dem(nhom.filter((x) => x.urgency === 'overdue'));
     const due = nhom.map((x) => x.due).filter((x): x is string => !!x).sort()[0] ?? null;
     const chung = [...new Set(nhom.map((x) => x.contextLabel))];

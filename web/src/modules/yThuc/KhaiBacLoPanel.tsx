@@ -137,7 +137,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
       const hong = r.em.filter((x) => !x.ok);
       setLoVua([]); setKq(new Map()); setKqHoanTac(new Map(hong.map((x) => [x.studentId, x])));
       onDone?.(); lamMoiYThucCua({ classId }); invalidate('/yeu-cau'); reload();
-      if (hong.length) toast.push('error', t('{n} em chưa hoàn tác được — thử lại.', { n: hong.length }));
+      if (hong.length) toast.push('error', t('{n} HV chưa hoàn tác được — thử lại.', { n: hong.length }));
       else toast.push('ok', t('Đã hoàn tác'));
     } catch (e: any) {
       toast.push('error', e instanceof ApiError ? dich(e.message) : String(e?.message ?? e));
@@ -149,7 +149,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
   const tomTatOk = () => {
     const dem = new Map<string, number>();
     for (const x of daAp) dem.set(x.nhan ?? '', (dem.get(x.nhan ?? '') ?? 0) + 1);
-    return [...dem].map(([nhan, n]) => t('{nhan} ({n} em)', { nhan: dich(nhan), n })).join(' · ');
+    return [...dem].map(([nhan, n]) => t('{nhan} ({n} HV)', { nhan: dich(nhan), n })).join(' · ');
   };
   /* Mockup: khoá một dòng ngay chỗ chọn — "Nhờ QL sửa" (có xử lý trên web) / "Chỉ QL sửa" (đã khai); lý do đủ ở `title`. */
   /* N66: khoá chỉ còn khi em chưa có lộ trình (khai / sửa mọi lúc). */
@@ -186,13 +186,13 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
   );
 
   /* N70: mọi em đổi đều là em đã khai (GVCN) → nút nói đúng việc "Gửi Head duyệt". */
-  const nhanLuu = !gui.length ? t('Lưu') : soGuiDuyet === gui.length ? t('Gửi Head duyệt · {n} em', { n: gui.length }) : t('Lưu · {n} em', { n: gui.length });
+  const nhanLuu = !gui.length ? t('Lưu') : soGuiDuyet === gui.length ? t('Gửi Head duyệt · {n} HV', { n: gui.length }) : t('Lưu · {n} HV', { n: gui.length });
   const COT = '[@container(min-width:600px)]:grid-cols-[28px_minmax(0,1fr)_150px_316px] [@container(min-width:600px)]:items-center';
   return (
     <KhungPanel tieuDe={tieuDe} onDong={onClose} rong="rong" quyChe={duoc.length ? quyCheKhaiBac() : null}
       dau={{ loai: han ? t('Việc') : undefined, han: han ? <ChipHan loai="xu-ly-vi-pham" han={han} /> : undefined,
         dong2: [lop ?? data.classCode, t('{n} HV', { n: ds.length }),
-          <NutLuat key="luat" label={t('Bậc khai là gì')}>{t('Bậc em đã tới — dùng khi bậc trên web chưa đúng; lần xử lý cũ vẫn giữ. R = Report · WL = thư cảnh cáo · R4 = Report 4 + Meeting CX/GĐCN.')}</NutLuat>] }}
+          <NutLuat key="luat" label={t('Bậc khai là gì')}>{t('Bậc HV đã tới — dùng khi bậc trên web chưa đúng; lần xử lý cũ vẫn giữ. R = Report · WL = thư cảnh cáo · R4 = Report 4 + Meeting CX/GĐCN.')}</NutLuat>] }}
       chan={{
         daSua: gui.length > 0,
         conThieu: lf.conThieu(loi),
@@ -200,11 +200,11 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
           : loiLuu ? <span role="alert" className="text-[13px] font-semibold text-bad">{loiLuu}</span>
           : gui.length ? (
             <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-dim">
-              <b className="font-semibold text-slate-100">{t('Đổi {n} em', { n: gui.length })}</b><span>{chiaBac}</span>
-              {soHa > 0 && <span className="font-semibold text-soon">· {t('{n} em hạ bậc', { n: soHa })}</span>}
-              {soGuiDuyet > 0 && <span className="font-semibold text-slate-100">· {t('{n} em gửi Head duyệt', { n: soGuiDuyet })}</span>}
+              <b className="font-semibold text-slate-100">{t('Đổi {n} HV', { n: gui.length })}</b><span>{chiaBac}</span>
+              {soHa > 0 && <span className="font-semibold text-soon">· {t('{n} HV hạ bậc', { n: soHa })}</span>}
+              {soGuiDuyet > 0 && <span className="font-semibold text-slate-100">· {t('{n} HV gửi Head duyệt', { n: soGuiDuyet })}</span>}
             </span>
-          ) : <span className="text-[13px] text-dim">{t('Chưa đổi em nào')}{soKhoa ? ` · ${t('{n} em chưa có lộ trình', { n: soKhoa })}` : ''}</span>,
+          ) : <span className="text-[13px] text-dim">{t('Chưa đổi HV nào')}{soKhoa ? ` · ${t('{n} HV chưa có lộ trình', { n: soKhoa })}` : ''}</span>,
         /* GD-4d (lời 36, dòng 40c ⓪): còn việc kế + người xem khai được → "Đóng" · Lưu · "Lưu · việc tiếp ›" (375: Đóng qua ✕);
            đã lưu hết, không còn em đổi → "Việc tiếp ›". Không có việc kế → như cũ. */
         ...(onTiep && duoc.length ? {
@@ -224,10 +224,10 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
       <div className="-mx-4 [container-type:inline-size] sm:-mx-5">
         {soOk > 0 && (
           <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-ok-bg px-4 py-2.5 text-[13px] font-semibold text-ok border-ok-line sm:px-5">
-            <span>✓ {!soGui ? t('Đã lưu {n} em: {tom}', { n: soOk, tom: tomTatOk() })
-              : daAp.length ? t('{n} em đã lưu · {m} em gửi Head duyệt', { n: daAp.length, m: soGui }) : t('{m} em đã gửi Head duyệt', { m: soGui })}</span>
+            <span>✓ {!soGui ? t('Đã lưu {n} HV: {tom}', { n: soOk, tom: tomTatOk() })
+              : daAp.length ? t('{n} HV đã lưu · {m} HV gửi Head duyệt', { n: daAp.length, m: soGui }) : t('{m} HV đã gửi Head duyệt', { m: soGui })}</span>
             <button type="button" className="link min-h-[44px] border-0 bg-transparent p-0 text-[13px] font-semibold underline underline-offset-2 appearance-none sm:min-h-0" disabled={busy} onClick={() => void hoanTac()}>{t('Hoàn tác')}</button>
-            {soLoi > 0 && <span className="font-normal text-bad">{t('{n} em chưa lưu', { n: soLoi })}</span>}
+            {soLoi > 0 && <span className="font-normal text-bad">{t('{n} HV chưa lưu', { n: soLoi })}</span>}
           </div>
         )}
         {/* Tháng + ghi chú chung — một hàng đầu panel (375: nhãn cột 96 px thẳng hàng). */}
@@ -248,10 +248,10 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
           <div className="group/dong flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-[color:var(--accent-soft)] px-4 py-2.5 sm:px-5" style={{ borderColor: 'var(--accent)' }}>
             <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-bold sm:min-h-0">
               <input ref={tatCaRef} type="checkbox" className="h-4 w-4" checked onChange={() => setTick(new Set())} aria-label={t('Bỏ chọn')} />
-              {t('{n} em đã chọn', { n: tickDuoc })}
+              {t('{n} HV đã chọn', { n: tickDuoc })}
             </label>
             <span className="text-[13px] font-semibold text-dim">{t('Đặt bậc')}</span>
-            <span className="max-sm:w-full">{<ChipBac chon={undefined} cu={null} onPick={datBac} nhan={t('Đặt bậc cho các em đã chọn')} />}</span>
+            <span className="max-sm:w-full">{<ChipBac chon={undefined} cu={null} onPick={datBac} nhan={t('Đặt bậc cho các HV đã chọn')} />}</span>
             <button type="button" className="link ml-auto min-h-[44px] border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => setTick(new Set())}>{t('Bỏ chọn')}</button>
           </div>
         ) : (
@@ -259,7 +259,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
             <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-semibold sm:min-h-0">
               <input ref={tatCaRef} type="checkbox" className="h-4 w-4" checked={false} disabled={!duocLoc.length}
                 onChange={() => setTick(new Set(duocLoc.map((e) => e.studentId)))} />
-              {loc === 'tat' ? t('Chọn tất cả') : t('Chọn {n} em đang lọc', { n: duocLoc.length })}
+              {loc === 'tat' ? t('Chọn tất cả') : t('Chọn {n} HV đang lọc', { n: duocLoc.length })}
             </label>
             <span role="group" aria-label={t('Lọc')} className="ml-auto inline-flex overflow-hidden rounded-lg border" style={{ borderColor: 'var(--line-strong)' }}>
               {nutLoc('tat', t('Tất cả'), ds.length)}{nutLoc('chua', t('Chưa khai'), ds.filter((e) => !coXuLy(e)).length)}{nutLoc('co', t('Đã có xử lý'), ds.filter(coXuLy).length)}

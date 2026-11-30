@@ -102,9 +102,9 @@ export async function runSuaRa1311Tests(t: any) {
     }));
   }
   // ---------------------------------------------------------------- U02 · Lưu trữ: kết quả lô nằm lại, Thử lại chỉ gửi phần lỗi
-  console.log('\nSUA-RA-1311 · U02 kết quả "Quay lại học · n em" từng em');
+  console.log('\nSUA-RA-1311 · U02 kết quả "Quay lại học · n HV" từng HV');
   const lo: any = await import('../../../web/src/modules/students/quayLaiLo.ts');
-  await checkAsync('SUA-RA-1311 U02 · 4 em: 1 xong, 1 cần chọn lớp, 1 lỗi, 1 đóng hộp → kết quả từng em; Thử lại chỉ POST em lỗi, giữ kết quả em khác', async () => {
+  await checkAsync('SUA-RA-1311 U02 · 4 HV: 1 xong, 1 cần chọn lớp, 1 lỗi, 1 đóng hộp → kết quả từng HV; Thử lại chỉ POST HV lỗi, giữ kết quả HV khác', async () => {
     const goiCua = (loiPost: Set<number>) => {
       const daGui: number[] = [];
       return {
@@ -117,7 +117,7 @@ export async function runSuaRa1311Tests(t: any) {
         post: async (u: string) => { const id = Number(u.split('/')[2]); daGui.push(id); if (loiPost.has(id)) throw new Error('Mất mạng'); return {}; },
       };
     };
-    const ten = (id: number) => `Em ${id}`;
+    const ten = (id: number) => `HV ${id}`;
     const g1 = goiCua(new Set([3]));
     const kq = await lo.quayLaiLo([1, 2, 3, 4], ten, g1);
     const tt = (k: any[]) => Object.fromEntries(k.map((x) => [x.id, x.tt + (x.loi ? `:${x.loi}` : '')]));

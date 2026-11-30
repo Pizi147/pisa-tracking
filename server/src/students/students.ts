@@ -244,8 +244,8 @@ export function transferStudent(p: Principal, studentId: number, toClassId: numb
   const typed = (handover?.note ?? '').trim();
   if (brief.cases.length > 0 && !typed) {
     throw badRequest(
-      `Em còn ${brief.cases.length} Case chưa xong. Ghi thông tin bàn giao để người nhận lớp `
-      + 'biết em đang vướng gì và đang làm dở đến đâu.',
+      `HV còn ${brief.cases.length} Case chưa xong. Ghi thông tin bàn giao để người nhận lớp `
+      + 'biết HV đang vướng gì và đang làm dở đến đâu.',
     );
   }
   if (!typed && !handover?.noNote) throw loi(400, 'Ghi lưu ý bàn giao, hoặc chọn "{NO_HANDOVER_NOTE}".', { NO_HANDOVER_NOTE });
@@ -305,7 +305,7 @@ export function setStudentStatus(
   if (s.status === status) return s;
   /* RKC (chủ SP 07/11): em KẾT THÚC học → Tạm dừng đi THẲNG (`ketThucSangTamDung`, nhật ký); → đang học = Quay lại học (`hocLai`, chọn lớp) — chỉ đường. */
   if (s.status === 'finished' && status === 'inactive') return tx(() => { const kq = ketThucSangTamDung(p, studentId, date, String(reason ?? '').trim() || 'Tạm dừng'); ghiSoHocVien([studentId]); return kq; });
-  if (s.status === 'finished' && status === 'active') throw badRequest('Em đã kết thúc học — dùng Quay lại học (về lớp cũ hoặc chọn lớp mới).');
+  if (s.status === 'finished' && status === 'active') throw badRequest('HV đã kết thúc học — dùng Quay lại học (về lớp cũ hoặc chọn lớp mới).');
   if (status === 'active' && s.status === 'inactive') {
     const tamDung = (conn.prepare(`SELECT MAX(event_date) d FROM journey_events WHERE student_id = ? AND event_type = 'pause'`).get(studentId) as any)?.d as string | null;
     if (tamDung && date < tamDung) throw loi(400, 'Ngày quay lại không được trước ngày tạm dừng ({x}).', { x: tamDung.split('-').reverse().join('/') });
@@ -450,7 +450,7 @@ export function hocLai(p: Principal, studentId: number, o: {
     : dongCompleted.some((e) => e.ended_at == null) ? dongCompleted.filter((e) => e.ended_at == null) : dongCompleted.slice(0, 1);
   /* RKC (chủ SP 07/11): em kết thúc CHƯA TỪNG có lớp — Học lại sang lớp mới vẫn được (trước: "dùng Chuyển lớp" mà Chuyển lớp lại bắt Quay lại học trước —
      vòng lặp). "Lớp cũ" rỗng: không lớp để loại trừ, lộ trình mới theo luật như từ lớp thường, cùng nhật ký + Hoàn tác học lại. */
-  if (!khoiPhuc[0] && !o.lopMoiId) throw badRequest('Em chưa có lớp cũ — chọn lớp mới để em học lại.');
+  if (!khoiPhuc[0] && !o.lopMoiId) throw badRequest('HV chưa có lớp cũ — chọn lớp mới để HV học lại.');
   const enr = khoiPhuc[0] ?? { id: null, class_id: -1, code: '—', branch_name: '', branch_id: s.branch_id, programme_code: null, is_fast_track: 0, route: null, class_status: null };
   const lopDong = [...new Map(khoiPhuc.filter((e) => e.class_status === 'finished').map((e) => [e.class_id, e])).values()];
   const lopDaDong = lopDong.length > 0;
@@ -932,7 +932,7 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
     /* Rà #2280 vòng 3: trường còn thiếu + trường CHÍNH người này vừa bổ sung (dòng việc còn mở — Hoàn tác ngắn). */
     const duoc = new Set([...(s0?.dob ? [] : ['dob']), ...(s0?.email ? [] : ['email']), ...truongDaLam(p, 'bo_sung_ho_so', studentId).filter((k) => k === 'dob' || k === 'email')]);
     giaoHs = true;
-    if (!Object.keys(patch ?? {}).length || Object.keys(patch ?? {}).some((k) => !duoc.has(k))) throw forbidden('Bạn chỉ bổ sung được trường hồ sơ còn thiếu của em này (Ngày sinh · Email).');
+    if (!Object.keys(patch ?? {}).length || Object.keys(patch ?? {}).some((k) => !duoc.has(k))) throw forbidden('Bạn chỉ bổ sung được trường hồ sơ còn thiếu của HV này (Ngày sinh · Email).');
   } else if (!can(p, PERMISSIONS.STUDENT_EDIT, { studentId })) {
     require_(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId });
     const ghiChu = can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId });
@@ -962,7 +962,7 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
   if (dauVaoGui !== undefined) {
     const dv = docDauVao(dauVaoGui);
     const c = currentCycle(studentId);
-    if (!c) throw badRequest('Em chưa có lộ trình — chưa ghi được điểm đầu vào.');
+    if (!c) throw badRequest('HV chưa có lộ trình — chưa ghi được điểm đầu vào.');
     if (isRatioCycle(c)) throw badRequest('Lớp thường không có điểm đầu vào.');
     tx(() => {
       conn.prepare(`UPDATE learning_cycles SET baseline_attempt_id = NULL, baseline_score = ?, baseline_source = ?, baseline_note = NULL,

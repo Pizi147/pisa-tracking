@@ -58,7 +58,7 @@ export async function runDonMaTests(t: any) {
     const hamSrc = /export function boKetQuaChoMiniTest[\s\S]*?\r?\n}\r?\n/.exec(doc('server/src/normal/cuoiKhoa.ts'))?.[0] ?? '';
     assert(/json_each|DS_JSON|theoLoJson/.test(hamSrc) && !/map\(\(\) => '\?'\)/.test(hamSrc), 'boKetQuaChoMiniTest còn IN (?,?,…) theo số nhóm');
     const hoc = conn.prepare(`SELECT a.student_id AS sid, a.id AS aid, c.id AS cid FROM assessment_attempts a JOIN learning_cycles c ON c.student_id = a.student_id LIMIT 1`).get() as any;
-    assert(hoc, 'seed không có em có lộ trình');
+    assert(hoc, 'seed không có HV có lộ trình');
     conn.prepare(`DELETE FROM mini_test WHERE student_id = ? AND tu_attempt_id = ?`).run(hoc.sid, hoc.aid);
     conn.prepare(`INSERT INTO mini_test (student_id, cycle_id, tu_attempt_id, nhom_bo_tro, so_buoi, ngay_du_kien, han) VALUES (?,?,?,?,?,?,?)`)
       .run(hoc.sid, hoc.cid, hoc.aid, 'zz_donma', 4, '2026-09-20', '2026-09-30');

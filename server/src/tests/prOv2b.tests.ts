@@ -58,18 +58,18 @@ export async function runPrOv2bTests(t: YThucTestKit) {
   const hs = () => one('SELECT * FROM students WHERE id = ?', em.id);
   const DU = { dob: '2010-03-12', email: 'em.ov2b@gmail.com' };
 
-  check('OV2b-0 · dữ liệu thử đủ (lớp FT CP, GVCN, GVBM, em chưa MT0, QL)', () => {
-    assert(lop && gvcn && gvbm && em?.id && ql, `lop ${lop} gvcn ${gvcn} gvbm ${gvbm} em ${JSON.stringify(em)} ql ${ql}`);
+  check('OV2b-0 · dữ liệu thử đủ (lớp FT CP, GVCN, GVBM, HV chưa MT0, QL)', () => {
+    assert(lop && gvcn && gvbm && em?.id && ql, `lop ${lop} gvcn ${gvcn} gvbm ${gvbm} HV ${JSON.stringify(em)} ql ${ql}`);
   });
 
-  check('OV2b-1 · TVV: gán người vai TVV → lưu, chữ cũ giữ; không phải TVV / tài khoản đã xoá → 400; null bỏ chọn; Tổng quan TVV thấy em', () => {
+  check('OV2b-1 · TVV: gán người vai TVV → lưu, chữ cũ giữ; không phải TVV / tài khoản đã xoá → 400; null bỏ chọn; Tổng quan TVV thấy HV', () => {
     thu(() => {
       const v = V();
       run(`UPDATE students SET consultant_name = 'Hương TVV', consultant_user_id = NULL WHERE id = ?`, em.id);
       const truoc = soHocVien(v.TVV).tong;
       students.updateStudent(v.QL, em.id, { consultantUserId: idTvv });
       assert(hs().consultant_user_id === idTvv && hs().consultant_name === 'Hương TVV', `gán: ${hs().consultant_user_id} · ${hs().consultant_name}`);
-      assert(soHocVien(loadPrincipal(idTvv)).tong === truoc + 1, 'Tổng quan TVV không thấy em vừa gán');
+      assert(soHocVien(loadPrincipal(idTvv)).tong === truoc + 1, 'Tổng quan TVV không thấy HV vừa gán');
       assert(loi(() => students.updateStudent(v.QL, em.id, { consultantUserId: gvcn }))?.status === 400, 'gán GV làm TVV phải 400');
       assert(loi(() => students.updateStudent(v.QL, em.id, { consultantUserId: 'abc' }))?.status === 400, 'mã sai kiểu phải 400');
       run(`UPDATE users SET status = 'deleted' WHERE id = ?`, idTvvHl);
@@ -104,7 +104,7 @@ export async function runPrOv2bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV2b-3 · Thêm học viên (một em / cả lớp / dán Excel) thiếu ngày sinh → OV-11g (Q3): không lỗi, lưu được; ngày sinh sai dạng vẫn lỗi đúng ô', () => {
+  check('OV2b-3 · Thêm học viên (một HV / cả lớp / dán Excel) thiếu ngày sinh → OV-11g (Q3): không lỗi, lưu được; ngày sinh sai dạng vẫn lỗi đúng ô', () => {
     thu(() => {
       const v = V();
       const r = intake.previewIntake(v.QL, { classId: lop, rows: [
@@ -123,7 +123,7 @@ export async function runPrOv2bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV2b-4 · Sửa một em: xoá trống ngày sinh → lưu NULL (OV-11d Q3; email trống: PR-OV2c lưu được); em thiếu email vẫn nhập điểm được', () => {
+  check('OV2b-4 · Sửa một HV: xoá trống ngày sinh → lưu NULL (OV-11d Q3; email trống: PR-OV2c lưu được); HV thiếu email vẫn nhập điểm được', () => {
     thu(() => {
       const v = V();
       run('UPDATE students SET dob = ?, email = ? WHERE id = ?', DU.dob, DU.email, em.id);
@@ -135,12 +135,12 @@ export async function runPrOv2bTests(t: YThucTestKit) {
       const a = one(`SELECT a.id FROM assessment_attempts a WHERE a.student_id = ? AND a.status != 'cancelled' AND a.kind = 'mock' ORDER BY a.attempt_no LIMIT 1`, em.id);
       if (a) {
         attempts.saveScore(P.admin, a.id, 'listening', { rawScore: 30 });
-        assert(one(`SELECT 1 FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening' AND raw_score IS NOT NULL`, a.id), 'em thiếu email không nhập được điểm');
+        assert(one(`SELECT 1 FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening' AND raw_score IS NOT NULL`, a.id), 'HV thiếu email không nhập được điểm');
       }
     });
   });
 
-  check('OV2b-5 · Sửa cả lớp: dòng không đổi không bị chặn; dòng có đổi mà em thiếu ngày sinh → OV-11g (Q3): không lỗi; có cột TVV', () => {
+  check('OV2b-5 · Sửa cả lớp: dòng không đổi không bị chặn; dòng có đổi mà HV thiếu ngày sinh → OV-11g (Q3): không lỗi; có cột TVV', () => {
     thu(() => {
       const v = V();
       run('UPDATE students SET email = NULL, dob = NULL WHERE id = ?', em.id);
@@ -169,7 +169,7 @@ export async function runPrOv2bTests(t: YThucTestKit) {
       cycles.reviseTarget(v.QL, em.cycleId, { newTarget: moi, reason: 'Gia đình đổi kế hoạch' });
       assert(cycles.cycleById(em.cycleId).target_score === moi, 'QL đổi Target không ăn');
       const lai = moi === 7 ? 6.5 : 7;
-      deXuat.guiDeXuatSua(v.GVCN, em.id, { truong: 'target', moi: lai, lyDo: 'Em tiến bộ nhanh' });
+      deXuat.guiDeXuatSua(v.GVCN, em.id, { truong: 'target', moi: lai, lyDo: 'HV tiến bộ nhanh' });
       assert(cycles.cycleById(em.cycleId).target_score === moi, 'GVCN đề xuất mà Target đã đổi');
       assert(one(`SELECT 1 FROM yeu_cau_duyet WHERE hoc_vien_id = ? AND doi_tuong_loai = 'student:target' ORDER BY id DESC LIMIT 1`, em.id), 'không có thẻ Đề xuất sửa');
       /* OV-8b (chủ SP 13/10): TVV sửa Target như QL (prOv8b.tests OV8b-2) — Admin vẫn không. */

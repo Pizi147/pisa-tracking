@@ -63,7 +63,7 @@ export async function runPrSvSo3Tests(t: YThucTestKit) {
     assert(loi, 'lớp thường → 400');
   });
 
-  check('SVSO3 (P8) · lượt của TỪNG em: MT1 5.5 tuần trước + MT2 6.0 tuần này → MT2 Thiếu 0.5, So lượt trước ↑; em thiếu Overall → Chưa đủ, ngoài mẫu', () => thu(() => {
+  check('SVSO3 (P8) · lượt của TỪNG HV: MT1 5.5 tuần trước + MT2 6.0 tuần này → MT2 Thiếu 0.5, So lượt trước ↑; HV thiếu Overall → Chưa đủ, ngoài mẫu', () => thu(() => {
     const truoc = t.addDays(tuanNay, -7);
     const goc = kqMt();
     const a = em(); a.luot(1, truoc, DU(5.5)); a.luot(2, tuanNay, DU(6.0));
@@ -78,17 +78,17 @@ export async function runPrSvSo3Tests(t: YThucTestKit) {
       && p.rows.every((x: any) => !('viec' in x)), JSON.stringify({ n: p.n, dong }));
   }));
 
-  check('SVSO3 · MT3+ gộp: em có MT3 và MT4 cùng kỳ → MỘT lần ở MT3+, theo lượt mới nhất (MT4)', () => thu(() => {
+  check('SVSO3 · MT3+ gộp: HV có MT3 và MT4 cùng kỳ → MỘT lần ở MT3+, theo lượt mới nhất (MT4)', () => thu(() => {
     const goc = hang(kqMt(), 'mt3+');
     const a = em(); a.luot(3, tuanNay, DU(5.0)); a.luot(4, tuanNay, DU(6.5));
     const r = hang(kqMt(), 'mt3+');
     assert(r.hv === goc.hv + 1 && r.dem.dat === goc.dem.dat + 1 && r.dem['thieu-1.5'] === goc.dem['thieu-1.5'], JSON.stringify({ r, goc }));
     xoaNho();
     const p = bc.oBaoCao(P.mbManager, { ...f, o: 'kq-mt:mt3+:dat' });
-    assert(p.rows.filter((x: any) => x.id === a.sid).length === 1 && p.rows.find((x: any) => x.id === a.sid).sub.includes('MT4'), 'một em một dòng, lượt MT4');
+    assert(p.rows.filter((x: any) => x.id === a.sid).length === 1 && p.rows.find((x: any) => x.id === a.sid).sub.includes('MT4'), 'một HV một dòng, lượt MT4');
   }));
 
-  check('SVSO3 · hàng Thi thật: Đạt Target theo `outcome` lúc nhập (không so lại Target hiện tại) · chưa đạt theo khoảng thiếu · em KCK không vào · so MT cuối', () => thu(() => {
+  check('SVSO3 · hàng Thi thật: Đạt Target theo `outcome` lúc nhập (không so lại Target hiện tại) · chưa đạt theo khoảng thiếu · HV KCK không vào · so MT cuối', () => thu(() => {
     const goc = hang(kqMt(), 'thi');
     const thi = (x: { cy: number }, ovr: number, outcome: string, target: number, kck = 0) => conn.prepare(
       `UPDATE learning_cycles SET thi_that_ngay = ?, thi_that_l = ?, thi_that_r = ?, thi_that_w = ?, thi_that_s = ?, outcome = ?, outcome_score = ?, target_score = ?, khong_cam_ket = ?
@@ -139,7 +139,7 @@ export async function runPrSvSo3Tests(t: YThucTestKit) {
     assert(loi === 2, `${loi}`);
   });
 
-  check('SVSO3 · hàng HV (khu d): Lộ trình MT2/n + Target · MT gần nhất CỦA EM (Overall / KV, tuần, L R W1 W2 S) · Xu hướng +0.5 so MT1 · Hỗ trợ · Ý thức', () => thu(() => {
+  check('SVSO3 · hàng HV (khu d): Lộ trình MT2/n + Target · MT gần nhất CỦA HV (Overall / KV, tuần, L R W1 W2 S) · Xu hướng +0.5 so MT1 · Hỗ trợ · Ý thức', () => thu(() => {
     const truoc = t.addDays(tuanNay, -7);
     const a = em(); const l1 = a.luot(1, truoc, DU(5.5)); a.luot(2, tuanNay, { ...DU(6.0), writing1: 5.5, writing2: 6.5 });
     /* P2 MT-DEM: Lộ trình = lượt đã xong / đã tạo — điểm ghi thẳng SQL không qua `refreshOutcome`, nên chốt MT1 bằng tay → 1/2. */

@@ -483,7 +483,7 @@ export function xemNhanTin(p: Principal, id: number): NhanTinView {
 export function xacNhanNhanTin(p: Principal, id: number): KhoiGiaoViec & { nhanTin: NhanTinView } {
   const v = docViec('nhan_tin', id);
   if (!coTheLam(p, v)) throw forbidden('Chỉ người phụ trách, lead BPXL hoặc Head chi nhánh xác nhận được việc này.');
-  if (v.row.trang_thai === 'bo') throw conflict('Việc đã tự đóng (không còn em / lịch đổi đã huỷ).');
+  if (v.row.trang_thai === 'bo') throw conflict('Việc đã tự đóng (không còn HV / lịch đổi đã huỷ).');
   if (v.row.trang_thai === 'mo') tx(() => {
     if (!db().prepare(`UPDATE viec_nhan_tin SET trang_thai = 'xong', xong_boi = ?, xong_luc = ? WHERE id = ? AND trang_thai = 'mo'`).run(p.userId, nowIso(), id).changes) {
       throw conflict('Việc vừa được cập nhật — mở lại.');

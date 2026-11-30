@@ -29,5 +29,5 @@ export function migratePrNghiHocLuuTru(conn: any, applied: string[]) {
   if (conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_PR_NGHI_HOC_LUU_TRU)) return;
   const n = luuTruEmNghiHoc(conn);
   conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_PR_NGHI_HOC_LUU_TRU, nowIso(), nowIso());
-  if (n) applied.push(`NGHI-HOC-LUU-TRU: ${n} em đã Kết thúc học chưa Lưu trữ — vào Lưu trữ từ ngày kết thúc học.`);
+  if (n) applied.push(`NGHI-HOC-LUU-TRU: ${n} HV đã Kết thúc học chưa Lưu trữ — vào Lưu trữ từ ngày kết thúc học.`);
 }

@@ -98,7 +98,7 @@ export async function runPrSuaNoRaTests(t: YThucTestKit) {
   const FT = classId('MB FT 101');
   let dem = 0;
   const moiEm = (): number => {
-    const ten = `SUANORA em ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
+    const ten = `SUANORA HV ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
     intake.commitIntake(P.admin, { classId: FT, rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `suanora-${ten}` } as any);
     const st = one('SELECT id FROM students WHERE full_name = ?', ten);
     boLichTuTao(conn, one("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", st.id).id);
@@ -113,7 +113,7 @@ export async function runPrSuaNoRaTests(t: YThucTestKit) {
   check('S3 thẻ thu hồi QL từ chối, GVCN gửi lại (thẻ mới chờ) → thẻ cũ không có "Huỷ quyết định"; gọi huỷ → 400 có lý do, thẻ mới + lần xử lý giữ nguyên', () => thu(() => {
     const sid = moiEm(); const [v1] = nVp(sid, 1);
     const r1 = xuLy(gvcn, sid, [v1]);
-    xu.thuHoiXuLy(gvcn, r1.id, { lyDo: 'Em không vi phạm' });
+    xu.thuHoiXuLy(gvcn, r1.id, { lyDo: 'HV không vi phạm' });
     const cu = theThuHoi(r1.id)[0].id;
     yc.tuChoiYeuCau(ql, cu, 'Vi phạm đúng');
     xu.thuHoiXuLy(gvcn, r1.id, { lyDo: 'Gửi lại kèm bằng chứng' });

@@ -80,7 +80,7 @@ export function KhoiNo({ no, mo, onMo, dongMo, onMoDong, hep, onDaLuu, knUrl, ch
               const nut = (
                 <button type="button" className={`btn btn-sm justify-center ${gon ? 'min-h-[44px] w-full' : 'min-w-[112px]'}`}
                   aria-expanded={dangMo}
-                  title={dangMo ? t('Thu lưới lại') : d.duocCham ? t('Mở lưới ngay dưới dòng, chỉ các em còn nợ') : t('Xem lưới (môn người khác dạy)')}
+                  title={dangMo ? t('Thu lưới lại') : d.duocCham ? t('Mở lưới ngay dưới dòng, chỉ các HV còn nợ') : t('Xem lưới (môn người khác dạy)')}
                   onClick={doi}>
                   {dangMo ? t('Thu gọn') : d.duocCham && !xong ? t('Nhập điểm') : t('Xem')}
                 </button>

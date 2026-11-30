@@ -48,9 +48,9 @@ export function useGvChamCot(classId: number | null | undefined, dot: string | n
   return [v, dat] as const;
 }
 
-const GOI_Y_COT = t('Áp cho các bài Speaking lưu sau đó ở lớp này, tuần này. Sửa riêng một em trong hộp tiêu chí.');
+const GOI_Y_COT = t('Áp cho các bài Speaking lưu sau đó ở lớp này, tuần này. Sửa riêng một HV trong hộp tiêu chí.');
 /** Điểm theo lớp xem theo MT (VIEC-NHO-2): nhớ theo lớp × MT. */
-export const GOI_Y_COT_MT = t('Áp cho các bài Speaking lưu sau đó ở lớp này, MT này. Sửa riêng một em trong hộp tiêu chí.');
+export const GOI_Y_COT_MT = t('Áp cho các bài Speaking lưu sau đó ở lớp này, MT này. Sửa riêng một HV trong hộp tiêu chí.');
 
 /** Tên ngắn để hiện trên nút: "Tôi", tên tài khoản, tên người ngoài. */
 export function tenNgan(v: NguoiChon | null): string | null {

@@ -160,10 +160,10 @@ export function raLenh(p: Principal, v: {
          sang lớp chi nhánh khác được nếu người ra lệnh có quyền ở lớp đích. Lệnh cũ giữ nguyên lớp đến (chỉ đổi tuần) vẫn được. */
       if (v.caLop && lopDich && lopDich.branch_id !== nguon.branch_id && cu?.lop_dich_id !== lopDich.id) {
         if (!d.khacChiNhanh || dongs.length !== 1) { loi(LOI_KHAC_CHI_NHANH); continue; }
-        if (!can(p, PERMISSIONS.CLASS_EDIT, { classId: lopDich.id })) { loi(`Lớp ${lopDich.code} ở chi nhánh khác — cần Head chi nhánh đó hoặc Quản trị chốt em này.`); continue; }
+        if (!can(p, PERMISSIONS.CLASS_EDIT, { classId: lopDich.id })) { loi(`Lớp ${lopDich.code} ở chi nhánh khác — cần Head chi nhánh đó hoặc Quản trị chốt HV này.`); continue; }
       }
       /* PR-S5F-a: lệnh còn `cho` luôn sửa được (kể cả đã tới tuần mà chưa chuyển được) — tuần mới: hôm nay hoặc từ tuần sau (`kiemDongLenh`). */
-      if (cu && cu.lop_nguon_id !== v.lopNguonId) { loi('Em đã có quyết định chuyển lớp ở lớp khác.'); continue; }
+      if (cu && cu.lop_nguon_id !== v.lopNguonId) { loi('HV đã có quyết định chuyển lớp ở lớp khác.'); continue; }
       /* N63 ① (rà PTA #1950 vòng 2): không ghi đè quyết định Cuối khoá của Head (CX) — một em: 403; lô: dòng lỗi. Kiểm TRƯỚC khi ghi. */
       if (cu && khoaLenhNguoiKhac(p, cu)) { if (dongs.length === 1) throw forbidden(LOI_LENH_HEAD); loi(LOI_LENH_HEAD); continue; }
       const khac = khacGoiY(d.huong, ck?.get(d.studentId)?.goiY);
@@ -264,7 +264,7 @@ export const CON_TOI_THIEU_CHUYEN_NGAY_MS = 4_000;
 /** Thi hành ngay các lệnh "Ngay hôm nay" vừa lưu của lớp nguồn (trong tx của `raLenh`). Em không chuyển được → ném lỗi (cuộn lại cả lần lưu). */
 function thiHanhNgay(lopNguonId: number, boiCanh: BoiCanhLenh, homNay: string, sids: readonly number[]): number[] {
   const r = thiHanhMotNhom({ lop_nguon_id: lopNguonId, tuan_bat_dau: homNay, boi_canh: boiCanh }, homNay, sids);
-  const hong = [...r.mat.map((l) => ({ l, msg: 'Em không còn học lớp nguồn' })), ...r.loiDong.map((x) => ({ l: r.con.find((c) => c.id === x.id)!, msg: x.loi }))];
+  const hong = [...r.mat.map((l) => ({ l, msg: 'HV không còn học lớp nguồn' })), ...r.loiDong.map((x) => ({ l: r.con.find((c) => c.id === x.id)!, msg: x.loi }))];
   if (hong.length) {
     const ten = (db().prepare('SELECT full_name FROM students WHERE id = ?').get(hong[0].l.student_id) as any)?.full_name ?? 'Học viên';
     throw loi(400, 'Chưa chuyển được {ten}: {x}', { ten, x: hong[0].msg });
@@ -288,7 +288,7 @@ function phieuLamLai(p: Principal, nguon: any, sids: number[], han: { gvbm: stri
       `UPDATE ban_giao_mon SET lam_lai = 1 WHERE lenh_id IN (SELECT id FROM lenh_chuyen_lop WHERE trang_thai = 'cho' AND lop_nguon_id = ? AND student_id IN (${ph}))`,
     ).run(nguon.id, ...lo);
   });
-  const ten = sids.length === 1 ? (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(sids[0]) as any)?.full_name ?? 'học viên' : `${sids.length} em`;
+  const ten = sids.length === 1 ? (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(sids[0]) as any)?.full_name ?? 'học viên' : `${sids.length} HV`;
   const gv = conn.prepare(`SELECT DISTINCT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active'`).all(nguon.id) as any[];
   for (const { user_id: userId } of gv) {
     if (userId === p.userId) continue;
@@ -324,11 +324,11 @@ export function thongBaoSapNhan(p: Principal, nguon: any, lopDichIds: number[], 
     const ma = dich.get(id).code;
     /* Chuông "Sắp nhận" của những ngày trước (lệnh ra hôm trước, hôm nay sửa sang "Ngay hôm nay") → cùng chữ "Đã nhận" — không còn báo sắp nhận em đã vào lớp. */
     if (!x.n) conn.prepare(`UPDATE notifications SET title = ?, body = ? WHERE kind = 'sap_nhan' AND dedup_key LIKE ? AND title LIKE 'Sắp nhận%'`)
-      .run(`Đã nhận ${x.k} em vào lớp ${ma}`, `Từ ${nguon.code} · vào lớp từ hôm nay`, `sap_nhan:${id}:${nguon.id}:%`);
+      .run(`Đã nhận ${x.k} HV vào lớp ${ma}`, `Từ ${nguon.code} · vào lớp từ hôm nay`, `sap_nhan:${id}:${nguon.id}:%`);
     for (const userId of nhan.get(id) ?? []) {
       if (userId === p.userId) continue;
       notify({
-        userId, kind: 'sap_nhan', title: x.n ? `Sắp nhận ${x.n} em vào lớp ${ma}` : `Đã nhận ${x.k} em vào lớp ${ma}`,
+        userId, kind: 'sap_nhan', title: x.n ? `Sắp nhận ${x.n} HV vào lớp ${ma}` : `Đã nhận ${x.k} HV vào lớp ${ma}`,
         body: x.n ? `Từ ${nguon.code} · vào lớp từ ${tuanLich(x.tuan, homNay)}` : `Từ ${nguon.code} · vào lớp từ hôm nay`,
         entityType: 'class', entityId: id, dedupKey: `sap_nhan:${id}:${nguon.id}:${homNay}`, duong: `/hoc-vien/lop/${id}`,
       });
@@ -352,7 +352,7 @@ function docLenh(id: number): any {
  */
 export const khoaLenhNguoiKhac = (p: Principal, l: any): boolean => l.boi_canh === 'cuoi-khoa' && l.nguoi_ra_lenh !== p.userId && !coTheChotLoTrinh(p, l.lop_nguon_id);
 export const quyenLenh = (p: Principal, l: any): boolean => !khoaLenhNguoiKhac(p, l) && can(p, PERMISSIONS.CLASS_EDIT, { classId: l.lop_nguon_id });
-export const LOI_LENH_HEAD = 'Em đã có quyết định lộ trình do Head chốt — nhờ Head sửa hoặc huỷ.';
+export const LOI_LENH_HEAD = 'HV đã có quyết định lộ trình do Head chốt — nhờ Head sửa hoặc huỷ.';
 
 function kiemConSuaDuoc(l: any) {
   if (l.trang_thai !== 'cho') throw conflict(l.trang_thai === 'huy' ? 'Quyết định chuyển lớp đã được huỷ.' : 'Quyết định chuyển lớp vừa được thi hành.');
@@ -510,7 +510,7 @@ export function khoiPhucLenh(p: Principal, ids: unknown): KetQuaLenhNhieu {
       l = docLenh(id);
       if (!quyenLenh(p, l)) { ngoaiQuyen += 1; throw forbidden(CUNG_LOP_CHI_NHANH); }   // N63 ①: lệnh Cuối khoá — CX không
       if (l.trang_thai === 'cho') throw conflict('Quyết định đã ở trạng thái chờ.');
-      if (l.trang_thai !== 'huy') throw conflict('Quyết định đã thi hành — em đã sang lớp mới. Muốn đổi: Chuyển lớp lại từ lớp hiện tại của em.');
+      if (l.trang_thai !== 'huy') throw conflict('Quyết định đã thi hành — HV đã sang lớp mới. Muốn đổi: Chuyển lớp lại từ lớp hiện tại của HV.');
       const doiTuan = l.tuan_bat_dau <= homNay ? tuanSau : null;   // đã hỏi ở trên
       tx(() => {
         if (conn.prepare(`SELECT 1 FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`).get(l.student_id)) throw conflict('Học viên đã có quyết định chuyển lớp khác.');
@@ -625,7 +625,7 @@ export function thiHanhLenhDenHan(homNay = demoToday()): KetQuaThiHanh {
         kq.daChuyen += r.con.length - r.loiDong.length;
         if (r.loiDong.length) traVeCho(r.loiDong, homNay);   // Q8: lệnh lỗi luật về 'cho' + cột loi — không chặn em khác
         thongBaoNguoiRaLenh([
-          ...r.mat.map((l) => ({ l, vi: 'huy' as const, msg: 'Em không còn học lớp nguồn lúc thi hành' })),
+          ...r.mat.map((l) => ({ l, vi: 'huy' as const, msg: 'HV không còn học lớp nguồn lúc thi hành' })),
           ...r.loiDong.map((x) => ({ l: r.con.find((c) => c.id === x.id)!, vi: 'loi' as const, msg: x.loi })),
         ]);
       });
@@ -651,7 +651,7 @@ function thiHanhMotNhom(g: { lop_nguon_id: number; tuan_bat_dau: string; boi_can
         ${sids ? `AND l.student_id IN (SELECT value FROM json_each(?))` : ''}`,
   ).all(g.lop_nguon_id, g.tuan_bat_dau, g.boi_canh, homNay, ...(sids ? [JSON.stringify(sids)] : [])) as any[];
   const mat = ds.filter((l) => !l.enr_id), con = ds.filter((l) => l.enr_id);
-  if (mat.length) huyHeThong(mat, 'Em không còn học lớp nguồn lúc thi hành');   // Q8
+  if (mat.length) huyHeThong(mat, 'HV không còn học lớp nguồn lúc thi hành');   // Q8
   if (!con.length) return { mat, con, loiDong: [] };
   danhDau(con.map((l) => l.id as number), nowIso());
   const p = loadPrincipal(con[0].nguoi_ra_lenh);   // người ra lệnh = tác giả nhật ký
@@ -897,7 +897,7 @@ export function demChotTheoLop(ids: number[]): Map<number, DemChotLoTrinh & { em
     for (const r of docNho(   // TOC-DO-2511: nhớ trong request (Tổng quan kèm hai lượt Công việc)
       `SELECT x.class_id, COUNT(*) AS tong, SUM(NOT x.co_lenh) AS chua_lenh, SUM(NOT x.co_lenh AND x.cho_duyet) AS cho_duyet,
               SUM(NOT x.co_lenh AND NOT x.cho_duyet AND x.co_huong) AS de_xuat,
-              GROUP_CONCAT(CASE WHEN NOT x.co_lenh THEN x.student_id END) AS em_chua   -- OV-11c (CV-1): id em chưa có quyết định (dòng phạm vi đếm em riêng)
+              GROUP_CONCAT(CASE WHEN NOT x.co_lenh THEN x.student_id END) AS em_chua   -- OV-11c (CV-1): id HV chưa có quyết định (dòng phạm vi đếm HV riêng)
          FROM (SELECT e.class_id, e.student_id,
                       EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = e.student_id AND l.trang_thai = 'cho') AS co_lenh,
                       EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.trang_thai = 'cho' AND y.loai = 'de_xuat_chuyen_lop'
@@ -925,7 +925,7 @@ export function guiDeXuatChuyenLop(p: Principal, sid: number, v: { toClassId?: n
       loai: 'de_xuat_chuyen_lop', doiTuongLoai: 'student:chuyen-lop', doiTuongId: sid, hocVienId: sid, lopId: enr.class_id,
       nguoiXin: p.userId, lyDo, duLieu: { lopDichId: toClassId, tuan, resetBac },
     });
-    if (id === null) throw badRequest('Đã có một đề xuất chuyển lớp của em đang chờ Head.');
+    if (id === null) throw badRequest('Đã có một đề xuất chuyển lớp của HV đang chờ Head.');
     writeAudit({ actorUserId: p.userId, action: 'request.create', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: `Đề xuất chuyển lớp · ${hv.full_name}`, after: { toClassId, tuan, lyDo, resetBac } });
     return { ok: true, id };
   });
@@ -939,7 +939,7 @@ export function kiemDeXuatChuyenLop(p: Principal, sid: number, v: { toClassId?: 
   const enr = conn.prepare(`SELECT e.class_id FROM enrollments e WHERE e.student_id = ? AND e.status = 'active' LIMIT 1`).get(sid) as any;
   if (!enr || hv.status !== 'active' || hv.archived_at) throw badRequest('Học viên không đang học lớp nào — không đề xuất chuyển lớp được.');
   /* GVCN của lớp em đang học (`student.edit` ở lớp với vai Giáo viên đã siết về GVCN); Quản lý cũng gửi được → tự duyệt (Q-D). */
-  require_(p, PERMISSIONS.STUDENT_EDIT, { classId: enr.class_id }, 'Chỉ GVCN lớp em đang học mới gửi được đề xuất chuyển lớp.');
+  require_(p, PERMISSIONS.STUDENT_EDIT, { classId: enr.class_id }, 'Chỉ GVCN lớp HV đang học mới gửi được đề xuất chuyển lớp.');
   const lyDo = chuTuDo(v.lyDo, 'Lý do', 2000) ?? '';   // rà Dọn-a P2 (Q4): kiểu + trần, không cắt ngầm
   /* N56 ② (chủ SP 20/11): Lý do tuỳ chọn ở mọi kiểu chuyển lớp — cả đề xuất của GVCN. */
   const toClassId = v.toClassId ? Number(v.toClassId) : null;
@@ -947,7 +947,7 @@ export function kiemDeXuatChuyenLop(p: Principal, sid: number, v: { toClassId?: 
   const tuan = typeof v.tuan === 'string' && v.tuan ? v.tuan : null;
   if (tuan && !tuanHopLe(tuan, demoToday())) throw badRequest('Từ tuần phải là hôm nay hoặc Thứ Hai từ tuần sau trở đi.');
   /* Lệnh CHƯA chuyển được (có lỗi) không chặn đề xuất — Quản lý duyệt thì chính lệnh đó được sửa theo đề xuất (cùng lớp nguồn). */
-  if (conn.prepare(`SELECT 1 FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho' AND loi IS NULL`).get(sid)) throw badRequest('Em đã có quyết định chuyển lớp đang chờ.');
+  if (conn.prepare(`SELECT 1 FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho' AND loi IS NULL`).get(sid)) throw badRequest('HV đã có quyết định chuyển lớp đang chờ.');
   /* N36: GVCN chọn "Reset bậc vi phạm" — Quản lý duyệt thấy sẵn, đổi được (`apDungDeXuatChuyenLop` đọc `duLieu.resetBac`). */
   return { hv, enr, lyDo, toClassId, tuan, resetBac: v.resetBac === true };
 }
@@ -966,7 +966,7 @@ export function apDungDeXuatChuyenLop(p: Principal, yc: { id: number; hoc_vien_i
   const enr = conn.prepare(
     `SELECT e.class_id, c.is_fast_track, c.programme_code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status = 'active' LIMIT 1`,
   ).get(yc.hoc_vien_id) as any;
-  if (!enr) throw badRequest('Em không còn học lớp nào.');
+  if (!enr) throw badRequest('HV không còn học lớp nào.');
   const lopDich = Number(d.lopDichId);
   if (!lopDich) throw badRequest('Chọn lớp chuyển đến trước khi duyệt.');
   const dich = lopDichHopLe(lopDich, enr.class_id);

@@ -60,7 +60,7 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
           <div data-hd="cv-dong" data-khoa={`cham-speaking:${l.classId}`} onClick={mo} className={`cvA-v ${dangChon ? 'dang-chon' : ''}`}>
             <span className="cvA-lop">{l.classCode}</span>
             <span className="cvA-ai">
-              <button type="button" className="cvA-ten" aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); mo(); }}>{tim ? ten : t('{n} em', { n: soEm(l) })}</button>
+              <button type="button" className="cvA-ten" aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); mo(); }}>{tim ? ten : t('{n} HV', { n: soEm(l) })}</button>
             </span>
             <span className="cvA-ct" title={dsTuan.length > 1 ? `${tin}\n${dsTuan.join(', ')}` : tin}>
               {cn && l.branchName && <span className="mr-1.5 inline-flex h-[18px] items-center rounded-[5px] border px-1.5 align-[1px] text-xs font-semibold text-dim" style={{ borderColor: 'var(--line-strong)' }}>{l.branchName}</span>}

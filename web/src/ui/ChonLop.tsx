@@ -75,7 +75,7 @@ export function nhomLopToi(ds: LopChon[], lopToi: ReadonlySet<number>, nhan = { 
  * nơi gọi đã nạp; trường trống bỏ (không "—"). Lời 40: nơi gọi đang xem MỘT chi nhánh thì không truyền `cn`.
  */
 export function phuLop(x: { ct?: string | null; cn?: string | null; siSo?: number | null; tuan?: number | null }): string | undefined {
-  return [x.ct, x.cn, x.siSo != null ? t('{n} em', { n: x.siSo }) : null, x.tuan ? t('tuần {n}', { n: x.tuan }) : null].filter(Boolean).join(' · ') || undefined;
+  return [x.ct, x.cn, x.siSo != null ? t('{n} HV', { n: x.siSo }) : null, x.tuan ? t('tuần {n}', { n: x.tuan }) : null].filter(Boolean).join(' · ') || undefined;
 }
 /** Tuần học thứ mấy tính từ ngày bắt đầu lớp (tuần 1 = tuần chứa ngày bắt đầu); chưa bắt đầu / thiếu ngày → null. */
 export function tuanHoc(batDau: string | null | undefined, homNay: string | null | undefined): number | null {

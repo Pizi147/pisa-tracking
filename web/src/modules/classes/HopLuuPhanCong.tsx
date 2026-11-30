@@ -266,7 +266,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
             {soViec > 0 && (
               <div className="pc-ket-bg">
                 <span>→ {nguoiCu.length === 1 && soViec === 1
-                  ? <><b>{t('1 việc')}</b> {t('cho {gv}', { gv: [...viec.values()][0].nguoi })} · {[...viec.values()][0].cot.join(', ')} × {t('{n} em', { n: [...viec.values()][0].soEm })} = <b>{t('{n} góp ý', { n: soGopY })}</b></>
+                  ? <><b>{t('1 việc')}</b> {t('cho {gv}', { gv: [...viec.values()][0].nguoi })} · {[...viec.values()][0].cot.join(', ')} × {t('{n} HV', { n: [...viec.values()][0].soEm })} = <b>{t('{n} góp ý', { n: soGopY })}</b></>
                   : <b>{t('{n} việc · {k} góp ý', { n: soViec, k: soGopY })}</b>}</span>
                 {/* LPB-2b: hạn là MỘT khối — cả khối xuống dòng cùng nhau, không rơi lẻ một viên. */}
                 <span className="pc-han">{t('hạn {ngay}', { ngay: ngay(hanBanGiaoGv(hn), hn) })}</span>
@@ -339,7 +339,7 @@ export function HopChoDoi({ code, cho, nhanO, ten, neoEl, tamDuoi, onDong, onXon
         {/* Mockup v9 khu 5: "Việc bàn giao của A: a/b em đã viết · hạn" — một dòng mỗi việc (các cặp cùng GV cũ chung một việc). */}
         {[...new Map(cho.filter((c) => c.banGiao).map((c) => [c.banGiao!.id, c] as const)).values()].map((c) => (
           <div key={c.banGiao!.id} className="pc-ket-bg flex-wrap gap-y-1">
-            <span>{t('Việc bàn giao của {gv}:', { gv: ten(c.nguoiCu) })} <b>{t('{a}/{b} em', { a: c.banGiao!.du, b: c.banGiao!.tong })}</b> {t('đã viết')}</span>
+            <span>{t('Việc bàn giao của {gv}:', { gv: ten(c.nguoiCu) })} <b>{t('{a}/{b} HV', { a: c.banGiao!.du, b: c.banGiao!.tong })}</b> {t('đã viết')}</span>
             <span className="pc-han">{t('hạn {ngay}', { ngay: ngay(c.banGiao!.han, hn) })}</span>
           </div>
         ))}

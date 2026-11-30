@@ -38,7 +38,7 @@ export async function runPrVn4Tests(t: YThucTestKit) {
       AND NOT (a.kind != 'mt0' AND EXISTS (SELECT 1 FROM classes c JOIN programmes pg ON pg.code = c.programme_code WHERE c.id = a.class_id AND pg.scoring_mode = 'ratio'))
     ORDER BY a.id`);
   const QL = P.admin;
-  const lyDo = 'Em nghỉ đợt này';
+  const lyDo = 'HV nghỉ đợt này';
 
   check(`VN4-1 · Huỷ cả lượt (Quản trị) mọi lượt có điểm trên dữ liệu cuối run.ts ≤ ${TRAN_GHI_LO.huyCaLuot} câu SQL`, () => {
     assert(ds.length >= 20, `cần nhiều lượt có điểm: ${ds.length}`);

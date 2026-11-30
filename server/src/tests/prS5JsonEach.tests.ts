@@ -52,7 +52,7 @@ export async function runPrS5JsonEachTests(t: YThucTestKit) {
       assert(khoa(a) === khoa(b.out), `${ten}: cũ ${a.length} dòng ≠ mới ${b.out.length} dòng`);
       assert(b.lan === Math.ceil(ds.length / LO_JSON), `${ten}: ${b.lan} câu (mong ${Math.ceil(ds.length / LO_JSON)})`);
     }
-    assert(moi(hv, lon).out.length === svIds.length, '> 900: phải trả đủ mọi em có thật');
+    assert(moi(hv, lon).out.length === svIds.length, '> 900: phải trả đủ mọi HV có thật');
     const lo7 = moi(hv, svIds, 7);
     assert(khoa(lo7.out) === khoa(cu(hv, svIds)) && lo7.lan === Math.ceil(svIds.length / 7), `chia lô 7: ${lo7.lan} câu`);
     const ma = (conn.prepare('SELECT code FROM report_periods ORDER BY id LIMIT 6').all() as any[]).map((r) => r.code as string);
@@ -90,7 +90,7 @@ export async function runPrS5JsonEachTests(t: YThucTestKit) {
     const goi = (vai: keyof typeof U, url: string) => fetch(`http://127.0.0.1:${(server.address() as any).port}/api${url}`, { headers: { cookie: `pisa_demo_session=${createSession(U[vai])}` } });
     let hv: number | undefined;
     for (const id of ungVienHv) { const r = await goi('GVCN', `/students/${id}`); await r.text(); if (r.status === 200) { hv = id; break; } }
-    assert(hv !== undefined, `GVCN không mở được hồ sơ em nào trong ${ungVienHv.length} em lớp MB FT 101`);
+    assert(hv !== undefined, `GVCN không mở được hồ sơ HV nào trong ${ungVienHv.length} HV lớp MB FT 101`);
     DUONG.push(['GVCN', `/students/${hv}`]);
     for (const m of ['all', 'run'] as const) {
       stProto[m] = function (this: { sql?: string }, ...args: unknown[]) {
@@ -118,7 +118,7 @@ export async function runPrS5JsonEachTests(t: YThucTestKit) {
       ['điểm của lượt (diemCuaLuot)', /FROM assessment_scores s\s+LEFT JOIN users u[\s\S]*WHERE s\.attempt_id IN \(SELECT value FROM json_each/],
       ['Case theo lượt (loadBundle)', /FROM sos_cases c[\s\S]*WHERE c\.attempt_id IN \(SELECT value FROM json_each/],
       ['phạm vi lớp (classScopeSql)', /c\.(?:branch_id|id) IN \(SELECT value FROM json_each/],
-      ['nạp phạm vi em (napTruocPhamVi)', /FROM students s LEFT JOIN enrollments e ON e\.student_id = s\.id[\s\S]*WHERE s\.id IN \(SELECT value FROM json_each/],
+      ['nạp phạm vi HV (napTruocPhamVi)', /FROM students s LEFT JOIN enrollments e ON e\.student_id = s\.id[\s\S]*WHERE s\.id IN \(SELECT value FROM json_each/],
       ['Ý thức (trangThaiYThuc)', /FROM violations WHERE student_id IN \(SELECT value FROM json_each/],
       ['phân công (phanCongDangHieuLuc)', /WHERE ta\.class_id IN \(SELECT value FROM json_each/],
     ] as [string, RegExp][]) assert([...theoChuoi.keys()].some((s) => re.test(s)), `không bắt được câu "${ten}"`);

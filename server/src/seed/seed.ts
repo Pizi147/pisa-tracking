@@ -588,9 +588,9 @@ function seedMeeting(conn: any, ctx: {
     unit: unitOf('CP'), branch: 'CP', assignee: 'MGR_CP', due: '2026-09-18',
     progress: 'doing', type: 'in_period', periodId: currentPeriodId, group: 'student_parent',
     updates: [
-      { progress: 'not_started', note: 'Đã lọc được 18 em đủ điều kiện đăng ký.', on: '2026-08-31' },
-      { progress: 'doing', note: 'Gọi được 9/18 phụ huynh, 2 em xin lùi sang tháng 12.', on: '2026-09-07' },
-      { progress: 'doing', note: 'Gọi thêm 3 em. Còn 6 em chưa liên lạc được.', on: '2026-09-11' },
+      { progress: 'not_started', note: 'Đã lọc được 18 HV đủ điều kiện đăng ký.', on: '2026-08-31' },
+      { progress: 'doing', note: 'Gọi được 9/18 phụ huynh, 2 HV xin lùi sang tháng 12.', on: '2026-09-07' },
+      { progress: 'doing', note: 'Gọi thêm 3 HV. Còn 6 HV chưa liên lạc được.', on: '2026-09-11' },
     ],
   });
   conn.prepare(
@@ -640,10 +640,10 @@ function seedMeeting(conn: any, ctx: {
     title: 'Mở lớp Speaking club tối thứ Sáu', unit: unitOf('BC'), branch: 'BC',
     assignee: 'MGR_BC', due: '2026-09-30', progress: 'stopped', type: 'long_term',
     periodId: prevId, group: 'student_parent',
-    stopReason: 'Chỉ 4 em đăng ký, không đủ mở lớp. Gộp vào buổi tutor cuối tuần.',
+    stopReason: 'Chỉ 4 HV đăng ký, không đủ mở lớp. Gộp vào buổi tutor cuối tuần.',
     updates: [
       { progress: 'doing', note: 'Đã khảo sát ba lớp Fast Track.', on: '2026-08-24' },
-      { progress: 'stopped', note: 'Chỉ 4 em đăng ký, không đủ mở lớp.', on: '2026-09-04' },
+      { progress: 'stopped', note: 'Chỉ 4 HV đăng ký, không đủ mở lớp.', on: '2026-09-04' },
     ],
   });
 
@@ -689,7 +689,7 @@ function seedMeeting(conn: any, ctx: {
     )
     .all() as any[]).map((r) => r.id);
   const tutorSchedule = addTask({
-    title: 'Xếp lịch tutor tháng 10 cho các em đang cần hỗ trợ',
+    title: 'Xếp lịch tutor tháng 10 cho các HV đang cần hỗ trợ',
     unit: unitOf('CP'), branch: 'CP', assignee: 'MGR_CP', due: '2026-09-25',
     progress: 'doing', type: 'in_period', periodId: currentPeriodId, group: 'student_parent',
     note: 'Căn cứ là các Case đang dùng PA Tutor — xem danh sách liên kết bên dưới.',

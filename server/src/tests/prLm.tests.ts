@@ -110,8 +110,8 @@ export async function runPrLmMayChu(t: YThucTestKit) {
   let dem = 0;
   /** Em mới ở MB FT 101 có MT1 (T+1), MT2 (T+4), MT3 (T+8), chưa điểm, lịch do Quản lý chốt. */
   const emMoi = () => {
-    const r = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: `PRLM Em ${++dem}`, target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
-    assert(r.added === 1, `thêm em: ${JSON.stringify(r.failed)}`);
+    const r = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: `PRLM HV ${++dem}`, target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
+    assert(r.added === 1, `thêm HV: ${JSON.stringify(r.failed)}`);
     const sid = r.studentIds[0] as number;
     const ds = conn.prepare(`SELECT a.id FROM assessment_attempts a WHERE a.student_id = ? AND a.status != 'cancelled' ORDER BY a.attempt_no`).all(sid) as any[];
     [1, 4, 8].forEach((w, i) => {
@@ -180,12 +180,12 @@ export async function runPrLmMayChu(t: YThucTestKit) {
   // PR-MTa T7 thay "lý do ngắn → 400": Huỷ lịch — lý do tuỳ chọn.
   check('PR-LM (2.10) · Huỷ lịch (bo-tuan): chưa điểm → bỏ tuần (lý do tuỳ chọn); RKC: có điểm một phần → bỏ tuần phần chưa thi, điểm giữ; GV → 403', () => {
     const b = emMoi();
-    const e403 = loiCua(() => skillSch.boTuanLuot(P.coreTeacher, b.m2, { lyDo: 'Em xin lùi lịch' }));
+    const e403 = loiCua(() => skillSch.boTuanLuot(P.coreTeacher, b.m2, { lyDo: 'HV xin lùi lịch' }));
     assert(e403.status === 403, `${e403.status} ${e403.message}`);
     const r = skillSch.boTuanLuot(QL, b.m2, { lyDo: 'ab' });
     assert(r.daBo.length === 4 && luot(b.m2).planned_period_id === null, JSON.stringify(r));
     diem(b.m3, 'reading');
-    const r3 = skillSch.boTuanLuot(QL, b.m3, { lyDo: 'Em xin lùi lịch' });
+    const r3 = skillSch.boTuanLuot(QL, b.m3, { lyDo: 'HV xin lùi lịch' });
     assert(!r3.daBo.includes('reading') && r3.daBo.length > 0, `bỏ tuần phần chưa thi, giữ R có điểm: ${JSON.stringify(r3)}`);
     const src = nguon('server/src/routes/index.ts');
     assert(/api\.post\('\/attempts\/:id\/bo-tuan'/.test(src) && !/xacNhanHuyLich/.test(src), 'route bo-tuan; không còn xacNhanHuyLich (PR-MTGON)');
@@ -193,7 +193,7 @@ export async function runPrLmMayChu(t: YThucTestKit) {
 
   check('PR-LM (2.11) · MT2 đã bỏ tuần: "Sắp tới" không lấy MT2, lưới Kế hoạch Test hiện MT2 "chua-xep", không lỗi', () => {
     const b = emMoi();
-    skillSch.boTuanLuot(QL, b.m2, { lyDo: 'Em xin lùi lịch' });
+    skillSch.boTuanLuot(QL, b.m2, { lyDo: 'HV xin lùi lịch' });
     const st = standing.standingFor([b.sid]).get(b.sid);
     assert(st && st.nextAttemptNo !== 2, JSON.stringify(st && { n: st.nextAttemptNo, w: st.nextWeekStart }));
     const h = keHoach.luoiFT(QL, LOP, TODAY).hang.find((x: any) => x.studentId === b.sid);
@@ -203,7 +203,7 @@ export async function runPrLmMayChu(t: YThucTestKit) {
   check('PR-LM (5) · bảng lịch MT của panel: trạng thái co-diem / da-xep / chua-xep, 4 kỹ năng mỗi lượt, kỳ vọng theo lượt, số MT kế tiếp', () => {
     const b = emMoi();
     diem(b.m1, 'listening');
-    skillSch.boTuanLuot(QL, b.m3, { lyDo: 'Em xin lùi lịch' });
+    skillSch.boTuanLuot(QL, b.m3, { lyDo: 'HV xin lùi lịch' });
     const cy = luot(b.m1).cycle_id;
     const r = keHoach.lichMtLoTrinh(cy, TODAY);
     const tt = r.hang.map((h: any) => h.luot?.trangThai).join(',');

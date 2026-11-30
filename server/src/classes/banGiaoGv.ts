@@ -269,7 +269,7 @@ export function ghiGopYGv(p: Principal, id: number, body: { studentId?: unknown;
   if (!conn.prepare(`SELECT 1 FROM ban_giao_gv_mon WHERE ban_giao_id = ? AND mon = ? AND trang_thai = 'mo'`).get(id, mon)) throw badRequest('Cột này không có trong việc bàn giao.');
   if (!emCuaPhieu(b).ds.some((e) => e.id === sid)) throw badRequest('Học viên không thuộc phiếu bàn giao này.');
   const chu = chuTuDo(body?.noiDung, 'Góp ý', 1000);
-  if (!chu) throw badRequest('Viết góp ý cho em này.');
+  if (!chu) throw badRequest('Viết góp ý cho HV này.');
   tx(() => {
     const cu = conn.prepare(`SELECT noi_dung FROM ban_giao_gv_em WHERE ban_giao_id = ? AND student_id = ? AND mon = ?`).get(id, sid, mon) as any;
     conn.prepare(
@@ -303,7 +303,7 @@ export function xacNhanBanGiaoGv(p: Principal, id: number): void {
   const em = emDangHoc(b.class_id);
   const co = new Set((conn.prepare(`SELECT student_id, mon FROM ban_giao_gv_em WHERE ban_giao_id = ?`).all(id) as any[]).map((r) => `${r.student_id}|${r.mon}`));
   const thieu = em.filter((e) => cot.some((c) => !co.has(`${e.id}|${c.mon}`))).length;
-  if (thieu) throw loi(400, 'Còn {n} em thiếu góp ý.', { n: thieu });
+  if (thieu) throw loi(400, 'Còn {n} HV thiếu góp ý.', { n: thieu });
   const td = tuDienTheoLo({ id: b.class_id, ct: b.ct ?? null }, em.map((e) => ({ id: e.id, student_id: e.id, lop_dich_id: null })));
   tx(() => {
     const luc = nowIso();

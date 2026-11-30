@@ -160,7 +160,7 @@ function tinhNoDiem(p: Principal, today: string, branchIds: number[] | null, cla
   const rows = conn
     .prepare(
       `SELECT a.*, pg.scoring_mode, cl.programme_code, rp.week_start AS period_start, rp.week_end AS period_end, rp.code AS period_code,
-              s.archived_at AS hv_archived, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai,   -- Lưu trữ (chủ SP 26/11): em dừng không nợ, quay lại không mở ô cũ (oConNoKhiDung)
+              s.archived_at AS hv_archived, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai,   -- Lưu trữ (chủ SP 26/11): HV dừng không nợ, quay lại không mở ô cũ (oConNoKhiDung)
               (SELECT cy.route FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS route  -- OV-12b: kỳ vọng ô (skillCells) không hỏi lẻ từng lượt
          FROM assessment_attempts a
          JOIN classes cl ON cl.id = a.class_id

@@ -3,7 +3,7 @@ import type { Dich } from '../en.ts';
 
 export const EN_BAO_CAO_PH_PDF = {
   'Tối đa {n} ký tự': 'Up to {n} characters',
-  'Mỗi em một tệp PDF, gói .zip': 'One PDF per student, packed in a .zip',
+  'Mỗi HV một tệp PDF, gói .zip': 'One PDF per student, packed in a .zip',
   'Xuất PDF lớp': 'Class PDF',
   'Xuất Excel lớp': 'Class Excel',
   'Xuất PDF · {ten}': 'Export PDF · {ten}',

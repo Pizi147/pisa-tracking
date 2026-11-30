@@ -21,7 +21,7 @@ export async function runPrNhapKqTests(t: YThucTestKit) {
   conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', '2026-07-27', ?)`).run(sid, classId('MB FT 101'), NOW);
   conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, started_at, status, created_at) VALUES (?, 1, 'LT1', '2026-07-27', 'active', ?)`).run(sid, NOW);
   const c = cases.reportIssue(P.lrTeacher, {
-    studentId: sid, topic: 'listening', title: 'Nghe chi tiết còn yếu (nháp KQ)', summary: 'Em bỏ sót số và tên riêng ở Section 2.',
+    studentId: sid, topic: 'listening', title: 'Nghe chi tiết còn yếu (nháp KQ)', summary: 'HV bỏ sót số và tên riêng ở Section 2.',
     primaryCode: domain.issuesForTopic('listening')[0].code, idempotencyKey: 'nhap-kq-pa',
   }) as any;
   const d = cases.recordIntervention(P.lrTeacher, c.id, {
@@ -164,7 +164,7 @@ export async function runPrNhapKqTests(t: YThucTestKit) {
   check('AUDIT-1454 N03 · Kết thúc PA rồi nháp từ tab cũ → bị chặn (PA khép)', () => {
     const v = cases.luuNhapKetQua(P.lrTeacher, ivId, { outcome: 'improved', note: 'sắp kết thúc', ky: ky(), coSo: null }).nhap;
     const kyCu = ky();
-    cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'Em đã nghe số ổn định', ky: kyCu, nhapCoSo: v.luc });
+    cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'HV đã nghe số ổn định', ky: kyCu, nhapCoSo: v.luc });
     const e = loiCua(() => cases.luuNhapKetQua(P.lrTeacher, ivId, { outcome: 'improved', note: 'PUT chậm', ky: kyCu, coSo: v.luc }));
     assert(e?.status === 409 && e.details?.daChot === true, `nháp sau khi khép: 409 daChot (có ${e?.status ?? "không lỗi"} ${e?.message ?? ""})`);
     assertThrows(() => cases.luuNhapKetQua(P.lrTeacher, ivId, { note: 'web cũ không gửi kỳ' }), /khép/i, 'không kỳ: câu cũ');

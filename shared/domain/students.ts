@@ -70,7 +70,7 @@ export function lopChonLoTrinhMoi(route: string, lop: readonly LopLoTrinhMoi[]):
   const ft = lop.filter((l) => l.ft);
   const cungLoai = (l: LopLoTrinhMoi) => (l.route === 'RF') === (route === 'RF');
   return [...ft.filter(cungLoai), ...ft.filter((l) => !cungLoai(l))]
-    .map((l) => ({ id: l.id, ma: l.code, phu: [`FT ${l.route ?? ''}`.trim(), l.branchCode, l.siSo != null ? t('{n} em', { n: l.siSo }) : null].filter(Boolean).join(' · ') }));
+    .map((l) => ({ id: l.id, ma: l.code, phu: [`FT ${l.route ?? ''}`.trim(), l.branchCode, l.siSo != null ? t('{n} HV', { n: l.siSo }) : null].filter(Boolean).join(' · ') }));
 }
 /** Tên hiển thị của mã lộ trình: "Khác" → tên đã ghi (không có thì "Khác"); mã khác giữ nguyên ("LT2"). */
 export const tenRoute = (c: { route?: string | null; route_ten?: string | null; routeTen?: string | null }): string | null =>

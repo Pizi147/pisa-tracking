@@ -182,7 +182,7 @@ export async function runPrBpxlTests(t: any) {
       assert(r.status === 200, `lớp thường chi nhánh khác (N77 được): ${r.status}`);
     });
 
-    await checkAsync('BX-6 · chỉ xem: sửa điểm, sửa HV, thêm HV, chuyển lớp, báo Case, ghi vi phạm, khôi phục lượt, Phân tích → 403; xem em CP → 403 / 404', async () => {
+    await checkAsync('BX-6 · chỉ xem: sửa điểm, sửa HV, thêm HV, chuyển lớp, báo Case, ghi vi phạm, khôi phục lượt, Phân tích → 403; xem HV CP → 403 / 404', async () => {
       const luot = one(`SELECT id FROM assessment_attempts WHERE class_id = ? AND kind = 'mock' AND status != 'cancelled' ORDER BY id LIMIT 1`, MB_FT)?.id;
       const luotThuong = one(`SELECT id FROM assessment_attempts WHERE class_id = ? AND status != 'cancelled' ORDER BY id LIMIT 1`, MB_THUONG)?.id;
       const toi = one(`SELECT id FROM classes WHERE branch_id = ? AND status = 'active' AND id != ? AND is_fast_track = 1 ORDER BY id LIMIT 1`, MB, MB_FT)?.id;
@@ -205,7 +205,7 @@ export async function runPrBpxlTests(t: any) {
         if (r.status !== 403) sai.push(`${m} ${u}: ${r.status} ${r.json?.error ?? ''}`);
       }
       const r = await goi('GET', `/students/${emCp}`, ck);
-      if (r.status !== 403 && r.status !== 404) sai.push(`xem em CP: ${r.status}`);
+      if (r.status !== 403 && r.status !== 404) sai.push(`xem HV CP: ${r.status}`);
       assert(!sai.length, sai.join(' | '));
     });
 

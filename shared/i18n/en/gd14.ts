@@ -9,7 +9,7 @@ export const EN_GD14 = {
   '% đúng hạn · Chưa làm: việc / bài có hạn trong kỳ (bấm % xem Đúng hạn · Làm muộn · Chưa làm). Bài quá hạn: mọi ô kỹ năng còn trống đã qua hạn chấm, tính tới hôm nay — kể cả kỳ trước.':
     '% on time · Not done: tasks / papers due in the period (click % for On time · Late · Not done). Overdue papers: every empty skill cell past its marking deadline, up to today — earlier periods included.',
   'chưa ai nhận': 'not taken yet',
-  'HV chưa đủ MT: em đã thi hết các lượt MT đã xếp, còn thiếu lượt theo lộ trình.': 'Students short of MTs: took every scheduled MT, the route still needs more.',
+  'HV chưa đủ MT: HV đã thi hết các lượt MT đã xếp, còn thiếu lượt theo lộ trình.': 'Students short of MTs: took every scheduled MT, the route still needs more.',
   'Kế hoạch Test ›': 'Test plan ›',
   'GV chấm quá hạn · {ten}': 'Overdue marking · {ten}',
   'lâu nhất {n} ngày': 'oldest {n} days',

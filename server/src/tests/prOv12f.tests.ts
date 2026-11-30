@@ -16,7 +16,7 @@ export async function runPrOv12fTests(t: YThucTestKit) {
   const d: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  console.log('\nPR-OV12f · Học viên & Lớp ba góc nhìn: Đang SOS theo tuần, quyền theo vai, panel một em');
+  console.log('\nPR-OV12f · Học viên & Lớp ba góc nhìn: Đang SOS theo tuần, quyền theo vai, panel một HV');
 
   const thu = <T>(fn: () => T): T => {
     conn.exec('BEGIN IMMEDIATE');
@@ -80,22 +80,22 @@ export async function runPrOv12fTests(t: YThucTestKit) {
     conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(idTvv, em);
     xoaNho();
     const tvv = sos.dangSos(loadPrincipal(idTvv), {});
-    assert(tvv.rows.length > 0 && tvv.rows.every((r: any) => r.studentId === em), `TVV thấy em khác: ${tvv.rows.map((r: any) => r.studentId)}`);
+    assert(tvv.rows.length > 0 && tvv.rows.every((r: any) => r.studentId === em), `TVV thấy HV khác: ${tvv.rows.map((r: any) => r.studentId)}`);
     assert(tvv.rows[0].lienHe && 'parentPhone' in tvv.rows[0].lienHe, 'TVV không có Phụ huynh');
     const cx = sos.dangSos(loadPrincipal(tao([{ role: 'cx', branches: [] }])), {});
     assert(soEm(cx.rows) >= soEm(ql.rows) + soEm(cp.rows), `CX chưa đủ mọi chi nhánh: ${soEm(cx.rows)}`);
     assert(cx.rows.some((r: any) => r.tvv === `Thử OV12f ${seq - 1}`), 'CX thiếu cột TVV');
   }));
 
-  check('OV12f-4 · Panel một em: Case của em (kèm nhóm xử lý, nguyên nhân, PA) · người ngoài phạm vi 403', () => thu(() => {
+  check('OV12f-4 · Panel một HV: Case của HV (kèm nhóm xử lý, nguyên nhân, PA) · người ngoài phạm vi 403', () => thu(() => {
     const ql = sos.dangSos(QL, { phamVi: 'chi-nhanh', branchId: mb });
     const r = ql.rows.find((x: any) => x.cases.length > 0);
     assert(r, 'không có dòng SOS có Case');
     const p = sos.panelMotEm(QL, r.studentId);
-    assert(p.em.id === r.studentId && p.em.ten, 'panel thiếu em');
+    assert(p.em.id === r.studentId && p.em.ten, 'panel thiếu HV');
     for (const c of r.cases) assert(p.cases.some((x: any) => x.id === c.id && x.nhom === c.nhom), `panel thiếu Case ${c.id}`);
     assert(p.cases.every((c: any) => Array.isArray(c.pa) && 'nguyenNhan' in c), 'Case thiếu PA / nguyên nhân');
-    assert(loi(() => sos.panelMotEm(P.cpManager, r.studentId))?.status === 403, 'QL CP mở được panel em MB');
+    assert(loi(() => sos.panelMotEm(P.cpManager, r.studentId))?.status === 403, 'QL CP mở được panel HV MB');
     const idTvv = tao([{ role: 'consultant', branches: ['CP'] }]);
     assert(loi(() => sos.panelMotEm(loadPrincipal(idTvv), r.studentId))?.status === 403, 'TVV chi nhánh khác mở được panel');
   }));
@@ -110,7 +110,7 @@ export async function runPrOv12fTests(t: YThucTestKit) {
     assert(g(null) === JSON.stringify({ goc: 'tat-ca', loc: null }) && g('la') === g(null), 'tat-ca');
   });
 
-  check('OV12f-6 · Cần làm TVV: Chọn bước tiếp + Kết quả thi chỉ của em trong phạm vi (cùng nguồn việc Công việc)', () => thu(() => {
+  check('OV12f-6 · Cần làm TVV: Chọn bước tiếp + Kết quả thi chỉ của HV trong phạm vi (cùng nguồn việc Công việc)', () => thu(() => {
     const idTvv = tao([{ role: 'consultant', branches: ['MB'] }]);
     const ems = all(`SELECT s.id FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
       WHERE c.branch_id = ? AND s.archived_at IS NULL ORDER BY s.id LIMIT 3`, mb).map((r) => r.id);
@@ -118,7 +118,7 @@ export async function runPrOv12fTests(t: YThucTestKit) {
     xoaNho();
     const tr = theoVai.hocVienTheoVai(loadPrincipal(idTvv), {});
     const co = new Set(tr.rows.map((r: any) => r.id));
-    for (const k of [...Object.keys(tr.viec.buocTiep), ...Object.keys(tr.viec.ketQuaThi)]) assert(co.has(Number(k)), `việc của em ngoài phạm vi: ${k}`);
+    for (const k of [...Object.keys(tr.viec.buocTiep), ...Object.keys(tr.viec.ketQuaThi)]) assert(co.has(Number(k)), `việc của HV ngoài phạm vi: ${k}`);
     const ca = theoVai.hocVienTheoVai(loadPrincipal(idTvv), { phamVi: 'chi-nhanh' });
     assert(Object.keys(ca.viec.buocTiep).length >= Object.keys(tr.viec.buocTiep).length, 'Cả chi nhánh ít việc hơn HV của tôi');
   }));

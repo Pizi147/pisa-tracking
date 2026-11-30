@@ -13,7 +13,7 @@ export async function runPrSuaLuuTruATests(t: { check: any; assert: any; assertT
   const profile: any = await import('../students/profile.ts');
   const d: any = await import('../../../shared/domain/index.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  console.log('\nSUA-LUU-TRU a — thi thật em lưu trữ: sửa · Hoàn tác · Khôi phục bản trước · nhắc xem lại bước tiếp');
+  console.log('\nSUA-LUU-TRU a — thi thật HV lưu trữ: sửa · Hoàn tác · Khôi phục bản trước · nhắc xem lại bước tiếp');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const thu = <T>(fn: () => T): T => {
     conn.exec('BEGIN IMMEDIATE');
@@ -32,17 +32,17 @@ export async function runPrSuaLuuTruATests(t: { check: any; assert: any; assertT
         JOIN learning_cycles cy ON cy.student_id = s.id AND cy.status = 'active' AND cy.route IS NOT NULL
           AND cy.seq = (SELECT MAX(seq) FROM learning_cycles x WHERE x.student_id = s.id)
        WHERE s.status = 'active' AND s.archived_at IS NULL ORDER BY s.id LIMIT 1`);
-    assert(r, 'seed cần em FT MB đang học');
+    assert(r, 'seed cần HV FT MB đang học');
     conn.prepare('UPDATE learning_cycles SET target_score = 7, khong_cam_ket = 0 WHERE id = ?').run(r.cy);
     thiThat.datKetQuaThiThat(QL, r.cy, { ngayThi: TODAY, l: 6, r: 6, w: 6, s: 6 });
     buocTiep.chonBuocTiep(QL, r.cy, { chon: 'ket_thuc' });
     const s = get('SELECT status, archived_at FROM students WHERE id = ?', r.sid);
-    assert(s.status === 'finished' && s.archived_at, `tiền đề: em chưa Kết thúc học + lưu trữ (${JSON.stringify(s)})`);
+    assert(s.status === 'finished' && s.archived_at, `tiền đề: HV chưa Kết thúc học + lưu trữ (${JSON.stringify(s)})`);
     xoaNho();
     return r as { sid: number; cy: number };
   };
 
-  check('SLT-a1 · em đã lưu trữ: sửa điểm → trả `khoiPhucId`; Hoàn tác trả ĐÚNG mọi cột lộ trình + bản chụp (người nhập, lúc nhập, Target lúc nhập, kết luận)', () => thu(() => {
+  check('SLT-a1 · HV đã lưu trữ: sửa điểm → trả `khoiPhucId`; Hoàn tác trả ĐÚNG mọi cột lộ trình + bản chụp (người nhập, lúc nhập, Target lúc nhập, kết luận)', () => thu(() => {
     const x = emKetThuc();
     const truoc = { ly: ly(x.cy), bc: bc(x.cy) };
     const r = thiThat.datKetQuaThiThat(P.mbConsultant ?? QL, x.cy, { l: 7.5, r: 7, w: 7, s: 7 });
@@ -120,15 +120,15 @@ export async function runPrSuaLuuTruATests(t: { check: any; assert: any; assertT
     assertThrows(() => lichSu.lichSu(P.cpManager, { loai: 'thi-that', id: x.cy }), /xem được lịch sử/, 'Head chi nhánh khác xem');
   }));
 
-  check('SLT-a5 · ⋯ hồ sơ: em lưu trữ có "Kết quả thi thật" khi `nhapThiThat`; không có cờ → không; em đang học giữ luật cũ', () => {
+  check('SLT-a5 · ⋯ hồ sơ: HV lưu trữ có "Kết quả thi thật" khi `nhapThiThat`; không có cờ → không; HV đang học giữ luật cũ', () => {
     const lopHoc = { chiXem: true, quyen: { ghiLoTrinhTiep: false, chuyenLop: false, tamDung: false, quayLai: false, ketThuc: false, luuTru: false, boLuuTru: false } };
     const co = (o: any) => d.mucQuanLyHocVien({ canEdit: false, lopHoc, cycle: { ratio: false }, status: 'finished', ...o }).some((m: any) => m.key === 'outcome');
-    assert(co({ nhapThiThat: true }), 'em lưu trữ + nhập được → thiếu mục');
-    assert(!co({ nhapThiThat: false, canEdit: true }), 'em lưu trữ không nhập được → vẫn có mục');
-    assert(d.mucQuanLyHocVien({ canEdit: true, lopHoc: { ...lopHoc, chiXem: false }, cycle: { ratio: false }, status: 'active' }).some((m: any) => m.key === 'outcome'), 'em đang học mất mục');
+    assert(co({ nhapThiThat: true }), 'HV lưu trữ + nhập được → thiếu mục');
+    assert(!co({ nhapThiThat: false, canEdit: true }), 'HV lưu trữ không nhập được → vẫn có mục');
+    assert(d.mucQuanLyHocVien({ canEdit: true, lopHoc: { ...lopHoc, chiXem: false }, cycle: { ratio: false }, status: 'active' }).some((m: any) => m.key === 'outcome'), 'HV đang học mất mục');
   });
 
-  check('SLT-a6 · hồ sơ em đã lưu trữ: `viewer.coTheNhapThiThat` theo `coTheNhapThiThat` (QL có, QL chi nhánh khác không)', () => thu(() => {
+  check('SLT-a6 · hồ sơ HV đã lưu trữ: `viewer.coTheNhapThiThat` theo `coTheNhapThiThat` (QL có, QL chi nhánh khác không)', () => thu(() => {
     const x = emKetThuc();
     assert(profile.studentProfile(QL, x.sid).viewer.coTheNhapThiThat === true, 'QL thiếu cờ');
     xoaNho();

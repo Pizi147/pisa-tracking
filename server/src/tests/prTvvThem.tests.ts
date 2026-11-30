@@ -25,19 +25,19 @@ export async function runPrTvvThemTests(t: any) {
   const LOP = classId('MB FT 101');
   const QL = P.mbManager;
   const them = (who: any, row: Record<string, unknown> = {}) => {
-    const r = intake.commitIntake(who, { classId: LOP, rows: [{ fullName: `TVVTHEM Em ${++seq}`, email: emailThu(), dob: '2010-01-01', ...row }] });
-    assert(r.added === 1, `thêm em: ${JSON.stringify(r.failed)}`);
+    const r = intake.commitIntake(who, { classId: LOP, rows: [{ fullName: `TVVTHEM HV ${++seq}`, email: emailThu(), dob: '2010-01-01', ...row }] });
+    assert(r.added === 1, `thêm HV: ${JSON.stringify(r.failed)}`);
     return r.studentIds[0] as number;
   };
 
-  check('TVV-THEM-1 · TVV thêm, không gửi trường → TVV chính mình; việc TVV của em về TVV đó (không Lead / Head)', () => thu(() => {
+  check('TVV-THEM-1 · TVV thêm, không gửi trường → TVV chính mình; việc TVV của HV về TVV đó (không Lead / Head)', () => thu(() => {
     const idTvv = tao('MB');
     const TVV = loadPrincipal(idTvv)!;
     const pv = intake.previewIntake(TVV, { classId: LOP, rows: [{ fullName: 'A' }] });
     assert(pv.tvv.some((x: any) => x.id === idTvv) && pv.rows[0].consultantUserId === idTvv, `xem trước: ${JSON.stringify(pv.rows[0].consultantUserId)}`);
     const sid = them(TVV);
     assert(tvvCua(sid) === idTvv, `consultant_user_id = ${tvvCua(sid)}`);
-    assert(chuViecTvv(TVV, sid, idTvv)?.mine === true, 'TVV phải giữ việc TVV của em');
+    assert(chuViecTvv(TVV, sid, idTvv)?.mine === true, 'TVV phải giữ việc TVV của HV');
     assert(chuViecTvv(QL, sid, idTvv, true)?.ownerId === idTvv, `QL "Tất cả" thấy việc của: ${JSON.stringify(chuViecTvv(QL, sid, idTvv, true))}`);
     /* TVV tự bỏ trống → trống. */
     assert(tvvCua(them(TVV, { consultantUserId: null })) === null, 'TVV chọn trống phải trống');

@@ -81,13 +81,13 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const c: string[] = []; migratePrLt2b(conn, c);
     assert(c.length === 0 && COT_MOI.every((x) => cotCua(conn, 'lo_trinh_tiep_theo').includes(x)), 'schema.sql thiếu cột PR-LT2b');
   });
-  check('LT2b (2) · mini_test: UNIQUE (em, bài Final Test) chặn Mini Test thứ hai', () => {
+  check('LT2b (2) · mini_test: UNIQUE (HV, bài Final Test) chặn Mini Test thứ hai', () => {
     const tam = dbCu();
     migratePrLt2b(tam, []);
     tam.exec('INSERT INTO students (id) VALUES (1); INSERT INTO learning_cycles (id) VALUES (1); INSERT INTO assessment_attempts (id) VALUES (1)');
     const them = () => tam.prepare(`INSERT INTO mini_test (student_id, cycle_id, tu_attempt_id, nhom_bo_tro, so_buoi, ngay_du_kien, han) VALUES (1, 1, 1, 'mt:1', 2, '2026-10-11', '2026-10-13')`).run();
     them();
-    assertThrows(them, /UNIQUE/i, 'Mini Test thứ hai của cùng em × bài phải bị chặn');
+    assertThrows(them, /UNIQUE/i, 'Mini Test thứ hai của cùng HV × bài phải bị chặn');
     tam.close();
   });
   check('LT2b (2) · nhật ký: mọi mã cuoi_khoa.* có nhãn tiếng Việt', () => {
@@ -136,7 +136,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     return n;
   };
 
-  check('LT2b (3) · lớp BE 8 em: 4 dải + thiếu môn + chưa thi → đúng dải, gợi ý, môn trượt', () => {
+  check('LT2b (3) · lớp BE 8 HV: 4 dải + thiếu môn + chưa thi → đúng dải, gợi ý, môn trượt', () => {
     const l = taoLop('BE', 8);
     const a = (i: number) => l.luot.get(l.sids[i])!;
     ghiDiem(a(0), { [L]: 18, [R]: 18, [W]: 18, [S]: 18 });   // 45%
@@ -145,7 +145,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     ghiDiem(a(3), { [L]: 32, [R]: 32, [W]: 30, [S]: 31 });   // 78%
     ghiDiem(a(4), { [L]: 30, [R]: 30, [W]: 30 });            // thiếu S
     const m = cuoiKhoaMod.cuoiKhoaTheoHocVien(l.classId);
-    assert(m.size === 8, `số em ${m.size}`);
+    assert(m.size === 8, `số HV ${m.size}`);
     const g = (i: number) => m.get(l.sids[i]);
     assert(g(0).goiY.dai === 'duoi_50' && g(0).goiY.huong === 'hoc_lai' && g(0).goiY.baoPhTvv, '45%');
     assert(g(1).goiY.dai === '50_59' && g(1).goiY.canQuanLy && g(1).monTruot.length === 4, '55%');
@@ -154,14 +154,14 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(g(4).goiY === null && g(4).tyLe === null && g(4).scored === 3 && g(4).required === 4, 'thiếu môn không gợi ý');
     assert(g(5).goiY === null && g(5).attemptId === l.luot.get(l.sids[5]) && g(5).scored === 0, 'chưa thi');
   });
-  check('LT2b (3) · cuoiKhoaTheoHocVien: số câu SQL ≤ 5 và KHÔNG tăng theo số em (30 em)', () => {
+  check('LT2b (3) · cuoiKhoaTheoHocVien: số câu SQL ≤ 5 và KHÔNG tăng theo số HV (30 HV)', () => {
     const be = taoLop('BE', 3);
     const ba = taoLop('BE', 30);
     for (const sid of ba.sids) ghiDiem(ba.luot.get(sid)!, { [L]: 28, [R]: 28, [W]: 28, [S]: 28 });
     for (const sid of be.sids) ghiDiem(be.luot.get(sid)!, { [L]: 28, [R]: 28, [W]: 28, [S]: 28 });
     const it = dem(() => { cuoiKhoaMod.cuoiKhoaTheoHocVien(be.classId); });
     const nhieu = dem(() => { cuoiKhoaMod.cuoiKhoaTheoHocVien(ba.classId); });
-    assert(nhieu <= 8 && nhieu === it, `3 em ${it} câu · 30 em ${nhieu} câu (bao gồm 3 câu đọc chương trình)`);
+    assert(nhieu <= 8 && nhieu === it, `3 HV ${it} câu · 30 HV ${nhieu} câu (bao gồm 3 câu đọc chương trình)`);
   });
   check('LT2b (3) · sửa một điểm Final Test → gợi ý đổi theo (không lưu ở đâu)', () => {
     const l = taoLop('BE', 1);
@@ -207,11 +207,11 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(dong.goiY.dai === '60_69' && dong.goiY.nhanNgan === '→ lên + bổ trợ', 'lưới lớp');
     assert(regularMod.regularSheet(P.admin, l.classId, 'progress').rows.every((r: any) => r.goiY === null), 'bài Progress Test không có hướng Final Test');
     const ft = profileMod.studentProfile(P.admin, (conn.prepare(`SELECT student_id FROM enrollments WHERE class_id = ? AND status = 'active' AND student_id IN (SELECT student_id FROM enrollments WHERE status = 'active' GROUP BY student_id HAVING COUNT(*) = 1) LIMIT 1`).get(classId('MB FT 101')) as any).student_id);
-    assert(ft.cuoiKhoa === null, `em FT không có cuoiKhoa: ${JSON.stringify(ft.cuoiKhoa)} · ${typeof ft.cuoiKhoa}`);
+    assert(ft.cuoiKhoa === null, `HV FT không có cuoiKhoa: ${JSON.stringify(ft.cuoiKhoa)} · ${typeof ft.cuoiKhoa}`);
   });
 
   // ------------------------------------------------------------------ Task 4 · Quản lý quyết khi chuyển (không còn thẻ — Q30-3, Q30-4)
-  check('LT2b (4) · Quản lý chuyển em 50–59% → ghi quyet_boi/quyet_luc + nhật ký; em 78% không ghi; không có thẻ Quyết định Final Test', () => {
+  check('LT2b (4) · Quản lý chuyển HV 50–59% → ghi quyet_boi/quyet_luc + nhật ký; HV 78% không ghi; không có thẻ Quyết định Final Test', () => {
     const l = taoLop('BE', 2);
     ghiDiem(l.luot.get(l.sids[0])!, { [L]: 22, [R]: 22, [W]: 22, [S]: 22 });   // 55%
     ghiDiem(l.luot.get(l.sids[1])!, { [L]: 32, [R]: 32, [W]: 30, [S]: 31 });   // 78%
@@ -340,12 +340,12 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(pa.length === 1 && /4 buổi miễn phí · 2 tuần/.test(pa[0].description), pa[0]?.description);
     const mt = conn.prepare('SELECT * FROM mini_test WHERE student_id = ?').get(l.sids[0]) as any;
     assert(mt.so_buoi === 4 && mt.ngay_du_kien === d.lichBoTro({ batDau: NGAY_CHUYEN, soTuan: 2 }).ngayMiniTest, JSON.stringify(mt));
-    const ghi = (who: any) => casesMod.updateResult(who, pa[0].id, { outcome: 'improved', note: 'Em làm bài tốt hơn hẳn', observedOn: TODAY, miniTest: { tyLe: 80, ngay: TODAY }, soBuoi: 0 });   // PR-PA: PA có Số buổi
+    const ghi = (who: any) => casesMod.updateResult(who, pa[0].id, { outcome: 'improved', note: 'HV làm bài tốt hơn hẳn', observedOn: TODAY, miniTest: { tyLe: 80, ngay: TODAY }, soBuoi: 0 });   // PR-PA: PA có Số buổi
     assertThrows(() => ghi(permMod.loadPrincipal(gvbmKhac)), /quyền|phạm vi/, 'GVBM Listening của lớp FOU không được ghi Case Tổng hợp');
     ghi(permMod.loadPrincipal(P.normalCoreTeacher.userId));
     assert((conn.prepare('SELECT ty_le FROM mini_test WHERE id = ?').get(mt.id) as any).ty_le === 0.8, 'GVCN phải ghi được Mini Test');
   });
-  check('LT2b (5) · lớp thường → lớp thường: Case Progress Test đi theo em; BE 55% chuyển bởi QL → soTuan 2; đường chuyển một em (apDungMotDong) cũng tạo bổ trợ', () => {
+  check('LT2b (5) · lớp thường → lớp thường: Case Progress Test đi theo HV; BE 55% chuyển bởi QL → soTuan 2; đường chuyển một HV (apDungMotDong) cũng tạo bổ trợ', () => {
     const l = taoLop('BE', 1);
     const s = l.sids[0];
     ghiDiem(l.luot.get(s)!, { [L]: 22, [R]: 22, [W]: 22, [S]: 22 });   // 55%
@@ -364,7 +364,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     mt0Kv(l.classId, a, [4, 3.5, 3.5, 3.5]); mt0Kv(l.classId, b, [3.5, 3.5, 3.5, 3.5]); mt0Kv(l.classId, c2, [3.5, 3.5, 3.5, 4]);
     voiLenhFt(l.classId, a, () => cuoiSvc.ghiKetLuanFt(P.mbManager, a, { dat: false, nguyenNhan: 'trung_tam', mon: ['reading', 'writing'] }));
     /* P9b (rà PTA 26/10): Học viên = ghi phương án, không bắt kỹ năng, không Case (N17). */
-    voiLenhFt(l.classId, b, () => cuoiSvc.ghiKetLuanFt(P.mbManager, b, { dat: false, nguyenNhan: 'hoc_sinh', mon: [], ghiChu: 'Em nghỉ nhiều — phương án case-by-case với phụ huynh' }));
+    voiLenhFt(l.classId, b, () => cuoiSvc.ghiKetLuanFt(P.mbManager, b, { dat: false, nguyenNhan: 'hoc_sinh', mon: [], ghiChu: 'HV nghỉ nhiều — phương án case-by-case với phụ huynh' }));
     const ft = classId('MB FT 101');
     chuyen(l.classId, [a, b, c2].map((studentId) => ({ studentId, huong: 'fast_track', toClassId: ft, mucTieu: 6.5 })));
     const cs = caseCuaEm(a, cycleMoi(a));
@@ -379,7 +379,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const r2 = cuoiSvc.ghiKetLuanFt(P.mbManager, c2, { dat: true });
     assert(caseCuaEm(c2, cycleMoi(c2)).length === 1 && /giữ nguyên/.test(r2.luuY), 'đổi sang Đạt không xoá Case, có ghi chú');
   });
-  check('LT2b (5) · điểm Final Test nhập ĐỦ sau khi em đã chuyển (Q30-4): dòng vẫn chuyển; luật áp ở lộ trình mới, chạy lại không sinh trùng', () => {
+  check('LT2b (5) · điểm Final Test nhập ĐỦ sau khi HV đã chuyển (Q30-4): dòng vẫn chuyển; luật áp ở lộ trình mới, chạy lại không sinh trùng', () => {
     const l = taoLop('FOU', 1);
     const s = l.sids[0];
     ghiDiem(l.luot.get(s)!, { [L]: 20, [R]: 30, [W]: 20 });   // thiếu Speaking
@@ -431,7 +431,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const mt = conn.prepare('SELECT * FROM mini_test WHERE student_id = ?').get(s) as any;
     return { l, s, be, cases, pa, mt };
   };
-  const ghiCuoi = (who: any, paId: number, mini: any) => casesMod.updateResult(who, paId, { outcome: 'improved', note: 'Em làm bài Mini Test khá hơn hẳn', observedOn: TODAY, miniTest: mini, soBuoi: 0 });   // PR-PA: PA có Số buổi
+  const ghiCuoi = (who: any, paId: number, mini: any) => casesMod.updateResult(who, paId, { outcome: 'improved', note: 'HV làm bài Mini Test khá hơn hẳn', observedOn: TODAY, miniTest: mini, soBuoi: 0 });   // PR-PA: PA có Số buổi
 
   check('LT2b (6) · Mini Test 72%: ghi ở MỘT PA → cả nhóm khép, một dòng mini_test, mọi Case tự Hoàn thành, không thẻ Báo QL', () => {
     const x = dungMiniTest();
@@ -452,7 +452,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(the.length === 1 && the[0].trang_thai === 'cho' && the[0].hoc_vien_id === x.s, JSON.stringify(the));
     const hop = (duyetMod.hopChoDuyet(P.mbManager, { xem: 'de-biet' }) as any);   // PR-GVb (J5b): Báo QL tách khỏi tab Chờ duyệt → tab Để QL biết
     assert(JSON.stringify(hop).includes('Mini Test chưa đạt'), 'thẻ phải hiện ở hộp Chờ duyệt của Quản lý');
-    for (const c of x.cases) casesMod.closeCaseOutcome(P.mbManager, c.id, { outcome: 'improved', note: 'Đã trao đổi phụ huynh, em học thêm' });
+    for (const c of x.cases) casesMod.closeCaseOutcome(P.mbManager, c.id, { outcome: 'improved', note: 'Đã trao đổi phụ huynh, HV học thêm' });
     duyetMod.quetYeuCau();
     assert((conn.prepare('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?').get(the[0].id) as any).trang_thai === 'tu_dong', 'Case Hoàn thành tay → thẻ tự_dong');
   });
@@ -483,7 +483,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     cuoiSvc.ghiMiniTest(P.mbManager, x.mt.id, { tyLe: 80, ngay: TODAY, lyDo: 'Chấm lại bài Mini Test' });
     assert((conn.prepare('SELECT ty_le FROM mini_test WHERE id = ?').get(x.mt.id) as any).ty_le === 0.8, 'QL sửa được');
   });
-  check('LT2b (6) · Kết thúc lớp: "Còn treo" đếm Mini Test chưa ghi của em từ lớp này, không chặn', () => {
+  check('LT2b (6) · Kết thúc lớp: "Còn treo" đếm Mini Test chưa ghi của HV từ lớp này, không chặn', () => {
     const x = dungMiniTest();
     const t = xoaKetThuc.xemXoaKetThuc(P.admin, x.l.classId);
     assert(t.conTreo === 'Còn treo: 1 Mini Test chưa ghi', String(t.conTreo));
@@ -492,12 +492,12 @@ export async function runPrLt2bTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ Task 7 · Kết luận lên FT (phủ định) + Cuối khoá dời quá hạn
-  check('LT2b (7) · Kết luận lên FT — PHỦ ĐỊNH: GVCN 403 · QL chi nhánh khác 403 · chưa đủ MT0 400 · em FOU chưa MT0 400 · Học viên không lý do 400 · Trung tâm không chọn kỹ năng (MT0 đạt hết) 400', () => {
+  check('LT2b (7) · Kết luận lên FT — PHỦ ĐỊNH: GVCN 403 · QL chi nhánh khác 403 · chưa đủ MT0 400 · HV FOU chưa MT0 400 · Học viên không lý do 400 · Trung tâm không chọn kỹ năng (MT0 đạt hết) 400', () => {
     const be = taoLop('BE', 1);
     const s = be.sids[0];
     ghiDiem(be.luot.get(s)!, { [L]: 30, [R]: 30, [W]: 30, [S]: 30 });
     /* OV-11d (HV-17): em BE chưa có lệnh / lộ trình Lên FT → không có Kết quả đầu ra (không phải "Chờ MT0"). */
-    assertThrows(() => cuoiSvc.ghiKetLuanFt(P.mbManager, s, { dat: true }), /Chỉ em lên FT/, 'em không lên FT');
+    assertThrows(() => cuoiSvc.ghiKetLuanFt(P.mbManager, s, { dat: true }), /Chỉ HV lên FT/, 'HV không lên FT');
     voiLenhFt(be.classId, s, () => {
     assertThrows(() => cuoiSvc.ghiKetLuanFt(P.mbManager, s, { dat: true }), /MT0/, 'chưa đủ MT0 (PR-KV)');
     mt0Kv(be.classId, s, [4, 4, 4, 4]);
@@ -508,7 +508,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assertThrows(() => cuoiSvc.ghiKetLuanFt(P.mbManager, s, { dat: false, nguyenNhan: 'trung_tam' }), /đã đạt mốc/, 'Trung tâm khi MT0 đạt');
     assertThrows(() => cuoiSvc.ghiKetLuanFt(P.mbManager, s, { dat: 'x' }), /Đạt hoặc Không đạt/, 'dat sai kiểu');
     const fou = taoLop('FOU', 1);
-    voiLenhFt(fou.classId, fou.sids[0], () => assertThrows(() => cuoiSvc.ghiKetLuanFt(P.mbManager, fou.sids[0], { dat: true }), /Chờ MT0/, 'em FOU (OV-3b: FOU có Kết quả đầu ra) chưa có MT0'));
+    voiLenhFt(fou.classId, fou.sids[0], () => assertThrows(() => cuoiSvc.ghiKetLuanFt(P.mbManager, fou.sids[0], { dat: true }), /Chờ MT0/, 'HV FOU (OV-3b: FOU có Kết quả đầu ra) chưa có MT0'));
     cuoiSvc.ghiKetLuanFt(P.mbManager, s, { dat: true });
     });
     assert(cuoiKhoaMod.cuoiKhoaTheoHocVien(be.classId).get(s).ketLuanFt.dat === true, 'đọc lại kết luận');

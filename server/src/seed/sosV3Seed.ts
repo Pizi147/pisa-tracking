@@ -17,11 +17,11 @@ import { emailThu } from './emailThu.ts';
 
 /** OV-12b/c: nhận xét mẫu của bài MT demo (≥ 10 ký tự) — cũng là nguyên nhân Case SOS khi bài dưới kỳ vọng. */
 const NHAN_XET_DEMO: Record<string, string> = {
-  listening: 'Em sót số và tên riêng ở Part 1–2, mất ý Section 3.',
-  reading: 'Em sai dạng Matching Headings, bỏ trống câu cuối passage 3.',
+  listening: 'HV sót số và tên riêng ở Part 1–2, mất ý Section 3.',
+  reading: 'HV sai dạng Matching Headings, bỏ trống câu cuối passage 3.',
   writing1: 'Task 1 thiếu câu tổng quan, so sánh số liệu chưa chính xác.',
   writing2: 'Task 2 lập luận mỏng, ví dụ chung chung, sai thì động từ.',
-  speaking: 'Em nói ngắn, ngập ngừng ở Part 2, phát âm cuối từ chưa rõ.',
+  speaking: 'HV nói ngắn, ngập ngừng ở Part 2, phát âm cuối từ chưa rõ.',
 };
 
 /**
@@ -94,7 +94,7 @@ export function buildSosV3Demo(ctx: BuildCtx): { students: number; cases: number
   /** OV-1c: GVCN báo vắng TRONG tuần thi (thứ Tư) → máy dời tuần sau → lượt chốt. */
   const vangDoi = (a: any, st: { periodId: number }, skill: string) => {
     const ws = (conn.prepare('SELECT week_start FROM report_periods WHERE id = ?').get(st.periodId) as any).week_start as string;
-    baoVang(gvcn, a.id, skill, 'Em ốm, phụ huynh đã báo', addDays(ws, 2));
+    baoVang(gvcn, a.id, skill, 'HV ốm, phụ huynh đã báo', addDays(ws, 2));
   };
   const caseOf = (sid: number, category: string) => conn.prepare('SELECT * FROM sos_cases WHERE student_id = ? AND category = ? ORDER BY id DESC').get(sid, category) as any;
   const actionOf = (attemptId: number, kind: string) => conn.prepare('SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND kind = ?').get(attemptId, kind) as any;
@@ -154,7 +154,7 @@ export function buildSosV3Demo(ctx: BuildCtx): { students: number; cases: number
   const lanSp = caseOf(lan.id, 'speaking');
   guiKhongTheoDoi(activeTeacher('speaking'), lanSp.id, { reasonCode: 'single_incident' });
   duyetYeuCau(quanLy, theKtd(lanSp.id));
-  guiKhongTheoDoi(activeTeacher('reading'), caseOf(lan.id, 'reading').id, { reasonCode: 'other', reasonText: 'Em ốm hai ngày trước buổi thi' });
+  guiKhongTheoDoi(activeTeacher('reading'), caseOf(lan.id, 'reading').id, { reasonCode: 'other', reasonText: 'HV ốm hai ngày trước buổi thi' });
   gvcnXong(lanA.id, addDays(DEMO_DATE, -4));   // N78: như Khôi — GVCN xác nhận, việc TVV đang mở (xong 1/2)
 
   // ---------------------------------------------------------------- Bùi Thảo Vy — MT3 · SOS1 (lượt hoàn thành)
@@ -173,7 +173,7 @@ export function buildSosV3Demo(ctx: BuildCtx): { students: number; cases: number
   khongDuThi(baoA, 'speaking');                                                                    // OV-1c: chốt nhờ "Không dự thi"
   const baoL = caseOf(bao.id, 'listening');
   guiKhongTheoDoi(activeTeacher('listening'), baoL.id, { reasonCode: 'single_incident' });
-  tuChoiYeuCau(quanLy, theKtd(baoL.id), 'Em trượt Listening hai lượt liền — cần theo dõi');
+  tuChoiYeuCau(quanLy, theKtd(baoL.id), 'HV trượt Listening hai lượt liền — cần theo dõi');
 
   // ---------------------------------------------------------------- D8: Lý Minh Châu — MT2 · Reading, PA quy chế quá hạn 1 tuần
   const chau = addStudent('Lý Minh Châu', 2, 2);

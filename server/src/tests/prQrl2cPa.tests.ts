@@ -35,7 +35,7 @@ export async function runPrQrl2cPaTests(t: YThucTestKit) {
   const W = week.ensurePeriod('2026-11-02').id as number;
   week.ensurePeriod('2026-11-09');
   const TRONG = '2026-11-04';
-  const sid = (intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: 'QRL2c PA Em', target: 7, email: 'qrl2cpa@demo.test', dob: '2010-01-01' }],
+  const sid = (intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: 'QRL2c PA HV', target: 7, email: 'qrl2cpa@demo.test', dob: '2010-01-01' }],
     idempotencyKey: 'qrl2c-pa' }).studentIds[0]) as number;
   const luot = all(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' ORDER BY attempt_no`, sid).map((r) => r.id as number).pop()!;
 
@@ -69,8 +69,8 @@ export async function runPrQrl2cPaTests(t: YThucTestKit) {
     return { caseId: c.id as number, paId: goc.id as number };
   };
   const deXuat = (goc: any) => ({ kind: (['extra_homework', 'teaching_adjust'] as const).find((k) => k !== goc.kind)!,
-    description: '3 bài Listening / tuần trên lớp, GV kèm 15 phút cuối buổi.', performerSelf: true, lyDo: 'Em không tự học ở nhà được, cần GV kèm trên lớp.' });
-  const LY = 'Em chuyển sang lịch học khác, dừng PA theo quy chế.';
+    description: '3 bài Listening / tuần trên lớp, GV kèm 15 phút cuối buổi.', performerSelf: true, lyDo: 'HV không tự học ở nhà được, cần GV kèm trên lớp.' });
+  const LY = 'HV chuyển sang lịch học khác, dừng PA theo quy chế.';
   const pa = (caseId: number, paId: number, p = QL) => cases.caseDetail(p, caseId).interventions.find((x: any) => x.id === paId);
 
   /** Ảnh mọi bảng nghiệp vụ (bỏ nhật ký / bản ghi đảo — chỉ ghi thêm). Chuông GIỮ (đảo gỡ chuông của lần kết thúc). */

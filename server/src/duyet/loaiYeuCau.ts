@@ -258,7 +258,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
                           WHERE r.id = y.doi_tuong_id AND r.status = 'pending' AND a.status != 'cancelled' AND a.lich_su = 0)
               OR EXISTS (SELECT 1 FROM skill_move_requests r JOIN assessment_attempts a ON a.id = r.attempt_id JOIN students s ON s.id = a.student_id
                           WHERE r.id = y.doi_tuong_id AND s.archived_at IS NOT NULL)`,   // Lưu trữ (chủ SP 26/11, rà #2219)
-      lyDo: 'Đề nghị dời không còn chờ / em vào Lưu trữ',
+      lyDo: 'Đề nghị dời không còn chờ / HV vào Lưu trữ',
     },
     nap: (conn, ds) => napTheoDoiTuong(conn, ds,
       `SELECT r.id, r.skill, r.move_no % 100 AS move_no, r.attempt_id, a.attempt_no, a.kind, a.class_id, pr.week_start,
@@ -277,7 +277,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
           ? chuTheDoiLan2({ skill: x.skill, attemptNo: x.attempt_no, moveNo: x.move_no, tuanDich: x.week_start ?? null, homNay: ngu.homNay, ct: x.ct ?? null })
           : `Dời ${kn}${dot ? ` ${dot}` : ''} lần ${x?.move_no ?? 2}`,
         dong: [
-          `${nguoiXin(yc, ngu)}: ${yc.ly_do || 'em vắng buổi Test'}${x?.week_start ? ` · đề nghị ${tuanLich(x.week_start, ngu.homNay)}` : ''}`,
+          `${nguoiXin(yc, ngu)}: ${yc.ly_do || 'HV vắng buổi Test'}${x?.week_start ? ` · đề nghị ${tuanLich(x.week_start, ngu.homNay)}` : ''}`,
           /* Chỉ nói "tự huỷ" khi thẻ còn chờ — thẻ đã quyết thì câu này sai. */
           ...(yc.trang_thai === 'cho' ? [`Hết ${ngay(yc.han_duyet, ngu)} chưa duyệt thì yêu cầu tự huỷ và kỹ năng bị huỷ.`] : []),
         ],
@@ -340,7 +340,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         return;
       }
       const cyc = hienTaiCua(db(), yc.hoc_vien_id!).cycle;
-      if (!cyc) throw badRequest('Em không còn lộ trình đang chạy — không áp được đề xuất.');
+      if (!cyc) throw badRequest('HV không còn lộ trình đang chạy — không áp được đề xuất.');
       if (d.truong === 'target') reviseTarget(p, cyc.id, { newTarget: d.moi, reason: yc.ly_do });   // số hoặc KCK (Q29-1)
       else updateCycle(p, cyc.id, { route: String(d.moi) });
     },
@@ -383,7 +383,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         /* Target cũ `null` = chưa có Target (trả được, `reviseTarget` nhận null / "KCK"); thẻ không ghi `cu` hoặc lộ trình cũ trống → chỉ đường. */
         if (!('cu' in d) || (d.truong !== 'target' && d.cu == null)) throw badRequest('Không có giá trị trước đề xuất để trả lại — sửa Target / lộ trình ở hồ sơ học viên.');
         const cyc = hienTaiCua(db(), yc.hoc_vien_id!).cycle;
-        if (!cyc) throw badRequest('Em không còn lộ trình đang chạy — sửa ở hồ sơ học viên.');
+        if (!cyc) throw badRequest('HV không còn lộ trình đang chạy — sửa ở hồ sơ học viên.');
         if (d.truong === 'target') reviseTarget(p, cyc.id, { newTarget: d.cu ?? null, reason: 'Huỷ quyết định đề xuất sửa Target' });
         else updateCycle(p, cyc.id, { route: String(d.cu) });
       },
@@ -436,7 +436,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         `SELECT sc.id, sc.owner_user_id, COALESCE(sc.student_id, a.student_id) AS sid, a.class_id, sc.han_xac_nhan AS han
            FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
            JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
-          WHERE sc.status != 'done' AND ${HV_DANG_HOC_SQL('s')}   /* K3-41: em Tạm dừng không bị Báo Head */
+          WHERE sc.status != 'done' AND ${HV_DANG_HOC_SQL('s')}   /* K3-41: HV Tạm dừng không bị Báo Head */
             AND sc.han_xac_nhan < ?
             AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'bao_len_nguyen_nhan' AND y.doi_tuong_loai = 'sos_case'
                              AND y.doi_tuong_id = sc.id AND y.trang_thai = 'cho')`,
@@ -588,11 +588,11 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
          tính hai lần → chặn khi vi phạm của lần này đã nằm trong lần xử lý khác tạo sau (id lớn hơn), còn hiệu lực. */
       chan: (conn, yc) => (yc.trang_thai === 'duyet' && conn.prepare(
         `SELECT 1 FROM viec_bao_ph_lan l JOIN viec_bao_ph v ON v.id = l.viec_id WHERE v.measure_id = ? LIMIT 1`).get(yc.doi_tuong_id)
-        ? 'TVV đã ghi kết quả báo PH của lần xử lý này — không huỷ quyết định được. Muốn đổi: Thu hồi ở tab Ý thức của em.'
+        ? 'TVV đã ghi kết quả báo PH của lần xử lý này — không huỷ quyết định được. Muốn đổi: Thu hồi ở tab Ý thức của HV.'
         : yc.trang_thai === 'tu_choi' && conn.prepare(
         `SELECT 1 FROM measure_violations mv JOIN measure_violations k ON k.violation_id = mv.violation_id AND k.measure_id > mv.measure_id
            JOIN discipline_measures m ON m.id = k.measure_id WHERE mv.measure_id = ? AND m.status NOT IN ('tu_choi', 'thu_hoi') LIMIT 1`).get(yc.doi_tuong_id)
-        ? 'Vi phạm của đề xuất này đã nằm trong lần xử lý khác — không huỷ quyết định được. Sửa ở tab Ý thức của em.' : null),
+        ? 'Vi phạm của đề xuất này đã nằm trong lần xử lý khác — không huỷ quyết định được. Sửa ở tab Ý thức của HV.' : null),
     },
     /* OV-7a: GVCN sửa ghi chú (bằng chứng thêm / bỏ ở panel lần xử lý — thẻ đếm lại) hoặc Rút (lần xử lý chờ duyệt xoá như Xoá lần xử lý). */
     khiSua: (p, yc, v) => {
@@ -766,7 +766,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       return {
         tieuDe: 'Bàn giao quá hạn',   // OV-11c (CV-10): lớp đã ở dòng phụ của thẻ (`yc.lop`) — không lặp
         phu: x?.ten_gv ? `GVCN ${x.ten_gv}` : 'Lớp chưa có GVCN',
-        dong: [`${x?.n ?? 0} em chưa được xác nhận bàn giao (hạn hết ${ngay(yc.han_duyet, ngu)}).`],
+        dong: [`${x?.n ?? 0} HV chưa được xác nhận bàn giao (hạn hết ${ngay(yc.han_duyet, ngu)}).`],
         mo: `/hoc-vien/lop/${yc.doi_tuong_id}?viec=ban-giao`,
         duLieu: { tenGv: x?.ten_gv ?? null, ownerId: x?.owner ?? null },
       };
@@ -798,7 +798,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       const x = ngu.them.get(yc.id);
       return {
         tieuDe: 'Lớp hết khoá · chưa có quyết định chuyển lớp',   // OV-11c (CV-10): lớp ở dòng phụ của thẻ
-        dong: [`${x?.n ?? 0} em chưa có quyết định chuyển lớp.`],
+        dong: [`${x?.n ?? 0} HV chưa có quyết định chuyển lớp.`],
         mo: `/hoc-vien/lop/${yc.doi_tuong_id}?viec=chuyen-tiep`,
       };
     },
@@ -878,7 +878,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     chet: {
       sql: `NOT EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.id = y.doi_tuong_id AND a.status = 'planned')
               OR EXISTS (SELECT 1 FROM assessment_attempts a JOIN students s ON s.id = a.student_id WHERE a.id = y.doi_tuong_id AND s.archived_at IS NOT NULL)`,   // Lưu trữ (26/11)
-      lyDo: 'Bài đã có điểm đủ, đã huỷ hoặc em vào Lưu trữ',
+      lyDo: 'Bài đã có điểm đủ, đã huỷ hoặc HV vào Lưu trữ',
     },
     nap: (conn, ds) => napNguoiNhac(conn, ds, napTheoDoiTuong(conn, ds,
       `SELECT a.id, s.full_name, rp.week_start FROM assessment_attempts a JOIN students s ON s.id = a.student_id LEFT JOIN report_periods rp ON rp.id = a.planned_period_id WHERE a.id IN (?)`)),
@@ -1072,7 +1072,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       /* C-4 (RKC-3b): sau khi Head duyệt, GVCN đã lưu lần xử lý MỚI theo bậc mới → đảo dòng khai sẽ làm bậc và lịch sử lệch nhau → chặn, nói lý do + bước tiếp (như thẻ Ý thức). */
       chan: (conn, yc) => (yc.trang_thai === 'duyet' && yc.xu_ly_luc && conn.prepare(
         `SELECT 1 FROM discipline_measures WHERE student_id = ? AND status IN ('done', 'cho_duyet', 'da_duyet') AND created_at > ? LIMIT 1`).get(yc.doi_tuong_id, yc.xu_ly_luc)
-        ? 'GVCN đã xử lý theo bậc mới — không huỷ quyết định được. Muốn đổi: sửa lại bậc ở tab Ý thức của em.' : null),
+        ? 'GVCN đã xử lý theo bậc mới — không huỷ quyết định được. Muốn đổi: sửa lại bậc ở tab Ý thức của HV.' : null),
     },
     /* Bậc khai đã khác lúc gửi (Head / Quản trị sửa thẳng, Hoàn tác lô xoá dòng khai) hoặc em đã lưu trữ → thẻ tự đóng, GVCN có chuông "Tự đóng: …". */
     chet: {
@@ -1093,7 +1093,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
           ...(d.thang ? [`${d.thang.length === 7 ? 'Tháng' : 'Ngày'} xử lý: ${hienONgay(d.thang, 'ngay-hoac-thang')}`] : []),
           ...(yc.trang_thai === 'cho' && yc.han_duyet ? [`Quá ${ngay(yc.han_duyet, ngu)} chưa duyệt: giữ quyết định GVCN`] : []),
         ],
-        neuDuyet: `Bậc em đã tới thành ${ten(d.bac)} · lần xử lý kế tiếp: ${nhanLoaiXuLy(kindCuaBac((d.bac ?? 0) + 1))}.`,
+        neuDuyet: `Bậc HV đã tới thành ${ten(d.bac)} · lần xử lý kế tiếp: ${nhanLoaiXuLy(kindCuaBac((d.bac ?? 0) + 1))}.`,
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, { tab: 'y-thuc' }) : undefined,
       };
     },

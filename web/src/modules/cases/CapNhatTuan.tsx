@@ -310,7 +310,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   const mucHt = htMuc ?? CASE_OUTCOMES.find((x) => CASE_OUTCOME_LABEL[x] === outcomeLabelFor(outcome)) ?? '';
   const noteHt = htNote ?? (nhanXetTheoBuoi ? ghepBuoi : progress);
   const htTienBoRo = mucHt === 'much_better';   // N56 ⑤: "Tiến bộ rõ" — kết luận để trống được (máy chủ cùng luật)
-  if (coHt) loi.push(...dsLoi([{ khoa: 'ht-muc', nhan: t('Em tiến bộ đến đâu'), chon: true }, { khoa: 'ht-ket-luan', nhan: t('Kết luận'), toiThieu: htTienBoRo ? undefined : CHU_TOI_THIEU_CASE }],
+  if (coHt) loi.push(...dsLoi([{ khoa: 'ht-muc', nhan: t('HV tiến bộ đến đâu'), chon: true }, { khoa: 'ht-ket-luan', nhan: t('Kết luận'), toiThieu: htTienBoRo ? undefined : CHU_TOI_THIEU_CASE }],
     { 'ht-muc': mucHt, 'ht-ket-luan': noteHt }));
   const thieu = loi.map((l) => l.nhan);
   const loiCua = (khoa: string) => lf.loiCua(loi, khoa);
@@ -674,7 +674,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
           {lanCuoi && outcome === 'insufficient' && (
             <Truong nhan={t('Lý do chưa đủ dữ liệu')} batBuoc loi={loiCua('ly-do')}>
               <input className="field w-full" {...o('ly-do')} value={reason} onChange={(e) => setReason(e.target.value)}
-                placeholder={t('Ví dụ: Em nghỉ ốm cả tuần cuối, chưa có bài để so')} />
+                placeholder={t('Ví dụ: HV nghỉ ốm cả tuần cuối, chưa có bài để so')} />
             </Truong>
           )}
           {!coBuoi && khoiQd}
@@ -688,7 +688,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
               </label>
               {htCase && (
                 <div className="space-y-3 sm:pl-7">
-                  <Truong nhan={t('Sau cả đợt hỗ trợ, em tiến bộ đến đâu?')} batBuoc as="div" loi={loiCua('ht-muc')}>
+                  <Truong nhan={t('Sau cả đợt hỗ trợ, HV tiến bộ đến đâu?')} batBuoc as="div" loi={loiCua('ht-muc')}>
                     <div className="grid grid-cols-2 gap-2 outline-none sm:grid-cols-4" role="group" {...o('ht-muc')} tabIndex={-1}>
                       {CASE_OUTCOMES.map((x) => (
                         <NutChon key={x} nho chon={mucHt === x} className="justify-center" onClick={() => setHtMuc(x)}>{CASE_OUTCOME_LABEL[x]}</NutChon>

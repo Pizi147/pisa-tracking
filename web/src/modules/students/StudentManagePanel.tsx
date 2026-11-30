@@ -226,7 +226,7 @@ export function HocLaiPanel({ studentId, studentName, lop, onClose, onDone }: Ch
               <>
                 <Truong nhan={t('Lớp')} batBuoc loi={lf.loiCua(loi, 'lop')}>
                   <ChonLop ariaLabel={t('Lớp')} {...lf.o(loi, 'lop')} value={lopMoiId || null} onChange={(id) => setLopMoiId(id ?? '')}
-                    ds={data.lop.filter((l) => l.id !== data.lopCu?.id).map((l) => ({ id: l.id, ma: l.code, phu: [l.ft ? 'Fast Track' : l.tenChuongTrinh, l.gvcn ? `${t('GVCN')} ${l.gvcn}` : null, l.siSo != null ? t('{n} em', { n: l.siSo }) : null].filter(Boolean).join(' · ') }))} />
+                    ds={data.lop.filter((l) => l.id !== data.lopCu?.id).map((l) => ({ id: l.id, ma: l.code, phu: [l.ft ? 'Fast Track' : l.tenChuongTrinh, l.gvcn ? `${t('GVCN')} ${l.gvcn}` : null, l.siSo != null ? t('{n} HV', { n: l.siSo }) : null].filter(Boolean).join(' · ') }))} />
                 </Truong>
                 {canTarget && (
                   <>
@@ -453,14 +453,14 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   }
 
   return (
-    <KhungPanel hd="sua-thong-tin" tieuDe={tiep && tiep.tong > 1 ? `${NHAN_VIEC.info} · ${t('em {stt}/{tong}', { stt: tiep.stt, tong: tiep.tong })}` : NHAN_VIEC.info} hocVien={studentName} lop={lop} onDong={onClose}
+    <KhungPanel hd="sua-thong-tin" tieuDe={tiep && tiep.tong > 1 ? `${NHAN_VIEC.info} · ${t('HV {stt}/{tong}', { stt: tiep.stt, tong: tiep.tong })}` : NHAN_VIEC.info} hocVien={studentName} lop={lop} onDong={onClose}
       /* GD-4b Q68: đi theo việc Bổ sung hồ sơ (`tiep` — chỉ PanelBoSungHoSo truyền) → dòng quy chế. */
       quyChe={tiep ? quyCheBoSungHoSo() : null}
       chan={{
         daSua,
         conThieu: lf.conThieu(loi),
         phu: tiep?.conLai ? <button type="button" className="btn btn-ghost min-h-[44px] sm:min-h-0" onClick={tiep.boQua} disabled={busy}>{t('Bỏ qua ›')}</button> : undefined,
-        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={luu} disabled={busy}>{busy ? t('Đang lưu…') : tiep?.conLai ? t('Lưu · em tiếp ›') : t('Lưu')}</button>,
+        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={luu} disabled={busy}>{busy ? t('Đang lưu…') : tiep?.conLai ? t('Lưu · HV tiếp ›') : t('Lưu')}</button>,
       }}>
       <Khoi tieuDe={t('Học viên')}>
         <Truong nhan={t('Họ tên')} batBuoc loi={lf.loiCua(loi, 'ho-ten')}>
@@ -606,7 +606,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
         </Khoi>
       ) : (
         <Khoi tieuDe={t('Lộ trình đang học')}>
-          <p className="m-0 text-sm text-slate-400">{t('Em chưa có lộ trình — Dự kiến thi, Target, Điểm đầu vào sửa được sau khi em vào lớp.')}</p>
+          <p className="m-0 text-sm text-slate-400">{t('HV chưa có lộ trình — Dự kiến thi, Target, Điểm đầu vào sửa được sau khi HV vào lớp.')}</p>
         </Khoi>
       )}
     </KhungPanel>
@@ -627,8 +627,8 @@ function s5(v: number | null | undefined): string { return v == null ? '' : Stri
 function oCuaLoi(m: string): { khoa: string; nhan: string } | null {
   /* Câu lỗi đã qua dich() ở api.ts: so cả tên ô tiếng Việt lẫn bản dịch. */
   const o: [string, string][] = [['Họ tên', 'ho-ten'], ['Ngày sinh', 'ngay-sinh'], ['Email', 'email'], ['TVV', 'tvv'], ['Dự kiến thi', 'thi'],
-    ['Điểm đầu vào', 'dau-vao'], ['SĐT em', 'phone'], ['SĐT phụ huynh', 'parentPhone']];
+    ['Điểm đầu vào', 'dau-vao'], ['SĐT HV', 'phone'], ['SĐT phụ huynh', 'parentPhone']];
   const x = o.find(([vi]) => m.startsWith(vi) || m.startsWith(dichChu(vi)));
   if (!x) return m.includes('Target') ? { khoa: 'target', nhan: 'Target' } : null;
-  return { khoa: x[1], nhan: dichChu(x[0] === 'SĐT em' ? NHAN_LIEN_HE.phone : x[0] === 'SĐT phụ huynh' ? NHAN_LIEN_HE.parentPhone : x[0]) };
+  return { khoa: x[1], nhan: dichChu(x[0] === 'SĐT HV' ? NHAN_LIEN_HE.phone : x[0] === 'SĐT phụ huynh' ? NHAN_LIEN_HE.parentPhone : x[0]) };
 }

@@ -55,7 +55,7 @@ export async function runPrSCheoCnTests(t: YThucTestKit) {
     const p = gvS();
     const chinh = svc.baiChamSpeaking(p, TODAY), khac = svc.baiChamSpeaking(p, TODAY, null, true);
     assert(khac.soBai > 0, 'dữ liệu demo: cần bài S chờ chấm ở chi nhánh khác');
-    assert(khac.rows.every((r: any) => cnCua(r.classId) !== MB && r.branchName && r.cell.skill === 'speaking' && r.xemHoSo === false), 'dòng chi nhánh khác sai (cần tên chi nhánh, xemHoSo false — hồ sơ em 403)');
+    assert(khac.rows.every((r: any) => cnCua(r.classId) !== MB && r.branchName && r.cell.skill === 'speaking' && r.xemHoSo === false), 'dòng chi nhánh khác sai (cần tên chi nhánh, xemHoSo false — hồ sơ HV 403)');
     assert(khac.rows.filter((r: any) => r.cho).every((r: any) => r.cell.canEdit), 'bài chờ chi nhánh khác không sửa được');
     assert(chinh.rows.every((r: any) => cnCua(r.classId) === MB), 'hàng đợi chính lọt chi nhánh khác');
     const viec = ((mywork.myWork(p).dong ?? []) as any[]).find((x) => x.key === d.KHOA_CHAM_SPEAKING);
@@ -116,8 +116,8 @@ export async function runPrSCheoCnTests(t: YThucTestKit) {
     assert(/const daLuuKhac = \(\) => \{ setSoLuu\(\(n\) => n \+ 1\); khac\.reload\(\); \};/.test(f), 'lưu chi nhánh khác gọi onDaLam');
     assert(/hanSom\(a\.rows\)/.test(g) && !/soSanhLopCham/.test(g), 'lớp phải xếp theo hạn sớm nhất');
     assert(/\(b\.weekStart \?\? ''\)\.localeCompare\(a\.weekStart \?\? ''\)/.test(g), 'trong lớp: tuần gần nhất chưa lên đầu');
-    assert(!/Tuần cũ hơn/.test(f), 'còn "Tuần cũ hơn" (đã bỏ — tuần ghi dưới tên em)');
-    assert(/hienTuan=\{nhieuTuan\}/.test(f), 'tuần dưới tên em chỉ khi lớp nhiều tuần');
+    assert(!/Tuần cũ hơn/.test(f), 'còn "Tuần cũ hơn" (đã bỏ — tuần ghi dưới tên HV)');
+    assert(/hienTuan=\{nhieuTuan\}/.test(f), 'tuần dưới tên HV chỉ khi lớp nhiều tuần');
   });
 
   check('SCN-6 · thứ tự lớp (chủ SP 16/11): lớp thường CÓ bài lên đầu, rồi mã lớp số nhỏ trước; lớp thường hết bài về chỗ theo mã; hàng đợi có cờ laThuong', () => {

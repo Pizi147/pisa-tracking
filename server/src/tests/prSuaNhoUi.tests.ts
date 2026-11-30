@@ -11,8 +11,8 @@ export async function runPrSuaNhoUiTests(t: any) {
   check('SNU-1 · lopChonLoTrinhMoi LT2: lớp LT trước (giữ thứ tự), RF sau và CHỌN ĐƯỢC (LO-TRINH-THEO-HV), không lớp thường', () => {
     const ds = d.lopChonLoTrinhMoi('LT2', [LT110, RF05, TH12, LT112]);
     assert(JSON.stringify(ds.map((x: any) => x.ma)) === JSON.stringify(['MB FT 110', 'MB FT 112', 'CP FT RF 05']), ds.map((x: any) => x.ma).join(','));
-    assert(!ds[2].tat && ds[2].phu === 'FT RF · MB · 3 em', JSON.stringify(ds[2]));
-    assert(!ds[0].tat && !ds[1].tat && ds[0].phu === 'FT LT1 · MB · 3 em', JSON.stringify(ds[0]));
+    assert(!ds[2].tat && ds[2].phu === 'FT RF · MB · 3 HV', JSON.stringify(ds[2]));
+    assert(!ds[0].tat && !ds[1].tat && ds[0].phu === 'FT LT1 · MB · 3 HV', JSON.stringify(ds[0]));
   });
   check('SNU-2 · lopChonLoTrinhMoi RF: lớp RF đứng đầu, lớp LT sau, mọi lớp chọn được', () => {
     const ds = d.lopChonLoTrinhMoi('RF', [LT110, RF05, LT112]);

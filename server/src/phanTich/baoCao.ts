@@ -189,7 +189,7 @@ function thiThangNayTheoPhamVi(cs: { sql: string; params: unknown[] }, f: { bran
   const out = new Map<number, { ngay: string; lop: number }>();
   for (const r of db().prepare(
     `SELECT cy.student_id, MIN(${ngayThi}) AS ngay, MIN(c.id) AS lop FROM learning_cycles cy JOIN students s ON s.id = cy.student_id
-       JOIN enrollments e ON e.student_id = cy.student_id AND e.status = 'active'   -- lớp em đang học (ghi danh còn hiệu lực)
+       JOIN enrollments e ON e.student_id = cy.student_id AND e.status = 'active'   -- lớp HV đang học (ghi danh còn hiệu lực)
        JOIN classes c ON c.id = e.class_id
       WHERE ${where.join(' AND ')} GROUP BY cy.student_id`).all(...args) as any[]) out.set(r.student_id, { ngay: r.ngay, lop: r.lop });
   return out;

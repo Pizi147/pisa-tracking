@@ -58,7 +58,7 @@ export async function runPrOv3bTests(t: YThucTestKit) {
   };
   const diemMt0 = (sid: number, b: { L: number; R: number; W: number; S: number } | { L: number }) => {
     const a = get(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mt0' AND status != 'cancelled'`, sid);
-    assert(!!a, `em ${sid} chưa có MT0`);
+    assert(!!a, `HV ${sid} chưa có MT0`);
     const now = new Date().toISOString();
     const ds = 'R' in b ? [['listening', b.L], ['reading', b.R], ['writing1', b.W], ['writing2', b.W], ['speaking', b.S]] : [['listening', b.L]];
     for (const [k, v] of ds) conn.prepare('INSERT INTO assessment_scores (attempt_id, skill, band, entered_at) VALUES (?,?,?,?)').run(a.id, k, v, now);
@@ -98,7 +98,7 @@ export async function runPrOv3bTests(t: YThucTestKit) {
     assert(!cua(t.addDays(m.nhacTu, -1)), 'hiện trước thứ Hai tuần trước Final');
   });
 
-  check('OV3b-3 · nháp: QL lưu → không lệnh / MT0 / việc / chuông; GV không thấy; GVCN 403; sửa / xoá; lô 3 em 1 lỗi → 2 em lưu', () => {
+  check('OV3b-3 · nháp: QL lưu → không lệnh / MT0 / việc / chuông; GV không thấy; GVCN 403; sửa / xoá; lô 3 HV 1 lỗi → 2 HV lưu', () => {
     const chuongTruoc = get('SELECT COUNT(*) n FROM notifications').n;
     const r = ltt.luuNhap(QL, be, { items: [{ studentId: A, huong: 'fast_track', toClassId: ft, tuan: THU_HAI, mucTieu: 6, ghiChu: 'nháp' }] });
     assert(r.ok.join() === String(A) && !r.failed.length, JSON.stringify(r));
@@ -141,8 +141,8 @@ export async function runPrOv3bTests(t: YThucTestKit) {
     assert(get('SELECT trang_thai FROM lenh_chuyen_lop WHERE id = ?', l.id).trang_thai === 'huy', 'huỷ');
   });
 
-  check('OV3b-5 · GVCN ghi Hướng (một em, cả lớp) → 403; transition không còn coTheGhiHuong', () => {
-    assert(maLoi(() => ltt.ghiLoTrinhTiep(GVCN, C, { huong: 'len_lop' }))?.status === 403, 'một em');
+  check('OV3b-5 · GVCN ghi Hướng (một HV, cả lớp) → 403; transition không còn coTheGhiHuong', () => {
+    assert(maLoi(() => ltt.ghiLoTrinhTiep(GVCN, C, { huong: 'len_lop' }))?.status === 403, 'một HV');
     assert(maLoi(() => ltt.ghiLoTrinhTiepCaLop(GVCN, be, { items: [{ studentId: C, huong: 'len_lop' }] }))?.status === 403, 'cả lớp');
     assert(!('coTheGhiHuong' in tr.transitionPlan(GVCN, be)), 'còn coTheGhiHuong');
     assert(!ltt.lopHocCua(GVCN, C, { class_id: be }).quyen.ghiLoTrinhTiep, 'GVCN còn mục Lộ trình tiếp theo để ghi');
@@ -152,12 +152,12 @@ export async function runPrOv3bTests(t: YThucTestKit) {
     lenh.raLenh(QL, { lopNguonId: be, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [{ studentId: B, huong: 'len_lop', toClassId: ele1, tuan: THU_HAI }] });
     const l = lenhCho(B);
     bg.ghiMon(GVBM, l.id, 'writing', 'Viết ổn, cần thêm từ nối.');
-    bg.xacNhanBanGiao(GVCN, l.id, 'Em chăm, theo kịp lớp, nên lên ELE.');
+    bg.xacNhanBanGiao(GVCN, l.id, 'HV chăm, theo kịp lớp, nên lên ELE.');
     const truoc = [chuong(GV[0], 'lam_lai_ban_giao'), chuong(GV[1], 'lam_lai_ban_giao')];
     lenh.suaLenh(QL, l.id, { toClassId: ele2 });
     const sau = lenhCho(B);
     assert(sau.id === l.id && sau.lop_dich_id === ele2, 'lệnh chưa đổi đích');
-    assert(sau.xac_nhan_luc === null && sau.nhan_xet_chung === 'Em chăm, theo kịp lớp, nên lên ELE.', `xác nhận ${sau.xac_nhan_luc} · nhận xét ${sau.nhan_xet_chung}`);
+    assert(sau.xac_nhan_luc === null && sau.nhan_xet_chung === 'HV chăm, theo kịp lớp, nên lên ELE.', `xác nhận ${sau.xac_nhan_luc} · nhận xét ${sau.nhan_xet_chung}`);
     const mon = get(`SELECT noi_dung, lam_lai FROM ban_giao_mon WHERE lenh_id = ? AND mon = 'writing'`, l.id);
     assert(mon.noi_dung === 'Viết ổn, cần thêm từ nối.' && mon.lam_lai === 1, JSON.stringify(mon));
     assert(bg.viecBanGiao(GV[1]).some((v: any) => v.lopId === be && v.loai === 'gvbm' && v.mon === 'writing'), 'GVBM không có việc làm lại');
@@ -227,7 +227,7 @@ export async function runPrOv3bTests(t: YThucTestKit) {
     migratePrOv3b(conn, a1);
     const nx = nhapCua(x);
     assert(nx && nx.huong === 'len_lop' && nx.lop_dich_id === ele1 && nx.ghi_chu === 'ghi của GVCN', JSON.stringify(nx));
-    assert(!nhapCua(y) && !nhapCua(z), 'chép nhầm em có lệnh / Chưa quyết');
+    assert(!nhapCua(y) && !nhapCua(z), 'chép nhầm HV có lệnh / Chưa quyết');
     assert(get(`SELECT COUNT(*) n FROM lo_trinh_tiep_theo WHERE class_id = ?`, be3).n === 3, 'migrate xoá LTT');
     assert((conn.prepare("SELECT name FROM pragma_table_info('lo_trinh_tiep_theo')").all() as any[]).length === lttCu, 'cột LTT đổi trên DB đã có cột');
     const truoc = get('SELECT COUNT(*) n FROM lo_trinh_nhap').n;

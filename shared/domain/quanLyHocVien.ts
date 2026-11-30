@@ -27,8 +27,8 @@ export const NHAN_VIEC_QUAN_LY: Record<ViecQuanLy, string> = {
  * RKC (chủ SP 07/11 "không chặn cứng", mở Q-B1 "hồ sơ Lưu trữ khoá"): em đã lưu trữ sửa được hồ sơ, lộ trình, Target, điểm, Case như em đang học. Chỉ
  * còn việc CẦN LỚP đi đường có chọn lớp — hai câu chỉ đường dưới (không phải chặn: đường kia làm được ngay).
  */
-export const CAU_LO_TRINH_MOI_LUU_TRU = 'Em đang ở Lưu trữ — mở lộ trình mới bằng Quay lại học (chọn lớp) hoặc Bước tiếp › Lộ trình mới.';
-export const CAU_KET_THUC_CHUYEN_LOP = 'Em đã kết thúc học — chuyển lớp bằng Quay lại học (chọn lớp mới).';
+export const CAU_LO_TRINH_MOI_LUU_TRU = 'HV đang ở Lưu trữ — mở lộ trình mới bằng Quay lại học (chọn lớp) hoặc Bước tiếp › Lộ trình mới.';
+export const CAU_KET_THUC_CHUYEN_LOP = 'HV đã kết thúc học — chuyển lớp bằng Quay lại học (chọn lớp mới).';
 
 export type LopHocQuyen = {
   ghiLoTrinhTiep: boolean; chuyenLop: boolean; /** PR-CT: GVCN đề xuất; Quản lý (`chuyenLop`) ra lệnh. */ deXuatChuyenLop?: boolean; tamDung: boolean; quayLai: boolean;

@@ -271,7 +271,7 @@ export const STUDENT_FILTERS: {
   { key: 'case_working', label: 'Case đang xử lý', needs: 'case.view',
     hint: 'Case đã có phương án và đang trong thời gian theo dõi.' },
   { key: 'case_no_plan', label: 'Case chưa có PA', needs: 'case.view',
-    hint: 'Case đã mở nhưng chưa ai ghi sẽ làm gì cho em.' },
+    hint: 'Case đã mở nhưng chưa ai ghi sẽ làm gì cho HV.' },
   { key: 'case_overdue', label: 'Case quá hạn cập nhật', needs: 'case.view',
     hint: 'Đã qua hẹn xem lại mà chưa ai cập nhật kết quả sau hỗ trợ.' },
   { key: 'my_scores', label: 'Cần nhập điểm Test', needs: 'attempt.view',

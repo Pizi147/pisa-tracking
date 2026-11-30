@@ -76,7 +76,7 @@ export async function runYThucTests(t: YThucTestKit) {
   /** Em của bộ demo theo TÊN — hỏng ngay nếu không có, thay vì soi nhầm em khác. */
   const em = (ten: string) => {
     const e = D.em[ten];
-    assert(e, `Bộ demo phải có em "${ten}" có vi phạm`);
+    assert(e, `Bộ demo phải có HV "${ten}" có vi phạm`);
     return e;
   };
   const the = (loai: string, hv: string) => D.the.filter((x) => x.loai === loai && x.hv === hv);
@@ -310,7 +310,7 @@ export async function runYThucTests(t: YThucTestKit) {
 
   console.log('\nPR-J · 3. Ghi vi phạm (V01–V08)');
 
-  check('PR-J · V01 Mọi giáo viên dạy lớp ghi được vi phạm cho học viên của lớp — không cần em có SOS; ngoài lớp thì không', () => {
+  check('PR-J · V01 Mọi giáo viên dạy lớp ghi được vi phạm cho học viên của lớp — không cần HV có SOS; ngoài lớp thì không', () => {
     const st = makeStudent('V01');
     assert(!one('SELECT COUNT(*) n FROM case_signals WHERE student_id = ?', st.id) && !one('SELECT COUNT(*) n FROM sos_cases WHERE student_id = ?', st.id),
       'Học viên thử phải chưa có SOS hay case nào');
@@ -328,7 +328,7 @@ export async function runYThucTests(t: YThucTestKit) {
     record(gvbm, gone.id);
     const khongLop = makeStudent('V01 chưa xếp lớp');
     conn.prepare('DELETE FROM enrollments WHERE student_id = ?').run(khongLop.id);
-    assertThrows(() => record(P.mbManager, khongLop.id), /chưa xếp lớp|phạm vi|quyền/, 'Ghi vi phạm cho em chưa từng xếp lớp');   // DON-LUONG K23: học xong khoá → "xếp lớp mới trước khi ghi vi phạm"
+    assertThrows(() => record(P.mbManager, khongLop.id), /chưa xếp lớp|phạm vi|quyền/, 'Ghi vi phạm cho HV chưa từng xếp lớp');   // DON-LUONG K23: học xong khoá → "xếp lớp mới trước khi ghi vi phạm"
   });
 
   check('PR-J · V02 Bắt buộc học viên · nhóm · ô Vi phạm 3–60 ký tự (PR-LUI-a1); môn, Mô tả và tệp là tùy chọn', () => {
@@ -434,7 +434,7 @@ export async function runYThucTests(t: YThucTestKit) {
     assert((viol.similarViolations(gvbm, { studentId: st.id, category: 'homework', occurredOn: TODAY }) as any[]).length === 0, 'Vi phạm đã xoá không tính là trùng');
   });
 
-  check('NT-SUA · Hoàn tác ghi vi phạm: người vừa ghi xoá được ngay bản vừa tạo (thùng rác 30 ngày), số vi phạm của em trở lại như trước; GV khác không xoá được', () => {
+  check('NT-SUA · Hoàn tác ghi vi phạm: người vừa ghi xoá được ngay bản vừa tạo (thùng rác 30 ngày), số vi phạm của HV trở lại như trước; GV khác không xoá được', () => {
     const st = makeStudent('NT-SUA');
     const truoc = one('SELECT COUNT(*) n FROM violations WHERE student_id = ?', st.id);
     const v = vid(record(gvbm, st.id, { description: 'Vi phạm vừa ghi, bấm Hoàn tác trong toast' }));
@@ -457,13 +457,13 @@ export async function runYThucTests(t: YThucTestKit) {
     assert(auditOf() === auditBefore, 'Thử lại không ghi audit thêm');
   });
 
-  check('PR-J · V07 (rà soát) Khoá gửi lại chỉ phát lại cho ĐÚNG người, ĐÚNG học viên — dùng khoá của bản ghi khác thì bị từ chối, không lộ vi phạm của em khác', () => {
+  check('PR-J · V07 (rà soát) Khoá gửi lại chỉ phát lại cho ĐÚNG người, ĐÚNG học viên — dùng khoá của bản ghi khác thì bị từ chối, không lộ vi phạm của HV khác', () => {
     const a = makeStudent('V07 khóa A'), b = makeStudent('V07 khóa B');
     const first = record(gvbm, a.id, { idempotencyKey: 'pj-v07-scope' });
     assertThrows(() => record(gvbm, b.id, { idempotencyKey: 'pj-v07-scope' }), /khoá|đã dùng/i, 'Cùng khoá cho học viên khác phải bị từ chối');
     assertThrows(() => record(gvbm2, a.id, { idempotencyKey: 'pj-v07-scope' }), /khoá|đã dùng/i, 'Người khác dùng khoá của người ghi phải bị từ chối');
-    assert(one('SELECT COUNT(*) n FROM violations WHERE student_id = ?', b.id) === 0, 'Bị từ chối mà vẫn ghi vi phạm cho em B');
-    assert(vid(record(gvbm, a.id, { idempotencyKey: 'pj-v07-scope' })) === vid(first), 'Người ghi gửi lại đúng khoá cho đúng em vẫn phải nhận lại bản cũ');
+    assert(one('SELECT COUNT(*) n FROM violations WHERE student_id = ?', b.id) === 0, 'Bị từ chối mà vẫn ghi vi phạm cho HV B');
+    assert(vid(record(gvbm, a.id, { idempotencyKey: 'pj-v07-scope' })) === vid(first), 'Người ghi gửi lại đúng khoá cho đúng HV vẫn phải nhận lại bản cũ');
   });
 
   check('PR-J · V08 (PR-YT4) Ghi vi phạm KHÔNG sinh biện pháp, case, tín hiệu, việc — LG-11: MỘT tin Cập nhật cho GVCN mỗi vi phạm', () => {
@@ -529,7 +529,7 @@ export async function runYThucTests(t: YThucTestKit) {
     viol.editViolation(P.admin, v, { description: 'Quản trị hệ thống sửa vi phạm' });
     const other = vid(record(gvbm2, st.id, { description: 'Vi phạm do GV Writing 2 ghi' }));
     viol.deleteViolation(gvcn, other);
-    const mine = vid(record(gvbm, st.id, { description: 'Vi phạm của mình ghi nhầm em', category: 'conduct' }));
+    const mine = vid(record(gvbm, st.id, { description: 'Vi phạm của mình ghi nhầm HV', category: 'conduct' }));
     viol.deleteViolation(gvbm, mine);
     assert(one('SELECT COUNT(*) n FROM violations WHERE id IN (?, ?)', other, mine) === 0, 'Cả hai phải đã bị xoá');
   });
@@ -599,14 +599,14 @@ export async function runYThucTests(t: YThucTestKit) {
     assert(JSON.stringify([...all.ids].sort((a: number, b: number) => a - b)) === JSON.stringify(truth), 'Tập ID phải bằng sự thật độc lập dựng bằng SQL');
   });
 
-  check('PR-J · J6 `hv-co-vi-pham`: đếm DUY NHẤT học viên có vi phạm — em có ba vi phạm vẫn là MỘT học viên; em chỉ có vi phạm đã xoá thì không', () => {
+  check('PR-J · J6 `hv-co-vi-pham`: đếm DUY NHẤT học viên có vi phạm — HV có ba vi phạm vẫn là MỘT học viên; HV chỉ có vi phạm đã xoá thì không', () => {
     const many = makeStudent('J6 nhiều'), onlyBad = makeStudent('J6 chỉ xoá');
     violations(many.id, 3);
     const [x] = violations(onlyBad.id, 1);
     viol.deleteViolation(gvcn, x);
     const r = ms(P.mbManager, 'hv-co-vi-pham', { branchId: mbId });
-    assert(r.ids.filter((id: number) => id === many.id).length === 1 && r.ids.includes(many.id), 'Em có ba vi phạm xuất hiện đúng một lần');
-    assert(!r.ids.includes(onlyBad.id), 'Em chỉ có vi phạm đã xoá không được đếm');
+    assert(r.ids.filter((id: number) => id === many.id).length === 1 && r.ids.includes(many.id), 'HV có ba vi phạm xuất hiện đúng một lần');
+    assert(!r.ids.includes(onlyBad.id), 'HV chỉ có vi phạm đã xoá không được đếm');
     assert(r.unit === 'hoc-vien' && r.n === r.ids.length && new Set(r.ids).size === r.ids.length, 'Đơn vị học viên, số = độ dài tập, không trùng');
     const truth = ids(`SELECT DISTINCT v.student_id AS id FROM violations v JOIN classes c ON c.id = v.class_id WHERE c.branch_id = ? ORDER BY v.student_id`, mbId);
     assert(JSON.stringify([...r.ids].sort((a: number, b: number) => a - b)) === JSON.stringify(truth), 'Tập ID phải bằng sự thật độc lập');
@@ -695,7 +695,7 @@ export async function runYThucTests(t: YThucTestKit) {
   const gvbmBoard = await call(gvbm, 'GET', `/classes/${CLASS}/y-thuc`);
   const gvcnBoard = await call(gvcn, 'GET', `/classes/${CLASS}/y-thuc`);
   const gvbmHv = await call(gvbm, 'GET', `/students/${hs.id}/y-thuc`);
-  const r1 = await call(gvcn, 'POST', `/students/${hs.id}/y-thuc/xu-ly`, { violationIds: [hv[0]], performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã trao đổi với em và gia đình', bacDaThay: 0 });
+  const r1 = await call(gvcn, 'POST', `/students/${hs.id}/y-thuc/xu-ly`, { violationIds: [hv[0]], performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã trao đổi với HV và gia đình', bacDaThay: 0 });
   const r1Cu = await call(gvcn, 'POST', `/students/${hs.id}/y-thuc/xu-ly`, { violationIds: [hv[1]], performedOn: TODAY, note: 'Bấm từ panel cũ còn bậc 0', bacDaThay: 0 });
   const gvbmRead = await call(gvbm, 'GET', `/y-thuc/xu-ly/${r1.json?.id}`);
   const hs5 = makeStudent('HTTP WL3');
@@ -810,7 +810,7 @@ export async function runYThucTests(t: YThucTestKit) {
     }
     q(`INSERT INTO classes (id, code, branch_id, kind, status, created_at) VALUES (1, 'MB FT 1', 1, 'FT', 'active', ?)`, NOW);
     for (const i of [1, 2]) {
-      q(`INSERT INTO students (id, student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?,1,'active',?)`, i, `PISA${i}`, `Em ${i}`, `em ${i}`, NOW);
+      q(`INSERT INTO students (id, student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?,1,'active',?)`, i, `PISA${i}`, `HV ${i}`, `HV ${i}`, NOW);
       q(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,1,'active','2026-08-01',?)`, i, NOW);
       q(`INSERT INTO learning_cycles (id, student_id, seq, started_at, status, created_at) VALUES (?,?,1,'2026-08-01','active',?)`, i, i, NOW);
     }
@@ -827,7 +827,7 @@ export async function runYThucTests(t: YThucTestKit) {
     rep(A, 1, null, '2026-09-03', null, 'Nói chuyện riêng trong giờ chủ nhiệm');
     const iv = (caseId: number, kind: string, status: string, done: string | null, note: string) =>
       q(`INSERT INTO case_interventions (case_id, kind, description, status, completed_date, performer_name, recorded_by, created_at) VALUES (?,?,?,?,?,?,?,?)`, caseId, kind, note, status, done, kind === 'talk_student' ? 'Cô Hà' : null, 2, NOW);
-    iv(A, 'talk_student', 'completed', '2026-09-02', 'Gặp em cuối buổi');
+    iv(A, 'talk_student', 'completed', '2026-09-02', 'Gặp HV cuối buổi');
     iv(A, 'talk_parent', 'completed', '2026-09-03', 'Gọi cho mẹ');
     const letter = iv(A, 'warning_letter', 'completed', '2026-09-04', 'Gửi thư cảnh cáo');
     /* Tệp bằng chứng đã đính ở PR-N: thư cảnh cáo cũ có tệp, và cả case cũng có một liên kết. */

@@ -76,7 +76,7 @@ export async function runPrRaLuongTests(t: YThucTestKit) {
     assert(chu.o !== ngoai.id && chu.o === r.gv, `chủ Case mới phải là GV Reading đang dạy (${r.gv}), được ${chu.o}`);
   });
 
-  check('RA-LUONG-8 · Case tạm (em KCK, lượt chưa chốt) KHÔNG sinh việc "Mô tả Case" (N8 ④ — SOS tạm không việc)', () => {
+  check('RA-LUONG-8 · Case tạm (HV KCK, lượt chưa chốt) KHÔNG sinh việc "Mô tả Case" (N8 ④ — SOS tạm không việc)', () => {
     const mywork: any = require_mywork;
     const { loadPrincipal: lp } = require_perm;
     const c = conn.prepare(
@@ -109,12 +109,12 @@ export async function runPrRaLuongTests(t: YThucTestKit) {
     assert(items.length > 0 && so === dem && so <= items.length, `soQuaHanLop ${so} ≠ demDongViec ${dem} (${items.length} việc)`);
   });
 
-  check('RA-LUONG-12 · Hàng loạt học viên: lỗi máy chủ ở em giữa lô → em trước đã lưu vẫn báo "ok" + em đó và em sau "chưa lưu", không ném 500 cả lô', () => {
+  check('RA-LUONG-12 · Hàng loạt học viên: lỗi máy chủ ở HV giữa lô → HV trước đã lưu vẫn báo "ok" + HV đó và HV sau "chưa lưu", không ném 500 cả lô', () => {
     const hl: any = require_hangLoat;
     const ds = conn.prepare(
       `SELECT s.id FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id AND c.code = 'MB FT 101'
         WHERE s.status = 'active' AND s.archived_at IS NULL ORDER BY s.id LIMIT 3`).all().map((x: any) => x.id as number);
-    assert(ds.length === 3, 'seed phải có 3 em đang học MB FT 101');
+    assert(ds.length === 3, 'seed phải có 3 HV đang học MB FT 101');
     conn.exec(`CREATE TEMP TRIGGER ra_luong_12 BEFORE UPDATE ON students WHEN NEW.id = ${ds[1]} BEGIN SELECT RAISE(ABORT, 'thu loi may chu'); END`);
     let kq: any = null, nem: any = null;
     try { kq = hl.chay(P.mbManager, { viec: 'tam-dung', studentIds: ds }); } catch (e) { nem = e; }
@@ -125,10 +125,10 @@ export async function runPrRaLuongTests(t: YThucTestKit) {
     } finally { if (kq?.ok?.length) hl.chay(P.mbManager, { viec: 'hoan-tac-tam-dung', studentIds: kq.ok }); }
   });
 
-  check('RA-LUONG-11 · Ý thức cả lớp: lưu được một phần → giữ nháp + còn "đã sửa" (đóng thì hỏi) — không mất chữ đang gõ của em chưa lưu', () => {
+  check('RA-LUONG-11 · Ý thức cả lớp: lưu được một phần → giữ nháp + còn "đã sửa" (đóng thì hỏi) — không mất chữ đang gõ của HV chưa lưu', () => {
     const nguon = fsMod.readFileSync('web/src/modules/yThuc/LoYThucPanel.tsx', 'utf8') as string;
-    assert(/if \(coOk\) \{ if \(!coLoi\) xoaNhap\(\);/.test(nguon), 'xoá nháp cả khi còn em chưa lưu');
-    assert(/daSua: \(!soOk \|\| soLoi > 0\)/.test(nguon), 'còn em chưa lưu mà panel không coi là đã sửa');
+    assert(/if \(coOk\) \{ if \(!coLoi\) xoaNhap\(\);/.test(nguon), 'xoá nháp cả khi còn HV chưa lưu');
+    assert(/daSua: \(!soOk \|\| soLoi > 0\)/.test(nguon), 'còn HV chưa lưu mà panel không coi là đã sửa');
   });
 
   check('RA-LUONG-13 · Thêm học viên: bỏ dòng đã thêm theo dòng ĐÃ GỬI (đối tượng), không theo chỉ số lưới lúc trả về — sửa / dán đè trong lúc chờ không mất dòng', () => {
@@ -136,15 +136,15 @@ export async function runPrRaLuongTests(t: YThucTestKit) {
     assert(/const gui = rows;/.test(nguon) && /rows: gui,/.test(nguon) && /rs\.filter\(\(x\) => !daThem\.has\(x\)\)/.test(nguon), 'commit chưa chụp dòng đã gửi');
   });
 
-  check('RA-LUONG-14 · Hồ sơ HV tab Ý thức: em chưa có lộ trình (`cycle` null) không văng trang — đọc `cy?.ratio` như mọi chỗ khác', () => {
+  check('RA-LUONG-14 · Hồ sơ HV tab Ý thức: HV chưa có lộ trình (`cycle` null) không văng trang — đọc `cy?.ratio` như mọi chỗ khác', () => {
     const nguon = fsMod.readFileSync('web/src/modules/students/StudentDetailPage.tsx', 'utf8') as string;
     const dong = nguon.split('\n').find((l) => l.includes('<StudentYThucSection')) ?? '';
     assert(/thuong=\{!!cy\?\.ratio\}/.test(dong), `tab Ý thức còn đọc cy.ratio khi cy có thể null: ${dong.trim()}`);
   });
 
-  check('RA-LUONG-15 · Sửa cả lớp: một ô lỗi không chặn cả bảng — Lưu gửi các em hợp lệ, em có ô lỗi ở lại lưới (lô lỗi một phần)', () => {
+  check('RA-LUONG-15 · Sửa cả lớp: một ô lỗi không chặn cả bảng — Lưu gửi các HV hợp lệ, HV có ô lỗi ở lại lưới (lô lỗi một phần)', () => {
     const nguon = fsMod.readFileSync('web/src/modules/students/SuaCaLopPanel.tsx', 'utf8') as string;
-    assert(/const guiDuoc = payload\.filter\(\(r\) => !emLoi\.has\(r\.studentId\)\)/.test(nguon) && /chiaLoSuaCaLop\(guiDuoc,/.test(nguon), 'Lưu chưa lọc em lỗi');
+    assert(/const guiDuoc = payload\.filter\(\(r\) => !emLoi\.has\(r\.studentId\)\)/.test(nguon) && /chiaLoSuaCaLop\(guiDuoc,/.test(nguon), 'Lưu chưa lọc HV lỗi');
     assert(!/soLoi > 0 \|\| !xem\}/.test(nguon), 'nút Lưu còn khoá khi có ô lỗi');
   });
 
@@ -219,7 +219,7 @@ export async function runPrRaLuongTests(t: YThucTestKit) {
     assert(!cu.complete && cu.khongDuThi.length === 0, 'chưa có điểm mà không phải Không dự thi → vẫn thiếu');
   });
 
-  check('Q4 (chủ SP 29/10) · Chuyển lớp một em: từ thứ Hai tuần trước Final tới hết tuần Final được CHỌN theo luồng chuyển tiếp (mặc định có); trước đó giữa khoá; FT không', () => {
+  check('Q4 (chủ SP 29/10) · Chuyển lớp một HV: từ thứ Hai tuần trước Final tới hết tuần Final được CHỌN theo luồng chuyển tiếp (mặc định có); trước đó giữa khoá; FT không', () => {
     const ll: any = require_luatLoTrinh;
     const sch: any = require_schedule;
     const d: any = require_d;
@@ -244,7 +244,7 @@ export async function runPrRaLuongTests(t: YThucTestKit) {
     assert(trong > 0 && truoc > 0, `seed phải có lớp thường trong và trước cửa sổ (${trong}, ${truoc})`);
   });
 
-  check('RA-LUONG-5 · Huỷ quyết định chuyển lớp một em có Hoàn tác (cùng đường khôi phục `huy-lenh` → `khoi-phuc-lenh` của Cuối khoá)', () => {
+  check('RA-LUONG-5 · Huỷ quyết định chuyển lớp một HV có Hoàn tác (cùng đường khôi phục `huy-lenh` → `khoi-phuc-lenh` của Cuối khoá)', () => {
     const nguon = fsMod.readFileSync('web/src/modules/students/ChuyenLopPanel.tsx', 'utf8') as string;
     /* #8 (bản rà 11/11): huỷ một bấm dùng chung `huyQuyetDinhNgay` (dải hồ sơ HV + chân panel) — Hoàn tác nằm ở hàm chung. */
     const huy = nguon.slice(nguon.indexOf('export async function huyQuyetDinhNgay'), nguon.indexOf('export function ChuyenLopPanel'));

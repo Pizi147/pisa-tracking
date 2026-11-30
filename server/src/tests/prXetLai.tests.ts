@@ -143,7 +143,7 @@ export async function runPrXetLaiTests(t: YThucTestKit) {
     ban.prepare('DELETE FROM demo_config WHERE key = ?').run(xl.MOC_TU_GIU);
     fn(ban);
   });
-  check('XL-2 · migrate: DB cũ (chưa bảng) → tạo bảng + mốc tự giữ một lần; thẻ "Mini Test chưa đạt" của em KHÔNG có dòng (d) giữ nguyên; chạy hai lần không đổi gì, không tính tập; DB mã hiện hành không đổi', () => {
+  check('XL-2 · migrate: DB cũ (chưa bảng) → tạo bảng + mốc tự giữ một lần; thẻ "Mini Test chưa đạt" của HV KHÔNG có dòng (d) giữ nguyên; chạy hai lần không đổi gì, không tính tập; DB mã hiện hành không đổi', () => {
     const sid = get('SELECT id FROM students ORDER BY id LIMIT 1').id;
     const id = theMini(sid, 999001);
     const a0: string[] = [], a1: string[] = [], a2: string[] = [];
@@ -176,7 +176,7 @@ export async function runPrXetLaiTests(t: YThucTestKit) {
   const C = kb(64, 'hoc_lai', { thiHanh: true });                         // (c) đang học lại ở FOU_D
   const CHO = kb(40, 'len_lop');                                          // lệnh chưa thi hành → dòng ở lớp CŨ
 
-  check('XL-3 · tập em (a)(b)(c) + lệnh chưa thi hành ở lớp cũ; chốt sau Final không dòng; việc QL = số dòng GET, hạn, nút "Xét lại"; QL CP / GVCN / GVBM không việc', () => {
+  check('XL-3 · tập HV (a)(b)(c) + lệnh chưa thi hành ở lớp cũ; chốt sau Final không dòng; việc QL = số dòng GET, hạn, nút "Xét lại"; QL CP / GVCN / GVBM không việc', () => {
     for (const [x, ma, lopId] of [[A, 'a', BE_D.id], [B, 'b', BE_D.id], [C, 'c', FOU_D.id], [CHO, 'a', CHO.fou.id]] as const) {
       const e = dong(x.sid);
       assert(e?.lyDo.ma === ma && e.lopHienTai.id === lopId, `${ma}: ${JSON.stringify(e && { lyDo: e.lyDo, lop: e.lopHienTai })}`);
@@ -191,7 +191,7 @@ export async function runPrXetLaiTests(t: YThucTestKit) {
     const v = viec(QL, BE_D.id);
     const g = trongBoNho(() => xl.xemXetLai(QL, BE_D.id, null));
     assert(v && v.count === g.em.length && v.count >= 2 && v.actionLabel === 'Xét lại' && v.href === `/hoc-vien/lop/${BE_D.id}?viec=xet-lai` && v.due === g.han
-      && v.tieuDe === `Xét lại lộ trình · ${BE_D.code} · ${v.count} em` && /46 %/.test(v.contextLabel), `việc ${JSON.stringify(v)} · GET ${g.em.length} ${g.han}`);
+      && v.tieuDe === `Xét lại lộ trình · ${BE_D.code} · ${v.count} HV` && /46 %/.test(v.contextLabel), `việc ${JSON.stringify(v)} · GET ${g.em.length} ${g.han}`);
     assert(g.lopHocLai.FOU?.some((l: any) => l.id === FOU_D.id) && g.lopHocLai.FOU.some((l: any) => l.id === FOU_CP.id)   // Q-RL6: mọi chi nhánh
       && g.lopHocLai.FOU.findIndex((l: any) => l.id === FOU_D.id) < g.lopHocLai.FOU.findIndex((l: any) => l.id === FOU_CP.id) && !g.chiXem, `lớp học lại (cùng chi nhánh trước): ${JSON.stringify(g.lopHocLai)}`);
     assert(viec(QL, CHO.fou.id)?.count === 1, 'lệnh chưa thi hành: việc ở lớp cũ');
@@ -206,8 +206,8 @@ export async function runPrXetLaiTests(t: YThucTestKit) {
     assert(!trongBoNho(() => xl.xemXetLai(gvCu, CHO.fou.id, null)).em.length, 'GVCN lớp CŨ (lệnh chưa thi hành): không thấy');
     let m = 0; try { trongBoNho(() => xl.ghiNhanXetGvcnMoi(gvCu, CHO.fou.id, CHO.sid, 'x')); } catch (e: any) { m = e.status; }
     assert(m === 403, `GVCN lớp cũ ghi nhận xét: ${m}`);
-    assert(!trongBoNho(() => xl.xemXetLai(GVBM_BE, BE_D.id, null)).em.length && !trongBoNho(() => xl.xemXetLai(P.cpManager, BE_D.id, null)).em.length, 'GVBM / QL CP: em []');
-    assert(trongBoNho(() => xl.xemXetLai(QL, BE_D.id, A.sid)).em.length === 1, '?studentId: một em');
+    assert(!trongBoNho(() => xl.xemXetLai(GVBM_BE, BE_D.id, null)).em.length && !trongBoNho(() => xl.xemXetLai(P.cpManager, BE_D.id, null)).em.length, 'GVBM / QL CP: HV []');
+    assert(trongBoNho(() => xl.xemXetLai(QL, BE_D.id, A.sid)).em.length === 1, '?studentId: một HV');
   });
 
   await checkAsync('XL-3b · HTTP: GET /classes/:id/xet-lai = việc; GVCN ghi nhận xét (PUT), QL thấy; GVBM PUT 403; POST GVCN 403', async () => {
@@ -227,7 +227,7 @@ export async function runPrXetLaiTests(t: YThucTestKit) {
   });
 
   // ---------------------------------------------------------------- XL-4 · POST lô
-  check('XL-4 · lô: (a) Tiếp tục không lý do → lỗi giữ dòng, em khác vẫn lưu; Tiếp tục (b) đóng dòng + Hành trình; Học lại lệnh chưa thi hành = SỬA lệnh (không lệnh thứ hai); Học lại lớp khác chương trình / chi nhánh → lỗi', () => {
+  check('XL-4 · lô: (a) Tiếp tục không lý do → lỗi giữ dòng, HV khác vẫn lưu; Tiếp tục (b) đóng dòng + Hành trình; Học lại lệnh chưa thi hành = SỬA lệnh (không lệnh thứ hai); Học lại lớp khác chương trình / chi nhánh → lỗi', () => {
     const r1 = xl.luuXetLai(QL, BE_D.id, [{ studentId: A.sid, quyetDinh: 'tiep_tuc' }, { studentId: B.sid, quyetDinh: 'tiep_tuc' }]);
     assert(r1.failed.length === 1 && r1.failed[0].studentId === A.sid && r1.failed[0].message === 'Ghi lý do ngắn' && r1.ok.length === 1 && r1.ok[0].studentId === B.sid, JSON.stringify(r1));
     assert(dong(A.sid) && !dong(B.sid), 'A còn dòng, B hết');
@@ -249,12 +249,12 @@ export async function runPrXetLaiTests(t: YThucTestKit) {
     assert(e?.quyetDinh?.quyetDinh === 'hoc_lai' && e.quyetDinh.lopDich === FOU_D.code && !viec(QL, CHO.fou.id), `đã quyết còn sửa được: ${JSON.stringify(e?.quyetDinh)}`);
   });
 
-  check('XL-5 · Hoàn tác Học lại (lệnh chưa thi hành) → NGUYÊN dòng lệnh (xác nhận bàn giao GVCN, lam_lai, Target, hạn), LTT, không chuông / Hành trình còn lại; Học lại em đã thi hành → lệnh giữa khoá mới, Sửa sang Tiếp tục → lệnh mới huỷ; Tạm dừng + Hoàn tác', () => {
+  check('XL-5 · Hoàn tác Học lại (lệnh chưa thi hành) → NGUYÊN dòng lệnh (xác nhận bàn giao GVCN, lam_lai, Target, hạn), LTT, không chuông / Hành trình còn lại; Học lại HV đã thi hành → lệnh giữa khoá mới, Sửa sang Tiếp tục → lệnh mới huỷ; Tạm dừng + Hoàn tác', () => {
     /* Lệnh của CHO đang sửa (XL-4) — đưa về Lên BE trước, rồi dựng bàn giao đã xác nhận để soi Hoàn tác. */
     const id0 = get(`SELECT id FROM xet_lai_lo_trinh WHERE student_id = ? AND quyet_dinh = 'hoc_lai'`, CHO.sid).id;
     assert(!xl.hoanTacXetLai(QL, CHO.fou.id, [id0]).failed.length, 'hoàn tác XL-4');
     const lId = lenhCua(CHO.sid).id;
-    conn.prepare(`UPDATE lenh_chuyen_lop SET xac_nhan_boi = ?, xac_nhan_luc = ?, nhan_xet_chung = 'Em chăm', han_gvcn = '2026-09-30' WHERE id = ?`).run(GVCN_BE.userId, NOW, lId);
+    conn.prepare(`UPDATE lenh_chuyen_lop SET xac_nhan_boi = ?, xac_nhan_luc = ?, nhan_xet_chung = 'HV chăm', han_gvcn = '2026-09-30' WHERE id = ?`).run(GVCN_BE.userId, NOW, lId);
     conn.prepare(`INSERT INTO ban_giao_mon (lenh_id, mon, noi_dung, nguoi_ghi, ghi_luc, lam_lai) VALUES (?, 'reading', 'Đọc chậm', ?, ?, 0)`).run(lId, GVCN_BE.userId, NOW);
     const truoc = { l: get('SELECT * FROM lenh_chuyen_lop WHERE id = ?', lId), bg: all('SELECT * FROM ban_giao_mon WHERE lenh_id = ?', lId),
       ltt: get('SELECT * FROM lo_trinh_tiep_theo WHERE student_id = ? AND class_id = ?', CHO.sid, CHO.fou.id),
@@ -306,7 +306,7 @@ export async function runPrXetLaiTests(t: YThucTestKit) {
     assert(!h2.failed.length && get('SELECT status FROM students WHERE id = ?', D1.sid).status === 'active' && dong(D1.sid)?.lyDo.ma === 'a', `hoàn tác tạm dừng: ${JSON.stringify(h2)}`);
   });
 
-  check('XL-5b · hết hạn: CN tuần 2 còn dòng, T2 sau tự ghi "Tiếp tục" (tu_dong) một lần, chạy hai lần không trùng; em đã chuyển trước hạn → không ghi', () => {
+  check('XL-5b · hết hạn: CN tuần 2 còn dòng, T2 sau tự ghi "Tiếp tục" (tu_dong) một lần, chạy hai lần không trùng; HV đã chuyển trước hạn → không ghi', () => {
     const han = dong(C.sid).han;
     assert(dong(C.sid, han), 'ngày hạn còn dòng');
     const D2 = kb(42, 'len_lop', { thiHanh: true });
@@ -416,21 +416,21 @@ export async function runPrXetLaiTests(t: YThucTestKit) {
   })();
   const chuong = (uid: number, dich: number) => get(`SELECT * FROM notifications WHERE user_id = ? AND kind = 'sap_nhan' AND dedup_key = ?`, uid, `sap_nhan:${dich}:${X.fou.id}:${TODAY}`);
 
-  check('XL-7 · Hoàn tác Học lại (lệnh chưa thi hành): chuông "Sắp nhận" đếm lại từ bảng lệnh — chuông dùng chung với em khác giữ, chỉ đổi số; chuông khác không bị xoá', () => {
+  check('XL-7 · Hoàn tác Học lại (lệnh chưa thi hành): chuông "Sắp nhận" đếm lại từ bảng lệnh — chuông dùng chung với HV khác giữ, chỉ đổi số; chuông khác không bị xoá', () => {
     const r = xl.luuXetLai(QL, X.fou.id, [{ studentId: X.sid, quyetDinh: 'hoc_lai', toClassId: FOU_N.id, tuan: THU_HAI }, { studentId: Y.sid, quyetDinh: 'hoc_lai', toClassId: FOU_N.id, tuan: THU_HAI }]);
     assert(!r.failed.length && r.ok.length === 2, JSON.stringify(r));
-    assert(chuong(GVCN_N.userId, FOU_N.id)?.title === `Sắp nhận 2 em vào lớp ${FOU_N.code}`, `tiền đề: ${JSON.stringify(chuong(GVCN_N.userId, FOU_N.id))}`);
+    assert(chuong(GVCN_N.userId, FOU_N.id)?.title === `Sắp nhận 2 HV vào lớp ${FOU_N.code}`, `tiền đề: ${JSON.stringify(chuong(GVCN_N.userId, FOU_N.id))}`);
     /* Chuông của người khác sinh SAU quyết định (trong dải id cũ) — không được mất. */
     conn.prepare(`INSERT INTO notifications (user_id, kind, title, dedup_key, created_at) VALUES (?, 'khac', 'Chuông khác', ?, ?)`).run(GVBM_BE.userId, `xl7:${NOW}`, NOW);
     const idX = r.ok.find((o: any) => o.studentId === X.sid).id;
     const h = xl.hoanTacXetLai(QL, X.fou.id, [idX]);
     assert(!h.failed.length, JSON.stringify(h));
-    assert(chuong(GVCN_N.userId, FOU_N.id)?.title === `Sắp nhận 1 em vào lớp ${FOU_N.code}`, `chuông dùng chung đổi số: ${JSON.stringify(chuong(GVCN_N.userId, FOU_N.id))}`);
+    assert(chuong(GVCN_N.userId, FOU_N.id)?.title === `Sắp nhận 1 HV vào lớp ${FOU_N.code}`, `chuông dùng chung đổi số: ${JSON.stringify(chuong(GVCN_N.userId, FOU_N.id))}`);
     assert(get(`SELECT 1 FROM notifications WHERE dedup_key = ?`, `xl7:${NOW}`), 'chuông khác còn');
     assert(lenhCua(X.sid).lop_dich_id === BE_D.id && lenhCua(Y.sid).lop_dich_id === FOU_N.id, 'X về BE_D, Y vẫn FOU_N');
     /* Hoàn tác nốt Y → FOU_N không còn em: chuông hôm nay của lớp đó bỏ (không còn "Sắp nhận 0 em"). */
     const idY = r.ok.find((o: any) => o.studentId === Y.sid).id;
-    assert(!xl.hoanTacXetLai(QL, X.fou.id, [idY]).failed.length && !chuong(GVCN_N.userId, FOU_N.id), 'hết em: bỏ chuông hôm nay');
+    assert(!xl.hoanTacXetLai(QL, X.fou.id, [idY]).failed.length && !chuong(GVCN_N.userId, FOU_N.id), 'hết HV: bỏ chuông hôm nay');
   });
 
   check('XL-8 · lệnh đã đổi ở Chuyển lớp sau quyết định Xét lại → Hoàn tác 409 "dùng Chuyển lớp", lệnh giữ bản đã đổi', () => {
@@ -463,7 +463,7 @@ export async function runPrXetLaiTests(t: YThucTestKit) {
     } finally { setConfig('demo_date', cu); }
   });
 
-  check('XL-10 · Mini Test < 70 % mà em KHÔNG ở tập Xét lại → vẫn thẻ "Mini Test chưa đạt" như trước; có dòng (d) → không thẻ', () => {
+  check('XL-10 · Mini Test < 70 % mà HV KHÔNG ở tập Xét lại → vẫn thẻ "Mini Test chưa đạt" như trước; có dòng (d) → không thẻ', () => {
     const H = kb(55, 'len_lop', { thiHanh: true });
     const mt = get('SELECT * FROM mini_test WHERE student_id = ?', H.sid);
     assert(mt, 'tiền đề: H có Mini Test');
@@ -472,13 +472,13 @@ export async function runPrXetLaiTests(t: YThucTestKit) {
     assert(!dong(H.sid) && get(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? AND trang_thai = 'cho'`, mt.id), 'ngoài tập: thẻ Báo QL');
   });
 
-  check('XL-11 · luuXetLai: một em hai mục trong cùng lô → 400', () => {
+  check('XL-11 · luuXetLai: một HV hai mục trong cùng lô → 400', () => {
     let ma = 0;
     try { xl.luuXetLai(QL, BE_D.id, [{ studentId: A.sid, quyetDinh: 'tiep_tuc', lyDo: 'x' }, { studentId: A.sid, quyetDinh: 'dung', lyDo: 'y' }]); } catch (e: any) { ma = e.status; }
     assert(ma === 400, `mã ${ma}`);
   });
 
-  check('XL-12 · em ĐANG có lệnh chờ của quyết định Xét lại trước (dòng mở lại vì Final sửa): Học lại lần hai SỬA lệnh đó, Hoàn tác trả lệnh đó (không huỷ); bàn giao / cron đổi loi, thu_ngay, xác nhận không chặn Hoàn tác', () => {
+  check('XL-12 · HV ĐANG có lệnh chờ của quyết định Xét lại trước (dòng mở lại vì Final sửa): Học lại lần hai SỬA lệnh đó, Hoàn tác trả lệnh đó (không huỷ); bàn giao / cron đổi loi, thu_ngay, xác nhận không chặn Hoàn tác', () => {
     const K = kb(45, 'len_lop', { thiHanh: true });
     const r1 = xl.luuXetLai(QL, BE_D.id, [{ studentId: K.sid, quyetDinh: 'hoc_lai', toClassId: FOU_D.id, tuan: THU_HAI }]);
     assert(!r1.failed.length, JSON.stringify(r1));
@@ -500,7 +500,7 @@ export async function runPrXetLaiTests(t: YThucTestKit) {
     assert(get('SELECT 1 FROM xet_lai_lo_trinh WHERE id = ?', r1.ok[0].id), 'quyết định trước còn');
   });
 
-  check('XL-13 · Hoàn tác Tạm dừng khi trạng thái em đã bị người khác đổi (Kết thúc học) → 409, không đảo; còn đúng trạng thái đã quyết → đảo', () => {
+  check('XL-13 · Hoàn tác Tạm dừng khi trạng thái HV đã bị người khác đổi (Kết thúc học) → 409, không đảo; còn đúng trạng thái đã quyết → đảo', () => {
     const S = kb(45, 'len_lop', { thiHanh: true });
     const r = xl.luuXetLai(QL, BE_D.id, [{ studentId: S.sid, quyetDinh: 'dung', trangThai: 'inactive', lyDo: 'Nghỉ ốm' }]);
     assert(!r.failed.length, JSON.stringify(r));
@@ -513,7 +513,7 @@ export async function runPrXetLaiTests(t: YThucTestKit) {
     assert(!h2.failed.length && get('SELECT status FROM students WHERE id = ?', S.sid).status === 'active', `đúng trạng thái: ${JSON.stringify(h2)}`);
   });
 
-  check('XL-RA (RA-LUONG-16) · Tạm dừng ở Xét lại khi em còn lệnh chuyển CHƯA thi hành → huỷ lệnh cùng quyết định; Hoàn tác → lệnh và trạng thái trở lại', () => {
+  check('XL-RA (RA-LUONG-16) · Tạm dừng ở Xét lại khi HV còn lệnh chuyển CHƯA thi hành → huỷ lệnh cùng quyết định; Hoàn tác → lệnh và trạng thái trở lại', () => {
     const S = kb(45, 'len_lop');
     const lenh = get(`SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`, S.sid);
     assert(lenh, 'tiền đề: lệnh chờ');
@@ -524,7 +524,7 @@ export async function runPrXetLaiTests(t: YThucTestKit) {
       && get('SELECT status FROM students WHERE id = ?', S.sid).status === 'active', `Hoàn tác: ${JSON.stringify(h)}`);
   });
 
-  check('XL-RL6 (Q-RL6 chủ SP 29/10) · thẻ Xét lại: Học lại sang lớp FOU chi nhánh KHÁC → lưu được, như Chuyển lớp một em', () => {
+  check('XL-RL6 (Q-RL6 chủ SP 29/10) · thẻ Xét lại: Học lại sang lớp FOU chi nhánh KHÁC → lưu được, như Chuyển lớp một HV', () => {
     const S = kb(45, 'len_lop');
     const r = xl.luuXetLai(QL, S.fou.id, [{ studentId: S.sid, quyetDinh: 'hoc_lai', toClassId: FOU_CP.id, tuan: THU_HAI }]);
     assert(!r.failed.length && lenhCua(S.sid).lop_dich_id === FOU_CP.id, `khác chi nhánh: ${JSON.stringify(r)} ${JSON.stringify(lenhCua(S.sid))}`);
@@ -546,7 +546,7 @@ export async function runPrXetLaiTests(t: YThucTestKit) {
     assert(/quetXetLaiHetHan\(o\.ngay \?\? demoToday\(\)\)/.test(src), 'chotVangDinhKy: quét theo demoToday()');
   });
 
-  check('XL-6 · tốc độ: tapXetLai cùng số câu SQL khi 3 hay 12 em (≤ 14)', () => {
+  check('XL-6 · tốc độ: tapXetLai cùng số câu SQL khi 3 hay 12 HV (≤ 14)', () => {
     const demCau = (fn: () => void): number => {
       let n = 0; const goc = conn.prepare.bind(conn);
       (conn as any).prepare = (sql: string) => { n += 1; return goc(sql); };

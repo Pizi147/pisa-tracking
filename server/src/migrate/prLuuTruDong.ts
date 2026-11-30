@@ -41,7 +41,7 @@ export function dongLuuTruCu(conn: any): { em: number; case: number; phoiHop: nu
 export function khoiPhucLuuTruDong(conn: any): number[] {
   const ra: number[] = [];
   for (const h of conn.prepare(`SELECT id AS id, entity_id AS sid, after_json AS sau FROM audit_logs WHERE action = '${VIEC}' ORDER BY id DESC`).all() as any[]) {
-    moLaiViecLuuTru(null, h.sid, JSON.parse(h.sau).dongLuuTru, 'Khôi phục việc đã đóng khi em vào Lưu trữ');
+    moLaiViecLuuTru(null, h.sid, JSON.parse(h.sau).dongLuuTru, 'Khôi phục việc đã đóng khi HV vào Lưu trữ');
     conn.prepare(`UPDATE audit_logs SET action = '${VIEC}_khoi_phuc' WHERE id = ?`).run(h.id);
     ra.push(h.sid);
   }
@@ -52,5 +52,5 @@ export function migratePrLuuTruDong(conn: any, applied: string[]) {
   if (conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_LUU_TRU_DONG)) return;
   const k = dongLuuTruCu(conn);
   conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_LUU_TRU_DONG, demoToday(), nowIso());
-  if (k.em) applied.push(`LUU-TRU-DONG: ${k.em} em đang Lưu trữ — đóng ${k.case} Case, ${k.phoiHop} Phối hợp, ${k.meeting} Meeting, ${k.baoPh} Báo PH, ${k.tinhHinh} Tình hình, ${k.traLai} Trả lại (khôi phục: khoiPhucLuuTruDong).`);
+  if (k.em) applied.push(`LUU-TRU-DONG: ${k.em} HV đang Lưu trữ — đóng ${k.case} Case, ${k.phoiHop} Phối hợp, ${k.meeting} Meeting, ${k.baoPh} Báo PH, ${k.tinhHinh} Tình hình, ${k.traLai} Trả lại (khôi phục: khoiPhucLuuTruDong).`);
 }

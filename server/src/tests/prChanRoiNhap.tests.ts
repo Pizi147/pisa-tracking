@@ -117,16 +117,16 @@ export async function runPrChanRoiNhapTests(t: YThucTestKit) {
     const kho = d.taoKhoRoiNhap();
     let lam = 0;
     assert(await kho.xin(async () => { lam++; }) === true && lam === 1, 'không nháp → làm ngay');
-    kho.dat('ck', { moTa: '3 em', conTrong: () => true });   // chỉ nháp ở máy: rời trang không mất, đổi chủ thì mất
+    kho.dat('ck', { moTa: '3 HV', conTrong: () => true });   // chỉ nháp ở máy: rời trang không mất, đổi chủ thì mất
     const p = kho.xin(async () => { lam++; assert(kho.giu(url('/a'), url('/b')) === null, 'đang làm: không giữ điều hướng của chính việc đó'); });
-    assert(kho.dangXin()?.moTa === '3 em' && lam === 1, 'hỏi, chưa làm');
+    assert(kho.dangXin()?.moTa === '3 HV' && lam === 1, 'hỏi, chưa làm');
     kho.tra(false);
     assert(await p === false && lam === 1 && kho.dangXin() === null, 'Ở lại');
     const q = kho.xin(async () => { lam++; });
     kho.tra(true);
     assert(await q === true && lam === 2, 'Bỏ nháp → làm');
   });
-  await checkAsync('CRN-7 lưu rồi đi tiếp cùng lần bấm ("Lưu · em tiếp ›"): bị giữ một nhịp, nguồn gỡ → tự đi tiếp, không hộp', async () => {
+  await checkAsync('CRN-7 lưu rồi đi tiếp cùng lần bấm ("Lưu · HV tiếp ›"): bị giữ một nhịp, nguồn gỡ → tự đi tiếp, không hộp', async () => {
     const { createMemoryRouter } = await import('react-router-dom');
     const kho = d.taoKhoRoiNhap();
     const router = createMemoryRouter([{ path: '*', element: null }], { initialEntries: ['/mock-test/1'] });
@@ -139,7 +139,7 @@ export async function runPrChanRoiNhapTests(t: YThucTestKit) {
     assert(kho.giu(router.state.location, cho()!.location!, 'REPLACE') === null, 'đọc lại kho: không còn gì để mất');
     cho()!.proceed!();      // bộ chặn gốc: `!nGiu` → proceed, không hộp
     await new Promise((r) => setTimeout(r, 0));
-    assert(router.state.location.pathname === '/mock-test/2', 'tới em tiếp');
+    assert(router.state.location.pathname === '/mock-test/2', 'tới HV tiếp');
     kho.dat('hop', { moTa: 'điểm', conTrong: (a: any, b: any, kieu: string) => kieu !== 'POP' && a.pathname === b.pathname, hoi: () => {} });
     await router.navigate('/mock-test/2?kn=R', { replace: true });
     assert(cho()?.state !== 'blocked', '"Lưu · bài tiếp ›" cùng trang: không giữ');

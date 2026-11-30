@@ -11,7 +11,7 @@ export const EN_UI_PHAN_TICH = {
   'Ngoài mẫu': 'Outside sample',
   'PA có kết quả': 'Plans with result',
   'So lượt trước': 'vs previous attempt',
-  "So điểm Overall của lượt với Target đầu ra của chính em (không phải kỳ vọng MT). Mỗi HV tính ở lượt MT của mình trong kỳ. Bấm số để xem danh sách HV.": "Compares the attempt's Overall with the student's own exit Target (not the MT expectation). Each student counts at their own MT attempt in the period. Click a number to see the students.",
+  "So điểm Overall của lượt với Target đầu ra của chính HV (không phải kỳ vọng MT). Mỗi HV tính ở lượt MT của mình trong kỳ. Bấm số để xem danh sách HV.": "Compares the attempt's Overall with the student's own exit Target (not the MT expectation). Each student counts at their own MT attempt in the period. Click a number to see the students.",
   'Tiến bộ theo kỹ năng': 'Progress by skill',
   'Tiến bộ {kn}': 'Progress {kn}',
   'lượt có mốc MT trước': 'attempts with an earlier MT',

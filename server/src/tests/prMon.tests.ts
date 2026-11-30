@@ -172,7 +172,7 @@ export async function runPrMonTests(t: YThucTestKit) {
   const debtMod: any = await import('../worklist/scoreDebt.ts');
   const perm: any = await import('../permissions.ts');
   const no = (lop: number) => (debtMod.scoreDebtCells(P.admin, TODAY, null) as any[]).filter((c) => c.classId === lop);
-  check('MON (4) · nợ điểm Pre FOU: đúng 1 ô tong_hop/em cho GVCN, không ô L/R/W/S; nhập 1 em → bớt 1 (K5-39)', () => {
+  check('MON (4) · nợ điểm Pre FOU: đúng 1 ô tong_hop/em cho GVCN, không ô L/R/W/S; nhập 1 HV → bớt 1 (K5-39)', () => {
     const l = taoLopPreFou(3);
     const ha = perm.loadPrincipal(GVCN_HA);   // nạp lại: phân công mới sau lúc harness dựng P
     const truoc = no(l.classId);
@@ -327,7 +327,7 @@ export async function runPrMonTests(t: YThucTestKit) {
     const ptl = (awaitPtl as any).phanTichLop(P.admin, PF);
     assert(ptl.dong.map((x: any) => x.nhan).join() === 'Tổng hợp' && ptl.cot.map((x: any) => x.nhan).join() === 'Final Test', JSON.stringify({ d: ptl.dong, c: ptl.cot }));
   });
-  check('MON (8) · % Pre FOU trên hàng HV: em 52% → "52%", không SOS (MH7)', () => {
+  check('MON (8) · % Pre FOU trên hàng HV: HV 52% → "52%", không SOS (MH7)', () => {
     const sid = (conn.prepare(`SELECT id FROM students WHERE student_code = (SELECT student_code FROM students WHERE full_name = 'Lê Minh Châu')`).get() as any).id;
     const st = standingMod.standingFor([sid]).get(sid);
     const k = d.ketQuaGanNhat(st);

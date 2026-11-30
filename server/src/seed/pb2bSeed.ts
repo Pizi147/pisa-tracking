@@ -160,7 +160,7 @@ export function buildPb2bDemo(ctx: BuildCtx): { gv: number; lop: number } {
   const pVinh = loadPrincipal(vinh);
   const viPham = (sid: number, ngay: string[], han: string, phanHoi: string) => {
     const ids = ngay.map((d) => (recordViolation(pVinh, { studentId: sid, category: 'homework', description: 'Không làm bài tập về nhà Writing', skill: 'writing1', occurredOn: d }) as any).violation.id as number);
-    xacNhanXuLy(pVinh, sid, { violationIds: ids, performedOn: phanHoi, note: 'Đã trao đổi với em và phụ huynh' });
+    xacNhanXuLy(pVinh, sid, { violationIds: ids, performedOn: phanHoi, note: 'Đã trao đổi với HV và phụ huynh' });
     conn.prepare(`UPDATE violations SET reported_on = occurred_on, created_at = occurred_on || 'T09:00:00.000Z', ghi_nhan_luc = occurred_on,
                     han_xu_ly = ?, phan_hoi_ngay = ? WHERE id IN (${ids.join(',')})`).run(han, phanHoi);
     /* Ngày nhật ký của lần xử lý = ngày xử lý của kịch bản (bộ demo không có gì sau ngày demo — YT4 (11)). */
@@ -179,7 +179,7 @@ export function buildPb2bDemo(ctx: BuildCtx): { gv: number; lop: number } {
     const nn = issuesForTopic(topic, null)[0].code;
     const c = reportIssue(admin, {
       studentId: sid, topic, primaryCode: nn, title: tieuDe, ownerUserId: chu, detectedAt: '2026-09-07',
-      summary: 'Em làm sai lặp lại cùng một dạng bài trong hai tuần liền, cần luyện riêng.', idempotencyKey: `pb2b-pa-${sid}-${topic}`,
+      summary: 'HV làm sai lặp lại cùng một dạng bài trong hai tuần liền, cần luyện riêng.', idempotencyKey: `pb2b-pa-${sid}-${topic}`,
     } as any) as any;
     const iv = recordIntervention(admin, c.id, {
       kind, description: `${tieuDe} — luyện riêng 2 buổi/tuần`, status: 'started', startedDate: '2026-09-07', performerUserId: chu,
@@ -193,7 +193,7 @@ export function buildPb2bDemo(ctx: BuildCtx): { gv: number; lop: number } {
         { tutorId: idTutor(conn, 'Nguyễn Thu Lan'), tutor: 'Nguyễn Thu Lan', nhanXet: 'Nghe chép số điện thoại, đúng 8/10', hinhThuc: 'offline',
           chuanBi: true, taiLieu: true, feedbackGv: true, danhGia: 4 },
         { tutor: 'Ms Mai', nhanXet: 'Nghe tên riêng Part 1, còn sót 2 tên', chuanBi: true, taiLieu: false, feedbackGv: true, danhGia: 2,
-          nhanXetTutor: 'Gửi tài liệu muộn một ngày, em chưa kịp xem trước.' },
+          nhanXetTutor: 'Gửi tài liệu muộn một ngày, HV chưa kịp xem trước.' },
       ] } : {}) } as any);
   };
   paGvThem(em[3].id, 'listening', huong, 'tutor', 'Listening: nghe sót số và tên riêng', 'improved');

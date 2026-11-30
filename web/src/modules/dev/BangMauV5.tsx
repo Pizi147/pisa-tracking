@@ -299,7 +299,7 @@ function PanelViecMau() {
         </Truong>
         <Truong nhan="Ngày"><div className="max-w-[220px]"><ONgay kieu="ngay" value={ngay} onChange={setNgay} toiDa={HOM_NAY} /></div></Truong>
         <Truong nhan="Ghi chú kết quả">
-          <textarea className="field w-full" rows={3} value={ghiChu} placeholder="Ví dụ: Đã gọi mẹ em Yến, mẹ biết và sẽ nhắc em." onChange={(e) => { setGhiChu(e.target.value); setTt(null); }} />
+          <textarea className="field w-full" rows={3} value={ghiChu} placeholder="Ví dụ: Đã gọi mẹ HV Yến, mẹ biết và sẽ nhắc HV." onChange={(e) => { setGhiChu(e.target.value); setTt(null); }} />
         </Truong>
         <label className="flex items-center gap-2 text-[13px] text-slate-400"><input type="checkbox" checked={mat} onChange={(e) => setMat(e.target.checked)} /> Giả lập mất mạng khi lưu</label>
         <LichSuGap so={2}>

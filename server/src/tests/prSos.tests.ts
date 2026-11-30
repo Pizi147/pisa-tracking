@@ -335,7 +335,7 @@ export async function runPrSosTests(t: YThucTestKit) {
     const { st } = mt1Sos3('T3d');
     const c = caseOf(st.id, 'listening');
     assertThrows(() => cases.reportIssue(P.mbManager, { studentId: st.id, cycleId: st.cycleId, topic: 'listening', primaryCode: d.issuesForTopic('listening', null)[0].code,
-      title: 'Báo thêm', summary: 'Em nghe chưa bắt được ý chính ở phần 3, cần xem lại.', mergeIntoExisting: true }),
+      title: 'Báo thêm', summary: 'HV nghe chưa bắt được ý chính ở phần 3, cần xem lại.', mergeIntoExisting: true }),
       /Listening đang có Case chờ mô tả \(MT1 · SOS 3\) — mở Case để ghi mô tả\./, 'gộp vào Case chờ nguyên nhân (OV-12c: MT cũ chờ ghi nhận xét)');
     assert(get('SELECT COUNT(*) n FROM case_issues WHERE case_id = ?', c.id).n === 0, 'đã gộp nguyên nhân');
   });
@@ -343,7 +343,7 @@ export async function runPrSosTests(t: YThucTestKit) {
   // ------------------------------------------------------------------ Task 4 · Xác nhận Case + Xác nhận PA
   const sosAuto: any = await import('../cases/sosAuto.ts');
   const L_CODE = d.issuesForTopic('listening', null)[0].code;
-  const XN = { primaryCode: L_CODE, urgency: 'attention', moTa: 'Em nghe sót số và tên riêng ở Part 1–2.' };
+  const XN = { primaryCode: L_CODE, urgency: 'attention', moTa: 'HV nghe sót số và tên riêng ở Part 1–2.' };
   const MO_TA = 'Tutor Listening hai buổi mỗi tuần, cô Hà chữa bài nghe.';
   check('SOS (4) · (OV-12c) Case MT: Xác nhận Case → 400; nguyên nhân = nhận xét + nhóm ghi ở bài (chip 1 = chính, quan sát = nhận xét) → Chờ xác nhận PA; tên Case giữ; Case vẫn open', () => {
     const { st } = mt1Sos3('T4a');
@@ -413,10 +413,10 @@ export async function runPrSosTests(t: YThucTestKit) {
   check('SOS (5) · Quản lý Duyệt → Case done + dismiss_reason, PA chờ xác nhận cancelled khong_theo_doi, không vào hiệu quả; 3 mốc lịch sử', () => {
     const { st } = mt2W2('T5b');
     const c = cvL(st);
-    sosAuto.guiKhongTheoDoi(P.w2Teacher, c.id, { reasonCode: 'other', reasonText: 'Em ốm cả tuần thi' });
+    sosAuto.guiKhongTheoDoi(P.w2Teacher, c.id, { reasonCode: 'other', reasonText: 'HV ốm cả tuần thi' });
     yc.duyetYeuCau(P.mbManager, theKtd(c.id).id);
     const sau = get('SELECT * FROM sos_cases WHERE id = ?', c.id);
-    assert(sau.status === 'done' && sau.dismiss_reason_code === 'other' && sau.dismiss_reason_text === 'Em ốm cả tuần thi' && sau.closed_by === P.mbManager.userId, JSON.stringify(sau));
+    assert(sau.status === 'done' && sau.dismiss_reason_code === 'other' && sau.dismiss_reason_text === 'HV ốm cả tuần thi' && sau.closed_by === P.mbManager.userId, JSON.stringify(sau));
     const iv = plansOf(c.id)[0];
     assert(iv.status === 'cancelled' && iv.closed_reason === 'khong_theo_doi', JSON.stringify(iv));
     assert(!effectiveness.planOutcomes({ studentIds: [st.id] }).some((r: any) => r.id === iv.id), 'vào hiệu quả');
@@ -432,12 +432,12 @@ export async function runPrSosTests(t: YThucTestKit) {
     sosAuto.guiKhongTheoDoi(owner, c.id, { reasonCode: 'single_incident' });
     const the = theKtd(c.id);
     assertThrows(() => yc.tuChoiYeuCau(P.mbManager, the.id, ''), /lý do/, 'thiếu lý do');
-    yc.tuChoiYeuCau(P.mbManager, the.id, 'Em trượt hai kỹ năng, cần theo dõi');
+    yc.tuChoiYeuCau(P.mbManager, the.id, 'HV trượt hai kỹ năng, cần theo dõi');
     const sau = get('SELECT * FROM sos_cases WHERE id = ?', c.id);
     assert(sau.status === 'open' && sau.han_xac_nhan === d.hanXacNhan(TODAY), JSON.stringify(sau));
-    assert(get(`SELECT note FROM case_milestones WHERE case_id = ? AND kind = 'ql_tu_choi_khong_theo_doi'`, c.id)?.note === 'Em trượt hai kỹ năng, cần theo dõi', 'mốc từ chối');
+    assert(get(`SELECT note FROM case_milestones WHERE case_id = ? AND kind = 'ql_tu_choi_khong_theo_doi'`, c.id)?.note === 'HV trượt hai kỹ năng, cần theo dõi', 'mốc từ chối');
     assert(all(`SELECT title FROM notifications WHERE user_id = ? AND entity_type = 'yeu_cau_duyet' AND entity_id = ?`, owner.userId, the.id)
-      .some((n: any) => /Bị từ chối: Em trượt/.test(n.title)), 'GVBM không nhận thông báo từ chối');
+      .some((n: any) => /Bị từ chối: HV trượt/.test(n.title)), 'GVBM không nhận thông báo từ chối');
     assert(sosState.sosCaseState(c.id).choNhanXet, 'về chờ (OV-12c: Case MT cũ chờ ghi nhận xét)');
   });
   check('SOS (5) · Case đóng vì lý do khác (sửa điểm thành đạt) → thẻ tự đóng (S4-7); Báo QL: quá hạn → thẻ; đang chờ thẻ không theo dõi → không thẻ; có nguyên nhân → tự đóng', () => {
@@ -464,11 +464,11 @@ export async function runPrSosTests(t: YThucTestKit) {
     const { st, a } = mt2W2(name);
     const c = cvL(st);
     const iv = plansOf(c.id)[0];
-    nhanXet(P.w2Teacher, c.id, { primaryCode: W2_CODE, urgency: 'attention', moTa: 'Em viết lạc đề ở Task 2, lập luận yếu.' });
+    nhanXet(P.w2Teacher, c.id, { primaryCode: W2_CODE, urgency: 'attention', moTa: 'HV viết lạc đề ở Task 2, lập luận yếu.' });
     sosAuto.xacNhanPaQuyChe(P.w2Teacher, iv.id, duXacNhan(conn, iv.id, { description: 'Tự học Writing Task 2, viết hai bài mỗi tuần.' }));
     return { st, a, c, iv: get('SELECT * FROM case_interventions WHERE id = ?', iv.id) };
   };
-  const KQ = { outcome: 'partial', note: 'Em viết đủ ý hơn, còn lỗi mạch lạc.' };
+  const KQ = { outcome: 'partial', note: 'HV viết đủ ý hơn, còn lỗi mạch lạc.' };
   check('SOS (6) · PA quy chế chưa tới mốc: Thay / Kết thúc → 400; Điều chỉnh chỉ nhận người + mô tả (gửi ngày bị bỏ qua, mốc giữ)', () => {
     const { iv } = w2DangChay('T6a');
     for (const decision of ['replace', 'end']) {
@@ -485,8 +485,8 @@ export async function runPrSosTests(t: YThucTestKit) {
     const { iv, c } = w2DangChay('T6b');
     conn.prepare('UPDATE case_interventions SET followup_due = ? WHERE id = ?').run(addDays(iv.action_due, -1), iv.id);   // tuần đang ghi chứa mốc
     assert((cases.caseDetail(P.w2Teacher, c.id) as any).interventions.find((x: any) => x.id === iv.id).lanCuoi === true, 'DTO lanCuoi');
-    assertThrows(() => cases.updateResult(P.w2Teacher, iv.id, { outcome: 'insufficient', note: 'Em nghỉ ốm cả tuần cuối.' }), /Lý do/, 'insufficient thiếu lý do');
-    cases.updateResult(P.w2Teacher, iv.id, { outcome: 'insufficient', note: 'Em nghỉ ốm cả tuần cuối.', decisionNote: 'Em ốm, không đủ bài để đánh giá' });
+    assertThrows(() => cases.updateResult(P.w2Teacher, iv.id, { outcome: 'insufficient', note: 'HV nghỉ ốm cả tuần cuối.' }), /Lý do/, 'insufficient thiếu lý do');
+    cases.updateResult(P.w2Teacher, iv.id, { outcome: 'insufficient', note: 'HV nghỉ ốm cả tuần cuối.', decisionNote: 'HV ốm, không đủ bài để đánh giá' });
     const sau = get('SELECT * FROM case_interventions WHERE id = ?', iv.id);
     assert(sau.status === 'completed' && sau.closed_reason === 'het_moc' && sau.completed_date === TODAY, JSON.stringify(sau));
   });
@@ -499,8 +499,8 @@ export async function runPrSosTests(t: YThucTestKit) {
     assert(get('SELECT followup_due f FROM case_interventions WHERE id = ?', tay.id).f === null, 'Giữ nguyên đặt ngày mặc định');
     const ht = (cases.caseDetail(P.mbManager, c.id) as any).hoanThanh;
     assert(ht.an && /^Hoàn thành được sau khi PA theo quy chế kết thúc \(1 tháng · đến /.test(ht.dong), JSON.stringify(ht));
-    assertThrows(() => cases.closeCaseOutcome(P.mbManager, c.id, { outcome: 'improved', note: 'Em tiến bộ rõ ở Task 2.' }), /có PA theo quy chế — kết thúc sớm/, 'Hoàn thành sớm: RKC-2a hỏi, không chặn');
-    assertThrows(() => cases.closeCaseOutcome(P.mbManager, c.id, { note: 'Em tiến bộ rõ ở Task 2.' }), /Mức độ thành công/, 'thiếu kết quả (K3-19)');
+    assertThrows(() => cases.closeCaseOutcome(P.mbManager, c.id, { outcome: 'improved', note: 'HV tiến bộ rõ ở Task 2.' }), /có PA theo quy chế — kết thúc sớm/, 'Hoàn thành sớm: RKC-2a hỏi, không chặn');
+    assertThrows(() => cases.closeCaseOutcome(P.mbManager, c.id, { note: 'HV tiến bộ rõ ở Task 2.' }), /Mức độ thành công/, 'thiếu kết quả (K3-19)');
   });
   check('SOS (6) · until_exam chưa có ngày thi → PA chạy, OV-13a (B): mốc = MT cuối của lộ trình ("đến MT{n} · W…"), không việc Nhập ngày thi; có ngày thi rồi mở Case → mốc theo ngày thi', () => {
     const st = makeStudent('T6d'); const a = mkAttempt(st, 3); enter(a, 'writing1', 7); enter(a, 'writing2', 5.5);
@@ -508,7 +508,7 @@ export async function runPrSosTests(t: YThucTestKit) {
     const iv = plansOf(c.id)[0];
     assert(iv.moc_quy_che === 'until_exam', iv.moc_quy_che);
     conn.prepare('UPDATE learning_cycles SET exam_period_id = NULL, exam_month = NULL, exam_date = NULL WHERE id = ?').run(st.cycleId);
-    nhanXet(P.w2Teacher, c.id, { primaryCode: W2_CODE, urgency: 'attention', moTa: 'Em viết lạc đề ở Task 2, lập luận yếu.' });
+    nhanXet(P.w2Teacher, c.id, { primaryCode: W2_CODE, urgency: 'attention', moTa: 'HV viết lạc đề ở Task 2, lập luận yếu.' });
     sosAuto.xacNhanPaQuyChe(P.w2Teacher, iv.id, duXacNhan(conn, iv.id, { description: 'Tutor Writing Task 2 tới lúc thi, hai buổi mỗi tuần.' }));
     const mtCuoi = sosAuto.mtCuoiCuaLoTrinh([st.cycleId]).get(st.cycleId);
     assert(mtCuoi, 'lộ trình thử phải có MT cuối đã xếp tuần');
@@ -549,7 +549,7 @@ export async function runPrSosTests(t: YThucTestKit) {
     assert(cause && cause.tieuDe === `Mô tả Case · Writing Task 2 · MT2 · ${st.name}` && cause.due === c.han_xac_nhan && cause.actionLabel === 'Mô tả Case', JSON.stringify(cause));
     /* PR-VAI-b (Q5): `headline.next` → `dauHoSo.viec.cuaBan` — GVBM W2 thấy "Ghi nhận xét W2" là việc của mình. */
     assert(/^Mô tả Case W/.test(profileSvc.studentProfile(P.w2Teacher, st.id).dauHoSo.viec.cuaBan[0]?.chu ?? ''), 'đầu hồ sơ chưa dùng việc tiếp v4');
-    nhanXet(P.w2Teacher, c.id, { primaryCode: W2_CODE, urgency: 'attention', moTa: 'Em viết lạc đề ở Task 2, lập luận yếu.' });
+    nhanXet(P.w2Teacher, c.id, { primaryCode: W2_CODE, urgency: 'attention', moTa: 'HV viết lạc đề ở Task 2, lập luận yếu.' });
     const ds = viecCua(P.w2Teacher);
     const xn = ds.find((i) => i.key === `xnpa:${iv.id}`);
     assert(xn && xn.group === 'xac_nhan_pa' && xn.tieuDe === `Xác nhận PA · Writing Task 2 · ${st.name}` && xn.due === c.han_xac_nhan, JSON.stringify(xn));
@@ -557,11 +557,11 @@ export async function runPrSosTests(t: YThucTestKit) {
     assert(d.nhomViecCua('xac_nhan_pa') === 'case-hoc-thuat' && d.LOAI_HAN_CUA_VIEC.xac_nhan_pa === 'xac-minh-sos', 'nhóm / loại hạn');
   });
   /* Lưu trữ (chủ SP 26/11, thay K3-41 cho việc đã đóng): Tạm dừng đóng Case / PA; Quay lại học KHÔNG mở lại. */
-  check('SOS (7) · Em Tạm dừng: Case / PA đóng (không dòng việc, không Báo QL); Quay lại học không mở lại', () => {
+  check('SOS (7) · HV Tạm dừng: Case / PA đóng (không dòng việc, không Báo QL); Quay lại học không mở lại', () => {
     const { st } = mt2W2('T7b');
     const c = cvL(st); const cS = caseOf(st.id, 'speaking');
     const { iv } = (() => {
-      nhanXet(P.admin, cS.id, { primaryCode: d.issuesForTopic('speaking', null)[0].code, urgency: 'attention', moTa: 'Em nói ngắn, thiếu ý mở rộng.' });
+      nhanXet(P.admin, cS.id, { primaryCode: d.issuesForTopic('speaking', null)[0].code, urgency: 'attention', moTa: 'HV nói ngắn, thiếu ý mở rộng.' });
       sosAuto.xacNhanPaQuyChe(P.admin, plansOf(cS.id)[0].id, duXacNhan(conn, plansOf(cS.id)[0].id, { description: 'Tự học Speaking, ghi âm mỗi tuần một bài.' }));
       return { iv: plansOf(cS.id)[0] };
     })();
@@ -569,9 +569,9 @@ export async function runPrSosTests(t: YThucTestKit) {
     conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run(addDays(TODAY, -3), iv.id);
     studentsSvc.setStudentStatus(P.admin, st.id, 'inactive', TODAY, 'Nghỉ ốm dài ngày');
     const khoa = (myworkSvc.myWork(P.admin, { nguoi: 'tat-ca' }).items as any[]).map((i: any) => i.key as string);
-    assert(!khoa.includes(`ghi_nhan_xet:${c.id}`) && !khoa.includes(`action:${iv.id}`), 'em Tạm dừng còn dòng việc Case');
+    assert(!khoa.includes(`ghi_nhan_xet:${c.id}`) && !khoa.includes(`action:${iv.id}`), 'HV Tạm dừng còn dòng việc Case');
     yc.quetYeuCau(TODAY);
-    assert(!get(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_nguyen_nhan' AND doi_tuong_id = ? AND trang_thai = 'cho'`, c.id), 'em Tạm dừng bị Báo QL');
+    assert(!get(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_nguyen_nhan' AND doi_tuong_id = ? AND trang_thai = 'cho'`, c.id), 'HV Tạm dừng bị Báo QL');
     assert(get('SELECT status FROM sos_cases WHERE id = ?', c.id).status === 'done' && get('SELECT status FROM case_interventions WHERE id = ?', iv.id).status === 'cancelled', 'Tạm dừng chưa đóng Case / PA');
     studentsSvc.setStudentStatus(P.admin, st.id, 'active', TODAY, 'Quay lại học');
     const khoa2 = (myworkSvc.myWork(P.admin, { nguoi: 'tat-ca' }).items as any[]).map((i: any) => i.key as string);
@@ -656,8 +656,8 @@ export async function runPrSosTests(t: YThucTestKit) {
     const st = makeStudent('T10a');
     const base = {
       studentId: st.id, cycleId: st.cycleId, topic: 'reading', primaryCode: d.issuesForTopic('reading', null)[0].code,
-      title: 'Nhập bù Reading', summary: 'Em sai nhiều dạng True/False/Not Given.', fromDate: '2026-07-01', toDate: '2026-07-20',
-      outcome: 'improved', note: 'Em đã tiến bộ rõ sau ba tuần.',
+      title: 'Nhập bù Reading', summary: 'HV sai nhiều dạng True/False/Not Given.', fromDate: '2026-07-01', toDate: '2026-07-20',
+      outcome: 'improved', note: 'HV đã tiến bộ rõ sau ba tuần.',
     };
     const pa = (ketQua: string | undefined) => ({ description: 'Luyện dạng T/F/NG', performerSelf: true, fromDate: '2026-07-01', toDate: '2026-07-10', ketQua });
     assertThrows(() => cases.backfillCase(P.admin, { ...base, actions: [pa('partial'), pa(undefined)] }), /Dòng PA 2: chọn Kết quả PA\./, 'thiếu kết quả PA');

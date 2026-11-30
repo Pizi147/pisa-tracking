@@ -71,7 +71,7 @@ export async function runPrBaoCaoLichSuTests(t: { check: any; assert: any; conn:
        FROM learning_cycles cy WHERE cy.thi_that_ngay IS NOT NULL AND cy.outcome IN ('reached', 'not_reached') AND cy.target_score IS NOT NULL AND COALESCE(cy.khong_cam_ket, 0) = 0
          AND cy.thi_that_l IS NOT NULL AND cy.thi_that_r IS NOT NULL AND cy.thi_that_w IS NOT NULL AND cy.thi_that_s IS NOT NULL
        ORDER BY cy.thi_that_ngay LIMIT 1`);
-    assert(c?.cn, 'seed có thi thật đã kết luận của em lớp FT');
+    assert(c?.cn, 'seed có thi thật đã kết luận của HV lớp FT');
     const k = { cn: c.cn as number, ct: 'ft', tu: d.mondayOfDate(d.addDaysIso(c.ngay, -28)), den: d.mondayOfDate(d.addDaysIso(c.ngay, 28)) };
     const so = {
       kqThi: () => { xoaNho(); return JSON.stringify(kqt.ketQuaThiThatKq(P.admin, { branchId: k.cn, tu: k.tu, den: d.addDaysIso(k.den, 6) })); },
@@ -95,7 +95,7 @@ export async function runPrBaoCaoLichSuTests(t: { check: any; assert: any; conn:
     for (const [i, ten] of ['Kết quả thi', 'Báo cáo Kết quả MT', 'Phân tích GV', 'hồ sơ GV'].entries()) assert(sau[i] === truoc[i], `${ten} đổi theo Target hiện tại`);
   }));
 
-  check('PBC-4 · em đổi lớp sau ngày thi thật → lopLucThiThat = lớp cũ; Kết quả thi và Phân tích GV cùng lớp đó', () => thu(() => {
+  check('PBC-4 · HV đổi lớp sau ngày thi thật → lopLucThiThat = lớp cũ; Kết quả thi và Phân tích GV cùng lớp đó', () => thu(() => {
     const { c, k } = thiCo();
     const cu = lt.lopLucThiThat([{ id: c.id, student_id: c.student_id, ngay: c.ngay }]).get(c.id);
     assert(cu, 'có lớp lúc thi');
@@ -125,7 +125,7 @@ export async function runPrBaoCaoLichSuTests(t: { check: any; assert: any; conn:
 
   const soNv: any = await import('../phanTich/soNghiaVu.ts');
   /* Lưu trữ (chủ SP 26/11): em vào Lưu trữ → ô CHƯA làm không tính quá hạn nữa; ô đã xong (Đúng hạn / Làm muộn) kỳ trước giữ nguyên. */
-  check('PBC-5 · em lưu trữ hôm nay → Đúng hạn / Làm muộn kỳ trước giữ nguyên; em thôi học TRƯỚC hạn vẫn bỏ', () => {
+  check('PBC-5 · HV lưu trữ hôm nay → Đúng hạn / Làm muộn kỳ trước giữ nguyên; HV thôi học TRƯỚC hạn vẫn bỏ', () => {
     /* Kỳ trước: hết 2 tuần trước hôm nay — mọi hạn nhập đã qua (ô hạn từ hôm nay trở đi thì em lưu trữ hôm nay đúng là không còn học). */
     const kyTruoc = { ...ky, den: d.addDaysIso(den, -14) };
     const cham = () => { xoaNho(); return JSON.stringify(pt.phanTichGiaoVien(QL, kyTruoc).hang.map((h: any) => [h.id, h.chamDiem?.k === 'so' ? [h.chamDiem.dung, h.chamDiem.muon] : null])); };
@@ -143,7 +143,7 @@ export async function runPrBaoCaoLichSuTests(t: { check: any; assert: any; conn:
       assert(cham() === truoc, 'lưu trữ hôm nay làm đổi Đúng hạn / Làm muộn kỳ trước');
       conn.prepare(`UPDATE students SET finished_at = ?, archived_at = ? WHERE finished_at = ? AND id IN (SELECT student_id FROM enrollments WHERE class_id = ?)`).run(kyTruoc.tu, kyTruoc.tu, sauHan, lop);
       soNv.ghiSoHocVien(ids);
-      assert(cham() !== truoc, 'em thôi học trước hạn vẫn phải bỏ khỏi Chấm điểm');
+      assert(cham() !== truoc, 'HV thôi học trước hạn vẫn phải bỏ khỏi Chấm điểm');
     });
   });
 

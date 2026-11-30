@@ -308,7 +308,7 @@ export async function runMtTrangThaiTests(t: YThucTestKit) {
     s6(a, 'listening');
     const req = choDuyet(a)[0];
     assert(loi(() => absence.decideAbsenceMove(QL, req.id, { approve: false }))?.status === 400, 'thiếu lý do → 400');
-    absence.decideAbsenceMove(QL, req.id, { approve: false, note: 'Em nghỉ dài' });
+    absence.decideAbsenceMove(QL, req.id, { approve: false, note: 'HV nghỉ dài' });
     const k = ky(a, 'listening');
     assert(k.sit_status === 'cancelled' && !k.huy_vang, JSON.stringify(k));
   }));
@@ -582,7 +582,7 @@ export async function runMtTrangThaiTests(t: YThucTestKit) {
   check('LUAT34-L3b · Tutor: người ghi sửa nhận xét quá 24 giờ (có trước → sau); xoá vẫn 24 giờ', () => thu(() => {
     const tutor = one('SELECT id FROM tutors LIMIT 1');
     assert(tutor, 'tiền đề: có tutor');
-    const id = Number(conn.prepare(`INSERT INTO tutor_nhan_xet (tutor_id, ket_luan, noi_dung, nguoi_id, luc) VALUES (?, 'on', 'Dạy đều, em tiến bộ.', ?, '2026-01-01T00:00:00.000Z')`)
+    const id = Number(conn.prepare(`INSERT INTO tutor_nhan_xet (tutor_id, ket_luan, noi_dung, nguoi_id, luc) VALUES (?, 'on', 'Dạy đều, HV tiến bộ.', ?, '2026-01-01T00:00:00.000Z')`)
       .run(tutor.id, P.admin.userId).lastInsertRowid);
     tutors.suaNhanXet(P.admin, id, { ketLuan: 'can_cai_thien', noiDung: 'Cần chuẩn bị bài kỹ hơn.' });
     assert(one('SELECT noi_dung FROM tutor_nhan_xet WHERE id = ?', id).noi_dung === 'Cần chuẩn bị bài kỹ hơn.', 'sửa quá 24 giờ');

@@ -278,7 +278,7 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, onIds, ds, locTren,
         <Card>
           <div className="lt-rong">
             {locThi && trongPham.length > 0
-              ? <><span className="lt-rong-t">{t('Không em nào “{loc}” trong {khoang}.', { loc: tenLoc ?? '', khoang })}</span>
+              ? <><span className="lt-rong-t">{t('Không HV nào “{loc}” trong {khoang}.', { loc: tenLoc ?? '', khoang })}</span>
                 <button type="button" className="btn btn-sm nut-nho" onClick={() => chonLoc(null)}>{t('Xem tất cả · {n}', { n: trongPham.length })}</button></>
               : <span className="lt-rong-t">{t('Không có HV có lịch thi trong {khoang}.', { khoang })}</span>}
           </div>

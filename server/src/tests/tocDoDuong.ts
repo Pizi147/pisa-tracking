@@ -69,7 +69,7 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Tổng quan V5 v23', vai: ['QL', 'QT', 'ADMIN'], url: '/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0' },
   { trang: 'Tổng quan V5 v23', vai: ['CX'], url: '/tong-quan/v5?ct=ft&gon=1' },
   { trang: 'Tổng quan V5 · Công việc Tất cả', vai: ['ADMIN'], url: '/my-work?nguoi=tat-ca&branchId={cn}' },
-  { trang: 'Tổng quan V5 · Em cần chú ý', vai: ['CX'], url: '/tong-quan/chi-nhanh/sos23?ids={sos23}' },
+  { trang: 'Tổng quan V5 · HV cần chú ý', vai: ['CX'], url: '/tong-quan/chi-nhanh/sos23?ids={sos23}' },
   { trang: 'Tổng quan V5', vai: ['TVV'], url: '/tong-quan/tvv/o?o=bao-ph' },
   /* GD-8a: trang đầu TVV MỘT GET — em của TVV (HV của tôi) + chỉ số; thay `/tong-quan/tvv` + `/tong-quan/hoc-vien` khi GD-8 giao diện merge. */
   { trang: 'Trang đầu TVV', vai: ['TVV', 'QL', 'GVCN'], url: '/tong-quan/tvv/em', maChuDich: { QL: 400, GVCN: 400 } },
@@ -202,7 +202,7 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Học viên & Lớp', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/hoc-vien-lop?kem=sos' },
   /* TD-QUET (17/11): trang mở = danh sách + SỐ tab Đang SOS (`kem=sos-dem`); bảng SOS `goc=sos` chỉ khi mở tab. */
   { trang: 'Học viên & Lớp', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/hoc-vien-lop?kem=sos-dem' },
-  { trang: 'Học viên & Lớp · panel một em', vai: MOI_VAI, url: '/hoc-vien-lop/em/{hv}' },
+  { trang: 'Học viên & Lớp · panel một HV', vai: MOI_VAI, url: '/hoc-vien-lop/em/{hv}' },
   { trang: 'Hồ sơ HV CX / Admin', vai: ['CX', 'ADMIN'], url: '/students/{hv}' },
   { trang: 'Học viên & Lớp', vai: MOI_VAI, url: '/hoc-vien-lop/luu-tru' },
   /* OV-15f: góc Lịch thi — em có tháng dự kiến thi chọn + em chưa có dự kiến (lọc tháng ngay trong SQL), kết luận ở cột `learning_cycles.lich_thi_*`. */

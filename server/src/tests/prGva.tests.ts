@@ -113,7 +113,7 @@ export async function runPrGvaTests(t: AnToanTestKit) {
     assert(nPa() === pa0 + 1, `cùng khoá một PA: ${nPa() - pa0}`);
     caseSvc.recordIntervention(P.lrTeacher, caseId, { ...pa, idempotencyKey: 'gva-pa-00002' });
     assert(nPa() === pa0 + 2, 'khác khoá cùng mô tả → hai PA');
-    const fu = { outcome: null, note: 'GVa em tiến bộ ở dạng điền từ.' };
+    const fu = { outcome: null, note: 'GVa HV tiến bộ ở dạng điền từ.' };
     const nFu = () => dem('SELECT COUNT(*) n FROM case_followups WHERE case_id = ? AND note = ?', caseId, fu.note);
     caseSvc.recordFollowUp(P.lrTeacher, caseId, { ...fu, idempotencyKey: 'gva-fu-00001' });
     caseSvc.recordFollowUp(P.lrTeacher, caseId, { ...fu, idempotencyKey: 'gva-fu-00001' });
@@ -292,7 +292,7 @@ export async function runPrGvaTests(t: AnToanTestKit) {
       assert(dem("SELECT COUNT(*) n FROM tasks WHERE idempotency_key = 'gva-dong-0002'") === 1, 'một dòng');
       const nEm = dem('SELECT COUNT(*) n FROM task_students WHERE task_id = ?', r1.json.id);
       const nPa = dem('SELECT COUNT(*) n FROM task_students WHERE task_id = ? AND intervention_id IS NOT NULL', r1.json.id);
-      assert(nEm === nPa, `mỗi em một PA: ${nEm}/${nPa}`);
+      assert(nEm === nPa, `mỗi HV một PA: ${nEm}/${nPa}`);
     });
   } finally {
     try { conn.prepare('DELETE FROM auth_attempts').run(); } catch { /* bảng chưa có */ }

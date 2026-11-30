@@ -68,7 +68,7 @@ export async function runPrOv13hTests(t: YThucTestKit) {
   /** Em mới ở MB FT 101 + lượt Mock sạch, mọi kỹ năng ở tuần `w` (mẫu prHf `dung`). */
   const emFt = (w: string) => {
     seq += 1;
-    const sid = intake.commitIntake(P.admin, { classId: FT101, rows: [{ fullName: `OV13h Em ${seq}`, target: 7, email: `ov13h${seq}@demo.test`, dob: '2010-01-01' }],
+    const sid = intake.commitIntake(P.admin, { classId: FT101, rows: [{ fullName: `OV13h HV ${seq}`, target: 7, email: `ov13h${seq}@demo.test`, dob: '2010-01-01' }],
       idempotencyKey: `ov13h-${seq}` }).studentIds[0] as number;
     const aid = all(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' ORDER BY attempt_no`, sid).map((r) => r.id as number).pop()!;
     const W = week.ensurePeriod(w).id as number;
@@ -249,14 +249,14 @@ export async function runPrOv13hTests(t: YThucTestKit) {
     const r = lenh.raLenh(QL, { lopNguonId: nguon, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [{ studentId: sid, huong: 'len_lop', toClassId: dich, tuan: dm.tuanChonDuoc(TODAY)[0] }] });
     assert(r.ok.length === 1, JSON.stringify(r.failed));
     const l = one('SELECT id FROM lenh_chuyen_lop WHERE student_id = ? ORDER BY id DESC LIMIT 1', sid).id as number;
-    bg.xacNhanBanGiao(loadPrincipal(GV[0]), l, 'Em chăm, ngại nói trước lớp. Mẹ theo sát.');
+    bg.xacNhanBanGiao(loadPrincipal(GV[0]), l, 'HV chăm, ngại nói trước lớp. Mẹ theo sát.');
     run('UPDATE lenh_chuyen_lop SET tuan_bat_dau = ? WHERE id = ?', addDays(TODAY, -7), l);   // đã qua ngày thi hành
     await voiMayChu(TODAY, async (goi) => {
       await ma(await goi(GV[2], `/lenh-chuyen/${l}/ban-giao-mon`, put({ mon: 'listening', noiDung: 'Ghi môn người khác' })), 403, 'GVBM môn khác');
       await ma(await goi(GV[1], `/lenh-chuyen/${l}/ban-giao-mon`, put({ mon: 'listening', noiDung: 'Nghe ý chính tốt, cần luyện điền bản đồ.' })), 200, 'GVBM L sau ngày chuyển');
       assert(nk('ban_giao.ghi_mon', GV[1], sid) === 1, 'thiếu nhật ký ban_giao.ghi_mon');
       await ma(await goi(GV[3], `/lenh-chuyen/${l}/ban-giao`, put({ nhanXetChung: 'GV lớp đích sửa nhận xét chung.' })), 403, 'GV lớp đích');
-      await ma(await goi(GV[0], `/lenh-chuyen/${l}/ban-giao`, put({ nhanXetChung: 'Em chăm, đã mạnh dạn hơn khi nói. Mẹ theo sát qua Zalo.' })), 200, 'GVCN sau ngày chuyển');
+      await ma(await goi(GV[0], `/lenh-chuyen/${l}/ban-giao`, put({ nhanXetChung: 'HV chăm, đã mạnh dạn hơn khi nói. Mẹ theo sát qua Zalo.' })), 200, 'GVCN sau ngày chuyển');
       assert(nk('ban_giao.sua', GV[0], sid) === 1, 'thiếu nhật ký ban_giao.sua');
       const ph = (await (await goi(GV[0], `/lenh-chuyen/ban-giao?lop=${nguon}`)).json()) as any;
       assert(ph.ds?.[0]?.suaDuoc === true, `phiếu GVCN phải còn sửa được: ${JSON.stringify(ph.ds?.[0]?.suaDuoc)}`);
@@ -298,18 +298,18 @@ export async function runPrOv13hTests(t: YThucTestKit) {
   // ------------------------------------------------------------------ 7 · thi thật em Lưu trữ · đề xuất sửa em Tạm dừng
   {
     const x = emFt('2026-12-14');
-    await checkAsync('OV13h-7a · em Lưu trữ: QL nhập thi thật → 200 + nhật ký cycle.thi_that; QL chi nhánh khác → 403; sửa điểm xuất phát → 400 (GIỮ)', async () => {
+    await checkAsync('OV13h-7a · HV Lưu trữ: QL nhập thi thật → 200 + nhật ký cycle.thi_that; QL chi nhánh khác → 403; sửa điểm xuất phát → 400 (GIỮ)', async () => {
       run('UPDATE students SET archived_at = ? WHERE id = ?', new Date().toISOString(), x.sid); xoaNho();
       try {
         await voiMayChu(TODAY, async (goi) => {
           await ma(await goi(P.cpManager.userId, `/cycles/${x.cy}/outcome`, put({ l: 7, r: 7, w: 6.5, s: 6.5 })), 403, 'Head chi nhánh khác');
-          await ma(await goi(QL.userId, `/cycles/${x.cy}/outcome`, put({ l: 7, r: 7, w: 6.5, s: 6.5 })), 200, 'Head nhập thi thật em Lưu trữ');
+          await ma(await goi(QL.userId, `/cycles/${x.cy}/outcome`, put({ l: 7, r: 7, w: 6.5, s: 6.5 })), 200, 'Head nhập thi thật HV Lưu trữ');
           assert(one('SELECT thi_that_l FROM learning_cycles WHERE id = ?', x.cy).thi_that_l === 7 && nk('cycle.thi_that', QL.userId, x.cy) === 1, 'chưa lưu / thiếu nhật ký');
-          await ma(await goi(QL.userId, `/cycles/${x.cy}/baseline`, put({ source: 'mt1' })), 400, 'sửa lộ trình em Lưu trữ');
+          await ma(await goi(QL.userId, `/cycles/${x.cy}/baseline`, put({ source: 'mt1' })), 400, 'sửa lộ trình HV Lưu trữ');
         });
       } finally { run('UPDATE students SET archived_at = NULL WHERE id = ?', x.sid); xoaNho(); }
     });
-    await checkAsync('OV13h-7b · em Tạm dừng: GVCN gửi đề xuất sửa → 200 + nhật ký request.create; GV lớp khác → 403; em Lưu trữ → 400 (GIỮ)', async () => {
+    await checkAsync('OV13h-7b · HV Tạm dừng: GVCN gửi đề xuất sửa → 200 + nhật ký request.create; GV lớp khác → 403; HV Lưu trữ → 400 (GIỮ)', async () => {
       run(`UPDATE students SET status = 'inactive' WHERE id = ?`, x.sid);
       run(`UPDATE enrollments SET status = 'paused' WHERE student_id = ? AND status = 'active'`, x.sid); xoaNho();
       const gvcn = P.coreTeacher.userId;
@@ -318,10 +318,10 @@ export async function runPrOv13hTests(t: YThucTestKit) {
       try {
         await voiMayChu(TODAY, async (goi) => {
           await ma(await goi(ngoai, `/students/${x.sid}/de-xuat-sua`, than), 403, 'GV lớp khác');
-          await ma(await goi(gvcn, `/students/${x.sid}/de-xuat-sua`, than), 200, 'GVCN đề xuất em Tạm dừng');
+          await ma(await goi(gvcn, `/students/${x.sid}/de-xuat-sua`, than), 200, 'GVCN đề xuất HV Tạm dừng');
           assert(nk('request.create', gvcn) >= 1 && one(`SELECT COUNT(*) n FROM yeu_cau_duyet WHERE hoc_vien_id = ? AND loai = 'sua_thong_tin'`, x.sid).n === 1, 'chưa có thẻ / nhật ký');
           run('UPDATE students SET archived_at = ? WHERE id = ?', new Date().toISOString(), x.sid); xoaNho();
-          await ma(await goi(gvcn, `/students/${x.sid}/de-xuat-sua`, post({ truong: 'khac', moi: 'Lần hai', lyDo: 'Thử' })), 400, 'em Lưu trữ');
+          await ma(await goi(gvcn, `/students/${x.sid}/de-xuat-sua`, post({ truong: 'khac', moi: 'Lần hai', lyDo: 'Thử' })), 400, 'HV Lưu trữ');
         });
       } finally {
         run(`UPDATE students SET status = 'active', archived_at = NULL WHERE id = ?`, x.sid);

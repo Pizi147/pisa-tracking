@@ -11,7 +11,7 @@ export const EN_HD_CHU_2111 = {
   'Phần Xếp lịch họp Hoàn thành; Kết quả meeting (CX) và Báo PH (TVV) không chờ.': 'The Schedule meeting part is done; Meeting result (CX) and Parent call (consultant) do not wait.',
   'Chuyển lớp, xoá MT đã có điểm, sửa thông tin HV': 'Transfer a class, delete a MT with scores, edit student details',
   'Chuyển lớp, xoá MT đã có điểm': 'Transfer a class, delete a MT with scores',
-  'Các tab chỉ xem (không có Ý thức, Case); dời lịch MT của em ở Kế hoạch Test.': 'The tabs are view only (no Conduct or Case); move the student’s MT in Test plan.',
+  'Các tab chỉ xem (không có Ý thức, Case); dời lịch MT của HV ở Kế hoạch Test.': 'The tabs are view only (no Conduct or Case); move the student’s MT in Test plan.',
   'Xếp lịch họp và việc được giao cho bạn.': 'Schedule meeting and tasks assigned to you.',
   'Khi GVCN xác nhận Meeting CX/GĐCN: <b>Báo PH</b> › <b>Xếp lịch họp</b>, bấm <b>Hoàn thành</b> (ghi ngày giờ họp nếu muốn).': 'When the core teacher confirms a CX/Branch Director meeting: <b>Parent call</b> › <b>Schedule meeting</b>, click <b>Done</b> (add the date and time if you like).',
   'Lịch MT xếp ở Kế hoạch Test, không qua danh sách này.': 'MT schedules are set in Test plan, not in this list.',
@@ -19,7 +19,7 @@ export const EN_HD_CHU_2111 = {
   'Không: điểm, thông tin HV, Case, Ý thức, Phân tích.': 'Not: scores, student details, Case, Conduct, Analytics.',
   // CX
   'Năm ô: <b>Đạt MT</b> · <b>Đạt Target thi thật</b> · <b>HV SOS 2–3 ›</b> · <b>Chờ KQ thi thật ›</b> · <b>Chưa chốt bước tiếp ›</b>; bấm ô mở danh sách (hai ô đầu chỉ Fast Track).': 'Five tiles: <b>MT met</b> · <b>Real exam target met</b> · <b>Students at SOS 2–3 ›</b> · <b>Awaiting real exam result ›</b> · <b>Next step pending ›</b>; tap a tile to open its list (the first two are Fast Track only).',
-  'GVCN bấm <b>Xác nhận meeting</b> (MT3 SOS 3: có cả phụ huynh) thì BPXL xếp lịch họp, bạn ghi kết quả meeting, TVV của em báo PH; hạn theo Hạn mặc định.': 'When the core teacher clicks <b>Confirm meeting</b> (MT3 SOS 3: parents attend too), the Scheduler sets the meeting, you record the meeting result, and the student’s consultant calls the parents; deadlines follow Default deadlines.',
+  'GVCN bấm <b>Xác nhận meeting</b> (MT3 SOS 3: có cả phụ huynh) thì BPXL xếp lịch họp, bạn ghi kết quả meeting, TVV của HV báo PH; hạn theo Hạn mặc định.': 'When the core teacher clicks <b>Confirm meeting</b> (MT3 SOS 3: parents attend too), the Scheduler sets the meeting, you record the meeting result, and the student’s consultant calls the parents; deadlines follow Default deadlines.',
   'Kết quả meeting là việc của bạn: <b>Công việc › Báo PH</b>, ghi kết quả rồi <b>Hoàn thành</b> (chi nhánh chưa có CX: Head).': 'The meeting result is yours: <b>To do › Parent call</b>, record the result, then <b>Done</b> (branch without CX: Head).',
   'Chuông: khối <b>Việc cần làm</b> (Kết quả meeting, việc được giao cho bạn) và khối <b>Cập nhật</b>.': 'The bell has a <b>To do</b> block (Meeting result, tasks assigned to you) and an <b>Update</b> block.',
   'Mọi việc trong phạm vi của bạn — xem, sửa khi cần; Kết quả meeting và việc được giao là của bạn.': 'Every task in your scope — view it, edit it when needed; Meeting results and tasks assigned to you are yours.',
@@ -28,7 +28,7 @@ export const EN_HD_CHU_2111 = {
   'Cuối khoá: CX chỉ xem, Head chốt. Xét lại lộ trình: CX chỉ xem.': 'End of course: CX can only view; Head confirms. Pathway review: CX can only view.',
   // TVV · CX (dùng chung)
   'Dải số đầu <b>Công việc</b>: <b>Việc</b> · <b>Báo PH đúng hạn</b> · <b>Thi tháng này ›</b> · <b>Chờ KQ ›</b> · <b>Chưa chốt bước tiếp ›</b>.': 'Numbers strip at the top of <b>To do</b>: <b>Tasks</b> · <b>Parent reports on time</b> · <b>Exams this month ›</b> · <b>Awaiting results ›</b> · <b>Next step pending ›</b>.',
-  'Vi phạm GVCN ghi chưa đúng, em chưa thể báo PH.': 'The core teacher’s violation entry is not right, so the parent call cannot be made yet.',
+  'Vi phạm GVCN ghi chưa đúng, HV chưa thể báo PH.': 'The core teacher’s violation entry is not right, so the parent call cannot be made yet.',
   'Ở panel Báo PH vi phạm, bấm <b>Trả lại</b> ở vi phạm đó (cả lần xử lý: <b>Thao tác phụ</b> › <b>Trả lại cả lần xử lý</b>), gõ <b>Lý do trả lại</b>.': 'In the violation parent-call panel, click <b>Return</b> on that violation (whole action: <b>More actions</b> › <b>Return the whole action</b>) and type a <b>Reason</b>.',
   'Lấy lại: <b>Rút</b>; bấm nhầm: <b>Hoàn tác</b>.': 'To take it back: <b>Withdraw</b>; by mistake: <b>Undo</b>.',
   'GV nhận việc Vi phạm bị trả lại; hạn Báo PH tạm dừng.': 'The teacher gets a Returned violation task; the Parent call deadline pauses.',
@@ -51,9 +51,9 @@ export const EN_HD_CHU_2111 = {
   'Nhận thông tin chuyển lớp, đổi GV': 'Receive class transfer / teacher change info',
   'Công việc › Nhận thông tin': 'To do › Info handover',
   'Head ra quyết định chuyển lớp "Từ tuần …" (lớp bạn nhận xếp lịch) hoặc đổi GV có tích "Tạo việc bàn giao".': 'Head decides a class transfer "From week …" (a class you schedule) or a teacher change with "Create handover task" ticked.',
-  'Mở dòng <b>Nhận thông tin</b>, xem bảng em (lớp cũ → lớp mới, tuần bắt đầu, lịch Mock) hoặc cặp GV.': 'Open the <b>Info handover</b> row and read the student table (old → new class, start week, Mock schedule) or the teacher pairs.',
+  'Mở dòng <b>Nhận thông tin</b>, xem bảng HV (lớp cũ → lớp mới, tuần bắt đầu, lịch Mock) hoặc cặp GV.': 'Open the <b>Info handover</b> row and read the student table (old → new class, start week, Mock schedule) or the teacher pairs.',
   'Bấm <b>Xác nhận đã nhận</b>.': 'Click <b>Confirm received</b>.',
-  'Việc Xác nhận; em chuyển sau sẽ vào việc mới.': 'The task is confirmed; students transferred later go into a new task.',
+  'Việc Xác nhận; HV chuyển sau sẽ vào việc mới.': 'The task is confirmed; students transferred later go into a new task.',
   'Bấm <b>Hoàn tác</b> hoặc <b>Mở lại</b>.': 'Click <b>Undo</b> or <b>Reopen</b>.',
   'Không phải lớp của bạn: bấm ô Phụ trách để chuyển cho người khác.': 'Not your class: click the Owner box to pass it to someone else.',
 } as const;

@@ -223,7 +223,7 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
   const emailCu = new Map(dong.map((x) => [x.s.id as number, x.s.email as string | null]));
   const { qua } = chiaLoSuaCaLop(dong.map((x) => ({ studentId: x.s.id as number, email: x.hoSo.email })), (sid) => emailCu.get(sid) ?? null);
   for (const [i, x] of dong.entries()) {
-    if (qua.includes(x.s.id)) x.issues.push({ row: i + 1, field: 'email', message: `${qua.length} em đổi email cho nhau — mỗi lần lưu tối đa ${LO_LUU_SUA_CA_LOP} em; lưu bớt rồi sửa tiếp.`, muc: 'loi' });
+    if (qua.includes(x.s.id)) x.issues.push({ row: i + 1, field: 'email', message: `${qua.length} HV đổi email cho nhau — mỗi lần lưu tối đa ${LO_LUU_SUA_CA_LOP} HV; lưu bớt rồi sửa tiếp.`, muc: 'loi' });
   }
 
   /* Cảnh báo MT sẽ dời (M6) — cùng câu với panel Thông tin HV (`cauMtSeDoi`). Lượt của mọi lộ trình đổi tuần đọc MỘT câu theo lô. */

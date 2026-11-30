@@ -38,7 +38,7 @@ export async function runPrPtPanelTests(t: YThucTestKit & { P: any }) {
     dongLuot(req(() => oTongHop(P.admin, { ...f, khoa: 'tong', cot: cot! })), tong.tong[cot!], cot!);
   });
 
-  check('PT-PANEL · Dưới kỳ vọng · L: dòng là lượt làm em vào ô (mới nhất trong khoảng), cột L nhấn', () => {
+  check('PT-PANEL · Dưới kỳ vọng · L: dòng là lượt làm HV vào ô (mới nhất trong khoảng), cột L nhấn', () => {
     const r: any = req(() => oTongHop(P.admin, { ...f, khoa: 'tong', cot: 'kn:listening' }));
     assert(r.n > 0, 'demo phải có HV dưới kỳ vọng L');
     dongLuot(r, r.n, 'kn:listening');
@@ -54,8 +54,8 @@ export async function runPrPtPanelTests(t: YThucTestKit & { P: any }) {
       if (cu) haiLuot++;
       if (!cu || a.week_start > cu.week_start || (a.week_start === cu.week_start && a.id > cu.id)) mong.set(a.student_id, a);
     }
-    assert(haiLuot > 0, 'demo phải có em dưới kỳ vọng L ở hai lượt trong khoảng (Review Focus 1)');
-    for (const row of r.rows) assert(row.luotDiem.attemptId === mong.get(row.id)?.id, `em ${row.id}: lượt ${row.luotDiem.attemptId} ≠ lượt làm em vào ô ${mong.get(row.id)?.id}`);
+    assert(haiLuot > 0, 'demo phải có HV dưới kỳ vọng L ở hai lượt trong khoảng (Review Focus 1)');
+    for (const row of r.rows) assert(row.luotDiem.attemptId === mong.get(row.id)?.id, `HV ${row.id}: lượt ${row.luotDiem.attemptId} ≠ lượt làm HV vào ô ${mong.get(row.id)?.id}`);
     assert(r.rows.every((row: any) => row.luotDiem.kn.l?.kq === 'duoi'), 'mọi dòng: ô L phải ✗');
   });
 

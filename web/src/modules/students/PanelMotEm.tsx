@@ -213,7 +213,7 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
                   ))}
                 </section>
               )}
-              {!cases.length && <p className="m-0 py-3 text-sm text-slate-400">{t('Em chưa có Case nào.')}</p>}
+              {!cases.length && <p className="m-0 py-3 text-sm text-slate-400">{t('HV chưa có Case nào.')}</p>}
               {cases.map((c) => {
                 const viec = viecCua(c.id);
                 const m = dangMo(c);

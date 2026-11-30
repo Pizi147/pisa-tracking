@@ -11,7 +11,7 @@ export async function runLenLopTests(t: YThucTestKit) {
 
   // ==================================================================== luatDoiLop — 6 dòng bảng luật
 
-  check('PR-LT (1) · luatDoiLop: FT → FT giữ lộ trình, Case đi theo em, endKind chuyen_lop', () => {
+  check('PR-LT (1) · luatDoiLop: FT → FT giữ lộ trình, Case đi theo HV, endKind chuyen_lop', () => {
     const r = d.luatDoiLop({ ma: 'FT', ft: true }, { ma: 'FT', ft: true }, 'giua-khoa');
     assert(r.khoa === 'giu' && r.dongCase === null && r.canMucTieu === false && r.endKind === 'chuyen_lop', JSON.stringify(r));
   });
@@ -41,7 +41,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     assert(r.khoa === 'giu' && r.dongCase === null && r.endKind === 'chuyen_lop', JSON.stringify(r));
   });
 
-  check('PR-LT (1) · luatDoiLop: Progress Test, khác chương trình (xếp lại trình độ) → đóng khoá cũ, Case đi theo em (Q11)', () => {
+  check('PR-LT (1) · luatDoiLop: Progress Test, khác chương trình (xếp lại trình độ) → đóng khoá cũ, Case đi theo HV (Q11)', () => {
     const r = d.luatDoiLop({ ma: 'FOU', ft: false }, { ma: 'BE', ft: false }, 'giua-khoa');
     assert(r.khoa === 'dong-mo' && r.dongCase === null && r.endKind === 'chuyen_lop', JSON.stringify(r));
   });
@@ -126,7 +126,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     assert(r.khongChuyen.bao_luu === 1 && r.khongChuyen.dung_hoc === 0 && r.khongChuyen.chua_quyet === 0, `khongChuyen: ${JSON.stringify(r.khongChuyen)}`);
     assert(r.caseDong === 1 && r.caseDiTheo === 0, `Case: đi theo=${r.caseDiTheo} đóng=${r.caseDong}`);
     assert(
-      r.cau.join(' · ') === '2 em lên MB BE 14 · 1 em sang MB FT 105 (mở lộ trình FT, Target 6.5) · 1 em tạm dừng học (bảo lưu)',
+      r.cau.join(' · ') === '2 HV lên MB BE 14 · 1 HV sang MB FT 105 (mở lộ trình FT, Target 6.5) · 1 HV tạm dừng học (bảo lưu)',
       `Câu bước Xác nhận: ${r.cau.join(' · ')}`,
     );
   });
@@ -138,7 +138,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     ]);
     assert(r.baiChuaLam === 3, `baiChuaLam: ${r.baiChuaLam}`);
     assert(r.khongChuyen.dung_hoc === 1 && r.khongChuyen.chua_quyet === 1, JSON.stringify(r.khongChuyen));
-    assert(r.cau.join(' · ') === '1 em dừng học hẳn · 1 em chưa quyết', r.cau.join(' · '));
+    assert(r.cau.join(' · ') === '1 HV dừng học hẳn · 1 HV chưa quyết', r.cau.join(' · '));
   });
 
   // ==================================================================== khoaLopThuong — ba nhánh phụ
@@ -159,7 +159,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     const het = d.badgeLop({ ...goc, needsPlacement: true, canXepLop: 3 });
     assert(het.hien.map((x: any) => x.key).join(',') === 'chang,thieu-gv', `Hai badge đầu: ${JSON.stringify(het.hien)}`);
     assert(het.an.map((x: any) => x.key).join(',') === 'xep-lop', `Phần gom: ${JSON.stringify(het.an)}`);
-    assert(het.an[0].nhan === 'Cần xếp lớp tiếp · 3' && /hết khoá/.test(het.an[0].title ?? ''), 'Hết khoá: số em cần xếp lớp');
+    assert(het.an[0].nhan === 'Cần xếp lớp tiếp · 3' && /hết khoá/.test(het.an[0].title ?? ''), 'Hết khoá: số HV cần xếp lớp');
     const chua = d.badgeLop({ ...goc, needsPlacement: false, canXepLop: 0 });
     /* PR-Dọn (Câu 2 = B): lớp chưa hết khoá → em chưa có quyết định chuyển lớp (cùng tập dòng Cần xử lý). */
     assert(chua.an[0].nhan === 'Chưa chốt lộ trình · 5' && /Lộ trình tiếp theo/.test(chua.an[0].title ?? '') && chua.an[0].tone === 'warn', JSON.stringify(chua.an[0]));
@@ -359,7 +359,7 @@ export async function runLenLopTests(t: YThucTestKit) {
       /Head/, 'GVBM không dạy lớp này phải bị chặn');
   });
 
-  check('PR-LT (3) · PUT /students/:id/lo-trinh-tiep: em đang học lớp FT → 400 (chỉ áp dụng lớp thường)', () => {
+  check('PR-LT (3) · PUT /students/:id/lo-trinh-tiep: HV đang học lớp FT → 400 (chỉ áp dụng lớp thường)', () => {
     /* OV-3b: chỉ Quản lý ghi — Quản trị đi qua quyền rồi gặp luật "chỉ lớp thường". */
     assertThrows(() => loTrinhTiepSvc.ghiLoTrinhTiep(P.admin, HV1, { huong: 'len_lop' }),
       /lớp thường/, 'Lớp FT phải bị chặn 400');
@@ -391,7 +391,7 @@ export async function runLenLopTests(t: YThucTestKit) {
   });
 
   /* PR-Dọn (Câu 2 = B): đếm em CHƯA CÓ LỆNH chuyển lớp (lệnh `cho` thì hết cờ); "chua_quyet" chỉ còn ảnh hưởng chữ "tiếp theo". */
-  check('PR-LT (3) · chua_quyet: không hiện "tiếp theo"; em có lệnh chờ → hết cờ, em chưa có lệnh → có cờ và vào soChuaLoTrinhTiep', () => {
+  check('PR-LT (3) · chua_quyet: không hiện "tiếp theo"; HV có lệnh chờ → hết cờ, HV chưa có lệnh → có cờ và vào soChuaLoTrinhTiep', () => {
     const cls = taoLopThuong3(8);
     const gvcn = ganGVCN3(cls, P.normalCoreTeacher.userId);
     const { sid } = taoHocVien3(cls, 'FOU');
@@ -404,7 +404,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     assert(row?.tiepTheo === null, `chua_quyet không hiện "tiếp theo": ${row?.tiepTheo}`);
     assert(row?.chuaLoTrinh === true && roster.find((r) => r.id === coLenh)?.chuaLoTrinh === false, 'cờ theo quyết định chuyển lớp');
     const r = classesSvc.listClassSummaries(P.admin, { branchId: MB3 }).rows.find((x) => x.id === cls)!;
-    assert(r.soChuaLoTrinhTiep === 1, `Đếm em chưa có lệnh: ${r.soChuaLoTrinhTiep}`);
+    assert(r.soChuaLoTrinhTiep === 1, `Đếm HV chưa có lệnh: ${r.soChuaLoTrinhTiep}`);
   });
 
   /* PR-Dọn (Câu 2 = B): badge bật từ tuần Cuối khoá (cùng mốc dòng Cần xử lý `hv-chua-co-lenh-chuyen`), không còn "hai tuần cuối". */
@@ -430,29 +430,29 @@ export async function runLenLopTests(t: YThucTestKit) {
     assert(!co(P.mbManager, { nguoi: 'tat-ca' }), 'QL (Tất cả) không có việc next_step');
   });
 
-  check('PR-LT (3) · canXepLop trừ em "xếp sau" còn hạn xem lại; hết đỏ khi mọi em có hướng; qua ngày xem lại thì đỏ lại (Q9)', () => {
+  check('PR-LT (3) · canXepLop trừ HV "xếp sau" còn hạn xem lại; hết đỏ khi mọi HV có hướng; qua ngày xem lại thì đỏ lại (Q9)', () => {
     const cls = taoLopThuong3(9); // đã hết khoá (9 > 8 tuần)
     const { sid: s1 } = taoHocVien3(cls, 'FOU');
     const { sid: s2 } = taoHocVien3(cls, 'FOU');
     let pr = scheduleSvc.classProgress(cls);
-    assert(pr.phase === 'finished' && pr.canXepLop === 2, `Tiền đề hết khoá, 2 em cần xếp: ${JSON.stringify(pr)}`);
+    assert(pr.phase === 'finished' && pr.canXepLop === 2, `Tiền đề hết khoá, 2 HV cần xếp: ${JSON.stringify(pr)}`);
     const now = new Date().toISOString();
     conn.prepare(
       `INSERT INTO lo_trinh_tiep_theo (student_id, class_id, huong, ly_do, ngay_xem_lai, created_at, updated_at) VALUES (?,?,'chua_quyet',?,?,?,?)`,
     ).run(s1, cls, 'Ốm dài ngày', addDays3(TODAY3, 14), now, now);
     pr = scheduleSvc.classProgress(cls);
-    assert(pr.canXepLop === 1, `Còn 1 em cần xếp: ${pr.canXepLop}`);
+    assert(pr.canXepLop === 1, `Còn 1 HV cần xếp: ${pr.canXepLop}`);
     conn.prepare(
       `INSERT INTO lo_trinh_tiep_theo (student_id, class_id, huong, ly_do, ngay_xem_lai, created_at, updated_at) VALUES (?,?,'chua_quyet',?,?,?,?)`,
     ).run(s2, cls, 'Chờ phụ huynh', addDays3(TODAY3, 7), now, now);
     pr = scheduleSvc.classProgress(cls);
-    assert(pr.canXepLop === 0 && pr.needsPlacement === false, `Hết đỏ khi mọi em có hướng: ${JSON.stringify(pr)}`);
+    assert(pr.canXepLop === 0 && pr.needsPlacement === false, `Hết đỏ khi mọi HV có hướng: ${JSON.stringify(pr)}`);
     conn.prepare(`UPDATE lo_trinh_tiep_theo SET ngay_xem_lai = ? WHERE student_id = ?`).run(addDays3(TODAY3, -1), s1);
     pr = scheduleSvc.classProgress(cls);
     assert(pr.canXepLop === 1 && pr.needsPlacement === true, `Qua ngày xem lại thì đỏ lại: ${JSON.stringify(pr)}`);
   });
 
-  check('PR-LT (3) · profile.lopHoc.quyen: luuTru chỉ QL (PLAN_WEEK) với em đã kết thúc, GVCN luôn false', () => {
+  check('PR-LT (3) · profile.lopHoc.quyen: luuTru chỉ QL (PLAN_WEEK) với HV đã kết thúc, GVCN luôn false', () => {
     const cls = taoLopThuong3(3);
     const gvcn = ganGVCN3(cls, P.normalCoreTeacher.userId);
     const { sid } = taoHocVien3(cls, 'FOU');
@@ -460,7 +460,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     const profGvcn = profileSvc.studentProfile(gvcn, sid) as any;
     const profQl = profileSvc.studentProfile(P.mbManager, sid) as any;
     assert(profGvcn.lopHoc.quyen.luuTru === false, `GVCN không có PLAN_WEEK: ${profGvcn.lopHoc.quyen.luuTru}`);
-    assert(profQl.lopHoc.quyen.luuTru === true, `QL + em đã kết thúc: ${profQl.lopHoc.quyen.luuTru}`);
+    assert(profQl.lopHoc.quyen.luuTru === true, `QL + HV đã kết thúc: ${profQl.lopHoc.quyen.luuTru}`);
   });
 
   check('PR-LT (3) · classRoster: số câu SQL không tăng theo số học viên (tiepTheoTheoHocVien không phá N+1)', () => {
@@ -476,12 +476,12 @@ export async function runLenLopTests(t: YThucTestKit) {
     const truoc = demTruyVan(() => { classesSvc.classRoster(P.admin, cls); });
     taoHocVien3(cls, 'FOU'); taoHocVien3(cls, 'FOU');
     const sau = demTruyVan(() => { classesSvc.classRoster(P.admin, cls); });
-    assert(sau <= truoc + 1, `Thêm 2 em không được tăng nhiều câu lệnh: ${truoc} → ${sau}`);
+    assert(sau <= truoc + 1, `Thêm 2 HV không được tăng nhiều câu lệnh: ${truoc} → ${sau}`);
   });
 
   // ==================================================================== Task 4 — luật lộ trình + Chuyển lớp một em
 
-  console.log('\nPR-LT (4) · Máy chủ: luật lộ trình một chỗ, Chuyển lớp một em mọi chi nhánh (S16, S17, RB-3)');
+  console.log('\nPR-LT (4) · Máy chủ: luật lộ trình một chỗ, Chuyển lớp một HV mọi chi nhánh (S16, S17, RB-3)');
 
   const luatLoTrinhSvc = await import('../classes/luatLoTrinh.ts');
   const CP4 = (conn.prepare(`SELECT id FROM branches WHERE code = 'CP'`).get() as any).id as number;
@@ -557,7 +557,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     studentsSvc4.transferStudent(P.admin, sid, to, TODAY3, 'Đổi lịch học', { noNote: true });
     assert(cycleStatus(cycleId) === 'active', 'Cùng chương trình, Progress Test: khoá phải GIỮ (khoa=giu)');
     const att = conn.prepare('SELECT class_id FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
-    assert(att.class_id === to, 'Khoá giữ thì lượt chưa làm phải chuyển theo em sang lớp mới');
+    assert(att.class_id === to, 'Khoá giữ thì lượt chưa làm phải chuyển theo HV sang lớp mới');
   });
 
   check('PR-LT (4) · Lớp thường → Fast Track (thật, Q7): khoá cũ completed, lộ trình FT mới active có Target, Case lớp thường đóng moved_to_ft, đúng MỘT lộ trình active', () => {
@@ -593,7 +593,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     assert(r.endKind === 'chuyen_lop', `FT→thường Progress Test: endKind chuyen_lop, được ${r.endKind}`);
   });
 
-  check('PR-LT (4) · Lớp thường KHÁC chương trình, Progress Test (xếp lại trình độ): khoá mới đúng mã, Case đi theo em (MỞ, không đóng), lượt chưa làm Ở LẠI lớp cũ', () => {
+  check('PR-LT (4) · Lớp thường KHÁC chương trình, Progress Test (xếp lại trình độ): khoá mới đúng mã, Case đi theo HV (MỞ, không đóng), lượt chưa làm Ở LẠI lớp cũ', () => {
     const from = taoLop4({ branchId: MB3, kind: 'FOU', ft: false, tuanHienTai: 2 });
     const to = taoLop4({ branchId: MB3, kind: 'BE', ft: false, tuanHienTai: 2 });
     const { sid, cycleId } = taoHV4({ clsId: from, ma: 'FOU', ft: false });
@@ -608,12 +608,12 @@ export async function runLenLopTests(t: YThucTestKit) {
     assert(cycleStatus(cycleId) === 'completed', 'Khác chương trình Progress Test vẫn đóng khoá cũ');
     const newCycle = conn.prepare(`SELECT programme_code FROM learning_cycles WHERE student_id=? AND status='active'`).get(sid) as any;
     assert(newCycle.programme_code === 'BE', `Khoá mới phải đúng mã BE: ${newCycle?.programme_code}`);
-    assert(caseStatus(caseId).status === 'open', 'Case phải đi theo em, KHÔNG tự đóng (Q11)');
+    assert(caseStatus(caseId).status === 'open', 'Case phải đi theo HV, KHÔNG tự đóng (Q11)');
     const att = conn.prepare('SELECT class_id FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
     assert(att.class_id === from, 'Đóng khoá thì lượt chưa làm phải Ở LẠI lớp cũ (Q12)');
   });
 
-  check('PR-LT (4) · Q3 (PR-CT Q30-1 đổi): GVBM lớp nguồn, GVCN lớp KHÁC và GVCN lớp nguồn → 403; QL chi nhánh lớp nguồn chuyển em sang lớp CP thành công; GVCN MB mất quyền xem sau đó', () => {
+  check('PR-LT (4) · Q3 (PR-CT Q30-1 đổi): GVBM lớp nguồn, GVCN lớp KHÁC và GVCN lớp nguồn → 403; QL chi nhánh lớp nguồn chuyển HV sang lớp CP thành công; GVCN MB mất quyền xem sau đó', () => {
     const from = taoLop4({ branchId: MB3, kind: 'FOU', ft: false, tuanHienTai: 2 });
     const other = taoLop4({ branchId: MB3, kind: 'FOU', ft: false, tuanHienTai: 2 });
     const to = taoLop4({ branchId: CP4, kind: 'FOU', ft: false, tuanHienTai: 2 });
@@ -695,7 +695,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     assert(enr.end_kind === 'chuyen_lop', `Cột end_kind trên enrollment: ${enr.end_kind}`);
   });
 
-  check('PR-LT (4) · Kết thúc học: khoá đang chạy abandoned, Case course_ended, status finished; lớp cũ hết khoá & em cuối đi → finished, chưa hết khoá → giữ active', () => {
+  check('PR-LT (4) · Kết thúc học: khoá đang chạy abandoned, Case course_ended, status finished; lớp cũ hết khoá & HV cuối đi → finished, chưa hết khoá → giữ active', () => {
     const clsHet = taoLop4({ branchId: MB3, kind: 'FOU', ft: false, tuanHienTai: 9 }); // đã hết khoá (>8 tuần)
     const { sid: s1, cycleId: c1 } = taoHV4({ clsId: clsHet, ma: 'FOU', ft: false });
     const case1 = taoCase4(s1, c1, 'listening');
@@ -703,13 +703,13 @@ export async function runLenLopTests(t: YThucTestKit) {
     assert(cycleStatus(c1) === 'abandoned', `Khoá đang chạy phải abandoned: ${cycleStatus(c1)}`);
     assert(caseStatus(case1).status === 'done', 'Case phải tự đóng course_ended');
     const cls1 = conn.prepare('SELECT status FROM classes WHERE id = ?').get(clsHet) as any;
-    assert(cls1.status === 'finished', 'Lớp hết khoá, em cuối đi → phải thành finished');
+    assert(cls1.status === 'finished', 'Lớp hết khoá, HV cuối đi → phải thành finished');
 
     const clsChuaHet = taoLop4({ branchId: MB3, kind: 'FOU', ft: false, tuanHienTai: 3 });
     const { sid: s2 } = taoHV4({ clsId: clsChuaHet, ma: 'FOU', ft: false });
     studentsSvc4.setStudentStatus(P.mbManager, s2, 'finished', TODAY3, 'Nghỉ hẳn');
     const cls2 = conn.prepare('SELECT status FROM classes WHERE id = ?').get(clsChuaHet) as any;
-    assert(cls2.status === 'active', 'Lớp chưa hết khoá thì vẫn giữ active dù mất em cuối');
+    assert(cls2.status === 'active', 'Lớp chưa hết khoá thì vẫn giữ active dù mất HV cuối');
   });
 
   check('PR-LT (4) · Quay lại học vào lớp đã kết thúc → 400', () => {
@@ -718,7 +718,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     studentsSvc4.setStudentStatus(P.mbManager, sid, 'inactive', TODAY3, 'Tạm nghỉ');
     // Lớp chỉ 'finished' khi KHÔNG còn enrollment active — em này đã 'paused' nên lớp đủ điều kiện hết khoá.
     const cls1 = conn.prepare('SELECT status FROM classes WHERE id = ?').get(cls) as any;
-    assert(cls1.status === 'finished', 'Tiền đề: lớp phải đã kết thúc sau khi em cuối tạm dừng');
+    assert(cls1.status === 'finished', 'Tiền đề: lớp phải đã kết thúc sau khi HV cuối tạm dừng');
     assertThrows(() => studentsSvc4.setStudentStatus(P.mbManager, sid, 'active', TODAY3, 'Quay lại'),
       /đã kết thúc/, 'Quay lại học vào lớp đã kết thúc phải 400 (Q17)');
   });
@@ -734,7 +734,7 @@ export async function runLenLopTests(t: YThucTestKit) {
 
   // ==================================================================== Task 5 — Chuyển tiếp lớp (cả lớp)
 
-  console.log('\nPR-LT (5) · Máy chủ: Chuyển tiếp lớp theo hướng từng em, sửa tuần khai giảng, quyền QL, ghi theo lô');
+  console.log('\nPR-LT (5) · Máy chủ: Chuyển tiếp lớp theo hướng từng HV, sửa tuần khai giảng, quyền QL, ghi theo lô');
 
   const transitionSvc = await import('../classes/transition.ts');
   const nguCanhReq = await import('../platform/nguCanhRequest.ts');
@@ -773,7 +773,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     }), /quyền/, 'GVCN không có CLASS_EDIT phải 403');
   });
 
-  check('PR-LT (5) · Kịch bản mockup 11-2: 2 lên BE, 1 sang FT (Target 6.5, Case Writing đóng moved_to_ft), 1 tạm dừng học (bảo lưu); lớp cũ hết em → finished', () => {
+  check('PR-LT (5) · Kịch bản mockup 11-2: 2 lên BE, 1 sang FT (Target 6.5, Case Writing đóng moved_to_ft), 1 tạm dừng học (bảo lưu); lớp cũ hết HV → finished', () => {
     const { cls } = taoLopHetKhoa5(9, 0);
     const { sid: s1 } = taoHV4({ clsId: cls, ma: 'FOU', ft: false });
     const { sid: s2 } = taoHV4({ clsId: cls, ma: 'FOU', ft: false });
@@ -793,7 +793,7 @@ export async function runLenLopTests(t: YThucTestKit) {
       ],
     }) as any;
     assert(r.done.length === 3 && r.failed.length === 0, `done=${r.done.length} failed=${JSON.stringify(r.failed)}`);
-    assert(activeCycleCount(s1) === 1 && activeCycleCount(s2) === 1, 'Mỗi em phải đúng một lộ trình active sau khi lên lớp');
+    assert(activeCycleCount(s1) === 1 && activeCycleCount(s2) === 1, 'Mỗi HV phải đúng một lộ trình active sau khi lên lớp');
     const cyc1 = conn.prepare(`SELECT programme_code FROM learning_cycles WHERE student_id=? AND status='active'`).get(s1) as any;
     assert(cyc1.programme_code === 'BE', `Khoá mới của s1 phải là BE: ${cyc1.programme_code}`);
     const cycFt = conn.prepare(`SELECT programme_code, target_score FROM learning_cycles WHERE student_id=? AND status='active'`).get(s3) as any;
@@ -805,7 +805,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     const s4enr = conn.prepare(`SELECT status FROM enrollments WHERE student_id=? ORDER BY id DESC LIMIT 1`).get(s4) as any;
     assert(s4enr.status === 'paused', 's4 enrollment phải paused');
     const clsRow = conn.prepare('SELECT status FROM classes WHERE id = ?').get(cls) as any;
-    assert(clsRow.status === 'finished', 'Lớp cũ hết học viên (mọi em đã có hướng) phải thành finished');
+    assert(clsRow.status === 'finished', 'Lớp cũ hết học viên (mọi HV đã có hướng) phải thành finished');
   });
 
   check('PR-LT (5) · Xếp sau với ngày xem lại tương lai: chỉ ghi dự định, KHÔNG đổi enrollment, lớp CHƯA finished', () => {
@@ -819,7 +819,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     const enr = conn.prepare(`SELECT status FROM enrollments WHERE student_id=?`).get(sid) as any;
     assert(enr.status === 'active', 'chua_quyet không được đổi enrollment');
     const clsRow = conn.prepare('SELECT status FROM classes WHERE id = ?').get(cls) as any;
-    assert(clsRow.status === 'active', 'Lớp còn em active (chua_quyet) thì chưa finished');
+    assert(clsRow.status === 'active', 'Lớp còn HV active (chua_quyet) thì chưa finished');
     const banGhi = conn.prepare(`SELECT huong, da_ap_dung_luc FROM lo_trinh_tiep_theo WHERE student_id=? AND class_id=?`).get(sid, cls) as any;
     assert(banGhi.huong === 'chua_quyet' && banGhi.da_ap_dung_luc === null, `Dự định phải ghi, chưa áp dụng: ${JSON.stringify(banGhi)}`);
   });
@@ -849,7 +849,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     assert(gv?.user_id === P.normalCoreTeacher.userId, `GVCN phải được gán: ${JSON.stringify(gv)}`);
   });
 
-  check('PR-LT (5) · Đếm câu SQL (Q20): chuyển tiếp 4 em và 8 em, không em nào sang FT — không truy vấn theo từng em', () => {
+  check('PR-LT (5) · Đếm câu SQL (Q20): chuyển tiếp 4 HV và 8 HV, không HV nào sang FT — không truy vấn theo từng HV', () => {
     const { cls: cls4, sids: sids4 } = taoLopHetKhoa5(9, 4);
     const be4 = taoLop4({ branchId: MB3, kind: 'BE', ft: false, tuanHienTai: 1 });
     const n4 = demTruyVan5(() => {
@@ -866,7 +866,7 @@ export async function runLenLopTests(t: YThucTestKit) {
         dongs: sids8.map((sid) => ({ studentId: sid, huong: 'len_lop' as const, toClassId: be8 })),
       });
     });
-    assert(n8 - n4 <= 6, `8 em (không FT) không được tăng nhiều câu SQL hơn 4 em: ${n4} → ${n8}`);
+    assert(n8 - n4 <= 6, `8 HV (không FT) không được tăng nhiều câu SQL hơn 4 HV: ${n4} → ${n8}`);
   });
 
   check('PR-LT (5) · transitionPlan: chỉ đọc (không tạo lớp mới), số câu không tăng nhiều theo số lớp ứng viên (N+1 fix)', () => {
@@ -895,7 +895,7 @@ export async function runLenLopTests(t: YThucTestKit) {
   const { nhanGhim } = await import('../../../shared/domain/index.ts');
   const chuongCua = (p: any, sid: number) => hanhTrinhHocVien(p, sid, null).chuong as any[];
 
-  check('PR-LT (8) · em lên lớp: hai dòng, dòng cũ "Lên lớp" + "Final Test n/4 môn đạt"', () => {
+  check('PR-LT (8) · HV lên lớp: hai dòng, dòng cũ "Lên lớp" + "Final Test n/4 môn đạt"', () => {
     const { cls } = taoLopHetKhoa5(9, 0);
     const { sid, cycleId } = taoHV4({ clsId: cls, ma: 'FOU', ft: false });
     const attemptId = Number(conn.prepare(
@@ -916,7 +916,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     assert(g && g.soDat === 4 && g.soYeuCau === 4 && /^Final/.test(nhanGhim(g).chu), `Kết quả chương cũ: ${JSON.stringify(g)}`);
   });
 
-  check('PR-LT (8) · em chuyển lớp: "Chuyển lớp" + đúng lý do đã ghi lúc chuyển', () => {
+  check('PR-LT (8) · HV chuyển lớp: "Chuyển lớp" + đúng lý do đã ghi lúc chuyển', () => {
     const from = taoLop4({ branchId: MB3, kind: 'FOU', ft: false, tuanHienTai: 3 });
     const to = taoLop4({ branchId: MB3, kind: 'FOU', ft: false, tuanHienTai: 3 });
     const { sid } = taoHV4({ clsId: from, ma: 'FOU', ft: false });
@@ -947,10 +947,10 @@ export async function runLenLopTests(t: YThucTestKit) {
   check('PR-LT (8) · GV ngoài phạm vi (chi nhánh khác) xem lịch sử lớp → 403', () => {
     const cls = taoLop4({ branchId: MB3, kind: 'FOU', ft: false, tuanHienTai: 2 });
     const { sid } = taoHV4({ clsId: cls, ma: 'FOU', ft: false });
-    assertThrows(() => hanhTrinhHocVien(P.cpManager, sid, null), /phạm vi/, 'Head chi nhánh CP không được xem chương theo lớp của em ở MB');
+    assertThrows(() => hanhTrinhHocVien(P.cpManager, sid, null), /phạm vi/, 'Head chi nhánh CP không được xem chương theo lớp của HV ở MB');
   });
 
-  check('PR-LT (8) · Đếm câu SQL: ba câu cố định, không tăng theo số lớp em đã học qua', () => {
+  check('PR-LT (8) · Đếm câu SQL: ba câu cố định, không tăng theo số lớp HV đã học qua', () => {
     const cls = taoLop4({ branchId: MB3, kind: 'FOU', ft: false, tuanHienTai: 2 });
     const { sid } = taoHV4({ clsId: cls, ma: 'FOU', ft: false });
     const n1 = demTruyVan5(() => { hanhTrinhHocVien(P.admin, sid, null); });
@@ -1009,12 +1009,12 @@ export async function runLenLopTests(t: YThucTestKit) {
     assert(trang.demLuuTru.hv === luuTru.hocVien.length, `demLuuTru.hv (${trang.demLuuTru.hv}) phải khớp luuTru.hocVien.length (${luuTru.hocVien.length})`);
   });
 
-  check('PR-LT (9) · Tập HV lưu trữ trả về khớp can(STUDENT_VIEW) từng em: QL chi nhánh khác không thấy; GV không dạy lớp em không thấy', () => {
+  check('PR-LT (9) · Tập HV lưu trữ trả về khớp can(STUDENT_VIEW) từng HV: QL chi nhánh khác không thấy; GV không dạy lớp HV không thấy', () => {
     const { sid } = taoLopVaKetThuc9();
     studentsSvc4.archiveStudent(P.mbManager, sid);
-    assert(luuTruSvc.danhSachLuuTru(P.mbManager, {}).hocVien.some((h) => h.id === sid), 'QL chi nhánh MB phải thấy em của chính chi nhánh mình');
-    assert(!luuTruSvc.danhSachLuuTru(P.cpManager, {}).hocVien.some((h) => h.id === sid), 'QL chi nhánh CP không được thấy em MB');
-    assert(!luuTruSvc.danhSachLuuTru(P.subjectTeacher, {}).hocVien.some((h) => h.id === sid), 'GV không dạy lớp của em (lớp FT khác) không được thấy');
+    assert(luuTruSvc.danhSachLuuTru(P.mbManager, {}).hocVien.some((h) => h.id === sid), 'QL chi nhánh MB phải thấy HV của chính chi nhánh mình');
+    assert(!luuTruSvc.danhSachLuuTru(P.cpManager, {}).hocVien.some((h) => h.id === sid), 'QL chi nhánh CP không được thấy HV MB');
+    assert(!luuTruSvc.danhSachLuuTru(P.subjectTeacher, {}).hocVien.some((h) => h.id === sid), 'GV không dạy lớp của HV (lớp FT khác) không được thấy');
   });
 
   check('PR-LT (9) · RKC-4a: classOverview lớp finished — cờ VÒNG ĐỜI false (thêm HV, phân công, xếp tuần, chuyển tiếp); cờ DỮ LIỆU theo quyền (QT: điểm, Case, vi phạm)', () => {
@@ -1030,11 +1030,11 @@ export async function runLenLopTests(t: YThucTestKit) {
     );
   });
 
-  check('PR-LT (9) · classRoster lớp finished: có em đã rời kèm ketThucVi', () => {
+  check('PR-LT (9) · classRoster lớp finished: có HV đã rời kèm ketThucVi', () => {
     const { cls, sid } = taoLopVaKetThuc9();
     const roster = classesSvc.classRoster(P.admin, cls) as any[];
     const row = roster.find((r) => r.id === sid);
-    assert(!!row, 'Em đã kết thúc học vẫn phải xuất hiện ở bảng lớp đã finished');
+    assert(!!row, 'HV đã kết thúc học vẫn phải xuất hiện ở bảng lớp đã finished');
     assert(row.ketThucVi === 'Kết thúc học', `ketThucVi phải "Kết thúc học": ${row.ketThucVi}`);
   });
 
@@ -1075,11 +1075,11 @@ export async function runLenLopTests(t: YThucTestKit) {
         { studentId: sidCP, huong: 'len_lop', toClassId: be },
       ],
     }) as any;
-    assert(r.done.length === 1 && r.done[0].studentId === sidMB, `Chỉ em thuộc lớp nguồn được chuyển: ${JSON.stringify(r)}`);
+    assert(r.done.length === 1 && r.done[0].studentId === sidMB, `Chỉ HV thuộc lớp nguồn được chuyển: ${JSON.stringify(r)}`);
     assert(r.failed.length === 1 && r.failed[0].studentId === sidCP && /không thuộc lớp/.test(r.failed[0].message),
-      `Em ngoài lớp phải failed với đúng câu: ${JSON.stringify(r.failed)}`);
+      `HV ngoài lớp phải failed với đúng câu: ${JSON.stringify(r.failed)}`);
     const enrCP = conn.prepare(`SELECT class_id, status FROM enrollments WHERE student_id=?`).get(sidCP) as any;
-    assert(enrCP.class_id === clsCP && enrCP.status === 'active', 'Em ngoài lớp nguồn không được đổi gì');
+    assert(enrCP.class_id === clsCP && enrCP.status === 'active', 'HV ngoài lớp nguồn không được đổi gì');
   });
 
   check('PR-LT (rà #86) · applyTransition: lớp chuyển đến đã kết thúc (không còn active) → failed, không đổi gì', () => {
@@ -1097,7 +1097,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     assert(enr.status === 'active', 'Không đổi gì khi lớp chuyển đến không hợp lệ');
   });
 
-  check('PR-LT (rà #86) · chương theo lớp (thay lichSuLop): em KHÔNG có điểm Final Test dù bạn cùng lớp có điểm — dòng lịch sử không lộ "đạt" của bạn', () => {
+  check('PR-LT (rà #86) · chương theo lớp (thay lichSuLop): HV KHÔNG có điểm Final Test dù bạn cùng lớp có điểm — dòng lịch sử không lộ "đạt" của bạn', () => {
     const { cls } = taoLopHetKhoa5(9, 0);
     const { sid: sidCoDiem, cycleId: cyCoDiem } = taoHV4({ clsId: cls, ma: 'FOU', ft: false });
     const { sid: sidKhongDiem } = taoHV4({ clsId: cls, ma: 'FOU', ft: false });
@@ -1110,7 +1110,7 @@ export async function runLenLopTests(t: YThucTestKit) {
     studentsSvc4.setStudentStatus(P.mbManager, sidKhongDiem, 'finished', TODAY3, 'Nghỉ hẳn');
     const rows = chuongCua(P.admin, sidKhongDiem);
     const dongLop = rows.find((r) => r.classId === cls);
-    assert(dongLop && dongLop.ghim.length === 0, `Em không có điểm không được lộ kết quả của bạn cùng lớp: ${JSON.stringify(dongLop?.ghim)}`);
+    assert(dongLop && dongLop.ghim.length === 0, `HV không có điểm không được lộ kết quả của bạn cùng lớp: ${JSON.stringify(dongLop?.ghim)}`);
   });
 
   check('PR-LT (rà #86) · transferStudent sang Fast Track: thangThi lưu đúng vào learning_cycles.exam_month', () => {
@@ -1141,12 +1141,12 @@ export async function runLenLopTests(t: YThucTestKit) {
     const { sid } = taoHV4({ clsId: from, ma: 'FOU', ft: false });
     const gvcn = ganGVCN3(from, P.normalCoreTeacher.userId);
     studentsSvc4.transferStudent(P.admin, sid, to, TODAY3, 'Đổi chi nhánh', { noNote: true });
-    assert(!!profileSvc.studentProfile(P.cpManager, sid), 'QL CP phải thấy hồ sơ em ngay sau khi chuyển vào CP (chỉ còn ghi danh active ở CP)');
+    assert(!!profileSvc.studentProfile(P.cpManager, sid), 'QL CP phải thấy hồ sơ HV ngay sau khi chuyển vào CP (chỉ còn ghi danh active ở CP)');
     assertThrows(() => profileSvc.studentProfile(P.mbManager, sid), /phạm vi/, 'Head MB phải mất quyền xem ngay (không còn ghi danh active ở MB)');
 
     // Em nghỉ hẳn — hết ghi danh active, có lịch sử ở CẢ HAI chi nhánh — giữ luật cũ (một QL một chi nhánh không đủ).
     studentsSvc4.setStudentStatus(P.cpManager, sid, 'finished', TODAY3, 'Nghỉ hẳn');
-    assertThrows(() => profileSvc.studentProfile(P.mbManager, sid), /phạm vi/, 'Head MB (một chi nhánh) vẫn không đủ phạm vi dù em đã nghỉ (lịch sử hai chi nhánh)');
+    assertThrows(() => profileSvc.studentProfile(P.mbManager, sid), /phạm vi/, 'Head MB (một chi nhánh) vẫn không đủ phạm vi dù HV đã nghỉ (lịch sử hai chi nhánh)');
     assertThrows(() => profileSvc.studentProfile(P.cpManager, sid), /phạm vi/, 'Head CP (một chi nhánh) cũng không đủ phạm vi — giữ đúng luật cũ, chỉ vai toàn hệ thống mới thấy');
     assert(!!profileSvc.studentProfile(P.admin, sid), 'Vai toàn hệ thống vẫn thấy đúng theo luật cũ');
   });

@@ -123,7 +123,7 @@ export function LichSapToi({ branchId, ct, duLieu }: { branchId: number | null; 
                   : <b className="truncate font-semibold text-slate-200">{d.code}</b>}
                 <span className="flex min-w-0 flex-wrap gap-1.5">
                   {d.chip.map((c) => {
-                    const noiDung = <>{c.chu}{c.so !== null && <i className="not-italic text-slate-500">· <span className="tabular-nums">{c.so}</span><span className="max-sm:hidden"> {t('em')}</span></i>}</>;
+                    const noiDung = <>{c.chu}{c.so !== null && <i className="not-italic text-slate-500">· <span className="tabular-nums">{c.so}</span><span className="max-sm:hidden"> {t('HV')}</span></i>}</>;
                     const cls = 'inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded-md border px-[7px] text-xs text-slate-300';
                     return c.den
                       ? <Link key={c.chu} to={c.den} className={`${cls} no-underline hover:underline`} style={{ borderColor: 'var(--line-strong)' }}>{noiDung}</Link>
@@ -140,14 +140,14 @@ export function LichSapToi({ branchId, ct, duLieu }: { branchId: number | null; 
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t px-4 py-2 text-xs text-slate-500" style={{ borderColor: 'var(--line)' }}>
           {conLai > 0 && <button type="button" className="link min-h-[44px] sm:min-h-0" onClick={() => setMoHet(true)}>+ {t('{n} lớp', { n: conLai })}</button>}
           {conLai > 0 && thi > 0 && <span aria-hidden>·</span>}
-          {thi > 0 && <span>{t('Dự kiến thi IELTS')} · <b className="tabular-nums font-semibold text-slate-300">{t('{n} em', { n: thi })}</b></span>}
+          {thi > 0 && <span>{t('Dự kiến thi IELTS')} · <b className="tabular-nums font-semibold text-slate-300">{t('{n} HV', { n: thi })}</b></span>}
           <span className="flex-1" />
           {/*
             CHỈ BIẾT THÁNG THÌ KHÔNG XẾP VÀO TUẦN NÀO (mục 3.5) — nói thẳng là chưa xác định tuần, không lặng lẽ xếp vào tuần đầu tháng.
           */}
           {chuaRo && (
             <span><Info>{t('Chưa xác định tuần')}</Info>{' '}
-              {t('{n} em', { n: data.examMonthOnly.students })} ({data.examMonthOnly.months.map(monthLabel).join(', ')})</span>
+              {t('{n} HV', { n: data.examMonthOnly.students })} ({data.examMonthOnly.months.map(monthLabel).join(', ')})</span>
           )}
           {hep && xemHet}
         </div>

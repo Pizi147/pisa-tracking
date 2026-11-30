@@ -9,22 +9,22 @@ export async function runPrUiCongViecTests(t: YThucTestKit) {
   const { check, assert } = t;
   const d: any = await import('../../../shared/domain/index.ts');
   const fs = await import('node:fs');
-  console.log('\nV5 · UI-CONG-VIEC — dòng theo em, vạch hạn');
-  const v = (key: string, studentId: number | null, con?: any[]) => ({ key, studentId, studentName: studentId ? `Em ${studentId}` : 'Lớp A', classCode: 'A', con });
+  console.log('\nV5 · UI-CONG-VIEC — dòng theo HV, vạch hạn');
+  const v = (key: string, studentId: number | null, con?: any[]) => ({ key, studentId, studentName: studentId ? `HV ${studentId}` : 'Lớp A', classCode: 'A', con });
 
-  check('UI-CONG-VIEC T01 · em có Case R + Case W1 (gộp lớp một em) → một khối em hai việc, đứng ở chỗ việc đầu', () => {
+  check('UI-CONG-VIEC T01 · HV có Case R + Case W1 (gộp lớp một HV) → một khối HV hai việc, đứng ở chỗ việc đầu', () => {
     const ds = [v('x', 1), v('gop:1', null, [v('r', 2), v('w', 2)]), v('y', 3)];
     const ra = d.xepTheoEm(ds, () => false);
     assert(ra.map((m: any) => m.kieu).join(',') === 'em,em,em', `kiểu: ${ra.map((m: any) => m.kieu)}`);
-    assert(ra[1].viec.map((x: any) => x.key).join(',') === 'r,w' && ra[1].ten === 'Em 2', 'khối em = hai việc của em 2');
-    assert(ra[0].viec.length === 1 && ra[0].ten === 'Em 1', 'CONG-VIEC-2: em một việc cũng là khối em (một dáng)');
+    assert(ra[1].viec.map((x: any) => x.key).join(',') === 'r,w' && ra[1].ten === 'HV 2', 'khối HV = hai việc của HV 2');
+    assert(ra[0].viec.length === 1 && ra[0].ten === 'HV 1', 'CONG-VIEC-2: HV một việc cũng là khối HV (một dáng)');
   });
-  check('UI-CONG-VIEC T01 · hai việc lẻ cùng em ở xa nhau → gom về chỗ việc đầu; dòng gộp nhiều em và dòng làm cả dòng giữ nguyên', () => {
+  check('UI-CONG-VIEC T01 · hai việc lẻ cùng HV ở xa nhau → gom về chỗ việc đầu; dòng gộp nhiều HV và dòng làm cả dòng giữ nguyên', () => {
     const nhieu = v('gop:2', null, [v('a', 5), v('b', 6)]);
     const caDong = v('gop:3', null, [v('c', 7), v('e', 7)]);
     const ra = d.xepTheoEm([v('p', 4), nhieu, caDong, v('q', 4)], (x: any) => x.key === 'gop:3');
-    assert(ra.length === 3 && ra[0].kieu === 'em' && ra[0].viec.map((x: any) => x.key).join(',') === 'p,q', 'khối em 4 = p, q');
-    assert(ra[1].it === nhieu && ra[2].it === caDong, 'gộp nhiều em / làm cả dòng giữ');
+    assert(ra.length === 3 && ra[0].kieu === 'em' && ra[0].viec.map((x: any) => x.key).join(',') === 'p,q', 'khối HV 4 = p, q');
+    assert(ra[1].it === nhieu && ra[2].it === caDong, 'gộp nhiều HV / làm cả dòng giữ');
   });
   check('CONG-VIEC-2 · việc tiếp đi hết nhóm: sau việc đang mở rồi vòng lên đầu nhóm; hết nhóm → null', () => {
     const ds = [{ key: 'a', nhom: 'cham', mine: true }, { key: 'b', nhom: 'case', mine: true }, { key: 'c', nhom: 'cham', mine: true }, { key: 'd', nhom: 'cham', mine: true }];

@@ -472,7 +472,7 @@ export async function runCongViecTests(t: YThucTestKit) {
   const askIvId = askDetail.interventions.find((i: any) => i.kind === 'self_study').id as number;
   casesSvc.updateResult(P.lrTeacher, askIvId, {
     outcome: 'unchanged', decision: 'ask_manager', observedOn: TODAY,
-    note: 'Đã thử tự học một tuần nhưng em vẫn chưa tiến bộ rõ, cần Head cho ý kiến hướng tiếp theo.',
+    note: 'Đã thử tự học một tuần nhưng HV vẫn chưa tiến bộ rõ, cần Head cho ý kiến hướng tiếp theo.',
     decisionNote: 'Có nên chuyển sang tutor không?',
   });
 

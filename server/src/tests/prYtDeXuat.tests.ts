@@ -27,7 +27,7 @@ export async function runPrYtDeXuatTests(t: YThucTestKit) {
   const cx = loadPrincipal(accounts.createAccount(P.admin, { email: `ytdx.cx${accounts.EMAIL_SUFFIX}`, password: 'matkhau-ytdx', fullName: 'CX YTDX', roles: [{ role: 'cx', branches: [] }] }).userId);
   let dem = 0;
   const moiEm = (): number => {
-    const ten = `YTDX em ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
+    const ten = `YTDX HV ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
     intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `ytdx-${ten}` } as any);
     const st = conn.prepare('SELECT id FROM students WHERE full_name = ?').get(ten) as any;
     const cy = conn.prepare("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'").get(st.id) as any;
@@ -44,11 +44,11 @@ export async function runPrYtDeXuatTests(t: YThucTestKit) {
   const theYc = (mid: number) => (conn.prepare("SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? ORDER BY id DESC").get(mid) as any).id as number;
   const tin = (uid: number, mid: number) => (thongBaoCua(uid) as any[]).filter((n) => n.entity_type === 'discipline_measure' && n.entity_id === mid);
 
-  await checkAsync('DX-1 · nháp cũ (đóng tab giữa chừng) của cùng người · cùng em dọn khi tạo nháp mới; nháp người khác giữ', () => thu(() => {
+  await checkAsync('DX-1 · nháp cũ (đóng tab giữa chừng) của cùng người · cùng HV dọn khi tạo nháp mới; nháp người khác giữ', () => thu(() => {
     const sid = moiEm(); const v = vp(sid);
     const a = xu.deXuat(gvcn, sid, { kind: 'meeting_cx', violationIds: [v], note: 'Lần một — đóng tab giữa chừng' });
     att.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: a.id, url: 'https://example.com/a', displayName: 'A' });
-    const khac = xu.deXuat(ql, sid, { kind: 'meeting_cx', violationIds: [v], note: 'Nháp của Head cho em này' });
+    const khac = xu.deXuat(ql, sid, { kind: 'meeting_cx', violationIds: [v], note: 'Nháp của Head cho HV này' });
     const b = xu.deXuat(gvcn, sid, { kind: 'meeting_cx', violationIds: [v], note: 'Lần hai — gửi thật sự' });
     const nhap = hang("SELECT id FROM discipline_measures WHERE student_id = ? AND status = 'nhap' ORDER BY id", sid).map((r) => r.id);
     assert(JSON.stringify(nhap) === JSON.stringify([khac.id, b.id]), JSON.stringify(nhap));

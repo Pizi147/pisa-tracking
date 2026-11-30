@@ -10,7 +10,7 @@ export async function runPrPaTests(t: YThucTestKit) {
   const d: any = await import('../../../shared/domain/index.ts');
   const casesGoc: any = await import('../cases/cases.ts');
   /* OV-12h: Kết quả PA Tutor có Số buổi bắt buộc n dòng buổi — các ca cũ (đếm buổi, người dạy) tự kèm n dòng mẫu khi không gửi; luật dòng buổi ở prOv12h. */
-  const buoiMau = (n: unknown) => Array.from({ length: Number(n) || 0 }, (_, i) => ({ tutor: 'Tutor thử', nhanXet: `Buổi ${i + 1} em làm đủ bài`, chuanBi: true, taiLieu: true, feedbackGv: true }));   // TU-a: 3 ô bắt buộc
+  const buoiMau = (n: unknown) => Array.from({ length: Number(n) || 0 }, (_, i) => ({ tutor: 'Tutor thử', nhanXet: `Buổi ${i + 1} HV làm đủ bài`, chuanBi: true, taiLieu: true, feedbackGv: true }));   // TU-a: 3 ô bắt buộc
   const cases: any = { ...casesGoc, updateResult: (p: any, id: number, x: any, o?: any) => casesGoc.updateResult(p, id, x?.buoi === undefined ? { ...x, buoi: buoiMau(x?.soBuoi) } : x, o) };
   const taoPa: any = await import('../cases/taoPa.ts');
   const intake: any = await import('../classes/intake.ts');
@@ -269,7 +269,7 @@ export async function runPrPaTests(t: YThucTestKit) {
   console.log('\nPR-PA · Task 2 (Kết quả có số buổi, Sửa PA, Điều chỉnh)');
   const sosAuto: any = await import('../cases/sosAuto.ts');
   const { can } = await import('../permissions.ts');
-  const KQ = { decision: 'keep', outcome: 'partial', note: 'Em nghe chép đều hơn tuần trước' };
+  const KQ = { decision: 'keep', outcome: 'partial', note: 'HV nghe chép đều hơn tuần trước' };
   const GV_L = P.lrTeacher.userId;
   /** Case mới + PA Tutor 10 buổi, Người dạy = GV Listening, bắt đầu 3 tuần trước. */
   const tutor10 = (ten: string, o: Record<string, unknown> = {}) => {
@@ -362,7 +362,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     const sr = get('SELECT * FROM case_interventions WHERE id = ?', ss);
     assert(sr.so_buoi === 6 && sr.performer_user_id === null && sr.performer_name === null, `Tự học: ${JSON.stringify(sr)}`);
     /* RKC-2b: PA đã kết thúc vẫn sửa Số buổi được (nhật ký sua_pa). */
-    cases.updateResult(P.lrTeacher, moi.iv, { decision: 'end', outcome: 'improved', note: 'Em nghe số và tên riêng đúng hết', soBuoi: 1, nguoiDay: { performerUserId: GV_L } });
+    cases.updateResult(P.lrTeacher, moi.iv, { decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết', soBuoi: 1, nguoiDay: { performerUserId: GV_L } });
     cases.suaPa(P.lrTeacher, moi.iv, { soBuoi: 11 });
     assert(get('SELECT so_buoi FROM case_interventions WHERE id = ?', moi.iv).so_buoi === 11, 'PA đã kết thúc: sửa số buổi được');
   });
@@ -372,7 +372,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     cases.updateResult(P.lrTeacher, iv, { ...KQ, soBuoi: 4, nguoiDay: { performerUserId: GV_L } });
     const nho = maLoi(() => cases.updateResult(P.lrTeacher, iv, { ...KQ, decision: 'adjust', decisionNote: 'Rút ngắn số buổi', soBuoi: 2, nguoiDay: { performerUserId: GV_L }, adjust: { soBuoi: 5 } }));
     assert(nho.status === 400 && nho.msg.includes('Đã dạy 6 buổi'), `nhỏ hơn đã dạy: ${JSON.stringify(nho)}`);
-    cases.updateResult(P.lrTeacher, iv, { ...KQ, decision: 'adjust', decisionNote: 'Em cần thêm buổi chép chính tả', soBuoi: 2, nguoiDay: { performerUserId: GV_L }, adjust: { soBuoi: 14 } });
+    cases.updateResult(P.lrTeacher, iv, { ...KQ, decision: 'adjust', decisionNote: 'HV cần thêm buổi chép chính tả', soBuoi: 2, nguoiDay: { performerUserId: GV_L }, adjust: { soBuoi: 14 } });
     const r = revCua(iv);
     assert(r.length === 1 && r[0].source === 'adjust' && r[0].old_so_buoi === 10 && r[0].new_so_buoi === 14 && r[0].followup_id !== null, JSON.stringify(r));
     const pa = paDto(c, iv);
@@ -496,7 +496,7 @@ export async function runPrPaTests(t: YThucTestKit) {
   const nguoiChiSo = (iv: number) => metrics.metricSet(P.admin, 'pa-can-cap-nhat', {}).chiTiet?.get(iv)?.nguoi?.[0] ?? null;
   const KQ1 = { ...KQ, soBuoi: 1, nguoiDay: { performerName: 'Tutor ngoài' } };
 
-  check('PA11 · em chuyển lớp → việc Kết quả về GVBM môn đó ở lớp MỚI: thấy ở Công việc (của mình), chỉ số cùng người, ghi được; GV lớp cũ không còn giữ; bảng kỹ năng + tab Việc cùng người', () => {
+  check('PA11 · HV chuyển lớp → việc Kết quả về GVBM môn đó ở lớp MỚI: thấy ở Công việc (của mình), chỉ số cùng người, ghi được; GV lớp cũ không còn giữ; bảng kỹ năng + tab Việc cùng người', () => {
     const { c, iv, b } = emChuyenLop('MOI', { chu: GV4[0], sauChuyen: (b) => { ganGv(b, GV4[1], 'listening'); ganGv(b, GV4[2], 'reading'); } });
     const dong = dongKq(GV4[1], iv);
     assert(dong && dong.mine && dong.ownerId === GV4[1], `GVBM lớp mới: ${JSON.stringify(dong && { mine: dong.mine, ownerId: dong.ownerId })}`);

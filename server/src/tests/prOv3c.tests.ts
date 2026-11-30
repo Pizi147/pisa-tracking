@@ -64,7 +64,7 @@ export async function runPrOv3cTests(t: YThucTestKit) {
     assert(classes.classOverview(P.mbManager, ft).dai.kqdrDot === 1, 'một đợt');
   }));
 
-  check('OV3c-2 · hai chương trình → hai bảng (BE trước ELE); hai đợt cùng chương trình (hai lớp cũ) → một bảng, hai nhóm, đúng "hiện tới hết"; em từ FT khác không hiện', () => thu(() => {
+  check('OV3c-2 · hai chương trình → hai bảng (BE trước ELE); hai đợt cùng chương trình (hai lớp cũ) → một bảng, hai nhóm, đúng "hiện tới hết"; HV từ FT khác không hiện', () => thu(() => {
     const ft = lopFt();
     const v1 = t.addDays(TODAY, -21), v2 = t.addDays(TODAY, -7);
     vaoFt(BE04, ft, v1); vaoFt(BE03, ft, v2); vaoFt(ELE02, ft, v2);
@@ -74,11 +74,11 @@ export async function runPrOv3cTests(t: YThucTestKit) {
     const be = r.bang[0];
     assert(be.lop.map((l: any) => l.code).sort().join(',') === 'MB BE 03,MB BE 04', JSON.stringify(be.lop));
     assert(be.dot.map((x: any) => `${x.vao}>${x.hienToi}`).join('|') === `${v1}>${t.addDays(v1, 27)}|${v2}>${t.addDays(v2, 27)}`, JSON.stringify(be.dot));
-    assert(!emCua(r).some((e: any) => e.id === tuFt), 'em từ lớp FT khác không thuộc bảng');
+    assert(!emCua(r).some((e: any) => e.id === tuFt), 'HV từ lớp FT khác không thuộc bảng');
     assert(classes.classOverview(P.mbManager, ft).dai.kqdrDot === 2, 'hai đợt');
   }));
 
-  check('OV3c-3 · GVCN đề xuất, QL chưa chốt → "Chưa chốt", payload không có đề xuất; QL chốt Không đạt · Trung tâm → link Case (em chuyển bằng applyTransition)', () => thu(() => {
+  check('OV3c-3 · GVCN đề xuất, QL chưa chốt → "Chưa chốt", payload không có đề xuất; QL chốt Không đạt · Trung tâm → link Case (HV chuyển bằng applyTransition)', () => thu(() => {
     const ft = lopFt();
     const sid = vaoFt(BE04, ft, t.addDays(TODAY, -7));
     conn.prepare(`INSERT INTO lo_trinh_tiep_theo (student_id, class_id, huong, kq_de_xuat_dat, kq_de_xuat_nguyen_nhan, kq_de_xuat_mon, kq_de_xuat_ghi_chu, created_at, updated_at)

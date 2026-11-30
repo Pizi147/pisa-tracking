@@ -17,7 +17,7 @@ export async function runPrLuiA1Tests(t: YThucTestKit) {
   check('LUIa1-2 · tachTenMoTa: dữ liệu cũ tự tách khi đọc, không đổi DB', () => {
     const ngan = d.tachTenMoTa(null, 'Đi muộn 15 phút', 'attendance');
     assert(ngan.ten === 'Đi muộn 15 phút' && ngan.moTa === '', JSON.stringify(ngan));
-    const dai = 'Không nộp bài Reading buổi 12/09, đã nhắc hai lần trên nhóm lớp nhưng em vẫn chưa gửi bài';
+    const dai = 'Không nộp bài Reading buổi 12/09, đã nhắc hai lần trên nhóm lớp nhưng HV vẫn chưa gửi bài';
     const r = d.tachTenMoTa(null, dai, 'homework');
     assert(r.ten.length <= 61 && r.ten.endsWith('…') && dai.startsWith(r.ten.slice(0, -1).trimEnd()) && r.moTa === dai, JSON.stringify(r));
     const khac = d.tachTenMoTa(null, 'Dùng điện thoại — chơi game trong giờ Speaking', 'other');
@@ -52,7 +52,7 @@ export async function runPrLuiA1Tests(t: YThucTestKit) {
   const gvbm = P.w1Teacher; const gvcn = P.coreTeacher;
   const dongChung = { category: 'homework', skill: 'reading', ten: 'Không nộp BTVN Reading' };
 
-  await checkAsync('LUIa1-4 · ghi MỘT vi phạm cho 3 em: 3 dòng, mô tả riêng em 2, mỗi em một nhật ký, GVCN một chuông mỗi em', () => thu(() => {
+  await checkAsync('LUIa1-4 · ghi MỘT vi phạm cho 3 HV: 3 dòng, mô tả riêng HV 2, mỗi HV một nhật ký, GVCN một chuông mỗi HV', () => thu(() => {
     const [a, b, c] = emLop('MB FT 101', 3);
     const r = viol.recordViolations(gvbm, { studentIds: [a, b, c], lines: [dongChung], moTaRieng: { [b]: 'Nộp nửa bài' }, idempotencyKey: 'luia1-4-khoa' });
     assert(r.loi.length === 0 && r.ok.length === 3, JSON.stringify(r));
@@ -61,13 +61,13 @@ export async function runPrLuiA1Tests(t: YThucTestKit) {
     assert(dong.find((x) => x.student_id === b)!.description === 'Nộp nửa bài' && dong.filter((x) => x.student_id !== b).every((x) => x.description === ''), 'mô tả riêng');
     for (const sid of [a, b, c]) {
       const vid = r.ok.find((o: any) => o.studentId === sid).ids[0];
-      assert(hang("SELECT 1 FROM audit_logs WHERE action = 'violation.record' AND entity_id = ?", vid).length === 1, 'nhật ký em ' + sid);
+      assert(hang("SELECT 1 FROM audit_logs WHERE action = 'violation.record' AND entity_id = ?", vid).length === 1, 'nhật ký HV ' + sid);
       const chuong = hang('SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key = ?', gvcn.userId, `yt-moi:${vid}`);   // LG-11: một tin mỗi vi phạm
-      assert(chuong.length === 1, `chuông GVCN em ${sid}: ${chuong.length}`);
+      assert(chuong.length === 1, `chuông GVCN HV ${sid}: ${chuong.length}`);
     }
   }));
 
-  await checkAsync('LUIa1-5 · một em nhiều dòng; nhiều em + nhiều dòng, > 10 dòng, > 8 em đều 400', () => thu(() => {
+  await checkAsync('LUIa1-5 · một HV nhiều dòng; nhiều HV + nhiều dòng, > 10 dòng, > 8 HV đều 400', () => thu(() => {
     const [a, b] = emLop('MB FT 101', 2);
     const r = viol.recordViolations(gvbm, { studentIds: [a], lines: [
       { category: 'homework', skill: 'reading', occurredOn: TODAY, ten: 'Không nộp BTVN Reading' },
@@ -79,7 +79,7 @@ export async function runPrLuiA1Tests(t: YThucTestKit) {
     assert(dong[0].category === 'homework' && dong[0].skill === 'reading' && dong[1].skill === null && dong[1].description === 'Vào lớp sau 8h15' && dong[2].ten === 'Nói chuyện riêng', JSON.stringify(dong));
     assertThrows(() => viol.recordViolations(gvbm, { studentIds: [a, b], lines: [dongChung, dongChung], idempotencyKey: 'luia1-5-khoa-2' }), /Chọn nhiều học viên thì ghi một vi phạm\./, 'Q1-A');
     assertThrows(() => viol.recordViolations(gvbm, { studentIds: [a], lines: Array.from({ length: 11 }, () => dongChung), idempotencyKey: 'luia1-5-khoa-3' }), /từ 1 đến 10/, '> 10 dòng');
-    assertThrows(() => viol.recordViolations(gvbm, { studentIds: emLop('MB FT 101', 9), lines: [dongChung], idempotencyKey: 'luia1-5-khoa-4' }), /từ 1 đến 8 học viên/, '> 8 em');
+    assertThrows(() => viol.recordViolations(gvbm, { studentIds: emLop('MB FT 101', 9), lines: [dongChung], idempotencyKey: 'luia1-5-khoa-4' }), /từ 1 đến 8 học viên/, '> 8 HV');
   }));
 
   await checkAsync('LUIa1-6 · gửi lại cùng khoá không thêm dòng, trả đúng id; người khác dùng khoá đó bị chặn', () => thu(() => {
@@ -94,14 +94,14 @@ export async function runPrLuiA1Tests(t: YThucTestKit) {
     assert(r3.ok.length === 0 && r3.loi.length === 2 && r3.loi.every((l: any) => l.ma === 400 && l.loi === KEY_TAKEN_MESSAGE), JSON.stringify(r3));
   }));
 
-  await checkAsync('LUIa1-7 · em ngoài phạm vi vào loi (403), em khác vẫn lưu; nội dung sai → 400, không em nào được lưu', () => thu(() => {
+  await checkAsync('LUIa1-7 · HV ngoài phạm vi vào loi (403), HV khác vẫn lưu; nội dung sai → 400, không HV nào được lưu', () => thu(() => {
     const [a, b] = emLop('MB FT 101', 2);
     const [ngoai] = emLop('CP FT 110', 1);
     const r = viol.recordViolations(gvbm, { studentIds: [a, ngoai, b], lines: [dongChung], idempotencyKey: 'luia1-7-khoa' });
     assert(r.ok.length === 2 && r.loi.length === 1 && r.loi[0].studentId === ngoai && r.loi[0].ma === 403, JSON.stringify(r));
-    assert(hang('SELECT id FROM violations WHERE idempotency_key LIKE ?', 'luia1-7-khoa:%').length === 2, 'hai em lưu');
+    assert(hang('SELECT id FROM violations WHERE idempotency_key LIKE ?', 'luia1-7-khoa:%').length === 2, 'hai HV lưu');
     assertThrows(() => viol.recordViolations(gvbm, { studentIds: [a, b], lines: [{ ...dongChung, ten: 'ab' }], idempotencyKey: 'luia1-7-khoa-2' }), /Cần ít nhất 3 ký tự \(đang có 2\)/, 'ten 2 ký tự');
-    assert(hang('SELECT id FROM violations WHERE idempotency_key LIKE ?', 'luia1-7-khoa-2:%').length === 0, 'không em nào được lưu');
+    assert(hang('SELECT id FROM violations WHERE idempotency_key LIKE ?', 'luia1-7-khoa-2:%').length === 0, 'không HV nào được lưu');
   }));
 
   await checkAsync('LUIa1-8 · gọi cũ chỉ có description vẫn chạy (thành Vi phạm); Vi phạm ngắn < 10 nay được; sửa ten ghi lịch sử field ten', () => thu(() => {
@@ -121,7 +121,7 @@ export async function runPrLuiA1Tests(t: YThucTestKit) {
   await checkAsync('LUIa1-11 · tab Ý thức HV: dòng chính là Vi phạm ngắn; vi phạm cũ (ten NULL, mô tả 90 ký tự) hiện cắt "…", mô tả đủ ở chi tiết', () => thu(async () => {
     const [a] = emLop('MB FT 101', 1);
     const moi = viol.recordViolation(gvbm, { studentId: a, category: 'homework', ten: 'Quên vở bài tập', description: 'Quên mang vở buổi 12' }).violation;
-    const dai = 'Không nộp bài Reading buổi 12/09, đã nhắc hai lần trên nhóm lớp nhưng em vẫn chưa gửi bài, cần xử lý';
+    const dai = 'Không nộp bài Reading buổi 12/09, đã nhắc hai lần trên nhóm lớp nhưng HV vẫn chưa gửi bài, cần xử lý';
     assert(dai.length >= 90, 'mô tả cũ ≥ 90 ký tự');
     const cu = Number(conn.prepare(
       `INSERT INTO violations (student_id, class_id, category, occurred_on, reported_on, reported_by, ten, description, created_at)
@@ -152,7 +152,7 @@ export async function runPrLuiA1Tests(t: YThucTestKit) {
   const xuLy = (who: any, sid: number, ids: number[]) => xu.xacNhanXuLy(who, sid, { violationIds: ids, performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã gọi điện và gửi report cho gia đình' });
   const lienKet = (m: number) => (hang('SELECT violation_id FROM measure_violations WHERE measure_id = ? ORDER BY violation_id', m)).map((r) => r.violation_id as number);
 
-  await checkAsync('LUIa1-13 · suaViPhamXuLy: thêm / bỏ vi phạm, lịch sử + nhật ký; em khác / lần khác / rỗng → 400', () => thu(() => {
+  await checkAsync('LUIa1-13 · suaViPhamXuLy: thêm / bỏ vi phạm, lịch sử + nhật ký; HV khác / lần khác / rỗng → 400', () => thu(() => {
     const sid = moiEm('13'); const [v1, v2, v3] = nVp(sid, 3);
     const r1 = xuLy(gvcn, sid, [v1, v2]);
     const kq = xu.suaViPhamXuLy(P.mbManager, r1.id, { violationIds: [v1, v3] });
@@ -165,7 +165,7 @@ export async function runPrLuiA1Tests(t: YThucTestKit) {
     xuLy(gvcn, sid, [v2]);   // Report 2 giữ v2
     assertThrows(() => xu.suaViPhamXuLy(P.mbManager, r1.id, { violationIds: [v1, v3, v2] }), /đã nằm trong lần xử lý khác/, 'v2 ở lần khác');
     const [khac] = nVp(moiEm('13b'), 1);
-    assertThrows(() => xu.suaViPhamXuLy(P.mbManager, r1.id, { violationIds: [v1, khac] }), /không thuộc học viên này/, 'vi phạm em khác');
+    assertThrows(() => xu.suaViPhamXuLy(P.mbManager, r1.id, { violationIds: [v1, khac] }), /không thuộc học viên này/, 'vi phạm HV khác');
     assertThrows(() => xu.suaViPhamXuLy(P.mbManager, r1.id, { violationIds: [] }), /Còn ít nhất 1 vi phạm/, 'rỗng');
   }));
 
@@ -261,7 +261,7 @@ export async function runPrLuiA1Tests(t: YThucTestKit) {
   const xoaHV: any = await import('../students/xoaHocVien.ts');
   const { soCauSql } = await import('../platform/nguCanhRequest.ts');
 
-  await checkAsync('LUIa1-16 · I1: xoá MỘT học viên không làm mất tệp dùng chung của em khác (kho theo dòng còn lại)', () => thu(async () => {
+  await checkAsync('LUIa1-16 · I1: xoá MỘT học viên không làm mất tệp dùng chung của HV khác (kho theo dòng còn lại)', () => thu(async () => {
     const [a, b, c] = emLop('MB FT 101', 3);
     const ids = viol.recordViolations(gvbm, { studentIds: [a, b, c], lines: [dongChung], idempotencyKey: 'luia1-16-khoa' }).ok.map((o: any) => o.ids[0] as number);
     const goc = await att.addFile(gvbm, { ownerType: 'violation', ownerId: ids[0], fileName: 'anh.jpg', data: Buffer.from('anh') });
@@ -270,13 +270,13 @@ export async function runPrLuiA1Tests(t: YThucTestKit) {
     try {
       const ma = (hang('SELECT student_code FROM students WHERE id = ?', a)[0]).student_code as string;
       xoaHV.xoaHocVien(P.admin, a, { maXacNhan: ma });
-      assert(hang('SELECT id FROM violations WHERE id = ?', ids[0]).length === 0, 'em a đã xoá');
-      assert(await kho().doc(url) !== null, 'tệp chung phải còn trong kho cho hai em kia');
+      assert(hang('SELECT id FROM violations WHERE id = ?', ids[0]).length === 0, 'HV a đã xoá');
+      assert(await kho().doc(url) !== null, 'tệp chung phải còn trong kho cho hai HV kia');
       assert(hang('SELECT id FROM attachments WHERE url = ?', url).length === 2, 'hai dòng tệp còn');
     } finally { await kho().xoa(url); }
   }));
 
-  await checkAsync('LUIa1-17 · I2: số câu SQL — ghi 8 em, 1 em 10 dòng, chép tệp 8 bản ghi đều ≤ 200 (trần 10 s Netlify)', () => thu(async () => {
+  await checkAsync('LUIa1-17 · I2: số câu SQL — ghi 8 HV, 1 HV 10 dòng, chép tệp 8 bản ghi đều ≤ 200 (trần 10 s Netlify)', () => thu(async () => {
     const tam = emLop('MB FT 101', 8);
     let n0 = soCauSql();
     viol.recordViolations(gvbm, { studentIds: tam, lines: [dongChung], idempotencyKey: 'luia1-17-khoa-a' });
@@ -292,27 +292,27 @@ export async function runPrLuiA1Tests(t: YThucTestKit) {
       n0 = soCauSql();
       att.chepTep(gvbm, { tuId: goc.id, ownerType: 'violation', ownerIds: ids.slice(1) });
       const cc = soCauSql() - n0;
-      console.log(`      (đo: ghi 8 em ${c8} câu · 1 em 10 dòng ${d10} câu · chép 7 bản ghi ${cc} câu)`);
-      assert(c8 <= 200, `ghi 8 em ${c8} câu`);
-      assert(d10 <= 200, `1 em 10 dòng ${d10} câu`);
+      console.log(`      (đo: ghi 8 HV ${c8} câu · 1 HV 10 dòng ${d10} câu · chép 7 bản ghi ${cc} câu)`);
+      assert(c8 <= 200, `ghi 8 HV ${c8} câu`);
+      assert(d10 <= 200, `1 HV 10 dòng ${d10} câu`);
       assert(cc <= 200, `chép tệp ${cc} câu`);
     } finally { await kho().xoa(url); }
   }));
 
-  check('LUIa1-18 · I3: nhiều em + nhiều dòng báo lỗi ngay tại ô (dsLoiGhiViPham), không gửi', () => {
+  check('LUIa1-18 · I3: nhiều HV + nhiều dòng báo lỗi ngay tại ô (dsLoiGhiViPham), không gửi', () => {
     const l = d.dsLoiGhiViPham({ hocVien: [1, 2], dong: [{ nhom: 'homework', ten: 'Quên vở' }, { nhom: 'homework', ten: 'Đi muộn' }] });
     assert(l.length === 1 && l[0].khoa === 'hoc-vien' && l[0].lyDo === 'Chọn nhiều học viên thì ghi một vi phạm.', JSON.stringify(l));
-    assert(d.dsLoiGhiViPham({ hocVien: [1], dong: [{ nhom: 'homework', ten: 'Quên vở' }, { nhom: 'homework', ten: 'Đi muộn' }] }).length === 0, 'một em nhiều dòng vẫn hợp lệ');
+    assert(d.dsLoiGhiViPham({ hocVien: [1], dong: [{ nhom: 'homework', ten: 'Quên vở' }, { nhom: 'homework', ten: 'Đi muộn' }] }).length === 0, 'một HV nhiều dòng vẫn hợp lệ');
   });
 
-  await checkAsync('LUIa1-19 · mục nhỏ: lines:[null] → 400; môn sai → 400 trước khi ghi; một em nhiều dòng bỏ mô tả riêng; chép chỉ cùng loại; lần bị từ chối không chặn xoá', () => thu(async () => {
+  await checkAsync('LUIa1-19 · mục nhỏ: lines:[null] → 400; môn sai → 400 trước khi ghi; một HV nhiều dòng bỏ mô tả riêng; chép chỉ cùng loại; lần bị từ chối không chặn xoá', () => thu(async () => {
     const [a, b] = emLop('MB FT 101', 2);
     assertThrows(() => viol.recordViolations(gvbm, { studentIds: [a], lines: [null as any], idempotencyKey: 'luia1-19-khoa-0' }), /Vi phạm|dòng/, 'lines:[null]');
     assertThrows(() => viol.recordViolations(gvbm, { studentIds: [a, b], lines: [{ ...dongChung, skill: 'mon-la' }], idempotencyKey: 'luia1-19-khoa-1' }), /Môn không hợp lệ/, 'môn sai');
-    assert(hang('SELECT id FROM violations WHERE idempotency_key LIKE ?', 'luia1-19-khoa-1:%').length === 0, 'môn sai thì không em nào được lưu');
+    assert(hang('SELECT id FROM violations WHERE idempotency_key LIKE ?', 'luia1-19-khoa-1:%').length === 0, 'môn sai thì không HV nào được lưu');
     viol.recordViolations(gvbm, { studentIds: [a], lines: [{ ...dongChung, moTa: 'm1' }, { ...dongChung, ten: 'Dòng hai', moTa: 'm2' }], moTaRieng: { [a]: 'riêng' }, idempotencyKey: 'luia1-19-khoa-2' });
     const ds = hang('SELECT description FROM violations WHERE idempotency_key LIKE ? ORDER BY id', 'luia1-19-khoa-2:%').map((r) => r.description);
-    assert(ds.join('|') === 'm1|m2', 'một em nhiều dòng: mô tả riêng không đè — ' + ds.join('|'));
+    assert(ds.join('|') === 'm1|m2', 'một HV nhiều dòng: mô tả riêng không đè — ' + ds.join('|'));
     const v = viol.recordViolation(gvbm, { studentId: a, category: 'homework', ten: 'Chép tệp' }).violation.id as number;
     const goc = await att.addFile(gvbm, { ownerType: 'violation', ownerId: v, fileName: 'a.jpg', data: Buffer.from('x') });
     const url = hang('SELECT url FROM attachments WHERE id = ?', goc.id)[0].url as string;
@@ -325,7 +325,7 @@ export async function runPrLuiA1Tests(t: YThucTestKit) {
     assert(xu.thuHoiXuLy(P.mbManager, r1.id, { lyDo: 'Ghi nhầm' }).status === 'thu_hoi', 'lần sau bị từ chối không chặn thu hồi lần trước');
   }));
 
-  await checkAsync('LUIa1-20 · nhật ký Thu hồi lần xử lý (LUAT-5, thay Xoá) ghi "đã báo PH" khi em có việc Báo phụ huynh đã xong', () => thu(() => {
+  await checkAsync('LUIa1-20 · nhật ký Thu hồi lần xử lý (LUAT-5, thay Xoá) ghi "đã báo PH" khi HV có việc Báo phụ huynh đã xong', () => thu(() => {
     const sid = moiEm('20'); const [v1] = nVp(sid, 1);
     const r1 = xuLy(gvcn, sid, [v1]);
     const att0 = Number((conn.prepare('SELECT id FROM assessment_attempts LIMIT 1').get() as any).id);

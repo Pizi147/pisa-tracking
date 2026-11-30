@@ -972,7 +972,7 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
    */
   if (!gvcnCu && !opts.khiTao && !opts.ghiBuDau) {
     requireSuaLichTest(p, { classId: attempt.class_id, studentId: attempt.student_id },
-      'Chỉ Head dời lịch Test. Gõ "-" khi em vắng thì máy tự dời.');
+      'Chỉ Head dời lịch Test. Gõ "-" khi HV vắng thì máy tự dời.');
   } else if (!gvcnCu) {
     requireMoveSkillSchedule(
       p, { classId: attempt.class_id, studentId: attempt.student_id, skill: row.skill },
@@ -1034,7 +1034,7 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
     if (waiting) {
       throw badRequest(
         `${skill} đang có một đề nghị dời do vắng chờ Head trả lời (hạn ${waiting.decide_by}). `
-        + 'Trả lời đề nghị đó thay vì đổi lịch ở đây — nếu không, em bị dời hai lần.',
+        + 'Trả lời đề nghị đó thay vì đổi lịch ở đây — nếu không, HV bị dời hai lần.',
       );
     }
     /* RKC (thay MTG-4c "Khôi phục và đặt tuần trước"): lớp thường — kỹ năng đã huỷ (dữ liệu cũ): đặt tuần = khôi phục luôn (chờ thi ở tuần mới, dưới). */
@@ -1156,7 +1156,7 @@ export function baoGvcnDoiLichThuongLop(p: Principal, classId: number, kind: str
   if (!soEm || gv.includes(p.userId)) return;
   for (const userId of gv) {
     notify({
-      userId, kind: 'doi_lich_thuong', title: `${nhanDot(kind, null)} · ${soEm} em · đổi lịch`, entityType: 'class', entityId: classId,
+      userId, kind: 'doi_lich_thuong', title: `${nhanDot(kind, null)} · ${soEm} HV · đổi lịch`, entityType: 'class', entityId: classId,
       dedupKey: `doi-thuong-lop:${classId}:${homNay}`, duong: duongBangDiemThuong(classId, kind),
     });
   }
@@ -1263,7 +1263,7 @@ export function setSitStatus(p: Principal, attemptId: number, skill: string, sta
     throw loi(400, '{skill} đã có điểm ở đợt này, không thể xác nhận là vắng.', { skill });
   }
   if (status !== 'scheduled' && !row.planned_period_id) {
-    throw loi(400, '{skill} chưa có tuần Test, chưa xác nhận được em đã làm bài hay vắng.', { skill });
+    throw loi(400, '{skill} chưa có tuần Test, chưa xác nhận được HV đã làm bài hay vắng.', { skill });
   }
   if (row.sit_status === status) return { ok: true, unchanged: true };
   return ghiSitStatus(p, attemptId, row, status, note, skill);

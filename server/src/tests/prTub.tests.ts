@@ -106,7 +106,7 @@ export async function runPrTubTests(t: any) {
     assert(kq.goTay && kq.goTay.soTen >= 1 && kq.goTay.soBuoi >= kq.goTay.soTen, `dải tên gõ tay (Ms Mai của bộ demo): ${JSON.stringify(kq.goTay)}`);
   }));
 
-  check('TUB-2b · QL MB: thấy tutor Bãi Cháy dạy em MB (chỉ đếm buổi MB); không thấy tutor chỉ dạy chi nhánh khác; panel không lộ buổi chi nhánh khác', () => thu(() => {
+  check('TUB-2b · QL MB: thấy tutor Bãi Cháy dạy HV MB (chỉ đếm buổi MB); không thấy tutor chỉ dạy chi nhánh khác; panel không lộ buổi chi nhánh khác', () => thu(() => {
     ngayFu('2026-09-10T03:00:00.000Z');
     const bc = themTutor('Thử Bãi Cháy', 'BC', 'W1,W2');
     themBuoi(bc);

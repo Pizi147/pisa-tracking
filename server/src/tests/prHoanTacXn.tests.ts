@@ -73,8 +73,8 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
   };
   let dem = 0;
   const emMt = () => {
-    const r = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: `HTXN Em ${++dem}`, target: 7, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
-    assert(r.added === 1, `thêm em: ${JSON.stringify(r.failed)}`);
+    const r = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: `HTXN HV ${++dem}`, target: 7, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
+    assert(r.added === 1, `thêm HV: ${JSON.stringify(r.failed)}`);
     const sid = r.studentIds[0] as number;
     const ds = all(`SELECT id, attempt_no FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' AND status != 'cancelled' ORDER BY attempt_no`, sid);
     [-1, 0, 4].forEach((w, i) => {
@@ -229,7 +229,7 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
   check('HTXN-4b · FOU nhóm chung: xác nhận G+V rồi P → hoàn tác G+V chỉ trả PA G+V; PA P vẫn chạy, mốc P giữ, Case P vẫn đã xác nhận', () => thu(() => {
     const sid = emTruot(`HTXN FOU ${++dem}`, 'MB FOU 12', { writing: 11, speaking: 12 });
     const ctF = one('SELECT programme_code ct FROM classes WHERE id = ?', classId('MB FOU 12')).ct;
-    const xn = (topic: string) => ({ primaryCode: d.issuesForTopic(topic, ctF)[0].code, urgency: 'attention', moTa: 'Em mất điểm ở phần này, thiếu nền tảng cơ bản.' });
+    const xn = (topic: string) => ({ primaryCode: d.issuesForTopic(topic, ctF)[0].code, urgency: 'attention', moTa: 'HV mất điểm ở phần này, thiếu nền tảng cơ bản.' });
     const cGv = one(`SELECT * FROM sos_cases WHERE student_id = ? AND topic = 'writing'`, sid), cP = one(`SELECT * FROM sos_cases WHERE student_id = ? AND topic = 'speaking'`, sid);
     const bt = (caseId: number) => one(`SELECT * FROM case_interventions WHERE case_id = ? AND kind = 'bo_tro' ORDER BY id LIMIT 1`, caseId);
     assert(cGv && cP && bt(cGv.id).nhom_bo_tro === bt(cP.id).nhom_bo_tro, 'hai Case cùng nhóm Bổ trợ');
@@ -280,7 +280,7 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
       const c = caseS(gvCheo);
       const truoc = { nhom: nhom(c.id), nguon: one('SELECT mo_ta_attempt_id m FROM sos_cases WHERE id = ?', c.id).m, viec: viec(c.id, gvPT) };
       assert(co(c.id) === 1 && /Xác nhận Case · Speaking/.test(truoc.viec), `chờ xác nhận: ${truoc.viec}`);
-      cases.xacNhanCaseS(gvPT, c.id, cach === 'dung' ? { cach } : { cach, moTa: 'Em ngại nói trước lớp, Part 2 dừng sớm.' });
+      cases.xacNhanCaseS(gvPT, c.id, cach === 'dung' ? { cach } : { cach, moTa: 'HV ngại nói trước lớp, Part 2 dừng sớm.' });
       assert(co(c.id) === 0 && nhom(c.id) !== truoc.nhom, `${cach}: đã xác nhận`);
       const r = cases.hoanTacXacNhanCaseS(gvPT, c.id);
       assert(r && r.id === c.id, `trả Case ${r?.id}`);
@@ -344,13 +344,13 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
     const m = new Map<string, string>();
     const kho = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, removeItem: (k: string) => { m.delete(k); },
       key: (i: number) => [...m.keys()][i] ?? null, get length() { return m.size; } };
-    d.ghiNhap(kho, 'case:1', 'mo-ta', 'Em sai thì động từ', false);
+    d.ghiNhap(kho, 'case:1', 'mo-ta', 'HV sai thì động từ', false);
     d.ghiNhap(kho, 'case:1', 'pa', { soBuoi: '3' }, false);
     d.ghiNhap(kho, 'case:2', 'mo-ta', 'Việc khác', false);
     const traLai = d.xoaNhapViec(kho, 'case:1');
     assert(d.docNhap(kho, 'case:1', 'mo-ta') === undefined && d.docNhap(kho, 'case:2', 'mo-ta') === 'Việc khác', 'xoá đúng việc');
     traLai();
-    assert(d.docNhap(kho, 'case:1', 'mo-ta') === 'Em sai thì động từ' && d.docNhap(kho, 'case:1', 'pa').soBuoi === '3' && m.size === 3, `trả lại ${JSON.stringify([...m])}`);
+    assert(d.docNhap(kho, 'case:1', 'mo-ta') === 'HV sai thì động từ' && d.docNhap(kho, 'case:1', 'pa').soBuoi === '3' && m.size === 3, `trả lại ${JSON.stringify([...m])}`);
     d.xoaNhapViec(null, 'x')();
   });
 

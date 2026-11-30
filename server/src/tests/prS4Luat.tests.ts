@@ -49,7 +49,7 @@ export async function runPrS4LuatTests(t: any) {
     assert(m.note === mong, `chữ tự ghi: "${m.note}" ≠ "${mong}"`);
   }));
 
-  check('S4-LUAT ③ (rà #1879) · xử lý theo lô, Mô tả chung trống → mỗi em máy ghi "{BẬC của em} · {vi phạm của em}" (tên = tachTenMoTa như web)', () => thu(() => {
+  check('S4-LUAT ③ (rà #1879) · xử lý theo lô, Mô tả chung trống → mỗi HV máy ghi "{BẬC của em} · {vi phạm của em}" (tên = tachTenMoTa như web)', () => thu(() => {
     const a = emMoi(), b = emMoi();
     const ghi = (sid: number, ten: string) => viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'homework', ten, skill: 'writing1', occurredOn: d.addDaysIso(TODAY, -1), yeuCauXuLy: true });
     ghi(a, 'Quên vở'); ghi(b, 'Đi muộn 20 phút');
@@ -58,14 +58,14 @@ export async function runPrS4LuatTests(t: any) {
     assert(kq.em.every((x: any) => x.ok !== false), `lô: ${JSON.stringify(kq.em)}`);
     for (const [sid, ten] of [[a, 'Quên vở'], [b, 'Đi muộn 20 phút']] as const) {
       const m = one(`SELECT kind, note FROM discipline_measures WHERE student_id = ? AND status = 'done' ORDER BY id DESC LIMIT 1`, sid);
-      assert(m?.note === `${d.bacDu(d.nhanLoaiXuLy(m.kind))} · ${ten}`, `em ${sid}: "${m?.note}"`);
+      assert(m?.note === `${d.bacDu(d.nhanLoaiXuLy(m.kind))} · ${ten}`, `HV ${sid}: "${m?.note}"`);
     }
   }));
 
-  check('S4-LUAT ② (rà #1879) · panel Chuyển lớp: canLyDo = true đúng ca máy chủ đòi Lý do (em hết khoá, chọn KHÁC gợi ý); FT → FT false', () => thu(() => {
+  check('S4-LUAT ② (rà #1879) · panel Chuyển lớp: canLyDo = true đúng ca máy chủ đòi Lý do (HV hết khoá, chọn KHÁC gợi ý); FT → FT false', () => thu(() => {
     const be04 = classId('MB BE 04');
     const em = [...(ck.cuoiKhoaTheoHocVien(be04) as Map<number, any>)].find(([, e]) => e.goiY?.huong === 'len');
-    if (!em) throw new Error('MB BE 04 không có em được gợi ý lên lớp');
+    if (!em) throw new Error('MB BE 04 không có HV được gợi ý lên lớp');
     assert(llt.xemChuyenLop(P.mbManager, em[0], classId('MB BE 03')).canLyDo === true, 'khác gợi ý → canLyDo');
     const sid = emMoi();
     const ft2 = one(`SELECT id FROM classes WHERE is_fast_track = 1 AND status = 'active' AND id <> ? AND branch_id = (SELECT branch_id FROM classes WHERE id = ?) ORDER BY id LIMIT 1`, LOP, LOP).id;
@@ -90,10 +90,10 @@ export async function runPrS4LuatTests(t: any) {
     const sid = emMoi();
     const caseMotPa = () => {
       const c = cases.reportIssue(P.lrTeacher, { studentId: sid, topic: 'listening', primaryCode: d.issuesForTopic('listening')[0].code, title: 'Listening · thử',
-        summary: 'Em bỏ sót số ở Section 2.', idempotencyKey: `s4luat-c-${++seq}` });
+        summary: 'HV bỏ sót số ở Section 2.', idempotencyKey: `s4luat-c-${++seq}` });
       const iv = cases.recordIntervention(P.lrTeacher, c.id, { kind: 'self_study', description: 'Tự học nghe chép 15 phút', performerSelf: true, status: 'started', startedDate: TODAY });
       const ivId = (iv.interventions ?? []).find((x: any) => x.kind === 'self_study')?.id as number;
-      cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'Em nghe số đúng hết' });
+      cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số đúng hết' });
       return c.id as number;
     };
     const c1 = caseMotPa();

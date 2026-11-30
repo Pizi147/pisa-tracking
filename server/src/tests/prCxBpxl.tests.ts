@@ -45,7 +45,7 @@ export async function runPrCxBpxlTests(t: any) {
   const lopThuong = one(`SELECT c.id FROM classes c JOIN programmes pg ON pg.code = c.programme_code
       WHERE c.branch_id = ? AND c.status = 'active' AND pg.scoring_mode = 'ratio' ORDER BY c.id LIMIT 1`, mbId)?.id as number;
   const moiEm = (l = lop) => {
-    const ten = `GOI4 em ${++seq}`;
+    const ten = `GOI4 HV ${++seq}`;
     intake.commitIntake(P.admin, { classId: l, rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `goi4-${ten}` });
     const sid = one('SELECT id FROM students WHERE full_name = ?', ten).id as number;
     const cy = one("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", sid).id as number;
@@ -59,7 +59,7 @@ export async function runPrCxBpxlTests(t: any) {
         AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.kind = 'cx_meeting_student') LIMIT 1`).id;
     const aid = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting_student', 1, 'pending', ?)`)
       .run(att, sid, new Date().toISOString()).lastInsertRowid);
-    ph.confirmCoordination(P.coreTeacher, aid, { performedOn: TODAY, note: 'Cần họp CX với em' });
+    ph.confirmCoordination(P.coreTeacher, aid, { performedOn: TODAY, note: 'Cần họp CX với HV' });
     const kq = one(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'ket_qua'`, aid).id as number;
     xoaNho();
     const v = profile.studentProfile(cx, sid).dauHoSo.viec;
@@ -87,13 +87,13 @@ export async function runPrCxBpxlTests(t: any) {
     assert(!sai.length, `CX phải 403: ${sai.join(' | ')}`);
     assert(tr.transitionPlan(cx, lopThuong).coTheRaLenh === false, 'Cuối khoá của CX: coTheRaLenh false');
     assert(tr.transitionPlan(P.mbManager, lopThuong).coTheRaLenh === true, 'Head vẫn chốt');
-    assert(ma(() => ltt.luuNhap(P.mbManager, lopThuong, { items: [] })) === 400, 'Head qua cổng quyền (400 chưa có em)');
+    assert(ma(() => ltt.luuNhap(P.mbManager, lopThuong, { items: [] })) === 400, 'Head qua cổng quyền (400 chưa có HV)');
     assert(coTheRaLenh(cx, lopThuong), 'CX giữ quyền ra lệnh chuyển lớp lẻ (N52)');
   }));
 
   const lenh: any = await import('../classes/lenhChuyen.ts');
   const llt: any = await import('../classes/luatLoTrinh.ts');
-  check('N63 ① (rà PTA #1950) · CX không Hoàn tác lần chốt cả lớp (403, ghi danh không đổi); Hoàn tác chuyển một em giữ; Head Hoàn tác được', () => thu(() => {
+  check('N63 ① (rà PTA #1950) · CX không Hoàn tác lần chốt cả lớp (403, ghi danh không đổi); Hoàn tác chuyển một HV giữ; Head Hoàn tác được', () => thu(() => {
     const { sid } = moiEm(lopThuong);
     const ghi = (doi: { bang: 'students' | 'classes'; id: number }) => htcn.chuyenNgayCoHoanTac(P.mbManager, [sid], [lopThuong], () => {
       conn.prepare(`UPDATE enrollments SET status = 'transferred' WHERE student_id = ? AND class_id = ? AND status = 'active'`).run(sid, lopThuong);
@@ -104,7 +104,7 @@ export async function runPrCxBpxlTests(t: any) {
     assert(ma(() => htcn.hoanTacChuyenNgay(cx, lopThuong, dao, 'classes')) === 403 && tt() === 'transferred', `CX Hoàn tác chốt cả lớp: ${tt()}`);
     assert(ma(() => htcn.hoanTacChuyenNgay(P.mbManager, lopThuong, dao, 'classes')) === null && tt() === 'active', 'Head Hoàn tác được');
     const dao2 = ghi({ bang: 'students', id: sid });
-    assert(ma(() => htcn.hoanTacChuyenNgay(cx, sid, dao2, 'students')) === null && tt() === 'active', 'CX Hoàn tác chuyển lớp một em (N52) giữ');
+    assert(ma(() => htcn.hoanTacChuyenNgay(cx, sid, dao2, 'students')) === null && tt() === 'active', 'CX Hoàn tác chuyển lớp một HV (N52) giữ');
   }));
 
   check('N63 ① (rà PTA #1950) · CX ra lệnh chuyển lớp lẻ thật (giữa khoá) được; ghi đè / sửa / huỷ / huỷ nhiều / khôi phục lệnh Cuối khoá của Head 403, lệnh không đổi; lệnh CX tự ra sửa / huỷ / khôi phục được; Head huỷ được', () => thu(() => {
@@ -139,7 +139,7 @@ export async function runPrCxBpxlTests(t: any) {
   }));
 
   const tthv: any = await import('../students/trangThaiHv.ts');
-  check('Rà #1950 vòng 3 · Tạm dừng em có quyết định Cuối khoá của Head: hộp xem trước của CX báo chặn (khớp lúc lưu 403, không đổi gì); lệnh CX tự ra / Head: huỷ được', () => thu(() => {
+  check('Rà #1950 vòng 3 · Tạm dừng HV có quyết định Cuối khoá của Head: hộp xem trước của CX báo chặn (khớp lúc lưu 403, không đổi gì); lệnh CX tự ra / Head: huỷ được', () => thu(() => {
     const tuan = llt.xemChuyenLop(P.mbManager, moiEm(lop).sid).tuanChon[1];
     const lenhCho = (sid: number, nguoi: number) => Number(conn.prepare(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, huong, boi_canh, tuan_bat_dau, ngay_xem_lai, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, tao_luc)
         VALUES (?, ?, 'bao_luu', 'cuoi-khoa', ?, ?, ?, ?, 'cho', ?)`).run(sid, lopThuong, tuan, addDays(TODAY, 60), nguoi, TODAY, new Date().toISOString()).lastInsertRowid);
@@ -157,7 +157,7 @@ export async function runPrCxBpxlTests(t: any) {
     assert(xb.chan === null && xb.huyLenh === true, `lệnh CX tự ra: ${JSON.stringify(xb)}`);
   }));
 
-  check('Rà #1950 vòng 3 · Hoàn tác chuyển ngay MỘT em theo quyết định Cuối khoá của Head: CX 403, ghi danh không đổi; Head được; lệnh CX tự ra: CX Hoàn tác được', () => thu(() => {
+  check('Rà #1950 vòng 3 · Hoàn tác chuyển ngay MỘT HV theo quyết định Cuối khoá của Head: CX 403, ghi danh không đổi; Head được; lệnh CX tự ra: CX Hoàn tác được', () => thu(() => {
     const thu1 = (nguoi: number) => {
       const { sid } = moiEm(lopThuong);
       const dao = htcn.chuyenNgayCoHoanTac(P.mbManager, sid, [lopThuong], () => {
@@ -212,7 +212,7 @@ export async function runPrCxBpxlTests(t: any) {
     assert(ma(() => svc.duaLaiCaLuot(P.mbManager, m, ['listening'])) === null, 'Head không bị chặn theo điểm');
   }));
 
-  check('N63 ⑤ · BPXL không xem Ý thức (vi phạm · tab HV · tab lớp · khối hồ sơ) — 403 / null; Phối hợp của em vẫn xem; GV lớp vẫn xem', () => thu(() => {
+  check('N63 ⑤ · BPXL không xem Ý thức (vi phạm · tab HV · tab lớp · khối hồ sơ) — 403 / null; Phối hợp của HV vẫn xem; GV lớp vẫn xem', () => thu(() => {
     const { sid } = moiEm();
     viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'conduct', ten: 'Nói chuyện riêng trong giờ', occurredOn: addDays(TODAY, -1) });
     xoaNho();
@@ -223,7 +223,7 @@ export async function runPrCxBpxlTests(t: any) {
     ].filter(([, f]) => ma(f as () => unknown) !== 403).map(([k]) => String(k));
     assert(!sai.length, `BPXL phải 403: ${sai.join(', ')}`);
     assert(profile.studentProfile(bpxl, sid).dauHoSo.yThuc == null, 'khối Ý thức hồ sơ HV: null');
-    assert(ma(() => ph.coordinationOfStudent(bpxl, sid)) === null, 'Phối hợp của em vẫn xem được (việc Xếp lịch họp)');
+    assert(ma(() => ph.coordinationOfStudent(bpxl, sid)) === null, 'Phối hợp của HV vẫn xem được (việc Xếp lịch họp)');
     assert(ma(() => xu.yThucHocVien(P.coreTeacher, sid, { phamVi: 'chuoi' })) === null, 'GVCN vẫn xem');
   }));
 

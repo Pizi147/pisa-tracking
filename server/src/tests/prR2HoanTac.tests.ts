@@ -16,7 +16,7 @@ export async function runPrR2HoanTacTests(t: any) {
   const rac: any = await import('../platform/khoiPhucRac.ts');
   const mgmt: any = await import('../worklist/mgmttasks.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  console.log('\nR2 HOÀN TÁC · xếp lịch Test nhiều em');
+  console.log('\nR2 HOÀN TÁC · xếp lịch Test nhiều HV');
 
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -32,7 +32,7 @@ export async function runPrR2HoanTacTests(t: any) {
   const t4 = (pid: number) => Object.fromEntries(['listening', 'reading', 'writing', 'speaking'].map((k) => [k, pid]));
   const xa = week.ensurePeriod('2029-08-06').id, xa2 = week.ensurePeriod('2029-09-03').id;
 
-  check('R2-C2a · Xếp lịch Test lô "MT mới" 2 em → Hoàn tác: lượt vừa tạo mất, DB y như trước; lần hai 409', () => thu(() => {
+  check('R2-C2a · Xếp lịch Test lô "MT mới" 2 HV → Hoàn tác: lượt vừa tạo mất, DB y như trước; lần hai 409', () => thu(() => {
     const sids = emLop('MB FT 101', 2);
     const truoc = chup();
     const r = kh.xepHangLoat(P.mbManager, { classId: lop('MB FT 101'), attemptNo: 'moi', studentIds: sids, tuan: t4(xa), force: true });
@@ -66,7 +66,7 @@ export async function runPrR2HoanTacTests(t: any) {
     }
   }));
 
-  check('R2-C2c · Hoàn tác lô: GV 403 · đổi tiếp sau đó 409 (không đảo nửa chừng) · quá 15 phút 409 · /xep-moi một em có `dao` khi xin', () => thu(() => {
+  check('R2-C2c · Hoàn tác lô: GV 403 · đổi tiếp sau đó 409 (không đảo nửa chừng) · quá 15 phút 409 · /xep-moi một HV có `dao` khi xin', () => thu(() => {
     const sids = emLop('MB FT 101', 2);
     const r = kh.xepHangLoat(P.mbManager, { classId: lop('MB FT 101'), attemptNo: 'moi', studentIds: sids, tuan: t4(xa), force: true });
     assert(ma(() => htl.hoanTacXep(P.lrTeacher, r.dao)) === 403, 'GV 403');
@@ -82,10 +82,10 @@ export async function runPrR2HoanTacTests(t: any) {
     assert(x.dao && !htl.emCoHoanTac(P.mbManager, undefined, { studentId: s3 }, () => ({})).dao, 'chỉ chụp khi xin');
     xoaNho();
     htl.hoanTacXep(P.mbManager, [x.dao]);
-    assert(!khac(truoc, chup()).length, `một em còn khác: ${khac(truoc, chup()).join(', ')}`);
+    assert(!khac(truoc, chup()).length, `một HV còn khác: ${khac(truoc, chup()).join(', ')}`);
   }));
 
-  check('R2-C7 · Áp lịch đề xuất (một em) có `dao` → Hoàn tác: lượt vừa tạo / dời về như trước', () => thu(() => {
+  check('R2-C7 · Áp lịch đề xuất (một HV) có `dao` → Hoàn tác: lượt vừa tạo / dời về như trước', () => thu(() => {
     const cy = one(`SELECT c.id, c.student_id FROM learning_cycles c JOIN enrollments e ON e.student_id = c.student_id AND e.status = 'active'
       WHERE c.status = 'active' AND c.start_period_id IS NOT NULL AND e.class_id = ? ORDER BY c.id LIMIT 1`, lop('MB FT 101'));
     /* Tiền đề: lượt MT chưa thi về "chưa có lịch" (lịch đề xuất mới có cái để áp). */
@@ -150,7 +150,7 @@ export async function runPrR2HoanTacTests(t: any) {
   check('R2-C3a · Xoá tutor → Thùng rác; Khôi phục: tutor + nhận xét về y như trước; sai vai 403', () => thu(() => {
     const id = Number(conn.prepare(`INSERT INTO tutors (ten, sdt, noi_day_branch_id, chi_online, ky_nang, created_at) VALUES ('Tutor R2', '0911222333', ?, 0, '["listening"]', '2026-01-01T00:00:00.000Z')`)
       .run(one('SELECT id FROM branches ORDER BY id LIMIT 1').id).lastInsertRowid);
-    tutors.ghiNhanXet(P.admin, id, { ketLuan: 'on', noiDung: 'Dạy đều, em tiến bộ.' });
+    tutors.ghiNhanXet(P.admin, id, { ketLuan: 'on', noiDung: 'Dạy đều, HV tiến bộ.' });
     const truoc = chup2();
     const r = tutors.xoaTutor(P.admin, id);
     assert(r.thungRacId && one('SELECT COUNT(*) n FROM tutors WHERE id = ?', id).n === 0 && one('SELECT COUNT(*) n FROM tutor_nhan_xet WHERE tutor_id = ?', id).n === 0, 'đã xoá mềm');
@@ -215,7 +215,7 @@ export async function runPrR2HoanTacTests(t: any) {
     assert(intake.hoanTacNhap(P.mbManager, r.nhap).ok.length === 1, 'Head của lớp vẫn bỏ được');
   }));
 
-  check('R2-C5b (PTA rà #2026) · người khác chỉ có quyền THÊM HV (GVCN) không bỏ được lô của Head; chính GVCN bỏ được lô mình; em đã có dữ liệu → `failed`, không xoá', () => thu(() => {
+  check('R2-C5b (PTA rà #2026) · người khác chỉ có quyền THÊM HV (GVCN) không bỏ được lô của Head; chính GVCN bỏ được lô mình; HV đã có dữ liệu → `failed`, không xoá', () => thu(() => {
     const L = lop('MB FT 101');
     const gv = one(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' LIMIT 1`, L);
     assert(gv, 'tiền đề: lớp có GVCN');
@@ -232,6 +232,6 @@ export async function runPrR2HoanTacTests(t: any) {
     conn.prepare(`INSERT INTO violations (student_id, category, occurred_on, reported_on, reported_by, description, created_at) VALUES (?, 'conduct', ?, ?, ?, 'Thử', ?)`).run(rDl.studentIds[0], '2026-11-01', '2026-11-01', P.mbManager.userId, '2026-11-01T00:00:00.000Z');
     const k2 = intake.hoanTacNhap(P.mbManager, rDl.nhap);
     assert(k2.ok.length === 0 && k2.failed.length === 1 && /đã có dữ liệu/.test(k2.failed[0].message), JSON.stringify(k2));
-    assert(one('SELECT COUNT(*) n FROM students WHERE id = ?', rDl.studentIds[0]).n === 1, 'em có dữ liệu còn nguyên');
+    assert(one('SELECT COUNT(*) n FROM students WHERE id = ?', rDl.studentIds[0]).n === 1, 'HV có dữ liệu còn nguyên');
   }));
 }

@@ -167,7 +167,7 @@ export async function runHoSoHocVienTests(t: YThucTestKit) {
       /* PR-N1 S4-1: PA quy chế tự chạy — không còn việc "Xác nhận PA gợi ý". */
       assert(!tatCa.some((x: any) => /Xác nhận PA gợi ý/.test(x.chu)), `HV ${student_id}: còn "Xác nhận PA gợi ý"`);
     }
-    assert(n > 0, 'Bộ demo phải có học viên có case từ SOS chờ xác định nguyên nhân (ba em mới của sosV3Seed)');
+    assert(n > 0, 'Bộ demo phải có học viên có case từ SOS chờ xác định nguyên nhân (ba HV mới của sosV3Seed)');
   });
 
   // ================================================================== Task 4 — thành phần dùng chung

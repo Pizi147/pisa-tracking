@@ -101,7 +101,7 @@ export function BangPhoiHop({ turns, che, onChanged, chiEm, lop, anHan = false, 
     return (
       <div role="status" className="grid justify-items-center gap-2.5 px-4 pb-6 pt-12 text-center">
         <span aria-hidden className="grid h-11 w-11 place-items-center rounded-full border text-xl font-bold text-ok bg-ok-bg border-ok-line">✓</span>
-        <b className="text-[16px] font-bold text-[color:var(--text)]">{lop ? t('Xong việc này ở {lop}', { lop }) : t('Không còn em nào cần làm')}</b>
+        <b className="text-[16px] font-bold text-[color:var(--text)]">{lop ? t('Xong việc này ở {lop}', { lop }) : t('Không còn HV nào cần làm')}</b>
       </div>
     );
   }
@@ -145,7 +145,7 @@ function LoXacNhan({ ds, onXong }: { ds: Dong[]; onXong: (ids: number[]) => void
   const thieu = toiThieu > 0 && nd.trim().length < toiThieu;
   const luu = async () => {
     if (!dsChon.length || !ngay) return;
-    if (thieu) { setLoi(toiThieu > 1 ? t('Nội dung ít nhất {n} ký tự.', { n: toiThieu }) : t('Ghi Nội dung: đã làm gì, em / gia đình phản hồi gì.')); return; }
+    if (thieu) { setLoi(toiThieu > 1 ? t('Nội dung ít nhất {n} ký tự.', { n: toiThieu }) : t('Ghi Nội dung: đã làm gì, HV / gia đình phản hồi gì.')); return; }
     setBusy(true); setLoi(null);
     const xong: number[] = []; let hong = 0; let cau = '';
     for (const d of dsChon) {
@@ -153,14 +153,14 @@ function LoXacNhan({ ds, onXong }: { ds: Dong[]; onXong: (ids: number[]) => void
       catch (e: any) { hong++; cau = e?.message ?? ''; }
     }
     setBusy(false);
-    if (xong.length) { onXong(xong); toast.push('ok', t('Đã xác nhận {n} em', { n: xong.length })); }
-    if (hong) setLoi(t('{n} em chưa lưu được — {cau}', { n: hong, cau })); else setMo(false);
+    if (xong.length) { onXong(xong); toast.push('ok', t('Đã xác nhận {n} HV', { n: xong.length })); }
+    if (hong) setLoi(t('{n} HV chưa lưu được — {cau}', { n: hong, cau })); else setMo(false);
     setChon(new Set([...chon].filter((id) => !xong.includes(id))));
   };
   if (!mo) {
     return (
       <div className="mb-2 flex justify-end">
-        <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" aria-expanded={false} onClick={() => setMo(true)}>{t('Xác nhận {n} em ▾', { n: ds.length })}</button>
+        <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" aria-expanded={false} onClick={() => setMo(true)}>{t('Xác nhận {n} HV ▾', { n: ds.length })}</button>
       </div>
     );
   }
@@ -183,7 +183,7 @@ function LoXacNhan({ ds, onXong }: { ds: Dong[]; onXong: (ids: number[]) => void
       <span className="flex flex-wrap justify-end gap-2">
         <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => setMo(false)}>{t('Đóng')}</button>
         <button type="button" className="btn btn-primary btn-sm min-h-[44px] sm:min-h-0" disabled={busy || !dsChon.length} onClick={() => void luu()}>
-          {busy ? t('Đang lưu…') : t('Xác nhận {n} em', { n: dsChon.length })}</button>
+          {busy ? t('Đang lưu…') : t('Xác nhận {n} HV', { n: dsChon.length })}</button>
       </span>
     </div>
   );
@@ -392,7 +392,7 @@ function FormXacNhan({ a, onDong, onLuu, onTaiLai }: { a: CoordAction; onDong: (
   /* CAU-HINH-CASE-SOS: số ký tự tối thiểu máy chủ gửi theo bản chụp của việc (bản gốc: việc GVCN 1, Meeting CX 0 — gửi TVV tuỳ chọn). */
   const toiThieu = a.toiThieuGhiChu ?? (meeting ? 0 : 1);
   const loi = toiThieu > 0 && nd.trim().length < toiThieu
-    ? (toiThieu > 1 ? t('Nội dung ít nhất {n} ký tự.', { n: toiThieu }) : t('Ghi Nội dung: đã làm gì, em / gia đình phản hồi gì.')) : null;
+    ? (toiThieu > 1 ? t('Nội dung ít nhất {n} ký tự.', { n: toiThieu }) : t('Ghi Nội dung: đã làm gì, HV / gia đình phản hồi gì.')) : null;
   const luu = async () => {
     setDaBam(true);
     if (loi || !ngay) return;
@@ -414,7 +414,7 @@ function FormXacNhan({ a, onDong, onLuu, onTaiLai }: { a: CoordAction; onDong: (
         <span>{toiThieu > 0 ? <>{t('Nội dung')} <span className="text-late">*</span></>
           : <>{meeting ? t('Nội dung gửi TVV') : t('Nội dung')} <span className="font-normal text-faint">{t('tuỳ chọn')}</span></>}</span>
         <textarea className="field min-h-[76px] w-full font-normal" rows={3} value={nd} onChange={(e) => setNd(e.target.value)} aria-invalid={daBam && !!loi} aria-describedby={daBam && loi ? idLoi : undefined}
-          placeholder={meeting ? t('Cần báo gia đình gì, mời ai họp') : t('Đã trao đổi gì, em / gia đình phản hồi gì, hẹn gì')} />
+          placeholder={meeting ? t('Cần báo gia đình gì, mời ai họp') : t('Đã trao đổi gì, HV / gia đình phản hồi gì, hẹn gì')} />
       </label>
       {daBam && loi && <span id={idLoi} className="text-[13px] text-late">{loi}</span>}
       {tep && <BangChung ownerType="sos_coordination_action" ownerId={a.id} canEdit tieuDe="" />}

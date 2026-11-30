@@ -27,7 +27,7 @@ export async function runPrTd3Tests(t: YThucTestKit) {
    * TD3-a-1: `chiConO` là TẬP CHA — sau lọc `conBaiCanCham` (đúng thứ `noQuaHan` dùng) ra cùng JSON. Dữ liệu cuối bộ kiểm có đủ năm loại
    * của Review Focus; thiếu Writing một ô thì thêm ở đây (bỏ band W2 của một lượt MT đã chấm đủ W).
    */
-  check('TD3-a-1 · listAttempts chiConO: sau conBaiCanCham trùng JSON với không chiConO — mọi vai, có đủ "-" dời, W một ô, ô huỷ, lượt huỷ, em Tạm dừng', () => {
+  check('TD3-a-1 · listAttempts chiConO: sau conBaiCanCham trùng JSON với không chiConO — mọi vai, có đủ "-" dời, W một ô, ô huỷ, lượt huỷ, HV Tạm dừng', () => {
     cc.capNhatConOChoTatCa();   // TD7b: phép kiểm trước dựng lượt bằng SQL thẳng → đồng bộ cờ "còn ô chờ" trước khi so hai đường đọc
     const wMotO = () => (conn.prepare(`SELECT COUNT(*) n FROM assessment_attempts a WHERE a.kind = 'mock' AND a.status != 'cancelled'
       AND (SELECT COUNT(*) FROM assessment_scores sc WHERE sc.attempt_id = a.id AND sc.skill IN ('writing1', 'writing2') AND sc.band IS NOT NULL) = 1`).get() as any).n;

@@ -22,15 +22,15 @@ export async function runPrSeedUxTests(t: { check: (n: string, fn: () => void) =
       assert(one(`SELECT COUNT(*) n FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = ?`, vai).n >= n, vai);
     }
   });
-  check('SU-3 đa số em đang học có TVV + SĐT phụ huynh; mỗi chi nhánh còn em không TVV; TVV Hương giữ 4 em', () => {
+  check('SU-3 đa số HV đang học có TVV + SĐT phụ huynh; mỗi chi nhánh còn HV không TVV; TVV Hương giữ 4 HV', () => {
     const r = one(`SELECT COUNT(*) n, SUM(consultant_user_id IS NOT NULL) tvv, SUM(parent_phone IS NOT NULL) ph FROM students WHERE status = 'active'`);
     assert(r.tvv / r.n >= 0.85 && r.ph / r.n >= 0.85, `TVV ${r.tvv}/${r.n}`);
     assert(one(`SELECT COUNT(*) n FROM students WHERE consultant_user_id = ?`, uid('Nguyễn Thu Hương')).n === 4, 'Hương');
     const thieu = one(`SELECT COUNT(DISTINCT c.branch_id) n FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
                         JOIN classes c ON c.id = e.class_id WHERE s.status = 'active' AND s.consultant_user_id IS NULL`).n;
-    assert(thieu === 5, `chi nhánh có em không TVV: ${thieu}`);
+    assert(thieu === 5, `chi nhánh có HV không TVV: ${thieu}`);
   });
-  check('SU-4 MT2 MB FT 101 đủ 5 em mockup m3', () => {
+  check('SU-4 MT2 MB FT 101 đủ 5 HV mockup m3', () => {
     for (const ten of ['Bùi Thảo Vy', 'Tạ Minh Quân', 'Trần Thu Hà', 'Vũ Hải Đăng', 'Lương Bảo Anh']) {
       assert(one(`SELECT 1 FROM assessment_scores sc JOIN assessment_attempts a ON a.id = sc.attempt_id JOIN students s ON s.id = a.student_id
                   JOIN classes c ON c.id = a.class_id WHERE c.code = 'MB FT 101' AND a.attempt_no = 2 AND s.full_name = ? AND sc.band IS NOT NULL`, ten), ten);
@@ -42,7 +42,7 @@ export async function runPrSeedUxTests(t: { check: (n: string, fn: () => void) =
     assert(one(`SELECT COUNT(*) n FROM learning_cycles WHERE thi_that_l IS NOT NULL AND buoc_tiep IS NOT NULL`).n >= 1, 'đã chốt');
     assert(one(`SELECT 1 FROM learning_cycles WHERE thi_that_l IS NOT NULL AND buoc_tiep IS NULL AND status = 'active'`), 'chưa bước tiếp');
     assert(loTrinhChoKetQuaThi(DEMO_DATE).some((x: any) => x.c.exam_date), 'chờ KQ có ngày thi');
-    assert(one(`SELECT 1 FROM learning_cycles WHERE status = 'active' AND exam_month IS NOT NULL AND exam_date IS NULL`), 'em chưa chốt ngày thi');
+    assert(one(`SELECT 1 FROM learning_cycles WHERE status = 'active' AND exam_month IS NOT NULL AND exam_date IS NULL`), 'HV chưa chốt ngày thi');
   });
   check('SU-6 buổi tutor trong 4 tuần trước ngày demo, có tutor cần chú ý', () => {
     const b = bangTutor(loadPrincipal(uid('Hoàng Thị Hà')), { tu: '2026-08-17', den: '2026-09-13' } as any) as any;
@@ -69,7 +69,7 @@ export async function runPrSeedUxTests(t: { check: (n: string, fn: () => void) =
     assert(!o.some((c) => c.userId === trang && c.skill === 'speaking' && c.chamCheo), 'S Mock tính nợ của Trang');
     assert(o.some((c) => c.chamCheo && c.userId === null), 'không có ô S chấm chéo nào');
   });
-  check('SU-11 T11: MT2 MB FT 101 = 20 em đủ dữ liệu · 15 đạt (75 % = 15/20)', () => {
+  check('SU-11 T11: MT2 MB FT 101 = 20 HV đủ dữ liệu · 15 đạt (75 % = 15/20)', () => {
     let du = 0, dat = 0;
     for (const a of conn.prepare(`SELECT a.id, a.target_at_attempt AS t, cy.route FROM assessment_attempts a JOIN classes c ON c.id = a.class_id
         JOIN learning_cycles cy ON cy.id = a.cycle_id WHERE c.code = 'MB FT 101' AND a.attempt_no = 2 AND a.kind = 'mock' AND a.status != 'cancelled'`).all() as any[]) {

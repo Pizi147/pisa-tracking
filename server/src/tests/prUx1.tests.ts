@@ -41,25 +41,25 @@ export async function runPrUx1Tests(t: YThucTestKit) {
     }
   }));
 
-  check('UX1-2 · Bảng chi nhánh: lớp không em và không số nào → không có hàng', () => thu(() => {
+  check('UX1-2 · Bảng chi nhánh: lớp không HV và không số nào → không có hàng', () => thu(() => {
     const b0 = bang.bangChiNhanh(P.admin, { ct: 'ft' });
     const lopRong = b0.hang.flatMap((h: any) => h.lop ?? []).find((l: any) => l.o.caseMo.n === 0 && l.o.thieuPa.n === 0);
     assert(lopRong, 'cần một lớp FT không có Case');
     conn.prepare(`UPDATE enrollments SET status = 'completed' WHERE class_id = ? AND status = 'active'`).run(lopRong.id);
     xoaNho();
     const b = bang.bangChiNhanh(P.admin, { ct: 'ft' });
-    assert(!b.hang.flatMap((h: any) => h.lop ?? []).some((l: any) => l.id === lopRong.id), `lớp ${lopRong.nhan} 0 em vẫn có hàng`);
+    assert(!b.hang.flatMap((h: any) => h.lop ?? []).some((l: any) => l.id === lopRong.id), `lớp ${lopRong.nhan} 0 HV vẫn có hàng`);
     for (const l of b.hang.flatMap((h: any) => h.lop ?? [])) assert(d.COT_BANG.some((c: string) => l.o[c].n > 0 || (l.o[c].mau ?? 0) > 0), `hàng ${l.nhan} toàn 0`);
   }));
 
-  check('UX1-3 · Học viên & Lớp "Tất cả": một em một lần, em Kết thúc học hiện nhưng không vào số', () => {
+  check('UX1-3 · Học viên & Lớp "Tất cả": một HV một lần, HV Kết thúc học hiện nhưng không vào số', () => {
     eq(d.demLoc([
       { id: 1, loc: ['tat-ca', 'sos'], khung: 'ft' }, { id: 1, loc: ['tat-ca', 'sos'], khung: 'ft' },
       { id: 2, loc: ['tat-ca'], khung: 'ft', ketThuc: true },
     ], 'tat-ca'), { 'tat-ca': 1, 'can-lam': 0, 'qua-han': 0, 'cho-duyet': 0, sos: 1, thieu_tt: 0, 'da-thi': 0 }, 'demLoc');
     const r = hvl.danhSachHocVienLop(P.admin, {});
     const dangHoc = new Set(r.hocVien.filter((h: any) => !h.ketThuc).map((h: any) => h.id));
-    eq(r.dem['tat-ca'], dangHoc.size, 'dem Tất cả = số em đang học khác nhau');
+    eq(r.dem['tat-ca'], dangHoc.size, 'dem Tất cả = số HV đang học khác nhau');
   });
 
   check('UX1-4 · Ô Tổng quan + cột Tổng hợp: "Case chưa có PA"; "Chờ duyệt" chỉ còn là hộp thẻ QL', () => {

@@ -222,7 +222,7 @@ export function HopChuong({ viec, dem, onDong }: { viec: ViecChuong | null | und
     try { d = JSON.parse(n.body); } catch { return tin(n, false); }
     const mo = moGom === `vang:${n.id}`;
     const luc = thoiGianThongBao(n.created_at, homNay);
-    const nhanLoai = t('{n} em vắng', { n: d.soEm });
+    const nhanLoai = t('{n} HV vắng', { n: d.soEm });
     const lop = `${d.lop} · ${tuanLich(d.tuan, homNay)}`;
     const doi = d.em.filter((e) => !e.huy), huy = d.em.length - doi.length;
     const tuanDoi = [...new Set(doi.map((e) => e.tuanMoi))];

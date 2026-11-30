@@ -53,16 +53,16 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
 
   // ==================================================================== Task 1 — lưu trữ tự động (§2) + migrate
 
-  console.log('\nPR-XOA (1) · Học viên thôi học tự vào Lưu trữ; migrate users.deleted_at + đưa em đã thôi học vào Lưu trữ (một lần)');
+  console.log('\nPR-XOA (1) · Học viên thôi học tự vào Lưu trữ; migrate users.deleted_at + đưa HV đã thôi học vào Lưu trữ (một lần)');
 
-  check('PR-XOA L1 · setStudentStatus(finished, ngày) → archived_at = ngày đó, em có ở khu Lưu trữ', () => {
+  check('PR-XOA L1 · setStudentStatus(finished, ngày) → archived_at = ngày đó, HV có ở khu Lưu trữ', () => {
     const sid = taoHV(taoLop(3));
     const ngay = addDays(TODAY, -2);
     studentsSvc.setStudentStatus(P.mbManager, sid, 'finished', ngay, 'Nghỉ hẳn');
     const s = hv(sid);
     assert(s.status === 'finished' && s.finished_at === ngay && s.archived_at === ngay, JSON.stringify(s));
     assert(luuTruSvc.danhSachLuuTru(P.mbManager, {}).hocVien.some((h) => h.id === sid && h.archivedAt === ngay),
-      'Em vừa thôi học phải có ở khu Lưu trữ');
+      'HV vừa thôi học phải có ở khu Lưu trữ');
     const audit = conn.prepare(`SELECT after_json FROM audit_logs WHERE action = 'student.status' AND entity_id = ? ORDER BY id DESC LIMIT 1`)
       .get(sid) as any;
     assert(JSON.parse(audit.after_json).archivedAt === ngay, `audit student.status thiếu archivedAt: ${audit.after_json}`);
@@ -76,7 +76,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     assert(hv(sid).archived_at === null, 'Quay lại học ra khỏi Lưu trữ');
   });
 
-  check('PR-XOA L3 · Chuyển tiếp lớp › Dừng học hẳn → em thôi học và đã ở Lưu trữ', () => {
+  check('PR-XOA L3 · Chuyển tiếp lớp › Dừng học hẳn → HV thôi học và đã ở Lưu trữ', () => {
     const cls = taoLop(9);
     const sid = taoHV(cls);
     const r = transitionSvc.applyTransition(P.mbManager, {
@@ -104,7 +104,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
   const archivedOf = (m: any) => Object.fromEntries((m.prepare('SELECT student_code, archived_at FROM students ORDER BY id').all() as any[])
     .map((r) => [r.student_code, r.archived_at]));
 
-  check('PR-XOA L4 · migrateXoaDuLieu trên DB cũ: thêm users.deleted_at, 2 em đã thôi học vào Lưu trữ, em đang học giữ nguyên', () => {
+  check('PR-XOA L4 · migrateXoaDuLieu trên DB cũ: thêm users.deleted_at, 2 HV đã thôi học vào Lưu trữ, HV đang học giữ nguyên', () => {
     const m = dbCu();
     const applied: string[] = [];
     migrateMod.migrateXoaDuLieu(m, applied);
@@ -115,17 +115,17 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     assert(applied.length === 1 && /PR-XOA/.test(applied[0]) && /2 học viên/.test(applied[0]), applied.join(' | '));
   });
 
-  check('PR-XOA L5 · chạy lại migrate sau khi Bỏ lưu trữ một em → em đó VẪN không lưu trữ, không báo gì', () => {
+  check('PR-XOA L5 · chạy lại migrate sau khi Bỏ lưu trữ một HV → HV đó VẪN không lưu trữ, không báo gì', () => {
     const m = dbCu();
     migrateMod.migrateXoaDuLieu(m, []);
     m.prepare(`UPDATE students SET archived_at = NULL WHERE student_code = 'PISA-C1'`).run();   // như unarchiveStudent
     const applied: string[] = [];
     migrateMod.migrateXoaDuLieu(m, applied);
-    assert(archivedOf(m)['PISA-C1'] === null, 'Em đã Bỏ lưu trữ bị lưu trữ lại');
+    assert(archivedOf(m)['PISA-C1'] === null, 'HV đã Bỏ lưu trữ bị lưu trữ lại');
     assert(applied.length === 0, `Lần hai không được báo gì: ${applied.join(' | ')}`);
   });
 
-  check('PR-XOA L6 · DB mới (schema.sql + seed): có users.deleted_at; không em nào của bộ demo thôi học mà chưa lưu trữ', () => {
+  check('PR-XOA L6 · DB mới (schema.sql + seed): có users.deleted_at; không HV nào của bộ demo thôi học mà chưa lưu trữ', () => {
     const cols = (conn.prepare('PRAGMA table_info(users)').all() as any[]).map((c) => c.name);
     assert(cols.includes('deleted_at'), 'schema.sql thiếu users.deleted_at');
     /* PR-TK (TK-L): em FT đã Kết thúc học mà lộ trình còn "Chờ kết quả thi thật" thì CHƯA lưu trữ — tự vào Lưu trữ khi GVCN nhập kết quả / "Không thi". */
@@ -133,12 +133,12 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
         AND NOT EXISTS (SELECT 1 FROM learning_cycles c WHERE c.student_id = s.id AND c.route IS NOT NULL AND c.thi_that_khong_thi = 0
                           AND (c.thi_that_l IS NULL OR c.thi_that_r IS NULL OR c.thi_that_w IS NULL OR c.thi_that_s IS NULL))`)
       .all(seedMax.students ?? 0) as any[];
-    assert(sot.length === 0, `Em demo thôi học chưa lưu trữ: ${sot.map((r) => r.student_code).join(', ')}`);
+    assert(sot.length === 0, `HV demo thôi học chưa lưu trữ: ${sot.map((r) => r.student_code).join(', ')}`);
     assert((conn.prepare(`SELECT COUNT(*) n FROM students WHERE status = 'finished' AND id <= ?`).get(seedMax.students ?? 0) as any).n > 0,
-      'Tiền đề: bộ demo phải có em thôi học');
+      'Tiền đề: bộ demo phải có HV thôi học');
   });
 
-  check('PR-XOA L7 · Hồ sơ em vừa Kết thúc học: chỉ xem, ⋮ chỉ còn Học lại + Bỏ lưu trữ (QL; Học lại: PR-LUI-b)', () => {
+  check('PR-XOA L7 · Hồ sơ HV vừa Kết thúc học: chỉ xem, ⋮ chỉ còn Học lại + Bỏ lưu trữ (QL; Học lại: PR-LUI-b)', () => {
     const sid = taoHV(taoLop(3));
     studentsSvc.setStudentStatus(P.mbManager, sid, 'finished', TODAY, 'Nghỉ hẳn');
     const l = loTrinhTiepSvc.lopHocCua(P.mbManager, sid, null);
@@ -148,7 +148,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
 
   // ==================================================================== Task 2 — xoá học viên + phép kiểm "không sót"
 
-  console.log('\nPR-XOA (2) · Máy chủ: xoá học viên — mọi dòng gắn em trong MỘT giao dịch; phép kiểm "không sót" dựng từ PRAGMA foreign_key_list');
+  console.log('\nPR-XOA (2) · Máy chủ: xoá học viên — mọi dòng gắn HV trong MỘT giao dịch; phép kiểm "không sót" dựng từ PRAGMA foreign_key_list');
 
   const xoaHV = await import('../students/xoaHocVien.ts');
   const khoTepMod = await import('../platform/khoTep.ts');
@@ -383,7 +383,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
   let dongS: DongEm = new Map();
   let memS = { tep: [] as number[], thongBao: [] as number[] };
 
-  check('PR-XOA X3 · Fixture phủ: em S có ≥ 1 dòng ở MỌI bảng của bao đóng, đủ 5 tệp và 10 thông báo; em T cùng lớp nối chéo', () => {
+  check('PR-XOA X3 · Fixture phủ: HV S có ≥ 1 dòng ở MỌI bảng của bao đóng, đủ 5 tệp và 10 thông báo; HV T cùng lớp nối chéo', () => {
     S = taoHocVienDuDuLieu();
     T = taoHocVienDuDuLieu();
     const now = new Date().toISOString();
@@ -409,11 +409,11 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     assert(x.mat.every((m) => m.so > 0 && m.nhan), 'mat chỉ gồm loại > 0, có nhãn');
     assert(x.congViecGoLienKet === 2, `congViecGoLienKet = ${x.congViecGoLienKet}`);
     assert(profileSvc.studentProfile(P.admin, S.sid).viewer.coTheXoa === true, 'QT phải có coTheXoa');
-    assert(profileSvc.studentProfile(P.mbManager, S.sid).viewer.coTheXoa === true, 'QL của em có coTheXoa (OV-12a)');
+    assert(profileSvc.studentProfile(P.mbManager, S.sid).viewer.coTheXoa === true, 'QL của HV có coTheXoa (OV-12a)');
     assert(profileSvc.studentProfile(P.coreTeacher, S.sid).viewer.coTheXoa === false, 'GVCN không được có coTheXoa');
   });
 
-  check('PR-XOA X9 · Quyền: QL chi nhánh khác, GVCN → 403 cả xem và xoá, không dòng nào mất; id lạ → 404 (rà 11/11 G5-12: xoá một em không gõ mã)', () => {
+  check('PR-XOA X9 · Quyền: QL chi nhánh khác, GVCN → 403 cả xem và xoá, không dòng nào mất; id lạ → 404 (rà 11/11 G5-12: xoá một HV không gõ mã)', () => {
     for (const [ten, p] of [['Head chi nhánh khác', P.cpManager], ['GVCN', P.coreTeacher]] as const) {   // OV-12a: QL của em xoá được
       assert(maLoi(() => xoaHV.xemXoaHocVien(p, S.sid)) === 403, `${ten} xem phải 403`);
       assert(maLoi(() => xoaHV.xoaHocVien(p, S.sid, { maXacNhan: S.ma })) === 403, `${ten} xoá phải 403`);
@@ -466,15 +466,15 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     assert(!conn.inTransaction, 'giao dịch còn mở');
   });
 
-  check('PR-XOA X15 · Em chỉ có hồ sơ (chưa xếp lớp, chưa có gì): xem trước rỗng, "Chưa xếp lớp"; xoá được, tập rỗng không làm hỏng câu nào', () => {
+  check('PR-XOA X15 · HV chỉ có hồ sơ (chưa xếp lớp, chưa có gì): xem trước rỗng, "Chưa xếp lớp"; xoá được, tập rỗng không làm hỏng câu nào', () => {
     const now = new Date().toISOString();
-    const sid = ins(`INSERT INTO students (student_code, full_name, normalized_name, status, created_at) VALUES ('PISA-XOA-RONG', 'Em Rong', 'em rong', 'active', ?)`, now);
+    const sid = ins(`INSERT INTO students (student_code, full_name, normalized_name, status, created_at) VALUES ('PISA-XOA-RONG', 'HV Rong', 'HV rong', 'active', ?)`, now);
     const x = xoaHV.xemXoaHocVien(P.admin, sid);
     assert(x.mat.length === 0 && x.lop === null && x.dangHoc === false && x.congViecGoLienKet === 0, JSON.stringify(x));
     const truoc = demBang();
     const r = xoaHV.xoaHocVien(P.admin, sid, { maXacNhan: 'PISA-XOA-RONG' });
     const sau = demBang();
-    assert(r.ok && !conn.prepare('SELECT 1 FROM students WHERE id = ?').get(sid), 'em rỗng phải xoá được');
+    assert(r.ok && !conn.prepare('SELECT 1 FROM students WHERE id = ?').get(sid), 'HV rỗng phải xoá được');
     const lech = MOI_BANG.filter((b) => sau[b] !== truoc[b] - (b === 'students' ? 1 : 0) + (b === 'audit_logs' || b === 'thung_rac' ? 1 : 0));   // Q-RL2b: +1 mục thùng rác
     assert(!lech.length, `bảng khác bị đổi: ${lech.join(', ')}`);
   });
@@ -503,7 +503,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     assert(soLoiFk() <= fkTruoc, `foreign_key_check tăng: ${fkTruoc} → ${soLoiFk()}`);
   });
 
-  check('PR-XOA X5 · Em T cùng lớp không mất dòng nào; ba liên kết của T tới S thành NULL; dòng nối PA xử lý của T ↔ vi phạm của S mất', () => {
+  check('PR-XOA X5 · HV T cùng lớp không mất dòng nào; ba liên kết của T tới S thành NULL; dòng nối PA xử lý của T ↔ vi phạm của S mất', () => {
     const dongTSau = dongCua(T.sid);
     const lech: string[] = [];
     for (const bang of new Set([...dongTTruoc.keys(), ...dongTSau.keys()])) {
@@ -537,9 +537,9 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     assert(sau.tasks === truocXoa.tasks, 'tasks phải giữ nguyên');
   });
 
-  await t.checkAsync('PR-XOA X7 · Kho tệp (Q-RL2b): xoá em GIỮ tệp (thùng rác 30 ngày); dọn thùng rác quá hạn → đúng 5 khoá tệp của S bị xoá, ngoài giao dịch', async () => {
+  await t.checkAsync('PR-XOA X7 · Kho tệp (Q-RL2b): xoá HV GIỮ tệp (thùng rác 30 ngày); dọn thùng rác quá hạn → đúng 5 khoá tệp của S bị xoá, ngoài giao dịch', async () => {
     await khoTepMod.choViecNenKhoTep();
-    assert(tepDaXoa.length === 0, `xoá em mà kho mất tệp: ${tepDaXoa.map((x) => x.khoa).join(', ')}`);
+    assert(tepDaXoa.length === 0, `xoá HV mà kho mất tệp: ${tepDaXoa.map((x) => x.khoa).join(', ')}`);
     conn.prepare(`UPDATE thung_rac SET xoa_luc = '2000-01-01T00:00:00.000Z' WHERE loai = 'hoc_vien' AND doi_tuong_id = ?`).run(S.sid);
     khoTepMod.datKhoTepChoKiemThu(khoGia);
     try { (await import('../platform/thungRac.ts')).donThungRac(); await khoTepMod.choViecNenKhoTep(); } finally { khoTepMod.datKhoTepChoKiemThu(null); }
@@ -588,7 +588,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
   check('PR-XOA (3) · XoaHocVienPanel theo khuôn: KhungPanel, nút đỏ (rà 11/11 G5-12: không ô gõ XOÁ), xoá xong về hồ sơ lớp; không SectionNote/fmtDate/Modal', () => {
     const pn = docNguon('web/src/modules/students/XoaHocVienPanel.tsx');
     assert(/<KhungPanel\b/.test(pn) && /btn btn-danger/.test(pn) && /disabled=\{busy \|\| !d\}/.test(pn) && !/CHU_XAC_NHAN_XOA/.test(pn), 'thiếu khuôn / nút đỏ, hoặc còn ô gõ XOÁ');
-    assert(pn.includes('navigate(d.lopId ? `/hoc-vien/lop/${d.lopId}`'), 'xoá xong phải về hồ sơ lớp của em');
+    assert(pn.includes('navigate(d.lopId ? `/hoc-vien/lop/${d.lopId}`'), 'xoá xong phải về hồ sơ lớp của HV');
     /* PR-N1 A7: không lộ lệnh npm trên màn hình — câu nhắc sao lưu nói với người dùng, không nói lệnh. */
     assert(pn.includes('Khôi phục được trong 30 ngày (Quản trị › Đã xoá hoặc Lưu trữ).'), 'thiếu dòng nhắc khôi phục (Q-RL2b)');
     assert(!/SectionNote|fmtDate\(|<Modal\b/.test(pn), 'panel xoá HV dùng thứ bị cấm');
@@ -774,7 +774,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     /* PR-UXF-a U1: lớp sắp theo `soSanhLop` (không theo chữ cái). */
     assert(x2.canhBao.includes('Lớp MB FT 101, MB FOU 12 sẽ thiếu GV môn Reading.') && x2.canhBao.filter((c) => /thiếu GV môn/.test(c)).length === 1,
       x2.canhBao.join(' | '));
-    assert(x.canhBao.some((c) => c === `Còn ${cs.length} Case/việc đang giao cho người này — Case / PA / Case chờ xác nhận nguyên nhân tự chuyển cho GV môn → GVCN lớp của em; chỗ không có ai thì để trống.`   /* E-5 */), x.canhBao.join(' | '));
+    assert(x.canhBao.some((c) => c === `Còn ${cs.length} Case/việc đang giao cho người này — Case / PA / Case chờ xác nhận nguyên nhân tự chuyển cho GV môn → GVCN lớp của HV; chỗ không có ai thì để trống.`   /* E-5 */), x.canhBao.join(' | '));
   });
 
   check('PR-XOA T9 · Quyền: QL → 403 cả xem và xoá; xoá lần hai → 400 "Tài khoản đã xoá."', () => {
@@ -860,7 +860,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
   });
 
   const attemptsSvc = await import('../fasttrack/attempts.ts');
-  check('PR-XOA X14 · Id lượt Test của em đã xoá được cấp lại cho lượt mới → lịch sử điểm của lượt mới KHÔNG lẫn nhật ký cũ (Q1 giữ nhật ký)', () => {
+  check('PR-XOA X14 · Id lượt Test của HV đã xoá được cấp lại cho lượt mới → lịch sử điểm của lượt mới KHÔNG lẫn nhật ký cũ (Q1 giữ nhật ký)', () => {
     const e = taoHocVienDuDuLieu();
     conn.prepare(`INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, entity_label, after_json, created_at)
                   VALUES (?, 'score.edit', 'assessment_attempt', ?, 'cũ', '{}', ?)`).run(U, e.a2, new Date().toISOString());
@@ -870,7 +870,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     const cy = (conn.prepare('SELECT id FROM learning_cycles WHERE student_id = ?').get(moi) as any).id;
     conn.prepare(`INSERT INTO assessment_attempts (id, cycle_id, student_id, attempt_no, created_at) VALUES (?,?,?,1,?)`)
       .run(e.a2, cy, moi, new Date(Date.now() + 1_000).toISOString());
-    assert(attemptsSvc.scoreHistoryOf(e.a2).length === 0, 'lượt mới hiện lịch sử điểm của em đã xoá');
+    assert(attemptsSvc.scoreHistoryOf(e.a2).length === 0, 'lượt mới hiện lịch sử điểm của HV đã xoá');
   });
 
   // ==================================================================== Task 5 — Tài khoản › ⋯ › Xoá tài khoản

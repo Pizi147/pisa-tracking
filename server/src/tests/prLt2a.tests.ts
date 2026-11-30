@@ -180,7 +180,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
   // ------------------------------------------------------------------ khối 4 · Xác nhận Case → PA Bổ trợ chạy ngay (PR-CT2 bỏ nộp / duyệt kế hoạch)
   const gvOf = (lop: string, skill: string) => loadPrincipal(get(`SELECT ta.user_id u FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE c.code = ? AND ta.skill = ? AND ta.status = 'active'`, lop, skill).u);
   const paBt = (caseId: number) => get(`SELECT * FROM case_interventions WHERE case_id = ? AND kind = 'bo_tro' AND status != 'cancelled' ORDER BY id LIMIT 1`, caseId);
-  const XN = (topic: string, ct: string) => ({ primaryCode: d.issuesForTopic(topic, ct)[0].code, urgency: 'attention', moTa: 'Em mất điểm ở phần này, thiếu nền tảng ngữ pháp cơ bản.' });
+  const XN = (topic: string, ct: string) => ({ primaryCode: d.issuesForTopic(topic, ct)[0].code, urgency: 'attention', moTa: 'HV mất điểm ở phần này, thiếu nền tảng ngữ pháp cơ bản.' });
   const maLoi = (fn: () => unknown) => { try { fn(); return 200; } catch (e: any) { return e.status ?? 500; } };
   const caseTheoMon = (hv: number, topic: string) => get('SELECT * FROM sos_cases WHERE student_id = ? AND topic = ? ORDER BY id DESC', hv, topic);
   const chiTiet = (who: any, caseId: number) => cases.caseDetail(who, caseId) as any;
@@ -266,7 +266,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     conn.prepare("INSERT INTO learning_cycles (student_id, seq, route, started_at, status, created_at) VALUES (?, 1, 'LT1', '2026-07-27', 'active', ?)").run(sid, now);
     return sid;
   };
-  const KQ = { outcome: 'improved', note: 'Em viết đúng thì ở phần đặt câu, còn nhầm thì quá khứ.', decision: 'keep' };
+  const KQ = { outcome: 'improved', note: 'HV viết đúng thì ở phần đặt câu, còn nhầm thì quá khứ.', decision: 'keep' };
   const folCua = (ivId: number) => all('SELECT * FROM case_followups WHERE intervention_id = ? ORDER BY id', ivId);
 
   check('LT2a (5) · FOU nhóm 2 PA chạy: GVCN ghi kết quả dòng G+V → dòng P có followup GIỐNG HỆT + cùng hạn; GV không liên quan → 403; quyết định chỉ Giữ nguyên · Điều chỉnh · Xin hỗ trợ QL', () => {
@@ -385,7 +385,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     assert(luot && luot.nhanDot === 'Progress Test' && luot.sosLevel === null && luot.ketQua.chinh === '2/4 môn đạt' && luot.ketQua.phu === 'Không đạt: G+V P', JSON.stringify(luot && { n: luot.nhanDot, s: luot.sosLevel, k: luot.ketQua }));
     const act = luot.actions.find((x: any) => x.kind === 'bao_ph_tvv');
     assert(act && act.kindLabel === 'Báo PH kết quả Test' && act.noiDung?.length === 4, JSON.stringify(act && act.noiDung));
-    assert(act.noiDung[0].includes('2/4 môn đạt') && act.noiDung[1].includes('G+V, P') && act.noiDung[2].includes('Em mất điểm ở phần này') && act.noiDung[3].includes('học lại'), act.noiDung.join(' | '));
+    assert(act.noiDung[0].includes('2/4 môn đạt') && act.noiDung[1].includes('G+V, P') && act.noiDung[2].includes('HV mất điểm ở phần này') && act.noiDung[3].includes('học lại'), act.noiDung.join(' | '));
     /* BAOPH-0 (N72 ⑤): GVCN / GVBM không đánh dấu nữa — TVV ghi ở việc Báo PH; nguồn theo (xong + bản chụp 4 nội dung). */
     assert(maLoi(() => phoiHop.confirmCoordination(ha, act.id, { performedOn: TODAY, note: 'Đã làm' })) === 400, 'GVCN đánh dấu → 400 (việc TVV)');
     assert(act.lamDuoc === false, 'GVCN không có nút ở nguồn TVV');
@@ -433,7 +433,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
   };
   const baiCua = (sid: number) => all(`SELECT a.id, a.kind, a.status, a.class_id, (SELECT COUNT(*) FROM attempt_skills k WHERE k.attempt_id = a.id AND k.required = 1) AS mon FROM assessment_attempts a WHERE a.student_id = ? ORDER BY a.attempt_no`, sid);
 
-  check('LT2a (8) · Thêm 3 HV vào FOU khai giảng hôm nay → mỗi em 2 bài (Progress Test tuần 4, Final Test tuần 8) planned đủ 4 môn; Pre FOU 1 bài (Final Test); chạy lại không trùng', () => {
+  check('LT2a (8) · Thêm 3 HV vào FOU khai giảng hôm nay → mỗi HV 2 bài (Progress Test tuần 4, Final Test tuần 8) planned đủ 4 môn; Pre FOU 1 bài (Final Test); chạy lại không trùng', () => {
     const fou = dungLop('FOU', 0);
     const em = themEm(fou, ['LT2a M1b A', 'LT2a M1b B', 'LT2a M1b C']);
     for (const id of em) {
@@ -458,7 +458,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     assert(ket.created === 1 && baiCua(em).map((x) => x.kind).join() === 'final,progress', `QL xếp tay bài đã qua: ${JSON.stringify(baiCua(em))}`);
   });
 
-  check('LT2a (8) · Chuyển em FT → FOU (transferStudent) → em có 2 bài ở lộ trình mới', () => {
+  check('LT2a (8) · Chuyển HV FT → FOU (transferStudent) → HV có 2 bài ở lộ trình mới', () => {
     const fou = dungLop('FOU', 0);
     const hv = taoHocVienFt();
     students.transferStudent(P.mbManager, hv, fou, TODAY, 'Đổi lịch học', { noNote: true });
@@ -543,7 +543,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ khối 11 · dữ liệu demo G1–G5 (Task 11)
-  check('LT2a (11) · Demo: 0 tín hiệu pending của lớp thường; G1–G5 đúng trạng thái; mỗi em trượt Progress Test có đúng 1 dòng Báo PH', () => {
+  check('LT2a (11) · Demo: 0 tín hiệu pending của lớp thường; G1–G5 đúng trạng thái; mỗi HV trượt Progress Test có đúng 1 dòng Báo PH', () => {
     assert(get(`SELECT COUNT(*) n FROM case_signals cs JOIN assessment_attempts a ON a.id = cs.attempt_id WHERE cs.status = 'pending' AND a.kind IN ('progress', 'final')`).n === 0, 'lớp thường không còn tín hiệu pending');
     const hv = (ten: string) => get('SELECT id FROM students WHERE full_name = ?', ten).id as number;
     const cs = (ten: string, topic: string) => get('SELECT * FROM sos_cases WHERE student_id = ? AND topic = ? ORDER BY id DESC', hv(ten), topic);

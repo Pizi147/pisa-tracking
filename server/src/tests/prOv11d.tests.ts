@@ -57,18 +57,18 @@ export async function runPrOv11dTests(t: YThucTestKit) {
     v: all('SELECT * FROM violations WHERE student_id = ? ORDER BY id', sid),
   });
 
-  check('OV11d-1 → P7 · HV-10: GVCN Tạm dừng em lớp mình → em vào Lưu trữ: chỉ sửa thông tin liên hệ ([ĐX]), xử lý Ý thức, Quay lại học (GVCN lớp khác 403); ⋯ một mục "Tạm dừng / Kết thúc học"', () => thu(() => {
+  check('OV11d-1 → P7 · HV-10: GVCN Tạm dừng HV lớp mình → HV vào Lưu trữ: chỉ sửa thông tin liên hệ ([ĐX]), xử lý Ý thức, Quay lại học (GVCN lớp khác 403); ⋯ một mục "Tạm dừng / Kết thúc học"', () => thu(() => {
     const sid = emFt();
     students.setStudentStatus(GVCN, sid, 'inactive', TODAY, 'Thử Tạm dừng OV11d');
     xoaNho();
     assert(one('SELECT status FROM students WHERE id = ?', sid).status === 'inactive', 'chưa Tạm dừng');
     /* RKC (mở Q-B1): em Tạm dừng (Lưu trữ) sửa được cả điểm đầu vào (lộ trình) như em đang học. */
-    assert(loi(() => students.updateStudent(GVCN, sid, { dauVao: null })) === null, 'RKC: điểm đầu vào em Tạm dừng sửa được');
+    assert(loi(() => students.updateStudent(GVCN, sid, { dauVao: null })) === null, 'RKC: điểm đầu vào HV Tạm dừng sửa được');
     /* QUYEN-LIEN-HE (luật 13/10 nay ở máy chủ): liên hệ em Tạm dừng — GVCN 403, QL / TVV sửa được (TVV gọi mời học lại). */
     assert(loi(() => students.updateStudent(GVCN, sid, { parentPhone: '0912345678' }))?.status === 403, 'GVCN không sửa liên hệ');
     students.updateStudent(P.mbManager, sid, { parentPhone: '0912345678' });
-    assert(one('SELECT parent_phone FROM students WHERE id = ?', sid).parent_phone === '0912345678', 'P7 [ĐX]: sửa được thông tin liên hệ em Tạm dừng');
-    assert(yThuc.canManageDiscipline(GVCN, sid), 'GVCN phải xử lý được Ý thức em Tạm dừng');
+    assert(one('SELECT parent_phone FROM students WHERE id = ?', sid).parent_phone === '0912345678', 'P7 [ĐX]: sửa được thông tin liên hệ HV Tạm dừng');
+    assert(yThuc.canManageDiscipline(GVCN, sid), 'GVCN phải xử lý được Ý thức HV Tạm dừng');
     const hs = profile.studentProfile(GVCN, sid);
     assert(hs.viewer.canEdit && hs.lopHoc.quyen.quayLai && hs.lopHoc.quyen.ketThuc, `cờ quyền: ${JSON.stringify({ e: hs.viewer.canEdit, q: hs.lopHoc.quyen })}`);
     const muc = d.mucQuanLyHocVien({ canEdit: true, lopHoc: hs.lopHoc, cycle: hs.cycle, status: hs.status });
@@ -77,12 +77,12 @@ export async function runPrOv11dTests(t: YThucTestKit) {
     assert(!yThuc.canManageDiscipline(GVCN_KHAC, sid), 'GVCN lớp khác không xử lý Ý thức');
     /* rà bảo mật: em Tạm dừng không đi nhánh "xếp lớp lần đầu" — GVCN gọi thẳng API chuyển em sang lớp khác mình chủ nhiệm → 403 */
     const lopKhac = one(`SELECT class_id id FROM teacher_assignments WHERE user_id = ? AND is_core = 1 AND status = 'active' AND class_id != ? LIMIT 1`, GVCN.userId, FT101)?.id ?? FT101;
-    assert(loi(() => students.transferStudent(GVCN, sid, lopKhac, TODAY, 'Thử chuyển', { noNote: true, note: 'x' }))?.status === 403, 'GVCN chuyển em Tạm dừng phải 403');
+    assert(loi(() => students.transferStudent(GVCN, sid, lopKhac, TODAY, 'Thử chuyển', { noNote: true, note: 'x' }))?.status === 403, 'GVCN chuyển HV Tạm dừng phải 403');
     students.setStudentStatus(GVCN, sid, 'active', TODAY);
     assert(one('SELECT status FROM students WHERE id = ?', sid).status === 'active', 'GVCN phải Quay lại học được');
   }));
 
-  check('OV11d-1b · HV-21: Hoàn tác Tạm dừng → em đang học, ghi danh active, bỏ mốc Tạm dừng, hạn Case / Ý thức không đổi; Hoàn tác lần hai 409', () => thu(() => {
+  check('OV11d-1b · HV-21: Hoàn tác Tạm dừng → HV đang học, ghi danh active, bỏ mốc Tạm dừng, hạn Case / Ý thức không đổi; Hoàn tác lần hai 409', () => thu(() => {
     const sid = emFt();
     const truoc = hanCua(sid);
     const soMoc = one(`SELECT COUNT(*) n FROM journey_events WHERE student_id = ? AND event_type IN ('pause', 'resume')`, sid).n;
@@ -90,7 +90,7 @@ export async function runPrOv11dTests(t: YThucTestKit) {
     xoaNho();
     students.hoanTacTamDung(GVCN, sid);
     xoaNho();
-    assert(one('SELECT status FROM students WHERE id = ?', sid).status === 'active', 'em phải về đang học');
+    assert(one('SELECT status FROM students WHERE id = ?', sid).status === 'active', 'HV phải về đang học');
     assert(one(`SELECT status FROM enrollments WHERE student_id = ? AND class_id = ?`, sid, FT101).status === 'active', 'ghi danh phải về active');
     assert(one(`SELECT COUNT(*) n FROM journey_events WHERE student_id = ? AND event_type IN ('pause', 'resume')`, sid).n === soMoc, 'mốc Tạm dừng / Quay lại phải như cũ');
     assert(hanCua(sid) === truoc, 'hạn Case / vi phạm bị tính lại');
@@ -98,17 +98,17 @@ export async function runPrOv11dTests(t: YThucTestKit) {
     assert(loi(() => students.hoanTacTamDung(GVCN_KHAC, sid))?.status === 403, 'GVCN lớp khác không hoàn tác');
   }));
 
-  check('OV11d-1c · rà planning: Tạm dừng → QL chuyển lớp → lớp giữ đóng, đúng MỘT ghi danh active, em đang học, hạn chạy lại; GVCN cũ hết quyền (403)', () => thu(() => {
+  check('OV11d-1c · rà planning: Tạm dừng → QL chuyển lớp → lớp giữ đóng, đúng MỘT ghi danh active, HV đang học, hạn chạy lại; GVCN cũ hết quyền (403)', () => thu(() => {
     const sid = emFt();
     students.setStudentStatus(GVCN, sid, 'inactive', TODAY, 'Thử Tạm dừng rồi chuyển lớp');
     xoaNho();
     const dich = one(`SELECT id FROM classes WHERE is_fast_track = 1 AND status = 'active' AND id != ? AND branch_id = (SELECT branch_id FROM classes WHERE id = ?)
       AND id NOT IN (SELECT class_id FROM teacher_assignments WHERE user_id = ?) ORDER BY id LIMIT 1`, FT101, FT101, GVCN.userId).id;
-    students.transferStudent(QL, sid, dich, TODAY, 'Thử chuyển em Tạm dừng', { note: 'Bàn giao thử OV11d' });
+    students.transferStudent(QL, sid, dich, TODAY, 'Thử chuyển HV Tạm dừng', { note: 'Bàn giao thử OV11d' });
     xoaNho();
     const gd = all(`SELECT class_id, status FROM enrollments WHERE student_id = ? AND status IN ('active', 'paused')`, sid);
     assert(gd.length === 1 && gd[0].status === 'active' && gd[0].class_id === dich, `ghi danh: ${JSON.stringify(gd)}`);
-    assert(one('SELECT status FROM students WHERE id = ?', sid).status === 'active', 'em phải đang học');
+    assert(one('SELECT status FROM students WHERE id = ?', sid).status === 'active', 'HV phải đang học');
     assert(one(`SELECT event_type FROM journey_events WHERE student_id = ? AND event_type IN ('pause', 'resume') ORDER BY id DESC LIMIT 1`, sid).event_type === 'resume', 'khoảng Tạm dừng phải khép (hạn chạy lại)');
     assert(loi(() => students.updateStudent(GVCN, sid, { note: 'x' }))?.status === 403, 'GVCN lớp cũ PATCH phải 403');
     assert(!yThuc.canManageDiscipline(GVCN, sid), 'GVCN lớp cũ không còn xử lý Ý thức');
@@ -117,12 +117,12 @@ export async function runPrOv11dTests(t: YThucTestKit) {
 
   /* Em lộ trình FT đã đóng mà còn ghi danh (demo UB FT 401). */
   const dongCon = buocTiep.emDongConGhiDanh(conn) as any[];
-  check('OV11d-2 · HV-6: câu đếm chỉ đọc thấy em lộ trình FT đã đóng mà còn ghi danh', () => {
+  check('OV11d-2 · HV-6: câu đếm chỉ đọc thấy HV lộ trình FT đã đóng mà còn ghi danh', () => {
     assert(dongCon.length > 0 && dongCon.every((r) => ['completed', 'abandoned'].includes(r.cycle_status)), JSON.stringify(dongCon));
     assert(/^SELECT /.test(buocTiep.SQL_DONG_CON_GHI_DANH.trim()) && !/\b(UPDATE|INSERT|DELETE)\b/i.test(buocTiep.SQL_DONG_CON_GHI_DANH), 'câu kiểm phải chỉ đọc');
   });
 
-  check('OV11d-2b · HV-6: Bước tiếp Học lại (em còn ghi danh) → 200 · Hoàn tác về đang học · Kết thúc → Học lại chạy được · lỗi giữa chừng quay lui', () => thu(() => {
+  check('OV11d-2b · HV-6: Bước tiếp Học lại (HV còn ghi danh) → 200 · Hoàn tác về đang học · Kết thúc → Học lại chạy được · lỗi giữa chừng quay lui', () => thu(() => {
     const r = dongCon[0];
     const sid = r.id as number, cid = r.cycle_id as number;
     const qlId = one(`SELECT ur.user_id id FROM user_roles ur JOIN roles ro ON ro.id = ur.role_id
@@ -147,7 +147,7 @@ export async function runPrOv11dTests(t: YThucTestKit) {
     xoaNho();
     const s = one('SELECT status, archived_at FROM students WHERE id = ?', sid);
     assert(s.status === 'active' && !s.archived_at && one(`SELECT status FROM enrollments WHERE student_id = ? AND class_id = ?`, sid, lop0).status === 'active' && soLtActive() === lt0,
-      `Hoàn tác phải trả em về đang học như trước: ${JSON.stringify({ em: r, ...s })} · lộ trình chạy ${soLtActive()}`);
+      `Hoàn tác phải trả HV về đang học như trước: ${JSON.stringify({ em: r, ...s })} · lộ trình chạy ${soLtActive()}`);
     buocTiep.chonBuocTiep(QLX, cid, { chon: 'ket_thuc' });
     xoaNho();
     assert(one('SELECT status FROM students WHERE id = ?', sid).status === 'finished', 'Kết thúc');
@@ -159,19 +159,19 @@ export async function runPrOv11dTests(t: YThucTestKit) {
   check('OV11d-3 · RKC (chủ SP 07/11, mở Q-B1): hồ sơ Lưu trữ (Kết thúc học) → sửa hồ sơ / điểm đầu vào / + Case / ghi bù ĐƯỢC; mở lộ trình mới, chuyển lớp, đang học → câu chỉ đường Quay lại học; menu có Lộ trình', () => thu(() => {
     const sid = one(`SELECT id FROM students WHERE archived_at IS NOT NULL AND status = 'finished' ORDER BY id LIMIT 1`).id as number;
     const ql = can(QL, d.PERMISSIONS.CYCLE_EDIT, { studentId: sid }) ? QL : P.admin;
-    assert(loi(() => students.updateStudent(ql, sid, { dauVao: null })) === null, 'PATCH điểm đầu vào em Lưu trữ phải được');
+    assert(loi(() => students.updateStudent(ql, sid, { dauVao: null })) === null, 'PATCH điểm đầu vào HV Lưu trữ phải được');
     assert(/Quay lại học/.test(loi(() => students.chanLuuTruHv(ql, sid))?.message ?? ''), 'POST /students/:id/cycles → câu chỉ đường');
     assert(/Quay lại học/.test(loi(() => students.setStudentStatus(ql, sid, 'active', TODAY))?.message ?? ''), 'đang học → chỉ đường Quay lại học');
     const lopDich = one(`SELECT id FROM classes WHERE status = 'active' AND branch_id IN (SELECT branch_id FROM classes c JOIN enrollments e ON e.class_id = c.id WHERE e.student_id = ?) ORDER BY id LIMIT 1`, sid)?.id
       ?? one(`SELECT id FROM classes WHERE status = 'active' ORDER BY id LIMIT 1`).id;
-    assert(/Quay lại học/.test(loi(() => students.transferStudent(ql, sid, lopDich, TODAY, 'Thử chuyển em lưu trữ', { noNote: true }))?.message ?? ''), 'chuyển lớp em kết thúc → chỉ đường');
-    const eCase = loi(() => cases.reportIssue(ql, { studentId: sid, topic: 'listening', title: 'Thử Case hồ sơ lưu trữ', summary: 'Em nghe sót số và tên riêng ở Part 1.', urgency: 'attention' }));
+    assert(/Quay lại học/.test(loi(() => students.transferStudent(ql, sid, lopDich, TODAY, 'Thử chuyển HV lưu trữ', { noNote: true }))?.message ?? ''), 'chuyển lớp HV kết thúc → chỉ đường');
+    const eCase = loi(() => cases.reportIssue(ql, { studentId: sid, topic: 'listening', title: 'Thử Case hồ sơ lưu trữ', summary: 'HV nghe sót số và tên riêng ở Part 1.', urgency: 'attention' }));
     assert(!/lưu trữ/i.test(eCase?.message ?? ''), `+ Case không còn chặn vì Lưu trữ: ${eCase?.message}`);
     const muc = d.mucQuanLyHocVien({ canEdit: true, suaThongTin: true, suaThem: true, lopHoc: { chiXem: true, quyen: { boLuuTru: true, hocLai: true } }, cycle: { ratio: false }, status: 'finished' }).map((m: any) => m.key);
     assert(muc.includes('lo-trinh') && muc.includes('info') && muc.includes('quay-lai') && !muc.includes('chuyen-lop'), JSON.stringify(muc));
   }));
 
-  check('OV11d-4 · HV-2: Đề xuất sửa — Admin / TVV / CX 403, GV của lớp em (GVCN, GVBM) 200; nút hồ sơ cùng hàm', () => thu(() => {
+  check('OV11d-4 · HV-2: Đề xuất sửa — Admin / TVV / CX 403, GV của lớp HV (GVCN, GVBM) 200; nút hồ sơ cùng hàm', () => thu(() => {
     const sid = emFt();
     const gui = (p: any, truong = 'khac') => loi(() => deXuat.guiDeXuatSua(p, sid, { truong, moi: 'Cập nhật thông tin thử OV11d', lyDo: 'Thử quyền' }));
     for (const [ten, p] of [['Admin', ADMIN], ['TVV', TVV], ['CX', CX]] as const) {
@@ -196,21 +196,21 @@ export async function runPrOv11dTests(t: YThucTestKit) {
     assert(e?.status === 400 && /đề xuất sửa Target .*Yêu cầu của tôi/.test(e.message), e?.message);
   }));
 
-  check('OV11d-5 · HV-17: Kết quả đầu ra chỉ em có lệnh / lộ trình Lên FT — em ELE không lên FT: không dòng, PUT 400 đúng lý do; có lệnh Lên FT: có dòng dù Final chưa điểm', () => thu(() => {
+  check('OV11d-5 · HV-17: Kết quả đầu ra chỉ HV có lệnh / lộ trình Lên FT — HV ELE không lên FT: không dòng, PUT 400 đúng lý do; có lệnh Lên FT: có dòng dù Final chưa điểm', () => thu(() => {
     const em = one(`SELECT s.id, e.class_id FROM enrollments e JOIN students s ON s.id = e.student_id JOIN classes c ON c.id = e.class_id
       WHERE e.status = 'active' AND c.programme_code IN ('BE', 'ELE') AND c.is_fast_track = 0
         AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = s.id) ORDER BY s.id LIMIT 1`);
     const ql = loadPrincipal(one(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN classes c ON c.branch_id = ur.branch_id WHERE r.key = 'manager' AND c.id = ? LIMIT 1`, em.class_id).id);
     const e = loi(() => cuoiKhoa.ghiKetLuanFt(ql, em.id, { dat: true }));
-    assert(e?.status === 400 && /Chỉ em lên FT/.test(e.message), `phải 400 "Chỉ em lên FT…" (không "Chờ MT0"): ${e?.message}`);
-    assert(!profile.studentProfile(ql, em.id).cuoiKhoa?.lenFt, 'em không lên FT không có dòng KQĐR');
+    assert(e?.status === 400 && /Chỉ HV lên FT/.test(e.message), `phải 400 "Chỉ HV lên FT…" (không "Chờ MT0"): ${e?.message}`);
+    assert(!profile.studentProfile(ql, em.id).cuoiKhoa?.lenFt, 'HV không lên FT không có dòng KQĐR');
     assert(d.chuHopKetLuan({ ct: 'ELE', tyLe: 0.8, scored: 4, required: 4, mon: [], goiY: null, quyetDinh: null, ketLuanFt: null }).kyVong === null, 'không lenFt → không kyVong');
     const dich = one(`SELECT id FROM classes WHERE is_fast_track = 1 AND status = 'active' LIMIT 1`).id;
     conn.prepare(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, lop_dich_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, tao_luc)
       VALUES (?, ?, ?, 'fast_track', 'cuoi-khoa', ?, ?, ?, 'cho', ?)`).run(em.id, em.class_id, dich, TODAY, ql.userId, TODAY, TODAY);
     xoaNho();
     const ck = profile.studentProfile(ql, em.id).cuoiKhoa;
-    assert(ck?.lenFt === true && d.chuHopKetLuan({ ct: ck.ct, ...ck }).kyVong, `em đã chốt Lên FT phải có dòng KQĐR: ${JSON.stringify(ck && { em: em.id, lop: ck.lop, daChuyen: ck.daChuyen, lenFt: ck.lenFt, scored: ck.scored })}`);
+    assert(ck?.lenFt === true && d.chuHopKetLuan({ ct: ck.ct, ...ck }).kyVong, `HV đã chốt Lên FT phải có dòng KQĐR: ${JSON.stringify(ck && { em: em.id, lop: ck.lop, daChuyen: ck.daChuyen, lenFt: ck.lenFt, scored: ck.scored })}`);
   }));
 
   check('OV11d-6 · HV-13: hạn bàn giao — panel Chuyển lớp (hanBanGiaoLenh từ dữ liệu xem trước) = hạn lưu trên lệnh = thanh "Việc của tôi"', () => thu(() => {

@@ -349,7 +349,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
         assert(it?.group === 'ghi_ket_qua_pa' && it.due === T3, `${ngay}: C phải có việc Ghi kết quả PA hạn ${T3}: ${JSON.stringify(it && { g: it.group, due: it.due })}`);
         assert(cases.hanGvCuGhiPa(loadPrincipal(gC), one('SELECT * FROM case_interventions WHERE id = ?', paR)) === T3, `${ngay}: quyền ghi tới thứ Ba`);
       }
-      const kq = { outcome: 'unchanged', decision: 'keep', observedOn: T3, note: 'Em đọc khá hơn, GV mới theo tiếp.' };
+      const kq = { outcome: 'unchanged', decision: 'keep', observedOn: T3, note: 'HV đọc khá hơn, GV mới theo tiếp.' };
       cases.updateResult(loadPrincipal(gC), paR, kq);
       assert(one('SELECT status FROM case_interventions WHERE id = ?', paR).status === 'completed', 'C ghi kết quả cuối → PA khép');
       datNgay(T4);
@@ -592,7 +592,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
 
   /* RA-LOI-MAY: em hai ghi danh (X, Y) có Case không lượt → Case thuộc cả hai lớp. Lô X L A→B + Y L A→C: lớp X chuyển Case trước, lớp Y không được
      dùng dòng đọc trước khi X ghi (UPDATE khớp 0 dòng → 409 mãi, kẹt) — phải ra đúng như lưu lẻ X rồi Y. */
-  check('PC-LO · em hai ghi danh, Case không lượt, hai lớp cùng lô đổi đúng người cũ → lưu được, = lưu lẻ', () => {
+  check('PC-LO · HV hai ghi danh, Case không lượt, hai lớp cùng lô đổi đúng người cũ → lưu được, = lưu lẻ', () => {
     const kichBan = () => {
       const em = emMoi(X);
       conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`).run(em, Y, start, NOW);

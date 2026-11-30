@@ -40,7 +40,7 @@ export async function runPrSosTamPaTests(t: YThucTestKit) {
   const TRONG = '2026-11-04', BU = '2026-11-11';
   const W = week.ensurePeriod(WS).id as number, W1 = week.ensurePeriod(WS1).id as number;
   week.ensurePeriod('2026-11-16');
-  const sid = (intake.commitIntake(P.admin, { classId: lop, rows: [{ fullName: 'SOS tạm PA Em', target: 7, email: emailThu(), dob: '2010-01-01' }],
+  const sid = (intake.commitIntake(P.admin, { classId: lop, rows: [{ fullName: 'SOS tạm PA HV', target: 7, email: emailThu(), dob: '2010-01-01' }],
     idempotencyKey: 'sos-tam-pa-em' }).studentIds[0]) as number;
   const luotEm = all(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' ORDER BY attempt_no`, sid).map((r) => r.id as number);
   const luot = luotEm[luotEm.length - 1], truoc = luotEm[luotEm.length - 2];
@@ -123,7 +123,7 @@ export async function runPrSosTamPaTests(t: YThucTestKit) {
     const g = themPa(c.id, 'teaching_adjust');
     assert(!!g && g.status === 'started' && g.action_due === null, `PA chạy, không hạn: ${JSON.stringify(g && { st: g.status, han: g.action_due })}`);
     assert(!viecCua(QL, c.id).length, `không việc: ${viecCua(QL, c.id).map((x: any) => x.tieuDe)}`);
-    cases.updateResult(QL, g.id, { outcome: 'partial', note: 'Em làm đủ bài nghe, còn sai Part 3.' });
+    cases.updateResult(QL, g.id, { outcome: 'partial', note: 'HV làm đủ bài nghe, còn sai Part 3.' });
     xoaNho();
     assert(one('SELECT action_due FROM case_interventions WHERE id = ?', g.id).action_due === null, 'ghi kết quả kỳ sau vẫn không hạn khi còn tạm');
     assert(one('SELECT tam FROM sos_cases WHERE id = ?', c.id).tam === 1, 'vẫn tạm');
@@ -181,9 +181,9 @@ export async function runPrSosTamPaTests(t: YThucTestKit) {
   check('STP-6 · QL Duyệt → PA quy chế "Đổi PA", PA GV giữ · QL Không duyệt → PA quy chế chạy ngay, PA GV dừng · Huỷ quyết định trả lại', () => thu(() => {
     const { g, q } = chotVoiPaGv(khacLoai);
     const GV = P.lrTeacher;
-    sosAuto.giuPaGv(QL, q.id, { lyDo: 'Em hợp điều chỉnh dạy hơn Tutor.' });
+    sosAuto.giuPaGv(QL, q.id, { lyDo: 'HV hợp điều chỉnh dạy hơn Tutor.' });
     let y = theCho(q.id);
-    assert(y.ly_do === 'Em hợp điều chỉnh dạy hơn Tutor.', `GD-3: thẻ lưu lý do: ${y.ly_do}`);
+    assert(y.ly_do === 'HV hợp điều chỉnh dạy hơn Tutor.', `GD-3: thẻ lưu lý do: ${y.ly_do}`);
     const kq = yeuCau.duyetYeuCau(P.admin, y.id, {});
     xoaNho();
     let qq = one('SELECT * FROM case_interventions WHERE id = ?', q.id);

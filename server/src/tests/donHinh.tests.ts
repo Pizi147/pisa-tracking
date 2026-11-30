@@ -23,8 +23,8 @@ export async function runDonHinhTests(t: any) {
     const s = doc('shared/domain/tongQuan.ts');
     assert(/k === 'cham-cheo' \? t\('Chấm Speaking'\)/.test(s) && /\['cham-cheo', t\('Chấm Speaking'\)\]/.test(s), 'nhãn nhóm sai');
   });
-  check('DON-HINH · boTenEm bỏ tên em ở mọi vị trí, không để chuỗi rỗng', () => {
-    assert(!boTenEm('Nhắc Ánh nộp bài · Ánh', 'Ánh').includes('Ánh'), 'còn tên em');
+  check('DON-HINH · boTenEm bỏ tên HV ở mọi vị trí, không để chuỗi rỗng', () => {
+    assert(!boTenEm('Nhắc Ánh nộp bài · Ánh', 'Ánh').includes('Ánh'), 'còn tên HV');
     assert(boTenEm('Nhắc Ánh nộp bài · Ánh', 'Ánh') === 'Nhắc nộp bài', 'khoảng trắng / dấu · thừa');
     assert(boTenEm('Xác nhận Case R · Ánh · W2 SEP', 'Ánh') === 'Xác nhận Case R · W2 SEP', 'giữa chuỗi');
     assert(boTenEm('Ánh', 'Ánh') === 'Ánh' && boTenEm('Ghi kết quả', null) === 'Ghi kết quả', 'rỗng / không tên');
@@ -45,17 +45,17 @@ export async function runDonHinhTests(t: any) {
     assert(!/NhanTrangThai/.test(doc('web/src/modules/phanTich/YThucPhoiHop.tsx')), 'Ý thức còn kiểu nhãn thứ hai');
     assert(/PHAN_LOAI_TAI_KHOAN\.filter\(\(k\) => phanLoai\[k\] \|\| loc3\.phanLoai === k\)/.test(doc('web/src/modules/platform/AccountsAdmin.tsx')), 'chip 0 còn hiện');
   });
-  check('CV-0611 · dòng việc gọn: tên "{mã lớp} · {việc}" (không "Cả lớp"), Xét lại lộ trình không liệt kê tên em, "›" chỉ khi dòng chưa có nút', () => {
+  check('CV-0611 · dòng việc gọn: tên "{mã lớp} · {việc}" (không "Cả lớp"), Xét lại lộ trình không liệt kê tên HV, "›" chỉ khi dòng chưa có nút', () => {
     const s = doc('web/src/modules/congViec/DanhSachViec.tsx');
     /* Khuôn A (24/11): lớp là ô riêng đầu dòng (không "Cả lớp {lop}"); Xét lại lộ trình không liệt kê tên em; "›" chỉ khi dòng mở TRANG, nằm trong lề phải. */
     assert(!/Cả lớp \{lop\}/.test(s) && /className="cvA-lop"/.test(s), 'lớp chưa là ô riêng đầu dòng');
-    assert(/it\.group === 'xet_lai_lo_trinh' \|\|/.test(s), 'Xét lại lộ trình còn liệt kê tên em');
+    assert(/it\.group === 'xet_lai_lo_trinh' \|\|/.test(s), 'Xét lại lộ trình còn liệt kê tên HV');
     assert(/it\.group !== 'xuat_bc_ph' && !con && !daXong && <MuiDi \/>/.test(s), '"›" chưa chỉ ở dòng mở trang');
   });
-  check('CV-0611 · Bổ sung hồ sơ thiếu mở TẠI CHỖ (panel Sửa thông tin từng em, "Lưu · em tiếp ›"), không đổi trang', () => {
+  check('CV-0611 · Bổ sung hồ sơ thiếu mở TẠI CHỖ (panel Sửa thông tin từng HV, "Lưu · HV tiếp ›"), không đổi trang', () => {
     const pv = doc('web/src/modules/congViec/PanelViec.tsx');
     assert(/case 'bo_sung_ho_so': return !!it\.emIds\?\.length/.test(doc('web/src/modules/congViec/lamTaiCho.ts')) &&/<PanelBoSungHoSo key=\{it\.key\}/.test(pv), 'lamTaiCho / panel chưa nối');
     const sm = doc('web/src/modules/students/StudentManagePanel.tsx');
-    assert(/tiep\?\.conLai \? t\('Lưu · em tiếp ›'\)/.test(sm) && /document\.getElementById\(lf\.oId\(khoa\)\)\?\.focus\(\)/.test(sm), 'nút em tiếp / con trỏ ô thiếu');
+    assert(/tiep\?\.conLai \? t\('Lưu · HV tiếp ›'\)/.test(sm) && /document\.getElementById\(lf\.oId\(khoa\)\)\?\.focus\(\)/.test(sm), 'nút HV tiếp / con trỏ ô thiếu');
   });
 }

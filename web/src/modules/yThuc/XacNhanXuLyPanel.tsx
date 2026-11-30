@@ -396,7 +396,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
           <div>
             {nhanO(t('{n} vi phạm đưa vào', { n: chon.size }))}
             {tick.length + cuHon.length === 0 ? (
-              <p className="m-0 text-sm text-slate-300">{t('Em không còn vi phạm nào chưa xử lý.')}</p>
+              <p className="m-0 text-sm text-slate-300">{t('HV không còn vi phạm nào chưa xử lý.')}</p>
             ) : (
               <div id={lf.oId('vi-pham')} tabIndex={-1}>
                 <ul className="m-0 list-none divide-y divide-[color:var(--line)] rounded-[10px] border border-[color:var(--line-strong)] p-0">{tick.map(dongVp)}</ul>
@@ -462,7 +462,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
             <Truong nhan={cheDo === 'xu-ly' ? t('Mô tả') : t('Lý do')} batBuoc={cheDo !== 'xu-ly'} tuyChon={cheDo === 'xu-ly'} loi={lf.loiCua(loi, 'mo-ta')}>
               {/* NT-SUA P1-3 (PTA chốt): Mô tả = ghi nhận việc đã làm (đầu ra của xử lý) → nói lý do ngay tại ô, không điền sẵn chữ mẫu. */}
               <textarea className="field w-full" {...lf.o(loi, 'mo-ta')} rows={3} value={moTa} readOnly={busy} onChange={(e) => setMoTa(e.target.value)}
-                placeholder={cheDo === 'xu-ly' ? (cauChen ? t('Để trống: máy ghi "{cau}"', { cau: cauChen }) : t('Ghi việc đã làm, vd đã nhắc em trước lớp, đã báo PH')) : undefined} />
+                placeholder={cheDo === 'xu-ly' ? (cauChen ? t('Để trống: máy ghi "{cau}"', { cau: cauChen }) : t('Ghi việc đã làm, vd đã nhắc HV trước lớp, đã báo PH')) : undefined} />
             </Truong>
             <span className="flex items-center gap-2">
               {/* AUDIT-1611 B3-06: "Chèn" (cùng kiểu bàn giao, lời 47–48) — điền bậc + các vi phạm đang chọn vào ô, sửa được; không điền sẵn (NT-SUA P1-3 giữ). */}

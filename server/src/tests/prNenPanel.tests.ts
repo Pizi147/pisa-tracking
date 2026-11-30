@@ -29,9 +29,9 @@ export async function runPrNenPanelTests(t: YThucTestKit) {
 
   check('NEN-PANEL T16 · nháp theo khoá việc: ghi rồi đọc lại đúng ô; việc khác không thấy; về giá trị đầu = xoá khoá', () => {
     const k = khoGia();
-    d.ghiNhap(k, 'phoi_hop:12', 'ghi-chu', 'Đã gọi mẹ em Yến', false);
+    d.ghiNhap(k, 'phoi_hop:12', 'ghi-chu', 'Đã gọi mẹ HV Yến', false);
     d.ghiNhap(k, 'phoi_hop:12', 'kq', 'da-bao', false);
-    assert(d.docNhap(k, 'phoi_hop:12', 'ghi-chu') === 'Đã gọi mẹ em Yến', 'đọc lại nháp');
+    assert(d.docNhap(k, 'phoi_hop:12', 'ghi-chu') === 'Đã gọi mẹ HV Yến', 'đọc lại nháp');
     assert(d.docNhap(k, 'phoi_hop:1', 'ghi-chu') === undefined, 'khoá việc "phoi_hop:1" không được thấy nháp của "phoi_hop:12"');
     d.ghiNhap(k, 'phoi_hop:12', 'kq', 'da-bao', true);
     assert(d.docNhap(k, 'phoi_hop:12', 'kq') === undefined && k.m.size === 1, 'ô về giá trị đầu phải xoá khoá');
@@ -150,11 +150,11 @@ export async function runPrNenPanelTests(t: YThucTestKit) {
     assert(!/function TrangThaiLuu/.test(docSach('web/src/modules/yThuc/CaseSosControls.tsx')), 'CaseSosControls còn bản TrangThaiLuu riêng');
   });
 
-  check('LT-TUAN (chủ SP 25/11) · Lịch Test tuần chỉ hiện em có ÍT NHẤT MỘT kỹ năng thi đúng tuần đang xem; ô đã chấm tuần khác ghi tuần thi (FT + lớp thường)', () => {
+  check('LT-TUAN (chủ SP 25/11) · Lịch Test tuần chỉ hiện HV có ÍT NHẤT MỘT kỹ năng thi đúng tuần đang xem; ô đã chấm tuần khác ghi tuần thi (FT + lớp thường)', () => {
     const ft = docSach('web/src/modules/cham/LuoiFT.tsx'), th = docSach('web/src/modules/cham/LuoiThuong.tsx');
-    assert(/!lich \|\| !tuanDangXem \|\| r\.cells\.some\(\(c\) => c\.required && \(c\.weekStart === tuanDangXem/.test(ft), 'LuoiFT: lọc em theo tuần đang xem');
+    assert(/!lich \|\| !tuanDangXem \|\| r\.cells\.some\(\(c\) => c\.required && \(c\.weekStart === tuanDangXem/.test(ft), 'LuoiFT: lọc HV theo tuần đang xem');
     assert(/daChamKhacTuan\(cell, tuanDangXem\) && <DongTuanDaCham/.test(ft), 'LuoiFT: dòng tuần ở ô đã chấm tuần khác');
-    assert(/const hienTuan = \(r: Row\) => !tuanDangXem \|\| /.test(th) && /dsHien = data\.rows\.filter\(hienTuan\)/.test(th), 'LuoiThuong: lọc em theo tuần đang xem');
+    assert(/const hienTuan = \(r: Row\) => !tuanDangXem \|\| /.test(th) && /dsHien = data\.rows\.filter\(hienTuan\)/.test(th), 'LuoiThuong: lọc HV theo tuần đang xem');
     assert(/s\.weekStart !== tuanDangXem && cell\.diem !== null/.test(th), 'LuoiThuong: dòng tuần ở ô đã chấm tuần khác');
   });
 

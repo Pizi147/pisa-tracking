@@ -13,7 +13,7 @@ export const EN_ENE = {
   'Đã có kết quả thi thật, chờ chọn bước tiếp.': 'Real exam result in, next step pending.',
   'Tạm dừng · từ {ngay}': 'Paused · from {ngay}',
   'Một chi nhánh': 'One branch',
-  '{n} em của tôi': (b) => `${so(b.n, 'student', 'students')} of mine`,
+  '{n} HV của tôi': (b) => `${so(b.n, 'student', 'students')} of mine`,
   'Tìm học viên, mã, lớp…': 'Search student, ID, class…',
   'Chưa có học viên nào của bạn': 'No students assigned to you yet',
   'Học viên có TVV là bạn sẽ hiện ở đây.': 'Students with you as counsellor show here.',
@@ -34,10 +34,10 @@ export const EN_ENE = {
   'Tuần Test không hợp lệ.': 'Invalid test week.',
   'Bạn không xem được học viên này.': 'You cannot view this student.',
   /* Công việc của QL — dòng phụ "Chốt lộ trình" (`chuViecChotLoTrinh`, máy chủ ghép) + Xác nhận PA (`mywork.ts`): web dịch theo mẫu từng đoạn. */
-  '{n} em chưa chọn': (b) => `${so(b.n, 'student', 'students')} not chosen`,
+  '{n} HV chưa chọn': (b) => `${so(b.n, 'student', 'students')} not chosen`,
   '{n} nháp': (b) => so(b.n, 'draft', 'drafts'),
-  '{n} em · đủ nháp, chưa chốt': (b) => `${so(b.n, 'student', 'students')} · all drafted, not confirmed`,
-  '{n} em chưa chốt': (b) => `${so(b.n, 'student', 'students')} not confirmed`,
-  '{n} em chờ duyệt đề xuất': (b) => `${so(b.n, 'student', 'students')} awaiting proposal approval`,
+  '{n} HV · đủ nháp, chưa chốt': (b) => `${so(b.n, 'student', 'students')} · all drafted, not confirmed`,
+  '{n} HV chưa chốt': (b) => `${so(b.n, 'student', 'students')} not confirmed`,
+  '{n} HV chờ duyệt đề xuất': (b) => `${so(b.n, 'student', 'students')} awaiting proposal approval`,
   'PA theo quy chế chưa bắt đầu': 'rule-based PA not started',
 } satisfies Record<string, Dich>;

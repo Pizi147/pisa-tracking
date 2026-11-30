@@ -35,8 +35,8 @@ export function DsEmBanGiao<T extends { id: number; ten: string }>({ ds, chon, o
   return (
     <div className="min-w-0">
       <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[12px] font-semibold text-slate-500">
-        <span className="tabular-nums">{t('Học viên · {n} em', { n: ds.length })}</span>
-        <span className="font-normal max-md:hidden"><kbd>↑</kbd> <kbd>↓</kbd> {t('đi từng em')}</span>
+        <span className="tabular-nums">{t('Học viên · {n} HV', { n: ds.length })}</span>
+        <span className="font-normal max-md:hidden"><kbd>↑</kbd> <kbd>↓</kbd> {t('đi từng HV')}</span>
       </div>
       {dau && <div className="mb-2 grid gap-2">{dau}</div>}
       <ul ref={ref} role="listbox" aria-label={nhan} onKeyDown={phim}
@@ -147,7 +147,7 @@ export function OGopY({ id, nhan, ky, batBuoc, giaTri, docThoi, aiGhi, placehold
     void o.luu();
   }, goiY?.homNay ?? '', goiY?.toiId ?? null);
   const luu = () => {
-    if (batBuoc && !chu.trim() && o.chuaLuu()) { setTt('loi'); setLoi(t('Viết góp ý cho em này.')); return; }
+    if (batBuoc && !chu.trim() && o.chuaLuu()) { setTt('loi'); setLoi(t('Viết góp ý cho HV này.')); return; }
     void o.luu();
   };
   const hienTt = tt === 'dang' ? 'luu' : tt === 'loi' ? 'loi' : chuaLuu ? 'go' : tt === 'xong' ? 'da' : 'yen';

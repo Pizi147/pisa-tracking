@@ -111,13 +111,13 @@ export async function runPrOv13lTests(t: YThucTestKit) {
     assert(get('SELECT class_id, cycle_id FROM assessment_attempts WHERE id = ?', chuaThi).class_id === FT_B, 'lượt chưa thi sang lớp mới');
     const dd = get(`SELECT a.class_id, a.status, s.band, s.comment, s.entered_by FROM assessment_attempts a JOIN assessment_scores s ON s.attempt_id = a.id WHERE a.id = ?`, dangDo);
     assert(dd.class_id === FT_B && dd.status === 'planned' && dd.band === 5.5 && dd.comment === 'Nghe sót số' && dd.entered_by === gvCu, `lượt dở có điểm: ${JSON.stringify(dd)}`);
-    assert(get('SELECT status, cycle_id FROM sos_cases WHERE id = ?', caseA).status === 'open', 'Case đi theo em');
+    assert(get('SELECT status, cycle_id FROM sos_cases WHERE id = ?', caseA).status === 'open', 'Case đi theo HV');
     const ch = all(`SELECT title FROM notifications WHERE user_id = ? AND kind = 'sap_nhan' AND entity_id = ?`, gvcnB, FT_B).map((x) => x.title);
-    assert(ch.length === 1 && /^Đã nhận 1 em vào lớp/.test(ch[0]), `chuông GVCN lớp mới: ${JSON.stringify(ch)}`);
+    assert(ch.length === 1 && /^Đã nhận 1 HV vào lớp/.test(ch[0]), `chuông GVCN lớp mới: ${JSON.stringify(ch)}`);
   });
 
   // ------------------------------------------------------------------ chuyển ngay — FT → FT khác lộ trình (điểm đi theo)
-  await checkAsync('L13-4 · FT LT1 → lớp FT LT2 ngay hôm nay: GIỮ lộ trình của em (cùng id, vẫn LT1 — LO-TRINH-THEO-HV), điểm + lượt + Case giữ lộ trình, không mở lộ trình mới', async () => {
+  await checkAsync('L13-4 · FT LT1 → lớp FT LT2 ngay hôm nay: GIỮ lộ trình của HV (cùng id, vẫn LT1 — LO-TRINH-THEO-HV), điểm + lượt + Case giữ lộ trình, không mở lộ trình mới', async () => {
     const nguon = lop('FT', 5), dich = lop('FT', 2, 'LT2');
     const b = em(nguon, { ft: true });
     const x = luot(b.cyc, b.sid, nguon, 1, 'done');
@@ -153,7 +153,7 @@ export async function runPrOv13lTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ rủi ro giữa tuần
-  await checkAsync('L13-7 · "-" đã dời sang tuần sau (lượt chưa xong): đi theo em sang lớp mới — không treo nợ ở lớp cũ', async () => {
+  await checkAsync('L13-7 · "-" đã dời sang tuần sau (lượt chưa xong): đi theo HV sang lớp mới — không treo nợ ở lớp cũ', async () => {
     const nguon = lop('FT', 5), dich = lop('FT', 2);
     const e = em(nguon, { ft: true });
     const id = luot(e.cyc, e.sid, nguon, 1);
@@ -175,7 +175,7 @@ export async function runPrOv13lTests(t: YThucTestKit) {
     assert(bai.some((b) => b.kind === 'progress' && b.week_start === T2) && bai.some((b) => b.kind === 'final') && !bai.some((b) => b.week_start < T2), JSON.stringify(bai));
     assert(get('SELECT status FROM learning_cycles WHERE id = ?', e.cyc).status === 'completed', 'khoá FT cũ đóng (đổi chương trình)');
   });
-  await checkAsync('L13-9 · lớp thường đã hết khoá, em cuối chuyển "Ngay hôm nay" → lớp nguồn tự kết thúc đúng hôm nay', async () => {
+  await checkAsync('L13-9 · lớp thường đã hết khoá, HV cuối chuyển "Ngay hôm nay" → lớp nguồn tự kết thúc đúng hôm nay', async () => {
     const fou = lop('FOU', 10), be = lop('BE', 1);
     const e = em(fou, { ma: 'FOU' });
     const r = await voiNgay(THU5, () => ra(fou, 'cuoi-khoa', { studentId: e.sid, huong: 'len_lop', toClassId: be, tuan: THU5 }));
@@ -184,14 +184,14 @@ export async function runPrOv13lTests(t: YThucTestKit) {
     assert(c.status === 'finished' && c.finished_at === THU5, JSON.stringify(c));
   });
 
-  await checkAsync('L13-12 · lớp thường ĐANG ở tuần Final (chưa hết khoá), em cuối chuyển "Ngay hôm nay" → lớp tự kết thúc hôm nay, không còn "đang học" 0 em', async () => {
+  await checkAsync('L13-12 · lớp thường ĐANG ở tuần Final (chưa hết khoá), HV cuối chuyển "Ngay hôm nay" → lớp tự kết thúc hôm nay, không còn "đang học" 0 HV', async () => {
     const fou = lop('FOU', 8), be = lop('BE', 1);   // FOU 8 tuần: tuần 8 = tuần Final
     const e = em(fou, { ma: 'FOU' });
     await voiNgay(THU5, () => ra(fou, 'cuoi-khoa', { studentId: e.sid, huong: 'len_lop', toClassId: be, tuan: THU5 }));
     const c = get('SELECT status, finished_at FROM classes WHERE id = ?', fou);
     assert(c.status === 'finished' && c.finished_at === THU5, JSON.stringify(c));
   });
-  await checkAsync('L13-13 · Case: chuyển lớp LT1 → lớp LT2 → lớp LT1 giữ lộ trình em (LO-TRINH-THEO-HV), không mốc; đổi lộ trình LT2 → LT1 cùng ngày đủ hai mốc "Sang lộ trình"', async () => {
+  await checkAsync('L13-13 · Case: chuyển lớp LT1 → lớp LT2 → lớp LT1 giữ lộ trình HV (LO-TRINH-THEO-HV), không mốc; đổi lộ trình LT2 → LT1 cùng ngày đủ hai mốc "Sang lộ trình"', async () => {
     const l1 = lop('FT', 5), l2 = lop('FT', 2, 'LT2'), l1b = lop('FT', 2);
     const e = em(l1, { ft: true });
     const c = Number(conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, category, topic, origin_kind, status, sos_level, detected_at, created_at) VALUES (?,?, 'reading', 'reading', 'teacher_report', 'open', 1, ?, ?)`)
@@ -215,7 +215,7 @@ export async function runPrOv13lTests(t: YThucTestKit) {
     const l = lenhCua(e.sid);
     assert(l.trang_thai === 'da_chuyen' && l.tuan_bat_dau === T6 && ghiDanh(e.sid).class_id === dich, JSON.stringify(l));
   });
-  await checkAsync('L13-15 · sắp hết giờ lời gọi (< 4 s) → em "Ngay hôm nay" chưa ghi, trả "Chưa kịp chuyển — gửi lại"; em tuần sau vẫn lưu', async () => {
+  await checkAsync('L13-15 · sắp hết giờ lời gọi (< 4 s) → HV "Ngay hôm nay" chưa ghi, trả "Chưa kịp chuyển — gửi lại"; HV tuần sau vẫn lưu', async () => {
     const hanGio: any = await import('../platform/hanGio.ts');
     const nguon = lop('FT', 5), dich = lop('FT', 2);
     const x = em(nguon, { ft: true }), y = em(nguon, { ft: true });
@@ -224,9 +224,9 @@ export async function runPrOv13lTests(t: YThucTestKit) {
       { studentId: y.sid, huong: 'chuyen_lop', toClassId: dich, tuan: d.tuanChonDuoc(THU5)[0], lyDo: 'gộp' },
     ] })));
     assert(r.failed.length === 1 && r.failed[0].studentId === x.sid && /Chưa kịp/.test(r.failed[0].message) && r.ok.join() === String(y.sid), JSON.stringify(r));
-    assert(!lenhCua(x.sid) && ghiDanh(x.sid).class_id === nguon && lenhCua(y.sid).trang_thai === 'cho', 'em chuyển ngay chưa ghi gì');
+    assert(!lenhCua(x.sid) && ghiDanh(x.sid).class_id === nguon && lenhCua(y.sid).trang_thai === 'cho', 'HV chuyển ngay chưa ghi gì');
   });
-  await checkAsync(`L13-16 · tốc độ: chuyển ngay một lô ${d.LO_CHUYEN_NGAY} em ≤ ${TRAN_CHUYEN_NGAY_EM} câu SQL / em`, async () => {
+  await checkAsync(`L13-16 · tốc độ: chuyển ngay một lô ${d.LO_CHUYEN_NGAY} HV ≤ ${TRAN_CHUYEN_NGAY_EM} câu SQL / HV`, async () => {
     const { soCauSql } = await import('../platform/nguCanhRequest.ts');
     const nguon = lop('FT', 5), dich = lop('FT', 2);
     const ems = Array.from({ length: d.LO_CHUYEN_NGAY }, () => em(nguon, { ft: true }));
@@ -235,8 +235,8 @@ export async function runPrOv13lTests(t: YThucTestKit) {
     await voiNgay(THU5, () => lenh.raLenh(QL, { lopNguonId: nguon, boiCanh: 'giua-khoa', tuanChung: null,
       dongs: ems.map((e) => ({ studentId: e.sid, huong: 'chuyen_lop', toClassId: dich, tuan: THU5, lyDo: 'gộp lớp' })) }));
     const moiEm = Math.ceil((soCauSql() - s0) / ems.length);
-    console.log(`      (đo: ${moiEm} câu / em)`);
-    assert(moiEm <= TRAN_CHUYEN_NGAY_EM && ems.every((e) => ghiDanh(e.sid).class_id === dich), `${moiEm} câu / em`);
+    console.log(`      (đo: ${moiEm} câu / HV)`);
+    assert(moiEm <= TRAN_CHUYEN_NGAY_EM && ems.every((e) => ghiDanh(e.sid).class_id === dich), `${moiEm} câu / HV`);
   });
 
   // ------------------------------------------------------------------ migrate hạn bàn giao
@@ -262,7 +262,7 @@ export async function runPrOv13lTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ qua HTTP
-  await checkAsync('L13-11 · HTTP POST /students/:id/transfer tuan = hôm nay → trả daChuyen, em đã ở lớp mới; GVCN lớp nguồn → 403', async () => {
+  await checkAsync('L13-11 · HTTP POST /students/:id/transfer tuan = hôm nay → trả daChuyen, HV đã ở lớp mới; GVCN lớp nguồn → 403', async () => {
     const nguon = lop('FT', 5), dich = lop('FT', 2);
     const gv = ganGvcn(nguon, 1);
     const e = em(nguon, { ft: true });
@@ -325,7 +325,7 @@ export async function runPrOv13lTests(t: YThucTestKit) {
     assert(bac(b.sid) === 0, `Reset bậc → 0: ${bac(b.sid)}`);
     assert(bac(c.sid) === 1 && yt.trangThaiYThuc([c.sid]).get(c.sid).chuoi.join() === `${c.cyc},${kc.id}`, 'lớp thường → FT giữ bậc, chuỗi nối tiếp');
   });
-  check('N36-3 · ô Reset bậc chỉ có dữ liệu khi cần: xem trước Chuyển lớp trả bacYThuc > 0 cho em lớp thường có bậc; em chưa bậc / em FT = 0', () => {
+  check('N36-3 · ô Reset bậc chỉ có dữ liệu khi cần: xem trước Chuyển lớp trả bacYThuc > 0 cho HV lớp thường có bậc; HV chưa bậc / HV FT = 0', () => {
     const fou = lop('FOU', 3), ftLop = lop('FT', 3);
     const coBac = em(fou, { ma: 'FOU' }), chuaBac = em(fou, { ma: 'FOU' }), ftEm = em(ftLop, { ft: true });
     report1(coBac.sid, coBac.cyc); report1(ftEm.sid, ftEm.cyc);

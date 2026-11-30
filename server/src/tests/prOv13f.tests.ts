@@ -46,15 +46,15 @@ export async function runPrOv13fTests(t: YThucTestKit) {
     const goc = await them(lopFt2, [{ fullName: 'Lê Có Sẵn', email: 'co.san@ov13f.vn', target: 6.5 }]);
     const idGoc = goc.studentIds?.[0] as number;
 
-    await checkAsync('OV-13f 1a · thêm một em: email trùng (khác hoa thường, có khoảng trắng) → chặn, câu có tên + lớp em đang dùng', async () => {
-      assert(idGoc, `chưa tạo được em gốc: ${JSON.stringify(goc)}`);
+    await checkAsync('OV-13f 1a · thêm một HV: email trùng (khác hoa thường, có khoảng trắng) → chặn, câu có tên + lớp HV đang dùng', async () => {
+      assert(idGoc, `chưa tạo được HV gốc: ${JSON.stringify(goc)}`);
       const r = await them(lopFt, [{ fullName: 'Trần Trùng Một', email: '  CO.San@OV13F.vn ', target: 6.5 }]);
       assert(r.added === 0, `đáng lẽ chặn, đã thêm ${r.added}`);
       const m = loiEmail(r.failed);
       assert(m.some((x) => x === 'Email đã dùng cho Lê Có Sẵn · MB F13-2'), `câu lỗi: ${JSON.stringify(r.failed)}`);
     });
 
-    await checkAsync('OV-13f 1b · nhập lô: dòng trùng em đã có + dòng trùng dòng khác trong lô báo lỗi ở xem trước; dòng khác vẫn lưu', async () => {
+    await checkAsync('OV-13f 1b · nhập lô: dòng trùng HV đã có + dòng trùng dòng khác trong lô báo lỗi ở xem trước; dòng khác vẫn lưu', async () => {
       const rows = [
         { fullName: 'Lô Một', email: 'lo.mot@ov13f.vn' },
         { fullName: 'Lô Hai', email: 'co.san@ov13f.vn' },
@@ -71,16 +71,16 @@ export async function runPrOv13fTests(t: YThucTestKit) {
       assert(r.added === 2 && r.hangDaThem.join() === '1,4', `lưu dòng 1 + 4: ${JSON.stringify(r)}`);
     });
 
-    await checkAsync('OV-13f 2a · email trống lưu được → Học viên & Lớp: em có "Thiếu thông tin" gồm Email', async () => {
+    await checkAsync('OV-13f 2a · email trống lưu được → Học viên & Lớp: HV có "Thiếu thông tin" gồm Email', async () => {
       const em = one(`SELECT id FROM students WHERE full_name = 'Lô Bốn'`);
       assert(em && one('SELECT email FROM students WHERE id = ?', em.id).email === null, 'Lô Bốn chưa lưu hoặc email không trống');
       const ds = (await (await goi(QL, `/hoc-vien-lop?q=${encodeURIComponent('Lô Bốn')}`)).json()) as any;
       const h = ds.hocVien.find((x: any) => x.id === em.id);
-      assert(h?.loc.includes('thieu_tt') && h.thieu?.includes('Email'), `dòng em: ${JSON.stringify(h)}`);
+      assert(h?.loc.includes('thieu_tt') && h.thieu?.includes('Email'), `dòng HV: ${JSON.stringify(h)}`);
     });
 
     const idMot = (one(`SELECT id FROM students WHERE full_name = 'Lô Một'`)?.id ?? 0) as number;
-    await checkAsync('OV-13f 1c · sửa một em: đổi sang email em khác đang dùng → 400 có tên; email riêng → 200', async () => {
+    await checkAsync('OV-13f 1c · sửa một HV: đổi sang email HV khác đang dùng → 400 có tên; email riêng → 200', async () => {
       const r = await patch(`/students/${idMot}`, { email: 'Co.San@ov13f.vn' });
       const b = (await r.json()) as any;
       assert(r.status === 400 && /Email đã dùng cho Lê Có Sẵn · MB F13-2/.test(b.error ?? b.message ?? ''), `${r.status} ${JSON.stringify(b)}`);
@@ -88,15 +88,15 @@ export async function runPrOv13fTests(t: YThucTestKit) {
       assert(ok.status === 200, `email mới: ${ok.status}`);
     });
 
-    await checkAsync('OV-13f 2b · em cũ đang trùng email (dữ liệu cũ) sửa ô khác được; gửi lại đúng email cũ (khác hoa thường) không bị kiểm', async () => {
+    await checkAsync('OV-13f 2b · HV cũ đang trùng email (dữ liệu cũ) sửa ô khác được; gửi lại đúng email cũ (khác hoa thường) không bị kiểm', async () => {
       const cu = Number(conn.prepare(`INSERT INTO students (student_code, full_name, normalized_name, email, branch_id, status, created_at)
-        VALUES ('PISA-F13-CU', 'Em Cũ Trùng', 'em cu trung', 'co.san@ov13f.vn', ?, 'active', ?)`).run(MB, new Date().toISOString()).lastInsertRowid);
+        VALUES ('PISA-F13-CU', 'HV Cũ Trùng', 'HV cu trung', 'co.san@ov13f.vn', ?, 'active', ?)`).run(MB, new Date().toISOString()).lastInsertRowid);
       conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`).run(cu, lopFt, start, new Date().toISOString());
-      const r = await patch(`/students/${cu}`, { fullName: 'Em Cũ Trùng Sửa', email: 'CO.SAN@ov13f.vn' });
+      const r = await patch(`/students/${cu}`, { fullName: 'HV Cũ Trùng Sửa', email: 'CO.SAN@ov13f.vn' });
       assert(r.status === 200, `${r.status} ${await r.text()}`);
     });
 
-    await checkAsync('OV-13f 1d · sửa cả lớp: email trùng em lớp khác + trùng dòng trong lô báo ở xem trước, lưu → 400 có tên', async () => {
+    await checkAsync('OV-13f 1d · sửa cả lớp: email trùng HV lớp khác + trùng dòng trong lô báo ở xem trước, lưu → 400 có tên', async () => {
       const idHai = (one(`SELECT id FROM students WHERE full_name = 'Lô Bốn'`)?.id ?? 0) as number;
       const rows = [{ studentId: idMot, email: 'co.san@ov13f.vn' }];
       const xt = (await (await post(`/classes/${lopFt}/sua-ca-lop/xem-truoc`, { rows })).json()) as any;
@@ -130,14 +130,14 @@ export async function runPrOv13fTests(t: YThucTestKit) {
       assert(yt && !yt.includes('Mã') && yt[1] === 'Email', `Ý thức: ${yt}`);
     });
 
-    await checkAsync('OV-13f 4 · tìm theo mã vẫn ra em (và theo email); kết quả có email để phân biệt', async () => {
+    await checkAsync('OV-13f 4 · tìm theo mã vẫn ra HV (và theo email); kết quả có email để phân biệt', async () => {
       const ma = one('SELECT student_code FROM students WHERE id = ?', idGoc).student_code as string;
       const r = (await (await goi(QL, `/students?q=${encodeURIComponent(ma)}`)).json()) as any;
       assert(r.rows.some((x: any) => x.id === idGoc && x.email === 'co.san@ov13f.vn'), `theo mã ${ma}: ${JSON.stringify(r.rows.slice(0, 3))}`);
       const e = (await (await goi(QL, `/students?q=${encodeURIComponent('co.san@ov13f')}`)).json()) as any;
-      assert(e.rows.some((x: any) => x.id === idGoc), 'theo email không ra em');
+      assert(e.rows.some((x: any) => x.id === idGoc), 'theo email không ra HV');
       const ds = (await (await goi(QL, `/hoc-vien-lop?q=${encodeURIComponent(ma)}`)).json()) as any;
-      assert(ds.hocVien.some((x: any) => x.id === idGoc), 'Học viên & Lớp: tìm theo mã không ra em');
+      assert(ds.hocVien.some((x: any) => x.id === idGoc), 'Học viên & Lớp: tìm theo mã không ra HV');
     });
 
     await checkAsync('OV-13f 4b · cảnh báo trùng tên ở xem trước hiện email, không hiện mã', async () => {
