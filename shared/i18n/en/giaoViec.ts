@@ -50,6 +50,7 @@ export const EN_GIAO_VIEC = {
   'Việc cha đã kết thúc — không thêm việc con.': 'The parent task is closed — no sub-tasks can be added.',
   /* KHAN (N84) */
   'Khẩn cấp': 'Urgent',
+  'Đổi Khẩn cấp': 'Change urgent',
   'cha khẩn': 'parent urgent',
   'Đã bật Khẩn cấp': 'Marked urgent',
   'Đã tắt Khẩn cấp': 'Urgent removed',
