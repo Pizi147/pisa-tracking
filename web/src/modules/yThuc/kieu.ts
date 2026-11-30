@@ -103,7 +103,10 @@ export type ChaSos = {
   han: string | null; hanMacDinh: string | null; hanChon: string | null; trangThai: 'mo' | 'xong' | 'tu_xong'; xongLuc: string | null; xongBoi: string | null;
   moTa: string | null; moTaTuDong: boolean; conMo: number; coTheSua: boolean;
   /** CV-M2b: Kết quả / ghi chú việc chính (`PUT /giao-viec/sos/:lượt/chu`). */ ketQua?: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null;
-  lichSu: { truong: string; cu: string | null; moi: string | null; nguoi: string | null; luc: string }[];
+  lichSu: { truong: string; cu: string | null; moi: string | null; nguoi: string | null; luc: string; ten?: string | null }[];
+  /** PR SOS-chính: chi nhánh HV · người theo dõi · việc con tay · quyền thêm việc con. */
+  branchId?: number | null; theoDoi?: { id: number; ten: string | null }[];
+  viecCon?: { id: number; ten: string; nguoi: string | null; han: string | null; tienDo: string }[]; quanViecCon?: boolean;
 };
 
 /** TUYEN-0 `tomTat` — chuỗi chấm một tuyến (bảng nhiều em, hồ sơ). */

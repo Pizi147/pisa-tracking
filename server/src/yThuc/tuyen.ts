@@ -634,7 +634,9 @@ const theoDoiTayCua = (p: Principal): Set<string> => nho(`tuyen:td:${p.userId}`,
 const coMat = (p: Principal, t: TuyenNoi) => conVaiO(p, t.cn)
   && (t.chinh?.id === p.userId || t.buoc.some((b) => (b.ids.includes(p.userId) && !(b.vai && b.trangThai === 'cho'))
     /* Rà PTA #2266 P2-1: theo dõi việc Nhận thông tin (cả lớp đích, nhiều em) KHÔNG cho thấy tuyến từng em — chỉ người giữ / làm bước / phụ trách chính của chính em đó. */
-    || (b.viec && b.viec.loai !== 'nhan_tin' && theoDoiTayCua(p).has(`${b.viec.loai}:${b.viec.id}`))));
+    || (b.viec && b.viec.loai !== 'nhan_tin' && theoDoiTayCua(p).has(`${b.viec.loai}:${b.viec.id}`))))
+    /* PR SOS-chính: theo dõi việc chính "SOS · {HV}" = có mặt trong tuyến Phối hợp của lượt đó. */
+    || (conVaiO(p, t.cn) && t.loai === 'phoi_hop' && theoDoiTayCua(p).has(`sos:${t.khoa}`));
 /** C3: khung tuyến — xem được Ý thức em (quyền sẵn có) hoặc có mặt trong tuyến (BPXL chỉ khi có mặt). */
 /* LPB-0: tuyến của lớp (Đổi GV) — người xem được lớp (Head / GV lớp / BPXL) thấy khung. */
 const xemKhung = (p: Principal, t: TuyenNoi) => (t.em ? xemYThucHv(p, t.em.id) : !!t.lop && (can(p, PERMISSIONS.STUDENT_VIEW, { classId: t.lop.id }) || p.roleKeys.includes('scheduler')))
@@ -821,6 +823,8 @@ export const SQL_TUYEN_THEO_DOI = `SELECT 'vi_pham' AS l, m.id AS k, CASE WHEN m
        WHERE t.user_id = ?1 AND t.loai = 'phoi_hop' AND (x.status = 'pending' OR x.updated_at >= ?3)
      UNION ALL SELECT 'phoi_hop', x.attempt_id, t.luc, t.nguon, 'meeting:' || mp.id FROM viec_theo_doi t JOIN meeting_phan mp ON mp.id = t.ref_id
          JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE t.user_id = ?1 AND t.loai = 'meeting' AND (mp.trang_thai = 'mo' OR mp.xong_luc >= ?3)
+     /* PR SOS-chính (PTA 02/12): người theo dõi việc chính "SOS · {HV}" (khoá = lượt) — 19 / 20 vế. Tuyến xong quá 7 ngày bị bỏ ở theoDoiTuyen. */
+     UNION ALL SELECT 'phoi_hop', t.ref_id, t.luc, t.nguon, 'sos:' || t.ref_id FROM viec_theo_doi t WHERE t.user_id = ?1 AND t.loai = 'sos'
      UNION ALL SELECT 'tinh_hinh', th.id, t.luc, t.nguon, 'tinh_hinh:' || th.id FROM viec_theo_doi t JOIN tinh_hinh_hoc_tap th ON th.id = t.ref_id
        WHERE t.user_id = ?1 AND t.loai = 'tinh_hinh' AND (th.trang_thai = 'mo' OR COALESCE(th.tra_loi_luc, th.rut_luc) >= ?3)
      UNION ALL SELECT 'vi_pham', COALESCE(tl.measure_id, ${XL_CUA_VI_PHAM('tl.violation_id')}), t.luc, t.nguon, 'tra_lai:' || tl.id

@@ -10138,6 +10138,9 @@ await runPrCvM2Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as a
 // ==================================================================== CV-M2b (kế hoạch 2026-12-01 mục 4): mô tả SOS lập sẵn, Ghi nhanh Kết quả PA lô
 const { runPrCvM2bTests } = bocTep('prCvM2b', await import('./prCvM2b.tests.ts'));
 await runPrCvM2bTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
+// ==================================================================== PR SOS-chính (PTA 02/12): việc chính SOS — + Thêm việc con, Theo dõi
+const { runPrSosChinhTests } = bocTep('prSosChinh', await import('./prSosChinh.tests.ts'));
+await runPrSosChinhTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

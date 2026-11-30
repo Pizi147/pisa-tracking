@@ -1,0 +1,66 @@
+/**
+ * PHÉP KIỂM PR SOS-chính (PTA 02/12, N87 · N91): việc chính "SOS · {HV}" có
+ *  · "+ Thêm việc con" — việc tay `tasks.cha_loai = 'sos'` (`POST /mgmt-tasks` chaLoai 'sos'); GVCN / Head của HV; tính vào "còn n việc con"; việc chính Hoàn thành tay → không thêm;
+ *  · Theo dõi — `viec_theo_doi` loai 'sos'; GVCN / Head thêm / bỏ, mỗi người tự bỏ mình; người theo dõi thấy tuyến ở "Đang theo dõi".
+ * Đọc việc chính vẫn MỘT câu (theo dõi + việc con đi cùng câu). Mọi ghi trong giao dịch huỷ.
+ */
+import type { YThucTestKit } from './yThuc.tests.ts';
+
+export async function runPrSosChinhTests(t: YThucTestKit) {
+  const { check, assert, conn, P } = t as any;
+  const sc: any = await import('../yThuc/sosCha.ts');
+  const mt: any = await import('../worklist/mgmttasks.ts');
+  const ty: any = await import('../yThuc/tuyen.ts');
+  const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
+  const dem = <T>(fn: () => T): { x: T; n: number } => { xoaNho(); const s0 = soCauSql(); const x = trongBoNho(fn); return { x, n: soCauSql() - s0 }; };
+  const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const ma = (fn: () => unknown) => { try { fn(); return 200; } catch (e: any) { return e?.status ?? 500; } };
+  console.log('\nPR SOS-chính · việc chính SOS: + Thêm việc con, Theo dõi');
+
+  const luot = (conn.prepare(`SELECT DISTINCT x.attempt_id AS id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
+      JOIN enrollments e ON e.student_id = a.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id AND c.code = 'MB FT 101'
+      LEFT JOIN viec_sos_cha vc ON vc.attempt_id = a.id WHERE vc.xong_luc IS NULL AND COALESCE(a.kind, 'mock') = 'mock' ORDER BY x.attempt_id LIMIT 1`).get() as any)?.id as number;
+  const doc = (p: any) => sc.chaCuaLuot([luot], p).get(luot);
+
+  check('SOSC-1 · + Thêm việc con: GVCN tạo việc tay dưới việc chính, vào "còn n việc con"; GVBM / Head chi nhánh khác 403; Hoàn thành tay → 400', () => thu(() => {
+    assert(luot, 'seed: cần lượt SOS của HV MB FT 101, việc chính chưa Hoàn thành');
+    const c0 = doc(P.coreTeacher);
+    assert(c0.quanViecCon && c0.coTheSua && c0.viecCon.length === 0, `GVCN quản việc con: ${JSON.stringify({ q: c0.quanViecCon, s: c0.coTheSua, n: c0.viecCon.length })}`);
+    const tao = (p: any, k: string) => mt.createMgmtTask(p, { title: 'Gọi lại PH sau buổi họp', chaLoai: 'sos', chaId: luot, assigneeUserId: P.lrTeacher.userId, idempotencyKey: k });
+    assert(ma(() => tao(P.subjectTeacher, 'sosc-gvbm')) === 403, 'GVBM không phải GVCN thêm được việc con việc chính');
+    assert(ma(() => tao(P.cpManager, 'sosc-cp')) === 403, 'Head chi nhánh khác thêm được việc con');
+    const v = tao(P.coreTeacher, 'sosc-gvcn');
+    const c1 = doc(P.coreTeacher);
+    assert(c1.viecCon.length === 1 && c1.viecCon[0].id === v.id && c1.viecCon[0].nguoi, `viecCon: ${JSON.stringify(c1.viecCon)}`);
+    assert(c1.conMo === c0.conMo + 1, `còn n việc con: ${c0.conMo} → ${c1.conMo}`);
+    const r = conn.prepare('SELECT cha_loai, cha_id, branch_id FROM tasks WHERE id = ?').get(v.id) as any;
+    assert(r.cha_loai === 'sos' && r.cha_id === luot && r.branch_id === c1.branchId, JSON.stringify(r));
+    assert(ma(() => mt.mgmtTaskDetail(P.coreTeacher, v.id)) === 200 && ma(() => mt.mgmtTaskDetail(P.lrTeacher, v.id)) === 200, 'GVCN / người nhận không mở được việc con');
+    sc.hoanThanhCha(P.coreTeacher, luot, {});
+    assert(!doc(P.coreTeacher).quanViecCon && ma(() => tao(P.coreTeacher, 'sosc-xong')) === 400, 'việc chính Hoàn thành tay vẫn thêm được việc con');
+  }));
+
+  check('SOSC-2 · Theo dõi việc chính: GVCN thêm / bỏ (lịch sử có tên), GVBM khác 403, người theo dõi tự bỏ được; thấy tuyến ở Đang theo dõi', () => thu(() => {
+    const ai = P.lrTeacher.userId;
+    assert(ma(() => sc.themTheoDoiCha(P.subjectTeacher, luot, { userIds: [ai] })) === 403, 'GVBM thêm được người theo dõi việc chính');
+    const c = sc.themTheoDoiCha(P.coreTeacher, luot, { userIds: [ai] });
+    assert(c.theoDoi.some((x: any) => x.id === ai && x.ten), `theoDoi: ${JSON.stringify(c.theoDoi)}`);
+    const l = c.lichSu.find((x: any) => x.truong === 'theo_doi' && x.moi === String(ai));
+    assert(l && l.ten && l.nguoi, `lịch sử theo dõi: ${JSON.stringify(l)}`);
+    const td = ty.theoDoiTuyen(P.lrTeacher).tuyen;
+    assert(td.some((x: any) => x.loai === 'phoi_hop' && x.khoa === String(luot)), `Đang theo dõi thiếu tuyến lượt ${luot}: ${td.map((x: any) => `${x.loai}:${x.khoa}`)}`);
+    assert(ma(() => sc.boTheoDoiCha(P.subjectTeacher, luot, ai)) === 403, 'GVBM bỏ được người theo dõi khác');
+    const sau = sc.boTheoDoiCha(P.lrTeacher, luot, ai);
+    assert(!sau.theoDoi.some((x: any) => x.id === ai) && sau.lichSu.some((x: any) => x.truong === 'theo_doi' && x.cu === String(ai)), 'tự bỏ theo dõi không ghi');
+  }));
+
+  check('SOSC-3 · số câu: đọc việc chính không thêm câu (theo dõi + việc con cùng câu); thêm theo dõi · thêm việc con có trần', () => thu(() => {
+    const doc1 = dem(() => doc(P.coreTeacher));
+    const them = dem(() => sc.themTheoDoiCha(P.coreTeacher, luot, { userIds: [P.lrTeacher.userId] }));
+    const con = dem(() => mt.createMgmtTask(P.coreTeacher, { title: 'Việc con đo câu', chaLoai: 'sos', chaId: luot, idempotencyKey: 'sosc-dem' }));
+    console.log(`    đọc việc chính ${doc1.n} câu · thêm theo dõi ${them.n} · thêm việc con ${con.n}`);
+    assert(doc1.n <= TRAN.doc && them.n <= TRAN.theoDoi && con.n <= TRAN.con, `vượt trần: đọc ${doc1.n}/${TRAN.doc} · theo dõi ${them.n}/${TRAN.theoDoi} · việc con ${con.n}/${TRAN.con}`);
+  }));
+}
+/** Trần câu = đo + đệm (02/12: đọc 11 — như trước PR, theo dõi + việc con đi cùng câu · thêm theo dõi 26 = đọc + kiểm người + ghi + đọc lại · thêm việc con 42 — đường `POST /mgmt-tasks` sẵn có). */
+const TRAN = { doc: 14, theoDoi: 32, con: 50 };

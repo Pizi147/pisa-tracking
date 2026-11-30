@@ -20,7 +20,7 @@ const XONG = (x: ViecCon) => x.tienDo === 'done' || x.tienDo === 'stopped';
  * PTA chốt (theo mockup): NGƯỜI ĐANG GIỮ việc cha (người phụ trách của khối) tạo / tick / sửa hạn việc con như Head · Quản trị · CX CHI NHÁNH việc (cờ `quanViecCon` của máy chủ — LOI-4); người được giao
  * việc con tick được việc của mình; người theo dõi chỉ xem. Máy chủ kiểm lại (`giuViecCha`, mgmttasks.ts). Hạn = ô bấm (sửa tại chỗ, `PATCH /mgmt-tasks/:id`).
  */
-export function MucViecCon({ g, onDoi }: { g: KhoiGv; onDoi: () => void }) {
+export function MucViecCon({ g, onDoi, chaLoai }: { g: KhoiGv; onDoi: () => void; /** PR SOS-chính: việc chính SOS gắn `chaLoai` 'sos' (khối dựng lại mang loai 'phoi_hop'). */ chaLoai?: string }) {
   const { session } = useSession();
   const { homNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
@@ -74,14 +74,14 @@ export function MucViecCon({ g, onDoi }: { g: KhoiGv; onDoi: () => void }) {
         );
       })}
       {taoDuoc && (them
-        ? <ThemViecCon g={g} onHuy={() => setThem(false)} onXong={() => { setThem(false); invalidate('/my-work'); onDoi(); }} />
+        ? <ThemViecCon g={g} chaLoai={chaLoai} onHuy={() => setThem(false)} onXong={() => { setThem(false); invalidate('/my-work'); onDoi(); }} />
         : <button type="button" className="btn btn-sm mt-0.5 min-h-[44px] justify-self-start sm:min-h-[30px]" onClick={() => setThem(true)}>{t('+ Việc con')}</button>)}
     </section>
   );
 }
 
 /** Thêm một việc con tại chỗ: tên · người · hạn (tuỳ chọn) · Thêm / Huỷ. Một khoá mỗi lần mở — bấm lại sau lỗi mạng không tạo đôi. */
-function ThemViecCon({ g, onHuy, onXong }: { g: KhoiGv; onHuy: () => void; onXong: () => void }) {
+function ThemViecCon({ g, chaLoai, onHuy, onXong }: { g: KhoiGv; chaLoai?: string; onHuy: () => void; onXong: () => void }) {
   const { session } = useSession();
   const toast = useToast();
   const [ten, setTen] = useState('');
@@ -96,7 +96,7 @@ function ThemViecCon({ g, onHuy, onXong }: { g: KhoiGv; onHuy: () => void; onXon
     setBusy(true); setLoi(null);
     try {
       const uid = nguoi?.kieu === 'toi' ? session?.user?.id ?? null : nguoi?.kieu === 'tai_khoan' ? nguoi.id : null;
-      await api.post('/mgmt-tasks', { title: ten.trim(), chaLoai: g.loai, chaId: g.id, assigneeUserId: uid, due: han || null, idempotencyKey: khoa.current });
+      await api.post('/mgmt-tasks', { title: ten.trim(), chaLoai: chaLoai ?? g.loai, chaId: g.id, assigneeUserId: uid, due: han || null, idempotencyKey: khoa.current });
       toast.push('ok', t('Đã thêm việc con'));
       onXong();
     } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }

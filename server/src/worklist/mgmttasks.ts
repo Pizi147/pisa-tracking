@@ -5,6 +5,7 @@ import {
   type DongVanHanh, type HangSo, type TaskGroup, type TaskProgress, type TrangThaiLoc,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, conflict, diffDays, forbidden, isIsoDate, notFound, nowIso, padCode, loi } from '../util.ts';
+import { chaCuaLuot } from '../yThuc/sosCha.ts';
 import { can, scopeFor, type Principal, type Scope } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { ensurePeriod } from '../platform/week.ts';
@@ -126,6 +127,8 @@ function giuViecCha(p: Principal, t: { cha_loai?: string | null; cha_id?: number
   if (!t.cha_loai || !t.cha_id) return false;
   const loai = t.cha_loai, id = t.cha_id;
   return nho(`giu-cha:${loai}:${id}:${p.userId}`, () => {
+    /* PR SOS-chính: việc con của việc chính "SOS · {HV}" — GVCN / Head của HV (quyền sửa việc chính), việc chính chưa Hoàn thành tay. */
+    if (loai === 'sos') return !!chaCuaLuot([id], p).get(id)?.quanViecCon;
     try {
       const v = docViec(docLoai(loai), id);
       /* LPB-1: việc khung — như Xử lý vi phạm, chỉ đợt đang mở (dòng bảng phụ 'mo'). */
@@ -973,6 +976,15 @@ export function createMgmtTask(p: Principal, input: {
   const cha = input.chaLoai == null || input.chaLoai === '' ? null : (() => {
     if (input.parentTaskId) throw badRequest('Việc con chỉ gắn một việc chính.');
     if (input.unitReportId) throw badRequest('Việc con của việc Ý thức không gắn họp đơn vị.');   // PTA rà #2261 P2
+    /* PR SOS-chính (PTA 02/12, N87): việc con tay của việc chính "SOS · {HV}" (khoá = lượt) — GVCN / Head của HV; chi nhánh = chi nhánh HV. */
+    if (input.chaLoai === 'sos') {
+      const sid = Number(input.chaId);
+      const c = chaCuaLuot([sid], p).get(sid);
+      if (!c) throw notFound('Không tìm thấy việc chính của lần lên SOS này.');
+      if (!c.coTheSua) throw forbidden('Chỉ GVCN của học viên hoặc Head thêm được việc con của việc chính.');
+      if (!c.quanViecCon) throw badRequest('Việc chính đã kết thúc — không thêm việc con.');
+      return { loai: 'sos' as const, id: sid, branchId: c.branchId, giu: true };
+    }
     const loai = docLoai(input.chaLoai), id = Number(input.chaId);
     /* PTA rà #2261 P2: đọc việc cha một lần, kiểm quyền (người giữ · Head / QT / CX chi nhánh việc cha) TRƯỚC — không lộ trạng thái việc cha cho người ngoài. */
     const v = docViec(loai, id);
@@ -1049,7 +1061,7 @@ export function createMgmtTask(p: Principal, input: {
     const cu = theoKhoaGui('tasks', 'created_by', p.userId, khoa);
     if (cu) return mgmtTaskDetail(p, cu);
     /* TUYEN-1: việc con của Xử lý vi phạm gắn ĐỢT đang mở — đợt chưa có dòng (hoặc dòng đợt trước) → làm dòng đợt này (tách việc con đợt trước). */
-    if (cha) damBaoDong(cha.loai, cha.id);   // LPB-1: + việc khung (bảng phụ id = đơn vị việc)
+    if (cha && cha.loai !== 'sos') damBaoDong(cha.loai, cha.id);   // LPB-1: + việc khung (bảng phụ id = đơn vị việc)
     const info = conn
       .prepare(
         `INSERT INTO tasks (code, title, kind, task_type, group_id, parent_task_id,
