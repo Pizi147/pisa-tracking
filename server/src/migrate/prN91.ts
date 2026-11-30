@@ -29,7 +29,7 @@ export function migratePrN91(conn: any, applied: string[]): void {
   const homNay = demoToday(), moi = addDaysIso(homNay, 4);
   const motLan = co(conn, 'demo_config') && !conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_N91);
   const datKhoa = () => { if (motLan) conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N91, homNay, new Date().toISOString()); };
-  if (!luot.length) return;   // DB trống / chưa có lượt: không đổi gì (khoá đặt khi có lượt để đổi; bộ demo đặt lúc seed)
+  if (!luot.length) { datKhoa(); return; }   // rà #2387: không lượt nào để đổi vẫn khoá — lần migrate sau không đặt hạn ngầm cho việc chờ mới (DB mới: `napDuLieuNen` đặt sẵn)
   const dem = () => (conn.prepare(`SELECT (SELECT COUNT(*) FROM viec_bao_ph WHERE phoi_hop_id IS NOT NULL AND trang_thai = 'mo') AS tvv, (SELECT COUNT(*) FROM meeting_phan) AS mp`).get() as any);
   const truoc = dem();
   for (let i = 0; i < luot.length; i += 200) dongBoViecTvvLuot(luot.slice(i, i + 200));

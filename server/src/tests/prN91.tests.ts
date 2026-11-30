@@ -4,7 +4,7 @@
  * hạn 5 ngày từ lúc lên SOS (cấu hình riêng thắng); cha không cộng thêm việc khi người xem đã có việc con; lượt đang chạy chuyển đổi không mất / không nhân đôi.
  */
 export async function runPrN91Tests(t: any) {
-  const { check, assert, conn, TODAY, P } = t;
+  const { check, checkAsync, assert, conn, TODAY, P } = t;
   const d: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
@@ -140,4 +140,20 @@ export async function runPrN91Tests(t: any) {
     migratePrN91(conn, []);
     assert(JSON.stringify(dem()) === '[2,1]', 'chạy lại nhân đôi');
   }));
+
+  await checkAsync('N91-8 (rà #2387) · migrate prN91 trên DB có bảng mà KHÔNG lượt SOS nào → vẫn đặt khoá KHOA_N91 (lần sau không đặt hạn ngầm cho việc chờ mới); chạy lại không đổi', async () => {
+    const Database = (await import('libsql')).default as any;
+    const fs = await import('node:fs');
+    const { SCHEMA_PATH } = await import('../db.ts');
+    const { KHOA_N91 } = await import('../migrate/prN91.ts');
+    const c = new Database(':memory:');
+    try {
+      c.exec(fs.readFileSync(SCHEMA_PATH, 'utf8'));
+      migratePrN91(c, []);
+      assert(!!c.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_N91), 'không lượt SOS mà chưa đặt khoá N91');
+      const a: string[] = [];
+      migratePrN91(c, a);
+      assert(!a.length, `chạy lại còn việc: ${a.join(' | ')}`);
+    } finally { c.close(); }
+  });
 }
