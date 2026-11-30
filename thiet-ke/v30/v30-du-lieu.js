@@ -98,7 +98,7 @@ const VIEC = [
   { id: 'y9', ma: 'Y9', n: 'ythuc', m: 'Báo PH', lop: 'MB FT 104', hv: 'Lý Minh Khang', sos: 3, ct: 'Meeting · họp 03/12/2026 17:30', giu: 'tung', han: '2026-12-01', pn: 'bao-ph', bph: 1, ghiC: 'HV chưa có TVV → Lead TVV' },
   { id: 'm2', ma: 'M2', n: 'ythuc', m: 'Xếp lịch họp', lop: 'MB FT 104', hv: 'Lý Minh Khang', sos: 3, ct: 'Meeting CX / GĐCN', giu: 'trang', han: '2026-11-28', pn: 'xep-lich', lich: '03/12/2026 17:30', xong: 1 },
   { id: 'm3', ma: 'M3', n: 'ythuc', m: 'Kết quả meeting', lop: 'MB FT 104', hv: 'Lý Minh Khang', sos: 3, ct: 'Họp 03/12/2026 17:30', giu: 'binh', han: '2026-12-11', pn: 'ket-qua-hop' },
-  { id: 'gt1', ma: 'V2', n: 'ythuc', m: 'Xếp lịch họp', lop: 'MB BE 03', hv: 'Tô Gia Hân', ct: 'Hẹn PH gặp GVCN', giu: 'trang', han: '2026-12-03', pn: 'tay', giao: 'vy', khan: 1 },
+  { id: 'gt1', ma: 'V2', n: 'ythuc', m: 'Xếp lịch họp', lop: 'MB BE 03', hv: 'Tô Gia Hân', ten: 'Hẹn PH gặp GVCN', ct: '', giu: 'trang', han: '2026-12-03', pn: 'tay', giao: 'vy', khan: 1 },
 
   /* === Báo cáo PH === */
   { id: 'r1', ma: 'R1', n: 'bcph', m: 'Viết báo cáo', lop: 'MB FT 101', hv: ['Nguyễn Minh An', 'Trần Bảo Long', 'Phạm Gia Hân', 'Lê Hoàng Anh', 'Ngô Bảo Châu', HV_DAI], ct: 'Tháng 11 · Chung + L R', giu: 'ha', han: '2026-11-30', pn: 'bcph', nhap: 1 },
@@ -132,7 +132,7 @@ const VIEC = [
   { id: 'b6', ma: 'B6', n: 'hoso', m: 'Báo PH · Chuyển lớp', lop: 'MB FOU 23', hv: ['Phan Thảo Nhi', 'Lê Thu Thảo', 'Trần Hải Đăng', 'Ngô Gia Hân', HV_DAI], ct: '→ MB BE 05 · gộp Kết quả Final', giu: 'mai', han: '2026-12-06', pn: 'bao-ph-lo', bph: 1, tuyen: 'cl1' },
 
   /* === Việc vận hành: việc tay, việc con 3 tầng, việc lặp === */
-  { id: 'v1', ma: 'V1', n: 'vanhanh', m: 'Sự kiện', lop: '', hv: 'Chuẩn bị Workshop PH tháng 12', ct: '1/3 việc con', giu: 'vy', han: '2026-12-10', pn: 'tay', giao: 'binh', laCha: 1 },
+  { id: 'v1', ma: 'V1', n: 'vanhanh', m: 'Sự kiện', lop: '', hv: 'Chuẩn bị Workshop PH tháng 12', ct: '', giu: 'vy', han: '2026-12-10', pn: 'tay', giao: 'binh', laCha: 1 },
   { id: 'v1a', ma: 'V3', n: 'vanhanh', m: 'Sự kiện', lop: '', hv: 'Soạn nội dung trình bày', ct: 'việc con · 2 việc nhỏ', giu: 'ha', han: '2026-12-05', pn: 'tay', cha: 'v1', giao: 'vy', laCha: 1 },
   { id: 'v1a1', ma: 'V3', n: 'vanhanh', m: 'Sự kiện', lop: '', hv: 'Tổng hợp điểm MT 3 tháng', ct: 'việc con tầng 3', giu: 'khoa', han: '2026-12-03', pn: 'tay', cha: 'v1a', giao: 'ha' },
   { id: 'v1a2', ma: 'V3', n: 'vanhanh', m: 'Sự kiện', lop: '', hv: 'Chọn 3 bài Writing mẫu', ct: 'việc con tầng 3', giu: 'khoa', han: '2026-12-04', pn: 'tay', cha: 'v1a', giao: 'ha', xong: 1 },
