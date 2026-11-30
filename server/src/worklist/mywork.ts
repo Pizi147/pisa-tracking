@@ -312,7 +312,7 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   },
   meeting_ket_qua: {
     label: 'Kết quả meeting',
-    hint: 'Meeting CX/GĐCN — ghi kết quả buổi họp rồi bấm Hoàn thành. TVV nhập hộ được. Chi nhánh chưa có CX thì Head ghi.',
+    hint: 'Meeting CX/GĐCN — ghi kết quả buổi họp rồi bấm Hoàn thành. TVV cũng ghi được. Chi nhánh chưa có CX thì Head ghi.',
   },
   nhan_tin: {
     label: 'Nhận thông tin',
@@ -424,7 +424,7 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   },
   bc_ph_qua_han: {
     label: 'Báo cáo PH quá hạn',
-    hint: 'Đợt báo cáo phụ huynh quá hạn hơn 7 ngày mà lớp còn em chưa đủ — việc của Head giữ chi nhánh; GV vẫn giữ việc viết. Nhắc GV hoặc viết hộ ở tab Báo cáo PH của lớp. Hết khi lớp đủ.',
+    hint: 'Đợt báo cáo phụ huynh quá hạn hơn 7 ngày mà lớp còn em chưa đủ — việc của Head giữ chi nhánh; GV vẫn giữ việc viết. Nhắc GV hoặc tự viết ở tab Báo cáo PH của lớp. Hết khi lớp đủ.',
   },
 };
 /** HD3-6 (phép HD-DU): mọi loại dòng việc máy chủ dựng — mỗi loại phải có thẻ Hướng dẫn (`viecWeb`). */

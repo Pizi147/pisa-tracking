@@ -170,9 +170,8 @@ function tachNhom(muc: readonly MucTab<WorkItem>[], dem: ReadonlyMap<string, { n
     const theo = new Map<string, { label: string; ord: number; items: WorkItem[] }>();
     for (const x of m.items) { const [k, label, ord] = loaiNhom(x); (theo.get(k) ?? theo.set(k, { label, ord, items: [] }).get(k)!).items.push(x); }
     return [...theo].sort(([, a], [, b]) => a.ord - b.ord).map(([k, g]) => {
-      const tinh = g.items.filter((x) => !xong.has(x.key));
-      const dd = tinh.filter((x) => !(x as { lamThay?: boolean }).lamThay);
-      return { key: k === m.key ? k : `${m.key}:${k}`, mk: m.key, label: g.label, items: g.items, d: { n: dd.length, quaHan: dd.filter((x) => x.urgency === 'overdue').length } };
+      const tinh = g.items.filter((x) => !xong.has(x.key));   // PTA 30/11: đếm cả dòng của người khác — cùng danh sách đang nhìn
+      return { key: k === m.key ? k : `${m.key}:${k}`, mk: m.key, label: g.label, items: g.items, d: { n: tinh.length, quaHan: tinh.filter((x) => x.urgency === 'overdue').length } };
     });
   });
 }

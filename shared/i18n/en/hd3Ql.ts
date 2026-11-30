@@ -124,7 +124,7 @@ export const EN_HD3_QL = {
   'Không quyết tới hạn: em ở lại lớp đang học.': 'No decision by the deadline: the student stays in the current class.',
   'Bấm <b>Xét lại</b> ở tab Việc quản lý.': 'Click <b>Review</b> on the Management tasks tab.',
   'Hôm sau ngày thi có việc Cập nhật kết quả thi thật; có kết quả thì Chọn bước tiếp.': 'The day after the exam there is Update real exam result; with a result, Choose next step.',
-  'Em chưa có TVV: bạn làm ở tab <b>Việc quản lý</b>, mục Sau thi; có TVV: bạn làm thay được.': 'No consultant: you do it on the <b>Management tasks</b> tab, After the exam section; with a consultant: you can do it for them.',
+  'Em chưa có TVV: bạn làm ở tab <b>Việc quản lý</b>, mục Sau thi; có TVV: bạn sửa được.': 'No consultant: you do it on the <b>Management tasks</b> tab, After the exam section; with a consultant: you can edit it.',
   'GVCN, CX chỉ xem.': 'Core teachers and CX only view.',
   'Duyệt nhầm, xoá nhầm': 'Approved or deleted by mistake',
   'Duyệt, xoá đều có Hoàn tác ngay; sau đó vẫn sửa được.': 'Approving and deleting both have Undo at once; you can still fix it later.',
