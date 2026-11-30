@@ -116,7 +116,7 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
             )}
             {khac.data && dk.qua > 0 && <span className="font-bold tabular-nums text-late">{dk.qua} {t('quá hạn')}</span>}
           </>,
-          luat: <NutLuat label={t('Speaking CN khác')}>{t('Bài Speaking chờ chấm của chi nhánh khác — GV Speaking chấm được. Bài quá hạn hơn 30 ngày không vào. Không tính vào số việc.')}</NutLuat>,
+          luat: <NutLuat label={t('Speaking CN khác')}>{t('Bài S chờ chấm ở chi nhánh khác · quá hạn > 30 ngày không vào · không tính vào số việc.')}</NutLuat>,
           mo: moKhac, onMo: () => setMoKhac((x) => !x), dk: `${id}-khac` })}
         {moKhac && (
           <div id={`${id}-khac`} className="cvA-sub">

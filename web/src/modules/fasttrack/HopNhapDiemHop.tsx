@@ -185,7 +185,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     const coDiemMoi = doiDiem && !!diem.patch && ('criteria' in diem.patch || 'band' in diem.patch || 'rawScore' in diem.patch);
     /* 2.4: S chấm chéo có điểm mới mà chưa có GV chấm hợp lệ — người không phải GV Speaking phải chọn (máy chủ cũng chặn); chữ giữ. */
     if (coDiemMoi && canChonGv) {
-      setLoi({ cau: t('Chọn "GV chấm" trước khi lưu — bạn không phải GV Speaking nên không ghi bạn là người chấm.'), o: O_NGUOI_CHAM }); return;
+      setLoi({ cau: t('Chọn "GV chấm" trước khi lưu (bạn không dạy Speaking).'), o: O_NGUOI_CHAM }); return;
     }
     if (laS && (doiGv || (coDiemMoi && !cungGvCham(gv, gvCu, session?.user?.id)))) them.gvCham = gvChamPayload(gv);
     const lenh: SavePatch[] = [];

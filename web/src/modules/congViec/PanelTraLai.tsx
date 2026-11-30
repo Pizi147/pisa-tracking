@@ -116,9 +116,9 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   };
 
   const nutChinh = c === 'giu' ? t('Gửi trả lời') : c === 'xoa' ? t('Xoá vi phạm') : c === 'thu_hoi' ? t('Gửi Head duyệt') : t('Gửi lại');
-  const quyChe = !lamDuoc ? null : c === 'sua' ? t('Gửi lại: TVV nhận tin, Trao đổi với PH hạn mới 5 ngày · không đổi bậc')
-    : c === 'giu' ? t('Giữ nguyên: TVV nhận trả lời, Trao đổi với PH hạn mới 5 ngày')
-    : c === 'xoa' ? t('Vào Đã xoá 30 ngày · khôi phục được') : t('Thu hồi: Head duyệt → "Đã thu hồi", giữ dòng + lịch sử');
+  const quyChe = !lamDuoc ? null : c === 'sua' ? t('TVV nhận tin · Trao đổi với PH hạn mới 5 ngày · giữ bậc')
+    : c === 'giu' ? t('TVV nhận trả lời · Trao đổi với PH hạn mới 5 ngày')
+    : c === 'xoa' ? t('Vào Đã xoá 30 ngày · khôi phục được') : t('Head duyệt → "Đã thu hồi" · giữ dòng + lịch sử');
   const chan = lamDuoc ? {
     huy: null, daSua: daGo, conThieu: lf.conThieu(loiO),
     trai: tt === 'loi' ? <ChuLuu tt="loi" loi={loi} /> : tt === 'dang' ? <ChuLuu tt="dang" /> : daGo ? <ChuLuu tt="nhap" /> : null,
