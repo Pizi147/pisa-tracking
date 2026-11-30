@@ -2461,12 +2461,6 @@ CREATE TABLE IF NOT EXISTS viec_mo_ta (
   loai TEXT NOT NULL, ref_id INTEGER NOT NULL, noi_dung TEXT NOT NULL, sua_boi INTEGER REFERENCES users(id), sua_luc TEXT NOT NULL,
   PRIMARY KEY (loai, ref_id)
 );
--- CV-M2 (N100): khối chữ KẾT QUẢ / ghi chú của việc có khối giao việc — ghi dở khi việc còn mở; Hoàn thành dùng làm nội dung luồng việc. Lịch sử viec_giao_lan
--- (truong ket_qua); dọn cùng viec_mo_ta.
-CREATE TABLE IF NOT EXISTS viec_ket_qua (
-  loai TEXT NOT NULL, ref_id INTEGER NOT NULL, noi_dung TEXT NOT NULL, sua_boi INTEGER REFERENCES users(id), sua_luc TEXT NOT NULL,
-  PRIMARY KEY (loai, ref_id)
-);
 -- KHAN (N84, chủ SP 30/11): cờ KHẨN CẤP của việc giao — một dòng mỗi việc đang khẩn (tắt = xoá dòng; lịch sử viec_giao_lan truong 'khan').
 -- loai ∈ LOAI_GIAO ∪ 'van_hanh' (việc giao tay `tasks`). Dọn cùng các chỗ dọn mô tả việc. Không lan từ cha sang con.
 CREATE TABLE IF NOT EXISTS viec_khan (
@@ -2917,4 +2911,10 @@ CREATE TABLE gv_cham_cot (
   examiner_name TEXT,
   cap_nhat TEXT NOT NULL,
   PRIMARY KEY (user_id, class_id, dot)
+);
+-- CV-M2 (N100): khối chữ KẾT QUẢ / ghi chú của việc có khối giao việc — ghi dở khi việc còn mở; Hoàn thành dùng làm nội dung luồng việc. Lịch sử viec_giao_lan
+-- (truong ket_qua); dọn cùng chỗ dọn mô tả việc.
+CREATE TABLE IF NOT EXISTS viec_ket_qua (
+  loai TEXT NOT NULL, ref_id INTEGER NOT NULL, noi_dung TEXT NOT NULL, sua_boi INTEGER REFERENCES users(id), sua_luc TEXT NOT NULL,
+  PRIMARY KEY (loai, ref_id)
 );

@@ -46,7 +46,7 @@ export async function runPrQrl2cYThucTests(t: YThucTestKit) {
 
   await checkAsync('Q2C-YT1 · Bỏ Trao đổi với PH (đã có một lần "Chưa liên hệ được") → Khôi phục: dòng việc + lịch sử y hệt; nhật ký; nút theo quyền; lần hai 409; GVCN / QL chi nhánh khác 403', () => thu(() => {
     const tvv = tvvMoi(); const v = viecMoi(tvv);
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'chua_lien_he', ghiChu: 'Mẹ HV không nghe máy' });
+    conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, ?, ?, ?)`).run(v.id, TODAY, 'Mẹ HV không nghe máy', tvv.userId, new Date().toISOString());   // CV-M2: dữ liệu cũ (không ghi mới được)
     const truoc = dong('viec_bao_ph', v.id); const lanTruoc = JSON.stringify(all('SELECT * FROM viec_bao_ph_lan WHERE viec_id = ?', v.id));
     const x = bp.boViecBaoPh(tvv, v.id, { lyDo: 'other', lyDoKhac: 'Gia đình đổi số, không liên hệ được' });
     assert(x.trangThai === 'bo' && x.khoiPhucDuoc === true, `sau bỏ: ${JSON.stringify(x)}`);

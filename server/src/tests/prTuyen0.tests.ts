@@ -130,7 +130,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
   await checkAsync('TUYEN0-3 · THU HỒI sau khi đã báo PH: … Trao đổi với PH xong → Đã thu hồi ✕ → Báo lại PH (đang, TVV)', () => thu(() => {
     const sid = moiEm();
     const { mid, bpId } = xuLy(sid);
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [bpId], ketQua: 'chua_lien_he', ghiChu: 'Gọi mẹ HV không nghe máy' });
+    conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, ?, ?, ?)`).run(bpId, TODAY, 'Gọi mẹ HV không nghe máy', tvv.userId, new Date().toISOString());   // CV-M2: dữ liệu cũ (không ghi mới được)
     bp.ghiKetQuaBaoPh(tvv, { viecIds: [bpId], ketQua: 'da_bao', ghiChu: 'Đã gọi mẹ HV lần hai' });
     xu.thuHoiXuLy(ql, mid, { lyDo: 'Ghi nhầm HV, thu hồi lần xử lý', baoLai: true });
     const x = tuyen(gvcn, 'vi_pham', mid);
@@ -445,7 +445,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
   await checkAsync('TUYEN0-12 · P1-1 quyền theo tuyến chỉ khi CÒN vai ở chi nhánh HV: người theo dõi mất vai · chi nhánh khác · GV ngoài lớp → 404; GVCN rời lớp thấy khung, không nội dung người khác', () => thu(() => {
     const sid = moiEm();
     const { mid, bpId } = xuLy(sid);
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [bpId], ketQua: 'chua_lien_he', ghiChu: 'Gọi mẹ HV không nghe máy' });
+    conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, ?, ?, ?)`).run(bpId, TODAY, 'Gọi mẹ HV không nghe máy', tvv.userId, new Date().toISOString());   // CV-M2: dữ liệu cũ (không ghi mới được)
     const theoDoiViec = (u: any) => conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('bao_ph', ?, ?, 'tay', ?, ?)`).run(bpId, u.userId, ql.userId, new Date().toISOString());
     /* BPXL (không xem Ý thức em) theo dõi tay việc Trao đổi với PH: còn vai → thấy khung + nội dung Trao đổi với PH (quyền người theo dõi sẵn có); mất vai → 404, rời Đang theo dõi. */
     const bp2 = taiKhoan('bpxl2', 'scheduler'); theoDoiViec(bp2);
@@ -478,7 +478,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     const sid = moiEm();
     const { mid, bpId } = xuLy(sid);
     tu.boTheoDoiTuyen(gvcn, { loai: 'vi_pham', khoa: String(mid) });
-    bp.ghiKetQuaBaoPh(ql, { viecIds: [bpId], ketQua: 'chua_lien_he', ghiChu: 'Head gọi thử, chưa được' });
+    conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, 'Head gọi thử, chưa được', ?, ?)`).run(bpId, TODAY, ql.userId, new Date().toISOString());   // CV-M2: dữ liệu cũ
     conn.prepare('UPDATE discipline_measures SET updated_at = ? WHERE id = ?').run(new Date(Date.now() + 60_000).toISOString(), mid);   // người khác sửa lần xử lý
     assert(!theoDoi(gvcn).some((d) => d.khoa === String(mid)), 'người khác làm bước sau → vẫn ẩn');
     /* GVBM (theo dõi mặc định N58 của Trao đổi với PH) bỏ theo dõi tuyến → dòng Trao đổi với PH không hiện lẻ ở nhom. */

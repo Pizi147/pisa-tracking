@@ -112,7 +112,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(viecToi(b, sid)[0]?.due === han && viecToi(a, sid).length === 0, 'đổi sang TVV B, hạn giữ');
     ghi(b, [viecCua(sid)[0].id], 'da_bao');
     assert(viecCua(sid)[0].trang_thai === 'xong', 'TVV mới ghi được');
-    ghi(a, [viecCua(sid)[0].id], 'chua_lien_he', { ghiChu: 'TVV cũ ghi thay' });   // chủ SP 22/10: TVV cùng chi nhánh làm thay được, có lịch sử
+    ghi(a, [viecCua(sid)[0].id], 'da_bao', { ghiChu: 'TVV cũ ghi thay' });   // CV-M2: không còn "Chưa liên hệ được"   // chủ SP 22/10: TVV cùng chi nhánh làm thay được, có lịch sử
     assert(hang('SELECT ghi_boi FROM viec_bao_ph_lan WHERE viec_id = ? ORDER BY id', viecCua(sid)[0].id).map((r) => r.ghi_boi).join() === `${b.userId},${a.userId}`, 'lịch sử ghi đúng người');
   }));
 
@@ -188,21 +188,22 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(viecToi(tvv, sid)[0]?.due === addDays(TODAY, 7), 'hạn mới ' + viecToi(tvv, sid)[0]?.due);
   }));
 
-  await checkAsync('SVYT-K8 · "Chưa liên hệ được" = một lần thử (việc mở, hạn giữ); "Đã báo PH" → xong; ghi lại "Chưa liên hệ được" = sửa nhầm → mở; mỗi lần một dòng + nhật ký', () => thu(() => {
+  await checkAsync('SVYT-K8 · CV-M2: "Chưa liên hệ được" không ghi mới; "Đã báo PH" → xong; mở lại → mở, hạn giữ; mỗi lần một dòng + nhật ký', () => thu(() => {
     const tvv = tvvMoi(); const sid = moiEm(tvv); const [v1] = nVp(sid, 1);
     xuLy(gvcn, sid, [v1]);
     const [v] = viecCua(sid);
-    ghi(tvv, [v.id], 'chua_lien_he', { ngay: addDays(TODAY, -1), ghiChu: 'Không nghe máy' });
+    /* CV-M2 (N100): không ghi mới "Chưa liên hệ được" (ghi vào Kết quả, việc vẫn mở); Hoàn thành → xong; bấm lại → mở lại, hạn giữ, không đếm lần. */
+    assert(ma(() => ghi(tvv, [v.id], 'chua_lien_he', { ghiChu: 'Không nghe máy' })) === 400, 'vẫn ghi mới được "Chưa liên hệ được"');
+    ghi(tvv, [v.id], 'da_bao', { ngay: addDays(TODAY, -1) });
     let x = viecCua(sid)[0];
-    assert(x.trang_thai === 'mo' && x.han === v.han, 'vẫn mở, hạn giữ');
-    assert(viecToi(tvv, sid)[0].statusLabel === 'Chưa liên hệ được', 'nhãn dòng');
-    ghi(tvv, [v.id], 'da_bao');
-    x = viecCua(sid)[0];
     assert(x.trang_thai === 'xong' && viecToi(tvv, sid).length === 0, 'xong, hết khỏi việc của tôi');
-    ghi(tvv, [v.id], 'chua_lien_he', { ghiChu: 'Ghi nhầm HV khác' });
+    bp.moLaiBaoPh(tvv, v.id);
+    x = viecCua(sid)[0];
+    assert(x.trang_thai === 'mo' && x.han === v.han && viecToi(tvv, sid)[0].statusLabel === 'Chưa báo', 'mở lại: hạn giữ, không đếm lần');
+    ghi(tvv, [v.id], 'da_bao');
     const lan = hang('SELECT * FROM viec_bao_ph_lan WHERE viec_id = ? ORDER BY id', v.id);
-    assert(viecCua(sid)[0].trang_thai === 'mo' && lan.length === 3 && lan[1].ngay === TODAY && lan[0].ngay === addDays(TODAY, -1) && lan[0].ghi_boi === tvv.userId, JSON.stringify(lan));
-    assert(hang("SELECT 1 FROM audit_logs WHERE action = 'discipline.bao_ph' AND actor_user_id = ?", tvv.userId).length === 3, 'nhật ký 3 lần');
+    assert(viecCua(sid)[0].trang_thai === 'xong' && lan.length === 2 && lan[1].ngay === TODAY && lan[0].ngay === addDays(TODAY, -1) && lan[0].ghi_boi === tvv.userId, JSON.stringify(lan));
+    assert(hang("SELECT 1 FROM audit_logs WHERE action = 'discipline.bao_ph' AND actor_user_id = ?", tvv.userId).length === 2, 'nhật ký 2 lần');
     assert(ma(() => ghi(tvv, [v.id], 'da_bao', { ngay: addDays(TODAY, 1) })) === 400, 'ngày sau hôm nay');
     assert(ma(() => ghi(tvv, [v.id], 'khac')) === 400, 'kết quả lạ');
     assert(ma(() => ghi(tvv, [v.id], 'da_bao', { ghiChu: '  ' })) === 400 && ma(() => ghi(tvv, [v.id], 'chua_lien_he', { ghiChu: null })) === 400, 'Y-THUC-V2: thiếu Nội dung → 400');
@@ -361,12 +362,12 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     const tvv = tvvMoi(); const sid = moiEm(tvv); const [v1] = nVp(sid, 1);
     xuLy(gvcn, sid, [v1]);
     const [v] = viecCua(sid);
-    ghi(tvv, [v.id], 'chua_lien_he', { khoa: 'k-1' });
-    const lai = ghi(tvv, [v.id], 'chua_lien_he', { khoa: 'k-1' });
+    ghi(tvv, [v.id], 'da_bao', { khoa: 'k-1' });   // CV-M2: không còn "Chưa liên hệ được"
+    const lai = ghi(tvv, [v.id], 'da_bao', { khoa: 'k-1' });
     assert(hang('SELECT 1 FROM viec_bao_ph_lan WHERE viec_id = ?', v.id).length === 1 && lai.viec[0].lan.length === 1, 'một lần');
-    ghi(tvv, [v.id], 'chua_lien_he', { khoa: 'k-2' });
+    ghi(tvv, [v.id], 'da_bao', { khoa: 'k-2' });
     assert(hang('SELECT 1 FROM viec_bao_ph_lan WHERE viec_id = ?', v.id).length === 2, 'hai lần thật');
-    assert(ma(() => ghi(gvbm, [v.id], 'chua_lien_he', { khoa: 'k-2' })) === 403, 'khoá trùng vẫn kiểm quyền');
+    assert(ma(() => ghi(gvbm, [v.id], 'da_bao', { khoa: 'k-2' })) === 403, 'khoá trùng vẫn kiểm quyền');
   }));
 
   await checkAsync('HAN-X05 · QL chi nhánh chỉ thấy việc HV chi nhánh mình (lọc trong câu); QL chi nhánh khác không thấy', () => thu(() => {
@@ -424,7 +425,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     conn.prepare('DELETE FROM viec_bao_ph_lan').run();
     const n = hang('SELECT COUNT(*) AS n FROM discipline_measures WHERE student_id = ?', sid)[0].n;
     assert(n === 1 && viecCua(sid).length === 1, 'chỉ lần lưu qua đường mới');
-    ghi(tvv, [viecCua(sid)[0].id], 'chua_lien_he');
+    ghi(tvv, [viecCua(sid)[0].id], 'da_bao');
     const xoaHV: any = await import('../students/xoaHocVien.ts');
     for (const q of xoaHV.CAU_XOA_HOC_VIEN) if (!q.sql.startsWith('SELECT')) conn.prepare(q.sql).run(sid);
     assert(viecCua(sid).length === 0 && hang('SELECT 1 FROM viec_bao_ph_lan l JOIN viec_bao_ph v ON v.id = l.viec_id WHERE v.student_id = ?', sid).length === 0, 'đã xoá');

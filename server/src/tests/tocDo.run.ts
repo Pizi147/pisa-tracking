@@ -1674,19 +1674,21 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* N108 ② (chủ SP 01/12): chụp lại 'QL toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý CHỈ chữ: "Báo PH" → "Trao đổi với PH" (+ "về kết quả /
        về vi phạm / về ý thức / sau Meeting"). Đã kiểm trên seed mới: JSON /my-work bản main 1acff4266 thay chữ theo đúng quy tắc đó TRÙNG HỆT bản này (QL toi ·
        QL / QT Tất cả · Admin · TVV). Trước: QL toi cd5177eaff6b3460, QL tat-ca 61ff8d649e47c646, QT tat-ca c3e8964d2b3963fd, QT tat-ca cn 394bdc0bd1ba5fde */
+    /* CV-M2a (02/12, N100 — máy chủ không đếm lần): chụp lại 4 băm (QL toi, QL / QT tat-ca, QT tat-ca cn) — đổi CÓ CHỦ Ý: dòng Trao đổi với PH bỏ `soLanThu`,
+       `statusLabel` không còn "Chưa liên hệ được" ("Chưa báo" / "Chờ GV sửa"); seed ghi lần "Chưa liên hệ được" cũ thẳng vào bảng (đường ghi đã chặn). 7 băm khác giữ. Trước: QL toi 499794e8d0307944, QL tat-ca c80d38986fb9544b, QT tat-ca 88e9ac7ff8a3aa75, QT tat-ca cn bbd87697e1a09de6 */
     /* CV-M1 (01/12, kế hoạch 2026-12-01 mục 2): chụp lại 9 băm (QT / ADMIN toi giữ) — đổi CÓ CHỦ Ý. Đã so JSON ×3 trước ↔ sau (11 góc): `items` cùng tập khoá,
        không trường cũ nào đổi — chỉ THÊM `kyNang` / `ten` / `bac` / `sos`; `dong` ít dòng hơn (gộp mục + lớp + người + loại panel: Case một dòng, Thi thật một dòng,
        Trao đổi với PH lẻ gộp "n HV") và xếp Khẩn → lớp → hạn. Số câu /my-work 35 đường đo giữ nguyên. Trước: QL toi af2d22ad3896cfd1, GVCN toi a1d3eecd6e518407,
        GVBM toi e8c64d18c5e83329, GVCN_THUONG toi a1d3eecd6e518407, QL tat-ca 4ddc3c86d3debcb2, QT tat-ca f96423dd0716de12, QT tat-ca cn a50cb1d78a34d368,
        QL gvcn 14b02147634696f1, GVS toi 307975d3a8293288 */
-    'QL toi': '499794e8d0307944', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '9f376cfb6a3d1af4', 'GVBM toi': 'b7c6d8d294fe6880',
+    'QL toi': '3b1845fd531b2f3e', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '9f376cfb6a3d1af4', 'GVBM toi': 'b7c6d8d294fe6880',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
        ("đã thi 15/08/2026", "Đã thi 05/09/2026"). Đã kiểm: bỏ "/2026" khỏi mọi ngày trong JSON (trừ "· thi dd/mm/yyyy" của `examPlanOf` vốn đã có năm) →
        băm trùng ảnh cũ. 10 băm khác giữ. Trước: QT tat-ca dc1d7094099dce13 */
-    'GVCN_THUONG toi': '9f376cfb6a3d1af4', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'c80d38986fb9544b', 'QT tat-ca': '88e9ac7ff8a3aa75',
-    'QT tat-ca cn': 'bbd87697e1a09de6', 'QL gvcn': '621a3f4403f6bbfb', 'GVS toi': '3776eb980bec245f',
+    'GVCN_THUONG toi': '9f376cfb6a3d1af4', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': '55ef63fad52a7ce1', 'QT tat-ca': '3f9e705ce0501bd5',
+    'QT tat-ca cn': 'cf914ca16cb29270', 'QL gvcn': '621a3f4403f6bbfb', 'GVS toi': '3776eb980bec245f',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [

@@ -216,8 +216,8 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
     const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [vp(sid)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký Report 1' });
     const v = viecCuaXl(m.id);
     const tin = () => hang("SELECT * FROM notifications WHERE user_id = ? AND dedup_key = ?", gvcn.userId, `bao-ph-vp:${v.id}`);
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'chua_lien_he', ghiChu: 'Gọi mẹ HV không nghe máy' });
-    assert(tin().length === 0, 'Chưa liên hệ được: không tin');
+    let loiCl = ''; try { bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'chua_lien_he', ghiChu: 'Gọi mẹ HV không nghe máy' }); } catch (e: any) { loiCl = String(e?.message); }
+    assert(/Kết quả/.test(loiCl) && tin().length === 0, 'CV-M2: "Chưa liên hệ được" không ghi mới được, không tin');
     bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ HV về Report 1' });
     const r = tin();
     assert(r.length === 1 && r[0].kind === 'discipline_de_biet' && /TVV đã báo PH vi phạm/.test(r[0].title) && /Đã báo mẹ HV/.test(r[0].body ?? ''), JSON.stringify(r));
