@@ -1,0 +1,62 @@
+import { useEffect, useState } from 'react';
+import { shortDate } from '@shared/domain/index.ts';
+import { t } from '@shared/i18n/index.ts';
+import { api, invalidate } from '../../lib/api.ts';
+import { ONgay } from '../../ui/ONgay.tsx';
+import { useToast } from '../../ui/Toast.tsx';
+import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import type { ChaSos } from './kieu.ts';
+
+/**
+ * N91 (chủ SP 30/11) — VIỆC CHÍNH "SOS · {HV}" đầu khối Tuyến Phối hợp SOS (mọi việc con thấy mô tả). GVCN / Head: bấm chữ mô tả là sửa, bấm hạn là gia hạn
+ * (N97 — không nút Sửa / Gia hạn riêng; gia hạn KHÔNG dời hạn việc con), Hoàn thành bất cứ lúc nào (việc con còn mở giữ nguyên — N86) + Hoàn tác.
+ * Chỉ dùng mẫu sẵn có (khối viền nhạt, ô ngày `ONgay`, nút nhỏ) — overhaul v30 vẽ lại.
+ */
+export function KhoiViecChinh({ cha: goc }: { cha: ChaSos }) {
+  const [cha, setCha] = useState(goc);
+  useEffect(() => setCha(goc), [goc]);
+  const [sua, setSua] = useState(false);
+  const [nd, setNd] = useState('');
+  const [dang, setDang] = useState(false);
+  const toast = useToast();
+  const { homNay } = useNgayNghiepVu();
+  const goi = async (duong: string, body: Record<string, unknown>): Promise<boolean> => {
+    setDang(true);
+    try {
+      setCha(await api.post<ChaSos>(`/phoi-hop-sos/luot/${cha.attemptId}/viec-chinh/${duong}`, body));
+      invalidate('/my-work');
+      return true;
+    } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); return false; } finally { setDang(false); }
+  };
+  const trangThai = cha.trangThai === 'xong' ? t('Hoàn thành') : cha.trangThai === 'tu_xong' ? t('Tự xong theo việc con') : t('Còn {n} việc con', { n: cha.conMo });
+  const sua0 = cha.coTheSua && cha.trangThai !== 'xong';
+  return (
+    <section className="grid gap-2 rounded-[10px] border px-3 py-2" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }} aria-label={t('Việc chính')}>
+      <div className="flex min-h-[28px] flex-wrap items-center gap-x-2.5 gap-y-1">
+        <h3 className="m-0 text-[14px] font-bold">{t('Việc chính')} · {cha.ten}</h3>
+        <span className="min-w-0 text-[13px] text-dim">{[cha.phuTrach?.ten ? t('Phụ trách {ten}', { ten: cha.phuTrach.ten }) : null, trangThai].filter(Boolean).join(' · ')}</span>
+        <span className="ml-auto flex flex-wrap items-center gap-2">
+          {sua0 ? <span className="w-[180px]"><ONgay kieu="ngay" value={cha.han} disabled={dang} ariaLabel={t('Hạn việc chính')}
+            onChange={(v) => { if (v && v !== cha.han) void goi('han', { han: v, hanCu: cha.hanChon }); }} /></span>
+            : cha.han ? <span className="text-[13px] text-dim tabular-nums">{t('Hạn {ngay}', { ngay: shortDate(cha.han, homNay ?? '') })}</span> : null}
+          {cha.coTheSua && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={dang}
+            onClick={() => void goi('hoan-thanh', cha.trangThai === 'xong' ? { hoanTac: true } : {}).then((ok) => { if (ok && cha.trangThai !== 'xong') toast.push('ok', t('Xong')); })}>
+            {cha.trangThai === 'xong' ? t('Hoàn tác') : t('Hoàn thành')}</button>}
+        </span>
+      </div>
+      {sua ? (
+        <div className="grid gap-2">
+          <textarea className="field min-h-[72px] py-2" rows={3} maxLength={2000} value={nd} aria-label={t('Mô tả việc chính')} onChange={(e) => setNd(e.target.value)} />
+          <span className="flex flex-wrap gap-2 max-sm:grid">
+            <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" disabled={dang}
+              onClick={() => void goi('mo-ta', { moTa: nd.trim() || null, moTaCu: cha.moTaTuDong ? null : cha.moTa }).then((ok) => { if (ok) setSua(false); })}>{dang ? t('Đang lưu…') : t('Lưu')}</button>
+            <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" disabled={dang} onClick={() => setSua(false)}>{t('Đóng')}</button>
+          </span>
+        </div>
+      ) : sua0 ? (
+        <button type="button" className="m-0 whitespace-pre-line break-words border-0 bg-transparent p-0 text-left text-sm" title={t('Bấm để sửa mô tả việc chính')}
+          onClick={() => { setNd(cha.moTa ?? ''); setSua(true); }}>{cha.moTa ?? t('Chưa có mô tả')}</button>
+      ) : <p className="m-0 whitespace-pre-line break-words text-sm">{cha.moTa ?? t('Chưa có mô tả')}</p>}
+    </section>
+  );
+}

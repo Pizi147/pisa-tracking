@@ -18,7 +18,7 @@ import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { PERMISSIONS, TASK_PROGRESS_LABEL, laMeetingCx, laViecTvvBaoPh, nguonBaoPh, type TaskProgress, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, ngayTheoGioVN, nhanLoaiXuLy, quaHan30, quaHanBaoPh, tenViec } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, laTvvCuaEm, laVaiThat, loadPrincipal, type Principal } from '../permissions.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, nowNghiepVu } from '../demoConfig.ts';
 import { notify, nguoiVaiCuaChiNhanh, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
@@ -158,9 +158,8 @@ export const laNguoiGiao = (p: Principal, v: { giao_boi?: number | null; student
     ? (db().prepare(`SELECT ${v.khung ? HOAT_DONG_O('?1', '?2') : HL_NHAN_TIN('?1', '?2')} AS ok`).get(p.userId, v.branch_id ?? null) as any).ok === 1
     : nho(`gv:hieu-luc:${p.userId}:${v.student_id}`, () => conHieuLuc(p.userId, v.student_id!)));   // GET: một câu cho cả panel
 
-/** Ngày tính hạn phần Meeting: ngày GVCN xác nhận (`performed_on`, ngày nghiệp vụ); thiếu → ngày tạo phần (giờ VN); thiếu nữa → hôm nay nghiệp vụ. */
-const ngayMeeting = (ngayXacNhan: string | null | undefined, taoLuc: string | null | undefined): string =>
-  (ngayXacNhan && /^\d{4}-\d{2}-\d{2}$/.test(ngayXacNhan) ? ngayXacNhan : ngayTheoGioVN(ngayXacNhan ?? taoLuc) ?? demoToday());
+/** N91 (chủ SP 30/11): ngày tính hạn phần Meeting = lúc phần sinh (lên SOS — `tao_luc`, ngày nghiệp vụ), không chờ GVCN xác nhận; thiếu → hôm nay nghiệp vụ. */
+const ngayMeeting = (taoLuc: string | null | undefined): string => ngayTheoGioVN(taoLuc) ?? demoToday();
 
 /** Đọc một việc + người theo luật (vài câu, chỉ ở đường panel / ghi — không ở /my-work). */
 export function docViec(loai: LoaiGiao, id: number): Viec {
@@ -877,7 +876,7 @@ export function suaHan(p: Principal, loai: LoaiGiao, id: number, body: { han?: u
   if (!coTheSuaHan(p, v)) throw forbidden('Bạn không sửa được hạn của việc này.');
   const macDinh = loai === 'tinh_hinh' ? hanHoiTinhHinh(ngayTheoGioVN(v.row.tao_luc) ?? demoToday()) : null;
   /* meeting: "Về mặc định" = `han_chon` NULL (hạn mặc định tính lại, không ghi cột) — lịch sử / tin ghi hạn HIỆU LỰC. */
-  const mdMeeting = loai === 'meeting' ? hanPhanMeeting(v.row.phan, ngayMeeting(v.row.ph_ngay, v.row.tao_luc)) : null;
+  const mdMeeting = loai === 'meeting' ? hanPhanMeeting(v.row.phan, ngayMeeting(v.row.tao_luc)) : null;
   const cot = loai === 'tinh_hinh' ? 'han' : 'han_chon';
   const hienTai: string | null = v.row[cot] ?? null;
   const ganMoi = han ?? macDinh;
@@ -1026,7 +1025,7 @@ function hanCua(v: Viec): { han: string | null; macDinh: string | null; chon: st
   if (v.loai === 'tra_lai') return { han: r.han_chon ?? r.han, macDinh: r.han, chon: r.han_chon ?? null };
   if (v.loai === 'xu_ly' || v.loai === 'da_thuc_hien' || laKhung(v.loai)) return { han: r.han_chon ?? r.han_luat ?? null, macDinh: r.han_luat ?? null, chon: r.han_chon ?? null };
   /* meeting (chủ SP 22/11): hạn mặc định 5 / 14 ngày từ ngày GVCN xác nhận — `han_chon` chỉ khi người dùng sửa. */
-  const md = hanPhanMeeting(r.phan, ngayMeeting(r.ph_ngay, r.tao_luc));
+  const md = hanPhanMeeting(r.phan, ngayMeeting(r.tao_luc));
   return { han: r.han_chon ?? md, macDinh: md, chon: r.han_chon ?? null };
 }
 
@@ -1103,14 +1102,14 @@ export function xemGiaoViec(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
  * Phần hệ thống đã đóng (đưa lại Cần xử lý) → mở lại. Chạy lặp không đổi.
  */
 export function moPhanMeeting(phoiHopId: number, studentId: number, baoPhId: number | null): void {
-  const luc = nowIso();
+  const luc = nowNghiepVu();   // N91: mốc hạn phần (lúc lên SOS) theo ngày nghiệp vụ — như `sos_coordination_actions.created_at`
   const em = db().prepare(`SELECT s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS branch_id FROM students s WHERE s.id = ?`).get(studentId) as any;
   const branchId: number | null = em?.branch_id ?? null;
-  let moi = 0;
-  for (const phan of PHAN_MEETING) {
-    moi += db().prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc) VALUES (?,?,?, 'mo', ?) ON CONFLICT(phoi_hop_id, phan) DO NOTHING`)
-      .run(phoiHopId, phan, branchId, luc).changes;
-  }
+  const vuaChen = db().prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc) VALUES (?1, 'xep_lich', ?2, 'mo', ?3), (?1, 'ket_qua', ?2, 'mo', ?3)
+      ON CONFLICT(phoi_hop_id, phan) DO NOTHING RETURNING id, phan`).all(phoiHopId, branchId, luc) as { id: number; phan: string }[];
+  /* N91 (PTA 30/11 — lên SOS trong request lưu điểm): Meeting chưa có phần nào → người nhận + theo dõi theo LÔ (không mở lại / tự xong). */
+  if (vuaChen.length === PHAN_MEETING.length) { sinhPhanMeetingMoi(vuaChen, studentId, em?.tvv ?? null, branchId, baoPhId); return; }
+  const moi = vuaChen.length;
   const moLai = db().prepare(`UPDATE meeting_phan SET trang_thai = 'mo', branch_id = ? WHERE phoi_hop_id = ? AND trang_thai = 'bo' RETURNING id`).all(branchId, phoiHopId) as { id: number }[];   // mở lại: chi nhánh hiện tại
   /* VAI-0 (N74): phần mới / mở lại chốt MỘT người nhận (lúc sinh) — ít việc mở nhất trong nhóm, không đổi khi người mới vào chi nhánh. */
   const canChot = db().prepare(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo' AND (nguoi_luat IS NULL OR id IN (SELECT value FROM json_each(?)))`)
@@ -1122,6 +1121,26 @@ export function moPhanMeeting(phoiHopId: number, studentId: number, baoPhId: num
     ghiLan('meeting', r.id, 'tu_xong', null, null, null);
   }
   if (moi) theoDoiMacDinhMeeting(phoiHopId, studentId, baoPhId);
+}
+
+/** Hai phần vừa sinh: chốt người nhận (một câu ghi) + theo dõi mặc định như `theoDoiMacDinhMeeting` (một câu ghi). */
+function sinhPhanMeetingMoi(ds: readonly { id: number; phan: string }[], studentId: number, tvv: number | null, cn: number | null, baoPhId: number | null): void {
+  const g = gvcnCuaEm(studentId, demoToday());
+  const head = headCua(cn);
+  const luat = ds.map((p) => ({ ...p, u: chonNguoiLuat(p.phan, cn, studentId, g.lopId) }));
+  if (luat.some((x) => x.u)) db().prepare(`UPDATE meeting_phan SET nguoi_luat = (SELECT json_extract(j.value, '$[1]') FROM json_each(?1) j WHERE json_extract(j.value, '$[0]') = meeting_phan.id)
+      WHERE id IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`).run(JSON.stringify(luat.filter((x) => x.u).map((x) => [x.id, x.u])));
+  /* như docViec('meeting').macDinh: người theo luật → TVV (Xếp lịch) → Head. */
+  const dong = luat.flatMap((x) => {
+    const md = x.u ?? (x.phan === 'xep_lich' && tvv ? tvv : head);
+    return ([[tvv, 'tvv'], [g.gvcn, 'gvcn'], [head, 'head']] as const).filter(([u]) => u && u !== md).map(([u, nguon]) => [x.id, u, nguon]);
+  });
+  if (dong.length) db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)
+      SELECT 'meeting', json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), json_extract(j.value, '$[2]'), NULL, ?2 FROM json_each(?1) j
+      WHERE ${HOAT_DONG_O("json_extract(j.value, '$[1]')", '?3')} ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(JSON.stringify(dong), nowIso(), cn);
+  if (!baoPhId) return;
+  const md = docViec('bao_ph', baoPhId).macDinh;
+  for (const [u, nguon] of [[tvv, 'tvv'], [g.gvcn, 'gvcn'], [head, 'head']] as [number | null, Nguon][]) if (u && !md.includes(u)) themTheoDoiDong('bao_ph', baoPhId, [u], nguon, null, cn);
 }
 
 /** TRONG tx: người theo dõi mặc định (TVV của em · GVCN · Head — trừ người theo luật của chính phần) cho hai phần + việc Báo PH Meeting. Migrate sinh bù gọi lại. */
@@ -1358,10 +1377,10 @@ export function theoTvvHienTai(studentId: number): void {
 
 const VAI_MEETING = new Set([VAI_BPXL, 'cx', 'consultant', 'manager', 'system_admin']);
 /** Phần Meeting còn là việc: hành động Meeting đã xác nhận, lượt chưa huỷ, lộ trình chưa có KQ thi thật (N46). Em thôi học: lọc `HV_DANG_HOC` ở câu ngoài. */
-const MEETING_SONG = `JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id AND x.status = 'done'
+const MEETING_SONG = `JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id AND x.status != 'removed'   -- N91: phần hiện ngay khi lên SOS (không chờ GVCN xác nhận)
        JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled' AND NOT ${LUOT_SAU_THI_SQL('a')}`;
 /* VAI-0: cột `vai_id` của phần Meeting mang `nguoi_luat` (người chốt lúc sinh) — `luatMeeting` thay bằng người theo luật thật ngay sau câu. */
-const COT_MEETING = `'meeting', mp.id, x.student_id, mp.phu_trach_id, mp.giao_boi, NULL, mp.han_chon, NULL, mp.phoi_hop_id, NULL, NULL, x.kind, NULL, (SELECT MAX(c.sos_level) FROM sos_cases c WHERE c.attempt_id = x.attempt_id), mp.branch_id, COALESCE(x.performed_on, mp.tao_luc), mp.phan, mp.nguoi_luat,
+const COT_MEETING = `'meeting', mp.id, x.student_id, mp.phu_trach_id, mp.giao_boi, NULL, mp.han_chon, NULL, mp.phoi_hop_id, NULL, NULL, x.kind, NULL, (SELECT MAX(c.sos_level) FROM sos_cases c WHERE c.attempt_id = x.attempt_id), mp.branch_id, mp.tao_luc, mp.phan, mp.nguoi_luat,
               (SELECT y.ngay_gio FROM meeting_phan y WHERE y.phoi_hop_id = mp.phoi_hop_id AND y.phan = 'xep_lich' AND y.trang_thai = 'xong'), NULL, NULL`;
 /** TL-1 (N61): vi phạm / lần xử lý bị trả lại — `kind` = tên vi phạm (hoặc loại xử lý), `ten` = tên tự đặt của xử lý, `pb` = tên người trả, `tao` = lúc trả. */
 /* `bl` = id người trả (cờ làm thay N64); `vai_id` = người nhận theo luật (`nguoi_nhan`, dòng "Tất cả" của Head). LEFT JOIN trong vế — không câu con theo dòng (rà #1927). */
@@ -1415,8 +1434,8 @@ export function vaiMeetingXemTruoc(phan: string, cn: number | null): { ids: numb
 const lopCuaEm = (studentId: number): number | null => (db().prepare(`SELECT e.class_id AS c FROM enrollments e WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1`)
   .get(studentId) as any)?.c ?? null;
 /** VAI-0 (N74): chốt người nhận lúc SINH phần Meeting — Xếp lịch: CVXL của lớp em → BPXL chi nhánh ít việc nhất · Kết quả: GĐCN → CX chi nhánh ít việc nhất. */
-export const chonNguoiLuat = (phan: string, cn: number | null, studentId: number): number | null =>
-  phan === 'xep_lich' ? nguoiNhanTuDong(VAI_BPXL, cn, { lopId: lopCuaEm(studentId) }) : nguoiNhanTuDong(VAI_GDCN, cn) ?? nguoiNhanTuDong('cx', cn);
+export const chonNguoiLuat = (phan: string, cn: number | null, studentId: number, lop?: number | null): number | null =>
+  phan === 'xep_lich' ? nguoiNhanTuDong(VAI_BPXL, cn, { lopId: lop !== undefined ? lop : lopCuaEm(studentId) }) : nguoiNhanTuDong(VAI_GDCN, cn) ?? nguoiNhanTuDong('cx', cn);
 /** TRONG tx: chốt `nguoi_luat` cho các phần Meeting đang mở chưa có (migrate VAI-0; `ids` = chỉ các phần này). Trả số dòng ghi. */
 export function chotNguoiLuatMeeting(ids?: readonly number[]): number {
   const ds = db().prepare(`SELECT mp.id, mp.phan, x.student_id AS sid, ${CHI_NHANH_EM} AS cn FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id
@@ -1694,7 +1713,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
       href: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }), due: r.han, statusLabel: 'Chờ trả lời', viecId: r.id };
   }
   const xep = r.phan === 'xep_lich';
-  const han = r.han_chon ?? hanPhanMeeting(r.phan, ngayMeeting(r.tao, null));   // chủ SP 22/11: mặc định 5 / 14 ngày
+  const han = r.han_chon ?? hanPhanMeeting(r.phan, ngayMeeting(r.tao));   // chủ SP 22/11: mặc định 5 / 14 ngày
   const hop = r.hop ? ` · ${chuHop(r.hop)}` : '';
   /* GV-2 (mockup v22 G8a / G8e): chip SOS của lượt (sos_cases, cột `so_lan` của vế Meeting) — BPXL / CX biết mức em. */
   const sos = r.so_lan == null ? null : Number(r.so_lan);
@@ -1790,7 +1809,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
             (SELECT MAX(l.ghi_luc) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id) AS b_xong,
             x.status AS x_tt, x.kind AS x_kind, x.custom_name AS x_ten, x.created_at AS x_tao, x.han_chon AS x_hc, x.pb_moc AS x_pb, x.updated_at AS x_luc,
             th.trang_thai AS th_tt, th.han AS th_han, COALESCE(th.tra_loi_luc, th.rut_luc) AS th_luc,
-            mp.trang_thai AS mp_tt, mp.phan AS mp_phan, mp.nguoi_luat AS mp_nl, mp.branch_id AS mp_cn, mp.han_chon AS mp_hc, mp.xong_luc AS mp_luc, COALESCE(mx.performed_on, mp.tao_luc) AS mp_ngay,
+            mp.trang_thai AS mp_tt, mp.phan AS mp_phan, mp.nguoi_luat AS mp_nl, mp.branch_id AS mp_cn, mp.han_chon AS mp_hc, mp.xong_luc AS mp_luc, mp.tao_luc AS mp_ngay,
             vh.title AS vh_ten, vh.progress AS vh_tt, vh.due_date AS vh_han, vh.updated_at AS vh_luc,
             (SELECT 1 FROM viec_khan k_ WHERE k_.loai = t.loai AND k_.ref_id = t.ref_id) AS khan,   -- KHAN (N84): cùng câu
             (${CAY_VH('vh.id')} SELECT COUNT(*) FROM cay_ JOIN tasks c_ ON c_.id = cay_.id WHERE c_.progress NOT IN ('done','stopped')) AS vh_con_mo,
@@ -1924,7 +1943,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
       tieuDe = `${r.tl_xl ? 'Lần xử lý' : 'Vi phạm'} bị trả lại · ${r.full_name}`; nhan = tt === 'xong' ? 'GV đã xử lý' : tt === 'bo' ? 'Đã rút' : CHO_GV_SUA;
       ptLuat = r.tl_nhan_ten ?? r.gvcn_ten ?? 'Head chi nhánh'; luatLaToi = r.tl_nhan === p.userId;
     } else {
-      tt = r.mp_tt; han = r.mp_hc ?? (r.mp_phan ? hanPhanMeeting(r.mp_phan, ngayMeeting(r.mp_ngay, null)) : null); luc = r.mp_luc;
+      tt = r.mp_tt; han = r.mp_hc ?? (r.mp_phan ? hanPhanMeeting(r.mp_phan, ngayMeeting(r.mp_ngay)) : null); luc = r.mp_luc;
       tieuDe = `${TEN_PHAN[r.mp_phan as PhanMeeting]} · Meeting CX/GĐCN · ${r.full_name}`; nhan = tt === 'xong' ? 'Hoàn thành' : tt === 'bo' ? 'Đã bỏ' : 'Chưa xong';
       ptLuat = r.mp_phan === 'xep_lich' ? (r.mp_vai ? 'BPXL chi nhánh' : r.tvv_ten ?? 'Head chi nhánh') : r.mp_vai ? (r.mp_vai_key === VAI_GDCN ? 'GĐCN chi nhánh' : 'CX chi nhánh') : 'Head chi nhánh';
       if (r.mp_vai) ptIds = [r.mp_vai];

@@ -240,7 +240,7 @@ export default function TutorPage() {
       <div className="flex items-center gap-2 max-sm:[&_button]:!flex-auto" data-hd="tutor-loc">
         <BoLocDoan<Loc> v8 giuSo ariaLabel={t('Lọc người dạy')} value={loc} onChange={(l) => dat({ loc: l })}
           muc={CAC_LOC.map((l) => ({ key: l, nhan: NHAN_LOC[l], so: data ? soLoc(l) : null }))} />
-        <span className="max-sm:hidden"><NutLuat label={t('Giải thích — Cần chú ý, tỉ lệ')}>
+        <span><NutLuat label={t('Giải thích — Cần chú ý, tỉ lệ')}>
           <p className="m-0"><b className="text-slate-100">{t('Cần chú ý')}</b>: {t('có lần ghi "Không" ở Chuẩn bị, Tài liệu hoặc Feedback GV, hoặc đánh giá ≤ 2 sao, sau nhận xét gần nhất của Head tutor / Quản trị.')}</p>
           <p className="m-0"><b className="text-slate-100">{t('Đang dạy')}</b>: {t('có buổi trong khoảng, chưa Ngừng hợp tác.')} <b className="text-slate-100">{t('Ngừng')}</b>: {t('kết luận gần nhất là Ngừng hợp tác.')}</p>
           <p className="m-0"><b className="text-slate-100">{t('Có / có trả lời')}</b>: {t('số lần ghi "Có" trên số lần ghi có trả lời ô đó; lần ghi để trống không tính. "—" = chưa ai trả lời.')}</p>

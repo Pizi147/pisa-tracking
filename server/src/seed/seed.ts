@@ -1,4 +1,5 @@
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
+import { chotNguoiLuatMeeting } from '../worklist/giaoViec.ts';
 import { capNhatConOChoTatCa } from '../fasttrack/conOCho.ts';
 import { GHI_NGAM_NGUOI_CHAM } from '../fasttrack/attempts.ts';
 import { buildBpxlDemo, buildOv2aDemo } from './ov2aSeed.ts';
@@ -345,6 +346,8 @@ function runSeedTho() {
     /* R1-PHAN-CAP-TEST: dữ liệu nghiệm thu Lịch Test (lớp 60 HV + 6 lớp W3 SEP) — CHỈ khi `SEED_LON=1`; tắt thì seed y nguyên. Cuối cùng để id cũ không đổi. */
     if (process.env.SEED_LON === '1') buildLonDemo(conn, adminId);
     buildBpxlDemo(conn);   // BPXL-1 (N57): tài khoản Chuyên viên Xếp lịch — sau mọi bộ demo để id cũ không đổi
+    /* N91: phần Meeting sinh ngay khi lên SOS (trước khi có tài khoản BPXL / CX demo) → chốt người theo luật một lần (cùng hàm với migrate VAI-0). */
+    chotNguoiLuatMeeting();
     theoDoiVaiBaoPh();   // TD-HEAD-CX: TVV / vai demo ghi thẳng SQL sau khi sinh việc Báo PH → đồng bộ Head / CX theo dõi một lần (cùng hàm với migrate)
     capNhatConOChoTatCa();   // TD7b: dữ liệu mẫu ghi thẳng SQL — tính cờ "còn ô chờ điểm" một lần cho mọi lượt
     conn.prepare('UPDATE demo_config SET value = ?, updated_at = ? WHERE key = ?').run(nowIso(), nowIso(), MOC_LICH_SU);   // OV-15g: bộ demo dựng thẳng SQL không có lịch sử — mốc SAU mọi dữ liệu mẫu

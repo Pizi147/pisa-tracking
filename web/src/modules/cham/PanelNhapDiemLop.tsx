@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
@@ -16,6 +17,9 @@ export function PanelNhapDiemLop({ classId, classCode, luot, loc, onDong, quayLa
   /** Mở thay panel việc (Công việc) — "‹ Việc" về lại việc. */
   quayLai?: { nhan: string; onClick: () => void };
 }) {
+  /* B-2: link cũ không mang mã lớp → lấy từ bảng điểm đã tải (cùng dữ liệu, không thêm request). */
+  const [maTai, setMaTai] = useState<string | null>(null);
+  const ma = classCode || maTai;
   const dau = dauViec({
     ngCanh: (
       <Link className="link" to={`/hoc-vien/lop/${classId}`}>
@@ -24,11 +28,11 @@ export function PanelNhapDiemLop({ classId, classCode, luot, loc, onDong, quayLa
     ),
   });
   return (
-    <KhungPanel hd="nhap-diem" tieuDe={classCode ? (loc === 'cu' ? t('Nhập điểm MT cũ · {lop}', { lop: classCode }) : t('Nhập điểm · {lop}', { lop: classCode })) : t('Nhập điểm')} dau={dau} rong="bang" quayLai={quayLai} onDong={onDong}
+    <KhungPanel hd="nhap-diem" tieuDe={ma ? (loc === 'cu' ? t('Nhập điểm MT cũ · {lop}', { lop: ma }) : t('Nhập điểm · {lop}', { lop: ma })) : t('Nhập điểm')} dau={dau} rong="bang" quayLai={quayLai} onDong={onDong}
       /* GD-4b Q58: link `?trong=cu` (nhập MT cũ). Lượt / vai nằm trong `DiemTheoLop` — câu theo lượt (Q1, Q82) không vẽ ở đây. */
       quyChe={loc === 'cu' ? quyCheNhapDiem({ thuong: false, mtCu: true }) : null}>
       <div className="pt-3">
-        <DiemTheoLop classId={classId} gon chonMon luotBanDau={luot ?? undefined} locBanDau={loc} />
+        <DiemTheoLop classId={classId} gon chonMon luotBanDau={luot ?? undefined} locBanDau={loc} onMaLop={setMaTai} />
       </div>
     </KhungPanel>
   );

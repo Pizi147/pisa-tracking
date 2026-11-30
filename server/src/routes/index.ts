@@ -29,6 +29,7 @@ import * as giaoViecSvc from '../worklist/giaoViec.ts';
 import * as tinhHinhSvc from '../yThuc/tinhHinh.ts';
 import * as traLaiSvc from '../yThuc/traLai.ts';
 import * as tuyenSvc from '../yThuc/tuyen.ts';
+import * as sosChaSvc from '../yThuc/sosCha.ts';
 import * as lienPhongSvc from '../classes/lienPhongBan.ts';
 import * as xetLaiSvc from '../normal/xetLai.ts';
 import * as sosAutoSvc from '../cases/sosAuto.ts';
@@ -2778,6 +2779,19 @@ api.post('/giao-viec/nhan_tin/:id/mo-lai', requireAuth, wrap((req) => {
 api.get('/tuyen/:loai/:khoa', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return tuyenSvc.dungTuyen(principalOf(req), tuyenSvc.docKhoaTuyen(req.params.loai, req.params.khoa));
+}));
+/* N91 (chủ SP 30/11): việc chính "SOS · {HV}" của lượt — GVCN / Head sửa mô tả { moTa, moTaCu } · gia hạn { han, hanCu } · Hoàn thành { hoanTac? }. */
+api.post('/phoi-hop-sos/luot/:id/viec-chinh/mo-ta', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return sosChaSvc.suaMoTaCha(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+}));
+api.post('/phoi-hop-sos/luot/:id/viec-chinh/han', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return sosChaSvc.suaHanCha(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+}));
+api.post('/phoi-hop-sos/luot/:id/viec-chinh/hoan-thanh', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return sosChaSvc.hoanThanhCha(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
 }));
 api.delete('/tuyen/:loai/:khoa/theo-doi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

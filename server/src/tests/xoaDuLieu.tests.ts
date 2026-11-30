@@ -296,6 +296,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     ins(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, ?, ?)`, bp1, TODAY, U, now);
     const x1 = ins(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, created_at) VALUES (?,?, 'parent_call', ?)`, a1, sid, now);
     ins(`INSERT INTO meeting_phan (phoi_hop_id, phan, tao_luc, xong_boi, nhap_ho_boi, phu_trach_id, giao_boi) VALUES (?, 'ket_qua', ?, ?, ?, ?, ?)`, x1, now, U, U, U, U);   // GV-1
+    conn.prepare(`INSERT INTO viec_sos_cha (attempt_id, han_chon, xong_luc, xong_boi) VALUES (?, ?, ?, ?)`).run(a1, TODAY, now, U);   // N91: việc chính SOS (người Hoàn thành U — dấu vết)
     /* TL-1: trả lại một vi phạm + cả lần xử lý (người trả / nhận / xử lý / giao = U — dấu vết) */
     ins(`INSERT INTO vi_pham_tra_lai (student_id, violation_id, ly_do, nguoi_tra, tra_luc, han, nguoi_nhan, trang_thai, xong_boi, phu_trach_id, giao_boi) VALUES (?,?, 'Thử trả lại', ?, ?, ?, ?, 'xong', ?, ?, ?)`, sid, v1, U, now, TODAY, U, U, U, U);
     ins(`INSERT INTO vi_pham_tra_lai (student_id, measure_id, ly_do, nguoi_tra, tra_luc, han, trang_thai) VALUES (?,?, 'Thử trả lại cả lần', ?, ?, ?, 'mo')`, sid, m1, U, now, TODAY);
@@ -354,13 +355,13 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     const thua = [...coDinh].filter((b) => !tap.has(b));
     assert(!thieu.length, thieu.map((b) => `Bảng ${b} trỏ tới học viên mà xoaHocVien chưa xoá`).join('; '));
     assert(!thua.length, `BANG_CUA_HOC_VIEN có bảng không trỏ tới học viên: ${thua.join(', ')}`);
-    assert(tap.size === 55, `Bao đóng đổi cỡ (${tap.size}) — cập nhật bảng tham chiếu của kế hoạch`);
+    assert(tap.size === 56, `Bao đóng đổi cỡ (${tap.size}) — cập nhật bảng tham chiếu của kế hoạch`);
   });
 
   check('PR-XOA X2 · Mỗi cạnh FK vào bao đóng có câu trong CAU_XOA_HOC_VIEN (DELETE theo cột, hoặc UPDATE … = NULL cho CANH_NULL); đủ owner_type tệp', () => {
     const tap = baoDongLuocDo();
     const vao = CANH.filter((c) => tap.has(c.toi));
-    assert(vao.length === 93, `Số cạnh vào bao đóng đổi (${vao.length})`);   // BO-BAO-CAO-PH: +1 (bao_cao_ph_bo_em.student_id); BAOPH-0: +2 (viec_xu_ly.id, .student_id); TL-1: +3 (vi_pham_tra_lai.student_id, .violation_id, .measure_id); GV-1: +1 (meeting_phan.phoi_hop_id); HOC-TIEP: +2 (thi_that_lich_su.cycle_id, .student_id); TINH-HINH: +1 (tinh_hinh_hoc_tap.student_id); YT-BAO-PH: +1 (viec_bao_ph.bao_lai_cua); BAO-CAO-PH: +1 (bao_cao_ph.student_id); PR-B: +1 (ban_giao_gv_em.student_id); P9a XET-LAI: +3 (xet_lai_lo_trinh.student_id, .lenh_id, .lenh_moi_id); UI-HO-SO-LOP: +1 (danh_gia_dau_ra.student_id); SV-S-EXPERT: +1 (s_expert.student_id); SV-YT-TVV: +3 (viec_bao_ph.student_id, .measure_id, viec_bao_ph_lan.viec_id); SV-BAI-LOP: +1 (bai_tren_lop.student_id); OV-15c: +2 (ghi_chu_lich_thi.student_id, .cycle_id); OV-12g: +1 (gop_y_tuan.student_id); OV-12h: +1 (case_followup_buoi.followup_id); OV-3b: +1 (lo_trinh_nhap.student_id); PR-MTa: +2 (ket_qua_huy.attempt_id, vuot_boi_attempt_id); PR-TK: +3 (ban_chup_lo_trinh.cycle_id, .student_id, ban_chup_luot.ban_chup_id)
+    assert(vao.length === 94, `Số cạnh vào bao đóng đổi (${vao.length})`);   // N91: +1 (viec_sos_cha.attempt_id); BO-BAO-CAO-PH: +1 (bao_cao_ph_bo_em.student_id); BAOPH-0: +2 (viec_xu_ly.id, .student_id); TL-1: +3 (vi_pham_tra_lai.student_id, .violation_id, .measure_id); GV-1: +1 (meeting_phan.phoi_hop_id); HOC-TIEP: +2 (thi_that_lich_su.cycle_id, .student_id); TINH-HINH: +1 (tinh_hinh_hoc_tap.student_id); YT-BAO-PH: +1 (viec_bao_ph.bao_lai_cua); BAO-CAO-PH: +1 (bao_cao_ph.student_id); PR-B: +1 (ban_giao_gv_em.student_id); P9a XET-LAI: +3 (xet_lai_lo_trinh.student_id, .lenh_id, .lenh_moi_id); UI-HO-SO-LOP: +1 (danh_gia_dau_ra.student_id); SV-S-EXPERT: +1 (s_expert.student_id); SV-YT-TVV: +3 (viec_bao_ph.student_id, .measure_id, viec_bao_ph_lan.viec_id); SV-BAI-LOP: +1 (bai_tren_lop.student_id); OV-15c: +2 (ghi_chu_lich_thi.student_id, .cycle_id); OV-12g: +1 (gop_y_tuan.student_id); OV-12h: +1 (case_followup_buoi.followup_id); OV-3b: +1 (lo_trinh_nhap.student_id); PR-MTa: +2 (ket_qua_huy.attempt_id, vuot_boi_attempt_id); PR-TK: +3 (ban_chup_lo_trinh.cycle_id, .student_id, ban_chup_luot.ban_chup_id)
     const sot: string[] = [];
     for (const c of vao) {
       const ok = laCanhNull(c)
@@ -435,7 +436,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     try {
       const nIt = demTruyVan(() => { xoaHV.xoaHocVien(P.admin, it.sid, { maXacNhan: it.ma }); });
       const nNhieu = demTruyVan(() => { xoaHV.xoaHocVien(P.admin, nhieu.sid, { maXacNhan: nhieu.ma }); });
-      assert(nIt <= 89, `xoá tốn ${nIt} câu (> 89)`);   // KHAN (N84): +1 câu (cờ Khẩn cấp của việc của em)   // LPB-1: +7 câu (việc con — chụp + gỡ · bảng phụ khung việc của em (Chốt ngày thi · Bước tiếp · KQ thi thật · Bổ sung hồ sơ · Xếp lịch MT)   // LPB-0: +2 câu (đóng việc BPXL hết em · xoá dòng em trong việc Nhận thông tin)   // BO-BAO-CAO-PH: +1 câu xoá đợt em không cần báo cáo PH (bao_cao_ph_bo_em) · BAOPH-0: +1 câu xoá khối giao việc Xử lý vi phạm (viec_xu_ly)   // VH-1b: +1 câu xoá mô tả việc; TL-1: +1 câu xoá yêu cầu trả lại; GV-1: +5 câu (người theo dõi · lịch sử giao · lịch sử hạn · bản ghi đảo giao việc · phần Meeting của việc của em); UI-HO-SO-LOP: +1 câu xoá đánh giá đầu ra; P9a XET-LAI: +1 câu xoá xét lại
+      assert(nIt <= 90, `xoá tốn ${nIt} câu (> 90)`);   // N91: +1 câu xoá việc chính SOS (viec_sos_cha) của lượt của HV   // KHAN (N84): +1 câu (cờ Khẩn cấp của việc của em)   // LPB-1: +7 câu (việc con — chụp + gỡ · bảng phụ khung việc của em (Chốt ngày thi · Bước tiếp · KQ thi thật · Bổ sung hồ sơ · Xếp lịch MT)   // LPB-0: +2 câu (đóng việc BPXL hết em · xoá dòng em trong việc Nhận thông tin)   // BO-BAO-CAO-PH: +1 câu xoá đợt em không cần báo cáo PH (bao_cao_ph_bo_em) · BAOPH-0: +1 câu xoá khối giao việc Xử lý vi phạm (viec_xu_ly)   // VH-1b: +1 câu xoá mô tả việc; TL-1: +1 câu xoá yêu cầu trả lại; GV-1: +5 câu (người theo dõi · lịch sử giao · lịch sử hạn · bản ghi đảo giao việc · phần Meeting của việc của em); UI-HO-SO-LOP: +1 câu xoá đánh giá đầu ra; P9a XET-LAI: +1 câu xoá xét lại
       assert(nNhieu === nIt, `số câu đổi theo số lượt: ${nIt} → ${nNhieu}`);
     } finally { khoTepMod.datKhoTepChoKiemThu(null); tepDaXoa.length = 0; }
   });
@@ -636,8 +637,8 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     assert(!thieu.length, thieu.map((k) => `Phân loại cột ${k} (dấu vết hay thiết lập)`).join('; '));
     /* BAOPH-0: +4 (discipline_measures.phu_trach_id · giao_boi, viec_xu_ly.phu_trach_id · giao_boi). TUYEN-0: +1 (tuyen_bo_theo_doi.user_id). BO-BAO-CAO-PH: +1 (bao_cao_ph_bo_em.nguoi). */
     /* VAI-0: +4 (meeting_phan.nguoi_luat, viec_bao_ph.nguoi_luat, lop_xep_lich.gan_boi dấu vết · lop_xep_lich.user_id thiết lập). */
-    /* LPB-0: +5 dấu vết (viec_nhan_tin.phu_trach_id · giao_boi · nguoi_luat · tao_boi · xong_boi). */
-    assert(!thua.length && coDinh.length === 179 && new Set(coDinh).size === 179, `thừa/trùng: ${thua.join(', ')} · ${coDinh.length}`);
+    /* LPB-0: +5 dấu vết (viec_nhan_tin.phu_trach_id · giao_boi · nguoi_luat · tao_boi · xong_boi). N91: +1 dấu vết (viec_sos_cha.xong_boi). */
+    assert(!thua.length && coDinh.length === 180 && new Set(coDinh).size === 180, `thừa/trùng: ${thua.join(', ')} · ${coDinh.length}`);
     const tl = xoaTK.COT_TRO_TAI_KHOAN.filter((x) => x.loai === 'thiet_lap').map((x) => `${x.bang}.${x.cot}`).sort();
     assert(JSON.stringify(tl) === JSON.stringify(['demo_sessions.user_id', 'gv_cham_cot.examiner_user_id', 'gv_cham_cot.user_id', 'lop_xep_lich.user_id', 'notifications.user_id', 'task_followers.user_id', 'teacher_assignments.user_id', 'tuyen_bo_theo_doi.user_id',
       'user_emails.user_id', 'user_permissions.user_id', 'user_prefs.user_id', 'user_roles.user_id', 'user_skills.user_id']), tl.join());
