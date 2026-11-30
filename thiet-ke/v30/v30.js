@@ -134,7 +134,7 @@ function veTabs() {
   tabs.push(o(S.xem === 'theo', 'data-xem="theo"', 'Đang theo dõi', tuyenCuaToi().filter(([, t]) => !t.xong).length, false, 'xem'));
   if (VAI[S.vai].duyet) tabs.push(o(S.xem === 'duyet', 'data-xem="duyet"', 'Chờ duyệt', DUYET.length, true, 'xem'));
   const n = tabs.length;
-  return `<div class="o-nhom"><div class="tabs" role="tablist" aria-label="Nhóm việc" style="--n:${n};--n2:${n <= 4 ? n : Math.ceil(n / 2)}">${tabs.join('')}</div></div>`;
+  return `<div class="o-nhom"><div class="tabs" role="tablist" aria-label="Nhóm việc" style="--n:${n};--n2:${n <= 4 ? n : Math.ceil(n / 2)};--du:${n <= 4 ? 0 : Math.ceil(n / 2) * 2 - n};--du3:${(3 - n % 3) % 3}">${tabs.join('')}</div></div>`;
 }
 /* dấu nháp: vòng vàng nét đứt (không chữ) — tên đọc màn "Có nháp" */
 const dauNhap = () => `<i class="dau-nhap" role="img" aria-label="Có nháp" title="Có nháp"></i>`;
