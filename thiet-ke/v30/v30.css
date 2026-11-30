@@ -887,3 +887,12 @@ details.gap[open] > summary .chev { transform:rotate(-90deg); }
 /* ô cuối kéo hết phần còn lại của hàng (không ô trống) */
 @container (max-width:899px) { .o-nhom .tab:last-child { grid-column:span calc(var(--du) + 1); } }
 @container (max-width:419px) { .o-nhom .tab:last-child { grid-column:span calc(var(--du3) + 1); } }
+/* chủ SP 02/12: Đang theo dõi + Chờ duyệt chia đôi phần còn lại của hàng */
+.o-nhom .cap-xem { display:contents; }
+@container (max-width:899px) {
+  .o-nhom .tab:last-child { grid-column:auto; }
+  .o-nhom .cap-xem { display:grid; grid-template-columns:repeat(var(--k), minmax(0,1fr)); gap:1px; grid-column:span var(--sx); min-width:0; }
+}
+@container (max-width:419px) { .o-nhom .tab:last-child { grid-column:auto; } .o-nhom .cap-xem { grid-column:span var(--sx3); } }
+@container (max-width:899px) { .o-nhom .tab:has(+ .cap-xem) { grid-column:span var(--dg); } }
+@container (max-width:419px) { .o-nhom .tab:has(+ .cap-xem) { grid-column:span var(--dg3); } }

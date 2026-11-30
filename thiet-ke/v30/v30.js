@@ -131,10 +131,13 @@ function veTabs() {
   const co = S.tt === 'rong' ? [] : nhomCo(); const dang = S.xem === 'viec' && !S.loc ? nhomDang() : null;
   const o = (chon, data, ten, n, q, lop = '') => `<button type="button" class="tab ${lop}" role="tab" aria-selected="${chon}" ${data}><span class="ten">${ten}</span><span class="bd ${q ? 'do' : ''}">${n || ''}</span></button>`;
   const tabs = co.map((n) => { const ds = VIEC.filter((v) => v.n === n.id && trongPhamVi(v) && !v.xong && khopLoc(v)); return o(n.id === dang, `data-nhom="${n.id}"`, n.ten, demDong(ds), ds.some(quaHan)); });
-  tabs.push(o(S.xem === 'theo', 'data-xem="theo"', 'Đang theo dõi', tuyenCuaToi().filter(([, t]) => !t.xong).length, false, 'xem'));
-  if (VAI[S.vai].duyet) tabs.push(o(S.xem === 'duyet', 'data-xem="duyet"', 'Chờ duyệt', DUYET.length, true, 'xem'));
-  const n = tabs.length;
-  return `<div class="o-nhom"><div class="tabs" role="tablist" aria-label="Nhóm việc" style="--n:${n};--n2:${n <= 4 ? n : Math.ceil(n / 2)};--du:${n <= 4 ? 0 : Math.ceil(n / 2) * 2 - n};--du3:${(3 - n % 3) % 3}">${tabs.join('')}</div></div>`;
+  const g = tabs.length; /* số nhóm việc */
+  const xem = [o(S.xem === 'theo', 'data-xem="theo"', 'Đang theo dõi', tuyenCuaToi().filter(([, t]) => !t.xong).length, false, 'xem')];
+  if (VAI[S.vai].duyet) xem.push(o(S.xem === 'duyet', 'data-xem="duyet"', 'Chờ duyệt', DUYET.length, true, 'xem'));
+  const n = g + xem.length; const n2 = n <= 4 ? n : Math.ceil(n / 2);
+  const con = (c) => { const r = c - (g % c) || c; return r < xem.length ? c : r; }; /* phần còn lại hẹp hơn số ô xem → cả cặp xuống hàng riêng */ /* số cột còn lại của hàng sau các nhóm việc: Đang theo dõi + Chờ duyệt CHIA ĐÔI phần đó */
+  const du = (c) => { const r = c - (g % c) || c; return r < xem.length ? r + 1 : 1; }; /* cặp ô xem xuống hàng riêng → nhóm việc cuối kéo hết hàng của nó */
+  return `<div class="o-nhom"><div class="tabs" role="tablist" aria-label="Nhóm việc" style="--n:${n};--n2:${n2};--k:${xem.length};--sx:${n <= 4 ? xem.length : con(n2)};--sx3:${con(3)};--dg:${n <= 4 ? 1 : du(n2)};--dg3:${du(3)}">${tabs.join('')}<span class="cap-xem" role="presentation">${xem.join('')}</span></div></div>`;
 }
 /* dấu nháp: vòng vàng nét đứt (không chữ) — tên đọc màn "Có nháp" */
 const dauNhap = () => `<i class="dau-nhap" role="img" aria-label="Có nháp" title="Có nháp"></i>`;
