@@ -452,7 +452,7 @@ export function HoTroHocVienTab() {
   useEffect(() => { if (!viec) setTruoc(null); }, [viec]);
   /* CV-2 (PTA rà #2428): việc chính không có trong danh sách người xem (TVV) → dựng từ việc con đang mở (`ngoai` khai trên `chon`); panel tự đọc `GET /tuyen/phoi_hop/{lượt}`. */
   const chaNgoai = (id: number): WorkItem | null => chon && chon.studentId !== null ? {
-    ...chon, key: `sos_cha:${id}`, group: 'phoi_hop_sos', attemptId: id, tieuDe: `SOS · ${chon.studentName}`, due: null, con: undefined, viecId: undefined, mine: false,
+    ...chon, key: `sos_cha:${id}`, group: 'phoi_hop_sos', attemptId: id, tieuDe: `SOS · ${chon.studentName}`, due: null, con: undefined, viecId: undefined, mine: false, ownerId: null, owner: null,   // ownerId null: không rơi vào tóm tắt "theo dõi việc người khác" — quyền do máy chủ (coTheSua)
   } : null;
   const moBuoc = (v: { loai: string; id: number }) => {
     const nhom = NHOM_BUOC[v.loai];
