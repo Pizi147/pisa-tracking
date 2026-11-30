@@ -80,15 +80,16 @@ export async function runPrUiCvTvvTests(t: any) {
       }
     });
 
-    await checkAsync('UICV-3 · Trao đổi với PH hai HV cùng lớp = HAI dòng (không gộp lớp); dòng mang viecId + số lần "Chưa liên hệ được"', async () => {
+    await checkAsync('UICV-3 · Trao đổi với PH hai HV cùng lớp = MỘT dòng gộp (CV-M1); dòng mang viecId + số lần "Chưa liên hệ được"', async () => {
       const a = tvvMoi();
       const e1 = moiEm(a), e2 = moiEm(a);
       const v1 = xuLy(e1); xuLy(e2);
       bp.ghiKetQuaBaoPh(a, { viecIds: [v1.viecId], ketQua: 'chua_lien_he', ngay: TODAY, ghiChu: 'Không nghe máy' });
       xoaNho();
       const dong = ((await goi(a.userId, '/my-work')).json.dong as any[]).filter((x) => x.group === 'bao_ph_yt');
-      assert(dong.length === 2 && dong.every((x) => !x.con && x.viecId), 'hai dòng lẻ: ' + JSON.stringify(dong.map((x) => x.key)));
-      const d1 = dong.find((x) => x.studentId === e1);
+      /* CV-M1 (N109 ⑤, thay UI-CV-TVV "mỗi HV một dòng"): hai HV cùng lớp + người MỘT dòng gộp, mỗi HV vẫn một việc (viecId riêng). */
+      assert(dong.length === 1 && dong[0].con?.length === 2 && dong[0].con.every((x: any) => x.viecId), 'một dòng gộp: ' + JSON.stringify(dong.map((x) => x.key)));
+      const d1 = dong[0].con.find((x: any) => x.studentId === e1);
       assert(d1.soLanThu === 1 && d1.statusLabel === 'Chưa liên hệ được' && d1.actionLabel === 'Ghi báo PH', JSON.stringify(d1));
     });
 

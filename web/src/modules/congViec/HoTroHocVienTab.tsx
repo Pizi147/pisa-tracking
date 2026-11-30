@@ -45,9 +45,9 @@ import { BaoHoanTac, DaiVuaLuu, ViecVuaLuu, type DaLuuPanel } from '../../ui/Khu
 import { useToast } from '../../ui/Toast.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import {
-  LOC_NHANH_LABEL, NHOM_VIEC_LABEL, demLocNhanh, khoaGopCua, khopLocNhanh, nhomViecCua, NHOM_CV_TVV, TAB_CV, tabCuaViec, nhanTabCv, dongTab, chiaMucTab, badgeTab, tabMacDinh,
+  LOC_NHANH_LABEL, NHOM_VIEC_LABEL, demLocNhanh, donViDem, khoaGopCua, khopLocNhanh, nhomViecCua, nhomCuaViec, tabTuThamSo, TAB_CV, tabCuaViec, nhanTabCv, dongTab, chiaMucTab, badgeTab, tabMacDinh,
   LOC_NHANH, viecKeTiepVong, chenTheoViTri, choDaiVuaLuu, soMucPanel, type LocNhanh, type BadgeTab, demDongViec, laViecChamCheo, shortDate, chiaVachHan,
-  LOC_NGUOI_VIEC, LOC_NGUOI_VIEC_LABEL, LOAI_HAN_CUA_VIEC, INTERVENTION_KIND_LABEL, NHOM_CV_TVV_LABEL, nhomViecTvvCua, khopNguoiViec, boViecLacKhoiUrl, dongCuaToi, type DemYeuCau, type LocNguoiViec,
+  LOC_NGUOI_VIEC, LOC_NGUOI_VIEC_LABEL, LOAI_HAN_CUA_VIEC, INTERVENTION_KIND_LABEL, khopNguoiViec, boViecLacKhoiUrl, dongCuaToi, type DemYeuCau, type LocNguoiViec,
   NHAN_LOAI_VIEC, chenHan, demBai, type PaDangChay, viecGapCuaGv, TAB_ADMIN, tabAdminCua, NHAN_TAB_ADMIN, gopDiemAdmin,
 } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
@@ -137,7 +137,7 @@ export function HoTroHocVienTab() {
   const hep = useManHinh('(max-width: 639px)');
   const loc: LocNhanh = (LOC_NHANH as readonly string[]).includes(params.get('loc') ?? '') ? (params.get('loc') as LocNhanh) : 'tat-ca';
   /* CV-TAB (chủ SP 06/11): tab hạng mục ở `nhom=` (tham số sẵn có — link Tổng quan / chuông / Quay lại cũ vẫn đúng); link `loai=` (một loại việc) → tab chứa loại đó. */
-  const tabUrl = params.get('nhom') ?? (params.get('loai') ? (tabTvv ? nhomViecTvvCua : nhomViecCua)(params.get('loai')!) : null);
+  const tabUrl = params.get('nhom') ? tabTuThamSo(params.get('nhom')!) : params.get('loai') ? nhomViecCua(params.get('loai')!) : null;   // CV-M1: link tab cũ → nhóm mới
   /* OV-11f (TQ-2): `loai=` (từ Tổng quan, vd "PA chưa có Kết quả") lọc ĐÚNG loại việc — số ở ô = số việc nơi mở; đổi nhóm / Xoá lọc thì bỏ. */
   const loai = !params.get('nhom') && params.get('loai') ? params.get('loai') : null;
   const viec = params.get('viec');
@@ -271,7 +271,7 @@ export function HoTroHocVienTab() {
   const locItems = useMemo(() => items.filter((it) => khopLocNhanh(it, loc, homNay)), [items, loc, homNay]);
 
   /*
-   * CV-TAB — HÀNG TAB HẠNG MỤC (mockup `thiet-ke/v17-nhap/`): thứ tự cố định (`TAB_CV`; TVV `NHOM_CV_TVV`), tab rỗng ẩn, "Chờ bạn duyệt" đứng đầu khi có thẻ.
+   * CV-TAB — HÀNG TAB HẠNG MỤC (mockup `thiet-ke/v17-nhap/`): thứ tự cố định (`TAB_CV`; CV-M1: mọi vai cùng năm nhóm), tab rỗng ẩn, "Chờ bạn duyệt" đứng đầu khi có thẻ.
    * Badge (AUDIT-UI B3) = dòng cần làm ngay của tab (quá hạn + hôm nay, như badge menu V13), đếm DÒNG máy chủ đã trả (`items`: khung · loại · người; chưa áp lọc hạn) — dữ liệu đã nạp, không gọi thêm.
    * Tab còn dòng giữ chỗ vừa xong (`giu`) vẫn hiện tới khi đổi nguồn. QL "Việc quản lý" luôn có (Giao việc · Vận hành ›).
    */
@@ -282,14 +282,14 @@ export function HoTroHocVienTab() {
   const coDuyet = !xemMotGv && (!!demDuyet?.cho || !!theId);
   const coVanHanh = (!!session?.nav?.workOps || !!session?.nav?.vanHanh) && !chiChamDiem;
   /* NHẸ HƠN PR-2a (v23 ④, XM-4; PTA chốt XM-B): Admin — tab vận hành Tất cả · Điểm · Báo cáo PH · Lịch thi · Hồ sơ · Vận hành; "Tất cả" xếp mọi loại (tab gộp, không là tab của việc nào). */
-  const thuTuTab: readonly string[] = tabTvv ? NHOM_CV_TVV : chiChamDiem ? TAB_ADMIN : TAB_CV;
+  const thuTuTab: readonly string[] = chiChamDiem ? TAB_ADMIN : TAB_CV;
   const tabThat = thuTuTab.filter((k) => k !== 'tat-ca');
-  const tabCua = (it: WorkItem) => (chiChamDiem ? tabAdminCua(it) : tabCuaViec(it, tabTvv));
+  const tabCua = (it: WorkItem) => (chiChamDiem ? tabAdminCua(it) : tabCuaViec(it));
   const trongTabK = (it: WorkItem, k: string | null) => k === 'tat-ca' || tabCua(it) === k;
   const dongCuaTab = (ds: readonly WorkItem[], k: string) => dongTab(ds.filter((x) => trongTabK(x, k)), moCaDong);
   /* AUDIT-1611 P1-03: số tab của GV, TVV đếm việc CỦA TÔI (như đầu trang, chuông); đầu mục đếm cả danh sách (PTA 30/11). */
   const cuaBan = (ds: readonly WorkItem[]) => (laQuanLy ? ds : dongCuaToi(ds));
-  const tenTab = (k: string) => (k === 'theo-doi' ? t('Đang theo dõi') : k === 'duyet' ? t('Chờ bạn duyệt') : chiChamDiem ? NHAN_TAB_ADMIN[k] ?? nhanTabCv(k) : k === 'van-hanh' && laQuanLy ? t('Việc quản lý') : nhanTabCv(k, tabTvv));
+  const tenTab = (k: string) => (k === 'theo-doi' ? t('Đang theo dõi') : k === 'duyet' ? t('Chờ bạn duyệt') : chiChamDiem ? NHAN_TAB_ADMIN[k] ?? nhanTabCv(k) : k === 'van-hanh' && laQuanLy ? t('Việc quản lý') : nhanTabCv(k));
   const tabs = useMemo(() => {
     const conGiu = new Set(theoKhung(hienThi).map(tabCua));
     if (chiChamDiem && conGiu.size) conGiu.add('tat-ca');
@@ -351,7 +351,7 @@ export function HoTroHocVienTab() {
   /* Mục của MỌI tab (thứ tự "việc tiếp" đi tiếp sang tab sau) — dòng vẽ = máy chủ + dòng giữ chỗ, cùng lọc hạn. */
   const mucTheoTab = useMemo(() => {
     const hien = theoKhung(hienThi).filter((it) => khopLocNhanh(it, loc, homNay));
-    const out = new Map(thuTuTab.map((k) => [k, chiaMucTab(dongCuaTab(hien, k), tabTvv, homNay)]));
+    const out = new Map(thuTuTab.map((k) => [k, chiaMucTab(dongCuaTab(hien, k))]));
     const cu = thuTuCu.current;
     if (!cu || cu.khoa !== khoaLoc) {
       thuTuCu.current = { khoa: khoaLoc, vt: new Map([...out.values()].flat().flatMap((m) => m.items).map((x, i) => [x.key, i])) };
@@ -373,7 +373,8 @@ export function HoTroHocVienTab() {
   /* Số đầu mục chỉ từ máy chủ (`locItems`) — dòng giữ chỗ vừa xong chỉ để vẽ. PTA 30/11: đếm ĐÚNG danh sách đang nhìn (cả dòng của người khác); badge / số tab vẫn `cuaBan`. */
   const demMuc = useMemo(() => {
     if (!tab) return new Map<string, { n: number; quaHan: number }>();
-    return new Map(chiaMucTab(dongCuaTab(locItems, tab), tabTvv, homNay).map((m) => [m.key, { n: m.items.length, quaHan: m.quaHan }] as const));
+    /* CV-M1 (PTA 02/12): đầu mục đếm cùng đơn vị badge (`donViDem`) — dòng gộp mới không đổi số. */
+    return new Map(chiaMucTab(dongCuaTab(locItems, tab)).map((m) => { const dv = donViDem(m.items); return [m.key, { n: dv.length, quaHan: dv.filter((x) => x.urgency === 'overdue').length }] as const; }));
   }, [locItems, tab, tabTvv]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // ------------------------------------------------------------------ việc đang mở ở panel (URL `viec`)
@@ -583,7 +584,7 @@ export function HoTroHocVienTab() {
   const coLamThay = !!(chon as { lamThay?: boolean } | null)?.lamThay;
   const khoaPanel = theoDoiChon && !moThang && !coLamThay;
   const nhanNhom = chon ? (laViecChamCheo(chon) ? t('Chấm Speaking') : /^(meeting_|phoi_hop_tvv$)/.test(chon.group) ? t('Meeting CX/GĐCN')   // GV-2 (mockup v22 G8): "Việc · Meeting CX/GĐCN"
-    : dich(tabTvv ? NHOM_CV_TVV_LABEL[nhomViecTvvCua(chon.group)] : NHOM_VIEC_LABEL[nhomViecCua(chon.group)])) : '';
+    : dich(NHOM_VIEC_LABEL[nhomCuaViec(chon)])) : '';
   const dauPanel = chon ? {
     loai: `${theoDoiChon && coLamThay ? t('Việc') : chiXemCx(chon) ? t('Chỉ xem') : theoDoiViec ? t('Theo dõi') : t('Việc')} · ${nhanNhom}`, nguoiLam: theoDoiViec ? chon.owner : null, chiXem: chiXemCx(chon),
     dai: noiDai === 'viec' && daiVuaLuu ? daiVuaLuu : undefined,

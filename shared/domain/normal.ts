@@ -193,6 +193,16 @@ export function tenMonNgan(ct: string | null | undefined, o: string): string {
   return TEN_MON_RIENG[programmeOf(ct) ?? '']?.[k]?.ngan ?? SKILL_SHORT[k] ?? o;
 }
 /**
+ * CV-M1 (N109 ①, chủ SP 01/12): ô kỹ năng trên dòng Công việc — MỘT bộ viết tắt L · R · W · S · G (W1 / W2 → W; FOU Grammar + Vocabulary → G,
+ * Pronunciation → S; môn gộp L+S / R+W → hai ô). Môn khác (Tổng hợp) không có ô. Nhiều môn: bỏ trùng, giữ thứ tự vào.
+ */
+const KY_HIEU: Record<string, string> = { listening: 'L', reading: 'R', writing: 'W', writing1: 'W', writing2: 'W', speaking: 'S' };
+export function kyHieuKyNang(ct: string | null | undefined, ...mon: string[]): string[] {
+  const ra = mon.flatMap((o) => { const k = oChuan(o); return MON_GOP[k] ?? [k]; })
+    .map((k) => (k === 'writing' && programmeOf(ct) === 'FOU' ? 'G' : KY_HIEU[k])).filter((x): x is string => !!x);
+  return [...new Set(ra)];
+}
+/**
  * MON-CT-1311 PR 2: bộ môn THẬT của mọi chương trình (`programme_skills`) cho nơi chỉ có mã chương trình — web: phiên mang xuống (`boMonCt`,
  * máy chủ nhớ theo tiến trình, 0 câu thêm), cấp một lần ở `session.tsx`. Máy chủ không đặt (đọc bảng qua `programmeByCode`). null = mẫu.
  */

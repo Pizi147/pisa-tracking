@@ -3,7 +3,7 @@ import { useSession, type Assignment } from '../../lib/session.tsx';
 import { ChipKy } from '../../ui/Nhan.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { dongTab, laViecChamCheo, nhanTabCv, tabCuaViec, tuanLich } from '@shared/domain/index.ts';
+import { donViDem, dongTab, laViecChamCheo, nhanTabCv, tabCuaViec, tuanLich } from '@shared/domain/index.ts';
 import { fmtDate } from '../../lib/format.ts';
 import { t } from '@shared/i18n/index.ts';
 
@@ -85,7 +85,7 @@ export function chipViecLop(viec: readonly WorkItem[], classId: number, caDong: 
     const laTab = la.filter((x) => tabCuaViec(x) === tab).sort(xepHan);
     if (!laTab.length) return [];
     const bai = tab === 'cham-diem';
-    const soViec = dongTab(cuaToi.filter((x) => tabCuaViec(x) === tab), caDong).filter((x) => cuaLop(x) || !!x.con?.some(cuaLop)).length;
+    const soViec = donViDem(dongTab(cuaToi.filter((x) => tabCuaViec(x) === tab), caDong).filter((x) => cuaLop(x) || !!x.con?.some(cuaLop))).length;   // CV-M1: đơn vị đếm như badge
     const so = bai ? laTab.reduce((n, x) => n + (x.soBai ?? x.count ?? 1), 0) : soViec;
     const doc = bai ? t('{n} bài · {m} việc', { n: so, m: soViec }) : t('{n} việc', { n: so });   // D-04: chip Nhập điểm đếm BÀI — title nói cả số việc (cùng đơn vị badge tab)
     return [{ tab, nhan, so, viec: soViec, doc, quaHan: laTab.some((x) => x.urgency === 'overdue'), dau: laTab[0], ds: laTab }];
@@ -96,13 +96,13 @@ export function chipViecLop(viec: readonly WorkItem[], classId: number, caDong: 
  * GD-13a (⑥ R6.3): chip "Việc cần làm" của MỘT em (Học viên & Lớp) — việc (lá) CỦA TÔI gắn em, gom theo tab Công việc; số = số việc. Thứ tự như chip lớp,
  * tab ngoài bốn loại (Chấm Speaking, tab TVV) theo sau với tên tab — không mất việc nào của ô "Việc của tôi" cũ. Dữ liệu đã nạp.
  */
-export function chipViecEm(viec: readonly WorkItem[], tvv = false): ChipViec[] {
+export function chipViecEm(viec: readonly WorkItem[]): ChipViec[] {
   const m = new Map<string, WorkItem[]>();
-  for (const x of viec) { const k = tabCuaViec(x, tvv); m.set(k, [...(m.get(k) ?? []), x]); }
+  for (const x of viec) { const k = tabCuaViec(x); m.set(k, [...(m.get(k) ?? []), x]); }
   const thu = (k: string) => { const i = LOAI_CHIP.findIndex(([tab]) => tab === k); return i < 0 ? LOAI_CHIP.length : i; };
   return [...m].sort(([a], [b]) => thu(a) - thu(b)).map(([tab, ds]) => {
     const laTab = [...ds].sort(xepHan);
-    return { tab, nhan: LOAI_CHIP.find(([k]) => k === tab)?.[1] ?? nhanTabCv(tab, tvv), so: laTab.length, viec: laTab.length, doc: t('{n} việc', { n: laTab.length }),
+    return { tab, nhan: LOAI_CHIP.find(([k]) => k === tab)?.[1] ?? nhanTabCv(tab), so: laTab.length, viec: laTab.length, doc: t('{n} việc', { n: laTab.length }),
       quaHan: laTab.some((x) => x.urgency === 'overdue'), dau: laTab[0], ds: laTab };
   });
 }

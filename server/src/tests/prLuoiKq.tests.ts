@@ -43,14 +43,13 @@ export async function runPrLuoiKqTests(t: YThucTestKit) {
   const ky = (id: number) => (conn.prepare('SELECT cycle_no FROM case_interventions WHERE id = ?').get(id) as any).cycle_no ?? 1;
   const dongCua = (id: number) => (mywork.myWork(P.lrTeacher, {}).dong ?? []).find((x: any) => x.key === `action:${id}` || x.con?.some((y: any) => y.paId === id));
 
-  check('GD-20c · cùng lớp + cùng kỳ gộp MỘT dòng (khoá có hạn kỳ); kỳ khác là dòng riêng', () => {
+  /* CV-M1 (N109 ⑤, thay GD-20c "tách theo kỳ"): Kết quả PA cùng lớp + người MỘT dòng dù khác kỳ; lưới (`moCaDong` web) chỉ mở khi mọi PA cùng kỳ. */
+  check('GD-20c → CV-M1 · cùng lớp + người: MỘT dòng Kết quả PA (cả kỳ khác)', () => {
     const g = dongCua(a);
-    assert(g?.con?.length >= 3, `dòng gộp có đủ 3 PA cùng kỳ (có ${g?.con?.length ?? 0})`);
-    assert(g.key.endsWith(`:d${TODAY}`), `khoá dòng gộp mang hạn kỳ: ${g.key}`);
-    assert([a, b, c3].every((id) => g.con.some((y: any) => y.paId === id)), 'ba PA cùng kỳ trong cùng dòng');
-    assert(!g.con.some((y: any) => y.paId === khac), 'PA kỳ khác không vào dòng này');
-    const k = dongCua(khac);
-    assert(k && k.key !== g.key, 'PA kỳ khác ở dòng khác');
+    assert(g?.con?.length >= 4, `dòng gộp có đủ 4 PA (có ${g?.con?.length ?? 0})`);
+    assert(g.key.startsWith('gop:kq-pa:case:'), `khoá dòng gộp: ${g.key}`);
+    assert([a, b, c3, khac].every((id) => g.con.some((y: any) => y.paId === id)), 'PA mọi kỳ trong cùng dòng');
+    assert(dongCua(khac)?.key === g.key, 'PA kỳ khác cùng dòng');
     assert(domain.khoaGopCua({ ...g.con[0], group: 'ghi_ket_qua_pa' }) === g.key, 'khoaGopCua cùng khoá với dòng gộp');
   });
 

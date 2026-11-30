@@ -10,7 +10,7 @@ import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import { DauKhan } from '../../ui/BieuTuong.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
-  CASE_CATEGORY_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demBai, bacNgan, deadlineView, laKhan, laViecChamCheo, mucHan, shortDate, tuanLich, type MucTab,
+  CASE_CATEGORY_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demBai, donViDem, bacNgan, deadlineView, laKhan, laViecChamCheo, mucHan, shortDate, tuanLich, type MucTab,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -118,6 +118,8 @@ const ICON_MUC: Record<string, string> = {
   'bao-ph': 'bao-ph', 'bao-ph-test': 'bao-ph', 'vi-pham': 'y-thuc', 'tinh-hinh': 'tinh-hinh', 'phoi-hop': 'y-thuc', 'phan-cong': 'van-hanh', 'ban-giao': 'van-hanh',
   'xep-lich': 'chot-ngay-thi', 'kq-meeting': 'y-thuc',
   'sau-thi': 'sau-thi', 'lo-trinh': 'sau-thi', 'chot-ngay': 'chot-ngay-thi', thieu: 'bo-sung', 'bo-sung': 'bo-sung', giao: 'van-hanh', 'bc-ph': 'bo-sung',
+  /* CV-M1: mục mới (năm nhóm). */
+  'mt-cu': 'cham-diem', 'chuyen-lop': 'van-hanh', 'ky-vong': 'sau-thi', 'thi-that': 'sau-thi', 'lich-mt': 'chot-ngay-thi', khac: 'van-hanh',
 };
 export const docGap = (k: string | null): ReadonlySet<string> => {
   try { const v = k && JSON.parse(localStorage.getItem(k) ?? '[]'); return new Set(Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []); } catch { return new Set(); }
@@ -155,9 +157,9 @@ const loaiNhom = (it: WorkItem): [string, string, number] => {
     case 'mini_test': return ['mini-test', t('Ghi Mini Test'), 4];
     case 'ghi_ket_qua_pa': return ['kq-pa', t('Ghi kết quả PA'), 5];
     case 'chot_len_ft': return ['chot-lo-trinh', t('Chốt lộ trình'), 6];
-    case 'ky_vong_dau_ra': return ['ky-vong', t('Kỳ vọng'), 6.5];   // 28/11: việc riêng (N22 ②) — không gộp Chốt lộ trình, không mở panel Chốt lộ trình
+    case 'ky_vong_dau_ra': return ['ky-vong', t('Xét kỳ vọng sau lên FT'), 6.5];   // 28/11: việc riêng (N22 ②) — không gộp Chốt lộ trình, không mở panel Chốt lộ trình
     case 'yt_xu_ly': return ['xu-ly', t('Xử lý vi phạm'), 8];
-    case 'yt_thuc_hien': return ['da-lam', t('Đã thực hiện'), 9];
+    case 'yt_thuc_hien': return ['da-lam', t('Thực hiện xử lý'), 9];   // N112
     case 'khai_bac': return ['khai-bac', t('Xác nhận cấp bậc'), 10];
     default: return [it.group, dich(it.tieuDe.split(' · ')[0]), 11];
   }
@@ -169,7 +171,7 @@ function tachNhom(muc: readonly MucTab<WorkItem>[], dem: ReadonlyMap<string, { n
     const theo = new Map<string, { label: string; ord: number; items: WorkItem[] }>();
     for (const x of m.items) { const [k, label, ord] = loaiNhom(x); (theo.get(k) ?? theo.set(k, { label, ord, items: [] }).get(k)!).items.push(x); }
     return [...theo].sort(([, a], [, b]) => a.ord - b.ord).map(([k, g]) => {
-      const tinh = g.items.filter((x) => !xong.has(x.key));   // PTA 30/11: đếm cả dòng của người khác — cùng danh sách đang nhìn
+      const tinh = donViDem(g.items.filter((x) => !xong.has(x.key)));   // PTA 30/11: đếm cả dòng của người khác · CV-M1: đơn vị đếm như badge
       return { key: k === m.key ? k : `${m.key}:${k}`, mk: m.key, label: g.label, items: g.items, d: { n: tinh.length, quaHan: tinh.filter((x) => x.urgency === 'overdue').length } };
     });
   });

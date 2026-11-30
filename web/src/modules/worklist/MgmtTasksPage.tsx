@@ -109,7 +109,7 @@ type Phan = { khoa: string; ten: string; rows: Row[]; khongPl?: boolean };
 function chiaPhan(rows: Row[], nhom: readonly NhomViec[]): Phan[] {
   const ra: Phan[] = nhom.map((g) => ({ khoa: `g:${g.id}`, ten: g.ten, rows: rows.filter((r) => !r.hangMuc && r.groupId === g.id) }));
   for (const [k] of HANG_MUC_CV) ra.push({ khoa: `m:${k}`, ten: tenHangMuc(k), rows: rows.filter((r) => r.hangMuc === k) });
-  ra.push({ khoa: 'none', ten: t('Không phân loại'), khongPl: true, rows: rows.filter((r) => !r.hangMuc && (r.groupId === null || !nhom.some((g) => g.id === r.groupId))) });
+  ra.push({ khoa: 'none', ten: t('Khác'), khongPl: true, rows: rows.filter((r) => !r.hangMuc && (r.groupId === null || !nhom.some((g) => g.id === r.groupId))) });
   return ra.filter((p) => p.rows.length > 0);
 }
 
@@ -432,8 +432,8 @@ function dongLichSu(l: { truong: string; cu: string | null; moi: string | null; 
     case 'giao': return { tieu: t('Giao việc'), phu: l.moi, nguoi: l.nguoi };
     case 'tao_ban_lap': return { tieu: t('Tạo bản lặp'), phu: l.moi, nguoi: t('Máy') };
     case 'assignee_user_id': return { tieu: t('Đổi người phụ trách'), phu: doi(l.cu, l.moi, t('chưa giao')), nguoi: l.nguoi };
-    case 'group_id': return { tieu: t('Đổi nhóm'), phu: doi(l.cu, l.moi, t('Không phân loại')), nguoi: l.nguoi };
-    case 'hang_muc': return { tieu: t('Đổi hạng mục'), phu: doi(l.cu && tenHangMuc(l.cu), l.moi && tenHangMuc(l.moi), t('Không phân loại')), nguoi: l.nguoi };
+    case 'group_id': return { tieu: t('Đổi nhóm'), phu: doi(l.cu, l.moi, t('Khác')), nguoi: l.nguoi };
+    case 'hang_muc': return { tieu: t('Đổi hạng mục'), phu: doi(l.cu && tenHangMuc(l.cu), l.moi && tenHangMuc(l.moi), t('Khác')), nguoi: l.nguoi };
     case 'lap': return { tieu: t('Đổi lặp lại'), phu: null, nguoi: l.nguoi };
     case 'lap_dung': return { tieu: l.moi ? t('Dừng lặp') : t('Lặp lại tiếp'), phu: null, nguoi: l.nguoi };
     case 'khan': return { tieu: l.moi === '1' ? t('Bật Khẩn cấp') : t('Tắt Khẩn cấp'), phu: null, nguoi: l.nguoi };   // KHAN (N84)
@@ -529,7 +529,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
       reload(); xong(); invalidate('/my-work');
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); } finally { setDangTick(null); }
   };
-  const tenNhom = data ? (data.hangMuc ? tenHangMuc(data.hangMuc) : data.groupName ?? t('Không phân loại')) : null;
+  const tenNhom = data ? (data.hangMuc ? tenHangMuc(data.hangMuc) : data.groupName ?? t('Khác')) : null;
   const menuViec = data ? [
     ...(data.viewer.canEdit ? [{ key: 'sua', nhan: t('Sửa công việc'), onChon: () => setEditing(true) }] : []),
     ...(data.viewer.canXoa ? [{ key: 'xoa', nhan: t('Xoá việc'), keTruoc: data.viewer.canEdit ? ('do' as const) : false, nguyHiem: true, onChon: () => void xoaViec() }] : []),

@@ -5,7 +5,7 @@
  * Số trên chuông = badge Công việc (`summary.canLamNgay`) — "Dùng số chung".
  */
 import { t } from '../i18n/index.ts';
-import { dongNhinThay, tabCuaViec, nhanTabCv, TAB_CV, NHOM_CV_TVV, type DongDem } from './tongQuan.ts';
+import { donViDem, dongNhinThay, tabCuaViec, nhanTabCv, TAB_CV, type DongDem } from './tongQuan.ts';
 import { laViecChamCheo } from './gopViec.ts';
 import { ngayTheoGioVN } from './display.ts';
 import { mondayOfDate } from './week.ts';
@@ -15,11 +15,11 @@ import { bacNgan } from './yThuc.ts';
 /** Tên loại việc — CÙNG chữ `GROUP_META.label` của máy chủ (`mywork.ts`; phép kiểm CHUONG-V2-1 so hai bảng). */
 export const NHAN_LOAI_VIEC: Record<string, string> = {
   cause: t('Xác nhận Case'), ghi_nhan_xet: t('Mô tả Case'), xac_nhan_pa: t('Xác nhận PA'), xem_nx_s: t('Xác nhận Case Speaking'),
-  phoi_hop: t('Trao đổi với PH về kết quả Test'), phoi_hop_sos: t('Phối hợp SOS'), phoi_hop_tvv: t('Trao đổi với PH · Meeting CX/GĐCN'), khai_bac: t('Xác nhận cấp bậc vi phạm HV cũ'), ky_vong_dau_ra: t('Kỳ vọng'),
+  phoi_hop: t('Trao đổi với PH về kết quả Test'), phoi_hop_sos: t('Phối hợp SOS'), phoi_hop_tvv: t('Trao đổi với PH · Meeting CX/GĐCN'), khai_bac: t('Xác nhận cấp bậc vi phạm HV cũ'), ky_vong_dau_ra: t('Xét kỳ vọng sau lên FT'),
   thi_that: t('Cập nhật kết quả thi thật'), buoc_tiep: t('Chọn bước tiếp'), bo_sung_ho_so: t('Bổ sung hồ sơ thiếu'), mini_test: t('Ghi Mini Test'),
   score: t('Nhập điểm'), no_plan: t('Thiếu PA học thuật'), ghi_ket_qua_pa: t('Kết quả PA'), no_owner: t('Chưa có người phụ trách'),
   chot_len_ft: t('Chốt lộ trình'), missing_data: t('Thiếu dữ liệu đánh giá'), yt_xu_ly: t('Xử lý vi phạm'),
-  bao_ph_yt: t('Trao đổi với PH'), yt_hoi_tinh_hinh: t('Tình hình học tập'), yt_tra_lai: t('Vi phạm bị trả lại'), yt_thuc_hien: t('Ghi "Đã thực hiện"'), ban_giao: t('Bàn giao'),
+  bao_ph_yt: t('Trao đổi với PH'), yt_hoi_tinh_hinh: t('Tình hình học tập'), yt_tra_lai: t('Sửa vi phạm'), yt_thuc_hien: t('Thực hiện xử lý'), ban_giao: t('Bàn giao'),
   bao_cao_ph: t('Viết Báo cáo PH'), bc_ph_qua_han: t('Báo cáo PH quá hạn'), mgmt: t('Việc được giao'),
   meeting_xep_lich: t('Xếp lịch họp'), meeting_ket_qua: t('Kết quả meeting'),   // GV-1 (N58)
   nhan_tin: t('Nhận thông tin'),   // LPB-0 (N73)
@@ -35,7 +35,7 @@ export type LoaiViecChuong = { loai: string; ten: string; n: number; quaHan: num
  */
 export function gomViecChuong<T extends DongViecChuong>(dong: readonly T[], cuaToi: (d: T) => boolean = (d) => d.mine): LoaiViecChuong[] {
   const ra = new Map<string, LoaiViecChuong>();
-  for (const x of dongNhinThay(dongCuaToi(dong, cuaToi)) as T[]) {
+  for (const x of donViDem(dongCuaToi(dong, cuaToi)) as T[]) {   // CV-M1: cùng đơn vị đếm badge (`demDongViec`)
     if (laViecChamCheo(x)) continue;
     const g: LoaiViecChuong = ra.get(x.group) ?? { loai: x.group, ten: NHAN_LOAI_VIEC[x.group] ?? x.group, n: 0, quaHan: 0, homNay: 0, cn: new Map(), keys: [] };
     g.n++;
@@ -49,20 +49,19 @@ export function gomViecChuong<T extends DongViecChuong>(dong: readonly T[], cuaT
 }
 
 /**
- * GD-19 (mockup ⑪ K1, lời 47 ý 4): việc của tôi gom theo TAB Công việc — cùng tên, thứ tự, đếm với hàng tab (`tabCuaViec`, `TAB_CV` / `NHOM_CV_TVV`).
+ * GD-19 (mockup ⑪ K1, lời 47 ý 4): việc của tôi gom theo TAB Công việc — cùng tên, thứ tự, đếm với hàng tab (`tabCuaViec`, `TAB_CV` — CV-M1: mọi vai cùng năm nhóm).
  * Cùng tập với `gomViecChuong` (tổng n = số chuông); tab rỗng không có; không có thanh Chấm Speaking. `gap`: TỪNG việc (dòng gộp trải `con`), xếp quá hạn → hôm nay → hạn sớm.
  */
 export type TabViecChuong<T> = { tab: string; ten: string; n: number; quaHan: number; homNay: number; gap: T[] };
-export function gomViecTheoTab<T extends DongViecChuong & { due?: string | null }>(dong: readonly T[], o: { tvv?: boolean; viecQuanLy?: boolean } = {},
+export function gomViecTheoTab<T extends DongViecChuong & { due?: string | null }>(dong: readonly T[], o: { viecQuanLy?: boolean } = {},
   cuaToi: (d: T) => boolean = (d) => d.mine): TabViecChuong<T>[] {
   const ra = new Map<string, TabViecChuong<T>>();
   for (const x of dongNhinThay(dongCuaToi(dong, cuaToi)) as T[]) {
     if (laViecChamCheo(x)) continue;
-    const k = tabCuaViec(x, !!o.tvv);
-    const g = ra.get(k) ?? { tab: k, ten: k === 'van-hanh' && o.viecQuanLy ? t('Việc quản lý') : nhanTabCv(k, !!o.tvv), n: 0, quaHan: 0, homNay: 0, gap: [] };
-    g.n++;
-    if (x.urgency === 'overdue') g.quaHan++;
-    else if (x.urgency === 'today') g.homNay++;
+    const k = tabCuaViec(x);
+    const g = ra.get(k) ?? { tab: k, ten: k === 'van-hanh' && o.viecQuanLy ? t('Việc quản lý') : nhanTabCv(k), n: 0, quaHan: 0, homNay: 0, gap: [] };
+    /* CV-M1 (PTA 02/12): số = đơn vị đếm (`donViDem`, cùng badge) — dòng gộp mới không đổi số. */
+    for (const u of donViDem([x])) { g.n++; if (u.urgency === 'overdue') g.quaHan++; else if (u.urgency === 'today') g.homNay++; }
     /* Phần mở hiện TỪNG việc (mockup ⑪ K1b: "Lớp · việc" + em): dòng gộp theo lớp trải `con` ra. */
     const con = (x as { con?: readonly T[] | null }).con;
     g.gap.push(...(con?.length ? con : [x]));
@@ -70,7 +69,7 @@ export function gomViecTheoTab<T extends DongViecChuong & { due?: string | null 
   }
   const w = (u: string) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
   for (const g of ra.values()) g.gap.sort((a, b) => w(a.urgency) - w(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999'));
-  const thuTu: readonly string[] = o.tvv ? NHOM_CV_TVV : TAB_CV;
+  const thuTu: readonly string[] = TAB_CV;
   return [...ra.values()].sort((a, b) => thuTu.indexOf(a.tab) - thuTu.indexOf(b.tab));
 }
 

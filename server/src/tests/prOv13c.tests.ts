@@ -32,16 +32,14 @@ export async function runPrOv13cTests(t: YThucTestKit) {
     phu: 'Reading', caseSos: true, tuanThi: '2026-09-07', sos: 3, ...o,
   });
 
-  check('OV13c-1 · Case SOS FT: cùng lớp + tuần thi + mức SOS (khác MT) → MỘT dòng; khác SOS / khác tuần → tách; Thêm PA vẫn từng dòng', () => {
-    for (const group of ['xac_nhan_pa', 'ghi_nhan_xet']) {
-      const g = d.gopViecTheoLop([v({ group, key: `${group}:1` }), v({ group, key: `${group}:2`, studentId: 2, contextLabel: 'MT2' })], nhan);
-      assert(g.length === 1 && g[0].con.length === 2, `${group} cùng tuần + SOS, khác MT: phải gộp (${g.length} dòng)`);
-      assert(g[0].tieuDe === `${nhan(group)} · CP FT 139 · 2 HV` && g[0].contextLabel === 'MT2, MT3 · W2 SEP · SOS 3', `dòng: ${g[0].tieuDe} / ${g[0].contextLabel}`);
-      assert(d.gopViecTheoLop([v({ group, key: 'a' }), v({ group, key: 'b', studentId: 2, sos: 1 })], nhan).length === 2, `${group} khác SOS: tách`);
-      assert(d.gopViecTheoLop([v({ group, key: 'a' }), v({ group, key: 'b', studentId: 2, tuanThi: '2026-09-14' })], nhan).length === 2, `${group} khác tuần: tách`);
+  /* CV-M1 (N109 ⑤, thay OV-13c Q4): Case cùng mục + lớp + người MỘT dòng — khác MT / tuần / mức SOS vẫn gộp (mức SOS dòng = cao nhất); khác lớp tách. */
+  check('OV13c-1 · Case SOS FT cùng mục + lớp + người → MỘT dòng (khác MT / tuần / SOS); khác lớp → tách; Thêm PA gộp như mọi Case', () => {
+    for (const group of ['xac_nhan_pa', 'ghi_nhan_xet', 'no_plan']) {
+      const g = d.gopViecTheoLop([v({ group, key: `${group}:1` }), v({ group, key: `${group}:2`, studentId: 2, contextLabel: 'MT2', sos: 1, tuanThi: '2026-09-14' })], nhan);
+      assert(g.length === 1 && g[0].con.length === 2 && g[0].sos === 3, `${group}: phải gộp (${g.length} dòng)`);
+      assert(g[0].tieuDe === `${nhan(group)} · CP FT 139 · 2 HV`, `dòng: ${g[0].tieuDe}`);
       assert(d.gopViecTheoLop([v({ group, key: 'a' }), v({ group, key: 'b', studentId: 2, classId: 11 })], nhan).length === 2, `${group} khác lớp: tách`);
     }
-    assert(d.gopViecTheoLop([v({ group: 'no_plan', key: 'a' }), v({ group: 'no_plan', key: 'b', studentId: 2 })], nhan).length === 2, 'Thêm PA Case SOS FT: từng dòng');
   });
 
   check('OV13c-2 · dòng gộp một HV hai việc: "1 HV · 2 việc" (không mất số việc); số trên dòng = số HV khác nhau trong dòng', () => {
@@ -64,12 +62,12 @@ export async function runPrOv13cTests(t: YThucTestKit) {
     assert(q[0].soBai === 9 && q[0].baiQuaHan === 4 && d.demBai(q).quaHan === 4 && q[0].contextLabel === '4 bài quá hạn', `bài quá hạn dòng gộp: ${q[0].baiQuaHan} / ${q[0].contextLabel}`);
     assert(d.gopViecTheoLop([s({}), s({ key: 'score:10|mock|p2|u7', tuanThi: '2026-09-14' })], nhan).length === 2, 'khác tuần: hai dòng');
     assert(d.gopViecTheoLop([s({}), s({ key: 'score:10|regular|p1|u9', ownerId: 9 })], nhan).length === 2, 'khác người giữ: hai dòng');
-    assert(d.khoaGopCua(s({ key: 'score:10|mock|p1|u0|cc', ownerId: null })) === 'gop:score:10:u0|cc', 'chấm chéo: khoá lớp như cũ, giữ đuôi |cc (RA-LUONG-1)');
+    assert(d.khoaGopCua(s({ key: 'score:10|mock|p1|u0|cc', ownerId: null })) === 'gop:cham-cheo:score:10:u0|cc', 'chấm chéo: khoá lớp, giữ đuôi |cc (RA-LUONG-1)');
     const ccGop = d.gopViecTheoLop([s({ key: 'score:10|mock|p1|u0|cc', ownerId: null }), s({ key: 'score:10|mock|p2|u0|cc', ownerId: null, tuanThi: '2026-09-07' })], nhan);
     assert(ccGop.length === 1 && d.laViecChamCheo(ccGop[0]), `RA-LUONG-1: dòng gộp chấm chéo phải là việc chấm chéo: ${ccGop.map((x: any) => x.key)}`);
   });
 
-  check('OV13c-4 · /my-work: Nhập điểm theo tuần thi (khoá có tuần, tuần trong dòng phụ); Case SOS FT cùng tuần + SOS → một dòng, số HV trên dòng = số HV trong dòng', () => thu(() => {
+  check('OV13c-4 · /my-work: Nhập điểm theo tuần thi (khoá có tuần, tuần trong dòng phụ); Xác nhận PA cùng lớp + người → một dòng, số HV trên dòng = số HV trong dòng', () => thu(() => {
     const w = mywork.myWork(P.mbManager, { nguoi: 'tat-ca' });
     const phang = (w.dong as any[]).flatMap((x) => x.con ?? [x]);
     const diem = phang.filter((x) => x.group === 'score' && x.tuanThi);
@@ -85,16 +83,13 @@ export async function runPrOv13cTests(t: YThucTestKit) {
       const sum = (ds: any[]) => ds.filter((it) => it.group === 'score').reduce((n, it) => n + (it.soBai ?? 0), 0);
       assert(sum(x.dong) === sum(x.items) && sum(x.items) > 0, `${ten}: Σ bài dòng ${sum(x.dong)} ≠ Σ bài lá ${sum(x.items)}`);
     }
-    /* Hai PA chờ xác nhận cùng lớp + tuần thi: đặt cùng mức SOS → một dòng gộp. */
-    const pa = phang.filter((x) => x.group === 'xac_nhan_pa' && x.tuanThi && x.ownerId !== null);
-    const cap = pa.flatMap((a, i) => pa.slice(i + 1).filter((b) => b.classId === a.classId && b.tuanThi === a.tuanThi && b.ownerId === a.ownerId && b.studentId !== a.studentId).map((b) => [a, b]))[0];
-    assert(cap, `cần hai PA chờ xác nhận cùng lớp + tuần + người: ${pa.map((x) => `${x.key} ${x.classId} ${x.tuanThi} ${x.ownerId}`)}`);
-    conn.prepare('UPDATE sos_cases SET sos_level = 3 WHERE id IN (?, ?)').run(cap[0].caseId, cap[1].caseId);
-    xoaNho();
-    const w2 = mywork.myWork(P.mbManager, { nguoi: 'tat-ca' });
-    const dong = (w2.dong as any[]).find((x) => x.con?.some((c: any) => c.key === cap[0].key));
-    assert(dong && dong.con.some((c: any) => c.key === cap[1].key) && dong.key.endsWith(':s3'), `một dòng gộp: ${dong?.key}`);
-    assert(dong.actionLabel === `${new Set(dong.con.map((c: any) => c.studentId)).size} HV` && dong.con.every((c: any) => c.pa?.kind), `số HV / PA: ${dong.actionLabel}`);
+    /* CV-M1: hai PA chờ xác nhận cùng lớp + người → một dòng gộp (mục Phương án). */
+    const pa = phang.filter((x) => x.group === 'xac_nhan_pa' && x.ownerId !== null);
+    const cap = pa.flatMap((a, i) => pa.slice(i + 1).filter((b) => b.classId === a.classId && b.ownerId === a.ownerId && b.studentId !== a.studentId).map((b) => [a, b]))[0];
+    assert(cap, `cần hai PA chờ xác nhận cùng lớp + người: ${pa.map((x) => `${x.key} ${x.classId} ${x.ownerId}`)}`);
+    const dong = (w.dong as any[]).find((x) => x.con?.some((c: any) => c.key === cap[0].key));
+    assert(dong && dong.con.some((c: any) => c.key === cap[1].key) && dong.key.startsWith('gop:pa:case:'), `một dòng gộp: ${dong?.key}`);
+    assert(dong.actionLabel.startsWith(`${new Set(dong.con.map((c: any) => c.studentId)).size} HV`) && dong.con.filter((c: any) => c.group === 'xac_nhan_pa').every((c: any) => c.pa?.kind), `số HV / PA: ${dong.actionLabel}`);
   }));
 
   check('OV13c-5 · Xác nhận PA cùng lúc: n xong, PA lỗi báo riêng (quyền 403, không có 404, nội dung ngắn 400) mà PA khác vẫn xong; người dạy chung không đè; ngày bắt đầu', () => thu(() => {

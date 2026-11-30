@@ -1040,7 +1040,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const sid = hv(); const m = deXuatGui(gvcn, sid, 'suspension', [ghiVp(gvbm, sid)]);
     yc.duyetYeuCau(P.mbManager, theCho('y_thuc', m.id).id);
     const it = viec(gvcn, `yt_thuc_hien:${m.id}`);   // PR-S3F #7: khoá theo lần xử lý
-    assert(it && it.due === addDays(TODAY, 4) && it.tieuDe.startsWith('Ghi "Đã thực hiện" Đình chỉ học tạm thời · '), JSON.stringify(it));
+    assert(it && it.due === addDays(TODAY, 4) && it.tieuDe.startsWith('Thực hiện xử lý Đình chỉ học tạm thời · ') && it.bac === 'Đình chỉ học tạm thời', JSON.stringify(it));
     xuLy.daThucHien(gvcn, m.id, { performedOn: TODAY });
     assert(!viec(gvcn, `yt_thuc_hien:${m.id}`), 'xong');
   });

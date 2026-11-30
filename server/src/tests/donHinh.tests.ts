@@ -18,10 +18,10 @@ export async function runDonHinhTests(t: any) {
     const css = doc('web/src/index.css');
     assert(/--text-dim-rgb: 186 198 222;/.test(css) && /--text-faint-rgb: 158 172 200;/.test(css), 'token chữ phụ tối chưa đổi');
   });
-  /* CV-TAB (06/11; 13/11 đổi tên): bài chấm chéo là tab "Speaking chấm chéo", mục "Speaking chấm chéo" (`shared/domain/tongQuan.ts`). */
-  check("DON-HINH → GD-1b (lời 19, 24) · tab cham-cheo = 'Chấm Speaking', mục = 'Chấm Speaking'", () => {
+  /* CV-M1 (N104, N105, mockup v30): Chấm Speaking là MỤC "Speaking" trong nhóm Chấm bài — không còn tab riêng. */
+  check("DON-HINH → GD-1b → CV-M1 · mục cham-cheo = 'Speaking' trong nhóm Chấm bài", () => {
     const s = doc('shared/domain/tongQuan.ts');
-    assert(/k === 'cham-cheo' \? t\('Chấm Speaking'\)/.test(s) && /\['cham-cheo', t\('Chấm Speaking'\)\]/.test(s), 'nhãn nhóm sai');
+    assert(/\['cham-cheo', t\('Speaking'\), 'cham-diem'\]/.test(s) && !/k === 'cham-cheo' \?/.test(s), 'nhãn mục sai');
   });
   check('DON-HINH · boTenEm bỏ tên HV ở mọi vị trí, không để chuỗi rỗng', () => {
     assert(!boTenEm('Nhắc Ánh nộp bài · Ánh', 'Ánh').includes('Ánh'), 'còn tên HV');

@@ -17,13 +17,13 @@ export async function runPrGvTests(t: YThucTestKit) {
   const gvcn = (ma: string) => get(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 LIMIT 1`, classId(ma)).id as number;
   console.log('\nPR-GV · Hồ sơ giáo viên');
 
-  check('PR-GV (1) · demViecTheoNhom: luôn đủ 4 nhóm đúng thứ tự, loại lạ rơi vào Vận hành', () => {
+  check('PR-GV (1) · demViecTheoNhom: luôn đủ 5 nhóm đúng thứ tự (CV-M1), loại lạ rơi vào Vận hành', () => {
     const v = (key: string, group: string, urgency: string, kns?: string[]) => ({ key, group, urgency, studentId: null, kns });
     const r = demViecTheoNhom([v('a', 'score', 'overdue'), v('b', 'ghi_ket_qua_pa', 'normal'),
       v('c', 'yt_xu_ly', 'today'), v('d', 'la', 'overdue')]);
-    assert(JSON.stringify(r.map((x) => x.nhom)) === JSON.stringify(['cham-diem', 'case-hoc-thuat', 'y-thuc', 'van-hanh']), 'thứ tự NHOM_VIEC');
-    assert(JSON.stringify(r.map((x) => [x.n, x.quaHan])) === JSON.stringify([[1, 1], [1, 0], [1, 0], [1, 1]]), 'n / quá hạn từng nhóm');
-    assert(demViecTheoNhom([]).length === 4, 'rỗng vẫn đủ 4 dòng');
+    assert(JSON.stringify(r.map((x) => x.nhom)) === JSON.stringify(['cham-diem', 'case-hoc-thuat', 'y-thuc', 'ho-so', 'van-hanh']), 'thứ tự NHOM_VIEC');
+    assert(JSON.stringify(r.map((x) => [x.n, x.quaHan])) === JSON.stringify([[1, 1], [1, 0], [1, 0], [0, 0], [1, 1]]), 'n / quá hạn từng nhóm');
+    assert(demViecTheoNhom([]).length === 5, 'rỗng vẫn đủ 5 dòng');
     /* S11 (UI-CV-V12): cùng đơn vị với Công việc — MỘT dòng = 1 (Nhập điểm L + R = 1 việc); S chấm chéo (`|cc`) không là việc. */
     const c = demViecTheoNhom([v('e', 'score', 'overdue', ['listening', 'reading']), v('f|cc', 'score', 'normal', ['speaking'])]);
     assert(c[0].n === 1 && c[0].quaHan === 1, `đơn vị dòng: ${JSON.stringify(c[0])}`);
@@ -102,12 +102,12 @@ export async function runPrGvTests(t: YThucTestKit) {
     try { assertThrows(() => viecCuaNguoi(P.cpManager, chiMb), /chi nhánh bạn quản lý/, 'Head CP xem GV chỉ ở MB → 403'); } finally { don(chiMb); }
   });
 
-  check('PR-GV (2) · số = số việc như đầu nhóm Công việc (S11: demDongViec trên DÒNG): tổng 4 nhóm của viecCuaGv = demDongViec(/my-work?nguoi=), chính mình = myWork', () => {
+  check('PR-GV (2) · số = số việc như đầu nhóm Công việc (S11: demDongViec trên DÒNG): tổng 5 nhóm của viecCuaGv = demDongViec(/my-work?nguoi=), chính mình = myWork', () => {
     const gv = gvcn('MB FT 101');
     /* AUDIT-1611 P1-03: hồ sơ GV = việc CỦA GV đó (như badge / đầu trang `summary.viec`), không cộng dòng làm thay. */
     const ql = viecCuaGv(P.mbManager, gv);
     const so = viecCuaNguoi(P.mbManager, gv).summary.viec;
-    assert(ql.length === 4 && ql.reduce((a, x) => a + x.n, 0) === so, `tổng nhóm ${ql.reduce((a, x) => a + x.n, 0)} = ${so} việc`);
+    assert(ql.length === 5 && ql.reduce((a, x) => a + x.n, 0) === so, `tổng nhóm ${ql.reduce((a, x) => a + x.n, 0)} = ${so} việc`);
     const tuMinh = viecCuaGv(P.coreTeacher, gv);
     assert(tuMinh.reduce((a, x) => a + x.n, 0) === myWork(P.coreTeacher).summary.viec, 'GV tự xem = summary.viec của myWork(p)');
     assert(tuMinh.reduce((a, x) => a + x.n, 0) === ql.reduce((a, x) => a + x.n, 0), 'GV tự xem = QL xem (cùng tập việc của GV)');
@@ -122,7 +122,7 @@ export async function runPrGvTests(t: YThucTestKit) {
     assertThrows(() => vaoO(P.subjectTeacher, gv, { cot: 'case-mo' }), /chính mình/, 'GVBM gọi ô của GVCN');
     assertThrows(() => hoSoGiaoVien(P.subjectTeacher, gv), /chính mình/, 'GVBM xem hồ sơ GVCN');
     assertThrows(() => viecHoSoGv(P.subjectTeacher, gv), /chính mình/, 'GVBM xem việc của GVCN');
-    assert(viecHoSoGv(P.mbManager, gv).viec.length === 4, 'QL MB xem việc → đủ 4 nhóm');
+    assert(viecHoSoGv(P.mbManager, gv).viec.length === 5, 'QL MB xem việc → đủ 5 nhóm');
     const chiMb = dungGv('TMP-GV-O', 'MB', { lop: 'MB FT 101', den: null });
     try { assertThrows(() => vaoO(P.cpManager, chiMb, { cot: 'case-mo' }), /chi nhánh bạn quản lý/, 'Head CP gọi ô của GV chỉ ở MB'); } finally { don(chiMb); }
     assertThrows(() => vaoO(P.mbManager, gv, { cot: 'kpi-bai' }), /Cột không hợp lệ/, 'cột KPI đã bỏ → 400');

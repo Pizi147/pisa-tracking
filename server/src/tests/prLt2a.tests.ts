@@ -334,12 +334,12 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     sosAuto.xacNhanCase(khoa, cGv.id, XN('writing', 'FOU'));
     assert(!dongViec(ha, 'kehoach:', em.id).length && !dongViec(P.mbManager, 'kehoach:', em.id).length, 'không còn dòng Nộp kế hoạch');
     assert(d.LOAI_HAN_CUA_VIEC.ke_hoach_bo_tro === undefined && d.nhomViecCua('phoi_hop') === 'y-thuc', 'nhóm + loại hạn');
-    /* GD-4a (chủ SP 14/11): Trao đổi với PH về kết quả Test nằm ở tab Ý thức & Phối hợp (GV / GVCN), mục "Trao đổi với PH". */
-    assert(d.tabCuaViec({ group: 'phoi_hop', key: 'baoph:1' }, false) === 'y-thuc' && d.mucCuaViec({ group: 'phoi_hop', key: 'baoph:1' }) === 'bao-ph-test', 'Trao đổi với PH về kết quả Test phải ở tab Ý thức & Phối hợp, mục Trao đổi với PH');
-    /* GD-4b (PTA Plan 15/11): mục Trao đổi với PH (không hạn) sau Phối hợp SOS ở tab Ý thức của GV; TVV giữ Trao đổi với PH trước Phối hợp. */
-    const thuTu = (ds: any[], tvv: boolean) => d.chiaMucTab(ds.map((x, i) => ({ ...x, key: `${x.group}:${i}`, urgency: 'normal', due: null, studentId: 1 })), tvv).map((m: any) => m.key).join(',');
-    assert(thuTu([{ group: 'phoi_hop' }, { group: 'phoi_hop_sos' }, { group: 'yt_xu_ly' }], false) === 'vi-pham,phoi-hop,bao-ph-test', 'GV: mục Trao đổi với PH phải sau Vi phạm, Phối hợp SOS');
-    assert(thuTu([{ group: 'phoi_hop_tvv' }, { group: 'bao_ph_yt' }], true) === 'bao-ph,phoi-hop', 'TVV: thứ tự Trao đổi với PH → Phối hợp không đổi');
+    /* GD-4a (chủ SP 14/11) → CV-M1 (N109 ⑥): Trao đổi với PH về kết quả Test ở nhóm Ý thức & phối hợp, mục "Trao đổi với PH" (một mục mọi vai). */
+    assert(d.tabCuaViec({ group: 'phoi_hop', key: 'baoph:1' }) === 'y-thuc' && d.mucCuaViec({ group: 'phoi_hop', key: 'baoph:1' }) === 'bao-ph', 'Trao đổi với PH về kết quả Test phải ở nhóm Ý thức & phối hợp, mục Trao đổi với PH');
+    /* CV-M1 (mockup v30 mục 14 ⑥): thứ tự mục Vi phạm → Phối hợp SOS → Trao đổi với PH cho mọi vai (TVV không còn thứ tự riêng). */
+    const thuTu = (ds: any[]) => d.chiaMucTab(ds.map((x, i) => ({ ...x, key: `${x.group}:${i}`, urgency: 'normal', due: null, studentId: 1 }))).map((m: any) => m.key).join(',');
+    assert(thuTu([{ group: 'phoi_hop' }, { group: 'phoi_hop_sos' }, { group: 'yt_xu_ly' }]) === 'vi-pham,phoi-hop,bao-ph', 'mục Trao đổi với PH phải sau Vi phạm, Phối hợp SOS');
+    assert(thuTu([{ group: 'phoi_hop_tvv' }, { group: 'bao_ph_yt' }]) === 'bao-ph', 'TVV: Meeting cũ + Trao đổi với PH chung MỘT mục');
     /* GD-4b Q9 (chủ SP 14/11, #1619): MT0 kể cả lớp thường = luật vắng Mock (lần 2 huỷ); Progress / Final lớp thường không tự huỷ. */
     const qc = (o: any) => d.quyCheNhapDiem(o).chu as string;
     assert(/lần 2 huỷ/.test(qc({ thuong: true, mt0: true })) && /lần 2 huỷ/.test(qc({ thuong: false, mt0: true })), 'MT0 (cả lớp thường) phải theo luật vắng Mock');
@@ -355,15 +355,12 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     assert(!dongViec(khoa, 'xnpa:', em.id).length && !dongViec(ha, 'xnpa:', em.id).length, 'không có dòng "Xác nhận PA" cho PA bổ trợ');
   });
 
-  /* S3-5 (rà Tutor P2-13): QL xem "Tất cả" — Trao đổi với PH của TVV (vi phạm · tình hình) và Trao đổi với PH về kết quả Test của GVCN từng thành HAI mục cùng tên "Trao đổi với PH".
-     Một khái niệm một mục: góc nhìn không TVV gom về mục `bao-ph-test` (vị trí GD-4b); TVV giữ mục `bao-ph` như cũ. */
-  check('S3-5 · Công việc QL "Tất cả": một mục "Trao đổi với PH" (không hai mục cùng tên); TVV giữ thứ tự Trao đổi với PH → Phối hợp', () => {
-    const muc = (ds: string[], tvv: boolean) => d.chiaMucTab(ds.map((g, i) => ({ group: g, key: `${g}:${i}`, urgency: 'normal', due: null, studentId: 1 })), tvv);
-    const ql = muc(['bao_ph_yt', 'phoi_hop', 'phoi_hop_sos', 'yt_xu_ly', 'yt_hoi_tinh_hinh'], false);
+  /* S3-5 (rà Tutor P2-13) → CV-M1 (N109 ⑥): MỘT mục "Trao đổi với PH" mọi vai — gồm Trao đổi với PH của TVV, về kết quả Test và Tình hình học tập. */
+  check('S3-5 · Công việc QL "Tất cả": một mục "Trao đổi với PH" (không hai mục cùng tên), gồm cả Tình hình học tập', () => {
+    const ql = d.chiaMucTab(['bao_ph_yt', 'phoi_hop', 'phoi_hop_sos', 'yt_xu_ly', 'yt_hoi_tinh_hinh'].map((g, i) => ({ group: g, key: `${g}:${i}`, urgency: 'normal', due: null, studentId: 1 })));
     const nhan = ql.map((m: any) => m.label);
     assert(new Set(nhan).size === nhan.length, `mục trùng tên: ${nhan.join(', ')}`);
-    assert(ql.find((m: any) => m.key === 'bao-ph-test')?.items.length === 2, 'mục Trao đổi với PH gồm cả hai loại việc');
-    assert(muc(['phoi_hop_tvv', 'bao_ph_yt'], true).map((m: any) => m.key).join(',') === 'bao-ph,phoi-hop', 'TVV không đổi');
+    assert(ql.find((m: any) => m.key === 'bao-ph')?.items.length === 3, 'mục Trao đổi với PH gồm cả ba loại việc');
   });
 
   check('LT2a (7) · Nhóm 2 PA đang chạy → MỘT dòng "Ghi kết quả" (id nhỏ nhất) nói "PA chung · G+V, P"; GVCN ghi được, GV không liên quan không thấy', () => {

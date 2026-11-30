@@ -101,7 +101,7 @@ export function HopChuong({ viec, dem, onDong }: { viec: ViecChuong | null | und
   const thanh = useMemo<ThanhTab[] | null>(() => {
     if (coViec && !viec) return null;   // đang tải lần đầu
     /* GD-19: cùng hàm tab của trang Công việc (`tabCuaViec`) — TVV theo nhóm TVV; QL tab Vận hành tên "Việc quản lý" như trang. */
-    return gomViecTheoTab((viec?.dong ?? []) as DongViec[], { tvv: !laQl && !!nav?.hvCuaToi, viecQuanLy: laQl }).map((g) => ({ ...g, den: duongTab(g.tab) }));
+    return gomViecTheoTab((viec?.dong ?? []) as DongViec[], { viecQuanLy: laQl }).map((g) => ({ ...g, den: duongTab(g.tab) }));
   }, [coViec, viec, nav]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [moThanh, setMoThanh] = useState<string | null>(null);
   /*

@@ -142,7 +142,7 @@ function OMotViec({ x, onMo }: { x: ViecEm; onMo: (it: WorkItem) => void }) {
  */
 export function OViecCan({ v, tvv, onMo }: { v: ViecEm[] | undefined; tvv?: boolean; onMo: MoViec }) {
   /* Chủ SP 29/11: bỏ chip "Nhập điểm" (việc chấm đã ở Công việc), như hàng lớp. */
-  const chip = (v?.length ? chipViecEm(v.map((x) => x.it), tvv) : []).filter((c) => c.tab !== 'cham-diem');
+  const chip = (v?.length ? chipViecEm(v.map((x) => x.it)) : []).filter((c) => c.tab !== 'cham-diem');
   if (!chip.length) return null;   // ⑥ R6.3: không việc = ô trống (không "—")
   return (
     <span className="flex flex-wrap items-center gap-1.5">

@@ -25,32 +25,33 @@ export async function runPrCvTabTests(t: { check: any; assert: any; P: any; TODA
     void homNay;
     const muc = d.chiaMucTab(ds);
     assert(muc.map((m: any) => m.key).join('|') === 'mo-ta|pa|kq-pa' && muc[1].label === 'Phương án', muc.map((m: any) => m.key).join('|'));
-    assert(muc[1].items.map((x: any) => x.key).join('') === 'db' && muc[1].quaHan === 1 && muc[0].quaHan === 1, 'quá hạn lên đầu mục, đếm quá hạn mỗi mục');
+    assert(muc[1].items.map((x: any) => x.key).join('') === 'db' && muc[1].quaHan === 1 && muc[0].quaHan === 1, 'quá hạn lên đầu mục (cùng lớp), đếm quá hạn mỗi mục');
     const sc = d.chiaMucTab([v('s1', 'score', 'normal', '2026-11-20', 'mock'), v('s2', 'score', 'normal', '2026-11-20', 'final'), v('s3', 'score', 'normal', '2026-11-20', 'checkpoint')]);
-    assert(sc.map((m: any) => m.label).join('|') === 'Mock Test|Progress / Final Test|Checkpoint', 'mục Chấm điểm theo loại bài');
+    assert(sc.map((m: any) => m.label).join('|') === 'Mock Test|Progress / Final|Checkpoint', 'mục Chấm bài theo loại bài');
     assert(d.tabMacDinh([{ key: 'x', badge: null }, { key: 'y', badge: { quaHan: 2 } }]) === 'y' && d.tabMacDinh([{ key: 'x', badge: null }]) === 'x', 'tab mặc định');
     /* AUDIT-1611 A2-11: nhiều quá hạn nhất thắng; bằng nhau → tab đứng trước. */
     assert(d.tabMacDinh([{ key: 'duyet', badge: { quaHan: 1 } }, { key: 'cham', badge: { quaHan: 0 } }, { key: 'van-hanh', badge: { quaHan: 6 } }]) === 'van-hanh'
       && d.tabMacDinh([{ key: 'a', badge: { quaHan: 2 } }, { key: 'b', badge: { quaHan: 2 } }]) === 'a', 'tab nhiều quá hạn nhất');
-    assert(d.tabCuaViec({ group: 'score', key: d.KHOA_CHAM_SPEAKING }) === 'cham-cheo' && d.tabCuaViec({ group: 'ban_giao', key: 'k' }) === 'van-hanh', 'tab chấm chéo / bàn giao');
+    assert(d.tabCuaViec({ group: 'score', key: d.KHOA_CHAM_SPEAKING }) === 'cham-diem' && d.mucCuaViec({ group: 'score', key: d.KHOA_CHAM_SPEAKING }) === 'cham-cheo' && d.tabCuaViec({ group: 'ban_giao', key: 'k' }) === 'ho-so', 'CV-M1: Speaking là mục của Chấm bài; Bàn giao ở Hồ sơ & lộ trình');
   });
 
   check('CVT-2 · /my-work thật (GV, QL Tất cả, TVV): mỗi dòng một tab có trong thứ tự cố định + một mục ≠ "Khác"; tổng dòng tab (trừ chấm chéo) = demDongViec', () => {
-    const vai: [string, any, any, boolean][] = [['GVCN', P.coreTeacher, {}, false], ['QL', P.mbManager, { nguoi: 'tat-ca' }, false]];
-    if (P.tvv) vai.push(['TVV', P.tvv, {}, true]);
-    for (const [ten, p, q, tvv] of vai) {
+    /* CV-M1: mọi vai (cả TVV) cùng năm nhóm. */
+    const vai: [string, any, any][] = [['GVCN', P.coreTeacher, {}], ['QL', P.mbManager, { nguoi: 'tat-ca' }]];
+    if (P.tvv) vai.push(['TVV', P.tvv, {}]);
+    for (const [ten, p, q] of vai) {
       xoaNho();
       const w = mywork.myWork(p, q);
-      const thuTu: readonly string[] = tvv ? d.NHOM_CV_TVV : d.TAB_CV;
+      const thuTu: readonly string[] = d.TAB_CV;
       let tong = 0;
       for (const k of thuTu) {
-        const dong = d.dongTab((w.dong as any[]).filter((x) => d.tabCuaViec(x, tvv) === k));
-        for (const x of dong) assert(d.mucCuaViec(x, tvv) !== 'khac', `${ten}: ${x.group} ${x.key} rơi vào "Khác"`);
-        const muc = d.chiaMucTab(dong, tvv);
+        const dong = d.dongTab((w.dong as any[]).filter((x) => d.tabCuaViec(x) === k));
+        for (const x of dong) assert(d.mucCuaViec(x) !== 'khac', `${ten}: ${x.group} ${x.key} rơi vào "Khác"`);
+        const muc = d.chiaMucTab(dong);
         assert(muc.reduce((n: number, m: any) => n + m.items.length, 0) === dong.length, `${ten} ${k}: mục mất dòng`);
-        if (k !== 'cham-cheo') tong += d.badgeTab(dong).n;
+        tong += d.demDongViec(dong).n;   // CV-M1 (PTA 02/12): cùng đơn vị đếm badge; chấm chéo không đếm (T18)
       }
-      for (const x of w.dong as any[]) assert(thuTu.includes(d.tabCuaViec(x, tvv)), `${ten}: ${x.group} không có tab`);
+      for (const x of w.dong as any[]) assert(thuTu.includes(d.tabCuaViec(x)), `${ten}: ${x.group} không có tab`);
       assert(tong === d.demDongViec(w.dong).n, `${ten}: tổng tab ${tong} ≠ demDongViec ${d.demDongViec(w.dong).n}`);
     }
   });

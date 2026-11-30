@@ -1,4 +1,4 @@
-import { dongNhinThay, HANG_MUC_CV, mucCuaViec, type DongDem } from './tongQuan.ts';
+import { donViDem, HANG_MUC_CV, mucCuaViec, type DongDem } from './tongQuan.ts';
 import { laViecChamCheo } from './gopViec.ts';
 import { mucHan, type MucHan } from './hienThiNgay.ts';
 import { t } from '../i18n/index.ts';
@@ -6,7 +6,7 @@ import { t } from '../i18n/index.ts';
 /**
  * NHẸ HƠN PR-3 (Tổng quan "Hôm nay có gì bất thường?", mockup v23 `tong-quan.html`): mọi số Giáo viên / Lớp cần chú ý / Cần xử lý lọc từ `dong` của
  * `/my-work` ĐÃ NẠP (Head / Quản trị / Admin: đúng URL Công việc "Tất cả" — `nguoi=tat-ca`; CX: badge) — KHÔNG câu SQL nào thêm, và đếm bằng CÙNG luật
- * Công việc: dòng nhìn thấy (`dongNhinThay`), bỏ chấm chéo (như `demDongViec`), quá hạn = `urgency` máy chủ.
+ * Công việc: đơn vị đếm (`donViDem`), bỏ chấm chéo (như `demDongViec`), quá hạn = `urgency` máy chủ.
  */
 export type DongTq = DongDem & {
   group: string; mine: boolean; ownerId: number | null; owner: string | null; classId: number | null; classCode: string | null;
@@ -18,7 +18,7 @@ export const laViec = <T extends DongTq>(ds: readonly T[]): T[] => ds.flatMap((d
 
 /** Việc quá hạn của GV khác (Công việc "Của GV"), đơn vị = dòng của Công việc (`demDongViec(...).quaHan`). */
 export const quaHanCuaGv = <T extends DongTq>(ds: readonly T[]): T[] =>
-  dongNhinThay(ds.filter((d) => !d.mine)).filter((x) => x.urgency === 'overdue' && !laViecChamCheo(x));
+  donViDem(ds.filter((d) => !d.mine)).filter((x) => x.urgency === 'overdue' && !laViecChamCheo(x));   // CV-M1: cùng đơn vị `demDongViec`
 
 /** Loại ở Tổng quan = mục của Công việc (`mucCuaViec`), riêng Mock / Progress / Checkpoint gộp "chấm" (mockup "3 chấm · 2 Case"). */
 export const loaiTq = (it: { group: string; key: string; kind?: string | null; hangMuc?: string | null }): string => {

@@ -14,7 +14,7 @@ import { HD_BPXL } from './bpxl.ts';
 import { boDau, PANEL_HD, PHIEN_BAN_HD, type HuongDan, type ManHd, type MucHd, type TinhHuongHd, type TuHd, type VaiHd, type ViecHd, type ViecVaiKhac } from './kieu.ts';
 import { chenHan } from '../domain/hanMacDinh.ts';
 import { KHOA_CHAM_SPEAKING } from '../domain/gopViec.ts';
-import { NHOM_CV_TVV, TAB_CV, nhanTabCv } from '../domain/tongQuan.ts';
+import { TAB_CV, nhanTabCv, tabTuThamSo } from '../domain/tongQuan.ts';
 
 export { PANEL_HD, PHIEN_BAN_HD };
 export type { ChiChoToi, DichHd, HuongDan, ManHd, MucHd, NhomHd, PanelHd, PhanHd, TinhHuongHd, TuHd, VaiHd, ViecHd, ViecVaiKhac } from './kieu.ts';
@@ -161,11 +161,11 @@ export function maViec(it: { group: string; key: string; chonPa?: boolean }): st
 
 /** Nhóm cũ (HD-V2) → tab: dùng tới khi thẻ khai `tab` (HD3-2 … HD3-5). */
 const TAB_CU: Record<string, string> = { diem: 'cham-diem', case: 'case-hoc-thuat', hv: 'hv', lich: 'khac', duyet: 'duyet', khac: 'khac' };
-export const tabCuaThe = (v: ViecHd): string => v.tab ?? (v.chiS ? 'cham-cheo' : TAB_CU[v.nhom]);
+export const tabCuaThe = (v: ViecHd): string => tabTuThamSo(v.tab ?? (v.chiS ? 'cham-cheo' : TAB_CU[v.nhom]));   // CV-M1: tab cũ → nhóm mới
 /** Thứ tự nhóm của Tôi muốn…: Chờ bạn duyệt · tab Công việc (GV rồi TVV) · Học viên & lớp · Khác (đặc tả 15 mục 4.6). */
-export const THU_TAB_HD: readonly string[] = [...new Set(['duyet', ...TAB_CV, ...NHOM_CV_TVV, 'hv', 'khac'])];   // SUA-UI #17: 'van-hanh' có ở cả hai danh sách → trùng key React
+export const THU_TAB_HD: readonly string[] = ['duyet', ...TAB_CV, 'hv', 'khac'];
 export const tenTabHd = (k: string, hd?: HuongDan): string => (hd?.tenTab?.[k] ? t(hd.tenTab[k]!) : k === 'duyet' ? t('Chờ bạn duyệt') : k === 'hv' ? t('Học viên & lớp') : k === 'khac' ? t('Khác')
-  : nhanTabCv(k, (NHOM_CV_TVV as readonly string[]).includes(k)));
+  : nhanTabCv(k));
 
 /**
  * Thẻ của DÒNG VIỆC đang mở (tầng 1). Thẻ viết MỘT lần theo người giữ việc (15 mục 4.5): việc của mình → tìm ở vai mình trước; việc của người

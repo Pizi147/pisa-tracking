@@ -42,12 +42,12 @@ export async function runPrMtQuaThiTests(t: { check: any; assert: any; conn: any
   check('MT-1 · MT sau ngày thi → việc của Head (Việc quản lý, Lịch MT tại chỗ, Bỏ qua được); đổi ngày thi / dời MT về trước → hết', () => thu(() => {
     const d = dung();
     const it = tim(d.key);
-    assert(it && it.group === 'missing_data' && tabCuaViec(it) === 'van-hanh' && it.cycleId === d.cycle && it.boQuaDuoc && it.mine,
+    assert(it && it.group === 'missing_data' && tabCuaViec(it) === 'ho-so' && it.cycleId === d.cycle && it.boQuaDuoc && it.mine,
       `thiếu việc / sai dáng: ${JSON.stringify(it)}`);
     assert(/^MT\d+(, \d+)* sau ngày thi · /.test(it.tieuDe) && /^MT\d+ W\d [A-Z]{3}.* sau ngày thi \d\d\/\d\d\/\d{4}/.test(it.reason) && /^Thi \d\d\/\d\d\/\d{4}$/.test(it.statusLabel) && it.contextLabel === null, `chữ: ${JSON.stringify(it)}`);
     /* PTA 26/11: mục riêng "Lịch MT" (không "Thiếu dữ liệu"); dòng gộp lớp không chung khoá với Xếp lịch MTn. */
     assert(mucCuaViec(it) === 'lich-mt' && /\|mt-thi$/.test(khoaGopCua(it) ?? '') && chiaMucTab([it]).map((m: any) => m.label).join() === 'Lịch MT', `mục: ${mucCuaViec(it)} · ${khoaGopCua(it)}`);
-    assert(mucCuaViec({ group: 'missing_data', key: 'moc:1' }) === 'thieu', 'Xếp lịch MT phải giữ mục Thiếu dữ liệu');
+    assert(mucCuaViec({ group: 'missing_data', key: 'moc:1' }) === 'lich-mt', 'CV-M1 (mockup v30 T1): Xếp lịch MT ở mục Lịch MT');
     /* Ngày thi = thứ Hai tuần MT (MT không còn SAU ngày thi) → hết. */
     conn.prepare('UPDATE learning_cycles SET exam_date = ? WHERE id = ?').run(d.tuan, d.cycle);
     assert(!tim(d.key), 'ngày thi không còn trước MT mà việc còn');
