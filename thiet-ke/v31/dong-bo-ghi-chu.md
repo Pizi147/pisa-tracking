@@ -171,6 +171,14 @@ Lịch sử · n (gập) [Tất cả|Vi phạm|Nhắc nhở|Tình hình] · ph�
 - **Tốc độ + compute:** danh sách cần tóm tắt tuyến (`TomTuyen`: chuỗi chấm + bước đang ở + hạn) trả CÙNG lời gọi danh sách Ý thức của lớp / HV (Phối hợp đã có `chuoiTuyen`) — không gọi `/tuyen/:loai/:khoa` cho từng dòng; khối Tuyến vẫn tải khi bung (như nay). Bỏ tab con → gộp hai lời gọi (`/y-thuc` lớp + `/phoi-hop-sos`) thành một lần tải khi mở tab (hoặc giữ hai lời gọi song song, đo trước / sau). Thêm trần câu ở `server/src/tests/tocDoDuong.ts`.
 - Lệnh skill cho session code: `/ponytail lite`, `frontend-ui-engineering` khi code component, impeccable `audit` + `web-design-guidelines` trước PR.
 
-## 8. Critique (impeccable, rà cuối)
+## 8. Critique (impeccable `critique`, agent độc lập chỉ đọc ảnh — rà cuối)
 
-Xem mục 9 (điền sau khi chạy).
+| Vòng | Bản | Điểm | P0 / P1 | Đã sửa |
+|---|---|---|---|---|
+| 1 | một danh sách ba mục (bản đầu) | 28/40 | 0 / 3 | tên bước lệch dòng ↔ Tuyến ↔ panel · ˅ ở dòng Case khác nghĩa · Duyệt thu hồi / Từ chối / sau Duyệt chưa vẽ — sửa hết + 8 P2 |
+| — | chủ SP 02/12: giữ khung theo HV | — | — | vẽ lại ĐX1, ĐX2 (mục 2c) |
+| 2 | khung theo HV | 31/40 | 0 / 1 | "Đang chờ 0 việc" trái dòng SOS Khẩn → "Ý thức đang chờ" + dòng rỗng nhỏ; 7 P2 (tên panel, i / n · Việc tiếp, thang WL, Phối hợp SOS một hình dạng, "lượt", dòng bung, 375) |
+| 3 | xác nhận | **33/40** | **0 / 0** | 2 P2 nhỏ ở 375 (lề bảng lịch sử, vùng bấm nút nhỏ) + 1 P3 (màu chữ dòng bung) — đã sửa, tự kiểm bằng ảnh |
+
+Cổng: ≥ 30, không P0 / P1 → mở PR. Còn ghi cho session code (P3, của thành phần v30 dùng chung): thẻ PA ghi trạng thái bằng chữ ("đang thực hiện") — N98; khi panel mở, nút Nhập điểm / + Task ở đầu hồ sơ xuống hàng hai.
+Soát máy mọi ảnh: 0 lỗi JS · 0 tràn khung · 0 chữ < 11 px · 375 vùng bấm ≥ 44.

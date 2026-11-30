@@ -28,7 +28,8 @@ const XONG_TN = ['vp4', 'sos0'];
 const HV_LOP = ['Nguyễn Minh An', 'Trần Bảo Long', 'Phạm Gia Hân', 'Lê Hoàng Anh', 'Ngô Bảo Châu', HV_DAI];
 /* tên bước NGẮN ở dòng (cùng tên việc trên dòng Công việc — N112) */
 Object.assign(VAI_BUOC, { 'Đã thực hiện': 'GVCN thực hiện xử lý', 'GVCN trả lời': 'GVCN trả lời tình hình', 'TVV hỏi': 'TVV hỏi tình hình' });
-VIEC.find((v) => v.id === 'y5').viecTen = 'Trả lời tình hình'; /* [XM-7] tên việc là động từ, không danh từ "Tình hình học" */
+VIEC.find((v) => v.id === 'y5').viecTen = 'Trả lời tình hình';
+VIEC.find((v) => v.id === 'sos1a').ct = 'Trao đổi với HV'; /* [XM-7] tên việc là động từ, không danh từ "Tình hình học" */
 const BUOC_NGAN = { 'Xử lý vi phạm': 'Xử lý', 'Đã thực hiện': 'Thực hiện xử lý', 'Vi phạm bị trả lại': 'Sửa vi phạm', 'GVCN trả lời': 'Trả lời tình hình', 'Trao đổi ngắn với HV': 'Trao đổi với HV', 'Kết quả meeting': 'Kết quả họp' };
 VAI.gvbm = { nguoi: 'khoa', nhan: 'GVBM', pv: ['toi'] };
 Object.assign(MAC_DINH, { sub: 'yt', cuaToi: false, phXong: false, duyet: null, chuoi: null, tab: 'yt', lsMo: false, lsLoai: 'tat', pvLs: 'lt', tim: '', hvTen: 'Ngô Bảo Châu', moCase: null });
@@ -65,12 +66,12 @@ function dongTn(tid, cot1) {
   return `<div class="v vt ${mo ? 'mo' : ''} ${chon ? 'chon' : ''} ${cuaToi ? 'cua-toi' : ''} ${t.xong ? 'xong-tn' : ''}" role="button" tabindex="0" data-ytb="${tid}" aria-expanded="${mo}"><span class="ai">${c1}</span><span class="cc-o">${ccHtml(t)}</span><span class="ct">${dangO(tid)}</span>${hanTn(t)}<span class="mo-tn" aria-hidden="true">${chev('')}</span></div>${mo ? `<div class="khay-tn">${duyet}${khoiTuyen(tid, null, true)}</div>` : ''}`;
 }
 const thuTuTn = (a, b) => { const h = (tid) => { const t = TUYEN[tid]; const dg = t.buoc.filter((x) => x[0] === 'dang'); return dg.some((x) => (VIEC.find((v) => v.id === x[6]) || {}).khan) ? 0 : dg.some((x) => x[5] === 'qua') ? 1 : dg.some((x) => x[3] === toi()) ? 2 : 3; }; return h(a) - h(b); };
-function mucTn(ten, ds, cot1, i) {
-  if (!ds.length) return '';
+function mucTn(ten, ds, cot1, i, phai) {
+  if (!ds.length && !phai) return '';
   const q = ds.filter((tid) => TUYEN[tid].buoc.some((b) => b[0] === 'dang' && b[5] === 'qua')).length;
   let gap = {}; try { gap = JSON.parse(localStorage.getItem('v31-gap') || '{}'); } catch (e) {}
   const g = gap[ten];
-  return `<section class="ds ${g ? 'gap' : ''}" aria-label="${ten}"><div class="ds-dau"><button type="button" class="gap-nut" data-gap31="${ten}" aria-expanded="${!g}" aria-label="Gập / mở ${ten}">${chev('')}</button><h3>${ten}</h3><span class="don"><b>${ds.length}</b> ${cot1 === 'hv' ? 'tuyến' : 'lần'}</span>${q ? `<span class="qua-chu">${q} quá hạn</span>` : ''}${i ? ii(i) : ''}</div>${[...ds].sort(thuTuTn).map((tid) => dongTn(tid, cot1)).join('')}</section>`;
+  return `<section class="ds ${g ? 'gap' : ''}" aria-label="${ten}"><div class="ds-dau"><button type="button" class="gap-nut" data-gap31="${ten}" aria-expanded="${!g}" aria-label="Gập / mở ${ten}">${chev('')}</button><h3>${ten}</h3><span class="don"><b>${ds.length}</b> ${ten === 'Phối hợp SOS' ? 'lượt' : cot1 === 'hv' ? 'tuyến' : 'lần'}</span>${q ? `<span class="qua-chu">${q} quá hạn</span>` : ''}${i ? ii(i) : ''}${phai ? `<span class="phai-dk">${phai}</span>` : ''}</div>${[...ds].sort(thuTuTn).map((tid) => dongTn(tid, cot1)).join('')}</section>`;
 }
 const LS_LE = [ /* bản ghi không thành tuyến: nhắc nhở, vi phạm đã xem (không xử lý), tình hình đã trả lời */
   ['nn', 'Lê Hoàng Anh', 'Nhắc nhở · Đi muộn', '18/11/2026 · Lê Minh Khoa'],
@@ -114,7 +115,7 @@ const HVD = {
 };
 function daiViecHv() {
   const h = HVD[S.hvTen]; const ds = h.viec.map((id) => VIEC.find((v) => v.id === id)).filter((v) => v && v.giu === toi() && !XONG.has(v.id)); if (!ds.length) return '';
-  return `<section class="ds dv-hv" aria-label="Việc cần làm"><div class="ds-dau"><h3>Việc cần làm</h3><span class="don"><b>${ds.length}</b> việc</span></div>${ds.map((v) => `<div class="v vt" role="button" tabindex="0" data-mo-viec="${v.id}"><span class="ai">${v.pn === 'case' ? `Case ${v.kn}` : tenViec(v)}</span><span class="ct">${v.pn === 'case' ? v.m : v.ct || ''}</span><span class="hn ${hanLop(v)}">${fmt(v.han)}</span></div>`).join('')}</section>`;
+  return `<section class="ds dv-hv" aria-label="Việc cần làm"><div class="ds-dau"><h3>Việc cần làm</h3><span class="don"><b>${ds.length}</b> việc</span></div>${ds.map((v, i) => `<div class="v vt" role="button" tabindex="0" data-chuoi31="${[...ds.slice(i), ...ds.slice(0, i)].map((x) => x.id).join(',')}"><span class="ai">${v.pn === 'case' ? `Case ${v.kn}` : tenViec(v)}</span><span class="ct">${v.pn === 'case' ? v.m : v.ct || ''}</span><span class="hn ${hanLop(v)}">${fmt(v.han)}</span></div>`).join('')}</section>`;
 }
 function dauHv() {
   const h = HVD[S.hvTen]; const tabs = S.vai === 'bpxl' ? [['yt', 'Phối hợp SOS']] : TAB_HV;
@@ -186,7 +187,7 @@ function thanYtLop() {
   if (S.tt === 'loi-tai') return tabNho() + `<div class="ds"><div class="het-viec"><b>Chưa tải được Ý thức & Phối hợp</b><span>Mạng chậm hoặc máy chủ bận.</span><button type="button" class="nut" data-a="toast" data-t="Đang tải lại">Thử lại</button></div></div>`;
   if (S.sub === 'ph') {
     const ds = MUC_TN['Phối hợp SOS']; const xong = S.phXong ? ['sos0'] : [];
-    return tabNho() + `<div class="hang-dk"><span class="dim">mọi lượt</span><span class="phai-dk"><button type="button" class="nut" data-phxong31>${S.phXong ? 'Chỉ hiện lượt chưa xong' : 'Hiện cả lượt đã xong'}</button></span></div>` + bangTn('hv', mucTn('Phối hợp SOS', ds, 'hv') + xong.map((tid) => dongTn(tid, 'hv')).join(''));
+    return tabNho() + `<div class="lg lgy">${mucTn('Phối hợp SOS', ds.concat(xong), 'hv', '', `<button type="button" class="nut nut-nho" data-phxong31>${S.phXong ? 'Chỉ lượt chưa xong' : 'Hiện lượt đã xong'}</button>`)}</div>`;
   }
   const ro = S.vai === 'gvbm';
   const tatCa = Object.keys(EM); const cuaToi = tatCa.filter((h) => EM[h].lan.some(cuaToiLan));
@@ -206,9 +207,11 @@ function thanYtHv() {
   if (S.vai === 'bpxl') return bangTn('lan', mucTn('Phối hợp SOS', h.muc['Phối hợp SOS'], 'lan') || '<div class="het-viec nho"><b>Chưa có lượt Phối hợp SOS</b></div>');
   const thang = `<div class="thang31 doc" role="img" aria-label="Thang xử lý: đã tới ${h.bac || 'chưa có'}; bậc kế ${h.ke}">${THANG.map((m, i) => `<span class="moc ${i <= toiIdx ? 'da' : ''} ${/^WL/.test(m) ? 'wl' : ''} ${i === toiIdx + 1 ? 'ke' : ''}" title="${m}">${m}</span>`).join('')}</div>`;
   const trai = `<section class="ds the-bac" aria-label="Cấp bậc"><div class="ds-dau"><h3>Cấp bậc</h3>${S.vai === 'gv' || S.vai === 'head' ? `<span class="phai-dk"><button type="button" class="nut nut-nho" data-a="toast" data-t="Mở Xác nhận / Sửa cấp bậc (giữ như cũ)">Sửa cấp bậc</button></span>` : ''}</div><div class="bac-than"><div class="dai-bac2"><span class="cum"><span class="lb">Đã tới</span><b>${h.bac || '–'}</b></span><span class="cum"><span class="lb">Bậc kế</span><b>${h.ke}</b></span></div>${thang}<div class="hang-nut-bac">${S.vai === 'tvv' ? `<button type="button" class="nut" data-a="toast" data-t="Mở hộp Hỏi tình hình (giữ như cũ)">Hỏi tình hình</button>` : `<button type="button" class="nut" data-a="toast" data-t="Mở hộp Báo tình hình (giữ như cũ)">Báo tình hình</button>`}<button type="button" class="nut ${S.vai === 'tvv' ? '' : 'nut-chinh'}" data-a="toast" data-t="Mở form + Vi phạm / Nhắc nhở (giữ như cũ)">+ Vi phạm / Nhắc nhở</button></div></div></section>`;
-  const cho = e.lan.length ? `<div class="bang-em hv1">${dauCotEm('Ngày')}<section class="khoi-em mot" aria-label="Đang chờ"><div class="em-lan">${e.lan.map((l) => dongLan(l, true)).join('')}</div></section></div>` : `<div class="het-viec nho">${ic('check')}<b>Không có việc đang chờ</b></div>`;
-  const phai = `<section class="ds the-cho" aria-label="Đang chờ"><div class="ds-dau"><h3>Đang chờ</h3><span class="don"><b>${e.lan.length}</b> việc</span></div>${cho}</section>`;
-  const mSos = mucTn('Phối hợp SOS', h.muc['Phối hợp SOS'].concat(S.phXong ? h.xong.filter((x) => /^sos/.test(x)) : []), 'lan'); const sos = mSos ? bangTn('lan', mSos) : (`<section class="ds" aria-label="Phối hợp SOS"><div class="ds-dau"><h3>Phối hợp SOS</h3><span class="don">chưa có lượt đang mở</span>${h.xong.some((x) => /^sos/.test(x)) ? `<span class="phai-dk"><button type="button" class="nut nut-nho" data-phxong31>Hiện lượt đã xong</button></span>` : ''}</div></section>`);
+  const cho = e.lan.length ? `<div class="bang-em hv1">${dauCotEm('Ngày')}<section class="khoi-em mot" aria-label="Đang chờ"><div class="em-lan">${e.lan.map((l) => dongLan(l, true)).join('')}</div></section></div>` : `<p class="rong-nho">✓ Không có vi phạm hay tình hình chờ</p>`;
+  const phai = `<section class="ds the-cho" aria-label="Ý thức đang chờ"><div class="ds-dau"><h3>Ý thức đang chờ</h3><span class="don"><b>${e.lan.length}</b> việc</span></div>${cho}</section>`;
+  const coXong = h.xong.some((x) => /^sos/.test(x));
+  const dsSos = h.muc['Phối hợp SOS'].concat(S.phXong ? h.xong.filter((x) => /^sos/.test(x)) : []);
+  const sos = `<div class="lg lgy lgy-hv">${mucTn('Phối hợp SOS', dsSos, 'lan', '', coXong ? `<button type="button" class="nut nut-nho" data-phxong31>${S.phXong ? 'Chỉ lượt chưa xong' : 'Hiện lượt đã xong'}</button>` : ' ')}${dsSos.length ? '' : ''}</div>`;
   const ls = `<section class="ds the-ls" aria-label="Lịch sử"><div class="ds-dau"><h3>Lịch sử vi phạm</h3></div><div class="em-ls">${bangLs(e.ls, true)}</div></section>`;
   return `<div class="yt-hv"><div class="yt-hv-tren">${trai}${phai}</div>${sos}${ls}</div>`;
 }

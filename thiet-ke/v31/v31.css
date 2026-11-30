@@ -269,3 +269,17 @@
   .lan31 { grid-template-areas:"van hn" "dxl dxl" "bdl bdl"; }
   .hv1 .lan31 { grid-template-areas:"ngay ngay" "van hn" "dxl dxl" "bdl bdl"; }
 }
+/* vòng 3 critique */
+.rong-nho { margin:0; padding:12px 14px; font-size:var(--c14); color:var(--text-dim); }
+.thang31 .moc.wl { color:var(--text-dim); font-weight:700; }
+.thang31 .moc.wl.da { color:var(--bad); }
+.lan31.mo { background:none; box-shadow:inset 0 -2px 0 var(--accent); }
+.lan31.mo:hover { background:var(--accent-soft); }
+.ds-dau h3 { white-space:nowrap; }
+.ds-dau { flex-wrap:wrap; row-gap:4px; }
+.ls31-b td { overflow-wrap:anywhere; }
+.em-ls { padding-right:14px; }
+@container (max-width:719px) { .ds-dau .phai-dk { width:auto; margin-left:auto; } .ds-dau .phai-dk .nut { flex:none; } }
+.dt .ds-dau .phai-dk .nut-nho { min-height:44px; }
+.ls31-b td:last-child, .dt .ls31-b td { padding-right:12px; }
+.lan31.mo .van, .lan31.mo .van .tb-lk { color:var(--text); }
