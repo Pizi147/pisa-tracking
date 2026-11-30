@@ -767,3 +767,6 @@ details.gap[open] > summary .chev { transform:rotate(-90deg); }
 .lg5 .v .dau-nhap { margin-left:6px; }
 .kt .vai-viec { font-weight:500; color:var(--text-dim); }
 .kt .vai-viec + .luot { font-weight:500; }
+
+/* sau critique vòng 6 */
+.lm-h > span:first-child small { white-space:normal; }

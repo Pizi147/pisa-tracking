@@ -62,7 +62,7 @@ const tuyenCuaToi = () => Object.entries(TUYEN).filter(([, t]) => t.theo.include
 /* GỘP DÒNG (N109 ⑤): việc một-HV cùng mục + cùng lớp + cùng người + cùng loại panel hiện MỘT dòng "n HV"; mở ra panel có danh sách HV bên trái, mỗi HV vẫn là việc riêng (hạn, kết quả riêng). */
 const khoaGop = (v) => (Array.isArray(v.hv) || v.pn === 'tay' || v.n === 'case' || v.laCha || v.cn || v.dt || !v.lop || v.cha ? null : [v.m, v.lop, v.giu, v.pn, v.viecTen || ''].join('|'));
 const gopCua = (v) => { const k = khoaGop(v); return k ? VIEC.filter((x) => khoaGop(x) === k && trongPhamVi(x) && (!x.xong || XONG.has(x.id)) === (!v.xong || XONG.has(v.id))) : [v]; };
-const dongGop = (ds) => { const v = ds[0]; const mo1 = ds.filter((x) => !XONG.has(x.id)); const ct = ds.every((x) => x.ct === v.ct) ? v.ct : ''; return { ...v, hv: ds.map((x) => x.hv), gop: ds.map((x) => x.id), sos: Math.max(0, ...ds.map((x) => x.sos || 0)) || undefined, bac: ds.every((x) => x.bac === v.bac) ? v.bac : undefined, khan: mo1.some((x) => x.khan) ? 1 : 0, han: mo1.map((x) => x.han).filter(Boolean).sort()[0] || v.han, ct, nhap: ds.some((x) => x.nhap) }; };
+const dongGop = (ds) => { const v = ds[0]; const mo1 = ds.filter((x) => !XONG.has(x.id)); const cts = [...new Set(ds.map((x) => x.ct).filter(Boolean))]; const ct = cts.length <= 2 ? cts.join(' · ') : `${cts[0]} · +${cts.length - 1}`; return { ...v, hv: ds.map((x) => x.hv), gop: ds.map((x) => x.id), sos: Math.max(0, ...ds.map((x) => x.sos || 0)) || undefined, bac: ds.every((x) => x.bac === v.bac) ? v.bac : undefined, khan: mo1.some((x) => x.khan) ? 1 : 0, han: mo1.map((x) => x.han).filter(Boolean).sort()[0] || v.han, ct, nhap: ds.some((x) => x.nhap) }; };
 /* ---------- lịch sử + vẽ ---------- */
 function day(p, thay) {
   const truoc = S.viec;
@@ -151,7 +151,7 @@ function dongViec(v, ds, coPt, laCon) {
   const hv = mang(v); const lo = hv.length > 1; const tay = v.pn === 'tay'; const xong = v.xong || XONG.has(v.id);
   const bac = v.bac ? ` <span class="chip bac" title="Bậc vi phạm">${v.bac}</span>` : ''; const sos0 = v.sos && !laCon ? ` <span class="chip sos${v.sos}" title="SOS ${v.sos}"><span class="sr">SOS ${v.sos}</span><span aria-hidden="true">S${v.sos}</span></span>` : ''; const sos = sos0 + bac; const nhap = (v.nhap || Object.keys(nhapCua(v.id)).length) && !xong ? dauNhap() : '';
   const tc = v.laCha ? tienCon(v) : null; const tayTu = tay && !v.ten; const daXong = xong || v.chaXong; /* tayTu: việc tay không gắn HV → tên việc chiếm cột đầu */
-  const ai = laCon ? (v.pn === 'sos-con' ? v.ct : v.viecTen || v.m) : lo ? `<span class="so-hv">${hv.length} HV</span>${sos}${nhap}` : `${hv[0] || ''}${sos}${nhap}`; /* chủ SP 01/12: không bung danh sách HV ở bên trái — bấm dòng là thấy đủ */
+  const ai = laCon ? (v.pn === 'sos-con' ? v.ct : tenViec(v)) : lo ? `<span class="so-hv">${hv.length} HV</span>${sos}${nhap}` : `${hv[0] || ''}${sos}${nhap}`; /* chủ SP 01/12: không bung danh sách HV ở bên trái — bấm dòng là thấy đủ */
   const chinh = tay && v.cha ? VIEC.find((c) => c.id === v.cha) : null;
   const goc = laCon ? '' : chinh ? tenViec(chinh) : tay ? (v.ten || (v.laCha ? '' : v.ct)) : chiTiet([v.viecTen, v.sos ? v.ct.replace(/^SOS \d · /, '') : v.ct].filter(Boolean).join(' · '), v.knDs || v.kn, !!v.viecTen);
   const ct = [tayTu && v.lop ? v.lop : '', goc, tc && tc.tong ? `<span class="nw">${tc.xong}/${tc.tong} việc con</span>` : ''].filter(Boolean).join(' · ');
