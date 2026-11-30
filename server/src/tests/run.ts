@@ -10107,6 +10107,9 @@ await runPrLoi4Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as a
 // ==================================================================== TVV-THEM (chủ SP 28/11): ô TVV khi thêm học viên
 const { runPrTvvThemTests } = bocTep('prTvvThem', await import('./prTvvThem.tests.ts'));
 await runPrTvvThemTests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
+// ==================================================================== SOS-YT (PTA 30/11 + N92): lớp không GVCN → MỘT Head · theo dõi theo tuyến · đổi lịch / huỷ họp · sổ nghĩa vụ
+const { runPrSosYtTests } = bocTep('prSosYt', await import('./prSosYt.tests.ts'));
+await runPrSosYtTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

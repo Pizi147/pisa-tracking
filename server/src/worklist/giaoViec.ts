@@ -287,6 +287,18 @@ export function xongViecXuLy(studentIds: readonly number[]): void {
   if (studentIds.length) db().prepare(`UPDATE viec_xu_ly SET trang_thai = 'xong' WHERE trang_thai = 'mo' AND id IN (${DS_JSON})`).run(JSON.stringify(studentIds));
 }
 /**
+ * PTA 30/11 (kiểm kê 2 L8 / Q5): TRONG tx của lần lưu / gửi xử lý — tuyến Vi phạm đổi khoá `em{sid}` → lần xử lý `measureId`: "Bỏ theo dõi" tuyến + người theo dõi
+ * TAY việc Xử lý vi phạm đi theo (sang việc Báo PH của lần đó, chưa có thì việc Đã thực hiện — hai vế sẵn có của `SQL_TUYEN_THEO_DOI`). CHÉP, không chuyển:
+ * Hoàn tác xử lý mở lại việc cũ còn nguyên người theo dõi. Hai câu ghi.
+ */
+export function noiTheoDoiTuyen(studentId: number, measureId: number): void {
+  db().prepare(`INSERT OR IGNORE INTO tuyen_bo_theo_doi (loai, khoa, user_id, luc) SELECT 'vi_pham', ?2, user_id, luc FROM tuyen_bo_theo_doi WHERE loai = 'vi_pham' AND khoa = ?1`)
+    .run(`em${studentId}`, String(measureId));
+  db().prepare(`INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)
+      SELECT CASE WHEN b.id IS NULL THEN 'da_thuc_hien' ELSE 'bao_ph' END, COALESCE(b.id, ?2), t.user_id, 'tay', t.them_boi, t.luc
+        FROM viec_theo_doi t LEFT JOIN viec_bao_ph b ON b.measure_id = ?2 WHERE t.loai = 'xu_ly' AND t.ref_id = ?1 AND t.nguon = 'tay'`).run(studentId, measureId);
+}
+/**
  * RA-2711: đợt hết KHÔNG qua lưu / gửi (xoá vi phạm, hết cửa sổ 3 vi phạm / 2 tuần) → dòng 'mo' còn người được giao + hạn cũ; đợt sau việc hiện ở người cũ,
  * đỏ Quá hạn ngay. Lượt quét nền (`quet:doi-qua-han`, ≤ 1 lần / 60 s): dòng 'mo' mà em không còn bắt buộc xử lý (không tạm dừng — tạm dừng giữ đợt) → `xong`,
  * đợt sau `damBaoDong` làm dòng mới. Không dòng 'mo' → một câu.

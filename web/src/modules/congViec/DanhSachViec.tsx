@@ -158,7 +158,7 @@ const loaiNhom = (it: WorkItem): [string, string, number] => {
     case 'xet_lai_lo_trinh': return ['xet-lai', t('Xét lại lộ trình'), 7];
     case 'yt_xu_ly': return ['xu-ly', t('Xử lý vi phạm'), 8];
     case 'yt_thuc_hien': return ['da-lam', t('Đã thực hiện'), 9];
-    case 'khai_bac': return ['khai-bac', t('Khai cấp bậc'), 10];
+    case 'khai_bac': return ['khai-bac', t('Xác nhận cấp bậc'), 10];
     default: return [it.group, dich(it.tieuDe.split(' · ')[0]), 11];
   }
 };
@@ -493,7 +493,7 @@ const LA_GON = new Set(['phoi_hop_sos', 'phoi_hop_tvv', 'yt_xu_ly', 'yt_xem', 'y
 /** Đoạn đầu tên việc là ĐỘNG TỪ ("Thêm PA học thuật", "Xác nhận Case", "Nhập điểm …") — tên nhóm đã nói; ở nhóm gộp nhiều loại thì ghi lại bản ngắn ở đầu chi tiết. */
 const DONG_TU_DAU = /^(Thêm PA(?: học thuật)?|Xác nhận PA|Chọn PA|Xác nhận Case|Mô tả Case|Ghi kết quả PA|Ghi Mini Test|Nhập điểm|Viết Báo cáo PH|Xử lý vi phạm|Bàn giao|Báo PH kết quả Test|Báo PH|Chốt lộ trình|Bổ sung hồ sơ thiếu)(?: |$)/;
 const tenLoaiNgan = (it: WorkItem) => {
-  const tg = ({ yt_xu_ly: t('Xử lý vi phạm'), yt_xem: t('Xem vi phạm mới'), yt_thuc_hien: t('Đã thực hiện'), khai_bac: t('Khai cấp bậc'), yt_tra_lai: t('Vi phạm bị trả lại') } as Record<string, string>)[it.group];
+  const tg = ({ yt_xu_ly: t('Xử lý vi phạm'), yt_xem: t('Xem vi phạm mới'), yt_thuc_hien: t('Đã thực hiện'), khai_bac: t('Xác nhận cấp bậc'), yt_tra_lai: t('Vi phạm bị trả lại') } as Record<string, string>)[it.group];
   return tg ?? dich(it.tieuDe.split(' · ')[0]).replace(t('Thêm PA học thuật'), t('Thêm PA')).replace(t('Ghi Mini Test'), 'Mini Test');
 };
 

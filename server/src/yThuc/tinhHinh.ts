@@ -13,9 +13,10 @@ import { CHU_TOI_THIEU, HAN_HANG, PERMISSIONS, addDaysIso, duongHoSoHocVien, han
 import { can, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
+import { notify, writeAudit } from '../platform/audit.ts';
 import { activeClassOf, canManageDiscipline, gvcnCuaEm, requireRecordViolation } from './access.ts';
 import { chotLeadBaoPh, coTheGhi } from './baoPhTvv.ts';
+import { headCua } from '../worklist/nguoiNhan.ts';
 import { baoTheoDoi, conHieuLuc, donViec, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import type { WorkItem } from '../worklist/mywork.ts';
@@ -105,7 +106,7 @@ export function guiTinhHinh(p: Principal, v: { chieu?: unknown; studentIds?: unk
         themTheoDoiDong('bao_ph', viec, [p.userId], 'tay', p.userId, g.branchId ?? s.branch_id ?? null);
         emViec.push(s.id);
       } else {
-        const nhan = g.gvcn ? [g.gvcn] : quanLyCuaChiNhanh(g.branchId ?? s.branch_id);
+        const nhan = g.gvcn ? [g.gvcn] : [headCua(g.branchId ?? s.branch_id)].filter((u): u is number => !!u);   // N74: một Head — cùng người giữ việc
         for (const uid of nhan) {
           if (uid === p.userId) continue;
           notify({ userId: uid, kind: 'tinh_hinh', title: `TVV hỏi tình hình học tập · ${s.full_name} · hạn ${hanHoiTinhHinh(homNay).slice(8, 10)}/${hanHoiTinhHinh(homNay).slice(5, 7)}`,
@@ -270,7 +271,7 @@ export function tinhHinhCuaEm(p: Principal, ids: readonly number[], homNay = dem
 }
 
 /**
- * Công việc GVCN: câu TVV hỏi còn chờ ở lớp mình chủ nhiệm (một câu, chỉ mục `idx_tinh_hinh_cho`). Em không có GVCN → QL trong phạm vi giữ.
+ * Công việc GVCN: câu TVV hỏi còn chờ ở lớp mình chủ nhiệm (một câu, chỉ mục `idx_tinh_hinh_cho`). Em không có GVCN → MỘT Head (`headCua`, N74).
  * `tatCa` (QL "Của GV"): thêm câu của GVCN trong phạm vi.
  */
 export function viecHoiTinhHinhCuaToi(p: Principal, o: { today: string; tatCa: boolean; branchId: number | null; studentId?: number }): WorkItem[] {
@@ -284,7 +285,7 @@ export function viecHoiTinhHinhCuaToi(p: Principal, o: { today: string; tatCa: b
     `SELECT x.*, c.code AS class_code, c.branch_id,
             (SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = x.lop AND ta.is_core = 1 AND ta.status = 'active'
                 AND ta.effective_from <= ?1 AND (ta.effective_to IS NULL OR ta.effective_to >= ?1) ORDER BY ta.id LIMIT 1) AS gvcn
-       FROM (SELECT t.id, t.student_id, ${LOP} AS lop, t.noi_dung, t.han, t.phu_trach_id, s.full_name, gu.full_name AS nguoi_gui_ten
+       FROM (SELECT t.id, t.student_id, ${LOP} AS lop, t.noi_dung, t.han, t.phu_trach_id, s.full_name, s.branch_id AS em_branch, gu.full_name AS nguoi_gui_ten
                FROM tinh_hinh_hoc_tap t JOIN students s ON s.id = t.student_id LEFT JOIN users gu ON gu.id = t.nguoi_gui
               WHERE t.chieu = 'tvv_gvcn' AND t.trang_thai = 'mo'${o.studentId ? ' AND t.student_id = ?' : ''}) x LEFT JOIN classes c ON c.id = x.lop
       ${ql ? '' : `WHERE x.lop IN (${DS_JSON})`} ORDER BY x.han, x.id`,
@@ -297,8 +298,10 @@ export function viecHoiTinhHinhCuaToi(p: Principal, o: { today: string; tatCa: b
     if (r.phu_trach_id != null) { if (!o.tatCa || r.phu_trach_id === p.userId || !ql) continue; ownerId = r.phu_trach_id; }
     else if (r.gvcn === p.userId) ownerId = p.userId;
     else if (ql && can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: r.student_id })) {
-      if (!r.gvcn) ownerId = p.userId;
-      else if (o.tatCa) ownerId = r.gvcn;
+      /* PTA 30/11 (N74): em không GVCN → MỘT Head (`headCua` chi nhánh lớp em, không lớp → chi nhánh hồ sơ) — trước: mọi Head / Quản trị trong phạm vi. */
+      const chu = r.gvcn ?? headCua(r.branch_id ?? r.em_branch ?? null);
+      if (chu === p.userId) ownerId = p.userId;
+      else if (o.tatCa && chu) ownerId = chu;
       else continue;
     } else continue;
     const urgency = r.han < o.today ? 'overdue' : r.han === o.today ? 'today' : 'normal';

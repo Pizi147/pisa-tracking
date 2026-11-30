@@ -10,7 +10,7 @@ import { lichMtCua } from '../classes/schedule.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { COT_PRINCIPAL, activeAt, bangLop, giuOCu, boVaiBpxl, boVaiCx, can, coQuyenBuocTiepCtx, coVaiCx, editableSkills, isCoreTeacherOf, qlDiem, loadPrincipal, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, principalTuDong, scopeFor, teachesClass, type Principal } from '../permissions.ts';
+import { COT_PRINCIPAL, activeAt, bangLop, lopDayDu, giuOCu, boVaiBpxl, boVaiCx, can, coQuyenBuocTiepCtx, coVaiCx, editableSkills, isCoreTeacherOf, qlDiem, loadPrincipal, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, principalTuDong, scopeFor, teachesClass, type Principal } from '../permissions.ts';
 import { phamViHoSoGv } from '../giaoVien/phamVi.ts';
 import { allProgrammes } from '../normal/regular.ts';
 import { attemptHref, listAttempts } from '../fasttrack/attempts.ts';
@@ -44,6 +44,7 @@ import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
 import { dongViecGiao, dongXuLyHetDot, viecGiaoChoToi } from './giaoViec.ts';
 import { chuKhung, giaoChoNguoi, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
+import { headCua } from './nguoiNhan.ts';
 
 /**
  * VIỆC CỦA CHÍNH NGƯỜI ĐANG XEM.
@@ -250,7 +251,14 @@ export type WorkGroupKey =
  * Nhãn cộc lốc kiểu "Ghi kết quả" bắt người đọc tự đoán chuyện gì đã xảy ra và mình phải
  * làm gì. Một dòng giải thích ở đầu nhóm rẻ hơn nhiều so với việc mỗi người tự hiểu một kiểu.
  */
-const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
+/**
+ * PTA 30/11 (kiểm kê 2 L9 / Q6): việc "Xác nhận cấp bậc vi phạm HV cũ" giữ tới khi khai (không hạn, không tự mất sau 14 ngày im lặng). Em hồ sơ tạo TỪ mốc phát hành
+ * giữ việc mãi tới khi khai; em trước mốc giữ cửa sổ 14 ngày cũ (`HAN_HANG.khai_bac`) — không dội việc cho em cũ đã quá cửa sổ khi lên bản.
+ * ponytail: mốc cố định — muốn hiện lại cả em cũ chưa khai thì lùi mốc (một hằng).
+ */
+export const MOC_KHAI_BAC = '2026-11-17';
+export const tuNgayKhaiBac = (today: string): string => { const cu = addDays(today, -(HAN_HANG.khai_bac - 1)); return cu < MOC_KHAI_BAC ? cu : MOC_KHAI_BAC; };
+export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   /*
    * XÁC ĐỊNH NGUYÊN NHÂN (rulebook v3, S04) — Case tự tạo từ Mock Test FT và từ Giữa khoá lớp thường (PR-LT2a).
    *
@@ -309,10 +317,10 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
     label: 'Nhận thông tin',
     hint: 'Học viên chuyển lớp / đổi GV — xem thông tin để xếp lịch rồi bấm Xác nhận đã nhận.',
   },
-  /* PR-VAI-a (K1-15, Q15): em cũ mới vào web (14 ngày) mà chưa khai bậc Ý thức trước khi dùng web. */
+  /* PR-VAI-a (K1-15, Q15): em cũ mới vào web mà chưa khai bậc Ý thức trước khi dùng web — giữ tới khi khai (PTA 30/11, `tuNgayKhaiBac`). */
   khai_bac: {
     label: 'Xác nhận cấp bậc vi phạm HV cũ',
-    get hint() { return chenHan('Em đã học ở trung tâm trước khi có web — xác nhận cấp bậc vi phạm đã có để thang tính tiếp đúng. Không có hạn; qua {hang:khai_bac} thì thôi nhắc.'); },
+    get hint() { return chenHan('Em đã học ở trung tâm trước khi có web — xác nhận cấp bậc vi phạm đã có để thang tính tiếp đúng. Không có hạn — việc giữ tới khi xác nhận.'); },
   },
   /* PR-VAI-a (K5-11): em BE/ELE lên Fast Track — Quản lý đánh dấu Đạt / Không đạt kỳ vọng đầu ra. */
   /* N22 ② (P9b): tên "Kỳ vọng" (Kết quả đầu ra lớp thường là cột máy ghi ở trang Cuối khoá). Tiêu đề Case "Kỳ vọng đầu ra…" giữ (chống trùng `LIKE`). */
@@ -380,9 +388,10 @@ const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
     label: 'Xử lý vi phạm',
     get hint() { return chenHan('Em có 3 vi phạm trở lên trong tuần này + tuần trước — phải Xác nhận xử lý trong {han:xu_ly_vi_pham} (tính cả ngày ghi). Quá hạn thì Head được báo.'); },
   },
+  /* PTA 30/11 (kiểm kê 2 L5, N72 ⑤): MỘT loại việc "TVV báo PH" cho mọi nguồn — tên loại không gắn "vi phạm"; nguồn ở tên từng việc ("Báo PH · {nguồn} · {HV}"). */
   bao_ph_yt: {
-    label: 'Báo PH vi phạm',
-    get hint() { return chenHan('Em vừa được lưu xử lý vi phạm — báo phụ huynh rồi ghi kết quả (Đã báo PH / Chưa liên hệ được). Hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.'); },
+    label: 'Báo PH',
+    get hint() { return chenHan('Báo phụ huynh theo nguồn của việc (xử lý vi phạm, tình hình học tập, Trao đổi gia đình sau SOS, kết quả Progress / Final, chuyển lớp) rồi ghi kết quả (Đã báo PH / Chưa liên hệ được). Hạn {han:bao_ph_vi_pham}, tính cả ngày việc sinh.'); },
   },
   yt_tra_lai: {
     label: 'Vi phạm bị trả lại',
@@ -1631,9 +1640,17 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const lopCnPhoiHop = () => [...new Set(p.assignments
     .filter((a) => a.isCore && a.effectiveFrom <= today && (!a.effectiveTo || a.effectiveTo >= today)).map((a) => a.classId))];
   const phoiHopGiao: any[] = [];   // GV-1: việc Phối hợp SOS đã giao (rời dòng GVCN) — "Tất cả" dựng việc đứng tên người được giao
-  for (const l of !co('phoi_hop_sos') ? [] : dongPhoiHopTheoViec(tatCa ? [...gvcnLop().keys()] : lopCnPhoiHop(), undefined, tatCa ? phoiHopGiao : undefined)) {
+  /* PTA 30/11 (N74): lớp FT đang chạy CHƯA có GVCN → dòng Phối hợp SOS của MỘT Head (`headCua`); "Tất cả" mọi lớp như vậy trong phạm vi. Chỉ người có
+     `case.approve` (Head / Quản trị) — GV: 0 câu thêm; Head: GVCN các lớp đọc một lần (`gvcnLop`, nhớ trong request). */
+  const lopKhongGvcn = (): number[] => {
+    if (!p.grants.some((g) => g.permissions.has(PERMISSIONS.CASE_APPROVE))) return [];
+    const coGv = gvcnLop();
+    return [...lopDayDu().values()].filter((l) => l.status === 'active' && l.is_fast_track && !coGv.has(l.id) && (!f.branchId || l.branch_id === f.branchId)
+      && (tatCa ? can(p, PERMISSIONS.CASE_APPROVE, { classId: l.id }) : giuQl(l.branch_id ?? null))).map((l) => l.id as number);
+  };
+  for (const l of !co('phoi_hop_sos') ? [] : dongPhoiHopTheoViec([...new Set([...(tatCa ? gvcnLop().keys() : lopCnPhoiHop()), ...lopKhongGvcn()])], undefined, tatCa ? phoiHopGiao : undefined)) {
     if (f.branchId && bangLop().get(l.classId)?.branchId !== f.branchId) continue;
-    const gv = tatCa ? gvcnLop().get(l.classId) ?? p.userId : p.userId;
+    const gv = tatCa ? gvcnLop().get(l.classId) ?? headCua(cnLop(l.classId)) ?? p.userId : p.userId;
     const n = l.em.length;
     items.push({
       key: `phoi_hop_sos:${l.classId}:${l.khoa}`, group: 'phoi_hop_sos', urgency: urgencyOf(l.han, today),   // OV-12h: meeting CX có hạn 5 ngày
@@ -1896,7 +1913,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
          JOIN classes c ON c.id = e.class_id
         WHERE e.status = 'active' AND e.class_id IN (${DS_JSON}) AND substr(s.created_at, 1, 10) BETWEEN ? AND ?
         ORDER BY s.full_name`,
-    ).all(JSON.stringify(lopCn), addDays(today, -(HAN_HANG.khai_bac - 1)), today) as any[] : [];   // HAN_HANG: cùng số Hướng dẫn chèn
+    ).all(JSON.stringify(lopCn), tuNgayKhaiBac(today), today) as any[] : [];
     const trang = trangThaiYThuc([...new Set([...uv.map((r) => r.id), ...emMoi.map((r) => r.id as number)])], today);
     const khaiTheoLop = new Map<number, any[]>();
     for (const r of emMoi) {
@@ -1942,15 +1959,16 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     for (const r of uv) {
       const em = trang.get(r.id);
       if (!em || em.tamDung) continue;
-      /* LG-12 (rà #1735 P1): lớp KHÔNG có GVCN mà em có vi phạm được yêu cầu → việc `yt_xu_ly` của Quản lý chi nhánh (chưa ai giữ, QL làm được). Ngoài ra như cũ: không GVCN thì không việc. */
-      const choQl = !em.gvcnId && em.soYeuCau > 0 && can(p, PERMISSIONS.CASE_APPROVE, { classId: em.lopId, studentId: r.id });
-      if (!em.gvcnId && !choQl) continue;
-      const mine = choQl || em.gvcnId === p.userId;
+      /* PTA 30/11 (N74, thay LG-12 "mọi QL" + "luật 3 không GVCN → không ai"): lớp KHÔNG có GVCN → việc của MỘT Head chi nhánh lớp (`headCua`) — có dòng,
+         chuông, hạn như GVCN; cùng người với Tuyến / khối giao việc (`ql(branchId)`). */
+      const chu = em.gvcnId ?? headCua(cnLop(em.lopId));
+      if (!chu) continue;
+      const mine = chu === p.userId;
       if (!mine && !(tatCa && can(p, PERMISSIONS.CASE_APPROVE, { classId: em.lopId, studentId: r.id }))) continue;
       const chung = {
         studentId: r.id, studentName: r.ten, classId: em.lopId, classCode: r.lop,
         attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: 'Ý thức', count: null,
-        ownerId: em.gvcnId, owner: null, mine,
+        ownerId: chu, owner: null, mine,
       };
       const quaHan = [...em.viPham.values()];
       if (em.soBatBuoc > 0 && !em.coChoDuyet) {
