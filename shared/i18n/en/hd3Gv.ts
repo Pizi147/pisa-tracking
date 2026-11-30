@@ -204,7 +204,7 @@ export const EN_HD3_GV = {
   'mở tab Báo cáo PH của lớp.': 'opens the class Parent report tab.',
   '{hang:mini_test} sau ngày Mini Test theo lịch bổ trợ.': '{hang:mini_test} after the scheduled Mini Test date.',
   '{hang:tinh_hinh}, tính cả ngày hỏi.': '{hang:tinh_hinh}, counting the day asked.',
-  'Đã xác nhận bậc; quá {hang:khai_bac} từ khi tạo hồ sơ thì việc tự hết.': 'Level confirmed; after {hang:khai_bac} from profile creation the task ends itself.',
+  'Đã xác nhận bậc — việc giữ tới khi xác nhận, không tự hết.': 'Level confirmed — the task stays until confirmed, it does not end itself.',
   'Được yêu cầu mà không xử lý: <b>Không xử lý</b>, ghi lý do.': 'Requested but not acting: <b>Not handled</b>, give a reason.',
   'PA tới kỳ ghi (từ Chủ nhật trước hạn); nhiều HV gộp một lưới.': 'A PA reaches its period (from the Sunday before the deadline); several students share one grid.',
   'Mỗi dòng lưới: chọn <b>Tiến triển (2 tuần)</b>, gõ <b>Nhận xét</b>.': 'Each grid row: pick <b>Progress (2 weeks)</b>, type a <b>Comment</b>.',

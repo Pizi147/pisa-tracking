@@ -26,14 +26,13 @@ import { oThuong } from '../cham/LuoiThuong.tsx';
 import { XacNhanPaLo } from './XacNhanPaLo.tsx';
 import { LuoiKetQuaPa } from './LuoiKetQuaPa.tsx';
 import { tenBoEm } from './DanhSachViec.tsx';
-import { KHOA_CHAM_SPEAKING, conThieuFt, demBaiViec, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, laViecChamCheo, tenMon, tuanLich, quyCheNhapDiem, quyChePhanCong, quyChePhoiHopSos, quyChePhoiHopTvv, quyCheBaoPhTest, shortDate } from '@shared/domain/index.ts';
+import { KHOA_CHAM_SPEAKING, conThieuFt, demBaiViec, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, laViecChamCheo, tenMon, tuanLich, quyCheNhapDiem, quyChePhanCong, quyChePhoiHopSos, quyChePhoiHopTvv, shortDate } from '@shared/domain/index.ts';
 import { PanelChamSpeaking } from './PanelChamSpeaking.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { laLo, soCuaKhoa } from './lamTaiCho.ts';
 import { LoYThucPanel } from '../yThuc/LoYThucPanel.tsx';
-import { PanelXemViPham } from '../yThuc/PanelXemViPham.tsx';
 import { PanelTraLai } from './PanelTraLai.tsx';
-import { PhoiHopSosSection, type CoordTurn } from '../yThuc/PhoiHopSosSection.tsx';
+import type { CoordTurn } from '../yThuc/PhoiHopSosSection.tsx';
 import type { TomTuyen } from '../yThuc/kieu.ts';
 import { BangPhoiHop } from '../yThuc/BangPhoiHop.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -179,16 +178,10 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       /* PR-B: bàn giao khi đổi GV — `ban_giao_gv:{id}`. */
       if (it.key.startsWith('ban_giao_gv:')) return <BanGiaoGvPanel key={it.key} id={Number(it.key.split(':')[1])} onClose={onDong} onDone={doi} onTiep={onTiep} />;
       return <BanGiaoPanel key={it.key} classId={it.classId!} mon={it.key.startsWith('ban_giao_mon:') ? it.key.split(':')[2] ?? null : null} onClose={onDong} onDone={doi} onTiep={onTiep} />;
-    case 'yt_xu_ly': case 'yt_xem':
+    case 'yt_xu_ly':
       if (laLo(it)) {
-        return <LoYThucPanel key={it.key} classId={it.classId!} lop={lop} viec={it.group === 'yt_xu_ly' ? 'xu-ly' : 'ghi-nhan'}
+        return <LoYThucPanel key={it.key} classId={it.classId!} lop={lop} viec="xu-ly"
           studentIds={it.con!.map((c) => c.studentId!).filter((x) => x !== null)} han={it.due} onClose={onDong} onDone={doi} />;
-      }
-      if (it.group === 'yt_xem') {
-        return (
-          <PanelXemViPham key={it.key} studentId={it.studentId!} lop={lop} onDong={onDong} onDaLam={doi} onTiep={onTiep}
-            dau={dauViec({ han: it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC.yt_xem ?? 'viec-van-hanh'} han={it.due} /> : null, em: hv ? { id: it.studentId!, ten: hv } : null, lop })} />
-        );
       }
       return <XacNhanXuLyPanel key={it.key} studentId={it.studentId} lop={lop} dau={dauTuViec(it)} onClose={onDong} onDone={doi} onTiep={onTiep} />;
     case 'yt_hoi_tinh_hinh':
@@ -225,8 +218,6 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
     /* LPB-2a (N73, mockup v28 L3 / L4): BPXL Nhận thông tin · Chuyển lớp / Đổi GV. */
     case 'nhan_tin':
       return <PanelNhanTin key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
-    case 'phoi_hop':
-      return <PanelBaoPh key={it.key} it={it} onDong={onDong} onDaLam={doi} />;
     case 'missing_data':
       /* R3-W2 (rà 24/11): mốc PA chưa có lịch — Nhập dự kiến thi = panel Chốt ngày thi của lộ trình · Xếp lịch MTn = panel Lịch MT (hàng chưa xếp có nút Xếp lịch). */
       /* MT-QUA-THI: MT sau ngày thi — cùng panel Lịch MT (dời tuần / xoá MT tại chỗ). */
@@ -326,24 +317,6 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
                 chiAttempt={chiAttempt?.size ? chiAttempt : null} onHet={hetViec(onTiep)} />
             </LuoiTrongPanel>
           )}
-    </KhungPanel>
-  );
-}
-
-/** OV-13b: Báo PH kết quả Test của một em tại chỗ — cùng thẻ Phối hợp của hồ sơ em (`/students/:id/phoi-hop-sos`). */
-function PanelBaoPh({ it, onDong, onDaLam }: { it: WorkItem; onDong: () => void; onDaLam: () => void }) {
-  const { data, loading, error, reload } = useApi<{ rows: CoordTurn[] }>(`/students/${it.studentId}/phoi-hop-sos`, [it.studentId]);
-  /* GV-2 (N58): việc Báo PH kết quả Test (`baoph:<id>` = hành động Phối hợp) — khối Phụ trách · Hạn · Theo dõi đầu thân. */
-  const gv = useGiaoViec('phoi_hop', soCuaKhoa(it.key));
-  return (
-    <KhungPanel tieuDe={dich(it.tieuDe)} dau={dauTuViec(it, it.contextLabel)} onDong={onDong}
-      /* Lời 40: còn lượt chưa xong mà bạn làm được mới hiện câu — đã báo PH hết thì không. */
-      quyChe={data?.rows.some((r) => r.canAct && !r.summary.complete) ? quyCheBaoPhTest() : null}>
-      <div className="flex flex-col gap-3 pt-3">
-        {gv.g && <KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDaLam} />}
-        {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
-          : <PhoiHopSosSection turns={data?.rows ?? null} loading={loading} cot1="luot" onChanged={() => { reload(); onDaLam(); }} />}
-      </div>
     </KhungPanel>
   );
 }

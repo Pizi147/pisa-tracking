@@ -10,6 +10,8 @@ import type { WorkGroupKey } from '../worklist/mywork.ts';
 
 export const VIEC_CO_HAN: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>([
   'cause', 'ghi_nhan_xet', 'xac_nhan_pa', 'xem_nx_s', 'phoi_hop_sos', 'mini_test', 'no_plan', 'bao_ph_yt', 'phoi_hop_tvv', 'buoc_tiep', 'ban_giao', 'yt_xu_ly',
+  /* N92 (chủ SP 30/11): mọi việc có hạn + một người — Phân tích vẫn chỉ hiện phần GV (đọc theo người). */
+  'yt_thuc_hien', 'yt_tra_lai', 'yt_hoi_tinh_hinh', 'meeting_xep_lich', 'meeting_ket_qua', 'nhan_tin',
 ]);
 
 /**

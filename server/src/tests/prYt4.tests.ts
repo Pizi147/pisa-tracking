@@ -774,7 +774,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
       const sid = hv(lop.id); const v = ghiYc(loadPrincipal(lop.gvcn.userId), sid);   // nạp lại: GV này giờ chỉ là GV bộ môn của lớp
       assert(v.yeuCauXuLy, JSON.stringify(v));
       const it = (myworkYt.myWork(loadPrincipal(P.mbManager.userId)).items as any[]).find((i) => i.key === `yt_xu_ly:${sid}`);
-      assert(it && it.mine && it.ownerId === null && it.due === addDays(TODAY, 4) && /được yêu cầu/.test(it.reason), JSON.stringify(it));
+      assert(it && it.mine && it.ownerId === P.mbManager.userId && it.due === addDays(TODAY, 4) && /được yêu cầu/.test(it.reason), JSON.stringify(it));
       const tin = conn.prepare('SELECT user_id, kind, title FROM notifications WHERE dedup_key = ?').all(`yt-yc:${v.id}`) as any[];
       assert(tin.some((x) => x.user_id === P.mbManager.userId && x.kind === 'discipline' && /trước \d\d\/\d\d\/\d{4}$/.test(x.title)), JSON.stringify(tin));
     } finally { conn.exec('ROLLBACK TO lg12b'); conn.exec('RELEASE lg12b'); xoaNho(); }
@@ -1195,7 +1195,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(/y-thuc\/de-xuat/.test(s) && /\/gui`/.test(s) && /t\('Gửi Head duyệt'\)/.test(s) && /taiTepCho\(/.test(s) && !/Tiếp: đính kèm bằng chứng/.test(s), 'luồng');
     assert(/api\.del\(`\/y-thuc\/xu-ly\/\$\{nhapDo\.current\}`\)/.test(s) && /Cần đính kèm tệp hoặc liên kết/.test(s), 'xoá nháp + bằng chứng');
     /* TINH-HINH (mockup v20 D): không còn nút chữ "Đề xuất QL duyệt" — chọn cách xử lý tại chỗ (4 ô). */
-    assert(/(role="radiogroup" aria-label=|<ChipRadio nhan=)\{t\('Cách xử lý'\)\}/.test(s) && /t\('Khai cấp bậc'\)/.test(s), '4 cách xử lý + dòng Khai cấp bậc (Q7; rà 11/11 G3-11)');
+    assert(/(role="radiogroup" aria-label=|<ChipRadio nhan=)\{t\('Cách xử lý'\)\}/.test(s) && /t\('Xác nhận cấp bậc'\)/.test(s), '4 cách xử lý + dòng Xác nhận cấp bậc (Q7; rà 11/11 G3-11)');
   });
   /* KHAI-BAC-LO (chủ SP 28/10): ghi chú khai TUỲ CHỌN (từng em và theo lô). */
   check('YT4 (8) · Khai bậc: bậc 0 "Chưa có xử lý vi phạm" (OV-13d) + sáu bậc (Report 1 … WL 2), ngày / tháng tuỳ chọn (N70), ghi chú tuỳ chọn; sửa bằng PUT', () => {
@@ -1219,7 +1219,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const s = docW(`${YT}/ClassYThucCard.tsx`);
     /* Y-THUC-V2: Bước tiếp — Xác nhận xử lý / Đề xuất / Đã xem chỉ khi canManage; Khai bậc trong hộp thang theo hv.canManage. */
     assert(/d\.canManage && !x\.deXuat/.test(s) && /d\.canManage \? nutChinh\(t\('Xác nhận xử lý'\)/.test(s)   /* GD-19: \"Đã xem\" bỏ; vi phạm không việc — nút Xác nhận xử lý theo canManage */
-      && /const coNut = d\.canManage/.test(docW(`${YT}/ThangYThuc.tsx`)) && /hv\?\.canManage && <button/.test(s) && /d\.canManage && \(\s*<MenuDong[\s\S]{0,200}?key: 'cap-bac', nhan: t\('Khai \/ sửa cấp bậc'\)/.test(s), 'ẩn theo quyền');   // TINH-HINH (mockup v20): Khai / Chọn nhiều trong ⋯, chỉ khi canManage
+      && /const coNut = d\.canManage/.test(docW(`${YT}/ThangYThuc.tsx`)) && /hv\?\.canManage && <button/.test(s) && /d\.canManage && \(\s*<MenuDong[\s\S]{0,200}?key: 'cap-bac', nhan: t\('Xác nhận \/ sửa cấp bậc'\)/.test(s), 'ẩn theo quyền');   // TINH-HINH (mockup v20): Khai / Chọn nhiều trong ⋯, chỉ khi canManage
     assert(/d\.canRecord && <button[\s\S]{0,200}?\+ Vi phạm \/ Nhắc nhở/.test(s), '+ Vi phạm / Nhắc nhở');
   });
   check('YT4 (9) · Phối hợp (K3-38): "Meeting CX/GĐCN (sau Mock)" — nhãn một chỗ; UI-3 (mockup U10 K8) bỏ chữ phụ thừa, hàng 3 cột tên · hạn · nút', () => {
@@ -1231,8 +1231,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   check('UI-Y-THUC-HV · tab HV tự biết lớp thường khi không truyền `thuong` (panel Công việc yt_xem): "Phối hợp" không chữ SOS', () => {
     const s = docW(`${YT}/StudentYThucSection.tsx`);
     assert(/const thuong = thuongVao \?\? d\.chuoi\.nhan === 'lớp thường'/.test(s) && !/thuong = false/.test(s), 'tự biết lớp thường');
-    /* Y-THUC-V2 (mockup K8b): việc yt_xem mở panel gọn PanelXemViPham (dải ①②③ + vi phạm mới), không nhét cả tab HV. */
-    assert(/<PanelXemViPham key=\{it\.key\} studentId=\{it\.studentId!\}/.test(docW('web/src/modules/congViec/PanelViec.tsx')), 'panel Công việc yt_xem');
+    /* SOS-YT (30/11): việc `yt_xem` đã bỏ (LG-11) — panel PanelXemViPham gỡ cùng mã chết. */
   });
   check('YT4 (10) · Tab HV (TINH-HINH v20 A4 → GD-7 ③ K4a → HV-YT-BO-TAB-CON v23 Y1): hết tab nhỏ, Phối hợp SOS ngay dưới thang, một bảng Đang chờ + Lịch sử gập (LichSuGap), cùng dòng DongLan với tab lớp, lọc loại + phạm vi, không ô tick', () => {
     const s = docW(`${YT}/StudentYThucSection.tsx`);

@@ -217,7 +217,7 @@ export const HD_GV: HuongDan = {
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & Phối hợp › Vi phạm', duong: CV },
       khiCo: 'HV đã học ở trung tâm trước khi có web, hồ sơ mới tạo: GVCN xác nhận cấp bậc vi phạm cũ.',
       buoc: ['Chọn <b>Bậc đã xử lý</b> và ngày hoặc tháng.', 'Bấm <b>Xác nhận</b>; nhiều HV: chọn HV, đặt bậc, lưu một lần.'],
-      xong: 'Đã xác nhận bậc; quá {hang:khai_bac} từ khi tạo hồ sơ thì việc tự hết.',
+      xong: 'Đã xác nhận bậc — việc giữ tới khi xác nhận, không tự hết.',
       sai: 'Sửa bậc đã khai: <b>Sửa cấp bậc</b>, ghi <b>Lý do sửa</b>, <b>Gửi Head duyệt</b>; bậc cũ giữ tới khi Head duyệt.',
       sau: 'Thang vi phạm tính tiếp từ bậc đã xác nhận.',
       tuKhac: ['cấp bậc', 'hv cũ', 'khai bậc'],

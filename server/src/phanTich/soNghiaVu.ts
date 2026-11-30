@@ -273,6 +273,9 @@ const NHAT_KY_HAN: [RegExp, string][] = [
   [/^(?:baoph|bao-ph):(\d+)$/, 'bao_ph'],
   [/^phoi-hop-xong:(\d+)$/, 'phoi_hop'],
   [/^(?:phoi_hop_viec|phoi-hop-giao-xong):(\d+)$/, 'phoi_hop'],   // GV-1: việc Phối hợp đã giao — hạn gốc theo hành động
+  /* N92: loại `viec_han_lan` của khối giao việc (`suaHan`). */
+  [/^yt_thuc_hien:(\d+)$/, 'da_thuc_hien'], [/^yt_tra_lai:(\d+)$/, 'tra_lai'], [/^yt_hoi_tinh_hinh:(\d+)$/, 'tinh_hinh'],
+  [/^meeting_(?:xep_lich|ket_qua):(\d+)$/, 'meeting'], [/^nhan_tin:(\d+)$/, 'nhan_tin'],
 ];
 
 /**

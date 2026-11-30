@@ -513,7 +513,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
               {/* Mockup v20: Khai / sửa cấp bậc · Chọn nhiều vào ⋯ (thao tác giữ nguyên). */}
               {d.canManage && (
                 <MenuDong lopNut="btn h-9 min-w-[36px] max-sm:h-11 max-sm:min-w-[44px]" muc={[
-                  { key: 'cap-bac', nhan: t('Khai / sửa cấp bậc'), onChon: () => setLoMo({ viec: 'cap-bac', ids: null }) },
+                  { key: 'cap-bac', nhan: t('Xác nhận / sửa cấp bậc'), onChon: () => setLoMo({ viec: 'cap-bac', ids: null }) },
                   { key: 'chon-nhieu', nhan: chonN.bat ? t('Tắt chọn nhiều') : t('Chọn nhiều'), onChon: batChon },
                 ]} />
               )}
@@ -637,7 +637,7 @@ function ThangEm({ sid, ten, homNay, onKhai, onLichSu }: { sid: number; ten: str
       {error ? <LoiTaiNho chu={error.message} onRetry={reload} className="px-0 py-1" /> : !hv ? <Skeleton rows={2} /> : <ThangYThuc d={hv} homNay={homNay} phu={ten} lanXuLy khung={false} />}
       <span className="flex items-center justify-between gap-3">
         <button type="button" className="link min-h-[30px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold max-sm:min-h-[44px]" onClick={onLichSu}>{t('Lịch sử của HV ›')}</button>
-        {hv?.canManage && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={onKhai}>{t('Khai / sửa cấp bậc')}</button>}
+        {hv?.canManage && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={onKhai}>{t('Xác nhận / sửa cấp bậc')}</button>}
       </span>
     </>
   );

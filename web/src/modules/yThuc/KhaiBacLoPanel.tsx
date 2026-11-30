@@ -59,7 +59,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
   const lf = useLoiForm();
   useEffect(() => { if (!thang && homNay) setThang(homNay.slice(0, 7)); }, [homNay]);
 
-  const tieuDe = t('Khai / sửa cấp bậc vi phạm');
+  const tieuDe = t('Xác nhận / sửa cấp bậc vi phạm');
   const ds: EmLo[] = data ? (studentIds ? data.em.filter((e) => studentIds.includes(e.studentId)) : data.em) : [];
   const duoc = ds.filter((e) => e.capBac.duoc);
   const tickDuoc = duoc.filter((e) => tick.has(e.studentId)).length;

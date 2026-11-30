@@ -2,8 +2,8 @@
 import type { Dich } from '../en.ts';
 
 export const EN_KHAI_BAC_LO = {
-  'Khai / sửa cấp bậc': 'Set conduct levels',
-  'Khai / sửa cấp bậc vi phạm': 'Set conduct levels',
+  'Xác nhận / sửa cấp bậc': 'Set conduct levels',
+  'Xác nhận / sửa cấp bậc vi phạm': 'Set conduct levels',
   'bậc cao nhất HV đã bị xử lý trước khi dùng web': 'highest level reached before using the web',
   'Chọn tất cả ({n})': 'Select all ({n})',
   'Áp bậc': 'Apply level',

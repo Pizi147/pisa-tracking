@@ -61,4 +61,7 @@ export const EN_GIAO_VIEC_2 = {
   'Head làm được': 'Head can do it', 'hạn tạm dừng': 'deadline paused', 'Mở tab Ý thức của HV ›': 'Open the student’s Conduct tab ›', 'Bạn đang theo dõi · TVV của HV vẫn ghi Báo PH được': 'You are following · as the student’s consultant you can still record the parent report',
   /* NHẸ HƠN PR-2b: dòng vi phạm mở ở panel Báo PH */
   'Ngày · người ghi': 'Date · recorded by', 'Không tải được tệp': 'Could not load files',
+  /* PTA 30/11: đổi lịch / huỷ họp · Báo lại PH */
+  'Huỷ họp': 'Cancel meeting', 'Khôi phục họp': 'Restore meeting', 'Đã huỷ họp': 'Meeting cancelled', 'Đã khôi phục họp': 'Meeting restored',
+  'Lịch họp': 'Meeting time', 'Báo lại PH': 'Tell parents again', 'Hoàn tác báo lại PH': 'Undo tell parents again', 'Đã mở lại việc Báo PH': 'Parent report task reopened',
 } as const;
