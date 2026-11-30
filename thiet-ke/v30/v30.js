@@ -156,7 +156,7 @@ function dongViec(v, ds, coPt, laCon) {
 /* Speaking chi nhánh khác: gập sẵn dưới mục Speaking; chọn chi nhánh ngay trên thanh */
 function cnKhac(coPt) {
   const vs = VIEC.filter((v) => v.cn === S.cn); let moCn = false; try { moCn = localStorage.getItem('v30-cnk') === '1'; } catch (e) {}
-  return `<section class="ds ds-cn ${moCn ? '' : 'gap'}" aria-label="Speaking chi nhánh khác"><div class="ds-dau phu-dau"><button type="button" class="gap-nut" data-a="gap-cn" aria-expanded="${moCn}" aria-label="Gập / mở chi nhánh khác">${chev('')}</button><h3>CN khác</h3><button type="button" class="o-chon" data-a="chon-cn" aria-haspopup="menu" aria-expanded="false" aria-label="Chi nhánh: ${S.cn}">${S.cn}</button><span class="don"><b>${vs.length}</b> việc</span>${ii('Bài Speaking của chi nhánh khác, bạn chấm được. Bài quá cũ không vào đây.')}</div>${vs.map((v) => dongViec(v, vs, coPt)).join('')}</section>`;
+  return `<section class="ds ds-cn ${moCn ? '' : 'gap'}" aria-label="Speaking chi nhánh khác"><div class="ds-dau phu-dau"><button type="button" class="gap-nut" data-a="gap-cn" aria-expanded="${moCn}" aria-label="Gập / mở chi nhánh khác">${chev('')}</button><h3>CN khác</h3><button type="button" class="o-chon" data-a="chon-cn" aria-haspopup="menu" aria-expanded="false" aria-label="Chi nhánh: ${S.cn}">${S.cn}</button><span class="don"><b>${vs.length}</b> việc</span>${ii('Bài Speaking của chi nhánh khác, bạn chấm được. Bài quá hạn hơn 30 ngày đã huỷ chấm, không vào đây.')}</div>${vs.map((v) => dongViec(v, vs, coPt)).join('')}</section>`;
 }
 function veDanhSach() {
   const ds = tapViec(); const xg = vuaXong();

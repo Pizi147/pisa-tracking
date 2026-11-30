@@ -328,3 +328,5 @@ Rà tay từng ý của đề bài (không dựa vào điểm critique). "Mã" =
 | 4.4 | Speaking | Bỏ khung nửa-nửa (hết tràn); GV chấm mặc định = người đang dùng; bỏ cột Kết quả + giờ; mục **CN khác** gập sẵn, ô chọn chi nhánh trên thanh. |
 
 **[Chạm logic → PTA Plan]** (a) bỏ "Chưa liên hệ được · lần n" và nút "Báo lại PH" — chưa xong thì ghi vào Kết quả, xong thì bấm Hoàn thành, bấm lại để mở lại · (b) bỏ Tiến độ "Tạm ngưng · xem lại" của việc tay · (c) nút riêng của panel dạng form (Chốt PA, Gửi lại, Lưu xử lý, Phân công…) đang gộp vào Hoàn thành — chờ chủ SP xác nhận · (d) CN khác: ngưỡng "quá cũ" chưa có số · (e) bỏ lọc Báo PH.
+
+**PTA trả lời 01/12 (N100–N104, plan.md 1.6):** (a) đồng ý — máy chủ không đếm lần, không tự mở lại; lịch đổi thì người làm nhận tin Cập nhật và tự bấm huỷ Hoàn thành · (b) đồng ý · (c) CHỜ chủ SP; gợi ý PTA: một nút mỗi panel, nhãn nói đúng việc khi nút làm thêm việc ngoài khép việc ("Gửi Head duyệt", "Xác nhận · 3 HV"), còn lại "Hoàn thành" · (d) quyền chấm chéo chi nhánh đã có (S-CHEO-CN); "quá cũ" = quá hạn > 30 ngày (N81) · (e) đồng ý (N102).
