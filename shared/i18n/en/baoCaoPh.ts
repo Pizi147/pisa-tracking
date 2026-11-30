@@ -85,7 +85,6 @@ export const EN_BAO_CAO_PH = {
   'đã sửa · gốc {so}': 'edited · original {so}',
   'Về điểm gốc': 'Back to original score',
   'Báo cáo PH · đọc': 'Parent report · read',
-  'Viết hộ': 'Write on behalf',
   '{n} tiêu chí chưa chọn': '{n} criteria not chosen',
   'Lần sửa cuối': 'Last edited',
   'Viết báo cáo PH': 'Wrote parent report',

@@ -182,7 +182,7 @@ export const EN_HD_V3C = {
   'Có nhật ký ở <b>Lịch sử</b>.': 'There is a log in <b>History</b>.',
   'Bấm dòng em: panel mở bên phải, làm xong không rời trang; <b>Việc tiếp ›</b> sang việc kế.': 'Tap a student row: a panel opens on the right, you stay on the page; <b>Next task ›</b> moves to the next task.',
   'Nút ⓘ cạnh tên nhóm nói hạn: Báo PH {han:bao_ph_vi_pham}; Bước tiếp sau thi {han:buoc_tiep_sau_thi} từ ngày có kết quả; Chốt ngày thi, Bổ sung hồ sơ không hạn.': 'The ⓘ next to a group name states its due date: Parent call {han:bao_ph_vi_pham}; next step after the exam {han:buoc_tiep_sau_thi} from the day the result is in; Set exam date and Complete profile have none.',
-  'Chỉ có việc của bạn — không có <b>Làm thay</b>; Head mới xem việc người khác.': 'Only your own tasks — no <b>Do it for them</b>; Heads see other people tasks.',
+  'Chỉ có việc của bạn; Head mới xem việc người khác.': 'Only your own tasks; Heads see other people’s tasks.',
   '<b>Lọc theo hạn</b>: <b>Mọi hạn</b> · <b>Quá hạn</b> · <b>Hôm nay</b>.': '<b>Filter by due date</b>: <b>Any due date</b> · <b>Overdue</b> · <b>Today</b>.',
   '<b>Lọc thêm</b>: chi nhánh, khung Fast Track / Lớp thường.': '<b>More filters</b>: branch, Fast Track / Normal class frame.',
   '<b>Việc của tôi ›</b> (cả ô bấm) mở Công việc; <b>Báo PH đúng hạn</b> mở panel ngay tại trang.': '<b>My tasks ›</b> (the whole tile is tappable) opens Tasks; <b>Parent call on time</b> opens a panel on the page.',
