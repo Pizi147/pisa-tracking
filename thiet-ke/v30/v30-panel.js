@@ -81,6 +81,67 @@ const moTaCha = (v) => { const c = VIEC.find((x) => x.id === v.cha); if (!c) ret
 /* mô tả mặc định của việc chính SOS (chủ SP 01/12): trạng thái + điểm thiếu + kỳ vọng tiếp theo + phần việc từng vai */
 const MO_TA_SOS = (v) => { const mt = v.lop === 'MB FT 101' ? ['MT2', 'MT3 · W4&nbsp;DEC'] : ['MT1', 'MT2 · W4&nbsp;DEC']; return `<p><b>${mang(v)[0]}</b> đang ở trạng thái <b>SOS ${v.sos}</b> sau <b>${mt[0]} · W4&nbsp;NOV</b>.</p><ul><li>Overall <b>4.5:</b> Reading <b>−1.5</b> · Writing <b>−1.0</b> · Listening <b>−0.5</b> · Speaking đạt kỳ vọng</li><li>Kỳ vọng tiếp theo: ${mt[1]} · <b>5.5</b> · Target <b>6.0</b></li><li><b>GVCN:</b> Trao đổi ngắn với HV.</li><li><b>TVV:</b> Trao đổi với Phụ huynh HV.</li><li><b>CX/GĐCN:</b> Lên lịch meeting với HV để nắm nguyện vọng, khó khăn và thống nhất định hướng hỗ trợ.</li></ul>`; };
 
+/* ===== THÂN CASE (N37: Case – Phương án – Kết quả PA là MỘT tuyến). Giữ mạch web đang có: Case → Phương án · n (kết quả nằm trong từng PA) → Kết luận. ===== */
+const NN = { Listening: ['Từ vựng / ngữ pháp', 'Tư duy và kỹ năng làm bài', 'Tâm lý và độ tập trung', 'Ngôn ngữ', 'Khác'], Reading: ['Từ vựng / ngữ pháp', 'Kỹ năng làm bài', 'Tư duy logic', 'Quản lý thời gian', 'Khác'], Writing: ['Đáp ứng yêu cầu đề', 'Tổ chức bài / liên kết ý', 'Từ vựng', 'Ngữ pháp', 'Khác'], Speaking: ['Trôi chảy / mạch lạc', 'Từ vựng', 'Ngữ pháp', 'Phát âm', 'Khác'], Grammar: ['Từ vựng', 'Ngữ pháp', 'Khác'] };
+const TIEN = ['Tiến bộ rõ', 'Tiến bộ một phần', 'Không tiến bộ', 'Kém hơn', 'Chưa đủ dữ liệu'];
+const MT_CASE = { Listening: 'Nghe sót ý ở đoạn nói nhanh, chưa quen ghi chú.', Reading: 'Đọc chậm, chưa quen dạng True / False / Not Given.', Writing: 'Bài thiếu ý phát triển, câu ghép còn sai.', Speaking: 'Trả lời được ý chính, hay ngập ngừng.', Grammar: 'Nhầm thì quá khứ và hiện tại hoàn thành.' };
+const paCua = (v) => v.pa || ({
+  'mo-ta': [{ loai: v.sos === 3 ? 'Học Tutor' : 'Xếp tự học', qc: 1, moc: v.sos === 3 ? 'đến MT3' : '1 tháng', tt: 'cho' }],
+  'xac-nhan-s': [{ loai: 'Xếp tự học', qc: 1, moc: '1 tháng', tt: 'xn' }],
+  'xac-nhan': [{ loai: 'Bổ trợ', may: 1, nd: '4 buổi, GVBM dạy.', moc: 'đến Cuối khoá', tt: 'cho' }],
+  'them-pa': [],
+  'xn-pa': [{ loai: 'Xếp tự học', qc: 1, moc: '1 tháng', tt: 'xn' }],
+  'chon-pa': [{ loai: 'Tăng cường bài tập', cuaGv: 1, nd: 'Viết lại Task 1, 2 bài / tuần.', moc: 'đến MT3', day: ten(v.giu), tt: 'chon' }, { loai: 'Xếp tự học', qc: 1, moc: '1 tháng', tt: 'chon' }],
+}[v.buoc] || []);
+function thanCase(v, hv, lo, daHv) {
+  const b = v.buoc; const kn = v.kn; const chang = /^(mo-ta|xac-nhan|xac-nhan-s)$/.test(b) ? 0 : /^(them-pa|xn-pa|chon-pa)$/.test(b) ? 1 : 2;
+  const xong = daHv || XONG.has(v.id); /* bước của việc này đã làm xong cho HV đang xem */
+  const lam = !RO && !xong; const tiep = lo ? ' · HV tiếp ›' : '';
+  const nutChinh = (nhan) => `<button type="button" class="nut nut-chinh" data-a="${lo ? 'buoc-case' : 'chinh'}">${nhan}${tiep}</button>`;
+  const nut = (c) => `<div class="hang-nut">${c}</div>`;
+  const nutC = (cls, dau) => `<span class="cn-c" aria-hidden="true">${cls === 'xong' ? '<svg><use href="#i-check"/></svg>' : dau}</span>`;
+  const chan = /^(chan|loi-o)$/.test(S.tt);
+  /* ---- ① Case: căn cứ + nguyên nhân + mô tả (không có "kết quả": kết quả nằm ở Phương án) ---- */
+  const cc = canCu(b === 'xac-nhan' ? [['Progress', '14/25', 'chua'], ['Ngưỡng', '18/25']] : b === 'them-pa' ? [['Nguồn', 'tạo tay 25/11/2026'], ['Mức độ', 'Bình thường']] : b === 'mini' ? [['Final', '62 %', 'chua'], ['Ngưỡng', '70 %']] : [['Điểm', '4.0', 'chua'], ['Kỳ vọng', '5.5'], ['Thiếu', '−1.5', 'chua'], ['MT trước', '4.5']]);
+  const oMt = (gt) => tr('Mô tả', oDai('Ví dụ: HV chưa quen dạng bài, đọc chậm', 'mt', { lop: chan ? 'loi' : '', toi: 'mt', gt }), { bb: 1, duoi: `<span class="duoi">${chan ? '<span class="loi-chu">Cần mô tả ít nhất 8 ký tự</span>' : ''}<span class="dem-kt">0 / 500</span></span>` });
+  const oNn = (on) => tr('Nhóm nguyên nhân', chon(NN[kn], on), { bb: 1 });
+  let c1;
+  if (chang === 0 && lam) {
+    c1 = b === 'xac-nhan-s'
+      ? cc + `<div class="khoi"><h4>Nhận xét chấm chéo · Hoàng Thị Hà</h4><div class="doc khung" data-nx-cheo>Trả lời ngắn, thiếu ví dụ. Phát âm cuối từ chưa rõ.</div><button type="button" class="nut nut-ma nut-nho" style="justify-self:start" data-a="dung-nx">Dùng nhận xét này làm mô tả</button></div>` + oNn([0]) + oMt(nhapCua(v.id).mt == null ? MT_CASE[kn] : '') + nut(nutChinh('Xác nhận Case'))
+      : cc + oNn([]) + oMt('') + nut(nutChinh(b === 'xac-nhan' ? 'Xác nhận Case' : 'Lưu mô tả'));
+  } else {
+    c1 = cc + `<div class="nguon"><span class="lb">Nguyên nhân</span><span class="gt"><b>${NN[kn][1]}</b></span></div>` + vb('Mô tả', MT_CASE[kn], !RO);
+  }
+  /* ---- ② Phương án · n: mỗi PA một thẻ; kết quả từng kỳ nằm TRONG thẻ PA ---- */
+  const pas = paCua(v); const dangO = v.paDang || 0;
+  const TT = { cho: b === 'xac-nhan' ? 'chạy khi xác nhận Case' : 'chờ mô tả Case', xn: 'chờ xác nhận', chon: '', dang: 'đang thực hiện', xong: 'xong' };
+  const formPa = (p) => `<div class="pa-form">${tr('Nội dung', oDai('Ví dụ: Tự học theo lộ trình, nộp bài hằng tuần', 'nd'), { bb: 1, duoi: '<span class="duoi"><span class="dem-kt">0 / 200</span></span>' })}<div class="hang-sat">${tr('Bắt đầu', oNgay('01/12/2026', 'Bắt đầu'), { bb: 1 })}${tr(/Tutor/.test(p.loai) ? 'Tổng số buổi' : 'Số buổi', oChu('1–60', { lop: 'ngan' }))}${/Tự học|Tutor/.test(p.loai) ? '' : tr('Người dạy', oChon(ten(v.giu)))}</div>${nut(nutChinh('Xác nhận PA') + `<button type="button" class="nut nut-ma" data-a="toast" data-t="Mở ô Đề xuất PA khác: loại + lý do → Head duyệt; PA quy chế chờ">Đề xuất PA khác…</button>`)}</div>`;
+  const formKq = (p, cuoi) => `<div class="pa-form"><h4>${cuoi ? 'Kết quả cuối' : 'Kỳ ' + (v.ky || 1)} · hạn ${fmt(v.han)}</h4>${tr('Tiến triển', doan(cuoi ? TIEN.slice(0, 4) : TIEN, v.nhap ? 0 : -1), { bb: 1 })}${tr('Nhận xét', oDai('Ví dụ: HV học được gì, còn yếu gì', 'nx', { gt: v.nhap && nhapCua(v.id).nx == null ? 'MT2 Listening đạt kỳ vọng, giữ nhịp luyện.' : '' }), { bb: 1, duoi: '<span class="duoi"><span class="dem-kt">0 / 200</span></span>' })}${/Tutor/.test(p.loai) ? `<div class="hang-sat">${tr('Buổi đã học', oChu('a / b', { lop: 'ngan', gt: p.buoi || '' }))}${tr('Tutor', oChon('Phạm Thanh Xuân'))}</div>` : cuoi ? '' : `<div class="hang-sat">${tr('Số buổi kỳ này', oChu('0', { lop: 'ngan' }))}</div>`}${cuoi ? `<label class="nw" style="display:inline-flex;gap:8px;align-items:center"><input type="checkbox" class="tick" checked> Hoàn thành Case</label>` : tr('Quyết định', doan(p.qc ? ['Giữ nguyên', 'Điều chỉnh', 'Xin hỗ trợ Head'] : ['Giữ nguyên', 'Điều chỉnh', 'Kết thúc PA'], 0), { bb: 1 })}${nut(nutChinh('Lưu') + `<button type="button" class="nut" data-a="luu-nhap">Lưu nháp</button>`)}</div>`;
+  const formMini = () => `<div class="pa-form"><h4>Mini Test${ii('Từ 70 %: mọi Case của nhóm bổ trợ tự hoàn thành. Dưới 70 %: Head xét lại lộ trình.')}</h4><div class="hang-sat">${tr('Mini Test (%)', oChu('0–100', { lop: 'ngan' }), { bb: 1 })}${tr('Ngày làm Mini Test', oNgay('30/11/2026'))}</div>${nut(nutChinh('Lưu'))}</div>`;
+  const the = (p, i) => {
+    const moO = chang === 2 && i === dangO && lam; const moXn = chang === 1 && b === 'xn-pa' && p.tt === 'xn' && lam;
+    const kq = (p.kq || []).length ? `<ul class="kq-ds" aria-label="Kết quả đã ghi">${p.kq.map(([k, n, m, nx]) => `<li class="${m === 'không ghi' ? 'khong' : ''}"><span class="ky">${k}</span><time>${n}</time><span><b>${m}</b> · ${nx}</span></li>`).join('')}</ul>` : '';
+    const tt = xong && (moXn || p.tt === 'xn') && chang === 1 ? 'đang thực hiện' : TT[p.tt];
+    return `<div class="pa ${p.tt} ${moO || moXn ? 'mo' : ''}"><div class="pa-dau"><b>${p.loai}</b>${p.qc ? '<span class="pa-qc">theo quy chế</span>' : p.may ? '<span class="pa-qc">máy tạo</span>' : ''}<span class="pa-phu">${[p.moc, p.day, p.buoi ? p.buoi + ' buổi' : ''].filter(Boolean).join(' · ')}</span><span class="pa-tt">${tt}</span></div>${p.nd ? `<p class="pa-nd">${p.nd}</p>` : ''}${kq}${moXn ? formPa(p) : moO ? (b === 'mini' ? formMini() : formKq(p, b === 'kq-cuoi')) : ''}</div>`;
+  };
+  let c2;
+  if (b === 'chon-pa' && lam) c2 = `<div class="lo" role="radiogroup" aria-label="Chọn PA"><label><input type="radio" name="pa" class="tick" checked><b>Theo PA quy chế</b><span class="dim">Xếp tự học · 1 tháng</span><span></span></label><label><input type="radio" name="pa" class="tick"><b>Giữ PA của tôi</b><span class="dim">Tăng cường bài tập · Viết lại Task 1, 2 bài / tuần</span><span class="tt-lo">Head duyệt · 3 ngày</span></label></div>` + nut(nutChinh('Chốt PA'));
+  else if (b === 'them-pa' && lam) c2 = `<div class="pa mo"><div class="pa-form" style="border:0;padding:0"><div class="hang2">${tr('Loại PA', oChon('Chọn loại PA'), { bb: 1, i: 'Xếp tự học · Học Tutor · Điều chỉnh cách dạy · Tăng cường bài tập: GV tự làm. Hỗ trợ học thuật · Khác: Head duyệt.' })}${tr('Người dạy', oChon(ten(v.giu)))}</div>${tr('Nội dung', oDai('Ví dụ: Luyện Task 1 biểu đồ, 2 bài / tuần', 'nd'), { bb: 1, duoi: '<span class="duoi"><span class="dem-kt">0 / 200</span></span>' })}<div class="hang-sat">${tr('Bắt đầu', oNgay('01/12/2026', 'Bắt đầu'), { bb: 1 })}${tr('Số buổi', oChu('1–60', { lop: 'ngan' }))}</div>${nut(nutChinh('Thêm PA'))}</div></div>`;
+  else c2 = (b === 'them-pa' ? [{ loai: 'Tăng cường bài tập', nd: 'Luyện Task 1 biểu đồ, 2 bài / tuần.', moc: 'đến 15/12/2026', day: ten(v.giu), tt: 'dang' }] : b === 'chon-pa' ? pas.slice(1) : pas).map(the).join('') || '<span class="dim">Chưa có phương án</span>';
+  if (!RO && chang > 0 && b !== 'them-pa') c2 += `<button type="button" class="nut nut-ma nut-nho vc-them" data-a="toast" data-t="Mở form Thêm PA ngay trong thẻ (loại · nội dung · bắt đầu)">${ic('plus')}Thêm PA</button>`;
+  /* ---- ③ Kết luận ---- */
+  const conPa = pas.filter((p) => p.tt !== 'xong').length;
+  const c3 = RO ? '' : `<div class="hang-nut"><button type="button" class="nut" ${chang < 2 || conPa ? 'disabled' : ''} data-a="toast" data-t="Đã hoàn thành Case · Mở lại">Hoàn thành Case</button>${chang < 2 || conPa ? `<span class="dim">${chang === 0 ? 'cần mô tả và phương án trước' : chang === 1 ? 'chưa có phương án chạy' : `còn ${conPa} PA chưa khép`}</span>` : ''}<button type="button" class="nut nut-ma" data-a="toast" data-t="Mở lý do Không cần theo dõi → Head duyệt">Không cần theo dõi…</button></div>`;
+  const tt1 = chang > 0 || xong ? 'xong' : 'dang'; const tt2 = chang === 0 ? (xong ? 'dang' : 'cho') : 'dang';
+  const nPa = b === 'them-pa' && lam ? 0 : b === 'chon-pa' ? 1 : pas.length;
+  return `<ol class="tuyen-case" aria-label="Tuyến của Case">
+    <li class="cn ${tt1}">${nutC(tt1, 1)}<div class="cn-dau"><h3>Case</h3><span class="phu">${chang > 0 || xong ? `${ten(v.giu)} · ${fmt(cong(v.han, -6))}` : 'chờ ' + (b === 'mo-ta' ? 'mô tả' : 'xác nhận')}</span></div><div class="cn-than">${c1}</div></li>
+    <li class="cn ${tt2}">${nutC(tt2, 2)}<div class="cn-dau"><h3>Phương án${nPa ? ' · ' + nPa : ''}</h3><span class="phu">${chang === 2 ? 'kết quả ghi theo kỳ 2 tuần' : ''}</span></div><div class="cn-than">${c2}</div></li>
+    <li class="cn cho">${nutC('cho', 3)}<div class="cn-dau"><h3>Kết luận</h3></div><div class="cn-than">${c3}</div></li>
+  </ol>`;
+}
+
 const PN = {
   /* ---------- Chấm bài ---------- */
   luoi(v) {
@@ -102,31 +163,21 @@ const PN = {
     return { tieu: `Chấm Speaking · ${v.lop}`, than: `${tr('GV chấm', oChon(ten(toi())), { i: 'Mặc định là bạn. Người chấm khác GV phụ trách Speaking và có nhận xét: GV phụ trách nhận việc Xác nhận Case.' })}<div class="lc lc-s" style="--n:1" data-luoi><div class="h dau"><span>HV</span><span>S</span></div>${hang}</div>`,
       luu: `<span class="luu da" data-luu>✓ Đã lưu · còn <b class="so">${hv.length - 1}</b> HV</span>`, nut: 'Việc tiếp ›', i: 'Mọi GV Speaking chấm được. Bài không của riêng ai. Bấm ô điểm để chấm đủ tiêu chí.' };
   },
-  /* ---------- Case & PA ---------- */
+  /* ---------- Case: THÂN CASE MỘT TUYẾN — mọi việc Case mở cùng một thân, đúng chặng đang chờ ---------- */
   case(v) {
-    const hv = mang(v); const lo = hv.length > 1; const b = v.buoc; const kn = v.ct.split(' · ').pop();
-    const cc = canCu([['Điểm', '4.0', 'chua'], ['Kỳ vọng MT2', '5.5'], ['Thiếu', '−1.5', 'chua'], ['MT trước', '4.5']]);
-    const nx = `<div class="khoi"><h4>Nhận xét bài</h4><div class="doc khung">Làm kịp 2/3 passage. Sai nhiều ở câu True / False / Not Given.</div></div>`;
-    const nn = tr('Nhóm nguyên nhân', chon(['Từ vựng', 'Kỹ năng làm bài', 'Thiếu luyện tập', 'Tâm lý', 'Khác'], b === 'mo-ta' ? [] : [1]), { bb: 1 });
-    const mt = tr('Mô tả', oDai('Ví dụ: HV chưa quen dạng bài, đọc chậm', 'mt', { lop: S.tt === 'chan' ? 'loi' : '' }), { bb: 1, duoi: `<span class="duoi">${S.tt === 'chan' ? '<span class="loi-chu">Cần mô tả ít nhất 8 ký tự</span>' : ''}<span class="dem-kt">0 / 500</span></span>` });
-    const pa = (t, c, x = '') => `<div class="nguon"><span class="lb">PA</span><span class="gt"><b>${t}</b><span class="dim">${c}</span>${x}</span></div>`;
-    const bo = (than) => (lo ? `<div class="hai-cot">${dsHv(hv, 0, { [hv[hv.length - 1]]: ['x', '✓'] })}<div class="khoi" style="display:grid;gap:12px">${than}</div></div>` : than);
-    const F = {
-      'mo-ta': () => ({ buoc: 'Bước 1/4 · Mô tả', than: bo(cc + nx + nn + mt), nut: lo ? 'Lưu · HV tiếp ›' : 'Lưu mô tả', i: 'Bài không có nhận xét thì cần Mô tả. Quá hạn vẫn phải ghi.' }),
-      'xac-nhan': () => ({ buoc: 'Bước 1/3 · Xác nhận Case', than: canCu([['Progress', '14/25', 'chua'], ['Ngưỡng', '18/25'], ['Môn', kn]]) + nn + mt + pa('Bổ trợ Grammar', '4 buổi · GVBM dạy'), nut: 'Xác nhận Case', menu: [['Không cần theo dõi', 'toast', 'Đã gửi Head duyệt · Hoàn tác']] }),
-      'xac-nhan-s': () => ({ buoc: 'Bước 1/4 · Xác nhận Case', than: cc + `<div class="khoi"><h4>Nhận xét chấm chéo · Hoàng Thị Hà</h4><div class="doc khung">Trả lời ngắn, thiếu ví dụ. Phát âm cuối từ chưa rõ.</div></div>` + tr('Mô tả Case', doan(['Dùng nhận xét này', 'Giữ mô tả cũ', 'Viết khác'], 0)), nut: 'Xác nhận Case' }),
-      'them-pa': () => ({ buoc: 'Bước 1/3 · Thêm PA', than: canCu([['Case', 'Writing · tạo tay 25/11/2026'], ['Mức', 'Cần theo dõi']]) + `<div class="hang2">${tr('Loại PA', oChon('Kèm 1–1'), { bb: 1 })}${tr('Người dạy', oChon('Lê Minh Khoa'))}</div>` + tr('Nội dung', oDai('Ví dụ: Luyện Task 1 biểu đồ, 2 bài / tuần', 'nd'), { bb: 1, duoi: '<span class="duoi"><span class="dem-kt">0 / 200</span></span>' }), nut: 'Thêm PA' }),
-      'chon-pa': () => ({ buoc: 'Bước 2/4 · Chọn PA', than: canCu([['Điểm', '5.0', 'chua'], ['Kỳ vọng', '5.5']]) + `<div class="lo" role="radiogroup" aria-label="Chọn PA"><label><input type="radio" name="pa" class="tick" checked><b>PA quy chế</b><span class="dim">Bổ trợ Writing · tới MT3</span><span></span></label><label><input type="radio" name="pa" class="tick"><b>PA của GV</b><span class="dim">Kèm 1–1 · 2 buổi / tuần</span><span class="tt-lo">Head duyệt</span></label></div>`, nut: 'Chốt PA', i: 'Chọn PA khác PA quy chế: Head duyệt. Quá 3 ngày chưa duyệt thì chốt theo lựa chọn của GV.' }),
-      'ket-qua': () => ({ ct: v.ct.split(' · ')[0], buoc: v.ct.includes('cuối') ? 'Bước 4/4 · Kết quả cuối' : 'Bước 3/4 · Kết quả kỳ', than: (v.nhieuPa ? `<div class="khoi"><h4>PA của HV này</h4><span class="chon-hang"><button type="button" class="nut-chon ${v.id === 'k7' ? 'on' : ''}" data-mo="k7">Kèm Reading 1–1</button><button type="button" class="nut-chon ${v.id === 'k7b' ? 'on' : ''}" data-mo="k7b">Bổ trợ Listening</button></span></div>` : '') + (v.n90 ? bao('', 'Kỳ 1 không ghi', 'Quá hạn 30 ngày từ 27/10/2026. Đây là kỳ 2.') : '') + canCu([['MT gần nhất', '4.0', 'chua'], ['Kỳ trước', v.n90 ? 'không ghi' : 'Có tiến bộ'], ['Buổi', '3 / 4']]) + tr('Mức tiến bộ', doan(['Tiến bộ rõ', 'Có tiến bộ', 'Giữ nguyên', 'Chưa tiến bộ'], v.nhap ? 1 : -1), { bb: 1 }) + tr('Nhận xét', oDai('Ví dụ: HV học được gì, còn yếu gì', 'nx', { gt: v.nhap && !nhapCua(v.id).nx ? 'Đọc nhanh hơn, còn sai dạng Matching.' : '' }), { duoi: '<span class="duoi"><span class="dem-kt">0 / 200</span></span>' }) + (v.ct.includes('Tutor') ? `<div class="hang2">${tr('Tutor', oChon('Phạm Thanh Xuân'))}${tr('Số buổi', oChu('3', { lop: 'ngan', gt: '3 / 4' }))}</div>` : ''), nut: 'Lưu', phu: `<button type="button" class="nut" data-a="luu-nhap">Lưu nháp</button>` }),
-      mini: () => ({ buoc: 'Bước 3/3 · Mini Test', than: pa('Bổ trợ Grammar', '4 / 4 buổi · xong 28/11/2026') + `<div class="hang2">${tr('Tỷ lệ đúng (%)', oChu('0–100', { lop: 'ngan' }), { bb: 1, i: 'Từ 70 %: mọi Case của nhóm bổ trợ tự hoàn thành. Dưới 70 %: Head xét lại lộ trình.' })}${tr('Ngày làm', oNgay('30/11/2026'))}</div>`, nut: 'Lưu' }),
-    };
-    const r = F[b](); r.tieu = `${v.m} · ${lo ? hv.length + ' HV' : hv[0]}`; return r;
-  },
-  'pa-lo'(v) {
-    const hv = mang(v); const loi = S.tt === 'lo-loi';
-    const hang = hv.map((h, i) => `<label>${loi && i < 3 ? dauXong('Đã xác nhận') : `<input type="checkbox" class="tick" checked aria-label="${h}">`}<b>${h}</b><span class="dim">Bổ trợ Reading · tới MT3 · ${ten(v.giu)} dạy</span><span class="tt-lo ${loi ? (i < 3 ? 'x' : 'l') : ''}">${loi && i >= 3 ? 'Chưa lưu' : ''}</span></label>`).join('');
-    return { tieu: `Xác nhận PA · ${hv.length} HV`, buoc: 'Bước 2/4 · Xác nhận PA', than: (loi ? bao('loi', 'Lưu được 3 / 5 HV', '2 HV chưa lưu vì mất kết nối. Phần đã lưu giữ nguyên.') : '') + canCu([['Lượt', 'MT2 · W4 NOV'], ['Kỹ năng', 'Reading'], ['Mức', 'SOS 2']]) + `<div class="lo">${hang}</div>` + `<button type="button" class="nut nut-ma nut-nho" style="justify-self:start" data-a="toast" data-t="Mở form đề xuất PA khác cho HV đang chọn">Đề xuất PA khác…</button>`,
-      nut: loi ? 'Thử lại · 2 HV' : `Xác nhận PA · ${hv.length} HV`, i: 'HV đã có người dạy thì giữ nguyên người dạy.' };
+    const hvs = mang(v); const lo = hvs.length > 1; const loi = S.tt === 'lo-loi';
+    const da = (h) => (v.daHv || []).includes(h) || !!(DA_HV[v.id] && DA_HV[v.id].has(h)) || (loi && hvs.indexOf(h) < 2);
+    const hv = lo ? (hvs.includes(S.hv) ? S.hv : hvs.find((h) => !da(h)) || hvs[0]) : hvs[0];
+    const khac = VIEC.filter((x) => x.n === 'case' && !x.cn && mang(x).includes(hv)); /* HV có nhiều Case (nhiều kỹ năng): tab đổi qua lại ngay trong panel */
+    const tabs = khac.length > 1 ? `<div class="kn-tabs" role="tablist" aria-label="Case của ${hv}">${khac.map((x) => `<button type="button" role="tab" aria-selected="${x.id === v.id}" data-mo-case="${x.id}"><b>${x.kn}</b><span>${x.m}</span></button>`).join('')}</div>` : '';
+    const than = tabs + thanCase(v, hv, lo, da(hv));
+    const con = hvs.filter((h) => !da(h)).length;
+    const ds = lo ? `<div class="ds-hv" role="listbox" aria-label="Chọn HV"><div class="dau">HV · ${hvs.length}</div>${hvs.map((h) => `<button type="button" role="option" aria-selected="${h === hv}" aria-current="${h === hv}" data-a="hv-case" data-hv="${h}">${h}${da(h) ? dauXong() : ''}</button>`).join('')}</div>` : '';
+    return { tieu: lo ? `${v.m} · ${hvs.length} HV` : `Case ${v.kn} · ${hv}`, ct: `${lo ? v.kn + ' · ' : ''}${v.nguon || v.ct.split(' · ').slice(0, 2).reverse().join(' · ')}${v.sos ? ' · SOS ' + v.sos : ''}`,
+      than: (loi ? bao('loi', `Lưu được 2 / ${hvs.length} HV`, `${hvs.length - 2} HV chưa lưu vì mất kết nối. Phần đã lưu giữ nguyên.`) : '') + (lo ? `<div class="hai-cot">${ds}<div class="khoi" style="display:grid;gap:14px">${than}</div></div>` : than),
+      phu: lo && v.buoc === 'xn-pa' && con ? `<button type="button" class="nut" data-a="ca-lo">${loi ? 'Thử lại' : 'Xác nhận cả'} · ${con} HV</button>` : '',
+      luu: lo ? `<span class="luu" data-luu>còn <b class="so">${con}</b> / ${hvs.length} HV</span>` : undefined,
+      i: 'Một Case đi một tuyến: Case → Phương án → Kết quả PA → Hoàn thành. Phần đã làm bấm vào là sửa.' };
   },
   /* ---------- Ý thức ---------- */
   'xu-ly'(v) {
@@ -134,7 +185,7 @@ const PN = {
   },
   'xu-ly-lo'(v) {
     const hv = mang(v);
-    return { tieu: `Xử lý vi phạm · ${hv.length} HV`, than: `<div class="hai-cot">${dsHv(hv, 0, { [hv[2]]: ['x', '✓'] })}<div class="khoi" style="display:grid;gap:12px"><div class="vp"><div><span>27/11/2026</span><span>Không làm bài · Grammar</span><span>Bùi Thu Ninh</span></div><div><span>20/11/2026</span><span>Nói chuyện riêng</span><span>Bùi Thu Ninh</span></div><div><span>17/11/2026</span><span>Đi muộn</span><span>Bùi Thu Ninh</span></div></div>${tr('Bậc xử lý', doan(['Nhắc nhở · kế tiếp', 'Nâng bậc', 'Không nâng'], 0))}${tr('Mô tả', oDai('Ví dụ: Đã nhắc HV, hẹn nộp bù', 'mt'))}<section class="tn"><div class="tn-dau"><h3>Tuyến</h3><span class="ten-tn">Vi phạm · ${hv[0]}</span></div><ol class="tn-ds"><li class="tb dang dau-ds"><span class="tb-dau"></span><span class="tb-ten">Xử lý vi phạm</span><span class="tb-ct"></span><span class="tb-ng">${ten(v.giu)}</span><span class="tb-ngay qua">28/11/2026</span><span></span><span class="tb-phu2">${ten(v.giu)}</span></li><li class="tb cho cuoi-ds"><span class="tb-dau"></span><span class="tb-ten">Báo PH</span><span class="tb-ct">sau khi lưu</span><span class="tb-ng">Phan Mai</span><span class="tb-ngay"></span><span></span><span class="tb-phu2">Phan Mai</span></li></ol></section></div></div>`, nut: 'Lưu · HV tiếp ›' };
+    return { tieu: `Xử lý vi phạm · ${hv.length} HV`, than: `<div class="hai-cot">${dsHv(hv, 0, { [hv[2]]: ['x', '✓'] })}<div class="khoi" style="display:grid;gap:12px"><div class="vp"><div><span>27/11/2026</span><span>Không làm bài · Grammar</span><span>Bùi Thu Ninh</span></div><div><span>20/11/2026</span><span>Nói chuyện riêng</span><span>Bùi Thu Ninh</span></div><div><span>17/11/2026</span><span>Đi muộn</span><span>Bùi Thu Ninh</span></div></div>${tr('Bậc xử lý', doan(['Report 2 · kế tiếp', 'Nâng bậc', 'Không nâng'], 0))}${tr('Mô tả', oDai('Ví dụ: Đã nhắc HV, hẹn nộp bù', 'mt'))}<section class="tn"><div class="tn-dau"><h3>Tuyến</h3><span class="ten-tn">Vi phạm · ${hv[0]}</span></div><ol class="tn-ds"><li class="tb dang dau-ds"><span class="tb-dau"></span><span class="tb-ten">Xử lý vi phạm</span><span class="tb-ct"></span><span class="tb-ng">${ten(v.giu)}</span><span class="tb-ngay qua">28/11/2026</span><span></span><span class="tb-phu2">${ten(v.giu)}</span></li><li class="tb cho cuoi-ds"><span class="tb-dau"></span><span class="tb-ten">Báo PH</span><span class="tb-ct">sau khi lưu</span><span class="tb-ng">Phan Mai</span><span class="tb-ngay"></span><span></span><span class="tb-phu2">Phan Mai</span></li></ol></section></div></div>`, nut: 'Lưu · HV tiếp ›' };
   },
   'da-thuc-hien'(v) {
     return { than: canCu([['Quyết định', 'WL 2'], ['Head duyệt', '27/11/2026']]) + `<div class="hang2">${tr('Ngày thực hiện', oNgay(''), { bb: 1 })}${tr('Người thực hiện', oChon('Trần Ngọc Hà'))}</div>${tr('Ghi chú', oDai('Ví dụ: Đã gặp HV sau giờ học', 'gc'))}<label class="nw" style="display:inline-flex;gap:8px;align-items:center"><input type="checkbox" class="tick"> PH có mặt</label>${khoiTuyen(v.tuyen, v.id)}`, nut: 'Đã thực hiện' };

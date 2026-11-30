@@ -332,3 +332,27 @@ Rà tay từng ý của đề bài (không dựa vào điểm critique). "Mã" =
 **PTA trả lời 01/12 (N100–N104, plan.md 1.6):** (a) đồng ý — máy chủ không đếm lần, không tự mở lại; lịch đổi thì người làm nhận tin Cập nhật và tự bấm huỷ Hoàn thành · (b) đồng ý · (c) CHỜ chủ SP; gợi ý PTA: một nút mỗi panel, nhãn nói đúng việc khi nút làm thêm việc ngoài khép việc ("Gửi Head duyệt", "Xác nhận · 3 HV"), còn lại "Hoàn thành" · (d) quyền chấm chéo chi nhánh đã có (S-CHEO-CN); "quá cũ" = quá hạn > 30 ngày (N81) · (e) đồng ý (N102).
 
 **Chủ SP 01/12 (lượt 2):** (1) nút **Hoàn thành** chỉ ở việc liên phòng ban / giao tay / cần ghi kết quả tay: việc tay · SOS việc chính + việc con · Báo PH · Xếp lịch họp · Kết quả meeting · Hỏi tình hình · Nhận thông tin · Đã thực hiện xử lý. Việc có luồng riêng (chấm điểm, Case, PA, kết quả PA, Mini Test, Báo cáo PH, bàn giao, lộ trình, thi thật, lịch MT, bổ sung hồ sơ, phân công, xử lý vi phạm, vi phạm bị trả lại, cấp bậc HV cũ) giữ nút / tự lưu của luồng, không có Hoàn thành. (2) Mục "Speaking CN khác". (3) Nhãn Khẩn đứng cạnh hạn, hạn GIỮ màu của hạn (đỏ = quá hạn); thứ tự dòng: Khẩn → quá hạn → theo lớp.
+
+## 12. Chủ SP 01/12 — đợt 2: Case là MỘT tuyến (đã vẽ lại, chưa critique)
+
+Chủ SP: sáu mục rời (Mô tả Case · Xác nhận Case · Thêm PA · Xác nhận PA · Kết quả PA · Mini Test) "không hiểu mình đang nhìn vào cái gì"; mạch cũ của web không tệ; phải có tuyến, xem được phần trước; PA không thể chỉ tick + xác nhận; Mini Test là kết quả PA; Thêm PA và Xác nhận PA không cần tách.
+
+Đã đọc lại luật (plan.md 1.6 N8 · N35 · N37 · N54 · N90, `luat/2-sos-case-pa.md`, kiểm kê 1, `CasePanel.tsx`). Web đang có thân Case một tuyến: **Case → Phương án · n → Kết luận**, kết quả từng kỳ nằm trong thẻ PA. Mockup nay giữ đúng mạch đó.
+
+| Phần | Trước | Sau |
+|---|---|---|
+| Danh sách nhóm Case & phương án | 6 mục | **3 mục theo ba chặng**: Mô tả Case (gồm Xác nhận Case Progress + Speaking chấm chéo) · Phương án (Thêm PA + Xác nhận PA + Chọn PA) · Kết quả PA (kỳ + kết quả cuối + Mini Test) |
+| Dòng | chữ nối bằng "·" | lượt đậm · tuần mờ · chữ phụ · **kỹ năng trong ô chữ**; nhãn SOS rút thành S1 / S2 / S3 |
+| Panel | mỗi bước một form riêng, chỉ ghi "Bước n/m" | **MỘT thân Case cho mọi việc Case**: ① Case (căn cứ điểm · nguyên nhân · mô tả) → ② Phương án · n (thẻ PA: loại · mốc · người dạy · buổi · nội dung · các kỳ đã ghi · form kỳ đang tới) → ③ Kết luận (Hoàn thành Case · Không cần theo dõi…). Chặng đang chờ mở form, chặng đã làm hiện nội dung, bấm là sửa. Nút của bước nằm ngay cuối form của bước. |
+| Nhiều HV | Mô tả: danh sách HV + form · Xác nhận PA: ô tick | Mọi chặng cùng một kiểu: **danh sách HV bên trái + thân Case bên phải**, "… · HV tiếp ›"; Xác nhận PA thêm "Xác nhận cả n HV" ở chân |
+| HV có nhiều Case | mở từng việc | **tab kỹ năng** ở đầu thân (Reading · Listening · …), đổi qua lại trong panel |
+| Speaking chấm chéo | ba nút Dùng nhận xét / Giữ mô tả cũ / Viết khác | ô Mô tả luôn mở, điền sẵn mô tả đang có + nút "Dùng nhận xét này làm mô tả" + chọn nhóm nguyên nhân + Xác nhận Case |
+| Mô tả Case (MT) | có khối "Nhận xét bài" | bỏ: việc Mô tả chỉ sinh khi bài KHÔNG có nhận xét (N8) |
+| Xác nhận PA | tick + xác nhận | thẻ PA quy chế mở: Nội dung* · Bắt đầu* · Số buổi · Người dạy (Tự học / Tutor không có ô này — N54) · "Đề xuất PA khác…" |
+| Kết quả kỳ | 4 mức tự đặt | đúng mã: Tiến triển 5 mức · Nhận xét* · số buổi (Tutor: buổi đã học + tên Tutor) · Quyết định (Giữ nguyên · Điều chỉnh · Kết thúc PA; PA quy chế: Xin hỗ trợ Head) |
+| Mini Test | mục + panel riêng | form trong thẻ PA Bổ trợ miễn phí |
+| Tên dùng sai | "Kèm 1–1", "Bổ trợ" cho HV FT, "Nhắc nhở" | loại PA thật (Xếp tự học · Học Tutor · Điều chỉnh cách dạy · Tăng cường bài tập · Hỗ trợ học thuật · Bổ trợ · Bổ trợ miễn phí); thang vi phạm thật (Report 1 › Report 2 › WL 1 …) |
+
+**[Chạm luật → PTA Plan]** N87 ghi "Case không gom thành tuyến"; chủ SP 01/12 đòi Case phải có tuyến. Mockup KHÔNG tạo khối Tuyến kiểu N85 (không thêm bảng tuyến, không thêm việc) — chỉ bày thân Case theo mạch N37. Nhờ PTA sửa câu chữ N87.
+**[Chưa chắc]** Progress có Mini Test không (kiểm kê ghi có, mã chỉ bắt ở Bổ trợ miễn phí) — mockup chỉ vẽ Mini Test cho Bổ trợ miễn phí. Nhóm nguyên nhân môn Grammar lấy tạm 3 giá trị, chờ danh mục thật (nhánh G+V).
+**[Chưa vẽ]** lưới ghi kết quả nhiều PA một lượt đang có trên web (`LuoiKetQuaPa`) — mockup dùng danh sách HV + thân Case cho đồng bộ; nếu cần giữ lưới thì thêm sau. Bảng mục 3 chưa sinh lại theo ba mục mới.

@@ -623,3 +623,58 @@ details.gap[open] > summary .chev { transform:rotate(-90deg); }
 .v .hn.khan-o { display:inline-flex; align-items:center; gap:7px; height:auto; padding:0; border-radius:0; background:none; font-weight:600; }
 .v .hn.khan-o b, .nhan-khan { display:inline-flex; align-items:center; height:18px; padding:0 6px; border:1px solid var(--bad-vien); border-radius:4px; background:var(--bad-nen); color:var(--bad); font:700 11px/1 var(--phong); letter-spacing:0; }
 .sang .nhan-khan, .sang .v .hn.khan-o b { color:var(--bad); }
+
+/* ================= chủ SP 01/12 · đợt 2: THÂN CASE MỘT TUYẾN ================= */
+.tuyen-case { list-style:none; margin:0; padding:0; display:grid; }
+.cn { position:relative; display:grid; grid-template-columns:28px minmax(0,1fr); column-gap:12px; padding-bottom:20px; }
+.cn:last-child { padding-bottom:0; }
+.cn::before { content:""; position:absolute; left:13px; top:30px; bottom:2px; width:2px; border-radius:1px; background:var(--line-strong); }
+.cn.xong::before { background:var(--ok-vien); }
+.cn:last-child::before { display:none; }
+.cn-c { width:28px; height:28px; border-radius:50%; border:2px solid var(--line-strong); display:grid; place-items:center; background:var(--surface); font:700 var(--c13) var(--phong-so); color:var(--text-faint); }
+.cn-c svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.6; }
+.cn.xong .cn-c { border-color:var(--ok-vien); background:var(--ok-nen); color:var(--ok); }
+.cn.dang .cn-c { border-color:var(--accent); background:var(--accent); color:var(--accent-ink); }
+.cn.cho .cn-c { border-style:dashed; }
+.cn-dau { display:flex; align-items:baseline; gap:10px; min-height:28px; padding-top:3px; }
+.cn-dau h3 { margin:0; font:700 var(--c16) var(--phong); color:var(--text); }
+.cn.cho .cn-dau h3 { color:var(--text-dim); }
+.cn-dau .phu { font-size:var(--c13); color:var(--text-faint); }
+.cn-than { grid-column:2; display:grid; gap:12px; padding-top:8px; min-width:0; }
+.cn-than:empty { display:none; }
+.cn-than .vb { margin:0; }
+/* thẻ Phương án: đầu thẻ = loại · mốc · người dạy · buổi; trong thẻ = nội dung → kỳ đã ghi → form kỳ đang tới */
+.pa { display:grid; gap:10px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+.pa.mo { border-color:var(--accent); }
+.pa.cho { border-style:dashed; background:none; }
+.pa-dau { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; }
+.pa-dau b { font:600 var(--c14) var(--phong); }
+.pa-qc { font:600 var(--c12) var(--phong); color:var(--accent); }
+.pa-phu { font-size:var(--c13); color:var(--text-dim); }
+.pa-tt { margin-left:auto; font-size:var(--c13); color:var(--text-faint); white-space:nowrap; }
+.pa.dang .pa-tt { color:var(--text-dim); }
+.pa-nd { margin:0; font-size:var(--c14); color:var(--text); }
+.kq-ds { list-style:none; margin:0; padding:10px 0 0; border-top:1px solid var(--line); display:grid; gap:6px; }
+.kq-ds li { display:grid; grid-template-columns:44px 88px minmax(0,1fr); gap:10px; align-items:baseline; font-size:var(--c13); color:var(--text-dim); }
+.kq-ds .ky { font-weight:600; color:var(--text); }
+.kq-ds time { font-family:var(--phong-so); font-variant-numeric:tabular-nums; color:var(--text-faint); }
+.kq-ds b { font-weight:600; color:var(--text); }
+.kq-ds li.khong b { color:var(--text-faint); font-weight:500; }
+.pa-form { display:grid; gap:12px; padding-top:12px; border-top:1px solid var(--line); }
+.pa-form > h4 { color:var(--text); font-size:var(--c14); }
+.hang-nut { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.hang-nut .dim { font-size:var(--c13); }
+/* tab kỹ năng: các Case của cùng HV */
+.kn-tabs { display:flex; flex-wrap:wrap; gap:6px; }
+.kn-tabs button { display:inline-flex; align-items:baseline; gap:8px; height:34px; padding:0 12px; border:1px solid var(--line-strong); border-radius:8px; background:none; font:500 var(--c13) var(--phong); color:var(--text-dim); cursor:pointer; }
+.kn-tabs button b { font-weight:600; color:var(--text); }
+.kn-tabs button:hover { border-color:var(--accent); }
+.kn-tabs button[aria-selected="true"] { border-color:var(--accent); background:var(--accent-soft); color:var(--text); box-shadow:inset 0 -2px 0 var(--accent); }
+.kt .them { color:var(--text-dim); }
+.dt .cn { grid-template-columns:24px minmax(0,1fr); column-gap:10px; }
+.dt .cn-c { width:24px; height:24px; } .dt .cn::before { left:11px; top:26px; }
+.dt .kq-ds li { grid-template-columns:40px minmax(0,1fr); } .dt .kq-ds li > :last-child { grid-column:1 / -1; }
+.dt .kn-tabs button { height:44px; }
+.kn-tabs button { align-items:center; }
+@container (max-width:719px) { .lg5 .v .ct .kt { flex-wrap:wrap; white-space:normal; row-gap:2px; } }
+.dt .kt { flex-wrap:wrap; white-space:normal; row-gap:2px; }
