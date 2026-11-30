@@ -8,7 +8,7 @@ import { sinhCheckpointKeTiep } from '../normal/regular.ts';
 import { sweepExpiredMoves } from '../fasttrack/absence.ts';
 import { donThungRac } from '../platform/thungRac.ts';
 import { donGhiDao } from '../platform/ghiDao.ts';
-import { apDoiDenHan, chuyenCaseSauHan } from '../classes/phanCongGv.ts';
+import { apDoiDenHan } from '../classes/phanCongGv.ts';
 import { xoaNhoHan } from '../platform/cauHinh.ts';
 /* SUA-RA-1311: nạp nguồn cấu hình Case & SOS (`datNguonCauHinh` khi nạp module) — thiếu thì gói hàm đêm luôn đọc bản gốc. */
 import { quenNhoCauHinh } from '../platform/cauHinhCaseSos.ts';
@@ -51,8 +51,6 @@ export function chotVangDinhKy(o: {
   if (!o.chuyen) try { donGhiDao(); } catch (e) { console.error('[chot-vang] dọn ghi_dao', e); }
   /* PC-GV-A: lịch đổi phân công GV tới tuần hiệu lực → áp (lỗi luật giữ lịch + báo người tạo); chạy lặp vô hại. */
   if (!o.chuyen) try { apDoiDenHan(ngay); } catch (e) { console.error('[chot-vang] đổi phân công', e); }
-  /* N79: Case / PA GV cũ quá thứ Ba ghi kết quả cuối mà chưa chuyển (đường đọc chưa chạy) → GV mới; lỗi từng lớp đã bắt trong hàm. */
-  if (!o.chuyen) chuyenCaseSauHan(ngay);
   /* OV-6b2: lớp liên tục — em đã qua tuần thi Checkpoint (chưa đủ điểm) có Checkpoint kế tiếp; lỗi không làm hỏng lượt quét. */
   try { tx(() => sinhCheckpointKeTiep(null, ngay)); } catch (e) { console.error('[chot-vang] checkpoint', e); }
   return { ngay, daChuyen, boQua: null, ms: Date.now() - batDau };

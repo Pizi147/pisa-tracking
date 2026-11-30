@@ -400,7 +400,8 @@ export function apDoiDenHan(homNay = demoToday(), o: { toiDa?: number; ms?: numb
 /**
  * N79 (chủ SP 28/11, PTA 30/11): CHUYỂN GIAO SAU HẠN — lần đổi GV đã áp (hiệu lực thứ Hai / thứ Ba, 14 ngày gần nhất) mà đã qua thứ Ba: Case mở / PA đang chạy
  * GV cũ còn đứng tên ở ô đổi → GV mới (`chuyenViecKhiDoi`, lịch sử "chuyển giao sau hạn"), GV cũ hết quyền ghi (hạn `SQL_GV_CU_GHI_PA` đã qua). Mỗi lớp một tx;
- * chạy lại không đổi gì (đã chuyển → không còn dòng). Gọi khi đọc (`quetDoiDenHan`, một lần mỗi ngày mỗi tiến trình) + cron thứ Hai.
+ * chạy lại không đổi gì (đã chuyển → không còn dòng). Gọi ở hàm định kỳ hằng đêm (`netlify/functions/doi-chieu-so.ts`, lượt 02:20 giờ VN) — thứ Tư 02:20 đã chuyển;
+ * không chạy trên đường đọc (ghi, rà PTA #2367).
  * ponytail: đổi nối tiếp A → B → C trong 14 ngày thì Case của A sang B (người nhận lần đổi đó) — B đã rời thì lần đổi B → C chuyển tiếp ở lượt sau.
  */
 export function chuyenCaseSauHan(homNay = demoToday()): number {
@@ -431,11 +432,8 @@ export function chuyenCaseSauHan(homNay = demoToday()): number {
 }
 
 /** Quét khi đọc: một lần mỗi request (`nho`). Lỗi không làm hỏng trang đang đọc. Gọi trong `quetLenhDenHan`. */
-let daChuyenSauHan = '';
 export function quetDoiDenHan(homNay = demoToday()): void {
   nho(`ap-doi-pc:${homNay}`, () => { try { apDoiDenHan(homNay, { toiDa: 5, ms: 1000 }); } catch (e) { console.error('[phan-cong] quét khi đọc', e); } return true; });
-  /* N79: chuyển giao sau hạn — một lần mỗi ngày mỗi tiến trình (câu đọc lịch đổi theo chỉ mục `ix_doi_pc_cho`). */
-  if (daChuyenSauHan !== homNay) { daChuyenSauHan = homNay; chuyenCaseSauHan(homNay); }
 }
 
 /** Quyền trên các dòng đổi (lịch chờ / một lần lưu): như lưu — QL mọi ô; GVCN chỉ ô bộ môn lớp mình. */

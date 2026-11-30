@@ -29,7 +29,7 @@ import { lopKyVong } from '../normal/kyVong.ts';
 import { nguoiGiuO, phanCongDangHieuLuc } from './scoreDebt.ts';
 import { NGUOI_DAY_NHOM, nguoiGiuKetQua } from '../cases/giuKetQua.ts';
 import { dienMocQuyChe } from '../cases/sosAuto.ts';
-import { SQL_GV_CU_GHI_PA, ctxSuaCaseNhieu, hanGvCuTuNgayChuyen, laGvcnLopDangHoc } from '../cases/cases.ts';
+import { SQL_DOI_KHOP_CASE, SQL_GV_CU_GHI_PA, ctxSuaCaseNhieu, hanGvCuTuNgayChuyen, laGvcnLopDangHoc } from '../cases/cases.ts';
 import { sweepExpiredMoves } from '../fasttrack/absence.ts';
 import { quetYeuCau } from '../duyet/yeuCau.ts';
 import { bangChiNhanhNho, nhoThamChieu, quetTheoMoc } from '../platform/mocHeThong.ts';
@@ -1163,6 +1163,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
                         UNION SELECT iv4.id FROM doi_phan_cong d4 JOIN enrollments e4 ON e4.class_id = d4.class_id AND e4.status = 'active'
                           JOIN sos_cases sc4 ON sc4.student_id = e4.student_id AND sc4.status != 'done'
                           JOIN case_interventions iv4 ON iv4.case_id = sc4.id AND iv4.performer_user_id = d4.nguoi_cu AND iv4.status IN ('planned', 'started')
+                            AND ${SQL_DOI_KHOP_CASE('d4', 'sc4.category')}
                          WHERE d4.trang_thai = 'da_ap' AND d4.hieu_luc >= ?${tatCa ? ' AND d4.class_id IN (SELECT value FROM json_each(?))' : ' AND d4.nguoi_cu = ?'})`,
     ` 1 AS gv_cu, (${SQL_GV_CU_GHI_PA('iv', 's.id')}) AS gv_cu_ngay,`)}`;
   const docGhiKq = !co('ghi_ket_qua_pa', 'no_plan') ? [] : conn   // `reviewedCases` của 2b loại Case khỏi `no_plan`

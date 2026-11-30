@@ -339,6 +339,10 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
       xoaNho();
       assert(ai(X, 'reading')[0] === gB && chu(cR) === gC && chu(cR2) === gC && nguoiPa(paR) === gC, 'N79: lưu thứ Hai — Case / PA giữ C');
       const viecC = (id: number) => { xoaNho(); return (myWork(loadPrincipal(gC), {}).items as any[]).find((x) => x.key === `action:${id}`); };
+      /* Rà PTA #2367 (2): Head "Tất cả" — lớp CHỈ đổi GV (không em nào chuyển lớp) vẫn thấy việc ghi kết quả cuối của GV cũ, hạn thứ Ba. */
+      xoaNho();
+      const head = (myWork(QL, { nguoi: 'tat-ca' }).items as any[]).find((x) => x.key === `action:${paR}`);
+      assert(head?.group === 'ghi_ket_qua_pa' && head.due === T3, `Head Tất cả: ${JSON.stringify(head && { g: head.group, due: head.due, owner: head.ownerId })}`);
       for (const ngay of [T2, T3]) {
         datNgay(ngay);
         const it = viecC(paR);
@@ -354,6 +358,22 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
       assert(!viecC(paR2), 'thứ Tư: C hết việc');
       assert(maLoi(() => cases.updateResult(loadPrincipal(gC), paR2, { ...kq, observedOn: T4 }))?.status === 403, 'thứ Tư: C ghi phải 403');
       assert(tbSauHan(gB).length === 1, 'B một thông báo chuyển giao sau hạn');
+    } finally { datNgay(TODAY); }
+  }));
+  check('N79 (rà PTA #2367 · 1) · D dạy W1 + W2, đổi W2 thứ Hai: CHỈ PA W2 của D có hạn ghi kết quả cuối thứ Ba; PA W1 (D vẫn dạy) không vào luật, thứ Tư không chuyển', () => thu(() => {
+    try {
+      datNgay(T2);
+      const T3 = addDays(T2, 1);
+      const c1 = caseMoi(emX, 'writing1', gD), p1 = paMoi(c1, gD), c2 = caseMoi(emX, 'writing2', gD), p2 = paMoi(c2, gD);
+      conn.prepare(`UPDATE case_interventions SET started_date = ?, action_due = ? WHERE id IN (?, ?)`).run(addDays(T2, -7), addDays(T2, 14), p1, p2);
+      pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'writing2', gB) }] });
+      xoaNho();
+      const han = (id: number) => cases.hanGvCuCuaPa(one('SELECT * FROM case_interventions WHERE id = ?', id));
+      assert(han(p2) === T3 && han(p1) === null, `hạn GV cũ: W2 ${han(p2)} · W1 ${han(p1)}`);
+      const ds = (myWork(loadPrincipal(gD), {}).items as any[]).filter((x) => x.key === `action:${p1}` || x.key === `action:${p2}`);
+      assert(!ds.some((x) => x.key === `action:${p1}` && x.due === T3), `PA W1 không mang hạn thứ Ba: ${JSON.stringify(ds.map((x) => [x.key, x.due]))}`);
+      pc.chuyenCaseSauHan(T4);
+      assert(chu(c2) === gB && nguoiPa(p2) === gB && chu(c1) === gD && nguoiPa(p1) === gD, `thứ Tư: W2 → B, W1 giữ D: ${chu(c2)} ${nguoiPa(p2)} · ${chu(c1)} ${nguoiPa(p1)}`);
     } finally { datNgay(TODAY); }
   }));
   check('A4 · RF4: lịch L GVCN→B hợp lệ lúc lưu; đổi NGAY S GVCN→C; tới hạn → không áp, giữ cho + lỗi "GVCN phải dạy", thu_ngay; người tạo đúng 1 thông báo; quét lại không ghi', () => thu(() => {
