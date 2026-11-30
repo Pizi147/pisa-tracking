@@ -14,6 +14,7 @@ export async function runPrLogicCase2Tests(t: YThucTestKit) {
   const dem: any = await import('../ops/doiChieuSo.ts');
   const sosAuto: any = await import('../cases/sosAuto.ts');
   const ss: any = await import('../fasttrack/skillSchedule.ts');
+  const cas: any = await import('../cases/cases.ts');
   const { demoToday } = await import('../demoConfig.ts');
   const { xoaNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   console.log('\nlogic-cham-case PR2 · Thêm PA hôm nay · link đúng PA / MT · Công việc không ghi mốc khi đọc');
@@ -121,5 +122,19 @@ export async function runPrLogicCase2Tests(t: YThucTestKit) {
     let co = true;
     try { co = viec(ql).some((it) => it.key === `moc:${ivId}`); } finally { proto.run = goc; }
     assert(!co && ghi === 0, `Công việc: hết việc Xếp lịch MT, GET không ghi (${ghi} câu ghi)`);
+  }));
+
+  check('MC-3 · mở Case (caseDetail) / bảng kỹ năng HV (skillSupportBoard) KHÔNG ghi — mốc PA quy chế đã điền ở đường ghi lịch + hàm đêm', () => thu(() => {
+    const ivId = paMoc(36, false);   // PA có lịch để điền mốc nhưng mốc còn trống (như trước lượt đêm)
+    const r = conn.prepare(`SELECT sc.id AS case_id, sc.student_id FROM case_interventions i JOIN sos_cases sc ON sc.id = i.case_id WHERE i.id = ?`).get(ivId) as any;
+    const cases: any = cas;
+    const proto = Object.getPrototypeOf(conn.prepare('SELECT 1'));
+    const goc = proto.run; const ghi: string[] = [];
+    proto.run = function (...a: unknown[]) { const q = String((this as any).sql ?? ''); if (/^\s*(UPDATE|INSERT|DELETE)/i.test(q)) ghi.push(q.slice(0, 60)); return goc.apply(this, a); };
+    try {
+      xoaNho(); cases.caseDetail(P.mbManager, r.case_id);
+      xoaNho(); cases.skillSupportBoard(P.mbManager, r.student_id);
+    } finally { proto.run = goc; xoaNho(); }
+    assert(ghi.length === 0, `GET không ghi: ${JSON.stringify(ghi)}`);
   }));
 }
