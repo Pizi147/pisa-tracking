@@ -129,8 +129,9 @@ function Cum({ nhan, nut, rong, nutTrong, children }: { nhan: ReactNode; nut?: R
 type Loi = { chu: string; xungDot: boolean };
 const loiCua = (e: any): Loi => ({ chu: e?.message ?? t('Không lưu được'), xungDot: e instanceof ApiError && e.status === 409 });
 
-export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, tenHv, anChu, moTaMacDinh, thaoTac = thaoTacChung }: {
+export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, tenHv, anChu, moTaMacDinh, sauMoTa, thaoTac = thaoTacChung }: {
   /** CV-2 (PTA rà #2428): chữ máy điền sẵn cho khối Mô tả khi việc chưa có mô tả (bối cảnh của việc) — bấm là sửa, lưu thành mô tả. */ moTaMacDinh?: string | null;
+  /** Dòng gọn ngay dưới Mô tả (vd Phụ huynh · ☎). */ sauMoTa?: ReactNode;
   /** CV-2: panel tự vẽ khối chữ (việc chính SOS — đường lưu riêng). */ anChu?: boolean;
   /** CV-2: tên HV — dòng gập "Mô tả việc chính · SOS · {HV}" khi khối không mang tuyến. */ tenHv?: string;
   g: KhoiGv;
@@ -261,7 +262,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
         </HopNho>
       )}
       {/* CV-2 (N100, N97): ba khối chữ — Mô tả việc chính · Mô tả việc con · Kết quả / ghi chú; bấm chữ là sửa. Việc Vận hành giữ ghi chú riêng (`tasks.note`). */}
-      {!gon && !chiHan && !anChu && g.loai !== 'van_hanh' && <KhoiChu g={gGoc} tenHv={tenHv} moTaMacDinh={moTaMacDinh} daDoi={daDoi} reload={reload} />}
+      {!gon && !chiHan && !anChu && g.loai !== 'van_hanh' && <KhoiChu g={gGoc} tenHv={tenHv} moTaMacDinh={moTaMacDinh} sauMoTa={sauMoTa} daDoi={daDoi} reload={reload} />}
     </div>
   );
 }
@@ -272,7 +273,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
  * người khác vừa sửa). Mô tả rỗng không vẽ khối — chỉ "+ Thêm mô tả" (N97: không khối rỗng).
  */
 type KhoiChuKey = 'mo_ta' | 'ket_qua' | 'mo_ta_chinh';
-function KhoiChu({ g, tenHv, moTaMacDinh, daDoi, reload }: { g: KhoiGv; tenHv?: string; moTaMacDinh?: string | null; daDoi: (g: KhoiGv) => void; reload: () => void }) {
+function KhoiChu({ g, tenHv, moTaMacDinh, sauMoTa, daDoi, reload }: { g: KhoiGv; tenHv?: string; moTaMacDinh?: string | null; sauMoTa?: ReactNode; daDoi: (g: KhoiGv) => void; reload: () => void }) {
   const [moChinh, setMoChinh] = useState(false);
   const [themMoTa, setThemMoTa] = useState(false);
   const luu = (khoi: KhoiChuKey, cu: string | null) => async (noiDung: string) => {
@@ -297,6 +298,7 @@ function KhoiChu({ g, tenHv, moTaMacDinh, daDoi, reload }: { g: KhoiGv; tenHv?: 
         ? <OChu nhan={vc ? t('Mô tả việc con') : t('Mô tả việc chính')} chu={moTa} macDinh={moTaMacDinh} suaDuoc={g.coTheSuaMoTa} tran={TRAN_MO_TA} moSan={themMoTa && !moTa}
             placeholder={t('Cần làm gì, lưu ý gì')} onLuu={luu('mo_ta', moTa)} onTaiLai={reload} onXong={() => setThemMoTa(false)} />
         : g.coTheSuaMoTa && g.mo && <button type="button" className="link w-fit min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => setThemMoTa(true)}>{t('+ Thêm mô tả')}</button>}
+      {sauMoTa}
       {g.hoanThanh && (
         <OChu nhan={t('Kết quả / ghi chú')} chu={g.ketQua?.noiDung ?? null} suaDuoc={!!g.coTheSuaKetQua} tran={1000} luc={g.ketQua?.suaLuc ?? null}
           placeholder={t('Ghi kết quả, ghi chú')} onLuu={luu('ket_qua', g.ketQua?.noiDung ?? null)} onTaiLai={reload} />

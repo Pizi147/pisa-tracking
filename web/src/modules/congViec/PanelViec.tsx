@@ -351,7 +351,7 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
             onLuu={async (moTa) => { sau(await api.post<ChaSos>(duong('mo-ta'), { moTa: moTa || null, moTaCu: cha.moTaTuDong ? null : cha.moTa })); }} onTaiLai={reload} />}
           <KhoiTuyen tuyen={data} anCha />
           {cha && (() => { const ls = dongLichSuGiao(khoiCuaCha(cha), hn).sort((a, b) => b.luc.localeCompare(a.luc)); return (
-            <LichSuGap so={ls.length || null} tieuDe={t('Nhật ký')}>
+            <LichSuGap so={ls.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
               <DsLichSu dong={ls.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
             </LichSuGap>
           ); })()}

@@ -12,7 +12,7 @@ Luật: N95 · N97 · N100 · N102 · N105 · N112 · N113. Máy chủ: CV-M2a (
 | Nút "Đang làm" ⇄ "Hoàn thành" + "còn n việc con" (N100, N112) | `KhoiGiaoViec` `.nut-ht` → `POST …/hoan-thanh` (việc tay: `/mgmt-tasks/:id/update`; việc chính SOS: `viec-chinh/hoan-thanh`) | THÊM | ✓ |
 | Theo dõi "Vy, Tâm +1 ▾" — chọn / xoá tại chỗ (N102) | `DongTheoDoi gon` | SỬA | ✓ |
 | Hạn bấm = gia hạn · Khẩn cấp cạnh ngày | `DongHan` (ô bấm sẵn có) + `.nut-khan` | SỬA | ✓ |
-| Ba khối chữ: Mô tả việc chính (gập ở việc con) · Mô tả việc con · Kết quả / ghi chú — bấm chữ là sửa, chân lưu Nháp / Đang lưu… / ✓ Đã lưu hh:mm / lỗi giữ chữ | `KhoiChu` + `OChu` → `PUT …/chu` | THÊM (thay dòng Mô tả + nút Sửa) | ✓ (chữ trơn — xem XM-2) |
+| Ba khối chữ: Mô tả việc chính (gập ở việc con) · Mô tả việc con · Kết quả / ghi chú — bấm chữ là sửa, chân lưu Nháp / Đang lưu… / ✓ Đã lưu hh:mm / lỗi giữ chữ | `KhoiChu` + `OChu` → `PUT …/chu` | THÊM (thay dòng Mô tả + nút Sửa) | ✓ (ký hiệu nhẹ — XM-2) |
 | ⋯ đầu panel (N97) | `MenuDong giuMenu` | SỬA: ⋯ luôn là menu kể cả một mục | ✓ |
 | Đầu panel: tên · dòng phụ riêng | `KhungPanel` | SỬA: phần phụ xuống dòng riêng; không lặp Phụ trách / Hạn khi thân có khối | ✓ |
 | Khối Tuyến: bấm dòng bung, bấm TÊN bước mở việc có "‹" (N95) | `KhoiTuyen` + `MoViecBuoc` (Công việc) | THÊM | ~ (xem XM-3) |
@@ -20,7 +20,7 @@ Luật: N95 · N97 · N100 · N102 · N105 · N112 · N113. Máy chủ: CV-M2a (
 | Kết quả meeting · Hỏi tình hình · Nhận thông tin | `PanelMeeting` · `PanelHoiTinhHinh` · `PanelNhanTin` | SỬA tương tự | ✓ |
 | Việc chính SOS (d9) | `PanelViecChinhSos` | SỬA: khối đầu chung + Mô tả việc chính bấm-là-sửa + Tuyến | ✓ (không Kết quả — XM-4) |
 | Việc tay (d22) | `NganViecVanHanh` | SỬA: nút trạng thái, Mô tả bấm-là-sửa, Dừng việc vào ⋯ | ✓ (không Kết quả — XM-4) |
-| Nhật ký gập | `LichSuGap tieuDe="Nhật ký"` | SỬA nhãn | ✓ |
+| Nhật ký gập | `LichSuGap tieuDe="Nhật ký" phu=…` | SỬA nhãn + chữ phụ | ✓ |
 | 375: khối đầu hai cột, nhãn trên giá trị (g2) | CSS `.kgv` < 640 | SỬA | ✓ |
 | Xếp lịch họp (d12) · Thực hiện xử lý · Phối hợp lô | giữ form của luồng (ngày giờ họp · ngày / người thực hiện) | GIỮ | — |
 
@@ -39,13 +39,21 @@ Luật: N95 · N97 · N100 · N102 · N105 · N112 · N113. Máy chủ: CV-M2a (
 | 9 | ⋯ một mục thành nút chữ ("Bỏ việc…") | ⋯ luôn là menu (N97) | Không |
 | 10 | Đổi người · gia hạn · Khẩn cấp · việc con · lịch sử | Giữ (Lịch sử → Nhật ký) | Không |
 
-## 3. [XM] — hỏi PTA Plan
+## 3. [XM] — PTA đã chốt (rà #2428)
 
-- **XM-1** Nhận thông tin: mockup d21 ghi "Một nút Xác nhận đã nhận · giữ v28"; N105 xếp Nhận thông tin vào nhóm nút Hoàn thành → làm theo N105 (luật mới hơn), chân không còn nút riêng.
-- **XM-2** Định dạng chữ (đậm, nghiêng, danh sách, gạch chân — mockup d9 / N102): máy chủ lưu chữ trơn; CV-2 giữ chữ trơn (xuống dòng giữ nguyên). Cần chốt kiểu lưu (markdown gọn?) trước khi thêm thanh định dạng.
-- **XM-3** N95 bấm tên bước: chỉ mở được việc có trong danh sách Công việc đã nạp (0 request); việc của người khác ngoài phạm vi → tên là chữ, bấm dòng vẫn bung nội dung. Hồ sơ HV (e2) chưa mở panel từ bước (đổi cấu trúc trang hồ sơ — đề xuất PR riêng).
-- **XM-4** Việc chính SOS và việc tay chưa có khối "Kết quả / ghi chú" (máy chủ chưa có trường) — cần CV-M2b nếu giữ như mockup d9 / d22.
-- **XM-5** Xếp lịch họp: Huỷ họp vẫn là nút trong phần họp (chưa vào ⋯ đầu panel); dải "Lịch họp đổi …" giữ dạng dòng bối cảnh.
+- **XM-1** Nhận thông tin: làm theo N105 — nút trạng thái thay "Xác nhận đã nhận".
+- **XM-2** Định dạng chữ: lưu chữ trơn có ký hiệu nhẹ (`**đậm**`, `__gạch chân__`, dòng `- ` = danh sách); `ChuNhe` dựng phần tử React (không HTML). Nút B / U / • chỉ chèn ký hiệu.
+- **XM-3** Mở panel từ bước Tuyến ở hồ sơ HV: chờ mockup v31. Ở Công việc: việc có trong danh sách đã nạp mở ngay; riêng việc chính "SOS · {HV}" mở được cả khi người xem (TVV) không có trong danh sách — dựng từ việc con đang mở, panel tự đọc `GET /tuyen/phoi_hop/{lượt}`.
+- **XM-4** Kết quả / ghi chú của việc chính SOS và việc tay: CV-M2b (máy chủ). Web vẽ khối khi máy chủ trả `hoanThanh` (đang ẩn ở hai loại này).
+- **XM-5** Huỷ họp vào ⋯ đầu panel (làm trong PR này).
+- **Còn thiếu, cần máy chủ:** "+ Thêm việc con" ở việc chính SOS (d9) — chưa có đường thêm bước vào lượt phối hợp; Theo dõi của việc chính SOS ghi "Chưa có" (máy chủ chưa lưu).
+
+## 3b. Sửa thêm sau rà PTA
+
+- Việc con (d11): dòng mờ "SOS · {HV} ›" trên tên panel → mở việc chính; "Mô tả việc con" mặc định = chữ máy điền + ghi chú GVCN (bấm là sửa); Phụ huynh gọn một dòng ngay dưới Mô tả (giữ nút gọi).
+- Nhật ký: luôn hiện (cả khi chưa có dòng), chữ phụ "Người giao · Theo dõi · Lịch sử"; việc tay đổi "Lịch sử · n" → cùng thanh Nhật ký.
+- Tuyến: mọi bước bấm bung được; cột giữa mờ (chi tiết) + ˅ cuối dòng.
+- Lỗi kèm (CV-1): dòng việc không lớp (Vận hành) ở danh sách hẹp bị ép vào cột 100 px — `grid-column: auto` đè vùng `ai`; sửa thành `grid-area: ai`.
 
 ## 4. Tốc độ + compute
 

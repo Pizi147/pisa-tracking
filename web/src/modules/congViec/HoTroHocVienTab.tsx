@@ -335,7 +335,7 @@ export function HoTroHocVienTab() {
   /* `viec` trỏ tới việc không có panel (đường cũ, gõ tay) → như chưa chọn. */
   const chon = useMemo(() => {
     /* DON-HINH: việc mở từ chuông / link có thể không thuộc "Của tôi" — tìm cả danh sách QL đã nạp, không riêng dòng đang lọc. */
-    const x = viec ? phang(hienThi).find((y) => y.key === viec && (!nguoiCham || y.ownerId === nguoiCham)) ?? phang(hienThi).find((y) => y.key === viec) ?? [...giu.values()].find((y) => y.key === viec) ?? phang(dsGoc).find((y) => y.key === viec) ?? pdcMo.current.get(viec) ?? giaoDi.current.get(viec) ?? viecPdcTheoKhoa(data?.paDangChay ?? [], viec, uid ?? null) ?? null : null;
+    const x = viec ? phang(hienThi).find((y) => y.key === viec && (!nguoiCham || y.ownerId === nguoiCham)) ?? phang(hienThi).find((y) => y.key === viec) ?? [...giu.values()].find((y) => y.key === viec) ?? phang(dsGoc).find((y) => y.key === viec) ?? pdcMo.current.get(viec) ?? giaoDi.current.get(viec) ?? ngoai.current.get(viec) ?? viecPdcTheoKhoa(data?.paDangChay ?? [], viec, uid ?? null) ?? null : null;
     return x && lamTaiCho(x) ? x : null;
   }, [viec, hienThi, giu, dsGoc, data?.paDangChay]);   // eslint-disable-line react-hooks/exhaustive-deps
   /*
@@ -448,11 +448,16 @@ export function HoTroHocVienTab() {
   /* CV-2 (N95): bấm tên bước Tuyến → mở việc của bước (có trong danh sách đã nạp — 0 request); panel mới có "‹ {việc trước}". */
   const [truoc, setTruoc] = useState<WorkItem | null>(null);
   useEffect(() => { if (!viec) setTruoc(null); }, [viec]);
+  /* CV-2 (PTA rà #2428): việc chính không có trong danh sách người xem (TVV) → dựng từ việc con đang mở; panel tự đọc `GET /tuyen/phoi_hop/{lượt}`. */
+  const ngoai = useRef(new Map<string, WorkItem>());
+  const chaNgoai = (id: number): WorkItem | null => chon && chon.studentId !== null ? {
+    ...chon, key: `sos_cha:${id}`, group: 'phoi_hop_sos', attemptId: id, tieuDe: `SOS · ${chon.studentName}`, due: null, con: undefined, viecId: undefined, mine: false,
+  } : null;
   const moBuoc = (v: { loai: string; id: number }) => {
     const nhom = NHOM_BUOC[v.loai];
-    const x = v.loai === 'sos_cha' ? phang(dsGoc).find((y) => y.key === `sos_cha:${v.id}`)   // N91: việc chính "SOS · {HV}" (khoá = lượt)
+    const x = v.loai === 'sos_cha' ? phang(dsGoc).find((y) => y.key === `sos_cha:${v.id}`) ?? chaNgoai(v.id)   // N91: việc chính "SOS · {HV}" (khoá = lượt)
       : nhom ? phang(dsGoc).find((y) => nhom.includes(y.group) && !y.key.startsWith('sos_cha:') && (y.viecId === v.id || soCuaKhoa(y.key) === v.id) && lamTaiCho(y)) : null;
-    return x && x.key !== viec ? () => boChuRoi(() => { setTruoc(chon); mo(x); }) : null;
+    return x && x.key !== viec ? () => boChuRoi(() => { if (!phang(dsGoc).some((y) => y.key === x.key)) ngoai.current.set(x.key, x); setTruoc(chon); mo(x); }) : null;
   };
   /* NHẸ HƠN PR-2a ([XM-C] đề xuất): Admin bấm dòng Nhập điểm → panel lớp (em · thiếu · người phụ trách); "Nhập điểm ›" mở lưới cũ — nhớ theo việc đang mở. */
   const [luoiCua, setLuoiCua] = useState<string | null>(null);

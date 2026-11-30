@@ -2206,7 +2206,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cvA-v.cvA-kl { grid-template-areas: 'ai ai hn' 'ct ct ct'; }
     .cvA-v.cvA-kl:has(.cvA-pt) { grid-template-areas: 'ai ai hn' 'ct ct pt'; }
     .cvA-con .cvA-lop { display: none; }
-    .cvA-v.cvA-kl .cvA-ai { grid-column: auto; }
+    .cvA-v.cvA-kl .cvA-ai { grid-area: ai; }   /* CV-2: `grid-column: auto` cũ đè vùng ai → tên việc không lớp bị ép vào cột 100px */
     .cvA-di { right: 2px; top: 11px; margin-top: 0; }
   }
 }

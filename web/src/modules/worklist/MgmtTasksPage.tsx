@@ -1,3 +1,4 @@
+import { LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
@@ -663,11 +664,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
             </section>
           )}
 
-          <details className="group">
-            <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-[13px] font-semibold text-dim sm:min-h-[32px]">
-              <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current transition-transform group-open:rotate-90" strokeWidth={1.6}><path d="M6 3.5L10.5 8 6 12.5" /></svg>
-              {t('Lịch sử · {n}', { n: lichSu.length })}
-            </summary>
+          <LichSuGap so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
             {lichSu.length === 0 ? <p className="m-0 text-xs text-faint">{t('Chưa có cập nhật nào.')}</p> : (
               <ul className="m-0 mt-1 list-none space-y-2 p-0">
                 {lichSu.map((l, i) => (
@@ -678,7 +675,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
                 ))}
               </ul>
             )}
-          </details>
+          </LichSuGap>
         </div>
       )}
 
