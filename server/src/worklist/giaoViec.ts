@@ -478,10 +478,11 @@ export function donViec(loai: LoaiTheoDoi, ids: readonly number[]): void {
   }
 }
 
-export type SuKien = 'giao' | 'han' | 'ket_qua' | 'bo' | 'tien_do' | 'xong' | 'dung' | 'khan' | 'lich_hop' | 'huy_hop' | 'khoi_phuc_hop';
+export type SuKien = 'giao' | 'han' | 'ket_qua' | 'bo' | 'tien_do' | 'xong' | 'dung' | 'khan' | 'lich_hop' | 'huy_hop' | 'khoi_phuc_hop' | 'huy_cha';
 const NHAN_SU_KIEN: Record<SuKien, string> = { giao: 'Đổi người phụ trách', han: 'Đổi hạn', ket_qua: 'Có kết quả', bo: 'Đã bỏ việc',
   tien_do: 'Cập nhật tiến độ', xong: 'Xong', dung: 'Dừng hẳn', khan: 'Khẩn cấp',   // VH-1: ba sự kiện của việc Vận hành
-  lich_hop: 'Lịch họp đổi', huy_hop: 'Huỷ họp', khoi_phuc_hop: 'Khôi phục họp' };   // PTA 30/11 (kiểm kê 2 L4): Meeting đổi lịch / huỷ sau khi đã xếp
+  lich_hop: 'Lịch họp đổi', huy_hop: 'Huỷ họp', khoi_phuc_hop: 'Khôi phục họp',
+  huy_cha: 'Việc chính đã huỷ' };   // PTA 02/12: lượt SOS huỷ → báo người nhận việc con tay (không tự dừng — N86 giữ con)   // PTA 30/11 (kiểm kê 2 L4): Meeting đổi lịch / huỷ sau khi đã xếp
 
 /**
  * TRONG tx của thao tác: tin "Cập nhật" cho người được giao + người theo dõi còn hoạt động (trừ người làm). MỘT câu đọc người nhận.

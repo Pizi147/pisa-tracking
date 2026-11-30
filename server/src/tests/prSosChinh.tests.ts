@@ -14,6 +14,7 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
   const ht: any = await import('../worklist/hoanThanh.ts');
   const xoaHV: any = await import('../students/xoaHocVien.ts');
   const rac: any = await import('../platform/khoiPhucRac.ts');
+  const at: any = await import('../fasttrack/attempts.ts');
   const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const dem = <T>(fn: () => T): { x: T; n: number } => { xoaNho(); const s0 = soCauSql(); const x = trongBoNho(fn); return { x, n: soCauSql() - s0 }; };
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -86,6 +87,18 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     xoaNho();
     assert(JSON.stringify(dem()) === JSON.stringify(truoc), `khôi phục chưa đủ: ${JSON.stringify(dem())} ≠ ${JSON.stringify(truoc)}`);
     assert(doc(P.coreTeacher).viecCon.some((y: any) => y.id === v.id), 'khôi phục em → việc con chưa gắn lại việc chính');
+  }));
+
+  check('SOSC-5 · huỷ lượt: việc con tay của việc chính KHÔNG tự dừng; người nhận có tin "Việc chính đã huỷ · {việc}" (một tin, gửi lại không nhân đôi)', () => thu(() => {
+    const v = mt.createMgmtTask(P.coreTeacher, { title: 'Việc con trước khi huỷ lượt', chaLoai: 'sos', chaId: luot, assigneeUserId: P.lrTeacher.userId, idempotencyKey: 'sosc-huy' });
+    const tin = () => conn.prepare(`SELECT title, body FROM notifications WHERE user_id = ? AND kind = 'giao_viec' AND dedup_key LIKE ?`).all(P.lrTeacher.userId, `gv:van_hanh:${v.id}:huy_cha:%`) as any[];
+    assert(!tin().length, 'đã có tin huỷ trước khi huỷ');
+    let loi = ''; try { at.huyLuot(P.admin, luot, { lyDo: 'Kiểm SOSC-5' }); } catch (e: any) { loi = e?.message ?? String(e); }
+    assert(!loi, `huỷ lượt lỗi: ${loi}`);
+    const ds = tin();
+    assert(ds.length === 1 && ds[0].title === 'Việc chính đã huỷ · Việc con trước khi huỷ lượt' && /đã huỷ/.test(ds[0].body ?? ''), `tin: ${JSON.stringify(ds)}`);
+    const t = conn.prepare('SELECT progress, cha_id FROM tasks WHERE id = ?').get(v.id) as any;
+    assert(t.progress === 'not_started' && t.cha_id === luot, `việc con bị đổi khi huỷ lượt: ${JSON.stringify(t)}`);
   }));
 }
 /** Trần câu = đo + đệm (02/12: đọc 11 — như trước PR, theo dõi + việc con đi cùng câu · thêm theo dõi 26 = đọc + kiểm người + ghi + đọc lại · thêm việc con 42 — đường `POST /mgmt-tasks` sẵn có). */
