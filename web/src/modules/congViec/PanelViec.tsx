@@ -20,6 +20,7 @@ import { DaThucHienPanel } from '../yThuc/DaThucHienPanel.tsx';
 import { PanelHoiTinhHinh } from '../yThuc/TinhHinh.tsx';
 import { NganViecVanHanh } from '../worklist/MgmtTasksPage.tsx';
 import { KhoiGiaoViec, OChu, dongLichSuGiao, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
+import { MucViecCon } from './MucViecCon.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { lucVn } from './gioVn.ts';
 import type { ChaSos } from '../yThuc/kieu.ts';
@@ -339,7 +340,9 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
     suaHan: async (_g, han) => sau(await api.post<ChaSos>(duong('han'), { han, hanCu: cha?.hanChon ?? null })),
     hoanThanh: async (_g, xong) => sau(await api.post<ChaSos>(duong('hoan-thanh'), xong ? {} : { hoanTac: true })),
     doiNguoi: async (g) => g, hoanTacNguoi: async (g) => g,   // việc chính: không đổi người (coTheDoiNguoi false)
-    themTheoDoi: async (g) => g, boTheoDoi: async (g) => g,
+    /* PR SOS-chính: người theo dõi việc chính (`viec_theo_doi` loai 'sos'). */
+    themTheoDoi: async (_g, ids) => sau(await api.post<ChaSos>(duong('theo-doi'), { userIds: ids })),
+    boTheoDoi: async (_g, uid) => sau(await api.del<ChaSos>(duong(`theo-doi/${uid}`))),
   };
   return (
     <KhungPanel hd="phoi-hop-sos" tieuDe={dich(it.tieuDe)} dau={{ ...dauTuViec(it), han: null }} onDong={onDong} chan={chan}
@@ -356,6 +359,8 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
               setBan({ ...cha, ketQua: r.ketQua });
             }} />}
           <KhoiTuyen tuyen={data} anCha />
+          {/* PR SOS-chính (mockup v30 d9, N87): "+ Thêm việc con" dưới Tuyến — việc tay gắn việc chính (`chaLoai` 'sos'). */}
+          {cha && <MucViecCon g={khoiCuaCha(cha)} chaLoai="sos" onDoi={reload} />}
           {cha && (() => { const ls = dongLichSuGiao(khoiCuaCha(cha), hn).sort((a, b) => b.luc.localeCompare(a.luc)); return (
             <LichSuGap so={ls.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
               <DsLichSu dong={ls.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
@@ -368,11 +373,12 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
 }
 /** Việc chính SOS → dáng khối việc chung (chỉ các trường khối đầu panel đọc). */
 const khoiCuaCha = (c: ChaSos): KhoiGv => ({
-  loai: 'phoi_hop', id: c.attemptId, tieuDe: c.ten, studentId: c.studentId, mo: c.trangThai !== 'xong', branchId: null,
+  loai: 'phoi_hop', id: c.attemptId, tieuDe: c.ten, studentId: c.studentId, mo: c.trangThai !== 'xong', branchId: c.branchId ?? null,
   phuTrach: c.phuTrach ? [c.phuTrach] : [], macDinh: [], duocGiao: false, giaoBoi: null, giaoLuc: null,
   han: c.han, hanMacDinh: c.hanMacDinh, hanChon: c.hanChon, coTheSuaHan: c.coTheSua,
-  theoDoi: [], toiTheoDoi: false, coTheDoiNguoi: false, coTheSuaTheoDoi: false, hoanTacDuoc: false, moTa: null, coTheSuaMoTa: false,
-  lichSu: c.lichSu.map((l) => ({ ...l, truong: l.truong === 'hoan_thanh' ? 'xong' : l.truong, cuTen: null, moiTen: null })),
+  theoDoi: (c.theoDoi ?? []).map((x) => ({ ...x, nguon: 'tay', vai: null })), toiTheoDoi: false, coTheDoiNguoi: false, coTheSuaTheoDoi: c.coTheSua,
+  hoanTacDuoc: false, moTa: null, coTheSuaMoTa: false, viecCon: c.viecCon ?? [], quanViecCon: !!c.quanViecCon,
+  lichSu: c.lichSu.map((l) => ({ ...l, truong: l.truong === 'hoan_thanh' ? 'xong' : l.truong, cuTen: l.ten ?? null, moiTen: l.ten ?? null })),
   hoanThanh: { xong: c.trangThai === 'xong', coThe: c.coTheSua }, conMo: c.conMo,
 });
 

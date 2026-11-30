@@ -417,7 +417,7 @@ function kiemNguoiNhanKhung(loai: LoaiKhung, v: Viec, uid: number): void {
 }
 
 /** Nhiều người nhận MỘT câu (rà 25/11, việc 4) — cùng luật `kiemNguoiNhan`, giữ thứ tự, bỏ trùng; một người sai → lỗi như `kiemNguoiNhan`. */
-function kiemNguoiNhanLo(uids: readonly unknown[], branchId: number | null, nhanTin = false): number[] {
+export function kiemNguoiNhanLo(uids: readonly unknown[], branchId: number | null, nhanTin = false): number[] {
   const ids = [...new Set(uids.map(Number))];
   if (ids.some((id) => !Number.isInteger(id) || id <= 0)) throw badRequest('Chọn người nhận việc.');
   const ok = new Set((db().prepare(`SELECT CAST(j.value AS INTEGER) AS id FROM json_each(?1) j WHERE (${HOAT_DONG_O('j.value', '?2')}

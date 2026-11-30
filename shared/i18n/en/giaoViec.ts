@@ -49,6 +49,8 @@ export const EN_GIAO_VIEC = {
   /* N91: việc chính SOS */
   'Không tìm thấy việc chính của lần lên SOS này.': 'No main task found for this SOS.',
   'Chỉ GVCN của học viên hoặc Head sửa được việc chính.': 'Only the student’s homeroom teacher or Head can edit the main task.',
+  'Chỉ GVCN của học viên hoặc Head thêm được việc con của việc chính.': 'Only the student’s homeroom teacher or Head can add subtasks to the main task.',
+  'Chỉ GVCN của học viên hoặc Head bỏ được người theo dõi khác.': 'Only the student’s homeroom teacher or Head can remove other followers.',
   'Mô tả vừa được người khác sửa — mở lại để xem.': 'Someone just edited the description — reopen to see it.',
   'Hạn vừa được người khác sửa — mở lại để xem.': 'Someone just changed the due date — reopen to see it.',
   'Việc chính chưa Hoàn thành — không có gì để hoàn tác.': 'The main task is not completed — nothing to undo.',

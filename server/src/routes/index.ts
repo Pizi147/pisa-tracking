@@ -2787,6 +2787,15 @@ api.post('/phoi-hop-sos/luot/:id/viec-chinh/han', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return sosChaSvc.suaHanCha(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
 }));
+/* PR SOS-chính (PTA 02/12): người theo dõi việc chính "SOS · {HV}". */
+api.post('/phoi-hop-sos/luot/:id/viec-chinh/theo-doi', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return sosChaSvc.themTheoDoiCha(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+}));
+api.delete('/phoi-hop-sos/luot/:id/viec-chinh/theo-doi/:userId', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return sosChaSvc.boTheoDoiCha(principalOf(req), pInt(req, 'id'), pInt(req, 'userId'));
+}));
 api.post('/phoi-hop-sos/luot/:id/viec-chinh/hoan-thanh', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return sosChaSvc.hoanThanhCha(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
