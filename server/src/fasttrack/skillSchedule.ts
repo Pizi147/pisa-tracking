@@ -16,6 +16,7 @@ import { programmeByCode } from '../normal/regular.ts';
 import { rutDeNghiDoi } from './absence.ts';
 import { refreshOutcome } from './attempts.ts';
 import { entrySkillsOf } from './scoring.ts';
+import { henDienMoc } from '../cases/sosAuto.ts';
 import { classProgress } from '../classes/schedule.ts';
 import {
   effectiveSkillDeadline, ensurePeriod, mondayOf, quaHanNhapDiem, weekInfo, type ScoringMode,
@@ -641,6 +642,7 @@ export function logSchedule(attemptId: number, e: {
          e.oldValue === undefined || e.oldValue === null ? null : String(e.oldValue),
          e.newValue === undefined || e.newValue === null ? null : String(e.newValue),
          e.reason ?? null, e.actor, nowIso());
+  henDienMoc({ luot: [attemptId] });   // mốc PA quy chế theo lịch mới — điền trước COMMIT (logic-cham-case PR2)
 }
 
 // ---------------------------------------------------------------- ràng buộc khi đổi lịch

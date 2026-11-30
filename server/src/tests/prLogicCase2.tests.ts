@@ -13,8 +13,9 @@ export async function runPrLogicCase2Tests(t: YThucTestKit) {
   const mw: any = await import('../worklist/mywork.ts');
   const dem: any = await import('../ops/doiChieuSo.ts');
   const sosAuto: any = await import('../cases/sosAuto.ts');
+  const ss: any = await import('../fasttrack/skillSchedule.ts');
   const { demoToday } = await import('../demoConfig.ts');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   console.log('\nlogic-cham-case PR2 · Thêm PA hôm nay · link đúng PA / MT · Công việc không ghi mốc khi đọc');
 
   const thu = <T>(fn: () => T): T => {
@@ -95,5 +96,30 @@ export async function runPrLogicCase2Tests(t: YThucTestKit) {
     xoaNho();
     dem.doiChieuSo(HN, [], true);
     assert(conTrong() < truoc, `hàm đêm điền mốc: ${truoc} → ${conTrong()}`);
+  }));
+
+  check('MC-2 · xếp tuần MT kế (setSkillWeek) cho HV có PA quy chế "đến MT kế" → mốc điền NGAY trong giao dịch ghi (không chờ đêm); Công việc không có "Xếp lịch MT", GET không ghi', () => thu(() => {
+    const ivId = paMoc(37, false);
+    const iv = conn.prepare(`SELECT a.cycle_id, a.attempt_no FROM case_interventions i JOIN sos_cases sc ON sc.id = i.case_id JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE i.id = ?`).get(ivId) as any;
+    const ke = conn.prepare(`SELECT id, planned_period_id FROM assessment_attempts WHERE cycle_id = ? AND attempt_no = ? AND kind = 'mock'`).get(iv.cycle_id, iv.attempt_no + 1) as any;
+    assert(ke?.planned_period_id, 'seed: MT kế có tuần');
+    const pid = ke.planned_period_id;
+    conn.prepare('UPDATE attempt_skills SET planned_period_id = NULL WHERE attempt_id = ?').run(ke.id);
+    conn.prepare('UPDATE assessment_attempts SET planned_period_id = NULL WHERE id = ?').run(ke.id);
+    xoaNho();
+    const moc = () => (conn.prepare('SELECT followup_due FROM case_interventions WHERE id = ?').get(ivId) as any).followup_due;
+    assert(moc() === null, 'chưa có mốc khi MT kế chưa xếp');
+    const ql = P.mbManager;
+    for (const k of ['listening', 'reading', 'writing', 'speaking']) {
+      try { voiXacNhan(() => ss.setSkillWeek(ql, ke.id, k, pid, {})); } catch (e: any) { if (!/không nằm|không bắt buộc|bỏ/i.test(String(e?.message))) throw e; }
+    }
+    xoaNho();
+    assert(moc() !== null, `mốc điền ngay sau khi xếp lịch (không chạy đêm): ${moc()}`);
+    const proto = Object.getPrototypeOf(conn.prepare('SELECT 1'));
+    const goc = proto.run; let ghi = 0;
+    proto.run = function (...a: unknown[]) { if (/^\s*(UPDATE|INSERT|DELETE)/i.test(String((this as any).sql ?? ''))) ghi++; return goc.apply(this, a); };
+    let co = true;
+    try { co = viec(ql).some((it) => it.key === `moc:${ivId}`); } finally { proto.run = goc; }
+    assert(!co && ghi === 0, `Công việc: hết việc Xếp lịch MT, GET không ghi (${ghi} câu ghi)`);
   }));
 }
