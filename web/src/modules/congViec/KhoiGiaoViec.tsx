@@ -109,7 +109,6 @@ const TRAN_MO_TA = 500;
 export const TRAN_THEO_DOI = 3;
 /** Khung khối (v23 `.pht1`): một dải nền phụ, không lưới viền từng dòng; các cụm dàn ngang, xuống dòng khi chật. */
 const KHUNG_KHOI = 'relative flex flex-wrap items-center gap-x-7 gap-y-2 rounded-[10px] border px-4 py-2.5 text-sm max-sm:gap-y-0 max-sm:px-3 max-sm:py-1';
-const NUT_NHO = 'btn btn-sm min-h-[44px] sm:h-[28px] sm:min-h-[28px]';
 /**
  * MỘT CỤM của khối (v23 `.pht1 > span`): nhãn nhỏ · giá trị · nút. 1440: dàn ngang trong hàng; 375: lưới 64 px · giá trị · nút (mỗi cụm một dòng ≥ 44 px).
  * `rong` = cụm chiếm cả hàng (Theo dõi, Mô tả việc, ô đang sửa).
@@ -162,8 +161,6 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   /* N63 ⑦ (A2-15): "Trao đổi với PH về kết quả Test" nằm ở "Của tôi" của Head (lời 11/11) — khối ghi "Phụ trách {GVCN} · Head làm được" để khỏi hiểu là việc người khác.
      `tieuDe` do máy chủ dựng (`tenViec('bao_ph_tvv')`), không dịch. */
   const headLam = !laToi && g.mo && g.loai === 'phoi_hop' && g.tieuDe.startsWith('Trao đổi với PH về kết quả Test') && !!session?.nav?.workOps;
-  /* TUYEN-1 (mockup v27, critique ⑮): "mặc định" / "{tên} giao" là chữ phụ không viền — khỏi lẫn với ô bấm. */
-  const theGiao = g.duocGiao ? <span className="whitespace-nowrap text-[13px] text-faint">{g.giaoBoi?.id === toi ? t('bạn giao') : t('{ten} giao', { ten: g.giaoBoi?.ten ?? '—' })}</span> : null;
   const suaHan = async (han: string | null) => {
     const moi = await thaoTac.suaHan(g, han);
     toast.push('ok', t('Đã lưu hạn'));
