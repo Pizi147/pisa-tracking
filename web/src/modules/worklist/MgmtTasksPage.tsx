@@ -578,7 +578,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
               {data.progress === 'stopped' && data.stopReason && <span className="basis-full text-[13px] text-dim">{t('Lý do dừng hẳn:')} {data.stopReason}</span>}
             </DongBc>
             {data.cha && (
-              <DongBc k={t('Việc cha')}>
+              <DongBc k={t('Việc chính')}>
                 <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-left text-sm font-semibold sm:min-h-0" onClick={() => moViec(data.cha.id)}>{data.cha.title}</button>
               </DongBc>
             )}

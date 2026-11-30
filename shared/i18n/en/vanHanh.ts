@@ -24,7 +24,7 @@ export const EN_VAN_HANH = {
   'Danh sách người theo dõi không hợp lệ.': 'Invalid follower list.',
   'Tối đa {n} người theo dõi.': 'At most {n} followers.',
   'Chỉ Head, Quản trị hoặc CX mới tạo được công việc vận hành.': 'Only Head, Admin or CX can create operations tasks.',
-  'Việc con lặp theo việc cha — đặt lặp lại ở việc cha.': 'Subtasks repeat with their parent — set the repeat on the parent.',
+  'Việc con lặp theo việc chính — đặt lặp lại ở việc chính.': 'Subtasks repeat with their main task — set the repeat on the main task.',
   'Chỉ người được giao, Head, Quản trị hoặc CX mới cập nhật được công việc này.': 'Only the assignee, Head, Admin or CX can update this task.',
   'Công việc vừa được người khác cập nhật — mở lại để xem.': 'Someone just updated this task — reopen it to see.',
   'Người phụ trách chỉ sửa được hạn và người theo dõi.': 'The owner can only change the due date and followers.',
@@ -43,6 +43,6 @@ export const EN_VAN_HANH = {
   'Ẩn nhóm công việc': 'Hide task group',
   'Hiện nhóm công việc': 'Show task group',
   'Bạn không quản lý chi nhánh mới của công việc.': "You do not manage the task's new branch.",
-  'Việc con theo chi nhánh của việc cha.': "Subtasks follow the parent task's branch.",
+  'Việc con theo chi nhánh của việc chính.': "Subtasks follow the main task's branch.",
   'Chi nhánh không hợp lệ.': 'Invalid branch.',
 };

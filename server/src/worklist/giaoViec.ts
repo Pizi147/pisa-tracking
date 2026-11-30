@@ -1059,7 +1059,7 @@ export function xemGiaoViec(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
     toiTheoDoi: (td.some((t) => t.user_id === p.userId) || md.some((x) => x.u === p.userId)) && !v.phuTrach.includes(p.userId),
     coTheDoiNguoi: doiDuoc, coTheSuaTheoDoi: v.mo && coTheSuaTheoDoi(p, v), hoanTacDuoc: !!gd,
     moTa: mt.noi_dung != null ? { noiDung: mt.noi_dung, suaBoi: mt.full_name ?? null, suaLuc: mt.sua_luc } : null, coTheSuaMoTa: coTheSuaMoTa(p, v), viecCon: con,
-    khan: !!mt.khan, coTheKhan: v.mo && coTheKhan(p, v),
+    khan: !!mt.khan && v.mo, coTheKhan: v.mo && coTheKhan(p, v),   // rà #2373: chỉ việc còn mở
     quanViecCon: v.mo && (v.phuTrach.includes(p.userId) || quanLyVanHanh(p, { branchId: v.branchId })),
     lichSu: lan.map((l) => ({ truong: l.truong, cu: l.cu ?? null, moi: l.moi ?? null, cuTen: l.truong === 'mo_ta' || l.truong === 'khan' ? null : tenSo(l.cu), moiTen: l.truong === 'mo_ta' || l.truong === 'khan' ? null : tenSo(l.moi),   /* VH-1b: mô tả "12" không phải id người */ nguoi: l.nguoi ?? null, luc: l.luc })),
     ...(loai === 'meeting' ? { meeting: {
@@ -1532,7 +1532,9 @@ export function ganKhan(items: WorkItem[]): void {
     if (it.chaId) can.add(`van_hanh:${it.chaId}`);
   }
   if (!can.size) return;
-  const co = new Set((db().prepare(`SELECT k.loai || ':' || k.ref_id AS k FROM json_each(?) j JOIN viec_khan k ON k.loai = json_extract(j.value, '$[0]') AND k.ref_id = json_extract(j.value, '$[1]')`)
+  /* Rà #2373: việc tay đã khép giữ dòng `viec_khan` — "việc chính khẩn" chỉ khi việc chính còn mở (việc N58 ở Công việc luôn đang mở). */
+  const co = new Set((db().prepare(`SELECT k.loai || ':' || k.ref_id AS k FROM json_each(?) j JOIN viec_khan k ON k.loai = json_extract(j.value, '$[0]') AND k.ref_id = json_extract(j.value, '$[1]')
+      WHERE k.loai != 'van_hanh' OR EXISTS (SELECT 1 FROM tasks t_ WHERE t_.id = k.ref_id AND t_.progress NOT IN ('done','stopped'))`)
     .all(JSON.stringify([...can].map((k) => { const i = k.lastIndexOf(':'); return [k.slice(0, i), Number(k.slice(i + 1))]; }))) as { k: string }[]).map((r) => r.k));
   for (const it of items) {
     const g = giaoCuaDong(it);
@@ -1851,7 +1853,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     if (r.pt ? r.pt === p.userId : luatLaToi) continue;
     if (!r.pt && ptLuat === 'Head chi nhánh') ptIds = nho(`gv2:ql:${r.em_branch ?? 0}`, () => ql(r.em_branch ?? null));
     const d: DongTheoDoi = { loai, refId: r.ref_id, tieuDe, studentId: r.sid, studentName: r.full_name, classCode: r.class_code ?? null,
-      phuTrach: r.pt ? r.pt_ten ?? null : ptLuat, han, quaHan: tt === 'mo' && (loai === 'bao_ph' ? quaHanBaoPh(han, today, r.b_cho) : !!han && han < today), trangThai: tt, nhanTrangThai: nhan, xongLuc: tt === 'mo' ? null : luc, ...(r.khan ? { khan: true } : {}) };
+      phuTrach: r.pt ? r.pt_ten ?? null : ptLuat, han, quaHan: tt === 'mo' && (loai === 'bao_ph' ? quaHanBaoPh(han, today, r.b_cho) : !!han && han < today), trangThai: tt, nhanTrangThai: nhan, xongLuc: tt === 'mo' ? null : luc, ...(r.khan && tt === 'mo' ? { khan: true } : {}) };
     if (!r.pt && ptIds?.length) theoVai.push([d, ptIds]);
     const g = theoLoai.get(loai) ?? theoLoai.set(loai, { mo: [], vuaXong: [] }).get(loai)!;
     (tt === 'mo' ? g.mo : g.vuaXong).push(d);
