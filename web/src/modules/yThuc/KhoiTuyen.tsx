@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { ngay, mucHan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { NutLuat } from '../../ui/NutLuat.tsx';
@@ -7,6 +7,11 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import type { BuocTuyen, TrangThaiBuoc, Tuyen } from './kieu.ts';
 import { KhoiViecChinh } from './KhoiViecChinh.tsx';
 export type { Tuyen } from './kieu.ts';
+/**
+ * CV-2 (N95): bấm TÊN bước = mở đủ panel của việc đó (nơi chứa danh sách việc cung cấp — trang Công việc; panel mới có "‹" về việc trước).
+ * Trả null = việc không mở được ở đây (không trong danh sách người xem) → tên là chữ thường, bấm dòng vẫn bung nội dung tại chỗ.
+ */
+export const MoViecBuoc = createContext<((v: { loai: string; id: number }) => (() => void) | null) | null>(null);
 
 /** Tên đọc màn của trạng thái — đọc TRƯỚC tên bước (dấu khác hình, không chỉ màu). */
 const DOC: Record<TrangThaiBuoc, string> = { xong: t('Xong'), dang: t('Đang ở bước này'), cho: t('Chưa tới lượt'), bo: t('Đã bỏ'), tam_dung: t('Tạm dừng') };
@@ -58,6 +63,7 @@ export function KhoiTuyen({ tuyen, anCha, ...o }: PropTuyen & { tuyen: Tuyen | n
 function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: Tuyen }) {
   const { homNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
+  const moViec = useContext(MoViecBuoc);
   const [mo, setMo] = useState<ReadonlySet<string>>(() => new Set(moSan ? tuyen.buoc.filter((b) => b.coNoiDung && moSan(b)).map((b) => b.khoa) : []));
   const [hetGap, setHetGap] = useState(false);
   const ds = tuyen.buoc;
@@ -99,7 +105,8 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
       /* Cả dòng bấm được nhờ lớp phủ `::after` của nút ˅ (`.tb-mo`) — không gắn click lên <li>. */
       <li key={b.khoa} className={`tb ${LOP[b.trangThai]}${con ? ' con' : ''}`} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>
         <Dau tt={b.trangThai} />
-        <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{b.ten}</span>
+        <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && moViec?.(b.viec); return f
+          ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: b.ten })}>{b.ten}</button> : b.ten; })()}</span>
         <span className="tb-ct" title={chiTiet ?? undefined}>{chiTiet}</span>
         <span className="tb-ng">{nguoi}</span>
         <span className={`tb-ngay${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span>
