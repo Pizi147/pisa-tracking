@@ -519,7 +519,7 @@ export async function runPrSosTests(t: YThucTestKit) {
     assert(!(myworkSvc.myWork(P.mbManager, {}).items as any[]).some((x: any) => x.key === `moc:${iv.id}`), 'không còn việc Nhập ngày thi');
     const tuanThi = weekSvc.mondayOf(addDays(TODAY, 70));
     conn.prepare('UPDATE learning_cycles SET exam_period_id = ? WHERE id = ?').run(weekSvc.ensurePeriod(tuanThi).id, st.cycleId);
-    cases.caseDetail(P.w2Teacher, c.id);
+    sosAuto.dienMocQuyChe({ caseIds: [c.id] });   // logic-cham-case PR3: đường ghi ngày thi (`updateCycle` → `henDienMoc`) điền mốc — mở Case không ghi nữa
     assert(get('SELECT followup_due f FROM case_interventions WHERE id = ?', iv.id).f === addDays(tuanThi, 6), 'mốc chưa tự điền');
     assert(!(myworkSvc.myWork(P.mbManager, {}).items as any[]).some((x: any) => x.key === `moc:${iv.id}`), 'việc Nhập ngày thi còn');
   });
