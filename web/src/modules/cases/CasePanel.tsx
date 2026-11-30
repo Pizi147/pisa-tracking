@@ -184,6 +184,16 @@ export type DichCase =
 type FormThe = 'xac-nhan' | 'ghi' | 'ket-thuc' | { suaKq: number };
 const tenForm = (f: FormThe) => (f === 'xac-nhan' ? t('Xác nhận PA') : f === 'ghi' ? t('Kết quả PA') : f === 'ket-thuc' ? t('Kết thúc PA') : t('Sửa kết quả'));
 
+/** CV-3 (mockup v30 d4): dải điểm của Case — lượt mở / lặp gần nhất có điểm (`milestones`, như `ketQuaGanNhat`) + lượt có điểm trước đó. */
+export function diemCase(data: CaseDetail): { diem: number; kv: number | null; thieu: number | null; truoc: number | null } | null {
+  const ds = (data.milestones ?? []).filter((x: any) => (x.kind === 'opened' || x.kind === 'repeat') && x.band != null);
+  const m = ds[ds.length - 1];
+  if (!m) return null;
+  const diem = Number(m.band), kv = m.expectation != null ? Number(m.expectation) : null;
+  const truoc = ds.length > 1 ? Number(ds[ds.length - 2].band) : null;
+  return { diem, kv, thieu: kv != null ? Math.round((diem - kv) * 10) / 10 : null, truoc };
+}
+
 /** Báo nơi mở (chân panel): form nào đang mở (chưa lưu) và lần lưu vừa xong (Hoàn tác theo sang việc kế). */
 export type BaoThanCase = { formMo: (ten: string | null) => void; daLuu: (x: DaLuuPanel) => void };
 
@@ -192,7 +202,7 @@ export type BaoThanCase = { formMo: (ten: string | null) => void; daLuu: (x: DaL
  * mở tại chỗ: xem đủ, sửa, xác nhận, ghi / sửa / xoá kết quả, nhật ký) → Kết luận (Hoàn thành Case + lý do chặn cạnh nút, form ngay trong mục) → Lịch sử · Bằng chứng
  * → Xoá Case. Không view riêng, không ⋯, không panel lồng panel. Dùng chung: panel Case (mọi lối vào) và khối Case trong cột hồ sơ HV (N33 ①).
  */
-export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dichMo = null, bao, onDaXoaCase, kyNangTiep = null }: {
+export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dichMo = null, bao, onDaXoaCase, kyNangTiep = null, dauKhoi = null }: {
   data: CaseDetail; setData: (d: CaseDetail) => void; reload: () => void; onChanged?: () => void;
   /** S5: lưu tại chỗ chỉ đổi chữ Case / trường PA (`nhan`) — nơi gọi làm mới hẹp (hồ sơ lớp: cột Case); không truyền = `onChanged`. */
   onDoiChu?: () => void;
@@ -200,6 +210,8 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /** Xoá Case xong (vào Thùng rác) — nơi gọi vẽ dải Hoàn tác thay thân Case. */
   onDaXoaCase: (x: { thungRacId: number | null; ten: string; soPa: number }) => void;
   kyNangTiep?: { ten: string; di: () => void; /** GD-20c: chữ nút gộp riêng ("Lưu · về lưới"), mặc định "Lưu · kỹ năng tiếp ›". */ chu?: string } | null;
+  /** CV-3 (mockup v30 d4–d6): panel Case — khối đầu Phụ trách · Hạn (như khối giao việc N113) thay dòng Phụ trách trong chặng Case. */
+  dauKhoi?: { han: ReactNode } | null;
 }) {
   const { homNay, ngan } = useNgayNghiepVu();
   const toast = useToast();
@@ -284,44 +296,58 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const hanViec = data.viecTiep?.han ? ngan(data.viecTiep.han) : null;
   const nhanViec = viecMoTa ? <span className="nhan-viec">{nguoiViec ? t('việc của {ten}', { ten: nguoiViec }) : t('việc của bạn')}{hanViec ? ` · ${t('hạn {ngay}', { ngay: hanViec })}` : ''}</span> : null;
 
+  /* CV-3 (mockup v30 d4 · d5, N106): chặng ① Case — dải Điểm · Kỳ vọng · Thiếu · MT trước, ô Nguyên nhân, Mô tả (nhãn trên, ô dưới); Phụ trách lên khối đầu panel (`dauKhoi`). */
+  const diem = diemCase(data);
+  const moTaXong = !!primary && !!(laMt ? primary.observation : data.summary || primary.observation);
+  const ttCase = choXacNhan || viecMoTa || !moTaXong ? 'dang' : 'xong';
+  const phuCase = ttCase === 'xong' && primary ? [primary.byName, primary.createdAt ? ngan(primary.createdAt) : null].filter(Boolean).join(' · ') : t('chờ mô tả');
   const caseMuc = choXacNhan ? (
     /* Progress Test: Xác nhận Case MỘT bước (nhóm + mô tả + PA Bổ trợ) — form cũ đủ trường, đặt ngay trong mục Case. */
-    <div className="muc"><p className="muc-h">Case</p>
+    <div className="muc buoc" data-tt="dang"><p className="muc-h">Case<span className="muc-phu">{t('chờ xác nhận')}</span></p>
       <KhungTrongThe.Provider value>
         <XacNhanCasePanel data={data} onClose={() => {}} onXong={lamMoi} />
       </KhungTrongThe.Provider>
     </div>
   ) : (
-    <div className="muc">
-      <p className="muc-h">Case</p>
+    <div className="muc buoc" data-tt={ttCase}>
+      <p className="muc-h">Case{phuCase && <span className="muc-phu">{phuCase}</span>}</p>
       {data.yeuCauCase && vw.canApprove && <div className="pb-2"><TheYeuCau gon yc={data.yeuCauCase} onXong={lamMoi} /></div>}
-      <dl className="fld">
-        <dt>{t('Phụ trách')}</dt>
-        <dd><PhuTrach data={data} toi={toi} onDoi={nhan} reload={reload} /></dd>
-        {ketQuaGanNhat(data) && <>
-          <dt>{t('Điểm')}</dt>
-          <dd><span>{ketQuaGanNhat(data)}</span>{data.luot && <LinkLuot luot={data.luot} kn={data.topic} />}</dd>
-        </>}
-        <dt>{t('Nguyên nhân')}</dt>
-        <dd><NguyenNhan data={data} sua={suaCase && !s} nhap={!primary && laMt ? { v: nhomNhap, dat: setNhomNhap } : null} onDoi={nhan} /></dd>
-        <dt>{t('Mô tả')}</dt>
-        <dd>
-          <MoTaCase data={data} sua={suaCase || !!s} viec={nhanViec} tuMo={dichMo?.loai === 'mo-ta' || (dichMo === null && viecMoTa)} nhomNhap={nhomNhap} onDoi={nhan} onXong={lamMoi} />
-          {/* GD-4b Q13: việc Mô tả Case (Case MT chưa có mô tả) — dòng quy chế ngay dưới ô (ô tự lưu, không hàng nút). */}
-          {choNhanXet && !!vw.canEdit && !s && <div className="basis-full"><DongQuyChe px="px-0" qc={quyCheMoTaCase(hanViec)} /></div>}
-          {primary?.observation && (primary.moTaTuMt || primary.byName) && (
-            <span className="nguon basis-full">{(primary.moTaTuMt ? [t('theo nhận xét {mt}', { mt: primary.moTaTuMt })] : [primary.byName, primary.createdAt ? ngan(primary.createdAt) : null]).filter(Boolean).join(' · ')}</span>
-          )}
-          {primary?.nhanXetPhuTrach && (
-            <span className="basis-full text-[13px] text-slate-300"><span className="text-slate-400">{t('Nhận xét GV phụ trách')}:</span> “<ChuDich chu={primary.nhanXetPhuTrach} nguon={data.attemptId ? { bang: 'assessment_scores', id: data.attemptId, cot: 'nhan_xet_phu_trach', kyNang: 'speaking' } : null} />”</span>
-          )}
-          {data.note && <span className="basis-full text-[13px] text-slate-400"><ChuDich chu={data.note} nguon={{ bang: 'sos_cases', id: data.id, cot: 'note' }} /></span>}
-        </dd>
-        {context.length > 0 && <>
-          <dt>{t('Bối cảnh')}</dt>
-          <dd>{context.map((i) => <Nhan key={i.id} tone="muted" dut title={i.observation ?? undefined}>{i.label}</Nhan>)}</dd>
-        </>}
-      </dl>
+      {!dauKhoi && (
+        <dl className="fld">
+          <dt>{t('Phụ trách')}</dt>
+          <dd><PhuTrach data={data} toi={toi} onDoi={nhan} reload={reload} /></dd>
+        </dl>
+      )}
+      {diem && (
+        <div className="cs-diem">
+          <span>{t('Điểm')} <b className={diem.thieu != null && diem.thieu < 0 ? 'xau' : 'tot'}>{fmtBand(diem.diem)}</b></span>
+          {diem.kv != null && <span>{t('Kỳ vọng')} <b>{fmtBand(diem.kv)}</b></span>}
+          {diem.thieu != null && diem.thieu < 0 && <span>{t('Thiếu')} <b className="xau">{`−${fmtBand(-diem.thieu)}`}</b></span>}
+          {diem.truoc != null && <span>{t('MT trước')} <b>{fmtBand(diem.truoc)}</b></span>}
+          {data.luot && <span className="cs-diem-luot"><LinkLuot luot={data.luot} kn={data.topic} /></span>}
+        </div>
+      )}
+      <div className="cs-hop">
+        <span className="cs-hop-nhan">{t('Nguyên nhân')}</span>
+        <span className="cs-hop-gt"><NguyenNhan data={data} sua={suaCase && !s} nhap={!primary && laMt ? { v: nhomNhap, dat: setNhomNhap } : null} onDoi={nhan} /></span>
+      </div>
+      <p className="cs-nhan">{t('Mô tả')}</p>
+      <div className="cs-mo-ta">
+        <MoTaCase data={data} sua={suaCase || !!s} viec={nhanViec} tuMo={dichMo?.loai === 'mo-ta' || (dichMo === null && viecMoTa)} nhomNhap={nhomNhap} onDoi={nhan} onXong={lamMoi} />
+        {/* GD-4b Q13: việc Mô tả Case (Case MT chưa có mô tả) — dòng quy chế ngay dưới ô (ô tự lưu, không hàng nút). */}
+        {choNhanXet && !!vw.canEdit && !s && <div className="basis-full"><DongQuyChe px="px-0" qc={quyCheMoTaCase(hanViec)} /></div>}
+        {primary?.observation && primary.moTaTuMt && <span className="nguon basis-full">{t('theo nhận xét {mt}', { mt: primary.moTaTuMt })}</span>}
+        {primary?.nhanXetPhuTrach && (
+          <span className="basis-full text-[13px] text-slate-300"><span className="text-slate-400">{t('Nhận xét GV phụ trách')}:</span> “<ChuDich chu={primary.nhanXetPhuTrach} nguon={data.attemptId ? { bang: 'assessment_scores', id: data.attemptId, cot: 'nhan_xet_phu_trach', kyNang: 'speaking' } : null} />”</span>
+        )}
+        {data.note && <span className="basis-full text-[13px] text-slate-400"><ChuDich chu={data.note} nguon={{ bang: 'sos_cases', id: data.id, cot: 'note' }} /></span>}
+      </div>
+      {context.length > 0 && (
+        <div className="cs-hop">
+          <span className="cs-hop-nhan">{t('Bối cảnh')}</span>
+          <span className="cs-hop-gt">{context.map((i) => <Nhan key={i.id} tone="muted" dut title={i.observation ?? undefined}>{i.label}</Nhan>)}</span>
+        </div>
+      )}
     </div>
   );
 
@@ -344,9 +370,10 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   );
   const dsThe = dsPa.filter((x) => x.id !== daXoaPa?.paId).map(the);
   if (theXoa) dsThe.splice(Math.min(daXoaPa!.viTri, dsThe.length), 0, theXoa);
+  const ttPa = !canDong ? 'xong' : ttCase === 'xong' || dsPa.length ? 'dang' : 'cho';
   const paMuc = (
-    <div className="muc">
-      <p className="muc-h">{t('Phương án')}{dsPa.length > 0 && <span className="dem">{dsPa.length}</span>}
+    <div className="muc buoc" data-tt={ttPa}>
+      <p className="muc-h">{dsPa.length > 0 ? t('Phương án · {n}', { n: dsPa.length }) : t('Phương án')}
         {themPaDuoc && !themPa && (
           <span className="phai-h"><button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0 ${dsPa.length ? '' : 'btn-primary'}`} onClick={() => setThemPa(true)}>{t('+ Thêm PA')}</button></span>
         )}
@@ -382,7 +409,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const toiPa = (id: number) => { setMo((m) => ({ ...m, [id]: true })); box.current?.querySelector<HTMLElement>(`[data-pa-id="${id}"]`)?.scrollIntoView({ block: 'center' }); };
   const hienHoanThanh = canDong && !!vw.canClose && !data.sos?.tam;
   const ketLuan = !canDong ? (
-    <div className="muc" data-ket-luan>
+    <div className="muc buoc" data-tt="xong" data-ket-luan>
       <p className="muc-h">{t('Kết luận')}</p>
       <dl className="fld">
         <dt>{t('Cả Case')}</dt>
@@ -392,7 +419,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       <MoLaiCase data={data} onXong={lamMoi} />
     </div>
   ) : hoanThanh ? (
-    <div className="muc" data-ket-luan>
+    <div className="muc buoc" data-tt="dang" data-ket-luan>
       <p className="muc-h">{t('Hoàn thành Case')}</p>
       <KhungTrongThe.Provider value>
         <HoanThanhCasePanel caseId={data.id} category={data.category} categoryLabel={data.categoryLabel} ratio={!!data.ratio}
@@ -403,7 +430,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       </KhungTrongThe.Provider>
     </div>
   ) : hienHoanThanh ? (
-    <div className="muc" data-ket-luan>
+    <div className="muc buoc" data-tt="cho" data-ket-luan>
       <p className="muc-h">{t('Kết luận')}</p>
       <div className="ket-luan">
         {lyNgan ? (
@@ -430,9 +457,18 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       {data.status !== 'done' && (() => { const od = [...(data.milestones ?? [])].reverse().find((m) => m.kind === 'overall_dat'); return od ? (
         <p className="m-0 mt-3 rounded-lg bg-ok-bg px-3 py-2 text-[13px] text-ok">{t('Overall {x} đã đạt — xem và Hoàn thành Case', { x: od.dot ?? (od.attemptNo ? `MT${od.attemptNo}` : '') })}</p>
       ) : null; })()}
-      {caseMuc}
-      {paMuc}
-      {ketLuan}
+      {dauKhoi && (
+        <div className="kgv mt-4">
+          <div className="kgv-o"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt"><PhuTrach data={data} toi={toi} onDoi={nhan} reload={reload} /></span></div>
+          <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{dauKhoi.han ?? <span className="text-faint">—</span>}</span></div>
+        </div>
+      )}
+      {/* CV-3 (N106): MỘT mạch ① Case → ② Phương án · n → ③ Kết luận — vòng số / ✓ theo chặng (`data-tt`). */}
+      <div className="cs-mach">
+        {caseMuc}
+        {paMuc}
+        {ketLuan}
+      </div>
       <div className="muc !pt-2">
         {/* GD-7 (GD-4c H4 — một kiểu lịch sử): gập "Lịch sử · n" chung; dòng giữ nội dung riêng của Case (điểm, SOS, Xoá kết quả, sửa xem lại). */}
         <LichSuGap so={lichSu.length} className="mb-2">

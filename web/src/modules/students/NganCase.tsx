@@ -120,9 +120,8 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   const dau = {
     loai: dauCv ? undefined : canDong ? t('Case học thuật') : t('Case học thuật · đã xong'),
     tieu,
-    /* Em Tạm dừng: hạn quá thành nhãn Tạm dừng (S6F-b) — không báo quá hạn khi em không học. */
-    han: !canDong || !v?.han || !v.loaiHan ? null
-      : data.tamDungTu && data.trangThaiV4?.t === 'qua-han' ? <NhanTamDung tu={data.tamDungTu} /> : <ChipHan loai={v.loaiHan as DeadlineKind} han={v.han} />,
+    /* CV-3 (mockup v30 d4): hạn nằm ở khối đầu thân (Phụ trách · Hạn — `dauKhoi`), không lặp ở đầu panel. */
+    han: null,
     dong2: [
       em ? <Link className="font-semibold text-slate-100 no-underline hover:underline" to={duongHoSoHocVien(em.id)}>{em.ten}</Link> : hocVien ?? null,
       lop ?? null,
@@ -168,6 +167,9 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
           </div>
         ) : (
           <ThanCase data={data} setData={setData} reload={reload} onChanged={onChanged} onDoiChu={onDoiChu} dich={dich} bao={bao} kyNangTiep={kyNangTiep}
+            /* Em Tạm dừng: hạn quá thành nhãn Tạm dừng (S6F-b) — không báo quá hạn khi em không học. */
+            dauKhoi={trongCot ? null : { han: !canDong || !v?.han || !v.loaiHan ? null
+              : data.tamDungTu && data.trangThaiV4?.t === 'qua-han' ? <NhanTamDung tu={data.tamDungTu} /> : <ChipHan loai={v.loaiHan as DeadlineKind} han={v.han} /> }}
             onDaXoaCase={(x) => { if (onDaXoa) onDaXoa(x); else setDaXoa(x); onChanged?.(); }} />
         )}
         {laTvvCx && ph && (chuPhuHuynh(ph) || ph.parentPhone) && !daXoa && (
