@@ -23,7 +23,6 @@ export function lamTaiCho(it: WorkItem): boolean {
     case 'ban_giao': return it.classId !== null;
     case 'bao_cao_ph': return it.classId !== null && it.key.startsWith('bc-ph:');   // rà #2353 P1-2 (N83): viết tại chỗ — GV đã rời lớp không mở được trang lớp
     case 'yt_xu_ly': return it.studentId !== null || laLo(it);
-    case 'yt_xem': return laLo(it) || it.studentId !== null;   // OV-13d lô · OV-13b (11.1e): Ghi nhận một em — tại chỗ
     case 'khai_bac': return it.studentId !== null || it.classId !== null;   // OV-13d: nhiều em → Xác nhận cấp bậc theo lô
     case 'phoi_hop_sos': case 'phoi_hop_tvv': return it.classId !== null;   // OV-12h: xác nhận meeting CX tại chỗ
     case 'meeting_xep_lich': case 'meeting_ket_qua': return !!it.phoiHopId;   // GV-2: panel Meeting ba phần tại chỗ
@@ -31,9 +30,7 @@ export function lamTaiCho(it: WorkItem): boolean {
     case 'yt_hoi_tinh_hinh': return soCuaKhoa(it.key) !== null;   // TINH-HINH: GVCN ghi kết quả TVV hỏi tại chỗ
     case 'yt_tra_lai': return soCuaKhoa(it.key) !== null;   // TL-2 (N61): Vi phạm bị trả lại — ba lựa chọn tại chỗ
     case 'yt_thuc_hien': case 'mgmt': case 'buoc_tiep': case 'thi_that': return soCuaKhoa(it.key) !== null;   // OV-13q: Kết quả thi thật tại chỗ
-    /* OV-13b (đặc tả OV-13 §1): Ghi nhận vi phạm · Báo PH kết quả Test · Điền Target (Thiếu thông tin) · Chọn người phụ trách — tại chỗ.
-       Thiếu thông tin khác (Nhập điểm MT cũ, mốc thi) cần cả trang — mở trang như cũ. */
-    case 'phoi_hop': return it.studentId !== null;
+    /* OV-13b (đặc tả OV-13 §1): Điền Target (Thiếu thông tin) · Chọn người phụ trách — tại chỗ. Thiếu thông tin khác (Nhập điểm MT cũ, mốc thi) cần cả trang. */
     case 'bo_sung_ho_so': return !!it.emIds?.length;   // 06/11: sửa thông tin từng em tại chỗ, "Lưu · em tiếp ›"
     case 'missing_data': return it.studentId !== null && (it.key.startsWith('chot-ngay-thi:') || ((it.key.startsWith('moc:') || it.key.startsWith('mt-thi:')) && !!it.cycleId));   // UI-CV-TVV: Chốt ngày thi · R3-W2: mốc PA · MT-QUA-THI: Lịch MT
     case 'bao_ph_yt': return !!it.viecId && it.studentId !== null;   // UI-CV-TVV: Báo PH (TVV / QL khi em chưa có TVV)

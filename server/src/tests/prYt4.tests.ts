@@ -1231,8 +1231,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   check('UI-Y-THUC-HV · tab HV tự biết lớp thường khi không truyền `thuong` (panel Công việc yt_xem): "Phối hợp" không chữ SOS', () => {
     const s = docW(`${YT}/StudentYThucSection.tsx`);
     assert(/const thuong = thuongVao \?\? d\.chuoi\.nhan === 'lớp thường'/.test(s) && !/thuong = false/.test(s), 'tự biết lớp thường');
-    /* Y-THUC-V2 (mockup K8b): việc yt_xem mở panel gọn PanelXemViPham (dải ①②③ + vi phạm mới), không nhét cả tab HV. */
-    assert(/<PanelXemViPham key=\{it\.key\} studentId=\{it\.studentId!\}/.test(docW('web/src/modules/congViec/PanelViec.tsx')), 'panel Công việc yt_xem');
+    /* SOS-YT (30/11): việc `yt_xem` đã bỏ (LG-11) — panel PanelXemViPham gỡ cùng mã chết. */
   });
   check('YT4 (10) · Tab HV (TINH-HINH v20 A4 → GD-7 ③ K4a → HV-YT-BO-TAB-CON v23 Y1): hết tab nhỏ, Phối hợp SOS ngay dưới thang, một bảng Đang chờ + Lịch sử gập (LichSuGap), cùng dòng DongLan với tab lớp, lọc loại + phạm vi, không ô tick', () => {
     const s = docW(`${YT}/StudentYThucSection.tsx`);

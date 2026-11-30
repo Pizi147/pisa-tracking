@@ -65,8 +65,6 @@ export const quyChePhoiHopTvv = (han: string | null): QuyChe => ({
   chu: chenHan(han ? t('Hạn {han} ({han:bao_ph_vi_pham} từ ngày GVCN xác nhận) · GV đọc được nội dung', { han }) : t('Hạn {han:bao_ph_vi_pham} từ ngày GVCN xác nhận · GV đọc được nội dung')),
 });
 
-/** Q56 (luat/3 Y-20): GVCN › Báo PH kết quả Test (lớp thường). */
-export const quyCheBaoPhTest = (): QuyChe => ({ chu: t('Không hạn · đánh dấu khi đã báo PH') });
 
 /** Q60 / Q61 (luat/3 Y-14, Y-15; mục 6.3): TVV › Báo PH (vi phạm · tình hình) theo kết quả đang chọn. */
 export const quyCheBaoPhTvv = (chuaLienHe: boolean, han: string | null): QuyChe => chuaLienHe

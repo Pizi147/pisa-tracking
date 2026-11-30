@@ -74,7 +74,6 @@ export async function runPrDichTests(t: any) {
       ['web/src/modules/yThuc/DongViPham.tsx', ['violations.ten', 'violations.mo_ta']],
       ['web/src/modules/yThuc/ChiTietViPham.tsx', ['violations.ten', 'violations.mo_ta']],
       ['web/src/modules/yThuc/BangLan.tsx', ['violations.ten']],
-      ['web/src/modules/yThuc/PanelXemViPham.tsx', ['violations.ten']],
       ['web/src/modules/congViec/PanelBaoPhTvv.tsx', ['discipline_measures.note']],
     ];
     for (const [tep, can] of noi) {
