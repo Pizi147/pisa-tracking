@@ -11,6 +11,9 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
   const sc: any = await import('../yThuc/sosCha.ts');
   const mt: any = await import('../worklist/mgmttasks.ts');
   const ty: any = await import('../yThuc/tuyen.ts');
+  const ht: any = await import('../worklist/hoanThanh.ts');
+  const xoaHV: any = await import('../students/xoaHocVien.ts');
+  const rac: any = await import('../platform/khoiPhucRac.ts');
   const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const dem = <T>(fn: () => T): { x: T; n: number } => { xoaNho(); const s0 = soCauSql(); const x = trongBoNho(fn); return { x, n: soCauSql() - s0 }; };
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -60,6 +63,29 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     const con = dem(() => mt.createMgmtTask(P.coreTeacher, { title: 'Việc con đo câu', chaLoai: 'sos', chaId: luot, idempotencyKey: 'sosc-dem' }));
     console.log(`    đọc việc chính ${doc1.n} câu · thêm theo dõi ${them.n} · thêm việc con ${con.n}`);
     assert(doc1.n <= TRAN.doc && them.n <= TRAN.theoDoi && con.n <= TRAN.con, `vượt trần: đọc ${doc1.n}/${TRAN.doc} · theo dõi ${them.n}/${TRAN.theoDoi} · việc con ${con.n}/${TRAN.con}`);
+  }));
+
+  check('SOSC-4 · xoá HV: việc con tay của việc chính tách khỏi lượt (cha_id NULL — việc của người nhận giữ), theo dõi / lịch sử / Kết quả loai sos xoá; khôi phục thùng rác → trở lại đủ', () => thu(() => {
+    const v = mt.createMgmtTask(P.coreTeacher, { title: 'Việc con trước khi xoá HV', chaLoai: 'sos', chaId: luot, assigneeUserId: P.lrTeacher.userId, idempotencyKey: 'sosc-xoa' });
+    sc.themTheoDoiCha(P.coreTeacher, luot, { userIds: [P.lrTeacher.userId] });
+    ht.suaKetQuaRieng(P.coreTeacher, 'sos', luot, { khoi: 'ket_qua', noiDung: 'Đã gọi PH, hẹn họp', noiDungCu: '' });
+    const n = (sql: string) => (conn.prepare(sql).get(luot) as any).n as number;
+    const dem = () => ({
+      con: n(`SELECT COUNT(*) n FROM tasks WHERE cha_loai = 'sos' AND cha_id = ?`), td: n(`SELECT COUNT(*) n FROM viec_theo_doi WHERE loai = 'sos' AND ref_id = ?`),
+      ls: n(`SELECT COUNT(*) n FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ?`), kq: n(`SELECT COUNT(*) n FROM viec_ket_qua WHERE loai = 'sos' AND ref_id = ?`),
+    });
+    const truoc = dem();
+    assert(truoc.con >= 1 && truoc.td >= 1 && truoc.ls >= 1 && truoc.kq === 1, `dữ liệu trước xoá: ${JSON.stringify(truoc)}`);
+    const em = conn.prepare('SELECT s.id, s.student_code FROM assessment_attempts a JOIN students s ON s.id = a.student_id WHERE a.id = ?').get(luot) as any;
+    const x = xoaHV.xoaHocVien(P.admin, em.id, { maXacNhan: em.student_code });
+    const sau = dem();
+    assert(!sau.con && !sau.td && !sau.ls && !sau.kq, `còn dữ liệu loai sos của lượt đã xoá: ${JSON.stringify(sau)}`);
+    const t = conn.prepare('SELECT cha_loai, cha_id FROM tasks WHERE id = ?').get(v.id) as any;
+    assert(t && t.cha_loai === 'sos' && t.cha_id === null, `việc con của người nhận phải còn, tách khỏi lượt: ${JSON.stringify(t)}`);
+    rac.khoiPhucRac(P.admin, x.thungRacId);
+    xoaNho();
+    assert(JSON.stringify(dem()) === JSON.stringify(truoc), `khôi phục chưa đủ: ${JSON.stringify(dem())} ≠ ${JSON.stringify(truoc)}`);
+    assert(doc(P.coreTeacher).viecCon.some((y: any) => y.id === v.id), 'khôi phục em → việc con chưa gắn lại việc chính');
   }));
 }
 /** Trần câu = đo + đệm (02/12: đọc 11 — như trước PR, theo dõi + việc con đi cùng câu · thêm theo dõi 26 = đọc + kiểm người + ghi + đọc lại · thêm việc con 42 — đường `POST /mgmt-tasks` sẵn có). */
