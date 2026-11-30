@@ -49,7 +49,7 @@ export async function runPrCvTabTests(t: { check: any; assert: any; P: any; TODA
         for (const x of dong) assert(d.mucCuaViec(x) !== 'khac', `${ten}: ${x.group} ${x.key} rơi vào "Khác"`);
         const muc = d.chiaMucTab(dong);
         assert(muc.reduce((n: number, m: any) => n + m.items.length, 0) === dong.length, `${ten} ${k}: mục mất dòng`);
-        tong += dong.filter((x: any) => !d.laViecChamCheo(x)).length;   // Speaking chấm chéo không là việc của ai (T18)
+        tong += d.demDongViec(dong).n;   // CV-M1 (PTA 02/12): cùng đơn vị đếm badge; chấm chéo không đếm (T18)
       }
       for (const x of w.dong as any[]) assert(thuTu.includes(d.tabCuaViec(x)), `${ten}: ${x.group} không có tab`);
       assert(tong === d.demDongViec(w.dong).n, `${ten}: tổng tab ${tong} ≠ demDongViec ${d.demDongViec(w.dong).n}`);

@@ -5,7 +5,7 @@ import { DemViecPanel } from '../../ui/KhungPanel.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { NutChipViec, chipViecLop } from '../congViec/LopCuaToi.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { NHAN_LOAI_VIEC, laViecChamCheo, tabCuaViec, viecLopTuDong } from '@shared/domain/index.ts';
+import { NHAN_LOAI_VIEC, donViDem, laViecChamCheo, tabCuaViec, viecLopTuDong } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { moCaDong } from '../congViec/lamTaiCho.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -57,14 +57,15 @@ export function ThanhViecLop({ classId, onDoi }: { classId: number; onDoi: () =>
   const viecMo = mo?.ds[mo.i];
   /* Cùng phạm vi với chip: bỏ việc Chấm Speaking chéo (chỉ ở tab của nó — lời 20). */
   const dong = (data?.dongToi ?? data?.cuaToi ?? []).filter((x) => !laViecChamCheo(x) && tabCuaViec(x) !== 'cham-diem');
-  const quaHan = dong.filter((x) => x.urgency === 'overdue').length;
+  const dem = donViDem(dong);   // CV-M1 (PTA 02/12): đơn vị đếm như badge — dòng gộp mới không đổi số
+  const quaHan = dem.filter((x) => x.urgency === 'overdue').length;
   return (
     <>
       {chip.length > 0 && (
         <section aria-label={t('Việc cần làm')} className="flex flex-wrap items-center gap-x-2 gap-y-1.5 pt-0.5">
           {/* Mockup ② K1: "Việc cần làm · n việc · m quá hạn" — n = DÒNG như Công việc (`dongToi`); quá hạn chỉ màu (V22, mockup vẽ ⚠ → KHÁC theo V22). */}
           <span className="whitespace-nowrap pr-1 text-[13px] font-medium text-slate-400 max-sm:basis-full">
-            {t('Việc cần làm')} · <b className="tabular-nums text-slate-100">{t('{n} việc', { n: dong.length })}</b>
+            {t('Việc cần làm')} · <b className="tabular-nums text-slate-100">{t('{n} việc', { n: dem.length })}</b>
             {quaHan > 0 && <> · <b className="tabular-nums text-late">{t('{n} quá hạn', { n: quaHan })}</b></>}
           </span>
           {chip.map((c) => (
