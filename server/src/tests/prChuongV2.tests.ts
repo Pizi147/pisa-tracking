@@ -98,7 +98,7 @@ export async function runPrChuongV2Tests(t: any) {
   check('GD-9 · chuông: bấm một loại → Công việc ĐÚNG TAB (cả tab, mockup ⑤ G2) — Báo cáo PH → Vận hành, Bàn giao → Hồ sơ & lộ trình; "Trao đổi với PH về kết quả Test", Xử lý vi phạm, Phối hợp SOS → Ý thức & Phối hợp; không dòng Chấm Speaking', () => {
     const tab = { score: 'cham-diem', no_plan: 'case-hoc-thuat', ghi_ket_qua_pa: 'case-hoc-thuat', yt_xu_ly: 'y-thuc', phoi_hop_sos: 'y-thuc', phoi_hop: 'y-thuc', bao_cao_ph: 'van-hanh', ban_giao: 'ho-so' };   // CV-M1: Bàn giao ở Hồ sơ & lộ trình › Chuyển lớp
     for (const [l, k] of Object.entries(tab)) assert(d.nhomViecCua(l) === k, `${l} → ${d.nhomViecCua(l)}, cần ${k}`);
-    assert(/demDongViec\(laQuanLy \? items : dongCuaToi\(items\)\)/.test(nguon('web/src/modules/congViec/HoTroHocVienTab.tsx')), '[XM-9a] đầu Công việc GV phải đếm dongCuaToi (cùng chuông)');
+    assert(/demDongViec\(laQuanLy \? (?:items|ds) : dongCuaToi\((?:items|ds)\)\)/.test(nguon('web/src/modules/congViec/HoTroHocVienTab.tsx')), '[XM-9a] đầu Công việc GV phải đếm dongCuaToi (cùng chuông)');
     const hop = nguon('web/src/modules/platform/HopChuong.tsx');
     assert(/chv-con-duoi/.test(hop) && /\.chv-con-duoi \{ -webkit-mask-image/.test(nguon('web/src/index.css')), 'vùng cuộn chuông: lớp mờ đáy khi còn dòng (375)');
     /* GD-19 (mockup ⑪ K1): một thanh mỗi TAB (`gomViecTheoTab` — cùng `tabCuaViec` trang Công việc), bấm thanh → `?nhom=<tab>`, TVV theo nhóm TVV. */

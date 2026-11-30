@@ -2165,7 +2165,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-hn.qua { color: var(--danger); }
   .cvA-v.cvA-xong .cvA-lop, .cvA-v.cvA-xong .cvA-ai { color: var(--text-faint); font-weight: 500; }
   /* Nhãn trên dòng (mockup v30): Khẩn ở ô hạn · S1–S3 · bậc vi phạm — cùng họ, cao 18, chữ 11 / 700. */
-  .cv-nhan-khan, .cv-nhan { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border: 1px solid; border-radius: 4px; font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap; }
+  .cv-nhan-khan, .cv-nhan { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border: 1px solid; border-radius: 4px; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; }
   .cv-nhan-khan { border-color: rgb(var(--bad-line-rgb)); background: rgb(var(--bad-bg-rgb)); color: var(--danger); }
   .cv-nhan { min-width: 0; padding: 0 5px; }
   .cv-nhan-bac { border-color: rgb(var(--soon-line-rgb)); background: rgb(var(--soon-bg-rgb)); color: var(--warn); }
@@ -2177,7 +2177,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cv-luot { font-weight: 600; color: var(--text); }
   .cv-tuan { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-faint); }
   .cv-kn-nhom { display: inline-flex; gap: 3px; }
-  .cv-kn { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 4px; background: rgb(var(--muted-bg-rgb)); font-size: 11px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+  .cv-kn { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 4px; background: rgb(var(--muted-bg-rgb)); font-size: 12px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-dim); }
   .cvA-di { position: absolute; right: 4px; top: 50%; margin-top: -8px; width: 16px; height: 16px; fill: none; stroke: var(--text-faint); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
   .cvA-xo { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--text-dim); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; transform: rotate(90deg); }
   [aria-expanded='true'] > .cvA-xo { transform: rotate(-90deg); }

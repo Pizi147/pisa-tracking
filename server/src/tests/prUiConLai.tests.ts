@@ -83,6 +83,6 @@ export async function runPrUiConLaiTests(t: any) {
     /* CV-TAB (06/11): Chờ bạn duyệt là tab đầu (`tab === 'duyet'`), vẫn ở cột trái, trước danh sách việc. */
     const iTrai = cv.indexOf("{tab === 'duyet' && <HopChoDuyet"), iDs = cv.indexOf('<DanhSachViec muc={mucs}');   // AUDIT-UI B6: hàng lọc vẽ vào `khuLoc` dưới hàng tab
     assert(iTrai > 0 && iTrai < iDs && cv.indexOf('lg:grid lg:grid-cols-[520px') < iTrai, 'Chờ bạn duyệt trong cột trái, trước nhóm việc');
-    assert(!/chờ bạn duyệt', \{ n: demDuyet/.test(cv) && /kieu="chon" chuTatCa=\{t\('Mọi khung'\)\}/.test(cv) && /next\.delete\('the'\);/.test(cv), 'bỏ chữ trùng đầu trang · Mọi khung · mở việc bỏ panel duyệt');
+    assert(!/chờ bạn duyệt', \{ n: demDuyet/.test(cv) && /next\.delete\('the'\);/.test(cv), 'bỏ chữ trùng đầu trang · mở việc bỏ panel duyệt');   // CV-1 (N93): "Mọi khung" bỏ cùng "Lọc thêm\"
   });
 }

@@ -64,8 +64,8 @@ export async function runPrS4LamThayTests(t: any) {
     const dem = s.slice(s.indexOf('const demMuc = useMemo('), s.indexOf('// ----', s.indexOf('const demMuc = useMemo(')));
     assert(dem.length > 50 && !/cuaBan\(/.test(dem), 'demMuc không lọc cuaBan');
     const ds = fs.readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
-    const tach = ds.slice(ds.indexOf('function tachNhom('), ds.indexOf('\n}\n', ds.indexOf('function tachNhom(')));
+    const tach = ds.slice(ds.indexOf('const tachNhom = '), ds.indexOf('export function DanhSachViec'));   // CV-1: một mục một thẻ (hàm mũi tên)
     assert(tach.length > 50 && !/lamThay/.test(tach), 'tachNhom không bỏ dòng làm được của người khác');
-    assert(/const badgeCua = [\s\S]{0,120}cuaBan\(items\)/.test(s), 'số tab vẫn đếm việc của tôi');
+    assert(/badgeTab\(dongCuaTab\(cuaBan\(items\), k\)\)/.test(s), 'số tab vẫn đếm việc của tôi');
   });
 }
