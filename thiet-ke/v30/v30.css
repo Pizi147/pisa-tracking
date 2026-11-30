@@ -480,3 +480,27 @@ details.gap .gap-than.vb-nd { border-radius:0; }
 /* 375: link trong ĐẦU panel là chữ thường trong dòng (vùng bấm 44 chỉ áp cho link trong thân panel) */
 .dt .pn .pn-dau a[data-a] { display:inline; min-height:0; }
 .con.con-viec .v .lop { visibility:hidden; }
+
+/* ================= vòng 5: PTA đối chiếu #2378 ================= */
+/* (1) Luật cột NH9: danh sách hết bề ngang → các cột chữ chia đều phần, Phụ trách không dồn sát Hạn; bảng ít cột thì thu khung */
+@container (min-width:600px) {
+  .lg.lg5 { grid-template-columns:minmax(max-content,3fr) minmax(max-content,5fr) minmax(max-content,5fr) max-content; }
+  .lg.lg5.co-pt { grid-template-columns:minmax(max-content,3fr) minmax(max-content,5fr) minmax(max-content,5fr) minmax(max-content,5fr) max-content; }
+}
+.man:not(.mo-pn) .cvx:not(.co-phai) .lg5:not(.co-pt) { max-width:1160px; }
+/* (2) Tuyến hẹp (375 / panel hẹp): tên bước MỘT dòng; người · chi tiết và ngày xuống dòng phụ */
+@container (max-width:560px) {
+  .tn-ds { grid-template-columns:32px minmax(0,1fr) max-content 30px; }
+  .tn-ds > li.tb { grid-template-areas:"d ten ten mo" "d phu ngay mo"; row-gap:2px; }
+  .tb-ten { white-space:nowrap; }
+  .tb-ngay { grid-area:ngay; align-self:baseline; padding-top:0; max-width:none; white-space:nowrap; font-size:var(--c13); }
+  .tb-phu2 { align-self:baseline; }
+  .tn-ds > li.tb.con .tb-phu2 { padding-left:20px; }
+}
+/* (3) N99 — Báo cáo PH 5 mức: nhãn tiêu chí một dòng, dải 5 nút cùng bề rộng ngay dưới, không xuống dòng ở mọi cỡ */
+.tieu-chi, .dt .tieu-chi { grid-template-columns:minmax(0,1fr); gap:6px 0; }
+.tieu-chi > span:not(.doan) { font-weight:600; font-size:var(--c13); color:var(--text); }
+.tieu-chi > .doan ~ span:not(.doan) { margin-top:8px; }
+.tieu-chi .doan, .dt .tieu-chi .doan { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); width:100%; }
+.tieu-chi .doan button, .dt .tieu-chi .doan button { min-width:0; padding:0 2px; font-family:var(--phong); white-space:nowrap; flex:none; }
+.dt .tieu-chi .doan button { font-size:var(--c13); }

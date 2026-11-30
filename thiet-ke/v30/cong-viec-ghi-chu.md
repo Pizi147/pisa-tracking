@@ -96,7 +96,7 @@ Cột **Khung**: mã mục lục có sẵn; "h1" = mở từ Danh mục (bấm d
 | D4 | Tin "Cập nhật" | — | — | — | — | chuông | không là việc |
 | D5 | Đang theo dõi — dòng tuyến | — › Đang theo dõi | người xem | `theo-doi` | c1 · c2 · c3 · g5 | Công việc › Đang theo dõi | N85: bung "n bước đang làm" |
 | D5b | Đang theo dõi — dòng việc N58 | — › Đang theo dõi | người xem | `theo-doi` | c1 · c2 · c3 · g5 | như D5 |  |
-| R1 | Viết Báo cáo PH | Báo cáo PH › Viết báo cáo | GV giữ phần ≥ 3 tuần (N83) | `bcph` | d14 · d15 · g7 · h1 | Công việc · hồ sơ lớp · tab Báo cáo PH | Chung + kỹ năng = một dòng · nháp tách riêng |
+| R1 | Viết Báo cáo PH | Báo cáo PH › Viết báo cáo | GV giữ phần ≥ 3 tuần (N83) | `bcph` | d14 · d15 · g7 · h1 | Công việc · hồ sơ lớp · tab Báo cáo PH | Chung + kỹ năng = một dòng · 5 mức Xuất sắc · Tốt · Khá · Trung bình · Yếu (N99) |
 | R2 | Báo cáo PH quá hạn (nhắc QL) | Báo cáo PH › Báo cáo quá hạn | MỘT Head (PTA 30/11) | `bcph-nhac` | h1 | Công việc Head | mở thẳng phần GV được chọn |
 | R3 | Xuất báo cáo PH (đủ) | Báo cáo PH › Xuất báo cáo | MỘT Admin / CN | `bcph-xuat` | d16 · h1 | Công việc · Tổng quan Admin | "Đã xuất {ngày} · {người}" |
 | R4 | Xuất báo cáo PH (thiếu) | Báo cáo PH › Xuất báo cáo | Admin | `bcph-xuat` | f8 · h1 | như R3 |  |
@@ -266,13 +266,14 @@ Rà tay từng ý của đề bài (không dựa vào điểm critique). "Mã" =
 | N91 SOS việc chính | b4, d9, d10, e1, e2, g2 | Mô tả lập sẵn (điểm, thiếu từng kỹ năng, nguồn), bấm chữ là sửa; việc con hiện ngay, hạn 02/12 = 5 ngày từ 27/11; việc con có "Mô tả việc chính"; bấm Hạn gia hạn; Hoàn thành bất cứ lúc nào |
 | PTA 30/11 | d2 · d11, f13, d12 · d16 · b4 (Cấp bậc HV cũ không hạn) · f14 | Ghi đè / Giữ tại ô · lần đổi lịch + Báo lại PH + ⋯ Huỷ họp · Đã xuất {ngày} · {người} · bổ sung |
 | N93–N98 (chủ SP 30/11 vòng 2) | mục 9 | đã làm |
+| N99 Báo cáo PH 5 mức | d14, d15, g7 | Xuất sắc · Tốt · Khá · Trung bình · Yếu — năm nút cùng bề rộng, một hàng ở 1440 / 1280 / 375 |
 | Luật giao diện | mọi màn | Hạn dd/mm/yyyy chỉ tô chữ · mã tuần một dòng (đo máy: 0 chỗ gãy sau khi sửa) · ô ngày gõ được + nút lịch · tên HV không cắt (đo máy: 0) · không ↗ · "›" chỉ ở dòng đổi trang và nhãn "… tiếp ›" đã duyệt · không điều khiển trong tiêu đề bảng · điểm một chữ số thập phân · 375 vùng bấm ≥ 44 |
 
 **Mục 3 — phương án**
 
 | Ý | Tình trạng |
 |---|---|
-| 3.1 sáu nhóm, phạm vi, Đang theo dõi, Vừa xong, Báo PH, sắp xếp, 78 loại vào 6 nhóm | Có (a1–a10, b1–b10, bảng mục 3). Sửa theo N93: không lọc riêng Speaking / Xếp lịch / Kết quả họp; Vừa xong là mục gập. Danh mục có 77 dòng (đề bài ghi 78 — PTA đối chiếu giúp dòng lệch) |
+| 3.1 sáu nhóm, phạm vi, Đang theo dõi, Vừa xong, Báo PH, sắp xếp, 78 loại vào 6 nhóm | Có (a1–a10, b1–b10, bảng mục 3). Sửa theo N93: không lọc riêng Speaking / Xếp lịch / Kết quả họp; Vừa xong là mục gập. Danh mục 77 dòng là đúng (PTA 30/11: 78 là số cộng thô) |
 | 3.2 dòng việc | Có (a5); hẹp: hai dòng thẳng đường chữ; "n HV ▾" bung, thân dòng mở việc |
 | 3.3 số có đơn vị, cùng phạm vi | Có (b1); bật chip thì số tab cũng theo chip |
 | 3.4 khung 65 % + so sánh, không khung "Chọn một việc", giữ Lớp của tôi / HV của tôi | Có (a2 + nút gạt Panel; a1, a6) |

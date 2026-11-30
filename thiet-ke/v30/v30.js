@@ -132,7 +132,7 @@ function dongViec(v, ds, coPt, laCon) {
   const soCon = v.laCha ? VIEC.filter((c) => c.cha === v.id && !c.xong).length : 0;
   const ai = laCon ? v.ct : lo ? `<button type="button" class="nhv" data-bung="${v.id}" aria-expanded="${S.mo.includes(v.id)}">${hv.length} HV${chev('')}</button>${sos}${nhap}` : `${hv[0] || ''}${sos}${nhap}`;
   const chinh = tay && v.cha ? VIEC.find((c) => c.id === v.cha) : null;
-  const ct = [tay && v.lop ? v.lop : '', laCon ? '' : chinh ? tenViec(chinh) : v.ct + (v.sl && v.n === 'cham' ? ` · ${v.sl} bài` : ''), v.chaXong ? `Hoàn thành · còn ${soCon} việc con` : soCon && v.pn === 'sos-cha' ? `${soCon} việc con` : '', v.chaKhan ? '<span class="cha-khan">việc chính khẩn</span>' : '', v.ghiC && coPt ? v.ghiC : ''].filter(Boolean).join(' · ');
+  const ct = [tay && v.lop ? v.lop : '', laCon ? '' : chinh ? tenViec(chinh) : v.ct + (v.sl && v.n === 'cham' ? ` · ${v.sl} bài` : ''), v.chaXong ? `Hoàn thành · còn ${soCon} việc con` : soCon && v.pn === 'sos-cha' ? `${soCon} việc con` : '', v.chaKhan ? '<span class="cha-khan">việc chính khẩn</span>' : ''].filter(Boolean).join(' · ');
   const pt = coPt ? `<span class="pt">${tenGiu(v)}</span>` : '';
   const lop = `<span class="lop">${v.khan && !tay ? khanIc() : ''}${tay ? '' : v.lop}</span>`;
   let h = `<div class="v ${coPt ? 'co-pt' : ''} ${tay ? 'kl' : ''} ${S.viec === v.id ? 'chon' : ''} ${xong || v.chaXong ? 'xong' : ''} ${S.mo.includes(v.id) ? 'mo' : ''}" role="button" tabindex="0" data-v="${v.id}" ${v.dt ? `data-dt="${v.dt}"` : ''}>${lop}<span class="ai">${tay && v.khan ? khanIc() : ''}${ai}</span><span class="ct">${ct}</span>${pt}<span class="hn ${hanLop(v)}">${quaHan(v) ? '<span class="sr">quá hạn </span>' : ''}${fmt(v.han)}${v.dt ? chev('di') : ''}</span></div>`;
