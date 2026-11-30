@@ -1898,6 +1898,7 @@ Nhật ký chi tiết tới 04/10 ở `git show 575e898d:plan.md` (mục 14) và
 
 | Ngày | PR / nhánh · model | Kết quả |
 |---|---|---|
+| 01/12 | logic-bcph-hs · Sonnet 5.5 | `GET /students/:id` bỏ `standing` / `standingLine` / `suggestedMocks` (web không đọc): −8…−14 câu, trần 90 → 80. Không tách đầu trang / tab (đo: chỉ-tab ~7–10 / ~68 câu) |
 | 30/11 | logic-cham-case PR3 · Opus 5.5 | Mở Case / bảng kỹ năng HV thôi ghi mốc PA quy chế (GET 0 câu ghi; 33 → 31 câu mỗi đường) |
 | 30/11 | logic-cham-case PR2 · Opus 5.5 | Thêm PA hạn hôm nay vào badge · link chuông/Nhắc mở đúng PA + form, Lịch MT đúng lộ trình · gỡ `do_plan` · Công việc Head không ghi mốc PA khi đọc (hàm đêm ghi) |
 | 30/11 | logic-cham-case PR1 · Opus 5.5 | Chấm trùng ô: máy chủ so điểm lúc mở → hỏi Ghi đè / Giữ điểm (FT + lớp thường) · N81: S chéo huỷ quá hạn, lớp kết thúc ẩn không huỷ · N90: KQ PA sang kỳ kế, bước chặn Case không ẩn |

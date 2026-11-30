@@ -1094,12 +1094,12 @@ await checkAsync('PR-TD Task5(1) · trần câu SQL — mọi (đường × vai)
   assert(sai.length === 0, `Vượt trần:\n${sai.join('\n')}`);
 });
 
-/* PR-Dọn (9a): hồ sơ HV (FT) ≤ 90 câu ở mọi vai (trước PR 93–98). */
-await checkAsync('PR-Dọn (9a) · GET /students/{hv} ≤ 90 câu SQL ở QL, QT, GVCN, GVBM', async () => {
+/* PR-Dọn (9a): hồ sơ HV (FT) ≤ 90 câu ở mọi vai (trước PR 93–98); 01/12 bỏ trường web không đọc (standing, standingLine, suggestedMocks): trần 90 → 80. */
+await checkAsync('PR-Dọn (9a) · GET /students/{hv} ≤ 80 câu SQL ở QL, QT, GVCN, GVBM', async () => {
   const sai: string[] = [];
   for (const vai of ['QL', 'QT', 'GVCN', 'GVBM'] as const) {
     const r = await doSql(vai, 'GET', `/students/${HV}`);
-    if (r.status !== 200 || r.n > 90) sai.push(`${vai}: ${r.status} · ${r.n} câu`);
+    if (r.status !== 200 || r.n > 80) sai.push(`${vai}: ${r.status} · ${r.n} câu`);
   }
   assert(!sai.length, sai.join('; '));
 });
