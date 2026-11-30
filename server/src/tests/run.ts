@@ -9222,6 +9222,8 @@ await runPrVn6Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, a
 
 const { runPrCacheTests } = bocTep('prCache', await import('./prCache.tests.ts'));
 await runPrCacheTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+const { runPrCpMoAppTests } = bocTep('prCpMoApp', await import('./prCpMoApp.tests.ts'));
+await runPrCpMoAppTests({ check, checkAsync, assert } as any);
 // ==================================================================== PR-OV1a (MT0 nhập đúng bảng, Điểm theo lớp, lệnh kiểm chỉ đọc)
 const { runPrOv1aTests } = bocTep('prOv1a', await import('./prOv1a.tests.ts'));
 await runPrOv1aTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);

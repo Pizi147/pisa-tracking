@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { datNguonBoMon, datNguonCauHinh, type BanCauHinh, type LoaiCauHinh } from '@shared/domain/index.ts';
 import { useNavigate } from 'react-router-dom';
 import { api, datKhiDanhMucDoi, invalidateAll } from './api.ts';
+import { getChung } from './useApi.ts';
 import { datNguoiDungKhung } from '../ui/CongTacKhung.tsx';
 import { quaRoiNhap } from '../ui/chanRoiNhap.tsx';
 import { dongBoNgonNgu } from './ngonNgu.ts';
@@ -106,7 +107,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(async () => {
     try {
-      setSession(await api.get<Session>('/demo/session'));
+      setSession(await getChung<Session>('/demo/session'));   // CP-MO-APP: hai lần tải liền (StrictMode, online) dùng chung MỘT lời gọi
     } catch (e) {
       /*
        * PR-PH (03/10): lỗi mạng / 5xx / 503 KHÔNG có nghĩa là đã đăng xuất (cookie vẫn đúng — tải lại là vào được).
