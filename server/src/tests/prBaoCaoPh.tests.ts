@@ -435,7 +435,7 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     assert(tab.includes('if (keTiep) setChon(keTiep.id); else setXong(true);'), 'hết HV thiếu khác → thẻ Xong (PTA 06/11: không đứng im)');
     const lop_ = doc('web/src/modules/classes/ClassOverviewPage.tsx');
     assert(tab.includes('onDuHet(data.dot,') && lop_.includes('bcDu && bcDu === bc?.dot ? []'), 'badge tab Báo cáo PH tắt tại chỗ khi tab thấy đủ (không thêm request; GD-6: số thay chip đợt)');
-    assert(tab.includes('const dongPanel = dongSauKhiLuu(hang, onDong, baoChuaLuu);'), '✕ / Esc (đã qua hộp Bỏ chữ) không dùng cờ nút');
+    assert(tab.includes('const dongPanel0 = dongSauKhiLuu(hang, onDong, baoChuaLuu);') && tab.includes('const dongPanel = () => { xaHet(); return dongPanel0(); };'), '✕ / Esc (đã qua hộp Bỏ chữ) không dùng cờ nút; đẩy ngay phần chờ gửi (BC-GOP-HANG)');
     assert(/error\?\.status === 404 && dot\) onDot\(null\)/.test(tab), '?dot= không còn → đợt mặc định');
     const ngan = doc('web/src/modules/students/NganXuatDs.tsx');
     assert(ngan.includes('VAI_XUAT_BC.includes(r)') && ngan.includes('coBc && (') && /setDem\(null\); setLoi\(null\);/.test(ngan), 'mẫu Báo cáo PH theo vai + đếm lại xoá lỗi cũ');
