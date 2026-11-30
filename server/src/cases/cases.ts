@@ -46,7 +46,7 @@ import { quyenPhuTrachS } from '../fasttrack/attempts.ts';
 import { nguoiGiuKetQua, type DongGiuKetQua } from './giuKetQua.ts';
 import { NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, ghiBanDieuChinh, lichSuDieuChinhCuaCase, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
-import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, dienMocQuyChe, kiemNoiDungCase, mtCuoiNho, nhatKyXacNhan, rutKhongTheoDoiTrongTx, napTenGiua, tenGiuaCua, traXacNhanNgam, xacNhanCase, xacNhanPaQuyChe } from './sosAuto.ts';
+import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, kiemNoiDungCase, mtCuoiNho, nhatKyXacNhan, rutKhongTheoDoiTrongTx, napTenGiua, tenGiuaCua, traXacNhanNgam, xacNhanCase, xacNhanPaQuyChe } from './sosAuto.ts';
 import { xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
@@ -2351,7 +2351,7 @@ export function kiemXemCase(p: Principal, caseId: number) {
 export function caseDetail(p: Principal, caseId: number) {
   const conn = db();
   const { c, ivCuaCase, giu } = kiemXemCase(p, caseId);
-  dienMocQuyChe({ caseIds: [caseId] });   // PR-SOS K3-14: mốc quy chế còn trống — có lịch rồi thì điền
+  /* logic-cham-case PR3: KHÔNG ghi mốc PA quy chế ở lượt đọc — mốc điền ở đường ghi lịch (`henDienMoc`) + hàm đêm `doi-chieu-so`. */
 
   const student = conn
     .prepare('SELECT id, student_code, full_name, status, parent_name, parent_relation, parent_phone FROM students WHERE id = ?')
@@ -3296,7 +3296,6 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
     'Bạn không có quyền xem học viên này.');
   /* RA-2511 (N57 / N63 ⑤): BPXL xem điểm kỹ năng trên bảng nhưng KHÔNG xem Case / PA — như `kiemXemCase`. */
   const xemCase = can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: lopDangHoc, studentId });
-  dienMocQuyChe({ studentId });   // PR-SOS K3-14
 
   /*
    * ĐƯỢC SỬA HAY KHÔNG — trả về sẵn cùng bảng kỹ năng.
