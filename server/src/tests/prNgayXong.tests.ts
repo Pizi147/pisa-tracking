@@ -82,7 +82,7 @@ export async function runPrNgayXongTests(t: YThucTestKit) {
     const truoc = so(o(gvA)), truocB = so(o(gvB));
     const han = addDays(TODAY, -3);
     const lenhId = Number(conn.prepare(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, tao_luc, han_gvbm, xac_nhan_luc)
-      VALUES (?, ?, 'len-ft', 'cuoi-khoa', ?, ?, ?, 'cho', ?, ?, ?)`).run(it.studentId, it.classId, week.mondayOf(TODAY), gvA, addDays(TODAY, -10), nay, han, nay).lastInsertRowid);
+      VALUES (?, ?, 'len-ft', 'cuoi-khoa', ?, ?, ?, 'cho', ?, ?, ?)`).run(it.studentId, it.classId, week.mondayOf(TODAY), gvA, addDays(TODAY, -10), nay, han, `${addDays(TODAY, -2)}T03:00:00.000Z`).lastInsertRowid);   // xác nhận theo ngày demo (trước mốc N80) — không theo giờ thật
     conn.prepare(`INSERT INTO ban_giao_mon (lenh_id, mon, noi_dung, nguoi_ghi, dien_thay, ghi_luc) VALUES (?, 'writing', 'Câu chung cũ', ?, 0, ?)`).run(lenhId, gvA, `${addDays(TODAY, -4)}T03:00:00.000Z`);
     /* Phiếu đã xác nhận chỉ có câu Writing chung → không mở lại W1 / W2 (prBanGiaoGv): dòng xong duy nhất của lớp. */
     const sau = so(o(gvA)), sauB = so(o(gvB));
