@@ -220,7 +220,8 @@ export async function runTongQuanTests(t: YThucTestKit) {
     const { xuLyCaseMany } = await import('../cases/sosState.ts');
     const cho = ids('case-cho-xac-dinh-nguyen-nhan');
     const xl = xuLyCaseMany(cho, TODAY);
-    const quaHan = cho.filter((id) => xl.get(id)?.quaHan).sort((a, b) => a - b);
+    /* N81: Case quá hạn > 30 ngày thôi hiện ở Tổng quan (cùng `quaHan30` của Công việc). */
+    const quaHan = cho.filter((id) => xl.get(id)?.quaHan && !d.quaHan30(xl.get(id)!.han, TODAY)).sort((a, b) => a - b);
     assert(quaHan.length > 0, 'bộ demo phải có Case chờ duyệt quá hạn');
     eq(ids('case-xac-dinh-nguyen-nhan-qua-han'), quaHan, 'Lệch tập');
   });
