@@ -28,7 +28,6 @@ export async function runPrCpHvLopTests(t: YThucTestKit) {
   try {
     await checkAsync('CP-HV-LOP-1 · hai QL khác chi nhánh: mỗi người lần hai lấy từ bộ nhớ (≤ 3 câu) và chỉ thấy đúng dữ liệu của mình', async () => {
       const ckMb = await vao(P.mbManager.userId), ckCp = await vao(P.cpManager.userId);
-      await doc(ckMb, urlMb);   // lần đầu trong ngày ghi mốc quét (`moc_he_thong`) — câu ghi đó xoá bộ nhớ, đúng luật
       const a1 = await doc(ckMb, urlMb), b1 = await doc(ckCp, urlCp);
       assert(a1.status === 200 && b1.status === 200 && a1.cau > 10 && b1.cau > 10, `lần đầu phải tính thật: ${a1.status}/${a1.cau} · ${b1.status}/${b1.cau}`);
       assert(a1.than !== b1.than, 'hai chi nhánh phải khác dữ liệu');

@@ -427,6 +427,7 @@ Mọi chuyển lớp thật chỉ đi qua `thiHanhLenhDenHan`; `applyTransition`
 |---|---|
 | Ngữ cảnh request: nhớ tra cứu lặp (chỉ GET), đếm câu SQL | `server/src/platform/nguCanhRequest.ts` (`chayTrongRequest`, `nho`, `nhoTheoId`) |
 | Không sửa giá trị nhận từ hàm có `nho()` (copy trước) | đầu tệp `nguCanhRequest.ts`; `PISA_DONG_BANG_NHO=1` để lộ chỗ sửa nhầm |
+| Bộ nhớ đọc theo tiến trình 60 s (`GET /hoc-vien-lop`, khoá principal + URL + `x-lu-ghi`; mọi câu ghi DB xoá) | `server/src/platform/boNhoDoc.ts` (`nhoDoc`, `xoaBoNhoDoc` — gọi từ `ghiNhanBang`, app.ts) · phép kiểm `prCpHvLop.tests.ts` |
 | TL-NEN: mốc chung toàn hệ thống (bảng tham chiếu nhớ theo tiến trình, khoá phiên bản DB · quét đường đọc theo mốc 60 s / sau ghi / sang ngày) | `server/src/platform/mocHeThong.ts` (`nhoThamChieu`, `quetTheoMoc`, `COT_MOC` đọc kèm câu phiên `auth.ts`) · bảng `moc_he_thong` + trigger `tg_tc_*` — migrate `server/src/migrate/prTlNen.ts` · móc xoá mốc sau ghi `routes/index.ts` |
 | Kết nối, đếm câu / dòng, nhớ câu lệnh (libsql rò bộ nhớ) | `server/src/db.ts` (`db`, `tx`, `demDong`) |
 | Log `[cham]`, hạn 10 giây Netlify | `server/src/app.ts` (`demGio`) · `server/src/platform/hanGio.ts` |
