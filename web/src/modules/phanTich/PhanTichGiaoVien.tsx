@@ -280,7 +280,7 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
               <div ref={pt.thanh.dauBang} />
               <DauThe ten={tong ? t('Giáo viên · tất cả chi nhánh') : t('Giáo viên')} dem={t('{n} GV', { n: nguoi.length })}
                 phai={<Link to={lienKet} className="whitespace-nowrap text-sm font-semibold text-[color:var(--accent)] no-underline hover:underline">{t('Thi thật theo GV')} ›</Link>}
-                cachTinh={t('Chấm Test và Việc theo sổ nghĩa vụ: tỉ lệ = đúng hạn / (đúng hạn + làm muộn + chưa làm). S chéo chung = bài Speaking chấm chéo chưa ai nhận, mọi GV có kỹ năng S cùng thấy, không vào tỉ lệ. Xếp theo tên, không xếp hạng.')} />
+                cachTinh={t('Tỉ lệ = đúng hạn / (đúng hạn + muộn + chưa làm). S chéo chung: chưa ai nhận, không vào tỉ lệ.')} />
               <div className="[&_tbody_td]:h-[52px] [&_tfoot_td]:h-[52px] [&_thead_th]:whitespace-normal [&_thead_th]:align-bottom [&_th[data-co-nhom]]:border-l-2 [&_th[data-co-nhom]]:border-[color:var(--line-strong)] [&_th[data-co-nhom]]:text-[color:var(--text)] [&_th[data-co-nhom]]:shadow-none">
                 <Bang ten={t('Giáo viên — Chấm Test và Việc')} cot={cot} hang={[...dong, ...(chuaPc && dienThoai ? [chuaPc] : []), ...(sChungDong && dienThoai ? [sChungDong] : [])]} cuoi={nguoi.length || !(timCo || chonGv) ? hangCpc : undefined} theRieng={theRieng} khoa={(d) => d.khoa} oCua={oCua} phuCua={phuCua} deu khung={false} theLuoi
                   lopHang={(d) => (d.con ? 'hang-con' : d.khoa === 'chua-pc' || d.khoa === 's-chung' ? 'tong' : '')}

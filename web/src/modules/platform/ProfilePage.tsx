@@ -189,7 +189,7 @@ export default function ProfilePage() {
         {/* CA1-7: câu "Bản demo…" chỉ ở bản demo. */}
         {!(LA_BAN_CHINH || session?.banChinh) && (
           <SectionNote>
-            <ChuDam chu={t('Bản demo không gửi email thật nên <b>không có luồng quên mật khẩu</b>. Quên thì nhờ Quản trị hệ thống đặt lại hộ.')} />
+            <ChuDam chu={t('Quên mật khẩu: nhờ <b>Quản trị hệ thống</b> đặt lại.')} />
           </SectionNote>
         )}
       </Card>

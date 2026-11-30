@@ -312,7 +312,7 @@ export function Forbidden({ message, hint }: { message?: string; hint?: string }
   return (
     <div className="card p-6 text-center">
       <div className="text-soon font-medium">{message ?? t('Bạn không có quyền xem nội dung này')}</div>
-      <p className="text-slate-400 text-xs mt-1 max-w-lg mx-auto">{hint ?? t('Quyền được xác định theo vai trò, phạm vi và phân công của tài khoản đang dùng.')}</p>
+      {hint && <p className="text-slate-400 text-xs mt-1 max-w-lg mx-auto">{hint}</p>}
     </div>
   );
 }

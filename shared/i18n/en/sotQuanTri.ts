@@ -108,8 +108,8 @@ export const EN_SOT_QUAN_TRI = {
   'đăng ký {ngay}': 'signed up {ngay}',
   'Kỹ năng phụ trách được: {ds}': 'Can teach: {ds}',
   'Đã duyệt {ten} · {vai} · {cn}': 'Approved {ten} · {vai} · {cn}',
-  'Chi nhánh (người đăng ký tự khai, sửa được):': 'Branches (self-declared, editable):',
-  'Lý do không duyệt — người đăng ký sẽ đọc câu này': 'Reason for declining — the applicant will read this',
+  'Chi nhánh tự khai (sửa được):': 'Self-declared branches (editable):',
+  'Lý do không duyệt (người đăng ký đọc)': 'Reason for declining (the applicant reads it)',
   'Đã từ chối {ten}': 'Declined {ten}',
   'Phải có đuôi .pisa@gmail.com': 'Must end in .pisa@gmail.com',
   'Phải có đuôi .pisa@gmail.com.': 'Must end in .pisa@gmail.com.',
@@ -140,8 +140,7 @@ export const EN_SOT_QUAN_TRI = {
   'Ví dụ: Phụ trách nhập bù điểm khi giáo viên nghỉ, học kỳ này': 'E.g. Enters scores when a teacher is away, this term',
   'Quyền ở đây': 'Permissions here are',
   'cộng thêm': 'added',
-  'vào quyền của vai trò, không thay thế. Chọn “Toàn hệ thống” là cho phép người này làm việc đó ở mọi chi nhánh, vượt ra ngoài chi nhánh của họ. Quyền Quản trị và quyền tự có theo chủ nhiệm không cấp riêng nên không có trong danh sách.':
-    'to the role’s permissions, not replacing them. “All branches” lets this person do it at every branch, beyond their own. Admin permissions and those that come with the core teacher role are not granted individually, so they are not listed.',
+  'vào quyền của vai. “Toàn hệ thống” = mọi chi nhánh. Quyền Quản trị, quyền GVCN không cấp riêng.': 'on top of the role. “All branches” = every branch. Admin and homeroom permissions are not granted here.',
   'Hệ thống chưa có luồng quên mật khẩu — đặt lại mật khẩu ở đây.': 'There is no forgot-password flow yet — reset the password here.',
   'Bỏ trống nếu không đổi': 'Leave blank to keep it',
   'Đã có tài khoản khác dùng': 'Another account uses it',
@@ -252,8 +251,8 @@ export const EN_SOT_QUAN_TRI = {
   'Đã xoá tài khoản {ten}': 'Deleted account {ten}',
   'chưa có email': 'no email',
   'Cách xoá': 'How it is deleted',
-  'Có dấu vết ({n} dòng) → tài khoản bị khoá và ẩn, lịch sử giữ tên kèm (đã xoá)': 'Has records ({n} rows) → the account is locked and hidden; history keeps the name marked (deleted)',
-  'Chưa có dấu vết → tài khoản bị khoá và ẩn, khôi phục được ở Đã xoá': 'No records → account locked and hidden, restorable under Deleted',
+  'Có dấu vết ({n} dòng) → khoá, ẩn; lịch sử giữ tên (đã xoá)': 'Has records ({n} rows) → locked, hidden; history keeps the name (deleted)',
+  'Chưa có dấu vết → khoá, ẩn; khôi phục ở Đã xoá': 'No records → locked, hidden; restore under Deleted',
   'Nên sao lưu dữ liệu trước lần xoá đầu.': 'Back up the data before the first deletion.',
 
   /* CapQuyenRieng */

@@ -244,7 +244,7 @@ function LopCanChuYC({ hang, cot, sos, onMo, xemHet }: { hang: HangLop<Dong>[]; 
     <Card bodyClass="p-0" className="flex h-full flex-col"
       title={<span className="inline-flex items-baseline gap-2">{t('Lớp cần chú ý')}<span className="text-[13px] font-medium text-dim">{t('{n} lớp', { n: hang.length })}</span></span>}
       action={hang.length > 0 ? <Link to={xemHet} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[color:var(--accent)] no-underline hover:underline sm:min-h-0">{t('Xem hết')} ›</Link> : undefined}>
-      {!ds.length ? <p className="m-0 px-4 py-6 text-sm text-dim">{t('✓ Không lớp nào có việc quá hạn hay sắp đến hạn.')}</p> : (
+      {!ds.length ? <p className="m-0 px-4 py-6 text-sm text-dim">{t('✓ Không lớp nào có việc tới hạn.')}</p> : (
         <div data-hd="tq-lop-chu-y" className="max-sm:[&_th]:whitespace-normal max-sm:[&_th]:text-xs [&_td]:py-1.5">
           {/* Mockup C: 375 GIỮ ma trận (không thành thẻ) — `the375={false}`; độ rộng cơ sở vừa 375 (96 + 4 × 62), ≥ 640 phần dư chia theo tỉ lệ (`deu`). */}
           <Bang ten={t('Lớp cần chú ý')} khung={false} the375={false} deu hang={ds} khoa={(h) => h.classId}

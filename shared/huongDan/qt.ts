@@ -9,7 +9,7 @@ import type { HuongDan, MucHd, ViecHd } from './kieu.ts';
 const KHONG_CHI = ['tq-duyet', 'ql-tq-so-lieu'];
 const KHONG_CHI_VIEC = ['nhap-ho'];
 const boChi = <T extends { chi?: unknown }>({ chi: _, ...m }: T) => m as Omit<T, 'chi'>;
-const QT_TAB = { hd: 'qt-tab', duong: '/quan-tri', chu: 'Các tab: <b>Tài khoản</b> · <b>Chương trình</b> · <b>Chi nhánh</b> · <b>Band & ngưỡng</b> · <b>Hạn mặc định</b> · <b>Case & SOS</b> · <b>Quyền & nhật ký</b> · <b>Đã xoá</b>.' } as const;
+const QT_TAB = { hd: 'qt-tab', duong: '/quan-tri', chu: 'Các tab của Quản trị hệ thống ở hàng này.' } as const;
 
 const VIEC_QT: ViecHd[] = [
   {
@@ -22,7 +22,7 @@ const VIEC_QT: ViecHd[] = [
   {
     id: 'tai-khoan', ten: 'Tạo, sửa, xoá tài khoản', nhom: 'khac',
     loiChinh: { man: 'quan-tri', chu: 'Tài khoản › Quản trị hệ thống › Tài khoản', duong: '/quan-tri', chi: QT_TAB },
-    buoc: ['<b>+ Tạo tài khoản</b>: Họ và tên, Email đăng nhập (đuôi .pisa@gmail.com), Mật khẩu ban đầu.', 'Đổi vai: bấm ô <b>Vai trò · chi nhánh</b> ở dòng tài khoản — mỗi vai gắn một chi nhánh; Quản trị và CX là toàn hệ thống. GV: bấm ô <b>Kỹ năng</b>.',
+    buoc: ['<b>+ Tạo tài khoản</b>: Họ và tên, Email đăng nhập (đuôi .pisa@gmail.com), Mật khẩu ban đầu.', 'Đổi vai: bấm ô <b>Vai trò · chi nhánh</b> (Quản trị, CX: toàn hệ thống). GV: ô <b>Kỹ năng</b>.',
       'Sửa: <b>Sửa</b> ở dòng tài khoản. Người nghỉ: <b>⋯ › Xoá tài khoản</b> (có thể khôi phục ở <b>Đã xoá</b>).'],
     tuKhac: ['tài khoản', 'account', 'người mới', 'nghỉ việc', 'xoá tài khoản', 'phân công kỹ năng', 'create account'],
   },
@@ -42,7 +42,7 @@ const VIEC_QT: ViecHd[] = [
     id: 'cau-hinh', ten: 'Sửa hạn mặc định, kỳ vọng, ngưỡng', nhom: 'khac',
     loiChinh: { man: 'quan-tri', chu: 'Tài khoản › Quản trị hệ thống › Hạn mặc định · Band & ngưỡng', duong: '/quan-tri', chi: QT_TAB },
     buoc: ['Tab <b>Hạn mặc định</b> hoặc <b>Band & ngưỡng</b>: bấm ô giá trị, sửa, Enter lưu (Esc để thôi).',
-      'Chỉ áp cho cái sinh sau: hạn cho việc sinh từ ngày lưu; kỳ vọng MT cho lộ trình mở từ nay; ngưỡng lớp thường cho lớp mở từ nay.',
+      'Chỉ áp cho cái sinh sau lúc lưu (việc, lộ trình, lớp mới).',
       'Sai thì <b>Hoàn tác</b> trên thông báo hoặc <b>Về gốc</b> ở dòng; mọi lần đổi có ở cột <b>Nhật ký</b>.'],
     tuKhac: ['hạn mặc định', 'kỳ vọng', 'ngưỡng', 'band', 'deadline', 'threshold', 'expectation'],
   },

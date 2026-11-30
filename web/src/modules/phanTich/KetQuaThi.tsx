@@ -315,7 +315,7 @@ function DanhSach({ rows, homNay, pt: phan }: { rows: DongThiThat[]; homNay: str
   const dau = (
     <DauThe ten={t('Danh sách kết quả')} dem={t('{n} HV', { n: rows.length })} phu={t('theo lớp → ngày thi')}
       cachTinh={<>
-        <p className="m-0">{t('OVR so Target lúc nhập kết quả: trên = Vượt · bằng = Đạt · dưới = Chưa đạt. KCK (gồm WL 2) giữ trong danh sách, có chip; không vào % chính.')}</p>
+        <p className="m-0">{t('OVR so Target lúc nhập: trên = Vượt · bằng = Đạt · dưới = Chưa đạt. KCK không vào %.')}</p>
         <p className="m-0 mt-1">{t('Bước tiếp chọn ở Sau thi (Công việc TVV / hồ sơ HV); ở đây chỉ xem.')}</p>
       </>} />
   );

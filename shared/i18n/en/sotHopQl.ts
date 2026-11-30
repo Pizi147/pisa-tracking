@@ -125,7 +125,7 @@ export const EN_SOT_HOP_QL = {
 
   /* Việc đang tồn (SignalList) · Việc được giao (ManagerTasks) */
   '{n} loại việc': (b) => soNhieu(b.n, 'task type', 'task types'),
-  'Không còn việc nào hệ thống tự nhìn ra được trong phạm vi của bạn.': 'No system-detected tasks left in your scope.',
+  '✓ Không còn việc tồn.': '✓ No pending tasks.',
   'Chưa giao việc nào trong tuần này': 'No tasks assigned this week',
   'Việc chi nhánh là chuyện giáo trình và vận hành. Việc giao giáo viên gắn với lớp và kỹ năng, và hiện luôn trong hồ sơ từng HV.':
     'Branch tasks cover materials and operations. Teacher tasks are tied to a class and skill, and show in each student’s profile.',

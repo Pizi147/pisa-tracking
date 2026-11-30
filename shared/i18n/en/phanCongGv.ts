@@ -31,7 +31,7 @@ export const EN_PHAN_CONG_GV = {
   "Bỏ tô": "Clear highlight",
   "Chi nhánh chưa có lớp nào": "This branch has no classes yet",
   "Chỉ hiện {n} lớp": "Show only {n} classes",
-  "Chỉ xem — đổi phân công là việc của Head chi nhánh.": "View only — changing assignments is the branch Head's job.",
+  "Chỉ xem · Head chi nhánh đổi phân công.": 'View only · the branch Head changes assignments.',
   "Chọn chi nhánh để xem phân công": "Choose a branch to see assignments",
   "Chờ đổi": "Pending change",
   "Chờ đổi · {lop}": "Pending change · {lop}",

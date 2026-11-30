@@ -35,5 +35,5 @@ export const EN_NH_PR3_TONG_QUAN = {
   '{ten}: {n} việc quá hạn': '{ten}: {n} overdue tasks',
   'Điểm chưa đủ': 'Scores missing',
   'đã có kết quả': 'with results',
-  '✓ Không lớp nào có việc quá hạn hay sắp đến hạn.': '✓ No class has overdue or soon-due work.',
+  '✓ Không lớp nào có việc tới hạn.': '✓ No class has work due.',
 } satisfies Record<string, Dich>;

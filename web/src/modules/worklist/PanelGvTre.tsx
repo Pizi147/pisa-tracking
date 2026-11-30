@@ -239,7 +239,7 @@ function BangEm({ d }: { d: DongGvTre }) {
       return r.skillSchedule.find((x) => x.skill === k)?.overdue ? { trong: true } : { khong: t('không tính') };
     }) }));
   const tenCot = (k: string) => (data.thuong ? data.thuong.monNgan?.[k] ?? data.thuong.skillLabels[k] ?? k : skillShort(k));
-  if (!hang.length) return <p className="m-0 pt-3 text-sm text-slate-300">{t('Các HV của dòng này không còn trong lưới lượt — mở lưới lớp để xem.')}</p>;
+  if (!hang.length) return <p className="m-0 pt-3 text-sm text-slate-300">{t('HV dòng này không còn trong lưới — mở lưới lớp.')}</p>;
   const cot = `minmax(0,1fr) repeat(${d.kns.length}, 4.5rem)`;
   return (
     <div role="table" aria-label={t('HV còn trống')} className="-mx-4 mt-2">

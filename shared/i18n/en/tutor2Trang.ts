@@ -78,7 +78,7 @@ export const EN_TUTOR2_TRANG = {
   'Người dạy tutor trong phạm vi của bạn — chỉ xem, xuất số buổi.': 'Tutoring teachers in your scope — view only, export sessions.',
   'Người dạy tutor: số buổi, tỉ lệ, nhận xét; danh bạ tutor.': 'Tutoring teachers: sessions, ratios, reviews; tutor list.',
   'Bảng Người dạy': 'Teachers table',
-  'Ba cột <b>Chuẩn bị</b> · <b>Tài liệu</b> · <b>Feedback GV</b> ghi số lần có trên số lần có trả lời; số cam bấm được — panel lọc sẵn lần ghi Không.': 'Three columns <b>Prepared</b> · <b>Materials</b> · <b>Teacher feedback</b> show yes entries over answered entries; orange numbers are clickable — the panel opens filtered to No entries.',
+  '<b>Chuẩn bị</b> · <b>Tài liệu</b> · <b>Feedback GV</b> = số lần Có / số lần có trả lời; số cam mở các lần ghi Không.': '<b>Preparation</b> · <b>Materials</b> · <b>Teacher feedback</b> = Yes count / answered count; orange numbers open the No entries.',
   'Nhận xét và kết luận: Head tutor, Quản trị.': 'Reviews and conclusions: Head tutor, Admin.',
   'Head thêm, sửa tutor chi nhánh mình; nhận xét chỉ đọc.': 'Heads add and edit tutors of their branch; reviews are read-only.',
   'CX chỉ xem; không sửa danh bạ, không nhận xét.': 'CX views only; no list edits, no reviews.',

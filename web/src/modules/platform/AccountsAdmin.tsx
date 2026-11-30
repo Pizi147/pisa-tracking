@@ -495,7 +495,7 @@ function PendingRow({ user, branches, loiCn, onDone, duyetLai }: {
       </div>
 
       <div className="mt-2">
-        <span className="text-xs text-slate-500 mr-2">{t('Chi nhánh (người đăng ký tự khai, sửa được):')}</span>
+        <span className="text-xs text-slate-500 mr-2">{t('Chi nhánh tự khai (sửa được):')}</span>
         {loiCn ?? <span className="inline-flex flex-wrap gap-1 align-middle">
           {branches.map((b) => (
             <NutChon key={b.code} nho chon={picked.has(b.code)}
@@ -513,7 +513,7 @@ function PendingRow({ user, branches, loiCn, onDone, duyetLai }: {
       {declining && (
         <div className="mt-2 flex flex-wrap gap-2 items-end">
           <label className="block flex-1 min-w-[16rem]">
-            <span className="label">{t('Lý do không duyệt — người đăng ký sẽ đọc câu này')}</span>
+            <span className="label">{t('Lý do không duyệt (người đăng ký đọc)')}</span>
             <input className="field w-full" value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
           <button className="btn btn-sm" disabled={busy || !reason.trim()}
@@ -697,7 +697,7 @@ function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
               <div className="flex items-center justify-between gap-2 mb-1">
                 <span className="label m-0 flex items-center gap-1.5">{t('Quyền cấp riêng')}
                   <NutLuat label={t('Quyền cấp riêng')}>
-                    {t('Quyền ở đây')} <strong>{t('cộng thêm')}</strong> {t('vào quyền của vai trò, không thay thế. Chọn “Toàn hệ thống” là cho phép người này làm việc đó ở mọi chi nhánh, vượt ra ngoài chi nhánh của họ. Quyền Quản trị và quyền tự có theo chủ nhiệm không cấp riêng nên không có trong danh sách.')}
+                    {t('Quyền ở đây')} <strong>{t('cộng thêm')}</strong> {t('vào quyền của vai. “Toàn hệ thống” = mọi chi nhánh. Quyền Quản trị, quyền GVCN không cấp riêng.')}
                   </NutLuat>
                 </span>
                 <span className="text-xs tabular-nums text-slate-500">{chonQuyen.size ? t('{n} quyền', { n: chonQuyen.size }) : t('Chưa cấp riêng quyền nào')}</span>

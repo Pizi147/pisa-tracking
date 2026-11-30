@@ -191,7 +191,7 @@ export const EN_R1_EN = {
   'điểm, tổng và tuần từng môn · Người nhập': 'score, total and week per subject · Entered by',
   'Xuất kết quả Test': 'Export Test results',
   'Đang tải phạm vi…': 'Loading scope…',
-  'Để trống: xuất mọi chi nhánh bạn được xem.': 'Leave empty to export every branch you can see.',
+  'Trống = mọi chi nhánh bạn xem được.': 'Empty = every branch you can see.',
   'Để trống: xuất mọi lớp bạn được xem.': 'Leave empty to export every class you can see.',
   'Bỏ lớp {ma}': 'Remove class {ma}',
   'bỏ lớp': 'remove class',
@@ -209,7 +209,7 @@ export const EN_R1_EN = {
   'Chỉ lấy lượt đã có điểm mọi kỹ năng phải làm.': 'Only attempts with scores for every required skill.',
   'Lấy cả lượt còn thiếu điểm — ô thiếu để trống.': 'Includes attempts with missing scores — missing cells stay empty.',
   'Cột trong tệp: {cot}': 'Columns in the file: {cot}',
-  'Không có lượt nào khớp — mở rộng thời gian hoặc bỏ bớt chi nhánh, lớp.': 'No attempts match — widen the time range or remove some branches or classes.',
+  'Không có lượt khớp — nới bộ lọc.': 'No attempts match — loosen the filters.',
   'Dòng đầu của tệp': 'First rows of the file',
   'Trạng thái lượt': 'Attempt status',
   /* Sửa thông tin học viên (cả lớp) */

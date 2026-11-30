@@ -120,9 +120,9 @@ export function BaoCao(pv: PhamViPhanTich) {
   ) : (
     <>
       {soHv}
-      <SoTo ten={t('Đạt Test')} ky={t('trong kỳ')} luat={t('Đếm BÀI: mỗi bài Progress Test / Final Test của một HV (đủ điểm mọi môn) tính một lần. Đạt = Progress đạt hết các môn, Final từ 70 % tổng — cùng ô của bảng Test lớp thường.')}
+      <SoTo ten={t('Đạt Test')} ky={t('trong kỳ')} luat={t('Đếm BÀI đủ điểm. Đạt = Progress đạt mọi môn · Final từ 70 % tổng.')}
         gt={phanTram(d.datTest, nTest(tong, 'dat-test'), t('Đạt Test'))} phu={d.datTest?.mau ? <><Dam>{d.datTest.dat}/{d.datTest.mau}</Dam> {t('bài · Progress, Final')}</> : t('Chưa có dữ liệu')} />
-      <SoTo ten={t('Cuối khoá')} ky={t('trong kỳ')} luat={t('Đếm HỌC VIÊN có bài Final Test đủ môn trong kỳ (thi lại: bài mới nhất), xếp theo % tổng = Σ điểm / Σ câu các môn: Đạt từ 70 % · 60–69 % · 50–59 % · dưới 50 %.')}
+      <SoTo ten={t('Cuối khoá')} ky={t('trong kỳ')} luat={t('Đếm HV có Final đủ môn (thi lại: bài mới nhất), theo % tổng: Đạt từ 70 % · 60–69 % · 50–59 % · dưới 50 %.')}
         gt={<>{(d.cuoiKhoa ?? [0, 0, 0, 0]).reduce((a, b) => a + b, 0)}<small className="text-[14px] font-medium text-[color:var(--text-dim)]">{t('HV có Final')}</small></>}>
         {/* C2 (rà 19/11): 375 — thẻ nửa bề ngang, bốn ô một hàng đè nhãn → lưới 2 × 2. */}
         <span className="mt-1.5 grid grid-cols-4 gap-1.5 max-sm:grid-cols-2">

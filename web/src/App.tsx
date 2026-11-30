@@ -400,7 +400,7 @@ export default function App() {
       {(session.loiKetNoi || matMang) && (
         <div role="status" className="shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-3 sm:px-4 py-2 text-xs"
           style={{ borderColor: 'rgb(var(--soon-line-rgb))', background: 'rgb(var(--soon-bg-rgb))', color: 'rgb(var(--soon-rgb))' }}>
-          <span>{matMang ? t('⚠ Đang mất kết nối. Chữ chưa lưu vẫn giữ trên màn — lưu lại khi có mạng.') : t('Mất kết nối tới máy chủ — dữ liệu trên màn có thể chưa mới. Bạn vẫn đang đăng nhập.')}</span>
+          <span>{matMang ? t('⚠ Mất mạng — chữ chưa lưu vẫn giữ.') : t('Mất kết nối máy chủ — số trên màn có thể cũ.')}</span>
           <button type="button" className="btn btn-sm" disabled={dangThu} onClick={() => { void thuLai(); }}>{dangThu ? t('Đang thử…') : t('Thử lại')}</button>
         </div>
       )}
