@@ -9,7 +9,7 @@ import type { Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { LOAI_HOAN_THANH, coTheHoanThanh, docViec, ghiLan, ketQuaHienTai, laXong, moLaiPhanMeeting, suaMoTa, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao } from './giaoViec.ts';
+import { LOAI_HOAN_THANH, coTheHoanThanh, docViec, ghiLan, laXong, phanHoanThanh, moLaiPhanMeeting, suaMoTa, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao } from './giaoViec.ts';
 import { ghiKetQuaBaoPh, moLaiBaoPh } from '../yThuc/baoPhTvv.ts';
 import { confirmCoordination, moLaiCoordination } from '../yThuc/phoiHop.ts';
 import { moLaiTinhHinh, traLoiTinhHinh } from '../yThuc/tinhHinh.ts';
@@ -20,30 +20,38 @@ import { suaMoTaCha } from '../yThuc/sosCha.ts';
 /** Trần chữ khối Kết quả = trần nhỏ nhất của các luồng nhận nó (ghi chú Phối hợp 1000). */
 export const TRAN_KET_QUA = 1000;
 
-export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { xong?: unknown }): KhoiGiaoViec {
+/** CV-M2b (PTA rà #2427, compute): nút trạng thái trả PHẦN ĐỔI — web gộp vào khối đang mở (không dựng lại cả khối). `lichSuMoi` = dòng lịch sử của lần bấm. */
+export type DoiHoanThanh = Pick<KhoiGiaoViec, 'loai' | 'id' | 'mo' | 'ketQua' | 'conMo'> & { hoanThanh: NonNullable<KhoiGiaoViec['hoanThanh']>; lichSuMoi: KhoiGiaoViec['lichSu'] };
+const phanDoi = (p: Principal, loai: LoaiGiao, id: number, tu?: string): DoiHoanThanh => {
+  const v = docViec(loai, id);
+  return { loai, id, mo: v.mo, hoanThanh: { xong: laXong(v), coThe: coTheHoanThanh(p, v) }, ...phanHoanThanh(v, tu) };
+};
+
+export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { xong?: unknown }): DoiHoanThanh {
   if (typeof body.xong !== 'boolean') throw badRequest('Thiếu trạng thái: xong = true (Hoàn thành) hoặc false (Đang làm).');
   if (!LOAI_HOAN_THANH.has(loai)) throw badRequest('Việc này dùng nút của luồng — không có nút Hoàn thành.');
   const v = docViec(loai, id);
   if (!coTheHoanThanh(p, v)) throw forbidden('Bạn không bấm Hoàn thành được việc này.');
-  if (laXong(v) === body.xong) return xemGiaoViec(p, loai, id);   // bấm đôi / hai người cùng bấm: không làm hai lần
-  const chu = ketQuaHienTai(v) ?? '';
+  if (laXong(v) === body.xong) return phanDoi(p, loai, id);   // bấm đôi / hai người cùng bấm: không làm hai lần
+  const chu = phanHoanThanh(v).ketQua?.noiDung ?? '';
+  const tu = nowIso();
   const homNay = demoToday();
   if (body.xong) {
-    if (loai === 'bao_ph') ghiKetQuaBaoPh(p, { viecIds: [id], ketQua: 'da_bao', ngay: homNay, ghiChu: chu });
+    if (loai === 'bao_ph') ghiKetQuaBaoPh(p, { viecIds: [id], ketQua: 'da_bao', ngay: homNay, ghiChu: chu }, { traVe: false });
     else if (loai === 'phoi_hop') confirmCoordination(p, id, { performedOn: homNay, note: chu });
     else if (loai === 'tinh_hinh') traLoiTinhHinh(p, id, { traLoi: chu });
-    else if (loai === 'meeting') xongPhanMeeting(p, id, chu ? { ketQua: chu } : {});
-    else if (loai === 'nhan_tin') xacNhanNhanTin(p, id);
+    else if (loai === 'meeting') xongPhanMeeting(p, id, chu ? { ketQua: chu } : {}, { traVe: false });
+    else if (loai === 'nhan_tin') xacNhanNhanTin(p, id, { traVe: false });
     else daThucHien(p, id, { performedOn: homNay, note: chu });
   } else {
-    if (loai === 'bao_ph') moLaiBaoPh(p, id);
+    if (loai === 'bao_ph') moLaiBaoPh(p, id, { traVe: false });
     else if (loai === 'phoi_hop') moLaiCoordination(p, id);
     else if (loai === 'tinh_hinh') moLaiTinhHinh(p, id);
-    else if (loai === 'meeting') moLaiPhanMeeting(p, id);
-    else if (loai === 'nhan_tin') moLaiNhanTin(p, id);
+    else if (loai === 'meeting') moLaiPhanMeeting(p, id, { traVe: false });
+    else if (loai === 'nhan_tin') moLaiNhanTin(p, id, { traVe: false });
     else chuaThucHien(p, id);
   }
-  return xemGiaoViec(p, loai, id);
+  return phanDoi(p, loai, id, tu);
 }
 
 /**

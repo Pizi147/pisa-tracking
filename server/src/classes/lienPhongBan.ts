@@ -480,7 +480,7 @@ export function xemNhanTin(p: Principal, id: number): NhanTinView {
 }
 
 /** "Xác nhận đã nhận" — không ô nhập nào. Gửi lại khi đã xác nhận = trả bản đã lưu. */
-export function xacNhanNhanTin(p: Principal, id: number): KhoiGiaoViec & { nhanTin: NhanTinView } {
+export function xacNhanNhanTin(p: Principal, id: number, o: { traVe?: boolean } = {}): (KhoiGiaoViec & { nhanTin: NhanTinView }) | null {   // CV-M2b: traVe false = nút trạng thái tự trả phần đổi
   const v = docViec('nhan_tin', id);
   if (!coTheLam(p, v)) throw forbidden('Chỉ người phụ trách, lead BPXL hoặc Head chi nhánh xác nhận được việc này.');
   if (v.row.trang_thai === 'bo') throw conflict('Việc đã tự đóng (không còn HV / lịch đổi đã huỷ).');
@@ -492,11 +492,11 @@ export function xacNhanNhanTin(p: Principal, id: number): KhoiGiaoViec & { nhanT
     const aid = writeAudit({ actorUserId: p.userId, action: 'nhan_tin.xac_nhan', entityType: 'viec_nhan_tin', entityId: id, entityLabel: v.tieuDe, before: { trangThai: 'mo' }, after: { trangThai: 'xong' } });
     baoTheoDoi('nhan_tin', id, p.userId, { suKien: 'xong', tieuDe: v.tieuDe, khoa: aid });
   });
-  return { ...xemGiaoViec(p, 'nhan_tin', id), nhanTin: xemNhanTin(p, id) };
+  return o.traVe === false ? null : { ...xemGiaoViec(p, 'nhan_tin', id), nhanTin: xemNhanTin(p, id) };
 }
 
 /** Hoàn tác / Mở lại (⋯) — việc đã xác nhận về đang mở (hạn giữ). */
-export function moLaiNhanTin(p: Principal, id: number): KhoiGiaoViec & { nhanTin: NhanTinView } {
+export function moLaiNhanTin(p: Principal, id: number, o: { traVe?: boolean } = {}): (KhoiGiaoViec & { nhanTin: NhanTinView }) | null {
   const v = docViec('nhan_tin', id);
   if (!coTheLam(p, v)) throw forbidden('Chỉ người phụ trách, lead BPXL hoặc Head chi nhánh mở lại được việc này.');
   if (v.row.trang_thai !== 'xong') throw badRequest('Việc chưa xác nhận — không có gì để mở lại.');
@@ -505,6 +505,6 @@ export function moLaiNhanTin(p: Principal, id: number): KhoiGiaoViec & { nhanTin
     ghiLan('nhan_tin', id, 'mo_lai', v.row.xong_boi ?? null, null, p.userId);
     writeAudit({ actorUserId: p.userId, action: 'nhan_tin.mo_lai', entityType: 'viec_nhan_tin', entityId: id, entityLabel: v.tieuDe, before: { trangThai: 'xong' }, after: { trangThai: 'mo' } });
   });
-  return { ...xemGiaoViec(p, 'nhan_tin', id), nhanTin: xemNhanTin(p, id) };
+  return o.traVe === false ? null : { ...xemGiaoViec(p, 'nhan_tin', id), nhanTin: xemNhanTin(p, id) };
 }
 

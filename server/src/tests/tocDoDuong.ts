@@ -2331,9 +2331,10 @@ export const TRAN_KHAN = { bat: { cau: 30 }, tat: { cau: 29 } };
 /**
  * CV-M2a: GET khối panel việc giao (+ Hoàn thành, Kết quả — cùng câu mô tả) · khối việc con SOS (+ Mô tả việc chính, `chaCuaLuot` khi mở) · PUT …/chu Kết quả (trả phần
  * vừa đổi, không đọc lại khối) · POST …/hoan-thanh (đọc việc + chữ Kết quả, gọi đường của luồng, trả khối). Đo trong prCvM2 CVM2-7 (Admin, Trao đổi với PH MB):
- * 18 · 16 · 21 · 46 · 43 câu → trần max(đo + 10, ⌈đo × 1,3⌉).
+ * 18 · 16 · 21 · 46 · 43 câu. CV-M2b (PTA rà #2427): nút trạng thái trả PHẦN ĐỔI + luồng không dựng lại màn (`traVe: false`) → Hoàn thành 46 → 22 · mở lại 43 → 18.
+ * Trần max(đo + 10, ⌈đo × 1,3⌉).
  */
-export const TRAN_HOAN_THANH = { xem: 28, xemSos: 26, chu: 31, xong: 60, moLai: 56 };
+export const TRAN_HOAN_THANH = { xem: 28, xemSos: 26, chu: 31, xong: 32, moLai: 28 };
 /**
  * CHA-CON (chủ SP 30/11): TVV phụ trách chia việc cháu (`POST /mgmt-tasks` parentTaskId, qua cổng) · mở việc cháu (quyền theo cây con một câu, hạng mục theo
  * việc gốc cùng câu đọc việc cha) · hoàn thành cha còn con mở (không hỏi, không ghi gì ở con). Đo 30/11: 32 · 20 câu 11 dòng · 27 → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉).
