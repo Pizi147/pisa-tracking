@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Công việc · v30</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../v23/v23.css">
+<link rel="stylesheet" href="../v27/v24-chep.css">
+<link rel="stylesheet" href="../v27/v27.css">
+<link rel="stylesheet" href="v30.css">
+<style>.nut-mk { font:600 13px 'Be Vietnam Pro'; padding:5px 10px; border-radius:6px; border:1px solid #7f8aa6; background:#fff; color:#141a2b; cursor:pointer; } #mk-bao { min-height:20px; font:600 13px 'Be Vietnam Pro'; color:#4a3a06; } #mk-bao:not(:empty) { background:#fffbea; border:1px dashed #d9a93a; border-radius:6px; padding:3px 8px; justify-self:start; }</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.75M8 4.9v.2"/></symbol>
+  <symbol id="i-them" viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.4"/></symbol>
+  <symbol id="i-khan" viewBox="0 0 16 16"><path d="M9.2 1 3 9.2h4L6.3 15 13 6.4H8.8z"/></symbol>
+  <symbol id="i-lui" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></symbol>
+  <symbol id="i-link" viewBox="0 0 16 16"><path d="M6.8 9.2a2.8 2.8 0 0 0 4 0l2-2a2.8 2.8 0 0 0-4-4l-.8.8M9.2 6.8a2.8 2.8 0 0 0-4 0l-2 2a2.8 2.8 0 0 0 4 4l.8-.8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></symbol>
+  <symbol id="i-tep" viewBox="0 0 16 16"><path d="M12.5 7.5 8 12a2.8 2.8 0 0 1-4-4l5-5a1.9 1.9 0 0 1 2.7 2.7l-4.8 4.8a1 1 0 0 1-1.4-1.4L9.6 5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 16 16"><path d="M6 4.5h7M6 8h7M6 11.5h7M3 4.5h.01M3 8h.01M3 11.5h.01"/></symbol>
+  <symbol id="i-tam" viewBox="0 0 16 16"><path d="M6 4v8M10 4v8"/></symbol>
+  <symbol id="i-chuong" viewBox="0 0 16 16"><path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1H3zM6.8 14h2.4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 16 16"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></symbol>
+  <symbol id="i-canh" viewBox="0 0 16 16"><path d="M8 2.2 14.2 13H1.8zM8 6.5v3M8 11.3v.2"/></symbol>
+</svg>
+
+<div class="vo">
+  <aside class="ben" aria-label="Mục lục mockup">
+    <div>
+      <h1>v30 · Công việc + panel việc</h1>
+      <p class="nho">Bản bấm thử. Dữ liệu demo, hôm nay thứ Hai 30/11/2026 (W1 DEC), chi nhánh Monbay. Ghi chú vàng nằm NGOÀI giao diện. Chi tiết: <code>cong-viec-ghi-chu.md</code>.</p>
+    </div>
+    <section class="gc" id="ghi-chu" aria-live="polite"></section>
+    <nav class="ml" id="muc-luc" aria-label="Mục lục"></nav>
+  </aside>
+  <main class="chinh">
+    <div class="dk" id="dieu-khien" aria-label="Điều khiển mockup"></div>
+    <div id="mk-bao" role="status"></div>
+    <div id="khung"></div>
+  </main>
+</div>
+
+<script src="v30-du-lieu.js"></script>
+<script>
+/* MỤC LỤC: mỗi mục = một trạng thái của cùng bản bấm thử. s = trạng thái · g = ghi chú NGOÀI giao diện [trang, vai, thử, khác hiện trạng, nhãn] */
+const MUC_LUC = [
+  ['A · Danh sách theo vai', [
+    { id: 'a1', t: 'GV · Của tôi', s: { vai: 'gv' }, g: ['Công việc', 'GV / GVCN · Trần Ngọc Hà', 'Bấm nhóm ở bảng nhóm · bấm thân dòng để mở việc · dòng “n HV” mở ra có danh sách HV bên trái.', 'Sáu nhóm + Đang theo dõi (+ Chờ duyệt) trên MỘT dải tab, thay tab cũ + menu Thêm ▾. Không hàng lọc mục. Một tiêu đề cột cho cả danh sách. Tên hành động chỉ ở đầu mục. Chưa mở việc: danh sách + Lớp của tôi, không khung "Chọn một việc".', ['Đề xuất: sáu nhóm chờ chủ SP chọn']] },
+    { id: 'a2', t: 'GV · mở một việc (panel 60 %)', s: { vai: 'gv', viec: 'c1' }, g: ['Công việc › Chấm bài', 'GV / GVCN', 'Chọn dòng khác → panel đổi đúng. Đổi nhóm → việc rời danh sách thì chi tiết đóng. Thử nút gạt Panel 60 % / 720 px và khung 1280.', 'Panel 65 %, danh sách còn 35 % thành dòng hai tầng. Trước: panel 720 px cố định.', ['Đề xuất: bề rộng panel chờ chủ SP chọn']] },
+    { id: 'a3', t: 'Head · Của tôi', s: { vai: 'head' }, g: ['Công việc', 'Head · Nguyễn Khánh Vy (cũng dạy R lớp MB FT 102)', 'Đổi Của tôi / Của GV / Tất cả. "Của tôi" chỉ có việc Head giữ.', 'Bỏ số "n làm thay". Số ở đầu mục = số dòng đang nhìn.', []] },
+    { id: 'a4', t: 'Head · Của GV', s: { vai: 'head', pv: 'gv' }, g: ['Công việc', 'Head', 'Bấm một dòng của GV → mở là làm được ngay, cùng form GV dùng.', 'Thêm cột Phụ trách. Bỏ panel đọc trung gian, dải vàng, nhãn "làm thay" (N88).', []] },
+    { id: 'a5', t: 'Head · Tất cả', s: { vai: 'head', pv: 'tat', nhom: 'ythuc' }, g: ['Công việc › Ý thức & phối hợp', 'Head', 'Cuộn qua các mục; gập / mở mục bằng mũi tên đầu mục. Sắp: khẩn → quá hạn → hôm nay → sắp hạn → không hạn.', 'Dưới "Xếp lịch họp": Lớp · HV ｜ Phụ trách ｜ Hạn — không lặp "Xếp lịch họp · Meeting CX/GĐCN" trên từng dòng.', []] },
+    { id: 'a6', t: 'TVV · Của tôi', s: { vai: 'tvv' }, g: ['Công việc', 'TVV · Phan Mai', 'Mở nhóm Ý thức & phối hợp › Trao đổi với PH: việc cùng lớp gộp một dòng.', 'TVV dùng cùng khung, chỉ thấy nhóm có việc của vai. Giữ "HV của tôi".', []] },
+    { id: 'a7', t: 'Admin · Tất cả', s: { vai: 'admin', pv: 'tat', nhom: 'vanhanh' }, g: ['Công việc › Báo cáo PH', 'Admin · Lý Thanh Tâm', 'Mục Báo cáo PH trong Vận hành. Sang nhóm Chấm bài mở việc của GV: nhập được ngay.', 'Admin dùng cùng lưới điểm với GV (bỏ panel từng HV riêng).', []] },
+    { id: 'a8', t: 'BPXL · Của tôi', s: { vai: 'bpxl' }, g: ['Công việc', 'BPXL · Lương Thu Trang', 'Mở Xếp lịch họp, Nhận thông tin, Lịch MT được giao.', '"Nhận thông tin" nằm trong Hồ sơ & lộ trình thay vì tab riêng.', []] },
+    { id: 'a9', t: 'CX · Tất cả', s: { vai: 'cx', pv: 'tat', nhom: 'cham' }, g: ['Công việc › Chấm bài', 'CX · Vũ Thanh Tâm', 'Mở một việc chấm: chỉ xem. Sang Ý thức & phối hợp: làm được.', 'Chỉ xem = cùng panel, ô chỉ đọc, chân ghi ai làm được. Không panel tóm tắt riêng.', []] },
+    { id: 'a10', t: 'GĐCN · Của tôi', s: { vai: 'gdcn' }, g: ['Công việc', 'GĐCN · Hoàng Quốc Bình', 'Mở Kết quả meeting.', 'GĐCN chỉ nhận Kết quả meeting; việc khác xem ở Tất cả. Ô Chi nhánh chỉ có khi vai nhiều chi nhánh (N93).', []] },
+  ]],
+  ['B · Từng nhóm + bộ lọc', [
+    { id: 'b1', t: 'Chấm bài · đếm việc và bài', s: { vai: 'gv', nhom: 'cham' }, g: ['Công việc › Chấm bài', 'GV', 'Đầu mục chỉ đếm việc. Dòng: lượt đậm · tuần mờ · kỹ năng trong ô chữ. Không bung danh sách HV.', 'Số có đơn vị, cùng phạm vi danh sách. Trước: "25 việc" không rõ đếm gì.', []] },
+    { id: 'b2', t: 'Speaking gộp vào Chấm bài', s: { vai: 'gv', nhom: 'cham', viec: 'c4' }, g: ['Công việc › Chấm bài › Speaking', 'GV Speaking', 'Mở một dòng ở mục Speaking: cùng panel 60 % như mọi việc. Bấm ô điểm để chấm đủ tiêu chí. Mở “Speaking CN khác” và đổi chi nhánh.', 'Speaking là một mục của Chấm bài. GV chấm mặc định là người đang dùng. Bài chi nhánh khác quá hạn hơn 30 ngày không vào danh sách.', []] },
+    { id: 'b3', t: 'Case & phương án · ba mục theo tuyến', s: { vai: 'gv', nhom: 'case' }, g: ['Công việc › Case & phương án', 'GV', 'Ba mục đúng ba chặng của một Case: Mô tả Case → Phương án → Kết quả PA. Bấm dòng nào cũng mở cùng một thân Case.', 'Trước là sáu mục rời (Mô tả, Xác nhận Case, Thêm PA, Xác nhận PA, Kết quả PA, Mini Test).', []] },
+    { id: 'b4', t: 'Ý thức & phối hợp', s: { vai: 'gv', nhom: 'ythuc' }, g: ['Công việc › Ý thức & phối hợp', 'GVCN', 'Dòng "SOS" là việc chính; việc con của chính GVCN nằm ngay dưới.', 'N91: việc chính SOS · {HV}; việc con hiện ngay, hạn 5 ngày.', ['Chờ máy chủ: việc cha SOS']] },
+    { id: 'b5', t: 'Vận hành (gồm Báo cáo PH + việc giao tay)', s: { vai: 'head', pv: 'tat', nhom: 'vanhanh' }, g: ['Công việc › Vận hành', 'Head', 'Một mục Báo cáo PH: việc viết của GV và việc nhắc khi quá hạn nằm chung. Mục Khác cho việc giao tay chưa xếp loại.', 'Bỏ nhóm Báo cáo PH riêng, bỏ việc Xuất báo cáo.', []] },
+    { id: 'b5a', t: 'Giao việc (form tạo)', s: { vai: 'head', pv: 'tat', nhom: 'vanhanh', tao: true }, g: ['Form Việc mới', 'Head', 'Gõ tên, chọn người, hạn, theo dõi, mục; thêm việc con có người + hạn riêng. Bỏ trống tên rồi bấm Giao việc để xem báo lỗi.', 'Một form cho mọi việc giao tay, đặt vào mục nào cũng được.', []] },
+    { id: 'b6', t: 'Hồ sơ & lộ trình', s: { vai: 'head', pv: 'tat', nhom: 'hoso' }, g: ['Công việc › Hồ sơ & lộ trình', 'Head', 'Mọi dòng mở panel tại chỗ, kể cả Xét kỳ vọng sau lên FT.', 'Gom Bàn giao, Sau thi, Chốt lộ trình, Thiếu dữ liệu, Bổ sung hồ sơ, Phân công, Nhận thông tin.', []] },
+    { id: 'b7', t: 'Việc vận hành', s: { vai: 'head', pv: 'tat', nhom: 'vanhanh' }, g: ['Công việc › Việc vận hành', 'Head', 'Mở "Chuẩn bị Workshop": ba tầng việc.', 'Mục = nhóm tự đặt. Việc tay có hạng mục chính thống nằm ở nhóm nghiệp vụ (vd "Hẹn PH gặp GVCN" ở Xếp lịch họp).', []] },
+    { id: 'b8', t: 'Trao đổi với PH trong Ý thức & phối hợp', s: { vai: 'tvv', nhom: 'ythuc' }, g: ['Công việc', 'TVV', 'Bấm "Trao đổi với PH": một danh sách gồm mọi nguồn. Bấm lại để bỏ lọc.', '"Trao đổi với PH" là bộ lọc hành động, không phải tab.', []] },
+    { id: 'b9', t: 'Lọc Khẩn cấp', s: { vai: 'head', pv: 'tat', loc: 'khan' }, g: ['Công việc', 'Head', 'Mở một việc khẩn → bật / tắt "Khẩn cấp" ở khối việc.', 'N84: một biểu tượng tia sét, tên truy cập "Khẩn cấp". Việc khẩn lên đầu mục.', ['Chờ máy chủ: Khẩn cấp']] },
+    { id: 'b10', t: 'Vừa xong', s: { vai: 'head', pv: 'tat', nhom: 'vanhanh', moXong: true }, g: ['Công việc', 'Head', 'Mục "Vừa xong 7 ngày" nằm cuối mỗi nhóm, gập sẵn, nhớ gập / mở.', 'Không còn khối dài cuối trang, không thêm bộ lọc.', []] },
+  ]],
+  ['C · Đang theo dõi · Chờ duyệt', [
+    { id: 'c1', t: 'Đang theo dõi · một dòng mỗi tuyến', s: { vai: 'head', xem: 'theo' }, g: ['Công việc › Đang theo dõi', 'Head', 'Bấm "3 bước đang làm" để bung. "Vừa xong 7 ngày" gập sẵn, nhớ gập / mở.', 'Một dòng / tuyến: bước đang mở + người giữ. Danh sách rộng hết, không khung chờ.', []] },
+    { id: 'c2', t: 'Mở một tuyến', s: { vai: 'head', xem: 'theo', td: 'sos1' }, g: ['Công việc › Đang theo dõi', 'Head', 'Bấm một bước: nội dung mở tại chỗ. Bấm TÊN bước: vào chính việc đó. Bước đang làm mở sẵn.', 'Bước mở ra đủ trạng thái, việc cần làm, lịch, lần trước — theo quyền xem.', []] },
+    { id: 'c3', t: 'Đang theo dõi · rỗng', s: { vai: 'bpxl', xem: 'theo', tt: 'rong' }, g: ['Công việc › Đang theo dõi', 'BPXL', '—', 'Rỗng: một câu, không vẽ khung nét đứt "Chọn một việc".', []] },
+    { id: 'c4', t: 'Chờ duyệt (giữ v24)', s: { vai: 'head', xem: 'duyet', mo: ['d0'] }, g: ['Công việc › Chờ duyệt', 'Head', 'Bấm dòng để mở tại chỗ; có khối Tuyến.', 'Giữ khuôn v24 (mở tại dòng); vẫn là một tab.', []] },
+  ]],
+  ['D · Panel theo họ việc', [
+    { id: 'd1', t: 'Chấm điểm (lưới)', s: { vai: 'gv', nhom: 'cham', viec: 'c1' }, g: ['Panel Nhập điểm', 'GV', 'Gõ điểm rồi Tab: ô tự lưu, luôn một chữ số thập phân. Gõ "-" = Vắng. Gập "Đã có điểm".', '"Đã có điểm · n HV" (N89).', []] },
+    { id: 'd2', t: 'Việc chấm của GV khác + Ghi đè / Giữ', s: { vai: 'head', pv: 'gv', nhom: 'cham', viec: 'c6' }, g: ['Panel Nhập điểm', 'Head mở việc của Lê Minh Khoa', 'Ô 7.0 đang hỏi "Đã chấm bởi … 6.5 — Giữ / Ghi đè". Mở Chi tiết xem nhật ký.', 'Không dải "Bạn đang làm thay". Phụ trách là trường thường; nhật ký ghi người làm thật.', ['Chờ máy chủ: chấm cùng lúc']] },
+    { id: 'd3', t: 'Lịch MT · trỏ đúng MT', s: { vai: 'head', nhom: 'hoso', viec: 't1' }, g: ['Panel Xếp lịch MT', 'Head', 'Hàng MT3 được tô và có ô chọn tuần.', 'Trước: mở Lịch MT cả lộ trình, tự tìm hàng.', []] },
+    { id: 'd4', t: 'Case · Mô tả (lô 3 HV)', s: { vai: 'gv', nhom: 'case', viec: 'k2' }, g: ['Thân Case', 'GV', 'Chọn HV bên trái; bên phải là tuyến của Case đó. Lưu · HV tiếp ›. HV đã xong (✓) mở ra thấy mô tả đã ghi.', 'Một thân Case cho mọi chặng; phương án quy chế đang chờ hiện mờ ngay dưới.', []] },
+    { id: 'd4a', t: 'Case · Speaking chấm chéo', s: { vai: 'head', pv: 'tat', nhom: 'case', viec: 'k3' }, g: ['Thân Case', 'Head mở việc của GV Speaking', 'Bấm "Dùng nhận xét này làm mô tả" hoặc sửa thẳng ô Mô tả; chọn nhóm nguyên nhân; Xác nhận Case.', 'Thay ba nút Dùng / Giữ / Viết khác: ô Mô tả luôn mở, điền sẵn mô tả đang có.', []] },
+    { id: 'd4b', t: 'Case · Xác nhận PA (lô 4 HV, có tuyến)', s: { vai: 'gv', nhom: 'case', viec: 'k4' }, g: ['Thân Case', 'GV', 'Mỗi HV: thấy Case (nguyên nhân, mô tả) rồi mới tới thẻ PA quy chế có Nội dung · Bắt đầu · Số buổi. "Xác nhận cả 4 HV" ở chân nếu dùng chung.', 'Trước chỉ là ô tick + nút xác nhận.', []] },
+    { id: 'd4c', t: 'Case · Thêm PA (Case tạo tay)', s: { vai: 'head', pv: 'tat', nhom: 'case', viec: 'k6' }, g: ['Thân Case', 'Head mở việc của GV', 'Form PA nằm trong chặng Phương án.', 'Thêm PA và Xác nhận PA cùng một mục "Phương án".', []] },
+    { id: 'd4d', t: 'Case · Chọn PA', s: { vai: 'head', pv: 'tat', nhom: 'case', viec: 'k5' }, g: ['Thân Case', 'Head mở việc của GV', 'Theo PA quy chế hoặc Giữ PA của tôi (Head duyệt 3 ngày).', '—', []] },
+    { id: 'd5', t: 'Case · Kết quả PA (2 PA, tab kỹ năng)', s: { vai: 'gv', nhom: 'case', viec: 'k7' }, g: ['Thân Case', 'GV', 'Tab Reading / Listening ở đầu: đổi Case của cùng HV. Thẻ PA đang tới kỳ mở form; kỳ đã ghi nằm ngay trên form.', 'Kết quả nằm trong thẻ PA. PA còn lại vẫn thấy.', []] },
+    { id: 'd5a', t: 'Case · Kết quả cuối (nháp)', s: { vai: 'gv', nhom: 'case', viec: 'k7', hv: 'Ngô Bảo Châu' }, g: ['Thân Case', 'GV', 'Tick Hoàn thành Case khi là PA cuối.', '—', []] },
+    { id: 'd5b', t: 'Case · Mini Test', s: { vai: 'head', pv: 'tat', nhom: 'case', viec: 'k9' }, g: ['Thân Case', 'Head mở việc của GVCN', 'Mini Test là kết quả của PA Bổ trợ miễn phí: form riêng trong thẻ PA.', 'Không còn mục Mini Test riêng.', []] },
+    { id: 'd5c', t: 'Case · Kết quả PA (lô 2 HV)', s: { vai: 'head', pv: 'toi', nhom: 'case', viec: 'k7d' }, g: ['Thân Case', 'Head (dạy Reading MB FT 102)', 'Từng HV: Lưu · HV tiếp ›. Đường nhanh: tick HV bên trái → "Ghi nhanh HV đã tick" → chọn Tiến triển một lần cho cả nhóm.', 'Thay lưới ghi kết quả nhiều PA của web; quyết định luôn Giữ nguyên như lưới cũ.', ['XM: nhận xét chung cho cả nhóm']] },
+    { id: 'd6', t: 'Case · kỳ quá 30 ngày (N90)', s: { vai: 'head', pv: 'gv', nhom: 'case', viec: 'k7c' }, g: ['Panel Case', 'Head mở việc của GV', '—', 'Kỳ 1 "không ghi", việc là kỳ 2 với hạn mới.', []] },
+    { id: 'd7', t: 'Xử lý vi phạm + Tuyến', s: { vai: 'gv', nhom: 'ythuc', viec: 'y1' }, g: ['Panel Xử lý vi phạm', 'GVCN', 'Bước ○ Trao đổi với PH chưa tới lượt.', 'Giữ v27.', []] },
+    { id: 'd8', t: 'Vi phạm bị trả lại · khẩn', s: { vai: 'head', pv: 'gv', nhom: 'ythuc', viec: 'y6a' }, g: ['Panel Vi phạm bị trả lại', 'Head', 'Bật / tắt Khẩn cấp. Đổi Phụ trách, đổi Hạn tại chỗ.', 'Khẩn cấp cạnh Phụ trách · Hạn.', ['Chờ máy chủ: Khẩn cấp']] },
+    { id: 'd9', t: 'SOS · việc chính (N91)', s: { vai: 'gv', nhom: 'ythuc', viec: 'sos1' }, g: ['Panel SOS · Nguyễn Minh An', 'GVCN', 'Bấm chữ Mô tả để sửa (đậm, nghiêng, danh sách). Bấm Hạn để gia hạn. Bấm một bước: mở tại chỗ; bấm tên bước: vào việc con, có đường về việc chính. Bấm Hoàn thành.', 'Mô tả lập sẵn: điểm lượt, thiếu mỗi kỹ năng, nguồn SOS. Việc con hiện ngay.', ['Chờ máy chủ: việc cha SOS']] },
+    { id: 'd10', t: 'SOS · việc con của GVCN', s: { vai: 'gv', nhom: 'ythuc', viec: 'sos1a' }, g: ['Panel việc con', 'GVCN', 'Bấm tên việc chính ở đầu panel. "Mô tả việc chính" gập một dòng, bấm mở.', 'Việc con hiện mô tả của việc chính.', []] },
+    { id: 'd11', t: 'Trao đổi với PH · lịch họp vừa đổi', s: { vai: 'tvv', nhom: 'ythuc', viec: 'sos1b' }, g: ['Panel Trao đổi với PH', 'TVV', 'Dải đầu thân ghi lần đổi lịch gần nhất. Ghi vào Kết quả / ghi chú, xong thì bấm Hoàn thành; bấm lại để mở lại.', 'Không còn “Chưa liên hệ được · lần n” và nút “Báo lại PH”.', []] },
+    { id: 'd12', t: 'Xếp lịch họp · Huỷ họp', s: { vai: 'bpxl', nhom: 'ythuc', moXong: true, viec: 'sos1c' }, g: ['Panel Xếp lịch họp (việc đã xong, đã có lịch)', 'BPXL', '⋯ › Huỷ họp: một câu hỏi ngay trên chân panel. Đổi ngày giờ rồi Lưu lịch mới. Việc chưa có lịch (dòng MB FT 102) thì nút chính là Hoàn thành.', 'Thêm "Huỷ họp".', ['Chờ máy chủ: Huỷ họp']] },
+    { id: 'd13', t: 'Kết quả meeting', s: { vai: 'gdcn', viec: 'sos1d' }, g: ['Panel Kết quả meeting', 'GĐCN', 'Bấm ô Kết quả để ghi.', 'Kết quả là văn bản có định dạng.', []] },
+    { id: 'd14', t: 'Báo cáo PH · GV viết', s: { vai: 'gv', nhom: 'vanhanh', viec: 'r1' }, g: ['Panel Báo cáo PH', 'GVCN (Chung + L R)', 'Đổi phần Chung / Listening / Reading. Đặt nhanh chỉ điền ô trống.', 'HV còn thiếu lên trước. Năm mức Xuất sắc · Tốt · Khá · Trung bình · Yếu (N99), năm nút cùng bề rộng.', []] },
+    { id: 'd15', t: 'Báo cáo PH · Head mở phần của GV khác', s: { vai: 'head', pv: 'tat', nhom: 'vanhanh', viec: 'r1c' }, g: ['Panel Báo cáo PH', 'Head (cũng có phần riêng ở MB FT 102)', 'Mở dòng của Dương Ngọc Ánh: đúng phần Reading của GV đó.', 'Trước: mở phần của người xem, hoặc panel đọc rồi mới "Viết hộ".', []] },
+    { id: 'd17', t: 'Bàn giao · GVCN', s: { vai: 'head', pv: 'tat', nhom: 'hoso', viec: 'h1' }, g: ['Panel Bàn giao', 'Head mở việc của Bùi Thu Ninh', 'Chọn HV → cần lưu ý → môn → nhận xét. Bấm Xác nhận khi ô trống.', 'Bỏ dải làm thay. HV còn cần nhập lên trước. Môn cùng GV đánh dấu. Bối cảnh không ngoại lệ gập vào Chi tiết. Nút ghi rõ một HV.', []] },
+    { id: 'd18', t: 'Bàn giao môn · GVBM', s: { vai: 'head', pv: 'tat', nhom: 'hoso', viec: 'h1b' }, g: ['Panel Bàn giao môn', 'Head mở việc của Lê Minh Khoa', 'Mỗi HV mỗi môn một câu, tự lưu khi rời ô.', 'N80: GVBM giữ việc tới khi ghi.', []] },
+    { id: 'd19', t: 'Chốt lộ trình', s: { vai: 'head', nhom: 'hoso', viec: 'h2' }, g: ['Panel Chốt lộ trình', 'Head', '—', 'Giữ v25.', []] },
+    { id: 'd20', t: 'Kết quả thi thật · Bước tiếp', s: { vai: 'tvv', nhom: 'hoso', viec: 'h6' }, g: ['Panel Kết quả thi thật', 'TVV', 'Mở tiếp "Chọn bước tiếp".', 'Giữ thao tác cũ.', []] },
+    { id: 'd21', t: 'Nhận thông tin', s: { vai: 'bpxl', nhom: 'hoso', viec: 'y10a' }, g: ['Panel Nhận thông tin', 'BPXL', 'Một nút Xác nhận đã nhận.', 'Giữ v28.', []] },
+    { id: 'd22', t: 'Việc tay · 3 tầng', s: { vai: 'head', nhom: 'vanhanh', viec: 'v1' }, g: ['Panel việc Vận hành', 'Head', 'Việc chính → "Soạn nội dung" (con) → "Tổng hợp điểm" (tầng 3); đường về một bấm. Bấm Hoàn thành. ⋯ › Dừng việc.', 'Mô tả / Kết quả tách riêng. Việc con nhiều tầng. Hoàn thành không hỏi "khép việc con".', ['Chờ máy chủ: cha–con nhiều tầng']] },
+    { id: 'd23', t: 'Việc tay · tầng 3', s: { vai: 'head', pv: 'tat', nhom: 'vanhanh', viec: 'v1a1' }, g: ['Panel việc con tầng 3', 'Head', 'Đầu panel: Workshop › Soạn nội dung ›. Bấm từng tên để về.', 'Chuỗi 3 tầng, link con → cha một bấm.', []] },
+    { id: 'd24', t: 'Việc lặp', s: { vai: 'admin', nhom: 'vanhanh', viec: 'v5' }, g: ['Panel việc lặp', 'Admin', 'Dừng lặp. Tệp đính kèm.', 'Giữ v22.', []] },
+    { id: 'd26', t: 'Bổ sung hồ sơ', s: { vai: 'tvv', nhom: 'hoso', viec: 'h8' }, g: ['Panel Bổ sung hồ sơ', 'TVV', 'Chọn HV; con trỏ ở ô còn thiếu.', 'Danh sách HV ghi trường còn thiếu.', []] },
+    { id: 'd27', t: 'Phân công', s: { vai: 'head', nhom: 'hoso', viec: 'k10' }, g: ['Panel Phân công', 'Head', 'Chọn GV.', 'Giữ v9.', []] },
+    { id: 'd27a', t: 'Xét kỳ vọng sau lên FT', s: { vai: 'head', pv: 'tat', nhom: 'hoso', viec: 'h4' }, g: ['Panel Xét kỳ vọng', 'Head', 'Máy điền sẵn Đạt / Không đạt từ MT0. HV không đạt: chọn Trung tâm (nút ghi số Case sẽ tạo) hoặc Học viên (ghi phương án). HV thiếu điểm: Chờ MT0. Một lần lưu cả lớp.', 'Trước là dòng "›" đổi sang trang Kết quả đầu ra lớp FT.', []] },
+  ]],
+  ['E · Một tuyến, hai lối vào', [
+    { id: 'e1', t: 'Từ Công việc', s: { vai: 'gv', nhom: 'ythuc', viec: 'sos1' }, g: ['Công việc › SOS · Nguyễn Minh An', 'GVCN', 'So khối Tuyến với mục E2.', 'Cùng khối Tuyến, cùng bước, cùng người.', []] },
+    { id: 'e2', t: 'Từ hồ sơ HV', s: { vai: 'gv', trang: 'hs' }, g: ['Hồ sơ HV › Ý thức & Phối hợp', 'GVCN', 'Bấm ▸ ở một bước hoặc dòng "SOS": mở cùng panel như ở Công việc.', 'Hồ sơ chỉ vẽ phần tab này.', []] },
+  ]],
+  ['F · Trạng thái', [
+    { id: 'f1', t: 'Rỗng', s: { vai: 'gv', tt: 'rong' }, g: ['Công việc', 'GV', '—', 'Một câu + lối sang Đang theo dõi.', []] },
+    { id: 'f2', t: 'Đang tải', s: { vai: 'gv', tt: 'tai' }, g: ['Công việc', 'GV', '—', 'Khung xương, không vòng xoay giữa màn.', []] },
+    { id: 'f3', t: 'Phản hồi đến chậm', s: { vai: 'gv', nhom: 'cham', tt: 'cham-phan-hoi' }, g: ['Công việc', 'GV', 'Bấm nhanh hai dòng liên tiếp: panel chỉ hiện việc bấm sau.', 'Đầu panel có ngay từ danh sách đã tải; thân chờ.', []] },
+    { id: 'f4', t: 'Đang lưu', s: { vai: 'gv', nhom: 'ythuc', viec: 'y5', tt: 'dang-luu' }, g: ['Panel', 'GVCN', '—', '"Đang lưu…" chỉ ở nút đã bấm.', []] },
+    { id: 'f4b', t: 'Đã lưu', s: { vai: 'gv', nhom: 'ythuc', viec: 'y5', tt: 'da-luu' }, g: ['Panel', 'GVCN', '—', '"✓ Đã lưu" màu xanh ở chân trái; nút chính thành Việc tiếp sau khi lưu thật.', []] },
+    { id: 'f5', t: 'Lỗi lưu · giữ chữ', s: { vai: 'gv', nhom: 'ythuc', viec: 'y5', tt: 'loi-luu' }, g: ['Panel', 'GVCN', 'Gõ vào ô rồi bấm Thử lại.', 'Không báo xong khi chưa lưu; chữ còn nguyên.', []] },
+    { id: 'f6', t: 'Nháp · đổi nhóm giữ nháp', s: { vai: 'gv', nhom: 'case', viec: 'k7' }, g: ['Panel Case', 'GV', 'Gõ nhận xét → bấm nhóm Chấm bài: chi tiết đóng, báo "Đã giữ nháp · Mở lại".', 'Đổi nhóm làm việc đang mở rời danh sách → giữ nháp rồi đóng chi tiết.', ['Đề xuất']] },
+    { id: 'f7', t: 'Chỉ xem', s: { vai: 'cx', pv: 'tat', nhom: 'cham', viec: 'c1' }, g: ['Panel Nhập điểm', 'CX', '—', 'Cùng panel, ô chỉ đọc, chân ghi ai làm được.', []] },
+    { id: 'f9', t: 'Thiếu trường · lý do cạnh ô', s: { vai: 'head', pv: 'tat', nhom: 'hoso', viec: 'h1', tt: 'chan' }, g: ['Panel Bàn giao', 'Head', 'Gõ đủ 8 ký tự: báo lỗi tự mất. "Tới ô" đưa con trỏ về ô.', 'Nút luôn bấm được; lý do cạnh ô, không nằm trong title.', []] },
+    { id: 'f10', t: 'Lô lỗi một phần', s: { vai: 'gv', nhom: 'case', viec: 'k4', tt: 'lo-loi' }, g: ['Panel Xác nhận PA', 'GV', '—', 'HV nào đã lưu; chỉ thử lại phần lỗi.', []] },
+    { id: 'f11', t: 'Việc chính xong · còn việc con', s: { vai: 'head', nhom: 'ythuc', viec: 'sos2' }, g: ['Panel SOS', 'Head (lớp chưa có GVCN → một Head)', 'Mở việc con còn mở.', '"Hoàn thành · còn 2 việc con", không còn tính quá hạn; việc con ghi "việc chính khẩn".', []] },
+    { id: 'f12', t: 'Dừng việc chính · một câu hỏi', s: { vai: 'head', nhom: 'vanhanh', viec: 'v1', tt: 'dung-cha' }, g: ['Panel việc Vận hành', 'Head', '—', 'Một câu nêu mọi việc con đang mở (cả tầng 3), đứng ngay trên chân panel.', []] },
+    { id: 'f13', t: 'Trao đổi với PH · hoàn thành rồi mở lại', s: { vai: 'tvv', nhom: 'ythuc', viec: 'sos1b' }, g: ['Panel Trao đổi với PH', 'TVV', 'Bấm Hoàn thành, rồi bấm lại để mở lại việc.', 'Lịch đổi sau khi đã trao đổi: người làm nhận tin Cập nhật, tự bấm lại nút Hoàn thành.', []] },
+    { id: 'f14', t: 'GVBM bổ sung sau khi GVCN xác nhận', s: { vai: 'head', pv: 'tat', nhom: 'hoso', viec: 'h1b', tt: 'bo-sung' }, g: ['Panel Bàn giao môn', 'Head', '—', 'Câu vào phiếu dạng "bổ sung".', []] },
+    { id: 'f15', t: 'Link tới việc đã xong', s: { vai: 'gv', viec: 'khong-con' }, g: ['Công việc', 'GV', '—', 'Mọi nhóm cùng một câu + "Về danh sách".', []] },
+    { id: 'f16', t: 'ⓘ ở mép, hàng cuối, chân panel', s: { vai: 'gv', nhom: 'cham', viec: 'c1', tt: 'cuoi' }, g: ['Panel Nhập điểm', 'GV', 'Rê / Tab / chạm vào ⓘ ở đầu panel, ở hàng "Đã huỷ" cuối lưới, ở chân panel. Esc đóng.', 'ⓘ mở cả khi rê và focus; tự lật lên, không bị cắt.', []] },
+  ]],
+  ['G · 375', [
+    { id: 'g1', t: 'Danh sách', s: { vai: 'gv', kb: '375', nhom: 'case' }, g: ['Công việc', 'GV', 'Cuộn xuống, chạm một dòng, Quay lại: về đúng dòng.', 'Dòng hai tầng; tên HV dài xuống dòng đủ tên.', []] },
+    { id: 'g2', t: 'Chi tiết trọn màn', s: { vai: 'gv', kb: '375', nhom: 'ythuc', viec: 'sos1' }, g: ['Panel SOS', 'GVCN', '‹ hoặc Back trình duyệt về danh sách, đúng bộ lọc.', 'Chi tiết chiếm trọn màn.', []] },
+    { id: 'g3', t: 'Bàn giao · thiếu trường + bàn phím', s: { vai: 'head', kb: '375', pv: 'tat', nhom: 'hoso', viec: 'h1', tt: 'chan' }, g: ['Panel Bàn giao', 'Head', 'Chạm ô nhận xét: bàn phím giả mở, ô lỗi vẫn nằm trên bàn phím.', 'Lý do cạnh ô; bàn phím không che.', []] },
+    { id: 'g4', t: 'Trao đổi với PH', s: { vai: 'tvv', kb: '375', nhom: 'ythuc', viec: 'b1' }, g: ['Panel Trao đổi với PH', 'TVV', '—', 'Vùng bấm 44 px.', []] },
+    { id: 'g6', t: 'Lưới điểm', s: { vai: 'gv', kb: '375', nhom: 'cham', viec: 'c1' }, g: ['Panel Nhập điểm', 'GV', 'Gõ điểm ở hai ô; kết quả nằm dưới tên.', 'Cột tên co lại, ô điểm luôn trong màn.', []] },
+    { id: 'g7', t: 'Báo cáo PH', s: { vai: 'gv', kb: '375', nhom: 'vanhanh', viec: 'r1' }, g: ['Panel Báo cáo PH', 'GV', 'Dải HV vuốt ngang; viền vàng = có nháp.', '—', []] },
+    { id: 'g5', t: 'Đang theo dõi', s: { vai: 'head', kb: '375', xem: 'theo' }, g: ['Công việc › Đang theo dõi', 'Head', 'Bung "3 bước đang làm".', '—', []] },
+  ]],
+  ['H · Danh mục', [
+    { id: 'h1', t: 'Danh mục loại việc → panel', s: { trang: 'dm' }, g: ['Bảng ngoài giao diện', '—', 'Bấm một dòng: mở biến thể panel của loại đó.', 'Đủ mọi dòng của 3 tệp kiểm kê.', []] },
+  ]],
+];
+</script>
+<script src="v30-panel.js"></script>
+<script src="v30.js"></script>
+</body>
+</html>
