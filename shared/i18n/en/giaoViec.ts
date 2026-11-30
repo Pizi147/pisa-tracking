@@ -46,6 +46,14 @@ export const EN_GIAO_VIEC = {
   'Chỉ GVCN lớp em đang học, người được giao hoặc Head ghi được kết quả.': 'Only the homeroom teacher, the assignee or Head can record the result.',
   'Chỉ CX, TVV của em hoặc Head ghi được kết quả meeting.': 'Only CX, the student\'s counsellor or Head can record the meeting result.',
   'Chỉ BPXL, người được giao hoặc Head xếp được lịch họp.': 'Only the scheduler, the assignee or Head can schedule the meeting.',
+  /* N91: việc chính SOS */
+  'Không tìm thấy việc chính của lần lên SOS này.': 'No main task found for this SOS.',
+  'Chỉ GVCN của học viên hoặc Head sửa được việc chính.': 'Only the student’s homeroom teacher or Head can edit the main task.',
+  'Mô tả vừa được người khác sửa — mở lại để xem.': 'Someone just edited the description — reopen to see it.',
+  'Hạn vừa được người khác sửa — mở lại để xem.': 'Someone just changed the due date — reopen to see it.',
+  'Việc chính chưa Hoàn thành — không có gì để hoàn tác.': 'The main task is not completed — nothing to undo.',
+  'Việc chính đã Hoàn thành.': 'The main task is already completed.',
+  'Hạn không hợp lệ (YYYY-MM-DD).': 'Invalid due date (YYYY-MM-DD).',
   /* PTA 30/11: Huỷ họp / Khôi phục họp / Báo lại PH */
   'Chỉ BPXL, người được giao hoặc Head huỷ được họp.': 'Only the scheduler, the assignee or Head can cancel the meeting.',
   'Chỉ BPXL, người được giao hoặc Head khôi phục được họp.': 'Only the scheduler, the assignee or Head can restore the meeting.',

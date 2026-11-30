@@ -104,6 +104,7 @@ import { migratePrTraLai } from './migrate/prTraLai.ts';
 import { migratePrVanHanh } from './migrate/prVanHanh.ts';
 import { migratePrHangMuc } from './migrate/prHangMuc.ts';
 import { migratePrKhanCap } from './migrate/prKhanCap.ts';
+import { migratePrN91 } from './migrate/prN91.ts';
 import { migratePrDonNguoiChamS } from './migrate/prDonNguoiChamS.ts';
 import { migratePrTatCp } from './migrate/prTatCp.ts';
 import { migratePrResetHanCase, themCotHanThemPa } from './migrate/prResetHanCase.ts';
@@ -151,7 +152,6 @@ import { migratePrTinhLuiPc } from './migrate/prTinhLuiPhanCong.ts';
 import { migratePrVeLopLucThi } from './migrate/prVeLopLucThi.ts';
 import { migratePrLuuTruDong } from './migrate/prLuuTruDong.ts';
 import { migratePrBaoPh0, themCotPrBaoPh0 } from './migrate/prBaoPh0.ts';
-import { migratePrN78 } from './migrate/prN78.ts';
 import { migratePrLoi4 } from './migrate/prLoi4.ts';
 import { migratePrTuyen0 } from './migrate/prTuyen0.ts';
 import { migratePrVaiMoi, themCotPrVaiMoi } from './migrate/prVaiMoi.ts';
@@ -609,7 +609,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   /* LPB-0 (N73): viec_bao_ph.lenh_chuyen_id / lenh_mau + bảng viec_nhan_tin TRƯỚC BAOPH-0 — `dongBoViecTvvLuot` gộp Kết quả Final với Báo PH · Chuyển lớp đọc cột này. */
   buoc(() => migratePrLpb0(conn, applied));
   buoc(() => migratePrBaoPh0(conn, applied));   // SAU Lưu trữ: em Lưu trữ không sinh việc TVV
-  buoc(() => migratePrN78(conn, applied));   // N78: SAU BAOPH-0 (việc TVV đã có) — việc Trao đổi gia đình sinh trước bước đầu GVCN → chờ
+  /* N78 (đóng việc Trao đổi gia đình sinh sớm) GỠ — N91 (chủ SP 30/11) cho việc con hiện ngay; prN91 (dưới) sinh việc còn thiếu của lượt đang chạy. */
   buoc(() => migratePrLoi4(conn, applied));   // LOI-4 (chủ SP 28/11): Bảo lưu / Dừng học không còn "Báo lại · Huỷ chuyển lớp"
   /* TUYEN-0 (N72 ①): bảng tuyen_bo_theo_doi + chỉ mục người làm bước (chỉ thêm, chạy lặp được). */
   buoc(() => migratePrTuyen0(conn, applied));
@@ -617,6 +617,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrVaiMoi(conn, applied));
   /* KHAN (N84, chủ SP 30/11): bảng viec_khan — cờ Khẩn cấp của việc giao (chỉ thêm, chạy lặp được). */
   buoc(() => migratePrKhanCap(conn, applied));
+  /* N91 (chủ SP 30/11): bảng viec_sos_cha + lượt SOS đang chạy sinh việc con còn thiếu (TVV, phần Meeting) — SAU VAI-0 (chốt người theo luật phần Meeting). */
+  buoc(() => migratePrN91(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };

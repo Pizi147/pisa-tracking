@@ -148,12 +148,11 @@ export function buocTvvViec(dong: { kind: string; pb_moc?: number | null }): Non
 /** Mã việc CÓ HẠN ở bản gốc hoặc bản đang dùng — lọc SQL trước (`kind IN (…)`), `hanPhoiHop(…, pb)` của từng dòng quyết sau.
  *  ponytail: bản giữa (có hạn rồi bỏ) không vào lọc — thêm hợp mọi phiên bản nếu Quản trị hay đổi qua lại. */
 export function maViecCoHan(): string[] {
-  const r = new Set<string>(['cx_meeting_student', 'cx_meeting_family']);
-  for (const v of cauHinhPb('moc_sos', undefined).du_lieu.viec) if (v.hanNgay != null) r.add(v.ma);
-  return [...r];
+  /* N91 (chủ SP 30/11): mọi việc phối hợp SOS có hạn (5 ngày từ lúc lên SOS) — trừ nguồn Báo PH kết quả Test lớp thường (việc TVV, hạn N2 riêng). */
+  return COORDINATION_KINDS.filter((k) => k !== 'bao_ph_tvv');
 }
 /** Hạn dài nhất (ngày) trong danh mục việc đang dùng — cửa sổ đọc của số liệu "việc đúng hạn". */
-export const hanViecLonNhat = (): number => Math.max(HAN_MEETING_CX_NGAY, ...cauHinhPb('moc_sos', undefined).du_lieu.viec.map((v) => v.hanNgay ?? 0));
+export const hanViecLonNhat = (): number => Math.max(HAN_MEETING_CX_NGAY, HAN_SOS_CON_NGAY, ...cauHinhPb('moc_sos', undefined).du_lieu.viec.map((v) => v.hanNgay ?? 0));
 /** Ghi chú tối thiểu khi xác nhận việc (0 = không bắt buộc) — theo bản chụp của dòng. */
 export const toiThieuGhiChu = (kind: string, pb?: number | null): number => {
   const v = viecCua(kind, pb);
@@ -165,6 +164,8 @@ export const toiThieuGhiChu = (kind: string, pb?: number | null): number => {
  * quá hạn khi hôm nay > hạn. Xác nhận cần Ghi chú ≥ 10 ký tự. Việc phối hợp khác giữ không hạn (P10).
  */
 export const HAN_MEETING_CX_NGAY = 5;
+/** N91 (chủ SP 30/11): việc con của một lần lên SOS — hạn 5 ngày tính từ lúc lên SOS (`created_at` của dòng); cấu hình riêng của Quản trị (CAU-HINH-CASE-SOS `hanNgay`) thắng. */
+export const HAN_SOS_CON_NGAY = 5;
 export const GHI_CHU_MEETING_TOI_THIEU = CHU_TOI_THIEU;   // N50 (6)
 export const laMeetingCx = (kind: string): boolean => kind === 'cx_meeting_student' || kind === 'cx_meeting_family';
 /**
@@ -177,7 +178,8 @@ export const laViecTvvBaoPh = (kind: string): boolean => (VIEC_TVV_BAO_PH as rea
 export const hanPhoiHop = (kind: string, taoLuc: string | null | undefined, hanChon?: string | null, pb?: number | null): string | null => {
   /* CAU-HINH-CASE-SOS: hạn n ngày của việc theo bản chụp của dòng; mã không có trong cấu hình → luật cũ (chỉ Meeting CX, 5 ngày). */
   const v = viecCua(kind, pb);
-  const so = v ? v.hanNgay : laMeetingCx(kind) ? HAN_MEETING_CX_NGAY : null;
+  /* N91: việc SOS không hạn trong cấu hình → 5 ngày từ lúc lên SOS; nguồn Báo PH kết quả Test lớp thường giữ luật cũ (việc TVV có hạn N2 riêng). */
+  const so = kind === 'bao_ph_tvv' ? v?.hanNgay ?? null : v?.hanNgay ?? (laMeetingCx(kind) ? HAN_MEETING_CX_NGAY : HAN_SOS_CON_NGAY);
   if (so == null) return hanChon || null;   // GV-1 (N58, sửa N34 ②): việc không hạn đặt hạn được
   if (hanChon) return hanChon;
   const ngay = ngayTheoGioVN(taoLuc);

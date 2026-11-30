@@ -198,7 +198,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
        FROM tinh_hinh_hoc_tap t JOIN students s ON s.id = t.student_id LEFT JOIN classes l ON l.id = ${lopEm('t.student_id', 't.class_id')}
       WHERE s.branch_id ${CN_IN} AND t.chieu = 'tvv_gvcn' AND t.trang_thai = 'xong' AND t.han BETWEEN ? AND ?
      UNION ALL
-     SELECT 'mp', mp.id, x.student_id, s.full_name, COALESCE(mp.phu_trach_id, mp.nguoi_luat, CASE WHEN mp.phan = 'xep_lich' THEN s.consultant_user_id END), mp.han_chon, NULL, mp.xong_luc, COALESCE(x.performed_on, mp.tao_luc), mp.phan, s.branch_id, l.id, l.code, l.is_fast_track
+     SELECT 'mp', mp.id, x.student_id, s.full_name, COALESCE(mp.phu_trach_id, mp.nguoi_luat, CASE WHEN mp.phan = 'xep_lich' THEN s.consultant_user_id END), mp.han_chon, NULL, mp.xong_luc, mp.tao_luc, mp.phan, s.branch_id, l.id, l.code, l.is_fast_track
        FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id JOIN students s ON s.id = x.student_id LEFT JOIN classes l ON l.id = ${lopEm('x.student_id', 'NULL')}
       WHERE s.branch_id ${CN_IN} AND mp.trang_thai = 'xong' AND mp.xong_luc >= date(?, '-60 day')
      UNION ALL

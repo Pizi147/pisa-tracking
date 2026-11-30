@@ -447,6 +447,7 @@ function motChiNhanh(cn: number, ch: ReturnType<typeof chuyenLop1Cn>, dsXong: re
   }
   for (const it of items) {
     if (!it.due || !VIEC_CO_HAN.has(it.group)) continue;
+    if (it.key.startsWith('sos_cha:')) continue;   // N91: việc chính SOS — việc con đã tính (không nhân đôi nghĩa vụ)
     if (it.choGvSua) continue;   // TL-1 (rà #1927 (3)): Báo PH "Chờ GV sửa" — hạn tạm dừng, không là việc tới hạn / quá hạn (cùng luật `quaHanBaoPh`)
     const { khoa, hanGoc: hg } = theoDoan(khoaDonVi(it.key, it), homNay, it.caseId, it.key);
     out.set(khoa, { loai: 'viec', kieu: it.group, khoa, chiNhanh: cn, lop: it.classId ?? null, hocVien: it.studentId ?? null,

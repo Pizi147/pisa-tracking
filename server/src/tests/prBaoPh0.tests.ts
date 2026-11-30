@@ -66,7 +66,7 @@ export async function runPrBaoPh0Tests(t: any) {
     assert(nguon(tf.id).status === 'pending' && get('SELECT trang_thai AS t FROM viec_bao_ph WHERE id = ?', v.id).t === 'mo', 'Khôi phục → cả hai mở lại');
   }));
 
-  check('BP0-2 · số việc: GVCN thêm Trao đổi gia đình → GVCN +0, TVV +1; TVV bỏ → TVV −1; sửa điểm gỡ nguồn → việc "Đã bỏ" lý do hệ thống', () => thu('bp2', () => {
+  check('BP0-2 · số việc: GVCN thêm Trao đổi gia đình → GVCN +1 việc chính SOS (N91 — GVCN hết việc con), TVV +1; TVV bỏ → TVV −1; sửa điểm gỡ nguồn → việc "Đã bỏ" lý do hệ thống', () => thu('bp2', () => {
     const l = get(`SELECT a.id, a.student_id, s.consultant_user_id AS tvv, a.attempt_no,
         (SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active' WHERE e.student_id = s.id AND e.status = 'active' LIMIT 1) AS gvcn
       FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.archived_at IS NULL AND s.consultant_user_id IS NOT NULL
@@ -89,7 +89,8 @@ export async function runPrBaoPh0Tests(t: any) {
     conn.prepare('UPDATE viec_bao_ph SET tao_luc = ? WHERE id = ?').run(`${tq0.ky.den}T03:00:00.000Z`, v.id);
     xoaNho(); assert(tq.tongQuanTvv(pT).baoPh.tong === kpi0 + 1, `KPI Báo PH đúng hạn không đếm việc nguồn Phối hợp: ${kpi0} → ${tq.tongQuanTvv(pT).baoPh.tong}`);
     assert(get(`SELECT 1 AS c FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`, v.id, luot.gvcn), 'GVCN thêm → theo dõi');
-    assert(khoa(pG).size === g0 && khoa(pT).size === t0 + 1, `số việc GVCN ${g0}→${khoa(pG).size}, TVV ${t0}→${khoa(pT).size}`);
+    /* N91 (chủ SP 30/11): GVCN đã xác nhận hết việc của mình, lượt còn việc TVV → GVCN có MỘT dòng việc chính "SOS · {HV}" (không phải việc Trao đổi gia đình). */
+    assert(khoa(pG).size === g0 + 1 && khoa(pG).has(`sos_cha:${luot.id}`) && khoa(pT).size === t0 + 1, `số việc GVCN ${g0}→${khoa(pG).size}, TVV ${t0}→${khoa(pT).size}`);
     bp.boViecBaoPh(pT, v.id, { lyDo: 'not_needed' });
     assert(khoa(pT).size === t0, 'TVV bỏ → về số cũ');
     bp.khoiPhucViecBaoPh(pT, v.id);

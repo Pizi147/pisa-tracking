@@ -1,0 +1,128 @@
+/**
+ * PHÉP KIỂM N91 (chủ SP 30/11, plan.md 1.6 N91 — sửa N78 riêng cho Phối hợp SOS): một lần lên SOS = MỘT việc chính "SOS · {HV}" (GVCN phụ trách, mô tả lập sẵn,
+ * GVCN sửa / gia hạn / Hoàn thành; tự xong khi mọi việc con xong / bỏ); mọi việc phối hợp là việc con hiện NGAY (TVV Trao đổi gia đình, hai phần Meeting),
+ * hạn 5 ngày từ lúc lên SOS (cấu hình riêng thắng); cha không cộng thêm việc khi người xem đã có việc con; lượt đang chạy chuyển đổi không mất / không nhân đôi.
+ */
+export async function runPrN91Tests(t: any) {
+  const { check, assert, conn, TODAY, P } = t;
+  const d: any = await import('../../../shared/domain/index.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const ph: any = await import('../yThuc/phoiHop.ts');
+  const tuyen: any = await import('../yThuc/tuyen.ts');
+  const cha: any = await import('../yThuc/sosCha.ts');
+  const nv: any = await import('../phanTich/soNghiaVu.ts');
+  const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
+  const { myWork } = await import('../worklist/mywork.ts');
+  const { migratePrN91 } = await import('../migrate/prN91.ts');
+  console.log('\nN91 · Phối hợp SOS = việc chính, việc con hiện ngay');
+
+  const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const items = (p: any, f: Record<string, unknown> = {}) => { xoaNho(); return ((myWork(p, f) as any).items ?? []) as any[]; };
+  /** Lượt Mock FT của em đang học lớp có GVCN + TVV — xoá việc phối hợp cũ, lên SOS 3 như MT2 (Trao đổi gia đình · GVCN meeting · Meeting CX HV). */
+  const lenSos = () => {
+    const a = get(`SELECT a.id, a.student_id, a.cycle_id, e.class_id, s.full_name,
+        (SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1) AS gvcn
+       FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.archived_at IS NULL AND s.consultant_user_id IS NOT NULL
+       JOIN enrollments e ON e.student_id = a.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id AND c.is_fast_track = 1 AND c.status = 'active'
+      WHERE COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled' AND NOT ${LUOT_SAU_THI_SQL('a')}
+        AND EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active') ORDER BY a.id LIMIT 1`);
+    assert(a, 'seed: cần lượt Mock FT');
+    for (const x of all('SELECT id FROM sos_coordination_actions WHERE attempt_id = ?', a.id)) {
+      conn.prepare('DELETE FROM meeting_phan WHERE phoi_hop_id = ?').run(x.id);
+      conn.prepare('DELETE FROM viec_bao_ph WHERE phoi_hop_id = ?').run(x.id);
+    }
+    conn.prepare('DELETE FROM sos_coordination_actions WHERE attempt_id = ?').run(a.id);
+    xoaNho();
+    ph.syncSosCoordination({ id: a.id, student_id: a.student_id, attempt_no: 2, cycle_id: a.cycle_id }, 3);
+    xoaNho();
+    const x = (kind: string) => get('SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND kind = ?', a.id, kind);
+    return { ...a, tf: x('talk_family'), gm: x('gvcn_meeting'), cx: x('cx_meeting_student') };
+  };
+
+  check('N91-1 · lên SOS: mọi việc con hiện NGAY — TVV Trao đổi gia đình mở dù GVCN chưa xác nhận; hai phần Meeting (Xếp lịch · Kết quả) mở; mọi việc con có hạn', () => thu(() => {
+    const l = lenSos();
+    assert(l.tf && l.gm && l.cx, 'lượt thiếu việc');
+    const tvv = get('SELECT * FROM viec_bao_ph WHERE phoi_hop_id = ?', l.tf.id);
+    assert(tvv?.trang_thai === 'mo', `TVV chưa có việc / chưa mở: ${JSON.stringify(tvv)}`);
+    const phan = all('SELECT phan, trang_thai FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan', l.cx.id);
+    assert(phan.length === 2 && phan.every((r) => r.trang_thai === 'mo'), `phần Meeting: ${JSON.stringify(phan)}`);
+    const sos = d.ngayTheoGioVN(l.gm.created_at);
+    assert(d.hanPhoiHop('gvcn_meeting', l.gm.created_at, null, l.gm.pb_moc) === d.addDaysIso(sos, d.HAN_SOS_CON_NGAY), 'GVCN meeting: hạn 5 ngày từ lúc lên SOS');
+    const b = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(l.id) }).buoc;
+    assert(!b.some((x: any) => x.trangThai === 'cho'), `Tuyến còn bước ○ chờ GVCN: ${JSON.stringify(b.filter((x: any) => x.trangThai === 'cho').map((x: any) => x.ten))}`);
+    const bpxl = items(P.admin, { nguoi: 'tat-ca' }).some((i) => i.group === 'meeting_xep_lich' && i.phoiHopId === l.cx.id);
+    assert(bpxl, 'Xếp lịch họp chưa ở Công việc khi GVCN chưa xác nhận');
+  }));
+
+  check('N91-2 · GVCN xác nhận rồi Hoàn tác Meeting: hai phần Meeting và việc TVV GIỮ nguyên (không chờ GVCN); GVCN bỏ Meeting → phần đóng', () => thu(() => {
+    const l = lenSos();
+    ph.confirmCoordination(P.admin, l.cx.id, { performedOn: TODAY, note: 'Cần họp CX với em' });
+    ph.moLaiCoordination(P.admin, l.cx.id);
+    xoaNho();
+    assert(all('SELECT trang_thai FROM meeting_phan WHERE phoi_hop_id = ?', l.cx.id).every((r) => r.trang_thai === 'mo'), 'Hoàn tác GVCN đóng phần Meeting');
+    assert(get('SELECT trang_thai FROM viec_bao_ph WHERE phoi_hop_id = ?', l.tf.id).trang_thai === 'mo', 'Hoàn tác GVCN đóng việc TVV');
+    ph.removeCoordination(P.admin, l.cx.id, { reasonCode: 'not_needed' });
+    assert(all('SELECT trang_thai FROM meeting_phan WHERE phoi_hop_id = ?', l.cx.id).every((r) => r.trang_thai === 'bo'), 'bỏ Meeting mà phần còn mở');
+  }));
+
+  check('N91-3 · việc chính "SOS · {HV}": GVCN phụ trách, mô tả lập sẵn (lượt · điểm · thiếu mỗi kỹ năng), hạn 5 ngày; GVCN sửa mô tả (lịch sử) → việc con (Tuyến của mọi bước) thấy mô tả mới', () => thu(() => {
+    const l = lenSos();
+    const c = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(l.id) }).cha;
+    assert(c && c.ten === `SOS · ${l.full_name}` && c.phuTrach?.id === l.gvcn && c.trangThai === 'mo' && /MT\d/.test(c.moTa ?? '') && c.moTaTuDong, `cha: ${JSON.stringify(c)}`);
+    assert(c.han === d.addDaysIso(d.ngayTheoGioVN(l.gm.created_at), d.HAN_SOS_CON_NGAY), `hạn cha ${c.han}`);
+    cha.suaMoTaCha(loadPrincipal(l.gvcn), l.id, { moTa: 'Em yếu L, W — TVV nhắc PH cho em luyện nghe mỗi tối', moTaCu: c.moTa });
+    xoaNho();
+    const c2 = tuyen.dungTuyen(loadPrincipal(get('SELECT consultant_user_id u FROM students WHERE id = ?', l.student_id).u), { loai: 'phoi_hop', khoa: String(l.id) }).cha;
+    assert(c2.moTa === 'Em yếu L, W — TVV nhắc PH cho em luyện nghe mỗi tối' && !c2.moTaTuDong && c2.lichSu.some((x: any) => x.truong === 'mo_ta'), `TVV thấy: ${JSON.stringify(c2)}`);
+  }));
+
+  check('N91-4 · GVCN gia hạn việc chính (không dời hạn việc con) · Hoàn thành việc chính khi con còn mở (con giữ nguyên, N86) · Hoàn tác', () => thu(() => {
+    const l = lenSos();
+    const p = loadPrincipal(l.gvcn);
+    const hanCon = d.hanPhoiHop('gvcn_meeting', l.gm.created_at, null, l.gm.pb_moc);
+    const c = cha.suaHanCha(p, l.id, { han: d.addDaysIso(TODAY, 20), hanCu: null });
+    assert(c.han === d.addDaysIso(TODAY, 20) && d.hanPhoiHop('gvcn_meeting', get('SELECT created_at FROM sos_coordination_actions WHERE id = ?', l.gm.id).created_at, null, l.gm.pb_moc) === hanCon, 'gia hạn cha dời hạn con');
+    const x = cha.hoanThanhCha(p, l.id, {});
+    assert(x.trangThai === 'xong' && get('SELECT status FROM sos_coordination_actions WHERE id = ?', l.gm.id).status === 'pending'
+      && get('SELECT trang_thai FROM viec_bao_ph WHERE phoi_hop_id = ?', l.tf.id).trang_thai === 'mo', `hoàn thành: ${JSON.stringify(x)}`);
+    const y = cha.hoanThanhCha(p, l.id, { hoanTac: true });
+    assert(y.trangThai === 'mo', 'Hoàn tác');
+    let ma: number | null = null;
+    try { cha.hoanThanhCha(loadPrincipal(get(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND ur.status = 'active' LIMIT 1`).u), l.id, {}); } catch (e: any) { ma = e?.status ?? -1; }
+    assert(ma === 403, `TVV hoàn thành việc chính: ${ma}`);
+  }));
+
+  check('N91-5 · việc chính TỰ XONG khi mọi việc con xong / bỏ (lịch sử "Tự xong theo việc con"); dòng việc chính chỉ hiện cho GVCN khi GVCN không còn việc con (không cộng đôi); không vào sổ nghĩa vụ', () => thu(() => {
+    const l = lenSos();
+    const p = loadPrincipal(l.gvcn);
+    const coCha = () => items(p).some((i) => i.key === `sos_cha:${l.id}` && i.mine);
+    assert(!coCha(), 'GVCN còn việc con mà vẫn có dòng việc chính');
+    ph.confirmCoordination(p, l.gm.id, { performedOn: TODAY, note: 'Đã meeting với em' });
+    ph.confirmCoordination(p, l.cx.id, { performedOn: TODAY, note: 'Cần họp CX với em' });
+    xoaNho();
+    assert(coCha(), 'GVCN hết việc con, các bước khác còn mở → phải có dòng "SOS · {HV}"');
+    assert(!(nv.tinhViecChiNhanh(get('SELECT branch_id b FROM classes WHERE id = ?', l.class_id).b) as any[]).some((x) => String(x.khoa).includes('sos_cha:')), 'việc chính vào sổ nghĩa vụ');
+    conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE phoi_hop_id = ?`).run(l.tf.id);
+    conn.prepare(`UPDATE meeting_phan SET trang_thai = 'xong', xong_luc = ? WHERE phoi_hop_id = ?`).run(new Date().toISOString(), l.cx.id);
+    xoaNho();
+    const c = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(l.id) }).cha;
+    assert(c.trangThai === 'tu_xong' && c.lichSu.some((x: any) => x.truong === 'tu_xong'), `tự xong: ${JSON.stringify(c)}`);
+    assert(!coCha(), 'việc chính đã tự xong mà còn dòng');
+  }));
+
+  check('N91-6 · migrate prN91: lượt SOS đang chạy (Trao đổi gia đình chờ N78, Meeting chưa xác nhận) → việc TVV + hai phần Meeting sinh; chạy lại không nhân đôi, không đụng việc đã có', () => thu(() => {
+    const l = lenSos();
+    /* Dựng lại trạng thái trước N91: chưa có việc TVV / phần Meeting. */
+    conn.prepare('DELETE FROM meeting_phan WHERE phoi_hop_id = ?').run(l.cx.id);
+    conn.prepare('DELETE FROM viec_bao_ph WHERE phoi_hop_id = ?').run(l.tf.id);
+    const a: string[] = [];
+    migratePrN91(conn, a);
+    const dem = () => [get('SELECT COUNT(*) n FROM meeting_phan WHERE phoi_hop_id = ?', l.cx.id).n, get(`SELECT COUNT(*) n FROM viec_bao_ph WHERE phoi_hop_id = ? AND trang_thai = 'mo'`, l.tf.id).n];
+    assert(JSON.stringify(dem()) === '[2,1]', `sau migrate: ${JSON.stringify(dem())} · ${a.join(' | ')}`);
+    migratePrN91(conn, []);
+    assert(JSON.stringify(dem()) === '[2,1]', 'chạy lại nhân đôi');
+  }));
+}

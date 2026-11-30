@@ -10117,6 +10117,9 @@ await runPrTvvThemTests({ check, checkAsync, assert, conn, TODAY, P, addDays, cl
 // ==================================================================== SOS-YT (PTA 30/11 + N92): lớp không GVCN → MỘT Head · theo dõi theo tuyến · đổi lịch / huỷ họp · sổ nghĩa vụ
 const { runPrSosYtTests } = bocTep('prSosYt', await import('./prSosYt.tests.ts'));
 await runPrSosYtTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
+// ==================================================================== N91 (chủ SP 30/11): Phối hợp SOS = việc chính, việc con hiện ngay
+const { runPrN91Tests } = bocTep('prN91', await import('./prN91.tests.ts'));
+await runPrN91Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

@@ -204,17 +204,16 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     const sid = moiEm();
     const { att, ids } = luot(sid, ['cx_meeting_family', 'talk_student', 'talk_family']);
     bp.dongBoViecTvvLuot([att]);   // như syncSosCoordination
-    /* N78 (chủ SP 28/11): GVCN chưa xác nhận việc của lượt → CHƯA có việc TVV, bước Báo PH ○ "chờ GVCN … xác nhận". */
-    assert(!mot(`SELECT 1 AS c FROM viec_bao_ph WHERE phoi_hop_id = ?`, ids[2]), 'N78: GVCN chưa xác nhận mà đã sinh việc TVV');
+    /* N91 (chủ SP 30/11, sửa N78 cho SOS): việc TVV Trao đổi gia đình hiện NGAY — bước Báo PH đang (TVV), cùng lúc với các việc GVCN. */
+    assert(mot(`SELECT 1 AS c FROM viec_bao_ph WHERE phoi_hop_id = ? AND trang_thai = 'mo'`, ids[2]), 'N91: lên SOS mà chưa có việc TVV');
     const a = tuyen(tvv, 'phoi_hop', att);
     const baoPh0 = a.buoc.filter((b: any) => b.ten.startsWith('Báo PH'));
-    assert(baoPh0.length === 1 && baoPh0[0].ten === 'Báo PH · Trao đổi với gia đình' && baoPh0[0].trangThai === 'cho' && /^chờ .+ xác nhận$/.test(baoPh0[0].chiTiet ?? '')
-      && !baoPh0[0].cha && !baoPh0[0].cungLuc, `N78 Báo PH chờ người giữ việc GVCN (bước SAU, không cùng lúc): ${ten(a)} · ${baoPh0[0].chiTiet}`);
+    assert(baoPh0.length === 1 && baoPh0[0].ten === 'Báo PH · Trao đổi với gia đình' && baoPh0[0].trangThai === 'dang' && !baoPh0[0].cha,
+      `N91 Báo PH đang ngay: ${ten(a)} · ${baoPh0[0].chiTiet}`);
     assert(!a.buoc.some((b: any) => b.ten.startsWith('Trao đổi với gia đình')), `GVCN không giữ Trao đổi gia đình: ${ten(a)}`);
     assert(a.buoc.at(-1).ten === 'Kết quả meeting' && a.buoc.filter((b: any) => !b.cha && !b.ten.startsWith('Báo PH')).every((b: any) => b.cungLuc), `Kết quả cuối, các việc cùng lúc: ${ten(a)}`);
     /* GVCN xác nhận Meeting → hai phần Xếp lịch → Kết quả; vẫn không có Báo PH Meeting. */
     ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Cần họp GĐCN với em và phụ huynh' });
-    assert(!mot(`SELECT 1 AS c FROM viec_bao_ph WHERE phoi_hop_id = ?`, ids[2]), 'N78: còn Trao đổi ngắn với HV chờ GVCN mà đã sinh việc TVV');
     ph.confirmCoordination(gvcn, ids[1], { performedOn: TODAY, note: 'Đã nói chuyện ngắn với em' });
     const b = tuyen(gvcn, 'phoi_hop', att);
     const baoPh = b.buoc.filter((x: any) => x.ten.startsWith('Báo PH'));
@@ -228,37 +227,25 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     assert(x.trangThai === 'xong' && x.noiDung === 'Đã báo mẹ em kết quả và lịch họp GĐCN', `TVV xong: ${JSON.stringify(x)}`);
   }));
 
-  await checkAsync('N78-1 · Phối hợp SOS: việc TVV Trao đổi gia đình CHƯA sinh khi GVCN chưa xác nhận (không dòng TVV, không theo dõi) · xác nhận → sinh (hạn từ lúc đó) · Hoàn tác → việc chưa ghi đóng theo, xác nhận lại → mở lại · TVV đã ghi thì Hoàn tác giữ việc', () => thu(() => {
+  await checkAsync('N91-a (thay N78-1) · Phối hợp SOS: việc TVV Trao đổi gia đình có NGAY (TVV có dòng) · GVCN xác nhận / Hoàn tác việc của mình KHÔNG đóng / mở việc TVV · thêm việc GVCN mới giữ việc TVV', () => thu(() => {
     const sid = moiEm();
     const { att, ids } = luot(sid, ['talk_student', 'talk_family']);
-    bp.dongBoViecTvvLuot([att]);
+    bp.dongBoViecTvvLuot([att]);   // như syncSosCoordination lúc lên SOS
     const viec = () => mot(`SELECT id, trang_thai AS t, bo_ly_do AS l, han FROM viec_bao_ph WHERE phoi_hop_id = ?`, ids[1]);
-    assert(!viec(), 'GVCN chưa xác nhận mà đã có việc TVV');
-    assert(!(myWork(tvv, {} as any).items as any[]).some((i: any) => i.viecId && i.studentId === sid), 'TVV có dòng trước bước đầu');
-    ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Đã nói chuyện ngắn với em' });
     const v1 = viec();
-    assert(v1?.t === 'mo' && v1.han >= TODAY, `xác nhận → sinh việc: ${JSON.stringify(v1)}`);
+    assert(v1?.t === 'mo' && v1.han >= TODAY, `lên SOS → việc TVV ngay: ${JSON.stringify(v1)}`);
     const coDongTvv = () => { xoaNho(); return (myWork(tvv, {} as any).items as any[]).some((i: any) => i.viecId === v1.id); };
-    assert(coDongTvv(), 'sinh việc mà TVV không có dòng');
-    assert(mot(`SELECT 1 AS c FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`, v1.id, gvcn.userId), 'sinh việc: GVCN chưa theo dõi');
-    ph.moLaiCoordination(gvcn, ids[0]);   // Hoàn tác bước đầu
-    assert(viec().t === 'bo' && viec().l === 'system_cho_buoc_dau', `Hoàn tác → việc chưa ghi đóng theo: ${JSON.stringify(viec())}`);
-    assert(!coDongTvv(), 'Hoàn tác bước đầu mà TVV còn dòng ở Công việc');
-    assert(!(gv.viecTheoDoi(gvcn).nhom as any[]).some((g: any) => (g.mo ?? []).some((d: any) => d.loai === 'bao_ph' && d.refId === v1.id)), 'Đang theo dõi còn việc mở đã về chờ');
-    assert(tuyen(tvv, 'phoi_hop', att).buoc.some((b: any) => b.ten === 'Báo PH · Trao đổi với gia đình' && b.trangThai === 'cho'), 'tuyến: Báo PH về ○ chờ GVCN');
+    assert(coDongTvv(), 'TVV không có dòng');
     ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Đã nói chuyện ngắn với em' });
-    assert(viec().t === 'mo' && viec().id === v1.id, 'xác nhận lại → việc mở lại (cùng việc)');
-    /* PTA chốt (rà #2295): GVCN thêm tay một việc GVCN mới khi việc TVV đã mở → GIỮ việc TVV (không chập chờn). */
+    ph.moLaiCoordination(gvcn, ids[0]);   // Hoàn tác việc GVCN
+    assert(viec().t === 'mo' && viec().id === v1.id && coDongTvv(), `Hoàn tác GVCN đổi việc TVV: ${JSON.stringify(viec())}`);
     conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, custom_name, status, created_at, updated_at) VALUES (?, ?, 'other', 'Hỏi thêm bạn cùng bàn', 'pending', ?, ?)`)
-      .run(att, sid, new Date().toISOString(), new Date().toISOString());   // GVCN thêm tay một việc mới (lượt thử không có SOS nên dựng thẳng)
-    bp.dongBoViecTvvLuot([att]);   // như đồng bộ SOS / thêm việc
-    assert(viec().t === 'mo', 'GVCN thêm việc mới → việc TVV đang mở bị rút về chờ');
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v1.id], ketQua: 'chua_lien_he', ghiChu: 'Gọi mẹ em chưa được, sẽ gọi lại.' });
-    ph.moLaiCoordination(gvcn, ids[0]);
-    assert(viec().t === 'mo', 'TVV đã ghi một lần → Hoàn tác bước đầu giữ việc');
+      .run(att, sid, new Date().toISOString(), new Date().toISOString());
+    bp.dongBoViecTvvLuot([att]);
+    assert(viec().t === 'mo', 'GVCN thêm việc mới → việc TVV đổi');
   }));
 
-  await checkAsync('N78-3 · (rà #2295 P1) lượt có Báo PH Meeting TVV đang mở (dữ liệu trước BAOPH-0) + Trao đổi gia đình chờ GVCN: migrate ② GIỮ Báo PH Meeting; GVCN xác nhận hết → việc Trao đổi gia đình sinh, Báo PH Meeting gộp vào', async () => {
+  await checkAsync('N91-b (thay N78-3) · lượt có Báo PH Meeting TVV đang mở (dữ liệu trước BAOPH-0) + Trao đổi gia đình: migrate ② rồi đồng bộ → việc Trao đổi gia đình mở, Báo PH Meeting gộp vào (C8)', async () => {
     const mig: any = await import('../migrate/prBaoPh0.ts');
     thu(() => {
       const sid = moiEm();
@@ -267,36 +254,19 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
       const bm = Number(conn.prepare(`INSERT INTO viec_bao_ph (measure_id, phoi_hop_id, student_id, nhan, han, trang_thai, tao_luc) VALUES (NULL, ?, ?, 'Meeting CX/GĐCN', ?, 'mo', ?)`)
         .run(ids[0], sid, TODAY, new Date().toISOString()).lastInsertRowid);   // Báo PH Meeting của TVV (luật trước BAOPH-0)
       mig.doiBaoPh0(conn);
-      assert(mot('SELECT trang_thai AS t FROM viec_bao_ph WHERE id = ?', bm).t === 'mo', 'migrate ② đóng Báo PH Meeting khi Trao đổi gia đình chưa có việc (TVV mất việc)');
-      ph.confirmCoordination(gvcn, ids[1], { performedOn: TODAY, note: 'Đã nói chuyện ngắn với em' });
-      assert(mot('SELECT trang_thai AS t FROM viec_bao_ph WHERE phoi_hop_id = ?', ids[2])?.t === 'mo', 'GVCN xác nhận hết → việc Trao đổi gia đình chưa sinh');
+      bp.dongBoViecTvvLuot([att]);
+      assert(mot('SELECT trang_thai AS t FROM viec_bao_ph WHERE phoi_hop_id = ?', ids[2])?.t === 'mo', 'việc Trao đổi gia đình chưa mở');
       const m = mot('SELECT trang_thai AS t, bo_ly_do AS l FROM viec_bao_ph WHERE id = ?', bm);
       assert(m.t === 'bo' && m.l === 'system_gop_trao_doi', `C8: Báo PH Meeting chưa gộp: ${JSON.stringify(m)}`);
     });
   });
 
-  await checkAsync('N78-4 · (rà #2295 P2) việc đóng vì nguồn hệ thống (huỷ lượt) hồi khi GVCN còn chờ → lý do "chờ bước đầu" (không mở) · TVV Khôi phục việc tự bỏ khi GVCN còn chờ → về chờ', () => thu(() => {
-    const sid = moiEm();
-    const { att, ids } = luot(sid, ['talk_student', 'talk_family']);
-    ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Đã nói chuyện ngắn với em' });
-    const v = mot('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', ids[1]).id;
-    conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = 'system_luot_huy', bo_luc = ? WHERE id = ?`).run(new Date().toISOString(), v);
-    conn.prepare(`UPDATE sos_coordination_actions SET status = 'pending', performed_on = NULL, performed_by = NULL WHERE id = ?`).run(ids[0]);   // GVCN về chờ
-    bp.dongBoViecTvvLuot([att]);   // lượt khôi phục
-    const r = mot('SELECT trang_thai AS t, bo_ly_do AS l FROM viec_bao_ph WHERE id = ?', v);
-    assert(r.t === 'bo' && r.l === 'system_cho_buoc_dau', `hồi khi GVCN còn chờ: ${JSON.stringify(r)}`);
-    ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Đã nói chuyện ngắn với em' });
-    assert(mot('SELECT trang_thai AS t FROM viec_bao_ph WHERE id = ?', v).t === 'mo', 'GVCN xác nhận → mở');
-    bp.boViecBaoPh(tvv, v, { lyDo: 'not_needed' });
-    ph.moLaiCoordination(gvcn, ids[0]);   // GVCN về chờ
-    bp.khoiPhucViecBaoPh(tvv, v);
-    const k = mot('SELECT trang_thai AS t, bo_ly_do AS l FROM viec_bao_ph WHERE id = ?', v);
-    assert(k.t === 'bo' && k.l === 'system_cho_buoc_dau', `TVV khôi phục khi GVCN còn chờ: ${JSON.stringify(k)}`);
-  }));
+  /* N78-4 (lý do "chờ bước đầu") GỠ — N91: việc TVV của Phối hợp SOS không còn chờ GVCN. */
 
-  await checkAsync('N78-5 · HTTP: GVCN POST /phoi-hop-sos/:id/confirm → việc TVV Trao đổi gia đình sinh, TVV thấy ở /my-work · đo câu xác nhận có / không Trao đổi gia đình', async () => {
+  await checkAsync('N78-5 → N91 · HTTP: GVCN POST /phoi-hop-sos/:id/confirm (lượt có / không Trao đổi gia đình — đo câu) · việc TVV (có từ lúc lên SOS) vẫn mở, TVV thấy ở /my-work', async () => {
     const sid = moiEm();
-    const { ids } = luot(sid, ['talk_student', 'talk_family']);
+    const { att: attTd, ids } = luot(sid, ['talk_student', 'talk_family']);
+    bp.dongBoViecTvvLuot([attTd]);   // lên SOS
     const sid2 = moiEm();
     const l2 = luot(sid2, ['talk_student']);
     const { createApp } = await import('../app.ts');
@@ -312,34 +282,14 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
       console.log(`    đo câu xác nhận Phối hợp: lượt không Trao đổi gia đình ${khong.c} · có ${co.c}`);
       assert(khong.s === 200 && co.s === 200, `${khong.s} ${co.s}`);
       const v = mot('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ? AND trang_thai = ?', ids[1], 'mo');
-      assert(v, 'HTTP xác nhận mà chưa sinh việc TVV');
+      assert(v, 'HTTP xác nhận: việc TVV không còn mở');
       const ckT = await vao(tvv.userId);
       const w = await (await fetch(`http://127.0.0.1:${cong}/api/my-work`, { headers: { cookie: ckT } })).json() as any;
       assert((w.dong ?? []).some((i: any) => i.viecId === v.id || (i.con ?? []).some((c: any) => c.viecId === v.id)), 'TVV /my-work không có việc vừa sinh');
     } finally { may.close(); }
   });
 
-  await checkAsync('N78-2 · migrate prN78: việc Trao đổi gia đình đã sinh sớm (GVCN chưa xác nhận), chưa ghi → chờ; đã ghi giữ; chạy lần hai không đổi', async () => {
-    const { migratePrN78 } = await import('../migrate/prN78.ts');
-    thu(() => {
-      const sid = moiEm();
-      const { ids } = luot(sid, ['talk_student', 'talk_family']);
-      const tao = Number(conn.prepare(`INSERT INTO viec_bao_ph (measure_id, phoi_hop_id, student_id, nhan, han, trang_thai, tao_luc) VALUES (NULL, ?, ?, 'Trao đổi với gia đình', ?, 'mo', ?)`)
-        .run(ids[1], sid, TODAY, new Date().toISOString()).lastInsertRowid);   // dữ liệu luật cũ: việc TVV có ngay
-      const sid2 = moiEm();
-      const l2 = luot(sid2, ['talk_student', 'talk_family']);
-      const daGhi = Number(conn.prepare(`INSERT INTO viec_bao_ph (measure_id, phoi_hop_id, student_id, nhan, han, trang_thai, tao_luc) VALUES (NULL, ?, ?, 'Trao đổi với gia đình', ?, 'mo', ?)`)
-        .run(l2.ids[1], sid2, TODAY, new Date().toISOString()).lastInsertRowid);
-      conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, 'Gọi chưa được', ?, ?)`).run(daGhi, TODAY, tvv.userId, new Date().toISOString());
-      const lan1: string[] = [];
-      migratePrN78(conn, lan1);
-      assert(mot('SELECT trang_thai AS t FROM viec_bao_ph WHERE id = ?', daGhi).t === 'mo', 'migrate: việc đã ghi một lần bị đóng');
-      assert(lan1.length === 1 && /N78: \d+ việc/.test(lan1[0]) && mot('SELECT bo_ly_do AS l FROM viec_bao_ph WHERE id = ?', tao).l === 'system_cho_buoc_dau', `migrate: ${lan1.join(' | ')}`);
-      const lan2: string[] = [];
-      migratePrN78(conn, lan2);
-      assert(!lan2.length, `chạy lại: ${lan2.join(' | ')}`);
-    });
-  });
+  /* N78-2 (migrate prN78) GỠ — N91 (chủ SP 30/11): việc con Phối hợp SOS hiện ngay; chuyển đổi lượt đang chạy ở prN91 (phép kiểm prN91 N91-6). */
 
   await checkAsync('TUYEN3-1 · tuyến Vi phạm: dòng "Lần trước: {bậc} · {ngày}" (lần xử lý trước của em) — người xem được Ý thức em; BPXL không', () => thu(() => {
     const sid = moiEm();
@@ -481,7 +431,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     let panel = { c: 0, d: 0 };
     chayTrongRequest('GET', () => { const v = bp.xemViecBaoPh(tvv, bpId); const c0 = soCauSql(); const d0 = soDongSql(); tu.tuyenTheoKhoa(tvv, tu.khoaBaoPh(v)); panel = { c: soCauSql() - c0, d: soDongSql() - d0 }; });
     console.log(`    đo: /tuyen vi_pham ${vp.c} câu · ${vp.d} dòng | phoi_hop ${pho.c} · ${pho.d} | theo dõi ${td.c} · ${td.d} | panel Báo PH +${panel.c} · ${panel.d}`);
-    assert(vp.c <= TRAN_TUYEN.mot.cau && pho.c <= TRAN_TUYEN.mot.cau && panel.c <= TRAN_TUYEN.panel.cau && panel.c <= 4, `câu: ${vp.c} / ${pho.c} / panel ${panel.c}`);
+    assert(vp.c <= TRAN_TUYEN.mot.cau && pho.c <= TRAN_TUYEN.phoiHop.cau && panel.c <= TRAN_TUYEN.panel.cau && panel.c <= 4, `câu: ${vp.c} / ${pho.c} / panel ${panel.c}`);
     assert(td.c <= TRAN_TUYEN.theoDoi.cau && td.d <= TRAN_TUYEN.theoDoi.dong, `theo dõi: ${td.c} câu / ${td.d} dòng`);
     /* Không N+1: Đang theo dõi với nhiều tuyến hơn giữ nguyên số câu. */
     for (let i = 0; i < 3; i++) xuLy(moiEm());
