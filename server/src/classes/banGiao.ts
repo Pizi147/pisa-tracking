@@ -2,7 +2,7 @@ import { nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { boMonBanGiaoCt, boMonCt } from '../normal/regular.ts';
 import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
 import {
-  NHAN_XET_TOI_THIEU, PERMISSIONS, dotBanGiao, tuanDotBanGiao, duongHoSoHocVien, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
+  NHAN_XET_TOI_THIEU, PERMISSIONS, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, duongHoSoHocVien, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
 import { badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, phanCongDaNap, type Principal } from '../permissions.ts';
@@ -47,7 +47,8 @@ type DongGiu = { skill: string | null; tu: string; den: string | null; core?: bo
  */
 export const MOC_GVBM_SAU_XAC_NHAN = '2026-12-01';
 /** Lệnh còn việc GVBM: chưa xác nhận, hoặc xác nhận từ mốc bật (N80). */
-const conViecGvbm = (l: { xac_nhan_luc?: string | null }) => !l.xac_nhan_luc || l.xac_nhan_luc.slice(0, 10) >= MOC_GVBM_SAU_XAC_NHAN;
+/* Mốc là NGÀY giờ VN; `xac_nhan_luc` là ISO UTC — so theo ngày VN (xác nhận 00:00–07:00 VN ngày mốc vẫn tính từ mốc). */
+const conViecGvbm = (l: { xac_nhan_luc?: string | null }) => !l.xac_nhan_luc || (ngayTheoGioVN(l.xac_nhan_luc) ?? l.xac_nhan_luc.slice(0, 10)) >= MOC_GVBM_SAU_XAC_NHAN;
 /** Dòng `r` giữ môn ở ngày `ngay` (dòng kết thúc đúng ngày đó là của người sau). */
 const giuNgay = (r: DongGiu, ngay: string) => r.tu <= ngay && (!r.den || r.den > ngay);
 /** Dòng phân công ĐÃ KẾT THÚC của MỘT người ở lớp nguồn (`PC_CU_LENH_SQL`) — một câu nhỏ, nhớ theo request; chỉ đường quyền của người không là GVCN hiện tại. */
