@@ -79,6 +79,19 @@ function tinh(p: Principal, f: LocBaoCao) {
     const ct = tre.chiTiet.get(b);
     for (const gv of ct?.nguoi.length ? ct.nguoi : [ct?.chamCheo ? -1 : 0]) theoGv.set(gv, [...(theoGv.get(gv) ?? []), b]);
   }
+  /* N81 (3): ô huỷ vì quá hạn chấm > 30 ngày (`huy_vang = 3`) vẫn là bài GV chưa làm — đếm theo DÒNG sổ nghĩa vụ (Writing FT: W1 / W2 như "Trễ chấm"), người chịu theo sổ. */
+  const huy30: number[] = [];
+  theoLo(ids, (lo, ph) => {
+    for (const r of conn.prepare(`SELECT k.attempt_id, n.kieu, n.nguoi FROM attempt_skills k JOIN nghia_vu n ON n.khoa >= 'bai:' || k.attempt_id || ':' AND n.khoa < 'bai:' || k.attempt_id || ';'
+        AND (n.kieu = k.skill OR (k.skill = 'writing' AND n.kieu IN ('writing1', 'writing2'))) AND n.loai = 'bai' AND n.xong_luc IS NULL AND n.khong_tinh IS NULL
+       WHERE k.attempt_id IN (${ph}) AND k.huy_vang = 3 AND k.sit_status = 'cancelled'`).all(...lo) as any[]) {
+      let b: number;
+      try { b = baiId(r.attempt_id, r.kieu); } catch { continue; }   // kỹ năng ngoài bộ ô điểm (dữ liệu cũ)
+      huy30.push(b);
+      theoGv.set(r.nguoi ?? 0, [...(theoGv.get(r.nguoi ?? 0) ?? []), b]);
+    }
+  });
+  quaHan.push(...huy30);
 
   /* Cùng hàm chấm của tab Kết quả thi, trên chính các lượt đã nạp (lượt có điểm) — không đọc lại, không nạp Case. SOS theo lớp (FT): kỳ này + kỳ trước. */
   const mk = f.ct === 'ft' ? mockTrongKhoang(p, { branchId: f.branchId, tu: f.tu, den: f.den }, { luot: luot.filter((a) => coDiem.has(a.id)), boCase: true }) : null;
@@ -333,8 +346,8 @@ export function baoCao(p: Principal, f: LocBaoCao): BaoCaoKq {
     casePa: {
       caseMo: tapCase.caseMoIds.length,
       ...(({ n, numeratorIds }) => ({ paKetQua: n, paCaiThien: numeratorIds?.length ?? 0 }))(metricSet(p, 'pa-co-ket-qua', { ...loc, from: f.tu, to: f.den })),
-      quaHanChotPa: metricSet(p, 'case-xac-dinh-nguyen-nhan-qua-han', loc).n,
-      quaHanKetQuaPa: metricSet(p, 'pa-can-cap-nhat', loc).n,
+      quaHanChotPa: metricSet(p, 'case-xac-dinh-nguyen-nhan-qua-han', { ...loc, kemQuaHan30: true }).n,   // N81 (3): Phân tích vẫn đếm
+      quaHanKetQuaPa: metricSet(p, 'pa-can-cap-nhat', { ...loc, kemQuaHan30: true }).n,
     },
     tienBo: ft && f.branchId ? [...tienBoTheoKyNang(p, f.branchId, f)].map(([skill, x]) => ({ skill, tang: x.dung.length, giam: x.giam.length, tong: x.tong.length }))
       .sort((a, b) => THU_TU_KN.indexOf(a.skill) - THU_TU_KN.indexOf(b.skill)) : null,

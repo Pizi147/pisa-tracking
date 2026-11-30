@@ -11,6 +11,7 @@ import { xoaNhoHan } from '../platform/cauHinh.ts';
 /* SUA-RA-1311: nạp nguồn cấu hình Case & SOS (`datNguonCauHinh` khi nạp module) — thiếu thì gói hàm đêm luôn đọc bản gốc. */
 import { quenNhoCauHinh } from '../platform/cauHinhCaseSos.ts';
 import { taoViecLap } from '../worklist/mgmttasks.ts';
+import { huyQuaHan30 } from '../fasttrack/absence.ts';
 
 const COT = 'khoa, loai, kieu, chi_nhanh, lop, hoc_vien, nguoi, s_cheo, pc_nhap_sau, han_goc, han, tuan, xong_luc, nguoi_lam, khong_tinh';
 const BAI_CUA = `SELECT ${COT} FROM json_each(?) j JOIN nghia_vu n ON n.khoa >= 'bai:' || j.value || ':' AND n.khoa < 'bai:' || j.value || ';'`;
@@ -39,6 +40,8 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
   let lap: { goc: number; tao: number; loi: number } | null = null;
   if (coLap) {
     try { lap = taoViecLap(homNay); } catch (e) { console.error('[doi-chieu-so] việc lặp lại lỗi', e); }
+    /* N81 (2): ô chưa chấm quá hạn > 30 ngày → "Đã huỷ · quá hạn chấm" — TRƯỚC ghi sổ để sổ đêm nay đã thấy. Lỗi không làm hỏng đối chiếu; đêm sau bắt lại. */
+    try { huyQuaHan30(homNay); } catch (e) { console.error('[doi-chieu-so] huỷ quá hạn chấm lỗi', e); }
   }
   const tu = addDays(homNay, -56);
   let bai = 0, lechBai = 0, doiViec = 0, cn = 0;

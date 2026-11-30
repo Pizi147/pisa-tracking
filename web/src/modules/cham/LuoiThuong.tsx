@@ -52,6 +52,8 @@ type SkillSchedule = {
   khongDuThi?: boolean;
   /** LG-9: môn đã Huỷ tay — menu ⋯ có "Khôi phục". */
   huyTay?: boolean;
+  /** N81: huỷ vì quá hạn chấm > 30 ngày. */
+  huyQuaHan?: boolean;
   /** LUAT-34 (T20b): ô trống có điểm đã huỷ còn cất → ⋯ "Khôi phục điểm". */
   diemHuy?: boolean;
   /** OV-13h (rà #410): nút Nhận xét — GV đúng môn ghi được cả khi ô đã khoá điểm. */
@@ -565,7 +567,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
         }
         /* SUA-2211-B (chủ SP 22/11 ý 11): môn ĐÃ HUỶ chưa có điểm — chip "Đã huỷ" giữa ô, cùng hàng (lý do ở title); ⋯ luôn hiện. Người nhập được: chip bấm / Tab vào = ô nhập (`OHuyGo`). */
         const huy = dung && s!.progress === 'cancelled';
-        const lyHuy = huy ? lyDoHuy({ huyTay: s!.huyTay, huyVang: s!.noShow, sit: 'cancelled' }) : null;
+        const lyHuy = huy ? lyDoHuy({ huyTay: s!.huyTay, huyQuaHan: s!.huyQuaHan, huyVang: s!.noShow, sit: 'cancelled' }) : null;
         if (huy && !canEdit) {
           return (
             <OBang key={k} c={cc[k]} className="group relative" data-kn={k} tabIndex={0}>
