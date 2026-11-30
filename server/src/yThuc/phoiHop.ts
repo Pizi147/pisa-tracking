@@ -13,6 +13,7 @@ import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { countAttachments } from '../platform/attachments.ts';
 import { LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { kckCuaLuot, loadBundle, resultOf, routeCuaLuot } from '../fasttrack/attempts.ts';
+import { expectationFor } from '../fasttrack/scoring.ts';
 import type { AttemptResult } from '../fasttrack/scoring.ts';
 import { allProgrammes, evaluateRegular, nguongDatKhacMacDinh, nguongDatLop } from '../normal/regular.ts';
 import { branchSql, checkClassInScope, classSql, statScope } from './thongKe.ts';
@@ -353,14 +354,31 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
   if (!ids.length) return out;
   const luot = docLuotTheoId(ids);
   const bundle = loadBundle([...ids], { boCase: true });
+  /* N103: việc con của lượt theo vai — MỘT câu cho mọi lượt. Nguồn TVV (`VIEC_TVV_BAO_PH`) → TVV; Meeting CX/GĐCN → CX/GĐCN (+ TVV báo gia đình khi có bước TVV); còn lại GVCN. */
+  const viecTheoVai = new Map<number, Partial<Record<'GVCN' | 'TVV' | 'CX/GĐCN', Set<string>>>>();
+  for (const x of db().prepare(`SELECT attempt_id, kind, custom_name, pb_moc FROM sos_coordination_actions WHERE attempt_id IN (SELECT value FROM json_each(?)) AND status != 'removed' ORDER BY id`)
+    .all(JSON.stringify([...ids])) as any[]) {
+    const m = viecTheoVai.get(x.attempt_id) ?? {};
+    const them = (k: 'GVCN' | 'TVV' | 'CX/GĐCN', ten: string) => { (m[k] ??= new Set()).add(ten); };
+    const ten = x.kind === 'other' && x.custom_name ? x.custom_name : tenViec(x.kind, x.pb_moc ?? null);
+    if (laViecTvvBaoPh(x.kind)) them('TVV', ten);
+    else if (laMeetingCx(x.kind)) { them('CX/GĐCN', ten); if (buocTvvViec(x)) them('TVV', 'Trao đổi với PH'); }
+    else them('GVCN', ten);
+    viecTheoVai.set(x.attempt_id, m);
+  }
   for (const id of ids) {
     const a = luot.get(id);
     if (!a) continue;
     const r = resultOf(a, bundle.scores.get(id) ?? [], bundle.skips.get(id) ?? [], bundle.skillRows.get(id) ?? []);
     const thieu = r.verdicts.filter((v) => v.passed === false && v.band != null && r.expectation != null)
       .map((v) => `${tenMonNgan(null, v.skill)} ${fmtBand(v.band)} (thiếu ${fmtBand(r.expectation! - v.band!)})`);
+    /* N103 (chủ SP 01/12): + kỳ vọng tiếp theo (MT kế · band · Target) + dòng việc từng vai (việc con thật của lượt). */
+    const kvKe = expectationFor(a.target_at_attempt ?? null, a.attempt_no + 1, a.route, a.created_at);
+    const vai = viecTheoVai.get(id);
     out.set(id, [`MT${a.attempt_no}${r.sosLevel ? ` · SOS ${r.sosLevel}` : ''} · Overall ${fmtBand(r.overall)}${r.expectation != null ? ` / kỳ vọng ${fmtBand(r.expectation)}` : ''}${r.provisional || !r.chot ? ' (tạm)' : ''}`,
-      thieu.length ? `Thiếu: ${thieu.join(' · ')}` : null].filter(Boolean).join('\n'));
+      thieu.length ? `Thiếu: ${thieu.join(' · ')}` : null,
+      kvKe != null ? `Kỳ vọng tiếp theo: MT${a.attempt_no + 1} · ${fmtBand(kvKe)}${a.target_at_attempt != null ? ` · Target ${fmtBand(a.target_at_attempt)}` : ''}` : null,
+      ...(['GVCN', 'TVV', 'CX/GĐCN'] as const).filter((k) => vai?.[k]?.size).map((k) => `${k}: ${[...vai![k]!].join(' · ')}`)].filter(Boolean).join('\n'));
   }
   return out;
 }

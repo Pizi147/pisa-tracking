@@ -24,7 +24,7 @@ import { GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao } from '../platform
 import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { canManageDiscipline, gvcnCuaEm, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
-import { chaCuaLuot } from '../yThuc/sosCha.ts';
+import { chaCuaLuot, type ChaSos } from '../yThuc/sosCha.ts';
 import { CHI_NHANH_EM, CHO_GV_SUA, HOP_MEETING_SQL, chuHop, coTheGhi, coTheSuaHan as coTheSuaHanBaoPh, suaHanBaoPh, xuLyCon } from '../yThuc/baoPhTvv.ts';
 import { suaHanPhoiHop } from '../yThuc/phoiHop.ts';
 import { hanHoiTinhHinh } from '../yThuc/tinhHinh.ts';
@@ -1013,7 +1013,7 @@ export type KhoiGiaoViec = {
   /** CV-M2 (N100): khối "Kết quả / ghi chú" — ghi dở khi việc còn mở, Hoàn thành dùng chữ này. Chưa ghi ở khối → chữ của luồng cũ (đọc như ghi chú). */
   ketQua: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null; coTheSuaKetQua: boolean;
   /** CV-M2 (N100, N91): khối "Mô tả việc chính" — việc con của "SOS · {HV}" đọc mô tả việc chính (lượt `attemptId`); GVCN / Head sửa. */
-  viecChinh: { attemptId: number; moTa: string | null; tuDong: boolean; coTheSua: boolean } | null;
+  viecChinh: { attemptId: number; moTa: string | null; tuDong: boolean; coTheSua: boolean; ketQua: ChaSos['ketQua'] } | null;
   /** CV-M2 (N112): số việc con còn mở — việc đã Hoàn thành hiện "còn n việc con". */
   conMo: number;
   /** Phần Meeting (loai meeting). */
@@ -1067,14 +1067,25 @@ export function coTheHoanThanh(p: Principal, v: Viec): boolean {
     default: return false;
   }
 }
-/** Chữ Kết quả của luồng cũ — khối Kết quả chưa ghi thì đọc như ghi chú (Meeting kết quả · trả lời tình hình · ghi chú xác nhận Phối hợp · lần báo PH cuối). */
-/** Chữ Kết quả đang hiện của một việc (khối Kết quả → chữ luồng cũ) — nút trạng thái đọc riêng, không dựng cả khối. */
-export function ketQuaHienTai(v: Viec): string | null {
-  const kq = (db().prepare(`SELECT noi_dung,
-      CASE WHEN ?1 = 'bao_ph' THEN (SELECT l.ghi_chu FROM viec_bao_ph_lan l WHERE l.viec_id = ?2 ORDER BY l.id DESC LIMIT 1) END AS kq_cu
-    FROM (SELECT 1) x LEFT JOIN viec_ket_qua k ON k.loai = ?1 AND k.ref_id = ?2`).get(v.loai, v.id) as any);
-  return kq.noi_dung ?? ketQuaCu(v.loai, { ...v.row, kq_cu: kq.kq_cu });
+/**
+ * Phần khối đổi khi bấm nút trạng thái / cần cho nút (CV-M2b, PTA: Hoàn thành chỉ trả phần đổi) — Kết quả đang hiện (khối Kết quả → chữ luồng cũ) · số việc con mở ·
+ * lịch sử từ `tu` (dòng mới của lần bấm). MỘT câu cho Kết quả + việc con, MỘT câu lịch sử (khi có `tu`).
+ */
+export function phanHoanThanh(v: Viec, tu?: string): { ketQua: KhoiGiaoViec['ketQua']; conMo: number; lichSuMoi: KhoiGiaoViec['lichSu'] } {
+  const kq = db().prepare(`SELECT k.noi_dung, k.sua_luc, ku.full_name AS sua_ten,
+      CASE WHEN ?1 = 'bao_ph' THEN (SELECT l.ghi_chu FROM viec_bao_ph_lan l WHERE l.viec_id = ?2 ORDER BY l.id DESC LIMIT 1) END AS kq_cu,
+      (SELECT COUNT(*) FROM tasks t WHERE t.cha_loai = ?1 AND t.cha_id = ?2 AND t.progress NOT IN ('done', 'stopped')) AS con_mo
+    FROM (SELECT 1) x LEFT JOIN viec_ket_qua k ON k.loai = ?1 AND k.ref_id = ?2 LEFT JOIN users ku ON ku.id = k.sua_boi`).get(v.loai, v.id) as any;
+  const cu = kq.noi_dung == null ? ketQuaCu(v.loai, { ...v.row, kq_cu: kq.kq_cu }) : null;
+  const lan = tu ? db().prepare(`SELECT l.truong, l.cu, l.moi, l.luc, u.full_name AS nguoi FROM viec_giao_lan l LEFT JOIN users u ON u.id = l.boi
+      WHERE l.loai = ? AND l.ref_id = ? AND l.luc >= ? ORDER BY l.luc, l.id`).all(v.loai, v.id, tu) as any[] : [];
+  return {
+    ketQua: kq.noi_dung != null ? { noiDung: kq.noi_dung, suaBoi: kq.sua_ten ?? null, suaLuc: kq.sua_luc ?? null } : cu ? { noiDung: cu, suaBoi: null, suaLuc: null } : null,
+    conMo: kq.con_mo,
+    lichSuMoi: lan.map((l) => ({ truong: l.truong, cu: l.cu ?? null, moi: l.moi ?? null, cuTen: null, moiTen: null, nguoi: l.nguoi ?? null, luc: l.luc })),
+  };
 }
+/** Chữ Kết quả của luồng cũ — khối Kết quả chưa ghi thì đọc như ghi chú (Meeting kết quả · trả lời tình hình · ghi chú xác nhận Phối hợp · lần báo PH cuối). */
 const ketQuaCu = (loai: LoaiGiao, r: any): string | null =>
   (loai === 'meeting' ? r.ket_qua : loai === 'tinh_hinh' ? r.tra_loi : loai === 'phoi_hop' ? r.note : loai === 'bao_ph' ? r.kq_cu : null) ?? null;
 
@@ -1120,7 +1131,7 @@ export function xemGiaoViec(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
     hoanThanh: coHt ? { xong: laXong(v), coThe: htDuoc } : null,
     ketQua: mt.kq != null ? { noiDung: mt.kq, suaBoi: mt.kq_ten ?? null, suaLuc: mt.kq_luc ?? null } : kqCu ? { noiDung: kqCu, suaBoi: null, suaLuc: null } : null,
     coTheSuaKetQua: htDuoc,
-    viecChinh: cha ? { attemptId: cha.attemptId, moTa: cha.moTa, tuDong: cha.moTaTuDong, coTheSua: cha.coTheSua } : null,
+    viecChinh: cha ? { attemptId: cha.attemptId, moTa: cha.moTa, tuDong: cha.moTaTuDong, coTheSua: cha.coTheSua, ketQua: cha.ketQua } : null,
     conMo: con.filter((c) => c.tienDo !== 'done' && c.tienDo !== 'stopped').length,
     loai, id, tieuDe: v.tieuDe, studentId: v.studentId, mo: v.mo, branchId: v.branchId,
     phuTrach: v.phuTrach.map(nguoi), macDinh: v.macDinh.map(nguoi), duocGiao: !!v.pt,
@@ -1225,7 +1236,7 @@ const NGAY_GIO = /^(\d{4}-\d{2}-\d{2})(?: (\d{2}):(\d{2}))?$/;
  * Hoàn thành một phần (ô tuỳ chọn: ngày giờ họp — Xếp lịch; kết quả — cả hai). Phần đã xong lưu lại = sửa (có lịch sử). Ai bấm mà không phải người phụ trách
  * → "nhập hộ" (Kết quả meeting do TVV nhập hộ CX). Không phần nào chờ phần nào.
  */
-export function xongPhanMeeting(p: Principal, id: number, body: { ngayGio?: unknown; ketQua?: unknown }): KhoiGiaoViec {
+export function xongPhanMeeting(p: Principal, id: number, body: { ngayGio?: unknown; ketQua?: unknown }, o: { traVe?: boolean } = {}): KhoiGiaoViec | null {   // CV-M2b: traVe false = nút trạng thái tự trả phần đổi
   const v = docViec('meeting', id);
   requireDoc(p, v);   // AU-2111 P0-01: TRƯỚC khi ghi (TVV của em đã đổi vai vẫn qua `coTheGhi`)
   if (v.row.trang_thai === 'bo') throw badRequest('Meeting đã đưa về Cần xử lý — phần này chỉ xem.');
@@ -1263,7 +1274,7 @@ export function xongPhanMeeting(p: Principal, id: number, body: { ngayGio?: unkn
       }
     }
   });
-  return xemGiaoViec(p, 'meeting', id);
+  return o.traVe === false ? null : xemGiaoViec(p, 'meeting', id);
 }
 
 /** "10/12 09:00" · "chưa có ngày" — chữ tin đổi lịch họp. */
@@ -1317,7 +1328,7 @@ export function khoiPhucHop(p: Principal, id: number): KhoiGiaoViec {
 }
 
 /** Hoàn tác Hoàn thành (về chưa xong, giữ chữ đã ghi để sửa) — cùng quyền. */
-export function moLaiPhanMeeting(p: Principal, id: number): KhoiGiaoViec {
+export function moLaiPhanMeeting(p: Principal, id: number, o: { traVe?: boolean } = {}): KhoiGiaoViec | null {
   const v = docViec('meeting', id);
   requireDoc(p, v);
   if (v.row.trang_thai !== 'xong') throw conflict('Phần này chưa hoàn thành — không có gì để hoàn tác.');
@@ -1340,7 +1351,7 @@ export function moLaiPhanMeeting(p: Principal, id: number): KhoiGiaoViec {
       }
     }
   });
-  return xemGiaoViec(p, 'meeting', id);
+  return o.traVe === false ? null : xemGiaoViec(p, 'meeting', id);
 }
 
 /** Panel Meeting: ba phần cạnh nhau — Xếp lịch họp · Kết quả meeting (khối giao việc) + id việc Trao đổi với PH sau Meeting của TVV (panel Trao đổi với PH sẵn có). */

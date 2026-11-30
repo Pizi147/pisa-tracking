@@ -606,7 +606,9 @@ const watcherCu = (td: { id: number; ten: string | null }[], tao: number | null)
 
 function docTask(taskId: number): any {
   /* KHAN (N84): cờ Khẩn cấp đọc cùng câu (`khan` 1 / null). */
-  const t = db().prepare(`SELECT t.*, (SELECT 1 FROM viec_khan k WHERE k.loai = 'van_hanh' AND k.ref_id = t.id) AS khan FROM tasks t WHERE t.id = ?`).get(taskId) as any;
+  /* CV-M2b (PTA 02/12): khối Kết quả / ghi chú (`viec_ket_qua` loai 'van_hanh') đọc cùng câu — 0 câu thêm. */
+  const t = db().prepare(`SELECT t.*, (SELECT 1 FROM viec_khan k WHERE k.loai = 'van_hanh' AND k.ref_id = t.id) AS khan, kq.noi_dung AS kq_noi_dung, kq.sua_luc AS kq_sua_luc, ku.full_name AS kq_ten
+      FROM tasks t LEFT JOIN viec_ket_qua kq ON kq.loai = 'van_hanh' AND kq.ref_id = t.id LEFT JOIN users ku ON ku.id = kq.sua_boi WHERE t.id = ?`).get(taskId) as any;
   if (!t) throw notFound('Không tìm thấy công việc.');
   return t;
 }
@@ -634,6 +636,17 @@ function quyenXem(p: Principal, t: any) {
 export function coQuyenTheoViec(p: Principal, taskId: number): boolean {
   const t = db().prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as any;
   return !!t && quyenXem(p, t).xem;
+}
+
+/** Người cập nhật được việc (tiến độ, Kết quả): Head / Quản trị / CX · người được giao (còn vai — PTA mục 7) · người giữ việc cha. Người theo dõi thì không (mục 8.3). */
+const coTheCapNhat = (p: Principal, t: any): boolean =>
+  coQuyenViec(p, t) || (t.assignee_user_id === p.userId && laHieuLuc(p.userId, t.branch_id ?? null)) || giuViecCha(p, t);
+
+/** CV-M2b (PTA 02/12): khối Kết quả / ghi chú của việc tay — chữ đang lưu + quyền ghi (`PUT /giao-viec/van_hanh/:id/chu`). */
+export function ketQuaVh(p: Principal, taskId: number): { ten: string; ketQua: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null; coThe: boolean } {
+  const t = docTask(taskId);
+  if (!quyenXem(p, t).xem) throw forbidden('Công việc này không được giao cho bạn.');
+  return { ten: t.title, ketQua: t.kq_noi_dung != null ? { noiDung: t.kq_noi_dung, suaBoi: t.kq_ten ?? null, suaLuc: t.kq_sua_luc ?? null } : null, coThe: coTheCapNhat(p, t) };
 }
 
 /** Một công việc, kèm việc con, lịch sử cập nhật, lịch sử dời hạn, các Case làm căn cứ, người theo dõi, nhóm, lặp lại, tệp. */
@@ -687,11 +700,14 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       moi: h.field === 'assignee_user_id' ? tenNg(h.new_value) : h.field === 'group_id' ? tenNhomLs.get(soNguoi(h.new_value) ?? 0) ?? null : h.new_value ?? null,
     })),
     ...lanTd.filter((l) => l.truong === 'theo_doi').map((l) => ({ luc: l.luc, truong: 'theo_doi', cu: tenNg(l.cu), moi: tenNg(l.moi), nguoi: l.nguoi ?? null })),
-    ...lanTd.filter((l) => l.truong === 'khan').map((l) => ({ luc: l.luc, truong: 'khan', cu: l.cu ?? null, moi: l.moi ?? null, nguoi: l.nguoi ?? null })),   // KHAN (N84)
+    ...lanTd.filter((l) => l.truong === 'khan' || l.truong === 'ket_qua').map((l) => ({ luc: l.luc, truong: l.truong as string, cu: l.cu ?? null, moi: l.moi ?? null, nguoi: l.nguoi ?? null })),   // KHAN (N84) · CV-M2b: Kết quả
   ];
 
   return {
     id: t.id, code: t.code, title: t.title, note: t.note ?? null,
+    /** CV-M2b (PTA 02/12): khối Kết quả / ghi chú — `PUT /giao-viec/van_hanh/:id/chu {khoi: 'ket_qua'}`. */
+    ketQua: t.kq_noi_dung != null ? { noiDung: t.kq_noi_dung as string, suaBoi: (t.kq_ten ?? null) as string | null, suaLuc: (t.kq_sua_luc ?? null) as string | null } : null,
+    coTheSuaKetQua: coTheCapNhat(p, t),
     /** KHAN (N84): cờ Khẩn cấp. */
     khan: !!t.khan && !closed(t.progress),
     /** VH-1 (PTA mục 9): gửi lại làm `phienBan` khi sửa / cập nhật — người khác đã sửa trước → 409. */
@@ -1098,8 +1114,7 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
   kiemPhienBan(t, input.phienBan);
 
   /* Người được giao cập nhật được việc của mình; người THEO DÕI thì không (mục 8.3). */
-  const isAssignee = t.assignee_user_id === p.userId && laHieuLuc(p.userId, t.branch_id ?? null);   // PTA mục 7
-  if (!coQuyenViec(p, t) && !isAssignee && !giuViecCha(p, t)) {
+  if (!coTheCapNhat(p, t)) {
     throw forbidden('Chỉ người được giao, Head, Quản trị hoặc CX mới cập nhật được công việc này.');
   }
   if (!(TASK_PROGRESS as readonly string[]).includes(input.progress)) {
