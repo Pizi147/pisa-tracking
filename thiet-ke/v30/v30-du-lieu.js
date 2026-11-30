@@ -35,7 +35,7 @@ const NHOM = [
   { id: 'case',  ten: 'Case & phương án',    muc: ['Mô tả Case', 'Phương án', 'Kết quả PA'] },
   { id: 'ythuc', ten: 'Ý thức & phối hợp',   muc: ['Xử lý vi phạm', 'Đã thực hiện', 'Vi phạm bị trả lại', 'Cấp bậc HV cũ', 'Tình hình học tập', 'Phối hợp SOS', 'Báo PH', 'Xếp lịch họp', 'Kết quả meeting'] },
   { id: 'bcph',  ten: 'Báo cáo PH',          muc: ['Viết báo cáo', 'Báo cáo quá hạn', 'Xuất báo cáo'] },
-  { id: 'hoso',  ten: 'Hồ sơ & lộ trình',    muc: ['Bàn giao', 'Chốt lộ trình', 'Xét lại lộ trình', 'Kỳ vọng đầu ra', 'Chốt ngày thi', 'Kết quả thi thật', 'Chọn bước tiếp', 'Lịch MT', 'Bổ sung hồ sơ', 'Phân công', 'Nhận thông tin', 'Báo PH · Chuyển lớp'] },
+  { id: 'hoso',  ten: 'Hồ sơ & lộ trình',    muc: ['Bàn giao', 'Chốt lộ trình', 'Xét lại lộ trình', 'Xét kỳ vọng sau lên FT', 'Chốt ngày thi', 'Kết quả thi thật', 'Chọn bước tiếp', 'Lịch MT', 'Bổ sung hồ sơ', 'Phân công', 'Nhận thông tin', 'Báo PH · Chuyển lớp'] },
   { id: 'vanhanh', ten: 'Việc vận hành',     muc: ['Cơ sở vật chất', 'Sự kiện', 'Không phân loại'] },
 ];
 const DON_VI = { 'Mock Test': 'bài', 'Progress / Final': 'bài', Checkpoint: 'bài', Speaking: 'bài' }; /* mục còn lại: HV */
@@ -130,7 +130,7 @@ const VIEC = [
   { id: 'h1c', ma: 'H9', n: 'hoso', m: 'Bàn giao', lop: 'MB FT 104', hv: ['Phan Khánh Linh', 'Bùi Minh Châu', 'Lý Minh Khang'], ct: 'Đổi GV · Reading → Trần Ngọc Hà', giu: 'anh', han: '2026-12-03', pn: 'ban-giao-mon', doiGv: 1 },
   { id: 'h2', ma: 'H2', n: 'hoso', m: 'Chốt lộ trình', lop: 'MB FOU 23', hv: ['Phan Thảo Nhi', 'Lê Thu Thảo', 'Trần Hải Đăng', 'Ngô Gia Hân'], ct: 'còn 2 HV chưa lệnh', giu: 'vy', han: '2026-12-03', pn: 'chot-lo-trinh' },
   { id: 'h3', ma: 'H3', n: 'hoso', m: 'Xét lại lộ trình', lop: 'MB BE 03', hv: ['Dương Minh Quân'], ct: 'Mini Test chưa đạt', giu: 'vy', han: '2026-12-02', pn: 'chot-lo-trinh', xetLai: 1 },
-  { id: 'h4', ma: 'H1', n: 'hoso', m: 'Kỳ vọng đầu ra', lop: 'MB FT 102', hv: HV25.slice(0, 6), ct: 'MT0 đủ 6/6', giu: 'vy', han: null, dt: 'Cuối khoá · Kết quả' },
+  { id: 'h4', ma: 'H1', n: 'hoso', m: 'Xét kỳ vọng sau lên FT', lop: 'MB BE 01', hv: HV25.slice(0, 6), ct: 'lên MB FT 102', giu: 'vy', han: null, pn: 'ky-vong' },
   { id: 'h5', ma: 'H4', n: 'hoso', m: 'Chốt ngày thi', lop: 'MB FT 101', hv: 'Lê Hoàng Anh', ct: 'Dự kiến 12/2026', giu: 'mai', han: null, pn: 'ngay-thi' },
   { id: 'h5b', ma: 'T2', n: 'hoso', m: 'Chốt ngày thi', lop: 'MB FT 102', hv: 'Lê Lan Hương', ct: 'Nhập dự kiến thi · PA tới lúc thi', giu: 'vy', han: null, pn: 'ngay-thi' },
   { id: 'h6', ma: 'H5', n: 'hoso', m: 'Kết quả thi thật', lop: 'MB FT 101', hv: 'Ngô Bảo Châu', ct: 'Thi 28/11/2026', giu: 'mai', han: null, pn: 'thi-that' },
@@ -279,7 +279,7 @@ const DANH_MUC = [
   ['R2', 'Báo cáo PH quá hạn (nhắc QL)', 'bcph', 'Báo cáo quá hạn', 'MỘT Head (PTA 30/11)', 'bcph-nhac', 'Công việc Head', 'mở thẳng phần GV được chọn'],
   ['R3', 'Xuất báo cáo PH (đủ)', 'bcph', 'Xuất báo cáo', 'MỘT Admin / CN', 'bcph-xuat', 'Công việc · Tổng quan Admin', '"Đã xuất {ngày} · {người}"'],
   ['R4', 'Xuất báo cáo PH (thiếu)', 'bcph', 'Xuất báo cáo', 'Admin', 'bcph-xuat', 'như R3', ''],
-  ['H1', 'Kỳ vọng đầu ra', 'hoso', 'Kỳ vọng đầu ra', 'Head', '›', 'Công việc Head', 'đổi trang Cuối khoá'],
+  ['H1', 'Xét kỳ vọng sau lên FT', 'hoso', 'Xét kỳ vọng sau lên FT', 'Head', 'ky-vong', 'Công việc Head', 'panel tại chỗ · một lần lưu cả lớp · Trung tâm → Case + PA Tutor từng kỹ năng yếu'],
   ['H2', 'Chốt lộ trình', 'hoso', 'Chốt lộ trình', 'Head', 'chot-lo-trinh', 'Công việc · Cuối khoá', ''],
   ['H3', 'Xét lại lộ trình', 'hoso', 'Xét lại lộ trình', 'Head', 'chot-lo-trinh', 'Công việc · hồ sơ lớp', ''],
   ['H4', 'Chốt ngày thi', 'hoso', 'Chốt ngày thi', 'TVV → Lead TVV → Head', 'ngay-thi', 'Công việc TVV', ''],

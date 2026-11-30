@@ -356,3 +356,5 @@ Chủ SP: sáu mục rời (Mô tả Case · Xác nhận Case · Thêm PA · Xá
 **[Chạm luật → PTA Plan]** N87 ghi "Case không gom thành tuyến"; chủ SP 01/12 đòi Case phải có tuyến. Mockup KHÔNG tạo khối Tuyến kiểu N85 (không thêm bảng tuyến, không thêm việc) — chỉ bày thân Case theo mạch N37. Nhờ PTA sửa câu chữ N87.
 **[Chưa chắc]** Progress có Mini Test không (kiểm kê ghi có, mã chỉ bắt ở Bổ trợ miễn phí) — mockup chỉ vẽ Mini Test cho Bổ trợ miễn phí. Nhóm nguyên nhân môn Grammar lấy tạm 3 giá trị, chờ danh mục thật (nhánh G+V).
 **[Chưa vẽ]** lưới ghi kết quả nhiều PA một lượt đang có trên web (`LuoiKetQuaPa`) — mockup dùng danh sách HV + thân Case cho đồng bộ; nếu cần giữ lưới thì thêm sau. Bảng mục 3 chưa sinh lại theo ba mục mới.
+
+**PTA 01/12 (chủ SP đồng ý) — việc `ky_vong_dau_ra`:** đổi tên "Xét kỳ vọng sau lên FT"; mở panel tại chỗ (mục lục d27a) thay dòng "›" đổi trang — XM-16 phần Kỳ vọng hết. Panel: bảng cả lớp cũ, điểm MT0 L R W S + Overall, máy điền Đạt / Không đạt; Không đạt → Trung tâm (nút ghi số Case sẽ tạo) / Học viên (ghi phương án, không Case); thiếu điểm → Chờ MT0; MỘT lần lưu; giữ nút luồng (N105). ⓘ: Đạt MT0 ≥ 4.0 (FOU, BE) / ≥ 4.5 (ELE).

@@ -325,7 +325,7 @@ document.addEventListener('click', (e) => {
   if ((b = g('.pn .od input[data-kn]')) && /^[WS]/.test(b.dataset.kn) && !b.readOnly && !g('#noi')) { oCham = b; return moNoi(b.parentElement, hopCham(b), 'menu hop-cham'); }
   if ((b = g('[data-a]'))) return hanhDong(b.dataset.a, b, e);
   if ((b = g('.v[data-v]'))) { if (b.dataset.dt) return baoToast(`Đổi trang · ${b.dataset.dt}`); return moViec(b.dataset.v); }
-  if ((b = g('[data-doan] button'))) { b.parentElement.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); return ghiNhap('chon', b.textContent); }
+  if ((b = g('[data-doan] button'))) { b.parentElement.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); if (b.closest('[data-kv]')) return capNhatKv(b); return ghiNhap('chon', b.textContent); }
   if ((b = g('[data-nhieu] button'))) { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); return; }
   if ((b = g('.vb-nd.bam'))) { if (g('a') || String(getSelection())) return; return suaVb(b.closest('.vb')); }
   if ((b = g('[data-cmd]'))) { document.execCommand(b.dataset.cmd, false, b.dataset.cmd === 'createLink' ? 'https://pisa.example/tai-lieu' : null); return; }
@@ -334,6 +334,15 @@ document.addEventListener('click', (e) => {
 let oCham = null;
 const TIEU_CHI = { W: ['Task Response', 'Coherence & Cohesion', 'Lexical Resource', 'Grammar'], S: ['Fluency & Coherence', 'Lexical Resource', 'Grammar', 'Pronunciation'] };
 const hopCham = (o) => `<b class="hc-ten">${o.getAttribute('aria-label')}</b>${TIEU_CHI[o.dataset.kn[0]].map((t) => `<label class="hc-dong"><span>${t}</span><span class="od"><input inputmode="decimal" aria-label="${t}" data-tc></span></label>`).join('')}<span class="o lon"><textarea placeholder="Nhận xét bài" aria-label="Nhận xét bài"></textarea></span><div class="hc-chan"><span>Điểm <b class="so" data-tc-tong>–</b></span><button type="button" class="nut nut-chinh" data-a="cham-xong">Xong</button></div>`;
+/* Xét kỳ vọng: đổi kết luận / nguyên nhân → nút chính ghi đúng số Case sẽ tạo */
+function capNhatKv(b) {
+  const h = b.closest('.kv-h'); const nn = h.querySelector('.kv-nn');
+  if (b.closest('.kv-kl') && nn) nn.hidden = b.textContent === 'Đạt';
+  if (b.closest('.kv-nn')) h.querySelector('.kv-hq').innerHTML = b.textContent === 'Trung tâm' ? `tạo <b>${h.dataset.kvYeu} Case</b> + PA Tutor 10 buổi cho kỹ năng dưới mốc` : oChu('Phương án của HV, ví dụ: tự học thêm 1 tháng');
+  let n = 0; document.querySelectorAll('.pn .kv-h[data-kv-yeu]').forEach((x) => { const k = x.querySelector('.kv-nn'); if (k && !k.hidden && k.querySelector('.doan .on').textContent === 'Trung tâm') n += +x.dataset.kvYeu; });
+  const nut = document.querySelector('.pn .pn-chan .nut-chinh'); if (nut) nut.textContent = n ? `Lưu · tạo ${n} Case` : 'Lưu';
+  ghiNhap('kv', 1);
+}
 function ghiNhap(k, gt) { if (!S.viec) return; (NHAP[S.viec] = NHAP[S.viec] || {})[k] = gt; const l = $('.pn [data-luu]'); if (l) { l.className = 'luu nhap'; l.textContent = 'Nháp · chưa lưu'; } }
 document.addEventListener('input', (e) => {
   const o = e.target;

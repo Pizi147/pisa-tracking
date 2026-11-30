@@ -261,6 +261,19 @@ const PN = {
     const hv = mang(v); const mon = v.doiGv ? ['Reading'] : ['R', 'W'];
     return { tieu: v.doiGv ? `Bàn giao · ${v.lop} · Reading` : `Bàn giao môn · ${v.lop} → MB BE 05`, ct: v.doiGv ? 'Đổi GV' : 'môn R · W', buoc: `0/${hv.length} HV`, than: (S.tt === 'bo-sung' ? bao('', 'GVCN đã xác nhận 2 HV', 'Câu của bạn vào phiếu dạng bổ sung.') : '') + `<div class="lo">${hv.map((h, i) => `<div class="bg-mon" style="grid-template-columns:minmax(max-content,2fr) minmax(0,5fr);align-items:start;padding:8px 0"><b style="padding-top:10px">${h}</b><span style="display:grid;gap:6px">${mon.map((m) => `<span class="o"><span class="mo3 nw">${m}</span><input placeholder="${i ? '' : m === 'W' ? 'Ví dụ: Câu đơn ổn, cần luyện nối ý' : 'Ví dụ: HV đọc chậm, cần luyện skimming'}" aria-label="${m} · ${h}" data-nhap="m${i}${m}"></span>`).join('')}</span></div>`).join('')}</div>`, luu: '<span class="luu" data-luu>Tự lưu khi rời ô</span>', nut: 'Việc tiếp ›', i: v.doiGv ? 'GV cũ ghi cho GV mới, mỗi HV một câu.' : 'Mỗi môn một câu cho GV lớp mới. Môn cùng GV ở lớp mới không cần ghi.' };
   },
+  /* ---------- Xét kỳ vọng sau lên FT (ky_vong_dau_ra): panel tại chỗ, MỘT lần lưu cả lớp ---------- */
+  'ky-vong'(v) {
+    const D = [[4.5, 4.0, 4.0, 4.5], [4.0, 4.5, 4.0, 4.0], [3.5, 4.0, 3.0, 3.5], [3.5, 3.5, 4.0, 3.5], [4.0, null, 4.0, null], [4.0, 4.0, 3.5, 4.0]]; const KN = ['L', 'R', 'W', 'S']; const MOC = 4;
+    const hang = mang(v).map((h, i) => {
+      const d = D[i % D.length]; const co = d.filter((x) => x != null); const cho = co.length < 3;
+      const ov = cho ? null : Math.round(co.reduce((a, b) => a + b, 0) / co.length * 2) / 2; const dat = !cho && ov >= MOC; const yeu = KN.filter((k, j) => d[j] != null && d[j] < MOC);
+      const diem = d.map((x) => `<span class="kv-d ${x != null && x < MOC ? 'chua' : ''}">${x == null ? '–' : x.toFixed(1)}</span>`).join('');
+      const tt = i === 2 ? 0 : 1; /* mẫu: HV thứ 3 nguyên nhân Trung tâm · HV thứ 4 Học viên */
+      return `<div class="kv-h ${cho ? 'cho' : ''}" ${!cho && !dat ? `data-kv-yeu="${yeu.length}"` : ''}><b class="kv-ten">${h}</b><span class="kv-diem">${diem}</span><span class="kv-ov ${cho ? '' : dat ? 'dat' : 'chua'}">${cho ? '–' : ov.toFixed(1)}</span>${cho ? `<span class="kv-kl dim">Chờ MT0 · mới có ${co.length}/4 kỹ năng</span>` : `<span class="kv-kl">${doan(['Đạt', 'Không đạt'], dat ? 0 : 1)}</span>`}${!cho && !dat ? `<div class="kv-nn"><span class="lb">Nguyên nhân</span>${doan(['Trung tâm', 'Học viên'], tt)}<span class="kv-hq">${tt === 0 ? `tạo <b>${yeu.length} Case</b> + PA Tutor 10 buổi: ${yeu.join(' · ')}` : oChu('Phương án của HV, ví dụ: tự học thêm 1 tháng', { ten: 'Phương án · ' + h })}</span></div>` : ''}</div>`;
+    }).join('');
+    return { tieu: `Xét kỳ vọng sau lên FT · ${v.lop}`, ct: `${mang(v).length} HV · ${v.ct}`, than: `<div class="kv" data-kv><div class="kv-h dau"><span>HV</span><span class="kv-diem">${KN.map((k) => `<span class="kv-d">${k}</span>`).join('')}</span><span>Overall</span><span>Kết luận</span></div>${hang}</div>`,
+      nut: 'Lưu · tạo 3 Case', i: 'Đạt: MT0 ≥ 4.0 (FOU, BE) / ≥ 4.5 (ELE). Máy điền sẵn; đạt mốc thì tự Đạt. Không đạt do Trung tâm: tạo Case + PA Tutor cho từng kỹ năng dưới mốc. Do Học viên: chỉ ghi phương án, không tạo Case.' };
+  },
   /* ---------- Lộ trình ---------- */
   'chot-lo-trinh'(v) {
     const hv = mang(v);
