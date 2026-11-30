@@ -100,7 +100,8 @@ export async function runPrKvTests(t: YThucTestKit) {
   /* 28/11: việc Kỳ vọng không nằm nhóm Chốt lộ trình, không mở PanelChotLoTrinh (đi theo href máy chủ). */
   check('KV2b · web: Kỳ vọng nhóm riêng, không làm tại chỗ bằng panel Chốt lộ trình', () => {
     const doc = (f: string) => fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../..', 'web/src/modules/congViec', f), 'utf8');
-    assert(/case 'ky_vong_dau_ra': return \['ky-vong'/.test(doc('DanhSachViec.tsx')) && !/case 'chot_len_ft': case 'ky_vong_dau_ra': return \['chot-lo-trinh'/.test(doc('DanhSachViec.tsx')), 'nhóm Kỳ vọng chưa tách');
+    /* CV-1 (N107): mục riêng "Xét kỳ vọng sau lên FT" ở bảng mục chung (`MUC_CUA_LOAI`), không nhóm con ở web. */
+    assert(/ky_vong_dau_ra: 'ky-vong'/.test(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../..', 'shared/domain/tongQuan.ts'), 'utf8')), 'nhóm Kỳ vọng chưa tách');
     assert(!/case 'chot_len_ft': case 'ky_vong_dau_ra'/.test(doc('PanelViec.tsx')) && !/ky_vong_dau_ra\W+return it\.classId/.test(doc('lamTaiCho.ts')) && !/case 'chot_len_ft': case 'ky_vong_dau_ra': return it\.classId/.test(doc('lamTaiCho.ts')), 'Kỳ vọng còn mở PanelChotLoTrinh');
   });
   check('KV2 · việc QL: chưa HV nào đủ MT0 → không dòng; đủ MT0 → MỘT dòng mỗi lớp FT "Kỳ vọng · lớp · n HV" (N22 ② đổi tên), không dòng mỗi HV; HV tự Đạt không đếm; chỉ số = HV chưa đánh dấu; GVCN không thấy', () => {

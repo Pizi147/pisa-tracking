@@ -50,7 +50,7 @@ export async function runPrSoLieu2511Tests(t: any) {
     assert(dong.length > 0 && tong === dong.length, `đầu dải ${dong.length} việc ↔ Σ chip ${tong} việc`);
     assert(bai > tong - 1, `seed: chip Nhập điểm phải đếm bài (${bai}) khác việc — phép kiểm mới có nghĩa`);
     const src = doc('web/src/modules/congViec/LopCuaToi.tsx');
-    assert(/viec: soViec/.test(src) && /d\.chip\.reduce\(\(n, c\) => n \+ c\.viec, 0\)/.test(src), 'LopCuaToi: chip mang `viec`, cột Việc cộng `c.viec`');
+    assert(/viec: soViec/.test(src) && /d\.chip\.map\(\(c\) => <NutChipLop/.test(src), 'LopCuaToi: chip mang `viec`; cột Việc cần làm = chip từng loại (CV-1, mockup v30 a1)');
     assert(!/viecNd/.test(doc('web/src/modules/classes/ThanhViecLop.tsx')), 'ThanhViecLop: không đếm lại việc Nhập điểm (lấy từ chipViecLop)');
   });
 

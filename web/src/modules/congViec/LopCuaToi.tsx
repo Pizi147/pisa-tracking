@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { useSession, type Assignment } from '../../lib/session.tsx';
-import { ChipKy } from '../../ui/Nhan.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { donViDem, dongTab, laViecChamCheo, nhanTabCv, tabCuaViec, tuanLich } from '@shared/domain/index.ts';
@@ -57,7 +56,7 @@ export function dungLopCuaToi(phanCong: readonly Assignment[], viec: readonly Wo
     const sapToi = testSapToi?.find((x) => x.classId === d.classId)?.testKeTiep ?? null;
     /* A1-07: MỘT tên ngắn cho cột Test — bài của tôi và Test sắp tới đều bỏ chữ "Test" sau Progress / Final. */
     const ngan = (x: string) => x.replace(/^(Progress|Final) Test/, '$1');
-    d.test = bai ? { chu: ngan([TEN_BAI[bai.kind ?? ''] ?? bai.contextLabel, bai.tuanThi ? tuanLich(bai.tuanThi) : null].filter(Boolean).join(' · ')), han: bai }
+    d.test = bai ? { chu: ngan([(bai.kind === 'mock' && bai.attemptNo ? `MT${bai.attemptNo}` : TEN_BAI[bai.kind ?? ''] ?? bai.contextLabel), bai.tuanThi ? tuanLich(bai.tuanThi) : null].filter(Boolean).join(' · ')), han: bai }
       : sapToi ? { chu: ngan(sapToi), han: null } : null;
   }
   const hanSom = (d: Dong) => d.chip.map((c) => c.dau).sort(xepHan)[0];
@@ -121,16 +120,13 @@ export function NutChipViec({ c, ngu, onBam }: { c: ChipViec; ngu?: string; onBa
   );
 }
 
-/* NHẸ HƠN PR-2a (v23 ② G1): Lớp · Tôi dạy · Test kế · Việc (MỘT số) — bốn cột. HAI-BEN (NH9, chủ SP 25/11): ô phải cố định 720 → cột chia hết bề ngang theo phần (không dồn về trái), số Việc căn giữa cột cuối. */
-const COT = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.6fr)_minmax(56px,0.9fr)] items-center gap-x-3 px-4';
-/* C1 (rà 19/11): bốn cột cố định cần ≥ 640 px. Khung hẹp hơn (Công việc 1100: khung phải ~520 px; 375) → mỗi lớp một thẻ dọc — đo theo
-   bề ngang KHUNG (container query `[container-type:inline-size]` ở <section>), không theo cửa sổ, nên chip không bao giờ tràn / bị cắt sang cột bên. */
-
+/* CV-1 (mockup v30 a1 `.lct`): bảng bốn cột Lớp · Dạy · Test · Việc cần làm — cột chữ chia theo phần, chip việc căn mép phải. Khung < 420 px (375): mỗi lớp hai hàng. */
+const COT = 'grid grid-cols-[minmax(max-content,0.9fr)_minmax(0,1fr)_minmax(0,1.5fr)_max-content] items-center gap-x-3 px-5';
+const HEP = '[@container(max-width:419px)]';
 /**
- * LỚP CỦA TÔI — khung phải trang Công việc khi chưa chọn việc (GD-1, mockup v21 ① K1 + `04-thiet-ke.md` mục 12, 13).
- * Cột: Lớp (link hồ sơ lớp) · Tôi dạy (chip kỹ năng; "chủ nhiệm") · Test (tình trạng + hạn) · Việc cần làm (nút-chip "{loại} · {số}", đỏ khi quá hạn (V22: chỉ màu), "›" khi đổi trang — dòng 19).
+ * LỚP CỦA TÔI — khung phải trang Công việc khi chưa chọn việc (GD-1; CV-1 mockup v30 a1 thay NH9 "một số" — chủ SP duyệt v30 01/12).
+ * Cột: Lớp (link hồ sơ lớp) · Dạy ("GVCN · L R") · Test (bài gần hạn nhất của tôi, không thì Test kế) · Việc cần làm (chip "{loại} {số}" mỗi loại một chip, đỏ khi quá hạn).
  * Bấm chip = việc đầu (hạn sớm nhất) của loại đó ở lớp đó: mở panel tại chỗ, hoặc sang trang khi việc không làm tại chỗ (`onMo`).
- * Khung < 640 px (375, cột phải Công việc ở 1100): mỗi lớp một thẻ hai hàng (PTA rà #2017) — hàng 1 mã lớp + chip + số việc canh phải, hàng 2 Test kế; vùng bấm số 44 px (lề âm, không đội hàng).
  */
 export function LopCuaToi({ dong, onMo, dangTai, loi }: {
   dong: Dong[]; onMo: (x: WorkItem) => void; dangTai: boolean; loi: React.ReactNode;
@@ -139,17 +135,14 @@ export function LopCuaToi({ dong, onMo, dangTai, loi }: {
   const chuaPhanCong = !dangTai && !loi && !dong.length;
   return (
     <section className="card overflow-clip p-0 [container-type:inline-size]" aria-labelledby="lop-cua-toi" data-hd="cv-lop-cua-toi">
-      <h2 id="lop-cua-toi" className="m-0 flex min-h-[48px] items-center gap-2 border-b border-l-[3px] pl-[13px] pr-2 text-[14px] font-bold leading-snug bg-[color:var(--surface-2)]"
-        style={{ borderBottomColor: 'var(--line)', borderLeftColor: 'var(--accent)' }}>
-        <span className="text-[16px] text-[color:var(--text)]">{t('Lớp của tôi')}</span>
-        {dong.length > 0 && <span className="text-[13px] font-medium tabular-nums text-dim">{t('{n} lớp', { n: dong.length })}</span>}
-      </h2>
+      <h2 id="lop-cua-toi" className="m-0 flex min-h-[46px] items-center gap-2 border-b border-l-[3px] pl-[17px] pr-5 text-[16px] font-bold leading-snug text-[color:var(--text)] bg-[color:var(--surface-2)]"
+        style={{ borderBottomColor: 'var(--line)', borderLeftColor: 'var(--accent)' }}>{t('Lớp của tôi')}</h2>
       {loi ? <div className="p-4">{loi}</div>
         : dangTai ? <div className="p-4"><Skeleton rows={4} /></div>
           : chuaPhanCong ? <p className="m-0 px-4 py-6 text-[14px] text-dim">{session?.assignments?.length ? t('Không có lớp nào đang mở.') : t('Chưa được phân công lớp nào')}</p>
             : <>
-              <div className={`${COT} min-h-[34px] border-b text-xs font-semibold text-faint [@container(max-width:639px)]:hidden`} style={{ borderColor: 'var(--line)' }} aria-hidden>
-                <span>{t('Lớp')}</span><span>{t('Tôi dạy')}</span><span>{t('Test kế')}</span><span className="text-center">{t('Việc')}</span>
+              <div className={`${COT} min-h-[32px] border-b text-xs font-semibold text-faint ${HEP}:hidden`} style={{ borderColor: 'var(--line)' }} aria-hidden>
+                <span>{t('Lớp')}</span><span>{t('Dạy')}</span><span>{t('Test')}</span><span className="text-right">{t('Việc cần làm')}</span>
               </div>
               <ul className="m-0 list-none p-0">
                 {dong.map((d, i) => <DongLop key={d.classId} d={d} dau={i === 0} onMo={onMo} />)}
@@ -160,49 +153,32 @@ export function LopCuaToi({ dong, onMo, dangTai, loi }: {
 }
 
 function DongLop({ d, dau, onMo }: { d: Dong; dau: boolean; onMo: (x: WorkItem) => void }) {
-  const ranh = !d.chip.length;
-  const nhat = ranh && !d.test;
+  const nhat = !d.chip.length && !d.test;
+  const day = [d.chuNhiem ? t('GVCN') : null, d.mon.join(' ')].filter(Boolean).join(' · ');
   return (
-    <li className={`${COT} min-h-[58px] py-2 ${dau ? '' : 'border-t'} [@container(max-width:639px)]:flex [@container(max-width:639px)]:flex-wrap [@container(max-width:639px)]:items-center [@container(max-width:639px)]:gap-x-2 [@container(max-width:639px)]:gap-y-0.5 [@container(max-width:639px)]:min-h-0 [@container(max-width:639px)]:py-2.5`}
-      style={{ borderColor: 'var(--line)' }}>
-      <span className={`flex min-w-0 items-center gap-2 [@container(max-width:639px)]:flex-1 [@container(max-width:639px)]:flex-wrap ${d.ketThuc ? 'flex-wrap gap-y-0' : ''}`}>
-        <Link to={`/hoc-vien/lop/${d.classId}`} className={`whitespace-nowrap text-[14px] leading-snug !text-[color:var(--text)] no-underline hover:!text-[color:var(--accent)] hover:underline ${nhat || d.ketThuc ? 'font-medium !text-[color:var(--text-dim)]' : 'font-semibold'}`}>{d.code}</Link>
-        {/* N71: nhãn mờ dưới mã lớp (một dòng riêng — không chen sang cột Tôi dạy). */}
-        {d.ketThuc && <span className="order-last basis-full whitespace-nowrap text-xs text-faint" title={t('Kết thúc {ngay}', { ngay: fmtDate(d.ketThuc) })}>{t('Đã kết thúc')}</span>}
-        <span className="hidden [@container(max-width:639px)]:flex [@container(max-width:639px)]:flex-wrap [@container(max-width:639px)]:gap-1">{monCua(d, nhat)}</span>
+    <li className={`${COT} min-h-[44px] py-2 text-[13px] ${dau ? '' : 'border-t'} ${HEP}:flex ${HEP}:flex-wrap ${HEP}:gap-x-2 ${HEP}:gap-y-1 ${HEP}:px-4`} style={{ borderColor: 'var(--line)' }}>
+      <span className={`flex min-w-0 flex-col ${HEP}:flex-row ${HEP}:items-baseline ${HEP}:gap-2`}>
+        <Link to={`/hoc-vien/lop/${d.classId}`} className={`whitespace-nowrap font-semibold tabular-nums leading-snug no-underline hover:!text-[color:var(--accent)] hover:underline ${nhat || d.ketThuc ? '!text-[color:var(--text-dim)]' : '!text-[color:var(--text)]'}`}>{d.code}</Link>
+        {/* N71: nhãn mờ dưới mã lớp. */}
+        {d.ketThuc && <span className="whitespace-nowrap text-xs text-faint" title={t('Kết thúc {ngay}', { ngay: fmtDate(d.ketThuc) })}>{t('Đã kết thúc')}</span>}
       </span>
-      {/* C1 (rà 19/11): cột 164 px — 5 môn một dòng, "chủ nhiệm" xuống dòng TRONG ô, không tràn sang cột Test. */}
-      <span className="flex min-w-0 flex-wrap items-center gap-1 [@container(max-width:639px)]:hidden">{monCua(d, nhat)}</span>
-      <span className="grid min-w-0 justify-items-start gap-1 [@container(max-width:639px)]:order-3 [@container(max-width:639px)]:flex [@container(max-width:639px)]:basis-full [@container(max-width:639px)]:flex-wrap [@container(max-width:639px)]:items-center [@container(max-width:639px)]:gap-2 [@container(max-width:639px)]:empty:hidden">
-        {d.test && <span className={`whitespace-nowrap text-sm leading-snug ${d.test.han ? 'font-medium text-[color:var(--text)]' : 'text-dim'}`}>{d.test.chu}</span>}
+      <span className={`min-w-0 text-[color:var(--text)] ${nhat ? '!text-dim' : ''}`}>{day}</span>
+      <span className={`min-w-0 whitespace-nowrap ${d.test?.han ? 'text-[color:var(--text)]' : 'text-dim'} ${HEP}:order-last ${HEP}:basis-full`}>{d.test?.chu}</span>
+      <span className={`flex flex-col items-end gap-1 ${HEP}:ml-auto`}>
+        {d.chip.map((c) => <NutChipLop key={c.tab} c={c} ngu={d.code} onBam={() => onMo(c.dau)} />)}
       </span>
-      <SoViecLop d={d} onMo={onMo} />
     </li>
   );
 }
 
-/** Cột Việc: MỘT số = tổng DÒNG việc các loại (`viec` — rà 25/11 PR 2); quá hạn = số trơn tô đỏ (NH9, không badge); chia loại ở `title` / trình đọc màn. Bấm = mở việc gấp nhất (giữ thao tác chip). */
-function SoViecLop({ d, onMo }: { d: Dong; onMo: (x: WorkItem) => void }) {
-  if (!d.chip.length) return <span className="text-center text-faint [@container(max-width:639px)]:hidden" aria-hidden>—</span>;
-  const so = d.chip.reduce((n, c) => n + c.viec, 0);
-  const qua = d.chip.some((c) => c.quaHan);
-  const dau = d.chip.map((c) => c.dau).sort(xepHan)[0];
-  const chu = d.chip.map((c) => `${c.nhan} · ${c.doc}`).join(', ');
+/** Chip "Nhập điểm 11" (mockup v30 `.viec-c .chip`): viền nhạt, số đậm; quá hạn → đỏ (chỉ màu + tên đọc màn "Quá hạn"). */
+function NutChipLop({ c, ngu, onBam }: { c: ChipViec; ngu: string; onBam: () => void }) {
   return (
-    <span className="flex justify-center [@container(max-width:639px)]:order-2 [@container(max-width:639px)]:justify-end">
-      <button type="button" onClick={() => onMo(dau)} title={chu} aria-label={`${qua ? `${t('Quá hạn')}: ` : ''}${chu} · ${d.code}`}
-        className="inline-flex min-h-7 min-w-[32px] items-center justify-center rounded-md border-0 bg-transparent px-1 hover:bg-[color:var(--accent-soft)] max-sm:-my-2 max-sm:min-h-11 max-sm:min-w-[44px]">
-        <span className={`text-[14px] font-semibold tabular-nums ${qua ? 'text-late' : 'text-[color:var(--text)]'}`}>{so}</span>   {/* NH9: số trơn tô màu, không badge */}
-      </button>
-    </span>
+    <button type="button" onClick={onBam} title={c.doc} aria-label={[`${c.quaHan ? `${t('Quá hạn')}: ` : ''}${c.nhan} · ${c.so}`, ngu, c.doc].join(' · ')}
+      className={`inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded border px-2 text-[12px] font-semibold max-sm:h-11 max-sm:px-3 ${c.quaHan
+        ? 'border-late-line bg-late-bg text-late hover:brightness-110' : 'bg-transparent text-dim hover:border-[color:var(--accent)] hover:bg-[color:var(--accent-soft)]'}`}
+      style={c.quaHan ? undefined : { borderColor: 'var(--line-strong)' }}>
+      {c.nhan}<b className={`tabular-nums ${c.quaHan ? '' : 'text-[color:var(--text)]'}`}>{c.so}</b>
+    </button>
   );
 }
-
-const monCua = (d: Dong, nhat: boolean) => (
-  <>
-    {d.mon.map((m) => (nhat
-      ? <span key={m} className="inline-flex h-5 min-w-6 items-center justify-center rounded px-1.5 text-xs font-bold text-faint shadow-[inset_0_0_0_1px_var(--line)]">{m}</span>
-      : <ChipKy key={m} k={m} />))}
-    {d.chuNhiem && <span className="inline-flex h-5 items-center whitespace-nowrap rounded border px-1.5 text-xs font-semibold text-dim" style={{ borderColor: 'var(--line-strong)' }}>{t('chủ nhiệm')}</span>}
-  </>
-);
