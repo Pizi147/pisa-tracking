@@ -350,7 +350,7 @@ export function LichTestTab() {
               {' '}
               <span className="inline-flex whitespace-nowrap">
                 <Link to={x.href} className="link inline-flex min-h-[44px] items-center sm:min-h-0" aria-label={t('Nhập MT{so} cũ lớp {classCode}', { so: x.so, classCode: n.classCode })}>
-                  MT{x.so} ({t('{n} em', { n: x.soEm })}) ›
+                  MT{x.so} ({t('{n} HV', { n: x.soEm })}) ›
                 </Link>{i < n.luot.length - 1 && <span className="self-center">,</span>}
               </span>
             </Fragment>
@@ -410,7 +410,7 @@ export function LichTestTab() {
             <DaiSo tq={((tq) => ({ ...tq, no: { bai: quaHan?.n ?? 0, lop: quaHan?.lop ?? 0 }, khac: { ...tq.khac, no: quaHan?.khac ?? 0 } }))(loai ? data.tongQuanKhung[loai] : data.tongQuan)}
               onBam={bamSo} dangTaiNo={!quaHan && !oQuaHan.error} thuLaiNo={!quaHan && oQuaHan.error ? oQuaHan.reload : undefined} nhom={dienThoai ? undefined : coPhan ? t('Của bạn:')
                 /* LOC-TVV: đang lọc theo TVV thì số là của em TVV đó, không phải cả chi nhánh. */
-                : data.tvv?.dang ? t('Em của TVV:') : t('Cả chi nhánh:')} />
+                : data.tvv?.dang ? t('HV của TVV:') : t('Cả chi nhánh:')} />
             <DanhSachNguon nguon={`/cham/lich-test/qua-han?${qsQuaHan}&rows=1`} tieuDe={t('Quá hạn chấm')} open={moQuaHan} onClose={() => setMoQuaHan(false)} />
             <div className="card overflow-clip p-0">
             <KhoiNo no={noTab} mo={moKhoi.k1} onMo={() => thuKhoi('k1')}

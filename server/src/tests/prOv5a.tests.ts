@@ -43,10 +43,10 @@ export async function runPrOv5aTests(t: YThucTestKit) {
   let dem = 0;
   /** Em mới ở MB FT 101: MT1 tuần trước, chốt sẵn (OV-1c), các kỹ năng trong `diem` dưới kỳ vọng, KHÔNG nhận xét (dữ liệu trước OV-12b) → Case MT cũ "Chờ ghi nhận xét". */
   const em = (diem: Record<string, number>) => {
-    const r = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: `OV5a Em ${++dem}`, target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
+    const r = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: `OV5a HV ${++dem}`, target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
     const sid = r.studentIds[0] as number;
     const m1 = one(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' ORDER BY attempt_no LIMIT 1`, sid)?.id as number;
-    if (!m1) throw new Error(`em ${sid} không có MT: ${JSON.stringify({ r, lop: one('SELECT status, lich_mt, route, start_date FROM classes WHERE id = ?', LOP), luot: all('SELECT kind, attempt_no, status FROM assessment_attempts WHERE student_id = ?', sid), hom: TODAY })}`);
+    if (!m1) throw new Error(`HV ${sid} không có MT: ${JSON.stringify({ r, lop: one('SELECT status, lich_mt, route, start_date FROM classes WHERE id = ?', LOP), luot: all('SELECT kind, attempt_no, status FROM assessment_attempts WHERE student_id = ?', sid), hom: TODAY })}`);
     skillSch.ensureSkillRows(m1);
     conn.prepare(`UPDATE assessment_attempts SET planned_period_id = ?, plan_source = 'manual' WHERE id = ?`).run(tuan(-1), m1);
     conn.prepare(`UPDATE attempt_skills SET planned_period_id = ?, plan_source = 'manual' WHERE attempt_id = ?`).run(tuan(-1), m1);
@@ -55,7 +55,7 @@ export async function runPrOv5aTests(t: YThucTestKit) {
     /* OV-4c: W1 / W2 / S ở lượt thường chỉ nhận 4 tiêu chí. */
     for (const [k, band] of Object.entries(diem)) attempts.saveScore(P.admin, m1, k, k === 'listening' || k === 'reading' ? { band } : { criteria: tieuChiThu(band) });
     const caseCua = (k: string) => one(`SELECT id FROM sos_cases WHERE student_id = ? AND topic = ? AND status != 'done'`, sid, k)?.id as number;
-    return { sid, ten: `OV5a Em ${dem}`, m1, r: caseCua('reading'), l: caseCua('listening') };
+    return { sid, ten: `OV5a HV ${dem}`, m1, r: caseCua('reading'), l: caseCua('listening') };
   };
   /** A, B, C: chỉ Reading dưới kỳ vọng (SOS 1 → Tự học); D: R, L, S dưới (SOS 3 → Tutor) — khác mức PA quy chế. */
   const bonEm = () => {
@@ -91,7 +91,7 @@ export async function runPrOv5aTests(t: YThucTestKit) {
     const nhan = (g: string) => g;
     const xn = d.gopViecTheoLop([v({}), v({ key: 'cause:2', studentId: 2 })], nhan);
     assert(xn.length === 1 && xn[0].key === 'gop:cause:10:u9' && xn[0].con.length === 2, `Xác nhận Case lớp thường: ${JSON.stringify(xn.map((x: any) => x.key))}`);
-    assert(d.gopViecTheoLop([v({})], nhan)[0].key === 'cause:1', 'một em: dòng như cũ (không còn dòng gom một em)');
+    assert(d.gopViecTheoLop([v({})], nhan)[0].key === 'cause:1', 'một HV: dòng như cũ (không còn dòng gom một HV)');
     assert(d.gopViecTheoLop([v({ key: 'ghi_nhan_xet:1', group: 'ghi_nhan_xet', khung: 'ft', sos: 1 }), v({ key: 'ghi_nhan_xet:2', group: 'ghi_nhan_xet', khung: 'ft', studentId: 2, sos: 2 })], nhan).length === 2, 'Ghi nhận xét khác mức SOS bị gộp (OV-13c)');
     assert(d.gopViecTheoLop([v({ key: 'xnpa:1', group: 'xac_nhan_pa', khung: 'ft', sos: 1 }), v({ key: 'xnpa:2', group: 'xac_nhan_pa', khung: 'ft', studentId: 2, sos: 2 })], nhan).length === 2, 'Xác nhận PA FT khác mức SOS: từng dòng (OV-13c)');
     const g = d.gopViecTheoLop([v({ key: 'action:1', group: 'ghi_ket_qua_pa', caseSos: false }), v({ key: 'action:2', group: 'ghi_ket_qua_pa', caseSos: false, studentId: 2 })], nhan);
@@ -100,7 +100,7 @@ export async function runPrOv5aTests(t: YThucTestKit) {
   });
 
   /* OV-11c (CV-1): dòng gom sẵn mang id em (`emIds`) — đếm em KHÁC NHAU, không cộng dồn số em. */
-  check('OV5a-1c · dòng phạm vi đếm đúng đơn vị: nhóm việc = số dòng; học viên khác nhau (dòng gom sẵn theo id em); Chấm điểm = bài (kỹ năng × em)', () => {
+  check('OV5a-1c · dòng phạm vi đếm đúng đơn vị: nhóm việc = số dòng; học viên khác nhau (dòng gom sẵn theo id HV); Chấm điểm = bài (kỹ năng × HV)', () => {
     const ds = [
       { group: 'cause', studentId: null, count: 3, con: [{ group: 'cause', studentId: 1, count: null }, { group: 'cause', studentId: 2, count: null }, { group: 'cause', studentId: 3, count: null }] },
       { group: 'ghi_ket_qua_pa', studentId: 2, count: null },

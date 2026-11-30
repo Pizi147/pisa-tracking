@@ -272,7 +272,7 @@ export function viecHoSoTvv(p: Principal, o: { today: string; tatCa: boolean; br
       studentId: null, studentName: 'Hồ sơ học viên', classId: null, classCode: null,
       attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: g.em.size, emIds: [...g.em],
       reason: [...g.truong].map(([ten, n]) => `${ten} ${n}`).join(' · '),
-      tieuDe: `Bổ sung hồ sơ thiếu · ${g.em.size} em`, actionLabel: 'Bổ sung',
+      tieuDe: `Bổ sung hồ sơ thiếu · ${g.em.size} HV`, actionLabel: 'Bổ sung',
       href, ownerId, owner: null, mine: g.mine, due: g.han, statusLabel: g.han ? `hạn ${g.han.slice(8, 10)}/${g.han.slice(5, 7)}` : 'Không tính hạn',
       ...(g.han ? { urgency: g.han < o.today ? 'overdue' : g.han === o.today ? 'today' : 'normal' } : {}), ...(g.giaoBoi ? { giaoBoi: g.giaoBoi } : {}),
       /* Từng em: lớp · tên · thiếu gì — dòng một em ghi thẳng lớp · tên; panel ghi tên + lớp từng em. Chỉ hiển thị: việc vẫn MỘT dòng mỗi người giữ

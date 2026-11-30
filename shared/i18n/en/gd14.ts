@@ -9,7 +9,7 @@ export const EN_GD14 = {
   '% đúng hạn · Chưa làm: việc / bài có hạn trong kỳ (bấm % xem Đúng hạn · Làm muộn · Chưa làm). Bài quá hạn: mọi ô kỹ năng còn trống đã qua hạn chấm, tính tới hôm nay — kể cả kỳ trước.':
     '% on time · Not done: tasks / papers due in the period (click % for On time · Late · Not done). Overdue papers: every empty skill cell past its marking deadline, up to today — earlier periods included.',
   'chưa ai nhận': 'not taken yet',
-  'HV chưa đủ MT: em đã thi hết các lượt MT đã xếp, còn thiếu lượt theo lộ trình.': 'Students short of MTs: took every scheduled MT, the route still needs more.',
+  'HV chưa đủ MT: HV đã thi hết các lượt MT đã xếp, còn thiếu lượt theo lộ trình.': 'Students short of MTs: took every scheduled MT, the route still needs more.',
   'Kế hoạch Test ›': 'Test plan ›',
   'GV chấm quá hạn · {ten}': 'Overdue marking · {ten}',
   'lâu nhất {n} ngày': 'oldest {n} days',
@@ -25,8 +25,8 @@ export const EN_GD14 = {
   '<b>Chờ duyệt</b> (cột phải): bấm dòng mở panel <b>Duyệt / Từ chối</b>.': '<b>Waiting approval</b> (right column): click a row for the <b>Approve / Reject</b> panel.',
   '<b>+ n yêu cầu</b> mở thêm ngay tại chỗ; ô <b>Chờ duyệt ›</b> mở Công việc.': '<b>+ n requests</b> shows more in place; the <b>Waiting approval ›</b> tile opens To do.',
   '<b>Lớp cần chú ý</b>: Đạt MT, SOS hiện tại, Case chưa có PA, Thi tháng này; 5 lớp cần chú ý nhất. Số trong hộp viền bấm được.': '<b>Classes to watch</b>: MT met, current SOS, cases without a PA, exams this month; top 5 classes. Boxed numbers are clickable.',
-  '<b>Giáo viên</b> · <b>Hành chính</b>: <b>Việc</b> và <b>Chấm Test</b> (% đúng hạn · Chưa làm — bấm % xem Đúng hạn / Làm muộn) · <b>Tới hôm nay</b> (Bài quá hạn — bấm để nhập hộ); hàng cuối <b>S chéo chung</b>. <b>Học thuật</b>: Đạt kỳ vọng Test · Tiến bộ · Case chưa có PA.':
-    '<b>Teachers</b> · <b>Admin</b>: <b>Tasks</b> and <b>Test marking</b> (% on time · Not done — click % for On time / Late) · <b>Up to today</b> (Overdue papers — click to enter for them); last row <b>Shared S</b>. <b>Academic</b>: Test expectation met · Progress · Cases without a PA.',
+  '<b>Giáo viên</b> · <b>Hành chính</b>: <b>Việc</b> và <b>Chấm Test</b> (% đúng hạn · Chưa làm — bấm % xem Đúng hạn / Làm muộn) · <b>Tới hôm nay</b> (Bài quá hạn — bấm để nhập điểm); hàng cuối <b>S chéo chung</b>. <b>Học thuật</b>: Đạt kỳ vọng Test · Tiến bộ · Case chưa có PA.':
+    '<b>Teachers</b> · <b>Admin</b>: <b>Tasks</b> and <b>Test marking</b> (% on time · Not done — click % for On time / Late) · <b>Up to today</b> (Overdue papers — click to enter scores); last row <b>Shared S</b>. <b>Academic</b>: Test expectation met · Progress · Cases without a PA.',
   'Dải đầu trang: <b>Việc của tôi ›</b> · <b>Lượt MT tuần này ›</b> · <b>Bài chưa nhập điểm ›</b> · <b>HV chưa đủ MT ›</b> (ⓘ nói cách đếm); bấm số mở đúng chỗ.': 'Top strip: <b>My tasks ›</b> · <b>MT sessions this week ›</b> · <b>Papers not entered ›</b> · <b>Students short of MTs ›</b> (ⓘ explains the count); click a number to open the right place.',
   '<b>Lịch sắp tới</b> (cột phải): <b>Kế hoạch Test ›</b> mở đúng tuần đang xem.': '<b>Coming up</b> (right column): <b>Test plan ›</b> opens the week you are looking at.',
   'Khối <b>GV chấm quá hạn</b>: mỗi GV một dòng (kỹ năng · lớp · số bài · lâu nhất); bấm dòng mở panel của GV đó (lớp · lượt · kỹ năng), số GV ở đầu khối mở cả nhóm.': '<b>Overdue marking</b>: one row per teacher (skills · classes · papers · oldest); click a row for that teacher\'s panel (class · session · skill), the teacher count opens them all.',

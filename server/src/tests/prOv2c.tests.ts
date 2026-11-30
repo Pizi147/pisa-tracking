@@ -34,7 +34,7 @@ export async function runPrOv2cTests(t: YThucTestKit) {
   const DOB = '2010-03-12';
   const loiO = (issues: any[], row: number, field: string) => issues.find((i) => i.row === row && i.field === field && i.muc === 'loi');
 
-  check('OV2c-0 · dữ liệu thử đủ (lớp FT CP, 2 em, QL)', () => { assert(lop && dsEm.length === 2 && ql, `lop ${lop} em ${dsEm.length} ql ${ql}`); });
+  check('OV2c-0 · dữ liệu thử đủ (lớp FT CP, 2 HV, QL)', () => { assert(lop && dsEm.length === 2 && ql, `lop ${lop} HV ${dsEm.length} ql ${ql}`); });
 
   check('OV2c-1 · Thêm HV: OV-13f (Q8) cột Email có dấu * (trống vẫn lưu — việc Thiếu email); OV-11g (Q3): Ngày sinh không *', () => {
     for (const ft of [false, true]) {
@@ -63,7 +63,7 @@ export async function runPrOv2cTests(t: YThucTestKit) {
     });
   });
 
-  check('OV2c-3 · Sửa thông tin một em: email trống → lưu; xoá email cũ → NULL; sai dạng → 400, không ghi; ngày sinh trống vẫn 400', () => {
+  check('OV2c-3 · Sửa thông tin một HV: email trống → lưu; xoá email cũ → NULL; sai dạng → 400, không ghi; ngày sinh trống vẫn 400', () => {
     thu(() => {
       const v = QL(); const id = dsEm[0].id;
       run('UPDATE students SET dob = ?, email = ? WHERE id = ?', DOB, 'cu@gmail.com', id);
@@ -80,13 +80,13 @@ export async function runPrOv2cTests(t: YThucTestKit) {
     });
   });
 
-  check('OV2c-4 · Sửa cả lớp: dòng có sửa mà em chưa có email → không lỗi; xoá email → NULL; email sai dạng → lỗi đúng ô; em thiếu ngày sinh không lỗi (OV-11g Q3)', () => {
+  check('OV2c-4 · Sửa cả lớp: dòng có sửa mà HV chưa có email → không lỗi; xoá email → NULL; email sai dạng → lỗi đúng ô; HV thiếu ngày sinh không lỗi (OV-11g Q3)', () => {
     thu(() => {
       const v = QL(); const [a, b] = [dsEm[0].id, dsEm[1].id];
       run('UPDATE students SET email = NULL, dob = ? WHERE id = ?', DOB, a);
       run('UPDATE students SET email = ?, dob = NULL WHERE id = ?', 'b@gmail.com', b);
       const ok = suaCaLop.xemTruocSuaCaLop(v, lop, { rows: [{ studentId: a, fullName: hs(a).full_name + ' X' }] });
-      assert(!ok.rows[0].issues.length, `em chưa có email bị chặn: ${JSON.stringify(ok.rows[0].issues)}`);
+      assert(!ok.rows[0].issues.length, `HV chưa có email bị chặn: ${JSON.stringify(ok.rows[0].issues)}`);
       const sai = suaCaLop.xemTruocSuaCaLop(v, lop, { rows: [{ studentId: a, email: 'abc' }] });
       assert(sai.rows[0].issues.some((i: any) => i.field === 'email'), `email sai dạng không báo: ${JSON.stringify(sai.rows[0].issues)}`);
       const thieuNs = suaCaLop.xemTruocSuaCaLop(v, lop, { rows: [{ studentId: b, fullName: hs(b).full_name + ' X' }] });
@@ -101,18 +101,18 @@ export async function runPrOv2cTests(t: YThucTestKit) {
 
   /* OV-10c (gộp 13/10): ô "Thiếu thông tin" của Tổng quan TVV = cờ `thieu_tt` của Học viên & Lớp (`missingForStudent`).
      OV-11g (Q3 chủ SP 14/10): thay ý OV-2c — em thiếu email (hoặc ngày sinh) VÀO "Thiếu thông tin", TVV cập nhật (việc không hạn). */
-  check('OV2c-5 · OV-11g (Q3): "Thiếu thông tin" ở Tổng quan TVV đếm em thiếu email', () => {
+  check('OV2c-5 · OV-11g (Q3): "Thiếu thông tin" ở Tổng quan TVV đếm HV thiếu email', () => {
     thu(() => {
       const tk = accounts.createAccount(P.admin, { email: `ov2c${accounts.EMAIL_SUFFIX}`, password: 'matkhau-ov2c', fullName: 'Thử OV2c', roles: [{ role: 'consultant', branches: ['CP'] }] }).userId as number;
       const id = dsEm[0].id;
       run('UPDATE students SET consultant_user_id = ?, dob = ?, email = ? WHERE id = ?', tk, DOB, 'co.email@gmail.com', id);
       const coEmail = soHocVien(loadPrincipal(tk));
-      assert(coEmail.tong >= 1, 'TVV không thấy em');
+      assert(coEmail.tong >= 1, 'TVV không thấy HV');
       run('UPDATE students SET email = NULL WHERE id = ?', id);
       xoaNho();
       const khongEmail = soHocVien(loadPrincipal(tk));
       assert(chipHocVien(loadPrincipal(tk)).ids.thieu_tt.includes(id) && khongEmail.dem.thieu_tt >= coEmail.dem.thieu_tt,
-        `em thiếu email không vào ô: có email ${coEmail.dem.thieu_tt}, thiếu email ${khongEmail.dem.thieu_tt}`);
+        `HV thiếu email không vào ô: có email ${coEmail.dem.thieu_tt}, thiếu email ${khongEmail.dem.thieu_tt}`);
     });
   });
 }

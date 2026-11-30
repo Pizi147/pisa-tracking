@@ -22,7 +22,7 @@ export async function runPrGopTests(t: YThucTestKit) {
   });
   const nhan = (g: string) => ({ phoi_hop: 'Báo PH kết quả Test', ghi_ket_qua_pa: 'Kết quả PA', score: 'Nhập điểm', cause: 'Xác nhận Case' } as any)[g] ?? g;
 
-  check('GOP-1a · hai em cùng lớp × loại × người → MỘT dòng "Loại · lớp · n em", con giữ nguyên khoá; một em → dòng như cũ', () => {
+  check('GOP-1a · hai HV cùng lớp × loại × người → MỘT dòng "Loại · lớp · n HV", con giữ nguyên khoá; một HV → dòng như cũ', () => {
     const ds = [
       v({ key: 'baoph:1', studentId: 1, studentName: 'An', tieuDe: 'Báo PH kết quả Test · An · Progress Test' }),
       v({ key: 'baoph:2', studentId: 2, studentName: 'Bình', tieuDe: 'Báo PH kết quả Test · Bình · Progress Test' }),
@@ -32,16 +32,16 @@ export async function runPrGopTests(t: YThucTestKit) {
     assert(r.length === 2, `số dòng: ${r.length}`);
     const g = r.find((x: any) => x.con);
     assert(g && g.key === 'gop:phoi_hop:10:u7', `khoá dòng gộp: ${g?.key}`);
-    assert(g.tieuDe === 'Báo PH kết quả Test · MB FOU 15 · 2 em', `tiêu đề: ${g.tieuDe}`);
-    assert(g.con.map((x: any) => x.key).join() === 'baoph:1,baoph:2', 'con giữ khoá từng em');
-    assert(g.studentId === null && g.classId === 10 && g.ownerId === 7 && g.count === 2 && g.actionLabel === '2 em', 'đầu dòng = lớp, đếm em');
+    assert(g.tieuDe === 'Báo PH kết quả Test · MB FOU 15 · 2 HV', `tiêu đề: ${g.tieuDe}`);
+    assert(g.con.map((x: any) => x.key).join() === 'baoph:1,baoph:2', 'con giữ khoá từng HV');
+    assert(g.studentId === null && g.classId === 10 && g.ownerId === 7 && g.count === 2 && g.actionLabel === '2 HV', 'đầu dòng = lớp, đếm HV');
     assert(g.contextLabel === 'Progress Test', `dòng phụ chung: ${g.contextLabel}`);
-    assert(g.con[0].conTen === 'An' && g.con[0].conPhu === 'Progress Test', `tên/phụ của em: ${g.con[0].conTen} / ${g.con[0].conPhu}`);
+    assert(g.con[0].conTen === 'An' && g.con[0].conPhu === 'Progress Test', `tên/phụ của HV: ${g.con[0].conTen} / ${g.con[0].conPhu}`);
     const mot = r.find((x: any) => !x.con);
-    assert(mot.key === 'baoph:3' && mot === ds[2], 'lớp một em: chính dòng cũ');
+    assert(mot.key === 'baoph:3' && mot === ds[2], 'lớp một HV: chính dòng cũ');
   });
 
-  check('GOP-1b · hạn = sớm nhất; có em quá hạn → dòng quá hạn, dòng phụ "n em quá hạn"; em quá hạn đứng đầu danh sách', () => {
+  check('GOP-1b · hạn = sớm nhất; có HV quá hạn → dòng quá hạn, dòng phụ "n HV quá hạn"; HV quá hạn đứng đầu danh sách', () => {
     const ds = [
       /* GD-20c: Ghi kết quả PA nay gộp theo CÙNG KỲ (hạn kỳ) — hai hạn khác nhau là hai dòng (prLuoiKq); luật hạn sớm nhất kiểm bằng Xác nhận Case. */
       v({ key: 'action:2', group: 'cause', studentId: 2, studentName: 'Minh', due: TODAY, urgency: 'today', tieuDe: 'Xác nhận Case Reading', phu: 'Reading', contextLabel: 'Case' }),
@@ -49,9 +49,9 @@ export async function runPrGopTests(t: YThucTestKit) {
     ];
     const [g] = d.gopViecTheoLop(ds, nhan);
     assert(g.urgency === 'overdue' && g.due === '2026-09-07', `${g.urgency} ${g.due}`);
-    assert(g.contextLabel === '1 em quá hạn', `dòng phụ: ${g.contextLabel}`);
-    assert(g.con[0].key === 'action:1', 'em quá hạn trước');
-    assert(g.con[0].conPhu === 'Reading · MT2', `phụ của em: ${g.con[0].conPhu}`);
+    assert(g.contextLabel === '1 HV quá hạn', `dòng phụ: ${g.contextLabel}`);
+    assert(g.con[0].key === 'action:1', 'HV quá hạn trước');
+    assert(g.con[0].conPhu === 'Reading · MT2', `phụ của HV: ${g.con[0].conPhu}`);
   });
 
   check('GOP-1c · khác người giữ việc / không gắn lớp / Case SOS FT (Ghi nhận xét, Xác nhận PA, Thêm PA) → KHÔNG gộp; Case FT GV tạo tay, Xác nhận Case lớp thường → gộp', () => {
@@ -85,14 +85,14 @@ export async function runPrGopTests(t: YThucTestKit) {
   });
 
   /* OV-11c (CV-17): dòng gom một đơn vị "em" — đếm em KHÁC NHAU (một em hai PA = 1 em; hai việc vẫn ở danh sách con). */
-  check('GOP-1e · hai việc của CÙNG một em (hai PA) → "1 em · 2 việc" (OV-13c, plan mục 4), danh sách con vẫn hai việc', () => {
+  check('GOP-1e · hai việc của CÙNG một HV (hai PA) → "1 HV · 2 việc" (OV-13c, plan mục 4), danh sách con vẫn hai việc', () => {
     const ds = [
       v({ key: 'action:1', group: 'ghi_ket_qua_pa', studentId: 5, studentName: 'Ngọc', tieuDe: 'Kết quả PA Writing', phu: 'Writing' }),
       v({ key: 'action:2', group: 'ghi_ket_qua_pa', studentId: 5, studentName: 'Ngọc', tieuDe: 'Kết quả PA Speaking', phu: 'Speaking' }),
     ];
     const [g] = d.gopViecTheoLop(ds, nhan);
-    assert(g.tieuDe === 'Kết quả PA · MB FOU 15 · 1 em · 2 việc' && g.actionLabel === '1 em · 2 việc' && g.con.length === 2, `${g.tieuDe} / ${g.actionLabel}`);
-    assert(g.con[0].conTen === 'Ngọc', 'con vẫn mang tên em');
+    assert(g.tieuDe === 'Kết quả PA · MB FOU 15 · 1 HV · 2 việc' && g.actionLabel === '1 HV · 2 việc' && g.con.length === 2, `${g.tieuDe} / ${g.actionLabel}`);
+    assert(g.con[0].conTen === 'Ngọc', 'con vẫn mang tên HV');
   });
 
   /* ---------------------------------------------------------------- máy chủ: myWork trả `dong`, summary đếm dòng */

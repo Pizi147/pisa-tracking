@@ -37,7 +37,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     return loadPrincipal(uid);
   };
   const moiEm = (tvv: any | null): number => {
-    const ten = `SVYT em ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
+    const ten = `SVYT HV ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
     intake.commitIntake(P.admin, { classId: classId(LOP), rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `svyt-${ten}` } as any);
     const st = conn.prepare('SELECT id FROM students WHERE full_name = ?').get(ten) as any;
     const cy = conn.prepare("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'").get(st.id) as any;
@@ -72,13 +72,13 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(h('2026-09-18', [{ tu: '2026-09-15', den: '2026-09-15' }]) === '2026-09-19', 'dừng 1 ngày → 15 + 4');
   });
 
-  await checkAsync('SVYT-K1 · GVCN lưu xử lý → MỘT việc "Báo PH · Report 1 · em", hạn hôm nay + 4, người giữ = TVV (việc của tôi + chuông)', () => thu(() => {
+  await checkAsync('SVYT-K1 · GVCN lưu xử lý → MỘT việc "Báo PH · Report 1 · HV", hạn hôm nay + 4, người giữ = TVV (việc của tôi + chuông)', () => thu(() => {
     const tvv = tvvMoi(); const sid = moiEm(tvv); const [v1] = nVp(sid, 1);
     const r = xuLy(gvcn, sid, [v1]);
     const ds = viecCua(sid);
     assert(ds.length === 1 && ds[0].measure_id === r.id && ds[0].trang_thai === 'mo' && ds[0].han === addDays(TODAY, 4) && ds[0].nhan === 'Report 1', JSON.stringify(ds));
     const it = viecToi(tvv, sid);
-    assert(it.length === 1 && it[0].mine && it[0].ownerId === tvv.userId && it[0].due === addDays(TODAY, 4) && /^Báo PH · Report 1 · SVYT em/.test(it[0].tieuDe)
+    assert(it.length === 1 && it[0].mine && it[0].ownerId === tvv.userId && it[0].due === addDays(TODAY, 4) && /^Báo PH · Report 1 · SVYT HV/.test(it[0].tieuDe)
       && it[0].viecId === ds[0].id && it[0].urgency === 'normal' && it[0].statusLabel === 'Chưa báo', JSON.stringify(it));
     const tb = chuong(tvv);
     assert(tb.length === 1 && tb[0].n === 1 && tb[0].quaHan === 0, 'chuông TVV: ' + JSON.stringify(tb));
@@ -98,7 +98,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(viecCua(sid).length === 2 && viecCua(sid)[1].han === addDays(TODAY, 4), 'lần sau: việc mới, hạn riêng');
   }));
 
-  await checkAsync('SVYT-K3 · em không có TVV → QL chi nhánh giữ; gán TVV → việc theo TVV, hạn GIỮ; đổi TVV khác → TVV cũ mất quyền', () => thu(() => {
+  await checkAsync('SVYT-K3 · HV không có TVV → QL chi nhánh giữ; gán TVV → việc theo TVV, hạn GIỮ; đổi TVV khác → TVV cũ mất quyền', () => thu(() => {
     const sid = moiEm(null); const [v1] = nVp(sid, 1);
     xuLy(gvcn, sid, [v1]);
     const it = viecToi(ql, sid);
@@ -156,14 +156,14 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     const tvv = tvvMoi(); const sid = moiEm(tvv); const [v1, v2] = nVp(sid, 2);
     const r1 = xuLy(gvcn, sid, [v1]);
     const [vA] = viecCua(sid);
-    ghi(tvv, [vA.id], 'da_bao', { ghiChu: 'Đã gọi mẹ em' });
+    ghi(tvv, [vA.id], 'da_bao', { ghiChu: 'Đã gọi mẹ HV' });
     const r2 = xuLy(gvcn, sid, [v2]);
     const vB = viecCua(sid).find((x: any) => x.measure_id === r2.id);
-    xu.thuHoiXuLy(gvcn, r2.id, { lyDo: 'Bấm nhầm em' });
+    xu.thuHoiXuLy(gvcn, r2.id, { lyDo: 'Bấm nhầm HV' });
     assert(viecCua(sid).find((x: any) => x.id === vB.id).trang_thai === 'mo', 'GVCN mới gửi, QL chưa duyệt: việc giữ');
     yc.duyetYeuCau(ql, hang("SELECT id FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho'", r2.id)[0].id);
     const b = viecCua(sid).find((x: any) => x.id === vB.id);
-    assert(b.trang_thai === 'bo' && b.bo_ly_do === 'system_thu_hoi' && b.bo_ly_do_chu === 'Bấm nhầm em', JSON.stringify(b));
+    assert(b.trang_thai === 'bo' && b.bo_ly_do === 'system_thu_hoi' && b.bo_ly_do_chu === 'Bấm nhầm HV', JSON.stringify(b));
     /* YT-BAO-PH ([XM 1] chủ SP 11/11): QL tắt "Nhờ TVV báo lại PH" → như cũ (giữ + nhãn + chuông để biết); bật (mặc định) — xem prYtBaoPh. */
     xu.thuHoiXuLy(ql, r1.id, { lyDo: 'Ghi nhầm', baoLai: false });
     const a = bp.xemViecBaoPh(tvv, vA.id);
@@ -176,7 +176,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(b2.trang_thai === 'mo' && b2.bo_ly_do === null && b2.han === vB.han, JSON.stringify(b2));
   }));
 
-  await checkAsync('SVYT-K7 · em Tạm dừng → việc ẩn (không quá hạn); quay lại → hiện, hạn = ngày quay lại + 4', () => thu(() => {
+  await checkAsync('SVYT-K7 · HV Tạm dừng → việc ẩn (không quá hạn); quay lại → hiện, hạn = ngày quay lại + 4', () => thu(() => {
     const tvv = tvvMoi(); const sid = moiEm(tvv); const [v1] = nVp(sid, 1);
     xuLy(gvcn, sid, [v1]);
     conn.prepare("UPDATE students SET status = 'inactive' WHERE id = ?").run(sid);
@@ -199,7 +199,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     ghi(tvv, [v.id], 'da_bao');
     x = viecCua(sid)[0];
     assert(x.trang_thai === 'xong' && viecToi(tvv, sid).length === 0, 'xong, hết khỏi việc của tôi');
-    ghi(tvv, [v.id], 'chua_lien_he', { ghiChu: 'Ghi nhầm em khác' });
+    ghi(tvv, [v.id], 'chua_lien_he', { ghiChu: 'Ghi nhầm HV khác' });
     const lan = hang('SELECT * FROM viec_bao_ph_lan WHERE viec_id = ? ORDER BY id', v.id);
     assert(viecCua(sid)[0].trang_thai === 'mo' && lan.length === 3 && lan[1].ngay === TODAY && lan[0].ngay === addDays(TODAY, -1) && lan[0].ghi_boi === tvv.userId, JSON.stringify(lan));
     assert(hang("SELECT 1 FROM audit_logs WHERE action = 'discipline.bao_ph' AND actor_user_id = ?", tvv.userId).length === 3, 'nhật ký 3 lần');
@@ -234,7 +234,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(ma(() => bp.xemViecBaoPh(P.cpManager, v.id)) === 403, 'xem ngoài phạm vi');
   }));
 
-  await checkAsync('SVYT-K10 · hai lần xử lý cùng em → hai việc; một lần ghi cho cả hai → hai dòng lịch sử (một giao dịch, lỗi một việc → lui cả)', () => thu(() => {
+  await checkAsync('SVYT-K10 · hai lần xử lý cùng HV → hai việc; một lần ghi cho cả hai → hai dòng lịch sử (một giao dịch, lỗi một việc → lui cả)', () => thu(() => {
     const tvv = tvvMoi(); const sid = moiEm(tvv); const [v1, v2] = nVp(sid, 2);
     xuLy(gvcn, sid, [v1]); xuLy(gvcn, sid, [v2]);
     const ds = viecCua(sid);
@@ -249,7 +249,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(viecCua(s3)[0].trang_thai === 'mo' && hang('SELECT 1 FROM viec_bao_ph_lan WHERE viec_id = ?', viecCua(s3)[0].id).length === 0, 'lui cả lần ghi');
   }));
 
-  await checkAsync('SVYT-K11 · chuông Báo PH (CHUONG-V2, từ `/my-work`): MỘT dòng loại mỗi người · quá hạn đếm · đổi TVV → sang người mới · em Tạm dừng → không đếm · ghi xong → hết', () => thu(() => {
+  await checkAsync('SVYT-K11 · chuông Báo PH (CHUONG-V2, từ `/my-work`): MỘT dòng loại mỗi người · quá hạn đếm · đổi TVV → sang người mới · HV Tạm dừng → không đếm · ghi xong → hết', () => thu(() => {
     const tvv = tvvMoi(); const moi = tvvMoi(); const sid = moiEm(tvv); const [v1] = nVp(sid, 1);
     xuLy(gvcn, sid, [v1]);
     const [v] = viecCua(sid);
@@ -260,7 +260,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(chuong(moi).length === 1 && chuong(moi)[0].quaHan === 1, 'TVV mới có chuông');
     assert(chuong(tvv).length === 0, 'TVV cũ hết dòng');
     conn.prepare("UPDATE students SET status = 'inactive' WHERE id = ?").run(sid);
-    assert(chuong(moi).length === 0, 'em Tạm dừng: không đếm');
+    assert(chuong(moi).length === 0, 'HV Tạm dừng: không đếm');
     conn.prepare("UPDATE students SET status = 'active' WHERE id = ?").run(sid);
     assert(chuong(moi).length === 1, 'quay lại: chuông lại');
     const s2 = moiEm(moi); xuLy(gvcn, s2, [nVp(s2, 1)[0]]);
@@ -286,13 +286,13 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(viecToi(tvv, sid)[0].tieuDe.startsWith(`Báo PH · ${d.nhanLoaiXuLy('suspension')} ·`) && bp.xemViecBaoPh(tvv, viecCua(sid)[0].id).nhan === d.nhanLoaiXuLy('suspension'), 'tên theo loại mới');
   }));
 
-  await checkAsync('SVYT-K12 · xử lý lô 3 em → 3 việc (mỗi em một việc, đúng người giữ)', () => thu(() => {
+  await checkAsync('SVYT-K12 · xử lý lô 3 HV → 3 việc (mỗi HV một việc, đúng người giữ)', () => thu(() => {
     const tvv = tvvMoi();
     const ems = [moiEm(tvv), moiEm(tvv), moiEm(null)];
     for (const sid of ems) nVp(sid, 3);
     const kq = lo.loXuLy(gvcn, classId(LOP), { em: ems.map((studentId) => ({ studentId })), performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã gửi report cho gia đình qua Zalo' });
     assert(kq.em.every((x: any) => x.ok), JSON.stringify(kq.em));
-    assert(ems.every((sid) => viecCua(sid).length === 1), 'mỗi em một việc');
+    assert(ems.every((sid) => viecCua(sid).length === 1), 'mỗi HV một việc');
     assert(viecToi(tvv, ems[0]).length === 1 && viecToi(tvv, ems[1]).length === 1 && viecToi(ql, ems[2]).length === 1, 'người giữ');
   }));
 
@@ -367,7 +367,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(ma(() => ghi(gvbm, [v.id], 'chua_lien_he', { khoa: 'k-2' })) === 403, 'khoá trùng vẫn kiểm quyền');
   }));
 
-  await checkAsync('HAN-X05 · QL chi nhánh chỉ thấy việc em chi nhánh mình (lọc trong câu); QL chi nhánh khác không thấy', () => thu(() => {
+  await checkAsync('HAN-X05 · QL chi nhánh chỉ thấy việc HV chi nhánh mình (lọc trong câu); QL chi nhánh khác không thấy', () => thu(() => {
     const sid = moiEm(null); const [v1] = nVp(sid, 1);
     xuLy(gvcn, sid, [v1]);
     assert(viecToi(ql, sid).length === 1 && viecToi(P.cpManager, sid).length === 0, 'theo chi nhánh');

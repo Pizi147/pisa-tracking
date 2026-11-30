@@ -66,7 +66,7 @@ export async function runPrP1CongViecTests(t: any) {
         try { viec = (studentProfile(p, sid) as any).dauHoSo.viec.cuaBan; } catch (e: any) { if (e?.status === 403) continue; throw e; }
         for (const v of viec.filter((x) => (x.loai === 'ghi-ket-qua' || x.loai === 'xac-nhan-pa'))) {
           so++;
-          assert(cv.has(v.key), `${p.fullName} · em ${sid}: hồ sơ có "${v.chu}" (${v.key}, hạn ${v.han}) mà Công việc không có`);
+          assert(cv.has(v.key), `${p.fullName} · HV ${sid}: hồ sơ có "${v.chu}" (${v.key}, hạn ${v.han}) mà Công việc không có`);
         }
       }
     }

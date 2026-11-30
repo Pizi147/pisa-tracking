@@ -53,7 +53,7 @@ export async function runPrLuiA2Tests(t: YThucTestKit) {
   /* PR-PA (§8): Người phụ trách → Người dạy tuần này (body `nguoiDay`); Tự học không có ô người → PA Tutor (không Số buổi: không bắt người). */
   const TUTOR = { kind: 'tutor', description: 'Tutor Listening — nghe chép hai buổi mỗi tuần' };
   const dongCase = (caseId: number, ivId: number) => {
-    ketQua(ivId, { decision: 'end', outcome: 'improved', note: 'Em nghe số và tên riêng đúng hết' });
+    ketQua(ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết' });
     cases.closeCaseOutcome(P.mbManager, caseId, { outcome: 'much_better', note: 'MT3 Listening lên 6.0, không còn sai dạng điền số' });
   };
   const QL = P.mbManager;
@@ -162,7 +162,7 @@ export async function runPrLuiA2Tests(t: YThucTestKit) {
     const sid2 = moiEm();
     const c2 = taoCase(sid2);
     const sosAuto: any = sosAutoMod;
-    tx(() => sosAuto.apDungKhongTheoDoi(conn, { doi_tuong_id: c2, du_lieu: JSON.stringify({ reasonCode: 'other' }), ly_do: 'Em đã tiến bộ' }, QL.userId));
+    tx(() => sosAuto.apDungKhongTheoDoi(conn, { doi_tuong_id: c2, du_lieu: JSON.stringify({ reasonCode: 'other' }), ly_do: 'HV đã tiến bộ' }, QL.userId));
     assert(mot('SELECT status FROM sos_cases WHERE id = ?', c2).status === 'done', 'chưa đóng KCTD');
     cases.moLaiCase(P.admin, c2);
     const r = mot('SELECT status, dismiss_reason_code FROM sos_cases WHERE id = ?', c2);
@@ -364,7 +364,7 @@ export async function runPrLuiA2Tests(t: YThucTestKit) {
     const ivId = themPa(caseId);
     ketQua(ivId);
     ketQua(ivId, { decision: 'adjust', decisionNote: 'Tăng lên 20 phút', adjust: { description: 'Tự học Listening — nghe chép 20 phút mỗi ngày' } });
-    ketQua(ivId, { decision: 'end', outcome: 'improved', note: 'Em nghe số và tên riêng đúng hết' });
+    ketQua(ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết' });
     const eff: any = effMod;
     assert(eff.planOutcomes({ studentIds: [sid] }).some((r: any) => r.id === ivId), 'Phân tích chưa có PA');
     const iv2 = themPa(caseId, { description: 'Nghe lại bài MT2 với GVBM 2 buổi' });

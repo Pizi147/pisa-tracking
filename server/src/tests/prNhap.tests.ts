@@ -89,7 +89,7 @@ export async function runPrNhapTests(t: YThucTestKit) {
     assert(g.cotBoQua.join() === 'Ghi chú', JSON.stringify(g.cotBoQua));
   });
 
-  check('NHAP (3) · xem trước FT: ngày không có thật, thiếu ngày sinh / email không lỗi (OV-11g Q3), dự kiến thi tháng, lộ trình theo em (#9: LT2 nhận, mã lạ lưu ý)', () => {
+  check('NHAP (3) · xem trước FT: ngày không có thật, thiếu ngày sinh / email không lỗi (OV-11g Q3), dự kiến thi tháng, lộ trình theo HV (#9: LT2 nhận, mã lạ lưu ý)', () => {
     const pv = intake.previewIntake(P.admin, { classId: ft, rows: [
       { fullName: 'A', dob: '31/02/2010', email: 'a@b.vn' },
       { fullName: 'B' },
@@ -122,7 +122,7 @@ export async function runPrNhapTests(t: YThucTestKit) {
     assert(r.added === 1, `trùng hồ sơ bị chặn: ${JSON.stringify(r.failed)}`);
   });
 
-  check('NHAP (3) · ghi: email, ngày thi (ngày → tháng + tuần), lộ trình theo em (#9), hangDaThem', () => {
+  check('NHAP (3) · ghi: email, ngày thi (ngày → tháng + tuần), lộ trình theo HV (#9), hangDaThem', () => {
     const r = intake.commitIntake(P.admin, { classId: ft, idempotencyKey: 'nhap-3-ghi', rows: [
       { fullName: 'Nhập Có Email', dob: '2010-01-01', email: 'X@Y.vn', examDate: '15/01/2027', route: 'LT2' },
       { fullName: 'Nhập Thiếu Email', dob: '31/02/2010' },   // OV-11g: thiếu ngày sinh / email đã thêm được — dòng lỗi giờ là ngày sinh sai
@@ -157,7 +157,7 @@ export async function runPrNhapTests(t: YThucTestKit) {
     assert(tuanCua('N47 Có Tuần') === d.mondayOfDate(kg), `cột Excel thắng: ${tuanCua('N47 Có Tuần')}`);
     const lichSu = (ten: string) => (conn.prepare(`SELECT COUNT(*) n FROM assessment_attempts a JOIN students s ON s.id = a.student_id
         WHERE s.full_name = ? AND a.kind = 'mock' AND a.lich_su = 1`).get(ten) as any).n;
-    assert(lichSu('N47 Mặc Định') === 0, `em vào hôm nay không có MT lịch sử: ${lichSu('N47 Mặc Định')}`);
+    assert(lichSu('N47 Mặc Định') === 0, `HV vào hôm nay không có MT lịch sử: ${lichSu('N47 Mặc Định')}`);
     const sai = intake.previewIntake(P.admin, { classId: lop.id, defaultStartWeek: '31/02/2026', rows: [{ fullName: 'F', dob: '2010-01-01', email: 'f@g.vn' }] });
     assert(sai.issues.some((i: any) => i.row === 0 && i.field === 'startWeek' && i.muc === 'loi'), 'tuần cả lô sai không báo');
     assert(sai.rows[0].issues.some((i: any) => i.field === 'startWeek' && i.muc === 'loi'), 'dòng theo tuần cả lô sai vẫn thêm được');
@@ -203,27 +203,27 @@ export async function runPrNhapTests(t: YThucTestKit) {
 
   const luotCua = (ten: string) => conn.prepare(`SELECT a.attempt_no, a.lich_su FROM assessment_attempts a
       JOIN students s ON s.id = a.student_id WHERE s.full_name = ? AND a.status <> 'cancelled' ORDER BY a.attempt_no`).all(ten) as any[];
-  check('NHAP (7) · Đã thi tới MT + báo trước MT lịch sử: em cũ học 22 tuần, đã thi tới MT4 → 4 lượt lịch sử; khối kết quả đếm đúng', () => {
+  check('NHAP (7) · Đã thi tới MT + báo trước MT lịch sử: HV cũ học 22 tuần, đã thi tới MT4 → 4 lượt lịch sử; khối kết quả đếm đúng', () => {
     const h = demoToday();
     const tuan22 = t.addDays(d.mondayOfDate(h), -7 * 22);
-    const dong = { fullName: 'Nhập Em Cũ MT4', dob: '2010-01-01', email: 'cu@demo.test', startWeek: tuan22, daThiToiMt: '4' };
+    const dong = { fullName: 'Nhập HV Cũ MT4', dob: '2010-01-01', email: 'cu@demo.test', startWeek: tuan22, daThiToiMt: '4' };
     const pv = intake.previewIntake(P.admin, { classId: ft, rows: [dong] });
     const ly = pv.rows[0].issues.find((i: any) => i.field === 'startWeek');
     assert(ly && ly.muc === 'luu_y' && /4 MT sẽ là MT cũ \(MT1, MT2, MT3, MT4\)/.test(ly.message), JSON.stringify(pv.rows[0].issues));
     const r = intake.commitIntake(P.admin, { classId: ft, rows: [dong], idempotencyKey: 'nhap-7-cu' });
-    const ls = luotCua('Nhập Em Cũ MT4');
+    const ls = luotCua('Nhập HV Cũ MT4');
     assert(ls.length === 4 && ls.every((a) => a.lich_su === 1), JSON.stringify(ls));
     assert(r.mt.soEm === 1 && r.mt.soEmCoLichSu === 1 && r.mt.soLuotLichSu === 4 && r.mt.luotLichSuDau, JSON.stringify(r.mt));
   });
 
-  check('NHAP (7) · em FT bắt đầu tuần này → 3 lượt thường, không lưu ý; "Đã thi tới MT" 9 → lỗi; lớp thường → lưu ý, không lượt', () => {
+  check('NHAP (7) · HV FT bắt đầu tuần này → 3 lượt thường, không lưu ý; "Đã thi tới MT" 9 → lỗi; lớp thường → lưu ý, không lượt', () => {
     const tuanNay = d.mondayOfDate(demoToday());
-    const moi = { fullName: 'Nhập Em Mới Tuần Này', dob: '2010-01-01', email: 'moi@demo.test', startWeek: tuanNay };
+    const moi = { fullName: 'Nhập HV Mới Tuần Này', dob: '2010-01-01', email: 'moi@demo.test', startWeek: tuanNay };
     const pv = intake.previewIntake(P.admin, { classId: ft, rows: [moi, { fullName: 'Nhập Sai MT', dob: '2010-01-01', email: 'x@demo.test', daThiToiMt: '9' }] });
     assert(!pv.rows[0].issues.some((i: any) => i.field === 'startWeek'), JSON.stringify(pv.rows[0].issues));
     assert(pv.rows[1].issues.some((i: any) => i.field === 'daThiToiMt' && i.muc === 'loi'), 'Đã thi tới MT 9 phải lỗi');
     const r = intake.commitIntake(P.admin, { classId: ft, rows: [moi], idempotencyKey: 'nhap-7-moi' });
-    const ls = luotCua('Nhập Em Mới Tuần Này');
+    const ls = luotCua('Nhập HV Mới Tuần Này');
     assert(ls.length === 3 && ls.every((a) => a.lich_su === 0) && r.mt.soLuotLichSu === 0, JSON.stringify(ls));
     const th = { fullName: 'Nhập Lớp Thường MT', dob: '2010-01-01', email: 'th@demo.test', daThiToiMt: '3' };
     const pvt = intake.previewIntake(P.admin, { classId: thuong, rows: [th] });

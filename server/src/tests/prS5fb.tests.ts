@@ -27,8 +27,8 @@ export async function runPrS5fbTests(t: YThucTestKit) {
     `SELECT ta.user_id u FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE c.code = ? AND ta.skill = ? AND ta.status = 'active' AND ta.is_core = 0`, lop, skill).u);
   const paBt = (caseId: number) => get(`SELECT * FROM case_interventions WHERE case_id = ? AND kind = 'bo_tro' AND status != 'cancelled' ORDER BY id LIMIT 1`, caseId);
   const caseTheoMon = (hv: number, topic: string) => get('SELECT * FROM sos_cases WHERE student_id = ? AND topic = ? ORDER BY id DESC', hv, topic);
-  const XN = (topic: string) => ({ primaryCode: d.issuesForTopic(topic, 'FOU')[0].code, urgency: 'attention', moTa: 'Em mất điểm ở phần này, thiếu nền tảng ngữ pháp cơ bản.' });
-  const KQ = { outcome: 'improved', note: 'Em viết đúng thì ở phần đặt câu, còn nhầm thì quá khứ.', decision: 'keep' };
+  const XN = (topic: string) => ({ primaryCode: d.issuesForTopic(topic, 'FOU')[0].code, urgency: 'attention', moTa: 'HV mất điểm ở phần này, thiếu nền tảng ngữ pháp cơ bản.' });
+  const KQ = { outcome: 'improved', note: 'HV viết đúng thì ở phần đặt câu, còn nhầm thì quá khứ.', decision: 'keep' };
 
   /** Em MB FOU 12 trượt Giữa khoá G+V và P → hai Case cùng nhóm PA bổ trợ chung; G+V đã xác nhận nguyên nhân. */
   const emFou = (ten: string) => {

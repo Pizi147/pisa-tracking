@@ -36,7 +36,7 @@ export async function runPrOv13bTests(t: YThucTestKit) {
   const W = week.ensurePeriod('2026-11-02').id as number;
   week.ensurePeriod('2026-11-09');
   const TRONG = '2026-11-04';
-  const sid = (intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: 'OV13b Em A', target: 7, email: 'ov13b@demo.test', dob: '2010-01-01' }],
+  const sid = (intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: 'OV13b HV A', target: 7, email: 'ov13b@demo.test', dob: '2010-01-01' }],
     idempotencyKey: 'ov13b-a' }).studentIds[0]) as number;
   const luot = all(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' ORDER BY attempt_no`, sid).map((r) => r.id as number).pop()!;
 
@@ -71,7 +71,7 @@ export async function runPrOv13bTests(t: YThucTestKit) {
   const loaiKhac = (kind: string) => (['extra_homework', 'teaching_adjust'] as const).find((k) => k !== kind)!;
   const deXuat = (goc: any, o: Record<string, unknown> = {}) => ({
     kind: loaiKhac(goc.kind), description: '3 bài Listening / tuần trên lớp, GV kèm 15 phút cuối buổi.', performerSelf: true,
-    lyDo: 'Em không tự học ở nhà được, cần GV kèm trên lớp.', ...o,
+    lyDo: 'HV không tự học ở nhà được, cần GV kèm trên lớp.', ...o,
   });
   /** Xác nhận PA đủ ô bắt buộc (OV-13b §9): Nội dung · Người dạy (loại có người) · Số buổi (Tutor). */
   const du = (goc: any, o: Record<string, unknown> = {}) => ({ description: 'Nghe Section 2–3 có số liệu, chép chính tả 10 câu mỗi buổi.',
@@ -83,7 +83,7 @@ export async function runPrOv13bTests(t: YThucTestKit) {
   check('OV13b-1 · gửi lúc Xác nhận PA: PA gốc CHỜ (chưa chạy), Case "Chờ duyệt đổi PA", việc Xác nhận PA rời GV; kiểm lý do / loại / quyền', () => thu(() => {
     const { caseId, goc } = dungCase();
     assert(viecXn(GV, caseId).length === 1, 'trước: GV có việc Xác nhận PA');
-    assert(loi(() => doiPa.deXuatDoiPa(GV, goc.id, deXuat(goc, { lyDo: 'Em ở xa' })))?.status === 400, 'lý do < 10 ký tự → 400');
+    assert(loi(() => doiPa.deXuatDoiPa(GV, goc.id, deXuat(goc, { lyDo: 'HV ở xa' })))?.status === 400, 'lý do < 10 ký tự → 400');
     assert(loi(() => doiPa.deXuatDoiPa(GV, goc.id, deXuat(goc, { kind: goc.kind })))?.status === 400, 'cùng loại → 400');
     assert(loi(() => doiPa.deXuatDoiPa(GV, goc.id, deXuat(goc, { kind: 'bo_tro' })))?.status === 400, 'loại ngoài danh sách → 400');
     assert(loi(() => doiPa.deXuatDoiPa(P.w1Teacher, goc.id, deXuat(goc)))?.status === 403, 'GV kỹ năng khác → 403');
@@ -123,7 +123,7 @@ export async function runPrOv13bTests(t: YThucTestKit) {
     const iv = ivCua(GV, caseId, goc.id);
     assert(iv.awaitingConfirmation && iv.doiPa?.trangThai === 'tu_choi' && /Giữ Xếp tự học/.test(iv.doiPa.lyDoTuChoi), `lý do từ chối: ${JSON.stringify(iv.doiPa)}`);
     assert(viecXn(GV, caseId).length === 1, 'việc quay lại');
-    doiPa.deXuatDoiPa(GV, goc.id, deXuat(goc, { lyDo: 'Đề xuất lại: em đã đổi lịch, cần GV kèm.' }));
+    doiPa.deXuatDoiPa(GV, goc.id, deXuat(goc, { lyDo: 'Đề xuất lại: HV đã đổi lịch, cần GV kèm.' }));
     assert(theCho(goc.id), 'đề xuất lại được');
   }));
 
@@ -203,7 +203,7 @@ export async function runPrOv13bTests(t: YThucTestKit) {
       const badge = dm.badgeLop({ vai: 'ql', needsPlacement: false, canXepLop: 0, missingSkills: [], soBaiChoCham: 0, phase: 'running', missingCount: 0, soViecQuaHan: n.viec });
       const qh = [...badge.hien, ...badge.an].find((x: any) => x.key === 'qua-han');
       assert(n.viec === dong && qh?.nhan === `Quá hạn · ${dong} việc`, `lớp ${id}: badge "${qh?.nhan}" ≠ ${dong} dòng`);
-      assert(n.em <= n.viec && n.em === new Set(ds.filter((v: any) => v.classId === id && v.quaHan && v.studentId !== null).map((v: any) => v.studentId)).size, 'số em cùng nguồn');
+      assert(n.em <= n.viec && n.em === new Set(ds.filter((v: any) => v.classId === id && v.quaHan && v.studentId !== null).map((v: any) => v.studentId)).size, 'số HV cùng nguồn');
     }
   });
 
@@ -223,7 +223,7 @@ export async function runPrOv13bTests(t: YThucTestKit) {
     doiPa.deXuatDoiPa(GV, goc2.id, deXuat(goc2));
     const a = theCho(goc2.id);
     yeuCau.tuChoiYeuCau(QL, a.id, 'Chưa đủ lý do, ghi rõ hơn.');
-    doiPa.deXuatDoiPa(GV, goc2.id, deXuat(goc2, { lyDo: 'Đề xuất lại: em đã đổi lịch, cần GV kèm.' }));
+    doiPa.deXuatDoiPa(GV, goc2.id, deXuat(goc2, { lyDo: 'Đề xuất lại: HV đã đổi lịch, cần GV kèm.' }));
     assert(loi(() => yeuCau.huyQuyetDinh(QL, a.id))?.status === 400, 'thẻ cũ đã có thẻ mới → 400');
     assert(all(`SELECT id FROM yeu_cau_duyet WHERE loai = 'de_xuat_pa' AND trang_thai = 'cho' AND json_extract(du_lieu, '$.thayPaId') = ?`, goc2.id).length === 1, 'một thẻ chờ');
   }));
@@ -273,14 +273,14 @@ export async function runPrOv13bTests(t: YThucTestKit) {
     sosAuto.xacNhanPaQuyChe(GV, goc.id, du(goc));
     doiPa.deXuatDoiPa(GV, goc.id, deXuat(one('SELECT * FROM case_interventions WHERE id = ?', goc.id)));
     const the = theCho(goc.id);
-    cases.ketThucPaQuyChe(QL, goc.id, { lyDo: 'Em chuyển lớp, dừng PA theo quy chế.' });
+    cases.ketThucPaQuyChe(QL, goc.id, { lyDo: 'HV chuyển lớp, dừng PA theo quy chế.' });
     const y = one('SELECT trang_thai, ly_do_dong, nguoi_duyet FROM yeu_cau_duyet WHERE id = ?', the.id);
     assert(y.trang_thai === 'tu_dong' && y.ly_do_dong === 'PA gốc đã kết thúc' && y.nguoi_duyet === QL.userId, `thẻ: ${JSON.stringify(y)}`);
     const g = one('SELECT status, closed_reason, superseded_by FROM case_interventions WHERE id = ?', goc.id);
     assert(g.status === 'completed' && g.closed_reason === 'ket_thuc_som' && g.superseded_by === null, `PA gốc: ${JSON.stringify(g)}`);
     assert(one('SELECT status FROM case_interventions WHERE id = ?', the.doi_tuong_id).status === 'cancelled', 'PA mới huỷ');
     assert(one(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND entity_type = 'yeu_cau_duyet' AND entity_id = ?`, GV.userId, the.id).n === 1, 'báo người đề xuất');
-    for (const [ten, fn] of [['duyệt', () => yeuCau.duyetYeuCau(QL, the.id, {})], ['từ chối', () => yeuCau.tuChoiYeuCau(QL, the.id, 'Không hợp lý lắm cho em.')],
+    for (const [ten, fn] of [['duyệt', () => yeuCau.duyetYeuCau(QL, the.id, {})], ['từ chối', () => yeuCau.tuChoiYeuCau(QL, the.id, 'Không hợp lý lắm cho HV.')],
       ['huỷ', () => yeuCau.huyQuyetDinh(QL, the.id)]] as [string, () => unknown][]) {
       assert(loi(fn)?.status === 400, `${ten} sau khi thẻ tự đóng phải 400: ${loi(fn)?.message}`);
     }

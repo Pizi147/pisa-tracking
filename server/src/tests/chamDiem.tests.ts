@@ -396,7 +396,7 @@ export async function runChamDiemTests(t: YThucTestKit) {
     }
     const baoCase = (extra: Record<string, unknown>) => casesSvc.reportIssue(P.normalCoreTeacher, {
       studentId: a.student_id, topic: 'listening', title: 'Listening dưới ngưỡng (PR-Rc1)',
-      summary: 'Đã xem lại bài, em vướng đúng phần nghe này của môn.',
+      summary: 'Đã xem lại bài, HV vướng đúng phần nghe này của môn.',
       primaryCode: d.issuesForTopic('listening')[0].code, ...extra,
     }) as any;
     /* Case CŨ của môn này đã xong (như Case nhập bù — đóng ngay lúc tạo), rồi một Case MỚI đang mở cùng môn, cùng khoá. */
@@ -485,9 +485,9 @@ export async function runChamDiemTests(t: YThucTestKit) {
     xoaO(ft, 'listening');
     attempts.saveScore(P.admin, ft, 'listening', { rawScore: 25 });
     attempts.saveScore(P.admin, ft, 'listening', { rawScore: 25 });
-    attempts.saveScore(P.admin, ft, 'listening', { note: 'Em làm bài đủ giờ' });
+    attempts.saveScore(P.admin, ft, 'listening', { note: 'HV làm bài đủ giờ' });
     const o: any = dauCua(ft, 'listening');
-    assert(o.raw_score === 25 && o.note === 'Em làm bài đủ giờ', 'Fast Track: lưu lại cùng điểm và sửa ghi chú không bị chặn');
+    assert(o.raw_score === 25 && o.note === 'HV làm bài đủ giờ', 'Fast Track: lưu lại cùng điểm và sửa ghi chú không bị chặn');
   });
 
   // ---------------------------------------------------------------- Lịch Test (PR-UX1: gộp Cần chấm vào đây)
@@ -514,7 +514,7 @@ export async function runChamDiemTests(t: YThucTestKit) {
     assert(new Set(no.map((x: any) => x.key)).size === no.length, 'Khoá dòng không trùng');
     for (const x of no) {
       assert(x.key === `${x.classId}:${x.kind}:${x.attemptNo ?? 0}:${x.periodId ?? 0}`, `Khoá = lớp + đợt + tuần: ${x.key}`);
-      assert(x.attemptIds.length >= x.soHv && x.soHv > 0, `Dòng ${x.key}: có em, có lượt`);
+      assert(x.attemptIds.length >= x.soHv && x.soHv > 0, `Dòng ${x.key}: có HV, có lượt`);
       /* GD-11a (R7.6): lưới theo tuần → thẳng Lịch Test đúng lớp; lượt lớp thường không theo tuần → đường cũ (panel Nhập điểm lớp). */
       assert(x.hrefDayDu.startsWith(`/test/lich?classId=${x.classId}`) || x.hrefDayDu.startsWith(`/nhap-diem/${x.classId}?kind=`), `Mở lưới đầy đủ: ${x.hrefDayDu}`);
       assert(x.quaHan === (!!x.han && x.han < TODAY), `Quá hạn theo hạn sớm nhất: ${x.key}`);
@@ -579,7 +579,7 @@ export async function runChamDiemTests(t: YThucTestKit) {
     const r3 = cham.lichTest(P.mbManager, tuan.id, null, TODAY);
     const nghe = (x: any) => dongCuaLop(x, 'MB FOU 12')
       .filter((y: any) => y.kyNang.includes('listening')).reduce((n: number, y: any) => n + y.soHv, 0);
-    assert(nghe(r3) === nghe(r) - 1, `Tuần cũ bớt đúng một em Listening: ${nghe(r)} → ${nghe(r3)}`);
+    assert(nghe(r3) === nghe(r) - 1, `Tuần cũ bớt đúng một HV Listening: ${nghe(r)} → ${nghe(r3)}`);
   });
 
   /* PR-LT3: khối 1 (quá hạn) — ô của BA_TRUOC và HAI_TRUOC đều ở đây, mỗi tuần một dòng; nhìn từ tuần nào cũng như nhau. */
@@ -596,13 +596,13 @@ export async function runChamDiemTests(t: YThucTestKit) {
     const kNay = `${LOP}:progress:7:${tuanId(HAI_TRUOC)}`;
     const truoc = dongNo(P.admin, kTruoc);
     assert(truoc && truoc.luiLich === null, 'Chưa dời gì thì không có dòng "lùi lịch"');
-    assert(truoc.attemptIds.join() === String(aid), 'Dòng chỉ có lượt của em này');
+    assert(truoc.attemptIds.join() === String(aid), 'Dòng chỉ có lượt của HV này');
     /* OV-11a (Q1): "-" ghi TRONG tuần thi (thứ Tư) → dời tuần sau; ghi bù hôm nay (3 tuần sau) thì là Không dự thi, không dời. */
     regular.reportRegularNoShow(P.admin, aid, 'listening', true, t.addDays(BA_TRUOC, 2));
     const d1 = dongNo(P.admin, kNay);
     assert(d1 && d1.luiLich, 'Môn đã dời sang tuần này phải có "lùi lịch"');
     assert(d1.luiLich.kyNang === 'listening', `Đúng môn: ${d1.luiLich.kyNang}`);
-    assert(d1.luiLich.hv.length === 1 && d1.luiLich.hv[0] === ten, `Đúng tên em: ${d1.luiLich.hv.join(', ')}`);
+    assert(d1.luiLich.hv.length === 1 && d1.luiLich.hv[0] === ten, `Đúng tên HV: ${d1.luiLich.hv.join(', ')}`);
     assert(d1.luiLich.tuTuanStart === BA_TRUOC && d1.luiLich.sangTuanStart === HAI_TRUOC,
       `Từ ${BA_TRUOC} sang ${HAI_TRUOC}: ${d1.luiLich.tuTuanStart} → ${d1.luiLich.sangTuanStart}`);
     assert(d1.kyNang.includes('listening'), 'Môn lùi vẫn là việc phải chấm');
@@ -685,7 +685,7 @@ export async function runChamDiemTests(t: YThucTestKit) {
         const w = l.dong.filter((x: any) => x.kyNang.includes('writing'));
         if (w.length) coViet = true;
         /* Writing FT: mỗi em hai bài (W1, W2) — dòng kỹ năng đếm bài, không đếm em. */
-        for (const x of w) assert(x.conBai <= 2 * x.soHv, `${c.code} ${x.key}: ${x.conBai} bài > 2 × ${x.soHv} em`);
+        for (const x of w) assert(x.conBai <= 2 * x.soHv, `${c.code} ${x.key}: ${x.conBai} bài > 2 × ${x.soHv} HV`);
       }
     }
     assert(coViet, 'Seed: phải có lớp FT thi Writing tuần này để kiểm W1 + W2');
@@ -742,7 +742,7 @@ export async function runChamDiemTests(t: YThucTestKit) {
     assert(r.lop.find((l: any) => l.key === `${LOP}:final`).dotLabel === 'Final Test', 'Tên đợt lớp thường');
   });
 
-  check('PR-Rc1 · Q14 Lịch Test: tuần chưa tới là "Chưa đến lịch"; em vắng không được đếm vào dòng', () => {
+  check('PR-Rc1 · Q14 Lịch Test: tuần chưa tới là "Chưa đến lịch"; HV vắng không được đếm vào dòng', () => {
     const tuanXa = t.addDays(d.mondayOfDate(TODAY), 9 * 7);
     const { attemptId } = taoBaiThuong(tuanXa);
     const pid = (conn.prepare('SELECT id FROM report_periods WHERE week_start = ?').get(tuanXa) as any).id;
@@ -754,6 +754,6 @@ export async function runChamDiemTests(t: YThucTestKit) {
     const truoc = l1.dong.find((x: any) => x.kyNang.includes('reading')).soHv;
     conn.prepare(`UPDATE attempt_skills SET sit_status = 'absent' WHERE attempt_id = ? AND skill = 'reading'`).run(attemptId);
     const sau = lopOf()?.dong.find((x: any) => x.kyNang.includes('reading'))?.soHv ?? 0;
-    assert(sau === truoc - 1, `Em vắng Reading rời khỏi số em của dòng: ${truoc} → ${sau}`);
+    assert(sau === truoc - 1, `HV vắng Reading rời khỏi số HV của dòng: ${truoc} → ${sau}`);
   });
 }

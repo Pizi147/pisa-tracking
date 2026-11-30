@@ -96,7 +96,7 @@ export async function runPrOv15fTests(t: YThucTestKit) {
     assert(JSON.stringify(dem) === JSON.stringify({ chotNgay: 2, giuThang: 1, chuyenThang: 1, canXacNhan: 1, chuaRa: 3, chuaCoDuKien: 2 }), JSON.stringify(dem));
   });
 
-  check('F15-2 · Xuất danh sách (hàm thuần): ba mẫu cột, chọn cột, ô thiếu để trống, một hàng một em', () => {
+  check('F15-2 · Xuất danh sách (hàm thuần): ba mẫu cột, chọn cột, ô thiếu để trống, một hàng một HV', () => {
     assert(d.COT_THEO_MAU['theo-doi-sos'].length === 11 && d.COT_THEO_MAU['co-ban'].length === 4, 'Cơ bản 4 cột · Theo dõi SOS 11 cột (mockup 5)');
     assert(d.cotXuatDs('co-ban', null).join() === d.COT_THEO_MAU['co-ban'].join(), 'không chọn = cột của mẫu');
     assert(d.cotXuatDs('co-ban', ['target', 'ten', 'lạ']).join() === 'ten,target', 'chỉ khoá hợp lệ, giữ thứ tự chuẩn');
@@ -108,7 +108,7 @@ export async function runPrOv15fTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ 2 · Lịch thi
-  await checkAsync('F15-3 · GET lich-thi: em có tháng chọn + em chưa có dự kiến; không lẫn tháng khác; quyền sửa theo vai', async () => {
+  await checkAsync('F15-3 · GET lich-thi: HV có tháng chọn + HV chưa có dự kiến; không lẫn tháng khác; quyền sửa theo vai', async () => {
     const l = lop();
     const a = em(l, 'Bùi Thảo Vy', { month: M1 }), b = em(l, 'Hoàng Bảo Ngọc', { month: M2 }), c = em(l, 'Tạ Minh Quân', { date: `${M1}-14` }), n = em(l, 'Dương Tuấn Kiên');
     await voiMayChu(async (goi) => {
@@ -179,7 +179,7 @@ export async function runPrOv15fTests(t: YThucTestKit) {
     });
   });
 
-  await checkAsync('F15-5 · Lịch thi theo vai: Admin chi nhánh sửa được dự kiến thi; GVCN của lớp sửa được; RKC: em lưu trữ sửa được', async () => {
+  await checkAsync('F15-5 · Lịch thi theo vai: Admin chi nhánh sửa được dự kiến thi; GVCN của lớp sửa được; RKC: HV lưu trữ sửa được', async () => {
     const l = lop();
     const a = em(l, 'Kiều Thu Trang', { month: M1 }), b = em(l, 'Trịnh Mai Anh', { month: M1 });
     const gvcn = nguoi('teacher', ['MB']);
@@ -193,25 +193,25 @@ export async function runPrOv15fTests(t: YThucTestKit) {
       assert(r.rows.every((z: any) => z.coTheSua === true || z.coTheSua === false), 'có cờ quyền ở mọi hàng');
       conn.prepare(`UPDATE students SET archived_at = ? WHERE id = ?`).run(NOW, b.sid);
       const e = await loi(await goi(QL, `/hoc-vien-lop/lich-thi/${b.cy}`, put({ ketLuan: 'giu-thang' })));
-      assert(e.status === 200, `RKC (mở Q-B1): em lưu trữ sửa được dự kiến thi: ${JSON.stringify(e)}`);
+      assert(e.status === 200, `RKC (mở Q-B1): HV lưu trữ sửa được dự kiến thi: ${JSON.stringify(e)}`);
       /* Ngoài phạm vi: QL chi nhánh khác và TVV chi nhánh khác không sửa được lịch thi của em chi nhánh này. */
       const tvvCp = nguoi('consultant', ['CP']);
       for (const [ai, ten] of [[P.cpManager.userId as number, 'Head CP'], [tvvCp, 'TVV CP']] as const) {
         const x = await loi(await goi(ai, `/hoc-vien-lop/lich-thi/${a.cy}`, put({ ketLuan: 'can-xac-nhan' })));
-        assert(x.status === 403, `${ten} sửa em chi nhánh khác → 403: ${JSON.stringify(x)}`);
+        assert(x.status === 403, `${ten} sửa HV chi nhánh khác → 403: ${JSON.stringify(x)}`);
       }
     });
   });
 
   // ------------------------------------------------------------------ 3 · Xuất danh sách
-  await checkAsync('F15-6 · POST /hoc-vien-lop/xuat: một hàng một em, mẫu cột, em học hai lớp ghi cả hai, xem trước không ghi nhật ký, 0 em / ngoài phạm vi bị chặn', async () => {
+  await checkAsync('F15-6 · POST /hoc-vien-lop/xuat: một hàng một HV, mẫu cột, HV học hai lớp ghi cả hai, xem trước không ghi nhật ký, 0 HV / ngoài phạm vi bị chặn', async () => {
     const l1 = lop(), l2 = lop();
     const a = em(l1, 'Nguyễn Hữu Phát', { email: 'phat.nh@pisa.edu.vn', month: M1 }), b = em(l1, '=HYPERLINK("x")');
     conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`).run(a.sid, l2, TODAY, NOW);
     await voiMayChu(async (goi) => {
       const truoc = all(`SELECT 1 FROM audit_logs WHERE action = 'hoc_vien.xuat_excel'`).length;
       const x = await json(await goi(QL, '/hoc-vien-lop/xuat', post({ ids: [a.sid, b.sid, a.sid], mau: 'theo-doi-sos', boLoc: 'Đang SOS · Monbay', xemTruoc: true })));
-      assert(x.dem.hocVien === 2 && x.sheets[0].aoa.length === 3, `một hàng một em: ${x.sheets[0].aoa.length}`);
+      assert(x.dem.hocVien === 2 && x.sheets[0].aoa.length === 3, `một hàng một HV: ${x.sheets[0].aoa.length}`);
       assert(x.sheets[0].aoa[0].length === 11 && x.sheets[0].aoa[0][0] === 'Tên học sinh', x.sheets[0].aoa[0].join());
       const ha = x.sheets[0].aoa.find((r: any[]) => r[0] === 'Nguyễn Hữu Phát');
       assert(ha[1] === 'phat.nh@pisa.edu.vn' && /→/.test(ha[2]) && ha[2].includes('F15'), `Gmail + Lớp ghi cả hai: ${JSON.stringify(ha)}`);
@@ -226,10 +226,10 @@ export async function runPrOv15fTests(t: YThucTestKit) {
       const z = await json(await goi(QL, '/hoc-vien-lop/xuat', post({ ids: [a.sid], mau: 'co-ban', cot: ['ten', 'lichThi', 'ketLuan', 'ghiChuHop'], xemTruoc: true })));
       const hz = z.sheets[0].aoa[1];
       assert(hz[0] === 'Nguyễn Hữu Phát' && /\d{2}\/\d{4}|NOV|MAR|APR|MAY/i.test(String(hz[1])) && hz[2] === 'Giữ tháng' && hz[3] === 'Chờ phụ huynh', `Lịch thi + kết luận + ghi chú: ${JSON.stringify(hz)}`);
-      assert((await loi(await goi(QL, '/hoc-vien-lop/xuat', post({ ids: [], mau: 'co-ban' })))).status === 400, '0 em → không có tệp');
+      assert((await loi(await goi(QL, '/hoc-vien-lop/xuat', post({ ids: [], mau: 'co-ban' })))).status === 400, '0 HV → không có tệp');
       assert((await loi(await goi(QL, '/hoc-vien-lop/xuat', post({ ids: [a.sid], mau: 'la' })))).status === 400, 'mẫu lạ');
       const cp = one(`SELECT s.id FROM students s JOIN enrollments e ON e.student_id = s.id JOIN classes c ON c.id = e.class_id JOIN branches br ON br.id = c.branch_id WHERE br.code = 'CP' AND e.status = 'active' LIMIT 1`);
-      if (cp) assert((await loi(await goi(QL, '/hoc-vien-lop/xuat', post({ ids: [a.sid, cp.id], mau: 'co-ban' })))).status === 403, 'em ngoài phạm vi → 403');
+      if (cp) assert((await loi(await goi(QL, '/hoc-vien-lop/xuat', post({ ids: [a.sid, cp.id], mau: 'co-ban' })))).status === 403, 'HV ngoài phạm vi → 403');
     });
   });
 
@@ -251,7 +251,7 @@ export async function runPrOv15fTests(t: YThucTestKit) {
     });
   });
 
-  await checkAsync('F15-8 · Lịch thi gồm cả lớp thường (em có tháng); nhóm "Chưa có dự kiến" chỉ em FT', async () => {
+  await checkAsync('F15-8 · Lịch thi gồm cả lớp thường (HV có tháng); nhóm "Chưa có dự kiến" chỉ HV FT', async () => {
     const thuong = one(`SELECT c.id FROM classes c JOIN programmes pg ON pg.code = c.programme_code WHERE pg.scoring_mode = 'ratio' AND c.status = 'active' AND c.branch_id = ? LIMIT 1`, MB)?.id as number | undefined;
     assert(thuong, 'seed có lớp thường MB');
     const coThang = em(thuong!, 'Võ Thường Có Tháng', { month: M3 });
@@ -262,26 +262,26 @@ export async function runPrOv15fTests(t: YThucTestKit) {
       const rc = r.rows.find((x: any) => x.studentId === coThang.sid);
       assert(rc && rc.thuong === true && rc.thangDuKien === M3 && !rc.chuaCo, `lớp thường có tháng vào danh sách: ${JSON.stringify(rc)}`);
       assert(!r.rows.some((x: any) => x.studentId === khong.sid), 'lớp thường chưa có dự kiến KHÔNG vào nhóm "Chưa có"');
-      assert(r.rows.some((x: any) => x.studentId === ft.sid && x.chuaCo), 'em FT chưa có dự kiến vào nhóm "Chưa có"');
+      assert(r.rows.some((x: any) => x.studentId === ft.sid && x.chuaCo), 'HV FT chưa có dự kiến vào nhóm "Chưa có"');
       const s = await json(await goi(QL, `/hoc-vien-lop/lich-thi/${coThang.cy}`, put({ ketLuan: 'giu-thang' })));
       assert(s.ketLuan === 'giu-thang', 'lớp thường lưu được kết luận');
     });
   });
 
-  await checkAsync('F15-9 · Xuất "Theo dõi SOS" lấy cột SOS từ CHÍNH danh sách Đang SOS (lượt mới nhất, cả lớp thường) + Case chỉ của các em trong tệp', async () => {
+  await checkAsync('F15-9 · Xuất "Theo dõi SOS" lấy cột SOS từ CHÍNH danh sách Đang SOS (lượt mới nhất, cả lớp thường) + Case chỉ của các HV trong tệp', async () => {
     await voiMayChu(async (goi) => {
       const t = await json(await goi(QL, '/hoc-vien-lop?goc=sos&tuan=tat-ca'));
       const moiNhat = new Map<number, any>();
       for (const r of t.rows) { const cu = moiNhat.get(r.studentId); if (!cu || r.tuan > cu.tuan) moiNhat.set(r.studentId, r); }
-      assert(moiNhat.size > 0, 'bộ demo có em SOS');
+      assert(moiNhat.size > 0, 'bộ demo có HV SOS');
       const mau = [...moiNhat.values()].filter((r) => r.ft).slice(0, 2).concat([...moiNhat.values()].filter((r) => !r.ft).slice(0, 1));
-      assert(mau.some((r) => !r.ft), 'có em lớp thường SOS để kiểm');
+      assert(mau.some((r) => !r.ft), 'có HV lớp thường SOS để kiểm');
       const x = await json(await goi(QL, '/hoc-vien-lop/xuat', post({ ids: mau.map((r) => r.studentId), mau: 'theo-doi-sos', boLoc: 'Đang SOS', xemTruoc: true, sos: { tuan: 'tat-ca' } })));
       const [dau, ...dong] = x.sheets[0].aoa;
       const k = (ten: string) => dau.indexOf(ten);
       for (const r of mau) {
         const h = dong.find((z: any[]) => z[k('Tên học sinh')] === r.ten);
-        assert(h, `thiếu em ${r.ten}`);
+        assert(h, `thiếu HV ${r.ten}`);
         assert(h[k('Mức SOS')] === `SOS ${r.sosLevel}` && h[k('MT liên quan')] === r.luot, `${r.ten}: ${h[k('Mức SOS')]} / ${h[k('MT liên quan')]} ≠ SOS ${r.sosLevel} / ${r.luot}`);
         assert(h[k('Tạm / Chính thức')] === (r.tam ? 'Tạm' : 'Chính thức'), `${r.ten}: tạm / chính thức`);
         assert((h[k('Kỹ năng cần xử lý')] ?? '') !== '' || r.kyNang.length === 0, `${r.ten}: kỹ năng`);
@@ -291,7 +291,7 @@ export async function runPrOv15fTests(t: YThucTestKit) {
       const ngoai = one(`SELECT s.id FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id WHERE c.branch_id = ? ORDER BY s.id DESC LIMIT 1`, MB).id as number;
       if (!moiNhat.has(ngoai)) {
         const y = await json(await goi(QL, '/hoc-vien-lop/xuat', post({ ids: [ngoai], mau: 'theo-doi-sos', xemTruoc: true, sos: { tuan: 'tat-ca' } })));
-        assert(y.sheets[0].aoa[1][y.sheets[0].aoa[0].indexOf('Mức SOS')] === null, 'em không SOS → ô trống');
+        assert(y.sheets[0].aoa[1][y.sheets[0].aoa[0].indexOf('Mức SOS')] === null, 'HV không SOS → ô trống');
       }
     });
   });

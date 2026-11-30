@@ -169,7 +169,7 @@ function DongGop({ ds, bung, onBam }: { ds: DongTd[]; bung: boolean; onBam: () =
     <div onClick={onBam} className="cvA-v">
       <span className="cvA-lop">{ds[0].classCode}</span>
       <span className="cvA-ai"><button type="button" className="cvA-ten !font-semibold" aria-expanded={bung} onClick={(e) => { e.stopPropagation(); onBam(); }}>
-        {t('{n} em', { n: ds.length })}
+        {t('{n} HV', { n: ds.length })}
         <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth={1.6}><path d={bung ? 'M3 7.5L6 4.5 9 7.5' : 'M3 4.5L6 7.5 9 4.5'} /></svg></button></span>
       <span className="cvA-ct" title={chu}>{chu}</span>
       <span className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{han ? <>{muc === 'qua' && <DauQuaHan />}{shortDate(han, hn)}</> : <span className="sr-only">{t('không hạn')}</span>}</span>

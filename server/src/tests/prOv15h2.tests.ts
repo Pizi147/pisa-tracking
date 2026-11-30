@@ -89,7 +89,7 @@ export async function runPrOv15h2Tests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ ý 6 · xuất 13 cột: em học cùng lúc hai lớp FT
-  await checkAsync('H2-6 · Xuất Kế hoạch Test 13 cột: em học CÙNG LÚC hai lớp FT → một hàng, cột Lớp ghi cả hai', async () => {
+  await checkAsync('H2-6 · Xuất Kế hoạch Test 13 cột: HV học CÙNG LÚC hai lớp FT → một hàng, cột Lớp ghi cả hai', async () => {
     const a1 = lop('MB H2 XUAT 01'), a2 = lop('MB H2 XUAT 02');
     const e = em(a1, 'Trịnh Quốc Bảo', 'bao@gmail.com');
     conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`).run(e.sid, a2, addDays(T2, -7), NOW);
@@ -104,7 +104,7 @@ export async function runPrOv15h2Tests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ ý 2 · Lịch thi: dòng "chốt 05/10 · Lê Thu"
-  await checkAsync('H2-2 · Lịch thi: em đã chốt ngày có "chốt {lúc} · {người}" (người đặt đúng ngày đang có); ngày đặt không qua nhật ký → không có dòng', async () => {
+  await checkAsync('H2-2 · Lịch thi: HV đã chốt ngày có "chốt {lúc} · {người}" (người đặt đúng ngày đang có); ngày đặt không qua nhật ký → không có dòng', async () => {
     const l = lop('MB H2 LT 01');
     const NAM = Number(TODAY.slice(0, 4)) + 1;
     const a = em(l, 'Vũ Hồng Nhung'), b = em(l, 'Phí Đức Anh');
@@ -147,7 +147,7 @@ export async function runPrOv15h2Tests(t: YThucTestKit) {
   const soMucDan = (l: number) => one(`SELECT COUNT(*) AS n FROM audit_logs WHERE entity_type = 'class' AND entity_id = ? AND action = 'score.dan_excel'`, l).n as number;
 
   // ------------------------------------------------------------------ ý 3 · Bộ lọc thêm (Case / PA, kỹ năng, kết quả, thời gian)
-  await checkAsync('H2-3 · Bộ lọc thêm: hàm thuần (hoặc trong nhóm, và giữa nhóm; Case / PA theo trạng thái V4; kết quả theo khung); /hoc-vien-lop?them=1 gắn nhãn từng em, không them thì không', async () => {
+  await checkAsync('H2-3 · Bộ lọc thêm: hàm thuần (hoặc trong nhóm, và giữa nhóm; Case / PA theo trạng thái V4; kết quả theo khung); /hoc-vien-lop?them=1 gắn nhãn từng HV, không them thì không', async () => {
     assert(d.nhomCaseEm([]).join() === 'khong-case', 'không Case');
     assert(d.nhomCaseEm([{ k: 'dang-lam', pa: [] }]).join() === 'co-case,trong-pa', 'Case trống PA');
     assert(d.nhomCaseEm([{ k: 'dang-lam', pa: [{ xong: false }] }, { k: 'cho-nguyen-nhan', pa: [] }]).join() === 'co-case,pa-chay,cho-nhan-xet', 'hai Case');

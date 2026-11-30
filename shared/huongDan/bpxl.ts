@@ -31,7 +31,7 @@ export const HD_BPXL: HuongDan = {
     {
       id: 'xep-lich-hop', ten: 'Xếp lịch họp Meeting CX/GĐCN', nhom: 'lich', tab: 'bao-ph',
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Báo PH', duong: CV },
-      khiCo: 'GVCN xác nhận Meeting CX/GĐCN của em sau lượt Mock có SOS.',
+      khiCo: 'GVCN xác nhận Meeting CX/GĐCN của HV sau lượt Mock có SOS.',
       buoc: ['Mở <b>Công việc › Báo PH</b>, bấm <b>Hoàn thành</b> ở dòng <b>Xếp lịch họp</b>.', 'Ghi ngày giờ họp nếu muốn; Kết quả meeting do CX, Báo PH do TVV.'],
       xong: 'Phần Xếp lịch họp Hoàn thành; Kết quả meeting (CX) và Báo PH (TVV) không chờ.',
       sai: 'Bấm <b>Hoàn tác</b> hoặc sửa rồi lưu lại.',
@@ -42,8 +42,8 @@ export const HD_BPXL: HuongDan = {
       id: 'nhan-tin', ten: 'Nhận thông tin chuyển lớp, đổi GV', nhom: 'lich', viecWeb: ['nhan_tin'],
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Nhận thông tin', duong: CV },
       khiCo: 'Head ra quyết định chuyển lớp "Từ tuần …" (lớp bạn nhận xếp lịch) hoặc đổi GV có tích "Tạo việc bàn giao".',
-      buoc: ['Mở dòng <b>Nhận thông tin</b>, xem bảng em (lớp cũ → lớp mới, tuần bắt đầu, lịch Mock) hoặc cặp GV.', 'Bấm <b>Xác nhận đã nhận</b>.'],
-      xong: 'Việc Xác nhận; em chuyển sau sẽ vào việc mới.',
+      buoc: ['Mở dòng <b>Nhận thông tin</b>, xem bảng HV (lớp cũ → lớp mới, tuần bắt đầu, lịch Mock) hoặc cặp GV.', 'Bấm <b>Xác nhận đã nhận</b>.'],
+      xong: 'Việc Xác nhận; HV chuyển sau sẽ vào việc mới.',
       sai: 'Bấm <b>Hoàn tác</b> hoặc <b>Mở lại</b>.',
       khongDuoc: ['Không phải lớp của bạn: bấm ô Phụ trách để chuyển cho người khác.'],
       tuKhac: ['chuyển lớp', 'đổi gv', 'nhận thông tin', 'xác nhận', 'bàn giao'],
@@ -63,7 +63,7 @@ export const HD_BPXL: HuongDan = {
     {
       id: 'xem-hv', ten: 'Xem học viên, lớp, lịch thi', nhom: 'hv',
       loiChinh: { man: 'hoc-vien', chu: 'Học viên & Lớp', duong: HV },
-      buoc: ['Mở <b>Học viên & Lớp</b>: ô <b>Xem</b> theo chi nhánh của bạn; tab <b>Lịch thi</b> xem lịch thi thật.', 'Bấm tên em hoặc lớp mở hồ sơ (chỉ xem).'],
+      buoc: ['Mở <b>Học viên & Lớp</b>: ô <b>Xem</b> theo chi nhánh của bạn; tab <b>Lịch thi</b> xem lịch thi thật.', 'Bấm tên HV hoặc lớp mở hồ sơ (chỉ xem).'],
       tuKhac: ['học viên', 'lớp', 'lịch thi', 'thi thật', 'student'],
     },
   ],
@@ -117,13 +117,13 @@ export const HD_BPXL: HuongDan = {
     },
     {
       id: 'ho-so-hv', ten: 'Hồ sơ học viên', duong: ['/hoc-vien/'],
-      dangO: { cau: 'Một em: học thuật, lộ trình, lịch thi (chỉ xem).', truoc: { chu: 'Học viên & Lớp', duong: HV } },
-      muc: [{ id: 'xl-hv', ten: 'Xem hồ sơ em', buoc: ['Các tab chỉ xem (không có Ý thức, Case); dời lịch MT của em ở Kế hoạch Test.'] }],
+      dangO: { cau: 'Một HV: học thuật, lộ trình, lịch thi (chỉ xem).', truoc: { chu: 'Học viên & Lớp', duong: HV } },
+      muc: [{ id: 'xl-hv', ten: 'Xem hồ sơ HV', buoc: ['Các tab chỉ xem (không có Ý thức, Case); dời lịch MT của HV ở Kế hoạch Test.'] }],
     },
     {
       id: 'luu-tru', ten: 'Lưu trữ', duong: ['/hoc-vien/luu-tru'],
       dangO: { cau: 'Lớp đã kết thúc, học viên đã lưu trữ (chỉ xem).', truoc: { chu: 'Học viên & Lớp', duong: HV } },
-      muc: [{ id: 'xl-luu-tru', ten: 'Xem Lưu trữ', buoc: ['Bấm tên em hoặc lớp mở hồ sơ.'] }],
+      muc: [{ id: 'xl-luu-tru', ten: 'Xem Lưu trữ', buoc: ['Bấm tên HV hoặc lớp mở hồ sơ.'] }],
     },
     {
       id: 'cong-viec', ten: 'Công việc', duong: [CV],

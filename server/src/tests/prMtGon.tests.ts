@@ -28,8 +28,8 @@ export async function runPrMtGonTests(t: YThucTestKit) {
   let dem = 0;
   /** Em mới ở MB FT 101: MT1 (T+1), MT2 (T+4), MT3 (T+8), chưa điểm, lịch Quản lý chốt. */
   const emMoi = () => {
-    const r = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: `PRMTG Em ${++dem}`, target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
-    assert(r.added === 1, `thêm em: ${JSON.stringify(r.failed)}`);
+    const r = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: `PRMTG HV ${++dem}`, target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
+    assert(r.added === 1, `thêm HV: ${JSON.stringify(r.failed)}`);
     const sid = r.studentIds[0] as number;
     const ds = conn.prepare(`SELECT a.id FROM assessment_attempts a WHERE a.student_id = ? AND a.status != 'cancelled' ORDER BY a.attempt_no`).all(sid) as any[];
     [1, 4, 8].forEach((w, i) => datTuan(ds[i].id, w));
@@ -112,7 +112,7 @@ export async function runPrMtGonTests(t: YThucTestKit) {
   check('MTG-2a · QL huỷ Speaking của MT đang trong tuần thi → required = 0', () => {
     const a = emMoi();
     datTuan(a.m1, 0);
-    attemptsSvc.setSkillSkip(QL, a.m1, 'speaking', true, 'Em ốm');
+    attemptsSvc.setSkillSkip(QL, a.m1, 'speaking', true, 'HV ốm');
     assert(kn(a.m1, 'speaking').required === 0, 'chưa huỷ');
   });
 
@@ -177,7 +177,7 @@ export async function runPrMtGonTests(t: YThucTestKit) {
     const t3 = tuanCua(a.m3);
     assert(d.cachHuyLuot({ attempt_no: 2, status: 'planned', coDiem: true, daThi: true },
       [{ attempt_no: 2, status: 'planned', coDiem: true }, { attempt_no: 3, status: 'planned', coDiem: true }]) === 'ca-luot', 'cachHuyLuot');
-    attemptsSvc.huyLuot(QL, a.m2, { lyDo: 'Em nghỉ đợt này' });
+    attemptsSvc.huyLuot(QL, a.m2, { lyDo: 'HV nghỉ đợt này' });
     assert(luot(a.m2).status === 'cancelled' && band(a.m2, 'listening') === null, JSON.stringify(luot(a.m2)));
     /* PR-OV4a: điểm không xoá mà cất (Khôi phục đưa về) — không còn nhật ký xoá từng ô. */
     const cat = conn.prepare(`SELECT diem_json FROM ket_qua_huy WHERE attempt_id = ? AND loai = 'huy_luot'`).get(a.m2) as any;
@@ -190,7 +190,7 @@ export async function runPrMtGonTests(t: YThucTestKit) {
   check('MTG-3b · xếp lại MT2 → hồi sinh đúng dòng MT2, không mang điểm; bản cất giữ (PR-OV4a); sau MT3 cũng được (LUAT-NX-MT)', () => {
     const a = emMoi();
     diem(a.m2, 'listening');
-    attemptsSvc.huyLuot(QL, a.m2, { lyDo: 'Em nghỉ đợt này' });
+    attemptsSvc.huyLuot(QL, a.m2, { lyDo: 'HV nghỉ đợt này' });
     conn.prepare(`INSERT INTO ket_qua_huy (attempt_id, vuot_boi_attempt_id, diem_json, lich_json, so_diem, ly_do, huy_boi, huy_luc)
       VALUES (?, ?, '[]', '[]', 1, 'cũ', NULL, '2026-01-01')`).run(a.m2, a.m1);
     const mt = keHoach.xepMoi(QL, { studentId: a.sid, attemptNo: 2, tuan: bonTuan(9) });   // LUAT-NX-MT: sau MT3 cũng được
@@ -202,7 +202,7 @@ export async function runPrMtGonTests(t: YThucTestKit) {
 
   check('MTG-3c → LUAT-NX-MT · "Mở lại lượt" vào tuần trước MT1 đã dời → giữ tuần cũ (không chặn thứ tự MT)', () => {
     const a = emMoi();
-    attemptsSvc.huyLuot(QL, a.m2, { lyDo: 'Em nghỉ đợt này' });
+    attemptsSvc.huyLuot(QL, a.m2, { lyDo: 'HV nghỉ đợt này' });
     keHoach.luuDot(QL, { attemptId: a.m1, kyNang: bonKyNang(5) });   // MT2 huỷ → MT1 dời qua tuần cũ của MT2 được
     attemptsSvc.reopenAttempt(QL, a.m2);
     const T4 = t.addDays(tuanNay, 28);

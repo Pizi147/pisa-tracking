@@ -61,7 +61,7 @@ export function XemTruocHangLoatPanel({ viec, ids, maLop, onClose, onDone }: {
   const ten = (sid: number) => xem?.rows.find((r) => r.studentId === sid)?.ten ?? `#${sid}`;
   const dangThu = chuaLuu.length > 0;
   /* OV-12a: Xoá nói "xoá", không nói "lưu". */
-  const chuKetQua = (ok: number, loi: number) => (viec === 'xoa' ? t('Đã xoá {ok} em · {loi} em chưa xoá', { ok, loi }) : t('Đã lưu {ok} học viên · {loi} học viên chưa lưu', { ok, loi }));
+  const chuKetQua = (ok: number, loi: number) => (viec === 'xoa' ? t('Đã xoá {ok} HV · {loi} HV chưa xoá', { ok, loi }) : t('Đã lưu {ok} học viên · {loi} học viên chưa lưu', { ok, loi }));
 
   const chay = async () => {
     lf.bam();
@@ -133,11 +133,11 @@ export function XemTruocHangLoatPanel({ viec, ids, maLop, onClose, onDone }: {
                   <NutChon chon={dich === 'cu'} onClick={() => setDich('cu')}>{t('Về lớp cũ')}</NutChon>
                   <NutChon chon={dich === 'moi'} onClick={() => setDich('moi')}>{t('Sang lớp mới')}</NutChon>
                 </span>
-                {soChuaCoLop > 0 && <p role="status" className="m-0 text-xs text-late">{t('{n} em chưa có lớp cũ — chọn "Sang lớp mới" để các em học lại.', { n: soChuaCoLop })}</p>}
+                {soChuaCoLop > 0 && <p role="status" className="m-0 text-xs text-late">{t('{n} HV chưa có lớp cũ — chọn "Sang lớp mới" để các HV học lại.', { n: soChuaCoLop })}</p>}
                 {dich === 'moi' && (
                   <Truong nhan={t('Lớp')} batBuoc loi={lf.loiCua(loi, 'lop')}>
                     <ChonLop ariaLabel={t('Lớp')} {...lf.o(loi, 'lop')} value={lopMoiId || null} onChange={(id) => setLopMoiId(id ?? '')} khongKhop={dsLop.data ? undefined : t('Đang tải…')}
-                      ds={(dsLop.data?.lop ?? []).filter((l) => !l.ft).map((l) => ({ id: l.id, ma: l.code, phu: [l.tenChuongTrinh, l.gvcn ? `${t('GVCN')} ${l.gvcn}` : null, l.siSo != null ? t('{n} em', { n: l.siSo }) : null].filter(Boolean).join(' · ') }))} />
+                      ds={(dsLop.data?.lop ?? []).filter((l) => !l.ft).map((l) => ({ id: l.id, ma: l.code, phu: [l.tenChuongTrinh, l.gvcn ? `${t('GVCN')} ${l.gvcn}` : null, l.siSo != null ? t('{n} HV', { n: l.siSo }) : null].filter(Boolean).join(' · ') }))} />
                   </Truong>
                 )}
               </>
@@ -150,7 +150,7 @@ export function XemTruocHangLoatPanel({ viec, ids, maLop, onClose, onDone }: {
             )}
             {viec === 'xoa' && (
               <>
-                <p className="m-0 text-sm text-slate-200">{t('Xoá hồ sơ và mọi dữ liệu của các em này.')} <span className="text-slate-400">{t('Khôi phục được trong 30 ngày (Quản trị › Đã xoá hoặc Lưu trữ).')}</span></p>
+                <p className="m-0 text-sm text-slate-200">{t('Xoá hồ sơ và mọi dữ liệu của các HV này.')} <span className="text-slate-400">{t('Khôi phục được trong 30 ngày (Quản trị › Đã xoá hoặc Lưu trữ).')}</span></p>
                 <ul className="m-0 list-none space-y-0.5 p-0" aria-label={t('Học viên sẽ xoá')}>
                   {xem.rows.filter((r) => !r.lyDoBo).map((r) => (
                     <li key={r.studentId} className="text-sm text-slate-200">{r.ten}{r.lop && <span className="text-slate-400"> · {r.lop}</span>}</li>

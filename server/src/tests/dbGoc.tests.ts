@@ -14,19 +14,19 @@ export async function runDbGocTests(t: YThucTestKit) {
   const dem = (c: any) => (c.prepare('SELECT COUNT(*) n FROM assessment_attempts').get() as any).n as number;
   const ten = (c: any, id: number) => (c.prepare('SELECT full_name n FROM students WHERE id = ?').get(id) as any).n as string;
 
-  check('DG-1 · bản gốc: COUNT(*) assessment_attempts qua conn mới = số ngay sau seed; ghi một em vào bản gốc không thấy ở chuỗi', () => {
+  check('DG-1 · bản gốc: COUNT(*) assessment_attempts qua conn mới = số ngay sau seed; ghi một HV vào bản gốc không thấy ở chuỗi', () => {
     const b = moBanGoc('dg1');
     try {
       assert(b.conn !== conn && db() === b.conn, 'db() trỏ bản gốc');
       assert(dem(b.conn) === dem(conn) && dem(conn) > 0, `${dem(b.conn)} vs ${dem(conn)}`);   // chuỗi lúc này mới qua seed + prSeedUx (chỉ đọc)
-      assert((b.conn.prepare('SELECT MAX(id) m FROM students').get() as any).m === t.seedMax.students, 'em seed');
+      assert((b.conn.prepare('SELECT MAX(id) m FROM students').get() as any).m === t.seedMax.students, 'HV seed');
       b.conn.prepare('UPDATE students SET full_name = ? WHERE id = 1').run('DG-1 gốc');
       assert(ten(b.conn, 1) === 'DG-1 gốc' && ten(conn, 1) !== 'DG-1 gốc', 'chuỗi không thấy');
     } finally { b.dong(); }
     assert(db() === conn, 'dong() trả kết nối chuỗi');
   });
 
-  check('DG-2 · chepDbKiem trong lúc mở bản gốc chép đúng tệp bản gốc (em vừa ghi có trong bản sao)', () => {
+  check('DG-2 · chepDbKiem trong lúc mở bản gốc chép đúng tệp bản gốc (HV vừa ghi có trong bản sao)', () => {
     const b = moBanGoc('dg2');
     try {
       b.conn.prepare('UPDATE students SET full_name = ? WHERE id = 1').run('DG-2 gốc');
@@ -53,7 +53,7 @@ export async function runDbGocTests(t: YThucTestKit) {
     try {
       assert(cfg(b.conn) === seedCfg, `B: ${cfg(b.conn)}`);
       assert(scoringModeOf({ class_id: lop }) === seedMode, 'B: cách chấm seed (không giữ bộ nhớ đệm của A)');
-      assert(emailThu() === emailA, 'B: email thử đếm lại từ số lúc chụp gốc (em tạo trong B không phụ thuộc A)');
+      assert(emailThu() === emailA, 'B: email thử đếm lại từ số lúc chụp gốc (HV tạo trong B không phụ thuộc A)');
     } finally { b.dong(); }
     assert(scoringModeOf({ class_id: lop }) === seedMode, 'chuỗi: cách chấm seed');
   });

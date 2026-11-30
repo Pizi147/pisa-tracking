@@ -34,7 +34,7 @@ export async function runPrSuaN71Tests(t: any) {
       ORDER BY a.id LIMIT 1`,
   ).get(ft ? 1 : 0, TODAY) as any;
 
-  check('① FT → FT: bài ĐÃ THI chưa chấm ở lại lớp cũ (việc GV lớp cũ); bài chưa tới tuần thi đi theo em', () => {
+  check('① FT → FT: bài ĐÃ THI chưa chấm ở lại lớp cũ (việc GV lớp cũ); bài chưa tới tuần thi đi theo HV', () => {
     /* Tuần thi TRƯỚC ngày chuyển (chuyển đúng thứ Hai tuần thi: em thi ở lớp mới — bài đi theo). */
     const a = luotNo(true, `AND a.kind = 'mock' AND a.o_cho_tu < '${TODAY}'`);
     assert(a, 'seed: cần lượt Mock FT còn ô chờ, tuần thi trước hôm nay');
@@ -52,12 +52,12 @@ export async function runPrSuaN71Tests(t: any) {
       assert(lop(a.id) === a.class_id, `bài đã thi bị kéo sang lớp mới (${lop(a.id)} ≠ ${a.class_id})`);
       const sauNo = coNo(a.id, a.class_id);
       assert(sauNo.length === truocNo.length, `nợ của lớp cũ: ${sauNo.length} / ${truocNo.length}`);
-      if (sau) assert(lop(sau.id) === dich.id, 'bài chưa tới tuần thi phải đi theo em sang lớp mới');
+      if (sau) assert(lop(sau.id) === dich.id, 'bài chưa tới tuần thi phải đi theo HV sang lớp mới');
     });
   });
 
   /* LƯU TRỮ (chủ SP 26/11, THAY N71 "ô thi trước ngày dừng vẫn nợ"): em vào Lưu trữ → mọi ô chấm thôi là việc; quay lại học KHÔNG mở ô cũ; Hoàn tác trả đủ. */
-  check('② em Kết thúc học / Tạm dừng (Lưu trữ): ô thi trước ngày dừng HẾT là việc (nợ, Công việc, sổ); Quay lại học không mở lại; Hoàn tác Tạm dừng trả lại', () => {
+  check('② HV Kết thúc học / Tạm dừng (Lưu trữ): ô thi trước ngày dừng HẾT là việc (nợ, Công việc, sổ); Quay lại học không mở lại; Hoàn tác Tạm dừng trả lại', () => {
     const a = luotNo(false, `AND a.kind != 'mt0' AND a.o_cho_tu < '${TODAY}'`);
     assert(a, 'seed: cần lượt lớp thường còn ô chờ, tuần thi trước hôm nay');
     const soTinh = () => tinhBai(a.id).filter((d: any) => !d.xongLuc && d.khongTinh === null).length;

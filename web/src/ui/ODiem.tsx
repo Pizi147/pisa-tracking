@@ -77,5 +77,5 @@ export function ODiem({ kieu = 'doc', so, kq = null, kck, tong, tongCot, phu, lu
  * không phải nút, không nhận gõ. `nhan` = tên ô cho trình đọc màn ("S").
  */
 export function OKhongHoc({ nhan }: { nhan?: string }) {
-  return <span className="o-khong-hoc" title={t('Em không học môn này')}>{t('Không học')}{nhan && <span className="sr-only"> · {nhan}</span>}</span>;
+  return <span className="o-khong-hoc" title={t('HV không học môn này')}>{t('Không học')}{nhan && <span className="sr-only"> · {nhan}</span>}</span>;
 }

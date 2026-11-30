@@ -201,7 +201,7 @@ export async function runSuaLoiNongTests(t: YThucTestKit) {
     t.conn.prepare('DELETE FROM case_milestones WHERE case_id = ?').run(caseId);
     assert(sigSvc.caseHasIndependentBasis(caseId, null) === false, 'PA máy gán chưa ghi gì bị coi là căn cứ');
     sosAuto.xacNhanPaQuyChe(t.P.coreTeacher, ivId, duXacNhan(t.conn, ivId, { description: 'Tự học Listening 1 tháng, nghe chép mỗi ngày.' }));   // PR-SOS: PA chạy khi xác nhận
-    casesSvc.recordFollowUp(t.P.coreTeacher, caseId, { interventionId: ivId, outcome: 'partial', note: 'Tuần đầu em nghe chép đều hơn' });
+    casesSvc.recordFollowUp(t.P.coreTeacher, caseId, { interventionId: ivId, outcome: 'partial', note: 'Tuần đầu HV nghe chép đều hơn' });
     assert(sigSvc.caseHasIndependentBasis(caseId, null) === true, 'PA quy chế có kết quả tuần phải là căn cứ');
     const khop = t.conn.prepare(`SELECT COUNT(*) n FROM case_interventions iv WHERE iv.id = ? AND ${sosState.PA_QUY_CHE_CHUA_GHI('iv')}`).get(ivId) as any;
     assert(khop.n === 0, 'có kết quả tuần rồi mà vẫn khớp PA_QUY_CHE_CHUA_GHI');
@@ -214,7 +214,7 @@ export async function runSuaLoiNongTests(t: YThucTestKit) {
 
   // ==================================================================== 6. Báo lỗi form rõ (YC-12.5.2) + dòng PA nhập bù (YC-12.5.1)
   check('N1 (6) · kiemTruong nói thiếu gì dưới ô; chân form chỉ đếm "n ô cần sửa ↑" (YC-12.5.2, chủ sản phẩm 28/09)', () => {
-    assert(d.kiemTruong({ khoa: 'mo-ta', nhan: 'Mô tả', toiThieu: 15 }, 'Em hay sai') === 'Cần ít nhất 15 ký tự (đang có 10)', 'đếm ký tự');
+    assert(d.kiemTruong({ khoa: 'mo-ta', nhan: 'Mô tả', toiThieu: 15 }, 'HV hay sai') === 'Cần ít nhất 15 ký tự (đang có 10)', 'đếm ký tự');
     assert(d.kiemTruong({ khoa: 'mo-ta', nhan: 'Mô tả', toiThieu: 15 }, '   ') === 'Cần ít nhất 15 ký tự (đang có 0)', 'rỗng');
     assert(d.kiemTruong({ khoa: 'ly-do', nhan: 'Lý do', toiThieu: 1 }, ' ') === 'Chưa điền', 'toiThieu 1');
     assert(d.kiemTruong({ khoa: 'kn', nhan: 'Kỹ năng', chon: true }, '') === 'Chưa chọn' && d.kiemTruong({ khoa: 'kn', nhan: 'Kỹ năng', chon: true }, 'reading') === null, 'chọn');

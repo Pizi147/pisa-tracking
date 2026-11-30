@@ -411,5 +411,5 @@ export function TenEm({ r, ds }: { r: HangHien; ds?: NguCanhDs }) {
 
 /** Dải nhóm lớp (mockup `.ltt-lop`): mã lớp (link hồ sơ lớp) · n em — tab thông tin, không đếm việc (lời 35). */
 export function ChuLop({ lop, classId, n }: { lop: string; classId: number; n: number }) {
-  return <><Link className="lt-lop-ma" to={`/hoc-vien/lop/${classId}`}>{lop}</Link> <span className="lt-lop-n">· {t('{n} em', { n })}</span></>;
+  return <><Link className="lt-lop-ma" to={`/hoc-vien/lop/${classId}`}>{lop}</Link> <span className="lt-lop-n">· {t('{n} HV', { n })}</span></>;
 }

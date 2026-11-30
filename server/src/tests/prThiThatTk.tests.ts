@@ -30,11 +30,11 @@ export async function runPrThiThatTkTests(t: any) {
   check('THI-THAT · Từng kỹ năng so Target overall + TB; thi lại W → L R S không tăng', () => {
     const ds = [kq({ l: 7, r: 6, w: 5, s: 6, target: 6 }), kq({ l: 5, r: 6, w: 6.5, s: 6, target: 6, thiLai: ['w'] })];
     const r = d.thongKeThiThat(ds, new Map());
-    assert(r.kyNang.l.hv === 1 && r.kyNang.l.exceed === 1, `L chỉ em thi đủ: ${JSON.stringify(r.kyNang.l)}`);
-    assert(r.kyNang.w.hv === 2 && r.kyNang.w.fail === 1 && r.kyNang.w.exceed === 1 && r.kyNang.w.tb === 5.8, `W 2 em, TB 5.75 → 5.8: ${JSON.stringify(r.kyNang.w)}`);
+    assert(r.kyNang.l.hv === 1 && r.kyNang.l.exceed === 1, `L chỉ HV thi đủ: ${JSON.stringify(r.kyNang.l)}`);
+    assert(r.kyNang.w.hv === 2 && r.kyNang.w.fail === 1 && r.kyNang.w.exceed === 1 && r.kyNang.w.tb === 5.8, `W 2 HV, TB 5.75 → 5.8: ${JSON.stringify(r.kyNang.w)}`);
   });
 
-  check('THI-THAT · Theo GV (V2 12/11: bỏ trọng số): mỗi em một mục, % = số em / em của dòng; tổng tuần 0 không vào', () => {
+  check('THI-THAT · Theo GV (V2 12/11: bỏ trọng số): mỗi HV một mục, % = số HV / HV của dòng; tổng tuần 0 không vào', () => {
     const a = kq({ l: 5.5, target: 6 }), b = kq({ l: 6.5, target: 6 }), c = kq({ l: 6, target: 6 });
     const day = new Map<number, unknown[]>([
       [a.cycleId, [{ userId: 10, kn: 'l', tuan: 8 }, { userId: 11, kn: 'l', tuan: 4 }]],
@@ -43,15 +43,15 @@ export async function runPrThiThatTkTests(t: any) {
     ]);
     const r = d.thongKeThiThat([a, b, c], day);
     const g = r.gv.find((x: any) => x.userId === 10 && x.kn === 'l');
-    assert(g && g.hv === 2 && g.tuan === 12, `GV 10 · L: 2 em (em tổng 0 không vào), 12 tuần: ${JSON.stringify(g)}`);
+    assert(g && g.hv === 2 && g.tuan === 12, `GV 10 · L: 2 HV (HV tổng 0 không vào), 12 tuần: ${JSON.stringify(g)}`);
     const m = g.ds.find((x: any) => x.cycleId === a.cycleId);
     assert(m.w === 1 && m.tuan === 8 && m.tongTuan === 12, `không trọng số: ${JSON.stringify(m)}`);
     /* Chủ SP 12/11: mức theo band kỹ năng GV dạy — a (L 5.5) Chưa đạt dù OVR = Target · b (L 6.5) Vượt → 50 % · 50 % (số em). */
-    assert(g.fail === 50 && g.exceed === 50 && g.dat === 0 && g.so.fail === 1 && g.so.exceed === 1 && !('duoi' in g) && !('duoi' in g.so), `% theo số em: ${JSON.stringify(g)}`);
-    assert(!r.gv.some((x: any) => x.ds.some((m: any) => m.cycleId === c.cycleId)), 'em tổng tuần 0 không vào gv');
+    assert(g.fail === 50 && g.exceed === 50 && g.dat === 0 && g.so.fail === 1 && g.so.exceed === 1 && !('duoi' in g) && !('duoi' in g.so), `% theo số HV: ${JSON.stringify(g)}`);
+    assert(!r.gv.some((x: any) => x.ds.some((m: any) => m.cycleId === c.cycleId)), 'HV tổng tuần 0 không vào gv');
   });
 
-  check('THI-THAT V2 · KCK báo cáo gồm WL 2: trừ khỏi số chính, vào "Tổng thể" (em có Target); em không Target không vào % nào', () => {
+  check('THI-THAT V2 · KCK báo cáo gồm WL 2: trừ khỏi số chính, vào "Tổng thể" (HV có Target); HV không Target không vào % nào', () => {
     const v = kq({ ovr: 7, target: 6 }), dd = kq({ ovr: 6, target: 6 }), x = kq({ ovr: 5, target: 6 });
     const k1 = kq({ ovr: 5, target: 6, kck: true }), w2 = kq({ ovr: 7, target: 6, wl2: true }), kt = kq({ ovr: 5, target: null, kck: true });
     const r = d.thongKeThiThat([v, dd, x, k1, w2, kt], new Map());
@@ -219,7 +219,7 @@ export async function runPrThiThatTkTests(t: any) {
     assert(!one(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'phan_cong.tinh_lui'`).n && !tl.khoiPhucTinhLuiPc(conn).length, 'khôi phục một lần');
   }));
 
-  check('TL-GV · tuần dạy chung chia đều (XM-7): tuần 5 có 2 GV W1 → mỗi người 0,5; Theo GV và hộp một em cùng số, cộng đúng tổng tuần', () => thu(() => {
+  check('TL-GV · tuần dạy chung chia đều (XM-7): tuần 5 có 2 GV W1 → mỗi người 0,5; Theo GV và hộp một HV cùng số, cộng đúng tổng tuần', () => thu(() => {
     const { cy, f } = dung();
     const s = one('SELECT substr(started_at, 1, 10) AS s FROM learning_cycles WHERE id = ?', cy).s as string;
     conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, effective_to, status, created_at) VALUES (?, ?, 'writing1', 0, ?, ?, 'ended', ?)`)
@@ -239,7 +239,7 @@ export async function runPrThiThatTkTests(t: any) {
   check('TL-GV · /cycles/:id/tuan-day: QL chi nhánh khác → 403; lộ trình chưa có ngày thi → 400', () => thu(() => {
     const { cy } = dung();
     const ma = (fn: () => void) => { try { fn(); return 200; } catch (e: any) { return e.status ?? e.statusCode ?? 0; } };
-    assert(ma(() => tuanDay.tuanDayLoTrinh(P.cpManager, cy)) === 403, 'QL CP xem em MB → 403');
+    assert(ma(() => tuanDay.tuanDayLoTrinh(P.cpManager, cy)) === 403, 'QL CP xem HV MB → 403');
     conn.prepare('UPDATE learning_cycles SET thi_that_ngay = NULL, exam_date = NULL WHERE id = ?').run(cy);
     assert(ma(() => tuanDay.tuanDayLoTrinh(P.mbManager, cy)) === 400, 'chưa thi → 400');
   }));

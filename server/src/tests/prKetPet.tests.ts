@@ -66,7 +66,7 @@ export async function runPrKetPetTests(t: any) {
     datMon('PET', ['listening_speaking', 'reading_writing']);
     const lop = intake.taoLopVaPhanCong(P.mbManager, { branchId: MB, chuongTrinh: 'PET', so: '09', startPeriodId: week.ensurePeriod(khaiGiang).id,
       slots: [{ skill: 'listening_speaking', userId: GV_LS, isCore: false }, { skill: 'reading_writing', userId: GV_RW, isCore: false }] }) as { id: number; code: string };
-    const a = them(lop.id, 'KP2 Em A'); const b = them(lop.id, 'KP2 Em B'); const c = them(lop.id, 'KP2 Em C');
+    const a = them(lop.id, 'KP2 HV A'); const b = them(lop.id, 'KP2 HV B'); const c = them(lop.id, 'KP2 HV C');
     nhap(cps(a)[0].id, { listening_speaking: [48, 60], reading_writing: [61, 80] });
     nhap(cps(c)[0].id, { listening_speaking: [40, 60] });
     const cp1b = cps(b)[0].id;
@@ -124,7 +124,7 @@ export async function runPrKetPetTests(t: any) {
     const s1 = regular.regularSheet(P.admin, lop.id, 'checkpoint:1', TODAY);
     const dong = (sid: number) => s1.rows.find((r: any) => r.studentId === sid);
     assert(dong(a).result.complete && dong(a).chip?.chu === 'Đạt' && dong(a).skillSchedule.map((x: any) => x.skill).join() === 'listening_speaking,reading_writing', JSON.stringify(dong(a).chip));
-    assert(dong(b).skillSchedule.map((x: any) => x.skill).join() === 'listening_speaking,reading_writing', `dòng em B: ${dong(b).skillSchedule.map((x: any) => x.skill)}`);
+    assert(dong(b).skillSchedule.map((x: any) => x.skill).join() === 'listening_speaking,reading_writing', `dòng HV B: ${dong(b).skillSchedule.map((x: any) => x.skill)}`);
     assert(s1.monNgan.listening_speaking === 'L+S', JSON.stringify(s1.monNgan));
     assert(regular.regularResultOf(cp1a.id).complete && !regular.regularResultOf(cp1c.id).complete, 'kết quả theo bộ môn của lượt');
     assert(all('SELECT skill FROM class_skills WHERE class_id = ? ORDER BY skill', lop.id).map((r) => r.skill).join() === 'listening,reading,speaking,writing', 'class_skills');
@@ -185,7 +185,7 @@ export async function runPrKetPetTests(t: any) {
   check('KP-2d · lớp PET mới (KET-PET-4KN): Checkpoint L · S · R · W ghi điểm riêng, đạt từ 70 % mỗi môn, SOS theo môn; Case PET / KET = L · S · R · W', () => thu(() => {
     assert(monCt('PET') === 'listening,speaking,reading,writing' && monCt('KET') === 'listening,speaking,reading,writing', `seed: ${monCt('PET')} / ${monCt('KET')}`);
     const lop = intake.taoLopVaPhanCong(P.mbManager, { branchId: MB, chuongTrinh: 'PET', so: '08', startPeriodId: week.ensurePeriod(khaiGiang).id }) as { id: number };
-    const a = them(lop.id, 'KP2d Em');
+    const a = them(lop.id, 'KP2d HV');
     const cp = cps(a)[0];
     assert(monLuot(cp.id) === 'listening,reading,speaking,writing', monLuot(cp.id));
     nhap(cp.id, { listening: [21, 30], speaking: [24, 30], reading: [27, 40], writing: [30, 40] });   // 70 % · 80 % · 67.5 % · 75 %
@@ -196,14 +196,14 @@ export async function runPrKetPetTests(t: any) {
     for (const ct of ['PET', 'KET']) assert(d.caseTopicsFor(true, ct).join() === 'listening,speaking,reading,writing', `${ct}: ${d.caseTopicsFor(true, ct)}`);
   }));
 
-  check('KP-3 · Target KET / PET theo điểm Cambridge: số nguyên trong thang, lỗi gắn ô target; liên tục không kỳ thi 400 như cũ; FT band như cũ; thêm em có Target', () => thu(() => {
+  check('KP-3 · Target KET / PET theo điểm Cambridge: số nguyên trong thang, lỗi gắn ô target; liên tục không kỳ thi 400 như cũ; FT band như cũ; thêm HV có Target', () => thu(() => {
     const lop = intake.taoLopVaPhanCong(P.mbManager, { branchId: MB, chuongTrinh: 'KET', so: '07', startPeriodId: week.ensurePeriod(khaiGiang).id }) as { id: number };
     const r = intake.commitIntake(P.admin, { classId: lop.id, rows: [
       { fullName: 'KP3 Có Target', target: '130', startWeek: khaiGiang, email: emailThu(), dob: '2012-01-01' },
     ] });
-    assert(r.added === 1, `thêm em KET có Target: ${JSON.stringify(r.failed)}`);
+    assert(r.added === 1, `thêm HV KET có Target: ${JSON.stringify(r.failed)}`);
     const cy = one(`SELECT id, target_score FROM learning_cycles WHERE student_id = ? AND status = 'active'`, r.studentIds[0]);
-    assert(cy.target_score === 130, `Target lúc thêm em: ${cy.target_score}`);
+    assert(cy.target_score === 130, `Target lúc thêm HV: ${cy.target_score}`);
     cycles.reviseTarget(P.mbManager, cy.id, { newTarget: 135, reason: 'Thi thử tốt' });
     assert(one('SELECT target_score FROM learning_cycles WHERE id = ?', cy.id).target_score === 135, 'Target 135 không lưu');
     for (const v of [99, 151, 120.5, 'abc', '135 KCK', 'KCK']) {
@@ -231,7 +231,7 @@ export async function runPrKetPetTests(t: any) {
     assert(loi(() => cycles.reviseTarget(P.mbManager, ft, { newTarget: 135, reason: 'thử' }))?.status === 400, 'FT nhận 135');
   }));
 
-  check('KP-3b · thêm em KET: Target ngoài thang / KCK → lỗi tại ô target, không thêm', () => thu(() => {
+  check('KP-3b · thêm HV KET: Target ngoài thang / KCK → lỗi tại ô target, không thêm', () => thu(() => {
     const lop = intake.taoLopVaPhanCong(P.mbManager, { branchId: MB, chuongTrinh: 'KET', so: '06', startPeriodId: week.ensurePeriod(khaiGiang).id }) as { id: number };
     const r = intake.commitIntake(P.admin, { classId: lop.id, rows: [{ fullName: 'KP3b Sai', target: '6.5', startWeek: khaiGiang, email: emailThu(), dob: '2012-01-01' }] });
     assert(r.added === 0 && JSON.stringify(r.failed).includes('A2 Key: 100–150'), JSON.stringify(r));
@@ -294,7 +294,7 @@ export async function runPrKetPetTests(t: any) {
     thiThat.datKetQuaThiThat(P.mbManager, c.id, PET_KQ);
     const sau = so();
     assert(sau === truoc, 'báo cáo đổi sau khi nhập KQ PET');
-    assert(!sau.includes('"cycleId":' + c.id + ','), 'em PET lọt vào báo cáo');
+    assert(!sau.includes('"cycleId":' + c.id + ','), 'HV PET lọt vào báo cáo');
   }));
 
   check('KP-3c · mở lộ trình mới: PET → PET giữ Target Cambridge; PET → FOU / FOU → PET không mang Target sang (khác thang); FOU → FOU giữ như cũ', () => thu(() => {
@@ -356,7 +356,7 @@ export async function runPrKetPetTests(t: any) {
     const fou = one(`SELECT * FROM classes WHERE code = 'MB FOU 12'`); const pet = one(`SELECT * FROM classes WHERE code = 'MB PET 01'`);
     const em = all(`SELECT c.id, c.student_id FROM learning_cycles c JOIN enrollments e ON e.student_id = c.student_id AND e.status = 'active'
       WHERE e.class_id = ? AND c.status = 'active' AND (SELECT COUNT(*) FROM learning_cycles x WHERE x.student_id = c.student_id AND x.status = 'active') = 1 ORDER BY c.id LIMIT 2`, fou.id);
-    assert(em.length === 2, 'cần 2 em FOU');
+    assert(em.length === 2, 'cần 2 HV FOU');
     for (const e of em) conn.prepare('UPDATE learning_cycles SET target_score = 6.5, khong_cam_ket = 1 WHERE id = ?').run(e.id);
     xoaNho();
     luat.apDungCaLop(P.admin, { fromClass: { id: fou.id, code: fou.code }, ngay: TODAY, dongs: [
@@ -479,7 +479,7 @@ export async function runPrKetPetTests(t: any) {
     assert(e === null, `nhập L: ${e?.status} ${e?.message}`);
     xoaNho();
     const dong = regular.regularSheet(P.admin, lop.id, 'checkpoint:1', TODAY).rows.find((r: any) => r.studentId === b);
-    assert(dong?.skillSchedule.map((x: any) => x.skill).join() === 'listening,reading,writing,speaking', `dòng em B: ${dong?.skillSchedule?.map((x: any) => x.skill)}`);
+    assert(dong?.skillSchedule.map((x: any) => x.skill).join() === 'listening,reading,writing,speaking', `dòng HV B: ${dong?.skillSchedule?.map((x: any) => x.skill)}`);
     assert(regular.regularResultOf(cp1b).required === 4, 'kết quả theo bộ mới');
   }));
 
@@ -494,12 +494,12 @@ export async function runPrKetPetTests(t: any) {
     const cot = ['listening', 'reading', 'writing', 'speaking', 'listening_speaking', 'reading_writing'].map(ten);
     assert(JSON.stringify(aoa[0].slice(6, 12)) === JSON.stringify(cot), `tiêu đề: ${JSON.stringify(aoa[0])}`);
     assert(aoa.every((h: any[]) => h.length === aoa[0].length), 'số ô lệch tiêu đề');
-    const hang = (bai: string) => aoa.find((h: any[]) => h[0] === 'KP2 Em A' && String(h[4]).includes(bai));
+    const hang = (bai: string) => aoa.find((h: any[]) => h[0] === 'KP2 HV A' && String(h[4]).includes(bai));
     const h1 = hang('1'); const h2 = hang('2');
     assert(h1 && h1[6] === null && h1[10] === 80 && h1[11] === 76.3, `CP1 gộp: ${JSON.stringify(h1)}`);
     assert(h2 && h2.slice(6, 12).every((x: any) => x === null), `CP2 4 môn (chưa điểm): ${JSON.stringify(h2)}`);
-    const hc = aoa.find((h: any[]) => h[0] === 'KP2 Em C');
-    assert(hc && hc[6] === null && hc[10] === 66.7 && hc[11] === null, `CP1 em C: ${JSON.stringify(hc)}`);
+    const hc = aoa.find((h: any[]) => h[0] === 'KP2 HV C');
+    assert(hc && hc[6] === null && hc[10] === 66.7 && hc[11] === null, `CP1 HV C: ${JSON.stringify(hc)}`);
     void cp1a; void cp2a;
   }));
 
@@ -540,7 +540,7 @@ export async function runPrKetPetTests(t: any) {
 
   check('KP-7 · migrate KET-PET-4KN một lần: PET L+S · R+W → L · S · R · W; lượt có điểm / đề nghị dời giữ bộ gộp, lượt chỉ lịch tay đổi (chép tuần); GV môn tách = GV môn gộp; chạy lại không đổi', () => thu(() => {
     const { lop, a, b, c } = dungCu();
-    const d1 = them(lop.id, 'KP7 Em D');
+    const d1 = them(lop.id, 'KP7 HV D');
     const cp1d = cps(d1)[0].id;
     const tuanTay = week.ensurePeriod(addDays(week.mondayOf(TODAY), 7)).id;
     conn.prepare(`UPDATE attempt_skills SET plan_source = 'manual', planned_period_id = ? WHERE attempt_id = ?`).run(tuanTay, cp1d);   // QL xếp tay, chưa điểm

@@ -46,7 +46,7 @@ import { quyenPhuTrachS } from '../fasttrack/attempts.ts';
 import { nguoiGiuKetQua, type DongGiuKetQua } from './giuKetQua.ts';
 import { NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, ghiBanDieuChinh, lichSuDieuChinhCuaCase, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
-import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, dienMocQuyChe, kiemNoiDungCase, mtCuoiNho, nhatKyXacNhan, rutKhongTheoDoiTrongTx, napTenGiua, tenGiuaCua, traXacNhanNgam, xacNhanCase, xacNhanPaQuyChe } from './sosAuto.ts';
+import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, kiemNoiDungCase, mtCuoiNho, nhatKyXacNhan, rutKhongTheoDoiTrongTx, napTenGiua, tenGiuaCua, traXacNhanNgam, xacNhanCase, xacNhanPaQuyChe } from './sosAuto.ts';
 import { xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
@@ -638,7 +638,7 @@ export function reportIssue(p: Principal, input: {
   }
   const summary = chuTuDo(input.summary, 'Mô tả', TRAN_CHU.moTaCase) ?? '';   // N35
   if (summary.length < CHU_TOI_THIEU_CASE) {   // #4: ngưỡng chung (trước 15)
-    throw badRequest('Cần mô tả vấn đề cụ thể hơn: em sai ở đâu, sai như thế nào.');
+    throw badRequest('Cần mô tả vấn đề cụ thể hơn: HV sai ở đâu, sai như thế nào.');
   }
 
   /* Hai mức, không ba: `attention` (hiện là "Bình thường" từ 21/09/2026 — chỉ đổi chữ, mã giữ nguyên) và `urgent` (Gấp). Không chọn thì là `attention`. */
@@ -1047,7 +1047,7 @@ export function recordIntervention(p: Principal, caseId: number, input: {
    */
   const moTa = chuTuDo(input.description, 'Mô tả ngắn', TRAN_CHU.noiDungPa) ?? '';   // N35: cùng trần với Sửa PA, Điều chỉnh, Xác nhận PA và ô nhập
   if (moTa.length < CHU_TOI_THIEU_CASE) {
-    throw loi(400, 'Mô tả ngắn phải nói rõ làm gì cho em — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
+    throw loi(400, 'Mô tả ngắn phải nói rõ làm gì cho HV — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
   }
   /* T13: PA đề xuất "Khác" cần ô Ghi rõ ≥ 3 ký tự; không có cột riêng nên ghép `{ghi rõ} — {mô tả}` (Q9). */
   if (input.kind === 'other_proposal') {
@@ -1777,7 +1777,7 @@ export function ketThucPaQuyChe(p: Principal, interventionId: number, input: { l
   const iv = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(interventionId) as any;
   if (!iv) throw notFound('Không tìm thấy phương án.');
   const c = loadCase(iv.case_id);
-  if (!coTheKetThucPa(p, c)) throw forbidden('Chỉ GVCN lớp em đang học hoặc Head kết thúc sớm PA theo quy chế.');
+  if (!coTheKetThucPa(p, c)) throw forbidden('Chỉ GVCN lớp HV đang học hoặc Head kết thúc sớm PA theo quy chế.');
   if (iv.preset !== 1 || laBoTro(iv)) throw badRequest('Chỉ PA theo quy chế có "Kết thúc PA" ở đây — PA khác kết thúc khi ghi Kết quả.');
   if (c.status === 'done') throw badRequest('Case đã hoàn thành — không còn PA để kết thúc.');
   chanPaChuaChay(iv, 'PA theo quy chế chưa được xác nhận — chưa chạy thì chưa có gì để kết thúc.');
@@ -1834,7 +1834,7 @@ export function hoanTacKetThucPa(p: Principal, interventionId: number) {
   const iv = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(interventionId) as any;
   if (!iv) throw notFound('Không tìm thấy phương án.');
   const c = loadCase(iv.case_id);
-  if (!coTheKetThucPa(p, c)) throw forbidden('Chỉ GVCN lớp em đang học hoặc Head mở lại PA đã kết thúc.');
+  if (!coTheKetThucPa(p, c)) throw forbidden('Chỉ GVCN lớp HV đang học hoặc Head mở lại PA đã kết thúc.');
   return tx(() => {
     /* Trong giao dịch: Case vừa được Đóng chen giữa lúc kiểm và lúc đảo không lọt qua. */
     /* RKC-2a: Case đã hoàn thành → hỏi rồi Mở lại Case cùng giao dịch. */
@@ -2351,7 +2351,7 @@ export function kiemXemCase(p: Principal, caseId: number) {
 export function caseDetail(p: Principal, caseId: number) {
   const conn = db();
   const { c, ivCuaCase, giu } = kiemXemCase(p, caseId);
-  dienMocQuyChe({ caseIds: [caseId] });   // PR-SOS K3-14: mốc quy chế còn trống — có lịch rồi thì điền
+  /* logic-cham-case PR3: KHÔNG ghi mốc PA quy chế ở lượt đọc — mốc điền ở đường ghi lịch (`henDienMoc`) + hàm đêm `doi-chieu-so`. */
 
   const student = conn
     .prepare('SELECT id, student_code, full_name, status, parent_name, parent_relation, parent_phone FROM students WHERE id = ?')
@@ -3296,7 +3296,6 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
     'Bạn không có quyền xem học viên này.');
   /* RA-2511 (N57 / N63 ⑤): BPXL xem điểm kỹ năng trên bảng nhưng KHÔNG xem Case / PA — như `kiemXemCase`. */
   const xemCase = can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: lopDangHoc, studentId });
-  dienMocQuyChe({ studentId });   // PR-SOS K3-14
 
   /*
    * ĐƯỢC SỬA HAY KHÔNG — trả về sẵn cùng bảng kỹ năng.
@@ -5161,7 +5160,7 @@ export function suaPa(p: Principal, interventionId: number, input: {
   let description = oldDesc;
   if (typeof input.description === 'string' && input.description.trim() !== (oldDesc ?? '').trim()) {
     description = chuTuDo(input.description, 'Mô tả ngắn', TRAN_CHU.noiDungPa) ?? '';   // N35 (chỉ khi chữ đổi)
-    if (description.length < CHU_TOI_THIEU_CASE) throw loi(400, 'Mô tả ngắn phải nói rõ làm gì cho em — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
+    if (description.length < CHU_TOI_THIEU_CASE) throw loi(400, 'Mô tả ngắn phải nói rõ làm gì cho HV — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
   }
   const soBuoi = soBuoiMoi(iv, input.soBuoi, daDayCua(interventionId));
   const { performerUserId, performerName } = nguoiSauSua(p, iv, input);

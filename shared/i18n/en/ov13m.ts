@@ -21,5 +21,5 @@ export const EN_OV13M = {
   '{tuan} = tuần 1': '{tuan} = week 1',
   'Đã chọn {chon}': 'Chose {chon}',
   'Đã chọn: {chon}': 'Chosen: {chon}',
-  'Em Fast Track đã có kết quả thi thật — chọn Tạm dừng / Kết thúc học, Học tiếp hoặc Lộ trình mới. Hạn {ngay} ngày kể từ ngày có kết quả.': 'A Fast Track student has a real exam result — choose Pause / Finish studying, Continue studying or New pathway. Due {ngay} days after the result.',
+  'HV Fast Track đã có kết quả thi thật — chọn Tạm dừng / Kết thúc học, Học tiếp hoặc Lộ trình mới. Hạn {ngay} ngày kể từ ngày có kết quả.': 'A Fast Track student has a real exam result — choose Pause / Finish studying, Continue studying or New pathway. Due {ngay} days after the result.',
 };

@@ -42,7 +42,7 @@ export async function runPrOv1cTests(t: YThucTestKit) {
 
   /* Hai em MỚI (không dính dữ liệu các bộ kiểm trước trong `run.ts`): lượt MT cuối tự tạo của mỗi em. */
   const intake: any = await import('../classes/intake.ts');
-  const luot = ['OV1c Em A', 'OV1c Em B'].map((ten) => {
+  const luot = ['OV1c HV A', 'OV1c HV B'].map((ten) => {
     const r = intake.commitIntake(P.admin, { classId: lop, rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `ov1c-${ten}` });
     const sid = r.studentIds[0] as number;
     return one(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' ORDER BY attempt_no DESC LIMIT 1`, sid).id as number;
@@ -170,7 +170,7 @@ export async function runPrOv1cTests(t: YThucTestKit) {
       assert(c && c.status !== 'done', 'phải có Case L sau chốt');
       /* OV-12c: nguyên nhân Case MT = nhận xét của bài; "đã có người làm" = PA đã được xác nhận (chưa xác nhận PA → em đạt lại thì xoá hẳn). */
       if (xacNhan) {
-        nhanXetCaseThu(conn, attempts.saveScore, QL, c.id, { primaryCode: dm.issuesForTopic('listening')[0].code, moTa: 'Em sót số liệu ở Part 1 và Part 2.' });
+        nhanXetCaseThu(conn, attempts.saveScore, QL, c.id, { primaryCode: dm.issuesForTopic('listening')[0].code, moTa: 'HV sót số liệu ở Part 1 và Part 2.' });
         const pa = one(`SELECT * FROM case_interventions WHERE case_id = ? AND preset = 1`, c.id);
         sosAuto.xacNhanPaQuyChe(QL, pa.id, duXacNhan(conn, pa.id, { description: pa.description }));
       }
@@ -234,7 +234,7 @@ export async function runPrOv1cTests(t: YThucTestKit) {
     }
     const ca = caseCua(a)[0], cb = caseCua(b)[0];
     assert(ca && cb, 'dựng Case cũ');
-    nhanXetCaseThu(conn, attempts.saveScore, QL, cb.id, { primaryCode: dm.issuesForTopic('listening')[0].code, moTa: 'Em sót số liệu ở Part 1 và Part 2.' });   // OV-12c: nguyên nhân = nhận xét
+    nhanXetCaseThu(conn, attempts.saveScore, QL, cb.id, { primaryCode: dm.issuesForTopic('listening')[0].code, moTa: 'HV sót số liệu ở Part 1 và Part 2.' });   // OV-12c: nguyên nhân = nhận xét
     const truoc = kiemTruocOv1c(conn).filter((d: any) => [a, b].includes(d.attemptId));
     const lam = migratePrOv1c(conn, []).filter((d: any) => [a, b].includes(d.attemptId));
     assert(truoc.length === 1 && lam.length === 1 && truoc[0].caseId === ca.id && lam[0].caseId === ca.id, `kiem-truoc ${JSON.stringify(truoc)} · migrate ${JSON.stringify(lam)}`);

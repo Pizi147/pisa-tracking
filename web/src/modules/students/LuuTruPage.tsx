@@ -128,7 +128,7 @@ export default function LuuTruPage() {
       setKetQua(kq.some((x) => x.tt !== 'xong') ? kq : null);
       reload();
       if (xong.length) {
-        toast.hoanTac(t('Đã cho {n} em quay lại học', { n: xong.length }), async () => {
+        toast.hoanTac(t('Đã cho {n} HV quay lại học', { n: xong.length }), async () => {
           let ok = 0; let loiDau = '';
           for (const id of xong) { try { await api.post(`/students/${id}/hoan-tac-quay-lai`, {}); ok++; } catch (e: any) { loiDau ||= e.message; } }
           for (const k of ['/students', '/hoc-vien-lop', '/classes']) invalidate(k);
@@ -178,7 +178,7 @@ export default function LuuTruPage() {
   );
   const nhanDai = (h: DaiNhom) => (
     <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap text-[14px] font-bold text-[color:var(--text)]">
-      {h.href ? <Link to={h.href} className="link">{h.dai}</Link> : h.dai}<span className="text-[13px] font-medium text-faint">{h.donVi === 'lop' ? t('{n} lớp', { n: h.n }) : t('{n} em', { n: h.n })}</span>
+      {h.href ? <Link to={h.href} className="link">{h.dai}</Link> : h.dai}<span className="text-[13px] font-medium text-faint">{h.donVi === 'lop' ? t('{n} lớp', { n: h.n }) : t('{n} HV', { n: h.n })}</span>
     </span>
   );
   /* Lớp: trong chi nhánh dải Fast Track → Lớp thường (máy chủ đã xếp FT trước, số to trước). */
@@ -300,7 +300,7 @@ export default function LuuTruPage() {
               </div>
               {cnHv.map((g) => (
                 <section key={g.khoa} aria-label={g.ten} className="space-y-1.5">
-                  {dauCn(g.ten, t('{n} em', { n: g.ds.length }))}
+                  {dauCn(g.ten, t('{n} HV', { n: g.ds.length }))}
                   <Bang<HocVienLuuTru | DaiNhom> ten={`${t('Học viên đã lưu trữ')} · ${g.ten}`} khoa={(h) => (laDai(h) ? h.khoa : h.id)} hang={hangHv(g.ds)} deu cot={COT_HV}
                     lopHang={(h) => (laDai(h) ? 'hang-nhom-lop' : chon.chon.has(h.id) ? 'bg-[color:var(--accent-soft)]' : '')}
                     oCua={(h, c) => {

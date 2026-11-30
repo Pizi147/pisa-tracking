@@ -108,26 +108,26 @@ export async function runPrOv15gTests(t: YThucTestKit) {
     });
 
     const them = await ghi(QL, '/intake/commit', 'POST', { classId: lop, idempotencyKey: `ov15g-${Date.now()}`, rows: [
-      { fullName: 'OV15g Em A', email: 'a.ov15g@demo.test', dob: '2010-01-01', target: 7 },
-      { fullName: 'OV15g Em B', email: 'b.ov15g@demo.test', dob: '2010-02-02', target: 6.5 },
+      { fullName: 'OV15g HV A', email: 'a.ov15g@demo.test', dob: '2010-01-01', target: 7 },
+      { fullName: 'OV15g HV B', email: 'b.ov15g@demo.test', dob: '2010-02-02', target: 6.5 },
     ] });
     const [a, b] = them.studentIds as number[];
 
-    await checkAsync('OV15g-4 · Nhập HV hàng loạt: một lô 2 em = MỘT mục, mở ra từng em (tên HV), nguồn có tên lớp', async () => {
+    await checkAsync('OV15g-4 · Nhập HV hàng loạt: một lô 2 HV = MỘT mục, mở ra từng HV (tên HV), nguồn có tên lớp', async () => {
       const r = await ls('nhap-hv', lop);
       const d = r.dong[0];
       assert(d && d.truong.length === 2 && d.nguon?.includes('MB FT 101'), JSON.stringify(d));
-      assert(d.truong.map((x) => x.doiTuong ?? x.ten).sort().join('|') === 'OV15g Em A|OV15g Em B', JSON.stringify(d.truong));
+      assert(d.truong.map((x) => x.doiTuong ?? x.ten).sort().join('|') === 'OV15g HV A|OV15g HV B', JSON.stringify(d.truong));
     });
 
     await checkAsync('OV15g-5 · Góp ý tuần (nhật ký cũ): ghi rồi sửa dài → mục mới nhất "cũ → mới" đủ chữ (không cắt), có tên HV', async () => {
-      const dai = 'Em nghe tốt phần 1, cần luyện thêm dạng bản đồ và điền bảng; về nhà làm lại hai đề Cambridge 18 và ghi lại từ sai vào sổ từ vựng.';
+      const dai = 'HV nghe tốt phần 1, cần luyện thêm dạng bản đồ và điền bảng; về nhà làm lại hai đề Cambridge 18 và ghi lại từ sai vào sổ từ vựng.';
       assert(dai.length > 120, 'chữ dài > 120');
       gopYCu(a, 'Listening', null, 'Ngắn');
       gopYCu(a, 'Listening', 'Ngắn', dai);
       const r = await ls('gop-y', lop);
       const f = r.dong[0]?.truong[0];
-      assert(f && f.cu === 'Ngắn' && f.moi === dai && (f.doiTuong ?? f.ten).includes('OV15g Em A'), JSON.stringify(r.dong[0]));
+      assert(f && f.cu === 'Ngắn' && f.moi === dai && (f.doiTuong ?? f.ten).includes('OV15g HV A'), JSON.stringify(r.dong[0]));
     });
 
     await checkAsync('OV15g-6 · Phân trang: 22 lần sửa góp ý → trang 20 + "tiep"; trang sau nối tiếp, không trùng không sót', async () => {
@@ -155,14 +155,14 @@ export async function runPrOv15gTests(t: YThucTestKit) {
       const cu = await goi(QL, `/students/${a}/lich-su-sua`);
       const r = await ls('hv', a);
       assert(r.dong.length === cu.json.dong.length, `hv ${r.dong.length} ≠ lich-su-sua ${cu.json.dong.length}`);
-      await ghi(QL, `/hoc-vien-lop/lich-thi/${cy}`, 'PUT', { ghiChu: 'Chờ em xác nhận ngày' });
+      await ghi(QL, `/hoc-vien-lop/lich-thi/${cy}`, 'PUT', { ghiChu: 'Chờ HV xác nhận ngày' });
       const d = (await ls('hv', a)).dong[0];
-      assert(truong(d, 'Ghi chú lịch Test')?.moi === 'Chờ em xác nhận ngày', JSON.stringify(d));
+      assert(truong(d, 'Ghi chú lịch Test')?.moi === 'Chờ HV xác nhận ngày', JSON.stringify(d));
     });
 
     await checkAsync('OV15g-9 · Ô điểm FT: nhận xét dài + GV chấm S → mục đủ chữ nhận xét và "GV chấm: … → …"', async () => {
       const luot = one(`SELECT a.id FROM assessment_attempts a JOIN assessment_scores s ON s.attempt_id = a.id AND s.skill = 'speaking' AND s.band IS NOT NULL
-                         JOIN students st ON st.id = a.student_id AND st.archived_at IS NULL   -- em Lưu trữ khoá điểm
+                         JOIN students st ON st.id = a.student_id AND st.archived_at IS NULL   -- HV Lưu trữ khoá điểm
                          WHERE a.class_id = ? AND a.status != 'cancelled' ORDER BY a.id DESC LIMIT 1`, lop).id as number;
       const nx = 'Phát âm rõ, trả lời đủ ý Part 2 nhưng còn ngập ngừng khi chuyển ý; Part 3 cần thêm ví dụ thực tế và mở rộng câu trả lời hơn nữa nhé.';
       await ghi(QL, `/attempts/${luot}/scores/speaking`, 'PUT', { nhanXet: nx, gvCham: { performerName: 'GV Ngoài OV15g' } });

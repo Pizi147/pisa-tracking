@@ -4,9 +4,9 @@ import type { Dich } from '../en.ts';
 export const EN_PILOT_GV_TRE = {
   'Không GV nào chấm quá hạn': 'No teacher is overdue on marking',
   'Giáo viên này không còn bài trễ chấm': 'This teacher has no overdue marking left',
-  'Bài = ô kỹ năng còn trống của em đã thi (W1, W2 tính riêng), đã qua hạn chấm. Cùng tập với khối "GV chấm quá hạn" và ô "quá hạn" ở Tổng quan.':
+  'Bài = ô kỹ năng còn trống của HV đã thi (W1, W2 tính riêng), đã qua hạn chấm. Cùng tập với khối "GV chấm quá hạn" và ô "quá hạn" ở Tổng quan.':
     'Paper = an empty skill cell of a student who sat the test (W1 and W2 counted separately), past its marking deadline. Same set as the "Teachers overdue on marking" block and the "overdue" tile on Overview.',
-  'Bài = ô kỹ năng còn trống của em đã thi (W1, W2 tính riêng), đã qua hạn chấm. Cùng tập với cột "Quá hạn" của bảng GV cần chú ý; Speaking chấm chéo chưa ai nhận vẫn tính quá hạn.':
+  'Bài = ô kỹ năng còn trống của HV đã thi (W1, W2 tính riêng), đã qua hạn chấm. Cùng tập với cột "Quá hạn" của bảng GV cần chú ý; Speaking chấm chéo chưa ai nhận vẫn tính quá hạn.':
     'Paper = an empty skill cell of a student who sat the test (W1 and W2 counted separately), past its marking deadline. Same set as the "Overdue" column of Teachers to watch; unclaimed cross-marked Speaking still counts as overdue.',
   '+ {n} bài chưa có GV': '+ {n} papers with no teacher',
   '{n} dòng vừa đủ': '{n} rows just completed',
@@ -27,7 +27,7 @@ export const EN_PILOT_GV_TRE = {
   'Bài này không thuộc lớp nào — mở ở hồ sơ lượt Test.': 'These papers belong to no class — open them from the test record.',
   'Mở lưới lớp ở Lịch Test ({tuan}) ›': 'Open the class grid in Test schedule ({tuan}) ›',
   'Mở lưới lớp ở Lịch Test ›': 'Open the class grid in Test schedule ›',
-  'Các em của dòng này không còn trong lưới lượt — mở lưới lớp để xem.': 'These students are no longer in this test grid — open the class grid to check.',
-  'Em còn trống': 'Students with empty cells',
+  'Các HV của dòng này không còn trong lưới lượt — mở lưới lớp để xem.': 'These students are no longer in this test grid — open the class grid to check.',
+  'HV còn trống': 'Students with empty cells',
   'không tính': 'not counted',
 } satisfies Record<string, Dich>;

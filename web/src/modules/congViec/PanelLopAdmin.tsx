@@ -25,7 +25,7 @@ export function PanelLopAdmin({ it, dong, onDong, onLuoi }: { it: WorkItem; dong
   const soBai = cung.reduce((n, x) => n + (x.soBai ?? 0), 0);
   return (
     <KhungPanel rong="viec" tieuDe={t('Điểm chưa nhập · {ngu}', { ngu: dich(it.contextLabel ?? '') })} onDong={onDong}
-      phu={<>{it.classId ? <Link to={`/hoc-vien/lop/${it.classId}`}>{it.classCode}</Link> : it.classCode} · {t('{n} bài · {m} em', { n: soBai, m: em.length })}
+      phu={<>{it.classId ? <Link to={`/hoc-vien/lop/${it.classId}`}>{it.classCode}</Link> : it.classCode} · {t('{n} bài · {m} HV', { n: soBai, m: em.length })}
         {it.due && <> · <ChipHan loai="nhap-diem" han={it.due} /></>}</>}
       chan={{ huy: { onClick: onDong }, chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" onClick={onLuoi}>{t('Nhập điểm ›')}</button> }}>
       <Bang ten={t('Học viên còn thiếu điểm')} cot={COT} hang={em} khoa={(e) => e.id} the375={false} khung={false} oCua={(e, c) => (

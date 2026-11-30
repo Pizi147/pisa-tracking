@@ -53,7 +53,7 @@ const BanGiaoPanel = lazyHop(() => import('../classes/BanGiaoPanel.tsx').then((x
 const QuickReport = lazyHop(() => import('../cases/QuickReport.tsx').then((x) => x.QuickReport));
 const NganTongKet = lazyHop(() => import('./NganTongKet.tsx').then((x) => x.NganTongKet));
 
-type OpenCase = { caseId: number; paId?: number; viec?: 'ghi-ket-qua' | 'them-pa' | 'xac-nhan' | 'xac-nhan-pa' } | null;
+type OpenCase = { caseId: number; paId?: number; viec?: 'ghi-ket-qua' | 'them-pa' | 'xac-nhan' | 'xac-nhan-pa' | 'ghi-nhan-xet' } | null;
 
 type Profile = any;
 
@@ -351,8 +351,8 @@ export default function StudentDetailPage() {
             </div>
           </div>
           {lopCu && <DaiChiXem>{lopCu.gvcn
-            ? t('Em chuyển sang {lop} từ {tu} · bạn xem được tới {den} · việc của em do GV lớp {lop} và GVCN {gvcn} làm', { lop: lopCu.lopMoi ?? '—', tu: lopCu.tu ? ngay(lopCu.tu, homNay) : '—', den: ngay(lopCu.den, homNay), gvcn: lopCu.gvcn })
-            : t('Em chuyển sang {lop} từ {tu} · bạn xem được tới {den} · việc của em do GV lớp {lop} làm', { lop: lopCu.lopMoi ?? '—', tu: lopCu.tu ? ngay(lopCu.tu, homNay) : '—', den: ngay(lopCu.den, homNay) })}</DaiChiXem>}
+            ? t('HV chuyển sang {lop} từ {tu} · bạn xem được tới {den} · việc của HV do GV lớp {lop} và GVCN {gvcn} làm', { lop: lopCu.lopMoi ?? '—', tu: lopCu.tu ? ngay(lopCu.tu, homNay) : '—', den: ngay(lopCu.den, homNay), gvcn: lopCu.gvcn })
+            : t('HV chuyển sang {lop} từ {tu} · bạn xem được tới {den} · việc của HV do GV lớp {lop} làm', { lop: lopCu.lopMoi ?? '—', tu: lopCu.tu ? ngay(lopCu.tu, homNay) : '—', den: ngay(lopCu.den, homNay) })}</DaiChiXem>}
           {data.archivedAt ? <TomTatLuuTru studentId={data.id} target={cy?.target ?? null} kck={!!cy?.khongCamKet} ketThuc={data.status === 'finished' ? null : data.finishedAt ?? null} />
             : <DongThongTin tt={data.dauHoSo.thongTin} tvv={data.tvv?.ten ?? data.consultantName} mon={cy?.monHoc ?? null}
               /* L6 / 2.3 (chủ SP 13/11) · ③ K5: GV lớp (không sửa thẳng Target) — nhắc + "Đề xuất sửa" ở ô Target, thay việc "Điền Target" (không vào số việc). */
@@ -741,7 +741,7 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
         <thead>
           <tr>
             <Th hint={t('Số thứ tự lượt Mock Test trong lộ trình này.')}>MT</Th>
-            {coCotLop && <Th hint={t('Lớp em học VÀO LÚC làm bài này — chuyển lớp không viết lại lịch sử.')}>{t('Lớp lúc đánh giá')}</Th>}
+            {coCotLop && <Th hint={t('Lớp HV học VÀO LÚC làm bài này — chuyển lớp không viết lại lịch sử.')}>{t('Lớp lúc đánh giá')}</Th>}
             <Th hint={t('Tuần kế hoạch của lượt này. Một lượt chỉ thuộc đúng một tuần — không có ngày thi cụ thể.')}>{t('Tuần')}</Th>
             <Th align="center" hint="Band Listening">L</Th><Th align="center" hint="Band Reading">R</Th>
             <Th align="center" hint="Band Writing Task 1">W1</Th><Th align="center" hint="Band Writing Task 2">W2</Th><Th align="center" hint="Band Speaking">S</Th>
@@ -858,7 +858,7 @@ function RatioAttempts({ attempts, dotId, homNay, onOpen, ct = null }: {
         <thead>
           <tr>
             <Th hint={t('Progress Test hay Final Test của khoá học. Bấm để mở bảng điểm đợt.')}>{t('Bài')}</Th>
-            {coCotLop && <Th hint={t('Lớp em học VÀO LÚC làm bài này — chuyển lớp không viết lại lịch sử.')}>{t('Lớp')}</Th>}
+            {coCotLop && <Th hint={t('Lớp HV học VÀO LÚC làm bài này — chuyển lớp không viết lại lịch sử.')}>{t('Lớp')}</Th>}
             <Th hint={t('Tuần kế hoạch của lượt này. Một lượt chỉ thuộc đúng một tuần — không có ngày thi cụ thể.')}>{t('Tuần')}</Th>
             <Th hint={t('Số câu đúng / tổng số câu từng môn. Đạt khi từ 70% trở lên.')}>{t('Điểm từng phần')}</Th>
             <Th hint={t('Progress Test: số môn đạt trên tổng, kèm môn không đạt. Final Test: % tổng. Môn chưa có điểm không tính là chưa đạt.')}>{t('Kết quả')}</Th>

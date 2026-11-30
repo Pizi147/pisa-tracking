@@ -51,20 +51,20 @@ export async function runPrPanelMcTests(t: YThucTestKit & { P: any }) {
       /* Lệch CÓ SẴN (không do PANEL-MC): lượt không có Target lúc thi — `resultOf` không kỳ vọng, `standingFor` rơi về Target lộ trình (T9). Không so. */
       if (s.mode !== 'ratio' && ev.kyVong !== s.expectation) { khacKv++; continue; }
       const a = diemTuEval(ev), b = diemTuStanding(s)!;
-      assert(JSON.stringify(a.kn) === JSON.stringify(b.kn), `em ${sid}: kn ${JSON.stringify(a.kn)} ≠ standing ${JSON.stringify(b.kn)}`);
+      assert(JSON.stringify(a.kn) === JSON.stringify(b.kn), `HV ${sid}: kn ${JSON.stringify(a.kn)} ≠ standing ${JSON.stringify(b.kn)}`);
       assert(a.overall === b.overall && JSON.stringify(a.soVoi) === JSON.stringify(b.soVoi) && a.luot === b.luot && a.tuan === b.tuan,
-        `em ${sid}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
+        `HV ${sid}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
       /* ✗ đúng các kỹ năng `under` của chính lượt — cùng cờ SOS / Dưới kỳ vọng. */
       const hut = a.kn.filter((k: any) => k.dat === false).length;
       const under = Object.values(ev.skills).filter((x: any) => x.evaluable && x.under && !x.bo).length;
-      assert(hut === under, `em ${sid}: ${hut} ✗ ≠ ${under} kỹ năng dưới kỳ vọng`);
+      assert(hut === under, `HV ${sid}: ${hut} ✗ ≠ ${under} kỹ năng dưới kỳ vọng`);
       if (hut) coHut++;
       if (a.donVi === '%') coThuong++;
       so++;
     }
-    console.log(`      [đo] so ${so} em · bỏ qua ${khacKv} em kỳ vọng khác nguồn (thiếu Target lúc thi)`);
+    console.log(`      [đo] so ${so} HV · bỏ qua ${khacKv} HV kỳ vọng khác nguồn (thiếu Target lúc thi)`);
     /* Không xanh giả: phần bỏ qua phải nhỏ so với phần được so. */
-    assert(so > 20 && so >= 4 * khacKv && coHut > 0 && coThuong > 0, `demo phải có đủ loại: so ${so} em (bỏ ${khacKv}), ${coHut} có kỹ năng hụt, ${coThuong} lớp thường`);
+    assert(so > 20 && so >= 4 * khacKv && coHut > 0 && coThuong > 0, `demo phải có đủ loại: so ${so} HV (bỏ ${khacKv}), ${coHut} có kỹ năng hụt, ${coThuong} lớp thường`);
   });
 
   check('LECH-CACH-CHAM · lộ trình ≠ lớp của lượt: standingFor chấm theo lớp của lượt, khớp latestAttempts (✓ / ✗, mức SOS, số môn); latestAttempts không đổi', () => {
@@ -80,7 +80,7 @@ export async function runPrPanelMcTests(t: YThucTestKit & { P: any }) {
       [em('BE'), 'FOU', 'lộ trình FOU, lượt ở lớp BE (bộ môn khác)'],
     ];
     for (const [sid, ctLoTrinh, ten] of tinhHuong) {
-      assert(sid, `demo thiếu em: ${ten}`);
+      assert(sid, `demo thiếu HV: ${ten}`);
       const { cy, lo } = ctCua(sid);
       const truoc = JSON.stringify(lat.get(sid));
       conn.prepare('UPDATE learning_cycles SET programme_code = ? WHERE id = ?').run(ctLoTrinh, cy);
@@ -101,7 +101,7 @@ export async function runPrPanelMcTests(t: YThucTestKit & { P: any }) {
     const lat = latestAttempts(studentsInScope(P.admin, null), 'valid', TODAY);
     for (const [ct, ten] of [['FOU', 'lộ trình lớp thường (tỷ lệ)'], ['FT', 'lộ trình FT (band)']] as const) {
       const ev0 = [...lat.values()].find((x) => x.chuongTrinh === ct && x.scored > 0 && Object.values(x.skills).some((k) => k.under))!;
-      assert(ev0, `demo thiếu em ${ten} có môn hụt`);
+      assert(ev0, `demo thiếu HV ${ten} có môn hụt`);
       const sid = ev0.studentId;
       const { class_id } = conn.prepare('SELECT class_id FROM assessment_attempts WHERE id = ?').get(ev0.attemptId) as any;
       conn.prepare('UPDATE assessment_attempts SET class_id = NULL WHERE id = ?').run(ev0.attemptId);
@@ -131,7 +131,7 @@ export async function runPrPanelMcTests(t: YThucTestKit & { P: any }) {
     /* Lượt gần nhất FOU đủ điểm tỷ lệ, chưa có band: chấm tỷ lệ = hết ô chờ; chấm band (lỗi cũ) = còn L R W1 W2 S chờ. */
     const ev0 = [...latestAttempts(studentsInScope(P.admin, null), 'valid', TODAY).values()]
       .find((x) => x.chuongTrinh === 'FOU' && x.required > 0 && x.scored === x.required)!;
-    assert(ev0, 'demo thiếu em FOU đủ điểm');
+    assert(ev0, 'demo thiếu HV FOU đủ điểm');
     const r = conn.prepare(`SELECT a.id, a.class_id, cy.programme_code ct FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id WHERE a.id = ?`).get(ev0.attemptId) as any;
     assert(r.ct === 'FOU', `lộ trình ${r.ct}`);
     const sid = ev0.studentId, coLop = coCho(r.id);
@@ -152,13 +152,13 @@ export async function runPrPanelMcTests(t: YThucTestKit & { P: any }) {
     }
   });
 
-  check('LECH-CACH-CHAM · chưa có lượt có điểm: mode + chương trình vẫn theo lộ trình (khung, số môn của em chưa thi)', () => {
+  check('LECH-CACH-CHAM · chưa có lượt có điểm: mode + chương trình vẫn theo lộ trình (khung, số môn của HV chưa thi)', () => {
     const r = conn.prepare(`SELECT cy.student_id sid, cy.programme_code ct FROM learning_cycles cy
       WHERE cy.status = 'active' AND cy.programme_code = 'FOU'
         AND NOT EXISTS (SELECT 1 FROM assessment_attempts a JOIN assessment_scores sc ON sc.attempt_id = a.id WHERE a.cycle_id = cy.id) LIMIT 1`).get() as any;
-    assert(r, 'demo phải có em FOU chưa có điểm');
+    assert(r, 'demo phải có HV FOU chưa có điểm');
     const s = standingFor([r.sid]).get(r.sid)!;
-    assert(s.attemptId === null && s.mode === 'ratio' && s.chuongTrinh === r.ct && s.required === d.boMonLich(r.ct, conn.prepare('SELECT skill FROM programme_skills WHERE programme_code = ?').all(r.ct).map((x: any) => x.skill)).length, `em ${r.sid}: ${JSON.stringify(s)}`);
+    assert(s.attemptId === null && s.mode === 'ratio' && s.chuongTrinh === r.ct && s.required === d.boMonLich(r.ct, conn.prepare('SELECT skill FROM programme_skills WHERE programme_code = ?').all(r.ct).map((x: any) => x.skill)).length, `HV ${r.sid}: ${JSON.stringify(s)}`);
   });
 
   check('M1 · RF1: kỹ năng chưa điểm → v null, dat null; môn bỏ → dat null; lớp thường đơn vị % + mốc "ngưỡng"; FT luôn L R W S', () => {
@@ -201,25 +201,25 @@ export async function runPrPanelMcTests(t: YThucTestKit & { P: any }) {
   check('M2 · dòng HV có diemHv đúng lượt hiện tại (latestAttempts) — SOS: lượt có SOS, có ✗; tạm khi lượt chưa chốt', () => {
     const r = metrics.metricSet(P.admin, 'hv-sos-hien-tai', {});
     const rows = metrics.metricResponse(r, true, P.admin).rows;
-    assert(rows.length > 0, 'demo phải có em SOS');
+    assert(rows.length > 0, 'demo phải có HV SOS');
     const tam = new Set(r.splits.tamThoi);
     for (const row of rows) {
       const ev = r.luotHv.get(row.id);
-      assert(row.diemHv?.luot === diemTuEval(ev).luot && row.diemHv.tuan === ev.weekStart, `em ${row.id}: lượt ${row.diemHv?.luot}`);
-      assert(row.diemHv.kn.some((k: any) => k.dat === false) || ev.khongChiaMon, `em ${row.id}: SOS mà không kỹ năng ✗`);
-      if (tam.has(row.id)) assert(row.diemHv.tam, `em ${row.id}: SOS tạm mà dòng không "tạm"`);
+      assert(row.diemHv?.luot === diemTuEval(ev).luot && row.diemHv.tuan === ev.weekStart, `HV ${row.id}: lượt ${row.diemHv?.luot}`);
+      assert(row.diemHv.kn.some((k: any) => k.dat === false) || ev.khongChiaMon, `HV ${row.id}: SOS mà không kỹ năng ✗`);
+      if (tam.has(row.id)) assert(row.diemHv.tam, `HV ${row.id}: SOS tạm mà dòng không "tạm"`);
     }
   });
 
-  check('M2 · RF2: em có lượt mới đến lịch chưa điểm → dòng điểm vẫn là lượt có điểm (không lấy lượt due)', () => {
+  check('M2 · RF2: HV có lượt mới đến lịch chưa điểm → dòng điểm vẫn là lượt có điểm (không lấy lượt due)', () => {
     const ids = studentsInScope(P.admin, null);
     const valid = latestAttempts(ids, 'valid', TODAY), due = latestAttempts(ids, 'due', TODAY);
     const lech = [...valid].filter(([sid, ev]) => due.get(sid) && due.get(sid)!.attemptId !== ev.attemptId && due.get(sid)!.scored === 0);
-    assert(lech.length > 0, 'demo phải có em có lượt mới chưa điểm');
+    assert(lech.length > 0, 'demo phải có HV có lượt mới chưa điểm');
     const rows = metrics.rowsFor('hoc-vien', lech.map(([s]) => s), undefined, P.admin);
     for (const row of rows) {
       const ev = valid.get(row.id)!;
-      assert(row.diemHv?.luot === diemTuEval(ev).luot && row.diemHv?.tuan === ev.weekStart, `em ${row.id}: dòng ${row.diemHv?.luot} ≠ lượt có điểm ${diemTuEval(ev).luot}`);
+      assert(row.diemHv?.luot === diemTuEval(ev).luot && row.diemHv?.tuan === ev.weekStart, `HV ${row.id}: dòng ${row.diemHv?.luot} ≠ lượt có điểm ${diemTuEval(ev).luot}`);
     }
   });
 
@@ -247,13 +247,13 @@ export async function runPrPanelMcTests(t: YThucTestKit & { P: any }) {
     }
   });
 
-  check('M2 · bài quá hạn: tiêu đề không tên em; nguoi = tên gọi người giữ việc (+ "chấm chéo"); han = hạn của chiTiet', () => {
+  check('M2 · bài quá hạn: tiêu đề không tên HV; nguoi = tên gọi người giữ việc (+ "chấm chéo"); han = hạn của chiTiet', () => {
     const r = metrics.metricSet(P.admin, 'bai-qua-han-nhap-diem', {});
     const rows = metrics.metricResponse(r, true, P.admin).rows;
     assert(rows.length > 0, 'demo phải có bài quá hạn');
     let coNguoi = 0;
     for (const row of rows) {
-      assert(!row.em || !row.title.includes(row.em.ten), `bài ${row.id}: tiêu đề còn tên em "${row.title}"`);
+      assert(!row.em || !row.title.includes(row.em.ten), `bài ${row.id}: tiêu đề còn tên HV "${row.title}"`);
       const c = r.chiTiet.get(row.id);
       assert(row.han === (c?.han[0] ?? null), `bài ${row.id}: hạn ${row.han} ≠ ${c?.han[0]}`);
       if (c?.nguoi.length) {
@@ -279,7 +279,7 @@ export async function runPrPanelMcTests(t: YThucTestKit & { P: any }) {
     assert(bat.cau === tat.cau, `Đạt MT: ${tat.cau} → ${bat.cau} câu`);
     const luot = bc.tapDatMt(P.mbManager, f).luot;
     for (const r of bat.kq.rows) {
-      assert(r.diemHv?.luot === `MT${luot.get(r.id).mt}` && r.diemHv.tuan === luot.get(r.id).tuan && !('diemCase' in r), `em ${r.id}: ${JSON.stringify(r.diemHv)}`);
+      assert(r.diemHv?.luot === `MT${luot.get(r.id).mt}` && r.diemHv.tuan === luot.get(r.id).tuan && !('diemCase' in r), `HV ${r.id}: ${JSON.stringify(r.diemHv)}`);
     }
   });
 
@@ -287,7 +287,7 @@ export async function runPrPanelMcTests(t: YThucTestKit & { P: any }) {
     for (const o of ['kq-mt:mt1:dat', 'kq-mt:mt2:chua-du', 'kq-mt:thi:dat', 'kq-mt:mt3+:thieu-0.5']) {
       const { tat, bat } = haiLan(() => bc.oBaoCao(P.mbManager, { branchId: null, ct: 'ft', ...ky, o }));
       assert(bat.cau === tat.cau && bat.kq.n === tat.kq.n, `${o}: ${tat.cau} → ${bat.cau} câu`);
-      for (const r of bat.kq.rows) assert(r.diemHv && r.diemHv.kn.length === 4 && (o.includes(':thi:') ? r.diemHv.soVoi?.nhan !== 'KV' : r.diemHv.luot.startsWith('MT')), `${o} em ${r.id}: ${JSON.stringify(r.diemHv)}`);
+      for (const r of bat.kq.rows) assert(r.diemHv && r.diemHv.kn.length === 4 && (o.includes(':thi:') ? r.diemHv.soVoi?.nhan !== 'KV' : r.diemHv.luot.startsWith('MT')), `${o} HV ${r.id}: ${JSON.stringify(r.diemHv)}`);
     }
   });
 
@@ -337,11 +337,11 @@ export async function runPrPanelMcTests(t: YThucTestKit & { P: any }) {
   const hvSos: any = await import('../classes/hocVienSos.ts');
   const classesMod: any = await import('../classes/classes.ts');
 
-  check('M4 · panel một em: diem có đúng số ✗ = mức SOS (FT), luot.soLieu có kỳ vọng + band kỹ năng hụt; 0 câu thêm (diemTuStanding thuần)', () => {
+  check('M4 · panel một HV: diem có đúng số ✗ = mức SOS (FT), luot.soLieu có kỳ vọng + band kỹ năng hụt; 0 câu thêm (diemTuStanding thuần)', () => {
     const ids = studentsInScope(P.admin, null);
     const st = standingFor(ids);
     const em = [...st.values()].find((x) => x.mode === 'ielts_band' && x.sosLevel === 2 && !x.provisional);
-    assert(em, 'demo phải có em FT SOS 2 đã chốt');
+    assert(em, 'demo phải có HV FT SOS 2 đã chốt');
     const r = hvSos.panelMotEm(P.admin, em!.studentId);
     assert(r.diem && r.diem.kn.filter((k: any) => k.dat === false).length === 2, `diem: ${JSON.stringify(r.diem)}`);
     assert(r.luot.sosLevel === 2 && r.luot.kyNang.length === 2 && r.luot.tam === false, `luot: ${JSON.stringify(r.luot)}`);
@@ -351,19 +351,19 @@ export async function runPrPanelMcTests(t: YThucTestKit & { P: any }) {
     assert(cau === 0, `diemTuStanding ${cau} câu`);
     /* Em chưa thi lượt nào có điểm → diem null. */
     const chua = [...st.values()].find((x) => x.attemptId === null);
-    if (chua) assert(hvSos.panelMotEm(P.admin, chua.studentId).diem === null, 'em chưa có điểm mà có diem');
+    if (chua) assert(hvSos.panelMotEm(P.admin, chua.studentId).diem === null, 'HV chưa có điểm mà có diem');
   });
 
-  check('M4 · roster: tvv = họ tên TVV (consultant_user_id) cùng câu; em không TVV → null; GV lớp khác vẫn 403', () => {
+  check('M4 · roster: tvv = họ tên TVV (consultant_user_id) cùng câu; HV không TVV → null; GV lớp khác vẫn 403', () => {
     const rows = classesMod.classRoster(P.mbManager, lopFt);
     assert(rows.length > 0, 'lớp trống');
     let co = 0;
     for (const r of rows) {
       const u = conn.prepare(`SELECT u.full_name FROM students s LEFT JOIN users u ON u.id = s.consultant_user_id WHERE s.id = ?`).get(r.id) as any;
-      assert(r.tvv === (u?.full_name ?? null), `em ${r.id}: tvv ${r.tvv} ≠ ${u?.full_name}`);
+      assert(r.tvv === (u?.full_name ?? null), `HV ${r.id}: tvv ${r.tvv} ≠ ${u?.full_name}`);
       if (r.tvv) co++;
     }
-    assert(co > 0, 'demo phải có em có TVV');
+    assert(co > 0, 'demo phải có HV có TVV');
     const lopKhac = (conn.prepare(`SELECT c.id FROM classes c WHERE c.status = 'active' AND c.id NOT IN (SELECT class_id FROM teacher_assignments WHERE user_id = ?) LIMIT 1`).get(P.subjectTeacher.userId) as any).id;
     let loi = '';
     try { classesMod.classRoster(P.subjectTeacher, lopKhac); } catch (e: any) { loi = String(e.status ?? e.statusCode ?? e.message); }
@@ -392,7 +392,7 @@ export async function runPrPanelMcTests(t: YThucTestKit & { P: any }) {
     }
   });
 
-  check('M5 · chip SOS + dòng điểm ở thẻ Chờ duyệt = lượt hiện tại (latestAttempts, như chỉ số SOS hiện tại); thẻ không em → null', () => {
+  check('M5 · chip SOS + dòng điểm ở thẻ Chờ duyệt = lượt hiện tại (latestAttempts, như chỉ số SOS hiện tại); thẻ không HV → null', () => {
     const the = yc.hopChoDuyet(P.admin, { xem: 'cho', boiCanh: true }).the;
     const lat = latestAttempts(studentsInScope(P.admin, null), 'valid', TODAY);
     const sosHt = new Set(metrics.metricSet(P.admin, 'hv-sos-hien-tai', {}).ids);
@@ -403,7 +403,7 @@ export async function runPrPanelMcTests(t: YThucTestKit & { P: any }) {
       if (x.sos) { coSos++; assert(x.sos.muc === ev!.sosLevel, `thẻ ${x.id}: mức ${x.sos.muc} ≠ ${ev!.sosLevel}`); }
       assert(JSON.stringify(x.diemHv ?? null) === JSON.stringify(ev ? diemTuEval(ev) : null), `thẻ ${x.id}: diemHv lệch`);
     }
-    assert(coSos > 0, 'demo phải có thẻ của em SOS');
+    assert(coSos > 0, 'demo phải có thẻ của HV SOS');
   });
 
   check('M5 · Lịch sử yêu cầu: soLichSu = số dòng /lich-su?loai=yeu-cau; GVBM → 403; ≤ 3 câu, ≤ 50 dòng; câu đếm đi chỉ mục audit', () => {
@@ -448,7 +448,7 @@ export async function runPrPanelMcTests(t: YThucTestKit & { P: any }) {
       assert(bat.cau === tat.cau && bat.kq.n === tat.kq.n, `SOS ${muc}: ${tat.cau} → ${bat.cau} câu`);
       for (const r of bat.kq.rows) {
         const mt = Math.max(...mk.filter((d: any) => d.studentId === r.id && d.sos === muc).map((d: any) => d.mt));
-        assert(r.diemHv?.luot === `MT${mt}`, `SOS ${muc} em ${r.id}: dòng ${r.diemHv?.luot} ≠ MT${mt} trong kỳ`);
+        assert(r.diemHv?.luot === `MT${mt}`, `SOS ${muc} HV ${r.id}: dòng ${r.diemHv?.luot} ≠ MT${mt} trong kỳ`);
         if (hien.get(r.id) && diemTuEval(hien.get(r.id)!).luot !== r.diemHv.luot) khacHienTai++;
         so++;
       }
@@ -457,16 +457,16 @@ export async function runPrPanelMcTests(t: YThucTestKit & { P: any }) {
         const o = bc.oBaoCao(P.mbManager, { ...f, o: `sos:${lop}:${muc}` });
         for (const r of o.rows) {
           const mt = Math.max(...mk.filter((d: any) => d.studentId === r.id && d.sos === muc && d.classId === lop).map((d: any) => d.mt));
-          assert(r.diemHv?.luot === `MT${mt}`, `SOS ${muc} lớp ${lop} em ${r.id}: ${r.diemHv?.luot} ≠ MT${mt}`);
+          assert(r.diemHv?.luot === `MT${mt}`, `SOS ${muc} lớp ${lop} HV ${r.id}: ${r.diemHv?.luot} ≠ MT${mt}`);
         }
       }
     }
-    assert(so > 0, 'demo phải có em SOS trong kỳ');
+    assert(so > 0, 'demo phải có HV SOS trong kỳ');
     console.log(`      [đo] ${so} dòng SOS trong kỳ · ${khacHienTai} dòng có lượt trong kỳ ≠ lượt hiện tại (trước sửa sẽ hiện sai)`);
     const da = bc.oBaoCao(P.mbManager, { ...f, o: 'hv-da-thi' });
     for (const r of da.rows) {
       const mt = Math.max(...mk.filter((d: any) => d.studentId === r.id).map((d: any) => d.mt));
-      assert(r.diemHv?.luot === `MT${mt}`, `HV đã thi em ${r.id}: ${r.diemHv?.luot} ≠ MT${mt}`);
+      assert(r.diemHv?.luot === `MT${mt}`, `HV đã thi HV ${r.id}: ${r.diemHv?.luot} ≠ MT${mt}`);
     }
     const th = bc.oBaoCao(P.mbManager, { branchId: null, ct: 'thuong', ...ky, o: 'hv-da-thi' });
     assert(th.rows.length > 0 && th.rows.every((r: any) => r.diemHv && r.diemHv.donVi === '%'), `lớp thường HV đã thi: ${JSON.stringify(th.rows[0]?.diemHv)}`);

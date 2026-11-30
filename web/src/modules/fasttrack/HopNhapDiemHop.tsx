@@ -265,7 +265,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <label className="text-xs font-medium text-slate-300" htmlFor="hop-diem-o">
-              {vang ? t('Em có làm bài? Số câu đúng') : theoBand ? 'Band' : t('Số câu đúng')}
+              {vang ? t('HV có làm bài? Số câu đúng') : theoBand ? 'Band' : t('Số câu đúng')}
             </label>
             <input id="hop-diem-o" className={oSo('w-16 max-sm:h-11 max-sm:text-base')} style={stSai(loi?.o === 0)} inputMode="decimal" value={tho}
               aria-invalid={loi?.o === 0 || undefined} disabled={busy}
@@ -280,7 +280,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
         </div>
       ) : (
         <div>
-          {vang && <div className="mb-1.5 text-xs font-medium text-slate-300">{t('Em có làm bài?')}</div>}
+          {vang && <div className="mb-1.5 text-xs font-medium text-slate-300">{t('HV có làm bài?')}</div>}
           <div ref={luoiRef} className="grid grid-cols-[repeat(4,minmax(0,1fr))_4rem] items-end gap-1.5">
             {tc.map((n) => <span key={n} className="text-center text-xs font-medium text-slate-400">{n}</span>)}
             <span className="text-center text-xs font-medium text-slate-400">Band</span>
@@ -390,13 +390,13 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
         <>
           <span role="status" className={`text-[13px] font-semibold ${LOP_DA_LUU}`}>{t('✓ Đã lưu')}</span>
           {onTiep
-            ? <button ref={nutHetRef} type="button" className={`${nut} btn-primary`} onClick={() => onTiep(true)}>{tiepEm ? t('Em tiếp ›') : t('Bài tiếp ›')}</button>
+            ? <button ref={nutHetRef} type="button" className={`${nut} btn-primary`} onClick={() => onTiep(true)}>{tiepEm ? t('HV tiếp ›') : t('Bài tiếp ›')}</button>
             : <button ref={nutHetRef} type="button" className={nut} onClick={onDong}>{t('Đóng')}</button>}
         </>
       ) : (
         <>
           {!onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy} onClick={() => luu(false)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu')}</button>}
-          {onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy} onClick={() => luu(true)}>{dangLuu === 'tiep' ? dangLuuChu : tiepEm ? t('Lưu · em tiếp ›') : t('Lưu · bài tiếp ›')}</button>}
+          {onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy} onClick={() => luu(true)}>{dangLuu === 'tiep' ? dangLuuChu : tiepEm ? t('Lưu · HV tiếp ›') : t('Lưu · bài tiếp ›')}</button>}
           {onTiep && <button type="button" className={nut} disabled={busy} onClick={() => luu(false, true)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu · đóng')}</button>}
         </>
       )}

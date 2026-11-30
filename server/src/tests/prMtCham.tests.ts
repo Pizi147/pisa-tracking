@@ -32,7 +32,7 @@ export async function runPrMtChamTests(t: any) {
     assert(!sai.length, JSON.stringify(sai.slice(0, 3).map(({ i }) => [i.key, i.contextLabel])));
   });
 
-  check('MT-CHAM ② panel từ việc chỉ liệt kê em có bài tuần đó (đủ em còn thiếu, không cả lớp)', () => {
+  check('MT-CHAM ② panel từ việc chỉ liệt kê HV có bài tuần đó (đủ HV còn thiếu, không cả lớp)', () => {
     let itHon = 0;
     for (const { p, i } of viecMock()) {
       const ft = (chamSheet(p, i.classId, { periodId: i.periodId }) as any).ft;
@@ -41,14 +41,14 @@ export async function runPrMtChamTests(t: any) {
       const co = d.attemptCoBaiTuan(ft.rows, i.tuanThi, kns);
       const can = d.attemptCuaEm(ft.rows, d.emCuaViec(i));
       const thieu = [...can].filter((a) => !co.has(a));
-      assert(!thieu.length, `${i.key}: em còn bài của việc không có trong panel ${JSON.stringify(thieu)}`);
+      assert(!thieu.length, `${i.key}: HV còn bài của việc không có trong panel ${JSON.stringify(thieu)}`);
       for (const r of ft.rows.filter((r: any) => co.has(r.attemptId))) {
         assert(r.cells.some((c: any) => c.weekStart === i.tuanThi && (c.band !== null || c.progress === 'due' || c.progress === 'sat')),
-          `${i.key}: em ${r.studentId} không có bài tuần ${i.tuanThi}`);
+          `${i.key}: HV ${r.studentId} không có bài tuần ${i.tuanThi}`);
       }
       if (co.size < ft.rows.length) itHon++;
     }
-    assert(itHon > 0, 'không việc nào ít em hơn cả lớp — phép kiểm không phân biệt được');
+    assert(itHon > 0, 'không việc nào ít HV hơn cả lớp — phép kiểm không phân biệt được');
   });
 
   check('MT-CHAM ②b attemptCoBaiTuan: chờ điểm / đã có điểm ở tuần + cột → vào; nhập bù chưa điểm, tuần khác, cột khác → không', () => {
@@ -67,12 +67,12 @@ export async function runPrMtChamTests(t: any) {
     assert([...d.attemptCoBaiTuan(rows, W, null)].join() === '1,2,5,6', 'mọi cột');
   });
 
-  check('MT-CHAM ③ PanelViec: việc chấm có tuần (kể cả chấm chéo) mở PanelNhapDiemTuan, lưới lọc em có bài tuần; "Cả lớp" giữ', () => {
+  check('MT-CHAM ③ PanelViec: việc chấm có tuần (kể cả chấm chéo) mở PanelNhapDiemTuan, lưới lọc HV có bài tuần; "Cả lớp" giữ', () => {
     const goc = path.join(ROOT, 'web/src');
     const pv = fs.readFileSync(path.join(goc, 'modules/congViec/PanelViec.tsx'), 'utf8') + fs.readFileSync(path.join(goc, 'modules/congViec/PanelNhapDiemTuan.tsx'), 'utf8');   // NHẸ HƠN PR-4: panel tuần tách tệp riêng
     assert(/if \(it\.con \|\| it\.periodId\) return <PanelNhapDiemTuan/.test(pv), 'việc có tuần chưa mở panel tuần');
     assert(!/!laViecChamCheo\(it\) && \(it\.con \|\| it\.periodId\)/.test(pv), 'chấm chéo còn mở bảng cả lớp theo đợt');
-    assert(/emCoBaiTuan=\{\(x\.kind \?\? 'mock'\) === 'mock'\}/.test(pv), 'panel tuần chưa lọc em có bài tuần');
+    assert(/emCoBaiTuan=\{\(x\.kind \?\? 'mock'\) === 'mock'\}/.test(pv), 'panel tuần chưa lọc HV có bài tuần');
     const ln = fs.readFileSync(path.join(goc, 'modules/test/lichTest/LuoiNhung.tsx'), 'utf8');
     assert(/attemptCoBaiTuan\(data\.ft\.rows, tuanDangXem, chiCot\)/.test(ln), 'LuoiNhung chưa dùng attemptCoBaiTuan');
     const lc = fs.readFileSync(path.join(goc, 'modules/cham/LuoiChamLop.tsx'), 'utf8');

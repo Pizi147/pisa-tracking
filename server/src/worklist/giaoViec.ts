@@ -380,7 +380,7 @@ function requireDoc(p: Principal, v: Viec): void {
     : v.studentId == null ? laLeadBpxl(p) || p.roleKeys.includes(VAI_BPXL) || can(p, PERMISSIONS.STUDENT_VIEW, { classId: v.row.class_id })
     : can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { studentId: v.studentId })) return;
   if (laNguoiTheoDoi(v.loai, v.id, p.userId, v.branchId)) return;
-  throw forbidden('Việc này ngoài phạm vi của bạn — nhờ Head chi nhánh của em.');
+  throw forbidden('Việc này ngoài phạm vi của bạn — nhờ Head chi nhánh của HV.');
 }
 
 /** Tài khoản đang hoạt động có vai NHẬN được việc (`VAI_GIAO_VIEC` — cùng danh sách ô chọn) ở chi nhánh của việc hoặc toàn hệ thống. */
@@ -409,8 +409,8 @@ export function khungNhanDuoc(loai: LoaiKhung, lopId: number | null, uid: number
 }
 function kiemNguoiNhanKhung(loai: LoaiKhung, v: Viec, uid: number): void {
   if (khungNhanDuoc(loai, v.row.class_id ?? null, uid, v.branchId)) return;
-  if (KHUNG_KHONG_BPXL.has(loai)) throw badRequest('Việc này không giao cho BPXL (BPXL không xem hồ sơ học thuật / bàn giao của em) — chọn người khác.');
-  throw badRequest(loai === 'xep_lich_mt' ? 'Người này không xếp lịch MT được ở lớp của em — chọn Head, Quản trị hoặc BPXL.'
+  if (KHUNG_KHONG_BPXL.has(loai)) throw badRequest('Việc này không giao cho BPXL (BPXL không xem hồ sơ học thuật / bàn giao của HV) — chọn người khác.');
+  throw badRequest(loai === 'xep_lich_mt' ? 'Người này không xếp lịch MT được ở lớp của HV — chọn Head, Quản trị hoặc BPXL.'
     : 'Chốt / Xét lại lộ trình chỉ giao cho người có quyền chốt lộ trình lớp này (Head, Quản trị) — chọn người khác.');
 }
 
@@ -795,8 +795,8 @@ export const VAI_THEO_DOI_BAO_PH = (v: string, s: string) => {
   /* PTA rà #2290 (7): việc đã GIAO cho người khác (`phu_trach_id`) → người giữ là người đó: Head theo dõi (trừ khi chính Head được giao). */
   return `ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL AND ur.user_id IS NOT ${s}.consultant_user_id AND ur.user_id IS NOT ${v}.phu_trach_id
   AND ((r.key = 'manager' AND (${v}.phu_trach_id IS NOT NULL OR ${tvvCon} OR ${leadGiu}) AND ur.branch_id = ${cn})
-    OR (r.key = '${VAI_GDCN}' AND ur.branch_id = ${cn})   -- LOI-4 (chủ SP 28/11): GĐCN chi nhánh em theo dõi như Head (GĐCN không giữ việc theo luật — N75), nguồn 'head'
-    OR (r.key = 'lead_consultant' AND ur.branch_id = ${cn} AND ${tvvCon})   -- VAI-0 (N76): Lead TVV chi nhánh em theo dõi (nguồn 'cx')
+    OR (r.key = '${VAI_GDCN}' AND ur.branch_id = ${cn})   -- LOI-4 (chủ SP 28/11): GĐCN chi nhánh HV theo dõi như Head (GĐCN không giữ việc theo luật — N75), nguồn 'head'
+    OR (r.key = 'lead_consultant' AND ur.branch_id = ${cn} AND ${tvvCon})   -- VAI-0 (N76): Lead TVV chi nhánh HV theo dõi (nguồn 'cx')
     OR (r.key = 'cx' AND (ur.branch_id IS NULL OR ur.branch_id = ${cn})
       AND NOT (${v}.phu_trach_id IS NULL AND NOT ${tvvCon} AND NOT ${leadGiu} AND EXISTS (SELECT 1 FROM user_roles m_ JOIN roles mr_ ON mr_.id = m_.role_id WHERE m_.user_id = ur.user_id
         AND mr_.key = 'manager' AND m_.status = 'active' AND (m_.branch_id IS NULL OR m_.branch_id = ${cn})))))`;
@@ -1150,7 +1150,7 @@ export function xongPhanMeeting(p: Principal, id: number, body: { ngayGio?: unkn
   const v = docViec('meeting', id);
   requireDoc(p, v);   // AU-2111 P0-01: TRƯỚC khi ghi (TVV của em đã đổi vai vẫn qua `coTheGhi`)
   if (v.row.trang_thai === 'bo') throw badRequest('Meeting đã đưa về Cần xử lý — phần này chỉ xem.');
-  if (!coTheLamMeeting(p, v)) throw forbidden(v.row.phan === 'ket_qua' ? 'Chỉ CX, TVV của em hoặc Head ghi được kết quả meeting.' : 'Chỉ BPXL, người được giao hoặc Head xếp được lịch họp.');
+  if (!coTheLamMeeting(p, v)) throw forbidden(v.row.phan === 'ket_qua' ? 'Chỉ CX, TVV của HV hoặc Head ghi được kết quả meeting.' : 'Chỉ BPXL, người được giao hoặc Head xếp được lịch họp.');
   const ketQua = chuTuDo(body.ketQua, 'Kết quả', 2000);
   let ngayGio: string | null = null;
   if (v.row.phan === 'xep_lich' && body.ngayGio != null && body.ngayGio !== '') {
@@ -1508,7 +1508,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
         CASE v.loai WHEN 'doi_gv' THEN (SELECT json_object('mon', json_group_array(p.khoa), 'tu', MIN(p.hieu_luc)) FROM viec_nhan_tin_dong d JOIN doi_phan_cong p ON p.id = d.doi_id WHERE d.viec_id = v.id)
           ELSE (SELECT group_concat(DISTINCT l.tuan_bat_dau) FROM viec_nhan_tin_dong d JOIN lenh_chuyen_lop l ON l.id = d.lenh_id AND l.trang_thai != 'huy' JOIN students s ON s.id = l.student_id AND s.archived_at IS NULL
             WHERE d.viec_id = v.id AND COALESCE(d.mau, '') != 'x') END,
-        (SELECT COUNT(*) FROM viec_nhan_tin_dong d LEFT JOIN lenh_chuyen_lop l ON l.id = d.lenh_id LEFT JOIN students s ON s.id = l.student_id   -- RA-2711: bỏ em Lưu trữ như panel xemNhanTin
+        (SELECT COUNT(*) FROM viec_nhan_tin_dong d LEFT JOIN lenh_chuyen_lop l ON l.id = d.lenh_id LEFT JOIN students s ON s.id = l.student_id   -- RA-2711: bỏ HV Lưu trữ như panel xemNhanTin
           WHERE d.viec_id = v.id AND COALESCE(d.mau, '') != 'x' AND s.archived_at IS NULL), v.branch_id, v.tao_luc, NULL, v.nguoi_luat, NULL, NULL, NULL FROM viec_nhan_tin v JOIN classes c ON c.id = v.class_id`;
     const tatCaNt = !!o.tatCa && (laLeadBpxl(p) || p.grants.some((g) => g.roleKey === 'manager' || g.roleKey === 'system_admin' || g.roleKey === 'cx'));
     ve.push(`${COT_NT} WHERE v.phu_trach_id = ? AND v.trang_thai = 'mo'`, `${COT_NT} WHERE v.nguoi_luat = ? AND v.phu_trach_id IS NULL AND v.trang_thai = 'mo'`);   // `nguoi_luat` luôn còn hiệu lực (`nhanTinHetHieuLuc`)
@@ -1556,10 +1556,10 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
     if (r.loai === 'meeting' && r.phu_trach_id !== p.userId) {
       /* Theo luật (N58, VAI-0 N74 một người): Xếp lịch — CVXL / BPXL chi nhánh, không có → TVV của em, không có → Head; Kết quả — GĐCN → CX chi nhánh, không có → Head. */
       mine = r.phu_trach_id == null && (r.vai_id ? r.vai_id === p.userId
-        : r.phan === 'xep_lich' && r.tvv ? laTvvCuaEm(p, { consultant_user_id: r.tvv, student_id: r.student_id, em_branch: branchId ?? undefined }) : ql(branchId)[0] === p.userId);   // VAI-0: Head lùi một người   // TVV cũ (đổi chi nhánh) không giữ
+        : r.phan === 'xep_lich' && r.tvv ? laTvvCuaEm(p, { consultant_user_id: r.tvv, student_id: r.student_id, em_branch: branchId ?? undefined }) : headCua(branchId) === p.userId);   // VAI-0: Head lùi một người (`headCua` — cùng người với `ownerId` dưới, Tuyến, sổ)   // TVV cũ (đổi chi nhánh) không giữ
       if (!mine && !o.tatCa) continue;
-      /* N92 (30/11): không ai theo vai → MỘT Head (`ql`) đứng tên — cùng người với Tuyến; trước để trống → sổ nghĩa vụ không tính cho ai. */
-      ownerId = mine ? p.userId : r.phu_trach_id ?? r.vai_id ?? (r.phan === 'xep_lich' ? r.tvv : null) ?? ql(branchId)[0] ?? null;
+      /* N92 (30/11): không ai theo vai → MỘT Head (`headCua`, chi nhánh hiện tại của em) đứng tên — cùng người với Tuyến / sổ; trước để trống → sổ không tính cho ai. */
+      ownerId = mine ? p.userId : r.phu_trach_id ?? r.vai_id ?? (r.phan === 'xep_lich' ? r.tvv : null) ?? headCua(branchId) ?? null;
     }
     if (r.loai === 'tra_lai') {
       const giuViec = r.phu_trach_id ?? r.vai_id ?? null;

@@ -15,7 +15,7 @@ export async function runPrSvLopTests(t: any) {
   const accounts: any = await import('../platform/accounts.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  console.log('\nSV-LOP · Đánh giá đầu ra chờ Final · việc theo em từ /my-work · W1 / W2 riêng');
+  console.log('\nSV-LOP · Đánh giá đầu ra chờ Final · việc theo HV từ /my-work · W1 / W2 riêng');
 
   const maLoi = (fn: () => unknown): number | string => { try { fn(); return 'không ném'; } catch (e: any) { return e?.status ?? String(e?.message ?? e); } };
 
@@ -28,7 +28,7 @@ export async function runPrSvLopTests(t: any) {
     assert(danhGiaDauRa({ du: true, tyLe: 0.65, scored: 4, required: 4, nguong: 0.6 }).trangThai === 'dat', 'ngưỡng riêng của lớp');
   });
 
-  check('SVLOP-2 (R3a, T12) · bảng lớp thường: mọi em có dauRa khớp bài Final (MB FOU 12 có em "Chờ Final" + em đủ Final); lớp FT dauRa null', () => {
+  check('SVLOP-2 (R3a, T12) · bảng lớp thường: mọi HV có dauRa khớp bài Final (MB FOU 12 có HV "Chờ Final" + HV đủ Final); lớp FT dauRa null', () => {
     const thay = new Set<string>();
     for (const code of ['MB FOU 12', 'MB FOU 21', 'MB FOU 22']) {
       const id = classId(code);
@@ -53,17 +53,17 @@ export async function runPrSvLopTests(t: any) {
     return JSON.stringify(tu) === JSON.stringify(goc);
   };
 
-  check('SVLOP-3 (C19) · QL: việc theo em = từng việc của /my-work "Tất cả" (cùng khoá), chỉ em đang học lớp; việc của người xem đứng trước', () => {
+  check('SVLOP-3 (C19) · QL: việc theo HV = từng việc của /my-work "Tất cả" (cùng khoá), chỉ HV đang học lớp; việc của người xem đứng trước', () => {
     const { theoEm } = viecTheoEmCuaLop(P.mbManager, LOP);
     const w = mywork.myWork(P.mbManager, { branchId: conn.prepare('SELECT branch_id FROM classes WHERE id = ?').get(LOP).branch_id, nguoi: 'tat-ca' });
     assert(cungNguon(theoEm, w.items), 'khác tập việc của /my-work');
     for (const [sid, ds] of Object.entries(theoEm)) {
-      assert(emLop.has(Number(sid)), `em ${sid} không học lớp`);
+      assert(emLop.has(Number(sid)), `HV ${sid} không học lớp`);
       const dauKhongPhai = ds.findIndex((v: any) => !v.mine);
-      assert(dauKhongPhai === -1 || ds.slice(dauKhongPhai).every((v: any) => !v.mine), `em ${sid}: việc của người xem không đứng trước`);
-      assert(ds.every((v: any) => v.tieuDe && 'due' in v && 'owner' in v && !('con' in v)), `em ${sid}: thiếu ô việc`);
+      assert(dauKhongPhai === -1 || ds.slice(dauKhongPhai).every((v: any) => !v.mine), `HV ${sid}: việc của người xem không đứng trước`);
+      assert(ds.every((v: any) => v.tieuDe && 'due' in v && 'owner' in v && !('con' in v)), `HV ${sid}: thiếu ô việc`);
     }
-    assert(Object.values(theoEm).some((ds) => ds.length >= 2), 'seed MB FT 101 cần một em ≥ 2 việc (hiện đủ từng việc, C19)');
+    assert(Object.values(theoEm).some((ds) => ds.length >= 2), 'seed MB FT 101 cần một HV ≥ 2 việc (hiện đủ từng việc, C19)');
   });
 
   check('SVLOP-4 (C19 → P11 VIEC-DUNG-VAI) · GV: chỉ việc của mình (= dòng mine của /my-work GV), không việc GV khác', () => {
@@ -76,7 +76,7 @@ export async function runPrSvLopTests(t: any) {
       assert(Object.values(theoEm).flat().filter((v: any) => v.mine).every((v: any) => goc.some((it: any) => it.key === v.key)), `${gv.fullName}: việc "của tôi" không từ /my-work của GV`);
       for (const [sid, ds] of Object.entries(theoEm)) {
         const k = ds.findIndex((v: any) => !v.mine);
-        assert(k === -1 || ds.slice(k).every((v: any) => !v.mine && v.owner), `${gv.fullName} · em ${sid}: việc người khác phải sau + có tên`);
+        assert(k === -1 || ds.slice(k).every((v: any) => !v.mine && v.owner), `${gv.fullName} · HV ${sid}: việc người khác phải sau + có tên`);
         assert(new Set(ds.map((v: any) => v.key)).size === ds.length, 'không trùng việc');
       }
     }
@@ -96,8 +96,8 @@ export async function runPrSvLopTests(t: any) {
   check('SVLOP-5 (T13) · bảng lớp FT: W1, W2 trả riêng (cột điểm + từng mốc), không gộp vào một ô W', () => {
     const rows = classes.classRoster(P.admin, LOP) as any[];
     const co = rows.filter((r) => r.timeline.some((t: any) => t.bands && ('writing1' in t.bands || 'writing2' in t.bands)));
-    assert(co.length > 0, 'seed MB FT 101 cần em có điểm W');
+    assert(co.length > 0, 'seed MB FT 101 cần HV có điểm W');
     for (const r of rows) assert(r.scores && 'writing1' in r.scores && 'writing2' in r.scores, `${r.fullName}: thiếu ô W1 / W2`);
-    assert(co.some((r) => r.scores.writing1.now !== null && r.scores.writing2.now !== null), 'có em hiện cả W1 và W2');
+    assert(co.some((r) => r.scores.writing1.now !== null && r.scores.writing2.now !== null), 'có HV hiện cả W1 và W2');
   });
 }

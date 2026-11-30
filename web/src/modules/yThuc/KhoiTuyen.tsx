@@ -123,7 +123,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
         <span className="phai">
           <span className="tien">{t('Xong')} <b>{tuyen.xong}/{tuyen.tong}</b></span>
           <NutLuat label={t('Về tuyến')} phai>
-            <p className="m-0">{t('Cả tuyến việc của em: bước đã xong ✓, bước đang ở ●, bước chưa tới lượt ○ (chưa thành việc của ai), đã bỏ ×, tạm dừng ⏸.')}</p>
+            <p className="m-0">{t('Cả tuyến việc của HV: bước đã xong ✓, bước đang ở ●, bước chưa tới lượt ○ (chưa thành việc của ai), đã bỏ ×, tạm dừng ⏸.')}</p>
             <p className="m-0">{t('Bấm một bước đã xong để xem nội dung, nếu bạn được xem phần đó.')}</p>
           </NutLuat>
         </span>

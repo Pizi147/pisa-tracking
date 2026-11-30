@@ -40,7 +40,7 @@ function capText(value: string | null | undefined, max: number, label: string): 
 }
 
 /* PR-S5F-b: dùng chung lượt Mock FT và Giữa khoá lớp thường — không nói "SOS" (lớp thường không có SOS). */
-const ACT_MESSAGE = 'Chỉ giáo viên chủ nhiệm của lớp em đang học và Head trong phạm vi mới xử lý được việc phối hợp — giáo viên bộ môn chỉ xem.';
+const ACT_MESSAGE = 'Chỉ giáo viên chủ nhiệm của lớp HV đang học và Head trong phạm vi mới xử lý được việc phối hợp — giáo viên bộ môn chỉ xem.';
 /** GV-1 (N58): người được giao (`phu_trach_id`) làm được đúng việc này; còn lại = GVCN lớp em + Head (`discipline.manage`). */
 function requireLam(p: Principal, r: { student_id: number; phu_trach_id?: number | null }): void {
   if (r.phu_trach_id != null && r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) return;   // (2) chỉ khi người được giao còn hiệu lực
@@ -809,7 +809,7 @@ export function confirmCoordination(p: Principal, id: number, input: { performed
   const toiThieu = toiThieuGhiChu(r.kind, r.pb_moc ?? null);   // CAU-HINH-CASE-SOS: theo bản chụp của việc
   if (note.length < toiThieu) {
     throw laMeetingCx(r.kind) ? loi(400, 'Meeting CX/GĐCN (sau Mock): ghi chú nói rõ kết quả buổi gặp, ít nhất {n} ký tự.', { n: toiThieu })
-      : toiThieu <= 1 ? badRequest('Ghi Nội dung: đã làm gì, em / gia đình phản hồi gì.') : loi(400, 'Cần ít nhất {n} ký tự để lưu', { n: toiThieu });
+      : toiThieu <= 1 ? badRequest('Ghi Nội dung: đã làm gì, HV / gia đình phản hồi gì.') : loi(400, 'Cần ít nhất {n} ký tự để lưu', { n: toiThieu });
   }
   tx(() => {
     /* PR-PHH: bản chụp 4 nội dung bằng CHÍNH `turnsOf` đang dùng để hiển thị, tính như sau khi xong (ngày thực hiện) — trước UPDATE, cùng giao dịch. */

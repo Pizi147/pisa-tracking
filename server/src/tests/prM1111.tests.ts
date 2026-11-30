@@ -18,12 +18,12 @@ export async function runM1111Tests(t: any) {
   const eq = (a: unknown, b: unknown, m: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${m}: ${JSON.stringify(a)}`);
   console.log('\nMOCKUP-1111 · dải Việc của tôi');
 
-  check('M1111-1 · Nhập điểm: tên = nhãn hành động, phụ = kỹ năng viết tắt · n bài; việc của một em có tên em', () => {
+  check('M1111-1 · Nhập điểm: tên = nhãn hành động, phụ = kỹ năng viết tắt · n bài; việc của một HV có tên HV', () => {
     eq(viec('Nhập điểm Listening, Reading', { group: 'score', actionLabel: 'Nhập điểm', soBai: 4 }), { ten: 'Nhập điểm', phu: 'L · R · 4 bài' }, 'cả lớp');
     eq(viec('Nhập điểm Listening, Reading', { group: 'score', actionLabel: 'Nhập điểm', soBai: 2, studentId: 9, studentName: 'Hà Gia Bình' }),
-      { ten: 'Nhập điểm', phu: 'Hà Gia Bình · L · R · 2 bài' }, 'một em');
+      { ten: 'Nhập điểm', phu: 'Hà Gia Bình · L · R · 2 bài' }, 'một HV');
   });
-  check('M1111-2 · việc một em: tên em đứng đầu phần phụ, kỹ năng viết tắt; giữ "(3)" của tên', () => {
+  check('M1111-2 · việc một HV: tên HV đứng đầu phần phụ, kỹ năng viết tắt; giữ "(3)" của tên', () => {
     eq(viec('Ghi kết quả PA · Reading', { studentId: 5, studentName: 'Lý Minh Châu' }), { ten: 'Ghi kết quả PA', phu: 'Lý Minh Châu · R' }, 'PA');
     eq(viec('Mô tả Case · Listening · MT2 · Ngô Bảo Châu', { studentId: 6, studentName: 'Ngô Bảo Châu' }), { ten: 'Mô tả Case', phu: 'Ngô Bảo Châu · L · MT2' }, 'Case');
     eq(viec('Xử lý vi phạm · Phạm Bảo Ngọc (3) · bậc kế tiếp: Report 2', { studentId: 7, studentName: 'Phạm Bảo Ngọc' }),

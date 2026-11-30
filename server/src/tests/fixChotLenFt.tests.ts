@@ -48,23 +48,23 @@ export async function runFixChotLenFtTests(t: YThucTestKit) {
     const l = taoLop(1);
     assert(coViec(l.classId) && tqCo(l.classId), 'phải có việc');
   });
-  check('FCF 2 · lộ trình cả lớp đã ghi (lệnh chuyển lớp, gồm em không lên FT) → việc tự xong', () => {
+  check('FCF 2 · lộ trình cả lớp đã ghi (lệnh chuyển lớp, gồm HV không lên FT) → việc tự xong', () => {
     const l = taoLop(2);
     lenh(l.sids[0], l.classId, 'len_lop');
     lenh(l.sids[1], l.classId, 'bao_luu');
     assert(!coViec(l.classId), 'Công việc còn việc Chốt lên FT');
     assert(!tqCo(l.classId), 'Tổng quan còn lớp');
   });
-  check('FCF 3 · một phần em có lệnh (kể cả Dừng học) → việc còn, đếm đúng số em chưa có hướng; đủ em → xong; lệnh huỷ không tính', () => {
+  check('FCF 3 · một phần HV có lệnh (kể cả Dừng học) → việc còn, đếm đúng số HV chưa có hướng; đủ HV → xong; lệnh huỷ không tính', () => {
     const l = taoLop(3);
     const soEm = () => lenhSvc.lopChoChotLoTrinh(QL, MB, TODAY).find((x: any) => x.classId === l.classId)?.chuaLenh ?? 0;
     lenh(l.sids[0], l.classId, 'len_lop', 'huy');
     assert(soEm() === 3, `lệnh huỷ không tính: ${soEm()}`);
     lenh(l.sids[0], l.classId, 'dung_hoc');
-    assert(coViec(l.classId) && soEm() === 2, `một em Dừng học, hai em chưa có hướng → còn việc: ${soEm()}`);
+    assert(coViec(l.classId) && soEm() === 2, `một HV Dừng học, hai HV chưa có hướng → còn việc: ${soEm()}`);
     lenh(l.sids[1], l.classId, 'len_lop');
     lenh(l.sids[2], l.classId, 'fast_track');
-    assert(!coViec(l.classId), 'đủ em có hướng → xong');
+    assert(!coViec(l.classId), 'đủ HV có hướng → xong');
   });
   check('FCF 4 · lo_trinh_tiep_theo "Chưa quyết" nhưng lệnh chưa huỷ có hướng khác → đã có hướng', () => {
     const l = taoLop(1);
@@ -75,7 +75,7 @@ export async function runFixChotLenFtTests(t: YThucTestKit) {
       VALUES (?, ?, 'fast_track', 'giua-khoa', ?, ?, ?, 'cho', ?)`).run(l.sids[0], l.classId, addDays(week.mondayOf(TODAY), 7), QL.userId, TODAY, now);
     assert(!coViec(l.classId), 'lệnh có hướng thắng Chưa quyết');
   });
-  check('FCF 5 · seed: MB FOU 22/23 ở tuần Final → PR-LCb: VẪN "Chốt lộ trình" (quá hạn) khi còn em chưa có lệnh; không còn "Chuyển tiếp lớp"', () => {
+  check('FCF 5 · seed: MB FOU 22/23 ở tuần Final → PR-LCb: VẪN "Chốt lộ trình" (quá hạn) khi còn HV chưa có lệnh; không còn "Chuyển tiếp lớp"', () => {
     const con = new Map(lenhSvc.lopChoChotLoTrinh(QL, MB, TODAY).map((x: any) => [x.classId, x.chuaLenh]));
     const l22 = t.classId('MB FOU 22');
     const l23 = t.classId('MB FOU 23');
@@ -88,7 +88,7 @@ export async function runFixChotLenFtTests(t: YThucTestKit) {
       const chuaLenh = get(`SELECT COUNT(*) n FROM enrollments e JOIN students s ON s.id = e.student_id
         WHERE e.class_id = ? AND e.status = 'active' AND s.status = 'active' AND s.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = e.student_id AND l.trang_thai = 'cho')`, id).n as number;
       assert((con.get(id) ?? 0) === chuaLenh && v.length === (chuaLenh > 0 ? 1 : 0) && v.every((i: any) => i.urgency === 'overdue'),
-        `lớp ${id}: Chốt lộ trình ${JSON.stringify(v.map((i: any) => [i.reason, i.urgency]))}, em chưa có lệnh ${chuaLenh}`);
+        `lớp ${id}: Chốt lộ trình ${JSON.stringify(v.map((i: any) => [i.reason, i.urgency]))}, HV chưa có lệnh ${chuaLenh}`);
     }
   });
 }

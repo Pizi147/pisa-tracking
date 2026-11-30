@@ -11,11 +11,11 @@ import { soKyVong } from './chipSos.ts';
 import { chuDiem } from './diemDong.ts';
 import { chuanMon, type MonVao } from './monDangKy.ts';
 
-/** Thang mọi tiêu chí (đặc tả §3). Excel ghi "Khá (Sound)". */
-export const MUC_BC = ['xuat_sac', 'tot', 'kha', 'yeu'] as const;
+/** Thang mọi tiêu chí (đặc tả §3; chủ SP 30/11 thêm "Trung bình" giữa Khá và Yếu → 5 nấc). Excel ghi "Khá (Sound)". */
+export const MUC_BC = ['xuat_sac', 'tot', 'kha', 'trung_binh', 'yeu'] as const;
 export type MucBc = (typeof MUC_BC)[number];
-export const MUC_BC_VI: Record<MucBc, string> = { xuat_sac: 'Xuất sắc', tot: 'Tốt', kha: 'Khá', yeu: 'Yếu' };
-export const MUC_BC_EN: Record<MucBc, string> = { xuat_sac: 'Outstanding', tot: 'Good', kha: 'Sound', yeu: 'Basic' };
+export const MUC_BC_VI: Record<MucBc, string> = { xuat_sac: 'Xuất sắc', tot: 'Tốt', kha: 'Khá', trung_binh: 'Trung bình', yeu: 'Yếu' };
+export const MUC_BC_EN: Record<MucBc, string> = { xuat_sac: 'Outstanding', tot: 'Good', kha: 'Sound', trung_binh: 'Fair', yeu: 'Basic' };
 export const nhanMucBc = (m: MucBc): string => (NGON_NGU === 'en' ? MUC_BC_EN[m] : MUC_BC_VI[m]);
 /** Ô mức trong Excel — song ngữ như mẫu: "Khá (Sound)". */
 export const chuMucExcel = (m: MucBc): string => `${MUC_BC_VI[m]} (${MUC_BC_EN[m]})`;

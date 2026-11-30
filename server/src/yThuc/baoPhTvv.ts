@@ -348,7 +348,7 @@ export const coTheGhi = (p: Principal, v: { consultant_user_id: number | null; s
 export const coTheSuaHan = (p: Principal, v: { consultant_user_id: number | null; student_id: number; em_branch?: number | null; phoi_hop_id?: number | null; phu_trach_id?: number | null; giao_boi?: number | null }): boolean =>
   coTheGhi(p, v) || canManageDiscipline(p, v.student_id) || laNguoiGiao(p, v);   // GV-1: + người giao (AU-2111 P0-01: còn hoạt động + còn vai)
 function requireGhi(p: Principal, v: any): void {
-  if (!coTheGhi(p, v)) throw forbidden('Chỉ TVV hoặc Head chi nhánh của em ghi được kết quả báo phụ huynh.');
+  if (!coTheGhi(p, v)) throw forbidden('Chỉ TVV hoặc Head chi nhánh của HV ghi được kết quả báo phụ huynh.');
 }
 /** Lần xử lý còn hiệu lực (không thu hồi / từ chối / rút). */
 export const xuLyCon = (v: any): 'con' | 'thu_hoi' | 'tu_choi' | 'rut' =>
@@ -658,7 +658,7 @@ export function khoiPhucViecBaoPh(p: Principal, id: number): ViecBaoPhView {
   const x = loadViec(id);
   requireGhi(p, x);
   if (x.trang_thai !== 'bo') throw conflict('Việc Báo PH này không ở trạng thái Đã bỏ — không có gì để khôi phục.');
-  if (!laLyDoNguoiDung(x.bo_ly_do)) throw conflict('Việc này do hệ thống đóng theo lần xử lý — muốn mở lại: Thu hồi lần xử lý ở tab Ý thức của em.');
+  if (!laLyDoNguoiDung(x.bo_ly_do)) throw conflict('Việc này do hệ thống đóng theo lần xử lý — muốn mở lại: Thu hồi lần xử lý ở tab Ý thức của HV.');
   const xl = xuLyCon(x);
   if (xl !== 'con') throw conflict(`${LY_DO_HE_THONG[`system_${xl}` as LyDoHeThong]} — không khôi phục việc Báo PH được.`);
   tx(() => {
@@ -710,7 +710,7 @@ export function doiHanChon(o: { loai: LoaiViecHan; bang: 'viec_bao_ph' | 'sos_co
 export function suaHanBaoPh(p: Principal, id: number, body: { han?: unknown; hanCu?: unknown }): ViecBaoPhView {
   const { han, hanCu } = docSuaHan(body);
   const x = loadViec(id);
-  if (!coTheSuaHan(p, x)) throw forbidden('Chỉ TVV, GVCN lớp em đang học, người phụ trách, người giao hoặc Head sửa được hạn báo phụ huynh.');
+  if (!coTheSuaHan(p, x)) throw forbidden('Chỉ TVV, GVCN lớp HV đang học, người phụ trách, người giao hoặc Head sửa được hạn báo phụ huynh.');
   if (x.trang_thai !== 'mo') throw badRequest('Việc Báo PH đã kết thúc — không sửa hạn.');
   const xl = xuLyCon(x);
   if (xl !== 'con') throw badRequest(`${LY_DO_HE_THONG[`system_${xl}` as LyDoHeThong]} — việc Báo PH chỉ xem.`);
@@ -752,7 +752,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
             v.lenh_chuyen_id, (SELECT l.lop_nguon_id FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS lc_nguon_id,   -- LPB-0
             (SELECT c2.code FROM lenh_chuyen_lop l JOIN classes c2 ON c2.id = l.lop_nguon_id WHERE l.id = v.lenh_chuyen_id) AS lc_nguon,
             (SELECT c3.code FROM lenh_chuyen_lop l JOIN classes c3 ON c3.id = l.lop_dich_id WHERE l.id = v.lenh_chuyen_id) AS lc_dich,
-            (SELECT l.tuan_bat_dau FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS lc_tuan,   -- LPB-2b: dòng danh sách ghi "vào {tuần}" + dòng em "Lên MB ELE 02"
+            (SELECT l.tuan_bat_dau FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS lc_tuan,   -- LPB-2b: dòng danh sách ghi "vào {tuần}" + dòng HV "Lên MB ELE 02"
             (SELECT l.huong FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS lc_huong
        FROM viec_bao_ph v JOIN students s ON s.id = v.student_id AND ${HV_DANG_HOC_SQL('s')}
        LEFT JOIN sos_coordination_actions ph ON ph.id = v.phoi_hop_id LEFT JOIN assessment_attempts pa ON pa.id = ph.attempt_id

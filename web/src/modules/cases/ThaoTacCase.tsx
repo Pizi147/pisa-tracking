@@ -190,7 +190,7 @@ export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paG
   const counts = componentsAreCounts(category);
   const tienBoRo = outcome === 'much_better';
   const loi = dsLoi([
-    { khoa: 'muc', nhan: t('Em tiến bộ đến đâu'), chon: true },
+    { khoa: 'muc', nhan: t('HV tiến bộ đến đâu'), chon: true },
     /* #4 ngưỡng chung · N56 ⑤ (chủ SP 20/11): "Tiến bộ rõ" để trống được (máy chủ cùng luật). */
     { khoa: 'vi-sao', nhan: t('Vì sao kết luận vậy'), toiThieu: tienBoRo ? undefined : CHU_TOI_THIEU_CASE },
   ], { muc: outcome, 'vi-sao': note });
@@ -229,7 +229,7 @@ export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paG
       }}>
       <Khoi tieuDe={t('Kết quả cuối')}
         luat={t('Đóng nhầm thì Head hoặc người đóng mở lại được. MT sau trượt lại thì có Case mới nối Case này.')}>
-        <Truong nhan={t('Sau cả đợt hỗ trợ, em tiến bộ đến đâu?')} batBuoc as="div" loi={lf.loiCua(loi, 'muc')}
+        <Truong nhan={t('Sau cả đợt hỗ trợ, HV tiến bộ đến đâu?')} batBuoc as="div" loi={lf.loiCua(loi, 'muc')}
           phu={paGanNhat ? t('PA gần nhất: {paGanNhat}', { paGanNhat }) : undefined}>
           <div className="grid grid-cols-2 gap-2 outline-none sm:grid-cols-4" role="group" id={lf.oId('muc')} tabIndex={-1}>
             {CASE_OUTCOMES.map((o) => (
@@ -242,7 +242,7 @@ export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paG
         <Truong nhan={t('Vì sao kết luận vậy')} batBuoc={!tienBoRo} tuyChon={tienBoRo}
           loi={lf.loiCua(loi, 'vi-sao')} dem={{ co: note.trim().length, can: tienBoRo ? undefined : CHU_TOI_THIEU_CASE }}>
           {/* AUDIT-UI C6: câu hướng dẫn chuyển vào `title` của ô (ví dụ vẫn ở placeholder). */}
-          <textarea className="field w-full" title={t('Phương án đã áp dụng cho em, kết quả ra sao, vì sao dừng ở đây')} {...lf.o(loi, 'vi-sao')} rows={3} value={note} onChange={(e) => setNote(e.target.value)}
+          <textarea className="field w-full" title={t('Phương án đã áp dụng cho HV, kết quả ra sao, vì sao dừng ở đây')} {...lf.o(loi, 'vi-sao')} rows={3} value={note} onChange={(e) => setNote(e.target.value)}
             placeholder={t('Ví dụ: MT3 Listening lên 6.0')} />
         </Truong>
         <Truong nhan={t('Ngày hoàn thành')}><ONgay kieu="ngay" value={closedOn} onChange={setClosedOn} toiDa={homNay} /></Truong>

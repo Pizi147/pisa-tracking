@@ -656,7 +656,7 @@ export function taoCheckpointTay(classId: number, cycleId: number, studentId: nu
   const conn = db();
   const cu = conn.prepare('SELECT id, kind, status FROM assessment_attempts WHERE cycle_id = ? AND attempt_no = ?').get(cycleId, n) as any;
   if (cu) {
-    if (cu.kind !== 'checkpoint' || cu.status !== 'cancelled') throw loi(400, 'Em đã có bài số {n} — bấm ô Checkpoint đã có để dời tuần.', { n });
+    if (cu.kind !== 'checkpoint' || cu.status !== 'cancelled') throw loi(400, 'HV đã có bài số {n} — bấm ô Checkpoint đã có để dời tuần.', { n });
     conn.prepare(`UPDATE assessment_attempts SET status = 'planned', cancel_reason = NULL, cancelled_at = NULL, class_id = ?, updated_at = ? WHERE id = ?`)
       .run(classId, nowIso(), cu.id);
     logSchedule(cu.id, { action: 'restored', reason: `Khôi phục Checkpoint ${n}`, actor: actorUserId });
@@ -971,7 +971,7 @@ export function reportRegularNoShow(
       conn.prepare('UPDATE attempt_skills SET plan_source_truoc_vang = COALESCE(plan_source_truoc_vang, plan_source) WHERE id = ?').run(row.id);
       /* Dời bằng ĐÚNG hàm dời lịch chung — `force` chỉ vượt được cảnh báo, không bao giờ vượt được chặn. */
       setSkillWeek(p, attemptId, skill, moi.id, {
-        reason: lyDo !== undefined ? (lyDo.trim() ? `Báo vắng: ${lyDo.trim()}` : 'Báo vắng') : `Báo "-": em không làm bài tuần ${tuanLich(cu.weekStart, today)} — môn này dời sang tuần sau (C08).`,
+        reason: lyDo !== undefined ? (lyDo.trim() ? `Báo vắng: ${lyDo.trim()}` : 'Báo vắng') : `Báo "-": HV không làm bài tuần ${tuanLich(cu.weekStart, today)} — môn này dời sang tuần sau (C08).`,
         force: true, today, ghiBuDau: true, hoaVaoFinal,
       });
       writeAudit({
@@ -990,7 +990,7 @@ export function reportRegularNoShow(
           notify({
             userId: g.user_id, kind: 'sos', entityType: 'assessment_attempt', entityId: attemptId, dedupKey: `vang-thuong:${attemptId}:${skill}:${lan}`,
             title: `${hv?.full_name ?? 'Học viên'} vắng ${tenMonNgan(prog.code, skill)} ${ATTEMPT_KIND_SHORT[a.kind as AttemptKind] ?? 'bài kiểm tra'} lần ${lan} — đã dời sang ${tuanLich(moi.weekStart, today)}`,
-            body: 'Vắng từ lần hai trở đi — GVCN xem có cần trao đổi với em / phụ huynh.',
+            body: 'Vắng từ lần hai trở đi — GVCN xem có cần trao đổi với HV / phụ huynh.',
           });
         }
       }
@@ -1219,7 +1219,7 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
          FROM assessment_attempts a
          JOIN students s ON s.id = a.student_id
          LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
-        WHERE ${where}${chiLuot ? '' : cls.status === 'finished' ? ` AND (s.archived_at IS NULL OR s.status = 'inactive')` :` AND ${LUOT_HIEN_TAI_SQL('a', 's', true)}`}   -- lỗi chủ SP 28/10: lớp đang học chỉ lượt hiện tại (em Tạm dừng giữ như P7); lớp đã kết thúc giữ như cũ
+        WHERE ${where}${chiLuot ? '' : cls.status === 'finished' ? ` AND (s.archived_at IS NULL OR s.status = 'inactive')` :` AND ${LUOT_HIEN_TAI_SQL('a', 's', true)}`}   -- lỗi chủ SP 28/10: lớp đang học chỉ lượt hiện tại (HV Tạm dừng giữ như P7); lớp đã kết thúc giữ như cũ
         ORDER BY a.kind DESC, s.full_name`,
     )
     .all(...params) as any[];

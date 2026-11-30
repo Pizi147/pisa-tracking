@@ -64,14 +64,14 @@ export async function runPrKyVongMt0Tests(t: any, h: any) {
   diemMt0(B, { L: 4, R: 3.5, W: 3, S: 3.5 });
   const maFt = get('SELECT code FROM classes WHERE id = ?', ft).code as string;
 
-  check('KV-4 · em đạt chưa lưu → tự Đạt ở emKyVong / kqdrLopFt / Cuối khoá (kqdrCua); không đếm vào việc / chỉ số; việc mở bảng Kết quả đầu ra lớp FT; mọi em chốt → hết việc', () => {
+  check('KV-4 · HV đạt chưa lưu → tự Đạt ở emKyVong / kqdrLopFt / Cuối khoá (kqdrCua); không đếm vào việc / chỉ số; việc mở bảng Kết quả đầu ra lớp FT; mọi HV chốt → hết việc', () => {
     const em = (sid: number) => kv.panelKyVong(P.mbManager, be).em.find((x: any) => x.id === sid);
     assert(em(A).ketLuan?.dat === true && em(A).ketLuan.tuDong === true && em(A).goiY.monTruot.length === 0, JSON.stringify(em(A)));
     assert(em(B).ketLuan === null, JSON.stringify(em(B)));
     assert(!get('SELECT 1 FROM lo_trinh_tiep_theo WHERE student_id = ? AND ky_vong_dat IS NOT NULL', A), 'tự Đạt không ghi DB');
     const v = viecKv(P.mbManager).filter((i: any) => i.tieuDe.includes(maFt));
     assert(v.length === 1 && v[0].count === 2 && v[0].classId === ft && v[0].href === `/hoc-vien/lop/${ft}?che-do=ket-qua` && v[0].actionLabel === 'Kết quả đầu ra ›', JSON.stringify(v));
-    assert([...v[0].emIds].sort((x: number, y: number) => x - y).join() === [B, C].sort((x, y) => x - y).join(), `em trong việc: ${v[0].emIds}`);
+    assert([...v[0].emIds].sort((x: number, y: number) => x - y).join() === [B, C].sort((x, y) => x - y).join(), `HV trong việc: ${v[0].emIds}`);
     const ids = metrics.metricSet(P.mbManager, 'hv-len-ft-chua-ky-vong', {}).ids as number[];
     assert(!ids.includes(A) && ids.includes(B) && ids.includes(C), `chỉ số: ${ids}`);
     const bang = kv.kqdrLopFt(P.mbManager, ft).bang.flatMap((b: any) => b.dot.flatMap((x: any) => x.em));
@@ -86,11 +86,11 @@ export async function runPrKyVongMt0Tests(t: any, h: any) {
     const kq = tr.transitionPlan(P.mbManager, be2).students.find((x: any) => x.id === Y)?.kqdr;
     assert(kq?.chot?.dat === true && kq.chot.tuDong === true, `kqdrCua: ${JSON.stringify(kq)}`);
     const v2 = viecKv(P.mbManager).filter((i: any) => i.classId === be2);
-    assert(v2.length === 0, `em tự Đạt duy nhất → không việc: ${JSON.stringify(v2)}`);
+    assert(v2.length === 0, `HV tự Đạt duy nhất → không việc: ${JSON.stringify(v2)}`);
     /* B, C chốt → hết việc lớp FT. */
     kv.luuKyVong(P.mbManager, be, { dong: [{ sid: B, dat: false, nguyenNhan: 'hoc_sinh', lyDo: 'Nghỉ nhiều' }] });
     diemMt0(C, { L: 4, R: 4, W: 4, S: 4 });
-    assert(!viecKv(P.mbManager).some((i: any) => i.classId === ft), 'mọi em chốt / tự Đạt mà còn việc');
+    assert(!viecKv(P.mbManager).some((i: any) => i.classId === ft), 'mọi HV chốt / tự Đạt mà còn việc');
   });
 
   check('KV-5 · "Không đạt" khi MT0 đạt → 400 ở luuKyVong (cả lô không ghi) và ghiKetLuanFt; Đạt vẫn lưu được', () => {
@@ -103,7 +103,7 @@ export async function runPrKyVongMt0Tests(t: any, h: any) {
     assert(kv.luuKyVong(P.mbManager, be, { dong: [{ sid: A, dat: true }] }).luu === 1, 'Đạt lưu được');
   });
 
-  check('KV-6 · migrate: "Không đạt · Trung tâm" + MT0 đạt → Đạt, Case Kỳ vọng + PA Tutor đóng (lịch sử, mốc); em không đạt giữ; chạy lần 2 không đổi; khôi phục trả đúng', () => {
+  check('KV-6 · migrate: "Không đạt · Trung tâm" + MT0 đạt → Đạt, Case Kỳ vọng + PA Tutor đóng (lịch sử, mốc); HV không đạt giữ; chạy lần 2 không đổi; khôi phục trả đúng', () => {
     const be3 = lopMoi('BE', false, 11), ft3 = lopMoi('FT', true, 1);
     ganGv(ft3, GV[2], 'writing2');
     const [M, N] = [hocVien(be3, 'BE'), hocVien(be3, 'BE')];
@@ -129,8 +129,8 @@ export async function runPrKyVongMt0Tests(t: any, h: any) {
     assert(c.status === 'done' && c.system_close_reason === 'overall_dat', JSON.stringify(c));
     assert(get('SELECT * FROM case_interventions WHERE id = ?', paM.id).status === 'cancelled', 'PA Tutor huỷ hệ thống');
     assert(get(`SELECT 1 x FROM sos_case_history WHERE case_id = ? AND new_value = 'done'`, caseM.id) && get(`SELECT 1 x FROM case_milestones WHERE dedup_key = ?`, `system_close:${caseM.id}`), 'lịch sử / mốc');
-    assert(JSON.stringify(get('SELECT * FROM lo_trinh_tiep_theo WHERE student_id = ? AND class_id = ?', N, be3)) === ltN && caseKv(N)[0].status !== 'done', 'em không đạt bị đổi');
-    assert(ap.some((x) => /^KY-VONG-MT0: \d+ em/.test(x)) && get('SELECT 1 x FROM demo_config WHERE key = ?', mig.KHOA_KY_VONG_TU_DAT), JSON.stringify(ap));
+    assert(JSON.stringify(get('SELECT * FROM lo_trinh_tiep_theo WHERE student_id = ? AND class_id = ?', N, be3)) === ltN && caseKv(N)[0].status !== 'done', 'HV không đạt bị đổi');
+    assert(ap.some((x) => /^KY-VONG-MT0: \d+ HV/.test(x)) && get('SELECT 1 x FROM demo_config WHERE key = ?', mig.KHOA_KY_VONG_TU_DAT), JSON.stringify(ap));
     assert(soCau <= 60, `migrate ${soCau} câu`);
     /* Chạy lần 2: khoá → không làm gì; hàm sửa gọi thẳng cũng không còn gì. */
     const ap2: string[] = [];
@@ -157,10 +157,10 @@ export async function runPrKyVongMt0Tests(t: any, h: any) {
     const e = kv.panelKyVong(P.mbManager, be5).em.find((x: any) => x.id === Z);
     assert(e.ketLuan?.dat === true && e.ketLuan.tuDong === true, JSON.stringify(e.ketLuan));
     h.thiHanh();
-    assert(caseKv(Z).length === 0, `Case Tutor cho em đã đạt: ${JSON.stringify(caseKv(Z))}`);
+    assert(caseKv(Z).length === 0, `Case Tutor cho HV đã đạt: ${JSON.stringify(caseKv(Z))}`);
   });
 
-  check('KQDR-B1 · bảng Kết quả đầu ra: em vào lớp FT quá 4 tuần mà CHƯA CHỐT vẫn hiện (đợt hienToi null) để việc "Kỳ vọng" mở ra đủ em; chốt xong / tự Đạt → thôi hiện; chotDuoc QL có, GV không; ≤ 23 câu', () => {
+  check('KQDR-B1 · bảng Kết quả đầu ra: HV vào lớp FT quá 4 tuần mà CHƯA CHỐT vẫn hiện (đợt hienToi null) để việc "Kỳ vọng" mở ra đủ HV; chốt xong / tự Đạt → thôi hiện; chotDuoc QL có, GV không; ≤ 23 câu', () => {
     const be6 = lopMoi('BE', false, 11), ft6 = lopMoi('FT', true, 1);
     const [P1, P2, P3] = [hocVien(be6, 'BE'), hocVien(be6, 'BE'), hocVien(be6, 'BE')];
     lenFt(be6, [P1, P2, P3], ft6, true);
@@ -195,7 +195,7 @@ export async function runPrKyVongMt0Tests(t: any, h: any) {
     assert(nguCanh.soCauSql() - n0 <= 23, `kqdrLopFt ${nguCanh.soCauSql() - n0} câu`);
   });
 
-  check('KV-7 · trần: kqdrLopFt / việc QL không thêm câu khi có em tự Đạt (kỹ năng huỷ đọc bằng câu con)', () => {
+  check('KV-7 · trần: kqdrLopFt / việc QL không thêm câu khi có HV tự Đạt (kỹ năng huỷ đọc bằng câu con)', () => {
     const n0 = nguCanh.soCauSql();
     kv.kqdrLopFt(P.mbManager, ft);
     const n = nguCanh.soCauSql() - n0;

@@ -1886,15 +1886,15 @@ export function chanKhoiPhucThuong(a: any, nhan: string, p?: Principal): string 
   if (p && laLopKetThuc(a.class_id) && !can(p, PERMISSIONS.CLASS_EDIT, { classId: a.class_id })) return `Lớp ${lop} đã kết thúc — nhờ Head phụ trách mở lại lớp rồi khôi phục ${nhan}.`;
   /* Em lưu trữ / kết thúc học: lượt khôi phục sẽ bị mọi danh sách hiện tại ẩn. Tạm dừng (chưa lưu trữ) vẫn khôi phục được. */
   if (!conn.prepare(`SELECT 1 FROM students s WHERE s.id = ? AND (${HV_DANG_HOC_SQL('s')} OR (s.status = 'inactive' AND s.archived_at IS NULL))`).get(a.student_id)) {
-    return `Em đã lưu trữ / kết thúc học — bỏ lưu trữ trước rồi khôi phục ${nhan}.`;
+    return `HV đã lưu trữ / kết thúc học — bỏ lưu trữ trước rồi khôi phục ${nhan}.`;
   }
   if (!conn.prepare(`SELECT 1 FROM enrollments WHERE student_id = ? AND class_id = ? AND status = 'active'`).get(a.student_id, a.class_id)) {
     const nay = lopHienTaiCua(a.student_id, a.class_id);
-    return `Em không còn học ${lop}${nay ? ` (nay ${nay.code})` : ''} — không khôi phục được ${nhan} của lớp cũ. Bài của em xếp ở lớp đang học.`;
+    return `HV không còn học ${lop}${nay ? ` (nay ${nay.code})` : ''} — không khôi phục được ${nhan} của lớp cũ. Bài của HV xếp ở lớp đang học.`;
   }
   const khac = conn.prepare(`SELECT 1 FROM assessment_attempts WHERE student_id = ? AND cycle_id IS ? AND kind = ? AND id != ? AND status != 'cancelled'
       AND (kind != 'checkpoint' OR attempt_no = ?)`).get(a.student_id, a.cycle_id ?? null, a.kind, a.id, a.attempt_no);
-  return khac ? `Em đã có ${nhan} khác đang dùng — không khôi phục lượt này. Nhập điểm vào ${nhan} đang có.` : null;
+  return khac ? `HV đã có ${nhan} khác đang dùng — không khôi phục lượt này. Nhập điểm vào ${nhan} đang có.` : null;
 }
 
 /**
@@ -2352,7 +2352,7 @@ export function saveScore(
   if (!scheduleRow.required) {
     throw loi(400, 'Kỹ năng {x} không nằm trong phạm vi yêu cầu của đợt này.', { x: tenMon(null, assessed) });
   }
-  if (scheduleRow.bo_task === skill) throw loi(400, 'Em không học {o} — ô này không nhập điểm (Writing = task em học).', { o: ENTRY_SKILL_SHORT[skill as EntrySkill] });   // P8 (N13)
+  if (scheduleRow.bo_task === skill) throw loi(400, 'HV không học {o} — ô này không nhập điểm (Writing = task HV học).', { o: ENTRY_SKILL_SHORT[skill as EntrySkill] });   // P8 (N13)
   /*
    * PHẦN ĐÃ HUỶ (vắng 2 lần) / ĐÃ XÁC NHẬN VẮNG (mục 10.6). RKC (chủ SP 07/11, thay "sửa trạng thái trước rồi mới nhập"): NHẬP ĐIỂM = em đã làm
    * bài — hỏi một câu rồi đổi trạng thái thi sang "đã làm bài" (`ghiSitStatus`, nhật ký lịch) TRONG giao dịch lưu điểm (kiểm điểm hỏng → không đổi

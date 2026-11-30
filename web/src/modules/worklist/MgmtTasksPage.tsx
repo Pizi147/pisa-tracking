@@ -643,7 +643,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
               <h3 className="mb-2 mt-0 flex items-center gap-1.5 text-[13px] font-medium text-dim">
                 {t('Case làm căn cứ')}
                 <NutLuat label={t('Về Case làm căn cứ')}>
-                  {t('Liên kết này chỉ là CĂN CỨ. Hoàn thành công việc quản lý KHÔNG đóng Case nào, và cũng không tự tạo phương án cho em nào.')}
+                  {t('Liên kết này chỉ là CĂN CỨ. Hoàn thành công việc quản lý KHÔNG đóng Case nào, và cũng không tự tạo phương án cho HV nào.')}
                 </NutLuat>
               </h3>
               <ul className="m-0 list-none space-y-1 p-0 text-xs text-slate-300">
@@ -829,13 +829,13 @@ function OHocVien({ value, onChange, lopId, disabled }: { value: NguoiTrongDs[];
   const lop = useRef(lopId);
   lop.current = lopId;
   const [tim] = useState(() => ({
-    toiThieu: 2, goiY: t('Gõ ít nhất 2 chữ của tên em'),
+    toiThieu: 2, goiY: t('Gõ ít nhất 2 chữ của tên HV'),
     goi: async (q: string) => (await api.get<Em[]>(`/tim/hoc-vien?q=${encodeURIComponent(q)}`))
       .filter((e) => !lop.current || e.lopId === lop.current).slice(0, 12).map((e) => ({ id: e.id, ten: e.ten, phu: e.lop })),
   }));
   return (
     <ChonNguoi value={null} onChange={() => {}} nhom="nhan_vien" choToi={false} choNgoai={false} tim={tim} disabled={disabled}
-      nhieu={{ chon: value, toiDa: 50, onDoi: onChange, donVi: t('em') }} ariaLabel={t('Học viên liên quan')} tieuDe={t('Học viên')} placeholder={t('Gõ tên em…')} />
+      nhieu={{ chon: value, toiDa: 50, onDoi: onChange, donVi: t('HV') }} ariaLabel={t('Học viên liên quan')} tieuDe={t('Học viên')} placeholder={t('Gõ tên HV…')} />
   );
 }
 
@@ -909,7 +909,7 @@ function SuaViec({ onClose, dongCa, task, onDone, nhom: nhomSan }: {
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={t('Lớp liên quan')} as="div">
                 <ChonLop ariaLabel={t('Lớp liên quan')} placeholder={t('Không gắn lớp')} value={lopId} onChange={setLopId} macDinhTrong={t('Không gắn lớp')}
-                  khongKhop={classes.data ? undefined : t('Đang tải…')} ds={(classes.data?.rows ?? []).map((c) => ({ id: c.id, ma: c.code, phu: t('{n} em', { n: c.studentCount }) }))} />
+                  khongKhop={classes.data ? undefined : t('Đang tải…')} ds={(classes.data?.rows ?? []).map((c) => ({ id: c.id, ma: c.code, phu: t('{n} HV', { n: c.studentCount }) }))} />
               </Field>
               <Field label={t('Học viên liên quan')} as="div"><OHocVien value={hv} onChange={setHv} lopId={lopId} /></Field>
             </div>
@@ -1056,7 +1056,7 @@ function CreateTaskForm({ onClose, onDone, branchId, parent, defaultGroup, unitR
           classId: Number(classId), topic, idempotencyKey: khoa.current,
         });
         invalidate('/tasks'); invalidate('/cases'); invalidate('/students'); invalidate('/my-work');
-        toast.push('ok', t('Đã giao việc cho {n} em lớp {lop}', { n: cls?.studentCount ?? 0, lop: cls?.code ?? '' }).trim());
+        toast.push('ok', t('Đã giao việc cho {n} HV lớp {lop}', { n: cls?.studentCount ?? 0, lop: cls?.code ?? '' }).trim());
         onDone(); onClose();
         return;
       }
@@ -1143,7 +1143,7 @@ function CreateTaskForm({ onClose, onDone, branchId, parent, defaultGroup, unitR
           <>
             <Field label={t('Lớp')} required loi={lf.loiCua(loi, 'lop')}>
               <ChonLop ariaLabel={t('Lớp')} placeholder={t('Chọn lớp')} {...lf.o(loi, 'lop')} value={classId ? Number(classId) : null} onChange={(id) => setClassId(id ? String(id) : '')}
-                khongKhop={classes.data ? undefined : t('Đang tải…')} ds={(classes.data?.rows ?? []).map((c) => ({ id: c.id, ma: c.code, phu: t('{n} em', { n: c.studentCount }) }))} />
+                khongKhop={classes.data ? undefined : t('Đang tải…')} ds={(classes.data?.rows ?? []).map((c) => ({ id: c.id, ma: c.code, phu: t('{n} HV', { n: c.studentCount }) }))} />
             </Field>
             <Field label={t('Kỹ năng')} required as="div" loi={lf.loiCua(loi, 'ky-nang')}>
               <div className="flex flex-wrap gap-1.5" {...lf.o(loi, 'ky-nang')}>
@@ -1165,7 +1165,7 @@ function CreateTaskForm({ onClose, onDone, branchId, parent, defaultGroup, unitR
                 </div>
               )}
             </Field>
-            {cls && <p className="m-0 text-xs text-slate-400">{t('Hiện ở hồ sơ {n} em lớp {lop} · em chưa có Case kỹ năng này được mở Case mới', { n: cls.studentCount, lop: cls.code })}</p>}
+            {cls && <p className="m-0 text-xs text-slate-400">{t('Hiện ở hồ sơ {n} HV lớp {lop} · HV chưa có Case kỹ năng này được mở Case mới', { n: cls.studentCount, lop: cls.code })}</p>}
             <Field label={t('Mô tả việc')}><textarea className="field" name="mo-ta" autoComplete="off" rows={2} maxLength={TRAN_MO_TA} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} /></Field>
           </>
         ) : (
@@ -1196,7 +1196,7 @@ function CreateTaskForm({ onClose, onDone, branchId, parent, defaultGroup, unitR
                 <Field label={t('Lớp liên quan')} as="div">
                   <ChonLop ariaLabel={t('Lớp liên quan')} placeholder={t('Không gắn lớp')} value={classId ? Number(classId) : null} macDinhTrong={t('Không gắn lớp')}
                     onChange={(id) => setClassId(id ? String(id) : '')}
-                    khongKhop={classes.data ? undefined : t('Đang tải…')} ds={(classes.data?.rows ?? []).map((c) => ({ id: c.id, ma: c.code, phu: t('{n} em', { n: c.studentCount }) }))} />
+                    khongKhop={classes.data ? undefined : t('Đang tải…')} ds={(classes.data?.rows ?? []).map((c) => ({ id: c.id, ma: c.code, phu: t('{n} HV', { n: c.studentCount }) }))} />
                 </Field>
                 <Field label={t('Học viên liên quan')} as="div"><OHocVien value={hv} onChange={setHv} lopId={classId ? Number(classId) : null} /></Field>
               </div>

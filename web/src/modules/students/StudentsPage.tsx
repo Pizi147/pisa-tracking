@@ -600,8 +600,8 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
                   </div>
                 </>}
                 {/* Thứ tự em TRONG lớp (giữ từ bảng cũ): Tên · Cần chú ý trước (việc quá hạn → SOS cao). */}
-                <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Xếp em trong lớp')}>
-                  <span className="w-full text-xs text-slate-400 sm:w-40">{t('Xếp em trong lớp')}</span>
+                <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Xếp HV trong lớp')}>
+                  <span className="w-full text-xs text-slate-400 sm:w-40">{t('Xếp HV trong lớp')}</span>
                   <button type="button" className="nut-loc" aria-pressed={sapXep === 'lop'} onClick={() => setParam({ sx: null })}>{t('Theo tên')}</button>
                   <button type="button" className="nut-loc" aria-pressed={sapXep === 'chu-y'} onClick={() => setParam({ sx: 'chu-y' })}>{t('Cần chú ý trước')}</button>
                 </div>

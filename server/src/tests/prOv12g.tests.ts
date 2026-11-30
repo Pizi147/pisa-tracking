@@ -74,12 +74,12 @@ export async function runPrOv12gTests(t: any) {
     assert(rong.ganNhat?.weekStart === addDays(tuan, -7) && rong.ganNhat.soEm >= 1, `tuần gần nhất có góp ý ${JSON.stringify(rong.ganNhat)}`);
   }));
 
-  check('OV12g-4 · xoá học viên xoá dòng góp ý của em (một giao dịch, bảng nằm trong danh sách xoá)', () => thu(() => {
+  check('OV12g-4 · xoá học viên xoá dòng góp ý của HV (một giao dịch, bảng nằm trong danh sách xoá)', () => thu(() => {
     const sid = em();
-    ghi(P.mbManager, { studentId: sid, skill: 'reading', noiDung: 'Sẽ mất cùng em' });
+    ghi(P.mbManager, { studentId: sid, skill: 'reading', noiDung: 'Sẽ mất cùng HV' });
     assert(xoaHV.BANG_CUA_HOC_VIEN.includes('gop_y_tuan'), 'có trong BANG_CUA_HOC_VIEN');
     for (const q of xoaHV.CAU_XOA_HOC_VIEN) if (!q.sql.startsWith('SELECT')) conn.prepare(q.sql).run(sid);
-    assert(!get('SELECT 1 AS c FROM gop_y_tuan WHERE student_id = ?', sid), 'dòng của em đã xoá');
+    assert(!get('SELECT 1 AS c FROM gop_y_tuan WHERE student_id = ?', sid), 'dòng của HV đã xoá');
   }));
 
   check('OV12g-5 · migrate prOv12g chạy lặp được: thiếu bảng thì tạo, lần hai không làm gì', () => thu(() => {

@@ -170,7 +170,7 @@ function attemptsNewestFirstGoc(studentIds: number[]): Map<number, any[]> {
         /* TD-HVL-2: `period_code` cho `standingFor` (đọc lượt từ đây — cùng phép nối tuần, không thêm dòng đọc). */
         `SELECT a.*, c.programme_code, c.nguong_dat AS lop_nguong_dat, pr.week_start AS period_start, pr.week_end AS period_end, pr.code AS period_code,
                 cy.route AS route, cy.khong_cam_ket AS cy_kck, cy.programme_code AS cy_programme_code,
-                /* OV-11f (PT-3): lộ trình FAST TRACK đang chạy của em (nếu có) — SOS / dưới kỳ vọng chỉ đọc lượt của lộ trình này, không rơi về Final lớp thường cũ. */
+                /* OV-11f (PT-3): lộ trình FAST TRACK đang chạy của HV (nếu có) — SOS / dưới kỳ vọng chỉ đọc lượt của lộ trình này, không rơi về Final lớp thường cũ. */
                 ft.id AS cy_ft_dang_chay,
                 /* TD7: lượt không ô nào có band / điểm thô thì chắc chắn scored = 0 — latestAttempts bỏ qua, không nạp lịch + điểm. */
                 ${CO_DIEM_SQL('a')} AS _co_diem

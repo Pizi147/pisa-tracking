@@ -125,7 +125,7 @@ export async function runPrSl1Tests(t: YThucTestKit) {
       assert(t50.get('A').tatCa.length === t1.get('A').tatCa.length, 'cỡ trang không đổi số đầu nhóm');
     });
 
-    await checkAsync('SL1-6 · panel Nhập điểm của việc theo tuần chỉ hiện em của việc: số hàng = số em trên dòng việc, không lượt MT cũ ngoài việc', async () => {
+    await checkAsync('SL1-6 · panel Nhập điểm của việc theo tuần chỉ hiện HV của việc: số hàng = số HV trên dòng việc, không lượt MT cũ ngoài việc', async () => {
       const mywork: any = await import('../worklist/mywork.ts');
       const gv = [P.w1Teacher, P.w2Teacher, P.lrTeacher, P.sTeacher, P.coreTeacher, P.subjectTeacher].filter(Boolean);
       const viec: any[] = [];
@@ -141,10 +141,10 @@ export async function runPrSl1Tests(t: YThucTestKit) {
         const rows = (r.json?.ft?.rows ?? r.json?.thuong?.rows ?? []) as any[];
         const em = d.emCuaViec(c);
         const hien = d.attemptCuaEm(rows, em);
-        assert(new Set(rows.filter((x: any) => hien.has(x.attemptId)).map((x: any) => x.studentId)).size === c.count, `${c.key}: ${hien.size} hàng ≠ ${c.count} em`);
+        assert(new Set(rows.filter((x: any) => hien.has(x.attemptId)).map((x: any) => x.studentId)).size === c.count, `${c.key}: ${hien.size} hàng ≠ ${c.count} HV`);
         if (rows.length > hien.size) thua++;
       }
-      console.log(`      (đo: ${viec.length} việc theo tuần, ${thua} việc trước đây hiện thêm em ngoài việc)`);
+      console.log(`      (đo: ${viec.length} việc theo tuần, ${thua} việc trước đây hiện thêm HV ngoài việc)`);
     });
 
     check('SL1-7a · lượt mở sẵn: lượt có ô quá hạn của người xem (hạn sớm nhất) thắng lượt tuần này; không quá hạn → luật cũ', () => {
@@ -172,7 +172,7 @@ export async function runPrSl1Tests(t: YThucTestKit) {
       assert(soLop > 0, 'bộ demo phải có GV có ô quá hạn');
     });
 
-    check('SL1-8 · dải Lịch thi: năm số cộng lại = số HV có dự kiến (em chưa có dự kiến + "Cần xác nhận" không vào số cần xác nhận)', () => {
+    check('SL1-8 · dải Lịch thi: năm số cộng lại = số HV có dự kiến (HV chưa có dự kiến + "Cần xác nhận" không vào số cần xác nhận)', () => {
       const rows = [
         { ketLuan: 'chot-ngay', chuaCoDuKien: false }, { ketLuan: 'can-xac-nhan', chuaCoDuKien: false }, { ketLuan: null, chuaCoDuKien: false },
         { ketLuan: 'can-xac-nhan', chuaCoDuKien: true }, { ketLuan: null, chuaCoDuKien: true, chuyenSang: '2026-12' },
@@ -225,7 +225,7 @@ export async function runPrSl1Tests(t: YThucTestKit) {
           JOIN students s ON s.id = e.student_id AND s.archived_at IS NULL
          WHERE c.branch_id = ? AND c.is_fast_track = 1 AND c.status = 'active' AND e.status = 'active' LIMIT 1`, P.mbManager.userId, MB);
         const em = lopGv.id;
-        const c = cases.reportIssue(P.mbManager, { studentId: em, topic: 'reading', title: 'SL1 thử Case giao', summary: 'Em đọc chậm, bỏ sót 5 câu cuối Passage 3, sai dạng Matching Headings.',
+        const c = cases.reportIssue(P.mbManager, { studentId: em, topic: 'reading', title: 'SL1 thử Case giao', summary: 'HV đọc chậm, bỏ sót 5 câu cuối Passage 3, sai dạng Matching Headings.',
           primaryCode: d.issuesForTopic('reading')[0].code, idempotencyKey: `sl1-c23-${Math.random()}`, parallel: true, ownerUserId: lopGv.gv }) as any;
         const chu = one('SELECT owner_user_id AS u FROM sos_cases WHERE id = ?', c.id).u;
         assert(chu && chu !== P.mbManager.userId, `tiền đề: người phụ trách ${chu} khác người tạo`);
@@ -235,7 +235,7 @@ export async function runPrSl1Tests(t: YThucTestKit) {
         assert(!(tb.thongBaoCua(P.mbManager.userId) as any[]).some((x) => x.kind === 'case_giao' && x.entity_id === c.id), 'người tạo không nhận');
         cases.recordIntervention(P.mbManager, c.id, { kind: 'self_study', description: 'Đọc 2 bài mỗi ngày', performerSelf: true, status: 'started', startedDate: TODAY });
         assert(d.nhomThongBao(dong()) === 'de-biet', 'đã thêm PA → rời Cần làm');
-        const tu = cases.reportIssue(P.mbManager, { studentId: em, topic: 'reading', title: 'SL1 tự phụ trách', summary: 'Em bỏ sót câu hỏi cuối bài Reading, sai dạng True False Not Given.', primaryCode: d.issuesForTopic('reading')[0].code,
+        const tu = cases.reportIssue(P.mbManager, { studentId: em, topic: 'reading', title: 'SL1 tự phụ trách', summary: 'HV bỏ sót câu hỏi cuối bài Reading, sai dạng True False Not Given.', primaryCode: d.issuesForTopic('reading')[0].code,
           idempotencyKey: `sl1-c23b-${Math.random()}`, parallel: true, ownerUserId: P.mbManager.userId }) as any;
         assert(!(tb.thongBaoCua(P.mbManager.userId) as any[]).some((x) => x.kind === 'case_giao' && x.entity_id === tu.id), 'tự tạo cho mình: không chuông');
       });

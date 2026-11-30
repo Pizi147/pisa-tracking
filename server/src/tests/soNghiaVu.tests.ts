@@ -88,7 +88,7 @@ export async function runSoNghiaVuTests(t: YThucTestKit) {
     assert(s && s.sCheo === true, `MT0 S: ${JSON.stringify(nv.tinhBai(a.id))}`);
   }));
 
-  check('NV-BAI-KHONG-TINH · vắng / chờ duyệt dời / "-" / huỷ / em Lưu trữ trước hạn → khongTinh có mã; em nghỉ SAU hạn vẫn tính', () => thu(() => {
+  check('NV-BAI-KHONG-TINH · vắng / chờ duyệt dời / "-" / huỷ / HV Lưu trữ trước hạn → khongTinh có mã; HV nghỉ SAU hạn vẫn tính', () => thu(() => {
     const a = oL();
     const goc = dongL(a.id);
     conn.prepare(`UPDATE students SET archived_at = date(?, '+1 day') WHERE id = ?`).run(goc.han, a.student_id);
@@ -111,7 +111,7 @@ export async function runSoNghiaVuTests(t: YThucTestKit) {
     assert(dongL(a.id)?.khongTinh === 'huy', `huỷ: ${JSON.stringify(dongL(a.id))}`);
   }));
 
-  check('NV-CHUYEN · em chuyển lớp giữa kỳ (lượt dời sang lớp mới) → lop = lớp lúc thi, người = GV lớp cũ', () => thu(() => {
+  check('NV-CHUYEN · HV chuyển lớp giữa kỳ (lượt dời sang lớp mới) → lop = lớp lúc thi, người = GV lớp cũ', () => thu(() => {
     const a = oL();
     const goc = dongL(a.id);
     const moi = get(`SELECT id FROM classes WHERE is_fast_track = 1 AND id != ? AND status = 'active' ORDER BY id LIMIT 1`, a.class_id).id;
@@ -190,7 +190,7 @@ export async function runSoNghiaVuTests(t: YThucTestKit) {
     assert(so(khoa).han === d3 && so(khoa).han_goc === goc.han, `hạn cả lượt: ${JSON.stringify(so(khoa))}`);
   }));
 
-  check('NV-DUONG · huỷ lượt → khong_tinh huy; ghi GV chấm Speaking → nguoi; em Lưu trữ trước tuần thi (setStudentStatus) → nghi-truoc-han', () => thu(() => {
+  check('NV-DUONG · huỷ lượt → khong_tinh huy; ghi GV chấm Speaking → nguoi; HV Lưu trữ trước tuần thi (setStudentStatus) → nghi-truoc-han', () => thu(() => {
     const { a, khoa } = chuanBi();
     const ks = nv.khoaBai(a.id, 'speaking');
     conn.prepare(`DELETE FROM assessment_scores WHERE attempt_id = ? AND skill = 'speaking'`).run(a.id);
@@ -638,7 +638,7 @@ export async function runSoNghiaVuTests(t: YThucTestKit) {
     return { caseId, cu: c.owner_user_id as number, moi: sau.owner_user_id as number, hanMoi: sau.han_xac_nhan as string };
   };
 
-  check('NV-CHUYEN-QUA-HAN · em chuyển lớp khi việc GV cũ ĐÃ quá hạn chưa làm → GV cũ giữ Chưa làm; GV mới nhận việc mới, hạn tính lại từ ngày chuyển (khoá mới, hạn gốc mới)', () => thu(() => {
+  check('NV-CHUYEN-QUA-HAN · HV chuyển lớp khi việc GV cũ ĐÃ quá hạn chưa làm → GV cũ giữ Chưa làm; GV mới nhận việc mới, hạn tính lại từ ngày chuyển (khoá mới, hạn gốc mới)', () => thu(() => {
     const hanCu = get(`SELECT date(?, '-3 day') d`, TODAY).d;
     const x = chuyenEm(hanCu);
     const l = get(`SELECT * FROM viec_han_lan WHERE loai = 'chuyen_lop:han_xac_nhan' AND viec_id = ?`, x.caseId);
@@ -652,7 +652,7 @@ export async function runSoNghiaVuTests(t: YThucTestKit) {
     assert((m.get(x.cu)?.chua ?? 0) >= 1, `GV cũ phải có Chưa làm: ${JSON.stringify(m.get(x.cu))}`);
   }));
 
-  check('NV-CHUYEN-CHUA-HAN · em chuyển lớp khi việc GV cũ CHƯA tới hạn → GV cũ không tính (chuyen-lop); GV mới việc mới, hạn tính lại', () => thu(() => {
+  check('NV-CHUYEN-CHUA-HAN · HV chuyển lớp khi việc GV cũ CHƯA tới hạn → GV cũ không tính (chuyen-lop); GV mới việc mới, hạn tính lại', () => thu(() => {
     const hanCu = get(`SELECT date(?, '+3 day') d`, TODAY).d;
     const x = chuyenEm(hanCu);
     const l = get(`SELECT * FROM viec_han_lan WHERE loai = 'chuyen_lop:han_xac_nhan' AND viec_id = ?`, x.caseId);
@@ -696,7 +696,7 @@ export async function runSoNghiaVuTests(t: YThucTestKit) {
     const sau = so(k);
     assert(sau && sau.xong_luc === TODAY && sau.han_goc === truoc.han_goc, `sau ghi Mini Test: ${JSON.stringify(sau)}`);
     const bp = mo0.find((x: any) => x.group === 'bao_ph_yt');
-    baoPh.ghiKetQuaBaoPh(P.admin, { viecIds: [Number(bp.key.split(':')[1])], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã gọi mẹ em' });
+    baoPh.ghiKetQuaBaoPh(P.admin, { viecIds: [Number(bp.key.split(':')[1])], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã gọi mẹ HV' });
     nv.lamMoiViec([MB], TODAY);
     const b = so(nv.khoaViec(bp.key));
     assert(b && b.xong_luc === TODAY, `Báo PH: ${JSON.stringify(b)}`);
@@ -796,7 +796,7 @@ export async function runSoNghiaVuTests(t: YThucTestKit) {
     const em = { id: [...dongEm].filter(([id]) => dangHoc.has(id)).sort((x, y) => y[1] - x[1])[0][0] };
     conn.prepare(`UPDATE students SET branch_id = ? WHERE id = ?`).run(A, em.id);
     const lech = dem(() => nv.tinhViecNhieuChiNhanh(cns)) as { kq: Map<number, any[]> };
-    for (const cn of cns) assert(sx(lech.kq.get(cn)!) === sx((dem(() => nv.tinhViecChiNhanh(cn)) as { kq: any[] }).kq), `em ${em.id} lệch chi nhánh: chi nhánh ${cn} gom ≠ riêng`);
+    for (const cn of cns) assert(sx(lech.kq.get(cn)!) === sx((dem(() => nv.tinhViecChiNhanh(cn)) as { kq: any[] }).kq), `HV ${em.id} lệch chi nhánh: chi nhánh ${cn} gom ≠ riêng`);
   }));
 
   check('NV-LAM-MOI-LOI · một chi nhánh tính lỗi: lượt của nó được trả (ngay NULL, request sau tính lại), chi nhánh khác vẫn ghi sổ', () => thu(() => {

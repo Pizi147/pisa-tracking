@@ -166,14 +166,14 @@ export async function runPrOv12aTests(t: any) {
   }));
 
   // ------------------------------------------------------------------ (5) QL xoá nhiều HV
-  check('OV12a-5 · Chọn nhiều › Xoá: xem trước liệt kê em + dữ liệu sẽ mất; gõ XOÁ; em chi nhánh khác bỏ có lý do; GV / TVV 403; hồ sơ QL có nút Xoá', () => thu(() => {
+  check('OV12a-5 · Chọn nhiều › Xoá: xem trước liệt kê HV + dữ liệu sẽ mất; gõ XOÁ; HV chi nhánh khác bỏ có lý do; GV / TVV 403; hồ sơ QL có nút Xoá', () => thu(() => {
     ngay('2026-09-17');
     const a = em(); const b = em();
     caseVaPa(a, '2026-09-17');
     const cp = get(`SELECT s.id FROM students s JOIN branches br ON br.id = s.branch_id WHERE br.code = 'CP' ORDER BY s.id LIMIT 1`).id as number;
     const xem = hangLoat.xemTruoc(QL, { viec: 'xoa', studentIds: [a, b, cp] });
     assert(xem.rows.filter((r: any) => !r.lyDoBo).map((r: any) => r.studentId).join() === `${a},${b}`, JSON.stringify(xem.rows));
-    assert(xem.rows.find((r: any) => r.studentId === cp).lyDoBo === 'Ngoài phạm vi của bạn.', 'em chi nhánh khác');
+    assert(xem.rows.find((r: any) => r.studentId === cp).lyDoBo === 'Ngoài phạm vi của bạn.', 'HV chi nhánh khác');
     const mat = Object.fromEntries((xem.tong.mat ?? []).map((m: any) => [m.nhan, m.so]));
     assert(mat['Case học thuật'] === 1 && mat['PA học thuật'] === 1 && mat['Lớp từng học'] === 2, JSON.stringify(xem.tong.mat));
     assert(maLoi(() => hangLoat.chay(QL, { viec: 'xoa', studentIds: [a] })) === 400, 'thiếu XOÁ phải 400');
@@ -182,10 +182,10 @@ export async function runPrOv12aTests(t: any) {
     }
     const kq = hangLoat.chay(QL, { viec: 'xoa', studentIds: [a, cp], xacNhan: 'Xoá' });
     assert(kq.ok.join() === String(a) && kq.failed.length === 1 && kq.failed[0].studentId === cp && kq.failed[0].message === 'Ngoài phạm vi của bạn.', JSON.stringify(kq));
-    assert(!get('SELECT 1 x FROM students WHERE id = ?', a) && get('SELECT 1 x FROM students WHERE id = ?', cp), 'xoá sai em');
-    assert(maLoi(() => hangLoat.chay(QL, { viec: 'xoa', studentIds: [a], xacNhan: 'XOÁ' })) === 404, 'xoá lại em đã xoá → 404');
+    assert(!get('SELECT 1 x FROM students WHERE id = ?', a) && get('SELECT 1 x FROM students WHERE id = ?', cp), 'xoá sai HV');
+    assert(maLoi(() => hangLoat.chay(QL, { viec: 'xoa', studentIds: [a], xacNhan: 'XOÁ' })) === 404, 'xoá lại HV đã xoá → 404');
     assert(profile.studentProfile(QL, b).viewer.coTheXoa === true && profile.studentProfile(P.cpManager, cp).viewer.coTheXoa === true
-      && profile.studentProfile(P.coreTeacher, b).viewer.coTheXoa === false, 'cờ Xoá hồ sơ: QL / QL của em; GV không');
+      && profile.studentProfile(P.coreTeacher, b).viewer.coTheXoa === false, 'cờ Xoá hồ sơ: QL / QL của HV; GV không');
   }));
 
   // ------------------------------------------------------------------ (6) TVV Bước tiếp sau thi
@@ -249,11 +249,11 @@ export async function runPrOv12aTests(t: any) {
     assert(!d.laLanGhiCuoi({ preset: true, followupDue: '2026-09-27', actionDue: '2026-09-29', mienPhi: true }, '2026-09-26')
       && d.laLanGhiCuoi({ preset: true, followupDue: '2026-09-27', actionDue: '2026-09-29', mienPhi: true }, '2026-09-27')
       && d.laLanGhiCuoi({ preset: true, followupDue: '2026-09-27', actionDue: '2026-09-29' }, '2026-09-14'), 'laLanGhiCuoi: miễn phí theo ngày Mini Test, PA quy chế SOS giữ luật cũ');
-    cases.updateResult(GV, iv, { decision: 'keep', outcome: 'partial', note: 'Em làm đủ bài tuần đầu', observedOn: '2026-09-14' });
+    cases.updateResult(GV, iv, { decision: 'keep', outcome: 'partial', note: 'HV làm đủ bài tuần đầu', observedOn: '2026-09-14' });
     const pa = get('SELECT status, action_due FROM case_interventions WHERE id = ?', iv);
     assert(pa.status === 'started' && pa.action_due === '2026-09-29', `ghi giữa chừng: ${JSON.stringify(pa)}`);
     ngay('2026-09-27');
-    assert(maLoi(() => cases.updateResult(GV, iv, { decision: 'keep', outcome: 'partial', note: 'Em làm đủ bài tuần hai', observedOn: '2026-09-27' })) === 400,
+    assert(maLoi(() => cases.updateResult(GV, iv, { decision: 'keep', outcome: 'partial', note: 'HV làm đủ bài tuần hai', observedOn: '2026-09-27' })) === 400,
       'từ ngày Mini Test là Kết quả cuối — phải nhập Mini Test');
   }));
   check('OV12a-6b · TVV vẫn 403 với Học lại thẳng, Học tiếp sang lớp chi nhánh khác, Case, PA học thuật; xem lớp Học lại chỉ chi nhánh mình', () => thu(() => {

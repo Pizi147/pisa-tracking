@@ -11,7 +11,7 @@ export const EN_GD15 = {
   '+ {n} lớp': '+ {n} classes',
   'Học thuật trong kỳ': 'Academic in the period',
   'chưa có dữ liệu trong kỳ': 'no data in this period',
-  'Test (MT, Progress, Final — không gồm thi thật): theo quy tắc Overall, một lượt = một lượt Test của một HV × kỹ năng GV dạy, gán theo lớp em học lúc Test. Tiến bộ: lượt có điểm cao hơn lượt MT trước của chính HV ở cùng kỹ năng (Fast Track). Thi thật (IELTS): mỗi HV × kỹ năng GV từng dạy em, so Target overall — Pass = bằng hoặc trên Target, Exceed = trên Target. Bảng lớp: lớp khai giảng lâu nhất lên đầu, rồi lớp đáng lo; lớp đã kết thúc ở cuối.':
+  'Test (MT, Progress, Final — không gồm thi thật): theo quy tắc Overall, một lượt = một lượt Test của một HV × kỹ năng GV dạy, gán theo lớp HV học lúc Test. Tiến bộ: lượt có điểm cao hơn lượt MT trước của chính HV ở cùng kỹ năng (Fast Track). Thi thật (IELTS): mỗi HV × kỹ năng GV từng dạy HV, so Target overall — Pass = bằng hoặc trên Target, Exceed = trên Target. Bảng lớp: lớp khai giảng lâu nhất lên đầu, rồi lớp đáng lo; lớp đã kết thúc ở cuối.':
     'Tests (MT, Progress, Final — not real exams): by the Overall rule, one session = one Test session of one student × a skill the teacher teaches, counted in the class the student was in at the Test. Progress: sessions scoring above the student\'s previous MT in the same skill (Fast Track). Real exam (IELTS): each student × skill the teacher taught them, against the overall Target — Pass = at or above Target, Exceed = above Target. Class table: longest-running classes first, then classes of concern; finished classes last.',
   'Việc quá hạn': 'Overdue tasks',
   'Tính tới hôm nay ({tuan}), không theo kỳ. Việc lấy từ Công việc — bấm số xem danh sách ngay tại đây; tên nhóm › mở Công việc đúng nhóm. Ý thức & Phối hợp: chỉ việc có hạn.':
@@ -25,7 +25,7 @@ export const EN_GD15 = {
     'Pick <b>From week</b> → <b>To week</b>: the <b>Tasks</b> · <b>Test marking</b> strip (% on time · Not done) follows that range; click a number for the list right on the page.',
   'GVCN: bấm mã lớp mở hồ sơ lớp; <b>Mở Công việc ›</b> sang Công việc.': 'Homeroom: click a class code for the class profile; <b>Open To do ›</b> goes to To do.',
   'Ba tab Lớp · Học thuật · Việc & Case': 'Three tabs Classes · Academic · Tasks & Cases',
-  '<b>Lớp</b>: Lớp đang dạy (Chưa nhập · Quá hạn theo lớp, Test sắp tới dưới mã lớp) · Lớp chủ nhiệm · Em đang bổ trợ (tên em mở hồ sơ, kể cả em đã chuyển lớp).':
+  '<b>Lớp</b>: Lớp đang dạy (Chưa nhập · Quá hạn theo lớp, Test sắp tới dưới mã lớp) · Lớp chủ nhiệm · HV đang bổ trợ (tên HV mở hồ sơ, kể cả HV đã chuyển lớp).':
     '<b>Classes</b>: Classes I teach (Not entered · Overdue per class, upcoming Test under the class code) · Homeroom classes · Students in free support (a name opens the profile, moved students included).',
   '<b>Học thuật</b>: Đạt kỳ vọng Test · Tiến bộ · Kết quả thi thật, bảng Theo kỹ năng · Theo lớp; công tắc Fast Track / Lớp thường.':
     '<b>Academic</b>: Test expectation met · Progress · Real exam results, tables By skill · By class; Fast Track / Regular switch.',
@@ -35,8 +35,8 @@ export const EN_GD15 = {
   '<b>Từ tuần</b> → <b>Đến tuần</b>: dải Việc · Chấm Test (% đúng hạn · Chưa làm) và tab <b>Học thuật</b> theo khoảng đó; bấm số mở danh sách ngay tại trang.':
     '<b>From week</b> → <b>To week</b>: the Tasks · Test marking strip (% on time · Not done) and the <b>Academic</b> tab follow that range; click a number for the list right on the page.',
   'Kỹ năng của GV: <b>Sửa</b> → <b>Lưu</b>, lỡ tay thì <b>Hoàn tác</b> (Head, Quản trị).': 'Teacher skills: <b>Edit</b> → <b>Save</b>, <b>Undo</b> if it was a slip (Head, System admin).',
-  'Tab <b>Việc & Case</b>: bấm dòng <b>Cần làm trước</b> để làm thay; nút việc của GV ở đầu trang mở Công việc của GV.':
-    '<b>Tasks & Cases</b> tab: click a <b>Do first</b> row to do it for them; the teacher\'s tasks button in the page header opens their To do.',
+  'Tab <b>Việc & Case</b>: bấm dòng <b>Cần làm trước</b> để làm ngay; nút việc của GV ở đầu trang mở Công việc của GV.':
+    '<b>Tasks & Cases</b> tab: click a <b>Do first</b> row to do it now; the teacher\'s tasks button in the page header opens their To do.',
   'Chọn <b>Từ tuần</b> → <b>Đến tuần</b>: dải đúng hạn và tab <b>Học thuật</b> theo khoảng đó; tab <b>Lớp</b> · <b>Việc & Case</b> tính tới hôm nay.':
     'Pick <b>From week</b> → <b>To week</b>: the on-time strip and the <b>Academic</b> tab follow that range; the <b>Classes</b> · <b>Tasks & Cases</b> tabs count up to today.',
   '<b>Từ tuần</b> → <b>Đến tuần</b>: dải Việc · Chấm Test (% đúng hạn · Chưa làm) theo khoảng đó; tab <b>Học thuật</b> · <b>Việc & Case</b>.':

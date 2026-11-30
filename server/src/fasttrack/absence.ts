@@ -406,7 +406,7 @@ export function huyQuyetDinhDoi(p: Principal, requestId: number): void {
   const row = ensureSkillRows(req.attempt_id).find((r) => r.skill === req.skill)!;
   const diem = conn.prepare(`SELECT 1 FROM assessment_scores WHERE attempt_id = ? AND skill IN (${entrySkillsOf(req.skill as AssessedSkill).map(() => '?').join(',')})
       AND (raw_score IS NOT NULL OR band IS NOT NULL) LIMIT 1`).get(req.attempt_id, ...entrySkillsOf(req.skill as AssessedSkill));
-  if (diem) throw loi(400, '{skill} đã có điểm sau quyết định — em đã thi; sửa ở ô điểm, không đưa về chờ dời được.', { skill: skillName(req.skill) });
+  if (diem) throw loi(400, '{skill} đã có điểm sau quyết định — HV đã thi; sửa ở ô điểm, không đưa về chờ dời được.', { skill: skillName(req.skill) });
   /* Đã Từ chối kỹ năng huỷ vắng 2 lần = "không mock lại" (bỏ khỏi đợt) → trả về phạm vi trước (trước khi đề nghị về chờ, để đường phạm vi không rút nó). */
   if (req.status === 'declined' && !row.required && row.huy_vang) setSkillSkip(p, req.attempt_id, req.skill, false, null);
   const homNay = demoToday();

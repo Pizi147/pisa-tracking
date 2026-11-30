@@ -326,7 +326,7 @@ function MotKyNangThuong({ data, onReload, kn, hv, anNutTao, tuanDangXem }: {
       ) : <HangChip ds={chips} chon={chon} onChon={setChon} ct={data.programme.code} />}
       {minh(chon) && (
         <label className="flex items-center justify-end gap-2 px-3 pb-2 text-xs text-slate-500">
-          <span title={t('Tổng số câu của đề cả lớp làm. Ô tổng còn trống của từng em lấy sẵn số này; em làm đề khác thì sửa riêng ô đó.')}>
+          <span title={t('Tổng số câu của đề cả lớp làm. Ô tổng còn trống của từng HV lấy sẵn số này; HV làm đề khác thì sửa riêng ô đó.')}>
             {t('Tổng số câu của đề')}
           </span>
           <input className="field w-[60px] h-11 px-1 text-center tabular-nums text-base" inputMode="numeric"

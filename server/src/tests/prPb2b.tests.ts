@@ -105,12 +105,12 @@ export async function runPrPb2bTests(t: YThucTestKit) {
   check('Pb2b (1d) · Lớp thường cùng luật: nhập D → D; sửa D+2 có lý do → vẫn D; xoá điểm → giữ D (NHAP-DIEM-a)', () => {
     const { sid } = emMoi('MB FOU 12');
     const a = get(`SELECT id FROM assessment_attempts WHERE student_id = ? AND status != 'cancelled' ORDER BY id LIMIT 1`, sid);
-    assert(a, 'em lớp thường phải có bài tự tạo');
+    assert(a, 'HV lớp thường phải có bài tự tạo');
     regular.saveRegularScore(P.admin, a.id, 'listening', { score: 30, total: 40 }, D);
     assert(o(a.id, 'listening').nhap_dau_ngay === D, 'lần đầu');
     regular.saveRegularScore(P.admin, a.id, 'listening', { score: 32, total: 40, lyDo: 'Cộng sót câu 12' }, addDays(D, 2));
     assert(o(a.id, 'listening').nhap_dau_ngay === D, 'sửa giữ ngày đầu');
-    regular.saveRegularScore(P.admin, a.id, 'listening', { score: null, total: null, lyDo: 'Nhập nhầm em' }, addDays(D, 2));
+    regular.saveRegularScore(P.admin, a.id, 'listening', { score: null, total: null, lyDo: 'Nhập nhầm HV' }, addDays(D, 2));
     assert(o(a.id, 'listening').nhap_dau_ngay === D, 'xoá điểm giữ ngày nhập đầu');
   });
 
@@ -136,7 +136,7 @@ export async function runPrPb2bTests(t: YThucTestKit) {
   const vp = (id: number) => get('SELECT han_xu_ly, phan_hoi_ngay FROM violations WHERE id = ?', id);
   const hanDung = (sid: number, id: number) => tt.trangThaiYThuc([sid]).get(sid).viPham.get(id).han;
   const deXuatGui = (sid: number, ids: number[]) => {
-    const nhap = xuLy.deXuat(gvcn, sid, { kind: 'suspension', violationIds: ids, note: 'Em vi phạm nhiều lần, cần Head quyết' });
+    const nhap = xuLy.deXuat(gvcn, sid, { kind: 'suspension', violationIds: ids, note: 'HV vi phạm nhiều lần, cần Head quyết' });
     attachments.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bang-chung', displayName: 'Biên bản' });
     return { nhap, gui: () => xuLy.guiDeXuat(gvcn, nhap.id) };
   };
@@ -182,7 +182,7 @@ export async function runPrPb2bTests(t: YThucTestKit) {
     /* Rà #2223 P2-7: nhãn — ghi trước ngày quay lại (D−2, D−1) "Dừng", ghi đúng ngày quay lại (D) không. */
     xoaNhoPb();
     const nhan = (id: number) => tt.trangThaiYThuc([a]).get(a).viPham.get(id).nhan as string;
-    assert(nhan(va[0]) === 'Dừng — em vào Lưu trữ' && nhan(va[1]) === 'Dừng — em vào Lưu trữ' && nhan(va[2]) !== 'Dừng — em vào Lưu trữ', va.map(nhan).join(' | '));
+    assert(nhan(va[0]) === 'Dừng — HV vào Lưu trữ' && nhan(va[1]) === 'Dừng — HV vào Lưu trữ' && nhan(va[2]) !== 'Dừng — HV vào Lưu trữ', va.map(nhan).join(' | '));
     assert(vb.every((v) => vp(v).han_xu_ly === addDays(D, -20)), 'đã phản hồi phải giữ hạn');
   });
   check('Pb2b (1i) · phan_hoi_ngay: nháp → không đặt; gửi đề xuất → hôm nay; QL từ chối rồi gửi lại → giữ ngày đầu; xác nhận xử lý → hôm nay', () => {
@@ -199,7 +199,7 @@ export async function runPrPb2bTests(t: YThucTestKit) {
     assert(vp(v).phan_hoi_ngay === addDays(D, -2), 'gửi lại giữ ngày đầu');
     const s2 = hv();
     const w = ghiVp(s2, D);
-    xuLy.xacNhanXuLy(gvcn, s2, { violationIds: [w], performedOn: D, note: 'Đã trao đổi với em và gia đình' });
+    xuLy.xacNhanXuLy(gvcn, s2, { violationIds: [w], performedOn: D, note: 'Đã trao đổi với HV và gia đình' });
     assert(vp(w).phan_hoi_ngay === D, `xác nhận: ${vp(w).phan_hoi_ngay}`);
   });
   check('Pb2b (1j) · seed: ô có điểm nào cũng có ngày nhập đầu ≤ ngày demo; vi phạm đã xử lý trong cửa sổ bắt buộc có hạn chốt + ngày phản hồi', () => {
@@ -280,7 +280,7 @@ export async function runPrPb2bTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ khối 3 · hồ sơ GV: vai một chip, chip bàn giao, 4 cột lớp thường (Task 3)
-  console.log('\nPR-Pb2-b · Hồ sơ GV: vai GVCN · L R G+V, chip Bàn giao n/m em, lớp thường 4 cột');
+  console.log('\nPR-Pb2-b · Hồ sơ GV: vai GVCN · L R G+V, chip Bàn giao n/m HV, lớp thường 4 cột');
   const hoSo: any = await import('../giaoVien/hoSo.ts');
   const { myWork } = await import('../worklist/mywork.ts');
   const { loadPrincipal } = await import('../permissions.ts');
@@ -303,7 +303,7 @@ export async function runPrPb2bTests(t: YThucTestKit) {
     if (pId) {
       const chipP = hoSo.hoSoGiaoVien(P.admin, pId).lop.find((l: any) => l.id === lop)?.banGiao;
       const viecP = (myWork(loadPrincipal(pId)) as any).items.find((i: any) => i.key === `ban_giao_mon:${lop}:speaking`) as any;
-      assert(!viecP || (chipP?.loai === 'gvbm' && chipP.mon === 'P' && chipP.n === Number(viecP.contextLabel.match(/\/(\d+) em/)?.[1])), `${JSON.stringify(chipP)} ‖ ${viecP?.contextLabel}`);
+      assert(!viecP || (chipP?.loai === 'gvbm' && chipP.mon === 'P' && chipP.n === Number(viecP.contextLabel.match(/\/(\d+) HV/)?.[1])), `${JSON.stringify(chipP)} ‖ ${viecP?.contextLabel}`);
     }
   });
   check('Pb2b (3d) · lớp không có quyết định chuyển lớp → không chip bàn giao', () => {
@@ -385,7 +385,7 @@ export async function runPrPb2bTests(t: YThucTestKit) {
     assert(!tatCa.includes(d.baiId(a1.id, 'speaking')), 'ô dấu "-" không được tính');
     assert(!tatCa.includes(d.baiId(a1.id, 'writing1')), 'ô chưa tới hạn chưa nhập không được tính');
   });
-  check('Pb2b (4e) · em Tạm dừng → ô không có mặt; đổi phân công giữa khoảng → người ở ngày đó (dòng mới thắng)', () => {
+  check('Pb2b (4e) · HV Tạm dừng → ô không có mặt; đổi phân công giữa khoảng → người ở ngày đó (dòng mới thắng)', () => {
     const e2 = emMoi('MB FT 101');
     boLichTuTao(conn, e2.cy);
     const a2 = luotThu(conn, svc.createAttempt, P.admin, { studentId: e2.sid, cycleId: e2.cy, classId: MB_FT, no: 1, periodId: week.ensurePeriod(tuanNay).id });
@@ -395,7 +395,7 @@ export async function runPrPb2bTests(t: YThucTestKit) {
     const pn = soCu.panelChamSo(pt.nguCanhPtGv(P.mbManager, { ct: 'ft' }), P.lrTeacher.userId);
     conn.prepare(`UPDATE students SET status = 'active' WHERE id = ?`).run(e2.sid);
     soNv.ghiSoHocVien([e2.sid]);
-    assert(!pn.rows.some((r: any) => r.id === d.baiId(a2.id, 'listening')), 'em Tạm dừng vẫn tính');
+    assert(!pn.rows.some((r: any) => r.id === d.baiId(a2.id, 'listening')), 'HV Tạm dừng vẫn tính');
     const a = P.normalCoreTeacher.userId; const b = P.normalSubjectTeacher.userId; const c3 = P.w1Teacher.userId;
     conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND skill = 'speaking' AND status = 'active'`).run(addDays(D, 2), lopFouMoi);
     conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?, 'speaking', 0, ?, 'active', ?)`).run(c3, lopFouMoi, addDays(D, 2), new Date().toISOString());
@@ -430,7 +430,7 @@ export async function runPrPb2bTests(t: YThucTestKit) {
       && (h.viecDungHan.k !== 'so' || h.viecDungHan.tong === h.viecDungHan.dung + h.viecDungHan.muon + h.viecDungHan.chua), JSON.stringify(h));
     assert((conn.prepare(`SELECT COUNT(*) AS n FROM violations WHERE id IN (${[...ids, ...ids2].join(',')})`).get() as any).n === 6, 'vi phạm phải còn');
   });
-  check('Pb2b (4i) · Kết quả: GV L có ô L (FT 5 khoá), GV không dạy L → "—" ở L; em KCK không tính; HV tiến bộ: MT trước L 5.5 → nay 6.0 tiến bộ; chưa có bài trước → không có mặt', () => {
+  check('Pb2b (4i) · Kết quả: GV L có ô L (FT 5 khoá), GV không dạy L → "—" ở L; HV KCK không tính; HV tiến bộ: MT trước L 5.5 → nay 6.0 tiến bộ; chưa có bài trước → không có mặt', () => {
     /* Em có bài trước (MT1 tuần trước, L 5.5) và bài nay (MT2 tuần này, L 6.0); em KCK chỉ có bài nay. */
     const e3 = emMoi('MB FT 101');
     boLichTuTao(conn, e3.cy);

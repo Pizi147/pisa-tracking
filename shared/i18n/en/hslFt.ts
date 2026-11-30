@@ -7,7 +7,7 @@ export const EN_HSL_FT = {
   'Kỳ vọng MT{attemptNo}': 'MT{attemptNo} expectation',
   'Nhập điểm lớp ›': 'Class scores ›',
   'Tóm tắt lượt': 'Attempt summary',
-  'Em không học đủ bốn kỹ năng ở lượt này': 'The student does not take all four skills in this attempt',
+  'HV không học đủ bốn kỹ năng ở lượt này': 'The student does not take all four skills in this attempt',
   'Còn lại': 'Still to do',
   'Không còn việc': 'Nothing left to do',
   'Chờ điểm': 'Awaiting score',

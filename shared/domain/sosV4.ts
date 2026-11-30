@@ -209,7 +209,7 @@ export function buocCase(k: TrangThaiCaseV4, v: ViecTiepCase | null): BuocCase |
 export function chanHoanThanh(pas: { batBuoc: boolean; xong: boolean; choDuyet: boolean; followupDue: string | null; mocChu: string }[]): { an: boolean; dong: string | null; ly_do: string[] } {
   const batBuoc = pas.find((p) => p.batBuoc && !p.xong);
   const ly_do: string[] = [];
-  if (!pas.length) ly_do.push(t('Case chưa có phương án nào — chưa làm gì cho em thì chưa có gì để kết luận.'));
+  if (!pas.length) ly_do.push(t('Case chưa có phương án nào — chưa làm gì cho HV thì chưa có gì để kết luận.'));
   const choDuyet = pas.filter((p) => p.choDuyet).length;
   if (choDuyet) ly_do.push(t('{choDuyet} phương án đang chờ Head duyệt.', { choDuyet }));
   const chay = pas.filter((p) => !p.xong && !p.choDuyet).length;

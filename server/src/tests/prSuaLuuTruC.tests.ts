@@ -9,7 +9,7 @@ export async function runPrSuaLuuTruCTests(t: { check: any; assert: any; assertT
   const bt: any = await import('../loTrinh/buocTiep.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { mondayOf } = await import('../platform/week.ts');
-  console.log('\nSUA-LUU-TRU c — Đổi bước tiếp tại chỗ (cả em đã lưu trữ) · Hoàn tác về lựa chọn cũ');
+  console.log('\nSUA-LUU-TRU c — Đổi bước tiếp tại chỗ (cả HV đã lưu trữ) · Hoàn tác về lựa chọn cũ');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const thu = <T>(fn: () => T): T => {
     conn.exec('BEGIN IMMEDIATE');
@@ -30,7 +30,7 @@ export async function runPrSuaLuuTruCTests(t: { check: any; assert: any; assertT
         JOIN learning_cycles cy ON cy.student_id = s.id AND cy.status = 'active' AND cy.route IS NOT NULL
           AND cy.seq = (SELECT MAX(seq) FROM learning_cycles x WHERE x.student_id = s.id)
        WHERE s.status = 'active' AND s.archived_at IS NULL ORDER BY s.id ${desc ? 'DESC' : ''} LIMIT 1`);
-    assert(r, 'seed cần em FT MB đang học');
+    assert(r, 'seed cần HV FT MB đang học');
     conn.prepare('UPDATE learning_cycles SET target_score = 7, khong_cam_ket = 0 WHERE id = ?').run(r.cy);
     thiThat.datKetQuaThiThat(QL, r.cy, { ngayThi: TODAY, l: 6, r: 6, w: 6, s: 6 });
     xoaNho();
@@ -78,7 +78,7 @@ export async function runPrSuaLuuTruCTests(t: { check: any; assert: any; assertT
     assert(get(`SELECT 1 FROM journey_events WHERE cycle_id = ? AND title LIKE 'Sau thi: hoàn tác%'`, x.cy), 'Hành trình không ghi hoàn tác');
   }));
 
-  check('SLT-c3 · em Tạm dừng sau thi → Đổi sang Kết thúc học → Hoàn tác về Tạm dừng; không lộ trình / ghi danh thừa', () => thu(() => {
+  check('SLT-c3 · HV Tạm dừng sau thi → Đổi sang Kết thúc học → Hoàn tác về Tạm dừng; không lộ trình / ghi danh thừa', () => thu(() => {
     const x = emThiTruot();
     const goc = dem(x.sid);
     bt.chonBuocTiep(QL, x.cy, { chon: 'tam_dung' });

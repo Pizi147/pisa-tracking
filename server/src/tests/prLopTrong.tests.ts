@@ -39,7 +39,7 @@ export async function runPrLopTrongTests(t: { check: any; assert: any; conn: any
     assert(a && a.actor_user_id === null && JSON.parse(a.after_json).lyDo === 'Tự động — lớp trống 7 ngày', JSON.stringify(a));
   }));
 
-  check('LT-3 · có kế hoạch nhận HV → không đóng: lệnh chuyển ĐẾN chờ · hẹn bắt đầu về lớp · em Tạm dừng giữ chỗ · lớp chưa từng có em', () => thu(() => {
+  check('LT-3 · có kế hoạch nhận HV → không đóng: lệnh chuyển ĐẾN chờ · hẹn bắt đầu về lớp · HV Tạm dừng giữ chỗ · lớp chưa từng có HV', () => thu(() => {
     const id = lopTrong(addDays(TODAY, -30));
     const em = get('SELECT student_id FROM enrollments WHERE class_id = ? LIMIT 1', id).student_id;
     const nguon = get(`SELECT id FROM classes WHERE id <> ? ORDER BY id LIMIT 1`, id).id;
@@ -59,20 +59,20 @@ export async function runPrLopTrongTests(t: { check: any; assert: any; conn: any
     /* (c) em Tạm dừng (ghi danh paused) */
     conn.prepare(`UPDATE enrollments SET status = 'paused' WHERE id = (SELECT id FROM enrollments WHERE class_id = ? LIMIT 1)`).run(id);
     dongLopTrong(TODAY);
-    assert(trangThai(id).status === 'active', 'em tạm dừng vẫn đóng');
+    assert(trangThai(id).status === 'active', 'HV tạm dừng vẫn đóng');
     conn.prepare(`UPDATE enrollments SET status = 'transferred' WHERE class_id = ?`).run(id);
     dongLopTrong(TODAY);
     assert(trangThai(id).status === 'finished', 'hết kế hoạch mà không đóng');
     /* (d) lớp mới chưa từng có em (chờ khai giảng) không bao giờ tự đóng */
     const moi = get(`SELECT c.id FROM classes c WHERE c.status = 'active' AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.class_id = c.id) LIMIT 1`)?.id;
-    if (moi) { dongLopTrong(addDays(TODAY, 365)); assert(trangThai(moi).status === 'active', 'lớp chưa có em bị đóng'); }
+    if (moi) { dongLopTrong(addDays(TODAY, 365)); assert(trangThai(moi).status === 'active', 'lớp chưa có HV bị đóng'); }
   }));
 
   check('LT-4 · Mở lại lớp được; đếm lại 7 ngày từ lúc mở lại (không đóng lại ngay hôm sau)', () => thu(() => {
     const id = lopTrong(addDays(TODAY, -20));
     dongLopTrong(TODAY);
     assert(trangThai(id).status === 'finished', 'tiền đề');
-    xoaKetThuc.moLaiLop(P.admin, id, { lyDo: 'Còn nhận em' });
+    xoaKetThuc.moLaiLop(P.admin, id, { lyDo: 'Còn nhận HV' });
     assert(trangThai(id).status === 'active', 'mở lại');
     conn.prepare(`UPDATE audit_logs SET created_at = ? WHERE action = 'class.reopened' AND entity_id = ?`).run(`${TODAY}T08:00:00.000Z`, id);
     dongLopTrong(addDays(TODAY, 6));

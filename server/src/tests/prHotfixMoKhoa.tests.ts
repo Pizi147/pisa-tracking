@@ -36,7 +36,7 @@ export async function runPrHotfixMoKhoaTests(t: { check: any; assert: any; asser
         JOIN learning_cycles cy ON cy.student_id = s.id AND cy.status = 'active' AND cy.route IS NOT NULL
           AND cy.seq = (SELECT MAX(seq) FROM learning_cycles x WHERE x.student_id = s.id)
        WHERE s.status = 'active' AND s.archived_at IS NULL ORDER BY s.id LIMIT 1`);
-    assert(r, 'seed cần em FT MB đang học');
+    assert(r, 'seed cần HV FT MB đang học');
     conn.prepare('UPDATE learning_cycles SET target_score = 7, khong_cam_ket = 0 WHERE id = ?').run(r.cy);
     thiThat.datKetQuaThiThat(QL, r.cy, { ngayThi: TODAY, l: 6, r: 6, w: 6, s: 6 });
     xoaNho();
@@ -64,7 +64,7 @@ export async function runPrHotfixMoKhoaTests(t: { check: any; assert: any; asser
     const r = bt.chonBuocTiep(QL, x.cy, { chon: 'lo_trinh_moi', route: 'KHAC', routeTen: 'RF bù buổi chính', batDau: tuanSau });
     assert(r.chon === 'lo_trinh_moi' && r.hen === tuanSau, `đổi: ${JSON.stringify({ chon: r.chon, hen: r.hen })}`);
     assert(JSON.stringify(dem(x.sid)) === JSON.stringify(goc), `thừa: ${JSON.stringify({ goc, nay: dem(x.sid) })}`);
-    assert(em(x.sid).status === 'finished' && em(x.sid).archived_at && r.henLop, `hẹn: em ở nguyên Lưu trữ tới tuần hẹn, có lớp hẹn: ${JSON.stringify({ em: em(x.sid), henLop: r.henLop })}`);
+    assert(em(x.sid).status === 'finished' && em(x.sid).archived_at && r.henLop, `hẹn: HV ở nguyên Lưu trữ tới tuần hẹn, có lớp hẹn: ${JSON.stringify({ em: em(x.sid), henLop: r.henLop })}`);
     const h = bt.boChonBuocTiep(QL, x.cy);
     assert(h.chon === 'ket_thuc' && em(x.sid).status === 'finished' && em(x.sid).archived_at, `Hoàn tác về Kết thúc: ${h.chon} ${JSON.stringify(em(x.sid))}`);
     /* Hoàn tác lần nữa → về đang học như trước Kết thúc (cờ Kết thúc giữ qua lần Hẹn). */
@@ -72,7 +72,7 @@ export async function runPrHotfixMoKhoaTests(t: { check: any; assert: any; asser
     assert(h2.chon === null && em(x.sid).status === 'active' && !em(x.sid).archived_at, `Hoàn tác lần 2: ${h2.chon} ${JSON.stringify(em(x.sid))}`);
   }));
 
-  check('HMK-3 · lược đồ bản chính: mọi cặp Đổi (Kết thúc · Tạm dừng · Lộ trình mới ngay · Lộ trình mới hẹn) lưu được, đúng trạng thái em, không thừa', () => thu(() => {
+  check('HMK-3 · lược đồ bản chính: mọi cặp Đổi (Kết thúc · Tạm dừng · Lộ trình mới ngay · Lộ trình mới hẹn) lưu được, đúng trạng thái HV, không thừa', () => thu(() => {
     const LC: Record<string, any> = {
       ket_thuc: { chon: 'ket_thuc' }, tam_dung: { chon: 'tam_dung' }, moi_ngay: { chon: 'lo_trinh_moi' },
       moi_hen: { chon: 'lo_trinh_moi', route: 'KHAC', routeTen: 'RF bù', batDau: tuanSau },
@@ -109,7 +109,7 @@ export async function runPrHotfixMoKhoaTests(t: { check: any; assert: any; asser
       const r = bt.chonBuocTiep(QL, x.cy, { chon });
       assert(r.chon === chon, `${chon}: ${r.chon}`);
       assert(JSON.stringify(dem(x.sid)) === JSON.stringify(goc), `${chon} thừa: ${JSON.stringify({ goc, nay: dem(x.sid) })}`);
-      assert(em(x.sid).status === (chon === 'ket_thuc' ? 'finished' : 'inactive') && em(x.sid).archived_at, `${chon} em: ${JSON.stringify(em(x.sid))}`);
+      assert(em(x.sid).status === (chon === 'ket_thuc' ? 'finished' : 'inactive') && em(x.sid).archived_at, `${chon} HV: ${JSON.stringify(em(x.sid))}`);
     }
     /* Quay lại Lộ trình mới từ Tạm dừng: đường Quay lại học, không mở lộ trình thứ ba. */
     const r = bt.chonBuocTiep(QL, x.cy, { chon: 'lo_trinh_moi' });

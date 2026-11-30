@@ -57,18 +57,18 @@ export async function runPrHvLopViecTests(t: YThucTestKit) {
     assert(d.chuMiniKn(5.0, 6.0, true) === '5.0', 'KCK dưới kỳ vọng không tô / không ✗');
   });
 
-  check('H1 · "+n việc" không mất việc ngoài Case: PanelMotEm có khối "Việc khác" từ việc trang đã nạp, làm tại chỗ (PanelViec thay nội dung, ← tên em)', () => {
+  check('H1 · "+n việc" không mất việc ngoài Case: PanelMotEm có khối "Việc khác" từ việc trang đã nạp, làm tại chỗ (PanelViec thay nội dung, ← tên HV)', () => {
     const pm = doc('web/src/modules/students/PanelMotEm.tsx');
     assert(pm.includes("t('Việc khác')") && /viecTrang \?\?/.test(pm), 'thiếu khối Việc khác dùng viecTrang');
     assert(/!\(x\.caseId && VIEC_CUA_NHOM\[x\.group\]\)/.test(pm), 'Việc khác phải gồm mọi việc ngoài khối Case');
-    assert(/<QuayLaiPanel\.Provider value=\{\{ nhan: ten/.test(pm) && pm.includes('<PanelViec it={viecKhacMo}'), 'PanelViec thay nội dung + ← tên em');
+    assert(/<QuayLaiPanel\.Provider value=\{\{ nhan: ten/.test(pm) && pm.includes('<PanelViec it={viecKhacMo}'), 'PanelViec thay nội dung + ← tên HV');
     assert(/lamTaiCho\(v\)[\s\S]{0,500}to=\{v\.href\}/.test(pm), 'việc không làm tại chỗ → link trang của việc');
     assert(/viecTrang=\{viecHien\.get\(panelEm\.id\)/.test(trang), 'StudentsPage truyền việc đã nạp (0 câu thêm)');
     const kp = doc('web/src/ui/KhungPanel.tsx');
     assert(/quayLaiRieng \?\? quayLaiNgoai/.test(kp) && /<QuayLaiPanel\.Provider value=\{null\}>/.test(kp), 'KhungPanel: ← từ nơi mở chỉ cho panel ngoài cùng');
   });
 
-  check('H1 · dải mở hàng Lịch thi: ô kỹ năng ✓ / ✗ qua datKv, em KCK dưới kỳ vọng không ✗ (truyền kck)', () => {
+  check('H1 · dải mở hàng Lịch thi: ô kỹ năng ✓ / ✗ qua datKv, HV KCK dưới kỳ vọng không ✗ (truyền kck)', () => {
     const hang = doc('web/src/modules/students/HangLichThi.tsx');
     const ok = than(hang, 'function OKn');
     assert(ok.includes('datKv(v, kv, kck)'), 'OKn phải dùng datKv(v, kv, kck)');

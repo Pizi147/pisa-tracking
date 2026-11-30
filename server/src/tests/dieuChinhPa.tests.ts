@@ -43,7 +43,7 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
     ).run(sid, NOW);
     const c = cases.reportIssue(P.lrTeacher, {
       studentId: sid, topic: 'listening', title: `Nghe chi tiết còn yếu (${tag})`,
-      summary: 'Em bỏ sót số và tên riêng ở Section 2, sai nhiều câu điền từ.',
+      summary: 'HV bỏ sót số và tên riêng ở Section 2, sai nhiều câu điền từ.',
       primaryCode: domain.issuesForTopic('listening')[0].code, idempotencyKey: `pr-s2-${tag}`,
     }) as any;
     const d = cases.recordIntervention(P.lrTeacher, c.id, {
@@ -168,7 +168,7 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
   console.log('\nPR-S2 · 3. Ghi kết quả: Giữ nguyên · Điều chỉnh (có lịch sử) · Thay (có lý do) · vấn đề còn tồn');
 
   const ADJ_OK = { decision: 'adjust', outcome: 'insufficient', note: 'Tuần này chưa có bài nghe mới để nhìn',
-    decisionNote: 'Em đi học thêm buổi tối nên đổi giờ', adjust: { description: 'Tự học Listening — nghe chép 15 phút buổi sáng' } };
+    decisionNote: 'HV đi học thêm buổi tối nên đổi giờ', adjust: { description: 'Tự học Listening — nghe chép 15 phút buổi sáng' } };
 
   check('PR-S2 · S4: Giữ nguyên lưu kết quả · tiến triển · vấn đề còn tồn · ghi chú; PA chạy tiếp sang đợt 2, không sinh lịch sử điều chỉnh', () => {
     const { ivId } = taoCase();
@@ -208,11 +208,11 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
   check('PR-S2 · S2: Điều chỉnh hai lần: đọc lại được cả hai bản cũ, ngày, người, lý do; PA vẫn là MỘT, loại không đổi', () => {
     const { ivId, caseId } = taoCase('teaching_adjust');   // PR-PA (§8): Tự học không có ô người — đổi người cần loại có người
     cases.updateResult(P.lrTeacher, ivId, {
-      ...ADJ_OK, outcome: 'unchanged', note: 'Nghe chép chưa đều, em bỏ hai buổi',
+      ...ADJ_OK, outcome: 'unchanged', note: 'Nghe chép chưa đều, HV bỏ hai buổi',
       adjust: { kind: 'tutor', description: 'Tự học Listening — nghe chép 15 phút buổi sáng' },
     });
     cases.updateResult(P.mbManager, ivId, {
-      decision: 'adjust', outcome: 'partial', note: 'Buổi sáng em làm đều hơn hẳn', decisionNote: 'Tăng thời lượng vì em theo kịp',
+      decision: 'adjust', outcome: 'partial', note: 'Buổi sáng HV làm đều hơn hẳn', decisionNote: 'Tăng thời lượng vì HV theo kịp',
       adjust: { description: 'Tự học Listening — nghe chép 25 phút buổi sáng', followupDue: addDays(TODAY, 21), performerName: 'Trợ giảng Mai' },
     });
     const iv = ivRow(ivId);
@@ -225,7 +225,7 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
       && revs[0].new_description === 'Tự học Listening — nghe chép 15 phút buổi sáng', `Bản 1 sai: ${JSON.stringify(revs[0])}`);
     assert(revs[1].old_description === revs[0].new_description && revs[1].old_performer_user_id === P.lrTeacher.userId
       && revs[1].new_performer_name === 'Trợ giảng Mai' && revs[1].new_performer_user_id === null, `Bản 2 sai: ${JSON.stringify(revs[1])}`);
-    assert(revs[0].reason === 'Em đi học thêm buổi tối nên đổi giờ' && revs[0].actor_user_id === P.lrTeacher.userId
+    assert(revs[0].reason === 'HV đi học thêm buổi tối nên đổi giờ' && revs[0].actor_user_id === P.lrTeacher.userId
       && revs[1].actor_user_id === P.mbManager.userId, 'Lý do / người điều chỉnh sai');
     assert(revs.every((r) => r.source === 'adjust' && r.effective_on === TODAY && r.followup_id && r.case_id === caseId),
       `Nguồn / ngày / lần cập nhật / Case sai: ${JSON.stringify(revs)}`);
@@ -237,7 +237,7 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
 
   check('PR-S2 · S2: PA đã kết thúc hoặc đang chờ Quản lý duyệt thì không điều chỉnh được', () => {
     const a = taoCase();
-    cases.updateResult(P.lrTeacher, a.ivId, { decision: 'end', outcome: 'improved', note: 'Em nghe số và tên riêng đúng hết' });
+    cases.updateResult(P.lrTeacher, a.ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết' });
     assertThrows(() => cases.updateResult(P.lrTeacher, a.ivId, ADJ_OK), /đã kết thúc/, 'Điều chỉnh PA đã kết thúc');
     const b = taoCase();
     /* PR-DUYET (T64): "Xin hỗ trợ QL" không còn dừng PA — PA "chờ duyệt" ở đây là PA đề xuất kiểu cũ (dữ liệu trước hộp Chờ duyệt). */
@@ -267,10 +267,10 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
     const { ivId, caseId } = taoCase();
     const newPlan = { kind: 'tutor', description: 'Tutor Listening hai buổi mỗi tuần đến MT2', performerSelf: true };
     assertThrows(() => cases.updateResult(P.lrTeacher, ivId, {
-      decision: 'replace', outcome: 'worse', note: 'Em sai nhiều hơn tuần trước', newPlan,
+      decision: 'replace', outcome: 'worse', note: 'HV sai nhiều hơn tuần trước', newPlan,
     }), /Lý do/, 'Thay không có lý do');
     cases.updateResult(P.lrTeacher, ivId, {
-      decision: 'replace', outcome: 'worse', note: 'Em sai nhiều hơn tuần trước',
+      decision: 'replace', outcome: 'worse', note: 'HV sai nhiều hơn tuần trước',
       decisionNote: 'Tự học không hiệu quả, chuyển sang tutor', newPlan,
     });
     const old = ivRow(ivId);
@@ -313,7 +313,7 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
   check('PR-S2 · Đọc: bảng kỹ năng trả lịch sử điều chỉnh, chuỗi Được thay thế và quyết định từng lần cập nhật (đủ cho PR-Qb vẽ khối PA nối nhau)', () => {
     const { sid, ivId, caseId } = taoCase();
     cases.updateResult(P.lrTeacher, ivId, {
-      decision: 'adjust', outcome: 'insufficient', note: 'Chưa có bài nghe mới để nhìn', decisionNote: 'Em đổi lịch nên học buổi sáng',
+      decision: 'adjust', outcome: 'insufficient', note: 'Chưa có bài nghe mới để nhìn', decisionNote: 'HV đổi lịch nên học buổi sáng',
       adjust: { description: 'Tự học Listening — nghe chép buổi sáng' },
     });
     cases.updateResult(P.lrTeacher, ivId, {
@@ -366,12 +366,12 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
 
   check('PR-S2 · Thống kê: Giữ nguyên + Điều chỉnh + Kết thúc là MỘT PA với MỘT kết quả cuối, đúng loại ban đầu', () => {
     const { sid, ivId } = taoCase();
-    cases.updateResult(P.lrTeacher, ivId, { decision: 'keep', outcome: 'unchanged', note: 'Tuần đầu em chưa quen cách nghe chép' });
+    cases.updateResult(P.lrTeacher, ivId, { decision: 'keep', outcome: 'unchanged', note: 'Tuần đầu HV chưa quen cách nghe chép' });
     cases.updateResult(P.lrTeacher, ivId, {
-      decision: 'adjust', outcome: 'partial', note: 'Buổi sáng em làm đều hơn', decisionNote: 'Đổi sang buổi sáng cho hợp lịch',
+      decision: 'adjust', outcome: 'partial', note: 'Buổi sáng HV làm đều hơn', decisionNote: 'Đổi sang buổi sáng cho hợp lịch',
       adjust: { description: 'Tự học Listening — nghe chép buổi sáng 20 phút' },
     });
-    cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'Em nghe số và tên riêng đúng hết' });
+    cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết' });
     const rows = effectiveness.planOutcomes({ studentIds: [sid] }) as any[];
     assert(rows.length === 1 && rows[0].id === ivId && rows[0].kind === 'self_study' && rows[0].outcome === 'improved'
       && rows[0].group === 'success', `Phải là đúng MỘT PA tự học, Tiến bộ rõ: ${JSON.stringify(rows)}`);
@@ -380,7 +380,7 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
   check('PR-S2 · Thống kê: Thay thì PA cũ tính với kết quả của lần thay (PA bị thay vẫn tính); PA mới chưa kết thúc thì chưa tính', () => {
     const { sid, ivId } = taoCase();
     cases.updateResult(P.lrTeacher, ivId, {
-      decision: 'replace', outcome: 'worse', note: 'Em sai nhiều hơn tuần trước', decisionNote: 'Tự học không hiệu quả, chuyển sang tutor',
+      decision: 'replace', outcome: 'worse', note: 'HV sai nhiều hơn tuần trước', decisionNote: 'Tự học không hiệu quả, chuyển sang tutor',
       newPlan: { kind: 'tutor', description: 'Tutor Listening hai buổi mỗi tuần', performerSelf: true },
     });
     const rows = effectiveness.planOutcomes({ studentIds: [sid] }) as any[];
@@ -391,15 +391,15 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
   check('PR-S2 · Thống kê: Thay khi chưa đủ dữ liệu — PA cũ không vào thống kê hiệu quả (không vào mẫu số) và không vào "PA cần bổ sung đánh giá" (F05)', () => {
     const { sid, ivId, caseId } = taoCase();
     cases.updateResult(P.lrTeacher, ivId, {
-      decision: 'replace', outcome: 'insufficient', note: 'Tuần đầu em không làm bài nào',
-      decisionNote: 'Em không tự học được, chuyển ngay sang tutor',
+      decision: 'replace', outcome: 'insufficient', note: 'Tuần đầu HV không làm bài nào',
+      decisionNote: 'HV không tự học được, chuyển ngay sang tutor',
       newPlan: { kind: 'tutor', description: 'Tutor Listening hai buổi mỗi tuần', performerSelf: true },
     });
     const old = ivRow(ivId);
     const moi = conn.prepare('SELECT id FROM case_interventions WHERE case_id = ? AND id != ?').get(caseId, ivId) as any;
     assert(old.status === 'completed' && old.closed_reason === 'superseded' && old.superseded_by === moi?.id,
       `PA cũ phải Được thay thế: ${JSON.stringify(old)}`);
-    assert(lastFollow(ivId).outcome === 'insufficient' && lastFollow(ivId).decision_note === 'Em không tự học được, chuyển ngay sang tutor',
+    assert(lastFollow(ivId).outcome === 'insufficient' && lastFollow(ivId).decision_note === 'HV không tự học được, chuyển ngay sang tutor',
       'Kết quả cuối phải là Chưa đủ dữ liệu, lý do lưu ở lần cập nhật');
     const rate = effectiveness.improvementRate({ studentIds: [sid] });
     assert(rate.N === 0 && rate.n === 0, `PA chưa đủ dữ liệu không được vào mẫu số: ${JSON.stringify(rate)}`);
@@ -417,12 +417,12 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
     conn.prepare('UPDATE case_interventions SET started_date = ?, cycle_started_on = ? WHERE id = ?')
       .run(addDays(TODAY, -7), addDays(TODAY, -7), ivId);
     cases.updateResult(P.lrTeacher, ivId, {
-      decision: 'adjust', outcome: 'partial', note: 'Buổi sáng em nghe đều hơn', observedOn: TODAY,
+      decision: 'adjust', outcome: 'partial', note: 'Buổi sáng HV nghe đều hơn', observedOn: TODAY,
       decisionNote: 'Đổi sang buổi sáng cho hợp lịch', adjust: { description: 'Tự học Listening — nghe chép buổi sáng 20 phút' },
     });
     cases.updateResult(P.lrTeacher, ivId, {
       decision: 'adjust', outcome: 'partial', note: 'Ghi bù buổi xem lại hai hôm trước', observedOn: addDays(TODAY, -2),
-      decisionNote: 'Tăng thời lượng vì em theo kịp', adjust: { description: 'Tự học Listening — nghe chép buổi sáng 30 phút' },
+      decisionNote: 'Tăng thời lượng vì HV theo kịp', adjust: { description: 'Tự học Listening — nghe chép buổi sáng 30 phút' },
     });
     const revs = (cases.caseDetail(P.lrTeacher, caseId) as any).interventions.find((x: any) => x.id === ivId).revisions as any[];
     assert(revs.length === 2, `Phải có 2 bản điều chỉnh: ${JSON.stringify(revs)}`);

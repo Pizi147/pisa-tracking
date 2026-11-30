@@ -16,7 +16,7 @@ export const EN_CHU_THI = {
   'Hết hạn duyệt — phần thi bị huỷ': 'Approval deadline passed — skill cancelled',
   'Xếp lại lịch thi': 'Reschedule test',
   'Đã huỷ phần thi (vắng 2 lần) — Head khôi phục phần thi.': 'Cancelled · absent twice — a Head restores it.',
-  'em vắng buổi thi': 'student missed the test',
+  'HV vắng buổi thi': 'student missed the test',
   'Tuần thi': 'Test week',
   'tuần thi {tuan}': 'test week {tuan}',
   'một tuần thi': 'one test week',

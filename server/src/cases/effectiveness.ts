@@ -571,7 +571,7 @@ export function issueBoard(scope: Scope, category: string) {
     studentCount: uniqueStudents,
     /* Nói thẳng vì sao cộng các hàng lại ra số lớn hơn (mục 15.2). */
     note: rowSum > uniqueStudents
-      ? `${uniqueStudents} học viên, nhưng cộng các hàng ra ${rowSum} vì một em có thể gặp nhiều phân loại.`
+      ? `${uniqueStudents} học viên, nhưng cộng các hàng ra ${rowSum} vì một HV có thể gặp nhiều phân loại.`
       : null,
   };
 }

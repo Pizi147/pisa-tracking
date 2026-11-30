@@ -353,7 +353,7 @@ export async function runPrHk2Tests(t: YThucTestKit) {
     assert(!d.COT_FT_GON.includes('Mã') && d.COT_FT_GON[1] === 'Email', 'Excel: không cột Mã, cột 2 Email');
   });
 
-  await checkAsync('C20b · J2 (DB): tìm học viên theo "000048" và "PISA-000048" (và chữ thường) cùng ra một em', async () => {
+  await checkAsync('C20b · J2 (DB): tìm học viên theo "000048" và "PISA-000048" (và chữ thường) cùng ra một HV', async () => {
     const { listStudents } = await import('../students/students.ts');
     const hv = (listStudents(P.admin, {}) as any).rows[0];
     const ma: string = hv.studentCode;
@@ -389,21 +389,21 @@ export async function runPrHk2Tests(t: YThucTestKit) {
     /* Điện thoại (MotKyNang): tên xuống dòng, chip dưới tên. */
     /* N55 (chủ SP 19/11): tên không cắt "…" (lớp `ten-hv`); dòng tên chỉ có tên, "{lượt} ›" ở dòng phụ dưới. */
     const mk = /<div className="([^"]*)">\s*(?:\{\}\s*)?<Link className="([^"]*)" to=\{duongHoSoHocVien\(studentId\)\}>\{ten\}<\/Link>/.exec(doc('web/src/modules/cham/MotKyNang.tsx'));
-    assert(mk && /(^|\s)ten-hv(\s|$)/.test(mk[2]) && !/(^|\s)flex(\s|$)/.test(mk[1]), `MotKyNang: khối tên em (${mk?.[1]} · ${mk?.[2]})`);
+    assert(mk && /(^|\s)ten-hv(\s|$)/.test(mk[2]) && !/(^|\s)flex(\s|$)/.test(mk[1]), `MotKyNang: khối tên HV (${mk?.[1]} · ${mk?.[2]})`);
     /* BANG-1 (04 mục 6.2) + N55: lưới máy tính — tên `ten-hv` (không cắt, thiếu chỗ thì xuống dòng). N33 ④ (03/11): bỏ chip "Đủ điểm" sau tên. */
     for (const f of ['LuoiFT', 'LuoiThuong']) {
       const s = doc(`web/src/modules/cham/${f}.tsx`);
       const m = /<Link className="([^"]*)" to=\{duongHoSoHocVien\(row\.studentId\)\}>\{row\.studentName\}<\/Link>/.exec(s);
-      assert(m && !s.includes("t('Đủ điểm')"), `${f}: không thấy khối tên em / còn chip Đủ điểm`);
-      assert(/(^|\s)ten-hv(\s|$)/.test(m![1]) && !/truncate/.test(m![1]), `${f}: tên em phải là ten-hv, không cắt (${m![1]})`);
+      assert(m && !s.includes("t('Đủ điểm')"), `${f}: không thấy khối tên HV / còn chip Đủ điểm`);
+      assert(/(^|\s)ten-hv(\s|$)/.test(m![1]) && !/truncate/.test(m![1]), `${f}: tên HV phải là ten-hv, không cắt (${m![1]})`);
     }
   });
 
-  check('C33 + N55 · LuoiThuong: tên em không cắt "…" ở mọi cỡ (ten-hv); "{bài} ›" ở dòng phụ dưới tên', () => {
+  check('C33 + N55 · LuoiThuong: tên HV không cắt "…" ở mọi cỡ (ten-hv); "{bài} ›" ở dòng phụ dưới tên', () => {
     /* N55 (chủ SP 19/11, thay "máy tính cắt … + title"): tên đủ, thiếu chỗ thì xuống dòng; chữ bài test luôn ở dòng phụ (đồng bộ mọi hàng). */
     const s = doc('web/src/modules/cham/LuoiThuong.tsx');
     const m = /<Link className="([^"]*)" to=\{duongHoSoHocVien\(row\.studentId\)\}>/.exec(s);
-    assert(m, 'không thấy Link tên em');
+    assert(m, 'không thấy Link tên HV');
     assert(/(^|\s)ten-hv(\s|$)/.test(m![1]) && !/truncate/.test(m![1]), m![1]);
     const phu = s.indexOf('bang-phu !flex', m!.index);
     const bai = s.indexOf('{nhanBai(row.kind)} ›', phu);
@@ -530,7 +530,7 @@ export async function runPrHk2Tests(t: YThucTestKit) {
   const hanhTrinh: any = await import('../students/hanhTrinh.ts');
   const profileSvc: any = await import('../students/profile.ts');
   const transitionSvc: any = await import('../classes/transition.ts');
-  check('C32 · em FT ghi danh active + lộ trình completed (không có active): Hành trình, đầu hồ sơ, Chuyển lớp cùng KHÔNG ghi "tuần học n"; chương đã rời giữ cách tính cũ', () => {
+  check('C32 · HV FT ghi danh active + lộ trình completed (không có active): Hành trình, đầu hồ sơ, Chuyển lớp cùng KHÔNG ghi "tuần học n"; chương đã rời giữ cách tính cũ', () => {
     const { conn, P, TODAY, classId } = t;
     const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
     const lop = classId('MB FT 101');

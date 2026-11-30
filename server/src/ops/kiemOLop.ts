@@ -127,7 +127,7 @@ if (process.argv[1] && /kiemOLop\.[jt]s$/.test(process.argv[1])) {
   }
   try {
     const ds = kiemOLop(db(), maLop);
-    console.log(`\n${maLop} — ${new Set(ds.map((d) => d.ma)).size} em đang học · ${ds.length} ô`);
+    console.log(`\n${maLop} — ${new Set(ds.map((d) => d.ma)).size} HV đang học · ${ds.length} ô`);
     for (const l of inBang(ds)) console.log(l);
   } catch (e) {
     console.error(`[kiem-o-lop] ${(e as Error).message}`);

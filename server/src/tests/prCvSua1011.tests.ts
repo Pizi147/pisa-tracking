@@ -98,7 +98,7 @@ export async function runPrCvSua1011Tests(t: YThucTestKit) {
     assert(ky().planned_period_id === W1 && ky().absence_move_count === 1, `dời cả W: ${JSON.stringify(ky())}`);
   }));
 
-  check('CV1011-4b · nhập điểm W1 khi W2 đang "-" chưa chốt (dữ liệu cũ lệch) → W2 hết "-" (em có làm buổi Writing), không dời / huỷ cả W', () => thu(() => {
+  check('CV1011-4b · nhập điểm W1 khi W2 đang "-" chưa chốt (dữ liệu cũ lệch) → W2 hết "-" (HV có làm buổi Writing), không dời / huỷ cả W', () => thu(() => {
     dung();
     /* Dựng ca cũ: W2 "-" chưa chốt một mình (luật trước CV-SUA-1011). */
     conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, no_show_period_id, no_show_at, no_show_late) VALUES (?, 'writing2', ?, ?, 0)`).run(a, W, '2026-11-03T03:00:00.000Z');

@@ -4,7 +4,7 @@ import type { Bien } from '../en.ts';
 export const EN_LICH_THI_UI = {
   'Case SOS {n}': 'SOS case {n}',
   '{n} PA': (b: Bien) => (Number(b.n) === 1 ? '1 plan' : `${b.n} plans`),
-  '{n} em': (b: Bien) => (Number(b.n) === 1 ? '1 student' : `${b.n} students`),
+  '{n} HV': (b: Bien) => (Number(b.n) === 1 ? '1 student' : `${b.n} students`),
   '{n} cần làm': '{n} to do',
   '⚠ {n} quá hạn': '⚠ {n} overdue',
   'Chưa chốt ngày': 'Date not set',
@@ -12,10 +12,10 @@ export const EN_LICH_THI_UI = {
   'Mọi TVV': 'All counsellors',
   'Chữ vẫn giữ.': 'Your text is kept.',
   'Có KQ': 'Has result',
-  'Em chưa có lịch luôn ở danh sách này; hiện không còn em nào. Đổi khoảng tháng ở trên để xem tháng khác.':
+  'HV chưa có lịch luôn ở danh sách này; hiện không còn HV nào. Đổi khoảng tháng ở trên để xem tháng khác.':
     'Students without a schedule always appear here; none are left right now. Change the month range above to see other months.',
   'Hết việc lịch thi trong {khoang}': 'No exam tasks left in {khoang}',
-  'Không em nào chờ chốt ngày, ghi KQ hay chọn bước tiếp. Em chưa có lịch xem ở "Tất cả".':
+  'Không HV nào chờ chốt ngày, ghi KQ hay chọn bước tiếp. HV chưa có lịch xem ở "Tất cả".':
     'No student is waiting for an exam date, a result or a next step. Students without a schedule are under "All".',
   'Hỗ trợ đang mở': 'Open support',
   'Lưu ngày': 'Save date',
@@ -32,6 +32,6 @@ export const EN_LICH_THI_UI = {
   'Đã thi {ngay} · chờ KQ': 'Took the exam {ngay} · awaiting result',
   'đã tới tháng thi {moc}': 'exam month {moc} has arrived',
   '↑↓ so {mt}': '↑↓ vs {mt}',
-  'Bạn không có quyền xem em này.': 'You do not have permission to view this student.',
+  'Bạn không có quyền xem HV này.': 'You do not have permission to view this student.',
   'thi {ngay}': 'exam {ngay}',
 };

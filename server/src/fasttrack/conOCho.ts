@@ -82,7 +82,7 @@ function veLopDangHoc(conn: any, ids: readonly number[]): void {
   conn.prepare(`UPDATE assessment_attempts SET class_id = json_extract(j.value, '$[1]') FROM json_each(?) j WHERE assessment_attempts.id = json_extract(j.value, '$[0]')`)
     .run(JSON.stringify(mot.map((r) => [r.id, r.moi])));
   writeAuditLo(mot.map((r) => ({ actorUserId: null, action: 'attempt.doi_lop_tu_dong', entityType: 'assessment_attempt', entityId: r.id,
-    before: { classId: r.cu }, after: { classId: r.moi, lyDo: 'Ô thi trước tuần chuyển lớp đã xong — ô từ tuần chuyển về lớp em đang học (N71)' } })));
+    before: { classId: r.cu }, after: { classId: r.moi, lyDo: 'Ô thi trước tuần chuyển lớp đã xong — ô từ tuần chuyển về lớp HV đang học (N71)' } })));
 }
 
 /** Tính lại cờ của các lượt này. Gọi ở CUỐI giao dịch ghi điểm / lịch của lượt (trong `tx` của nơi gọi). */

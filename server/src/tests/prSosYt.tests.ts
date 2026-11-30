@@ -186,6 +186,20 @@ export async function runPrSosYtTests(t: any) {
     assert(ma === 409, `họp đã có kết quả vẫn huỷ được: ${ma}`);
   }));
 
+  check('SOSYT-1d · chi nhánh có HAI Head, Kết quả meeting không CX / GĐCN: Công việc "Tất cả", sổ nghĩa vụ, Tuyến cùng MỘT Head (`headCua`) — Head sau không giữ', () => thu(() => {
+    const head2 = tao([{ role: 'manager', branches: ['MB'] }]);
+    conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE branch_id = ? AND role_id IN (SELECT id FROM roles WHERE key IN ('cx', 'branch_director'))`).run(MB);
+    const h = hop();
+    xoaNho();
+    const dong = items(P.admin, { nguoi: 'tat-ca' }).find((i) => i.key === `meeting_ket_qua:${h.kq.id}`);
+    assert(dong?.ownerId === HEAD && dong.ownerId !== head2, `Công việc: ${JSON.stringify(dong && { o: dong.ownerId })} (Head ${HEAD})`);
+    assert(items(loadPrincipal(HEAD)).some((i) => i.key === `meeting_ket_qua:${h.kq.id}` && i.mine) && !items(loadPrincipal(head2)).some((i) => i.key === `meeting_ket_qua:${h.kq.id}` && i.mine), 'Của tôi: Head đầu có, Head sau không');
+    const so = (nv.tinhViecChiNhanh(MB) as any[]).find((x) => x.khoa === `viec:meeting_ket_qua:${h.kq.id}`);
+    assert(so?.nguoi === HEAD, `sổ: ${JSON.stringify(so)}`);
+    const b = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(get('SELECT attempt_id a FROM sos_coordination_actions WHERE id = ?', h.aid).a) }).buoc.find((x: any) => x.ten === 'Kết quả meeting');
+    assert(b?.nguoi === get('SELECT full_name FROM users WHERE id = ?', HEAD).full_name, `Tuyến: ${JSON.stringify(b)}`);
+  }));
+
   // ------------------------------------------------------------------ (5) Xác nhận cấp bậc HV cũ không tự mất
   check('SOSYT-5 · việc "Xác nhận cấp bậc vi phạm HV cũ": từ mốc phát hành, em mới vào web giữ việc tới khi khai (không tự mất sau 14 ngày); trước mốc như cũ', () => {
     assert(typeof mw.tuNgayKhaiBac === 'function', 'thiếu tuNgayKhaiBac');

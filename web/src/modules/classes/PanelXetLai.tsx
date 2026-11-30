@@ -143,14 +143,14 @@ export function PanelXetLai({ classId, studentId = null, onClose, onDone }: { cl
       setTick(new Set());
       onDone?.();
       const hoanTacDuoc = ok.filter((o) => !o.daChuyen);
-      const chu = Object.keys(hong).length ? t('Đã lưu {n} em', { n: ok.length })
-        : daQuyet + ok.length >= em.length ? t('Đã lưu {n} em · việc Xét lại xong', { n: ok.length }) : t('Đã lưu {n} em', { n: ok.length });
+      const chu = Object.keys(hong).length ? t('Đã lưu {n} HV', { n: ok.length })
+        : daQuyet + ok.length >= em.length ? t('Đã lưu {n} HV · việc Xét lại xong', { n: ok.length }) : t('Đã lưu {n} HV', { n: ok.length });
       if (hoanTacDuoc.length) {
         toast.push('ok', chu, { ms: HOAN_TAC_XET_LAI_MS, demLui: true, key: `xet-lai:${classId}`, hanhDong: { nhan: t('Hoàn tác'), onBam: () => hoanTac(hoanTacDuoc) } });
       } else toast.push('ok', chu);
     }
     setLoi((m) => ({ ...m, ...hong }));
-    if (Object.keys(hong).length) toast.push('error', t('{n} em chưa lưu được — xem lỗi ở từng thẻ', { n: Object.keys(hong).length }));
+    if (Object.keys(hong).length) toast.push('error', t('{n} HV chưa lưu được — xem lỗi ở từng thẻ', { n: Object.keys(hong).length }));
   };
 
   const hoanTac = async (ds2: { studentId: number; id: number }[]) => {
@@ -174,7 +174,7 @@ export function PanelXetLai({ classId, studentId = null, onClose, onDone }: { cl
     setDaLuu((m) => { const { [e.studentId]: _, ...con } = m; return con; });
   };
 
-  const tieuDe = data ? t('Xét lại lộ trình · {lop} · {n} em', { lop: data.lop.code, n: em.length }) : t('Xét lại lộ trình');
+  const tieuDe = data ? t('Xét lại lộ trình · {lop} · {n} HV', { lop: data.lop.code, n: em.length }) : t('Xét lại lộ trình');
   const dong = () => { if (!busy) onClose(); };
   if (error) return <KhungPanel hd="xet-lai" tieuDe={tieuDe} rong="rong" onDong={onClose}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!data || ds === null) return <KhungPanel hd="xet-lai" tieuDe={tieuDe} rong="rong" onDong={onClose}><div className="mt-3"><Skeleton rows={6} /></div></KhungPanel>;
@@ -191,11 +191,11 @@ export function PanelXetLai({ classId, studentId = null, onClose, onDone }: { cl
       chan={data.chiXem ? { huy: { onClick: dong } } : {
         daSua: soan.length > 0, huy: { onClick: dong, disabled: busy },
         conThieu: conThieu.length ? conThieu : undefined,
-        trai: <span className="text-slate-400" role="status">{tomTat ? <><b className="text-slate-100">{t('Khi lưu:')}</b> {tomTat}</> : t('{a}/{b} em đã quyết', { a: daQuyet, b: em.length })}</span>,
+        trai: <span className="text-slate-400" role="status">{tomTat ? <><b className="text-slate-100">{t('Khi lưu:')}</b> {tomTat}</> : t('{a}/{b} HV đã quyết', { a: daQuyet, b: em.length })}</span>,
         chinh: <button type="button" className="btn btn-primary min-h-[44px] max-sm:flex-1 sm:min-h-0" onClick={() => gui()} disabled={busy || !soan.length}>
-          {busy ? t('Đang lưu…') : soan.length ? t('Lưu · {n} em', { n: soan.length }) : t('Lưu')}</button>,
+          {busy ? t('Đang lưu…') : soan.length ? t('Lưu · {n} HV', { n: soan.length }) : t('Lưu')}</button>,
       }}>
-      {!em.length ? <p className="mt-3 text-sm text-slate-400">{t('Không còn em cần xét lại.')}</p> : (
+      {!em.length ? <p className="mt-3 text-sm text-slate-400">{t('Không còn HV cần xét lại.')}</p> : (
         <div className="mt-3 flex flex-col gap-2.5">
           {!data.chiXem && em.filter((e) => !xong(e)).length > 1 && (
             <div className="flex flex-wrap items-center gap-2">
@@ -220,7 +220,7 @@ export function PanelXetLai({ classId, studentId = null, onClose, onDone }: { cl
       )}
       <Modal open={!!hoiNgay} onClose={() => setHoiNgay(null)} title={t('Chuyển ngay hôm nay?')}
         footer={<div className="flex justify-end gap-2 px-5 py-3"><button type="button" className="btn" onClick={() => setHoiNgay(null)}>{t('Đóng')}</button>
-          <button type="button" className="btn btn-primary" onClick={() => gui(true)}>{t('Chuyển ngay · {n} em', { n: hoiNgay?.length ?? 0 })}</button></div>}>
+          <button type="button" className="btn btn-primary" onClick={() => gui(true)}>{t('Chuyển ngay · {n} HV', { n: hoiNgay?.length ?? 0 })}</button></div>}>
         <p className="m-0 px-5 py-4 text-sm text-slate-200">{t('{ten} vào lớp mới ngay khi lưu — không hoàn tác được.', { ten: (hoiNgay ?? []).join(', ') })}</p>
       </Modal>
     </KhungPanel>
@@ -243,14 +243,14 @@ function tomTatLuu(ds: { e: EmXetLai; c: Chon }[], d: Pick<DuLieu, 'lopHocLai' |
     const k = chuQuyet(e, c, lopCua(d, e).find((l) => l.id === c.lop)?.code ?? null, homNay);
     nhom.set(k, (nhom.get(k) ?? 0) + 1);
   }
-  return [...nhom].map(([k, n]) => t('{n} em {viec}', { n, viec: k })).join(' · ');
+  return [...nhom].map(([k, n]) => t('{n} HV {viec}', { n, viec: k })).join(' · ');
 }
 
 function ThanhAp({ n, mau, chonChung, onAp, onBo }: { n: number; mau: EmXetLai; chonChung: Quyet | null; onAp: (q: Quyet) => void; onBo: () => void }) {
   const [q, setQ] = useState<Quyet | null>(chonChung);
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-[10px] border px-3 py-2" style={{ borderColor: 'var(--accent)', background: 'var(--accent-soft)' }} role="group" aria-label={t('{n} em đã chọn', { n })}>
-      <b className="text-sm text-slate-100">{t('{n} em đã chọn', { n })}</b>
+    <div className="flex flex-wrap items-center gap-2 rounded-[10px] border px-3 py-2" style={{ borderColor: 'var(--accent)', background: 'var(--accent-soft)' }} role="group" aria-label={t('{n} HV đã chọn', { n })}>
+      <b className="text-sm text-slate-100">{t('{n} HV đã chọn', { n })}</b>
       <span className="flex flex-wrap gap-1.5">
         <NutChon nho chon={q === 'tiep_tuc'} onClick={() => setQ('tiep_tuc')}>{tiepTucChu(mau)}</NutChon>
         <NutChon nho chon={q === 'hoc_lai'} onClick={() => setQ('hoc_lai')}>{chuyenChu(mau)}</NutChon>
@@ -258,7 +258,7 @@ function ThanhAp({ n, mau, chonChung, onAp, onBo }: { n: number; mau: EmXetLai; 
       </span>
       <span className="ml-auto flex gap-1.5">
         <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={!q} title={q ? undefined : t('Chọn một hướng trước')} aria-description={q ? undefined : t('Chọn một hướng trước')}
-          onClick={() => q && onAp(q)}>{t('Áp cho {n} em', { n })}</button>
+          onClick={() => q && onAp(q)}>{t('Áp cho {n} HV', { n })}</button>
         <button type="button" className="btn btn-sm btn-ghost min-h-[44px] sm:min-h-0" onClick={onBo}>{t('Bỏ chọn')}</button>
       </span>
     </div>

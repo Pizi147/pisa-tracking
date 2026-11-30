@@ -15,7 +15,7 @@ export const EN_CV_TAB = {
   '{gv} dạy cả {cn} — việc ở đó do Head {cn} theo dõi, không hiện ở đây.': '{gv} also teaches at {cn} — tasks there are followed by the {cn} Head and are not shown here.',
   /* NHẸ HƠN PR-2a — panel lớp Admin. */
   'Điểm chưa nhập · {ngu}': 'Scores not entered · {ngu}',
-  '{n} bài · {m} em': '{n} scores · {m} students',
+  '{n} bài · {m} HV': '{n} scores · {m} students',
   'Học viên còn thiếu điểm': 'Students with missing scores',
   'Test kế': 'Next test',
 } satisfies Record<string, Dich>;

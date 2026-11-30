@@ -124,7 +124,7 @@ const theoVai = (ng: NguoiVai[], nhan: string) => ({ ids: ng.map((x) => x.u), ng
 /** Em vào Lưu trữ (`students/dongLuuTru.ts`): mã / lý do đóng hệ thống. */
 const LUU_TRU = 'system_luu_tru';
 const LY_DO_LUU_TRU = 'Học viên vào Lưu trữ';
-const DONG_LUU_TRU = 'Đóng — em vào Lưu trữ';
+const DONG_LUU_TRU = 'Đóng — HV vào Lưu trữ';
 
 /** Người giữ Báo PH theo luật (N2, N72 ⑤): người được giao → TVV của em → Head chi nhánh. */
 function giuBaoPh(t: TuyenNoi, pt: number | null, ptTen: string | null, tvvTen: string | null, nl: number | null = null, xemTruoc = false) {
@@ -188,7 +188,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
                 'vp', t.violation_id))
               FROM vi_pham_tra_lai t LEFT JOIN users tu ON tu.id = t.nguoi_tra LEFT JOIN users nu ON nu.id = COALESCE(t.phu_trach_id, t.nguoi_nhan) LEFT JOIN users xb ON xb.id = t.xong_boi
               WHERE t.measure_id = m.id OR (t.violation_id IN (SELECT mv2.violation_id FROM measure_violations mv2 WHERE mv2.measure_id = m.id) AND t.tra_luc >= m.created_at))) AS tl,
-            /* TUYEN-3: lần xử lý TRƯỚC (đã duyệt / đã thực hiện) của em + ngày báo PH đầu — dòng "Lần trước" đầu khối (đặc tả 4.5). */
+            /* TUYEN-3: lần xử lý TRƯỚC (đã duyệt / đã thực hiện) của HV + ngày báo PH đầu — dòng "Lần trước" đầu khối (đặc tả 4.5). */
             (SELECT json_object('kind', p.kind, 'ten', p.custom_name, 'ngay', COALESCE(p.performed_on, substr(p.created_at, 1, 10)),
                 'bao', (SELECT MIN(l.ngay) FROM viec_bao_ph b2 JOIN viec_bao_ph_lan l ON l.viec_id = b2.id WHERE b2.measure_id = p.id AND l.ket_qua = 'da_bao'))
               FROM discipline_measures p WHERE p.student_id = m.student_id AND p.id != m.id AND p.created_at < m.created_at AND p.status IN ('da_duyet', 'done')
@@ -870,8 +870,8 @@ function gopLo(ra: DongTheoDoiTuyen[]): DongTheoDoiTuyen[] {
     const conBao = ds.filter((d) => d.chuaBaoPh).length;
     const ketThuc = ds.every((d) => d.ketThuc);
     const han = ds.map((d) => d.han).filter((h): h is string => !!h).sort()[0] ?? null;
-    out.push({ ...ds[0], tieuDe: `${ds[0].tieuDe.split(' → ')[0]} · ${ds.length} em`, studentId: null, studentName: null,
-      nhan: ketThuc ? ds[0].nhan : conBao ? `còn ${conBao} em chưa báo PH` : `${ds.filter((d) => !d.ketThuc).length} em đang chuyển`,
+    out.push({ ...ds[0], tieuDe: `${ds[0].tieuDe.split(' → ')[0]} · ${ds.length} HV`, studentId: null, studentName: null,
+      nhan: ketThuc ? ds[0].nhan : conBao ? `còn ${conBao} HV chưa báo PH` : `${ds.filter((d) => !d.ketThuc).length} HV đang chuyển`,
       han, quaHan: ds.some((d) => d.quaHan), ketThuc, ketThucLuc: ketThuc ? ds.map((d) => d.ketThucLuc ?? '').sort().at(-1) || null : null,
       chuoi: ds.flatMap((d) => d.chuoi), viec: ds.flatMap((d) => d.viec), khoaLo: ds.map((d) => d.khoa) });
   }

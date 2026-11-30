@@ -44,7 +44,7 @@ export async function runPrR1Tests(t: any) {
     assert(!coTrong() && !viec(), 'GV còn vai ở chi nhánh khác bị coi là đã nghỉ');
     /* E-4 (N69, chủ SP 25/11): mất vai ở chi nhánh CỦA EM (còn vai chi nhánh khác) → Case của em chi nhánh đó đã tự chuyển cho GV môn / GVCN lớp (không còn đứng tên người đó). */
     const chuMoi = one('SELECT owner_user_id AS o FROM sos_cases WHERE id = ?', c.id).o;
-    assert(chuMoi !== c.chu && chuMoi !== null, `E-4: Case phải tự chuyển khi chủ mất vai ở chi nhánh của em: ${chuMoi}`);
+    assert(chuMoi !== c.chu && chuMoi !== null, `E-4: Case phải tự chuyển khi chủ mất vai ở chi nhánh của HV: ${chuMoi}`);
     assert(owner.ganChuCaseThieu({ classId: c.lop, actorId: P.admin.userId, luc: '2026-11-24T03:00:00.000Z' }) === 0
       && one('SELECT owner_user_id AS o FROM sos_cases WHERE id = ?', c.id).o === chuMoi, 'ganChuCaseThieu gán đè chủ đã có người theo luật');
     const tenCon = cases.listCases(P.admin, { studentId: c.sid }).rows.find((r: any) => r.id === c.id)?.ownerName ?? '';
@@ -79,11 +79,11 @@ export async function runPrR1Tests(t: any) {
   const gv: any = await import('../worklist/giaoViec.ts');
   const ph: any = await import('../yThuc/phoiHop.ts');
   const { viecXongCn } = await import('../phanTich/viecDaXong.ts');
-  check('L2 · em Tạm dừng → Quay lại: hạn Báo PH ở Đang theo dõi / panel Phối hợp TVV / Phân tích = hạn panel (khoangTamDung), không phải hạn gốc', () => thu(() => {
+  check('L2 · HV Tạm dừng → Quay lại: hạn Báo PH ở Đang theo dõi / panel Phối hợp TVV / Phân tích = hạn panel (khoangTamDung), không phải hạn gốc', () => thu(() => {
     const em = one(`SELECT s.id, s.branch_id AS cn FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' WHERE s.status = 'active' AND s.branch_id IS NOT NULL ORDER BY s.id LIMIT 1`);
     const x = one(`SELECT x.id, x.student_id AS sid FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id
        WHERE NOT EXISTS (SELECT 1 FROM viec_bao_ph v WHERE v.phoi_hop_id = x.id) ORDER BY x.id LIMIT 1`);
-    assert(em && x, 'seed thiếu em / việc phối hợp');
+    assert(em && x, 'seed thiếu HV / việc phối hợp');
     const han = '2026-11-10';
     const suKien = (sid: number) => {
       for (const [loai, ngay] of [['pause', '2026-11-08'], ['resume', '2026-11-20']]) {
@@ -118,7 +118,7 @@ export async function runPrR1Tests(t: any) {
     const x = one("SELECT id FROM sos_coordination_actions WHERE kind = 'gvcn_meeting' ORDER BY id LIMIT 1");   // BAOPH-0: talk_family là nguồn việc TVV
     assert(x, 'seed thiếu việc phối hợp');
     const dat = (tt: string, ly: string | null) => conn.prepare(`UPDATE sos_coordination_actions SET status = ?, remove_reason_code = ?, updated_at = NULL, performed_on = NULL WHERE id = ?`).run(tt, ly, x.id);
-    const xn = () => ph.confirmCoordination(P.admin, x.id, { performedOn: TODAY, note: 'Đã gọi gia đình, em hứa đi học đều — thử L3 ghi đủ dài.' });
+    const xn = () => ph.confirmCoordination(P.admin, x.id, { performedOn: TODAY, note: 'Đã gọi gia đình, HV hứa đi học đều — thử L3 ghi đủ dài.' });
     const ma = (fn: () => unknown): number | null => { try { fn(); return null; } catch (e: any) { return e?.status ?? -1; } };
     dat('removed', 'system_sos_changed');
     assert(ma(xn) === 400, 'việc hệ thống bỏ vẫn xác nhận được');
@@ -161,33 +161,33 @@ export async function runPrR1Tests(t: any) {
   const hvt: any = await import('../worklist/hvCuaToi.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { addDays } = await import('../util.ts');
-  check('D-05 · "Thi tháng này" của TVV = định nghĩa của QL (ghi danh còn hiệu lực, chưa lưu trữ): em có ngày thi trong tháng vào số; em Tạm dừng rời số', () => thu(() => {
+  check('D-05 · "Thi tháng này" của TVV = định nghĩa của QL (ghi danh còn hiệu lực, chưa lưu trữ): HV có ngày thi trong tháng vào số; HV Tạm dừng rời số', () => thu(() => {
     const em = one(`SELECT s.id, s.consultant_user_id AS tvv FROM students s JOIN user_roles ur ON ur.user_id = s.consultant_user_id AND ur.status = 'active'
        JOIN roles r ON r.id = ur.role_id AND r.key = 'consultant' JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
        JOIN learning_cycles cy ON cy.student_id = s.id AND cy.status != 'abandoned' WHERE s.status = 'active' AND s.archived_at IS NULL ORDER BY s.id LIMIT 1`);
-    assert(em, 'seed thiếu em có TVV + lộ trình');
+    assert(em, 'seed thiếu HV có TVV + lộ trình');
     const tvv = loadPrincipal(em.tvv);
     const thi = () => { xoaNho(); return tqv.tongQuanTvv(tvv).thiThangNay as number; };
     /* D-05: ô và danh sách `/hoc-vien?phamVi=cua-toi&thi=1` (lọc `lich.ngay` cùng tháng) đếm MỘT cách. */
     const danhSach = () => { xoaNho(); return (hvlTvv.danhSachHocVienLop(tvv, { phamVi: 'cua-toi' }).hocVien as any[]).filter((h) => h.lich?.ngay?.slice(0, 7) === TODAY.slice(0, 7)).length; };
     conn.prepare("UPDATE learning_cycles SET exam_date = NULL, thi_that_ngay = NULL WHERE student_id IN (SELECT id FROM students WHERE consultant_user_id = ?)").run(em.tvv);
-    assert(thi() === 0 && danhSach() === 0, `tiền đề: không em nào có ngày thi (${thi()}/${danhSach()})`);
+    assert(thi() === 0 && danhSach() === 0, `tiền đề: không HV nào có ngày thi (${thi()}/${danhSach()})`);
     conn.prepare("UPDATE learning_cycles SET exam_date = ? WHERE id = (SELECT id FROM learning_cycles WHERE student_id = ? AND status != 'abandoned' ORDER BY id DESC LIMIT 1)").run(`${TODAY.slice(0, 7)}-15`, em.id);
-    assert(thi() === 1 && danhSach() === 1, `em có ngày thi trong tháng phải vào số: ô ${thi()} · danh sách ${danhSach()}`);
+    assert(thi() === 1 && danhSach() === 1, `HV có ngày thi trong tháng phải vào số: ô ${thi()} · danh sách ${danhSach()}`);
     /* Em của TVV KHÔNG có ghi danh còn hiệu lực (chưa học / vừa kết thúc ghi danh) nhưng chưa lưu trữ: ô và danh sách vẫn phải khớp. */
     conn.prepare("UPDATE enrollments SET status = 'completed' WHERE student_id = ? AND status = 'active'").run(em.id);
-    assert(thi() === danhSach(), `em không ghi danh còn hiệu lực: ô ${thi()} · danh sách ${danhSach()}`);
+    assert(thi() === danhSach(), `HV không ghi danh còn hiệu lực: ô ${thi()} · danh sách ${danhSach()}`);
     conn.prepare("UPDATE enrollments SET status = 'active' WHERE student_id = ? AND status = 'completed'").run(em.id);
     conn.prepare("UPDATE students SET status = 'inactive', archived_at = ? WHERE id = ?").run(TODAY, em.id);
     conn.prepare("UPDATE enrollments SET status = 'paused' WHERE student_id = ? AND status = 'active'").run(em.id);
-    assert(thi() === 0 && danhSach() === 0, `em Tạm dừng không còn vào "Thi tháng này": ô ${thi()} · danh sách ${danhSach()}`);
+    assert(thi() === 0 && danhSach() === 0, `HV Tạm dừng không còn vào "Thi tháng này": ô ${thi()} · danh sách ${danhSach()}`);
   }));
 
   check('L6 · ngày VN: Báo PH tạo 01:00 VN ngày đầu kỳ vào kỳ, 01:00 VN ngày sau kỳ ra kỳ (Tổng quan TVV); Case tạo 00:30 VN ngày đầu cửa sổ vào "Cần chú ý"', () => thu(() => {
     assert(dauNgayVnUtc('2026-11-24') === '2026-11-23T17:00:00.000Z', dauNgayVnUtc('2026-11-24'));
     const em = one(`SELECT s.id, s.consultant_user_id AS tvv FROM students s JOIN user_roles ur ON ur.user_id = s.consultant_user_id AND ur.status = 'active'
        JOIN roles r ON r.id = ur.role_id AND r.key = 'consultant' WHERE s.status = 'active' ORDER BY s.id LIMIT 1`);
-    assert(em, 'seed thiếu em có TVV');
+    assert(em, 'seed thiếu HV có TVV');
     const tvv = loadPrincipal(em.tvv);
     const ky = khoangMacDinh(TODAY);
     const mot = (iso: string) => new Date(Date.parse(iso) + 3_600_000).toISOString();

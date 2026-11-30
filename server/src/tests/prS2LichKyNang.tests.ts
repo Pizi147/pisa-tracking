@@ -46,13 +46,13 @@ export async function runPrS2LichKyNangTests(t: any) {
   const json = (ids: number[]) => JSON.stringify([...st.standingFor(ids)]);
   const hai = (ids: number[]) => { st.standingNapDuKhiKiem.bat = true; try { const du = json(ids); st.standingNapDuKhiKiem.bat = false; return [du, json(ids)]; } finally { st.standingNapDuKhiKiem.bat = false; } };
 
-  check('S2-b · `standingFor` mọi em (cả loạt và từng em): nạp theo vòng = nạp đủ mọi lượt có điểm', () => {
+  check('S2-b · `standingFor` mọi HV (cả loạt và từng HV): nạp theo vòng = nạp đủ mọi lượt có điểm', () => {
     const sids = (conn.prepare(`SELECT id FROM students ORDER BY id`).all() as any[]).map((r) => r.id as number);
     const [du, vong] = hai(sids);
     assert(du === vong, 'cả loạt: nạp theo vòng ≠ nạp đủ');
     const coKq = [...st.standingFor(sids).values()].filter((s: any) => s.attemptId).length;
     const sai = sids.filter((id) => { const [a, b] = hai([id]); return a !== b; });
-    assert(!sai.length && coKq > 20, `từng em lệch: ${sai.slice(0, 5)} · em có kết quả ${coKq}`);
+    assert(!sai.length && coKq > 20, `từng HV lệch: ${sai.slice(0, 5)} · HV có kết quả ${coKq}`);
   });
 
   /* Đối chiếu độc lập với vòng xét: lượt "có dòng điểm mà trống" phải cho CÙNG kết quả như khi lượt đó không có dòng điểm nào (vòng 1 bỏ qua thẳng). */
@@ -67,7 +67,7 @@ export async function runPrS2LichKyNangTests(t: any) {
       assert(du === vong, 'sau khi xoá điểm lượt mới nhất: nạp theo vòng ≠ nạp đủ');
       const sau = st.standingFor(sids) as Map<number, any>;
       const roi = chon.filter((s) => sau.get(s.studentId).attemptId && sau.get(s.studentId).attemptId !== s.attemptId).length;
-      assert(chon.every((s) => sau.get(s.studentId).attemptId !== s.attemptId) && roi >= 3, `em rơi xuống lượt cũ hơn: ${roi}/${chon.length}`);
+      assert(chon.every((s) => sau.get(s.studentId).attemptId !== s.attemptId) && roi >= 3, `HV rơi xuống lượt cũ hơn: ${roi}/${chon.length}`);
       for (const s of chon) conn.prepare(`DELETE FROM assessment_scores WHERE attempt_id = ?`).run(s.attemptId);
       assert(json(sids) === vong, 'lượt có dòng điểm trống ≠ lượt không có dòng điểm');
     } finally { conn.exec('ROLLBACK'); }

@@ -20,7 +20,7 @@ import { useDienThoai } from '../../ui/TheDong.tsx';
 import {
   laViec, mucHan, ngay, tenMonNgan, tuanLich, loaiTq, maTranLop, nhanLoaiTq, nhomTheoGv, quaHanCuaGv, tabCuaViec, type CotLop, type HangLop, type KhoaChip, type TheYeuCauDto,
 } from '@shared/domain/index.ts';
-import { dich, t } from '@shared/i18n/index.ts';
+import { dich, donViHv, t } from '@shared/i18n/index.ts';
 
 /**
  * NHẸ HƠN PR-3 — TỔNG QUAN "Hôm nay có gì bất thường?" (mockup `thiet-ke/v23/tong-quan.html` T1–T4 + đặc tả 2026-11-22 mục 3, 6.1–6.3).
@@ -213,7 +213,7 @@ function KhoiGiaoVien({ quaHan, tenCn, onMo }: { quaHan: Dong[]; tenCn: ((id: nu
 const NHAN_NGAN: Record<CotLop | 'sos', string> = { case: 'Case', diem: t('Điểm'), meeting: 'Meet.', bcph: 'BCPH', sos: 'SOS' };
 const NHAN_COT: Record<CotLop | 'sos', string> = { case: t('Case chưa PA'), diem: t('Điểm thiếu'), meeting: 'Meeting', bcph: t('Báo cáo PH'), sos: t('SOS 2–3') };
 /* Meeting: số ở ô = số VIỆC (mỗi việc là một phần meeting của lớp, có nhiều em) — ghi "em" làm ô "4 em" lệch 4 dòng việc (4 + 6 + 8 + 3 em). */
-const DON_VI: Record<CotLop, (n: number) => string> = { case: (n) => t('{n} em', { n }), diem: (n) => t('{n} bài', { n }), meeting: (n) => t('{n} việc', { n }), bcph: (n) => t('{n} việc', { n }) };
+const DON_VI: Record<CotLop, (n: number) => string> = { case: (n) => t('{n} HV', { n }), diem: (n) => t('{n} bài', { n }), meeting: (n) => t('{n} việc', { n }), bcph: (n) => t('{n} việc', { n }) };
 const TOI_DA_LOP = 5;
 /**
  * Ô ma trận = CHỈ con số tô màu chữ (chủ SP 24/11: không đơn vị, không badge / nền / viền, không chú thích màu): đỏ quá hạn · vàng sắp đến (≤ 2 ngày) ·
@@ -385,8 +385,8 @@ export function TongQuanHead({ d, congTac }: { d: TongQuanV5Data; congTac: React
         <OCan ten={t('GV quá hạn')} so={viec.data ? soGv : null} nguy phu={quaHan.length ? t('{n} việc quá hạn', { n: quaHan.length }) : undefined} onBam={moGvQuaHan} />
         {duyet && <OCan ten={t('Chờ duyệt')} so={choN} phu={ganNhat ? <>{t('gần nhất')} <NgayHan han={ganNhat} /></> : undefined}
           onBam={hop.data ? () => setDuyetMo({ dau: null }) : undefined} />}
-        <OCan ten={t('Em SOS cần chú ý')} so={s2 + s3} phu={s2 + s3 ? [s3 ? `${s3} SOS 3` : null, s2 ? `${s2} SOS 2` : null].filter(Boolean).join(' · ') : undefined}
-          o={<span className="text-[26px] font-bold leading-none"><OSo giaTri={s2 + s3} tieuDe={t('Em SOS cần chú ý')} nguon={`/tong-quan/chi-nhanh/sos23?${thamSoTq(d.branchId, d.ct)}&ids=${sos23Ids.join(',')}`} className="so-chinh text-late" /></span>} />
+        <OCan ten={t('HV SOS cần chú ý')} so={s2 + s3} phu={s2 + s3 ? [s3 ? `${s3} SOS 3` : null, s2 ? `${s2} SOS 2` : null].filter(Boolean).join(' · ') : undefined}
+          o={<span className="text-[26px] font-bold leading-none"><OSo giaTri={s2 + s3} tieuDe={t('HV SOS cần chú ý')} nguon={`/tong-quan/chi-nhanh/sos23?${thamSoTq(d.branchId, d.ct)}&ids=${sos23Ids.join(',')}`} className="so-chinh text-late" /></span>} />
       </HangO>
       {!viec.data ? null : (
         <div className="flex flex-col gap-4">
@@ -529,18 +529,18 @@ export function TongQuanCx({ d, congTac }: { d: TongQuanV5Data; congTac: ReactNo
   return (
     <>
       <HangO n={3}>
-        <OCan ten={t('Em SOS 2–3')} so={s2 + s3} phu={s2 + s3 ? [s3 ? `${s3} SOS 3` : null, s2 ? `${s2} SOS 2` : null].filter(Boolean).join(' · ') : undefined}
-          o={<span className="text-[26px] font-bold leading-none"><OSo giaTri={s2 + s3} tieuDe={t('Em SOS 2–3')} nguon={nguonSos} className="so-chinh text-late" /></span>} />
+        <OCan ten={t('HV SOS 2–3')} so={s2 + s3} phu={s2 + s3 ? [s3 ? `${s3} SOS 3` : null, s2 ? `${s2} SOS 2` : null].filter(Boolean).join(' · ') : undefined}
+          o={<span className="text-[26px] font-bold leading-none"><OSo giaTri={s2 + s3} tieuDe={t('HV SOS 2–3')} nguon={nguonSos} className="so-chinh text-late" /></span>} />
         <OCan ten={t('Meeting chờ kết quả')} so={toi ? meeting.length : null} phu={hanSom(meeting) ? <>{t('gần nhất')} <NgayHan han={hanSom(meeting)!} /></> : undefined}
           onBam={() => setPanel({ tieuDe: t('Meeting chờ kết quả'), phu: t('{n} việc', { n: meeting.length }), nhom: [{ khoa: 'm', ten: t('Kết quả meeting'), viec: meeting }], chan: { to: '/cong-viec?nhom=kq-meeting', nhan: t('Công việc · Kết quả meeting') } })} />
-        <OCan ten={t('Chưa chốt bước tiếp')} so={choBuoc} phu={choBuoc ? t('em') : undefined} to={`/hoc-vien?phamVi=${hv.data?.phamVi ?? 'tat-ca'}${cnQ}&view=cho-buoc-tiep`} />
+        <OCan ten={t('Chưa chốt bước tiếp')} so={choBuoc} phu={choBuoc ? donViHv(choBuoc) : undefined} to={`/hoc-vien?phamVi=${hv.data?.phamVi ?? 'tat-ca'}${cnQ}&view=cho-buoc-tiep`} />
       </HangO>
       {ids.length > 0 && (
-        <Card bodyClass="p-0" title={<span className="inline-flex items-baseline gap-2">{t('Em cần chú ý')}<span className="text-[13px] font-medium text-dim">{t('{n} em', { n: ids.length })}</span></span>}
+        <Card bodyClass="p-0" title={<span className="inline-flex items-baseline gap-2">{t('HV cần chú ý')}<span className="text-[13px] font-medium text-dim">{t('{n} HV', { n: ids.length })}</span></span>}
           action={<Link to={`/hoc-vien?view=sos&muc=23${cnQ}`} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[color:var(--accent)] no-underline hover:underline sm:min-h-0">{t('Xem hết')} ›</Link>}>
           {em.error ? <ErrorState message={em.error.message} onRetry={em.reload} /> : !em.data ? <Skeleton rows={3} className="p-4" /> : (
             /* 375 (mockup T3b): `theRieng` — tên · chip SOS bên phải; lớp · việc còn treo · hạn ở dòng dưới. */
-            <Bang ten={t('Em cần chú ý')} khung={false} deu cot={em.data.rows.slice(0, 8).some((r) => treoDau(r.id)) ? COT_EM : COT_EM.filter((c) => c.key !== 'treo' && c.key !== 'han').map((c) => (c.key === 'sos' ? { ...c, kieu: 'nut' as const } : c))} hang={em.data.rows.slice(0, 8)} khoa={(r) => r.id}
+            <Bang ten={t('HV cần chú ý')} khung={false} deu cot={em.data.rows.slice(0, 8).some((r) => treoDau(r.id)) ? COT_EM : COT_EM.filter((c) => c.key !== 'treo' && c.key !== 'han').map((c) => (c.key === 'sos' ? { ...c, kieu: 'nut' as const } : c))} hang={em.data.rows.slice(0, 8)} khoa={(r) => r.id}
               oCua={(r, c) => {
                 const treo = treoDau(r.id);
                 if (c.key === 'hv') return <Link to={r.href} className="ten-ho-so font-semibold">{r.title}</Link>;

@@ -31,19 +31,19 @@ export async function runPrP1YThucTests(t: any) {
     assert(!d.quaHanChiXem('bat_buoc', { soBatBuoc: 0, deXuat: null }) && !d.quaHanChiXem('moi', { soBatBuoc: 0, deXuat: null }), 'nhóm khác');
   });
 
-  check('G3-1 → LG-11 · seed: vi phạm Mới không hạn, không quá hạn "xem" — em chỉ có vi phạm Mới không ở nhóm Quá hạn, không việc yt_xem; "Đã xem" vẫn chạy', () => {
+  check('G3-1 → LG-11 · seed: vi phạm Mới không hạn, không quá hạn "xem" — HV chỉ có vi phạm Mới không ở nhóm Quá hạn, không việc yt_xem; "Đã xem" vẫn chạy', () => {
     const lop = all(`SELECT DISTINCT e.class_id, e.student_id FROM enrollments e JOIN violations v ON v.student_id = e.student_id WHERE e.status = 'active'`);
     xoaNho();
     const tt = trangThaiYThuc([...new Set(lop.map((r) => r.student_id as number))]);
     assert(![...tt.values()].some((x: any) => [...x.viPham.values()].some((v: any) => v.lyDoQuaHan === 'xem')), 'không còn quá hạn lý do xem');
     const em = [...tt.values()].filter((x: any) => x.soMoi > 0 && x.soBatBuoc === 0 && !x.deXuat && x.gvcnId && !x.tamDung);
-    assert(em.length > 0, 'seed: có em chỉ có vi phạm Mới');
+    assert(em.length > 0, 'seed: có HV chỉ có vi phạm Mới');
     for (const x of em as any[]) {
-      assert(x.nhom === 'moi' && x.hanXem === null, `em ${x.studentId}: nhóm ${x.nhom}, hạn xem ${x.hanXem}`);
+      assert(x.nhom === 'moi' && x.hanXem === null, `HV ${x.studentId}: nhóm ${x.nhom}, hạn xem ${x.hanXem}`);
       const gvcn = loadPrincipal(x.gvcnId);
       xoaNho();
       const keys = [...new Set<string>((myWork(gvcn, {}) as any).items.map((i: any) => String(i.key)))].filter((k) => k.endsWith(`:${x.studentId}`));
-      assert(!keys.some((k) => k.startsWith('yt_')), `em ${x.studentId}: Công việc ${keys.join(', ')}`);
+      assert(!keys.some((k) => k.startsWith('yt_')), `HV ${x.studentId}: Công việc ${keys.join(', ')}`);
       const ids = [...x.viPham].filter(([, v]: any) => v.t === 'moi').map(([id]: any) => id);
       conn.exec('BEGIN IMMEDIATE');
       try { xoaNho(); assert(ghiNhan(gvcn, x.studentId, ids).soGhiNhan === ids.length, 'Đã xem được'); } finally { conn.exec('ROLLBACK'); xoaNho(); }
@@ -68,19 +68,19 @@ export async function runPrP1YThucTests(t: any) {
     assert(/choQlDuyet/.test(nguon('web/src/modules/congViec/PanelBaoPhTvv.tsx')), 'PanelBaoPhTvv đọc choQlDuyet');
   });
 
-  check('YT-lt · em đã Lưu trữ không có trong danh sách lớp Ý thức (emCuaLop)', () => {
+  check('YT-lt · HV đã Lưu trữ không có trong danh sách lớp Ý thức (emCuaLop)', () => {
     const { emCuaLop } = await_emCuaLop;
     const r = conn.prepare(`SELECT e.class_id AS lop, e.student_id AS sid, s.archived_at AS luu FROM enrollments e JOIN students s ON s.id = e.student_id
       WHERE e.status IN ('active', 'paused') AND s.archived_at IS NULL ORDER BY e.id LIMIT 1`).get() as any;
-    assert(!!r, 'seed: có em đang học');
+    assert(!!r, 'seed: có HV đang học');
     try {
-      xoaNho(); assert(emCuaLop(r.lop).includes(r.sid), 'em chưa lưu trữ có trong danh sách');
+      xoaNho(); assert(emCuaLop(r.lop).includes(r.sid), 'HV chưa lưu trữ có trong danh sách');
       conn.prepare('UPDATE students SET archived_at = ? WHERE id = ?').run('2026-01-01', r.sid);
-      xoaNho(); assert(!emCuaLop(r.lop).includes(r.sid), 'em đã lưu trữ bị loại');
+      xoaNho(); assert(!emCuaLop(r.lop).includes(r.sid), 'HV đã lưu trữ bị loại');
     } finally { conn.prepare('UPDATE students SET archived_at = NULL WHERE id = ?').run(r.sid); xoaNho(); }
   });
 
-  check('YT-a · bảng lớp trả MỌI em (emLop, theo tên), soLs = số dòng lịch sử, catLs; không thêm câu đọc', () => {
+  check('YT-a · bảng lớp trả MỌI HV (emLop, theo tên), soLs = số dòng lịch sử, catLs; không thêm câu đọc', () => {
     const { emCuaLop } = await_emCuaLop;
     const lop = all(`SELECT ta.class_id AS id, MIN(ta.user_id) AS gvcn FROM teacher_assignments ta WHERE ta.is_core = 1 AND ta.status = 'active' GROUP BY ta.class_id ORDER BY ta.class_id LIMIT 3`);
     assert(lop.length > 0, 'seed: có lớp có GVCN');
@@ -88,15 +88,15 @@ export async function runPrP1YThucTests(t: any) {
       xoaNho();
       const b: any = bangYThucLop(loadPrincipal(l.gvcn), l.id);
       const ids = emCuaLop(l.id);
-      assert(b.emLop.length === ids.length && b.emLop.every((e: any) => ids.includes(e.studentId)), `lớp ${l.id}: emLop đủ ${ids.length} em`);
+      assert(b.emLop.length === ids.length && b.emLop.every((e: any) => ids.includes(e.studentId)), `lớp ${l.id}: emLop đủ ${ids.length} HV`);
       for (let i = 1; i < b.emLop.length; i++) assert(d.soTenVi(b.emLop[i - 1].ten, b.emLop[i].ten) <= 0, `lớp ${l.id}: emLop theo tên`);
       const laLs = d.laDongLs;   // GD-19: vi phạm Mới (không việc) cũng ở Lịch sử — cùng hàm máy chủ đếm soLs
       if (!b.catLs) for (const e of b.emLop) {
         const n = b.dongThoiGian.filter((x: any) => x.studentId === e.studentId && laLs(x)).length;
-        assert(e.soLs === n, `lớp ${l.id} em ${e.studentId}: soLs ${e.soLs} = ${n} dòng lịch sử đã nạp`);
+        assert(e.soLs === n, `lớp ${l.id} HV ${e.studentId}: soLs ${e.soLs} = ${n} dòng lịch sử đã nạp`);
       }
       assert(b.dongThoiGian.length <= 150, 'dongThoiGian vẫn trần 150');
     }
-    assert(/emLop/.test(nguon('web/src/modules/yThuc/ClassYThucCard.tsx')) && /LsTai/.test(nguon('web/src/modules/yThuc/ClassYThucCard.tsx')), 'web dùng emLop + đọc lịch sử em khi bị cắt');
+    assert(/emLop/.test(nguon('web/src/modules/yThuc/ClassYThucCard.tsx')) && /LsTai/.test(nguon('web/src/modules/yThuc/ClassYThucCard.tsx')), 'web dùng emLop + đọc lịch sử HV khi bị cắt');
   });
 }

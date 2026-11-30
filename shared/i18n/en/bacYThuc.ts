@@ -4,7 +4,7 @@ import type { Dich } from '../en.ts';
 export const EN_BAC_Y_THUC = {
   'Reset bậc vi phạm': 'Reset discipline level',
   'Đang ở {bac}': 'Currently at {bac}',
-  '{n} em đang có bậc': '{n} students have a level',
+  '{n} HV đang có bậc': '{n} students have a level',
   /* GD-4d — thang dạng vạch (`ThangVach`), panel Xác nhận xử lý ⑤ D1a. */
   'Thang xử lý': 'Action ladder',
   'Thang xử lý: {ds} — {x}': 'Action ladder: {ds} — {x}',

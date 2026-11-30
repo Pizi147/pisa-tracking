@@ -46,12 +46,12 @@ export async function runPrPtV2ChiNhanhTests(t: any) {
     }
   });
 
-  check('PT-V2 · Thi thật ở Chi nhánh = tập Thi thật (trừ KCK); Em thi = panel tong:thi; co-target = mẫu Đạt Target; Chưa có KQ = panel', () => {
+  check('PT-V2 · Thi thật ở Chi nhánh = tập Thi thật (trừ KCK); HV thi = panel tong:thi; co-target = mẫu Đạt Target; Chưa có KQ = panel', () => {
     const r = cn.chiNhanhV2(P.mbManager, { branchId: null, ct: 'ft', ...k });
     const x = r.thiThat;
     const f = { branchId: r.branchId, tu: k.tu, den: k.den };
     const thi = tt.oThiThat(P.mbManager, { ...f, o: 'tong:thi' });
-    assert(thi.n === x.emThi, `Em thi ${x.emThi} ≠ panel ${thi.n}`);
+    assert(thi.n === x.emThi, `HV thi ${x.emThi} ≠ panel ${thi.n}`);
     const mau = tt.oThiThat(P.mbManager, { ...f, o: 'tong:co-target' });
     assert(mau.n === x.vuot + x.dat + x.chuaDat, `mẫu Đạt Target ${x.vuot + x.dat + x.chuaDat} ≠ panel ${mau.n}`);
     for (const [o, n] of [['exceed', x.vuot], ['dat', x.dat], ['fail', x.chuaDat]] as const) assert(tt.oThiThat(P.mbManager, { ...f, o: `tong:${o}` }).n === n, o);
@@ -67,7 +67,7 @@ export async function runPrPtV2ChiNhanhTests(t: any) {
     }
   });
 
-  check('PT-V2 · Lớp thường: Đạt Test = Progress "Đạt hết" + Final "Từ 70%" của bảng Test; panel dat-test = số; Cuối khoá = số EM theo dải % tổng, panel = số', () => {
+  check('PT-V2 · Lớp thường: Đạt Test = Progress "Đạt hết" + Final "Từ 70%" của bảng Test; panel dat-test = số; Cuối khoá = số HV theo dải % tổng, panel = số', () => {
     const r = cn.chiNhanhV2(P.mbManager, { branchId: null, ct: 'thuong', ...k });
     assert(r.datMt === null && r.thiThat === null && r.datTest, 'lớp thường không có Đạt MT / Thi thật');
     const tb = th.tongHop(P.mbManager, { branchId: r.branchId, ct: 'thuong', soTuan: 8, theo: 'lop', ...k });
@@ -75,14 +75,14 @@ export async function runPrPtV2ChiNhanhTests(t: any) {
     /* PTA rà #1408: Cuối khoá đếm EM (Final đủ môn, bài mới nhất, theo % tổng) — mỗi em đúng một dải; ≤ số bài của bảng Test. */
     const baiCk = (tb.tong['ck-dat'] ?? 0) + (tb.tong['ck-60'] ?? 0) + (tb.tong['ck-50'] ?? 0) + (tb.tong['ck-duoi50'] ?? 0);
     const emCk = r.cuoiKhoa.reduce((a: number, x: number) => a + x, 0);
-    assert(emCk > 0 && emCk <= baiCk, `Cuối khoá ${emCk} em / ${baiCk} bài`);
+    assert(emCk > 0 && emCk <= baiCk, `Cuối khoá ${emCk} HV / ${baiCk} bài`);
     const daThay = new Set<number>();
     ['ck-dat', 'ck-60', 'ck-50', 'ck-duoi50'].forEach((o, i) => {
       const pn = cn.oCuoiKhoaChiNhanh(P.mbManager, { branchId: r.branchId, ct: 'thuong', ...k, o, khoa: 'tong' });
       assert(pn.n === r.cuoiKhoa[i] && pn.rows.length === pn.n, `panel ${o}: ${pn.n} ≠ ${r.cuoiKhoa[i]}`);
       for (const row of pn.rows as any[]) {
         assert(row.baiThuong && row.baiThuong.tong != null, `${o}: dòng không có % tổng`);
-        assert(!daThay.has(row.baiThuong.studentId), `${o}: em ${row.baiThuong.studentId} ở hai dải`);
+        assert(!daThay.has(row.baiThuong.studentId), `${o}: HV ${row.baiThuong.studentId} ở hai dải`);
         daThay.add(row.baiThuong.studentId);
       }
     });

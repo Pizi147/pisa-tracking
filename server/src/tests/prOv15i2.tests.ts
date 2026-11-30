@@ -36,7 +36,7 @@ export async function runPrOv15i2Tests(t: YThucTestKit) {
     return ds.map((r) => r.id as number);
   };
 
-  check('I2-3 · Lưới lớp thường gửi email em', () => thu(() => {
+  check('I2-3 · Lưới lớp thường gửi email HV', () => thu(() => {
     const lop = one(`SELECT c.id FROM classes c JOIN programmes pg ON pg.code = c.programme_code
       WHERE pg.scoring_mode = 'ratio' AND EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.class_id = c.id AND a.status <> 'cancelled') ORDER BY c.id LIMIT 1`);
     assert(lop, 'dữ liệu demo: cần lớp thường có bài');
@@ -82,7 +82,7 @@ export async function runPrOv15i2Tests(t: YThucTestKit) {
   const json = async (r: Response): Promise<any> => { const x = await r.json().catch(() => null); if (!r.ok) throw new Error(`${r.status} ${JSON.stringify(x)}`); return x; };
   const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
 
-  await checkAsync('I2-6 · Xuất điểm Test: cột Lớp không in mã lớp ngoài phạm vi người xuất (em từng học lớp chi nhánh khác); QL chi nhánh kia vẫn thấy đủ', async () => {
+  await checkAsync('I2-6 · Xuất điểm Test: cột Lớp không in mã lớp ngoài phạm vi người xuất (HV từng học lớp chi nhánh khác); QL chi nhánh kia vẫn thấy đủ', async () => {
     const mb = lopFt('MB I2 XD 01', MB), kh = lopFt(`${MA_KHAC} I2 XD 01`, KHAC);
     const ten = 'Lương Thị Thảo';
     const sid = Number(conn.prepare(`INSERT INTO students (student_code, full_name, normalized_name, email, branch_id, status, created_at) VALUES (?,?,?,?,?, 'active', ?)`)

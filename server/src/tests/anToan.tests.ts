@@ -493,11 +493,11 @@ export async function runAnToanTests(t: AnToanTestKit) {
   console.log('\nPR-AN · 8. Bảng kỹ năng đếm bằng chứng một lần cho mọi thẻ Case');
   const casesMod: any = await import('../cases/cases.ts');
 
-  await checkAsync('AN-8 · skillSupportBoard của một em có ≥ 2 Case: đúng MỘT câu hỏi bảng attachments; số trên từng thẻ vẫn đúng', async () => {
+  await checkAsync('AN-8 · skillSupportBoard của một HV có ≥ 2 Case: đúng MỘT câu hỏi bảng attachments; số trên từng thẻ vẫn đúng', async () => {
     const cap = conn.prepare(
       `SELECT student_id, cycle_id FROM sos_cases GROUP BY student_id, cycle_id HAVING COUNT(*) >= 2 ORDER BY student_id LIMIT 1`,
     ).get() as any;
-    assert(cap, 'Bộ demo phải có một em có ít nhất hai Case');
+    assert(cap, 'Bộ demo phải có một HV có ít nhất hai Case');
     let bang: any = null;
     const n = await demCauHoi(/FROM attachments/, () => { bang = casesMod.skillSupportBoard(P.admin, cap.student_id, cap.cycle_id); });
     const the = bang.rows.flatMap((r: any) => r.cases) as any[];

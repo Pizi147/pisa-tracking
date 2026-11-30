@@ -426,7 +426,7 @@ export function setRoles(p: Principal, userId: number, roles: { role: string; br
   if (!roles.length || chiNhanhMat.length) {
     const xt = xemTruocChuyen(userId, p.userId, roles.length ? chiNhanhMat.map((b) => b.id) : undefined);
     const n = xt.soCase + xt.soPa + xt.soTinHieu + xt.soXuLy;
-    if (n > 0) canXacNhan('Đổi vai sẽ chuyển {n} Case / PA của em chi nhánh {cn} cho người khác — vẫn lưu?', { n, cn: roles.length ? chiNhanhMat.map((b) => b.name).join(', ') : 'tất cả' }, 'Vẫn lưu');
+    if (n > 0) canXacNhan('Đổi vai sẽ chuyển {n} Case / PA của HV chi nhánh {cn} cho người khác — vẫn lưu?', { n, cn: roles.length ? chiNhanhMat.map((b) => b.name).join(', ') : 'tất cả' }, 'Vẫn lưu');
   }
   const vaiTruoc = [...cu.reduce((m, g) => m.set(g.key, [...(m.get(g.key) ?? []), ...(g.code ? [g.code] : [])]), new Map<string, string[]>())].map(([role, branches]) => ({ role, branches }));
   return tx(() => {

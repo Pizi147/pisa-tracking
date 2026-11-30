@@ -42,5 +42,5 @@ export function migratePrXetLai(conn: any, applied: string[]) {
   const the = cho.filter((y) => coD.has(y.doi_tuong_id));
   const dong = conn.prepare(`UPDATE yeu_cau_duyet SET trang_thai = 'tu_dong', ly_do_dong = 'Chuyển sang Xét lại lộ trình', xu_ly_luc = ? WHERE id = ? AND trang_thai = 'cho'`);
   for (const y of the) dong.run(new Date().toISOString(), y.id);
-  if (the.length) applied.push(`P9a XET-LAI: ${the.length} thẻ "Mini Test chưa đạt" đang chờ → đóng, em hiện ở việc Xét lại lộ trình (dòng (d)).`);
+  if (the.length) applied.push(`P9a XET-LAI: ${the.length} thẻ "Mini Test chưa đạt" đang chờ → đóng, HV hiện ở việc Xét lại lộ trình (dòng (d)).`);
 }

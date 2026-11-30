@@ -26,7 +26,7 @@ export async function runPrHslLtTests(t: any) {
   };
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
 
-  check('HSLLT-1 · duongDotTest: progress / final / checkpoint → /luot-test/{id} (+ kn hợp lệ); mock, MT0, thiếu kind → /mock-test/; mất lớp + có em → hồ sơ HV', () => {
+  check('HSLLT-1 · duongDotTest: progress / final / checkpoint → /luot-test/{id} (+ kn hợp lệ); mock, MT0, thiếu kind → /mock-test/; mất lớp + có HV → hồ sơ HV', () => {
     assert(d.duongDotTest({ id: 7, kind: 'progress', classId: 3 }) === '/luot-test/7', 'progress');
     assert(d.duongDotTest({ id: 8, kind: 'final', classId: 3 }, 'reading') === '/luot-test/8?kn=reading', 'final + kn');
     assert(d.duongDotTest({ id: 9, kind: 'checkpoint', classId: 3 }, 'abc') === '/luot-test/9', 'kn lạ bỏ');
@@ -53,12 +53,12 @@ export async function runPrHslLtTests(t: any) {
     void TODAY;
   }));
 
-  check('HSLLT-3 · route + điểm vào: App /luot-test/:id → LuotThuongPage; tên em ở bảng điểm lớp thường (lưới, một kỹ năng) mở trang lượt; Quay lại + khu vực nhận trang mới', () => {
+  check('HSLLT-3 · route + điểm vào: App /luot-test/:id → LuotThuongPage; tên HV ở bảng điểm lớp thường (lưới, một kỹ năng) mở trang lượt; Quay lại + khu vực nhận trang mới', () => {
     const app = doc('web/src/App.tsx');
     assert(/<Route path="\/luot-test\/:id" element=\{<LuotThuongPage \/>\} \/>/.test(app) && /import\('\.\/modules\/fasttrack\/LuotThuongPage\.tsx'\)/.test(app), 'route');
-    assert(/to=\{duongDotTest\(\{ id: row\.attemptId, kind: row\.kind\.split\(':'\)\[0\], classId: sheet\.class\.id \}\)\}/.test(doc('web/src/modules/cham/LuoiThuong.tsx')), 'tên em lưới lớp thường');
-    assert(/href=\{duongDotTest\(\{ id: row\.attemptId, kind: row\.kind\.split\(':'\)\[0\], classId: sheet\.class\.id \}, k\)\}/.test(doc('web/src/modules/cham/MotKyNang.tsx')), 'tên em một kỹ năng lớp thường');
-    assert(d.loaiHoSo('/luot-test/5') === 'luot' && d.trangCha('luot', { studentId: 3, tenHv: 'An' }).url === '/hoc-vien/3', 'Quay lại về hồ sơ em');
+    assert(/to=\{duongDotTest\(\{ id: row\.attemptId, kind: row\.kind\.split\(':'\)\[0\], classId: sheet\.class\.id \}\)\}/.test(doc('web/src/modules/cham/LuoiThuong.tsx')), 'tên HV lưới lớp thường');
+    assert(/href=\{duongDotTest\(\{ id: row\.attemptId, kind: row\.kind\.split\(':'\)\[0\], classId: sheet\.class\.id \}, k\)\}/.test(doc('web/src/modules/cham/MotKyNang.tsx')), 'tên HV một kỹ năng lớp thường');
+    assert(d.loaiHoSo('/luot-test/5') === 'luot' && d.trangCha('luot', { studentId: 3, tenHv: 'An' }).url === '/hoc-vien/3', 'Quay lại về hồ sơ HV');
     assert(d.khuVucCuaDuong('/luot-test/5') === 'test', 'mục Test sáng');
   });
 

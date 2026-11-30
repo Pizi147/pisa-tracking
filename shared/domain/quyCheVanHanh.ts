@@ -66,15 +66,15 @@ export function quyCheBaoCaoPh(o: { ft: boolean; chung: boolean; dot: string; ha
   if (o.han && h && o.han < h) return { chu: t('Quá hạn vẫn viết được · việc rời sau 7 ngày') };
   if (o.chung) return { chu: t('Bạn viết phần Chung · GV kỹ năng viết phần môn mình') };
   const han = o.han && h ? shortDate(o.han, h) : null;
-  if (o.ft) return { chu: han ? t('{dot} · hạn {ngay} · bạn viết phần mình cho mọi em', { dot: o.dot, ngay: han }) : t('{dot} · bạn viết phần mình cho mọi em', { dot: o.dot }) };
+  if (o.ft) return { chu: han ? t('{dot} · hạn {ngay} · bạn viết phần mình cho mọi HV', { dot: o.dot, ngay: han }) : t('{dot} · bạn viết phần mình cho mọi HV', { dot: o.dot }) };
   return { chu: han ? t('{dot} · hạn {ngay}', { dot: o.dot, ngay: han }) : o.dot };
 }
 
 /** Q41 Bàn giao môn (GVBM) · Q57 Bàn giao n em (GVCN) — luat/4 L-17: quá hạn em vẫn chuyển. */
 export const quyCheBanGiao = (gvcn: boolean, han: string | null, homNay: string | null): QuyChe => {
   const ngay = han && homNay ? shortDate(han, homNay) : null;
-  const dau = gvcn ? t('Nhận xét chung + Xác nhận') : t('Một câu mỗi em');
-  return { chu: [dau, ngay ? t('hạn {ngay}', { ngay }) : null, t('quá hạn em vẫn chuyển')].filter(Boolean).join(' · ') };
+  const dau = gvcn ? t('Nhận xét chung + Xác nhận') : t('Một câu mỗi HV');
+  return { chu: [dau, ngay ? t('hạn {ngay}', { ngay }) : null, t('quá hạn HV vẫn chuyển')].filter(Boolean).join(' · ') };
 };
 
 /** Q42 Bàn giao khi đổi GV (luat/4 L-18). */
@@ -90,7 +90,7 @@ export const quyCheViecLap = (o: { ky: string; khoang: number | null }): QuyChe 
 /** Q59 Đề xuất chuyển lớp (GVCN) · Q78 / Q79 Chuyển lớp (QL) — luat/4 L-15, L-17; luat/2 C-07. */
 export const quyCheChuyenLop = (o: { deXuat: boolean; ngayNay: boolean; tuan: string | null; homNay: string | null }): QuyChe => (
   o.deXuat ? { chu: t('Head phụ trách lớp nguồn quyết định · duyệt xong bạn nhận việc bàn giao') }
-    : o.ngayNay ? { chu: t('Ngay hôm nay: em sang lớp mới từ hôm nay') }
+    : o.ngayNay ? { chu: t('Ngay hôm nay: HV sang lớp mới từ hôm nay') }
       : { chu: o.tuan && o.homNay ? t('Bắt đầu {tuan} · Case, PA mở sang GV lớp mới', { tuan: tuanLich(o.tuan, o.homNay) }) : t('Bắt đầu Thứ Hai tuần sau · Case, PA mở sang GV lớp mới') }
 );
 
@@ -117,7 +117,7 @@ export function quyCheChotLoTrinh(o: { trungTam: boolean; tutor: number; khacGoi
  */
 export const quyCheXuatBaoCaoPh = (du: boolean): QuyChe => (du
   ? { chu: t('Lớp đủ báo cáo · việc xong khi đã xuất') }
-  : { chu: t('Đợt quá hạn còn thiếu em: việc Xuất hiện 7 ngày từ hạn') });
+  : { chu: t('Đợt quá hạn còn thiếu HV: việc Xuất hiện 7 ngày từ hạn') });
 
 /** Q81 Case chưa có người phụ trách (việc no_owner). */
 export const quyChePhanCong = (): QuyChe => ({ chu: t('Phân công xong, Case về người đó') });

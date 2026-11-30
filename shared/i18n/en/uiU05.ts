@@ -1,7 +1,7 @@
 /** UI-U05 Kế hoạch Test (mockup V11 `thiet-ke/v11/ke-hoach-test.html`) — chữ mới của ô MT, hàng lớp, chip lọc. */
 export const EN_UI_U05 = {
   '{m} không thi': '{m} not taken',
-  'Chưa đủ MT · {n} em': 'Not enough MTs · {n} students',
+  'Chưa đủ MT · {n} HV': 'Not enough MTs · {n} students',
   'Lộ trình chưa đủ MT (3 · RF 2) — Head xếp tiếp': 'Route has fewer MTs than required (3 · RF 2) — the Head schedules more',
   'Chưa đủ MT': 'Not enough MTs',
   'Lớp: {ma}': 'Class: {ma}',

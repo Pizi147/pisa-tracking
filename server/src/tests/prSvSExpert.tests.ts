@@ -139,12 +139,12 @@ export async function runPrSvSExpertTests(t: any) {
     assert(maLoi(() => lichSu(P.cpManager, { loai: 's-ex', id: sid })) === 403, 'lịch sử ngoài phạm vi → 403');
   }));
 
-  check('SSEX-6 · xoá học viên xoá lượt S Ex của em', () => thu(() => {
+  check('SSEX-6 · xoá học viên xoá lượt S Ex của HV', () => thu(() => {
     const sid = em();
     sex.themSEx(P.mbManager, { studentId: sid, tuan });
     assert(xoaHV.BANG_CUA_HOC_VIEN.includes('s_expert'), 'có trong BANG_CUA_HOC_VIEN');
     for (const q of xoaHV.CAU_XOA_HOC_VIEN) if (!q.sql.startsWith('SELECT')) conn.prepare(q.sql).run(sid);
-    assert(!get('SELECT 1 AS c FROM s_expert WHERE student_id = ?', sid), 'dòng của em đã xoá');
+    assert(!get('SELECT 1 AS c FROM s_expert WHERE student_id = ?', sid), 'dòng của HV đã xoá');
   }));
   const { default: Database } = await import('libsql');
   check('SSEX-7 · migrate prSvSExpert chạy lặp được: thiếu bảng thì tạo, lần hai không làm gì', () => {
@@ -235,7 +235,7 @@ export async function runPrSvSExpertTests(t: any) {
     assert(sex.suaSEx(P.sTeacher, id, { tuan }).doi === false, 'GV S cùng chi nhánh lưu y nguyên → doi:false');
   }));
 
-  check('SSEX-12 (nợ 5) · chấm theo chi nhánh ghi danh ACTIVE: em đã rời lớp MB, đang học lớp CP → GV S MB 403, GV S CP chấm; QL nhập hộ như S MT', () => thu(() => {
+  check('SSEX-12 (nợ 5) · chấm theo chi nhánh ghi danh ACTIVE: HV đã rời lớp MB, đang học lớp CP → GV S MB 403, GV S CP chấm; QL nhập hộ như S MT', () => thu(() => {
     const sid = em();
     const { id } = sex.themSEx(P.mbManager, { studentId: sid, tuan });
     const lopCp = get(`SELECT id FROM classes WHERE branch_id = (SELECT id FROM branches WHERE code = 'CP') AND status = 'active' ORDER BY id LIMIT 1`).id;

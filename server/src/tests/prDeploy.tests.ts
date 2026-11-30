@@ -59,10 +59,10 @@ export async function runPrDeployTests(t: YThucTestKit) {
     assert(e?.status === 403, `kỳ vọng 403, được ${e?.status ?? 'không ném'}`);
     khongDoi(truoc, 'dữ liệu đổi sau 403');
   });
-  check('0b-1c · lớp MB nhưng studentIds có em lớp CP → 400, không ghi gì (mọi em phải thuộc lớp của việc)', () => {
+  check('0b-1c · lớp MB nhưng studentIds có HV lớp CP → 400, không ghi gì (mọi HV phải thuộc lớp của việc)', () => {
     const truoc = dem();
     const e = loiCua(() => meeting.createTask(P.mbManager, {
-      kind: 'teacher_task', classId: lopMb, topic: 'reading', title: 'Việc lẫn em chi nhánh khác 0b-1c', studentIds: [...emCua(lopMb), ...emCua(lopCp)],
+      kind: 'teacher_task', classId: lopMb, topic: 'reading', title: 'Việc lẫn HV chi nhánh khác 0b-1c', studentIds: [...emCua(lopMb), ...emCua(lopCp)],
     }));
     assert(e?.status === 400, `kỳ vọng 400, được ${e?.status ?? 'không ném'}`);
     khongDoi(truoc, 'dữ liệu đổi sau 400');
@@ -73,24 +73,24 @@ export async function runPrDeployTests(t: YThucTestKit) {
     const tr = meeting.createTask(P.mbManager, {
       kind: 'teacher_task', classId: lopMb, topic: 'reading', title: 'Việc bỏ trùng 0b-1d', studentIds: [a, a, b, a],
     }) as any;
-    assert(get('SELECT COUNT(*) n FROM task_students WHERE task_id = ?', tr.id).n === 2, 'trùng id phải gộp còn 2 em');
+    assert(get('SELECT COUNT(*) n FROM task_students WHERE task_id = ?', tr.id).n === 2, 'trùng id phải gộp còn 2 HV');
     const sau = dem();
-    assert(sau.links === truoc.links + 2, 'đúng 2 liên kết em');
+    assert(sau.links === truoc.links + 2, 'đúng 2 liên kết HV');
     const e1 = loiCua(() => meeting.createTask(P.mbManager, {
       kind: 'teacher_task', classId: lopMb, topic: 'reading', title: 'Việc quá trần 0b-1d', studentIds: Array.from({ length: 501 }, (_, i) => i + 1),
     }));
-    assert(e1?.status === 400, `501 em: kỳ vọng 400, được ${e1?.status ?? 'không ném'}`);
+    assert(e1?.status === 400, `501 HV: kỳ vọng 400, được ${e1?.status ?? 'không ném'}`);
     const e2 = loiCua(() => meeting.createTask(P.mbManager, {
       kind: 'teacher_task', classId: lopMb, topic: 'reading', title: 'Việc id rác 0b-1d', studentIds: [a, 'abc'],
     }));
     assert(e2?.status === 400, `id rác: kỳ vọng 400, được ${e2?.status ?? 'không ném'}`);
   });
-  check('0b-1e · đường đúng vẫn chạy: QL MB giao cả lớp MB FT 102 → branch_id = MB (từ lớp), mỗi em một Case/PA', () => {
+  check('0b-1e · đường đúng vẫn chạy: QL MB giao cả lớp MB FT 102 → branch_id = MB (từ lớp), mỗi HV một Case/PA', () => {
     const truoc = dem();
     const tr = meeting.createTask(P.mbManager, { kind: 'teacher_task', classId: lopMb, topic: 'speaking', title: 'Việc đường đúng 0b-1e' }) as any;
     assert(tr.branch_id === MB, `branch_id ${tr.branch_id}`);
     const si = all(`SELECT 1 FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status='active' AND s.status='active' AND s.archived_at IS NULL`, lopMb).length;
-    assert(dem().links === truoc.links + si, 'số em được giao khác sĩ số');
+    assert(dem().links === truoc.links + si, 'số HV được giao khác sĩ số');
   });
   check('0b-1f · Quản trị gửi branchId lệch chi nhánh của lớp → 400; việc chi nhánh của QL MB không branchId được gắn MB, của Quản trị giữ Toàn hệ thống', () => {
     const e = loiCua(() => meeting.createTask(P.admin, { kind: 'teacher_task', classId: lopCp, topic: 'reading', title: 'Việc lệch chi nhánh 0b-1f', branchId: MB }));
@@ -136,7 +136,7 @@ export async function runPrDeployTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ Task 0b-2 · Case của em đã chuyển lớp: thấy ở danh sách thì mở được, đóng được (P1)
-  console.log('\nPR-DEPLOY · (0b-2) Case của em đã chuyển lớp: một biểu thức lớp cho danh sách, chi tiết, đóng Case');
+  console.log('\nPR-DEPLOY · (0b-2) Case của HV đã chuyển lớp: một biểu thức lớp cho danh sách, chi tiết, đóng Case');
   const cases: any = await import('../cases/cases.ts');
   const d: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal } = await import('../permissions.ts');
@@ -148,7 +148,7 @@ export async function runPrDeployTests(t: YThucTestKit) {
        JOIN assessment_attempts a ON a.id = sc.attempt_id JOIN classes cl ON cl.id = a.class_id
        JOIN enrollments e ON e.student_id = sc.student_id AND e.class_id = a.class_id AND e.status = 'active'
       WHERE sc.status != 'done' AND cl.is_fast_track = 1 AND cl.branch_id = ?
-        AND (SELECT COUNT(*) FROM enrollments x WHERE x.student_id = sc.student_id AND x.status = 'active') = 1   -- phép kiểm trước có thể để em ở nhiều lớp
+        AND (SELECT COUNT(*) FROM enrollments x WHERE x.student_id = sc.student_id AND x.status = 'active') = 1   -- phép kiểm trước có thể để HV ở nhiều lớp
         AND sc.id NOT IN (${bo.concat(0).map(() => '?').join(',')})
       ORDER BY sc.id LIMIT 1`, cn, ...bo.concat(0));
   const chuyenEm = (sid: number, tu: number, den: number) => {
@@ -158,9 +158,9 @@ export async function runPrDeployTests(t: YThucTestKit) {
   };
   const lopKhacCungCn = (tu: number) => get(`SELECT id FROM classes WHERE branch_id = (SELECT branch_id FROM classes WHERE id = ?) AND is_fast_track = 1 AND status = 'active' AND id != ? ORDER BY id LIMIT 1`, tu, tu).id as number;
   let caseA: any = null;
-  check('0b-2a · em MB FT chuyển sang lớp MB khác: GVCN lớp mới mở được Case (không 403), danh sách và chi tiết khớp; QL MB có nút Hoàn thành và đóng không bị 403; người ngoài chi nhánh 403', () => {
+  check('0b-2a · HV MB FT chuyển sang lớp MB khác: GVCN lớp mới mở được Case (không 403), danh sách và chi tiết khớp; QL MB có nút Hoàn thành và đóng không bị 403; người ngoài chi nhánh 403', () => {
     caseA = caseCoLuot(MB);
-    assert(caseA, 'seed không có Case có lượt của em lớp MB FT');
+    assert(caseA, 'seed không có Case có lượt của HV lớp MB FT');
     const den = lopKhacCungCn(caseA.tu);
     chuyenEm(caseA.sid, caseA.tu, den);
     const gv = gvcnCuaLop(den);
@@ -170,17 +170,17 @@ export async function runPrDeployTests(t: YThucTestKit) {
     const ql = cases.caseDetail(P.mbManager, caseA.caseId);
     assert(ql.viewer?.canClose === true, 'QL MB: nút Hoàn thành phải bật (cùng luật với máy chủ)');
     const dong = maLoi(() => cases.closeCaseOutcome(P.mbManager, caseA.caseId, { outcome: 'improved', note: 'Đóng thử sau chuyển lớp 0b-2a' }));
-    assert(dong !== 403, 'QL MB đóng Case của em đã chuyển lớp bị 403 dù nút bật');
+    assert(dong !== 403, 'QL MB đóng Case của HV đã chuyển lớp bị 403 dù nút bật');
     assert(maLoi(() => cases.caseDetail(P.cpManager, caseA.caseId)) === 403, 'QL CP (ngoài phạm vi) phải 403');
   });
-  check('0b-2b · em chuyển sang CHI NHÁNH khác (MB → CP): QL CP mở Case, nút bật, đóng được; QL MB cũ không còn quyền (403) — danh sách và chi tiết khớp nhau', () => {
+  check('0b-2b · HV chuyển sang CHI NHÁNH khác (MB → CP): QL CP mở Case, nút bật, đóng được; QL MB cũ không còn quyền (403) — danh sách và chi tiết khớp nhau', () => {
     const c = caseCoLuot(MB, [caseA?.caseId ?? 0]);
     assert(c, 'seed không có Case thứ hai');
     chuyenEm(c.sid, c.tu, lopCp);
     const ds = cases.listCases(P.cpManager, { classId: lopCp }).rows as any[];
     const caseRow = get('SELECT student_id, attempt_id, status FROM sos_cases WHERE id = ?', c.caseId);
     const ghiDanh = all(`SELECT class_id, status FROM enrollments WHERE student_id = ?`, c.sid);
-    assert(ds.some((r) => r.id === c.caseId), `QL CP không thấy Case ở danh sách: case ${JSON.stringify(caseRow)} · em ${c.sid} ghi danh ${JSON.stringify(ghiDanh)} · danh sách không lọc lớp: ${(cases.listCases(P.cpManager, {}).rows as any[]).some((r) => r.id === c.caseId)}`);
+    assert(ds.some((r) => r.id === c.caseId), `QL CP không thấy Case ở danh sách: case ${JSON.stringify(caseRow)} · HV ${c.sid} ghi danh ${JSON.stringify(ghiDanh)} · danh sách không lọc lớp: ${(cases.listCases(P.cpManager, {}).rows as any[]).some((r) => r.id === c.caseId)}`);
     const ct = cases.caseDetail(P.cpManager, c.caseId);
     assert(ct.viewer?.canClose === true && ct.classId === lopCp, `QL CP: canClose ${ct.viewer?.canClose}, classId ${ct.classId}`);
     assert(maLoi(() => cases.closeCaseOutcome(P.cpManager, c.caseId, { outcome: 'improved', note: 'Đóng thử sau chuyển chi nhánh 0b-2b' })) !== 403, 'QL CP đóng Case bị 403');
@@ -195,7 +195,7 @@ export async function runPrDeployTests(t: YThucTestKit) {
     assert(cot.includes('goc_class_id') && cot.includes('goc_programme_code'), 'thiếu cột');
     const lech = all(`SELECT sc.id FROM sos_cases sc JOIN assessment_attempts a ON a.id = sc.attempt_id JOIN classes c ON c.id = a.class_id
       WHERE (sc.goc_class_id IS NOT a.class_id OR sc.goc_programme_code IS NOT c.programme_code)
-        /* OV-13l: lượt chưa xong đi theo em sang lớp mới (lộ trình giữ) — lớp gốc của Case vẫn là lớp lúc mở (không đổi khi chuyển lớp). */
+        /* OV-13l: lượt chưa xong đi theo HV sang lớp mới (lộ trình giữ) — lớp gốc của Case vẫn là lớp lúc mở (không đổi khi chuyển lớp). */
         AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = sc.student_id AND e.class_id = sc.goc_class_id AND e.status = 'transferred')
       LIMIT 5`);
     assert(lech.length === 0, `Case lệch lớp gốc: ${lech.map((r) => r.id)}`);
@@ -215,7 +215,7 @@ export async function runPrDeployTests(t: YThucTestKit) {
     return { sid: st.id as number, luot };
   };
   const nhap = (aid: number, dd: Record<string, number>) => { for (const [k, v] of Object.entries(dd)) regular.saveRegularScore(P.admin, aid, k, { score: v, total: 20, lyDo: 'Phép kiểm 0b-3' }); };
-  check('0b-3b · em FOU có Case G+V → lên BE → trượt Writing Progress Test BE ⇒ 2 Case; Case G+V vẫn ghi "G+V" ở mọi chỗ (bảng kỹ năng, Ngăn Case, danh sách); Case Writing BE ghi "Writing"', () => {
+  check('0b-3b · HV FOU có Case G+V → lên BE → trượt Writing Progress Test BE ⇒ 2 Case; Case G+V vẫn ghi "G+V" ở mọi chỗ (bảng kỹ năng, Ngăn Case, danh sách); Case Writing BE ghi "Writing"', () => {
     const em = taoEm('MB FOU 12');
     nhap(em.luot('progress')!, { listening: 18, reading: 18, writing: 11, speaking: 18 });
     const gv = all('SELECT * FROM sos_cases WHERE student_id = ? ORDER BY id', em.sid);
@@ -224,12 +224,12 @@ export async function runPrDeployTests(t: YThucTestKit) {
     assert(caseGv.goc_programme_code === 'FOU' && caseGv.goc_class_id === classId('MB FOU 12'), `lớp gốc ${caseGv.goc_class_id}/${caseGv.goc_programme_code}`);
     const be = get(`SELECT id FROM classes WHERE programme_code = 'BE' AND branch_id = ? AND status = 'active' ORDER BY id LIMIT 1`, MB).id as number;
     const r = transitionSvc.applyTransition(P.admin, { fromClassId: classId('MB FOU 12'), effectiveDate: t.TODAY, dongs: [{ studentId: em.sid, huong: 'len_lop', toClassId: be }] });
-    assert(r.done.length === 1, `không chuyển được em: ${JSON.stringify(r)}`);
+    assert(r.done.length === 1, `không chuyển được HV: ${JSON.stringify(r)}`);
     const sau = get('SELECT * FROM sos_cases WHERE id = ?', caseGv.id);
     assert(sau.goc_programme_code === 'FOU' && sau.goc_class_id === caseGv.goc_class_id, 'lớp gốc đổi sau khi chuyển lớp');
     regular.planRegularTests(P.admin, be, { studentIds: [em.sid], kinds: ['progress'] });   // Progress Test BE có thể đã qua lúc em vào — QL xếp bù (như pb2bSeed)
     const luotBe = em.luot('progress', be);
-    assert(luotBe, 'em chưa có bài Progress Test ở BE');
+    assert(luotBe, 'HV chưa có bài Progress Test ở BE');
     nhap(luotBe!, { listening: 18, reading: 18, writing: 10, speaking: 18 });
     const cs = all('SELECT * FROM sos_cases WHERE student_id = ? ORDER BY id', em.sid);
     assert(cs.length === 2, `phải 2 Case (G+V của FOU, Writing của BE): ${cs.length}`);
@@ -252,15 +252,15 @@ export async function runPrDeployTests(t: YThucTestKit) {
     const tong = (b.rows as any[]).reduce((n, x) => n + x.cases.length, 0);
     assert(tong === 2, `Σ Case trên bảng kỹ năng phải 2: ${tong}`);
   });
-  check('0b-3c · GV báo tay Case Writing (QuickReport) cho em đã lên BE khi còn Case G+V của FOU mở → Case mới của BE, không bị chặn "đang có Case" và không gộp vào G+V', () => {
+  check('0b-3c · GV báo tay Case Writing (QuickReport) cho HV đã lên BE khi còn Case G+V của FOU mở → Case mới của BE, không bị chặn "đang có Case" và không gộp vào G+V', () => {
     const em = taoEm('MB FOU 12');
     nhap(em.luot('progress')!, { listening: 18, reading: 18, writing: 11, speaking: 18 });
     const caseGv = get('SELECT * FROM sos_cases WHERE student_id = ? AND category = ?', em.sid, 'writing');
     const be = get(`SELECT id FROM classes WHERE programme_code = 'BE' AND branch_id = ? AND status = 'active' ORDER BY id LIMIT 1`, MB).id as number;
     const r = transitionSvc.applyTransition(P.admin, { fromClassId: classId('MB FOU 12'), effectiveDate: t.TODAY, dongs: [{ studentId: em.sid, huong: 'len_lop', toClassId: be }] });
-    assert(r.done.length === 1, 'không chuyển được em');
+    assert(r.done.length === 1, 'không chuyển được HV');
     const nn = d.issuesForTopic('writing', 'BE').find((x: any) => !d.laKhac?.(x.code))?.code ?? d.issuesForTopic('writing', 'BE')[0].code;
-    const co = cases.reportIssue(P.admin, { studentId: em.sid, topic: 'writing', primaryCode: nn, observation: 'Phép kiểm 0b-3c', title: 'GV báo tay Writing BE 0b-3c', summary: 'Em viết sai cấu trúc câu phức nhiều lần ở bài BE', idempotencyKey: `deploy-tay-${em.sid}` });
+    const co = cases.reportIssue(P.admin, { studentId: em.sid, topic: 'writing', primaryCode: nn, observation: 'Phép kiểm 0b-3c', title: 'GV báo tay Writing BE 0b-3c', summary: 'HV viết sai cấu trúc câu phức nhiều lần ở bài BE', idempotencyKey: `deploy-tay-${em.sid}` });
     assert(co.id !== caseGv.id, 'Case tay bị gộp vào Case G+V của FOU');
     assert(get('SELECT goc_programme_code AS g FROM sos_cases WHERE id = ?', co.id).g === 'BE', 'Case tay phải mang chương trình gốc BE');
     assert(get('SELECT goc_programme_code AS g FROM sos_cases WHERE id = ?', caseGv.id).g === 'FOU', 'Case G+V vẫn FOU');
@@ -336,15 +336,15 @@ export async function runPrDeployTests(t: YThucTestKit) {
       assert(k.includes('xoa_du_lieu_backfill_at') && k.includes('khoi_tao_moi_at'), `khoá: ${k}`);
     } finally { c.close(); }
   });
-  check('DEPLOY-1b · init → em thôi học đã "Bỏ lưu trữ" (status finished, archived_at NULL) → migrate → em VẪN ngoài Lưu trữ', () => {
+  check('DEPLOY-1b · init → HV thôi học đã "Bỏ lưu trữ" (status finished, archived_at NULL) → migrate → HV VẪN ngoài Lưu trữ', () => {
     const f = dbInit((c) => {
-      c.prepare(`INSERT INTO students (student_code, full_name, normalized_name, status, finished_at, archived_at, created_at) VALUES ('PISA-900001', 'Em đã bỏ lưu trữ', 'em da bo luu tru', 'finished', '2026-09-30', NULL, '2026-09-01')`).run();
+      c.prepare(`INSERT INTO students (student_code, full_name, normalized_name, status, finished_at, archived_at, created_at) VALUES ('PISA-900001', 'HV đã bỏ lưu trữ', 'HV da bo luu tru', 'finished', '2026-09-30', NULL, '2026-09-01')`).run();
     });
     migrateTurso(f);
     const c = new Database(f, { readonly: true });
     try {
       const r = c.prepare("SELECT archived_at FROM students WHERE student_code = 'PISA-900001'").get() as any;
-      assert(r && r.archived_at === null, `migrate lưu trữ lại em QL đã Bỏ lưu trữ: ${JSON.stringify(r)}`);
+      assert(r && r.archived_at === null, `migrate lưu trữ lại HV QL đã Bỏ lưu trữ: ${JSON.stringify(r)}`);
     } finally { c.close(); }
   });
   check('DEPLOY-1c · init → migrate (nhánh Turso) HAI lần: applied = [] cả hai lần, ảnh chụp mọi bảng + cấu trúc giống hệt (trừ case_engine_migrated_at)', () => {
@@ -425,7 +425,7 @@ export async function runPrDeployTests(t: YThucTestKit) {
   check('DEPLOY-2e · PR-SO (DEP-gỡ): DB KHÔNG có dấu khoi_tao_moi_at cũng không còn bước chuyển dữ liệu cũ — PA hạn Chủ nhật giữ nguyên', () => {
     const f = dbInit((c) => {
       c.prepare("DELETE FROM demo_config WHERE key = 'khoi_tao_moi_at'").run();
-      const st = Number(c.prepare(`INSERT INTO students (student_code, full_name, normalized_name, status, created_at) VALUES ('PISA-900002', 'Em DB cũ', 'em db cu', 'active', '2026-09-01')`).run().lastInsertRowid);
+      const st = Number(c.prepare(`INSERT INTO students (student_code, full_name, normalized_name, status, created_at) VALUES ('PISA-900002', 'HV DB cũ', 'HV db cu', 'active', '2026-09-01')`).run().lastInsertRowid);
       const cs = Number(c.prepare(`INSERT INTO sos_cases (student_id, topic, category, origin_kind, status, created_at) VALUES (?, 'listening', 'listening', 'teacher_report', 'in_progress', '2026-09-01')`).run(st).lastInsertRowid);
       c.prepare(`INSERT INTO case_interventions (case_id, kind, description, status, action_due, created_at) VALUES (?, 'teaching_adjust', 'PA cũ', 'started', '2026-10-04', '2026-09-01')`).run(cs);
     });
@@ -442,7 +442,7 @@ export async function runPrDeployTests(t: YThucTestKit) {
     const f = dbInit((c) => {
       vaiQuyen = c.prepare(`SELECT rp.role_id, rp.permission_id FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.key = 'manager' ORDER BY rp.permission_id LIMIT 1`).get();
       c.prepare('DELETE FROM role_permissions WHERE role_id = ? AND permission_id = ?').run(vaiQuyen.role_id, vaiQuyen.permission_id);
-      const st = Number(c.prepare(`INSERT INTO students (student_code, full_name, normalized_name, status, created_at) VALUES ('PISA-900003', 'Em có ngày thi', 'em co ngay thi', 'active', '2026-09-01')`).run().lastInsertRowid);
+      const st = Number(c.prepare(`INSERT INTO students (student_code, full_name, normalized_name, status, created_at) VALUES ('PISA-900003', 'HV có ngày thi', 'HV co ngay thi', 'active', '2026-09-01')`).run().lastInsertRowid);
       c.prepare(`INSERT INTO learning_cycles (student_id, seq, route, started_at, status, exam_date, created_at) VALUES (?, 1, 'LT1', '2026-09-01', 'active', '2026-12-12', '2026-09-01')`).run(st);
     });
     const a = migrateTurso(f);

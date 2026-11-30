@@ -24,9 +24,9 @@ export const EN_OV13O = {
   'hôm nay {ngay} · tuần': 'today {ngay} · week',
   '{n} việc {nhom}. Bấm để mở Công việc': '{n} {nhom} tasks. Click to open Tasks',
   'không quá hạn': 'none overdue',
-  'Phiếu bàn giao đã xác nhận / số em có quyết định chuyển lớp': 'Handover forms confirmed / students with a move decision',
-  'Môn {mon}: số em đã ghi bàn giao / số em cần ghi': '{mon}: students with handover written / students needing one',
-  'Bàn giao{mon} {da}/{n} em': 'Handover{mon} {da}/{n}',
+  'Phiếu bàn giao đã xác nhận / số HV có quyết định chuyển lớp': 'Handover forms confirmed / students with a move decision',
+  'Môn {mon}: số HV đã ghi bàn giao / số HV cần ghi': '{mon}: students with handover written / students needing one',
+  'Bàn giao{mon} {da}/{n} HV': 'Handover{mon} {da}/{n}',
   'Học viên đang học': 'Students studying',
   'Lớp đang dạy': 'Classes taught',
   'Chưa có phân công lớp nào đang hiệu lực.': 'No active class assignments.',
@@ -34,7 +34,7 @@ export const EN_OV13O = {
   'Bài quá hạn': 'Overdue papers',
   'Bài quá hạn chưa nhập điểm': 'Overdue papers not scored',
   'Khung': 'Track',
-  'Một bài = một kỹ năng của một em trong một lượt, tuần Test đã bắt đầu. Cùng số với Lịch Test. Khác với số ở khối Việc đang có, vốn đếm việc.':
+  'Một bài = một kỹ năng của một HV trong một lượt, tuần Test đã bắt đầu. Cùng số với Lịch Test. Khác với số ở khối Việc đang có, vốn đếm việc.':
     'One paper = one skill of one student in one round, test week started. Same number as Test schedule. Differs from Current tasks, which counts tasks.',
   'Kết quả gần nhất của lớp đang dạy': 'Latest results of classes taught',
   'môn bạn dạy': 'your subject',

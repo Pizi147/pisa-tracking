@@ -56,12 +56,12 @@ try {
   console.table([...dong.map((g) => ({ 'Chi nhánh': g.cn, 'Đang học': g.tong, 'Có TVV': g.co, '% có': pt(g.co, g.tong), 'Chưa TVV': g.chua,
     '· có chữ TVV cũ': g.tenCu, 'TVV sai': g.sai, 'TVV hoạt động': soTvv.get(g.id) ?? 0, 'QL chi nhánh': soQl.get(g.id) ?? 0 })), { 'Chi nhánh': 'TỔNG', 'Đang học': tong.tong, 'Có TVV': tong.co, '% có': pt(tong.co, tong.tong), 'Chưa TVV': tong.chua,
     '· có chữ TVV cũ': tong.tenCu, 'TVV sai': tong.sai, 'TVV hoạt động': '', 'QL chi nhánh': '' }]);
-  console.log('Chú thích: "có chữ TVV cũ" = ô TVV chữ (trước OV-2b) còn tên, chưa chọn người · "TVV sai" = người đã nghỉ / không còn vai TVV / khác chi nhánh của em.');
-  console.log(`Mục tiêu (overhaul 07): ≥ 95 % em đang học có TVV, hoặc chủ SP chấp nhận phần còn lại về QL. Hiện: ${pt(tong.co, tong.tong)}.`);
+  console.log('Chú thích: "có chữ TVV cũ" = ô TVV chữ (trước OV-2b) còn tên, chưa chọn người · "TVV sai" = người đã nghỉ / không còn vai TVV / khác chi nhánh của HV.');
+  console.log(`Mục tiêu (overhaul 07): ≥ 95 % HV đang học có TVV, hoặc chủ SP chấp nhận phần còn lại về QL. Hiện: ${pt(tong.co, tong.tong)}.`);
 
   if (lopThieu.size) {
-    console.log('\nLớp còn em chưa có TVV hợp lệ (gán ở lớp → Học viên → "Sửa thông tin" → cột TVV):');
-    for (const [k, n] of [...lopThieu].sort((a, b) => a[0].localeCompare(b[0]))) console.log(`  ${k}: ${n} em`);
+    console.log('\nLớp còn HV chưa có TVV hợp lệ (gán ở lớp → Học viên → "Sửa thông tin" → cột TVV):');
+    for (const [k, n] of [...lopThieu].sort((a, b) => a[0].localeCompare(b[0]))) console.log(`  ${k}: ${n} HV`);
   }
 } catch (e) {
   console.error(`[dem-tvv] ${e.message}`);

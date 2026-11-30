@@ -85,7 +85,7 @@ export async function runPrSuaQuyenTests(t: any) {
     assert(ms.metricSet(P.mbManager, 'pa-co-ket-qua').ids.length > 0 && ms.metricSet(bp, 'pa-co-ket-qua').ids.length === 0, 'chỉ số PA có kết quả: BPXL có PA');
     /* N63 ⑤: BPXL vẫn xem Phối hợp của em — nhưng không có nội dung Case (nguyên nhân = Mô tả Case). */
     const phBp = JSON.stringify(ph.coordinationOfStudent(bp, c.sid));
-    assert(!phBp.includes(c.title) && !(c.summary && phBp.includes(c.summary)), 'Phối hợp SOS của em: BPXL thấy nội dung Case');
+    assert(!phBp.includes(c.title) && !(c.summary && phBp.includes(c.summary)), 'Phối hợp SOS của HV: BPXL thấy nội dung Case');
     const lt = one(`SELECT a.id FROM assessment_attempts a JOIN classes cl ON cl.id = a.class_id JOIN branches b ON b.id = cl.branch_id
        WHERE b.code = 'MB' AND a.kind IN ('progress', 'final') AND EXISTS (SELECT 1 FROM sos_cases sc WHERE sc.student_id = a.student_id) ORDER BY a.id LIMIT 1`)?.id;
     if (lt) {
@@ -191,20 +191,20 @@ export async function runPrSuaQuyenTests(t: any) {
       && nguon('web/src/modules/cases/CapNhatTuan.tsx').includes('toiDa: TRAN_NOI_DUNG_TUTOR'), 'Nội dung buổi tutor còn cắt lặng / không báo trần tại ô');
   });
 
-  check(`SQ-5 · N66: Hoàn tác khai / sửa cấp bậc MỘT em — khai mới → về chưa khai; Head sửa → về bậc trước (nhật ký máy chủ); GVCN gửi duyệt → rút thẻ; bậc lệch → 400; trần ${TRAN_GHI_LO.hoanTacCapBacEm} câu`, () => thu(() => {
+  check(`SQ-5 · N66: Hoàn tác khai / sửa cấp bậc MỘT HV — khai mới → về chưa khai; Head sửa → về bậc trước (nhật ký máy chủ); GVCN gửi duyệt → rút thẻ; bậc lệch → 400; trần ${TRAN_GHI_LO.hoanTacCapBacEm} câu`, () => thu(() => {
     const em = emFt('NOT EXISTS (SELECT 1 FROM y_thuc_khai_bac k WHERE k.student_id = s.id)');
-    assert(em, 'seed thiếu em MB FT 101 chưa khai bậc');
+    assert(em, 'seed thiếu HV MB FT 101 chưa khai bậc');
     const gvcn = P.coreTeacher;
     const bac = () => one('SELECT bac FROM y_thuc_khai_bac WHERE student_id = ?', em.id)?.bac ?? null;
-    xuLy.khaiBac(gvcn, em.id, { bac: 1, ghiChu: 'Khai thử RA-2511 một em' });
+    xuLy.khaiBac(gvcn, em.id, { bac: 1, ghiChu: 'Khai thử RA-2511 một HV' });
     assert(bac() === 1, 'khai bậc 1');
     assert(ma(() => lo.hoanTacCapBacEm(gvcn, em.id, { bac: 2 })) === 400 && bac() === 1, 'bậc gửi lệch bậc vừa lưu → 400, không đổi');
     xoaNho(); const c0 = soCauSql();
     trongBoNho(() => lo.hoanTacCapBacEm(gvcn, em.id, { bac: 1 }));
     const n = soCauSql() - c0;
     assert(bac() === null, 'Hoàn tác khai mới → về chưa khai');
-    assert(n <= TRAN_GHI_LO.hoanTacCapBacEm, `Hoàn tác một em ${n} câu > ${TRAN_GHI_LO.hoanTacCapBacEm}`);
-    console.log(`    Hoàn tác một em: ${n} câu`);
+    assert(n <= TRAN_GHI_LO.hoanTacCapBacEm, `Hoàn tác một HV ${n} câu > ${TRAN_GHI_LO.hoanTacCapBacEm}`);
+    console.log(`    Hoàn tác một HV: ${n} câu`);
     xuLy.khaiBac(gvcn, em.id, { bac: 1, ghiChu: 'Khai lại RA-2511' });
     xoaNho();
     xuLy.suaKhaiBac(P.mbManager, em.id, { bac: 2, ghiChu: 'Head sửa thử RA-2511', bacCu: 1 });
@@ -246,7 +246,7 @@ export async function runPrSuaQuyenTests(t: any) {
     assert(classes.classOverview(P.mbManager, MB_FT).viewer.canDoiChuongTrinh === true, 'cờ Head phải true');
   }));
 
-  check('SQ-9 · Q4: Admin chi nhánh em nhập được KQ thi thật; Admin chi nhánh khác 403; GVCN / TVV / CX như cũ', () => thu(() => {
+  check('SQ-9 · Q4: Admin chi nhánh HV nhập được KQ thi thật; Admin chi nhánh khác 403; GVCN / TVV / CX như cũ', () => thu(() => {
     const em = emFt();
     const adMb = loadPrincipal(nguoi('office_admin', 'MB'));
     const adKhac = loadPrincipal(one(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN branches b ON b.id = ur.branch_id
@@ -291,19 +291,19 @@ export async function runPrSuaQuyenTests(t: any) {
     }
   }));
 
-  check('SQ-15 · em Kết thúc học: sửa điểm MT cũ thành trượt KHÔNG sinh Case mới (đối chứng: em đang học thì có)', () => {
+  check('SQ-15 · HV Kết thúc học: sửa điểm MT cũ thành trượt KHÔNG sinh Case mới (đối chứng: HV đang học thì có)', () => {
     const luot = one(`SELECT a.id, a.student_id AS sid FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.status = 'active'
         WHERE a.class_id = ? AND a.kind = 'mock' AND a.status = 'done' AND a.lich_su = 0
           AND NOT EXISTS (SELECT 1 FROM sos_cases sc WHERE sc.student_id = a.student_id AND sc.status != 'done')
           AND NOT EXISTS (SELECT 1 FROM case_signals g WHERE g.attempt_id = a.id)
           AND (SELECT COUNT(*) FROM assessment_scores x WHERE x.attempt_id = a.id AND x.band IS NOT NULL) >= 5 ORDER BY a.id LIMIT 1`, MB_FT);
-    assert(luot, 'seed thiếu lượt MT đã xong của em không có Case mở');
+    assert(luot, 'seed thiếu lượt MT đã xong của HV không có Case mở');
     const dem = () => one('SELECT COUNT(*) AS n FROM sos_cases WHERE student_id = ?', luot.sid).n as number;
     const truot = () => { for (const k of ['listening', 'reading']) svc.saveScore(P.admin, luot.id, k, { rawScore: 3, rawTotal: 40, lyDo: 'Sửa thử RA-2511' }); };
     const doi = thu(() => { const n0 = dem(); truot(); return dem() - n0; });
-    assert(doi > 0, `đối chứng: em đang học sửa trượt phải có Case mới (có ${doi})`);
+    assert(doi > 0, `đối chứng: HV đang học sửa trượt phải có Case mới (có ${doi})`);
     const ket = thu(() => { conn.prepare(`UPDATE students SET status = 'finished' WHERE id = ?`).run(luot.sid); xoaNho(); const n0 = dem(); truot(); return dem() - n0; });
-    assert(ket === 0, `em Kết thúc học: sinh ${ket} Case mới`);
+    assert(ket === 0, `HV Kết thúc học: sinh ${ket} Case mới`);
   });
 
   check('SQ-16 · PA bổ trợ đã tạo giữ số buổi / tuần lúc tạo (mô tả), không theo cấu hình mới', () => thu(() => {

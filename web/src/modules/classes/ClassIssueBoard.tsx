@@ -44,7 +44,7 @@ export function VanDeKyNang({ classId, category }: { classId: number; category: 
           <table className="w-full min-w-[520px] table-fixed text-sm">
             <thead>
               <tr>
-                <Th align="center" hint={t('Học viên ĐANG HỌC lớp này và có Case chưa xong ở kỹ năng này. Một em có hai Case cùng kỹ năng vẫn là một em.')}>{t('HV gặp vấn đề')}</Th>
+                <Th align="center" hint={t('Học viên ĐANG HỌC lớp này và có Case chưa xong ở kỹ năng này. Một HV có hai Case cùng kỹ năng vẫn là một HV.')}>{t('HV gặp vấn đề')}</Th>
                 <Th align="center" hint={t('Mọi Case ở kỹ năng này, kể cả đã xong.')}>Case</Th>
                 <Th align="center" hint={t('Case chưa xong.')}>{t('Đang theo dõi')}</Th>
                 <Th align="center" hint={t('Case có ít nhất một phương án (không tính phương án theo quy chế chưa được xác nhận).')}>{t('Đã có PA')}</Th>

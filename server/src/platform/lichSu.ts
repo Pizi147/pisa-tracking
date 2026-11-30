@@ -227,7 +227,7 @@ function cuaLop(p: Principal, loai: 'lop' | 'phan-cong' | 'gop-y' | 'nhap-hv', c
     for (const x of ds) if (!xem.has(x.khoa)) xem.set(x.khoa, x.sid !== null && xemLichSuHv(p, x.sid));
     const an = [...xem.values()].filter((v) => !v).length;
     return [...ds.filter((x) => xem.get(x.khoa)).map(({ sid: _s, khoa: _k, ...x }) => x),
-      ...(an ? [{ ten: `Sửa cả lớp · ${an} em`, cu: null, moi: null }] : [])];
+      ...(an ? [{ ten: `Sửa cả lớp · ${an} HV`, cu: null, moi: null }] : [])];
   };
   const dong = tho.dong.map((d) => ({
     ...d, truong: (d.truong as TruongNhom[]).flatMap(({ lo, ...x }): TruongLs[] => (lo ? moLo(lo[0], lo[1]) : [{ ...x, cu: hien(x.cu), moi: hien(x.moi) }])),
@@ -312,7 +312,7 @@ function thiThat(p: Principal, cycleId: number, tiep: number | null): TrangLs {
   const c = db().prepare('SELECT student_id, created_at, route, programme_code FROM learning_cycles WHERE id = ?').get(cycleId) as { student_id: number; created_at: string; route: string | null; programme_code: string | null } | undefined;
   if (!c) throw notFound('Không tìm thấy lộ trình.');
   /* OV-15i1: cùng cổng với lịch sử hồ sơ em (`loai=hv`) — GVBM không xem. */
-  if (!xemLichSuHv(p, c.student_id)) throw forbidden('Chỉ Head, GVCN, Tư vấn viên và CX của em xem được lịch sử.');
+  if (!xemLichSuHv(p, c.student_id)) throw forbidden('Chỉ Head, GVCN, Tư vấn viên và CX của HV xem được lịch sử.');
   const kt = !c.route && !!kyThiCuaChuongTrinh(c.programme_code);
   /* SUA-LUU-TRU: hỏi quyền nhập MỘT lần, chỉ khi có mục khôi phục được (Lịch sử không có mục nào như thế → không thêm câu). */
   let nhap: boolean | undefined;

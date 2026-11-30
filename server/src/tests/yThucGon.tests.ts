@@ -131,7 +131,7 @@ export async function runYThucGonTests(t: YThucTestKit) {
     const vUnhandled = ghi(sA.sid, 'Chưa xử lý — dùng để kiểm GET /classes/:id/violations', newOn);
     const vPrep = ghi(sB.sid, 'Vi phạm thứ ba của lớp — nhóm khác, ngày cũ', oldOn, 'conduct');
     const vDone = ghi(sA.sid, 'Sẽ nằm trong lần xử lý đã xong — kiểm nhãn Đã xử lý', oldOn, 'attendance');
-    xuLySvc.xacNhanXuLy(gvcn, sA.sid, { violationIds: [vDone], performedOn: TODAY, note: 'Đã nhắc nhở em và báo gia đình' });
+    xuLySvc.xacNhanXuLy(gvcn, sA.sid, { violationIds: [vDone], performedOn: TODAY, note: 'Đã nhắc nhở HV và báo gia đình' });
     const vLeft = ghi(sLeft.sid, 'Học viên này sẽ rời lớp — không được xuất hiện trong bảng', newOn);
     conn.prepare(`UPDATE enrollments SET status = 'withdrawn', ended_at = ? WHERE student_id = ? AND class_id = ?`).run(TODAY, sLeft.sid, CLASS);
 

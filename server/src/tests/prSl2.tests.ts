@@ -62,14 +62,14 @@ export async function runPrSl2Tests(t: YThucTestKit) {
     assert(n('ft') + n('thuong') === ms(ql, 'case-xac-dinh-nguyen-nhan-qua-han', { branchId: MB }).n, 'FT + thường = gộp');
   });
 
-  check('SL2-2 · Đang SOS = SOS hiện tại: cùng tập chỉ số + cột SOS Tổng quan, một em một dòng, không lọc tuần', () => {
+  check('SL2-2 · Đang SOS = SOS hiện tại: cùng tập chỉ số + cột SOS Tổng quan, một HV một dòng, không lọc tuần', () => {
     const ql = P.mbManager;
     xoaNho();
     const r = hvSos.dangSos(ql, { phamVi: 'chi-nhanh', branchId: MB });
     const em = r.rows.map((x: any) => x.studentId);
     const sos = ms(ql, 'hv-sos-hien-tai', { branchId: MB });
-    assert(em.length === new Set(em).size, `một em một dòng: ${em.length} dòng / ${new Set(em).size} em`);
-    assert(tap(em) === tap(sos.ids), `Đang SOS ${new Set(em).size} em ≠ SOS hiện tại ${sos.n}`);
+    assert(em.length === new Set(em).size, `một HV một dòng: ${em.length} dòng / ${new Set(em).size} HV`);
+    assert(tap(em) === tap(sos.ids), `Đang SOS ${new Set(em).size} HV ≠ SOS hiện tại ${sos.n}`);
     for (const ct of KHUNG) {
       xoaNho();
       const b = bang.bangChiNhanh(ql, { branchId: MB, ct, chuY: true });
@@ -86,19 +86,19 @@ export async function runPrSl2Tests(t: YThucTestKit) {
     }
   });
 
-  check('SL2-3 · Đang SOS theo phạm vi trang: TVV "HV của tôi" chỉ em mình tư vấn; GV "Lớp tôi dạy" chỉ lớp mình', () => {
+  check('SL2-3 · Đang SOS theo phạm vi trang: TVV "HV của tôi" chỉ HV mình tư vấn; GV "Lớp tôi dạy" chỉ lớp mình', () => {
     const tvvId = one(`SELECT s.consultant_user_id AS u FROM students s WHERE s.consultant_user_id IS NOT NULL
       GROUP BY s.consultant_user_id ORDER BY COUNT(*) DESC LIMIT 1`)?.u;
     if (tvvId) {
       xoaNho();
       const r = hvSos.dangSos(loadPrincipal(tvvId), { phamVi: 'cua-toi' });
-      for (const x of r.rows) assert(one(`SELECT consultant_user_id AS u FROM students WHERE id = ?`, x.studentId).u === tvvId, `TVV thấy em ngoài phạm vi: ${x.ten}`);
+      for (const x of r.rows) assert(one(`SELECT consultant_user_id AS u FROM students WHERE id = ?`, x.studentId).u === tvvId, `TVV thấy HV ngoài phạm vi: ${x.ten}`);
     }
     const gv = P.coreTeacher;
     xoaNho();
     const r = hvSos.dangSos(gv, { phamVi: 'toi' });
     const lopToi = new Set(gv.assignments.map((a: any) => a.classId));
-    assert(r.rows.length > 0, 'GVCN MB FT 101 phải thấy em SOS của lớp mình (demo)');
+    assert(r.rows.length > 0, 'GVCN MB FT 101 phải thấy HV SOS của lớp mình (demo)');
     for (const x of r.rows) assert(lopToi.has(x.classId), `GV thấy lớp ngoài phân công: ${x.classCode}`);
   });
 

@@ -408,7 +408,7 @@ export default function MockDetailPage() {
           </span>
           <span className="mt-1 block">
             {d.result.overall !== null ? <ODiemOverall band={d.result.overall} kyVong={d.result.expectation} />
-              : d.result.khongDuBoMon ? <NhanKq kq="thieu" title={t('Em không học đủ bốn kỹ năng ở lượt này')}>{t('Không đủ bộ môn')}</NhanKq>
+              : d.result.khongDuBoMon ? <NhanKq kq="thieu" title={t('HV không học đủ bốn kỹ năng ở lượt này')}>{t('Không đủ bộ môn')}</NhanKq>
               : <span className="text-xl font-bold leading-none text-slate-600">—</span>}
           </span>
         </div>

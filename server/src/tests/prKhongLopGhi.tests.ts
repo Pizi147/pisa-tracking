@@ -36,7 +36,7 @@ export async function runPrKhongLopGhiTests(t: YThucTestKit) {
     return aid;
   };
 
-  check('KLG-1 · lượt không lớp (lộ trình FOU): QL chi nhánh của em nhập điểm tỷ lệ được, kết quả theo chương trình lộ trình', () => thu(() => {
+  check('KLG-1 · lượt không lớp (lộ trình FOU): QL chi nhánh của HV nhập điểm tỷ lệ được, kết quả theo chương trình lộ trình', () => thu(() => {
     const a = luotKhongLop();
     regular.saveRegularScore(P.mbManager, a, 'listening', { score: 15, total: 20 }, TODAY);
     assert(one(`SELECT raw_score FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`, a)?.raw_score === 15, 'điểm phải lưu');

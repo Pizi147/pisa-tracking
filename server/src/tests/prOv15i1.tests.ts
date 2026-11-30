@@ -68,14 +68,14 @@ export async function runPrOv15i1Tests(t: YThucTestKit) {
   const soNk = (action: string, et: string, id: number) => one('SELECT COUNT(*) n FROM audit_logs WHERE action = ? AND entity_type = ? AND entity_id = ?', action, et, id).n as number;
 
   const them = await ghi(QL, '/intake/commit', 'POST', { classId: lop, idempotencyKey: `ov15i1-${Date.now()}`, rows: [
-    { fullName: 'OV15i1 Em A', email: 'a.ov15i1@demo.test', dob: '2010-01-01', target: 7 },
-    { fullName: 'OV15i1 Em B', email: 'b.ov15i1@demo.test', dob: '2010-02-02', target: 6.5 },
+    { fullName: 'OV15i1 HV A', email: 'a.ov15i1@demo.test', dob: '2010-01-01', target: 7 },
+    { fullName: 'OV15i1 HV B', email: 'b.ov15i1@demo.test', dob: '2010-02-02', target: 6.5 },
   ] });
   const [a, b] = them.studentIds as number[];
   const cy = one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, a).id as number;
 
   try {
-    await checkAsync('OV15i1-2 · Góp ý: câu nhật ký đi chỉ mục (entity_type, action, entity_id) — không đọc dòng việc khác của em; mã lớp có "_" không khớp lớp khác', async () => {
+    await checkAsync('OV15i1-2 · Góp ý: câu nhật ký đi chỉ mục (entity_type, action, entity_id) — không đọc dòng việc khác của HV; mã lớp có "_" không khớp lớp khác', async () => {
       const plan = (conn.prepare(`EXPLAIN QUERY PLAN ${lichSuMod.sqlNhatKy(lichSuMod.DK_GOP_Y)}`).all(lop, maLop.length + 3, `${maLop} · `, 1e12, 60) as any[])
         .map((r) => r.detail).join(' | ');
       assert(/idx_audit_viec \(entity_type=\? AND action=\? AND entity_id=\?/.test(plan), `kế hoạch: ${plan}`);
@@ -119,9 +119,9 @@ export async function runPrOv15i1Tests(t: YThucTestKit) {
       assert(new Set(ids).size === ids.length && new Set(cung).size === 24 && cung.length === 24, `đọc được ${cung.length}/24 · ${ids.length} mục`);
     });
 
-    await checkAsync('OV15i1-4 · Quyền một mức: thi-that cùng cổng với hv — GVBM xem được hồ sơ em nhưng 403 lịch sử Bước tiếp / thi thật; QL 200', async () => {
+    await checkAsync('OV15i1-4 · Quyền một mức: thi-that cùng cổng với hv — GVBM xem được hồ sơ HV nhưng 403 lịch sử Bước tiếp / thi thật; QL 200', async () => {
       const gvbm = P.subjectTeacher.userId as number;
-      assert((await goi(gvbm, `/students/${a}`)).status === 200, 'GVBM xem được hồ sơ em (điều kiện của phép kiểm)');
+      assert((await goi(gvbm, `/students/${a}`)).status === 200, 'GVBM xem được hồ sơ HV (điều kiện của phép kiểm)');
       assert((await goi(gvbm, `/lich-su?loai=hv&id=${a}`)).status === 403, 'hv 403');
       const r = await goi(gvbm, `/lich-su?loai=thi-that&id=${cy}`);
       assert(r.status === 403, `thi-that GVBM: ${r.status}`);
@@ -135,15 +135,15 @@ export async function runPrOv15i1Tests(t: YThucTestKit) {
       assert(d?.nguoi === 'Hệ thống' && d.nguon === null && d.truong.some((x) => x.ten === 'Hạn sau thi'), JSON.stringify(d));
     });
 
-    await checkAsync('OV15i1-7a · Lô nhập 0 em (trùng email) → KHÔNG ghi mục nhập HV', async () => {
+    await checkAsync('OV15i1-7a · Lô nhập 0 HV (trùng email) → KHÔNG ghi mục nhập HV', async () => {
       const n0 = soNk('student.bulk_add', 'class', lop);
-      const r = await ghi(QL, '/intake/commit', 'POST', { classId: lop, idempotencyKey: `ov15i1-0-${Date.now()}`, rows: [{ fullName: 'OV15i1 Em A', email: 'a.ov15i1@demo.test', dob: '2010-01-01', target: 7 }] });
+      const r = await ghi(QL, '/intake/commit', 'POST', { classId: lop, idempotencyKey: `ov15i1-0-${Date.now()}`, rows: [{ fullName: 'OV15i1 HV A', email: 'a.ov15i1@demo.test', dob: '2010-01-01', target: 7 }] });
       assert(r.added === 0, `added ${r.added}`);
       assert(soNk('student.bulk_add', 'class', lop) === n0, `ghi thêm mục: ${n0} → ${soNk('student.bulk_add', 'class', lop)}`);
     });
 
-    await checkAsync('OV15i1-7b · Nhập HV: em đã xoá hiện "Học viên đã xoá" thay tên; nguồn có bản EN', async () => {
-      const r0 = await ghi(QL, '/intake/commit', 'POST', { classId: lop, idempotencyKey: `ov15i1-x-${Date.now()}`, rows: [{ fullName: 'OV15i1 Em Xoá', email: 'x.ov15i1@demo.test', dob: '2010-03-03', target: 6 }] });
+    await checkAsync('OV15i1-7b · Nhập HV: HV đã xoá hiện "Học viên đã xoá" thay tên; nguồn có bản EN', async () => {
+      const r0 = await ghi(QL, '/intake/commit', 'POST', { classId: lop, idempotencyKey: `ov15i1-x-${Date.now()}`, rows: [{ fullName: 'OV15i1 HV Xoá', email: 'x.ov15i1@demo.test', dob: '2010-03-03', target: 6 }] });
       const x = r0.studentIds[0] as number;
       xoaHv.xoaHocVien(P.admin, x, { maXacNhan: one('SELECT student_code c FROM students WHERE id = ?', x).c });
       const d = (await ls('nhap-hv', lop)).dong[0];
@@ -164,26 +164,26 @@ export async function runPrOv15i1Tests(t: YThucTestKit) {
       assert(dichMau('en', 'Đổi chương trình') !== 'Đổi chương trình', 'EN "Đổi chương trình"');
     });
 
-    await checkAsync('OV15i1-8a · Sửa cả lớp 2 em = MỘT mục ở lịch sử lớp, mở ra từng em (Họ tên cũ → mới)', async () => {
+    await checkAsync('OV15i1-8a · Sửa cả lớp 2 HV = MỘT mục ở lịch sử lớp, mở ra từng HV (Họ tên cũ → mới)', async () => {
       await ghi(QL, `/classes/${lop}/sua-ca-lop`, 'POST', { idempotencyKey: `ov15i1-scl-${Date.now()}`,
-        rows: [{ studentId: a, fullName: 'OV15i1 Em A2' }, { studentId: b, fullName: 'OV15i1 Em B2' }] });
+        rows: [{ studentId: a, fullName: 'OV15i1 HV A2' }, { studentId: b, fullName: 'OV15i1 HV B2' }] });
       const d = (await ls('lop', lop)).dong[0];
       assert(d?.nguon === 'Sửa cả lớp', JSON.stringify(d));
       const ho = d.truong.filter((x) => x.ten === 'Họ tên');
-      assert(ho.length === 2 && ho.some((x) => x.doiTuong === 'OV15i1 Em A2' && x.cu === 'OV15i1 Em A' && x.moi === 'OV15i1 Em A2'), JSON.stringify(d.truong));
+      assert(ho.length === 2 && ho.some((x) => x.doiTuong === 'OV15i1 HV A2' && x.cu === 'OV15i1 HV A' && x.moi === 'OV15i1 HV A2'), JSON.stringify(d.truong));
     });
 
-    await checkAsync('OV15i1-8c · Quyền: GVBM xem lịch sử lớp thấy mục Sửa cả lớp nhưng KHÔNG thấy trường của em ("Sửa cả lớp · 2 em"); QL thấy đủ; lọc "Thông tin" vẫn có mục', async () => {
+    await checkAsync('OV15i1-8c · Quyền: GVBM xem lịch sử lớp thấy mục Sửa cả lớp nhưng KHÔNG thấy trường của HV ("Sửa cả lớp · 2 HV"); QL thấy đủ; lọc "Thông tin" vẫn có mục', async () => {
       const gvbm = P.subjectTeacher.userId as number;
       const d = (await ls('lop', lop, '', gvbm)).dong.find((m) => m.nguon === 'Sửa cả lớp');
-      assert(d && d.truong.length === 1 && !d.truong[0].doiTuong && d.truong[0].ten === 'Sửa cả lớp · 2 em' && d.truong[0].cu === null && d.truong[0].moi === null, JSON.stringify(d));
-      assert(!JSON.stringify(d).includes('OV15i1 Em A'), 'lộ tên em cho GVBM');
+      assert(d && d.truong.length === 1 && !d.truong[0].doiTuong && d.truong[0].ten === 'Sửa cả lớp · 2 HV' && d.truong[0].cu === null && d.truong[0].moi === null, JSON.stringify(d));
+      assert(!JSON.stringify(d).includes('OV15i1 HV A'), 'lộ tên HV cho GVBM');
       const q = (await ls('lop', lop, '&loc=thong-tin')).dong.find((m) => m.nguon === 'Sửa cả lớp');
       assert(q && q.truong.filter((x) => x.ten === 'Họ tên').length === 2, `lọc Thông tin: ${JSON.stringify(q)}`);
-      assert(dichMau('en', 'Sửa cả lớp · 2 em') === 'Edit whole class · 2 students', dichMau('en', 'Sửa cả lớp · 2 em'));
+      assert(dichMau('en', 'Sửa cả lớp · 2 HV') === 'Edit whole class · 2 students', dichMau('en', 'Sửa cả lớp · 2 HV'));
     });
 
-    await checkAsync('OV15i1-8d · Sửa cả lớp rồi xoá cả 2 em: Quản trị thấy mỗi em một khối riêng (không dồn chung "Học viên đã xoá")', async () => {
+    await checkAsync('OV15i1-8d · Sửa cả lớp rồi xoá cả 2 HV: Quản trị thấy mỗi HV một khối riêng (không dồn chung "Học viên đã xoá")', async () => {
       const r0 = await ghi(QL, '/intake/commit', 'POST', { classId: lop, idempotencyKey: `ov15i1-d-${Date.now()}`, rows: [
         { fullName: 'OV15i1 Xoá 1', email: 'x1.ov15i1@demo.test', dob: '2010-04-04', target: 6 }, { fullName: 'OV15i1 Xoá 2', email: 'x2.ov15i1@demo.test', dob: '2010-05-05', target: 6 }] });
       const [x1, x2] = r0.studentIds as number[];

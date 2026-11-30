@@ -16,18 +16,20 @@ import { MUC_BC as MUC, MUC_BC_EN, MUC_BC_VI, type BaoCaoPdf, type MucBc } from 
 type Kieu = {
   trang: [number, number]; s: number; x0: number; y0: number; cot: number[]; co: number; buoc: number; buocHang: number; dem: number; le: number;
   nghieng: number; vienKhoang: boolean; nhanGiua: boolean; diemGiua: boolean; diemDo: boolean; khoangSauDau: number;
-  dau: { cao: number; trai: number[]; tieuDe: number[]; tieuDeCot: [number, number]; hs: number; lop: number; tachNhan: boolean };
+  dau: { cao: number; trai: number[]; tieuDe: number[]; giua: number; ten: number; gv: number; hs: number; lop: number; tachNhan: boolean };
 };
-/* Số đo lấy từ hai tệp mẫu (pymupdf: khung ô, đường kẻ, toạ độ chữ, ma trận chữ) — xem mô tả PR BCPH-PDF (b). */
+/* Số đo lấy từ hai tệp mẫu (pymupdf: khung ô, đường kẻ, toạ độ chữ, ma trận chữ) — xem mô tả PR BCPH-PDF (b).
+   Chủ SP 30/11 thang 5 nấc: giữ bề ngang bảng mẫu, chia 5 cột mức đều (FT 4 × 179 → 5 × 143,2; lớp thường cột tiêu chí 486 → 442 để
+   "Outstanding" đậm vừa một dòng trong cột 108). Tiêu đề / tên HV / tên GV đầu khối giữ vị trí px như mẫu (`giua`, `ten`, `gv`), không theo cột. */
 const FT: Kieu = {
-  trang: [595, 842], s: 0.42312, x0: 50.4, y0: 53.6, cot: [452, 179, 179, 179, 179], co: 15.6, buoc: 19.5, buocHang: 19.2, dem: 5.6, le: 3,
+  trang: [595, 842], s: 0.42312, x0: 50.4, y0: 53.6, cot: [452, 143.2, 143.2, 143.2, 143.2, 143.2], co: 15.6, buoc: 19.5, buocHang: 19.2, dem: 5.6, le: 3,
   nghieng: 0.2, vienKhoang: false, nhanGiua: false, diemGiua: true, diemDo: true, khoangSauDau: 20,
-  dau: { cao: 114, trai: [32.6, 52.1, 71.6], tieuDe: [18.7, 38.2], tieuDeCot: [1, 3], hs: 62.2, lop: 86, tachNhan: true },
+  dau: { cao: 114, trai: [32.6, 52.1, 71.6], tieuDe: [18.7, 38.2], giua: 720.5, ten: 810, gv: 631, hs: 62.2, lop: 86, tachNhan: true },
 };
 const THUONG: Kieu = {
-  trang: [842.88, 595.92], s: 0.75, x0: 52.1, y0: 53.2, cot: [486, 124, 124, 124, 124], co: 16, buoc: 19, buocHang: 19, dem: 5, le: 3.6,
+  trang: [842.88, 595.92], s: 0.75, x0: 52.1, y0: 53.2, cot: [442, 108, 108, 108, 108, 108], co: 16, buoc: 19, buocHang: 19, dem: 5, le: 3.6,
   nghieng: 0.25, vienKhoang: true, nhanGiua: true, diemGiua: false, diemDo: false, khoangSauDau: 0,
-  dau: { cao: 104, trai: [39, 58.1, 77.1], tieuDe: [29, 48], tieuDeCot: [1, 4], hs: 67, lop: 86, tachNhan: false },
+  dau: { cao: 104, trai: [39, 58.1, 77.1], tieuDe: [29, 48], giua: 734, ten: 0, gv: 0, hs: 67, lop: 86, tachNhan: false },
 };
 
 const XANH: [number, number, number] = [0.16078, 0.22745, 0.56863];
@@ -46,8 +48,8 @@ type Chu = { t: string; b?: boolean; i?: boolean; do?: boolean };
 type Doan = Chu[];
 type O = {
   tu: number; den: number; doan?: Doan[]; trang?: boolean; ngang?: 'trai' | 'giua'; doc?: 'tren' | 'giua' | 'duoi'; tick?: boolean | null;
-  /** Chữ thứ hai cùng dòng, bắt đầu ở cột `cot` (mẫu: tên GV đặt ở cột sau nhãn, không kẻ vạch giữa). */
-  them?: { cot: number; chu: Chu };
+  /** Chữ thứ hai cùng dòng, bắt đầu ở `x` px tính từ mép bảng (mẫu: tên GV đặt ở cột sau nhãn, không kẻ vạch giữa). */
+  them?: { x: number; chu: Chu };
   /** Dòng đã ngắt sẵn (phần sau của một hàng quá cao bị chia qua trang). */
   dong?: Doan[];
 };
@@ -124,17 +126,17 @@ export async function dungPdfBaoCao(lib: typeof PdfLib, fontkit: unknown, phong:
     nen: HONG, vien: true,
     o: [{ tu: 0, den: 0, trang: true, doan: tieuDe(vi, en), doc: 'giua' },
       ...(k.dau.tachNhan
-        ? [{ tu: 1, den: 4, trang: true, doan: [nhanGv], doc: 'giua' as const, them: { cot: 2, chu: { t: gv, b: true } } }]
-        : [{ tu: 1, den: 4, trang: true, doan: [[...nhanGv, { t: ` ${gv}`, b: true }]], doc: 'giua' as const }])],
+        ? [{ tu: 1, den: MUC.length, trang: true, doan: [nhanGv], doc: 'giua' as const, them: { x: k.dau.gv, chu: { t: gv, b: true } } }]
+        : [{ tu: 1, den: MUC.length, trang: true, doan: [[...nhanGv, { t: ` ${gv}`, b: true }]], doc: 'giua' as const }])],
   });
 
   bc.phan.forEach((p, ip) => {
     if (p.khoa === 'chung') {
       const nhanGv: Doan = [{ t: 'Giáo viên chủ nhiệm (Core teacher):', b: true }];
       hang.push({ nen: HONG, vien: true, o: k.dau.tachNhan
-        ? [{ tu: 0, den: 0, trang: true, doan: [[{ t: 'NHẬN XÉT', b: true }]] }, { tu: 1, den: 4, trang: true, doan: [nhanGv], them: { cot: 3, chu: { t: p.gv, b: true } } }]
-        : [{ tu: 0, den: 0, trang: true, doan: [[{ t: 'NHẬN XÉT', b: true }]] }, { tu: 1, den: 4, trang: true, doan: [[...nhanGv, { t: ` ${p.gv}`, b: true }]] }] });
-      hang.push({ vien: true, o: [nhan([{ t: 'Nhận xét chung ', b: true }, { t: '(General comment)', b: true, i: true }, { t: ':', b: true }]), { tu: 1, den: 4, doan: [[{ t: p.chu }]] }] });
+        ? [{ tu: 0, den: 0, trang: true, doan: [[{ t: 'NHẬN XÉT', b: true }]] }, { tu: 1, den: MUC.length, trang: true, doan: [nhanGv], them: { x: k.dau.ten, chu: { t: p.gv, b: true } } }]
+        : [{ tu: 0, den: 0, trang: true, doan: [[{ t: 'NHẬN XÉT', b: true }]] }, { tu: 1, den: MUC.length, trang: true, doan: [[...nhanGv, { t: ` ${p.gv}`, b: true }]] }] });
+      hang.push({ vien: true, o: [nhan([{ t: 'Nhận xét chung ', b: true }, { t: '(General comment)', b: true, i: true }, { t: ':', b: true }]), { tu: 1, den: MUC.length, doan: [[{ t: p.chu }]] }] });
       p.nhom.forEach((n, i) => {
         const [vi, en] = NHOM_CHUNG[i] ?? [n.vi ?? '', n.en ?? ''];
         hang.push(i === 0
@@ -146,8 +148,8 @@ export async function dungPdfBaoCao(lib: typeof PdfLib, fontkit: unknown, phong:
       const [vi, en] = TEN_PHAN[p.ngan] ?? [p.ngan.toUpperCase(), null];
       hang.push(gvHang(vi, en, p.gv, [{ t: 'Giáo viên ', b: true }, { t: '(Teacher)', b: true, i: true }, { t: ' :', b: true }]));
       hang.push({ vien: true, o: [{ tu: 0, den: 0, doan: [[{ t: 'Điểm:', b: true }], [{ t: 'Score:', b: true, i: true }]] },
-        { tu: 1, den: 4, ngang: k.diemGiua ? 'giua' : 'trai', doc: 'giua', doan: p.diem ? [[{ t: p.diem, b: true, do: k.diemDo }]] : [] }] });
-      hang.push({ vien: true, o: [nhan(nhanChu('Đề xuất cải thiện', 'Suggestion')), { tu: 1, den: 4, doan: [[{ t: p.chu }]] }] });
+        { tu: 1, den: MUC.length, ngang: k.diemGiua ? 'giua' : 'trai', doc: 'giua', doan: p.diem ? [[{ t: p.diem, b: true, do: k.diemDo }]] : [] }] });
+      hang.push({ vien: true, o: [nhan(nhanChu('Đề xuất cải thiện', 'Suggestion')), { tu: 1, den: MUC.length, doan: [[{ t: p.chu }]] }] });
       const ds = p.nhom.flatMap((n) => n.ds);
       if (ds.length) {
         hang.push({ nen: XANH, vien: true, o: [{ tu: 0, den: 0, trang: true, doan: tieuDe('Cấp độ đạt được', 'Level achieved') }, ...oMuc()] });
@@ -171,19 +173,19 @@ export async function dungPdfBaoCao(lib: typeof PdfLib, fontkit: unknown, phong:
   /** Cỡ chữ để `c` vừa bề rộng `w` pt (trừ lề hai bên) — chữ đầu trang dài (tên HV, địa chỉ) thu nhỏ thay vì tràn ô bên. */
   const vua = (c: Chu, w: number) => Math.min(co, co * (w - 2 * k.le * k.s) / Math.max(rong(c), 0.01));
   /* Đầu trang (khối xanh): vẽ một lần ở trang đầu. */
-  const xR = xCot(5);
+  const xR = xCot(k.cot.length);
   trang.drawRectangle({ x: k.x0, y: Y(k.y0 + k.dau.cao * k.s), width: xR - k.x0, height: k.dau.cao * k.s, color: rgb(XANH) });
   const trang1 = [{ t: 'PISA INTERNATIONAL LANGUAGES CONSULTANCY', b: true }, { t: `Địa chỉ: ${bc.diaChi ?? ''}` }, { t: `Số điện thoại: ${bc.soDienThoai ?? ''}` }];
   trang1.forEach((c, i) => veChu(c, k.x0 + k.le * k.s, k.y0 + k.dau.trai[i] * k.s, [1, 1, 1], vua(c, xCot(1) - k.x0)));
-  const [c1, c2] = k.dau.tieuDeCot;
-  const giua = (xCot(c1) + xCot(c2 + 1)) / 2;
+  const xTen = k.x0 + k.dau.ten * k.s;
+  const giua = k.x0 + k.dau.giua * k.s;
   const tieu = bc.ft ? ['NHẬN XÉT ĐỊNH KỲ FT', 'STUDENTS MONTHLY REPORTS'] : ['NHẬN XÉT GIỮA KỲ/CUỐI KỲ LỚP THƯỜNG', 'STUDENTS REPORTS FOR NORMAL CLASS'];
   tieu.forEach((t, i) => veChu({ t, b: true }, giua - rong({ t, b: true }) / 2, k.y0 + k.dau.tieuDe[i] * k.s, [1, 1, 1]));
   if (k.dau.tachNhan) {
     veChu({ t: 'Học sinh / Student name:' }, xCot(1) + k.le * k.s, k.y0 + k.dau.hs * k.s, [1, 1, 1]);
-    veChu({ t: bc.hocVien }, xCot(3) + k.le * k.s, k.y0 + k.dau.hs * k.s, [1, 1, 1], vua({ t: bc.hocVien }, xR - xCot(3)));
+    veChu({ t: bc.hocVien }, xTen + k.le * k.s, k.y0 + k.dau.hs * k.s, [1, 1, 1], vua({ t: bc.hocVien }, xR - xTen));
     veChu({ t: 'Lớp/ Class:' }, xCot(1) + k.le * k.s, k.y0 + k.dau.lop * k.s, [1, 1, 1]);
-    veChu({ t: bc.lop }, xCot(3) + k.le * k.s, k.y0 + k.dau.lop * k.s, [1, 1, 1], vua({ t: bc.lop }, xR - xCot(3)));
+    veChu({ t: bc.lop }, xTen + k.le * k.s, k.y0 + k.dau.lop * k.s, [1, 1, 1], vua({ t: bc.lop }, xR - xTen));
   } else {
     for (const [t, y] of [[`Học sinh / Student name: ${bc.hocVien}`, k.dau.hs], [`Lớp/ Class:  ${bc.lop}`, k.dau.lop]] as const) {
       const c = vua({ t }, xR - xCot(1));
@@ -238,7 +240,7 @@ export async function dungPdfBaoCao(lib: typeof PdfLib, fontkit: unknown, phong:
         const x = o.ngang === 'giua' ? (x1 + x2) / 2 - w / 2 : x1 + k.le * k.s;
         veDong(d, x, yDau + j * k.buoc * k.s + co * 1.0, mau);
       });
-      if (o.them) veChu(o.them.chu, xCot(o.them.cot) + k.le * k.s, yDau + co, mau);
+      if (o.them) veChu(o.them.chu, k.x0 + o.them.x * k.s + k.le * k.s, yDau + co, mau);
     }
     y += cao;
     if (hangDoi.length && y >= day - 0.01) moTrang();

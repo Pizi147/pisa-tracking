@@ -152,7 +152,7 @@ export function HieuQuaPa(props: PhamViPhanTich & { onData?: (d: HieuQuaPaKetQua
   );
   const cachDoc = (
     <>
-      <p className="m-0">{t('"Có cải thiện" = Tiến bộ rõ + Tiến bộ một phần, trên PA đã kết thúc có kết quả xác định. PA huỷ vì "không cần theo dõi" không tính. Học viên: một em nhiều PA chỉ tính một lần.')}</p>
+      <p className="m-0">{t('"Có cải thiện" = Tiến bộ rõ + Tiến bộ một phần, trên PA đã kết thúc có kết quả xác định. PA huỷ vì "không cần theo dõi" không tính. Học viên: một HV nhiều PA chỉ tính một lần.')}</p>
       <p className="m-0">{t('Dưới {n} PA ghi "Ít dữ liệu".', { n: NGUONG_IT_DU_LIEU })}</p>
     </>
   );
@@ -185,7 +185,7 @@ export function HieuQuaPa(props: PhamViPhanTich & { onData?: (d: HieuQuaPaKetQua
                 <span className="font-semibold">{t('Chưa tính')}:</span>
                 {data.chuaGhiKetQua > 0 && chuaTinh(data.chuaGhiKetQua, 'chua-ghi-ket-qua', 'pa', t('PA chưa có kết quả'), t('Không tính vào bảng hiệu quả tới khi có kết quả'))}
                 {data.caseChuaPhanLoai > 0 && chuaTinh(data.caseChuaPhanLoai, 'case-chua-phan-loai', 'case', t('Case chưa chọn nhóm nguyên nhân'))}
-                {data.chuaRoNguon > 0 && chuaTinh(data.chuaRoNguon, 'chua-ro-nguon', 'pa', t('PA chưa rõ nơi học lúc làm PA'), t('PA có kết quả nhưng chưa có lần ghi danh nào cho biết em học ở đâu lúc làm PA — không tính vào bảng nào'))}
+                {data.chuaRoNguon > 0 && chuaTinh(data.chuaRoNguon, 'chua-ro-nguon', 'pa', t('PA chưa rõ nơi học lúc làm PA'), t('PA có kết quả nhưng chưa có lần ghi danh nào cho biết HV học ở đâu lúc làm PA — không tính vào bảng nào'))}
               </div>
             )}
             <div className="grid xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
@@ -197,7 +197,7 @@ export function HieuQuaPa(props: PhamViPhanTich & { onData?: (d: HieuQuaPaKetQua
                 cachTinh={(
                   <>
                     {cachDoc}
-                    <p className="m-0">{t('Tính theo nơi em học lúc làm PA. "Nên dùng" = từ {n} PA, cải thiện từ 70% và cao nhất trong vấn đề.', { n: NGUONG_IT_DU_LIEU })}</p>
+                    <p className="m-0">{t('Tính theo nơi HV học lúc làm PA. "Nên dùng" = từ {n} PA, cải thiện từ 70% và cao nhất trong vấn đề.', { n: NGUONG_IT_DU_LIEU })}</p>
                     {data.gvThem.gom && <p className="m-0">{t('vấn đề khác')}: {t('mỗi vấn đề ≤ 2 PA có kết quả')}</p>}
                     <p className="m-0">{t('Dưới {n} PA có kết quả — chưa đủ để so sánh', { n: NGUONG_IT_DU_LIEU })}.</p>   {/* PT-GON: chạm (375) không có title → câu cũng ở ⓘ */}
                   </>

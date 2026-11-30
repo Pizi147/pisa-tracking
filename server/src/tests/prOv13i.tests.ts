@@ -53,7 +53,7 @@ export async function runPrOv13iTests(t: YThucTestKit) {
 
   try {
     await checkAsync('OV13i-1 · cờ nút coTheSuaCaLop + dữ liệu panel: TVV MB, CX, QL có (coTheSuaTarget); GVBM, TVV CP không (GET panel 403)', async () => {
-      assert(em.length >= 4, `seed: MB FT 101 cần ≥ 4 em có lộ trình, có ${em.length}`);
+      assert(em.length >= 4, `seed: MB FT 101 cần ≥ 4 HV có lộ trình, có ${em.length}`);
       for (const [vai, u, co] of [['TVV MB', TVV, true], ['CX', CX, true], ['QL', P.mbManager.userId, true], ['GVBM', P.w1Teacher.userId, false], ['TVV CP', TVV_CP, false]] as const) {
         const o = await goi(u, `/classes/${ft}/overview`);
         assert(o.status === 200 ? !!o.json.viewer.coTheSuaCaLop === co : !co, `${vai}: overview ${o.status} cờ ${o.json?.viewer?.coTheSuaCaLop}`);
@@ -87,7 +87,7 @@ export async function runPrOv13iTests(t: YThucTestKit) {
       const r0 = await luu(CX, { idempotencyKey: khoa(), rows: [{ studentId: c.sid, target: tgMoi(c) }] });
       assert(r0.status === 400 && r0.json.error === 'Ghi lý do đổi Target.', `${r0.status} ${JSON.stringify(r0.json)}`);
       const rv = soRev(c.cid);
-      const r1 = await luu(CX, { idempotencyKey: khoa(), lyDoTarget: 'Em xin đổi mục tiêu', rows: [{ studentId: c.sid, target: tgMoi(c), email: 'ov13i.cx@demo.test' }] });
+      const r1 = await luu(CX, { idempotencyKey: khoa(), lyDoTarget: 'HV xin đổi mục tiêu', rows: [{ studentId: c.sid, target: tgMoi(c), email: 'ov13i.cx@demo.test' }] });
       assert(r1.status === 200 && r1.json.daSua === 1 && soRev(c.cid) === rv + 1, `${r1.status} ${JSON.stringify(r1.json)}`);
     });
 
@@ -121,7 +121,7 @@ export async function runPrOv13iTests(t: YThucTestKit) {
         } finally { conn.exec('ROLLBACK'); xoaNho(); }
       };
       const ql = lo(P.mbManager), tv = lo(loadPrincipal(TVV));
-      console.log(`    Sửa cả lớp · Tuần bắt đầu 1 em: QL ${ql[0]} câu / ${ql[1]} dòng · TVV ${tv[0]} câu / ${tv[1]} dòng`);
+      console.log(`    Sửa cả lớp · Tuần bắt đầu 1 HV: QL ${ql[0]} câu / ${ql[1]} dòng · TVV ${tv[0]} câu / ${tv[1]} dòng`);
       assert(tv[0] <= TRAN_GHI_LO.doiTuanCaLop1Em, `TVV ${tv[0]} câu > ${TRAN_GHI_LO.doiTuanCaLop1Em}`);
     });
 

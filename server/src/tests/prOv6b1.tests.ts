@@ -68,7 +68,7 @@ export async function runPrOv6b1Tests(t: YThucTestKit) {
     const rf = them(moi.id, 'OV6B RF trong lớp LT', tuanNay);
     cycles.createCycle(P.admin, { studentId: rf, route: 'RF', targetScore: 6.5, startedAt: TODAY });
     const bdRf = one(`SELECT p.week_start AS w FROM learning_cycles cy JOIN report_periods p ON p.id = cy.start_period_id WHERE cy.student_id = ? AND cy.status = 'active'`, rf).w;
-    assert(tuanMt(rf).join() === theoTuanHoc(bdRf, [4, 8]).join(), `em RF trong lớp LT1: ${tuanMt(rf)}`);
+    assert(tuanMt(rf).join() === theoTuanHoc(bdRf, [4, 8]).join(), `HV RF trong lớp LT1: ${tuanMt(rf)}`);
     /* Câu báo trước "MT sẽ dời" (web) đọc cùng bản chụp: hàm chung nhận danh sách tuần của lớp. */
     assert(d.tuanHocCuaMt([5, 10, 15], 2) === 10 && d.tuanHocCuaMt([5, 10, 15], 4) === 19 && d.tuanHocCuaMt([4, 8], 3) === 12, 'tuanHocCuaMt theo danh sách');
   }));
@@ -170,7 +170,7 @@ export async function runPrOv6b1Tests(t: YThucTestKit) {
     assert(ct('BE').lopDangChay === truoc, 'lớp đã kết thúc vẫn đếm');
   }));
 
-  check('OV6b1-7 · migrate: điền bản chụp cho mọi lớp cũ theo hằng số hiện hành; chạy lại không đổi gì; lịch MT mọi em như luật cũ', () => thu(() => {
+  check('OV6b1-7 · migrate: điền bản chụp cho mọi lớp cũ theo hằng số hiện hành; chạy lại không đổi gì; lịch MT mọi HV như luật cũ', () => thu(() => {
     const lich = () => JSON.stringify(all('SELECT id, planned_period_id FROM assessment_attempts ORDER BY id'));
     const truoc = lich();
     const tenLopThuong = all(`SELECT id FROM classes WHERE is_fast_track = 0 AND programme_code IS NOT NULL ORDER BY id LIMIT 1`)[0].id;

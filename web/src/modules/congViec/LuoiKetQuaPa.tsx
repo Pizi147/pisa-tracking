@@ -258,7 +258,7 @@ export function LuoiKetQuaPa({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
     : daSua ? <span className="tt-luu nhap">● {t('Nháp · chưa lưu kết quả')}</span> : null;
 
   const dau = { ...dauViec({ han: it.due && !xongHet ? <ChipHan vien loai="cap-nhat-pa" han={it.due} /> : null, ngCanh: null }),
-    loai: t('Việc · Case học thuật'), dong2: [ky ? t('Kỳ {ky}', { ky }) : null, t('{n} PA · {m} em', { n: ds.length, m: soEm })] };
+    loai: t('Việc · Case học thuật'), dong2: [ky ? t('Kỳ {ky}', { ky }) : null, t('{n} PA · {m} HV', { n: ds.length, m: soEm })] };
   const demTt = (k: Tt[]) => dsLam.filter((x) => k.includes(trangThai(x))).length;
 
   const luoi = (
@@ -380,7 +380,7 @@ function DongLuoi({ em, pa, tt, v, daLuu, loi, nhap, tutor, coCotTutor, thieu, k
   );
   const oNx = (
     <textarea rows={1} className="field min-h-[44px] w-full resize-none text-sm [field-sizing:content] sm:min-h-9 max-sm:placeholder-shown:min-h-[66px]" name={`nhan-xet-${em.paId}`} autoComplete="off" value={v.note} readOnly={dang}
-      placeholder={tutor ? t('Em học được gì, còn yếu gì') : dich(GOI_Y_KET_QUA_PA)} aria-label={t('Nhận xét · {ten}', { ten: em.studentName })}
+      placeholder={tutor ? t('HV học được gì, còn yếu gì') : dich(GOI_Y_KET_QUA_PA)} aria-label={t('Nhận xét · {ten}', { ten: em.studentName })}
       aria-invalid={tt === 'thieu' && n > 0 ? true : undefined} onChange={(e) => datO({ note: e.target.value })} />
   );
 

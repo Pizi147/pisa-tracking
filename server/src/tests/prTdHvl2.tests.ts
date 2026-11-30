@@ -20,7 +20,7 @@ export async function runPrTdHvl2Tests(t: any) {
     const [cu, moi] = hai(sids);
     assert(cu === moi, `${nhan}: cả loạt lệch`);
     const sai = sids.filter((id) => { const [a, b] = hai([id]); return a !== b; });
-    assert(!sai.length, `${nhan}: từng em lệch ${sai.slice(0, 5)}`);
+    assert(!sai.length, `${nhan}: từng HV lệch ${sai.slice(0, 5)}`);
     /* Trong bộ nhớ request (đường GET): lượt nhớ theo em dùng chung với `latestAttempts`. */
     const [cuNho, moiNho] = [trongBoNho(() => { st.standingDuongCuKhiKiem.bat = true; try { return json([...sids].reverse()); } finally { st.standingDuongCuKhiKiem.bat = false; } }),
       trongBoNho(() => json([...sids].reverse()))];
@@ -28,9 +28,9 @@ export async function runPrTdHvl2Tests(t: any) {
     return [...st.standingFor(sids).values()];
   };
 
-  check('TD-HVL-2-a · mọi em (cả loạt, từng em, trong bộ nhớ request): nguồn chung = câu riêng cũ; có em có kết quả + mốc kế tiếp', () => {
+  check('TD-HVL-2-a · mọi HV (cả loạt, từng HV, trong bộ nhớ request): nguồn chung = câu riêng cũ; có HV có kết quả + mốc kế tiếp', () => {
     const ds = soSanh('dữ liệu kiểm');
-    assert(ds.filter((s: any) => s.attemptId).length > 20 && ds.some((s: any) => s.nextAttemptNo), 'dữ liệu kiểm thiếu em có kết quả / mốc kế tiếp');
+    assert(ds.filter((s: any) => s.attemptId).length > 20 && ds.some((s: any) => s.nextAttemptNo), 'dữ liệu kiểm thiếu HV có kết quả / mốc kế tiếp');
   });
 
   check('TD-HVL-2-b · lớp đã kết thúc (`lopKetThuc`): mọi lớp, nguồn chung = câu riêng cũ', () => {

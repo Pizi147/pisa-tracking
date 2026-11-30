@@ -4,10 +4,10 @@ import type { Dich } from '../en.ts';
 export const EN_R1_LUU_TIEP = {
   'Lưu · bài tiếp ›': 'Save & next ›',
   'Lưu · việc tiếp ›': 'Save & next task ›',
-  'Lưu · em tiếp ›': 'Save & next student ›',
+  'Lưu · HV tiếp ›': 'Save & next student ›',
   'Lưu · đóng': 'Save & close',
   'Bài tiếp ›': 'Next ›',
-  'Em tiếp ›': 'Next student ›',
+  'HV tiếp ›': 'Next student ›',
   'Lớp tiếp: {lop} ›': 'Next class: {lop} ›',
   '✓ Đã lưu': '✓ Saved',
   'Đã xong phần của bạn · {phamVi}: đã lưu {n} bài': 'Your part is done · {phamVi}: {n} saved',

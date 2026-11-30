@@ -194,10 +194,10 @@ export async function runPrCacheTests(t: YThucTestKit) {
       assert(soGoi('/cache/y') === 0, 'bản vừa xem của đường không liên quan bị bỏ');
     });
 
-    await checkAsync('S5 · invalidateDung: đúng đường + đường?…; không trúng em khác (/students/30) hay đường con; hook đúng đường tải lại', async () => {
+    await checkAsync('S5 · invalidateDung: đúng đường + đường?…; không trúng HV khác (/students/30) hay đường con; hook đúng đường tải lại', async () => {
       const k = api.khopTienTo;
       assert(k('/students/3', '/students/3$') && k('/students/3?cycleId=2', '/students/3$'), 'không khớp đúng đường / đường?…');
-      assert(!k('/students/30', '/students/3$') && !k('/students/3/skill-board', '/students/3$'), 'trúng em khác / đường con');
+      assert(!k('/students/30', '/students/3$') && !k('/students/3/skill-board', '/students/3$'), 'trúng HV khác / đường con');
       assert(k('/students/30', '/students/3') && k('/students/3/y-thuc', '/students'), 'tiền tố thường đổi nghĩa');
       assert(ua.canTaiLaiKhiVoHieu('/students/3?x=1', '/students/3$', undefined, 0) && !ua.canTaiLaiKhiVoHieu('/students/30', '/students/3$', undefined, 0), 'hook khớp sai');
       batDau();
@@ -211,7 +211,7 @@ export async function runPrCacheTests(t: YThucTestKit) {
       const y = ua.taiVaNho('/students/31');
       api.invalidateDung('/students/3');
       tra('/students/31', { y: 1 });
-      assert((await y) !== null, 'phản hồi em khác bị bỏ');
+      assert((await y) !== null, 'phản hồi HV khác bị bỏ');
     });
 
     await checkAsync('PR-CACHE · đường gần tĩnh (cachedGet): invalidate tiền tố lúc đang tải → không giữ bản cũ', async () => {
@@ -269,7 +269,7 @@ export async function runPrCacheTests(t: YThucTestKit) {
         cho = [];
       } finally { go(); }
     });
-    await checkAsync('R3-T5 · lamMoiYThucCua: thao tác Ý thức của lớp 7 / em 3 → bản vừa xem của y-thuc lớp 7, em 3, /my-work bị xoá (tải mới); lớp / em khác giữ nguyên', async () => {
+    await checkAsync('R3-T5 · lamMoiYThucCua: thao tác Ý thức của lớp 7 / HV 3 → bản vừa xem của y-thuc lớp 7, HV 3, /my-work bị xoá (tải mới); lớp / HV khác giữ nguyên', async () => {
       const kieu = await import('../../../web/src/modules/yThuc/kieu.ts');
       batDau();
       const ds = ['/classes/7/y-thuc', '/classes/7/viec-theo-em?chi=toi', '/classes/8/y-thuc', '/students/3', '/students/3/y-thuc', '/students/4/y-thuc', '/my-work', '/classes'];

@@ -82,7 +82,7 @@ export async function runPrOv11eTests(t: YThucTestKit) {
     }
   }));
 
-  check('OV11e-2 · TE-8: "MT cũ chưa nhập" mở Điểm theo lớp đúng lượt + "Chỉ ô còn trống · MT cũ"; số em từng lượt = số hàng lọc ở đó', () => thu(() => {
+  check('OV11e-2 · TE-8: "MT cũ chưa nhập" mở Điểm theo lớp đúng lượt + "Chỉ ô còn trống · MT cũ"; số HV từng lượt = số hàng lọc ở đó', () => thu(() => {
     xoaNho();
     const ds = cham.mtLichSuChuaNhap(QL, { classIds: [FT101] });
     assert(ds.length === 1, `MB FT 101 phải có dòng MT cũ: ${JSON.stringify(ds)}`);
@@ -92,7 +92,7 @@ export async function runPrOv11eTests(t: YThucTestKit) {
     for (const l of n.luot) {
       /* Cùng bộ lọc với web (`DiemTheoLop`, `trong=cu`): hàng MT cũ (`lichSu`) còn ô trống (`oTrongLuotFt`). */
       const hang = diemLuot.bangTheoLuot(QL, FT101, `mt:${l.so}`, TODAY).ft.rows.filter((r: any) => r.lichSu && r.cells.some(d.oTrongLuotFt));
-      assert(l.soEm === new Set(hang.map((r: any) => r.studentId)).size, `MT${l.so}: ${l.soEm} em ≠ ${hang.length} hàng lọc`);
+      assert(l.soEm === new Set(hang.map((r: any) => r.studentId)).size, `MT${l.so}: ${l.soEm} HV ≠ ${hang.length} hàng lọc`);
     }
   }));
 
@@ -112,7 +112,7 @@ export async function runPrOv11eTests(t: YThucTestKit) {
       return diemLuot.danhSachLuot(QL, FT101, TODAY).luot.find((l: any) => l.ma === `mt:${a.attempt_no}`).oTrong as number;
     };
     const daToi = dat(week.mondayOf(TODAY)), chuaToi = dat(t.addDays(week.mondayOf(TODAY), 21));
-    assert(daToi - chuaToi === 5, `5 ô của em thi 3 tuần sau không phải ô trống: tới tuần ${daToi}, chưa tới ${chuaToi}`);
+    assert(daToi - chuaToi === 5, `5 ô của HV thi 3 tuần sau không phải ô trống: tới tuần ${daToi}, chưa tới ${chuaToi}`);
   }));
 
   check('OV11e-3b · TE-10: "Chỉ ô còn trống" (web) bỏ ô chưa tới tuần / chưa xếp tuần — cùng nghĩa với số máy chủ', () => {
@@ -165,7 +165,7 @@ export async function runPrOv11eTests(t: YThucTestKit) {
         JOIN sos_cases sc ON sc.attempt_id = a.id AND sc.status != 'done' AND sc.kck = 0
        WHERE a.kind = 'mock' AND a.status != 'cancelled' AND a.class_id = ? AND cy.target_score IS NOT NULL ORDER BY a.id`, FT101)
       .find((x: any) => { const r = attempts.resultOf(x); return r.chot && (r.sosLevel ?? 0) > 0 && standing.standingFor([x.student_id]).get(x.student_id)?.attemptId === x.id; });
-    assert(a, 'demo cần một lượt MB FT 101 đã chốt SOS (lượt gần nhất của em), có Case SOS đang mở');
+    assert(a, 'demo cần một lượt MB FT 101 đã chốt SOS (lượt gần nhất của HV), có Case SOS đang mở');
     const hien0 = standing.standingFor([a.student_id]).get(a.student_id);
     const kq0 = attempts.resultOf(a);
     assert(kq0.chot && (kq0.sosLevel ?? 0) > 0, `tiền đề: lượt đã chốt SOS: ${JSON.stringify({ chot: kq0.chot, sos: kq0.sosLevel })}`);

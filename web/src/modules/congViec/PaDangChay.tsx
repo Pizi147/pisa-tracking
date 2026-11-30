@@ -108,7 +108,7 @@ export function PaDangChayKhoi({ ds, uid, onMo, chon }: { ds: readonly PaDangCha
             const soEm = new Set(g.ds.map((x) => x.studentId)).size;
             return (
               <li key={g.khoa} className="cvA-sub">
-                <Dong khoa={key} lop={g.lop} ai={nhieu ? t('{n} em', { n: soEm }) : x0.studentName} tin={tin} it={it} chon={chon === key} onBam={() => onMo(it)} />
+                <Dong khoa={key} lop={g.lop} ai={nhieu ? t('{n} HV', { n: soEm }) : x0.studentName} tin={tin} it={it} chon={chon === key} onBam={() => onMo(it)} />
               </li>
             );
           })}
