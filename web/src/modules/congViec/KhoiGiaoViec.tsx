@@ -10,6 +10,8 @@ import { NoiTren } from '../../ui/NoiTren.tsx';
 import { CHIP_NGUOI, NUT_X_CHIP } from '../../ui/Nhan.tsx';
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import { useToast } from '../../ui/Toast.tsx';
+import { NutChon } from '../../ui/ui.tsx';
+import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
 import { ROLE_LABEL, locNguoiChon, shortDate, type NguoiChon } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -36,6 +38,7 @@ export type KhoiGv = {
   theoDoi: (Nguoi & { nguon: string; vai: string | null })[]; toiTheoDoi: boolean; coTheDoiNguoi: boolean; coTheSuaTheoDoi: boolean; hoanTacDuoc: boolean;
   /** GV-3 (N62): Mô tả tuỳ chọn — `noiDung` gửi lại làm `moTaCu` khi sửa (so-và-đổi); người theo dõi chỉ đọc (`coTheSuaMoTa` của máy chủ). */
   moTa: { noiDung: string; suaBoi: string | null; suaLuc: string } | null; coTheSuaMoTa: boolean;
+  /** KHAN (N84): cờ Khẩn cấp · người xem bật / tắt được (máy chủ: người giao · Head / Quản trị / CX / GĐCN). */ khan?: boolean; coTheKhan?: boolean;
   lichSu: { truong: string; cu: string | null; moi: string | null; cuTen: string | null; moiTen: string | null; nguoi: string | null; luc: string }[];
   /** BAOPH-0 (N72 ⑥): việc con (N59) gắn việc này — Vận hành không có (việc con ở `subtasks`). */
   viecCon?: { id: number; ten: string; nguoi: string | null; han: string | null; tienDo: string }[];
@@ -57,6 +60,8 @@ export type ThaoTacKhoi = {
   suaHan: (g: KhoiGv, han: string | null) => Promise<KhoiGv>;
   themTheoDoi: (g: KhoiGv, ids: number[]) => Promise<KhoiGv>;
   boTheoDoi: (g: KhoiGv, userId: number) => Promise<KhoiGv>;
+  /** KHAN (N84): bật / tắt Khẩn cấp — `khanCu` = ngược lại (409 khi người khác vừa đổi). Không truyền → đường chung. */
+  datKhan?: (g: KhoiGv, bat: boolean) => Promise<KhoiGv>;
   /** Chữ khi chưa có người phụ trách (mặc định "Head chi nhánh" — người theo luật). */ trong?: string;
   /** Loại việc không có người phụ trách theo luật → hộp Đổi người không có "Về mặc định". */ khongMacDinh?: boolean;
 };
@@ -66,6 +71,7 @@ const thaoTacChung: ThaoTacKhoi = {
   suaHan: (g, han) => api.post<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/han`, { han, hanCu: g.loai === 'tinh_hinh' ? g.han : g.hanChon }),
   themTheoDoi: async (g, ids) => { const r = await api.post<KhoiGv | { ok: true }>(`${duongGiaoViec(g.loai, g.id)}/theo-doi`, { userIds: ids }); return r && 'loai' in r ? r : g; },   // tự thêm lại, không còn quyền xem
   boTheoDoi: async (g, userId) => { const r = await api.del<KhoiGv | { ok: true }>(`${duongGiaoViec(g.loai, g.id)}/theo-doi/${userId}`); return r && 'loai' in r ? r : g; },
+  datKhan: (g, bat) => api.post<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/khan`, { khan: bat, khanCu: !bat }),
 };
 /**
  * Sau mọi thao tác giao việc: danh sách việc + tab Đang theo dõi + hồ sơ HV đọc lại. R3-T5 (rà 24/11): biết em (`sid`) → `/students` chỉ hồ sơ đúng em
@@ -149,6 +155,15 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
     toast.push('ok', t('Đã lưu hạn'));
     daDoi(moi);
   };
+  /* KHAN (N84): bật / tắt tại chỗ, Hoàn tác ngắn (toast) như bỏ theo dõi — Hoàn tác = đổi ngược lại một lần. */
+  const [dangKhan, setDangKhan] = useState(false);
+  const doiKhan = async (bat: boolean, choHoanTac = true) => {
+    setDangKhan(true); setLoi(null);
+    try {
+      daDoi(await (thaoTac.datKhan ?? thaoTacChung.datKhan!)(g, bat));
+      if (choHoanTac) toast.hoanTac(bat ? t('Đã bật Khẩn cấp') : t('Đã tắt Khẩn cấp'), () => void doiKhan(!bat, false), { key: `khan:${g.loai}:${g.id}` });
+    } catch (e: any) { setLoi(loiCua(e)); if (loiCua(e).xungDot) reload(); } finally { setDangKhan(false); }
+  };
   const hoanTac = async () => {
     setVuaGiao(null);
     try { daGiao(await thaoTac.hoanTacNguoi(g)); toast.push('ok', t('Đã hoàn tác')); }
@@ -166,6 +181,12 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       )}
       <div role="group" aria-label={t('Phụ trách, hạn, theo dõi')} className={KHUNG_KHOI}
         style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
+        {/* KHAN (N84): chip bật / tắt (người giao · quản lý) — người nhận chỉ thấy dấu Khẩn cấp. */}
+        {!chiHan && (g.coTheKhan && g.mo
+          ? <span className="max-sm:basis-full max-sm:py-1"><NutChon nho chon={!!g.khan} dau="" disabled={dangKhan} onClick={() => void doiKhan(!g.khan)}
+              title={g.khan ? t('Tắt Khẩn cấp') : t('Bật Khẩn cấp')}><span className={g.khan ? 'text-bad' : 'text-faint'}><IconKhan /></span>{t('Khẩn cấp')}</NutChon></span>
+          /* Việc tay: dấu đã ở đầu panel (`NganViecVanHanh`) — không lặp. */
+          : g.khan && g.loai !== 'van_hanh' ? <span className="max-sm:basis-full max-sm:py-1"><DauKhan chu /></span> : null)}
         {/* TUYEN-1 (chủ SP 26/11, C7 — mockup v27 `.o-bam`): tên người phụ trách nằm trong Ô BẤM — bấm thẳng là đổi (không nút "Đổi" riêng); không quyền → chữ trơn. */}
         {!chiHan && <Cum nhan={t('Phụ trách')}>
           {g.coTheDoiNguoi && !anDoi
@@ -549,6 +570,7 @@ export function dongLichSuGiao(g: KhoiGv | null | undefined, hn: string, ten?: s
     if (l.truong === 'phu_trach') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Đổi người phụ trách')}`, phu: [`${l.cuTen ?? md} → ${l.moiTen ?? md}`] };
     if (l.truong === 'theo_doi') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.moi ? t('Thêm theo dõi') : t('Bỏ theo dõi')}`, phu: [(l.moiTen ?? l.cuTen) ?? ''] };
     if (l.truong === 'han') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Sửa hạn')}`, phu: [`${ngay(l.cu)} → ${ngay(l.moi)}`] };
+    if (l.truong === 'khan') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.moi === '1' ? t('Bật Khẩn cấp') : t('Tắt Khẩn cấp')}`, phu: [] };   // KHAN (N84)
     /* TL-2: hạn do máy tính lại khi GV gửi lại / trả lời (`mac_dinh` 2) — người = GV thao tác. */
     if (l.truong === 'han_tinh_lai') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Hạn tính lại sau khi GV gửi lại')}`, phu: [`${ngay(l.cu)} → ${ngay(l.moi)}`] };
     /* GV-3 (N62): mô tả — dòng phụ là chữ mới (cắt 160 ký tự); bỏ mô tả → chữ cũ. */
