@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 /**
  * PHÉP KIỂM BAO-CAO-PH (đặc tả `docs/superpowers/specs/2026-11-05-bao-cao-ph/de-xuat.md` mục 4, 10–12): đợt tính từ lịch, em trong đợt,
  * quyền đọc / viết theo vai + phân công, "em đủ", điểm sửa tay không bị ghi đè, sửa sau hạn được.
@@ -860,6 +863,32 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     mg.migratePrBaoCaoPhKyNang(conn, ap);
     assert(!ap.length, 'migrate lặp: không đổi');
   }));
+  check('BC-26 · bcph 30/11: việc "Viết Báo cáo PH" của GV khác (Head / QT "Tất cả") mở phần CỦA NGƯỜI ĐÓ, không phần của người xem; việc của mình → phần mình', () => {
+    const cot = (khoa: string, gv: number[], cuaToi: boolean) => ({ khoa, gv: gv.map((id) => ({ id, ten: `#${id}` })), cuaToi });
+    /* Head (id 1) dạy Chung · L · W2; GV 11 dạy R; GV 33 dạy W1 + S */
+    const phan = [cot('chung', [1], true), cot('listening', [1], true), cot('reading', [11], false), cot('writing1', [33], false), cot('writing2', [1], true), cot('speaking', [33], false)];
+    const k = (ds: any[]) => ds.map((x) => x.khoa).join();
+    assert(k(d.phanCuaViecBc(phan, 11, 1)) === 'reading', 'việc của GV R → R: ' + k(d.phanCuaViecBc(phan, 11, 1)));
+    assert(k(d.phanCuaViecBc(phan, 33, 1)) === 'writing1,speaking', 'việc của GV W1 + S → đúng hai phần');
+    assert(k(d.phanCuaViecBc(phan, 1, 1)) === 'chung,listening,writing2', 'việc của chính mình → phần mình');
+    assert(k(d.phanCuaViecBc(phan, null, 1)) === 'chung,listening,writing2', 'không biết chủ việc → phần mình');
+    /* N83: GV cũ còn nghĩa vụ — máy chủ đã tính `cuaToi` theo đợt, không theo danh sách GV */
+    assert(k(d.phanCuaViecBc([cot('reading', [], true)], 7, 7)) === 'reading', 'GV cũ: phần mình theo cuaToi');
+    /* chủ việc không còn đứng tên phần nào ở đợt (đổi phân công sau khi việc sinh) → rỗng, nơi gọi tự quyết */
+    assert(d.phanCuaViecBc(phan, 99, 1).length === 0, 'người lạ → rỗng');
+    /* Công việc "Tất cả": Head viết hộ được (cùng quyền lưu `quyenBc().vietHo`) → dòng việc của GV khác là "làm được", không panel chỉ xem; GV khác / Head chi nhánh khác thì không */
+    const viec = { key: `bc-ph:999:${lop}:thang:2026-08`, group: 'bao_cao_ph', ownerId: 999, classId: lop, caseId: null };
+    assert(mw.lamThayCua(P.mbManager, [viec])(viec) === true, 'Head chi nhánh lớp viết hộ được');
+    assert(mw.lamThayCua(P.cpManager, [viec])(viec) === false, 'Head chi nhánh khác không');
+    assert(mw.lamThayCua(P.lrTeacher, [viec])(viec) === false, 'GV không viết hộ');
+    /* web: panel việc ở Công việc chọn phần qua hàm này, nhận chủ việc từ dòng việc */
+    const goc = (f: string) => fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..', f), 'utf8');
+    assert(/phanCuaViecBc\(data\.phan, nguoi, toiId\)/.test(goc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'PanelVietBcViec dùng phanCuaViecBc');
+    assert(/<PanelVietBcViec [^>]*nguoi=\{it\.ownerId/.test(goc('web/src/modules/congViec/PanelViec.tsx')), 'PanelViec truyền chủ việc');
+    /* PTA 30/11: lưu một em đổi đủ ↔ chưa đủ → việc "Viết Báo cáo PH" đổi số → badge / Công việc biết bản cũ (gộp, không tải lại ngay); Đặt nhanh chỉ đặt mức, không đổi "đủ". */
+    assert(/const duTruoc = phanDu\(phan, moi\.daLuu\);[\s\S]{0,700}if \(r\.du !== duTruoc\) invalidateGop\('\/my-work'\)/.test(goc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'lưu đổi đủ → vô hiệu gộp /my-work');
+  });
+
   check('BC-KP · KET / PET (KET-PET-BC): đợt THÁNG (lớp liên tục) từ khai giảng, chấm đúng/tổng; điểm tự điền = Checkpoint có tuần thi trong tháng; Excel nhóm theo lớp', () => thu(() => {
     const c = conn.prepare(`SELECT * FROM classes WHERE code = 'MB PET 01'`).get() as any;
     /* Mốc bật 01/12/2026 (PTA rà #2350): lớp khai giảng trước đó không có đợt tháng cũ — demo (14/09) chỉ thấy "Đợt đầu" tháng 12. */

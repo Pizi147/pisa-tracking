@@ -174,7 +174,7 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       return <PanelNhapDiem key={it.key} it={it} tuMo={tuMo} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     case 'bao_cao_ph':
       /* Rà #2353 P1-2 (N83): khoá `bc-ph:{người}:{lớp}:{đợt}` — đợt có dấu ":" (`thang:2026-11`). */
-      return <PanelVietBcViec key={it.key} lopId={it.classId!} dot={it.key.split(':').slice(3).join(':')} onDong={onDong} onXong={doi} />;
+      return <PanelVietBcViec key={it.key} lopId={it.classId!} dot={it.key.split(':').slice(3).join(':')} nguoi={it.ownerId ?? null} onDong={onDong} onXong={doi} />;
     case 'ban_giao':
       /* PR-B: bàn giao khi đổi GV — `ban_giao_gv:{id}`. */
       if (it.key.startsWith('ban_giao_gv:')) return <BanGiaoGvPanel key={it.key} id={Number(it.key.split(':')[1])} onClose={onDong} onDone={doi} onTiep={onTiep} />;
