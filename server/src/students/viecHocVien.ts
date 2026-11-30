@@ -191,7 +191,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     }
     /* N91: việc chính "SOS · {HV}" — CÙNG hàm / khoá với Công việc (`sos_cha:{lượt}`), chỉ khi GVCN hết việc con của mình. +1 câu. */
     for (const c of dongChaCongViec([n.lopId]).filter((x) => x.studentId === sid)) {
-      ds.push({ key: `sos_cha:${c.attemptId}`, loai: 'phoi-hop-sos', chu: `SOS · ${c.ten}`, kyNang: null, caseId: null, paId: null,
+      ds.push({ key: `sos_cha:${c.attemptId}`, loai: 'phoi-hop-sos', ...kem('SOS · {ten}', { ten: c.ten }), kyNang: null, caseId: null, paId: null,
         han: c.han, tone: 'info', nguoiId: -2, nut: 'Mở', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
     }
   }

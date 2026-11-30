@@ -40,7 +40,7 @@ export function KhoiViecChinh({ cha: goc }: { cha: ChaSos }) {
             onChange={(v) => { if (v && v !== cha.han) void goi('han', { han: v, hanCu: cha.hanChon }); }} /></span>
             : cha.han ? <span className="text-[13px] text-dim tabular-nums">{t('Hạn {ngay}', { ngay: shortDate(cha.han, homNay ?? '') })}</span> : null}
           {cha.coTheSua && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={dang}
-            onClick={() => void goi('hoan-thanh', cha.trangThai === 'xong' ? { hoanTac: true } : {}).then((ok) => { if (ok && cha.trangThai !== 'xong') toast.push('ok', t('Đã hoàn thành việc chính')); })}>
+            onClick={() => void goi('hoan-thanh', cha.trangThai === 'xong' ? { hoanTac: true } : {}).then((ok) => { if (ok && cha.trangThai !== 'xong') toast.push('ok', t('Xong')); })}>
             {cha.trangThai === 'xong' ? t('Hoàn tác') : t('Hoàn thành')}</button>}
         </span>
       </div>

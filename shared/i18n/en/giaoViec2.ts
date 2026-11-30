@@ -64,7 +64,8 @@ export const EN_GIAO_VIEC_2 = {
   /* PTA 30/11: đổi lịch / huỷ họp · Báo lại PH */
   'Huỷ họp': 'Cancel meeting', 'Khôi phục họp': 'Restore meeting', 'Đã huỷ họp': 'Meeting cancelled', 'Đã khôi phục họp': 'Meeting restored',
   'Lịch họp': 'Meeting time',
-  /* N91: việc chính SOS */
+  /* N91: việc chính SOS (chữ máy chủ dịch theo mẫu) */
+  'SOS · {ten}': 'SOS case · {ten}', 'Việc chính · còn {n} việc con của bộ phận khác': 'Main task · {n} sub-tasks still open with other teams', 'Việc con đang chạy': 'Sub-tasks in progress',
   'Tự xong theo việc con': 'Done with its sub-tasks', 'Còn {n} việc con': '{n} sub-tasks open', 'Hạn việc chính': 'Main task due date',
-  'Đã hoàn thành việc chính': 'Main task completed', 'Mô tả việc chính': 'Main task description', 'Bấm để sửa mô tả việc chính': 'Click to edit the main task description', 'Báo lại PH': 'Tell parents again', 'Hoàn tác báo lại PH': 'Undo tell parents again', 'Đã mở lại việc Báo PH': 'Parent report task reopened',
+  'Mô tả việc chính': 'Main task description', 'Bấm để sửa mô tả việc chính': 'Click to edit the main task description', 'Báo lại PH': 'Tell parents again', 'Hoàn tác báo lại PH': 'Undo tell parents again', 'Đã mở lại việc Báo PH': 'Parent report task reopened',
 } as const;

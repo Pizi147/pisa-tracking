@@ -150,7 +150,8 @@ export function dongChaCongViec(classIds: readonly number[]): { attemptId: numbe
       WHERE COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled' AND vc.xong_luc IS NULL
         AND EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AND NOT ${LUOT_SAU_THI_SQL('a')}
         AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions g WHERE g.attempt_id = a.id AND g.status = 'pending' AND g.phu_trach_id IS NULL
-          AND g.kind NOT IN (SELECT value FROM json_each(?2)))`,
+          AND g.kind NOT IN (SELECT value FROM json_each(?2)))
+      GROUP BY a.id`,   // một lượt một dòng (HV hai ghi danh đang học trong tập lớp)
   ).all(JSON.stringify([...new Set(classIds)]), JSON.stringify(VIEC_TVV_BAO_PH)) as any[])
     .filter((r) => r.con_mo > 0)
     .map((r) => ({ attemptId: r.id, studentId: r.sid, ten: r.ten, classId: r.class_id, conMo: r.con_mo,

@@ -205,6 +205,7 @@
  "web/src/modules/yThuc/KhaiBacPanel.tsx",
  "web/src/modules/yThuc/KhoiDuyetYThuc.tsx",
  "web/src/modules/yThuc/KhoiTuyen.tsx",
+ "web/src/modules/yThuc/KhoiViecChinh.tsx",
  "web/src/modules/yThuc/LoYThucPanel.tsx",
  "web/src/modules/yThuc/NhanViPham.tsx",
  "web/src/modules/yThuc/PhoiHopSosSection.tsx",

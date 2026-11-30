@@ -301,7 +301,9 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(d.hanBaoPhHieuLuc('2026-09-18', [{ tu: '2026-09-15', den: '2026-09-25' }], '2026-09-20') === '2026-09-20', 'chọn thắng Quay lại');
     assert(d.hanBaoPhHieuLuc('2026-09-18', [], null) === '2026-09-18', 'null = mặc định');
     assert(d.hanPhoiHop('cx_meeting_family', '2026-09-14T03:00:00Z', '2026-09-30') === '2026-09-30' && d.hanPhoiHop('cx_meeting_family', '2026-09-14T03:00:00Z') === '2026-09-19', 'meeting');
-    assert(d.hanPhoiHop('talk_family', '2026-09-14T03:00:00Z') === null && d.hanPhoiHop('talk_family', '2026-09-14T03:00:00Z', '2026-09-30') === '2026-09-30', 'việc không hạn: mặc định không hạn, đặt hạn được (GV-1, sửa N34 ②)');
+    /* N91 (chủ SP 30/11): việc SOS không hạn trong cấu hình → 5 ngày từ lúc lên SOS; nguồn Báo PH kết quả Test lớp thường vẫn không hạn, đặt hạn được (GV-1). */
+    assert(d.hanPhoiHop('talk_family', '2026-09-14T03:00:00Z') === '2026-09-19' && d.hanPhoiHop('bao_ph_tvv', '2026-09-14T03:00:00Z') === null
+      && d.hanPhoiHop('bao_ph_tvv', '2026-09-14T03:00:00Z', '2026-09-30') === '2026-09-30', 'việc SOS 5 ngày (N91); Báo PH kết quả Test không hạn, đặt hạn được (GV-1, sửa N34 ②)');
   });
 
   const suaHan = (p: any, id: number, han: string | null, hanCu: string | null) => bp.suaHanBaoPh(p, id, { han, hanCu });

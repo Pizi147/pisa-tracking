@@ -68,17 +68,19 @@ export function syncSosCoordination(attempt: { id: number; student_id: number; a
   const want = sosCoordinationFor(attempt.attempt_no, sosLevel, routeCuaLuot(attempt), pb);   // T4: RF theo hàng RF
   const now = nowIso();
   let added = 0, revived = 0, removed = 0;
+  const meetingMoi: number[] = [];   // N91: Meeting CX vừa thêm / hồi → hai phần sinh ngay (không chạy lại mỗi lần lưu điểm)
 
   for (const kind of want) {
     const row = existing.find((r) => r.kind === kind && !(r.custom_name ?? '').length);
     if (!row) {
-      conn
+      const moi = conn
         .prepare(
           `INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, custom_name, preset, status, created_at, pb_moc)
            VALUES (?,?,?, NULL, 1, 'pending', ?, ?)`,
         )
         .run(attempt.id, attempt.student_id, kind, nowNghiepVu(), pbGhi(pb));   // mốc hạn Meeting CX theo ngày nghiệp vụ
       added += 1;
+      if (laMeetingCx(kind)) meetingMoi.push(Number(moi.lastInsertRowid));
     } else if (row.status === 'removed' && COORDINATION_SYNC_REVIVE_REASONS.includes(row.remove_reason_code)) {
       conn
         .prepare(
@@ -87,6 +89,7 @@ export function syncSosCoordination(attempt: { id: number; student_id: number; a
         )
         .run(now, row.id);
       revived += 1;
+      if (laMeetingCx(kind)) meetingMoi.push(row.id);
     }
   }
   for (const row of existing) {
@@ -103,8 +106,8 @@ export function syncSosCoordination(attempt: { id: number; student_id: number; a
   }
   /* BAOPH-0 (N72 ⑤): Trao đổi gia đình → việc TVV sinh / đóng / mở lại theo dòng nguồn — chỉ khi lượt có loại việc này (0 câu cho lượt khác). */
   if (want.some(laViecTvvBaoPh) || existing.some((r) => laViecTvvBaoPh(r.kind))) dongBoViecTvvLuot([attempt.id]);
-  /* N91 (chủ SP 30/11): Meeting CX/GĐCN còn chờ → hai phần (Xếp lịch họp · Kết quả meeting) sinh NGAY khi lên SOS, không chờ GVCN xác nhận. */
-  if (want.some(laMeetingCx)) moPhanMeetingLuot(attempt.id);
+  /* N91 (chủ SP 30/11): Meeting CX/GĐCN vừa thêm / hồi → hai phần (Xếp lịch họp · Kết quả meeting) sinh NGAY khi lên SOS, không chờ GVCN xác nhận. */
+  for (const id of meetingMoi) moPhanMeeting(id, attempt.student_id, null);
   if (added || revived || removed) {
     writeAudit({
       actorUserId: null, action: 'sos_coordination.sync', entityType: 'assessment_attempt', entityId: attempt.id,

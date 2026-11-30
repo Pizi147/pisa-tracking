@@ -160,7 +160,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
 
   /* 7. Phối hợp SOS — chỉ meeting CX có hạn (`hanPhoiHop`); GVCN lớp em đang học. */
   for (const r of conn.prepare(
-    `SELECT x.id, x.kind, x.created_at, x.han_chon, x.pb_moc, x.performed_on AS xong, x.phu_trach_id AS giao, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
+    `SELECT x.id, x.kind, x.custom_name, x.created_at, x.han_chon, x.pb_moc, x.performed_on AS xong, x.phu_trach_id AS giao, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
             ${gvLop('l.id', 'x.performed_on', null)} AS owner
        FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id LEFT JOIN assessment_attempts a ON a.id = x.attempt_id
        JOIN classes l ON l.id = ${lopEm('x.student_id', 'a.class_id')}
@@ -177,7 +177,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
       continue;
     }
     them({ ...lopCua(r), hv: null, ten: null, owner: r.owner, han, xong: String(r.xong).slice(0, 10) },
-      { key: `phoi-hop-xong:${r.id}`, group: 'phoi_hop_sos', tieuDe: 'Phối hợp SOS', href: `/hoc-vien/lop/${r.lop}?tab=y-thuc&sub=phoi-hop` });
+      { key: `phoi-hop-xong:${r.id}:${r.kind === 'other' ? `other:${encodeURIComponent(r.custom_name ?? '')}` : r.kind}`, group: 'phoi_hop_sos', tieuDe: 'Phối hợp SOS', href: `/hoc-vien/lop/${r.lop}?tab=y-thuc&sub=phoi-hop` });
   }
   /*
    * 8. N92 (chủ SP 30/11): mọi việc có hạn + một người — Đã thực hiện (xử lý đã duyệt) · Vi phạm bị trả lại · Tình hình học tập (GVCN trả lời) · Xếp lịch họp ·

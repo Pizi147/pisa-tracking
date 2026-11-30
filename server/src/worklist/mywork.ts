@@ -1709,7 +1709,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     items.push({
       key: `sos_cha:${c.attemptId}`, group: 'phoi_hop_sos', urgency: urgencyOf(c.han, today),
       studentId: c.studentId, studentName: c.ten, classId: c.classId, classCode: lopDayDu().get(c.classId)?.code ?? null,
-      attemptId: c.attemptId, attemptNo: null, caseId: null, level: null, contextLabel: null, count: null,
+      attemptId: c.attemptId, attemptNo: null, caseId: null, level: null, contextLabel: null, count: 1, emIds: [c.studentId], emTen: [c.ten],
       reason: `Việc chính · còn ${c.conMo} việc con của bộ phận khác`, tieuDe: `SOS · ${c.ten}`, actionLabel: 'Mở',
       href: duongHoSoHocVien(c.studentId, { tab: 'y-thuc', sub: 'phoi-hop' }),
       ownerId: chu ?? null, owner: null, mine: chu === p.userId, due: c.han, statusLabel: 'Việc con đang chạy',
