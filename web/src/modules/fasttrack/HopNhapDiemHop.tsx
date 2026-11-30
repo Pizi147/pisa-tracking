@@ -76,8 +76,8 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const [hoiTrung, setHoiTrung] = useState<{ cau: string; nut?: string; khong?: string; tra: (ok: boolean) => void } | null>(null);
   const hoiTaiO = (cau: string, nut?: string, khong?: string) => new Promise<boolean>((tra) => setHoiTrung({ cau, nut, khong, tra: (ok) => { setHoiTrung(null); tra(ok); } }));
   /* Focus vào "Giữ điểm" (an toàn) — Enter nhầm không đè điểm người khác. */
-  const nutGiuRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => { if (hoiTrung) nutGiuRef.current?.focus(); }, [hoiTrung]);
+  const nutGiuTrungRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (hoiTrung) nutGiuTrungRef.current?.focus(); }, [hoiTrung]);
   const nutHetRef = useRef<HTMLButtonElement>(null);
   /* Chủ SP 26/11: ⋯ ở đầu hộp có "Huỷ điểm" — hỏi MỘT dòng ở chân ("Huỷ điểm Listening · Minh Anh?" · Giữ · Huỷ điểm), rồi Hoàn tác 10 giây như đường cũ. */
   const [hoiHuy, setHoiHuy] = useState(false);
@@ -370,7 +370,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
           onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); hoiTrung.tra(false); } }}>
           <span>{hoiTrung.cau}</span>
           <span className="flex justify-end gap-2">
-            <button ref={nutGiuRef} type="button" className="btn btn-sm max-sm:min-h-[44px]" onClick={() => hoiTrung.tra(false)}>{hoiTrung.khong ?? t('Giữ điểm')}</button>
+            <button ref={nutGiuTrungRef} type="button" className="btn btn-sm max-sm:min-h-[44px]" onClick={() => hoiTrung.tra(false)}>{hoiTrung.khong ?? t('Giữ điểm')}</button>
             <button type="button" className="btn btn-sm btn-primary max-sm:min-h-[44px]" onClick={() => hoiTrung.tra(true)}>{hoiTrung.nut ?? t('Ghi đè')}</button>
           </span>
         </div>
