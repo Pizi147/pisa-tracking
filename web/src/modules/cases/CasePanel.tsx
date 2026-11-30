@@ -327,11 +327,17 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
           {data.luot && <span className="cs-diem-luot"><LinkLuot luot={data.luot} kn={data.topic} /></span>}
         </div>
       )}
-      <div className="cs-hop">
-        <span className="cs-hop-nhan">{t('Nguyên nhân')}</span>
-        <span className="cs-hop-gt"><NguyenNhan data={data} sua={suaCase && !s} nhap={!primary && laMt ? { v: nhomNhap, dat: setNhomNhap } : null} onDoi={nhan} /></span>
-      </div>
-      <p className="cs-nhan">{t('Mô tả')}</p>
+      {/* CV-3 (d4 · d4a): Case chưa có nguyên nhân, người sửa được → "Nhóm nguyên nhân *" + hàng chip trần (không nút "Chưa có", không hộp lồng); đã có → ô một hàng. */}
+      {!primary && suaCase && !s ? <>
+        <p className="cs-nhan">{t('Nhóm nguyên nhân')}<span aria-hidden className="text-bad"> *</span></p>
+        <NguyenNhan data={data} sua tran nhap={laMt ? { v: nhomNhap, dat: setNhomNhap } : null} onDoi={nhan} />
+      </> : (
+        <div className="cs-hop">
+          <span className="cs-hop-nhan">{t('Nguyên nhân')}</span>
+          <span className="cs-hop-gt"><NguyenNhan data={data} sua={suaCase && !s} nhap={!primary && laMt ? { v: nhomNhap, dat: setNhomNhap } : null} onDoi={nhan} /></span>
+        </div>
+      )}
+      <p className="cs-nhan">{t('Mô tả')}{!moTaXong && (suaCase || !!s) && <span aria-hidden className="text-bad"> *</span>}</p>
       <div className="cs-mo-ta">
         <MoTaCase data={data} sua={suaCase || !!s} viec={nhanViec} tuMo={dichMo?.loai === 'mo-ta' || (dichMo === null && viecMoTa)} nhomNhap={nhomNhap} onDoi={nhan} onXong={lamMoi} />
         {/* GD-4b Q13: việc Mô tả Case (Case MT chưa có mô tả) — dòng quy chế ngay dưới ô (ô tự lưu, không hàng nút). */}
@@ -549,7 +555,8 @@ function PhuTrach({ data, toi, onDoi, reload }: { data: CaseDetail; toi: number 
  * Nguyên nhân (v16 n1): thẻ nhóm (chính trước); người sửa được Case bấm → chọn nhóm ngay dưới (thứ tự chọn — 1 = chính), lưu khi chọn; "Khác" (Case không phải MT)
  * mở ô Ghi rõ. Case MT chưa có mô tả: nhóm giữ tạm, lưu CÙNG mô tả (`nhap`).
  */
-function NguyenNhan({ data, sua, nhap, onDoi }: { data: CaseDetail; sua: boolean; nhap: { v: string[]; dat: (v: string[]) => void } | null; onDoi: (d: CaseDetail) => void }) {
+function NguyenNhan({ data, sua, nhap, onDoi, tran = false }: { data: CaseDetail; sua: boolean; nhap: { v: string[]; dat: (v: string[]) => void } | null; onDoi: (d: CaseDetail) => void;
+  /** CV-3 (d4): chưa có nhóm — chỉ hàng chip (chọn là lưu / giữ cùng Mô tả), không nút mở, không hộp. */ tran?: boolean }) {
   const bao = useContext(BaoLuuCase);
   const goc = [...data.issues.filter((i) => i.role === 'primary'), ...data.issues.filter((i) => i.role === 'secondary')];
   /* AUDIT-1611 B3-05: Case chưa có nguyên nhân → hàng chip mở sẵn (bỏ bấm "Sửa nguyên nhân"); chọn là lưu như cũ. */
@@ -571,6 +578,15 @@ function NguyenNhan({ data, sua, nhap, onDoi }: { data: CaseDetail; sua: boolean
   };
   const nhanCua = (code: string) => issuesForTopic(data.topic ?? '', data.chuongTrinh ?? null).find((i) => i.code === code)?.label ?? code;
   const hien = nhap ? nhap.v.map((c) => ({ code: c, label: nhanCua(c) })) : goc.map((x) => ({ code: x.code, label: x.label }));
+  if (tran) return (
+    <div className="flex flex-col gap-2">
+      <ChonNhom skill={data.topic ?? ''} ct={data.chuongTrinh ?? null} value={v} onChange={(x) => { setV(x); if (!(!laMt && x[0] && laKhac(x[0]))) void luu(x, ghiRo); }} />
+      <OKhac hien={canGhiRo} value={ghiRo} onChange={setGhiRo} goiY={t('Ví dụ: Chưa quen dạng bài mới')} onBlur={() => void luu(v, ghiRo)} />
+      {canGhiRo && ghiRo.trim().length < KHAC_TOI_THIEU && <span className="text-[13px] text-soon">{t('Ghi rõ ít nhất {n} ký tự để lưu', { n: KHAC_TOI_THIEU })}</span>}
+      {nhap && nhap.v.length > 0 && <span className="text-[13px] text-faint">{t('lưu cùng Mô tả')}</span>}
+      {loi && <span role="alert" className="text-[13px] text-bad">⚠ {loi}</span>}
+    </div>
+  );
   return (
     <>
       {/* Chủ SP 06/11 (xem PR a): mỗi nhóm đã chọn MỘT hộp riêng (chính trước) — không hộp lồng thẻ; bấm hộp nào cũng mở chọn nhóm. Không quyền: chữ thường. */}

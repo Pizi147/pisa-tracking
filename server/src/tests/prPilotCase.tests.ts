@@ -78,7 +78,8 @@ export async function runPrPilotCaseTests(t: YThucTestKit) {
     const cp = docSach('web/src/modules/cases/CasePanel.tsx');
     const than = cp.slice(cp.indexOf('export function ThanCase'), cp.indexOf('function ThePa'));
     /* GD-7: "Lịch sử · n" = gập chung `LichSuGap` (tiêu đề mặc định "Lịch sử", GD-4c H4). */
-    for (const x of ['<p className="muc-h">Case</p>', "t('Phương án')", "t('Kết luận')", '<LichSuGap so={lichSu.length}', "t('Mô tả')"]) assert(than.includes(x), `thiếu ${x}`);
+    /* CV-3a (v30 d4): đầu chặng Case có chữ phụ (người · ngày / chờ mô tả). */
+    for (const x of ['<p className="muc-h">Case{phuCase', "t('Phương án')", "t('Kết luận')", '<LichSuGap so={lichSu.length}', "t('Mô tả')"]) assert(than.includes(x), `thiếu ${x}`);
     assert(!/t\('Vấn đề'\)|Ghi nhận/.test(than), 'còn "Vấn đề" / "Ghi nhận"');
     /* PTA rà #632 (N8): Nguyên nhân chỉ nhóm; Mô tả = câu của nguyên nhân chính (cùng nguồn #626) — không "Chưa có" khi đã có câu. */
     /* Chủ SP 04/11 (mockup audit 03/11 `.tag`): Nguyên nhân = thẻ từng nhóm. */
