@@ -133,6 +133,8 @@ export async function runPrBoQuaMocTests(t: { check: any; assert: any; conn: any
     att.createAttempt(P.admin, { studentId: sid, cycleId: iv.cycle_id, attemptNo: iv.attempt_no + 2, periodId: tuan });
     xoaNho();
     const caseId = one('SELECT case_id FROM case_interventions WHERE id = ?', id).case_id;
-    assert(sos.keHoachMocQuyChe({ caseIds: [caseId] }).some((r: any) => r.id === id), 'MT sau nữa có tuần: PA vẫn không có mốc (kẹt ở MT đã xoá)');
+    /* logic-cham-case PR2: tạo lượt điền mốc NGAY (`logSchedule` → `henDienMoc`) — mốc đã ghi; trước: lần đọc sau mới điền. */
+    const moc = one('SELECT followup_due FROM case_interventions WHERE id = ?', id).followup_due;
+    assert(moc || sos.keHoachMocQuyChe({ caseIds: [caseId] }).some((r: any) => r.id === id), `MT sau nữa có tuần: PA vẫn không có mốc (kẹt ở MT đã xoá): ${moc}`);
   }));
 }

@@ -234,6 +234,7 @@ Không đổi luật nghiệp vụ nào ngoài các dòng N1–N35 (mở rộng 
 | N96 | **"Việc chính" thay "việc cha" (chủ SP 30/11):** mọi chữ trên giao diện "việc cha" → "việc chính" ("Mô tả việc chính", "việc chính khẩn"…); tên biến / cột / tài liệu kỹ thuật giữ. | lời chủ SP 30/11 ở session mockup v30 (UI/UX Plan báo PTA) |
 | N97 | **Bấm đâu sửa đó, bớt nút (chủ SP 30/11):** "bớt chữ đi tối đa, bấm được chỗ nào bấm ngay sửa ngay đừng thêm nút lung tung" → bấm chữ Mô tả / Kết quả là sửa (không nút Sửa), bấm Hạn là gia hạn (bỏ nút Gia hạn riêng); thao tác ít dùng (Bỏ việc, Trả lại, Huỷ họp, Dừng việc, Bỏ qua việc này, Không cần theo dõi, Thêm mô tả…) vào "⋯" đầu panel. | lời chủ SP 30/11 ở session mockup v30 (UI/UX Plan báo PTA) |
 | N98 | **Trạng thái bằng dấu (chủ SP 30/11):** "'chưa' với 'nháp' làm cái gì?? thể hiện kiểu khác đi, viền vàng chẳng hạn… visual cue rõ ràng hơn" → ✓ xanh = xong · viền / vòng vàng nét đứt = nháp · trống = chưa; bỏ chữ "Chưa đủ điểm", "Chưa chấm", chip "nháp" (giữ nhãn đọc màn hình cho từng trạng thái). | lời chủ SP 30/11 ở session mockup v30 (UI/UX Plan báo PTA) |
+| N99 | **Báo cáo PH 5 mức (chủ SP 30/11):** "thêm một nấc chọn nữa cho mức độ của báo cáo PH: xuất sắc, tốt, khá, trung bình, yếu. cần phải có cả ở file PDF xuất ra nhé, làm cho cân đối vào nhé" → thang mức **Xuất sắc · Tốt · Khá · Trung bình · Yếu** ở mọi chỗ chọn / hiện mức + Excel + PDF; dữ liệu cũ giữ nguyên. Session `bcph-trung-binh`. | lời chủ SP 30/11 |
 
 ## 2. Đã làm (đã merge vào `main`, kiểm bằng danh sách PR GitHub 12/10)
 
@@ -1887,6 +1888,8 @@ Nhật ký chi tiết tới 04/10 ở `git show 575e898d:plan.md` (mục 14) và
 
 | Ngày | PR / nhánh · model | Kết quả |
 |---|---|---|
+| 30/11 | logic-cham-case PR3 · Opus 5.5 | Mở Case / bảng kỹ năng HV thôi ghi mốc PA quy chế (GET 0 câu ghi; 33 → 31 câu mỗi đường) |
+| 30/11 | logic-cham-case PR2 · Opus 5.5 | Thêm PA hạn hôm nay vào badge · link chuông/Nhắc mở đúng PA + form, Lịch MT đúng lộ trình · gỡ `do_plan` · Công việc Head không ghi mốc PA khi đọc (hàm đêm ghi) |
 | 30/11 | logic-cham-case PR1 · Opus 5.5 | Chấm trùng ô: máy chủ so điểm lúc mở → hỏi Ghi đè / Giữ điểm (FT + lớp thường) · N81: S chéo huỷ quá hạn, lớp kết thúc ẩn không huỷ · N90: KQ PA sang kỳ kế, bước chặn Case không ẩn |
 | 14/11 | OV6-DOC-CHON · Opus 5.5 | Ô chọn / ô tìm đọc ít: Ctrl K `/students?q` LIMIT 6 + gon (QL 545 → 15 câu) · Giao việc `/classes?gon=1` (15 → 3 câu) · Chuyển lớp nhiều em 1 GET thay N · bỏ lượt `/ref/users` chết. |
 | 03/11 | EN-SOT a–e · Opus 5.5 (+4 agent Opus) | Dịch EN mọi màn còn sót (thay luật 26/10 "EN chỉ màn GV"), 5 PR: (a) chữ lẻ + chữ máy chủ + DemoBar · (b) Quản trị · (c) Công việc / Họp QL · (d) Kế hoạch Test · (e) Phân tích. Quét bản build EN 8 vai, 375 không tràn. |

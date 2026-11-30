@@ -96,7 +96,7 @@ export const EN_HD3_TVV = {
   'Gọi số phụ huynh trong panel.': 'Call the parent number in the panel.',
   '{han:bao_ph_vi_pham} tính cả ngày có việc; đổi ở <b>Sửa hạn</b>.': '{han:bao_ph_vi_pham} counting the day the task starts; change it in <b>Edit deadline</b>.',
   'HV chưa có TVV: Head chi nhánh làm; TVV khác, GVCN, CX nhập được từ hồ sơ HV.': 'No consultant: the branch Head does it; other consultants, core teachers and CX can enter it from the profile.',
-  'Danh sách chỉ có việc bạn giữ; việc của TVV khác cùng chi nhánh làm thay được từ hồ sơ HV.': 'Your list holds only your tasks; another branch consultant’s task can be done from the student profile.',
+  'Danh sách chỉ có việc bạn giữ; việc của TVV khác cùng chi nhánh sửa được từ hồ sơ HV.': 'Your list holds only your tasks; another branch consultant’s tasks can be edited from the student profile.',
   'HV chưa có TVV: Head; TVV khác cùng chi nhánh chọn được ở hồ sơ HV.': 'No consultant: the Head; another branch consultant can choose it on the student profile.',
   '{han:buoc_tiep_sau_thi} từ ngày có kết quả; <b>Gia hạn</b> ở dòng.': '{han:buoc_tiep_sau_thi} from the result date; <b>Extend</b> on the row.',
 } as const;

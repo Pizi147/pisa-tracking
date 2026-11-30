@@ -1,6 +1,6 @@
 /** HD-V2 (PR b) — chữ nội dung Hướng dẫn Quản lý · Quản trị · Admin (`shared/huongDan/ql.ts`, `qt.ts`, `admin.ts`). Khoá = chữ Việt trên web; `<b>` giữ nguyên chỗ. */
 export const EN_HD_V2B = {
-  'Nhập hộ, nhập bù điểm': 'Enter scores on behalf, make-up scores',
+  'Nhập bù điểm': 'Enter missing scores',
   'Lọc bài chấm theo một GV ở đây.': 'Filter graded work by one teacher here.',
   '⋯ hàng lớp › Nhập điểm': '⋯ on a class row › Enter scores',
   'mở cùng lưới nhập.': 'opens the same score grid.',
@@ -64,7 +64,7 @@ export const EN_HD_V2B = {
   'Bấm dòng: panel mở bên phải, thẻ ghi "Nếu duyệt: …".': 'Press a row: the panel opens on the right, the card says "If approved: …".',
   '<b>Duyệt</b> (<b>Duyệt…</b> khi cần chọn thêm) hoặc <b>Từ chối…</b> kèm lý do; <b>Xin ý kiến</b>: <b>Trả lời…</b>.': '<b>Approve</b> (<b>Approve…</b> when you must choose more) or <b>Decline…</b> with a reason; <b>Ask for opinion</b>: <b>Reply…</b>.',
   'Ý thức: duyệt xong GVCN bấm <b>Đã thực hiện</b>; đề xuất xử lý và thu hồi quá hạn thì máy chốt theo GVCN; thẻ <b>Báo Head</b> chỉ để biết.': 'Conduct: after approval the homeroom teacher presses <b>Done</b>; overdue action proposals and revokes are finalised as the homeroom teacher decided; <b>Notify Head</b> cards are for information only.',
-  'Nhập hộ bài quá hạn': 'Enter for them of overdue work',
+  'Nhập bài quá hạn': 'Enter overdue tests',
   'Tổng quan › Bài chấm quá hạn': 'Home › Overdue scoring',
   'Bấm số ở cột <b>Bài chấm quá hạn</b> của GV.': 'Press the number in the teacher’s <b>Overdue scoring</b> column.',
   'Công việc › Của GV': 'Tasks › Teachers’',
@@ -163,7 +163,7 @@ export const EN_HD_V2B = {
   '<b>Hộp duyệt ›</b> xem hết.': '<b>Approval box ›</b> to see all.',
   'Lớp cần chú ý · Giáo viên': 'Classes needing attention · Teachers',
   '<b>Giáo viên</b>: <b>Hành chính</b> / <b>Học thuật</b>; bấm số ở <b>Bài chấm quá hạn</b> để nhập hộ.': '<b>Teachers</b>: <b>Administrative</b> / <b>Academic</b>; press the number in <b>Overdue scoring</b> to enter on behalf.',
-  'Nhập hộ, sửa điểm': 'Enter for them, edit scores',
+  'Nhập bù, sửa điểm': 'Enter missing, edit scores',
   '<b>Báo cáo HV</b> (mặc định): 5 số như Tổng quan, <b>Kết quả MT</b>, <b>Tiến bộ theo kỹ năng</b>; <b>In</b> ra A4 ngang.': '<b>Student report</b> (default): the 5 numbers as on Home, <b>MT results</b>, <b>Progress by skill</b>; <b>Print</b> on landscape A4.',
   '<b>Phân tích GV</b>: bảng <b>Gọn</b> / <b>Đầy đủ</b> — Hành chính | Học thuật.': '<b>Teacher analytics</b>: a <b>Compact</b> / <b>Full</b> table — Administrative | Academic.',
   '<b>Từ tuần → Đến tuần</b> cho mọi tab (mặc định 2 tuần vừa qua), thêm <b>Toàn bộ</b> · <b>Chọn khoảng tuần</b>.': '<b>From week → To week</b> for every tab (default: the last 2 weeks), plus <b>All time</b> · <b>Choose week range</b>.',

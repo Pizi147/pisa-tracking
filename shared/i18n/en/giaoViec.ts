@@ -64,7 +64,7 @@ export const EN_GIAO_VIEC = {
   'Ngày hạn không hợp lệ.': 'Invalid deadline.',
   'Xếp lịch họp, Kết quả meeting': 'Schedule meeting, Meeting result',
   'Bấm <b>Hoàn thành</b> ở dòng <b>Xếp lịch họp</b> (ghi ngày giờ họp nếu muốn).': 'Click <b>Done</b> on the <b>Schedule meeting</b> row (add the meeting date and time if you like).',
-  'Ở <b>Kết quả meeting</b>: ghi kết quả rồi bấm <b>Hoàn thành</b>; TVV nhập hộ CX được.': 'In <b>Meeting result</b>: write the result, then click <b>Done</b>; the counsellor can enter it for CX.',
+  'Ở <b>Kết quả meeting</b>: ghi kết quả rồi bấm <b>Hoàn thành</b>; TVV cũng ghi được.': 'In <b>Meeting result</b>: write the result, then click <b>Complete</b>; the consultant can also record it.',
   'Phần đó Hoàn thành; ba phần không chờ nhau.': 'That part is Done; the three parts do not wait for each other.',
   'Bấm <b>Hoàn tác</b> hoặc sửa rồi lưu lại.': 'Click <b>Undo</b>, or edit and save again.',
   'Chi nhánh chưa có BPXL: TVV của HV xếp lịch; chưa có CX: Head ghi kết quả.': 'No scheduler at the branch: the counsellor schedules; no CX: Head records the result.',

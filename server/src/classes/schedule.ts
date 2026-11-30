@@ -1,4 +1,5 @@
 import { capNhatConOCho, capNhatConOChoLop } from '../fasttrack/conOCho.ts';
+import { henDienMoc } from '../cases/sosAuto.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import {
@@ -295,6 +296,7 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
       }
       apMonChoLuotMoi(ids);   // P8: lượt mới theo môn đăng ký của lộ trình
       capNhatConOCho(ids);   // TD7b: lượt mới + dòng lịch vừa chèn bằng SQL lô
+      henDienMoc({ luot: ids });   // mốc PA quy chế theo lượt mới (nhật ký lịch ghi lô, không qua `logSchedule`)
       chenNhieuDong(
         'INSERT INTO attempt_schedule_history (attempt_id, action, field, old_value, new_value, reason, actor_user_id, created_at)',
         moi.map((m, i) => [ids[i], 'created', 'planned_period', null, m.s.code, 'Lịch MT mặc định', actorUserId, now]));
@@ -663,6 +665,7 @@ function doiBaiTheoMoc(p: Principal, classId: number, kind: 'progress' | 'final'
       WHERE id IN (${cua})`,
   ).run(now, classId, kind);
   capNhatConOChoLop([classId]);   // TD7b: tuần của kỹ năng + bài vừa dời cả lớp
+  henDienMoc({ lop: [classId] });   // mốc PA quy chế (MT kế / MT cuối / Cuối khoá) theo lịch lớp mới
   if (kind === 'final') {
     /* MT0 chưa thi, chưa ai dời tay → tuần ĐẦU của Final cùng khoá (như `mt0TheoFinal`). */
     const dich = (cy: string) => `(SELECT k.planned_period_id FROM assessment_attempts f JOIN attempt_skills k ON k.attempt_id = f.id AND k.required = 1 AND k.sit_status != 'cancelled'

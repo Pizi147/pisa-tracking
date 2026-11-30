@@ -72,7 +72,7 @@ export const VIEC_TVV: ViecHd[] = [
     loiChinh: { man: 'cong-viec', chu: 'Công việc › Báo PH', duong: CV },
     loiTat: ['p-phoi-hop'], cung: 'mở cùng bảng.',
     khiCo: 'GVCN xác nhận Meeting CX/GĐCN của HV sau lượt Mock có SOS.',
-    buoc: ['Bấm <b>Hoàn thành</b> ở dòng <b>Xếp lịch họp</b> (ghi ngày giờ họp nếu muốn).', 'Ở <b>Kết quả meeting</b>: ghi kết quả rồi bấm <b>Hoàn thành</b>; TVV nhập hộ CX được.'],
+    buoc: ['Bấm <b>Hoàn thành</b> ở dòng <b>Xếp lịch họp</b> (ghi ngày giờ họp nếu muốn).', 'Ở <b>Kết quả meeting</b>: ghi kết quả rồi bấm <b>Hoàn thành</b>; TVV cũng ghi được.'],
     xong: 'Phần đó Hoàn thành; ba phần không chờ nhau.',
     sai: 'Bấm <b>Hoàn tác</b> hoặc sửa rồi lưu lại.',
     khongDuoc: ['Chi nhánh chưa có BPXL: TVV của HV xếp lịch; chưa có CX: Head ghi kết quả.'],
@@ -292,7 +292,7 @@ export const manHoSoHv = (cx = false): ManHd => ({
   khongLam: [KHONG_GV, KHONG_QL],
   muc: [
     { id: 'tvv-hv-nut', ten: 'Nút trên đầu hồ sơ', buoc: cx
-      ? ['<b>Sửa thông tin</b> · <b>Tạm dừng / Kết thúc học</b> · <b>Kết quả thi thật</b> · <b>Lịch sử</b>; HV đang Tạm dừng: <b>Quay lại học</b>.', 'CX làm thay TVV: đổi Lộ trình đang học, Môn học, chọn Bước tiếp; không có việc của mình.']
+      ? ['<b>Sửa thông tin</b> · <b>Tạm dừng / Kết thúc học</b> · <b>Kết quả thi thật</b> · <b>Lịch sử</b>; HV đang Tạm dừng: <b>Quay lại học</b>.', 'CX sửa được việc TVV: đổi Lộ trình đang học, Môn học, chọn Bước tiếp; không có việc của mình.']
       : ['<b>Sửa thông tin</b> · <b>Tạm dừng / Kết thúc học</b> · <b>Bước tiếp…</b> (khi đã chọn) · <b>Kết quả thi thật</b> · <b>Lịch sử</b>; HV đang Tạm dừng: <b>Quay lại học</b>.',
         'Thanh <b>Việc cần làm</b> đầu hồ sơ: <b>Chọn bước tiếp ›</b> · <b>Cập nhật kết quả thi thật ›</b> khi là việc của bạn; bấm dòng mở panel ngay tại hồ sơ.',
         '<b>+ Task</b> đầu hồ sơ: <b>Hỏi tình hình học tập</b> — gửi GVCN của HV.'] },
@@ -391,7 +391,7 @@ const TINH_HUONG_TVV: TinhHuongHd[] = [
   },
   {
     id: 'khong-thay-nut', ten: 'Không thấy nút / không có quyền',
-    may: ['Danh sách chỉ có việc bạn giữ; việc của TVV khác cùng chi nhánh làm thay được từ hồ sơ HV.', 'Case, điểm, Ý thức, Phối hợp SOS: bạn chỉ xem, trừ ghi Báo PH.'],
+    may: ['Danh sách chỉ có việc bạn giữ; việc của TVV khác cùng chi nhánh sửa được từ hồ sơ HV.', 'Case, điểm, Ý thức, Phối hợp SOS: bạn chỉ xem, trừ ghi Báo PH.'],
     ban: 'Không phải việc của bạn thì nhờ đúng người.',
     ai: ['Chuyển lớp, lịch Test: Head; điểm, Case: GV; vi phạm, Phối hợp: GVCN.'],
     tuKhac: ['quyền', 'không thấy', 'permission'],
@@ -514,7 +514,7 @@ export const LUAT_TVV: MucHd[] = [
   { id: 'tvv-luat-thi-that', ten: 'Kết quả thi thật', buoc: ['Nhập được cả khi HV đã Lưu trữ.', 'Có kết quả → việc <b>Chọn bước tiếp</b>; Head hoặc TVV chọn. Hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả (hoặc từ ngày thi nếu muộn hơn), <b>Gia hạn</b> được.'] },
   { id: 'tvv-luat-bao-ph', ten: 'Báo PH vi phạm', buoc: ['GVCN lưu xử lý Nâng 1 bậc là có việc ngay cho TVV của HV; cách khác có việc khi Head duyệt hoặc máy chốt; hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.',
     'Chưa liên hệ được: việc vẫn mở, giữ hạn. Sửa hạn: TVV, GVCN lớp HV, Head; không trần, không xin duyệt.', 'GVCN thu hồi lần xử lý: lần báo của bạn giữ trong lịch sử; Head nhờ báo lại thì có việc mới.'] },
-  { id: 'tvv-luat-phoi-hop', ten: 'Phối hợp SOS', buoc: ['Phối hợp SOS chỉ GVCN làm; Head theo dõi và làm thay. TVV chỉ xem; CX làm thay phần TVV.',
+  { id: 'tvv-luat-phoi-hop', ten: 'Phối hợp SOS', buoc: ['Phối hợp SOS chỉ GVCN làm; Head theo dõi và sửa được. TVV chỉ xem; CX sửa được phần TVV.',
     'Ngoại lệ: GVCN xác nhận meeting CX/GĐCN xong thì BPXL xếp lịch họp, CX ghi kết quả meeting, TVV báo PH — ba phần không chờ nhau; hạn theo cấu hình Case & SOS. HV chưa có TVV: GVCN báo.'] },
   { id: 'tvv-luat-lo-trinh', ten: 'Đổi lộ trình đang học', buoc: ['TVV, GVCN, Head, CX đổi. MT đã có điểm giữ nguyên, MT chưa thi xếp lại theo lộ trình mới.', 'Có nhật ký ở <b>Lịch sử</b>.'] },
   { id: 'tvv-luat-hoc-thuat', ten: 'Học thuật', buoc: ['Điểm, Case, PA, Ý thức: GV và Head ghi; TVV xem.'] },

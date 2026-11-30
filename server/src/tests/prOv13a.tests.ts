@@ -226,12 +226,13 @@ export async function runPrOv13aTests(t: YThucTestKit) {
     /* Rà #406 (3): MT cuối sớm hơn ngày xác nhận + 4 tuần (PA sinh ngay ở MT cuối) → mốc = xác nhận + 4 tuần, không kết thúc ngay. */
     conn.prepare('UPDATE assessment_attempts SET planned_period_id = ? WHERE id = ?').run(week.ensurePeriod('2026-09-07').id, luot);
     xoaNho();
-    cases.caseDetail(QL, cL.id);
+    sosAuto.dienMocQuyChe({ caseIds: [cL.id] });   // logic-cham-case PR3: đường ghi lịch (`logSchedule` → `henDienMoc`) điền mốc — mở Case không ghi nữa
     const sau4 = one('SELECT followup_due f FROM case_interventions WHERE id = ?', pa.id).f;
     assert(sau4 === t.addDays(pa.started_date, 28), `mốc ≥ xác nhận + 4 tuần: ${sau4} (xác nhận ${pa.started_date})`);
     assert(!cases.caseDetail(QL, cL.id).interventions.find((x: any) => x.id === pa.id).lanCuoi, 'chưa phải lần ghi cuối');
     conn.prepare('UPDATE learning_cycles SET exam_date = ? WHERE id = (SELECT cycle_id FROM sos_cases WHERE id = ?)').run('2026-12-20', cL.id);
     xoaNho();
+    sosAuto.dienMocQuyChe({ caseIds: [cL.id] });   // như đường ghi ngày thi (`updateCycle` → `henDienMoc`)
     chu = cases.caseDetail(QL, cL.id).interventions.find((x: any) => x.id === pa.id).mocChu as string;
     assert(one('SELECT followup_due f FROM case_interventions WHERE id = ?', pa.id).f === '2026-12-20', 'có ngày thi → mốc theo ngày thi');
     assert(/^đến lúc thi/.test(chu), `chữ mốc theo ngày thi: ${chu}`);

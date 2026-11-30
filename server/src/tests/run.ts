@@ -10070,6 +10070,8 @@ const { runPrQuaHan30Tests } = bocTep('prQuaHan30', await import('./prQuaHan30.t
 await runPrQuaHan30Tests({ check, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
 const { runPrChamTrungTests } = bocTep('prChamTrung', await import('./prChamTrung.tests.ts'));
 await runPrChamTrungTests({ check, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
+const { runPrLogicCase2Tests } = bocTep('prLogicCase2', await import('./prLogicCase2.tests.ts'));
+await runPrLogicCase2Tests({ check, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
 // ==================================================================== HEAD (vai manager hiện là "Head" — chủ SP 18/11)
 const { runPrHeadTests } = bocTep('prHead', await import('./prHead.tests.ts'));
 await runPrHeadTests({ check, assert, conn } as any);

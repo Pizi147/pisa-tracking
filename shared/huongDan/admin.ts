@@ -21,7 +21,7 @@ export const HD_ADMIN: HuongDan = {
     /* ---------------------------------------------------------------- Điểm */
     {
       /* HD3-5: dòng Nhập hộ là việc của GV (mine = false) → "?" ở dòng mở thẻ GV + dải "làm thay"; thẻ này cho Tôi muốn…, tìm, panel ở Lịch Test. */
-      id: 'nhap-ho', ten: 'Nhập hộ, nhập bù điểm', nhom: 'diem', tab: 'cham-diem',
+      id: 'nhap-ho', ten: 'Nhập bù điểm', nhom: 'diem', tab: 'cham-diem',
       tep: ['web/src/modules/congViec/HoTroHocVienTab.tsx', 'web/src/modules/congViec/DanhSachViec.tsx', 'web/src/modules/fasttrack/HopNhapDiem.tsx', 'web/src/modules/fasttrack/HopNhapDiemHop.tsx', 'web/src/modules/congViec/PanelViec.tsx'],
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Chấm điểm', duong: CV, chi: { hd: 'cv-loc-them', duong: CV, chu: 'Lọc bài chấm theo một GV ở đây.' } },
       loiTat: ['tong-quan', 'lich-test', 'diem-lop', 'nhap-diem', 'p-nhap-diem'], tatThem: ['⋯ hàng lớp › Nhập điểm'], cung: 'mở cùng lưới nhập.',
@@ -81,7 +81,7 @@ export const HD_ADMIN: HuongDan = {
       xong: 'Không cần đánh dấu đã xuất; dòng tự rời.',
       han: 'Dòng còn thiếu tính quá hạn từ hạn đợt.',
       sai: 'Xuất lại được; đợt không cần: <b>Không báo cáo đợt này</b>.',
-      khongDuoc: ['Viết hộ báo cáo là việc của Head.'],
+      khongDuoc: ['Viết phần báo cáo của GV là việc của Head.'],
       sau: 'Gửi tệp cho phụ huynh ngoài web.',
       tuKhac: ['báo cáo ph', 'phụ huynh', 'pdf', 'parent report', 'export'],
     },
@@ -140,7 +140,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'bc-ph-chua-du', ten: 'Báo cáo PH lớp chưa đủ / đợt quá hạn', the: 'xuat-bc-ph',
       may: ['Hết hạn đợt còn HV thiếu: dòng Xuất báo cáo PH đỏ, ghi số HV thiếu.', 'Lớp viết đủ sau đó: dòng thành lớp đủ, bạn nhận tin Báo cáo PH đủ.'],
       ban: 'Bấm <b>Báo cáo PH ›</b> xem phần thiếu; đợt không cần: <b>Không báo cáo đợt này</b>.',
-      ai: ['GV có phần thiếu vẫn có việc Viết Báo cáo PH; viết hộ là việc của Head.'],
+      ai: ['GV có phần thiếu vẫn có việc Viết Báo cáo PH; Head sửa được phần của GV.'],
       tuKhac: ['báo cáo ph', 'thiếu', 'quá hạn', 'parent report'],
     },
     {
@@ -153,7 +153,7 @@ export const HD_ADMIN: HuongDan = {
     {
       id: 'khong-thay-nut', ten: 'Không thấy nút / không có quyền',
       may: ['Bạn chỉ có việc Chấm điểm và Xuất báo cáo PH.', 'Mục không làm được hiện mờ kèm lý do, như Dời hạn chấm: Chỉ Head.'],
-      ban: 'Nhờ Head: dời hạn chấm, Target, môn học, chuyển lớp, viết hộ báo cáo PH.',
+      ban: 'Nhờ Head: dời hạn chấm, Target, môn học, chuyển lớp, viết phần báo cáo PH của GV.',
       tuKhac: ['quyền', 'không thấy', 'chỉ Head', 'permission'],
     },
     {
@@ -194,7 +194,7 @@ export const HD_ADMIN: HuongDan = {
     { ten: 'Dời hạn chấm', cua: 'việc của Head', tuKhac: ['dời hạn', 'reschedule'] },
     { ten: 'Đổi Target, môn học', cua: 'việc của Head', tuKhac: ['target', 'môn học', 'tutor'] },
     { ten: 'Chuyển lớp', cua: 'việc của Head', tuKhac: ['đổi lớp', 'chuyển lớp', 'change class', 'transfer'] },
-    { ten: 'Viết hộ báo cáo PH', cua: 'việc của Head', tuKhac: ['viết hộ', 'báo cáo ph'] },
+    { ten: 'Viết phần báo cáo PH của GV', cua: 'việc của Head', tuKhac: ['viết hộ', 'báo cáo ph'] },
     { ten: 'Xác nhận Case, PA', cua: 'việc của GV', tuKhac: ['case', 'phương án', 'sos'] },
   ],
   man: [
@@ -202,7 +202,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'tong-quan', ten: 'Tổng quan', duong: ['/'],
       dangO: { cau: 'Số của chi nhánh và GV chấm quá hạn.', sau: { chu: 'Công việc', duong: CV } },
       khongLam: [{ ten: 'Xếp, dời lịch Test', den: { chu: 'Kế hoạch Test', duong: KH } }, KHONG_QL],
-      muc: [{ id: 'ad-tq-gv', viec: 'nhap-ho', ten: 'Nhập hộ, nhập bù điểm', buoc: ['Khối <b>GV chấm quá hạn</b>: mỗi GV một dòng (kỹ năng · lớp · số bài · lâu nhất); bấm dòng mở panel của GV đó (lớp · lượt · kỹ năng), số GV ở đầu khối mở cả nhóm.', 'Bấm <b>Nhập điểm</b>, gõ điểm HV còn trống.'] }],
+      muc: [{ id: 'ad-tq-gv', viec: 'nhap-ho', ten: 'Nhập bù điểm', buoc: ['Khối <b>GV chấm quá hạn</b>: mỗi GV một dòng (kỹ năng · lớp · số bài · lâu nhất); bấm dòng mở panel của GV đó (lớp · lượt · kỹ năng), số GV ở đầu khối mở cả nhóm.', 'Bấm <b>Nhập điểm</b>, gõ điểm HV còn trống.'] }],
     },
     {
       id: 'phan-tich', ten: 'Phân tích', duong: ['/phan-tich'],
@@ -250,7 +250,7 @@ export const HD_ADMIN: HuongDan = {
       dangO: { cau: 'Test của một tuần cả chi nhánh: quá hạn chấm, lớp có Test.', truoc: { chu: 'Kế hoạch Test', duong: KH }, sau: { chu: 'Công việc', duong: CV } },
       khongLam: [KHONG_QL],
       muc: [
-        { id: 'lt-nhap-ho', viec: 'nhap-ho', ten: 'Nhập hộ, nhập bù điểm', buoc: ['Bấm dòng lớp: lưới điểm mở ngay dưới.', 'Gõ điểm; sửa ô ngoài phân công: ghi <b>Lý do sửa</b>.'] },
+        { id: 'lt-nhap-ho', viec: 'nhap-ho', ten: 'Nhập bù điểm', buoc: ['Bấm dòng lớp: lưới điểm mở ngay dưới.', 'Gõ điểm; sửa ô ngoài phân công: ghi <b>Lý do sửa</b>.'] },
         { id: 'lt-xuat', viec: 'xuat-test', ten: 'Xuất Excel kết quả Test', buoc: ['<b>Xuất Excel…</b> ở hàng tiêu đề: tab <b>Điểm Test</b> theo phạm vi của bạn; cột <b>Email</b> ngay sau Tên.'] },
       ],
     },
@@ -267,12 +267,12 @@ export const HD_ADMIN: HuongDan = {
     {
       id: 'diem-lop', ten: 'Điểm theo lớp (link cũ)', duong: ['/test/diem-lop'],
       dangO: { cau: 'Link cũ: mở Lịch Test tuần cùng panel Nhập điểm của một lớp.', truoc: { chu: 'Lịch Test tuần', duong: TEST } },
-      muc: [{ id: 'dl-nhap-ho', viec: 'nhap-ho', ten: 'Nhập hộ, nhập bù điểm', buoc: ['Chọn lượt (MT1, MT2…) và môn (<b>Tất cả · L · R · W1 · W2 · S</b>).', '<b>Chỉ ô còn trống</b> để nhập nốt.'] }],
+      muc: [{ id: 'dl-nhap-ho', viec: 'nhap-ho', ten: 'Nhập bù điểm', buoc: ['Chọn lượt (MT1, MT2…) và môn (<b>Tất cả · L · R · W1 · W2 · S</b>).', '<b>Chỉ ô còn trống</b> để nhập nốt.'] }],
     },
     {
       id: 'nhap-diem', ten: 'Hồ sơ lượt Test', duong: ['/nhap-diem', '/bang-diem-thuong', '/mock-test', '/luot-test'],
       dangO: { cau: 'Điểm một lượt Test của một HV.', truoc: { chu: 'Lịch Test tuần', duong: TEST } },
-      muc: [{ id: 'nd-nhap-ho', viec: 'nhap-ho', ten: 'Nhập hộ, nhập bù điểm', buoc: ['Gõ điểm; Enter sang ô còn nhập kế.', 'HV vắng: gõ <b>-</b>.'] }],
+      muc: [{ id: 'nd-nhap-ho', viec: 'nhap-ho', ten: 'Nhập bù điểm', buoc: ['Gõ điểm; Enter sang ô còn nhập kế.', 'HV vắng: gõ <b>-</b>.'] }],
     },
     {
       id: 'cong-viec', ten: 'Công việc', duong: [CV],
@@ -298,7 +298,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'p-nhap-diem', ten: 'Nhập điểm đang mở', duong: [], panel: 'nhap-diem', the: 'nhap-ho',
       dangO: { cau: 'Gõ điểm từng HV cho một lượt Test.' },
       khongLam: [KHONG_QL],
-      muc: [{ id: 'pn-go', viec: 'nhap-ho', ten: 'Nhập hộ, nhập bù điểm', buoc: ['Gõ điểm HV còn trống; Enter sang ô kế (lớp thường: ô môn hai tầng, kết quả dưới tên).', 'HV vắng: gõ <b>-</b>.', 'Xong: <b>Lớp tiếp</b> / <b>Việc tiếp</b>.'] }],
+      muc: [{ id: 'pn-go', viec: 'nhap-ho', ten: 'Nhập bù điểm', buoc: ['Gõ điểm HV còn trống; Enter sang ô kế (lớp thường: ô môn hai tầng, kết quả dưới tên).', 'HV vắng: gõ <b>-</b>.', 'Xong: <b>Lớp tiếp</b> / <b>Việc tiếp</b>.'] }],
     },
     {
       id: 'p-xep-lich-mt', ten: 'Xếp lịch Test đang mở', duong: [], panel: 'xep-lich-mt', the: 'xep-lich',
@@ -327,7 +327,7 @@ export const HD_ADMIN: HuongDan = {
   ],
   luat: [
     ...luatGv('han-cham', 'dau-gach'),
-    { id: 'ad-luat-quyen', ten: 'Admin làm / không làm', buoc: ['Làm: xếp / dời lịch Test, xoá / khôi phục MT, nhập bù / sửa điểm, sửa thông tin HV, đổi lộ trình, sửa lịch lớp thường, xuất Excel và báo cáo PH.', 'Huỷ / khôi phục lượt: khi công tắc <b>Mở sửa lịch Test</b> bật.', 'Chỉ Head: dời hạn chấm, Target, môn học, chuyển lớp, viết hộ báo cáo PH.', 'Case, Ý thức, Phối hợp: chỉ xem.'] },
+    { id: 'ad-luat-quyen', ten: 'Admin làm / không làm', buoc: ['Làm: xếp / dời lịch Test, xoá / khôi phục MT, nhập bù / sửa điểm, sửa thông tin HV, đổi lộ trình, sửa lịch lớp thường, xuất Excel và báo cáo PH.', 'Huỷ / khôi phục lượt: khi công tắc <b>Mở sửa lịch Test</b> bật.', 'Chỉ Head: dời hạn chấm, Target, môn học, chuyển lớp, viết phần báo cáo PH của GV.', 'Case, Ý thức, Phối hợp: chỉ xem.'] },
   ],
   tu: HD_GV.tu.filter((x) => ['MT (Mock Test)', 'Lớp thường (không phải FT)', 'Kỳ vọng', 'SOS 1 · 2 · 3', 'GVCN · GVBM', 'Chấm Speaking', 'KCK', 'Mã tuần', 'Head'].includes(x.ten)),
 };
