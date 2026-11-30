@@ -31,7 +31,7 @@ export async function runPrGopTests(t: YThucTestKit) {
     const r = d.gopViecTheoLop(ds, nhan);
     assert(r.length === 2, `số dòng: ${r.length}`);
     const g = r.find((x: any) => x.con);
-    assert(g && g.key === 'gop:phoi_hop:10:u7', `khoá dòng gộp: ${g?.key}`);
+    assert(g && g.key === 'gop:bao-ph:phoi_hop:10:u7', `khoá dòng gộp: ${g?.key}`);   // CV-M1: mục + loại panel
     assert(g.tieuDe === 'Trao đổi với PH về kết quả Test · MB FOU 15 · 2 HV', `tiêu đề: ${g.tieuDe}`);
     assert(g.con.map((x: any) => x.key).join() === 'baoph:1,baoph:2', 'con giữ khoá từng HV');
     assert(g.studentId === null && g.classId === 10 && g.ownerId === 7 && g.count === 2 && g.actionLabel === '2 HV', 'đầu dòng = lớp, đếm HV');
@@ -54,22 +54,21 @@ export async function runPrGopTests(t: YThucTestKit) {
     assert(g.con[0].conPhu === 'Reading · MT2', `phụ của HV: ${g.con[0].conPhu}`);
   });
 
-  check('GOP-1c · khác người giữ việc / không gắn lớp / Case SOS FT (Ghi nhận xét, Xác nhận PA, Thêm PA) → KHÔNG gộp; Case FT GV tạo tay, Xác nhận Case lớp thường → gộp', () => {
+  check('GOP-1c · khác người giữ việc / không gắn lớp → KHÔNG gộp; Case (SOS FT, GV tạo tay, lớp thường) cùng mục + lớp + người → gộp (CV-M1)', () => {
     const khacNguoi = d.gopViecTheoLop([v({ key: 'a', ownerId: 7 }), v({ key: 'b', ownerId: 9, studentId: 2 })], nhan);
     assert(khacNguoi.length === 2, 'khác người: hai dòng');
     const khongLop = d.gopViecTheoLop([v({ key: 'a', classId: null, group: 'mgmt' }), v({ key: 'b', classId: null, group: 'mgmt', studentId: 2 })], nhan);
     assert(khongLop.length === 2, 'không lớp: hai dòng');
-    /* OV-13c: Ghi nhận xét, Xác nhận PA (Case SOS FT) gộp theo tuần thi + mức SOS — khác mức SOS vẫn tách (prOv13c); Thêm PA giữ từng dòng. */
+    /* CV-M1 (N109 ⑤, thay OV-13c / §7 Q1): Case cùng mục + lớp + người MỘT dòng — kể cả Case SOS FT khác mức SOS, Thêm PA, Case GV tạo tay. */
     for (const group of ['ghi_nhan_xet', 'xac_nhan_pa', 'no_plan']) {
       const ft = d.gopViecTheoLop([v({ key: 'a', group, khung: 'ft', caseSos: true, sos: 1 }), v({ key: 'b', group, khung: 'ft', caseSos: true, studentId: 2, sos: 2 })], nhan);
-      assert(ft.length === 2, `${group} FT Case SOS khác mức SOS: giữ từng dòng`);
+      assert(ft.length === 1 && ft[0].con.length === 2 && ft[0].sos === 2, `${group} FT Case SOS khác mức SOS: một dòng, mức cao nhất`);
     }
-    /* Chủ sản phẩm 08/10: Case GV tự tạo (Bình thường / Gấp) ở lớp FT gộp theo lớp như việc khác. */
     const tay = d.gopViecTheoLop([v({ key: 'a', group: 'no_plan', khung: 'ft', caseSos: false }), v({ key: 'b', group: 'no_plan', khung: 'ft', caseSos: false, studentId: 2 })], nhan);
     assert(tay.length === 1 && tay[0].con.length === 2, 'Thêm PA lớp FT, Case GV tạo tay: gộp');
-    assert(d.khoaGopCua(v({ group: 'no_plan', khung: 'ft', caseSos: true })) === null && d.khoaGopCua(v({})) === 'gop:phoi_hop:10:u7', 'khoaGopCua');
+    assert(d.khoaGopCua(v({ group: 'no_plan', khung: 'ft', caseSos: true })) === 'gop:pa:case:10:u7' && d.khoaGopCua(v({})) === 'gop:bao-ph:phoi_hop:10:u7', 'khoaGopCua');
     const thuong = d.gopViecTheoLop([v({ key: 'a', group: 'cause' }), v({ key: 'b', group: 'cause', studentId: 2 })], nhan);
-    assert(thuong.length === 1 && thuong[0].con.length === 2 && thuong[0].key === 'gop:cause:10:u7', 'Xác nhận Case lớp thường: gộp theo lớp');
+    assert(thuong.length === 1 && thuong[0].con.length === 2 && thuong[0].key === 'gop:mo-ta:case:10:u7', 'Xác nhận Case lớp thường: gộp theo lớp');
   });
 
   /* OV-11c (TE-4): dòng gộp Nhập điểm một đơn vị "bài" (Σ bài của các việc con). */

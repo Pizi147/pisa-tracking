@@ -143,7 +143,7 @@ export async function runPrCvM1Tests(t: YThucTestKit) {
       const items = w.items as any[];
       const caseKhongKn = items.filter((x) => ['cause', 'ghi_nhan_xet', 'xac_nhan_pa', 'no_plan', 'ghi_ket_qua_pa'].includes(x.group) && !x.kyNang?.length);
       assert(!caseKhongKn.length, `${ten}: việc Case thiếu kỹ năng: ${caseKhongKn.map((x) => x.key).slice(0, 3)}`);
-      assert(items.filter((x) => x.group === 'score' && x.kns?.length).every((x) => x.kyNang?.length), `${ten}: Nhập điểm thiếu kỹ năng`);
+      assert(items.filter((x) => x.group === 'score' && x.kns?.length).every((x) => x.kyNang?.length || x.kns.every((k: string) => k === 'tong_hop')), `${ten}: Nhập điểm thiếu kỹ năng`);
       assert(items.filter((x) => x.group === 'yt_xu_ly' || x.group === 'yt_thuc_hien').every((x) => typeof x.bac === 'string' && x.bac), `${ten}: Ý thức thiếu bậc`);
     }
   });

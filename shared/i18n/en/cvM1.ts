@@ -3,11 +3,10 @@ export const EN_CV_M1 = {
   'Chấm bài': 'Grading',
   'Ý thức & phối hợp': 'Conduct & coordination',
   'Hồ sơ & lộ trình': 'Profiles & pathways',
-  'Progress / Final': 'Progress / Final',
+  'Progress / Final': 'Progress / Final',   // thuật ngữ giữ (prEn GIU)
   Speaking: 'Speaking',
   'Xét kỳ vọng sau lên FT': 'Review expectations after FT',
   'Thực hiện xử lý': 'Carry out action',
-  'Sửa vi phạm': 'Fix violation',
   'Cấp bậc HV cũ': 'Existing student tier',
   'Kết quả họp': 'Meeting result',
   'Tình hình học': 'Learning status',

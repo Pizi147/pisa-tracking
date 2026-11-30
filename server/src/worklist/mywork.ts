@@ -2116,6 +2116,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     it.ten ??= tenNganViec(it) ?? undefined;
     if (!it.kyNang && it.kns?.length) it.kyNang = kyHieuKyNang(ctCua(it.classId), ...it.kns);
     if (!it.ten) delete it.ten;
+    if (!it.kyNang?.length) delete it.kyNang;   // Tổng hợp (Pre FOU) không có ô kỹ năng
   }
   if (tatCa) {
     const lt = lamThayCua(nguoiXem, items.filter((it) => !it.mine));   // N52: CX làm thay theo quyền thật, không theo lăng kính QL

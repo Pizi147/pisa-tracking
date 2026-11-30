@@ -74,12 +74,13 @@ export async function runTongQuanTests(t: YThucTestKit) {
     eq(d.CHUONG_TRINH_LABEL, { ft: 'Fast Track', thuong: 'Lớp thường' }, 'Nhãn');
   });
 
-  check('PR-Pa · Gom nhóm việc GV: 10 loại việc về đúng 4 nhóm, nhóm có việc quá hạn tự mở, Ý thức không bao giờ tự mở', () => {
+  check('PR-Pa · Gom nhóm việc GV: loại việc về đúng 5 nhóm (CV-M1), nhóm có việc quá hạn tự mở, Ý thức không bao giờ tự mở', () => {
     /* PR-DUYET: `decide`, `decide_move` không còn là loại việc (thẻ ở hộp Chờ duyệt). */
     const cham = ['score'];
-    const kase = ['cause', 'no_plan', 'ghi_ket_qua_pa', 'no_owner'];   // PR-VAI-a: result → ghi_ket_qua_pa (V3). PHOI-HOP-V2: Phối hợp SOS sang Ý thức & Phối hợp
+    const kase = ['cause', 'no_plan', 'ghi_ket_qua_pa'];   // CV-M1: no_owner → Hồ sơ & lộ trình › Phân công   // PR-VAI-a: result → ghi_ket_qua_pa (V3). PHOI-HOP-V2: Phối hợp SOS sang Ý thức & Phối hợp
     eq(d.nhomViecCua('phoi_hop_sos'), 'y-thuc', 'phoi_hop_sos');
-    const van = ['chot_len_ft', 'mgmt', 'missing_data'];   // PR-LCb: placement → chot_len_ft (Chốt lộ trình)
+    const van = ['mgmt', 'bao_cao_ph'];
+    for (const g of ['chot_len_ft', 'missing_data', 'no_owner']) eq(d.nhomViecCua(g), 'ho-so', g);   // CV-M1 (N109 ⑥): Hồ sơ & lộ trình
     for (const g of cham) eq(d.nhomViecCua(g), 'cham-diem', g);
     for (const g of kase) eq(d.nhomViecCua(g), 'case-hoc-thuat', g);
     for (const g of van) eq(d.nhomViecCua(g), 'van-hanh', g);
@@ -89,13 +90,13 @@ export async function runTongQuanTests(t: YThucTestKit) {
       v('ghi_ket_qua_pa', 'normal', '2026-09-20'), v('cause', 'overdue', '2026-09-10'), v('score', 'normal', null), v('mgmt', 'today', '2026-09-14'),
       v('yt_xu_ly', 'normal', '2026-09-18'), v('khai_bac', 'normal', null),
     ]);
-    eq(nhom.map((g: any) => g.key), ['cham-diem', 'case-hoc-thuat', 'y-thuc', 'van-hanh'], 'Thứ tự nhóm cố định');
+    eq(nhom.map((g: any) => g.key), ['cham-diem', 'case-hoc-thuat', 'y-thuc', 'van-hanh'], 'Thứ tự nhóm cố định (nhóm rỗng ẩn)');
     const kh = nhom.find((g: any) => g.key === 'case-hoc-thuat');
     eq([kh.n, kh.quaHan, kh.moSan], [2, 1, true], 'Case học thuật: 2 việc, 1 quá hạn, tự mở');
     eq(kh.items[0].group, 'cause', 'Việc quá hạn lên đầu nhóm');
     const yt = nhom.find((g: any) => g.key === 'y-thuc');
     eq([yt.n, yt.moSan], [2, false], 'Ý thức: PR-VAI-a — mọi số đếm từ items (không còn dòng nhắc mềm), không quá hạn thì không tự mở');
-    eq(d.NHOM_VIEC_LABEL, { 'cham-diem': 'Chấm điểm', 'case-hoc-thuat': 'Case học thuật', 'y-thuc': 'Ý thức & Phối hợp', 'van-hanh': 'Vận hành' }, 'T75: tên nhóm');
+    eq(d.NHOM_VIEC_LABEL, { 'cham-diem': 'Chấm bài', 'case-hoc-thuat': 'Case & phương án', 'y-thuc': 'Ý thức & phối hợp', 'ho-so': 'Hồ sơ & lộ trình', 'van-hanh': 'Vận hành' }, 'CV-M1: tên nhóm');
     eq(nhom.find((g: any) => g.key === 'cham-diem').moSan, false, 'Nhóm không quá hạn thì gập');
     eq(d.gomNhomViec([]), [], 'Không việc thì không nhóm');
     eq(d.LOAI_HAN_CUA_VIEC.cause, 'xac-minh-sos', 'Hạn xác nhận nguyên nhân');

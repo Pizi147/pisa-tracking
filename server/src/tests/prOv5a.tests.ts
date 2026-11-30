@@ -72,7 +72,7 @@ export async function runPrOv5aTests(t: YThucTestKit) {
     /* OV-13c (Q4): Case SOS FT cùng lớp + tuần thi + mức SOS gộp một dòng — mỗi Case vẫn là một việc con "Ghi nhận xét {kỹ năng} · MT1". */
     for (const x of [A, B, C, D]) {
       const cha = (w.dong as any[]).find((y) => y.con?.some((c: any) => c.key === `ghi_nhan_xet:${x.r}`));
-      assert(!cha || cha.key.startsWith('gop:ghi_nhan_xet:'), `dòng gộp sai khoá: ${cha?.key}`);
+      assert(!cha || cha.key.startsWith('gop:mo-ta:case:'), `dòng gộp sai khoá: ${cha?.key}`);   // CV-M1: khoá mục + loại panel
       const it = cha ? cha.con.find((c: any) => c.key === `ghi_nhan_xet:${x.r}`) : (w.dong as any[]).find((y) => y.key === `ghi_nhan_xet:${x.r}`);
       assert(it && !it.con && it.group === 'ghi_nhan_xet' && it.tieuDe === `Mô tả Case · Reading · MT1 · ${x.ten}` && it.luot === 'mt:1' && it.kn === 'reading',
         `dòng ${x.ten}: ${JSON.stringify(it && { k: it.key, t: it.tieuDe, l: it.luot, kn: it.kn, con: !!it.con })}`);
@@ -82,7 +82,7 @@ export async function runPrOv5aTests(t: YThucTestKit) {
     assert(w.summary.total === w.dong.length, 'badge ≠ số dòng');
   }));
 
-  check('OV5a-1b · (OV-12c) hàm gộp: Ghi nhận xét · Xác nhận PA (Case SOS FT) giữ từng dòng; Xác nhận Case lớp thường gộp theo lớp (như trước OV-5a, không khoá kỹ năng + lượt); việc khác cùng lớp vẫn gộp', () => {
+  check('OV5a-1b · (OV-12c → CV-M1) hàm gộp: Case cùng mục + lớp + người một dòng (cả Case SOS FT khác mức); Xác nhận Case lớp thường gộp theo lớp (như trước OV-5a, không khoá kỹ năng + lượt); việc khác cùng lớp vẫn gộp', () => {
     const v = (o: Record<string, unknown>) => ({
       key: 'cause:1', group: 'cause', urgency: 'normal', due: null, studentId: 1, studentName: 'An', classId: 10, classCode: 'MB FOU 12', khung: 'thuong',
       ownerId: 9, tieuDe: 'Xác nhận Case Reading · An', contextLabel: 'Progress Test', count: null, href: '/hoc-vien/1', actionLabel: 'Xác nhận Case',
@@ -90,12 +90,13 @@ export async function runPrOv5aTests(t: YThucTestKit) {
     });
     const nhan = (g: string) => g;
     const xn = d.gopViecTheoLop([v({}), v({ key: 'cause:2', studentId: 2 })], nhan);
-    assert(xn.length === 1 && xn[0].key === 'gop:cause:10:u9' && xn[0].con.length === 2, `Xác nhận Case lớp thường: ${JSON.stringify(xn.map((x: any) => x.key))}`);
+    assert(xn.length === 1 && xn[0].key === 'gop:mo-ta:case:10:u9' && xn[0].con.length === 2, `Xác nhận Case lớp thường: ${JSON.stringify(xn.map((x: any) => x.key))}`);
     assert(d.gopViecTheoLop([v({})], nhan)[0].key === 'cause:1', 'một HV: dòng như cũ (không còn dòng gom một HV)');
-    assert(d.gopViecTheoLop([v({ key: 'ghi_nhan_xet:1', group: 'ghi_nhan_xet', khung: 'ft', sos: 1 }), v({ key: 'ghi_nhan_xet:2', group: 'ghi_nhan_xet', khung: 'ft', studentId: 2, sos: 2 })], nhan).length === 2, 'Ghi nhận xét khác mức SOS bị gộp (OV-13c)');
-    assert(d.gopViecTheoLop([v({ key: 'xnpa:1', group: 'xac_nhan_pa', khung: 'ft', sos: 1 }), v({ key: 'xnpa:2', group: 'xac_nhan_pa', khung: 'ft', studentId: 2, sos: 2 })], nhan).length === 2, 'Xác nhận PA FT khác mức SOS: từng dòng (OV-13c)');
+    /* CV-M1 (N109 ⑤): Case cùng mục + lớp + người một dòng — khác mức SOS vẫn gộp. */
+    assert(d.gopViecTheoLop([v({ key: 'ghi_nhan_xet:1', group: 'ghi_nhan_xet', khung: 'ft', sos: 1 }), v({ key: 'ghi_nhan_xet:2', group: 'ghi_nhan_xet', khung: 'ft', studentId: 2, sos: 2 })], nhan).length === 1, 'Mô tả Case khác mức SOS: một dòng');
+    assert(d.gopViecTheoLop([v({ key: 'xnpa:1', group: 'xac_nhan_pa', khung: 'ft', sos: 1 }), v({ key: 'xnpa:2', group: 'xac_nhan_pa', khung: 'ft', studentId: 2, sos: 2 })], nhan).length === 1, 'Xác nhận PA FT khác mức SOS: một dòng');
     const g = d.gopViecTheoLop([v({ key: 'action:1', group: 'ghi_ket_qua_pa', caseSos: false }), v({ key: 'action:2', group: 'ghi_ket_qua_pa', caseSos: false, studentId: 2 })], nhan);
-    assert(g.length === 1 && g[0].key === 'gop:ghi_ket_qua_pa:10:u9:d' &&   /* GD-20c: khoá mang hạn kỳ (ở đây không hạn) */
+    assert(g.length === 1 && g[0].key === 'gop:kq-pa:case:10:u9' &&   /* CV-M1: không tách theo kỳ */
        g[0].con.length === 2, `việc khác gộp: ${JSON.stringify(g.map((x: any) => x.key))}`);
   });
 
@@ -131,7 +132,7 @@ export async function runPrOv5aTests(t: YThucTestKit) {
     const kq = (ql.items as any[]).find((x) => x.group === 'ghi_ket_qua_pa');
     if (kq) assert(kq.paId === Number(kq.key.split(':')[1]), `paId: ${kq.paId} / ${kq.key}`);
     const g = (ql.groups as any[]).find((x) => x.key === 'ky_vong_dau_ra');
-    if (g) assert(g.label === 'Kỳ vọng' && /FOU/.test(g.hint), `${g.label} / ${g.hint}`);   // P9b: "Kết quả đầu ra" là cột máy ghi; việc QL là Kỳ vọng
-    assert(mywork.nhanNhomViec('ky_vong_dau_ra') === 'Kỳ vọng', `nhãn nhóm: ${mywork.nhanNhomViec('ky_vong_dau_ra')}`);
+    if (g) assert(g.label === 'Xét kỳ vọng sau lên FT' && /FOU/.test(g.hint), `${g.label} / ${g.hint}`);   // N107   // P9b: "Kết quả đầu ra" là cột máy ghi; việc QL là Kỳ vọng
+    assert(mywork.nhanNhomViec('ky_vong_dau_ra') === 'Xét kỳ vọng sau lên FT', `nhãn nhóm: ${mywork.nhanNhomViec('ky_vong_dau_ra')}`);
   });
 }

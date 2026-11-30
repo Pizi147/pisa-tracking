@@ -139,12 +139,13 @@ export async function runPrSosTamPaTests(t: YThucTestKit) {
     assert(!viecCua(QL, c.id).some((x: any) => x.group === 'xac_nhan_pa'), 'không việc Xác nhận PA / Chọn PA');
   }));
 
-  check('STP-4 · chốt: PA GV KHÁC loại → PA quy chế chờ + việc "Chọn PA" (không gộp); "Theo PA quy chế" → PA GV "Được thay thế"; Hoàn tác trả cả hai', () => thu(() => {
+  check('STP-4 · chốt: PA GV KHÁC loại → PA quy chế chờ + việc "Chọn PA" (mục Phương án); "Theo PA quy chế" → PA GV "Được thay thế"; Hoàn tác trả cả hai', () => thu(() => {
     const { c, g, q } = chotVoiPaGv(khacLoai);
     assert(!!q, 'có PA quy chế chờ');
     const v = viecCua(QL, c.id).find((x: any) => x.group === 'xac_nhan_pa');
     assert(v?.actionLabel === 'Chọn PA' && /^Chọn PA/.test(v.tieuDe) && v.chonPa === true, `việc Chọn PA: ${v?.actionLabel} · ${v?.tieuDe}`);
-    assert(dm.khoaGopCua({ ...v, khung: 'ft' }) === null, 'Chọn PA không gộp');
+    /* CV-M1 (N109 ⑤): Chọn PA gộp dòng Phương án cùng lớp + người như mọi Case; panel lô (`moCaDong` web) bỏ qua dòng có Chọn PA. */
+    assert(dm.khoaGopCua({ ...v, khung: 'ft' })?.startsWith('gop:pa:case:'), 'Chọn PA cùng dòng Phương án');
     const ct = cases.caseDetail(QL, c.id);
     assert(ct.interventions.find((x: any) => x.id === q.id).chonPa?.[0]?.id === g.id, 'caseDetail: PA quy chế có chonPa → PA GV');
     const lo = sosAuto.xacNhanPaNhieu(QL, { chung: { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' }, ds: [{ id: q.id }] });

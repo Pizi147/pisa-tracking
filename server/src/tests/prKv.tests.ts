@@ -110,7 +110,7 @@ export async function runPrKvTests(t: YThucTestKit) {
     diemMt0(B, { L: 4.5, R: 4.5, W: 3.5, S: 4 });
     const v = viecKv(P.mbManager).filter((i) => i.classId === ft);
     assert(v.length === 1 && v[0].key === `kyvong:${ft}` && v[0].count === 2 && v[0].studentId === null, JSON.stringify(v));
-    assert(v[0].tieuDe === `Kỳ vọng · ${maFt} · 2 HV` && v[0].href === `/hoc-vien/lop/${ft}?che-do=ket-qua` && v[0].reason === 'MT0 đủ 1/2', JSON.stringify(v[0]));
+    assert(v[0].tieuDe === `Xét kỳ vọng sau lên FT · ${maFt} · 2 HV` && v[0].href === `/hoc-vien/lop/${ft}?che-do=ket-qua` && v[0].reason === 'MT0 đủ 1/2', JSON.stringify(v[0]));
     assert(!viecKv(P.mbManager).some((i) => /^ky_vong:/.test(i.key)), 'còn dòng mỗi HV cũ');
     const ids = metrics.metricSet(P.mbManager, 'hv-len-ft-chua-ky-vong', {}).ids as number[];
     assert([B, C].every((x) => ids.includes(x)) && !ids.includes(A), `chỉ số: ${ids}`);

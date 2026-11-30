@@ -94,8 +94,19 @@ const tenGop = (ten: readonly (string | null | undefined)[]): string | null => {
   const t = [...new Set(ten.filter((x): x is string => !!x))];
   return t.length ? `${t[0]}${t.length > 1 ? ` +${t.length - 1}` : ''}` : null;
 };
+/**
+ * CV-M1 (N109 ⑦, chủ SP 01/12): bước trong khối Tuyến ghi VAI ở đầu (vai người nhận theo luật — người giữ thật ở `nguoi`); dòng danh sách Công việc giữ tên
+ * ngắn (`tenNganViec`). Tên đã có vai (Head duyệt, GV ghi…) / tên việc phối hợp do Quản trị đặt giữ nguyên. Phần sau " · " giữ.
+ */
+const VAI_BUOC: Record<string, string> = {
+  'Xử lý vi phạm': 'GVCN xử lý', 'Đã thực hiện': 'GVCN thực hiện xử lý', 'Trao đổi với PH': 'TVV trao đổi với PH', 'Báo lại PH': 'TVV báo lại PH',
+  'Vi phạm bị trả lại': 'GV sửa vi phạm', 'Lần xử lý bị trả lại': 'GVCN sửa lần xử lý', 'Tình hình học tập': 'GVCN trả lời tình hình',
+  'Nhận thông tin (BPXL)': 'BPXL nhận thông tin', 'Bàn giao': 'GV cũ bàn giao', 'Lưu phân công': 'Head lưu phân công', 'Quyết định chuyển lớp': 'Head chuyển lớp',
+  'Xếp lịch họp': 'BPXL xếp lịch họp', 'Kết quả meeting': 'CX ghi kết quả họp',
+};
+const coVai = (ten: string) => { const [dau, ...sau] = ten.split(' · '); return [VAI_BUOC[dau] ?? dau, ...sau].join(' · '); };
 const buoc = (b: Partial<BuocNoi> & Pick<BuocNoi, 'khoa' | 'ten' | 'trangThai'>): BuocNoi =>
-  ({ chiTiet: null, nguoi: null, ngay: null, han: null, cha: null, cungLuc: false, viec: null, ids: [], lam: [], nd: null, ...b });
+  ({ chiTiet: null, nguoi: null, ngay: null, han: null, cha: null, cungLuc: false, viec: null, ids: [], lam: [], nd: null, ...b, ten: coVai(b.ten) });
 
 /** Câu con: GVCN đang hiệu lực của lớp em đang học → `[id, tên]` (như `gvcnCuaEm`). `?2` = hôm nay. */
 const GVCN_SQL = `(SELECT json_array(ta.user_id, gu.full_name) FROM enrollments e_ JOIN teacher_assignments ta ON ta.class_id = e_.class_id AND ta.is_core = 1 AND ta.status = 'active'
@@ -259,7 +270,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
     const truoc = t.buoc.at(-1)!.ten;
     if (viecPh) t.buoc.push(...buocBaoPh(t, viecPh, { khoa: 'bao_ph', ten: 'Trao đổi với PH', tvvTen }));
     /* TUYEN-1: khác mặc định — Trao đổi với PH chạy cùng lúc với Đã thực hiện, cùng chờ Head duyệt. */
-    else if (['cho_duyet', 'da_duyet'].includes(m.status)) t.buoc.push(baoPhCho(t, { khoa: 'bao_ph', ten: 'Trao đổi với PH', sau: de && m.status === 'cho_duyet' ? 'sau khi Head duyệt' : `sau khi ${truoc.toLowerCase()}`, tvvTen }));
+    else if (['cho_duyet', 'da_duyet'].includes(m.status)) t.buoc.push(baoPhCho(t, { khoa: 'bao_ph', ten: 'Trao đổi với PH', sau: de && m.status === 'cho_duyet' ? 'sau khi Head duyệt' : `sau khi ${truoc}`, tvvTen }));
     /* Thu hồi (N5): thẻ chờ Head → bước đang ở; đã áp → tuyến kết thúc ✕; Trao đổi với PH đã xong → "Báo lại PH". */
     const th = the.filter((y) => y.loai === 'thu_hoi_y_thuc').at(-1);
     if (th?.tt === 'cho') {

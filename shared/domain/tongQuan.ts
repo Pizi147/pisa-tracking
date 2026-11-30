@@ -176,14 +176,14 @@ export const laHangMucCv = (k: unknown): k is string => typeof k === 'string' &&
 
 /**
  * CV-M1 (N109 ③ ⑦, N112, mockup v30 `GOP_MUC`): tên NGẮN của việc trên dòng danh sách — chỉ ở mục có nhiều loại việc; KHÔNG vai (vai chỉ ở bước Tuyến).
- * null = tên mục đã đủ (dòng chỉ còn HV + chi tiết). Chữ dữ liệu như tên nhóm máy chủ (web `dich`).
+ * null = tên mục đã đủ (dòng chỉ còn HV + chi tiết).
  */
 const TEN_NGAN: Record<string, string> = {
-  yt_xu_ly: 'Xử lý', yt_thuc_hien: 'Thực hiện xử lý', yt_tra_lai: 'Sửa vi phạm', khai_bac: 'Cấp bậc HV cũ',
-  meeting_xep_lich: 'Xếp lịch họp', meeting_ket_qua: 'Kết quả họp', yt_hoi_tinh_hinh: 'Tình hình học', ban_giao: 'Bàn giao', nhan_tin: 'Nhận thông tin',
+  yt_xu_ly: t('Xử lý'), yt_thuc_hien: t('Thực hiện xử lý'), yt_tra_lai: t('Sửa vi phạm'), khai_bac: t('Cấp bậc HV cũ'),
+  meeting_xep_lich: t('Xếp lịch họp'), meeting_ket_qua: t('Kết quả họp'), yt_hoi_tinh_hinh: t('Tình hình học'), ban_giao: t('Bàn giao'), nhan_tin: t('Nhận thông tin'),
 };
 export const tenNganViec = (it: { group: string; key: string; nhomChuyenLop?: unknown }): string | null =>
-  TEN_NGAN[it.group] ?? (it.group === 'bao_ph_yt' && it.nhomChuyenLop ? 'Trao đổi với PH' : null);
+  TEN_NGAN[it.group] ?? (it.group === 'bao_ph_yt' && it.nhomChuyenLop ? t('Trao đổi với PH') : null);
 
 /** Mã mục của một việc (`MUC_CV`) — MỘT nguồn cho mục, nhóm (`tabCuaViec`) và gộp dòng (`khoaGopCua`). */
 export function mucCuaViec(it: { group: string; key: string; kind?: string | null; hangMuc?: string | null; nhomChuyenLop?: unknown }): MaMuc {

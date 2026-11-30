@@ -22,13 +22,13 @@ export async function runPrXepChamTestTests(t: YThucTestKit) {
     assert(ds.join() === 'fou,gop,101-moi,101-cu,105', `thứ tự: ${ds}`);
   });
 
-  check('XCT-2 · chiaMucTab: vạch hạn giữ (Quá hạn · Hạn đến CN · Hạn sau CN); TRONG vạch lớp → tuần; mục khác giữ quá hạn trước', () => {
+  /* CV-M1 (N109 ⑤, thay vạch hạn XEP-CHAM-TEST): mọi mục — Khẩn → theo lớp → trong lớp quá hạn trước → hạn (`soSanhDongViec`). */
+  check('XCT-2 → CV-M1 · chiaMucTab: theo lớp (MB FT 9 < 101 < 105), trong lớp quá hạn trước rồi hạn sớm; mục khác cùng luật', () => {
     const qh = (key: string, lop: string) => ({ ...V(key, lop, 'ft', '2026-08-31'), urgency: 'overdue', due: '2026-09-01' });
     const han = (key: string, lop: string, due: string) => ({ ...V(key, lop, 'ft', '2026-09-07'), due });
-    /* homNay T2 14/09 → CN 20/09: 16/09 "Hạn đến", 23/09 "Hạn sau". */
     const ds = [han('sau-101', 'MB FT 101', '2026-09-23'), qh('qh-105', 'MB FT 105'), han('den-105', 'MB FT 105', '2026-09-16'), qh('qh-9', 'MB FT 9'), han('den-101', 'MB FT 101', '2026-09-16')];
-    const muc = d.chiaMucTab(ds, false, '2026-09-14').find((m: any) => m.key === 'mock');
-    assert(muc.items.map((x: any) => x.key).join() === 'qh-9,qh-105,den-101,den-105,sau-101', `mục Mock: ${muc.items.map((x: any) => x.key)}`);
+    const muc = d.chiaMucTab(ds).find((m: any) => m.key === 'mock');
+    assert(muc.items.map((x: any) => x.key).join() === 'qh-9,den-101,sau-101,qh-105,den-105', `mục Mock: ${muc.items.map((x: any) => x.key)}`);
     const pa = (key: string, urgency: string, due: string) => ({ key, group: 'no_plan', urgency, due, studentId: 1, kind: null });
     const p = d.chiaMucTab([pa('sau', 'normal', '2026-09-30'), pa('qh', 'overdue', '2026-09-01')]).find((m: any) => m.key === 'pa');
     assert(p.items[0].key === 'qh', 'mục PA mất thứ tự quá hạn trước');
@@ -40,9 +40,9 @@ export async function runPrXepChamTestTests(t: YThucTestKit) {
     assert(dong && dong.con.map((x: any) => x.key).join() === 'c9,c101,c105', `lớp con: ${dong?.con?.map((x: any) => x.key)}`);
   });
 
-  check('XCT-5 · web: Công việc truyền homNay vào chiaMucTab (vạch hạn khớp DanhSachViec)', () => {
+  check('XCT-5 → CV-M1 · web: Công việc chia mục bằng chiaMucTab một tham số (thứ tự máy chủ / web một hàm)', () => {
     const f = docSach('web/src/modules/congViec/HoTroHocVienTab.tsx');
-    assert((f.match(/chiaMucTab\(dongCuaTab\([^)]*\), tabTvv, homNay\)/g) ?? []).length === 2, 'chiaMucTab thiếu homNay');
+    assert((f.match(/chiaMucTab\(dongCuaTab\([^)]*\)\)/g) ?? []).length === 2, 'chiaMucTab ở web phải dùng một tham số');
   });
 
   check('XCT-4 · Test › Chấm Test: ba danh sách (nợ chấm, bảng lớp, chấm tuần này) dùng xepLopCham (soSanhLopCham + khungDong)', () => {

@@ -77,18 +77,18 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     /* Trước khi xử lý: tuyến "đang chờ xử lý" của em — Trao đổi với PH chưa tới lượt (○), TVV KHÔNG có việc (C2). */
     viPham(sid, 2); viPham(sid, 3);   // luật 3 vi phạm / 2 tuần → bắt buộc xử lý
     const cho = tuyen(gvcn, 'vi_pham', `em${sid}`);
-    assert(ten(cho) === 'GV ghi 3 vi phạm:xong → Xử lý vi phạm:dang → Trao đổi với PH:cho', `chờ xử lý: ${ten(cho)}`);
+    assert(ten(cho) === 'GV ghi 3 vi phạm:xong → GVCN xử lý:dang → TVV trao đổi với PH:cho', `chờ xử lý: ${ten(cho)}`);
     assert(cho.buoc[2].nguoi === tvv.fullName && cho.buoc[2].chiTiet === 'sau khi xử lý' && cho.buoc[1].laToi, `bước sau: ${JSON.stringify(cho.buoc[2])}`);
     /* TUYEN-1 (N74): tuyến chờ xử lý trả tên MỘT Head chi nhánh em (`headCua`) — web xem trước ○ Head duyệt khi chọn khác mặc định; tuyến lần xử lý không có trường này. */
     assert(cho.head === ql.fullName, `head: ${cho.head} ≠ ${ql.fullName}`);
     const viecTvv = soViec(tvv); const tinTruoc = soTin();
     const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [vid], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học, HV hứa sửa' });
     const x = tuyen(gvcn, 'vi_pham', m.id);
-    assert(ten(x) === 'GV ghi 1 vi phạm:xong → Xử lý vi phạm:xong → Trao đổi với PH:dang', `mặc định: ${ten(x)}`);
-    assert(x.dangO?.ten === 'Trao đổi với PH' && x.dangO.nguoi === tvv.fullName && x.xong === 2 && x.tong === 3 && !x.ketThuc, `đang ở: ${JSON.stringify(x.dangO)}`);
-    /* C1: GVCN làm xong phần mình → Đang theo dõi một dòng "Đang ở Trao đổi với PH · TVV"; TVV giữ bước đang ở → không. */
+    assert(ten(x) === 'GV ghi 1 vi phạm:xong → GVCN xử lý:xong → TVV trao đổi với PH:dang', `mặc định: ${ten(x)}`);
+    assert(x.dangO?.ten === 'TVV trao đổi với PH' && x.dangO.nguoi === tvv.fullName && x.xong === 2 && x.tong === 3 && !x.ketThuc, `đang ở: ${JSON.stringify(x.dangO)}`);
+    /* C1: GVCN làm xong phần mình → Đang theo dõi một dòng "Đang ở TVV trao đổi với PH · TVV"; TVV giữ bước đang ở → không. */
     const d = theoDoi(gvcn).find((r) => r.loai === 'vi_pham' && r.khoa === String(m.id));
-    assert(d && d.nhan === `Đang ở Trao đổi với PH · ${tvv.fullName}` && d.chuoi.join(',') === 'xong,xong,dang', `GVCN Đang theo dõi: ${JSON.stringify(d)}`);
+    assert(d && d.nhan === `Đang ở TVV trao đổi với PH · ${tvv.fullName}` && d.chuoi.join(',') === 'xong,xong,dang', `GVCN Đang theo dõi: ${JSON.stringify(d)}`);
     assert(!theoDoi(tvv).some((r) => r.khoa === String(m.id)), 'TVV đang giữ bước → không ở Đang theo dõi');
     /* GVBM (theo dõi mặc định N58 của Trao đổi với PH) → một dòng tuyến gom việc Trao đổi với PH. */
     const g = theoDoi(gvbm).find((r) => r.khoa === String(m.id));
@@ -113,14 +113,14 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     att.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bang-chung', displayName: 'Biên bản' });
     xu.guiDeXuat(gvcn, nhap.id);
     const a = tuyen(gvcn, 'vi_pham', nhap.id);
-    assert(ten(a) === 'GV ghi 1 vi phạm:xong → Xử lý vi phạm:xong → Head duyệt:dang → Đã thực hiện:cho → Trao đổi với PH:cho', `chờ Head: ${ten(a)}`);
+    assert(ten(a) === 'GV ghi 1 vi phạm:xong → GVCN xử lý:xong → Head duyệt:dang → GVCN thực hiện xử lý:cho → TVV trao đổi với PH:cho', `chờ Head: ${ten(a)}`);
     assert(a.buoc[2].nguoi && a.buoc[2].han && a.buoc[4].chiTiet === 'sau khi Head duyệt', `Head duyệt: ${JSON.stringify(a.buoc[2])} · ${JSON.stringify(a.buoc[4])}`);
     /* TUYEN-1 (mockup v27 T2): Đã thực hiện ‖ Trao đổi với PH cùng lúc; các bước trước không. */
     assert(a.buoc[3].cungLuc && a.buoc[4].cungLuc && !a.buoc[2].cungLuc && !a.buoc[1].cungLuc, `cùng lúc: ${a.buoc.map((x: any) => x.cungLuc).join(',')}`);
     assert(theoDoi(gvcn).find((r) => r.khoa === String(nhap.id))?.nhan.startsWith('Đang ở Head duyệt'), 'GVCN theo dõi: Đang ở Head duyệt');
     yc.duyetYeuCau(ql, mot(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho'`, nhap.id).id);
     const b = tuyen(ql, 'vi_pham', nhap.id);
-    assert(ten(b) === 'GV ghi 1 vi phạm:xong → Xử lý vi phạm:xong → Head duyệt:xong → Đã thực hiện:dang → Trao đổi với PH:dang', `sau duyệt: ${ten(b)}`);
+    assert(ten(b) === 'GV ghi 1 vi phạm:xong → GVCN xử lý:xong → Head duyệt:xong → GVCN thực hiện xử lý:dang → TVV trao đổi với PH:dang', `sau duyệt: ${ten(b)}`);
     assert(b.buoc[2].laToi && b.buoc[3].han, `Head = Bạn; hạn Đã thực hiện: ${JSON.stringify(b.buoc[3])}`);
     assert(b.buoc[3].cungLuc && b.buoc[4].cungLuc, 'sau duyệt: Đã thực hiện ‖ Trao đổi với PH cùng lúc');
     /* Head làm bước giữa → theo dõi; GVCN đang giữ "Đã thực hiện" → rời Đang theo dõi (ở Của tôi). */
@@ -134,9 +134,9 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     bp.ghiKetQuaBaoPh(tvv, { viecIds: [bpId], ketQua: 'da_bao', ghiChu: 'Đã gọi mẹ HV lần hai' });
     xu.thuHoiXuLy(ql, mid, { lyDo: 'Ghi nhầm HV, thu hồi lần xử lý', baoLai: true });
     const x = tuyen(gvcn, 'vi_pham', mid);
-    assert(ten(x) === 'GV ghi 1 vi phạm:xong → Xử lý vi phạm:xong → Trao đổi với PH:xong → Trao đổi với PH:xong → Đã thu hồi:bo → Báo lại PH:dang', `thu hồi: ${ten(x)}`);
+    assert(ten(x) === 'GV ghi 1 vi phạm:xong → GVCN xử lý:xong → TVV trao đổi với PH:xong → TVV trao đổi với PH:xong → Đã thu hồi:bo → TVV báo lại PH:dang', `thu hồi: ${ten(x)}`);
     assert(x.buoc[2].chiTiet === 'Chưa liên hệ được · lần 1' && x.buoc[3].chiTiet === 'Đã báo PH', 'vòng lặp "Chưa liên hệ được" thêm dòng, không ghi đè');
-    assert(x.dangO?.ten === 'Báo lại PH' && x.dangO.nguoi === tvv.fullName, `đang ở: ${JSON.stringify(x.dangO)}`);
+    assert(x.dangO?.ten === 'TVV báo lại PH' && x.dangO.nguoi === tvv.fullName, `đang ở: ${JSON.stringify(x.dangO)}`);
   }));
 
   await checkAsync('TUYEN0-4 · TRẢ LẠI: TVV trả lần xử lý → "Lần xử lý bị trả lại" (GVCN, đang) + Trao đổi với PH ⏸ Chờ GV sửa; gửi lại → Trao đổi với PH chạy tiếp', () => thu(() => {
@@ -144,13 +144,13 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     const { mid, bpId } = xuLy(sid);
     const r = tl.traLai(tvv, { measureId: mid, lyDo: 'Ghi rõ HV nói chuyện vào lúc nào trong giờ' });
     const a = tuyen(tvv, 'vi_pham', mid);
-    assert(ten(a) === 'GV ghi 1 vi phạm:xong → Xử lý vi phạm:xong → Lần xử lý bị trả lại:dang → Trao đổi với PH:tam_dung', `trả lại: ${ten(a)}`);
+    assert(ten(a) === 'GV ghi 1 vi phạm:xong → GVCN xử lý:xong → GVCN sửa lần xử lý:dang → TVV trao đổi với PH:tam_dung', `trả lại: ${ten(a)}`);
     assert(a.buoc[2].nguoi === gvcn.fullName && a.buoc[3].chiTiet === 'Chờ GV sửa' && a.buoc[3].han === null, `bước trả lại / tạm dừng: ${JSON.stringify(a.buoc.slice(2))}`);
     assert(tu.tuyenCuaViec(tvv, 'tra_lai', r.id)?.khoa === String(mid) && tu.tuyenCuaViec(tvv, 'bao_ph', bpId)?.khoa === String(mid), 'việc trả lại / Trao đổi với PH → cùng tuyến lần xử lý');
     tl.guiLaiTraLai(gvcn, r.id, {});
     const b = tuyen(gvcn, 'vi_pham', mid);
-    assert(ten(b) === 'GV ghi 1 vi phạm:xong → Xử lý vi phạm:xong → Lần xử lý bị trả lại:xong → Trao đổi với PH:dang', `gửi lại: ${ten(b)}`);
-    assert(theoDoi(gvcn).find((d) => d.khoa === String(mid))?.nhan === `Đang ở Trao đổi với PH · ${tvv.fullName}`, 'GVCN gửi lại → theo dõi tuyến');
+    assert(ten(b) === 'GV ghi 1 vi phạm:xong → GVCN xử lý:xong → GVCN sửa lần xử lý:xong → TVV trao đổi với PH:dang', `gửi lại: ${ten(b)}`);
+    assert(theoDoi(gvcn).find((d) => d.khoa === String(mid))?.nhan === `Đang ở TVV trao đổi với PH · ${tvv.fullName}`, 'GVCN gửi lại → theo dõi tuyến');
   }));
 
   await checkAsync('TUYEN0-5 · Phối hợp KHÔNG bước TVV (Trao đổi ngắn): một bước GVCN; xác nhận → tuyến xong', () => thu(() => {
@@ -173,14 +173,14 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     /* PTA rà #2231 P2-6: bước ○ Xếp lịch giữ theo VAI (mọi BPXL chi nhánh) không làm BPXL "có mặt" — 404 như không có tuyến (P2-10). */
     assert(ma(() => tuyen(bpxl, 'phoi_hop', att)) === 404, 'BPXL trước xác nhận (chỉ ○ theo vai) → 404');
     /* Chưa xác nhận: TVV thấy trước Trao đổi với PH / Xếp lịch / Kết quả (○ chờ GVCN xác nhận) — không có việc nào (C2). */
-    assert(ten(a).endsWith('Xếp lịch họp:cho → Trao đổi với PH:cho → Kết quả meeting:cho') && a.buoc.slice(1).every((b: any) => b.cha === `x${ids[0]}` && b.chiTiet === 'chờ GVCN xác nhận'),
+    assert(ten(a).endsWith('BPXL xếp lịch họp:cho → TVV trao đổi với PH:cho → CX ghi kết quả họp:cho') && a.buoc.slice(1).every((b: any) => b.cha === `x${ids[0]}` && b.chiTiet === 'chờ GVCN xác nhận'),
       `trước xác nhận: ${ten(a)}`);
     const viecTvv = soViec(tvv); const viecBpxl = soViec(bpxl);
     ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Cần họp CX với HV, PH đồng ý dự' });
     assert(soViec(bpxl) === viecBpxl + 1, 'BPXL: đúng một việc thật (Xếp lịch họp) sau xác nhận');
     const b = tuyen(gvcn, 'phoi_hop', att);
-    assert(ten(b) === 'Meeting CX/GĐCN (sau Mock) · HV:xong → Xếp lịch họp:dang → Trao đổi với PH:dang → Kết quả meeting:dang', `sau xác nhận: ${ten(b)}`);
-    assert(b.buoc.at(-1).ten === 'Kết quả meeting' && b.soDang === 3 && b.dangO?.ten === '3 bước cùng lúc', `Kết quả cuối · đang ở: ${JSON.stringify(b.dangO)}`);
+    assert(ten(b) === 'Meeting CX/GĐCN (sau Mock) · HV:xong → BPXL xếp lịch họp:dang → TVV trao đổi với PH:dang → CX ghi kết quả họp:dang', `sau xác nhận: ${ten(b)}`);
+    assert(b.buoc.at(-1).ten === 'CX ghi kết quả họp' && b.soDang === 3 && b.dangO?.ten === '3 bước cùng lúc', `Kết quả cuối · đang ở: ${JSON.stringify(b.dangO)}`);
     assert(soViec(tvv) >= viecTvv, 'TVV: việc Trao đổi với PH thật');
     /* BPXL (giữ Xếp lịch họp): thấy khung; đọc được phần mình; KHÔNG đọc nội dung Trao đổi với PH. Chủ SP 27/11 (#2273 P1): đang giữ Xếp lịch họp còn mở → đọc PH của bước GVCN;
        LOI-4 (chủ SP 28/11): ghi chú GVCN gửi Meeting CHỈ người xem được Ý thức em — BPXL không (lượt này không có PH → bước không nội dung). */
@@ -189,7 +189,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     const c = tuyen(bpxl, 'phoi_hop', att);
     assert(!c.buoc[0].noiDung?.includes('Nội dung gửi') && c.buoc[0].khongQuyen, `BPXL giữ Xếp lịch: đọc ghi chú GVCN: ${JSON.stringify(c.buoc[0])}`);
     assert(c.buoc[2].trangThai === 'xong' && c.buoc[2].khongQuyen && !('noiDung' in c.buoc[2]) && !c.buoc[2].coNoiDung, `BPXL: Trao đổi với PH không noiDung: ${JSON.stringify(c.buoc[2])}`);
-    assert(c.buoc[1].laToi && c.dangO?.ten === 'Xếp lịch họp', `BPXL: Xếp lịch là của mình: ${JSON.stringify(c.dangO)}`);
+    assert(c.buoc[1].laToi && c.dangO?.ten === 'BPXL xếp lịch họp', `BPXL: Xếp lịch là của mình: ${JSON.stringify(c.dangO)}`);
     /* BPXL ngoài tuyến (lượt khác) → 403. */
     const khac = luot(moiEm(), ['talk_student']);
     assert(ma(() => tuyen(bpxl, 'phoi_hop', khac.att)) === 404, 'BPXL ngoài tuyến → 404 (cùng mã "không có")');
@@ -207,23 +207,23 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     /* N91 (chủ SP 30/11, sửa N78 cho SOS): việc TVV Trao đổi gia đình hiện NGAY — bước Trao đổi với PH đang (TVV), cùng lúc với các việc GVCN. */
     assert(mot(`SELECT 1 AS c FROM viec_bao_ph WHERE phoi_hop_id = ? AND trang_thai = 'mo'`, ids[2]), 'N91: lên SOS mà chưa có việc TVV');
     const a = tuyen(tvv, 'phoi_hop', att);
-    const baoPh0 = a.buoc.filter((b: any) => b.ten.startsWith('Trao đổi với PH'));
-    assert(baoPh0.length === 1 && baoPh0[0].ten === 'Trao đổi với PH · Trao đổi với gia đình' && baoPh0[0].trangThai === 'dang' && !baoPh0[0].cha,
+    const baoPh0 = a.buoc.filter((b: any) => b.ten.startsWith('TVV trao đổi với PH'));
+    assert(baoPh0.length === 1 && baoPh0[0].ten === 'TVV trao đổi với PH · Trao đổi với gia đình' && baoPh0[0].trangThai === 'dang' && !baoPh0[0].cha,
       `N91 Trao đổi với PH đang ngay: ${ten(a)} · ${baoPh0[0].chiTiet}`);
     assert(!a.buoc.some((b: any) => b.ten.startsWith('Trao đổi với gia đình')), `GVCN không giữ Trao đổi gia đình: ${ten(a)}`);
-    assert(a.buoc.at(-1).ten === 'Kết quả meeting' && a.buoc.filter((b: any) => !b.cha && !b.ten.startsWith('Trao đổi với PH')).every((b: any) => b.cungLuc), `Kết quả cuối, các việc cùng lúc: ${ten(a)}`);
+    assert(a.buoc.at(-1).ten === 'CX ghi kết quả họp' && a.buoc.filter((b: any) => !b.cha && !b.ten.startsWith('TVV trao đổi với PH')).every((b: any) => b.cungLuc), `Kết quả cuối, các việc cùng lúc: ${ten(a)}`);
     /* GVCN xác nhận Meeting → hai phần Xếp lịch → Kết quả; vẫn không có Trao đổi với PH sau Meeting. */
     ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Cần họp GĐCN với HV và phụ huynh' });
     ph.confirmCoordination(gvcn, ids[1], { performedOn: TODAY, note: 'Đã nói chuyện ngắn với HV' });
     const b = tuyen(gvcn, 'phoi_hop', att);
-    const baoPh = b.buoc.filter((x: any) => x.ten.startsWith('Trao đổi với PH'));
+    const baoPh = b.buoc.filter((x: any) => x.ten.startsWith('TVV trao đổi với PH'));
     assert(baoPh.length === 1 && baoPh[0].trangThai === 'dang' && baoPh[0].nguoi === tvv.fullName, `GVCN xác nhận hết → việc TVV sinh: ${ten(b)}`);
-    assert(b.buoc.filter((x: any) => x.ten.startsWith('Trao đổi với PH')).length === 1 && b.buoc.at(-1).ten === 'Kết quả meeting' && b.buoc.some((x: any) => x.ten === 'Xếp lịch họp' && x.trangThai === 'dang'),
+    assert(b.buoc.filter((x: any) => x.ten.startsWith('TVV trao đổi với PH')).length === 1 && b.buoc.at(-1).ten === 'CX ghi kết quả họp' && b.buoc.some((x: any) => x.ten === 'BPXL xếp lịch họp' && x.trangThai === 'dang'),
       `sau xác nhận: ${ten(b)}`);
     /* TVV báo xong → bước Trao đổi với PH xong (người, nội dung). */
     bp.ghiKetQuaBaoPh(tvv, { viecIds: [baoPh[0].viec.id], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ HV kết quả và lịch họp GĐCN' });
     const c = tuyen(gvcn, 'phoi_hop', att);
-    const x = c.buoc.find((y: any) => y.ten === 'Trao đổi với PH · Trao đổi với gia đình');
+    const x = c.buoc.find((y: any) => y.ten === 'TVV trao đổi với PH · Trao đổi với gia đình');
     assert(x.trangThai === 'xong' && x.noiDung === 'Đã báo mẹ HV kết quả và lịch họp GĐCN', `TVV xong: ${JSON.stringify(x)}`);
   }));
 
@@ -355,7 +355,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     for (const i of [1, 2, 3]) viPham(sid, i);
     gv.themTheoDoi(ql, 'xu_ly', sid, { userIds: [admin.userId] });
     const d = theoDoi(admin).find((r) => r.loai === 'vi_pham' && r.khoa === `em${sid}`);
-    assert(d && d.viec.includes(`xu_ly:${sid}`) && d.nhan === `Đang ở Xử lý vi phạm · ${gvcn.fullName}`, `xu_ly: ${JSON.stringify(d)}`);
+    assert(d && d.viec.includes(`xu_ly:${sid}`) && d.nhan === `Đang ở GVCN xử lý · ${gvcn.fullName}`, `xu_ly: ${JSON.stringify(d)}`);
     assert(tu.tuyenCuaViec(admin, 'xu_ly', sid)?.khoa === `em${sid}`, 'khối giao việc xu_ly → tuyến chờ xử lý');
     /* Đã thực hiện: Head duyệt đề xuất → giao cho Admin → Admin là người giữ bước; Head (người giao) theo dõi. */
     const s2 = moiEm();
@@ -378,11 +378,11 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     const sid = moiEm();
     const a = th.guiTinhHinh(gvbm, { chieu: 'gv_tvv', studentIds: [sid], noiDung: 'HV dạo này hay quên làm bài tập về nhà' }).ids[0];
     const x = tuyen(gvbm, 'tinh_hinh', a);
-    assert(ten(x) === 'GV gửi tình hình:xong → Trao đổi với PH:dang' && x.buoc[1].nguoi === tvv.fullName, `GV → TVV: ${ten(x)}`);
-    assert(theoDoi(gvbm).find((d) => d.loai === 'tinh_hinh' && d.khoa === String(a))?.nhan === `Đang ở Trao đổi với PH · ${tvv.fullName}`, 'GV gửi → theo dõi');
+    assert(ten(x) === 'GV gửi tình hình:xong → TVV trao đổi với PH:dang' && x.buoc[1].nguoi === tvv.fullName, `GV → TVV: ${ten(x)}`);
+    assert(theoDoi(gvbm).find((d) => d.loai === 'tinh_hinh' && d.khoa === String(a))?.nhan === `Đang ở TVV trao đổi với PH · ${tvv.fullName}`, 'GV gửi → theo dõi');
     const b = th.guiTinhHinh(tvv, { chieu: 'tvv_gvcn', studentIds: [sid], noiDung: 'HV dạo này học thế nào ạ?' }).ids[0];
     const y = tuyen(tvv, 'tinh_hinh', b);
-    assert(ten(y) === 'TVV hỏi tình hình:xong → Tình hình học tập:dang' && y.buoc[1].nguoi === gvcn.fullName && y.buoc[1].han, `TVV → GVCN: ${ten(y)}`);
+    assert(ten(y) === 'TVV hỏi tình hình:xong → GVCN trả lời tình hình:dang' && y.buoc[1].nguoi === gvcn.fullName && y.buoc[1].han, `TVV → GVCN: ${ten(y)}`);
     xoaNho();
     const g = gv.xemGiaoViec(gvcn, 'tinh_hinh', b);
     assert(tu.tuyenCuaViec(gvcn, 'tinh_hinh', g.id)?.khoa === String(b), 'khối giao việc Tình hình → tuyến');
@@ -450,7 +450,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     /* BPXL (không xem Ý thức em) theo dõi tay việc Trao đổi với PH: còn vai → thấy khung + nội dung Trao đổi với PH (quyền người theo dõi sẵn có); mất vai → 404, rời Đang theo dõi. */
     const bp2 = taiKhoan('bpxl2', 'scheduler'); theoDoiViec(bp2);
     const a = tuyen(bp2, 'vi_pham', mid);
-    assert(a.buoc.find((b: any) => b.ten === 'Trao đổi với PH')?.noiDung === 'Gọi mẹ HV không nghe máy' && a.buoc[0].khongQuyen, `còn vai: ${JSON.stringify(a.buoc.map((b: any) => [b.ten, b.coNoiDung]))}`);
+    assert(a.buoc.find((b: any) => b.ten === 'TVV trao đổi với PH')?.noiDung === 'Gọi mẹ HV không nghe máy' && a.buoc[0].khongQuyen, `còn vai: ${JSON.stringify(a.buoc.map((b: any) => [b.ten, b.coNoiDung]))}`);
     assert(theoDoi(bp2).some((d) => d.khoa === String(mid)), 'còn vai → Đang theo dõi');
     conn.prepare("UPDATE user_roles SET status = 'inactive' WHERE user_id = ?").run(bp2.userId);
     const mat = loadPrincipal(bp2.userId);
@@ -469,7 +469,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     try {
       const roi = loadPrincipal(gvcn.userId);
       const b = tuyen(roi, 'vi_pham', mid);
-      const xl = b.buoc.find((x: any) => x.khoa === 'xu_ly'); const ph = b.buoc.find((x: any) => x.ten === 'Trao đổi với PH');
+      const xl = b.buoc.find((x: any) => x.khoa === 'xu_ly'); const ph = b.buoc.find((x: any) => x.ten === 'TVV trao đổi với PH');
       assert(xl.coNoiDung && ph.khongQuyen && !('noiDung' in ph), `GVCN rời lớp: ${JSON.stringify([xl, ph])}`);
     } finally { conn.prepare(`UPDATE teacher_assignments SET status = 'active' WHERE id IN (SELECT value FROM json_each(?))`).run(JSON.stringify(pcIds)); }
   }));
