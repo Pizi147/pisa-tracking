@@ -133,6 +133,16 @@ export function thamSoNguoi(s: string | null | undefined): 'toi' | 'tat-ca' | nu
   return null;
 }
 
+/**
+ * A-4 (rà luồng 30/11): đổi người xem / tab khi panel việc đang mở. Việc không còn trong danh sách đích → bỏ `viec` + các tham số của panel khỏi `next`
+ * (đóng panel, đổi lại không hiện lại bất ngờ); còn trong danh sách đích thì giữ. Trả `true` nếu đã đóng.
+ */
+export function boViecLacKhoiUrl(next: URLSearchParams, dangMo: boolean, conTrong: boolean): boolean {
+  if (!dangMo || conTrong) return false;
+  for (const k of ['viec', 'panel', 'lc', 'ln']) next.delete(k);
+  return true;
+}
+
 // ====================================================================== Vận hành — hàng số, facet, bốn trạng thái
 
 /** Một dòng Vận hành, đủ để tính hàng số/facet — không cần toàn bộ bản ghi task. */

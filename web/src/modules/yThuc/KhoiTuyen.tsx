@@ -5,6 +5,7 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 
 import type { BuocTuyen, TrangThaiBuoc, Tuyen } from './kieu.ts';
+import { KhoiViecChinh } from './KhoiViecChinh.tsx';
 export type { Tuyen } from './kieu.ts';
 
 /** Tên đọc màn của trạng thái — đọc TRƯỚC tên bước (dấu khác hình, không chỉ màu). */
@@ -49,7 +50,10 @@ type PropTuyen = { className?: string;
   thanRieng?: (b: BuocTuyen) => ReactNode | null };
 export function KhoiTuyen({ tuyen, ...o }: PropTuyen & { tuyen: Tuyen | null | undefined }) {
   /* Dựng lại khi đổi tuyến (tải xong sau khối việc) — mở sẵn tính đúng lúc có dữ liệu. */
-  return tuyen?.buoc.length ? <ThanTuyen key={`${tuyen.loai}:${tuyen.khoa}`} tuyen={tuyen} {...o} /> : null;
+  if (!tuyen?.buoc.length) return null;
+  const than = <ThanTuyen key={`${tuyen.loai}:${tuyen.khoa}`} tuyen={tuyen} {...o} />;
+  /* N91: tuyến Phối hợp SOS — việc chính "SOS · {HV}" (mô tả · hạn · Hoàn thành) đầu khối, mọi việc con thấy chung. */
+  return tuyen.cha ? <div className="flex flex-col gap-2"><KhoiViecChinh cha={tuyen.cha} />{than}</div> : than;
 }
 function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: Tuyen }) {
   const { homNay } = useNgayNghiepVu();

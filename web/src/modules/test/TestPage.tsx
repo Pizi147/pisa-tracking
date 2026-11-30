@@ -5,7 +5,7 @@ import { HangTab } from '../../ui/HangTab.tsx';
 import { LichTestTab } from './LichTestTab.tsx';
 import { KeHoachTestTab } from './KeHoachTestTab.tsx';
 import {
-  DUONG_CHAM_CU, DUONG_TAB_TEST, NAV_RONG, TAB_TEST_LABEL, locTuThamSoTrong, moDiemLopCu, tabTestHienThi, tabTestMacDinh, tabTestTuDuong, type TabTest,
+  DUONG_TAB_TEST, NAV_RONG, TAB_TEST_LABEL, duongChamCu, locTuThamSoTrong, moDiemLopCu, tabTestHienThi, tabTestMacDinh, tabTestTuDuong, type TabTest,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
@@ -25,8 +25,8 @@ export default function TestPage() {
   const tabs = tabTestHienThi(nav);
   const macDinh = tabTestMacDinh(nav);
   const tab = tabTestTuDuong(seg);
-  /* AUDIT-UI B6: tab "Chấm Test" đã bỏ — link cũ `/test/cham` sang Công việc › Chấm điểm (Công việc tự về tab đầu nếu người đó không có việc chấm). */
-  if (seg === 'cham') return <Navigate to={DUONG_CHAM_CU} replace />;
+  /* AUDIT-UI B6: tab "Chấm Test" đã bỏ — link cũ `/test/cham` sang Công việc › Chấm điểm, giữ `lop=` (`duongChamCu`: QL / Admin xem Tất cả). */
+  if (seg === 'cham') return <Navigate to={duongChamCu(params, nav)} replace />;
   if (!macDinh) return <Navigate to="/" replace />;
   const lopCu = tab === 'diem-lop' && moDiemLopCu(nav) ? Number(params.get('lop')) || null : null;
   if (!tab || (!tabs.includes(tab) && !lopCu)) {

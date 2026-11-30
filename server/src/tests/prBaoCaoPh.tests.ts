@@ -435,7 +435,7 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     assert(tab.includes('if (keTiep) setChon(keTiep.id); else setXong(true);'), 'hết HV thiếu khác → thẻ Xong (PTA 06/11: không đứng im)');
     const lop_ = doc('web/src/modules/classes/ClassOverviewPage.tsx');
     assert(tab.includes('onDuHet(data.dot,') && lop_.includes('bcDu && bcDu === bc?.dot ? []'), 'badge tab Báo cáo PH tắt tại chỗ khi tab thấy đủ (không thêm request; GD-6: số thay chip đợt)');
-    assert(tab.includes('const dongPanel = dongSauKhiLuu(hang, onDong, baoChuaLuu);'), '✕ / Esc (đã qua hộp Bỏ chữ) không dùng cờ nút');
+    assert(tab.includes('const dongPanel0 = dongSauKhiLuu(hang, onDong, baoChuaLuu);') && tab.includes('const dongPanel = () => { xaHet(); return dongPanel0(); };'), '✕ / Esc (đã qua hộp Bỏ chữ) không dùng cờ nút; đẩy ngay phần chờ gửi (BC-GOP-HANG)');
     assert(/error\?\.status === 404 && dot\) onDot\(null\)/.test(tab), '?dot= không còn → đợt mặc định');
     const ngan = doc('web/src/modules/students/NganXuatDs.tsx');
     assert(ngan.includes('VAI_XUAT_BC.includes(r)') && ngan.includes('coBc && (') && /setDem\(null\); setLoi\(null\);/.test(ngan), 'mẫu Báo cáo PH theo vai + đếm lại xoá lỗi cũ');
@@ -619,6 +619,32 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     assert(bc.trangBaoCaoPh(P.lrTeacher, lop, ma).em.filter((e: any) => e.o.listening).length === 2, 'tab: chỉ HV 0, HV 1 còn bản ghi');
     const nk = conn.prepare("SELECT COUNT(*) n FROM audit_logs WHERE action IN ('bao_cao_ph.dat_nhanh', 'bao_cao_ph.hoan_dat_nhanh')").get() as any;
     assert(nk.n >= r.o.length + h.o.length, 'nhật ký từng HV');
+  }));
+  /* ------------------------------------------------------------ BC-GOP-HANG (PTA 30/11: giảm compute — tự lưu gộp theo HÀNG) */
+  check('BC-25 · Lưu MỘT hàng (HV × phần) một PUT: đủ mức + chữ + điểm một lần · số câu ≤ trần · nhật ký đúng một dòng · hai người sửa cùng hàng: lần sau thắng (không chặn) · Hoàn tác = lưu lại bản trước', () => thu(() => {
+    const ma = dq.doiDotBaoCaoPh(P.mbManager, { viec: 'them', classIds: [lop], ten: 'Đợt gộp hàng', mo: TODAY, han: d.addDaysIso(TODAY, 6) }).ma[0].ma;
+    xoaNho();
+    const [e0] = bc.trangBaoCaoPh(P.lrTeacher, lop, ma).em;
+    const hang = { dot: ma, phan: 'listening', studentId: e0.id, muc: { c1: 'tot', c2: 'kha', c3: 'tot', c4: 'kha' }, chu: 'Nghe tốt, cần luyện thêm', diemSua: 6.5 };
+    const nk0 = (conn.prepare("SELECT COUNT(*) n FROM audit_logs WHERE action = 'bao_cao_ph.luu'").get() as any).n;
+    xoaNho();
+    const c0 = nc.soCauSql();
+    const r = bc.luuBaoCaoPh(P.lrTeacher, lop, hang);
+    const cau = nc.soCauSql() - c0;
+    console.log(`    đo PUT một hàng (4 tiêu chí + chữ + điểm), request nguội: ${cau} câu`);
+    assert(r.du === true && r.suaLuc, JSON.stringify(r));
+    assert(cau <= TRAN_GHI_LO.luuBaoCaoPhHang, `${cau} câu > ${TRAN_GHI_LO.luuBaoCaoPhHang}`);
+    const nk1 = (conn.prepare("SELECT COUNT(*) n FROM audit_logs WHERE action = 'bao_cao_ph.luu'").get() as any).n;
+    assert(nk1 - nk0 === 1, 'MỘT lần lưu một hàng = MỘT dòng nhật ký, không theo số ô');
+    const doc = (): any => { xoaNho(); return bc.phanBaoCaoPh(P.lrTeacher, lop, ma, 'listening').em.find((e: any) => e.id === e0.id).banGhi; };
+    assert(JSON.stringify(doc().muc) === JSON.stringify(hang.muc) && doc().chu === hang.chu && doc().diemSua === 6.5, 'cả hàng vào một lần');
+    /* hai người sửa cùng hàng (GV + QL viết hộ): không có phiên bản để 409 — lần sau cùng thắng, cả hàng thay một lần (không trộn ô hai người). */
+    bc.luuBaoCaoPh(P.mbManager, lop, { ...hang, muc: { c1: 'yeu' }, chu: 'QL sửa' });
+    bc.luuBaoCaoPh(P.lrTeacher, lop, { ...hang, muc: { c2: 'tot' }, chu: 'GV sửa sau' });
+    assert(JSON.stringify(doc().muc) === JSON.stringify({ c2: 'tot' }) && doc().chu === 'GV sửa sau', 'lần sau thắng nguyên hàng');
+    /* Hoàn tác (web gửi lại bản trước của đúng hàng) */
+    bc.luuBaoCaoPh(P.lrTeacher, lop, hang);
+    assert(JSON.stringify(doc().muc) === JSON.stringify(hang.muc), 'Hoàn tác trả đúng hàng');
   }));
   check('BC-24 · BO-BAO-CAO-PH: Head bỏ báo cáo MỘT HV một đợt → rời việc GV / chip / việc Admin / nhắc QL / "n/N" / tệp xuất; bài đã viết giữ; Hoàn tác trả lại; GV, TVV 403; đợt sau vẫn có; trần câu', () => thu(() => {
     const { soCauSql } = nc;

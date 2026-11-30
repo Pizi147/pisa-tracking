@@ -9222,6 +9222,8 @@ await runPrVn6Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, a
 
 const { runPrCacheTests } = bocTep('prCache', await import('./prCache.tests.ts'));
 await runPrCacheTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+const { runPrCpMoAppTests } = bocTep('prCpMoApp', await import('./prCpMoApp.tests.ts'));
+await runPrCpMoAppTests({ check, checkAsync, assert } as any);
 // ==================================================================== PR-OV1a (MT0 nhập đúng bảng, Điểm theo lớp, lệnh kiểm chỉ đọc)
 const { runPrOv1aTests } = bocTep('prOv1a', await import('./prOv1a.tests.ts'));
 await runPrOv1aTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
@@ -10119,6 +10121,9 @@ await runPrTvvThemTests({ check, checkAsync, assert, conn, TODAY, P, addDays, cl
 // ==================================================================== SOS-YT (PTA 30/11 + N92): lớp không GVCN → MỘT Head · theo dõi theo tuyến · đổi lịch / huỷ họp · sổ nghĩa vụ
 const { runPrSosYtTests } = bocTep('prSosYt', await import('./prSosYt.tests.ts'));
 await runPrSosYtTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
+// ==================================================================== N91 (chủ SP 30/11): Phối hợp SOS = việc chính, việc con hiện ngay
+const { runPrN91Tests } = bocTep('prN91', await import('./prN91.tests.ts'));
+await runPrN91Tests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

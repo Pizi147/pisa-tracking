@@ -403,7 +403,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
   check('VAI-a (6c) · PHOI-HOP-V2: Phối hợp SOS là việc thật — một dòng mỗi (lớp × việc), count = số HV còn việc đó ở tab Phối hợp lớp (hai đường); GVBM không có', () => {
     let thay = 0;
     for (const gv of [P.coreTeacher, P.normalCoreTeacher]) {
-      const viec = (mywork.myWork(gv).items as any[]).filter((i) => i.group === 'phoi_hop_sos');
+      const viec = (mywork.myWork(gv).items as any[]).filter((i) => i.group === 'phoi_hop_sos' && !String(i.key).startsWith('sos_cha:'));   // N91: dòng việc chính không phải dòng lớp × việc
       for (const it of viec) {
         thay++;
         const cho = phoiHop.coordinationOfClass(gv, it.classId).rows.flatMap((r: any) => r.actions.map((a: any) => ({ r, a })))

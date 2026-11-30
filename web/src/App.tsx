@@ -352,12 +352,13 @@ export default function App() {
    * Trang khác: không đổi. Đổi vai / tài khoản: `invalidate(null)` xoá mọi bản, `duongViec` theo vai mới.
    */
   const cnTq = useChiNhanhMacDinh();
+  /* CP-MO-APP: phụ thuộc CHUỖI URL (`gocTq`), không phải đối tượng `session` — tải lại phiên (Hướng dẫn, online…) không kéo thêm một lần tải Tổng quan. */
+  const cnUrl = new URLSearchParams(location.search).get('cn');
+  const gocTq = duongTongQuanV5(vaiTongQuan(session), cnUrl ? Number(cnUrl) : cnTq, khungDaNho('tong-quan') === 'thuong' ? 'thuong' : 'ft');
   useLayoutEffect(() => {
     if (location.pathname !== '/' || !duongViec) return;
-    const cn = new URLSearchParams(location.search).get('cn');
-    const goc = duongTongQuanV5(vaiTongQuan(session), cn ? Number(cn) : cnTq, khungDaNho('tong-quan') === 'thuong' ? 'thuong' : 'ft');
-    if (goc?.includes('kemViec=1')) taiTruocKem(goc, duongViec);
-  }, [location.pathname, location.search, duongViec, session, cnTq]);
+    if (gocTq?.includes('kemViec=1')) taiTruocKem(gocTq, duongViec);
+  }, [location.pathname, gocTq, duongViec]);
   const viecGv = useApi<{ summary: SoViecCuaToi } & ViecChuong>(duongViec, [lanViec], { chiNghe: true }).data;
   /* Bản mới đã về (của badge hay của trang) → hết cũ, bỏ hẹn 60 s, mốc 60 s tính lại từ đây. */
   useEffect(() => { henViec.coBan(); }, [viecGv, henViec]);

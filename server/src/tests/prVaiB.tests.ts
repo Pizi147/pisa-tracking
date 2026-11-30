@@ -202,7 +202,9 @@ export async function runPrVaiBTests(t: YThucTestKit) {
   check('VAI-b (2) · Quản lý không có việc học thuật nào với HV (không thanh việc); HV Tạm dừng → không việc nào (mọi hạn dừng, T65)', () => {
     for (const sid of emLop('MB FT 101')) {
       const v = viecCua(P.mbManager, sid);
-      assert(v.cuaBan.length === 0, `QL có việc với HV ${sid}: ${JSON.stringify(v.cuaBan.map((x) => x.key))}`);
+      /* N91: Kết quả meeting của lượt SOS có ngay — chi nhánh demo không CX / GĐCN → Head giữ (không phải việc học thuật). */
+      const hocThuat = v.cuaBan.filter((x) => !String(x.key).startsWith('meeting_'));
+      assert(hocThuat.length === 0, `QL có việc với HV ${sid}: ${JSON.stringify(hocThuat.map((x) => x.key))}`);
     }
     const coViec = emLop('MB FT 101').find((sid) => { const v = viecCua(P.admin, sid); return v.cuaBan.length + v.nguoiKhac.length > 0; })!;
     assert(coViec, 'bộ demo MB FT 101 phải có HV có việc');

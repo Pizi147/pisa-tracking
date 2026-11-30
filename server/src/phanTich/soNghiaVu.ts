@@ -270,7 +270,7 @@ const NHAT_KY_HAN: [RegExp, string][] = [
   [/^(?:cause|ghi_nhan_xet|xnpa-case):(\d+)$/, 'reset_case:han_xac_nhan'],
   [/^support:(\d+)$/, 'reset_case:han_them_pa'],
   [/^(?:baoph|bao-ph):(\d+)$/, 'bao_ph'],
-  [/^phoi-hop-xong:(\d+)$/, 'phoi_hop'],
+  [/^phoi-hop-xong:(\d+)(?::.*)?$/, 'phoi_hop'],
   [/^(?:phoi_hop_viec|phoi-hop-giao-xong):(\d+)$/, 'phoi_hop'],   // GV-1: việc Phối hợp đã giao — hạn gốc theo hành động
   /* N92: loại `viec_han_lan` của khối giao việc (`suaHan`). */
   [/^yt_thuc_hien:(\d+)$/, 'da_thuc_hien'], [/^yt_tra_lai:(\d+)$/, 'tra_lai'], [/^yt_hoi_tinh_hinh:(\d+)$/, 'tinh_hinh'],
@@ -343,8 +343,10 @@ export function khoaDonVi(key: string, it: { due?: string | null; caseId?: numbe
   if ((m = /^ban-giao-xong:gv:(\d+)$/.exec(key))) return `ban_giao_gv:${m[1]}`;
   /* GV-1 (N58): việc Phối hợp đã giao — MỘT khoá theo hành động từ mở (`phoi_hop_viec:`) tới xong (`phoi-hop-giao-xong:`), đứng tên người được giao. */
   if ((m = /^(?:phoi_hop_viec|phoi-hop-giao-xong):(\d+)$/.exec(key))) return `phoi_hop_viec:${m[1]}`;
-  if ((m = /^phoi_hop_sos:(\d+)(?::.+)?$/.exec(key))) return `phoi_hop_sos:${m[1]}:${han}`;   // PHOI-HOP-V2: khoá lớp × việc → đơn vị lớp + hạn như trước
-  if (/^phoi-hop-xong:\d+$/.test(key)) return `phoi_hop_sos:${it.classId}:${han}`;
+  /* N91 (30/11): mọi việc phối hợp SOS có hạn (5 ngày) → đơn vị lớp × VIỆC × hạn, khớp dòng Công việc (trước: lớp + hạn — chỉ Meeting có hạn nên không gộp nhầm). */
+  if ((m = /^phoi_hop_sos:(\d+):(.+)$/.exec(key))) return `phoi_hop_sos:${m[1]}:${m[2]}:${han}`;
+  if ((m = /^phoi-hop-xong:\d+:(.+)$/.exec(key))) return `phoi_hop_sos:${it.classId}:${m[1]}:${han}`;
+  if (/^phoi-hop-xong:\d+$/.test(key)) return `phoi_hop_sos:${it.classId}:${han}`;   // rà #2387: việc xong trước mốc N91 — đơn vị cũ lớp × hạn (lịch sử sổ giữ nguyên)
   if ((m = /^yt_xu_ly:(\d+)$/.exec(key))) return `yt_xu_ly:${m[1]}:${han}`;
   if (/^yt-xong:\d+:/.test(key)) return `yt_xu_ly:${it.studentId}:${han}`;
   return key;
@@ -446,6 +448,7 @@ function motChiNhanh(cn: number, ch: ReturnType<typeof chuyenLop1Cn>, dsXong: re
   }
   for (const it of items) {
     if (!it.due || !VIEC_CO_HAN.has(it.group)) continue;
+    if (it.key.startsWith('sos_cha:')) continue;   // N91: việc chính SOS — việc con đã tính (không nhân đôi nghĩa vụ)
     if (it.choGvSua) continue;   // TL-1 (rà #1927 (3)): Báo PH "Chờ GV sửa" — hạn tạm dừng, không là việc tới hạn / quá hạn (cùng luật `quaHanBaoPh`)
     const { khoa, hanGoc: hg } = theoDoan(khoaDonVi(it.key, it), homNay, it.caseId, it.key);
     out.set(khoa, { loai: 'viec', kieu: it.group, khoa, chiNhanh: cn, lop: it.classId ?? null, hocVien: it.studentId ?? null,

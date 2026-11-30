@@ -275,6 +275,16 @@ export async function runCongViecTests(t: YThucTestKit) {
     assert(d['qua-han'] === 2 && d['qua-han'] === quaHan, `Quá hạn phải = 2 dòng (demDongViec ${quaHan}), được ${d['qua-han']}`);
   });
 
+  check('A-4 · đổi người xem / tab: việc đang mở không còn trong danh sách đích → bỏ viec/panel/lc/ln khỏi URL; còn thì giữ; không mở thì không đụng', () => {
+    const q = () => new URLSearchParams('nhom=van-hanh&viec=ban_giao%3A25&panel=case&lc=3&ln=4&nguoi=tat-ca');
+    const a = q();
+    assert(domain.boViecLacKhoiUrl(a, true, false) && a.toString() === 'nhom=van-hanh&nguoi=tat-ca', `đóng: ${a}`);
+    const b = q();
+    assert(!domain.boViecLacKhoiUrl(b, true, true) && b.toString() === q().toString(), 'còn trong danh sách đích: giữ nguyên');
+    const c = new URLSearchParams('nhom=van-hanh');
+    assert(!domain.boViecLacKhoiUrl(c, false, false) && c.toString() === 'nhom=van-hanh', 'không có việc mở: không đổi');
+  });
+
   check('PR-Ra · thamSoNguoi: "toi"/"tat-ca" giữ nguyên, số hợp lệ → number, chuỗi lạ/rỗng/thiếu → null', () => {
     assert(domain.thamSoNguoi('toi') === 'toi' && domain.thamSoNguoi('tat-ca') === 'tat-ca', 'toi/tat-ca phải giữ nguyên');
     assert(domain.thamSoNguoi('12') === 12, 'Chuỗi số phải đổi ra number');

@@ -125,6 +125,12 @@ export async function runKhungTests(t: YThucTestKit) {
     assert(d.tabTestHienThi(GV).join(',') === 'lich', `GV: ${d.tabTestHienThi(GV)}`);
     assert(d.tabTestMacDinh(GV) === 'lich', `GV mặc định: ${d.tabTestMacDinh(GV)}`);
     assert(d.tabTestTuDuong('cham') === null && d.DUONG_CHAM_CU === '/cong-viec?nhom=cham-diem', 'đường cũ Chấm Test → Công việc › Chấm điểm');
+    /* B-1: giữ lớp, bỏ tuần / HV; QL / Admin xem Tất cả; Admin tab "Điểm"; GV không `nguoi`. */
+    const q = new URLSearchParams('lop=8&tuan=2&hv=5');
+    assert(d.duongChamCu(q, GV) === '/cong-viec?nhom=cham-diem&lop=8', `GV: ${d.duongChamCu(q, GV)}`);
+    assert(d.duongChamCu(q, QL) === '/cong-viec?nhom=cham-diem&nguoi=tat-ca&lop=8', `QL: ${d.duongChamCu(q, QL)}`);
+    assert(d.duongChamCu(q, { ...QL, workChamDiem: true }) === '/cong-viec?nhom=diem&nguoi=tat-ca&lop=8', 'Admin: tab Điểm');
+    assert(d.duongChamCu(new URLSearchParams('lop=x'), GV) === d.DUONG_CHAM_CU, 'lop hỏng → không lọc');
     assert(d.tabTestMacDinh(QL) === 'lich', `QL mặc định: ${d.tabTestMacDinh(QL)}`);
     assert(d.tabTestMacDinh(d.NAV_RONG) === null, 'Không có tab nào thì không có mặc định');
     assert(d.tabTestTuDuong('ke-hoach') === 'ke-hoach' && d.tabTestTuDuong(undefined) === null && d.tabTestTuDuong('x') === null, 'Đọc tab từ đường dẫn');

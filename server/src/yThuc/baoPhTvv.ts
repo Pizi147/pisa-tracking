@@ -218,16 +218,12 @@ export function dongBoViecTvvLoTrinh(cycleIds: readonly number[]): void {
   dongBoViecTvvLuot((db().prepare(`SELECT DISTINCT x.attempt_id AS id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
       WHERE a.cycle_id IN (SELECT value FROM json_each(?)) AND x.kind IN (SELECT value FROM json_each(?))`).all(JSON.stringify(cycleIds), JSON.stringify(VIEC_TVV_BAO_PH)) as any[]).map((r) => r.id as number));
 }
-/** `dongKhiCho` (N78): chỉ Hoàn tác / Đưa lại / Khôi phục bước đầu của GVCN (và migrate prN78) mới đưa việc TVV ĐANG MỞ chưa ghi về chờ — GVCN thêm việc mới / đồng bộ
- *  SOS thì giữ việc đã mở (PTA chốt rà #2295: tránh chập chờn). */
-export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: number | null = null, o: { dongKhiCho?: boolean; /** migrate BAOPH-0 tự gộp + ghi nhật ký (bước ②) */ khongGopMeeting?: boolean } = {}): number[] {
+/** N91 (chủ SP 30/11, sửa N78 cho Phối hợp SOS): việc TVV Trao đổi gia đình sinh NGAY khi lên SOS — không chờ GVCN xác nhận việc của lượt. */
+export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: number | null = null, o: { /** migrate BAOPH-0 tự gộp + ghi nhật ký (bước ②) */ khongGopMeeting?: boolean } = {}): number[] {
   if (!attemptIds.length) return [];
   const rows = db().prepare(
     `SELECT x.id, x.student_id, x.kind, x.pb_moc, x.status, x.remove_reason_code AS ly_do, a.kind AS a_kind, a.status AS a_tt, v.id AS viec, v.trang_thai, v.bo_ly_do, v.lenh_chuyen_id AS lenh,
             (a.status = 'cancelled' OR ${LUOT_SAU_THI_SQL('a')}) AS ngoai,   -- N46 (rà #2233 P1-4): lượt huỷ / lộ trình đã thi thật không sinh việc
-            /* N78 (chủ SP 28/11): Trao đổi gia đình chờ bước đầu — lượt còn việc của GVCN (không phải việc TVV) chưa xác nhận. */
-            (x.kind = 'talk_family' AND EXISTS (SELECT 1 FROM sos_coordination_actions g WHERE g.attempt_id = x.attempt_id AND g.status = 'pending'
-              AND g.kind NOT IN (SELECT value FROM json_each(?2)))) AS cho_dau,
             (SELECT COUNT(*) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id) AS so_lan
        FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id LEFT JOIN viec_bao_ph v ON v.phoi_hop_id = x.id
       WHERE x.attempt_id IN (SELECT value FROM json_each(?1)) AND x.kind IN (SELECT value FROM json_each(?2))`,
@@ -241,15 +237,6 @@ export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: numbe
   const tachFinal = (viec: number) => db().prepare(`UPDATE viec_bao_ph SET phoi_hop_id = NULL, nhan = ? WHERE id = ? AND trang_thai = 'mo'`).run(NHAN_CHUYEN_LOP, viec);
   for (const r of rows) {
     if (r.ngoai && r.lenh && r.trang_thai === 'mo') { tachFinal(r.viec); continue; }
-    /* N78 (chủ SP 28/11): bước đầu (GVCN xác nhận việc của lượt) chưa xong → CHƯA sinh việc TVV; việc đang mở chưa ai ghi → đóng theo (mở lại khi GVCN xác nhận,
-       hạn tính từ lúc đó); đã ghi một lần → giữ. */
-    if (r.cho_dau && r.status === 'pending' && !r.ngoai) {
-      if (r.so_lan) continue;   // đã ghi một lần → giữ
-      if (r.trang_thai === 'mo' && o.dongKhiCho) db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = 'system_cho_buoc_dau', bo_boi = NULL, bo_luc = ? WHERE id = ? AND trang_thai = 'mo'`).run(luc, r.viec);
-      /* Rà #2295 P2: việc đang đóng vì nguồn hệ thống (huỷ lượt / Lộ trình mới / KQ thi thật) hồi lại khi GVCN còn chờ → đổi lý do sang chờ bước đầu (tuyến ○, mở khi GVCN xác nhận). */
-      else if (r.trang_thai === 'bo' && NGUON_GO.has(r.bo_ly_do) && r.bo_ly_do !== 'system_cho_buoc_dau') db().prepare(`UPDATE viec_bao_ph SET bo_ly_do = 'system_cho_buoc_dau' WHERE id = ? AND trang_thai = 'bo'`).run(r.viec);
-      continue;
-    }
     if (r.ngoai) {
       /* N46 (rà #2233 vòng 2 P1-A): lộ trình đã có KQ thi thật / lượt huỷ → việc còn mở ĐÓNG ở gốc (Việc được giao, KPI đọc DB) — KQ thi thật gỡ thì mở lại (nhánh dưới). */
       if (r.trang_thai === 'mo') db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = ?, bo_boi = NULL, bo_luc = ? WHERE id = ? AND trang_thai = 'mo'`)
@@ -680,11 +667,6 @@ export function khoiPhucViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     else if (!db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_ly_do_chu = NULL, bo_boi = NULL, bo_luc = NULL
                  WHERE id = ? AND trang_thai = 'bo' AND bo_ly_do = ?`).run(id, x.bo_ly_do).changes) throw conflict('Việc vừa được cập nhật — mở lại.');
     if (!r) nguonTheoViecTvv(p, x, 'mo');   // BAOPH-0: bản ghi đảo đã trả cả nguồn; cách cũ mở nguồn theo
-    /* N78 (rà #2295 P2): khôi phục khi GVCN còn chờ bước đầu → việc về chờ (không mở). */
-    if (x.phoi_hop_id && laViecTvvBaoPh(x.ph_kind ?? '')) {
-      const luot = (db().prepare('SELECT attempt_id AS a FROM sos_coordination_actions WHERE id = ?').get(x.phoi_hop_id) as { a: number } | undefined)?.a;
-      if (luot) dongBoViecTvvLuot([luot], null, { dongKhiCho: true });
-    }
     writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_khoi_phuc', entityType: 'discipline_measure', entityId: x.measure_id,
       entityLabel: `${x.student_code} · khôi phục Báo PH · ${x.nhan}`, before: { trangThai: 'bo', lyDo: x.bo_ly_do, chu: x.bo_ly_do_chu ?? null }, after: { trangThai: 'mo' } });
   });
