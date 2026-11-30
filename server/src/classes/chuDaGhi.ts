@@ -28,7 +28,10 @@ function khoangDot(p: Principal, classId: number, dotMa: string): { tu: string; 
  */
 export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; den?: unknown; dot?: unknown }): DuLieuChuDaGhi {
   const c = docLop(classId);
-  if (!quyenBc(p, c).xem) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');
+  const quyen = quyenBc(p, c);
+  /* Rà #2353 P1-1: GV đã rời lớp — BẮT BUỘC `?dot=` đợt mình còn phải viết; chỉ trả khoá kỹ năng mình nhập (Chung chỉ khi nhập phần Chung). */
+  const gvCu = quyen.xem ? null : typeof q.dot === 'string' ? quyen.gvCu().get(q.dot) ?? null : null;
+  if (!quyen.xem && !gvCu) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');
   const { tu, den } = typeof q.dot === 'string' && q.dot ? khoangDot(p, classId, q.dot) : { tu: q.tu, den: q.den };
   if (!isIsoDate(tu) || !isIsoDate(den) || tu > den || den > addDaysIso(tu, TOI_DA_NGAY)) throw badRequest('Khoảng ngày không hợp lệ.');
   const khoang = { tu, den };
@@ -102,5 +105,9 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
     else if (r.loai === 'xu-ly') them(r.student_id, null, { loai: 'xu-ly', ...x, chu: gon(r.chu), xuLy: { kind: r.kind, ten: gon(r.ten) || null } });
     else them(r.student_id, null, { loai: 'tinh-hinh', ...x, chu: gon(r.chu) });
   }
-  return { khoang, em: [...theoEm.values()].sort((a, b) => a.id - b.id) };
+  const ds = [...theoEm.values()].sort((a, b) => a.id - b.id);
+  if (!gvCu) return { khoang, em: ds };
+  /* GV đã rời lớp: chỉ kỹ năng mình nhập của đợt; Chung chỉ khi nhập phần Chung. */
+  return { khoang, em: ds.map((e) => ({ ...e, kyNang: Object.fromEntries(Object.entries(e.kyNang).filter(([k]) => gvCu.has(k))), chung: gvCu.has('chung') ? e.chung : [] }))
+    .filter((e) => e.chung.length || Object.keys(e.kyNang).length) };
 }

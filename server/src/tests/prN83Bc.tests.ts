@@ -9,6 +9,7 @@ export async function runPrN83BcTests(t: { check: any; assert: any; assertThrows
   const xbc: any = await import('../classes/xuatBaoCaoPh.ts');
   const mw: any = await import('../worklist/mywork.ts');
   const cfg: any = await import('../demoConfig.ts');
+  const cdg: any = await import('../classes/chuDaGhi.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nN83 — Báo cáo PH: GV cũ / GV mới theo số tuần giữ trong tháng');
@@ -23,7 +24,7 @@ export async function runPrN83BcTests(t: { check: any; assert: any; assertThrows
     const ym = '2026-11';
     const w = tuanThang(ym);
     assert(w.join() === '2026-11-02,2026-11-09,2026-11-16,2026-11-23', 'tuần tháng 11: ' + w.join());
-    const dot = { loai: 'thang', ma: `thang:${ym}`, mo: `${ym}-20` };
+    const dot = { loai: 'thang', ma: `thang:${ym}`, mo: `${ym}-20`, han: `${ym}-30` };
     const doi = (i: number) => [
       { classId: 1, userId: 10, ten: 'Cũ', k: 'speaking', tu: '2026-09-01', den: w[i] },
       { classId: 1, userId: 20, ten: 'Mới', k: 'speaking', tu: w[i], den: null },
@@ -38,17 +39,22 @@ export async function runPrN83BcTests(t: { check: any; assert: any; assertThrows
     const ai5 = (i: number) => bc.nguoiPhanDot([
       { classId: 1, userId: 10, ten: 'Cũ', k: 'chung', tu: '2026-01-01', den: w5[i] },
       { classId: 1, userId: 20, ten: 'Mới', k: 'chung', tu: w5[i], den: null },
-    ], { loai: 'thang', ma: `thang:${ym5}`, mo: `${ym5}-20` }, '2027-02-01').get('chung').map((x: any) => x.id).join();
+    ], { loai: 'thang', ma: `thang:${ym5}`, mo: `${ym5}-20`, han: `${ym5}-28` }, '2027-02-01').get('chung').map((x: any) => x.id).join();
     assert(ai5(3) === '10' && ai5(2) === '20', `tháng 5 tuần ${ym5}: 3–2 cũ, 2–3 mới`);
     /* Progress: đổi đúng thứ Hai tuần thi → GV mới; đổi tuần sau → GV cũ (người chấm) */
-    const pr = { loai: 'progress', ma: 'progress:2026-11-16', mo: '2026-11-16' };
+    const pr = { loai: 'progress', ma: 'progress:2026-11-16', mo: '2026-11-16', han: '2026-11-24' };
     const ai2 = (moc: string) => bc.nguoiPhanDot([
       { classId: 1, userId: 10, ten: 'Cũ', k: 'listening', tu: '2026-09-01', den: moc },
       { classId: 1, userId: 20, ten: 'Mới', k: 'listening', tu: moc, den: null },
     ], pr, '2026-11-30').get('listening').map((x: any) => x.id).join();
     assert(ai2('2026-11-16') === '20' && ai2('2026-11-23') === '10', 'Progress theo tuần thi');
     /* lớp chưa ai giữ trong tháng (nhận lớp sau tháng) → người đang giữ */
-    assert(bc.nguoiPhanDot([{ classId: 1, userId: 30, ten: 'Sau', k: 'reading', tu: '2026-12-07', den: null }], dot, '2026-12-10').get('reading')[0].id === 30, 'không ai → đang giữ');
+    assert(bc.nguoiPhanDot([{ classId: 1, userId: 30, ten: 'Sau', k: 'reading', tu: '2026-12-07', den: null }], { ...dot, han: '2026-11-30' }, '2026-12-10').get('reading')[0].id === 30, 'không ai → đang giữ');
+    /* rà #2353 P2-2: không ai ở ngày mở → người giữ ở HẠN đợt trước người đang giữ hôm nay */
+    const han = bc.nguoiPhanDot([
+      { classId: 1, userId: 40, ten: 'Hạn', k: 'listening', tu: '2026-11-18', den: '2026-12-01' }, { classId: 1, userId: 41, ten: 'Nay', k: 'listening', tu: '2026-12-01', den: null },
+    ], { loai: 'progress', ma: 'progress:2026-11-16', mo: '2026-11-16', han: '2026-11-24' }, '2026-12-10').get('listening').map((x: any) => x.id).join();
+    assert(han === '40', 'không ai ngày mở → người giữ ở hạn: ' + han);
     /* hai GV cùng phần cùng lúc: cả hai */
     assert(bc.nguoiPhanDot([
       { classId: 1, userId: 10, ten: 'A', k: 'speaking', tu: '2026-01-01', den: null }, { classId: 1, userId: 20, ten: 'B', k: 'speaking', tu: '2026-01-01', den: null },
@@ -92,7 +98,8 @@ export async function runPrN83BcTests(t: { check: any; assert: any; assertThrows
         if (em) bc.luuBaoCaoPh(giuCu ? cu : mo, lop, { dot: dot.ma, phan: 'speaking', studentId: em.id, muc: {}, chu: 'Ổn' });
         if (giuCu) {
           /* GV cũ đã rời lớp (không còn phân công nào): vẫn xem tab + có dòng Công việc; không viết phần khác */
-          assert(bc.quyenBc(cu, bc.docLop(lop)).xem, 'GV cũ xem tab khi còn việc');
+          const qc = bc.quyenBc(cu, bc.docLop(lop));
+          assert(!qc.xem && qc.gvCu().get(dot.ma)?.has('speaking'), 'rà #2353: GV cũ KHÔNG xem cả lớp, chỉ đợt + phần mình còn viết');
           assert(!bc.quyenBc(cu, bc.docLop(lop)).cuaToi(dot).has('listening'), 'GV cũ không viết phần khác');
           if (em) assertThrows(() => bc.luuBaoCaoPh(cu, lop, { dot: dot.ma, phan: 'listening', studentId: em.id, muc: {}, chu: 'x' }), /không được phân công/, 'GV cũ phần khác bị chặn');
           cfg.setConfig('bc_ph_viec_gv_tu', dot.mo); xoaNho();   // mốc bật việc GV trước hạn đợt (seed bật = hôm nay)
@@ -101,6 +108,32 @@ export async function runPrN83BcTests(t: { check: any; assert: any; assertThrows
       });
     }
   });
+
+  check('N83-5 · rà #2353 P1-1: GV đã rời lớp — chỉ đợt + phần mình còn viết: đợt khác / phần khác / Bạn đã ghi không ?dot= → 403; Bạn đã ghi chỉ kỹ năng mình; viết đủ (người khác) → hết quyền', () => thu(() => {
+    const ds = bc.dotCuaLop(bc.docLop(lop)).ds;
+    const dot = ds.find((x: any) => x.loai === 'thang');
+    const w = tuanThang(dot.ma.slice(6));
+    doiS(w[w.length - 1]);
+    const cu = loadPrincipal(dongS.user_id);
+    const khac = ds.find((x: any) => x.ma !== dot.ma && !bc.quyenBc(cu, bc.docLop(lop)).gvCu().has(x.ma));
+    const tr = bc.trangBaoCaoPh(cu, lop, dot.ma);
+    assert(tr.dsDot.every((x: any) => bc.quyenBc(cu, bc.docLop(lop)).gvCu().has(x.ma)) && !tr.dsSapMo.length && !tr.dsBo.length, 'trang: chỉ đợt mình còn viết');
+    if (khac) assertThrows(() => bc.trangBaoCaoPh(cu, lop, khac.ma), /đợt báo cáo mình còn phải viết/, 'đợt khác 403');
+    assertThrows(() => bc.phanBaoCaoPh(cu, lop, dot.ma, 'listening'), /phần mình viết/, 'phần khác 403');
+    assert(bc.phanBaoCaoPh(cu, lop, dot.ma, 'speaking').em.length > 0, 'phần mình đọc được');
+    assertThrows(() => cdg.chuDaGhiLop(cu, lop, {}), /ngoài phạm vi/, 'Bạn đã ghi không ?dot= → 403');
+    assertThrows(() => cdg.chuDaGhiLop(cu, lop, { tu: d.addDaysIso(dot.han, -30), den: dot.han }), /ngoài phạm vi/, 'Bạn đã ghi ?tu=&den= → 403');
+    if (khac) assertThrows(() => cdg.chuDaGhiLop(cu, lop, { dot: khac.ma }), /ngoài phạm vi/, 'Bạn đã ghi đợt khác → 403');
+    const r = cdg.chuDaGhiLop(cu, lop, { dot: dot.ma });
+    assert(r.em.every((e: any) => !e.chung.length && Object.keys(e.kyNang).every((k) => k === 'speaking')), 'Bạn đã ghi: chỉ kỹ năng S, không Chung');
+    /* QL viết đủ phần S mọi em → GV cũ (không sửa gì) hết quyền lớp cũ */
+    const em = bc.trangBaoCaoPh(P.mbManager, lop, dot.ma).em.filter((e: any) => !e.bo && !e.khong.speaking);
+    for (const e of em) bc.luuBaoCaoPh(P.mbManager, lop, { dot: dot.ma, phan: 'speaking', studentId: e.id, muc: {}, chu: 'Ổn' });
+    xoaNho();
+    const sau = loadPrincipal(dongS.user_id);
+    assert(!bc.quyenBc(sau, bc.docLop(lop)).gvCu().has(dot.ma), 'xong phần → đợt rời quyền GV cũ');
+    assertThrows(() => bc.trangBaoCaoPh(sau, lop, dot.ma), /ngoài phạm vi|mình còn phải viết/, 'xong phần → GV cũ 403 ở đợt đó');
+  }));
 
   const homNayGoc = cfg.getConfig('demo_date');
   check('N83-4 · lớp liên tục (KET / PET, đợt tháng): đổi GV giữa tháng — cùng luật ≥ 3 tuần', () => { try { thu(() => {

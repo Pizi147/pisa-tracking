@@ -70,6 +70,7 @@ export const EN_BAO_CAO_PH = {
   'Xuất báo cáo · {ten}': 'Export report · {ten}',
   'Tiếp:': 'Next:',
   'Báo cáo PH · viết': 'Parent report · write',
+  'Không còn phần nào của bạn ở đợt này.': 'No sections left for you in this round.',
   'Đợt này không có học viên.': 'No students in this round.',
   'Em trước': 'Previous student',
   'Em {n}': 'Student {n}',

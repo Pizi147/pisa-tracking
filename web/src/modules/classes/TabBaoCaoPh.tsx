@@ -32,7 +32,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 type OBc = 'du' | 'nhap' | null;
 type PhanCot = { khoa: string; ngan: string; ten: string; gv: { id: number; ten: string }[]; cuaToi: boolean };
 export type TrangBc = {
-  lop: { id: number; ma: string; cn: number; ft: boolean }; dsDot: { ma: string; nhan: string; mo: string; han: string; them: boolean; ten: string | null }[]; dot: string | null; dotDau: string | null;
+  lop: { id: number; ma: string; cn: number; ft: boolean; /** Rà #2353 P1-2: chương trình — bộ phần cho panel viết từ Công việc. */ ct: string | null }; dsDot: { ma: string; nhan: string; mo: string; han: string; them: boolean; ten: string | null }[]; dot: string | null; dotDau: string | null;
   /** BC-DOT-QL: đợt đã bỏ (chỉ QL / Admin) · đợt bỏ đang xem · được bỏ / thêm đợt. */
   dsBo: { ma: string; nhan: string }[]; daBo: { ma: string; nhan: string } | null; quyetDot: boolean;
   /** LG-2: đợt thêm chưa tới ngày mở (mọi người xem lớp) · đợt sắp mở đang xem (thẻ, không bảng). */
@@ -653,6 +653,42 @@ const json = (f: Form) => JSON.stringify(f);
  * PANEL VIẾT MỘT PHẦN (mockup a2 · a3 · a5 · c1 · g1): trái danh sách em (✓ đủ / nháp), phải form một em — Điểm (tự điền, Sửa) → tiêu chí (hàng 4 nút,
  * đặt sẵn = viền đứt) → ô chữ → "Lưu · em tiếp ›". Tự lưu khi chọn mức / rời ô (`taoOLuu` xếp lượt — gõ tiếp khi đang lưu không mất chữ); lỗi lưu giữ chữ.
  */
+/**
+ * Rà #2353 P1-2 (N83): việc "Viết Báo cáo PH" làm TẠI CHỖ ở Công việc — GV đã rời lớp (không còn quyền xem trang lớp) vẫn viết phần mình; dùng lại `PanelVietBc`
+ * của tab. Mở phần của người xem còn thiếu đầu tiên, em thiếu đầu tiên; "Phần tiếp" như ở tab. Đóng: có lưu → `onXong` (Công việc tải lại), không thì `onDong`.
+ */
+export function PanelVietBcViec({ lopId, dot, onDong, onXong }: { lopId: number; dot: string; onDong: () => void; onXong: () => void }) {
+  const { data, error, reload } = useApi<TrangBc>(duongTrang(lopId, dot), [lopId, dot]);
+  const [doi, setDoi] = useState<Record<string, OBc>>({});
+  const [mo, setMo] = useState<{ phan: string; em: number } | null>(null);
+  const bo = useMemo(() => boPhanBc(data?.lop.ct ?? null) ?? [], [data?.lop.ct]);
+  if (error || !data) {
+    return (
+      <KhungPanel tieuDe={t('Viết Báo cáo PH')} loai={t('Báo cáo PH · viết')} rong="viet" onDong={onDong} dau={{ dong2: [] }}>
+        {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : <Skeleton rows={4} />}
+      </KhungPanel>
+    );
+  }
+  const o = (e: EmBc, k: string): OBc => doi[`${e.id}:${k}`] ?? e.o[k] ?? null;
+  const thieu = (k: string) => data.em.filter((e) => !e.bo && can(e, k) && o(e, k) !== 'du').map((e) => e.id);
+  /* Việc của GV khác (QL / QT "Tất cả", viết hộ): mọi phần còn thiếu. */
+  const cuaToi = data.phan.some((p) => p.cuaToi) ? data.phan.filter((p) => p.cuaToi) : data.vietHo ? data.phan : [];
+  const dau = mo ?? (() => { const p = cuaToi.find((x) => thieu(x.khoa).length) ?? cuaToi[0]; return p ? { phan: p.khoa, em: thieu(p.khoa)[0] ?? data.em[0]?.id ?? 0 } : null; })();
+  const ph = dau && bo.find((x) => x.khoa === dau.phan);
+  const dong = () => (Object.keys(doi).length ? onXong() : onDong());
+  if (!dau || !ph || !data.dot) {
+    return (
+      <KhungPanel tieuDe={t('Viết Báo cáo PH')} loai={t('Báo cáo PH · viết')} rong="viet" onDong={onDong} dau={{ dong2: [data.lop.ma] }}>
+        <p className="text-sm text-slate-400">{t('Không còn phần nào của bạn ở đợt này.')}</p>
+      </KhungPanel>
+    );
+  }
+  return <PanelVietBc key={`${dau.phan}:${data.dot}`} lopId={lopId} lopMa={data.lop.ma} dot={data.dot} phan={ph} emDau={dau.em}
+    onDoi={(sid, x) => setDoi((m) => ({ ...m, [`${sid}:${dau.phan}`]: x }))}
+    phanTiep={cuaToi.filter((p) => p.khoa !== dau.phan).map((p) => ({ khoa: p.khoa, ten: p.ten, thieu: thieu(p.khoa) }))}
+    onPhanTiep={(k, emId) => setMo({ phan: k, em: emId })} onDong={dong} />;
+}
+
 function PanelVietBc({ lopId, lopMa, dot, phan, emDau, onDoi, phanTiep, onPhanTiep, onDong }: {
   lopId: number; lopMa: string; dot: string; phan: PhanBc; emDau: number; onDoi: (sid: number, o: OBc) => void;
   phanTiep: { khoa: string; ten: string; thieu: number[] }[]; onPhanTiep: (khoa: string, emId: number) => void; onDong: () => void;
