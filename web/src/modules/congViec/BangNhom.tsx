@@ -25,7 +25,7 @@ export function BangNhom({ nhom, xem, value, onChange, panelId }: {
     const chon = x.key === value;
     return (
       <button key={x.key} type="button" role="tab" aria-selected={chon} aria-controls={panelId} tabIndex={x.key === dau ? 0 : -1} data-hd={`cv-nhom-${x.key}`}
-        className={`cv-nhom-o ${laXem ? 'xem' : ''}`} onClick={() => onChange(x.key)}
+        className={`cv-nhom-o ${laXem ? 'cv-nhom-o-xem' : ''}`} onClick={() => onChange(x.key)}
         aria-label={x.so == null ? x.nhan : `${x.nhan} · ${x.key === 'duyet' ? t('{n} yêu cầu', { n: x.so }) : t('{n} việc', { n: x.so })}${x.do ? ` · ${t('có việc quá hạn')}` : ''}`}>
         <span className="cv-nhom-ten">{x.nhan}</span>
         <span aria-hidden className={`cv-nhom-so ${x.do ? 'do' : x.so === 0 ? 'rong' : ''}`}>{x.so == null ? '' : x.so || '–'}</span>
