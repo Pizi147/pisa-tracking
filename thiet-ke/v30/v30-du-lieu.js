@@ -78,7 +78,7 @@ const VIEC = [
     rieng: { 'Nguyễn Minh An': { kn: 'Reading', sos: 3 }, 'Trần Bảo Long': { sos: 2 }, 'Phạm Gia Hân': { sos: 2 }, 'Lê Hoàng Anh': { sos: 2 } } },
   { id: 'k1', ma: 'K1', n: 'case', m: 'Mô tả Case', lop: 'MB BE 03', hv: 'Hoàng Bảo Ngọc', kn: 'Grammar', ct: 'Progress', giu: 'ninh', han: '2026-12-01', pn: 'case', buoc: 'xac-nhan' },
   { id: 'k3', ma: 'K3', n: 'case', m: 'Mô tả Case', lop: 'MB FT 101', hv: 'Trần Bảo Long', sos: 2, kn: 'Speaking', ct: 'W4 NOV · MT2', giu: 'hth', han: '2026-12-03', pn: 'case', buoc: 'xac-nhan-s' },
-  { id: 'k6', ma: 'K6', n: 'case', m: 'Phương án', lop: 'MB ELE 02', hv: 'Phạm Bảo Ngọc', kn: 'Writing', ct: 'Case tạo tay', giu: 'khoa', han: '2026-11-30', pn: 'case', buoc: 'them-pa' },
+  { id: 'k6', ma: 'K6', n: 'case', m: 'Phương án', lop: 'MB ELE 02', hv: 'Phạm Bảo Ngọc', kn: 'Writing', ct: 'Task 1 thiếu số liệu', giu: 'khoa', han: '2026-11-30', pn: 'case', buoc: 'them-pa' },
   { id: 'k4', ma: 'K4', n: 'case', m: 'Phương án', lop: 'MB FT 101', hv: ['Trần Bảo Long', 'Phạm Gia Hân', 'Lê Hoàng Anh', 'Ngô Bảo Châu'], sos: 2, kn: 'Reading', ct: 'W4 NOV · MT2', giu: 'ha', han: '2026-12-01', pn: 'case', buoc: 'xn-pa' },
   { id: 'k5', ma: 'K5', n: 'case', m: 'Phương án', lop: 'MB FT 101', hv: 'Ngô Bảo Châu', sos: 2, kn: 'Writing', ct: 'W4 NOV · MT2', giu: 'khoa', han: '2026-12-05', pn: 'case', buoc: 'chon-pa' },
   { id: 'k7', ma: 'K7', n: 'case', m: 'Kết quả PA', lop: 'MB FT 101', hv: ['Nguyễn Minh An', 'Ngô Bảo Châu'], sos: 3, kn: 'Listening', ct: 'kỳ 2 · kết quả cuối', giu: 'ha', han: '2026-12-01', pn: 'case', buoc: 'ket-qua', ky: 2, nguon: 'MT1 · W4 OCT',
