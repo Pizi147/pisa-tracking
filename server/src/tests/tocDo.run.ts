@@ -23,7 +23,7 @@ for (const suffix of ['', '-wal', '-shm']) {
 process.env.PISA_DONG_BANG_NHO = '1';
 
 const { db, closeDb, THAM_SO_TOI_DA, tuanTheoKetNoi, docNho } = await import('../db.ts');
-const { tuanTheoId } = await import('../fasttrack/skillSchedule.ts');
+const { tuanTheoId, NGUON_LICH_KN } = await import('../fasttrack/skillSchedule.ts');
 const { runSeed } = await import('../seed/seed.ts');
 const { createApp } = await import('../app.ts');
 const { createSession } = await import('../auth.ts');
@@ -482,6 +482,30 @@ check('TD-GHI · mọi CREATE TRIGGER chỉ ghi attempt_skills / sos_cases / moc
   }
   assert(dem >= 7, `không tìm thấy trigger (${dem}) — mẫu quét sai`);
   assert(!sai.length, `trigger ghi bảng mới: ${sai.join(', ')} — rà mọi nhoTheoBang đọc bảng đó (nguCanhRequest.ts) rồi mới thêm vào danh sách`);
+});
+
+/*
+ * TOC-PUT (PTA rà #2396): như trên nhưng đọc TRIGGER THẬT của DB (`sqlite_master` — gồm trigger tạo động ngoài mã quét được). Câu ghi do trigger không qua
+ * `quenTheoBang` / `ghiNhanBang`: nhớ request ghi chỉ đúng khi bảng NGUỒN của trigger nằm trong danh sách bảng nguồn đã khai của mọi giá trị nhớ đọc bảng đích.
+ * Bảng đích → danh sách đã khai: `attempt_skills` → `NGUON_LICH_KN` (lịch kỹ năng, `skipsOf`); `sos_cases` → chỉ chính nó (không nhớ nào đọc `sos_cases`);
+ * `moc_he_thong` → không giá trị nhớ request nào đọc (mốc đọc kèm câu phiên). Trigger mới ghi bảng khác / từ nguồn chưa khai → đỏ, buộc rà trước khi thêm.
+ */
+check('TOC-PUT · trigger THẬT (sqlite_master): bảng đích đã khai, bảng nguồn nằm trong danh sách nguồn của nhớ request ghi đọc bảng đích', () => {
+  const KHAI: Record<string, readonly string[] | null> = { attempt_skills: NGUON_LICH_KN, sos_cases: ['sos_cases'], moc_he_thong: null };
+  const ds = conn.prepare(`SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger'`).all() as { name: string; tbl_name: string; sql: string }[];
+  const sai: string[] = [];
+  for (const t of ds) {
+    const than = /\bBEGIN\b([\s\S]*)\bEND\b/i.exec(t.sql)?.[1] ?? '';
+    const dich = [...than.matchAll(/\b(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)\s+["`[]?(\w+)/gi)].map((m) => m[1].toLowerCase());
+    if (!dich.length) sai.push(`${t.name}: không đọc được bảng đích`);
+    for (const d of dich) {
+      if (!(d in KHAI)) sai.push(`${t.name}: ghi ${d} (chưa khai)`);
+      else if (KHAI[d] && !KHAI[d]!.includes(t.tbl_name.toLowerCase())) sai.push(`${t.name}: nguồn ${t.tbl_name} → ${d} không có trong danh sách nguồn đã khai`);
+    }
+  }
+  assert(ds.length >= 7, `chỉ thấy ${ds.length} trigger — DB đo chưa migrate?`);
+  assert(!sai.length, `${sai.join('; ')} — thêm bảng nguồn vào danh sách nhớ đọc bảng đích (vd NGUON_LICH_KN) rồi mới khai`);
+  console.log(`      (đo: ${ds.length} trigger)`);
 });
 
 check('PR-TD Task1(d) · chạy run() trong request GET xoá bộ nhớ', () => {
