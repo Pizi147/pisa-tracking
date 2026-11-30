@@ -17,4 +17,5 @@ export const EN_CV_2 = {
   'Người theo dõi: {ds}': 'Followers: {ds}',
   'Chưa có người theo dõi': 'No followers yet',
   '+ Thêm người': '+ Add people',
+  'Dừng việc…': 'Stop task…',
 };
