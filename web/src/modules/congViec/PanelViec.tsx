@@ -29,6 +29,7 @@ import { LuoiNhung } from '../test/lichTest/LuoiNhung.tsx';
 import { khopKn } from '../cham/LuoiFT.tsx';
 import { oThuong } from '../cham/LuoiThuong.tsx';
 import { CaseLo } from './CaseLo.tsx';
+import { PanelXetKyVong } from './PanelXetKyVong.tsx';
 import { tenBoEm } from './DanhSachViec.tsx';
 import { KHOA_CHAM_SPEAKING, conThieuFt, demBaiViec, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, laViecChamCheo, tenMon, tuanLich, quyCheNhapDiem, quyChePhanCong, quyChePhoiHopSos, quyChePhoiHopTvv, shortDate } from '@shared/domain/index.ts';
 import { PanelChamSpeaking } from './PanelChamSpeaking.tsx';
@@ -153,6 +154,8 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
   const hv = it.studentId !== null ? it.studentName : null;
   const doi = () => { invalidate('/my-work'); onDaLam(); };
   switch (it.group) {
+    case 'ky_vong_dau_ra':
+      return <PanelXetKyVong key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     case 'cause':
       /* CV-3b (N106, mockup v30 d4): dòng gộp Mô tả Case nhiều HV → khung lô (HV trái + thân Case phải). */
       if (it.con) return <CaseLo key={it.key} it={it} loai="mo-ta" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
