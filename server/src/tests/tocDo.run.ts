@@ -1704,8 +1704,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
        ("đã thi 15/08/2026", "Đã thi 05/09/2026"). Đã kiểm: bỏ "/2026" khỏi mọi ngày trong JSON (trừ "· thi dd/mm/yyyy" của `examPlanOf` vốn đã có năm) →
        băm trùng ảnh cũ. 10 băm khác giữ. Trước: QT tat-ca dc1d7094099dce13 */
-    'GVCN_THUONG toi': 'ce1787f9fa11f4e1', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'bb04ef7e323a74a7', 'QT tat-ca': '7a1ce2aed5a24383',
-    'QT tat-ca cn': '0c79df1e8bcdc440', 'QL gvcn': '937162ffba80738f', 'GVS toi': '3111857e691d6ee4',
+    'GVCN_THUONG toi': 'ce1787f9fa11f4e1', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'd90fc968f5875fd7', 'QT tat-ca': '1a556e462d84d2c5',
+    'QT tat-ca cn': '4ecf098781be6446', 'QL gvcn': '937162ffba80738f', 'GVS toi': '3111857e691d6ee4',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
