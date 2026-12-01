@@ -1,6 +1,8 @@
 import { db } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
-import { PERMISSIONS } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, hanTai, hanTheoNgay } from '../../../shared/domain/index.ts';
+import { demoToday } from '../demoConfig.ts';
+import { nguoiLucHan } from '../cases/lucHan.ts';
 import { boVaiBpxl, can, laTvvCuaEm, require_, type Principal } from '../permissions.ts';
 import { forbidden, notFound } from '../util.ts';
 import { conHieuLuc } from '../worklist/hieuLuc.ts';
@@ -149,7 +151,16 @@ export function measureOwner(measureId: number) {
  * BAOPH-0 (N72 ⑥, rà #2233 P1-6): người được giao việc Ý thức (Xử lý vi phạm / Đã thực hiện) KHÔNG quản lý Ý thức của em vẫn làm trọn việc của mình — lần xử lý do
  * chính họ lập (nháp, tệp bằng chứng, Hoàn tác, xem lại) hoặc lần được giao "Đã thực hiện". Chỉ khi còn hoạt động + còn vai ở chi nhánh em (như N58).
  */
-export function lamXuLyDuocGiao(p: Principal, m: { student_id: number; status?: string; created_by?: number | null; phu_trach_id?: number | null; confirmed_by?: number | null }): boolean {
+/**
+ * N83 (PTA 01/12): lần xử lý Head đã duyệt mà "Đã thực hiện" QUÁ HẠN — GVCN lớp em học LÚC HẠN (người giữ việc ở Công việc) thực hiện / xem lại lần mình vừa ghi.
+ * Hạn như `trangThaiYThuc` (`hanThucHien`: từ ngày Head duyệt).
+ */
+export function giuThucHienLucHan(p: Principal, m: { student_id: number; status?: string; quyet_luc?: string | null; confirmed_by?: number | null }): boolean {
+  if (!m.quyet_luc || !(m.status === 'da_duyet' || (m.status === 'done' && m.confirmed_by === p.userId))) return false;
+  const q = String(m.quyet_luc).slice(0, 10);
+  return nguoiLucHan([{ k: 0, sid: m.student_id, han: hanTheoNgay(q, hanTai('xu_ly_vi_pham', q).ngay), mon: null }], demoToday()).get(0) === p.userId;
+}
+export function lamXuLyDuocGiao(p: Principal, m: { student_id: number; status?: string; created_by?: number | null; phu_trach_id?: number | null; confirmed_by?: number | null; quyet_luc?: string | null }): boolean {
   if (canManageDiscipline(p, m.student_id)) return false;
   /* Rà #2233 vòng 2 P1-B: không mở theo "người lập" mãi mãi (GVCN cũ rời lớp không còn đụng bằng chứng — SUA-NO-RA). Chỉ:
      · "Đã thực hiện" được giao (`phu_trach_id`): lúc chờ thực hiện, hoặc lần chính mình đã ghi thực hiện;
@@ -157,7 +168,7 @@ export function lamXuLyDuocGiao(p: Principal, m: { student_id: number; status?: 
   const giaoDth = m.phu_trach_id === p.userId && (m.status === 'da_duyet' || (m.status === 'done' && m.confirmed_by === p.userId));
   const tao = m.created_by === p.userId && (m.status === 'nhap'
     || !!db().prepare(`SELECT 1 FROM viec_xu_ly WHERE id = ? AND phu_trach_id = ? AND trang_thai IN ('mo', 'xong')`).get(m.student_id, p.userId));
-  return (giaoDth || tao) && conHieuLuc(p.userId, m.student_id);
+  return ((giaoDth || tao) && conHieuLuc(p.userId, m.student_id)) || giuThucHienLucHan(p, m);   // N83
 }
 
 /** GVCN đang hiệu lực của lớp em đang học (không có → null). */

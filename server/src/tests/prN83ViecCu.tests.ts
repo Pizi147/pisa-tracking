@@ -13,6 +13,8 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
   const { myWork } = await import('../worklist/mywork.ts');
   const { nguoiGiuMiniTest } = await import('../normal/cuoiKhoa.ts');
   const own: any = await import('../cases/owner.ts');
+  const th: any = await import('../yThuc/tinhHinh.ts');
+  const xl: any = await import('../yThuc/xuLy.ts');
   const cases: any = await import('../cases/cases.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
@@ -113,5 +115,31 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     const chon = own.chonViecChuyen(X, 'BE', [{ khoa: 'writing', nguoiCu: A, nguoiMoi: C }], () => new Set(), null, undefined, T);
     const ids = [...chon.values()].flatMap((v: any) => v.caseIds);
     assert(!ids.includes(q.cid) && ids.includes(c.cid), `chuyển: ${JSON.stringify(ids)} · giữ ${q.cid}`);
+  }));
+
+  const viecCua = (u: number, key: string) => { xoaNho(); return (myWork(loadPrincipal(u), {}).items as any[]).find((it) => it.key === key); };
+
+  check('N83VC-7 · Hỏi tình hình quá hạn trước chuyển lớp → GVCN cũ giữ + ghi được kết quả; GVCN mới không có; câu hạn sau ngày chuyển → GVCN mới', thu(() => {
+    pc(A, X, null); pc(B, Y, null, '2026-11-15');
+    const x = dung({ chu: C, han: '2026-12-30', sang: Y });
+    const hoi = (han: string) => Number(conn.prepare(`INSERT INTO tinh_hinh_hoc_tap (student_id, class_id, chieu, noi_dung, nguoi_gui, tao_luc, han, trang_thai)
+      VALUES (?, ?, 'tvv_gvcn', 'Tình hình học thế nào?', ?, ?, ?, 'mo')`).run(x.sid, X, C, NOW, han).lastInsertRowid);
+    const q = hoi(HQ), m = hoi('2026-12-04');
+    const a = viecCua(A, `yt_hoi_tinh_hinh:${q}`), b = viecCua(B, `yt_hoi_tinh_hinh:${q}`);
+    assert(a?.mine === true && a.urgency === 'overdue' && !b, `A ${JSON.stringify(a && a.mine)} · B ${JSON.stringify(b && b.mine)}`);
+    assert(viecCua(B, `yt_hoi_tinh_hinh:${m}`)?.mine === true && !viecCua(A, `yt_hoi_tinh_hinh:${m}`), 'câu chưa tới hạn → GVCN mới');
+    th.traLoiTinhHinh(loadPrincipal(A), q, { traLoi: 'Em học ổn, đã nhắc làm bài đủ.' });
+    assert(get('SELECT trang_thai t FROM tinh_hinh_hoc_tap WHERE id = ?', q).t === 'xong', 'GVCN cũ ghi được kết quả');
+  }));
+
+  check('N83VC-8 · Thực hiện xử lý (Head đã duyệt) quá hạn trước khi đổi GVCN → GVCN cũ giữ; GVCN mới không có', thu(() => {
+    pc(A, X, null, '2026-09-01', '2026-11-22', 'ended'); pc(B, X, null, T);
+    const x = dung({ chu: C, han: '2026-12-30' });
+    const mid = Number(conn.prepare(`INSERT INTO discipline_measures (student_id, class_id, kind, status, quyet_luc, created_by, created_at) VALUES (?, ?, 'canh_cao', 'da_duyet', '2026-11-02T03:00:00.000Z', ?, '2026-11-02T02:00:00.000Z')`)
+      .run(x.sid, X, A).lastInsertRowid);
+    const a = viecCua(A, `yt_thuc_hien:${mid}`), b = viecCua(B, `yt_thuc_hien:${mid}`);
+    assert(a?.mine === true && !b, `A ${JSON.stringify(a && { mine: a.mine, due: a.due })} · B ${JSON.stringify(b && { mine: b.mine, due: b.due })}`);
+    xl.daThucHien(loadPrincipal(A), mid, { performedOn: '2026-11-20', performerUserId: A, note: 'Đã gặp HV và nhắc nhở.' });
+    assert(get('SELECT status s FROM discipline_measures WHERE id = ?', mid).s === 'done', 'GVCN cũ bấm Đã thực hiện được');
   }));
 }

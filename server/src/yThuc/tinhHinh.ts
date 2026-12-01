@@ -17,6 +17,7 @@ import { notify, writeAudit } from '../platform/audit.ts';
 import { activeClassOf, canManageDiscipline, gvcnCuaEm, requireRecordViolation } from './access.ts';
 import { chotLeadBaoPh, coTheGhi } from './baoPhTvv.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
+import { nguoiLucHan } from '../cases/lucHan.ts';
 import { baoTheoDoi, conHieuLuc, donViec, ghiLan, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import type { WorkItem } from '../worklist/mywork.ts';
@@ -202,11 +203,14 @@ export function boRutTinhHinh(p: Principal, id: number): { ok: true } {
 }
 
 /** GVCN lớp em đang học (QL làm thẳng — `discipline.manage`) trả lời câu TVV hỏi; trả lời lại = sửa (nhật ký giữ bản cũ). */
+/** N83 (PTA 01/12): câu quá hạn còn mở — GVCN lớp em học LÚC HẠN (người giữ việc ở Công việc) ghi được kết quả. */
+const giuLucHan = (p: Principal, r: { student_id: number; han: string; trang_thai: string }) => r.trang_thai === 'mo' && r.han < demoToday()
+  && nguoiLucHan([{ k: 0, sid: r.student_id, han: r.han, mon: null }], demoToday()).get(0) === p.userId;
 export function traLoiTinhHinh(p: Principal, id: number, v: { traLoi?: unknown }): { ok: true } {
   const r = load(id);
   if (r.chieu !== 'tvv_gvcn') throw badRequest('Chỉ trả lời câu TVV hỏi.');
   /* GV-1 (N58): người được giao trả lời được đúng câu này. */
-  if (!(r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) && !canManageDiscipline(p, r.student_id)) throw forbidden('Chỉ GVCN lớp HV đang học, người được giao hoặc Head ghi được kết quả.');
+  if (!(r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) && !canManageDiscipline(p, r.student_id) && !giuLucHan(p, r)) throw forbidden('Chỉ GVCN lớp HV đang học, người được giao hoặc Head ghi được kết quả.');
   if (r.trang_thai === 'rut') throw badRequest('TVV đã rút câu hỏi.');
   const traLoi = kiemChu(v.traLoi, 'Kết quả');
   tx(() => {
@@ -229,7 +233,7 @@ export function traLoiTinhHinh(p: Principal, id: number, v: { traLoi?: unknown }
 export function moLaiTinhHinh(p: Principal, id: number): { ok: true } {
   const r = load(id);
   if (r.chieu !== 'tvv_gvcn') throw badRequest('Chỉ câu TVV hỏi mới mở lại được.');
-  if (!(r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) && !canManageDiscipline(p, r.student_id)) throw forbidden('Chỉ GVCN lớp HV đang học, người được giao hoặc Head mở lại được.');
+  if (!(r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) && !canManageDiscipline(p, r.student_id) && !giuLucHan(p, r)) throw forbidden('Chỉ GVCN lớp HV đang học, người được giao hoặc Head mở lại được.');
   if (r.trang_thai !== 'xong') return { ok: true };
   tx(() => {
     db().prepare(`UPDATE tinh_hinh_hoc_tap SET trang_thai = 'mo' WHERE id = ? AND trang_thai = 'xong'`).run(id);
@@ -294,7 +298,9 @@ export function tinhHinhCuaEm(p: Principal, ids: readonly number[], homNay = dem
 export function viecHoiTinhHinhCuaToi(p: Principal, o: { today: string; tatCa: boolean; branchId: number | null; studentId?: number }): WorkItem[] {
   const lopCn = [...new Set(p.assignments.filter((a) => a.isCore && a.effectiveFrom <= o.today && (!a.effectiveTo || a.effectiveTo >= o.today)).map((a) => a.classId))];
   const ql = p.roleKeys.some((k) => k === 'manager' || k === 'system_admin');
-  if (!lopCn.length && !ql) return [];
+  /* N83 (PTA 01/12): + lớp đã thôi phân công — câu quá hạn lúc người xem còn là GVCN lớp em học vẫn của họ (`nguoiLucHan`). */
+  const lopXet = [...new Set([...lopCn, ...(p.lopCnHet ?? [])])];
+  if (!lopXet.length && !ql) return [];
   /* Lớp = lớp em ĐANG học (không phải lớp lúc hỏi) — cùng quyền trả lời (`discipline.manage`): em chuyển lớp thì GVCN mới giữ. GVCN không phải QL:
      chỉ đọc câu của lớp mình chủ nhiệm (đọc đúng phạm vi). */
   const LOP = `COALESCE((SELECT e.class_id FROM enrollments e WHERE e.student_id = t.student_id AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1), t.class_id)`;
@@ -305,10 +311,13 @@ export function viecHoiTinhHinhCuaToi(p: Principal, o: { today: string; tatCa: b
        FROM (SELECT t.id, t.student_id, ${LOP} AS lop, t.noi_dung, t.han, t.phu_trach_id, s.full_name, s.branch_id AS em_branch, gu.full_name AS nguoi_gui_ten
                FROM tinh_hinh_hoc_tap t JOIN students s ON s.id = t.student_id LEFT JOIN users gu ON gu.id = t.nguoi_gui
               WHERE t.chieu = 'tvv_gvcn' AND t.trang_thai = 'mo'${o.studentId ? ' AND t.student_id = ?' : ''}) x LEFT JOIN classes c ON c.id = x.lop
-      ${ql ? '' : `WHERE x.lop IN (${DS_JSON})`} ORDER BY x.han, x.id`,
-  o.today, ...(o.studentId ? [o.studentId] : []), ...(ql ? [] : [JSON.stringify(lopCn)]));
+      ${ql ? '' : `WHERE x.lop IN (${DS_JSON}) OR x.student_id IN (SELECT e.student_id FROM enrollments e WHERE e.class_id IN (${DS_JSON})
+                                                   AND e.status IN ('transferred', 'completed') AND substr(e.ended_at, 1, 10) >= ?)`} ORDER BY x.han, x.id`,
+  o.today, ...(o.studentId ? [o.studentId] : []), ...(ql ? [] : [JSON.stringify(lopXet), JSON.stringify(lopXet), addDaysIso(o.today, -30)]));   // N81: rời > 30 ngày → việc đã rời Công việc
+  const luc = nguoiLucHan(rows.map((r) => ({ k: r.id as number, sid: r.student_id as number, han: r.han as string, mon: null })), o.today);
   const items: WorkItem[] = [];
-  for (const r of rows) {
+  for (const r0 of rows) {
+    const r = { ...r0, gvcn: luc.get(r0.id) ?? r0.gvcn };   // N83: quá hạn → GVCN lúc hạn
     if (o.branchId && r.branch_id !== o.branchId) continue;
     let ownerId: number;
     /* GV-1 (N58): câu đã giao rời danh sách GVCN — người được giao thấy qua `viecGiaoChoToi`; "Tất cả" của QL thấy tên người được giao. */

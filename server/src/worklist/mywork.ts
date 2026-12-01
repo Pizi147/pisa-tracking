@@ -27,7 +27,7 @@ import { boKetQuaChoMiniTest, henTyLe, nguoiGiuMiniTest, tyLeTongLo } from '../n
 import { dongPhoiHopTheoViec } from '../yThuc/phoiHop.ts';
 import { lopKyVong } from '../normal/kyVong.ts';
 import { nguoiGiuO, phanCongDangHieuLuc } from './scoreDebt.ts';
-import { NGUOI_DAY_NHOM, nguoiGiuKetQua } from '../cases/giuKetQua.ts';
+import { NGUOI_DAY_NHOM, nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
 import { keHoachMocQuyChe } from '../cases/sosAuto.ts';
 import { SQL_DOI_KHOP_CASE, SQL_GV_CU_GHI_PA, ctxSuaCaseNhieu, hanGvCuTuNgayChuyen, laGvcnLopDangHoc } from '../cases/cases.ts';
 import { sweepExpiredMoves } from '../fasttrack/absence.ts';
@@ -1278,12 +1278,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    * Góc nhìn khác Giáo viên bỏ phân công khỏi Principal (`apGocNhin`) nhưng `gvcnId` vẫn theo DB → đọc như cũ.
    */
   const lopYtQuyen = caseMoTapChaKhiKiem.tat || p.grants.some((g) => g.permissions.has(PERMISSIONS.CASE_APPROVE)) || (p.gocNhin && p.gocNhin !== 'teacher') ? null
-    : [...new Set(p.assignments.filter((x) => x.isCore).map((x) => x.classId))];
+    : [...new Set([...p.assignments.filter((x) => x.isCore).map((x) => x.classId), ...(p.lopCnHet ?? [])])];   // N83: + lớp đã thôi GVCN (việc quá hạn lúc còn giữ)
   /* `chiLop`: việc Ý thức mang `classId` = lớp đang học của em → em ghi danh (đang học / tạm dừng) lớp đó; giao với tập cha quyền. */
   const lopYt = !f.chiLop ? lopYtQuyen : lopYtQuyen ? lopYtQuyen.filter((x) => x === f.chiLop) : [f.chiLop];
   /* TD-VIEC-2: QL / Quản trị "Của tôi" — việc Ý thức chỉ thành của người xem khi họ là GVCN lớp em hoặc lớp chưa có GVCN (`mine` ở 5b) → chỉ đọc em đó. */
   const gvcnLa = xemNguoiKhac && !tatCa && !caseMoTapChaKhiKiem.tat ? { nguoi: p.userId, homNay: today } : undefined;
-  const uv = co('khai_bac', 'yt_xu_ly', 'yt_thuc_hien') ? ungVienVaThe({ branchId: f.branchId ?? null, lopIds: lopYt, gvcnLa }) : [];
+  const uv = co('khai_bac', 'yt_xu_ly', 'yt_thuc_hien') ? ungVienVaThe({ branchId: f.branchId ?? null, lopIds: lopYt, gvcnLa, ...(lopYt ? { daRoiTu: addDays(today, -30) } : {}) }) : [];   // N83 · N81
   napTruocPhamVi([...ghiKetQua, ...caseMo, ...xacNhanPa].map((r) => r.eff_student_id)
     .concat(miniTest.map((r) => r.student_id), tatCa ? nxS.map((r) => r.student_id) : [], tatCa ? uv.map((r) => r.id) : []));
   /* PR-PA (§8): người giữ việc — cùng hàm với chỉ số `pa-can-cap-nhat` và quyền ghi; tính một lần cho mọi dòng. */
@@ -1972,24 +1972,34 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       if (!tatCa || g.pt === p.userId) return null;
       return { ...it, due, urgency: urgencyOf(due, today), ownerId: g.pt, mine: false };
     };
+    /* N83 (PTA 01/12): việc Ý thức quá hạn thuộc GVCN lớp em học LÚC HẠN (`nguoiLucHan`) — đổi GVCN / em chuyển lớp sau hạn: GVCN cũ giữ, GVCN mới không nhận. */
+    const ytLuc = nguoiLucHan(uv.flatMap((r) => {
+      const em = trang.get(r.id);
+      if (!em || em.tamDung) return [];
+      return [...(em.han ? [{ k: `x:${r.id}`, sid: r.id, han: em.han, mon: null }] : []),
+        ...em.daDuyet.flatMap((x) => (x.han ? [{ k: `d:${x.id}`, sid: r.id, han: x.han, mon: null }] : []))];
+    }), today);
     for (const r of uv) {
       const em = trang.get(r.id);
       if (!em || em.tamDung) continue;
       /* PTA 30/11 (N74, thay LG-12 "mọi QL" + "luật 3 không GVCN → không ai"): lớp KHÔNG có GVCN → việc của MỘT Head chi nhánh lớp (`headCua`) — có dòng,
          chuông, hạn như GVCN; cùng người với Tuyến / khối giao việc (`ql(branchId)`). */
-      const chu = em.gvcnId ?? headCua(cnLop(em.lopId));
-      if (!chu) continue;
-      const mine = chu === p.userId;
-      if (!mine && !(tatCa && can(p, PERMISSIONS.CASE_APPROVE, { classId: em.lopId, studentId: r.id }))) continue;
+      const chuNay = em.gvcnId ?? headCua(cnLop(em.lopId));
+      const quanLy = tatCa && can(p, PERMISSIONS.CASE_APPROVE, { classId: em.lopId, studentId: r.id });
+      /* Người giữ từng việc (lúc hạn nếu quá hạn, không thì GVCN hôm nay) — người xem không giữ và không xem "Tất cả" → bỏ dòng. */
+      const cuaAi = (k: string) => {
+        const chu = ytLuc.get(k) ?? chuNay;
+        return !chu || (chu !== p.userId && !quanLy) ? null : { ownerId: chu, owner: null, mine: chu === p.userId };
+      };
       const chung = {
         studentId: r.id, studentName: r.ten, classId: em.lopId, classCode: r.lop,
         attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: 'Ý thức', count: null,
-        ownerId: chu, owner: null, mine,
       };
       const quaHan = [...em.viPham.values()];
-      if (em.soBatBuoc > 0 && !em.coChoDuyet) {
+      const ngXl = cuaAi(`x:${r.id}`);
+      if (em.soBatBuoc > 0 && !em.coChoDuyet && ngXl) {
         const ke = nhanLoaiXuLy(em.keTiep.kind);
-        const xl = theoGiao(`xu_ly:${r.id}`, { ...chung, key: `yt_xu_ly:${r.id}`, group: 'yt_xu_ly', urgency: urgencyOf(em.han, today),
+        const xl = theoGiao(`xu_ly:${r.id}`, { ...chung, ...ngXl, key: `yt_xu_ly:${r.id}`, group: 'yt_xu_ly', urgency: urgencyOf(em.han, today),
           /* LG-12: bắt buộc chỉ vì được yêu cầu → nói rõ "được yêu cầu" (luật 3 thì giữ chữ cũ). */
           reason: em.theoLuat ? `${em.soBatBuoc} vi phạm trong 2 tuần — bắt buộc xử lý` : `${em.soBatBuoc} vi phạm được yêu cầu xử lý`,   // một số với tiêu đề (rà #1735 P2)
           tieuDe: `Xử lý vi phạm · ${r.ten} (${em.soBatBuoc}) · bậc kế tiếp: ${ke}`, phu: `${em.soBatBuoc} vi phạm · bậc kế tiếp: ${ke}`, bac: ke, actionLabel: 'Xác nhận xử lý',
@@ -1999,8 +2009,10 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       }
       /* PR-S3F #7: MỘT việc cho MỖI lần xử lý đã duyệt (khoá theo id lần xử lý) — hai đề xuất cùng lúc không che nhau. */
       for (const x of em.daDuyet) {
+        const ngDth = cuaAi(`d:${x.id}`);
+        if (!ngDth) continue;
         const nhan = nhanLoaiXuLy(x.kind, x.customName);
-        const it = theoGiao(`dth:${x.id}`, { ...chung, key: `yt_thuc_hien:${x.id}`, group: 'yt_thuc_hien', urgency: urgencyOf(x.han, today),
+        const it = theoGiao(`dth:${x.id}`, { ...chung, ...ngDth, key: `yt_thuc_hien:${x.id}`, group: 'yt_thuc_hien', urgency: urgencyOf(x.han, today),
           reason: `Head đã duyệt ${nhan}`, tieuDe: `Thực hiện xử lý ${nhan} · ${r.ten}`, phu: nhan, bac: nhan, actionLabel: 'Đã thực hiện',
           href: duongLop(em.lopId, r.id, `&mo=da-thuc-hien&xl=${x.id}`), due: x.han, statusLabel: 'Đã duyệt · chờ thực hiện' });
         if (it) items.push(it);
