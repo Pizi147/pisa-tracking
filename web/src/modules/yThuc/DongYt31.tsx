@@ -58,7 +58,7 @@ export function OVanDe({ nhom, dangMo, onMo, chu }: {
                 <button type="button" aria-expanded={dangMo === v.id} aria-label={t('{ten} {ngay}: xem mô tả và tệp', { ten: v.ten, ngay: ngay(v.ngay) })}
                   onClick={(e) => { e.stopPropagation(); onMo(v, e.currentTarget); }}
                   /* N126 ⑤: rê / focus lộ rõ là bấm được — nền + gạch chân tên + con trỏ tay. */
-                  className={`group -ml-1 inline-flex min-h-6 max-w-full cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border-0 px-1 text-left text-[13px] font-medium text-[color:var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--accent)] max-sm:min-h-11 ${dangMo === v.id ? VP_NEN : `bg-transparent ${VP_HOVER}`}`}>
+                  className={`group -ml-1 inline-flex min-h-6 max-w-full cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border-0 px-1 text-left text-[13px] font-medium text-[color:var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--accent)] max-sm:min-h-11 ${dangMo === v.id ? `${VP_NEN} shadow-[inset_0_0_0_1px_var(--accent)]` : `bg-transparent ${VP_HOVER}`}`}>
                   <span className="shrink-0 text-xs font-medium tabular-nums text-dim">{ngay(v.ngay).slice(0, 5)}</span>
                   <span className="min-w-0 truncate" title={v.ten}><span className="decoration-[color:var(--accent)] underline-offset-[3px] group-hover:underline group-focus-visible:underline">{v.ten}</span>{v.mon && <> · <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded px-0.5 align-middle text-xs font-bold tabular-nums" style={{ background: 'rgb(var(--muted-bg-rgb))' }}>{v.mon}</span></>}</span>
                   {!!v.soTep && <span role="img" aria-label={t('có tệp')}>{KEP}</span>}
@@ -157,11 +157,11 @@ export function DongLuot31({ ten, tom }: { ten: ReactNode; tom: TomTuyen }) {
   return (
     <div className="border-t" style={{ borderColor: 'var(--line)' }}>
       <div role="button" tabIndex={0} aria-expanded={mo} onClick={bat} onKeyDown={bat}
-        className={`grid min-h-12 cursor-pointer grid-cols-[minmax(0,1fr)_auto_16px] items-center gap-x-4 gap-y-1 px-4 py-2 hover:bg-[color:var(--accent-soft)] max-sm:px-3 sm:grid-cols-[180px_minmax(0,1fr)_auto_16px] ${mo ? 'shadow-[inset_0_-2px_0_var(--accent)]' : ''}`}>
+        className={`grid min-h-12 cursor-pointer grid-cols-[minmax(0,1fr)_auto_16px] items-baseline gap-x-4 gap-y-1 px-4 py-2 hover:bg-[color:var(--accent-soft)] max-sm:px-3 sm:grid-cols-[180px_minmax(0,1fr)_auto_16px] ${mo ? 'shadow-[inset_0_-2px_0_var(--accent)]' : ''}`}>
         <span className="min-w-0 text-sm font-semibold text-[color:var(--text)]">{ten}</span>
         <span className="col-span-3 min-w-0 max-sm:row-start-2 sm:col-span-1"><OBuoc31 tom={tom} /></span>
         <span className="max-sm:col-start-2 max-sm:row-start-1"><HanTomTuyen tom={tom} /></span>
-        <span className="grid place-items-center max-sm:col-start-3 max-sm:row-start-1">{CHEV(mo)}</span>
+        <span className="grid place-items-center self-start pt-0.5 max-sm:col-start-3 max-sm:row-start-1">{CHEV(mo)}</span>
       </div>
       {mo && <div className="border-t px-4 pb-3.5 pt-2.5 max-sm:px-2.5" style={{ borderColor: 'var(--line)', background: 'color-mix(in srgb, var(--accent-soft) 38%, var(--surface))' }}><TuyenTaiHs loai={tom.loai} khoa={tom.khoa} /></div>}
     </div>
