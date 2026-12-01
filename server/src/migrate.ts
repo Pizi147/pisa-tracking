@@ -104,6 +104,7 @@ import { migratePrTraLai } from './migrate/prTraLai.ts';
 import { migratePrVanHanh } from './migrate/prVanHanh.ts';
 import { migratePrHangMuc } from './migrate/prHangMuc.ts';
 import { migratePrCvM2 } from './migrate/prCvM2.ts';
+import { migratePrTheoDoiViec } from './migrate/prTheoDoiViec.ts';
 import { migratePrKhanCap } from './migrate/prKhanCap.ts';
 import { migratePrN91 } from './migrate/prN91.ts';
 import { migratePrDonNguoiChamS } from './migrate/prDonNguoiChamS.ts';
@@ -622,6 +623,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrN91(conn, applied));
   /* CV-M2 (N100): bảng khối chữ Kết quả / ghi chú của việc. */
   buoc(() => migratePrCvM2(conn, applied));
+  /* PR Theo dõi việc (PTA 02/12): bảng viec_khoa — id cho việc chấm / Báo cáo PH (người theo dõi + Nhật ký). */
+  buoc(() => migratePrTheoDoiViec(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };

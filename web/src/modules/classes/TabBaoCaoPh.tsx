@@ -23,6 +23,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { DuoiOChu, KhoiDaGhi, useChen } from '../../ui/KhoiDaGhi.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
+import { useTheoDoiViec } from '../congViec/theoDoiViec.tsx';
 import { phimHangTab } from '../../ui/HangTab.tsx';
 import {
   MUC_BC, DIEM_CHU_TOI_DA, boPhanBc, chuBc, docDiemSua, kqDiemBc, nhanMucBc, nhanOChu, ngay, phanDu, quyCheBaoCaoPh, tieuChiPhan, tieuChiTrong, tuanLich,
@@ -660,7 +661,9 @@ const json = (f: Form) => JSON.stringify(f);
  * Rà #2353 P1-2 (N83): việc "Viết Báo cáo PH" làm TẠI CHỖ ở Công việc — GV đã rời lớp (không còn quyền xem trang lớp) vẫn viết phần mình; dùng lại `PanelVietBc`
  * của tab. Mở phần của người xem còn thiếu đầu tiên, em thiếu đầu tiên; "Phần tiếp" như ở tab. Đóng: có lưu → `onXong` (Công việc tải lại), không thì `onDong`.
  */
-export function PanelVietBcViec({ lopId, dot, nguoi, onDong, onXong }: { lopId: number; dot: string; /** Chủ việc (`bc-ph:{người}:…`) — bcph 30/11. */ nguoi: number | null; onDong: () => void; onXong: () => void }) {
+export function PanelVietBcViec({ lopId, dot, nguoi, khoa = null, onDong, onXong }: { lopId: number; dot: string; /** Chủ việc (`bc-ph:{người}:…`) — bcph 30/11. */ nguoi: number | null;
+  /** PR Theo dõi việc: khoá việc Công việc (`bc-ph:…`) — ô Theo dõi + Nhật ký. */ khoa?: string | null; onDong: () => void; onXong: () => void }) {
+  const td = useTheoDoiViec('bc_ph', khoa);
   const { data, error, reload } = useApi<TrangBc>(duongTrang(lopId, dot), [lopId, dot]);
   const phien = useSession().session;
   const toiId = phien?.user?.id ?? null;
@@ -695,7 +698,7 @@ export function PanelVietBcViec({ lopId, dot, nguoi, onDong, onXong }: { lopId: 
   const ptViec = !nguoi || nguoi === toiId ? tenToi : pcViec?.gv.find((g) => g.id === nguoi)?.ten ?? pcViec?.gv.map((g) => g.ten).join(', ') ?? '';
   const hanViec = data.dsDot.find((d) => d.ma === data.dot)?.han ?? null;
   return <PanelVietBc key={`${dau.phan}:${data.dot}`} lopId={lopId} lopMa={data.lop.ma} dot={data.dot} phan={ph} emDau={dau.em}
-    khoi={{ pt: ptViec, han: hanViec }}
+    khoi={{ pt: ptViec, han: hanViec, theoDoi: td.o, nhatKy: td.nhatKy }}
     tabs={cuaToi.length > 1 ? cuaToi.map((p) => ({ khoa: p.khoa, ten: p.khoa === 'chung' ? t('Chung') : p.ten, du: !thieu(p.khoa).length })) : undefined}
     onTab={(k) => setMo({ phan: k, em: thieu(k)[0] ?? data.em[0]?.id ?? 0 })}
     onDoi={(sid, x) => setDoi((m) => ({ ...m, [`${sid}:${dau.phan}`]: x }))}
@@ -706,7 +709,7 @@ export function PanelVietBcViec({ lopId, dot, nguoi, onDong, onXong }: { lopId: 
 function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep, onPhanTiep, onDong, khoi, tabs, onTab }: {
   lopId: number; lopMa: string; dot: string; phan: PhanBc; emDau: number; /** bcph 30/11: phần của GV khác → "Phụ trách {GV}" ở đầu panel (không dải làm thay). */ phuTrach?: string; onDoi: (sid: number, o: OBc) => void;
   /** CV-6: mở từ Công việc — khối Phụ trách · Hạn (N113) ở đầu thân + tab phần của việc (✓ = phần đủ). */
-  khoi?: { pt: string; han: string | null }; tabs?: { khoa: string; ten: string; du: boolean }[]; onTab?: (khoa: string) => void;
+  khoi?: { pt: string; han: string | null; theoDoi?: ReactNode; nhatKy?: ReactNode }; tabs?: { khoa: string; ten: string; du: boolean }[]; onTab?: (khoa: string) => void;
   phanTiep: { khoa: string; ten: string; thieu: number[] }[]; onPhanTiep: (khoa: string, emId: number) => void; onDong: () => void;
 }) {
   const { homNay } = useNgayNghiepVu();
@@ -825,7 +828,7 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
         : xong ? <HetEm lopMa={lopMa} phan={phan} dotNhan={dich(data.dot.nhan)} so={`${soDu}/${ds.length}`} phanTiep={phanTiep} onPhanTiep={onPhanTiep} onDong={dongNut} />
         : (
           <div className="grid gap-4 pt-4">
-          {khoi && <KhoiPtHan pt={khoi.pt} han={khoi.han} loaiHan="viec-van-hanh" />}
+          {khoi && <KhoiPtHan pt={khoi.pt} han={khoi.han} loaiHan="viec-van-hanh" theoDoi={khoi.theoDoi} />}
           <div className="grid gap-4 sm:grid-cols-[240px_minmax(0,1fr)] sm:items-start">
             {dt ? (
               <div className="mb-3 flex items-center gap-2">
@@ -867,6 +870,7 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
                 nhan: data.ft ? t('Bạn đã ghi tháng này') : t('Bạn đã ghi đợt này') }}
               tabs={tabs && <TabPhan tabs={tabs} dang={phan.khoa} onTab={(k) => { xaHet(); onTab?.(k); }} />} />
           </div>
+          {khoi?.nhatKy}
           </div>
         )}
     </KhungPanel>

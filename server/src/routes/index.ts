@@ -31,6 +31,7 @@ import * as tinhHinhSvc from '../yThuc/tinhHinh.ts';
 import * as traLaiSvc from '../yThuc/traLai.ts';
 import * as tuyenSvc from '../yThuc/tuyen.ts';
 import * as sosChaSvc from '../yThuc/sosCha.ts';
+import * as theoDoiViecSvc from '../worklist/theoDoiViec.ts';
 import * as lienPhongSvc from '../classes/lienPhongBan.ts';
 import * as sosAutoSvc from '../cases/sosAuto.ts';
 import * as doiPaSvc from '../cases/doiPa.ts';
@@ -2795,6 +2796,16 @@ api.post('/phoi-hop-sos/luot/:id/viec-chinh/theo-doi', requireAuth, wrap((req) =
 api.delete('/phoi-hop-sos/luot/:id/viec-chinh/theo-doi/:userId', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return sosChaSvc.boTheoDoiCha(principalOf(req), pInt(req, 'id'), pInt(req, 'userId'));
+}));
+/* PR Theo dõi việc (PTA 02/12): người theo dõi + Nhật ký của việc chấm (`cham`), Báo cáo PH (`bc_ph`), Case (`case`) — khoá việc ở `?khoa=` (khoá Công việc có ":" / "|"). */
+api.get('/theo-doi-viec/:loai', requireAuth, wrap((req) => theoDoiViecSvc.docTheoDoiViec(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''))));
+api.post('/theo-doi-viec/:loai', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return theoDoiViecSvc.themTheoDoiViec(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), (req.body ?? {}) as Record<string, unknown>);
+}));
+api.delete('/theo-doi-viec/:loai/:userId', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return theoDoiViecSvc.boTheoDoiViec(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), pInt(req, 'userId'));
 }));
 api.post('/phoi-hop-sos/luot/:id/viec-chinh/hoan-thanh', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

@@ -46,6 +46,8 @@ import { ghiViecMo } from '../../lib/hdNgCanh.ts';
 import { useGiaoViec } from './KhoiGiaoViec.tsx';
 import { BocThan, type KhungCuaViec } from './KhungViecChung.tsx';
 import { KhoiDauCham, PanelNhapDiemTuan, chanViecTiep, hetViec } from './PanelNhapDiemTuan.tsx';
+import { KhoiTheoDoiCase } from './KhoiTheoDoiCase.tsx';
+import { khoaChamTheoDoi, useTheoDoiViec } from './theoDoiViec.tsx';
 import { dauTuViec } from './dauPanelViec.tsx';
 const PanelChotNgayThi = lazyHop(() => import('./PanelSauThi.tsx').then((x) => x.PanelChotNgayThi));
 const PanelSauThi = lazyHop(() => import('./PanelSauThi.tsx').then((x) => x.PanelSauThi));
@@ -112,7 +114,7 @@ export function PanelViec(p: PropsViec) {
       <HienLaiPanel.Provider value={dangXemCase ? xem.lui : null}>
         <XemCaseViec.Provider value={caseId !== null ? () => xem.vao('case') : null}>
           <div ref={lopViec} hidden={dangXemCase}>
-            <BocThan k={khungCua(p.it)}><PanelMotViec {...p} /></BocThan>
+            <BocThan k={khungCua(p.it)}><KhoiTheoDoiCase it={p.it}><PanelMotViec {...p} /></KhoiTheoDoiCase></BocThan>
           </div>
         </XemCaseViec.Provider>
       </HienLaiPanel.Provider>
@@ -178,7 +180,7 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       return <PanelNhapDiem key={it.key} it={it} tuMo={tuMo} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     case 'bao_cao_ph':
       /* Rà #2353 P1-2 (N83): khoá `bc-ph:{người}:{lớp}:{đợt}` — đợt có dấu ":" (`thang:2026-11`). */
-      return <PanelVietBcViec key={it.key} lopId={it.classId!} dot={it.key.split(':').slice(3).join(':')} nguoi={it.ownerId ?? null} onDong={onDong} onXong={doi} />;
+      return <PanelVietBcViec key={it.key} lopId={it.classId!} dot={it.key.split(':').slice(3).join(':')} nguoi={it.ownerId ?? null} khoa={it.key} onDong={onDong} onXong={doi} />;
     case 'ban_giao':
       /* PR-B: bàn giao khi đổi GV — `ban_giao_gv:{id}`. */
       if (it.key.startsWith('ban_giao_gv:')) return <BanGiaoGvPanel key={it.key} id={Number(it.key.split(':')[1])} onClose={onDong} onDone={doi} onTiep={onTiep} />;
@@ -295,6 +297,7 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
   /* OV-12e: đầu panel v3 — tên việc + chip hạn / link lớp · lượt (xem Điểm theo lớp, tách khỏi ô nhập). */
   /* CV-4 (mockup d1): mở từ Công việc → Hạn + Phụ trách ở khối đầu (`KhoiDauCham`), dòng phụ "lượt · L R" (nút mở Nhập điểm cả lớp — giữ). Panel số liệu giữ hạn ở đầu. */
   const tuCv = it.key !== undefined && 'mine' in it;
+  const td = useTheoDoiViec('cham', tuCv ? khoaChamTheoDoi(it.key) : null);
   const dau = dauViec({
     han: !tuCv && it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC.score ?? 'nhap-diem'} han={it.due} /> : null,
     lop: tuCv ? null : it.classCode, ngCanh: (
@@ -313,7 +316,7 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
         tuanThi: data.luot.tuanStart, homNay, han: it.due ?? data.luot.quaHan ?? null, nguongDat: data.thuong?.passThreshold ?? null, mtCu: data.luot.lichSu,
       }) : null}
       chan={chanViecTiep(onTiep, !!data && !!homNay && conBaiLuoi(data, chiAttempt, kns, homNay) === 0)}>
-      {tuCv && <div className="pt-4"><KhoiDauCham it={it as WorkItem} /></div>}
+      {tuCv && <div className="pt-4"><KhoiDauCham it={it as WorkItem} theoDoi={td.o} /></div>}
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
         : !data ? <div className="pt-3"><Skeleton rows={6} /></div>
           : (
@@ -323,6 +326,7 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
                 chiAttempt={chiAttempt?.size ? chiAttempt : null} onHet={hetViec(onTiep)} />
             </LuoiTrongPanel>
           )}
+      {td.nhatKy && <div className="pt-4">{td.nhatKy}</div>}
     </KhungPanel>
   );
 }

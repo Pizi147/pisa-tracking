@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DongQuyChe, KhungTrongThe, Truong, useBaoDangSua } from '../../ui/KhungPanel.tsx';
+import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
 import { NhatKyPa, VachBuoi } from './FormPa.tsx';
 import { Link } from 'react-router-dom';
 import { quenBanXem, useApi } from '../../lib/useApi.ts';
@@ -216,6 +217,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const { homNay, ngan } = useNgayNghiepVu();
   const toast = useToast();
   const toi = useSession().session?.user?.id ?? null;
+  const tdDau = useContext(TheoDoiDauViec);   // PR Theo dõi việc: ô Theo dõi + Nhật ký của việc Case mở từ Công việc (vào khối đầu sẵn có)
   const vw = data.viewer;
   const canDong = data.status !== 'done';
   const primary = data.issues.find((i) => i.role === 'primary') ?? null;
@@ -466,9 +468,11 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       {dauKhoi && (
         <div className="kgv mt-4">
           <div className="kgv-o"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt"><PhuTrach data={data} toi={toi} onDoi={nhan} reload={reload} /></span></div>
+          {tdDau?.theoDoi && <div className="kgv-o kgv-theo">{tdDau.theoDoi}</div>}
           <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{dauKhoi.han ?? <span className="text-faint">—</span>}</span></div>
         </div>
       )}
+      {dauKhoi && tdDau?.nhatKy && <div className="mt-3">{tdDau.nhatKy}</div>}
       {/* CV-3 (N106): MỘT mạch ① Case → ② Phương án · n → ③ Kết luận — vòng số / ✓ theo chặng (`data-tt`). */}
       <div className="cs-mach">
         {caseMuc}
