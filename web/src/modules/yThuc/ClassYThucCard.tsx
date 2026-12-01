@@ -270,7 +270,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     dxl: { nhan: string; chu: ReactNode }[]; tom: TomTuyen | null; buoc?: ReactNode; cuoi?: ReactNode };
   const toms = d.chuoiTuyen ?? [];
   const tomCua = (loai: string, khoa: string) => toms.find((x) => x.loai === loai && x.khoa === khoa) ?? null;
-  const tenBac = (n: string) => dich(n).split(' +')[0].trim().replace(/ (\d+)$/, ' $1');
+  const tenBac = (n: string) => bacNgan(dich(n));   // N126 ③: nhãn ngắn RP1 · WL1 · RP4+M — một hàm
   const vpO = (ids: readonly number[], du?: DongEm['viPhamCho']): VpO[] => vpCua(ids, du).map((v) => vpOCua({ ...v, soTep: tra.soTep.get(v.id) }));
   const tvvLine = (b: BaoPhLan | null | undefined, baoLai = false): { nhan: string; chu: ReactNode } | null => !b ? null
     : { nhan: 'TVV', chu: <>{baoLai && <span className="text-dim">{t('Báo lại · đã thu hồi')} · </span>}{b.trangThai === 'xong' ? `${t('đã báo PH')} ${b.ngay ? ngay(b.ngay) : ''}`.trim() : b.trangThai === 'bo' ? t('bỏ việc') : t('chưa báo PH')}</> };

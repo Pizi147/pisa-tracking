@@ -332,7 +332,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   /* ---------------------------------------------------------------- bước 1 */
   const bacKe = d.keTiep;
   /* "Chèn" và chữ máy tự ghi khi Mô tả trống (N56 ③, `moTaTuDong` máy chủ) — cùng một câu: bậc kế · các vi phạm đang chọn. */
-  const cauChen = chon.size ? [bacKe ? bacDu(dich(bacKe.nhan)) : null, [...new Set([...chon].map((id) => theoId.get(id)?.ten).filter(Boolean))].join(', ')].filter(Boolean).join(' · ') : '';
+  const cauChen = chon.size ? [bacKe ? dich(bacKe.nhan) : null, [...new Set([...chon].map((id) => theoId.get(id)?.ten).filter(Boolean))].join(', ')].filter(Boolean).join(' · ') : '';
   const dongVp = (v: ViPhamV4) => (
     <li key={v.id} className="min-h-[44px] px-3 py-2 text-sm text-slate-200">
       {/* VI-PHAM-MO: ô tick CHỈ chọn (vùng chạm ≥ 44px); bấm TÊN mở mô tả tại chỗ — cùng một kiểu mở với mọi danh sách vi phạm. */}

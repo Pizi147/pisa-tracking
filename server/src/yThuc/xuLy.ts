@@ -17,7 +17,7 @@ import { DS_JSON, db, tx } from '../db.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import {
   hanTai, NGOAI_THANG, PERMISSIONS, THANG, VIOLATION_CATEGORY_LABEL, XU_LY_STATUS_LABEL, hanTheoNgay,
-  LY_DO_SUA_KHAI_LECH, bacCuaLoai, bacDu, bacHienTai, tachTenMoTa, dongThang, duongHoSoHocVien, kindCuaBac, kiemGhiRoKhac, macDinhTick, nhanLoaiXuLy, shortDate,
+  LY_DO_SUA_KHAI_LECH, bacCuaLoai, bacHienTai, tachTenMoTa, dongThang, duongHoSoHocVien, kindCuaBac, kiemGhiRoKhac, macDinhTick, nhanLoaiXuLy, shortDate,
   CHU_TOI_THIEU, nhanNhomViPham, type MeasureKind, type TheYeuCauDto, type ViolationCategory,
 } from '../../../shared/domain/index.ts';
 import { boVaiCx, can, duyetYThuc, type Principal } from '../permissions.ts';
@@ -122,7 +122,7 @@ export function moTa(v: unknown, cu?: string | null): string {
 /** N56 ③ (chủ SP 20/11): Xác nhận xử lý ĐÚNG BẬC KẾ — Mô tả để trống được (`luuXuLy` tự ghi); có chữ thì kiểm như cũ. Đề xuất (khác mặc định) vẫn `moTa`. */
 const moTaTuyChon = (v: unknown): string => (String(v ?? '').trim() ? moTa(v) : '');
 /**
- * N56 ③: Mô tả máy tự ghi "{BẬC} · {vi phạm}" — ĐÚNG câu nút "Chèn" ở web (`cauChen`): tên vi phạm = `tachTenMoTa(...).ten` (như danh sách vi phạm web hiện),
+ * N56 ③: Mô tả máy tự ghi "{bậc} · {vi phạm}" — ĐÚNG câu nút "Chèn" ở web (`cauChen`); bậc viết ĐỦ ("Report 2") vì mô tả là văn bản TVV đọc cho PH (PTA LH6, N126 ③); tên vi phạm = `tachTenMoTa(...).ten` (như danh sách vi phạm web hiện),
  * theo thứ tự các vi phạm được chọn, bỏ trùng. Một câu theo khoá chính, chỉ khi Mô tả trống (`em.dsViPham` không mang tên — thêm cột vào câu chung
  * của `trangThaiYThuc` thì mọi trang Ý thức đọc nặng hơn).
  */
@@ -130,7 +130,7 @@ function moTaTuDong(ids: readonly number[], kind: string): string {
   const theoId = new Map((db().prepare(`SELECT id, ten, description, category FROM violations WHERE id IN (${DS_JSON})`).all(JSON.stringify(ids)) as any[])
     .map((r) => [r.id as number, tachTenMoTa(r.ten, r.description, r.category).ten]));
   const ten = [...new Set(ids.map((id) => theoId.get(id)).filter(Boolean))].join(', ');
-  return [bacDu(nhanLoaiXuLy(kind)), ten].filter(Boolean).join(' · ').slice(0, MO_TA_TOI_DA);
+  return [nhanLoaiXuLy(kind), ten].filter(Boolean).join(' · ').slice(0, MO_TA_TOI_DA);
 }
 
 // ---------------------------------------------------------------- Ghi nhận (V4-1, V4-2, V4-6)

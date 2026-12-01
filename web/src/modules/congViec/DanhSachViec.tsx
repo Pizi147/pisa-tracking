@@ -512,14 +512,17 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   if (boNgucCanh) return lead ? [lead] : [];
   /* Xử lý vi phạm (cha · con · lẻ): số vi phạm + bậc kế tiếp của chính dòng; cha = tổng số vi phạm của các em. */
   if (it.group === 'yt_xu_ly') {
-    if (!it.con?.length) return it.phu ? [dich(it.phu)] : [];
+    /* N126 ③: nhãn bậc đã cạnh tên HV — bỏ "· bậc kế tiếp: …" khỏi chữ dòng. */
+    if (!it.con?.length) return it.phu ? [dich(it.phu.split(' · bậc kế tiếp')[0])] : [];
     const so = it.con.map((c) => Number(/^(\d+) vi phạm/.exec(c.phu ?? '')?.[1] ?? NaN));
     return so.some(Number.isNaN) ? [] : [t('{n} vi phạm', { n: so.reduce((a, b) => a + b, 0) })];
   }
   const laThe = (x: string) => LA_SO.test(x);
   const phan = (it.group === 'bao_ph_yt' && it.phu ? it.phu : it.tieuDe).split(' · ').map((x) => x.trim());
   const meet = it.group.startsWith('meeting_');
-  const tenCon = LA_GON.has(it.group) && it.group !== 'phoi_hop_sos' ? [] : phan.map((x, i) => (i === 0 ? x.replace(DONG_TU_DAU, '').trim() : x)).filter((x) => x && x !== it.classCode && x !== t('Công việc quản lý') && !x.startsWith(it.studentName) && !laThe(x) && !MA_TUAN.test(x)).map((x) => tenViec(x));
+  const tenCon = LA_GON.has(it.group) && it.group !== 'phoi_hop_sos' ? [] : phan.map((x, i) => (i === 0 ? x.replace(DONG_TU_DAU, '').trim() : x)).filter((x) => x && x !== it.classCode && x !== t('Công việc quản lý') && !x.startsWith(it.studentName) && !laThe(x) && !MA_TUAN.test(x)).map((x) => tenViec(x))
+    /* N126 ⑥ ⑪: Meeting — "Xếp lịch họp CX/GĐCN" / "Kết quả meeting CX/GĐCN" lặp tên việc ngắn ("Xếp lịch họp" · "Kết quả họp") → một tên. */
+    .map((x) => (meet ? x.replace(/ CX\/GĐCN$/, '').replace(/^Kết quả meeting$/, 'Kết quả họp') : x)).filter((x) => !(it.ten && (meet ? x === it.ten : it.group === 'yt_hoi_tinh_hinh' && x.startsWith(it.ten))));   // + "Tình hình học · Tình hình học tập"
   const ctx = laViecTvvTheoEm(it) && it.group === 'bao_ph_yt' ? null : it.group === 'thi_that' ? it.contextLabel?.replace(/^Đã thi (?:T[2-7]|CN) /, t('Thi') + ' ') : meet ? it.phu : it.contextLabel ?? it.phu;
   const monCon = gop && CO_MON.has(it.group) ? [duyNhat(it.con!.map((c) => c.phu && dich(c.phu))).join(', ')] : [];
   const bo = (x: string) => { const y = x.replace(/^\d+ (?:em|HV) (?=\S)/, ''); return y === x ? y : y.charAt(0).toUpperCase() + y.slice(1); };   // "1 em chưa chọn" → "Chưa chọn" (số em đã ở ô ai)
