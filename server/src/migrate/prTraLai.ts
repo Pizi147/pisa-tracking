@@ -25,6 +25,7 @@ export const BANG_TRA_LAI = `
     phu_trach_id INTEGER REFERENCES users(id),
     giao_boi INTEGER REFERENCES users(id),
     giao_luc TEXT,
+    rut_khoi_id INTEGER,
     CHECK ((violation_id IS NULL) <> (measure_id IS NULL))
   );
   CREATE UNIQUE INDEX IF NOT EXISTS uq_tra_lai_vp_mo ON vi_pham_tra_lai(violation_id) WHERE trang_thai = 'mo' AND violation_id IS NOT NULL;
@@ -33,13 +34,19 @@ export const BANG_TRA_LAI = `
   CREATE INDEX IF NOT EXISTS idx_tra_lai_giao ON vi_pham_tra_lai(phu_trach_id) WHERE phu_trach_id IS NOT NULL;
   CREATE INDEX IF NOT EXISTS idx_tra_lai_hv ON vi_pham_tra_lai(student_id);
   CREATE INDEX IF NOT EXISTS idx_tra_lai_vp ON vi_pham_tra_lai(violation_id);
-  CREATE INDEX IF NOT EXISTS idx_tra_lai_xl ON vi_pham_tra_lai(measure_id);`;
-const TEN = ['vi_pham_tra_lai', 'uq_tra_lai_vp_mo', 'uq_tra_lai_xl_mo', 'idx_tra_lai_nhan', 'idx_tra_lai_giao', 'idx_tra_lai_hv', 'idx_tra_lai_vp', 'idx_tra_lai_xl'];
+  CREATE INDEX IF NOT EXISTS idx_tra_lai_xl ON vi_pham_tra_lai(measure_id);
+  CREATE INDEX IF NOT EXISTS idx_tra_lai_rut_khoi ON vi_pham_tra_lai(rut_khoi_id) WHERE rut_khoi_id IS NOT NULL;`;
+const TEN = ['vi_pham_tra_lai', 'uq_tra_lai_vp_mo', 'uq_tra_lai_xl_mo', 'idx_tra_lai_nhan', 'idx_tra_lai_giao', 'idx_tra_lai_hv', 'idx_tra_lai_vp', 'idx_tra_lai_xl', 'idx_tra_lai_rut_khoi'];
 
 const co = (conn: any, ten: string) => !!conn.prepare(`SELECT 1 FROM sqlite_master WHERE name = ?`).get(ten);
 
 export function migratePrTraLai(conn: any, applied: string[]) {
   if (!['users', 'students', 'violations', 'discipline_measures'].every((t) => co(conn, t))) return;
+  /* Tuyến quá hạn PR-A (N125): lần xử lý vi phạm rời khi máy rút — cột cuối (khớp schema.sql); bảng tạo trước PR-A thì thêm TRƯỚC khối chỉ mục (chỉ mục dùng cột). */
+  if (co(conn, 'vi_pham_tra_lai') && !(conn.prepare(`SELECT 1 FROM pragma_table_info('vi_pham_tra_lai') WHERE name = 'rut_khoi_id'`).get())) {
+    conn.exec('ALTER TABLE vi_pham_tra_lai ADD COLUMN rut_khoi_id INTEGER');
+    applied.push('Tuyến quá hạn: thêm vi_pham_tra_lai.rut_khoi_id (lần xử lý vi phạm rời khi máy rút).');
+  }
   if (TEN.some((t) => !co(conn, t))) {
     conn.exec(BANG_TRA_LAI);
     applied.push('TL-1: bảng vi_pham_tra_lai (trả lại vi phạm / lần xử lý) + chỉ mục.');

@@ -12,7 +12,7 @@ import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { t } from '@shared/i18n/index.ts';
 
 type MucRac = {
-  id: number; loai: 'case' | 'pa' | 'ket_qua_pa' | 'vi_pham' | 'tep' | 'hoc_vien' | 'lop'; nhan: string; hocVienId: number | null;
+  id: number; loai: 'case' | 'pa' | 'ket_qua_pa' | 'vi_pham' | 'tep' | 'hoc_vien' | 'lop' | 'xu_ly'; nhan: string; hocVienId: number | null;
   xoaBoi: string | null; xoaLuc: string; khoiPhucBoi: string | null; khoiPhucLuc: string | null;
   hetHanLuc: string | null; xoaHanLuc: string; khoiPhucDuoc: boolean;
   /** GD-16: chi nhánh của mục (Lưu trữ › Đã xoá chia dải chi nhánh). */
@@ -21,7 +21,7 @@ type MucRac = {
   lop?: string | null;
 };
 
-const nhanLoai = (l: MucRac['loai']) => (l === 'case' ? 'Case' : l === 'pa' ? t('PA') : l === 'ket_qua_pa' ? t('Kết quả PA') : l === 'vi_pham' ? t('Vi phạm') : l === 'hoc_vien' ? t('Học viên') : l === 'lop' ? t('Lớp') : t('Tệp'));
+const nhanLoai = (l: MucRac['loai']) => (l === 'case' ? 'Case' : l === 'pa' ? t('PA') : l === 'ket_qua_pa' ? t('Kết quả PA') : l === 'vi_pham' ? t('Vi phạm') : l === 'hoc_vien' ? t('Học viên') : l === 'lop' ? t('Lớp') : l === 'xu_ly' ? t('Lần xử lý') : t('Tệp'));
 
 /**
  * Q-RL2a THÙNG RÁC — Quản trị › Đã xoá: Case / PA / vi phạm / tệp đã xoá trong 30 ngày (`GET /thung-rac`, máy chủ lọc theo quyền).
@@ -44,10 +44,11 @@ export function DaXoaAdmin({ loai, loc = '', branchId = null, onDoi }: {
     if (dang) return;
     setDang(m.id);
     try {
-      await api.post(`/thung-rac/${m.id}/khoi-phuc`);
+      const kq = await api.post<{ ghiChu?: string }>(`/thung-rac/${m.id}/khoi-phuc`);
       for (const k of ['/thung-rac', '/cases', '/students', '/hoc-vien-lop', '/lenh-chuyen', '/my-work', '/tong-quan', '/yeu-cau', '/violations', '/measures', '/classes', '/y-thuc', '/attachments']) invalidate(k);
       reload(); onDoi?.();
-      toast.push('ok', t('Đã khôi phục'));
+      /* N125 ②: lần xử lý khôi phục — vi phạm đã rút không tự về (máy chủ trả câu nhắc). */
+      toast.push('ok', kq?.ghiChu ? t('Đã khôi phục · vi phạm đã rút không tự về — muốn tính thì ghi lại vi phạm.') : t('Đã khôi phục'));
     } catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); } finally { setDang(null); }
   };
 

@@ -375,7 +375,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   });
   /* Nhắc nhở 7 ngày gần nhất: một dòng trong khối em (em đã có khối) — không việc, không hạn. */
   const tuNgay = addDaysIso(homNay, -6);
-  const nhacGan = d.dongThoiGian.filter((x): x is Extract<DongThoiGianYt, { loai: 'vi-pham' }> => x.loai === 'vi-pham' && !!x.chiNhac && x.ngay >= tuNgay);
+  const nhacGan = d.dongThoiGian.filter((x): x is Extract<DongThoiGianYt, { loai: 'vi-pham' }> => x.loai === 'vi-pham' && !!x.chiNhac && !x.rutLuc && x.ngay >= tuNgay);   // N125: vi phạm máy rút không phải nhắc nhở
   /*
    * GD-19 (PTA quyết XM-2) · v31 a1: vi phạm KHÔNG việc trong 2 tuần (Mới · "Không xử lý") — nhóm "Chưa xử lý" của lần đang mở mới nhất của em (Ngô Bảo Châu a1);
    * em không có dòng nào → một dòng riêng (+ "Trong 2 tuần: n / 3" · Đã xem · Xác nhận xử lý). Dữ liệu `dongThoiGian` đã nạp — không thêm câu.
@@ -427,7 +427,8 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
         const ten = x.mon ? `${x.nhom || x.viPham} · ${x.mon}` : x.nhom || x.viPham;
         return { key: `v${x.id}`, ngay: x.ngay, vua: lsVua.includes(x.id), baoPh: null,
           viPham: <button type="button" className={NUT_LS} aria-expanded={vpMo?.id === x.id} onClick={(e) => moVp(vpOCua({ ...(vpm.get(x.id) ?? { id: x.id, ngay: x.ngay, ten: x.viPham, nhom: x.nhom, skill: null }), soTep: x.soTep }), e.currentTarget)}>{ten}</button>,
-          daXuLy: x.chiNhac ? <span className="text-dim">{t('Nhắc nhở')}</span>
+          daXuLy: x.rutLuc ? <span className="text-dim">{t('Đã rút · GV không phản hồi')} · {ngay(x.rutLuc.slice(0, 10))}</span>
+            : x.chiNhac ? <span className="text-dim">{t('Nhắc nhở')}</span>
             : x.khongXuLy ? <span className="text-dim">{t('Không xử lý · {ngay}', { ngay: ngay(x.khongXuLy.luc.slice(0, 10)) })} · «{x.khongXuLy.lyDo}»</span>
             : x.trangThai === 'moi' ? <span className="text-dim">–</span>
             : <span className="text-dim">{x.xemBoi ? `${t('Đã xem')} · ${x.xemBoi}` : t('Đã xem')}</span> };

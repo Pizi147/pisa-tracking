@@ -24,6 +24,7 @@ import { trangThaiYThuc } from './trangThai.ts';
 import type { BangYThucLop } from './board.ts';
 import { xemLienHePh, xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG } from './baoPhTvv.ts';
+import { NHAN_KET_QUA, NHAN_MAY_THU_HOI } from './traLai.ts';
 import { TEN_VAI_PHAN, nguoiMeeting, vaiMeetingXemTruoc } from '../worklist/giaoViec.ts';
 import { tvvConVai } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
@@ -209,7 +210,8 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
                 'nhan', COALESCE(t.phu_trach_id, t.nguoi_nhan), 'nhanTen', nu.full_name, 'kq', t.ket_qua, 'traLoi', t.tra_loi, 'xongBoi', t.xong_boi, 'xongTen', xb.full_name, 'xongLuc', t.xong_luc,
                 'vp', t.violation_id))
               FROM vi_pham_tra_lai t LEFT JOIN users tu ON tu.id = t.nguoi_tra LEFT JOIN users nu ON nu.id = COALESCE(t.phu_trach_id, t.nguoi_nhan) LEFT JOIN users xb ON xb.id = t.xong_boi
-              WHERE t.measure_id = m.id OR (t.violation_id IN (SELECT mv2.violation_id FROM measure_violations mv2 WHERE mv2.measure_id = m.id) AND t.tra_luc >= m.created_at))) AS tl,
+              WHERE t.measure_id = m.id OR t.rut_khoi_id = m.id
+                OR (t.violation_id IN (SELECT mv2.violation_id FROM measure_violations mv2 WHERE mv2.measure_id = m.id) AND t.tra_luc >= m.created_at))) AS tl,
             /* TUYEN-3: lần xử lý TRƯỚC (đã duyệt / đã thực hiện) của HV + ngày báo PH đầu — dòng "Lần trước" đầu khối (đặc tả 4.5). */
             (SELECT json_object('kind', p.kind, 'ten', p.custom_name, 'ngay', COALESCE(p.performed_on, substr(p.created_at, 1, 10)),
                 'bao', (SELECT MIN(l.ngay) FROM viec_bao_ph b2 JOIN viec_bao_ph_lan l ON l.viec_id = b2.id WHERE b2.measure_id = p.id AND l.ket_qua = 'da_bao'))
@@ -239,7 +241,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
     const tao = { ids: [m.created_by], lam: [m.created_by], nguoi: m.tao_ten ?? null };
     /* Em vào Lưu trữ khi lần xử lý chờ Head / chờ thực hiện: thẻ tự đóng + lần xử lý về `thu_hoi` (`dongLuuTru`) — không phải thu hồi của người. */
     const luuTru = de?.tt === 'tu_dong' && de.dong === LY_DO_LUU_TRU;
-    const xlCon = m.status !== 'thu_hoi' && m.status !== 'tu_choi';
+    const xlCon = m.status !== 'thu_hoi' && m.status !== 'tu_choi' && m.status !== 'huy';
     if (de) {
       /* Khác mặc định (N1): GVCN gửi → Head duyệt (5 ngày, quá hạn tự chốt) → Đã thực hiện (GVCN). */
       t.buoc.push(buoc({ khoa: 'xu_ly', ten: 'Xử lý vi phạm', trangThai: 'xong', chiTiet: `đề xuất ${nhan}`, ...tao, ...moc(de.tao), nd: m.note ?? null }));
@@ -261,7 +263,9 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
     } else {
       t.buoc.push(buoc({ khoa: 'xu_ly', ten: 'Xử lý vi phạm', trangThai: 'xong', chiTiet: nhan, ...tao, ngay: m.performed_on ?? ngay10(m.created_at), nd: m.note ?? null }));
     }
-    /* Trả lại (N61): một dòng mỗi lần trả, theo thời gian (vòng lặp — gửi lại thì Trao đổi với PH chạy tiếp). */
+    /* Trả lại (N61): một dòng mỗi lần trả, theo thời gian. Tuyến quá hạn (spec 02/12 4.2): là VIỆC CON của Trao đổi với PH — đặt sau bước Trao đổi với PH
+       (`cha` = 'bao_ph') khi lần đã có việc đó; chưa có (trả lại trước khi sinh việc) thì đứng riêng như cũ. */
+    const tlBuoc: BuocNoi[] = [];
     for (const r of ds(m.tl).sort((a, b) => String(a.luc).localeCompare(String(b.luc)))) {
       const ten = r.vp ? 'Vi phạm bị trả lại' : 'Lần xử lý bị trả lại';
       const ids2 = [r.tra, r.nhan, r.xongBoi].filter(Boolean) as number[];
@@ -269,19 +273,27 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
       const viec: ViecBuoc = { loai: 'tra_lai', id: r.id };
       /* PTA rà #2231 P2-4: lần xử lý đã thu hồi / bị từ chối → yêu cầu còn mở không phải bước đang ở (đóng theo đường sẵn có). */
       const heThongRut = r.tt === 'rut' && !r.xongBoi;
-      t.buoc.push(r.tt === 'mo' && xlCon
+      const may = r.tt === 'xong' && !r.xongBoi && (r.kq === 'tu_rut' || r.kq === 'thu_hoi');   // máy rút / máy thu hồi vì GV không phản hồi
+      tlBuoc.push(r.tt === 'mo' && xlCon
         ? buoc({ khoa: `tl${r.id}`, ten, trangThai: 'dang', chiTiet: `${r.traTen ?? 'TVV'} trả`, nguoi: r.nhanTen ?? null, han: r.han ?? null, ids: ids2, nd, viec })
-        : buoc({ khoa: `tl${r.id}`, ten, trangThai: r.tt === 'xong' ? 'xong' : 'bo', chiTiet: r.tt === 'xong' ? (r.kq === 'giu_nguyen' ? 'Giữ nguyên' : 'Đã gửi lại') : r.tt === 'mo' ? 'Lần xử lý đã đóng' : heThongRut ? 'Hệ thống rút (Lưu trữ)' : 'Đã rút',
+        : buoc({ khoa: `tl${r.id}`, ten, trangThai: r.tt === 'xong' && !may ? 'xong' : 'bo',
+          chiTiet: may ? (r.kq === 'tu_rut' ? NHAN_KET_QUA.tu_rut : NHAN_MAY_THU_HOI) : r.tt === 'xong' ? (r.kq === 'giu_nguyen' ? 'Giữ nguyên' : r.kq === 'da_xoa' ? 'Đã xoá vi phạm' : r.kq === 'thu_hoi' ? 'Đã thu hồi' : 'Đã gửi lại')
+            : r.tt === 'mo' ? 'Lần xử lý đã đóng' : heThongRut ? 'Hệ thống rút (Lưu trữ)' : 'Đã rút',
           nguoi: r.tt === 'xong' ? r.xongTen ?? null : heThongRut ? null : r.traTen ?? null, ...moc(r.xongLuc ?? r.luc), ids: ids2, lam: r.xongBoi ? [r.xongBoi] : [], nd, viec }));
-      t.buoc.at(-1)!.docRieng = (p) => ids2.includes(p.userId) || theoDoiTayCua(p).has(`tra_lai:${r.id}`);
+      tlBuoc.at(-1)!.docRieng = (p) => ids2.includes(p.userId) || theoDoiTayCua(p).has(`tra_lai:${r.id}`);
     }
     const bp = ds(m.bp);
     const tvvTen = m.tvv_ten ?? null;
     const viecPh = bp.find((b) => b.measure === m.id);
     const truoc = t.buoc.at(-1)!.ten;
-    if (viecPh) t.buoc.push(...buocBaoPh(t, viecPh, { khoa: 'bao_ph', ten: 'Trao đổi với PH', tvvTen }));
-    /* TUYEN-1: khác mặc định — Trao đổi với PH chạy cùng lúc với Đã thực hiện, cùng chờ Head duyệt. */
-    else if (['cho_duyet', 'da_duyet'].includes(m.status)) t.buoc.push(baoPhCho(t, { khoa: 'bao_ph', ten: 'Trao đổi với PH', sau: de && m.status === 'cho_duyet' ? 'sau khi Head duyệt' : `sau khi ${truoc}`, tvvTen }));
+    if (viecPh) t.buoc.push(...buocBaoPh(t, viecPh, { khoa: 'bao_ph', ten: 'Trao đổi với PH', tvvTen }), ...tlBuoc.map((b) => ({ ...b, cha: 'bao_ph' })));
+    else {
+      t.buoc.push(...tlBuoc);
+      /* TUYEN-1: khác mặc định — Trao đổi với PH chạy cùng lúc với Đã thực hiện, cùng chờ Head duyệt. */
+      if (['cho_duyet', 'da_duyet'].includes(m.status)) t.buoc.push(baoPhCho(t, { khoa: 'bao_ph', ten: 'Trao đổi với PH', sau: de && m.status === 'cho_duyet' ? 'sau khi Head duyệt' : `sau khi ${truoc}`, tvvTen }));
+    }
+    /* N125 ②: lần máy huỷ vì hết vi phạm — tuyến kết thúc ✕ (Trao đổi với PH đóng băng, chỉ xem). */
+    if (m.status === 'huy') t.buoc.push(buoc({ khoa: 'da_huy', ten: 'Đã huỷ', trangThai: 'bo', chiTiet: LY_DO_HE_THONG.system_huy, ...moc(m.updated_at) }));
     /* Thu hồi (N5): thẻ chờ Head → bước đang ở; đã áp → tuyến kết thúc ✕; Trao đổi với PH đã xong → "Báo lại PH". */
     const th = the.filter((y) => y.loai === 'thu_hoi_y_thuc').at(-1);
     if (th?.tt === 'cho') {

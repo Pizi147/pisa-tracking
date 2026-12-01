@@ -89,7 +89,7 @@ export async function runPrSuaNoRaTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ LUAT-5 (thẻ thu hồi)
   const intake = await import('../classes/intake.ts');
-  const { boLichTuTao } = await import('./luotThu.ts');
+  const { boLichTuTao, xinThuHoiCho, napXinThuHoi } = await import('./luotThu.ts'); await napXinThuHoi();   // N125: thẻ chờ (đường cũ còn khi Head Huỷ quyết định)
   const viol: any = await import('../yThuc/violations.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
   const yc: any = await import('../duyet/yeuCau.ts');
@@ -113,10 +113,10 @@ export async function runPrSuaNoRaTests(t: YThucTestKit) {
   check('S3 thẻ thu hồi QL từ chối, GVCN gửi lại (thẻ mới chờ) → thẻ cũ không có "Huỷ quyết định"; gọi huỷ → 400 có lý do, thẻ mới + lần xử lý giữ nguyên', () => thu(() => {
     const sid = moiEm(); const [v1] = nVp(sid, 1);
     const r1 = xuLy(gvcn, sid, [v1]);
-    xu.thuHoiXuLy(gvcn, r1.id, { lyDo: 'HV không vi phạm' });
+    xinThuHoiCho(conn, gvcn, r1.id, 'HV không vi phạm');
     const cu = theThuHoi(r1.id)[0].id;
     yc.tuChoiYeuCau(ql, cu, 'Vi phạm đúng');
-    xu.thuHoiXuLy(gvcn, r1.id, { lyDo: 'Gửi lại kèm bằng chứng' });
+    xinThuHoiCho(conn, gvcn, r1.id, 'Gửi lại kèm bằng chứng');
     const moi = theThuHoi(r1.id).find((x) => x.trang_thai === 'cho').id;
     const daXuLy = yc.hopChoDuyet(ql, { xem: 'da-xu-ly' }).the.find((x: any) => x.id === cu);
     assert(daXuLy && !daXuLy.coTheHuy, `thẻ cũ không được hiện nút huỷ: ${JSON.stringify(daXuLy?.coTheHuy)}`);
@@ -133,7 +133,7 @@ export async function runPrSuaNoRaTests(t: YThucTestKit) {
   check('S4 GVCN sửa vi phạm của lần xử lý khi thẻ thu hồi còn chờ → thẻ nói đúng số hiện tại; duyệt lưu số lúc duyệt', () => thu(() => {
     const sid = moiEm(); const [v1, v2, v3] = nVp(sid, 3);
     xuLy(gvcn, sid, [v1]); const r2 = xuLy(gvcn, sid, [v2]);
-    xu.thuHoiXuLy(gvcn, r2.id, { lyDo: 'Bấm nhầm' });
+    xinThuHoiCho(conn, gvcn, r2.id, 'Bấm nhầm');
     const moTa = () => yc.theCuaDoiTuong('discipline_measure', [r2.id]).find((c: any) => c.loai === 'thu_hoi_y_thuc');
     assert(/1 vi phạm về chưa xử lý/.test(moTa().neuDuyet), moTa().neuDuyet);
     xu.suaViPhamXuLy(gvcn, r2.id, { violationIds: [v2, v3] });
@@ -147,7 +147,7 @@ export async function runPrSuaNoRaTests(t: YThucTestKit) {
   check('S5 GVCN gửi thẻ rồi rời lớp → không sửa / rút được thẻ thu hồi và đề xuất Gửi QL (403); QL vẫn từ chối / duyệt được', () => thu(() => {
     const sid = moiEm(); const [v1] = nVp(sid, 1);
     const r1 = xuLy(gvcn, sid, [v1]);
-    xu.thuHoiXuLy(gvcn, r1.id, { lyDo: 'Bấm nhầm' });
+    xinThuHoiCho(conn, gvcn, r1.id, 'Bấm nhầm');
     const th = theThuHoi(r1.id)[0].id;
     /* Em thứ hai: đề xuất "Gửi QL" (thẻ y_thuc, không tăng bậc — mẫu L5-9) còn chờ. */
     const em2 = moiEm(); const [w1, w2] = nVp(em2, 2);

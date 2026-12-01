@@ -14,7 +14,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
   const intake: any = await import('../classes/intake.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const { loadPrincipal } = await import('../permissions.ts');
-  const { boLichTuTao } = await import('./luotThu.ts');
+  const { boLichTuTao, xinThuHoiCho, napXinThuHoi } = await import('./luotThu.ts'); await napXinThuHoi();   // N125: thẻ chờ (đường cũ còn khi Head Huỷ quyết định)
   const viol: any = await import('../yThuc/violations.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
   const lo: any = await import('../yThuc/lo.ts');
@@ -159,7 +159,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     ghi(tvv, [vA.id], 'da_bao', { ghiChu: 'Đã gọi mẹ HV' });
     const r2 = xuLy(gvcn, sid, [v2]);
     const vB = viecCua(sid).find((x: any) => x.measure_id === r2.id);
-    xu.thuHoiXuLy(gvcn, r2.id, { lyDo: 'Bấm nhầm HV' });
+    xinThuHoiCho(conn, gvcn, r2.id, 'Bấm nhầm HV');
     assert(viecCua(sid).find((x: any) => x.id === vB.id).trang_thai === 'mo', 'GVCN mới gửi, QL chưa duyệt: việc giữ');
     yc.duyetYeuCau(ql, hang("SELECT id FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho'", r2.id)[0].id);
     const b = viecCua(sid).find((x: any) => x.id === vB.id);

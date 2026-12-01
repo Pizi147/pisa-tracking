@@ -240,7 +240,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   const soCanLam = dong.length + dongTh.length;
 
   /* ---------------- Lịch sử vi phạm (bảng 4 cột; giữ lọc loại · nhóm · phạm vi) ---------------- */
-  const loaiCua = (x: DongThoiGianYt): Exclude<LocLs, 'tat-ca' | 'tinh-hinh'> => (x.loai === 'vi-pham' && x.chiNhac ? 'nhac-nho' : 'vi-pham');
+  const loaiCua = (x: DongThoiGianYt): Exclude<LocLs, 'tat-ca' | 'tinh-hinh'> => (x.loai === 'vi-pham' && x.chiNhac && !x.rutLuc ? 'nhac-nho' : 'vi-pham');
   const dongLs = d.dongThoiGian.filter((x) => (x.loai === 'vi-pham' ? x.trangThai === 'da_ghi_nhan' && (!nhomVp || (x.categories ?? [x.category]).includes(nhomVp)) : (x.status === 'done' || x.status === 'thu_hoi') && !nhomVp));
   const thLs = nhomVp ? [] : d.tinhHinh.filter((x) => x.trangThai !== 'mo');
   /* "Thiếu bài tập ×3" — tên vi phạm của lần gộp theo tên. */
@@ -253,7 +253,8 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
     ...dongLs.filter((x) => loc === 'tat-ca' || loaiCua(x) === loc).map((x): DongLs31 => {
       if (x.loai === 'vi-pham') {
         return { key: `v${x.id}`, ngay: x.ngay, vua: lsVua.includes(x.id), viPham: nutVp(x.id, x.mon ? `${x.nhom || x.viPham} · ${x.mon}` : x.nhom || x.viPham), baoPh: null,
-          daXuLy: x.chiNhac ? <span className="text-dim">{t('Nhắc nhở')}</span>
+          daXuLy: x.rutLuc ? <span className="text-dim">{t('Đã rút · GV không phản hồi')} · {ngay(x.rutLuc.slice(0, 10))}</span>
+            : x.chiNhac ? <span className="text-dim">{t('Nhắc nhở')}</span>
             : x.khongXuLy ? <span className="text-dim">{t('Không xử lý · {ngay}', { ngay: ngay(x.khongXuLy.luc.slice(0, 10)) })} · «{x.khongXuLy.lyDo}»</span>
             : <span className="text-dim">{x.xemBoi ? `${t('Đã xem')} · ${x.xemBoi}` : t('Đã xem')}</span> };
       }

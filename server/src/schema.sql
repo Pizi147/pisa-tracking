@@ -1964,7 +1964,10 @@ CREATE TABLE violations (
   -- VI-PHAM-NHIEU (N82, chủ SP 30/11): một lần ghi nhiều nhóm / kỹ năng = MỘT vi phạm. `category` / `skill` = giá trị đầu; hai cột này = mọi giá trị
   -- (dấu phẩy) khi > 1, NULL khi ≤ 1. Đọc qua `nhomViPham` / `kyNangViPham` (shared/domain/yThuc.ts).
   nhom_ds TEXT,
-  ky_nang_ds TEXT
+  ky_nang_ds TEXT,
+  -- TUYẾN QUÁ HẠN (N125, spec 02/12 4.2): máy tự rút vì GV không phản hồi trả lại — lúc rút. Vi phạm đồng thời `chi_nhac = 1` (ngoài luật, bậc, việc, Phân tích);
+  -- lịch sử hiện "Đã rút · GV không phản hồi". Sửa lại thành vi phạm thường → NULL (coi như ghi lại).
+  rut_luc TEXT
 );
 CREATE INDEX idx_violation_student ON violations(student_id, occurred_on);
 CREATE INDEX idx_violation_class ON violations(class_id, occurred_on);
@@ -2614,6 +2617,7 @@ CREATE TABLE IF NOT EXISTS vi_pham_tra_lai (
   phu_trach_id INTEGER REFERENCES users(id),
   giao_boi INTEGER REFERENCES users(id),
   giao_luc TEXT,
+  rut_khoi_id INTEGER,
   CHECK ((violation_id IS NULL) <> (measure_id IS NULL))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_tra_lai_vp_mo ON vi_pham_tra_lai(violation_id) WHERE trang_thai = 'mo' AND violation_id IS NOT NULL;
@@ -2623,6 +2627,8 @@ CREATE INDEX IF NOT EXISTS idx_tra_lai_giao ON vi_pham_tra_lai(phu_trach_id) WHE
 CREATE INDEX IF NOT EXISTS idx_tra_lai_hv ON vi_pham_tra_lai(student_id);
 CREATE INDEX IF NOT EXISTS idx_tra_lai_vp ON vi_pham_tra_lai(violation_id);
 CREATE INDEX IF NOT EXISTS idx_viec_bao_ph_tra_lai ON viec_bao_ph(tra_lai_id) WHERE tra_lai_id IS NOT NULL;   -- Báo PH đang dừng vì một yêu cầu
+-- TUYẾN QUÁ HẠN (spec 02/12 4.2): `rut_khoi_id` = lần xử lý vi phạm vừa rời khi máy tự rút (`ket_qua = 'tu_rut'`) — Tuyến của lần đó vẫn hiện bước. Không khoá ngoại (lần có thể vào Thùng rác).
+CREATE INDEX IF NOT EXISTS idx_tra_lai_rut_khoi ON vi_pham_tra_lai(rut_khoi_id) WHERE rut_khoi_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_tra_lai_xl ON vi_pham_tra_lai(measure_id);
 -- TUYEN-0 (N72 ①): "Bỏ theo dõi" cả tuyến (loai vi_pham | phoi_hop | tinh_hinh | cap_bac · khoa như GET /tuyen/:loai/:khoa). Theo dõi theo tuyến SUY RA khi đọc
 -- (người đã làm một bước + người theo dõi việc N58) — bảng chỉ giữ lần bỏ; làm thêm bước / theo dõi tay sau `luc` thì hiện lại. Chỉ mục người làm bước: tab

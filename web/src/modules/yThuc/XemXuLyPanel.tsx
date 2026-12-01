@@ -54,7 +54,8 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone }: {
   const laNguoiGui = !!the && the.trangThai === 'cho' && the.nguoiXinId === session?.user?.id && !!d?.coTheSua;
   const rutDuoc = d?.status === 'cho_duyet' && laNguoiGui;
   /* LUAT-5: QL thu hồi thẳng (cờ máy chủ theo quyền duyệt của em); người khác gửi QL. */
-  const ql = !!d?.thuHoiThang;
+  /* N125 ① (chủ SP 02/12): thu hồi không cần duyệt — GVCN cũng thu hồi thẳng (máy chủ áp ngay, Hoàn tác 60 giây). */
+  const ql = true;
   const th = d?.thuHoi ?? null;
   const rutThuHoi = th?.trangThai === 'cho' && th.nguoiXinId === session?.user?.id && !!d?.coTheSua;
   const dongThuHoi = !th || !d ? null
@@ -119,7 +120,14 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone }: {
       if (rutDuoc) await api.post(`/yeu-cau/${the!.id}/rut`);
       else await api.post(`/discipline-measures/${d.id}/thu-hoi`, { lyDo: lyDo.trim(), ...(ql && d.daBaoPh ? { baoLai } : {}) });
       lamMoiYThuc(); invalidate('/yeu-cau');
-      toast.push('ok', rutDuoc ? t('Đã rút đề xuất {nhan}', { nhan: bacDu(dich(d.nhan)) }) : ql ? t('Đã thu hồi {nhan}', { nhan: bacDu(dich(d.nhan)) }) : t('Đã gửi Head thu hồi {nhan}', { nhan: bacDu(dich(d.nhan)) }));
+      if (rutDuoc) toast.push('ok', t('Đã rút đề xuất {nhan}', { nhan: bacDu(dich(d.nhan)) }));
+      else {
+        const id = d.id;
+        toast.hoanTac(t('Đã thu hồi {nhan}', { nhan: bacDu(dich(d.nhan)) }), async () => {
+          try { await api.post(`/discipline-measures/${id}/thu-hoi/hoan-tac`); lamMoiYThuc(); invalidate('/yeu-cau'); onDone?.(); reload(); toast.push('ok', t('Đã hoàn tác')); }
+          catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); }
+        }, { key: `thu-hoi-${id}` });
+      }
       setHoiXoa(false); setDaBam(false); onDone?.();
       if (rutDuoc) dong(); else { setLyDo(''); reload(); }
     } catch (e: any) { setLoiMay(e.message); } finally { setBusy(false); }

@@ -13,6 +13,7 @@ import { quenNhoCauHinh } from '../platform/cauHinhCaseSos.ts';
 import { taoViecLap } from '../worklist/mgmttasks.ts';
 import { huyQuaHan30 } from '../fasttrack/absence.ts';
 import { dienMocQuyChe } from '../cases/sosAuto.ts';
+import { tuyenQuaHanChiNhanh } from '../yThuc/tuyenQuaHan.ts';
 
 const COT = 'khoa, loai, kieu, chi_nhanh, lop, hoc_vien, nguoi, s_cheo, pc_nhap_sau, han_goc, han, tuan, xong_luc, nguoi_lam, khong_tinh';
 const BAI_CUA = `SELECT ${COT} FROM json_each(?) j JOIN nghia_vu n ON n.khoa >= 'bai:' || j.value || ':' AND n.khoa < 'bai:' || j.value || ';'`;
@@ -62,6 +63,9 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
     const viecTruoc = chup(`SELECT ${COT} FROM nghia_vu WHERE loai = 'viec' AND chi_nhanh = ?`, b.id);
     ghiSoLuot(ids);
     ghiSoViecChiNhanh(b.id);
+    /* Tuyến quá hạn PR-A (N125, spec 02/12 4.2): SAU sổ (trễ ghi trước) — trả lại im lặng quá mốc → máy rút / thu hồi; lần `huy` quá 3 ngày → Thùng rác.
+       Lỗi không làm hỏng đối chiếu; đêm sau bắt lại. */
+    try { tuyenQuaHanChiNhanh(b.id, homNay); } catch (e) { console.error('[doi-chieu-so] tuyến quá hạn lỗi', e); }
     const sau = chup(BAI_CUA, JSON.stringify(ids));
     const luc = new Date().toISOString();
     for (const [k, v] of sau) {

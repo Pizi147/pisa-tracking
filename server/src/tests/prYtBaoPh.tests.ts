@@ -17,7 +17,7 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
   const intake: any = await import('../classes/intake.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const { loadPrincipal } = await import('../permissions.ts');
-  const { boLichTuTao } = await import('./luotThu.ts');
+  const { boLichTuTao, xinThuHoiCho, napXinThuHoi } = await import('./luotThu.ts'); await napXinThuHoi();   // N125: thẻ chờ (đường cũ còn khi Head Huỷ quyết định)
   const viol: any = await import('../yThuc/violations.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
   const yc: any = await import('../duyet/yeuCau.ts');
@@ -98,7 +98,7 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
 
   await checkAsync('BPH-4 · thu hồi (QL duyệt thẻ GVCN) lần TVV đã báo → việc "Báo lại PH" mở cho TVV, ghi được; Huỷ quyết định → gỡ', () => thu(() => {
     const sid = moiEm(); const mid = daXuLyDaBao(sid);
-    xu.thuHoiXuLy(gvcn, mid, { lyDo: 'Ghi nhầm HV, vi phạm của bạn khác' });
+    xinThuHoiCho(conn, gvcn, mid, 'Ghi nhầm HV, vi phạm của bạn khác');
     const the = theYc('thu_hoi_y_thuc', mid);
     yc.duyetYeuCau(ql, the);
     const bl = baoLaiCua(mid);
@@ -115,12 +115,12 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
 
   await checkAsync('BPH-5 · QL tắt "Nhờ TVV báo lại" → không sinh việc; TVV chưa báo → không sinh (việc cũ "Đã bỏ" như cũ)', () => thu(() => {
     const sid = moiEm(); const mid = daXuLyDaBao(sid);
-    xu.thuHoiXuLy(gvcn, mid, { lyDo: 'Ghi nhầm HV, vi phạm của bạn khác' });
+    xinThuHoiCho(conn, gvcn, mid, 'Ghi nhầm HV, vi phạm của bạn khác');
     yc.duyetYeuCau(ql, theYc('thu_hoi_y_thuc', mid), { duLieu: { baoLai: false } });
     assert(baoLaiCua(mid).length === 0, 'QL tắt');
     const sid2 = moiEm();
     const m2 = xu.xacNhanXuLy(gvcn, sid2, { violationIds: [vp(sid2)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký Report 1' });
-    xu.thuHoiXuLy(gvcn, m2.id, { lyDo: 'Ghi nhầm HV, vi phạm của bạn khác' });
+    xinThuHoiCho(conn, gvcn, m2.id, 'Ghi nhầm HV, vi phạm của bạn khác');
     yc.duyetYeuCau(ql, theYc('thu_hoi_y_thuc', m2.id));
     assert(baoLaiCua(m2.id).length === 0 && viecCuaXl(m2.id).trang_thai === 'bo', 'chưa báo');
   }));
@@ -139,7 +139,7 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
   const stXl = (mid: number) => hang('SELECT status FROM discipline_measures WHERE id = ?', mid)[0].status;
   await checkAsync('LG-10a · thẻ Thu hồi quá hạn → tự chốt: "Đã thu hồi" đúng một lần, TVV đã báo → "Báo lại PH", lịch sử ghi tự chốt', () => thu(() => {
     const sid = moiEm(); const mid = daXuLyDaBao(sid);
-    xu.thuHoiXuLy(gvcn, mid, { lyDo: 'Ghi nhầm HV, vi phạm của bạn khác' });
+    xinThuHoiCho(conn, gvcn, mid, 'Ghi nhầm HV, vi phạm của bạn khác');
     const han = the(mid).han_duyet as string;
     xu.quetYThucHetHan(conn, han);
     assert(the(mid).trang_thai === 'cho' && stXl(mid) === 'done', 'đúng ngày hạn: chưa chốt');
@@ -158,20 +158,20 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
 
   await checkAsync('LG-10b · QL duyệt / từ chối trước hạn như cũ — quét sau hạn không đụng; TVV chưa báo → không "Báo lại PH"', () => thu(() => {
     const sid = moiEm(); const mid = daXuLyDaBao(sid);
-    xu.thuHoiXuLy(gvcn, mid, { lyDo: 'Ghi nhầm HV, vi phạm của bạn khác' });
+    xinThuHoiCho(conn, gvcn, mid, 'Ghi nhầm HV, vi phạm của bạn khác');
     const han = the(mid).han_duyet as string;
     yc.tuChoiYeuCau(ql, the(mid).id, 'Vi phạm đúng của HV');
     xu.quetYThucHetHan(conn, addDays(han, 1));
     assert(the(mid).trang_thai === 'tu_choi' && stXl(mid) === 'done' && baoLaiCua(mid).length === 0, 'từ chối giữ nguyên');
     const sid2 = moiEm();
     const m2 = xu.xacNhanXuLy(gvcn, sid2, { violationIds: [vp(sid2)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký Report 1' }).id;
-    xu.thuHoiXuLy(gvcn, m2, { lyDo: 'Ghi nhầm HV, vi phạm của bạn khác' });
+    xinThuHoiCho(conn, gvcn, m2, 'Ghi nhầm HV, vi phạm của bạn khác');
     yc.duyetYeuCau(ql, the(m2).id);
     xu.quetYThucHetHan(conn, addDays(han, 1));
     assert(the(m2).trang_thai === 'duyet' && stXl(m2) === 'thu_hoi' && hang(`SELECT 1 FROM audit_logs WHERE action = 'discipline.revoke' AND entity_id = ?`, m2).length === 1, 'duyệt như cũ');
     const sid3 = moiEm();
     const m3 = xu.xacNhanXuLy(gvcn, sid3, { violationIds: [vp(sid3)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký Report 1' }).id;
-    xu.thuHoiXuLy(gvcn, m3, { lyDo: 'Ghi nhầm HV, vi phạm của bạn khác' });
+    xinThuHoiCho(conn, gvcn, m3, 'Ghi nhầm HV, vi phạm của bạn khác');
     xu.quetYThucHetHan(conn, addDays(the(m3).han_duyet, 1));
     assert(stXl(m3) === 'thu_hoi' && baoLaiCua(m3).length === 0 && viecCuaXl(m3).trang_thai === 'bo', 'TVV chưa báo: việc cũ Đã bỏ, không báo lại');
   }));

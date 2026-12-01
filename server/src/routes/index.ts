@@ -1607,10 +1607,15 @@ api.delete('/discipline-measures/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return xuLySvc.xoaXuLy(principalOf(req), pInt(req, 'id'));
 }));
-/** LUAT-5 (luật 5): Thu hồi — GVCN gửi thẻ Chờ duyệt, QL thu hồi thẳng; lý do bắt buộc (máy chủ kiểm). */
+/** LUAT-5 → N125 ①: Thu hồi — GVCN / Head áp ngay (không thẻ chờ duyệt); lý do bắt buộc (máy chủ kiểm). */
 api.post('/discipline-measures/:id/thu-hoi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return xuLySvc.thuHoiXuLy(principalOf(req), pInt(req, 'id'), { lyDo: yThucBody(req).lyDo, baoLai: yThucBody(req).baoLai });
+}));
+/** N125 ①: Hoàn tác thu hồi (người vừa thu hồi, ≤ 60 giây). */
+api.post('/discipline-measures/:id/thu-hoi/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return xuLySvc.hoanTacThuHoi(principalOf(req), pInt(req, 'id'));
 }));
 /** OV-7a: sửa mô tả / ngày / người thực hiện của lần xử lý đã xong — chỉ trường có gửi mới đổi. Quyền như Sửa vi phạm. */
 api.patch('/discipline-measures/:id', requireAuth, wrap((req) => {
@@ -3142,7 +3147,7 @@ api.delete('/s-expert/:id', requireAuth, wrap((req) => {
   return sExSvc.xoaSEx(principalOf(req), pInt(req, 'id'));
 }));
 /* Q-RL2a THÙNG RÁC: Quản trị › Đã xoá (đọc) · Khôi phục một mục (Hoàn tác 5 s của web gọi cùng đường) — quyền như thao tác gốc. */
-const LOAI_RAC = ['case', 'pa', 'ket_qua_pa', 'vi_pham', 'tep', 'hoc_vien', 'lop', 'tutor', 'nhan_xet_tutor', 'viec'] as const;
+const LOAI_RAC = ['case', 'pa', 'ket_qua_pa', 'vi_pham', 'tep', 'hoc_vien', 'lop', 'tutor', 'nhan_xet_tutor', 'viec', 'xu_ly'] as const;
 const loaiRac = (v: string | undefined) => ((LOAI_RAC as readonly string[]).includes(v ?? '') ? v as (typeof LOAI_RAC)[number] : null);
 api.get('/thung-rac', requireAuth, wrap((req) => khoiPhucRacSvc.danhSachRac(principalOf(req), loaiRac(qStr(req, 'loai')))));
 /* GD-16: số tab "Đã xoá" ở Lưu trữ khi mở trang (danh sách chỉ nạp khi bấm tab). `loai` lạ → bỏ qua (null). */
