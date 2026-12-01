@@ -395,14 +395,23 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     if (x.loai !== 'vi-pham' || x.chiNhac || x.dung || x.ngay < tuHaiTuan || !(x.trangThai === 'moi' || x.khongXuLy || daXemCuaSo(x))) continue;
     vpKhongViec.set(x.studentId, [...(vpKhongViec.get(x.studentId) ?? []), x]);
   }
+  /* PTA rà #2541 (đồng bộ hồ sơ HV): "Chưa xử lý" (cần GVCN) tách "Đã xem trong 2 tuần" (✓, chỉ xem) — nút Đã xem / Xác nhận xử lý chỉ khi còn vi phạm cần GVCN. */
+  const nhomKv = (kv: readonly Extract<DongThoiGianYt, { loai: 'vi-pham' }>[]) => {
+    const cho = kv.filter((x) => !daXemCuaSo(x)), xem = kv.filter((x) => daXemCuaSo(x));
+    return {
+      nhom: [...(cho.length ? [{ nhan: t('Chưa xử lý'), chua: true, ds: vpO(cho.map((x) => x.id)) }] : []), ...(xem.length ? [{ nhan: t('Đã xem trong 2 tuần'), ds: vpO(xem.map((x) => x.id)) }] : [])],
+      cho,
+    };
+  };
   const theoEm = new Map<number, DongV[]>();
   for (const r of [...kBb, ...kChoQl, ...kTvv, ...kTh]) { const ds = theoEm.get(r.sid); if (ds) ds.push(r); else theoEm.set(r.sid, [r]); }
   for (const [sid, ds] of theoEm) {
     const kv = vpKhongViec.get(sid);
     const lan = ds.filter((r) => r.nhom.length && !r.key.startsWith('bb')).sort((a, b) => b.moc.localeCompare(a.moc))[0];
     if (kv?.length && lan && !ds.some((r) => r.key.startsWith('bb'))) {
-      lan.nhom.push({ nhan: t('Chưa xử lý'), chua: true, ds: vpO(kv.map((x) => x.id)) });
-      lan.cuoi = <>{lan.cuoi}{nutXuLy(sid, emLop.get(sid)?.ten ?? '', kv.map((x) => x.id), kv.filter((x) => x.trangThai === 'moi').map((x) => x.id))}</>;
+      const g = nhomKv(kv);
+      lan.nhom.push(...g.nhom);
+      if (g.cho.length) lan.cuoi = <>{lan.cuoi}{nutXuLy(sid, emLop.get(sid)?.ten ?? '', g.cho.map((x) => x.id), g.cho.filter((x) => x.trangThai === 'moi').map((x) => x.id))}</>;
       vpKhongViec.delete(sid);
     }
     for (const x of nhacGan.filter((n) => n.studentId === sid)) {
@@ -415,10 +424,11 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     if (!ds?.length) return null;
     const kx = ds.find((x) => x.khongXuLy)?.khongXuLy ?? null;
     const soHai = d.dongThoiGian.filter((x) => x.loai === 'vi-pham' && x.studentId === sid && !x.chiNhac && !x.dung && x.ngay >= tuHaiTuan && x.trangThai !== 'da_xu_ly' && x.trangThai !== 'cho_duyet').length;
-    return { key: `kv${sid}`, sid, moc: '', nhom: [{ nhan: t('Chưa xử lý'), chua: true, ds: vpO(ds.map((x) => x.id)) }],
+    const g = nhomKv(ds);
+    return { key: `kv${sid}`, sid, moc: '', nhom: g.nhom,
       dxl: kx ? [{ nhan: 'GVCN', chu: <span className="text-dim">{t('Không xử lý · {ngay}', { ngay: ngay(kx.luc.slice(0, 10), homNay) })} · «{kx.lyDo}»</span> }] : [],
       tom: null, buoc: <span className="text-xs text-slate-400">{t('Trong 2 tuần:')} <b className="font-semibold tabular-nums text-slate-100">{soHai}</b> / 3</span>,
-      cuoi: nutXuLy(sid, emLop.get(sid)?.ten ?? '', ds.map((x) => x.id), ds.filter((x) => x.trangThai === 'moi').map((x) => x.id)) || undefined };
+      cuoi: g.cho.length ? nutXuLy(sid, emLop.get(sid)?.ten ?? '', g.cho.map((x) => x.id), g.cho.filter((x) => x.trangThai === 'moi').map((x) => x.id)) || undefined : undefined };
   };
   const veDong = (r: DongV) => (
     <DongYt31 key={r.key} tom={r.tom} cuoi={r.cuoi}
@@ -657,7 +667,7 @@ const vpTu = (rows: readonly DongThoiGianYt[]) => {
 /** Lịch sử em khi bảng lớp bị cắt 150 dòng: đọc `/students/:id/y-thuc` (đường có sẵn) CHỈ khi mở. */
 function LsTai({ sid, ve }: { sid: number; ve: (rows: DongThoiGianYt[]) => ReactNode }) {
   /* Cùng URL đầu hồ sơ HV (xem hết, `trongChuoi` + `lopCu`) — mở hồ sơ sau đó không gọi lại. */
-  const { data, error, reload } = useApi<YThucHocVien>(`/students/${sid}/y-thuc?pham-vi=tat-ca`, [sid]);
+  const { data, error, reload } = useApi<YThucHocVien>(duongYThucHv(sid), [sid]);
   if (error) return <LoiTaiNho chu={t('Không tải được lịch sử.')} onRetry={reload} className="px-4 py-3" />;
   if (!data) return <div className="px-4 py-3"><Skeleton rows={3} /></div>;
   return <>{ve(data.dongThoiGian.filter(laDongLs))}</>;
