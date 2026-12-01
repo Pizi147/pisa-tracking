@@ -143,6 +143,10 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     assert(maLoi(() => xu.suaXuLy(P.cpManager, m.id, { note: 'Head chi nhánh khác sửa lần xử lý' })) === 403, 'QL chi nhánh khác 403');
     assert(maLoi(() => xu.suaXuLy(gvcn, m.id, { performedOn: addDays(TODAY, 2) })) === 400 && maLoi(() => xu.suaXuLy(gvcn, m.id, { note: 'ngắn' })) === 400, 'ngày tương lai / ghi chú ngắn 400');
     xu.suaXuLy(P.mbManager, m.id, { note: 'Head sửa ghi chú lần xử lý' });
+    /* PTA 03/12 (⑤): Mô tả để trống khi SỬA = như lúc tạo — không lỗi, máy ghi câu "{bậc} · {vi phạm}". */
+    const tr = xu.suaXuLy(gvcn, m.id, { note: '' }) as any;
+    const ghi = (tr.note ?? tr.xuLy?.note ?? conn.prepare('SELECT note FROM discipline_measures WHERE id = ?').get(m.id)?.note ?? '') as string;
+    assert(ghi.trim().length > 0 && ghi !== 'Head sửa ghi chú lần xử lý', `Mô tả trống khi sửa: "${ghi}"`);
   }));
 
   await checkAsync('OV7a-2b · Ý thức: "Đã thực hiện" bấm nhầm → "Chưa thực hiện" về QL đã duyệt (ghi chú giữ); lần xác nhận thẳng (không qua QL) → 400', () => thu(() => {

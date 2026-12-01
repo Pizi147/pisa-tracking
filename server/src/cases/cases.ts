@@ -1457,7 +1457,7 @@ export function suaCase(p: Principal, caseId: number, input: {
       urgency: input.urgency, moTa: input.summary ?? c.summary, tenGiua: input.title,
     }, { nguon: 'sua_case' });
   }
-  if (!coTheSuaCase(p, c)) throw forbidden('Bạn không có quyền sửa Case này.');
+  if (!coTheSuaCase(p, c)) throw forbidden('Bạn không có quyền sửa Case này — nhờ người phụ trách Case, GV dạy đúng môn hoặc Head.');
   const chinh = conn.prepare(`SELECT * FROM case_issues WHERE case_id = ? AND role = 'primary' ORDER BY id LIMIT 1`).get(caseId) as any;
   /* Case MT: mô tả đang đi theo nhận xét của bài (`created_by` NULL). Người sửa mô tả / nhóm ở đây → tách hẳn (`created_by` = người sửa), nhận xét sau không đè. */
   const theoNhanXet = st.laMt && !!chinh && chinh.created_by == null;
@@ -1708,7 +1708,7 @@ export function xoaCase(p: Principal, caseId: number): { ok: true; thungRacId: n
   const c = loadCase(caseId);
   const pa = db().prepare('SELECT * FROM case_interventions WHERE case_id = ?').all(caseId) as any[];
   const cach = cachXoaCase(p, c, pa);
-  if (!cach) throw forbidden('Bạn không có quyền xoá Case này.');
+  if (!cach) throw forbidden('Bạn không có quyền xoá Case này — nhờ người phụ trách Case hoặc Head.');
   if (cach === 'xin') {
     return xinXoa(p, { doiTuongLoai: 'sos_case', doiTuongId: caseId }, c, {
       ten: tenNganCaseSv(c), soPa: pa.length,
@@ -1916,7 +1916,7 @@ export function xoaPa(p: Principal, interventionId: number): { ok: true; caseId:
   if (!iv) throw notFound('Không tìm thấy phương án');
   const c = loadCase(iv.case_id);
   const cach = quyenXoaPa(p, iv, c);
-  if (!cach) throw forbidden('Bạn không có quyền xoá PA này.');
+  if (!cach) throw forbidden('Bạn không có quyền xoá PA này — nhờ người phụ trách Case hoặc Head.');
   if (cach === 'xin') {
     return xinXoa(p, { doiTuongLoai: 'intervention', doiTuongId: interventionId }, c, {
       ten: (iv.description ?? '').trim() || (INTERVENTION_KIND_LABEL[iv.kind as InterventionKind] ?? iv.kind), caseId: c.id, tenCase: tenNganCaseSv(c),
@@ -1951,7 +1951,7 @@ export function xoaKetQuaPa(p: Principal, followupId: number): { ok: true; caseI
   const iv = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(f.intervention_id) as any;
   const c = loadCase(f.case_id);
   const cach = quyenXoaPa(p, iv, c);
-  if (!cach) throw forbidden('Bạn không có quyền xoá kết quả PA này.');
+  if (!cach) throw forbidden('Bạn không có quyền xoá kết quả PA này — nhờ người đã ghi hoặc Head.');
   /* Rà #2561: chặn TRƯỚC khi gửi thẻ xin xoá — lần ghi cuối có Mini Test / "Không làm Mini Test" chỉ đảo bằng Sửa / Hoàn tác. */
   if (laLanCuoiMiniTest(f, iv) && !conn.prepare('SELECT 1 FROM case_followups WHERE intervention_id = ? AND id > ? LIMIT 1').get(iv.id, f.id)) {
     throw badRequest('Lần ghi này có Mini Test — dùng Sửa kết quả.');
@@ -2043,7 +2043,7 @@ export function hoanTacThemPa(p: Principal, interventionId: number) {
   require_(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c), 'Bạn không có quyền ghi nhận hỗ trợ cho Case này.');
   if (iv.recorded_by !== p.userId) throw forbidden('Chỉ người vừa thêm PA hoàn tác được — Head dùng "Xoá PA".');
   if (iv.preset === 1 || (SYSTEM_KINDS as readonly string[]).includes(iv.kind)) throw badRequest('PA do hệ thống tạo — không hoàn tác được.');
-  if (!duocHoanTacPa(iv.created_at, Date.now())) throw conflict('Đã quá thời gian hoàn tác.');
+  if (!duocHoanTacPa(iv.created_at, Date.now())) throw conflict('Đã quá thời gian hoàn tác — xoá PA (người phụ trách / Head) hoặc gửi Xin xoá.');
   const khoaTep: string[] = [];
   tx(() => {
     /* Kiểm trong giao dịch: kết quả / câu trả lời QL ghi chen giữa lúc kiểm và lúc gỡ không bị xoá theo. */

@@ -465,7 +465,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
         </Truong>
   );
   const oEmail = (
-        <Truong nhan="Email" batBuoc thieu={!email.trim()} loi={lf.loiCua(loi, 'email')}>
+        <Truong nhan="Email" thieu={!email.trim()} loi={lf.loiCua(loi, 'email')}>{/* Rà chặn ⑥: trống vẫn lưu (việc Thiếu email) — không "*" bắt buộc, chỉ dấu "Thiếu" */}
           <input className="field w-full" type="email" inputMode="email" autoComplete="off" {...lf.o(loi, 'email')}
             value={email} onChange={(e) => sua(setEmail)(e.target.value)} placeholder={t('Ví dụ: an.nguyen@gmail.com')} />
         </Truong>
