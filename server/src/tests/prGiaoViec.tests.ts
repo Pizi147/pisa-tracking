@@ -1044,6 +1044,23 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(!dang()?.khan, 'tắt: hết cờ');
   }));
 
+  await checkAsync('KC-1 (N126 ⑨) · Khẩn KHÔNG đổi trạng thái (mo · Hoàn thành) và việc còn ở /my-work mang cờ; Bàn giao môn chưa giao vẫn mang cờ (id khung theo lớp × môn)', () => thu(async () => {
+    const sid = moiEm(); const id = baoPhViPham(sid);
+    const truoc = gv.xemGiaoViec(ql, 'bao_ph', id);
+    khan(ql, 'bao_ph', id, true);
+    const sau = gv.xemGiaoViec(ql, 'bao_ph', id);
+    assert(sau.mo === truoc.mo && JSON.stringify(sau.hoanThanh) === JSON.stringify(truoc.hoanThanh), `trạng thái đổi: ${JSON.stringify([truoc.hoanThanh, sau.hoanThanh])}`);
+    assert(items(tvv, { chiNhom: NHOM_VIEC_TVV }).find((x) => x.key === `bao-ph:${id}`)?.khan === true, 'việc còn ở "Của tôi" người nhận, mang cờ');
+    if (!mot(`SELECT 1 AS c FROM viec_ban_giao_mon WHERE lop_id = ? AND mon = 'reading'`, lop))
+      conn.prepare(`INSERT INTO viec_ban_giao_mon (lop_id, mon, trang_thai, tao_luc) VALUES (?, 'reading', 'mo', ?)`).run(lop, `${TODAY}T00:00:00Z`);
+    const kid = mot(`SELECT id FROM viec_ban_giao_mon WHERE lop_id = ? AND mon = 'reading'`, lop).id as number;
+    conn.prepare(`DELETE FROM viec_khan WHERE loai = 'ban_giao_mon' AND ref_id = ?`).run(kid);
+    conn.prepare(`INSERT INTO viec_khan (loai, ref_id, boi, luc) VALUES ('ban_giao_mon', ?, ?, ?)`).run(kid, ql.userId, `${TODAY}T00:00:00Z`);
+    const dong: any = { key: `ban_giao_mon:${lop}:reading,writing`, khungViec: { loai: 'ban_giao_mon', id: null } };
+    gv.ganKhan([dong]);
+    assert(dong.khan === true && dong.khungViec.id === kid, `Bàn giao môn: ${JSON.stringify(dong)}`);
+  }));
+
   await checkAsync('KHAN-2 · việc giao tay: người giao / Head bật, người nhận 403; bảng + "Của tôi" + panel mang cờ, khẩn lên đầu; con của việc khẩn chỉ "cha khẩn", không vào lọc Khẩn cấp; xoá việc dọn cờ', () => thu(async () => {
     const cha = mg.createMgmtTask(ql, { title: 'KHAN việc tay', branchId: mbId, assigneeUserId: gvcn.userId, due: addDays(TODAY, 9) });
     const thuong = mg.createMgmtTask(ql, { title: 'KHAN việc thường', branchId: mbId, assigneeUserId: gvcn.userId, due: addDays(TODAY, 1) });
