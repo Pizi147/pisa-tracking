@@ -276,7 +276,7 @@ export async function runPrS5fATests(t: YThucTestKit) {
     assert(/loTrinh \? ds\.filter\(\(x\) => x\.key !== 'xep-lop'\)/.test(src('web/src/modules/classes/DauTrangLop.tsx')), 'DauTrangLop bỏ chip xep-lop khi có dải');
   });
 
-  check('S5F-a (12) · migrate tạo bù chỉ mục thiếu · nguoiNhanCuaLop ≤ 3 câu cho cả lô · QL xác nhận thay theo hạn dòng CHƯA xác nhận · nút Xác nhận tắt khi nhận xét trống', () => {
+  check('S5F-a (12) · migrate tạo bù chỉ mục thiếu · nguoiNhanCuaLop ≤ 3 câu cho cả lô · QL xác nhận thay theo hạn dòng CHƯA xác nhận · nút Xác nhận chặn khi nhận xét trống (lý do + Tới ô)', () => {
     const m = new SqliteDb(':memory:');
     m.exec(src('server/src/schema.sql').replace(/\r\n/g, '\n'));
     m.exec('DROP INDEX ux_lenh_cho_hv');
@@ -293,7 +293,9 @@ export async function runPrS5fATests(t: YThucTestKit) {
     lenh.raLenh(P.mbManager, { lopNguonId: nguon, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [dongCua(x, 'len_lop', dich), dongCua(y, 'len_lop', dich)] });
     conn.prepare(`UPDATE lenh_chuyen_lop SET han_gvcn = ?, xac_nhan_luc = ?, xac_nhan_boi = ? WHERE id = ?`).run(t.addDays(TODAY, -5), TODAY, GV[0], lenhCua(x).id);
     assert(bg.phieuBanGiao(P.mbManager, { lopNguonId: nguon }).nguoiXem.xacNhan === true, 'RKC-4b: QL xác nhận thay khi còn hạn được (máy chủ hỏi)');
-    assert(/disabled=\{busy \|\| \(canNx && !nhap\.trim\(\)\)\}/.test(src('web/src/modules/classes/BanGiaoPanel.tsx')), 'nút Xác nhận bàn giao');   // PR-B: canNx = GVCN lớp mới khác GVCN lớp cũ (chủ SP 30/10)
+    { const bgp = src('web/src/modules/classes/BanGiaoPanel.tsx');   // PR-B: canNx = GVCN lớp mới khác GVCN lớp cũ (chủ SP 30/10)
+      /* CV-5b (PTA rà #2449, v30 mục 7 dòng 21): nút không mờ câm — xacNhan chặn khi thiếu, chân ghi "Thiếu nhận xét · Tới ô". */
+      assert(/setDaBam\(true\);\s*if \(thieu\) return false;/.test(bgp) && bgp.includes("t('Thiếu nhận xét')") && bgp.includes("t('Tới ô')"), 'nút Xác nhận bàn giao'); }
     conn.prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'huy' WHERE lop_nguon_id = ?`).run(nguon);
   });
 
