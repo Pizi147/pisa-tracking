@@ -1677,11 +1677,13 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    * N83: việc con quá hạn của GVCN cũ (`nguoiLucHan`) đứng riêng ở người cũ (không lồng). Mất "Xác nhận n HV" một lần (N91 bỏ lô — khop-khac).
    */
   const conTheoLuot = new Map<number, WorkItem[]>();
+  const luotConNguoiCu = new Set<number>();   // rà PTA (5): lượt có việc con quá hạn đứng tên GVCN cũ (N83)
   for (const l of dongPh) {
     if (f.branchId && bangLop().get(l.classId)?.branchId !== f.branchId) continue;
     const chuNay = tatCa ? gvcnLop().get(l.classId) ?? headCua(cnLop(l.classId)) ?? p.userId : lopToiNay.has(l.classId) ? p.userId : null;
     for (const e of l.em) {
       const u = phLuc.get(`${l.classId}|${l.khoa}|${e.id}`) ?? chuNay;
+      if (u !== chuNay) for (const r of e.viec) luotConNguoiCu.add(r.ph_id);
       if (u == null || (!tatCa && u !== p.userId)) continue;
       for (const r of e.viec) {
         const it = { ...dongViecGiao(r, today, u, u === p.userId), count: 1 };   // một HV
@@ -1699,7 +1701,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const nangU = (u: string) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
   for (const c of dongChaCongViec(tatCa ? lopPhoiHop : [...lopToiNay], true)) {   // N83: lớp cũ chỉ cho việc con quá hạn, không việc chính
     if (f.branchId && bangLop().get(c.classId)?.branchId !== f.branchId) continue;
-    const chu = tatCa ? gvcnLop().get(c.classId) ?? headCua(cnLop(c.classId)) : p.userId;
+    const chu = tatCa ? gvcnLop().get(c.classId) ?? headCua(cnLop(c.classId)) ?? p.userId : p.userId;   // rà PTA (8): CÙNG người giữ với việc con (`chuNay`)
+    /* Rà PTA (5), N83: lượt mà việc con còn mở đều của GVCN cũ (quá hạn) → GVCN mới KHÔNG có dòng "SOS · HV" một mình (badge +1 sai) — việc chính về lại khi người đó xong. */
+    if (luotConNguoiCu.has(c.attemptId) && !conTheoLuot.has(c.attemptId)) continue;
     const con = (conTheoLuot.get(c.attemptId) ?? []).sort((a, b) => nangU(a.urgency) - nangU(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999'));
     conTheoLuot.delete(c.attemptId);
     /* `items` giữ PHẲNG (bất biến GOP-2: dòng phủ đúng mọi việc) — việc con mang `chaSos` = lượt (không gộp lớp × việc), `dungDong` lồng vào việc chính. */
@@ -1714,7 +1718,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       reason: con.length ? 'Việc con đang chạy' : `Việc chính · còn ${c.conMo} việc con của bộ phận khác`,
       tieuDe: `SOS · ${c.ten}`, actionLabel: 'Mở',
       href: duongHoSoHocVien(c.studentId, { tab: 'y-thuc', sub: 'phoi-hop' }),
-      ownerId: chu ?? null, owner: null, mine: chu === p.userId, due: con.length ? con.map((x) => x.due).filter((d): d is string => !!d).sort()[0] ?? c.han : c.han,
+      ownerId: chu ?? null, owner: null, mine: chu === p.userId, due: c.han,   // rà PTA (6): hạn của CHÍNH việc chính — cờ Khẩn (`viec_khan_dong` lưu kèm hạn) không mất khi một việc con xong
       statusLabel: 'Việc con đang chạy',
     });
   }

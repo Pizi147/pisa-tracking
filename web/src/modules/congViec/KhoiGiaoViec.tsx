@@ -241,7 +241,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       if (choHoanTac) toast.hoanTac(xong ? t('Xong') : t('Đã mở lại việc'), () => void doiHoanThanh(!xong, false), { key: `ht:${g.loai}:${g.id}` });
     } catch (e: any) {
       /* YT-3 (N129 cùng mẫu): việc con Phối hợp SOS — máy chủ đòi Nội dung (`toiThieuGhiChu` theo cấu hình mốc) mà Kết quả trống → lý do dưới nút + mở ô Kết quả. */
-      if (xong && g.loai === 'phoi_hop' && e?.status === 400 && !g.ketQua?.noiDung?.trim() && !dangGo) { setChanHt(true); if (g.coTheSuaKetQua) setMoKq((n) => n + 1); }
+      if (xong && g.loai === 'phoi_hop' && e?.status === 400 && e?.details?.thieuNoiDung && !g.ketQua?.noiDung?.trim() && !dangGo) { setChanHt(true); if (g.coTheSuaKetQua) setMoKq((n) => n + 1); }
       else { setLoi(loiCua(e)); if (loiCua(e).xungDot) reload(); }
     } finally { setDangHt(false); }
   };

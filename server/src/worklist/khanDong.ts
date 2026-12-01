@@ -17,7 +17,8 @@ import { khoaCoKhan } from '../../../shared/domain/index.ts';
 const TRAN_KHOA = 300;
 
 /** Việc theo luật (đi `viec_khan_dong`): không giao được, không phải việc khung (khung chưa có id vẫn đi khối giao), không phải dòng gộp. */
-export const laViecLuat = (x: WorkItem & { con?: readonly unknown[] | null }) => !giaoCuaDong(x) && !x.khungViec && !x.con?.length;
+/* YT-3 rà PTA (6): việc chính "SOS · {HV}" (`sos_cha:`) là MỘT việc dù lồng việc con — Khẩn của chính nó (không lan việc con). */
+export const laViecLuat = (x: WorkItem & { con?: readonly unknown[] | null }) => !giaoCuaDong(x) && !x.khungViec && (!x.con?.length || x.key.startsWith('sos_cha:'));
 /** `khanDuoc` cho việc theo luật (0 câu — vai nạp sẵn): người xem bật / tắt được Khẩn ở panel. Dòng gộp: theo từng việc bên trong. */
 export function ganKhanDuoc(p: Principal, dong: readonly (WorkItem & { con?: readonly WorkItem[] | null })[] | undefined): void {
   for (const it of dong ?? []) {

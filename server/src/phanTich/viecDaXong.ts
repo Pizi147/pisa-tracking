@@ -23,7 +23,7 @@ import { LA_CASE_MT, LA_CASE_SOS } from '../cases/sosState.ts';
 import { COT_SAU_THI, NGAY_CO_KQ } from '../loTrinh/cotSauThi.ts';
 import { tuNgayKhaiBac } from '../worklist/mywork.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
-import { HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, laMeetingCx, laViecTvvBaoPh, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
+import { HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, laMeetingCx, laViecTvvBaoPh, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, sauCham, type BaiChuaCham } from '../worklist/mywork.ts';
 import { viecTayXongCuaToi } from '../worklist/giaoViec.ts';
@@ -171,9 +171,10 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
      giữ luật + khoá cũ (chỉ Meeting / cấu hình có hạn, đơn vị lớp × hạn) → lịch sử sổ nghĩa vụ không nhảy. */
   /* Tuyến quá hạn PR-B (rà #2505 (1)(2)): việc xong TRƯỚC mốc PR-B (ngày lên bản — `KHOA_QUA_HAN_CHUNG`; DB mới '' = không có việc cũ) giữ luật cũ: hạn + 5 và Meeting
      CX/GĐCN là việc GVCN; SAU mốc: hạn + 4, Meeting CX/GĐCN là khung (hai phần Meeting — mục 8 — đã tính, không đếm trùng). Hai mốc MỘT câu. */
-  const moc = new Map((conn.prepare('SELECT key AS k, value AS v FROM demo_config WHERE key IN (?, ?)').all(KHOA_N91, KHOA_QUA_HAN_CHUNG) as any[]).map((r) => [r.k as string, String(r.v ?? '')]));   // bí danh: bản chính có cột KEY viết hoa
+  const moc = new Map((conn.prepare('SELECT key AS k, value AS v FROM demo_config WHERE key IN (?, ?, ?)').all(KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3) as any[]).map((r) => [r.k as string, String(r.v ?? '')]));   // bí danh: bản chính có cột KEY viết hoa
   const mocN91 = (moc.get(KHOA_N91) ?? '9999-12-31').slice(0, 10);
   const mocB = (moc.get(KHOA_QUA_HAN_CHUNG) ?? '9999-12-31').slice(0, 10);
+  const mocYt3 = (moc.get(KHOA_YT3) ?? '9999-12-31').slice(0, 10);
   for (const r of conn.prepare(
     `SELECT x.id, x.kind, x.custom_name, x.created_at, x.han_chon, x.pb_moc, x.performed_on AS xong, x.phu_trach_id AS giao, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
             ${gvLop('l.id', 'x.performed_on', null)} AS owner
@@ -189,8 +190,9 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
     const han = hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null, cu, cuB);
     if (!han) continue;
     /* GV-1 (N58): việc đã giao — đơn vị riêng theo hành động (khớp dòng mở `phoi_hop_viec:`), đứng tên người được giao. */
-    if (r.giao) {
-      them({ ...lopCua(r), hv: null, ten: null, owner: r.giao, han, xong: String(r.xong).slice(0, 10) },
+    /* YT-3 (rà PTA (1)): từ mốc YT-3 mọi việc con là MỘT việc theo hành động — khoá xong = khoá mở `phoi_hop_viec:{id}` (khoaDonVi), không còn lớp × việc × hạn. */
+    if (r.giao || String(r.xong).slice(0, 10) >= mocYt3) {
+      them({ ...lopCua(r), hv: null, ten: null, owner: r.giao ?? r.owner, han, xong: String(r.xong).slice(0, 10) },
         { key: `phoi-hop-giao-xong:${r.id}`, group: 'phoi_hop_sos', tieuDe: 'Phối hợp SOS', href: `/hoc-vien/lop/${r.lop}?tab=y-thuc&sub=phoi-hop` });
       continue;
     }

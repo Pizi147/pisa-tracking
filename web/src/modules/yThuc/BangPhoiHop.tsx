@@ -75,7 +75,7 @@ export function BangPhoiHop({ turns, che, onChanged, chiEm, lop, anHan = false, 
   chuoi?: Record<number, TomTuyen> | null;
   /** GV-2: hạn sửa ở khối giao việc đầu panel — bỏ "Sửa hạn" của dòng. */
   anHan?: boolean;
-  turns: CoordTurn[]; che: { loai: 'gvcn'; khoa: string } | { loai: 'tvv' };
+  turns: CoordTurn[]; che: { loai: 'gvcn'; khoa: string; /** YT-3: panel MỘT việc con — lọc đúng việc (khoá dòng không mang loại việc). */ viecId?: number } | { loai: 'tvv' };
   onChanged: () => void;
   /** Mã lớp — câu "Xong việc này ở {lớp}" khi hết em cần làm. */
   lop?: string;
@@ -88,13 +88,13 @@ export function BangPhoiHop({ turns, che, onChanged, chiEm, lop, anHan = false, 
   const khop = (a: CoordAction) => (a.kind === 'other' ? `other:${encodeURIComponent(a.customName ?? '')}` : a.kind);
   const can = useMemo(() => {
     const ds: Dong[] = turns.flatMap((luot) => luot.actions.map((a) => ({ luot, a })))
-      .filter(({ a }) => (che.loai === 'tvv' ? !!a.tvv && a.tvv.trangThai !== 'bo' : khop(a) === che.khoa && a.status !== 'removed'));
+      .filter(({ a }) => (che.loai === 'tvv' ? !!a.tvv && a.tvv.trangThai !== 'bo' : (che.viecId ? a.id === che.viecId : khop(a) === che.khoa) && a.status !== 'removed'));
     const cho = (d: Dong) => vuaLuu.has(d.a.id) || (che.loai === 'tvv' ? d.a.tvv!.trangThai === 'mo' : d.a.status === 'pending');
     const hanCua = (d: Dong) => (che.loai === 'tvv' ? d.a.tvv!.han : d.a.han) ?? '9999';
     const sap = (x: Dong, y: Dong) => Number(y.luot.studentId === chiEm) - Number(x.luot.studentId === chiEm) || hanCua(x).localeCompare(hanCua(y))
       || soTenViet(x.luot.studentName, y.luot.studentName);
     return ds.filter(cho).sort(sap);
-  }, [turns, che.loai, che.loai === 'gvcn' ? che.khoa : '', chiEm, vuaLuu]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [turns, che.loai, che.loai === 'gvcn' ? `${che.khoa}|${che.viecId ?? ''}` : '', chiEm, vuaLuu]);   // eslint-disable-line react-hooks/exhaustive-deps
   const tvv = che.loai === 'tvv';
   if (!can.length) {
     return (

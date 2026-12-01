@@ -773,8 +773,11 @@ export function coordinationOfStudent(p: Principal, studentId: number) {
      lượt chưa huỷ (không mức SOS các lượt khác, không việc / ghi chú / nội dung Trao đổi với PH của việc khác). Không việc nào như vậy (hoặc hết hiệu lực) → 403 như cũ. */
   if (!can(p, PERMISSIONS.STUDENT_VIEW, { studentId })) {
     const huy = new Set((db().prepare(`SELECT id FROM assessment_attempts WHERE student_id = ? AND status = 'cancelled'`).all(studentId) as any[]).map((a) => a.id));
-    rows = rows.filter((r) => r.phu_trach_id === p.userId && r.status === 'pending' && !huy.has(r.attempt_id));
-    if (!rows.length || !conHieuLuc(p.userId, studentId)) requireViewStudent(p, studentId);
+    /* YT-3 rà PTA (2), N83: GVCN lớp em LÚC HẠN giữ việc quá hạn (đã chuyển lớp) — cũng chỉ nhận đúng việc đó (`lucHanCuaToi`, 0 câu khi không việc nào quá hạn). */
+    const luc = lucHanCuaToi(p, rows);
+    const giao = conHieuLuc(p.userId, studentId);
+    rows = rows.filter((r) => luc.has(r.id) || (giao && r.phu_trach_id === p.userId && r.status === 'pending' && !huy.has(r.attempt_id)));
+    if (!rows.length) requireViewStudent(p, studentId);
   }
   const turns = turnsOf(p, rows).sort((a, b) => b.attemptNo - a.attemptNo);
   return { studentId, rows: turns, pendingCount: turns.filter((t) => !t.summary.complete).length, canAct: canManageDiscipline(p, studentId) };
@@ -882,7 +885,8 @@ export function confirmCoordination(p: Principal, id: number, input: { performed
   const toiThieu = toiThieuGhiChu(r.kind, r.pb_moc ?? null);   // CAU-HINH-CASE-SOS: theo bản chụp của việc
   if (note.length < toiThieu) {
     throw laMeetingCx(r.kind) ? loi(400, 'Meeting CX/GĐCN (sau Mock): ghi chú nói rõ kết quả buổi gặp, ít nhất {n} ký tự.', { n: toiThieu })
-      : toiThieu <= 1 ? badRequest('Ghi Nội dung: đã làm gì, HV / gia đình phản hồi gì.') : loi(400, 'Cần ít nhất {n} ký tự để lưu', { n: toiThieu });
+      /* YT-3 rà PTA (7): `thieuNoiDung` — panel việc con chỉ chuyển lỗi NÀY thành "Ghi Kết quả trước khi Hoàn thành" (lỗi 400 khác hiện nguyên văn). */
+      : toiThieu <= 1 ? badRequest('Ghi Nội dung: đã làm gì, HV / gia đình phản hồi gì.', { thieuNoiDung: true }) : loi(400, 'Cần ít nhất {n} ký tự để lưu', { n: toiThieu }, { thieuNoiDung: true });
   }
   tx(() => {
     /* PR-PHH: bản chụp 4 nội dung bằng CHÍNH `turnsOf` đang dùng để hiển thị, tính như sau khi xong (ngày thực hiện) — trước UPDATE, cùng giao dịch. */

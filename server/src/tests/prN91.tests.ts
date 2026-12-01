@@ -11,6 +11,7 @@ export async function runPrN91Tests(t: any) {
   const ph: any = await import('../yThuc/phoiHop.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const cha: any = await import('../yThuc/sosCha.ts');
+  const giao: any = await import('../worklist/giaoViec.ts');
   const nv: any = await import('../phanTich/soNghiaVu.ts');
   const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
   const { myWork } = await import('../worklist/mywork.ts');
@@ -165,6 +166,29 @@ export async function runPrN91Tests(t: any) {
     } finally { c.close(); }
   });
 
+  check('N91-10 (YT-3 rà PTA (2)(5), N83) · đổi GVCN SAU hạn việc con: GVCN cũ giữ việc con quá hạn — dòng riêng, mở panel + Hoàn thành được, thẻ Phối hợp của HV đọc được; GVCN mới KHÔNG có dòng "SOS · HV" đứng một mình', () => thu(() => {
+    const l = lenSos();
+    const qua = d.addDaysIso(TODAY, -3), doi = d.addDaysIso(TODAY, -1);
+    conn.prepare(`UPDATE sos_coordination_actions SET han_chon = ? WHERE attempt_id = ? AND status = 'pending'`).run(qua, l.id);
+    const moi = get(`SELECT u.id FROM users u JOIN teacher_assignments ta ON ta.user_id = u.id AND ta.is_core = 1 AND ta.status = 'active' WHERE u.id != ? AND u.status = 'active' ORDER BY u.id LIMIT 1`, l.gvcn).id;
+    conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND user_id = ? AND is_core = 1 AND status = 'active'`).run(doi, l.class_id, l.gvcn);
+    conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?, NULL, 1, ?, 'active', ?)`).run(moi, l.class_id, TODAY, new Date().toISOString());
+    xoaNho();
+    const cu = loadPrincipal(l.gvcn), pm = loadPrincipal(moi);
+    const iCu = items(cu), iMoi = items(pm);
+    const con = iCu.find((i) => i.key === `phoi_hop_viec:${l.gm.id}`);
+    assert(con && con.ownerId === l.gvcn && con.chaSos == null, `GVCN cũ: việc con quá hạn đứng riêng: ${JSON.stringify(con && { o: con.ownerId, c: con.chaSos })}`);
+    assert(!iCu.some((i) => i.key === `sos_cha:${l.id}`), 'GVCN cũ không giữ việc chính');
+    assert(!iMoi.some((i) => i.key === `phoi_hop_viec:${l.gm.id}`), 'GVCN mới không nhận việc con quá hạn của GVCN cũ');
+    assert(!iMoi.some((i) => i.key === `sos_cha:${l.id}`), `GVCN mới có dòng "SOS · HV" đứng một mình: ${JSON.stringify(iMoi.filter((i) => String(i.key).startsWith('sos_cha:')).map((i) => i.key))}`);
+    const g = giao.xemGiaoViec(cu, 'phoi_hop', l.gm.id);
+    assert(g.hoanThanh?.coThe === true && g.coTheSuaKetQua === true, `GVCN cũ: nút Hoàn thành / ô Kết quả: ${JSON.stringify(g.hoanThanh)}`);
+    const the = ph.coordinationOfStudent(cu, l.student_id).rows.flatMap((t: any) => t.actions.map((x: any) => x.id));
+    assert(the.includes(l.gm.id), `GVCN cũ đọc thẻ Phối hợp của việc mình: ${JSON.stringify(the)}`);
+    ph.confirmCoordination(cu, l.gm.id, { performedOn: TODAY, note: 'Đã gặp HV, HV hứa đi học đúng giờ.' });
+    assert(get('SELECT status FROM sos_coordination_actions WHERE id = ?', l.gm.id).status === 'done', 'GVCN cũ Hoàn thành được việc con quá hạn');
+  }));
+
   check('N91-9 (rà #2387) · sổ nghĩa vụ: việc Phối hợp (không Meeting) XONG trước mốc N91 giữ luật cũ (không hạn → không vào việc đã xong, khoá cũ) — xong từ mốc: hạn 5 ngày, khoá lớp × việc × hạn', () => thu(() => {
     const { viecXongCn } = require_viecDaXong;
     const { khoaDonVi } = nv;
@@ -172,7 +196,8 @@ export async function runPrN91Tests(t: any) {
     const cn = get('SELECT branch_id b FROM classes WHERE id = ?', l.class_id).b;
     conn.prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ? WHERE id = ?`).run(TODAY, l.gm.id);
     const ds = () => (viecXongCn({ cns: [cn], khung: 'ft', tu: '2000-01-01', cuoi: '2100-12-31', homNay: TODAY }).get(cn) ?? []).filter((x: any) => String(x.key).startsWith(`phoi-hop-xong:${l.gm.id}`));
-    const datMoc = (v: string) => conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(d.KHOA_N91, v, new Date().toISOString());
+    const datMoc = (v: string, k = d.KHOA_N91) => conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(k, v, new Date().toISOString());
+    datMoc(d.addDaysIso(TODAY, 1), d.KHOA_YT3);   // trước mốc YT-3: khoá cũ
     datMoc(d.addDaysIso(TODAY, 1));
     assert(ds().length === 0, `xong trước mốc mà GVCN meeting có hạn: ${JSON.stringify(ds())}`);
     datMoc(TODAY);
@@ -180,5 +205,10 @@ export async function runPrN91Tests(t: any) {
     assert(x.length === 1 && x[0].key === `phoi-hop-xong:${l.gm.id}:gvcn_meeting`, `xong từ mốc: ${JSON.stringify(x)}`);
     assert(/^phoi_hop_sos:\d+:gvcn_meeting:\d{4}-\d{2}-\d{2}$/.test(khoaDonVi(x[0].key, x[0])), `khoá đơn vị: ${khoaDonVi(x[0].key, x[0])}`);
     assert(/^phoi_hop_sos:\d+:\d{4}-\d{2}-\d{2}$/.test(khoaDonVi(`phoi-hop-xong:${l.cx.id}`, x[0])), 'khoá cũ (trước mốc) phải giữ đơn vị lớp × hạn');
+    /* YT-3 (rà PTA (1)): xong từ mốc YT-3 → khoá việc con, CÙNG đơn vị với dòng mở `phoi_hop_viec:{id}` (không còn dòng mở "đã xoá" + dòng xong gộp lớp). */
+    datMoc(TODAY, d.KHOA_YT3);
+    const y = (viecXongCn({ cns: [cn], khung: 'ft', tu: '2000-01-01', cuoi: '2100-12-31', homNay: TODAY }).get(cn) ?? []).filter((v: any) => /^phoi-hop-(?:giao-)?xong:/.test(String(v.key)) && String(v.key).split(':')[1] === String(l.gm.id));
+    assert(y.length === 1 && y[0].key === `phoi-hop-giao-xong:${l.gm.id}`, `xong từ mốc YT-3: ${JSON.stringify(y)}`);
+    assert(khoaDonVi(y[0].key, y[0]) === khoaDonVi(`phoi_hop_viec:${l.gm.id}`, y[0]), `khoá xong ≠ khoá mở: ${khoaDonVi(y[0].key, y[0])}`);
   }));
 }

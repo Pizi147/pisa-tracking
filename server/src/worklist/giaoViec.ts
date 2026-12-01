@@ -26,7 +26,7 @@ import { nho } from '../platform/nguCanhRequest.ts';
 import { canManageDiscipline, gvcnCuaEm, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
 import { chaCuaLuot, type ChaSos } from '../yThuc/sosCha.ts';
 import { CHI_NHANH_EM, CHO_GV_SUA, HOP_MEETING_SQL, chuHop, coTheGhi, coTheSuaHan as coTheSuaHanBaoPh, suaHanBaoPh, xuLyCon } from '../yThuc/baoPhTvv.ts';
-import { dongBoPhoiHopTheoKetQuaMeeting, suaHanPhoiHop } from '../yThuc/phoiHop.ts';
+import { dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop } from '../yThuc/phoiHop.ts';
 import { hanHoiTinhHinh } from '../yThuc/tinhHinh.ts';
 import { giuViecQl, tvvConVai } from './viecTvv.ts';
 import { trangThaiYThuc } from '../yThuc/trangThai.ts';
@@ -424,6 +424,7 @@ function requireDoc(p: Principal, v: Viec): void {
     : v.studentId == null ? laLeadBpxl(p) || p.roleKeys.includes(VAI_BPXL) || can(p, PERMISSIONS.STUDENT_VIEW, { classId: v.row.class_id })
     : can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { studentId: v.studentId })) return;
   if (laNguoiTheoDoi(v.loai, v.id, p.userId, v.branchId)) return;
+  if (lucHanPhoiHop(p, v)) return;   // YT-3 rà PTA (2), N83: GVCN cũ giữ việc con quá hạn — dòng hiện ⇒ mở + làm được
   throw forbidden('Việc này ngoài phạm vi của bạn — nhờ Head chi nhánh của HV.');
 }
 
@@ -1116,13 +1117,16 @@ const XONG: Partial<Record<LoaiGiao, (r: any) => boolean>> = {
   phoi_hop: (r) => r.status === 'done', da_thuc_hien: (r) => r.status === 'done',
 };
 export const laXong = (v: Viec): boolean => !!XONG[v.loai]?.(v.row);
+/** N83: việc Phối hợp quá hạn mà người xem là GVCN lớp em LÚC HẠN (`lucHanCuaToi` — 0 câu khi chưa quá hạn). */
+const lucHanPhoiHop = (p: Principal, v: Viec): boolean => v.loai === 'phoi_hop' && lucHanCuaToi(p, [{ ...v.row, id: v.id }]).has(v.id);
 /** Ai bấm được nút trạng thái — CÙNG điều kiện máy chủ kiểm khi lưu ở từng luồng (`requireGhi` Trao đổi với PH · `requireLam` / `requireLamViecYThuc` Ý thức · Meeting · Nhận tin). */
 export function coTheHoanThanh(p: Principal, v: Viec): boolean {
   const r = v.row;
   const yThuc = () => canManageDiscipline(p, v.studentId!) || (r.phu_trach_id != null && r.phu_trach_id === p.userId && conHieuLuc(p.userId, v.studentId!));
   switch (v.loai) {
     case 'bao_ph': return coTheGhi(p, { ...r, consultant_user_id: v.tvv });
-    case 'phoi_hop': case 'tinh_hinh': case 'da_thuc_hien': return yThuc();
+    case 'phoi_hop': return yThuc() || lucHanPhoiHop(p, v);   // YT-3 rà PTA (2): CÙNG `requireLam` (N83 người lúc hạn)
+    case 'tinh_hinh': case 'da_thuc_hien': return yThuc();
     case 'meeting': return r.trang_thai !== 'bo' && coTheLamMeeting(p, v);
     case 'nhan_tin': return v.phuTrach.includes(p.userId) || laLeadBpxl(p) || vaiQuanLy(p, v.branchId);
     default: return false;
