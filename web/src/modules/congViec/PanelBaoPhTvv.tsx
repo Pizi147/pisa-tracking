@@ -29,7 +29,7 @@ import { MucViecCon } from './MucViecCon.tsx';
 
 /** `GET /y-thuc/bao-ph/:id` (máy chủ `xemViecBaoPh`). */
 type ViecBaoPh = {
-  id: number; studentId: number; ten: string; nhan: string; han: string; quaHan: boolean; trangThai: 'mo' | 'xong' | 'bo'; nhanTrangThai: string;
+  id: number; studentId: number; ten: string; nhan: string; /** N126 ⑰: trao đổi về gì. */ ve: string; han: string; quaHan: boolean; trangThai: 'mo' | 'xong' | 'bo'; nhanTrangThai: string;
   /** PTA 30/11 (kiểm kê 2 Q3): lần đổi / huỷ / khôi phục lịch họp gần nhất của lượt · `baoLaiDuoc` → nút "Báo lại PH" (mở lại chính việc này). */
   lichHop?: { loai: 'doi' | 'huy' | 'khoi_phuc'; cu: string | null; moi: string | null; lyDo: string | null; nguoi: string | null; luc: string } | null; baoLaiDuoc?: boolean;
   lan: { ketQua: KetQuaBaoPh; nhan: string; ngay: string; ghiChu: string | null; nguoi: string | null; luc: string }[];
@@ -138,7 +138,9 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const khoa = useRef<{ nd: string; k: string } | null>(null);
 
   const em = { id: it.studentId!, ten: it.studentName };
-  const tieuDe = laMeeting ? t('Meeting CX/GĐCN') : it.contextLabel ? t('Trao đổi với PH · {bac}', { bac: it.contextLabel }) : t('Trao đổi với PH');
+  /* N126 ⑰: một tên "Trao đổi với PH" + trao đổi về gì — từ dòng việc, không có (mở từ hồ sơ) thì từ máy chủ (`veGiBaoPh`, cùng hàm). */
+  const ve = it.contextLabel ?? v?.ve ?? null;
+  const tieuDe = laMeeting ? t('Meeting CX/GĐCN') : ve ? t('Trao đổi với PH · {bac}', { bac: ve.split(' · ').map((x) => dich(x)).join(' · ') }) : t('Trao đổi với PH');
   const xong = v?.trangThai === 'xong' || daLuu?.kq === 'da_bao';
   /* NHẸ HƠN PR-2b (v23 P1 `.meta`, luật hạn): đầu panel ghi hạn "21/11/2026 · quá hạn n ngày" (chỗ DUY NHẤT trong panel có "quá hạn n ngày");
      khối Phụ trách · Hạn chỉ tô màu ngày. Hạn tạm dừng (chờ GV sửa) / việc đã đóng → không ghi. */
