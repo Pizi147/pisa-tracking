@@ -454,7 +454,7 @@
     border: 1.5px dashed var(--line-strong); border-radius: 50%; background: var(--surface); font-size: 12px; font-weight: 700; color: var(--text-dim); }
   .cs-mach > .cs-buoc[data-tt='dang']::before { border: 0; background: var(--accent-strong); color: var(--accent-ink); }
   .cs-mach > .cs-buoc[data-tt='xong']::before { content: '✓'; border: 1.5px solid rgb(var(--ok-line-rgb)); background: rgb(var(--ok-bg-rgb)); color: var(--ok); }
-  .cs-mach > .cs-buoc:not(:last-child)::after { content: ''; position: absolute; left: 12px; top: 44px; bottom: -16px; width: 2px; background: var(--line); }
+  .cs-mach > .cs-buoc:not(:last-child)::after { content: ''; position: absolute; left: 12px; top: 44px; bottom: -16px; width: 2px; background: var(--line-strong); }   /* PTA rà #2439: nối rõ như mockup */
   .cs-mach > .cs-buoc[data-tt='xong']:not(:last-child)::after { background: rgb(var(--ok-line-rgb)); }
   .cs-mach .muc-h { min-height: 26px; margin-bottom: 10px; font-size: 16px; }
   .cs-mach .muc-h::before { display: none; }
@@ -490,7 +490,30 @@
   @media (max-width: 639px) { .hop-chon-o { min-height: 44px; } }
   @media (max-width: 639px) {
     .cs-mach > .muc.cs-buoc { padding-left: 34px; }
-    .cs-hop-nhan { width: 100%; }
+    .cs-hop-nhan { width: auto; }
+  }
+  /* CV-3b (mockup v30 d4 · d4b · d5c): khung lô Case — danh sách "HV · n" trái (dòng chọn vạch nhấn trái + nền nhạt), thân Case phải; tab kỹ năng đầu thân. */
+  .cs-lo { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .cs-lo-ds { position: sticky; top: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+  .cs-lo-dau { margin: 0; padding: 10px 12px 8px; font-size: 12px; font-weight: 700; color: var(--text-faint); }
+  .cs-lo-hv { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-top: 1px solid var(--line); }
+  .cs-lo-hv.dang { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent-strong); }
+  .cs-lo-ten { appearance: none; display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 44px; padding: 0; border: 0;
+    background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--text); text-align: left; cursor: pointer; }
+  .cs-lo-ten:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .cs-lo-tab { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+  .cs-lo-tab-o { appearance: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 7px;
+    background: var(--surface); font: inherit; font-size: 13px; color: var(--text-dim); cursor: pointer; }
+  .cs-lo-tab-o b { font-weight: 700; color: var(--text); }
+  .cs-lo-tab-o[aria-selected='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--text); }
+  @media (max-width: 639px) {
+    .cs-lo { grid-template-columns: minmax(0, 1fr); }
+    /* 375 (mockup d4b): HV thành hàng chip xuống dòng — không cột dọc đẩy thân Case xuống. */
+    .cs-lo-ds { position: static; display: flex; flex-wrap: wrap; gap: 8px; border: 0; background: none; overflow: visible; }
+    .cs-lo-dau { display: none; }
+    .cs-lo-hv { padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
+    .cs-lo-ten { flex: none; }
+    .cs-lo-tab-o { min-height: 44px; }
   }
   .ds-pa { display: grid; gap: 10px; }
   .the-pa { border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); min-width: 0; }   /* GD-20d: phần tử lưới `.ds-pa` — không giãn theo nội dung (375: lưới 4 chip mức tràn ngang) */

@@ -50,10 +50,13 @@ export const laLo = (it: WorkItem) => !!it.con?.length && it.classId !== null &&
  */
 /* OV-13g: Speaking chấm chéo KHÔNG mở lưới cả tuần — bấm mở danh sách lớp, mỗi lớp "Chấm" → panel nhập điểm S (mockup OV-13 §3b). */
 /* CV-M1 (N109 ⑤): Case cùng mục + lớp + người gộp một dòng dù khác loại việc / kỳ — panel cả dòng chỉ khi mọi việc cùng loại (Kết quả PA: cùng kỳ, Xác nhận PA: không "Chọn PA"); khác thì danh sách HV. */
-export const moCaDong = (it: WorkItem): boolean => !!it.con?.length && !laViecChamCheo(it) && it.con.every((c) => c.group === it.group)
-  && (it.group === 'xac_nhan_pa' ? it.con.every((c) => !!c.paId && !c.chonPa)
-    /* GD-20c (mockup ⑫ C1–C2): Ghi kết quả PA cùng lớp + cùng kỳ — bấm dòng mở LƯỚI (mỗi dòng một PA), thay khay "n em ▾". */
-    : it.group === 'ghi_ket_qua_pa' ? it.con.every((c) => !!c.paId && c.caseId !== null && c.due === it.con![0].due)
-    : it.group === 'score' ? it.con.every((c) => !!c.periodId && c.classId !== null)
+export const moCaDong = (it: WorkItem): boolean => !!it.con?.length && !laViecChamCheo(it) && (NHOM_CASE_LO.has(it.group)
+  /* CV-3b (N106, mockup v30 d4 · d4b · d5c): việc Case gộp nhiều HV — MỌI loại trong cùng mục (Phương án = Thêm PA + Xác nhận PA + Chọn PA; Kết quả PA = kỳ + Mini Test)
+     → khung lô (HV trái + thân Case phải), mỗi HV mở đúng phần của việc mình. Thay lưới cùng kỳ (GD-20c) và bung "n HV ˅" (XM-1 CV-1). */
+  ? it.con.every((c) => NHOM_CASE_LO.has(c.group) && c.caseId !== null)
+  : it.con.every((c) => c.group === it.group)
+  && (it.group === 'score' ? it.con.every((c) => !!c.periodId && c.classId !== null)
     /* TUYEN-2 (mockup v27 T11a): Trao đổi với PH lớp × nguồn "n em" — bấm dòng mở panel nhiều em (khay từng em), như Phối hợp SOS cả lớp. */
-    : it.group === 'bao_ph_yt' && it.con.every((c) => !!c.viecId && !!c.gopNguon));
+    : it.group === 'bao_ph_yt' && it.con.every((c) => !!c.viecId && !!c.gopNguon)));
+/** CV-3b: loại việc Case mở trong khung lô (`CaseLo`). */
+export const NHOM_CASE_LO: ReadonlySet<string> = new Set(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'xac_nhan_pa', 'no_plan', 'ghi_ket_qua_pa', 'mini_test']);

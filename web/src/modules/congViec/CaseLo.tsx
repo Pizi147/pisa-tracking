@@ -1,0 +1,205 @@
+import { useState } from 'react';
+import { api, invalidate } from '../../lib/api.ts';
+import { KhungPanel, KhungTrongCot } from '../../ui/KhungPanel.tsx';
+import { useSession } from '../../lib/session.tsx';
+import { useLoiForm } from '../../ui/loiForm.tsx';
+import { phimHangTab } from '../../ui/HangTab.tsx';
+import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { NganCase } from '../students/NganCase.tsx';
+import { XacNhanPaLo } from './XacNhanPaLo.tsx';
+import type { WorkItem } from '../worklist/WorkList.tsx';
+import { FOLLOWUP_OUTCOMES, TRAN_CHU, nguoiCuaPa, outcomeLabelFor, thanKetQuaTuan } from '@shared/domain/index.ts';
+import { skillLabel, skillShort } from '../../lib/format.ts';
+import { ChipHan } from '../../ui/Nhan.tsx';
+import { LOAI_HAN_CUA_VIEC } from '@shared/domain/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
+
+type Em = NonNullable<WorkItem['con']>[number];
+type LoaiLo = 'mo-ta' | 'xac-nhan-pa' | 'ghi-ket-qua';
+const TEN_VIEC: Record<LoaiLo, string> = { 'mo-ta': 'Mô tả Case', 'xac-nhan-pa': 'Phương án', 'ghi-ket-qua': 'Kết quả PA' };
+/** Phần mở sẵn của thân Case theo loại việc CỦA TỪNG HV (một dòng Phương án có cả Thêm PA lẫn Xác nhận PA). */
+const viecCua = (g: string): 'xac-nhan' | 'ghi-nhan-xet' | 'xac-nhan-pa' | 'them-pa' | 'ghi-ket-qua' =>
+  g === 'cause' ? 'xac-nhan' : g === 'no_plan' ? 'them-pa' : g === 'xac_nhan_pa' ? 'xac-nhan-pa' : g === 'ghi_ket_qua_pa' || g === 'mini_test' ? 'ghi-ket-qua' : 'ghi-nhan-xet';
+const NHAN_XET_TOI_THIEU = 8;   // CV-M2b: nhận xét chung 8–200 (máy chủ kiểm lại từng PA)
+
+/**
+ * CV-3b (N106, mockup v30 d4 · d4b · d5c · f10): MỘT khung cho việc Case gộp nhiều HV — danh sách "HV · n" bên trái (✓ HV đã lưu trong lần mở), thân Case của HV đang chọn
+ * bên phải (CÙNG `NganCase` của panel một HV, nhúng `KhungTrongCot` — mọi thao tác giữ nguyên); HV có ≥ 2 Case trong nhóm (vd L + R) → tab kỹ năng đầu thân.
+ * Chân: "còn n / N HV" · "HV tiếp ›" · thao tác cả nhóm theo việc:
+ *  · Phương án — "Xác nhận cả n HV" mở form lô sẵn có (`XacNhanPaLo`: nội dung chung + riêng từng HV, HV lỗi giữ lại + Thử lại, Hoàn tác) ngay trong thân.
+ *  · Kết quả PA — tick HV ghi nhanh được (máy chủ `ghiNhanh`) → "Ghi nhanh HV đã chọn": MỘT Tiến triển + MỘT nhận xét chung chép vào từng PA, lưu lần lượt
+ *    (`POST /interventions/:id/result`, quyết định Giữ nguyên như lưới cũ); HV lỗi giữ tick + lý do, chỉ thử lại phần lỗi (f10). Sửa riêng sau ở thân Case.
+ * Danh sách HV chốt lúc mở (Công việc tải lại không làm nhảy). Thay lưới `LuoiKetQuaPa` và bung "n HV ˅" của Mô tả Case.
+ */
+export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; loai: LoaiLo; onDong: () => void; onDaLam: () => void; onTiep?: (() => void) | null }) {
+  const [ds] = useState<Em[]>(() => it.con ?? []);
+  const toi = useSession().session?.user?.fullName ?? null;
+  const hvs = [...new Map(ds.map((x) => [x.studentId ?? -1, x])).values()];
+  const cuaHv = (sid: number | null) => ds.filter((x) => (x.studentId ?? -1) === (sid ?? -1));
+  const [chon, setChon] = useState<string>(ds[0]?.key ?? '');
+  const [xong, setXong] = useState<ReadonlySet<string>>(new Set());
+  const [cheDo, setCheDo] = useState<'mot' | 'lo'>('mot');
+  const [tick, setTick] = useState<ReadonlySet<string>>(new Set());
+  const em = ds.find((x) => x.key === chon) ?? ds[0];
+  const hvXong = (sid: number | null) => cuaHv(sid).every((x) => xong.has(x.key));
+  const conLai = hvs.filter((x) => !hvXong(x.studentId)).length;
+  const sauHv = () => {
+    const i = hvs.findIndex((x) => x.studentId === em?.studentId);
+    const ke = [...hvs.slice(i + 1), ...hvs.slice(0, i)].find((x) => !hvXong(x.studentId));
+    if (ke) { setChon(cuaHv(ke.studentId)[0].key); setCheDo('mot'); } else if (onTiep) onTiep();
+  };
+  const daLuu = (x: Em) => { setXong((s) => new Set([...s, x.key])); onDaLam(); };
+  const tenViec = t(TEN_VIEC[loai] as 'Mô tả Case');
+  const coTick = loai === 'ghi-ket-qua';
+  const tickDuoc = (x: Em) => coTick && !!x.ghiNhanh && !xong.has(x.key);
+
+  const danhSach = (
+    <div className="cs-lo-ds" role="list" aria-label={t('Học viên')}>
+      <p className="cs-lo-dau">{t('HV · {n}', { n: hvs.length })}</p>
+      {hvs.map((h) => {
+        const cac = cuaHv(h.studentId);
+        const dang = cac.some((x) => x.key === em?.key) && cheDo === 'mot';
+        const daXong = hvXong(h.studentId);
+        const tk = cac.filter(tickDuoc);
+        return (
+          <div key={h.key} role="listitem" className={`cs-lo-hv ${dang ? 'dang' : ''}`}>
+            {coTick && <input type="checkbox" className="h-[18px] w-[18px] accent-[color:var(--accent)]" disabled={!tk.length}
+              title={tk.length ? undefined : t('PA này ghi riêng ở thân Case')} aria-label={t('Chọn {ten} để ghi nhanh', { ten: h.studentName })}
+              checked={tk.length > 0 && tk.every((x) => tick.has(x.key))}
+              onChange={(e) => setTick((s) => { const n = new Set(s); for (const x of tk) if (e.target.checked) n.add(x.key); else n.delete(x.key); return n; })} />}
+            <button type="button" className="cs-lo-ten" aria-current={dang ? 'true' : undefined} onClick={() => { setChon(cac[0].key); setCheDo('mot'); }}>
+              <span className="ten-hv min-w-0">{h.studentName}</span>
+              {daXong && <span className="text-ok" aria-label={t('Đã lưu')}>✓</span>}
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const cacCase = em ? cuaHv(em.studentId) : [];
+  const than = cheDo === 'lo' && loai === 'xac-nhan-pa' ? (
+    <KhungTrongCot.Provider value>
+      <XacNhanPaLo it={{ ...it, con: ds.filter((x) => !xong.has(x.key) && x.group === 'xac_nhan_pa' && !x.chonPa) }} onDong={() => setCheDo('mot')} onDaLam={() => { onDaLam(); }} />
+    </KhungTrongCot.Provider>
+  ) : cheDo === 'lo' && loai === 'ghi-ket-qua' ? (
+    <GhiNhanh ds={ds.filter((x) => tick.has(x.key))} onThoi={() => setCheDo('mot')}
+      onDaLuu={(ok) => { setXong((s) => new Set([...s, ...ok])); setTick((s) => { const n = new Set(s); for (const k of ok) n.delete(k); return n; }); onDaLam(); }} />
+  ) : em ? (
+    <>
+      {cacCase.length > 1 && (
+        <div className="cs-lo-tab" role="tablist" aria-label={t('Kỹ năng')} onKeyDown={phimHangTab}>
+          {cacCase.map((x) => (
+            <button key={x.key} type="button" role="tab" aria-selected={x.key === em.key} tabIndex={x.key === em.key ? 0 : -1} className="cs-lo-tab-o"
+              onClick={() => setChon(x.key)} onFocus={() => setChon(x.key)}>
+              <b>{x.kn ? skillLabel(x.kn) : x.conTen}</b><span>{t(x.group === 'no_plan' || x.group === 'xac_nhan_pa' ? 'Phương án' : x.group === 'ghi_ket_qua_pa' ? 'Kết quả PA' : x.group === 'mini_test' ? 'Mini Test' : 'Mô tả Case')}</span>{xong.has(x.key) && <span className="text-ok" aria-hidden> ✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      <KhungTrongCot.Provider value>
+        <NganCase key={em.key} caseId={em.caseId!} paId={em.paId ?? null} viec={viecCua(em.group)} hocVien={em.studentName} lop={em.classCode}
+          onClose={onDong} onChanged={() => daLuu(em)} anPhuTrach />
+      </KhungTrongCot.Provider>
+    </>
+  ) : null;
+
+  const soTick = tick.size;
+  const soXnLo = ds.filter((x) => !xong.has(x.key) && x.group === 'xac_nhan_pa' && !x.chonPa).length;   // HV "Chọn PA" làm ở thân Case từng HV
+  const nutLo = loai === 'xac-nhan-pa' && cheDo === 'mot' && soXnLo > 1
+    ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" onClick={() => setCheDo('lo')}>{t('Xác nhận cả · {n} HV', { n: soXnLo })}</button>
+    : loai === 'ghi-ket-qua' && cheDo === 'mot' && soTick > 0
+      ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" onClick={() => setCheDo('lo')}>{t('Ghi nhanh HV đã chọn · {n}', { n: soTick })}</button>
+      : undefined;
+  const chan = {
+    huy: null,
+    trai: <span className="text-[13px] text-dim">{t('còn {n} / {m} HV', { n: conLai, m: hvs.length })}</span>,
+    phu: <>{cheDo === 'lo' && <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={() => setCheDo('mot')}>{t('‹ Từng HV')}</button>}
+      {cheDo === 'mot' && hvs.length > 1 && <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={sauHv}>{t('HV tiếp ›')}</button>}
+      {!nutLo && onTiep && conLai === 0 && <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" onClick={onTiep}>{t('Việc tiếp ›')}</button>}</>,
+    chinh: nutLo,
+  };
+  const phu = [it.classCode, it.luot ? it.luot.replace(/^mt:(\d+)$/i, 'MT$1') : null, it.sos ? `SOS ${it.sos}` : null].filter(Boolean) as string[];
+  return (
+    <KhungPanel hd="ngan-case" tieuDe={`${tenViec} · ${t('{n} HV', { n: hvs.length })}`} onDong={onDong} chan={chan}
+      dau={{ dong2: phu }}>
+      {/* Khối đầu chung của việc (như khối giao việc N113): người phụ trách dòng việc · hạn — mỗi HV giữ người / hạn riêng trong thân Case. */}
+      <div className="kgv mt-4">
+        <div className="kgv-o"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt font-semibold">{it.owner ?? (toi ? `${toi} (${t('bạn')})` : t('Bạn'))}</span></div>
+        <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh'} han={it.due} /> : <span className="text-faint">—</span>}</span></div>
+      </div>
+      <div className="cs-lo pt-4">
+        {danhSach}
+        <div className="cs-lo-than min-w-0">{than}</div>
+      </div>
+    </KhungPanel>
+  );
+}
+
+type PaGn = { id: number; kind: string; cycleNo: number; soBuoi?: number | null; performer: string | null; performerUserId: number | null; nhap: { luc?: string | null } | null };
+
+/** Ghi nhanh (N106 + PTA chốt, CV-M2b): MỘT Tiến triển + MỘT nhận xét chung cho các HV đã tick — lưu lần lượt từng PA; HV lỗi giữ lại + lý do (f10). */
+function GhiNhanh({ ds, onThoi, onDaLuu }: { ds: Em[]; onThoi: () => void; onDaLuu: (keys: string[]) => void }) {
+  const { homNay } = useNgayNghiepVu();
+  const [outcome, setOutcome] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [loi, setLoi] = useState<Record<string, string>>({});
+  const [daBam, setDaBam] = useState(false);
+  const lf = useLoiForm();
+  const n = note.trim().length;
+  const thieu = !outcome ? t('Chọn Tiến triển') : n < NHAN_XET_TOI_THIEU ? t('Nhận xét cần ít nhất {n} ký tự', { n: NHAN_XET_TOI_THIEU })
+    : n > TRAN_CHU.ketQuaPa ? t('Tối đa {toiDa} ký tự (đang có {n})', { toiDa: TRAN_CHU.ketQuaPa, n }) : null;
+  const gui = async () => {
+    setDaBam(true); lf.bam();
+    if (thieu || !ds.length) return;
+    setBusy(true);
+    const loiMoi: Record<string, string> = {};
+    const ok: string[] = [];
+    try {
+      /* Một câu đọc PA của nhóm (kỳ, loại, người dạy, nháp) — như lưới cũ. */
+      const { ds: pas } = await api.get<{ ds: PaGn[] }>(`/interventions/luoi-ket-qua?ids=${ds.map((x) => x.paId).join(',')}`);
+      const paCua = new Map(pas.map((p) => [p.id, p]));
+      for (const x of ds) {
+        const pa = paCua.get(x.paId!);
+        if (!pa) { loiMoi[x.key] = t('PA này đã đổi — mở thân Case để ghi'); continue; }
+        try {
+          await api.post(`/interventions/${pa.id}/result`, {
+            decision: 'keep', outcome, note: note.trim(), observedOn: homNay || undefined, ky: pa.cycleNo, nhapCoSo: pa.nhap?.luc ?? null, tuLuoi: true,
+            ...thanKetQuaTuan({ kind: pa.kind, soBuoi: null }, '1', nguoiCuaPa(pa)),
+          });
+          ok.push(x.key);
+        } catch (e: any) { loiMoi[x.key] = e?.message ?? t('Không lưu được'); }
+      }
+    } catch (e: any) { for (const x of ds) loiMoi[x.key] = e?.message ?? t('Không lưu được'); }
+    setBusy(false); setLoi(loiMoi);
+    if (ok.length) { for (const d of ['/my-work', '/cases', '/students', '/tong-quan', '/followups']) invalidate(d); onDaLuu(ok); }
+    if (!Object.keys(loiMoi).length) onThoi();
+  };
+  return (
+    <section className="flex flex-col gap-3" aria-label={t('Ghi nhanh')}>
+      <p className="m-0 text-[13px] text-dim">{t('Ghi cùng một Tiến triển và nhận xét cho {n} HV — sửa riêng sau ở thân Case.', { n: ds.length })}</p>
+      <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+        {ds.map((x) => <li key={x.key} className={`rounded-md border px-2 py-0.5 text-[13px] ${loi[x.key] ? 'border-[color:var(--cs-bad)]' : ''}`} style={loi[x.key] ? undefined : { borderColor: 'var(--line)' }}>
+          {x.studentName}{x.kn ? ` · ${skillShort(x.kn)}` : ''}{loi[x.key] && <span className="block text-xs text-bad">⚠ {loi[x.key]}</span>}</li>)}
+      </ul>
+      <div>
+        <span id="gn-tt" className="mb-1.5 block text-[13px] font-semibold text-slate-300">{t('Tiến triển')}<span aria-hidden className="text-bad"> *</span></span>
+        <div className="hop-chon" role="group" aria-labelledby="gn-tt">
+          {FOLLOWUP_OUTCOMES.map((x) => <button key={x} type="button" className="hop-chon-o" aria-pressed={outcome === x} onClick={() => setOutcome(x)}>{dich(outcomeLabelFor(x))}</button>)}
+        </div>
+      </div>
+      <label className="flex flex-col gap-1.5">
+        <span className="flex items-baseline justify-between text-[13px] font-semibold text-slate-300"><span>{t('Nhận xét chung')}<span aria-hidden className="text-bad"> *</span></span>
+          <span className="font-normal tabular-nums text-faint">{n} / {TRAN_CHU.ketQuaPa}</span></span>
+        <textarea className="field w-full" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Ví dụ: HV học được gì, còn yếu gì')} />
+      </label>
+      {daBam && thieu && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {thieu}</p>}
+      <span className="flex justify-end gap-2">
+        <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" disabled={busy} onClick={onThoi}>{t('Huỷ')}</button>
+        <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" disabled={busy || !ds.length} onClick={() => void gui()}>
+          {busy ? t('Đang lưu…') : Object.keys(loi).length ? t('Thử lại · {n} HV', { n: Object.keys(loi).length }) : t('Lưu · {n} HV', { n: ds.length })}</button>
+      </span>
+    </section>
+  );
+}
