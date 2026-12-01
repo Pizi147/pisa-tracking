@@ -211,7 +211,8 @@ export function viecHoSoTvv(p: Principal, o: { today: string; tatCa: boolean; br
   ).all(...thamSoLoc, ...thamSo, ...(dkGiu.length && emToi.length ? [JSON.stringify(emToi)] : [])) as any[];
   const out: WorkItem[] = [];
   /* [XM7] #2070 (Việc để sau 25/11): giữ từng em (lớp · tên · thiếu gì) để dòng gộp mở ra "lớp · em · Thiếu: …" — cùng câu đọc, 0 câu thêm. */
-  const theoNguoi = new Map<number | null, { mine: boolean; em: Set<number>; truong: Map<string, number>; con: { r: any; thieu: string[] }[]; han: string | null; giaoBoi: string | null; kt: Set<string | null> }>();
+  /* d26 (N109 ⑤): MỘT dòng mỗi (người giữ × lớp) — "MB FT 102 · 3 HV · Email · Target"; khoá nhóm `{người}|{lớp}`. */
+  const theoNguoi = new Map<string, { ownerId: number | null; lop: { id: number | null; code: string | null }; mine: boolean; em: Set<number>; truong: Map<string, number>; con: { r: any; thieu: string[] }[]; han: string | null; giaoBoi: string | null; kt: Set<string | null> }>();
   for (const r of ds.sort((x, y) => soSanhLop({ code: x.class_code }, { code: y.class_code }) || String(x.full_name).localeCompare(String(y.full_name), 'vi'))) {
     const goc = giu(r.branch_id ?? null, r.tvv ?? null, o.tatCa);
     const thieu = thieuHoSoEm(r);
@@ -219,7 +220,8 @@ export function viecHoSoTvv(p: Principal, o: { today: string; tatCa: boolean; br
     /* LPB-1: em đã giao (Bổ sung hồ sơ) rời nhóm của người mặc định, vào nhóm người được giao. */
     const chu = chuKhung(p, o.tatCa, 'bo_sung_ho_so', r.id, goc);
     if (!chu) continue;
-    const g = theoNguoi.get(chu.ownerId) ?? { mine: chu.mine, em: new Set<number>(), truong: new Map<string, number>(), con: [], han: null, giaoBoi: null, kt: new Set<string | null>() };
+    const kg = `${chu.ownerId ?? 'ql'}|${r.class_id ?? 0}`;
+    const g = theoNguoi.get(kg) ?? { ownerId: chu.ownerId, lop: { id: (r.class_id ?? null) as number | null, code: (r.class_code ?? null) as string | null }, mine: chu.mine, em: new Set<number>(), truong: new Map<string, number>(), con: [], han: null, giaoBoi: null, kt: new Set<string | null>() };
     if (g.em.has(r.id)) continue;
     if (chu.han && (!g.han || chu.han < g.han)) g.han = chu.han;   // LPB-1: hạn đặt tay của em sớm nhất = hạn của dòng gộp
     g.giaoBoi ??= chu.giaoBoi ?? null;
@@ -227,15 +229,16 @@ export function viecHoSoTvv(p: Principal, o: { today: string; tatCa: boolean; br
     g.kt.add(khongTvvDong(chu, r.tvv));   // VAI-1 XM-2: dòng gộp mang lý do khi MỌI em cùng một lý do
     g.con.push({ r, thieu: thieu.map((m) => m.label) });
     for (const m of thieu) g.truong.set(m.label, (g.truong.get(m.label) ?? 0) + 1);
-    theoNguoi.set(chu.ownerId, g);
+    theoNguoi.set(kg, g);
   }
-  for (const [ownerId, g] of theoNguoi) {
-    const khoa = `bo-sung-ho-so:${ownerId ?? 'ql'}`;
+  for (const g of theoNguoi.values()) {
+    const ownerId = g.ownerId;
+    const khoa = `bo-sung-ho-so:${ownerId ?? 'ql'}:${g.lop.id ?? 0}`;
     /* Rà #517: link mở đúng tập đếm — TVV: em của mình; QL: em CHƯA có TVV (`tvv=chua` của `/hoc-vien-lop`). Cùng tập với chip "Thiếu thông tin" (em có lớp đang học). */
     const href = ownerId === p.userId && !ql ? '/hoc-vien?phamVi=cua-toi&view=thieu_tt' : g.mine ? '/hoc-vien?view=thieu_tt&tvv=chua' : '/hoc-vien?view=thieu_tt';
     out.push({
       key: khoa, group: 'bo_sung_ho_so', urgency: 'normal',
-      studentId: null, studentName: 'Hồ sơ học viên', classId: null, classCode: null,
+      studentId: null, studentName: 'Hồ sơ học viên', classId: g.lop.id, classCode: g.lop.code,
       attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: g.em.size, emIds: [...g.em],
       reason: [...g.truong].map(([ten, n]) => `${ten} ${n}`).join(' · '),
       tieuDe: `Bổ sung hồ sơ thiếu · ${g.em.size} HV`, actionLabel: 'Bổ sung',

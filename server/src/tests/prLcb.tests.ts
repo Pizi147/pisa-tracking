@@ -97,7 +97,8 @@ export async function runPrLcbTests(t: YThucTestKit) {
   // ------------------------------------------------------------------ (b) tuần Final: một việc, đỏ, xong khi đủ lệnh
   check('LCb-b · FOU tuần Final: MỘT việc quá hạn, không "placement"; OV-3b đủ nháp chưa lệnh → "4 HV · đủ nháp, chưa chốt"; chốt đủ → hết; huỷ một → "1 HV chưa chốt"', () => {
     const l = taoLop('FOU', 8, 4);
-    const cuaLop = () => items(QL).filter((i) => i.classId === l.classId);
+    /* VH3 d26: Bổ sung hồ sơ (HV dựng không email) nay mang lớp — ngoài phạm vi phép kiểm này. */
+    const cuaLop = () => items(QL).filter((i) => i.classId === l.classId && i.group !== 'bo_sung_ho_so');
     let v = cuaLop();
     assert(v.length === 1 && v[0].group === 'chot_len_ft' && v[0].urgency === 'overdue', JSON.stringify(v.map((i) => [i.group, i.urgency])));
     assert(!items(QL).some((i) => i.group === 'placement'), 'còn nhóm placement');

@@ -152,7 +152,7 @@ function PanelBoSungHoSo({ emIds, lop, ten, thieu, onDong, onDaLam }: { emIds: r
   const dsHv = (
     <DsEmBanGiao nhan={t('Học viên cần bổ sung')} ds={ds.map((id) => ({ id, ten: ten(id) }))} chon={ds[i]} onChon={(id) => setI(ds.indexOf(id))}
       trangThai={(e) => (xong.includes(e.id) ? { khoa: 'du', nhan: '✓' } : null)}
-      phu={(e) => chuThieu(e.id)} />
+      nhanPhai={(e) => chuThieu(e.id)} />
   );
   /* PTA rà #2453 (N113, LPB-1): việc khung Bổ sung hồ sơ — khối Phụ trách · Hạn · Theo dõi + Nhật ký của HV đang mở (đơn vị việc = HV, máy chủ `SID_KHUNG`). */
   const k = useMemo<KhungCuaViec>(() => ({ loai: 'bo_sung_ho_so', id: ds[i] }), [ds, i]);
