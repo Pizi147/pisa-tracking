@@ -111,7 +111,7 @@ export type ChaSos = {
 
 /** TUYEN-0 `tomTat` — chuỗi chấm một tuyến (bảng nhiều em, hồ sơ). */
 export type TomTuyen = { loai: string; khoa: string; tieuDe: string; em: number; xong: number; tong: number; soDang: number;
-  dangO: { ten: string; nguoi: string | null; han: string | null; viec?: { loai: string; id: number } | null; laToi?: boolean; /** N84 / N102: việc của bước đang Khẩn cấp. */ khan?: boolean } | null; ketThuc: boolean; chuoi: TrangThaiBuoc[];
+  dangO: { ten: string; nguoi: string | null; han: string | null; viec?: { loai: string; id: number } | null; laToi?: boolean; /** N84 / N102: việc của bước đang Khẩn cấp. */ khan?: boolean; /** XM KC-3: bước ngoài quyền xem nội dung → không link. */ khongQuyen?: boolean } | null; ketThuc: boolean; chuoi: TrangThaiBuoc[];
   /** TUYEN-4: ngày tuyến xong ("Xong {ngày}" ở hồ sơ). */ ketThucLuc?: string | null };
 
 export type YThucHocVien = {
