@@ -64,7 +64,7 @@ function SeGiao({ g, hanBanGiao, ngayNay }: { g: NonNullable<XemChuyenLopData['s
           </div>
         ))}
       </dl>
-      {ngayNay && <p className="mb-0 mt-2 text-[13px] text-dim">{t('Chuyển ngay hôm nay: không giao việc Trao đổi với PH (TVV) và Nhận thông tin (BPXL).')}</p>}
+      {ngayNay && <p className="mb-0 mt-2 text-[13px] text-dim">{t('Chuyển hôm nay: không sinh việc Trao đổi với PH, Nhận thông tin.')}</p>}
     </section>
   );
 }
@@ -370,7 +370,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
               )}
             </Truong>
             {!dx && dich && dangHoc && dich.chiNhanhId !== dangHoc.chiNhanhId && (
-              <p className="m-0 text-xs text-soon">{t('Head chi nhánh và GVCN lớp mới sẽ nhận thông báo “Sắp nhận”.')}</p>
+              <p className="m-0 text-xs text-soon">{t('Head, GVCN lớp mới nhận thông báo “Sắp nhận”.')}</p>
             )}
             <Truong nhan={dx ? t('Từ tuần') : t('Tuần bắt đầu')} batBuoc={!dx} tuyChon={dx} as="div" loi={lf.loiCua(loi, 'tuan')}>
               {dx ? <OTuan tuanChon={tuanChon} rong value={tuan} onChange={setTuan} ariaLabel={t('Từ tuần')} chuaChon={t('Chưa chọn')} />
@@ -391,7 +391,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
           {/* LPB-2b (mockup v28 L1a / L1b): ai nhận ba việc tự giao — lưu ý hậu quả của lệnh, không phải chú thích tĩnh. */}
           {!dx && xemLop?.seGiao && <SeGiao g={xemLop.seGiao} hanBanGiao={hanGvcn} ngayNay={ngayNay} />}
           {dx ? (
-            <p className="mb-0 mt-3 text-xs text-slate-400">{t('Gửi Head duyệt · trả lời trong {n} ngày · xem ở Yêu cầu của tôi', { n: hanDuyetNgay() })}</p>
+            <p className="mb-0 mt-3 text-xs text-slate-400">{t('Gửi Head duyệt · trả lời trong {n} ngày', { n: hanDuyetNgay() })}</p>
           ) : toClassId && (
             <Khoi tieuDe={ngayNay ? `⚠ ${t('Khi chuyển, web sẽ — chuyển ngay (có Hoàn tác)')}` : t('Khi chuyển, web sẽ')}>
               {!xemLop ? <p className="m-0 text-sm text-slate-400">{xem.error ? xem.error.message : t('Đang xem trước…')}</p> : (

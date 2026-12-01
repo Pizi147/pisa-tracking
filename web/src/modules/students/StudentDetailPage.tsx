@@ -358,8 +358,8 @@ export default function StudentDetailPage() {
             </div>
           </div>
           {lopCu && <DaiChiXem>{lopCu.gvcn
-            ? t('HV chuyển sang {lop} từ {tu} · bạn xem được tới {den} · việc của HV do GV lớp {lop} và GVCN {gvcn} làm', { lop: lopCu.lopMoi ?? '—', tu: lopCu.tu ? ngay(lopCu.tu, homNay) : '—', den: ngay(lopCu.den, homNay), gvcn: lopCu.gvcn })
-            : t('HV chuyển sang {lop} từ {tu} · bạn xem được tới {den} · việc của HV do GV lớp {lop} làm', { lop: lopCu.lopMoi ?? '—', tu: lopCu.tu ? ngay(lopCu.tu, homNay) : '—', den: ngay(lopCu.den, homNay) })}</DaiChiXem>}
+            ? t('Đã sang {lop} từ {tu} · bạn xem tới {den} · GV lớp {lop}, GVCN {gvcn} làm việc', { lop: lopCu.lopMoi ?? '—', tu: lopCu.tu ? ngay(lopCu.tu, homNay) : '—', den: ngay(lopCu.den, homNay), gvcn: lopCu.gvcn })
+            : t('Đã sang {lop} từ {tu} · bạn xem tới {den} · GV lớp {lop} làm việc', { lop: lopCu.lopMoi ?? '—', tu: lopCu.tu ? ngay(lopCu.tu, homNay) : '—', den: ngay(lopCu.den, homNay) })}</DaiChiXem>}
           {data.archivedAt ? <TomTatLuuTru studentId={data.id} target={cy?.target ?? null} kck={!!cy?.khongCamKet} ketThuc={data.status === 'finished' ? null : data.finishedAt ?? null} />
             : <DongThongTin tt={data.dauHoSo.thongTin} tvv={data.tvv?.ten ?? data.consultantName} mon={cy?.monHoc ?? null}
               /* L6 / 2.3 (chủ SP 13/11) · ③ K5: GV lớp (không sửa thẳng Target) — nhắc + "Đề xuất sửa" ở ô Target, thay việc "Điền Target" (không vào số việc). */

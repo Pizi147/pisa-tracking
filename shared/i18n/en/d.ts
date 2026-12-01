@@ -250,7 +250,7 @@ const EN_D_WEB = {
   'Đã gửi Head duyệt — xem ở Yêu cầu của tôi': 'Sent to Head — see My requests',
   'Không cần theo dõi Case này vì:': 'Stop tracking this case because:',
   'Ví dụ: HV nghỉ ốm cả tuần Test': 'E.g. Off sick the whole test week',
-  'Gửi Head duyệt · trả lời trong {n} ngày · xem ở Yêu cầu của tôi': 'Send to Head · reply within {n} days · see My requests',
+  'Gửi Head duyệt · trả lời trong {n} ngày': 'Sent for Head approval · reply within {n} days',
 
   /* Vi phạm: chi tiết, xoá */
   'Đã xoá vi phạm': 'Incident deleted',
