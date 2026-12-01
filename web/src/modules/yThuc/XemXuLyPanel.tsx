@@ -76,7 +76,9 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone }: {
     setTt({ ngay: d.performedOn ?? '', moTa: d.note ?? '', nguoi: d.nguoiNgoai ? { kieu: 'ngoai', ten: d.nguoiNgoai } : d.nguoiId ? { kieu: 'tai_khoan', id: d.nguoiId, ten: d.nguoi ?? '' } : null });
   };
   const dong = () => { setSua(false); setTt(null); setHoiXoa(false); setLyDo(''); setLoiMay(null); onClose(); };
-  const loiTt = tt ? (tt.moTa.trim().length < CHU_TOI_THIEU ? t('Mô tả cần ít nhất {n} ký tự', { n: CHU_TOI_THIEU }) : d?.status === 'done' && !tt.ngay ? t('Chọn ngày thực hiện') : d?.status === 'done' ? nguoiThieu(tt.nguoi, true) : null) : null;
+  /* PTA 03/12 (⑤): lần đã thực hiện — Mô tả KHÔNG bắt buộc như lúc tạo (trống → máy ghi câu "{bậc} · {vi phạm}"); có chữ thì ≥ N. Đề xuất (Lý do) giữ bắt buộc. */
+  const ngan = (x: string) => (d?.status === 'done' ? x.trim().length > 0 && x.trim().length < CHU_TOI_THIEU : x.trim().length < CHU_TOI_THIEU);
+  const loiTt = tt ? (ngan(tt.moTa) ? t('Mô tả cần ít nhất {n} ký tự', { n: CHU_TOI_THIEU }) : d?.status === 'done' && !tt.ngay ? t('Chọn ngày thực hiện') : d?.status === 'done' ? nguoiThieu(tt.nguoi, true) : null) : null;
 
   const luuTt = async () => {
     setDaBam(true);
@@ -181,8 +183,8 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone }: {
                     <ChonNguoi nhom="nhan_vien" value={tt.nguoi} onChange={(v) => setTt({ ...tt, nguoi: v })} studentId={d.studentId} />
                   </Truong>
                 </Hang2>
-                <Truong nhan={t('Mô tả')} batBuoc loi={daBam && tt.moTa.trim().length < CHU_TOI_THIEU ? t('Cần ít nhất {n} ký tự', { n: CHU_TOI_THIEU }) : null} dem={{ co: tt.moTa.trim().length, can: CHU_TOI_THIEU }}>
-                  <textarea className="field w-full" rows={3} value={tt.moTa} onChange={(e) => setTt({ ...tt, moTa: e.target.value })} />
+                <Truong nhan={t('Mô tả')} batBuoc={d.status !== 'done'} tuyChon={d.status === 'done'} loi={daBam && ngan(tt.moTa) ? t('Cần ít nhất {n} ký tự', { n: CHU_TOI_THIEU }) : null} dem={{ co: tt.moTa.trim().length, can: CHU_TOI_THIEU }}>
+                  <textarea className="field w-full" rows={3} value={tt.moTa} onChange={(e) => setTt({ ...tt, moTa: e.target.value })} placeholder={d.status === 'done' ? t('Để trống: máy ghi bậc · vi phạm') : undefined} />
                 </Truong>
                 {loiMay && <p className="m-0 text-xs text-late" role="alert">{loiMay}</p>}
               </Khoi>

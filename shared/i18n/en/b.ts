@@ -1622,7 +1622,7 @@ const EN_B_MAY = {
   'Mini Test đã đạt': 'Mini Test passed',
   'Mini Test {phanTram}% chưa đạt (cần từ 70%) — Head xử lý từng trường hợp': 'Mini Test {phanTram}% not passed (70% needed) — a Head handles each one',
   'Không tìm thấy Mini Test.': 'Mini Test not found.',
-  'Bạn không có quyền {x} Mini Test của học viên này.': 'You cannot {x} this student’s Mini Test.',
+  'Bạn không có quyền {x} Mini Test của học viên này — người dạy PA, GVCN hoặc Head ghi được.': 'You cannot {x} this student’s Mini Test — the PA teacher, homeroom teacher or Head can.',
   'sửa': 'edit',
   'Sửa Mini Test': 'Edit Mini Test',
   'Tiến bộ — {ghiChu}': 'Progress — {ghiChu}',
