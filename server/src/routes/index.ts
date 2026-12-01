@@ -674,7 +674,9 @@ api.get('/my-work/theo-doi', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = principalOf(req);
   /* TUYEN-0 (N72 ①): `tuyen` = một dòng một tuyến Ý thức & Phối hợp (gom việc N58 của tuyến — dòng `viec`); `nhom` cho web hiện tại, bỏ việc của tuyến đã "Bỏ theo dõi". */
-  return tuyenSvc.voiTuyen(p, giaoViecSvc.viecTheoDoi(p));
+  /* PR Theo dõi việc: + việc chấm / Báo cáo PH / Case (câu riêng — câu chính đã 19 / 20 vế UNION). */
+  const v = giaoViecSvc.viecTheoDoi(p);
+  return tuyenSvc.voiTuyen(p, { nhom: [...v.nhom, ...theoDoiViecSvc.nhomTheoDoiViec(p)] as typeof v.nhom });
 }));
 /** CV-M2b (PTA 02/12): mục "Vừa xong 7 ngày" — việc của tôi xong trong 7 ngày. Chỉ gọi khi mở mục (không vào /my-work, không số đếm). */
 api.get('/my-work/vua-xong', requireAuth, wrap((req) => {

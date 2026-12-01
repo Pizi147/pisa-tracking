@@ -46,7 +46,7 @@ import { ghiViecMo } from '../../lib/hdNgCanh.ts';
 import { useGiaoViec } from './KhoiGiaoViec.tsx';
 import { BocThan, type KhungCuaViec } from './KhungViecChung.tsx';
 import { KhoiDauCham, PanelNhapDiemTuan, chanViecTiep, hetViec } from './PanelNhapDiemTuan.tsx';
-import { KhoiTheoDoiCase } from './KhoiTheoDoiCase.tsx';
+import { KhoiTheoDoiCase, caseCuaViec } from './KhoiTheoDoiCase.tsx';
 import { khoaChamTheoDoi, useTheoDoiViec } from './theoDoiViec.tsx';
 import { dauTuViec } from './dauPanelViec.tsx';
 const PanelChotNgayThi = lazyHop(() => import('./PanelSauThi.tsx').then((x) => x.PanelChotNgayThi));
@@ -114,7 +114,7 @@ export function PanelViec(p: PropsViec) {
       <HienLaiPanel.Provider value={dangXemCase ? xem.lui : null}>
         <XemCaseViec.Provider value={caseId !== null ? () => xem.vao('case') : null}>
           <div ref={lopViec} hidden={dangXemCase}>
-            <BocThan k={khungCua(p.it)}><KhoiTheoDoiCase it={p.it}><PanelMotViec {...p} /></KhoiTheoDoiCase></BocThan>
+            <BocThan k={khungCua(p.it)}><KhoiTheoDoiCase caseId={caseCuaViec(p.it)}><PanelMotViec {...p} /></KhoiTheoDoiCase></BocThan>
           </div>
         </XemCaseViec.Provider>
       </HienLaiPanel.Provider>

@@ -9,8 +9,13 @@
  * Đọc: MỘT câu (id + người theo dõi + Nhật ký) sau câu kiểm quyền / chi nhánh. Không đụng `/my-work`.
  */
 import { db, tx } from '../db.ts';
-import { can, qlDiem, type Principal } from '../permissions.ts';
-import { PERMISSIONS } from '../../../shared/domain/index.ts';
+import { bangLop, can, loadPrincipal, qlDiem, type Principal } from '../permissions.ts';
+import { CASE_CATEGORY_SHORT, PERMISSIONS, quaHan30, type CaseCategory } from '../../../shared/domain/index.ts';
+import { demoToday, getConfig } from '../demoConfig.ts';
+import { listAttempts } from '../fasttrack/attempts.ts';
+import { gomBaiNhapDiem, type BaiChuaCham, type WorkItem } from './mywork.ts';
+import { viecBaoCaoPhGv } from '../classes/xuatBaoCaoPh.ts';
+import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { kiemNguoiNhanLo } from './giaoViec.ts';
@@ -53,7 +58,7 @@ function viecCua(p: Principal, loai: string, khoa: string): { loai: LoaiTheoDoiV
     const id = Number(k);
     if (!Number.isInteger(id) || id <= 0) throw badRequest('Khoá việc không hợp lệ.');
     const ctx = ctxSuaCaseNhieu([id]).get(id);
-    if (!ctx) throw notFound('Không tìm thấy Case.');
+    if (!ctx) throw notFound('Không tìm thấy Case');
     const cn = ctx.classId ? (db().prepare('SELECT branch_id FROM classes WHERE id = ?').get(ctx.classId) as { branch_id: number | null } | undefined)?.branch_id ?? null
       : (db().prepare('SELECT branch_id FROM students WHERE id = ?').get(ctx.studentId) as { branch_id: number | null } | undefined)?.branch_id ?? null;
     const coTheSua = can(p, PERMISSIONS.SOS_EDIT, ctx);
@@ -117,4 +122,79 @@ export function boTheoDoiViec(p: Principal, loai: string, khoa: string, uid: num
     writeAudit({ actorUserId: p.userId, action: 'theo_doi_viec.theo_doi', entityType: v.loai, entityId: id, entityLabel: v.ten, after: { khoa: v.khoa, bo: uid } });
   });
   return doc(v);
+}
+
+/** Dòng tab "Đang theo dõi" — cùng dáng `DongTheoDoi` (giaoViec.ts); `khoa` = khoá việc (mở panel), `viec` = dòng Công việc của việc chấm (panel Nhập điểm cần lượt / tuần). */
+export type DongTdViec = { loai: LoaiTheoDoiViec; refId: number; khoa: string; tieuDe: string; studentId: number | null; studentName: string | null; classCode: string | null;
+  phuTrach: string | null; han: string | null; quaHan: boolean; trangThai: 'mo' | 'xong'; nhanTrangThai: string; xongLuc: string | null; viec?: WorkItem };
+const TEN_NHOM: Record<LoaiTheoDoiViec, string> = { cham: 'Nhập điểm', bc_ph: 'Báo cáo PH', case: 'Case' };
+
+/**
+ * Tab "Đang theo dõi" (PTA 02/12): việc chấm / Báo cáo PH / Case tôi theo dõi. CÂU RIÊNG — câu chính `viecTheoDoi` đã 19 / 20 vế UNION (Turso ≤ 20, plan.md 1.4).
+ * Case: trạng thái đọc cùng câu (mở / đóng ≤ 7 ngày). Chấm · Báo cáo PH là việc TÍNH KHI ĐỌC → còn mở ⇔ CÙNG hàm của Công việc (`gomBaiNhapDiem` trên lượt của
+ * người giữ · `viecBaoCaoPhGv`) còn sinh đúng khoá đó; một lượt tính mỗi người giữ (chỉ khi có dòng). Việc tôi đang giữ không vào đây (đã ở "Của tôi").
+ * ponytail: việc tính khi đọc không có ngày xong → xong là rời tab, không vào "Vừa xong 7 ngày"; thêm cột xong vào `viec_khoa` nếu chủ SP cần.
+ */
+export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: string; mo: DongTdViec[]; vuaXong: DongTdViec[] }[] {
+  const today = demoToday();
+  const tu = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const rows = db().prepare(`SELECT t.loai, t.ref_id, k.khoa, sc.status, sc.closed_at, sc.student_id, sc.category, sc.topic, s.full_name, sc.owner_user_id AS owner, ou.full_name AS owner_ten,
+        (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = sc.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop
+      FROM viec_theo_doi t
+      LEFT JOIN viec_khoa k ON t.loai IN ('cham', 'bc_ph') AND k.id = t.ref_id
+      LEFT JOIN sos_cases sc ON t.loai = 'case' AND sc.id = t.ref_id
+      LEFT JOIN students s ON s.id = sc.student_id
+      LEFT JOIN users ou ON ou.id = sc.owner_user_id
+     WHERE t.user_id = ? AND t.loai IN ('cham', 'bc_ph', 'case') AND (k.id IS NOT NULL OR sc.status != 'done' OR sc.closed_at >= ?)`).all(p.userId, tu) as any[];
+  if (!rows.length) return [];
+  const out = new Map<LoaiTheoDoiViec, { mo: DongTdViec[]; vuaXong: DongTdViec[] }>();
+  const them = (d: DongTdViec) => { const g = out.get(d.loai) ?? out.set(d.loai, { mo: [], vuaXong: [] }).get(d.loai)!; (d.trangThai === 'mo' ? g.mo : g.vuaXong).push(d); };
+  /* Người giữ việc chấm / Báo cáo PH (phần `u{người}` / `bc-ph:{người}`) → lớp của các khoá đang theo dõi. */
+  const giu = new Map<number, Set<number>>();
+  for (const r of rows) {
+    const m = r.loai === 'cham' ? KHOA_CHAM.exec(r.khoa ?? '') : r.loai === 'bc_ph' ? KHOA_BC.exec(r.khoa ?? '') : null;
+    if (!m) continue;
+    r.u = Number(r.loai === 'cham' ? m[2] : m[1]); r.lopId = Number(r.loai === 'cham' ? m[1] : m[2]);
+    if (r.u !== p.userId) (giu.get(r.u) ?? giu.set(r.u, new Set()).get(r.u)!).add(r.lopId);
+  }
+  const moc = getConfig(KHOA_MOC_BC_PH_VIEC_GV) || today;
+  const ctCua = (id: number | null | undefined) => (id ? bangLop().get(id)?.ct ?? null : null);
+  const viecMo = new Map<string, { han: string | null; quaHan: boolean; lop: string | null; ten: string; nhan: string; viec?: WorkItem }>();
+  for (const [u, lops] of giu) {
+    const pu = loadPrincipal(u);
+    if (rows.some((r) => r.loai === 'cham' && r.u === u)) {
+      const dongs: BaiChuaCham[] = [];
+      for (const a of listAttempts(pu, { chiDangHoc: true, chiConO: true, classIds: [...lops] }).rows as any[]) {
+        if (a.status === 'cancelled') continue;
+        for (const c of (a.myPendingDetail ?? []) as any[]) dongs.push({ classId: a.classId ?? null, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null, kind: a.kind ?? null,
+          attemptId: a.id, studentId: a.studentId, studentName: a.studentName, skill: c.skill, deadline: c.deadline, ownerId: u, overdue: !!c.overdue, periodId: c.periodId ?? null, weekStart: c.weekStart ?? null });
+      }
+      for (const it of dongs.length ? gomBaiNhapDiem(pu, today, ctCua, dongs) : []) {
+        viecMo.set(`cham|${it.key}`, { han: it.due, quaHan: it.urgency === 'overdue', lop: it.classCode, ten: pu.fullName, nhan: it.statusLabel ?? 'Chưa nhập điểm',
+          viec: { ...it, mine: false, owner: pu.fullName } });
+      }
+    }
+    if (rows.some((r) => r.loai === 'bc_ph' && r.u === u)) {
+      for (const v of viecBaoCaoPhGv([{ userId: u, assignments: pu.assignments, lopCu: pu.lopPcHet }], today, moc)) {
+        viecMo.set(`bc_ph|bc-ph:${v.userId}:${v.classId}:${v.dot}`, { han: v.han, quaHan: v.han < today, lop: v.code, ten: v.ten, nhan: `còn ${v.thieu}/${v.soEm} HV` });
+      }
+    }
+  }
+  for (const r of rows) {
+    if (r.loai === 'case') {
+      if (r.owner === p.userId) continue;
+      const xong = r.status === 'done';
+      them({ loai: 'case', refId: r.ref_id, khoa: String(r.ref_id), tieuDe: `Case ${CASE_CATEGORY_SHORT[(r.category ?? r.topic) as CaseCategory] ?? ''}`.trim(), studentId: r.student_id,
+        studentName: r.full_name, classCode: r.lop ?? null, phuTrach: r.owner_ten ?? null, han: null, quaHan: false, trangThai: xong ? 'xong' : 'mo', nhanTrangThai: xong ? 'Đã đóng' : 'Đang mở',
+        xongLuc: xong ? r.closed_at : null });
+      continue;
+    }
+    const v = r.u !== p.userId ? viecMo.get(`${r.loai}|${r.khoa}`) : undefined;
+    if (!v) continue;
+    them({ loai: r.loai, refId: r.ref_id, khoa: r.khoa, tieuDe: `${TEN_NHOM[r.loai as LoaiTheoDoiViec]} · ${v.lop ?? ''}`, studentId: null, studentName: null, classCode: v.lop,
+      phuTrach: v.ten, han: v.han, quaHan: v.quaHan, trangThai: 'mo', nhanTrangThai: v.nhan, xongLuc: null, ...(v.viec ? { viec: v.viec } : {}) });
+  }
+  const xep = (a: DongTdViec, b: DongTdViec) => Number(b.quaHan) - Number(a.quaHan) || (a.han ?? '9999').localeCompare(b.han ?? '9999');
+  return LOAI_THEO_DOI_VIEC.filter((l) => out.has(l)).map((l) => ({ loai: l, ten: TEN_NHOM[l], mo: out.get(l)!.mo.filter((d) => !(d.quaHan && quaHan30(d.han, today))).sort(xep),   // N81: như câu chính
+    vuaXong: out.get(l)!.vuaXong.sort((a, b) => (b.xongLuc ?? '').localeCompare(a.xongLuc ?? '')) })).filter((g) => g.mo.length || g.vuaXong.length);
 }

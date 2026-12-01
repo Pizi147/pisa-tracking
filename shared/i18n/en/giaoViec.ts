@@ -56,6 +56,7 @@ export const EN_GIAO_VIEC = {
   'Không tìm thấy lớp của việc.': 'Class of this task not found.',
   'Chỉ người giữ việc hoặc Head thêm được người theo dõi.': 'Only the task owner or Head can add followers.',
   'Bạn không xem được việc này.': 'You cannot view this task.',
+  'Báo cáo PH · {lop}': 'Parent report · {lop}',   // tab Đang theo dõi (máy chủ `nhomTheoDoiViec`)
   'Chỉ người giữ việc hoặc Head bỏ được người theo dõi khác.': 'Only the task owner or Head can remove other followers.',
   'Mô tả vừa được người khác sửa — mở lại để xem.': 'Someone just edited the description — reopen to see it.',
   'Hạn vừa được người khác sửa — mở lại để xem.': 'Someone just changed the due date — reopen to see it.',

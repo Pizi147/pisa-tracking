@@ -939,7 +939,7 @@ function FormEm({ em, phan, form, dotTruoc, thang, homNay, du, nhap, onDoi, onRo
       {phan.coDiem && <DongDiem goc={em.goc} thang={thang} diemSua={form.diemSua} homNay={homNay} onDoi={(v) => onDoi((f) => ({ ...f, diemSua: v }))}
         boDiem={!!form.boDiem} onBoDiem={(v) => onDoi((f) => ({ ...f, boDiem: v }))} />}
       {tc.length > 1 && (
-        <div className="-mx-3 mt-3 grid items-center gap-x-3.5 gap-y-2 rounded-lg surface-2 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="-mx-3 mt-3 flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2 rounded-lg surface-2 px-3 py-2">
           <span id={`ca-em-${em.id}`} className="text-sm font-semibold text-slate-100">{t('Cả {n} tiêu chí', { n: tc.length })}</span>
           <DaiChon nhan={`ca-em-${em.id}`} ds={MUC_BC.map((m) => ({ k: m, chu: nhanMucBc(m), ten: nhanMucBc(m) }))} chon={mot} onChon={(k) => datCa(k as MucBc)} />
         </div>

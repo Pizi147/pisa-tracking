@@ -10,6 +10,8 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
   const { check, assert, conn, P } = t as any;
   const td: any = await import('../worklist/theoDoiViec.ts');
   const mw: any = await import('../worklist/mywork.ts');
+  const giaoViec: any = await import('../worklist/giaoViec.ts');
+  const tuyen: any = await import('../yThuc/tuyen.ts');
   const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const dem = <T>(fn: () => T): { x: T; n: number } => { xoaNho(); const s0 = soCauSql(); const x = trongBoNho(fn); return { x, n: soCauSql() - s0 }; };
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -19,6 +21,8 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
   xoaNho();
   const dong = (mw.myWork(P.coreTeacher, {}).dong as any[]).flatMap((x) => [x, ...(x.con ?? [])]);
   const kCham = dong.find((x) => /^score:\d+\|[a-z0-9_]+\|p\d+\|u\d+$/.test(x.key) && x.ownerId === P.coreTeacher.userId && x.classCode === 'MB FT 101')?.key as string;
+  /* TDV-4: việc chấm còn hạn (tab) — kCham seed quá hạn > 30 ngày (N81: rời tab). */
+  const kChamMo = dong.find((x) => /^score:\d+\|[a-z0-9_]+\|p\d+\|u\d+$/.test(x.key) && x.ownerId === P.coreTeacher.userId && x.urgency !== 'overdue')?.key as string;
   const kBc = dong.find((x) => x.group === 'bao_cao_ph' && String(x.key).startsWith(`bc-ph:${P.coreTeacher.userId}:`))?.key as string;
   const caseId = (conn.prepare(`SELECT sc.id FROM sos_cases sc JOIN enrollments e ON e.student_id = sc.student_id AND e.status = 'active'
       JOIN classes c ON c.id = e.class_id AND c.code = 'MB FT 101' ORDER BY sc.id LIMIT 1`).get() as any)?.id as number;
@@ -65,6 +69,36 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
     assert(doc.n <= TRAN.doc && them.n <= TRAN.them, `vượt trần: đọc ${doc.n}/${TRAN.doc} · thêm ${them.n}/${TRAN.them}`);
     assert(b.n <= a.n, `/my-work tăng câu: ${a.n} → ${b.n}`);
   }));
+
+  check('TDV-4 · tab Đang theo dõi: người theo dõi thấy việc chấm (kèm dòng Công việc cùng khoá) / Báo cáo PH / Case; người giữ việc không thấy lại; câu riêng — mọi câu ≤ 20 vế UNION, trần câu', () => thu(() => {
+    const gv: any = td; const giao = giaoViec, ng = P.subjectTeacher;   // người theo dõi KHÁC người giữ (lrTeacher seed = GVCN = người giữ)
+    assert(kChamMo, 'seed: cần việc chấm còn hạn của GVCN');
+    for (const k of [kCham, kChamMo]) td.themTheoDoiViec(P.coreTeacher, 'cham', k, { userIds: [ng.userId] });
+    td.themTheoDoiViec(P.mbManager, 'cham', kChamMo, { userIds: [P.coreTeacher.userId] });   // người giữ tự theo dõi việc mình → vẫn chỉ ở "Của tôi"
+    if (kBc) td.themTheoDoiViec(P.coreTeacher, 'bc_ph', kBc, { userIds: [ng.userId] });
+    td.themTheoDoiViec(P.mbManager, 'case', String(caseId), { userIds: [ng.userId] });
+    /* Bắt mọi câu SQL (prepare vá ở db.ts luôn đi qua prototype) — đếm vế UNION từng câu như PR-DEPLOY (3b). */
+    const proto = Object.getPrototypeOf(conn), goc = proto.prepare, cau: { f: string; sql: string }[] = [];
+    let f = '';
+    proto.prepare = function (this: unknown, sql: string) { cau.push({ f, sql }); return goc.call(this, sql); };
+    let r: any[] = [], n = 0;
+    try {
+      f = 'chinh'; xoaNho(); giao.viecTheoDoi(ng); tuyen.theoDoiTuyen(ng);
+      f = 'rieng'; ({ x: r, n } = dem(() => gv.nhomTheoDoiViec(ng)));
+    } finally { proto.prepare = goc; }
+    const ve = (k: string) => Math.max(0, ...cau.filter((c) => c.f === k).map((c) => (c.sql.replace(/'(?:[^']|'')*'/g, "''").match(/\bUNION\b/gi) ?? []).length + 1));
+    console.log(`    tab: ${n} câu · vế UNION lớn nhất: câu chính + tuyến ${ve('chinh')} · câu riêng ${ve('rieng')}`);
+    assert(ve('chinh') <= 20 && ve('rieng') <= 20, `vượt 20 vế UNION: chính ${ve('chinh')} · riêng ${ve('rieng')}`);
+    assert(n <= TRAN.tab, `tab vượt trần câu: ${n}/${TRAN.tab}`);
+    const tim = (l: string, k: string) => r.find((g) => g.loai === l)?.mo.find((d: any) => d.khoa === k);
+    const c = tim('cham', kChamMo);
+    assert(!tim('cham', kCham), 'N81: việc chấm quá hạn > 30 ngày vẫn ở tab');
+    assert(c && c.viec?.key === kChamMo && c.viec.mine === false && c.phuTrach, `chấm: ${JSON.stringify(r)}`);
+    if (kBc) assert(tim('bc_ph', kBc)?.classCode, `Báo cáo PH: ${JSON.stringify(r)}`);
+    const chu = (conn.prepare('SELECT owner_user_id AS u FROM sos_cases WHERE id = ?').get(caseId) as any)?.u;
+    if (chu !== ng.userId) assert(tim('case', String(caseId))?.studentName, `Case: ${JSON.stringify(r)}`);
+    assert(!gv.nhomTheoDoiViec(P.coreTeacher).some((g: any) => g.loai === 'cham' && g.mo.some((d: any) => d.khoa === kCham)), 'người giữ việc thấy việc mình ở Đang theo dõi');
+  }));
 }
-/** Trần câu = đo + đệm (02/12): đọc = kiểm lớp / quyền + 1 câu đọc · thêm = kiểm + người nhận + ghi + đọc lại. */
-const TRAN = { doc: 4, them: 12 };
+/** Trần câu = đo + đệm (02/12): đọc = kiểm lớp / quyền + 1 câu đọc · thêm = kiểm + người nhận + ghi + đọc lại · tab = 1 câu + mỗi người giữ (nạp vai + lượt + Báo cáo PH; đo 21). */
+const TRAN = { doc: 4, them: 12, tab: 26 };
