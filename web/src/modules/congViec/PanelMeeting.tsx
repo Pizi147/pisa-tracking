@@ -20,13 +20,14 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
 import type { Tuyen } from '../yThuc/kieu.ts';
 import { MucViecCon } from './MucViecCon.tsx';
+import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 
 /** `GET /phoi-hop-sos/:id/meeting` — hai phần (Xếp lịch họp · Kết quả meeting) + id việc Trao đổi với PH sau Meeting của TVV. */
 export type MeetingBaPhan = { phoiHopId: number; phan: KhoiGv[]; baoPhId: number | null;
   /** Bối cảnh đầu panel (G8a): SOS của lượt · ngày + GVCN xác nhận · ghi chú GVCN · PH (null = người xem không được thấy liên hệ). */
   boiCanh: { sos: number | null; ngay: string | null; gvcn: string | null; ghiChu: string | null; phuHuynh: { ten: string | null; quanHe: string | null; sdt: string | null } | null };
   /** TUYEN-0: tuyến Phối hợp SOS của em × lượt (Meeting: GVCN xác nhận → Xếp lịch họp → Kết quả meeting cuối). */ tuyen?: Tuyen | null };
-/** "0903 118 260" — chỉ để đọc; `tel:` giữ số gốc. */
+/** "0903 118 260" — chỉ để đọc (N126 ⑱: số PH là chữ, không nút / link gọi). */
 const sdtDoc = (s: string) => s.replace(/\D/g, '').replace(/^(\d{4})(\d{3})(\d+)$/, '$1 $2 $3');
 export const duongMeeting = (phoiHopId: number) => `/phoi-hop-sos/${phoiHopId}/meeting`;
 
@@ -64,7 +65,8 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
     : { huy: { nhan: t('Đóng'), onClick: onDong }, chinh: viecTiep };
   if (error) return <KhungPanel hd="phoi-hop-sos" tieuDe={tieuDe} dau={dau} onDong={onDong}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!phan) return <KhungPanel hd="phoi-hop-sos" tieuDe={tieuDe} dau={dau} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
-  const datPhan = (g: KhoiGv) => { setBan(phan.map((x) => (x.id === g.id ? g : x))); onDaLam(); };
+  /* KC-1 (N126 ⑨): đổi thuộc tính (Khẩn · hạn · theo dõi) không phải "xong" — `onDaLam` chỉ khi đổi trạng thái (`onDaDoi` của khối). */
+  const datPhan = (g: KhoiGv, doiTrangThai = false) => { setBan(phan.map((x) => (x.id === g.id ? g : x))); if (doiTrangThai) onDaLam(); };
   const lichSu = [...phan.flatMap((g) => dongLichSuGiao(g, hn, g.meeting?.ten)), ...dongLichSuGiao(bp.g, hn, t('Trao đổi với PH'))].sort((a, b) => b.luc.localeCompare(a.luc));
   const tuyen = data?.tuyen ?? null;
   const minh = toiPhan ? phan.find((g) => g.id === toiPhan.id) ?? toiPhan : null;
@@ -81,7 +83,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
         {/* TUYEN-2: Phụ huynh nằm trong nội dung bước GVCN xác nhận (máy chủ, chỉ người xem được em); người không đọc được bước đó (BPXL) giữ dòng liên hệ riêng. */}
         {bc?.phuHuynh && (bc.phuHuynh.ten || bc.phuHuynh.sdt) && !tuyen.buoc.some((b) => b.coNoiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Trao đổi với PH')) && <BoiCanh dong={[
           [t('Phụ huynh'), <span className="flex flex-wrap items-center gap-x-1.5">{bc.phuHuynh.ten}{bc.phuHuynh.ten && bc.phuHuynh.quanHe ? ` (${bc.phuHuynh.quanHe})` : ''}
-            {bc.phuHuynh.sdt && <>{bc.phuHuynh.ten ? ' · ' : ''}<a className="link tabular-nums max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center" href={`tel:${bc.phuHuynh.sdt.replace(/\D/g, '')}`}>{sdtDoc(bc.phuHuynh.sdt)}</a></>}</span>],
+            {bc.phuHuynh.sdt && <>{bc.phuHuynh.ten ? ' · ' : ''}<span className="tabular-nums">{sdtDoc(bc.phuHuynh.sdt)}</span></>}</span>],
         ]} />}
         {!htMoi && <PhanMeeting g={minh} dat={datPhan} reload={reload} trongPanel baoChan={setNutPhan} huyNgoai={coHuy ? { mo: hopHuy, datMo: setHopHuy } : undefined} />}
         <MucViecCon g={minh} onDoi={reload} />
@@ -101,7 +103,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
         {bc && <BoiCanh dong={[
           [bc.sos ? t('Lên SOS {n}', { n: bc.sos }) : t('GVCN xác nhận'), [bc.ngay ? shortDate(bc.ngay, hn) : null, bc.gvcn ? t('GVCN {ten}', { ten: bc.gvcn }) : null, bc.ghiChu].filter(Boolean).join(' · ') || null],
           [t('Phụ huynh'), bc.phuHuynh?.ten || bc.phuHuynh?.sdt ? <span className="flex flex-wrap items-center gap-x-1.5">{bc.phuHuynh.ten}{bc.phuHuynh.ten && bc.phuHuynh.quanHe ? ` (${bc.phuHuynh.quanHe})` : ''}
-            {bc.phuHuynh.sdt && <>{bc.phuHuynh.ten ? ' · ' : ''}<a className="link tabular-nums max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center" href={`tel:${bc.phuHuynh.sdt.replace(/\D/g, '')}`}>{sdtDoc(bc.phuHuynh.sdt)}</a></>}</span> : null],
+            {bc.phuHuynh.sdt && <>{bc.phuHuynh.ten ? ' · ' : ''}<span className="tabular-nums">{sdtDoc(bc.phuHuynh.sdt)}</span></>}</span> : null],
         ]} />}
         {phan.map((g) => <PhanMeeting key={g.id} g={g} dat={datPhan} reload={reload} />)}
         {bp.g && <DongBaoPh g={bp.g} />}
@@ -138,7 +140,7 @@ const TheTrangThai = ({ xong, chu }: { xong: boolean; chu: string }) => (
  */
 /** TUYEN-2: nút Hoàn thành của phần đang mở — panel vẽ ở chân. */
 type NutPhan = { mo: boolean; dang: boolean; loi: string | null; lam: () => void };
-export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai }: { g: KhoiGv; dat: (g: KhoiGv) => void; reload: () => void;
+export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai }: { g: KhoiGv; /** KC-1: `doiTrangThai` = Hoàn thành / mở lại / huỷ / khôi phục họp. */ dat: (g: KhoiGv, doiTrangThai?: boolean) => void; reload: () => void;
   /** CV-2 (N97, PTA chốt XM-5): Huỷ họp mở từ ⋯ đầu panel — trạng thái hộp do panel giữ, phần họp không vẽ nút riêng. */ huyNgoai?: { mo: boolean; datMo: (b: boolean) => void };
   /** TUYEN-2 (T6a): panel một phần — khối Phụ trách · Hạn đã ở đầu panel; đầu khối "{phần} · phần của bạn", không khung viền. */ trongPanel?: boolean;
   /** TUYEN-2 (T6, PTA chốt): báo nút Hoàn thành lên chân panel — không vẽ nút trong khối. */ baoChan?: (n: NutPhan | null) => void }) {
@@ -175,7 +177,7 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai }: {
     setDang(true); setLoi(null);
     try {
       const moi = await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/xong`, { ngayGio: xep && ngay ? `${ngay}${gio ? ` ${gio}` : ''}` : null, ketQua: kq.trim() || null });
-      setSua(false); dat(moi); lamMoiGiaoViec(g.studentId); if (!xep && !xong) reload();   // N67: Xếp lịch họp tự xong theo Kết quả
+      setSua(false); dat(moi, true); lamMoiGiaoViec(g.studentId); if (!xep && !xong) reload();   // N67: Xếp lịch họp tự xong theo Kết quả
       if (!xong) setVuaXong(Date.now() + 10_000); else toast.push('ok', t('Đã lưu'));
     } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); if (e?.status === 409) reload(); } finally { setDang(false); }
   };
@@ -186,18 +188,18 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai }: {
   useEffect(() => () => baoChan?.(null), []);   // eslint-disable-line react-hooks/exhaustive-deps
   const hoanTac = async () => {
     setVuaXong(null);
-    try { dat(await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/mo-lai`)); lamMoiGiaoViec(g.studentId); if (!xep) reload(); toast.push('ok', t('Đã hoàn tác')); }
+    try { dat(await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/mo-lai`), true); lamMoiGiaoViec(g.studentId); if (!xep) reload(); toast.push('ok', t('Đã hoàn tác')); }
     catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); reload(); }
   };
   const huyHop = async () => {
     setDang(true);
     try {
-      dat(await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/huy-hop`, { lyDo: lyDoHuy.trim() || null })); setHopHuy(false); setLyDoHuy(''); lamMoiGiaoViec(g.studentId); reload();
+      dat(await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/huy-hop`, { lyDo: lyDoHuy.trim() || null }), true); setHopHuy(false); setLyDoHuy(''); lamMoiGiaoViec(g.studentId); reload();
       toast.hoanTac(t('Đã huỷ họp'), () => { void khoiPhuc(); }, { key: `huy-hop:${g.id}` });
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); reload(); } finally { setDang(false); }
   };
   const khoiPhuc = async () => {
-    try { dat(await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/khoi-phuc-hop`)); lamMoiGiaoViec(g.studentId); reload(); toast.push('ok', t('Đã khôi phục họp')); }
+    try { dat(await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/khoi-phuc-hop`), true); lamMoiGiaoViec(g.studentId); reload(); toast.push('ok', t('Đã khôi phục họp')); }
     catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); reload(); }
   };
   const ai = m.huy ? [t('Huỷ họp'), m.huy.lyDo, m.huy.nguoi, lucVn(m.huy.luc)].filter(Boolean).join(' · ')
@@ -234,7 +236,7 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai }: {
           </span>
         </div>
       )}
-      {xong && !mo && m.ketQua && <p className="m-0 whitespace-pre-line break-words text-sm">{m.ketQua}</p>}
+      {xong && !mo && m.ketQua && <p className="m-0 whitespace-pre-line break-words text-sm"><ChuNhe chu={m.ketQua} /></p>}
       {mo && <>
         {/* Người phụ trách / Head · QT · CX: khối Phụ trách · Hạn. TVV ghi Kết quả meeting của CX: dòng "Phụ trách {tên}" (bcph 30/11: không nhãn nhập hộ; lịch sử ghi người làm thật — xong_boi). */}
         {trongPanel && (laPt || g.coTheDoiNguoi) ? null : laPt || g.coTheDoiNguoi ? <KhoiGiaoViec g={g} dat={dat} reload={reload} gon anTheoDoi /> : (
@@ -255,7 +257,7 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai }: {
           <label className="grid gap-1.5">
             <span className="text-sm font-bold">{t('Kết quả')} <span className="font-normal text-faint text-[13px]">{t('tuỳ chọn')}</span></span>
             {xep ? <input className="field" name="ket-qua" autoComplete="off" value={kq} maxLength={2000} placeholder={t('Ghi chú nếu cần')} onChange={(e) => setKq(e.target.value)} />
-              : <textarea className="field min-h-[72px] py-2" name="ket-qua" autoComplete="off" rows={3} value={kq} maxLength={2000} onChange={(e) => setKq(e.target.value)} />}
+              : <OSoan toiDa={2000} thap ariaLabel={t('Kết quả')} value={kq} onChange={setKq} />}
           </label>
         </div>
         {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}

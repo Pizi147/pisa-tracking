@@ -6,6 +6,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 
 import type { BuocTuyen, TrangThaiBuoc, Tuyen } from './kieu.ts';
 import { KhoiViecChinh } from './KhoiViecChinh.tsx';
+import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 export type { Tuyen } from './kieu.ts';
 /**
  * CV-2 (N95): bấm TÊN bước = mở đủ panel của việc đó (nơi chứa danh sách việc cung cấp — trang Công việc; panel mới có "‹" về việc trước).
@@ -122,8 +123,8 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
         <span className="tb-phu2"><span className="tb-phu2-t">{[b.laToi ? t('Bạn') : b.nguoi, chiTiet].filter(Boolean).join(' · ')}</span>{ngayVe ? <span className={`tb-ngay2${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span> : null}</span>
       </li>,
     );
-    if (moNd) dong.push(<li key={`nd-${b.khoa}`} className="nd">{rieng ? <div className="nd-rieng">{rieng}</div> : <div className="nd-than">{b.noiDung
-      ?? [DOC[b.trangThai], b.laToi ? t('Bạn') : b.nguoi, b.ngay ? ngay(b.ngay) : b.han ? `${t('hạn')} ${ngay(b.han)}` : null, chiTiet].filter(Boolean).join(' · ')}</div>}</li>);
+    if (moNd) dong.push(<li key={`nd-${b.khoa}`} className="nd">{rieng ? <div className="nd-rieng">{rieng}</div> : <div className="nd-than">{b.noiDung ? <ChuNhe chu={b.noiDung} />
+      : [DOC[b.trangThai], b.laToi ? t('Bạn') : b.nguoi, b.ngay ? ngay(b.ngay) : b.han ? `${t('hạn')} ${ngay(b.han)}` : null, chiTiet].filter(Boolean).join(' · ')}</div>}</li>);
   });
 
   return (

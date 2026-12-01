@@ -293,6 +293,11 @@ export async function runPrLpb0Tests(t: any) {
     assert(k[0] === 'lenh' && k.includes('ban_giao') && k.some((x: string) => x.startsWith('bao_ph:')) && k.some((x: string) => x.startsWith('nhan_tin:')) && k.at(-1) === 'vao_lop', k.join());
     assert(tu.phuTrachChinh === get('SELECT full_name FROM users WHERE id = ?', GV[0]).full_name, `phụ trách chính ${tu.phuTrachChinh}`);
     assert(tuyen.tuyenNhanTin(loadPrincipal(nt.nguoi_luat), nt.id).length === 2, 'panel lô: chuỗi chấm từng HV');
+    /* Rà chặn 03/12: BPXL KHÔNG đứng trong bước (Lead BPXL / BPXL khác) mở tuyến Chuyển lớp từ việc Nhận thông tin → khung tuyến, không 404. */
+    /* Một BPXL toàn hệ thống (như Lead BPXL, N118) không đứng trong bước — tạo trong giao dịch cuộn lại của ca này. */
+    const bpKhac = Number(conn.prepare(`INSERT INTO users (code, full_name, email, approval_state, status, created_at) VALUES ('T-BPXL-K', 'BPXL thử', 'bpxl-thu@pisa.test', 'approved', 'active', ?)`).run(TODAY).lastInsertRowid);
+    conn.prepare(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) VALUES (?, (SELECT id FROM roles WHERE key = 'scheduler'), NULL, 'active', ?)`).run(bpKhac, TODAY);
+    assert(tuyen.dungTuyen(loadPrincipal(bpKhac), { loai: 'chuyen_lop', khoa: String(la) }).buoc.length > 0, 'BPXL khác: tuyến Chuyển lớp 404');
   }));
 
   check('LPB-12 · xoá học viên dọn dòng của HV trong việc BPXL; việc hết HV không hiện ở Công việc', () => thu(() => {

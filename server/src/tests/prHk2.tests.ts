@@ -131,7 +131,7 @@ export async function runPrHk2Tests(t: YThucTestKit) {
       ['web/src/modules/test/lichTest/HangLop.tsx', 1], ['web/src/modules/test/lichTest/KhoiNo.tsx', 1],
       ['web/src/ui/Bang.tsx', 1],   // BANG-1: lưới FT / lớp thường dính đầu qua `Bang dinh` (kiểm riêng bên dưới)
       ['web/src/modules/platform/QuyenTheoVai.tsx', 1], ['web/src/modules/platform/AccountsAdmin.tsx', 1], ['web/src/modules/platform/CatalogAdmin.tsx', 1],   // OV-6b1: một bảng Chương trình (gộp Lộ trình)
-      ['web/src/modules/worklist/MgmtTasksPage.tsx', 1], ['web/src/modules/worklist/MeetingPage.tsx', 1],
+      ['web/src/modules/worklist/MeetingPage.tsx', 1],   // N128 ④: bảng Vận hành (MgmtTasksPage) đã bỏ
     ];
     assert(/dinh=\{gon \? '1440' : false\}/.test(doc('web/src/modules/cham/LuoiFT.tsx')) && /\sdinh\s/.test(doc('web/src/modules/cham/LuoiThuong.tsx')), 'lưới FT / lớp thường phải dính đầu cột (Bang dinh)');
     for (const [f, n] of DS) {

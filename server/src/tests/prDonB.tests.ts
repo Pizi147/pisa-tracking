@@ -65,10 +65,11 @@ export async function runPrDonBTests(t: YThucTestKit) {
     /* OV-15d (mockup OV-14 số 2 mục 3): nhóm "Việc quản lý" của Công việc có "+ Giao việc" — mở CÙNG hộp `CreateTask` của Vận hành (một form). */
     /* N62 (VH-2): thêm "+ Giao việc" ở đầu trang Công việc (Head, Quản trị, CX) — vẫn CÙNG hộp `CreateTask`. */
     /* A2-13 (AUDIT-2111): bỏ nút cuối tab "Việc quản lý" — Công việc còn MỘT "+ Giao việc" (đầu trang). */
-    assert(co.sort().join(', ') === 'web/src/modules/congViec/HoTroHocVienTab.tsx×1, web/src/modules/worklist/MgmtTasksPage.tsx×1', co.join(', '));
+    /* N128 ④ (chủ SP 02/12): bỏ trang Bảng giao việc — "+ Giao việc" chỉ còn ở đầu trang Công việc. */
+    assert(co.sort().join(', ') === 'web/src/modules/congViec/HoTroHocVienTab.tsx×1', co.join(', '));
     assert(doc('web/src/modules/congViec/HoTroHocVienTab.tsx').includes('<CreateTask '), 'Việc quản lý dùng chung hộp CreateTask');
     const hop = doc('web/src/modules/worklist/MeetingPage.tsx');
-    assert(!hop.includes('<ManagerTasks ') && !hop.includes('<ManagerTasks\n') && hop.includes('Giao việc ở Bảng giao việc'), 'MeetingPage');
+    assert(!hop.includes('<ManagerTasks ') && !hop.includes('<ManagerTasks\n') && hop.includes('Giao việc ở Công việc'), 'MeetingPage');
     const vh = doc('web/src/modules/worklist/MgmtTasksPage.tsx');
     assert(vh.includes("'/mgmt-tasks'") && vh.includes("'/tasks'") && vh.includes('Việc chi nhánh') && vh.includes('Giao GV theo lớp + kỹ năng'), 'form Giao việc');
   });

@@ -244,6 +244,25 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
       && !tr('Xử lý', 'Xử lýx') && !tr('Xử lý', '3 vi phạm') && !tr(null, 'Tình hình học') && !tr('SOS', 'MT2'), 'trungTenViec');
     const s = doc('web/src/modules/congViec/DanhSachViec.tsx');
     assert((s.match(/trungTenViec\(/g) ?? []).length >= 2 && !/yt_hoi_tinh_hinh' && x\.startsWith/.test(s), 'DanhSachViec chưa dùng luật chung');
+    /* ⑪ (rà 10 vai × mọi nhóm): "vào W4 SEP" không bị tách tuần thành mẩu cụt "vào" (dòng Nhận thông tin · Chuyển lớp). */
+    assert(s.includes('const vao = /^vào (W[1-5] [A-Z]{3})$/.exec(x);'), 'xepTin tách "vào {tuần}" thành mẩu cụt / lặp tuần');
+  });
+
+  check('N126 ⑱ · không nút / icon gọi PH ở khối Trao đổi với PH (panel TVV, bảng phối hợp): số PH là chữ, không `tel:`, không 📞', () => {
+    for (const f of ['web/src/modules/congViec/PanelBaoPhTvv.tsx', 'web/src/modules/yThuc/BangPhoiHop.tsx']) {
+      const s = doc(f);
+      assert(!/href=\{`tel:/.test(s) && !s.includes('📞'), `${f} còn nút gọi PH`);
+    }
+  });
+
+  check('N126 ④ · panel Xử lý: không chữ "ghi" cạnh tên người ghi; không nhãn "Quá hạn" lặp từng dòng vi phạm (hạn ở đầu panel)', () => {
+    for (const f of ['web/src/modules/yThuc/XacNhanXuLyPanel.tsx', 'web/src/modules/yThuc/KhoiDuyetYThuc.tsx']) {
+      const s = doc(f);
+      assert(!s.includes("t('{ten} ghi'") && !s.includes("t('ghi')"), `${f} còn chữ "ghi"`);
+    }
+    assert(/v\.trangThai !== 'qua_han' && <NhanViPham/.test(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')), 'dòng vi phạm còn nhãn Quá hạn');
+    /* N112 / bảng lệch #14: bước sau Head duyệt tên "Thực hiện xử lý" (tuyến dự kiến trong panel + tên loại ngắn ở danh sách). */
+    assert(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx').includes("ten: t('Thực hiện xử lý')") && doc('web/src/modules/congViec/DanhSachViec.tsx').includes("yt_thuc_hien: t('Thực hiện xử lý')"), 'còn tên bước "Đã thực hiện"');
   });
 
   check('TH-13 (F03) · đang gửi: ô chữ khoá (readOnly) ở hộp + panel; panel "Đã trả lời" hiện chữ ĐÃ GỬI, không phải chữ đang có; Đóng khi đang gửi không đóng', () => {

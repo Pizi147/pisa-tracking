@@ -41,7 +41,7 @@ type TongKet = {
   ghiNhan: { tuan: string; tuNgay: string; ds: { ngay: string; loai: 'y-thuc' | 'pa' | 'mt' | 'tinh-hinh' | 'phoi-hop' | 'gia-dinh'; noiDung: string; nguoi: string | null }[] }[];
 };
 const nhanGhiNhan = (k: TongKet['ghiNhan'][number]['ds'][number]['loai']) => (k === 'y-thuc' ? t('Ý thức') : k === 'pa' ? 'PA' : k === 'mt' ? t('Nhận xét MT')
-  : k === 'tinh-hinh' ? t('Tình hình học tập') : k === 'phoi-hop' ? t('Phối hợp') : t('Trao đổi gia đình'));
+  : k === 'tinh-hinh' ? t('Tình hình học tập') : k === 'phoi-hop' ? t('Phối hợp') : t('Trao đổi với PH'));   // N126 ⑰: một tên
 
 const b1 = (v: number | null | undefined) => (v === null || v === undefined ? '—' : fmtBand(v));
 const NGAN_KN: Record<string, string> = { listening: 'L', reading: 'R', writing: 'W', speaking: 'S' };
