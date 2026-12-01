@@ -15,6 +15,8 @@ import type { CoordTurn } from './PhoiHopSosSection.tsx';
 import { HopTinhHinh, NoiDungTinhHinh, daXuLyTinhHinh, type CheDoHop } from './TinhHinh.tsx';
 import { BangLs31, DauCot31, DongLuot31, DongYt31, OBuoc31, ODaXuLy31, OVanDe, type DongLs31, type VpO } from './DongYt31.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
+import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
+import { viecCuaBuoc } from './viecCuaBuoc.ts';
 import { lamMoiYThucCua, type BaoPhLan, type DongThoiGianYt, type TinhHinhView, type TomTuyen, type ViPhamV4, type YThucHocVien } from './kieu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 const PanelBaoPhTvv = lazyHop(() => import('../congViec/PanelBaoPhTvv.tsx').then((x) => x.PanelBaoPhTvv));
@@ -100,6 +102,8 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   const [loc, setLoc] = useState<LocLs>('tat-ca');
   const [nhomVp, setNhomVp] = useState('');
   const [baoPh, setBaoPh] = useState<{ viecId: number; han: string } | null>(null);
+  /** PR4 (ĐB-1): việc người khác mà người xem có quyền — panel việc v30 (`viecCuaBuoc`). */
+  const [viecMo, setViecMo] = useState<WorkItem | null>(null);
   const [lsVua, setLsVua] = useState<number[]>([]);
   /* Vi phạm đang gửi Đã xem — mọi nút Đã xem khoá tới khi xong (không gửi chồng). */
   const [dangGhi, setDangGhi] = useState(false);
@@ -166,16 +170,17 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   const tvvLine = (b: BaoPhLan | null | undefined): { nhan: string; chu: ReactNode } | null => !b ? null
     : { nhan: 'TVV', chu: b.trangThai === 'xong' ? `${t('đã báo PH')} ${b.ngay ? ngay(b.ngay) : ''}`.trim() : b.trangThai === 'bo' ? t('bỏ việc') : t('chưa báo PH') };
 
-  /* ---------------- Mở bước khi việc không trong "Việc cần làm" của người xem: panel Ý thức sẵn có theo quyền (giữ nút cũ) ---------------- */
+  /* ---------------- Mở bước khi việc không trong "Việc cần làm" của người xem: PR4 — CÙNG panel việc v30 theo quyền (giữ nút cũ trong panel) ---------------- */
   const baoPhCua = new Map<number, BaoPhLan>([...xls.flatMap((x) => [x.baoPh, x.baoLai]).filter((b): b is BaoPhLan => !!b).map((b) => [b.id, b] as const)]);
   const thTheoId = new Map(d.tinhHinh.map((x) => [x.id, x]));
-  const moRieng = (v: { loai: string; id: number }): (() => void) | null => {
-    if (v.loai === 'xu_ly') return d.canManage && !d.deXuat ? () => mo({ loai: 'xu-ly', studentId }) : null;
-    if (v.loai === 'da_thuc_hien') return d.canManage ? () => mo({ loai: 'da-thuc-hien', id: v.id }) : null;
+  const moRieng = (v: { loai: string; id: number; han?: string | null }): (() => void) | null => {
+    const moViec = (cauHoi?: string) => () => setViecMo(viecCuaBuoc<WorkItem>(v, { em: { id: studentId, ten: d.ten }, lop: { id: null, code: null }, cauHoi }));
+    if (v.loai === 'xu_ly') return d.canManage && !d.deXuat ? moViec() : null;
+    if (v.loai === 'da_thuc_hien') return d.canManage ? moViec() : null;
     if (v.loai === 'bao_ph') { const b = baoPhCua.get(v.id); return b?.coTheGhi || b?.coTheSuaHan ? () => setBaoPh({ viecId: b.id, han: b.han }) : null; }
     if (v.loai === 'tinh_hinh') {
       const x = thTheoId.get(v.id);
-      if (x?.coTheTraLoi) return () => setHop({ che: { loai: 'tra-loi', x }, neo: dauRef });
+      if (x?.coTheTraLoi) return moViec(x.noiDung);
       if (x?.baoPh?.coTheGhi) return () => setBaoPh({ viecId: x.baoPh!.id, han: x.han ?? homNay });
     }
     return null;
@@ -383,6 +388,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
           it={{ viecId: baoPh.viecId, studentId, studentName: d.ten, due: baoPh.han, classCode: null } as unknown as WorkItem}
           onDong={() => setBaoPh(null)} onDaLam={lamMoi} onTiep={null} />
       )}
+      {viecMo && <PanelViec key={viecMo.key} it={viecMo} onDong={() => setViecMo(null)} onDaLam={lamMoi} onTiep={null} />}
       {hop && <HopTinhHinh neo={hop.neo} che={hop.che} homNay={homNay} onDong={() => setHop(null)} onXong={reload} />}
       {panels}
     </section>
