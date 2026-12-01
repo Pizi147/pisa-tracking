@@ -304,6 +304,6 @@ export async function runPrPtPanelTests(t: YThucTestKit & { P: any }) {
     const src = fs.readFileSync('web/src/ui/BangLuotPanel.tsx', 'utf8') as string;
     assert(src.includes("{ key: 'han', nhan: t('Hạn xử lý'), kieu: 'so', rong: 104 }") && src.includes("{ key: 'ngay', nhan: t('Ngày'), kieu: 'so', rong: 104 }"), 'thiếu cột Hạn xử lý / hai cột ngày không đều');
     assert(src.includes('<Han loai="xu-ly-vi-pham" han={h.han} trongBang'), 'cột hạn không dùng Han chung');
-    assert(!src.includes('<QuaHan ngay={n} />') && !src.includes(`<NhanViPham t="qua_han"`) && src.includes("rgb(var(--soon-rgb))' }}>◌</span>") && src.includes("tt === 'moi' ? t('Mới') : t('Cần xử lý')"), 'cột Xử lý còn badge "Quá hạn" lặp / chưa theo dấu nhìn N98');
+    assert(!src.includes('<QuaHan ngay={n} />') && !src.includes(`<NhanViPham t="qua_han"`) && src.includes("border: '1.5px dashed rgb(var(--soon-rgb))'") && src.includes("tt === 'moi' ? t('Mới') : t('Cần xử lý')"), 'cột Xử lý còn badge "Quá hạn" lặp / chưa theo dấu nhìn N98');
   });
 }

@@ -418,15 +418,18 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
      N126 ㉕ (chủ SP 02/12 "badge xấu quá sửa đi"): hạn đã đỏ thì BỎ badge "Quá hạn" lặp; cột Xử lý = trạng thái bằng DẤU NHÌN như N98, không khung / nền:
      ○ trống = chưa xử lý (Mới · Cần xử lý; quá hạn cũng "Cần xử lý" — hạn đỏ đã nói) · ◌ vàng nét đứt = đang chờ duyệt · ✓ = đã xong (xanh: đã xử lý + bậc ngắn RP1; mờ: Đã xem). */
   const hanV = (h: HV): ReactNode => (h.han ? <Han loai="xu-ly-vi-pham" han={h.han} trongBang mo={h.trangThaiT === 'da_xu_ly'} /> : mo('—'));
+  /* Ô dấu 12 px + khe 6 px; vòng 10 px vẽ bằng viền (◌ nét đứt không phụ thuộc phông), đáy vòng trên đường chữ như ✓. */
+  const O_DAU = 'mr-1.5 inline-block w-3 text-center';
+  const VONG = 'ml-px mr-[7px] inline-block h-2.5 w-2.5 rounded-full';
   const ttV = (h: HV): ReactNode => {
     const tt = h.trangThaiT as TrangThaiVp | null | undefined;
     if (!tt) return mo(dich(h.trangThai));
-    const [dau, chu, lop] = tt === 'da_xu_ly' ? [<span key="d" aria-hidden className="w-3 shrink-0 text-center font-bold text-ok">✓</span>, bacNgan(dich(h.trangThai).replace(/^Đã xử lý\s*·\s*/, '')) || t('Đã xử lý'), 'text-dim']
-      : tt === 'da_ghi_nhan' ? [<span key="d" aria-hidden className="w-3 shrink-0 text-center font-bold text-faint">✓</span>, t('Đã xem'), 'text-dim']
-      : tt === 'cho_duyet' ? [<span key="d" aria-hidden className="w-3 shrink-0 text-center font-bold" style={{ color: 'rgb(var(--soon-rgb))' }}>◌</span>, t('Chờ Head duyệt'), 'text-[color:var(--text)]']
-      : [<span key="d" aria-hidden className="w-3 shrink-0 text-center font-bold text-faint">○</span>, tt === 'moi' ? t('Mới') : t('Cần xử lý'), 'text-[color:var(--text)]'];
+    const [dau, chu, lop] = tt === 'da_xu_ly' ? [<span key="d" aria-hidden className={`${O_DAU} font-bold text-ok`}>✓</span>, bacNgan(dich(h.trangThai).replace(/^Đã xử lý\s*·\s*/, '')) || t('Đã xử lý'), 'text-dim']
+      : tt === 'da_ghi_nhan' ? [<span key="d" aria-hidden className={`${O_DAU} font-bold text-faint`}>✓</span>, t('Đã xem'), 'text-dim']
+      : tt === 'cho_duyet' ? [<span key="d" aria-hidden className={VONG} style={{ border: '1.5px dashed rgb(var(--soon-rgb))' }} />, t('Chờ Head duyệt'), 'text-[color:var(--text)]']
+      : [<span key="d" aria-hidden className={`${VONG} border-[1.5px] border-current text-faint`} />, tt === 'moi' ? t('Mới') : t('Cần xử lý'), 'text-[color:var(--text)]'];
     /* Hộp rộng cố định, chữ căn trái trong ô cuối (ô sát phải) — dấu ○ ◌ ✓ của mọi dòng thẳng một cột. */
-    return <span className={`inline-flex !justify-start items-baseline gap-1.5 whitespace-nowrap text-left text-[13px] ${lop}`} style={{ width: 116 }}>{dau}{chu}</span>;
+    return <span className={`inline-block whitespace-nowrap text-left text-[13px] ${lop}`} style={{ minWidth: 124 }}>{dau}{chu}</span>;
   };
   const oV = (h: HV, c: DinhNghiaCot): ReactNode => {
     if (c.key === 'ten') return lkHv(h.studentId, h.ten);
