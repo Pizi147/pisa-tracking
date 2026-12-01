@@ -704,9 +704,7 @@ export async function runYThucTests(t: YThucTestKit) {
   const khai5 = await call(gvcn, 'POST', `/students/${hs5.id}/y-thuc/khai-bac`, { bac: 6, ghiChu: 'Đã WL 2 tháng 8 (giấy)' });
   const wl3XuLy = await call(gvcn, 'POST', `/students/${hs5.id}/y-thuc/xu-ly`, { violationIds: hv5.slice(0, 2), performedOn: TODAY, note: 'Sau WL 2 là Report 7, tự xác nhận được' });
   const wl3Nhap = await call(gvcn, 'POST', `/students/${hs5.id}/y-thuc/de-xuat`, { kind: 'wl_3', violationIds: hv5.slice(2), note: 'Đề xuất WL 3 sau WL 2' });
-  const wl3GuiKhongTep = await call(gvcn, 'POST', `/y-thuc/xu-ly/${wl3Nhap.json?.id}/gui`);
-  const wl3Link = await call(gvcn, 'POST', '/attachments/link', { ownerType: 'discipline_measure', ownerId: wl3Nhap.json?.id, url: 'https://example.com/wl3', displayName: 'Thư WL 3' });
-  const wl3Gui = await call(gvcn, 'POST', `/y-thuc/xu-ly/${wl3Nhap.json?.id}/gui`);
+  const wl3Gui = await call(gvcn, 'POST', `/y-thuc/xu-ly/${wl3Nhap.json?.id}/gui`);   // N117: không tệp vẫn gửi được
   const vPost = await call(gvbm, 'POST', '/violations', { studentId: hs.id, category: 'attendance', description: 'Đi muộn 15 phút buổi sáng', idempotencyKey: 'pj-http-1' });
   const vPostAgain = await call(gvbm, 'POST', '/violations', { studentId: hs.id, category: 'attendance', description: 'Đi muộn 15 phút buổi sáng', idempotencyKey: 'pj-http-1' });
   const vOutsider = await call(outsider, 'POST', '/violations', { studentId: hs.id, category: 'attendance', description: 'Người ngoài lớp ghi vi phạm' });
@@ -739,13 +737,12 @@ export async function runYThucTests(t: YThucTestKit) {
     for (const k of ['nhom', 'dongThoiGian']) assert(k in (gvbmBoard.json ?? {}), `Tab Ý thức của lớp thiếu khung ${k} (M6)`);
   });
 
-  check('PR-J · #5 (PR-YT4) Gọi thẳng HTTP: bậc do máy chủ quyết (Report 1), panel cũ → 409; khai WL 2 → bậc kế Report 7 xác nhận một bước được (200), WL 3 chỉ đi bằng đề xuất: thiếu bằng chứng → 400, có liên kết → gửi được', () => {
+  check('PR-J · #5 (PR-YT4) Gọi thẳng HTTP: bậc do máy chủ quyết (Report 1), panel cũ → 409; khai WL 2 → bậc kế Report 7 xác nhận một bước được (200), WL 3 chỉ đi bằng đề xuất: không tệp vẫn gửi được (N117)', () => {
     assert(r1.status === 200 && r1.json?.kind === 'report_1' && r1.json?.status === 'done', `Lần đầu: ${r1.status} ${JSON.stringify(r1.json)}`);
     assert(r1Cu.status === 409 && /Bậc đã đổi/.test(r1Cu.json?.error ?? ''), `Panel cũ: ${r1Cu.status} ${r1Cu.json?.error}`);
     assert(khai5.status === 200, `Khai bậc 6: ${khai5.status} ${khai5.json?.error}`);
     assert(wl3XuLy.status === 200 && wl3XuLy.json?.kind === 'report_7' && wl3XuLy.json?.status === 'done', `Sau WL 2 một bước: ${wl3XuLy.status} ${JSON.stringify(wl3XuLy.json)}`);
-    assert(wl3Nhap.status === 200 && wl3GuiKhongTep.status === 400 && /đính kèm tệp hoặc liên kết/.test(wl3GuiKhongTep.json?.error ?? ''), `Gửi không tệp: ${wl3GuiKhongTep.status} ${wl3GuiKhongTep.json?.error}`);
-    assert(wl3Link.status === 200 && wl3Gui.status === 200 && wl3Gui.json?.status === 'cho_duyet', `Có liên kết thì gửi được: ${wl3Gui.status} ${wl3Gui.json?.error}`);
+    assert(wl3Nhap.status === 200 && wl3Gui.status === 200 && wl3Gui.json?.status === 'cho_duyet', `N117 · gửi không tệp được: ${wl3Gui.status} ${wl3Gui.json?.error}`);
   });
 
   check('MA-QL-VIEC · QL gửi cách khác Nâng 1 bậc → áp thẳng: da_duyet, không thẻ Chờ duyệt, có việc Trao đổi với PH, nhật ký "QL áp"; GVCN vẫn qua QL (qlApThang false)', () => {

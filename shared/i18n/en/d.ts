@@ -451,7 +451,6 @@ const EN_D_WEB = {
   'Tệp hoặc liên kết · không bắt buộc': 'File or link · optional',
   '{nhan} · {size} vi phạm': (b) => `${b.nhan} · ${so(b.size, 'incident', 'incidents')}`,
   'Huỷ đề xuất': 'Cancel proposal',
-  'Cần đính kèm tệp hoặc liên kết': 'Attach a file or link',
   'Gửi Head duyệt · trả lời trong 5 ngày': 'Send to Head · reply within 5 days',
   'Bằng chứng · bắt buộc': 'Evidence · required',
   'Biên bản, thư, ảnh chụp… — Head xem bằng chứng trước khi duyệt.': 'Minutes, letters, photos… — the Head reviews evidence before approving.',
