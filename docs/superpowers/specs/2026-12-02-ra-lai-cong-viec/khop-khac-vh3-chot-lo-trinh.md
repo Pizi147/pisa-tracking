@@ -12,7 +12,7 @@ Session `ra-van-hanh-3` (Opus 5.5 · high), 02/12/2026. Mockup: `thiet-ke/v25/an
 | A1 ngoại lệ dưới tên: vạch màu + chữ nhỏ ("❙ Head cân nhắc") | `oTenEm`: bỏ nền chip | KHỚP |
 | A1 chân "Khi chốt: … / ⚠ 1 em chờ chọn lớp · …" | thiếu đầu tiên có ⚠ + màu cảnh báo (vẫn bấm được để lọc) | KHỚP |
 | A1 lọc "Chưa chốt · Còn bàn giao", Chọn tất cả, Lưu nháp, Chốt · n HV, thanh Áp | giữ | KHỚP |
-| d19 vẽ MỘT ô gộp "Lên FT · MB FT 105" | GIỮ ba ô Bước tiếp · Lớp mới · Tuần (v25) | [XM] — bảng van-hanh #50 khuyến nghị giữ ba ô (đủ thao tác tuần + Ngay hôm nay); chờ PTA |
+| d19 vẽ MỘT ô gộp "Lên FT · MB FT 105" | GIỮ ba ô Bước tiếp · Lớp mới · Tuần (v25) | LỆCH d19 CÓ CHỦ Ý — chủ SP chốt 02/12: GIỮ ba ô (Bước tiếp · Lớp · Tuần) |
 | Khối đầu Phụ trách / Hạn / Khẩn, "+ Thêm mô tả", Việc con, Nhật ký | khung chung | GIỮ → ra-khung-chung |
 
 ## 2. Thao tác trước → sau
