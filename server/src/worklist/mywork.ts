@@ -5,7 +5,7 @@ import { coKhoa, coNho, nho } from '../platform/nguCanhRequest.ts';
 import { COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { CASE_SAU_THI_SQL, CO_KET_QUA_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { ATTEMPT_KIND_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, daiDienNhomBoTro, canChamCheo, laChamCheo, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, tenMon, tenNhomMon, MON_CHON, nhanLoaiXuLy, soSanhLop, type Khung, type AttemptKind, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, nhomViecCua, kyHieuKyNang, tenNganViec, type ConGop, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, daiDienNhomBoTro, canChamCheo, laChamCheo, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, tenMon, tenNhomMon, MON_CHON, nhanLoaiXuLy, soSanhLop, type Khung, type AttemptKind, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, nhomViecCua, kyHieuKyNang, tenNganViec, type ConGop, longViecConSos, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
@@ -194,6 +194,8 @@ export type WorkItem = {
   tienDo?: string;
   /** KHAN (N84): việc đang Khẩn cấp (`ganKhan`, một câu) · việc con của việc tay đang khẩn (chữ nhỏ "việc chính khẩn", không vào lọc Khẩn cấp) · id việc cha (Vận hành). */
   khan?: boolean; chaKhan?: boolean; chaId?: number;
+  /** YT-3 (N91): việc con Phối hợp SOS của người giữ việc chính — id lượt; `dong` lồng vào `sos_cha:{lượt}` (không gộp lớp × việc). */ chaSos?: number;
+  /** YT-3: việc chính SOS — tổng / đã xong việc con của lượt (mọi bộ phận). */ conTong?: number; conXong?: number;
   /** B2-06: việc Vận hành có HV liên quan — tên các em (dòng phụ). */
   hocVienLienQuan?: string;
   hangMuc?: string | null;
@@ -1670,46 +1672,59 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* N83: em có việc QUÁ HẠN → người giữ = GVCN lớp em học LÚC HẠN (`nguoiLucHan` — 0 câu khi không quá hạn); dòng lớp × việc TÁCH theo người giữ: GVCN mới không nhận
      phần quá hạn của GVCN cũ, GVCN cũ thấy và làm được (quyền `lucHanCuaToi`). Bất biến: dòng hiện ⇒ mở + làm được. */
   const phLuc = nguoiLucHan(dongPh.flatMap((l) => l.em.flatMap((e) => (e.han ? [{ k: `${l.classId}|${l.khoa}|${e.id}`, sid: e.id, han: e.han, mon: null }] : []))), today);
+  /*
+   * YT-3 (N91 MỘT mô hình, PTA 02/12 — thay PHOI-HOP-V2 "một dòng mỗi lớp × việc"): mỗi việc của GVCN là MỘT việc con `phoi_hop_viec:{id}` (CÙNG dòng / panel khung chung
+   * với việc đã giao — `dongViecGiao`), LỒNG dưới việc chính "SOS · {HV}" (`con`) của người giữ việc chính; đếm theo việc con (`donViDem`), không nhân đôi.
+   * N83: việc con quá hạn của GVCN cũ (`nguoiLucHan`) đứng riêng ở người cũ (không lồng). Mất "Xác nhận n HV" một lần (N91 bỏ lô — khop-khac).
+   */
+  const conTheoLuot = new Map<number, WorkItem[]>();
+  const luotConNguoiCu = new Set<number>();   // rà PTA (5): lượt có việc con quá hạn đứng tên GVCN cũ (N83)
   for (const l of dongPh) {
     if (f.branchId && bangLop().get(l.classId)?.branchId !== f.branchId) continue;
     const chuNay = tatCa ? gvcnLop().get(l.classId) ?? headCua(cnLop(l.classId)) ?? p.userId : lopToiNay.has(l.classId) ? p.userId : null;
-    const theoNguoi = new Map<number | null, typeof l.em>();
-    for (const e of l.em) { const u = phLuc.get(`${l.classId}|${l.khoa}|${e.id}`) ?? chuNay; theoNguoi.set(u, [...(theoNguoi.get(u) ?? []), e]); }
-    for (const [gv, em] of theoNguoi) {
-      if (gv == null || (!tatCa && gv !== p.userId)) continue;
-      const n = em.length;
-      const han = em.map((e) => e.han).filter((h): h is string => !!h).sort()[0] ?? null;
-      items.push({
-        key: gv === chuNay ? `phoi_hop_sos:${l.classId}:${l.khoa}` : `phoi_hop_sos:${l.classId}:${l.khoa}:u${gv}`, group: 'phoi_hop_sos', urgency: urgencyOf(han, today),   // OV-12h: có hạn
-        studentId: null, studentName: `Lớp ${l.className}`, classId: l.classId, classCode: l.className,
-        attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: n,
-        reason: `${l.ten} · ${n} HV cần làm`,
-        tieuDe: `${l.ten} · ${l.className} · ${n} HV`, ten: l.ten, actionLabel: 'Xác nhận',
-        href: `/hoc-vien/lop/${l.classId}?tab=y-thuc&sub=phoi-hop`,
-        ownerId: gv, owner: null, mine: gv === p.userId, due: han, statusLabel: 'Chưa làm',
-        phoiHop: { kind: l.kind, khoa: l.khoa }, emIds: em.map((x) => x.id), emTen: em.slice(0, 3).map((x) => x.ten),
-      });
+    for (const e of l.em) {
+      const u = phLuc.get(`${l.classId}|${l.khoa}|${e.id}`) ?? chuNay;
+      if (u !== chuNay) for (const r of e.viec) luotConNguoiCu.add(r.ph_id);
+      if (u == null || (!tatCa && u !== p.userId)) continue;
+      for (const r of e.viec) {
+        const it = { ...dongViecGiao(r, today, u, u === p.userId), count: 1 };   // một HV
+        if (u === chuNay) (conTheoLuot.get(r.ph_id) ?? conTheoLuot.set(r.ph_id, []).get(r.ph_id)!).push({ ...it, ten: l.ten });
+        else items.push(it);   // N83: phần quá hạn của GVCN cũ — việc riêng của người đó
+      }
     }
   }
   for (const r of phoiHopGiao) {
     if (r.phu_trach_id === p.userId || (f.branchId && bangLop().get(r.class_id)?.branchId !== f.branchId)) continue;   // của tôi: đã có từ `viecGiaoChoToi`
     items.push(dongViecGiao(r, today, r.phu_trach_id, false));
   }
-  /* N91 (chủ SP 30/11): việc chính "SOS · {HV}" — chỉ khi GVCN (lớp không GVCN: MỘT Head) hết việc con của mình mà lượt còn việc con của người khác (TVV, BPXL, CX…);
-     có việc con thì dòng việc con là việc của họ, không cộng thêm (không nhân đôi badge / chuông). Mở panel việc chính (Tuyến + mô tả, gia hạn, Hoàn thành). */
-  for (const c of dongChaCongViec(tatCa ? lopPhoiHop : [...lopToiNay])) {   // N83: lớp cũ chỉ cho việc con quá hạn, không việc chính
+  /* N91: việc chính "SOS · {HV}" của người giữ (GVCN; lớp không GVCN: MỘT Head) — luôn có khi lượt còn việc con; việc con của người giữ lồng trong `con`.
+     Không còn việc con của người giữ → dòng một mình (mở panel việc chính: Tuyến + mô tả, gia hạn, Hoàn thành), như trước. */
+  const nangU = (u: string) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
+  for (const c of dongChaCongViec(tatCa ? lopPhoiHop : [...lopToiNay], true)) {   // N83: lớp cũ chỉ cho việc con quá hạn, không việc chính
     if (f.branchId && bangLop().get(c.classId)?.branchId !== f.branchId) continue;
-    const chu = tatCa ? gvcnLop().get(c.classId) ?? headCua(cnLop(c.classId)) : p.userId;
+    const chu = tatCa ? gvcnLop().get(c.classId) ?? headCua(cnLop(c.classId)) ?? p.userId : p.userId;   // rà PTA (8): CÙNG người giữ với việc con (`chuNay`)
+    /* Rà PTA (5), N83: lượt mà việc con còn mở đều của GVCN cũ (quá hạn) → GVCN mới KHÔNG có dòng "SOS · HV" một mình (badge +1 sai) — việc chính về lại khi người đó xong. */
+    if (luotConNguoiCu.has(c.attemptId) && !conTheoLuot.has(c.attemptId)) continue;
+    const con = (conTheoLuot.get(c.attemptId) ?? []).sort((a, b) => nangU(a.urgency) - nangU(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999'));
+    conTheoLuot.delete(c.attemptId);
+    /* `items` giữ PHẲNG (bất biến GOP-2: dòng phủ đúng mọi việc) — việc con mang `chaSos` = lượt (không gộp lớp × việc), `dungDong` lồng vào việc chính. */
+    for (const x of con) items.push({ ...x, chaSos: c.attemptId });
+    /* Tuyến quá hạn PR-B (spec 5.2): việc chính đỏ khi PHẦN GVCN quá hạn — có việc con thì theo việc con gấp nhất; không thì theo hạn GVCN tự đặt. */
+    const urgency = con.length ? con[0].urgency : c.hanChon ? urgencyOf(c.han, today) : 'normal';
     items.push({
-      /* Tuyến quá hạn PR-B (spec 5.2): việc chính chỉ đỏ khi PHẦN GVCN quá hạn — dòng này chỉ hiện khi GVCN đã hết việc con của mình, nên chỉ đỏ theo hạn GVCN tự đặt. */
-      key: `sos_cha:${c.attemptId}`, group: 'phoi_hop_sos', urgency: c.hanChon ? urgencyOf(c.han, today) : 'normal',
+      key: `sos_cha:${c.attemptId}`, group: 'phoi_hop_sos', urgency,
       studentId: c.studentId, studentName: c.ten, classId: c.classId, classCode: lopDayDu().get(c.classId)?.code ?? null,
-      attemptId: c.attemptId, attemptNo: null, caseId: null, level: null, contextLabel: null, count: 1, emIds: [c.studentId], emTen: [c.ten],
-      reason: `Việc chính · còn ${c.conMo} việc con của bộ phận khác`, tieuDe: `SOS · ${c.ten}`, actionLabel: 'Mở',
+      attemptId: c.attemptId, attemptNo: c.attemptNo, caseId: null, level: null, contextLabel: [`MT${c.attemptNo}`, c.tuanThi ? tuanLich(c.tuanThi, today) : null].filter(Boolean).join(' · '), count: 1,
+      /* YT-3 (mockup v30 b4): nhãn S{n} cạnh tên + "xong / tổng việc con" (web dịch). */ ...(c.sos ? { sos: c.sos } : {}), conTong: c.conTong, conXong: c.conTong - c.conMo, emIds: [c.studentId], emTen: [c.ten],
+      reason: con.length ? 'Việc con đang chạy' : `Việc chính · còn ${c.conMo} việc con của bộ phận khác`,
+      tieuDe: `SOS · ${c.ten}`, actionLabel: 'Mở',
       href: duongHoSoHocVien(c.studentId, { tab: 'y-thuc', sub: 'phoi-hop' }),
-      ownerId: chu ?? null, owner: null, mine: chu === p.userId, due: c.han, statusLabel: 'Việc con đang chạy',
+      ownerId: chu ?? null, owner: null, mine: chu === p.userId, due: c.han,   // rà PTA (6): hạn của CHÍNH việc chính — cờ Khẩn (`viec_khan_dong` lưu kèm hạn) không mất khi một việc con xong
+      statusLabel: 'Việc con đang chạy',
     });
   }
+  /* Việc con mà việc chính đã Hoàn thành tay (N86: việc con còn mở giữ nguyên) — đứng riêng. */
+  for (const ds of conTheoLuot.values()) items.push(...ds);
   /*
    * PR-LT2b (K5 §3 #10): Ghi Mini Test — hết khi đã ghi; em Tạm dừng ẩn (T65). PR-CT2 (§8): người làm = người giữ việc của nhóm (`nguoiGiuMiniTest` — GVCN lớp em
    * ĐANG học; không có → chủ Case), không còn là Người dạy (GV cũ ở lớp của bài Final). Không ai giữ → GVCN lớp đang học.
@@ -2284,7 +2299,7 @@ export const nhanNhomViec = (g: string) => GROUP_META[g as WorkGroupKey]?.label 
 export const huongDanNhomViec = (g: string) => GROUP_META[g as WorkGroupKey]?.hint ?? '';
 
 /** PR-GOP: gộp dòng (hàm chung `gopViecTheoLop`). OV-12h: bỏ Nhắc trên dòng. */
-const dungDong = (items: WorkItem[]): WorkItem[] => gopViecTheoLop(items, nhanNhomViec) as WorkItem[];
+const dungDong = (items: WorkItem[]): WorkItem[] => longViecConSos(gopViecTheoLop(items, nhanNhomViec) as WorkItem[]);   // YT-3: lồng việc con SOS (shared)
 
 /**
  * `total` / `overdue` / `today` / `mine` = DÒNG hiển thị (sau gộp). S11 (chủ SP 05/11, thay SV-SO1): `viec` = số DÒNG việc của người đó (`demDongViec`,

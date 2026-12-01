@@ -180,17 +180,22 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
      GVCN hiệu lực (`-2`), lớp chưa có GVCN → người xem (QL). */
   if (n.lopId && (isCoreTeacherOf(p, n.lopId, today) || can(p, PERMISSIONS.CASE_APPROVE, { classId: n.lopId }))) {
     const giaoPh: any[] = [];   // GV-1: Phối hợp đã giao — cùng câu, đứng tên người được giao
-    for (const l of dongPhoiHopTheoViec([n.lopId], sid, giaoPh)) {
-      ds.push({ key: `phoi_hop_sos:${l.classId}:${l.khoa}`, loai: 'phoi-hop-sos', chu: l.ten, kyNang: null, caseId: null, paId: null,
-        han: l.han, tone: 'info', nguoiId: -2, nut: 'Xác nhận', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
+    /* YT-3 (N91 một mô hình): mỗi việc con của GVCN MỘT dòng, CÙNG khoá việc con của Công việc (`phoi_hop_viec:{id}`) → panel việc con khung chung (bỏ dòng lô + "Xác nhận"). */
+    const luotCoCon = new Set<number>();   // lượt có việc con của người xem — việc chính không đếm thêm (như `donViDem` của Công việc: dòng có con đếm theo con)
+    for (const l of dongPhoiHopTheoViec([n.lopId], sid, giaoPh)) for (const e of l.em) for (const r of e.viec) {
+      luotCoCon.add(r.ph_id);
+      const v = dongViecGiao(r, today, p.userId, true);
+      ds.push({ key: v.key, loai: 'phoi-hop-sos', chu: l.ten, kyNang: null, caseId: null, paId: null, viecId: r.id,
+        han: v.due, tone: 'info', nguoiId: -2, nut: 'Mở', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
     }
     for (const r of giaoPh) {
       const v = dongViecGiao(r, today, r.phu_trach_id, r.phu_trach_id === p.userId);
-      ds.push({ key: v.key, loai: 'phoi-hop-sos', chu: v.tieuDe.split(' · ')[0], kyNang: null, caseId: null, paId: null,
-        han: v.due, tone: 'info', nguoiId: r.phu_trach_id, nut: 'Xác nhận', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
+      ds.push({ key: v.key, loai: 'phoi-hop-sos', chu: v.tieuDe.split(' · ')[0], kyNang: null, caseId: null, paId: null, viecId: r.id,
+        han: v.due, tone: 'info', nguoiId: r.phu_trach_id, nut: 'Mở', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
     }
     /* N91: việc chính "SOS · {HV}" — CÙNG hàm / khoá với Công việc (`sos_cha:{lượt}`), chỉ khi GVCN hết việc con của mình. +1 câu. */
-    for (const c of dongChaCongViec([n.lopId]).filter((x) => x.studentId === sid)) {
+    /* YT-3 rà PTA (3): việc chính chỉ là MỘT việc khi người xem hết việc con của lượt (Công việc: dòng "SOS · HV" có con → đếm theo con) — không "3 việc" khi Công việc ghi 2. */
+    for (const c of dongChaCongViec([n.lopId], true).filter((x) => x.studentId === sid && !luotCoCon.has(x.attemptId))) {
       ds.push({ key: `sos_cha:${c.attemptId}`, loai: 'phoi-hop-sos', ...kem('SOS · {ten}', { ten: c.ten }), kyNang: null, caseId: null, paId: null,
         han: c.han, tone: 'info', nguoiId: -2, nut: 'Mở', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
     }

@@ -88,7 +88,9 @@ export async function runPrAuViecTests(t: any) {
         let viec: any[];
         try { xoaNho(); viec = (studentProfile(p, sid) as any).dauHoSo.viec.cuaBan; } catch (e: any) { if (e?.status === 403) continue; throw e; }
         const hs = new Set(viec.filter((v) => LOAI.has(v.loai)).map((v) => v.key));
-        for (const k of keys) { so++; assert(hs.has(k), `${p.fullName} · HV ${sid}: Công việc có ${k}, hồ sơ không`); }
+        /* YT-3 rà PTA (3): việc chính "SOS · HV" có việc con của người xem = đếm theo con (`donViDem`) — hồ sơ không thêm dòng việc chính. */
+        const coCon = new Set(cv.filter((i: any) => i.chaSos != null).map((i: any) => `sos_cha:${i.chaSos}`));
+        for (const k of keys) { if (coCon.has(k)) continue; so++; assert(hs.has(k), `${p.fullName} · HV ${sid}: Công việc có ${k}, hồ sơ không`); }
         for (const k of hs) assert(khoa.has(k), `${p.fullName} · HV ${sid}: hồ sơ có ${k}, Công việc không`);
       }
     }

@@ -96,7 +96,7 @@ export async function runPrRaLuongTests(t: YThucTestKit) {
   check('RA-LUONG-10 → S11 · Hồ sơ lớp: badge "n việc quá hạn" đếm DÒNG bằng `demDongViec` (cùng đơn vị Công việc / Tổng quan / badge)', () => {
     const may = fsMod.readFileSync('server/src/classes/viecTheoEm.ts', 'utf8') as string;
     const dongMay = may.split('\n').find((l) => l.includes('const soQuaHanLop')) ?? '';
-    assert(/demDongViec\(gopViecTheoLop\(/.test(dongMay) && /\.n\b/.test(dongMay), `máy chủ soQuaHanLop: ${dongMay.trim()}`);
+    assert(/demDongViec\((longViecConSos\()?gopViecTheoLop\(/.test(dongMay) && /\.n\b/.test(dongMay), `máy chủ soQuaHanLop: ${dongMay.trim()}`);   // YT-3: lồng việc con SOS trước khi đếm
     const web = fsMod.readFileSync('web/src/modules/classes/DauTrangLop.tsx', 'utf8') as string;
     const dongWeb = web.split('\n').find((l) => l.includes('const soViecQuaHan')) ?? '';
     assert(/soQuaHanLop/.test(dongWeb) && !/demViec|demQuaHan|\.length/.test(dongWeb), `web soViecQuaHan: ${dongWeb.trim()}`);

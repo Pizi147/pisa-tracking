@@ -400,18 +400,17 @@ export async function runPrVaiATests(t: YThucTestKit) {
     eq(d.LOC_NHANH_LABEL['den-het-tuan'], 'Đến hết tuần', 'nhãn chip');
   });
 
-  check('VAI-a (6c) · PHOI-HOP-V2: Phối hợp SOS là việc thật — một dòng mỗi (lớp × việc), count = số HV còn việc đó ở tab Phối hợp lớp (hai đường); GVBM không có', () => {
+  check('VAI-a (6c) · PHOI-HOP-V2 → YT-3 (N91 một mô hình): Phối hợp SOS là việc thật — MỖI việc của HV một việc con (`phoi_hop_viec:{id}` = một việc còn chờ ở tab Phối hợp lớp, hai đường); GVBM không có', () => {
     let thay = 0;
     for (const gv of [P.coreTeacher, P.normalCoreTeacher]) {
-      const viec = (mywork.myWork(gv).items as any[]).filter((i) => i.group === 'phoi_hop_sos' && !String(i.key).startsWith('sos_cha:'));   // N91: dòng việc chính không phải dòng lớp × việc
+      const viec = (mywork.myWork(gv).items as any[]).filter((i) => i.group === 'phoi_hop_sos' && String(i.key).startsWith('phoi_hop_viec:'));
       for (const it of viec) {
         thay++;
-        const cho = phoiHop.coordinationOfClass(gv, it.classId).rows.flatMap((r: any) => r.actions.map((a: any) => ({ r, a })))
-          .filter(({ a }: any) => a.status === 'pending' && (a.kind === 'other' ? `other:${encodeURIComponent(a.customName ?? '')}` : a.kind) === it.phoiHop.khoa);
-        eq(it.count, new Set(cho.map(({ r }: any) => r.studentId)).size, `lớp ${it.classCode} · ${it.phoiHop.khoa}: count = số HV tab Phối hợp`);
-        /* OV-12h: không hạn, trừ meeting CX / GĐCN (hạn sớm nhất của việc đó trong lớp). */
-        const han = cho.map(({ a }: any) => a.han).filter(Boolean).sort()[0] ?? null;
-        assert(it.due === han && it.urgency === (han && han < TODAY ? 'overdue' : han === TODAY ? 'today' : 'normal') && it.actionLabel === 'Xác nhận' && it.href.endsWith('?tab=y-thuc&sub=phoi-hop'), JSON.stringify(it));
+        const cho = phoiHop.coordinationOfClass(gv, it.classId).rows.flatMap((r: any) => r.actions.map((a: any) => ({ r, a }))).find(({ a }: any) => a.id === it.viecId);
+        assert(cho && cho.a.status === 'pending' && cho.r.studentId === it.studentId, `lớp ${it.classCode} · việc ${it.viecId}: có ở tab Phối hợp, đang chờ, đúng HV`);
+        /* OV-12h / N91: hạn của chính việc đó (máy cùng hàm `hanPhoiHop`). */
+        const han = cho.a.han ?? null;
+        assert(it.due === han && it.urgency === (han && han < TODAY ? 'overdue' : han === TODAY ? 'today' : 'normal') && it.href.endsWith('?tab=y-thuc&sub=phoi-hop'), JSON.stringify(it));
       }
     }
     assert(thay > 0, 'bộ demo phải có lớp còn lượt Phối hợp SOS');

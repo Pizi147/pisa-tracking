@@ -39,7 +39,7 @@ export type ViecGopDuoc = {
   /** OV-13c: thứ Hai tuần thi (Case SOS FT, Nhập điểm) · mức SOS 1/2/3 của Case. */
   tuanThi?: string | null; sos?: number | null;
   /** CV-M1: trường của mục (`mucCuaViec`) + thứ tự dòng (`soSanhDongViec`): loại bài · hạng mục việc tay · lô Chuyển lớp · chi nhánh lớp · Khẩn · việc chính. */
-  kind?: string | null; hangMuc?: string | null; nhomChuyenLop?: unknown; cn?: number | null; khan?: boolean; chaId?: number;
+  kind?: string | null; hangMuc?: string | null; nhomChuyenLop?: unknown; cn?: number | null; khan?: boolean; chaId?: number; /** YT-3: việc con SOS (lồng vào việc chính, không gộp). */ chaSos?: number;
   /** CV-M1: trường riêng của dòng (`WorkItem`) — dòng gộp lấy chung / hợp của các việc. */
   ten?: string; kyNang?: string[]; bac?: string;
 };
@@ -73,7 +73,7 @@ const PANEL_CASE = new Set(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'no_plan', 'xac
 const panelCua = (it: ViecGopDuoc): string => (PANEL_CASE.has(it.group) ? 'case' : it.group === 'thi_that' || it.group === 'buoc_tiep' ? 'thi-that' : it.group);
 const KHONG_GOP = new Set(['mgmt', 'meeting_xep_lich', 'meeting_ket_qua']);
 const gopDuoc = (it: ViecGopDuoc) => it.classId !== null && (it.studentId !== null || it.group === 'score') && !KHONG_GOP.has(it.group)
-  && it.chaId == null && !it.key.startsWith('sos_cha:');
+  && it.chaId == null && it.chaSos == null && !it.key.startsWith('sos_cha:');
 /**
  * KHOÁ ĐẾM (PTA 02/12 "gộp hiển thị không đổi số", giữ S11): trong MỘT dòng gộp CV-M1, các việc chung khoá này từng là MỘT dòng trước CV-M1 — cùng loại việc;
  * Kết quả PA thêm kỳ (hạn); Case SOS FT Mô tả / Xác nhận PA thêm tuần thi + mức SOS. null = trước đây mỗi việc một dòng (Thêm PA Case SOS FT, Chọn PA, Phối hợp,
@@ -229,3 +229,26 @@ export function tachViec(it: { tieuDe: string; actionLabel: string; group: strin
   const phu = con.filter((x) => x !== it.classCode && x !== em).map(gonKyNang);
   return { ten, phu: [em, ...phu].filter(Boolean).join(' · ') };
 }
+
+/** YT-3 (N91 một mô hình): dòng việc chính "SOS · {HV}" (`sos_cha:{lượt}`). */
+export const laChaSos = (it: { key?: unknown }): boolean => String(it.key ?? '').startsWith('sos_cha:');
+type ViecSos = { key: string; ownerId: number | null; attemptId?: number | null; chaSos?: number; ten?: string; tieuDe: string; con?: unknown };
+/**
+ * YT-3 (N91): lồng việc con Phối hợp SOS (`phoi_hop_viec:` có `chaSos` = lượt) vào dòng việc chính `sos_cha:{lượt}` CÙNG người giữ — `con` của dòng (đếm theo việc con —
+ * `donViDem`, không nhân đôi). Không thấy việc chính (đã Hoàn thành tay, khác người giữ) → việc con đứng riêng. Dòng việc chính là BẢN SAO (danh sách phẳng giữ nguyên).
+ * MỘT hàm cho Công việc (`dungDong`), hồ sơ lớp máy chủ (`viecTheoEm`) và web (`viecLopTuDong`).
+ */
+export function longViecConSos<T extends ViecSos>(ds: readonly T[]): T[] {
+  const cha = new Set(ds.filter(laChaSos).map((x) => `${x.attemptId}|${x.ownerId}`));
+  if (!cha.size) return [...ds];
+  const con = new Map<string, ConGop<T>[]>();
+  const out = ds.filter((x) => {
+    const k = `${x.chaSos}|${x.ownerId}`;
+    if (!x.key.startsWith('phoi_hop_viec:') || x.chaSos == null || !cha.has(k)) return true;
+    (con.get(k) ?? con.set(k, []).get(k)!).push({ ...x, conTen: x.ten ?? x.tieuDe, conPhu: '' });
+    return false;
+  });
+  return out.map((x) => { const c = laChaSos(x) ? con.get(`${x.attemptId}|${x.ownerId}`) : undefined; return c?.length ? { ...x, con: c } : x; });
+}
+/** Dòng → việc (lá): dòng gộp thay bằng `con`; việc chính SOS giữ CẢ dòng (không `con`) + việc con (YT-3). */
+export const laCuaDong = <T extends { key?: unknown; con?: readonly T[] | null }>(d: T): T[] => (d.con?.length ? (laChaSos(d) ? [{ ...d, con: undefined }, ...d.con] : [...d.con]) : [d]);

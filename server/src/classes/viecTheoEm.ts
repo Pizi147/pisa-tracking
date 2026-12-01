@@ -5,7 +5,7 @@
  * Nguồn: QL / Admin = "Tất cả trong phạm vi" (`phamViXemViec`); GV = CHỈ việc của mình (`mine` — P11 VIEC-DUNG-VAI, chủ SP 24/10 mục 6.1);
  * vai không có khu Công việc (TVV / CX) chỉ nhóm việc của TVV của chính mình — như Tổng quan TVV.
  */
-import { PERMISSIONS, demDongViec, dongNhinThay, gopViecTheoLop, laViecChamCheo, laVaiQuanLy, tabCuaViec, vaiXemHocVien, type ViecTiepTheo } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, demDongViec, dongNhinThay, gopViecTheoLop, laViecChamCheo, longViecConSos, laVaiQuanLy, tabCuaViec, vaiXemHocVien, type ViecTiepTheo } from '../../../shared/domain/index.ts';
 import { db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { can, coVaiCx, require_, type Principal } from '../permissions.ts';
@@ -54,7 +54,7 @@ export function viecTheoEmCuaLop(p: Principal, classId: number, o: { chiToi?: bo
   /* P11 VIEC-DUNG-VAI: GV chỉ việc CỦA MÌNH — việc của GV khác xem ở Công việc › Của một GV (quyền không đổi). Không còn nạp `/my-work` từng GV dạy lớp. */
   else w = itemsCua(myWork(p, f)).filter((it) => it.mine);
   /* S11 (chủ SP 05/11): đếm DÒNG việc như Công việc (`demDongViec` trên dòng gộp của chính các việc đó — "Cả lớp" = 1). */
-  const soQuaHanLop = coBadge ? demDongViec(gopViecTheoLop(w.filter((it) => it.urgency === 'overdue' && it.classId === classId && (ql || it.mine)), nhanNhomViec)).n : null;
+  const soQuaHanLop = coBadge ? demDongViec(longViecConSos(gopViecTheoLop(w.filter((it) => it.urgency === 'overdue' && it.classId === classId && (ql || it.mine)), nhanNhomViec) as WorkItem[])).n : null;   // YT-3: việc chính SOS không cộng đôi
   if (!em.size) return { theoEm, cuaToi: [], dongToi: [], soQuaHanLop };
   const items = w.filter(cuaLop), lopToi = w.filter(capLop);
   /* `sort` ổn định: trong mỗi phần giữ thứ tự của Công việc (quá hạn → hôm nay → hạn sớm). */
@@ -64,7 +64,7 @@ export function viecTheoEmCuaLop(p: Principal, classId: number, o: { chiToi?: bo
   if (!o.chiToi) for (const it of items) (theoEm[it.studentId!] ??= []).push(gon(it));
   const toi = [...lopToi, ...items.filter((it) => it.mine)].sort((a, b) => hang(a) - hang(b) || (a.due ?? '9').localeCompare(b.due ?? '9'));
   /* AUDIT-1611 P1-01: dòng gộp GIỮ `con` (lá đã gọn) — chip dải đếm DÒNG như "Lớp của tôi" (`chipViecLop` trên dòng), panel vẫn đi từng em "i / n". */
-  const dongToi = dongNhinThay(gopViecTheoLop(toi, nhanNhomViec)).filter((d) => !laViecChamCheo(d))
+  const dongToi = dongNhinThay(longViecConSos(gopViecTheoLop(toi, nhanNhomViec) as WorkItem[])).filter((d) => !laViecChamCheo(d))   // YT-3: cùng lồng việc con SOS như Công việc
     .map((d) => { const { emIds: _e, con, ...x } = d as WorkItem; return (con?.length ? { ...x, con: con.map(gon) } : x) as ViecEmLop; });
   return { theoEm, cuaToi: toi.map(gon), dongToi, soQuaHanLop };
 }

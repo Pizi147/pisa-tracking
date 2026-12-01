@@ -722,7 +722,9 @@ export function dongPhoiHopLop(classIds: number[]) {
  * kèm thẻ điểm. Một câu cho cả tập lớp: việc CÒN Cần xử lý (chỉ mục `idx_sca_cho`) của lượt Mock chưa huỷ, em đang học lớp; tên em đọc cùng câu.
  * Việc "Khác" tách theo tên GVCN đặt. `han` = hạn sớm nhất (chỉ Meeting CX có hạn). Ít câu hơn `dongPhoiHopLop` (không còn lô điểm thẻ SOS).
  */
-export type DongPhoiHopViec = { classId: number; className: string; kind: string; ten: string; khoa: string; em: { id: number; ten: string; han?: string | null }[]; han: string | null };   // em.han: hạn sớm nhất của em (N83 — tách theo người lúc hạn)
+export type DongPhoiHopViec = { classId: number; className: string; kind: string; ten: string; khoa: string;
+  /** YT-3 (N91): `viec` = từng việc (hàng `sos_coordination_actions`) của em, dạng dòng `dongViecGiao` loai 'phoi_hop' — Công việc dựng việc con "phoi_hop_viec:{id}" (0 câu thêm). */
+  em: { id: number; ten: string; han?: string | null; viec: any[] }[]; han: string | null };   // em.han: hạn sớm nhất của em (N83 — tách theo người lúc hạn)
 /** `emId`: chỉ việc của một em (thanh "Việc cần làm" hồ sơ HV — P1-04, cùng hàm, cùng khoá với Công việc). */
 /** GV-1 (N58): `giao` (tuỳ chọn) nhận dòng ĐÃ GIAO (rời dòng của GVCN) — "Tất cả" / hồ sơ HV dựng việc đứng tên người được giao (`dongViecGiao`), cùng câu. */
 export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: any[]): DongPhoiHopViec[] {
@@ -749,7 +751,9 @@ export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: an
     const k = `${r.class_id}|${khoa}`;
     const d = theoKhoa.get(k) ?? theoKhoa.set(k, { classId: r.class_id, className: lop.get(r.class_id).code, kind: r.kind, ten, khoa, em: [], han: null }).get(k)!;
     const h = hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null);
-    const e = d.em.find((x) => x.id === r.student_id) ?? (d.em.push({ id: r.student_id, ten: r.full_name, han: null }), d.em.at(-1)!);
+    const e = d.em.find((x) => x.id === r.student_id) ?? (d.em.push({ id: r.student_id, ten: r.full_name, han: null, viec: [] }), d.em.at(-1)!);
+    e.viec.push({ loai: 'phoi_hop', id: r.id, student_id: r.student_id, full_name: r.full_name, class_id: r.class_id, class_code: d.className, kind: r.kind, ten: r.custom_name,
+      tao: r.created_at, han_chon: r.han_chon, pb: r.pb_moc, ph_id: r.attempt_id, phu_trach_id: null, giao_boi: null, giao_ten: null });
     if (h && (!e.han || h < e.han)) e.han = h;
     if (h && (!d.han || h < d.han)) d.han = h;
   }
@@ -769,8 +773,11 @@ export function coordinationOfStudent(p: Principal, studentId: number) {
      lượt chưa huỷ (không mức SOS các lượt khác, không việc / ghi chú / nội dung Trao đổi với PH của việc khác). Không việc nào như vậy (hoặc hết hiệu lực) → 403 như cũ. */
   if (!can(p, PERMISSIONS.STUDENT_VIEW, { studentId })) {
     const huy = new Set((db().prepare(`SELECT id FROM assessment_attempts WHERE student_id = ? AND status = 'cancelled'`).all(studentId) as any[]).map((a) => a.id));
-    rows = rows.filter((r) => r.phu_trach_id === p.userId && r.status === 'pending' && !huy.has(r.attempt_id));
-    if (!rows.length || !conHieuLuc(p.userId, studentId)) requireViewStudent(p, studentId);
+    /* YT-3 rà PTA (2), N83: GVCN lớp em LÚC HẠN giữ việc quá hạn (đã chuyển lớp) — cũng chỉ nhận đúng việc đó (`lucHanCuaToi`, 0 câu khi không việc nào quá hạn). */
+    const luc = lucHanCuaToi(p, rows);
+    const giao = conHieuLuc(p.userId, studentId);
+    rows = rows.filter((r) => luc.has(r.id) || (giao && r.phu_trach_id === p.userId && r.status === 'pending' && !huy.has(r.attempt_id)));
+    if (!rows.length) requireViewStudent(p, studentId);
   }
   const turns = turnsOf(p, rows).sort((a, b) => b.attemptNo - a.attemptNo);
   return { studentId, rows: turns, pendingCount: turns.filter((t) => !t.summary.complete).length, canAct: canManageDiscipline(p, studentId) };
@@ -878,7 +885,8 @@ export function confirmCoordination(p: Principal, id: number, input: { performed
   const toiThieu = toiThieuGhiChu(r.kind, r.pb_moc ?? null);   // CAU-HINH-CASE-SOS: theo bản chụp của việc
   if (note.length < toiThieu) {
     throw laMeetingCx(r.kind) ? loi(400, 'Meeting CX/GĐCN (sau Mock): ghi chú nói rõ kết quả buổi gặp, ít nhất {n} ký tự.', { n: toiThieu })
-      : toiThieu <= 1 ? badRequest('Ghi Nội dung: đã làm gì, HV / gia đình phản hồi gì.') : loi(400, 'Cần ít nhất {n} ký tự để lưu', { n: toiThieu });
+      /* YT-3 rà PTA (7): `thieuNoiDung` — panel việc con chỉ chuyển lỗi NÀY thành "Ghi Kết quả trước khi Hoàn thành" (lỗi 400 khác hiện nguyên văn). */
+      : toiThieu <= 1 ? badRequest('Ghi Nội dung: đã làm gì, HV / gia đình phản hồi gì.', { thieuNoiDung: true }) : loi(400, 'Cần ít nhất {n} ký tự để lưu', { n: toiThieu }, { thieuNoiDung: true });
   }
   tx(() => {
     /* PR-PHH: bản chụp 4 nội dung bằng CHÍNH `turnsOf` đang dùng để hiển thị, tính như sau khi xong (ngày thực hiện) — trước UPDATE, cùng giao dịch. */
