@@ -15,7 +15,8 @@ import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChonLop } from '../../ui/ChonLop.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { useDienThoai, useManHinh } from '../../ui/TheDong.tsx';
-import { KhungPanel } from '../../ui/KhungPanel.tsx';
+import { KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
+import { MenuDong } from '../../ui/MenuDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { chayHangLoat, hoanTacHangLoat } from '../students/hangLoatEm.ts';
 import { ClassCreatePanel } from './ClassCreatePanel.tsx';
@@ -464,14 +465,14 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       const dat = datFinalMon(s.tyLe!, s.nguong);
       return nutDiem(e, `${dat ? '✓' : '✗'} ${Math.round(s.tyLe! * 100)}`, dat, nhan(`${Math.round(s.tyLe! * 100)} %`), gon);
     }
-    if (s.dangCham || s.theoProgress) return nutDiem(e, <span className="font-medium text-faint">{s.dangCham ? t('đang chấm') : t('chưa thi')}</span>, null, nhan(s.dangCham ? t('đang chấm') : t('chưa thi')), gon);
+    if (s.dangCham || s.theoProgress) return nutDiem(e, <span className="text-[13px] font-medium text-faint">{s.dangCham ? t('đang chấm') : t('chưa thi')}</span>, null, nhan(s.dangCham ? t('đang chấm') : t('chưa thi')), gon);
     return <span className="text-sm font-medium text-faint">{t('chưa thi')}</span>;   // NH9: cùng cỡ / độ đậm với "chưa thi" dạng nút
   };
   /** Ô MT0 (band): Overall đạt mốc chương trình (`goiYKyVong`, NGUONG_KY_VONG) → ✓ xanh, dưới → ✗ đỏ; không có MT0 → "—". */
   const oMt0 = (e: Em, gon = false) => {
     const k = e.kqdr;
     if (k?.mt0 && k.goiY) return nutDiem(e, `${k.goiY.dat ? '✓' : '✗'} ${b1(k.mt0.overall)}`, k.goiY.dat, t('MT0 {d} — xem điểm từng kỹ năng', { d: b1(k.mt0.overall) }), gon);
-    if (k?.bands && REGULAR_SKILLS.some((s) => k.bands![s] != null)) return nutDiem(e, <span className="font-medium text-faint">{t('đang chấm')}</span>, null, t('MT0 đang chấm — xem điểm từng kỹ năng'), gon);
+    if (k?.bands && REGULAR_SKILLS.some((s) => k.bands![s] != null)) return nutDiem(e, <span className="text-[13px] font-medium text-faint">{t('đang chấm')}</span>, null, t('MT0 đang chấm — xem điểm từng kỹ năng'), gon);
     return <span className="text-faint">—</span>;
   };
   const oKv = (e: Em, x: Dong) => {
@@ -793,9 +794,10 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
         {(tomTat.dong2.length > 0 || tomTat.thieu.length > 0) && (
           <span className="block text-slate-400">{[
             ...tomTat.dong2,
-            ...tomTat.thieu.map((m) => (
-              <button key={m.k} type="button" className={`link border-0 bg-transparent p-0 text-[13px] ${HIT}`} onClick={() => locThieu(m)}
-                aria-pressed={locTam?.k === m.k}>{m.nhan}</button>
+            /* N126 ⑭ (v25 A1): thiếu đầu tiên có ⚠ + màu cảnh báo — chân "Khi chốt" đọc ngay chỗ còn chặn. */
+            ...tomTat.thieu.map((m, i) => (
+              <button key={m.k} type="button" className={`link border-0 bg-transparent p-0 text-[13px] ${i ? '' : 'font-semibold'} ${HIT}`} onClick={() => locThieu(m)}
+                aria-pressed={locTam?.k === m.k}>{i ? m.nhan : <span className="text-soon"><span aria-hidden>⚠ </span>{m.nhan}</span>}</button>
             )),
           ].flatMap((m, i) => (i ? [' · ', m] : [m]))}</span>
         )}
@@ -892,7 +894,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
           {sua[e.id] && Object.keys(sua[e.id]).some((k) => k !== 'mo') && !loi[e.id] && !(laQl && !khoa(e) && theoNhom(e, x)) && <Nhan tone="doing">{t('đã sửa')}</Nhan>}</span>
         {((mot && nhomCua(e) !== 'cho' && !anNhan) || e.cuoiKhoa?.goiY?.baoPhTvv || bg) && (
           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
-            {mot && nhomCua(e) !== 'cho' && !anNhan && <span className="inline-flex h-5 items-center gap-1.5 whitespace-nowrap rounded px-1.5 font-semibold text-dim" style={{ background: 'var(--surface-2)' }}>
+            {mot && nhomCua(e) !== 'cho' && !anNhan && <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-dim">{/* N126 ⑭ (v25 A1): ngoại lệ = vạch màu + chữ nhỏ, không nền chip */}
               <span aria-hidden className="h-3 w-[3px] rounded-sm" style={{ background: nhomCua(e) === 'lai' ? 'rgb(var(--bad-rgb))' : nhomCua(e) === 'cn' ? 'rgb(var(--soon-rgb))' : 'var(--text-faint)' }} />{TEN_NHOM[nhomCua(e)]}</span>}
             {e.cuoiKhoa?.goiY?.baoPhTvv && !e.lenh && <span className="whitespace-nowrap text-faint">{t('Trao đổi với PH về kết quả Test')}</span>}
             {laQl && bg}
@@ -1157,9 +1159,9 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     const quyChe = qcChot || luatKvChu ? { chu: qcChot?.chu ?? luatKvChu ?? '', chiTiet: [qcChot?.chiTiet, qcChot && luatKvChu].filter(Boolean).join(' ') || undefined } : null;
     return (
       <KhungPanel tieuDe={`${t('Chốt lộ trình')} · ${d.from.code}`} onDong={panel.onDong} quyChe={quyChe}
-        dau={{ han: chipHan, dong2: [   /* CV-5c (d19): mã lớp đã ở tiêu đề — bỏ link lớp trùng; "Mở ở trang riêng ›" vẫn về trang lớp. */
-          ...(laQl ? [<span key="dem" className="tabular-nums">{t('{a}/{b} HV đã chốt', { a: daChot, b: ds.length })}</span>] : []),
-          <Link key="trang" to={`/hoc-vien/lop/${classId}?xem=cuoi-khoa`}>{t('Mở ở trang riêng')} ›</Link>] }}
+        /* N126 ⑭ (v25 A1 + v30 d19): dòng phụ CHỈ "a/b HV đã chốt" — hạn ở khối đầu (không lặp), "Mở ở trang riêng" vào ⋯. */
+        dau={{ dong2: laQl ? [<span key="dem" className="tabular-nums">{t('{a}/{b} HV đã chốt', { a: daChot, b: ds.length })}</span>] : [],
+          ghim: <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={[{ key: 'trang', nhan: t('Mở ở trang riêng'), onChon: () => navigate(`/hoc-vien/lop/${classId}?xem=cuoi-khoa`) }]} /> }}
         chan={chan ? { huy: null, trai: <span className="min-w-0 text-[13px] text-slate-300">{chanTrai}</span>, chinh: <span className="flex items-center gap-2 max-sm:w-full max-sm:[&>button]:flex-1">{chanNut}</span>, dongTren: dt && chon.size > 0 ? apSheet : undefined } : undefined}>
         <div className="mt-3 grid gap-2.5">{!ds.length ? <Empty title={t('Lớp chưa có học viên đang học')} /> : than}</div>
         {hopCon}

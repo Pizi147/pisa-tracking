@@ -85,7 +85,7 @@ export async function runPrViecNhoTests(t: YThucTestKit) {
     assert(x?.chuaLenh === 3 && x?.choDuyet === 1 && x?.chuaHuong === 2, JSON.stringify(x));
     const v = viec(l.classId);
     /* PR-LCb (chữ mới, mockup cuối khoá 2 phần 1a + 4): "{tổng} em · m em chưa có hướng · n em chờ duyệt đề xuất". */
-    assert(v?.reason === '3 HV · 2 HV chưa chọn · 1 HV chờ duyệt đề xuất' && v?.contextLabel === v?.reason && v?.count === 3, `${v?.reason} · count ${v?.count}`);
+    assert(v?.reason === '3 HV · 2 HV chưa chọn · 1 HV chờ duyệt đề xuất' && v?.contextLabel === '1 HV chờ duyệt đề xuất' && v?.count === 3, `${v?.reason} · count ${v?.count}`);
     deXuat(l.sids[1]); deXuat(l.sids[2]);
     assert(viec(l.classId)?.reason === '3 HV chờ duyệt đề xuất', `chỉ còn đề xuất: ${viec(l.classId)?.reason}`);
   });

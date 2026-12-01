@@ -2644,6 +2644,9 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .ck-r > :is(.ck-bt, .ck-lop, .ck-tuan, .ck-hd, .ck-nx):not(:has(select, input, .oc)) { padding-left: var(--ck-in); }
   .ck-lg select.field { padding-left: 4px; }
   .ck-lg .ck-tuan input { padding-left: 8px; }
+  /* N126 ⑭ (v25 A1): dòng TRONG dải nhóm — ô Lớp mới / Tuần mờ (không viền) để cả nhóm đọc thành một khối; rê / gõ mới hiện khung. */
+  .ck-g > .ck-g .ck-r :is(.ck-lop, .ck-tuan) :is(select.field, input.field, .oc) { border-color: transparent; background: transparent; box-shadow: none; }
+  .ck-g > .ck-g .ck-r :is(.ck-lop, .ck-tuan) :is(select.field, input.field, .oc):is(:hover, :focus, :focus-within) { border-color: var(--line-strong); background: var(--surface); }
   .ck-ke { display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 13px; font-weight: 500; color: var(--text-dim); white-space: nowrap; }
   @media (pointer: coarse) { .ck-lg .oc { min-height: 44px; } }   /* cảm ứng ≥ 768 (khay): vùng bấm 44 */
   /* thanh Áp: một thẻ, ba ô bằng nhau + "Ngay hôm nay" */
