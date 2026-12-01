@@ -12,7 +12,7 @@ import { ChipBac, nganBac } from './KhaiBacLoPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useSession } from '../../lib/session.tsx';
 import { BAC_0_NHAN, CHU_TOI_THIEU, THANG, dsLoi, duongThe, hienONgay, kindCuaBac, luuRoiTiep, nhanLoaiXuLy, quyCheKhaiBac, bacDu } from '@shared/domain/index.ts';
-import { lamMoiYThucCua, type YThucHocVien } from './kieu.ts';
+import { duongYThucHv, lamMoiYThucCua, type YThucHocVien } from './kieu.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /** Khai tối đa bậc 6 (WL 2) — hết mạch chính; Report 7+ chỉ đi tiếp trên web. OV-13d: bậc 0 "Chưa có xử lý vi phạm" đứng đầu (Sửa giữ được bậc 0). */
@@ -36,7 +36,7 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
   const toast = useToast();
   const { homNay } = useNgayNghiepVu();
   const { session } = useSession();
-  const { data: d, error: loiTai, reload } = useApi<YThucHocVien>(studentId ? `/students/${studentId}/y-thuc` : null, [studentId]);
+  const { data: d, error: loiTai, reload } = useApi<YThucHocVien>(studentId ? duongYThucHv(studentId) : null, [studentId]);   // ㉖b: cùng URL hồ sơ
   const [bac, setBac] = useState<number | null>(null);
   const [thang, setThang] = useState('');
   const [ghiChu, setGhiChu] = useState('');

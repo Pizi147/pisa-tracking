@@ -75,4 +75,6 @@ export const EN_Y_THUC_V10 = {
   'đã gửi Head — Head quyết': 'sent to Head — Head decides',
   'Bỏ lọc HV': 'Clear student filter',
   '≥ 3 vi phạm trong tuần này + tuần trước → phải xử lý; "Đã xem" không còn.': '≥ 3 incidents this week + last week → action required; "Seen" is not available.',
+  'Đã xem trong 2 tuần': 'Seen · within 2 weeks',
+  'Chưa có lượt Phối hợp.': 'No coordination rounds yet.',
 } satisfies Record<string, Dich>;

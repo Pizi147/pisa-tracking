@@ -783,7 +783,9 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
 
   check('PR-Qb (7) · (PR-YT4) dấu ⚠ tab Ý thức và tab bên trong đọc CÙNG đường /students/:id/y-thuc (một cửa trạng thái, không gọi riêng)', () => {
     const trang = doc('web/src/modules/students/StudentDetailPage.tsx'), tab = doc('web/src/modules/yThuc/StudentYThucSection.tsx');
-    assert(trang.includes('/students/${id}/y-thuc') && tab.includes('/students/${studentId}/y-thuc') && !/violation-warning/.test(trang + tab), 'một đường');
+    /* N126 ㉖b (PTA rà #2541): một hằng URL `duongYThucHv` (kieu.ts) cho đầu hồ sơ + tab + panel Xác nhận xử lý / Khai bậc. */
+    const kieu = doc('web/src/modules/yThuc/kieu.ts');
+    assert(kieu.includes('`/students/${id}/y-thuc?pham-vi=tat-ca`') && trang.includes('duongYThucHv(id)') && tab.includes('duongYThucHv(studentId)') && !/violation-warning/.test(trang + tab), 'một đường');
   });
 
   check('PR-Qb (7) · BangHoSoLop.tsx (UI-HO-SO-LOP thay ClassRoster): nhãn đợt dùng duongHoSoHocVien, không còn tự dựng /mock-test/ ở đó', () => {
