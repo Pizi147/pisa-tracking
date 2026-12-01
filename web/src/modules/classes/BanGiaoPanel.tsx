@@ -503,7 +503,10 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
   };
   const ngan = (m: string) => dto.lop.mon.find((y) => y.ma === m)?.ngan ?? m;
   /* GD-20b (chủ SP duyệt #1745): Kết quả gọn (hai dòng), Thông tin bàn giao đủ rộng. */
-  const cot = hai ? 'sm:grid-cols-[170px_150px_minmax(0,1fr)_minmax(0,1fr)]' : 'sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2.2fr)]';
+  /* CV-5b (mockup v30 d18): mỗi HV một hàng — tên + kết quả gọn bên trái, các ô môn xếp dọc bên phải (chữ môn ở đầu ô). */
+  const cot = 'sm:grid-cols-[220px_minmax(0,1fr)]';
+  const dsDichMon = [...new Set(dto.ds.map((e) => e.lopDich?.code).filter(Boolean))];
+  const daCoDu = dto.ds.filter((e) => mons.every((m) => !can(e, m) || daCo(e, m))).length;
   const oTrong = (chuO: string) => (
     <span className="flex min-h-[44px] items-center rounded-lg border border-dashed px-2.5 text-[13px] text-slate-500 sm:min-h-[40px]" style={{ borderColor: 'var(--line-strong)' }}>{chuO}</span>
   );
@@ -512,8 +515,8 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
   return (
     <KhungPanel hd="ban-giao" quayLai={quayLai} rong={hai ? 'vua' : 'rong'} loai={t('Việc · Bàn giao')} onDong={dong}
       quyChe={conThieu.length ? quyCheBanGiao(false, han, homNay) : null}
-      tieuDe={hai ? t('Bàn giao môn {mon} · {lop}', { mon: mDs.map((x) => x.ngan).join(' · '), lop: dto.lop.code }) : t('Bàn giao môn {mon} ({ten})', { mon: mDs[0].ngan, ten: mDs[0].ten })}
-      ngCanh={<span className="tabular-nums">{!hai && <>{dto.lop.code} · </>}{t('{n} HV', { n: dto.tong })}{han && <> · <Han loai="viec-van-hanh" han={han} /></>} · {hai ? t('mỗi HV một câu mỗi task') : t('mỗi HV một câu')}</span>}
+      tieuDe={`${t('Bàn giao môn')} · ${dto.lop.code}${dsDichMon.length === 1 ? ` → ${dsDichMon[0]}` : ''}`}
+      ngCanh={<span className="tabular-nums">{t('môn {mon}', { mon: mDs.map((x) => x.ngan).join(' · ') })} · <b className="font-semibold text-slate-200">{t('{a}/{b} HV', { a: daCoDu, b: dto.tong })}</b>{han && <> · <Han loai="viec-van-hanh" han={han} /></>}</span>}
       chan={{
         daSua,
         huy: { nhan: t('Đóng'), onClick: dongSauKhiLuu(hang, dongHan, baoChuaLuu, true) },
@@ -521,7 +524,7 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
         chinh: onTiep ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={dongSauKhiLuu(hang, () => { onDone(); onTiep(); }, baoChuaLuu, true)}>{t('Việc tiếp ›')}</button> : undefined,
         trai: (
           <span className="flex flex-wrap items-center gap-x-3 text-[13px] text-slate-400">
-            <span className="tabular-nums">{hai ? null : t('{a}/{b} HV đã có', { a: dem[0].da, b: dem[0].can })}</span>
+            <span>{t('Tự lưu khi rời ô')}</span>
             {conThieu.length > 0 && (
               <button type="button" className="min-h-[44px] border-0 bg-transparent p-0 text-[13px] font-semibold text-soon hover:underline sm:min-h-0" onClick={denThieu}
                 title={t('Tới HV còn thiếu')}>
@@ -544,32 +547,26 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
           {lo.vua && <DaiChenLo n={new Set(lo.vua.map((c) => c.e.lenhId)).size} onHoanTac={() => void hoanTacLo()} />}
         </div>
       )}
-      <div className="surface-2 mt-3 divide-y rounded-lg" style={{ borderColor: 'var(--line)' }} role="table" aria-label={t('Bàn giao môn {mon}', { mon: mDs.map((x) => x.ngan).join(' · ') })}>
-        <div role="row" className={`hidden gap-3.5 px-3.5 py-2 text-[12px] font-semibold text-slate-500 sm:grid ${cot}`}>
-          <span role="columnheader">{t('Học viên')}</span><span role="columnheader">{t('Kết quả')}</span>
-          {hai ? dem.map((x, i) => (
-            <span key={x.m} role="columnheader">{mDs[i].ngan} · {mDs[i].ten} <span className="font-normal tabular-nums">· {t('{a}/{b} HV đã có', { a: x.da, b: x.can })}</span></span>
-          )) : <span role="columnheader">{t('Thông tin bàn giao')}</span>}
-        </div>
+      <div className="bg-mon mt-4 divide-y" style={{ borderColor: 'var(--line)' }} role="table" aria-label={t('Bàn giao môn {mon}', { mon: mDs.map((x) => x.ngan).join(' · ') })}>
         {dto.ds.map((e) => {
           const khoa = !!e.xacNhan && !e.suaDuoc;   // OV-13h: đã xác nhận vẫn sửa được, cả sau ngày chuyển lớp (khoá chỉ khi lệnh huỷ / không quyền)
           return (
-            <div key={e.lenhId} role="row" className={`grid gap-x-3.5 gap-y-1.5 px-3.5 py-2.5 text-sm ${cot}`}>
-              <span role="cell" className="ten-hv min-w-0 font-semibold text-slate-100">{e.ten}
-                {e.lopDich && <span className="block text-xs font-semibold text-slate-500">→ {e.lopDich.code} · {tuanLich(e.tuan, homNay)}</span>}</span>
-              <span role="cell" className="min-w-0 text-[13px] text-slate-400">
-                {/* Mockup v11: FT — lượt mới nhất + điểm từng cột của bảng (W1 · W2 riêng), ✓ / ✗ so kỳ vọng của lượt; không có thì câu tự điền như cũ. */}
-                {e.diemMon ? <KetQuaBanGiao d={e.diemMon} monBanGiao={mDs.map((x) => x.ngan)} /> : e.tuDien?.ketQua ? dich(e.tuDien.ketQua) : '—'}
+            <div key={e.lenhId} role="row" className={`grid gap-x-4 gap-y-2 px-3.5 py-3 text-sm ${cot}`}>
+              <span role="cell" className="ten-hv min-w-0 pt-2 font-semibold text-slate-100">{e.ten}
+                {e.lopDich && dsDichMon.length > 1 && <span className="block text-xs font-semibold text-slate-500">→ {e.lopDich.code} · {tuanLich(e.tuan, homNay)}</span>}
+                {/* Mockup v11 (GD-20b, chủ SP duyệt #1745): kết quả gọn — giữ, nằm dưới tên (CV-5b: bảng không còn cột riêng). */}
+                <span className="mt-1 block text-[12px] font-normal text-slate-400">{e.diemMon ? <KetQuaBanGiao d={e.diemMon} monBanGiao={mDs.map((x) => x.ngan)} /> : e.tuDien?.ketQua ? dich(e.tuDien.ketQua) : null}</span>
               </span>
+              <span role="cell" className="flex min-w-0 flex-col gap-2">
               {mons.map((m, i) => {
                 const om = oMon(e, m);
                 const cu = om?.noiDung ?? '';
                 const s0 = tt[k(e, m)];
                 return (
-                  <span key={m} role="cell" className="min-w-0">
-                    {hai && <span className="mb-1 flex items-center gap-1.5 text-[13px] font-bold text-slate-400 sm:hidden"><span className="rounded bg-[color:var(--accent-soft)] px-1.5 text-[12px] font-bold text-[color:var(--accent)]">{mDs[i].ngan}</span>{mDs[i].ten}</span>}
-                    {!om ? oTrong(hai ? t('Không học {mon}', { mon: mDs[i].ngan }) : t('Không học {mon} · không cần bàn giao', { mon: mDs[i].ngan }))
-                      : om.cungGv && !cu ? oTrong(t('Cùng GV · không cần bàn giao')) : <>
+                  <span key={m} className="min-w-0">
+                    {!om ? oTrong(`${mDs[i].ngan}  ${t('Không học {mon} · không cần bàn giao', { mon: mDs[i].ngan })}`)
+                      : om.cungGv && !cu ? oTrong(`${mDs[i].ngan}  ${t('Cùng GV · không cần bàn giao')}`) : <>
+                      <span className="bg-o-mon"><span className="bg-o-mon-nhan" aria-hidden>{mDs[i].ngan}</span>
                       {/* GD-20b (chủ SP duyệt #1745): ô tự giãn theo chữ, xuống dòng — không cắt câu. Một câu: Enter không xuống dòng. */}
                       <textarea id={idO(e.lenhId, m)} rows={1} className="field block w-full resize-none overflow-hidden leading-normal sm:text-[14px]" maxLength={500} readOnly={khoa} autoComplete="off"
                         ref={(el) => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; } }}
@@ -582,7 +579,7 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
                           oCua(e, m).go(ev.target.value);
                           setTt((x) => ({ ...x, [k(e, m)]: { tt: x[k(e, m)]?.tt === 'dang' ? 'dang' : 'go' } }));
                         }}
-                        onBlur={() => void ghi(e, m)} />
+                        onBlur={() => void ghi(e, m)} /></span>
                       {!khoa && oTrongChen(e, m) && (() => {
                         const x = goiY(e, m);
                         if (!x) return null;
@@ -611,6 +608,7 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
                   </span>
                 );
               })}
+              </span>
             </div>
           );
         })}
