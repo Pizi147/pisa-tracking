@@ -249,6 +249,8 @@ Lịch MT (d3) · Phân công (d27) · Xét kỳ vọng sau lên FT (d27a) · Kh
 5. **Chấm + Speaking** — #30–#33 (+ kiểm #34 sau hàm đêm).
 6. **Hồ sơ & lộ trình** (Thi thật, Chốt lộ trình, Bổ sung hồ sơ) — #35 #37–#40 (+ máy chủ L1 #36 có thể là PR logic nhỏ riêng).
 
+**Cổng kiểm mỗi PR pha 2 (N126, PTA 02/12 — thiếu là trả lại):** mô tả PR có mục "Kiểm": ① `frontend-ui-engineering` lúc dựng · ② impeccable `audit` + `web-design-guidelines` (tóm tắt kết quả + đã sửa gì) · ③ kịch bản Playwright (`webapp-testing`) theo TỪNG VAI kể cả QT — mở panel mọi loại việc của PR, bấm bước Tuyến, Khẩn cấp, sửa hạn, lưu / Hoàn tác, định dạng Mô tả / Kết quả; đạt hết, kịch bản ở scratchpad, kết quả dán vào PR · ④ ảnh cặp CẢ MÀN 1440 / 1280 / 375. Nền sẵn: script chụp theo vai `chup-web.mjs` (đăng nhập `/api/demo/session`, bấm theo chữ, đếm request API, lỗi console) dùng ở pha 1. Mỗi PR tự thêm seed cho loại việc của màn (mục 4).
+
 Tốc độ + compute: không đề xuất nào thêm lượt gọi khi mở trang (đo lúc mở: Công việc 3–7 request API tuỳ vai; mở panel 2–7). #9 / #10 dùng lại panel Công việc — không thêm route.
 
 ## 7. Ảnh (đường tuyệt đối, scratchpad — không vào repo)
