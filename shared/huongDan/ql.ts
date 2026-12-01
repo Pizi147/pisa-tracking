@@ -122,7 +122,7 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'ket-thuc-pa', ten: 'Kết thúc PA sớm', nhom: 'case',
       loiChinh: { man: 'p-case', chu: 'Trong Case › ⋯ ở dòng PA' },
-      buoc: ['Chỉ PA quy chế đang chạy: <b>⋯</b> ở dòng PA › <b>Kết thúc PA</b>.', '<b>Lý do</b> bắt buộc, từ 8 ký tự; nhật ký PA ghi lại. PA cuối của Case: có ô <b>Hoàn thành Case</b>.'],
+      buoc: ['Chỉ PA quy chế đang chạy: <b>⋯</b> ở dòng PA › <b>Kết thúc PA</b>.', '<b>Lý do</b> bắt buộc, từ 8 ký tự; nhật ký PA ghi lại. PA cuối của Case: có ô <b>Lưu xong thì hoàn thành Case</b>.'],
       tuKhac: ['dừng PA', 'end PA', 'stop'],
     },
     {

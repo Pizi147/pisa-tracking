@@ -108,12 +108,14 @@ const DA_LUU: Record<PlanDecision, string> = {
   ask_manager: t('Đã gửi Head — PA vẫn chạy'),
 };
 
-export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, boiCanh, quayLai, onClose, onSaved, onThemPa, tiep, chuTiep, vuotLuat, ketThucSom, hoanThanhCase }: {
+export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, boiCanh, quayLai, onClose, onSaved, onThemPa, tiep, chuTiep, vuotLuat, ketThucSom, hoanThanhCase, onCoOHt }: {
   /**
    * #3 bản rà 11/11 (G2-05, chủ SP "chỉ để 'Hoàn thành Case', không có dấu '?'"): PA này là PA CUỐI còn chạy của Case và người xem hoàn thành được Case → kết thúc PA
    * (Kết thúc PA / Kết quả cuối) có ô tick "Hoàn thành Case" ngay trong form: mức theo Tiến triển, kết luận điền sẵn Nhận xét (sửa được).
    */
   hoanThanhCase?: { caseId: number } | null;
+  /** N116 (mockup v31): báo thân Case khi ô "Lưu xong thì hoàn thành Case" đang hiện — Kết luận thôi hiện nút Hoàn thành Case thứ hai. */
+  onCoOHt?: (co: boolean) => void;
   /** AUDIT-1611 P1-13: người xem là GVCN lớp em / QL (`viewer.coTheKetThucPa`) → dòng quy chế PA quy chế nói "kết thúc sớm ở thẻ PA". */
   ketThucSom?: boolean;
   /** RKC-2c: người xem là Quản lý trong phạm vi Case — hiện đủ lựa chọn (máy chủ hỏi xác nhận nêu luật bị vượt). */
@@ -307,6 +309,8 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   const batSan = !!hoanThanhCase && hoanThanhCaseBatSan({ ketThuc: ketThucPa,outcome, boTroMienPhi: coMiniTest, mtTyLe: mtTyLe.trim() === '' ? null : Number(mtTyLe.replace(',', '.')) / 100, mtNgay: mtNgay || null });
   const htCase = htTay ?? batSan;
   const coHt = !!hoanThanhCase && ketThucPa && htCase;
+  const coOHt = !!hoanThanhCase && ketThucPa;
+  useEffect(() => { onCoOHt?.(coOHt); }, [coOHt]);   // eslint-disable-line react-hooks/exhaustive-deps
   const mucHt = htMuc ?? CASE_OUTCOMES.find((x) => CASE_OUTCOME_LABEL[x] === outcomeLabelFor(outcome)) ?? '';
   const noteHt = htNote ?? (nhanXetTheoBuoi ? ghepBuoi : progress);
   const htTienBoRo = mucHt === 'much_better';   // N56 ⑤: "Tiến bộ rõ" — kết luận để trống được (máy chủ cùng luật)
@@ -683,7 +687,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
             <div className="flex flex-col gap-3 rounded-[10px] border px-3.5 py-3" style={{ borderColor: htCase ? 'var(--line-strong)' : 'var(--line)' }}>
               <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-bold text-slate-200 sm:min-h-0">
                 <input type="checkbox" className="h-4 w-4" checked={htCase} disabled={busy} onChange={(e) => setHtTay(e.target.checked)} />
-                {t('Hoàn thành Case')}
+                {t('Lưu xong thì hoàn thành Case')}
               </label>
               {htCase && (
                 <div className="space-y-3 sm:pl-7">

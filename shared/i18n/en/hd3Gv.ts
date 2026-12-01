@@ -87,7 +87,7 @@ export const EN_HD3_GV = {
   'Không thấy nút / không có quyền': 'Button missing / no permission',
   'Không thấy việc: HV đổi GV hoặc chuyển lớp, Case sang GV mới.': 'Task gone: teacher or class changed, the Case moved to the new teacher.',
   'Không đủ quyền thêm PA: việc về Head chi nhánh.': 'No right to add a PA: the task goes to the branch Head.',
-  'Kết quả cuối đạt: <b>Hoàn thành Case</b> bật sẵn.': 'Final result passed: <b>Close case</b> is ticked by default.',
+  'Kết quả cuối đạt: <b>Lưu xong thì hoàn thành Case</b> bật sẵn.': 'Final result passed: <b>Complete the Case on save</b> is ticked by default.',
   'Kỳ này đã bấm Lưu (nháp chưa tính).': 'Saved for this period (a draft does not count).',
   'Làm nhiều HV, lỗi một phần': 'Many students, partly failed',
   'Không lưu được, mất mạng': 'Not saved, offline',

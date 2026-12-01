@@ -83,7 +83,7 @@ export const EN_HD_V3B = {
   'Ghi kết quả: <b>Lưu nháp</b> là tạm, chưa chốt; nút lưu ở chân là chốt — cần đổi thì <b>Sửa kết quả</b>.': 'Recording a result: <b>Save draft</b> is temporary, not final; the save button in the footer is final — to change it use <b>Edit result</b>.',
   'Nút + Case đầu hồ sơ': '+ Case button at the top of the profile',
   '<b>⋯ › Xoá Case</b>; xoá nhầm: <b>Hoàn tác</b> trong 10 giây, sau đó khôi phục ở <b>Đã xoá</b> (30 ngày).': '<b>⋯ › Delete Case</b>; deleted by mistake: <b>Undo</b> within 10 seconds, afterwards restore it in <b>Deleted</b> (30 days).',
-  '<b>Lý do</b> bắt buộc, từ 8 ký tự; nhật ký PA ghi lại. PA cuối của Case: có ô <b>Hoàn thành Case</b>.': 'A <b>Reason</b> is required, at least 8 characters; the PA log records it. For the Case’s last PA there is a <b>Close case</b> box.',
+  '<b>Lý do</b> bắt buộc, từ 8 ký tự; nhật ký PA ghi lại. PA cuối của Case: có ô <b>Lưu xong thì hoàn thành Case</b>.': 'A <b>Reason</b> is required, at least 8 characters; the PA log records it. For the Case’s last PA there is a <b>Complete the Case on save</b> box.',
   'Phối hợp SOS: theo dõi, sửa việc GVCN': 'SOS coordination: follow, edit the core teacher’s task',
   'mở cùng danh sách phối hợp.': 'opens the same coordination list.',
   'Mở <b>Công việc</b>, tab <b>Ý thức & Phối hợp</b>, mục <b>Phối hợp SOS</b>: mỗi dòng một lớp; chọn <b>Tất cả</b> để thấy mọi GVCN.': 'Open <b>Tasks</b>, tab <b>Conduct & SOS</b>, section <b>SOS coordination</b>: one row per class; pick <b>All</b> to see every core teacher.',

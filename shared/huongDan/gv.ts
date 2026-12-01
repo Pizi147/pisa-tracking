@@ -142,7 +142,7 @@ export const HD_GV: HuongDan = {
       han: 'Mỗi kỳ {han:ghi_kq_pa}; quá hạn vẫn ghi được.',
       sai: 'Lưu là chốt; dòng đã lưu bấm <b>Sửa</b>.',
       khongDuoc: ['Cần Head giúp: <b>Xin hỗ trợ từ Head</b>, PA vẫn chạy.'],
-      sau: 'Kết quả cuối đạt: <b>Hoàn thành Case</b> bật sẵn.',
+      sau: 'Kết quả cuối đạt: <b>Lưu xong thì hoàn thành Case</b> bật sẵn.',
       tuKhac: ['kết quả', 'tiến triển', 'nháp', 'feedback', 'tutor', 'result', 'draft'],
     },
     {
