@@ -195,7 +195,7 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, oMo = null }
       {dangSua && error && <Empty title={t('Không đọc được phân công')} hint={error.message} />}
       {dangSua && data && (
         <div className="space-y-3">
-          {!suaMay && <p className="m-0 text-xs text-slate-400">{t('Chỉ xem: đổi phân công là việc của Head chi nhánh.')}</p>}
+          {!suaMay && <p className="m-0 text-xs text-slate-400">{t('Chỉ xem · Head chi nhánh đổi phân công.')}</p>}
           {chiBoMon && (
             <div className="grid grid-cols-[6rem_1fr] items-center gap-x-2.5" id={lf.oId('gvcn')}>
               <span className="text-xs font-bold text-slate-200">{t('GVCN')}</span>
@@ -213,7 +213,7 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, oMo = null }
           )}
           <NutTachFou fou={fou} chiXem={!suaMay} />
           <p className="m-0 flex items-center gap-1 text-xs text-slate-500">
-            {oList.length === 1 ? t('Lớp Pre FOU không chia môn — GVCN dạy luôn.') : t('Mỗi ô một người. Một người nhận nhiều ô được.')}
+            {oList.length === 1 ? t('Lớp Pre FOU không chia môn — GVCN dạy luôn.') : t('Mỗi ô một người.')}
             <NutLuat>{t('Chỉ nhập được điểm môn mình được phân công. Bỏ phân công KHÔNG xoá lịch sử: dòng cũ được đóng lại theo ngày, nên báo cáo cũ đọc lại vẫn thấy đúng ai dạy lúc đó; điểm đã nhập giữ nguyên tên người nhập.')}</NutLuat>
           </p>
           {slots.length === 0 && !Object.keys(nhieuNguoi).length && <p className="m-0"><Nhan tone="soon">{t('Lớp đang không có giáo viên nào')}</Nhan></p>}

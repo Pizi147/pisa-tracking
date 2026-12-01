@@ -119,7 +119,7 @@ const EN_D_WEB = {
   '✓ Đã ghi vào Case đang có «{tieuDe}»': '✓ Added to existing case «{tieuDe}»',
   '✓ Đã lưu Case «{tieuDe}»': '✓ Case «{tieuDe}» saved',
   'Việc tiếp: {chu}{x}': 'Next: {chu}{x}',
-  'Bạn không có quyền đính kèm cho Case môn này. GV dạy môn đó hoặc Head sẽ thêm.': 'You cannot attach files to this skill\'s case. Its teacher or a Head will add them.',
+  'Chỉ GV môn đó hoặc Head đính kèm được.': 'Only that subject’s teacher or the Head can attach.',
   'Loại Case': 'Case type',
   'Đang gặp vấn đề': 'Current issue',
   'Đã xong từ trước': 'Already resolved',

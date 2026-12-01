@@ -41,8 +41,7 @@ export const EN_BAO_CAO_PH = {
   'Đợt báo cáo mới': 'New report round',
   'Bỏ đợt này': 'Drop this round',
   'Thêm đợt': 'Add round',
-  'Đợt này ẩn khỏi tab, việc Admin "Xuất báo cáo PH" và file Excel chi nhánh. Bài đã viết giữ nguyên; Khôi phục lúc nào cũng được.':
-    'This round is hidden from the tab, the Admin task "Export parent reports" and the branch Excel file. Reports already written are kept; you can restore it any time.',
+  'Ẩn khỏi tab và file Excel chi nhánh · bài đã viết giữ · Khôi phục lúc nào cũng được.': 'Hidden from the tab and the branch Excel · written reports kept · restore any time.',
   'Tên đợt': 'Round name',
   'Mở từ': 'Opens',
   'Áp cho lớp': 'Apply to classes',

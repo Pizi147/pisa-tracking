@@ -86,7 +86,7 @@ export function HopDotBaoCaoPh({ kieu, lopId, lopMa, chiNhanh, ft, dot, sua, onC
           {kieu === 'bo' ? t('Bỏ đợt này') : kieu === 'sua' ? t('Lưu') : t('Thêm đợt')}</button> }}>
       {kieu === 'bo' ? (
         <Khoi tieuDe={dich(dot!.nhan)}>
-          <p className="m-0 text-sm text-slate-300">{t('Đợt này ẩn khỏi tab, việc Admin "Xuất báo cáo PH" và file Excel chi nhánh. Bài đã viết giữ nguyên; Khôi phục lúc nào cũng được.')}</p>
+          <p className="m-0 text-sm text-slate-300">{t('Ẩn khỏi tab và file Excel chi nhánh · bài đã viết giữ · Khôi phục lúc nào cũng được.')}</p>
         </Khoi>
       ) : (
         <Khoi tieuDe={t('Đợt')}>

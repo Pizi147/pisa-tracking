@@ -354,7 +354,7 @@ export function HopChoDuyet({ branchId, khuLoc, gon, dau }: {
       {/* Thẻ mở từ chuông không còn trong danh sách đang xem (đã xử lý / tự đóng / khác bộ lọc). */}
       {theTuLink && data && !theMo && (
         <div className="card flex flex-wrap items-center gap-2 px-4 py-3 text-sm text-slate-300" role="status">
-          <span className="min-w-0 flex-1">{xem === 'cho' ? t('Yêu cầu vừa mở không còn trong danh sách này — có thể đã được xử lý hoặc tự đóng.') : t('Yêu cầu vừa mở không còn trong danh sách này.')}</span>
+          <span className="min-w-0 flex-1">{xem === 'cho' ? t('Yêu cầu này đã xử lý hoặc tự đóng.') : t('Yêu cầu vừa mở không còn trong danh sách này.')}</span>
           {xem !== 'da-xu-ly' && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={xemDaXuLy}>{t('Xem ở Đã xử lý')}</button>}
           <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={() => setParam('the', null)}>{t('Đóng')}</button>
         </div>
