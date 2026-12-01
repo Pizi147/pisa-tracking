@@ -1978,7 +1978,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const duongLop = (lopId: number | null, sid: number, them: string) =>
       lopId ? `/hoc-vien/lop/${lopId}?tab=y-thuc&hv=${sid}${them}` : duongHoSoHocVien(sid, { tab: 'y-thuc' });
     /* GD-19 (mockup ⑪ K2a): việc bắt buộc CHỈ vì được yêu cầu → thẻ phụ "{người ghi} yêu cầu". Một câu, chỉ khi có việc loại này (thường 0). */
-    const yeuCauCan: { it: WorkItem; sid: number; ke: string }[] = [];
+    const yeuCauCan: { it: WorkItem; sid: number }[] = [];
     /* BAOPH-0 (N72 ⑥, 4.6): Xử lý vi phạm / Đã thực hiện ĐÃ GIAO rời dòng GVCN (người được giao thấy qua `viecGiaoChoToi`; "Tất cả" đứng tên người đó) · hạn đặt tay
        thắng hạn luật. MỘT câu, chỉ khi có em ứng viên (chỉ mục khoá chính / `idx_measure_student`). */
     const giaoYt = new Map<string, { pt: number | null; han: string | null }>();
@@ -2027,10 +2027,10 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         const xl = theoGiao(`xu_ly:${r.id}`, { ...chung, ...ngXl, key: `yt_xu_ly:${r.id}`, group: 'yt_xu_ly', urgency: urgencyOf(em.han, today),
           /* LG-12: bắt buộc chỉ vì được yêu cầu → nói rõ "được yêu cầu" (luật 3 thì giữ chữ cũ). */
           reason: em.theoLuat ? `${em.soBatBuoc} vi phạm trong 2 tuần — bắt buộc xử lý` : `${em.soBatBuoc} vi phạm được yêu cầu xử lý`,   // một số với tiêu đề (rà #1735 P2)
-          tieuDe: `Xử lý vi phạm · ${r.ten} (${em.soBatBuoc}) · bậc kế tiếp: ${ke}`, phu: `${em.soBatBuoc} vi phạm · bậc kế tiếp: ${ke}`, bac: ke, actionLabel: 'Xác nhận xử lý',
+          tieuDe: `Xử lý vi phạm · ${r.ten} (${em.soBatBuoc}) · bậc kế tiếp: ${ke}`, phu: `${em.soBatBuoc} vi phạm`, bac: ke, actionLabel: 'Xác nhận xử lý',
           href: duongLop(em.lopId, r.id, '&mo=xu-ly'), due: em.han,
           statusLabel: quaHan.some((x) => x.lyDoQuaHan === 'xu-ly') ? 'Quá hạn' : 'Bắt buộc xử lý' });
-        if (xl) { items.push(xl); if (!em.theoLuat) yeuCauCan.push({ it: xl, sid: r.id, ke }); }
+        if (xl) { items.push(xl); if (!em.theoLuat) yeuCauCan.push({ it: xl, sid: r.id }); }
       }
       /* PR-S3F #7: MỘT việc cho MỖI lần xử lý đã duyệt (khoá theo id lần xử lý) — hai đề xuất cùng lúc không che nhau. */
       for (const x of em.daDuyet) {
@@ -2049,7 +2049,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
           WHERE v.student_id IN (${DS_JSON}) AND v.yeu_cau_xu_ly = 1 AND v.khong_xu_ly_luc IS NULL ORDER BY v.id`).all(JSON.stringify(yeuCauCan.map((x) => x.sid))) as any[]) {
         const a = ten.get(v.student_id) ?? []; if (!a.includes(v.full_name)) a.push(v.full_name); ten.set(v.student_id, a);
       }
-      for (const x of yeuCauCan) if (ten.get(x.sid)?.length) x.it.phu = `${ten.get(x.sid)!.join(', ')} yêu cầu · bậc kế tiếp: ${x.ke}`;
+      for (const x of yeuCauCan) if (ten.get(x.sid)?.length) x.it.phu = `${ten.get(x.sid)!.join(', ')} yêu cầu`;
     }
   }
 

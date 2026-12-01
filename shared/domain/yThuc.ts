@@ -412,7 +412,7 @@ export function macDinhTick(ds: readonly { id: number; t: TrangThaiVp; occurredO
 }
 
 /**
- * MỐC VI PHẠM dưới tên em (chủ SP 12/11): bỏ "Đã tới", ghi mốc VIẾT HOA tên đầy đủ — "REPORT 1", "WARNING LETTER 1", "REPORT 4 + MEETING CX/GĐCN";
+ * MỐC VI PHẠM dưới tên em (chủ SP 12/11; nhãn ngắn N126 ③): bỏ "Đã tới", ghi mốc "RP1", "WL1", "RP4+M";
  * chưa có bậc → "Chưa có vi phạm". MỘT hàm cho mọi nơi (hồ sơ lớp, hồ sơ HV, panel) — cùng `bac` của `trangThaiYThuc` như thang.
  * Bản Anh: web dịch `nhanLoaiXuLy` rồi viết hoa (chữ "Chưa có vi phạm" qua `t`).
  */
@@ -420,16 +420,20 @@ export function nhanMocViPham(bac: number, dichChu: (s: string) => string = (s) 
   return bac > 0 ? mocTuNhan(dichChu(nhanLoaiXuLy(kindCuaBac(bac)))) : null;
 }
 /**
- * GD-4d (lời 35, ⑤ H5): TÊN BẬC LUÔN VIẾT HOA — một chỗ cho mọi màn. Nhãn máy chủ / dữ liệu giữ nguyên ("Report 2", `MEASURE_KIND_LABEL`, dòng
- * `viec_bao_ph.nhan` cũ); web đổi lúc hiện. Chỉ phần tên bậc trong chuỗi đổi, chữ khác giữ ("Đã xử lý · Report 1" → "Đã xử lý · REPORT 1").
- * `bacNgan` = viết tắt (nơi chật: chip, badge, ô số, cột bảng, dòng việc, 375): "WL 1" giữ · `bacDu` = viết đủ (nơi QUYẾT hoặc PHỤ HUYNH đọc):
- * "WL 1" → "WARNING LETTER 1". Nhận chuỗi đã dịch (bản Anh "Report 4 + Meeting CX/BD" cũng khớp).
+ * N126 ③ (chủ SP 02/12, THAY GD-4d "viết hoa / WARNING LETTER"): NHÃN BẬC NGẮN ở mọi chỗ trên web — RP1 · RP2 · WL1 · RP4+M · RP5 · WL2 · RP7…
+ * MỘT hàm cho mọi màn. Nhãn máy chủ / dữ liệu giữ nguyên ("Report 2", `MEASURE_KIND_LABEL`, `viec_bao_ph.nhan` cũ) — văn bản phụ huynh đọc (xuất
+ * Báo cáo PH, mô tả xử lý máy điền) dùng nhãn đó, KHÔNG qua hàm này (PTA chốt LH6). Chỉ phần tên bậc trong chuỗi đổi ("Đã xử lý · Report 1" →
+ * "Đã xử lý · RP1"); nhận chuỗi đã dịch (bản Anh "Report 4 + Meeting CX/BD" cũng khớp); gọi lại trên chuỗi đã ngắn không đổi.
+ * `bacDu` giữ tên cho nơi gọi cũ (panel quyết) — nay cùng nhãn ngắn.
  */
-export const bacNgan = (s: string): string => s.replace(/\bReport \d+(?: \+ Meeting \S+)?/g, (m) => m.toUpperCase());
-export const bacDu = (s: string): string => bacNgan(s).replace(/\bWL (\d+)/g, 'WARNING LETTER $1');
+export const bacNgan = (s: string): string => s
+  .replace(/\bReport (\d+) \+ Meeting \S+/gi, 'RP$1+M')
+  .replace(/\bReport (\d+)/gi, 'RP$1')
+  .replace(/\bWL (\d+)/g, 'WL$1');
+export const bacDu = bacNgan;
 /** NT-SUA: chỗ HIỂN THỊ — dính "REPORT 1" / "WARNING LETTER 2" bằng khoảng trắng không ngắt để không xuống dòng giữa tên và số (không đổi chuỗi dữ liệu / `bacNgan`). */
 export const bacKhongNgat = (s: string): string => s.replace(/\b(REPORT|WARNING LETTER|WL) (\d+)/g, '$1\u00A0$2');
-/** Nhãn bậc đã có (đã dịch) → mốc: "WL 1" → "WARNING LETTER 1", viết hoa cả chuỗi. */
+/** Nhãn bậc đã có (đã dịch) → mốc ngắn viết hoa: "WL 1" → "WL1", "Report 4 + Meeting CX/GĐCN" → "RP4+M". */
 export const mocTuNhan = (nhan: string): string => bacDu(nhan).toUpperCase();
 
 /**
@@ -450,8 +454,8 @@ export function dongThang(bac: number, khai: { bac: number } | null): {
 
 /** NHẸ HƠN PR-6 (v23 ⑧): ô của thanh bước. `dang` = bậc đã xử lý GẦN NHẤT (XM-9) · `ke` = bậc kế (viền đứt "kế tiếp") · `gop` = "…" thay các bậc xa nhất. */
 export type OThang = { kind: string; ngan: string; nhan: string; tt: 'qua' | 'khai' | 'dang' | 'ke' | 'sau' | 'gop'; khai?: boolean; soGop?: number };
-/** Tên ngắn dưới chấm: R1 · R2 · WL1 · R4+M · R5 · WL2 · R7… */
-export const tenNganBac = (kind: string): string => (kind === 'report_4_meeting' ? 'R4+M' : kind.replace(/^report_(\d+)$/, 'R$1').replace(/^wl_(\d+)$/, 'WL$1'));
+/** Tên ngắn dưới chấm (N126 ③): RP1 · RP2 · WL1 · RP4+M · RP5 · WL2 · RP7… — cùng chữ `bacNgan`. */
+export const tenNganBac = (kind: string): string => (kind === 'report_4_meeting' ? 'RP4+M' : kind.replace(/^report_(\d+)$/, 'RP$1').replace(/^wl_(\d+)$/, 'WL$1'));
 /** Luôn 7 ô (mạch chính 6 + Report 7). Đã qua WL 2: "…" + 5 bậc cuối (đến bậc kế) + một bậc sau — vẫn 7 ô, vẫn một hàng (luật gộp cũ). */
 export function oThang(dong: readonly { kind: string; nhan: string; trangThai: 'qua' | 'khai' | 'lan-nay' | 'sau' }[]): OThang[] {
   const cuoi = dong.reduce((m, b, i) => (b.trangThai === 'qua' || b.trangThai === 'khai' ? i : m), -1);

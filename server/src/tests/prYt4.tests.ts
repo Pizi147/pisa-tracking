@@ -153,8 +153,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(tt(3, { bac: 2 }) === 'khai,khai,dang,ke,sau,sau,sau', `khai + qua: ${tt(3, { bac: 2 })}`);
     assert(tt(6, null) === 'qua,qua,qua,qua,qua,dang,ke', `WL 2: ${tt(6, null)}`);
     const t8 = d.oThang(d.dongThang(8, null));
-    assert(t8.length === 7 && t8.map((x) => x.ngan).join() === '…,R5,WL2,R7,R8,R9,R10' && t8.map((x) => x.tt).join() === 'gop,qua,qua,qua,dang,ke,sau' && t8[0].soGop === 4, JSON.stringify(t8));
-    assert(d.oThang(d.dongThang(1, null)).map((x) => x.ngan).join() === 'R1,R2,WL1,R4+M,R5,WL2,R7', 'tên ngắn');
+    assert(t8.length === 7 && t8.map((x) => x.ngan).join() === '…,RP5,WL2,RP7,RP8,RP9,RP10' && t8.map((x) => x.tt).join() === 'gop,qua,qua,qua,dang,ke,sau' && t8[0].soGop === 4, JSON.stringify(t8));
+    assert(d.oThang(d.dongThang(1, null)).map((x) => x.ngan).join() === 'RP1,RP2,WL1,RP4+M,RP5,WL2,RP7', 'tên ngắn');
   });
   check('YT4 (1) · Sau WL 2 thang không có đỉnh: Report 7, 8, 9… (số = bậc), không cần QL; WL 3 ngoài thang', () => {
     assert(d.bacKeTiep(5).kind === 'wl_2' && d.bacKeTiep(6).kind === 'report_7' && d.bacKeTiep(7).kind === 'report_8', 'bậc kế');

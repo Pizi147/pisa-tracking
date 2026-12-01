@@ -170,12 +170,14 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     const hv = xu.yThucHocVien(gvcn, sid);
     assert(e && e.bac === hv.bac && e.bac === 1 && e.bacNhan === hv.bacNhan, JSON.stringify({ e, bac: hv.bac }));
     const { nhanMocViPham } = shared;
-    assert(nhanMocViPham(1) === 'REPORT 1' && nhanMocViPham(3) === 'WARNING LETTER 1' && nhanMocViPham(4) === 'REPORT 4 + MEETING CX/GĐCN' && nhanMocViPham(0) === null,
+    /* N126 ③ (chủ SP 02/12, thay GD-4d): nhãn bậc NGẮN ở mọi chỗ trên web — RP1 · RP2 · WL1 · RP4+M · RP5 · WL2 · RP7. */
+    assert(nhanMocViPham(1) === 'RP1' && nhanMocViPham(3) === 'WL1' && nhanMocViPham(4) === 'RP4+M' && nhanMocViPham(0) === null,
       [1, 3, 4].map((b) => nhanMocViPham(b)).join(' | '));
-    /* GD-4d (lời 35, ⑤ H5): tên bậc viết hoa — tắt "WL 1" nơi chật, đủ "WARNING LETTER 1" nơi quyết; chữ ngoài tên bậc giữ. */
+    /* N126 ③: chữ ngoài tên bậc giữ; bản Anh "Report 4 + Meeting CX/BD" cũng ngắn; `bacDu` (nơi quyết) nay cũng ngắn — văn bản PH đọc dùng nhãn máy chủ, không qua hàm này. */
     const { bacNgan, bacDu } = shared;
-    assert(bacNgan('Đã xử lý · Report 1') === 'Đã xử lý · REPORT 1' && bacNgan('Report 4 + Meeting CX/GĐCN') === 'REPORT 4 + MEETING CX/GĐCN' && bacNgan('WL 2') === 'WL 2'
-      && bacDu('Bậc kế WL 1') === 'Bậc kế WARNING LETTER 1' && bacDu('Report 7') === 'REPORT 7', `${bacNgan('Report 4 + Meeting CX/GĐCN')} | ${bacDu('Bậc kế WL 1')}`);
+    assert(bacNgan('Đã xử lý · Report 1') === 'Đã xử lý · RP1' && bacNgan('Report 4 + Meeting CX/GĐCN') === 'RP4+M' && bacNgan('Report 4 + Meeting CX/BD') === 'RP4+M'
+      && bacNgan('WL 2') === 'WL2' && bacNgan('Report 12') === 'RP12' && bacDu('Bậc kế WL 1') === 'Bậc kế WL1' && bacDu('Report 7') === 'RP7' && bacNgan(bacNgan('Report 2')) === 'RP2',
+      `${bacNgan('Report 4 + Meeting CX/GĐCN')} | ${bacDu('Bậc kế WL 1')}`);
     for (const x of lop.emLop) assert(x.bac === xu.yThucHocVien(gvcn, x.studentId).bac, `HV ${x.studentId}`);
   }));
 
@@ -234,6 +236,14 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     assert(daGui.length === 3 && daGui.every((u) => /\/rut$/.test(u)), JSON.stringify(daGui));
     const s = doc('web/src/modules/yThuc/TinhHinh.tsx');
     assert(/hoanTacLo\(/.test(s) && !/Promise\.allSettled/.test(s), 'HopTinhHinh còn Promise.allSettled bỏ kết quả');
+  });
+
+  check('N126 ⑪ · trungTenViec: chi tiết trùng / là tiền tố theo từ của tên việc ngắn thì bỏ — một luật cho mọi nhóm (DanhSachViec dùng ở chiTiet + OChiTiet)', () => {
+    const { trungTenViec: tr } = shared;
+    assert(tr('Tình hình học', 'Tình hình học tập') && tr('Xếp lịch họp', 'Xếp lịch họp CX/GĐCN') && tr('Kết quả họp', 'kết quả họp') && tr('Trao đổi với PH', 'Trao đổi')
+      && !tr('Xử lý', 'Xử lýx') && !tr('Xử lý', '3 vi phạm') && !tr(null, 'Tình hình học') && !tr('SOS', 'MT2'), 'trungTenViec');
+    const s = doc('web/src/modules/congViec/DanhSachViec.tsx');
+    assert((s.match(/trungTenViec\(/g) ?? []).length >= 2 && !/yt_hoi_tinh_hinh' && x\.startsWith/.test(s), 'DanhSachViec chưa dùng luật chung');
   });
 
   check('TH-13 (F03) · đang gửi: ô chữ khoá (readOnly) ở hộp + panel; panel "Đã trả lời" hiện chữ ĐÃ GỬI, không phải chữ đang có; Đóng khi đang gửi không đóng', () => {
