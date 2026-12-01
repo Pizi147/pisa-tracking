@@ -3423,7 +3423,7 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
   const paBang = idCase.flatMap((id) => paChinh.get(id) ?? []);
   const giuId = nguoiGiuKetQua(paBang.map((iv) => {
     const c = caseTheoId.get(iv.case_id);
-    return { id: iv.id, topic: c.topic ?? null, nhomBoTro: iv.nhom_bo_tro ?? null, classId: lopCase(c), ownerUserId: c.owner_user_id ?? null };
+    return { id: iv.id, topic: c.topic ?? null, nhomBoTro: iv.nhom_bo_tro ?? null, classId: lopCase(c), ownerUserId: c.owner_user_id ?? null, pa: iv, studentId: c.student_id ?? null };
   }), demoToday());
   const tenGiu = new Map<number, string>();
   theoLo([...new Set([...giuId.values()].filter((x): x is number => x != null))], (lo, ph) => {
@@ -5022,6 +5022,7 @@ export function suaXemLai(p: Principal, followupId: number, input: { outcome?: s
 /** PR-PA (§8): người giữ việc Kết quả của các PA trong MỘT Case (`c` từ `loadCase`: lớp hiện tại trước). */
 const giuCuaCase = (c: any, ivs: readonly any[]) => nguoiGiuKetQua(ivs.map((iv) => ({
   id: iv.id, topic: c.topic ?? null, nhomBoTro: iv.nhom_bo_tro ?? null, classId: c.class_id ?? null, ownerUserId: c.owner_user_id ?? null,
+  pa: iv, studentId: c.eff_student_id ?? null,   // N83: kỳ quá hạn → người giữ lúc hạn (quyền ghi theo cùng người)
 })), demoToday());
 const laBoTro = (iv: any) => iv.kind === 'bo_tro' || iv.kind === 'bo_tro_mien_phi';
 /**
@@ -5104,16 +5105,16 @@ export function ghiDuocPaMany(p: Principal, rows: readonly {
   topic: string | null; class_id: number | null; eff_student_id: number | null; owner_user_id: number | null;
 }[]): Map<number, boolean> {
   const ngay = demoToday();
-  const giu = nguoiGiuKetQua(rows.map((r) => ({ id: r.id, topic: r.topic, nhomBoTro: r.nhom_bo_tro, classId: r.class_id, ownerUserId: r.owner_user_id })), ngay);
+  const giu = nguoiGiuKetQua(rows.map((r) => ({ id: r.id, topic: r.topic, nhomBoTro: r.nhom_bo_tro, classId: r.class_id, ownerUserId: r.owner_user_id, pa: r, studentId: r.eff_student_id })), ngay);
   /* Cổng xem của `caseDetail`: giữ việc một PA đang chạy của Case, hoặc ATTEMPT_VIEW — không qua thì Ngăn Case 403, nút "Ghi kết quả" vô ích
      (vd. người dạy PA bổ trợ khi em đã chuyển lớp). PA đang chạy của các Case: một câu mỗi lô. */
   const caseCua = new Map(rows.map((r) => [r.case_id, r]));
   const dangChay: (DongGiuKetQua & { caseId: number })[] = [];
   theoLo([...caseCua.keys()], (lo, ph) => {
-    for (const iv of db().prepare(`SELECT id, case_id, nhom_bo_tro, performer_user_id FROM case_interventions WHERE case_id IN (${ph}) AND status IN ('planned', 'started')`)
+    for (const iv of db().prepare(`SELECT id, case_id, nhom_bo_tro, performer_user_id, kind, action_due, started_date, cycle_started_on FROM case_interventions WHERE case_id IN (${ph}) AND status IN ('planned', 'started')`)
       .all(...lo) as any[]) {
       const c = caseCua.get(iv.case_id)!;
-      dangChay.push({ id: iv.id, caseId: iv.case_id, topic: c.topic, nhomBoTro: iv.nhom_bo_tro ?? null, classId: c.class_id, ownerUserId: c.owner_user_id });
+      dangChay.push({ id: iv.id, caseId: iv.case_id, topic: c.topic, nhomBoTro: iv.nhom_bo_tro ?? null, classId: c.class_id, ownerUserId: c.owner_user_id, pa: iv, studentId: c.eff_student_id });
     }
   });
   const giuChay = nguoiGiuKetQua(dangChay, ngay);

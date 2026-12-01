@@ -1171,7 +1171,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    * dòng khi: dạy lớp hiện tại của em (GVCN / GVBM của `nguoiGiuKetQua`, `teachesClass` — mọi phân công, tập cha), là chủ Case, là Người dạy, hoặc PA có nhóm bổ trợ (giữ cả nhóm cho `monCuaNhom`).
    */
   const locGhiKq = `${f.branchId ? ' AND COALESCE(cc.branch_id, ac.branch_id) = ?' : ''}${tatCa ? '' : ` AND (COALESCE(cur.class_id, a.class_id) IN
-          (SELECT ta.class_id FROM teacher_assignments ta WHERE ta.user_id = ?) OR sc.owner_user_id = ? OR iv.performer_user_id = ? OR iv.nhom_bo_tro IS NOT NULL)`}`;
+          (SELECT ta.class_id FROM teacher_assignments ta WHERE ta.user_id = ?) OR sc.owner_user_id = ? OR iv.performer_user_id = ? OR iv.nhom_bo_tro IS NOT NULL
+          OR s.id IN (SELECT e9.student_id FROM teacher_assignments t9 JOIN enrollments e9 ON e9.class_id = t9.class_id
+                       WHERE t9.user_id = ? AND e9.status IN ('transferred', 'completed')))`}`;   /* N83: em đã rời lớp người xem dạy — kỳ quá hạn lúc còn ở lớp vẫn của họ (`nguoiGiuKetQua`) */
   /*
    * N71 (chủ SP 25/11): nhánh thứ hai CÙNG CÂU (UNION ALL, 0 câu thêm) — PA GV TỰ TẠO đang chạy mà em vừa rời lớp người xem dạy (14 ngày, chỉ mục ghi danh theo lớp):
    * Người dạy (GV cũ) ghi nốt kết quả tới thứ Ba tuần sau ngày chuyển (`gv_cu_ngay` = ngày chuyển, cùng điều kiện quyền `hanGvCuGhiPa`). "Của tôi": lớp người xem
@@ -1196,7 +1198,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     .prepare(
       cauPaGhiKetQua(locGhiKq, nhanhGvCu ? ' 0 AS gv_cu, NULL AS gv_cu_ngay,' : '') + nhanhGvCu,   /* K3-41: em Tạm dừng dừng hạn */
     )
-    .all(hanGhiKetQuaToi(today), ...(f.branchId ? [f.branchId] : []), ...(tatCa ? [] : [p.userId, p.userId, p.userId]),
+    .all(hanGhiKetQuaToi(today), ...(f.branchId ? [f.branchId] : []), ...(tatCa ? [] : [p.userId, p.userId, p.userId, p.userId]),
       ...(nhanhGvCu ? ['9999-12-31', ...(tatCa ? [] : [p.userId, p.userId]), JSON.stringify(lopGvCu), addDays(today, -14),
         addDays(today, -14), tatCa ? JSON.stringify(lopGvCu) : p.userId] : [])) as any[];   // N79: nhánh đổi GV (14 ngày, `ix_doi_pc_cu`)
   /* Lọc "Người dạy ≠ người giữ việc" sau khi tính người giữ (cùng lần `nguoiGiuKetQua` của 2b, bên dưới). */
@@ -1285,7 +1287,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   napTruocPhamVi([...ghiKetQua, ...caseMo, ...xacNhanPa].map((r) => r.eff_student_id)
     .concat(miniTest.map((r) => r.student_id), tatCa ? nxS.map((r) => r.student_id) : [], tatCa ? uv.map((r) => r.id) : []));
   /* PR-PA (§8): người giữ việc — cùng hàm với chỉ số `pa-can-cap-nhat` và quyền ghi; tính một lần cho mọi dòng. */
-  const giu = nguoiGiuKetQua([...ghiKetQua, ...paGvCu].map((r) => ({ id: r.id, topic: r.topic ?? null, nhomBoTro: r.nhom_bo_tro ?? null, classId: r.eff_class_id ?? null, ownerUserId: r.owner_user_id ?? null })), today);
+  const giu = nguoiGiuKetQua([...ghiKetQua, ...paGvCu].map((r) => ({ id: r.id, topic: r.topic ?? null, nhomBoTro: r.nhom_bo_tro ?? null, classId: r.eff_class_id ?? null, ownerUserId: r.owner_user_id ?? null,
+    pa: r, studentId: r.eff_student_id ?? null })), today);   // N83: kỳ quá hạn → người giữ lúc hạn
   /* N71 2b': trong hạn GV cũ (Người dạy ≠ người giữ việc — cùng `gvCu` của bảng kỹ năng) → dòng thuộc GV cũ, không thành việc của chủ Case mới cùng lúc. */
   paGvCu = paGvCu.filter((r) => giu.get(r.id) !== r.performer_user_id);
   const giaHanGvCu = new Set(paGvCu.map((r) => r.id as number));

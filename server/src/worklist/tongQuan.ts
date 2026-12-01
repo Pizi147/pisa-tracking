@@ -413,7 +413,7 @@ export function sapToiCuaGv(p: Principal, branchId?: number | null): { sapToi: {
   const rows = [...new Map(hang.sort((a, b) => a.id - b.id).map((r) => [r.id, r] as const)).values()]   // chỉ mục hạn không giữ thứ tự id — khoá như Công việc
     .filter((r) => !branchId || r.eff_branch_id === branchId);
   const giu = rows.length ? nguoiGiuKetQua(rows.map((r) => ({ id: r.id, topic: r.topic ?? null, nhomBoTro: r.nhom_bo_tro ?? null, classId: r.eff_class_id ?? null,
-    ownerUserId: r.owner_user_id ?? null, nguoiDay: r.nhom_bo_tro?.startsWith('mt:') ? r.nguoi_day ?? null : null })), today) : new Map();
+    ownerUserId: r.owner_user_id ?? null, nguoiDay: r.nhom_bo_tro?.startsWith('mt:') ? r.nguoi_day ?? null : null, pa: r, studentId: r.eff_student_id ?? null })), today) : new Map();
   /* ponytail: nhóm Bổ trợ có Mini Test chờ ở lần ghi cuối vẫn đếm (tuần đó việc là "Ghi Mini Test", vẫn là việc của GV) — khỏi câu `mini_test` quét chỉ mục chờ. */
   const cua = daiDienNhomBoTro(rows.filter((r) => giu.get(r.id) === p.userId));
   const paDangChay: PaDangChay[] = cua.map((r) => {

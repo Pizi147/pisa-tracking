@@ -299,11 +299,12 @@ function chuyenLop1Cn(cn: number, rows: any[]) {
   for (const r of rows) {
     const ds = suKien.get(r.case_id) ?? suKien.set(r.case_id, []).get(r.case_id)!;
     if (!ds.some((x) => x.luc === r.luc)) ds.push({ luc: r.luc, ngay: r.ngay, nguoiCu: r.nguoi_cu ?? null });
-    hanMoi.set(`${r.loai}|${r.case_id}`, r.han_moi);
+    if (r.loai !== 'chuyen_lop:moc') hanMoi.set(`${r.loai}|${r.case_id}`, r.han_moi);
   }
   const cot = (loai: string, r: any) => (loai === 'chuyen_lop:han_them_pa' ? 'no_plan' : loai === 'chuyen_lop:action_due' ? 'ghi_ket_qua_pa'
     : r.mo_ta_luc && String(r.mo_ta_luc).slice(0, 10) <= r.ngay ? 'xac_nhan_pa' : r.mt ? 'ghi_nhan_xet' : 'cause');
-  const cu: (DongNv & { hanGoc: string | null })[] = rows.map((r) => ({
+  /* N83: `chuyen_lop:moc` chỉ là mốc chuyển (người theo ngày), không là việc. */
+  const cu: (DongNv & { hanGoc: string | null })[] = rows.filter((r) => r.loai !== 'chuyen_lop:moc').map((r) => ({
     loai: 'viec', kieu: cot(r.loai, r), khoa: khoaViec(`chuyen:${r.id}`), chiNhanh: cn, lop: null, hocVien: r.student_id ?? null,
     nguoi: nguoiChiuViec({ ownerId: r.nguoi_cu }), sCheo: false, pcNhapSau: false, han: r.han_cu, tuan: null, xongLuc: null, nguoiLam: null,
     khongTinh: r.han_cu < r.ngay ? null : 'chuyen-lop', hanGoc: null,
