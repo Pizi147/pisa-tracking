@@ -41,7 +41,6 @@ import { coTheChotLoTrinh } from '../classes/quyenChuyenLop.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { mocNghiepVu } from '../duyet/yeuCau.ts';
 import { datKhanVh, quanLyVanHanh } from './mgmttasks.ts';
-import { docDeNghiHan, type DeNghiHan } from './deNghiHan.ts';
 
 /* TL-1 (N61): `tra_lai` = vi_pham_tra_lai — GV xử lý vi phạm / lần xử lý TVV trả lại (người theo luật = `nguoi_nhan`, hết vai → GVCN → Head). */
 /* BAOPH-0 (N72 ⑥, 4.6 — chủ SP 26/11 "Cho mọi việc"): + `xu_ly` (Xử lý vi phạm — việc tính theo em, dòng `viec_xu_ly` id = em) · `da_thuc_hien` (discipline_measures da_duyet). */
@@ -378,6 +377,15 @@ export function chiDeNghiHan(p: Principal, v: Viec): boolean {
   if (v.pt !== p.userId || v.macDinh.includes(p.userId) || laNguoiGiao(p, v.row) || quanKhanCn(p, v.branchId) || !coTheSuaHan(p, v)) return false;
   const att = (v.loai === 'phoi_hop' || v.loai === 'meeting' || v.loai === 'bao_ph') ? v.row.attempt_id : null;
   return !(att && chaCuaLuot([att], p).get(att)?.coTheSua);
+}
+/* N119: thẻ "Đề nghị đổi hạn" đang chờ — ở đây (không ở `deNghiHan.ts`) để mgmttasks đọc được mà không thêm vòng import. */
+/** Thẻ đang chờ trên khối Hạn: hạn đề nghị · lý do · người gửi · `cuaToi` = người xem là người gửi (nút Rút). */
+export type DeNghiHan = { id: number; han: string; lyDo: string | null; nguoi: string | null; cuaToi: boolean };
+/** MỘT câu (chỉ mục `ux_ycd_dang_cho`): thẻ "Đề nghị đổi hạn" đang chờ của một việc. */
+export function docDeNghiHan(loai: LoaiGiao | 'van_hanh', id: number, toi: number): DeNghiHan | null {
+  const r = db().prepare(`SELECT y.id, json_extract(y.du_lieu, '$.han') AS han, y.ly_do, y.nguoi_xin, u.full_name FROM yeu_cau_duyet y LEFT JOIN users u ON u.id = y.nguoi_xin
+      WHERE y.loai = 'doi_han' AND y.doi_tuong_loai = ? AND y.doi_tuong_id = ? AND y.trang_thai = 'cho'`).get(`viec:${loai}`, id) as any;
+  return r ? { id: r.id, han: r.han, lyDo: r.ly_do ?? null, nguoi: r.full_name ?? null, cuaToi: r.nguoi_xin === toi } : null;
 }
 export const CHI_DE_NGHI_HAN = 'Việc được giao cho bạn: đổi hạn cần Head duyệt — bấm Hạn để gửi "Đề nghị hạn mới".';
 /** N119: đường sửa hạn (cả đường cũ `/y-thuc/bao-ph/:id/han`, `/phoi-hop-sos/:id/han`) chặn người nhận — 403 có lý do + bước tiếp. */

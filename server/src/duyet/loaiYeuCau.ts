@@ -39,8 +39,8 @@ import { trangThaiYThuc, ungVienVaThe, type EmYThuc } from '../yThuc/trangThai.t
 import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop, nguoiNhanCuaLop } from '../classes/lenhChuyen.ts';
 import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
 import { dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
-const apDungDeNghiHan: any = null;
-const VIEC_DA_DONG_SQL: any = null;
+import { apDungDeNghiHan } from '../worklist/deNghiHan.ts';
+import { VIEC_DA_DONG_SQL } from '../worklist/giaoViec.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 
 /**

@@ -8,20 +8,10 @@ import type { Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { taoYeuCau } from '../duyet/yeuCau.ts';
-import { suaHan, xemGiaoViec, type LoaiGiao } from './giaoViec.ts';
+import { docDeNghiHan, suaHan, xemGiaoViec, type LoaiGiao } from './giaoViec.ts';
 import { chiDeNghiHanVh, docTask, editMgmtTask } from './mgmttasks.ts';
 
 export type LoaiDeNghi = LoaiGiao | 'van_hanh';
-/** Thẻ đang chờ trên khối Hạn: hạn đề nghị · lý do · người gửi · `cuaToi` = người xem là người gửi (nút Rút). */
-export type DeNghiHan = { id: number; han: string; lyDo: string | null; nguoi: string | null; cuaToi: boolean };
-const doiTuong = (loai: LoaiDeNghi) => `viec:${loai}`;
-
-/** MỘT câu (chỉ mục `ux_ycd_dang_cho`): thẻ "Đề nghị đổi hạn" đang chờ của một việc. */
-export function docDeNghiHan(loai: LoaiDeNghi, id: number, toi: number): DeNghiHan | null {
-  const r = db().prepare(`SELECT y.id, json_extract(y.du_lieu, '$.han') AS han, y.ly_do, y.nguoi_xin, u.full_name FROM yeu_cau_duyet y LEFT JOIN users u ON u.id = y.nguoi_xin
-      WHERE y.loai = 'doi_han' AND y.doi_tuong_loai = ? AND y.doi_tuong_id = ? AND y.trang_thai = 'cho'`).get(doiTuong(loai), id) as any;
-  return r ? { id: r.id, han: r.han, lyDo: r.ly_do ?? null, nguoi: r.full_name ?? null, cuaToi: r.nguoi_xin === toi } : null;
-}
 
 /** `POST /giao-viec/:loai/:id/de-nghi-han` { han: YYYY-MM-DD, lyDo } → khối mới (Vận hành: `{ ok, hanDeNghi }`). */
 export function deNghiHan(p: Principal, loai: LoaiDeNghi, id: number, body: { han?: unknown; lyDo?: unknown }) {
@@ -42,7 +32,7 @@ export function deNghiHan(p: Principal, loai: LoaiDeNghi, id: number, body: { ha
   }
   if (han === o.hanCu) throw badRequest('Hạn đề nghị trùng hạn hiện tại.');
   tx(() => {
-    const yc = taoYeuCau(db(), { loai: 'doi_han', doiTuongLoai: doiTuong(loai), doiTuongId: id, hocVienId: o.studentId, chiNhanhId: o.branchId, nguoiXin: p.userId, lyDo,
+    const yc = taoYeuCau(db(), { loai: 'doi_han', doiTuongLoai: `viec:${loai}`, doiTuongId: id, hocVienId: o.studentId, chiNhanhId: o.branchId, nguoiXin: p.userId, lyDo,
       duLieu: { loaiViec: loai, han, hanCu: o.hanCu, tieuDe: o.tieuDe } });
     if (yc === null) throw conflict('Việc này đã có đề nghị đổi hạn đang chờ Head duyệt — rút đề nghị cũ rồi gửi lại.');
     writeAudit({ actorUserId: p.userId, action: 'request.create', entityType: 'yeu_cau_duyet', entityId: yc, entityLabel: `Đề nghị đổi hạn · ${o.tieuDe}`, after: { han, hanCu: o.hanCu, lyDo } });
