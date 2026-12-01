@@ -840,7 +840,7 @@ const miss = (key: MissingInfo['key']): MissingInfo => ({ key, ...MISSING_LABEL[
 export function missingForStudent(input: {
   cycle: {
     start_period_id?: number | null; exam_month?: string | null; target_score?: number | null;
-    /** Q29-1: dấu KCK (OV-9: không còn miễn "thiếu target" — Target vẫn cần). */
+    /** Q29-1: dấu KCK — N128 L11 (02/12, thay OV-9): KCK = đủ, không đòi Target. */
     khong_cam_ket?: number | null;
     baseline?: boolean;
   } | null;
@@ -871,8 +871,8 @@ export function missingForStudent(input: {
   if (input.student && !input.student.dob) out.push(miss('dob'));
   if (input.student && !input.student.email) out.push(miss('email'));
   if (!input.cycle?.start_period_id) out.push(miss('start_week'));
-  /* OV-9: KCK là dấu riêng — em KCK chưa có Target cũng thiếu Target (không chặn gì). */
-  if (input.isFastTrack && (input.cycle?.target_score === null || input.cycle?.target_score === undefined)) out.push(miss('target'));
+  /* N128 (PTA chốt 02/12, L11 — thay OV-9): HV đã tích KCK (không cam kết Target) = ĐỦ, không đòi Target / không sinh "Bổ sung hồ sơ · Thiếu: Target". */
+  if (input.isFastTrack && !input.cycle?.khong_cam_ket && (input.cycle?.target_score === null || input.cycle?.target_score === undefined)) out.push(miss('target'));
   return out;
 }
 
