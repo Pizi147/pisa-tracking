@@ -23,6 +23,7 @@ import { useSession } from '../../lib/session.tsx';
 import { DaiChoDuyet, DaiTamDung, DongLienHe, DongThongTin, ThanhViec, viecSangPanel, type Viec } from './DauHoSo.tsx';
 import { NutTask } from '../congViec/NutTask.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
+import { PanelViec60 } from '../../ui/KhungPanel.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { NganCase } from './NganCaseLuoi.tsx';
 import { MissingBadge } from './MissingBadge.tsx';
@@ -472,8 +473,8 @@ export default function StudentDetailPage() {
 
         {tab === 'y-thuc' && (
           /* UI-Y-THUC-HV: các khối của tab tự là thẻ (mockup v7) — không bọc thêm một thẻ ngoài (thẻ lồng thẻ). */
-          xemYt ? <StudentYThucSection studentId={data.id} thuong={!!cy?.ratio} onGoAcademic={() => setTab('hoc-thuat')} />
-            : <PhoiHopHocVien studentId={data.id} thuong={!!cy?.ratio} onGoAcademic={() => setTab('hoc-thuat')} />
+          <PanelViec60.Provider value>{xemYt ? <StudentYThucSection studentId={data.id} thuong={!!cy?.ratio} onGoAcademic={() => setTab('hoc-thuat')} />
+            : <PhoiHopHocVien studentId={data.id} thuong={!!cy?.ratio} onGoAcademic={() => setTab('hoc-thuat')} />}</PanelViec60.Provider>
         )}
 
         {tab === 'hanh-trinh' && <CacLoTrinh studentId={data.id} onTongKet={moTongKet} onBuocTiep={moBuocTiep} onHocThuat={() => setTab('hoc-thuat')} />}
@@ -510,6 +511,9 @@ export default function StudentDetailPage() {
         onDone={(cid) => { reload(); setOpenCase({ caseId: cid }); }}
         onMoCase={(cid, viec) => { reload(); setOpenCase({ caseId: cid, viec }); }} />
 
+      {/* ĐB-1 (N101 + N115): panel VIỆC mở từ hồ sơ HV (Case, thanh việc, Bàn giao, Bước tiếp, tab Ý thức) rộng 60 % như Công việc; khung trang GIỮ.
+          Lịch MT (`StudentPlanPanel`) giữ panel đang có (N108 ⑧). */}
+      <PanelViec60.Provider value>
       {/* Ngăn Case (Q9) — không đổi tab; cuộn tới đúng PA khi mở kèm `paId`. Mở do `?case=` thì đóng cũng xoá URL. */}
       {ngan && (
         <NganCase caseId={ngan.caseId} paId={ngan.paId} viec={ngan.viec} hocVien={data.fullName} lop={data.currentClass?.code}
@@ -519,12 +523,14 @@ export default function StudentDetailPage() {
       {/* GD-7: panel việc của Công việc, tại hồ sơ — lưu xong tải lại hồ sơ + bảng kỹ năng (thanh việc, cột Case cùng nguồn). */}
       {viecMo && <PanelViec key={viecMo.it.key} it={viecMo.it} onDong={() => setViecMo(null)} onDaLam={daLamViec}
         onTiep={keTiep ? () => lamViec(keTiep, viecMo.ds) : null} />}
+      </PanelViec60.Provider>
       {!viecMo && !ngan && nutTask('noi')}
 
       {giaHan && data.sauThi && (
         <HopGiaHan x={{ cycleId: data.sauThi.cycleId, han: data.sauThi.han, daGiaHan: data.sauThi.daGiaHan }} hocVien={data.fullName} lop={lopTruocSau?.code ?? null}
           onClose={() => setGiaHan(false)} onDone={reload} />
       )}
+      <PanelViec60.Provider value>
       {p.banGiao != null && <BanGiaoPanel docLenh={p.banGiao} onClose={() => xoaThamSo('ban-giao')} onDone={() => {}} />}
       {p.tongKet != null && <NganTongKet cycleId={p.tongKet} onClose={() => xoaThamSo('tong-ket')} onDoi={reload} />}
       {(p.buocTiep != null || quayLaiBt) && (
@@ -532,6 +538,7 @@ export default function StudentDetailPage() {
           chonSan={quayLaiBt ? 'lo_trinh_moi' : undefined} onDone={reload}
           onClose={() => { setQuayLaiBt(false); if (p.buocTiep != null) xoaThamSo('buoc-tiep'); }} />
       )}
+      </PanelViec60.Provider>
 
       <StudentManagePanel
         viec={viecQuanLy ?? (p.viec === 'thi-that' && cy?.route ? 'outcome' : null)} onClose={() => { setViecQuanLy(null); if (p.viec === 'thi-that') xoaThamSo('viec'); }} lop={data.currentClass?.code}
