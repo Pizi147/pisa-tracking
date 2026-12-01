@@ -528,7 +528,7 @@ export function QuickReport({
             <BangChung ownerType="sos_case" ownerId={daLuu.id} canEdit={daLuu.canEdit} tieuDe="" />
           ) : (
             /* GVCN mở Case môn mình không dạy — không đính kèm được ở đây; nói rõ ai sẽ thêm, không vẽ khối trống. */
-            <p className="m-0 text-xs text-slate-500">{t('Bạn không có quyền đính kèm cho Case môn này. GV dạy môn đó hoặc Head sẽ thêm.')}</p>
+            <p className="m-0 text-xs text-slate-500">{t('Chỉ GV môn đó hoặc Head đính kèm được.')}</p>
           )}
         </Khoi>
       </KhungPanel>
@@ -556,7 +556,7 @@ export function QuickReport({
       <Khoi tieuDe={t('Case')}
         luat={mode === 'backfill'
           ? t('Nhập bù không có hạn và không tính vào tỷ lệ hiệu quả: đây là trí nhớ, không phải PA đang chạy. Không tạo bài đánh giá, không có mức SOS.')
-          : t('Hệ thống chỉ đọc được con số. Phần này là quan sát của bạn: HV sai ở đâu, bài hay buổi nào. Mức độ là nhận định của người báo, không phải mức SOS.')}>
+          : t('Quan sát của bạn: HV sai ở đâu, bài / buổi nào. Mức độ là nhận định của người báo, không phải mức SOS.')}>
         {/* CHỌN HỌC VIÊN — chỉ khi mở từ trang lớp (mục 13.1); ở hồ sơ một em thì không hỏi lại. */}
         {students && (
           <Truong nhan={t('Học viên')} batBuoc loi={loiCua('hoc-vien')}>

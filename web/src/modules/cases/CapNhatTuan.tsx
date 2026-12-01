@@ -456,7 +456,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
           <Truong nhan={t('Cần Head giúp gì')} batBuoc loi={loiCua('ly-do')}>
             <textarea className="field w-full" {...o('ly-do')} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
           </Truong>
-          <p className="m-0 text-xs text-slate-400">{t('Gửi Head · trả lời trong {n} ngày · xem ở Yêu cầu của tôi', { n: hanDuyetNgay() })}</p>
+          <p className="m-0 text-xs text-slate-400">{t('Gửi Head · trả lời trong {n} ngày', { n: hanDuyetNgay() })}</p>
         </div>
       );
     }

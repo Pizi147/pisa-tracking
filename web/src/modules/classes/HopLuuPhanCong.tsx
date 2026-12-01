@@ -275,8 +275,8 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
             {cap.length > 0 && (
               <div className="pc-chu-xem">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-                <span>{nhieu ? t('{a} vẫn xem {n} lớp này tới khi xong bàn giao, ít nhất tới {ngay}.', { a: tenCu, n: lop.length, ngay: ngay(xemDen(ngayHl), hn) })
-                  : t('{a} vẫn xem lớp này tới khi xong bàn giao, ít nhất tới {ngay}.', { a: tenCu, ngay: ngay(xemDen(ngayHl), hn) })} {t('Điểm đã chấm giữ tên GV cũ.')}</span>
+                <span>{nhieu ? t('{a} còn xem {n} lớp này ít nhất tới {ngay}.', { a: tenCu, n: lop.length, ngay: ngay(xemDen(ngayHl), hn) })
+                  : t('{a} còn xem lớp này ít nhất tới {ngay}.', { a: tenCu, ngay: ngay(xemDen(ngayHl), hn) })} {t('Điểm đã chấm giữ tên GV cũ.')}</span>
               </div>
             )}
           </>

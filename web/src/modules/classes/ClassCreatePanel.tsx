@@ -285,7 +285,7 @@ export function NutTachFou({ fou, chiXem }: { fou: ReturnType<typeof useTachFou>
   const tat = fou.tach && !fou.coTheGop;
   return (
     <div className="flex flex-wrap items-center gap-x-3 text-xs text-slate-400">
-      <span>{t('Lớp FOU thường có hai giáo viên: một người L · R · G+V, một người P.')}</span>
+      <span>{t('FOU thường 2 GV: L · R · G+V và P.')}</span>
       {!chiXem && (
         <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-xs disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0"
           disabled={tat} title={tat ? t('L, R, G+V đang do nhiều người dạy') : undefined} onClick={fou.doi}>
