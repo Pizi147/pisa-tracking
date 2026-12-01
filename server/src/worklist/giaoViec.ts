@@ -1680,6 +1680,22 @@ function dongVanHanh(r: any, today: string, uid: number): WorkItem {
   };
 }
 
+/**
+ * VX-DU ("Vừa xong 7 ngày"): việc tay giao cho tôi đã Hoàn thành từ `tu` (lúc, ISO) — cùng cột + `dongVanHanh` với dòng Công việc (khoá `mgmt:{id}`, hạng mục, nhóm).
+ * MỘT câu (chỉ mục `idx_task_assignee`); `xongLuc` = `completed_at`.
+ */
+export function viecTayXongCuaToi(uid: number, tu: string, today: string): (WorkItem & { xongLuc: string })[] {
+  return (db().prepare(`SELECT t.id, t.title AS nhan, t.parent_task_id AS ph_id, COALESCE(pt.group_id, t.group_id) AS th_id, COALESCE(t.class_id, pt.class_id, gt.class_id) AS bl,
+        t.progress AS kind, pt.title AS ten, t.branch_id AS pb, COALESCE(gt.hang_muc, t.hang_muc) AS phan, t.due_date AS han, t.completed_at,
+        (SELECT GROUP_CONCAT(ten, ', ') FROM (SELECT DISTINCT s.full_name AS ten FROM task_students ts JOIN students s ON s.id = ts.student_id WHERE ts.task_id IN (t.id, pt.id, gt.id) AND ts.case_id IS NULL)) AS quay_lai,
+        g.full_name AS giao_ten, tg.ten AS nhom_ten, tg.thu_tu AS nhom_thu_tu, vc.code AS vh_lop
+      FROM tasks t LEFT JOIN tasks pt ON pt.id = t.parent_task_id LEFT JOIN tasks gt ON t.parent_task_id IS NOT NULL AND gt.id = ${GOC_VH('t.parent_task_id')}
+      LEFT JOIN users g ON g.id = t.created_by AND t.created_by != t.assignee_user_id LEFT JOIN task_groups tg ON tg.id = COALESCE(pt.group_id, t.group_id)
+      LEFT JOIN classes vc ON vc.id = COALESCE(t.class_id, pt.class_id, gt.class_id)
+     WHERE t.assignee_user_id = ? AND t.progress = 'done' AND t.kind = 'branch_ops' AND t.completed_at >= ?`).all(uid, tu) as any[])
+    .map((r) => ({ ...dongVanHanh(r, today, uid), xongLuc: r.completed_at as string }));
+}
+
 const urgencyOf = (han: string | null, today: string) => (!han ? 'normal' : han < today ? 'overdue' : han === today ? 'today' : 'normal') as WorkItem['urgency'];
 
 /** KHAN (N84): khoá dòng Công việc → việc giao (`loai`, id) — cùng khoá `dongViecGiao` / dòng theo luật cùng loại; việc khung theo `khungViec`. */

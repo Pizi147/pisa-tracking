@@ -87,6 +87,63 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     assert(co > 0, 'seed: không vai nào có việc vừa xong');
   });
 
+  /* VX-DU (PTA 02/12): "Vừa xong 7 ngày" đủ loại — Kết quả PA (kỳ đã ghi), việc chấm (lớp × tuần × người, xong khi đủ ô), việc tay Hoàn thành. */
+  const vxCua = (p: any) => dem(() => vxMod.vuaXongCuaToi(p) as any[]);
+  const khongAiKhac = (key: string, uid: number) => {
+    for (const [ten, q] of Object.entries(P) as [string, any][]) {
+      if (q.userId === uid) continue;
+      assert(!vxCua(q).x.some((v: any) => v.key === key), `${ten} thấy việc vừa xong của người khác (${key})`);
+    }
+  };
+  check('CVM2b-7 · Vừa xong: kỳ Kết quả PA đã ghi → dòng `action:{PA}` nhóm Kết quả PA của người giữ việc; người khác không thấy', () => thu(() => {
+    const a = taoPa(7);
+    assert(!vxCua(P.lrTeacher).x.some((v: any) => v.key === `action:${a}`), 'chưa ghi mà đã vừa xong');
+    assert(ghi(P.lrTeacher, a, 'partial', CHUNG) === 200, 'ghi Kết quả PA');
+    const { x, n } = vxCua(P.lrTeacher);
+    const d = x.find((v: any) => v.key === `action:${a}`);
+    assert(d && d.group === 'ghi_ket_qua_pa' && d.ownerId === P.lrTeacher.userId && d.xong === TODAY && /^Ghi kết quả PA/.test(d.tieuDe) && d.studentId != null,
+      `thiếu dòng Kết quả PA: ${JSON.stringify(d ?? x.map((v: any) => v.key))}`);
+    assert(domain.nhomViecCua(d.group) === 'case-hoc-thuat', `nhóm ${domain.nhomViecCua(d.group)}`);
+    assert(n <= TRAN_VUA_XONG, `${n} câu > ${TRAN_VUA_XONG}`);
+    khongAiKhac(`action:${a}`, P.lrTeacher.userId);
+  }));
+
+  check('CVM2b-8 · Vừa xong: việc chấm (lớp × tuần × người) xong khi ĐỦ ô, ngày xong = ô cuối; còn một ô trống → không; người khác không thấy', () => thu(() => {
+    const ids = new Set((Object.values(P) as any[]).map((q) => q.userId));
+    const g = (conn.prepare(`SELECT n.nguoi, a.class_id AS lop, n.tuan, COUNT(*) AS so FROM nghia_vu n JOIN assessment_attempts a ON a.id = CAST(substr(n.khoa, 5, instr(substr(n.khoa, 5), ':') - 1) AS INTEGER)
+        WHERE n.loai = 'bai' AND n.khong_tinh IS NULL AND n.s_cheo = 0 AND n.nguoi IS NOT NULL AND n.tuan IS NOT NULL GROUP BY 1, 2, 3 HAVING COUNT(*) >= 2 ORDER BY COUNT(*) DESC`).all() as any[])
+      .find((r) => ids.has(r.nguoi));
+    assert(g, 'seed: không có việc chấm ≥ 2 ô của tài khoản kiểm');
+    const p = (Object.values(P) as any[]).find((q) => q.userId === g.nguoi);
+    const o = `n.loai = 'bai' AND n.khong_tinh IS NULL AND n.s_cheo = 0 AND n.nguoi = ? AND n.tuan = ?
+      AND (SELECT a.class_id FROM assessment_attempts a WHERE a.id = CAST(substr(n.khoa, 5, instr(substr(n.khoa, 5), ':') - 1) AS INTEGER)) = ?`;
+    conn.prepare(`UPDATE nghia_vu AS n SET han = ?, xong_luc = ? WHERE ${o}`).run(TODAY, domain.addDaysIso(TODAY, -2), g.nguoi, g.tuan, g.lop);
+    conn.prepare(`UPDATE nghia_vu SET xong_luc = ? WHERE id = (SELECT MAX(n.id) FROM nghia_vu n WHERE ${o})`).run(TODAY, g.nguoi, g.tuan, g.lop);
+    const lay = () => vxCua(p).x.filter((v: any) => v.group === 'score' && v.classId === g.lop && v.tuanThi === g.tuan);
+    const ds = lay();
+    assert(ds.length === 1 && ds[0].key.startsWith(`score:${g.lop}|`) && ds[0].key.endsWith(`|u${g.nguoi}`) && ds[0].ownerId === g.nguoi && ds[0].xong === TODAY
+      && /^Nhập điểm /.test(ds[0].tieuDe) && ds[0].soBai === g.so, `dòng chấm: ${JSON.stringify(ds)}`);
+    assert(domain.nhomViecCua(ds[0].group) === 'cham-diem', 'nhóm Chấm bài');
+    khongAiKhac(ds[0].key, g.nguoi);
+    conn.prepare(`UPDATE nghia_vu SET xong_luc = NULL WHERE id = (SELECT MIN(n.id) FROM nghia_vu n WHERE ${o})`).run(g.nguoi, g.tuan, g.lop);
+    assert(lay().length === 0, 'còn ô trống mà đã vừa xong');
+  }));
+
+  check('CVM2b-9 · Vừa xong: việc tay Hoàn thành → dòng `mgmt:{id}` (hạng mục giữ); mở lại / ngoài 7 ngày → không; người khác không thấy', () => thu(() => {
+    const t0 = (conn.prepare(`SELECT id, assignee_user_id AS u FROM tasks WHERE kind = 'branch_ops' AND progress NOT IN ('done', 'stopped') AND assignee_user_id IS NOT NULL ORDER BY id`).all() as any[])
+      .find((r) => (Object.values(P) as any[]).some((q) => q.userId === r.u));
+    assert(t0, 'seed: không có việc tay giao cho tài khoản kiểm');
+    const p = (Object.values(P) as any[]).find((q) => q.userId === t0.u);
+    conn.prepare(`UPDATE tasks SET progress = 'done', completed_at = ?, hang_muc = 'bc-ph' WHERE id = ?`).run(`${TODAY}T03:00:00.000Z`, t0.id);
+    const d = vxCua(p).x.find((v: any) => v.key === `mgmt:${t0.id}`);
+    assert(d && d.group === 'mgmt' && d.ownerId === t0.u && d.xong === TODAY && d.hangMuc === 'bc-ph', `dòng việc tay: ${JSON.stringify(d)}`);
+    khongAiKhac(`mgmt:${t0.id}`, t0.u);
+    conn.prepare(`UPDATE tasks SET completed_at = ? WHERE id = ?`).run(`${domain.addDaysIso(TODAY, -9)}T03:00:00.000Z`, t0.id);
+    assert(!vxCua(p).x.some((v: any) => v.key === `mgmt:${t0.id}`), 'xong 9 ngày trước vẫn hiện');
+    conn.prepare(`UPDATE tasks SET progress = 'doing', completed_at = NULL WHERE id = ?`).run(t0.id);
+    assert(!vxCua(p).x.some((v: any) => v.key === `mgmt:${t0.id}`), 'mở lại vẫn hiện');
+  }));
+
   /* CV-M2b (PTA 02/12): khối Kết quả / ghi chú của việc chính SOS (`sos`) + việc tay (`van_hanh`) — cùng `PUT /giao-viec/:loai/:id/chu`, đọc cùng câu sẵn có. */
   const ht: any = await import('../worklist/hoanThanh.ts');
   const sc: any = await import('../yThuc/sosCha.ts');

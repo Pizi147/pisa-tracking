@@ -467,7 +467,7 @@ function urgencyOf(date: string | null, today: string): WorkUrgency {
 /** Đuôi tiêu đề: " Reading" hay "" khi Case không có kỹ năng. `ct` = chương trình lớp (FOU "Grammar + Vocabulary"). */
 const duoiKyNang = (topic: string | null | undefined, ct: string | null) => (topic ? ` ${caseTopicLabel(topic, ct)}` : '');
 /** UI-CONG-VIEC (audit 03/11, U01 #15): tên việc "{thao tác} · {kỹ năng}" — kỹ năng tách bằng "·" như mọi trường khác của dòng. */
-const sauCham = (topic: string | null | undefined, ct: string | null) => (topic ? ` · ${caseTopicLabel(topic, ct)}` : '');
+export const sauCham = (topic: string | null | undefined, ct: string | null) => (topic ? ` · ${caseTopicLabel(topic, ct)}` : '');
 
 /**
  * Nhãn đợt (mockup 17 #13): bài không phải Mock thì gọi đúng tên ("Giữa khoá", "Cuối khoá"), Mock thì "MT{n}" —

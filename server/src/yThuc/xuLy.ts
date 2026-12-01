@@ -910,11 +910,9 @@ const deXuatHopLe = (kind: string, bac: number): boolean => (NGOAI_THANG as read
 /** Cách của đề xuất (thẻ QL, web) — tính lúc gửi. */
 export const cachDeXuat = (kind: string, bac: number): 'ngoai' | 'khong_nang' | 'vuot' =>
   ((NGOAI_THANG as readonly string[]).includes(kind) ? 'ngoai' : khongTangBac(kind, bac) ? 'khong_nang' : 'vuot');
-/** Bằng chứng tệp bắt buộc chỉ với loại ngoài thang (V4-10); không tăng bậc chỉ cần lý do (luật 5 — tệp tuỳ chọn). */
-const canTep = (kind: string): boolean => (NGOAI_THANG as readonly string[]).includes(kind);
 
 /**
- * Bước 2: GỬI — cần ≥ 1 tệp/liên kết (V4-10; không tăng bậc: tuỳ chọn). TRONG MỘT giao dịch: nháp → `cho_duyet` + thẻ `y_thuc` (bằng chứng = id tệp,
+ * Bước 2: GỬI — tệp / liên kết tuỳ chọn (N117: không chỗ nào bắt tệp). TRONG MỘT giao dịch: nháp → `cho_duyet` + thẻ `y_thuc` (bằng chứng = id tệp,
  * `duLieu` = loại + bậc kế lúc gửi để thẻ nói "bậc kế tiếp đang là …" — M-11). Hạn duyệt 5 ngày (mặc định của loại).
  */
 export function guiDeXuat(p: Principal, measureId: number) {
@@ -924,7 +922,6 @@ export function guiDeXuat(p: Principal, measureId: number) {
   requireLamViecYThuc(p, m.student_id, MANAGE_MESSAGE, ptXuLy(m.student_id));   // BAOPH-0 (4.6)
   if (m.status !== 'nhap') throw badRequest('Đề xuất này đã gửi rồi.');
   const tep = (db().prepare(`SELECT id FROM attachments WHERE owner_type = 'discipline_measure' AND owner_id = ? ORDER BY id`).all(measureId) as any[]).map((r) => r.id as number);
-  if (!tep.length && canTep(m.kind)) throw badRequest('Cần đính kèm tệp hoặc liên kết làm bằng chứng trước khi gửi Head.');
   /* MA-QL-VIEC (PTA 16/11): người gửi là người duyệt (QL / Quản trị trong phạm vi em) → ÁP THẲNG một bước: không thẻ Chờ duyệt, chốt ngay như Duyệt
      (`chotDeXuatYThuc`: da_duyet + việc Trao đổi với PH TVV + tin GVCN). GVCN vẫn gửi QL duyệt như cũ. Sai: Thu hồi ở lần xử lý (QL thu hồi ngay). */
   if (duyetYThuc(p, { studentId: m.student_id })) {
@@ -1207,7 +1204,6 @@ export function suaDeXuatYThuc(measureId: number, note: unknown): { lyDo: string
   if (m.status !== 'cho_duyet') throw badRequest('Đề xuất này không còn chờ Head duyệt.');
   const ghi = moTa(note, m.note);
   const tep = (db().prepare(`SELECT id FROM attachments WHERE owner_type = 'discipline_measure' AND owner_id = ? ORDER BY id`).all(measureId) as any[]).map((r) => r.id as number);
-  if (!tep.length && canTep(m.kind)) throw badRequest('Cần đính kèm tệp hoặc liên kết làm bằng chứng trước khi gửi Head.');
   db().prepare('UPDATE discipline_measures SET note = ?, updated_at = ? WHERE id = ?').run(ghi, nowIso(), measureId);
   return { lyDo: ghi, bangChung: tep, soTep: tep.length };
 }

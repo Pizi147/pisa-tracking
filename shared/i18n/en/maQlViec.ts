@@ -1,7 +1,7 @@
 /** MA-QL-VIEC (16/11): QL / Quản trị áp thẳng xử lý vi phạm một bước. Khoá = chữ Việt. */
 export const EN_MA_QL_VIEC = {
   'Lưu xử lý': 'Save action',
-  'Ngoài thang: cần tệp bằng chứng · bạn là Head, lưu là chốt ngay': 'Off the scale: evidence file needed · you are a Head, saving decides at once',
+  'Ngoài thang · bạn là Head, lưu là chốt ngay': 'Off the scale · you are a Head, saving decides at once',
   'Bạn là Head: lưu là chốt ngay · TVV báo PH, hạn {han}': 'You are a Head: saving decides at once · consultant calls parents, due {han}',
   'Nâng 1 bậc: <b>Xác nhận xử lý</b>; cách khác: <b>Lưu xử lý</b> (sai: <b>Thu hồi…</b>). Không xử lý: <b>Lưu không xử lý</b> kèm lý do.': 'One level up: <b>Confirm action</b>; other actions: <b>Save action</b> (mistake: <b>Withdraw…</b>). No action: <b>Save without action</b> with a reason.',
   'HV chưa có TVV thì bạn giữ việc Trao đổi với PH; <b>Của GV</b> để thấy cả việc của TVV.': 'Students without a counsellor: you keep the Talk with parents task; <b>Teachers’</b> shows counsellors’ tasks too.',

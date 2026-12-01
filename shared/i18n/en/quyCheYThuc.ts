@@ -10,7 +10,7 @@ export const EN_QUY_CHE_YTHUC = {
   'Nâng 1 bậc: xong ngay · TVV {tvv} báo PH, hạn {han}': (b) => `Up 1 level: done now · counsellor ${b.tvv} informs parents, due ${b.han}`,
   'Nâng 1 bậc: xong ngay · TVV báo PH, hạn {han}': (b) => `Up 1 level: done now · counsellor informs parents, due ${b.han}`,
   'Quá {n} ngày Head chưa duyệt: giữ quyết định của bạn. TVV nhận việc báo PH sau khi chốt.': (b) => `No Head decision after ${b.n} days: your decision stands. The counsellor gets the parent task once final.`,
-  'Ngoài thang: cần tệp bằng chứng · Head duyệt {n} ngày': (b) => `Off the scale: evidence file needed · Head approves within ${b.n} days`,
+  'Ngoài thang · Head duyệt {n} ngày': (b) => `Off the scale · Head approves within ${b.n} days`,
   'Gửi Head duyệt {n} ngày · hết hạn giữ cách của bạn · TVV chưa có việc': (b) => `Sent for approval (${b.n} days) · overdue keeps your choice · no counsellor task yet`,
   'PH dự Meeting: TVV khỏi báo PH': 'Parent attended the meeting: no counsellor follow-up',
   'Lưu xong bậc {nhan} mới được tính': (b) => `Level ${b.nhan} counts only once saved`,
