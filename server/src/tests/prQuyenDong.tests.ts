@@ -18,6 +18,7 @@ export async function runPrQuyenDongTests(t: any) {
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const lpb: any = await import('../classes/lienPhongBan.ts');
   const accounts: any = await import('../platform/accounts.ts');
+  const vaiMoi: any = await import('../migrate/prVaiMoi.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
@@ -148,5 +149,80 @@ export async function runPrQuyenDongTests(t: any) {
     assert(k.phuTrach.map((n: any) => n.id).join() === String(head), `panel Phụ trách ${JSON.stringify(k.phuTrach)} ≠ Head ${head}`);
     assert(giu(head), 'Công việc của Head không có Xếp lịch họp (việc không ai giữ)');
     assert(!giu(em.tvv), 'TVV đã hết vai vẫn giữ việc');
+  }));
+
+  /* ---- PTA 02/12 (rà luật #2470): mục 2 · 3 · 4 ---- */
+  const cnId = (code: string) => one(`SELECT id FROM branches WHERE code = ?`, code).id as number;
+  let soTk = 0;
+  const taiKhoan = (role: string, cn: string) => loadPrincipal(accounts.createAccount(P.admin, { email: `qd2.${role}.${++soTk}${accounts.EMAIL_SUFFIX}`,
+    password: 'matkhau-qd2-1234', fullName: `QD2 ${role} ${soTk}`, roles: [{ role, branches: [cn] }] }).userId as number);
+  /** Một Meeting (hai phần) của HV đang học lớp ở chi nhánh `cn` — trả id phần Xếp lịch, Kết quả + id phối hợp. */
+  const taoMeeting = (cn: number, o: { cnPhan?: number; luatXep?: number | null; luatKq?: number | null } = {}) => {
+    const em = one(`SELECT e.student_id AS sid, a.id AS aid FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN assessment_attempts a ON a.student_id = e.student_id
+        WHERE e.status = 'active' AND c.branch_id = ? AND a.status != 'cancelled'
+          AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions y WHERE y.attempt_id = a.id AND y.kind = 'cx_meeting_student') ORDER BY a.id LIMIT 1`, cn);
+    assert(em, `seed thiếu HV chi nhánh ${cn} có lượt`);
+    const x = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting_student', 1, 'done', '2026-11-20')`)
+      .run(em.aid, em.sid).lastInsertRowid);
+    const them = conn.prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc, nguoi_luat) VALUES (?, ?, ?, 'mo', '2026-11-20', ?)`);
+    const xep = Number(them.run(x, 'xep_lich', o.cnPhan ?? cn, o.luatXep ?? null).lastInsertRowid);
+    const kq = Number(them.run(x, 'ket_qua', o.cnPhan ?? cn, o.luatKq ?? null).lastInsertRowid);
+    xoaNho();
+    return { x, xep, kq, sid: em.sid as number };
+  };
+  const cuaToi = (p: any, key: string) => { xoaNho(); return (dsViec(p, 'toi') ?? []).some((i) => i.key === key && i.mine); };
+
+  check('QD-4 · Xếp lịch họp giao tay cho BPXL khác, người đó hết vai ở chi nhánh HV → giao tay hết hiệu lực (có lịch sử), việc về người theo luật; người cũ không còn dòng', () => thu(() => {
+    const cp = cnId('CP');
+    const a = taiKhoan('scheduler', 'CP'); const b = taiKhoan('scheduler', 'CP');
+    const m = taoMeeting(cp, { luatXep: a.userId });
+    gv.doiPhuTrach(loadPrincipal(gv.ql(cp)[0]), 'meeting', m.xep, { userId: b.userId, phuTrachCu: null });
+    const key = `meeting_xep_lich:${m.xep}`;
+    assert(cuaToi(b, key) && !cuaToi(a, key), 'sau giao tay: dòng ở người được giao');
+    accounts.setRoles(P.admin, b.userId, [{ role: 'scheduler', branches: ['MB'] }]);
+    xoaNho();
+    const sau = loadPrincipal(b.userId);
+    assert(!cuaToi(sau, key), 'người hết vai ở CN HV vẫn còn dòng (Công việc hiện mà panel 403)');
+    assert(cuaToi(a, key), 'việc không về người theo luật');
+    xoaNho();
+    const k = gv.xemGiaoViec(a, 'meeting', m.xep);
+    assert(!k.duocGiao && k.phuTrach.map((n: any) => n.id).join() === String(a.userId), `panel: ${JSON.stringify(k.phuTrach)}`);
+    assert(k.lichSu.some((l: any) => l.truong === 'phu_trach' && l.cu === String(b.userId) && l.moi == null), 'thiếu lịch sử bỏ giao');
+    assert(!soi(sau).length && !soi(a).length, [...soi(sau), ...soi(a)].join('\n'));
+  }));
+
+  check('QD-5 · migrate prVaiMoi chốt bù `nguoi_luat` MỘT lần (N74 "không nhảy người"): lần sau phần mới chưa chốt giữ nguyên', () => thu(() => {
+    const cp = cnId('CP');
+    taiKhoan('scheduler', 'CP');
+    const m1 = taoMeeting(cp);
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(vaiMoi.KHOA_CHOT_MEETING);
+    vaiMoi.migratePrVaiMoi(conn, []);
+    xoaNho();
+    const luat = (id: number) => one('SELECT nguoi_luat AS u FROM meeting_phan WHERE id = ?', id).u;
+    assert(luat(m1.xep) != null, 'lần đầu phải chốt bù phần cũ');
+    assert(one('SELECT 1 AS c FROM demo_config WHERE key = ?', vaiMoi.KHOA_CHOT_MEETING), 'thiếu khoá đã chạy');
+    const m2 = taoMeeting(cp);
+    const ap: string[] = [];
+    vaiMoi.migratePrVaiMoi(conn, ap);
+    assert(luat(m2.xep) == null && luat(m2.kq) == null, `deploy sau vẫn chốt lại (${luat(m2.xep)}) — việc nhảy người`);
+    assert(!ap.some((x) => /phần Meeting/.test(x)), ap.join(' | '));
+  }));
+
+  check('QD-6 · HV đổi chi nhánh (MB → CP): luật + người lùi của phần Meeting theo MỘT chi nhánh — CN hiện tại của HV — ở Công việc, panel và Tuyến cùng một người', () => thu(() => {
+    const cp = cnId('CP'); const mb = cnId('MB');
+    const gdMb = taiKhoan('branch_director', 'MB'); const gdCp = taiKhoan('branch_director', 'CP');
+    const m = taoMeeting(mb, { luatKq: gdMb.userId });
+    const key = `meeting_ket_qua:${m.kq}`;
+    assert(cuaToi(gdMb, key), 'trước khi đổi CN: Kết quả meeting ở GĐCN MB');
+    const lopCp = one(`SELECT id FROM classes WHERE branch_id = ? AND status = 'active' ORDER BY id LIMIT 1`, cp).id;
+    conn.prepare(`UPDATE enrollments SET class_id = ? WHERE student_id = ? AND status = 'active'`).run(lopCp, m.sid);
+    gv.sauDoiChiNhanhEm([m.sid], null);
+    xoaNho();
+    const k = gv.xemGiaoViec(P.admin, 'meeting', m.kq);
+    assert(k.phuTrach.map((n: any) => n.id).join() === String(gdCp.userId), `panel giữ ${JSON.stringify(k.phuTrach)} — phải GĐCN CP ${gdCp.userId}`);
+    assert(cuaToi(gdCp, key) && !cuaToi(gdMb, key), `Công việc khác panel (CP ${cuaToi(gdCp, key)} · MB ${cuaToi(gdMb, key)})`);
+    xoaNho();
+    const b = tuyen.tuyenCuaViec(gdCp, 'phoi_hop', m.x)?.buoc?.find((y: any) => y.khoa?.endsWith(':ket_qua'));
+    assert(b?.laToi, `Tuyến: bước Kết quả meeting không ở GĐCN CP (${JSON.stringify(b && { nguoi: b.nguoi, laToi: b.laToi })})`);
   }));
 }
