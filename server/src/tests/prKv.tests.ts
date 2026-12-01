@@ -103,6 +103,9 @@ export async function runPrKvTests(t: YThucTestKit) {
     /* CV-1 (N107): mục riêng "Xét kỳ vọng sau lên FT" ở bảng mục chung (`MUC_CUA_LOAI`), không nhóm con ở web. */
     assert(/ky_vong_dau_ra: 'ky-vong'/.test(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../..', 'shared/domain/tongQuan.ts'), 'utf8')), 'nhóm Kỳ vọng chưa tách');
     assert(!/case 'chot_len_ft': case 'ky_vong_dau_ra'/.test(doc('PanelViec.tsx')) && !/ky_vong_dau_ra\W+return it\.classId/.test(doc('lamTaiCho.ts')) && !/case 'chot_len_ft': case 'ky_vong_dau_ra': return it\.classId/.test(doc('lamTaiCho.ts')), 'Kỳ vọng còn mở PanelChotLoTrinh');
+    /* CV-5a (N107, mockup v30 d27a): Kỳ vọng mở panel RIÊNG tại chỗ theo lớp nguồn (`lopNguon`), GET / PUT /classes/:nguồn/ky-vong sẵn có. */
+    assert(/case 'ky_vong_dau_ra':\s*return <PanelXetKyVong/.test(doc('PanelViec.tsx')) && /case 'ky_vong_dau_ra': return !!it\.lopNguon\?\.length/.test(doc('lamTaiCho.ts')), 'Kỳ vọng chưa mở panel tại chỗ');
+    assert(/\/classes\/\$\{nguon\}\/ky-vong/.test(doc('PanelXetKyVong.tsx')), 'panel không đọc / lưu đường ky-vong của lớp nguồn');
   });
   check('KV2 · việc QL: chưa HV nào đủ MT0 → không dòng; đủ MT0 → MỘT dòng mỗi lớp FT "Kỳ vọng · lớp · n HV" (N22 ② đổi tên), không dòng mỗi HV; HV tự Đạt không đếm; chỉ số = HV chưa đánh dấu; GVCN không thấy', () => {
     lenFt(ele, [A, B, C], ft, true);
@@ -110,8 +113,9 @@ export async function runPrKvTests(t: YThucTestKit) {
     diemMt0(A, { L: 5, R: 4.5, W: 4.5, S: 5.5 });
     diemMt0(B, { L: 4.5, R: 4.5, W: 3.5, S: 4 });
     const v = viecKv(P.mbManager).filter((i) => i.classId === ft);
-    assert(v.length === 1 && v[0].key === `kyvong:${ft}` && v[0].count === 2 && v[0].studentId === null, JSON.stringify(v));
-    assert(v[0].tieuDe === `Xét kỳ vọng sau lên FT · ${maFt} · 2 HV` && v[0].href === `/hoc-vien/lop/${ft}?che-do=ket-qua` && v[0].reason === 'MT0 đủ 1/2', JSON.stringify(v[0]));
+    assert(v.length === 1 && v[0].key === `kyvong:${ft}` && v[0].count === 3 && v[0].studentId === null && v[0].emIds.length === 2, JSON.stringify(v));
+    assert(JSON.stringify(v[0].lopNguon) === JSON.stringify([ele]), `lopNguon (panel tại chỗ CV-5a): ${JSON.stringify(v[0].lopNguon)}`);
+    assert(v[0].tieuDe === `Xét kỳ vọng sau lên FT · ${ma} · 3 HV` && v[0].classCode === ma && v[0].href === `/hoc-vien/lop/${ft}?che-do=ket-qua` && v[0].reason === `lên ${maFt} · Chờ MT0 1 HV`, JSON.stringify(v[0]));
     assert(!viecKv(P.mbManager).some((i) => /^ky_vong:/.test(i.key)), 'còn dòng mỗi HV cũ');
     const ids = metrics.metricSet(P.mbManager, 'hv-len-ft-chua-ky-vong', {}).ids as number[];
     assert([B, C].every((x) => ids.includes(x)) && !ids.includes(A), `chỉ số: ${ids}`);
@@ -156,7 +160,7 @@ export async function runPrKvTests(t: YThucTestKit) {
     const lt = get('SELECT * FROM lo_trinh_tiep_theo WHERE student_id = ? AND class_id = ?', B, ele);
     assert(lt.ky_vong_dat === 0 && lt.ky_vong_nguyen_nhan === 'trung_tam' && lt.ky_vong_mon === '["writing","speaking"]', JSON.stringify(lt));
     const v = viecKv(P.mbManager).filter((i) => i.classId === ft);
-    assert(v.length === 1 && v[0].count === 1 && v[0].reason === 'Chờ MT0 1 HV', JSON.stringify(v));
+    assert(v.length === 1 && v[0].count === 3 && v[0].emIds.length === 1 && v[0].reason === `lên ${maFt} · Chờ MT0 1 HV`, JSON.stringify(v));
     const r2 = kv.luuKyVong(P.mbManager, ele, { dong: [{ sid: B, dat: false, nguyenNhan: 'trung_tam', mon: ['writing', 'speaking'] }] });
     assert(r2.taoCase === 0 && caseKv(B).length === 2, `lưu lại: ${JSON.stringify(r2)}`);
   });
