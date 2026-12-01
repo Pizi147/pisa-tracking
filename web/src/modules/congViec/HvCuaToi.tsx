@@ -8,7 +8,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { IconNhom } from './DanhSachViec.tsx';
 import { lamTaiCho } from './lamTaiCho.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { NHOM_CV_TVV, NHOM_CV_TVV_LABEL, duongHoSoHocVien, nhomViecTvvCua, type NhomViecTvv, ngay } from '@shared/domain/index.ts';
+import { NHOM_CV_TVV, NHOM_CV_TVV_LABEL, duongHoSoHocVien, nhomViecTvvCua, type NhomViecTvv, ngay, soTenViet } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /** Em của TVV (`GET /tong-quan/tvv/em`, máy chủ `hvCuaToi.ts` `EmTvv`). */
@@ -44,7 +44,7 @@ export function dungHvCuaToi(em: readonly EmTvv[], viec: readonly WorkItem[], ho
   });
   const hanSom = (d: Dong) => d.chip.map((c) => c.dau).filter((x): x is WorkItem => !!x).sort(xepHan)[0];
   const hang = (d: Dong) => (d.chip.length ? 0 : d.tinhTrang ? 1 : 2);
-  return ds.sort((a, b) => hang(a) - hang(b) || (hang(a) === 0 ? xepHanNull(hanSom(a), hanSom(b)) : 0) || a.em.ten.localeCompare(b.em.ten, 'vi'));
+  return ds.sort((a, b) => hang(a) - hang(b) || (hang(a) === 0 ? xepHanNull(hanSom(a), hanSom(b)) : 0) || soTenViet(a.em.ten, b.em.ten));
 }
 const xepHanNull = (a: WorkItem | undefined, b: WorkItem | undefined) => (a && b ? xepHan(a, b) : a ? -1 : b ? 1 : 0);
 

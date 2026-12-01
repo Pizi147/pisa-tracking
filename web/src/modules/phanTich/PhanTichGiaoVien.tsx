@@ -15,6 +15,7 @@ import { PanelChuaLam, type TabChuaLam } from './PanelChuaLam.tsx';
 import { ChonLoc } from '../../ui/PeoplePicker.tsx';
 import { LOP_OSO } from '../../ui/SoLieu.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { useXepCot } from '../../ui/xepCot.ts';
 import { napDanhSach, ptX, sheetDanhSachHoacLoi, soX, xuatBaoCao } from './xuatV2.ts';
 import type { OXlsx } from '../../lib/xlsxDep.ts';
 
@@ -49,8 +50,19 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
   const { data, loading, error, reload } = useApi<PhanTichGvKq>(`/phan-tich/giao-vien?${q}&v2=1`, [q.toString()]);
   const tong = !!data && data.cn == null;
   const timCo = chonGv ? '' : tim.trim();
-  const nguoi = (data?.hang ?? []).filter((h) => (chonGv ? String(h.id) === chonGv : !timCo || boDau(h.ten).includes(boDau(timCo))));
-  const pt = usePhanTrang(nguoi.length, `${q}|${tim}|${chonGv}`, t('giáo viên'));
+  /* N123: mặc định A–Z kiểu Việt (máy chủ đã xếp); bấm tiêu đề cột để xếp theo cột (▲▼, `aria-sort`) — ở trình duyệt. */
+  const { xep, xepDs } = useXepCot(['gv', 'cd-dung', 'cd-muon', 'cd-chua', 'cd-pt', 'v-dung', 'v-muon', 'v-chua', 'v-pt', 'dat'], 'gv');
+  const giaTriCot = (h: HangPtGv, cot: string): number | null => {
+    if (cot === 'dat') { const x = h.datMt ? tyLeGv(h.datMt) : gopKq(h.ketQua); return x && x.mau ? x.dat / x.mau : null; }
+    const x = so3(h[cot.startsWith('cd-') ? 'chamDiem' : 'viecDungHan']);
+    if (!x) return null;
+    const k = cot.split('-')[1] as 'dung' | 'muon' | 'chua' | 'pt';
+    if (k !== 'pt') return x[k];
+    const m = x.dung + x.muon + x.chua;
+    return m ? x.dung / m : null;
+  };
+  const nguoi = xepDs((data?.hang ?? []).filter((h) => (chonGv ? String(h.id) === chonGv : !timCo || boDau(h.ten).includes(boDau(timCo)))), (h) => h.ten, giaTriCot);
+  const pt = usePhanTrang(nguoi.length, `${q}|${tim}|${chonGv}|${xep.cot}|${xep.chieu}`, t('giáo viên'));
   const ft = khung === 'ft';
   const nguonO = (h: HangPtGv, cot: string, cn?: number) => `/phan-tich/giao-vien/o?${cn ? new URLSearchParams({ ...Object.fromEntries(q), cn: String(cn) }) : q}&gv=${h.id}&cot=${cot}`;
 
@@ -282,7 +294,7 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
                 phai={<Link to={lienKet} className="whitespace-nowrap text-sm font-semibold text-[color:var(--accent)] no-underline hover:underline">{t('Thi thật theo GV')} ›</Link>}
                 cachTinh={t('Tỉ lệ = đúng hạn / (đúng hạn + muộn + chưa làm). S chéo chung: chưa ai nhận, không vào tỉ lệ.')} />
               <div className="[&_tbody_td]:h-[52px] [&_tfoot_td]:h-[52px] [&_thead_th]:whitespace-normal [&_thead_th]:align-bottom [&_th[data-co-nhom]]:border-l-2 [&_th[data-co-nhom]]:border-[color:var(--line-strong)] [&_th[data-co-nhom]]:text-[color:var(--text)] [&_th[data-co-nhom]]:shadow-none">
-                <Bang ten={t('Giáo viên — Chấm Test và Việc')} cot={cot} hang={[...dong, ...(chuaPc && dienThoai ? [chuaPc] : []), ...(sChungDong && dienThoai ? [sChungDong] : [])]} cuoi={nguoi.length || !(timCo || chonGv) ? hangCpc : undefined} theRieng={theRieng} khoa={(d) => d.khoa} oCua={oCua} phuCua={phuCua} deu khung={false} theLuoi
+                <Bang ten={t('Giáo viên — Chấm Test và Việc')} cot={cot} hang={[...dong, ...(chuaPc && dienThoai ? [chuaPc] : []), ...(sChungDong && dienThoai ? [sChungDong] : [])]} cuoi={nguoi.length || !(timCo || chonGv) ? hangCpc : undefined} theRieng={theRieng} khoa={(d) => d.khoa} oCua={oCua} phuCua={phuCua} deu khung={false} theLuoi xep={xep}
                   lopHang={(d) => (d.con ? 'hang-con' : d.khoa === 'chua-pc' || d.khoa === 's-chung' ? 'tong' : '')}
                   rong={{ tieuDe: timCo ? t('Không GV nào khớp "{q}"', { q: timCo }) : t('Không có giáo viên nào có {khung} trong khoảng này.', { khung: ft ? t('lớp Fast Track') : t('lớp thường') }),
                     nut: timCo || chonGv ? <button type="button" className="btn btn-sm" onClick={() => { setTim(''); setChonGv(''); }}>{t('Xoá lọc')}</button> : undefined }} />

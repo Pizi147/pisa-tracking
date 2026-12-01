@@ -10,7 +10,7 @@ import { MenuDong } from '../../ui/MenuDong.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
 import { BoChonThoiGian } from '../phanTich/BoChonThoiGian.tsx';
-import { KN_TUTOR, khoangTuUrl, maTuan, ngay, thamSoKhoang, type KhoangNgay } from '@shared/domain/index.ts';
+import { KN_TUTOR, khoangTuUrl, maTuan, ngay, thamSoKhoang, type KhoangNgay, soTenViet } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import {
   NHAN_KET_LUAN, TIEU_CHI, boDau, khoangTutorMacDinh, nhanKyNang, nhanNoiDay,
@@ -31,7 +31,7 @@ const khop: Record<Loc, (d: DongTutor) => boolean> = {
   'tat-ca': () => true,
 };
 /** Thứ tự hàng (mockup Ⓣ2): cần chú ý → buổi giảm dần → 0 buổi → Ngừng hợp tác cuối; cùng mức theo tên. */
-const thuTu = (a: DongTutor, b: DongTutor) => Number(ngung(a)) - Number(ngung(b)) || Number(!!b.chuY) - Number(!!a.chuY) || b.buoi - a.buoi || a.ten.localeCompare(b.ten, 'vi');
+const thuTu = (a: DongTutor, b: DongTutor) => Number(ngung(a)) - Number(ngung(b)) || Number(!!b.chuY) - Number(!!a.chuY) || b.buoi - a.buoi || soTenViet(a.ten, b.ten);
 
 /** Nhãn nhỏ GV / Tutor cạnh tên (R2.2) — chữ, không chỉ màu. */
 export function NhanLoai({ d }: { d: { loai: 'gv' | 'tutor' } }) {

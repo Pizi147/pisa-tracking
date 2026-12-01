@@ -16,8 +16,7 @@
 import { db, tx } from '../db.ts';
 import {
   BAC_0_NHAN, PERMISSIONS, VIOLATION_CATEGORY_LABEL, kindCuaBac, macDinhTick, ngayTheoGioVN, nhanLoaiXuLy,
-  type NhomEm, type ViolationCategory,
-} from '../../../shared/domain/index.ts';
+  type NhomEm, type ViolationCategory, soTenViet } from '../../../shared/domain/index.ts';
 import { kem, type ChuKhoa } from '../../../shared/i18n/index.ts';
 import { can, duyetYThuc, require_, type Principal } from '../permissions.ts';
 import { HttpError, badRequest, canXacNhan, forbidden, loi, notFound, todayInBusinessTz } from '../util.ts';
@@ -117,7 +116,7 @@ export function loYThucLop(p: Principal, classId: number): BangLo {
       capBac: { duoc: !lc, lyDo: lc, khai: e.khai ? e.khai.bac : null, luc: e.khai ? e.khai.luc : null,
         cho: e.khai?.cho ? { id: e.khai.cho.id, bac: e.khai.cho.bac, han: e.khai.cho.han } : null },
     };
-  }).sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
+  }).sort((a, b) => soTenViet(a.ten, b.ten));
   return { classId, classCode: cls.code, canManage: can(p, PERMISSIONS.DISCIPLINE_MANAGE, { classId }), laQl, em };
 }
 

@@ -7,8 +7,7 @@
 import { db, tx } from '../db.ts';
 import {
   ENTRY_SKILLS, PERMISSIONS, addDaysIso, apDoi, doiTheoO, hanGhiCuoiDoiGv, laCapBanGiao, moRongPhanCong, nguoiVietBanGiao, tenMonNgan, xemDen,
-  type DoiChoPc, type DoiO, type GvPc, type HieuLucVao, type LopPc, type SlotPhanCong, type TrangPhanCongGv, type XemTruocLuu,
-} from '../../../shared/domain/index.ts';
+  type DoiChoPc, type DoiO, type GvPc, type HieuLucVao, type LopPc, type SlotPhanCong, type TrangPhanCongGv, type XemTruocLuu, soTenViet } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf, periodById } from '../platform/week.ts';
 import { can, loadPrincipal, require_, type Principal } from '../permissions.ts';
@@ -613,7 +612,7 @@ export function trangPhanCongGv(p: Principal, branchId: number | null): TrangPha
   const gv: GvPc[] = [
     ...ungVien.map((u) => ({ id: u.id as number, ten: u.full_name as string, kyNang: String(u.skills ?? '').split(',').filter(Boolean), nghi: null })),
     ...[...giu].map(([id, v]) => ({ id, ten: v.ten, kyNang: v.kyNang, nghi: v.loai })),
-  ].sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
+  ].sort((a, b) => soTenViet(a.ten, b.ten));
   return { chiNhanh: { id: b.id, code: b.code }, canChonChiNhanh: false, sua: q.sua, homNay, lop, gv };
 }
 

@@ -2,8 +2,7 @@ import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL,
   CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
-  type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, laViecTvvBaoPh,
-} from '../../../shared/domain/index.ts';
+  type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, laViecTvvBaoPh, soTenViet } from '../../../shared/domain/index.ts';
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, loi, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -600,7 +599,7 @@ export function coordinationOfClass(p: Principal, classId: number, opts: { inclu
         ORDER BY x.attempt_id, x.id`,
     )
     .all(classId) as any[];
-  const all = turnsOf(p, rows).sort((a, b) => a.studentName.localeCompare(b.studentName, 'vi') || a.attemptNo - b.attemptNo);
+  const all = turnsOf(p, rows).sort((a, b) => soTenViet(a.studentName, b.studentName) || a.attemptNo - b.attemptNo);
   const pending = all.filter((t) => !t.summary.complete);
   return { classId, rows: opts.includeDone ? all : pending, pendingCount: pending.length };
 }
@@ -665,7 +664,7 @@ export function dongPhoiHopLop(classIds: number[]) {
     if (pendingCount > 0 && lop.has(classId)) {
       const code = lop.get(classId).code as string;
       lines.push({ classId, className: code, pendingCount, text: `Lớp ${code} — ${pendingCount} lượt Phối hợp SOS cần xử lý`, han: hanLop.get(classId) ?? null,
-        sos: (chon.get(classId) ?? []).map((id) => the.get(id)).filter((x): x is TheSosEm => !!x).sort((x, y) => x.studentName.localeCompare(y.studentName, 'vi') || x.attemptId - y.attemptId) });
+        sos: (chon.get(classId) ?? []).map((id) => the.get(id)).filter((x): x is TheSosEm => !!x).sort((x, y) => soTenViet(x.studentName, y.studentName) || x.attemptId - y.attemptId) });
     }
   }
   return lines;

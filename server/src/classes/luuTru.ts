@@ -1,5 +1,5 @@
 import { db, theoLo } from '../db.ts';
-import { PERMISSIONS, chuanHoaMaLop, soSanhLopLuuTru, tenRoute, type ProgrammeCode } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, chuanHoaMaLop, soSanhLopLuuTru, tenRoute, type ProgrammeCode, soTenViet } from '../../../shared/domain/index.ts';
 import { boLopCu, can, classScopeSql, napTruocPhamVi, scopeFor, type Principal } from '../permissions.ts';
 
 /**
@@ -120,7 +120,7 @@ export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: 
       .filter((s) => can(boLopCu(p), PERMISSIONS.STUDENT_VIEW, { studentId: s.id }))   // N48: lớp cũ không vào danh sách Lưu trữ
       .sort((a, b) => {
         const x = lopA(a); const y = lopA(b);
-        return (x && y ? soSanhLopLuuTru(x, y) : Number(!x) - Number(!y)) || String(a.full_name).localeCompare(String(b.full_name), 'vi') || a.id - b.id;
+        return (x && y ? soSanhLopLuuTru(x, y) : Number(!x) - Number(!y)) || soTenViet(a.full_name, b.full_name) || a.id - b.id;
       })
       .map((s) => ({
         id: s.id, studentCode: s.student_code, fullName: s.full_name,
