@@ -2509,7 +2509,7 @@ export function caseDetail(p: Principal, caseId: number) {
       ...(() => {
         /* N126 ㉓: + id Mini Test chờ — khối Mini Test trong thẻ PA ghi thẳng `PUT /mini-test/:id` (cùng câu, không thêm lượt đọc). */
         const mt = iv.kind === 'bo_tro_mien_phi' && iv.nhom_bo_tro != null
-          ? conn.prepare('SELECT id, han, student_id, nhom_bo_tro FROM mini_test WHERE nhom_bo_tro = ? AND ty_le IS NULL ORDER BY han, id LIMIT 1').get(iv.nhom_bo_tro) as any : null;
+          ? conn.prepare('SELECT id, han, student_id, nhom_bo_tro FROM mini_test WHERE nhom_bo_tro = ? AND student_id = ? AND ty_le IS NULL ORDER BY han, id LIMIT 1').get(iv.nhom_bo_tro, c.eff_student_id) as any : null;   // rà #2531: Mini Test của CHÍNH HV của Case
         /* `miniTestGhiDuoc` = CÙNG hàm `PUT /mini-test/:id` kiểm (`quyenGhiMiniTest`) — khối chỉ hiện ô nhập khi lưu được (chỉ PA bổ trợ còn Mini Test chờ: ≤ 3 câu). */
         return { miniTestHan: (mt?.han ?? null) as string | null, miniTestId: (mt?.id ?? null) as number | null, miniTestGhiDuoc: !!mt && quyenGhiMiniTest(p, mt) };
       })(),
@@ -4200,7 +4200,7 @@ export function updateResult(p: Principal, interventionId: number, input: {
   }
   /* PR-LT2b: lần ghi cuối của PA Bổ trợ miễn phí = ghi Mini Test (một lần cho cả nhóm). Kiểm TRƯỚC khi ghi gì. */
   const mtDong = iv.kind === 'bo_tro_mien_phi' && lanCuoi
-    ? conn.prepare('SELECT * FROM mini_test WHERE nhom_bo_tro = ? AND ty_le IS NULL').get(iv.nhom_bo_tro) as any : null;
+    ? conn.prepare('SELECT * FROM mini_test WHERE nhom_bo_tro = ? AND student_id = ? AND ty_le IS NULL').get(iv.nhom_bo_tro, c.eff_student_id) as any : null;   // rà #2531: đúng HV
   if (mtDong && !input.miniTest) throw badRequest('Kết quả cuối của bổ trợ miễn phí thì nhập Mini Test (% và ngày làm).');
   const mtGhi = mtDong ? kiemMiniTest(mtDong, input.miniTest!) : null;
   const kq = chuKetQuaTuan(p, iv, c, input, !!opts.giuCu);

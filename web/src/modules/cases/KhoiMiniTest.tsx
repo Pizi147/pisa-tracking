@@ -10,12 +10,14 @@ import { t } from '@shared/i18n/index.ts';
 /** Số câu: số nguyên ≥ 0, trống → null. */
 const soCau = (v: string): number | null => (/^\d{1,3}$/.test(v.trim()) ? Number(v.trim()) : null);
 
-/** % từ đúng / tổng — làm tròn một chữ số thập phân (máy chủ lưu 0–1). Sai / chưa đủ → null. */
+/** Tỉ lệ THÔ đúng / tổng (0–1, như máy chủ tính) — so ngưỡng bằng số này; tổng 1–500 như máy chủ. Sai / chưa đủ → null. */
 export function tyLeMiniTest(dung: string, tong: string): number | null {
   const d = soCau(dung); const n = soCau(tong);
-  if (d === null || n === null || n === 0 || d > n) return null;
-  return Math.round((d / n) * 1000) / 10;
+  if (d === null || n === null || n < 1 || n > 500 || d > n) return null;
+  return d / n;
 }
+/** Chỉ để HIỆN: % cắt xuống một chữ số (69,98 % → 69,9 %, không làm tròn lên qua ngưỡng). */
+const chuPt = (r: number) => { const x = Math.floor(r * 1000 + 1e-9) / 10; return Number.isInteger(x) ? String(x) : x.toFixed(1).replace('.', ','); };
 
 /**
  * N126 ㉓ (mockup v30 d5b): khối Mini Test trong thẻ PA Bổ trợ miễn phí — việc "Ghi Mini Test" mở thẳng khối này, không phụ thuộc ngày ghi kỳ.
@@ -39,9 +41,12 @@ export function KhoiMiniTest({ miniTestId, dau, onXong, onThoi }: {
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const pt = tyLeMiniTest(dung, tong);
-  const nguong = Math.round(nguongMiniTest(ngayLam || homNay) * 100);
-  const loiDung = !daBam ? null : soCau(dung) === null ? t('Nhập số câu đúng') : pt === null && soCau(tong) !== null && soCau(tong)! > 0 ? t('Không quá tổng số câu') : null;
-  const loiTong = !daBam ? null : !soCau(tong) ? t('Nhập tổng số câu') : null;
+  /* rà #2531: ngưỡng theo lúc ghi (hôm nay) — như máy chủ (`nguongMiniTest(lúc ghi)`). */
+  const nguongTi = nguongMiniTest(homNay);
+  const nguong = Math.round(nguongTi * 100);
+  const tongSo = soCau(tong);
+  const loiTong = !daBam ? null : !tongSo ? t('Nhập tổng số câu') : tongSo > 500 ? t('Tổng từ 1 đến 500 câu') : null;
+  const loiDung = !daBam ? null : soCau(dung) === null ? t('Nhập số câu đúng') : !loiTong && pt === null ? t('Không quá tổng số câu') : null;
   const loiNgay = daBam && !ngayLam ? t('Chọn ngày làm Mini Test') : null;
   const luu = async () => {
     setDaBam(true);
@@ -50,7 +55,7 @@ export function KhoiMiniTest({ miniTestId, dau, onXong, onThoi }: {
     try {
       await api.put(`/mini-test/${miniTestId}`, { dung: Number(dung), tong: Number(tong), ngay: ngayLam });
       invalidate('/students'); invalidate('/cases'); invalidate('/yeu-cau'); invalidate('/my-work');
-      toast.push('ok', t('Đã lưu Mini Test {pt}%', { pt: Math.round(pt) }));
+      toast.push('ok', t('Đã lưu Mini Test {pt}%', { pt: chuPt(pt) }));
       onXong();
     } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };
@@ -68,8 +73,8 @@ export function KhoiMiniTest({ miniTestId, dau, onXong, onThoi }: {
               value={tong} onChange={(e) => setTong(e.target.value)} placeholder="0" />
             <span>{t('câu')}</span>
             {pt !== null && (
-              <span className={`ml-1 whitespace-nowrap font-bold tabular-nums ${pt >= nguong ? 'text-slate-100' : 'text-soon'}`} aria-live="polite">
-                {Math.round(pt)} %{pt < nguong && <span className="font-semibold"> · {t('dưới {n} %', { n: nguong })}</span>}
+              <span className={`ml-1 whitespace-nowrap font-bold tabular-nums ${pt >= nguongTi ? 'text-slate-100' : 'text-soon'}`} aria-live="polite">
+                {chuPt(pt)} %{pt < nguongTi && <span className="font-semibold"> · {t('dưới {n} %', { n: nguong })}</span>}
               </span>
             )}
           </span>

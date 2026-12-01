@@ -510,6 +510,17 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     }
     assert((conn.prepare('SELECT ty_le FROM mini_test WHERE id = ?').get(x.mt.id) as any).ty_le === 0.75, 'lỗi thì không ghi gì');
   });
+  check('N126 ㉓ (rà #2531) · 2 HV cùng mã nhóm bổ trợ: thẻ PA trỏ Mini Test của CHÍNH HV; ghi một em không chạm điểm em kia; điểm đúng ngưỡng 70 % không lệch (7/10 đạt, 345/493 chưa đạt)', () => {
+    const a = dungMiniTest(); const b = dungMiniTest();
+    conn.prepare('UPDATE mini_test SET nhom_bo_tro = ? WHERE id = ?').run(a.mt.nhom_bo_tro, b.mt.id);
+    for (const pa of b.pa) conn.prepare('UPDATE case_interventions SET nhom_bo_tro = ? WHERE id = ?').run(a.mt.nhom_bo_tro, pa.id);
+    const idCua = (x: any) => casesMod.caseDetail(P.mbManager, x.cases[0].id).interventions.find((i: any) => i.miniTestId)?.miniTestId;
+    assert(idCua(a) === a.mt.id && idCua(b) === b.mt.id, `thẻ PA: ${idCua(a)}/${a.mt.id} · ${idCua(b)}/${b.mt.id}`);
+    assert(cuoiSvc.kiemMiniTest(a.mt, { dung: 7, tong: 10, ngay: TODAY }).tyLe === 0.7, '7/10 = 0.7 đúng (không lệch ulp)');
+    const kq = cuoiSvc.ghiMiniTest(P.mbManager, b.mt.id, { dung: 345, tong: 493, ngay: TODAY });
+    assert(kq.dat === false, '345/493 = 69,98 % → chưa đạt');
+    assert((conn.prepare('SELECT ty_le FROM mini_test WHERE id = ?').get(a.mt.id) as any).ty_le === null, 'Mini Test em kia không bị ghi');
+  });
   check('N126 ㉓ · quyền PUT /mini-test khớp người mở được việc "Ghi Mini Test": người giữ (Của tôi) · Head · QT ghi được; GV khác 403, không thấy việc', () => {
     const thay = (p: any, id: number) => ((myWorkMod.myWork(p, { nguoi: 'tat-ca' }) as any).items as any[]).some((i) => i.key === `minitest:${id}`);
     const ca: [string, () => any, boolean][] = [['GVCN (người giữ)', gvcnDich, true], ['Head', () => P.mbManager, true], ['QT', () => P.admin, true], ['GV khác', () => permMod.loadPrincipal(gvbmKhac), false]];

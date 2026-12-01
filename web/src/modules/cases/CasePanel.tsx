@@ -236,7 +236,8 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     if (!dichMo) return null;
     if (dichMo.loai === 'ghi-ket-qua') return [dichMo.paId, 'ghi'];
     if (dichMo.loai === 'xac-nhan-pa') return [dichMo.paId, 'xac-nhan'];
-    if (dichMo.loai === 'mini-test') return [dichMo.paId, 'mini-test'];
+    /* rà #2531: chỉ mở khối khi PA còn Mini Test chờ + người xem ghi được — không thì chỉ mở thẻ (không kẹt chân "Mini Test chưa lưu"). */
+    if (dichMo.loai === 'mini-test') { const iv = (data.interventions ?? []).find((x: any) => x.id === dichMo.paId); return iv?.miniTestId && iv.miniTestGhiDuoc ? [dichMo.paId, 'mini-test'] : null; }
     return null;
   };
   const [mo, setMo] = useState<Record<number, boolean>>(() => {
@@ -903,7 +904,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
       ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{iv.lanCuoi ? t('Ghi kết quả cuối') : t('Ghi kết quả')}</button>
       : data.tamDungTu && hanGhi ? <NhanTamDung tu={data.tamDungTu} />
       : hanGhi?.tone === 'overdue' ? vien(hanGhi.quaHan ?? '', 'rgb(var(--bad-rgb))')
-      : vien(hanGhi ? t('Đang chạy · KQ hạn {ngay}', { ngay: ngan(iv.actionDue) }) : t('Đang chạy'), 'var(--accent)'))
+      : vien(hanGhi && formHien !== 'mini-test' ? t('Đang chạy · KQ hạn {ngay}', { ngay: ngan(iv.actionDue) }) : t('Đang chạy'), 'var(--accent)'))
     : fGan ? <span className={`ket ${LOP_KET[OUTCOME_TONE[fGan.outcome as keyof typeof OUTCOME_TONE]] ?? 'cd'}`}>{dich(outcomeLabelFor(fGan.outcome))}</span>
     : vien(t('Đã khép'), 'var(--text-faint)');
 
@@ -1050,7 +1051,8 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
       {!mo && <DongDoiPaGon iv={iv} data={data} ngan={ngan} onDoi={lamMoi} />}
       {mo && (
         <div className="pa-than">
-          {formHien && iv.description && <p className="m-0 pt-2.5 text-sm text-slate-300">{dichDu(iv.description)}</p>}
+          {/* Chủ SP 02/12 (ảnh Ghi Mini Test): đang ghi Mini Test → không câu giải thích PA (mở thẻ / Sửa PA vẫn đọc đủ). */}
+          {formHien && formHien !== 'mini-test' && iv.description && <p className="m-0 pt-2.5 text-sm text-slate-300">{dichDu(iv.description)}</p>}
           {formThan}
           {!formHien && <>
             {theXoa && vw.canApprove && <div className="pt-2.5"><TheYeuCau gon yc={theXoa} onXong={lamMoi} /></div>}

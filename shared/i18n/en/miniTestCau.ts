@@ -9,4 +9,5 @@ export const EN_MINI_TEST_CAU = {
   'dưới {n} %': 'below {n} %',
   '{d}/{n} câu': '{d}/{n} questions',
   '{form} chưa lưu': '{form} not saved',
+  'Tổng từ 1 đến 500 câu': 'Total must be 1–500 questions',
 } satisfies Record<string, Dich>;

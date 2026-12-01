@@ -122,7 +122,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   );
   /* CV-3b (PTA rà #2439, mockup v30 d4 · d5): mở từ Công việc → tiêu đề là tên VIỆC "{việc} · {HV}", tên Case (bấm sửa) + SOS xuống dòng phụ. */
   const tenViec = !viec ? null : viec === 'xac-nhan' || viec === 'ghi-nhan-xet' ? t('Mô tả Case') : viec === 'xac-nhan-pa' || viec === 'them-pa' ? t('Phương án')
-    : viec === 'ghi-ket-qua' ? t('Kết quả PA') : viec === 'mini-test' ? t('Ghi Mini Test') : null;
+    : viec === 'ghi-ket-qua' || viec === 'mini-test' ? t('Kết quả PA') : null;   // chủ SP 02/12: ghi Mini Test là việc Kết quả PA (N106)
   const tenHv = data.student?.name ?? hocVien ?? null;
   const dau = {
     loai: dauCv ? undefined : canDong ? t('Case học thuật') : t('Case học thuật · đã xong'),

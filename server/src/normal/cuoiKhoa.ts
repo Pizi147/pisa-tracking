@@ -677,13 +677,14 @@ export function kiemMiniTest(mt: { ngay_du_kien: string }, x: { tyLe?: unknown; 
   if (coCau && !(Number.isInteger(tong) && tong! >= 1 && tong! <= 500 && Number.isInteger(dung) && dung! >= 0 && dung! <= tong!)) {
     throw badRequest('Mini Test: số câu đúng từ 0 đến tổng số câu (tổng 1–500).');
   }
-  const pt = coCau ? (dung! / tong!) * 100 : typeof x.tyLe === 'string' && x.tyLe.trim() !== '' ? Number(x.tyLe.replace(',', '.')) : x.tyLe;
-  if (typeof pt !== 'number' || !Number.isFinite(pt) || pt < 0 || pt > 100) throw badRequest('Mini Test (%) phải là số từ 0 đến 100.');
+  const pt = coCau ? null : typeof x.tyLe === 'string' && x.tyLe.trim() !== '' ? Number(x.tyLe.replace(',', '.')) : x.tyLe;
+  if (!coCau && (typeof pt !== 'number' || !Number.isFinite(pt) || pt < 0 || pt > 100)) throw badRequest('Mini Test (%) phải là số từ 0 đến 100.');
   if (!isIsoDate(x.ngay)) throw badRequest('Ngày làm Mini Test không hợp lệ.');
   if (x.ngay > demoToday()) throw badRequest('Không ghi được ngày làm Mini Test ở tương lai.');
   /* RKC-4a: ngày làm thật có thể sớm — nhắc + xác nhận, không chặn (ngày tương lai vẫn chặn: dữ liệu không thể đúng). */
   if (x.ngay < addDays(mt.ngay_du_kien, -14)) canXacNhan('Ngày làm Mini Test sớm hơn ngày dự kiến hơn 14 ngày — vẫn lưu?', undefined, 'Vẫn lưu');
-  return { tyLe: pt / 100, ngay: x.ngay, dung, tong };
+  /* rà #2531: tỉ lệ = đúng / tổng TRỰC TIẾP (không qua %) — điểm đúng ngưỡng không lệch 1 ulp khi so `nguongMiniTest`. */
+  return { tyLe: coCau ? dung! / tong! : (pt as number) / 100, ngay: x.ngay, dung, tong };
 }
 
 /**
