@@ -957,7 +957,7 @@ export function laNguoiGiuMiniTestCuaPa(p: Principal, iv: { nhom_bo_tro?: string
 }
 
 /** Em còn Mini Test CHƯA ghi (MỘT câu + người giữ theo lô): hạn, Case + PA để mở form, người giữ việc (`nguoiGiuMiniTest`). */
-export function emConMiniTest(sids: readonly number[]): Map<number, { han: string; caseId: number | null; paId: number | null; gv: number | null }> {
+export function emConMiniTest(sids: readonly number[], o: { /** N131: chỉ Mini Test đã tới ngày buổi cuối (nơi SINH việc: bảng lớp) — hồ sơ HV đọc người giữ thì không lọc. */ toiLuot?: boolean } = {}): Map<number, { han: string; caseId: number | null; paId: number | null; gv: number | null }> {
   const dong: any[] = [];
   theoLoJson([...sids], (json) => {
     dong.push(...db().prepare(
@@ -965,8 +965,8 @@ export function emConMiniTest(sids: readonly number[]): Map<number, { han: strin
               MIN(sc.owner_user_id) AS owner, ${NGUOI_DAY_NHOM('m.nhom_bo_tro')} AS nguoi_day,
               (SELECT e.class_id FROM enrollments e WHERE e.student_id = m.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop
          FROM mini_test m LEFT JOIN case_interventions iv ON iv.nhom_bo_tro = m.nhom_bo_tro LEFT JOIN sos_cases sc ON sc.id = iv.case_id
-        WHERE m.ty_le IS NULL AND ${MINI_TEST_TOI_LUOT_SQL()} AND m.student_id IN (${DS_JSON}) GROUP BY m.id ORDER BY m.id`,
-    ).all(demoToday(), json) as any[]);
+        WHERE m.ty_le IS NULL${o.toiLuot ? ` AND ${MINI_TEST_TOI_LUOT_SQL()}` : ''} AND m.student_id IN (${DS_JSON}) GROUP BY m.id ORDER BY m.id`,
+    ).all(...(o.toiLuot ? [demoToday()] : []), json) as any[]);
   });
   const giu = nguoiGiuMiniTest(dong.map((r) => ({ id: r.id, nhom: r.nhom_bo_tro, lop: r.lop ?? null, owner: r.owner ?? null, nguoiDay: r.nguoi_day ?? null, han: r.han, sid: r.student_id })));
   return new Map(dong.map((r) => [r.student_id as number, { han: r.han, caseId: r.case_id ?? null, paId: r.pa_id ?? null, gv: giu.get(r.id) ?? null }]));

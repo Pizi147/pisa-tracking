@@ -628,7 +628,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
   check('LT2b (9) · web: panel mới dùng useLoiForm, không type="date"; form Ghi kết quả cuối có ô Mini Test; hồ sơ HV mount hộp + ô; chữ không SOS', () => {
     const kl = doc('web/src/modules/students/KetLuanKhoa.tsx'), ct = doc('web/src/modules/cases/CapNhatTuan.tsx'), hs = doc('web/src/modules/students/StudentDetailPage.tsx');
     assert(/useLoiForm/.test(kl) && !/type="date"/.test(kl + ct), 'useLoiForm / không type="date"');
-    assert(/Số câu đúng/.test(ct) && /body\.miniTest = \{ dung/.test(ct) && /pa\.kind === 'bo_tro_mien_phi'/.test(ct), 'form Mini Test');
+    assert(/Số câu đúng/.test(ct) && /dung: Number\(mtDung\), tong: Number\(mtTong\)/.test(ct) && /pa\.kind === 'bo_tro_mien_phi'/.test(ct), 'form Mini Test');
     assert(/<KetLuanKhoa/.test(hs) && /<MiniTestO/.test(hs), 'hồ sơ HV');
     assert(!/SOS/.test(kl.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'không chữ SOS ở hộp Kết luận khoá');
   });
