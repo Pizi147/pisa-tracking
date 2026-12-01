@@ -157,7 +157,7 @@ export function tongQuanQuanLy(p: Principal, f: { branchId?: number | null; ct?:
     switch (x.metricId) {
       case 'van-hanh-can-quyet-dinh':
         return { ...x, ...chung, phu: dongPhuGon(viecVh.map((t) => [t.title, t.cn].filter(Boolean).join(' · '))),
-          han: hanVh ? { ngay: hanVh, loai: 'viec-van-hanh' as const } : chuaCoHan, den: `/cong-viec/van-hanh?hang=can-quyet-dinh${cn}` };
+          han: hanVh ? { ngay: hanVh, loai: 'viec-van-hanh' as const } : chuaCoHan, den: `/cong-viec?nguoi=tat-ca&nhom=van-hanh${cn}` };   // N128 ④: bảng giao việc riêng đã bỏ
       case 'lop-chua-chot-len-ft': {
         /* PR-LCb (mockup cuối khoá 2 phần 4): một lớp → "Chốt lộ trình · CP ELE 30" + hạn; nhiều lớp → dòng phụ tên lớp, hạn sớm nhất. */
         const lop = lopChot;
