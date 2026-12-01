@@ -733,6 +733,7 @@ export async function runPrDonATests(t: YThucTestKit) {
   const GOI_KHI_BAM: Record<string, string> = {
     '/giao-vien/': 'UI-TONG-QUAN: Case đang xử lý của chính GV — đo ở TAI_TRANG GV `/giao-vien/{gv}/o?cot=case-mo` (S1: chỉ số GV theo `/hai-khoi`); ô bấm `/chi-so/o` khi bấm',
     '/cases': 'UI-HO-SO-LOP: bảng hồ sơ lớp (Case + PA) — không gọi ở Tổng quan',
+    '/my-work/vua-xong': 'VX-WEB: mục "Vừa xong 7 ngày" — chỉ khi MỞ mục (gập sẵn); đo ở DUONG_DO `/my-work/vua-xong`',
     '/ref/periods': 'Filters.tsx — bộ lọc tuần, Tổng quan không vẽ', '/ref/period-window': 'Filters.tsx — như trên',
     '/phan-tich/hieu-qua-pa': 'tab Phân tích — khi bấm tab', '/phan-tich/giao-vien': 'tab Phân tích',
     '/phan-tich/tong-hop': 'tab Phân tích', '/phan-tich/y-thuc': 'tab Phân tích', '/xuat-mt/xem-truoc': 'tab Phân tích › Xuất',

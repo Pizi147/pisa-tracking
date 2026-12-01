@@ -220,8 +220,8 @@ export function docViec(loai: LoaiGiao, id: number): Viec {
     mo = r.trang_thai === 'mo';
     tieuDe = `${r.measure_id ? 'Lần xử lý' : 'Vi phạm'} bị trả lại · ${ten(r)}`;
   } else {
-    const luat = luatMeeting(r.phan, r.branch_id ?? branchId, r.nguoi_luat);   // VAI-0 (N74): một người — CN của phần (`meeting_phan.branch_id`, đồng bộ khi em đổi CN)
-    macDinh = luat ? [luat.u] : r.phan === 'xep_lich' && tvv ? [tvv] : ql(branchId);
+    const u = nguoiMeeting(r.phan, r.branch_id ?? branchId, branchId, r.nguoi_luat, tvv).u;   // QUYỀN-DÒNG: cùng hàm với Công việc / Tuyến
+    macDinh = u ? [u] : [];
     mo = r.trang_thai === 'mo';
     tieuDe = `${TEN_PHAN[r.phan as PhanMeeting]} · Meeting CX/GĐCN · ${ten(r)}`;
   }
@@ -1491,6 +1491,18 @@ export function luatMeeting(phan: string, cn: number | null, nguoiLuat: number |
   return null;
 }
 /**
+ * QUYỀN-DÒNG (chủ SP 02/12): MỘT người giữ phần Meeting chưa giao tay — Công việc (dòng "của tôi" / người đứng tên), panel + đường ghi (`docViec` → `phuTrach`), Tuyến
+ * dùng CHUNG. N58 / N74: người theo luật (`luatMeeting`, CN của phần) → Xếp lịch: TVV của em CÒN VAI ở CN em (hết vai = chưa có TVV) → MỘT Head (`headCua`, CN em).
+ * 0 câu thêm (bộ nhớ request).
+ */
+export function nguoiMeeting(phan: string, cnPhan: number | null, cnEm: number | null, nguoiLuat: number | null | undefined, tvv: number | null | undefined):
+  { u: number | null; luat: LuatMeeting | null; laTvv: boolean } {
+  const luat = luatMeeting(phan, cnPhan, nguoiLuat);
+  if (luat) return { u: luat.u, luat, laTvv: false };
+  if (phan === 'xep_lich' && tvv && tvvConVai(tvv, cnEm)) return { u: tvv, luat: null, laTvv: true };
+  return { u: headCua(cnEm), luat: null, laTvv: false };
+}
+/**
  * RA-2711 (rà #2290): phần Meeting CHƯA SINH (bước ○ của Tuyến) — VAI giữ phần ở chi nhánh em theo thứ tự vai của phần (Xếp lịch: BPXL · Kết quả: GĐCN → CX) + mọi
  * người giữ vai đó (gán đúng chi nhánh). Không đoán tên: người cụ thể chọn lúc sinh theo ít việc (`chonNguoiLuat`). Không ai → null (nơi gọi lùi như cũ).
  */
@@ -1617,7 +1629,8 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
      LEFT JOIN task_groups tg ON u.loai = 'van_hanh' AND tg.id = u.th_id
      LEFT JOIN classes vc ON u.loai = 'van_hanh' AND vc.id = u.bl
     WHERE s.id IS NOT NULL OR u.loai IN ('van_hanh', 'nhan_tin')`, ...thamSo).map((r) => ({ ...r }));
-  for (const r of rows) if (r.loai === 'meeting') r.vai_id = luatMeeting(r.phan, r.pb ?? r.em_branch ?? null, r.vai_id)?.u ?? null;   // CN của phần — như panel / Tuyến
+  /* QUYỀN-DÒNG: người giữ theo luật (kể cả lùi TVV còn vai → Head) — CÙNG hàm với panel / Tuyến (`nguoiMeeting`). */
+  for (const r of rows) if (r.loai === 'meeting') r.vai_id = nguoiMeeting(r.phan, r.pb ?? r.em_branch ?? null, r.em_branch ?? r.pb ?? null, r.vai_id, r.tvv).u;
   /* 4.6: hạn mặc định + còn việc của Xử lý vi phạm / Đã thực hiện theo luật Ý thức (một nguồn với dòng GVCN) — chỉ khi có dòng giao (thường 0, 0 câu). */
   const yt = rows.filter((r) => r.loai === 'xu_ly' || r.loai === 'da_thuc_hien');
   const emYt = yt.length ? trangThaiYThuc([...new Set(yt.map((r) => r.student_id as number))], o.today) : null;
@@ -1646,11 +1659,9 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
     let ownerId: number | null = p.userId; let mine = true;
     if (r.loai === 'meeting' && r.phu_trach_id !== p.userId) {
       /* Theo luật (N58, VAI-0 N74 một người): Xếp lịch — CVXL / BPXL chi nhánh, không có → TVV của em, không có → Head; Kết quả — GĐCN → CX chi nhánh, không có → Head. */
-      mine = r.phu_trach_id == null && (r.vai_id ? r.vai_id === p.userId
-        : r.phan === 'xep_lich' && r.tvv ? laTvvCuaEm(p, { consultant_user_id: r.tvv, student_id: r.student_id, em_branch: branchId ?? undefined }) : headCua(branchId) === p.userId);   // VAI-0: Head lùi một người (`headCua` — cùng người với `ownerId` dưới, Tuyến, sổ)   // TVV cũ (đổi chi nhánh) không giữ
+      mine = r.phu_trach_id == null && r.vai_id === p.userId;   // `vai_id` = `nguoiMeeting` (TVV hết vai không giữ; không ai → MỘT Head — N92)
       if (!mine && !o.tatCa) continue;
-      /* N92 (30/11): không ai theo vai → MỘT Head (`headCua`, chi nhánh hiện tại của em) đứng tên — cùng người với Tuyến / sổ; trước để trống → sổ không tính cho ai. */
-      ownerId = mine ? p.userId : r.phu_trach_id ?? r.vai_id ?? (r.phan === 'xep_lich' ? r.tvv : null) ?? headCua(branchId) ?? null;
+      ownerId = mine ? p.userId : r.phu_trach_id ?? r.vai_id ?? null;
     }
     if (r.loai === 'tra_lai') {
       const giuViec = r.phu_trach_id ?? r.vai_id ?? null;
@@ -1702,7 +1713,7 @@ const urgencyOf = (han: string | null, today: string) => (!han ? 'normal' : han 
 const KHOA_GIAO: readonly [RegExp, LoaiTheoDoi][] = [[/^mgmt:(\d+)$/, 'van_hanh'], [/^bao-ph:(\d+)$/, 'bao_ph'], [/^nhan_tin:(\d+)$/, 'nhan_tin'],
   [/^yt_tra_lai:(\d+)$/, 'tra_lai'], [/^phoi_hop_viec:(\d+)$/, 'phoi_hop'], [/^yt_xu_ly:(\d+)$/, 'xu_ly'], [/^yt_thuc_hien:(\d+)$/, 'da_thuc_hien'],
   [/^yt_hoi_tinh_hinh:(\d+)$/, 'tinh_hinh'], [/^meeting_(?:xep_lich|ket_qua):(\d+)$/, 'meeting']];
-const giaoCuaDong = (it: WorkItem): [LoaiTheoDoi, number] | null => {
+export const giaoCuaDong = (it: WorkItem): [LoaiTheoDoi, number] | null => {
   if (it.khungViec?.id) return [it.khungViec.loai, it.khungViec.id];
   for (const [re, loai] of KHOA_GIAO) { const m = re.exec(it.key); if (m) return [loai, Number(m[1])]; }
   return null;
@@ -1980,7 +1991,10 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     n.mo.push(d);
   }
   for (const r of rows) {
-    if (r.loai === 'meeting') { const l = luatMeeting(r.mp_phan, r.mp_cn ?? r.em_branch ?? null, r.mp_nl); r.mp_vai = l?.u ?? null; r.mp_vai_key = l?.vai ?? null; }
+    if (r.loai === 'meeting') {   // QUYỀN-DÒNG: cùng hàm với Công việc / panel / Tuyến
+      const g = nguoiMeeting(r.mp_phan, r.mp_cn ?? r.em_branch ?? null, r.em_branch ?? r.mp_cn ?? null, r.mp_nl, r.tvv);
+      r.mp_vai = g.luat?.u ?? null; r.mp_vai_key = g.luat?.vai ?? null; r.mp_giu = g.u; r.mp_tvv = g.laTvv;
+    }
     const loai = r.loai as LoaiTheoDoi;
     if (laKhung(loai)) {
       /* LPB-1 (N73 ⑤): việc khung — CÙNG `docViec` với panel (người mặc định, còn việc, hạn). Vài câu mỗi dòng (người theo dõi việc khung thường ít). */
@@ -2032,9 +2046,9 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     } else {
       tt = r.mp_tt; han = r.mp_hc ?? (r.mp_phan ? hanPhanMeeting(r.mp_phan, ngayMeeting(r.mp_ngay)) : null); luc = r.mp_luc;
       tieuDe = `${TEN_PHAN[r.mp_phan as PhanMeeting]} · Meeting CX/GĐCN · ${r.full_name}`; nhan = tt === 'xong' ? 'Hoàn thành' : tt === 'bo' ? 'Đã bỏ' : 'Chưa xong';
-      ptLuat = r.mp_phan === 'xep_lich' ? (r.mp_vai ? 'BPXL chi nhánh' : r.tvv_ten ?? 'Head chi nhánh') : r.mp_vai ? (r.mp_vai_key === VAI_GDCN ? 'GĐCN chi nhánh' : 'CX chi nhánh') : 'Head chi nhánh';
+      ptLuat = r.mp_phan === 'xep_lich' ? (r.mp_vai ? 'BPXL chi nhánh' : r.mp_tvv ? r.tvv_ten ?? 'TVV' : 'Head chi nhánh') : r.mp_vai ? (r.mp_vai_key === VAI_GDCN ? 'GĐCN chi nhánh' : 'CX chi nhánh') : 'Head chi nhánh';
       if (r.mp_vai) ptIds = [r.mp_vai];
-      luatLaToi = r.mp_vai ? r.mp_vai === p.userId : r.mp_phan === 'xep_lich' && r.tvv ? laTvvCuaEm(p, { consultant_user_id: r.tvv, student_id: r.student_id, em_branch: r.em_branch ?? undefined }) : ql(r.mp_cn ?? r.em_branch ?? null)[0] === p.userId;
+      luatLaToi = r.mp_giu === p.userId;
     }
     /* (11) việc tôi đang phụ trách (giao cho tôi / theo luật) nằm ở "Của tôi" — không lặp ở đây. */
     if (r.pt ? r.pt === p.userId : luatLaToi) continue;
