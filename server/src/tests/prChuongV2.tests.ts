@@ -6,7 +6,7 @@
  *  · V2-3 tin việc (loại "Cần làm" cũ của `thongBao.ts`) không vào Cập nhật — trừ Báo QL (`bao_len`) / bị từ chối (`duyet_tu_choi`): tin cho người xin / QL biết.
  *  · V2-4 tách kết quả tin + nhóm ngày.
  *  · V2-5 web: chuông không tự tải `/notifications` khi mở trang (chỉ khi hộp mở), không GET `/my-work` riêng (nhận bản của App).
- *  · V2-6 rà 02/12: tin việc ẩn không đẩy tin Cập nhật chưa đọc khỏi 50 dòng; loại đã bỏ chuông (`huy_vang`, `cham_cheo_qua_han`) không hiện.
+ *  · V2-6 rà 02/12: tin việc ẩn lọc trước khi cắt 50 dòng; loại đã bỏ chuông (`huy_vang`, `cham_cheo_qua_han`) không hiện, migrate đánh dấu đã đọc một lần.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,6 +20,7 @@ export async function runPrChuongV2Tests(t: any) {
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const tb: any = await import('../platform/thongBao.ts');
+  const { migratePrChuongTinBo } = await import('../migrate/prChuongTinBo.ts');
   const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
   const nguon = (f: string) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
@@ -113,22 +114,31 @@ export async function runPrChuongV2Tests(t: any) {
     assert(!cheo.length, 'chuông không có dòng Chấm Speaking (việc chung)');
   });
 
-  check('CHUONG-V2-6 · rà 02/12: tin việc ẩn không đẩy tin Cập nhật chưa đọc khỏi 50 dòng · loại đã bỏ chuông (huy_vang N38, cham_cheo_qua_han T18) không hiện', () => {
+  check('CHUONG-V2-6 · rà 02/12: tin việc ẩn lọc TRƯỚC khi cắt 50 dòng (tin Cập nhật chưa đọc + đã đọc không bị đẩy ra) · loại đã bỏ chuông (huy_vang N38, cham_cheo_qua_han T18) không hiện; migrate đánh dấu đã đọc một lần', () => {
     const u = (conn.prepare(`SELECT id FROM users WHERE status = 'active' ORDER BY id LIMIT 1`).get() as any).id as number;
     const hv = (conn.prepare(`SELECT id FROM students WHERE status IS NOT 'finished' ORDER BY id LIMIT 1`).get() as any).id as number;
     conn.exec('BEGIN IMMEDIATE');
     try {
-      const chen = conn.prepare(`INSERT INTO notifications (user_id, kind, title, entity_type, entity_id, dedup_key, created_at) VALUES (?, ?, ?, 'student', ?, ?, '2026-09-01T00:00:00Z')`);
-      const tin = Number(chen.run(u, 'transfer_in', 'V2-6 tin Cập nhật', hv, 'v2-6:tin').lastInsertRowid);
-      const bo = ['huy_vang', 'cham_cheo_qua_han'].map((k) => Number(chen.run(u, k, 'V2-6 ' + k, hv, 'v2-6:' + k).lastInsertRowid));
-      for (let i = 0; i < tb.THONG_BAO_TOI_DA + 5; i++) chen.run(u, 'nhac_viec', 'V2-6 việc ẩn', hv, 'v2-6:an:' + i);   // mới hơn tin Cập nhật
+      const chen = conn.prepare(`INSERT INTO notifications (user_id, kind, title, entity_type, entity_id, dedup_key, read_at, created_at) VALUES (?, ?, ?, 'student', ?, ?, ?, '2026-09-01T00:00:00Z')`);
+      const daDoc = Number(chen.run(u, 'transfer_in', 'V2-6 tin đã đọc', hv, 'v2-6:da-doc', '2026-09-02').lastInsertRowid);
+      const tin = Number(chen.run(u, 'transfer_in', 'V2-6 tin Cập nhật', hv, 'v2-6:tin', null).lastInsertRowid);
+      const bo = ['huy_vang', 'cham_cheo_qua_han'].map((k) => Number(chen.run(u, k, 'V2-6 ' + k, hv, 'v2-6:' + k, null).lastInsertRowid));
+      for (let i = 0; i < tb.THONG_BAO_TOI_DA + 5; i++) chen.run(u, 'nhac_viec', 'V2-6 việc ẩn', hv, 'v2-6:an:' + i, null);   // mới hơn, chưa đọc
       xoaNho();
       const ds = tb.thongBaoCua(u) as any[];
       assert(ds.length <= tb.THONG_BAO_TOI_DA + tb.CAN_LAM_DA_DOC_THEM, ds.length + ' dòng');
       assert(ds.some((n) => n.id === tin), 'tin Cập nhật chưa đọc bị tin việc ẩn đẩy ra');
+      assert(ds.some((n) => n.id === daDoc), 'tin Cập nhật đã đọc (Xem tất cả) bị tin việc ẩn đẩy ra');
       assert(!ds.some((n) => bo.includes(n.id)), 'loại đã bỏ chuông vẫn hiện');
       const capNhat = ds.filter((n) => !d.laTinViec(n));
-      assert(capNhat.every((n, i) => i === 0 || !n.read_at || capNhat.slice(0, i).every((m) => m.read_at)), 'Cập nhật chưa đọc trước');
+      assert(capNhat.every((n, i) => n.read_at || capNhat.slice(0, i).every((m) => !m.read_at)), 'Cập nhật chưa đọc trước');
+      const applied: string[] = [];
+      migratePrChuongTinBo(conn, applied);
+      const conChua = conn.prepare(`SELECT COUNT(*) AS n FROM notifications WHERE read_at IS NULL AND kind IN ('huy_vang', 'cham_cheo_qua_han')`).get() as any;
+      assert(conChua.n === 0 && applied.length === 1 && /\d+ tin cũ/.test(applied[0]), `migrate: còn ${conChua.n} chưa đọc · ${applied.join(' | ')}`);
+      const lai: string[] = [];
+      migratePrChuongTinBo(conn, lai);
+      assert(!lai.length, 'migrate chạy lại phải không đổi');
     } finally { conn.exec('ROLLBACK'); }
   });
 }
