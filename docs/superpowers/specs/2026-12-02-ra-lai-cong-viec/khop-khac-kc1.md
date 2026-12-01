@@ -1,8 +1,8 @@
 # KC-1 · Khẩn cấp không còn "tự hoàn thành" — khớp / khác với mockup v30 (d8 · b9)
 
-Luật: N84, N102, N105, N126 ⑨, N127 (Khẩn ở mọi loại việc — làm ở PR KC-1b). Ảnh cặp CẢ MÀN (trái mockup v30 #d8 · phải web, Head Nguyễn Khánh Vy, việc
+Luật: N84, N102, N105, N126 ⑨, N127 (Khẩn ở mọi loại việc — làm ở PR KC-1b), N129 (Trao đổi với PH: Hoàn thành cần Kết quả). Ảnh cặp CẢ MÀN (trái mockup v30 #d8 · phải web, Head Nguyễn Khánh Vy, việc
 Trao đổi với PH · REPORT 1 · Trịnh Ngọc Ánh vừa bật Khẩn), ảnh ở scratchpad của session (không vào repo):
-`C:\Users\Admin\AppData\Local\Temp\claude\412f9cae721c361c\035f7fe4-8d9e-486b-b7d3-182ddcf5457d\scratchpad\anh\cap-kc1-khan-{1440,1280,375}.png`.
+`C:\Users\Admin\AppData\Local\Temp\claude\be56d5a5db8db251\e51caf49-cb30-4c43-a947-6c6ef34cf082\scratchpad\anh\cap-kc1-khan-{1440,1280,375}.png` · N129: `…\anh\n129-{1440,1280,375}.png`.
 
 ## Gốc lỗi (đã kiểm)
 
@@ -22,6 +22,7 @@ Trao đổi với PH · REPORT 1 · Trịnh Ngọc Ánh vừa bật Khẩn), ả
 | `HoTroHocVienTab` | áp Khẩn / hạn lên dòng của bản danh sách đang hiện (khớp dòng ↔ việc bằng `giaoCuaDong` — chuyển sang `shared/`, máy chủ + web một hàm); mở lại sau Hoàn thành → dòng hiện lại |
 | `PanelMeeting` · `MgmtTasksPage` | đổi thuộc tính không gọi "xong"; Hoàn thành / Huỷ họp / Khôi phục / mở lại vẫn gọi |
 | `PanelNhanTin.datKhoi` | ghép lên dữ liệu đang hiện |
+| `KhoiGiaoViec` (N129) | Trao đổi với PH, Kết quả trống, bấm Hoàn thành → KHÔNG gọi máy chủ; câu "Ghi Kết quả trước khi Hoàn thành." ngay dưới nút (`role=alert`) + ô Kết quả mở sẵn, con trỏ trong ô; ô Kết quả đang gõ dở → để máy chủ quyết (không chặn nhầm). Máy chủ giữ chặn như cũ. |
 | `giaoViec.ganKhan` (máy chủ) | Bàn giao môn chưa có id → tìm id khung theo lớp × môn đầu (một câu, chỉ khi có dòng như vậy) |
 
 ## Bảng truy vết khung → thành phần → ảnh
@@ -47,10 +48,11 @@ Tỉ lệ khớp: 5 KHỚP / GIỮ · 1 KHÁC nhỏ (nửa) → 5,5 / 6 ≈ **92
 | Hoàn thành | dải "✓ Đã lưu · Hoàn tác" | giữ nguyên |
 | Bấm lại (mở lại việc) | dòng vẫn bị giấu tới khi đóng panel | dòng hiện lại ngay |
 | Bàn giao môn bật Khẩn | không nhãn ở dòng | có nhãn |
+| Trao đổi với PH · Hoàn thành khi Kết quả trống | dải "Chưa lưu. Ghi Kết quả trước khi Hoàn thành." đầu khối (sau một lượt gọi máy chủ) | câu ngay dưới nút + con trỏ vào ô Kết quả, không gọi máy chủ |
 
 Không mất thao tác nào.
 
-## Câu hỏi còn lại (PTA)
+## Đã trả lời (PTA 02/12)
 
-- Trao đổi với PH: máy chủ chặn Hoàn thành khi Kết quả trống ("Ghi Kết quả trước khi Hoàn thành") — N100 không nói Kết quả bắt buộc. Giữ hay bỏ?
-- N127 (Khẩn ở MỌI loại việc: chấm, Case, Báo cáo PH, SOS việc chính…) cần máy chủ cho thêm loại việc + nút ở panel luồng riêng → PR KC-1b ngay sau PR này.
+- Trao đổi với PH chặn Hoàn thành khi Kết quả trống: chủ SP GIỮ (N129) — web báo tại nút + đưa con trỏ vào ô Kết quả (PR này).
+- N127 (Khẩn ở MỌI loại việc: chấm, Case, Báo cáo PH, SOS việc chính…): PR KC-1b riêng — bảng `viec_khan_dong(khoa)` theo khoá dòng /my-work (PTA đồng ý 02/12).

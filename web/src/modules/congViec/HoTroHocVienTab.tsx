@@ -194,6 +194,7 @@ export function HoTroHocVienTab() {
   /* KC-1 (N126 ⑨): Khẩn / hạn vừa đổi ở panel — áp lên dòng của BẢN danh sách đang hiện (nhãn "Khẩn", lên đầu mục); bản mới về thì máy chủ quyết.
      Khoá = việc giao (`giaoCuaDong`, cùng hàm máy chủ) hoặc `dong:{khoá dòng}` khi dòng chưa mang id việc (dòng đang mở). */
   const [doiTam, setDoiTam] = useState<ReadonlyMap<string, DoiViec & { ban: unknown }>>(new Map());
+  useEffect(() => { setDoiTam((m) => (m.size ? new Map([...m].filter(([, v]) => v.ban === data)) : m)); }, [data]);   // bản mới về → máy chủ quyết, bỏ phần áp tạm cũ
   const dsGoc = useMemo(() => {
     const ds = data?.dong ?? [];
     const an = (k: string) => anTam.has(k) || (anCho.has(k) && anCho.get(k) === data);
@@ -204,7 +205,9 @@ export function HoTroHocVienTab() {
       if (an(x.key)) return [];
       if (!x.con) return [doi(x)];
       const con = x.con.filter((c) => !an(c.key)).map(doi);
-      return con.length ? [{ ...doi(x), con }] : [];
+      const dx = doi(x);
+      if (dx === x && con.length === x.con.length && con.every((c, i) => c === x.con![i])) return [x];   // giữ tham chiếu → dòng không vẽ lại
+      return con.length ? [{ ...dx, con }] : [];
     });
   }, [data, anTam, anCho, doiTam]);
   /* RA-LOI-0711d: `cn=` chỉ lọc khi chi nhánh đó còn trên dải — làm hết việc một CN (dải ẩn) hay mở địa chỉ cũ thì không giấu việc CN khác. */

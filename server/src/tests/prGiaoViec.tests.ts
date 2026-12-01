@@ -1051,12 +1051,12 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const sau = gv.xemGiaoViec(ql, 'bao_ph', id);
     assert(sau.mo === truoc.mo && JSON.stringify(sau.hoanThanh) === JSON.stringify(truoc.hoanThanh), `trạng thái đổi: ${JSON.stringify([truoc.hoanThanh, sau.hoanThanh])}`);
     assert(items(tvv, { chiNhom: NHOM_VIEC_TVV }).find((x) => x.key === `bao-ph:${id}`)?.khan === true, 'việc còn ở "Của tôi" người nhận, mang cờ');
-    if (!mot(`SELECT 1 AS c FROM viec_ban_giao_mon WHERE lop_id = ? AND mon = 'reading'`, classId))
-      conn.prepare(`INSERT INTO viec_ban_giao_mon (lop_id, mon, trang_thai, tao_luc) VALUES (?, 'reading', 'mo', ?)`).run(classId, `${TODAY}T00:00:00Z`);
-    const kid = mot(`SELECT id FROM viec_ban_giao_mon WHERE lop_id = ? AND mon = 'reading'`, classId).id as number;
+    if (!mot(`SELECT 1 AS c FROM viec_ban_giao_mon WHERE lop_id = ? AND mon = 'reading'`, lop))
+      conn.prepare(`INSERT INTO viec_ban_giao_mon (lop_id, mon, trang_thai, tao_luc) VALUES (?, 'reading', 'mo', ?)`).run(lop, `${TODAY}T00:00:00Z`);
+    const kid = mot(`SELECT id FROM viec_ban_giao_mon WHERE lop_id = ? AND mon = 'reading'`, lop).id as number;
     conn.prepare(`DELETE FROM viec_khan WHERE loai = 'ban_giao_mon' AND ref_id = ?`).run(kid);
     conn.prepare(`INSERT INTO viec_khan (loai, ref_id, boi, luc) VALUES ('ban_giao_mon', ?, ?, ?)`).run(kid, ql.userId, `${TODAY}T00:00:00Z`);
-    const dong: any = { key: `ban_giao_mon:${classId}:reading,writing`, khungViec: { loai: 'ban_giao_mon', id: null } };
+    const dong: any = { key: `ban_giao_mon:${lop}:reading,writing`, khungViec: { loai: 'ban_giao_mon', id: null } };
     gv.ganKhan([dong]);
     assert(dong.khan === true && dong.khungViec.id === kid, `Bàn giao môn: ${JSON.stringify(dong)}`);
   }));
