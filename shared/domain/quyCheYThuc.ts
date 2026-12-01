@@ -25,11 +25,11 @@ export const quyCheXemViPham = (): QuyChe => ({ chu: t('Đã xem vẫn đếm ·
  * tự chốt theo GVCN (`quetYThucHetHan`). Lô (nhiều em, nhiều TVV): `tvv` = null.
  */
 export const quyCheXuLy = (cach: 'nang' | 'giu' | 'vuot' | 'ngoai', o: { tvv: string | null; han: string; soNgay: number; /** MA-QL-VIEC: QL / Quản trị áp thẳng. */ qlAp?: boolean }): QuyChe => {
-  if (cach !== 'nang' && o.qlAp) return { chu: cach === 'ngoai' ? t('Ngoài thang: cần tệp bằng chứng · bạn là Head, lưu là chốt ngay') : t('Bạn là Head: lưu là chốt ngay · TVV báo PH, hạn {han}', { han: o.han }) };
+  if (cach !== 'nang' && o.qlAp) return { chu: cach === 'ngoai' ? t('Ngoài thang · bạn là Head, lưu là chốt ngay') : t('Bạn là Head: lưu là chốt ngay · TVV báo PH, hạn {han}', { han: o.han }) };
   if (cach === 'nang') return { chu: o.tvv ? t('Nâng 1 bậc: xong ngay · TVV {tvv} báo PH, hạn {han}', { tvv: o.tvv, han: o.han }) : t('Nâng 1 bậc: xong ngay · TVV báo PH, hạn {han}', { han: o.han }) };
   const chiTiet = t('Quá {n} ngày Head chưa duyệt: giữ quyết định của bạn. TVV nhận việc báo PH sau khi chốt.', { n: o.soNgay });
   return cach === 'ngoai'
-    ? { chu: t('Ngoài thang: cần tệp bằng chứng · Head duyệt {n} ngày', { n: o.soNgay }), chiTiet }
+    ? { chu: t('Ngoài thang · Head duyệt {n} ngày', { n: o.soNgay }), chiTiet }
     : { chu: t('Gửi Head duyệt {n} ngày · hết hạn giữ cách của bạn · TVV chưa có việc', { n: o.soNgay }), chiTiet };
 };
 

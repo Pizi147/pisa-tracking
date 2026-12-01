@@ -836,10 +836,9 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(xuLy.deXuat(gvcn, sid, { kind: 'report_2', violationIds: [v], note: 'Vượt bậc lên Report 2' }).kind === 'report_2', 'vượt bậc');
     assert(/Khác/.test(loiCua(() => xuLy.deXuat(gvcn, sid, { kind: 'other', customName: 'x', violationIds: [v], note: 'Loại khác thiếu tên' })).msg), 'Khác');
   });
-  check('YT4 (5) · Gửi thiếu bằng chứng → 400; nháp chưa gửi không đổi trạng thái vi phạm; xoá được nháp, không xoá được đề xuất đã gửi', () => {
+  check('YT4 (5) · (N117: tệp tuỳ chọn) nháp chưa gửi không đổi trạng thái vi phạm; xoá được nháp, không xoá được đề xuất đã gửi', () => {
     const sid = hv(); const v = ghiVp(gvbm, sid);
     const nhap = xuLy.deXuat(gvcn, sid, { kind: 'suspension', violationIds: [v], note: 'Đình chỉ vì vi phạm nặng' });
-    assert(/đính kèm tệp hoặc liên kết/.test(loiCua(() => xuLy.guiDeXuat(gvcn, nhap.id)).msg), 'thiếu bằng chứng');
     assert(em(sid).viPham.get(v).t === 'moi' && em(sid).deXuat === null, 'nháp không vào trạng thái');
     xuLy.xoaNhap(gvcn, nhap.id);
     assert(!conn.prepare('SELECT 1 FROM discipline_measures WHERE id = ?').get(nhap.id), 'đã xoá nháp');
@@ -1193,10 +1192,10 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(payload && !/\bkind\b/.test(payload) && /bacDaThay/.test(payload), payload);
     assert(/status === 409/.test(s) && /Bậc vừa đổi — đã mở lại với bậc mới/.test(s), '409');
   });
-  check('YT4 (8) · Đề xuất QL duyệt: MỘT màn (#6): bằng chứng chọn trong form (bắt buộc loại ngoài thang) → "Gửi Quản lý duyệt" = nháp → tải tệp → gửi; đóng khi dở xoá nháp', () => {
+  check('YT4 (8) · Đề xuất QL duyệt: MỘT màn (#6): bằng chứng chọn trong form (tuỳ chọn — N117) → "Gửi Quản lý duyệt" = nháp → tải tệp → gửi; đóng khi dở xoá nháp', () => {
     const s = docW(`${YT}/XacNhanXuLyPanel.tsx`);
     assert(/y-thuc\/de-xuat/.test(s) && /\/gui`/.test(s) && /t\('Gửi Head duyệt'\)/.test(s) && /taiTepCho\(/.test(s) && !/Tiếp: đính kèm bằng chứng/.test(s), 'luồng');
-    assert(/api\.del\(`\/y-thuc\/xu-ly\/\$\{nhapDo\.current\}`\)/.test(s) && /Cần đính kèm tệp hoặc liên kết/.test(s), 'xoá nháp + bằng chứng');
+    assert(/api\.del\(`\/y-thuc\/xu-ly\/\$\{nhapDo\.current\}`\)/.test(s) && !/Cần đính kèm tệp hoặc liên kết/.test(s), 'xoá nháp; tệp không bắt buộc (N117)');
     /* TINH-HINH (mockup v20 D): không còn nút chữ "Đề xuất QL duyệt" — chọn cách xử lý tại chỗ (4 ô). */
     /* CV-6 (mockup v30 d7): "Cách xử lý" → nút đoạn "Bậc xử lý" (4 cách, ẩn cách không dùng được). */
     assert(/(role="radiogroup" aria-label=|<ChipRadio nhan=)\{t\('Cách xử lý'\)\}|<BoLocDoan v8 ariaLabel=\{t\('Bậc xử lý'\)\}/.test(s) && /t\('Xác nhận cấp bậc'\)/.test(s), '4 cách xử lý + dòng Xác nhận cấp bậc (Q7; rà 11/11 G3-11)');

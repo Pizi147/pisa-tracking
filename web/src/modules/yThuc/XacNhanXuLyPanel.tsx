@@ -54,8 +54,6 @@ const LY_DO_KHONG_TOI_THIEU = CHU_TOI_THIEU;   // N50 (6), cùng máy chủ
 
 /** Loại cần QL duyệt (V4-9): WL 3 chỉ khi là bậc kế (Q11) — thứ tự bày theo độ nặng. */
 const LOAI_DE_XUAT = ['wl_3', 'meeting_cx', 'suspension', 'other'] as const;
-/** LUAT-5: loại ngoài thang mới bắt tệp bằng chứng; "không tăng bậc" (bậc thang ≤ bậc hiện tại) chỉ cần lý do. */
-const canTep = (loai: string) => (LOAI_DE_XUAT as readonly string[]).includes(loai);
 /** TINH-HINH (mockup v20 D, chủ SP 12/11): bốn cách xử lý chọn tại chỗ — Nâng 1 bậc (mặc định, lưu ngay) · ba cách còn lại gửi QL duyệt (5 ngày, hết hạn giữ quyết định GVCN). */
 type Cach = 'nang' | 'giu' | 'vuot' | 'ngoai';
 
@@ -179,9 +177,8 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     /* N56 ③ (chủ SP 20/11): xử lý ĐÚNG BẬC KẾ — Mô tả để trống được (máy ghi "{BẬC} · {vi phạm}"); có chữ thì ≥ 8. Đề xuất (khác mặc định) giữ bắt buộc. */
     { khoa: 'mo-ta', nhan: t('Mô tả'), toiThieu: cheDo === 'xu-ly' && !moTa.trim() ? undefined : MO_TA_MIN, toiDa: MO_TA_TOI_DA },
   ], { 'vi-pham': chon.size ? 'co' : '', loai, 'ghi-ro': tenKhac, 'mo-ta': moTa }).concat(
-    tep.some((m) => m.loi && !m.daGui) ? [{ khoa: 'tep', nhan: t('Tệp'), lyDo: t('Bỏ tệp lỗi') }]
-      /* #6: đề xuất loại ngoài thang bắt bằng chứng (V4-10, LUAT-5) — báo ngay khi bấm Gửi, không gọi máy chủ. */
-      : cheDo === 'de-xuat' && canTep(loai) && !tep.length ? [{ khoa: 'tep', nhan: t('Bằng chứng'), lyDo: t('Cần đính kèm tệp hoặc liên kết') }] : []);
+    /* N117 (chủ SP 02/12): tệp không bao giờ bắt buộc — chỉ chặn tệp tải lỗi chưa bỏ. */
+    tep.some((m) => m.loi && !m.daGui) ? [{ khoa: 'tep', nhan: t('Tệp'), lyDo: t('Bỏ tệp lỗi') }] : []);
   const loiNguoi = cheDo === 'xu-ly' ? nguoiThieu(nguoi, true) : null;
 
   /** Đóng: đề xuất dở (tệp tải lỗi, chưa gửi) thì xoá nháp máy chủ — chữ đang gõ vẫn ở nháp của panel. */
@@ -473,10 +470,10 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
               <span className={`ml-auto text-xs tabular-nums ${moTa.trim().length > MO_TA_TOI_DA ? 'font-semibold text-bad' : 'text-slate-500'}`} aria-live="polite">{moTa.trim().length} / {MO_TA_TOI_DA}</span>
             </span>
           </div>
-          {/* [XM 5] / #6: bằng chứng chọn NGAY trong form — tải sau khi lưu / khi Gửi. Đề xuất loại ngoài thang: bắt buộc. */}
+          {/* [XM 5] / #6: bằng chứng chọn NGAY trong form — tải sau khi lưu / khi Gửi. Tuỳ chọn (N117). */}
           {/* TEP-XU-LY (mockup v31 a3c): "Tệp đính kèm" — "Từ vi phạm · n" (tệp các vi phạm đang tick, tự gộp, ✕ bỏ / ↺ lấy lại) · "Thêm" (tệp riêng, tải sau khi lưu). Đề xuất (Head duyệt): như cũ. */}
           <Truong nhan={t('Tệp đính kèm')} luat={t('Tệp các vi phạm tự gộp vào — ✕ để bỏ; thêm tệp riêng bên dưới.')}
-            batBuoc={cheDo === 'de-xuat' && canTep(loai)} tuyChon={!(cheDo === 'de-xuat' && canTep(loai))} as="div" loi={lf.loiCua(loi, 'tep')}>
+            tuyChon as="div" loi={lf.loiCua(loi, 'tep')}>
             <div id={lf.oId('tep')} tabIndex={-1} className="grid gap-2 rounded-lg border border-dashed px-2.5 py-2" style={{ borderColor: 'var(--line-strong)' }}>
               {cheDo === 'xu-ly' && <TepTuViPham studentId={studentId} ids={[...chon]} bo={tepBo} onBo={setTepBo} khoa={busy} />}
               <div className="flex flex-wrap items-start gap-x-2 gap-y-1.5">

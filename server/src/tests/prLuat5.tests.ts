@@ -192,4 +192,10 @@ export async function runPrLuat5Tests(t: YThucTestKit) {
     yc.huyQuyetDinh(ql, theThuHoi(r1.id)[0].id);   // RKC-3a: khai sau thu hồi vẫn huỷ được (bậc = max, không đếm hai lần)
     assert(trangThai(r1.id) !== 'thu_hoi', 'huỷ quyết định thu hồi → lần xử lý về');
   }));
+  await checkAsync('N117 · đề xuất ngoài thang KHÔNG cần tệp: gửi → chờ duyệt; sửa ghi chú khi chờ → được (không 400 "Cần đính kèm tệp")', () => thu(() => {
+    const sid = moiEm(); const [v1] = nVp(sid, 1);
+    const nhap = xu.deXuat(gvcn, sid, { kind: 'wl_3', violationIds: [v1], note: 'Gửi thư WL 3 cho gia đình, không có tệp' });
+    assert(xu.guiDeXuat(gvcn, nhap.id).status === 'cho_duyet', 'gửi không tệp');
+    assert(xu.suaDeXuatYThuc(nhap.id, 'Sửa ghi chú, vẫn không có tệp').soTep === 0, 'sửa ghi chú không tệp');
+  }));
 }
