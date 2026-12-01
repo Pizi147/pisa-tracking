@@ -19,6 +19,8 @@ export const EN_CV_5 = {
   "Kết quả khoá · Ý thức": "Course result · Conduct",
   "Môn cần bàn giao": "Subjects to hand over",
   "Tới ô": "Go to field",
+  "Lưu xong thì hoàn thành Case": "Complete the Case on save",
+  "Hoàn thành khi lưu Kết quả cuối": "Completes when the final result is saved",
   "Học viên cần bổ sung": "Students to complete",
   "Bổ sung hồ sơ · {n} HV": "Complete profiles · {n} students",
   "Chọn sau khi đủ điểm 4 kỹ năng. Chưa có điểm thì để trống.": "Choose once all 4 skill scores are in. Leave empty until then.",

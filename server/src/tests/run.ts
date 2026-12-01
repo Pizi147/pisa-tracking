@@ -10146,6 +10146,8 @@ const { runPrGhiNhanhTests } = bocTep('prGhiNhanh', await import('./prGhiNhanh.t
 await runPrGhiNhanhTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 const { runPrBoSungHoSoTests } = bocTep('prBoSungHoSo', await import('./prBoSungHoSo.tests.ts'));
 await runPrBoSungHoSoTests({ check, assert } as any);
+const { runPrMotChoHoanThanhTests } = bocTep('prMotChoHoanThanh', await import('./prMotChoHoanThanh.tests.ts'));
+await runPrMotChoHoanThanhTests({ check, assert } as any);
 // ==================================================================== PR Theo dõi việc (PTA 02/12): người theo dõi + Nhật ký — chấm / Báo cáo PH / Case
 const { runPrTheoDoiViecTests } = bocTep('prTheoDoiViec', await import('./prTheoDoiViec.tests.ts'));
 await runPrTheoDoiViecTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
