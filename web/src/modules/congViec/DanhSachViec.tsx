@@ -12,6 +12,7 @@ import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
   CASE_CATEGORY_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, donViDem, bacNgan, nhanMucCv, deadlineView, laKhan, laViecChamCheo, mucHan, shortDate, tuanLich, type MucTab,
+  trungTenViec,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -354,7 +355,7 @@ export const tenBoEm = (it: WorkItem) => tenViec(tenBoEmGoc(it));
 /** GD-1b (chủ SP lời 24, `04-thiet-ke.md` mục 14; mockup ⑤ B): MỌI dòng việc một dạng "Lớp · tên việc ngắn" — kể cả việc của một em (tên em là thẻ phụ). */
 const voiLop = (it: WorkItem, ten: string) => (it.classCode && !ten.split(' · ').includes(it.classCode) ? `${it.classCode} · ${ten}` : ten);
 /** U01 #15: tên việc máy chủ đã ghép "{thao tác} · {kỹ năng}" (`mywork.ts sauCham`) — web chỉ dịch. */
-/* GD-4d (lời 35, ⑤ H5): tên bậc trong tên việc VIẾT HOA, dạng tắt (dòng việc là nơi chật) — "Trao đổi với PH · REPORT 1", "WL 1". */
+/* N126 ③: tên bậc trong tên việc dạng ngắn — "Trao đổi với PH · RP1", "WL1". */
 export const tenViec = (vi: string) => bacNgan(vi.split(' · ').map((x) => dich(x)).join(' · '));
 /**
  * AUDIT-UI B4 (CV1, chủ SP 08/11): ở DANH SÁCH, tên dòng = đối tượng ("Nhập điểm Listening, Reading" → "Listening, Reading") — động từ đã ở tên mục và ở nút.
@@ -412,7 +413,8 @@ export function HanA({ it, daXong }: { it: WorkItem; daXong: boolean }) {
     return <span className="cvA-hn">{laViecChamCheo(it) ? null : <span className="sr-only">{t('không hạn')}</span>}</span>;
   }
   /* GV-2 / TL-1: "Chờ GV sửa" — hạn tạm dừng, không tự so ngày ra "quá hạn" (viên "tạm dừng", ngày ở title). */
-  if (it.choGvSua && it.urgency !== 'overdue') return <span className="cvA-hn"><NhanChoGv title={t('hạn {ngay}', { ngay: shortDate(it.due, homNay) })}>{t('tạm dừng')}</NhanChoGv></span>;
+  /* KC-1 (chủ SP 02/12 "Khẩn PHẢI hiện rõ"): dòng tạm dừng vẫn mang nhãn "Khẩn" trước "tạm dừng". */
+  if (it.choGvSua && it.urgency !== 'overdue') return <span className="cvA-hn">{laKhan(it) && <b className="cv-nhan-khan">{t('Khẩn')}</b>}<NhanChoGv title={t('hạn {ngay}', { ngay: shortDate(it.due, homNay) })}>{t('tạm dừng')}</NhanChoGv></span>;
   const v = deadlineView({ kind: LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh', due: it.due, today: homNay });
   const muc = mucHan(it.due, homNay);
   /* CV-1 (N102, N105, mockup v30): Khẩn cấp = nhãn chữ "Khẩn" ngay trước ngày; ngày GIỮ màu hạn (đỏ = quá hạn). */
@@ -484,7 +486,7 @@ const LA_GON = new Set(['phoi_hop_sos', 'phoi_hop_tvv', 'yt_xu_ly', 'yt_thuc_hie
 /** Đoạn đầu tên việc là ĐỘNG TỪ ("Thêm PA học thuật", "Xác nhận Case", "Nhập điểm …") — tên nhóm đã nói; ở nhóm gộp nhiều loại thì ghi lại bản ngắn ở đầu chi tiết. */
 const DONG_TU_DAU = /^(Thêm PA(?: học thuật)?|Xác nhận PA|Chọn PA|Xác nhận Case|Mô tả Case|Ghi kết quả PA|Ghi Mini Test|Nhập điểm|Viết Báo cáo PH|Xử lý vi phạm|Bàn giao|Trao đổi với PH về kết quả Test|Trao đổi với PH|Chốt lộ trình|Bổ sung hồ sơ thiếu)(?: |$)/;
 const tenLoaiNgan = (it: WorkItem) => {
-  const tg = ({ yt_xu_ly: t('Xử lý vi phạm'), yt_thuc_hien: t('Đã thực hiện'), khai_bac: t('Xác nhận cấp bậc'), yt_tra_lai: t('Vi phạm bị trả lại') } as Record<string, string>)[it.group];
+  const tg = ({ yt_xu_ly: t('Xử lý vi phạm'), yt_thuc_hien: t('Thực hiện xử lý'), khai_bac: t('Xác nhận cấp bậc'), yt_tra_lai: t('Vi phạm bị trả lại') } as Record<string, string>)[it.group];
   return tg ?? dich(it.tieuDe.split(' · ')[0]).replace(t('Thêm PA học thuật'), t('Thêm PA')).replace(t('Ghi Mini Test'), 'Mini Test');
 };
 
@@ -510,7 +512,7 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   const boNgucCanh = daXong && (it.group === 'ban_giao' || it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra');
   const lead = ghiLoai && !it.ten ? tenLoaiNgan(it).replace(/^Trao đổi với PH\s*/, '').replace(/^./, (c) => c.toUpperCase()) : '';
   if (boNgucCanh) return lead ? [lead] : [];
-  /* Xử lý vi phạm (cha · con · lẻ): số vi phạm + bậc kế tiếp của chính dòng; cha = tổng số vi phạm của các em. */
+  /* Xử lý vi phạm (cha · con · lẻ): số vi phạm của chính dòng (N126 ③: bậc ở nhãn cạnh tên, máy chủ không ghi "bậc kế tiếp"); cha = tổng số vi phạm của các em. */
   if (it.group === 'yt_xu_ly') {
     if (!it.con?.length) return it.phu ? [dich(it.phu)] : [];
     const so = it.con.map((c) => Number(/^(\d+) vi phạm/.exec(c.phu ?? '')?.[1] ?? NaN));
@@ -519,14 +521,17 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   const laThe = (x: string) => LA_SO.test(x);
   const phan = (it.group === 'bao_ph_yt' && it.phu ? it.phu : it.tieuDe).split(' · ').map((x) => x.trim());
   const meet = it.group.startsWith('meeting_');
-  const tenCon = LA_GON.has(it.group) && it.group !== 'phoi_hop_sos' ? [] : phan.map((x, i) => (i === 0 ? x.replace(DONG_TU_DAU, '').trim() : x)).filter((x) => x && x !== it.classCode && x !== t('Công việc quản lý') && !x.startsWith(it.studentName) && !laThe(x) && !MA_TUAN.test(x)).map((x) => tenViec(x));
+  const tenCon = LA_GON.has(it.group) && it.group !== 'phoi_hop_sos' ? [] : phan.map((x, i) => (i === 0 ? x.replace(DONG_TU_DAU, '').trim() : x)).filter((x) => x && x !== it.classCode && x !== t('Công việc quản lý') && !x.startsWith(it.studentName) && !laThe(x) && !MA_TUAN.test(x)).map((x) => tenViec(x))
+    /* N126 ⑥: Meeting — "Kết quả meeting CX/GĐCN" là tên cũ của "Kết quả họp" (chữ trùng tên việc bỏ ở `trungTenViec` dưới, một luật cho mọi nhóm). */
+    .map((x) => (meet ? x.replace(/^Kết quả meeting CX\/GĐCN$/, t('Kết quả họp')) : x));
   const ctx = laViecTvvTheoEm(it) && it.group === 'bao_ph_yt' ? null : it.group === 'thi_that' ? it.contextLabel?.replace(/^Đã thi (?:T[2-7]|CN) /, t('Thi') + ' ') : meet ? it.phu : it.contextLabel ?? it.phu;
   const monCon = gop && CO_MON.has(it.group) ? [duyNhat(it.con!.map((c) => c.phu && dich(c.phu))).join(', ')] : [];
   const bo = (x: string) => { const y = x.replace(/^\d+ (?:em|HV) (?=\S)/, ''); return y === x ? y : y.charAt(0).toUpperCase() + y.slice(1); };   // "1 em chưa chọn" → "Chưa chọn" (số em đã ở ô ai)
   const deMuc = TU_DE_MUC[mk] ?? [];
   const hang = [lead, ...tenCon, ...monCon, ctx]
     .flatMap((x) => (x ? x.split(' · ').map((y) => bo(dich(y))) : []))
-    .filter((x) => !laThe(x) && !/^SOS \d/.test(x) && x !== it.studentName && x !== t('Công việc quản lý') && x !== t('Ý thức') && !deMuc.includes(x));
+    /* N126 ⑪: mẩu trùng / là tiền tố của tên việc ngắn (ô Chi tiết đã hiện `ten`) — một luật cho mọi nhóm, mọi vai. */
+    .filter((x) => !laThe(x) && !/^SOS \d/.test(x) && x !== it.studentName && x !== t('Công việc quản lý') && x !== t('Ý thức') && !deMuc.includes(x) && !trungTenViec(it.ten && dich(it.ten), x));
   /* LPB-2b (mockup v28 L2a / L2c): Trao đổi với PH · Chuyển lớp — dòng gộp ghi "vào {tuần}" (chỉ khi cả lô cùng một tuần); dòng em ghi hướng · lớp mới ("Lên MB ELE 02"). */
   const sau: string[] = [];
   if (it.group === 'bao_ph_yt') {
@@ -567,7 +572,7 @@ function OChiTiet({ it, chu, diem, tenO, mk }: { it: WorkItem; chu: string; diem
   const tuan = luot ? diem?.tuan ?? tuanDong(it) : null;
   const ten = !tenO && it.ten ? it.ten : null;
   const kn = it.kyNang ?? [];
-  const them = luot ? '' : chu.split(' · ').filter((x) => x && x !== ten && x !== (mk && nhanMucCv(mk)) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');
+  const them = luot ? '' : chu.split(' · ').filter((x) => x && !trungTenViec(ten, x) && x !== (mk && nhanMucCv(mk)) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');
   return (
     <span className="cv-kt">
       {ten && <span className="cv-ten-viec">{ten}</span>}
@@ -578,7 +583,7 @@ function OChiTiet({ it, chu, diem, tenO, mk }: { it: WorkItem; chu: string; diem
     </span>
   );
 }
-/** CV-1 (mockup v30): nhãn cạnh tên HV — mức SOS gọn "S1 / S2 / S3" (tên đọc màn đủ) · bậc vi phạm (Report 2 · WL 1…) · vòng vàng nét đứt = có nháp (N98). */
+/** CV-1 (mockup v30): nhãn cạnh tên HV — mức SOS gọn "S1 / S2 / S3" (tên đọc màn đủ) · bậc vi phạm (RP2 · WL1…) · vòng vàng nét đứt = có nháp (N98). */
 function NhanDong({ it, daXong, laCon = false }: { it: WorkItem; daXong: boolean; laCon?: boolean }) {
   if (daXong) return null;
   const sos = it.sos ?? (it.level ? mucSosTheoNhan(it.level.text) : null) ?? 0;

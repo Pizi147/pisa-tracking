@@ -19,7 +19,7 @@ import { lamMoiYThucCua, type BangLo, type EmLo, type KqEm } from './kieu.ts';
 /** Bậc khai được: 0 "Chưa có xử lý vi phạm" + sáu bậc mạch chính (khai tối đa WL 2). */
 const BAC = [BAC_0_NHAN, ...THANG.map((k) => nhanLoaiXuLy(k))];
 /** MOCKUP-1111 màn 2: tên ngắn trên chip (tên đủ ở `title`). */
-const NGAN_BAC = [t('Không'), 'R1', 'R2', 'WL1', 'R4', 'R5', 'WL2'];
+const NGAN_BAC = [t('Không'), 'RP1', 'RP2', 'WL1', 'RP4+M', 'RP5', 'WL2'];   // N126 ③ nhãn ngắn
 export const nganBac = (b: number) => NGAN_BAC[b] ?? dich(BAC[b] ?? '');
 
 /**
@@ -316,7 +316,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
 /** Hàng 7 chip một bấm (MOCKUP-1111 màn 2): chưa chọn = chữ (viền khi rê / focus dòng, 375 luôn viền mảnh) · bậc đang có = nền nhạt · vừa chọn = nền đặc.
  *  Bấm lại chip đang chọn = bỏ đổi. Tên đủ ở `title` + tên đọc màn. */
 export function ChipBac({ chon, cu, onPick, nhan, lon = false }: { chon: number | undefined | null; cu: number | null; onPick: (b: number) => void; nhan: string; lon?: boolean }) {
-  /* A1-21 (lời 36): panel một em (`lon`) — chip ghi tên bậc ĐỦ (REPORT 1 · WARNING LETTER 1), xuống dòng được; bảng cả lớp giữ tên ngắn (MOCKUP-1111 màn 2). */
+  /* A1-21 (lời 36): panel một em (`lon`) — chip ghi nhãn bậc (N126 ③ — RP1 · WL1); bảng cả lớp giữ tên ngắn (MOCKUP-1111 màn 2). */
   return (
     <span role="group" aria-label={nhan} className={lon ? 'flex flex-wrap gap-1.5' : 'grid grid-cols-[1.25fr_repeat(6,minmax(0,1fr))] gap-1.5 sm:inline-flex sm:gap-1'}>
       {BAC.map((b, i) => {

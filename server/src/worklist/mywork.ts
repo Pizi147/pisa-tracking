@@ -41,7 +41,7 @@ import { giuViecQl, laLeadTvv, viecHoSoTvv } from './viecTvv.ts';
 import { khaiDuoc } from '../yThuc/xuLy.ts';
 import { viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
-import { dongViecGiao, dongXuLyHetDot, ganKhan, viecGiaoChoToi } from './giaoViec.ts';
+import { dongViecGiao, dongXuLyHetDot, ganKhan, laLeadBpxl, vaiQuanLy, viecGiaoChoToi } from './giaoViec.ts';
 import { chuKhung, giaoChoNguoi, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
 import { headCua } from './nguoiNhan.ts';
@@ -1978,7 +1978,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const duongLop = (lopId: number | null, sid: number, them: string) =>
       lopId ? `/hoc-vien/lop/${lopId}?tab=y-thuc&hv=${sid}${them}` : duongHoSoHocVien(sid, { tab: 'y-thuc' });
     /* GD-19 (mockup ⑪ K2a): việc bắt buộc CHỈ vì được yêu cầu → thẻ phụ "{người ghi} yêu cầu". Một câu, chỉ khi có việc loại này (thường 0). */
-    const yeuCauCan: { it: WorkItem; sid: number; ke: string }[] = [];
+    const yeuCauCan: { it: WorkItem; sid: number }[] = [];
     /* BAOPH-0 (N72 ⑥, 4.6): Xử lý vi phạm / Đã thực hiện ĐÃ GIAO rời dòng GVCN (người được giao thấy qua `viecGiaoChoToi`; "Tất cả" đứng tên người đó) · hạn đặt tay
        thắng hạn luật. MỘT câu, chỉ khi có em ứng viên (chỉ mục khoá chính / `idx_measure_student`). */
     const giaoYt = new Map<string, { pt: number | null; han: string | null }>();
@@ -2027,10 +2027,10 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         const xl = theoGiao(`xu_ly:${r.id}`, { ...chung, ...ngXl, key: `yt_xu_ly:${r.id}`, group: 'yt_xu_ly', urgency: urgencyOf(em.han, today),
           /* LG-12: bắt buộc chỉ vì được yêu cầu → nói rõ "được yêu cầu" (luật 3 thì giữ chữ cũ). */
           reason: em.theoLuat ? `${em.soBatBuoc} vi phạm trong 2 tuần — bắt buộc xử lý` : `${em.soBatBuoc} vi phạm được yêu cầu xử lý`,   // một số với tiêu đề (rà #1735 P2)
-          tieuDe: `Xử lý vi phạm · ${r.ten} (${em.soBatBuoc}) · bậc kế tiếp: ${ke}`, phu: `${em.soBatBuoc} vi phạm · bậc kế tiếp: ${ke}`, bac: ke, actionLabel: 'Xác nhận xử lý',
+          tieuDe: `Xử lý vi phạm · ${r.ten} (${em.soBatBuoc}) · bậc kế tiếp: ${ke}`, phu: `${em.soBatBuoc} vi phạm`, bac: ke, actionLabel: 'Xác nhận xử lý',
           href: duongLop(em.lopId, r.id, '&mo=xu-ly'), due: em.han,
           statusLabel: quaHan.some((x) => x.lyDoQuaHan === 'xu-ly') ? 'Quá hạn' : 'Bắt buộc xử lý' });
-        if (xl) { items.push(xl); if (!em.theoLuat) yeuCauCan.push({ it: xl, sid: r.id, ke }); }
+        if (xl) { items.push(xl); if (!em.theoLuat) yeuCauCan.push({ it: xl, sid: r.id }); }
       }
       /* PR-S3F #7: MỘT việc cho MỖI lần xử lý đã duyệt (khoá theo id lần xử lý) — hai đề xuất cùng lúc không che nhau. */
       for (const x of em.daDuyet) {
@@ -2049,7 +2049,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
           WHERE v.student_id IN (${DS_JSON}) AND v.yeu_cau_xu_ly = 1 AND v.khong_xu_ly_luc IS NULL ORDER BY v.id`).all(JSON.stringify(yeuCauCan.map((x) => x.sid))) as any[]) {
         const a = ten.get(v.student_id) ?? []; if (!a.includes(v.full_name)) a.push(v.full_name); ten.set(v.student_id, a);
       }
-      for (const x of yeuCauCan) if (ten.get(x.sid)?.length) x.it.phu = `${ten.get(x.sid)!.join(', ')} yêu cầu · bậc kế tiếp: ${x.ke}`;
+      for (const x of yeuCauCan) if (ten.get(x.sid)?.length) x.it.phu = `${ten.get(x.sid)!.join(', ')} yêu cầu`;
     }
   }
 
@@ -2357,6 +2357,13 @@ export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkI
     if (it.group === 'xem_nx_s') return !!lop && (isCoreTeacherOf(p, lop.classId) || can(p, PERMISSIONS.SCORE_OVERRIDE, lop) || qlDiem(p, lop));
     /* PTA rà #1989 P1: KHÔNG tin cờ đặt sẵn trên dòng — ở "Của một GV" cờ đó là của GV đang được xem (CX thấy form, lưu 403). "Tất cả" vẫn OR cờ sẵn ở nơi gọi. */
     if (it.group === 'mini_test') return !!lop && (can(p, PERMISSIONS.REQUEST_APPROVE, lop) || isCoreTeacherOf(p, lop.classId));
+    /* KC-2 (N88, N118, N126 ⑬ — chủ SP 02/12 "hiện thì làm được"): cùng quyền máy chủ khi lưu, 0 câu (vai nạp sẵn).
+       · Nhận thông tin: người giữ · Head / Quản trị / CX chi nhánh · lead BPXL (= `coTheHoanThanh` / `coTheDoiNguoi` nhan_tin).
+       · Trao đổi với PH · Meeting phía TVV (cả dòng gộp n HV): Head / Quản trị / CX chi nhánh (Lead TVV = quyền CX, đã gồm trong `vaiQuanLy` — rà bảo mật #2551).
+       · Bổ sung hồ sơ thiếu: STUDENT_EDIT / STUDENT_EDIT_INFO theo lớp (như `chot-ngay-thi`). */
+    if (it.group === 'nhan_tin') return vaiQuanLy(p, it.cn ?? null) || laLeadBpxl(p);
+    if (it.group === 'bao_ph_yt' || it.group === 'phoi_hop_tvv') return vaiQuanLy(p, it.cn ?? null);
+    if (it.group === 'bo_sung_ho_so') return !!lop && (can(p, PERMISSIONS.STUDENT_EDIT, lop) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, lop));
     if (it.key.startsWith('chot-ngay-thi:')) return !!lop && (can(p, PERMISSIONS.STUDENT_EDIT, lop) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, lop));
     const c = it.caseId ? ctx.get(it.caseId) : undefined;
     return !!c && nhomViecCua(it.group) === 'case-hoc-thuat' && can(p, PERMISSIONS.SOS_EDIT, c);
