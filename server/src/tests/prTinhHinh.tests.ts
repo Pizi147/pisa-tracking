@@ -246,6 +246,13 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     assert((s.match(/trungTenViec\(/g) ?? []).length >= 2 && !/yt_hoi_tinh_hinh' && x\.startsWith/.test(s), 'DanhSachViec chưa dùng luật chung');
   });
 
+  check('N126 ⑱ · không nút / icon gọi PH ở khối Trao đổi với PH (panel TVV, bảng phối hợp): số PH là chữ, không `tel:`, không 📞', () => {
+    for (const f of ['web/src/modules/congViec/PanelBaoPhTvv.tsx', 'web/src/modules/yThuc/BangPhoiHop.tsx']) {
+      const s = doc(f);
+      assert(!/href=\{`tel:/.test(s) && !s.includes('📞'), `${f} còn nút gọi PH`);
+    }
+  });
+
   check('TH-13 (F03) · đang gửi: ô chữ khoá (readOnly) ở hộp + panel; panel "Đã trả lời" hiện chữ ĐÃ GỬI, không phải chữ đang có; Đóng khi đang gửi không đóng', () => {
     const s = doc('web/src/modules/yThuc/TinhHinh.tsx');
     assert((s.match(/readOnly=\{luu\}/g) ?? []).length >= 2, 'ô chữ chưa khoá khi đang gửi');
