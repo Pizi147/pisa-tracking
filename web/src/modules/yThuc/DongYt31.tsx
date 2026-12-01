@@ -88,7 +88,7 @@ export function OBuoc31({ tom, moRieng }: { tom: TomTuyen; /** Mở dự phòng 
   if (tom.ketThuc) return <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1"><ChuoiCham chuoi={tom.chuoi} /><span className="text-[13px] text-dim">{tom.ketThucLuc ? `${t('Xong')} ${ngay(tom.ketThucLuc)}` : t('Xong')}</span></span>;
   const o = tom.dangO;
   const em = { id: tom.em, ten: '', lop: null };   // KC-3: HV của tuyến — nơi mở tự điền tên
-  const mo = o?.viec ? moViec?.(o.viec, em) ?? moRieng?.({ ...o.viec, han: o.han }, em) ?? null : null;
+  const mo = o?.viec && !o.khongQuyen ? moViec?.(o.viec, em) ?? moRieng?.({ ...o.viec, han: o.han }, em) ?? null : null;   // XM: như bước Tuyến — ngoài quyền xem thì chữ thường
   const ten = o ? dich(buocNgan(o.ten)) : '';
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
