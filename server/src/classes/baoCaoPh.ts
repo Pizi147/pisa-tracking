@@ -137,7 +137,7 @@ export function dotCuaLop(c: Lop, homNay = demoToday(), tienDo?: Map<number, { p
 }
 
 /** Chip trên tab (đặc tả §12): đợt đang mở "Tháng 11 · hạn 30/11"; đợt quá hạn mà lớp chưa đủ → "quá hạn n ngày" — N71 (chủ SP 25/11): còn tới khi viết đủ, cùng việc GV
- *  (`viecBaoCaoPhGv`: không đợt có hạn trước ngày bật). Không quyền / không mẫu → null. */
+ *  (`viecBaoCaoPhGv`: không đợt có hạn trước ngày bật — N124 bỏ hẳn, chip cũng không báo). Không quyền / không mẫu → null. */
 export function chipBaoCaoPh(p: Principal, classId: number): { coTab: true; dot: string | null; nhan: string | null; han: string | null; quaHan: number } | null {
   const c = docLop(classId);
   if (!quyenBc(p, c).xem) return null;
@@ -150,9 +150,10 @@ export function chipBaoCaoPh(p: Principal, classId: number): { coTab: true; dot:
   const mo = d.ds.find((x) => soNgayQuaHan(x, homNay) === 0);
   if (mo) return { coTab: true, dot: mo.ma, nhan: nhanDotBc(mo, homNay), han: mo.han, quaHan: 0 };
   const batTu = getConfig(KHOA_MOC_BC_PH_VIEC_GV) || homNay;
-  /* N71: ≤ 7 ngày như cũ; quá 7 ngày còn khi việc GV còn (đợt từ ngày bật) — giữ tới khi đủ. HAI câu cho MỌI đợt ứng viên (ghi danh lớp + số bản đủ theo đợt × em),
+  /* N71 + N124 (chủ SP 02/12 "báo cáo PH cũ chưa làm thì cứ bỏ đi hết"): CÙNG điều kiện việc GV (`viecBaoCaoPhGv`: hạn đợt ≥ mốc bật) — đợt hạn trước mốc đã bỏ, chip không
+     báo quá hạn (trước: còn báo ≤ 7 ngày dù Công việc / sổ không có việc). Quá hạn từ mốc: giữ tới khi đủ. HAI câu cho MỌI đợt ứng viên (ghi danh lớp + số bản đủ theo đợt × em),
      không một cặp câu mỗi đợt — số câu không lớn theo số đợt; trả đợt mới nhất còn thiếu. */
-  const ungVien = d.ds.filter((x) => soNgayQuaHan(x, homNay) <= 7 || x.han >= batTu);
+  const ungVien = d.ds.filter((x) => x.han >= batTu);
   if (!ungVien.length) return khong;
   const ghiDanh = db().prepare(
     `SELECT s.id, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon
