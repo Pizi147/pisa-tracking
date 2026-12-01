@@ -3,6 +3,11 @@ const NHOM: Record<string, (v: { id: number }, em: number) => [string, string]> 
   xu_ly: (_v, em) => ['yt_xu_ly', `yt_xu_ly:${em}`],
   da_thuc_hien: (v) => ['yt_thuc_hien', `yt_thuc_hien:${v.id}`],
   tinh_hinh: (v) => ['yt_hoi_tinh_hinh', `yt_hoi_tinh_hinh:${v.id}`],
+  /* KC-3 (N126 ①, N95): mọi loại bước có việc lưu sẵn — panel tự đọc theo id (quyền máy chủ); Meeting cần lượt Phối hợp → nơi gọi đọc khối trước (`moBuocChung`). */
+  tra_lai: (v) => ['yt_tra_lai', `yt_tra_lai:${v.id}`],
+  nhan_tin: (v) => ['nhan_tin', `nhan_tin:${v.id}`],
+  bao_ph: (v) => ['bao_ph_yt', `bao-ph:${v.id}`],
+  phoi_hop: (v) => ['phoi_hop_sos', `phoi_hop_viec:${v.id}`],
 };
 
 /**
@@ -15,6 +20,6 @@ export function viecCuaBuoc<W>(v: { loai: string; id: number; han?: string | nul
   const f = NHOM[v.loai];
   if (!f) return null;
   const [group, key] = f(v, o.em.id);
-  return { key, group, studentId: o.em.id, studentName: o.em.ten, classId: o.lop.id, classCode: o.lop.code, due: v.han ?? null,
+  return { key, group, viecId: v.loai === 'xu_ly' ? null : v.id, studentId: o.em.id, studentName: o.em.ten, classId: o.lop.id, classCode: o.lop.code, due: v.han ?? null,
     reason: o.cauHoi ?? null, mine: false, ownerId: null, urgency: 'normal' } as unknown as W;
 }

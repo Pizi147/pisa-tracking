@@ -40,7 +40,7 @@ const { myWork, caseMoTapChaKhiKiem } = await import('../worklist/mywork.ts');  
 const { danhSachHocVienLop, thieuThongTinHocVien } = await import('../classes/hocVienLop.ts');   // GIAM-DOC-0611
 const { mtLichSuChuaNhap } = await import('../cham/canCham.ts');
 const { bangChiNhanh } = await import('../worklist/bangChiNhanh.ts');   // TQ-SOS-CN: `{sos23}`   // GIAM-DOC-0611f
-const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_KHAN, TRAN_CHA_CON, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL } = await import('./tocDoDuong.ts');
+const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_KHAN, TRAN_KHAN_DONG, TRAN_CHA_CON, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL } = await import('./tocDoDuong.ts');
 const nguCanhTd = await import('../platform/nguCanhRequest.ts');   // TD-GHI
 const { demoToday: demoToday15d } = await import('../demoConfig.ts');
 
@@ -2714,6 +2714,26 @@ await checkAsync(`TUYEN-1 · TVV giữ Trao đổi với PH: POST /mgmt-tasks (c
     assert(d.n <= TRAN_VIEC_CON.mo.cau && d.dong <= TRAN_VIEC_CON.mo.dong, `mở: ${d.n} câu ${d.dong} dòng > ${TRAN_VIEC_CON.mo.cau} · ${TRAN_VIEC_CON.mo.dong}`);
   } finally {
     if (id) { gvSvc.donViec('van_hanh', [id]); conn.prepare('DELETE FROM tasks WHERE id = ?').run(id); }
+  }
+});
+
+/* KC-1b (N127): Quản trị bật / tắt Khẩn cấp một việc THEO LUẬT (khoá dòng) — có `nhom` (web gửi) và không có (đo để so). */
+await checkAsync(`KC1B · bật Khẩn việc theo luật ≤ ${TRAN_KHAN_DONG.bat.cau} câu · tắt ≤ ${TRAN_KHAN_DONG.tat.cau} câu`, async () => {
+  const gvSvc = await import('../worklist/giaoViec.ts');
+  const x = (myWork(loadPrincipal(USER.QT), { nguoi: 'tat-ca' }).items ?? []).find((y: any) => !gvSvc.giaoCuaDong(y) && !y.khungViec && /^score:/.test(y.key)) as any;
+  assert(!!x, 'có việc chấm trong phạm vi QT');
+  try {
+    const bat = await doGhi('QT', '/viec-khan', { khoa: x.key, nhom: x.group, khan: true, khanCu: false });
+    const tat = await doGhi('QT', '/viec-khan', { khoa: x.key, nhom: x.group, khan: false, khanCu: true });
+    const batDu = await doGhi('QT', '/viec-khan', { khoa: x.key, khan: true, khanCu: false });
+    console.log(`      (đo: bật ${bat.status} ${bat.n} câu · tắt ${tat.status} ${tat.n} câu · không nhóm ${batDu.status} ${batDu.n} câu)`);
+    assert(batDu.status === 400, `thiếu nhom phải 400 (không dựng cả danh sách): ${batDu.status}`);
+    assert(bat.status === 200 && tat.status === 200, `bật ${bat.status} · tắt ${tat.status}`);
+    assert(bat.n <= TRAN_KHAN_DONG.bat.cau && tat.n <= TRAN_KHAN_DONG.tat.cau, `bật ${bat.n} · tắt ${tat.n} câu > trần`);
+  } finally {
+    const { khoaCoKhan } = await import('../../../shared/domain/index.ts');
+    conn.prepare('DELETE FROM viec_khan_dong WHERE khoa = ?').run(khoaCoKhan(x.key));
+    conn.prepare('DELETE FROM notifications WHERE dedup_key LIKE ?').run(`khan-dong:${khoaCoKhan(x.key)}:%`);
   }
 });
 

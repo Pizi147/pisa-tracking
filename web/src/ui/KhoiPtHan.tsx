@@ -1,5 +1,6 @@
 import { createContext, type ReactNode } from 'react';
 import { ChipHan } from './Nhan.tsx';
+import { NutKhanDong } from './NutKhanDong.tsx';
 import type { DeadlineKind } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
@@ -20,7 +21,7 @@ export function KhoiPtHan({ pt, han, loaiHan, theoDoi }: { pt: string; han: stri
       <span className="kgv-o kgv-pt"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt"><b>{pt || '—'}</b></span></span>
       {theoDoi && <span className="kgv-o kgv-theo">{theoDoi}</span>}
       <span className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span>
-        <span className="kgv-gt">{han ? <ChipHan loai={loaiHan} han={han} /> : '—'}</span></span>
+        <span className="kgv-gt">{han ? <ChipHan loai={loaiHan} han={han} /> : '—'}<NutKhanDong /></span></span>
     </div>
   );
 }
