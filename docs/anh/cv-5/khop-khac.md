@@ -90,9 +90,10 @@ Không đổi đường đọc / lưu (chỉ bố cục).
 | d19 thân (giữ v25) | bảng v25 đã duyệt (chọn, lọc, Lưu nháp, Chốt · n HV) | GIỮ | ✓ (mockup ghi "Giữ v25") |
 | d27 Phân công (giữ v9) | `PanelPhanCongMon` / `PanelChonPhuTrach` | GIỮ | ✓ (mockup ghi "Giữ v9") |
 | d26 tiêu đề "Bổ sung hồ sơ · n HV", dòng phụ lớp · trường thiếu | `ThongTinPanel` chế độ `tiep.chiThieu` (PTA duyệt sửa `StudentManagePanel`) | SỬA | ✓ |
-| d26 HV trái, trường thiếu từng HV | `DsEmBanGiao` (dùng lại, ↑↓ chạy) — trường thiếu ở dòng phụ dưới tên (tên không xuống dòng), ✓ khi vừa lưu | SỬA | ✓ |
+| d26 HV trái, trường thiếu từng HV | `DsEmBanGiao` (dùng lại, ↑↓ chạy) — dòng phụ chỉ trường thiếu (mã lớp ở đầu panel), ✓ khi vừa lưu | SỬA | ✓ |
 | d26 phải CHỈ ô còn thiếu (Email *, Target) | bốn ô dùng chung `oNgaySinh` · `oEmail` · `oTuan` · `oTarget` (chốt lúc mở, con trỏ ô đầu) | SỬA | ✓ |
 | d26 chân "Bỏ qua ›" · "Lưu · HV tiếp ›" | chân cũ (+ "Đóng" như mọi panel) | GIỮ | ✓ |
+| d26 khối Phụ trách · Hạn · Theo dõi + "Nhật ký" cuối thân (PTA rà #2453, N113) | `BocThan` k = `bo_sung_ho_so` · HV đang mở (đơn vị việc khung = HV, LPB-1) → `KhoiGiaoViec` + Nhật ký sẵn có | THÊM | ✓ |
 | — (mockup không vẽ) | ô khác gập trong "Thông tin khác" (giữ sửa Họ tên, TVV, Liên hệ, lộ trình… như cũ) | THÊM | — |
 
 ## 2. Thao tác TRƯỚC → SAU
@@ -112,4 +113,4 @@ Không đổi đường đọc / lưu (chỉ bố cục).
 
 ## 3. Tốc độ + compute
 
-Không đổi đường đọc / lưu (chỉ bố cục). Bổ sung hồ sơ: danh sách HV + trường thiếu lấy `emBoSung` của dòng việc (0 request thêm), mỗi HV vẫn một `GET /students/:id`, lưu cùng `luu` cũ. Thi thật vẫn `GET /cycles/:id` + `GET /cycles/:id/buoc-tiep`, lưu `PUT outcome` → `POST buoc-tiep`.
+Không đổi đường đọc / lưu (chỉ bố cục). Bổ sung hồ sơ: danh sách HV + trường thiếu lấy `emBoSung` của dòng việc (0 request thêm), mỗi HV vẫn một `GET /students/:id` + một `GET` khối giao việc (như mọi việc khung), lưu cùng `luu` cũ. Thi thật vẫn `GET /cycles/:id` + `GET /cycles/:id/buoc-tiep`, lưu `PUT outcome` → `POST buoc-tiep`.

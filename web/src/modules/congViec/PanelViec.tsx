@@ -148,19 +148,23 @@ function PanelBoSungHoSo({ emIds, lop, ten, thieu, onDong, onDaLam }: { emIds: r
   const chuThieu = (id: number) => thieu(id).split(' · ').filter(Boolean).map((x) => dich(x)).join(' · ');
   const dsLop = [...new Set(ds.map(lop).filter(Boolean))];
   const dsThieu = [...new Set(ds.flatMap((id) => chuThieu(id).split(' · ')).filter(Boolean))];
-  /* CV-5c (mockup v30 d26): HV trái (trường còn thiếu dưới tên, ✓ khi vừa lưu) — bấm HV nào mở HV đó; bên phải chỉ ô còn thiếu (`tiep.chiThieu`). */
+  /* CV-5c (mockup v30 d26): HV trái (dòng phụ chỉ trường thiếu — mã lớp ở đầu panel; ✓ khi vừa lưu) — bấm HV nào mở HV đó; bên phải chỉ ô còn thiếu (`tiep.chiThieu`). */
   const dsHv = (
     <DsEmBanGiao nhan={t('Học viên cần bổ sung')} ds={ds.map((id) => ({ id, ten: ten(id) }))} chon={ds[i]} onChon={(id) => setI(ds.indexOf(id))}
       trangThai={(e) => (xong.includes(e.id) ? { khoa: 'du', nhan: '✓' } : null)}
-      phu={(e) => [dsLop.length > 1 ? lop(e.id) : null, chuThieu(e.id)].filter(Boolean).join(' · ')} />
+      phu={(e) => chuThieu(e.id)} />
   );
+  /* PTA rà #2453 (N113, LPB-1): việc khung Bổ sung hồ sơ — khối Phụ trách · Hạn · Theo dõi + Nhật ký của HV đang mở (đơn vị việc = HV, máy chủ `SID_KHUNG`). */
+  const k = useMemo<KhungCuaViec>(() => ({ loai: 'bo_sung_ho_so', id: ds[i] }), [ds, i]);
   return (
+    <BocThan k={k}>
     <SuaThongTinMotEm key={ds[i]} studentId={ds[i]} studentName={ten(ds[i])} lop={lop(ds[i])}
       tiep={{ stt: i + 1, tong: ds.length, conLai: i + 1 < ds.length, boQua: tiep,
         chiThieu: { tieuDe: t('Bổ sung hồ sơ · {n} HV', { n: ds.length }), ngCanh: [...dsLop, dsThieu.join(' · ')].filter(Boolean).join(' · '), dsHv } }}
       /* Panel Sửa thông tin gọi onDone() rồi onClose() sau khi lưu — onClose ngay sau onDone không phải "người dùng đóng". */
       onDone={() => { daLuu.current = true; setXong((x) => [...x, ds[i]]); onDaLam(); tiep(); }}
       onClose={() => { if (daLuu.current) { daLuu.current = false; return; } onDong(); }} />
+    </BocThan>
   );
 }
 
