@@ -325,7 +325,7 @@ const EN_D_WEB = {
   'Thang {x} · xác nhận một lần, chỉ Head sửa sau': 'Ladder {x} · confirm once, only a Head edits later',
   'lớp thường': 'Normal classes',
   'Bậc HV đã tới': 'Level reached',
-  'Bậc HV đã tới — dùng khi bậc trên web chưa đúng; lần xử lý cũ vẫn giữ.': 'Level the student has reached — use when the level on the web is wrong; past actions stay.',
+  'Dùng khi bậc trên web chưa đúng; lần xử lý cũ giữ.': 'Use when the level on the web is wrong; past actions stay.',
   'Bậc đã xử lý': 'Level handled',
   'Chọn bậc cao nhất HV đã bị xử lý': 'Pick the highest level already applied',
   'Lần xử lý kế tiếp của HV: {nhanLoaiXuLy}.': 'Next action for this student: {nhanLoaiXuLy}.',

@@ -192,7 +192,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
     <KhungPanel tieuDe={tieuDe} onDong={onClose} rong="rong" quyChe={duoc.length ? quyCheKhaiBac() : null}
       dau={{ loai: han ? t('Việc') : undefined, han: han ? <ChipHan loai="xu-ly-vi-pham" han={han} /> : undefined,
         dong2: [lop ?? data.classCode, t('{n} HV', { n: ds.length }),
-          <NutLuat key="luat" label={t('Bậc khai là gì')}>{t('Bậc HV đã tới — dùng khi bậc trên web chưa đúng; lần xử lý cũ vẫn giữ. R = Report · WL = thư cảnh cáo · R4 = Report 4 + Meeting CX/GĐCN.')}</NutLuat>] }}
+          <NutLuat key="luat" label={t('Bậc khai là gì')}>{t('Dùng khi bậc trên web chưa đúng; lần xử lý cũ giữ. R = Report · WL = thư cảnh cáo · R4 = Report 4 + Meeting CX/GĐCN.')}</NutLuat>] }}
       chan={{
         daSua: gui.length > 0,
         conThieu: lf.conThieu(loi),

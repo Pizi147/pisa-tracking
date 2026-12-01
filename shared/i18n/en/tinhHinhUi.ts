@@ -12,8 +12,7 @@ export const EN_TINH_HINH_UI = {
   'Chọn HV': 'Pick student',
   'Chữ của bạn vẫn còn.': 'Your text is kept.',
   'Câu hỏi': 'Question',
-  'HV còn bước chưa xong (GVCN, Head hoặc TVV), kể cả tình hình học tập đang chờ. Thứ tự: bắt buộc / quá hạn, mới, chờ Head, chờ TVV, tình hình. Các HV khác xếp theo tên.':
-    'Students with an open step (homeroom teacher, Head or consultant), including pending learning updates. Order: required / overdue, new, awaiting Head, awaiting consultant, updates. Other students by name.',
+  'HV còn bước chưa xong lên trước: bắt buộc / quá hạn → mới → chờ Head → chờ TVV → tình hình. Còn lại theo tên.': 'Students with open steps first: required / overdue → new → awaiting Head → awaiting counsellor → learning update. Others by name.',
   'GVCN lớp HV': "Student's homeroom teacher",
   'GVCN trả lời · hạn {ngay}': 'Homeroom replies · due {ngay}',
   'GVCN: lần xử lý (bậc, ngày). TVV: kết quả báo PH và Nội dung TVV ghi. Trao đổi với PH sinh khi GVCN lưu xử lý hoặc khi Head duyệt / tự chốt, hạn {han:bao_ph_vi_pham}.':
