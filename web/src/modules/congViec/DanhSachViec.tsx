@@ -4,6 +4,8 @@ import { LOP_DA_LUU, NutHoanTac } from '../../ui/KhuonViec.tsx';
 import { Level } from '../../ui/ui.tsx';
 import { DauQuaHan, NhanChoGv, lopSos } from '../../ui/Nhan.tsx';
 import { useSession } from '../../lib/session.tsx';
+import { useApi } from '../../lib/useApi.ts';
+import { gopVuaXong } from './vuaXong.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { mucSosTheoNhan } from '../../lib/format.ts';
 import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
@@ -148,9 +150,11 @@ const tachNhom = (muc: readonly MucTab<WorkItem>[], dem: ReadonlyMap<string, { n
  * · chip "n việc" · "n quá hạn" đỏ (375 cũng ghi đủ chữ — AU-GON A1-11). Dòng: tên = đối tượng 15 / 500 + thẻ phụ | hạn một dòng | nút. Dòng gộp giữ "n em ▾" + khay em.
  * Số đầu mục chỉ từ việc máy chủ trả (`dem`; dòng giữ chỗ vừa xong không đếm). Mỗi mục 10 dòng đầu + "Xem thêm".
  */
-export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, vuaXong = [], ...dong }: ChungDong & {
+export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, vuaXong = [], vuaXongMay, ...dong }: ChungDong & {
   /** CV-1 (mockup v30 b10): việc vừa xong của nhóm — mục gập sẵn "Vừa xong" cuối danh sách (nhớ gập / mở theo `nho`). */
   vuaXong?: readonly WorkItem[];
+  /** VX-WEB: có = mục luôn hiện, MỞ mục thì thêm việc 7 ngày của tôi từ máy chủ thuộc tab này (lọc); không có = chỉ việc trong phiên. */
+  vuaXongMay?: (it: WorkItem) => boolean;
   /** Khối nối sau mục cuối, CÙNG lưới cột (`.cvA`): "PA đang chạy" — thẳng cột với các mục trên. */
   cuoi?: ReactNode;
   /** GAP-MO (N60): khoá nhớ gập / mở ở trình duyệt = người + tab (vd `u7:bao-ph`); không có = không nhớ. Mục theo khoá mục; mặc định mở. */
@@ -235,7 +239,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, vuaXo
         );
       })}
       {cuoi}
-      {vuaXong.length > 0 && <VuaXong ds={vuaXong} nho={khoaNho} dong={dong} />}
+      {(vuaXong.length > 0 || vuaXongMay) && <VuaXong ds={vuaXong} loc={vuaXongMay} nho={khoaNho} dong={dong} />}
       {dauPhai && !nhom.some((m) => m.mk === 'giao') && <div className="flex justify-end px-1">{dauPhai}</div>}
     </div></div>
   );
@@ -275,16 +279,29 @@ export function DaiNhom({ nhan, chip, mo, onMo, luat, phu, phuPhai, trungTinh = 
   );
 }
 
-/** CV-1 (mockup v30 b10): "Vừa xong" — mục gập sẵn cuối danh sách (mở / gập nhớ theo người + nhóm), dòng ✓ gạch như dòng vừa xong. */
-function VuaXong({ ds, nho, dong }: { ds: readonly WorkItem[]; nho: string | null; dong: ChungDong }) {
+/**
+ * CV-1 (mockup v30 b10): "Vừa xong" — mục gập sẵn cuối danh sách (mở / gập nhớ theo người + nhóm), dòng ✓ gạch như dòng vừa xong.
+ * VX-WEB (PTA 02/12): `loc` có → MỞ mục mới gọi `GET /my-work/vua-xong` (gập: không gọi; mở lại trong phiên dùng bản đã tải — `useApi`), gộp với việc trong phiên
+ * (`gopVuaXong`). Số "n việc" khi chưa tải = việc trong phiên (không có thì không ghi số).
+ */
+function VuaXong({ ds, loc, nho, dong }: { ds: readonly WorkItem[]; loc?: (it: WorkItem) => boolean; nho: string | null; dong: ChungDong }) {
   const khoa = nho ? `${nho}.vua-xong` : null;
   const [mo, setMo] = useState(() => { try { return !!khoa && localStorage.getItem(khoa) === '1'; } catch { return false; } });
   const doi = () => { setMo(!mo); try { if (khoa) { if (mo) localStorage.removeItem(khoa); else localStorage.setItem(khoa, '1'); } } catch { /* không nhớ được: lần sau gập */ } };
+  const may = useApi<{ ds: Partial<WorkItem>[] }>(mo && loc ? '/my-work/vua-xong' : null, [mo, !!loc]);
+  /* Máy chủ trả dòng gọn (khoá, nhóm, tên, lớp, HV, hạn, link) — trường dòng mở (lý do, nhãn trạng thái, Case…) để trống, việc là của tôi. */
+  const dsMay = may.data?.ds.map((x) => ({ attemptId: null, attemptNo: null, caseId: null, level: null, reason: '', owner: null, mine: true, statusLabel: '', ...x }) as WorkItem) ?? null;
+  const hien = loc ? gopVuaXong(ds, dsMay, loc) : ds;
+  /* Dòng máy chủ trả là việc ĐÃ xong — vẽ ✓ như dòng vừa xong trong phiên. */
+  const xong = new Set([...dong.xong, ...hien.map((x) => x.key)]);
+  const daTai = !loc || !!may.data;
+  const nhieuLoai = new Set(hien.map((x) => x.group)).size > 1;   // như mục thường: lẫn loại việc thì dòng ghi tên loại
   return (
     <section className="card cvA-sub overflow-clip p-0" aria-label={t('Vừa xong')}>
-      <DaiNhom nhan={t('Vừa xong')} chip={t('{n} việc', { n: ds.length })} mo={mo} onMo={doi} trungTinh dieuKhien={mo ? 'muc-vua-xong' : undefined} />
+      <DaiNhom nhan={loc ? t('Vừa xong 7 ngày') : t('Vừa xong')} chip={daTai || hien.length ? t('{n} việc', { n: hien.length }) : undefined} mo={mo} onMo={doi} trungTinh dieuKhien={mo ? 'muc-vua-xong' : undefined} />
       {mo && <ul id="muc-vua-xong" className="cvA-sub">
-        {ds.map((x) => <li key={x.key} className="cvA-sub"><DongA it={x} ghiLoai={false} mk="" {...dong} /></li>)}
+        {hien.map((x) => <li key={x.key} className="cvA-sub"><DongA it={x} ghiLoai={nhieuLoai} mk="" {...dong} xong={xong} /></li>)}
+        {!hien.length && <li className="px-5 py-3 text-dim" role={may.error ? 'alert' : undefined}>{may.error ? t('Không tải được danh sách') : daTai ? t('Không có việc xong trong 7 ngày') : t('Đang tải…')}</li>}
       </ul>}
     </section>
   );

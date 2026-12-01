@@ -2,6 +2,8 @@
 export const EN_CV_1 = {
   'có việc quá hạn': 'has overdue tasks',
   'Vừa xong': 'Just done',
+  'Vừa xong 7 ngày': 'Done in the last 7 days',
+  'Không có việc xong trong 7 ngày': 'Nothing done in the last 7 days',
   Khẩn: 'Urgent',
   'Bậc vi phạm': 'Violation tier',
   'Dấu trên danh sách': 'List marks',
