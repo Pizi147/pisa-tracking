@@ -63,7 +63,7 @@ export const EN_HD3_QL = {
   'Không đạt · Trung tâm: mỗi kỹ năng một Case + Tutor.': 'Not met · Centre: one case + Tutor per skill.',
   'Công việc › Việc quản lý › Chốt ngày thi': 'Tasks › Management tasks › Set exam date',
   'HV chưa có TVV thì bạn giữ việc: mở <b>Công việc</b>, tab <b>Việc quản lý</b>, mục Thiếu dữ liệu, dòng <b>Chốt ngày thi</b>.': 'The student has no consultant, so you hold it: open <b>Tasks</b>, <b>Management tasks</b> tab, Missing data section, <b>Set exam date</b> row.',
-  'Công việc › Hồ sơ & lộ trình › Thi thật': 'Tasks › Profiles & pathways › After the exam',
+  'Công việc › Hồ sơ & lộ trình › Thi thật': 'Tasks › Profiles & pathways › Real exam',
   'HV FT đã thi: tab <b>Hồ sơ & lộ trình</b>, mục Thi thật, dòng <b>Cập nhật kết quả thi thật</b>, rồi <b>Chọn bước tiếp</b> (Head hoặc TVV chọn).': 'FT student took the exam: <b>Profiles & pathways</b> tab, After the exam section, <b>Update real exam result</b> row, then <b>Choose next step</b> (Head or consultant).',
   'Hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả, <b>Gia hạn</b> được.': 'Due {han:buoc_tiep_sau_thi} from the result day, can <b>Extend</b>.',
   'Mở <b>Công việc</b>: <b>Của tôi · Của GV · Tất cả</b>; một GV: <b>Lọc thêm</b>.': 'Open <b>Tasks</b>: <b>Mine · Teachers\' · All</b>; one teacher: <b>More filters</b>.',

@@ -27,7 +27,7 @@ export const EN_HD3_ADMIN = {
   'Chỉ Head: dời hạn chấm, Target, môn học, chuyển lớp, viết phần báo cáo PH của GV.': 'Heads only: extend marking due, Target, subjects, class changes, a teacher’s parent report part.',
   'Các số của chi nhánh — bấm để mở.': 'Branch numbers — click to open.',
   'Có kết quả → việc <b>Chọn bước tiếp</b>; Head hoặc TVV chọn. Hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả (hoặc từ ngày thi nếu muộn hơn), <b>Gia hạn</b> được.': 'With a result → <b>Choose next step</b>; a Head or consultant chooses. Within {han:buoc_tiep_sau_thi} from the result date (or the exam date if later), <b>Extend</b> allowed.',
-  'Công việc › Vận hành › Báo cáo PH': 'Work › Operations › Parent report',
+  'Công việc › Vận hành › Báo cáo PH': 'Tasks › Operations › Parent report',
   'Dòng còn thiếu tính quá hạn từ hạn đợt.': 'An incomplete row counts as overdue from the round deadline.',
   'Dời hạn chấm, chuyển lớp': 'Extend marking due, change class',
   'HV có từ 3 vi phạm trong tuần này + tuần trước → GVCN xử lý trong {han:xu_ly_vi_pham}, tính cả ngày ghi.': 'A student with 3+ incidents this week + last week → the core teacher handles it within {han:xu_ly_vi_pham}, counting the day logged.',
