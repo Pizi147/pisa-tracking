@@ -19,6 +19,7 @@ export async function runPrBaoPh0Tests(t: any) {
   const ac: any = await import('../yThuc/access.ts');
   t.attempts = await import('../fasttrack/attempts.ts');
   const hz: any = await import('../classes/hoanTacChuyenNgay.ts');
+  const vxMod: any = await import('../phanTich/viecDaXong.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const thu = (ten: string, fn: () => void) => {
@@ -41,6 +42,21 @@ export async function runPrBaoPh0Tests(t: any) {
     }
     xoaNho();
   };
+  check('N126 ⑰b · dòng CŨ (nhan "Trao đổi với gia đình"): Công việc TVV · panel GET · Vừa xong đều "Trao đổi với PH · Phối hợp SOS · MTn", không "gia đình"', () => thu('p17b', () => {
+    xongBuocDau(tf.attempt_id);
+    const v = get('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', tf.id);
+    conn.prepare('UPDATE viec_bao_ph SET nhan = ? WHERE id = ?').run('Trao đổi với gia đình', v.id);   // dữ liệu trước ⑰
+    const pT = loadPrincipal(tf.tvv); xoaNho();
+    const it = (myWork(pT, {} as any).items as any[]).find((i) => i.key === `bao-ph:${v.id}`);
+    assert(it && /^Trao đổi với PH · Phối hợp SOS · MT\d+ · /.test(it.tieuDe) && /^Phối hợp SOS · MT\d+$/.test(it.contextLabel) && !/gia đình/.test(`${it.tieuDe} ${it.phu} ${it.contextLabel}`),
+      `Công việc: ${JSON.stringify(it && [it.tieuDe, it.phu, it.contextLabel])}`);
+    const g = bp.xemViecBaoPh(pT, v.id);
+    assert(/^Phối hợp SOS · MT\d+$/.test(g.ve) && !/gia đình/.test(`${g.tieuDe} ${g.ve}`), `panel: ${g.tieuDe} | ${g.ve}`);
+    bp.ghiKetQuaBaoPh(pT, { viecIds: [v.id], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo mẹ HV kết quả MT và lịch họp.' });
+    const cn = get('SELECT branch_id AS b FROM students WHERE id = ?', tf.student_id).b;
+    const vx = ((vxMod.viecXongCn({ cns: [cn], khung: 'ft', tu: '2000-01-01', cuoi: '2100-01-01', homNay: TODAY }).get(cn) ?? []) as any[]).find((x) => x.key === `bao-ph:${v.id}`);
+    assert(vx && /^Trao đổi với PH · Phối hợp SOS · MT\d+$/.test(vx.tieuDe), `Vừa xong: ${vx?.tieuDe}`);
+  }));
   check('BP0-1 · Trao đổi gia đình = việc TVV: có việc + theo dõi GVCN/Head; GVCN không còn dòng, không xác nhận / bỏ được; TVV ghi → nguồn theo (xong · mở lại · bỏ · khôi phục)', () => thu('bp1', () => {
     assert(tf && tf.gvcn, 'seed: cần Trao đổi gia đình đang chờ (HV có TVV, lớp có GVCN)');
     xongBuocDau(tf.attempt_id);
