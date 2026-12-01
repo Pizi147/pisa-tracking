@@ -269,7 +269,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
         <span className="kgv-o kgv-han">
           <DongHan khoi={(giaTri) => <><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">
             {g.deNghiHan && g.mo && !dn && !g.tamDung
-              ? <HanBam ref={nutHan} ten={g.han ? ngay(g.han) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri}
+              ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? ngay(g.han) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri}
             {dn && <span className="kgv-dn">
               <span>{t('chờ Head duyệt · {ngay}', { ngay: ngay(dn.han) })}</span>
               {dn.cuaToi && <button type="button" className="link appearance-none border-0 bg-transparent p-0 font-semibold max-sm:min-h-[44px]" onClick={() => void rutDeNghi()}>{t('Rút')}</button>}

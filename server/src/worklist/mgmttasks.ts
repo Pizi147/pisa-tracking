@@ -12,7 +12,7 @@ import { ensurePeriod } from '../platform/week.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { caseAccess } from '../cases/cases.ts';
-import { CHI_DE_NGHI_HAN, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docLoai, docViec, ghiLan, laNguoiTheoDoi, themTheoDoiDong, type SuKien } from './giaoViec.ts';
+import { CHI_DE_NGHI_HAN, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docLoai, docViec, ghiLan, laNguoiTheoDoi, themTheoDoiDong, type SuKien } from './giaoViec.ts';
 import { laKhung } from './khungViec.ts';
 import { GhiDao, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
@@ -618,7 +618,7 @@ const watcherCu = (td: { id: number; ten: string | null }[], tao: number | null)
 export function docTask(taskId: number): any {
   /* KHAN (N84): cờ Khẩn cấp đọc cùng câu (`khan` 1 / null). */
   /* CV-M2b (PTA 02/12): khối Kết quả / ghi chú (`viec_ket_qua` loai 'van_hanh') đọc cùng câu — 0 câu thêm. */
-  const t = db().prepare(`SELECT t.*, (SELECT 1 FROM viec_khan k WHERE k.loai = 'van_hanh' AND k.ref_id = t.id) AS khan, kq.noi_dung AS kq_noi_dung, kq.sua_luc AS kq_sua_luc, ku.full_name AS kq_ten
+  const t = db().prepare(`SELECT t.*, (SELECT 1 FROM viec_khan k WHERE k.loai = 'van_hanh' AND k.ref_id = t.id) AS khan, ${DE_NGHI_HAN_SQL("'van_hanh'", 't.id')} AS de_nghi, kq.noi_dung AS kq_noi_dung, kq.sua_luc AS kq_sua_luc, ku.full_name AS kq_ten
       FROM tasks t LEFT JOIN viec_ket_qua kq ON kq.loai = 'van_hanh' AND kq.ref_id = t.id LEFT JOIN users ku ON ku.id = kq.sua_boi WHERE t.id = ?`).get(taskId) as any;
   if (!t) throw notFound('Không tìm thấy công việc.');
   return t;
@@ -797,7 +797,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       /** VH-1 (N59): người phụ trách + người giao sửa hạn (lý do tuỳ chọn) và người theo dõi; Head / QT / CX sửa mọi thứ. */
       canSuaHan: !closed(t.progress) && (coQuyen || q.phuTrach || q.nguoiTao) && !chiDeNghiHanVh(p, t),
       /** N119: người được giao (không phải người giao / quản lý) bấm Hạn = "Đề nghị hạn mới"; thẻ đang chờ (mọi người xem thấy). */
-      deNghiHan: chiDeNghiHanVh(p, t), hanDeNghi: docDeNghiHan('van_hanh', t.id, p.userId),
+      deNghiHan: chiDeNghiHanVh(p, t), hanDeNghi: docDeNghiHan(t.de_nghi, p.userId),
       canSuaTheoDoi: coQuyen || q.phuTrach || q.nguoiTao,
       canTep: coQuyen || q.phuTrach || q.nguoiTao,
       canDungLap: !!goc?.lap_kieu && coQuyenViec(p, goc),

@@ -1113,7 +1113,9 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     moTa: (yc, ngu) => {
       const d = (() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })() as { loaiViec?: string; han?: string; hanCu?: string | null; tieuDe?: string };
       return {
-        tieuDe: `Đổi hạn · ${d.tieuDe ?? ''}`,
+        /* Tên HV đã ở đầu dòng thẻ — bỏ đuôi " · {HV}" của tên việc. */
+        tieuDe: `Đổi hạn · ${(() => { const ten = d.tieuDe ?? '', duoi = ` · ${ngu.hocVien.get(yc.hoc_vien_id!) ?? ''}`;
+          return yc.hoc_vien_id && ten.endsWith(duoi) ? ten.slice(0, -duoi.length) : ten; })()}`,
         dong: [
           `Hạn ${d.hanCu ? ngay(d.hanCu, ngu) : 'chưa đặt'} → ${ngay(d.han, ngu)}`,
           `${nguoiXin(yc, ngu)} đề nghị ${ngay(yc.tao_luc, ngu)}: “${yc.ly_do ?? ''}”`,

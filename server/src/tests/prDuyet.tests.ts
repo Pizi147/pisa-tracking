@@ -28,7 +28,7 @@ export async function runPrDuyetTests(t: YThucTestKit) {
   });
   check('DUYET (1) · demChip đủ 6 khoá, tất cả = tổng; laTuDuyet; duongThe; nhãn trạng thái', () => {
     const c = d.demChip([{ phanLoai: 'hoc-thuat' }, { phanLoai: 'hoc-thuat' }, { phanLoai: 'bao-len' }]);
-    assert(c['tat-ca'] === 3 && c['hoc-thuat'] === 2 && c['bao-len'] === 1 && c['y-thuc'] === 0 && Object.keys(c).length === 6, JSON.stringify(c));
+    assert(c['tat-ca'] === 3 && c['hoc-thuat'] === 2 && c['bao-len'] === 1 && c['y-thuc'] === 0 && c['cong-viec'] === 0 && Object.keys(c).length === 7, JSON.stringify(c));
     assert(d.laTuDuyet(2, 2) && !d.laTuDuyet(null, 2) && !d.laTuDuyet(3, 2), 'tự duyệt');
     assert(d.duongThe(5, 'nguoi-xin') === '/cong-viec/yeu-cau?the=5' && d.duongThe(12, 'duyet') === '/cong-viec?nhom=duyet&the=12', 'đường');   // AUDIT-UI B6
     assert(d.nhanTrangThaiYc('duyet', true).chu.includes('tự duyệt') && d.nhanTrangThaiYc('tu_choi').t === 'can-lam'   // PR-GVb: chủ sản phẩm 03/10

@@ -37,7 +37,7 @@ export function deNghiHan(p: Principal, loai: LoaiDeNghi, id: number, body: { ha
     if (yc === null) throw conflict('Việc này đã có đề nghị đổi hạn đang chờ Head duyệt — rút đề nghị cũ rồi gửi lại.');
     writeAudit({ actorUserId: p.userId, action: 'request.create', entityType: 'yeu_cau_duyet', entityId: yc, entityLabel: `Đề nghị đổi hạn · ${o.tieuDe}`, after: { han, hanCu: o.hanCu, lyDo } });
   });
-  return loai === 'van_hanh' ? { ok: true as const, hanDeNghi: docDeNghiHan(loai, id, p.userId) } : xemGiaoViec(p, loai, id);
+  return loai === 'van_hanh' ? { ok: true as const, hanDeNghi: docDeNghiHan(docTask(id).de_nghi, p.userId) } : xemGiaoViec(p, loai, id);
 }
 
 /**
