@@ -182,3 +182,28 @@ export function HopNhomViec({ neo, nhom: dau, branchId, onDong }: {
     </HopNeo>
   );
 }
+
+/**
+ * N128 ④ (chủ SP 02/12 — bỏ trang "Bảng giao việc"): nút "Nhóm…" (quản lý nhóm việc Vận hành) chuyển sang đầu tab Vận hành của Công việc — CÙNG hộp `HopNhomViec`.
+ * Nhóm đọc khi bấm (một GET `/mgmt-tasks/nhom`, không đọc lúc mở trang). Chi nhánh: đang lọc; "mọi chi nhánh" mà người dùng chỉ có MỘT chi nhánh → chi nhánh đó (như bảng cũ).
+ */
+export function NutNhomViec({ branchId, cnMot, onDoi }: { branchId: number | null; cnMot: number | null; onDoi: () => void }) {
+  const nut = useRef<HTMLButtonElement>(null);
+  const [mo, setMo] = useState<readonly NhomViec[] | null>(null);
+  const [dang, setDang] = useState(false);
+  const toast = useToast();
+  const cn = branchId ?? cnMot;
+  const moHop = async () => {
+    setDang(true);
+    try { setMo((await api.get<{ rows: NhomViec[] }>(`/mgmt-tasks/nhom${cn ? `?branchId=${cn}` : ''}`)).rows); }
+    catch (e: any) { toast.push('error', e?.message ?? t('Không tải được nhóm việc — thử lại.')); }
+    finally { setDang(false); }
+  };
+  return (
+    <>
+      <button ref={nut} type="button" className="btn h-9 px-3.5 text-[14px] max-sm:min-h-[44px]" aria-haspopup="dialog" aria-expanded={!!mo} aria-busy={dang || undefined}
+        disabled={dang} onClick={() => void moHop()}>{t('Nhóm…')}</button>
+      {mo && <HopNhomViec neo={nut} nhom={mo} branchId={cn} onDong={(doi) => { setMo(null); nut.current?.focus(); if (doi) onDoi(); }} />}
+    </>
+  );
+}

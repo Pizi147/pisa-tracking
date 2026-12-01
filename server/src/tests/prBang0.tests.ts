@@ -51,7 +51,6 @@ const MIEN_TABLE: string[] = [
   'web/src/modules/test/lichTest/HangLop.tsx',
   'web/src/modules/test/lichTest/KhoiNo.tsx',
   'web/src/modules/worklist/MeetingPage.tsx',
-  'web/src/modules/worklist/MgmtTasksPage.tsx',
 ];
 /** BANG-2: tệp còn lớp căn (`text-left|center|right`) trên `<td>` / `<th>`. Chỉ được GIẢM. */
 const MIEN_CAN: string[] = [

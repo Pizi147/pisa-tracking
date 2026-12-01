@@ -46,6 +46,7 @@ import { chuKhung, giaoChoNguoi, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
 import { headCua } from './nguoiNhan.ts';
 import { dongChaCongViec } from '../yThuc/sosCha.ts';
+import { quanLyVanHanh } from './mgmttasks.ts';
 
 /**
  * VIỆC CỦA CHÍNH NGƯỜI ĐANG XEM.
@@ -2343,6 +2344,8 @@ export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkI
     if (it.group === 'yt_xu_ly' || it.group === 'yt_thuc_hien') return !!it.classId && can(p, PERMISSIONS.DISCIPLINE_MANAGE, { classId: it.classId, studentId: it.studentId ?? undefined });
     /* N64 (PTA 22/11): Bàn giao (chuyển lớp · môn · đổi GV) — Head lớp (nguồn) điền / xác nhận thay, không hỏi; cùng quyền máy chủ (`quyenBanGiao` / `quyenViec` → `coTheRaLenh`). */
     if (it.group === 'ban_giao') return !!it.classId && coTheRaLenh(boVaiCx(p), it.classId);
+    /* N128 ④: việc Vận hành của người khác ("Tất cả") — người quản lý Vận hành của chi nhánh việc sửa / đổi người / hạn (cùng hàm máy chủ `coQuyenViec`). */
+    if (it.group === 'mgmt') return quanLyVanHanh(p, { branchId: it.cn ?? null, anyScope: it.cn == null });
     /* bcph 30/11: Báo cáo PH của GV khác — Head / Quản trị chi nhánh lớp viết hộ, cùng quyền máy chủ khi lưu (`quyenBc().vietHo`, không câu thêm). */
     if (it.group === 'bao_cao_ph') { const c = it.classId ? bangLop().get(it.classId) : undefined; return !!c && c.branchId != null && quyenBc(p, { id: it.classId!, branch_id: c.branchId }).vietHo; }
     /* N64 (PTA rà #1983 — "mọi loại việc"): cờ = phép kiểm máy chủ khi lưu, theo lớp của dòng (đã có, không câu thêm; em khác chi nhánh lớp hiếm — máy chủ vẫn kiểm lại).

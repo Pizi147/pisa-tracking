@@ -522,7 +522,8 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
     return so.some(Number.isNaN) ? [] : [t('{n} vi phạm', { n: so.reduce((a, b) => a + b, 0) })];
   }
   const laThe = (x: string) => LA_SO.test(x);
-  const phan = (it.group === 'bao_ph_yt' && it.phu ? it.phu : it.tieuDe).split(' · ').map((x) => x.trim());
+  /* N128 ④: việc Vận hành — tên việc (có thể chứa " · ") đã là tên dòng; tách mảnh sẽ lặp lại ở dòng phụ. */
+  const phan = it.group === 'mgmt' ? [] : (it.group === 'bao_ph_yt' && it.phu ? it.phu : it.tieuDe).split(' · ').map((x) => x.trim());
   const meet = it.group.startsWith('meeting_');
   const tenCon = LA_GON.has(it.group) && it.group !== 'phoi_hop_sos' ? [] : phan.map((x, i) => (i === 0 ? x.replace(DONG_TU_DAU, '').trim() : x)).filter((x) => x && x !== it.classCode && x !== t('Công việc quản lý') && !x.startsWith(it.studentName) && !laThe(x) && !MA_TUAN.test(x)).map((x) => tenViec(x))
     /* N126 ⑥: Meeting — "Kết quả meeting CX/GĐCN" là tên cũ của "Kết quả họp" (chữ trùng tên việc bỏ ở `trungTenViec` dưới, một luật cho mọi nhóm). */

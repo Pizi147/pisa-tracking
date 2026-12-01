@@ -88,7 +88,7 @@ export function canSeeBoard(p: Principal): boolean {
 }
 
 /** Chi nhánh của bảng Vận hành: `meeting.edit` ∪ `work.view` của grant CX. */
-function phamVi(p: Principal): Scope {
+export function phamVi(p: Principal): Scope {
   const a = scopeFor(p, PERMISSIONS.MEETING_EDIT);
   const b = scopeFor(chiCx(p), PERMISSIONS.WORK_VIEW);
   const all = a.all || b.all || scopeFor(p, PERMISSIONS.ADMIN_CONFIG).all;
