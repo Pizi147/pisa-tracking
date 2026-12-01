@@ -378,7 +378,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
   check('GD-6 · đầu trang: "+ Task" (lopId + HV của lớp đã nạp, mục theo quyền) thay "+ Case"; bản nổi 375; lớp đã kết thúc không nút', () => {
     const s = doc('web/src/modules/classes/DauTrangLop.tsx');
     assert(!/>\+ Case<\/button>/.test(s), 'còn nút "+ Case" ở đầu hồ sơ lớp');
-    assert(/<NutTask noi="dau" lopId=\{data\.id\} muc=\{loaiTask\} dsEm=\{tomTat\?\.emTask\} \/>/.test(s), 'thiếu "+ Task" đầu trang');
+    assert(/<NutTask noi="dau" lopId=\{data\.id\} muc=\{loaiTask\} dsEm=\{tomTat\?\.emTask\} onXong=\{lamMoiBang\} \/>/.test(s), 'thiếu "+ Task" đầu trang');
     assert(/<NutTask noi="noi" lopId=\{data\.id\}/.test(s), 'thiếu "+ Task" nút nổi 375');
     assert(/loaiTask\.length > 0 && data\.status !== 'finished'/.test(s), '[XM-9] lớp đã kết thúc vẫn có "+ Task"');
     assert(/canReportCase \? \['case'/.test(s) && /canRecordViolation \? \['vi-pham'/.test(s), 'mục "+ Task" không theo quyền');
