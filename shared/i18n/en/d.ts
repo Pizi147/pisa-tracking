@@ -592,6 +592,7 @@ const EN_D_SHARED = {
   'Tutor · đến lúc thi': 'Tutor · until the exam',
   'Trao đổi ngắn với HV': 'Quick talk with student',
   'Trao đổi với gia đình': 'Talk with family',
+  'Gộp vào Trao đổi với PH · Phối hợp SOS': 'Merged into Parent call · SOS coordination',
   'CX / GĐCN meeting với HV / PH': 'CX / BD meets student / parents',
   'Đã bỏ': 'Removed',
   'Không cần trong trường hợp này': 'Not needed in this case',

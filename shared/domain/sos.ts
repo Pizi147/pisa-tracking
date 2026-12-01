@@ -119,7 +119,7 @@ export type CoordinationKind = (typeof COORDINATION_KINDS)[number];
 /** Nhãn GỐC — bản gốc của danh mục việc (cấu hình); nơi hiển thị đọc `COORDINATION_KIND_LABEL` / `tenViec`. */
 export const NHAN_VIEC_GOC: Record<CoordinationKind, string> = {
   talk_student: t('Trao đổi ngắn với HV'),
-  talk_family: t('Trao đổi với gia đình'),
+  talk_family: t('Trao đổi với PH'),   // N126 ⑰: một tên; nguồn "Phối hợp SOS · MTn" ở `veGiBaoPh`
   gvcn_meeting: t('GVCN meeting với HV'),
   /* EN-e: cùng tên ở Công việc (K3-38: "sau Mock" tách khỏi Meeting CX/GĐCN của Ý thức). */
   cx_meeting_student: t('Meeting CX/GĐCN (sau Mock) · {x}', { x: 'HV' }),
@@ -132,7 +132,8 @@ export const NHAN_VIEC_GOC: Record<CoordinationKind, string> = {
 export const viecCua = (kind: string, pb?: number | null): Viec | null => cauHinhPb('moc_sos', pb).du_lieu.viec.find((v) => v.ma === kind) ?? null;
 export function tenViec(kind: string, pb?: number | null): string {
   const v = viecCua(kind, pb);
-  return v ? tenHien(v) : NHAN_VIEC_GOC[kind as CoordinationKind] ?? kind;
+  /* N126 ⑰: bản cấu hình chụp trước 02/12 còn tên mặc định cũ "Trao đổi với gia đình" → một tên (tên QT tự đặt khác giữ nguyên). */
+  return v ? (/^Trao đổi với gia đình$/.test(v.ten) ? t('Trao đổi với PH') : tenHien(v)) : NHAN_VIEC_GOC[kind as CoordinationKind] ?? kind;
 }
 /** ponytail: Proxy để ~10 chỗ đọc `COORDINATION_KIND_LABEL[kind]` giữ nguyên mà ra tên cấu hình đang dùng; tên theo bản dòng → `tenViec(kind, pb)`. */
 export const COORDINATION_KIND_LABEL: Record<CoordinationKind, string> = new Proxy(NHAN_VIEC_GOC, {

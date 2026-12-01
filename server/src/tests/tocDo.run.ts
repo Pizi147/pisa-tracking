@@ -1690,6 +1690,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        không còn dòng "Xác nhận" của GVCN, KQ thi thật / Khai bậc HV cũ có hạn (14 / 7 ngày), N81 không ẩn tuyến trong bảng luật quá hạn (việc > 30 ngày hiện lại).
        Trước: GVCN toi 821dc9f358ff36c5, GVBM toi 370a28f22b571150, GVCN_THUONG toi 821dc9f358ff36c5, QL tat-ca 55687e3fdb54cc49, QT tat-ca bc3b3c795d040a98,
        QT tat-ca cn bdf6f2249482827a, QL gvcn d04312653283ba0c */
+    /* ⑰ (N126, 03/12): chụp lại 3 băm (QL tat-ca · QT tat-ca · QT tat-ca cn) — đổi CÓ CHỦ Ý CHỈ chữ dòng Trao đổi với PH: nguồn rõ (`veGiBaoPh`:
+       "Phối hợp SOS · MT2", "Vi phạm · Report 1") ở `contextLabel` / `phu` / `tieuDe`. Trước: QL tat-ca 80a29680eded9230, QT tat-ca ca55248f02b1410a, QT tat-ca cn 817dc78f453deb72 */
     /* YT-1 (N126 ③, 02/12): chụp lại 6 băm — đổi CÓ CHỦ Ý CHỈ `phu` của Xử lý vi phạm: bỏ "· bậc kế tiếp: …" (bậc đã ở nhãn cạnh tên, trường `bac`).
        Trước: GVCN toi af3622594f6652aa, GVCN_THUONG toi af3622594f6652aa, QL tat-ca bf9ae9b2153036f8, QT tat-ca 9e6947c987e2949f,
        QT tat-ca cn b8c5a77ab700dc83, QL gvcn 7ff8bd81cde9ad9c */
@@ -1699,8 +1701,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
        ("đã thi 15/08/2026", "Đã thi 05/09/2026"). Đã kiểm: bỏ "/2026" khỏi mọi ngày trong JSON (trừ "· thi dd/mm/yyyy" của `examPlanOf` vốn đã có năm) →
        băm trùng ảnh cũ. 10 băm khác giữ. Trước: QT tat-ca dc1d7094099dce13 */
-    'GVCN_THUONG toi': 'ce1787f9fa11f4e1', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': '80a29680eded9230', 'QT tat-ca': 'ca55248f02b1410a',
-    'QT tat-ca cn': '817dc78f453deb72', 'QL gvcn': '937162ffba80738f', 'GVS toi': '3111857e691d6ee4',
+    'GVCN_THUONG toi': 'ce1787f9fa11f4e1', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'bb04ef7e323a74a7', 'QT tat-ca': '7a1ce2aed5a24383',
+    'QT tat-ca cn': '0c79df1e8bcdc440', 'QL gvcn': '937162ffba80738f', 'GVS toi': '3111857e691d6ee4',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
