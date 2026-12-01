@@ -70,3 +70,47 @@ Lớp MB BE 01 → MB FT 102, 6 HV: 2 HV MT0 đạt (máy điền Đạt), 2 HV 
 ## 3. Tốc độ + compute
 
 Không đổi đường đọc / lưu (chỉ bố cục).
+
+---
+
+# CV-5c · Chốt lộ trình (d19) · Thi thật một panel (d20) · Bổ sung hồ sơ (d26) · Phân công (d27)
+
+## 1. Truy vết khung → thành phần
+
+| Khung mockup | Thành phần web | Làm | KHỚP |
+|---|---|---|---|
+| d20 tiêu đề "Thi thật · {HV}", dòng phụ "lớp · thi {ngày}" | `PanelSauThi` (`dau.tieu`, tên HV vẫn là link hồ sơ) | SỬA | ✓ |
+| d20 dải căn cứ "Target · Ngày thi" | `.tt-can-cu` — Ngày thi là ô `ONgay` khi đang nhập điểm (giữ: sửa ngày thi) | SỬA | ✓ |
+| d20 bảng điểm một hàng L R W S Overall, ô 68×44 | `.tt-diem` (subgrid), Overall tự tính mép phải | SỬA | ✓ |
+| d20 "Bước tiếp *" ⓘ + ba đoạn | `Truong luat` + `LuaChonRadio doan` (radio thật) | SỬA | ✓ |
+| d20 Ghi chú (gợi ý "Ví dụ: PH muốn học tiếp lên 7.0") | textarea cũ | SỬA chữ gợi ý | ✓ |
+| d20 chân "Không thi" · "Lưu" | `chan` — một nút Lưu (điểm + bước tiếp) | SỬA | ✓ |
+| d20 hai khung ① Kết quả ② Bước tiếp | — | BỎ (mockup một panel) | — |
+| d19 tiêu đề "Chốt lộ trình · lớp" | `PanelChotLoTrinh` | SỬA tiêu đề | ✓ |
+| d19 thân (giữ v25) | bảng v25 đã duyệt (chọn, lọc, Lưu nháp, Chốt · n HV) | GIỮ | ✓ (mockup ghi "Giữ v25") |
+| d27 Phân công (giữ v9) | `PanelPhanCongMon` / `PanelChonPhuTrach` | GIỮ | ✓ (mockup ghi "Giữ v9") |
+| d26 tiêu đề "Bổ sung hồ sơ · n HV", dòng phụ lớp · trường thiếu | `ThongTinPanel` chế độ `tiep.chiThieu` (PTA duyệt sửa `StudentManagePanel`) | SỬA | ✓ |
+| d26 HV trái, trường thiếu từng HV | `DsEmBanGiao` (dùng lại, ↑↓ chạy) — dòng phụ chỉ trường thiếu (mã lớp ở đầu panel), ✓ khi vừa lưu | SỬA | ✓ |
+| d26 phải CHỈ ô còn thiếu (Email *, Target) | bốn ô dùng chung `oNgaySinh` · `oEmail` · `oTuan` · `oTarget` (chốt lúc mở, con trỏ ô đầu) | SỬA | ✓ |
+| d26 chân "Bỏ qua ›" · "Lưu · HV tiếp ›" | chân cũ (+ "Đóng" như mọi panel) | GIỮ | ✓ |
+| d26 khối Phụ trách · Hạn · Theo dõi + "Nhật ký" cuối thân (PTA rà #2453, N113) | `BocThan` k = `bo_sung_ho_so` · HV đang mở (đơn vị việc khung = HV, LPB-1) → `KhoiGiaoViec` + Nhật ký sẵn có | THÊM | ✓ |
+| — (mockup không vẽ) | ô khác gập trong "Thông tin khác" (giữ sửa Họ tên, TVV, Liên hệ, lộ trình… như cũ) | THÊM | — |
+
+## 2. Thao tác TRƯỚC → SAU
+
+| # | Trước | Sau | Mất? |
+|---|---|---|---|
+| 1 | d20: hai khung ① ② có số / ✓ | Một thân phẳng; trạng thái ở chân ("Bước tiếp chưa chốt", "✓ Đã lưu … · bước") | Không |
+| 2 | d20: chip đầu "Đã có kết quả · Chưa chốt bước tiếp" / "Đã thi · chờ KQ" / "Đã chọn: …" | Bỏ chip trùng; chân + ô điểm nói trạng thái | Không (thông tin) |
+| 3 | d20: chip hạn của dòng việc ở đầu panel (R4 P3) | Bỏ — hạn ở ô Hạn của khung việc; "hạn dd/mm" bước tiếp (HanBam gia hạn) cạnh ba đoạn | Không |
+| 4 | d20: nút "Lưu điểm" / "Lưu điểm · {bước}" / "{bước}" / "{bước} · việc tiếp ›" | "Lưu" / "Lưu · việc tiếp ›" — cùng hàm (lưu điểm rồi chốt khi chọn) | Không |
+| 5 | d20: chữ chân "Nhập đủ điểm L R W S để chọn bước tiếp" | Vào ⓘ của "Bước tiếp" (Bỏ chú thích tĩnh) | Không |
+| 6 | d20: đoạn "Tạm dừng / Kết thúc học" | "Kết thúc" (mockup); Tạm dừng = ô "Có thể quay lại học" trong khối hiện ra (N51, như cũ) | Không |
+| 7 | d20: Sửa điểm · Huỷ sửa · Không thi · Lấy điểm lần trước · Tuần dạy · gia hạn · Lộ trình mới · Hoàn tác · Lịch sử | Giữ nguyên | Không |
+| 8 | d19: dòng 2 có link mã lớp | Mã lớp lên tiêu đề; "Mở ở trang riêng ›" vẫn về trang lớp | Không |
+| 9 | d26: form "Sửa thông tin · HV i/n" đủ mọi ô, đi tuần tự | HV trái bấm chọn bất kỳ; phải chỉ ô thiếu; ô khác trong "Thông tin khác" | Không |
+| 10 | Hồ sơ HV › Sửa thông tin | Y hệt (không truyền `chiThieu`) — phép kiểm `prBoSungHoSo` BS-1 / BS-2 | Không |
+
+## 3. Tốc độ + compute
+
+Không đổi đường đọc / lưu (chỉ bố cục). Bổ sung hồ sơ: danh sách HV + trường thiếu lấy `emBoSung` của dòng việc (0 request thêm), mỗi HV vẫn một `GET /students/:id` + một `GET` khối giao việc (như mọi việc khung), lưu cùng `luu` cũ. Thi thật vẫn `GET /cycles/:id` + `GET /cycles/:id/buoc-tiep`, lưu `PUT outcome` → `POST buoc-tiep`.

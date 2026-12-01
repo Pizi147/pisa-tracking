@@ -1156,8 +1156,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     if (lopMoiProps) return <ClassCreatePanel moHoSo={false} {...lopMoiProps} quayLai={veChot} />;
     const quyChe = qcChot || luatKvChu ? { chu: qcChot?.chu ?? luatKvChu ?? '', chiTiet: [qcChot?.chiTiet, qcChot && luatKvChu].filter(Boolean).join(' ') || undefined } : null;
     return (
-      <KhungPanel tieuDe={t('Chốt lộ trình')} onDong={panel.onDong} quyChe={quyChe}
-        dau={{ han: chipHan, dong2: [<Link key="lop" className="font-semibold" to={`/hoc-vien/lop/${classId}`}>{d.from.code}</Link>,
+      <KhungPanel tieuDe={`${t('Chốt lộ trình')} · ${d.from.code}`} onDong={panel.onDong} quyChe={quyChe}
+        dau={{ han: chipHan, dong2: [   /* CV-5c (d19): mã lớp đã ở tiêu đề — bỏ link lớp trùng; "Mở ở trang riêng ›" vẫn về trang lớp. */
           ...(laQl ? [<span key="dem" className="tabular-nums">{t('{a}/{b} HV đã chốt', { a: daChot, b: ds.length })}</span>] : []),
           <Link key="trang" to={`/hoc-vien/lop/${classId}?xem=cuoi-khoa`}>{t('Mở ở trang riêng')} ›</Link>] }}
         chan={chan ? { huy: null, trai: <span className="min-w-0 text-[13px] text-slate-300">{chanTrai}</span>, chinh: <span className="flex items-center gap-2 max-sm:w-full max-sm:[&>button]:flex-1">{chanNut}</span>, dongTren: dt && chon.size > 0 ? apSheet : undefined } : undefined}>
