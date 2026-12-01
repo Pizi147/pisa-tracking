@@ -318,13 +318,13 @@ const QH_CN = [
   ['Lê Minh Khoa', 'GV', 'Mô tả Case', '', 'Kiều Thảo Nhi', 'MB FT 105', '27/11', 19],
   ['Lê Minh Khoa', 'GVCN', 'Trao đổi với PH', '', 'Tạ Thu Quỳnh', 'MB FT 102', '28/11', 18],
   ['Lê Minh Khoa', 'GV', 'Chấm L', 'MT3', 'Bùi Thảo Vy', 'MB FT 105', '09/12', 7],
-  ['Phan Mai Anh', 'TVV', 'Hỏi tình hình', '', 'Mạc Tuấn Kiệt', 'MB FT 103', '17/11', 29],
+  ['Phan Mai Anh', 'TVV', 'Trao đổi với PH', '', 'Mạc Tuấn Kiệt', 'MB FT 103', '17/11', 29],
   ['Phan Mai Anh', 'TVV', 'Trao đổi với PH', '', 'Tô Ngọc Hân', 'MB FT 101', '24/11', 22],
-  ['Phan Mai Anh', 'TVV', 'Xếp lịch họp', '', 'Quách Thành Nam', 'MB FT 104', '11/12', 5],
+  ['Phan Mai Anh', 'TVV', 'Nhận thông tin', '', 'Quách Thành Nam', 'MB FT 104', '11/12', 5],
   ['Trần Ngọc Hà', 'GVCN', 'Báo cáo PH tháng', '', 'Kiều Minh Đức', 'MB FT 101', '27/11', 19],
   ['Trần Ngọc Hà', 'GV', 'Chấm W2', 'MT2', 'Lương Gia Bảo', 'MB FT 101', '30/11', 16],
-  ['Trần Ngọc Hà', 'GVCN', 'Kết quả meeting', '', 'Hà Phương Linh', 'MB FT 101', '10/12', 6],
-  ['Đinh Thị Hạnh', 'BPXL', 'Xử lý vi phạm', '', 'Vũ Hải Đăng', 'MB FT 103', '26/11', 20],
+  ['Trần Ngọc Hà', 'GVCN', 'Xử lý vi phạm', '', 'Hà Phương Linh', 'MB FT 101', '10/12', 6],
+  ['Đinh Thị Hạnh', 'BPXL', 'Xếp lịch họp', '', 'Vũ Hải Đăng', 'MB FT 103', '26/11', 20],
   ['Ngô Bảo Nam', 'GV', 'Chấm R', 'MT2', 'Nguyễn Minh An', 'MB FT 102', '30/11', 16],
   ['Nguyễn Khánh Vy', 'Head', 'Xác nhận PA', '', 'Đỗ Minh Khôi', 'MB FT 102', '08/12', 8],
   ['Lâm Quang Vinh', 'GVCN', 'Nhận thông tin', '', 'Bùi Thảo Vy', 'MB FT 105', '14/12', 2],
@@ -436,7 +436,7 @@ function theDong(h, o) {
 }
 function hopCachTinh() {
   return `<div class="hop" role="dialog" aria-label="Cách tính Bảng vận hành"><h4>Cách tính</h4><dl>
-    <dt>Tính cho ai</dt><dd>Người giữ việc lúc đến hạn — kể cả khi người khác làm thay.</dd>
+    <dt>Tính cho ai</dt><dd>Người giữ việc lúc đến hạn, theo vai người đó giữ việc.</dd>
     <dt>Đúng hạn</dt><dd>Xong trước hoặc đúng ngày hạn. % = đúng hạn / việc đến hạn trong khung.</dd>
     <dt>Trễ</dt><dd>Việc đến hạn trong khung mà xong sau hạn hoặc chưa xong — việc chưa xong cũng nằm trong Đang quá hạn.</dd>
     <dt>Ngày trễ</dt><dd>Từ hạn tới ngày xong; chưa xong thì tới hôm nay.</dd>
@@ -447,7 +447,7 @@ function hopCachTinh() {
 /* ---------- panel ---------- */
 const tenVc = (v, mt) => `<a href="#" class="vc">${v}${mt ? `<span class="mt">· ${mt}</span>` : ''} ›</a>`;
 const hvO = (hv, lop) => (hv ? `<a href="#" class="hv">${hv}</a><small>${lop}</small>` : `<span class="dim">Cả lớp</span><small>${lop}</small>`);
-const xongO = (xong, thay) => (xong ? `<span class="ngay">${xong}</span>${thay ? `<small>làm thay: ${thay}</small>` : ''}` : '<span class="xau">Chưa xong</span>');
+const xongO = (xong) => (xong ? `<span class="ngay">${xong}</span>` : '<span class="xau">Chưa xong</span>');
 const treO = (n, xong) => (!n ? '<span class="tot">Đúng hạn</span>' : `<span class="${xong ? '' : 'xau'} so">${n} ngày</span>`);
 function bangPn(ds, nhomTheo = 0) {
   const nhom = {};
@@ -466,7 +466,7 @@ function dsPnDt(ds) {
     const [, v, mt, hv, lop, han, xong, n, thay] = r;
     return `<div class="dv ${i === 0 ? 'dau-nhom' : ''}">${tenVc(v, mt)}<span class="tre ${xong ? '' : 'xau'}">${n ? `${n} ngày` : '<span class="tot">Đúng hạn</span>'}</span>
       <span class="d2">${hv ? `<a href="#">${hv}</a> · ` : 'Cả lớp · '}${lop}</span>
-      <span class="d3">Hạn ${han} · ${xong ? `xong ${xong}${thay ? ` · làm thay: ${thay}` : ''}` : '<span class="xau">chưa xong</span>'}</span></div>`;
+      <span class="d3">Hạn ${han} · ${xong ? `xong ${xong}` :'<span class="xau">chưa xong</span>'}</span></div>`;
   }).join('')).join('');
 }
 function panelNguoi(tab, dt) {
@@ -531,9 +531,9 @@ const MK = [
     <p><span class="nh">XM-2</span>Xếp theo số trễ trái luật C08 của tab Giáo viên ("xếp theo tên, không xếp hạng") — chủ SP yêu cầu thấy ai trễ nhiều. Lưu ý: xếp theo số lần thì người nhiều việc dễ đứng đầu; phương án khác: xếp theo Ngày trễ. Chủ SP chọn.</p>
     <p>Cột chia hai nhóm <b>Hôm nay</b> | <b>Trong khung</b> có vạch dọc: việc chưa xong có thể vừa ở Đang quá hạn vừa ở Trễ (ⓘ nói rõ).</p>` },
   { id: 'a2', n: '1440', t: 'A2 · Một người nhiều vai — ▸ tách theo vai', o: { cao: 1, tach: ['khoa', 'ha'] }, g: `<p>Mọi số của một người cộng các vai; cột Vai ghi đủ ("GV · GVCN"). ▸ trước tên tách mỗi vai một dòng phụ (cùng cách tab Giáo viên tách chi nhánh). Chọn một vai ở bộ lọc thì chỉ còn số của vai đó, không còn ▸.</p>
-    <p><span class="nh">XM-3</span>Vai của một việc = vai người đó giữ việc (chấm, Case → GV; Trao đổi với PH, Bàn giao, Thực hiện xử lý → GVCN…) — máy chủ gán theo loại việc. PTA chốt bảng loại việc → vai.</p>` },
+    <p><b>Vai (PTA chốt 02/12)</b> = vai của NGƯỜI GIỮ việc lúc hạn (N83 / N92), không gán cứng theo loại việc.</p>` },
   { id: 'a3', n: '1440', t: 'A3 · Bấm số Trễ → panel việc của người', o: { pn: 'nguoi', tab: 'tre', mo: 'khoa:tre' }, g: `<p>Panel số 720 (khuôn v24 đã duyệt): tên = link hồ sơ GV · vai · khung. Ba tab <b>Đang quá hạn · Trễ · Đã xong</b>, mở sẵn tab của ô vừa bấm (Ngày trễ → Trễ). Dòng nhóm theo vai.</p>
-    <ul><li>Tên việc kèm "›" = sang trang có việc (hồ sơ HV / Case) — không mở panel lồng panel.</li><li>Việc làm thay: ghi "làm thay: …" dưới ngày xong, vẫn tính cho người giữ.</li><li>Chưa xong: đỏ, ngày trễ tính tới hôm nay.</li></ul>` },
+    <ul><li>Tên việc kèm "›" = sang trang có việc (hồ sơ HV / Case) — không mở panel lồng panel.</li><li>Không ghi "làm thay" (N88): việc tính cho người giữ; ai bấm xong chỉ xem ở Nhật ký panel việc.</li><li>Chưa xong: đỏ, ngày trễ tính tới hôm nay.</li></ul>` },
   { id: 'a4', n: '1440', t: 'A4 · Panel tab Đã xong', o: { pn: 'nguoi', tab: 'xong', mo: 'khoa:xong' }, g: '<p>Đã xong = đúng hạn + xong sau hạn trong khung; cột Trễ ghi "Đúng hạn" (xanh lá) hoặc số ngày.</p>' },
   { id: 'a5', n: '1440', t: 'A5 · Bấm "Đang quá hạn" ở dải số', o: { pn: 'qh' }, g: '<p>Danh sách việc đang quá hạn hôm nay của cả chi nhánh, nhóm theo người (tên = link hồ sơ), nhiều ngày trễ nhất trước; cuối là việc chưa có người giữ. Cùng khuôn panel số.</p>' },
   { id: 'a6', n: '1440', t: 'A6 · Chọn vai (ô Mọi vai mở)', o: { cao: 1, moVai: 1 }, g: '<p>Một ô chọn (không thêm hàng nút): Mọi vai · GV · GVCN · TVV · BPXL · CX · GĐCN · Head, số người bên phải. Chọn là áp dụng ngay.</p>' },

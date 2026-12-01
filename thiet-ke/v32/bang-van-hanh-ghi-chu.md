@@ -10,13 +10,13 @@ Nguồn yêu cầu: chủ SP 02/12 — việc quá hạn VẪN của người gi
 - Dải số: Đúng hạn % (trong khung) · Trễ lần (trong khung; n người · n ngày trễ) · **Đang quá hạn** việc (hôm nay, đỏ, bấm → panel cả chi nhánh theo người) · Đã xong (trong khung).
 - Bảng mỗi người một dòng: Người (link hồ sơ) · Vai · Đang quá hạn · Trễ · Ngày trễ · % đúng hạn (+ phân số) · Đã xong. Xếp: trễ nhiều nhất → ngày trễ nhiều nhất → tên. Hàng chân **Chưa có người giữ** (như tab Giáo viên).
 - Một người nhiều vai: cột Vai "GV · GVCN", ▸ tách mỗi vai một dòng phụ. Lọc một vai → chỉ số của vai đó.
-- Số bấm được → panel việc của người: tên (link hồ sơ GV) · vai · khung; tab **Đang quá hạn · Trễ · Đã xong**, mở sẵn tab của ô (Ngày trễ → Trễ); nhóm theo vai; cột Việc › (đổi trang tới việc) · Học viên · lớp · Hạn · Xong (chưa xong đỏ; "làm thay: …") · Trễ.
+- Số bấm được → panel việc của người: tên (link hồ sơ GV) · vai · khung; tab **Đang quá hạn · Trễ · Đã xong**, mở sẵn tab của ô (Ngày trễ → Trễ); nhóm theo vai; cột Việc › (đổi trang tới việc) · Học viên · lớp · Hạn · Xong (chưa xong đỏ) · Trễ.
 - ⓘ ở đầu bảng → hộp Cách tính (6 dòng). Không đoạn ghi chú tĩnh trên trang.
 
 ## Cách tính (đề xuất máy chủ — đọc từ sổ nghĩa vụ `nghia_vu`, không đường tính mới)
 | Số | Định nghĩa |
 |---|---|
-| Người | `nguoi` của dòng sổ (người giữ lúc hạn — `nguoiChiuViec` / phân công lúc thi). Làm thay vẫn tính người giữ. `nguoi` null → hàng Chưa có người giữ. |
+| Người | `nguoi` của dòng sổ (người giữ lúc hạn — `nguoiChiuViec` / phân công lúc thi). Ai bấm xong cũng tính người giữ. `nguoi` null → hàng Chưa có người giữ. |
 | Đến hạn trong khung | dòng có `han` trong khung, `khong_tinh` null |
 | Đúng hạn | `xong_luc` ≤ `han` |
 | Trễ | đến hạn trong khung, `xong_luc` > `han` hoặc null (hạn đã qua) |
@@ -48,7 +48,8 @@ Mỗi khung có tối + sáng.
 - P2 chữ đơn vị đầu cột 10 px → 12 px; P2 375 lặp nhãn 12 thẻ → một hàng nhãn trên danh sách; chữ phụ dải số xuống dòng gọn; nút khung 375 cao 44; tiêu đề thẻ h2 (không nhảy cấp).
 - Giữ: ô Chương trình / Mọi lớp mờ (luật GD-12a); tiêu đề thẻ "Bảng vận hành" (cùng kiểu tab Giáo viên).
 - Máy dò: các cảnh báo màu / phông / bo góc nằm ở cột ghi chú mockup hoặc phông đã khoá (dương tính giả).
-- **XM-3** Vai của một việc: máy chủ gán theo loại việc (chấm, Mô tả Case, Ghi kết quả PA → GV; Trao đổi với PH, Bàn giao, Thực hiện xử lý, Báo cáo PH tháng → GVCN; Hỏi tình hình, Xếp lịch họp → TVV; Xử lý vi phạm → BPXL; Xác nhận PA → Head…). Cần PTA chốt bảng loại việc → vai.
+- **XM-3 (PTA chốt 02/12)** Vai = vai của NGƯỜI GIỮ việc lúc hạn (N83 / N92), không gán cứng theo loại việc. Ví dụ: Xếp lịch họp → BPXL (TVV / Head chỉ khi lùi); Xử lý vi phạm, Thực hiện xử lý, Hỏi tình hình → GVCN (lớp không có GVCN → Head); Kết quả meeting → GĐCN / CX; Xác nhận PA → Head.
+- **N88** Không ghi "làm thay" ở bảng / panel: việc tính cho người giữ; người bấm xong chỉ ở Nhật ký panel việc.
 - **XM-4** N92 ghi "Phân tích vẫn CHỈ hiện phần GV — phần TVV / BPXL / CX chưa làm". Bảng vận hành là nơi đầu tiên hiện phần đó — chủ SP duyệt mockup này = mở N92.
 
 ## Tốc độ + compute (cho kế hoạch PR)
