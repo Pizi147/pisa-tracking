@@ -111,7 +111,7 @@ const canNguoi = (v: VanDe) => !!v.trangThai && !['dang-lam', 'xong', 'da-huy'].
 function chuHangPa(v: VanDe): string {
   if (v.pa.length !== 1) return chuSoPa(v);
   const p = v.pa[0];
-  const tt = v.huy ? t('đã huỷ') : p.cho ? t('chờ duyệt') : p.status === 'completed' ? t('đã kết thúc') : t('đang chạy');
+  const tt = v.huy ? t('đã huỷ') : p.cho ? t('chờ duyệt') : p.status === 'completed' ? t('xong') : t('đang chạy');   // N131 ④
   return `${dich(p.ten)} · ${tt}`;
 }
 

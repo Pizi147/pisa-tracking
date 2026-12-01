@@ -187,13 +187,13 @@ export function nhanKhoiPa(
     if (ketQua) {
       return { ten, dau: ketQua.dau, tone: ketQua.tone, day: ghep(ten, `${ketQua.dau} ${dich(outcomeLabelFor(pa.lastOutcome!))}`, khoang) };
     }
-    return { ten, dau: '■', tone: 'done', day: ghep(ten, t('■ Chờ kết quả'), khoang) };
+    return { ten, dau: '■', tone: 'done', day: ghep(ten, t('■ Xong'), khoang) };   // N131 ④: một bộ chữ PA (Đang chạy → Xong)
   }
   if (pa.followupOverdue) {
     const quaHan = pa.soNgayQuaHan ? t('Quá hạn · {n} ngày', { n: pa.soNgayQuaHan }) : t('Quá hạn');
-    return { ten, dau: '▶', tone: 'late', day: ghep(ten, t('▶ Đang thực hiện'), quaHan, khoang) };
+    return { ten, dau: '▶', tone: 'late', day: ghep(ten, t('▶ Đang chạy'), quaHan, khoang) };
   }
-  return { ten, dau: '▶', tone: 'run', day: ghep(ten, t('▶ Đang thực hiện'), khoang) };
+  return { ten, dau: '▶', tone: 'run', day: ghep(ten, t('▶ Đang chạy'), khoang) };
 }
 
 // ====================================================================== badge hộp kỹ năng (Q6)
