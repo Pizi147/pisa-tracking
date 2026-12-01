@@ -187,7 +187,11 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       /* CV-3b (d4b): khung lô — "Xác nhận cả n HV" mở form lô sẵn có trong thân. */
       if (it.con) return <CaseLo key={it.key} it={it} loai="xac-nhan-pa" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
       return <NganCase key={it.key} caseId={it.caseId!} paId={it.paId} viec="xac-nhan-pa" hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
-    case 'ghi_ket_qua_pa': case 'mini_test':
+    case 'mini_test':
+      /* N126 ㉓ (d5b): Ghi Mini Test một HV → thẻ PA mở khối Mini Test (đúng / tổng câu, ngày làm) — không qua form kỳ. */
+      if (!it.con && it.paId) return <NganCase key={it.key} caseId={it.caseId!} paId={it.paId} viec="mini-test" hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
+      // falls through
+    case 'ghi_ket_qua_pa':
       /* CV-3b (N106 PTA chốt, d5c): dòng gộp cùng lớp + cùng kỳ → khung lô; tick HV → Ghi nhanh (thay lưới `LuoiKetQuaPa`). */
       if (it.con) return <CaseLo key={it.key} it={it} loai="ghi-ket-qua" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
       /* CASE-PA-UI b (v16 a · e1): mọi việc Kết quả PA mở CÙNG panel Case — thẻ PA đích mở sẵn form Ghi kết quả (thay panel ghi nhanh riêng). */

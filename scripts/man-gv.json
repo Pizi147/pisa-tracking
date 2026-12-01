@@ -8,6 +8,7 @@
  "web/src/modules/cases/DoiPa.tsx",
  "web/src/modules/cases/DongXinYKien.tsx",
  "web/src/modules/cases/FormPa.tsx",
+ "web/src/modules/cases/KhoiMiniTest.tsx",
  "web/src/modules/cases/NeedsEvaluation.tsx",
  "web/src/modules/cases/QuickReport.tsx",
  "web/src/modules/cases/SkillBoard.tsx",

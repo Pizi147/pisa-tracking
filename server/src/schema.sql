@@ -2209,6 +2209,8 @@ CREATE TABLE mini_test (
   tu_attempt_id INTEGER NOT NULL REFERENCES assessment_attempts(id),
   nhom_bo_tro TEXT NOT NULL, so_buoi INTEGER NOT NULL, ngay_du_kien TEXT NOT NULL, han TEXT NOT NULL,
   ty_le REAL, ngay_lam TEXT, ghi_boi INTEGER REFERENCES users(id), ghi_luc TEXT,
+  -- N126 ㉓: số câu GV gõ (đúng / tổng) — ty_le tính từ đây; dữ liệu cũ chỉ có ty_le (NULL ở hai cột).
+  so_cau_dung INTEGER, so_cau_tong INTEGER,
   UNIQUE (student_id, tu_attempt_id)
 );
 -- DOC-IT-2: mini test chưa có tỉ lệ (Công việc) — lối vào riêng, không đi ngược từ mọi ghi danh active.

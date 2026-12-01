@@ -2506,9 +2506,12 @@ export function caseDetail(p: Principal, caseId: number) {
       /** NHAP-KQ-PA: nháp Ghi kết quả của kỳ đang chạy (người xem đã có quyền xem Case). */
       nhapKetQua: docNhapKetQua(iv.nhap_ket_qua),
       /* CV-LOI (CV-14): PA bổ trợ miễn phí còn chờ Mini Test — hạn của việc là hạn Mini Test (cùng `mini_test.han` của dòng Công việc). */
-      miniTestHan: iv.kind === 'bo_tro_mien_phi' && iv.nhom_bo_tro != null
-        ? ((conn.prepare('SELECT MIN(han) AS han FROM mini_test WHERE nhom_bo_tro = ? AND ty_le IS NULL').get(iv.nhom_bo_tro) as any)?.han ?? null) as string | null
-        : null,
+      ...(() => {
+        /* N126 ㉓: + id Mini Test chờ — khối Mini Test trong thẻ PA ghi thẳng `PUT /mini-test/:id` (cùng câu, không thêm lượt đọc). */
+        const mt = iv.kind === 'bo_tro_mien_phi' && iv.nhom_bo_tro != null
+          ? conn.prepare('SELECT id, han FROM mini_test WHERE nhom_bo_tro = ? AND ty_le IS NULL ORDER BY han, id LIMIT 1').get(iv.nhom_bo_tro) as any : null;
+        return { miniTestHan: (mt?.han ?? null) as string | null, miniTestId: (mt?.id ?? null) as number | null };
+      })(),
       actionOverdue: !!iv.action_due && iv.action_due < demoToday()
         && (iv.status === 'planned' || iv.status === 'started')
         && (iv.approval_state ?? '') !== 'pending',
@@ -4875,7 +4878,7 @@ function daoKetQua(conn: any, p: Principal, x: NguCanhSua, khoaTep: string[]): v
           closed_by = NULL, closed_at = NULL, updated_at = ? WHERE id = ?`).run(now, c.id);
       conn.prepare('DELETE FROM case_milestones WHERE dedup_key = ?').run(`outcome:${c.id}:${c.closed_at}:end`);
     }
-    conn.prepare('UPDATE mini_test SET ty_le = NULL, ngay_lam = NULL, ghi_boi = NULL, ghi_luc = NULL WHERE id = ?').run(x.mt.id);
+    conn.prepare('UPDATE mini_test SET ty_le = NULL, ngay_lam = NULL, ghi_boi = NULL, ghi_luc = NULL, so_cau_dung = NULL, so_cau_tong = NULL WHERE id = ?').run(x.mt.id);
   }
   for (const r of x.dong) traPaVeTruocLanGhi(conn, r, x.ivs.get(r.intervention_id), now);
   conn.prepare(`DELETE FROM journey_events WHERE ref_table = 'case_followups' AND ref_id IN (${ph})`).run(...ids);

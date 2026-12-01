@@ -39,7 +39,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   /** PA của việc đang mở (panel việc) — thẻ đó viền nhấn, mở sẵn. */
   paViec?: number | null;
   caseId: number; paId?: number | null;
-  viec?: 'ghi-ket-qua' | 'them-pa' | 'hoan-thanh' | 'tra-loi' | 'xac-nhan' | 'xac-nhan-pa' | 'ghi-nhan-xet';
+  viec?: 'ghi-ket-qua' | 'mini-test' | 'them-pa' | 'hoan-thanh' | 'tra-loi' | 'xac-nhan' | 'xac-nhan-pa' | 'ghi-nhan-xet';
   viecBanDau?: ViewCase;
   hocVien?: string | null; lop?: string | null;
   onClose: () => void; onChanged?: () => void; /** S5: lưu tại chỗ chỉ đổi chữ (xem `ThanCase`). */ onDoiChu?: () => void;
@@ -76,6 +76,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
     if (v?.loai === 'ghi-nhan-xet' || v?.loai === 'xac-nhan-s') return { loai: 'mo-ta' };
     if (viec === 'ghi-ket-qua' && paId) return { loai: 'ghi-ket-qua', paId };
     if (viec === 'xac-nhan-pa' && paId) return { loai: 'xac-nhan-pa', paId };
+    if (viec === 'mini-test' && paId) return { loai: 'mini-test', paId };   // N126 ㉓: việc Ghi Mini Test mở khối Mini Test (d5b)
     if (viec === 'them-pa' || viec === 'hoan-thanh') return { loai: viec };
     if (viec === 'ghi-nhan-xet') return { loai: 'mo-ta' };
     if (paId ?? paViec) return { loai: 'pa', paId: (paId ?? paViec)! };
@@ -121,7 +122,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   );
   /* CV-3b (PTA rà #2439, mockup v30 d4 · d5): mở từ Công việc → tiêu đề là tên VIỆC "{việc} · {HV}", tên Case (bấm sửa) + SOS xuống dòng phụ. */
   const tenViec = !viec ? null : viec === 'xac-nhan' || viec === 'ghi-nhan-xet' ? t('Mô tả Case') : viec === 'xac-nhan-pa' || viec === 'them-pa' ? t('Phương án')
-    : viec === 'ghi-ket-qua' ? t('Kết quả PA') : null;
+    : viec === 'ghi-ket-qua' ? t('Kết quả PA') : viec === 'mini-test' ? t('Ghi Mini Test') : null;
   const tenHv = data.student?.name ?? hocVien ?? null;
   const dau = {
     loai: dauCv ? undefined : canDong ? t('Case học thuật') : t('Case học thuật · đã xong'),
@@ -140,7 +141,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   /* ─── chân (v16 `.pn-chan`): trạng thái lưu · "Tiếp: …" · Đóng · Việc tiếp › (form trong thẻ đang mở → Việc tiếp thành nút phụ, chân nói "● … chưa lưu"). */
   const tiepCase = chuoi?.caseTiep?.xong ? chuoi.caseTiep : null;
   /* NHAP-KQ-PA: Kết quả PA có nháp máy chủ → "chưa chốt"; form khác nháp trình duyệt → giữ chữ cũ. */
-  const trai = formMo ? <span className="tt-luu nhap">● {formMo === t('Kết quả PA') ? t('{form} chưa chốt', { form: formMo }) : t('{form} chưa lưu · nháp giữ trên máy', { form: formMo })}</span>
+  const trai = formMo ? <span className="tt-luu nhap">● {formMo === t('Kết quả PA') ? t('{form} chưa chốt', { form: formMo }) : formMo === t('Mini Test') ? t('{form} chưa lưu', { form: formMo }) /* N126 ㉓: khối Mini Test không giữ nháp */ : t('{form} chưa lưu · nháp giữ trên máy', { form: formMo })}</span>
     : luu?.tt === 'dang' ? <span className="tt-luu dang">{t('Đang lưu…')}</span>
     : luu?.tt === 'loi' ? <span className="tt-luu loi">⚠ {t('Không lưu được')}</span>
     : luu?.tt === 'da' ? <span className="tt-luu da">✓ {t('Đã lưu')} {luu.luc}</span>

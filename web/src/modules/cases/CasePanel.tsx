@@ -40,6 +40,7 @@ import { ChonNhom } from '../fasttrack/NhanXet.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
 import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
 import { BaoLuuCase, DaDoi, DaiDaXoa, GiaTriSua, LyDoChan, NutXoa, OGoTuLuu, gioLuu } from './TaiCho.tsx';
+import { KhoiMiniTest } from './KhoiMiniTest.tsx';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 
@@ -179,11 +180,11 @@ export type VuaDoiPa = { paId: number; chu: string; hoanTac?: () => Promise<void
 /** Đích khi mở panel Case (v16 i1 · i2): một panel cho mọi lối vào, cuộn tới đúng phần, thẻ đích viền nhấn — form việc mở sẵn. */
 export type DichCase =
   | { loai: 'mo-ta' } | { loai: 'xac-nhan' } | { loai: 'them-pa' } | { loai: 'hoan-thanh' }
-  | { loai: 'pa'; paId: number } | { loai: 'ghi-ket-qua'; paId: number } | { loai: 'xac-nhan-pa'; paId: number };
+  | { loai: 'pa'; paId: number } | { loai: 'ghi-ket-qua'; paId: number } | { loai: 'xac-nhan-pa'; paId: number } | { loai: 'mini-test'; paId: number };
 
 /** Form đang mở trong một thẻ PA (thay view riêng cũ — [XM3]). */
-type FormThe = 'xac-nhan' | 'ghi' | 'ket-thuc' | { suaKq: number };
-const tenForm = (f: FormThe) => (f === 'xac-nhan' ? t('Xác nhận PA') : f === 'ghi' ? t('Kết quả PA') : f === 'ket-thuc' ? t('Kết thúc PA') : t('Sửa kết quả'));
+type FormThe = 'xac-nhan' | 'ghi' | 'ket-thuc' | 'mini-test' | { suaKq: number };
+const tenForm = (f: FormThe) => (f === 'xac-nhan' ? t('Xác nhận PA') : f === 'ghi' ? t('Kết quả PA') : f === 'mini-test' ? t('Mini Test') : f === 'ket-thuc' ? t('Kết thúc PA') : t('Sửa kết quả'));
 
 /** CV-3 (mockup v30 d4): dải điểm của Case — lượt mở / lặp gần nhất có điểm (`milestones`, như `ketQuaGanNhat`) + lượt có điểm trước đó. */
 export function diemCase(data: CaseDetail): { diem: number; kv: number | null; thieu: number | null; truoc: number | null } | null {
@@ -235,6 +236,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     if (!dichMo) return null;
     if (dichMo.loai === 'ghi-ket-qua') return [dichMo.paId, 'ghi'];
     if (dichMo.loai === 'xac-nhan-pa') return [dichMo.paId, 'xac-nhan'];
+    if (dichMo.loai === 'mini-test') return [dichMo.paId, 'mini-test'];
     return null;
   };
   const [mo, setMo] = useState<Record<number, boolean>>(() => {
@@ -952,7 +954,8 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
               /* TU2: b điền sẵn — b của lần ghi gần nhất; chưa có thì Số buổi cũ của PA quy chế (nhập dưới nhãn "/ 2 tuần"). */
               buoiKy: laTutor ? ketQua.find((f: any) => f.interventionId === iv.id && f.buoiDuKien != null)?.buoiDuKien ?? (iv.coTongBuoi ? null : iv.soBuoi ?? null) : null,
             }} />
-        ) : formHien === 'ket-thuc' ? <KetThucSom iv={iv} hoanThanhCase={paCuoiHoanThanh(data, iv.id) ? { caseId: data.id } : null} onThoi={() => setForm(null)} onXong={() => { setForm(null); lamMoi(); }} />
+        ) : formHien === 'mini-test' ? (iv.miniTestId ? <KhoiMiniTest miniTestId={iv.miniTestId} onXong={() => { setForm(null); lamMoi(); }} /> : null)
+        : formHien === 'ket-thuc' ? <KetThucSom iv={iv} hoanThanhCase={paCuoiHoanThanh(data, iv.id) ? { caseId: data.id } : null} onThoi={() => setForm(null)} onXong={() => { setForm(null); lamMoi(); }} />
         : <SuaKetQuaPanel key={`sua-${formHien.suaKq}`} followupId={formHien.suaKq} {...chung} studentId={data.student?.id} onSaved={onXongForm} />}
     </KhungTrongThe.Provider>
   );

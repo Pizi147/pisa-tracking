@@ -327,7 +327,8 @@ export async function runPrS5fATests(t: YThucTestKit) {
     /* Việc tiếp không nhồi mô tả dài của PA hệ thống. */
     assert(d.tenPaViecTiep('bo_tro_mien_phi', '1 buổi miễn phí (P) · 1 tuần · Mini Test sau buổi cuối · không tính phí học sinh') === 'Bổ trợ miễn phí'
       && d.tenPaViecTiep('tutor', 'Kèm 1-1 Reading') === 'Kèm 1-1 Reading', 'tenPaViecTiep');
-    assert(/homNay >= mt\.ngayDuKien/.test(src('web/src/modules/students/KetLuanKhoa.tsx')), 'nút Ghi Mini Test chỉ từ ngày buổi cuối');
+    /* N126 ㉓ (thay PR-S5F-a "chỉ từ ngày buổi cuối"): nút mở khối Mini Test của thẻ PA ngay — không phụ thuộc ngày ghi kỳ, cùng lối Công việc. */
+    assert(!/homNay >= mt\.ngayDuKien/.test(src('web/src/modules/students/KetLuanKhoa.tsx')) && /viec: 'mini-test'/.test(src('web/src/modules/students/StudentDetailPage.tsx')), 'nút Ghi Mini Test mở khối Mini Test');
 
     /* ket-luan-ft (PR-KV): em BE chưa đủ điểm MT0 → 400, không chèn dòng Lộ trình tiếp theo. */
     const be2 = lopMoi({ kind: 'BE', tuanHienTai: 11 });
