@@ -8,7 +8,7 @@ export const EN_N108 = {
   'Máy giữ hướng đã chốt, không hỏi.': 'The system keeps the decided path and does not ask.',
   'Cần đổi: vào <b>Chuyển lớp</b> sửa tay.': 'To change it: open <b>Class transfer</b> and edit by hand.',
   'Tab <b>Lịch thi</b>: HV <b>Chưa chốt ngày thi</b> ở đầu danh sách.': 'Tab <b>Exam dates</b>: students with <b>Exam date not set</b> are at the top.',
-  'Bấm ô lịch thi: chọn <b>Ngày thi</b> hoặc <b>Tháng dự kiến</b>.': 'Click the exam cell: choose <b>Exam date</b> or <b>Expected month</b>.',
+  'Bấm ô lịch thi: gõ <b>dd/mm/yyyy</b> (ngày thi) hoặc <b>mm/yyyy</b> (tháng dự kiến).': 'Click the exam cell: type <b>dd/mm/yyyy</b> (exam date) or <b>mm/yyyy</b> (expected month).',
   'Việc TVV chuyển về Head: Trao đổi với PH ở tab Ý thức & Phối hợp; Sau thi, Bổ sung hồ sơ ở Việc quản lý.': 'Counsellor tasks that fall to the Head: Talk with parents under Conduct & coordination; After exam and Missing info under Management tasks.',
   'Mở <b>Công việc</b>: <b>Trao đổi với PH</b> · <b>Sau thi</b> · <b>Bổ sung hồ sơ</b>; nhóm trống ẩn.': 'Open <b>Tasks</b>: <b>Parent call</b> · <b>After exam</b> · <b>Complete profile</b>; empty groups are hidden.',
   'HV vào Lưu trữ: Trao đổi với PH ẩn, hạn dừng; Bổ sung hồ sơ hết.': 'The student goes to Archive: parent calls hide and deadlines stop; profile tasks end.',

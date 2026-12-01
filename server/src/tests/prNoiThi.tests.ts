@@ -6,6 +6,7 @@ export async function runPrNoiThiTests(t: any) {
   const { check, assert, assertThrows, conn, P } = t;
   console.log('\nLICH-THI-NOI-THI · nơi thi ở tab Lịch thi');
   const lt: any = await import('../classes/lichThi.ts');
+  const d: any = await import('../../../shared/domain/index.ts');
   const mig: any = await import('../migrate/prNoiThi.ts');
   const Database = (await import('libsql')).default as any;
   const fs = await import('node:fs');
@@ -47,9 +48,30 @@ export async function runPrNoiThiTests(t: any) {
     tam.close();
   });
 
-  check('NOI-THI (4) · hộp sửa lịch thi: đổi Tháng dự kiến ↔ Ngày thi là hai ô ONgay khác `key` (ô ngày không giữ chữ tháng "12/2026"); "Chốt ngày" chỉ bật khi có ngày hợp lệ', () => {
+  check('N121 (1) · MỘT ô lịch thi: gõ dd/mm/yyyy = chốt ngày, mm/yyyy = tháng dự kiến; sai dạng báo tại ô; tháng đã qua bị chặn', () => {
+    const H = '2026-12-01';
+    const ngay = d.docONgay('19/12/2026', 'ngay-hoac-thang', H).iso;
+    const thang = d.docONgay('01/2027', 'ngay-hoac-thang', H).iso;
+    assert(ngay === '2026-12-19' && thang === '2027-01', `đọc hai dạng: ${ngay} · ${thang}`);
+    assert(d.docONgay('13/2027', 'ngay-hoac-thang', H).loi && d.docONgay('abc', 'ngay-hoac-thang', H).loi && d.docONgay('31/02/2027', 'ngay-hoac-thang', H).loi, 'sai dạng phải có lỗi');
+    assert(JSON.stringify(d.boLichTuONgay(ngay, H)) === JSON.stringify({ ketLuan: 'chot-ngay', ngay: '2026-12-19' }), 'ngày → chot-ngay');
+    assert(JSON.stringify(d.boLichTuONgay(thang, H)) === JSON.stringify({ ketLuan: 'chuyen-thang', thang: '2027-01' }), 'tháng → chuyen-thang');
+    assert(d.boLichTuONgay('2026-11', H) === null && d.boLichTuONgay('', H) === null && d.boLichTuONgay(null, H) === null, 'tháng đã qua / trống → không lưu');
+    assert(d.boLichTuONgay('2026-12', H)?.thang === '2026-12' && d.boLichTuONgay('2026-11-20', H)?.ngay === '2026-11-20', 'tháng này được; ngày đã qua vẫn ghi được (ghi muộn ngày đã thi)');
+    /* Máy chủ: tháng gõ vào ô lịch đè ngày đã chốt (về "Dự kiến"), ngày gõ vào đè tháng. */
+    const r1 = lt.luuLichThi(P.mbManager, cy, d.boLichTuONgay('2027-03-10', H));
+    const r2 = lt.luuLichThi(P.mbManager, cy, d.boLichTuONgay('2027-04', H));
+    assert(r1.coNgay && r1.lichThi.ngay === '2027-03-10' && !r2.coNgay && r2.thangDuKien === '2027-04', `${JSON.stringify(r1.lichThi)} · ${JSON.stringify(r2.lichThi)}`);
+  });
+
+  check('N121 (2) · hộp sửa lịch thi: MỘT ô ONgay "ngay-hoac-thang" (đã thi: chỉ ngày), không nút chuyển Tháng dự kiến / Ngày thi, không ô ghi chú; ghi chú chỉ ở cột Ghi chú', () => {
     const src = fs.readFileSync(path.resolve('web/src/modules/students/HangLichThi.tsx'), 'utf8');
-    assert(/<ONgay key="ngay" kieu="ngay"/.test(src) && /<ONgay key="thang" kieu="thang"/.test(src), 'hai ô ONgay thiếu key riêng — đổi đoạn sẽ dùng lại chữ của ô kia');
-    assert(/const duoc = ngayKieu \? !!ngay : !!thang;/.test(src) && /disabled=\{!duoc \|\| khoa\}/.test(src), 'nút chính phải tắt khi chưa có ngày / tháng hợp lệ');
+    const goc = fs.readFileSync(path.resolve('web/src/modules/students/GocLichThi.tsx'), 'utf8');
+    const hop = src.slice(src.indexOf('export function HopLich'), src.indexOf('const CHU_KET_LUAN'));
+    assert((hop.match(/<ONgay /g) ?? []).length === 1 && /kieu=\{r\.buoc === 'cho-kq' \? 'ngay' : 'ngay-hoac-thang'\}/.test(hop), 'hộp phải có đúng MỘT ô ONgay ngày-hoặc-tháng');
+    assert(!/Tháng dự kiến/.test(hop) && !/setNgayKieu|aria-pressed/.test(hop), 'còn nút chuyển Tháng dự kiến / Ngày thi');
+    assert(!/ghiChu|Ghi chú/.test(hop), 'hộp lịch còn ô ghi chú (trùng cột Ghi chú)');
+    assert(/disabled=\{!body \|\| khoa\}/.test(hop), 'nút chính phải tắt khi chưa có ngày / tháng hợp lệ');
+    assert(!/hanh\.suaGhi|suaGhi: \(/.test(src) && !/suaGhi: setSuaGhi/.test(goc) && !/\+ \$\{t\('Ghi chú'\)\}|Sửa ghi chú'\)/.test(src.slice(src.indexOf('export function DaiMo'))), 'còn nút "+ Ghi chú" / "Sửa ghi chú" ở Làm tiếp');
   });
 }

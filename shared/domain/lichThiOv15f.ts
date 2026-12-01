@@ -104,6 +104,17 @@ export function ketLuanHienTai(i: { coNgay: boolean; thangDuKien: string | null;
 }
 
 /**
+ * N121 (chủ SP 02/12): MỘT ô lịch thi (`ONgay kieu="ngay-hoac-thang"`) → thân PUT `/hoc-vien-lop/lich-thi/:id`: ngày → chốt ngày, tháng → tháng dự kiến.
+ * Tháng đã qua (trước tháng của `homNay`) → null (như ô tháng cũ `toiThieu`); ngày đã qua vẫn ghi được (ghi muộn ngày đã thi). Trống / sai → null.
+ */
+export function boLichTuONgay(iso: string | null | undefined, homNay: string):
+  { ketLuan: 'chot-ngay'; ngay: string } | { ketLuan: 'chuyen-thang'; thang: string } | null {
+  if (iso && NGAY.test(iso)) return { ketLuan: 'chot-ngay', ngay: iso };
+  if (laThangIso(iso) && iso >= homNay.slice(0, 7)) return { ketLuan: 'chuyen-thang', thang: iso };
+  return null;
+}
+
+/**
  * Điều cần ghi vào lịch chuẩn cho một kết luận (`examDate` của `updateCycle`: ngày ISO · tháng `yyyy-mm` · trống = xoá). `undefined` = không đổi lịch.
  * Lỗi nhập trả `{ loi }` (máy chủ đổi thành 400). "Đặt tháng" ở em chưa có dự kiến là "Chuyển tháng" không có tháng cũ.
  */

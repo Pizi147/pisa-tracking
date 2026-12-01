@@ -10,7 +10,7 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import {
-  CotGhi, CotLich, CotMt, CotSos, CotTarget, ChuLop, DaiMo, HopLich, NutMo, TenEm, laHop, locThiCua,
+  CotGhi, CotLich, CotMt, MUC_DICH_GHI_CHU, CotSos, CotTarget, ChuLop, DaiMo, HopLich, NutMo, TenEm, laHop, locThiCua,
   type Hanh, type Hang, type HangHien, type LocThi, type LuuBody,
 } from './HangLichThi.tsx';
 import {
@@ -53,7 +53,7 @@ const COT_LICH: CotBang[] = [
   { key: 'target', nhan: 'Target', kieu: 'chu', rong: 100 },
   { key: 'mt', nhan: t('MT gần nhất'), kieu: 'chu', rong: 160 },
   { key: 'sos', nhan: 'SOS', kieu: 'chu', rong: 180 },
-  { key: 'ghi', nhan: t('Ghi chú'), kieu: 'chu', linhHoat: true },
+  { key: 'ghi', nhan: t('Ghi chú'), kieu: 'chu', linhHoat: true, goiY: MUC_DICH_GHI_CHU },
   { key: 'mo', nhan: '', kieu: 'nut', rong: 52 },
 ];
 const [C_TEN, C_LICH, C_TARGET, C_MT, C_SOS, C_GHI, C_MO] = COT_LICH;
@@ -182,7 +182,7 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, onIds, ds, locTren,
     if (laHop(nut)) { setPanel(null); setHop(hop?.id === r.studentId ? null : { id: r.studentId, nut }); return; }
     if (r.cycleId) { setHop(null); setPanel({ id: r.studentId, cycleId: r.cycleId, ten: r.ten, lop: r.classCode, nut }); }
   };
-  const hanh: Hanh = { hop, panel, bam, suaGhi: setSuaGhi, moCase: onMoCase, ds };
+  const hanh: Hanh = { hop, panel, bam, moCase: onMoCase, ds };
   const khoang = `${nhanThang(tu)} → ${nhanThang(den)}`;
   const oGhi = (r: HangHien, the?: boolean) => (
     <CotGhi r={r} khoa={!r.coTheSua || r.tt?.kieu === 'luu'} hienNhan={the} sua={suaGhi === r.studentId}
@@ -205,7 +205,7 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, onIds, ds, locTren,
           <OBang c={C_GHI}>{oGhi(r)}</OBang>
           <OBang c={C_MO}><NutMo r={r} mo={dangMo} onMo={() => doiMo(r.studentId)} /></OBang>
         </tr>
-        {hopMo && <tr className="lt-r-hop"><td colSpan={COT_LICH.length}><HopLich key={hopMo} r={r} nut={hopMo} onHuy={() => setHop(null)} onLuu={(b) => luu(r, b)} /></td></tr>}
+        {hopMo && <tr className="lt-r-hop"><td colSpan={COT_LICH.length}><HopLich key={hopMo} r={r} onHuy={() => setHop(null)} onLuu={(b) => luu(r, b)} /></td></tr>}
         {dangMo && <tr className="lt-r-dai"><td colSpan={COT_LICH.length}><DaiMo r={r} hanh={hanh} /></td></tr>}
       </Fragment>
     );
@@ -224,7 +224,7 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, onIds, ds, locTren,
         <li className={dangMo || hopMo ? 'lt-mo' : ''} onClick={bamDong(r.studentId)}>
           <div className="lt-the-1"><TenEm r={r} ds={ds} /><NutMo r={r} mo={dangMo} onMo={() => doiMo(r.studentId)} /></div>
           <div className="lt-the-lich"><CotLich r={r} hanh={hanh} /></div>
-          {hopMo && <HopLich key={hopMo} r={r} nut={hopMo} the onHuy={() => setHop(null)} onLuu={(b) => luu(r, b)} />}
+          {hopMo && <HopLich key={hopMo} r={r} the onHuy={() => setHop(null)} onLuu={(b) => luu(r, b)} />}
           {!hopMo && <div className="lt-the-diem">
             <span>Target <b className="tabular-nums"><CotTarget r={r} /></b></span>
             {st?.overall != null && <span>{st.attemptLabel} <span className={`lt-diem ${dat === true ? 'dat' : dat === false ? 'duoi' : ''}`}>{fmtBand(st.overall)}</span></span>}
