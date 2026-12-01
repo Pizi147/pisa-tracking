@@ -4,7 +4,7 @@ import { t } from '../../../shared/i18n/index.ts';
 /** dd/mm — hạn cụ thể trên dòng panel. */
 const ngayNgan = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { ATTEMPT_KIND_SHORT, addDaysIso, hanKqPaHieuLuc, quaHan30, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, daiDienNhomBoTro, baiId, duongCase, duongDotTest, nhanLoaiXuLy, nhanTuanGhiKetQua, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type AttemptKind, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv, nhomViPham, nhanNhomViPham } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, addDaysIso, soNgayKyKqPa, hanKqPaHieuLuc, quaHan30, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, daiDienNhomBoTro, baiId, duongCase, duongDotTest, nhanLoaiXuLy, nhanTuanGhiKetQua, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type AttemptKind, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv, nhomViPham, nhanNhomViPham } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_PR_RESET_HAN_CASE } from '../migrate/prResetHanCase.ts';
 import { bangLop, boVaiBpxl, can, classScopeSql, isCoreTeacherOf, scopeFor, themLopCu, type Principal, type Scope } from '../permissions.ts';
@@ -581,9 +581,13 @@ export const parseObligation = (id: number) => ({ interventionId: Math.floor(id 
  * Các kỳ (k = 0…N−1, OV-12a: kỳ hai tuần) của khoảng ghi bù, N = `nhanTuanGhiKetQua(hạn, den).soKy` — cùng hàm với tiêu đề "ghi bù N kỳ" ở form ghi kết quả.
  * PR-S6F-b (Q21): kỳ k có hạn CHƯA qua lúc ghi (`due + 14k >= den`, ví dụ ghi đúng Thứ Ba hạn của kỳ cuối) là ĐÚNG hạn — không bỏ khỏi mẫu số.
  */
-function tuanGhiBu(due: string, den: string): { k: number; dung: boolean }[] {
-  return Array.from({ length: nhanTuanGhiKetQua(due, den).soKy }, (_, k) => ({ k, dung: addDaysIso(due, 14 * k) >= den }));
+function tuanGhiBu(due: string, den: string, ky = 14): { k: number; dung: boolean }[] {
+  /* L-1 (PTA 02/12): kỳ dài `ky` ngày = `soNgayKyKqPa` của PA (PA 1 buổi 7 ngày — N131, như hạn kỳ ở Công việc); 14 = như `nhanTuanGhiKetQua` cũ. */
+  const soKy = ky === 14 ? nhanTuanGhiKetQua(due, den).soKy : den <= due ? 1 : Math.floor((Date.parse(den) - Date.parse(due)) / (ky * 86_400_000)) + 1;
+  return Array.from({ length: soKy }, (_, k) => ({ k, dung: addDaysIso(due, ky * k) >= den }));
 }
+/** Số ngày một kỳ của PA (cột đọc kèm câu) — CÙNG hàm hạn kỳ của Công việc. */
+const kyCua = (r: { bat_dau?: string | null; so_buoi?: number | null; due: string }) => soNgayKyKqPa(String(r.bat_dau ?? r.due).slice(0, 10), r.so_buoi);
 
 /**
  * RESET-HAN-CASE [XM-2] (chủ SP 06/11 "Xoá luôn"): lần ghi Kết quả PA TRỄ có hạn trước NGÀY RESET (giá trị khoá `demo_config` reset) không vào
@@ -603,24 +607,26 @@ function obligations(caseIds: number[], today: string, from: string | null, to: 
     const ph = chunk.map(() => '?').join(',');
     for (const r of db()
       .prepare(
-        `SELECT f.intervention_id AS iv, f.cycle_no AS cycle, MIN(f.cycle_due) AS due, MIN(f.late) AS late, MIN(f.observed_on) AS ghi, MIN(f.case_id) AS ca
-           FROM case_followups f
+        `SELECT f.intervention_id AS iv, f.cycle_no AS cycle, MIN(f.cycle_due) AS due, MIN(f.late) AS late, MIN(f.observed_on) AS ghi, MIN(f.case_id) AS ca,
+                MIN(COALESCE(iv.started_date, iv.cycle_started_on)) AS bat_dau, MIN(iv.so_buoi) AS so_buoi
+           FROM case_followups f JOIN case_interventions iv ON iv.id = f.intervention_id
           WHERE f.case_id IN (${ph}) AND f.intervention_id IS NOT NULL AND f.cycle_no IS NOT NULL AND f.cycle_due IS NOT NULL
           GROUP BY f.intervention_id, f.cycle_no`,
       )
       .all(...chunk) as any[]) {
       if (r.due >= today) continue;
       /* Đúng hạn: một nghĩa vụ đúng. Trễ: mỗi kỳ ghi bù là một nghĩa vụ trễ. */
-      const ks = r.late === 0 ? [{ k: 0, dung: true }] : tuanGhiBu(r.due, r.ghi ?? today);
+      const ky = kyCua(r);
+      const ks = r.late === 0 ? [{ k: 0, dung: true }] : tuanGhiBu(r.due, r.ghi ?? today, ky);
       for (const { k, dung } of ks) {
-        const han = addDaysIso(r.due, 14 * k);
+        const han = addDaysIso(r.due, ky * k);
         if (!dung && han < mocReset) continue;   // [XM-2] tắt: trễ trước reset không tính
         if (inPeriod(han)) { den.set(obligationId(r.iv, r.cycle, k), dung); chiTiet?.set(obligationId(r.iv, r.cycle, k), { han, ghi: r.ghi ? String(r.ghi).slice(0, 10) : null, iv: r.iv, caseId: r.ca }); }
       }
     }
     for (const r of db()
       .prepare(
-        `SELECT iv.id, iv.cycle_no AS cycle, iv.action_due AS due, iv.case_id AS ca FROM case_interventions iv
+        `SELECT iv.id, iv.cycle_no AS cycle, iv.action_due AS due, iv.case_id AS ca, COALESCE(iv.started_date, iv.cycle_started_on) AS bat_dau, iv.so_buoi FROM case_interventions iv
            JOIN sos_cases sc ON sc.id = iv.case_id JOIN students s ON s.id = sc.student_id
           WHERE iv.case_id IN (${ph}) AND ${PA_NO_KET_QUA('iv', 'sc', 's')}   -- L-1: CÙNG điều kiện việc Kết quả PA ở Công việc (cauPaGhiKetQua)
             AND iv.action_due IS NOT NULL AND iv.action_due < ?
@@ -629,10 +635,11 @@ function obligations(caseIds: number[], today: string, from: string | null, to: 
       .all(...chunk, today) as any[]) {
       /* Chưa ghi: mỗi kỳ đã bỏ quên là một nghĩa vụ trễ (PA bỏ quên nhiều kỳ không còn chỉ tính 1). */
       /* Tuần chưa tới hạn (`dung`) chưa phải nghĩa vụ — chưa ghi thì chỉ tuần đã qua hạn mới tính. */
-      for (const { k } of tuanGhiBu(r.due, today).filter((x) => !x.dung)) {
-        if (!inPeriod(addDaysIso(r.due, 14 * k))) continue;
+      const ky = kyCua(r);
+      for (const { k } of tuanGhiBu(r.due, today, ky).filter((x) => !x.dung)) {
+        if (!inPeriod(addDaysIso(r.due, ky * k))) continue;
         den.set(obligationId(r.id, r.cycle, k), false);
-        chiTiet?.set(obligationId(r.id, r.cycle, k), { han: addDaysIso(r.due, 14 * k), ghi: null, iv: r.id, caseId: r.ca });
+        chiTiet?.set(obligationId(r.id, r.cycle, k), { han: addDaysIso(r.due, ky * k), ghi: null, iv: r.id, caseId: r.ca });
       }
     }
   }
