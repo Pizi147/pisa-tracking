@@ -839,7 +839,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   /* P1-04: "Bổ sung hồ sơ thiếu" — cùng điều kiện `viecHoSoTvv` (em chưa lưu trữ, lớp đang học còn mở; lộ trình đang chạy; 4 trường) từ dòng đã nạp, 0 câu. */
   const cyChay = allCycles.find((c: any) => c.status === 'active') ?? null;
   const thieuHs = !s.archived_at && current?.class_status === 'active' ? missingForStudent({
-    cycle: cyChay ? { start_period_id: cyChay.start_period_id, target_score: cyChay.target_score } : null,
+    cycle: cyChay ? { start_period_id: cyChay.start_period_id, target_score: cyChay.target_score, khong_cam_ket: cyChay.khong_cam_ket } : null,
     student: { dob: s.dob, email: s.email }, isFastTrack: !!current.is_fast_track,
   }).map((m) => m.label) : [];
   const viec = viecCuaHocVien(p, studentId, board, {
