@@ -41,7 +41,7 @@ function quaHeadDuyet(tuyen: Tuyen | null | undefined, soNgay: number): Tuyen | 
     ngay: null, han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false };
   /* Sau Head duyệt: "Đã thực hiện" (người đang giữ bước Xử lý) và "Trao đổi với PH" chạy cùng lúc — như máy chủ dựng khi đã gửi (mockup v27 T1-375 · T2). */
   const xl = tuyen.buoc[i];
-  const thucHien: BuocTuyen = { ...head, khoa: 'thuc-hien-du-kien', ten: t('Đã thực hiện'), chiTiet: t('sau khi duyệt'), nguoi: xl.nguoi, laToi: xl.laToi, cungLuc: true };
+  const thucHien: BuocTuyen = { ...head, khoa: 'thuc-hien-du-kien', ten: t('Thực hiện xử lý'), chiTiet: t('sau khi duyệt'), nguoi: xl.nguoi, laToi: xl.laToi, cungLuc: true };
   const sau = tuyen.buoc.slice(i + 1).map((b) => (b.trangThai === 'cho' && !b.cha ? { ...b, chiTiet: t('sau khi duyệt'), cungLuc: true } : b));
   return { ...tuyen, buoc: [...tuyen.buoc.slice(0, i + 1), head, thucHien, ...sau], tong: tuyen.tong + 2 };
 }
@@ -155,7 +155,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
         <div key={v.id} className="grid gap-1">
           <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-400">
             <span className="rounded-md border border-[color:var(--accent)] px-1.5 text-xs font-semibold leading-5 text-[color:var(--accent)]">{t('Yêu cầu xử lý')}</span>
-            {v.reportedByName && <span><b className="font-semibold text-slate-100">{v.reportedByName}</b> {t('ghi')} · {ngay(v.reportedOn, homNay)}</span>}
+            {v.reportedByName && <span><b className="font-semibold text-slate-100">{v.reportedByName}</b> · {ngay(v.reportedOn, homNay)}</span>}{/* N126 ④: bỏ chữ "ghi" */}
             <span className="ml-auto tabular-nums">{t('Trong 2 tuần:')} <b className="font-semibold text-slate-100">{soHaiTuan}</b> / 3 {t('vi phạm')}</span>
           </p>
           <ul className="m-0 list-none p-0 text-sm text-slate-100"><li><DongViPham v={v} ngay={ngay(v.occurredOn, homNay)} moSan /></li></ul>
@@ -339,11 +339,12 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       <DongViPham v={v} ngay={ngay(v.occurredOn, homNay)}
         truoc={<label className="-m-3 shrink-0 cursor-pointer p-3"><input type="checkbox" className="mt-0.5 block" checked={chon.has(v.id)} onChange={() => doi(v.id)}
           aria-label={`${ngay(v.occurredOn, homNay)} ${dich(v.categoryLabel)}: ${v.ten}`} /></label>}
-        /* TUYEN-1 (mockup v27 T1): một dòng "Nhóm — tên" · "{người} ghi" sát phải; nhãn trạng thái chỉ khi khác "Cần xử lý" (mặc định của danh sách này). */
+        /* TUYEN-1 (mockup v27 T1): một dòng "Nhóm — tên" · người ghi sát phải (N126 ④: tên, không chữ "ghi"); nhãn trạng thái chỉ khi khác "Cần xử lý" và khác
+           "Quá hạn" (N126 ④: hạn đã ở đầu panel — không lặp từng dòng). */
         tienTo={dich(v.categoryLabel)}
-        phu={<span className="flex shrink-0 items-center gap-2 pt-px">{v.trangThai !== 'can_xu_ly' && <NhanViPham t={v.trangThai} nhan={dich(v.nhanTrangThai)} />}
-          {v.reportedByName && <span className="whitespace-nowrap text-[13px] text-dim max-sm:hidden">{t('{ten} ghi', { ten: v.reportedByName })}</span>}</span>}
-        duoi={v.reportedByName ? <span className="sm:hidden">{t('{ten} ghi', { ten: v.reportedByName })}</span> : undefined} />
+        phu={<span className="flex shrink-0 items-center gap-2 pt-px">{v.trangThai !== 'can_xu_ly' && v.trangThai !== 'qua_han' && <NhanViPham t={v.trangThai} nhan={dich(v.nhanTrangThai)} />}
+          {v.reportedByName && <span className="whitespace-nowrap text-[13px] text-dim max-sm:hidden">{v.reportedByName}</span>}</span>}
+        duoi={v.reportedByName ? <span className="sm:hidden">{v.reportedByName}</span> : undefined} />
     </li>
   );
 
