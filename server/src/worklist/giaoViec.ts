@@ -220,7 +220,7 @@ export function docViec(loai: LoaiGiao, id: number): Viec {
     mo = r.trang_thai === 'mo';
     tieuDe = `${r.measure_id ? 'Lần xử lý' : 'Vi phạm'} bị trả lại · ${ten(r)}`;
   } else {
-    const u = nguoiMeeting(r.phan, r.branch_id ?? branchId, branchId, r.nguoi_luat, tvv).u;   // QUYỀN-DÒNG: cùng hàm với Công việc / Tuyến
+    const u = nguoiMeeting(r.phan, branchId, r.nguoi_luat, tvv).u;   // QUYỀN-DÒNG: cùng hàm với Công việc / Tuyến
     macDinh = u ? [u] : [];
     mo = r.trang_thai === 'mo';
     tieuDe = `${TEN_PHAN[r.phan as PhanMeeting]} · Meeting CX/GĐCN · ${ten(r)}`;
@@ -1530,15 +1530,16 @@ export function luatMeeting(phan: string, cn: number | null, nguoiLuat: number |
 }
 /**
  * QUYỀN-DÒNG (chủ SP 02/12): MỘT người giữ phần Meeting chưa giao tay — Công việc (dòng "của tôi" / người đứng tên), panel + đường ghi (`docViec` → `phuTrach`), Tuyến
- * dùng CHUNG. N58 / N74: người theo luật (`luatMeeting`, CN của phần) → Xếp lịch: TVV của em CÒN VAI ở CN em (hết vai = chưa có TVV) → MỘT Head (`headCua`, CN em).
- * 0 câu thêm (bộ nhớ request).
+ * dùng CHUNG. N58 / N74: người theo luật (`luatMeeting`) → Xếp lịch: TVV của HV CÒN VAI (hết vai = chưa có TVV) → MỘT Head (`headCua`).
+ * `cn` = chi nhánh HIỆN TẠI của HV cho CẢ luật lẫn người lùi (PTA 02/12, N74 "chi nhánh HV"): `meeting_phan.branch_id` chỉ là ảnh chụp để lọc theo chỉ mục,
+ * đồng bộ khi HV đổi CN — đọc nó cho luật mà CN HV cho người lùi thì hai nửa có thể lệch nhau. Phần HV chưa có CN → nơi gọi truyền CN của phần. 0 câu thêm.
  */
-export function nguoiMeeting(phan: string, cnPhan: number | null, cnEm: number | null, nguoiLuat: number | null | undefined, tvv: number | null | undefined):
+export function nguoiMeeting(phan: string, cn: number | null, nguoiLuat: number | null | undefined, tvv: number | null | undefined):
   { u: number | null; luat: LuatMeeting | null; laTvv: boolean } {
-  const luat = luatMeeting(phan, cnPhan, nguoiLuat);
+  const luat = luatMeeting(phan, cn, nguoiLuat);
   if (luat) return { u: luat.u, luat, laTvv: false };
-  if (phan === 'xep_lich' && tvv && tvvConVai(tvv, cnEm)) return { u: tvv, luat: null, laTvv: true };
-  return { u: headCua(cnEm), luat: null, laTvv: false };
+  if (phan === 'xep_lich' && tvv && tvvConVai(tvv, cn)) return { u: tvv, luat: null, laTvv: true };
+  return { u: headCua(cn), luat: null, laTvv: false };
 }
 /**
  * RA-2711 (rà #2290): phần Meeting CHƯA SINH (bước ○ của Tuyến) — VAI giữ phần ở chi nhánh em theo thứ tự vai của phần (Xếp lịch: BPXL · Kết quả: GĐCN → CX) + mọi
@@ -1668,7 +1669,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
      LEFT JOIN classes vc ON u.loai = 'van_hanh' AND vc.id = u.bl
     WHERE s.id IS NOT NULL OR u.loai IN ('van_hanh', 'nhan_tin')`, ...thamSo).map((r) => ({ ...r }));
   /* QUYỀN-DÒNG: người giữ theo luật (kể cả lùi TVV còn vai → Head) — CÙNG hàm với panel / Tuyến (`nguoiMeeting`). */
-  for (const r of rows) if (r.loai === 'meeting') r.vai_id = nguoiMeeting(r.phan, r.pb ?? r.em_branch ?? null, r.em_branch ?? r.pb ?? null, r.vai_id, r.tvv).u;
+  for (const r of rows) if (r.loai === 'meeting') r.vai_id = nguoiMeeting(r.phan, r.em_branch ?? r.pb ?? null, r.vai_id, r.tvv).u;
   /* 4.6: hạn mặc định + còn việc của Xử lý vi phạm / Đã thực hiện theo luật Ý thức (một nguồn với dòng GVCN) — chỉ khi có dòng giao (thường 0, 0 câu). */
   const yt = rows.filter((r) => r.loai === 'xu_ly' || r.loai === 'da_thuc_hien');
   const emYt = yt.length ? trangThaiYThuc([...new Set(yt.map((r) => r.student_id as number))], o.today) : null;
@@ -2030,7 +2031,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
   }
   for (const r of rows) {
     if (r.loai === 'meeting') {   // QUYỀN-DÒNG: cùng hàm với Công việc / panel / Tuyến
-      const g = nguoiMeeting(r.mp_phan, r.mp_cn ?? r.em_branch ?? null, r.em_branch ?? r.mp_cn ?? null, r.mp_nl, r.tvv);
+      const g = nguoiMeeting(r.mp_phan, r.em_branch ?? r.mp_cn ?? null, r.mp_nl, r.tvv);
       r.mp_vai = g.luat?.u ?? null; r.mp_vai_key = g.luat?.vai ?? null; r.mp_giu = g.u; r.mp_tvv = g.laTvv;
     }
     const loai = r.loai as LoaiTheoDoi;

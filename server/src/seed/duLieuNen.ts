@@ -112,7 +112,8 @@ export function napDuLieuNen(conn: any, now: string): { roleId: Map<string, numb
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('pr_tinh_lui_phan_cong_da_chay', now, now);
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('pr_ve_lop_luc_thi_da_chay', now, now);   // VE-LOP-LUC-THI: DB mới — chuyển lớp đã giữ lượt ở lớp lúc thi (#2175)
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('pr_luu_tru_dong_da_chay', now, now);   // LUU-TRU-DONG: DB mới — vào Lưu trữ đã đóng việc từ đầu
-  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('pr_ky_vong_tu_dat_da_chay', now, now);   // KY-VONG-MT0: DB mới không có "Không đạt" cũ khi MT0 đạt   // TINH-LUI-PC: DB mới — phân công khai đúng ngày từ đầu, không tính lùi
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('pr_ky_vong_tu_dat_da_chay', now, now);
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('pr_vai_moi_chot_meeting_da_chay', now, now);   // QUYỀN-DÒNG (N74): DB mới — phần Meeting chốt người lúc sinh, không chốt bù   // KY-VONG-MT0: DB mới không có "Không đạt" cũ khi MT0 đạt   // TINH-LUI-PC: DB mới — phân công khai đúng ngày từ đầu, không tính lùi
   /* LG-3: mốc bật việc GV "Viết Báo cáo PH" = ngày dựng DB (giờ VN); seed ghi đè = ngày demo. */
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_MOC_BC_PH_VIEC_GV, ngayTheoGioVN(now) ?? now, now);
   /* VH-1 (N59): 4 nhóm Vận hành khởi đầu + khoá — migrate `prVanHanh` chỉ chuyển group_key / người theo dõi cũ một lần trên DB cũ. */
