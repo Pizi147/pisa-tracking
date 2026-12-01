@@ -179,6 +179,17 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
       setDangSua(false); setDaBam(false); reload();
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
   };
+  /* ④c (PTA 03/12): mở lại phiếu đã xác nhận — về chưa xác nhận, nhận xét giữ làm nháp; xác nhận lại bằng nút Xác nhận như thường (không hộp hỏi: lui được ngay). */
+  const moLai = async () => {
+    if (!em) return;
+    setBusy(true);
+    try {
+      await api.post(`/lenh-chuyen/${em.lenhId}/mo-lai`, {});
+      invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students');
+      toast.push('ok', t('Đã mở lại bàn giao {ten} — sửa xong thì Xác nhận lại', { ten: em.ten }));
+      setDangSua(false); setDaBam(false); reload();
+    } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
+  };
   /*
    * N126 ⑩ · N128 ② (chủ SP 02/12): câu từng môn = ô bấm là viết, tự lưu khi rời ô (như Bàn giao môn) — bỏ "Viết" + Lưu + Đóng. GVCN / Head viết thay phần GVBM
    * được: máy chủ ghi đúng người viết (`nguoi_ghi`, `dien_thay`, nhật ký) và việc GVBM tính xong (đếm theo câu đã có). Ô rỗng không lưu (máy chủ đòi một câu).
@@ -263,7 +274,10 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
           <span className="text-[13px] font-semibold text-late" role="status">{t('Thiếu nhận xét')} · <button type="button" className="border-0 bg-transparent p-0 font-semibold text-[color:var(--accent)] hover:underline"
             onClick={() => { const o = document.getElementById('o-nhan-xet'); o?.scrollIntoView({ block: 'center' }); o?.focus(); }}>{t('Tới ô')}</button></span>
         ) : ghi && em && !em.xacNhan ? <span className="text-[13px] text-dim">{t('Tự lưu khi rời ô')}</span> : undefined,
-        phu: gopTiep ? <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => void xacNhan()} disabled={busy}>{dich(CHU_CHUYEN_LOP.banGiao)}</button> : undefined,
+        phu: gopTiep ? <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => void xacNhan()} disabled={busy}>{dich(CHU_CHUYEN_LOP.banGiao)}</button>
+          : !suaPhieu && !chiDoc && em?.xacNhan && em.suaDuoc && (ghi || dto.nguoiXem.ql) ? (
+            <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => void moLai()} disabled={busy} title={t('Về chưa xác nhận — nhận xét giữ nguyên; việc GVBM không mở lại')}>{t('Mở lại')}</button>
+          ) : undefined,
         chinh: gopTiep && onTiep ? (
           <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luuRoiTiep(xacNhan, onTiep)} disabled={busy}>{t('Xác nhận · việc tiếp ›')}</button>
         ) : ghi && em && !em.xacNhan ? (

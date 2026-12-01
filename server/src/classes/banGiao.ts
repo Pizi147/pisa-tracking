@@ -48,7 +48,18 @@ type DongGiu = { skill: string | null; tu: string; den: string | null; core?: bo
 export const MOC_GVBM_SAU_XAC_NHAN = '2026-12-01';
 /** Lệnh còn việc GVBM: chưa xác nhận, hoặc xác nhận từ mốc bật (N80). */
 /* Mốc là NGÀY giờ VN; `xac_nhan_luc` là ISO UTC — so theo ngày VN (xác nhận 00:00–07:00 VN ngày mốc vẫn tính từ mốc). */
-const conViecGvbm = (l: { xac_nhan_luc?: string | null }) => !l.xac_nhan_luc || (ngayTheoGioVN(l.xac_nhan_luc) ?? l.xac_nhan_luc.slice(0, 10)) >= MOC_GVBM_SAU_XAC_NHAN;
+/* ④c (PTA 03/12): phiếu từng xác nhận rồi MỞ LẠI giữ ngày xác nhận ĐẦU trong `tu_dien.xacNhanCu` (cột `xac_nhan_cu` của câu đọc) — việc GVBM theo ngày đó, mở lại / xác nhận lại không sinh lại việc đã rời. */
+const conViecGvbm = (l: { xac_nhan_luc?: string | null; xac_nhan_cu?: string | null }) => {
+  const x = l.xac_nhan_cu ?? l.xac_nhan_luc;
+  return !x || (ngayTheoGioVN(x) ?? x.slice(0, 10)) >= MOC_GVBM_SAU_XAC_NHAN;
+};
+/** ④c: cột ngày xác nhận đầu của phiếu đã mở lại (null khi chưa từng mở lại). */
+const XAC_NHAN_CU_SQL = (l: string) => `json_extract(${l}.tu_dien, '$.xacNhanCu') AS xac_nhan_cu`;
+/** ④c: giữ `xacNhanCu` qua mọi lần chụp lại `tu_dien` (xác nhận lại · Sửa). */
+const giuXacNhanCu = (tuDien: string | null | undefined): { xacNhanCu?: string } => {
+  const x = tuDien ? (JSON.parse(tuDien).xacNhanCu as string | undefined) : undefined;
+  return x ? { xacNhanCu: x } : {};
+};
 /** Dòng `r` giữ môn ở ngày `ngay` (dòng kết thúc đúng ngày đó là của người sau). */
 const giuNgay = (r: DongGiu, ngay: string) => r.tu <= ngay && (!r.den || r.den > ngay);
 /** Dòng phân công ĐÃ KẾT THÚC của MỘT người ở lớp nguồn (`PC_CU_LENH_SQL`) — một câu nhỏ, nhớ theo request; chỉ đường quyền của người không là GVCN hiện tại. */
@@ -255,7 +266,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
   const ct = (nguon.programme_code ?? null) as string | null;
 
   const rows = conn.prepare(
-    `SELECT l.*, s.full_name, s.student_code, d.code AS dich_code, xn.full_name AS xn_ten, ${MDK_SQL('l')} AS mdk
+    `SELECT l.*, s.full_name, s.student_code, d.code AS dich_code, xn.full_name AS xn_ten, ${MDK_SQL('l')} AS mdk, ${XAC_NHAN_CU_SQL('l')}
        FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id
        LEFT JOIN classes d ON d.id = l.lop_dich_id LEFT JOIN users xn ON xn.id = l.xac_nhan_boi
       WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND ${CO_PHIEU_SQL('l')} ${f.lenhId ? 'AND l.id = ?' : ''}
@@ -352,7 +363,8 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
       };
     });
     const daGhi = mon.filter((m) => (m.noiDung && !m.lamLai) || m.cungGv).length;
-    const chup = r.tu_dien ? (JSON.parse(r.tu_dien) as { tuDien: TuDien; gvbmChuaBanGiao: string[] }) : null;
+    const chup0 = r.tu_dien ? (JSON.parse(r.tu_dien) as { tuDien?: TuDien; gvbmChuaBanGiao: string[] }) : null;
+    const chup = chup0?.tuDien ? (chup0 as { tuDien: TuDien; gvbmChuaBanGiao: string[] }) : null;   // ④c: phiếu mở lại chỉ còn `xacNhanCu` — đọc tự điền sống
     return {
       lenhId: r.id, studentId: r.student_id, ten: r.full_name, maHv: r.student_code, huong: r.huong, trangThaiLenh: r.trang_thai,
       lopDich: r.lop_dich_id ? { id: r.lop_dich_id, code: r.dich_code } : null, tuan: r.tuan_bat_dau, ngayXemLai: r.ngay_xem_lai ?? null, dot: tuanDotBanGiao(r.tuan_bat_dau),
@@ -489,7 +501,7 @@ export function xacNhanBanGiao(p: Principal, lenhId: number, nhanXetChung: strin
     const r = conn.prepare(
       `UPDATE lenh_chuyen_lop SET nhan_xet_chung = ?, tu_dien = ?, xac_nhan_boi = ?, xac_nhan_luc = ?, xac_nhan_thay = ?, sua_luc = ?
         WHERE id = ? AND xac_nhan_luc IS NULL`,
-    ).run(nx || null, JSON.stringify({ tuDien, gvbmChuaBanGiao: chuaBanGiao }), p.userId, luc, q.xacNhanThay ? 1 : 0, luc, lenhId);
+    ).run(nx || null, JSON.stringify({ tuDien, gvbmChuaBanGiao: chuaBanGiao, ...giuXacNhanCu(l.tu_dien) }), p.userId, luc, q.xacNhanThay ? 1 : 0, luc, lenhId);
     if (!r.changes) throw conflict('Phiếu vừa được xác nhận.');
     if (q.quaGiaoGvcn) ghiNguoiLam(p, 'ban_giao', l.lop_nguon_id);   // rà #2280 P1-A
     writeAudit({ actorUserId: p.userId, action: 'ban_giao.xac_nhan', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name, after: { lenhId, thay: q.xacNhanThay, gvbmChuaBanGiao: chuaBanGiao } });
@@ -542,6 +554,30 @@ function baoBoSung(p: Principal, l: any, mon: string) {
   }
 }
 
+/**
+ * ④c (PTA 03/12 — bảng rà chặn L5, "không khoá cứng"): GVCN lớp nguồn / Head MỞ LẠI phiếu đã xác nhận — về chưa xác nhận: nhận xét chung giữ làm nháp, phần tự
+ * điền đọc sống, việc GVCN hiện lại; việc GVBM KHÔNG sinh lại (ngày xác nhận đầu giữ ở `xacNhanCu`). Hành trình cũ đổi khoá (giữ làm lịch sử, xác nhận lại ghi
+ * sự kiện mới); nhật ký ghi người / lúc xác nhận trước. Cùng người được Sửa (`suaBanGiao`).
+ */
+export function moLaiBanGiao(p: Principal, lenhId: number): void {
+  const l = docLenhPhieu(lenhId);
+  if (l.trang_thai === 'huy') throw badRequest('Quyết định chuyển lớp đã huỷ — không mở lại bàn giao được.');
+  const q = quyenBanGiao(p, l, undefined, { ct: l.ct });
+  if (!q.xacNhan && !coTheRaLenh(boVaiCx(p), l.lop_nguon_id)) throw forbidden('Chỉ GVCN lớp nguồn hoặc Head mở lại được bàn giao.');
+  if (!l.xac_nhan_luc) throw conflict('Phiếu chưa xác nhận — viết nhận xét chung rồi Xác nhận bàn giao.');
+  tx(() => {
+    const conn = db();
+    const xacNhanCu = giuXacNhanCu(l.tu_dien).xacNhanCu ?? l.xac_nhan_luc;
+    const r = conn.prepare(
+      `UPDATE lenh_chuyen_lop SET xac_nhan_boi = NULL, xac_nhan_luc = NULL, xac_nhan_thay = 0, tu_dien = ?, sua_luc = ? WHERE id = ? AND xac_nhan_luc = ?`,
+    ).run(JSON.stringify({ xacNhanCu }), mocNghiepVu(), lenhId, l.xac_nhan_luc);
+    if (!r.changes) throw conflict('Phiếu vừa đổi — tải lại rồi thử lại.');
+    conn.prepare(`UPDATE journey_events SET dedup_key = dedup_key || ? WHERE dedup_key = ?`).run(`:mo_lai:${nowIso()}`, `ban_giao:${lenhId}`);
+    writeAudit({ actorUserId: p.userId, action: 'ban_giao.mo_lai', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name,
+      before: { lenhId, xacNhanLuc: l.xac_nhan_luc, xacNhanBoi: l.xac_nhan_boi, thay: !!l.xac_nhan_thay }, after: { lenhId, xacNhanLuc: null } });
+  });
+}
+
 /** PR-B: nhận xét chung của GVCN lưu NHÁP khi rời ô (chống mất chữ) — chỉ khi chưa xác nhận, KHÔNG kiểm ≥ 15 (Xác nhận vẫn kiểm). */
 export function luuNhapNhanXet(p: Principal, lenhId: number, chu: unknown): void {
   const l = docLenhPhieu(lenhId);
@@ -569,7 +605,7 @@ export function suaBanGiao(p: Principal, lenhId: number, nhanXetChung: string): 
     const conn = db();
     const tuDien = tuDienTheoLo({ id: l.lop_nguon_id, ct: l.ct }, [l]).get(l.id)!;
     conn.prepare('UPDATE lenh_chuyen_lop SET nhan_xet_chung = ?, tu_dien = ?, sua_luc = ? WHERE id = ?')
-      .run(nx || null, JSON.stringify({ tuDien, gvbmChuaBanGiao: chuaBanGiaoCua(l, cung) }), mocNghiepVu(), lenhId);
+      .run(nx || null, JSON.stringify({ tuDien, gvbmChuaBanGiao: chuaBanGiaoCua(l, cung), ...giuXacNhanCu(l.tu_dien) }), mocNghiepVu(), lenhId);
     if (nx !== (l.nhan_xet_chung ?? '')) {
       conn.prepare(`UPDATE journey_events SET dedup_key = dedup_key || ? WHERE dedup_key = ?`).run(`:sua:${nowIso()}`, `ban_giao:${lenhId}`);
       baoBanGiao(p, l, nx);
@@ -663,7 +699,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
   theoLoJson(ids.length ? ids : [0], (json) => {
     for (const r of conn.prepare(
       `SELECT l.id, l.student_id, l.lop_nguon_id, l.lop_dich_id, l.han_gvbm, l.han_gvcn, l.xac_nhan_luc, l.tuan_bat_dau, l.ngay_ra_lenh, s.full_name, d.code AS dich,
-              n.code AS ma_nguon, n.branch_id AS cn_nguon, n.programme_code AS ct_nguon, d.programme_code AS ct_dich, ${MDK_SQL('l')} AS mdk,
+              n.code AS ma_nguon, n.branch_id AS cn_nguon, n.programme_code AS ct_nguon, d.programme_code AS ct_dich, ${MDK_SQL('l')} AS mdk, ${XAC_NHAN_CU_SQL('l')},
               (SELECT json_group_array(json_array(ta.user_id, ta.skill, substr(ta.effective_from, 1, 10), substr(ta.effective_to, 1, 10), ta.status != 'active', ta.is_core))
                 FROM teacher_assignments ta WHERE ta.class_id = l.lop_nguon_id AND (ta.is_core = 1 OR ta.skill IS NOT NULL)
                   AND (ta.status = 'active' OR (${PC_CU_LENH_SQL('ta')}))) AS dg_json,

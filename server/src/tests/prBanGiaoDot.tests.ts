@@ -187,6 +187,38 @@ export async function runPrBanGiaoDotTests(t: YThucTestKit) {
     assert(!viecBm(x).length && !viecCv(x.gvbm, x.nguon).length, `việc GVBM: ${JSON.stringify(viecBm(x))}`);
   }));
 
+  check('④c (PTA 03/12) · GVCN / Head MỞ LẠI phiếu đã xác nhận: về chưa xác nhận (nhận xét giữ, tự điền đọc sống), việc GVCN hiện lại, việc GVBM KHÔNG sinh lại — cả sau khi xác nhận lại; GVBM / GV lớp đích bị chặn; nhật ký + Hành trình cũ giữ', () => thu(() => {
+    const x = dung();
+    for (const id of x.moi) bg.xacNhanBanGiao(x.gvcn, id, NX);
+    xoaNho();
+    assert(!viecGvcn(x) && !viecBm(x).length, 'trước khi mở lại: hết việc GVCN + GVBM');
+    const id = x.moi[0];
+    const loi = (who: any) => { try { bg.moLaiBanGiao(who, id); return null; } catch (e: any) { return e; } };
+    for (const [ten, who] of [['GVBM', x.gvbm], ['GVCN lớp đích', x.gvDich]] as const) { const e = loi(who); assert(e?.status === 403, `${ten}: ${e?.status} ${e?.message}`); }
+    bg.moLaiBanGiao(x.gvcn, id);
+    xoaNho();
+    const r = get('SELECT xac_nhan_luc, xac_nhan_boi, nhan_xet_chung, tu_dien FROM lenh_chuyen_lop WHERE id = ?', id);
+    const td = JSON.parse(r.tu_dien);
+    assert(!r.xac_nhan_luc && !r.xac_nhan_boi && r.nhan_xet_chung === NX && !!td.xacNhanCu && !td.tuDien, `sau mở lại: ${JSON.stringify(r)}`);
+    const v = viecGvcn(x);
+    assert(!!v && v.daXacNhan === 2 && v.n === 3, `việc GVCN hiện lại: ${JSON.stringify(v)}`);
+    assert(!viecBm(x).length && !viecCv(x.gvbm, x.nguon).length, `không sinh lại việc GVBM: ${JSON.stringify(viecBm(x))}`);
+    const em = bg.phieuBanGiao(x.gvcn, { lenhId: id }).ds.find((e: any) => e.lenhId === id);
+    assert(!!em && !em.xacNhan && !em.tuDienDaChup && !!em.tuDien && em.nhanXetChung === NX, `phiếu: ${JSON.stringify(em && { xn: em.xacNhan, chup: em.tuDienDaChup, nx: em.nhanXetChung })}`);
+    assert(get(`SELECT COUNT(*) AS n FROM audit_logs WHERE action = 'ban_giao.mo_lai' AND before_json LIKE ?`, `%"lenhId":${id}%`).n === 1, 'nhật ký mở lại');
+    assert(get('SELECT COUNT(*) AS n FROM journey_events WHERE dedup_key LIKE ?', `ban_giao:${id}:mo_lai:%`).n === 1, 'Hành trình cũ giữ (đổi khoá)');
+    assert(loi(x.gvcn)?.status === 409, 'mở lại phiếu chưa xác nhận → 409');
+    /* Xác nhận lại: ngày xác nhận đầu giữ → vẫn không việc GVBM; Hành trình ghi sự kiện mới. */
+    bg.xacNhanBanGiao(x.gvcn, id, NX);
+    xoaNho();
+    assert(!viecGvcn(x) && !viecBm(x).length, 'xác nhận lại: hết việc, không việc GVBM');
+    assert(!!JSON.parse(get('SELECT tu_dien FROM lenh_chuyen_lop WHERE id = ?', id).tu_dien).xacNhanCu, 'xacNhanCu giữ qua xác nhận lại');
+    assert(get('SELECT COUNT(*) AS n FROM journey_events WHERE dedup_key = ?', `ban_giao:${id}`).n === 1, 'Hành trình: sự kiện xác nhận lại');
+    /* Head (Quản lý lớp nguồn) mở lại được. */
+    bg.moLaiBanGiao(P.mbManager, id);
+    assert(!get('SELECT xac_nhan_luc FROM lenh_chuyen_lop WHERE id = ?', id).xac_nhan_luc, 'Head mở lại');
+  }));
+
   check('N83 · đổi GV L SAU khi ra lệnh (GV cũ còn dạy): việc bàn giao L của các lệnh đó ở GV cũ (ghi được), GV mới không nhận; sổ xong đứng tên GV cũ', () => thu(() => {
     const x = dung();
     const moc = addDays(TODAY, 1);
