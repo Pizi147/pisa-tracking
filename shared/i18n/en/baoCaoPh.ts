@@ -72,6 +72,7 @@ export const EN_BAO_CAO_PH = {
   'Tiếp:': 'Next:',
   'Báo cáo PH · viết': 'Parent report · write',
   'Không còn phần nào của bạn ở đợt này.': 'No sections left for you in this round.',
+  'Chỉ GV phụ trách hoặc Head viết được báo cáo này.': 'Only the assigned teacher or Head can write this report.',
   'Đợt này không có học viên.': 'No students in this round.',
   'HV trước': 'Previous student',
   'HV {n}': 'Student {n}',

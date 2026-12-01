@@ -244,8 +244,9 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const [form, setForm] = useState<Record<number, FormThe | undefined>>(() => { const f = dauForm(); return f ? { [f[0]]: f[1] } : {}; });
   const [vuaDoi, setVuaDoi] = useState<VuaDoiPa | null>(null);
   const [daXoaPa, setDaXoaPa] = useState<{ paId: number; ten: string; thungRacId: number | null; viTri: number } | null>(null);
-  const [themPa, setThemPa] = useState(dichMo?.loai === 'them-pa');
-  const [hoanThanh, setHoanThanh] = useState(dichMo?.loai === 'hoan-thanh');
+  /* KC-2 (rà bảo mật #2551, luật ⑯): mở sẵn form theo đích chỉ khi sửa được Case — người chỉ xem (CX, Head không SOS_EDIT) không thấy form rồi 403. */
+  const [themPa, setThemPa] = useState(dichMo?.loai === 'them-pa' && !!vw.canEdit);
+  const [hoanThanh, setHoanThanh] = useState(dichMo?.loai === 'hoan-thanh' && !!vw.canEdit);
   /* N116 (mockup v31): PA nào đang mở form Kết quả cuối có ô "Lưu xong thì hoàn thành Case" (GhiKetQuaPanel báo `onCoOHt`). */
   const [oHtGhi, setOHtGhi] = useState<Record<number, boolean>>({});
   const [ktd, setKtd] = useState(false);   // RKC-2c ④: "Không cần theo dõi…" khi Case SOS đã có PA chạy (máy chủ hỏi nêu PA sẽ dừng)
@@ -390,7 +391,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
         )}
       </p>
       <div className="ds-pa">
-        {themPa && (
+        {themPa && themPaDuoc && (
           <div className="the-pa mo moi-doi" data-pa-moi>
             <div className="pa-dau" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}><span className="ten-pa py-1 text-[14px] font-semibold">{t('PA mới')}</span></div>
             <div className="pa-than">

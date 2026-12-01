@@ -701,7 +701,8 @@ export function PanelVietBcViec({ lopId, dot, nguoi, khoa = null, onDong, onXong
   const o = (e: EmBc, k: string): OBc => doi[`${e.id}:${k}`] ?? e.o[k] ?? null;
   const thieu = (k: string) => data.em.filter((e) => !e.bo && can(e, k) && o(e, k) !== 'du').map((e) => e.id);
   /* bcph 30/11: việc của GV khác (QL / QT "Tất cả") → đúng phần người đó, kể cả khi người xem cũng có phần ở lớp; không khớp phần nào mà viết hộ được → mọi phần. */
-  const cuaViec = phanCuaViecBc(data.phan, nguoi, toiId);
+  /* KC-2 (rà bảo mật #2551, luật ⑯): không viết hộ được và không phải việc của mình (CX / Lead TVV ở "Tất cả") → chỉ xem, không form sống rồi 403. */
+  const cuaViec = data.vietHo || nguoi === toiId ? phanCuaViecBc(data.phan, nguoi, toiId) : [];
   const cuaToi = cuaViec.length ? cuaViec : data.vietHo ? data.phan : [];
   const dau = mo ?? (() => { const p = cuaToi.find((x) => thieu(x.khoa).length) ?? cuaToi[0]; return p ? { phan: p.khoa, em: thieu(p.khoa)[0] ?? data.em[0]?.id ?? 0 } : null; })();
   const ph = dau && bo.find((x) => x.khoa === dau.phan);
@@ -709,7 +710,7 @@ export function PanelVietBcViec({ lopId, dot, nguoi, khoa = null, onDong, onXong
   if (!dau || !ph || !data.dot) {
     return (
       <KhungPanel tieuDe={t('Viết Báo cáo PH')} loai={t('Báo cáo PH · viết')} rong="viet" onDong={onDong} dau={{ dong2: [data.lop.ma] }}>
-        <p className="text-sm text-slate-400">{t('Không còn phần nào của bạn ở đợt này.')}</p>
+        <p className="text-sm text-slate-400">{!data.vietHo && nguoi && nguoi !== toiId ? t('Chỉ GV phụ trách hoặc Head viết được báo cáo này.') : t('Không còn phần nào của bạn ở đợt này.')}</p>
       </KhungPanel>
     );
   }
