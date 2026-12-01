@@ -91,6 +91,8 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
   const profile: any = await import('../students/profile.ts');
   const luuTru: any = await import('../classes/luuTru.ts');
   const bt: any = await import('../loTrinh/buocTiep.ts');
+  const mdk: any = await import('../fasttrack/monDangKy.ts');
+  const dcfg: any = await import('../demoConfig.ts');
   const schedule: any = await import('../classes/schedule.ts');
   const { ngungHocCua } = await import('../fasttrack/attempts.ts');
   const { loadPrincipal } = await import('../permissions.ts');
@@ -482,6 +484,66 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     const cot = ['thi_that_ngay', 'thi_that_l', 'thi_that_r', 'thi_that_w', 'thi_that_s', 'outcome', 'outcome_score', 'exam_date', 'exam_month', 'lich_thi_ghi_chu', 'target_score'];
     assert(cot.every((k) => sau[k] === truoc[k]) && sau.buoc_tiep === null, `Hoàn tác trả nguyên: ${JSON.stringify(cot.map((k) => [k, truoc[k], sau[k]]))}`);
     assert(!get('SELECT 1 x FROM thi_that_lich_su WHERE cycle_id = ?', a.cy) && anViecCase(a.caseId) && choChon(a.sid).includes(a.cy), 'Hoàn tác: hết lịch sử, N46 ẩn lại, việc Chọn bước tiếp về');
+  }));
+
+  check('VH3-⑫ · Học tiếp ghi "Thi tiếp" (tháng HOẶC ngày — N121) vào lịch thi + kỹ năng học; sai dạng / quá khứ → 400; Hoàn tác trả nguyên (lịch do chính lần chọn đặt không bị coi là lần thi sau)', () => thu(() => {
+    const L = lop(); const a = emHocTiep(L);
+    const truoc = get('SELECT * FROM learning_cycles WHERE id = ?', a.cy);
+    assert(loi(() => bt.chonBuocTiep(QL, a.cy, { chon: 'hoc_tiep', thiTiep: '2020-01' }))?.status === 400, 'tháng quá khứ → 400');
+    assert(loi(() => bt.chonBuocTiep(QL, a.cy, { chon: 'hoc_tiep', thiTiep: 'tháng ba' }))?.status === 400, 'sai dạng → 400');
+    assert(get('SELECT thi_that_l FROM learning_cycles WHERE id = ?', a.cy).thi_that_l === 7, '400 không đổi gì');
+    const thang = `${Number(TODAY.slice(0, 4)) + 1}-03`;
+    bt.chonBuocTiep(QL, a.cy, { chon: 'hoc_tiep', thiTiep: thang, monDangKy: ['listening', 'reading', 'speaking'] });
+    const c = get('SELECT * FROM learning_cycles WHERE id = ?', a.cy);
+    assert(c.exam_month === thang && c.exam_date === null && JSON.parse(c.mon_dang_ky ?? 'null')?.join() === 'listening,reading,speaking', `lịch thi tháng + môn: ${c.exam_month} ${c.exam_date} · ${c.mon_dang_ky}`);
+    assert(!(bt.trangThaiBuocTiep(QL, a.cy)?.lanSauGiu ?? []).length, 'lịch do lần chọn đặt — không "dữ liệu lần thi sau"');
+    bt.boChonBuocTiep(QL, a.cy);
+    const sau = get('SELECT * FROM learning_cycles WHERE id = ?', a.cy);
+    assert(sau.exam_date === truoc.exam_date && sau.exam_month === truoc.exam_month && (sau.mon_dang_ky ?? null) === (truoc.mon_dang_ky ?? null) && sau.thi_that_l === 7, `Hoàn tác trả lịch + môn: ${sau.exam_date} · ${sau.mon_dang_ky}`);
+    const ngayTiep = `${Number(TODAY.slice(0, 4)) + 1}-03-15`;
+    bt.chonBuocTiep(QL, a.cy, { chon: 'hoc_tiep', thiTiep: ngayTiep });
+    assert(get('SELECT exam_date FROM learning_cycles WHERE id = ?', a.cy).exam_date === ngayTiep, 'ngày thi tiếp');
+  }));
+
+  check('VH3-⑫ (rà #2552) · docThiTiep chung bộ đọc Lịch thi (2027-13 / 2027-02-30 / ngoài ±3 năm → 400) · Lộ trình mới 3 đường đều ghi lịch đúng cột: Ngay (Lớp này) · lệnh lớp khác (ngày đủ → exam_date, không ghi thô vào exam_month) · Hẹn → bắt đầu', () => thu(() => {
+    const nam = Number(TODAY.slice(0, 4)) + 1;
+    for (const sai of [`${nam}-13`, `${nam}-02-30`, `${nam + 9}-01`]) assert(loi(() => bt.docThiTiep(sai, TODAY))?.status === 400, `${sai} → 400`);
+    assert(bt.docThiTiep(`${nam}-03`, TODAY) === `${nam}-03` && bt.docThiTiep(`15/03/${nam}`, TODAY) === `${nam}-03-15`, 'tháng / ngày dd/mm/yyyy hợp lệ');
+    /* Ngay · Lớp này */
+    const L = lop(); const a = emThiXong(L);
+    bt.chonBuocTiep(QL, a.cy, { chon: 'lo_trinh_moi', thiTiep: `${nam}-04-10` });
+    const m = cyMoi(a.sid);
+    assert(m.id !== a.cy && m.exam_date === `${nam}-04-10` && m.exam_month === `${nam}-04`, `Ngay: ${m.exam_month} · ${m.exam_date}`);
+    /* Lệnh lớp khác (HV đang học → Chuyển lớp "Ngay bây giờ") — ngày đủ */
+    const L2 = lop(); const RF = lop('RF'); const b = emThiXong(L2);
+    bt.chonBuocTiep(QL, b.cy, { chon: 'lo_trinh_moi', route: 'RF', lopMoiId: RF, thiTiep: `${nam}-05-20` });
+    const mb = cyMoi(b.sid);
+    assert(mb.route === 'RF' && mb.exam_date === `${nam}-05-20` && mb.exam_month === `${nam}-05`, `lệnh lớp khác: ${mb.exam_month} · ${mb.exam_date}`);
+    /* Hẹn bắt đầu → tới tuần đó (cron) */
+    const L3 = lop(); const c = emThiXong(L3);
+    const hen = (d.tuanChonDuoc(TODAY) as string[])[0];
+    bt.chonBuocTiep(QL, c.cy, { chon: 'lo_trinh_moi', batDau: hen, thiTiep: `${nam}-06` });
+    assert(cyMoi(c.sid).id === c.cy, 'Hẹn: chưa mở lộ trình mới');
+    const cuNgay = dcfg.getConfig('demo_date');
+    try { dcfg.setConfig('demo_date', hen); bt.batDauHenDenHan(hen); } finally { dcfg.setConfig('demo_date', cuNgay); }
+    const mc = cyMoi(c.sid);
+    assert(mc.id !== c.cy && mc.exam_month === `${nam}-06` && mc.exam_date === null && get('SELECT buoc_tiep FROM learning_cycles WHERE id = ?', c.cy).buoc_tiep === 'lo_trinh_moi', `Hẹn → bắt đầu: ${JSON.stringify(mc)}`);
+  }));
+
+  check('VH3-⑫ (rà #2552 ③ ④) · Hoàn tác Học tiếp: môn đã bị người khác đổi giữa chừng → GIỮ; môn còn đúng → trả + Case môn bỏ đóng lần này mở lại', () => thu(() => {
+    const L = lop(); const a = emHocTiep(L);
+    const kn = get('SELECT topic FROM sos_cases WHERE id = ?', a.caseId).topic as string;
+    const con = ['listening', 'reading', 'writing1', 'writing2', 'speaking'].filter((k) => !k.startsWith(kn === 'writing' ? 'writing' : kn));
+    bt.chonBuocTiep(QL, a.cy, { chon: 'hoc_tiep', monDangKy: con });
+    const dong = get('SELECT status, system_close_reason FROM sos_cases WHERE id = ?', a.caseId);
+    assert(dong.status === 'done' && dong.system_close_reason === 'khong_con_hoc_mon', `bỏ môn → Case đóng: ${JSON.stringify(dong)}`);
+    bt.boChonBuocTiep(QL, a.cy);
+    assert(get('SELECT status FROM sos_cases WHERE id = ?', a.caseId).status !== 'done' && get('SELECT mon_dang_ky FROM learning_cycles WHERE id = ?', a.cy).mon_dang_ky === null, 'Hoàn tác: môn đủ lại + Case mở lại');
+    /* Người khác đổi môn sau Học tiếp → Hoàn tác không đè. */
+    bt.chonBuocTiep(QL, a.cy, { chon: 'hoc_tiep', monDangKy: ['listening', 'reading', 'writing1', 'writing2'] });
+    mdk.apMonDangKy(QL, a.cy, ['listening', 'reading']);
+    bt.boChonBuocTiep(QL, a.cy);
+    assert(get('SELECT mon_dang_ky FROM learning_cycles WHERE id = ?', a.cy).mon_dang_ky === JSON.stringify(['listening', 'reading']), 'môn người khác vừa sửa được giữ');
   }));
 
   check('HT-3 · Học tiếp đổi Target + lớp (đúng đường Chuyển lớp, FT → FT giữ lộ trình) · lớp không FT → 400 · Đổi sang Tạm dừng trả KQ + Target', () => thu(() => {

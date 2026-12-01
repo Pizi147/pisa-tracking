@@ -330,8 +330,9 @@ export function moLoTrinhMoi(p: Principal, o: {
     .run(o.sid, seq, route, route === ROUTE_KHAC ? st?.routeTen ?? null : null, o.denLop.ma,
       boTg ? null : o.target ?? (giuTarget ? cu?.target_score ?? null : null),
       !boTg && (o.kck || (o.target == null && giuTarget && cu?.khong_cam_ket)) ? 1 : 0,   // … kể cả KCK (Q29-1)
-      giuThi ? cu?.exam_month ?? null : o.thangThi ?? null,
-      giuThi ? cu?.exam_date ?? null : null, giuThi ? cu?.exam_period_id ?? null : null,
+      /* Rà #2552 ①: "Thi tiếp" / ngày thi của lệnh có thể là NGÀY đủ — tách như Lịch thi (tháng → exam_month; ngày → exam_month + exam_date), không ghi thô ngày vào cột tháng. */
+      giuThi ? cu?.exam_month ?? null : o.thangThi ? o.thangThi.slice(0, 7) : null,
+      giuThi ? cu?.exam_date ?? null : o.thangThi && o.thangThi.length === 10 ? o.thangThi : null, giuThi ? cu?.exam_period_id ?? null : null,
       dv && !dv.attemptId ? dv.score : null, dv?.l ?? null, dv?.r ?? null, dv?.w ?? null, dv?.s ?? null, dv?.attemptId ?? null,
       dv ? 'previous_cycle' : null, dv?.nguon ?? null,
       startPeriodId, o.ngay, nowIso(), o.denLop.ft ? st?.monDangKy ?? null : null, o.resetBac ? 1 : 0).lastInsertRowid);   // P8: chỉ FT
@@ -806,7 +807,7 @@ export function apDungCaLop(p: Principal, o: {
       return [
         d.sid, (seqOf.get(d.sid) ?? 0) + 1, d.toClass.ft ? (d.toClass.route ?? 'LT1') : null, d.toClass.ma,
         mucTieu ?? cu?.target_score ?? null, mucTieu == null && cu?.khong_cam_ket ? 1 : 0,
-        giuThi ? thiCu.exam_month ?? null : d.thangThi ?? null, giuThi ? thiCu.exam_date ?? null : null, giuThi ? thiCu.exam_period_id ?? null : null,
+        giuThi ? thiCu.exam_month ?? null : d.thangThi ? d.thangThi.slice(0, 7) : null, giuThi ? thiCu.exam_date ?? null : d.thangThi && d.thangThi.length === 10 ? d.thangThi : null, giuThi ? thiCu.exam_period_id ?? null : null,
         d.toClass.ft ? ftPeriodId : (startPeriodOf.get(d.toClassId) ?? null), o.ngay, 'active', now, d.resetBac ? 1 : 0,
       ];
     });

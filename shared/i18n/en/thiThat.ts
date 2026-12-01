@@ -39,4 +39,9 @@ export const EN_THI_THAT = {
   '{kn} tính nửa W': '{kn} counts as half of W',
   'dưới Target': 'below Target',
   'OVR dưới Target → Fail; OVR đạt: kỹ năng GV dạy trên Target → Exceed, còn lại → Đạt. KN dưới Target: điểm kỹ năng dưới Target, kể cả HV OVR đạt (cột riêng, không cộng vào Exceed · Đạt · Fail).': 'OVR below Target → Fail; OVR met: skill this teacher taught above Target → Exceed, otherwise → Pass. Skill below Target: skill band below Target, even when OVR is met (separate column, not part of Exceed · Pass · Fail).',
+  /* N126 ⑫ (vh3): Bước tiếp — thi tiếp + kỹ năng học */
+  'Thi tiếp': 'Next exam',
+  'Kỹ năng học': 'Skills to study',
+  'Thi tiếp: {x}': 'Next exam: {x}',
+  'Thi tiếp không được trước hôm nay.': 'The next exam cannot be before today.',
 } satisfies Record<string, Dich>;
