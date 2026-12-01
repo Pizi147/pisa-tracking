@@ -146,8 +146,9 @@ export async function runPrS4fTests(t: YThucTestKit) {
   const docWeb = (f: string) => fs.readFileSync(new URL(`../../../../web/src/${f}`, import.meta.url), 'utf8');
   const perm: any = await import('../permissions.ts');
   const at: any = await import('../fasttrack/attempts.ts');
+  const { PERMISSIONS: PM } = await import('../../../shared/domain/index.ts');
   check('Lỗi 02/12 "tên HV không bấm được" · GV chấm S chéo mở bảng điểm lớp không dạy: mọi dòng xemHoSo:false (hồ sơ HV 403 → không link); GV dạy lớp: link giữ', () => {
-    const { can, coTheXemLuotCham, PERMISSIONS: PM } = perm;
+    const { can, coTheXemLuotCham } = perm;
     const gv = P.sTeacher;
     const lop = all(`SELECT c.id FROM classes c WHERE c.is_fast_track = 1 AND c.status = 'active' AND c.branch_id = (SELECT c2.branch_id FROM teacher_assignments ta JOIN classes c2 ON c2.id = ta.class_id WHERE ta.user_id = ? AND ta.status = 'active' LIMIT 1)
       AND c.id NOT IN (SELECT class_id FROM teacher_assignments WHERE user_id = ? AND status = 'active')`, gv.userId, gv.userId)
