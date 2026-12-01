@@ -131,4 +131,13 @@ export async function runCaseLoTests(t: YThucTestKit) {
       assert(!mong || ct.phuTrach[k].ten, `${k}: thiếu tên`);
     }
   }));
+
+  check('N126 ⑳ · Tạo Case nhiều nhóm nguyên nhân: nhóm 1 = chính, còn lại = phụ (bỏ trùng); nhóm lạ → 400', () => thu(() => {
+    const [a, b, c] = d.issuesForTopic('reading').map((i: any) => i.code as string);
+    const r = cases.reportIssues(P.lrTeacher, { studentId: sid, urgency: 'attention', idempotencyKey: 'lo-nhom', kyNang: [the('reading', { primaryCode: a, secondaryCodes: [b, a, c, b] })] });
+    const vai = (conn.prepare('SELECT role, taxonomy_code FROM case_issues WHERE case_id = ? ORDER BY id').all(r.cases[0].id) as any[]).map((x) => `${x.role}:${x.taxonomy_code}`);
+    assert(vai.join() === [`primary:${a}`, `secondary:${b}`, `secondary:${c}`].join(), `nhóm: ${vai}`);
+    const sai = loiCua(() => cases.reportIssues(P.lrTeacher, { studentId: sid, urgency: 'attention', idempotencyKey: 'lo-nhom-sai', kyNang: [the('reading', { secondaryCodes: ['khong-co-nhom-nay'] })] }));
+    assert(sai?.status === 400, `nhóm lạ: ${sai?.status} ${sai?.message}`);
+  }));
 }

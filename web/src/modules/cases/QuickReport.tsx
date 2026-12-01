@@ -27,8 +27,8 @@ import { t } from '@shared/i18n/index.ts';
 type DaLuu = { id: number; tieuDe: string; gop: boolean; canEdit: boolean; viecTiep?: { chu: string; han: string | null } | null; ids: number[]; boTep?: boolean; chu?: string };
 /** Một thẻ kỹ năng. Phân loại "Khác" (T13): ô Ghi rõ lưu ở `case_issues.observation` (Q9); đổi phân loại vẫn giữ chữ đã gõ. `gop`: kỹ năng có Case mở cùng hạng mục. */
 /** `tenTay` (#4): người tạo đã gõ Tên Case — chưa gõ thì tên tự sinh "{Kỹ năng} · {nhóm nguyên nhân}" (sửa được). */
-type The = { primaryCode: string; ghiRo: string; title: string; summary: string; gop: 'ghi-vao' | 'rieng'; tenTay?: boolean };
-const THE_TRONG: The = { primaryCode: '', ghiRo: '', title: '', summary: '', gop: 'ghi-vao' };
+type The = { primaryCode: string; /** N126 ⑳: nhóm phụ theo thứ tự chọn (nhóm chính = `primaryCode`). */ nhomPhu: string[]; ghiRo: string; title: string; summary: string; gop: 'ghi-vao' | 'rieng'; tenTay?: boolean };
+const THE_TRONG: The = { primaryCode: '', nhomPhu: [], ghiRo: '', title: '', summary: '', gop: 'ghi-vao' };
 /** #4 bản rà 11/11 (G2-06): Mức độ mặc định "Bình thường" (`attention`) — đổi một bấm sang Gấp; không còn ô bắt chọn. */
 const MUC_DO_MAC_DINH = 'attention';
 type DangMo = { id: number; title: string; detectedAt: string; soPa: number };
@@ -189,7 +189,7 @@ export function QuickReport({
   const { primaryCode, ghiRo, summary } = cua(topic);
   /* Bấm chip: ghi bù chọn một; còn lại bật / tắt, giữ thứ tự chip. Chọn chip đầu tiên thì chữ đã gõ trước (thẻ '') sang kỹ năng đó. */
   const chonChip = (k: string) => {
-    if (!chon.length && the[''] && !the[k]) setThe((x) => ({ ...x, [k]: { ...x[''], primaryCode: '' } }));
+    if (!chon.length && the[''] && !the[k]) setThe((x) => ({ ...x, [k]: { ...x[''], primaryCode: '', nhomPhu: [] } }));
     if (mode === 'backfill') { setChon([k]); return; }
     setChon(topics.filter((x) => (x === k ? !chon.includes(k) : chon.includes(x))));
   };
@@ -237,7 +237,7 @@ export function QuickReport({
         studentId, cycleId: cycleId ?? undefined, urgency, detectedAt: detectedAt || undefined, idempotencyKey,
         kyNang: lo.map((kn) => {
           const v = cua(kn);
-          return { topic: kn, primaryCode: v.primaryCode || undefined, observation: laKhac(v.primaryCode) ? v.ghiRo.trim() : undefined,
+          return { topic: kn, primaryCode: v.primaryCode || undefined, secondaryCodes: v.nhomPhu, observation: laKhac(v.primaryCode) ? v.ghiRo.trim() : undefined,
             title: ghiVao(kn) ? null : tenGui(kn) || null, summary: v.summary, gop: dm(kn) ? v.gop : undefined };
         }),
       });
@@ -297,7 +297,7 @@ export function QuickReport({
       const category = categoryOf(topic);
       const res = await api.post<any>('/cases/backfill', {
         studentId, cycleId: cycleId ?? undefined,
-        topic, primaryCode: primaryCode || undefined,
+        topic, primaryCode: primaryCode || undefined, secondaryCodes: cua(topic).nhomPhu,
         observation: laKhac(primaryCode) ? ghiRo.trim() : undefined,
         title: tenGui(topic) || null, summary,
         fromDate: bfFrom, toDate: bfTo,
@@ -456,9 +456,9 @@ export function QuickReport({
     const v = cua(kn);
     return (
       <div>
-        {/* S4-GD (đề xuất 7): cùng hàng chip với "Nguyên nhân" của panel Case (`ChonNhom`), chọn một nhóm — thay ô thả. */}
+        {/* N126 ⑳: cùng hàng chip + cùng cách chọn NHIỀU nhóm như Mô tả / Xác nhận Case (chip 1 = nguyên nhân chính). */}
         <Truong nhan={t('Nhóm nguyên nhân')} batBuoc as="div" loi={loiCua(k('phan-loai'))}>
-          {kn ? <div {...o(k('phan-loai'))} tabIndex={-1} className="outline-none"><ChonNhom mot skill={kn} ct={ct} value={v.primaryCode ? [v.primaryCode] : []} onChange={(x) => sua(kn, { primaryCode: x[0] ?? '' })} /></div>
+          {kn ? <div {...o(k('phan-loai'))} tabIndex={-1} className="outline-none"><ChonNhom skill={kn} ct={ct} value={[v.primaryCode, ...v.nhomPhu].filter(Boolean)} onChange={(x) => sua(kn, { primaryCode: x[0] ?? '', nhomPhu: x.slice(1) })} /></div>
             : <span className="text-sm text-slate-400">{t('Chọn kỹ năng trước')}</span>}
         </Truong>
         <OKhac hien={laKhac(v.primaryCode)} value={v.ghiRo} onChange={(x) => sua(kn, { ghiRo: x })} goiY={t('Ví dụ: Chưa quen dạng bài mới')}
