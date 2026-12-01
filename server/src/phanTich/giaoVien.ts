@@ -637,12 +637,13 @@ const sosHienTai = (p: Principal, c: NguCanhPtGv, hv: ReadonlySet<number>) => hv
  * Người có phân công trong khoảng ở MỘT ngữ cảnh + Đạt kỳ vọng Test (FT) / ô Kết quả (lớp thường) — CÙNG luật các dòng đó của bảng một chi nhánh (`ptGvMotCn`) (người = phân công
  * trong khoảng, lớp đã kết thúc chỉ khi còn bài; `coMon` = có kỹ năng). Bảng tổng V2 dùng, không gọi lại cả bảng từng chi nhánh.
  */
-function datCuaNguCanh(c: NguCanhPtGv, nap: NapBai): Map<number, { coMon: boolean; datMt?: OPtGv; ketQua: HangPtGv['ketQua'] }> {
+function datCuaNguCanh(c: NguCanhPtGv, nap: NapBai, coSo: Iterable<number> = []): Map<number, { coMon: boolean; datMt?: OPtGv; ketQua: HangPtGv['ketQua'] }> {
   const lopCoBai = new Set(nap.o.map((x) => x.classId));
   const trongKhoang = c.pc.filter((a) => a.tu <= c.cuoi && (!a.den || a.den >= c.tu) && (!c.lop.get(a.lop)!.xong || lopCoBai.has(a.lop)));
   const kq = tapKetQua(c, mucKetQua(c, nap));
   const out = new Map<number, { coMon: boolean; datMt?: OPtGv; ketQua: HangPtGv['ketQua'] }>();
-  for (const id of new Set(trongKhoang.map((a) => a.gv))) {
+  /* PTA 02/12 C: + người có dòng sổ phần GV ở chi nhánh (`coSo`) mà không có phân công — như hàng bảng một chi nhánh. */
+  for (const id of new Set([...trongKhoang.map((a) => a.gv), ...coSo])) {
     const mon = [...new Set(trongKhoang.filter((a) => a.gv === id && !a.core && a.skill).map((a) => a.skill!))];
     const ketQua: HangPtGv['ketQua'] = {};
     for (const k of COT_KET_QUA_GV[c.khung]) ketQua[k] = oTuTap(mon.includes(k), kq.get(k)?.get(id));
@@ -775,7 +776,7 @@ function phanTichGiaoVienTong(p: Principal, f: LocPtGv, cns: number[] | null): P
     const s = demTheoCnNguoi({ chiNhanh: cs.map((c) => c.cn), tu: v.tu, den: v.cuoi, homNay: v.homNay, khung: v.khung });
     cs.forEach((c, i) => {
       const sc = s.dem.get(c.cn);
-      for (const [id, x] of datCuaNguCanh(c, naps[i])) {
+      for (const [id, x] of datCuaNguCanh(c, naps[i], [...(sc?.bai.keys() ?? []), ...(sc?.viec.keys() ?? [])])) {
         (theoCn.get(id) ?? theoCn.set(id, []).get(id)!).push({ id: c.cn, ten: c.tenChiNhanh, chamDiem: oTuSo3(x.coMon || !!sc?.bai.has(id), sc?.bai.get(id)),
           viecDungHan: oTuSo3(true, sc?.viec.get(id)), ...(x.datMt ? { datMt: x.datMt } : {}), ...(c.khung === 'thuong' ? { ketQua: x.ketQua } : {}) });
       }
@@ -911,7 +912,9 @@ export function oChiSoGv(p: Principal, f: LocPtGv & { gv: number; cot: string })
         rows, ...kieuBang(rows, CACH_TINH_GV[so]), chiNhanh: c.tenChiNhanh };
     }
   }
-  const ten = c.pc.find((a) => a.gv === f.gv)?.ten;
+  /* PTA 02/12 C: người không có lớp nhưng có dòng sổ trong kỳ ở chi nhánh (hàng bảng có) → mở được ô Chấm Test / Việc; không trả tên tài khoản bất kỳ. */
+  const ten = c.pc.find((a) => a.gv === f.gv)?.ten ?? (so ? (db().prepare(`SELECT u.full_name FROM users u WHERE u.id = ?
+      AND EXISTS (SELECT 1 FROM nghia_vu n WHERE n.nguoi = u.id AND n.chi_nhanh = ? AND n.han BETWEEN ? AND ?)`).get(f.gv, c.cn, c.tu, c.cuoi) as any)?.full_name : undefined);
   if (!ten) throw notFound('Giáo viên không có lớp ở chi nhánh này.');
   const r = oChiSoCua(p, c, f.gv, f.cot);
   const tieuDe = f.cot === 'hv-chu-y' ? t('HV cần chú ý · {ai} · {n} HV', { ai: ten, n: r.dong.length }) : tieuDeChiSo(r.nhan, ten, r.dung, r.tong ?? r.dong.length, r.donVi);
