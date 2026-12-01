@@ -16,7 +16,7 @@
  * ponytail: Bàn giao môn sửa lại câu thì `ghi_luc` là lần sửa cuối; Trao đổi với PH bỏ trượt hạn theo Tạm dừng — thêm cột "xong lần đầu" nếu chủ SP báo lệch.
  */
 import { db } from '../db.ts';
-import type { Principal } from '../permissions.ts';
+import { bangLop, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { LA_CASE_MT, LA_CASE_SOS } from '../cases/sosState.ts';
@@ -24,6 +24,9 @@ import { COT_SAU_THI, NGAY_CO_KQ } from '../loTrinh/cotSauThi.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
 import { KHOA_N91, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, laMeetingCx, laViecTvvBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
+import { gomBaiNhapDiem, sauCham, type BaiChuaCham } from '../worklist/mywork.ts';
+import { viecTayXongCuaToi } from '../worklist/giaoViec.ts';
+import { nguoiGiuKetQua } from '../cases/giuKetQua.ts';
 
 export type ViecXong = ViecGopDuoc & { xong: string; dung: boolean };
 type Ky = { cns: readonly number[]; khung: 'ft' | 'thuong'; tu: string; cuoi: string; homNay: string };
@@ -235,7 +238,12 @@ export const VUA_XONG_HAN_NGAY = 60;
 /**
  * CV-M2b (PTA 02/12): mục "Vừa xong 7 ngày" (gập sẵn) của Công việc — CHỈ gọi khi người dùng mở mục (`GET /my-work/vua-xong`), không vào `/my-work`, badge,
  * chuông, Tổng quan. Việc CỦA TÔI (người giữ như Công việc) có ngày xong trong 7 ngày, mới trước. Dùng lại `viecXongCn` (7 câu) trên chi nhánh tôi làm việc.
- * ponytail: chỉ loại có NGÀY XONG của `viecXongCn` — không có Kết quả PA, Chấm Test, việc tay; cửa sổ hạn ±60 ngày. Thêm nhánh đọc nếu chủ SP cần đủ loại.
+ * VX-DU (PTA 02/12): + ba loại `viecXongCn` không có — mỗi loại MỘT câu trên dữ liệu sẵn có (không bảng mới), dòng dựng bằng CÙNG hàm của Công việc:
+ *   Kết quả PA — kỳ (PA × kỳ của `case_followups`) ghi lần đầu trong 7 ngày (`observed_on`), người giữ = `nguoiGiuKetQua`, khoá `action:{PA}` (một dòng / PA, PA chung một dòng / nhóm);
+ *   Chấm — ô bài của tôi trong sổ nghĩa vụ (`nghia_vu`, ghi cùng giao dịch nhập điểm) gom lớp × loại bài × tuần thi: xong khi MỌI ô có điểm, ngày xong = ô nhập cuối
+ *     (`nhap_dau_ngay`), dòng = `gomBaiNhapDiem` (khoá `score:…|u{tôi}`);
+ *   Việc tay — `tasks` Hoàn thành (`completed_at`), dòng = `dongVanHanh` (`mgmt:{id}`, hạng mục).
+ * ponytail: hạn Kết quả PA / chấm ≥ hôm nay − 60 như `viecXongCn`; người giữ Kết quả PA tính theo HÔM NAY (đổi GV trong 7 ngày → dòng của người mới) — tính theo ngày ghi nếu chủ SP báo lệch.
  */
 export function vuaXongCuaToi(p: Principal): ViecXong[] {
   const homNay = demoToday();
@@ -244,9 +252,62 @@ export function vuaXongCuaToi(p: Principal): ViecXong[] {
   const cns = cnGrant.includes(null)
     ? (db().prepare('SELECT id FROM branches').all() as any[]).map((r) => r.id as number)
     : [...new Set([...cnGrant as number[], ...(lop.length ? (db().prepare(`SELECT DISTINCT branch_id FROM classes WHERE id ${CN_IN}`).all(JSON.stringify(lop)) as any[]).map((r) => r.branch_id as number) : [])])];
-  if (!cns.length) return [];
   const tu7 = addDaysIso(homNay, -7);
-  return [...viecXongCn({ cns, khung: 'ft', tu: addDaysIso(homNay, -VUA_XONG_HAN_NGAY), cuoi: addDaysIso(homNay, VUA_XONG_HAN_NGAY), homNay }).values()].flat()
-    .filter((x) => x.ownerId === p.userId && x.xong >= tu7)
-    .sort((a, b) => b.xong.localeCompare(a.xong));
+  const hanTu = addDaysIso(homNay, -VUA_XONG_HAN_NGAY);
+  const trong7 = (x: string): boolean => x >= tu7 && x <= homNay;
+  const out = !cns.length ? [] : [...viecXongCn({ cns, khung: 'ft', tu: hanTu, cuoi: addDaysIso(homNay, VUA_XONG_HAN_NGAY), homNay }).values()].flat()
+    .filter((x) => x.ownerId === p.userId && x.xong >= tu7);
+  const bang = bangLop();
+  const ctCua = (id: number | null | undefined) => (id ? bang.get(id)?.ct ?? null : null);
+  const khungCua = (id: number | null | undefined) => (id == null || !bang.has(id) ? null : bang.get(id)!.isFastTrack ? 'ft' as const : 'thuong' as const);
+  const xongDong = (d: Omit<ViecXong, 'xong' | 'dung' | 'khung'>, xong: string): ViecXong =>
+    ({ ...d, urgency: 'normal', khung: khungCua(d.classId), actionLabel: '', xong, dung: !d.due || xong <= d.due });
+
+  /* 1. Kết quả PA: mọi kỳ của PA có lần ghi trong 7 ngày (chỉ mục `idx_followup_iv`) → kỳ có lần ghi ĐẦU trong 7 ngày. */
+  const kq = (!cns.length ? [] : db().prepare(
+    `SELECT f.intervention_id AS iv, MIN(f.observed_on) AS xong, MIN(f.cycle_due) AS han, iv.nhom_bo_tro, sc.id AS case_id, sc.topic, sc.owner_user_id,
+            sc.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma
+       FROM case_followups f JOIN case_interventions iv ON iv.id = f.intervention_id JOIN sos_cases sc ON sc.id = f.case_id JOIN students s ON s.id = sc.student_id
+       LEFT JOIN classes l ON l.id = ${lopEm('sc.student_id', 'NULL')}
+      WHERE f.intervention_id IN (SELECT intervention_id FROM case_followups WHERE observed_on BETWEEN ? AND ?) AND f.cycle_no IS NOT NULL AND s.branch_id ${CN_IN}
+      GROUP BY f.intervention_id, f.cycle_no`,
+  ).all(tu7, homNay, JSON.stringify(cns)) as any[]).filter((r) => trong7(String(r.xong).slice(0, 10)));
+  const giu = kq.length ? nguoiGiuKetQua(kq.map((r) => ({ id: r.iv, topic: r.topic ?? null, nhomBoTro: r.nhom_bo_tro ?? null, classId: r.lop ?? null, ownerUserId: r.owner_user_id ?? null })), homNay) : null;
+  const motPa = new Map<string, ViecXong>();
+  for (const r of kq) {
+    const xong = String(r.xong).slice(0, 10);
+    const k = r.nhom_bo_tro ?? `iv:${r.iv}`;
+    if (giu!.get(r.iv) !== p.userId || (motPa.get(k)?.xong ?? '') >= xong) continue;
+    motPa.set(k, xongDong({ key: `action:${r.iv}`, group: 'ghi_ket_qua_pa', urgency: 'normal', due: r.han ?? null, studentId: r.hv, studentName: r.ten ?? '', classId: r.lop ?? null,
+      classCode: r.ma ?? null, ownerId: p.userId, tieuDe: `Ghi kết quả PA${sauCham(r.topic, ctCua(r.lop))}`, contextLabel: null, count: null, actionLabel: '',
+      href: duongHoSoHocVien(r.hv, { caseId: r.case_id, paId: r.iv }) }, xong));
+  }
+  out.push(...motPa.values());
+
+  /* 2. Chấm: ô bài của tôi (chỉ mục `idx_nghia_vu_nguoi_han`) gom lớp × loại bài × tuần thi × chấm chéo — như khoá Công việc. */
+  const nhom = new Map<string, any[]>();
+  for (const r of db().prepare(
+    `SELECT n.kieu, n.han, n.tuan, n.xong_luc, n.s_cheo, n.hoc_vien, s.full_name AS ten, a.id AS aid, a.class_id AS lop, c.code AS ma, a.kind, a.attempt_no, rp.id AS period_id
+       FROM nghia_vu n JOIN assessment_attempts a ON a.id = CAST(substr(n.khoa, 5, instr(substr(n.khoa, 5), ':') - 1) AS INTEGER)
+       LEFT JOIN classes c ON c.id = a.class_id LEFT JOIN students s ON s.id = n.hoc_vien LEFT JOIN report_periods rp ON rp.week_start = n.tuan
+      WHERE n.nguoi = ? AND n.han >= ? AND n.loai = 'bai' AND n.khong_tinh IS NULL AND n.tuan IS NOT NULL`,
+  ).all(p.userId, hanTu) as any[]) {
+    const k = `${r.lop}|${r.kind ?? 'mock'}|${r.tuan}|${r.s_cheo}`;
+    (nhom.get(k) ?? nhom.set(k, []).get(k)!).push(r);
+  }
+  for (const o of nhom.values()) {
+    if (o.some((r) => !r.xong_luc)) continue;
+    const xong = o.map((r) => String(r.xong_luc).slice(0, 10)).sort().at(-1)!;
+    if (!trong7(xong)) continue;
+    const dongs: BaiChuaCham[] = o.map((r) => ({ classId: r.lop, classCode: r.ma ?? null, attemptNo: r.attempt_no ?? null, kind: r.kind ?? null, attemptId: r.aid, studentId: r.hoc_vien,
+      studentName: r.ten ?? '', skill: r.kieu, deadline: r.han, ownerId: p.userId, overdue: false, periodId: r.period_id ?? null, weekStart: r.tuan }));
+    for (const it of gomBaiNhapDiem(p, homNay, ctCua, dongs)) out.push(xongDong(it as ViecGopDuoc, xong));
+  }
+
+  /* 3. Việc tay Hoàn thành — `completed_at` là ISO (UTC): lọc thô từ đêm trước, so đúng theo ngày giờ VN. */
+  for (const { xongLuc, ...it } of viecTayXongCuaToi(p.userId, addDaysIso(tu7, -1), homNay)) {
+    const xong = ngayTheoGioVN(xongLuc);
+    if (xong && trong7(xong)) out.push(xongDong(it as ViecGopDuoc, xong));
+  }
+  return out.sort((a, b) => b.xong.localeCompare(a.xong));
 }
