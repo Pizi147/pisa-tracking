@@ -53,7 +53,7 @@ export async function runPrN91Tests(t: any) {
     const phan = all('SELECT phan, trang_thai FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan', l.cx.id);
     assert(phan.length === 2 && phan.every((r) => r.trang_thai === 'mo'), `phần Meeting: ${JSON.stringify(phan)}`);
     const sos = d.ngayTheoGioVN(l.gm.created_at);
-    assert(d.hanPhoiHop('gvcn_meeting', l.gm.created_at, null, l.gm.pb_moc) === d.addDaysIso(sos, d.HAN_SOS_CON_NGAY), 'GVCN meeting: hạn 5 ngày từ lúc lên SOS');
+    assert(d.hanPhoiHop('gvcn_meeting', l.gm.created_at, null, l.gm.pb_moc) === d.addDaysIso(sos, d.HAN_SOS_CON_NGAY - 1), 'GVCN meeting: hạn 5 ngày tính cả ngày lên SOS (PR-B)');
     const b = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(l.id) }).buoc;
     assert(!b.some((x: any) => x.trangThai === 'cho'), `Tuyến còn bước ○ chờ GVCN: ${JSON.stringify(b.filter((x: any) => x.trangThai === 'cho').map((x: any) => x.ten))}`);
     const bpxl = items(P.admin, { nguoi: 'tat-ca' }).some((i) => i.group === 'meeting_xep_lich' && i.phoiHopId === l.cx.id);
@@ -75,7 +75,7 @@ export async function runPrN91Tests(t: any) {
     const l = lenSos();
     const c = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(l.id) }).cha;
     assert(c && c.ten === `SOS · ${l.full_name}` && c.phuTrach?.id === l.gvcn && c.trangThai === 'mo' && /MT\d/.test(c.moTa ?? '') && c.moTaTuDong, `cha: ${JSON.stringify(c)}`);
-    assert(c.han === d.addDaysIso(d.ngayTheoGioVN(l.gm.created_at), d.HAN_SOS_CON_NGAY), `hạn cha ${c.han}`);
+    assert(c.han === d.addDaysIso(d.ngayTheoGioVN(l.gm.created_at), d.HAN_SOS_CON_NGAY - 1), `hạn cha ${c.han}`);
     cha.suaMoTaCha(loadPrincipal(l.gvcn), l.id, { moTa: 'Em yếu L, W — TVV nhắc PH cho em luyện nghe mỗi tối', moTaCu: c.moTa });
     xoaNho();
     const c2 = tuyen.dungTuyen(loadPrincipal(get('SELECT consultant_user_id u FROM students WHERE id = ?', l.student_id).u), { loai: 'phoi_hop', khoa: String(l.id) }).cha;

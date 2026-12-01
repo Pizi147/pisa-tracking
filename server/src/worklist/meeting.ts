@@ -453,7 +453,7 @@ export function listTasks(p: Principal, f: TaskFilters = {}) {
       .prepare(
         `SELECT f.ref_id AS task_id, f.user_id, CASE f.nguon WHEN 'head' THEN 'auto' ELSE 'manual' END AS source, u.full_name
            FROM viec_theo_doi f JOIN users u ON u.id = f.user_id
-          WHERE f.loai = 'van_hanh' AND f.ref_id IN (${ids.map(() => '?').join(',')}) ORDER BY u.full_name`,
+          WHERE f.loai = 'van_hanh' AND f.ref_id IN (${ids.map(() => '?').join(',')}) AND f.nguon != 'qua_han' ORDER BY u.full_name`,
       )
       .all(...ids) as any[]) {
       if (!followers.has(r.task_id)) followers.set(r.task_id, []);

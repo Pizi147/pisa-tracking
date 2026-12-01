@@ -503,7 +503,7 @@ export function listMgmtTasks(p: Principal, f: TaskFilter = {}) {
   const theoDoiOf = new Map<number, { id: number; ten: string | null }[]>();
   if (ids.length && !f.chiDem) {
     for (const r of conn.prepare(`SELECT t.ref_id, t.user_id, u.full_name FROM viec_theo_doi t LEFT JOIN users u ON u.id = t.user_id
-        WHERE t.loai = 'van_hanh' AND t.ref_id IN (${DS_JSON}) ORDER BY t.id`).all(JSON.stringify(ids)) as any[]) {
+        WHERE t.loai = 'van_hanh' AND t.ref_id IN (${DS_JSON}) AND t.nguon != 'qua_han' ORDER BY t.id`).all(JSON.stringify(ids)) as any[]) {
       (theoDoiOf.get(r.ref_id) ?? theoDoiOf.set(r.ref_id, []).get(r.ref_id)!).push({ id: r.user_id, ten: r.full_name ?? null });
     }
   }
@@ -676,7 +676,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     .prepare('SELECT * FROM tasks WHERE parent_task_id = ? ORDER BY due_date IS NULL, due_date, id')
     .all(taskId) as any[];
   const td = conn.prepare(`SELECT t.user_id, t.nguon, u.full_name FROM viec_theo_doi t LEFT JOIN users u ON u.id = t.user_id
-      WHERE t.loai = 'van_hanh' AND t.ref_id = ? ORDER BY t.id`).all(taskId) as any[];
+      WHERE t.loai = 'van_hanh' AND t.ref_id = ? AND t.nguon != 'qua_han' ORDER BY t.id`).all(taskId) as any[];   // PR-B: báo quá hạn không hiện ở ô Theo dõi
   /* VH-2 (V3): lịch sử đổi người · nhóm · hạng mục · lặp (`task_history`, cùng câu với lịch sử hạn) + theo dõi (`viec_giao_lan`) — +1 câu. */
   const hist = conn.prepare(`SELECT h.*, us.full_name AS actor_name FROM task_history h LEFT JOIN users us ON us.id = h.actor_user_id
       WHERE h.task_id = ? ORDER BY h.id ASC`).all(taskId) as any[];

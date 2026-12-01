@@ -108,20 +108,20 @@ export async function runPrOv13qTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ 2 · việc thi_that
-  await checkAsync('Q13-2 · việc "Cập nhật kết quả thi thật" hiện HÔM SAU ngày thi, KHÔNG hạn, người giữ = TVV của HV (SV-TVV-VIEC); QL "Tất cả" thấy, GVCN / GVBM không; lộ trình cũ / HV Lưu trữ không', async () => {
+  await checkAsync('Q13-2 · việc "Cập nhật kết quả thi thật" hiện HÔM SAU ngày thi, hạn 14 ngày tính cả ngày thi (PR-B), người giữ = TVV của HV (SV-TVV-VIEC); QL "Tất cả" thấy, GVCN / GVBM không; lộ trình cũ / HV Lưu trữ không', async () => {
     const x = em({ exam_date: TODAY });
     await voiMayChu(TODAY, async (goi) => {
       assert((await viec(goi, TVV, 'thi_that', x.sid)).length === 0, 'thi hôm nay → chưa có việc (từ hôm sau)');
     });
     await voiMayChu(addDays(TODAY, 1), async (goi) => {
       const v = await viec(goi, TVV, 'thi_that', x.sid);
-      assert(v.length === 1 && v[0].due === null && v[0].mine && v[0].cycleId === x.cy && /^Đã thi /.test(v[0].contextLabel) && !/hạn/.test(v[0].contextLabel) && v[0].urgency === 'normal', JSON.stringify(v));
+      assert(v.length === 1 && v[0].due === d.hanTheoNgay(TODAY, 14) && v[0].mine && v[0].cycleId === x.cy && /^Đã thi /.test(v[0].contextLabel) && !/hạn/.test(v[0].contextLabel) && v[0].urgency === 'normal', JSON.stringify(v));
       assert((await viec(goi, QL, 'thi_that', x.sid, '?nguoi=tat-ca')).length === 1, 'QL Tất cả thấy');
       assert((await viec(goi, x.gvcn, 'thi_that', x.sid)).length === 0 && (await viec(goi, x.gvbm, 'thi_that', x.sid)).length === 0, 'GVCN / GVBM không');
     });
     await voiMayChu(addDays(TODAY, 30), async (goi) => {
       const v = await viec(goi, TVV, 'thi_that', x.sid);
-      assert(v[0]?.urgency === 'normal' && v[0].due === null, `30 ngày sau vẫn không quá hạn: ${JSON.stringify(v)}`);
+      assert(v[0]?.urgency === 'overdue' && v[0].due === d.hanTheoNgay(TODAY, 14), `PR-B: 30 ngày sau → quá hạn (hạn 14 ngày): ${JSON.stringify(v)}`);
     });
     /* Lộ trình mới hơn (seq 2) → lộ trình cũ không còn nhắc; em Lưu trữ → không nhắc. */
     const y = em({ exam_date: addDays(TODAY, -3) });
@@ -140,7 +140,7 @@ export async function runPrOv13qTests(t: YThucTestKit) {
     const x = em({ exam_date: addDays(TODAY, -2) });
     await voiMayChu(TODAY, async (goi) => {
       const v = await viec(goi, TVV, 'thi_that', x.sid);
-      assert(v.length === 1 && v[0].due === null, `Công việc ${JSON.stringify(v)}`);
+      assert(v.length === 1 && v[0].due === d.hanTheoNgay(addDays(TODAY, -2), 14), `Công việc (PR-B: hạn 14 ngày) ${JSON.stringify(v)}`);
       const tq = await json(await goi(TVV, '/tong-quan/hoc-vien'));
       const cl = await json(await goi(TVV, '/hoc-vien-lop/theo-vai'));
       assert(cl.ids['da-thi'].includes(x.sid) && !cl.ids['sap-thi'].includes(x.sid) && tq.dem['da-thi'] === cl.ids['da-thi'].length, `Tổng quan ${tq.dem['da-thi']} · chip ${cl.ids['da-thi'].length}`);
@@ -194,7 +194,7 @@ export async function runPrOv13qTests(t: YThucTestKit) {
     const x = em({ exam_date: addDays(TODAY, -5) });
     await voiMayChu(TODAY, async (goi) => {
       await json(await goi(TVV, `/cycles/${x.cy}`, { method: 'PATCH', body: JSON.stringify({ examDate: addDays(TODAY, -2) }) }));
-      assert((await viec(goi, TVV, 'thi_that', x.sid))[0]?.due === null, 'sau thi: sửa ngày → vẫn không hạn');
+      assert((await viec(goi, TVV, 'thi_that', x.sid))[0]?.due === d.hanTheoNgay(addDays(TODAY, -2), 14), 'sau thi: sửa ngày → hạn tính lại theo ngày thi mới (PR-B)');
       await json(await goi(TVV, `/cycles/${x.cy}/outcome`, put({ ...KQ, ngayThi: addDays(TODAY, -1) })));
       assert((await viec(goi, TVV, 'buoc_tiep', x.sid))[0]?.due === addDays(TODAY, 7), 'có KQ hôm nay → hôm nay + 7');
       await json(await goi(QL, `/cycles/${x.cy}/han-sau-thi`, put({ han: addDays(TODAY, 12) })));
@@ -209,7 +209,7 @@ export async function runPrOv13qTests(t: YThucTestKit) {
   await checkAsync('Q13-6 · kết quả nhập muộn → Chọn bước tiếp hạn = ngày nhập + 7 (không quá hạn ngay); sửa kết quả hôm sau không dời hạn; quá hạn sau 7 ngày; chọn không bị chặn', async () => {
     const x = em({ exam_date: addDays(TODAY, -20) });
     await voiMayChu(TODAY, async (goi) => {
-      assert((await viec(goi, TVV, 'thi_that', x.sid))[0]?.urgency === 'normal', 'việc kết quả không quá hạn');
+      assert((await viec(goi, TVV, 'thi_that', x.sid))[0]?.urgency === 'overdue', 'PR-B: thi 20 ngày trước → việc kết quả quá hạn (14 ngày)');
       await json(await goi(TVV, `/cycles/${x.cy}/outcome`, put({ ...KQ, ngayThi: addDays(TODAY, -20) })));
       const bt = (await viec(goi, TVV, 'buoc_tiep', x.sid))[0];
       assert(bt?.due === addDays(TODAY, 7) && bt.urgency === 'normal', `bước tiếp: ${JSON.stringify(bt)}`);

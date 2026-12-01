@@ -2,7 +2,7 @@ import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL,
   CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
-  type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, laViecTvvBaoPh, soTenViet } from '../../../shared/domain/index.ts';
+  type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet } from '../../../shared/domain/index.ts';
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, loi, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -451,6 +451,24 @@ export function moPhanMeetingLuot(attemptId: number): void {
     .all(attemptId) as { id: number; student_id: number }[]) moPhanMeeting(x.id, x.student_id, null);
 }
 
+/**
+ * Tuyến quá hạn PR-B (spec 02/12 5.2): Meeting CX/GĐCN — Kết quả meeting XONG = dòng phối hợp xong (thay việc "Xác nhận" trùng của GVCN; ngày = ngày họp, nội dung =
+ * kết quả); Hoàn tác Kết quả → dòng xong SAU lần xong đó về chờ. TRONG tx của phần Meeting; việc TVV sau Meeting đồng bộ như lúc GVCN xác nhận.
+ */
+export function dongBoPhoiHopTheoKetQuaMeeting(actionId: number, xong: boolean, o: { ngay?: string | null; ketQua?: string | null; boi: number | null; tu?: string | null }): void {
+  const r = loadAction(actionId);
+  if (!laMeetingCx(r.kind)) return;
+  if (xong && r.status === 'pending') {
+    db().prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ?, performed_by = ?, performer_name = NULL, note = ?, updated_at = ? WHERE id = ? AND status = 'pending'`)
+      .run(o.ngay?.slice(0, 10) || demoToday(), o.boi, o.ketQua ?? null, nowIso(), actionId);
+    dongBoViecTvv(actionId, 'pending');
+  } else if (!xong && r.status === 'done' && o.tu && (r.updated_at ?? '') >= o.tu) {
+    db().prepare(`UPDATE sos_coordination_actions SET status = 'pending', performed_on = NULL, performed_by = NULL, note = NULL, updated_at = ? WHERE id = ? AND status = 'done'`)
+      .run(nowIso(), actionId);
+    dongBoViecTvv(actionId, 'done');
+  }
+}
+
 function dongBoViecTvv(id: number, truoc: string): void {
   const r = loadAction(id);
   if (laViecTvvBaoPh(r.kind)) return;
@@ -687,7 +705,7 @@ export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: an
        JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled' AND COALESCE(a.kind, 'mock') = 'mock' AND NOT ${LUOT_SAU_THI_SQL('a')}   -- N46
        JOIN students s ON s.id = x.student_id LEFT JOIN users gu ON gu.id = x.giao_boi
       WHERE x.status = 'pending' AND x.kind NOT IN (SELECT value FROM json_each(?))${emId ? ' AND x.student_id = ?' : ''} ORDER BY s.full_name, x.id`,   // BAOPH-0: việc TVV ở viec_bao_ph
-  ).all(JSON.stringify(classIds), JSON.stringify(VIEC_TVV_BAO_PH), ...(emId ? [emId] : [])) as any[];
+  ).all(JSON.stringify(classIds), JSON.stringify(KHONG_VIEC_GVCN_SOS), ...(emId ? [emId] : [])) as any[];   // PR-B: Meeting CX/GĐCN không còn dòng "Xác nhận" của GVCN
   const lop = lopDayDu();
   const theoKhoa = new Map<string, DongPhoiHopViec>();
   for (const r of rows) {

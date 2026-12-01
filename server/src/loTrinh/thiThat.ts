@@ -5,7 +5,7 @@
  */
 import { dongBoViecTvvLoTrinh } from '../yThuc/baoPhTvv.ts';
 import { DS_JSON, db, theoLoJson, tx } from '../db.ts';
-import { PERMISSIONS, canNamGan, diemThiHopLe, docLayLai, docTargetKyThi, kyThiCuaChuongTrinh, type KyThi, docNgayNhap, duongHoSoHocVien, ngay, trangThaiSauThi, tuanLich, type GiaiDoanSauThi, type TrangThaiSauThi } from '../../../shared/domain/index.ts';
+import { HAN_KQ_THI_THAT_NGAY, PERMISSIONS, canNamGan, hanTheoNgay, diemThiHopLe, docLayLai, docTargetKyThi, kyThiCuaChuongTrinh, type KyThi, docNgayNhap, duongHoSoHocVien, ngay, trangThaiSauThi, tuanLich, type GiaiDoanSauThi, type TrangThaiSauThi } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -298,14 +298,16 @@ export function viecThiThat(p: Principal, f: { today: string; tatCa: boolean; br
     if (!chu) continue;
     const ke = examPlanOf({ exam_period_id: null, exam_month: c.exam_month, exam_date: c.exam_date, ...(c.exam_week ? { exam_period_id: 1, exam_week_code: tuanLich(c.exam_week), exam_week_start: c.exam_week } : {}) });
     const thi = ke.confidence === 'none' ? null : ke.label;
+    /* Tuyến quá hạn PR-B (spec 5.2): hạn 14 ngày tính cả ngày thi; hạn đặt tay (gia hạn N119 / khung giao việc) thắng. */
+    const han = chu.han ?? (s.ngayThi ? hanTheoNgay(s.ngayThi, HAN_KQ_THI_THAT_NGAY) : null);
     out.push({
       key: `thi_that:${c.id}`, group: 'thi_that', urgency: 'normal', cycleId: c.id, daGiaHan: false,
       studentId: c.student_id, studentName: c.ten, classId: c.class_id ?? null, classCode: l?.code ?? null,
       attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: chuDaThi(s, f.today), count: null,
       reason: [c.ten, l?.code ?? '—', thi ? `thi ${thi}` : null].filter(Boolean).join(' · '), tieuDe: 'Cập nhật kết quả thi thật', actionLabel: 'Nhập KQ thi',
       href: duongHoSoHocVien(c.student_id, { loTrinh: c.id, viec: 'thi-that' }), ownerId: chu.ownerId, owner: null, mine: chu.mine,
-      due: chu.han ?? null, statusLabel: chu.han ? `hạn ${chu.han.slice(8, 10)}/${chu.han.slice(5, 7)}` : 'Không tính hạn',
-      ...(chu.han ? { urgency: chu.han < f.today ? 'overdue' : chu.han === f.today ? 'today' : 'normal' } : {}),
+      due: han, statusLabel: han ? `hạn ${han.slice(8, 10)}/${han.slice(5, 7)}` : 'Không tính hạn',
+      ...(han ? { urgency: han < f.today ? 'overdue' : han === f.today ? 'today' : 'normal' } : {}),
       ...(chu.giaoBoi ? { giaoBoi: chu.giaoBoi } : {}), khungViec: { loai: 'thi_that', id: c.id },
       ...(khongTvvDong(chu, c.tvv) ? { khongTvv: khongTvvDong(chu, c.tvv)! } : {}),   // VAI-1 XM-2
     });

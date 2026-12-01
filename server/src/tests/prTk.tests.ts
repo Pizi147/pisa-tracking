@@ -319,7 +319,7 @@ export async function runPrTkTests(t: YThucTestKit) {
     assert(b.thi_that_ovr === 6.5 && b.thi_that_l === 7 && b.thi_that_ngay === NGAY && b.target === 6.5 && b.ket_luan === 'reached' && b.lam_moi_luc !== null, JSON.stringify(b));
     assert(em(a.cy).outcome === 'not_reached', 'số sống so Target hiện tại (9) — khác bản chụp');
   }));
-  await checkAsync('TK-K · việc nhắc (OV-13q → SV-TVV-VIEC): hiện từ hôm sau ngày thi, KHÔNG hạn; có kết quả / Không thi → mất; người giữ = QL chi nhánh (HV chưa có TVV), GVCN / GVBM không', () => thu(() => {
+  await checkAsync('TK-K · việc nhắc (OV-13q → SV-TVV-VIEC): hiện từ hôm sau ngày thi, hạn 14 ngày tính cả ngày thi (PR-B); có kết quả / Không thi → mất; người giữ = QL chi nhánh (HV chưa có TVV), GVCN / GVBM không', () => thu(() => {
     const ft = taoLop('FT', true);
     const a = taoHV(ft, 'FT', true, 6.5);
     const gvcn = ganGvcn(ft, P.normalCoreTeacher.userId);
@@ -329,7 +329,7 @@ export async function runPrTkTests(t: YThucTestKit) {
     const viec = (pr: any) => (myWork.myWork(pr, {}) as any).groups.flatMap((g: any) => g.items ?? []).filter((x: any) => x.group === 'thi_that' && x.studentId === a.sid);
     const ql = P.mbManager;
     const v = viec(ql);
-    assert(v.length === 1 && v[0].tieuDe === 'Cập nhật kết quả thi thật' && v[0].mine && v[0].due === null && v[0].href.includes('viec=thi-that'), JSON.stringify(v));
+    assert(v.length === 1 && v[0].tieuDe === 'Cập nhật kết quả thi thật' && v[0].mine && v[0].due === d.hanTheoNgay(`${thang}-15`, 14) && v[0].href.includes('viec=thi-that'), JSON.stringify(v));
     assert(viec(gvcn).length === 0 && viec(P.normalSubjectTeacher).length === 0, 'GVCN / GVBM không giữ');
     conn.prepare('UPDATE learning_cycles SET exam_month = ?, exam_date = ? WHERE id = ?').run(new Date(Date.parse(NGAY) + 40 * 86400000).toISOString().slice(0, 7), new Date(Date.parse(NGAY) + 40 * 86400000).toISOString().slice(0, 10), a.cy);
     assert(viec(ql).length === 0, 'tháng thi còn tương lai → chưa hiện');

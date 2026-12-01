@@ -9524,6 +9524,8 @@ const { runPrTraLaiTests } = bocTep('prTraLai', await import('./prTraLai.tests.t
 await runPrTraLaiTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 const { runPrTuyenQuaHanTests } = bocTep('prTuyenQuaHan', await import('./prTuyenQuaHan.tests.ts'));
 await runPrTuyenQuaHanTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+const { runPrQuaHanChungTests } = bocTep('prQuaHanChung', await import('./prQuaHanChung.tests.ts'));
+await runPrQuaHanChungTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // TUYEN-0 (N72, chủ SP 26/11): tuyến việc Ý thức & Phối hợp — dựng tuyến · bước tương lai · quyền nội dung (C3) · theo dõi theo tuyến (C1)
 const { runPrTuyen0Tests } = bocTep('prTuyen0', await import('./prTuyen0.tests.ts'));
 await runPrTuyen0Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);

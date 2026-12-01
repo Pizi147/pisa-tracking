@@ -142,7 +142,8 @@ export async function runPrOv12hTests(t: any) {
 
   // ------------------------------------------------------------------ (4) meeting CX hạn 5 ngày
   /** Em mới ở MB FT 101 + lượt MT1 + một việc meeting CX tạo `ngayTao` — không dựa vào dữ liệu seed (bộ kiểm khác đổi). Việc phối hợp khác của lớp bỏ đi. */
-  const meeting = (ngayTao: string) => {
+  /* Tuyến quá hạn PR-B: Meeting CX/GĐCN không còn dòng "Xác nhận" của GVCN (hai phần Meeting là việc của người khác) — phép kiểm dòng GVCN dùng việc của GVCN (`gvcn_meeting`). */
+  const meeting = (ngayTao: string, kind = 'cx_meeting_student') => {
     const sid = em();
     const cy = get('SELECT id FROM learning_cycles WHERE student_id = ?', sid).id;
     const aid = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, status, created_at) VALUES (?,?, 1, 'mock', ?, 'done', ?)`)
@@ -150,8 +151,8 @@ export async function runPrOv12hTests(t: any) {
     /* N91: phần Meeting sinh ngay khi lên SOS (khoá ngoại vào việc phối hợp) — xoá trước. */
     conn.prepare('DELETE FROM meeting_phan WHERE phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE student_id IN (SELECT student_id FROM enrollments WHERE class_id = ?))').run(LOP);
     conn.prepare('DELETE FROM sos_coordination_actions WHERE student_id IN (SELECT student_id FROM enrollments WHERE class_id = ?)').run(LOP);
-    const id = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?,?, 'cx_meeting_student', 1, 'pending', ?)`)
-      .run(aid, sid, `${ngayTao}T03:00:00.000Z`).lastInsertRowid);
+    const id = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?,?, ?, 1, 'pending', ?)`)
+      .run(aid, sid, kind, `${ngayTao}T03:00:00.000Z`).lastInsertRowid);
     xoaNho();
     return { id, studentId: sid };
   };
@@ -161,24 +162,24 @@ export async function runPrOv12hTests(t: any) {
   /* N91: dòng việc chính "SOS · {HV}" (`sos_cha:`) không phải dòng lớp × việc — bỏ khỏi phép so dòng Phối hợp. */
   const dongPhoiHop = (p: any, o: any = {}) => mywork.myWork(p, o).items.find((it: any) => it.group === 'phoi_hop_sos' && it.classId === LOP && !String(it.key).startsWith('sos_cha:'));
 
-  check('OV12h-4a · meeting CX tạo 6 ngày trước → GVCN thấy Phối hợp SOS quá hạn (hạn = ngày tạo + 5), QL thấy ở Của GV', () => thu(() => {
-    meeting(addDays(TODAY, -6));
+  check('OV12h-4a · việc GVCN (SOS) tạo 6 ngày trước → GVCN thấy Phối hợp SOS quá hạn (hạn = ngày tạo + 4 — 5 ngày tính cả ngày đầu, PR-B), QL thấy ở Của GV', () => thu(() => {
+    meeting(addDays(TODAY, -6), 'gvcn_meeting');
     const it = dongPhoiHop(gvcn());
     assert(it, 'GVCN không thấy dòng Phối hợp SOS');
-    assert(it.due === addDays(TODAY, -1) && it.urgency === 'overdue', `hạn/khẩn: ${it.due} ${it.urgency}`);
+    assert(it.due === addDays(TODAY, -2) && it.urgency === 'overdue', `hạn/khẩn: ${it.due} ${it.urgency}`);
     const ql = dongPhoiHop(P.mbManager, { nguoi: 'tat-ca' });
     assert(ql?.urgency === 'overdue' && ql.ownerId === gvcn().userId, `QL Của GV: ${JSON.stringify(ql && { u: ql.urgency, o: ql.ownerId })}`);
     const m = metrics.metricSet(P.mbManager, 'phoi-hop-qua-han', {});
     assert(m.ids.length >= 1, `chỉ số phoi-hop-qua-han: ${m.ids.length}`);
   }));
 
-  check('OV12h-4b · meeting CX tạo 2 ngày trước → có hạn, chưa quá hạn; việc phối hợp khác không có hạn', () => thu(() => {
-    const { studentId } = meeting(addDays(TODAY, -2));
+  check('OV12h-4b · việc GVCN (SOS) tạo 2 ngày trước → có hạn (+4), chưa quá hạn; việc phối hợp khác cũng hạn 5 ngày', () => thu(() => {
+    const { studentId } = meeting(addDays(TODAY, -2), 'gvcn_meeting');
     const it = dongPhoiHop(gvcn());
-    assert(it.due === addDays(TODAY, 3) && it.urgency !== 'overdue', `hạn/khẩn: ${it.due} ${it.urgency}`);
+    assert(it.due === addDays(TODAY, 2) && it.urgency !== 'overdue', `hạn/khẩn: ${it.due} ${it.urgency}`);
     const turns = phoiHop.coordinationOfStudent(gvcn(), studentId).rows;
-    const a = turns.flatMap((x: any) => x.actions).find((x: any) => x.kind === 'cx_meeting_student');
-    assert(a?.han === addDays(TODAY, 3) && a.quaHan === false, `hồ sơ HV: ${a?.han} ${a?.quaHan}`);
+    const a = turns.flatMap((x: any) => x.actions).find((x: any) => x.kind === 'gvcn_meeting');
+    assert(a?.han === addDays(TODAY, 2) && a.quaHan === false, `hồ sơ HV: ${a?.han} ${a?.quaHan}`);
     conn.prepare(`UPDATE sos_coordination_actions SET kind = 'talk_student' WHERE id = ?`).run(a.id);
     xoaNho();
     /* N91 (chủ SP 30/11): việc SOS khác cũng có hạn 5 ngày từ lúc lên SOS (cấu hình không đặt hạn). */
@@ -205,10 +206,10 @@ export async function runPrOv12hTests(t: any) {
   })(); })();
 
   check('PHV2-1 · Công việc GVCN: một dòng mỗi (lớp × việc), tên việc + số HV + tên HV; không thẻ điểm', () => thu(() => {
-    const { studentId } = meeting(addDays(TODAY, -1));
+    const { studentId } = meeting(addDays(TODAY, -1), 'gvcn_meeting');
     const it = dongPhoiHop(gvcn());
-    assert(it && it.key === `phoi_hop_sos:${LOP}:cx_meeting_student` && it.count === 1, `dòng: ${JSON.stringify(it && { k: it.key, n: it.count })}`);
-    assert(it.emIds?.[0] === studentId && it.emTen?.length === 1 && it.phoiHop?.khoa === 'cx_meeting_student' && !('theSos' in it), `HV: ${JSON.stringify(it.emIds)}`);
+    assert(it && it.key === `phoi_hop_sos:${LOP}:gvcn_meeting` && it.count === 1, `dòng: ${JSON.stringify(it && { k: it.key, n: it.count })}`);
+    assert(it.emIds?.[0] === studentId && it.emTen?.length === 1 && it.phoiHop?.khoa === 'gvcn_meeting' && !('theSos' in it), `HV: ${JSON.stringify(it.emIds)}`);
   }));
 
   check('PHV2-2 · GVCN xác nhận Meeting CX → việc TVV (hạn + 4, nhóm phoi_hop_tvv); TVV ghi ≥ 10 ký tự; Đưa lại khi đã ghi → giữ KQ, việc "Đã bỏ"; xác nhận lại → mở', () => thu(() => {
@@ -317,11 +318,11 @@ export async function runPrOv12hTests(t: any) {
      Head chi nhánh khác, GVBM: 403, DB không đổi. */
   const { apGocNhin } = await import('../auth.ts');
   check('SQP-1 · QL + Quản trị (góc nhìn QL) làm thay dòng Phối hợp SOS gộp 2 HV; Head CP / GVBM 403', () => thu(() => {
-    const a = meeting(addDays(TODAY, -1));
+    const a = meeting(addDays(TODAY, -1), 'gvcn_meeting');
     const sid2 = em(), cy2 = get('SELECT id FROM learning_cycles WHERE student_id = ?', sid2).id;
     const aid2 = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, status, created_at) VALUES (?,?, 1, 'mock', ?, 'done', ?)`)
       .run(cy2, sid2, LOP, new Date().toISOString()).lastInsertRowid);
-    const id2 = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?,?, 'cx_meeting_student', 1, 'pending', ?)`)
+    const id2 = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?,?, 'gvcn_meeting', 1, 'pending', ?)`)
       .run(aid2, sid2, new Date().toISOString()).lastInsertRowid);
     /* Quản trị kiêm QL chi nhánh MB, đang xem bằng góc nhìn Quản lý (như `auth.ts` dựng principal của phiên). */
     conn.prepare(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) VALUES (?, (SELECT id FROM roles WHERE key = 'manager'), (SELECT branch_id FROM classes WHERE id = ?), 'active', ?)`)

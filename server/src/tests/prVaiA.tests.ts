@@ -430,7 +430,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
 
   // ================================================================== Task 7 · khai bậc Ý thức HS cũ · kỳ vọng đầu ra
   const xuLy: any = await import('../yThuc/xuLy.ts');
-  check('VAI-a (7a) · Khai bậc Ý thức HV cũ: một việc mỗi lớp GVCN, HV tạo trong 14 ngày còn khai được; khai xong → giảm; HV tạo 20 ngày trước không tính; GVBM không có', () => {
+  check('VAI-a (7a) · Khai bậc Ý thức HV cũ: một việc mỗi lớp GVCN, HV tạo trong 14 ngày còn khai được; khai xong → giảm; HV tạo 20 ngày trước không tính; GVBM không có; hạn 7 ngày (PR-B)', () => {
     const cid = classId('MB FT 101');
     const viec = () => (mywork.myWork(P.coreTeacher).items as any[]).find((i) => i.group === 'khai_bac' && i.classId === cid);
     const n0 = viec()?.count ?? 0;
@@ -440,7 +440,8 @@ export async function runPrVaiATests(t: YThucTestKit) {
       conn.prepare('UPDATE students SET created_at = ? WHERE id = ?').run(`${t.addDays(TODAY, -20)}T08:00:00.000Z`, cu.sid);
       const v = viec();
       assert(v && v.count === n0 + 2, `hai HV mới → +2: ${JSON.stringify(v)}`);
-      assert(v.due === null && v.urgency === 'normal' && /^Xác nhận cấp bậc vi phạm HV cũ · MB FT 101 · \d+ HV$/.test(v.tieuDe) && d.nhomViecCua(v.group) === 'y-thuc', 'chữ, nhóm, không hạn');
+      /* Tuyến quá hạn PR-B (spec 5.2): hạn 7 ngày tính cả ngày tạo hồ sơ HV — dòng lớp lấy hạn sớm nhất. */
+      assert(!!v.due && v.due <= d.hanTheoNgay(t.addDays(TODAY, -3), 7) && v.urgency === (v.due < TODAY ? 'overdue' : v.due === TODAY ? 'today' : v.urgency) && /^Xác nhận cấp bậc vi phạm HV cũ · MB FT 101 · \d+ HV$/.test(v.tieuDe) && d.nhomViecCua(v.group) === 'y-thuc', `chữ, nhóm, hạn 7 ngày: ${v.due}`);
       xuLy.khaiBac(P.coreTeacher, a.sid, { bac: 1, ghiChu: 'Report 1 trước khi dùng web' });
       eq(viec()?.count ?? 0, n0 + 1, 'khai xong một HV → giảm');
       assert(!(mywork.myWork(P.subjectTeacher).items as any[]).some((i) => i.group === 'khai_bac'), 'GVBM không có việc khai bậc');

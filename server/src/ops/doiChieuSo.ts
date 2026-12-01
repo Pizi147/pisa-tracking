@@ -14,6 +14,7 @@ import { taoViecLap } from '../worklist/mgmttasks.ts';
 import { huyQuaHan30 } from '../fasttrack/absence.ts';
 import { dienMocQuyChe } from '../cases/sosAuto.ts';
 import { tuyenQuaHanChiNhanh } from '../yThuc/tuyenQuaHan.ts';
+import { goQuaHanDaXong, quaHanChiNhanh } from '../worklist/quaHan.ts';
 
 const COT = 'khoa, loai, kieu, chi_nhanh, lop, hoc_vien, nguoi, s_cheo, pc_nhap_sau, han_goc, han, tuan, xong_luc, nguoi_lam, khong_tinh';
 const BAI_CUA = `SELECT ${COT} FROM json_each(?) j JOIN nghia_vu n ON n.khoa >= 'bai:' || j.value || ':' AND n.khoa < 'bai:' || j.value || ';'`;
@@ -46,6 +47,8 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
     try { huyQuaHan30(homNay); } catch (e) { console.error('[doi-chieu-so] huỷ quá hạn chấm lỗi', e); }
     /* logic-cham-case PR2 (B8): mốc PA quy chế có lịch rồi thì điền — Công việc không ghi mốc trong lượt đọc nữa. */
     try { dienMocQuyChe({ tatCa: true }); } catch (e) { console.error('[doi-chieu-so] điền mốc PA quy chế lỗi', e); }
+    /* PR-B: dòng theo dõi "quá hạn" của việc đã đóng tự gỡ — một lần mỗi đêm. */
+    try { goQuaHanDaXong(); } catch (e) { console.error('[doi-chieu-so] gỡ theo dõi quá hạn lỗi', e); }
   }
   const tu = addDays(homNay, -56);
   let bai = 0, lechBai = 0, doiViec = 0, cn = 0;
@@ -66,6 +69,8 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
     /* Tuyến quá hạn PR-A (N125, spec 02/12 4.2): SAU sổ (trễ ghi trước) — trả lại im lặng quá mốc → máy rút / thu hồi; lần `huy` quá 3 ngày → Thùng rác.
        Lỗi không làm hỏng đối chiếu; đêm sau bắt lại. */
     try { tuyenQuaHanChiNhanh(b.id, homNay); } catch (e) { console.error('[doi-chieu-so] tuyến quá hạn lỗi', e); }
+    /* PR-B (spec 5.2): tự chốt Hỏi tình hình / Nhận thông tin + báo quá hạn ≥ 7 ngày (đọc sổ vừa ghi) — mỗi phần tự bắt lỗi. */
+    quaHanChiNhanh(b.id, homNay);
     const sau = chup(BAI_CUA, JSON.stringify(ids));
     const luc = new Date().toISOString();
     for (const [k, v] of sau) {

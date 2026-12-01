@@ -8,7 +8,7 @@
  *  · Mô tả: GVCN sửa (lịch sử); chưa sửa → lập sẵn (`moTaSosTuDong`: lượt · Overall / kỳ vọng · kỹ năng thiếu bao nhiêu). Mọi bước của tuyến (việc con) đọc chung.
  */
 import { db, tx } from '../db.ts';
-import { HAN_SOS_CON_NGAY, VIEC_TVV_BAO_PH, addDaysIso, ngayTheoGioVN } from '../../../shared/domain/index.ts';
+import { HAN_SOS_CON_NGAY, KHONG_VIEC_GVCN_SOS, addDaysIso, ngayTheoGioVN } from '../../../shared/domain/index.ts';
 import type { Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -42,8 +42,8 @@ export const BANG_SOS_CHA = `CREATE TABLE IF NOT EXISTS viec_sos_cha (
   attempt_id INTEGER PRIMARY KEY REFERENCES assessment_attempts(id), han_chon TEXT, xong_luc TEXT, xong_boi INTEGER REFERENCES users(id)
 )`;
 
-/** Hạn mặc định việc chính: 5 ngày từ lúc lên SOS (ngày VN). */
-const hanSos = (sosLuc: string | null): string | null => (sosLuc ? addDaysIso(ngayTheoGioVN(sosLuc) ?? sosLuc.slice(0, 10), HAN_SOS_CON_NGAY) : null);
+/** Hạn mặc định việc chính: 5 ngày tính cả ngày lên SOS (ngày VN) — Tuyến quá hạn PR-B: `hanTheoNgay` (trước: + 5). */
+const hanSos = (sosLuc: string | null): string | null => (sosLuc ? addDaysIso(ngayTheoGioVN(sosLuc) ?? sosLuc.slice(0, 10), HAN_SOS_CON_NGAY - 1) : null);
 
 /** Câu con: việc con CÒN MỞ của lượt `a.id` — việc GVCN chờ (không phải nguồn TVV) · việc TVV mở · phần Meeting mở. */
 const CON_MO = `(SELECT COUNT(*) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending' AND x.kind NOT IN (SELECT value FROM json_each(?2)))
@@ -80,7 +80,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal): Map<number, C
        LEFT JOIN viec_ket_qua kq ON kq.loai = 'sos' AND kq.ref_id = a.id LEFT JOIN users ku ON ku.id = kq.sua_boi   -- CV-M2b: cùng câu, 0 câu thêm
       WHERE a.id IN (SELECT value FROM json_each(?1)) AND COALESCE(a.kind, 'mock') = 'mock'
         AND EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id)`,
-  ).all(JSON.stringify([...new Set(ids)]), JSON.stringify(VIEC_TVV_BAO_PH), homNay) as any[];
+  ).all(JSON.stringify([...new Set(ids)]), JSON.stringify(KHONG_VIEC_GVCN_SOS), homNay) as any[];
   const tuDong = moTaSosTuDong(rows.filter((r) => r.mo_ta == null).map((r) => r.id as number));
   const nguoi = rows.map((r) => r.gvcn ?? headCua(r.cn)).filter(Boolean) as number[];
   const tenCua = new Map<number, string>(nguoi.length ? (db().prepare(`SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify([...new Set(nguoi)])) as any[]).map((u) => [u.id, u.full_name]) : []);
@@ -195,7 +195,7 @@ export function boTheoDoiCha(p: Principal, attemptId: number, uid: number): ChaS
  * (chưa Hoàn thành, còn việc con mở) và người phụ trách (GVCN) KHÔNG còn việc con nào của mình (việc GVCN chờ chưa giao ai) — có việc con thì chính dòng việc con là
  * việc của họ, không cộng thêm dòng việc chính (N91: không nhân đôi nghĩa vụ / chuông). Không vào sổ nghĩa vụ (việc con đã tính).
  */
-export function dongChaCongViec(classIds: readonly number[]): { attemptId: number; studentId: number; ten: string; classId: number; han: string | null; conMo: number }[] {
+export function dongChaCongViec(classIds: readonly number[]): { attemptId: number; studentId: number; ten: string; classId: number; han: string | null; hanChon: string | null; conMo: number }[] {
   if (!classIds.length) return [];
   return (db().prepare(
     `SELECT a.id, a.student_id AS sid, s.full_name AS ten, e.class_id, vc.han_chon, (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS sos_luc, ${CON_MO} AS con_mo
@@ -207,8 +207,8 @@ export function dongChaCongViec(classIds: readonly number[]): { attemptId: numbe
         AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions g WHERE g.attempt_id = a.id AND g.status = 'pending' AND g.phu_trach_id IS NULL
           AND g.kind NOT IN (SELECT value FROM json_each(?2)))
       GROUP BY a.id`,   // một lượt một dòng (HV hai ghi danh đang học trong tập lớp)
-  ).all(JSON.stringify([...new Set(classIds)]), JSON.stringify(VIEC_TVV_BAO_PH)) as any[])
+  ).all(JSON.stringify([...new Set(classIds)]), JSON.stringify(KHONG_VIEC_GVCN_SOS)) as any[])
     .filter((r) => r.con_mo > 0)
     .map((r) => ({ attemptId: r.id, studentId: r.sid, ten: r.ten, classId: r.class_id, conMo: r.con_mo,
-      han: r.han_chon ?? hanSos(r.sos_luc) }));
+      han: r.han_chon ?? hanSos(r.sos_luc), hanChon: r.han_chon ?? null }));
 }

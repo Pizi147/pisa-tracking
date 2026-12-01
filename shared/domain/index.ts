@@ -33,6 +33,7 @@ export * from './yThuc.ts';
 export * from './yThucGon.ts';
 export * from './sos.ts';
 export * from './baoPhTvv.ts';
+export * from './quaHan.ts';
 export * from './sosV4.ts';
 export * from './hoSoHocVien.ts';
 export * from './hienThiNgay.ts';

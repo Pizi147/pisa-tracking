@@ -176,6 +176,11 @@ export const laMeetingCx = (kind: string): boolean => kind === 'cx_meeting_stude
  */
 export const VIEC_TVV_BAO_PH = ['talk_family', 'bao_ph_tvv'] as const;
 export const laViecTvvBaoPh = (kind: string): boolean => (VIEC_TVV_BAO_PH as readonly string[]).includes(kind);
+/**
+ * Tuyến quá hạn PR-B (spec 02/12 5.2): dòng phối hợp KHÔNG là việc của GVCN — nguồn TVV + Meeting CX/GĐCN (hai phần Meeting là việc của BPXL / CX·GĐCN; dòng chỉ là
+ * khung, tự xong khi Kết quả meeting xong). Bỏ dòng "Xác nhận" trùng của GVCN.
+ */
+export const KHONG_VIEC_GVCN_SOS = [...VIEC_TVV_BAO_PH, 'cx_meeting_student', 'cx_meeting_family'] as const;
 /** HAN-BAO-PH (chủ SP 03/11, 17.2): `hanChon` (cột `han_chon`) thắng hạn mặc định — chỉ việc meeting CX (việc khác không hạn, P10). */
 export const hanPhoiHop = (kind: string, taoLuc: string | null | undefined, hanChon?: string | null, pb?: number | null, truocN91 = false): string | null => {
   /* CAU-HINH-CASE-SOS: hạn n ngày của việc theo bản chụp của dòng; mã không có trong cấu hình → luật cũ (chỉ Meeting CX, 5 ngày). */
@@ -186,7 +191,8 @@ export const hanPhoiHop = (kind: string, taoLuc: string | null | undefined, hanC
   if (so == null) return hanChon || null;   // GV-1 (N58, sửa N34 ②): việc không hạn đặt hạn được
   if (hanChon) return hanChon;
   const ngay = ngayTheoGioVN(taoLuc);
-  return ngay ? addDaysIso(ngay, so) : null;
+  /* Tuyến quá hạn PR-B (spec 5.2): n ngày tính cả ngày lên SOS (`hanTheoNgay` = ngày + n − 1); việc trước N91 giữ luật cũ (+n) — lịch sử sổ không đổi. */
+  return ngay ? addDaysIso(ngay, truocN91 ? so : so - 1) : null;
 };
 
 export const COORDINATION_STATUSES = ['pending', 'done', 'removed'] as const;
