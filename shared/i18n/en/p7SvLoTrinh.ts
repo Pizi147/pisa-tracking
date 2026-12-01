@@ -75,7 +75,7 @@ export const EN_P7_SV_LO_TRINH = {
   'Đóng lộ trình {lt} · KQ thi giữ ở hồ sơ': 'Close route {lt} · exam result stays on profile',
   'Đưa HV vào Lưu trữ · Kết thúc học': 'Move to Archive · End study',
   'Đưa HV vào Lưu trữ · Tạm dừng': 'Move to Archive · Pause',
-  '{n} vi phạm chờ xử lý sẽ dừng hẳn · Quay lại học không mở lại': '{n} pending incidents stop for good · returning to study does not reopen them',
+  '{n} vi phạm Ý thức đang chờ xử lý — Tạm dừng thì dừng hẳn, Quay lại học không mở lại': '{n} pending Conduct incidents — pausing stops them for good; Return to study does not reopen them',
   'Đã vào Lưu trữ · Tạm dừng': 'Moved to Archive · Paused',
   'Đã vào Lưu trữ · Kết thúc học': 'Moved to Archive · Ended study',
 };
