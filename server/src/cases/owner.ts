@@ -80,6 +80,8 @@ export function ganChuCaseThieu(o: {
   nguon?: string;
   /** Lưu nhiều lớp: Case chưa chủ của `classId` đã đọc sẵn cho cả lô (`docViecLo`) — khỏi đọc lại từng lớp. */
   caseThieu?: readonly { id: number; category: string | null; __cid: number }[];
+  /** N83 (PTA rà #2475): ngày chuyển (mốc bước quá hạn + hạn tính lại) — không truyền = hôm nay. */
+  ngay?: string;
 }): number {
   const conn = db();
   /* Em đang học (không Tạm dừng / Lưu trữ), Case không tạm (Case tạm chưa là việc — OV-13a). `studentIds`: chỉ các em vừa xếp / chuyển lớp.
@@ -123,11 +125,11 @@ export function ganChuCaseThieu(o: {
  * một câu phân công mỗi lớp đích chỉ khi có Case có chủ (thường một). Trả số Case đổi chủ.
  */
 function doiChuTheoLopMoi(rows: { id: number; topic: string | null; goc_programme_code: string | null; owner_user_id: number; full_name: string | null;
-  con_day: number; moi_mon: number | null; moi_cn: number | null }[], o: { actorId: number | null; luc: string }): number {
+  con_day: number; moi_mon: number | null; moi_cn: number | null }[], o: { actorId: number | null; luc: string; ngay?: string }): number {
   const conn = db();
   let n = 0;
   const doiChu: { caseId: number; nguoiCu: number | null }[] = [];
-  const homNay = demoToday();
+  const homNay = o.ngay ?? demoToday();   // ngày chuyển (PTA rà #2475), không có → hôm nay
   /* N83 (chủ SP 02/12, PTA 01/12): Case còn bước quá hạn trước ngày chuyển → GV cũ giữ tới khi bước đó xong (`banGiaoCaseCho`). */
   const giu = caseCoBuocQuaHan(rows.filter((r) => !r.con_day && (r.moi_mon ?? r.moi_cn) != null && (r.moi_mon ?? r.moi_cn) !== r.owner_user_id).map((r) => r.id), homNay);
   henChuyenCase(rows.filter((r) => giu.has(r.id)).map((r) => ({ caseId: r.id, nguoiCu: r.owner_user_id, moc: homNay })), o.actorId, o.luc);
@@ -146,7 +148,7 @@ function doiChuTheoLopMoi(rows: { id: number; topic: string | null; goc_programm
     n += 1;
   }
   /* Chủ SP 10/11: GV lớp mới nhận việc với hạn tính lại từ ngày chuyển (sổ nghĩa vụ 1.2 b). */
-  datLaiHanKhiChuyenLop(doiChu, demoToday(), o.actorId, o.luc);
+  datLaiHanKhiChuyenLop(doiChu, homNay, o.actorId, o.luc);
   return n;
 }
 

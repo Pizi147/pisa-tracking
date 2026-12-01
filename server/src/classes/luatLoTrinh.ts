@@ -390,7 +390,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
         .run(d.sid, d.toClassId, d.ngay, nowIso());
       conn.prepare('UPDATE students SET branch_id = ? WHERE id = ?').run(toClass.branch_id, d.sid);
       /* CV-LOI: Case chưa có người phụ trách của em → gán theo lớp mới (GV môn → GVCN), cùng giao dịch, có lịch sử. */
-      ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso() });
+      ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay });
       /* GV-1 (N58, 2 · 7): em đổi lớp → người theo dõi `gvcn` theo GVCN lớp mới; người được giao hết vai ở chi nhánh mới → việc về người theo luật. */
       sauDoiChiNhanhEm([d.sid], p.userId);
       addJourney({
@@ -430,7 +430,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     .run(d.sid, d.toClassId, d.ngay, nowIso());
   conn.prepare('UPDATE students SET branch_id = ? WHERE id = ?').run(toClass.branch_id, d.sid);
   /* CV-LOI: Case chưa có người phụ trách của em → gán theo lớp mới (GV môn → GVCN), cùng giao dịch, có lịch sử. */
-  ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso() });
+  ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay });
   /* GV-1 (N58, 2 · 7): em đổi lớp → người theo dõi `gvcn` theo GVCN lớp mới; người được giao hết vai ở chi nhánh mới → việc về người theo luật. */
   sauDoiChiNhanhEm([d.sid], p.userId);
 
@@ -510,7 +510,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
       const caseId = Number(caseIdStr);
       const c = conn.prepare('SELECT owner_user_id FROM sos_cases WHERE id = ? AND status != \'done\'').get(caseId) as any;
       if (!c) continue;
-      if (giu.has(caseId) && c.owner_user_id != null && c.owner_user_id !== userId) { henChuyenCase([{ caseId, nguoiCu: c.owner_user_id, moc: d.ngay }], p.userId); continue; }
+      if (giu.has(caseId) && c.owner_user_id != null && c.owner_user_id !== userId) { henChuyenCase([{ caseId, nguoiCu: c.owner_user_id, moc: d.ngay, nguoiMoi: userId }], p.userId); continue; }
       conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ?').run(userId, nowIso(), caseId);
       conn
         .prepare(
@@ -745,7 +745,7 @@ export function apDungCaLop(p: Principal, o: {
     }
   }
   /* CV-LOI: Case chưa có người phụ trách của các em → gán theo lớp mới, cùng giao dịch (ponytail: một lô ≤ cỡ một lớp, dưới trần 900 tham số). */
-  ganChuCaseThieu({ studentIds: o.dongs.map((d) => d.sid), actorId: p.userId, luc: now });
+  ganChuCaseThieu({ studentIds: o.dongs.map((d) => d.sid), actorId: p.userId, luc: now, ngay: o.ngay });   // N83: mốc = ngày chuyển của lô
   /* GV-1 (N58, 2 · 7): như chuyển lớp một em — cả lô một lượt. */
   sauDoiChiNhanhEm(o.dongs.map((d) => d.sid), p.userId);
 

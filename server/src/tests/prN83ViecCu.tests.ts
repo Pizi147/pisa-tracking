@@ -156,4 +156,15 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     moTaXong(q.cid);
     assert(chuCua(q.cid) === B, `GV cũ làm xong bước quá hạn → Case về GV lớp mới: ${chuCua(q.cid)}`);
   }));
+
+  check('N83VC-9b · Case chờ chuyển giữ NGƯỜI NHẬN chọn tay (PTA rà #2475): bước quá hạn xong → về đúng người đã chọn, không chọn lại theo lớp', thu(() => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const q = dung({ chu: A, han: '2026-12-30', sang: Y });
+    conn.prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run('2026-11-18', q.cid);
+    xoaNho();
+    own.henChuyenCase([{ caseId: q.cid, nguoiCu: A, moc: T, nguoiMoi: C }], null);
+    assert(get(`SELECT nguoi_moi FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id = ?`, q.cid)?.nguoi_moi === C, 'lưu người nhận đã chọn');
+    moTaXong(q.cid);
+    assert(chuCua(q.cid) === C, `về người đã chọn (C), không phải GV lớp (B): ${chuCua(q.cid)}`);
+  }));
 }
