@@ -38,7 +38,7 @@ import type { DongTd } from './TabTheoDoi.tsx';
 /* GV-2: tab "Đang theo dõi" — mảnh riêng, tải khi mở tab (cùng lúc gọi `/my-work/theo-doi`). */
 const DsTheoDoi = lazyHop(() => import('./TabTheoDoi.tsx').then((x) => x.DsTheoDoi));
 const PanelTheoDoi = lazyHop(() => import('./TabTheoDoi.tsx').then((x) => x.PanelTheoDoi));
-import { lamTaiCho, moCaDong, soCuaKhoa } from './lamTaiCho.ts';
+import { khopBuoc, lamTaiCho, moCaDong } from './lamTaiCho.ts';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { BaoHoanTac, DaiVuaLuu, ViecVuaLuu, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
@@ -77,8 +77,6 @@ type ViecDaBoQua = { key: string; tieuDe: string; studentId: number; studentName
 
 
 /** CV-2 (N95): loại việc của bước Tuyến (`viec.loai`, giao-viec) → nhóm dòng Công việc mở được. */
-const NHOM_BUOC: Record<string, readonly string[]> = { bao_ph: ['bao_ph_yt', 'phoi_hop_tvv'], phoi_hop: ['phoi_hop_sos'], tinh_hinh: ['yt_hoi_tinh_hinh'],
-  meeting: ['meeting_xep_lich', 'meeting_ket_qua'], nhan_tin: ['nhan_tin'], da_thuc_hien: ['yt_thuc_hien'], tra_lai: ['yt_tra_lai'] };
 /** OV-15d: `nguoi` = `toi` · `gv` · `tat-ca` · id một GV. */
 const thamSoNguoi = (s: string | null): LocNguoiViec | number => {
   if (s === 'toi' || s === 'gv') return s;
@@ -454,9 +452,8 @@ export function HoTroHocVienTab() {
     ...chon, key: `sos_cha:${id}`, group: 'phoi_hop_sos', attemptId: id, tieuDe: `SOS · ${chon.studentName}`, due: null, con: undefined, viecId: undefined, mine: false, ownerId: null, owner: null,   // ownerId null: không rơi vào tóm tắt "theo dõi việc người khác" — quyền do máy chủ (coTheSua)
   } : null;
   const moBuoc = (v: { loai: string; id: number }) => {
-    const nhom = NHOM_BUOC[v.loai];
     const x = v.loai === 'sos_cha' ? phang(dsGoc).find((y) => y.key === `sos_cha:${v.id}`) ?? chaNgoai(v.id)   // N91: việc chính "SOS · {HV}" (khoá = lượt)
-      : nhom ? phang(dsGoc).find((y) => nhom.includes(y.group) && !y.key.startsWith('sos_cha:') && (y.viecId === v.id || soCuaKhoa(y.key) === v.id) && lamTaiCho(y)) : null;
+      : phang(dsGoc).find((y) => khopBuoc(v, y) && lamTaiCho(y));
     return x && x.key !== viec ? () => boChuRoi(() => { if (!phang(dsGoc).some((y) => y.key === x.key)) ngoai.current.set(x.key, x); setTruoc(chon); mo(x); }) : null;
   };
   /* NHẸ HƠN PR-2a ([XM-C] đề xuất): Admin bấm dòng Nhập điểm → panel lớp (em · thiếu · người phụ trách); "Nhập điểm ›" mở lưới cũ — nhớ theo việc đang mở. */

@@ -59,7 +59,8 @@ export type Tuyen = {
   buoc: BuocTuyen[];
   xong: number; tong: number; soDang: number;
   /** "Đang ở {bước} · {người}" — bước của người xem trước; nhiều bước cùng lúc không phải của người xem → "{n} bước cùng lúc". */
-  dangO: { ten: string; nguoi: string | null; han: string | null } | null;
+  /** ĐB-1 (mockup v31): `viec` = việc lưu sẵn của bước (tên bước mở panel việc ở hồ sơ) · `laToi` = bước của người xem ("Bạn"). */
+  dangO: { ten: string; nguoi: string | null; han: string | null; viec?: ViecBuoc | null; laToi?: boolean } | null;
   ketThuc: boolean; ketThucLuc: string | null;
   /** TUYEN-1 (N74): tên MỘT Head của chi nhánh em (`headCua`) — chỉ tuyến "đang chờ xử lý": web xem trước bước ○ Head duyệt khi GVCN chọn cách khác mặc định. */
   head?: string | null;
@@ -663,7 +664,7 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
     loai: t.loai, khoa: t.khoa, tieuDe: t.tieuDe, em: t.em, lop: t.lop ?? null, phuTrachChinh: t.chinh?.ten ?? null, chiXem: t.chiXem, buoc: buocRa,
     ...(t.lanTruoc && xemEm ? { lanTruoc: t.lanTruoc } : {}),   // TUYEN-3: lần xử lý trước — người xem được Ý thức em (Head, GVCN…)
     xong: t.buoc.filter((b) => b.trangThai === 'xong').length, tong: t.buoc.length, soDang: dang.length,
-    dangO: dau ? { ten: dau.ten, nguoi: dau.nguoi, han: dau.han } : dang.length ? { ten: `${dang.length} bước cùng lúc`, nguoi: null, han: null } : null,
+    dangO: dau ? { ten: dau.ten, nguoi: dau.nguoi, han: dau.han, viec: dau.viec, laToi: dau.ids.includes(p.userId) } : dang.length ? { ten: `${dang.length} bước cùng lúc`, nguoi: null, han: null } : null,
     ketThuc, ketThucLuc: ketThuc ? t.buoc.map((b) => b.ngay).filter((x): x is string => !!x).sort().at(-1) ?? null : null,
     ...(t.loai === 'vi_pham' && t.khoa.startsWith('em') ? { head: head(t.cn)[0]?.ten ?? null } : {}),
   };

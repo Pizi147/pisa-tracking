@@ -279,8 +279,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   /* M6 6b-2 (khu K D6): một chuỗi view một bề rộng — panel trong chuỗi `XemCha` lấy bề rộng của chuỗi khi không tự đặt. */
   const chuoi = useContext(XemCha);
   const rong = rongRieng ?? chuoi?.rong ?? 'viec';
-  const la720 = rong === 'so720';
-  const rong60 = useContext(PanelViec60) && !longTrong;   // SO-720: không nền mờ, không khoá cuộn trang, cao hết như panel Công việc
+  const la720 = rong === 'so720';   // SO-720: không nền mờ, không khoá cuộn trang, cao hết như panel Công việc
+  const rong60 = useContext(PanelViec60) && !longTrong;   // ĐB-2 / ĐB-1: panel việc ở hồ sơ lớp / HV rộng 60vw (≥ 1024) — vẫn là panel nổi (nền mờ)
   const laBang = rong === 'bang' || rong === 'vua' || rong === 'so' || rong === 'viet' || la720;
   const top = useDayThanhTren();
   /* NEN-PANEL (K12): panel ngoài cùng của việc — ô `useNhap` còn chữ → coi là đang sửa như `chan.daSua`. */
