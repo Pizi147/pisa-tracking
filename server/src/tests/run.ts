@@ -10173,6 +10173,9 @@ await runPrQuyenDongTests({ check, assert, conn, P } as any);
 /* N119 (chủ SP 02/12): người nhận việc giao tay đề nghị hạn mới — Head duyệt. */
 const { runPrN119Tests } = bocTep('prN119', await import('./prN119.tests.ts'));
 await runPrN119Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
+/* HSL-MO-RONG (chủ SP 02/12): mở rộng em ở hồ sơ lớp luôn có "Hồ sơ HV ›" — kể cả chưa chọn kỹ năng / môn. */
+const { runPrHslMoRongTests } = bocTep('prHslMoRong', await import('./prHslMoRong.tests.ts'));
+await runPrHslMoRongTests({ check, assert } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
