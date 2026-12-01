@@ -399,7 +399,7 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     assert(vD.length === 1 && vD[0].mon === 'writing1,writing2' && vD[0].monNgan === 'W1 · W2', JSON.stringify(vD));
     assert(JSON.stringify(vD[0].tung.map((x: any) => [x.mon, x.daGhi, x.n])) === JSON.stringify([['writing1', 1, 2], ['writing2', 0, 2]]), JSON.stringify(vD[0].tung));
     const it = myWork(loadPrincipal(gD)).items.filter((i: any) => String(i.key).startsWith(`ban_giao_mon:${X}:`));
-    assert(it.length === 1 && it[0].key === `ban_giao_mon:${X}:writing1,writing2` && JSON.stringify(it[0].kyNang) === '["W1","W2"]', JSON.stringify(it));
+    assert(it.length === 1 && it[0].key === `ban_giao_mon:${X}:writing1,writing2` && JSON.stringify(it[0].kyNang) === '["W"]', JSON.stringify(it));
     /* Một task đã đủ → việc chỉ còn task kia (mở ra vẫn hai cột — panel tự ghép W1 · W2). */
     banGiao.ghiMon(loadPrincipal(gD), id, 'writing1', 'W1 ổn'); banGiao.ghiMon(loadPrincipal(gD), id + 1, 'writing1', 'W1 khá');
     const v2 = banGiao.viecBanGiao(gD).filter((v: any) => v.lopId === X);

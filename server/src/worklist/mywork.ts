@@ -1432,7 +1432,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       items.push({
         ...chung, key: `ban_giao_mon:${v.lopId}:${v.mon}`, count: v.tung ? v.emIds.length : v.n - v.daGhi,   // #8: việc gộp nhiều môn — số EM khác nhau
         /* N126 ⑩ (mockup b6): "→ {lớp đích}" + ô kỹ năng [R] [W] — không chữ "môn", không số từng môn (ở dòng phụ panel). */
-        contextLabel: v.dich ? `→ ${v.dich}` : `${v.n - v.daGhi} HV`, kyNang: (v.tung ?? [v]).map((x) => x.monNgan),
+        contextLabel: v.dich ? `→ ${v.dich}` : `${v.n - v.daGhi} HV`, kyNang: kyHieuKyNang(ctCua(v.lopId), ...v.mon.split(',')),   // rà #2545 ①: một bộ ô L · R · W · G · S (CV-M1)
         /* #8: việc gộp nhiều môn — số EM còn thiếu ít nhất một môn (số từng môn ở contextLabel), cùng mẫu câu một môn. */
         reason: `${v.tung ? v.emIds.length : v.n - v.daGhi} HV chưa có câu bàn giao môn ${v.monNgan}`,
         tieuDe: v.motEm ? `Bàn giao môn ${v.monNgan} · ${v.motEm.ten}${v.motEm.lopDich ? ` → ${v.motEm.lopDich}` : ''}` : `Bàn giao môn ${v.monNgan} · ${v.code}`, actionLabel: `Bàn giao môn ${v.monNgan}`,

@@ -86,4 +86,5 @@ export const EN_BAN_GIAO_GV = {
   /* N126 ⑩ (vh3): ô môn bấm là viết */
   'viết thay': 'written on their behalf',
   '{ten} chưa ghi': '{ten} has not written yet',
+  'Cần một câu — đã giữ câu đã lưu.': 'A sentence is required — the saved one was kept.',
 } satisfies Record<string, Dich>;

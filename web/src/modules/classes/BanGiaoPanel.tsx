@@ -101,6 +101,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
   const dsXn = dto.ds.filter((e) => !e.xacNhan).length;
   const oNx = useRef(new Map<number, ReturnType<HangLuu['o']>>()).current;
   const oMon = useRef(new Map<string, ReturnType<HangLuu['o']>>()).current;
+  const daLuuMon = useRef(new Map<string, string>()).current;   // câu môn máy chủ vừa nhận (phiếu không tải lại khi lưu — DOC-THUA)
   /* 6c (lỗi 5): nhận xét hoặc câu môn đã gõ khác bản đã lưu. */
   const daSuaNx = [...oMon.values()].some((o) => o.chuaLuu()) || dto.ds.some((e) => nhanXet[e.lenhId] !== undefined
     && (oNx.get(e.lenhId)?.chuaLuu() ?? nhanXet[e.lenhId].trim() !== (e.nhanXetChung ?? '').trim()));
@@ -190,21 +191,31 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
     if (!o) {
       o = hang.o(`mon|${kk}`, m.noiDung ?? '',
         (v) => api.put(`/lenh-chuyen/${e.lenhId}/ban-giao-mon`, { mon: m.ma, noiDung: v ?? '' })
-          .then(() => { daDoiPhieu(); invalidateGop('/my-work', '/classes'); return null; }, (er: any) => er?.message ?? ''),
+          .then(() => { daLuuMon.set(kk, v ?? ''); daDoiPhieu(); invalidateGop('/my-work', '/classes'); return null; }, (er: any) => er?.message ?? ''),
         (moi, lyDo) => setTtMon((x) => ({ ...x, [kk]: moi === 'loi' ? { tt: 'loi', loi: lyDo || t('Không lưu được — chữ vẫn giữ, thử lại khi rời ô.') } : { tt: moi === 'idle' && o!.chuaLuu() ? 'go' : moi } })));
       oMon.set(kk, o);
     }
     return o;
   };
   const roiOMon = (e: PhieuEm, m: PhieuEm['mon'][number]) => {
-    if (!(chuMon[kMon(e, m.ma)] ?? m.noiDung ?? '').trim()) return;
+    const kk = kMon(e, m.ma);
+    /* Rà #2545 ③: xoá hết chữ rồi rời ô — máy chủ đòi một câu → trả lại câu ĐÃ LƯU (không báo "chưa lưu" giả), nói lý do ngay dưới ô. */
+    if (!(chuMon[kk] ?? m.noiDung ?? '').trim()) {
+      const cu = daLuuMon.get(kk) ?? m.noiDung ?? '';
+      oMonCua(e, m).go(cu);
+      setChuMon((x) => ({ ...x, [kk]: cu }));
+      setTtMon((x) => ({ ...x, [kk]: cu ? { tt: 'loi', loi: t('Cần một câu — đã giữ câu đã lưu.') } : { tt: 'idle' } }));
+      return;
+    }
     void oMonCua(e, m).luu();
   };
   /* OV-3b: phiếu cần làm lại — lưu lại đúng chữ cũ cũng là xác nhận lại. */
   const giuMon = async (e: PhieuEm, m: PhieuEm['mon'][number]) => {
     const kk = kMon(e, m.ma);
     try {
-      await api.put(`/lenh-chuyen/${e.lenhId}/ban-giao-mon`, { mon: m.ma, noiDung: (chuMon[kk] ?? m.noiDung ?? '').trim() });
+      const v = (chuMon[kk] ?? m.noiDung ?? '').trim();
+      await api.put(`/lenh-chuyen/${e.lenhId}/ban-giao-mon`, { mon: m.ma, noiDung: v });
+      oMonCua(e, m).nhanGoc(v);   // rà #2545 ④: mốc ô = bản vừa lưu (không báo chưa lưu giả, không lưu đè lần nữa)
       setTtMon((x) => ({ ...x, [kk]: { tt: 'xong' } }));
       invalidate('/lenh-chuyen'); invalidateGop('/my-work', '/classes'); reload();
     } catch (er: any) { setTtMon((x) => ({ ...x, [kk]: { tt: 'loi', loi: er.message } })); }
@@ -321,6 +332,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
                           <span className="mt-0.5 block text-[13px] text-slate-300"><ChuDich chu={m.noiDung} nguon={{ bang: 'ban_giao_mon', id: m.id, cot: 'noi_dung' }} anGoc /></span>
                         )}
                         {s0?.tt === 'loi' ? <span role="alert" className="mt-0.5 block text-xs font-semibold text-late">{s0.loi}</span>
+                          : s0?.tt === 'go' ? <span aria-live="polite" className="mt-0.5 block text-xs font-semibold text-soon">{t('● Đang gõ · lưu khi rời ô')}</span>
                           : s0?.tt === 'dang' ? <span aria-live="polite" className="mt-0.5 block text-xs text-slate-400">{t('Đang lưu…')}</span>
                           : s0?.tt === 'xong' ? <span aria-live="polite" className={`mt-0.5 block text-xs ${LOP_DA_LUU}`}>{t('✓ Đã lưu')}</span>
                           : (ai || (viet && !(chuMon[kk] ?? m.noiDung ?? '').trim())) && <span className="mt-0.5 block text-xs text-faint">{ai ?? cho}</span>}

@@ -116,7 +116,7 @@ export const CO_PHIEU_SQL = (l: string) => `${l}.huong NOT IN ('dung_hoc', 'bao_
  * Phiếu bàn giao chuyển lớp CÒN LÀ VIỆC (chưa xác nhận) — MỘT biểu thức SQL cho thẻ "Bàn giao quá hạn" (`duyet/loaiYeuCau.ts`) và quyền xem GV cũ (N68,
  * `permissions.ts`). Lệnh cũ không có phiếu (trước OV-13l: `han_gvcn` NULL — không sinh việc, không ai xác nhận) KHÔNG tính: không mở quyền xem vô hạn.
  */
-export const PHIEU_BAN_GIAO_MO_SQL = (l: string) => `${l}.trang_thai != 'huy' AND ${CO_PHIEU_SQL(l)} AND ${l}.han_gvcn IS NOT NULL AND ${l}.xac_nhan_luc IS NULL`;
+export const PHIEU_BAN_GIAO_MO_SQL = (l: string) => `${l}.trang_thai != 'huy' AND ${CO_PHIEU_SQL(l)} AND EXISTS (SELECT 1 FROM students hv_pbg WHERE hv_pbg.id = ${l}.student_id AND hv_pbg.status = 'active') AND ${l}.han_gvcn IS NOT NULL AND ${l}.xac_nhan_luc IS NULL`;
 
 /**
  * BAN-GIAO-DOT (chủ SP 26/11; PTA chốt rà #2249): ĐỢT bàn giao của MỘT lớp nguồn = các lệnh cùng TUẦN CHUYỂN (`tuan_bat_dau` quy về Thứ Hai — đúng mã tuần

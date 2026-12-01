@@ -419,7 +419,7 @@ export function ghiMon(p: Principal, lenhId: number, mon: string, noiDung: strin
   const qlSua = !!l.xac_nhan_luc && coTheRaLenh(boVaiCx(p), l.lop_nguon_id);
   if (!q.ghiMon && !qlSua) throw forbidden('Bạn chỉ ghi được bàn giao cho môn mình được phân công (GVCN viết được mọi môn).');
   if (l.trang_thai === 'huy') throw badRequest('Quyết định chuyển lớp đã huỷ — không ghi bàn giao được.');
-  if (!coPhieu(l.huong)) throw badRequest('Quyết định Dừng học hẳn không có phiếu bàn giao.');
+  if (!coPhieu(l.huong)) throw badRequest('Quyết định này không có phiếu bàn giao.');
   /* W1 · W2 riêng (F05); câu Writing chung cũ chỉ sửa được ở phiếu đã xác nhận giữ bộ môn cũ (17.4). */
   const coCu = mon === 'writing' && !boMonBanGiaoCt(l.ct).includes(mon)
     && !!db().prepare(`SELECT 1 FROM ban_giao_mon WHERE lenh_id = ? AND mon = 'writing'`).get(lenhId) && !!l.xac_nhan_luc;
@@ -473,7 +473,7 @@ export function goMonVuaChen(p: Principal, lenhId: number, mon: string, noiDung:
 export function xacNhanBanGiao(p: Principal, lenhId: number, nhanXetChung: string): void {
   const l = docLenhPhieu(lenhId);
   if (l.trang_thai === 'huy') throw badRequest('Quyết định chuyển lớp đã huỷ — không xác nhận bàn giao được.');
-  if (!coPhieu(l.huong)) throw badRequest('Quyết định Dừng học hẳn không có phiếu bàn giao.');
+  if (!coPhieu(l.huong)) throw badRequest('Quyết định này không có phiếu bàn giao.');
   const q = quyenBanGiao(p, l, undefined, { ct: l.ct });
   if (!q.xacNhan) throw forbidden('Chỉ GVCN lớp nguồn xác nhận bàn giao (Head xác nhận được khi lớp không có GVCN hoặc đã quá hạn).');
   if (l.xac_nhan_luc) throw conflict('Phiếu đã được xác nhận.');
@@ -673,7 +673,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
         WHERE (l.lop_nguon_id IN (${DS_JSON}) OR l.lop_nguon_id IN (${userId !== null
           ? `SELECT ta.class_id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE ta.user_id = ? AND ${PC_CU_LENH_SQL('ta')}${branchId ? ' AND c.branch_id = ?' : ''}`
           : `SELECT j.value FROM json_each(?) j WHERE EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = j.value AND ${PC_CU_LENH_SQL('ta')})`}))
-          AND l.trang_thai != 'huy' AND ${CO_PHIEU_SQL('l')} ORDER BY s.full_name`,
+          AND l.trang_thai != 'huy' AND ${CO_PHIEU_SQL('l')} AND s.status = 'active' ORDER BY s.full_name`,   // rà #2545 ② (N128 ①): HV đã tạm dừng / nghỉ sau khi chuyển → không còn việc Bàn giao; quay lại học → hiện lại
     ).all(json, ...thamCu) as any[]) if (!lenhTheoId.has(r.id)) lenhTheoId.set(r.id, r);
   });
   const lenh = [...lenhTheoId.values()].filter((l) => !lopIds || lopIds.includes(l.lop_nguon_id));

@@ -883,6 +883,27 @@ export async function runPrCtTests(t: YThucTestKit) {
     const v = viecBg(loadPrincipal(GV[3].userId), n);
     assert(v.length === 1 && /^Bàn giao Hoc vien CT\d+ → /.test(v[0].tieuDe), v[0]?.tieuDe);
   });
+  const tuyen: any = await import('../yThuc/tuyen.ts');
+  check('VH3 (rà #2545 ② ⑦) · N128 ①: lệnh bảo lưu CŨ còn han_gvcn → không việc, không thẻ "Bàn giao quá hạn" (PHIEU_BAN_GIAO_MO_SQL), không bước Tuyến; HV đã chuyển rồi tạm dừng → hết việc, quay lại học → hiện lại', () => {
+    const n = lopMoi({ kind: 'FOU', tuanHienTai: 8 });
+    ganGv(n, GV[2].userId, null, true);
+    const gv = loadPrincipal(GV[2].userId);
+    const [a, b] = [hocVien(n, 'FOU', false).sid, hocVien(n, 'FOU', false).sid];
+    ra(P.mbManager, n, 'cuoi-khoa', [dongCua(a, 'len_lop', d6), dongCua(b, 'bao_luu', null, { lyDo: 'đi xa', ngayXemLai: TUAN[3] })]);
+    /* Dữ liệu cũ: lệnh bảo lưu ra trước N128 có hạn bàn giao. */
+    conn.prepare(`UPDATE lenh_chuyen_lop SET han_gvcn = ?, han_gvbm = ? WHERE id = ?`).run(t.addDays(TODAY, -3), t.addDays(TODAY, -3), lenhCua(b).id);
+    const v = viecBg(gv, n);
+    assert(v.length === 1 && v[0].count === 1 && v[0].emIds.includes(a) && !v[0].emIds.includes(b), `chỉ HV lên lớp: ${JSON.stringify(v)}`);
+    assert(get(`SELECT COUNT(*) n FROM lenh_chuyen_lop l WHERE l.lop_nguon_id = ? AND ${d.PHIEU_BAN_GIAO_MO_SQL('l')}`, n).n === 1, 'thẻ quá hạn / quyền xem GV cũ: không tính lệnh bảo lưu');
+    const tu = tuyen.dungTuyen(P.mbManager, { loai: 'chuyen_lop', khoa: String(lenhCua(b).id) });
+    assert(!tu.buoc.some((x: any) => x.khoa === 'ban_giao'), `Tuyến bảo lưu không bước Bàn giao: ${JSON.stringify(tu.buoc.map((x: any) => x.khoa))}`);
+    /* (2) HV lên lớp tạm dừng → hết việc Bàn giao; quay lại học → hiện lại (dữ liệu giữ). */
+    conn.prepare(`UPDATE students SET status = 'inactive' WHERE id = ?`).run(a);
+    assert(viecBg(gv, n).length === 0, 'HV tạm dừng: hết việc Bàn giao');
+    assert(get(`SELECT COUNT(*) n FROM lenh_chuyen_lop l WHERE l.lop_nguon_id = ? AND ${d.PHIEU_BAN_GIAO_MO_SQL('l')}`, n).n === 0, 'HV tạm dừng: không thẻ quá hạn');
+    conn.prepare(`UPDATE students SET status = 'active' WHERE id = ?`).run(a);
+    assert(viecBg(gv, n).length === 1, 'quay lại học: việc hiện lại');
+  });
   check('CT (6d) · Báo QL bàn giao: sinh đúng NGÀY THỨ 4 (quá han_gvcn), một thẻ mỗi lớp, ownerId = GVCN, đóng khi xác nhận hết', () => {
     const n = lopMoi({ kind: 'FOU', tuanHienTai: 8 });
     ganGv(n, GV[4].userId, null, true);
