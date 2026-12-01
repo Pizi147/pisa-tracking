@@ -766,8 +766,24 @@ export function checkWeekVsNeighbours(input: {
       }
     }
   }
+  /* N130 (chủ SP 02/12 khuya): mỗi tuần tối đa MỘT lượt MT cho một HV — tuần đã có lượt MT khác (mọi lộ trình của HV, chưa huỷ) → CHẶN, lý do tại ô. */
+  const blockers = input.kind === 'mock' ? mtKhacCungTuan(input.cycleId, input.excludeAttemptId, input.newWeekStart).map((n) => `${tuanLich(input.newWeekStart)} đã có MT${n}`) : [];
   /* RKC: thứ tự lượt thành cảnh báo (xem trên). */
-  return { blockers: [], warnings: [...canhBao, ...warnings], thuTu: canhBao };
+  return { blockers, warnings: [...canhBao, ...warnings], thuTu: canhBao };
+}
+
+/**
+ * N130: số lượt MT KHÁC (chưa huỷ, có kỹ năng chưa huỷ) của CÙNG HV đã ở tuần `weekStart` — bỏ lượt `boLuot` (lượt đang xếp). MỘT câu.
+ * Dùng chung: chặn xếp / sửa lịch (`checkWeekVsNeighbours`), dời do vắng tìm tuần trống (`tuanTrongChoMt`), lịch mặc định bỏ qua tuần trùng.
+ */
+export function mtKhacCungTuan(cycleId: number, boLuot: number | null, weekStart: string): number[] {
+  return (db().prepare(
+    `SELECT DISTINCT a.attempt_no n FROM assessment_attempts a
+       JOIN attempt_skills ask ON ask.attempt_id = a.id AND ask.sit_status != 'cancelled'
+       JOIN report_periods pr ON pr.id = ask.planned_period_id
+      WHERE a.student_id = (SELECT student_id FROM learning_cycles WHERE id = ?) AND a.kind = 'mock' AND a.status != 'cancelled'
+        AND a.id != ? AND pr.week_start = ? ORDER BY a.attempt_no`,
+  ).all(cycleId, boLuot ?? -1, weekStart) as any[]).map((r) => r.n as number);
 }
 
 export function checkSkillWeekMove(input: {

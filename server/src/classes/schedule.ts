@@ -13,7 +13,7 @@ import { can, duocSuaLichLop, lopDayDu, phanCongDaNap, type Principal } from '..
 import { notify, writeAudit } from '../platform/audit.ts';
 import { requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { ensurePeriods, mondayOf, periodById, weekInfo } from '../platform/week.ts';
-import { apMonChoLuotMoi, recomputeCompletionWeek, tinhLaiMtCu, tuanTheoId } from '../fasttrack/skillSchedule.ts';
+import { apMonChoLuotMoi, mtKhacCungTuan, recomputeCompletionWeek, tinhLaiMtCu, tuanTheoId } from '../fasttrack/skillSchedule.ts';
 import { allProgrammes, programmeByCode, type ProgrammeInfo } from '../normal/regular.ts';
 import { coNho, nho } from '../platform/nguCanhRequest.ts';
 
@@ -225,7 +225,9 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
         const xep = o.theoMoc ? had.status === 'planned' && had.plan_source === 'auto' && had.planned_period_id !== s.periodId
             && (!o.khongVeQua || (s.weekStart >= mondayOf(ngayTao) && (!had.tuan_cu || had.tuan_cu >= mondayOf(ngayTao))))
           : xepTheoDeXuat(had, s.weekStart, ngayTao);
-        if (o.chiTao || had.coDiem || !xep) {
+        /* N130: tuần mới đã có lượt MT KHÁC của HV (MT đặt tay / lộ trình khác) → giữ nguyên, không dời chồng.
+           ponytail: một câu cho mỗi lượt SẼ dời (ít — chỉ khi đổi mốc); gộp một câu cả lô nếu đo thấy chậm. */
+        if (o.chiTao || had.coDiem || !xep || mtKhacCungTuan(cy.id, had.id, s.weekStart).length) {
           kq.kept += 1; continue;
         }
         conn

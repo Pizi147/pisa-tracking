@@ -12,6 +12,7 @@ import { xoaNho } from '../platform/nguCanhRequest.ts';
 
 export async function runKeHoachTestTests(t: YThucTestKit) {
   const { check, assert, assertThrows, conn, classId, addDays, P } = t;
+  const absenceMod: any = await import('../fasttrack/absence.ts');   // N130: dời do vắng
   const d: any = await import('../../../shared/domain/index.ts');
   const skillSchedule: any = await import('../fasttrack/skillSchedule.ts');
   const week: any = await import('../platform/week.ts');
@@ -359,15 +360,11 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     const mt3Week = week.periodById(mt3.planned_period_id)!.week_start;
     const per = week.ensurePeriod(mt3Week);
     const kiem = keHoachMod.kiemDot(P.mbManager, { attemptId: mt2.attemptId, kyNang: [{ skill: 'listening', periodId: per.id }] });
-    assert(kiem.bai.length === 1 && kiem.bai[0].ghiChu !== 'chan', `Trùng tuần đầu MT3 không còn bị chặn, đang ra ${JSON.stringify(kiem)}`);
-    /* Lưu thật trên lượt seed → cuộn lại để phép kiểm sau đọc đúng lịch seed. */
-    conn.exec('BEGIN IMMEDIATE');
-    try {
-      keHoachMod.luuDot(P.mbManager, { attemptId: mt2.attemptId, kyNang: [{ skill: 'listening', periodId: per.id }], force: true });
-      const after = conn.prepare(`SELECT planned_period_id FROM attempt_skills WHERE attempt_id=? AND skill='listening'`)
-        .get(mt2.attemptId) as any;
-      assert(after.planned_period_id === per.id, 'lưu phải đổi lịch');
-    } finally { conn.exec('ROLLBACK'); xoaNho(); }
+    /* N130 (chủ SP 02/12 khuya, thay LUAT-NX-MT phần trùng tuần): mỗi tuần một lượt MT cho một HV → ô bị CHẶN, lý do "W… đã có MT3"; lưu (kể cả force) ném. */
+    assert(kiem.bai.length === 1 && kiem.bai[0].ghiChu === 'chan', `Trùng tuần MT3 phải bị chặn (N130), đang ra ${JSON.stringify(kiem)}`);
+    assertThrows(() => keHoachMod.luuDot(P.mbManager, { attemptId: mt2.attemptId, kyNang: [{ skill: 'listening', periodId: per.id }], force: true }), /đã có MT3/, 'N130: lưu trùng tuần MT3 phải bị chặn');
+    const after = conn.prepare(`SELECT planned_period_id FROM attempt_skills WHERE attempt_id=? AND skill='listening'`).get(mt2.attemptId) as any;
+    assert(after.planned_period_id !== per.id, 'chặn thì không đổi lịch');
   });
 
   check('PR-Rc2 · Task4(d) xepMoi: tuần L R W / S khác nhau tạo đúng lịch; trùng tuần MT trước → tạo được (LUAT-NX-MT)', () => {
@@ -416,12 +413,9 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
       () => keHoachMod.xepMoi(P.mbManager, { studentId: mt3.student_id, tuan: { listening: rlwPer.id, reading: rlwPer.id, writing: rlwPer.id } }),
       /cả 4 kỹ năng/, 'Thiếu tuần Speaking mà vẫn xếp được',
     );
-    /* LUAT-NX-MT (chủ SP 22/10): trùng tuần MT vừa tạo không còn chặn — tạo được (cuộn lại: lượt của em seed). */
-    conn.exec('BEGIN IMMEDIATE');
-    try {
-      const moi = keHoachMod.xepMoi(P.mbManager, { studentId: mt3.student_id, tuan: { listening: rlwPer.id, reading: rlwPer.id, writing: rlwPer.id, speaking: sPer.id }, force: true });
-      assert(moi?.id, 'Trùng tuần MT vừa tạo phải tạo được');
-    } finally { conn.exec('ROLLBACK'); xoaNho(); }
+    /* N130 (thay LUAT-NX-MT phần trùng tuần): tạo MT mới vào tuần đã có MT khác của HV → chặn, lý do nêu MT. */
+    assertThrows(() => keHoachMod.xepMoi(P.mbManager, { studentId: mt3.student_id, tuan: { listening: rlwPer.id, reading: rlwPer.id, writing: rlwPer.id, speaking: sPer.id }, force: true }),
+      /đã có MT/, 'N130: tạo MT trùng tuần MT khác phải bị chặn');
   });
 
   check('PR-Rc2 · Task5(a)(c) xepHangLoat: xemTruoc không ghi, phân đúng tao/doi/giu; lưu thì doi đổi tuần, giu không đổi', () => {
@@ -923,18 +917,28 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
   });
 
   /* LUAT-NX-MT (chủ SP 22/10) thay PR-MTGON: S trùng tuần đầu MT sau không chặn — L và S đổi trong một tx, MT sau giữ lịch. */
-  check('UX2 · T15 từng kỹ năng trong luuDot → LUAT-NX-MT: S trùng tuần đầu đợt sau (chưa điểm) → lưu được, MT2 giữ lịch', () => {
+  check('UX2 · T15 từng kỹ năng trong luuDot → N130: S trùng tuần đầu đợt sau → CHẶN "đã có MT2" (thay LUAT-NX-MT); L đổi riêng được; MT2 giữ lịch', () => {
     const em = hvFT(2);
     const x = week.ensurePeriod('2027-11-01');
     const y = week.ensurePeriod('2027-11-22');
     const truocX = week.ensurePeriod('2027-10-25');
     const mt85 = keHoachMod.xepMoi(P.mbManager, { studentId: em, attemptNo: 1, tuan: t4(x.id), force: true });
     const mt2 = keHoachMod.xepMoi(P.mbManager, { studentId: em, attemptNo: 2, tuan: t4(y.id), force: true });
-    keHoachMod.luuDot(P.mbManager, {
+    assertThrows(() => keHoachMod.luuDot(P.mbManager, {
       attemptId: mt85.id, force: true, kyNang: [{ skill: 'listening', periodId: truocX.id }, { skill: 'speaking', periodId: y.id }],
-    });
-    assert(tuanCua(mt85.id, 'listening').w === truocX.weekStart && tuanCua(mt85.id, 'speaking').w === y.weekStart, 'L, S phải đổi');
+    }), /đã có MT2/, 'N130: S vào tuần MT2 phải bị chặn');
+    keHoachMod.luuDot(P.mbManager, { attemptId: mt85.id, force: true, kyNang: [{ skill: 'listening', periodId: truocX.id }] });
+    assert(tuanCua(mt85.id, 'listening').w === truocX.weekStart && tuanCua(mt85.id, 'speaking').w === x.weekStart, 'L đổi, S giữ');
     assert((conn.prepare('SELECT planned_period_id p FROM assessment_attempts WHERE id = ?').get(mt2.id) as any).p === y.id, 'MT2 mất lịch');
+  });
+
+  check('N130 · dời do vắng: tuần sau đã có MT khác của HV → dời tiếp sang tuần TRỐNG kế tiếp (không chồng hai lượt MT một tuần)', () => {
+    const em = emMoiFT('N130 vang');
+    const x = week.ensurePeriod('2028-03-06'), y = week.ensurePeriod('2028-03-13');
+    const mt1 = keHoachMod.xepMoi(P.mbManager, { studentId: em, attemptNo: 1, tuan: t4(x.id), force: true });
+    keHoachMod.xepMoi(P.mbManager, { studentId: em, attemptNo: 2, tuan: t4(y.id), force: true });
+    absenceMod.baoVang(P.mbManager, mt1.id, 'listening', null, '2028-03-08');
+    assert(tuanCua(mt1.id, 'listening').w === '2028-03-20', `L vắng phải dời qua tuần MT2 sang 2028-03-20, đang ${tuanCua(mt1.id, 'listening').w}`);
   });
 
   /* PR-MTa T7: bỏ kỹ năng — lý do tuỳ chọn. */

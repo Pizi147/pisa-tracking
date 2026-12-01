@@ -50,6 +50,11 @@ export function LuoiNhung({ classId, periodId, kind, tuanDangXem, chiAttempt: ch
     if (!emCoBaiTuan || !data?.ft || !tuanDangXem) return theoEm;
     return new Set([...(theoEm ?? []), ...attemptCoBaiTuan(data.ft.rows, tuanDangXem, chiCot)]);
   }, [chiAttemptVao, chiHv, data, emCoBaiTuan, tuanDangXem, chiCot]);
+  /* N130 (㉗): dữ liệu cũ còn hai lượt MT của cùng HV trong lưới → mỗi hàng ghi tên lượt dưới tên ("MT3 · W2 NOV"), khỏi nhìn như một MT bị tách. */
+  const trungHv = useMemo(() => {
+    const rows = (data?.ft?.rows ?? []).filter((r) => !chiAttempt || chiAttempt.has(r.attemptId));
+    return new Set(rows.map((r) => r.studentId)).size < rows.length;
+  }, [data, chiAttempt]);
   /* UI-LICH-TUAN: Lịch tuần chính là lưới đầy đủ (`/nhap-diem/*` chuyển về đây) — không lặp link; panel việc vẫn có. */
   const link = coLinkRieng ? null : (
     <Link to={hrefDayDu} className="inline-flex min-h-[32px] max-sm:min-h-10 items-center px-2 text-xs text-slate-400 no-underline hover:text-slate-100"
@@ -62,7 +67,7 @@ export function LuoiNhung({ classId, periodId, kind, tuanDangXem, chiAttempt: ch
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
         : !data ? <Skeleton rows={4} />
         : (
-          <DongThiContext.Provider value={luotDuoiTen}>
+          <DongThiContext.Provider value={luotDuoiTen || trungHv}>
             <LuotChinhContext.Provider value={luotChinh}>
             <LuoiChamLop data={data} kind={kind} kn={kn} onReload={(daThay?: boolean) => { if (!daThay) reload(); onDaLuu(); }}   /* TOC-PUT #7: đã thay hàng → khỏi tải lại lưới */
               thayDuLieu={(f) => setData((d) => f(d!), true)}

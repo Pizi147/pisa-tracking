@@ -12,7 +12,7 @@ import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import {
-  checkSkillWeekMove, ensureSkillRows, kiemVuot, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu, tuanCuoiSauKhiDoi,
+  checkSkillWeekMove, mtKhacCungTuan, ensureSkillRows, kiemVuot, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu, tuanCuoiSauKhiDoi,
 } from './skillSchedule.ts';
 import { moLaiLuotNeuHuy, refreshOutcome, resultOf, saveScore, setSkillSkip } from './attempts.ts';
 import { banMoCuaO, catDiemO, traDiemCat } from './ketQuaHuy.ts';
@@ -152,7 +152,8 @@ function nextWeekOf(weekStart: string): { id: number; code: string; week_start: 
 export function tuanDichMacDinh(attemptId: number, skill: string, today: string): { id: number; code: string; week_start: string } | null {
   for (let i = 1; i <= 8; i += 1) {
     const w = ensurePeriod(addDays(mondayOf(today), 7 * i));   // thứ Hai tuần sau trở đi = tuần CHƯA bắt đầu
-    if (!checkSkillWeekMove({ attemptId, skill: skill as AssessedSkill, newWeekStart: w.weekStart }).thuTu?.length) {   // tự chọn: né tuần vướng thứ tự
+    const kt = checkSkillWeekMove({ attemptId, skill: skill as AssessedSkill, newWeekStart: w.weekStart });
+    if (!kt.thuTu?.length && !kt.blockers.length) {   // tự chọn: né tuần vướng thứ tự + N130 tuần đã có MT khác
       return { id: w.id, code: w.code, week_start: w.weekStart };
     }
   }
@@ -187,7 +188,9 @@ function xuLyVangMotKyNang(conn: any, actor: number | null, attempt: any, row: a
      bình thường" — LG-9, thay ngoại lệ PTA 14/11). Progress / Final lớp thường không qua đây (`reportRegularNoShow`, GV chọn Huỷ môn — `huyTay`). */
   const huy = moveNo >= 2;
   if (huy) return huyVangNoi(conn, actor, attempt, row, moveNo);
-  const target = nextWeekOf(row.week_start);
+  let target = nextWeekOf(row.week_start);
+  /* N130: tuần dời rơi vào tuần đã có lượt MT KHÁC của HV → dời tiếp sang tuần trống kế tiếp (tối đa 12 tuần). */
+  if (attempt.kind === 'mock') for (let i = 0; i < 12 && mtKhacCungTuan(attempt.cycle_id, attempt.id, target.week_start).length; i += 1) target = nextWeekOf(target.week_start);
   /* L4: vướng thứ tự đợt (MT0 trước MT1) hay trùng / sát lượt khác → VẪN dời; câu chặn / cảnh báo của dời tay thành cảnh báo. */
   const check = checkSkillWeekMove({ attemptId: attempt.id, skill, newWeekStart: target.week_start });
   const vuot = kiemVuot(attempt.id, tuanCuoiSauKhiDoi(ensureSkillRows(attempt.id), new Map([[skill, target.week_start]]))!, target.week_start).chan;
