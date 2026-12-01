@@ -45,7 +45,7 @@ export async function runPrS4LuatTests(t: any) {
     assert(e1?.status === 400 && /Mô tả/.test(e1?.message ?? ''), `đề xuất trống: ${e1?.status} ${e1?.message}`);
     const kq = xuLy.xacNhanXuLy(P.coreTeacher, sid, { violationIds: [v1], performedOn: TODAY, performerName: 'Cô Thu', note: '' });
     const m = one('SELECT kind, note FROM discipline_measures WHERE id = ?', kq.id);
-    const mong = `${d.bacDu(d.nhanLoaiXuLy(m.kind))} · Không nộp bài số 1`;
+    const mong = `${d.nhanLoaiXuLy(m.kind)} · Không nộp bài số 1`;
     assert(m.note === mong, `chữ tự ghi: "${m.note}" ≠ "${mong}"`);
   }));
 
@@ -58,7 +58,7 @@ export async function runPrS4LuatTests(t: any) {
     assert(kq.em.every((x: any) => x.ok !== false), `lô: ${JSON.stringify(kq.em)}`);
     for (const [sid, ten] of [[a, 'Quên vở'], [b, 'Đi muộn 20 phút']] as const) {
       const m = one(`SELECT kind, note FROM discipline_measures WHERE student_id = ? AND status = 'done' ORDER BY id DESC LIMIT 1`, sid);
-      assert(m?.note === `${d.bacDu(d.nhanLoaiXuLy(m.kind))} · ${ten}`, `HV ${sid}: "${m?.note}"`);
+      assert(m?.note === `${d.nhanLoaiXuLy(m.kind)} · ${ten}`, `HV ${sid}: "${m?.note}"`);
     }
   }));
 

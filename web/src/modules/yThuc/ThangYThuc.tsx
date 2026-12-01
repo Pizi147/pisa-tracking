@@ -60,7 +60,7 @@ export function ThangYThuc({ d, homNay, onKhai, onSuaKhai, onXuLy, onDeXuat, xuL
   const dang = oThang(d.dongThang).find((x) => x.tt === 'dang');
   const aria = t('Thang xử lý vi phạm: {a}, kế tiếp {b}', { a: dang ? t('đang ở {x}', { x: bacDu(dich(dang.nhan)) }) : t('chưa xử lý lần nào'), b: bacDu(dich(d.keTiep.nhan)) });
   const lanDs = xl.slice(0, 20);
-  /* N70: tên ngắn của bậc GVCN xin (như ô thang "R1" · "WL1"); bậc ngoài các ô đang hiện → tên đủ; bậc 0 → "Chưa có xử lý vi phạm". */
+  /* N70: tên ngắn của bậc GVCN xin (như ô thang "RP1" · "WL1"); bậc ngoài các ô đang hiện → tên đủ; bậc 0 → "Chưa có xử lý vi phạm". */
   const bCho = d.khai?.cho?.bac;
   const bacCho = bCho == null ? '' : bCho === 0 ? dich(BAC_0_NHAN)
     : oThang(d.dongThang).find((x) => x.kind === kindCuaBac(bCho))?.ngan ?? bacDu(dich(nhanLoaiXuLy(kindCuaBac(bCho))));

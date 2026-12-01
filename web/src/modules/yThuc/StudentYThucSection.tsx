@@ -8,7 +8,7 @@ import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, ngay, quaHanChiXem, type ViolationCategory } from '@shared/domain/index.ts';
+import { VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, bacNgan, ngay, quaHanChiXem, type ViolationCategory } from '@shared/domain/index.ts';
 import { usePanelYThuc } from './panelYThuc.tsx';
 import { ChiTietViPham } from './ChiTietViPham.tsx';
 import type { CoordTurn } from './PhoiHopSosSection.tsx';
@@ -30,8 +30,8 @@ const LINK = 'link inline-flex min-h-[30px] appearance-none items-center border-
 const THE = 'min-w-0 overflow-clip rounded-[10px] border';
 const DAU_THE = 'flex min-h-12 flex-wrap items-center gap-x-2.5 gap-y-1 border-b px-4 py-1.5 max-sm:px-3';
 const VACH = { borderColor: 'var(--line)', background: 'var(--surface)' };
-/** Tên bậc như mockup v31 ("Report 1", "WL 2" — phần trước " + Meeting…"), không ngắt giữa tên và số. */
-const tenBac = (n: string) => dich(n).split(' +')[0].trim().replace(/ (\d+)$/, '\u00A0$1');
+/** N126 ③: nhãn bậc ngắn RP1 · WL1 · RP4+M — một hàm chung (`bacNgan`). */
+const tenBac = (n: string) => bacNgan(dich(n));
 
 /**
  * TAB `Ý THỨC & PHỐI HỢP` CỦA HỒ SƠ HV — ĐB-1 (mockup `thiet-ke/v31/dong-bo.html` b1–b6, chủ SP duyệt 02/12: Q1 Có · Q2 Có · Q4 Gộp; N115 giữ khung cũ):
