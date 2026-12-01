@@ -83,4 +83,8 @@ export const EN_BAN_GIAO_GV = {
   'Không tạo việc — việc bàn giao của {gv} chuyển người nhận sang {moi}.': "No new task — {gv}'s handover task now goes to {moi}.",
   'Đã hoàn tác — HV về lại {lop}': 'Undone — the student is back in {lop}',
   'Chỉ Head phụ trách lớp cũ của HV hoàn tác được lần chuyển này.': "Only a Head of the student's previous class can undo this transfer.",
+  /* N126 ⑩ (vh3): ô môn bấm là viết */
+  'viết thay': 'written on their behalf',
+  '{ten} chưa ghi': '{ten} has not written yet',
+  'Cần một câu — đã giữ câu đã lưu.': 'A sentence is required — the saved one was kept.',
 } satisfies Record<string, Dich>;

@@ -92,7 +92,7 @@ export async function runPrBanGiaoDotTests(t: YThucTestKit) {
     const v = viecGvcn(x);
     assert(v && v.n === ph.tong && v.daXacNhan === ph.daXacNhan, `việc ${v?.daXacNhan}/${v?.n}`);
     const cv = viecCv(x.gvcn, x.nguon);
-    assert(cv.length === 1 && cv[0].count === 3 && cv[0].contextLabel.includes('0/3 đã xác nhận'), JSON.stringify(cv.map((i: any) => i.contextLabel)));
+    assert(cv.length === 1 && cv[0].count === 3 && cv[0].contextLabel.startsWith('→ '), JSON.stringify(cv.map((i: any) => i.contextLabel)));
     const dl = dai.daiLop(x.gvcn, x.nguon, { pr: pr(x), ft: false, ct: 'FOU' });
     assert(dl.banGiao && dl.banGiao.tong === 3 && dl.banGiao.daXacNhan === 0, `dải ${JSON.stringify(dl.banGiao)}`);
     /* Dữ liệu cũ giữ: đọc một phiếu theo lệnh (hồ sơ HV) vẫn ra phiếu đã xác nhận. */

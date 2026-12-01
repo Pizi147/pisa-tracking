@@ -23,7 +23,7 @@ import { KHOI_VANG, NutHomNay, OResetBac, OTuan, guiTheoLo } from './chuyenLopCh
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import {
   KY_VONG_DAU_RA, LO_CHUYEN_NGAY_THUONG, NGUONG_KY_VONG, NORMAL_LADDER, REGULAR_SKILLS, addDaysIso, boMonLich, canLopDich, datFinalMon, datMt0Mon,
-  ghepMucTieu, mucHan, ngay, khacGoiY, kiemDongLenh, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, nhanKetQuaThuong, shortDate, tachMucTieu, tacDongChot, coBaoPhKhiChot, conTrongCuoiKhoa, tenMonNgan,
+  ghepMucTieu, mucHan, ngay, khacGoiY, kiemDongLenh, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, nhanKetQuaThuong, shortDate, tachMucTieu, tacDongChot, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
   quyCheChotLoTrinh, thuNgay, tuanLich, vaiXemHocVien, type GoiYCuoiKhoa, type HuongLenh, type MucTieuLenh, type ProgrammeCode, type RegularSkill,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -238,7 +238,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const choLop = dongs.filter(laChoLop).length;
   const chuaHuong = dongs.filter((r) => !r.e.lenh && !r.x.huong).length;
   const daChot = ds.filter((e) => e.lenh).length;
-  const conBanGiao = (e: Em) => !!e.lenh && e.lenh.huong !== 'dung_hoc' && !e.lenh.banGiao.xacNhan;
+  const conBanGiao = (e: Em) => !!e.lenh && coPhieu(e.lenh.huong) && !e.lenh.banGiao.xacNhan;
   const khop = (e: Em) => (locTam ? locTam.ids.has(e.id) : loc === 'chua-chot' ? !e.lenh : loc === 'con-ban-giao' ? conBanGiao(e) : loc === 'loi' ? !!loi[e.id] : true);
   const hien = dongs.filter((r) => khop(r.e));
   /* Dòng đã chốt Lên FT vẫn chọn được để áp Kỳ vọng FT (thanh Áp chỉ đổi Kỳ vọng ở dòng khoá). */
@@ -681,7 +681,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   };
   const oBanGiao = (e: Em) => {
     const l = e.lenh;
-    if (!l || l.huong === 'dung_hoc') return null;
+    if (!l || !coPhieu(l.huong)) return null;
     const xong = l.banGiao.xacNhan;
     const qua = !xong && !!l.banGiao.hanGvcn && h > l.banGiao.hanGvcn;
     return (
