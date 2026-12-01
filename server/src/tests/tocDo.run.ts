@@ -1396,7 +1396,8 @@ await checkAsync('TD6 (×3) · câu đã sửa không SCAN bảng lớn; migrate
     ['Trao đổi với PH chưa làm', /FROM sos_coordination_actions x JOIN assessment_attempts/, ['assessment_attempts']],
     ['Ý thức cần xử lý', /AND s\.id IN \(SELECT v\.student_id FROM violations/, ['students', 'yeu_cau_duyet']],
     ['ngày kết quả lộ trình', /j\.cycle_id = c\.id AND j\.event_type/, ['journey_events']],
-    ['HV chưa có lượt Mock', /a\.student_id = s\.id AND a\.class_id = e\.class_id/, ['assessment_attempts'], 'idx_attempt_student_class'],
+    /* MT-CU-CHUYEN-LOP (02/12): bỏ điều kiện lớp (MT thi ở lớp cũ đã là hàng của bảng) — vẫn đi chỉ mục theo em (`idx_attempt_student` / `_class`). */
+    ['HV chưa có lượt Mock', /a\.student_id = s\.id\s+-- MT-CU-CHUYEN-LOP/, ['assessment_attempts'], 'idx_attempt_student'],
     ['thẻ Báo lên Ý thức', /y\.loai = 'bao_len_y_thuc' AND y\.doi_tuong_id = s\.id/, ['yeu_cau_duyet'], 'idx_ycd_loai_doi_tuong_cho'],
   ];
   const ghi: { sql: string; args: unknown[] }[] = [];
