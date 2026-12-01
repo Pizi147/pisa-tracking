@@ -19,6 +19,10 @@ export async function runPrQuyenDongTests(t: any) {
   const lpb: any = await import('../classes/lienPhongBan.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const vaiMoi: any = await import('../migrate/prVaiMoi.ts');
+  const mgmt: any = await import('../worklist/mgmttasks.ts');
+  const cases: any = await import('../cases/cases.ts');
+  const profile: any = await import('../students/profile.ts');
+  const classes: any = await import('../classes/classes.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
@@ -37,6 +41,20 @@ export async function runPrQuyenDongTests(t: any) {
     if (g[0] === 'nhan_tin') { const nt = lpb.xemNhanTin(p, k.id); if (nt.loai === 'doi_gv') tuyen.tuyenCuaViec(p, 'nhan_tin', k.id); else tuyen.tuyenNhanTin(p, k.id); }
     else if (g[0] === 'tinh_hinh' || g[0] === 'xu_ly' || g[0] === 'da_thuc_hien') tuyen.tuyenCuaViec(p, g[0], k.id);
     return [k];
+  };
+  /**
+   * Mục 5 (PTA 02/12): dòng KHÔNG có khối giao việc mở trang / panel khác — đọc ĐÍCH bằng hàm route của trang đó: Case (`GET /cases/:id`) · hồ sơ HV
+   * (`GET /students/:id`) · việc của lớp (Báo cáo PH, Bàn giao, Phối hợp lớp, Chấm điểm, Thiếu điểm — `GET /classes/:id/ho-so?phan=overview`) · Vận hành
+   * (`GET /mgmt-tasks/:id`). Trả tên đích đã đọc, null = dòng không có đích theo id (danh sách chung, vd "Bổ sung hồ sơ").
+   */
+  const moDich = (p: any, it: any): string | null => {
+    const vh = /^mgmt:(\d+)$/.exec(it.key);
+    if (vh) { mgmt.mgmtTaskDetail(p, Number(vh[1])); return 'mgmt'; }
+    if (it.caseId) { cases.caseDetail(p, it.caseId); return 'case'; }
+    const hv = /^\/hoc-vien\/(\d+)/.exec(it.href ?? '');
+    if (hv) { profile.studentProfile(p, Number(hv[1])); return 'hv'; }
+    if (it.classId) { classes.classOverview(p, it.classId); return 'lop'; }
+    return null;
   };
   /** Đúng như route `GET /my-work` (`viecCuaToi` · `?nguoi=tat-ca`): không `work.view` → chỉ việc TVV của mình; "Tất cả" chỉ khi `phamViXemViec`. null = route 403. */
   const dsViec = (p: any, nguoi: 'toi' | 'tat-ca'): any[] | null => {
@@ -57,8 +75,13 @@ export async function runPrQuyenDongTests(t: any) {
       xoaNho();
       let khoi: any[];
       try { khoi = moPanel(p, it); } catch (e: any) { lech.push(`${it.group} · ${it.key} · mở panel ${e?.status ?? e} ${e?.message ?? ''}`); continue; }
-      if (khoi.length) daMo.set(it.group, (daMo.get(it.group) ?? 0) + 1);
-      if (!it.mine || !khoi.length) continue;
+      if (!khoi.length) {
+        try { if (moDich(p, it)) daMo.set(`→${it.group}`, (daMo.get(`→${it.group}`) ?? 0) + 1); }
+        catch (e: any) { lech.push(`${it.group} · ${it.key} · mở đích ${e?.status ?? e} ${e?.message ?? ''}`); }
+        continue;
+      }
+      daMo.set(it.group, (daMo.get(it.group) ?? 0) + 1);
+      if (!it.mine) continue;
       const cua = khoi.find((k) => `${k.loai}:${k.id}` === `${gv.giaoCuaDong(it)?.join(':')}`) ?? khoi[0];
       if (!cua) { lech.push(`${it.group} · ${it.key} · panel không có phần của dòng`); continue; }
       if (cua.hoanThanh && !cua.hoanThanh.xong && !cua.hoanThanh.coThe) lech.push(`${it.group} · ${it.key} · việc của tôi nhưng Hoàn thành bị chặn`);
