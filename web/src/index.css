@@ -2391,6 +2391,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .kgv-nhan { flex: none; width: 64px; font-size: 12px; font-weight: 600; color: var(--text-faint); }
   .kgv-gt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
   .kgv-con { font-size: 12px; font-weight: 500; color: var(--text-dim); }
+  .kgv-con.chan { color: rgb(var(--late-rgb)); font-weight: 600; max-width: 13rem; }
+  .vb-o[aria-invalid='true'], .vb-o[aria-invalid='true']:focus { border-color: rgb(var(--late-rgb)); }
   /* N119: hạn đề nghị đang chờ Head — chữ vàng nhỏ cạnh ngày ("chờ" bằng chữ + màu), Rút là link. */
   .kgv-dn { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: rgb(var(--soon-rgb)); }
   .nut-ht { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px 0 9px; border: 1px solid var(--line-strong); border-radius: 999px; background: none;
@@ -2398,6 +2400,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .nut-ht:hover:not(:disabled) { background: var(--surface); color: var(--text); }
   .nut-ht:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .nut-ht:disabled { cursor: default; }
+  .nut-ht[aria-disabled='true'], .nut-khan[aria-disabled='true'] { cursor: progress; opacity: .7; }
   .nut-ht .vong { display: inline-block; flex: none; width: 16px; height: 16px; border: 1px dashed currentColor; border-radius: 50%; }
   .nut-ht .vong-xong { border: 0; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .nut-ht[aria-pressed='true'] { border-color: rgb(var(--ok-line-rgb)); color: var(--ok); }
