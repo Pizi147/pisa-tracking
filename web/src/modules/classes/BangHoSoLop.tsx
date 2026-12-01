@@ -468,7 +468,8 @@ function TomTatKn({ r, kn, ca, ds, diemDv, coTheBaoCase, onChiTiet, onThemCase }
         <h4 className="m-0 text-[14px] font-bold text-slate-100">{dich(CASE_CATEGORY_LABEL[s as keyof typeof CASE_CATEGORY_LABEL] ?? s)}</h4>
         {ca?.ownerName && <span className={TAG} style={{ borderColor: 'var(--line-strong)' }}>{t('phụ trách')} <b>{ca.ownerName}</b></span>}
         <span className="ml-auto flex gap-2 max-sm:ml-0 max-sm:w-full">
-          {r.xemHoSo !== false && <Link className={`${NUT} no-underline`} to={duongHoSoHocVien(r.id)} state={{ ds }}>{t('Hồ sơ HV ›')}</Link>}
+          {/* Một nút nổi (chủ SP 02/12): có Case → "Xem chi tiết" chính; không Case → "Hồ sơ HV ›" chính, "+ Case" thường. */}
+          {r.xemHoSo !== false && <Link className={`${NUT} ${ca ? '' : 'btn-primary '}no-underline`} to={duongHoSoHocVien(r.id)} state={{ ds }}>{t('Hồ sơ HV ›')}</Link>}
           {ca ? <button type="button" className={`${NUT} btn-primary`} onClick={() => onChiTiet(ca.id, kn)}>{t('Xem chi tiết')}</button>
             : coTheBaoCase && <button type="button" className={NUT} onClick={onThemCase}>+ Case</button>}
         </span>

@@ -434,7 +434,8 @@ function MoRongThuong({ s, moc, mon, chot, ct, ds, homNay, coTheBaoCase, onThemC
               <h5 className="m-0 text-[14px] font-bold text-slate-100">{kn === 'chung' ? hangChung?.tenDu : tenMon(ct, kn)}</h5>
               {nguoiPa && <span className={TAG_PHU} style={{ borderColor: 'var(--line-strong)' }}>{t('phụ trách')} <b>{nguoiPa}</b></span>}
               <span className="ml-auto flex gap-2 max-sm:ml-0 max-sm:w-full">
-                {s.xemHoSo !== false && <Link className={`${NUT} no-underline`} to={duongHoSoHocVien(s.id)} state={{ ds }}>{t('Hồ sơ HV ›')}</Link>}
+                {/* Một nút nổi (chủ SP 02/12): có Case → "Xem chi tiết" chính; không Case → "Hồ sơ HV ›" chính, "+ Case" thường. */}
+                {s.xemHoSo !== false && <Link className={`${NUT} ${c0 ? '' : 'btn-primary '}no-underline`} to={duongHoSoHocVien(s.id)} state={{ ds }}>{t('Hồ sơ HV ›')}</Link>}
                 {c0 ? <button type="button" className={`${NUT} btn-primary`} onClick={() => onMo({ caseId: c0.id })}>{t('Xem chi tiết')}</button>
                   : coTheBaoCase && <button type="button" className={NUT} onClick={onThemCase}>+ Case</button>}
               </span>

@@ -24,6 +24,10 @@ export async function runPrHslMoRongTests(t: YThucTestKit) {
     const nut = than(ft, 'NutHoSoEm');
     /* Chủ SP 02/12: một nút nổi — "Hồ sơ HV ›" là nút chính (btn-primary), "+ Case" nút thường. */
     assert(/btn-primary[^\n]*duongHoSoHocVien\(/.test(nut) && !/btn-primary[^\n]*\+ Case/.test(nut), '"Hồ sơ HV ›" phải là nút chính, "+ Case" nút thường');
+    /* Tóm tắt kỹ năng / môn: không Case → "Hồ sơ HV ›" chính (có Case thì "Xem chi tiết" chính); "+ Case" luôn nút thường. */
+    assert(/\$\{ca \? '' : 'btn-primary '\}no-underline`\} to=\{duongHoSoHocVien/.test(than(ft, 'TomTatKn')), 'FT TomTatKn: không Case thì "Hồ sơ HV ›" phải là nút chính');
+    assert(/\$\{c0 \? '' : 'btn-primary '\}no-underline`\} to=\{duongHoSoHocVien/.test(than(thuong, 'MoRongThuong')), 'Lớp thường: không Case thì "Hồ sơ HV ›" phải là nút chính');
+    assert(!/btn-primary[^\n]*\+ Case/.test(than(ft, 'TomTatKn') + than(thuong, 'MoRongThuong')), '"+ Case" phải là nút thường');
     assert(/duongHoSoHocVien\(/.test(nut) && nut.includes("t('Hồ sơ HV ›')") && /coTheBaoCase\s*&&/.test(nut), 'NutHoSoEm phải có link hồ sơ + "+ Case" theo quyền');
     /* GV-CU-BO-TRO [XM-2]: máy chủ `xemHoSo: false` (hồ sơ 403) → không link "Hồ sơ HV ›" — nút mới lẫn tóm tắt kỹ năng / môn. */
     assert(/xemHoSo !== false && <Link/.test(nut) && /r\.xemHoSo !== false && <Link/.test(than(ft, 'TomTatKn')) && /s\.xemHoSo !== false && <Link[^\n]*Hồ sơ HV/.test(than(thuong, 'MoRongThuong')),
