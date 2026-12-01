@@ -44,7 +44,7 @@ export async function runPrHoanThanhCaseTests(t: YThucTestKit) {
 
   check('HTC-2 · web: ô tick "Hoàn thành Case" (không dấu "?") chỉ khi kết thúc PA (Kết thúc PA / Kết quả cuối) + PA cuối + người xem hoàn thành được; lưu kết quả rồi /cases/:id/outcome (chủ SP 13/11: không Hoàn tác)', () => {
     const c = web('cases/CapNhatTuan.tsx');
-    assert(/\{t\('Hoàn thành Case'\)\}/.test(c) && !/Hoàn thành Case luôn\?|'Hoàn thành Case\?'/.test(c), 'nhãn ô tick');
+    assert(/\{t\('Lưu xong thì hoàn thành Case'\)\}/.test(c) && !/Hoàn thành Case luôn\?|'Hoàn thành Case\?'/.test(c), 'nhãn ô tick');   // N116 (v31): nhãn "Lưu xong thì hoàn thành Case"
     assert(/const ketThucPa = !sua && \(lanCuoi \|\| decision === 'end'\)/.test(c) && /hoanThanhCase && ketThucPa/.test(c), 'điều kiện hiện ô');
     assert(/api\.post\(`\/cases\/\$\{hoanThanhCase\.caseId\}\/outcome`/.test(c) && !/\/mo-lai/.test(c), 'gọi Hoàn thành; không Hoàn tác (Mở lại) ở form');
     assert(/const noteHt = htNote \?\? \(nhanXetTheoBuoi \? ghepBuoi : progress\)/.test(c), 'kết luận điền sẵn Nhận xét');
@@ -60,7 +60,7 @@ export async function runPrHoanThanhCaseTests(t: YThucTestKit) {
     const p = web('cases/CasePanel.tsx');
     assert(/<KetThucSom iv=\{iv\} hoanThanhCase=\{paCuoiHoanThanh\(data, iv\.id\)/.test(p), 'CasePanel truyền PA cuối cho Kết thúc sớm');
     const k = p.slice(p.indexOf('function KetThucSom('), p.indexOf('/** Mockup `.ket`'));
-    assert(/\{t\('Hoàn thành Case'\)\}/.test(k) && /const noteHt = htNote \?\? lyDo/.test(k), 'ô tick + kết luận = lý do');
+    assert(/\{t\('Lưu xong thì hoàn thành Case'\)\}/.test(k) && /const noteHt = htNote \?\? lyDo/.test(k), 'ô tick + kết luận = lý do');   // N116 (v31)
     assert(k.indexOf('/ket-thuc`') < k.indexOf('/outcome`') && k.indexOf('/mo-lai`') < k.indexOf('/hoan-tac-ket-thuc`'), 'thứ tự gọi: kết thúc PA → hoàn thành; Hoàn tác: mở lại Case → mở lại PA');
   });
   check('HTC-5 · GD-20d: ô "Hoàn thành Case" bật sẵn chỉ khi đủ ba (Kết thúc PA · PA cuối · Tiến bộ rõ; Bổ trợ miễn phí: Mini Test ≥ ngưỡng chung); tay GV thắng; dòng quy chế theo ô tick', () => {
