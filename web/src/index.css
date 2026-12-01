@@ -531,6 +531,19 @@
     .kv-dau .kv-so { white-space: nowrap; font-size: 12px; }
     .kv-hang .kv-kl { grid-column: 1 / -1; justify-self: start; text-align: left; }
   }
+  /* CV-5b (mockup v30 d17 · d18): Bàn giao — hộp "Cần lưu ý" (nhãn mờ + giá trị đậm một hàng), hộp "Môn cần bàn giao" (mỗi hàng: môn | trạng thái / câu), "Chi tiết" gập. */
+  .bg-luu-y { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+    font-size: 14px; font-weight: 600; color: var(--text); }
+  .bg-nhan { margin-right: 6px; font-size: 13px; font-weight: 500; color: var(--text-dim); }
+  .bg-mon { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .bg-mon-hang { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: baseline; gap: 0 12px; padding: 10px 14px; font-size: 14px; }
+  .bg-mon-hang + .bg-mon-hang { border-top: 1px solid var(--line); }
+  .bg-chi-tiet { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .bg-chi-tiet > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-size: 14px; cursor: pointer; list-style: none; }
+  .bg-chi-tiet > summary::-webkit-details-marker { display: none; }
+  .bg-chi-tiet > summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-right: 1.6px solid var(--text-dim); border-bottom: 1.6px solid var(--text-dim); transform: rotate(45deg); }
+  .bg-chi-tiet[open] > summary::after { transform: rotate(-135deg); }
+  .bg-chi-tiet > div { padding: 0 14px 14px; }
   .ds-pa { display: grid; gap: 10px; }
   .the-pa { border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); min-width: 0; }   /* GD-20d: phần tử lưới `.ds-pa` — không giãn theo nội dung (375: lưới 4 chip mức tràn ngang) */
   .the-pa.mo { border-color: var(--o-nhap-vien); box-shadow: var(--bong-noi); }
