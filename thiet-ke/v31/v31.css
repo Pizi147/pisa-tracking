@@ -283,3 +283,71 @@
 .dt .ds-dau .phai-dk .nut-nho { min-height:44px; }
 .ls31-b td:last-child, .dt .ls31-b td { padding-right:12px; }
 .lan31.mo .van, .lan31.mo .van .tb-lk { color:var(--text); }
+/* ===== chủ SP 02/12 lượt 3 ===== */
+.lan31 .van { display:grid; gap:6px; align-self:start; padding-top:2px; }
+.vd-nhom { display:grid; gap:2px; }
+.vd-lb { font:600 var(--c12) var(--phong); color:var(--text-faint); }
+.vd-nhom.chua .vd-lb { color:var(--soon); }
+.vd-nhom ul { margin:0; padding:0; list-style:none; display:grid; gap:1px; }
+.vp31 { display:inline-flex; align-items:center; gap:6px; min-height:24px; padding:0 4px; margin-left:-4px; border:0; border-radius:4px; background:none; font:500 var(--c13) var(--phong); color:var(--text); cursor:pointer; text-align:left; }
+.vp31:hover, .vp31[aria-describedby] { background:var(--accent-soft); }
+.vp31 .ngay-vp { font:500 var(--c12) var(--phong-so); color:var(--text-dim); }
+.vp31 .kn { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; border-radius:4px; background:var(--muted-nen); font:700 11px/1 var(--phong-so); }
+.vp31 .tep-ic { width:13px; height:13px; color:var(--text-dim); }
+.van-chu { font-size:var(--c13); }
+.lan31 { align-items:start; padding-top:10px; padding-bottom:10px; }
+.lan31 .hn, .lan31 .mo-tn { align-self:start; padding-top:2px; }
+.noi b { display:block; }
+.noi p { margin:6px 0; }
+.tep-ds { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+.tep31 { display:inline-flex; align-items:center; gap:4px; max-width:100%; height:26px; padding:0 4px 0 8px; border:1px solid var(--line-strong); border-radius:6px; font:500 var(--c12) var(--phong); color:var(--text); background:var(--surface-2); }
+.tep31 .ic { width:13px; height:13px; color:var(--text-dim); flex:none; }
+.tep31 span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tep31 .vuong.nho { width:22px; height:22px; }
+.tep31 .vuong.nho .ic { width:12px; height:12px; }
+.noi .hang-nut { display:flex; gap:6px; margin-top:8px; }
+.vp-dot .vp-the { margin:0; padding:0; list-style:none; display:grid; }
+.vp-the li { display:grid; gap:2px; padding:8px 0; border-top:1px solid var(--line); }
+.vp-the li:first-child { border-top:0; }
+.vt-dau { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; font-size:var(--c14); }
+.vt-dau .dim { font-size:var(--c12); }
+.vt-mt { font-size:var(--c13); color:var(--text-dim); }
+.tep-o { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 10px; border:1px dashed var(--line-strong); border-radius:8px; }
+.tep-nguon { font:600 var(--c12) var(--phong); color:var(--text-faint); }
+/* Học thuật (v26 phương án A) */
+.the31 { border:1px solid var(--line); border-radius:10px; background:var(--surface); overflow:clip; }
+.the31 .the-dau { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-height:44px; padding:6px 14px; border-bottom:1px solid var(--line); }
+.the31 .the-dau h3 { margin:0; font:700 var(--c16) var(--phong); }
+.the31 .the-dau .dem { font:700 var(--c14) var(--phong-so); }
+.td-luoi31 { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); }
+.td-o31 { padding:10px 14px; border-left:1px solid var(--line); }
+.td-o31:first-child { border-left:0; }
+.td-o31 .d1 { display:flex; align-items:center; gap:8px; }
+.td-o31 p { margin:6px 0 0; font-size:var(--c13); line-height:1.45; }
+.ky { display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:22px; padding:0 5px; border-radius:4px; background:var(--muted-nen); font:700 var(--c12) var(--phong-so); color:var(--text); }
+.td-o31 .tag { font:500 var(--c12) var(--phong-so); color:var(--text-dim); }
+.chip-kq { display:inline-block; margin-right:6px; padding:0 5px; border:1px solid var(--line-strong); border-radius:4px; font:600 var(--c12) var(--phong-so); }
+.cs31 { display:grid; grid-template-columns:40px minmax(0,1fr) max-content 20px; grid-template-areas:"ky ten duoi chev" "ky l2 l2 chev"; gap:2px 12px; align-items:center; padding:10px 14px; border-top:1px solid var(--line); cursor:pointer; }
+.the-dau + .cs31 { border-top:0; }
+.cs31:hover, .cs31.mo { background:var(--accent-soft); }
+.cs31 .ky { grid-area:ky; } .cs31 .ten { grid-area:ten; font-weight:600; } .cs31 .l2 { grid-area:l2; display:flex; flex-wrap:wrap; gap:4px 10px; font-size:var(--c13); color:var(--text-dim); } .cs31 .duoi { grid-area:duoi; display:flex; gap:12px; font-size:var(--c13); color:var(--text-dim); } .cs31 > .chev { grid-area:chev; width:14px; height:14px; transform:rotate(90deg); color:var(--text-faint); }
+.cs31.mo > .chev { transform:rotate(-90deg); }
+.cs31 .ten .chip { height:18px; padding:0 5px; font:700 11px/1 var(--phong); }
+.trang-pa { font-weight:600; color:var(--text); }
+.trang-pa.vang { color:var(--soon); }
+.cs31 .hn { font-family:var(--phong-so); }
+.cs31-than { display:grid; gap:12px; padding:12px 14px 16px 66px; border-top:1px solid var(--line); background:color-mix(in srgb, var(--accent-soft) 30%, var(--surface)); }
+.cs31-than .kn-tabs { display:none; }
+.dong-dc31 { display:flex; align-items:center; gap:6px; width:100%; min-height:40px; padding:0 14px; border:0; border-top:1px solid var(--line); background:none; font:600 var(--c13) var(--phong); color:var(--text-dim); text-align:left; }
+.dong-dc31 .chev { width:12px; height:12px; transform:rotate(90deg); }
+@container (max-width:719px) {
+  .td-luoi31 { grid-template-columns:minmax(0,1fr); }
+  .td-o31 { border-left:0; border-top:1px solid var(--line); }
+  .td-o31:first-child { border-top:0; }
+  .cs31 { grid-template-columns:40px minmax(0,1fr) 20px; grid-template-areas:"ky ten chev" "ky l2 chev" "ky duoi chev"; }
+  .cs31-than { padding:12px; }
+  .lan31 .van { padding-top:0; }
+}
+.dt .vp31 { min-height:44px; }
+.dt .cs31 { min-height:64px; }
+.dt .tep31 { height:44px; } .dt .tep31 .vuong.nho { width:44px; height:44px; }

@@ -24,7 +24,7 @@ Dòng vàng "Mockup: …" phía trên khung = việc ngoài phạm vi vẽ (mở
 | C · Hồ sơ HV › Học thuật › Case & PA (**đổi cách mở**) | c1–c5 | danh sách Case · mở Case Listening (tab kỹ năng) · Case của GV khác chỉ xem · 375 panel · 375 danh sách |
 | D · Dùng lại, không đổi cấu trúc | d1–d2 | dải Việc cần làm ở hồ sơ lớp / HV mở panel 60 % — session code làm luôn, không cần duyệt riêng |
 
-Ảnh: `anh/{mã}-{toi|sang}.png` — 33 mục × Tối / Sáng (khung web, không vỏ). Soát máy mọi ảnh: 0 lỗi JS · 0 phần tử tràn khung · 0 chữ < 11 px · 375: vùng bấm ≥ 44.
+Ảnh: `anh/{mã}-{toi|sang}.png` — 34 mục × Tối / Sáng (khung web, không vỏ). Soát máy mọi ảnh: 0 lỗi JS · 0 phần tử tràn khung · 0 chữ < 11 px · 375: vùng bấm ≥ 44.
 
 ## 2b. Đối chiếu kiểm kê `docs/superpowers/plans/2026-12-02-dong-bo-ngoai-cong-viec.md` (#2419) — phần (b)
 
@@ -41,6 +41,20 @@ Dòng vàng "Mockup: …" phía trên khung = việc ngoài phạm vi vẽ (mở
 > "Đừng để nó khác giao diện cũ quá, hãy xem lại giao diện cũ nhé, tôi vẫn muốn nó theo danh sách học sinh, cái nào cần làm thì đẩy lên đầu, xem được lịch sử vi phạm của học sinh rõ ràng nhé, tất nhiên panel hiện lên là ok nhưng cần respect những ý đồ cốt lõi ban đầu mà tôi mong muốn"
 
 Bản đầu (một danh sách ba mục, mỗi dòng một tuyến) đã BỎ. Nay: giữ hai tab con, lọc Tất cả / Việc của tôi, mỗi HV một khối, HV còn việc lên đầu, cột Học viên · Vấn đề · Đã xử lý · Bước đang làm, lịch sử vi phạm trong khối HV. Chỉ đổi chỗ làm việc: tên bước mở panel việc 60 % (cùng Công việc), Tuyến bung tại dòng, Phối hợp SOS thành dòng SOS · HV (N91).
+
+## 2d. Chủ SP 02/12 lượt 3 (nguyên văn) — đã làm
+
+> "1. những chỗ ở hồ sơ HV thì cũng cần giữ như cũ ở trang học thuật và k bị thiên về công việc quá mức.
+> 2. Vẫn cần phân loại các trường thông tin ở phần bảng trong hồ sơ lớp 1 cách rõ ràng hơn, và tôi vẫn cần chức năng hiển thị các vi phạm trong đợt xử lý, vi phạm chưa xử lý và khi hover/ bấm vào vẫn hiện ra mô tả cụ thể và tệp đính kèm
+> 3. Khi xử lý 1 lần vi phạm dù lên bậc hay không thì khi ghi cũng cần gộp lại các file/ tệp đính kèm của các vi phạm trong đợt xử lý vào trong phần mô tả? (hay gì đó tương tự của xử lý). Và có thể đính kèm file thêm cho phần xử lý nhé."
+
+| # | Đã làm | Xem |
+|---|---|---|
+| 1 | Học thuật quay về khung v26 phương án A: Tiến độ trên lớp (5 ô) + Case & phương án (kỹ năng · tên + SOS · trạng thái PA · PA · người · hạn · "n Case đã đóng"). Case mở **ngay dưới dòng** như web (không panel); chỉ nội dung mở là thân Case dùng chung. Bỏ chuỗi chấm chặng / "Bạn" đậm / gạch chân kiểu Công việc. | c1–c5 |
+| 2 | Ô Vấn đề chia hai nhóm có nhãn: **Trong đợt xử lý · n** và **Chưa xử lý · n** (chữ vàng); mỗi vi phạm một dòng: ngày · loại · ô môn (L R W S G) · 📎 nếu có tệp. **Rê / chạm / Tab** → hộp: loại · môn · ngày · người ghi · mô tả · tệp + Sửa · Xoá; bấm để ghim, Esc đóng. Cột Đã xử lý nhãn GVCN / TVV thẳng cột. | a1, a2b |
+| 3 | Panel Xử lý: khối **Vi phạm trong đợt** (mô tả + tệp từng vi phạm) · Bậc · Ngày · Người thực hiện · **Mô tả lập sẵn** từ các vi phạm (sửa được) · **Tệp đính kèm**: "Từ vi phạm · n" tự gộp (bỏ được ✕) + **Thêm tệp**. Áp cho mọi bậc (kế tiếp / nâng / không nâng). | a3, a14 |
+
+**[Chờ máy chủ]** ý 3 là yêu cầu mới về dữ liệu: lần xử lý giữ danh sách tệp (gộp từ vi phạm, bỏ / thêm được) — PTA ghi luật + PR logic; TVV đọc cùng tệp khi trao đổi với PH.
 
 ## 3. Đề xuất
 
@@ -92,15 +106,9 @@ Lịch sử · n (gập) [Tất cả|Vi phạm|Nhắc nhở|Tình hình] · ph�
 
 **Số bước:** GVCN đánh dấu đã thực hiện 2 → 2 · TVV ghi trao đổi PH (SOS) 3 → 2 · xem lịch sử vi phạm 1 → 0 (luôn thấy) · đổi trang 0.
 
-### ĐX3 · Hồ sơ HV › Học thuật › Case & PA (c1–c5)
+### ĐX3 · Hồ sơ HV › Học thuật (c1–c5) — GIỮ như cũ (chủ SP 02/12 lượt 3)
 
-**Hiện trạng:** cột Case & PA (v26 phương án A) — bấm dòng Case → `NganCase` mở **ngay trong cột** (~700 px); cùng Case mở từ Công việc → panel 720 px, thân khác. Điện thoại: `NganCase` là panel.
-
-**Đề xuất:** mỗi Case một dòng `kỹ năng │ chuỗi 3 chặng (Case → Phương án → Kết quả PA) │ Đang ở {chặng} · {người} + mô tả │ hạn`. Bấm → **panel 60 % với CÙNG thân Case như Công việc** (① Case → ② Phương án · n → ③ Kết luận), **chỉ HV này** (không danh sách HV bên trái), tab kỹ năng đổi ngay trong panel. Case của GV khác: cùng panel, chỉ xem (N88). Mock Test, Tiến độ trên lớp, "+ Case" giữ.
-
-**Lý do:** N106 — Case một mạch, một thân Case ở mọi nơi; cột ~700 px chật cho thẻ PA + form kỳ.
-
-**Số bước:** ghi kết quả PA 1 → 1 · đổi kỹ năng khi đang xem 2 → 1 (tab trong panel) · đổi trang 0.
+Giữ khung v26 phương án A và cách mở Case ngay dưới dòng như web. Chỉ đồng bộ NỘI DUNG khi mở: cùng thân Case như Công việc (① Case → ② Phương án → ③ Kết luận), một HV. Số bước, đổi trang: không đổi.
 
 ### D · Dùng lại (không cần duyệt riêng — session code làm luôn)
 - Hồ sơ lớp: dải "Việc cần làm · n việc · m quá hạn" + chip (Case · Ý thức · Vận hành · Hồ sơ & lộ trình) → mở **panel việc 60 %** thân v30 (trước: PanelViec 720 px). Giữ "i / n" + "Việc tiếp ›" của web.
@@ -122,7 +130,7 @@ Lịch sử · n (gập) [Tất cả|Vi phạm|Nhắc nhở|Tình hình] · ph�
 | 9 | Duyệt · Từ chối… · Duyệt thu hồi (PanelDuyet) | Đầu khay tuyến: Từ chối (ô lý do) · Duyệt → "✓ Đã duyệt · Hoàn tác"; Duyệt thu hồi dùng cùng khay ở tuyến có bước "Xin thu hồi" | Không |
 | 10 | "Ghi kết quả báo PH" (TVV) | "Trao đổi với PH" → panel | Không |
 | 11 | Badge lần xử lý → XemXuLyPanel (Thu hồi… ở đó) | Bước "GVCN xử lý" bung xem nội dung; bấm tên → panel việc đã xong, ⋯ › Thu hồi | Không — [XM-3] |
-| 12 | Bấm tên vi phạm → chi tiết dưới dòng (Sửa · Xoá) | Giữ: bấm Vấn đề → danh sách vi phạm + Sửa · Xoá ngay dưới dòng (a2) | Không |
+| 12 | Bấm tên vi phạm → chi tiết dưới dòng (Sửa · Xoá); rê → hộp thông tin | Mỗi vi phạm một dòng trong ô Vấn đề (Trong đợt / Chưa xử lý); rê / bấm → mô tả + tệp + Sửa · Xoá (a2b) | Không |
 | 13 | Chip bậc → popover thang + Khai bậc | Giữ (chip bấm được; popover cũ) | Không |
 | 14 | Tên HV → hồ sơ HV | Giữ | Không |
 | 15 | "Lịch sử · n" gập TỪNG HV (Lộ trình / Cả lịch sử) | Giữ chỗ; bày thành bảng Ngày · Vi phạm · Đã xử lý · Báo PH ✓ | Không |
@@ -138,14 +146,14 @@ Lịch sử · n (gập) [Tất cả|Vi phạm|Nhắc nhở|Tình hình] · ph�
 | 25 | Hồ sơ HV: thang 7 ô + Xác nhận / Sửa cấp bậc | Giữ (khối Cấp bậc bên trái) | Không |
 | 26 | Hồ sơ HV: khối "Vi phạm · n lần xử lý" (DongTuyenHs) | Gộp vào Đang chờ (dòng bung Tuyến) + Lịch sử | Không — gộp chỗ trùng |
 | 27 | Hồ sơ HV: "Học thuật ›" trên lượt SOS; Lịch sử (loại · phạm vi · Mọi nhóm) | Giữ (Học thuật ›, lọc loại, Mọi nhóm chưa vẽ — [XM-5]) | Không |
-| 28 | Case: dòng → NganCase trong cột | Dòng → panel 60 % thân Case một HV, tab kỹ năng | Đổi cách mở — Q3 |
+| 28 | Case: dòng → NganCase trong cột | Giữ mở trong cột; nội dung = thân Case dùng chung | Không |
 | 29 | Case: + Case · đổi kỹ năng Overall / L / R / W / S | Giữ | Không |
 
 ## 5. [XM] — chỗ cần PTA / chủ SP (không tự bỏ)
 
 | # | Chỗ | Vẽ thế nào | Cần |
 |---|---|---|---|
-| XM-2 | Sửa · Xoá vi phạm | Đã vẽ (a2): bấm Vấn đề → danh sách vi phạm + Sửa · Xoá như web | — |
+| XM-2 | Sửa · Xoá vi phạm | Đã vẽ (a2b): trong hộp mô tả của từng vi phạm | — |
 | XM-3 | Thu hồi lần xử lý | Chưa vẽ ⋯ › Thu hồi ở panel việc đã xong | PTA xác nhận chỗ |
 | XM-4 | Tệp ở việc con Phối hợp | Panel v30 có Mô tả / Kết quả có định dạng; chưa thấy nút đính tệp | PTA: giữ "+ Tệp" ở Kết quả |
 | XM-5 | "Học thuật ›" ở lượt SOS hồ sơ HV | Chưa vẽ; tab Học thuật ngay cạnh | Giữ hay bỏ |
@@ -158,7 +166,7 @@ Lịch sử · n (gập) [Tất cả|Vi phạm|Nhắc nhở|Tình hình] · ph�
 |---|---|---|
 | Q1 | Tab Ý thức & Phối hợp (hồ sơ lớp + HV): giữ khung cũ theo HV như bản này, chỉ đổi cột Bước đang làm (tên bước mở panel 60 %, Tuyến bung tại dòng) và lịch sử thành bảng rõ? | **Có** — đúng ý chủ SP 02/12, một panel cho cả web. |
 | Q2 | Tab con Phối hợp SOS: mỗi HV một dòng SOS + Tuyến, bỏ form tại dòng và lô Xác nhận (N91)? | **Có** — Phối hợp nay là việc chính + việc con; ghi ở panel như Công việc. |
-| Q3 | Case ở hồ sơ HV: bấm dòng mở **panel 60 %** (cùng thân Case Công việc) thay vì mở trong cột? | **Panel** — một thân Case mọi nơi (N106), cột chật cho form kỳ. |
+| Q3 | Tệp của các vi phạm trong đợt khi ghi xử lý: gộp vào **khối Tệp đính kèm** của lần xử lý (tự gộp, bỏ được, thêm được) và Mô tả lập sẵn bằng chữ — hay chèn thẳng tên tệp vào Mô tả? | **Khối Tệp riêng** — tệp mở / tải được, mô tả vẫn gọn; TVV thấy đủ khi trao đổi với PH. |
 | Q4 | Hồ sơ HV: gộp khối "Vi phạm · n lần xử lý" vào Đang chờ + Lịch sử (hết trùng)? | **Gộp** — mỗi dòng Đang chờ bung được Tuyến; lần đã xong nằm ở Lịch sử. |
 
 **Tôi đã tự quyết** (đủ tự tin, theo luật đã chốt): panel 60 % trên hồ sơ (N101 — một khung panel); tên việc "Trả lời tình hình" thay "Tình hình học" ([XM-7], danh từ đọc như trạng thái — đề nghị PTA đổi cả Công việc); tên bước ngắn trên dòng giống tên việc ở Công việc (N112), vai chỉ ghi trong Tuyến (chủ SP 01/12); Khẩn = nhãn đỏ cạnh hạn (N102 / N105); không ⚡ trên dòng; "HV" không "em" (N89); BPXL không xem nội dung Trao đổi với PH (N63 ⑤); 375 "Báo tình hình" vào ⋯ như web.
@@ -178,7 +186,7 @@ Lịch sử · n (gập) [Tất cả|Vi phạm|Nhắc nhở|Tình hình] · ph�
 | 1 | một danh sách ba mục (bản đầu) | 28/40 | 0 / 3 | tên bước lệch dòng ↔ Tuyến ↔ panel · ˅ ở dòng Case khác nghĩa · Duyệt thu hồi / Từ chối / sau Duyệt chưa vẽ — sửa hết + 8 P2 |
 | — | chủ SP 02/12: giữ khung theo HV | — | — | vẽ lại ĐX1, ĐX2 (mục 2c) |
 | 2 | khung theo HV | 31/40 | 0 / 1 | "Đang chờ 0 việc" trái dòng SOS Khẩn → "Ý thức đang chờ" + dòng rỗng nhỏ; 7 P2 (tên panel, i / n · Việc tiếp, thang WL, Phối hợp SOS một hình dạng, "lượt", dòng bung, 375) |
-| 3 | xác nhận | **33/40** | **0 / 0** | 2 P2 nhỏ ở 375 (lề bảng lịch sử, vùng bấm nút nhỏ) + 1 P3 (màu chữ dòng bung) — đã sửa, tự kiểm bằng ảnh |
+| 3 | xác nhận (trước lượt 3 của chủ SP) | **33/40** | **0 / 0** | 2 P2 nhỏ ở 375 (lề bảng lịch sử, vùng bấm nút nhỏ) + 1 P3 (màu chữ dòng bung) — đã sửa, tự kiểm bằng ảnh |
 
-Cổng: ≥ 30, không P0 / P1 → mở PR. Còn ghi cho session code (P3, của thành phần v30 dùng chung): thẻ PA ghi trạng thái bằng chữ ("đang thực hiện") — N98; khi panel mở, nút Nhập điểm / + Task ở đầu hồ sơ xuống hàng hai.
+Cổng: ≥ 30, không P0 / P1 → mở PR. Sửa theo chủ SP lượt 3 (mục 2d) chưa chấm lại — tự kiểm bằng ảnh + máy dò. Còn ghi cho session code (P3, của thành phần v30 dùng chung): thẻ PA ghi trạng thái bằng chữ ("đang thực hiện") — N98; khi panel mở, nút Nhập điểm / + Task ở đầu hồ sơ xuống hàng hai.
 Soát máy mọi ảnh: 0 lỗi JS · 0 tràn khung · 0 chữ < 11 px · 375 vùng bấm ≥ 44.
