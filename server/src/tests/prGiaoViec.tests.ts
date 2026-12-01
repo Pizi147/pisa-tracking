@@ -1077,10 +1077,25 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     if (giao) assert(await ma(() => kd.datKhanDong(ql, { khoa: giao.key, nhom: giao.group, khan: true, khanCu: false })) === 400, 'việc giao → 400 (đi đường /giao-viec)');
     kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: true, khanCu: false });
     assert(dongHead()?.khan === true, 'bật: dòng mang cờ');
-    const tin = () => (conn.prepare(`SELECT user_id FROM notifications WHERE substr(dedup_key, 1, ?) = ? AND read_at IS NULL`).all(`khan-dong:${x.key}:`.length, `khan-dong:${x.key}:`) as any[]).map((r) => r.user_id);
+    const { khoaCoKhan } = await import('../../../shared/domain/index.ts');
+    const tin = () => (conn.prepare(`SELECT user_id FROM notifications WHERE dedup_key = ? AND read_at IS NULL`).all(`khan-dong:${khoaCoKhan(x.key)}:${x.ownerId}`) as any[]).map((r) => r.user_id);
     assert(JSON.stringify(tin()) === JSON.stringify([x.ownerId]), `một tin cho người giữ: ${JSON.stringify(tin())}`);
+    /* (4) bật lại không gửi lặp: vẫn MỘT tin. */
     kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: false, khanCu: true });
     assert(!dongHead()?.khan && tin().length === 0, 'tắt: hết cờ, gỡ tin chưa đọc');
+    kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: true, khanCu: false });
+    kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: false, khanCu: true });
+    kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: true, khanCu: false });
+    assert(tin().length === 1, `bật / tắt / bật: một tin (${tin().length})`);
+    /* (1) cờ cũ không sống lại: việc phát sinh lại với hạn khác (giả: đổi hạn lưu kèm cờ) → dòng KHÔNG khẩn; bật lại ghi đè (khanCu false). */
+    conn.prepare('UPDATE viec_khan_dong SET han = ? WHERE khoa = ?').run('2000-01-01', khoaCoKhan(x.key));
+    assert(!dongHead()?.khan, 'cờ của việc cũ (hạn khác) không lên dòng');
+    kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: true, khanCu: false });
+    assert(dongHead()?.khan === true, 'bật lại trên cờ cũ: ghi đè, dòng khẩn');
+    kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: false, khanCu: true });
+    /* (2) khoá cờ không đổi khi quá hạn (|q) hay đổi người chấm (|u). */
+    assert(khoaCoKhan('score:3|mock|2|2026-09-01|q|u7') === khoaCoKhan('score:3|mock|2|2026-09-01|u9') && khoaCoKhan('score:3|mock|p31|u7|cc') === 'score:3|mock|p31|cc'
+      && khoaCoKhan('cause:12') === 'cause:12', 'khoaCoKhan bỏ |q · |u{người}');
   }));
 
   check('KC-2 (N88, N126 ⑬) · lamThayCua: Nhận thông tin · Trao đổi với PH (cả dòng gộp) · Bổ sung hồ sơ = quyền máy chủ khi lưu — Head chi nhánh / Quản trị true, Head chi nhánh khác / GV false', () => {

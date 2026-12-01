@@ -2475,7 +2475,7 @@ CREATE TABLE IF NOT EXISTS viec_khan (
 );
 -- KC-1b (N127): cờ KHẨN CẤP của việc theo luật (chấm, Case, Báo cáo PH…) — khoá = khoá dòng /my-work (việc tính khi đọc, không id). Tắt = xoá dòng.
 CREATE TABLE IF NOT EXISTS viec_khan_dong (
-  khoa TEXT PRIMARY KEY, boi INTEGER REFERENCES users(id), luc TEXT NOT NULL
+  khoa TEXT PRIMARY KEY, han TEXT, boi INTEGER REFERENCES users(id), luc TEXT NOT NULL   -- khoa = khoaCoKhan(khoá dòng) · han = hạn việc lúc bật (khác hạn hiện tại → cờ cũ, bỏ qua)
 );
 -- Meeting CX / GĐCN (N58, thiết kế B2): hai phần độc lập của MỘT hành động Phối hợp (sos_coordination_actions), sinh cùng lúc với việc Báo PH Meeting của TVV.
 -- phan: xep_lich (BPXL chi nhánh; không có → TVV của em) | ket_qua (CX chi nhánh; không có → Head; TVV nhập hộ — nhap_ho_boi).

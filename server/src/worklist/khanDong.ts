@@ -12,6 +12,7 @@ import { notify, writeAudit } from '../platform/audit.ts';
 import { GROUP_META, myWork, type WorkGroupKey, type WorkItem } from './mywork.ts';
 import { phamViXemViec } from './xemViec.ts';
 import { giaoCuaDong, quanKhanCn } from './giaoViec.ts';
+import { khoaCoKhan } from '../../../shared/domain/index.ts';
 
 const TRAN_KHOA = 300;
 
@@ -42,19 +43,24 @@ export function datKhanDong(p: Principal, body: { khoa?: unknown; khan?: unknown
   if (!quanKhanCn(p, it.cn ?? null)) throw forbidden('Chỉ Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.');
   const khan = body.khan;
   const CHAM = 'Khẩn cấp vừa được người khác đổi — mở lại việc để xem.';
+  /* Rà bảo mật #2558: cờ theo khoá CỜ (`khoaCoKhan` — bỏ |q, |u{người}) + HẠN lúc bật; dòng cũ khác hạn = cờ của việc đã xong → coi như chưa bật, bật lại ghi đè. */
+  const kc = khoaCoKhan(khoa), han = it.due ?? null;
+  /* Tin "Khẩn cấp": MỘT khoá mỗi (việc, người giữ) — bật / tắt / bật lại không gửi lặp; tắt gỡ tin chưa đọc theo khoá chính xác (chỉ mục `ix_notifications_dedup`). */
+  const khoaTin = it.ownerId ? `khan-dong:${kc}:${it.ownerId}` : null;
   tx(() => {
-    const co = !!db().prepare('SELECT 1 AS c FROM viec_khan_dong WHERE khoa = ?').get(khoa);
+    const r = db().prepare('SELECT han FROM viec_khan_dong WHERE khoa = ?').get(kc) as { han: string | null } | undefined;
+    const co = !!r && (r.han ?? null) === han;
     if (co !== body.khanCu) throw conflict(CHAM);
     if (co === khan) return;
-    if (khan) db().prepare('INSERT INTO viec_khan_dong (khoa, boi, luc) VALUES (?, ?, ?)').run(khoa, p.userId, nowIso());
-    else db().prepare('DELETE FROM viec_khan_dong WHERE khoa = ?').run(khoa);
-    const aid = writeAudit({ actorUserId: p.userId, action: 'giao_viec.khan', entityType: 'viec_dong', entityId: null, entityLabel: `${it.tieuDe} · ${khoa}`,
+    if (khan) db().prepare('INSERT INTO viec_khan_dong (khoa, han, boi, luc) VALUES (?, ?, ?, ?) ON CONFLICT(khoa) DO UPDATE SET han = excluded.han, boi = excluded.boi, luc = excluded.luc')
+      .run(kc, han, p.userId, nowIso());
+    else db().prepare('DELETE FROM viec_khan_dong WHERE khoa = ?').run(kc);
+    writeAudit({ actorUserId: p.userId, action: 'giao_viec.khan', entityType: 'viec_dong', entityId: null, entityLabel: `${it.tieuDe} · ${khoa}`,
       before: { khan: co }, after: { khan } });
-    const tien = `khan-dong:${khoa}:`;
-    if (!khan) { db().prepare('DELETE FROM notifications WHERE substr(dedup_key, 1, ?) = ? AND read_at IS NULL').run(tien.length, tien); return; }
-    if (it.ownerId && it.ownerId !== p.userId) {
-      notify({ userId: it.ownerId, kind: 'giao_viec', title: `Khẩn cấp · ${it.tieuDe}`, entityType: it.studentId ? 'student' : null, entityId: it.studentId,
-        dedupKey: `${tien}${aid}`, duong: `/cong-viec?viec=${encodeURIComponent(khoa)}`, han: it.due ?? null });
+    if (!khan) { if (khoaTin) db().prepare('DELETE FROM notifications WHERE dedup_key = ? AND read_at IS NULL').run(khoaTin); return; }
+    if (khoaTin && it.ownerId !== p.userId) {
+      notify({ userId: it.ownerId!, kind: 'giao_viec', title: `Khẩn cấp · ${it.tieuDe}`, entityType: it.studentId ? 'student' : null, entityId: it.studentId,
+        dedupKey: khoaTin, duong: `/cong-viec?viec=${encodeURIComponent(khoa)}`, han });
     }
   });
   return { khoa, khan };

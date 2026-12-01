@@ -4,7 +4,7 @@
  * Chạy lặp không đổi, khớp `schema.sql`, chỉ THÊM.
  */
 export const BANG_KHAN_DONG = `CREATE TABLE IF NOT EXISTS viec_khan_dong (
-  khoa TEXT PRIMARY KEY, boi INTEGER REFERENCES users(id), luc TEXT NOT NULL
+  khoa TEXT PRIMARY KEY, han TEXT, boi INTEGER REFERENCES users(id), luc TEXT NOT NULL
 )`;
 
 export function migratePrKhanDong(conn: any, applied: string[]) {

@@ -117,6 +117,12 @@ export const giaoCuaDong = (it: { key: string; khungViec?: { loai: string; id: n
   for (const [re, loai] of KHOA_GIAO) { const m = re.exec(it.key); if (m) return [loai, Number(m[1])]; }
   return null;
 };
+/**
+ * KC-1b (rà bảo mật #2558): khoá CỜ Khẩn của việc theo luật = khoá dòng bỏ phần ĐỔI THEO THỜI GIAN / NGƯỜI — `|q` (dòng chấm vừa quá hạn) và `|u{người}` (đổi người chấm):
+ * cờ không mất khi việc quá hạn hay đổi người giữ. Cờ còn lưu kèm HẠN lúc bật (`viec_khan_dong.han`) — việc xong rồi phát sinh lại (khoá theo lớp: `lich-su:`, `kyvong:`,
+ * `chotft:`…) với hạn khác thì cờ cũ không sống lại.
+ */
+export const khoaCoKhan = (key: string): string => key.replace(/\|q(?=\||$)/, '').replace(/\|u\d+(?=\||$)/, '');
 export type ViecGom = { group: string; urgency: 'overdue' | 'today' | 'normal'; due: string | null; key?: string; hangMuc?: string | null;
   /** KHAN (N84): việc Khẩn cấp lên đầu mục (`laKhan`). */ khan?: boolean; con?: readonly { khan?: boolean }[] | null };
 export type NhomViecXem<T> = {

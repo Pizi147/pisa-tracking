@@ -2721,8 +2721,9 @@ await checkAsync(`KC1B · bật Khẩn việc theo luật ≤ ${TRAN_KHAN_DONG.b
     assert(bat.status === 200 && tat.status === 200, `bật ${bat.status} · tắt ${tat.status}`);
     assert(bat.n <= TRAN_KHAN_DONG.bat.cau && tat.n <= TRAN_KHAN_DONG.tat.cau, `bật ${bat.n} · tắt ${tat.n} câu > trần`);
   } finally {
-    conn.prepare('DELETE FROM viec_khan_dong WHERE khoa = ?').run(x.key);
-    conn.prepare('DELETE FROM notifications WHERE substr(dedup_key, 1, ?) = ?').run(`khan-dong:${x.key}:`.length, `khan-dong:${x.key}:`);
+    const { khoaCoKhan } = await import('../../../shared/domain/index.ts');
+    conn.prepare('DELETE FROM viec_khan_dong WHERE khoa = ?').run(khoaCoKhan(x.key));
+    conn.prepare('DELETE FROM notifications WHERE dedup_key LIKE ?').run(`khan-dong:${khoaCoKhan(x.key)}:%`);
   }
 });
 

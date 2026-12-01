@@ -34,7 +34,7 @@ import type { WorkItem } from './mywork.ts';
 import { VAI_GIAO_VIEC } from '../platform/timNguoi.ts';
 import { CON_VAI_BPXL, KHONG_TVV_SQL, conVaiO, headCua, headGdcnO, nguoiNhanTuDong } from './nguoiNhan.ts';
 import { nhanTinHetHieuLuc } from '../classes/lienPhongBan.ts';
-import { VAI_GDCN, VAI_LEAD_TVV, giaoCuaDong as giaoCuaDongChung, nhanTienDoVh, tenMon, tuanLich } from '../../../shared/domain/index.ts';
+import { VAI_GDCN, VAI_LEAD_TVV, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, nhanTienDoVh, tenMon, tuanLich } from '../../../shared/domain/index.ts';
 import { BANG_KHUNG, CN_KHUNG, KHUNG_CO_QUYEN, KHUNG_KHONG_BPXL, LOAI_KHUNG, NHAN_KHUNG, SID_KHUNG, giaoCua, giaoKhung, laKhung, type GiaoKhung, type LoaiKhung } from './khungViec.ts';
 import { docViecKhung, docViecKhungLo, type ViecKhung } from './khungDoc.ts';
 import { coTheChotLoTrinh } from '../classes/quyenChuyenLop.ts';
@@ -1803,18 +1803,18 @@ export function ganKhan(items: WorkItem[]): void {
   const dong: string[] = [];
   for (const it of items) {
     const g = giaoCuaDong(it);
-    if (g) can.add(`${g[0]}:${g[1]}`); else if (!it.khungViec) dong.push(it.key);
+    if (g) can.add(`${g[0]}:${g[1]}`); else if (!it.khungViec) dong.push(khoaCoKhan(it.key));
     if (it.chaId) can.add(`van_hanh:${it.chaId}`);
   }
   if (!can.size && !dong.length) return;
   /* Rà #2373: việc tay đã khép giữ dòng `viec_khan` — "việc chính khẩn" chỉ khi việc chính còn mở (việc N58 ở Công việc luôn đang mở). */
   const co = new Set((db().prepare(`SELECT k.loai || ':' || k.ref_id AS k FROM json_each(?1) j JOIN viec_khan k ON k.loai = json_extract(j.value, '$[0]') AND k.ref_id = json_extract(j.value, '$[1]')
       WHERE k.loai != 'van_hanh' OR EXISTS (SELECT 1 FROM tasks t_ WHERE t_.id = k.ref_id AND t_.progress NOT IN ('done','stopped'))
-    UNION ALL SELECT 'dong:' || d.khoa FROM viec_khan_dong d WHERE d.khoa IN (SELECT value FROM json_each(?2))`)
+    UNION ALL SELECT 'dong:' || d.khoa || '|' || COALESCE(d.han, '') FROM viec_khan_dong d WHERE d.khoa IN (SELECT value FROM json_each(?2))`)
     .all(JSON.stringify([...can].map((k) => { const i = k.lastIndexOf(':'); return [k.slice(0, i), Number(k.slice(i + 1))]; })), JSON.stringify(dong)) as { k: string }[]).map((r) => r.k));
   for (const it of items) {
     const g = giaoCuaDong(it);
-    if (g ? co.has(`${g[0]}:${g[1]}`) : co.has(`dong:${it.key}`)) it.khan = true;
+    if (g ? co.has(`${g[0]}:${g[1]}`) : co.has(`dong:${khoaCoKhan(it.key)}|${it.due ?? ''}`)) it.khan = true;   // KC-1b: cờ chỉ khi cùng hạn lúc bật
     if (it.chaId && co.has(`van_hanh:${it.chaId}`)) it.chaKhan = true;
   }
 }
