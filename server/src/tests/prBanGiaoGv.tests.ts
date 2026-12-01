@@ -427,10 +427,11 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
       const kv = sd.expectation;
       assert(kn.dat === (v === null || kv === null ? null : v >= kv ? true : sd.kckDuoi ? null : false), `${k} dat ${kn.dat} (v ${v}, kv ${kv})`);
     }
-    /* Phiếu đã xác nhận đọc bản chụp → không điểm hiện tại. */
+    /* VH3 (d18): GVBM chỉ có việc sau khi GVCN xác nhận (N78) → phiếu đã xác nhận VẪN có điểm có cấu trúc (khối Final dưới tên). Trước: diemMon === null. */
     conn.prepare(`UPDATE lenh_chuyen_lop SET xac_nhan_luc = ?, xac_nhan_boi = ?, tu_dien = ? WHERE id = ?`).run(NOW, gA, JSON.stringify({ tuDien: e.tuDien, gvbmChuaBanGiao: [] }), id);
     const ph2 = banGiao.phieuBanGiao(P.mbManager, { lopNguonId: em.class_id });
-    assert(ph2.ds.find((x: any) => x.lenhId === id).diemMon === null, 'phiếu đã xác nhận vẫn có diemMon');
+    const d2 = ph2.ds.find((x: any) => x.lenhId === id).diemMon;
+    assert(d2 && JSON.stringify(d2.kn) === JSON.stringify(e.diemMon.kn), 'phiếu đã xác nhận: diemMon như trước khi xác nhận ' + JSON.stringify(d2));
   }));
 
   check('#8 G4-15 · đổi R C → F hôm nay (tạo việc cho C) rồi F → C: xem trước báo "không tạo việc · huỷ việc của C" (cotMo.veLai), lưu trả viec = 0, việc của C huỷ', () => thu(() => {

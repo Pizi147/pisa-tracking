@@ -250,7 +250,8 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
       quyChe={ghi && em && !em.xacNhan ? quyCheBanGiao(true, dto.hanGvcn, homNay) : null}
       /* CV-5b (mockup v30 d17): dòng phụ "GVCN · a/b HV đã xác nhận"; Phụ trách · Theo dõi · Hạn ở khối đầu của khung việc chung (Công việc, LPB-3) — không lặp ở đây. */
       /* N126 ⑩ (d17): dòng phụ CHỈ "GVCN · a/b HV đã xác nhận" — hạn ở khối đầu (không lặp tên HV + hạn). */
-      ngCanh={chiDoc ? undefined : <span className="tabular-nums">{t('GVCN')} · <b className="font-semibold text-slate-200">{t('{a}/{b} HV đã xác nhận', { a: dto.daXacNhan, b: dto.tong })}</b></span>}
+      /* VH3 (d17 · d18): dòng phụ qua `dau.dong2` — cùng cỡ + thẳng mép tiêu đề như mọi panel việc (ngCanh 12 px lệch trái). */
+      dau={{ dong2: chiDoc ? [] : [<span key="xn" className="tabular-nums">{t('GVCN')} · <b className="font-semibold text-slate-200">{t('{a}/{b} HV đã xác nhận', { a: dto.daXacNhan, b: dto.tong })}</b></span>] }}
       chan={{
         daSua: daSuaNx,
         /* d17: chân không "Đóng" (✕ ở đầu panel); chỉ "Huỷ thay đổi" khi đang sửa phiếu đã xác nhận. */
@@ -559,7 +560,7 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
     <KhungPanel hd="ban-giao" quayLai={quayLai} rong={hai ? 'vua' : 'rong'} loai={t('Việc · Bàn giao')} onDong={dong}
       quyChe={conThieu.length ? quyCheBanGiao(false, han, homNay) : null}
       tieuDe={`${t('Bàn giao môn')} · ${dto.lop.code}${dsDichMon.length === 1 ? ` → ${dsDichMon[0]}` : ''}`}
-      ngCanh={<span className="tabular-nums">{t('môn {mon}', { mon: mDs.map((x) => x.ngan).join(' · ') })} · <b className="font-semibold text-slate-200">{t('{a}/{b} HV', { a: daCoDu, b: dto.tong })}</b></span>}
+      dau={{ dong2: [<span key="mon" className="tabular-nums">{t('môn {mon}', { mon: mDs.map((x) => x.ngan).join(' · ') })} · <b className="font-semibold text-slate-200">{t('{a}/{b} HV', { a: daCoDu, b: dto.tong })}</b></span>] }}
       /* d18: dòng phụ không lặp hạn (hạn ở khối đầu); chân không "Đóng" — ✕ đóng (chờ ô đang lưu như cũ). */
       chan={{
         daSua,

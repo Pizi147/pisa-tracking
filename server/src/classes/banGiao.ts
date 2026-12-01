@@ -312,9 +312,13 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
   const stEm = new Map<number, Standing>();
   const diemCk = new Map<number, DiemHv>();
   const tuDien = tuDienTheoLo({ id: lopId, ct }, chuaXacNhan, stEm, diemCk);
+  /* VH3 (d18): GVBM chỉ có việc SAU khi GVCN xác nhận (N78) → phiếu đã chụp vẫn cần điểm có cấu trúc (khối Final dưới tên). Tính lại cho các em đã
+   * xác nhận vào cùng `stEm` / `diemCk`; chữ Kết quả mới chỉ thay cho lớp thường (PR-S5F-a), FT giữ chữ bản chụp. */
+  const daXn = thay.filter((r) => r.xac_nhan_luc).map((r) => r.student_id as number);
+  const ketQuaXn = daXn.length ? ketQuaTheoLo({ id: lopId, ct }, daXn, stEm, diemCk) : new Map<number, string>();
   /*
    * Cột "Kết quả" của bảng GVBM (mockup v11, chủ SP duyệt 03/11): FT — điểm TỪNG môn (W1 · W2 riêng) của lượt mới nhất có điểm, ✓ / ✗ so kỳ vọng của
-   * chính lượt đó. `standing` đã tính ở phần tự điền; thêm MỘT câu đọc điểm các lượt đó cho cả phiếu. Phiếu đã xác nhận đọc bản chụp → không có.
+   * chính lượt đó. `standing` đã tính ở phần tự điền (cả em đã xác nhận — VH3); thêm MỘT câu đọc điểm các lượt đó cho cả phiếu.
    */
   const luotSt = [...new Set([...stEm.values()].filter((s) => s.mode === 'ielts_band' && s.attemptId).map((s) => s.attemptId as number))];
   const diemLuot = luotSt.length ? diemCuaLuot(luotSt) : new Map<number, { skill: string; band: number | null }[]>();
@@ -334,8 +338,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
     return { ...goc, kn };
   };
   /* PR-S5F-a: phiếu đã chụp vẫn đọc dòng Kết quả MỚI của lớp thường (sửa điểm Cuối khoá sau khi xác nhận) — không giữ chữ cũ. */
-  const ketQuaMoi = programmeOf(ct) && programmeOf(ct) !== 'FT' && thay.length > chuaXacNhan.length
-    ? ketQuaTheoLo({ id: lopId, ct }, thay.filter((r) => r.xac_nhan_luc).map((r) => r.student_id as number)) : new Map<number, string>();
+  const ketQuaMoi = programmeOf(ct) && programmeOf(ct) !== 'FT' ? ketQuaXn : new Map<number, string>();
   const gvbmCua = (ma: string) => gv.filter((r) => r.skill && kyNangPhuTrach(ct, ma).includes(r.skill)).map((r) => r.full_name as string);
   const monCua = (ma: string) => ({ ma, ten: tenMon(ct, ma), ngan: tenMonNgan(ct, ma) });
   const monDs = boMonBanGiaoCt(ct).map(monCua);
@@ -360,7 +363,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
       phieu: trangThaiPhieu({ soMonDaGhi: daGhi, soMon: mon.length, daXacNhan: !!r.xac_nhan_luc }), soMonDaGhi: daGhi, soMon: mon.length,
       tuDien: chup ? { ...chup.tuDien, ketQua: ketQuaMoi.get(r.student_id) ?? chup.tuDien.ketQua } : tuDien.get(r.id) ?? null, tuDienDaChup: !!chup,
       mon, writingCu: cu ? { noiDung: cu.noi_dung, nguoiGhi: cu.ten_ghi, ghiLuc: cu.ghi_luc } : null, nhanXetChung: r.nhan_xet_chung ?? null,
-      diemMon: chup ? null : diemMonCua(r.student_id, monEm),
+      diemMon: diemMonCua(r.student_id, monEm),
       xacNhan: r.xac_nhan_luc ? { boi: r.xn_ten ?? null, luc: r.xac_nhan_luc, thay: !!r.xac_nhan_thay } : null,
       gvbmChuaBanGiao: chup?.gvbmChuaBanGiao ?? mon.filter((m) => (!m.noiDung || m.lamLai) && !m.cungGv).map((m) => m.ngan),
       suaDuoc: false, gvcnCung: !!cung.get(r.id)?.gvcn,
