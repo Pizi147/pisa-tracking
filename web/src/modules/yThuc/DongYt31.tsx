@@ -179,15 +179,21 @@ export function BangLs31({ dong, loc }: { dong: DongLs31[]; /** Lọc loại · 
       </div>
       {/* Chia cột theo % (cột chữ đầu của `Bang` là cột co giãn, còn lại 240 px → lệch) · chữ xuống dòng, không "…" (PTA rà #2450). */}
       <div className="[&_col:nth-child(1)]:!w-[22%] [&_col:nth-child(2)]:!w-[28%] [&_col:nth-child(3)]:!w-[30%] [&_col:nth-child(4)]:!w-[20%] [&_table]:!min-w-0 [&_td]:!whitespace-normal [&_td]:[overflow-wrap:anywhere]">
-      <Bang ten={t('Lịch sử vi phạm')} khung={false} khoa={(x) => x.key} hang={dong} lopHang={(x) => `${x.vua ? 'bg-[color:var(--accent-soft)]' : ''} ${x.cu !== undefined ? 'opacity-60' : ''}`}
+      <Bang ten={t('Lịch sử vi phạm')} khung={false} khoa={(x) => x.key} hang={dong} lopHang={(x) => `${x.vua ? 'bg-[color:var(--accent-soft)]' : ''} ${x.cu !== undefined ? 'group' : ''}`}
         rong={{ tieuDe: t('Chưa có vi phạm.') }}
         cot={[{ key: 'ngay', nhan: t('Ngày'), kieu: 'chu' }, { key: 'vp', nhan: t('Vi phạm'), kieu: 'chu' }, { key: 'xl', nhan: t('Đã xử lý'), kieu: 'chu' }, { key: 'ph', nhan: t('Trao đổi với PH'), kieu: 'chu' }]}
-        oCua={(x, c) => c.key === 'ngay' ? <span className="grid"><span className="whitespace-nowrap tabular-nums">{ngay(x.ngay)}</span>{x.cu !== undefined && <span className="text-xs text-faint">{x.cu || t('Lớp cũ')}</span>}</span>
-          : c.key === 'vp' ? x.viPham
-          : c.key === 'xl' ? <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">{x.bac && <ChipBacNho nhan={x.bac} />}{x.daXuLy}</span>
-          : x.baoPh == null ? <span className="text-faint">–</span> : typeof x.baoPh === 'string' ? <span className="text-dim">{x.baoPh}</span>
-          : <span className="tabular-nums"><span aria-hidden className="text-ok">✓ </span><span className="sr-only">{t('Đã báo PH')} </span>{ngay(x.baoPh.ngay)}</span>} />
+        oCua={(x, c) => { const o = oLs(x, c.key); return x.cu === undefined ? o : c.key === 'ngay' ? <span className="grid"><span className={MO}>{o}</span><span className="text-xs text-dim">{x.cu || t('Lớp cũ')}</span></span> : <span className={MO}>{o}</span>; }} />
       </div>
     </div>
   );
+}
+
+/** N126 ㉖b: nội dung dòng lớp / lộ trình cũ mờ (nhãn lớp giữ rõ) — rê / focus vào dòng thì rõ lại (vẫn bấm được). */
+const MO = 'opacity-75 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100';
+function oLs(x: DongLs31, key: string): ReactNode {
+  return key === 'ngay' ? <span className="whitespace-nowrap tabular-nums">{ngay(x.ngay)}</span>
+          : key === 'vp' ? x.viPham
+          : key === 'xl' ? <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">{x.bac && <ChipBacNho nhan={x.bac} />}{x.daXuLy}</span>
+          : x.baoPh == null ? <span className="text-faint">–</span> : typeof x.baoPh === 'string' ? <span className="text-dim">{x.baoPh}</span>
+          : <span className="tabular-nums"><span aria-hidden className="text-ok">✓ </span><span className="sr-only">{t('Đã báo PH')} </span>{ngay(x.baoPh.ngay)}</span>;
 }

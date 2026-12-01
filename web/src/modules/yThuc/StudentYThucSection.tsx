@@ -76,7 +76,7 @@ function KhoiPhoiHop({ coord, ten }: {
       </div>
       {(coord.error ? <LoiTaiNho chu={t('Không tải được Phối hợp.')} onRetry={coord.reload} className="px-4 py-3" />
         : !coord.data ? <div className="px-4 py-3"><Skeleton rows={3} /></div>
-        : !ds.length ? <p className="m-0 px-4 py-3 text-sm text-dim max-sm:px-3"><span aria-hidden className="text-ok">✓ </span>{t('Không có lượt nào chưa xong.')}</p>
+        : !ds.length ? <p className="m-0 px-4 py-3 text-sm text-dim max-sm:px-3"><span aria-hidden className="text-ok">✓ </span>{rows.length ? t('Không có lượt nào chưa xong.') : t('Chưa có lượt Phối hợp SOS.')}</p>
         : <div className="-mt-px">{ds.map((r) => {
             const tom = coord.data!.chuoiTuyen?.[r.attemptId];
             return tom ? <DongLuot31 key={r.attemptId} ten={nhanLuot(r)} tom={tom} />
