@@ -68,7 +68,7 @@ type Nguon = {
   trangThaiEm: string; lopId: number | null; chuongTrinh: string | null;
   yThuc: EmYThuc | null | undefined;
   /** `gv` = người dạy bổ trợ có tài khoản đầu tiên của nhóm (cùng câu `myWork`), null → GVCN. */
-  miniTest: { id: number; han: string | null; tyLe: number | null; nhom: string; caseId: number | null; paId: number | null; gv: number | null } | null;
+  miniTest: { id: number; han: string | null; tyLe: number | null; nhom: string; caseId: number | null; paId: number | null; gv: number | null; ngayDuKien: string; khongLam?: string | null } | null;
   dai: DaiHocVien | null;
   /** P1-04: TVV của em + các trường hồ sơ còn thiếu (cùng `missingForStudent` của việc "Bổ sung hồ sơ thiếu", `viecHoSoTvv`) — hồ sơ đã nạp, 0 câu. */
   boSung?: { tvv: number | null; thieu: string[] } | null;
@@ -212,10 +212,11 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   /* Mini Test — người giữ việc (`emConMiniTest().gv` = `nguoiGiuMiniTest`, cùng `mywork.ts`), không có thì GVCN. */
   const mt = n.miniTest;
   /* N46: Case của nhóm bổ trợ thuộc lộ trình đã có KQ thi thật → không việc Ghi Mini Test (như Công việc). */
-  if (mt && mt.tyLe === null && !board.rows.some((r) => r.cases.some((c: any) => c.id === mt.caseId && c.sauThi))) {
+  /* N131: việc = lần ghi cuối Kết quả PA, từ ngày buổi cuối — cùng điều kiện `MINI_TEST_TOI_LUOT_SQL` (Công việc, bảng lớp). */
+  if (mt && mt.tyLe === null && !mt.khongLam && mt.ngayDuKien <= today && !board.rows.some((r) => r.cases.some((c: any) => c.id === mt.caseId && c.sauThi))) {
     const gv = mt.gv ?? -1;
-    ds.push({ key: `minitest:${mt.id}`, loai: 'mini-test', chu: 'Ghi Mini Test · bổ trợ miễn phí', kyNang: null, caseId: mt.caseId, paId: mt.paId,
-      han: mt.han, tone: 'info', nguoiId: gv, nut: 'Ghi Mini Test',
+    ds.push({ key: `minitest:${mt.id}`, loai: 'mini-test', chu: 'Kết quả PA · bổ trợ miễn phí', kyNang: null, caseId: mt.caseId, paId: mt.paId,
+      han: mt.han, tone: 'info', nguoiId: gv, nut: 'Kết quả PA',
       mo: mt.caseId ? { loai: 'case', caseId: mt.caseId, paId: mt.paId ?? undefined, viec: 'ghi-ket-qua' } : null });
   }
   /* Ý thức: bắt buộc xử lý, chưa có đề xuất chờ duyệt → GVCN (`mywork.ts` 5b). */

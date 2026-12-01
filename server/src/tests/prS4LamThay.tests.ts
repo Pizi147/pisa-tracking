@@ -37,7 +37,7 @@ export async function runPrS4LamThayTests(t: any) {
 
   check('S4 N64 · HoTroHocVienTab: làm thay được → form ngay (khoaPanel chỉ khi không quyền); không nút "Làm thay" / "Chỉ xem"; nút dòng = tên hành động', () => {
     const s = fs.readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8');
-    assert(s.includes('const khoaPanel = theoDoiChon && !moThang && !coLamThay;'), 'khoaPanel');
+    assert(!/TomTatTheoDoi|khoaPanel/.test(s), 'còn tóm tắt / khoaPanel (KC-2: mọi việc mở form ngay)');
     assert(!/onLamThay|onThoi|setChiXem|t\('Làm thay'\)}<\/button>|t\('Chỉ xem'\)}<\/button>/.test(s), 'không còn nút Làm thay / Chỉ xem');
     const ds = fs.readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
     assert(!/t\('Nhập hộ'\)|t\('Làm thay'\)/.test(ds), 'DanhSachViec: nút dòng không "Làm thay" / "Nhập hộ"');

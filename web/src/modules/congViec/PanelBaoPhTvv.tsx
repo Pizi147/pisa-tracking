@@ -26,10 +26,11 @@ import { DaiChiXem, DongTheoDoi, HopNho, KhoiGiaoViec, dongLichSuGiao, useGiaoVi
 import { PhanMeeting, useMeeting } from './PanelMeeting.tsx';
 import { KhoiTuyen, guiCoNoiDung, type Tuyen } from '../yThuc/KhoiTuyen.tsx';
 import { MucViecCon } from './MucViecCon.tsx';
+import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 
 /** `GET /y-thuc/bao-ph/:id` (máy chủ `xemViecBaoPh`). */
 type ViecBaoPh = {
-  id: number; studentId: number; ten: string; nhan: string; han: string; quaHan: boolean; trangThai: 'mo' | 'xong' | 'bo'; nhanTrangThai: string;
+  id: number; studentId: number; ten: string; nhan: string; /** N126 ⑰: trao đổi về gì. */ ve: string; han: string; quaHan: boolean; trangThai: 'mo' | 'xong' | 'bo'; nhanTrangThai: string;
   /** PTA 30/11 (kiểm kê 2 Q3): lần đổi / huỷ / khôi phục lịch họp gần nhất của lượt · `baoLaiDuoc` → nút "Báo lại PH" (mở lại chính việc này). */
   lichHop?: { loai: 'doi' | 'huy' | 'khoi_phuc'; cu: string | null; moi: string | null; lyDo: string | null; nguoi: string | null; luc: string } | null; baoLaiDuoc?: boolean;
   lan: { ketQua: KetQuaBaoPh; nhan: string; ngay: string; ghiChu: string | null; nguoi: string | null; luc: string }[];
@@ -89,7 +90,7 @@ function KhoiKhongTvv({ loai, studentId }: { loai: NonNullable<WorkItem['khongTv
   );
 }
 
-/** "0912 345 678" — chỉ để đọc; `tel:` giữ số gốc. */
+/** "0912 345 678" — chỉ để đọc (N126 ⑱: không nút gọi). */
 const sdtDoc = (s: string) => s.replace(/\D/g, '').replace(/^(\d{4})(\d{3})(\d+)$/, '$1 $2 $3');
 const KHOA_BAO_PH = ['/my-work', '/tong-quan', '/students', '/y-thuc', '/classes'];
 /** "10/12 · 09:00" từ `YYYY-MM-DD[ HH:MM]`. */
@@ -138,7 +139,9 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const khoa = useRef<{ nd: string; k: string } | null>(null);
 
   const em = { id: it.studentId!, ten: it.studentName };
-  const tieuDe = laMeeting ? t('Meeting CX/GĐCN') : it.contextLabel ? t('Trao đổi với PH · {bac}', { bac: it.contextLabel }) : t('Trao đổi với PH');
+  /* N126 ⑰: một tên "Trao đổi với PH" + trao đổi về gì — từ dòng việc, không có (mở từ hồ sơ) thì từ máy chủ (`veGiBaoPh`, cùng hàm). */
+  const ve = it.contextLabel ?? v?.ve ?? null;
+  const tieuDe = laMeeting ? t('Meeting CX/GĐCN') : ve ? t('Trao đổi với PH · {bac}', { bac: ve.split(' · ').map((x) => dich(x)).join(' · ') }) : t('Trao đổi với PH');
   const xong = v?.trangThai === 'xong' || daLuu?.kq === 'da_bao';
   /* NHẸ HƠN PR-2b (v23 P1 `.meta`, luật hạn): đầu panel ghi hạn "21/11/2026 · quá hạn n ngày" (chỗ DUY NHẤT trong panel có "quá hạn n ngày");
      khối Phụ trách · Hạn chỉ tô màu ngày. Hạn tạm dừng (chờ GV sửa) / việc đã đóng → không ghi. */
@@ -246,12 +249,11 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
     onTraLai={(vid, lyDo) => traLai({ violationId: vid }, lyDo)} /> : null;
   /* PTA rà #2428: bối cảnh máy điền (nội dung nguồn · ghi chú GVCN) là "Mô tả việc con" mặc định — không khối Máy điền sẵn riêng. */
   const moTaMd = moi ? [v.nguonTvv ? v.boiCanh.noiDung : null, v.tinhHinhId == null && !laMeeting && v.boiCanh.ghiChu ? `GVCN: ${v.boiCanh.ghiChu}` : null].filter(Boolean).join('\n') || null : null;
-  /* PTA rà #2428: việc con kiểu mới — phụ huynh gọn một dòng ngay dưới Mô tả việc con (giữ nút gọi). */
+  /* PTA rà #2428: việc con kiểu mới — phụ huynh gọn một dòng ngay dưới Mô tả việc con. N126 ⑱ (chủ SP): bỏ nút / icon gọi PH — số là chữ. */
   const phGon = moi && (ph.ten || ph.sdt) ? (
     <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-dim">{t('Phụ huynh')}
       {ph.ten && <b className="font-semibold text-[color:var(--text)]">{ph.ten}{ph.quanHe ? ` (${ph.quanHe})` : ''}</b>}
-      {ph.sdt && <a className="btn btn-sm min-h-[44px] tabular-nums no-underline sm:min-h-[28px]" href={`tel:${ph.sdt.replace(/\D/g, '')}`} aria-label={t('Gọi {ten} {sdt}', { ten: ph.ten ?? t('phụ huynh'), sdt: sdtDoc(ph.sdt) })}>
-        <span aria-hidden>📞</span> {sdtDoc(ph.sdt)}</a>}
+      {ph.sdt && <span className="tabular-nums text-[color:var(--text)]">{sdtDoc(ph.sdt)}</span>}
     </p>
   ) : null;
   const khoi = gv.g && <KhoiGiaoViec tenHv={it.studentName} moTaMacDinh={moTaMd} sauMoTa={phGon} g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={daiDoi} gon={laMeeting} anTheoDoi={laMeeting} />;
@@ -305,7 +307,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
           <div className="grid gap-1.5 rounded-[10px] border px-4 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
             <span className="flex flex-wrap items-center gap-2 text-[13px] text-slate-400">{laMeeting ? <span className="font-semibold">{t('Nội dung gửi TVV')}</span> : <TheLoai loai="th" />}
               {v.boiCanh.nguoiLuu && <b className="font-semibold text-slate-200">{v.boiCanh.nguoiLuu}</b>}{v.boiCanh.luuLuc && <span className="tabular-nums">{lucVn(v.boiCanh.luuLuc)}</span>}</span>
-            <span className="whitespace-pre-line break-words text-sm leading-relaxed text-slate-100">{v.boiCanh.noiDung}</span>
+            <span className="whitespace-pre-line break-words text-sm leading-relaxed text-slate-100"><ChuNhe chu={v.boiCanh.noiDung} /></span>
           </div>
         )}
         {/* NHẸ HƠN PR-6 (v23 P1): một dòng tóm in đậm chỗ chính, thay dải ①②③ (trạng thái / hạn đã ở đầu panel + khối Hạn). */}
@@ -325,14 +327,13 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
         {/* UI-1 (mockup U10 K5): mỗi trường một hàng — không nối "a · b · c". */}
         {moi ? null : <BoiCanh dong={[
           /* TUYEN-2 (mockup v27 T11a / T11b): nội dung máy điền theo nguồn (lượt · Overall · kỹ năng trượt · Case / điểm từng môn). */
-          [t('Máy điền sẵn'), v.nguonTvv && v.boiCanh.noiDung ? <span className="whitespace-pre-line font-normal">{v.boiCanh.noiDung}</span> : null],
+          [t('Máy điền sẵn'), v.nguonTvv && v.boiCanh.noiDung ? <span className="whitespace-pre-line font-normal"><ChuNhe chu={v.boiCanh.noiDung} /></span> : null],
           [t('Ghi chú GVCN'), v.tinhHinhId == null && !laMeeting && v.boiCanh.ghiChu ? <span className="font-normal">
             <ChuDich chu={v.boiCanh.ghiChu} nguon={v.boiCanh.xuLyId ? { bang: 'discipline_measures', id: v.boiCanh.xuLyId, cot: 'note' } : null} /></span> : null],
-          /* NHẸ HƠN PR-2b (v23 P1 `.ph`): MỘT dòng "Phụ huynh  Tên (mẹ) · ☎ số" — dữ liệu sẵn trong GET panel, không thêm câu; thiếu tên thì chỉ số. */
+          /* NHẸ HƠN PR-2b (v23 P1 `.ph`): MỘT dòng "Phụ huynh  Tên (mẹ) · số" — dữ liệu sẵn trong GET panel, không thêm câu; thiếu tên thì chỉ số. N126 ⑱: không nút gọi. */
           [t('Phụ huynh'), ph.ten || ph.sdt ? <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {ph.ten && <b className="font-semibold">{ph.ten}{ph.quanHe ? ` (${ph.quanHe})` : ''}</b>}
-            {ph.sdt && <a className="btn btn-sm min-h-[44px] tabular-nums no-underline sm:min-h-[32px]" href={`tel:${ph.sdt.replace(/\D/g, '')}`} aria-label={t('Gọi {ten} {sdt}', { ten: ph.ten ?? t('phụ huynh'), sdt: sdtDoc(ph.sdt) })}>
-              <span aria-hidden>📞</span> {sdtDoc(ph.sdt)}</a>}
+            {ph.sdt && <span className="tabular-nums">{sdtDoc(ph.sdt)}</span>}
           </span> : null],
         ]} />}
         {bo && <BoViec id={v.id} onDong={() => setBo(false)} onDaBo={() => {
@@ -349,7 +350,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
             </Truong>
             <Truong nhan={t('Ngày')}><div className="max-w-[220px]"><ONgay kieu="ngay" value={ngay} onChange={setNgay} toiDa={hn} /></div></Truong>
             <Truong nhan={t('Nội dung')} batBuoc loi={lf.loiCua(loiO, 'noi-dung')}>
-              <textarea className="field w-full" {...lf.o(loiO, 'noi-dung')} rows={4} maxLength={2000} autoComplete="off" value={ghiChu} placeholder={t('Đã báo PH gì, PH nói gì, hẹn gì')} onChange={(e) => setGhiChu(e.target.value)} />
+              <OSoan toiDa={2000} id={lf.oId('noi-dung')} invalid={!!lf.loiCua(loiO, 'noi-dung')} onBlur={lf.roi('noi-dung')} ariaLabel={t('Nội dung')} value={ghiChu} placeholder={t('Đã báo PH gì, PH nói gì, hẹn gì')} onChange={setGhiChu} />
             </Truong>
           </>
         )}
