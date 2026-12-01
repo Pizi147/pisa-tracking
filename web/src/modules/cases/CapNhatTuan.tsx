@@ -16,7 +16,7 @@ import { FormPa, KhoaNho, VachBuoi } from './FormPa.tsx';
 import { FormDoiPa, useDoiPa } from './DoiPa.tsx';
 import type { DaLuuPanel } from '../../ui/KhuonViec.tsx';
 import { CHU_TOI_THIEU_CASE, CASE_OUTCOMES, CASE_OUTCOME_LABEL, nhanNguoiDay,
-  FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, KY_HIEU_TIEN_TRIEN,
+  FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL,
   GOI_Y_KET_QUA_PA, NUT_LUU_KET_QUA, PLAN_DECISION_NGAN, nhomQuyetDinh, quyetDinhChoPa,
   decisionBlockedReason, decisionNeedsReason, interventionKindsFor, nhanTuanGhiKetQua, outcomeLabelFor,
   type NguoiChon, type PlanDecision, dsLoi, type LuatTruong, TRAN_CHU,
@@ -627,12 +627,11 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
           <div>
             <span id={`tt-${pa.id}`} className="mb-1.5 block text-[13px] font-semibold text-slate-300">{t('Tiến triển (2 tuần)')}<span aria-hidden className="text-bad"> *</span></span>
             {/* 5 mức một hàng chip (xuống dòng khi hẹp); "Chưa đủ dữ liệu" là mức thứ năm. */}
-            <div {...o('ket-qua')} tabIndex={-1} className="flex flex-wrap gap-1.5 outline-none" role="group" aria-labelledby={`tt-${pa.id}`}>
+            {/* CV-3 (mockup v30 d5): MỘT hộp chọn 5 mức, mức chọn = viền nhấn + nền nhạt (không chỉ màu — `aria-pressed`, chữ đậm). */}
+            <div {...o('ket-qua')} tabIndex={-1} className="hop-chon outline-none" role="group" aria-labelledby={`tt-${pa.id}`}>
               {FOLLOWUP_OUTCOMES.map((x) => (
-                /* GD-3 (mockup v21 K4c): chip tròn có ký hiệu ✓ ↗ – ↓ ?, chọn = viền nhấn (không dấu ✓ góc). */
                 <button key={x} type="button" aria-pressed={outcome === x} disabled={khoaLuaChon && outcome !== x} onClick={() => pickOutcome(x)}
-                  className={`btn btn-sm min-h-[44px] whitespace-nowrap rounded-full px-3 sm:min-h-[34px] ${outcome === x ? '!border-[color:var(--accent)] bg-[color:var(--accent-soft)] font-semibold text-slate-100' : ''}`}>
-                  <span aria-hidden className="mr-1">{KY_HIEU_TIEN_TRIEN[x]}</span>{dich(outcomeLabelFor(x))}
+                  className="hop-chon-o">{dich(outcomeLabelFor(x))}
                 </button>
               ))}
             </div>
