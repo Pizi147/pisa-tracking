@@ -256,7 +256,7 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
                         <BoiCanh dong={[
                           [t('Nguyên nhân'), <>{c.nguyenNhan ? dich(c.nguyenNhan) : chuChuaNguyenNhan(c)}{c.nhanXet && <span className="block text-slate-400">“{c.nhanXet}”</span>}</>],
                           [t('Phương án'), c.pa.length ? c.pa.map((p) => (
-                            <span key={p.id} className="block">{dich(p.ten)}{p.nguoi ? ` · ${p.nguoi}` : ''}{p.choXacNhan ? ` · ${t('chờ xác nhận')}` : p.xong ? ` · ${t('đã khép')}` : ''}</span>
+                            <span key={p.id} className="block">{dich(p.ten)}{p.nguoi ? ` · ${p.nguoi}` : ''}{p.choXacNhan ? ` · ${t('chờ xác nhận')}` : p.xong ? ` · ${t('xong')}` : ''}</span>
                           )) : t('Chưa có PA')],
                           [t('Kết quả gần nhất'), c.ketQua ? dich(c.ketQua) : t('Chưa có kết quả')],
                         ]} />

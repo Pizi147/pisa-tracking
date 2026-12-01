@@ -23,7 +23,7 @@ type Board = {
 /**
  * MỞ MỘT KỸ NĂNG Ở PHÂN TÍCH LỚP (PR-HVL, M5, YC-11.3.3). Nằm ở: Học viên & Lớp → Hồ sơ lớp → tab Phân tích lớp → bấm một hàng kỹ năng/môn.
  * Hai bảng nhỏ: "Vấn đề ở {kỹ năng}" (HV gặp vấn đề · Case · Đang theo dõi · Đã có PA · Đã xong → Thành công) và "Hiệu quả phương án ở {kỹ năng}"
- * (loại PA · Đang thực hiện · Đã thực hiện · Thành công · Tỷ lệ). Mọi số bấm được ra danh sách đúng số đó (`SoO nguon=/issue-board/o`).
+ * (loại PA · Đang chạy · Đã thực hiện · Thành công · Tỷ lệ). Mọi số bấm được ra danh sách đúng số đó (`SoO nguon=/issue-board/o`).
  */
 export function VanDeKyNang({ classId, category }: { classId: number; category: string }) {
   const { data, loading, error, reload } = useApi<Board>(`/classes/${classId}/issue-board?category=${category}`, [classId, category]);
@@ -76,7 +76,7 @@ export function VanDeKyNang({ classId, category }: { classId: number; category: 
             <thead>
               <tr>
                 <Th>{t('Loại PA')}</Th>
-                <Th align="center" hint={t('Phương án đang làm hoặc chờ kết quả (không tính phương án theo quy chế chưa được xác nhận).')}>{t('Đang thực hiện')}</Th>
+                <Th align="center" hint={t('Phương án đang chạy (không tính phương án theo quy chế chưa được xác nhận).')}>{t('Đang chạy')}</Th>
                 <Th align="center" hint={t('Phương án đã kết thúc có kết quả xác định — cũng là mẫu số của tỷ lệ.')}>{t('Đã thực hiện')}</Th>
                 <Th align="center" hint={t('Đã kết thúc với kết quả có tiến bộ hoặc tiến bộ một phần.')}>{t('Thành công')}</Th>
                 <Th align="center" hint={t('Thành công trên đã thực hiện.')}>{t('Tỷ lệ')}</Th>

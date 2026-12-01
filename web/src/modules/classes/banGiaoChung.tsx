@@ -25,10 +25,12 @@ const TONE: Record<'du' | 'thieu' | 'chua' | 'muted', ToneNhan> = { du: 'ok', th
  * Danh sách em bên trái (mockup v30 `.ds-hv`): hộp có đầu "HV · n"; mỗi em một dòng tên. `dauNhin` (N98, N126 ⑩): ✓ = xong, viền vàng nét đứt = nháp —
  * không chữ trạng thái; không có thì chip chữ `trangThai` (bàn giao đổi GV, bổ sung hồ sơ). ↑ / ↓ đi từng em, focus theo em đang chọn.
  */
-export function DsEmBanGiao<T extends { id: number; ten: string }>({ ds, chon, onChon, trangThai, dauNhin, phu, nhan, dau, nhom }: {
+export function DsEmBanGiao<T extends { id: number; ten: string }>({ ds, chon, onChon, trangThai, dauNhin, nhanPhai, phu, nhan, dau, nhom }: {
   ds: T[]; chon: number; onChon: (id: number) => void;
   trangThai?: (e: T) => { khoa: 'du' | 'thieu' | 'chua' | 'muted'; nhan: string } | null;
   dauNhin?: (e: T) => 'xong' | 'nhap' | null;
+  /** d26: chữ mờ căn phải cùng dòng tên (trường còn thiếu) — ẩn khi đã ✓. */
+  nhanPhai?: (e: T) => string | null;
   phu?: (e: T) => ReactNode; nhan: string;
   /** GD-20b (mockup ⑫ B3): nút / dải ngay trên danh sách ("Chèn cho n em", "✓ Đã chèn n em · Hoàn tác"). */
   dau?: ReactNode;
@@ -66,6 +68,7 @@ export function DsEmBanGiao<T extends { id: number; ten: string }>({ ds, chon, o
                 <span className="ten-hv min-w-0">{e.ten}</span>
                 {dn === 'xong' && <><span className="text-ok" aria-hidden>✓</span><span className="sr-only">{t('Xong')}</span></>}
                 {dn === 'nhap' && <span className="sr-only">{t('nháp')}</span>}
+                {dn !== 'xong' && nhanPhai?.(e) && <span className="shrink-0 text-right text-[12px] font-semibold text-faint">{nhanPhai(e)}</span>}
                 {tt && <Nhan tone={TONE[tt.khoa]}>{tt.nhan}</Nhan>}
               </span>
               {p && <span className="flex items-center justify-between gap-2 text-xs font-normal text-slate-500">{p}</span>}

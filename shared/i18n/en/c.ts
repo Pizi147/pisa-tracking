@@ -579,6 +579,9 @@ export const EN_C = {
 
   /* ---------------------------------------------------------------- Hành trình */
   '■ Chờ kết quả': '■ Awaiting result',
+  '■ Xong': '■ Done',
+  'Phương án đang chạy (không tính phương án theo quy chế chưa được xác nhận).': 'Plans running (unconfirmed mandatory plans not counted).',
+  '▶ Đang chạy': '▶ Running',
   '▶ Đang thực hiện': '▶ Running',
   'Quá hạn · chờ xác nhận PA': 'Overdue · PA confirmation',
   'Quá hạn · chờ nguyên nhân': 'Overdue · cause',

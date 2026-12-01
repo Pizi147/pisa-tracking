@@ -211,7 +211,8 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   /* P1-04 (B2-07): Bổ sung hồ sơ thiếu — người giữ như Công việc (`chuViecTvv`: TVV của em, chưa có TVV → QL), khoá dòng tổng của người giữ (`bo-sung-ho-so:{người}`). */
   const chuBs = n.boSung?.thieu.length ? chuKhung(p, true, 'bo_sung_ho_so', sid, chuViecTvv(p, sid, n.boSung.tvv, true, cnEm)) : null;   // LPB-1 (rà #2280 P1-1)
   if (chuBs) {
-    ds.push({ key: `bo-sung-ho-so:${chuBs.ownerId ?? 'ql'}`, loai: 'bo-sung', chu: 'Bổ sung hồ sơ', the: n.boSung!.thieu.map((chu) => ({ chu })), kyNang: null, caseId: null, paId: null,
+    ds.push({ key: `bo-sung-ho-so:${chuBs.ownerId ?? 'ql'}:${n.lopId ?? 0}`, loai: 'bo-sung',   // d26: khoá dòng (người × lớp) như Công việc
+      chu: 'Bổ sung hồ sơ', the: n.boSung!.thieu.map((chu) => ({ chu })), kyNang: null, caseId: null, paId: null,
       han: chuBs.han ?? null, tone: 'info', nguoiId: chuBs.ownerId, nut: 'Bổ sung hồ sơ', mo: { loai: 'duong', href: duongHoSoHocVien(sid) } });
   }
   /* Mini Test — người giữ việc (`emConMiniTest().gv` = `nguoiGiuMiniTest`, cùng `mywork.ts`), không có thì GVCN. */

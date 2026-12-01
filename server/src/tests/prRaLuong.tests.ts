@@ -163,7 +163,8 @@ export async function runPrRaLuongTests(t: YThucTestKit) {
     const r2 = kh.xepHangLoat(P.mbManager, gui, TODAY);
     assert(r1.daLuu > 0 && sau1 === truoc + r1.daLuu, `lần một phải tạo MT: ${JSON.stringify(r1.dong.map((d: any) => [d.hanhDong, d.loi]))}`);
     assert(soMt() === sau1 && JSON.stringify(r2) === JSON.stringify(r1), 'bấm lại cùng khoá không được tạo thêm MT');
-    kh.xepHangLoat(P.mbManager, { ...gui, idempotencyKey: 'ra-luong-17b' }, TODAY);
+    const tuan2Id = week.ensurePeriod(addDays(week.mondayOf(TODAY), 42)).id as number;   // N130: MT kế tiếp ở tuần khác (mỗi tuần một lượt MT / HV)
+    kh.xepHangLoat(P.mbManager, { ...gui, tuan: { listening: tuan2Id, reading: tuan2Id, writing: tuan2Id, speaking: tuan2Id }, idempotencyKey: 'ra-luong-17b' }, TODAY);
     assert(soMt() > sau1, 'khoá mới = lần lưu mới (MT kế tiếp)');
   });
 

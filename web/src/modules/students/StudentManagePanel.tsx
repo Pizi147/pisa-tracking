@@ -515,7 +515,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   const chanForm = {
         daSua,
         conThieu: lf.conThieu(loi),
-        phu: tiep?.conLai ? <button type="button" className="btn btn-ghost min-h-[44px] sm:min-h-0" onClick={tiep.boQua} disabled={busy}>{t('Bỏ qua ›')}</button> : undefined,
+        phu: tiep?.conLai ? <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={tiep.boQua} disabled={busy}>{t('Bỏ qua ›')}</button> : undefined,
         chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={luu} disabled={busy}>{busy ? t('Đang lưu…') : tiep?.conLai ? t('Lưu · HV tiếp ›') : t('Lưu')}</button>,
   };
   const phanDay = (
@@ -631,7 +631,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   );
   if (ct) {
     return (
-      <KhungPanel hd="sua-thong-tin" tieuDe={ct.tieuDe} ngCanh={ct.ngCanh} onDong={onClose} quyChe={quyCheBoSungHoSo()} chan={chanForm}>
+      <KhungPanel hd="sua-thong-tin" tieuDe={ct.tieuDe} dau={{ dong2: [ct.ngCanh], loai: t('Việc') }} onDong={onClose} quyChe={quyCheBoSungHoSo()} chan={chanForm}>
         <div className="grid gap-4 pt-3 md:grid-cols-[auto_minmax(0,1fr)]">
           <CotDsHv>{ct.dsHv}</CotDsHv>
           <div className="flex min-w-0 flex-col gap-3">
