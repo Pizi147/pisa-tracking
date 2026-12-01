@@ -17,6 +17,7 @@ Vai đã bấm: Quản trị (Đỗ Vũ Tuấn Phong, id 1) · Head Monbay (Nguy
 - **Quản trị không thấy việc tay** ở Công việc › Tất cả › Vận hành (chỉ có link "Tất cả việc đã giao ›") — N126 ⑧. Trang "Bảng giao việc" còn Trạng thái Tạm ngưng / Chưa bắt đầu / Đang xử lý (N100 bỏ) và tràn ngang.
 - **Việc không có người**: Thi thật UB FT 401 "Chưa có người" phụ trách (N73 / N74: không TVV → Lead TVV → Head).
 - Case / Chấm / Báo cáo PH: khung gần khớp; lệch chủ yếu là chữ thừa (chú thích "Quy chế…", "Esc: bỏ thay đổi", chip "việc của bạn · hạn …", "Kết quả kỳ trước · chưa có", "Ghi ngày … · Đổi") và thao tác ít dùng nằm trong thân thay vì "⋯" (N97).
+- **Bổ sung 02/12 tối (mục 2.6, 2.7 — mức cao):** ⑫ Thi thật không hướng nào chọn được thời gian thi tiếp / kỹ năng học (Học tiếp chỉ Target + Lớp), hàng Bước tiếp có chip hạn chen giữa + hộp "Khi lưu, web sẽ"; ⑬ Bổ sung hồ sơ: **chính Head và QT** mở việc của TVV bị chặn "Chỉ X hoặc Head làm được việc này"; ⑭ Chốt lộ trình: đầu panel thêm khối Phụ trách / Hạn + "Thêm mô tả" + link trang riêng, dòng trong dải nhóm không mờ (v25 A1). Bàn giao: đối chiếu 13 lời / quyết định cũ — 5 chưa làm (N97, N98, "Cần lưu ý chỉ ngoại lệ", bộ đếm 8 / 500, N126 ⑩), 1 lệch tinh thần N80 (GVCN viết môn GVBM).
 - Seed ngày 14/09 **không có** Lịch MT, Phân công, Xét kỳ vọng, Khai bậc / Cấp bậc HV cũ, Bàn giao · Đổi GV, Nhận thông tin · Đổi GV, Báo cáo PH quá hạn (nhắc Head) → chưa bấm thử được (mục 4).
 
 ## 2. Bảng lệch
@@ -86,6 +87,60 @@ Vai đã bấm: Quản trị (Đỗ Vũ Tuấn Phong, id 1) · Head Monbay (Nguy
 | 39 | Panel Chốt lộ trình | Head | M-d19 "Giữ v25" | khớp thao tác v25 (lọc Chưa chốt, Bước tiếp · Lớp mới · Tuần, Lưu nháp, Chốt · n HV); dòng phụ "0/4 HV đã chốt · Mở ở trang riêng › · **10/09/2026**" lặp Hạn (W-head-chot) | N126 ⑪ | thừa chữ | Bỏ ngày ở dòng phụ |
 | 40 | Danh sách · Bổ sung hồ sơ | TVV, Head | M-a6/M-d26: gộp cùng lớp "3 HV · Email · Target"; panel danh sách HV + ô thiếu | MB FT 101: 3 dòng riêng (Hồ Gia Hân · Lê Minh Đức · Nguyễn Minh An), "Thiếu: Email · chưa có TVV" | N109 ⑤ (cùng lớp + người gộp một dòng) | lệch hình | Gộp theo lớp + người như d26; "chưa có TVV" bỏ (Head phụ trách đã nói lên) |
 
+### 2.6 Bổ sung 02/12 tối — chủ SP N126 ⑫ ⑬ ⑭ (PTA chuyển, **mức cao**)
+
+| # | Màn / loại việc | Vai | Khung mockup / lời chủ SP | Hiện trạng web | Luật | Mức | Sửa đề xuất |
+|---|---|---|---|---|---|---|---|
+| 41 | ⑫ Thi thật · dòng trái | TVV, Head, QT | M-d20: "28/11/2026" / "22/11/2026 · Overall 6.5" | "Cập nhật kết quả thi thật · Đã thi 05/09/2026 · **Đã thi** · chờ KQ" (2 dòng, lặp "Đã thi"); "Chọn bước tiếp · **OVR** 7.0" (W-qt-hoso) | N126 ⑫, N109 ⑥⑦ | **cao** · thừa chữ | Chưa có điểm: "thi {ngày}"; có điểm: "{ngày} · Overall 7.0"; không tên việc trên dòng (mục đã là "Thi thật") — gộp #35 |
+| 42 | ⑫ Thi thật · hàng Bước tiếp | TVV | M-d20: một hàng ba nút đều "Kết thúc · Học tiếp · Lộ trình mới", không thêm gì cùng hàng | cùng hàng với ba nút có chip "**hạn 21/09/2026**"; tiêu đề "Bước tiếp * ⓘ (bắt buộc)"; dưới là hộp "**Khi lưu, web sẽ** · Giữ lộ trình LT1 · Case, PA, MT giữ nguyên · KQ thi … vào lịch sử"; chân "Bước tiếp chưa chốt" + Đóng · Lưu · Lưu · việc tiếp › (W-tt-hoctiep) | N126 ⑫ ("hàng nút lôm côm → thẳng, gọn"), "Bỏ chú thích" | **cao** · lệch hình · thừa chữ | Ba nút cùng bề rộng, một hàng, không chip hạn (hạn ở khối đầu); hộp "Khi lưu, web sẽ" → ⓘ; chân: Lưu (+ Không thi khi chưa có điểm) |
+| 43 | ⑫ Thi thật · **mọi hướng chọn thời gian thi tiếp + kỹ năng học** | TVV | Chủ SP 02/12: mọi hướng (Học tiếp, Lộ trình mới…) chọn được **thời gian thi tiếp** (MỘT ô ngày dd/mm/yyyy HOẶC tháng mm/yyyy — N121, `ONgay`) + **chọn kỹ năng học** | Học tiếp: chỉ **Target · Lớp (Giữ / Lớp khác)**. Lộ trình mới (`PanelLoTrinhMoi`): Lộ trình · Lớp · **Môn học** · Tuần bắt đầu · Target — **không có thời gian thi**. Không hướng nào có ô thi tiếp; Học tiếp không có kỹ năng (W-tt-hoctiep; mã `web/src/modules/students/PanelBuocTiep.tsx`, `PanelLoTrinhMoi.tsx`) | **N126 ⑫**, N121 | **cao** · sai luật (thiếu tính năng) | Thêm vào khối chung của Học tiếp + Lộ trình mới: "Thi tiếp" = một ô `ONgay` nhận ngày hoặc tháng (lưu vào lịch thi HV — cùng chỗ N121) + "Kỹ năng học" (ô L R W S G chọn nhiều, mặc định theo lộ trình đang học). Cần PR máy chủ nhỏ (Bước tiếp ghi lịch thi + môn đăng ký). Kết thúc / Tạm dừng: không hỏi (lỗ hổng L10) |
+| 44 | ⑫ Thi thật · việc chờ KQ | TVV (Trịnh Thu Thảo) | M-d20: Target · Ngày thi điền sẵn | dòng ghi "Đã thi 05/09/2026" nhưng panel ô **Ngày thi trống**, Hạn "Chưa có hạn" (W-tt-chokq) | N126 ⑫ | **cao** · lệch dữ liệu | Panel đọc cùng nguồn ngày thi như dòng danh sách |
+| 45 | ⑬ Bổ sung hồ sơ · **Head mở việc của TVV** | Head | Chủ SP 02/12: hiện ở Công việc của ai thì người đó mở + làm được; không làm được thì không hiện | Head mở "Lê Minh Đức · Thiếu: Target" (việc của Phan Mai) → panel cũ "Bổ sung hồ sơ thiếu · 1 HV · Việc **Target 1** · **Chỉ Phan Mai hoặc Head làm được việc này.**" — chính Head bị chặn (W-bs-head-tvv) | **N126 ⑬**, N88 | **chặn** | Mở cùng panel Bổ sung (ô thiếu sửa được) cho mọi vai có quyền sửa hồ sơ HV: QT, Head, GVCN của lớp, TVV. Gỡ nhánh panel cũ ở `web/src/modules/congViec/HoTroHocVienTab.tsx:932` (cùng gốc #10) |
+| 46 | ⑬ Bổ sung hồ sơ · **Quản trị** | QT | như #45 | QT mở "Lê Thu Thảo" → "Việc **Ngày sinh 1** · **Chỉ Đỗ Minh Trang hoặc Head làm được việc này.**" (W-bs-qt) | **N126 ⑬ ⑧** | **chặn** | Như #45 |
+| 47 | ⑬ Bổ sung hồ sơ · vai không sửa được hồ sơ | CX, BPXL… | "không làm được thì không hiện" | CX thấy "Tất cả" (172 việc) gồm Bổ sung hồ sơ, mở ra panel cũ "Chỉ X…" | **N126 ⑬** | **cao** · sai luật | Máy chủ lọc: vai không sửa được hồ sơ HV không nhận dòng Bổ sung hồ sơ ở Của GV / Tất cả (áp chung nguyên tắc cho mọi loại việc — xem L4) |
+| 48 | ⑬ Bổ sung hồ sơ · panel chủ việc | TVV | M-d26: hai cột — danh sách HV ghi trường thiếu ｜ ô thiếu (Email *, Target); "Lưu · HV tiếp ›" + "Bỏ qua ›" | một HV / việc (không gộp lớp); "Thông tin khác ▾"; Việc con; chân Đóng + Lưu; HV có **KCK** đã tích vẫn bị đòi "Thiếu: Target" (W-bs-tvv) | N109 ⑤, mockup d26 | **cao** · lệch hình | Gộp theo lớp + người như d26; KCK → xem L11 |
+| 49 | ⑭ Chốt lộ trình · dòng trái | Head, QT | M-b6: mã lớp cột riêng, cách "n HV" | "**MB Pre FOU 03**4 HV" dính, cột Lớp hẹp; chi tiết "Chưa chọn" (W-head-chot, W-bs-qt) | **N126 ⑭**, N98 | **cao** · lệch hình | Cột Lớp đủ mã dài nhất (hoặc xuống dòng); bỏ "Chưa chọn" — gộp #29 #38 |
+| 50 | ⑭ Chốt lộ trình · panel | Head | **v30 d19** (ghi "Giữ v25") + **v25 A1** `thiet-ke/v25/anh/chot-lo-trinh-A1-1440-toi-mac-dinh.png`: đầu MỘT dòng "Chốt lộ trình · MB FOU 21 · 1/6 đã chốt · 27/08/2026 · ⓘ ⋯ ✕"; "Mở ở trang riêng ›" trong **⋯**; lưới một khối (☐ · HV · Final % · Bước tiếp · Lớp mới · Tuần, ba ô 112 bằng nhau); HV đã chốt lên đầu; **dòng trong dải nhóm có ô MỜ (không viền)** nên nhóm là một khối; ngoại lệ là vạch vàng + chữ nhỏ dưới tên; hộp dưới dòng MT0 / Kỳ vọng FT; chân "Khi chốt" có ⚠ | thêm cả khối đầu N113 (Phụ trách · Theo dõi / Hạn · Khẩn) + "+ Thêm mô tả" + dòng phụ "0/4 HV đã chốt · **Mở ở trang riêng ›** · 10/09/2026" (lặp Hạn, link nằm ngoài ⋯); không có ⋯; dòng trong dải "Lên FOU" vẫn ô **viền đầy đủ** (select trình duyệt) → nhóm không thành khối; "Head cần nhắc" là chip nền vàng; khối Việc con + Nhật ký dưới lưới; chân "Khi chốt: 0 HV sẵn sàng / 2 HV chờ chọn lớp · 2 HV chưa có hướng" không ⚠ (W-head-chot) | **N126 ⑭**, mockup v25 + v30 d19 | **cao** · lệch hình | Theo v25 A1 cho thân + chân; đầu: khối N113 GỌN (v30 d19) — bỏ "+ Thêm mô tả", "Mở ở trang riêng ›" vào ⋯; ô mờ cho dòng trong dải; ngoại lệ dạng vạch + chữ; Việc con chỉ khi có. **[XM]** v30 d19 vẽ MỘT ô gộp "Lên FT · MB FT 105" thay ba ô Bước tiếp · Lớp · Tuần của v25 — PTA / chủ SP chọn (khuyến nghị: giữ ba ô v25 vì đủ thao tác tuần + Ngay hôm nay) |
+
+### 2.7 Bàn giao — đối chiếu TỪNG PHẦN với mockup + mọi lời chủ SP trước đây (ảnh chủ SP 02/12 tối: MB FOU 23 → MB BE 09, **mức cao**)
+
+Chủ SP 02/12: "Panel bàn giao cũng không giống mockup, tôi cũng đã từng nói qua rồi, xem lại đi nhé". Web chụp lại đúng việc đó (GVCN Lê Minh Khoa, 2 HV): W-bg23-gvcn ở 1440 / 1280 / 375.
+
+**A. Lời chủ SP / quyết định cũ về Bàn giao → web đã làm chưa**
+
+| Nguồn (plan.md) | Lời / quyết định | Web 02/12 |
+|---|---|---|
+| OV-12h 14/10 · dòng 1704 | Bỏ hẳn Nhắc (Bàn giao bỏ Nhắc GVCN → GVBM) | ĐÃ LÀM (không còn Nhắc) |
+| N31 · 03/11 (duyệt mockup `thiet-ke/v11/ban-giao-w1w2.html`) | FT tách W1 / W2; GV dạy cả hai = MỘT việc "Bàn giao môn W1 · W2", bảng hai cột (375 mỗi HV một thẻ); câu báo khi Đóng còn ô lỗi | CHƯA KIỂM (seed không có lớp FT chuyển) — pha 2 phải seed |
+| N50 (6) · 16/11 | Nhận xét bàn giao tối thiểu **8 ký tự** | Có chặn; nhưng **không bộ đếm "0 / 500"** + câu "Cần ít nhất 8 ký tự" cạnh ô như M-f9 |
+| Chủ SP 25/11 | Giới hạn chữ 300 → **500** ở chỗ cần | Không thấy bộ đếm để biết giới hạn |
+| Chủ SP 26/11 · dòng 778 | Bàn giao đã xong từ đợt trước KHÔNG hiện / không đếm ở đợt sau | Có nhóm theo đợt khi > 1 đợt (`BanGiaoPanel.tsx:233`); chưa có dữ liệu nhiều đợt để bấm thử |
+| Chủ SP 28/11 · N80 | GVCN xác nhận KHÔNG thay phần GVBM; mỗi GVBM tự bàn giao môn mình, gửi sau | **Lệch tinh thần**: panel GVCN ghi "**GVCN viết được**" + nút **Viết** ở mọi môn GVBM (L3) |
+| LPB-3 #2318 · 28/11 | Bàn giao vào khung việc chung; Việc con trước "› Lịch sử"; việc để sau: "máy chủ gửi **tuyến** cho Bàn giao" | Khung chung có; **không có khối Tuyến** Chuyển lớp trong panel Bàn giao (Trao đổi với PH / Nhận thông tin của cùng tuyến lại có) — N126 "tuyến rõ ràng, đồng bộ các loại việc" → **[XM]** (mockup d17 không vẽ Tuyến) |
+| v30 mục 7 #21 · 30/11 | Nút luôn bấm, lý do cạnh ô + "Tới ô"; HV còn thiếu lên trước; bỏ "↑↓", "Còn n em ↑" | ĐÃ LÀM phần lớn (nút bấm được, HV thiếu lên đầu) |
+| v30 mục 7 #22 · 30/11 | Khối "Tự điền · chỉ đọc" → "**Cần lưu ý chỉ hiện ngoại lệ**", còn lại vào "Chi tiết" | **CHƯA**: luôn "Việc dở Không có · Case Không có" |
+| N88 · 30/11 | Bỏ dải "làm thay" | ĐÃ LÀM |
+| N98 · 30/11 | Trạng thái bằng dấu (✓, viền vàng), không chữ | **CHƯA**: "● Chưa làm", chip "Môn 4/4", "Chưa có · {tên}, {ngày}" |
+| N97 · 30/11 | Bấm ô là sửa, không nút | **CHƯA**: "Viết" + Lưu + Đóng |
+| N126 ⑩ · 02/12 | Trái bớt chữ; phải theo mockup, thẳng hàng; bỏ "Viết" | **CHƯA** (mục B) |
+
+**B. So từng phần: khung `thiet-ke/v30` d17 / d18 / g3 ↔ web (W-bg23-gvcn)**
+
+| # | Phần | Mockup d17 | Web | Mức | Sửa |
+|---|---|---|---|---|---|
+| 51 | Tiêu đề + dòng phụ | "Bàn giao · MB FOU 23 → MB BE 05" / dòng phụ "GVCN · 2/5 HV đã xác nhận" | dòng phụ thành dải có viền: "GVCN · 0/2 HV đã xác nhận · **Hồ Diệu Anh CT 11/09/2026**" (tên một HV + hạn — lặp với Hạn ở khối đầu) | **cao** · thừa chữ | Dòng phụ chỉ "GVCN · x/y HV đã xác nhận" |
+| 52 | Khối đầu | Phụ trách · Theo dõi / Hạn (+ Khẩn với người có quyền) | đúng khung; Hạn xuất hiện **4 lần** (dòng phụ, khối đầu, từng thẻ HV) | **cao** · thừa chữ | Hạn chỉ ở khối đầu |
+| 53 | "+ Thêm mô tả" | không có | link riêng trên danh sách HV | cao · lệch hình | Vào ⋯ (khung chung) |
+| 54 | Danh sách HV | ô "HV · 5"; mỗi HV một dòng tên; ✓ đã xác nhận, viền vàng nháp; HV thiếu lên đầu | tiêu đề ngoài ô "Học viên · 2 HV"; mỗi thẻ: tên + chip "**Môn 4/4**" + "**→ MB BE 09 · W4 SEP**" + **hạn đỏ** — lặp y hệt ở mọi HV dù cả lô cùng lớp / tuần / hạn | **cao** · thừa chữ | Một dòng tên; chỉ HV khác lớp đích / tuần / bảo lưu mới có dòng phụ; bỏ chip môn (môn ở bên phải) |
+| 55 | Cần lưu ý | chỉ ngoại lệ ("Việc dở 1 bài Final chưa chấm · Case Reading · đang bổ trợ") | "Việc dở **Không có** · Case **Không có**" | **cao** · thừa chữ | Không ngoại lệ → không hiện khối |
+| 56 | Môn cần bàn giao | lưới 2 cột: ô môn rộng cố định ("L + S", "R + W") ｜ nội dung; thẳng hàng | ô môn hẹp → "**L + R +**" / "**G+V + P**" xuống dòng lôm côm; tiêu đề kèm "GVCN viết được"; môn chưa ghi có "Chưa có · {tên}, {ngày}" + **Viết** | **cao** · lệch hình · sai luật (N97) | Cột môn đủ rộng cho "L + R + G+V + P" một dòng (hoặc gộp "Cả 4 môn"); bỏ "GVCN viết được", "Chưa có", nút Viết (xem #5) |
+| 57 | Nhận xét | ô + "0 / 500" + lỗi "Cần ít nhất 8 ký tự" ngay dưới ô | ô, không bộ đếm | cao · lệch hình | Thêm bộ đếm + lỗi tại ô |
+| 58 | Chi tiết | gập: Kết quả khoá · Ý thức | khớp | — | — |
+| 59 | Việc con | không vẽ | khối "Việc con + Việc con" giữa thân | thấp | Giữ (N73 ⑤ khung có Việc con) nhưng gọn một dòng "+ Việc con" khi chưa có |
+| 60 | Chân | "Tự lưu khi rời ô" · "Xác nhận · 1 HV" | thêm nút "**Đóng**" | cao · lệch hình | Bỏ (khung chung) |
+| 61 | 1280 | danh sách trái + panel, không tràn | W-bg23-gvcn-1280: như 1440, ô môn xuống dòng rõ hơn | cao | như #56 |
+| 62 | 375 | g3: "‹", HV là chip xuống dòng, chân không Đóng | W-bg23-gvcn-375: không "‹", thẻ HV 2 dòng, Đóng + Xác nhận | cao | như #11 |
+
 ## 3. Lệch thuộc khung chung — KHÔNG sửa ở vùng này (gửi PTA chuyển "ra-khung-chung")
 
 Thấy ở mọi panel trong vùng; một chỗ sửa chung:
@@ -114,6 +169,8 @@ Lịch MT (d3) · Phân công (d27) · Xét kỳ vọng sau lên FT (d27a) · Kh
 | L6 | vừa | **Hai nơi quản lý việc tay**: Công việc (Hoàn thành bật / tắt, N100) và "Bảng giao việc" (Trạng thái 5 mức, Tạm ngưng) cùng dữ liệu, hai luật | #19, #20 | Bỏ trang Bảng giao việc (Bảng vận hành N122 lo phần xem tổng) hoặc đổi nó theo N100 |
 | L7 | vừa | Việc tay mang **"kỳ hạn" (Trong kỳ / Dài hạn)** và nhóm "Giáo viên / Tutor" — form Base N108 ⑥ không có "kỳ", mục Công việc không theo nhóm này | #17, #20 | Nhóm việc tay = mục trong Vận hành; "kỳ" bỏ hiển thị (dữ liệu giữ) |
 | L8 | thấp | Thi thật = hai việc máy chủ (Cập nhật KQ thi thật + Chọn bước tiếp) — N109 ⑥ một dòng / một panel; một HV có thể hiện hai dòng khác chữ | #35 | Gộp ở danh sách theo HV (máy chủ giữ hai việc) |
+| L10 | cao | ⑫ "Thời gian thi tiếp + kỹ năng học" chưa có chỗ lưu ở Bước tiếp: lưu vào lịch thi HV (N121: ngày HOẶC tháng) và môn đăng ký của lộ trình? Kết thúc / Tạm dừng có hỏi không? | #43 | Học tiếp + Lộ trình mới ghi thẳng lịch thi HV (cùng ô N121) + môn đăng ký; Kết thúc / Tạm dừng không hỏi. Cần PR máy chủ nhỏ |
+| L11 | vừa | HV đã tích **KCK** (không cam kết Target) vẫn sinh "Bổ sung hồ sơ · Thiếu: Target" | #48 | KCK = đủ, không sinh việc thiếu Target |
 | L9 | thấp | Speaking gộp nhiều tuần một dòng ("W1 JUL+") lấy hạn tuần sớm nhất → cả dòng đỏ / có thể > 30 ngày (N81) dù bài mới còn hạn | #30, #34 | Dòng tách theo tuần còn hạn, phần > 30 ngày theo N81 |
 
 ## 6. Gợi ý chia PR pha 2 (một màn một PR, chờ PTA)
@@ -136,7 +193,15 @@ Tốc độ + compute: không đề xuất nào thêm lượt gọi khi mở tra
 - `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\bangiao-gvcn-tu-1440.png`
 - `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\bangiao-gvcn-viet-1440.png`
 - `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\bangiao-mon-gvbm-1440.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\bg23-gvcn-1280.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\bg23-gvcn-1440.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\bg23-gvcn-375.png`
 - `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\bpxl-hoso-1440.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\bs-gvcn-1440.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\bs-head-1440.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\bs-head-tvv-1440.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\bs-qt-1440.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\bs-tvv-1440.png`
 - `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\case-kq-1440.png`
 - `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\case-mini-1440.png`
 - `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\case-mota-1440.png`
@@ -173,6 +238,10 @@ Tốc độ + compute: không đề xuất nào thêm lượt gọi khi mở tra
 - `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\qt-yt-1440.png`
 - `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\sp-list-1440.png`
 - `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\sp-panel-1440.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\tt-chokq-1440.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\tt-hoctiep-1440.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\tt-ketthuc-1440.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\tt-lotrinhmoi-1440.png`
 - `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\tvv-bosung-1440.png`
 - `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\tvv-hoso-1440.png`
 - `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\tvv-tdph-375-375.png`
