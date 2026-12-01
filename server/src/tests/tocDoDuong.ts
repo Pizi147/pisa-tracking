@@ -1008,11 +1008,11 @@ export const TRAN: Record<string, number> = {
   'GVBM /classes/3/phan-tich-lop': 17,   // TL-NEN: đo 7 (trước 13)
   'GVCN_THUONG /classes/3/phan-tich-lop': 17,   // TL-NEN: đo 7 (trước 13)
   'QT /classes/3/phan-tich-lop': 22,
-  'QL /classes/3/y-thuc': 24,
-  'GVCN /classes/3/y-thuc': 24,
-  'GVBM /classes/3/y-thuc': 24,
-  'GVCN_THUONG /classes/3/y-thuc': 24,
-  'QT /classes/3/y-thuc': 24,   /* v31 hồ sơ lớp: + tóm tắt tuyến cùng lời gọi (`chuoiYThucLop`, một lô) · + đếm tệp vi phạm (một câu) — QT 23 → 24 */
+  'QL /classes/3/y-thuc': 25,
+  'GVCN /classes/3/y-thuc': 25,
+  'GVBM /classes/3/y-thuc': 25,
+  'GVCN_THUONG /classes/3/y-thuc': 25,
+  'QT /classes/3/y-thuc': 25,   /* v31 hồ sơ lớp: + tóm tắt tuyến cùng lời gọi (`chuoiYThucLop`, một lô) · + đếm tệp vi phạm (một câu) — QT 23 → 24 · nhãn Khẩn dòng hồ sơ (`tomTat`, một câu `viec_khan`) 24 → 25 */
   // PR-YT2 (2), 23/09/2026 — mốc chốt ngay sau khi thêm đường, đo được 13 câu (QT 12 câu): max(sau+10, ⌈sau×1.3⌉).
   'QL /classes/3/violations': 20,
   'GVCN /classes/3/violations': 20,
