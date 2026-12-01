@@ -79,7 +79,9 @@ export type SuaKetQua = {
     completedOn: string | null; soBuoi: number | null; buoiDuKien?: number | null; nguoiDay: { userId: number | null; ten: string } | null;
     /** OV-12h: dòng buổi Tutor đã ghi (lần ghi cũ: []). */
     buoi?: BuoiTutor[];
-    miniTest: { tyLe: number; ngay: string; dung?: number | null; tong?: number | null } | null;
+    miniTest: { tyLe: number | null; ngay: string; dung?: number | null; tong?: number | null; khongLam?: string | null } | null;
+    /** Rà #2561: lần ghi đã kết thúc PA sớm (HV vắng không bù / Head kết thúc). */
+    ketThucVang?: boolean;
     adjust: { description: string | null; soBuoi: number | null; performerUserId: number | null; performer: string | null } | null;
     newPlan: { kind: string; description: string | null; soBuoi: number | null; performerUserId: number | null; performer: string | null } | null;
   };
@@ -247,9 +249,9 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   /* PR-SOS: lần CUỐI của PA theo quy chế — không khối Quyết định; "Chưa đủ dữ liệu" được, kèm Lý do (K3-13). */
   /* N131 (PTA 02/12): Bổ trợ miễn phí có tổng buổi — lần CUỐI khi "Số buổi kỳ này" làm ĐỦ tổng (cùng `laLanGhiCuoi` máy chủ); còn buổi → form kỳ thường. */
   /* N131 ② (PR-2): HV vắng, KHÔNG xếp bù → "Kết thúc PA" — lần ghi này là lần cuối (lý do bắt buộc; Bổ trợ miễn phí: Mini Test hoặc "Không làm Mini Test" + lý do). */
-  const [ketThucVang, setKetThucVang] = useState(false);
-  const [khongLamMt, setKhongLamMt] = useState(false);
-  const [lyDoKhongLam, setLyDoKhongLam] = useState('');
+  const [ketThucVang, setKetThucVang] = useState(!!g?.ketThucVang);
+  const [khongLamMt, setKhongLamMt] = useState(!!g?.miniTest?.khongLam);
+  const [lyDoKhongLam, setLyDoKhongLam] = useState(g?.miniTest?.khongLam ?? '');
   const lanCuoiTuNhien = pa.kind === 'bo_tro_mien_phi' && !!pa.batBuoc && !!pa.soBuoi && !pa.gvCuCuoi && !sua
     ? (pa.daDay ?? 0) + Math.max(0, soBuoiTu(tuan) ?? 0) >= pa.soBuoi
     : !!pa.lanCuoi;
@@ -262,7 +264,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   const [mtTong, setMtTong] = useState<string>(dau.mtTong);
   const mtTi = tyLeMiniTest(mtDung, mtTong);
   /* Rà #2542: sửa lần ghi cuối CŨ chỉ có % (không số câu) mà chưa đụng ô câu → giữ % cũ, không bắt nhập số câu (sửa chữ vẫn lưu được). */
-  const mtGiuPt = !!sua && g?.miniTest != null && g.miniTest.dung == null && mtDung === '' && mtTong === '';
+  const mtGiuPt = !!sua && g?.miniTest?.tyLe != null && g.miniTest.dung == null && mtDung === '' && mtTong === '';
   const [mtNgay, setMtNgay] = useState<string>(dau.mtNgay);
   /* T63, K3-12: PA theo quy chế chỉ có Giữ nguyên / Điều chỉnh / Xin hỗ trợ — Thay và Kết thúc ẨN (không mờ). */
   const dsQuyetDinh = quyetDinhChoPa({ preset: !!pa.batBuoc && !vuotLuat }, lanCuoi);   // RKC-2c: QL thấy cả Thay / Kết thúc
@@ -327,7 +329,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   /* #3: hiện ô khi lần ghi này kết thúc PA (Kết thúc PA / Kết quả cuối của PA quy chế) — không ở Sửa kết quả. */
   const ketThucPa = !sua && (lanCuoi || decision === 'end');
   /* GD-20d: bật sẵn khi kết thúc PA cuối + kỳ này đạt (Tiến bộ rõ; Bổ trợ miễn phí: Mini Test ≥ ngưỡng chung). Tay GV thắng. */
-  const batSan = !!hoanThanhCase && hoanThanhCaseBatSan({ ketThuc: ketThucPa,outcome, boTroMienPhi: coMiniTest, mtTyLe: mtGiuPt ? g!.miniTest!.tyLe / 100 : mtTi, mtNgay: mtNgay || null });
+  const batSan = !!hoanThanhCase && hoanThanhCaseBatSan({ ketThuc: ketThucPa,outcome, boTroMienPhi: coMiniTest, mtTyLe: mtGiuPt ? (g!.miniTest!.tyLe ?? 0) / 100 : mtTi, mtNgay: mtNgay || null });
   const htCase = htTay ?? batSan;
   const coHt = !!hoanThanhCase && ketThucPa && htCase;
   const coOHt = !!hoanThanhCase && ketThucPa;
@@ -366,9 +368,10 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
       if (decision === 'end') body.completedOn = endOn || undefined;
       /* OV-7b: sửa mà giữ lựa chọn + không đổi Điều chỉnh / PA thay / Mini Test → không gửi ba khối đó: máy chủ chỉ sửa chữ, không đảo gì. */
       const giuLuaChon = !!g && outcome === g.outcome && (decision || null) === g.decision && on === g.observedOn
-        && (decision !== 'end' || endOn === g.completedOn) && JSON.stringify([dc, paThay, mtDung, mtTong, mtNgay]) === JSON.stringify([dau.dc, dau.thay, dau.mtDung, dau.mtTong, dau.mtNgay]);
-      if (coMiniTest && khongLamMt) body.miniTest = { khongLam: lyDoKhongLam.trim() };
-      else if (coMiniTest && !giuLuaChon) body.miniTest = mtGiuPt ? { tyLe: g!.miniTest!.tyLe, ngay: mtNgay } : { dung: Number(mtDung), tong: Number(mtTong), ngay: mtNgay };
+        && (decision !== 'end' || endOn === g.completedOn) && JSON.stringify([dc, paThay, mtDung, mtTong, mtNgay, khongLamMt ? lyDoKhongLam.trim() : null])
+          === JSON.stringify([dau.dc, dau.thay, dau.mtDung, dau.mtTong, dau.mtNgay, g.miniTest?.khongLam ?? null]);
+      if (coMiniTest && khongLamMt && !giuLuaChon) body.miniTest = { khongLam: lyDoKhongLam.trim() };
+      else if (coMiniTest && !giuLuaChon) body.miniTest = mtGiuPt ? { tyLe: g!.miniTest!.tyLe ?? 0, ngay: mtNgay } : { dung: Number(mtDung), tong: Number(mtTong), ngay: mtNgay };
       /* Chỉ ô đã đổi; đổi người gửi đủ ba khoá (cả ba trống = xoá người). */
       if (decision === 'adjust' && !giuLuaChon) body.adjust = thanDc;
       if (decision === 'replace' && !giuLuaChon) body.newPlan = paPayload(paThay);
@@ -702,7 +705,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
             <Truong nhan={t('Lý do kết thúc')} batBuoc loi={loiCua('ly-do-kt')}>
               <span className="flex items-center gap-2">
                 <input className="field w-full" {...o('ly-do-kt')} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder={t('Ví dụ: HV vắng, không xếp bù được')} />
-                <NutChu onClick={() => { setKetThucVang(false); setKhongLamMt(false); }}>{t('Huỷ')}</NutChu>
+                {!g?.ketThucVang && <NutChu onClick={() => { setKetThucVang(false); setKhongLamMt(false); }}>{t('Huỷ')}</NutChu>}
               </span>
             </Truong>
           )}

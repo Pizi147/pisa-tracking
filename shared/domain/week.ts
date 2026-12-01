@@ -37,10 +37,12 @@ export function tuanKetQuaCuaHan(han: string): string {
 /**
  * HẠN GHI KẾT QUẢ PA (OV-12a, chủ SP 14/10): hai tuần một lần, hết THỨ BA. Kỳ tính từ tuần (T2→CN) chứa ngày BẮT ĐẦU PA: kỳ k = 14 ngày từ
  * Thứ Hai tuần bắt đầu + 14(k−1), hạn kỳ k = Thứ Hai đó + 14k + 1. Ví dụ bắt đầu T5 17/09/2026: kỳ 1 = 14/09–27/09 hạn 29/09, kỳ 2 hạn 13/10.
- * Không `sau` → hạn kỳ 1 (lúc PA bắt đầu); có → hạn kỳ đầu tiên > `sau`.
+ * Không `sau` → hạn kỳ 1 (lúc PA bắt đầu); có → hạn kỳ đầu tiên > `sau`. `soBuoi` = TỔNG số buổi của PA (N131 ①: = 1 → kỳ 1 tuần) — MỌI nơi tính
+ * hạn kỳ của một PA truyền `so_buoi` của PA (rà #2561), không tự suy.
  */
-export function hanKyGhiKetQua(batDau: string, sau?: string | null, motBuoi = false): string {
+export function hanKyGhiKetQua(batDau: string, sau?: string | null, soBuoi?: number | string | null): string {
   const t2 = ms(mondayOfDate(batDau));
+  const motBuoi = Number(soBuoi) === 1;
   /* QTV2-HAN: chu kỳ theo bản tại ngày bắt đầu PA (gốc 14 ngày). N131 ①: PA tổng 1 buổi → kỳ 1 tuần (ghi kết quả sau 1 tuần). */
   const ky = 7 * (motBuoi ? 1 : hanTai('ghi_kq_pa', batDau).kyTuan);
   const k = sau ? Math.max(1, Math.floor((ms(sau) - t2 - DAY_MS) / (ky * DAY_MS)) + 1) : 1;
@@ -51,9 +53,9 @@ export function hanKyGhiKetQua(batDau: string, sau?: string | null, motBuoi = fa
  * Hạn kế sau một lần ghi (OV-12a) — hạn CỐ ĐỊNH theo lịch PA: ghi khi kỳ đang đòi chưa bắt đầu (trước hạn − 15 ngày) → giữ hạn; không thì
  * hạn kỳ đầu tiên > max(hạn hiện tại, ngày ghi) — ghi sớm, muộn hay bù nhiều kỳ đều khép tới đó. `hanHienTai` null = như lúc mới bắt đầu.
  */
-export function hanKe(batDau: string, hanHienTai: string | null, ngayGhi: string, motBuoi = false): string {
-  if (hanHienTai && ngayGhi < iso(ms(hanHienTai) - (7 * (motBuoi ? 1 : hanTai('ghi_kq_pa', batDau).kyTuan) + 1) * DAY_MS)) return hanHienTai;
-  return hanKyGhiKetQua(batDau, hanHienTai && hanHienTai > ngayGhi ? hanHienTai : ngayGhi, motBuoi);
+export function hanKe(batDau: string, hanHienTai: string | null, ngayGhi: string, soBuoi?: number | string | null): string {
+  if (hanHienTai && ngayGhi < iso(ms(hanHienTai) - (7 * (Number(soBuoi) === 1 ? 1 : hanTai('ghi_kq_pa', batDau).kyTuan) + 1) * DAY_MS)) return hanHienTai;
+  return hanKyGhiKetQua(batDau, hanHienTai && hanHienTai > ngayGhi ? hanHienTai : ngayGhi, soBuoi);
 }
 
 /** Tháng sở hữu tuần = tháng chứa ngày thứ Năm. */

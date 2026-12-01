@@ -181,8 +181,8 @@ export function paQuyCheTheoGv(input: Parameters<typeof createPresetPlan>[0] & {
 /* ponytail: PA nhập bù đang chạy (không hạn) trên Case tạm cũng nhận hạn ở đây — hiếm; cần tách thì thêm cờ nhập bù trên PA. */
 export function hanKqLucChot(caseId: number): void {
   const today = demoToday();
-  db().prepare(`UPDATE case_interventions SET action_due = ?, updated_at = ? WHERE case_id = ? AND status = 'started' AND action_due IS NULL AND cycle_started_on IS NOT NULL
-      AND NOT ${UNCONFIRMED_PRESET('case_interventions')}`).run(hanKyGhiKetQua(today, today), nowIso(), caseId);
+  db().prepare(`UPDATE case_interventions SET action_due = CASE WHEN so_buoi = 1 THEN ? ELSE ? END, updated_at = ? WHERE case_id = ? AND status = 'started' AND action_due IS NULL AND cycle_started_on IS NOT NULL
+      AND NOT ${UNCONFIRMED_PRESET('case_interventions')}`).run(hanKyGhiKetQua(today, today, 1), hanKyGhiKetQua(today, today), nowIso(), caseId);   // rà #2561: PA 1 buổi → kỳ 1 tuần
 }
 
 /** PA GV khác loại PA quy chế `q` (việc "Chọn PA") — rỗng khi không có. */
@@ -262,7 +262,7 @@ export function apDungGiuPaGv(yc: { doi_tuong_id: number; du_lieu: string | null
     /* Q4: chạy ngay — Tutor máy gán không cần Số buổi (TU11, chủ SP 19/11: như Xác nhận PA; GV ghi "a / b" ở lần Ghi kết quả đầu). */
     const moc = q.moc_quy_che ? mocPaQuyChe(q.id, q.moc_quy_che, today) : null;
     conn.prepare(`UPDATE case_interventions SET superseded_by = NULL, status = 'started', started_date = ?, cycle_no = 1, cycle_started_on = ?, action_due = ?, followup_due = ?,
-        confirmed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ?`).run(today, today, hanKyGhiKetQua(today, today), moc, actor, nowIso(), nowIso(), q.id);
+        confirmed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ?`).run(today, today, hanKyGhiKetQua(today, today, q.so_buoi), moc, actor, nowIso(), nowIso(), q.id);
   }
   dongBoTrangThaiCase(q.case_id);
 }
@@ -651,9 +651,9 @@ export function datLaiHanCase(studentId: number, homNay: string) {
     conn.prepare('UPDATE sos_cases SET han_xac_nhan = ?, updated_at = ? WHERE id = ?').run(hanXacNhan(homNay, { sosLevel: c.sos_level, urgency: c.urgency, thuong: !!c.thuong }), nowIso(), c.id);
   }
   /* OV-12a: quay lại học = hạn kỳ 1 tính từ ngày quay lại (đủ hai tuần, không phải Thứ Ba hôm sau). */
-  conn.prepare(`UPDATE case_interventions SET action_due = ?, updated_at = ? WHERE status = 'started' AND action_due IS NOT NULL
+  conn.prepare(`UPDATE case_interventions SET action_due = CASE WHEN so_buoi = 1 THEN ? ELSE ? END, updated_at = ? WHERE status = 'started' AND action_due IS NOT NULL
       AND COALESCE(approval_state, '') != 'pending' AND case_id IN (SELECT id FROM sos_cases WHERE student_id = ? AND status != 'done')`)
-    .run(hanKyGhiKetQua(homNay), nowIso(), studentId);
+    .run(hanKyGhiKetQua(homNay, null, 1), hanKyGhiKetQua(homNay), nowIso(), studentId);   // rà #2561: PA 1 buổi → kỳ 1 tuần
 }
 
 /**
@@ -741,7 +741,7 @@ export function xacNhanPaQuyChe(p: Principal, interventionId: number, input: {
     if (rutKtd) rutKhongTheoDoiTrongTx(conn, p, iv.case_id);
     conn.prepare(`UPDATE case_interventions SET description = ?, performer_user_id = ?, performer_name = ?, so_buoi = ?, status = 'started', started_date = ?,
         cycle_no = 1, cycle_started_on = ?, action_due = ?, followup_due = ?, confirmed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ?`)
-      .run(description, performerUserId, performerName, soBuoi, batDau, batDau, hanKyGhiKetQua(batDau, today, Number(soBuoi) === 1), moc, p.userId, nowIso(), nowIso(), interventionId);   // N131 ①
+      .run(description, performerUserId, performerName, soBuoi, batDau, batDau, hanKyGhiKetQua(batDau, today, soBuoi as any), moc, p.userId, nowIso(), nowIso(), interventionId);   // N131 ①
     /* Sửa bản máy gán lúc xác nhận thì giữ bản gợi ý trong lịch sử (PR-S2 S2, Q7). */
     let revId: number | null = null;
     if (description !== iv.description || performerUserId !== (iv.performer_user_id ?? null) || performerName !== (iv.performer_name ?? null)

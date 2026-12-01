@@ -28,8 +28,8 @@ export function datLaiHanKhiChuyenLop(ds: readonly { caseId: number; nguoiCu: nu
   const ca = new Map((conn.prepare(`SELECT sc.id, sc.sos_level, sc.urgency, COALESCE(cl.is_fast_track, 1) AS ft FROM sos_cases sc
       LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id LEFT JOIN classes cl ON cl.id = a.class_id WHERE sc.id IN (SELECT value FROM json_each(?))`)
     .all(JSON.stringify([...cu.keys()])) as any[]).map((r) => [r.id as number, r]));
-  const paCua = new Map((conn.prepare(`SELECT id, case_id FROM case_interventions WHERE case_id IN (SELECT value FROM json_each(?))`)
-    .all(JSON.stringify([...cu.keys()])) as any[]).map((r) => [r.id as number, r.case_id as number]));
+  const paCua = new Map((conn.prepare(`SELECT id, case_id, so_buoi FROM case_interventions WHERE case_id IN (SELECT value FROM json_each(?))`)
+    .all(JSON.stringify([...cu.keys()])) as any[]).map((r) => [r.id as number, r as { case_id: number; so_buoi: number | null }]));
   /* Theo lô (số câu không theo số Case): gom đổi theo (bảng, cột), một UPDATE mỗi cột + một INSERT nhật ký. */
   const doi = new Map<string, [number, string][]>();
   const nhatKy: unknown[][] = [];
@@ -38,11 +38,11 @@ export function datLaiHanKhiChuyenLop(ds: readonly { caseId: number; nguoiCu: nu
     /* N83 (chủ SP 02/12): kỳ Kết quả PA ĐÃ QUÁ HẠN lúc chuyển giữ hạn cũ — việc của người giữ lúc hạn (`nguoiGiuKetQua`), GV mới không nhận. */
     if (v.loai === 'reset_case:action_due' && v.han < ngay) continue;
     const [bang, cot, loai] = COT[v.loai as keyof typeof COT];
-    const caseId = v.loai === 'reset_case:action_due' ? paCua.get(v.id)! : v.id;
+    const caseId = v.loai === 'reset_case:action_due' ? paCua.get(v.id)!.case_id : v.id;
     const c = ca.get(caseId);
     const moi = v.loai === 'reset_case:han_xac_nhan' ? hanXacNhan(ngay, { sosLevel: c?.sos_level ?? null, urgency: c?.urgency ?? null, thuong: c ? !c.ft : false })
       : v.loai === 'reset_case:han_them_pa' ? planDueDate(ngay, c?.urgency ?? urgencyFromSos(c?.sos_level ?? null))
-      : hanKyGhiKetQua(ngay);
+      : hanKyGhiKetQua(ngay, null, paCua.get(v.id)?.so_buoi);   // rà #2561: PA 1 buổi → kỳ 1 tuần
     if (moi === v.han) continue;
     const k = `${bang}.${cot}`;
     (doi.get(k) ?? doi.set(k, []).get(k)!).push([v.id, moi]);

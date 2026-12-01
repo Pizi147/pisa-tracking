@@ -526,8 +526,8 @@ export async function runPrLt2bTests(t: YThucTestKit) {
       && (conn.prepare('SELECT so_cau_dung FROM mini_test WHERE id = ?').get(x.mt.id) as any).so_cau_dung === 8, 'đủ buổi: lần cuối, ghi Mini Test, PA khép');
   });
   check('N131 PR-2 · kỳ ghi kết quả: PA 1 buổi → 1 tuần, nhiều buổi / không số buổi → 2 tuần (hanKyGhiKetQua / hanKe)', () => {
-    assert(d.hanKyGhiKetQua('2026-09-17') === '2026-09-29' && d.hanKyGhiKetQua('2026-09-17', null, true) === '2026-09-22', 'kỳ 1: 2 tuần ↔ 1 tuần');
-    assert(d.hanKe('2026-09-17', '2026-09-22', '2026-09-22', true) === '2026-09-29', 'kỳ sau của PA 1 buổi: +1 tuần');
+    assert(d.hanKyGhiKetQua('2026-09-17') === '2026-09-29' && d.hanKyGhiKetQua('2026-09-17', null, 1) === '2026-09-22', 'kỳ 1: 2 tuần ↔ 1 tuần');
+    assert(d.hanKe('2026-09-17', '2026-09-22', '2026-09-22', 1) === '2026-09-29', 'kỳ sau của PA 1 buổi: +1 tuần');
   });
   check('N131 PR-2 · vắng XẾP BÙ: hạn kỳ + mốc Mini Test + hạn Mini Test dời +1 tuần (cả nhóm, đúng HV); Hoàn tác về như cũ; GV khác 403', () => {
     const x = dungMiniTest();
@@ -555,6 +555,71 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(x.mt.id), 'thẻ Báo Head');
     assert(!((myWorkMod.myWork(gvcnDich()) as any).items as any[]).some((i) => i.key === `minitest:${x.mt.id}`), 'việc Mini Test biến mất');
     assert(x.cases.every((c) => (conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(c.id) as any).status !== 'done'), 'Case để Head quyết (không tự hoàn thành)');
+  });
+  check('Rà #2561 ①② · "Không làm Mini Test": thẻ Báo Head SỐNG qua quetYeuCau (chữ riêng, không "chưa đạt"); Hoàn tác lần kết thúc sớm → PA chạy lại, khong_lam xoá, thẻ đóng; Sửa mở lại đúng nhánh + đổi lý do; Xoá kết quả chặn (dùng Sửa)', () => {
+    const x = dungMiniTest();
+    conn.prepare('UPDATE mini_test SET ngay_du_kien = ? WHERE id = ?').run(TODAY, x.mt.id);
+    const ket = (ly: string) => casesMod.updateResult(gvcnDich(), x.pa[0].id, { outcome: 'insufficient', note: 'HV nghỉ hai buổi liền, không xếp bù được', observedOn: TODAY, soBuoi: 1,
+      ketThucVang: true, decisionNote: 'HV vắng, không xếp bù', miniTest: { khongLam: ly } });
+    const fid = () => (conn.prepare('SELECT id FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1').get(x.pa[0].id) as any).id as number;
+    const the = () => conn.prepare(`SELECT id, trang_thai FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? ORDER BY id DESC LIMIT 1`).get(x.mt.id) as any;
+    ket('HV nghỉ ốm cả tuần cuối');
+    duyetMod.quetYeuCau();
+    assert(the()?.trang_thai === 'cho', `① thẻ phải còn sau quetYeuCau: ${JSON.stringify(the())}`);
+    const hop = JSON.stringify(duyetMod.hopChoDuyet(P.mbManager, { xem: 'de-biet' }));
+    assert(hop.includes('Không làm Mini Test: HV nghỉ ốm cả tuần cuối'), '① chữ thẻ riêng cho Không làm');
+    const mo = casesMod.moSuaKetQua(gvcnDich(), fid()) as any;
+    assert(mo.giaTri.ketThucVang === true && mo.giaTri.miniTest?.khongLam === 'HV nghỉ ốm cả tuần cuối' && mo.pa.lanCuoi === true && !mo.chan, `② Sửa điền sẵn: ${JSON.stringify(mo.giaTri.miniTest)} ${mo.chan}`);
+    assertThrows(() => casesMod.xoaKetQuaPa(gvcnDich(), fid()), /Sửa kết quả/, '② Xoá kết quả → dùng Sửa');
+    const theCu = the().id;
+    casesMod.hoanTacKetQua(gvcnDich(), fid());
+    const iv = conn.prepare('SELECT status, closed_reason FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any;
+    const mt = conn.prepare('SELECT ty_le, khong_lam FROM mini_test WHERE id = ?').get(x.mt.id) as any;
+    assert(iv.status === 'started' && iv.closed_reason === null && mt.khong_lam === null && mt.ty_le === null, `② Hoàn tác: ${JSON.stringify({ iv, mt })}`);
+    assert((conn.prepare('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?').get(theCu) as any).trang_thai === 'tu_dong', '② thẻ của lần hoàn tác đóng');
+    ket('HV nghỉ ốm');
+    const f2 = fid();
+    casesMod.suaKetQua(gvcnDich(), f2, { outcome: 'insufficient', note: 'HV nghỉ hai buổi liền, không xếp bù được', observedOn: TODAY, soBuoi: 1, ketThucVang: true, decisionNote: 'HV vắng, không xếp bù',
+      miniTest: { khongLam: 'HV nghỉ ốm, gia đình xin dừng' } });
+    const mt2 = conn.prepare('SELECT khong_lam FROM mini_test WHERE id = ?').get(x.mt.id) as any;
+    const sau = conn.prepare('SELECT status, closed_reason FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any;
+    assert(mt2.khong_lam === 'HV nghỉ ốm, gia đình xin dừng' && sau.closed_reason === 'ket_thuc_som', `② Sửa đổi lý do: ${JSON.stringify({ mt2, sau })}`);
+    assert((conn.prepare(`SELECT COUNT(*) n FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(x.mt.id) as any).n === 1, '② đúng MỘT thẻ đang chờ');
+  });
+  check('Rà #2561 ③④ · PA 1 buổi: lưới 1 tuần ở hanKqPaHieuLuc (N90) + Sửa PA đổi Số buổi nhiều → 1 tính lại hạn kỳ', () => {
+    const r1 = d.hanKqPaHieuLuc({ action_due: '2026-09-22', started_date: '2026-09-17', so_buoi: 1 }, '2026-11-01');
+    const r2 = d.hanKqPaHieuLuc({ action_due: '2026-09-22', started_date: '2026-09-17', so_buoi: 3 }, '2026-11-01');
+    assert((Date.parse(r1!) - Date.parse('2026-09-22')) % (7 * 864e5) === 0 && r1 !== r2 && (Date.parse(r2!) - Date.parse('2026-09-29')) % (14 * 864e5) === 0, `③ ${r1} / ${r2}`);
+    const x = dungMiniTest();
+    const truoc = conn.prepare('SELECT action_due, started_date, so_buoi FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any;
+    casesMod.suaPa(gvcnDich(), x.pa[0].id, { soBuoi: 1 });
+    const sau = conn.prepare('SELECT action_due, so_buoi FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any;
+    assert(sau.so_buoi === 1 && sau.action_due === d.hanKyGhiKetQua(truoc.started_date, null, 1), `④ ${JSON.stringify({ truoc, sau })}`);
+  });
+  check('Rà #2561 ⑤⑥ · xếp bù: Hoàn tác trả ĐÚNG giá trị trước (lần mới nhất), đổi giữa chừng → 409; chặn Case xong / PA chờ duyệt; PA quy chế khác bổ trợ miễn phí dời cả mốc', () => {
+    const x = dungMiniTest();
+    const doc = () => conn.prepare('SELECT action_due a, followup_due f FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any;
+    const goc = doc();
+    casesMod.xepBuPa(gvcnDich(), x.pa[0].id);
+    const lan1 = doc();
+    casesMod.xepBuPa(gvcnDich(), x.pa[0].id);
+    casesMod.xepBuPa(gvcnDich(), x.pa[0].id, { lui: true });
+    assert(JSON.stringify(doc()) === JSON.stringify(lan1) && lan1.a === addDays(goc.a, 7), `⑤ Hoàn tác lần 2 → giá trị sau lần 1: ${JSON.stringify({ goc, lan1, nay: doc() })}`);
+    conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run(addDays(lan1.a, 3), x.pa[0].id);
+    assertThrows(() => casesMod.xepBuPa(gvcnDich(), x.pa[0].id, { lui: true }), /Không hoàn tác được/, '⑤ đổi giữa chừng → 409');
+    conn.prepare(`UPDATE case_interventions SET approval_state = 'pending' WHERE id = ?`).run(x.pa[0].id);
+    assertThrows(() => casesMod.xepBuPa(gvcnDich(), x.pa[0].id), /chờ Head duyệt/, '⑥ PA chờ duyệt');
+    conn.prepare(`UPDATE case_interventions SET approval_state = NULL WHERE id = ?`).run(x.pa[0].id);
+    const c0 = x.cases.find((c) => c.id === (conn.prepare('SELECT case_id FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any).case_id)!;
+    conn.prepare(`UPDATE sos_cases SET status = 'done' WHERE id = ?`).run(c0.id);
+    assertThrows(() => casesMod.xepBuPa(gvcnDich(), x.pa[0].id), /Case đã hoàn thành/, '⑥ Case xong');
+    conn.prepare(`UPDATE sos_cases SET status = 'open' WHERE id = ?`).run(c0.id);
+    /* PA quy chế KHÁC bổ trợ miễn phí (tách khỏi nhóm): dời cả mốc — lần sau không thành "Kết quả cuối" sớm. */
+    conn.prepare(`UPDATE case_interventions SET kind = 'self_study', nhom_bo_tro = NULL, preset = 1, followup_due = ? WHERE id = ?`).run(addDays(TODAY, 20), x.pa[1].id);
+    const t1 = conn.prepare('SELECT action_due a, followup_due f FROM case_interventions WHERE id = ?').get(x.pa[1].id) as any;
+    casesMod.xepBuPa(gvcnDich(), x.pa[1].id);
+    const s1 = conn.prepare('SELECT action_due a, followup_due f FROM case_interventions WHERE id = ?').get(x.pa[1].id) as any;
+    assert(s1.f === addDays(t1.f, 7) && s1.a === addDays(t1.a, 7), `⑥ quy chế dời mốc: ${JSON.stringify({ t1, s1 })}`);
   });
   check('N126 ㉓ (rà #2531) · 2 HV cùng mã nhóm bổ trợ: thẻ PA trỏ Mini Test của CHÍNH HV; ghi một em không chạm điểm em kia; điểm đúng ngưỡng 70 % không lệch (7/10 đạt, 345/493 chưa đạt)', () => {
     const a = dungMiniTest(); const b = dungMiniTest();
