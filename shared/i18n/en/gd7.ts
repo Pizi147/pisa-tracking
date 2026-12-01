@@ -3,11 +3,11 @@ export const EN_GD7 = {
   '+ Vi phạm / Nhắc nhở': '+ Incident / Reminder',
   'Bấm <b>+ Case cho …</b> ở khối <b>Case & phương án</b> (hoặc <b>+ Task › Case</b> đầu hồ sơ).': 'Tap <b>+ Case for …</b> in the <b>Cases & PAs</b> block (or <b>+ New task › Case</b> at the top of the profile).',
   'Việc cần làm · + Task': 'To do · + New task',
-  'Thanh <b>Việc cần làm</b> dưới ô điểm: mọi việc của bạn với HV (Case, Nhập điểm, Trả lời tình hình, Ý thức), quá hạn đỏ lên đầu; bấm dòng mở panel ngay tại hồ sơ.': 'The <b>To do</b> bar under the score tiles: all your tasks for this student (Case, Enter scores, Reply on learning, Conduct), overdue in red first; tap a row to open its panel right on the profile.',
+  'Thanh <b>Việc cần làm</b>: mọi việc của bạn với HV, quá hạn lên đầu; bấm dòng mở panel tại hồ sơ.': 'The <b>To do</b> bar: all your tasks for the student, overdue first; click a row to open the panel in the profile.',
   '<b>+ Task</b> đầu hồ sơ: <b>Case</b> · <b>Vi phạm / Nhắc nhở</b> · <b>Tình hình học tập</b> — HV điền sẵn, không chọn lại.': '<b>+ New task</b> at the top: <b>Case</b> · <b>Incident / Reminder</b> · <b>Learning update</b> — the student is filled in.',
   'HV chưa có Target: ô <b>Target</b> ghi <b>Chưa có</b> · <b>Đề xuất sửa</b> (GV lớp gửi Head / TVV).': 'No Target yet: the <b>Target</b> cell shows <b>Not set</b> · <b>Suggest edit</b> (class teachers send it to the Head / counsellor).',
   'Một bảng: <b>Đang chờ</b> trên, <b>Lịch sử · n</b> gập dưới — mở ra có lọc loại · Lộ trình | Cả lịch sử · nhóm.': 'One table: <b>Waiting</b> on top, <b>History · n</b> folded below — open it to filter by type · Route | All history · group.',
   '+ Task › Case đầu hồ sơ': '+ New task › Case at the top of the profile',
-  'Thanh <b>Việc cần làm</b> đầu hồ sơ: <b>Chọn bước tiếp ›</b> · <b>Cập nhật kết quả thi thật ›</b> khi là việc của bạn; bấm dòng mở panel ngay tại hồ sơ.': 'The <b>To do</b> bar at the top: <b>Choose next step ›</b> · <b>Update real exam result ›</b> when it is yours; tap a row to open its panel on the profile.',
+  'Thanh <b>Việc cần làm</b> đầu hồ sơ: bấm dòng mở panel ngay tại hồ sơ.': 'The <b>To do</b> bar at the top of the profile: click a row to open the panel in place.',
   '<b>+ Task</b> đầu hồ sơ: <b>Hỏi tình hình học tập</b> — gửi GVCN của HV.': '<b>+ New task</b> at the top: <b>Ask about learning</b> — sent to the homeroom teacher.',
 };

@@ -22,7 +22,7 @@ export const EN_GD21 = {
   'Việc sẽ có trong 7 ngày tới, chưa thành việc — không tính vào số việc.': 'Tasks that will appear in the next 7 days, not yet tasks — not counted in the task total.',
   'Sao chép việc quá hạn của {gv} để nhắn': 'Copy {gv}’s overdue items to message',
   'Đã chép': 'Copied',
-  'Dòng <b>Sắp tới</b> trên cùng: việc sẽ có trong 7 ngày tới (Test, Báo cáo PH) — bấm số mở hộp nhỏ; chưa tính vào số việc. Không có gì thì không hiện.': 'The <b>Coming up</b> row on top: tasks that will appear in the next 7 days (Test, parent report) — click a number to open a small box; not counted in the task total. Hidden when empty.',
+  'Dòng <b>Sắp tới</b>: việc trong 7 ngày tới — bấm số mở hộp nhỏ; chưa tính vào số việc.': 'The <b>Coming up</b> row: tasks in the next 7 days — click a number for a small box; not counted yet.',
   'Panel Case: bấm một bước ở dải bước để lọc, <b>Bỏ lọc bước</b> để về. Panel <b>Bài quá hạn</b>: nút chép chữ nhắc GV (không tên HV).': 'Case panel: click a step in the step strip to filter, <b>Clear step filter</b> to go back. <b>Overdue tests</b> panel: copy button for a reminder to the teacher (no student names).',
   '{gv} · {n} bài quá hạn (tới {ngay})': '{gv} · {n} overdue (to {ngay})',
   '{gv} · {n} {dv} quá hạn (tới {ngay})': '{gv} · {n} {dv} overdue (to {ngay})',
