@@ -709,7 +709,7 @@ function overdueUpdatePlans(caseIds: number[], today: string): { ids: number[]; 
      */
     rows.push(...db()
       .prepare(
-        `SELECT iv.id, iv.kind, iv.nhom_bo_tro, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, sc.topic, sc.owner_user_id, iv.performer_user_id, iv.preset, iv.status,
+        `SELECT iv.id, iv.kind, iv.nhom_bo_tro, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, iv.so_buoi, sc.topic, sc.owner_user_id, iv.performer_user_id, iv.preset, iv.status,
                 ${COT_GV_CU_NGAY('iv', 's.id')} AS gv_cu_ngay,   -- N71: hạn GV cũ đọc cùng câu (0 câu thêm)
                 COALESCE((SELECT e.class_id FROM enrollments e WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1), a.class_id) AS class_id, s.id AS hv_id
            FROM case_interventions iv

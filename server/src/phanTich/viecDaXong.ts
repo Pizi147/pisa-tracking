@@ -23,7 +23,7 @@ import { LA_CASE_MT, LA_CASE_SOS } from '../cases/sosState.ts';
 import { COT_SAU_THI, NGAY_CO_KQ } from '../loTrinh/cotSauThi.ts';
 import { tuNgayKhaiBac } from '../worklist/mywork.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
-import { HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, laMeetingCx, laViecTvvBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
+import { HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, laMeetingCx, laViecTvvBaoPh, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, sauCham, type BaiChuaCham } from '../worklist/mywork.ts';
 import { viecTayXongCuaToi } from '../worklist/giaoViec.ts';
@@ -98,7 +98,8 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
 
   /* 3. Trao đổi với PH (TVV của em) — lần "đã báo" đầu. PHOI-HOP-V2: việc sau Meeting CX là loại việc riêng (`phoi_hop_tvv`, khớp Công việc). */
   for (const r of conn.prepare(
-    `SELECT v.id, v.phoi_hop_id, v.nhan, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS ph_kind, v.student_id AS hv, s.full_name AS ten, COALESCE(v.phu_trach_id, s.consultant_user_id) AS owner, v.han, v.han_chon, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
+    `SELECT v.id, v.phoi_hop_id, v.nhan, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS ph_kind,
+            (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS ph_luot, v.measure_id, v.bao_lai_cua, v.student_id AS hv, s.full_name AS ten, COALESCE(v.phu_trach_id, s.consultant_user_id) AS owner, v.han, v.han_chon, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
             (SELECT MIN(x.ngay) FROM viec_bao_ph_lan x WHERE x.viec_id = v.id AND x.ket_qua = 'da_bao') AS xong,
             CASE WHEN v.han_chon IS NULL THEN ${SU_KIEN_TAM_DUNG_SQL('v.student_id')} END AS dung   -- R1-L2: hạn như panel (Tạm dừng → Quay lại)
        FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN classes l ON l.id = ${lopEm('v.student_id', 'NULL')}
@@ -109,8 +110,9 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
       /* TUYEN-2 (rà PTA #2273 P2-1): Trao đổi gia đình cùng nhóm Trao đổi với PH như Công việc (`laViecTvvBaoPh`) — chỉ Trao đổi với PH sau Meeting còn nhóm riêng. */
       r.phoi_hop_id != null && !laViecTvvBaoPh(r.ph_kind ?? '')
         ? { key: `bao-ph:${r.id}`, group: 'phoi_hop_tvv', tieuDe: 'Trao đổi với PH · Meeting CX/GĐCN', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) }
-        : r.phoi_hop_id != null ? { key: `bao-ph:${r.id}`, group: 'bao_ph_yt', tieuDe: r.ph_kind === 'talk_family' ? 'Trao đổi với PH · Trao đổi gia đình' : `Trao đổi với PH · ${r.nhan}`, href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) }
-        : { key: `bao-ph:${r.id}`, group: 'bao_ph_yt', tieuDe: 'Trao đổi với PH', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) });
+        /* N126 ⑰b: MỌI nhánh ghi "về gì" cùng hàm Công việc (`veGiBaoPh`) — SOS có lượt, vi phạm có bậc, tình hình / chuyển lớp theo nhãn máy ghi. */
+        : { key: `bao-ph:${r.id}`, group: 'bao_ph_yt', tieuDe: `Trao đổi với PH · ${veGiBaoPh({ phKind: r.ph_kind, phLuot: r.ph_luot, nhan: r.nhan, viPham: r.measure_id != null || r.bao_lai_cua != null })}`,
+          href: duongHoSoHocVien(r.hv, r.phoi_hop_id != null ? { tab: 'y-thuc', sub: 'phoi-hop' } : { tab: 'y-thuc' }) });
   }
 
   /* 4. Chọn bước tiếp (TVV của em) — hạn tính lại như lúc chờ (`buoc_tiep` = NULL). */

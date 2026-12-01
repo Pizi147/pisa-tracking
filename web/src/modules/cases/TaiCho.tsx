@@ -134,7 +134,6 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
           : chuaLuu && chan ? <span className="tt-luu nhap">{chan}</span>
           : tt === 'da' && !chuaLuu ? <span className="tt-luu da">✓ {t('Đã lưu')} {luc}</span>
           : <span>{goiY ?? t('Tự lưu khi ngừng gõ')}</span>}
-        <span className="max-sm:hidden">{t('Esc: bỏ thay đổi')}</span>
         <span className={`dem-chu ${dai ? 'qua' : n > toiDa * 0.9 ? 'gan' : ''}`}>{n} / {toiDa}</span>
       </div>
     </div>

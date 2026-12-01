@@ -144,7 +144,7 @@ export async function runPrOv11cTests(t: YThucTestKit) {
     const pa = all(`SELECT iv.id, iv.case_id FROM case_interventions iv WHERE iv.nhom_bo_tro = ? AND iv.status IN ('planned', 'started') ORDER BY iv.id`, mt.nhom_bo_tro);
     assert(pa.length, 'nhóm phải có PA đang chạy');
     const ngay = mt.ngay_du_kien && mt.ngay_du_kien <= TODAY ? mt.ngay_du_kien : TODAY;
-    cases.updateResult(P.mbManager, pa[0].id, { outcome: 'improved', note: 'HV làm Mini Test tốt hơn hẳn', observedOn: TODAY, miniTest: { tyLe: 75, ngay }, soBuoi: 0 });
+    cases.updateResult(P.mbManager, pa[0].id, { outcome: 'improved', note: 'HV làm Mini Test tốt hơn hẳn', observedOn: TODAY, miniTest: { tyLe: 75, ngay }, soBuoi: (conn.prepare('SELECT so_buoi FROM case_interventions WHERE id = ?').get(pa[0].id) as any).so_buoi });   // N131: lần cuối = đủ tổng buổi
     const kq = all(`SELECT id, outcome, status FROM sos_cases WHERE id IN (${pa.map(() => '?').join(',')})`, ...pa.map((x) => x.case_id));
     assert(kq.every((c) => c.status === 'done' && c.outcome === 'much_better'), `Case: ${JSON.stringify(kq)}`);
   }));

@@ -13,10 +13,11 @@ export default {
    * trong `@media` bản chép mất selector (`{ grid-… }` — 14 cảnh báo css-syntax-error khi build). Chặn đúng các chữ này; phép kiểm
    * `scripts/kiem-css.mjs` (trong `npm run check`) báo chữ mới trùng tên lớp để thêm vào đây.
    */
-  blocklist: ['!bam', '!bang', '!bc', '!san', '!du', '!cham', '!chon', '!ct', '!cu', '!cua', '!doi', '!dong', '!gon', '!h', '!k', '!loi', '!lu', '!moi', '!nhat', '!hai', '!nguon', '!nhap', '!p', '!pt',
+  blocklist: ['!bam', '!chan', '!bang', '!bc', '!san', '!du', '!cham', '!chon', '!ct', '!cu', '!cua', '!doi', '!dong', '!gon', '!h', '!k', '!loi', '!lu', '!moi', '!nhat', '!hai', '!nguon', '!nhap', '!p', '!pt',
     '!qua', '!rong', '!so', '!t', '!td', '!th', '!thieu', '!trong', '!tvv',
     /* CASE-PA-UI: lớp mới của panel Case (v16) trùng phủ định JS. */ '!muc', '!dem', '!ban', '!chu', '!da', '!dang', '!mo', '!hang', '!ngay', '!nhan',
-    /* GD-20a: lớp khối "Bạn đã ghi" (.viet-ghi.mot, .da-ghi .cau, .da-ghi.gap) + biến `gan` trùng phủ định JS. */ '!mot', '!cau', '!gap', '!gan'],   // LICH-THI-UI: .ngay (.lt-ls .ngay) trùng phủ định JS
+    /* GD-20a: lớp khối "Bạn đã ghi" (.viet-ghi.mot, .da-ghi .cau, .da-ghi.gap) + biến `gan` trùng phủ định JS. */ '!mot', '!cau', '!gap', '!gan',
+    /* N126 ② (KC-2): .vb.sua (ô đang sửa) · biến `link` của ô soạn trùng phủ định JS. */ '!sua', '!link'],   // LICH-THI-UI: .ngay (.lt-ls .ngay) trùng phủ định JS
   theme: {
     /*
      * NHẸ HƠN (chủ SP 22/11, thay NEN-TYPO-MAU): THANG CHỮ 12 · 13 · 14 · 16 · 20 · 26 — đặt `fontSize` (không extend) để lớp ngoài thang không sinh được.

@@ -14,6 +14,7 @@ import { CHU_TOI_THIEU, bacDu, hanDuyetNgay, kindCuaBac, ngay, nguoiThanhPayload
 import { lamMoiYThuc, type XuLyView } from './kieu.ts';
 import { DongViPham } from './DongViPham.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
+import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 
 /**
  * XEM MỘT LẦN XỬ LÝ — `GET /y-thuc/xu-ly/:id`. Lần xử lý đã xong, đề xuất đang chờ / đã duyệt / bị từ chối (lý do từ chối nằm ở thẻ — Q13). Tệp/liên kết vẫn
@@ -192,7 +193,7 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone }: {
                   <Truong nhan={t('Ngày thực hiện')} as="div">{ngay(d.performedOn, homNay)}</Truong>
                   <Truong nhan={t('Người thực hiện')} as="div">{d.nguoi ?? '—'}</Truong>
                 </div>
-                <Truong nhan={t('Mô tả')} as="div"><p className="m-0 whitespace-pre-wrap break-words text-sm text-slate-200">{d.note ?? '—'}</p></Truong>
+                <Truong nhan={t('Mô tả')} as="div"><p className="m-0 whitespace-pre-wrap break-words text-sm text-slate-200">{d.note ? <ChuNhe chu={d.note} /> : '—'}</p></Truong>
                 {!tt && !sua && !hoiXoa && loiMay && <p className="m-0 text-xs text-late" role="alert">{loiMay}</p>}
               </Khoi>
             ) : (
@@ -202,7 +203,7 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone }: {
                   <Truong nhan={t('Mô tả')} batBuoc loi={daBam && tt.moTa.trim().length < CHU_TOI_THIEU ? t('Cần ít nhất {n} ký tự', { n: CHU_TOI_THIEU }) : null} dem={{ co: tt.moTa.trim().length, can: CHU_TOI_THIEU }}>
                     <textarea className="field w-full" rows={3} value={tt.moTa} onChange={(e) => setTt({ ...tt, moTa: e.target.value })} />
                   </Truong>
-                ) : <p className="m-0 whitespace-pre-wrap break-words text-sm text-slate-200">{d.note ?? '—'}</p>}
+                ) : <p className="m-0 whitespace-pre-wrap break-words text-sm text-slate-200">{d.note ? <ChuNhe chu={d.note} /> : '—'}</p>}
                 {tt && loiMay && <p className="m-0 text-xs text-late" role="alert">{loiMay}</p>}
                 {the && (
                   <p className="m-0 text-xs text-slate-400">
