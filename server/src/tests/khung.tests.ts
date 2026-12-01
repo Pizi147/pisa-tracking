@@ -139,7 +139,7 @@ export async function runKhungTests(t: YThucTestKit) {
   });
 
   check('PR-O · R1 Tab Công việc theo quyền (PR-DUYET): QL tab đầu Chờ duyệt; GV Việc học viên + Yêu cầu của tôi', () => {
-    assert(d.tabCongViecHienThi(QL).join(',') === 'cho-duyet,ho-tro,van-hanh', `QL: ${d.tabCongViecHienThi(QL)}`);
+    assert(d.tabCongViecHienThi(QL).join(',') === 'cho-duyet,ho-tro', `QL: ${d.tabCongViecHienThi(QL)}`);   // N128 ④: Bảng giao việc bỏ — đường cũ chỉ chuyển hướng
     assert(d.tabCongViecHienThi(GV).join(',') === 'ho-tro,yeu-cau', `GV: ${d.tabCongViecHienThi(GV)}`);
     assert(d.tabCongViecTuDuong(undefined) === 'ho-tro' && d.tabCongViecTuDuong('bao-cao') === 'bao-cao' && d.tabCongViecTuDuong('cho-duyet') === 'cho-duyet'
       && d.tabCongViecTuDuong('yeu-cau') === 'yeu-cau' && d.tabCongViecTuDuong('x') === null && d.tabCongViecTuDuong('ho-tro') === null,
@@ -196,7 +196,7 @@ export async function runKhungTests(t: YThucTestKit) {
       const n = navOf(p);
       assert(d.khuVucHienThi(n).length === 6, `${ten}: ${tabs(n)}`);   // OV-15e: + Phân tích; TU12 (TU2-6): + Tutor
       assert(d.tabTestHienThi(n).join(',') === 'lich,ke-hoach', `${ten} tab Test: ${tabs(n)}`);   // OV-15b: bỏ tab Điểm theo lớp
-      assert(d.tabCongViecHienThi(n).join(',') === 'cho-duyet,ho-tro,van-hanh', `${ten} tab Công việc: ${tabs(n)}`);
+      assert(d.tabCongViecHienThi(n).join(',') === 'cho-duyet,ho-tro', `${ten} tab Công việc: ${tabs(n)}`);   // N128 ④
       assert(n.analysis, `${ten} phải thấy Phân tích`);
     }
     assert(navOf(t.P.admin).admin && !navOf(t.P.mbManager).admin, 'Chỉ Quản trị thấy màn Quản trị');

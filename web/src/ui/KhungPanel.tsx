@@ -166,6 +166,8 @@ export const KhungTrongThe = createContext(false);
 export const DauViecCongViec = createContext<{ loai: string; dai?: ReactNode;
   /** Khuôn A (24/11): nút ⋯ đầu panel của việc (vd "Bỏ qua") — dùng khi panel con không tự khai `dau.ghim`. */
   ghim?: ReactNode;
+  /** KC-1b (N127): nút Khẩn cấp việc theo luật khi panel KHÔNG có khối đầu `.kgv` (có khối thì nút nằm cạnh Hạn trong khối). */
+  khan?: ReactNode;
   /** UI-CONG-VIEC (khung A3) · bcph 30/11: việc của người khác — dải sự kiện thêm "Phụ trách {tên}" (trường bình thường, không dải "làm thay"). */
   nguoiLam?: string | null;
   /** A3-05: người xem không làm được việc (CX với việc chấm chưa có người) — panel đổi tiêu đề "Điểm …" + một dòng "Chỉ xem · GV / Head nhập". */
@@ -427,6 +429,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     ...[...(dau?.su ?? []), ...nguoiLam].filter(([, v]) => v !== null && v !== undefined && v !== '').map(([n, v]) => (
       <span key={n} className={`inline-flex items-baseline gap-1.5 ${n === t('Phụ trách') ? 'pn-pt' : ''}`}><span className="whitespace-nowrap text-xs font-semibold text-faint">{n}</span><span className="font-semibold text-[color:var(--text)]">{v}</span></span>
     )),
+    cvNgoai?.khan,   // KC-1b: panel không khối đầu — Khẩn cấp cuối dòng phụ (sau Hạn)
     nutXem,
   ]).filter((x) => x !== null && x !== undefined && x !== false && x !== '');
   const dauMot = (
@@ -567,10 +570,14 @@ const NutHdQuyChe = () => (
   <button type="button" className="-m-[15px] cursor-pointer border-0 bg-transparent p-[15px] text-sm font-normal leading-none text-slate-500 hover:text-slate-200 sm:m-0 sm:p-0"
     title={t('Hướng dẫn việc này')} aria-label={t('Hướng dẫn việc này')} onClick={moHuongDan}>ⓘ</button>
 );
-export function DongQuyChe({ qc, px = 'px-4', vien = true, nhanQuyChe = true }: { qc: { chu: string; chiTiet?: string }; px?: string; /** false: đứng đầu chân (chân đã có vạch trên) — vạch DƯỚI tách khỏi hàng nút. */ vien?: boolean;
-  /** N71: false = câu hậu quả không phải quy chế (vd GV cũ ghi kết quả cuối Case tự tạo) — cùng kiểu dòng, không nhãn "Quy chế". */ nhanQuyChe?: boolean }) {
+export function DongQuyChe({ qc, px = 'px-4', vien = true, nhanQuyChe = true, kieu = 'dong' }: { qc: { chu: string; chiTiet?: string }; px?: string; /** false: đứng đầu chân (chân đã có vạch trên) — vạch DƯỚI tách khỏi hàng nút. */ vien?: boolean;
+  /** N71: false = câu hậu quả không phải quy chế (vd GV cũ ghi kết quả cuối Case tự tạo) — cùng kiểu dòng, không nhãn "Quy chế". */ nhanQuyChe?: boolean;
+  /** N126 ㉑ (bỏ chữ không ai đọc): 'i' = câu vào ⓘ cạnh tiêu đề / hàng nút, không dòng chữ riêng. */ kieu?: 'dong' | 'i' }) {
   /* HD3-1: "?" đọc câu quy chế đang hiện (dòng gắn sau cùng) cho đầu thẻ việc. */
   useEffect(() => ghiQuyCheMo({ chu: qc.chu, chiTiet: qc.chiTiet }), [qc.chu, qc.chiTiet]);
+  if (kieu === 'i') {
+    return <span data-quy-che className="inline-flex align-middle"><NutLuat label={nhanQuyChe ? t('Quy chế') : t('Lưu ý')}><span className="block">{qc.chu}</span>{qc.chiTiet && <span className="mt-1 block">{qc.chiTiet}</span>}</NutLuat></span>;
+  }
   return (
     <div data-quy-che className={`flex min-h-9 shrink-0 items-center gap-2 ${vien ? 'border-t' : 'border-b'} ${px} py-1.5 text-[13px] leading-snug text-dim`} style={{ borderColor: 'var(--line)' }}>
       {nhanQuyChe && <span className="shrink-0 text-xs font-semibold text-faint">{t('Quy chế')}</span>}

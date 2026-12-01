@@ -106,8 +106,10 @@ import { migratePrHangMuc } from './migrate/prHangMuc.ts';
 import { migratePrCvM2 } from './migrate/prCvM2.ts';
 import { migratePrTheoDoiViec } from './migrate/prTheoDoiViec.ts';
 import { migratePrKhanCap } from './migrate/prKhanCap.ts';
+import { migratePrKhanDong } from './migrate/prKhanDong.ts';
 import { migratePrN91 } from './migrate/prN91.ts';
 import { migratePrTuyenQuaHan } from './migrate/prTuyenQuaHan.ts';
+import { migratePrMiniTestCau } from './migrate/prMiniTestCau.ts';
 import { migratePrQuaHanChung } from './migrate/prQuaHanChung.ts';
 import { migratePrDonNguoiChamS } from './migrate/prDonNguoiChamS.ts';
 import { migratePrTatCp } from './migrate/prTatCp.ts';
@@ -624,6 +626,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrVaiMoi(conn, applied));
   /* KHAN (N84, chủ SP 30/11): bảng viec_khan — cờ Khẩn cấp của việc giao (chỉ thêm, chạy lặp được). */
   buoc(() => migratePrKhanCap(conn, applied));
+  /* KC-1b (N127): bảng viec_khan_dong — cờ Khẩn cấp của việc theo luật theo khoá dòng (chỉ thêm, chạy lặp được). */
+  buoc(() => migratePrKhanDong(conn, applied));
   /* N91 (chủ SP 30/11): bảng viec_sos_cha + lượt SOS đang chạy sinh việc con còn thiếu (TVV, phần Meeting) — SAU VAI-0 (chốt người theo luật phần Meeting). */
   buoc(() => migratePrN91(conn, applied));
   /* CV-M2 (N100): bảng khối chữ Kết quả / ghi chú của việc. */
@@ -634,6 +638,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrChoChuyen(conn, applied));
   /* Tuyến quá hạn PR-A (N125): violations.rut_luc + (một lần) trả lại đã quá mốc tự rút → hạn mới từ ngày lên bản. */
   buoc(() => migratePrTuyenQuaHan(conn, applied));
+  /* N126 ㉓: mini_test.so_cau_dung / so_cau_tong (số câu GV gõ). */
+  buoc(() => migratePrMiniTestCau(conn, applied));
   /* Tuyến quá hạn PR-B: (một lần) KQ thi thật đã quá hạn mới lúc lên bản → hạn từ ngày lên bản; khoá giữ ngày lên bản (Khai bậc). */
   buoc(() => migratePrQuaHanChung(conn, applied));
 

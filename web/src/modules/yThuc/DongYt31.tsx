@@ -3,6 +3,7 @@ import { buocNgan, ngay } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { Bang } from '../../ui/Bang.tsx';
 import { ChuoiCham, MoViecBuoc } from './KhoiTuyen.tsx';
+import type { EmTuyen } from './moBuocChung.ts';
 import { HanTomTuyen, TuyenTaiHs } from './DongTuyenHs.tsx';
 import type { TomTuyen } from './kieu.ts';
 
@@ -84,11 +85,12 @@ export function ODaXuLy31({ dong }: { dong: { nhan: string; chu: ReactNode }[] }
  * Ô BƯỚC ĐANG LÀM: chuỗi chấm · tên bước ngắn (nút gạch chân → panel việc khi người xem mở được: `MoViecBuoc` / `moRieng`) · người ("Bạn" đậm) · "+n bước".
  * Tuyến đã xong: "Xong {ngày}". Không mở được → tên là chữ thường (bấm dòng vẫn bung Tuyến).
  */
-export function OBuoc31({ tom, moRieng }: { tom: TomTuyen; /** Mở dự phòng theo quyền ở hồ sơ (panel việc v30 dựng từ bước — `viecCuaBuoc`) khi việc không trong danh sách người xem. */ moRieng?: (v: { loai: string; id: number; han?: string | null }) => (() => void) | null }) {
+export function OBuoc31({ tom, moRieng }: { tom: TomTuyen; /** Mở dự phòng theo quyền ở hồ sơ (panel việc v30 dựng từ bước — `viecCuaBuoc`) khi việc không trong danh sách người xem. */ moRieng?: (v: { loai: string; id: number; han?: string | null }, em?: EmTuyen) => (() => void) | null }) {
   const moViec = useContext(MoViecBuoc);
   if (tom.ketThuc) return <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1"><ChuoiCham chuoi={tom.chuoi} /><span className="text-[13px] text-dim">{tom.ketThucLuc ? `${t('Xong')} ${ngay(tom.ketThucLuc)}` : t('Xong')}</span></span>;
   const o = tom.dangO;
-  const mo = o?.viec ? moViec?.(o.viec) ?? moRieng?.({ ...o.viec, han: o.han }) ?? null : null;
+  const em = { id: tom.em, ten: '', lop: null };   // KC-3: HV của tuyến — nơi mở tự điền tên
+  const mo = o?.viec ? moViec?.(o.viec, em) ?? moRieng?.({ ...o.viec, han: o.han }, em) ?? null : null;
   const ten = o ? dich(buocNgan(o.ten)) : '';
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">

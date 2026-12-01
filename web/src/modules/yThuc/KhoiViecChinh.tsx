@@ -6,6 +6,7 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import type { ChaSos } from './kieu.ts';
+import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 
 /**
  * N91 (chủ SP 30/11) — VIỆC CHÍNH "SOS · {HV}" đầu khối Tuyến Phối hợp SOS (mọi việc con thấy mô tả). GVCN / Head: bấm chữ mô tả là sửa, bấm hạn là gia hạn
@@ -46,7 +47,7 @@ export function KhoiViecChinh({ cha: goc }: { cha: ChaSos }) {
       </div>
       {sua ? (
         <div className="grid gap-2">
-          <textarea className="field min-h-[72px] py-2" rows={3} maxLength={2000} value={nd} aria-label={t('Mô tả việc chính')} onChange={(e) => setNd(e.target.value)} />
+          <OSoan toiDa={2000} thap value={nd} ariaLabel={t('Mô tả việc chính')} onChange={setNd} />
           <span className="flex flex-wrap gap-2 max-sm:grid">
             <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" disabled={dang}
               onClick={() => void goi('mo-ta', { moTa: nd.trim() || null, moTaCu: cha.moTaTuDong ? null : cha.moTa }).then((ok) => { if (ok) setSua(false); })}>{dang ? t('Đang lưu…') : t('Lưu')}</button>
@@ -55,8 +56,8 @@ export function KhoiViecChinh({ cha: goc }: { cha: ChaSos }) {
         </div>
       ) : sua0 ? (
         <button type="button" className="m-0 whitespace-pre-line break-words border-0 bg-transparent p-0 text-left text-sm" title={t('Bấm để sửa mô tả việc chính')}
-          onClick={() => { setNd(cha.moTa ?? ''); setSua(true); }}>{cha.moTa ?? t('Chưa có mô tả')}</button>
-      ) : <p className="m-0 whitespace-pre-line break-words text-sm">{cha.moTa ?? t('Chưa có mô tả')}</p>}
+          onClick={() => { setNd(cha.moTa ?? ''); setSua(true); }}>{cha.moTa ? <ChuNhe chu={cha.moTa} /> : t('Chưa có mô tả')}</button>
+      ) : <p className="m-0 whitespace-pre-line break-words text-sm">{cha.moTa ? <ChuNhe chu={cha.moTa} /> : t('Chưa có mô tả')}</p>}
     </section>
   );
 }

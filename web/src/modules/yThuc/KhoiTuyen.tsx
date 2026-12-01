@@ -1,17 +1,19 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { ngay, mucHan } from '@shared/domain/index.ts';
+import { bacNgan, ngay, mucHan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 
 import type { BuocTuyen, TrangThaiBuoc, Tuyen } from './kieu.ts';
+import type { EmTuyen } from './moBuocChung.ts';
 import { KhoiViecChinh } from './KhoiViecChinh.tsx';
+import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 export type { Tuyen } from './kieu.ts';
 /**
  * CV-2 (N95): bấm TÊN bước = mở đủ panel của việc đó (nơi chứa danh sách việc cung cấp — trang Công việc; panel mới có "‹" về việc trước).
  * Trả null = việc không mở được ở đây (không trong danh sách người xem) → tên là chữ thường, bấm dòng vẫn bung nội dung tại chỗ.
  */
-export const MoViecBuoc = createContext<((v: { loai: string; id: number }) => (() => void) | null) | null>(null);
+export const MoViecBuoc = createContext<((v: { loai: string; id: number }, em?: EmTuyen) => (() => void) | null) | null>(null);   // KC-3: `em` = HV của tuyến (mở việc ngoài danh sách)
 
 /** Tên đọc màn của trạng thái — đọc TRƯỚC tên bước (dấu khác hình, không chỉ màu). */
 const DOC: Record<TrangThaiBuoc, string> = { xong: t('Xong'), dang: t('Đang ở bước này'), cho: t('Chưa tới lượt'), bo: t('Đã bỏ'), tam_dung: t('Tạm dừng') };
@@ -102,19 +104,21 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
       : b.han && !b.ngay ? <><span className="chu">{t('hạn')} </span>{ngay(b.han)}</>
         : b.ngay ? ngay(b.ngay) : cho ? b.chiTiet : null;
     /* CV-2 (mockup v30): tên bước ngắn, phần sau " · " của tên máy chủ thành cột chữ phụ ("Trao đổi gia đình") khi bước chưa có chi tiết. */
-    const [tenChinh, ...tenPhu] = b.ten.split(' · ');
-    const chiTiet = cho || b.trangThai === 'tam_dung' ? null : b.chiTiet ?? (tenPhu.join(' · ') || null);
+    /* KC-3 (N126 ③): nhãn bậc ngắn ở bước Tuyến — "Report 1" → "RP1" (`bacNgan`, cùng hàm dòng Công việc). */
+    const tenB = bacNgan(b.ten);
+    const [tenChinh, ...tenPhu] = tenB.split(' · ');
+    const chiTiet = cho || b.trangThai === 'tam_dung' ? null : (b.chiTiet ? bacNgan(b.chiTiet) : null) ?? (tenPhu.join(' · ') || null);
     dong.push(
       /* Cả dòng bấm được nhờ lớp phủ `::after` của nút ˅ (`.tb-mo`) — không gắn click lên <li>. */
       <li key={b.khoa} className={`tb ${LOP[b.trangThai]}${con ? ' con' : ''}`} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>
         <Dau tt={b.trangThai} />
-        <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && moViec?.(b.viec); const ten = b.chiTiet ? b.ten : tenChinh; return f
-          ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: b.ten })}>{ten}</button> : ten; })()}</span>
+        <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && !b.khongQuyen && moViec?.(b.viec, tuyen.em); const ten = b.chiTiet ? tenB : tenChinh; return f
+          ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: tenB })}>{ten}</button> : ten; })()}</span>
         <span className="tb-ct" title={chiTiet ?? undefined}>{chiTiet}</span>
         <span className="tb-ng">{nguoi}</span>
         <span className={`tb-ngay${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span>
         {coNd
-          ? <button type="button" className="tb-mo" aria-expanded={moNd} aria-label={moNd ? t('Thu gọn {ten}', { ten: b.ten }) : t('Xem nội dung {ten}', { ten: b.ten })}
+          ? <button type="button" className="tb-mo" aria-expanded={moNd} aria-label={moNd ? t('Thu gọn {ten}', { ten: tenB }) : t('Xem nội dung {ten}', { ten: tenB })}
             onClick={() => doi(b.khoa)}>
             <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth={1.6}><path d={moNd ? 'M3 7.5L6 4.5 9 7.5' : 'M3 4.5L6 7.5 9 4.5'} /></svg></button>
           : <span />}
@@ -122,15 +126,15 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
         <span className="tb-phu2"><span className="tb-phu2-t">{[b.laToi ? t('Bạn') : b.nguoi, chiTiet].filter(Boolean).join(' · ')}</span>{ngayVe ? <span className={`tb-ngay2${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span> : null}</span>
       </li>,
     );
-    if (moNd) dong.push(<li key={`nd-${b.khoa}`} className="nd">{rieng ? <div className="nd-rieng">{rieng}</div> : <div className="nd-than">{b.noiDung
-      ?? [DOC[b.trangThai], b.laToi ? t('Bạn') : b.nguoi, b.ngay ? ngay(b.ngay) : b.han ? `${t('hạn')} ${ngay(b.han)}` : null, chiTiet].filter(Boolean).join(' · ')}</div>}</li>);
+    if (moNd) dong.push(<li key={`nd-${b.khoa}`} className="nd">{rieng ? <div className="nd-rieng">{rieng}</div> : <div className="nd-than">{b.noiDung ? <ChuNhe chu={b.noiDung} />
+      : [DOC[b.trangThai], b.laToi ? t('Bạn') : b.nguoi, b.ngay ? ngay(b.ngay) : b.han ? `${t('hạn')} ${ngay(b.han)}` : null, chiTiet].filter(Boolean).join(' · ')}</div>}</li>);
   });
 
   return (
     <section className={`tn ${className ?? ''}`} aria-label={t('Tuyến · {ten}', { ten: tuyen.tieuDe })}>
       <div className="tn-dau">
         <h3>{t('Tuyến')}</h3>
-        <span className="ten-tn">{tuyen.tieuDe.split(/( · | → )/).map((x, i) => (i % 2 ? x : <span key={i} className="whitespace-nowrap">{x}</span>))}</span>   {/* LPB-2b: mỗi mã lớp / mã tuần một khối, không bẻ giữa "MB FT 105" */}
+        <span className="ten-tn">{bacNgan(tuyen.tieuDe).split(/( · | → )/).map((x, i) => (i % 2 ? x : <span key={i} className="whitespace-nowrap">{x}</span>))}</span>   {/* LPB-2b: mỗi mã lớp / mã tuần một khối, không bẻ giữa "MB FT 105" */}
         <span className="phai">
           <span className="tien">{t('Xong')} <b>{tuyen.xong}/{tuyen.tong}</b></span>
           <NutLuat label={t('Về tuyến')} phai>

@@ -133,6 +133,8 @@ export async function runPrVn3Tests(t: YThucTestKit) {
         await goi();   // lần đầu có thể ghi (quét lệnh / vắng / hết hạn) — so ở trạng thái đã ổn định
         const { st, j } = await goi();
         const w: any = JSON.parse(JSON.stringify(myWork(loadPrincipal(pr.userId), q ? { nguoi: 'tat-ca' } : {})));
+        /* KC-1b (N127): route "Tất cả" thêm `khanDuoc` (ai bật / tắt được Khẩn việc theo luật — `ganKhanDuoc`, 0 câu) — so phần còn lại. */
+        for (const x of j.dong as any[]) for (const y of [x, ...(x.con ?? [])]) delete y.khanDuoc;
         assert(st === 200 && !('items' in j) && !('groups' in j), `${st} · ${Object.keys(j)}`);
         const lech = (j.dong as any[]).findIndex((x, i) => JSON.stringify(x) !== JSON.stringify(w.dong[i]));
         assert(j.dong.length === w.dong.length && lech < 0 && JSON.stringify(j.summary) === JSON.stringify(w.summary),

@@ -52,7 +52,7 @@ export function tinhTrangLop(classId: number) {
             (SELECT COUNT(*) FROM lo_trinh_tiep_theo WHERE class_id = ?1 OR lop_du_kien_id = ?1) AS lo_trinh,
             (SELECT COUNT(*) FROM lenh_chuyen_lop WHERE lop_nguon_id = ?1 OR lop_dich_id = ?1) AS lenh,
             (SELECT COUNT(*) FROM classes WHERE previous_class_id = ?1) AS hoc_tiep,
-            (SELECT COUNT(*) FROM mini_test m JOIN assessment_attempts a ON a.id = m.tu_attempt_id WHERE a.class_id = ?1 AND m.ty_le IS NULL) AS mini,
+            (SELECT COUNT(*) FROM mini_test m JOIN assessment_attempts a ON a.id = m.tu_attempt_id WHERE a.class_id = ?1 AND m.ty_le IS NULL AND m.khong_lam IS NULL) AS mini,   -- N131 PR-2: "Không làm" thôi treo
             (SELECT COUNT(*) FROM lenh_chuyen_lop WHERE lop_nguon_id = ?1 AND trang_thai = 'cho') AS cho_n,
             (SELECT MIN(tuan_bat_dau) FROM lenh_chuyen_lop WHERE lop_nguon_id = ?1 AND trang_thai = 'cho') AS cho_tu`,
   ).get(classId) as Record<string, number> & { cho_tu: string | null };

@@ -23,8 +23,10 @@ import { useSession } from '../../lib/session.tsx';
 import { DaiChoDuyet, DaiTamDung, DongLienHe, DongThongTin, ThanhViec, viecSangPanel, type Viec } from './DauHoSo.tsx';
 import { NutTask } from '../congViec/NutTask.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
-import { DemViecPanel, PanelViec60 } from '../../ui/KhungPanel.tsx';
+import { DemViecPanel, PanelViec60, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
+import { tenBoEm } from '../congViec/DanhSachViec.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
+import { moBuocChung, type EmTuyen } from '../yThuc/moBuocChung.ts';
 import { khopBuoc } from '../congViec/lamTaiCho.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { NganCase } from './NganCaseLuoi.tsx';
@@ -158,6 +160,8 @@ export default function StudentDetailPage() {
   const yThuc = useApi<{ canRecord?: boolean; coTheBao?: boolean; coTheHoi?: boolean; gvcn?: string | null; bac?: number; bacNhan?: string | null; deXuat?: { status: string } | null }>(id && (data?.xemYThuc ?? xemYtVai) ? `/students/${id}/y-thuc?pham-vi=tat-ca` : null   /* N126 ㉖b: cùng URL tab Ý thức (xem hết) — một request */, [id, data?.xemYThuc ?? xemYtVai]);
   /* GD-7 (③ R3.2): việc đang mở ở panel việc tại chỗ + danh sách lúc mở (để "Việc tiếp ›" đi đúng thứ tự khi việc vừa xong rời danh sách). */
   const [viecMo, setViecMo] = useState<{ it: WorkItem; ds: Viec[] } | null>(null);
+  /* KC-3 (critique P2-1, N95): mở bước từ trong panel → "‹" về việc trước (như Công việc). */
+  const [truocHs, setTruocHs] = useState<WorkItem | null>(null);
 
   /*
    * MỞ ĐÚNG ĐỢT / ĐÚNG KỸ NĂNG (R7, R8c) — cuộn một lần khi dữ liệu vừa có cho ĐÚNG cặp `dot`/`kn`
@@ -258,9 +262,12 @@ export default function StudentDetailPage() {
     else if (m.loai === 'duong') navigate(m.href);
   };
   /* ĐB-1 (v31 b1): tên bước ở tab Ý thức (dòng Đang chờ, Phối hợp, khối Tuyến) mở CÙNG panel việc như "Việc cần làm" khi việc của người xem; không → null (nơi gọi tự mở panel theo quyền). */
-  const moBuoc = (v: { loai: string; id: number }) => {
+  const moBuoc = (v: { loai: string; id: number }, em?: EmTuyen) => {
     const x = dsViec.find((y) => { const w = viecSangPanel(y, emHs); return !!w && khopBuoc(v, w); });
-    return x ? () => lamViec(x) : null;
+    if (x) return () => lamViec(x);
+    /* KC-3 (N126 ①): bước không trong "Việc cần làm" của hồ sơ → CÙNG panel việc từ bước (quyền máy chủ). */
+    return em ? moBuocChung(v, { ...em, ten: em.ten || data.fullName, lop: em.lop ?? data.currentClass?.code ?? null },
+      (w) => { if (viecMo && viecMo.it.key !== w.key) setTruocHs(viecMo.it); setViecMo({ it: w, ds: [] }); }, (chu) => toast.push('error', chu)) : null;
   };
   /* "Việc tiếp ›": việc kế sau việc đang mở trong danh sách lúc mở, còn trong danh sách mới và mở được tại panel. */
   const keTiep = viecMo ? viecMo.ds.slice(viecMo.ds.findIndex((x) => x.key === viecMo.it.key) + 1)
@@ -425,7 +432,7 @@ export default function StudentDetailPage() {
               một hàng ở đây thì phải cuộn xuống chỗ khác mới thấy kết quả.
             */}
             {/* PR-LT2b (M-05): ô Mini Test ở đầu tab (lộ trình mới có bổ trợ miễn phí) · hộp Kết luận khoá (lớp thường đã có điểm Cuối khoá). */}
-            {data.miniTest && <MiniTestO mt={data.miniTest} onGhi={(caseId, paId) => setOpenCase({ caseId, paId, viec: 'ghi-ket-qua' })} />}
+            {data.miniTest && <MiniTestO mt={data.miniTest} onGhi={(caseId, paId) => setOpenCase({ caseId, paId, viec: 'ghi-ket-qua' })} onMoCase={(caseId) => setOpenCase({ caseId })} />}
             {data.cuoiKhoa && (data.cuoiKhoa.scored > 0 || data.cuoiKhoa.lenFt) && (
               <KetLuanKhoa studentId={data.id} studentName={data.fullName} lop={data.cuoiKhoa.lop ?? data.currentClass?.code ?? null} classId={data.currentClass?.id ?? null} ct={data.cuoiKhoa.ct ?? cy.programmeCode ?? null}
                 cuoiKhoa={data.cuoiKhoa} coTheKetLuan={!!data.viewer?.coTheKetLuan} onDoi={reload} />
@@ -528,13 +535,13 @@ export default function StudentDetailPage() {
       {/* GD-7: panel việc của Công việc, tại hồ sơ — lưu xong tải lại hồ sơ + bảng kỹ năng (thanh việc, cột Case cùng nguồn).
           ĐB-1 (N101 + N115; chủ SP 02/12 "giữ như cũ ở trang học thuật, không thiên về công việc quá mức"): CHỈ việc mở từ "Việc cần làm" (và tab Ý thức, dưới)
           rộng 60 % như Công việc; Case mở từ tab Học thuật / Hành trình / `?case=`, Bàn giao, Bước tiếp, Lịch MT giữ bề rộng cũ. */}
-      <PanelViec60.Provider value>
+      <PanelViec60.Provider value><MoViecBuoc.Provider value={moBuoc}><QuayLaiPanel.Provider value={truocHs && viecMo ? { nhan: tenBoEm(truocHs), onClick: () => { setViecMo({ it: truocHs, ds: [] }); setTruocHs(null); } } : null}>{/* KC-3 (N126 ①): Tuyến trong panel cũng bấm được bước */}
       {/* v31 d2: đầu panel "i / n" như hồ sơ lớp — vị trí việc trong danh sách lúc mở. */}
       {viecMo && <DemViecPanel.Provider value={{ i: viecMo.ds.findIndex((x) => x.key === viecMo.it.key) + 1, n: viecMo.ds.length, nhan: t('Việc cần làm') }}>
-        <PanelViec key={viecMo.it.key} it={viecMo.it} onDong={() => setViecMo(null)} onDaLam={daLamViec}
+        <PanelViec key={viecMo.it.key} it={viecMo.it} onDong={() => { setViecMo(null); setTruocHs(null); }} onDaLam={daLamViec}
           onTiep={keTiep ? () => lamViec(keTiep, viecMo.ds) : null} />
       </DemViecPanel.Provider>}
-      </PanelViec60.Provider>
+      </QuayLaiPanel.Provider></MoViecBuoc.Provider></PanelViec60.Provider>
       {!viecMo && !ngan && nutTask('noi')}
 
       {giaHan && data.sauThi && (
