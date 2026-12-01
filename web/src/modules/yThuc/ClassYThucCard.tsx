@@ -32,6 +32,7 @@ import { gioVnNay, lucVn } from '../congViec/gioVn.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { NutChu } from '../../ui/KhuonViec.tsx';
 import { dich, dichChu, t } from '@shared/i18n/index.ts';
+import { moBuocChung, type EmTuyen } from './moBuocChung.ts';
 const PanelDuyet = lazyHop(() => import('../duyet/HopChoDuyet.tsx').then((x) => x.PanelDuyet));
 const PanelBaoPhTvv = lazyHop(() => import('../congViec/PanelBaoPhTvv.tsx').then((x) => x.PanelBaoPhTvv));
 
@@ -220,7 +221,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
    * (PR4: Xác nhận xử lý · Đã thực hiện · Trả lời tình hình) → CÙNG panel việc v30, dòng dựng từ dữ liệu đã tải (`viecCuaBuoc`, 0 request) · Trao đổi với PH:
    * panel Trao đổi với PH (v30). Không quyền → tên là chữ thường.
    */
-  const moRieng = (v: { loai: string; id: number; han?: string | null }): (() => void) | null => {
+  const moRieng = (v: { loai: string; id: number; han?: string | null }, em?: EmTuyen): (() => void) | null => {
     const w = viecLop.data?.cuaToi?.find((y) => khopBuoc(v, y));
     if (w) return () => setViecMo(w);
     const moViec = (sid: number, cauHoi?: string) => () => setViecMo(viecCuaBuoc<WorkItem>(v, { em: { id: sid, ten: emLop.get(sid)?.ten ?? tra.em.get(sid)?.ten ?? '' }, lop: { id: classId, code: d.classCode }, cauHoi }));
@@ -236,7 +237,9 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
       if (x?.coTheTraLoi) return moViec(x.studentId, x.noiDung);
       if (x?.baoPh?.coTheGhi) return () => setBaoPh({ viecId: x.baoPh!.id, studentId: x.studentId, ten: emLop.get(x.studentId)?.ten ?? '', han: x.han ?? homNay });
     }
-    return null;
+    /* KC-3 (N126 ①): loại khác (Meeting · Trả lại · Nhận thông tin · Phối hợp) → CÙNG panel việc từ bước (quyền máy chủ). Bốn loại trên giữ luật quyền sẵn có. */
+    if (!em || v.loai === 'xu_ly' || v.loai === 'da_thuc_hien' || v.loai === 'bao_ph' || v.loai === 'tinh_hinh') return null;
+    return moBuocChung(v, { ...em, ten: em.ten || (emLop.get(em.id)?.ten ?? tra.em.get(em.id)?.ten ?? ''), lop: em.lop ?? d.classCode }, (w) => setViecMo(w));
   };
   const moVp = (v: VpO, nut: HTMLElement) => setVpMo((c) => (c?.id === v.id ? null : { id: v.id, neo: { current: nut } }));
 

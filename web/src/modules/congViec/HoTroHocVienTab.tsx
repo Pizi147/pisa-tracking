@@ -41,6 +41,7 @@ const DsTheoDoi = lazyHop(() => import('./TabTheoDoi.tsx').then((x) => x.DsTheoD
 const PanelTheoDoi = lazyHop(() => import('./TabTheoDoi.tsx').then((x) => x.PanelTheoDoi));
 import { khopBuoc, lamTaiCho, moCaDong } from './lamTaiCho.ts';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
+import { moBuocChung, type EmTuyen } from '../yThuc/moBuocChung.ts';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { BaoHoanTac, DaiVuaLuu, ViecVuaLuu, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
 import { useToast } from '../../ui/Toast.tsx';
@@ -462,10 +463,13 @@ export function HoTroHocVienTab() {
   const chaNgoai = (id: number): WorkItem | null => chon && chon.studentId !== null ? {
     ...chon, key: `sos_cha:${id}`, group: 'phoi_hop_sos', attemptId: id, tieuDe: `SOS · ${chon.studentName}`, due: null, con: undefined, viecId: undefined, mine: false, ownerId: null, owner: null,   // ownerId null: không rơi vào tóm tắt "theo dõi việc người khác" — quyền do máy chủ (coTheSua)
   } : null;
-  const moBuoc = (v: { loai: string; id: number }) => {
+  const moBuoc = (v: { loai: string; id: number }, em?: EmTuyen) => {
     const x = v.loai === 'sos_cha' ? phang(dsGoc).find((y) => y.key === `sos_cha:${v.id}`) ?? chaNgoai(v.id)   // N91: việc chính "SOS · {HV}" (khoá = lượt)
       : phang(dsGoc).find((y) => khopBuoc(v, y) && lamTaiCho(y));
-    return x && x.key !== viec ? () => boChuRoi(() => { if (!phang(dsGoc).some((y) => y.key === x.key)) ngoai.current.set(x.key, x); setTruoc(chon); mo(x); }) : null;
+    const moX = (w: WorkItem) => boChuRoi(() => { if (!phang(dsGoc).some((y) => y.key === w.key)) ngoai.current.set(w.key, w); setTruoc(chon); mo(w); });
+    if (x) return x.key !== viec ? () => moX(x) : null;
+    /* KC-3 (N126 ①): việc của bước không trong danh sách người xem (đã xong · người khác · ngoài phạm vi lọc) → dòng tối thiểu từ bước, CÙNG panel; quyền máy chủ. */
+    return em ? moBuocChung(v, em, (w) => { if (w.key !== viec) moX(w); }, (chu) => toast.push('error', chu)) : null;
   };
   /* NHẸ HƠN PR-2a ([XM-C] đề xuất): Admin bấm dòng Nhập điểm → panel lớp (em · thiếu · người phụ trách); "Nhập điểm ›" mở lưới cũ — nhớ theo việc đang mở. */
   useEffect(() => { setHet(null); }, [viec]);

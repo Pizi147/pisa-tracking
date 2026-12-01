@@ -25,6 +25,7 @@ import { NutTask } from '../congViec/NutTask.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { DemViecPanel, PanelViec60 } from '../../ui/KhungPanel.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
+import { moBuocChung, type EmTuyen } from '../yThuc/moBuocChung.ts';
 import { khopBuoc } from '../congViec/lamTaiCho.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { NganCase } from './NganCaseLuoi.tsx';
@@ -258,9 +259,11 @@ export default function StudentDetailPage() {
     else if (m.loai === 'duong') navigate(m.href);
   };
   /* ĐB-1 (v31 b1): tên bước ở tab Ý thức (dòng Đang chờ, Phối hợp, khối Tuyến) mở CÙNG panel việc như "Việc cần làm" khi việc của người xem; không → null (nơi gọi tự mở panel theo quyền). */
-  const moBuoc = (v: { loai: string; id: number }) => {
+  const moBuoc = (v: { loai: string; id: number }, em?: EmTuyen) => {
     const x = dsViec.find((y) => { const w = viecSangPanel(y, emHs); return !!w && khopBuoc(v, w); });
-    return x ? () => lamViec(x) : null;
+    if (x) return () => lamViec(x);
+    /* KC-3 (N126 ①): bước không trong "Việc cần làm" của hồ sơ → CÙNG panel việc từ bước (quyền máy chủ). */
+    return em ? moBuocChung(v, em, (w) => setViecMo({ it: w, ds: [] })) : null;
   };
   /* "Việc tiếp ›": việc kế sau việc đang mở trong danh sách lúc mở, còn trong danh sách mới và mở được tại panel. */
   const keTiep = viecMo ? viecMo.ds.slice(viecMo.ds.findIndex((x) => x.key === viecMo.it.key) + 1)
@@ -528,13 +531,13 @@ export default function StudentDetailPage() {
       {/* GD-7: panel việc của Công việc, tại hồ sơ — lưu xong tải lại hồ sơ + bảng kỹ năng (thanh việc, cột Case cùng nguồn).
           ĐB-1 (N101 + N115; chủ SP 02/12 "giữ như cũ ở trang học thuật, không thiên về công việc quá mức"): CHỈ việc mở từ "Việc cần làm" (và tab Ý thức, dưới)
           rộng 60 % như Công việc; Case mở từ tab Học thuật / Hành trình / `?case=`, Bàn giao, Bước tiếp, Lịch MT giữ bề rộng cũ. */}
-      <PanelViec60.Provider value>
+      <PanelViec60.Provider value><MoViecBuoc.Provider value={moBuoc}>{/* KC-3 (N126 ①): Tuyến trong panel cũng bấm được bước */}
       {/* v31 d2: đầu panel "i / n" như hồ sơ lớp — vị trí việc trong danh sách lúc mở. */}
       {viecMo && <DemViecPanel.Provider value={{ i: viecMo.ds.findIndex((x) => x.key === viecMo.it.key) + 1, n: viecMo.ds.length, nhan: t('Việc cần làm') }}>
         <PanelViec key={viecMo.it.key} it={viecMo.it} onDong={() => setViecMo(null)} onDaLam={daLamViec}
           onTiep={keTiep ? () => lamViec(keTiep, viecMo.ds) : null} />
       </DemViecPanel.Provider>}
-      </PanelViec60.Provider>
+      </MoViecBuoc.Provider></PanelViec60.Provider>
       {!viecMo && !ngan && nutTask('noi')}
 
       {giaHan && data.sauThi && (
