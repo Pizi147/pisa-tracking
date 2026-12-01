@@ -21,4 +21,5 @@ export const EN_DB_1 = {
   'Ý thức đang chờ': 'Conduct waiting',
   'Đã xem {n} vi phạm': 'Seen {n} violation(s)',
   'đã báo PH': 'parents told',
+  'Không có lượt nào chưa xong.': 'No open rounds.',
 } as const;

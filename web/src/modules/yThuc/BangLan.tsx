@@ -305,8 +305,9 @@ export function TomLanXuLy({ ngayVp, gvcn, nhan, ngayXl, choHead }: {
 export const chuMoc = (bac: number, coViPham = true): string => nhanMocViPham(bac, dich) ?? (coViPham ? t('Chưa có mốc') : t('Chưa có vi phạm'));   // PTA 12/11: có vi phạm mà chưa tới mốc → "Chưa có mốc"
 
 /** Chip mốc cạnh tên em → hộp nhỏ tại chỗ (thang, Khai bậc, Lịch sử của em). */
-export function ChipBac({ bac, ten, children }: { bac: number; ten: string; children: (dong: () => void) => ReactNode }) {
-  const nhan = chuMoc(bac);
+export function ChipBac({ bac, ten, ngan, children }: { bac: number; ten: string; /** v31 a1: nhãn gọn ("Report 1", "WL 2" — WL nền đỏ nhạt), không ▾. */ ngan?: string; children: (dong: () => void) => ReactNode }) {
+  const nhan = ngan ?? chuMoc(bac);
+  const wl = !!ngan && /^WL/.test(ngan);
   const [mo, setMo] = useState(false);
   const hop = useRef<HTMLSpanElement>(null);
   const nut = useRef<HTMLButtonElement>(null);
@@ -322,8 +323,9 @@ export function ChipBac({ bac, ten, children }: { bac: number; ten: string; chil
     <span ref={hop} className="relative inline-block max-w-full">
       <button ref={nut} type="button" aria-expanded={mo} aria-haspopup="dialog" aria-label={`${t('Thang xử lý vi phạm')} · ${ten} · ${nhan}`} onClick={() => setMo((x) => !x)}
         /* KHONG-TRAN-CHU (chủ SP 15/11): mốc dài ("REPORT 4 + MEETING CX/GĐCN") xuống dòng TRONG khung — cao tự giãn, căn trái, ▾ giữ cuối; không cao cố định. */
-        className={`inline-flex min-h-6 max-w-full items-center gap-1 rounded-md border bg-transparent px-2 py-[3px] text-left text-xs leading-snug appearance-none max-sm:min-h-11 ${bac > 0 ? 'font-semibold text-slate-100' : 'font-medium text-slate-400'}`} style={{ borderColor: 'var(--line-strong)' }}>
-        <span className="min-w-0">{nhan}</span><span aria-hidden className="shrink-0 text-xs text-slate-500">▾</span>
+        className={`inline-flex min-h-6 max-w-full items-center gap-1 rounded-md border px-2 py-[3px] text-left text-xs leading-snug appearance-none max-sm:min-h-11 ${wl ? 'font-bold text-late' : bac > 0 ? 'font-semibold text-slate-100' : 'font-medium text-slate-400'}`}
+        style={wl ? { borderColor: 'rgb(var(--bad-line-rgb))', background: 'rgb(var(--bad-bg-rgb))' } : { borderColor: 'var(--line-strong)', background: ngan ? 'var(--surface-2)' : 'transparent' }}>
+        <span className="min-w-0">{nhan}</span>{!ngan && <span aria-hidden className="shrink-0 text-xs text-slate-500">▾</span>}
       </button>
       {mo && (
         <NoiTren ref={noi} neo={nut} cach={8} role="dialog" aria-label={t('Thang xử lý vi phạm')} className="grid w-[min(460px,85vw)] gap-2.5 rounded-[10px] border px-3.5 py-3 shadow-xl"
@@ -357,13 +359,17 @@ export function DauCotEm({ ph, khongHv = false }: { ph?: ReactNode; /** Hồ sơ
 }
 
 /** Khối một em (em còn bước chưa xong): ô Học viên đứng cả khối, các lần xếp dọc, `cuoi` = thanh lịch sử + lịch sử mở. `mo` = mở từ việc / thông báo. */
-export function KhoiEm({ id, ten, hv, mo, children, cuoi }: { id: string; ten: string; hv: ReactNode; mo?: boolean; children: ReactNode; cuoi?: ReactNode }) {
+/**
+ * v31 a1 (`.khoi-em`): MỘT khối mỗi HV — cột Học viên 200 px (tên · chip bậc · "Lịch sử · n") | các dòng `DongYt31` (khung đo riêng); lịch sử mở dưới dòng.
+ * < 900 px khung: xếp dọc. `gon`: HV không còn gì chờ (một dòng "✓ …").
+ */
+export function KhoiEm({ id, ten, hv, mo, gon = false, children, cuoi }: { id: string; ten: string; hv: ReactNode; mo?: boolean; gon?: boolean; children: ReactNode; cuoi?: ReactNode }) {
   return (
     <article id={id} aria-label={ten}
-      className={`scroll-mt-24 overflow-hidden rounded-[10px] border surface-2 ${LUOI_KHOI} ${mo ? 'border-[color:var(--accent)] shadow-[0_0_0_1px_var(--accent)]' : ''}`}
-      style={mo ? undefined : { borderColor: 'var(--line-strong)' }}>
-      <div className={`min-w-0 px-4 py-3.5 max-sm:px-3 [@container(min-width:1220px)]:border-r`} style={{ borderColor: 'var(--line)' }}>{hv}</div>
-      <div className="min-w-0">{children}{cuoi}</div>
+      className={`scroll-mt-24 overflow-hidden rounded-[10px] border [@container(min-width:900px)]:grid [@container(min-width:900px)]:grid-cols-[200px_minmax(0,1fr)] ${mo ? 'border-[color:var(--accent)] shadow-[0_0_0_1px_var(--accent)]' : ''}`}
+      style={{ ...(mo ? {} : { borderColor: 'var(--line)' }), background: 'var(--surface)' }}>
+      <div className={`min-w-0 px-4 max-sm:px-3 ${gon ? 'py-2.5' : 'py-3'}`}>{hv}</div>
+      <div className="min-w-0 [container-type:inline-size]">{children}{cuoi}</div>
     </article>
   );
 }
@@ -447,7 +453,7 @@ export function TheLoai({ loai, so }: { loai: 'vp' | 'nn' | 'th' | 'hoi'; so?: n
 export function TabNho<K extends string>({ value, onChange, muc }: { value: K; onChange: (k: K) => void; muc: { key: K; nhan: string; ngan?: string; so?: number | null }[] }) {
   return (
     /* GD-4c: dáng chung `HangTab` (H1) — tab con trong khối, đệm theo khối. */
-    <HangTab ariaLabel={t('Ý thức & Phối hợp')} value={value} onChange={onChange} className="px-4 pt-3 max-sm:px-2 max-sm:pt-2"
+    <HangTab ariaLabel={t('Ý thức & Phối hợp')} value={value} onChange={onChange} className="pt-1"
       tabs={muc.map((m) => ({ key: m.key, label: m.nhan, ngan: m.ngan, so: m.so }))} />
   );
 }
