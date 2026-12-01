@@ -1397,7 +1397,7 @@ function xinXoa(p: Principal, the: { doiTuongLoai: 'sos_case' | 'intervention' |
   duLieu: Record<string, unknown>) {
   return tx(() => {
     const id = taoYeuCau(db(), { loai: 'xin_xoa', ...the, hocVienId: c.eff_student_id, lopId: c.class_id, nguoiXin: p.userId, duLieu });
-    if (id === null) throw badRequest('Đã gửi Head duyệt xoá — đang chờ.');
+    if (id === null) throw badRequest('Đã gửi Head duyệt xoá — đang chờ; muốn thôi thì Rút ở thẻ Chờ duyệt.');   // ④d
     writeAudit({ actorUserId: p.userId, action: 'xin_xoa.request', entityType: the.doiTuongLoai === 'sos_case' ? 'sos_case' : the.doiTuongLoai === 'case_followup' ? 'case_followup' : 'case_intervention',
       entityId: the.doiTuongId, entityLabel: String(duLieu.ten ?? ''), after: { yeuCauId: id } });
     return { ok: true as const, choDuyet: true as const, yeuCauId: id };
@@ -4870,7 +4870,7 @@ export function hoanTacKetQua(p: Principal, followupId: number) {
   const caseId = tx(() => {
     /* OV-13b: lần ghi kèm đề xuất đổi PA mà QL đã duyệt — PA mới đang chạy, PA gốc đã khép: không đảo được (nói trước câu chặn chung). */
     if (conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'de_xuat_pa' AND trang_thai = 'duyet' AND json_extract(du_lieu, '$.followupId') = ?`).get(followupId)) {
-      throw badRequest('Head đã duyệt đổi PA — không hoàn tác được.');
+      throw badRequest('Head đã duyệt đổi PA — nhờ Head Huỷ quyết định (Chờ duyệt › Đã quyết) rồi Hoàn tác.');   // PTA 03/12 (④b): lối lui = Head huỷ quyết định
     }
     const x = nguCanhSuaKetQua(p, followupId);
     if (x.chanDoi) throw badRequest(x.chanDoi);

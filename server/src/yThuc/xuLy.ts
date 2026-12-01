@@ -1209,7 +1209,8 @@ export function huyThuHoiYThuc(p: Principal, measureId: number): void {
     `SELECT 1 FROM measure_violations mv JOIN discipline_measures x ON x.id = mv.measure_id
       WHERE mv.violation_id IN (${vIds.map(() => '?').join(',')}) AND x.id != ? AND x.status IN ('done', 'cho_duyet', 'da_duyet') LIMIT 1`,
   ).get(...vIds, measureId);
-  if (dung) throw badRequest('Vi phạm của lần này đã nằm trong lần xử lý khác — không huỷ quyết định được.');
+  /* PTA 03/12 (④a): giữ chặn (toàn vẹn dữ liệu — một vi phạm một lần xử lý) nhưng nói lần kia + bước tiếp. */
+  if (dung) throw badRequest('Vi phạm của lần này đã nằm trong một lần xử lý mới hơn — rút các vi phạm đó khỏi lần mới (Sửa vi phạm ở lần đó) rồi huỷ quyết định.');
   /* RKC-3a: đã khai cấp bậc sau khi thu hồi → vẫn huỷ được (bậc = max(lần xử lý, bậc khai), không đếm hai lần) — trước đây chặn. */
   const ve = m.performed_on ? 'done' : 'da_duyet';
   const doi = db().prepare(`UPDATE discipline_measures SET status = ?, updated_at = ? WHERE id = ? AND status = 'thu_hoi'`).run(ve, nowIso(), measureId).changes;

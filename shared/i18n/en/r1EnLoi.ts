@@ -299,6 +299,7 @@ export const EN_R1_EN_LOI = {
   'Chỉ người vừa thêm PA hoàn tác được — Head dùng "Xoá PA".': 'Only the person who just added the PA can undo it — Heads use "Delete PA".',
   'PA do hệ thống tạo — không hoàn tác được.': 'System-created PA — cannot be undone.',
   'Đã quá thời gian hoàn tác.': 'The undo time has passed.',
+  'Đã quá thời gian hoàn tác — xoá PA (người phụ trách / Head) hoặc gửi Xin xoá.': 'The undo time has passed — delete the plan (owner / Head) or send a delete request.',
   'PA đã có kết quả — không hoàn tác được.': 'The PA already has a result — cannot be undone.',
   'Head đã trả lời đề xuất — không hoàn tác được.': 'The Head has already answered the proposal — cannot be undone.',
   'PA đề xuất thay PA khác — rút ở thẻ Chờ duyệt.': 'This PA was proposed to replace another — withdraw it from the approval card.',

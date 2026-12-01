@@ -6,6 +6,8 @@ const soNhieu = (n: unknown, mot: string, nhieu: string) => `${n} ${Number(n) ==
 export const EN_XOA_CASE_PA = {
   'Xin xoá': 'Delete request',
   'Đã gửi Head duyệt xoá — đang chờ.': 'Already sent to the Head to approve deletion — waiting.',
+  'Đã gửi Head duyệt xoá — đang chờ; muốn thôi thì Rút ở thẻ Chờ duyệt.': 'Already sent to the Head to approve deletion — waiting; to cancel, Withdraw on the approval card.',
+  'Head đã duyệt đổi PA — nhờ Head Huỷ quyết định (Chờ duyệt › Đã quyết) rồi Hoàn tác.': 'The Head approved the plan change — ask the Head to Undo the decision (Approvals › Decided), then undo.',
   'Bạn không có quyền xoá Case này.': 'You do not have permission to delete this case.',
   'Bạn không có quyền xoá PA này.': 'You do not have permission to delete this plan.',
   'Đã gửi Head duyệt xoá PA': 'Sent to Head to approve deleting the plan',
@@ -18,6 +20,9 @@ export const EN_XOA_CASE_PA = {
   'Thao tác khác · {ten}': 'More actions · {ten}',
   'Không tìm thấy kết quả PA.': 'PA result not found.',
   'Bạn không có quyền xoá kết quả PA này.': 'You do not have permission to delete this PA result.',
+  'Bạn không có quyền xoá Case này — nhờ người phụ trách Case hoặc Head.': 'You cannot delete this case — ask the case owner or the Head.',
+  'Bạn không có quyền xoá PA này — nhờ người phụ trách Case hoặc Head.': 'You cannot delete this plan — ask the case owner or the Head.',
+  'Bạn không có quyền xoá kết quả PA này — nhờ người đã ghi hoặc Head.': 'You cannot delete this PA result — ask the person who recorded it or the Head.',
   'Chỉ Head xoá được kết quả PA.': 'Only a Head can delete PA results.',
   'Case đã hoàn thành — Mở lại Case trước khi xoá kết quả gần nhất.': 'The case is complete — reopen it before deleting the latest result.',
   'Lần ghi này đã Thay PA — dùng Sửa kết quả để bỏ Thay PA.': 'This entry replaced the plan — use Edit result to undo the replacement.',
