@@ -343,11 +343,8 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   const ct = tiep?.chiThieu ?? null;
   /* Ô thiếu chốt lúc mở (cùng luật con trỏ ở trên / `missingForStudent`) — gõ xong ô không nhảy sang mục gập. */
   /* VH3 (#8): máy chủ đòi Tuần / Target theo lộ trình ĐANG CHẠY; hồ sơ có thể chỉ có lộ trình cũ đã đóng (hoặc không có) → web không thấy ô thiếu nào — thì chỉ đường Lộ trình mới. */
-  const [thieuLucMo] = useState<string[]>(() => {
-    if (!ct) return [];
-    const o = [!student.dob && 'ngay-sinh', !student.email?.trim() && 'email', cycle && !tuanCu && 'tuan', cycle && !cycle.ratio && !targetCu && !kckCu && 'target'].filter((x): x is string => !!x);
-    return !cycle || !o.length ? [...o, 'lo-trinh'] : o;
-  });
+  const [thieuLucMo] = useState<string[]>(() => !ct ? [] : ((o: string[]) => (!cycle || !o.length ? [...o, 'lo-trinh'] : o))(
+    [!student.dob && 'ngay-sinh', !student.email?.trim() && 'email', cycle && !tuanCu && 'tuan', cycle && !cycle.ratio && !targetCu && !kckCu && 'target'].filter((x): x is string => !!x)));
   const [busy, setBusy] = useState(false);
   /* Lỗi máy chủ gắn đúng ô (câu lỗi mở đầu bằng tên ô); gõ lại thì bỏ. */
   const [loiMay, setLoiMay] = useState<{ khoa: string; nhan: string; lyDo: string } | null>(null);
@@ -642,8 +639,8 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
           <div className="flex min-w-0 flex-col gap-3">
             {an('ngay-sinh') && oNgaySinh}
             {an('email') && oEmail}
-            {/* VH3 (#9): không quyền đổi tuần — nói ai sửa được (QL · GVCN · TVV, `doiTuanBatDau`). */}
-            {an('tuan') && (doiTuan ? oTuan : <p className="m-0 text-sm text-slate-300">{t('Tuần bắt đầu')}: <span className="text-slate-500">{t('chưa có — QL, GVCN hoặc TVV của HV sửa được')}</span></p>)}
+            {/* VH3 (#9): không quyền đổi tuần — nói ai sửa được (Head · GVCN · TVV, `doiTuanBatDau`). */}
+            {an('tuan') && (doiTuan ? oTuan : <p className="m-0 text-sm text-slate-300">{t('Tuần bắt đầu')}: <span className="text-slate-500">{t('chưa có — Head, GVCN hoặc TVV của HV sửa được')}</span></p>)}
             {an('target') && oTarget}
             {/* VH3 (#8): HV đang học lớp nhưng chưa có lộ trình chạy — máy chủ vẫn đòi Tuần bắt đầu (FT: Target); ô sửa chỉ có khi có lộ trình → chỉ bước thật. */}
             {an('lo-trinh') && <p className="m-0 text-sm text-slate-300">{t('Tuần bắt đầu · Target: HV chưa có lộ trình đang chạy —')} <Link className="link font-semibold" to={duongHoSoHocVien(student.id)}>{t('mở Lộ trình mới ở hồ sơ HV ›')}</Link></p>}
