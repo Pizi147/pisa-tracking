@@ -236,13 +236,35 @@ export async function runPrDonBTests(t: YThucTestKit) {
     assert(sotBac.length === 0, sotBac.join(', '));
     /* UI-2 (mockup U10 K1): tab lớp — Xác nhận xử lý ở cột Việc của hàng (bắt buộc: nút chính; mới, cả khi 1 vi phạm: nút chữ dưới "Đã xem"). Q-7: gỡ kiểm chuỗi bố cục cũ. */
     /* v31 a1: tab lớp — tên bước "GVCN xử lý" mở panel Xử lý (moRieng), vi phạm chưa có việc: nút Xác nhận xử lý dưới dòng (nutXuLy). */
-    { const c = doc('web/src/modules/yThuc/ClassYThucCard.tsx'); assert(/mo\(\{ loai: 'xu-ly', studentId: v\.id \}\)/.test(c) && /mo\(\{ loai: 'xu-ly', studentId: sid,/.test(c), 'ClassYThucCard'); }
+    /* PR4 (ĐB-1): tên bước của người khác → panel việc v30 (`viecCuaBuoc`), không còn `mo({ loai: 'xu-ly', studentId: v.id })`. */
+    { const c = doc('web/src/modules/yThuc/ClassYThucCard.tsx'); assert(/mo\(\{ loai: 'xu-ly', studentId: sid,/.test(c), 'ClassYThucCard'); }
     /* UI-3 (mockup U10 K3): tab HV — Xác nhận xử lý ở hàng nút dưới dải tóm tắt (cả khi mới 1 vi phạm), Thang mở bằng "Thang ›" chỉ để xem. */
     assert(/mo\(\{ loai: 'xu-ly', studentId \}\)/.test(doc('web/src/modules/yThuc/StudentYThucSection.tsx')), 'StudentYThucSection');
     /* OV-12e (mockup panel v3 §8, chủ SP 14/10): trong panel "Đề xuất QL duyệt" là nút chữ ngay sau nút chính Xác nhận xử lý (khối Cần làm). */
     /* TINH-HINH (chủ SP 12/11, mockup v20 D): bỏ nút "Đề xuất QL duyệt" — Không nâng · Vượt bậc · Ngoài thang chọn ngay trong panel. */
     const pn = doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx');
     assert(!/<NutChu[^>]*>\{t\('Đề xuất Head duyệt'\)\}/.test(pn) && /k: 'vuot'/.test(pn) && /k: 'ngoai'/.test(pn), 'panel: bốn cách, không nút Đề xuất');
+  });
+
+  /* PR4 (ĐB-1, Việc để sau đêm 02/12): hồ sơ lớp / HV — bấm tên bước của việc NGƯỜI KHÁC mà người xem có quyền (Xử lý · Đã thực hiện · Trả lời tình hình) mở CÙNG
+     panel việc v30 (`PanelViec`, khối đầu N113) thay panel Ý thức cũ; dòng việc dựng từ dữ liệu đã tải (0 request). */
+  const vb = await import('../../../web/src/modules/yThuc/viecCuaBuoc.ts');
+  check('ĐB-1 PR4 · viecCuaBuoc: Xử lý / Đã thực hiện / Trả lời tình hình → dòng việc đúng nhóm + khoá + hạn; loại khác → null; hồ sơ lớp / HV mở PanelViec', () => {
+    const o = { em: { id: 7, ten: 'An' }, lop: { id: 3, code: 'MB FT 101' }, cauHoi: 'Em học thế nào?' };
+    const xl = vb.viecCuaBuoc<any>({ loai: 'xu_ly', id: 7, han: '2026-09-20' }, o)!;
+    assert(xl.group === 'yt_xu_ly' && xl.key === 'yt_xu_ly:7' && xl.studentId === 7 && xl.due === '2026-09-20' && xl.classCode === 'MB FT 101' && !xl.mine, JSON.stringify(xl));
+    const dt = vb.viecCuaBuoc<any>({ loai: 'da_thuc_hien', id: 42 }, o)!;
+    assert(dt.group === 'yt_thuc_hien' && dt.key === 'yt_thuc_hien:42' && dt.due === null, JSON.stringify(dt));
+    const th = vb.viecCuaBuoc<any>({ loai: 'tinh_hinh', id: 9, han: null }, o)!;
+    assert(th.group === 'yt_hoi_tinh_hinh' && th.key === 'yt_hoi_tinh_hinh:9' && th.reason === 'Em học thế nào?', JSON.stringify(th));
+    assert(vb.viecCuaBuoc<any>({ loai: 'meeting', id: 1 }, o) === null, 'loại khác → null (giữ đường cũ)');
+    for (const f of ['ClassYThucCard.tsx', 'StudentYThucSection.tsx']) {
+      const c = doc(`web/src/modules/yThuc/${f}`);
+      const mr = c.slice(c.indexOf('const moRieng'), c.indexOf('return null;\n  };', c.indexOf('const moRieng')));
+      assert(/viecCuaBuoc(<\w+>)?\(/.test(mr) && !/mo\(\{ loai: 'xu-ly'/.test(mr) && !/mo\(\{ loai: 'da-thuc-hien'/.test(mr) && !/che: \{ loai: 'tra-loi'/.test(mr), `${f}: moRieng còn panel Ý thức cũ`);
+      assert(/<PanelViec /.test(c), `${f}: chưa mở PanelViec`);
+    }
+    assert(/moRieng\?\.\(\{ \.\.\.o\.viec, han: o\.han \}\)/.test(doc('web/src/modules/yThuc/DongYt31.tsx')), 'OBuoc31 truyền hạn của bước');
   });
 
   // ------------------------------------------------------------------ khối A · mã cũ Dọn-a / S3 để lại
