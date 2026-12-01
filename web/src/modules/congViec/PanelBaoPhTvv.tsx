@@ -26,6 +26,7 @@ import { DaiChiXem, DongTheoDoi, HopNho, KhoiGiaoViec, dongLichSuGiao, useGiaoVi
 import { PhanMeeting, useMeeting } from './PanelMeeting.tsx';
 import { KhoiTuyen, guiCoNoiDung, type Tuyen } from '../yThuc/KhoiTuyen.tsx';
 import { MucViecCon } from './MucViecCon.tsx';
+import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 
 /** `GET /y-thuc/bao-ph/:id` (máy chủ `xemViecBaoPh`). */
 type ViecBaoPh = {
@@ -306,7 +307,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
           <div className="grid gap-1.5 rounded-[10px] border px-4 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
             <span className="flex flex-wrap items-center gap-2 text-[13px] text-slate-400">{laMeeting ? <span className="font-semibold">{t('Nội dung gửi TVV')}</span> : <TheLoai loai="th" />}
               {v.boiCanh.nguoiLuu && <b className="font-semibold text-slate-200">{v.boiCanh.nguoiLuu}</b>}{v.boiCanh.luuLuc && <span className="tabular-nums">{lucVn(v.boiCanh.luuLuc)}</span>}</span>
-            <span className="whitespace-pre-line break-words text-sm leading-relaxed text-slate-100">{v.boiCanh.noiDung}</span>
+            <span className="whitespace-pre-line break-words text-sm leading-relaxed text-slate-100"><ChuNhe chu={v.boiCanh.noiDung} /></span>
           </div>
         )}
         {/* NHẸ HƠN PR-6 (v23 P1): một dòng tóm in đậm chỗ chính, thay dải ①②③ (trạng thái / hạn đã ở đầu panel + khối Hạn). */}
@@ -326,7 +327,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
         {/* UI-1 (mockup U10 K5): mỗi trường một hàng — không nối "a · b · c". */}
         {moi ? null : <BoiCanh dong={[
           /* TUYEN-2 (mockup v27 T11a / T11b): nội dung máy điền theo nguồn (lượt · Overall · kỹ năng trượt · Case / điểm từng môn). */
-          [t('Máy điền sẵn'), v.nguonTvv && v.boiCanh.noiDung ? <span className="whitespace-pre-line font-normal">{v.boiCanh.noiDung}</span> : null],
+          [t('Máy điền sẵn'), v.nguonTvv && v.boiCanh.noiDung ? <span className="whitespace-pre-line font-normal"><ChuNhe chu={v.boiCanh.noiDung} /></span> : null],
           [t('Ghi chú GVCN'), v.tinhHinhId == null && !laMeeting && v.boiCanh.ghiChu ? <span className="font-normal">
             <ChuDich chu={v.boiCanh.ghiChu} nguon={v.boiCanh.xuLyId ? { bang: 'discipline_measures', id: v.boiCanh.xuLyId, cot: 'note' } : null} /></span> : null],
           /* NHẸ HƠN PR-2b (v23 P1 `.ph`): MỘT dòng "Phụ huynh  Tên (mẹ) · số" — dữ liệu sẵn trong GET panel, không thêm câu; thiếu tên thì chỉ số. N126 ⑱: không nút gọi. */
@@ -349,7 +350,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
             </Truong>
             <Truong nhan={t('Ngày')}><div className="max-w-[220px]"><ONgay kieu="ngay" value={ngay} onChange={setNgay} toiDa={hn} /></div></Truong>
             <Truong nhan={t('Nội dung')} batBuoc loi={lf.loiCua(loiO, 'noi-dung')}>
-              <textarea className="field w-full" {...lf.o(loiO, 'noi-dung')} rows={4} maxLength={2000} autoComplete="off" value={ghiChu} placeholder={t('Đã báo PH gì, PH nói gì, hẹn gì')} onChange={(e) => setGhiChu(e.target.value)} />
+              <OSoan toiDa={2000} id={lf.oId('noi-dung')} invalid={!!lf.loiCua(loiO, 'noi-dung')} onBlur={lf.roi('noi-dung')} ariaLabel={t('Nội dung')} value={ghiChu} placeholder={t('Đã báo PH gì, PH nói gì, hẹn gì')} onChange={setGhiChu} />
             </Truong>
           </>
         )}

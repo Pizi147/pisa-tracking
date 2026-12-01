@@ -31,6 +31,7 @@ import { HopNhomViec, KHONG_PHAN_LOAI, OHangMuc, OLocNhom, tenHangMuc, type Nhom
 import { fmtDate } from '../../lib/format.ts';
 import { HOP_DON_VI_BAT, nhanTienDoVh } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import {
   ENTRY_SKILLS, ENTRY_SKILL_LABEL, HANG_MUC_CV, HANG_SO, HANG_SO_LABEL, TASK_PROGRESS, TASK_PROGRESS_LABEL,
   TASK_PROGRESS_NEEDS_REASON, TRANG_THAI_LOC, dongHanDaDoi, dsLoi, duocGiao, giaTriDauGiaoViec, moiKhoaGui,
@@ -932,7 +933,7 @@ function SuaViec({ onClose, dongCa, task, onDone, nhom: nhomSan }: {
         )}
         {goc && <Field label={t('Lặp lại')} as="div" loi={lf.loiCua(loi, 'lap')}><OLap value={lap} onChange={setLap} id={lf.oId('lap')} /></Field>}
         <Field label={t('Mô tả việc')}>
-          <textarea className="field" name="mo-ta" autoComplete="off" rows={3} maxLength={TRAN_MO_TA} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
+          <OSoan thap toiDa={TRAN_MO_TA} ariaLabel={t('Mô tả việc')} value={note} onChange={setNote} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
         </Field>
       </div>
     </KhungPanel>
@@ -1181,7 +1182,7 @@ function CreateTaskForm({ onClose, onDone, branchId, parent, defaultGroup, unitR
               )}
             </Field>
             {cls && <p className="m-0 text-xs text-slate-400">{t('Hiện ở hồ sơ {n} HV lớp {lop} · HV chưa có Case kỹ năng này được mở Case mới', { n: cls.studentCount, lop: cls.code })}</p>}
-            <Field label={t('Mô tả việc')}><textarea className="field" name="mo-ta" autoComplete="off" rows={2} maxLength={TRAN_MO_TA} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} /></Field>
+            <Field label={t('Mô tả việc')}><OSoan thap toiDa={TRAN_MO_TA} ariaLabel={t('Mô tả việc')} value={note} onChange={setNote} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} /></Field>
           </>
         ) : (
           <fieldset disabled={!!daTao} className="m-0 min-w-0 space-y-3.5 border-0 p-0">
@@ -1255,7 +1256,7 @@ function CreateTaskForm({ onClose, onDone, branchId, parent, defaultGroup, unitR
         {!giaoGv && !parent && <Field label={t('Tệp')} as="div"><TepCho value={tep} onChange={setTep} khoa={busy} /></Field>}
         {!giaoGv && (
           <Field label={t('Mô tả việc')}>
-            <textarea className="field" name="mo-ta" autoComplete="off" rows={3} maxLength={TRAN_MO_TA} value={note} onChange={(e) => setNote(e.target.value)} disabled={!!daTao} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
+            <OSoan thap toiDa={TRAN_MO_TA} ariaLabel={t('Mô tả việc')} value={note} onChange={setNote} readOnly={!!daTao} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
           </Field>
         )}
       </div>
