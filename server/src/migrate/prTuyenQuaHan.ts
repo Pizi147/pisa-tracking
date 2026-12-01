@@ -4,13 +4,12 @@
  *   2. `vi_pham_tra_lai.rut_khoi_id` — ở `prTraLai` (cùng bảng; phép kiểm TL-14 so bảng sau migrate đó với schema.sql).
  *   3. MỘT LẦN (khoá `demo_config` `KHOA_TRA_LAI_MOC`; DB mới: `napDuLieuNen` đặt sẵn): trả lại đang mở đã QUÁ mốc tự rút (hạn hiệu lực + 2) lúc lên bản →
  *      hạn mới = `hanTheoNgay(ngày lên bản, 3)` (như một lần trả mới — GV có 3 ngày biết luật mới; không tự rút bù), ghi `viec_han_lan` (máy tính lại).
- * Thẻ "GVCN xin thu hồi" đang chờ (N125 ①): không đổi ở đây — lượt quét thẻ (`quetYThucHetHan`) áp theo GVCN ngay lượt đọc / đêm đầu.
+ * Thẻ "GVCN xin thu hồi" đang chờ (N125 ①): không đổi ở đây — lượt quét thẻ (`quetYThucHetHan`) áp theo GVCN ngay lượt đọc / đêm đầu (sau N125 không thẻ thu hồi nào về "chờ").
  * Nhật ký migrate: chỉ số lượng (không tên).
  */
 import { KHOA_TRA_LAI_MOC, NGAY_SAU_HAN_TU_RUT, hanTheoNgay } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays } from '../util.ts';
-import { mocNghiepVu } from '../duyet/yeuCau.ts';
 
 const co = (conn: any, ten: string) => !!conn.prepare('SELECT 1 FROM sqlite_master WHERE name = ?').get(ten);
 const coCot = (conn: any, bang: string, cot: string) => !!conn.prepare(`SELECT 1 FROM pragma_table_info('${bang}') WHERE name = ?`).get(cot);
@@ -32,7 +31,6 @@ export function migratePrTuyenQuaHan(conn: any, applied: string[]): void {
     conn.prepare('UPDATE vi_pham_tra_lai SET han_chon = ? WHERE id = ?').run(moi, r.id);
     conn.prepare('INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc) VALUES (?,?,?,?,2,NULL,?)').run('tra_lai', r.id, r.han, moi, luc);
   }
-  /* Giá trị = lúc lên bản, cùng thang với `yeu_cau_duyet.tao_luc` (`mocNghiepVu`): thẻ "xin thu hồi" gửi trước mốc → áp theo GVCN (N125 ①, `quetYThucHetHan`). */
-  conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_TRA_LAI_MOC, mocNghiepVu(), luc);
+  conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_TRA_LAI_MOC, luc, luc);
   if (ds.length) applied.push(`Tuyến quá hạn: ${ds.length} trả lại đang mở đã quá mốc tự rút → hạn mới ${moi}.`);
 }

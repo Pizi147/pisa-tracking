@@ -90,18 +90,17 @@ export async function runPrLuat5Tests(t: YThucTestKit) {
     } finally { await kho().xoa(url); }
   }));
 
-  await checkAsync('L5-5 · (N125) GVCN Hoàn tác thu hồi (≤ 60 giây) → lần về, thẻ lịch sử gỡ; Head Huỷ quyết định → thẻ về chờ, lượt quét KHÔNG tự áp lại; Head từ chối như cũ', () => thu(() => {
+  await checkAsync('L5-5 · (N125) GVCN Hoàn tác thu hồi (≤ 60 giây) → lần về, thẻ lịch sử gỡ; Head Huỷ quyết định → lần về, thẻ ĐÓNG (không về chờ), lượt quét không áp lại', () => thu(() => {
     const sid = moiEm(); const [v1] = nVp(sid, 1);
     const r1 = xuLy(gvcn, sid, [v1]);
     xu.thuHoiXuLy(gvcn, r1.id, { lyDo: 'HV không vi phạm' });
     assert(xu.hoanTacThuHoi(gvcn, r1.id).status === 'done' && bac(sid) === 1 && theThuHoi(r1.id).length === 0, 'Hoàn tác');
     xu.thuHoiXuLy(gvcn, r1.id, { lyDo: 'HV không vi phạm, gửi lại' });
     yc.huyQuyetDinh(ql, theThuHoi(r1.id)[0].id);
-    assert(trangThai(r1.id) === 'done' && theThuHoi(r1.id)[0].trang_thai === 'cho', 'Head huỷ quyết định');
+    assert(trangThai(r1.id) === 'done' && theThuHoi(r1.id)[0].trang_thai === 'tu_dong' && bac(sid) === 1, 'Head huỷ quyết định: lần về, thẻ đóng');
     xu.quetYThucHetHan(conn, TODAY);
-    assert(trangThai(r1.id) === 'done' && theThuHoi(r1.id)[0].trang_thai === 'cho', 'thẻ về chờ sau mốc lên bản không tự áp');
-    yc.tuChoiYeuCau(ql, theThuHoi(r1.id)[0].id, 'Đã đối chiếu, vi phạm đúng');
-    assert(trangThai(r1.id) === 'done' && xu.xemXuLy(gvcn, r1.id).thuHoi?.trangThai === 'tu_choi', 'Head từ chối như cũ');
+    assert(trangThai(r1.id) === 'done', 'lượt quét không áp lại');
+    assert(xu.thuHoiXuLy(gvcn, r1.id, { lyDo: 'Thu hồi lại sau khi Head huỷ' }).status === 'thu_hoi', 'thu hồi lại được (không vướng thẻ chờ)');
   }));
 
   await checkAsync('L5-6 · QL thu hồi thẳng (lý do bắt buộc) → "Đã thu hồi" ngay, thẻ tự duyệt (ai · lúc · lý do)', () => thu(() => {
@@ -128,17 +127,17 @@ export async function runPrLuat5Tests(t: YThucTestKit) {
     assert(r1b.kind === 'report_1' && bac(sid) === 1, 'vi phạm đã thu hồi xử lý lại được, bậc tính lại từ đầu');
   }));
 
-  await checkAsync('L5-8 · chỉ lần mới nhất; có lần sau lúc QL duyệt → 400; QL Huỷ quyết định trong ngày → về như cũ', () => thu(() => {
+  await checkAsync('L5-8 · chỉ lần mới nhất (có lần sau → hỏi); QL Huỷ quyết định → về như cũ, thẻ đóng (N125)', () => thu(() => {
     const sid = moiEm(); const [v1, v2, v3] = nVp(sid, 3);
     const r1 = xuLy(gvcn, sid, [v1]); const r2 = xuLy(gvcn, sid, [v2]);
     assertThrows(() => xu.thuHoiXuLy(gvcn, r1.id, { lyDo: 'Bấm nhầm' }), /Đã có Report 2 sau lần này/, 'không phải lần mới nhất');
     xu.thuHoiXuLy(gvcn, r2.id, { lyDo: 'Bấm nhầm' });   // N125: áp ngay
     assert(trangThai(r2.id) === 'thu_hoi' && bac(sid) === 1, 'thu hồi r2');
     yc.huyQuyetDinh(ql, theThuHoi(r2.id)[0].id);
-    assert(trangThai(r2.id) === 'done' && theThuHoi(r2.id)[0].trang_thai === 'cho' && bac(sid) === 2, 'huỷ quyết định: về Report 2, thẻ về chờ');
+    assert(trangThai(r2.id) === 'done' && theThuHoi(r2.id)[0].trang_thai === 'tu_dong' && bac(sid) === 2, 'huỷ quyết định: về Report 2, thẻ đóng');
     xuLy(gvcn, sid, [v3]);
-    assertThrows(() => yc.duyetYeuCau(ql, theThuHoi(r2.id)[0].id), /Đã có WL 1 sau lần này/, 'có lần sau lúc duyệt');
-    assert(trangThai(r2.id) === 'done', 'duyệt hỏng không đổi gì');
+    assertThrows(() => xu.thuHoiXuLy(gvcn, r2.id, { lyDo: 'Bấm nhầm' }), /Đã có WL 1 sau lần này/, 'có lần sau lúc thu hồi → hỏi');
+    assert(trangThai(r2.id) === 'done', 'hỏi lại không đổi gì');
     void r1;
   }));
 

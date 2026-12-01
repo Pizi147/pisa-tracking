@@ -846,8 +846,9 @@ export function huyQuyetDinh(p: Principal, id: number) {
     conn.pragma('defer_foreign_keys = ON');
     if (def.khiHuy) {
       def.khiHuy(p, yc);
-      const doi = conn.prepare(`UPDATE yeu_cau_duyet SET trang_thai = 'cho', nguoi_duyet = NULL, ly_do_tu_choi = NULL, tra_loi = NULL, ly_do_dong = NULL,
-          tu_duyet = 0, xu_ly_luc = NULL WHERE id = ? AND trang_thai = ?`).run(id, yc.trang_thai).changes as number;
+      const dongLai = def.huyThanhDong ?? null;   // N125: loại không còn bước duyệt → thẻ đóng, không về "chờ"
+      const doi = conn.prepare(`UPDATE yeu_cau_duyet SET trang_thai = ?, nguoi_duyet = NULL, ly_do_tu_choi = NULL, tra_loi = NULL, ly_do_dong = ?,
+          tu_duyet = 0, xu_ly_luc = ? WHERE id = ? AND trang_thai = ?`).run(dongLai ? 'tu_dong' : 'cho', dongLai, dongLai ? mocNghiepVu() : null, id, yc.trang_thai).changes as number;
       if (!doi) throw badRequest('Yêu cầu này vừa đổi. Danh sách đã được làm mới.');
     } else {
       const r = timGhiDao(conn, GD.loai, GD.bang, id);
@@ -875,15 +876,15 @@ export function huyQuyetDinh(p: Principal, id: number) {
     conn.prepare('UPDATE notifications SET dedup_key = dedup_key || ? WHERE dedup_key IN (?, ?)').run(duoi, `duyet_ket_qua:${id}`, `tu_duyet:${id}`);
     writeAudit({ actorUserId: p.userId, action: 'request.undo', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: meta.nhan,
       before: { trangThai: yc.trang_thai, nguoiDuyet: yc.nguoi_duyet, lyDoTuChoi: yc.ly_do_tu_choi, traLoi: yc.tra_loi, xuLyLuc: yc.xu_ly_luc },
-      after: { trangThai: 'cho' } });
+      after: { trangThai: def.huyThanhDong ? 'tu_dong' : 'cho' } });
     if (yc.nguoi_xin != null && yc.nguoi_xin !== p.userId) {
       const hv = tenHocVien(conn, yc.hoc_vien_id);
       notify({
-        userId: yc.nguoi_xin, kind: 'duyet_ket_qua', title: `Head huỷ quyết định · ${meta.nhan}${hv ? ` · ${hv}` : ''} · chờ duyệt lại`.slice(0, 200),
+        userId: yc.nguoi_xin, kind: 'duyet_ket_qua', title: `Head huỷ quyết định · ${meta.nhan}${hv ? ` · ${hv}` : ''} · ${def.huyThanhDong ? 'lần xử lý về như cũ' : 'chờ duyệt lại'}`.slice(0, 200),
         entityType: 'yeu_cau_duyet', entityId: id, dedupKey: `duyet_huy:${id}${duoi}`,
       });
     }
-    return { ok: true, id, trangThai: 'cho' as const };
+    return { ok: true, id, trangThai: (def.huyThanhDong ? 'tu_dong' : 'cho') as 'cho' | 'tu_dong' };
   });
 }
 

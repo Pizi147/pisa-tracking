@@ -68,14 +68,13 @@ const baoPhLienQuan = (measureId: number | null, violationId: number | null) => 
 /**
  * TRONG tx: đặt lại "Chờ GV sửa" của các việc Trao đổi với PH `ids` theo yêu cầu trả lại ĐANG MỞ của lần xử lý của việc đó (cả lần, hoặc một vi phạm còn trong lần đó).
  * Việc vừa HẾT dừng + `tinhLai` + còn mở → hoãn hạn một kiểu (spec 02/12 4.1): hạn = `hanTheoNgay(hôm nay, 3)` khi muộn hơn hạn hiệu lực đang có (không rút ngắn);
- * người đã tự đặt hạn (lần đổi hạn gần nhất do người, `mac_dinh = 0`) → giữ hạn người đặt (N91 "cấu hình riêng thắng").
+ * PTA chốt rà #2503: kể cả hạn người đã đặt — luôn MAX(hạn đang có, hôm nay + 2), không rút ngắn.
  * Một câu đọc + chỉ ghi khi đổi. Gọi khi: trả lại (việc liên quan) · đóng / rút / Hoàn tác (việc đang trỏ yêu cầu đó — `tra_lai_id`, rà #1927 (2)) ·
  * sửa vi phạm của lần xử lý. (Sinh việc Trao đổi với PH: đặt `tra_lai_id` ngay trong câu INSERT của `sinhViecBaoPh` — rà #1927 (5).)
  */
 export function dongBoTamDung(ids: readonly number[], boi: number | null, tinhLai: boolean): void {
   if (!ids.length) return;
   const ds = db().prepare(`SELECT b.id, b.student_id, b.trang_thai, b.han, b.han_chon, b.tra_lai_id,
-      (SELECT l.mac_dinh FROM viec_han_lan l WHERE l.loai = 'bao_ph' AND l.viec_id = b.id ORDER BY l.id DESC LIMIT 1) AS lan_cuoi,
       (SELECT t.id FROM vi_pham_tra_lai t WHERE t.trang_thai = 'mo' AND (t.measure_id = b.measure_id
           OR t.violation_id IN (SELECT mv.violation_id FROM measure_violations mv WHERE mv.measure_id = b.measure_id)) ORDER BY t.id DESC LIMIT 1) AS moi
     FROM viec_bao_ph b WHERE b.id IN (${DS_JSON}) AND b.measure_id IS NOT NULL`).all(JSON.stringify(ids)) as any[];
@@ -84,7 +83,7 @@ export function dongBoTamDung(ids: readonly number[], boi: number | null, tinhLa
   const homNay = demoToday();
   for (const b of ds) {
     if ((b.tra_lai_id ?? null) !== (b.moi ?? null)) db().prepare('UPDATE viec_bao_ph SET tra_lai_id = ? WHERE id = ?').run(b.moi ?? null, b.id);
-    if (!het.includes(b) || (b.han_chon && b.lan_cuoi === 0)) continue;
+    if (!het.includes(b)) continue;
     const cu = hanBaoPhHieuLuc(b.han, khoang[b.student_id], b.han_chon);
     const moi = hanTheoNgay(homNay, NGAY_HOAN_VIEC_CON);
     if (moi <= cu) continue;
@@ -347,7 +346,7 @@ export function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut';
   dongBoTamDung(dungBp, boi, true);
   if (o.ketQua !== 'da_xoa') ghiLichSu(r, o.trangThai === 'rut' ? 'tra_lai_rut' : `tra_lai_${o.ketQua}`, o.traLoi ?? null, boi);   // đã xoá: lịch sử đi theo vi phạm vào Thùng rác
   const tieuDe = `${r.measure_id ? 'Lần xử lý' : 'Vi phạm'} bị trả lại · ${r.full_name}`;
-  const chu = o.trangThai === 'rut' ? 'TVV đã rút yêu cầu' : boi == null && o.ketQua === 'thu_hoi' ? NHAN_MAY_THU_HOI : NHAN_KET_QUA[o.ketQua!];
+  const chu = o.trangThai === 'rut' ? (boi == null ? 'Hệ thống rút · lần xử lý đã đóng' : 'TVV đã rút yêu cầu') : boi == null && o.ketQua === 'thu_hoi' ? NHAN_MAY_THU_HOI : NHAN_KET_QUA[o.ketQua!];
   const aid = writeAudit({ actorUserId: boi, action: o.trangThai === 'rut' ? 'tra_lai.rut' : `tra_lai.${o.ketQua}`, entityType: 'vi_pham_tra_lai', entityId: r.id,
     entityLabel: `${r.student_code} · ${chu}`, before: { trangThai: 'mo' }, after: { trangThai: o.trangThai, ketQua: o.ketQua ?? null, traLoi: o.traLoi ?? null } });
   const phiaTvv = o.trangThai === 'rut' || o.ketQua === 'tvv_da_bao';
@@ -422,6 +421,30 @@ export function dongTheoDuongSanCo(o: { violationId?: number; measureId?: number
         OR t.violation_id IN (SELECT mv.violation_id FROM measure_violations mv WHERE mv.measure_id IN (SELECT measure_id FROM viec_bao_ph WHERE id = ?1)))`).all(o.baoPhId) as any[]
     : db().prepare(`SELECT id FROM vi_pham_tra_lai WHERE ${o.violationId ? 'violation_id' : 'measure_id'} = ? AND trang_thai = 'mo'`).all(o.violationId ?? o.measureId) as any[];
   for (const x of rows) dong(load(x.id), boi, { trangThai: 'xong', ketQua });
+}
+
+/**
+ * TRONG tx Hoàn tác thu hồi (N125 ①, rà #2503 (3) — sau `huyThuHoiYThuc` đã mở lại Trao đổi với PH): yêu cầu trả lại cả lần mà CHÍNH người đó vừa đóng "thu hồi"
+ * (từ `tu` = lúc áp thu hồi) về "mở" như trước — lịch sử vi phạm + tin của lần đóng gỡ, hạn Trao đổi với PH máy vừa tính lại trả về như cũ, "Chờ GV sửa" đặt lại.
+ */
+export function moLaiTraLaiKhiHoanTacThuHoi(measureId: number, boi: number, tu: string): void {
+  const ids = (db().prepare(`SELECT id FROM vi_pham_tra_lai WHERE measure_id = ? AND trang_thai = 'xong' AND ket_qua = 'thu_hoi' AND xong_boi = ? AND xong_luc >= ?`)
+    .all(measureId, boi, tu) as any[]).map((r) => r.id as number);
+  if (!ids.length) return;
+  const vids = JSON.stringify(viPhamCua({ violation_id: null, measure_id: measureId }));
+  for (const id of ids) {
+    db().prepare(`UPDATE vi_pham_tra_lai SET trang_thai = 'mo', ket_qua = NULL, tra_loi = NULL, xong_luc = NULL, xong_boi = NULL WHERE id = ?`).run(id);
+    db().prepare(`DELETE FROM violation_history WHERE violation_id IN (${DS_JSON}) AND reason = ? AND field = 'tra_lai_thu_hoi'`).run(vids, `tra_lai:${id}`);
+    db().prepare('DELETE FROM notifications WHERE dedup_key = ? OR (dedup_key >= ? AND dedup_key < ?)').run(`tra-lai-kq:${id}`, `gv:tra_lai:${id}:`, `gv:tra_lai:${id};`);
+  }
+  const bp = (db().prepare(`SELECT id, han FROM viec_bao_ph WHERE measure_id = ? AND trang_thai = 'mo'`).all(measureId) as any[]);
+  for (const b of bp) {
+    const lan = db().prepare(`SELECT id, han_cu FROM viec_han_lan WHERE loai = 'bao_ph' AND viec_id = ? AND mac_dinh = 2 AND luc >= ? ORDER BY id`).all(b.id, tu) as any[];
+    if (!lan.length) continue;
+    db().prepare('UPDATE viec_bao_ph SET han_chon = ? WHERE id = ?').run(lan[0].han_cu === b.han ? null : lan[0].han_cu, b.id);
+    db().prepare(`DELETE FROM viec_han_lan WHERE id IN (${DS_JSON})`).run(JSON.stringify(lan.map((l) => l.id)));
+  }
+  dongBoTamDung(bp.map((b) => b.id as number), boi, false);
 }
 
 /** TRONG tx của chỗ xoá dòng gốc (Hoàn tác xử lý, rút đề xuất): gỡ hẳn yêu cầu của lần xử lý + dọn khung giao việc (Trao đổi với PH của lần đó cũng bị gỡ). */

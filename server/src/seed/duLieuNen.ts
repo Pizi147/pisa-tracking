@@ -121,8 +121,7 @@ export function napDuLieuNen(conn: any, now: string): { roleId: Map<string, numb
   dienNhomKhoiDau(conn);
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_PR_VAN_HANH, now, now);
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N91, now, now);   // N91: DB mới — việc chờ đã theo luật hạn 5 ngày từ đầu
-  /* Tuyến quá hạn (N125): DB mới — không trả lại cũ để dời hạn, không thẻ "xin thu hồi" cũ (giá trị '' = mọi thẻ đều sau mốc). */
-  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_TRA_LAI_MOC, '', now);
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_TRA_LAI_MOC, now, now);   // Tuyến quá hạn: DB mới — không trả lại cũ để dời hạn
   /* DẤU DB MỚI (DEP-2): database dựng bằng mã hiện hành (init / seed) không có dữ liệu kiểu cũ — các bước CHUYỂN DỮ LIỆU CŨ của migrate bỏ qua. */
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('khoi_tao_moi_at', now, now);
   return { roleId, permId };

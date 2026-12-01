@@ -137,19 +137,18 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
   /* LG-10 (chủ SP 15/11, lời 33): thẻ Thu hồi hết hạn duyệt → tự chốt theo GVCN, dùng chung `quetYThucHetHan` với thẻ xử lý. */
   const the = (mid: number) => hang(`SELECT * FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_id = ? ORDER BY id DESC`, mid)[0];
   const stXl = (mid: number) => hang('SELECT status FROM discipline_measures WHERE id = ?', mid)[0].status;
-  await checkAsync('LG-10a · thẻ Thu hồi quá hạn → tự chốt: "Đã thu hồi" đúng một lần, TVV đã báo → "Báo lại PH", lịch sử ghi tự chốt', () => thu(() => {
+  /* N125 ① (rà #2503 (4)): thẻ "xin thu hồi" còn chờ (gửi trước lúc lên bản) → lượt quét đầu áp NGAY theo GVCN, không chờ hạn. */
+  await checkAsync('LG-10a · (N125) thẻ Thu hồi còn chờ → lượt quét áp theo GVCN: "Đã thu hồi" đúng một lần, TVV đã báo → "Báo lại PH", nhật ký "áp theo GVCN (N125)"', () => thu(() => {
     const sid = moiEm(); const mid = daXuLyDaBao(sid);
     xinThuHoiCho(conn, gvcn, mid, 'Ghi nhầm HV, vi phạm của bạn khác');
     const han = the(mid).han_duyet as string;
-    xu.quetYThucHetHan(conn, han);
-    assert(the(mid).trang_thai === 'cho' && stXl(mid) === 'done', 'đúng ngày hạn: chưa chốt');
-    assert(xu.quetYThucHetHan(conn, addDays(han, 1)) >= 1, 'sau hạn: chốt');
+    assert(xu.quetYThucHetHan(conn, TODAY) >= 1, 'áp ngay, không chờ hạn');
     const y = the(mid);
-    assert(y.trang_thai === 'tu_dong' && /giữ quyết định GVCN/.test(y.ly_do_dong) && stXl(mid) === 'thu_hoi', JSON.stringify({ tt: y.trang_thai, ld: y.ly_do_dong, st: stXl(mid) }));
+    assert(y.trang_thai === 'tu_dong' && /áp theo GVCN/.test(y.ly_do_dong) && stXl(mid) === 'thu_hoi', JSON.stringify({ tt: y.trang_thai, ld: y.ly_do_dong, st: stXl(mid) }));
     assert(JSON.parse(y.du_lieu).bacVe !== undefined, 'thẻ giữ số lúc chốt');
     assert(baoLaiCua(mid).length === 1 && baoLaiCua(mid)[0].trang_thai === 'mo', 'TVV đã báo → Báo lại PH');
     const au = hang(`SELECT * FROM audit_logs WHERE action = 'discipline.revoke' AND entity_id = ? ORDER BY id DESC`, mid);
-    assert(au.length === 1 && au[0].actor_user_id === null && /tự chốt vì hết hạn duyệt/.test(au[0].entity_label), JSON.stringify(au[0]));
+    assert(au.length === 1 && au[0].actor_user_id === gvcn.userId && /áp theo GVCN \(N125\)/.test(au[0].entity_label), JSON.stringify(au[0]));
     xu.quetYThucHetHan(conn, addDays(han, 2));
     assert(baoLaiCua(mid).length === 1 && hang(`SELECT 1 FROM audit_logs WHERE action = 'discipline.revoke' AND entity_id = ?`, mid).length === 1, 'quét lại không làm lại');
     const v = xu.xemXuLy(gvcn, mid);

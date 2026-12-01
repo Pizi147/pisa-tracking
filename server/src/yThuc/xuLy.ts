@@ -18,7 +18,7 @@ import { xoaNho } from '../platform/nguCanhRequest.ts';
 import {
   hanTai, NGOAI_THANG, PERMISSIONS, THANG, VIOLATION_CATEGORY_LABEL, XU_LY_STATUS_LABEL, hanTheoNgay,
   LY_DO_SUA_KHAI_LECH, bacCuaLoai, bacDu, bacHienTai, tachTenMoTa, dongThang, duongHoSoHocVien, kindCuaBac, kiemGhiRoKhac, macDinhTick, nhanLoaiXuLy, shortDate,
-  CHU_TOI_THIEU, KHOA_TRA_LAI_MOC, nhanNhomViPham, type MeasureKind, type TheYeuCauDto, type ViolationCategory,
+  CHU_TOI_THIEU, nhanNhomViPham, type MeasureKind, type TheYeuCauDto, type ViolationCategory,
 } from '../../../shared/domain/index.ts';
 import { boVaiCx, can, duyetYThuc, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -47,7 +47,7 @@ import { chotYeuCau, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
 import { purgeAttachmentsOf, tepCacViPham, tepLanXuLy, xoaTepSauGiaoDich, type AttachmentRow } from '../platform/attachments.ts';
 import { tinhHinhCuaEm, type TinhHinhView } from './tinhHinh.ts';
 import { donViec } from '../worklist/giaoViec.ts';
-import { dongBoTamDung, dongTheoDuongSanCo, xoaTraLaiCuaXuLy } from './traLai.ts';
+import { dongBoTamDung, dongTheoDuongSanCo, moLaiTraLaiKhiHoanTacThuHoi, xoaTraLaiCuaXuLy } from './traLai.ts';
 import { coTheGhi, dongViecTheoXuLy, moLaiBaoPhMeeting, moLaiViecTheoXuLy, sinhViecBaoPh, xongBaoPhViMeeting } from './baoPhTvv.ts';
 
 export const MANAGE_MESSAGE = 'Chỉ giáo viên chủ nhiệm của lớp HV đang học hoặc Head trong phạm vi mới xử lý được Ý thức — giáo viên bộ môn chỉ đọc.';
@@ -559,7 +559,7 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
     note: m.note ?? null, performedOn: m.performed_on ?? null, nguoi: m.status === 'done' || m.status === 'thu_hoi' ? m.nguoi ?? null : null,
     nguoiId: m.performed_by ?? null, nguoiNgoai: m.performer_name ?? null,
     quyetLuc: m.quyet_luc ?? null, createdAt: m.created_at,
-    viPham: violationsByIds(vIds), soTep: m.so_tep, tepBo: docTepBo(m.tep_bo), canManage: canManageDiscipline(p, m.student_id) && m.status !== 'thu_hoi', the,
+    viPham: violationsByIds(vIds), soTep: m.so_tep, tepBo: docTepBo(m.tep_bo), canManage: canManageDiscipline(p, m.student_id) && m.status !== 'thu_hoi' && m.status !== 'huy', the,
     coTheSua, coTheThuHoi: coTheSua && THU_HOI_DUOC.has(m.status) && thuHoi?.trangThai !== 'cho',   // RKC-3a: lần giữa thu hồi được (máy chủ hỏi nêu lần sau)
     lanSau: sau ? nhanLoaiXuLy(sau.kind, sau.custom_name) : null, bacVe, thuHoi,
     thuHoiThang: coTheSua && duyetYThuc(p, { studentId: m.student_id }),
@@ -1148,6 +1148,7 @@ export function hoanTacThuHoi(p: Principal, measureId: number): XuLyView {
   }
   tx(() => {
     huyThuHoiYThuc(p, measureId);
+    moLaiTraLaiKhiHoanTacThuHoi(measureId, p.userId, m.updated_at);   // rà #2503 (3): trả lại cả lần vừa đóng "thu hồi" mở lại như trước
     db().prepare('DELETE FROM yeu_cau_duyet WHERE id = ?').run(y.id);
     db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`yt-thu-hoi:${measureId}`);
   });
@@ -1158,7 +1159,7 @@ export function hoanTacThuHoi(p: Principal, measureId: number): XuLyView {
  * Áp thu hồi (TRONG tx): `thu_hoi` giữ dòng + liên kết + tệp; vi phạm về chưa xử lý (lịch sử vi phạm), hạn chốt lại; nhật ký đủ nội dung.
  * `tuChot`: true = thẻ máy chốt · 'may' = máy thu hồi vì GV không phản hồi trả lại cả lần (tuyến quá hạn, không thẻ).
  */
-export function apDungThuHoi(boi: number | null, m: any, hv: { student_code: string }, lyDo: string, baoLai: boolean, tuChot: boolean | 'may' = false): void {
+export function apDungThuHoi(boi: number | null, m: any, hv: { student_code: string }, lyDo: string, baoLai: boolean, tuChot: boolean | 'may' | 'n125' = false): void {
   const doi = db().prepare(`UPDATE discipline_measures SET status = 'thu_hoi', updated_at = ? WHERE id = ? AND status IN ('done', 'da_duyet')`)
     .run(nowIso(), m.id).changes;
   if (!doi) throw conflict('Lần xử lý này vừa được cập nhật — mở lại.');
@@ -1171,7 +1172,7 @@ export function apDungThuHoi(boi: number | null, m: any, hv: { student_code: str
   dongViecTheoXuLy(m.id, 'system_thu_hoi', lyDo, boi, { baoLai });
   const daBaoPh = !!db().prepare("SELECT 1 FROM sos_coordination_actions WHERE student_id = ? AND kind = 'bao_ph_tvv' AND status = 'done' LIMIT 1").get(m.student_id);
   writeAudit({ actorUserId: boi, action: 'discipline.revoke', entityType: 'discipline_measure', entityId: m.id,
-    entityLabel: `${hv.student_code} · ${tuChot === 'may' ? 'máy ' : tuChot ? 'tự chốt vì hết hạn duyệt · ' : ''}thu hồi ${nhanLoaiXuLy(m.kind, m.custom_name)}`,
+    entityLabel: `${hv.student_code} · ${tuChot === 'may' ? 'máy ' : tuChot === 'n125' ? 'áp theo GVCN (N125) · ' : tuChot ? 'tự chốt vì hết hạn duyệt · ' : ''}thu hồi ${nhanLoaiXuLy(m.kind, m.custom_name)}`,
     before: { status: m.status, kind: m.kind, violations: vIds, daBaoPhuHuynh: daBaoPh }, after: { status: 'thu_hoi', lyDo, baoLai, ...(tuChot ? { tuChot: true } : {}) } });
 }
 
@@ -1375,13 +1376,11 @@ export const LY_DO_THU_HOI_N125 = 'Thu hồi không cần duyệt — áp theo G
  * Lần sau đã có: GVCN đã xác nhận lúc gửi (`hoiLanSau`) nên không hỏi lại. Lần xử lý không còn để thu hồi: lượt "chết" đã đóng thẻ trước đó.
  */
 export function quetYThucHetHan(conn: any, homNay: string): number {
-  /* N125 ① (chủ SP 02/12): thu hồi không cần duyệt — thẻ "GVCN xin thu hồi" còn chờ GỬI TRƯỚC lúc lên bản (mốc = giá trị khoá `KHOA_TRA_LAI_MOC`) áp NGAY theo GVCN.
-     Thẻ về "chờ" SAU mốc (Head "Huỷ quyết định") không tự áp lại — Head quyết ở hộp như cũ. */
-  const ds = conn.prepare(`SELECT id, loai, doi_tuong_id, ly_do, du_lieu, hoc_vien_id, nguoi_xin,
-      (loai = 'thu_hoi_y_thuc' AND tao_luc < (SELECT value FROM demo_config WHERE key = ?1)) AS n125 FROM yeu_cau_duyet
-    WHERE trang_thai = 'cho' AND ((loai = 'thu_hoi_y_thuc' AND tao_luc < (SELECT value FROM demo_config WHERE key = ?1))
-      OR (loai IN ('y_thuc', 'thu_hoi_y_thuc', 'sua_khai_bac') AND han_duyet IS NOT NULL AND han_duyet < ?2))`)
-    .all(KHOA_TRA_LAI_MOC, homNay) as { id: number; loai: string; doi_tuong_id: number; ly_do: string | null; du_lieu: string | null; hoc_vien_id: number | null; nguoi_xin: number | null; n125: number }[];
+  /* N125 ① (chủ SP 02/12): thu hồi không cần duyệt — sau N125 không thẻ thu hồi nào ở "chờ" (GVCN / Head áp ngay; Head huỷ quyết định → thẻ ĐÓNG, rà #2503 (4)),
+     nên thẻ "xin thu hồi" còn chờ chỉ có thể là thẻ gửi trước lúc lên bản → áp NGAY theo GVCN. */
+  const ds = conn.prepare(`SELECT id, loai, doi_tuong_id, ly_do, du_lieu, hoc_vien_id, nguoi_xin, loai = 'thu_hoi_y_thuc' AS n125 FROM yeu_cau_duyet
+    WHERE trang_thai = 'cho' AND (loai = 'thu_hoi_y_thuc' OR (loai IN ('y_thuc', 'sua_khai_bac') AND han_duyet IS NOT NULL AND han_duyet < ?))`)
+    .all(homNay) as { id: number; loai: string; doi_tuong_id: number; ly_do: string | null; du_lieu: string | null; hoc_vien_id: number | null; nguoi_xin: number | null; n125: number }[];
   if (!ds.length) return 0;
   /* C-7: MỖI thẻ một savepoint + try/catch — thẻ lỗi (em không còn, thu hồi 409…) chỉ bị bỏ qua + log, các thẻ khác vẫn chốt; không làm 500 mọi đường đọc (`quetTheoMoc`). */
   const chot = (y: (typeof ds)[number]) => {
@@ -1401,11 +1400,11 @@ export function quetYThucHetHan(conn: any, homNay: string): number {
         /* Như `khiDuyet` của thẻ: thẻ giữ số lúc chốt (bậc về / số vi phạm). */
         const sl = y.hoc_vien_id ? soLieuThuHoi([{ measureId: y.doi_tuong_id, studentId: y.hoc_vien_id }]).get(y.doi_tuong_id) : undefined;
         if (sl) conn.prepare('UPDATE yeu_cau_duyet SET du_lieu = ? WHERE id = ?').run(JSON.stringify({ ...JSON.parse(y.du_lieu ?? '{}'), ...sl }), y.id);
-        apDungThuHoi(y.n125 ? y.nguoi_xin : null, m, hocVien(m.student_id), y.ly_do ?? '', true, true);
+        apDungThuHoi(y.nguoi_xin, m, hocVien(m.student_id), y.ly_do ?? '', true, 'n125');
         xoaNho();
       }
       chotYeuCau(conn, { loai: y.loai as 'y_thuc' | 'thu_hoi_y_thuc', doiTuongLoai: 'discipline_measure', doiTuongId: y.doi_tuong_id }, 'tu_dong',
-        { lyDo: y.n125 ? LY_DO_THU_HOI_N125 : LY_DO_TU_CHOT_Y_THUC });
+        { lyDo: y.loai === 'thu_hoi_y_thuc' ? LY_DO_THU_HOI_N125 : LY_DO_TU_CHOT_Y_THUC });
   };
   tx(() => {
     for (const y of ds) {

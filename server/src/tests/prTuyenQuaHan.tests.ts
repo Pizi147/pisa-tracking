@@ -27,7 +27,9 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
   const { trangThaiYThuc } = await import('../yThuc/trangThai.ts');
   const { taoYeuCau } = await import('../duyet/yeuCau.ts');
   const { migratePrTuyenQuaHan } = await import('../migrate/prTuyenQuaHan.ts');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const nc: any = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho } = nc;
+  const { TRAN_THU_HOI } = await import('./tocDoDuong.ts');
   const { hanTheoNgay, KHOA_TRA_LAI_MOC } = await import('../../../shared/domain/index.ts');
   const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -61,7 +63,7 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
   const bp = (id: number) => mot('SELECT * FROM viec_bao_ph WHERE id = ?', id);
   const ba = hanTheoNgay(TODAY, 3);
 
-  await checkAsync('TQH-1 · việc con chốt (giữ nguyên · rút) → hạn Trao đổi với PH = muộn hơn (cũ, hôm nay + 2); hạn cũ muộn hơn giữ; người đã tự đặt hạn giữ', () => thu(() => {
+  await checkAsync('TQH-1 · việc con chốt (giữ nguyên · rút) → hạn Trao đổi với PH = muộn hơn (cũ, hôm nay + 2); hạn cũ muộn hơn giữ; hạn người đặt cũng theo MAX', () => thu(() => {
     const sid = moiEm(); const { vids, bp: b } = xuLy(sid, 3);
     conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE id = ?').run(addDays(TODAY, -6), b);
     const a = tra({ violationId: vids[0] });
@@ -79,12 +81,12 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
     const r2 = tra({ violationId: vids[1] });
     tl.rutTraLai(tvv, r2);
     assert(bp(b).han_chon === ba, `rút → hôm nay + 2: ${bp(b).han_chon}`);
-    /* Người tự đặt hạn (mac_dinh = 0) thắng. */
+    /* PTA chốt rà #2503 (6): kể cả hạn người đã đặt — luôn MAX(hạn đang có, hôm nay + 2). */
     conn.prepare('UPDATE viec_bao_ph SET han_chon = ? WHERE id = ?').run(addDays(TODAY, -1), b);
     conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc) VALUES ('bao_ph', ?, NULL, ?, 0, ?, ?)`).run(b, addDays(TODAY, -1), ql.userId, new Date().toISOString());
     const r3 = tra({ violationId: vids[2] });
     tl.giuNguyenTraLai(gvbm, r3, { traLoi: 'HV nói chuyện lúc thầy giảng bài 3' });
-    assert(bp(b).han_chon === addDays(TODAY, -1), `hạn người đặt giữ: ${bp(b).han_chon}`);
+    assert(bp(b).han_chon === ba, `hạn người đặt (đã qua) → hôm nay + 2: ${bp(b).han_chon}`);
   }));
 
   await checkAsync('TQH-2 · im lặng tới mốc → máy rút (tu_rut, người làm NULL): vi phạm không tính + rời lần, bậc giữ, Trao đổi với PH hoãn hạn, Tuyến "Máy rút"; chưa tới mốc thì không', () => thu(() => {
@@ -130,13 +132,42 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
     const muc = mot(`SELECT * FROM thung_rac WHERE loai = 'xu_ly' AND doi_tuong_id = ? ORDER BY id DESC LIMIT 1`, mid);
     assert(kq.rac >= 1 && muc && !mot('SELECT 1 FROM discipline_measures WHERE id = ?', mid) && !bp(b) && !!mot('SELECT 1 FROM vi_pham_tra_lai WHERE id = ?', a),
       `vào Thùng rác (trả lại của vi phạm ở lại): ${JSON.stringify(kq)}`);
+    /* PTA chốt rà #2503 (10): khôi phục → về lại "Đã huỷ" (đọc được, không tính bậc, Trao đổi với PH chỉ đọc); không vào Thùng rác lần nữa. */
     const k = rac.khoiPhucRac(gvcn, muc.id);
-    assert(k.ghiChu && /không tự về/.test(k.ghiChu), 'ghi chú khôi phục');
+    assert(k.ghiChu && /Đã huỷ/.test(k.ghiChu), 'ghi chú khôi phục');
     const m2 = mot('SELECT * FROM discipline_measures WHERE id = ?', k.doiTuongId);
     const b2 = mot('SELECT * FROM viec_bao_ph WHERE measure_id = ?', k.doiTuongId);
-    assert(m2.status === 'done' && b2.trang_thai === 'mo' && b2.han_chon === ba, `khôi phục: ${JSON.stringify({ s: m2.status, b2 })}`);
+    assert(m2.status === 'huy' && b2.trang_thai === 'bo' && b2.bo_ly_do === 'system_huy' && bac(sid) === 0, `khôi phục: ${JSON.stringify({ s: m2.status, b2 })}`);
     assert(!mot('SELECT 1 FROM measure_violations WHERE measure_id = ?', k.doiTuongId) && mot('SELECT chi_nhac FROM violations WHERE id = ?', vids[0]).chi_nhac === 1, 'vi phạm không tự về');
-    assert(tqh.tuyenQuaHanChiNhanh(cn, TODAY).rac === 0 && mot('SELECT status FROM discipline_measures WHERE id = ?', k.doiTuongId).status === 'done', 'không huỷ lại lần đã khôi phục');
+    assert(tqh.tuyenQuaHanChiNhanh(cn, TODAY).rac === 0 && mot('SELECT status FROM discipline_measures WHERE id = ?', k.doiTuongId).status === 'huy', 'không vào Thùng rác lần nữa');
+  }));
+
+  await checkAsync('TQH-3b · (rà #2503) huỷ khi đã có lần sau → Head + GVCN chuông bậc cũ → mới; đề xuất chờ Head rút hết → huy + thẻ đóng; trả lại cả lần còn mở trên lần huỷ → đóng, đêm sau không lỗi', () => thu(() => {
+    /* Lần sau: chuông bậc. */
+    const sid = moiEm(); const { vids, mid } = xuLy(sid, 1);
+    const a = tra({ violationId: vids[0] });
+    xuLy(sid, 1);
+    quaMoc(a);
+    tqh.tuyenQuaHanChiNhanh(cn, TODAY);
+    const chuong = hang('SELECT user_id, title FROM notifications WHERE dedup_key = ?', `bac-tinh-lai:${mid}`);
+    assert(mot('SELECT status FROM discipline_measures WHERE id = ?', mid).status === 'huy' && chuong.some((x) => x.user_id === gvcn.userId) && chuong.some((x) => x.user_id === ql.userId)
+      && chuong.every((x) => / → /.test(x.title)), `chuông bậc: ${JSON.stringify(chuong)}`);
+    /* Đề xuất chờ Head (cho_duyet): vi phạm duy nhất bị máy rút → huy, thẻ Head tự đóng. */
+    const sid2 = moiEm(); const v2 = viPham(sid2);
+    const t2 = tra({ violationId: v2 });
+    const nhap = xu.deXuat(gvcn, sid2, { kind: 'wl_3', violationIds: [v2], note: 'Đề xuất WL 3 cho gia đình, chờ Head' });
+    xu.guiDeXuat(gvcn, nhap.id);
+    quaMoc(t2);
+    tqh.tuyenQuaHanChiNhanh(cn, TODAY);
+    const the = mot(`SELECT trang_thai FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? ORDER BY id DESC LIMIT 1`, nhap.id);
+    assert(mot('SELECT status FROM discipline_measures WHERE id = ?', nhap.id).status === 'huy' && the.trang_thai === 'tu_dong', `chờ duyệt → huy: ${JSON.stringify(the)}`);
+    /* Trả lại cả lần còn mở trên lần đã thu hồi (dữ liệu cũ) → máy đóng "hệ thống rút", không lỗi. */
+    const sid3 = moiEm(); const x3 = xuLy(sid3, 1);
+    const t3 = tra({ measureId: x3.mid });
+    conn.prepare(`UPDATE discipline_measures SET status = 'thu_hoi' WHERE id = ?`).run(x3.mid);
+    quaMoc(t3);
+    const kq = tqh.tuyenQuaHanChiNhanh(cn, TODAY);
+    assert(kq.loi === 0 && mot('SELECT trang_thai FROM vi_pham_tra_lai WHERE id = ?', t3).trang_thai === 'rut', `đóng hệ thống: ${JSON.stringify(kq)}`);
   }));
 
   await checkAsync('TQH-4 · trả lại cả lần im lặng → máy thu hồi (vi phạm Chưa xử lý, không thẻ Head); HV đã có lần sau → Head + GVCN một chuông bậc cũ → mới', () => thu(() => {
@@ -165,6 +196,15 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
     assert(/Hoàn tác/.test(loi), 'người khác không Hoàn tác');
     const h = xu.hoanTacThuHoi(gvcn, mid);
     assert(h.status === 'done' && bp(b).trang_thai === 'mo' && !mot('SELECT 1 FROM yeu_cau_duyet WHERE id = ?', the.id), 'Hoàn tác');
+    /* rà #2503 (3): thu hồi từ việc trả lại cả lần → Hoàn tác mở lại đúng yêu cầu đó, Trao đổi với PH "Chờ GV sửa" lại. */
+    const tl0 = tra({ measureId: mid });
+    xu.thuHoiXuLy(gvcn, mid, { lyDo: 'TVV báo bậc chưa hợp lý, thu hồi' });
+    assert(mot('SELECT ket_qua FROM vi_pham_tra_lai WHERE id = ?', tl0).ket_qua === 'thu_hoi', 'trả lại đóng theo thu hồi');
+    xu.hoanTacThuHoi(gvcn, mid);
+    const tlSau = mot('SELECT trang_thai, ket_qua, xong_boi FROM vi_pham_tra_lai WHERE id = ?', tl0);
+    assert(tlSau.trang_thai === 'mo' && tlSau.ket_qua === null && bp(b).trang_thai === 'mo' && bp(b).tra_lai_id === tl0
+      && !hang('SELECT 1 FROM notifications WHERE dedup_key = ?', `tra-lai-kq:${tl0}`).length, `Hoàn tác mở lại trả lại: ${JSON.stringify({ tlSau, b: bp(b) })}`);
+    tl.rutTraLai(tvv, tl0);
     conn.prepare('UPDATE discipline_measures SET updated_at = ? WHERE id = ?').run('2000-01-01T00:00:00.000Z', mid);
     xu.thuHoiXuLy(gvcn, mid, { lyDo: 'Ghi nhầm học viên lần 2' });
     conn.prepare('UPDATE discipline_measures SET updated_at = ? WHERE id = ?').run('2000-01-01T00:00:00.000Z', mid);
@@ -174,10 +214,7 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
     const sid2 = moiEm(); const x2 = xuLy(sid2, 1);
     taoYeuCau(conn, { loai: 'thu_hoi_y_thuc', doiTuongLoai: 'discipline_measure', doiTuongId: x2.mid, hocVienId: sid2, lopId: lop, nguoiXin: gvcn.userId, lyDo: 'Xin thu hồi từ trước', khongBao: true,
       duLieu: {} } as any);
-    /* Thẻ gửi TRƯỚC mốc lên bản (khoá KHOA_TRA_LAI_MOC = lúc lên bản; DB mới = '' không thẻ cũ). */
-    const mocCu = mot('SELECT value FROM demo_config WHERE key = ?', KHOA_TRA_LAI_MOC)?.value;
-    conn.prepare('UPDATE demo_config SET value = ? WHERE key = ?').run('2999-01-01', KHOA_TRA_LAI_MOC);
-    try { xu.quetYThucHetHan(conn, TODAY); } finally { conn.prepare('UPDATE demo_config SET value = ? WHERE key = ?').run(mocCu ?? '', KHOA_TRA_LAI_MOC); }
+    xu.quetYThucHetHan(conn, TODAY);
     const t2 = mot(`SELECT trang_thai FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_id = ? ORDER BY id DESC LIMIT 1`, x2.mid);
     assert(mot('SELECT status FROM discipline_measures WHERE id = ?', x2.mid).status === 'thu_hoi' && t2.trang_thai === 'tu_dong', `thẻ cũ áp: ${JSON.stringify(t2)}`);
   }));
@@ -195,5 +232,15 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
     const ghi2: string[] = [];
     migratePrTuyenQuaHan(conn, ghi2);
     assert(!ghi2.length && mot('SELECT han_chon FROM vi_pham_tra_lai WHERE id = ?', c).han_chon === null, 'chạy lại không đổi (khoá)');
+  }));
+
+  await checkAsync('TQH-7 · tốc độ: GVCN Thu hồi (áp ngay) · Hoàn tác thu hồi trong trần (tocDoDuong TRAN_THU_HOI)', () => thu(() => {
+    const { soCauSql, trongBoNho } = nc;
+    const dem = <T>(fn: () => T): number => { xoaNho(); const s0 = soCauSql(); trongBoNho(fn); return soCauSql() - s0; };
+    const sid = moiEm(); const { mid } = xuLy(sid, 2);
+    const thuHoi = dem(() => xu.thuHoiXuLy(gvcn, mid, { lyDo: 'Ghi nhầm học viên' }));
+    const hoanTac = dem(() => xu.hoanTacThuHoi(gvcn, mid));
+    console.log(`      (đo: thu hồi ${thuHoi} câu · Hoàn tác ${hoanTac} câu)`);
+    assert(thuHoi <= TRAN_THU_HOI.thuHoi && hoanTac <= TRAN_THU_HOI.hoanTac, `vượt trần: ${JSON.stringify({ thuHoi, hoanTac })} > ${JSON.stringify(TRAN_THU_HOI)}`);
   }));
 }

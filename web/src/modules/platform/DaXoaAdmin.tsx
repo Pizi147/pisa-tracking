@@ -48,7 +48,7 @@ export function DaXoaAdmin({ loai, loc = '', branchId = null, onDoi }: {
       for (const k of ['/thung-rac', '/cases', '/students', '/hoc-vien-lop', '/lenh-chuyen', '/my-work', '/tong-quan', '/yeu-cau', '/violations', '/measures', '/classes', '/y-thuc', '/attachments']) invalidate(k);
       reload(); onDoi?.();
       /* N125 ②: lần xử lý khôi phục — vi phạm đã rút không tự về (máy chủ trả câu nhắc). */
-      toast.push('ok', kq?.ghiChu ? t('Đã khôi phục · vi phạm đã rút không tự về — muốn tính thì ghi lại vi phạm.') : t('Đã khôi phục'));
+      toast.push('ok', kq?.ghiChu ? t('Đã khôi phục · lần xử lý về "Đã huỷ" — không tính bậc; muốn tính thì ghi lại vi phạm.') : t('Đã khôi phục'));
     } catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); } finally { setDang(null); }
   };
 

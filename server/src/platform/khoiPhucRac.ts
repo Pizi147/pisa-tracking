@@ -86,7 +86,7 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
     kiemQuyen(p, m);
   }
   const moiId = khoiPhucMuc(p.userId, m, BANG_CHINH[m.loai], (conn, anh) => {
-    if (m.loai === 'xu_ly') khoiPhucXuLyHuy(Number(anh.get('discipline_measures')?.get(m.doi_tuong_id) ?? m.doi_tuong_id), p.userId);
+    if (m.loai === 'xu_ly') khoiPhucXuLyHuy(m.id, Number(anh.get('discipline_measures')?.get(m.doi_tuong_id) ?? m.doi_tuong_id));
     if (m.loai === 'pa') dongBoTrangThaiCase(dongGoc(m, 'case_interventions').case_id);
     if (m.loai === 'ket_qua_pa') dongBoTrangThaiCase(dongGoc(m, 'case_followups').case_id);   // N37: Case đã hoàn thành giữ nguyên (xoá PA không chặn Case xong)
     if (m.loai === 'vi_pham') chotHanXuLy([dongGoc(m, 'violations').student_id]);
