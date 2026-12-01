@@ -45,7 +45,7 @@ export async function runPrBaoPh0Tests(t: any) {
     assert(tf && tf.gvcn, 'seed: cần Trao đổi gia đình đang chờ (HV có TVV, lớp có GVCN)');
     xongBuocDau(tf.attempt_id);
     const v = get('SELECT id, trang_thai, nhan FROM viec_bao_ph WHERE phoi_hop_id = ?', tf.id);
-    assert(v?.trang_thai === 'mo' && v.nhan === 'Trao đổi với gia đình', `việc TVV: ${JSON.stringify(v)}`);
+    assert(v?.trang_thai === 'mo' && v.nhan === 'Phối hợp SOS', `việc TVV: ${JSON.stringify(v)}`);
     const td = new Set((conn.prepare(`SELECT user_id FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ?`).all(v.id) as any[]).map((r) => r.user_id));
     assert(td.has(tf.gvcn), 'GVCN theo dõi việc TVV');
     assert(td.has(P.mbManager.userId) || get('SELECT 1 AS c FROM viec_theo_doi WHERE loai = ? AND ref_id = ? AND nguon = ?', 'bao_ph', v.id, 'head'), 'Head theo dõi việc TVV');

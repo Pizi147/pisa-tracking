@@ -26,7 +26,7 @@ export type MeetingBaPhan = { phoiHopId: number; phan: KhoiGv[]; baoPhId: number
   /** Bối cảnh đầu panel (G8a): SOS của lượt · ngày + GVCN xác nhận · ghi chú GVCN · PH (null = người xem không được thấy liên hệ). */
   boiCanh: { sos: number | null; ngay: string | null; gvcn: string | null; ghiChu: string | null; phuHuynh: { ten: string | null; quanHe: string | null; sdt: string | null } | null };
   /** TUYEN-0: tuyến Phối hợp SOS của em × lượt (Meeting: GVCN xác nhận → Xếp lịch họp → Kết quả meeting cuối). */ tuyen?: Tuyen | null };
-/** "0903 118 260" — chỉ để đọc; `tel:` giữ số gốc. */
+/** "0903 118 260" — chỉ để đọc (N126 ⑱: số PH là chữ, không nút / link gọi). */
 const sdtDoc = (s: string) => s.replace(/\D/g, '').replace(/^(\d{4})(\d{3})(\d+)$/, '$1 $2 $3');
 export const duongMeeting = (phoiHopId: number) => `/phoi-hop-sos/${phoiHopId}/meeting`;
 
@@ -82,7 +82,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
         {/* TUYEN-2: Phụ huynh nằm trong nội dung bước GVCN xác nhận (máy chủ, chỉ người xem được em); người không đọc được bước đó (BPXL) giữ dòng liên hệ riêng. */}
         {bc?.phuHuynh && (bc.phuHuynh.ten || bc.phuHuynh.sdt) && !tuyen.buoc.some((b) => b.coNoiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Trao đổi với PH')) && <BoiCanh dong={[
           [t('Phụ huynh'), <span className="flex flex-wrap items-center gap-x-1.5">{bc.phuHuynh.ten}{bc.phuHuynh.ten && bc.phuHuynh.quanHe ? ` (${bc.phuHuynh.quanHe})` : ''}
-            {bc.phuHuynh.sdt && <>{bc.phuHuynh.ten ? ' · ' : ''}<a className="link tabular-nums max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center" href={`tel:${bc.phuHuynh.sdt.replace(/\D/g, '')}`}>{sdtDoc(bc.phuHuynh.sdt)}</a></>}</span>],
+            {bc.phuHuynh.sdt && <>{bc.phuHuynh.ten ? ' · ' : ''}<span className="tabular-nums">{sdtDoc(bc.phuHuynh.sdt)}</span></>}</span>],
         ]} />}
         {!htMoi && <PhanMeeting g={minh} dat={datPhan} reload={reload} trongPanel baoChan={setNutPhan} huyNgoai={coHuy ? { mo: hopHuy, datMo: setHopHuy } : undefined} />}
         <MucViecCon g={minh} onDoi={reload} />
@@ -102,7 +102,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
         {bc && <BoiCanh dong={[
           [bc.sos ? t('Lên SOS {n}', { n: bc.sos }) : t('GVCN xác nhận'), [bc.ngay ? shortDate(bc.ngay, hn) : null, bc.gvcn ? t('GVCN {ten}', { ten: bc.gvcn }) : null, bc.ghiChu].filter(Boolean).join(' · ') || null],
           [t('Phụ huynh'), bc.phuHuynh?.ten || bc.phuHuynh?.sdt ? <span className="flex flex-wrap items-center gap-x-1.5">{bc.phuHuynh.ten}{bc.phuHuynh.ten && bc.phuHuynh.quanHe ? ` (${bc.phuHuynh.quanHe})` : ''}
-            {bc.phuHuynh.sdt && <>{bc.phuHuynh.ten ? ' · ' : ''}<a className="link tabular-nums max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center" href={`tel:${bc.phuHuynh.sdt.replace(/\D/g, '')}`}>{sdtDoc(bc.phuHuynh.sdt)}</a></>}</span> : null],
+            {bc.phuHuynh.sdt && <>{bc.phuHuynh.ten ? ' · ' : ''}<span className="tabular-nums">{sdtDoc(bc.phuHuynh.sdt)}</span></>}</span> : null],
         ]} />}
         {phan.map((g) => <PhanMeeting key={g.id} g={g} dat={datPhan} reload={reload} />)}
         {bp.g && <DongBaoPh g={bp.g} />}
