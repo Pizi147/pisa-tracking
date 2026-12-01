@@ -61,7 +61,7 @@ function docDoan(n: Node): Doan[] {
   const con = [...n.childNodes].flatMap(docDoan);
   const tag = n.tagName, st = n.style;
   if (tag === 'B' || tag === 'STRONG' || Number(st.fontWeight) >= 600 || st.fontWeight === 'bold') return [{ k: 'b', con }];
-  if (tag === 'I' || tag === 'EM' || st.fontStyle === 'italic') return [{ k: 'i', con }];
+  if (tag === 'I' || n.localName === 'em' || st.fontStyle === 'italic') return [{ k: 'i', con }];
   if (tag === 'U' || st.textDecoration.includes('underline') || st.textDecorationLine.includes('underline')) return [{ k: 'u', con }];
   if (tag === 'A') { const h = lienKetAnToan(n.getAttribute('href') ?? ''); return h ? [{ k: 'a', href: h, con }] : con; }
   return con;
