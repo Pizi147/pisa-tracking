@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { api, ApiError } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -41,13 +41,14 @@ const CHIP_BAC = [BAC_0_NHAN, ...THANG.map((k) => nhanLoaiXuLy(k))];
  * Em không làm được hành động này nằm ở "Không đưa vào" kèm lý do (máy chủ quyết). Kết quả theo từng em: em xong ✓, em lỗi giữ lại kèm lý do + Thử lại.
  * Danh sách em CHỐT lúc mở (lưu xong em không nhảy nhóm); bậc / bậc kế đọc bản mới nhất.
  */
-export function LoYThucPanel(props: Omit<Parameters<typeof LoYThucPanelBa>[0], 'onKhongNang'>) {
+export function LoYThucPanel(props: Omit<Parameters<typeof LoYThucPanelBa>[0], 'onKhongNang' | 'giuLai'>) {
   /* N126 ⑲ (chủ SP chọn A): "Không nâng…" của một HV → panel Xử lý MỘT HV THAY panel lô (một panel một lúc — không lồng), "‹ Xử lý · n HV" về lại lô;
-     mô tả chung của lô là nháp (`useNhap`) nên còn, tick về mặc định. */
+     KHÔNG mất chữ (CLAUDE.md): mô tả chung là nháp (`useNhap`); tick · Mô tả riêng · tệp bỏ · ngày · người giữ ở `giuLai` qua lượt ‹ về. */
   const [giu, setGiu] = useState<number | null>(null);
+  const giuLai = useRef<TrangThaiLo | null>(null);
   /* KHAI-BAC-LO (chủ SP 28/10): Xác nhận cấp bậc theo lô là panel riêng (Chọn tất cả · Áp bậc · một nút Lưu · Hoàn tác) — mọi lối vào cũ đi qua đây. */
   if (props.viec === 'cap-bac') return <KhaiBacLoPanel classId={props.classId} lop={props.lop} han={props.han} studentIds={props.studentIds} onClose={props.onClose} onDone={props.onDone} />;
-  if (giu === null) return <LoYThucPanelBa {...props} onKhongNang={setGiu} />;
+  if (giu === null) return <LoYThucPanelBa {...props} onKhongNang={setGiu} giuLai={giuLai} />;
   return (
     <QuayLaiPanel.Provider value={{ nhan: props.studentIds ? t('Xử lý · {n} HV', { n: props.studentIds.length }) : t('Xử lý vi phạm'), onClick: () => setGiu(null) }}>
       <XacNhanXuLyPanel key={giu} studentId={giu} cheDo="giu" lop={props.lop} classId={props.classId} onClose={props.onClose} onDone={props.onDone} />
@@ -56,9 +57,12 @@ export function LoYThucPanel(props: Omit<Parameters<typeof LoYThucPanelBa>[0], '
 }
 const XacNhanXuLyPanel = lazyHop(() => import('./XacNhanXuLyPanel.tsx').then((x) => x.XacNhanXuLyPanel));
 
-function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, onKhongNang }: {
-  /** N126 ⑲: mở panel một HV ở "Không nâng". */
-  onKhongNang: (studentId: number) => void;
+/** N126 ⑲: phần đang làm dở của panel lô — giữ khi sang panel một HV rồi ‹ về. */
+type TrangThaiLo = { tick: Set<number>; rieng: Record<number, string>; moRieng: number | null; tepBo: Record<number, ReadonlySet<number>>; ngayTh: string; nguoi: NguoiChon | null };
+
+function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, onKhongNang, giuLai }: {
+  /** N126 ⑲: mở panel một HV ở "Không nâng" (`giuLai` giữ phần đang làm dở để ‹ về còn nguyên). */
+  onKhongNang: (studentId: number) => void; giuLai: { current: TrangThaiLo | null };
   classId: number; lop?: string | null; viec: ViecLo;
   /** Hạn sớm nhất của dòng việc (Công việc) — chip hạn ở đầu panel. */
   han?: string | null;
@@ -70,15 +74,17 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
   const { homNay } = useNgayNghiepVu();
   const { data, error, reload } = useApi<BangLo>(`/classes/${classId}/y-thuc/lo`, [classId]);
   const [ds, setDs] = useState<EmLo[] | null>(null);
-  const [tick, setTick] = useState<Set<number>>(new Set());
-  const [rieng, setRieng] = useState<Record<number, string>>({});
-  const [moRieng, setMoRieng] = useState<number | null>(null);
+  const cu = useRef(giuLai.current).current;   // ‹ về từ panel một HV: khôi phục, không tick lại mặc định
+  const [tick, setTick] = useState<Set<number>>(cu?.tick ?? new Set());
+  const [rieng, setRieng] = useState<Record<number, string>>(cu?.rieng ?? {});
+  const [moRieng, setMoRieng] = useState<number | null>(cu?.moRieng ?? null);
   /** TEP-XU-LY lô (N116 ③, mockup v31 a3c): tệp vi phạm bỏ khỏi lần xử lý — theo từng HV, chọn ở "Sửa riêng"; gửi `tepBo` cùng HV. */
-  const [tepBo, setTepBo] = useState<Record<number, ReadonlySet<number>>>({});
+  const [tepBo, setTepBo] = useState<Record<number, ReadonlySet<number>>>(cu?.tepBo ?? {});
   const [bac, setBac] = useState<Record<number, number>>({});
-  const [ngayTh, setNgayTh] = useState(homNay);
-  const [nguoi, setNguoi] = useState<NguoiChon | null>({ kieu: 'toi' });
+  const [ngayTh, setNgayTh] = useState(cu?.ngayTh ?? homNay);
+  const [nguoi, setNguoi] = useState<NguoiChon | null>(cu?.nguoi ?? { kieu: 'toi' });
   const [moTa, setMoTa] = useNhap('lo-mo-ta', '');
+  const khongNang = (sid: number) => { giuLai.current = { tick, rieng, moRieng, tepBo, ngayTh, nguoi }; onKhongNang(sid); };
   const xoaNhap = useXoaNhap();
   const [busy, setBusy] = useState(false);
   const [loiLuu, setLoiLuu] = useState<string | null>(null);
@@ -92,7 +98,7 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
     const chon = studentIds ? new Set(studentIds) : null;
     const em = data.em.filter((e) => (chon ? chon.has(e.studentId) : duocCua(e, viec).duoc && (viec !== 'cap-bac' || e.capBac.khai === null)));
     setDs(em);
-    setTick(new Set(em.filter((e) => duocCua(e, viec).duoc).map((e) => e.studentId)));
+    if (!cu) setTick(new Set(em.filter((e) => duocCua(e, viec).duoc).map((e) => e.studentId)));
     setBac(Object.fromEntries(em.filter((e) => e.capBac.khai !== null).map((e) => [e.studentId, e.capBac.khai!])));
   }, [data, ds, studentIds, viec]);
 
@@ -211,7 +217,7 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
             <span className="flex items-center gap-3 max-sm:col-start-2 max-sm:col-end-[-1] max-sm:row-start-3">{/* 375: hàng riêng dưới dòng phụ — tên HV không bị ép */}
               {/* N126 ⑲: mọi chỗ Xử lý có "Không nâng" — lô mở panel một HV (khác mặc định → Head duyệt). Chưa có bậc: mờ + lý do, vẫn mở được để xem. */}
               <span className={e.bac > 0 ? '' : 'opacity-40'} title={e.bac > 0 ? t('Không nâng bậc cho {ten}', { ten: e.ten }) : t('HV chưa có bậc để giữ')}>
-                <NutChu onClick={() => onKhongNang(e.studentId)}>{t('Không nâng…')}</NutChu>
+                <NutChu onClick={() => khongNang(e.studentId)}>{t('Không nâng…')}</NutChu>
               </span>
               <NutChu onClick={() => setMoRieng((x) => (x === e.studentId ? null : e.studentId))} mo={moRieng === e.studentId}>
                 {moRieng === e.studentId ? t('Xong') : t('Sửa riêng')}
