@@ -214,7 +214,7 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, oMo = null }
           <NutTachFou fou={fou} chiXem={!suaMay} />
           <p className="m-0 flex items-center gap-1 text-xs text-slate-500">
             {oList.length === 1 ? t('Lớp Pre FOU không chia môn — GVCN dạy luôn.') : t('Mỗi ô một người.')}
-            <NutLuat>{t('Chỉ nhập được điểm môn mình được phân công. Bỏ phân công KHÔNG xoá lịch sử: dòng cũ được đóng lại theo ngày, nên báo cáo cũ đọc lại vẫn thấy đúng ai dạy lúc đó; điểm đã nhập giữ nguyên tên người nhập.')}</NutLuat>
+            <NutLuat>{t('Chỉ nhập được điểm môn mình được phân công. Bỏ phân công không xoá lịch sử: báo cáo cũ vẫn đúng người dạy lúc đó.')}</NutLuat>
           </p>
           {slots.length === 0 && !Object.keys(nhieuNguoi).length && <p className="m-0"><Nhan tone="soon">{t('Lớp đang không có giáo viên nào')}</Nhan></p>}
           {data.past.length > 0 && (

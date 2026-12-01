@@ -73,8 +73,7 @@ export const EN_R1_EN = {
   'Đổi GVCN: nhờ Head chi nhánh.': 'To change the core teacher, ask the branch Head.',
   'Lớp Pre FOU không chia môn — GVCN dạy luôn.': 'Pre FOU classes are not split by subject — the core teacher teaches all.',
   'Mỗi ô một người.': 'One person per cell.',
-  'Chỉ nhập được điểm môn mình được phân công. Bỏ phân công KHÔNG xoá lịch sử: dòng cũ được đóng lại theo ngày, nên báo cáo cũ đọc lại vẫn thấy đúng ai dạy lúc đó; điểm đã nhập giữ nguyên tên người nhập.':
-    'You can only enter scores for your assigned subjects. Removing an assignment does NOT erase history: the old line is closed with a date, so past reports still show who taught then; entered scores keep the name of whoever entered them.',
+  'Chỉ nhập được điểm môn mình được phân công. Bỏ phân công không xoá lịch sử: báo cáo cũ vẫn đúng người dạy lúc đó.': 'Scores can only be entered for assigned subjects. Removing an assignment keeps history: old reports still show who taught then.',
   'Lớp đang không có giáo viên nào': 'This class has no teachers',
   'Đã từng dạy lớp này ({n})': 'Taught this class before ({n})',
   /* Xoá học viên */

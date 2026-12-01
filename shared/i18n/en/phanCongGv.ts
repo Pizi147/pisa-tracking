@@ -37,7 +37,7 @@ export const EN_PHAN_CONG_GV = {
   "Chờ đổi · {lop}": "Pending change · {lop}",
   "Chờ đổi · {tuan}": "Pending change · {tuan}",
   "Cách dùng": "How to use",
-  "Bấm một ô để đổi GV, rồi Lưu cuối dòng (nhiều lớp: Lưu cả n lớp ở chân bảng). Bàn phím: mũi tên, Enter mở, Esc đóng.": "Click a cell to change the teacher, then Save at the end of the row (several classes: Save all n classes at the foot of the table). Keyboard: arrows, Enter to open, Esc to close.",
+  "Bấm ô đổi GV, rồi Lưu cuối dòng. Phím: mũi tên, Enter mở, Esc đóng.": 'Click a cell to change the teacher, then Save at the row end. Keys: arrows, Enter opens, Esc closes.',
   "GV cũ": "Previous teacher",
   "GV khác · {cn}": "Other teachers · {cn}",
   "GV mới": "New teacher",

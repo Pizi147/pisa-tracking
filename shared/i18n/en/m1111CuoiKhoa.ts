@@ -25,8 +25,7 @@ export const EN_M1111_CUOI_KHOA = {
   'Tuần · {ten}': ({ ten }) => `Week · ${ten}`,
   'hạn chốt {ngay}': ({ ngay }) => `confirm by ${ngay}`,
   'Luật Kỳ vọng FT': 'FT expectation rule',
-  '{kv}: MT0 Overall ≥ {moc} là Đạt (mỗi kỹ năng tô theo cùng mốc). Không đạt do Trung tâm → Case + Tutor {n} buổi/kỹ năng; do Học viên → ghi phương án, không Case. Chỉ Head chốt.':
-    ({ kv, moc, n }) => `${kv}: MT0 Overall ≥ ${moc} is Met (each skill is coloured against the same mark). Not met due to the Centre → Case + Tutor ${n} sessions/skill; due to the student → record a plan, no Case. Only the Head confirms.`,
+  '{kv}: MT0 Overall ≥ {moc} = Đạt. Không đạt do Trung tâm → Case + Tutor {n} buổi / kỹ năng; do HV → ghi PA, không Case. Head chốt.': '{kv}: MT0 Overall ≥ {moc} = Met. Not met because of the centre → Case + {n} Tutor sessions per skill; because of the student → write a plan, no Case. The Head decides.',
   '{n} HV đạt': ({ n }) => `${n} met`,
   '{n} HV không đạt': ({ n }) => `${n} not met`,
   '{n} HV chờ MT0': ({ n }) => `${n} awaiting MT0`,
