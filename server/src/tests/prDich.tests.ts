@@ -472,6 +472,16 @@ export async function runPrDichTests(t: any) {
       const ds = Array.from({ length: 12 }, (_, i) => ({ chu: `Needs more practice with the reading section, paragraph ${i}. `.repeat(5), studentId: c.eff_student_id }));
       const r = await svc.dichLo(P.admin, ds, 'vi');
       assert(gui.length >= 2 && gui.length <= 6 && r.soGoi === gui.length && demLuot() === luot + gui.length, `số lời gọi: ${gui.length}`);
+      /* PTA chốt 01/12: trần NGƯỜI = 1 lượt / thao tác (cả lô); trần NGÀY = số lô thật. */
+      const ngay = (await import('../demoConfig.ts')).demoToday();
+      const cuaToi = () => (conn.prepare('SELECT COUNT(*) AS n FROM dich_luot WHERE ngay = ? AND user_id = ?').get(ngay, P.admin.userId) as any).n as number;
+      const n0 = cuaToi(), g0 = gui.length;
+      const r2 = await svc.dichLo(P.admin, ds.map((x, i) => ({ ...x, chu: `${x.chu} Extra ${i}.` })), 'vi');
+      assert(cuaToi() === n0 + 1 && r2.soGoi === gui.length - g0 && r2.soGoi >= 2, `một lần xuất phải = 1 lượt người: ${cuaToi() - n0}, lô ${r2.soGoi}`);
+      datEnv({ DICH_TRAN_NGAY: String(demLuot() + 1) });
+      const r3 = await svc.dichLo(P.admin, ds.map((x, i) => ({ ...x, chu: `${x.chu} More ${i}.` })), 'vi');
+      datEnv({ DICH_TRAN_NGAY: undefined });
+      assert(r3.soGoi === 1 && r3.chuaDich > 0 && r3.ban.some((x: string) => x.startsWith('VI: ')), `trần ngày theo lô: ${r3.soGoi} lô, chưa dịch ${r3.chuaDich}`);
       for (const g of gui) assert(String(g.than.messages[1].content).length <= svc.TRAN_LO + 400, 'một lời gọi quá dài');
       assert(r.chuaDich === 0 && r.ban.every((x: string) => x.startsWith('VI: ')), 'thiếu bản dịch');
     });
