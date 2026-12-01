@@ -14,8 +14,8 @@ import type { TomTuyen } from './kieu.ts';
  */
 
 /** Lưới cột (Tailwind cần thấy đủ tên lớp): ≥ 720 px khung — hồ sơ HV có cột Ngày; < 720 xếp dọc. */
-const LUOI_NGAY = '[@container(min-width:720px)]:grid-cols-[110px_minmax(0,3fr)_minmax(0,2.6fr)_minmax(0,4fr)_120px_28px]';
-const LUOI = '[@container(min-width:720px)]:grid-cols-[minmax(0,3fr)_minmax(0,2.6fr)_minmax(0,4fr)_120px_28px]';
+const LUOI_NGAY = '[@container(min-width:720px)]:grid-cols-[110px_minmax(0,3.4fr)_minmax(0,2.8fr)_minmax(0,3.4fr)_96px_20px]';
+const LUOI = '[@container(min-width:720px)]:grid-cols-[minmax(0,3.4fr)_minmax(0,2.8fr)_minmax(0,3.4fr)_96px_20px]';
 
 /** Chip bậc nhỏ (bảng lịch sử, dòng): WL nền đỏ nhạt, Report trung tính — cùng màu chip mốc của thang. */
 export function ChipBacNho({ nhan }: { nhan: string }) {
@@ -50,9 +50,9 @@ export function OVanDe({ nhom, dangMo, onMo, chu }: {
               <li key={v.id}>
                 <button type="button" aria-expanded={dangMo === v.id} aria-label={t('{ten} {ngay}: xem mô tả và tệp', { ten: v.ten, ngay: ngay(v.ngay) })}
                   onClick={(e) => { e.stopPropagation(); onMo(v, e.currentTarget); }}
-                  className={`-ml-1 inline-flex min-h-6 max-w-full items-center gap-1.5 rounded border-0 px-1 text-left text-[13px] font-medium text-[color:var(--text)] max-sm:min-h-11 ${dangMo === v.id ? 'bg-[color:var(--accent-soft)]' : 'bg-transparent hover:bg-[color:var(--accent-soft)]'}`}>
+                  className={`-ml-1 inline-flex min-h-6 max-w-full items-center gap-1.5 whitespace-nowrap rounded border-0 px-1 text-left text-[13px] font-medium text-[color:var(--text)] max-sm:min-h-11 ${dangMo === v.id ? 'bg-[color:var(--accent-soft)]' : 'bg-transparent hover:bg-[color:var(--accent-soft)]'}`}>
                   <span className="shrink-0 text-xs font-medium tabular-nums text-dim">{ngay(v.ngay).slice(0, 5)}</span>
-                  <span className="min-w-0">{v.ten}{v.mon && <> · <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded px-0.5 align-middle text-xs font-bold tabular-nums" style={{ background: 'rgb(var(--muted-bg-rgb))' }}>{v.mon}</span></>}</span>
+                  <span className="min-w-0 truncate" title={v.ten}>{v.ten}{v.mon && <> · <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded px-0.5 align-middle text-xs font-bold tabular-nums" style={{ background: 'rgb(var(--muted-bg-rgb))' }}>{v.mon}</span></>}</span>
                   {!!v.soTep && <span role="img" aria-label={t('có tệp')}>{KEP}</span>}
                 </button>
               </li>
@@ -172,7 +172,9 @@ export function BangLs31({ dong, loc }: { dong: DongLs31[]; /** Lọc loại · 
         <span className="text-[13px] tabular-nums text-dim">{t('{n} lần', { n: dong.length })}</span>
         {loc}
       </div>
-      <Bang ten={t('Lịch sử vi phạm')} khung={false} deu khoa={(x) => x.key} hang={dong} lopHang={(x) => (x.vua ? 'bg-[color:var(--accent-soft)]' : '')}
+      {/* Chia cột theo % (cột chữ đầu của `Bang` là cột co giãn, còn lại 240 px → lệch) · chữ xuống dòng, không "…" (PTA rà #2450). */}
+      <div className="[&_col:nth-child(1)]:!w-[22%] [&_col:nth-child(2)]:!w-[28%] [&_col:nth-child(3)]:!w-[30%] [&_col:nth-child(4)]:!w-[20%] [&_table]:!min-w-0 [&_td]:!whitespace-normal [&_td]:[overflow-wrap:anywhere]">
+      <Bang ten={t('Lịch sử vi phạm')} khung={false} khoa={(x) => x.key} hang={dong} lopHang={(x) => (x.vua ? 'bg-[color:var(--accent-soft)]' : '')}
         rong={{ tieuDe: t('Chưa có vi phạm.') }}
         cot={[{ key: 'ngay', nhan: t('Ngày'), kieu: 'chu' }, { key: 'vp', nhan: t('Vi phạm'), kieu: 'chu' }, { key: 'xl', nhan: t('Đã xử lý'), kieu: 'chu' }, { key: 'ph', nhan: t('Trao đổi với PH'), kieu: 'chu' }]}
         oCua={(x, c) => c.key === 'ngay' ? <span className="whitespace-nowrap tabular-nums">{ngay(x.ngay)}</span>
@@ -180,6 +182,7 @@ export function BangLs31({ dong, loc }: { dong: DongLs31[]; /** Lọc loại · 
           : c.key === 'xl' ? <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">{x.bac && <ChipBacNho nhan={x.bac} />}{x.daXuLy}</span>
           : x.baoPh == null ? <span className="text-faint">–</span> : typeof x.baoPh === 'string' ? <span className="text-dim">{x.baoPh}</span>
           : <span className="tabular-nums"><span aria-hidden className="text-ok">✓ </span><span className="sr-only">{t('Đã báo PH')} </span>{ngay(x.baoPh.ngay)}</span>} />
+      </div>
     </div>
   );
 }

@@ -12,7 +12,6 @@ import { VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, ngay, quaHanChiXem, typ
 import { usePanelYThuc } from './panelYThuc.tsx';
 import { ChiTietViPham } from './ChiTietViPham.tsx';
 import type { CoordTurn } from './PhoiHopSosSection.tsx';
-import { ChipLoc } from './khoiYThuc.tsx';
 import { HopTinhHinh, NoiDungTinhHinh, daXuLyTinhHinh, type CheDoHop } from './TinhHinh.tsx';
 import { BangLs31, DauCot31, DongLuot31, DongYt31, OBuoc31, ODaXuLy31, OVanDe, type DongLs31, type VpO } from './DongYt31.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
@@ -78,7 +77,7 @@ function KhoiPhoiHop({ coord, ten, onGoAcademic, refKhoi }: {
       </div>
       {mo && (coord.error ? <LoiTaiNho chu={t('Không tải được Phối hợp.')} onRetry={coord.reload} className="px-4 py-3" />
         : !coord.data ? <div className="px-4 py-3"><Skeleton rows={3} /></div>
-        : !ds.length ? <p className="m-0 px-4 py-3 text-[13px] text-dim">{rows.length ? t('Mọi lượt đã xong.') : t('Chưa có lượt Phối hợp SOS.')}</p>
+        : !ds.length ? null
         : <div className="-mt-px">{ds.map((r) => {
             const tom = coord.data!.chuoiTuyen?.[r.attemptId];
             return tom ? <DongLuot31 key={r.attemptId} ten={nhanLuot(r)} tom={tom} />
@@ -242,7 +241,6 @@ export function StudentYThucSection({ studentId, onGoAcademic, thuong: thuongVao
   const loaiCua = (x: DongThoiGianYt): Exclude<LocLs, 'tat-ca' | 'tinh-hinh'> => (x.loai === 'vi-pham' && x.chiNhac ? 'nhac-nho' : 'vi-pham');
   const dongLs = d.dongThoiGian.filter((x) => (x.loai === 'vi-pham' ? x.trangThai === 'da_ghi_nhan' && (!nhomVp || (x.categories ?? [x.category]).includes(nhomVp)) : (x.status === 'done' || x.status === 'thu_hoi') && !nhomVp));
   const thLs = nhomVp ? [] : d.tinhHinh.filter((x) => x.trangThai !== 'mo');
-  const soLs = { 'vi-pham': dongLs.filter((x) => loaiCua(x) === 'vi-pham').length, 'nhac-nho': dongLs.filter((x) => loaiCua(x) === 'nhac-nho').length, 'tinh-hinh': thLs.length };
   /* "Thiếu bài tập ×3" — tên vi phạm của lần gộp theo tên. */
   const gopTen = (ds: readonly string[]) => [...ds.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ');
   const nutVp = (id: number, chu: ReactNode) => (
@@ -343,17 +341,18 @@ export function StudentYThucSection({ studentId, onGoAcademic, thuong: thuongVao
         </section>
       </div>
 
-      {(coord.error || !!coord.data?.rows.length) && <KhoiPhoiHop coord={coord} ten={tenPhoiHop} onGoAcademic={onGoAcademic} refKhoi={phRef} />}
+      {/* v31 b1: khối Phối hợp luôn có ("Phối hợp SOS · 0 lượt"), kể cả khi chưa có lượt nào. */}
+      <KhoiPhoiHop coord={coord} ten={tenPhoiHop} onGoAcademic={onGoAcademic} refKhoi={phRef} />
 
       <section id={`yt-ls-${studentId}`} className={`${THE} scroll-mt-24`} style={VACH} aria-label={t('Lịch sử vi phạm')}>
         <div className={DAU_THE} style={{ borderColor: 'var(--line)' }}><h3 className="m-0 text-[16px] font-bold text-[color:var(--text)]">{t('Lịch sử vi phạm')}</h3></div>
         <div className="px-4 py-3 max-sm:px-3">
           <BangLs31 dong={ls}
             loc={<>
-              <ChipLoc ariaLabel={t('Lọc theo loại')} value={loc} onChange={(k) => setLoc(k)}
-                muc={[{ key: 'tat-ca', nhan: t('Tất cả'), so: dongLs.length + thLs.length }, { key: 'vi-pham', nhan: t('Vi phạm'), so: soLs['vi-pham'] },
-                  { key: 'nhac-nho', nhan: t('Nhắc nhở'), so: soLs['nhac-nho'] }, { key: 'tinh-hinh', nhan: t('Tình hình'), so: soLs['tinh-hinh'] }]} />
-              <select className="field min-h-[44px] w-auto py-1 text-xs sm:min-h-0" aria-label={t('Nhóm vi phạm')} value={nhomVp} onChange={(e) => setNhomVp(e.target.value)}>
+              <BoLocDoan v8 ariaLabel={t('Lọc theo loại')} value={loc} onChange={(k) => setLoc(k)}
+                /* Gọn một hàng (PTA rà #2450) — số dòng của lựa chọn ở "n lần" ngay cạnh; 375 vừa bốn nút không cắt chữ. */
+                muc={[{ key: 'tat-ca', nhan: t('Tất cả') }, { key: 'vi-pham', nhan: t('Vi phạm') }, { key: 'nhac-nho', nhan: t('Nhắc nhở') }, { key: 'tinh-hinh', nhan: t('Tình hình') }]} />
+              <select className="field h-9 min-h-[44px] w-auto py-1 text-xs sm:min-h-0" aria-label={t('Nhóm vi phạm')} value={nhomVp} onChange={(e) => setNhomVp(e.target.value)}>
                 <option value="">{t('Mọi nhóm')}</option>
                 {VIOLATION_CATEGORIES.map((c) => <option key={c} value={c}>{dich(VIOLATION_CATEGORY_LABEL[c as ViolationCategory])}</option>)}
               </select>
