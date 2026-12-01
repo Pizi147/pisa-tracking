@@ -511,16 +511,16 @@ export default function StudentDetailPage() {
         onDone={(cid) => { reload(); setOpenCase({ caseId: cid }); }}
         onMoCase={(cid, viec) => { reload(); setOpenCase({ caseId: cid, viec }); }} />
 
-      {/* ĐB-1 (N101 + N115): panel VIỆC mở từ hồ sơ HV (Case, thanh việc, Bàn giao, Bước tiếp, tab Ý thức) rộng 60 % như Công việc; khung trang GIỮ.
-          Lịch MT (`StudentPlanPanel`) giữ panel đang có (N108 ⑧). */}
-      <PanelViec60.Provider value>
       {/* Ngăn Case (Q9) — không đổi tab; cuộn tới đúng PA khi mở kèm `paId`. Mở do `?case=` thì đóng cũng xoá URL. */}
       {ngan && (
         <NganCase caseId={ngan.caseId} paId={ngan.paId} viec={ngan.viec} hocVien={data.fullName} lop={data.currentClass?.code}
           onClose={dongNgan} onChanged={reload} />
       )}
 
-      {/* GD-7: panel việc của Công việc, tại hồ sơ — lưu xong tải lại hồ sơ + bảng kỹ năng (thanh việc, cột Case cùng nguồn). */}
+      {/* GD-7: panel việc của Công việc, tại hồ sơ — lưu xong tải lại hồ sơ + bảng kỹ năng (thanh việc, cột Case cùng nguồn).
+          ĐB-1 (N101 + N115; chủ SP 02/12 "giữ như cũ ở trang học thuật, không thiên về công việc quá mức"): CHỈ việc mở từ "Việc cần làm" (và tab Ý thức, dưới)
+          rộng 60 % như Công việc; Case mở từ tab Học thuật / Hành trình / `?case=`, Bàn giao, Bước tiếp, Lịch MT giữ bề rộng cũ. */}
+      <PanelViec60.Provider value>
       {viecMo && <PanelViec key={viecMo.it.key} it={viecMo.it} onDong={() => setViecMo(null)} onDaLam={daLamViec}
         onTiep={keTiep ? () => lamViec(keTiep, viecMo.ds) : null} />}
       </PanelViec60.Provider>
@@ -530,7 +530,6 @@ export default function StudentDetailPage() {
         <HopGiaHan x={{ cycleId: data.sauThi.cycleId, han: data.sauThi.han, daGiaHan: data.sauThi.daGiaHan }} hocVien={data.fullName} lop={lopTruocSau?.code ?? null}
           onClose={() => setGiaHan(false)} onDone={reload} />
       )}
-      <PanelViec60.Provider value>
       {p.banGiao != null && <BanGiaoPanel docLenh={p.banGiao} onClose={() => xoaThamSo('ban-giao')} onDone={() => {}} />}
       {p.tongKet != null && <NganTongKet cycleId={p.tongKet} onClose={() => xoaThamSo('tong-ket')} onDoi={reload} />}
       {(p.buocTiep != null || quayLaiBt) && (
@@ -538,7 +537,6 @@ export default function StudentDetailPage() {
           chonSan={quayLaiBt ? 'lo_trinh_moi' : undefined} onDone={reload}
           onClose={() => { setQuayLaiBt(false); if (p.buocTiep != null) xoaThamSo('buoc-tiep'); }} />
       )}
-      </PanelViec60.Provider>
 
       <StudentManagePanel
         viec={viecQuanLy ?? (p.viec === 'thi-that' && cy?.route ? 'outcome' : null)} onClose={() => { setViecQuanLy(null); if (p.viec === 'thi-that') xoaThamSo('viec'); }} lop={data.currentClass?.code}
