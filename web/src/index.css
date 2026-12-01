@@ -2326,18 +2326,20 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cvA, .cvA.co-pt { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
     .cvA-sub { display: block; }
     .cv-cot-dau { display: none; }
-    .cvA-v { display: grid; width: 100%; grid-template-columns: 100px minmax(0, 1fr) max-content; grid-template-areas: 'lop ai hn' '. ct ct'; grid-template-rows: auto auto;
+    /* N126 ⑪ (mockup v30 375 `.lg5 .v`): hai tầng — Lớp · HV ｜ chi tiết trải từ mép trái · hạn; chi tiết không bị ép sau cột lớp. */
+    .cvA-v { display: grid; width: 100%; grid-template-columns: auto minmax(0, 1fr) max-content; grid-template-areas: 'lop ai ai' 'ct ct hn'; grid-template-rows: auto auto;
       align-items: baseline; row-gap: 3px; padding: 10px 14px 10px 16px; }
-    .cvA-v:has(.cvA-pt) { grid-template-areas: 'lop ai hn' '. ct pt'; }
-    .cvA-v .cvA-lop { grid-area: lop; white-space: normal; } .cvA-v .cvA-ai { grid-area: ai; display: block; white-space: normal; } .cvA-v .cvA-hn { grid-area: hn; align-self: start; padding-left: 12px; }
+    /* N126 ⑪ (mockup v30 375 `.v.co-pt`): có Phụ trách → chi tiết trải hết bề ngang, Phụ trách + hạn xuống tầng dưới — chi tiết không bị ép 3 tầng. */
+    .cvA-v:has(.cvA-pt) { grid-template-areas: 'lop ai ai' 'ct ct ct' 'pt pt hn'; }
+    .cvA-v .cvA-lop { grid-area: lop; white-space: normal; margin-right: 8px; } .cvA-v .cvA-ai { grid-area: ai; display: block; white-space: normal; } .cvA-v .cvA-hn { grid-area: hn; align-self: end; padding-left: 12px; }
     .cvA-v .cvA-ai .cv-nhan, .cvA-v .cvA-ai .cv-dau-nhap { margin-left: 6px; vertical-align: 1px; }
     .cvA-v .cvA-ct { grid-area: ct; justify-self: start; font-size: 13px; max-width: 100%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }   /* HAI-BEN: hai tầng xuống dòng, không "…" cắt chữ */
     .cvA-v .cv-kt { flex-wrap: wrap; row-gap: 3px; }
-    .cvA-v .cvA-pt { grid-area: pt; justify-self: end; padding-left: 12px; font-size: 13px; color: var(--text-faint); }
-    .cvA-con .cvA-v { grid-template-areas: '. ai hn' '. ct ct'; }
-    .cvA-con .cvA-v:has(.cvA-pt) { grid-template-areas: '. ai hn' '. ct pt'; }
-    .cvA-v.cvA-kl { grid-template-areas: 'ai ai hn' 'ct ct ct'; }
-    .cvA-v.cvA-kl:has(.cvA-pt) { grid-template-areas: 'ai ai hn' 'ct ct pt'; }
+    .cvA-v .cvA-pt { grid-area: pt; justify-self: start; font-size: 13px; color: var(--text-faint); }
+    .cvA-con .cvA-v { grid-template-areas: 'ai ai ai' 'ct ct hn'; }
+    .cvA-con .cvA-v:has(.cvA-pt) { grid-template-areas: 'ai ai ai' 'ct ct ct' 'pt pt hn'; }
+    .cvA-v.cvA-kl { grid-template-areas: 'ai ai ai' 'ct ct hn'; }
+    .cvA-v.cvA-kl:has(.cvA-pt) { grid-template-areas: 'ai ai ai' 'ct ct ct' 'pt pt hn'; }
     .cvA-con .cvA-lop { display: none; }
     .cvA-v.cvA-kl .cvA-ai { grid-area: ai; }   /* CV-2: `grid-column: auto` cũ đè vùng ai → tên việc không lớp bị ép vào cột 100px */
     .cvA-di { right: 2px; top: 11px; margin-top: 0; }
