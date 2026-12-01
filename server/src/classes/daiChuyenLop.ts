@@ -9,7 +9,7 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { MDK_SQL, cungGvTuPhanCong, type PhanCongLop } from './banGiao.ts';
 import type { DaiHocVien, DaiLop } from '../../../shared/domain/index.ts';
 import { mocKetKhoa, type TienDoMoc } from './schedule.ts';
-import { demChotTheoLop } from './lenhChuyen.ts';
+import { demChotTheoLop, quyenLenh } from './lenhChuyen.ts';
 import { coTheRaLenh, phanCongO } from './quyenChuyenLop.ts';
 import { EM_KQDR_FT_SQL, KQDR_HIEN_NGAY, laChiAdmin } from '../normal/kyVong.ts';
 
@@ -189,20 +189,20 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
   pcLop.set(l.lop_nguon_id, { ct: l.ct ?? null, rows: [] });
   if (l.lop_dich_id) pcLop.set(l.lop_dich_id, { ct: l.ct_dich ?? null, rows: [] });
   for (const [classId, user_id, skill, is_core] of JSON.parse(l.pc_json ?? '[]') as any[][]) pcLop.get(classId)?.rows.push({ user_id, skill, is_core });
-  const cung = !l.xac_nhan_luc ? cungGvTuPhanCong([l], pcLop).get(l.id) : undefined;   // cùng câu, không thêm lượt
+  const cung = cungGvTuPhanCong([l], pcLop).get(l.id);   // cùng câu, không thêm lượt — VH3: cả sau GVCN xác nhận (nút Bàn giao môn của GVBM còn sau đó)
   const daGhi = new Set<string>([...String(l.mon_da_ghi ?? '').split(',').filter(Boolean), ...(cung?.mon ?? [])]);
   const mons = boMonBanGiaoCt(l.ct, l.mdk);
   const phieu = coPhieu(l.huong);
-  const qlThay = ra && (!!l.han_gvcn && homNay > l.han_gvcn);   // lớp không GVCN được `daiLop` xử lý ở phía lớp; ở đây chỉ quá hạn
+  const qlThay = ra;   // VH3 (N64, chủ SP 22/11): QL lớp nguồn làm thay mọi lúc — như máy chủ `quyenBanGiao` (trước: chỉ khi quá hạn GVCN)
   const nut: DaiHocVien['nut'] = [];
   /* #8 (G4-06): mọi môn còn thiếu của người xem — MỘT nút (mở bảng nhiều cột); GVCN viết trong phiếu GVCN, không thêm nút môn. */
   const monToiDs = pc.gvcn ? [] : mons.filter((m) => !daGhi.has(m) && kyNangPhuTrach(l.ct, m).some((k) => pc.kyNang.has(k)));
   const monToi = monToiDs.length ? monToiDs.join(',') : null;
-  if (phieu && !l.xac_nhan_luc && l.trang_thai !== 'huy') {
-    if (pc.gvcn || qlThay) nut.push('ban-giao');
-    if (monToi) nut.push('ban-giao-mon');
-  }
-  if (ra && l.trang_thai === 'cho') nut.push('huy-lenh');   // PR-S5F-a: cả lệnh đã tới tuần mà chưa chuyển được
+  if (phieu && !l.xac_nhan_luc && l.trang_thai !== 'huy' && (pc.gvcn || qlThay)) nut.push('ban-giao');
+  /* VH3 (N78 · N80): việc GVBM bắt đầu SAU khi GVCN xác nhận — nút môn không mất lúc đó (trước: chỉ khi chưa xác nhận). */
+  if (phieu && l.trang_thai !== 'huy' && monToi) nut.push('ban-giao-mon');
+  /* VH3: nút Huỷ theo đúng quyền máy chủ `huyLenh` (lệnh cuối khoá do Head ra — CX không huỷ được, trước hiện nút rồi 403). */
+  if (ra && l.trang_thai === 'cho' && quyenLenh(p, l)) nut.push('huy-lenh');   // PR-S5F-a: cả lệnh đã tới tuần mà chưa chuyển được
   if (phieu && (l.xac_nhan_luc || l.trang_thai === 'da_chuyen')) nut.push('doc-ban-giao');   // ai xem được hồ sơ thì đọc được phiếu đã xác nhận / đã chuyển (Q15)
   return {
     loai: l.trang_thai === 'cho' ? 'sap' : 'da', lenhId: l.id, lopNguon: { id: l.lop_nguon_id, code: l.nguon },

@@ -167,7 +167,8 @@ export function trangThaiBuocTiep(p: Principal, cycleId: number): TrangThaiBuocT
   };
 }
 /** HOTFIX-MO-KHOA: Hoàn tác không trả đúng như trước được (em đã đổi sau đó, lộ trình mới đã có điểm, lệnh chuyển lớp đã chạy) — một câu ngắn, đường làm thay là "Đổi". */
-const KHONG_HOAN_TAC = 'Không trả về đúng như trước được — bấm "Đổi" để chọn lại.';
+/* VH3 (#1): HV đã vào Lưu trữ thì panel không có "Đổi" (luật 26/11) — câu nêu cả bước thật: Quay lại học ở hồ sơ HV. */
+const KHONG_HOAN_TAC = 'Không trả về đúng như trước được — chọn lại bằng "Đổi" (HV đã vào Lưu trữ: "Quay lại học" ở hồ sơ HV).';
 
 export type ChonBuocTiepVao = {
   chon?: unknown; lopMoiId?: unknown; mucTieu?: number | string | null; thangThi?: string | null; date?: string; lyDo?: unknown; moLaiLop?: boolean;
