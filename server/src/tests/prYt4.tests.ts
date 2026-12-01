@@ -1212,14 +1212,15 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   check('YT4 (9) · Tab lớp V5: bảng theo HV theo nhóm, chi tiết mở dưới hàng; không còn bốn chip, hai chế độ, ô tick, khoảng ngày', () => {
     const s = docW(`${YT}/ClassYThucCard.tsx`);
     /* YT-a (mockup v19, chủ SP duyệt #1482): một em một khối (KhoiEm), mỗi lần một dòng (DongLan), lịch sử tại chỗ (KhungLs), thang ở chip bậc (ThangEm). */
-    assert(/<KhoiEm/.test(s) && /<DongLan|dongLan\(/.test(s) && /<KhungLs/.test(s) && /function ThangEm/.test(s) && /<DongEmGon/.test(s), 'bảng theo HV');
+    /* v31 a1 (chủ SP duyệt 02/12): một HV một khối (KhoiEm), mỗi tuyến một dòng (DongYt31 — cùng hồ sơ HV), lịch sử bảng 4 cột (BangLs31), thang ở chip bậc (ThangEm). */
+    assert(/<KhoiEm/.test(s) && /<DongYt31/.test(s) && /<BangLs31/.test(s) && /function ThangEm/.test(s) && /<DauCot31/.test(s), 'bảng theo HV');
     assert(!/BO_LOC_PHU|hopBoLocPhu|tuNgayTheoKhoang|byTime|type="checkbox"|Theo thời gian/.test(s), 'bộ lọc v3');
     assert(/params\.get\('mo'\)/.test(s) && /t\('Phối hợp'\)/.test(s), '?mo, khối Phối hợp');
   });
   check('YT4 (9) · GVBM (canManage = false) không thấy Ghi nhận / Xác nhận xử lý / Xác nhận cấp bậc trên tab lớp; vẫn có + Vi phạm / Nhắc nhở (canRecord)', () => {
     const s = docW(`${YT}/ClassYThucCard.tsx`);
     /* Y-THUC-V2: Bước tiếp — Xác nhận xử lý / Đề xuất / Đã xem chỉ khi canManage; Khai bậc trong hộp thang theo hv.canManage. */
-    assert(/d\.canManage && !x\.deXuat/.test(s) && /d\.canManage \? nutChinh\(t\('Xác nhận xử lý'\)/.test(s)   /* GD-19: \"Đã xem\" bỏ; vi phạm không việc — nút Xác nhận xử lý theo canManage */
+    assert(/const nutXuLy = .*=> d\.canManage && \(/.test(s) && /v\.loai === 'xu_ly'\) return d\.canManage \? /.test(s) && /cho_duyet' && d\.coTheDuyet \? khayDuyet/.test(s)   /* GD-19: \"Đã xem\" bỏ; vi phạm không việc — nút Xác nhận xử lý theo canManage */
       && /const coNut = d\.canManage/.test(docW(`${YT}/ThangYThuc.tsx`)) && /hv\?\.canManage && <button/.test(s) && /d\.canManage && \(\s*<MenuDong[\s\S]{0,200}?key: 'cap-bac', nhan: t\('Xác nhận \/ sửa cấp bậc'\)/.test(s), 'ẩn theo quyền');   // TINH-HINH (mockup v20): Khai / Chọn nhiều trong ⋯, chỉ khi canManage
     assert(/d\.canRecord && <button[\s\S]{0,200}?\+ Vi phạm \/ Nhắc nhở/.test(s), '+ Vi phạm / Nhắc nhở');
   });

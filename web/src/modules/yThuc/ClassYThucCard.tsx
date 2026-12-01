@@ -15,6 +15,7 @@ import type { CoordTurn } from './PhoiHopSosSection.tsx';
 import { ThangYThuc } from './ThangYThuc.tsx';
 import { ChipLoc } from './khoiYThuc.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
+import { NutLichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { ChipBac, KhoiEm, TabNho, type VpDong } from './BangLan.tsx';
 import { BangLs31, DauCot31, DongLuot31, DongYt31, OBuoc31, ODaXuLy31, OVanDe, vpOCua, type DongLs31, type VpO } from './DongYt31.tsx';
@@ -254,13 +255,8 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
           {/* Chủ SP 12/11: mốc viết hoa, không "Đã tới"; chưa có → "Chưa có vi phạm" — cùng `bac` với thang (TH-9). */}
           {/* v31 a1: chip bậc gọn ("Report 1" · "WL 2" đỏ) — chưa có bậc thì không chip (Khai bậc: ⋯ › Xác nhận / sửa cấp bậc). */}
           {e && e.bac > 0 && <ChipBac bac={e.bac} ten={ten} ngan={tenBac(e.bacNhan ?? '')}>{(dong) => <ThangEm sid={sid} ten={ten} homNay={homNay} onKhai={() => { dong(); mo({ loai: 'khai', studentId: sid }); }} onLichSu={() => { dong(); moLichSu(sid); }} />}</ChipBac>}
-          {(e?.soLs ?? 0) > 0 && (
-            <button type="button" aria-expanded={moLs.has(sid)} aria-label={`${t('Lịch sử')} · ${ten}`} onClick={() => batLs(sid)}
-              className="inline-flex min-h-6 items-center gap-1 border-0 bg-transparent p-0 text-[13px] font-semibold text-dim hover:text-[color:var(--text)] max-sm:ml-auto max-sm:min-h-11">
-              {t('Lịch sử')} · <span className="tabular-nums">{soLs}</span>
-              <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth={1.6}><path d={moLs.has(sid) ? 'M3 7.5L6 4.5 9 7.5' : 'M3 4.5L6 7.5 9 4.5'} /></svg>
-            </button>
-          )}
+          {/* v31 a1: "Lịch sử · n ˅" dưới chip — cùng dáng đầu gập chung (`NutLichSuGap`). */}
+          {(e?.soLs ?? 0) > 0 && <NutLichSuGap so={soLs} mo={moLs.has(sid)} nhan={ten} onClick={() => batLs(sid)} />}
         </span>
       </span>
     );
