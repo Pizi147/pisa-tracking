@@ -18,6 +18,7 @@ Vai đã bấm: Quản trị (Đỗ Vũ Tuấn Phong, id 1) · Head Monbay (Nguy
 - **Việc không có người**: Thi thật UB FT 401 "Chưa có người" phụ trách (N73 / N74: không TVV → Lead TVV → Head).
 - Case / Chấm / Báo cáo PH: khung gần khớp; lệch chủ yếu là chữ thừa (chú thích "Quy chế…", "Esc: bỏ thay đổi", chip "việc của bạn · hạn …", "Kết quả kỳ trước · chưa có", "Ghi ngày … · Đổi") và thao tác ít dùng nằm trong thân thay vì "⋯" (N97).
 - **Bổ sung 02/12 tối (mục 2.6, 2.7 — mức cao):** ⑫ Thi thật không hướng nào chọn được thời gian thi tiếp / kỹ năng học (Học tiếp chỉ Target + Lớp), hàng Bước tiếp có chip hạn chen giữa + hộp "Khi lưu, web sẽ"; ⑬ Bổ sung hồ sơ: **chính Head và QT** mở việc của TVV bị chặn "Chỉ X hoặc Head làm được việc này"; ⑭ Chốt lộ trình: đầu panel thêm khối Phụ trách / Hạn + "Thêm mô tả" + link trang riêng, dòng trong dải nhóm không mờ (v25 A1). Bàn giao: đối chiếu 13 lời / quyết định cũ — 5 chưa làm (N97, N98, "Cần lưu ý chỉ ngoại lệ", bộ đếm 8 / 500, N126 ⑩), 1 lệch tinh thần N80 (GVCN viết môn GVBM).
+- **Bổ sung 02/12 khuya (mục 2.8):** ⑳ form Tạo Case chỉ cho MỘT nhóm nguyên nhân (tái hiện seed + bản chép thật); "chọn môn không lưu" KHÔNG xảy ra ở Case (là form Vi phạm — ra-y-thuc), nhưng môn gộp KET / PET không có nhóm nguyên nhân nào → rủi ro chặn; ㉑ Mô tả Case: bỏ ba dòng chữ, chặng chưa tới lượt bằng vòng nét đứt + mờ + khoá; danh mục việc Vận hành theo vai; Admin vẫn khung Công việc cũ 3 tab.
 - Seed ngày 14/09 **không có** Lịch MT, Phân công, Xét kỳ vọng, Khai bậc / Cấp bậc HV cũ, Bàn giao · Đổi GV, Nhận thông tin · Đổi GV, Báo cáo PH quá hạn (nhắc Head) → chưa bấm thử được (mục 4).
 
 ## 2. Bảng lệch
@@ -141,6 +142,52 @@ Chủ SP 02/12: "Panel bàn giao cũng không giống mockup, tôi cũng đã t�
 | 61 | 1280 | danh sách trái + panel, không tràn | W-bg23-gvcn-1280: như 1440, ô môn xuống dòng rõ hơn | cao | như #56 |
 | 62 | 375 | g3: "‹", HV là chip xuống dòng, chân không Đóng | W-bg23-gvcn-375: không "‹", thẻ HV 2 dòng, Đóng + Xác nhận | cao | như #11 |
 
+### 2.8 Bổ sung 02/12 khuya — N126 ⑳ ㉑ + "Vận hành còn những đầu việc gì?" (PTA chuyển, **mức cao**)
+
+**⑳ Form tạo / sửa Case lớp thường + KET / PET — đã bấm thử trên seed VÀ bản chép thật** (`D:\Github\pisa-mig\mig.sqlite` chép ra scratchpad, migrate EXIT 0, GVCN lớp CP KET 02; không ghi tên thật vào đây):
+
+| Đường | Lớp | Thử | Kết quả |
+|---|---|---|---|
+| Hồ sơ lớp › "+ Task" › Case (`QuickReport`) | seed MB PET 01 (L S R W) | chọn L + S, mỗi môn một nhóm, mô tả → "Tạo 2 Case" | lưu được |
+| như trên | seed MB FOU 22 (lớp thường, môn ghép G+V) | chỉ G+V, nhóm Từ vựng → "Tạo Case" | lưu được |
+| như trên | **bản chép thật** CP KET 02 | L, nhóm Từ vựng / ngữ pháp → "Tạo Case" | lưu được |
+| như trên | mọi lớp | bấm nhóm thứ hai | **nhóm đầu bị bỏ — chỉ MỘT nhóm nguyên nhân** |
+| Mô tả Case / Xác nhận Case (`CasePanel` `NguyenNhan`), Case SOS (`CaseSosControls`), nhận xét MT (`NhanXet`, `HopNhapDiemHop`) | — | đọc mã | chọn được NHIỀU nhóm |
+
+| # | Màn / loại việc | Vai | Khung / luật | Hiện trạng web | Mức | Sửa đề xuất |
+|---|---|---|---|---|---|---|
+| 63 | ⑳ Tạo Case ("+ Task › Case" ở hồ sơ lớp / HV, "+ Case cho {kỹ năng}") | GV, GVCN, Head | Chủ SP 02/12: một số chỗ không chọn được nhiều nhóm nguyên nhân; Mô tả Case / Xác nhận Case đã cho nhiều nhóm | `ChonNhom mot` (`web/src/modules/cases/QuickReport.tsx:461`) — chọn nhóm thứ hai thay nhóm đầu; luật form chỉ kiểm `primaryCode` | **cao** · sai luật (không đồng bộ) | Bỏ `mot`; gửi mảng nhóm (nhóm đầu = chính, còn lại = phụ — bảng `case_issues` đã có vai primary / secondary như `PATCH /cases/:id`); tên Case tự sinh lấy nhóm đầu. Cần chỉnh nhỏ đường tạo Case ở máy chủ |
+| 64 | ⑳ "Chọn môn rồi vẫn không cho lưu" | GV lớp thường / KET / PET | — | **Không tái hiện ở form Case** (seed + bản chép thật đều lưu được). Lỗi GV báo nằm ở form **Vi phạm** (môn ghép "Listening + Speaking" báo "Chọn Môn") — session ra-y-thuc đang sửa | — | Chỉ ghi chéo; thêm rủi ro #65 |
+| 65 | ⑳ Môn gộp KET / PET (`listening_speaking`, `reading_writing`) ở đường Case | — | — | `nhanhPhanLoai` (`shared/domain/cases.ts:475`) trả null cho môn gộp → `issuesForTopic` rỗng → ô "Nhóm nguyên nhân *" không có chip để chọn, form không bao giờ lưu được; máy chủ `maNhomHopLe` cũng rỗng. Bản chép thật hiện **0 Case** mang môn gộp (form Case chỉ cho L S R W) nên chưa ai vấp | **cao** · rủi ro chặn | Môn gộp → lấy nhóm của hai môn thành phần (L+S → listening ∪ speaking) ở MỘT hàm `nhanhPhanLoai` / `issuesForTopic`; thêm phép kiểm. Cùng gốc nên PTA đối chiếu với bản sửa Vi phạm của ra-y-thuc |
+| 66 | Hồ sơ lớp · chip "Có Case n" | GV | số phải theo dữ liệu vừa lưu | tạo 2 Case xong chip vẫn "Có Case 0" (seed PET 01, bản chép KET 02); FOU 22 vẫn "1" | vừa · lệch dữ liệu | Sau Tạo Case tải lại phần đếm của bảng (chỉ phần vừa đổi) |
+
+**㉑ Mô tả Case — dấu nhìn thay câu chữ** (mở rộng #24)
+
+| # | Phần | Khung mockup v30 d4 | Web (W-case-mota2) | Mức | Sửa đề xuất |
+|---|---|---|---|---|---|
+| 67 | Dưới ô Mô tả | không có chữ | chip "việc của bạn · hạn 16/09/2026" + "Esc: bỏ thay đổi" + dòng "Quy chế Hạn 16/09/2026 (5 ngày; SOS 3: 3 ngày) · lưu xong bạn xác nhận PA" | **cao** · thừa chữ | Bỏ cả ba; hạn quy chế vào ⓘ đầu panel |
+| 68 | Thứ tự bước (có Mô tả Case mới xác nhận PA) | vòng số ① đặc = chặng đang làm; ② ③ **vòng nét đứt, mờ**; thẻ PA ghi nhỏ "chờ mô tả Case"; ③ "Hoàn thành Case" mờ | ② vòng số đậm như ①, thẻ PA "Chờ xác nhận" đọc như làm được ngay; phải đọc câu "lưu xong bạn xác nhận PA" mới hiểu | **cao** · lệch hình | Chặng chưa tới lượt: vòng số nét đứt + thân mờ (opacity) + biểu tượng khoá nhỏ cạnh tên chặng (tên đọc màn hình "Chờ Mô tả Case"); không câu chữ. Lưu Mô tả xong → ② chuyển vòng đặc, mở form PA |
+
+**㉒ (liên quan vùng này)** danh sách HV bên trái thu gọn được — áp cho panel lô của vùng: Bàn giao (#6, #54), Chốt lộ trình (#50), Mô tả Case / PA / Kết quả PA lô (#24), Báo cáo PH (#21), Trao đổi với PH · Chuyển lớp (#13), Bổ sung hồ sơ (#48). Nút thu / mở là phần khung chung → ra-khung-chung dựng một lần; vùng này chỉ dùng.
+
+**"Vận hành còn những đầu việc gì?" — danh mục trên web 02/12** (mã: `MUC_CV` + `MUC_CUA_LOAI` ở `shared/domain/tongQuan.ts:160–177`; bấm thử seed theo vai)
+
+| Mục trong nhóm Vận hành | Loại việc (mã) | Ai nhận | Ai thấy ở Công việc (seed) | Ghi chú / thiếu so với luật |
+|---|---|---|---|---|
+| Báo cáo PH | `bao_cao_ph` Viết Báo cáo PH (đợt tháng / Progress / Final; mỗi GV một phần — N83 ≥ 3 tuần) | GV giữ phần | GV (phần mình), Head (cả CN, 17 dòng), QT, CX (Tất cả) | dòng thiếu ô phần + đợt đậm (#16); việc đợt cũ quá hạn bỏ khi deploy (N124) |
+| Báo cáo PH | `bc_ph_qua_han` Báo cáo PH quá hạn — nhắc QL | MỘT Head (PTA 30/11) | Head | seed không có → chưa bấm thử |
+| Việc được giao | `mgmt` việc tay KHÔNG hạng mục (+ việc con nhiều tầng N87, bản lặp hằng tuần / tháng) | người được giao | người nhận; Head (người giao); **QT không thấy** (#18) | N108 ⑥ nói việc không hạng mục vào mục **"Khác"** — web lại có mục riêng "Việc được giao", chia nhóm tự đặt (Giáo viên, Tutor…) — #17 |
+| Khác | mọi loại việc máy không xếp được mục (`MUC_CUA_LOAI` không có) | — | (seed: trống) | hai mục "Việc được giao" + "Khác" cùng nghĩa "chưa phân loại" → gộp một "Khác" (nhóm tự đặt là tiêu đề phụ) |
+| (việc tay CÓ hạng mục) | `mgmt` + `hang_muc` | người được giao | nằm ở mục của hạng mục (Chuyển lớp, Vi phạm…) — KHÔNG ở Vận hành | đúng N108 ⑥ |
+
+Ngoài nhóm Vận hành nhưng cùng chủ đề: trang **"Bảng giao việc"** (link "Tất cả việc đã giao ›", trạng thái 5 mức — #19, L6) · **Bảng vận hành** ở Phân tích (N122) · Báo cáo đơn vị (bật theo cờ). Đã bỏ khỏi Công việc: Xuất báo cáo PH (N108 ③).
+
+Theo vai (seed 14/09): **Head** Báo cáo PH 17 + Việc được giao 3 · **QT** Báo cáo PH 20, 0 việc tay (#18) · **GV** Báo cáo PH phần mình (4) + việc được giao · **CX** Báo cáo PH (chỉ xem) · **TVV / BPXL** không có nhóm Vận hành (chưa được giao việc tay; nhóm ẩn khi rỗng — đúng) · **Admin**: Công việc vẫn **khung cũ 3 tab "Tất cả 19 · Điểm 19 · Đang theo dõi"** (đầu trang "16 việc" lệch số tab 19; dòng ghi "8 bài", "4 bài" — N102 không đếm bài; Speaking "11 HV ▾" bung) thay năm nhóm của mockup a7 → #69.
+
+| # | Màn | Vai | Khung | Web | Mức | Sửa |
+|---|---|---|---|---|---|---|
+| 69 | Công việc của **Admin** | Admin (Phạm Thanh Xuân, Monbay) | M-a7: cùng năm nhóm + phạm vi như mọi vai; Báo cáo PH ở Vận hành | khung cũ "Tất cả 19 · Điểm 19 · Đang theo dõi"; đầu trang 16 việc ≠ 19; "n bài" trên dòng; "11 HV ▾" bung (W-vh-admin) | **cao** · lệch hình · sai luật (N101, N102, N114) | Admin dùng cùng dải năm nhóm (Chấm bài có việc thì hiện, Vận hành khi có Báo cáo PH / việc tay); một hàm đếm cho đầu trang + tab |
+
 ## 3. Lệch thuộc khung chung — KHÔNG sửa ở vùng này (gửi PTA chuyển "ra-khung-chung")
 
 Thấy ở mọi panel trong vùng; một chỗ sửa chung:
@@ -246,6 +293,12 @@ Tốc độ + compute: không đề xuất nào thêm lượt gọi khi mở tra
 - `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\tvv-hoso-1440.png`
 - `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\tvv-tdph-375-375.png`
 - `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\tvv-tdph-cl-1440.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\vh-admin-1440.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\vh-bpxl-1440.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\vh-cx-1440.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\vh-gv7-1440.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\vh-gv9-1440.png`
+- `C:\Users\Admin\AppData\Local\Temp\claude\028093824186b758\9e637838-c6c7-4386-ae4a-7d706e06335f\scratchpad\anh\vh-tvv-1440.png`
 
 Ảnh mockup v30 (mã `M-<mã mục lục>`):
 
