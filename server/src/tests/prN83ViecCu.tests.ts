@@ -15,6 +15,7 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
   const own: any = await import('../cases/owner.ts');
   const th: any = await import('../yThuc/tinhHinh.ts');
   const xl: any = await import('../yThuc/xuLy.ts');
+  const { capNhatMoTaLuc } = await import('../migrate/prNgayXong0711.ts');
   const cases: any = await import('../cases/cases.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
@@ -141,5 +142,46 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     assert(a?.mine === true && !b, `A ${JSON.stringify(a && { mine: a.mine, due: a.due })} · B ${JSON.stringify(b && { mine: b.mine, due: b.due })}`);
     xl.daThucHien(loadPrincipal(A), mid, { performedOn: '2026-11-20', performerUserId: A, note: 'Đã gặp HV và nhắc nhở.' });
     assert(get('SELECT status s FROM discipline_measures WHERE id = ?', mid).s === 'done', 'GVCN cũ bấm Đã thực hiện được');
+  }));
+
+  const chuCua = (cid: number) => get('SELECT owner_user_id u FROM sos_cases WHERE id = ?', cid).u;
+  const cho = (cid: number) => get(`SELECT nguoi_cu, ngay FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id = ?`, cid);
+  const moTaXong = (cid: number) => {
+    conn.prepare(`INSERT INTO case_issues (case_id, role, taxonomy_code, taxonomy_version, skill, observation, created_by, created_at) VALUES (?, 'primary', 'X', 1, 'writing', 'Mô tả', ?, ?)`)
+      .run(cid, A, NOW);
+    capNhatMoTaLuc(conn, cid);   // đường ghi Mô tả / Xác nhận Case
+  };
+
+  check('N83VC-6b · đổi GV áp: Case có bước quá hạn GIỮ ở A + ghi "chờ chuyển"; A làm xong bước → Case về C NGAY trong đường ghi (không chờ quét, không giới hạn 14 ngày)', thu(() => {
+    pc(A, X, 'writing', '2026-09-01', '2026-11-22', 'ended'); pc(C, X, 'writing', T);
+    const q = dung({ chu: A, han: '2026-12-08' });
+    conn.prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run('2026-11-18', q.cid);
+    xoaNho();
+    const doi = [{ khoa: 'writing', nguoiCu: A, nguoiMoi: C }];
+    own.chuyenViecKhiDoi({ classId: X, ct: 'BE', doi, conDay: () => new Set(), actorId: null, luc: NOW, code: 'MB N83VC-1',
+      chon: own.chonViecChuyen(X, 'BE', doi, () => new Set(), null, undefined, T) });
+    assert(chuCua(q.cid) === A && cho(q.cid)?.nguoi_cu === A, `giữ A + chờ: ${chuCua(q.cid)} ${JSON.stringify(cho(q.cid))}`);
+    setConfig('demo_date', '2027-01-20'); xoaNho();   // > 14 ngày sau mốc
+    assert(own.banGiaoCaseCho() === 0 && chuCua(q.cid) === A, 'chưa xong bước quá hạn → vẫn chờ (quét an toàn không chuyển)');
+    moTaXong(q.cid);
+    assert(chuCua(q.cid) === C && !cho(q.cid), `xong bước → C ngay: ${chuCua(q.cid)}`);
+  }));
+
+  check('N83VC-9 · chuyển LỚP: bước Case quá hạn trước ngày chuyển GIỮ GV cũ (không đặt lại hạn), bước chưa tới hạn → GV lớp mới (hạn tính lại như 10/11)', thu(() => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const q = dung({ chu: A, han: '2026-12-30' }), c = dung({ chu: A, han: '2026-12-30' });
+    conn.prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run('2026-11-18', q.cid);
+    conn.prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run('2026-12-04', c.cid);
+    for (const x of [q, c]) {
+      conn.prepare(`UPDATE enrollments SET status = 'transferred', ended_at = ? WHERE student_id = ?`).run(HOM_NAY, x.sid);
+      conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`).run(x.sid, Y, HOM_NAY, NOW);
+    }
+    xoaNho();
+    own.ganChuCaseThieu({ studentIds: [q.sid, c.sid], actorId: null, luc: NOW });
+    const han = (cid: number) => get('SELECT han_xac_nhan h FROM sos_cases WHERE id = ?', cid).h;
+    assert(chuCua(q.cid) === A && han(q.cid) === '2026-11-18' && cho(q.cid)?.nguoi_cu === A, `quá hạn: chủ ${chuCua(q.cid)} hạn ${han(q.cid)}`);
+    assert(chuCua(c.cid) === B && !cho(c.cid), `chưa tới hạn → GV mới: ${chuCua(c.cid)}`);
+    moTaXong(q.cid);
+    assert(chuCua(q.cid) === B, `GV cũ làm xong bước quá hạn → Case về GV lớp mới: ${chuCua(q.cid)}`);
   }));
 }

@@ -1837,6 +1837,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .lt-ghi:hover { background: var(--surface-2); }
   .lt-ghi > span { display: block; font-size: 13px; line-height: 1.4; color: var(--text-dim); white-space: normal; overflow-wrap: anywhere; }   /* rà 25/11 (việc 6): ghi chú ≤ 500 xuống dòng, không cắt "…" */
   .lt-ghi:hover > span { color: var(--text); }
+  button.lt-ghi > span { text-decoration: underline dotted; text-decoration-color: var(--text-faint); text-underline-offset: 4px; }   /* PTA 02/12 (N102): chữ bấm là sửa có gạch chấm — cùng ô lịch */
+  .lt-ghi-them > span { color: var(--text-faint); font-weight: 500; }
   .lt-ghi-nh { font-weight: 500; color: var(--text-faint); }
   .lt-ghi-o { min-height: 34px; font-size: 14px; width: 100%; resize: vertical; line-height: 1.4; }
   .lt-bang tr.lt-h, .lt-the > li:not(.lt-lop) { cursor: pointer; }
@@ -1850,15 +1852,13 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .ten-mo { width: 28px; height: 28px; flex: none; }
   @media (max-width: 639px) { .ten-mo { width: 44px; height: 44px; margin: -8px -6px; } }
 
-  /* hộp làm tại chỗ (`.hop-dong`): MỘT hàng thẳng cột Lịch thi — đoạn Tháng dự kiến | Ngày thi · ô · trước · Ghi chú · Đóng · nút chính; nền nhấn, vạch trái */
-  .lt-hop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px 12px 237px; background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); border-bottom: 1px solid var(--line); }
+  /* hộp làm tại chỗ (`.hop-dong`): MỘT hàng thẳng cột Lịch thi — Lịch thi · MỘT ô ngày-hoặc-tháng (N121) · Nơi thi · Đóng · nút chính; nền nhấn, vạch trái */
+  .lt-hop { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; padding: 10px 16px 12px 237px; background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); border-bottom: 1px solid var(--line); }
   .lt-hop-nh { font-size: 13px; font-weight: 600; color: var(--text-dim); white-space: nowrap; }
-  .lt-hop-nh-ghi { margin-left: 6px; }
   .lt-hop .field { height: 36px; font-size: 14px; }
-  .lt-hop-o { width: 176px; }   /* PTA rà #1714: đủ chỗ placeholder "dd/mm/yyyy" + nút lịch, không lẹm chữ */
-  .lt-hop-ghi { width: 280px; }
+  .lt-hop-o { width: 272px; }   /* N121: đủ chỗ placeholder "dd/mm/yyyy hoặc mm/yyyy" + nút lịch; dòng phụ (JAN 2027) / lỗi nằm dưới ô */
+  .lt-hop-nh, .lt-hop-chan { min-height: 36px; align-items: center; } .lt-hop-nh { display: inline-flex; }
   .lt-hop-noi { display: inline-flex; align-items: center; gap: 8px; } .lt-hop-noi .field { width: 120px; }   /* LICH-THI-NOI-THI: ô Nơi thi cạnh Ngày thi */
-  .lt-hop-truoc { font-size: 12px; color: var(--text-faint); white-space: nowrap; }
   .lt-hop-chan { display: flex; gap: 8px; margin-left: auto; }
   .lt-hop-loi { flex-basis: 100%; display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 600; color: rgb(var(--bad-rgb)); }
 
@@ -1911,9 +1911,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .lt-the .lt-ghi { min-height: 44px; margin: 0; padding: 0; }
   .lt-the .lt-ghi > span { white-space: normal; }
   .lt-the .lt-hop { display: grid; gap: 8px; margin: 4px -12px 0 -14px; padding: 10px 12px 12px; }
-  .lt-the .lt-hop-doan { display: flex; width: 100%; height: 44px; } .lt-the .lt-hop-doan > button { flex: 1; }
   .lt-the .lt-hop .field { height: 44px; }
-  .lt-the .lt-hop-o, .lt-the .lt-hop-ghi { width: 100%; }
+  .lt-the .lt-hop-o { width: 100%; }
   .lt-the .lt-hop-noi { display: grid; gap: 4px; width: 100%; } .lt-the .lt-hop-noi .field { width: 100%; min-height: 44px; }
   .lt-the .lt-hop-chan { width: 100%; margin: 0; } .lt-the .lt-hop-chan > .btn { flex: 1; height: 44px; }
   .lt-the .lt-dai, .lt-the .lt-dai.da-thi { grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 6px -12px -12px -14px; padding: 12px 12px 14px 14px; }
@@ -2392,6 +2391,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .kgv-nhan { flex: none; width: 64px; font-size: 12px; font-weight: 600; color: var(--text-faint); }
   .kgv-gt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
   .kgv-con { font-size: 12px; font-weight: 500; color: var(--text-dim); }
+  /* N119: hạn đề nghị đang chờ Head — chữ vàng nhỏ cạnh ngày ("chờ" bằng chữ + màu), Rút là link. */
+  .kgv-dn { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: rgb(var(--soon-rgb)); }
   .nut-ht { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px 0 9px; border: 1px solid var(--line-strong); border-radius: 999px; background: none;
     font-size: 14px; font-weight: 600; color: var(--text-dim); white-space: nowrap; cursor: pointer; }
   .nut-ht:hover:not(:disabled) { background: var(--surface); color: var(--text); }

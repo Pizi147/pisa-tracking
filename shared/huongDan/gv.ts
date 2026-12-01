@@ -589,7 +589,7 @@ export const HD_GV: HuongDan = {
         { id: 'hv-goc', ten: 'Ba góc nhìn', buoc: ['<b>Tất cả</b> · <b>Đang SOS</b> (SOS hiện tại, mỗi HV một dòng) · <b>Lịch thi</b>.', 'Lọc: <b>Tìm</b> · <b>Mọi lớp</b> · <b>Mọi TVV</b>. Bấm chip ở <b>Việc cần làm</b> để làm tại trang; HV đã lưu trữ: <b>Lưu trữ ›</b>.'] },
         { id: 'hv-ba-cham', ten: '⋯ dòng HV', buoc: ['<b>⋯</b> cuối dòng HV: <b>+ Task</b> (<b>Case</b> · <b>Vi phạm / Nhắc nhở</b> · <b>Tình hình học tập</b>), <b>Nhập điểm</b>, <b>Sửa thông tin</b>…'] },
         { id: 'hv-lich-thi', ten: 'Tab Lịch thi', buoc: ['Lọc theo trạng thái thi: <b>Tất cả</b> · <b>Chưa chốt ngày</b> · <b>Đã chốt</b> · <b>Chờ KQ</b> · <b>Có KQ</b> (cùng <b>Mọi TVV</b>, giữ khi quay lại trang).',
-          'Bấm giá trị lịch thi để sửa <b>Tháng dự kiến</b> / <b>Ngày thi</b> + <b>Nơi thi</b>; đã thi → panel Sau thi. Có <b>Hoàn tác</b>.',
+          'Bấm giá trị lịch thi: gõ <b>dd/mm/yyyy</b> (ngày thi) hoặc <b>mm/yyyy</b> (tháng dự kiến) + <b>Nơi thi</b>; đã thi → panel Sau thi. Có <b>Hoàn tác</b>.',
           '<b>⌄</b> mở chi tiết: MT gần nhất, Test sắp tới hoặc KQ thi thật · <b>Ghi kết quả</b> / <b>Chọn bước tiếp</b> · <b>+ Ghi chú</b> · <b>Lịch sử</b>.'],
           chi: { hd: 'hvl-lich-thi', duong: '/hoc-vien?view=lich-thi', chu: 'Hàng lọc tab Lịch thi.' } },
       ],

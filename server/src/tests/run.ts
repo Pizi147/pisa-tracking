@@ -5230,6 +5230,7 @@ check('Sửa được bảng quyền theo vai, và không tự khoá mình ra ng
   assert(log.n >= 2, `Chỉ ghi được ${log.n} dòng nhật ký cho việc sửa quyền`);
 });
 
+const { caseCoBuocQuaHan } = await import('../cases/hanChuyenLop.ts');
 check('Chuyển lớp khi còn case dở thì BẮT BUỘC có thông tin bàn giao', () => {
   const row = conn
     .prepare(
@@ -5259,6 +5260,9 @@ check('Chuyển lớp khi còn case dở thì BẮT BUỘC có thông tin bàn g
 
   /* Có ghi chú và người nhận thì chuyển được, và case đổi người phụ trách. */
   const receiver = (conn.prepare(`SELECT id FROM users WHERE status='active' ORDER BY id LIMIT 1`).get() as any).id;
+  /* N83 (PTA 01/12): Case còn bước quá hạn trước ngày chuyển ở lại người cũ (chờ chuyển — `banGiaoCaseCho`), không sang người nhận. */
+  const quaHan = caseCoBuocQuaHan(brief.cases.map((c: any) => c.id), demoToday());
+  const chuTruoc = new Map(brief.cases.map((c: any) => [c.id, (conn.prepare('SELECT owner_user_id u FROM sos_cases WHERE id = ?').get(c.id) as any).u]));
   /* PR-LT: `target` có thể là lớp Fast Track (Q7) — truyền sẵn mucTieu để không vỡ nếu rơi đúng trường hợp đó. */
   students.transferStudent(P.admin, row.sid, target, demoToday(), 'Đổi lớp', {
     note: 'HV đang dở phương án Reading, tuần sau có buổi tutor.',
@@ -5267,7 +5271,10 @@ check('Chuyển lớp khi còn case dở thì BẮT BUỘC có thông tin bàn g
   for (const c of brief.cases) {
     const now = conn.prepare('SELECT owner_user_id, status FROM sos_cases WHERE id = ?').get(c.id) as any;
     if (now.status !== 'done') {
-      assert(now.owner_user_id === receiver, `Case ${c.id} không được bàn giao sang người nhận`);
+      if (quaHan.has(c.id) && chuTruoc.get(c.id) !== receiver) {
+        assert(now.owner_user_id === chuTruoc.get(c.id) && conn.prepare(`SELECT 1 FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id = ?`).get(c.id),
+          `Case ${c.id} còn bước quá hạn phải ở lại người cũ + chờ chuyển`);
+      } else assert(now.owner_user_id === receiver, `Case ${c.id} không được bàn giao sang người nhận`);
     }
   }
   /* Và ghi chú bàn giao nằm trong hành trình của em, không biến mất. */
@@ -9814,6 +9821,9 @@ await runPrAuViecLopCuTests({ check, assert, assertThrows, conn, P, TODAY } as a
 // ==================================================================== SUA-N71 (rà 25/11 PR 3: nợ điểm theo người lúc thi · sổ cùng bộ lọc Công việc)
 const { runPrSuaN71Tests } = bocTep('prSuaN71', await import('./prSuaN71.tests.ts'));
 await runPrSuaN71Tests({ check, assert, conn, P, TODAY } as any);
+// ==================================================================== MT-CU-CHUYEN-LOP (chủ SP 02/12: MT cũ đi theo HV sang lớp FT mới)
+const { runPrMtCuChuyenLopTests } = bocTep('prMtCuChuyenLop', await import('./prMtCuChuyenLop.tests.ts'));
+await runPrMtCuChuyenLopTests({ check, assert, conn, P, TODAY } as any);
 const { runPrLuuTruDongTests } = bocTep('prLuuTruDong', await import('./prLuuTruDong.tests.ts'));
 await runPrLuuTruDongTests({ check, assert, conn, P, TODAY } as any);
 // ==================================================================== BAOPH-0 (N72 ⑤ ⑥ C8: việc TVV báo PH mọi nguồn · giao việc Ý thức)
@@ -10160,6 +10170,9 @@ await runPrTepXuLyTests({ check, checkAsync, assert, assertThrows, conn, TODAY, 
 // ==================================================================== QUYỀN-DÒNG (chủ SP 02/12): mọi dòng Công việc mở được, việc của mình làm được — mọi vai
 const { runPrQuyenDongTests } = bocTep('prQuyenDong', await import('./prQuyenDong.tests.ts'));
 await runPrQuyenDongTests({ check, assert, conn, P } as any);
+/* N119 (chủ SP 02/12): người nhận việc giao tay đề nghị hạn mới — Head duyệt. */
+const { runPrN119Tests } = bocTep('prN119', await import('./prN119.tests.ts'));
+await runPrN119Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

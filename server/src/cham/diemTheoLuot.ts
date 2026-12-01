@@ -20,7 +20,7 @@ import { oNhapHoc } from '../fasttrack/scoring.ts';
 import { cheDoCua, type CheDo } from '../normal/regular.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL } from '../students/tamDung.ts';
 import { chamSheet } from './canCham.ts';
-import { MT0_THEO_EM_SQL } from '../fasttrack/mt0.ts';
+import { MT0_THEO_EM_SQL, MT_THEO_EM_SQL } from '../fasttrack/mt0.ts';
 
 /** Tra lớp rồi kiểm quyền — TRƯỚC mọi truy vấn dữ liệu HV. */
 function lopDuocXem(p: Principal, classId: number, kind?: string | null): CheDo {
@@ -44,7 +44,8 @@ export function tomTatLop(classIds: number[], today: string, quaHan?: ReadonlyMa
   const luotCua = new Map<number, { g: Gom; ft: boolean; n: number; thieu: number; theoEm: boolean }[]>();
   const gom = new Map<string, Gom>();
   /* Lượt gắn lớp + MT0 em mang sang lớp FT (`MT0_THEO_EM_SQL`, chủ SP 06/11) — hai vế cùng tham số lớp. */
-  const LL = (ph: string) => `WITH ll(id, lop) AS (SELECT id, class_id FROM assessment_attempts WHERE class_id IN (${ph}) UNION ${MT0_THEO_EM_SQL(ph)})`;
+  /* MT-CU-CHUYEN-LOP: + MT em thi ở lớp FT cũ (`MT_THEO_EM_SQL`, chỉ xem — `theo_em`, không ô trống / việc). */
+  const LL = (ph: string) => `WITH ll(id, lop) AS (SELECT id, class_id FROM assessment_attempts WHERE class_id IN (${ph}) UNION ${MT0_THEO_EM_SQL(ph)} UNION ${MT_THEO_EM_SQL(ph)})`;
   theoLo(classIds, (lo, ph) => {
     /* TURSO-5: lượt CỦA LÔ NÀY (id → dòng lượt theo lớp của lô) — câu điểm / ô đọc theo id, không dựng lại `ll` (lượt lớp + MT0 theo em) hai lần nữa. Riêng
        mỗi lô (rà PTA #1957): MT0 thuộc lớp ở lô trước và lớp FT ở lô sau được đọc lại ở lô sau, và mỗi lô chỉ cộng `n` / `thieu` vào dòng của chính lô. */
@@ -58,7 +59,7 @@ export function tomTatLop(classIds: number[], today: string, quaHan?: ReadonlyMa
          LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
         WHERE a.status != 'cancelled'
           AND (c.status = 'finished' OR ${LUOT_HIEN_TAI_SQL('a', 's', true)})`,   // lỗi chủ SP 28/10: cùng tập hàng bảng điểm lớp (lớp đã kết thúc giữ lịch sử)
-      ...lo, ...lo)) {
+      ...lo, ...lo, ...lo)) {
       const ft = cheDoCua(a.programme_code) === 'ielts_band';
       let m: MaLuot;
       if (ft && a.kind === 'mock' && a.attempt_no) m = { loai: 'mt', so: a.attempt_no };
@@ -154,7 +155,7 @@ export function bangTheoLuot(p: Principal, classId: number, ma: string, today: s
       `SELECT DISTINCT s.id AS studentId, s.full_name AS fullName, s.student_code AS studentCode
          FROM enrollments e JOIN students s ON s.id = e.student_id AND ${HV_DANG_HOC_SQL('s')}
         WHERE e.class_id = ? AND e.status = 'active'
-          AND NOT EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.student_id = s.id AND a.class_id = e.class_id
+          AND NOT EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.student_id = s.id   -- MT-CU-CHUYEN-LOP: MT thi ở lớp cũ đã là hàng của bảng
                            AND a.kind = 'mock' AND a.attempt_no = ? AND a.status != 'cancelled' AND ${LUOT_HIEN_TAI_SQL('a', 's')})
         ORDER BY s.full_name`,
     ).all(classId, m.so) as { studentId: number; fullName: string; studentCode: string }[])
@@ -164,8 +165,8 @@ export function bangTheoLuot(p: Principal, classId: number, ma: string, today: s
    * cả lượt lịch sử thì callout của bảng đã nói, không chip từng em (chủ sản phẩm 05/10).
    */
   const lichSu = new Set(m.loai === 'mt' && sheet.ft && !luot.lichSu
-    ? (db().prepare(`SELECT id FROM assessment_attempts WHERE class_id = ? AND kind = 'mock' AND attempt_no = ? AND lich_su = 1 AND status != 'cancelled'`)
-      .all(classId, m.so) as { id: number }[]).map((r) => r.id)
+    ? (db().prepare(`SELECT id FROM assessment_attempts WHERE id IN (SELECT value FROM json_each(?)) AND lich_su = 1 AND status != 'cancelled'`)   // hàng của bảng (cả MT thi ở lớp cũ)
+      .all(JSON.stringify(sheet.ft.rows.map((r) => r.attemptId))) as { id: number }[]).map((r) => r.id)
     : []);
   const ft = sheet.ft ? { ...sheet.ft, rows: sheet.ft.rows.map((r) => ({ ...r, lichSu: lichSu.has(r.attemptId) })) } : sheet.ft;
   return { ...sheet, ft, luot, chuaCoLich };

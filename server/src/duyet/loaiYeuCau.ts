@@ -39,6 +39,8 @@ import { trangThaiYThuc, ungVienVaThe, type EmYThuc } from '../yThuc/trangThai.t
 import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop, nguoiNhanCuaLop } from '../classes/lenhChuyen.ts';
 import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
 import { dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
+import { apDungDeNghiHan } from '../worklist/deNghiHan.ts';
+import { VIEC_DA_DONG_SQL } from '../worklist/giaoViec.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 
 /**
@@ -1095,6 +1097,31 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         ],
         neuDuyet: `Bậc HV đã tới thành ${ten(d.bac)} · lần xử lý kế tiếp: ${nhanLoaiXuLy(kindCuaBac((d.bac ?? 0) + 1))}.`,
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, { tab: 'y-thuc' }) : undefined,
+      };
+    },
+  },
+  /* ------------------------------------------------------------ N119 (chủ SP 02/12) · người nhận việc giao tay đề nghị hạn mới — đối tượng `viec:{loai}` × id việc */
+  {
+    loai: 'doi_han',
+    /* Duyệt = đổi hạn qua đường sửa hạn sẵn có (lịch sử + tin "Cập nhật"). Từ chối / Rút: chưa đổi gì ở việc (chuông kết quả của hộp). */
+    khiDuyet: (p, yc) => apDungDeNghiHan(p, yc),
+    khiRut: () => {},
+    hoanTacRut: {},
+    /* Getter: SQL dựng từ bảng của giaoViec lúc quét (không đọc lúc nạp mô-đun — vòng import). */
+    get chet() { return { sql: VIEC_DA_DONG_SQL(), lyDo: 'Việc đã kết thúc' }; },
+    /* Mọi chữ thẻ đã lưu ở `du_lieu` lúc gửi (tên việc · hạn cũ → mới) — không câu nạp riêng. */
+    moTa: (yc, ngu) => {
+      const d = (() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })() as { loaiViec?: string; han?: string; hanCu?: string | null; tieuDe?: string };
+      return {
+        /* Tên HV đã ở đầu dòng thẻ — bỏ đuôi " · {HV}" của tên việc. */
+        tieuDe: `Đổi hạn · ${(() => { const ten = d.tieuDe ?? '', duoi = ` · ${ngu.hocVien.get(yc.hoc_vien_id!) ?? ''}`;
+          return yc.hoc_vien_id && ten.endsWith(duoi) ? ten.slice(0, -duoi.length) : ten; })()}`,
+        dong: [
+          `Hạn ${d.hanCu ? ngay(d.hanCu, ngu) : 'chưa đặt'} → ${ngay(d.han, ngu)}`,
+          `${nguoiXin(yc, ngu)} đề nghị ${ngay(yc.tao_luc, ngu)}: “${yc.ly_do ?? ''}”`,
+        ],
+        neuDuyet: `Hạn việc thành ${ngay(d.han, ngu)} — người phụ trách và người theo dõi nhận tin.`,
+        mo: d.loaiViec === 'van_hanh' ? `/cong-viec?viec=mgmt:${yc.doi_tuong_id}` : `/cong-viec?theo-doi=${d.loaiViec}:${yc.doi_tuong_id}`,
       };
     },
   },

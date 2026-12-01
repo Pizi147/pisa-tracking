@@ -250,7 +250,7 @@ function DongFt({ row, k, nhieuMt, lop, active, onReload, gvMacDinh, mo, hop, ds
   const c0 = oCua(row, k);
   const c = c0 && apDiemVuaLuu(c0, vuaLuu[k]);
   const kv = row.result?.expectation ?? null;
-  const phu = [kv !== null ? t('KV {x}', { x: fmtBand(kv) }) : null]
+  const phu = [kv !== null ? t('KV {x}', { x: fmtBand(kv) }) : null, row.lopCu ?? null]   // MT-CU-CHUYEN-LOP: MT thi ở lớp FT cũ
     .filter(Boolean).join(' · ');
   return (
     <DongHv studentId={row.studentId} active={active} ten={row.studentName} href={duongDotTest({ id: row.attemptId }, k)} nhanLuot={`MT${row.attemptNo}`} ds={dsLuot}

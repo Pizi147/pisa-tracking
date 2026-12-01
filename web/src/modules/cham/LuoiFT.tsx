@@ -40,6 +40,8 @@ export type FtSheet = {
     hoanTat?: boolean; chuNhatCuoi?: string | null;
     /** PR-DL: chỉ `bangTheoLuot` gửi — MT lịch sử của em này (chip "lịch sử" cạnh tên). */
     lichSu?: boolean;
+    /** MT-CU-CHUYEN-LOP (chủ SP 02/12): MT em thi ở lớp FT cũ — mã lớp đó (chỉ xem; việc / quyền theo lớp lúc thi). */
+    lopCu?: string;
     cells: Cell[]; result: any;
     /** PR-MT0: hàng MT0 — chip `W 4.0 SOS` thay cho mức SOS (không kỳ vọng). */
     mt0Sos?: { skill: AssessedSkill; band: number }[];
@@ -490,6 +492,7 @@ function SheetRow({ row, lop, active, cot, cc, hien, tuanDangXem, tuanXem, onRel
           {hienLuot && ((row as { xemHoSo?: boolean }).xemHoSo === false
             ? <span className="shrink-0 whitespace-nowrap text-[13px] text-slate-400">MT{row.attemptNo}</span>
             : <Link className="link shrink-0 whitespace-nowrap text-[13px] font-normal max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-start max-sm:pt-0.5" to={duongDotTest({ id: row.attemptId })} state={{ ds: dsLuot }}>MT{row.attemptNo} ›</Link>)}
+          {row.lopCu && <LopCu ma={row.lopCu} />}
           <DongVang vang={vangHang} tuan={tuanThi} />
           {row.phu && !trongPanel && <span className="min-w-0 truncate" title={row.phu}>{row.phu}</span>}
           {!trongPanel && <DongThi muc={row.cells.filter((c) => c.required && c.progress !== 'cancelled')
@@ -629,6 +632,11 @@ function choMon(row: FtSheet['rows'][number], hien: (s: string) => boolean = () 
   return ten.length ? t('Chờ {mon}', { mon: ten.join(', ') }) : t('Chờ chấm');
 }
 
+/** MT-CU-CHUYEN-LOP: mã lớp FT cũ nơi em thi lượt này — chữ mờ, ⓘ ở `title`. */
+function LopCu({ ma }: { ma: string }) {
+  return <span className="shrink-0 whitespace-nowrap text-[13px] text-slate-400" title={t('Thi ở lớp {lop} — chỉ xem', { lop: ma })}>{ma}</span>;
+}
+
 /** Chip "S Ex · dd/mm" (thẻ điện thoại) — bấm mở hộp S Ex khi có quyền; có điểm thì ghi điểm. */
 function ChipSEx({ d, ten, studentId }: { d: SExTuan[number]; ten: string; studentId: number }) {
   const [mo, setMo] = useState(false);
@@ -681,7 +689,7 @@ function TheHv({ row, lop, active, tuanDangXem, tuanXem, onReload, gvMacDinh, mo
       </div>
       {/* N55 (chủ SP 19/11): "MTn ›" dòng dưới tên, như lưới 1440. */}
       {(!cungDot || kyVong != null) && <span className="-mt-2 text-xs text-slate-400">{cungDot ? null : (row as { xemHoSo?: boolean }).xemHoSo === false ? <span className="inline-flex min-h-[40px] items-start pt-0.5">MT{row.attemptNo}</span>
-        : <Link className="link inline-flex min-h-[40px] items-start pt-0.5" to={duongDotTest({ id: row.attemptId })} state={{ ds: dsLuot }}>MT{row.attemptNo} ›</Link>}{kyVong != null ? `${cungDot ? '' : ' · '}${t('kỳ vọng {kv}', { kv: fmtBand(kyVong) })}` : ''}</span>}
+        : <Link className="link inline-flex min-h-[40px] items-start pt-0.5" to={duongDotTest({ id: row.attemptId })} state={{ ds: dsLuot }}>MT{row.attemptNo} ›</Link>}{row.lopCu && <> · <LopCu ma={row.lopCu} /></>}{kyVong != null ? `${cungDot ? '' : ' · '}${t('kỳ vọng {kv}', { kv: fmtBand(kyVong) })}` : ''}</span>}
       {vangHang && <span className="-mt-2 text-xs"><DongVang vang={vangHang} tuan={tuanThiCua(oThe.filter((c, i) => chuVangThe[i]), homNay)} /></span>}
       {/* TACH-LOP (PTA rà #2312): 375 năm ô một hàng — ô HAI TẦNG (band trên, "n câu" dưới, như #2196) thay "6.0 · 26/40" một dòng bị cắt / tràn mép thẻ. */}
       <OHaiTang.Provider value>

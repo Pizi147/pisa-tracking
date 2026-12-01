@@ -1,5 +1,5 @@
 import { O_CHO_TU_SQL, capNhatConOCho } from '../fasttrack/conOCho.ts';
-import { datLaiHanKhiChuyenLop } from '../cases/hanChuyenLop.ts';
+import { caseCoBuocQuaHan, datLaiHanKhiChuyenLop } from '../cases/hanChuyenLop.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import {
@@ -8,7 +8,7 @@ import {
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, notFound, nowIso } from '../util.ts';
-import { ganChuCaseThieu } from '../cases/owner.ts';
+import { ganChuCaseThieu, henChuyenCase } from '../cases/owner.ts';
 import { sauDoiChiNhanhEm } from '../worklist/giaoViec.ts';
 import { seGiaoChuyenLop } from './lienPhongBan.ts';
 import { can, require_, type Principal } from '../permissions.ts';
@@ -504,10 +504,13 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
 
   if (d.nguoiNhan) {
     const doiChu: { caseId: number; nguoiCu: number | null }[] = [];
+    /* N83 (chủ SP 02/12, PTA 01/12): Case còn bước quá hạn trước ngày chuyển → GV cũ giữ, chuyển khi bước đó xong (`banGiaoCaseCho`). */
+    const giu = caseCoBuocQuaHan(Object.keys(d.nguoiNhan).map(Number), d.ngay);
     for (const [caseIdStr, userId] of Object.entries(d.nguoiNhan)) {
       const caseId = Number(caseIdStr);
       const c = conn.prepare('SELECT owner_user_id FROM sos_cases WHERE id = ? AND status != \'done\'').get(caseId) as any;
       if (!c) continue;
+      if (giu.has(caseId) && c.owner_user_id != null && c.owner_user_id !== userId) { henChuyenCase([{ caseId, nguoiCu: c.owner_user_id, moc: d.ngay }], p.userId); continue; }
       conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ?').run(userId, nowIso(), caseId);
       conn
         .prepare(

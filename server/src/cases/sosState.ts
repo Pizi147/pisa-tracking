@@ -1,4 +1,5 @@
 import { DS_JSON, THAM_SO_TOI_DA, db, theoLo, theoLoJson } from '../db.ts';
+import { banGiaoCaseCho } from './hanChuyenLop.ts';
 import { nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { CASE_DISMISS_REASON_LABEL, cotXuLy, hanThemPa, trangThaiCaseV4, type CaseDismissReason, type CotXuLy, type TrangThaiCaseV4 } from '../../../shared/domain/index.ts';
 
@@ -69,6 +70,7 @@ export function dongBoTrangThaiCase(caseId: number): void {
   const conn = db();
   const r = conn.prepare(`SELECT sc.status, CASE WHEN NOT ${LA_CASE_SOS()} OR ${CASE_SOS_DANG_XU_LY()} THEN 'in_progress' ELSE 'open' END AS moi
     FROM sos_cases sc WHERE sc.id = ?`).get(caseId) as any;
+  banGiaoCaseCho([caseId]);   // N83: bước quá hạn GV cũ giữ vừa xong → Case về GV mới ngay trong đường ghi
   if (!r || r.status === 'done' || r.status === r.moi) return;
   conn.prepare('UPDATE sos_cases SET status = ?, updated_at = ? WHERE id = ?').run(r.moi, new Date().toISOString(), caseId);
 }
@@ -76,6 +78,7 @@ export function dongBoTrangThaiCase(caseId: number): void {
 /** `dongBoTrangThaiCase` cho NHIỀU Case theo lô (PR-CT2, Turso): một câu đọc + tối đa hai câu ghi mỗi lô, không theo số Case. Cùng điều kiện. */
 export function dongBoTrangThaiCaseLo(caseIds: readonly number[]): void {
   const conn = db(), luc = new Date().toISOString();
+  if (caseIds.length) banGiaoCaseCho(caseIds);   // N83
   theoLo([...new Set(caseIds)], (lo, ph) => {
     const doi = conn.prepare(`SELECT sc.id, CASE WHEN NOT ${LA_CASE_SOS()} OR ${CASE_SOS_DANG_XU_LY()} THEN 'in_progress' ELSE 'open' END AS moi
       FROM sos_cases sc WHERE sc.id IN (${ph}) AND sc.status != 'done'`).all(...lo) as { id: number; moi: string }[];

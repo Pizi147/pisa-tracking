@@ -1,6 +1,8 @@
 import { db, tx } from '../db.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
-import { caseCoBuocQuaHan, datLaiHanKhiChuyenLop } from './hanChuyenLop.ts';
+import { caseCoBuocQuaHan, datLaiHanKhiChuyenLop, henChuyenCase } from './hanChuyenLop.ts';
+
+export { banGiaoCaseCho, henChuyenCase } from './hanChuyenLop.ts';
 import { demoToday } from '../demoConfig.ts';
 import { CASE_CATEGORY_SKILL, MON_GOP, PERMISSIONS, caseThuocO, caseTopicLabel, categoryOf, laCapBanGiao, tenMonNgan, type DoiO } from '../../../shared/domain/index.ts';
 import { boVaiCx, can, isCoreTeacherOf, napTruocPhamVi, type Principal } from '../permissions.ts';
@@ -125,9 +127,13 @@ function doiChuTheoLopMoi(rows: { id: number; topic: string | null; goc_programm
   const conn = db();
   let n = 0;
   const doiChu: { caseId: number; nguoiCu: number | null }[] = [];
+  const homNay = demoToday();
+  /* N83 (chủ SP 02/12, PTA 01/12): Case còn bước quá hạn trước ngày chuyển → GV cũ giữ tới khi bước đó xong (`banGiaoCaseCho`). */
+  const giu = caseCoBuocQuaHan(rows.filter((r) => !r.con_day && (r.moi_mon ?? r.moi_cn) != null && (r.moi_mon ?? r.moi_cn) !== r.owner_user_id).map((r) => r.id), homNay);
+  henChuyenCase(rows.filter((r) => giu.has(r.id)).map((r) => ({ caseId: r.id, nguoiCu: r.owner_user_id, moc: homNay })), o.actorId, o.luc);
   for (const r of rows) {
     const moi = r.con_day ? null : r.moi_mon ?? r.moi_cn;
-    if (moi === null || moi === r.owner_user_id) continue;
+    if (moi === null || moi === r.owner_user_id || giu.has(r.id)) continue;
     if (conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ? AND owner_user_id = ?').run(moi, o.luc, r.id, r.owner_user_id).changes !== 1) continue;
     /* Cùng quy ước lịch sử của bàn giao chủ Case khi chuyển lớp (`luatLoTrinh` / `cuoiKhoa`): field 'owner', "bàn giao khi chuyển lớp". */
     conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'owner', ?, 'bàn giao khi chuyển lớp', ?, ?)`)
@@ -343,7 +349,9 @@ export const boCotPhu = (r: Record<string, unknown>) => Object.fromEntries(Objec
  */
 export const GVCN_LOP = '_gvcn';
 /** Id Case / PA sẽ chuyển + người cũ đã đọc (`c{id}` / `p{id}`) — lúc áp dùng lại, không đọc lại từng dòng. */
-export type ViecChuyen = { caseIds: number[]; paIds: number[]; cu: Map<string, { u: number; caseId?: number }> };
+export type ViecChuyen = { caseIds: number[]; paIds: number[]; cu: Map<string, { u: number; caseId?: number }>;
+  /** N83: Case GIỮ ở GV cũ vì còn bước quá hạn trước mốc — lúc áp ghi "chờ chuyển" (`henChuyenCase`), chuyển khi bước đó xong (`banGiaoCaseCho`). */
+  giu?: { caseId: number; u: number; moc: string }[] };
 export function chonViecChuyen(classId: number, ct: string | null, doi: readonly DoiO[], conDay: (userId: number) => ReadonlySet<string>,
   gvcnSau: number | null = null,
   /** Lưu nhiều lớp: Case / PA của lớp đã đọc sẵn (`docViecLo`) — không đọc lại. */
@@ -366,9 +374,12 @@ export function chonViecChuyen(classId: number, ct: string | null, doi: readonly
     : conn.prepare(`SELECT sc.id, sc.owner_user_id AS u, sc.category ${CASE_MO_CUA_LOP} AND sc.owner_user_id IN (${ph}) ORDER BY sc.id`).all(classId, ...cu) as any[];
   const giuCu = caseCoBuocQuaHan(dongCase.map((r) => r.id as number), moc);
   for (const r of dongCase) {
-    if (giuCu.has(r.id)) continue;   // N83: bước quá hạn trước mốc — GV cũ làm xong rồi mới chuyển
     const d = !da.has(r.id) && theoO(r.u, r.category);
-    if (d) { da.add(r.id); m.get(d.khoa)!.caseIds.push(r.id); m.get(d.khoa)!.cu.set(`c${r.id}`, { u: r.u }); }
+    if (!d) continue;
+    da.add(r.id);
+    /* N83: bước quá hạn trước mốc — GV cũ làm xong rồi Case mới chuyển (`banGiaoCaseCho`). */
+    if (giuCu.has(r.id)) { (m.get(d.khoa)!.giu ??= []).push({ caseId: r.id, u: r.u, moc }); continue; }
+    m.get(d.khoa)!.caseIds.push(r.id); m.get(d.khoa)!.cu.set(`c${r.id}`, { u: r.u });
   }
   da.clear();
   const roiLop = (u: number) => gvcnSau !== null && gvcnSau !== u && conDay(u).size === 0;
@@ -441,6 +452,7 @@ export function chuyenViecKhiDoi(o: {
       }));
     }
     kq.set(khoa, { soCase: caseCu.length, soPa: paCu.length });
+    if (v.giu?.length) henChuyenCase(v.giu.map((g) => ({ caseId: g.caseId, nguoiCu: g.u, moc: g.moc })), o.actorId, o.luc);
   }
   for (let i = 0; i < ls.length; i += 100) {   // ≤ 600 tham số một câu
     const lo = ls.slice(i, i + 100);
