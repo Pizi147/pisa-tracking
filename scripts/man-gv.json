@@ -104,6 +104,7 @@
  "web/src/modules/fasttrack/HopThaoTacMt.tsx",
  "web/src/modules/fasttrack/MockDetailPage.tsx",
  "web/src/modules/fasttrack/NhanXet.tsx",
+ "web/src/modules/fasttrack/NutDiemMt.tsx",
  "web/src/modules/fasttrack/ODiemLon.tsx",
  "web/src/modules/fasttrack/ScoreEntry.tsx",
  "web/src/modules/giaoVien/HoSoGiaoVienPage.tsx",
