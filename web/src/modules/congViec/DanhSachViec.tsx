@@ -676,7 +676,7 @@ function DongCon({ it, mk, ghiLoai, ...dong }: ChungDong & { it: WorkItem & { co
         <NhanDong it={it} daXong={daXong} />
       </span>
       <span className="cvA-ct" title={kt ? ghepChu([...ct, kt]) : chu}>
-        <OChiTiet it={it} chu={chu} diem={diem} tenO={false} mk={mk} />
+        <OChiTiet it={it} chu={chu} diem={diem} tenO={it.key.startsWith('phoi_hop_viec:')} mk={mk} />
         {kt && <span className="whitespace-nowrap text-faint">{chu ? ' · ' : ''}{kt}</span>}
         {!dong.coPt && nguoi && !daXong && <span className="text-faint">{dauGv(chu)}{nguoi}</span>}
       </span>
