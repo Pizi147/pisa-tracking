@@ -3,8 +3,7 @@ import { HV_DANG_HOC_SQL, dongHocVien } from '../students/tamDung.ts';
 import {
   ghepMucTieu, tachMucTieu, type MucTieuLenh,
   CAU_LIEN_TUC, NORMAL_LADDER, PERMISSIONS, canLopDich, laLienTuc, maHocLai, chuanHoaHuong, kiemDongChuyenTiep, nhanHuong, nhanTiepTheo, soSanhLop, tuanHopLe,
-  type Huong, type HuongLenh, type ProgrammeCode,
-} from '../../../shared/domain/index.ts';
+  type Huong, type HuongLenh, type ProgrammeCode, soTenViet } from '../../../shared/domain/index.ts';
 import { badRequest, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -281,7 +280,7 @@ export function layLoTrinhTiepCaLop(p: Principal, classId: number) {
     `SELECT s.id, s.full_name, s.student_code FROM enrollments e JOIN students s ON s.id = e.student_id
       WHERE e.class_id = ? AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')}`,
   ).all(classId) as any[];
-  em.sort((a, b) => String(a.full_name).localeCompare(String(b.full_name), 'vi'));
+  em.sort((a, b) => soTenViet(a.full_name, b.full_name));
   const sids = em.map((r) => r.id as number);
   const ck = sids.length ? cuoiKhoaTheoHocVien(classId, sids) : new Map();
   const banGhi = tiepTheoTheoHocVien([classId]);

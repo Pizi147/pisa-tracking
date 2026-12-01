@@ -16,6 +16,7 @@ import { tuanLich } from './hienThiNgay.ts';
 import { soSanhLop, soSanhLopCham } from './tenLop.ts';
 import { laKhan, mucCuaViec, nhanMucCv } from './tongQuan.ts';
 import { dich, t } from '../i18n/index.ts';
+import { soTenViet } from './tenViet.ts';
 
 
 export type ViecGopDuoc = {
@@ -117,7 +118,7 @@ export const soSanhDongViec = (a: DongXep, b: DongXep): number =>
   Number(b.key === KHOA_CHAM_SPEAKING) - Number(a.key === KHOA_CHAM_SPEAKING) || Number(laKhan(b)) - Number(laKhan(a)) || lopXep(a, b)
   || nang(a.urgency as ViecGopDuoc['urgency']) - nang(b.urgency as ViecGopDuoc['urgency']) || (a.due ?? '9999').localeCompare(b.due ?? '9999');
 const sapViec = (a: ViecGopDuoc, b: ViecGopDuoc) =>
-  nang(a.urgency) - nang(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999') || a.studentName.localeCompare(b.studentName, 'vi');
+  nang(a.urgency) - nang(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999') || soTenViet(a.studentName, b.studentName);
 
 /**
  * XEP-CHAM-TEST (chủ SP 16/11, plan.md #1771): MỌI danh sách chấm Test cùng luật với Chấm Speaking — lớp thường có bài lên đầu → mã lớp số nhỏ trước

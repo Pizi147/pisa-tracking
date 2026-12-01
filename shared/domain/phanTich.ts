@@ -26,13 +26,15 @@ import { t } from '../i18n/index.ts';
 /* 06/11 (chủ SP): KQ Thi thật đứng thứ 3, ngay sau Phân tích GV; khoá URL `ket-qua-thi` giữ (link cũ). */
 /* Phân tích V2 (chủ SP 12/11, đặc tả mục 2, 11): Chi nhánh · Thi thật · SOS · Giáo viên · Ý thức — khoá URL cũ GIỮ (`bao-cao` = Chi nhánh, `ket-qua-thi` = Thi thật,
    `tong-hop` = SOS, `giao-vien` = Giáo viên) nên link cũ `?goc=` vào thẳng đúng báo cáo. Hiệu quả PA còn là tab riêng tới PR SOS (gộp vào SOS). */
-export const GOC_NHIN = ['bao-cao', 'ket-qua-thi', 'tong-hop', 'giao-vien', 'y-thuc'] as const;
+/* Bảng vận hành (mockup v32, N122): tab cuối — đúng hạn theo người, mọi vai; ai thấy như tab Giáo viên. */
+export const GOC_NHIN = ['bao-cao', 'ket-qua-thi', 'tong-hop', 'giao-vien', 'y-thuc', 'van-hanh'] as const;
 export type GocNhin = (typeof GOC_NHIN)[number];
 export const GOC_NHIN_LABEL: Record<GocNhin, string> = {
   'bao-cao': 'Chi nhánh',
   'tong-hop': 'SOS',
   'ket-qua-thi': 'Thi thật',   // THI-THAT (05/11): bỏ phần Mock, tab chỉ thi thật — khoá URL giữ
   'giao-vien': 'Giáo viên',
+  'van-hanh': 'Bảng vận hành',
   'y-thuc': 'Ý thức',   // PR-YT4 (K1-25): Phối hợp SOS ở Việc của GVCN, không ở góc nhìn này
 };
 export const GOC_NHIN_MAC_DINH: GocNhin = 'bao-cao';

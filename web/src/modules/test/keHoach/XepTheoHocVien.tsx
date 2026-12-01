@@ -13,8 +13,7 @@ import { NoiTren } from '../../../ui/NoiTren.tsx';
 import { useBamNgoai } from '../../../ui/useBamNgoai.ts';
 import {
   KY_NANG_KE_HOACH, mondayOfDate, tenMon, tenMonNgan, thuTuLuuLuot, tuanLich,
-  type BaiXemTruoc, type DongHangLoat, type KyNangKH, type LoiTruong, type OKyNang,
-} from '@shared/domain/index.ts';
+  type BaiXemTruoc, type DongHangLoat, type KyNangKH, type LoiTruong, type OKyNang, soTenViet } from '@shared/domain/index.ts';
 import type { HangFT, KnO, LopKH, LuoiFTData } from './kieu.ts';
 import { TuanNho, resolveTuan, type Tuan } from './TuanNho.tsx';
 /* `t` trùng tên biến tuần / hẹn giờ trong tệp → đặt tên khác. */
@@ -77,7 +76,7 @@ export function XepTheoHocVien({ lopDs, lopMoSan, tabs, onClose, onDone }: {
   const hangs: Hang[] = useMemo(() => lopChon.flatMap((id) => {
     const l = luoi.get(id);
     return l ? l.hang.map((h) => ({ ...h, classId: id, classCode: l.classCode })) : [];
-  }).sort((a, b) => a.classCode.localeCompare(b.classCode, 'vi') || a.ten.localeCompare(b.ten, 'vi')), [luoi, lopChon]);
+  }).sort((a, b) => a.classCode.localeCompare(b.classCode, 'vi') || soTenViet(a.ten, b.ten)), [luoi, lopChon]);
   const khopTim = (h: Hang) => !tim.trim() || `${h.ten} ${h.ma}`.toLowerCase().includes(tim.trim().toLowerCase());
   const dem = { tat: hangs.length, chua: hangs.filter(chuaCoMtTiep).length, 'xep-lai': hangs.filter(canXepLai).length };
   const hienThi = hangs.filter((h) => khopTim(h) && (loc === 'tat' || (loc === 'chua' ? chuaCoMtTiep(h) : canXepLai(h))));

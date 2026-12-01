@@ -23,6 +23,8 @@ export * from './ghiNhanhLo.ts';
 export * from './week.ts';
 export * from './worklist.ts';
 export * from './people.ts';
+export * from './tenViet.ts';
+export * from './vanHanh.ts';
 export * from './display.ts';
 export * from './metrics.ts';
 export * from './policy.ts';

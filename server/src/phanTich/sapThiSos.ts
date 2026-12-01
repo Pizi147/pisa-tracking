@@ -7,7 +7,7 @@
  * panel thêm lớp hiện tại + tên / TVV (chỉ khi bấm).
  */
 import { db } from '../db.ts';
-import { PERMISSIONS, tenMonNgan } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, tenMonNgan, soTenViet } from '../../../shared/domain/index.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { classScopeSql, scopeFor, type Principal } from '../permissions.ts';
@@ -99,7 +99,7 @@ export function oSapThiSos(p: Principal, f: LocKetQuaThi & { o: string }): {
       lichThi: { ngay: x.ngay, thang: x.thang }, sos: { muc: x.muc, kyNang: x.kyNang, luot: x.luot }, tvv: tt.get(x.sid)?.tvv ?? null,
     };
   }).sort((a, b) => Number(!a.lichThi.ngay) - Number(!b.lichThi.ngay) || (a.lichThi.ngay ?? a.lichThi.thang).localeCompare(b.lichThi.ngay ?? b.lichThi.thang)
-    || a.em.ten.localeCompare(b.em.ten, 'vi'));
+    || soTenViet(a.em.ten, b.em.ten));
   const chot = rows.filter((r) => r.lichThi.ngay).length;
   return {
     n: rows.length, tieuDe: t('Sắp thi · còn SOS{muc} · {n} HV', { muc: m[1] ? ` ${m[1]}` : '', n: rows.length }), rows, sapThi: true,

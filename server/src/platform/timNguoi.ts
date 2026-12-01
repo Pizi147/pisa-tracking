@@ -3,7 +3,7 @@ import { demoToday } from '../demoConfig.ts';
 import { normalizeName } from '../util.ts';
 import { bangLop, lopDayDu, require_, scopeFor, sqlGvSpeaking, type Principal } from '../permissions.ts';
 import { activeClassOf } from '../yThuc/access.ts';
-import { PERMISSIONS, type NhomNguoi } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, type NhomNguoi, soTenViet } from '../../../shared/domain/index.ts';
 
 /**
  * TÌM NGƯỜI CHO Ô CHỌN `ChonNguoi` — `GET /ref/nguoi` (PR-Form F-2, Q2).
@@ -153,7 +153,7 @@ export function timNguoi(
   return nguoiHopLe(nhom, null, branchIds, cnViec)
     .filter((r) => !needle || normalizeName(r.full_name).includes(needle) || normalizeName(r.code).includes(needle))
     .map(build)
-    .sort((a, b) => (a.cungLop !== b.cungLop ? (a.cungLop ? -1 : 1) : a.cungCn !== b.cungCn ? (a.cungCn ? -1 : 1) : a.name.localeCompare(b.name, 'vi') || a.id - b.id))
+    .sort((a, b) => (a.cungLop !== b.cungLop ? (a.cungLop ? -1 : 1) : a.cungCn !== b.cungCn ? (a.cungCn ? -1 : 1) : soTenViet(a.name, b.name) || a.id - b.id))
     .slice(0, needle ? 12 : 20);
 }
 
@@ -180,6 +180,6 @@ function timNguoiGiaoViec(p: Principal, q: string, cnViec: number | null, quyen:
   ).all(cnViec, ...VAI_GIAO_VIEC, cnViec, ...(quyen && quyen !== 'khong_bpxl' && quyen !== 'nhan_tin' ? [quyen === 'chot' ? PERMISSIONS.CLASS_EDIT : PERMISSIONS.PLAN_WEEK] : [])) as { id: number; full_name: string; code: string; role: string | null; ma: string | null }[];
   const needle = normalizeName(q.trim());
   return rows.filter((r) => !needle || normalizeName(r.full_name).includes(needle) || normalizeName(r.code ?? '').includes(needle))
-    .sort((a, b) => a.full_name.localeCompare(b.full_name, 'vi') || a.id - b.id).slice(0, needle ? 12 : 20)
+    .sort((a, b) => soTenViet(a.full_name, b.full_name) || a.id - b.id).slice(0, needle ? 12 : 20)
     .map((r) => ({ id: r.id, name: r.full_name, role: r.role, branches: r.ma ? [r.ma] : [], cungLop: false, monDay: [], cungCn: true, lopMa: null, cnMa: r.ma }));
 }

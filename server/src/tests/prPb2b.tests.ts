@@ -474,7 +474,7 @@ export async function runPrPb2bTests(t: YThucTestKit) {
   check('Pb2b (4j) · Lớp thường: không PA hiệu quả, không HV tiến bộ; Kết quả đúng 4 khoá; FOU người P chỉ có cột S (P); sắp theo tên; GV không phân công trong khung → không hàng', () => {
     const b = pt.phanTichGiaoVien(P.mbManager, { ct: 'thuong', thang: '2026-09' });
     assert(b.hang.length > 0 && b.hang.every((h: any) => h.paHieuQua === undefined && h.tienBo === undefined && Object.keys(h.ketQua).join() === 'listening,reading,writing,speaking,listening_speaking,reading_writing'), 'khoá cột');   // OV-11h: + L+S · R+W (web chỉ hiện khi có)
-    assert(b.hang.every((h: any, i: number) => i === 0 || b.hang[i - 1].ten.localeCompare(h.ten, 'vi') <= 0), 'sắp theo tên');
+    assert(b.hang.every((h: any, i: number) => i === 0 || d.soTenViet(b.hang[i - 1].ten, h.ten) <= 0), 'sắp theo tên');
     const ft = pt.phanTichGiaoVien(P.mbManager, { ct: 'ft', thang: '2026-09' });
     const chiThuong = b.hang.filter((h: any) => !ft.hang.some((x: any) => x.id === h.id));
     const coTrongKhung = new Set(all(`SELECT DISTINCT ta.user_id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE c.branch_id = ? AND c.is_fast_track = 1`, MB).map((r) => r.user_id));

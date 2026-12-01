@@ -14,8 +14,7 @@ import { Nhan } from '../../../ui/Nhan.tsx';
 import { OMt } from '../../../ui/OMt.tsx';
 import {
   PERMISSIONS, CAU_TUAN_DA_QUA, KY_NANG_KE_HOACH, demSeXep, mondayOfDate, nhanSeXep, tenMon, tenMonNgan, tomTatXepMt, tuanLich, tuanMacDinhDotMoi,
-  type DongHangLoat, type KyNangKH, type ToneSeXep,
-} from '@shared/domain/index.ts';
+  type DongHangLoat, type KyNangKH, type ToneSeXep, soTenViet } from '@shared/domain/index.ts';
 import { moiKhoaGui } from '@shared/domain/khoaGui.ts';
 import { dich as dichMay, t } from '@shared/i18n/index.ts';
 import type { DanhSachLop, HangFT, LopKH, LuoiFTData } from './kieu.ts';
@@ -106,7 +105,7 @@ function XepTheoTuan({ chiNhanhDau, lopDs, lopMoSan, onClose, onDone, tabs }: Ng
   const hangs: Hang[] = useMemo(() => lopChon.flatMap((id) => {
     const l = luoi.get(id);
     return l ? l.hang.map((h) => ({ ...h, classId: id, classCode: l.classCode, diem: l.diem })) : [];
-  }).sort((a, b) => a.classCode.localeCompare(b.classCode, 'vi') || a.ten.localeCompare(b.ten, 'vi')), [luoi, lopChon]);
+  }).sort((a, b) => a.classCode.localeCompare(b.classCode, 'vi') || soTenViet(a.ten, b.ten)), [luoi, lopChon]);
   const soCot = Math.max(0, ...[...luoi.values()].map((l) => l.cot.length)) + 1;   // RKC: không trần MT (N14)
   const cot = Array.from({ length: soCot }, (_, i) => i + 1);
 

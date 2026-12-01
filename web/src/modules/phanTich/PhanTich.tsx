@@ -13,6 +13,7 @@ import { BaoCao } from './BaoCao.tsx';
 import { BoChonThoiGian } from './BoChonThoiGian.tsx';
 import { KetQuaThi } from './KetQuaThi.tsx';
 import { PhanTichGiaoVien } from './PhanTichGiaoVien.tsx';
+import { BangVanHanh } from './BangVanHanh.tsx';
 import { TongHopTestSos } from './TongHopTestSos.tsx';
 import { YThucPhoiHop } from './YThucPhoiHop.tsx';
 import { KheHangLoc, type PhamViPhanTich } from './dungChung.tsx';
@@ -31,7 +32,8 @@ export function PhanTich() {
   const { branchCount, session, can } = useSession();
   const { homNay } = useNgayNghiepVu();
   /* PR-OV2a: CX, TVV không có phần giáo viên (`nav.phanTichGv`); OV-10a: Ý thức cần `discipline.stats`. */
-  const gocCo = GOC_NHIN.filter((k) => (k !== 'giao-vien' || !!session?.nav?.phanTichGv) && (k !== 'y-thuc' || can(PERMISSIONS.DISCIPLINE_STATS)));
+  /* Bảng vận hành (v32): ai thấy như tab Giáo viên (Head, GĐCN, Quản trị). */
+  const gocCo = GOC_NHIN.filter((k) => ((k !== 'giao-vien' && k !== 'van-hanh') || !!session?.nav?.phanTichGv) && (k !== 'y-thuc' || can(PERMISSIONS.DISCIPLINE_STATS)));
   const [params, setParams] = useSearchParams();
   const macDinh = useChiNhanhMacDinh();
   const branchId = params.get('cn') ? Number(params.get('cn')) : macDinh;
@@ -52,7 +54,8 @@ export function PhanTich() {
   }, [chan, !!session]);
   /* 06/11: URL không ghi khoảng → 2 tuần gần nhất (Thứ Hai tuần trước → hết tuần này); link có tu / den / kieu theo link.
      Phân tích V2 (chủ SP 12/11): Chi nhánh là báo cáo DUY NHẤT mặc định một tháng (tuần của tháng chứa hôm nay); khoảng đã chọn vẫn giữ khi đổi tab (C29). */
-  const mdPt = goc === 'bao-cao' ? khoangChiNhanhMacDinh(homNay) : khoangPhanTichMacDinh(homNay);
+  /* N122 ①: Bảng vận hành cũng mặc định các tuần của tháng hiện tại. */
+  const mdPt = goc === 'bao-cao' || goc === 'van-hanh' ? khoangChiNhanhMacDinh(homNay) : khoangPhanTichMacDinh(homNay);
   const khoang = khoangTuUrl(params, homNay, mdPt);
   const classId = params.get('lop') ? Number(params.get('lop')) : null;
 
@@ -104,7 +107,7 @@ export function PhanTich() {
   /* Ô Lớp (Q6): lớp của khung đang chọn (Ý thức gộp hai khung) + lớp đã kết thúc có lượt trong khoảng (OV-11h PT-10). */
   const coLop = goc === 'tong-hop' || goc === 'y-thuc' || goc === 'ket-qua-thi';
   const laYThuc = goc === 'y-thuc';
-  const coCt = goc !== 'y-thuc' && goc !== 'ket-qua-thi';   // Kết quả thi chỉ Fast Track (Mock / Thi thật)
+  const coCt = goc !== 'y-thuc' && goc !== 'ket-qua-thi' && goc !== 'van-hanh';   // Kết quả thi chỉ Fast Track (Mock / Thi thật)
   const qLop = new URLSearchParams({ kieu: khoang.kieu, tu: khoang.tu, den: khoang.den, ...(branchId ? { branchId: String(branchId) } : {}) });
   const classesApi = useApi<any[]>(coLop && !choCn ? `/ref/classes?${qLop}` : null, [qLop.toString(), coLop, choCn]);
   const ctLop: ChuongTrinh = goc === 'ket-qua-thi' ? 'ft' : ct;
@@ -139,7 +142,7 @@ export function PhanTich() {
           {/* GD-12a (⑨ L1, R9.3): MỘT thứ tự ô cố định ở 5 tab — ô không áp dụng vẫn đứng chỗ (mờ, viền đứt, `disabled`, lý do ở aria-label); 375 ẩn ô đó. */}
           <span className={coCt ? (canhDoan ? LOP_DOAN : 'contents') : 'contents max-sm:[&>*]:hidden'}>
             <ChonChuongTrinh value={coCt ? ct : goc === 'ket-qua-thi' ? 'ft' : null} onChange={setCt}
-              tat={coCt ? undefined : goc === 'ket-qua-thi' ? t('Chương trình: thi thật chỉ có ở Fast Track') : t('Chương trình: Ý thức gộp hai chương trình')} />
+              tat={coCt ? undefined : goc === 'ket-qua-thi' ? t('Chương trình: thi thật chỉ có ở Fast Track') : goc === 'van-hanh' ? t('Chương trình: Bảng vận hành gộp hai chương trình') : t('Chương trình: Ý thức gộp hai chương trình')} />
           </span>
           <span ref={setDau} className={goc === 'ket-qua-thi' ? LOP_DOAN : 'contents'} />
           <BoChonThoiGian khoang={khoang} onChange={setKhoang} toanBo macDinh={mdPt} />
@@ -169,6 +172,7 @@ export function PhanTich() {
           {goc === 'ket-qua-thi' && <KetQuaThi {...pv} />}
           {goc === 'y-thuc' && <YThucPhoiHop {...pv} ct={null} />}
           {goc === 'giao-vien' && <PhanTichGiaoVien branchId={branchId} ct={ct} khoang={khoang} />}
+          {goc === 'van-hanh' && <BangVanHanh branchId={branchId} khoang={khoang} />}
         </KheHangLoc.Provider>}
       </div>
     </div>

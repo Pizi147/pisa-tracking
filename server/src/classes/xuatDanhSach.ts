@@ -11,8 +11,7 @@
 import { db, theoLo } from '../db.ts';
 import {
   MAU_XUAT_DS, PERMISSIONS, vaiXemHocVien, ketLuanHienTai, bangThongTinXuatDs, bangXuatDanhSach, chuTep, chuoiLop, cotXuatDs, ketQuaLuot, tuanNam, nhanLichThi, trangThaiLichThi,
-  type HvXuatDs, type MauXuatDs,
-} from '../../../shared/domain/index.ts';
+  type HvXuatDs, type MauXuatDs, soTenViet } from '../../../shared/domain/index.ts';
 import { gioVn } from '../../../shared/domain/xuatMt.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -152,7 +151,7 @@ export function xuatDanhSach(
       ghiChuHop: luu?.ghiChu ?? null,
     };
   });
-  hv.sort((x, y) => x.lop.localeCompare(y.lop, 'vi', { numeric: true }) || x.ten.localeCompare(y.ten, 'vi'));
+  hv.sort((x, y) => x.lop.localeCompare(y.lop, 'vi', { numeric: true }) || soTenViet(x.ten, y.ten));
   const ngayTep = demoToday();
   const nhanTep = chuTep(dieuKien.split(' · ')[0] || 'DS', '');
   const sheets = [

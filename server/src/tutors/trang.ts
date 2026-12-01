@@ -13,7 +13,7 @@ import { writeAudit } from '../platform/audit.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { COT_TUTOR_TK, chuanTutor, tutorCuaGv } from '../cases/cases.ts';
-import { CHU_TOI_THIEU, KN_TUTOR, PERMISSIONS, chuanSdt, knTutorCuaTopic } from '../../../shared/domain/index.ts';
+import { CHU_TOI_THIEU, KN_TUTOR, PERMISSIONS, chuanSdt, knTutorCuaTopic, soTenViet } from '../../../shared/domain/index.ts';
 
 export type Khoang = { tu: string; den: string };
 export type KetLuan = 'on' | 'can_cai_thien' | 'ngung';
@@ -193,7 +193,7 @@ export function bangTutor(p: Principal, k: Khoang) {
   const dong = docTutors(conn)
     .filter((r) => !branchIds || so.has(r.id) || chuY.has(r.id) || branchIds.includes(r.noi_day_branch_id))   // chuY: nhóm chú ý tính mọi thời gian
     .map((r) => thanhDong(r, cn, so.get(r.id) ?? SO_RONG, chuY.get(r.id), p, danhBa))
-    .sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
+    .sort((a, b) => soTenViet(a.ten, b.ten));
   /* Dải "n tên gõ tay · m buổi · Gộp…": người sửa danh bạ — Head chỉ phần buổi lớp chi nhánh mình (TU13). */
   let goTay: { soTen: number; soBuoi: number } | null = null;
   if (danhBa) {
@@ -457,7 +457,7 @@ export function tenGoTay(p: Principal) {
     if (!g.ngay.includes(ng)) g.ngay.push(ng);
     nhom.set(khoa, g);
   }
-  return [...nhom.values()].sort((a, b) => b.soBuoi - a.soBuoi || a.ten.localeCompare(b.ten, 'vi'));
+  return [...nhom.values()].sort((a, b) => b.soBuoi - a.soBuoi || soTenViet(a.ten, b.ten));
 }
 
 export type GoiGop = { tutorId: number; buoiIds: number[] }[];
@@ -575,7 +575,7 @@ export function xuatSoBuoi(p: Principal, tu: unknown, den: unknown) {
     d.theo.set(r.thang, (d.theo.get(r.thang) ?? 0) + r.n);
     dong.set(khoa, d);
   }
-  const ds = [...dong.values()].sort((x, y) => x.ten.localeCompare(y.ten, 'vi'));
+  const ds = [...dong.values()].sort((x, y) => soTenViet(x.ten, y.ten));
   const tong = (d: Dong) => [...d.theo.values()].reduce((s, n) => s + n, 0);
   const nhanThang = (t: string) => `${t.slice(5)}/${t.slice(0, 4)}`;
   const aoa: (string | number | null)[][] = [

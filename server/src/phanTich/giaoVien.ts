@@ -9,8 +9,7 @@
 import { tenChiNhanhNho } from '../platform/mocHeThong.ts';
 import {
   ratioResult, kyNangDaBo, boMonDaBo, COT_KET_QUA_GV, PERMISSIONS, baiId, khoangPtGv, mondayOfDate, nhanDotNgan, oTuTap, oTuSo3, tenMonNgan, boMonLich, duongHoSoHocVien,
-  KN_DAY, type KnDay, type ChiSoHoSoGv, type HangPtGv, type KhungPtGv, type OPtGv, type PhanTichGvKq, boMonTheoLuot, daGhiLuot,
-} from '../../../shared/domain/index.ts';
+  KN_DAY, type KnDay, type ChiSoHoSoGv, type HangPtGv, type KhungPtGv, type OPtGv, type PhanTichGvKq, boMonTheoLuot, daGhiLuot, soTenViet } from '../../../shared/domain/index.ts';
 import { phamViHoSoGv } from '../giaoVien/phamVi.ts';
 import { DS_JSON, db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -569,7 +568,7 @@ function duongViecSo(d: DongNvXem, caseCuaPa: ReadonlyMap<number, number>): stri
  * Dòng panel (kiểu `viec`) của các dòng sổ: tab Chưa làm · Làm muộn · Đúng hạn (`trangThai`), "hạn gốc …" khi khác hạn, cờ phân công nhập sau, bài S chéo chung
  * (bấm mở thẳng lưới chấm). Một lô câu cho tên em / lớp / lượt / PA / chi nhánh (không theo số dòng).
  */
-function dongPanelSo(ds: readonly DongNvXem[], kemCn: boolean): { dung: boolean; row: MetricRow }[] {
+export function dongPanelSo(ds: readonly DongNvXem[], kemCn: boolean): { dung: boolean; row: MetricRow }[] {
   if (!ds.length) return [];
   const conn = db();
   const ids = (f: (d: DongNvXem) => number | null) => JSON.stringify([...new Set(ds.map(f).filter((x): x is number => x != null))]);
@@ -728,7 +727,7 @@ function ptGvMotCn(p: Principal, f: LocPtGv): PhanTichGvKq {
     }
     hang.push(h);
   }
-  hang.sort((a, b) => a.ten.localeCompare(b.ten, 'vi') || a.id - b.id);
+  hang.sort((a, b) => soTenViet(a.ten, b.ten) || a.id - b.id);
   /* Spec 1.2 a: bài / việc không ai chịu — QL thấy, đếm riêng (không mất). */
   const cp = chuaPhanCong(c.cn, c.tu, c.cuoi, c.homNay, c.khung);
   const chuaPc = cp.length ? { chamDiem: oTuSo3(true, so3Tu(cp.filter((d) => d.loai === 'bai'))), viecDungHan: oTuSo3(true, so3Tu(cp.filter((d) => d.loai === 'viec'))) } : null;
@@ -811,7 +810,7 @@ function phanTichGiaoVienTong(p: Principal, f: LocPtGv, cns: number[] | null): P
     return { id, ten: tenGv, phu: nhanMon, mon: nhanMon, lopCn: [], dangDay: { lop: 0, hv: 0 }, hvChuY: 0, casePa: { k: 'na' } as OPtGv,
       chamDiem: oTuSo3(true, so.bai.get(id)), ghiKetQuaPa: { k: 'na' } as OPtGv, viecDungHan: oTuSo3(true, so.viec.get(id)), ketQua: {},
       ...(cnGv(id)) };
-  }).sort((a, b) => a.ten.localeCompare(b.ten, 'vi') || a.id - b.id);
+  }).sort((a, b) => soTenViet(a.ten, b.ten) || a.id - b.id);
   const chuaPc = cpcCn.length ? { chamDiem: congO(cpcCn.map((x) => x.chamDiem)), viecDungHan: congO(cpcCn.map((x) => x.viecDungHan)), chiNhanh: cpcCn } : null;
   return { cn: null, tenChiNhanh: t('Tất cả chi nhánh'), khung: v.khung, tu: v.tu, den: v.den, thang: f.thang ?? null, homNay: v.homNay, hang, chuaPhanCong: chuaPc };
 }
@@ -1203,7 +1202,7 @@ function oChiSoHoSoGvDu(p: Principal, gvId: number, q: QHoSoGv & { cot: string; 
   if (mt) {
     const ds = g.ds.filter((x) => x.khung === 'ft' && (!q.cn || x.cn === q.cn)).flatMap((c) => mucThiTheoGv(c.cn, c.tu, c.cuoi).get(gvId) ?? [])
       .filter((m) => (!mt[1] || m.x.dong.classId === Number(mt[1])) && (!mt[2] || SKILL_KN[m.kn] === mt[2]))
-      .sort((a, b) => Number(a.muc !== 'fail') - Number(b.muc !== 'fail') || (a.x.dong.ngayThi ?? '').localeCompare(b.x.dong.ngayThi ?? '') || a.x.dong.ten.localeCompare(b.x.dong.ten, 'vi') || KN_DAY.indexOf(a.kn) - KN_DAY.indexOf(b.kn));
+      .sort((a, b) => Number(a.muc !== 'fail') - Number(b.muc !== 'fail') || (a.x.dong.ngayThi ?? '').localeCompare(b.x.dong.ngayThi ?? '') || soTenViet(a.x.dong.ten, b.x.dong.ten) || KN_DAY.indexOf(a.kn) - KN_DAY.indexOf(b.kn));
     const rows: MetricRow[] = ds.map((m, i) => {
       const { dong: x, kq } = m.x;
       const ngay = x.ngayThi ? `${x.ngayThi.slice(8, 10)}/${x.ngayThi.slice(5, 7)}` : '';
