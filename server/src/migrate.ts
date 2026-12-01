@@ -108,6 +108,7 @@ import { migratePrTheoDoiViec } from './migrate/prTheoDoiViec.ts';
 import { migratePrKhanCap } from './migrate/prKhanCap.ts';
 import { migratePrN91 } from './migrate/prN91.ts';
 import { migratePrTuyenQuaHan } from './migrate/prTuyenQuaHan.ts';
+import { migratePrMiniTestCau } from './migrate/prMiniTestCau.ts';
 import { migratePrQuaHanChung } from './migrate/prQuaHanChung.ts';
 import { migratePrDonNguoiChamS } from './migrate/prDonNguoiChamS.ts';
 import { migratePrTatCp } from './migrate/prTatCp.ts';
@@ -634,6 +635,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrChoChuyen(conn, applied));
   /* Tuyến quá hạn PR-A (N125): violations.rut_luc + (một lần) trả lại đã quá mốc tự rút → hạn mới từ ngày lên bản. */
   buoc(() => migratePrTuyenQuaHan(conn, applied));
+  /* N126 ㉓: mini_test.so_cau_dung / so_cau_tong (số câu GV gõ). */
+  buoc(() => migratePrMiniTestCau(conn, applied));
   /* Tuyến quá hạn PR-B: (một lần) KQ thi thật đã quá hạn mới lúc lên bản → hạn từ ngày lên bản; khoá giữ ngày lên bản (Khai bậc). */
   buoc(() => migratePrQuaHanChung(conn, applied));
 

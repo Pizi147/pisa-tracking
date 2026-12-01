@@ -15,12 +15,22 @@ export const ngayCongBaoPhLonNhat = () => Math.max(...cacBanHan().map((b) => b.v
 /**
  * TUYEN-2 (mockup v27 T11c, N72 ⑤ — rà PTA #2273 P2-1): MỘT nguồn cho dòng Trao đổi với PH theo nguồn × đợt ở MỌI đường (/my-work theo luật · việc được giao · Tất cả):
  * nhãn nguồn + khoá gộp lớp × nguồn (`gopNguon`) + lớp của dòng (Chuyển lớp: lớp NGUỒN của lệnh). Việc không theo nguồn (vi phạm, tình hình, Meeting) → null.
- * Nguồn TVV (Trao đổi gia đình · Kết quả Progress / Final) trước Chuyển lớp (dòng gộp Final + Chuyển lớp mang nguồn Final).
+ * Nguồn TVV (Phối hợp SOS · Kết quả Progress / Final) trước Chuyển lớp (dòng gộp Final + Chuyển lớp mang nguồn Final).
  */
+/**
+ * N126 ⑰ (chủ SP 02/12): việc trao đổi với phụ huynh MỘT tên "Trao đổi với PH" (bỏ "Trao đổi với / gia đình"); mỗi việc có rõ "trao đổi về gì" — MỘT nhãn
+ * nguồn cho dòng Công việc, đầu panel, Vừa xong: Phối hợp SOS · MT2 · Vi phạm · Report 1 (web rút RP1) · Meeting CX/GĐCN · Tình hình học tập · Kết quả Progress · Chuyển lớp.
+ */
+export function veGiBaoPh(r: { phKind?: string | null; phLuot?: number | null; nhan: string; meeting?: boolean; viPham?: boolean }): string {
+  if (r.phKind === 'talk_family') return `Phối hợp SOS${r.phLuot ? ` · MT${r.phLuot}` : ''}`;
+  if (r.meeting) return 'Meeting CX/GĐCN';
+  if (r.viPham) return `Vi phạm · ${r.nhan}`;
+  return r.nhan;   // Kết quả Progress / Final · Chuyển lớp · Tình hình học tập (nhãn máy ghi lúc sinh việc)
+}
 export function nguonBaoPh(r: { phKind?: string | null; phLuot?: number | null; nhan: string; lenh?: boolean; lopNguon?: { id: number; code: string } | null }):
   { nguon: string; gopNguon: string; lop: { id: number; code: string } | null } | null {
   if (r.phKind && laViecTvvBaoPh(r.phKind)) {
-    const nguon = r.phKind === 'talk_family' ? `Trao đổi gia đình${r.phLuot ? ` · MT${r.phLuot}` : ''}` : r.nhan;
+    const nguon = veGiBaoPh(r);
     return { nguon, gopNguon: `${r.phKind}:${r.phLuot ?? ''}:${nguon}`, lop: null };
   }
   if (r.lenh) return { nguon: r.nhan, gopNguon: `chuyen_lop:${r.nhan}`, lop: r.lopNguon ?? null };

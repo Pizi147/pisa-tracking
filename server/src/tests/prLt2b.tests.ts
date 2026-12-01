@@ -6,6 +6,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
   const { check, assert, assertThrows, conn, P, TODAY, addDays, classId } = t;
   const d = await import('../../../shared/domain/index.ts');
   const { migratePrLt2b } = await import('../migrate/prLt2b.ts');
+  const { migratePrMiniTestCau } = await import('../migrate/prMiniTestCau.ts');
   const { default: SqliteDb } = await import('libsql');
   console.log('\nPR-LT2b · Final Test lớp thường');
 
@@ -76,6 +77,9 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(a.length === 1 && COT_MOI.every((c) => cotCua(tam, 'lo_trinh_tiep_theo').includes(c)), a.join('; '));
     const b: string[] = []; migratePrLt2b(tam, b);
     assert(b.length === 0, `lần 2 vẫn đổi: ${b.join('; ')}`);
+    const mc: string[] = []; migratePrMiniTestCau(tam, mc);   // N126 ㉓: + so_cau_dung, so_cau_tong (lặp lại không đổi)
+    const mc2: string[] = []; migratePrMiniTestCau(tam, mc2);
+    assert(mc.length === 2 && mc2.length === 0, `migrate số câu: ${mc.join('; ')} | lần 2: ${mc2.join('; ')}`);
     assert(JSON.stringify(cotCua(tam, 'mini_test')) === JSON.stringify(cotCua(conn, 'mini_test')), 'mini_test: migrate ≠ schema.sql');
     tam.close();
     const c: string[] = []; migratePrLt2b(conn, c);
@@ -340,7 +344,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(pa.length === 1 && /4 buổi miễn phí · 2 tuần/.test(pa[0].description), pa[0]?.description);
     const mt = conn.prepare('SELECT * FROM mini_test WHERE student_id = ?').get(l.sids[0]) as any;
     assert(mt.so_buoi === 4 && mt.ngay_du_kien === d.lichBoTro({ batDau: NGAY_CHUYEN, soTuan: 2 }).ngayMiniTest, JSON.stringify(mt));
-    const ghi = (who: any) => casesMod.updateResult(who, pa[0].id, { outcome: 'improved', note: 'HV làm bài tốt hơn hẳn', observedOn: TODAY, miniTest: { tyLe: 80, ngay: TODAY }, soBuoi: 0 });   // PR-PA: PA có Số buổi
+    const ghi = (who: any) => casesMod.updateResult(who, pa[0].id, { outcome: 'improved', note: 'HV làm bài tốt hơn hẳn', observedOn: TODAY, miniTest: { tyLe: 80, ngay: TODAY }, soBuoi: (conn.prepare('SELECT so_buoi FROM case_interventions WHERE id = ?').get(pa[0].id) as any).so_buoi });   // N131: lần cuối = đủ tổng buổi   // PR-PA: PA có Số buổi
     assertThrows(() => ghi(permMod.loadPrincipal(gvbmKhac)), /quyền|phạm vi/, 'GVBM Listening của lớp FOU không được ghi Case Tổng hợp');
     ghi(permMod.loadPrincipal(P.normalCoreTeacher.userId));
     assert((conn.prepare('SELECT ty_le FROM mini_test WHERE id = ?').get(mt.id) as any).ty_le === 0.8, 'GVCN phải ghi được Mini Test');
@@ -431,7 +435,9 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const mt = conn.prepare('SELECT * FROM mini_test WHERE student_id = ?').get(s) as any;
     return { l, s, be, cases, pa, mt };
   };
-  const ghiCuoi = (who: any, paId: number, mini: any) => casesMod.updateResult(who, paId, { outcome: 'improved', note: 'HV làm bài Mini Test khá hơn hẳn', observedOn: TODAY, miniTest: mini, soBuoi: 0 });   // PR-PA: PA có Số buổi
+  /* N131: lần cuối Bổ trợ miễn phí = lần ghi làm ĐỦ tổng buổi → gửi số buổi còn lại. */
+  const conLai = (paId: number) => { const r = conn.prepare(`SELECT so_buoi t, (SELECT COALESCE(SUM(so_buoi), 0) FROM case_followups WHERE intervention_id = ?) d FROM case_interventions WHERE id = ?`).get(paId, paId) as any; return Math.max(0, (r?.t ?? 0) - (r?.d ?? 0)); };
+  const ghiCuoi = (who: any, paId: number, mini: any) => casesMod.updateResult(who, paId, { outcome: 'improved', note: 'HV làm bài Mini Test khá hơn hẳn', observedOn: TODAY, miniTest: mini, soBuoi: conLai(paId) });   // PR-PA: PA có Số buổi
 
   check('LT2b (6) · Mini Test 72%: ghi ở MỘT PA → cả nhóm khép, một dòng mini_test, mọi Case tự Hoàn thành, không thẻ Báo QL', () => {
     const x = dungMiniTest();
@@ -456,10 +462,13 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     duyetMod.quetYeuCau();
     assert((conn.prepare('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?').get(the[0].id) as any).trang_thai === 'tu_dong', 'Case Hoàn thành tay → thẻ tự_dong');
   });
-  check('LT2b (6) · Mini Test: việc "Ghi Mini Test" hiện trước hạn cho người dạy, biến mất sau khi ghi; ô mini_test ở hồ sơ HV', () => {
+  check('LT2b (6) · Mini Test (N131): việc "Kết quả PA" (lần ghi cuối) hiện TỪ NGÀY BUỔI CUỐI cho người dạy, biến mất sau khi ghi; ô mini_test ở hồ sơ HV', () => {
     const x = dungMiniTest();
     const viec = () => ((myWorkMod.myWork(gvcnDich()) as any).items as any[]).filter((i) => i.key === `minitest:${x.mt.id}`);
-    assert(viec().length === 1 && viec()[0].group === 'mini_test' && viec()[0].due === x.mt.han && viec()[0].tieuDe.startsWith('Ghi Mini Test'), JSON.stringify(viec()));
+    conn.prepare('UPDATE mini_test SET ngay_du_kien = ? WHERE id = ?').run(addDays(TODAY, 1), x.mt.id);
+    assert(viec().length === 0, 'trước ngày buổi cuối: chưa có việc (form chưa phải lần cuối)');
+    conn.prepare('UPDATE mini_test SET ngay_du_kien = ? WHERE id = ?').run(TODAY, x.mt.id);
+    assert(viec().length === 1 && viec()[0].group === 'mini_test' && viec()[0].due === x.mt.han && viec()[0].tieuDe.startsWith('Kết quả PA'), JSON.stringify(viec()));
     const hs = profileMod.studentProfile(P.mbManager, x.s);
     assert(hs.miniTest?.id === x.mt.id && hs.miniTest.paId === x.pa[0].id && hs.miniTest.coTheGhi === true && hs.viewer.coTheKetLuan === true, JSON.stringify(hs.miniTest));
     assert(profileMod.studentProfile(gvcnDich(), x.s).viewer.coTheKetLuan === false, 'GVCN không có quyền kết luận');
@@ -482,6 +491,67 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     cuoiSvc.ghiMiniTest(P.mbManager, x.mt.id, { tyLe: 75, ngay: TODAY });
     cuoiSvc.ghiMiniTest(P.mbManager, x.mt.id, { tyLe: 80, ngay: TODAY, lyDo: 'Chấm lại bài Mini Test' });
     assert((conn.prepare('SELECT ty_le FROM mini_test WHERE id = ?').get(x.mt.id) as any).ty_le === 0.8, 'QL sửa được');
+  });
+  check('N126 ㉓ · Mini Test theo số câu: % tính ở máy chủ từ đúng / tổng (không tin % gửi kèm), lưu + đọc lại đúng số đã gõ; sửa; dữ liệu cũ chỉ % → câu NULL', () => {
+    const x = dungMiniTest();
+    const kq = cuoiSvc.ghiMiniTest(gvcnDich(), x.mt.id, { dung: 31, tong: 50, tyLe: 99, ngay: TODAY });
+    let mt = conn.prepare('SELECT * FROM mini_test WHERE id = ?').get(x.mt.id) as any;
+    assert(mt.ty_le === 0.62 && mt.so_cau_dung === 31 && mt.so_cau_tong === 50 && kq.dat === false && kq.dung === 31, JSON.stringify(mt));
+    const hs = profileMod.studentProfile(P.mbManager, x.s).miniTest;
+    assert(hs.dung === 31 && hs.tong === 50 && hs.tyLe === 0.62, `hồ sơ đọc lại: ${JSON.stringify(hs)}`);
+    assert(x.pa.every((p) => (conn.prepare('SELECT status FROM case_interventions WHERE id = ?').get(p.id) as any).status === 'completed'), 'PA nhóm khép');
+    assert(conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(x.mt.id), '62 % < 70 % → thẻ Báo Head');
+    cuoiSvc.ghiMiniTest(gvcnDich(), x.mt.id, { dung: '40', tong: '50', ngay: TODAY });
+    mt = conn.prepare('SELECT * FROM mini_test WHERE id = ?').get(x.mt.id) as any;
+    assert(mt.ty_le === 0.8 && mt.so_cau_dung === 40, 'sửa theo số câu (chuỗi số được)');
+    assert(x.cases.every((c) => (conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(c.id) as any).status === 'done'), '≥ 70 % → Case tự hoàn thành');
+    cuoiSvc.ghiMiniTest(P.mbManager, x.mt.id, { tyLe: 75, ngay: TODAY });
+    mt = conn.prepare('SELECT * FROM mini_test WHERE id = ?').get(x.mt.id) as any;
+    assert(mt.ty_le === 0.75 && mt.so_cau_dung === null && mt.so_cau_tong === null, 'ghi theo % (form Kết quả cuối / web cũ) → bỏ số câu cũ, không lệch %');
+    for (const [v, re] of [[{ dung: 51, tong: 50 }, /số câu/], [{ dung: 1, tong: 0 }, /số câu/], [{ dung: 3.5, tong: 10 }, /số câu/], [{ dung: 5 }, /số câu/], [{ dung: -1, tong: 10 }, /số câu/]] as const) {
+      assertThrows(() => cuoiSvc.ghiMiniTest(P.mbManager, x.mt.id, { ...v, ngay: TODAY }), re, JSON.stringify(v));
+    }
+    assert((conn.prepare('SELECT ty_le FROM mini_test WHERE id = ?').get(x.mt.id) as any).ty_le === 0.75, 'lỗi thì không ghi gì');
+  });
+  check('N131 · Bổ trợ miễn phí: lần CUỐI = lần ghi làm ĐỦ tổng buổi (không theo ngày mốc) — còn buổi thì Kết quả kỳ thường, không Mini Test', () => {
+    const x = dungMiniTest();
+    conn.prepare('UPDATE case_interventions SET followup_due = ? WHERE id = ?').run(addDays(TODAY, -3), x.pa[0].id);   // đã qua ngày mốc
+    const tong = (conn.prepare('SELECT so_buoi FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any).so_buoi as number;
+    assert(tong >= 2, `dựng: PA cần ≥ 2 buổi, có ${tong}`);
+    casesMod.updateResult(gvcnDich(), x.pa[0].id, { outcome: 'partial', note: 'HV mới học một buổi, còn yếu câu điều kiện', observedOn: TODAY, soBuoi: 1, decision: 'keep' });
+    const iv = conn.prepare('SELECT status FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any;
+    assert(iv.status === 'started' && (conn.prepare('SELECT ty_le FROM mini_test WHERE id = ?').get(x.mt.id) as any).ty_le === null, 'còn buổi: PA chạy tiếp, Mini Test chưa ghi');
+    ghiCuoi(gvcnDich(), x.pa[0].id, { dung: 8, tong: 10, ngay: TODAY });
+    assert((conn.prepare('SELECT status FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any).status === 'completed'
+      && (conn.prepare('SELECT so_cau_dung FROM mini_test WHERE id = ?').get(x.mt.id) as any).so_cau_dung === 8, 'đủ buổi: lần cuối, ghi Mini Test, PA khép');
+  });
+  check('N126 ㉓ (rà #2531) · 2 HV cùng mã nhóm bổ trợ: thẻ PA trỏ Mini Test của CHÍNH HV; ghi một em không chạm điểm em kia; điểm đúng ngưỡng 70 % không lệch (7/10 đạt, 345/493 chưa đạt)', () => {
+    const a = dungMiniTest(); const b = dungMiniTest();
+    conn.prepare('UPDATE mini_test SET nhom_bo_tro = ? WHERE id = ?').run(a.mt.nhom_bo_tro, b.mt.id);
+    for (const pa of b.pa) conn.prepare('UPDATE case_interventions SET nhom_bo_tro = ? WHERE id = ?').run(a.mt.nhom_bo_tro, pa.id);
+    assert(cuoiSvc.kiemMiniTest(a.mt, { dung: 7, tong: 10, ngay: TODAY }).tyLe === 0.7, '7/10 = 0.7 đúng (không lệch ulp)');
+    ghiCuoi(P.mbManager, a.pa[0].id, { dung: 9, tong: 10, ngay: TODAY });
+    assert(b.pa.every((pa) => (conn.prepare('SELECT status FROM case_interventions WHERE id = ?').get(pa.id) as any).status === 'started')
+      && b.cases.every((c) => (conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(c.id) as any).status !== 'done'), 'ghi em a: PA / Case của em b không đổi');
+    const ma = conn.prepare('SELECT * FROM mini_test WHERE id = ?').get(a.mt.id) as any;
+    assert(ma.so_cau_dung === 9 && ma.ty_le === 0.9 && (conn.prepare('SELECT ty_le FROM mini_test WHERE id = ?').get(b.mt.id) as any).ty_le === null, 'Kết quả cuối (form PA) của em a ghi Mini Test của ĐÚNG em a, em b chưa đụng');
+    const kq = cuoiSvc.ghiMiniTest(P.mbManager, b.mt.id, { dung: 345, tong: 493, ngay: TODAY });
+    assert(kq.dat === false, '345/493 = 69,98 % → chưa đạt');
+    assert((conn.prepare('SELECT ty_le FROM mini_test WHERE id = ?').get(a.mt.id) as any).ty_le === 0.9, 'Mini Test em a giữ 9/10 khi ghi em b');
+  });
+  check('N126 ㉓ · quyền PUT /mini-test khớp người mở được việc "Ghi Mini Test": người giữ (Của tôi) · Head · QT ghi được; GV khác 403, không thấy việc', () => {
+    const thay = (p: any, id: number) => ((myWorkMod.myWork(p, { nguoi: 'tat-ca' }) as any).items as any[]).some((i) => i.key === `minitest:${id}`);
+    const ca: [string, () => any, boolean][] = [['GVCN (người giữ)', gvcnDich, true], ['Head', () => P.mbManager, true], ['QT', () => P.admin, true], ['GV khác', () => permMod.loadPrincipal(gvbmKhac), false]];
+    for (const [ten, ai, duoc] of ca) {
+      const x = dungMiniTest();
+      conn.prepare('UPDATE mini_test SET ngay_du_kien = ? WHERE id = ?').run(TODAY, x.mt.id);   // N131: việc hiện từ ngày buổi cuối
+      const p = ai();
+      assert(thay(p, x.mt.id) === duoc, `${ten}: thấy việc = ${!duoc}`);
+      assert(cuoiSvc.quyenGhiMiniTest(p, { id: x.mt.id, student_id: x.s, nhom_bo_tro: x.mt.nhom_bo_tro }) === duoc, `${ten}: quyền ghi`);
+      /* Rà #2542: đường THẬT của việc = form Kết quả PA lần cuối (`updateResult` → `kiemQuyenPa`), không phải `PUT /mini-test`. */
+      if (duoc) { ghiCuoi(p, x.pa[0].id, { dung: 8, tong: 10, ngay: TODAY }); assert((conn.prepare('SELECT so_cau_dung FROM mini_test WHERE id = ?').get(x.mt.id) as any).so_cau_dung === 8, `${ten}: lưu được`); }
+      else assertThrows(() => ghiCuoi(p, x.pa[0].id, { dung: 8, tong: 10, ngay: TODAY }), /quyền|phạm vi/, `${ten} 403`);
+    }
   });
   check('LT2b (6) · Kết thúc lớp: "Còn treo" đếm Mini Test chưa ghi của HV từ lớp này, không chặn', () => {
     const x = dungMiniTest();
@@ -562,16 +632,17 @@ export async function runPrLt2bTests(t: YThucTestKit) {
   });
   check('LT2b (9) · viecTiepCuaEm: việc "Ghi Mini Test" có hạn, xếp trước Case, bấm mở đúng Case/PA; cột Việc tiếp theo của lớp có việc cho GVCN', () => {
     const v = d.viecTiepCuaEm({ nhapDiem: null, cases: [], yThuc: null, homNay: TODAY, miniTest: { han: addDays(TODAY, 2), caseId: 5, paId: 9 } });
-    assert(v.length === 1 && v[0].viec === 'Ghi Mini Test' && v[0].dich.loai === 'case' && (v[0].dich as any).paId === 9 && v[0].tone === 'warn', JSON.stringify(v));
+    assert(v.length === 1 && v[0].viec === 'Kết quả PA' && v[0].dich.loai === 'case' && (v[0].dich as any).paId === 9 && v[0].tone === 'warn', JSON.stringify(v));
     assert(d.viecTiepCuaEm({ nhapDiem: null, cases: [], yThuc: null, homNay: TODAY, miniTest: { han: addDays(TODAY, -1), caseId: null, paId: null } })[0].tone === 'danger', 'quá hạn → đỏ');
     const x = dungMiniTest();
+    conn.prepare('UPDATE mini_test SET ngay_du_kien = ? WHERE id = ?').run(TODAY, x.mt.id);   // N131: việc từ ngày buổi cuối
     const hang = { viecTiepTheo: vtl(gvcnDich(), x.be).get(x.s) };   // UI-HO-SO-LOP: roster bỏ viecTiepTheo — cùng luật qua viecHocVienTheoLop
-    assert(hang?.viecTiepTheo?.some((y: any) => y.viec === 'Ghi Mini Test'), 'roster của GVCN lớp mới phải có việc Ghi Mini Test: ' + JSON.stringify(hang?.viecTiepTheo));
+    assert(hang?.viecTiepTheo?.some((y: any) => y.viec === 'Kết quả PA'), 'roster của GVCN lớp mới phải có việc Kết quả PA (Mini Test): ' + JSON.stringify(hang?.viecTiepTheo));
   });
   check('LT2b (9) · web: panel mới dùng useLoiForm, không type="date"; form Ghi kết quả cuối có ô Mini Test; hồ sơ HV mount hộp + ô; chữ không SOS', () => {
     const kl = doc('web/src/modules/students/KetLuanKhoa.tsx'), ct = doc('web/src/modules/cases/CapNhatTuan.tsx'), hs = doc('web/src/modules/students/StudentDetailPage.tsx');
     assert(/useLoiForm/.test(kl) && !/type="date"/.test(kl + ct), 'useLoiForm / không type="date"');
-    assert(/Mini Test \(%\)/.test(ct) && /body\.miniTest/.test(ct) && /pa\.kind === 'bo_tro_mien_phi'/.test(ct), 'form Mini Test');
+    assert(/Số câu đúng/.test(ct) && /dung: Number\(mtDung\), tong: Number\(mtTong\)/.test(ct) && /pa\.kind === 'bo_tro_mien_phi'/.test(ct), 'form Mini Test');
     assert(/<KetLuanKhoa/.test(hs) && /<MiniTestO/.test(hs), 'hồ sơ HV');
     assert(!/SOS/.test(kl.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'không chữ SOS ở hộp Kết luận khoá');
   });

@@ -353,7 +353,7 @@ export async function runPrLoi4Tests(t: any) {
     /* PTA rà #2300 P2-3: Trao đổi với PH sau Meeting đã gộp nhưng có lần ghi → Tuyến giữ bước, nhãn "Gộp vào Trao đổi gia đình". */
     xoaNho();
     const bs = tuyen.dungTuyen(pG, tuyen.khoaCuaViec('phoi_hop', m.id)).buoc as any[];
-    assert(bs.some((b) => b.viec?.loai === 'bao_ph' && b.viec.id === bm.id && b.chiTiet === 'Gộp vào Trao đổi gia đình')
+    assert(bs.some((b) => b.viec?.loai === 'bao_ph' && b.viec.id === bm.id && b.chiTiet === 'Gộp vào Trao đổi với PH · Phối hợp SOS')
       && bs.some((b) => b.viec?.id === bm.id && /Chưa liên hệ được/.test(b.chiTiet ?? '')), `Tuyến: ${JSON.stringify(bs.map((b) => [b.ten, b.chiTiet]))}`);
     /* Dữ liệu cũ bị đôi (luật cũ không gộp việc đã ghi) → migrate gộp; chạy lại không đổi. */
     conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_luc = NULL WHERE id = ?`).run(bm.id);

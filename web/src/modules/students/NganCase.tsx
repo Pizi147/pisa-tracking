@@ -12,6 +12,8 @@ import { useSession } from '../../lib/session.tsx';
 import { ThanCase, duongBangChungCase, tenNganCase, type BaoThanCase, type CaseDetail, type DichCase, type ViewCase } from '../cases/CasePanel.tsx';
 import { BaoLuuCase, DaiDaXoa, GiaTriSua, gioLuu, type TtLuuCase } from '../cases/TaiCho.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
+import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
+import { NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { NhanTamDung } from '../cases/SkillBoard.tsx';
 import { ViecVuaLuu, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
 import { dich as dichChu, t } from '@shared/i18n/index.ts';
@@ -67,6 +69,8 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   const [daLuu, setDaLuu] = useState<DaLuuPanel | null>(null);
   const [daXoa, setDaXoa] = useState<DaXoaCase | null>(null);
   const [suaTen, setSuaTen] = useState(false);
+  const [hd, setHd] = useState<'ktd' | 'xoa' | null>(null);
+  const [coKtd, setCoKtd] = useState(false);
   /* Lối vào → phần mở sẵn (v16 i2). Đường cũ trên URL (`?panel=ghi-ket-qua:12`) vẫn mở đúng phần. */
   const [dich] = useState<DichCase | null>(() => {
     const v = (viecBanDau ?? viewTuMa(xem.ds[xem.ds.length - 1] ?? '') ?? null) as ViewCase | null;
@@ -121,16 +125,26 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   );
   /* CV-3b (PTA rà #2439, mockup v30 d4 · d5): mở từ Công việc → tiêu đề là tên VIỆC "{việc} · {HV}", tên Case (bấm sửa) + SOS xuống dòng phụ. */
   const tenViec = !viec ? null : viec === 'xac-nhan' || viec === 'ghi-nhan-xet' ? t('Mô tả Case') : viec === 'xac-nhan-pa' || viec === 'them-pa' ? t('Phương án')
-    : viec === 'ghi-ket-qua' ? t('Kết quả PA') : null;
+    : viec === 'ghi-ket-qua' ? t('Kết quả PA') : null;   // N131: Mini Test = lần ghi cuối Kết quả PA, cùng tên việc
   const tenHv = data.student?.name ?? hocVien ?? null;
+  /* N126 ㉔ (N97, mockup v30): thao tác ít dùng vào ⋯ đầu panel — cùng điều kiện nút cũ trong thân (`ThanCase` ẩn nút khi có `hanhDong`). */
+  const mucMenu: MucMenu[] = [
+    ...(coKtd
+      ? [{ key: 'ktd', nhan: t('Không cần theo dõi…'), onChon: () => setHd('ktd') }] : []),
+    ...(vw.xoa && !vw.theXoa ? [{ key: 'xoa', nhan: vw.xoa === 'xin' ? t('Đề nghị Head xoá Case') : t('Xoá Case'), nguyHiem: true, keTruoc: 'do' as const,
+      ...(vw.xoa === 'xin' && vw.tuChoiXoa ? { goi: vw.tuChoiXoa.lyDo ? t('Head từ chối xoá · {lyDo}', { lyDo: vw.tuChoiXoa.lyDo }) : t('Head từ chối xoá') } : {}),
+      onChon: () => setHd('xoa') }] : []),
+  ];
   const dau = {
+    ghim: !trongCot && mucMenu.length ? <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={mucMenu} /> : undefined,
     loai: dauCv ? undefined : canDong ? t('Case học thuật') : t('Case học thuật · đã xong'),
     tieu: tenViec ? [tenViec, tenHv].filter(Boolean).join(' · ') : tieu,
     /* CV-3 (mockup v30 d4): hạn nằm ở khối đầu thân (Phụ trách · Hạn — `dauKhoi`), không lặp ở đầu panel. */
     han: null,
     dong2: [
       tenViec ? tieu : null,
-      em ? <Link className="font-semibold text-slate-100 no-underline hover:underline" to={duongHoSoHocVien(em.id)}>{em.ten}</Link> : hocVien ?? null,
+      /* N126 ㉔ (d5): tên HV đã ở tiêu đề việc → dòng phụ không lặp. */
+      tenViec ? null : em ? <Link className="font-semibold text-slate-100 no-underline hover:underline" to={duongHoSoHocVien(em.id)}>{em.ten}</Link> : hocVien ?? null,
       lop ?? null,
       data.detectedAt ? t('mở {tuan}', { tuan: tuanLich(data.detectedAt, homNay) }) : null,   // chưa biết tuần mở → bỏ hẳn, không "mở —"
       data.reportedBy ? t('{ten} báo', { ten: data.reportedBy }) : null,
@@ -177,6 +191,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
             /* Em Tạm dừng: hạn quá thành nhãn Tạm dừng (S6F-b) — không báo quá hạn khi em không học. */
             dauKhoi={trongCot ? (anPhuTrach ? { han: null, an: true } : null) : { han: !canDong || !v?.han || !v.loaiHan ? null
               : data.tamDungTu && data.trangThaiV4?.t === 'qua-han' ? <NhanTamDung tu={data.tamDungTu} /> : <ChipHan loai={v.loaiHan as DeadlineKind} han={v.han} /> }}
+            hanhDong={trongCot ? null : { hd, xong: () => setHd(null), baoKtd: setCoKtd }}
             onDaXoaCase={(x) => { if (onDaXoa) onDaXoa(x); else setDaXoa(x); onChanged?.(); }} />
         )}
         {laTvvCx && ph && (chuPhuHuynh(ph) || ph.parentPhone) && !daXoa && (
