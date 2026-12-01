@@ -44,6 +44,8 @@ export const EN_THI_THAT = {
   'chưa có — Head, GVCN hoặc TVV của HV sửa được': 'not set — the Head, homeroom teacher or the student’s consultant can set it',
   'Tuần bắt đầu · Target: HV chưa có lộ trình đang chạy —': 'Start week · Target: the student has no active route —',
   'mở Lộ trình mới ở hồ sơ HV ›': 'open New route in the student profile ›',
+  'HV đang ở Lưu trữ — học lại:': 'Student is archived — to resume:',
+  'Quay lại học ở hồ sơ HV ›': 'Resume from the student profile ›',
   'Khi lưu': 'On save',
   'Kỹ năng học': 'Skills to study',
   'Thi tiếp: {x}': 'Next exam: {x}',

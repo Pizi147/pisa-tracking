@@ -23,10 +23,10 @@ export const HD_ADMIN: HuongDan = {
       /* HD3-5: dòng Nhập hộ là việc của GV (mine = false) → "?" ở dòng mở thẻ GV + dải "làm thay"; thẻ này cho Tôi muốn…, tìm, panel ở Lịch Test. */
       id: 'nhap-ho', ten: 'Nhập bù điểm', nhom: 'diem', tab: 'cham-diem',
       tep: ['web/src/modules/congViec/HoTroHocVienTab.tsx', 'web/src/modules/congViec/DanhSachViec.tsx', 'web/src/modules/fasttrack/HopNhapDiem.tsx', 'web/src/modules/fasttrack/HopNhapDiemHop.tsx', 'web/src/modules/congViec/PanelViec.tsx'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Chấm điểm', duong: CV, chi: { hd: 'cv-loc-them', duong: CV, chu: 'Lọc bài chấm theo một GV ở đây.' } },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Chấm bài', duong: CV, chi: { hd: 'cv-loc-them', duong: CV, chu: 'Lọc bài chấm theo một GV ở đây.' } },
       loiTat: ['tong-quan', 'lich-test', 'diem-lop', 'nhap-diem', 'p-nhap-diem'], tatThem: ['⋯ hàng lớp › Nhập điểm'], cung: 'mở cùng lưới nhập.',
       khiCo: 'Bài trong chi nhánh chưa có điểm, từ thứ Hai tuần Test.',
-      buoc: ['Ở tab Chấm điểm; một GV: <b>Lọc thêm</b> rồi chọn GV.', 'Bấm dòng, gõ điểm; HV vắng: gõ <b>-</b>.', 'Bấm <b>Lưu · bài tiếp ›</b>.'],
+      buoc: ['Ở tab Chấm bài; một GV: <b>Lọc thêm</b> rồi chọn GV.', 'Bấm dòng, gõ điểm; HV vắng: gõ <b>-</b>.', 'Bấm <b>Lưu · bài tiếp ›</b>.'],
       xong: 'Mọi ô có điểm hoặc "-"; dòng rời ở cả hai bên.',
       han: 'Theo hạn GV: {han:cham_test}; Admin không dời hạn.',
       sai: 'Bấm lại ô, ghi <b>Lý do sửa</b> nếu cần; nhật ký ghi người sửa.',
@@ -130,8 +130,6 @@ export const HD_ADMIN: HuongDan = {
     { nhip: 'Hằng tháng', viec: ['xuat-bc-ph', 'phan-tich'] },
     { nhip: 'Khi có', viec: ['xep-lich', 'xuat-test', 'sua-hv', 'sua-lich-lop', 'lich-thi', 'tim-kiem'] },
   ],
-  /* HD3-5: tab Công việc "Vận hành" của Admin (và QL) tên "Việc quản lý" (`HoTroHocVienTab.tsx` tenTab). */
-  tenTab: { 'van-hanh': 'Việc quản lý' },
   /* HD3-5: tab "Trường hợp" của Admin — nguồn từng câu ở `docs/anh/hd3-5-admin/khop-khac.md`. */
   tinhHuong: [
     {
@@ -150,7 +148,7 @@ export const HD_ADMIN: HuongDan = {
     },
     {
       id: 'khong-thay-nut', ten: 'Không thấy nút / không có quyền',
-      may: ['Bạn chỉ có việc Chấm điểm.', 'Mục không làm được hiện mờ kèm lý do, như Dời hạn chấm: Chỉ Head.'],
+      may: ['Bạn chỉ có việc Chấm bài.', 'Mục không làm được hiện mờ kèm lý do, như Dời hạn chấm: Chỉ Head.'],
       ban: 'Nhờ Head: dời hạn chấm, Target, môn học, chuyển lớp, viết phần báo cáo PH của GV.',
       tuKhac: ['quyền', 'không thấy', 'chỉ Head', 'permission'],
     },
@@ -274,7 +272,7 @@ export const HD_ADMIN: HuongDan = {
     },
     {
       id: 'cong-viec', ten: 'Công việc', duong: [CV],
-      dangO: { cau: 'Bài chấm của GV trong chi nhánh (tab Chấm điểm, Chấm Speaking).', truoc: { chu: 'Tổng quan', duong: '/' } },
+      dangO: { cau: 'Bài chấm của GV trong chi nhánh (tab Chấm bài, cả Speaking).', truoc: { chu: 'Tổng quan', duong: '/' } },
       khongLam: [KHONG_QL, { ten: 'Xác nhận Case, PA', cua: 'việc của GV' }],
       muc: [
         { id: 'ad-cv', ten: 'Lọc bài chấm', buoc: ['Ô <b>Mọi hạn</b> › <b>Quá hạn</b>; một GV: <b>Lọc thêm</b> rồi chọn GV.'] },

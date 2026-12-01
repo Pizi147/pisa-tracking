@@ -2,7 +2,7 @@ import { db } from '../db.ts';
 import { addDays, nowIso } from '../util.ts';
 import { PERMISSIONS, boTroGiuaKhoa, hanKyGhiKetQua, moTaBoTro, nhomBoTro, tenMonNgan } from '../../../shared/domain/index.ts';
 import { classProgress } from '../classes/schedule.ts';
-import { suggestCaseOwner } from './owner.ts';
+import { lopChuCase, suggestCaseOwner } from './owner.ts';
 import { can, isCoreTeacherOf, type Principal } from '../permissions.ts';
 import { addJourney } from '../platform/audit.ts';
 import { caseAccess } from './cases.ts';
@@ -43,9 +43,11 @@ export function taoPaBoTro(conn: any, x: { caseId: number; attempt: any; skill: 
   const truoc = b?.chung
     ? (conn.prepare('SELECT performer_user_id p FROM case_interventions WHERE nhom_bo_tro = ? AND performer_user_id IS NOT NULL ORDER BY id LIMIT 1').get(nhom) as any)?.p ?? null
     : null;
+  /* Rà #2586 (N83): HV đã rời lớp của lượt → người dạy theo lớp ĐANG HỌC (`lopChuCase`), như chủ Case. */
+  const lop = x.attempt.student_id ? lopChuCase(x.attempt.class_id ?? null, x.attempt.student_id) : x.attempt.class_id ?? null;
   const gvcn = () => (conn.prepare(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' LIMIT 1`)
-    .get(x.attempt.class_id ?? 0) as any)?.user_id ?? null;
-  const nguoiDay = truoc ?? (b?.chung ? gvcn() : suggestCaseOwner({ classId: x.attempt.class_id ?? null, category: x.category }));
+    .get(lop ?? 0) as any)?.user_id ?? null;
+  const nguoiDay = truoc ?? (b?.chung ? gvcn() : suggestCaseOwner({ classId: lop, category: x.category }));
   return chenPa(conn, [{
     caseId: x.caseId, kind: 'bo_tro', description: moTaBoTro(x.ct, x.skill), performerUserId: nguoiDay, status: 'planned', preset: true,
     mocQuyChe: 'den_cuoi_khoa', nhomBoTro: nhom, followupDue: mocCuoiKhoa(x.attempt.cycle_id ?? null, x.attempt.class_id ?? null),

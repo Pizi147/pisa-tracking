@@ -1118,10 +1118,10 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
         <Modal open onClose={() => setHuy(null)} width="max-w-md" title={t('Huỷ quyết định · {ten}', { ten: huy.em.fullName })}
           footer={<>
             <button type="button" className="btn btn-sm btn-ghost min-h-[44px] sm:min-h-0" onClick={() => setHuy(null)}>{t('Quay lại')}</button>
-            <button type="button" className="btn btn-sm btn-danger min-h-[44px] sm:min-h-0" disabled={busy || !huy.lyDo.trim()} onClick={huyQuyetDinh}>{t('Huỷ quyết định')}</button>
+            <button type="button" className="btn btn-sm btn-danger min-h-[44px] sm:min-h-0" disabled={busy} onClick={huyQuyetDinh}>{t('Huỷ quyết định')}</button>
           </>}>
           <label className="block text-sm">
-            <span className="text-[12px] font-semibold text-slate-300">{t('Lý do huỷ')}</span>
+            <span className="text-[12px] font-semibold text-slate-300">{t('Lý do huỷ')} <span className="font-normal text-slate-500">{t('(không bắt buộc)')}</span></span>
             <input className="field mt-1 w-full" autoFocus maxLength={2000} value={huy.lyDo} onChange={(e) => setHuy({ ...huy, lyDo: e.target.value })} />
           </label>
         </Modal>

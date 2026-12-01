@@ -40,8 +40,24 @@ export const TEN_CHU_SQL = (uid: string) =>
  */
 export function suggestCaseOwner(input: {
   classId: number | null; category: string | null;
+  /** Rà soát 03/12 (N83): có HV → lớp chọn chủ theo `lopChuCase` (đã chuyển + hết hạn GV cũ → lớp đang học). */
+  studentId?: number | null;
 }): number | null {
-  return input.classId ? chonChuCase(phanCongLop(input.classId), input.category)?.user_id ?? null : null;
+  const lop = input.studentId ? lopChuCase(input.classId, input.studentId) : input.classId;
+  return lop ? chonChuCase(phanCongLop(lop), input.category)?.user_id ?? null : null;
+}
+
+/**
+ * N83 (PTA chốt 03/12, rà soát Công việc; rà #2586): việc phát sinh SAU ngày chuyển thuộc GV lớp mới — Case / PA sinh từ lượt của lớp HV đã RỜI → chủ theo lớp
+ * ĐANG HỌC (trước: GV lớp cũ, panel / máy chủ không cho làm — việc kẹt ở "Của tôi" GV cũ). Không chờ hết hạn GV cũ (N71 là hạn GHI NỐT kết quả của GV cũ,
+ * không phải người giữ Case mới): giữ lớp cũ thì hết hạn không ai chuyển, và chuyển nhiều lần (X → Y → Z) trả nhầm lớp X. Chưa chuyển → lớp của lượt.
+ * Một câu (nhớ theo request).
+ */
+export function lopChuCase(classIdLuot: number | null, studentId: number): number | null {
+  /* Nhớ theo request (lưu điểm một lượt tạo / tái phát nhiều Case cùng em — TD-GHI). */
+  const cur = nhoTheoBang(['enrollments'], `lop-dang-hoc:${studentId}`, () => db().prepare(
+    `SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(studentId) as any);
+  return cur?.class_id ?? classIdLuot;
 }
 
 type PhanCong = { user_id: number; skill: string | null; is_core: number; ten: string | null };

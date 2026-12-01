@@ -30,9 +30,9 @@ export const HD_BPXL: HuongDan = {
     },
     {
       id: 'xep-lich-hop', ten: 'Xếp lịch họp Meeting CX/GĐCN', nhom: 'lich', tab: 'bao-ph',
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Trao đổi với PH', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Phối hợp SOS', duong: CV },
       khiCo: 'GVCN xác nhận Meeting CX/GĐCN của HV sau lượt Mock có SOS.',
-      buoc: ['Mở <b>Công việc › Trao đổi với PH</b>, bấm <b>Hoàn thành</b> ở dòng <b>Xếp lịch họp</b>.', 'Ghi ngày giờ họp nếu muốn; Kết quả meeting do CX, Trao đổi với PH do TVV.'],
+      buoc: ['Mở <b>Công việc › Ý thức & phối hợp › Phối hợp SOS</b>, bấm <b>Hoàn thành</b> ở dòng <b>Xếp lịch họp</b>.', 'Ghi ngày giờ họp nếu muốn; Kết quả meeting do CX, Trao đổi với PH do TVV.'],
       xong: 'Phần Xếp lịch họp Hoàn thành; Kết quả meeting (CX) và Trao đổi với PH (TVV) không chờ.',
       sai: 'Bấm <b>Hoàn tác</b> hoặc sửa rồi lưu lại.',
       tuKhac: ['họp', 'meeting', 'xếp lịch họp', 'cx', 'gđcn'],
@@ -40,7 +40,7 @@ export const HD_BPXL: HuongDan = {
     {
       /* LPB-0 (N73): việc "Nhận thông tin" — em chuyển lớp (theo lớp đích) / đổi GV có bàn giao. */
       id: 'nhan-tin', ten: 'Nhận thông tin chuyển lớp, đổi GV', nhom: 'lich', viecWeb: ['nhan_tin'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Nhận thông tin', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Hồ sơ & lộ trình › Chuyển lớp', duong: CV },
       khiCo: 'Head ra quyết định chuyển lớp "Từ tuần …" (lớp bạn nhận xếp lịch) hoặc đổi GV có tích "Tạo việc bàn giao".',
       buoc: ['Mở dòng <b>Nhận thông tin</b>, xem bảng HV (lớp cũ → lớp mới, tuần bắt đầu, lịch Mock) hoặc cặp GV.', 'Bấm <b>Xác nhận đã nhận</b>.'],
       xong: 'Việc Xác nhận; HV chuyển sau sẽ vào việc mới.',
@@ -128,7 +128,7 @@ export const HD_BPXL: HuongDan = {
     {
       id: 'cong-viec', ten: 'Công việc', duong: [CV],
       dangO: { cau: 'Xếp lịch họp và việc được giao cho bạn.', truoc: { chu: 'Kế hoạch Test', duong: KH } },
-      muc: [{ id: 'xl-cv', ten: 'Danh sách việc', buoc: ['Khi GVCN xác nhận Meeting CX/GĐCN: <b>Trao đổi với PH</b> › <b>Xếp lịch họp</b>, bấm <b>Hoàn thành</b> (ghi ngày giờ họp nếu muốn).', 'Lịch MT xếp ở Kế hoạch Test, không qua danh sách này.'] }],
+      muc: [{ id: 'xl-cv', ten: 'Danh sách việc', buoc: ['Khi GVCN xác nhận Meeting CX/GĐCN: <b>Phối hợp SOS</b> › <b>Xếp lịch họp</b>, bấm <b>Hoàn thành</b> (ghi ngày giờ họp nếu muốn).', 'Lịch MT xếp ở Kế hoạch Test, không qua danh sách này.'] }],
     },
     {
       id: 'ho-so-ca-nhan', ten: 'Hồ sơ cá nhân', duong: ['/ho-so-ca-nhan'],
