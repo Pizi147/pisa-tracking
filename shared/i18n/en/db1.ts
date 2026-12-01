@@ -23,7 +23,7 @@ export const EN_DB_1 = {
   'đã báo PH': 'parents told',
   /* TEP-XU-LY (mockup v31 a3c): khối Tệp đính kèm ở panel Xử lý. */
   'Tệp đính kèm': 'Attachments',
-  'Tệp của các vi phạm trong đợt tự gộp vào lần xử lý — bấm ✕ để bỏ. Thêm tệp riêng của lần xử lý bên dưới.': 'Files of the violations in this action are added automatically — press ✕ to drop one. Add files for this action below.',
+  'Tệp các vi phạm tự gộp vào — ✕ để bỏ; thêm tệp riêng bên dưới.': 'Incident files are added automatically — ✕ to remove; add separate files below.',
   'Từ vi phạm · {n}': 'From violations · {n}',
   'Lấy lại tệp {ten}': 'Restore file {ten}',
   'Bỏ tệp {ten} khỏi lần xử lý': 'Drop file {ten} from this action',
