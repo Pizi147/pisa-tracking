@@ -14,7 +14,7 @@ import { db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import {
   COORDINATION_KINDS, PERMISSIONS, addDaysIso, buocTvvViec, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, laMeetingCx, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
-  buocNgan,
+  buocNgan, coPhieu,
 } from '../../../shared/domain/index.ts';
 import { can, laTvvCuaEm, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, notFound, nowIso } from '../util.ts';
@@ -565,7 +565,7 @@ const buocNhanTin = (n: any, khoa: string): BuocNoi => {
 function dungChuyenLop(ids: number[], homNay: string): TuyenNoi[] {
   if (!ids.length) return [];
   const rows = db().prepare(
-    `SELECT l.id, l.lop_nguon_id, l.lop_dich_id, l.tuan_bat_dau, l.trang_thai, l.nguoi_ra_lenh, l.ngay_ra_lenh, l.tao_luc, l.han_gvcn, l.xac_nhan_boi, l.xac_nhan_luc,
+    `SELECT l.id, l.lop_nguon_id, l.lop_dich_id, l.tuan_bat_dau, l.trang_thai, l.huong, l.nguoi_ra_lenh, l.ngay_ra_lenh, l.tao_luc, l.han_gvcn, l.xac_nhan_boi, l.xac_nhan_luc,
             nu.full_name AS ra_ten, xu.full_name AS xn_ten, cn.code AS nguon, cn.branch_id AS nguon_cn, cd.code AS dich, ${GV_CHINH_SQL('l.lop_nguon_id')} AS gv_nguon,
             ${EM_COT}, ${BAO_PH_JSON('b.lenh_chuyen_id = l.id')} AS bp, ${NHAN_TIN_JSON('d.lenh_id = l.id')} AS nt,
             /* LPB-1 (N73 ⑤): khung Bàn giao (GVCN, lớp nguồn) đã giao — người được giao (còn hiệu lực) + hạn đặt tay; cùng câu. */
@@ -582,7 +582,7 @@ function dungChuyenLop(ids: number[], homNay: string): TuyenNoi[] {
     const huy = r.trang_thai === 'huy';
     t.buoc.push(buoc({ khoa: 'lenh', ten: 'Quyết định chuyển lớp', trangThai: huy ? 'bo' : 'xong', chiTiet: huy ? 'Đã huỷ' : null, nguoi: r.ra_ten ?? null, ngay: r.ngay_ra_lenh,
       ids: [r.nguoi_ra_lenh], lam: [r.nguoi_ra_lenh] }));
-    if (r.han_gvcn && !huy) {
+    if (r.han_gvcn && !huy && coPhieu(r.huong)) {   // N128 ①: bảo lưu không bàn giao
       const kb = r.kbg ? (JSON.parse(r.kbg) as [number | null, string | null, string | null]) : null;
       const gv = kb?.[0] ? [kb[0]] : chinh ? [chinh.id] : [];
       t.buoc.push(r.xac_nhan_boi

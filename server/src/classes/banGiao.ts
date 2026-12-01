@@ -2,7 +2,7 @@ import { nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { boMonBanGiaoCt, boMonCt } from '../normal/regular.ts';
 import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
 import {
-  NHAN_XET_TOI_THIEU, PERMISSIONS, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, duongHoSoHocVien, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
+  NHAN_XET_TOI_THIEU, PERMISSIONS, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, duongHoSoHocVien, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
 import { badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, phanCongDaNap, type Principal } from '../permissions.ts';
@@ -37,7 +37,7 @@ import { duocGiao, ghiNguoiLam, giaoChoNguoi, giaoCua, giaoKhung } from '../work
  * Ngày tạo lệnh = `ngay_ra_lenh` (ngày nghiệp vụ, cùng hệ ngày với `effective_from/to`) — KHÔNG `tao_luc` (giờ thật: bản demo lệch ngày, plan.md 1.5 mục 11).
  */
 export const PC_CU_LENH_SQL = (ta: string) => `${ta}.status = 'ended' AND (${ta}.is_core = 1 OR ${ta}.skill IS NOT NULL) AND ${ta}.effective_to IS NOT NULL AND ${GV_CON_DAY_SQL(ta)}
-  AND EXISTS (SELECT 1 FROM lenh_chuyen_lop lx WHERE lx.lop_nguon_id = ${ta}.class_id AND lx.trang_thai != 'huy' AND lx.huong != 'dung_hoc'
+  AND EXISTS (SELECT 1 FROM lenh_chuyen_lop lx WHERE lx.lop_nguon_id = ${ta}.class_id AND lx.trang_thai != 'huy' AND ${CO_PHIEU_SQL('lx')}
     AND lx.ngay_ra_lenh >= substr(${ta}.effective_from, 1, 10) AND lx.ngay_ra_lenh < substr(${ta}.effective_to, 1, 10))`;
 /** Một dòng phân công theo ngày — `core` = dòng GVCN (`skill` null). */
 type DongGiu = { skill: string | null; tu: string; den: string | null; core?: boolean };
@@ -258,7 +258,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
     `SELECT l.*, s.full_name, s.student_code, d.code AS dich_code, xn.full_name AS xn_ten, ${MDK_SQL('l')} AS mdk
        FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id
        LEFT JOIN classes d ON d.id = l.lop_dich_id LEFT JOIN users xn ON xn.id = l.xac_nhan_boi
-      WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND l.huong != 'dung_hoc' ${f.lenhId ? 'AND l.id = ?' : ''}
+      WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND ${CO_PHIEU_SQL('l')} ${f.lenhId ? 'AND l.id = ?' : ''}
       ORDER BY s.full_name, l.id`,
   ).all(...(f.lenhId ? [lopId, f.lenhId] : [lopId])) as any[];
 
@@ -583,8 +583,9 @@ export function suaBanGiao(p: Principal, lenhId: number, nhanXetChung: string): 
 
 export type ViecBanGiao =
   | { loai: 'gvcn'; userId: number; lopId: number; code: string; n: number; daXacNhan: number; chua: string[]; han: string; motEm: { ten: string; lopDich: string | null } | null; emIds: number[];
+      /** N126 ⑩ (mockup b6 "Bàn giao → MB BE 05"): lớp đích của việc (mọi em cùng lớp) — nhiều lớp: nối " · ". */ dich: string | null;
       /** LPB-1 (N73 ⑤): việc đã giao — tên người giao. */ giaoBoi?: string | null }
-  | { loai: 'gvbm'; userId: number; lopId: number; code: string; mon: string; monNgan: string; daGhi: number; n: number; han: string; emIds: number[];
+  | { loai: 'gvbm'; userId: number; lopId: number; code: string; mon: string; monNgan: string; daGhi: number; n: number; han: string; emIds: number[]; dich: string | null;
       /** LPB-1: id khung Bàn giao môn (lớp × môn) — null khi chưa có dòng; việc gộp nhiều môn: của môn đầu. */ khungId?: number | null; giaoBoi?: string | null;
       /** AUDIT-1611 B3-09: còn đúng một em → tên em + lớp đến (như dòng GVCN). */
       motEm: { ten: string; lopDich: string | null } | null;
@@ -672,7 +673,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
         WHERE (l.lop_nguon_id IN (${DS_JSON}) OR l.lop_nguon_id IN (${userId !== null
           ? `SELECT ta.class_id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE ta.user_id = ? AND ${PC_CU_LENH_SQL('ta')}${branchId ? ' AND c.branch_id = ?' : ''}`
           : `SELECT j.value FROM json_each(?) j WHERE EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = j.value AND ${PC_CU_LENH_SQL('ta')})`}))
-          AND l.trang_thai != 'huy' AND l.huong != 'dung_hoc' ORDER BY s.full_name`,
+          AND l.trang_thai != 'huy' AND ${CO_PHIEU_SQL('l')} ORDER BY s.full_name`,
     ).all(json, ...thamCu) as any[]) if (!lenhTheoId.has(r.id)) lenhTheoId.set(r.id, r);
   });
   const lenh = [...lenhTheoId.values()].filter((l) => !lopIds || lopIds.includes(l.lop_nguon_id));
@@ -728,6 +729,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
   /* Em không học môn (N13) không thành việc của GV môn đó. */
   const hoc = (l: any, m: string) => boMonBanGiaoCt(l.ct_nguon ?? null, l.mdk).includes(m);
   const canMon = (l: any, m: string) => hoc(l, m) && !daGhi.has(`${l.id}:${m}`) && !cung.get(l.id)?.mon.has(m);
+  const dichCua = (ds: any[]) => [...new Set(ds.map((l) => l.dich as string | null).filter(Boolean))].join(' · ') || null;
   const out: ViecBanGiao[] = [];
   for (const x of lop.values()) {
     const { lopId } = x;
@@ -742,7 +744,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
         loai: 'gvcn', userId: x.userId, lopId, code: x.code, n: cua.length, daXacNhan: cua.length - chuaXn.length, chua: thieu,
         han: chuaXn.map((l) => l.han_gvcn as string).filter(Boolean).sort()[0] ?? '',
         motEm: cua.length === 1 ? { ten: cua[0].full_name, lopDich: cua[0].dich ?? null } : null,
-        emIds: cua.map((l) => l.student_id as number),
+        emIds: cua.map((l) => l.student_id as number), dich: dichCua(chuaXn),
       });
     }
     /* #8 (G4-06, chủ SP 11/11): GVCN dạy luôn môn của em → môn đó viết ngay trong phiếu GVCN (một việc "Bàn giao", không thêm "Bàn giao môn L / R") — lệnh của phiếu
@@ -760,7 +762,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
         loai: 'gvbm', userId: x.userId, lopId, code: x.code, mon: m, monNgan: tenMonNgan(x.ct, m), daGhi: canGhi.length - chua.length, n: canGhi.length,
         han: chua.map((l) => l.han_gvbm as string).filter(Boolean).sort()[0] ?? '',
         emIds: chua.map((l) => l.student_id as number),
-        motEm: chua.length === 1 ? { ten: chua[0].full_name, lopDich: chua[0].dich ?? null } : null,
+        motEm: chua.length === 1 ? { ten: chua[0].full_name, lopDich: chua[0].dich ?? null } : null, dich: dichCua(chua),
       });
     }
   }
@@ -781,6 +783,7 @@ function gopViecMon(ds: ViecBanGiao[]): ViecBanGiao[] {
       mon: tung.map((x) => x.mon).join(','), monNgan: tung.map((x) => x.monNgan).join(' · '),
       daGhi: cap.daGhi + v.daGhi, n: cap.n + v.n,
       han: [cap.han, v.han].filter(Boolean).sort()[0] ?? '', emIds: [...new Set([...cap.emIds, ...v.emIds])], tung,
+      dich: [...new Set([cap.dich, v.dich].flatMap((x) => (x ?? '').split(' · ')).filter(Boolean))].join(' · ') || null,
     });
     if (cap.emIds.length !== 1) cap.motEm = null; else cap.motEm ??= v.motEm;
   }

@@ -1422,7 +1422,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     if (v.loai === 'gvcn') {
       items.push({
         ...chung, key: `ban_giao:${v.lopId}`, count: v.n,
-        contextLabel: `GVCN · ${v.daXacNhan}/${v.n} đã xác nhận${v.chua.length ? ` · chờ môn ${v.chua.join(', ')}` : ''}`,
+        /* N126 ⑩ (mockup b6): chi tiết "→ {lớp đích}" — tiến độ "a/b HV đã xác nhận" chỉ ở dòng phụ đầu panel. */
+        contextLabel: v.dich ? `→ ${v.dich}` : `${v.n} HV`,
         reason: `${v.n - v.daXacNhan} HV chưa xác nhận bàn giao`,
         tieuDe: v.motEm ? `Bàn giao ${v.motEm.ten}${v.motEm.lopDich ? ` → ${v.motEm.lopDich}` : ''}` : `Bàn giao ${v.n} HV · ${v.code}`,
         actionLabel: 'Bàn giao', href: `/hoc-vien/lop/${v.lopId}?viec=ban-giao`, statusLabel: 'Chờ bàn giao',
@@ -1430,7 +1431,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     } else {
       items.push({
         ...chung, key: `ban_giao_mon:${v.lopId}:${v.mon}`, count: v.tung ? v.emIds.length : v.n - v.daGhi,   // #8: việc gộp nhiều môn — số EM khác nhau
-        contextLabel: `GVBM · ${v.tung ? v.tung.map((x) => `${x.monNgan} ${x.daGhi}/${x.n} HV`).join(' · ') : `${v.daGhi}/${v.n} HV`}`,
+        /* N126 ⑩ (mockup b6): "→ {lớp đích}" + ô kỹ năng [R] [W] — không chữ "môn", không số từng môn (ở dòng phụ panel). */
+        contextLabel: v.dich ? `→ ${v.dich}` : `${v.n - v.daGhi} HV`, kyNang: (v.tung ?? [v]).map((x) => x.monNgan),
         /* #8: việc gộp nhiều môn — số EM còn thiếu ít nhất một môn (số từng môn ở contextLabel), cùng mẫu câu một môn. */
         reason: `${v.tung ? v.emIds.length : v.n - v.daGhi} HV chưa có câu bàn giao môn ${v.monNgan}`,
         tieuDe: v.motEm ? `Bàn giao môn ${v.monNgan} · ${v.motEm.ten}${v.motEm.lopDich ? ` → ${v.motEm.lopDich}` : ''}` : `Bàn giao môn ${v.monNgan} · ${v.code}`, actionLabel: `Bàn giao môn ${v.monNgan}`,

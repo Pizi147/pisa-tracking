@@ -21,10 +21,14 @@ export function useXepThieuDau<T>(ds: T[], id: (x: T) => number, hang: (x: T) =>
 
 const TONE: Record<'du' | 'thieu' | 'chua' | 'muted', ToneNhan> = { du: 'ok', thieu: 'soon', chua: 'muted', muted: 'muted' };
 
-/** Danh sách em bên trái: chip trạng thái (chữ, không chỉ màu) + dòng phụ; ↑ / ↓ đi từng em, focus theo em đang chọn. */
-export function DsEmBanGiao<T extends { id: number; ten: string }>({ ds, chon, onChon, trangThai, phu, nhan, dau, nhom }: {
+/**
+ * Danh sách em bên trái (mockup v30 `.ds-hv`): hộp có đầu "HV · n"; mỗi em một dòng tên. `dauNhin` (N98, N126 ⑩): ✓ = xong, viền vàng nét đứt = nháp —
+ * không chữ trạng thái; không có thì chip chữ `trangThai` (bàn giao đổi GV, bổ sung hồ sơ). ↑ / ↓ đi từng em, focus theo em đang chọn.
+ */
+export function DsEmBanGiao<T extends { id: number; ten: string }>({ ds, chon, onChon, trangThai, dauNhin, phu, nhan, dau, nhom }: {
   ds: T[]; chon: number; onChon: (id: number) => void;
   trangThai?: (e: T) => { khoa: 'du' | 'thieu' | 'chua' | 'muted'; nhan: string } | null;
+  dauNhin?: (e: T) => 'xong' | 'nhap' | null;
   phu?: (e: T) => ReactNode; nhan: string;
   /** GD-20b (mockup ⑫ B3): nút / dải ngay trên danh sách ("Chèn cho n em", "✓ Đã chèn n em · Hoàn tác"). */
   dau?: ReactNode;
@@ -42,28 +46,29 @@ export function DsEmBanGiao<T extends { id: number; ten: string }>({ ds, chon, o
   };
   return (
     <div className="min-w-0">
-      <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[12px] font-semibold text-slate-500">
-        <span className="tabular-nums">{t('Học viên · {n} HV', { n: ds.length })}</span>
-      </div>
       {dau && <div className="mb-2 grid gap-2">{dau}</div>}
-      <ul ref={ref} role="listbox" aria-label={nhan} onKeyDown={phim}
-        className="m-0 list-none divide-y rounded-lg p-0 surface-2" style={{ borderColor: 'var(--line)' }}>
+      <ul ref={ref} role="listbox" aria-label={nhan} onKeyDown={phim} className="bg-ds m-0 list-none p-0">
+        <li role="presentation" className="bg-ds-dau tabular-nums">{t('HV · {n}', { n: ds.length })}</li>
         {ds.map((e, i) => {
-          const tt = trangThai?.(e) ?? null;
+          const dn = dauNhin?.(e) ?? null;
+          const tt = dauNhin ? null : trangThai?.(e) ?? null;
           const k = nhom?.khoa(e);
+          const p = phu?.(e);
           return (
             <Fragment key={e.id}>
             {nhom && k !== undefined && (i === 0 || nhom.khoa(ds[i - 1]) !== k) && (
-              <li role="presentation" className="px-3 pb-1 pt-2.5 text-[12px] font-semibold tabular-nums text-slate-400">{nhom.nhan(k)}</li>
+              <li role="presentation" className="bg-ds-nhom tabular-nums">{nhom.nhan(k)}</li>
             )}
             <li role="option" aria-selected={e.id === chon} tabIndex={e.id === chon ? 0 : -1}
               onClick={() => onChon(e.id)} onFocus={() => onChon(e.id)}
-              className={`cursor-pointer px-3 py-2 outline-none ${e.id === chon ? 'bg-[color:var(--accent-soft)] shadow-[inset_0_0_0_1px_var(--accent)]' : 'bam'}`}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="ten-hv min-w-0 text-sm text-slate-100">{e.ten}</span>
+              className={`bg-ds-hv${e.id === chon ? ' dang' : ''}${dn === 'nhap' ? ' nhap' : ''}`}>
+              <span className="flex items-center justify-between gap-2">
+                <span className="ten-hv min-w-0">{e.ten}</span>
+                {dn === 'xong' && <span className="text-ok" aria-label={t('Đã xong')}>✓</span>}
+                {dn === 'nhap' && <span className="sr-only">{t('nháp')}</span>}
                 {tt && <Nhan tone={TONE[tt.khoa]}>{tt.nhan}</Nhan>}
-              </div>
-              {phu && <div className="flex items-center justify-between gap-2 text-xs text-slate-500">{phu(e)}</div>}
+              </span>
+              {p && <span className="flex items-center justify-between gap-2 text-xs font-normal text-slate-500">{p}</span>}
             </li>
             </Fragment>
           );
