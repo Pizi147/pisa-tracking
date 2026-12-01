@@ -474,8 +474,8 @@
   .cs-mo-ta:has(textarea, .o-trong) { padding: 0; border: 0; background: none; }
   .cs-mach .the-pa { border-color: var(--line); }
   /* N126 ㉑ (mockup v30 d4): chặng ② chưa tới lượt (Case chưa mô tả) — thân mờ, vẫn đọc / mở được; dấu khoá + "chờ Mô tả Case" ở tiêu đề. */
-  .cs-mach .ds-pa.cho-luot { opacity: .55; }
-  .cs-mach .ds-pa.cho-luot:focus-within, .cs-mach .ds-pa.cho-luot:hover { opacity: .8; }
+  .cs-mach .ds-pa .cho-luot { opacity: .55; }
+  .cs-mach .ds-pa .cho-luot:focus-within, .cs-mach .ds-pa .cho-luot:hover { opacity: .8; }
   /* CV-3 (d5): đầu thẻ PA — tên + dòng phụ chung một hàng (xuống dòng khi hẹp); trạng thái là chữ mờ bên phải. */
   .cs-mach .pa-bam { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
   .cs-mach .pa-bam .ten-pa { font-size: 14px; color: var(--text-dim); }

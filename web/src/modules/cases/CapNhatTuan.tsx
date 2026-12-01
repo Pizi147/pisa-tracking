@@ -249,6 +249,8 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   const [mtDung, setMtDung] = useState<string>(dau.mtDung);
   const [mtTong, setMtTong] = useState<string>(dau.mtTong);
   const mtTi = tyLeMiniTest(mtDung, mtTong);
+  /* Rà #2542: sửa lần ghi cuối CŨ chỉ có % (không số câu) mà chưa đụng ô câu → giữ % cũ, không bắt nhập số câu (sửa chữ vẫn lưu được). */
+  const mtGiuPt = !!sua && g?.miniTest != null && g.miniTest.dung == null && mtDung === '' && mtTong === '';
   const [mtNgay, setMtNgay] = useState<string>(dau.mtNgay);
   /* T63, K3-12: PA theo quy chế chỉ có Giữ nguyên / Điều chỉnh / Xin hỗ trợ — Thay và Kết thúc ẨN (không mờ). */
   const dsQuyetDinh = quyetDinhChoPa({ preset: !!pa.batBuoc && !vuotLuat }, lanCuoi);   // RKC-2c: QL thấy cả Thay / Kết thúc
@@ -276,7 +278,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   ];
   const loi = dsLoi(LUAT, { 'ket-qua': outcome, 'tien-trien': progress, 'quyet-dinh': decision, 'ly-do': reason });
   if (decision === 'replace') loi.push(...loiFormPa(paThay, { tienTo: 'moi-' }));   // khoá riêng: không đụng ô Số buổi tuần này
-  if (coMiniTest) {
+  if (coMiniTest && !mtGiuPt) {
     const tong = /^\d{1,3}$/.test(mtTong.trim()) ? Number(mtTong) : NaN;
     if (!(tong >= 1 && tong <= 500)) loi.push({ khoa: 'mt-tong', nhan: t('Tổng số câu'), lyDo: t('Tổng từ 1 đến 500 câu') });
     else if (mtTi === null) loi.push({ khoa: 'mt-dung', nhan: t('Số câu đúng'), lyDo: mtDung.trim() === '' ? t('Nhập số câu đúng') : t('Không quá tổng số câu') });
@@ -311,7 +313,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   /* #3: hiện ô khi lần ghi này kết thúc PA (Kết thúc PA / Kết quả cuối của PA quy chế) — không ở Sửa kết quả. */
   const ketThucPa = !sua && (lanCuoi || decision === 'end');
   /* GD-20d: bật sẵn khi kết thúc PA cuối + kỳ này đạt (Tiến bộ rõ; Bổ trợ miễn phí: Mini Test ≥ ngưỡng chung). Tay GV thắng. */
-  const batSan = !!hoanThanhCase && hoanThanhCaseBatSan({ ketThuc: ketThucPa,outcome, boTroMienPhi: coMiniTest, mtTyLe: mtTi, mtNgay: mtNgay || null });
+  const batSan = !!hoanThanhCase && hoanThanhCaseBatSan({ ketThuc: ketThucPa,outcome, boTroMienPhi: coMiniTest, mtTyLe: mtGiuPt ? g!.miniTest!.tyLe / 100 : mtTi, mtNgay: mtNgay || null });
   const htCase = htTay ?? batSan;
   const coHt = !!hoanThanhCase && ketThucPa && htCase;
   const coOHt = !!hoanThanhCase && ketThucPa;
@@ -346,7 +348,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
       /* OV-7b: sửa mà giữ lựa chọn + không đổi Điều chỉnh / PA thay / Mini Test → không gửi ba khối đó: máy chủ chỉ sửa chữ, không đảo gì. */
       const giuLuaChon = !!g && outcome === g.outcome && (decision || null) === g.decision && on === g.observedOn
         && (decision !== 'end' || endOn === g.completedOn) && JSON.stringify([dc, paThay, mtDung, mtTong, mtNgay]) === JSON.stringify([dau.dc, dau.thay, dau.mtDung, dau.mtTong, dau.mtNgay]);
-      if (coMiniTest && !giuLuaChon) body.miniTest = { dung: Number(mtDung), tong: Number(mtTong), ngay: mtNgay };
+      if (coMiniTest && !giuLuaChon) body.miniTest = mtGiuPt ? { tyLe: g!.miniTest!.tyLe, ngay: mtNgay } : { dung: Number(mtDung), tong: Number(mtTong), ngay: mtNgay };
       /* Chỉ ô đã đổi; đổi người gửi đủ ba khoá (cả ba trống = xoá người). */
       if (decision === 'adjust' && !giuLuaChon) body.adjust = thanDc;
       if (decision === 'replace' && !giuLuaChon) body.newPlan = paPayload(paThay);
@@ -630,9 +632,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
               </div>
             </div>
           )}
-          {lanCuoi && !sua && !pa.gvCuCuoi && (
-            <p className="m-0 text-[13px] text-slate-300">{t('Kỳ này chạm mốc quy chế{moc} — lưu là PA kết thúc.', { moc: pa.mocChu ? ` (${dich(pa.mocChu)})` : '' })}</p>
-          )}
+          {/* Rà #2542 (bỏ chú thích): "Kỳ này chạm mốc quy chế — lưu là PA kết thúc" → ⓘ quy chế ở hàng nút (`quyCheGhiKetQua` lần cuối) + tiêu đề "Kết quả cuối". */}
           <div>
             <span id={`tt-${pa.id}`} className="mb-1.5 block text-[13px] font-semibold text-slate-300">{t('Tiến triển (2 tuần)')}<span aria-hidden className="text-bad"> *</span></span>
             {/* 5 mức một hàng chip (xuống dòng khi hẹp); "Chưa đủ dữ liệu" là mức thứ năm. */}

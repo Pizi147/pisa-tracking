@@ -517,6 +517,8 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     for (const pa of b.pa) conn.prepare('UPDATE case_interventions SET nhom_bo_tro = ? WHERE id = ?').run(a.mt.nhom_bo_tro, pa.id);
     assert(cuoiSvc.kiemMiniTest(a.mt, { dung: 7, tong: 10, ngay: TODAY }).tyLe === 0.7, '7/10 = 0.7 đúng (không lệch ulp)');
     ghiCuoi(P.mbManager, a.pa[0].id, { dung: 9, tong: 10, ngay: TODAY });
+    assert(b.pa.every((pa) => (conn.prepare('SELECT status FROM case_interventions WHERE id = ?').get(pa.id) as any).status === 'started')
+      && b.cases.every((c) => (conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(c.id) as any).status !== 'done'), 'ghi em a: PA / Case của em b không đổi');
     const ma = conn.prepare('SELECT * FROM mini_test WHERE id = ?').get(a.mt.id) as any;
     assert(ma.so_cau_dung === 9 && ma.ty_le === 0.9 && (conn.prepare('SELECT ty_le FROM mini_test WHERE id = ?').get(b.mt.id) as any).ty_le === null, 'Kết quả cuối (form PA) của em a ghi Mini Test của ĐÚNG em a, em b chưa đụng');
     const kq = cuoiSvc.ghiMiniTest(P.mbManager, b.mt.id, { dung: 345, tong: 493, ngay: TODAY });
@@ -532,8 +534,9 @@ export async function runPrLt2bTests(t: YThucTestKit) {
       const p = ai();
       assert(thay(p, x.mt.id) === duoc, `${ten}: thấy việc = ${!duoc}`);
       assert(cuoiSvc.quyenGhiMiniTest(p, { id: x.mt.id, student_id: x.s, nhom_bo_tro: x.mt.nhom_bo_tro }) === duoc, `${ten}: quyền ghi`);
-      if (duoc) cuoiSvc.ghiMiniTest(p, x.mt.id, { dung: 8, tong: 10, ngay: TODAY });
-      else assertThrows(() => cuoiSvc.ghiMiniTest(p, x.mt.id, { dung: 8, tong: 10, ngay: TODAY }), /quyền/, `${ten} 403`);
+      /* Rà #2542: đường THẬT của việc = form Kết quả PA lần cuối (`updateResult` → `kiemQuyenPa`), không phải `PUT /mini-test`. */
+      if (duoc) { ghiCuoi(p, x.pa[0].id, { dung: 8, tong: 10, ngay: TODAY }); assert((conn.prepare('SELECT so_cau_dung FROM mini_test WHERE id = ?').get(x.mt.id) as any).so_cau_dung === 8, `${ten}: lưu được`); }
+      else assertThrows(() => ghiCuoi(p, x.pa[0].id, { dung: 8, tong: 10, ngay: TODAY }), /quyền|phạm vi/, `${ten} 403`);
     }
   });
   check('LT2b (6) · Kết thúc lớp: "Còn treo" đếm Mini Test chưa ghi của HV từ lớp này, không chặn', () => {
@@ -615,11 +618,12 @@ export async function runPrLt2bTests(t: YThucTestKit) {
   });
   check('LT2b (9) · viecTiepCuaEm: việc "Ghi Mini Test" có hạn, xếp trước Case, bấm mở đúng Case/PA; cột Việc tiếp theo của lớp có việc cho GVCN', () => {
     const v = d.viecTiepCuaEm({ nhapDiem: null, cases: [], yThuc: null, homNay: TODAY, miniTest: { han: addDays(TODAY, 2), caseId: 5, paId: 9 } });
-    assert(v.length === 1 && v[0].viec === 'Ghi Mini Test' && v[0].dich.loai === 'case' && (v[0].dich as any).paId === 9 && v[0].tone === 'warn', JSON.stringify(v));
+    assert(v.length === 1 && v[0].viec === 'Kết quả PA' && v[0].dich.loai === 'case' && (v[0].dich as any).paId === 9 && v[0].tone === 'warn', JSON.stringify(v));
     assert(d.viecTiepCuaEm({ nhapDiem: null, cases: [], yThuc: null, homNay: TODAY, miniTest: { han: addDays(TODAY, -1), caseId: null, paId: null } })[0].tone === 'danger', 'quá hạn → đỏ');
     const x = dungMiniTest();
+    conn.prepare('UPDATE mini_test SET ngay_du_kien = ? WHERE id = ?').run(TODAY, x.mt.id);   // N131: việc từ ngày buổi cuối
     const hang = { viecTiepTheo: vtl(gvcnDich(), x.be).get(x.s) };   // UI-HO-SO-LOP: roster bỏ viecTiepTheo — cùng luật qua viecHocVienTheoLop
-    assert(hang?.viecTiepTheo?.some((y: any) => y.viec === 'Ghi Mini Test'), 'roster của GVCN lớp mới phải có việc Ghi Mini Test: ' + JSON.stringify(hang?.viecTiepTheo));
+    assert(hang?.viecTiepTheo?.some((y: any) => y.viec === 'Kết quả PA'), 'roster của GVCN lớp mới phải có việc Kết quả PA (Mini Test): ' + JSON.stringify(hang?.viecTiepTheo));
   });
   check('LT2b (9) · web: panel mới dùng useLoiForm, không type="date"; form Ghi kết quả cuối có ô Mini Test; hồ sơ HV mount hộp + ô; chữ không SOS', () => {
     const kl = doc('web/src/modules/students/KetLuanKhoa.tsx'), ct = doc('web/src/modules/cases/CapNhatTuan.tsx'), hs = doc('web/src/modules/students/StudentDetailPage.tsx');

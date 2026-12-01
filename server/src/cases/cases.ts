@@ -1,7 +1,7 @@
 import { DS_JSON, db, docNhoTheoId, laTrungKhoa, theoKhoaGui, theoLo, tx } from '../db.ts';
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { anhEmNhom, boTroCuaCase, chepKetQuaNhom, quyenBoTro, type BoTroDto } from './boTro.ts';
-import { ghiMiniTestTrongTx, kiemMiniTest, laNguoiGiuMiniTestCuaPa } from '../normal/cuoiKhoa.ts';
+import { HV_CUA_CASE, ghiMiniTestTrongTx, kiemMiniTest, laNguoiGiuMiniTestCuaPa, quyenGhiMiniTest } from '../normal/cuoiKhoa.ts';
 import { TIN_HIEU_CASE_DA_XOA } from './signals.ts';
 import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
   DISPOSITIONS, INTERVENTION_KINDS, SYSTEM_KINDS, INTERVENTION_KIND_LABEL, INTERVENTION_STATUSES, tenPaViecTiep,
@@ -4655,8 +4655,16 @@ function nguCanhSuaKetQua(p: Principal, followupId: number) {
   const f = conn.prepare('SELECT * FROM case_followups WHERE id = ?').get(followupId) as any;
   if (!f || !f.intervention_id || !f.next_step) throw notFound('Không tìm thấy lần ghi kết quả PA.');
   const cF = loadCase(f.case_id);
+  /* Rà #2542 (N131 ③): lần ghi CUỐI của Bổ trợ miễn phí (đã ghi Mini Test) — cùng người được ghi / sửa Mini Test (`quyenGhiMiniTest`, nút "Sửa" ở hồ sơ HV). */
+  const mtCuaLan = () => {
+    if (f.next_step !== 'complete') return null;
+    const ivF = conn.prepare(`SELECT kind, nhom_bo_tro FROM case_interventions WHERE id = ?`).get(f.intervention_id) as any;
+    return ivF?.kind === 'bo_tro_mien_phi' && ivF.nhom_bo_tro
+      ? conn.prepare('SELECT id, student_id, nhom_bo_tro FROM mini_test WHERE nhom_bo_tro = ? AND student_id = ? AND ty_le IS NOT NULL').get(ivF.nhom_bo_tro, cF.eff_student_id) as any : null;
+  };
   if (f.observer_user_id !== p.userId && !can(p, PERMISSIONS.CASE_APPROVE, { classId: cF.class_id, studentId: cF.eff_student_id })) {
-    throw forbidden('Chỉ người đã ghi lần này hoặc Head sửa được.');
+    const mt = mtCuaLan();
+    if (!mt || !quyenGhiMiniTest(p, mt)) throw forbidden('Chỉ người đã ghi lần này hoặc Head sửa được.');
   }
   /* RKC-2b (chủ SP 07/11 "không chặn cứng"): lần ghi CŨ, PA đã đổi trạng thái, nhóm bổ trợ đã ghi tiếp → vẫn SỬA CHỮ được (không đảo gì); chỉ đổi
      lựa chọn mới cần là lần gần nhất (`chanDoi`). Case đã hoàn thành → đổi lựa chọn = hỏi rồi Mở lại Case (`caseXong`); sửa chữ không cần mở. */
@@ -4681,7 +4689,7 @@ function nguCanhSuaKetQua(p: Principal, followupId: number) {
   const iv = ivs.get(chinh.intervention_id);
   /* Kết quả cuối bổ trợ miễn phí đã ghi Mini Test (`ghiMiniTestTrongTx`) — sửa thì Mini Test về "chưa ghi" rồi ghi lại. */
   const mt = chinh.next_step === 'complete' && iv.kind === 'bo_tro_mien_phi' && iv.closed_reason === 'het_moc' && iv.nhom_bo_tro
-    ? (conn.prepare('SELECT * FROM mini_test WHERE nhom_bo_tro = ? AND ty_le IS NOT NULL').get(iv.nhom_bo_tro) as any) ?? null : null;
+    ? (conn.prepare(`SELECT * FROM mini_test WHERE nhom_bo_tro = ? AND ty_le IS NOT NULL AND student_id = (SELECT ${HV_CUA_CASE()} FROM sos_cases sc WHERE sc.id = ?)`).get(iv.nhom_bo_tro, iv.case_id) as any) ?? null : null;   // rà #2542: đúng HV
   const caseCua = new Map<number, any>([[cF.id, cF]]);
   const caseXong: number[] = [];
   for (const r of dong) {
@@ -4870,7 +4878,7 @@ function daoKetQua(conn: any, p: Principal, x: NguCanhSua, khoaTep: string[]): v
   /* Mini Test về "chưa ghi"; Case do chính nó đóng mở lại (bỏ mốc đóng). Thẻ Báo QL để `ghiMiniTestTrongTx` lần mới viết lại / đóng. */
   if (x.mt) {
     for (const c of conn.prepare(`SELECT DISTINCT sc.id, sc.closed_at FROM case_interventions i JOIN sos_cases sc ON sc.id = i.case_id
-        WHERE i.nhom_bo_tro = ? AND sc.status = 'done' AND sc.outcome_note LIKE 'Mini Test %≥ %'`).all(x.mt.nhom_bo_tro) as any[]) {
+        WHERE i.nhom_bo_tro = ? AND sc.status = 'done' AND sc.outcome_note LIKE 'Mini Test %≥ %' AND ${HV_CUA_CASE()} = ?`).all(x.mt.nhom_bo_tro, x.mt.student_id) as any[]) {
       conn.prepare(`UPDATE sos_cases SET status = 'open', outcome = NULL, outcome_note = NULL, outcome_decision = NULL, outcome_by = NULL, outcome_at = NULL,
           closed_by = NULL, closed_at = NULL, updated_at = ? WHERE id = ?`).run(now, c.id);
       conn.prepare('DELETE FROM case_milestones WHERE dedup_key = ?').run(`outcome:${c.id}:${c.closed_at}:end`);

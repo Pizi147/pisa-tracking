@@ -5,6 +5,15 @@ import { nhanDot, tenMonNgan, type DiemHv, cauHinh, viecKhiChot, CASE_OUTCOME_LA
 import { addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { can, isCoreTeacherOf, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
+
+/** Rà #2542: HV của Case `sc` — mọi câu theo mã nhóm Mini Test lọc thêm HV (mã nhóm `mt:{bài}` vốn một HV; lọc cho chắc). */
+/** N131 (PTA chốt): việc Mini Test (= lần ghi cuối Kết quả PA) có từ NGÀY BUỔI CUỐI — MỘT điều kiện cho Công việc (`mywork`), hồ sơ HV / bảng lớp (`emConMiniTest`); tham số = hôm nay. */
+export const MINI_TEST_TOI_LUOT_SQL = (m = 'm') => `${m}.ngay_du_kien <= ?`;
+
+/** % Mini Test để HIỆN — cắt xuống 0,1 (cùng `chuPtMiniTest` ở web): không làm tròn lên qua ngưỡng. */
+const chuPtMt = (r: number) => String(Math.floor(r * 1000 + 1e-9) / 10).replace('.', ',');
+
+export const HV_CUA_CASE = (sc = 'sc') => `COALESCE(${sc}.student_id, (SELECT a.student_id FROM assessment_attempts a WHERE a.id = ${sc}.attempt_id))`;
 import { writeAudit } from '../platform/audit.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { mondayOf } from '../platform/week.ts';
@@ -718,9 +727,9 @@ export function ghiMiniTestTrongTx(conn: any, p: Principal, mt: any, x: { tyLe: 
   const dat = x.tyLe >= nguongMt;
   const ptNguong = Math.round(nguongMt * 100);
   const cases = (conn.prepare(
-    `SELECT DISTINCT sc.id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = ? AND sc.status != 'done'`,
-  ).all(mt.nhom_bo_tro) as any[]).map((r) => r.id as number);
-  const phanTram = Math.round(x.tyLe * 100);
+    `SELECT DISTINCT sc.id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = ? AND sc.status != 'done' AND ${HV_CUA_CASE()} = ?`,
+  ).all(mt.nhom_bo_tro, mt.student_id) as any[]).map((r) => r.id as number);
+  const phanTram = chuPtMt(x.tyLe);   // rà #2542: cắt 0,1 như web (69,98 % → "69,9", không "70")
   if (dat) {
     for (const id of cases) hoanThanhCaseMiniTest(conn, id, p, `Mini Test ${phanTram}% ≥ ${ptNguong}%`, x.ngay, mucPa);
     chotYeuCau(conn, { loai: 'bao_len_mini_test', doiTuongLoai: 'mini_test', doiTuongId: mt.id }, 'tu_dong', { lyDo: 'Mini Test đã đạt' });
@@ -761,8 +770,9 @@ export function ghiMiniTest(p: Principal, miniTestId: number, input: { tyLe?: un
     if (!daGhi) {
       conn.prepare(
         `UPDATE case_interventions SET status = 'completed', completed_date = ?, closed_reason = 'het_moc', started_date = COALESCE(started_date, cycle_started_on, ?), updated_at = ?
-          WHERE nhom_bo_tro = ? AND kind = 'bo_tro_mien_phi' AND status IN ('planned', 'started')`,
-      ).run(v.ngay, v.ngay, nowIso(), mt.nhom_bo_tro);
+          WHERE nhom_bo_tro = ? AND kind = 'bo_tro_mien_phi' AND status IN ('planned', 'started')
+            AND case_id IN (SELECT sc.id FROM sos_cases sc WHERE ${HV_CUA_CASE()} = ?)`,
+      ).run(v.ngay, v.ngay, nowIso(), mt.nhom_bo_tro, mt.student_id);
     } else if (mt.ty_le >= nguongMiniTest(mt.ghi_luc ?? mt.ngay_lam)) {
       daoCaseMiniTest(conn, p, mt, v);
     }
@@ -777,7 +787,7 @@ export function quyenGhiMiniTest(p: Principal, mt: { id: number; student_id: num
   const conn = db();
   const lop = (conn.prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(mt.student_id) as any)?.class_id ?? null;
   return can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: mt.student_id, classId: lop ?? undefined })
-    || !!conn.prepare(`SELECT 1 FROM case_interventions WHERE nhom_bo_tro = ? AND performer_user_id = ? LIMIT 1`).get(mt.nhom_bo_tro, p.userId)
+    || !!conn.prepare(`SELECT 1 FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = ? AND iv.performer_user_id = ? AND ${HV_CUA_CASE()} = ? LIMIT 1`).get(mt.nhom_bo_tro, p.userId, mt.student_id)
     || (lop ? isCoreTeacherOf(p, lop) : false)
     || nguoiGiuMotMiniTest(conn, mt, lop) === p.userId;
 }
@@ -789,13 +799,13 @@ export function quyenGhiMiniTest(p: Principal, mt: { id: number; student_id: num
 function daoCaseMiniTest(conn: any, p: Principal, mt: any, x: { tyLe: number; ngay: string }): void {
   const ds = conn.prepare(
     `SELECT DISTINCT sc.id, sc.closed_at FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
-      WHERE iv.nhom_bo_tro = ? AND sc.status = 'done' AND sc.outcome_note LIKE 'Mini Test %≥ %'`,
-  ).all(mt.nhom_bo_tro) as { id: number; closed_at: string }[];
+      WHERE iv.nhom_bo_tro = ? AND sc.status = 'done' AND sc.outcome_note LIKE 'Mini Test %≥ %' AND ${HV_CUA_CASE()} = ?`,
+  ).all(mt.nhom_bo_tro, mt.student_id) as { id: number; closed_at: string }[];
   if (!ds.length) return;
   const now = nowIso();
   const nguongMt = nguongMiniTest(nowIso());   // sửa = ghi lại bây giờ
   if (x.tyLe >= nguongMt) {
-    const ghiChu = `Mini Test ${Math.round(x.tyLe * 100)}% ≥ ${Math.round(nguongMt * 100)}%`;
+    const ghiChu = `Mini Test ${chuPtMt(x.tyLe)}% ≥ ${Math.round(nguongMt * 100)}%`;
     for (const c of ds) {
       conn.prepare('UPDATE sos_cases SET outcome_note = ?, closed_at = ?, updated_at = ? WHERE id = ?').run(ghiChu, x.ngay, now, c.id);
       conn.prepare(`UPDATE case_milestones SET note = ?, occurred_on = ?, dedup_key = ? WHERE dedup_key = ?`)
@@ -808,7 +818,7 @@ function daoCaseMiniTest(conn: any, p: Principal, mt: any, x: { tyLe: number; ng
                    closed_by = NULL, closed_at = NULL, updated_at = ? WHERE id = ?`).run(now, c.id);
     conn.prepare(`UPDATE case_milestones SET dedup_key = dedup_key || ? WHERE case_id = ? AND kind = 'closed' AND dedup_key IS NOT NULL`).run(`:mo-lai:${now}`, c.id);
     conn.prepare(`INSERT INTO case_milestones (case_id, kind, occurred_on, note, created_by, created_at, dedup_key) VALUES (?, 'reopened', ?, ?, ?, ?, ?)`)
-      .run(c.id, demoToday(), `Mini Test sửa còn ${Math.round(x.tyLe * 100)}%`, p.userId, now, `reopen:${c.id}:${now}`);
+      .run(c.id, demoToday(), `Mini Test sửa còn ${chuPtMt(x.tyLe)}%`, p.userId, now, `reopen:${c.id}:${now}`);
     conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'status', 'done', 'open', ?, ?)`).run(c.id, p.userId, now);
   }
   dongBoTrangThaiCaseLo(ds.map((c) => c.id));
@@ -931,15 +941,16 @@ export function nguoiGiuMiniTest(rows: readonly { id: number; nhom: string; lop:
 
 /** `nguoiGiuMiniTest` cho MỘT Mini Test (`lop` = lớp em đang học): chủ Case = MIN owner trên nhóm. */
 function nguoiGiuMotMiniTest(conn: any, mt: { id: number; nhom_bo_tro: string; han?: string | null; student_id?: number | null }, lop: number | null): number | null {
-  const owner = (conn.prepare(`SELECT MIN(sc.owner_user_id) AS o FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = ?`).get(mt.nhom_bo_tro) as any)?.o ?? null;
+  const owner = (conn.prepare(`SELECT MIN(sc.owner_user_id) AS o FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = ? AND (? IS NULL OR ${HV_CUA_CASE()} = ?)`).get(mt.nhom_bo_tro, mt.student_id ?? null, mt.student_id ?? null) as any)?.o ?? null;
   return nguoiGiuMiniTest([{ id: mt.id, nhom: mt.nhom_bo_tro, lop, owner, han: mt.han, sid: mt.student_id }]).get(mt.id) ?? null;
 }
 
 /** Người giữ việc Ghi Mini Test của nhóm `mt:{lượt}` (cùng `emConMiniTest().gv`) — để `updateResult` cho đúng người có nút ở hồ sơ HV lưu được. */
-export function laNguoiGiuMiniTestCuaPa(p: Principal, iv: { nhom_bo_tro?: string | null }): boolean {
+export function laNguoiGiuMiniTestCuaPa(p: Principal, iv: { nhom_bo_tro?: string | null; case_id?: number | null }): boolean {
   if (!iv.nhom_bo_tro?.startsWith('mt:')) return false;
   const conn = db();
-  const mt = conn.prepare('SELECT id, student_id, nhom_bo_tro, han FROM mini_test WHERE nhom_bo_tro = ? AND ty_le IS NULL').get(iv.nhom_bo_tro) as any;
+  const mt = conn.prepare(`SELECT id, student_id, nhom_bo_tro, han FROM mini_test WHERE nhom_bo_tro = ? AND ty_le IS NULL
+      AND (? IS NULL OR student_id = (SELECT ${HV_CUA_CASE()} FROM sos_cases sc WHERE sc.id = ?))`).get(iv.nhom_bo_tro, iv.case_id ?? null, iv.case_id ?? null) as any;
   if (!mt) return false;
   const lop = (conn.prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(mt.student_id) as any)?.class_id ?? null;
   return nguoiGiuMotMiniTest(conn, mt, lop) === p.userId;
@@ -954,8 +965,8 @@ export function emConMiniTest(sids: readonly number[]): Map<number, { han: strin
               MIN(sc.owner_user_id) AS owner, ${NGUOI_DAY_NHOM('m.nhom_bo_tro')} AS nguoi_day,
               (SELECT e.class_id FROM enrollments e WHERE e.student_id = m.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop
          FROM mini_test m LEFT JOIN case_interventions iv ON iv.nhom_bo_tro = m.nhom_bo_tro LEFT JOIN sos_cases sc ON sc.id = iv.case_id
-        WHERE m.ty_le IS NULL AND m.student_id IN (${DS_JSON}) GROUP BY m.id ORDER BY m.id`,
-    ).all(json) as any[]);
+        WHERE m.ty_le IS NULL AND ${MINI_TEST_TOI_LUOT_SQL()} AND m.student_id IN (${DS_JSON}) GROUP BY m.id ORDER BY m.id`,
+    ).all(demoToday(), json) as any[]);
   });
   const giu = nguoiGiuMiniTest(dong.map((r) => ({ id: r.id, nhom: r.nhom_bo_tro, lop: r.lop ?? null, owner: r.owner ?? null, nguoiDay: r.nguoi_day ?? null, han: r.han, sid: r.student_id })));
   return new Map(dong.map((r) => [r.student_id as number, { han: r.han, caseId: r.case_id ?? null, paId: r.pa_id ?? null, gv: giu.get(r.id) ?? null }]));

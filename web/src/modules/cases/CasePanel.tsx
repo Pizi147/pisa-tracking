@@ -214,7 +214,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /** CV-3 (mockup v30 d4–d6): panel Case — khối đầu Phụ trách · Hạn (như khối giao việc N113) thay dòng Phụ trách trong chặng Case. */
   dauKhoi?: { han: ReactNode; /** CV-3b: khung lô đã có khối đầu chung — chỉ bỏ dòng Phụ trách trong chặng. */ an?: boolean } | null;
   /** N126 ㉔ (N97): nơi gọi có ⋯ đầu panel → "Không cần theo dõi…" / "Xoá Case" bấm ở đó (`hd`), thân chỉ mở form / hỏi xác nhận; không truyền = nút trong thân như cũ. */
-  hanhDong?: { hd: 'ktd' | 'xoa' | null; xong: () => void } | null;
+  hanhDong?: { hd: 'ktd' | 'xoa' | null; xong: () => void; /** báo nơi gọi mục ⋯ "Không cần theo dõi…" có được không (cùng điều kiện nút cũ). */ baoKtd?: (co: boolean) => void } | null;
 }) {
   const { homNay, ngan } = useNgayNghiepVu();
   const toast = useToast();
@@ -253,9 +253,10 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const [ktdTrong, setKtdTrong] = useState(false);
   const ktd = hanhDong ? hanhDong.hd === 'ktd' : ktdTrong;
   const setKtd = (v: boolean) => { if (!hanhDong) setKtdTrong(v); else if (!v) hanhDong.xong(); };
-  /* Chọn từ ⋯ đầu panel → đưa form / hộp hỏi (cuối thân) vào tầm nhìn. */
+  /* Chọn từ ⋯ đầu panel → đưa form / hộp hỏi (cuối thân) vào tầm nhìn; Hoàn thành Case đang mở thì đóng (form Không cần theo dõi nằm cùng chỗ). */
   useEffect(() => {
     if (!hanhDong?.hd) return;
+    if (hanhDong.hd === 'ktd') setHoanThanh(false);
     const h = setTimeout(() => box.current?.querySelector<HTMLElement>(hanhDong.hd === 'ktd' ? '[data-ket-luan]' : '.cuoi-case')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
     return () => clearTimeout(h);
   }, [hanhDong?.hd]);   // eslint-disable-line react-hooks/exhaustive-deps   // RKC-2c ④: "Không cần theo dõi…" khi Case SOS đã có PA chạy (máy chủ hỏi nêu PA sẽ dừng)
@@ -399,11 +400,14 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     <DaiDaXoa key={`xoa-${daXoaPa.paId}`} chu={<>{t('Đã xoá PA')} <b>{daXoaPa.ten}</b></>} thungRacId={daXoaPa.thungRacId}
       onKhoiPhuc={() => { setDaXoaPa(null); lamMoi(); toast.push('ok', t('Đã khôi phục')); }} onHet={() => setDaXoaPa(null)} />
   );
-  const dsThe = dsPa.filter((x) => x.id !== daXoaPa?.paId).map(the);
+  /* Rà #2542 (L12: Mô tả Case chỉ chặn XÁC NHẬN PA): Case chưa mô tả → CHỈ thẻ PA chờ xác nhận mờ + khoá; PA đang chạy giữ nguyên. */
+  const khoaXn = canDong && ttCase !== 'xong' && !viecPa;
+  const dsThe = dsPa.filter((x) => x.id !== daXoaPa?.paId).map((iv) => (khoaXn && iv.awaitingConfirmation ? <div key={iv.id} className="cho-luot">{the(iv)}</div> : the(iv)));
   if (theXoa) dsThe.splice(Math.min(daXoaPa!.viTri, dsThe.length), 0, theXoa);
   /* N126 ㉑: Case chưa mô tả → ② "chờ" (vòng nét đứt, thân mờ, khoá) trừ khi việc đang làm là Kết quả PA / Mini Test (L12: không bị Mô tả chặn). */
-  const ttPa = !canDong ? 'xong' : ttCase === 'xong' || viecPa ? 'dang' : 'cho';
-  const paChoMoTa = ttPa === 'cho' && dsPa.length > 0;
+  const paChoMoTa = khoaXn && dsPa.some((x) => x.awaitingConfirmation);
+  /* ② vòng nét đứt chỉ khi MỌI PA còn chờ xác nhận (chưa PA nào chạy); có PA chạy / không PA → như cũ. */
+  const ttPa = !canDong ? 'xong' : ttCase === 'xong' || viecPa || dsPa.some((x) => !x.awaitingConfirmation) ? 'dang' : 'cho';
   const paMuc = (
     <div className="muc cs-buoc" data-tt={ttPa}>
       <p className="muc-h">{dsPa.length > 0 ? t('Phương án · {n}', { n: dsPa.length }) : t('Phương án')}
@@ -412,7 +416,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
           <span className="phai-h"><button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0 ${dsPa.length ? '' : 'btn-primary'}`} onClick={() => setThemPa(true)}>{t('+ Thêm PA')}</button></span>
         )}
       </p>
-      <div className={`ds-pa ${paChoMoTa ? 'cho-luot' : ''}`}>
+      <div className="ds-pa">
         {themPa && (
           <div className="the-pa mo moi-doi" data-pa-moi>
             <div className="pa-dau" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}><span className="ten-pa py-1 text-[14px] font-semibold">{t('PA mới')}</span></div>
@@ -442,6 +446,9 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     : chan.length ? lyDoNgan(chan[0]) : null;
   const toiPa = (id: number) => { setMo((m) => ({ ...m, [id]: true })); box.current?.querySelector<HTMLElement>(`[data-pa-id="${id}"]`)?.scrollIntoView({ block: 'center' }); };
   const hienHoanThanh = canDong && !!vw.canClose && !data.sos?.tam;
+  /* Rà #2542: mục ⋯ "Không cần theo dõi…" = CÙNG điều kiện nút cũ trong thân (kể cả không có form Xác nhận PA đang mở — form đó đã có nút này). */
+  const coKtd = hienHoanThanh && !!data.sos?.fromSos && !data.sos?.choDuyetKhongTheoDoi && !formXacNhanMo;
+  useEffect(() => { hanhDong?.baoKtd?.(coKtd); }, [coKtd]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* N116 (chủ SP duyệt v31): MỘT chỗ Hoàn thành Case — form Kết quả cuối / Kết thúc PA đang mở có ô tick thì Kết luận không có nút thứ hai. */
   const oHtMo = (data.interventions ?? []).some((iv: any) => (form[iv.id] === 'ket-thuc' && paCuoiHoanThanh(data, iv.id)) || (form[iv.id] === 'ghi' && !!oHtGhi[iv.id]));
   const ketLuan = !canDong ? (
@@ -469,7 +476,8 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     <div className="muc cs-buoc" data-tt="cho" data-ket-luan>
       <p className="muc-h">{t('Kết luận')}</p>
       <div className="ket-luan">
-        {oHtMo ? <span className="text-[13px] text-dim">{t('Hoàn thành khi lưu Kết quả cuối')}</span> : lyNgan ? (
+        {/* Rà #2542 (mockup d5): ô "Lưu xong thì hoàn thành Case" trong form cuối là MỘT chỗ — ③ không lặp câu. */}
+        {oHtMo ? null : lyNgan ? (
           <LyDoChan id={`ly-kl-${data.id}`} nut={t('Hoàn thành Case')} ngan={lyNgan} onBam={() => setHoanThanh(true)} chiTiet={<>
             {ht?.an && ht.dong && <p className="m-0">{dich(ht.dong)}</p>}
             {chan.map((x) => <p key={x} className="m-0">{dich(x)}</p>)}
