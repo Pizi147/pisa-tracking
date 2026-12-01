@@ -663,8 +663,9 @@ function DongCon({ it, mk, ghiLoai, ...dong }: ChungDong & { it: WorkItem & { co
   const diem = dongDiem(it);
   const nEm = diem?.n || it.emIds?.length || it.count || 0;
   const ai = it.studentId !== null || !nEm ? dich(it.conTen) : t('{n} HV', { n: nEm });
-  /* YT-3 (N91): việc con SOS lồng dưới "SOS · {HV}" — tên việc đã ở cột tên (`conTen`), ô chi tiết không lặp lại. */
-  const ct = it.key.startsWith('phoi_hop_viec:') ? [] : chiTiet(it, false, diem, ghiLoai, daXong, mk);
+  /* YT-3 (N91, mockup v30 b4): việc con SOS lồng dưới "SOS · {HV}" — "– tên việc" chữ thường (cấp con), ô chi tiết không lặp lại tên. */
+  const conSos = it.key.startsWith('phoi_hop_viec:');
+  const ct = conSos ? [] : chiTiet(it, false, diem, ghiLoai, daXong, mk);
   const kt = chuKhongTvv(it);
   const chu = ghepChu(kt ? ct.slice(0, 1) : ct);
   return (
@@ -672,11 +673,11 @@ function DongCon({ it, mk, ghiLoai, ...dong }: ChungDong & { it: WorkItem & { co
       <span className="cvA-lop" aria-hidden />
       <span className="cvA-ai">
         <button type="button" className="cvA-ten" aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); bam(); }}>
-          {daXong && <span aria-hidden className="text-ok">✓ </span>}<span className={daXong ? 'line-through' : undefined}>{ai}</span></button>
+          {daXong && <span aria-hidden className="text-ok">✓ </span>}{conSos && <span aria-hidden className="pr-1.5 font-normal text-faint">–</span>}<span className={`${daXong ? 'line-through' : ''} ${conSos ? 'font-normal' : ''}`}>{ai}</span></button>
         <NhanDong it={it} daXong={daXong} />
       </span>
       <span className="cvA-ct" title={kt ? ghepChu([...ct, kt]) : chu}>
-        <OChiTiet it={it} chu={chu} diem={diem} tenO={it.key.startsWith('phoi_hop_viec:')} mk={mk} />
+        <OChiTiet it={it} chu={chu} diem={diem} tenO={conSos} mk={mk} />
         {kt && <span className="whitespace-nowrap text-faint">{chu ? ' · ' : ''}{kt}</span>}
         {!dong.coPt && nguoi && !daXong && <span className="text-faint">{dauGv(chu)}{nguoi}</span>}
       </span>
