@@ -1255,6 +1255,14 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(/conTrongCuaSoLuat3\(x\.ngay, d\.homNay\)/.test(s) && /daXem: true/.test(s) && /!daXemIds\.has\(x\.id\)/.test(s), 'tab HV: vi phạm đã xem trong cửa sổ chưa ở khối chờ / còn ở Lịch sử');
     assert(/v\.daXem && <span/.test(docW(`${YT}/DongYt31.tsx`)), 'dấu ✓ đã xem ở ô Vấn đề');
   });
+  check('N126 ⑤ · hồ sơ lớp tab Ý thức đồng bộ hồ sơ HV: Lịch sử xem HẾT (không "Cả lịch sử", dòng ngoài chuỗi mờ + mã lớp `lopCu`) · ㉖a cùng hàm cửa sổ · số tab = số chip "Ý thức" (`chipViecLop`)', () => {
+    const c = docW(`${YT}/ClassYThucCard.tsx`);
+    assert(!/'Cả lịch sử'/.test(c) && !/hopPhamVi|setPhamVi/.test(c) && /y-thuc\?pham-vi=tat-ca/.test(c) && /cu: x\.trongChuoi === false \? x\.lopCu/.test(c), 'hồ sơ lớp: còn phạm vi Lộ trình | Cả lịch sử / dòng cũ chưa mờ + mã lớp');
+    assert(/conTrongCuaSoLuat3\(x\.ngay, homNay\)/.test(c) && /dauCuaSoLuat3\(homNay\)/.test(c) && !/addDaysIso\(mondayOfDate\(homNay\), -7\)/.test(c) && /daXem: true/.test(c), 'hồ sơ lớp: cửa sổ 2 tuần không dùng hàm chung / thiếu ✓ đã xem');
+    assert(/lopCu: v\.classCode/.test(fs.readFileSync(path.join(REPO3, 'server/src/yThuc/board.ts'), 'utf8')), 'board: dòng ngoài chuỗi chưa mang mã lớp');
+    const pg = docW('web/src/modules/classes/ClassOverviewPage.tsx');
+    assert(/chipViecLop\(viecLop\.data\?\.dongToi \?\? \[\], data\.id, moCaDong\)\.find\(\(c\) => c\.tab === 'y-thuc'\)/.test(pg) && /so: chipYt\.so/.test(pg), 'số tab Ý thức chưa cùng hàm với chip');
+  });
   check('YT4 (10) · Luật v3 đã gỡ khỏi miền chung: không còn chín loại/chuỗi thư/cảnh báo mềm/bốn chip/patch PA', () => {
     for (const k of ['VIOLATION_STATES', 'violationWarning', 'violationAgeLabel', 'MEASURE_KINDS_V3', 'WARNING_CHAIN', 'measureMissing', 'CANH_BAO_NGAY',
       'chiaThemViPham', 'thanPatchPhuongAn', 'BO_LOC_PHU', 'hopBoLocPhu', 'tuNgayTheoKhoang', 'trongChuKyHienTai', 'dongViPhamLop']) {
