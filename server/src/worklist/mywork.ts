@@ -1793,8 +1793,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       contextLabel: `${v.nhanDot} · thiếu ${v.thieu} HV`, count: null,
     });
   }
-  /* `chiLop`: Bổ sung hồ sơ không lớp, không em → nơi gọi bỏ — khỏi dựng. N108: bỏ việc Chốt ngày thi. */
-  if (co('bo_sung_ho_so') && !f.chiLop) items.push(...viecHoSoTvv(p, { today, tatCa, branchId: f.branchId ?? null }));
+  /* d26 (VH3): Bổ sung hồ sơ gộp theo (người × lớp) → mang `classId`; `chiLop` giữ đúng dòng của lớp đó (như đường đủ lọc theo lớp). N108: bỏ việc Chốt ngày thi. */
+  if (co('bo_sung_ho_so')) items.push(...viecHoSoTvv(p, { today, tatCa, branchId: f.branchId ?? null }).filter((v) => !f.chiLop || v.classId === f.chiLop));
 
   /* K2-32: MT CŨ chưa nhập — một việc XÁM mỗi lớp (GVCN / Quản lý), không hạn, không quá hạn. Cùng hàm với dòng nhắc Lịch Test. */
   /* `chiLop`: chỉ lớp đó — và chỉ khi người xem được nhắc lớp đó (đúng điều kiện `duoc` của `mtLichSuChuaNhap`), khỏi đọc lượt rồi bỏ. */
