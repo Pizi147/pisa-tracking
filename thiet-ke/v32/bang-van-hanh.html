@@ -97,6 +97,16 @@ table.bc { width:100%; border-collapse:collapse; table-layout:fixed; font-size:v
 .ten-hs { color:var(--text) !important; font-weight:600; }
 .ten-hs:hover { color:var(--accent) !important; text-decoration:underline; text-underline-offset:3px; }
 .cum-ten { display:inline-flex; align-items:center; gap:6px; }
+/* nút xếp ở tiêu đề cột (N123) — chữ tiêu đề như cũ, rê: gạch chân; đang xếp: chữ đậm màu chữ chính + ▲/▼ */
+.nut-xep { display:inline-grid; justify-items:inherit; gap:0; padding:2px 4px; margin:-2px -4px; border:0; border-radius:4px; background:none; font:inherit; color:inherit; text-align:inherit; line-height:1.3; }
+.bc th .nut-xep { justify-items:center; }
+.bc tr.nhom-cot th:first-child .nut-xep { justify-items:start; }
+.the-dong .o4, .o4-dau { grid-template-columns:1.3fr .8fr 1.2fr 1fr !important; }
+.nut-xep:hover { color:var(--text); text-decoration:underline; text-underline-offset:3px; }
+.nut-xep.dang { color:var(--text); }
+.dau-xep { display:inline; margin-left:4px; font-size:10px; color:var(--accent); }
+.nut-xep small { display:block; font:400 12px/1.3 var(--phong); color:var(--text-faint); }
+.o4-dau .nut-xep { justify-items:start; text-align:left; min-height:44px; align-content:center; }
 .nut-mo { width:20px; height:24px; padding:0; border:0; background:none; display:inline-grid; place-items:center; border-radius:4px; }
 .nut-mo:hover { background:var(--accent-soft); }
 .cho-mo { display:inline-block; width:20px; }
@@ -179,6 +189,8 @@ table.bs { width:100%; border-collapse:collapse; table-layout:fixed; font-size:v
 .dt .loc .o-tim { height:44px; }
 .dt .loc .vuong.xuat { width:44px; height:44px; border:1px solid var(--line-strong); background:var(--surface-2); }
 .dt .khoang { flex-basis:100%; font-size:var(--c13); }
+.dt .loc .o-tuan { flex-basis:100%; }
+.dt .loc .o-tuan .o { flex:1; width:auto; height:44px; }
 .dt .kpi { grid-template-columns:1fr 1fr; gap:8px; }
 .dt .o-kpi { padding:8px 12px 10px; }
 .dt .o-kpi :is(.ten, .phu) { white-space:normal; }
@@ -239,7 +251,7 @@ table.bs { width:100%; border-collapse:collapse; table-layout:fixed; font-size:v
   <aside class="ben" aria-label="Mục lục mockup">
     <div>
       <h1>v32 · Bảng vận hành (Phân tích)</h1>
-      <p class="nho">Bản bấm thử. Tên giả · hôm nay thứ Tư 16/12/2026 (W3 DEC) · Head Nguyễn Khánh Vy · Monbay. Nền vàng = ghi chú NGOÀI giao diện. Chi tiết: <code>bang-van-hanh-ghi-chu.md</code>.</p>
+      <p class="nho">Bản bấm thử. Tên giả · hôm nay thứ Bảy 28/11/2026 (W4 NOV) · Head Nguyễn Khánh Vy · Monbay. Nền vàng = ghi chú NGOÀI giao diện. Chi tiết: <code>bang-van-hanh-ghi-chu.md</code>.</p>
     </div>
     <section class="gc" id="ghi-chu" aria-live="polite"></section>
     <nav class="ml" id="muc-luc" aria-label="Mục lục"></nav>
@@ -257,9 +269,9 @@ table.bs { width:100%; border-collapse:collapse; table-layout:fixed; font-size:v
 /* ===================== DỮ LIỆU GIẢ (một bộ cho mọi khung) =====================
    Mỗi người: theo vai [đúng hạn, làm muộn, chưa làm (hạn trong khung, chưa xong), ngày trễ, đang quá hạn hôm nay].
    Trễ = làm muộn + chưa làm · Đã xong = đúng hạn + làm muộn · % đúng hạn = đúng hạn / (đúng + muộn + chưa). */
-const HOM_NAY = '16/12/2026';
+const HOM_NAY = '28/11/2026';
 const NG = [
-  { id: 'khoa', ten: 'Lê Minh Khoa', vai: { GV: [29, 6, 2, 58, 3], GVCN: [7, 3, 2, 39, 2] } },
+  { id: 'khoa', ten: 'Lê Minh Khoa', vai: { GV: [29, 6, 2, 19, 3], GVCN: [7, 3, 2, 13, 2] } },
   { id: 'ha', ten: 'Trần Ngọc Hà', vai: { GV: [30, 4, 1, 15, 1], GVCN: [6, 3, 1, 19, 2] } },
   { id: 'mai', ten: 'Phan Mai Anh', vai: { TVV: [11, 5, 2, 41, 3] } },
   { id: 'hanh', ten: 'Đinh Thị Hạnh', vai: { BPXL: [9, 4, 1, 22, 1] } },
@@ -282,8 +294,18 @@ function hang(p, loc) {
   const [dung, muon, chua, ngay, qh] = cong(ds);
   return { ...p, dung, muon, chua, ngay, qh, tre: muon + chua, xong: dung + muon, den: dung + muon + chua, vaiDs: Object.keys(p.vai).filter((v) => !loc || v === loc) };
 }
-const xep = (a, b) => b.tre - a.tre || b.ngay - a.ngay || a.ten.localeCompare(b.ten, 'vi');
-const bang = (loc) => NG.map((p) => hang(p, loc)).filter(Boolean).sort(xep);
+/* N123 (chủ SP 02/12): mặc định A–Z kiểu Việt — tên (từ cuối) → tên đệm → họ. Bấm tiêu đề cột để xếp theo cột, bấm lại đảo chiều. */
+const khoaTen = (t) => t.split(' ').reverse().join(' ');
+const theoTen = (a, b) => khoaTen(a.ten).localeCompare(khoaTen(b.ten), 'vi');
+const tb = (h) => (h.tre ? h.ngay / h.tre : -1);
+const GIA_TRI = { qh: (h) => h.qh, tre: (h) => h.tre, ngay: tb, pt: (h) => (h.den ? h.dung / h.den : -1), xong: (h) => h.xong };
+function bang(loc, xep) {
+  const ds = NG.map((p) => hang(p, loc)).filter(Boolean);
+  if (!xep || xep.k === 'ten') return ds.sort((a, b) => (xep?.huong === 'giam' ? -1 : 1) * theoTen(a, b));
+  const f = GIA_TRI[xep.k], d = xep.huong === 'tang' ? 1 : -1;
+  return ds.sort((a, b) => d * (f(a) - f(b)) || theoTen(a, b));
+}
+const so1 = (x) => x.toFixed(1).replace('.', ',');
 
 /* Việc của Lê Minh Khoa (panel): [vai, việc, HV, lớp, hạn, xong|null, trễ ngày|0, làm thay] — khớp số trên bảng */
 const VIEC_KHOA = [
@@ -291,43 +313,43 @@ const VIEC_KHOA = [
   ['GV', 'Chấm R', 'MT2', 'Lý Thanh Trúc', 'MB FT 102', '09/11', '13/11', 4],
   ['GV', 'Chấm W1', 'Progress 1', 'Vũ Ngọc Lan', 'MB FT 105', '16/11', '18/11', 2],
   ['GV', 'Mô tả Case', '', 'Đặng Quốc Bảo', 'MB FT 102', '19/11', '21/11', 2],
-  ['GV', 'Chấm L', 'Progress 1', 'Trịnh Bảo Ngọc', 'MB FT 105', '23/11', '24/11', 1, 'Trần Ngọc Hà'],
-  ['GV', 'Ghi kết quả PA', '', 'Ngô Bảo Châu', 'MB FT 102', '26/11', '30/11', 4],
-  ['GV', 'Chấm R', 'Progress 1', 'Phạm Khánh Linh', 'MB FT 105', '23/11', null, 23],
-  ['GV', 'Mô tả Case', '', 'Kiều Thảo Nhi', 'MB FT 105', '27/11', null, 19],
+  ['GV', 'Chấm L', 'Progress 1', 'Trịnh Bảo Ngọc', 'MB FT 105', '23/11', '24/11', 1],
+  ['GV', 'Ghi kết quả PA', '', 'Ngô Bảo Châu', 'MB FT 102', '26/11', '27/11', 1],
+  ['GV', 'Chấm R', 'Progress 1', 'Phạm Khánh Linh', 'MB FT 105', '23/11', null, 5],
+  ['GV', 'Mô tả Case', '', 'Kiều Thảo Nhi', 'MB FT 105', '27/11', null, 1],
   ['GVCN', 'Trao đổi với PH', '', 'Đỗ Minh Khôi', 'MB FT 102', '06/11', '10/11', 4],
   ['GVCN', 'Bàn giao', '', '', 'MB FT 102', '13/11', '14/11', 1],
   ['GVCN', 'Tình hình học tập', '', 'Chu Minh Hiếu', 'MB FT 102', '20/11', '23/11', 3],
-  ['GVCN', 'Thực hiện xử lý', '', 'Lý Thanh Tâm', 'MB FT 102', '25/11', null, 21],
-  ['GVCN', 'Trao đổi với PH', '', 'Tạ Thu Quỳnh', 'MB FT 102', '28/11', null, 18],
+  ['GVCN', 'Thực hiện xử lý', '', 'Lý Thanh Tâm', 'MB FT 102', '25/11', null, 3],
+  ['GVCN', 'Trao đổi với PH', '', 'Tạ Thu Quỳnh', 'MB FT 102', '26/11', null, 2],
 ];
-/* đang quá hạn hôm nay = chưa làm trong khung + việc hạn sau khung */
-const QH_THEM_KHOA = [['GV', 'Chấm L', 'MT3', 'Bùi Thảo Vy', 'MB FT 105', '09/12', null, 7]];
+/* đang quá hạn hôm nay = chưa làm trong khung + việc hạn trước khung (vẫn tính — N81 (3)) */
+const QH_THEM_KHOA = [['GV', 'Chấm L', 'MT3', 'Bùi Thảo Vy', 'MB FT 105', '28/10', null, 31]];
 const XONG_DUNG_KHOA = [
   ['GV', 'Chấm S', 'MT2', 'Nguyễn Minh An', 'MB FT 102', '09/11', '08/11', 0],
   ['GV', 'Chấm L', 'MT2', 'Lý Thanh Trúc', 'MB FT 102', '09/11', '09/11', 0],
   ['GV', 'Xác nhận Case', '', 'Đặng Quốc Bảo', 'MB FT 102', '12/11', '11/11', 0],
   ['GV', 'Chấm W2', 'Progress 1', 'Vũ Ngọc Lan', 'MB FT 105', '16/11', '16/11', 0],
   ['GVCN', 'Báo cáo PH tháng', '', 'Đỗ Minh Khôi', 'MB FT 102', '20/11', '19/11', 0],
-  ['GV', 'Chấm R', 'Progress 1', 'Trịnh Bảo Ngọc', 'MB FT 105', '23/11', '22/11', 0, 'Trần Ngọc Hà'],
+  ['GV', 'Chấm R', 'Progress 1', 'Trịnh Bảo Ngọc', 'MB FT 105', '23/11', '22/11', 0],
 ];
 /* Đang quá hạn hôm nay — cả chi nhánh (panel từ dải số), nhóm theo người */
 const QH_CN = [
-  ['Lê Minh Khoa', 'GV', 'Chấm R', 'Progress 1', 'Phạm Khánh Linh', 'MB FT 105', '23/11', 23],
-  ['Lê Minh Khoa', 'GVCN', 'Thực hiện xử lý', '', 'Lý Thanh Tâm', 'MB FT 102', '25/11', 21],
-  ['Lê Minh Khoa', 'GV', 'Mô tả Case', '', 'Kiều Thảo Nhi', 'MB FT 105', '27/11', 19],
-  ['Lê Minh Khoa', 'GVCN', 'Trao đổi với PH', '', 'Tạ Thu Quỳnh', 'MB FT 102', '28/11', 18],
-  ['Lê Minh Khoa', 'GV', 'Chấm L', 'MT3', 'Bùi Thảo Vy', 'MB FT 105', '09/12', 7],
-  ['Phan Mai Anh', 'TVV', 'Trao đổi với PH', '', 'Mạc Tuấn Kiệt', 'MB FT 103', '17/11', 29],
-  ['Phan Mai Anh', 'TVV', 'Trao đổi với PH', '', 'Tô Ngọc Hân', 'MB FT 101', '24/11', 22],
-  ['Phan Mai Anh', 'TVV', 'Nhận thông tin', '', 'Quách Thành Nam', 'MB FT 104', '11/12', 5],
-  ['Trần Ngọc Hà', 'GVCN', 'Báo cáo PH tháng', '', 'Kiều Minh Đức', 'MB FT 101', '27/11', 19],
-  ['Trần Ngọc Hà', 'GV', 'Chấm W2', 'MT2', 'Lương Gia Bảo', 'MB FT 101', '30/11', 16],
-  ['Trần Ngọc Hà', 'GVCN', 'Xử lý vi phạm', '', 'Hà Phương Linh', 'MB FT 101', '10/12', 6],
-  ['Đinh Thị Hạnh', 'BPXL', 'Xếp lịch họp', '', 'Vũ Hải Đăng', 'MB FT 103', '26/11', 20],
-  ['Ngô Bảo Nam', 'GV', 'Chấm R', 'MT2', 'Nguyễn Minh An', 'MB FT 102', '30/11', 16],
-  ['Nguyễn Khánh Vy', 'Head', 'Xác nhận PA', '', 'Đỗ Minh Khôi', 'MB FT 102', '08/12', 8],
-  ['Lâm Quang Vinh', 'GVCN', 'Nhận thông tin', '', 'Bùi Thảo Vy', 'MB FT 105', '14/12', 2],
+  ['Lê Minh Khoa', 'GV', 'Chấm L', 'MT3', 'Bùi Thảo Vy', 'MB FT 105', '28/10', 31],
+  ['Lê Minh Khoa', 'GV', 'Chấm R', 'Progress 1', 'Phạm Khánh Linh', 'MB FT 105', '23/11', 5],
+  ['Lê Minh Khoa', 'GVCN', 'Thực hiện xử lý', '', 'Lý Thanh Tâm', 'MB FT 102', '25/11', 3],
+  ['Lê Minh Khoa', 'GVCN', 'Trao đổi với PH', '', 'Tạ Thu Quỳnh', 'MB FT 102', '26/11', 2],
+  ['Lê Minh Khoa', 'GV', 'Mô tả Case', '', 'Kiều Thảo Nhi', 'MB FT 105', '27/11', 1],
+  ['Phan Mai Anh', 'TVV', 'Nhận thông tin', '', 'Quách Thành Nam', 'MB FT 104', '02/11', 26],
+  ['Phan Mai Anh', 'TVV', 'Trao đổi với PH', '', 'Mạc Tuấn Kiệt', 'MB FT 103', '17/11', 11],
+  ['Phan Mai Anh', 'TVV', 'Trao đổi với PH', '', 'Tô Ngọc Hân', 'MB FT 101', '24/11', 4],
+  ['Trần Ngọc Hà', 'GVCN', 'Xử lý vi phạm', '', 'Hà Phương Linh', 'MB FT 101', '12/11', 16],
+  ['Trần Ngọc Hà', 'GV', 'Chấm W2', 'MT2', 'Lương Gia Bảo', 'MB FT 101', '20/11', 8],
+  ['Trần Ngọc Hà', 'GVCN', 'Báo cáo PH tháng', '', 'Kiều Minh Đức', 'MB FT 101', '27/11', 1],
+  ['Đinh Thị Hạnh', 'BPXL', 'Xếp lịch họp', '', 'Vũ Hải Đăng', 'MB FT 103', '26/11', 2],
+  ['Ngô Bảo Nam', 'GV', 'Chấm R', 'MT2', 'Nguyễn Minh An', 'MB FT 102', '18/11', 10],
+  ['Nguyễn Khánh Vy', 'Head', 'Xác nhận PA', '', 'Đỗ Minh Khôi', 'MB FT 102', '25/11', 3],
+  ['Lâm Quang Vinh', 'GVCN', 'Nhận thông tin', '', 'Bùi Thảo Vy', 'MB FT 105', '21/11', 7],
 ];
 
 /* ===================== MẢNH DÙNG CHUNG ===================== */
@@ -336,21 +358,23 @@ const chev = (mo) => `<svg class="chev" aria-hidden="true" style="${mo ? 'transf
 const nutI = (mo = false) => `<button type="button" class="nut-i ${mo ? 'mo' : ''}" aria-label="Cách tính" aria-expanded="${mo}">${ic('i')}</button>`;
 const nutX = `<button type="button" class="vuong" aria-label="Đóng">${ic('x')}</button>`;
 const pt = (a, b) => (b ? `${Math.round((100 * a) / b)} %` : '—');
-const KHUNG_TG = { tuan: ['Tuần này', 'W3 DEC'], thang: ['Tháng này', 'W1 DEC – W5 DEC'], truoc: ['Tháng trước', 'W1 NOV – W4 NOV'], tuy: ['Tuỳ chọn', 'W2 NOV → W2 DEC'] };
+/* N122 (chủ SP 02/12): bộ chọn khung GIỐNG các tab Phân tích khác — "Toàn bộ | Chọn khoảng tuần" + hai ô tuần; mặc định = các tuần của tháng hiện tại. */
+const KHUNG_TG = { md: ['W1 NOV', 'W4 NOV'], mot: ['W4 NOV', 'W4 NOV'], rong: ['W3 OCT', 'W4 NOV'], tb: null };
+const tenKhung = (tg) => (KHUNG_TG[tg] ? (KHUNG_TG[tg][0] === KHUNG_TG[tg][1] ? KHUNG_TG[tg][0] : KHUNG_TG[tg].join(' – ')) : 'Toàn bộ');
 
 const tt = (dt) => dt
   ? `<div class="tt"><span class="logo"><b>PISA</b><span>TRACKING</span></span><span class="nut-tt">${ic('tim')}</span><span class="nut-tt">${ic('chuong')}<i class="cham"></i></span><span class="nut-tt">${ic('menu')}</span></div>`
   : `<div class="tt"><span class="logo"><b>PISA</b><span>TRACKING</span></span><span class="m">Tổng quan</span><span class="m">Học viên &amp; Lớp</span><span class="m">Test</span><span class="m">Công việc <span class="so-nav">7</span></span><span class="m dang">Phân tích</span><span class="m">Tutor</span><span class="phai"><span class="tim-tt">${ic('tim')}Tìm học viên, lớp, GV…</span><span class="nut-tt">${ic('chuong')}<i class="cham"></i></span><span class="ten-tt"><span class="av-tt">KV</span>Nguyễn Khánh Vy</span></span></div>`;
 
 function hangLoc(o, dt) {
-  const tg = o.tg || 'truoc';
-  const doanTg = `<span class="doan" role="group" aria-label="Khung thời gian">${Object.entries(KHUNG_TG).map(([k, [t]]) => `<button type="button" class="${k === tg ? 'on' : ''}" aria-pressed="${k === tg}">${t}</button>`).join('')}</span>`;
-  const khoang = tg === 'tuy'
-    ? `<span class="o-tuan" role="group" aria-label="Tuỳ chọn khung"><span class="o go" aria-label="Tuần bắt đầu">W2 NOV<span class="vuong">${ic('cal')}</span></span><span class="mui" aria-hidden="true">→</span><span class="o" aria-label="Tuần kết thúc">W2 DEC<span class="vuong">${ic('cal')}</span></span></span>`
-    : `<span class="khoang">${KHUNG_TG[tg][1]}</span>`;
+  const tg = o.tg || 'md';
+  const laTb = tg === 'tb';
+  const doanTg = `<span class="doan" role="group" aria-label="Thời gian"><button type="button" class="${laTb ? 'on' : ''}" aria-pressed="${laTb}">Toàn bộ</button><button type="button" class="${laTb ? '' : 'on'}" aria-pressed="${!laTb}">Chọn khoảng tuần</button></span>`;
+  const k = KHUNG_TG[tg];
+  const khoang = laTb ? '' : `<span class="o-tuan" role="group" aria-label="Khoảng tuần"><span class="o ${o.goTuan ? 'go' : ''}" aria-label="Tuần bắt đầu">${k[0]}<span class="vuong">${ic('cal')}</span></span><span class="mui" aria-hidden="true">→</span><span class="o" aria-label="Tuần kết thúc">${k[1]}<span class="vuong">${ic('cal')}</span></span></span>`;
   const vai = `<span class="chon-vai"><button type="button" class="o-chon ${o.moVai ? 'go' : ''}" aria-haspopup="listbox" aria-expanded="${!!o.moVai}" aria-label="Vai">${o.vai || 'Mọi vai'}</button>${o.moVai ? dsVai(o.vai) : ''}</span>`;
   const tim = `<span class="o-tim" role="combobox" aria-label="Tìm người">${ic('tim')}Tìm người…</span>`;
-  if (dt) return `<div class="loc">${doanTg}${tg === 'tuy' ? khoang : `<span class="khoang">${KHUNG_TG[tg][1]}</span>`}${vai}<button type="button" class="vuong xuat" aria-label="Xuất Excel">${ic('xuat')}</button></div>`;
+  if (dt) return `<div class="loc">${doanTg}${khoang}${vai}<button type="button" class="vuong xuat" aria-label="Xuất Excel">${ic('xuat')}</button></div>`;
   return `<div class="loc">
     <span class="doan tat" aria-disabled="true" aria-label="Chương trình — không áp dụng cho Bảng vận hành"><button type="button" disabled>Fast Track</button><button type="button" disabled>Lớp thường</button></span>
     ${doanTg}${khoang}
@@ -381,7 +405,7 @@ function kpi(ds, o) {
   const chuaGiu = o.vai ? 0 : CHUA_GIU;
   return `<div class="kpi">
     <div class="o-kpi"><span class="ten"><b>Đúng hạn</b> · trong khung</span><span class="gt">${pt(dung, dung + muon + chua)}</span><span class="phu">${dung}/${dung + muon + chua} việc đến hạn</span></div>
-    <div class="o-kpi"><span class="ten"><b>Trễ</b> · trong khung</span><span class="gt">${muon + chua}<small>lần</small></span><span class="phu">${nguoiTre} người · ${ngay} ngày trễ</span></div>
+    <div class="o-kpi"><span class="ten"><b>Trễ</b> · trong khung</span><span class="gt">${muon + chua}<small>lần</small></span><span class="phu">${nguoiTre} người · TB ${muon + chua ? so1(ngay / (muon + chua)) : '—'} ngày / lần</span></div>
     <div class="o-kpi"><span class="ten"><b>Đang quá hạn</b> · hôm nay</span><span class="gt">${oSo(qh + chuaGiu, { do: true, lon: true, mo: o.pn === 'qh', nhan: `${qh + chuaGiu} việc đang quá hạn — xem theo người` })}<small>việc</small></span><span class="phu">${nguoiQh} người${chuaGiu ? ` · ${chuaGiu} chưa có người giữ` : ''}</span></div>
     <div class="o-kpi"><span class="ten"><b>Đã xong</b> · trong khung</span><span class="gt">${dung + muon}<small>việc</small></span><span class="phu">${muon} xong sau hạn</span></div>
   </div>`;
@@ -389,7 +413,7 @@ function kpi(ds, o) {
 
 const COT = [
   { k: 'ten', t: 'Người', w: 260 }, { k: 'vai', t: 'Vai', w: 150 },
-  { k: 'qh', t: 'Đang quá hạn', s: 'việc' }, { k: 'tre', t: 'Trễ', s: 'lần' }, { k: 'ngay', t: 'Ngày trễ', s: 'tổng' },
+  { k: 'qh', t: 'Đang quá hạn', s: 'việc' }, { k: 'tre', t: 'Trễ', s: 'lần' }, { k: 'ngay', t: 'Ngày trễ TB', s: 'ngày / lần' },
   { k: 'pt', t: '% đúng hạn', s: 'đúng / đến hạn' }, { k: 'xong', t: 'Đã xong', s: 'việc' },
 ];
 function oDong(h, c, o, con) {
@@ -405,21 +429,28 @@ function oDong(h, c, o, con) {
   const tieuDe = `${h.ten}${con ? ` · ${con}` : ''}`;
   if (c.k === 'qh') return `<td>${oSo(h.qh, { do: true, mo: moKey('qh'), nhan: `${tieuDe}: ${h.qh} việc đang quá hạn` })}</td>`;
   if (c.k === 'tre') return `<td>${oSo(h.tre, { mo: moKey('tre'), nhan: `${tieuDe}: trễ ${h.tre} lần` })}</td>`;
-  if (c.k === 'ngay') return `<td>${oSo(h.ngay, { mo: moKey('ngay'), nhan: `${tieuDe}: ${h.ngay} ngày trễ` })}</td>`;
+  if (c.k === 'ngay') return `<td>${h.tre ? `<span class="pt-o">${so1(h.ngay / h.tre)}<small>${h.ngay} ngày / ${h.tre} lần</small></span>` : '<span class="gach">—</span>'}</td>`;
   if (c.k === 'pt') return `<td>${h.den ? `<span class="pt-o">${pt(h.dung, h.den)}<small>${h.dung}/${h.den}</small></span>` : '<span class="gach">—</span>'}</td>`;
   if (c.k === 'xong') return `<td>${oSo(h.xong, { mo: moKey('xong'), nhan: `${tieuDe}: ${h.xong} việc đã xong` })}</td>`;
   return '<td></td>';
 }
 function bangVh(o, dt) {
-  const ds = bang(o.vai);
+  const xep = o.xep || { k: 'ten', huong: 'tang' };
+  const ds = bang(o.vai, xep);
   const cachTinh = o.hop ? hopCachTinh() : '';
-  const dau = `<div class="the-dau"><h3>Bảng vận hành</h3><span class="phu">${ds.length} người<span class="dai"> · trễ nhiều nhất trước</span></span>${nutI(!!o.hop)}</div>${cachTinh}`;
-  if (dt) return `<section class="the">${dau}<div class="o4-dau" aria-hidden="true"><span>Đang quá hạn<small>hôm nay</small></span><span>Trễ<small>lần</small></span><span>Ngày trễ<small>tổng</small></span><span>Đã xong<small>việc</small></span></div>${ds.map((h) => theDong(h, o)).join('')}${o.vai ? '' : `<div class="the-dong chan"><div class="d1">Chưa có người giữ<span class="pt-gon">${oSo(CHUA_GIU, { do: true, nhan: `${CHUA_GIU} việc đang quá hạn chưa có người giữ` })} <small>việc quá hạn</small></span></div></div>`}</section>`;
+  const dau = `<div class="the-dau"><h3>Bảng vận hành</h3><span class="phu">${ds.length} người</span>${nutI(!!o.hop)}</div>${cachTinh}`;
+  /* N123: tiêu đề cột là nút xếp (bấm lại đảo chiều, ▲ tăng · ▼ giảm); cột đang xếp đậm + dấu */
+  const nutXep = (c, nhan, phu) => {
+    const dang = xep.k === c.k;
+    const dau = dang ? (xep.huong === 'tang' ? '▲' : '▼') : '';
+    return `<button type="button" class="nut-xep ${dang ? 'dang' : ''}" aria-label="Xếp theo ${c.t}${dang ? (xep.huong === 'tang' ? ', đang tăng dần' : ', đang giảm dần') : ''}"><span>${nhan}${dau ? `<span class="dau-xep" aria-hidden="true">${dau}</span>` : ''}</span>${phu ? `<small>${phu}</small>` : ''}</button>`;
+  };
+  const sortAttr = (c) => (xep.k === c.k ? ` aria-sort="${xep.huong === 'tang' ? 'ascending' : 'descending'}"` : '');
+  if (dt) return `<section class="the">${dau}<div class="o4-dau">${[['qh', 'Đang quá hạn', 'hôm nay'], ['tre', 'Trễ', 'lần'], ['ngay', 'Ngày trễ TB', 'ngày / lần'], ['xong', 'Đã xong', 'việc']].map(([kk, t, s]) => nutXep({ k: kk, t }, t, s)).join('')}</div>${ds.map((h) => theDong(h, o)).join('')}${o.vai ? '' : `<div class="the-dong chan"><div class="d1">Chưa có người giữ<span class="pt-gon">${oSo(CHUA_GIU, { do: true, nhan: `${CHUA_GIU} việc đang quá hạn chưa có người giữ` })} <small>việc quá hạn</small></span></div></div>`}</section>`;
   const cols = `<colgroup>${COT.map((c) => `<col${c.w ? ` style="width:${c.w}px"` : ''}>`).join('')}</colgroup>`;
   /* Hai nhóm cột theo mốc thời gian (critique P1): Hôm nay | Trong khung — vạch dọc giữa hai nhóm */
-  const kh = KHUNG_TG[o.tg || 'truoc'];
-  const th = `<thead><tr class="nhom-cot"><th rowspan="2">Người</th><th rowspan="2" class="trai">Vai</th><th class="gom vach">Hôm nay</th><th class="gom vach" colspan="4">Trong khung · ${kh[1]}</th></tr>
-    <tr>${COT.slice(2).map((c) => `<th class="${c.k === 'qh' || c.k === 'tre' ? 'vach' : ''}">${c.t}${c.s ? `<small>${c.s}</small>` : ''}</th>`).join('')}</tr></thead>`;
+  const th = `<thead><tr class="nhom-cot"><th rowspan="2"${sortAttr(COT[0])}>${nutXep(COT[0], 'Người')}</th><th rowspan="2" class="trai">Vai</th><th class="gom vach">Hôm nay</th><th class="gom vach" colspan="4">Trong khung · ${tenKhung(o.tg || 'md')}</th></tr>
+    <tr>${COT.slice(2).map((c) => `<th class="${c.k === 'qh' || c.k === 'tre' ? 'vach' : ''}"${sortAttr(c)}>${nutXep(c, c.t, c.s)}</th>`).join('')}</tr></thead>`;
   const tb = ds.map((h) => {
     const r = `<tr>${COT.map((c) => oDong(h, c, o)).join('')}</tr>`;
     if (!(o.tach || []).includes(h.id)) return r;
@@ -430,7 +461,7 @@ function bangVh(o, dt) {
 }
 function theDong(h, o) {
   const o4 = [['Đang quá hạn', oSo(h.qh, { do: true, mo: o.mo === `${h.id}:qh`, nhan: `${h.ten}: ${h.qh} việc đang quá hạn` })], ['Trễ', oSo(h.tre, { mo: o.mo === `${h.id}:tre`, nhan: `${h.ten}: trễ ${h.tre} lần` })],
-    ['Ngày trễ', oSo(h.ngay, { nhan: `${h.ten}: ${h.ngay} ngày trễ` })], ['Đã xong', oSo(h.xong, { nhan: `${h.ten}: ${h.xong} việc đã xong` })]];
+    ['Ngày trễ TB', h.tre ? `<span class="pt-o">${so1(h.ngay / h.tre)}</span>` : '<span class="gach">—</span>'], ['Đã xong', oSo(h.xong, { nhan: `${h.ten}: ${h.xong} việc đã xong` })]];
   return `<div class="the-dong"><div class="d1"><a href="#" class="ten-hs">${h.ten}</a><span class="vai">${h.vaiDs.join(' · ')}</span><span class="pt-gon">${pt(h.dung, h.den)} <small>đúng hạn</small></span></div>
     <div class="o4">${o4.map(([, g]) => `<div><span class="gtr">${g}</span></div>`).join('')}</div></div>`;
 }
@@ -439,7 +470,7 @@ function hopCachTinh() {
     <dt>Tính cho ai</dt><dd>Người giữ việc lúc đến hạn, theo vai người đó giữ việc.</dd>
     <dt>Đúng hạn</dt><dd>Xong trước hoặc đúng ngày hạn. % = đúng hạn / việc đến hạn trong khung.</dd>
     <dt>Trễ</dt><dd>Việc đến hạn trong khung mà xong sau hạn hoặc chưa xong — việc chưa xong cũng nằm trong Đang quá hạn.</dd>
-    <dt>Ngày trễ</dt><dd>Từ hạn tới ngày xong; chưa xong thì tới hôm nay.</dd>
+    <dt>Ngày trễ TB</dt><dd>Tổng ngày trễ ÷ số lần trễ. Mỗi lần: từ hạn tới ngày xong; chưa xong thì tới hôm nay.</dd>
     <dt>Đang quá hạn</dt><dd>Việc chưa xong đã qua hạn, tính tới hôm nay (không theo khung).</dd>
     <dt>Không tính</dt><dd>Em vắng, việc huỷ, em nghỉ trước hạn — như tab Giáo viên.</dd></dl></div>`;
 }
@@ -477,7 +508,7 @@ function panelNguoi(tab, dt) {
   const than = dt ? dsPnDt(ds) : bangPn(ds);
   const them = tab === 'xong' ? `<p class="dim" style="padding:10px 20px;margin:0;font-size:var(--c13)">Đang hiện ${ds.length} / ${h.xong} việc · cuộn để xem thêm</p>` : '';
   return `<aside class="pn" role="dialog" aria-label="Việc của ${h.ten}">
-    <div class="so-dau"><h2><a href="#">${h.ten}</a></h2><span class="phu-dong"><span class="tong">GV · GVCN</span><span class="pv">${KHUNG_TG.truoc[0]} · ${KHUNG_TG.truoc[1]} · Monbay</span></span><span class="goc">${nutX}</span></div>
+    <div class="so-dau"><h2><a href="#">${h.ten}</a></h2><span class="phu-dong"><span class="tong">GV · GVCN</span><span class="pv">${tenKhung('md')} · Monbay</span></span><span class="goc">${nutX}</span></div>
     <div class="tabs" role="tablist">${tabs.map(([k, t, n]) => `<button type="button" class="tab" role="tab" aria-selected="${k === tab}">${t} <span class="bd ${k === 'qh' ? 'do' : ''}">${n}</span></button>`).join('')}</div>
     <div class="pn-than" style="position:relative">${than}${them}</div></aside>`;
 }
@@ -488,8 +519,8 @@ function panelQh() {
   const dong = Object.entries(nhom).map(([k, rs]) => `<tr class="nhom"><td colspan="4"><a href="#" class="ten-hs">${k}</a><span>${rs.length}</span></td></tr>` + rs.map(([vai, v, mt, hv, lop, han, n]) =>
     `<tr><td>${tenVc(v, mt)}<small>${vai}</small></td><td>${hvO(hv, lop)}</td><td class="ngay">${han}</td><td class="p"><span class="xau so">${n} ngày</span></td></tr>`).join('')).join('')
     + `<tr class="nhom"><td colspan="4">Chưa có người giữ<span>${CHUA_GIU}</span></td></tr>`
-    + `<tr><td>${tenVc('Chấm S', 'Progress 1')}<small>bài chưa có GV</small></td><td>${hvO('Đoàn Minh Khang', 'MB FT 104')}</td><td class="ngay">01/12</td><td class="p"><span class="xau so">15 ngày</span></td></tr>`
-    + `<tr><td>${tenVc('Chấm S', 'Progress 1')}<small>bài chưa có GV</small></td><td>${hvO('Lê Quang Huy', 'MB FT 104')}</td><td class="ngay">01/12</td><td class="p"><span class="xau so">15 ngày</span></td></tr>`;
+    + `<tr><td>${tenVc('Chấm S', 'Progress 1')}<small>bài chưa có GV</small></td><td>${hvO('Đoàn Minh Khang', 'MB FT 104')}</td><td class="ngay">13/11</td><td class="p"><span class="xau so">15 ngày</span></td></tr>`
+    + `<tr><td>${tenVc('Chấm S', 'Progress 1')}<small>bài chưa có GV</small></td><td>${hvO('Lê Quang Huy', 'MB FT 104')}</td><td class="ngay">13/11</td><td class="p"><span class="xau so">15 ngày</span></td></tr>`;
   return `<aside class="pn" role="dialog" aria-label="Đang quá hạn hôm nay">
     <div class="so-dau"><h2>Đang quá hạn · hôm nay</h2><span class="phu-dong"><span class="tong">${QH_CN.length + CHUA_GIU} việc · ${Object.keys(nhom).length} người</span><span class="pv">Monbay · người nhiều việc nhất trước</span></span><span class="goc">${nutX}</span></div>
     <div class="pn-than" style="position:relative"><table class="bs">${cols}<thead><tr><th>Việc</th><th>Học viên · lớp</th><th>Hạn</th><th class="p">Quá hạn</th></tr></thead><tbody>${dong}</tbody></table><div class="mo-day"></div></div></aside>`;
@@ -509,7 +540,7 @@ function trang(o, dt = false) {
   let than;
   if (o.tt === 'tai') than = dangTai();
   else if (o.tt === 'loi') than = loi();
-  else if (o.tt === 'khung-rong') than = `${kpiRong()}${rong(`Không có việc có hạn nào của ${o.vai} trong ${KHUNG_TG[o.tg][1]}.`, 'Chọn khung dài hơn hoặc vai khác.', `<span style="display:flex;gap:8px"><button type="button" class="nut">Tháng này</button><button type="button" class="nut">Mọi vai</button></span>`)}`;
+  else if (o.tt === 'khung-rong') than = `${kpiRong()}${rong(`Không có việc có hạn nào của ${o.vai} trong ${tenKhung(o.tg)}.`, 'Chọn khoảng tuần dài hơn hoặc vai khác.', `<span style="display:flex;gap:8px"><button type="button" class="nut">Toàn bộ</button><button type="button" class="nut">Mọi vai</button></span>`)}`;
   else if (o.tt === 'rong') than = `${kpiRong()}${rong('Chưa có việc có hạn nào ở chi nhánh này.', 'Bảng tự đầy khi có bài phải chấm hoặc việc có hạn (Case, Trao đổi với PH, vi phạm…).')}`;
   else than = `${kpi(bang(o.vai), o)}${bangVh(o, dt)}`;
   const pn = o.pn === 'nguoi' ? panelNguoi(o.tab || 'tre', dt) : o.pn === 'qh' ? panelQh() : '';
@@ -525,11 +556,12 @@ function kpiRong() {
 
 /* MỤC LỤC: id · nhóm · tên · 375? · cấu hình · ghi chú (NGOÀI giao diện) */
 const MK = [
-  { id: 'a1', n: '1440', t: 'A1 · Mặc định — Tháng trước · Mọi vai', o: { cao: 1 }, g: `<p>Tab mới <b>Bảng vận hành</b> cuối hàng tab Phân tích (cùng quyền tab Giáo viên: Head, GĐCN, Quản trị). Dải 4 số + một bảng: <b>mỗi người một dòng</b>, xếp trễ nhiều nhất trước (cùng số trễ → nhiều ngày trễ hơn trước).</p>
-    <ul><li><b>Đang quá hạn</b> = hôm nay, không theo khung (đỏ). Các cột khác theo khung đang chọn.</li><li>Số xanh bấm được → panel việc của người đó, mở sẵn tab của cột. % không bấm (có phân số nhỏ).</li><li>Hàng chân <b>Chưa có người giữ</b> như tab Giáo viên.</li><li>Ô Chương trình + Mọi lớp đứng chỗ, mờ, viền đứt (luật GD-12a: một thứ tự ô ở mọi tab).</li></ul>
-    <p><span class="nh">XM-1</span>Khung thời gian dùng 4 nút <b>Tuần này · Tháng này · Tháng trước · Tuỳ chọn</b> thay cặp "Toàn bộ | Chọn khoảng tuần" của các tab khác. Khoảng vẫn giữ khi đổi tab (đổi ra tu / den như cũ).</p>
-    <p><span class="nh">XM-2</span>Xếp theo số trễ trái luật C08 của tab Giáo viên ("xếp theo tên, không xếp hạng") — chủ SP yêu cầu thấy ai trễ nhiều. Lưu ý: xếp theo số lần thì người nhiều việc dễ đứng đầu; phương án khác: xếp theo Ngày trễ. Chủ SP chọn.</p>
-    <p>Cột chia hai nhóm <b>Hôm nay</b> | <b>Trong khung</b> có vạch dọc: việc chưa xong có thể vừa ở Đang quá hạn vừa ở Trễ (ⓘ nói rõ).</p>` },
+  { id: 'a1', n: '1440', t: 'A1 · Mặc định — tháng này · A–Z · Mọi vai', o: { cao: 1 }, g: `<p><b>Chủ SP duyệt 02/12 kèm sửa (N122 · N123).</b> Tab <b>Bảng vận hành</b> cuối hàng tab Phân tích (cùng quyền tab Giáo viên). Dải 4 số + một bảng: <b>mỗi người một dòng</b>.</p>
+    <ul><li><b>Khung (N122):</b> giống các tab Phân tích khác — "Toàn bộ | Chọn khoảng tuần" + hai ô tuần; mặc định = các tuần của tháng hiện tại (W1 NOV → W4 NOV, hôm nay 28/11).</li>
+    <li><b>Xếp (N123):</b> mặc định A–Z kiểu Việt — tên → tên đệm → họ (Anh, Đức, Duyên, Hà…). Bấm tiêu đề cột để xếp theo cột, bấm lại đảo chiều (▲ ▼). Chủ SP 02/12 thay luật cũ "cấm điều khiển trong tiêu đề bảng" cho bảng này.</li>
+    <li><b>Ngày trễ TB</b> = tổng ngày trễ ÷ số lần trễ (dòng nhỏ: tổng ngày / số lần).</li>
+    <li><b>Đang quá hạn</b> = hôm nay, không theo khung. Cột chia hai nhóm Hôm nay | Trong khung.</li><li>Số xanh bấm được → panel việc của người, mở sẵn tab của cột.</li><li>Hàng chân <b>Chưa có người giữ</b> như tab Giáo viên. Ô Chương trình + Mọi lớp đứng chỗ, mờ (GD-12a).</li></ul>` },
+  { id: 'a1b', n: '1440', t: 'A1b · Đang xếp theo Trễ (▼)', o: { cao: 1, xep: { k: 'tre', huong: 'giam' } }, g: '<p>Bấm tiêu đề "Trễ": xếp nhiều lần trễ nhất trước (▼), cùng số → A–Z. Bấm lại → ít nhất trước (▲). Cột đang xếp: chữ đậm + dấu; "Người" mất dấu.</p>' },
   { id: 'a2', n: '1440', t: 'A2 · Một người nhiều vai — ▸ tách theo vai', o: { cao: 1, tach: ['khoa', 'ha'] }, g: `<p>Mọi số của một người cộng các vai; cột Vai ghi đủ ("GV · GVCN"). ▸ trước tên tách mỗi vai một dòng phụ (cùng cách tab Giáo viên tách chi nhánh). Chọn một vai ở bộ lọc thì chỉ còn số của vai đó, không còn ▸.</p>
     <p><b>Vai (PTA chốt 02/12)</b> = vai của NGƯỜI GIỮ việc lúc hạn (N83 / N92), không gán cứng theo loại việc.</p>` },
   { id: 'a3', n: '1440', t: 'A3 · Bấm số Trễ → panel việc của người', o: { pn: 'nguoi', tab: 'tre', mo: 'khoa:tre' }, g: `<p>Panel số 720 (khuôn v24 đã duyệt): tên = link hồ sơ GV · vai · khung. Ba tab <b>Đang quá hạn · Trễ · Đã xong</b>, mở sẵn tab của ô vừa bấm (Ngày trễ → Trễ). Dòng nhóm theo vai.</p>
@@ -538,15 +570,15 @@ const MK = [
   { id: 'a5', n: '1440', t: 'A5 · Bấm "Đang quá hạn" ở dải số', o: { pn: 'qh' }, g: '<p>Danh sách việc đang quá hạn hôm nay của cả chi nhánh, nhóm theo người (tên = link hồ sơ), nhiều ngày trễ nhất trước; cuối là việc chưa có người giữ. Cùng khuôn panel số.</p>' },
   { id: 'a6', n: '1440', t: 'A6 · Chọn vai (ô Mọi vai mở)', o: { cao: 1, moVai: 1 }, g: '<p>Một ô chọn (không thêm hàng nút): Mọi vai · GV · GVCN · TVV · BPXL · CX · GĐCN · Head, số người bên phải. Chọn là áp dụng ngay.</p>' },
   { id: 'a7', n: '1440', t: 'A7 · Lọc vai GVCN', o: { cao: 1, vai: 'GVCN' }, g: '<p>Chỉ số của vai GVCN; người không có vai này rời bảng. Dải số cộng theo vai đang lọc; hàng Chưa có người giữ ẩn (việc chưa có vai).</p>' },
-  { id: 'a8', n: '1440', t: 'A8 · Tuỳ chọn từ – đến', o: { cao: 1, tg: 'tuy' }, g: '<p>"Tuỳ chọn" hiện hai ô tuần (ONgay: gõ được + nút lịch), cùng ô của các tab Phân tích khác. Đổi là áp dụng; tuần đầu sau tuần cuối thì tự kéo đầu kia theo.</p>' },
+  { id: 'a8', n: '1440', t: 'A8 · Đổi khoảng tuần (W3 OCT → W4 NOV)', o: { cao: 1, tg: 'rong', goTuan: 1 }, g: '<p>Hai ô tuần (ONgay: gõ được + nút lịch), cùng ô các tab Phân tích khác. Đổi là áp dụng; tuần đầu sau tuần cuối thì tự kéo đầu kia theo. "Toàn bộ" ẩn hai ô.</p>' },
   { id: 'a9', n: '1440', t: 'A9 · ⓘ Cách tính', o: { cao: 1, hop: 1 }, g: '<p>Hộp neo dưới ⓘ ở đầu bảng (không đoạn ghi chú tĩnh trên trang). Sáu dòng ngắn: tính cho ai · đúng hạn · trễ · ngày trễ · đang quá hạn · không tính.</p>' },
   { id: 'a10', n: '1440', t: 'A10 · Đang tải', o: { tt: 'tai' }, g: '<p>Khung xương cho dải số + 7 dòng; bộ lọc vẫn bấm được.</p>' },
-  { id: 'a11', n: '1440', t: 'A11 · Khung không có dữ liệu', o: { tt: 'khung-rong', tg: 'tuan', vai: 'CX' }, g: '<p>Khung + vai không có việc nào đến hạn: nói đúng khung và vai, hai nút đổi nhanh (Tháng này · Mọi vai).</p>' },
+  { id: 'a11', n: '1440', t: 'A11 · Khung không có dữ liệu', o: { tt: 'khung-rong', tg: 'mot', vai: 'CX' }, g: '<p>Khung + vai không có việc nào đến hạn: nói đúng khung và vai, hai nút đổi nhanh (Toàn bộ · Mọi vai).</p>' },
   { id: 'a12', n: '1440', t: 'A12 · Rỗng — chi nhánh chưa có việc', o: { tt: 'rong' }, g: '<p>Chi nhánh mới chưa có bài / việc có hạn nào trong sổ.</p>' },
   { id: 'a13', n: '1440', t: 'A13 · Lỗi tải', o: { tt: 'loi' }, g: '<p>Nói lý do + Thử lại; bộ lọc giữ.</p>' },
-  { id: 'b1', n: '375', t: 'B1 · 375 — danh sách thẻ', o: { cao: 1 }, dt: 1, g: '<p>Mỗi người một thẻ: tên · vai · % đúng hạn, dưới là 4 số bấm được (vùng bấm 44). Hàng lọc: 4 nút khung hết hàng, Mọi vai + nút Xuất. Không tách vai ở 375 (panel nhóm theo vai).</p>' },
+  { id: 'b1', n: '375', t: 'B1 · 375 — danh sách thẻ', o: { cao: 1 }, dt: 1, g: '<p>Mỗi người một thẻ: tên · vai · % đúng hạn, dưới là 4 số bấm được (vùng bấm 44). Một hàng nhãn trên danh sách = nút xếp (như tiêu đề cột 1440). Hàng lọc: Toàn bộ | Chọn khoảng tuần, hai ô tuần, Mọi vai + nút Xuất. Không tách vai ở 375 (panel nhóm theo vai).</p>' },
   { id: 'b2', n: '375', t: 'B2 · 375 — panel việc của người', o: { pn: 'nguoi', tab: 'tre' }, dt: 1, g: '<p>Panel toàn màn; mỗi việc một khối 3 dòng: việc › · số ngày trễ / HV · lớp / hạn · xong.</p>' },
-  { id: 'b3', n: '375', t: 'B3 · 375 — khung không có dữ liệu', o: { tt: 'khung-rong', tg: 'tuan', vai: 'CX' }, dt: 1, g: '<p>Như A11 ở 375.</p>' },
+  { id: 'b3', n: '375', t: 'B3 · 375 — khung không có dữ liệu', o: { tt: 'khung-rong', tg: 'mot', vai: 'CX' }, dt: 1, g: '<p>Như A11 ở 375.</p>' },
 ];
 const S = { id: 'a1', mau: 'toi' };
 try { const u = new URLSearchParams(location.search); if (u.get('k')) S.id = u.get('k'); if (u.get('mau')) S.mau = u.get('mau'); } catch (e) {}
