@@ -9710,6 +9710,9 @@ await runPrKetPetTests({ check, assert, conn, P, TODAY, classId, addDays } as an
 // ==================================================================== MON-CT-1311 (Quản trị sửa Môn mọi chương trình lớp thường; KET / PET L+S · R+W)
 const { runPrMonCt1311Tests } = bocTep('prMonCt1311', await import('./prMonCt1311.tests.ts'));
 await runPrMonCt1311Tests({ check, assert, conn, P, TODAY } as any);
+// ==================================================================== YT-0 (N126): bộ demo Ý thức & phối hợp — vai GĐCN / Lead TVV / Lead BPXL + tình huống
+const { runPrYtSeedTests } = bocTep('prYtSeed', await import('./prYtSeed.tests.ts'));
+await runPrYtSeedTests({ check, assert, conn } as any);
 // ==================================================================== THI-LAI-1-KN (chủ SP 05/11: thi lại một kỹ năng — điểm lần trước thay vào)
 const { runPrThiLaiTests } = bocTep('prThiLai', await import('./prThiLai.tests.ts'));
 await runPrThiLaiTests({ check, assert, conn, P, TODAY, addDays } as any);
