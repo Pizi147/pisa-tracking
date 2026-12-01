@@ -12,7 +12,8 @@ import { ensurePeriod } from '../platform/week.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { caseAccess } from '../cases/cases.ts';
-import { CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docLoai, docViec, ghiLan, laNguoiTheoDoi, themTheoDoiDong, type SuKien } from './giaoViec.ts';
+import { CHI_DE_NGHI_HAN, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docLoai, docViec, ghiLan, laNguoiTheoDoi, themTheoDoiDong, type SuKien } from './giaoViec.ts';
+import { docDeNghiHan } from './deNghiHan.ts';
 import { laKhung } from './khungViec.ts';
 import { GhiDao, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
@@ -135,6 +136,14 @@ function giuViecCha(p: Principal, t: { cha_loai?: string | null; cha_id?: number
       return v.mo && v.phuTrach.includes(p.userId) && ((v.loai !== 'xu_ly' && !laKhung(v.loai)) || v.row.trang_thai === 'mo');
     } catch { return false; }
   });
+}
+/**
+ * N119 (chủ SP 02/12, cùng luật `chiDeNghiHan` của giaoViec): người ĐƯỢC GIAO việc Vận hành / việc con (không phải người tạo — người giao, không quản lý Vận hành,
+ * không giữ việc cha, không Head / Quản trị / CX / GĐCN của chi nhánh) không tự đổi hạn — gửi "Đề nghị hạn mới" cho Head duyệt (`deNghiHan.ts`).
+ */
+export function chiDeNghiHanVh(p: Principal, t: any): boolean {
+  return !closed(t.progress) && t.assignee_user_id === p.userId && t.created_by !== p.userId && laHieuLuc(p.userId, t.branch_id ?? null)
+    && !coQuyenViec(p, t) && !quanKhanCn(p, t.branch_id ?? null) && !giuViecCha(p, t);
 }
 /** Trường người giữ việc cha (không quản lý Vận hành) được sửa ở việc con — trường khác 403 (P1 PTA: không đường vòng lặp / nhóm / hạng mục / chi nhánh). */
 const TRUONG_GIU_CHA = ['title', 'note', 'due', 'lyDoDoiHan', 'assigneeUserId', 'assigneeName', 'theoDoiIds', 'watcherUserId', 'phienBan', 'hoanTacGiao'];
@@ -607,7 +616,7 @@ const watcherCu = (td: { id: number; ten: string | null }[], tao: number | null)
   return { watcherUserId: w?.id ?? null, watcherName: w?.ten ?? null };
 };
 
-function docTask(taskId: number): any {
+export function docTask(taskId: number): any {
   /* KHAN (N84): cờ Khẩn cấp đọc cùng câu (`khan` 1 / null). */
   /* CV-M2b (PTA 02/12): khối Kết quả / ghi chú (`viec_ket_qua` loai 'van_hanh') đọc cùng câu — 0 câu thêm. */
   const t = db().prepare(`SELECT t.*, (SELECT 1 FROM viec_khan k WHERE k.loai = 'van_hanh' AND k.ref_id = t.id) AS khan, kq.noi_dung AS kq_noi_dung, kq.sua_luc AS kq_sua_luc, ku.full_name AS kq_ten
@@ -787,7 +796,9 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       canEdit: coQuyen,
       canUpdate: coQuyen || q.phuTrach,
       /** VH-1 (N59): người phụ trách + người giao sửa hạn (lý do tuỳ chọn) và người theo dõi; Head / QT / CX sửa mọi thứ. */
-      canSuaHan: !closed(t.progress) && (coQuyen || q.phuTrach || q.nguoiTao),
+      canSuaHan: !closed(t.progress) && (coQuyen || q.phuTrach || q.nguoiTao) && !chiDeNghiHanVh(p, t),
+      /** N119: người được giao (không phải người giao / quản lý) bấm Hạn = "Đề nghị hạn mới"; thẻ đang chờ (mọi người xem thấy). */
+      deNghiHan: chiDeNghiHanVh(p, t), hanDeNghi: docDeNghiHan('van_hanh', t.id, p.userId),
       canSuaTheoDoi: coQuyen || q.phuTrach || q.nguoiTao,
       canTep: coQuyen || q.phuTrach || q.nguoiTao,
       canDungLap: !!goc?.lap_kieu && coQuyenViec(p, goc),
@@ -1342,6 +1353,7 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
     }
     put('due_date', patch.due ?? null);
   }
+  if (doiHan && chiDeNghiHanVh(p, t)) throw forbidden(CHI_DE_NGHI_HAN);   // N119
   /* A2-10: trần 500 chỉ khi chữ đổi — mô tả cũ dài (trần cũ 2000) gửi lại nguyên vẫn lưu được (N35). */
   if (patch.note !== undefined) { const nt = typeof patch.note === 'string' ? patch.note.trim() || null : patch.note; chuTuDo(patch.note, 'Mô tả việc', nt === (t.note ?? null) ? 2000 : TRAN_MO_TA_VH); put('note', (patch.note ?? '').trim() || null); }
   /* VH-1b (N62): hạng mục (việc gốc; việc con theo cha) · lớp / học viên liên quan. Chuyển chi nhánh: lớp chi nhánh cũ bỏ. */

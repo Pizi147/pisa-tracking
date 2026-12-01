@@ -9,17 +9,17 @@ import type { TrangThai } from './trangThai.ts';
 import { t } from '../i18n/index.ts';
 import type { DiemHv } from './diemDong.ts';
 
-export const PHAN_LOAI = ['hoc-thuat', 'y-thuc', 'lich-thi', 'thong-tin-hv', 'bao-len'] as const;
+export const PHAN_LOAI = ['hoc-thuat', 'y-thuc', 'lich-thi', 'thong-tin-hv', 'bao-len', 'cong-viec'] as const;
 export type PhanLoai = (typeof PHAN_LOAI)[number];
 export const PHAN_LOAI_LABEL: Record<PhanLoai, string> = {
-  'hoc-thuat': t('Học thuật'), 'y-thuc': t('Ý thức'), 'lich-thi': t('Dời lịch Test'), 'thong-tin-hv': t('Thông tin HV'), 'bao-len': t('Báo Head'),
+  'hoc-thuat': t('Học thuật'), 'y-thuc': t('Ý thức'), 'lich-thi': t('Dời lịch Test'), 'thong-tin-hv': t('Thông tin HV'), 'bao-len': t('Báo Head'), 'cong-viec': t('Công việc'),
 };
 
 /**
  * Mỗi PR thêm khoá của mình VÀO CUỐI mảng này (SOS: 'khong_theo_doi'; YT4: 'y_thuc' + 'bao_len_y_thuc'; CT: 'de_xuat_chuyen_lop', 'bao_len_ban_giao',
  * 'bao_len_chua_lenh'; LT2: 'ke_hoach_bo_tro', 'bao_len_mini_test', 'bao_len_cuoi_khoa' — thẻ "Quyết định Cuối khoá" đã bỏ theo Q30-3).
  */
-export const LOAI_YEU_CAU = ['de_xuat_pa', 'xin_y_kien', 'lich_thi', 'sua_thong_tin', 'bao_len_nguyen_nhan', 'khong_theo_doi', 'y_thuc', 'bao_len_y_thuc', 'de_xuat_chuyen_lop', 'bao_len_ban_giao', 'bao_len_chua_lenh', 'ke_hoach_bo_tro', 'bao_len_mini_test', 'bao_len_cuoi_khoa', 'thu_hoi_y_thuc', 'xin_xoa', 'giu_pa_gv', 'sua_khai_bac'] as const;
+export const LOAI_YEU_CAU = ['de_xuat_pa', 'xin_y_kien', 'lich_thi', 'sua_thong_tin', 'bao_len_nguyen_nhan', 'khong_theo_doi', 'y_thuc', 'bao_len_y_thuc', 'de_xuat_chuyen_lop', 'bao_len_ban_giao', 'bao_len_chua_lenh', 'ke_hoach_bo_tro', 'bao_len_mini_test', 'bao_len_cuoi_khoa', 'thu_hoi_y_thuc', 'xin_xoa', 'giu_pa_gv', 'sua_khai_bac', 'doi_han'] as const;
 export type LoaiYeuCau = (typeof LOAI_YEU_CAU)[number];
 
 /**
@@ -79,6 +79,8 @@ export const LOAI_YC_META: Record<LoaiYeuCau, LoaiYcMeta> = {
   giu_pa_gv: { phanLoai: 'hoc-thuat', nhan: t('PA khác quy chế'), kieuNut: 'duyet-tu-choi', hanNgay: 4, hangLoat: false },
   /* N70 (chủ SP 24/11): GVCN SỬA bậc đã khai — một thẻ đang chờ mỗi em (đối tượng `hoc_vien_khai_bac` = em); hạn + hết hạn như thẻ Ý thức (máy chốt theo GVCN — chủ SP 24/11 chốt "N70: tự áp theo GVCN"). */
   sua_khai_bac: { phanLoai: 'y-thuc', nhan: t('Sửa cấp bậc vi phạm'), kieuNut: 'duyet-tu-choi', hanNgay: HAN_DUYET_NGAY, theoCauHinh: true, hangLoat: false },
+  /* N119 (chủ SP 02/12): người NHẬN việc qua giao tay đề nghị hạn mới (hạn + lý do) — Head chi nhánh duyệt thì hạn đổi; hạn thẻ như thẻ khác. */
+  doi_han: { phanLoai: 'cong-viec', nhan: t('Đề nghị đổi hạn'), kieuNut: 'duyet-tu-choi', hanNgay: HAN_DUYET_NGAY, theoCauHinh: true, hangLoat: false },
 };
 
 export function laPhanLoai(x: unknown): x is PhanLoai {

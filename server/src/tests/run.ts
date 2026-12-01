@@ -10160,6 +10160,9 @@ await runPrTepXuLyTests({ check, checkAsync, assert, assertThrows, conn, TODAY, 
 // ==================================================================== QUYỀN-DÒNG (chủ SP 02/12): mọi dòng Công việc mở được, việc của mình làm được — mọi vai
 const { runPrQuyenDongTests } = bocTep('prQuyenDong', await import('./prQuyenDong.tests.ts'));
 await runPrQuyenDongTests({ check, assert, conn, P } as any);
+/* N119 (chủ SP 02/12): người nhận việc giao tay đề nghị hạn mới — Head duyệt. */
+const { runPrN119Tests } = bocTep('prN119', await import('./prN119.tests.ts'));
+await runPrN119Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
