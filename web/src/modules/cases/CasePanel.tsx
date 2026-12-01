@@ -954,7 +954,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
               /* TU2: b điền sẵn — b của lần ghi gần nhất; chưa có thì Số buổi cũ của PA quy chế (nhập dưới nhãn "/ 2 tuần"). */
               buoiKy: laTutor ? ketQua.find((f: any) => f.interventionId === iv.id && f.buoiDuKien != null)?.buoiDuKien ?? (iv.coTongBuoi ? null : iv.soBuoi ?? null) : null,
             }} />
-        ) : formHien === 'mini-test' ? (iv.miniTestId ? <KhoiMiniTest miniTestId={iv.miniTestId} onXong={() => { setForm(null); lamMoi(); }} /> : null)
+        ) : formHien === 'mini-test' ? (iv.miniTestId && iv.miniTestGhiDuoc ? <KhoiMiniTest miniTestId={iv.miniTestId} onXong={() => { setForm(null); lamMoi(); }} /> : null)
         : formHien === 'ket-thuc' ? <KetThucSom iv={iv} hoanThanhCase={paCuoiHoanThanh(data, iv.id) ? { caseId: data.id } : null} onThoi={() => setForm(null)} onXong={() => { setForm(null); lamMoi(); }} />
         : <SuaKetQuaPanel key={`sua-${formHien.suaKq}`} followupId={formHien.suaKq} {...chung} studentId={data.student?.id} onSaved={onXongForm} />}
     </KhungTrongThe.Provider>

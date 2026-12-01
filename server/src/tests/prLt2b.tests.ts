@@ -518,6 +518,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
       const p = ai();
       assert(thay(p, x.mt.id) === duoc, `${ten}: thấy việc = ${!duoc}`);
       assert(cuoiSvc.quyenGhiMiniTest(p, { id: x.mt.id, student_id: x.s, nhom_bo_tro: x.mt.nhom_bo_tro }) === duoc, `${ten}: quyền ghi`);
+      if (duoc) assert(casesMod.caseDetail(p, x.cases[0].id).interventions.find((i: any) => i.miniTestId === x.mt.id)?.miniTestGhiDuoc === true, `${ten}: thẻ PA cờ ghi được = quyền máy chủ`);
       if (duoc) cuoiSvc.ghiMiniTest(p, x.mt.id, { dung: 8, tong: 10, ngay: TODAY });
       else assertThrows(() => cuoiSvc.ghiMiniTest(p, x.mt.id, { dung: 8, tong: 10, ngay: TODAY }), /quyền/, `${ten} 403`);
     }

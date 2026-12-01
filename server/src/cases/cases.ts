@@ -1,7 +1,7 @@
 import { DS_JSON, db, docNhoTheoId, laTrungKhoa, theoKhoaGui, theoLo, tx } from '../db.ts';
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { anhEmNhom, boTroCuaCase, chepKetQuaNhom, quyenBoTro, type BoTroDto } from './boTro.ts';
-import { ghiMiniTestTrongTx, kiemMiniTest, laNguoiGiuMiniTestCuaPa } from '../normal/cuoiKhoa.ts';
+import { ghiMiniTestTrongTx, kiemMiniTest, laNguoiGiuMiniTestCuaPa, quyenGhiMiniTest } from '../normal/cuoiKhoa.ts';
 import { TIN_HIEU_CASE_DA_XOA } from './signals.ts';
 import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
   DISPOSITIONS, INTERVENTION_KINDS, SYSTEM_KINDS, INTERVENTION_KIND_LABEL, INTERVENTION_STATUSES, tenPaViecTiep,
@@ -2509,8 +2509,9 @@ export function caseDetail(p: Principal, caseId: number) {
       ...(() => {
         /* N126 ㉓: + id Mini Test chờ — khối Mini Test trong thẻ PA ghi thẳng `PUT /mini-test/:id` (cùng câu, không thêm lượt đọc). */
         const mt = iv.kind === 'bo_tro_mien_phi' && iv.nhom_bo_tro != null
-          ? conn.prepare('SELECT id, han FROM mini_test WHERE nhom_bo_tro = ? AND ty_le IS NULL ORDER BY han, id LIMIT 1').get(iv.nhom_bo_tro) as any : null;
-        return { miniTestHan: (mt?.han ?? null) as string | null, miniTestId: (mt?.id ?? null) as number | null };
+          ? conn.prepare('SELECT id, han, student_id, nhom_bo_tro FROM mini_test WHERE nhom_bo_tro = ? AND ty_le IS NULL ORDER BY han, id LIMIT 1').get(iv.nhom_bo_tro) as any : null;
+        /* `miniTestGhiDuoc` = CÙNG hàm `PUT /mini-test/:id` kiểm (`quyenGhiMiniTest`) — khối chỉ hiện ô nhập khi lưu được (chỉ PA bổ trợ còn Mini Test chờ: ≤ 3 câu). */
+        return { miniTestHan: (mt?.han ?? null) as string | null, miniTestId: (mt?.id ?? null) as number | null, miniTestGhiDuoc: !!mt && quyenGhiMiniTest(p, mt) };
       })(),
       actionOverdue: !!iv.action_due && iv.action_due < demoToday()
         && (iv.status === 'planned' || iv.status === 'started')
