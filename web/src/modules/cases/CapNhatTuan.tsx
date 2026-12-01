@@ -733,7 +733,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
               </Truong>
             </Hang2>
           )}
-          {lanCuoi && outcome === 'insufficient' && (
+          {lanCuoi && outcome === 'insufficient' && !ketThucVang && (
             <Truong nhan={t('Lý do chưa đủ dữ liệu')} batBuoc loi={loiCua('ly-do')}>
               <input className="field w-full" {...o('ly-do')} value={reason} onChange={(e) => setReason(e.target.value)}
                 placeholder={t('Ví dụ: HV nghỉ ốm cả tuần cuối, chưa có bài để so')} />
