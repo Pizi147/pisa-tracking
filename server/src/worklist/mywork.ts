@@ -493,6 +493,7 @@ const NOI_CASE = `LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
 const COT_CASE = `COALESCE(sc.student_id, a.student_id) AS eff_student_id,
               COALESCE(a.class_id, cur.class_id) AS eff_class_id, cur.class_id AS lop_dang_hoc,
               COALESCE(cur.class_id, a.class_id) AS lop_quyen,
+              EXISTS (SELECT 1 FROM viec_han_lan hl WHERE hl.loai = 'cho_chuyen' AND hl.viec_id = sc.id) AS cho_chuyen,
               COALESCE(ac.branch_id, cc.branch_id) AS eff_branch_id,
               COALESCE(ac.code, cc.code) AS class_code,
               s.full_name, a.attempt_no, a.kind AS attempt_kind, sc.han_xac_nhan AS due, rp.week_start AS tuan_thi`;
@@ -1466,8 +1467,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* Rà soát 03/12 (N83): quyền theo lớp ĐANG HỌC (`lop_quyen` — như panel / `loadCase`); lớp của lượt chỉ để hiển thị. */
   const themPaO = (u: Principal, c: any, lop: number | null) => can(u, PERMISSIONS.SOS_EDIT, { classId: lop, studentId: c.eff_student_id, skill: c.topic ?? undefined })
     && (teachesClass(u, lop) || can(u, PERMISSIONS.CASE_APPROVE, { classId: lop, studentId: c.eff_student_id }));
-  /* N83 (giữ): chủ Case GV lớp của lượt (Case giữ ở GV cũ tới khi bước quá hạn xong) vẫn thêm PA được ở lớp đó. */
-  const coTheThemPa = (u: Principal, c: any) => themPaO(u, c, c.lop_quyen) || (u.userId === c.owner_user_id && themPaO(u, c, c.eff_class_id));
+  /* N83 (giữ): Case GV cũ đang giữ CHỜ CHUYỂN (`cho_chuyen`, bước quá hạn trước ngày chuyển) — chủ vẫn thêm PA được ở lớp của lượt; Case khác chỉ theo lớp đang học. */
+  const coTheThemPa = (u: Principal, c: any) => themPaO(u, c, c.lop_quyen) || (!!c.cho_chuyen && u.userId === c.owner_user_id && themPaO(u, c, c.eff_class_id));
   /* PR-VN3 (KV): người làm = chủ Case nếu chính họ thêm được PA (cùng `coTheThemPa`); không thì Quản lý của chi nhánh — chủ Case là GVCN dự phòng (lớp FT chưa
      phân công GVBM kỹ năng) không thấy dòng "Thêm PA" nên Nhắc 404. */
   const nguoiCoQuyen = new Map<number, Principal | null>(), qlChiNhanh = new Map<number, number | null>();
@@ -1557,11 +1558,11 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     /* OV-12c (đặc tả 7.2): "Xác nhận Case" Progress — GVCN lớp đang học làm được dù không dạy môn (cùng luật `coTheXacNhanCase`, không thêm câu SQL mỗi dòng). */
     /* Rà soát 03/12 (N83): CÙNG hàm panel / máy chủ (`suaDuocCase` theo lớp đang học, `coTheXacNhanCase`) — trước tính theo lớp của LƯỢT: Case từ lượt lớp cũ
        sau khi em chuyển hiện ở "Của tôi" GV cũ mà panel không cho làm, hoặc mất người giữ. */
-    /* N83 (giữ): chủ Case là GV lớp của lượt — Case có bước quá hạn trước ngày chuyển, GV cũ giữ tới khi xong (`henChuyenCase`) — vẫn là việc của họ.
-       Case sinh SAU ngày chuyển không còn rơi vào đây: chủ chọn theo lớp đang học (`lopChuCase`), dữ liệu cũ đổi một lần (`prChuCaseLopMoi`). */
+    /* N83 (giữ): Case GV cũ đang giữ CHỜ CHUYỂN (`cho_chuyen` — bước quá hạn trước ngày chuyển, `henChuyenCase`) vẫn là việc của chủ ở lớp của lượt. Case khác
+       chỉ theo lớp đang học (cùng panel): Case sinh sau ngày chuyển chọn chủ theo lớp đang học (`lopChuCase`), dữ liệu cũ đổi một lần (`prChuCaseLopMoi`). */
     const lamDuoc = (x: Principal) => suaDuocCase(x, { class_id: c.lop_quyen, eff_student_id: c.eff_student_id, topic: c.topic, owner_user_id: c.owner_user_id })
       || (loai === 'cause' && laGvcnLopDangHoc(x, c.lop_dang_hoc))
-      || (x.userId === c.owner_user_id && can(x, PERMISSIONS.SOS_EDIT, { classId: c.eff_class_id, studentId: c.eff_student_id, skill: c.topic ?? undefined }));
+      || (!!c.cho_chuyen && x.userId === c.owner_user_id && can(x, PERMISSIONS.SOS_EDIT, { classId: c.eff_class_id, studentId: c.eff_student_id, skill: c.topic ?? undefined }));
     if (!lamDuoc(p)) return;
     if (c.owner_user_id == null) return;   // CV-LOI (CV-08): Case chưa có người — chỉ dòng "Phân công GV …" (mục 5)
     const u = urgencyOf(c.due ?? null, today);

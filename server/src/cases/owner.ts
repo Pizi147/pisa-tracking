@@ -10,7 +10,7 @@ import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { conflict, loi, nowIso } from '../util.ts';
 import { activeClassOf, gvcnCuaEm } from '../yThuc/access.ts';
-import { hanGvCuTuNgayChuyen, kiemXemCase } from './cases.ts';
+import { kiemXemCase } from './cases.ts';
 
 /**
  * R1-L1 (rà 24/11, PTA rà #2024): chủ Case CÒN LÀM = tài khoản đang hoạt động, chưa xoá, còn ÍT NHẤT một vai đang hiệu lực (bất kỳ chi nhánh). Không xét chi nhánh
@@ -48,17 +48,16 @@ export function suggestCaseOwner(input: {
 }
 
 /**
- * N83 + N71 (PTA chốt 03/12, rà soát Công việc): việc phát sinh SAU ngày chuyển thuộc GV lớp mới — Case sinh từ lượt lớp CŨ khi em đã chuyển và hết hạn
- * GV cũ (`hanGvCuTuNgayChuyen`) → chủ theo lớp ĐANG HỌC (trước: GV lớp cũ, không còn quyền — việc kẹt ở "Của tôi" GV cũ). Chưa chuyển / còn hạn GV cũ →
- * lớp của lượt. Một câu.
+ * N83 (PTA chốt 03/12, rà soát Công việc; rà #2586): việc phát sinh SAU ngày chuyển thuộc GV lớp mới — Case / PA sinh từ lượt của lớp HV đã RỜI → chủ theo lớp
+ * ĐANG HỌC (trước: GV lớp cũ, panel / máy chủ không cho làm — việc kẹt ở "Của tôi" GV cũ). Không chờ hết hạn GV cũ (N71 là hạn GHI NỐT kết quả của GV cũ,
+ * không phải người giữ Case mới): giữ lớp cũ thì hết hạn không ai chuyển, và chuyển nhiều lần (X → Y → Z) trả nhầm lớp X. Chưa chuyển → lớp của lượt.
+ * Một câu (nhớ theo request).
  */
-export function lopChuCase(classIdLuot: number | null, studentId: number, ngay = demoToday()): number | null {
+export function lopChuCase(classIdLuot: number | null, studentId: number): number | null {
   /* Nhớ theo request (lưu điểm một lượt tạo / tái phát nhiều Case cùng em — TD-GHI). */
   const cur = nhoTheoBang(['enrollments'], `lop-dang-hoc:${studentId}`, () => db().prepare(
-    `SELECT class_id, started_at FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(studentId) as any);
-  if (!cur) return classIdLuot;
-  if (!classIdLuot || cur.class_id === classIdLuot) return cur.class_id;
-  return ngay > hanGvCuTuNgayChuyen(String(cur.started_at ?? ngay).slice(0, 10)) ? cur.class_id : classIdLuot;
+    `SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(studentId) as any);
+  return cur?.class_id ?? classIdLuot;
 }
 
 type PhanCong = { user_id: number; skill: string | null; is_core: number; ten: string | null };
