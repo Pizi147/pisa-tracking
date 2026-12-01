@@ -9,6 +9,7 @@ import { canDich } from '@shared/domain/index.ts';
 import { NGON_NGU, dichDu, t } from '@shared/i18n/index.ts';
 import { api } from '../lib/api.ts';
 import { useSession } from '../lib/session.tsx';
+import { ChuNhe } from './ChuDinhDang.tsx';
 
 export type NguonDich = { bang: string; id: number; cot: string; kyNang?: string };
 
@@ -40,7 +41,7 @@ export function ChuDich({ chu, nguon, anGoc = false }: { chu: string | null | un
 
   /* DON-CHU: chữ hệ thống sinh đã lưu (mô tả PA quy chế…) từ điển dịch trọn câu → in bản dịch, không cần nút Dịch. */
   const tuDien = dichDu(goc);
-  if (tuDien !== goc || !nguon || !session?.dichBat || !canDich(goc, NGON_NGU)) return anGoc ? null : <>{tuDien}</>;
+  if (tuDien !== goc || !nguon || !session?.dichBat || !canDich(goc, NGON_NGU)) return anGoc ? null : <ChuNhe chu={tuDien} />;
   const ban = daDich.get(khoa);
 
   const goi = async () => {
@@ -63,7 +64,7 @@ export function ChuDich({ chu, nguon, anGoc = false }: { chu: string | null | un
   const lech = loi === t('Nội dung vừa đổi — tải lại trang để dịch.');
   return (
     <>
-      {(!anGoc || hienDich) && <span lang={hienDich ? NGON_NGU : undefined} title={hienDich ? t('Bản dịch tự động') : undefined}>{hienDich ? ban : goc}</span>}
+      {(!anGoc || hienDich) && <span lang={hienDich ? NGON_NGU : undefined} title={hienDich ? t('Bản dịch tự động') : undefined}><ChuNhe chu={hienDich ? ban : goc} /></span>}
       {/* MỘT nút đổi nhãn qua các trạng thái — người dùng bàn phím không mất chỗ đứng (focus) khi bấm. */}
       <span aria-live="polite" className={loi && !dang ? 'mt-1 block text-xs' : 'whitespace-nowrap'}>
         {loi && !dang && !hienDich && <span role="alert" className="text-bad">{loi}</span>}

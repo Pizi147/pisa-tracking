@@ -553,9 +553,10 @@ export function viecTiepCuaEm(i: {
   if (i.miniTest) {
     const d = deadlineView({ kind: 'mini-test', due: i.miniTest.han, today: i.homNay });
     out.push({
-      viec: t('Ghi Mini Test'), han: d.han, quaHanNgay: d.daysOverdue, tone: d.tone === 'overdue' ? 'danger' : 'warn',
+      /* N131: Mini Test = lần ghi cuối Kết quả PA */
+      viec: t('Kết quả PA'), han: d.han, quaHanNgay: d.daysOverdue, tone: d.tone === 'overdue' ? 'danger' : 'warn',
       dich: i.miniTest.caseId ? { loai: 'case', caseId: i.miniTest.caseId, paId: i.miniTest.paId ?? undefined, ghiKetQua: true } : { loai: 'y-thuc' },
-      title: `${t('Ghi Mini Test')} · ${d.han}${d.quaHan ? ` · ${d.quaHan}` : ''}`,
+      title: `${t('Kết quả PA')} · ${d.han}${d.quaHan ? ` · ${d.quaHan}` : ''}`,
     });
   }
   for (const c of i.cases) {

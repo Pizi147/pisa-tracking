@@ -74,7 +74,7 @@ export type WorkItem = {
   /** GV-2 (N58): việc người khác giao cho tôi — tên người giao (thẻ "{tên} giao"). */
   giaoBoi?: string | null;
   /** KHAN (N84): việc Khẩn cấp · việc con của việc tay đang khẩn (chữ nhỏ "việc chính khẩn", không vào lọc Khẩn cấp). */
-  khan?: boolean; chaKhan?: boolean;
+  khan?: boolean; chaKhan?: boolean; /** KC-1b (N127): người xem bật / tắt được Khẩn việc theo luật (máy chủ `ganKhanDuoc`). */ khanDuoc?: boolean;
   /** VH-1 / VH-1b: việc Vận hành được giao — nhóm tự đặt (vạch trong mục "Việc được giao", V5) · hạng mục chính thống (N62, mục chứa dòng). */
   nhomViec?: { id: number; ten: string; thuTu: number } | null;
   /** B3-12: việc Vận hành — tiến độ hiện tại (`TASK_PROGRESS`), cho nút "Hoàn thành" trên dòng + Hoàn tác về đúng tiến độ trước. */

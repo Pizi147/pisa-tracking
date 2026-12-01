@@ -34,7 +34,8 @@ export async function runPrUx1Tests(t: YThucTestKit) {
     for (const f of [{ ct: 'ft' }, { ct: 'ft', branchId: (conn.prepare('SELECT branch_id FROM classes WHERE id = ?').get(lop.class_id) as any).branch_id }]) {
       const b = bang.bangChiNhanh(P.admin, f);
       assert(b.conLai, `${JSON.stringify(f)}: phải có hàng "Lớp đã kết thúc"`);
-      eq(b.conLai.nhan, 'Lớp đã kết thúc', 'nhãn');
+      /* L-2 (PTA 02/12): hàng dư thêm SOS của HV lớp thường đã rời lớp → nhãn "Lớp đã kết thúc · HV đã chuyển lớp" khi có. */
+      eq(b.conLai.nhan, b.conLai.o?.sos?.n ? 'Lớp đã kết thúc · HV đã chuyển lớp' : 'Lớp đã kết thúc', 'nhãn');
       for (const cot of ['caseMo', 'thieuPa']) eq(tongHang(b, cot), b.tong[cot].n, `${JSON.stringify(f)}: Σ hàng ${cot} = tổng`);
       for (const cot of d.COT_BANG) eq(bang.oBangChiNhanh(P.admin, { ...f, cot, khoa: 'ket-thuc' }).rows.length, b.conLai.o[cot].n, `ô ket-thuc/${cot}`);
       assert(bang.oBangChiNhanh(P.admin, { ...f, cot: 'caseMo', khoa: 'ket-thuc' }).rows.some((r: any) => r.id === caseId), 'Case của lớp kết thúc nằm trong danh sách');

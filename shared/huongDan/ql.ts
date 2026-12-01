@@ -341,8 +341,9 @@ const HD_QL_DAY: HuongDan = {
     },
     {
       id: 'van-hanh', ten: 'Giao việc, theo dõi vận hành', nhom: 'khac',
-      loiChinh: { man: 'van-hanh', chu: 'Công việc › Việc quản lý › Tất cả việc đã giao ›', duong: '/cong-viec/van-hanh', chi: { hd: 'vh-so', duong: '/cong-viec/van-hanh', chu: 'Bấm một số để lọc việc.' } },
-      buoc: ['Mở <b>Công việc</b>, tab <b>Việc quản lý</b>, bấm <b>Tất cả việc đã giao ›</b>.', 'Bốn số lọc: <b>Quá hạn</b> · <b>Chờ người khác</b> · <b>Cần quyết định</b> · <b>Vừa hoàn thành (7 ngày)</b>.', '<b>+ Giao việc</b>: việc ngoài HV, có <b>Người phụ trách</b>, <b>Hạn</b>; <b>Giao GV theo lớp + kỹ năng</b> hiện ở hồ sơ HV lớp đó.', 'Bấm dòng mở chi tiết: <b>Cập nhật tiến độ</b>, <b>+ Việc con</b>, <b>Dừng lặp</b>; <b>Sửa hạn</b> không bắt lý do, hạn cũ còn ở <b>Lịch sử</b>.'],
+      /* N128 ④: bảng giao việc riêng đã bỏ — việc giao tay MỘT nơi: Công việc › Vận hành (Tất cả = việc của mọi người trong phạm vi). */
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Vận hành › Tất cả', duong: CV, chi: { hd: 'cv-giao-viec', duong: `${CV}?nguoi=tat-ca&nhom=van-hanh`, chu: 'Nút <b>+ Giao việc</b> ở đầu trang.' } },
+      buoc: ['Mở <b>Công việc</b>, tab <b>Vận hành</b>, chọn <b>Tất cả</b>: việc của mọi người trong phạm vi, chia theo nhóm.', '<b>+ Giao việc</b>: việc ngoài HV, có <b>Người phụ trách</b>, <b>Hạn</b>; <b>Giao GV theo lớp + kỹ năng</b> hiện ở hồ sơ HV lớp đó. <b>Nhóm…</b>: tạo, đổi tên, sắp, ẩn nhóm.', 'Bấm dòng mở việc tại chỗ: <b>Hạn</b>, <b>Phụ trách</b>, <b>Khẩn cấp</b>, <b>+ Việc con</b>, <b>Dừng lặp</b>; hạn cũ còn ở <b>Nhật ký</b>.'],
       tuKhac: ['giao việc', 'giáo trình', 'tutor', 'task', 'operations'],
     },
     {
@@ -591,11 +592,6 @@ const HD_QL_DAY: HuongDan = {
         { id: 'cv-y-thuc', viec: 'phoi-hop-sos', ten: 'Phối hợp SOS', buoc: ['Tab <b>Ý thức & Phối hợp</b>, mục <b>Phối hợp SOS</b>: bấm dòng lớp, sửa được việc GVCN, không cần nút riêng.', 'Xử lý vi phạm: dòng <b>Xử lý vi phạm</b> cùng tab.'] },
         mucGv('cong-viec', 'cv-gop'), mucGv('cong-viec', 'cv-qua-han'),
       ],
-    },
-    {
-      id: 'van-hanh', ten: 'Bảng giao việc', duong: ['/cong-viec/van-hanh'],
-      dangO: { cau: 'Việc ngoài học viên: giáo trình, tutor… có người phụ trách, hạn.', truoc: { chu: 'Công việc', duong: CV } },
-      muc: [],
     },
     {
       id: 'bao-cao', ten: 'Họp đơn vị', duong: ['/cong-viec/bao-cao'],

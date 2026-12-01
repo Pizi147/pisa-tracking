@@ -3,6 +3,7 @@ import { buocNgan, ngay } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { Bang } from '../../ui/Bang.tsx';
 import { ChuoiCham, MoViecBuoc } from './KhoiTuyen.tsx';
+import type { EmTuyen } from './moBuocChung.ts';
 import { HanTomTuyen, TuyenTaiHs } from './DongTuyenHs.tsx';
 import type { TomTuyen } from './kieu.ts';
 
@@ -28,7 +29,8 @@ export function ChipBacNho({ nhan }: { nhan: string }) {
 
 /** Một vi phạm trong ô Vấn đề. */
 export type VpO = { id: number; ngay: string; ten: string; mon: string | null; soTep?: number;
-  /** N126 ㉖a: đã bấm "Đã xem" nhưng còn trong cửa sổ luật 3 vi phạm / 2 tuần — ở khối chờ, dấu ✓ (N98). */ daXem?: boolean };
+  /** N126 ㉖a: đã bấm "Đã xem" nhưng còn trong cửa sổ luật 3 vi phạm / 2 tuần — ở khối chờ, dấu ✓ (N98). */ daXem?: boolean;
+  /** Vừa thao tác (vd vừa bấm Đã xem) — nền nhấn tại dòng. */ vua?: boolean };
 /** Một vi phạm (dòng thời gian / danh sách) → dòng ô Vấn đề: loại ngắn (nhóm) · môn L R W S G · 📎. */
 const MON1: Record<string, string> = { listening: 'L', reading: 'R', writing1: 'W', writing2: 'W', writing: 'W', speaking: 'S', pronunciation: 'P', grammar: 'G', listening_speaking: 'L+S', reading_writing: 'R+W' };
 export const vpOCua = (v: { id: number; ngay: string; ten: string; nhom?: string | null; skill?: string | null; skills?: readonly string[]; soTep?: number }): VpO =>
@@ -59,7 +61,7 @@ export function OVanDe({ nhom, dangMo, onMo, chu }: {
                 <button type="button" aria-expanded={dangMo === v.id} aria-label={t('{ten} {ngay}: xem mô tả và tệp', { ten: v.ten, ngay: ngay(v.ngay) })}
                   onClick={(e) => { e.stopPropagation(); onMo(v, e.currentTarget); }}
                   /* N126 ⑤: rê / focus lộ rõ là bấm được — nền + gạch chân tên + con trỏ tay. */
-                  className={`group -ml-1 inline-flex min-h-6 max-w-full cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border-0 px-1 text-left text-[13px] font-medium text-[color:var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--accent)] max-sm:min-h-11 ${dangMo === v.id ? `${VP_NEN} shadow-[inset_0_0_0_1px_var(--accent)]` : `bg-transparent ${VP_HOVER}`}`}>
+                  className={`group -ml-1 inline-flex min-h-6 max-w-full cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border-0 px-1 text-left text-[13px] font-medium text-[color:var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--accent)] max-sm:min-h-11 ${dangMo === v.id ? `${VP_NEN} shadow-[inset_0_0_0_1px_var(--accent)]` : v.vua ? VP_NEN : `bg-transparent ${VP_HOVER}`}`}>
                   {v.daXem && <span className="shrink-0 text-xs font-bold text-ok" title={t('Đã xem')}><span aria-hidden>✓</span><span className="sr-only">{t('Đã xem')}</span></span>}
                   <span className="shrink-0 text-xs font-medium tabular-nums text-dim">{ngay(v.ngay).slice(0, 5)}</span>
                   <span className="min-w-0 truncate" title={v.ten}><span className="decoration-[color:var(--accent)] underline-offset-[3px] group-hover:underline group-focus-visible:underline">{v.ten}</span>{v.mon && <> · <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded px-0.5 align-middle text-xs font-bold tabular-nums" style={{ background: 'rgb(var(--muted-bg-rgb))' }}>{v.mon}</span></>}</span>
@@ -88,11 +90,12 @@ export function ODaXuLy31({ dong }: { dong: { nhan: string; chu: ReactNode }[] }
  * Ô BƯỚC ĐANG LÀM: chuỗi chấm · tên bước ngắn (nút gạch chân → panel việc khi người xem mở được: `MoViecBuoc` / `moRieng`) · người ("Bạn" đậm) · "+n bước".
  * Tuyến đã xong: "Xong {ngày}". Không mở được → tên là chữ thường (bấm dòng vẫn bung Tuyến).
  */
-export function OBuoc31({ tom, moRieng }: { tom: TomTuyen; /** Mở dự phòng theo quyền ở hồ sơ (panel việc v30 dựng từ bước — `viecCuaBuoc`) khi việc không trong danh sách người xem. */ moRieng?: (v: { loai: string; id: number; han?: string | null }) => (() => void) | null }) {
+export function OBuoc31({ tom, moRieng }: { tom: TomTuyen; /** Mở dự phòng theo quyền ở hồ sơ (panel việc v30 dựng từ bước — `viecCuaBuoc`) khi việc không trong danh sách người xem. */ moRieng?: (v: { loai: string; id: number; han?: string | null }, em?: EmTuyen) => (() => void) | null }) {
   const moViec = useContext(MoViecBuoc);
   if (tom.ketThuc) return <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1"><ChuoiCham chuoi={tom.chuoi} /><span className="text-[13px] text-dim">{tom.ketThucLuc ? `${t('Xong')} ${ngay(tom.ketThucLuc)}` : t('Xong')}</span></span>;
   const o = tom.dangO;
-  const mo = o?.viec ? moViec?.(o.viec) ?? moRieng?.({ ...o.viec, han: o.han }) ?? null : null;
+  const em = { id: tom.em, ten: '', lop: null };   // KC-3: HV của tuyến — nơi mở tự điền tên
+  const mo = o?.viec ? moViec?.(o.viec, em) ?? moRieng?.({ ...o.viec, han: o.han }, em) ?? null : null;
   const ten = o ? dich(buocNgan(o.ten)) : '';
   return (
     /* N126 ⑤: chấm + tên bước luôn cùng dòng đầu (cột hẹp 1280 trước đẩy tên xuống dưới chấm → lệch đường chữ với cột khác); phần dài tự xuống dòng trong khối tên. */

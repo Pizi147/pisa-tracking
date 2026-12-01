@@ -1,5 +1,6 @@
 import { chenNhieuDong, db } from '../db.ts';
 import { nowIso } from '../util.ts';
+import { chuTron } from '../../../shared/domain/chuDinhDang.ts';
 
 /** OV-13j: nguồn của lần ghi (vd "Sửa cả lớp MB FT 101") — `voiNguon` đặt trong lúc chạy `fn` (đồng bộ), `writeAudit` ghi kèm `_nguon` vào `after_json`. */
 let nguonHienTai: string | null = null;
@@ -62,7 +63,7 @@ export function addJourney(e: {
   return Number(info.lastInsertRowid);
 }
 
-/** Thông báo có dedup theo (user, dedup_key) nên render lại không tạo bản sao. */
+/** Thông báo có dedup theo (user, dedup_key) nên render lại không tạo bản sao. N126 ②: thân tin = chữ trơn (Mô tả / Kết quả có định dạng bỏ ký hiệu — `chuTron`). */
 export function notify(n: {
   userId: number; kind: string; title: string; body?: string | null;
   entityType?: string | null; entityId?: number | null; dedupKey: string;
@@ -77,7 +78,7 @@ export function notify(n: {
        VALUES (?,?,?,?,?,?,?,?,?,?)
        ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, han = excluded.han`,   /* OV-15d: thông báo cũ mở đúng việc mới */
     )
-    .run(n.userId, n.kind, n.title, n.body ?? null, n.entityType ?? null, n.entityId ?? null, n.dedupKey, nowIso(), n.duong ?? null, n.han ?? null);
+    .run(n.userId, n.kind, n.title, n.body ? chuTron(n.body) : null, n.entityType ?? null, n.entityId ?? null, n.dedupKey, nowIso(), n.duong ?? null, n.han ?? null);
 }
 
 /** Quản lý của một chi nhánh (kể cả Quản lý toàn hệ thống) còn hoạt động — người nhận thông báo "để biết" (PR-QU: GVCN phân công, GV đóng Case). */

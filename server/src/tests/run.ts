@@ -9519,6 +9519,8 @@ await runPrTinhHinhTests({ check, checkAsync, assert, assertThrows, conn, TODAY,
 // GV-1 (N58, chủ SP 20/11): giao việc liên phòng ban — phụ trách · theo dõi · hạn · Meeting ba phần · /my-work
 const { runPrGiaoViecTests } = bocTep('prGiaoViec', await import('./prGiaoViec.tests.ts'));
 await runPrGiaoViecTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+const { runPrSuaHanVaiTests } = bocTep('prSuaHanVai', await import('./prSuaHanVai.tests.ts'));
+await runPrSuaHanVaiTests({ check, assert, P } as any);
 // TL-1 (N61, chủ SP 20/11): trả lại vi phạm — quyền · ba lựa chọn · Trao đổi với PH tạm dừng · rút · Hoàn tác · /my-work · migrate (HTTP thật)
 const { runPrTraLaiTests } = bocTep('prTraLai', await import('./prTraLai.tests.ts'));
 await runPrTraLaiTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
@@ -10180,6 +10182,15 @@ await runPrQuyenDongTests({ check, assert, conn, P } as any);
 /* N119 (chủ SP 02/12): người nhận việc giao tay đề nghị hạn mới — Head duyệt. */
 const { runPrN119Tests } = bocTep('prN119', await import('./prN119.tests.ts'));
 await runPrN119Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
+/* N126 ② (chủ SP 02/12): Mô tả / Kết quả có định dạng — ký hiệu nhẹ đọc / ghi lại, chữ trơn cho chuông, link an toàn. */
+const { runPrDinhDangTests } = bocTep('prDinhDang', await import('./prDinhDang.tests.ts'));
+await runPrDinhDangTests({ check, assert, conn } as any);
+/* N128 ④ (chủ SP 02/12): bỏ "Bảng giao việc" — "Tất cả" có việc Vận hành của mọi người trong phạm vi. */
+const { runPrN128VhTests } = bocTep('prN128Vh', await import('./prN128Vh.tests.ts'));
+await runPrN128VhTests({ check, assert, conn, P, TODAY, addDays } as any);
+/* L-2 (PTA 02/12, N83): SOS ở Tổng quan chia theo lớp phát sinh — HV chuyển lớp không mang SOS sang lớp mới. */
+const { runPrSosLopTests } = bocTep('prSosLop', await import('./prSosLop.tests.ts'));
+await runPrSosLopTests({ check, assert, conn, P } as any);
 /* Bảng vận hành (mockup v32, N122 · N123): số = sổ nghĩa vụ cùng hàm, vai người giữ, xếp tên Việt, quyền. */
 const { runPrBangVanHanhTests } = bocTep('prBangVanHanh', await import('./prBangVanHanh.tests.ts'));
 await runPrBangVanHanhTests({ check, assert, conn, P } as any);

@@ -31,7 +31,8 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
   const xoaTK: any = await import('../platform/xoaTaiKhoan.ts');
   const students: any = await import('../students/students.ts');
   const { nguoiVaiCuaChiNhanh } = await import('../platform/audit.ts');
-  const { myWork, NHOM_VIEC_TVV } = await import('../worklist/mywork.ts');
+  const mwMod: any = await import('../worklist/mywork.ts');
+  const { myWork, NHOM_VIEC_TVV } = mwMod;
   const { xoaNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
   const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -1060,6 +1061,54 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     gv.ganKhan([dong]);
     assert(dong.khan === true && dong.khungViec.id === kid, `Bàn giao môn: ${JSON.stringify(dong)}`);
   }));
+
+  await checkAsync('KC-1b (N127) · Khẩn việc THEO LUẬT theo khoá dòng: Head bật → dòng mang cờ (0 câu thêm, cùng ganKhan), người giữ một tin, khanDuoc; GV 403; khanCu sai 409; khoá bịa 404; việc giao → 400; tắt → hết cờ + gỡ tin chưa đọc', () => thu(async () => {
+    const kd: any = await import('../worklist/khanDong.ts');
+    const x = items(ql, { nguoi: 'tat-ca' }).find((y) => !gv.giaoCuaDong(y) && y.ownerId && y.ownerId !== ql.userId);
+    assert(!!x, 'có việc theo luật của người khác trong phạm vi Head');
+    const dongHead = () => items(ql, { nguoi: 'tat-ca' }).find((y) => y.key === x.key);
+    assert(!dongHead()?.khan, 'chưa khẩn');
+    const ds = [{ ...x }]; kd.ganKhanDuoc(ql, ds); assert(ds[0].khanDuoc === true, 'Head: khanDuoc');
+    const dsGv = [{ ...x }]; kd.ganKhanDuoc(gvbm, dsGv); assert(!dsGv[0].khanDuoc, 'GV: không khanDuoc');
+    assert(await ma(() => kd.datKhanDong(gvbm, { khoa: x.key, nhom: x.group, khan: true, khanCu: false })) === 403, 'GV → 403');
+    assert(await ma(() => kd.datKhanDong(ql, { khoa: 'score:999999|mt|p1|u1', nhom: 'score', khan: true, khanCu: false })) === 404, 'khoá bịa → 404');
+    assert(await ma(() => kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: true, khanCu: true })) === 409, 'khanCu sai → 409');
+    const giao = items(ql, { nguoi: 'tat-ca' }).find((y) => gv.giaoCuaDong(y));
+    if (giao) assert(await ma(() => kd.datKhanDong(ql, { khoa: giao.key, nhom: giao.group, khan: true, khanCu: false })) === 400, 'việc giao → 400 (đi đường /giao-viec)');
+    kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: true, khanCu: false });
+    assert(dongHead()?.khan === true, 'bật: dòng mang cờ');
+    const { khoaCoKhan } = await import('../../../shared/domain/index.ts');
+    const tin = () => (conn.prepare(`SELECT user_id FROM notifications WHERE dedup_key = ? AND read_at IS NULL`).all(`khan-dong:${khoaCoKhan(x.key)}:${x.ownerId}`) as any[]).map((r) => r.user_id);
+    assert(JSON.stringify(tin()) === JSON.stringify([x.ownerId]), `một tin cho người giữ: ${JSON.stringify(tin())}`);
+    /* (4) bật lại không gửi lặp: vẫn MỘT tin. */
+    kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: false, khanCu: true });
+    assert(!dongHead()?.khan && tin().length === 0, 'tắt: hết cờ, gỡ tin chưa đọc');
+    kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: true, khanCu: false });
+    kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: false, khanCu: true });
+    kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: true, khanCu: false });
+    assert(tin().length === 1, `bật / tắt / bật: một tin (${tin().length})`);
+    /* (1) cờ cũ không sống lại: việc phát sinh lại với hạn khác (giả: đổi hạn lưu kèm cờ) → dòng KHÔNG khẩn; bật lại ghi đè (khanCu false). */
+    conn.prepare('UPDATE viec_khan_dong SET han = ? WHERE khoa = ?').run('2000-01-01', khoaCoKhan(x.key));
+    assert(!dongHead()?.khan, 'cờ của việc cũ (hạn khác) không lên dòng');
+    kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: true, khanCu: false });
+    assert(dongHead()?.khan === true, 'bật lại trên cờ cũ: ghi đè, dòng khẩn');
+    kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: false, khanCu: true });
+    /* (2) khoá cờ không đổi khi quá hạn (|q) hay đổi người chấm (|u). */
+    assert(khoaCoKhan('score:3|mock|2|2026-09-01|q|u7') === khoaCoKhan('score:3|mock|2|2026-09-01|u9') && khoaCoKhan('score:3|mock|p31|u7|cc') === 'score:3|mock|p31|cc'
+      && khoaCoKhan('cause:12') === 'cause:12', 'khoaCoKhan bỏ |q · |u{người}');
+  }));
+
+  check('KC-2 (N88, N126 ⑬) · lamThayCua: Nhận thông tin · Trao đổi với PH (cả dòng gộp) · Bổ sung hồ sơ = quyền máy chủ khi lưu — Head chi nhánh / Quản trị true, Head chi nhánh khác / GV false', () => {
+    const { lamThayCua } = mwMod;
+    const mbCn = (conn.prepare(`SELECT branch_id AS b FROM classes WHERE id = ?`).get(lop) as any).b;
+    const dong = (group: string, key: string) => ({ key, group, ownerId: 999999, classId: lop, cn: mbCn, caseId: null, studentId: null, mine: false } as any);
+    for (const d of [dong('nhan_tin', 'nhan_tin:1'), dong('bao_ph_yt', 'bao-ph:1'), dong('phoi_hop_tvv', 'bao-ph:2'), dong('bo_sung_ho_so', 'bo-sung-ho-so:1')]) {
+      assert(lamThayCua(ql, [d])(d) === true, `Head MB: ${d.group}`);
+      assert(lamThayCua(P.admin, [d])(d) === true, `Quản trị: ${d.group}`);
+      assert(lamThayCua(P.cpManager, [d])(d) === false, `Head CP: ${d.group}`);
+      assert(lamThayCua(gvbm, [d])(d) === false, `GV: ${d.group}`);
+    }
+  });
 
   await checkAsync('KHAN-2 · việc giao tay: người giao / Head bật, người nhận 403; bảng + "Của tôi" + panel mang cờ, khẩn lên đầu; con của việc khẩn chỉ "cha khẩn", không vào lọc Khẩn cấp; xoá việc dọn cờ', () => thu(async () => {
     const cha = mg.createMgmtTask(ql, { title: 'KHAN việc tay', branchId: mbId, assigneeUserId: gvcn.userId, due: addDays(TODAY, 9) });

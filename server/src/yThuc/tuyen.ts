@@ -393,7 +393,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       /* BAOPH-0 (N72 ⑤): Trao đổi gia đình / Trao đổi với PH về kết quả Test là việc TVV (`viec_bao_ph.phoi_hop_id`) — MỘT bước Trao đổi với PH, GVCN không giữ bước nào.
          Chưa có việc TVV (lượt huỷ / sau thi thật / dữ liệu trước BAOPH-0) → như dòng nguồn. */
       const bpNguon = laViecTvvBaoPh(x.kind) ? ds(x.bp)[0] : null;
-      const tenBp = x.kind === 'bao_ph_tvv' ? `Trao đổi với PH · Kết quả ${r0.a_kind === 'final' ? 'Final' : 'Progress'}` : `Trao đổi với PH · ${x.kind === 'talk_family' ? veGiBaoPh({ phKind: x.kind, nhan: ten }) : ten}`;   // N126 ⑰: nguồn như dòng Công việc
+      const tenBp = x.kind === 'bao_ph_tvv' ? `Trao đổi với PH · Kết quả ${r0.a_kind === 'final' ? 'Final' : 'Progress'}` : `Trao đổi với PH · ${x.kind === 'talk_family' ? veGiBaoPh({ phKind: x.kind, phLuot: r0.attempt_no, nhan: ten }) : ten}`;   // N126 ⑰: nguồn như dòng Công việc
       /* N91 (chủ SP 30/11): việc con hiện ngay khi lên SOS — Trao đổi gia đình không còn bước ○ "chờ GVCN xác nhận" (N78 giữ cho tuyến khác). */
       if (bpNguon) {
         for (const b of buocBaoPh(t, bpNguon, { khoa, ten: tenBp, tvvTen: r0.tvv_ten ?? null })) t.buoc.push({ ...b, cungLuc: song });
@@ -660,7 +660,10 @@ const coMat = (p: Principal, t: TuyenNoi) => conVaiO(p, t.cn)
     || (conVaiO(p, t.cn) && t.loai === 'phoi_hop' && theoDoiTayCua(p).has(`sos:${t.khoa}`));
 /** C3: khung tuyến — xem được Ý thức em (quyền sẵn có) hoặc có mặt trong tuyến (BPXL chỉ khi có mặt). */
 /* LPB-0: tuyến của lớp (Đổi GV) — người xem được lớp (Head / GV lớp / BPXL) thấy khung. */
-const xemKhung = (p: Principal, t: TuyenNoi) => (t.em ? xemYThucHv(p, t.em.id) : !!t.lop && (can(p, PERMISSIONS.STUDENT_VIEW, { classId: t.lop.id }) || p.roleKeys.includes('scheduler')))
+/* Rà chặn 03/12 (Playwright theo vai): Lead BPXL / BPXL mở việc "Nhận thông tin · Chuyển lớp" của mình → tuyến 404 (không xem Ý thức em, không đứng
+   trong bước). Tuyến Chuyển lớp: BPXL thấy khung như tuyến của lớp (N57 / N118: việc BPXL ở Công việc; nội dung Ý thức trong bước vẫn theo `xemYThucHv`). */
+const xemKhung = (p: Principal, t: TuyenNoi) => (t.em ? xemYThucHv(p, t.em.id) || (t.loai === 'chuyen_lop' && p.roleKeys.includes('scheduler'))
+  : !!t.lop && (can(p, PERMISSIONS.STUDENT_VIEW, { classId: t.lop.id }) || p.roleKeys.includes('scheduler')))
   || coMat(p, t);
 
 function xuat(p: Principal, t: TuyenNoi): Tuyen {

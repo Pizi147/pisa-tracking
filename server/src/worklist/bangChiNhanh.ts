@@ -4,7 +4,7 @@ import {
   COT_BANG, COT_BANG_DON_VI, METRIC_UNIT_LABEL, PERMISSIONS, soSanhLop, tachBaiId, type ChuongTrinh, type CotBang,
 } from '../../../shared/domain/index.ts';
 import { forbidden, badRequest, loi } from '../util.ts';
-import { classScopeSql, scopeFor, type Principal } from '../permissions.ts';
+import { bangLop, classScopeSql, scopeFor, type Principal } from '../permissions.ts';
 import { latestAttempts, studentsInScope, ungVienLuotMoi } from './danhGia.ts';
 import { sauThiTheoEm } from '../loTrinh/thiThat.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -71,7 +71,8 @@ function napTruocBang(p: Principal, base: { branchId: number | null; program: Ch
   loadBundle(kem, { boCase: true });
 }
 
-function tinh(p: Principal, f: { branchId?: number | null; ct: ChuongTrinh; chuY?: boolean; chiSos?: boolean }) {
+/** Tập gốc theo hàng (bảng chi nhánh / lớp) — xuất cho phép kiểm L-2. */
+export function tinh(p: Principal, f: { branchId?: number | null; ct: ChuongTrinh; chuY?: boolean; chiSos?: boolean }) {
   const scope = scopeFor(p, PERMISSIONS.ANALYSIS_VIEW);
   if (scope.none) throw forbidden('Bảng này dành cho Head.');
   const conn = db();
@@ -121,7 +122,6 @@ function tinh(p: Principal, f: { branchId?: number | null; ct: ChuongTrinh; chuY
   for (const t of tapLop.values()) {
     for (const sid of t.hocVien) {
       if (sDuoi.has(sid)) t.duoiKyVong.add(sid);
-      if (sSos.has(sid)) t.sos.add(sid);
       if (sDu.has(sid)) t.duDuLieu.add(sid);
       if (sMau.has(sid)) t.duDuLieuMau.add(sid);
     }
@@ -137,6 +137,10 @@ function tinh(p: Principal, f: { branchId?: number | null; ct: ChuongTrinh; chuY
     if (emCase.get(id)) tapLop.get(l)!.caseChuaChotHv.add(emCase.get(id)!);
   }
 
+  /* L-2 (PTA 02/12): SOS chia theo `lopCuaSos` (FT đi theo HV · lớp thường theo lớp phát sinh, HV đã rời lớp không vào hàng lớp nào) — cùng hồ sơ lớp; phần không vào
+     hàng nào dồn hàng dư (Σ hàng = tổng). */
+  const lopSos = lopCuaSos(p, base.branchId, sSos, today);
+  for (const sid of sSos) tapLop.get(lopSos.get(sid)!)?.sos.add(sid);
   const tongTap = tapRong();
   const danSo = new Set(locTheoChuongTrinh('hoc-vien', studentsInScope(p, branchId), f.ct));
   danSo.forEach((x) => tongTap.hocVien.add(x));
@@ -144,7 +148,7 @@ function tinh(p: Principal, f: { branchId?: number | null; ct: ChuongTrinh; chuY
   caseMoIds.forEach((x) => tongTap.caseMo.add(x)); thieu.ids.forEach((x) => tongTap.thieuPa.add(x));
   sDu.forEach((x) => tongTap.duDuLieu.add(x)); sMau.forEach((x) => tongTap.duDuLieuMau.add(x));
   chotIds.forEach((x) => { tongTap.caseChuaChot.add(x); if (emCase.get(x)) tongTap.caseChuaChotHv.add(emCase.get(x)!); });
-  if (f.chuY) chiaCotChuY(p, base, f.ct === 'ft', tapLop, tongTap, sSos, today, f.chiSos);
+  if (f.chuY) chiaCotChuY(p, base, f.ct === 'ft', tapLop, tongTap, sSos, lopSos, today, f.chiSos);
 
   /* UX-1: phần của tập gốc không rơi vào hàng lớp nào (Case / em của lớp đã kết thúc) gom vào MỘT hàng — Σ hàng = hàng tổng. */
   const conLai = tapRong();
@@ -154,7 +158,7 @@ function tinh(p: Principal, f: { branchId?: number | null; ct: ChuongTrinh; chuY
     for (const x of tongTap[k]) if (!coHang.has(x)) conLai[k].add(x);
   }
   const hangConLai = Object.values(conLai).some((x) => x.size > 0)
-    ? { khoa: 'ket-thuc', id: 0, loai: 'lop' as const, nhan: 'Lớp đã kết thúc', laFt: null, tap: conLai } : null;
+    ? { khoa: 'ket-thuc', id: 0, loai: 'lop' as const, nhan: conLai.sos.size ? 'Lớp đã kết thúc · HV đã chuyển lớp' : 'Lớp đã kết thúc', laFt: null, tap: conLai } : null;
   /* UX-1: lớp không có em và không có số nào — không hiện hàng toàn 0. */
   const lopHien = lop.filter((c) => Object.values(tapLop.get(c.id)!).some((x) => x.size > 0));
 
@@ -273,12 +277,43 @@ export function sos23ChiNhanh(p: Principal, f: { branchId: number | null; ids: r
 }
 
 /**
+ * L-2 (PTA 02/12, N83 + N48): MỘT hàm "lớp của SOS hiện tại" — lượt SOS = lượt mới nhất hợp lệ (`latestAttempts`, cùng lời gọi của `hvSosHienTai` → trúng bộ nhớ request):
+ *   · lượt ở chính lớp đang học (HV ở nguyên) → lớp đó;
+ *   · FT chuyển giữa khoá (lớp của lượt FT, lớp đang học FT) → SOS ĐI THEO HV (như Mock đi theo) → lớp đang học — cùng hồ sơ lớp (roster `standingFor` theo HV);
+ *   · lớp thường lên / chuyển lớp sau Final có SOS → lượt thuộc lớp phát sinh, mà hàng lớp cũ không đếm HV đã rời (N48, khớp hồ sơ lớp cũ) và lớp mới chưa có lượt
+ *     → `null`: không vào hàng lớp nào, dồn hàng dư "HV đã chuyển lớp" (Σ hàng = tổng);
+ *   · lượt không gắn lớp → lớp đang học.
+ * Hai câu cho cả tập (lớp của lượt · ghi danh đang học); FT / thường từ `bangLop` (nhớ tiến trình).
+ */
+export function lopCuaSos(p: Principal, branchId: number | null, sos: ReadonlySet<number>, today: string): Map<number, number | null> {
+  const ev = latestAttempts(studentsInScope(p, branchId), 'valid', today);
+  const luot = [...sos].map((sid) => ev.get(sid)?.attemptId).filter((x): x is number => x != null);
+  const lopLuot = new Map<number, number | null>();
+  theoLoJson(luot, (json) => {
+    for (const a of db().prepare(`SELECT id, class_id FROM assessment_attempts WHERE id IN (${DS_JSON})`).all(json) as any[]) lopLuot.set(a.id, a.class_id ?? null);
+  });
+  const dangHoc = new Map<number, number>();
+  theoLoJson([...sos], (json) => {
+    for (const r of db().prepare(`SELECT student_id, MAX(class_id) AS class_id FROM enrollments WHERE status = 'active' AND student_id IN (${DS_JSON}) GROUP BY student_id`).all(json) as any[]) dangHoc.set(r.student_id, r.class_id);
+  });
+  const lop = bangLop();
+  const out = new Map<number, number | null>();
+  for (const sid of sos) {
+    const a = ev.get(sid)?.attemptId;
+    const lp = a != null ? lopLuot.get(a) ?? null : null, dh = dangHoc.get(sid) ?? null;
+    out.set(sid, lp == null || lp === dh ? dh : dh != null && lop.get(lp)?.isFastTrack && lop.get(dh)?.isFastTrack ? dh : null);
+  }
+  return out;
+}
+
+/**
  * OV-15h1 — cột "Lớp cần chú ý" (mockup 3), mỗi cột là tập của một hàm sẵn có, chia về lớp như cột cũ:
  *  · Chưa điểm: HV có bài trong `bai-qua-han-nhap-diem` (= "bài trễ chấm") — theo LỚP CỦA LƯỢT (nơi nợ điểm, như Trễ chấm theo GV);
  *  · SOS 1 / 2 / 3: mức của lượt mới nhất hợp lệ — cùng `latestAttempts` của `hv-sos-hien-tai` (nhớ trong request), Σ = cột SOS;
  *  · Đã thi · chờ KQ (FT): `sauThiTheoEm` (cùng nhãn bảng lớp Học viên & Lớp, OV-14b) trên dân số của bảng.
  */
-function chiaCotChuY(p: Principal, base: { branchId: number | null; program: ChuongTrinh }, ft: boolean, tapLop: Map<number, Tap>, tong: Tap, sSos: Set<number>, today: string, chiSos?: boolean) {
+function chiaCotChuY(p: Principal, base: { branchId: number | null; program: ChuongTrinh }, ft: boolean, tapLop: Map<number, Tap>, tong: Tap, sSos: Set<number>,
+  lopSos: ReadonlyMap<number, number | null>, today: string, chiSos?: boolean) {
   const theoHv = (cot: CotBang, hv: Iterable<number>) => {
     const s = new Set(hv);
     for (const x of s) tong[cot].add(x);
@@ -286,7 +321,11 @@ function chiaCotChuY(p: Principal, base: { branchId: number | null; program: Chu
   };
   const ev = latestAttempts(studentsInScope(p, base.branchId), 'valid', today);   // cùng lời gọi của `hvSosHienTai` → trúng bộ nhớ request
   for (const [cot, muc] of [['sos1', 1], ['sos2', 2], ['sos3', 3]] as const) {
-    theoHv(cot, [...sSos].filter((sid) => Math.min(3, ev.get(sid)?.sosLevel ?? 0) === muc));
+    for (const sid of sSos) {
+      if (Math.min(3, ev.get(sid)?.sosLevel ?? 0) !== muc) continue;
+      tong[cot].add(sid);
+      tapLop.get(lopSos.get(sid)!)?.[cot].add(sid);   // L-2: cùng lớp phát sinh với cột SOS
+    }
   }
   if (chiSos) return;
   if (ft) {

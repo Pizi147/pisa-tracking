@@ -25,13 +25,16 @@ import { khopBuoc } from '../congViec/lamTaiCho.ts';
 import { viecCuaBuoc } from './viecCuaBuoc.ts';
 import { MoViecBuoc } from './KhoiTuyen.tsx';
 import { HopTinhHinh, NoiDungTinhHinh, daXuLyTinhHinh, type CheDoHop } from './TinhHinh.tsx';
-import { lamMoiYThucCua, type BangLo, type BangYThucLop, type BaoPhLan, type DongEm, type DongThoiGianYt, type KqEm, type TinhHinhView, type TomTuyen, type XuLyView, type YThucHocVien } from './kieu.ts';
+import { duongYThucHv, lamMoiYThucCua, type BangLo, type BangYThucLop, type BaoPhLan, type DongEm, type DongThoiGianYt, type KqEm, type TinhHinhView, type TomTuyen, type XuLyView, type YThucHocVien } from './kieu.ts';
 import { CO_LO, LoYThucPanel, guiTheoLo, type ViecLo } from './LoYThucPanel.tsx';
 import { OChon, ThanhChonNhieu, useChonNhieu } from '../students/chonNhieuHocVien.tsx';
 import { gioVnNay, lucVn } from '../congViec/gioVn.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { NutChu } from '../../ui/KhuonViec.tsx';
 import { dich, dichChu, t } from '@shared/i18n/index.ts';
+import { moBuocChung, type EmTuyen } from './moBuocChung.ts';
+import { QuayLaiPanel } from '../../ui/KhungPanel.tsx';
+import { tenBoEm } from '../congViec/DanhSachViec.tsx';
 const PanelDuyet = lazyHop(() => import('../duyet/HopChoDuyet.tsx').then((x) => x.PanelDuyet));
 const PanelBaoPhTvv = lazyHop(() => import('../congViec/PanelBaoPhTvv.tsx').then((x) => x.PanelBaoPhTvv));
 
@@ -75,6 +78,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   /* v31 a2b: hộp mô tả + tệp của MỘT vi phạm (bấm dòng vi phạm) · panel việc của bước (danh sách việc lớp của người xem — `useViecLop`, bản đã tải). */
   const [vpMo, setVpMo] = useState<{ id: number; neo: RefObject<HTMLElement | null> } | null>(null);
   const [viecMo, setViecMo] = useState<WorkItem | null>(null);
+  const [truocLop, setTruocLop] = useState<WorkItem | null>(null);   // KC-3 (critique P2-1): "‹" về việc trước
   const viecLop = useViecLop(classId);
   const chonN = useChonNhieu();
   const lo = useApi<BangLo>(chonN.bat ? `/classes/${classId}/y-thuc/lo` : null, [chonN.bat, classId]);
@@ -221,7 +225,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
    * (PR4: Xác nhận xử lý · Đã thực hiện · Trả lời tình hình) → CÙNG panel việc v30, dòng dựng từ dữ liệu đã tải (`viecCuaBuoc`, 0 request) · Trao đổi với PH:
    * panel Trao đổi với PH (v30). Không quyền → tên là chữ thường.
    */
-  const moRieng = (v: { loai: string; id: number; han?: string | null }): (() => void) | null => {
+  const moRieng = (v: { loai: string; id: number; han?: string | null }, em?: EmTuyen): (() => void) | null => {
     const w = viecLop.data?.cuaToi?.find((y) => khopBuoc(v, y));
     if (w) return () => setViecMo(w);
     const moViec = (sid: number, cauHoi?: string) => () => setViecMo(viecCuaBuoc<WorkItem>(v, { em: { id: sid, ten: emLop.get(sid)?.ten ?? tra.em.get(sid)?.ten ?? '' }, lop: { id: classId, code: d.classCode }, cauHoi }));
@@ -237,7 +241,10 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
       if (x?.coTheTraLoi) return moViec(x.studentId, x.noiDung);
       if (x?.baoPh?.coTheGhi) return () => setBaoPh({ viecId: x.baoPh!.id, studentId: x.studentId, ten: emLop.get(x.studentId)?.ten ?? '', han: x.han ?? homNay });
     }
-    return null;
+    /* KC-3 (N126 ①): loại khác (Meeting · Trả lại · Nhận thông tin · Phối hợp) → CÙNG panel việc từ bước (quyền máy chủ). Bốn loại trên giữ luật quyền sẵn có. */
+    if (!em || v.loai === 'xu_ly' || v.loai === 'da_thuc_hien' || v.loai === 'bao_ph' || v.loai === 'tinh_hinh') return null;
+    return moBuocChung(v, { ...em, ten: em.ten || (emLop.get(em.id)?.ten ?? tra.em.get(em.id)?.ten ?? ''), lop: em.lop ?? d.classCode },
+      (w) => { if (viecMo && viecMo.key !== w.key) setTruocLop(viecMo); setViecMo(w); }, (chu) => toast.push('error', chu));
   };
   const moVp = (v: VpO, nut: HTMLElement) => setVpMo((c) => (c?.id === v.id ? null : { id: v.id, neo: { current: nut } }));
 
@@ -628,7 +635,8 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
           it={{ viecId: baoPh.viecId, studentId: baoPh.studentId, studentName: baoPh.ten, due: baoPh.han, classCode: d.classCode } as WorkItem}
           onDong={() => setBaoPh(null)} onDaLam={lamMoi} onTiep={null} />
       )}
-      {viecMo && <PanelViec key={viecMo.key} it={viecMo} onDong={() => setViecMo(null)} onDaLam={() => { viecLop.reload(); lamMoi(); }} onTiep={null} />}
+      {viecMo && <QuayLaiPanel.Provider value={truocLop ? { nhan: tenBoEm(truocLop), onClick: () => { setViecMo(truocLop); setTruocLop(null); } } : null}>
+        <PanelViec key={viecMo.key} it={viecMo} onDong={() => { setViecMo(null); setTruocLop(null); }} onDaLam={() => { viecLop.reload(); lamMoi(); }} onTiep={null} /></QuayLaiPanel.Provider>}
       {hop && <HopTinhHinh neo={hop.neo} che={hop.che} homNay={homNay} onDong={() => setHop(null)} onXong={lamMoi} />}
       {duyet && <PanelDuyetXuLy {...duyet} onDong={() => setDuyet(null)} onXong={(chu) => { if (chu) toast.push('ok', dich(chu)); setDuyet(null); lamMoiYThucCua({ classId }); lamMoi(); }} />}
       {panels}
@@ -661,7 +669,7 @@ const cuonToi = (el: Element | null | undefined) =>
 
 /** Hộp thang của một em (chip bậc): đọc `/students/:id/y-thuc` CHỈ khi mở. */
 function ThangEm({ sid, ten, homNay, onKhai, onLichSu }: { sid: number; ten: string; homNay: string; onKhai: () => void; onLichSu: () => void }) {
-  const { data: hv, error, reload } = useApi<YThucHocVien>(`/students/${sid}/y-thuc`, [sid]);
+  const { data: hv, error, reload } = useApi<YThucHocVien>(duongYThucHv(sid), [sid]);   // ㉖b: cùng URL hồ sơ HV
   return (
     <>
       {/* NHẸ HƠN PR-6 (v23 ⑧ Y2): hộp thang = thanh bước 7 ô + các lần xử lý (gập khi > 3). */}

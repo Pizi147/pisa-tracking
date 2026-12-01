@@ -6,7 +6,7 @@ import { dauViec } from '../../ui/KhuonViec.tsx';
 import { LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { duongHoSoHocVien, mucHan, ngay } from '@shared/domain/index.ts';
-import { t } from '@shared/i18n/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
 import { ChuoiCham } from '../yThuc/KhoiTuyen.tsx';
@@ -32,7 +32,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     /* LPB-2b (mockup v28 L2a): ⓘ giải thích ngắn cạnh ✕ — thay đoạn chú thích tĩnh. */
     ghim: <NutLuat>{t('Mỗi HV một việc. Bấm Ghi mở khay của HV đó; lưu xong HV rời danh sách.')}</NutLuat> };
   return (
-    <KhungPanel hd="bao-ph" tieuDe={t('Trao đổi với PH · {bac}', { bac: nguon })} dau={dau} onDong={onDong}
+    <KhungPanel hd="bao-ph" tieuDe={t('Trao đổi với PH · {bac}', { bac: nguon.split(' · ').map((x) => dich(x)).join(' · ') })} dau={dau} onDong={onDong}
       chan={{ huy: null, chinh: onTiep ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined }}>
       <div className="pt-4">
         <div role="table" aria-label={t('Học viên')} className="overflow-hidden rounded-[10px] border text-sm" style={{ borderColor: 'var(--line)' }}>

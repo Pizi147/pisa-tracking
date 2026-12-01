@@ -613,11 +613,17 @@ export function boTroTamCo(p: Principal, permission: string, ctx: Ctx): boolean 
 
 /**
  * GV-CU-BO-TRO [XM-2] (PTA 13/11): người xem vào lớp CHỈ nhờ quyền tạm người dạy bổ trợ → tập em mở được hồ sơ (em mình dạy); em khác hiện tên chữ thường
- * (`xemHoSo: false` ở roster / bảng điểm lớp), không link dẫn tới 403. `null` = xem lớp bằng quyền thật. Không câu SQL.
+ * (`xemHoSo: false` ở roster / bảng điểm lớp), không link dẫn tới 403. `null` = xem lớp bằng quyền thật (0 câu SQL).
+ * Lỗi chủ SP 02/12 "tên HV không bấm được" (tái hiện trên bản chép thật): GV CHẤM S CHÉO (hoặc GV cũ còn bài chưa chấm — `coTheXemLuotCham`) mở bảng điểm
+ * lớp không dạy, tên là link mà hồ sơ HV trả 403 → MỘT luật chung: người xem không có quyền xem lượt của lớp thì em chỉ là link khi CÙNG quyền hồ sơ HV
+ * (`STUDENT_VIEW`, như `studentProfile`) cho phép — hỏi từng em, nhớ theo em; đường thường (dạy lớp) không hỏi thêm.
  */
-export function emChiXemBoTro(p: Principal, classId: number): Set<number> | null {
-  if (!p.boTro?.some((b) => b.classId === classId)) return null;
-  return can(khongQuyenTam(p), PERMISSIONS.ATTEMPT_VIEW, { classId }) ? null : new Set(p.boTro.map((b) => b.studentId));
+export function emChiXemBoTro(p: Principal, classId: number): { has(studentId: number): boolean } | null {
+  const coBoTro = !!p.boTro?.some((b) => b.classId === classId);
+  if (can(coBoTro ? khongQuyenTam(p) : p, PERMISSIONS.ATTEMPT_VIEW, { classId })) return null;
+  const boTro = new Set((p.boTro ?? []).map((b) => b.studentId));
+  const nho = new Map<number, boolean>();
+  return { has: (sid) => boTro.has(sid) || (nho.get(sid) ?? nho.set(sid, can(p, PERMISSIONS.STUDENT_VIEW, { studentId: sid })).get(sid)!) };
 }
 
 /** PC-GV-A: lớp GV cũ CHỈ XEM ở ngày này (còn hạn, không còn phân công nào ở lớp đó) — mỗi lớp một dòng, `den` muộn nhất. */

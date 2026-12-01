@@ -65,10 +65,11 @@ export async function runPrDonBTests(t: YThucTestKit) {
     /* OV-15d (mockup OV-14 số 2 mục 3): nhóm "Việc quản lý" của Công việc có "+ Giao việc" — mở CÙNG hộp `CreateTask` của Vận hành (một form). */
     /* N62 (VH-2): thêm "+ Giao việc" ở đầu trang Công việc (Head, Quản trị, CX) — vẫn CÙNG hộp `CreateTask`. */
     /* A2-13 (AUDIT-2111): bỏ nút cuối tab "Việc quản lý" — Công việc còn MỘT "+ Giao việc" (đầu trang). */
-    assert(co.sort().join(', ') === 'web/src/modules/congViec/HoTroHocVienTab.tsx×1, web/src/modules/worklist/MgmtTasksPage.tsx×1', co.join(', '));
+    /* N128 ④ (chủ SP 02/12): bỏ trang Bảng giao việc — "+ Giao việc" chỉ còn ở đầu trang Công việc. */
+    assert(co.sort().join(', ') === 'web/src/modules/congViec/HoTroHocVienTab.tsx×1', co.join(', '));
     assert(doc('web/src/modules/congViec/HoTroHocVienTab.tsx').includes('<CreateTask '), 'Việc quản lý dùng chung hộp CreateTask');
     const hop = doc('web/src/modules/worklist/MeetingPage.tsx');
-    assert(!hop.includes('<ManagerTasks ') && !hop.includes('<ManagerTasks\n') && hop.includes('Giao việc ở Bảng giao việc'), 'MeetingPage');
+    assert(!hop.includes('<ManagerTasks ') && !hop.includes('<ManagerTasks\n') && hop.includes('Giao việc ở Công việc'), 'MeetingPage');
     const vh = doc('web/src/modules/worklist/MgmtTasksPage.tsx');
     assert(vh.includes("'/mgmt-tasks'") && vh.includes("'/tasks'") && vh.includes('Việc chi nhánh') && vh.includes('Giao GV theo lớp + kỹ năng'), 'form Giao việc');
   });
@@ -261,13 +262,13 @@ export async function runPrDonBTests(t: YThucTestKit) {
     for (const f of ['ClassYThucCard.tsx', 'StudentYThucSection.tsx']) {
       const c = doc(`web/src/modules/yThuc/${f}`);
       /* Cắt thân `moRieng` — chịu cả CRLF (checkout Windows `text=auto`; #2484 chỉ thử trên tệp LF nên main đỏ). */
-      const dau = c.indexOf('const moRieng'); const cuoi = c.slice(dau).search(/return null;\r?\n {2}\};/);
+      const dau = c.indexOf('const moRieng'); const cuoi = c.slice(dau).search(/\r?\n {2}\};/);   // KC-3: thân kết thúc ở "};" thụt 2 (đuôi nay là `moBuocChung`)
       assert(dau >= 0 && cuoi > 0, `${f}: không tìm thấy thân moRieng`);
       const mr = c.slice(dau, dau + cuoi);
       assert(/viecCuaBuoc(<\w+>)?\(/.test(mr) && !/mo\(\{ loai: 'xu-ly'/.test(mr) && !/mo\(\{ loai: 'da-thuc-hien'/.test(mr) && !/che: \{ loai: 'tra-loi'/.test(mr), `${f}: moRieng còn panel Ý thức cũ`);
       assert(/<PanelViec /.test(c), `${f}: chưa mở PanelViec`);
     }
-    assert(/moRieng\?\.\(\{ \.\.\.o\.viec, han: o\.han \}\)/.test(doc('web/src/modules/yThuc/DongYt31.tsx')), 'OBuoc31 truyền hạn của bước');
+    assert(/moRieng\?\.\(\{ \.\.\.o\.viec, han: o\.han \}/.test(doc('web/src/modules/yThuc/DongYt31.tsx')), 'OBuoc31 truyền hạn của bước');
   });
 
   // ------------------------------------------------------------------ khối A · mã cũ Dọn-a / S3 để lại

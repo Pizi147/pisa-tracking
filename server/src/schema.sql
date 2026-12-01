@@ -2209,6 +2209,10 @@ CREATE TABLE mini_test (
   tu_attempt_id INTEGER NOT NULL REFERENCES assessment_attempts(id),
   nhom_bo_tro TEXT NOT NULL, so_buoi INTEGER NOT NULL, ngay_du_kien TEXT NOT NULL, han TEXT NOT NULL,
   ty_le REAL, ngay_lam TEXT, ghi_boi INTEGER REFERENCES users(id), ghi_luc TEXT,
+  -- N126 ㉓: số câu GV gõ (đúng / tổng) — ty_le tính từ đây; dữ liệu cũ chỉ có ty_le (NULL ở hai cột).
+  so_cau_dung INTEGER, so_cau_tong INTEGER,
+  -- N131 / N128 ③: PA kết thúc sớm (vắng không bù / Head kết thúc) — "Không làm Mini Test" + lý do (không còn chờ, Case để Head quyết).
+  khong_lam TEXT,
   UNIQUE (student_id, tu_attempt_id)
 );
 -- DOC-IT-2: mini test chưa có tỉ lệ (Công việc) — lối vào riêng, không đi ngược từ mọi ghi danh active.
@@ -2472,6 +2476,10 @@ CREATE TABLE IF NOT EXISTS viec_mo_ta (
 CREATE TABLE IF NOT EXISTS viec_khan (
   loai TEXT NOT NULL, ref_id INTEGER NOT NULL, boi INTEGER REFERENCES users(id), luc TEXT NOT NULL,
   PRIMARY KEY (loai, ref_id)
+);
+-- KC-1b (N127): cờ KHẨN CẤP của việc theo luật (chấm, Case, Báo cáo PH…) — khoá = khoá dòng /my-work (việc tính khi đọc, không id). Tắt = xoá dòng.
+CREATE TABLE IF NOT EXISTS viec_khan_dong (
+  khoa TEXT PRIMARY KEY, han TEXT, boi INTEGER REFERENCES users(id), luc TEXT NOT NULL   -- khoa = khoaCoKhan(khoá dòng) · han = hạn việc lúc bật (khác hạn hiện tại → cờ cũ, bỏ qua)
 );
 -- Meeting CX / GĐCN (N58, thiết kế B2): hai phần độc lập của MỘT hành động Phối hợp (sos_coordination_actions), sinh cùng lúc với việc Báo PH Meeting của TVV.
 -- phan: xep_lich (BPXL chi nhánh; không có → TVV của em) | ket_qua (CX chi nhánh; không có → Head; TVV nhập hộ — nhap_ho_boi).

@@ -244,6 +244,8 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
       && !tr('Xử lý', 'Xử lýx') && !tr('Xử lý', '3 vi phạm') && !tr(null, 'Tình hình học') && !tr('SOS', 'MT2'), 'trungTenViec');
     const s = doc('web/src/modules/congViec/DanhSachViec.tsx');
     assert((s.match(/trungTenViec\(/g) ?? []).length >= 2 && !/yt_hoi_tinh_hinh' && x\.startsWith/.test(s), 'DanhSachViec chưa dùng luật chung');
+    /* ⑪ (rà 10 vai × mọi nhóm): "vào W4 SEP" không bị tách tuần thành mẩu cụt "vào" (dòng Nhận thông tin · Chuyển lớp). */
+    assert(s.includes('const vao = /^vào (W[1-5] [A-Z]{3})$/.exec(x);'), 'xepTin tách "vào {tuần}" thành mẩu cụt / lặp tuần');
   });
 
   check('N126 ⑱ · không nút / icon gọi PH ở khối Trao đổi với PH (panel TVV, bảng phối hợp): số PH là chữ, không `tel:`, không 📞', () => {
