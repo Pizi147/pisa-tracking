@@ -1,6 +1,6 @@
 # v31 · Hồ sơ lớp + hồ sơ HV đồng bộ với panel việc v30 — ghi chú mockup
 
-**Đây là đề xuất chờ chủ SP duyệt, chưa phải luật.** Model: Fable 5.2 · high. Skill: `frontend-ui-engineering` khi dựng (chủ SP 02/12: bỏ `ui-ux-pro-max`); impeccable chỉ dùng cho `critique` ở bước rà cuối.
+**CHỦ SP DUYỆT 02/12** ("Duyệt cả": Q1 Có · Q2 Có · Q4 Gộp; Q3 "Khối Tệp riêng"). Model: Fable 5.2 · high. Skill: `frontend-ui-engineering` khi dựng (chủ SP 02/12: bỏ `ui-ux-pro-max`); impeccable chỉ dùng cho `critique` ở bước rà cuối.
 Nền đã đọc: luật N84–N114 (`plan.md` 1.6), mockup v30 + `cong-viec-ghi-chu.md`, mockup đã duyệt v21 (hồ sơ lớp / HV), v26 (Học thuật), v27 T10 (Tuyến ở hồ sơ), cùng mã web thật: `ClassOverviewPage`, `ClassYThucCard`, `StudentYThucSection`, `BangPhoiHop`, `StudentDetailPage`, `CotCaseHv`, `ThanhViecLop`, `DauHoSo`, `KhungPanel`.
 
 ## 1. Tệp và cách xem
