@@ -13,4 +13,5 @@ export const EN_P14_DICH = {
   'Chưa dịch được. Bản gốc vẫn giữ — thử lại sau.': 'Could not translate. The original is kept — try again later.',
   'Đoạn chữ quá dài để dịch.': 'This text is too long to translate.',
   'Nội dung vừa đổi — tải lại trang để dịch.': 'The text has just changed — reload the page to translate it.',
+  'Báo cáo này nằm ngoài phạm vi bạn được xem.': 'This report is outside your access.',
 };
