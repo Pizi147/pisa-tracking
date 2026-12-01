@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -12,7 +12,7 @@ import { ChonNgayGan } from '../../ui/ChonNgay.tsx';
 import {
   NHAN_VIEC_QUAN_LY, mucQuanLyHocVien, coTheTamDungKetThuc, type LopHocQuyen, type ViecQuanLy, dsLoi, docEmail,
   cauMtSeDoi, tuanLich, GIAI_THICH_KCK, chuTargetKck, tachKck, roundToHalf, type NguoiChon, duongLoTrinhLop,
-  LIEN_HE_TOI_DA, NHAN_LIEN_HE, QUAN_HE_GOI_Y, TRUONG_LIEN_HE, docSoDienThoai, type LienHe, docTargetKyThi, type KyThi, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, quyCheBoSungHoSo,
+  LIEN_HE_TOI_DA, NHAN_LIEN_HE, QUAN_HE_GOI_Y, TRUONG_LIEN_HE, docSoDienThoai, type LienHe, docTargetKyThi, type KyThi, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, quyCheBoSungHoSo, duongHoSoHocVien,
 } from '@shared/domain/index.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -337,12 +337,17 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   /* Bổ sung hồ sơ thiếu: con trỏ vào ô còn thiếu đầu tiên (thứ tự `missingForStudent`: ngày sinh · email · tuần bắt đầu · Target). */
   useEffect(() => {
     if (!tiep) return;
-    const khoa = !student.dob ? 'ngay-sinh' : !student.email?.trim() ? 'email' : doiTuan && cycle && !tuanCu ? 'tuan' : cycle && !cycle.ratio && !targetCu ? 'target' : null;   // Target thiếu kể cả khi tích KCK (OV-9)
+    const khoa = !student.dob ? 'ngay-sinh' : !student.email?.trim() ? 'email' : doiTuan && cycle && !tuanCu ? 'tuan' : cycle && !cycle.ratio && !targetCu && !kckCu ? 'target' : null;   // N128 L11: tích KCK = đủ (như máy chủ `missingForStudent`)
     if (khoa) document.getElementById(lf.oId(khoa))?.focus();
   }, [student.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const ct = tiep?.chiThieu ?? null;
   /* Ô thiếu chốt lúc mở (cùng luật con trỏ ở trên / `missingForStudent`) — gõ xong ô không nhảy sang mục gập. */
-  const [thieuLucMo] = useState<string[]>(() => !ct ? [] : [!student.dob && 'ngay-sinh', !student.email?.trim() && 'email', cycle && !tuanCu && 'tuan', cycle && !cycle.ratio && !targetCu && 'target'].filter((x): x is string => !!x));
+  /* VH3 (#8): máy chủ đòi Tuần / Target theo lộ trình ĐANG CHẠY; hồ sơ có thể chỉ có lộ trình cũ đã đóng (hoặc không có) → web không thấy ô thiếu nào — thì chỉ đường Lộ trình mới. */
+  const [thieuLucMo] = useState<string[]>(() => {
+    if (!ct) return [];
+    const o = [!student.dob && 'ngay-sinh', !student.email?.trim() && 'email', cycle && !tuanCu && 'tuan', cycle && !cycle.ratio && !targetCu && !kckCu && 'target'].filter((x): x is string => !!x);
+    return !cycle || !o.length ? [...o, 'lo-trinh'] : o;
+  });
   const [busy, setBusy] = useState(false);
   /* Lỗi máy chủ gắn đúng ô (câu lỗi mở đầu bằng tên ô); gõ lại thì bỏ. */
   const [loiMay, setLoiMay] = useState<{ khoa: string; nhan: string; lyDo: string } | null>(null);
@@ -637,8 +642,11 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
           <div className="flex min-w-0 flex-col gap-3">
             {an('ngay-sinh') && oNgaySinh}
             {an('email') && oEmail}
-            {an('tuan') && (doiTuan ? oTuan : <p className="m-0 text-sm text-slate-300">{t('Tuần bắt đầu')}: <span className="text-slate-500">{t('chưa có')}</span></p>)}
+            {/* VH3 (#9): không quyền đổi tuần — nói ai sửa được (QL · GVCN · TVV, `doiTuanBatDau`). */}
+            {an('tuan') && (doiTuan ? oTuan : <p className="m-0 text-sm text-slate-300">{t('Tuần bắt đầu')}: <span className="text-slate-500">{t('chưa có — QL, GVCN hoặc TVV của HV sửa được')}</span></p>)}
             {an('target') && oTarget}
+            {/* VH3 (#8): HV đang học lớp nhưng chưa có lộ trình chạy — máy chủ vẫn đòi Tuần bắt đầu (FT: Target); ô sửa chỉ có khi có lộ trình → chỉ bước thật. */}
+            {an('lo-trinh') && <p className="m-0 text-sm text-slate-300">{t('Tuần bắt đầu · Target: HV chưa có lộ trình đang chạy —')} <Link className="link font-semibold" to={duongHoSoHocVien(student.id)}>{t('mở Lộ trình mới ở hồ sơ HV ›')}</Link></p>}
             <details className="bg-chi-tiet" open={!thieuLucMo.length || undefined}>
               <summary><b className="font-semibold text-slate-100">{t('Thông tin khác')}</b></summary>
               <div className="flex flex-col gap-3">{phanDay}</div>

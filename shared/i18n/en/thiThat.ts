@@ -41,6 +41,9 @@ export const EN_THI_THAT = {
   'OVR dưới Target → Fail; OVR đạt: kỹ năng GV dạy trên Target → Exceed, còn lại → Đạt. KN dưới Target: điểm kỹ năng dưới Target, kể cả HV OVR đạt (cột riêng, không cộng vào Exceed · Đạt · Fail).': 'OVR below Target → Fail; OVR met: skill this teacher taught above Target → Exceed, otherwise → Pass. Skill below Target: skill band below Target, even when OVR is met (separate column, not part of Exceed · Pass · Fail).',
   /* N126 ⑫ (vh3): Bước tiếp — thi tiếp + kỹ năng học */
   'Thi tiếp': 'Next exam',
+  'chưa có — QL, GVCN hoặc TVV của HV sửa được': 'not set — the manager, homeroom teacher or the student’s consultant can set it',
+  'Tuần bắt đầu · Target: HV chưa có lộ trình đang chạy —': 'Start week · Target: the student has no active route —',
+  'mở Lộ trình mới ở hồ sơ HV ›': 'open New route in the student profile ›',
   'Khi lưu': 'On save',
   'Kỹ năng học': 'Skills to study',
   'Thi tiếp: {x}': 'Next exam: {x}',
