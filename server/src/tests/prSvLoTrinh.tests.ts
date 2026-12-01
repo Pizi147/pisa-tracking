@@ -484,6 +484,25 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     assert(!get('SELECT 1 x FROM thi_that_lich_su WHERE cycle_id = ?', a.cy) && anViecCase(a.caseId) && choChon(a.sid).includes(a.cy), 'Hoàn tác: hết lịch sử, N46 ẩn lại, việc Chọn bước tiếp về');
   }));
 
+  check('VH3-⑫ · Học tiếp ghi "Thi tiếp" (tháng HOẶC ngày — N121) vào lịch thi + kỹ năng học; sai dạng / quá khứ → 400; Hoàn tác trả nguyên (lịch do chính lần chọn đặt không bị coi là lần thi sau)', () => thu(() => {
+    const L = lop(); const a = emHocTiep(L);
+    const truoc = get('SELECT * FROM learning_cycles WHERE id = ?', a.cy);
+    assert(loi(() => bt.chonBuocTiep(QL, a.cy, { chon: 'hoc_tiep', thiTiep: '2020-01' }))?.status === 400, 'tháng quá khứ → 400');
+    assert(loi(() => bt.chonBuocTiep(QL, a.cy, { chon: 'hoc_tiep', thiTiep: '12/2027' }))?.status === 400, 'sai dạng → 400');
+    assert(get('SELECT thi_that_l FROM learning_cycles WHERE id = ?', a.cy).thi_that_l === 7, '400 không đổi gì');
+    const thang = `${Number(TODAY.slice(0, 4)) + 1}-03`;
+    bt.chonBuocTiep(QL, a.cy, { chon: 'hoc_tiep', thiTiep: thang, monDangKy: ['listening', 'reading', 'speaking'] });
+    const c = get('SELECT * FROM learning_cycles WHERE id = ?', a.cy);
+    assert(c.exam_month === thang && c.exam_date === null && JSON.parse(c.mon_dang_ky ?? 'null')?.join() === 'listening,reading,speaking', `lịch thi tháng + môn: ${c.exam_month} ${c.exam_date} · ${c.mon_dang_ky}`);
+    assert(!(bt.trangThaiBuocTiep(QL, a.cy)?.lanSauGiu ?? []).length, 'lịch do lần chọn đặt — không "dữ liệu lần thi sau"');
+    bt.boChonBuocTiep(QL, a.cy);
+    const sau = get('SELECT * FROM learning_cycles WHERE id = ?', a.cy);
+    assert(sau.exam_date === truoc.exam_date && sau.exam_month === truoc.exam_month && (sau.mon_dang_ky ?? null) === (truoc.mon_dang_ky ?? null) && sau.thi_that_l === 7, `Hoàn tác trả lịch + môn: ${sau.exam_date} · ${sau.mon_dang_ky}`);
+    const ngayTiep = `${Number(TODAY.slice(0, 4)) + 1}-03-15`;
+    bt.chonBuocTiep(QL, a.cy, { chon: 'hoc_tiep', thiTiep: ngayTiep });
+    assert(get('SELECT exam_date FROM learning_cycles WHERE id = ?', a.cy).exam_date === ngayTiep, 'ngày thi tiếp');
+  }));
+
   check('HT-3 · Học tiếp đổi Target + lớp (đúng đường Chuyển lớp, FT → FT giữ lộ trình) · lớp không FT → 400 · Đổi sang Tạm dừng trả KQ + Target', () => thu(() => {
     const L = lop(); const L2 = lop(); const a = emHocTiep(L);
     const lopTh = get(`SELECT id FROM classes WHERE is_fast_track = 0 AND status = 'active' AND branch_id = ? LIMIT 1`, MB)?.id;

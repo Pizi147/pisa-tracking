@@ -210,11 +210,11 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
     chinh: <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onDong}>{t('Đóng')}</button>,
   } : {
     huy: null, daSua: !!chon || !!ghiChu.trim(), conThieu: lf.conThieu(loiB),
-    trai: tt === 'loi' ? <ChuLuu tt="loi" loi={loi} /> : tt === 'dang' ? <ChuLuu tt="dang" />
-      : <span className="font-semibold text-soon">{t('Bước tiếp chưa chốt')}</span>,
-    /* GD-18 (lời 36, dòng 40c ⓪): mở từ danh sách còn việc kế → "Đóng" · nút việc · "{việc} · việc tiếp ›" (chính); mở lẻ → nút việc (chính). */
+    /* N126 ⑫: chân gọn — bỏ chữ "Bước tiếp chưa chốt" (dấu nhìn: nút Lưu); không thêm "Đóng" (✕ ở đầu panel). */
+    trai: tt === 'loi' ? <ChuLuu tt="loi" loi={loi} /> : tt === 'dang' ? <ChuLuu tt="dang" /> : null,
+    /* GD-18 (lời 36, dòng 40c ⓪): mở từ danh sách còn việc kế → Lưu · "Lưu · việc tiếp ›" (chính); mở lẻ → Lưu (chính). */
     ...(onTiep ? {
-      phu: <><NutDongPanel busy={tt === 'dang'} /><button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void chot()}>{t('Lưu')}</button></>,
+      phu: <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void chot()}>{t('Lưu')}</button>,
       chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void luuRoiTiep(chot, onTiep)}>{t('Lưu · việc tiếp ›')}</button>,
     } : {
       chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void chot()}>{t('Lưu')}</button>,
@@ -228,6 +228,8 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   }
 
   const khongThiLuu = !!c.thi_that_khong_thi && !moDiem;
+  /* N97: ô điểm đã lưu bấm là sửa (thay nút "Sửa điểm") — trừ khi đã Học tiếp (KQ đã vào lịch sử). */
+  const suaDuocO = !chup && b.chon !== 'hoc_tiep';
   const loiNgayThi = moDiem ? lfD.loiCua(loiD, 'ngay-thi') : null;
   const loiO = moDiem ? KN.map((k) => lfD.loiCua(loiD, `diem-${k}`) && `${k.toUpperCase()}: ${lfD.loiCua(loiD, `diem-${k}`)}`).filter(Boolean) : [];
   const chonHien = daChot || daChonTruoc ? (b.chon ? (b.chon === 'tam_dung' || b.chon === 'ket_thuc' ? 'dung' : b.chon === 'hoc_tiep' ? 'hoc_tiep' : 'lo_trinh_moi') : chon) : chon;
@@ -248,7 +250,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
     ...(moDiem ? [
       coKq && !c.thi_that_khong_thi && !kt && <button key="kt0" type="button" className="btn btn-sm btn-ghost ml-auto min-h-[44px] sm:min-h-0" disabled={ttDiem === 'dang'} onClick={() => void guiDiem({ khongThi: true, ghiChu: c.outcome_note ?? '' })}>{t('Không thi')}</button>,
       suaDiem && <button key="huy" type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0 ${coKq && !c.thi_that_khong_thi && !kt ? '' : 'ml-auto'}`} onClick={() => { setSuaDiem(false); setSuaKq(false); napDiem(c); }}>{t('Huỷ sửa')}</button>,
-    ] : [!chup && b.chon !== 'hoc_tiep' && <button key="sua" type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-0" onClick={() => setSuaDiem(true)}>{t('Sửa điểm')}</button>]),
+    ] : []),   // N97 / N126 ⑫: bỏ nút "Sửa điểm" — bấm ô điểm là sửa (`suaDuocO`)
   ].filter(Boolean);
   return (
     <KhungPanel hd="sau-thi" tieuDe={tieuDe} dau={dau} quayLai={quayLai} rong={rong} onDong={onDong} chan={chan}
@@ -263,7 +265,6 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
             <span className="inline-flex items-center"><span className="tt-lb" aria-hidden>{t('Ngày thi')}</span>
               <span className="w-[190px]"><ONgay kieu="ngay" ariaLabel={t('Ngày thi')} toiDa={homNay} toiThieu={c.started_at?.slice(0, 10)} id={lfD.oId('ngay-thi')} invalid={!!loiNgayThi} value={ngayNhap} onChange={setNgayNhap} /></span></span>
           ) : ngayThi ? <span><span className="tt-lb">{t('Ngày thi')}</span><b>{ngay(ngayThi, hn)}</b></span> : null}
-          {coKq && !moDiem && c.thi_that_nhap_luc && <span className="text-xs text-slate-400">{t('lưu {ngay}', { ngay: shortDate(c.thi_that_nhap_luc, hn) })}</span>}
         </div>
         {loiNgayThi && <p role="alert" className="m-0 -mt-2 text-[13px] text-bad">{t('Ngày thi')}: {loiNgayThi}</p>}
         <div className="flex flex-col gap-2">
@@ -279,6 +280,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
                 {KN.map((k) => (
                   <span key={k} role="cell">
                     <input className="tt-o tabular-nums" inputMode={kt ? 'numeric' : 'decimal'} autoComplete="off" aria-label={t('Điểm {kn}', { kn: k.toUpperCase() })} readOnly={!moDiem}
+                      onFocus={() => { if (!moDiem && suaDuocO) setSuaDiem(true); }}
                       {...(moDiem ? lfD.o(loiD, `diem-${k}`) : {})} value={diem[k]} onChange={(e) => { setDiem({ ...diem, [k]: e.target.value }); setLayLai(layLai.filter((x) => x !== k)); if (ttDiem === 'loi' || ttDiem === 'da') setTtDiem(null); }} />
                   </span>
                 ))}
@@ -297,17 +299,10 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
         {!kt && (
           <>
             <Truong as="div" nhan={t('Bước tiếp')} batBuoc luat={t('Chọn sau khi đủ điểm 4 kỹ năng. Chưa có điểm thì để trống.')}>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <div {...lf.o(loiB, 'chon')} tabIndex={-1} className="max-w-full outline-none">
-                  {/* Mockup v30 d20: ba đoạn "Kết thúc · Học tiếp · Lộ trình mới"; Tạm dừng = ô "Có thể quay lại học" trong khối Kết thúc (N51, như cũ). */}
-                  <LuaChonRadio doan ten={`bt-${cycleId}`} nhan={t('Bước tiếp')} value={chonHien} disabled={khoaBuoc2}
-                    muc={HUONG_SAU_THI.map((k) => [k, k === 'dung' ? t('Kết thúc') : NHAN_HUONG_SAU_THI[k]] as const)} onChange={(k) => { setChon(k); if (tt === 'loi') setTt(null); }} />
-                </div>
-                {coKq && b.han && (
-                  <span className="text-xs text-slate-400">{coKq && !moDiem && !b.chon && !daChot && b.coTheGiaHan
-                    ? <HanBam ten={shortDate(b.han, hn)} onClick={() => setGiaHan(true)}>{t('hạn {ngay}', { ngay: shortDate(b.han, hn) })}</HanBam>
-                    : t('hạn {ngay}', { ngay: shortDate(b.han, hn) })}</span>
-                )}
+              {/* N126 ⑫ (mockup v30 d20): MỘT hàng ba nút đều nhau, không chip hạn chen (hạn ở khối đầu — sửa hạn theo N119). */}
+              <div {...lf.o(loiB, 'chon')} tabIndex={-1} className="tt-buoc-tiep outline-none">
+                <LuaChonRadio doan ten={`bt-${cycleId}`} nhan={t('Bước tiếp')} value={chonHien} disabled={khoaBuoc2}
+                  muc={HUONG_SAU_THI.map((k) => [k, k === 'dung' ? t('Kết thúc') : NHAN_HUONG_SAU_THI[k]] as const)} onChange={(k) => { setChon(k); if (tt === 'loi') setTt(null); }} />
               </div>
               {lf.loiCua(loiB, 'chon') && <p role="alert" className="m-0 mt-1.5 text-[13px] text-bad">{lf.loiCua(loiB, 'chon')}</p>}
             </Truong>
