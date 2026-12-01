@@ -10,7 +10,8 @@ export async function runPrQuyenDongTests(t: any) {
   const { check, assert, conn, P } = t;
   console.log('\nQUYỀN-DÒNG · mọi dòng Công việc mở được, việc của mình làm được (mọi vai)');
   const { loadPrincipal } = await import('../permissions.ts');
-  const { myWork, NHOM_VIEC_TVV } = await import('../worklist/mywork.ts');
+  const { myWork, NHOM_VIEC_TVV, NHOM_VIEC_BPXL } = await import('../worklist/mywork.ts');
+  const { navOf } = await import('../platform/nav.ts');
   const { phamViXemViec } = await import('../worklist/xemViec.ts');
   const { can } = await import('../permissions.ts');
   const { PERMISSIONS } = await import('../../../shared/domain/index.ts');
@@ -59,7 +60,10 @@ export async function runPrQuyenDongTests(t: any) {
   /** Đúng như route `GET /my-work` (`viecCuaToi` · `?nguoi=tat-ca`): không `work.view` → chỉ việc TVV của mình; "Tất cả" chỉ khi `phamViXemViec`. null = route 403. */
   const dsViec = (p: any, nguoi: 'toi' | 'tat-ca'): any[] | null => {
     const xem = can(p, PERMISSIONS.WORK_VIEW, { anyScope: true });
-    if (nguoi === 'tat-ca') return xem && phamViXemViec(p) ? (myWork(p, { nguoi, tachCuaToi: true }) as any).items ?? [] : null;
+    if (nguoi === 'tat-ca') {
+      const lead = !phamViXemViec(p) && gv.laLeadBpxl(p);   // N118: lead BPXL — chỉ nhóm việc BPXL
+      return xem && (phamViXemViec(p) || lead) ? (myWork(p, { nguoi, tachCuaToi: true, ...(lead ? { chiNhom: NHOM_VIEC_BPXL } : {}) }) as any).items ?? [] : null;
+    }
     return (myWork(p, xem ? {} : { chiNhom: NHOM_VIEC_TVV }) as any).items ?? [];
   };
   /** Lệch của một người: "loại · khoá · lỗi". Số dòng đã mở panel theo nhóm — in ra để thấy phép kiểm phủ loại việc nào. */
@@ -247,5 +251,31 @@ export async function runPrQuyenDongTests(t: any) {
     xoaNho();
     const b = tuyen.tuyenCuaViec(gdCp, 'phoi_hop', m.x)?.buoc?.find((y: any) => y.khoa?.endsWith(':ket_qua'));
     assert(b?.laToi, `Tuyến: bước Kết quả meeting không ở GĐCN CP (${JSON.stringify(b && { nguoi: b.nguoi, laToi: b.laToi })})`);
+  }));
+
+  check('QD-7 · N118 lead BPXL: "Tất cả" = Xếp lịch họp của mọi BPXL (không Kết quả meeting, không nhóm khác); mở là làm, có SĐT PH, lịch sử ghi lead; BPXL chi nhánh không có "Tất cả"', () => thu(() => {
+    const cp = cnId('CP');
+    const bp = taiKhoan('scheduler', 'CP');
+    const lead = loadPrincipal(accounts.createAccount(P.admin, { email: `qd2.lead.bpxl${accounts.EMAIL_SUFFIX}`, password: 'matkhau-qd2-lead',
+      fullName: 'QD2 lead BPXL', roles: [{ role: 'scheduler', branches: [] }] }).userId as number);
+    const m = taoMeeting(cp, { luatXep: bp.userId });
+    assert(navOf(lead).workLeadBpxl && !navOf(bp).workLeadBpxl, 'cờ nav workLeadBpxl');
+    assert(dsViec(bp, 'tat-ca') === null, 'BPXL chi nhánh không có "Tất cả"');
+    xoaNho();
+    const tc = dsViec(lead, 'tat-ca')!;
+    const dong = tc.filter((i) => i.phoiHopId === m.x);
+    assert(dong.length === 1 && dong[0].key === `meeting_xep_lich:${m.xep}` && !dong[0].mine && dong[0].ownerId === bp.userId, `dòng lead: ${JSON.stringify(dong.map((i) => [i.key, i.mine, i.ownerId]))}`);
+    assert(tc.every((i) => NHOM_VIEC_BPXL.has(i.group)), `nhóm lạ: ${[...new Set(tc.map((i) => i.group))].join(', ')}`);
+    xoaNho();
+    const pm = gv.xemMeeting(lead, m.x);
+    const k = pm.phan[0];
+    assert(pm.phan.length === 1 && k.meeting.phan === 'xep_lich' && k.meeting.coTheLam && k.hoanThanh?.coThe && k.coTheDoiNguoi, `panel lead: ${JSON.stringify(pm.phan.map((x: any) => [x.meeting?.phan, x.meeting?.coTheLam, x.coTheDoiNguoi]))}`);
+    assert(pm.boiCanh.ghiChu === null && pm.boiCanh.phuHuynh !== null, `bối cảnh: ghi chú ${pm.boiCanh.ghiChu} · PH ${JSON.stringify(pm.boiCanh.phuHuynh)}`);
+    let ma = 0; try { gv.xemGiaoViec(lead, 'meeting', m.kq); } catch (e: any) { ma = e?.status; }
+    assert(ma === 403, `lead đọc được Kết quả meeting (${ma}) — N57`);
+    xoaNho();
+    gv.xongPhanMeeting(lead, m.xep, { ngayGio: null, ketQua: null });
+    assert(one('SELECT xong_boi AS u FROM meeting_phan WHERE id = ?', m.xep).u === lead.userId, 'lịch sử phải ghi người làm thật (lead)');
+    assert(!soi(lead).length, soi(lead).join(' | '));
   }));
 }

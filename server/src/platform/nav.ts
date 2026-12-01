@@ -11,6 +11,7 @@ import { db } from '../db.ts';
 import { canSeeBoard } from '../worklist/mgmttasks.ts';
 import { coPhamViXuat, phamViXuatMt } from '../phanTich/xuatMt.ts';
 import { phamViXemViec } from '../worklist/xemViec.ts';
+import { laLeadBpxl } from '../worklist/giaoViec.ts';
 import { xemDuocBangQuyDoi } from './bangQuyDoi.ts';
 
 export function navOf(p: Principal): NavQuyen {
@@ -63,6 +64,8 @@ export function navOf(p: Principal): NavQuyen {
     workApprove: viec && can(boVaiCx(p), PERMISSIONS.REQUEST_APPROVE, { anyScope: true }), workRequests: support && !trangDauTest && (!chamDiem || p.roleKeys.includes('teacher')),   // Admin kiêm GV vẫn gửi Yêu cầu của tôi (phần GV)
     workChamDiem: support && chamDiem,
     workCx: support && coVaiCx(p) && phamViXemViec(p) === 'het',
+    /* N118: lead BPXL — Công việc chia "Của tôi · Tất cả" như Lead TVV (Tất cả = việc BPXL của mọi BPXL). */
+    workLeadBpxl: work && !phamViXemViec(p) && laLeadBpxl(p),
     xuatMt: coPhamViXuat(phamViXuatMt(p)),
     tutor,
     tutorSua: tutor && can(p, PERMISSIONS.TUTOR_MANAGE, { anyScope: true }),
