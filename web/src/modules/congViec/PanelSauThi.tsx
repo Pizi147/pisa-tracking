@@ -16,8 +16,6 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { laBand } from '../students/StudentPlanPanel.tsx';
 import { PanelBuocTiep, useKhoiPhucThiThat, type TrangThaiBuocTiep } from '../students/PanelBuocTiep.tsx';
-import { HopGiaHan } from '../students/HopGiaHan.tsx';
-import { HanBam } from '../../ui/HanBam.tsx';
 import { duongHoSoHocVien, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, chuGradeKyThi, ketQuaKyThi, ketQuaThiThat, kiemDiemKyThi, kyThiCuaChuongTrinh, ngay, quyCheChotNgayThi, quyCheDungHoc, quyCheKqThiThat, shortDate, luuRoiTiep, thangKe, type HuongSauThi } from '@shared/domain/index.ts';
 import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, PanelLoTrinhMoi, loiHocTiep, thanHocTiep, type GiaTriDung, type GiaTriHocTiep } from '../students/PanelLoTrinhMoi.tsx';
 import { t } from '@shared/i18n/index.ts';
@@ -76,7 +74,6 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   const [loi, setLoi] = useState<string | null>(null);
   const [daChot, setDaChot] = useState<{ gio: string; chu: string } | null>(null);
   const [lichSu, setLichSu] = useState(false);
-  const [giaHan, setGiaHan] = useState(false);
   const [suaKq, setSuaKq] = useState(false);   // đã chọn bước tiếp từ trước → "Sửa" ở PanelBuocTiep về form này
   /* Lúc MỞ panel em đã có bước tiếp chưa — chốt / Hoàn tác ngay trong panel không đổi kiểu panel (bt cũ còn `chon` tới khi tải lại). */
   const [chonLucMo, setChonLucMo] = useState<boolean | null>(null);
@@ -314,7 +311,6 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
             </Truong>
           </>
         )}
-        {giaHan && b.han && <HopGiaHan x={{ cycleId, han: b.han, daGiaHan: b.daGiaHan }} hocVien={em.ten} lop={lop} onClose={() => setGiaHan(false)} onDone={() => { bt.reload(); onDaLam(); }} />}
 
         {/* GD-4c: "Lịch sử" mở panel Lịch sử thay nội dung. LPB-3 (PTA rà #2318): cùng dáng dòng gập "Lịch sử" (mockup L6a), nằm sau Việc con khi có khung việc. */}
         <CuoiThan><div className="[&>.nut-ls]:flex [&>.nut-ls>button]:min-h-[44px]"><NutLichSuGap so={null} mo={false} nhan={em.ten} onClick={() => setLichSu(true)} /></div></CuoiThan>

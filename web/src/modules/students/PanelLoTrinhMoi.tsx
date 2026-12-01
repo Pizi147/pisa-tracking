@@ -111,12 +111,15 @@ export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 
         </div>
       </Truong>
       {/* N126 ⑫: mọi hướng học tiếp chọn được thời gian thi tiếp + kỹ năng học (lưu vào lịch thi HV + môn đăng ký). */}
-      <Truong nhan={t('Thi tiếp')} tuyChon as="div"><OThiTiep value={v.thi} onChange={(thi) => onChange({ ...v, thi })} disabled={disabled} /></Truong>
-      {loTrinh !== null && (
-        <Truong nhan={t('Kỹ năng học')} tuyChon as="div" loi={v.mon?.length === 0 ? t('Chọn ít nhất một môn.') : null}>
-          <NutMon ariaLabel={t('Kỹ năng học')} value={v.mon !== undefined ? v.mon : bt.monDangKy ?? null} disabled={disabled} onChange={(mon) => onChange({ ...v, mon })} />
-        </Truong>
-      )}
+      {/* PTA (rà #2552): hai ô ngắn một hàng ≥ 640 px — khối Học tiếp không cao quá. */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Truong nhan={t('Thi tiếp')} tuyChon as="div"><OThiTiep value={v.thi} onChange={(thi) => onChange({ ...v, thi })} disabled={disabled} /></Truong>
+        {loTrinh !== null && (
+          <Truong nhan={t('Kỹ năng học')} tuyChon as="div" loi={v.mon?.length === 0 ? t('Chọn ít nhất một môn.') : null}>
+            <NutMon ariaLabel={t('Kỹ năng học')} value={v.mon !== undefined ? v.mon : bt.monDangKy ?? null} disabled={disabled} onChange={(mon) => onChange({ ...v, mon })} />
+          </Truong>
+        )}
+      </div>
       {/* N126 ⑫ ("Bỏ chú thích"): "Khi lưu, web sẽ" vào ⓘ — không hộp chữ trong thân. */}
       <span className="self-end"><NutLuat label={t('Khi lưu, web sẽ')} phai>{dong.join(' · ')}</NutLuat></span>
     </div>

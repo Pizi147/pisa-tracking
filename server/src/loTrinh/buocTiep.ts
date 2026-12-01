@@ -21,11 +21,11 @@ import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
 import {
   LOI_TUAN_BAT_DAU, LUA_CHON_SAU_THI, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ghepMucTieu, kiemLopLoTrinhMoi, routeGoiYLoTrinhMoi, tenRoute, tenMonNgan, ngay, LUA_CHON_SAU_THI_CU, NHAN_SAU_THI, PERMISSIONS, chuTargetKck, duongHoSoHocVien, goiYSauThi, huongTiep, nhanDaXong, trangThaiSauThi, tuanHopLe, tuanLich,
   type DongSauThi, type HuongSauThi, type LuaChonSauThi,
-  chuMon, luuMon, type MonVao,
+  chuMon, luuMon, type MonVao, docNgayNhap, canNamGan,
 } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { demoToday } from '../demoConfig.ts';
-import { HttpError, addDays, badRequest, conflict, forbidden, notFound, nowIso, chuTuDo } from '../util.ts';
+import { HttpError, addDays, badRequest, conflict, forbidden, notFound, nowIso, chuTuDo, loi as loiHttp } from '../util.ts';
 import { can, grantPhiaTvv, loadPrincipal, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { archiveStudent, coQuyenBuocTiep, hoanTacHocLai, hoanTacKetThuc, hoanTacTamDung, hocLai, ketThucSangTamDung, setStudentStatus, unarchiveStudent } from '../students/students.ts';
 import { huyLenh, raLenh } from '../classes/lenhChuyen.ts';
@@ -37,6 +37,7 @@ import { closeCasesBySystem, dongPhoiHopLoTrinh, moLaiCaseHeThongDong, moLaiPhoi
 import { ghiBanChup } from './banChup.ts';
 import { docTarget, updateCycle } from '../fasttrack/cycles.ts';
 import { apMonDangKy } from '../fasttrack/monDangKy.ts';
+import { henDienMoc } from '../cases/sosAuto.ts';
 import { COT_SAU_THI, NGAY_CO_KQ } from './cotSauThi.ts';
 import { chuViecTvv, coTheGiuViecTvv, khongTvvDong } from '../worklist/viecTvv.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
@@ -185,10 +186,12 @@ export type ChonBuocTiepVao = {
 /** N126 ⑫: đọc "Thi tiếp" — trống = không đổi; ngày không trước hôm nay, tháng không trước tháng này; sai dạng → 400. */
 export function docThiTiep(v: unknown, homNay: string): string | null {
   if (v === undefined || v === null || v === '') return null;
-  const s = String(v);
-  if (/^\d{4}-\d{2}$/.test(s)) { if (s < homNay.slice(0, 7)) throw badRequest('Tháng thi tiếp không được trước tháng này.'); return s; }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s))) { if (s < homNay) throw badRequest('Ngày thi tiếp không được trước hôm nay.'); return s; }
-  throw badRequest('Thi tiếp: chọn ngày (dd/mm/yyyy) hoặc tháng (mm/yyyy).');
+  /* Rà #2552 ②: CÙNG bộ đọc với Lịch thi / Dự kiến thi (`docDuKienThi`): ngày / tháng có thật, trong ±3 năm (`canNamGan`) — "2027-13", "2027-02-30" → 400
+     NGAY lúc chọn (không để cron Hẹn bắt đầu ném lỗi rồi gỡ cả Bước tiếp). */
+  const t = docNgayNhap(v, homNay, { choThang: true, ...canNamGan(homNay) });
+  if (t.loi || !t.iso) throw loiHttp(400, 'Thi tiếp: {x}', { x: t.loi ?? 'Gõ dạng dd/mm/yyyy hoặc mm/yyyy' });
+  if (t.iso.length === 7 ? t.iso < homNay.slice(0, 7) : t.iso < homNay) throw badRequest('Thi tiếp không được trước hôm nay.');
+  return t.iso;
 }
 /** Cột lịch thi (nhóm `lichThi` của Học tiếp) đang có — Hoàn tác nhận ra lịch do CHÍNH lần chọn đặt (không coi là "dữ liệu lần thi sau"). */
 const chupLichThi = (cycleId: number): Record<string, unknown> => {
@@ -318,7 +321,7 @@ type GhiBuocTiep = {
   /** P7 (N12): lựa chọn panel Lộ trình mới (đường hẹn / lệnh chuyển lớp đọc lại) · Case lộ trình cũ đóng "Kết thúc lộ trình" lần này (Hoàn tác mở lại đúng chúng). */
   loTrinhMoi?: LoTrinhMoiSauThi;
   /** N126 ⑫: "Thi tiếp" của lần chọn (đường hẹn đọc lại) · lịch thi Học tiếp vừa đặt (Hoàn tác nhận ra) · môn đăng ký trước khi Học tiếp đổi (Hoàn tác trả). */
-  thiTiep?: string | null; lichThiDat?: Record<string, unknown>; monCu?: string | null;
+  thiTiep?: string | null; lichThiDat?: Record<string, unknown>; monCu?: string | null; monMoi?: string | null; dongCaseMon?: { chup: ChupCaseDong[]; tinHieu: number[] };
   dongCaseLt?: { chup: ChupCaseDong[]; tinHieu: number[] };
   /** Q-RL3: việc Phối hợp SOS của lộ trình cũ đóng lần này — hoàn tác mở lại. */
   dongPhoiHop?: number[];
@@ -354,13 +357,18 @@ function hoanTac(p: Principal, c: any) {
       /* Target: chỉ trả khi vẫn là Target Học tiếp đặt (người khác đã Sửa Target sau đó → giữ). */
       if (g.targetCu !== undefined && ghepMucTieu(c.target_score ?? null, !!c.khong_cam_ket) === (g.targetMoi ?? null)) updateCycle(p, c.id, { targetScore: g.targetCu ?? '', lyDo: 'Hoàn tác Học tiếp' });
       /* N126 ⑫: môn đăng ký Học tiếp đổi → trả về (chỉ khi vẫn là môn lần chọn đặt). */
-      if (g.monCu !== undefined && c.status === 'active') apMonDangKy(p, c.id, (g.monCu ? JSON.parse(g.monCu) : null) as MonVao);
+      /* Rà #2552 ③ ④: chỉ trả môn khi môn vẫn là môn lần chọn này đặt (người khác vừa sửa ở Môn học → giữ); Case môn bỏ đóng lần này mở lại. */
+      if (g.monCu !== undefined && c.status === 'active' && (c.mon_dang_ky ?? null) === (g.monMoi ?? null)) {
+        apMonDangKy(p, c.id, (g.monCu ? JSON.parse(g.monCu) : null) as MonVao);
+        if (g.dongCaseMon?.chup.length) moLaiCaseHeThongDong({ actorUserId: p.userId, studentId: c.student_id, reason: 'khong_con_hoc_mon', chup: g.dongCaseMon.chup, tinHieu: g.dongCaseMon.tinHieu, lyDo: 'Hoàn tác Học tiếp' });
+      }
       const h =conn.prepare('SELECT cot_json FROM thi_that_lich_su WHERE id = ?').get(g.hocTiep) as any;
       if (h) {
         const cot = JSON.parse(h.cot_json) as Record<string, unknown>;
         const giu = nhomLanSau(c, g.lichThiDat);
         const ten = (Object.keys(NHOM_HOC_TIEP) as (keyof typeof NHOM_HOC_TIEP)[]).filter((n) => !giu.includes(n)).flatMap((n) => NHOM_HOC_TIEP[n]).filter((k) => k in cot);
         if (ten.length) conn.prepare(`UPDATE learning_cycles SET ${ten.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).run(...ten.map((k) => cot[k] ?? null), c.id);
+        if (ten.some((k) => k.startsWith('exam_'))) henDienMoc({ hv: [c.student_id] });   // rà #2552 ⑤: lịch thi trả về → mốc PA quy chế "đến lúc thi" tính lại (như updateCycle)
         if (!giu.includes('kq')) conn.prepare('DELETE FROM thi_that_lich_su WHERE id = ?').run(g.hocTiep);   // KQ lần sau giữ → KQ lần trước ở lại lịch sử
         if (giu.length) writeAudit({ actorUserId: p.userId, action: 'cycle.buoc_tiep', entityType: 'learning_cycle', entityId: c.id,
           before: { buocTiep: 'hoc_tiep' }, after: { _nguon: `Hoàn tác Học tiếp — giữ dữ liệu lần thi sau: ${giu.map((n) => NHAN_NHOM_HOC_TIEP[n]).join(', ')}`, giuLanSau: giu } });
@@ -575,7 +583,11 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
       hocTiep(q, p, c, { tg, mucTieu, lopMoiId, homNay }, ghi);
       /* N126 ⑫: lần thi sau — lịch thi (ngày / tháng) + kỹ năng học; nhớ để Hoàn tác trả đúng. */
       if (thiTiep) { updateCycle(q, c.id, { examDate: thiTiep }); ghi.lichThiDat = chupLichThi(c.id); }
-      if (monHocTiep !== undefined && monHocTiep !== (c.mon_dang_ky ?? null)) { ghi.monCu = c.mon_dang_ky ?? null; apMonDangKy(q, c.id, (monHocTiep ? JSON.parse(monHocTiep) : null) as MonVao); }
+      if (monHocTiep !== undefined && monHocTiep !== (c.mon_dang_ky ?? null)) {
+        ghi.monCu = c.mon_dang_ky ?? null; ghi.monMoi = monHocTiep;
+        const tm = apMonDangKy(q, c.id, (monHocTiep ? JSON.parse(monHocTiep) : null) as MonVao);
+        if (tm.chupCase) ghi.dongCaseMon = tm.chupCase;   // rà #2552 ④: Case môn bỏ đóng lần này — Hoàn tác mở lại
+      }
     } else if (chon === 'lo_trinh_moi' || chon === 'hoc_lai') {
       batDauBangHocLai(q, c, { date: chon === 'lo_trinh_moi' ? homNay : typeof input.date === 'string' && input.date ? input.date : homNay, lopMoiId,
         mucTieu, moLaiLop: input.moLaiLop, lyDo: chon === 'lo_trinh_moi' ? undefined : input.lyDo, thangThi: input.thangThi }, ghi);

@@ -42,4 +42,6 @@ export const EN_THI_THAT = {
   /* N126 ⑫ (vh3): Bước tiếp — thi tiếp + kỹ năng học */
   'Thi tiếp': 'Next exam',
   'Kỹ năng học': 'Skills to study',
+  'Thi tiếp: {x}': 'Next exam: {x}',
+  'Thi tiếp không được trước hôm nay.': 'The next exam cannot be before today.',
 } satisfies Record<string, Dich>;

@@ -10,7 +10,7 @@ import { db, tx } from '../db.ts';
 import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { can, grantPhiaTvv, laAdminCua, type Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { closeCasesBySystem } from '../cases/systemClose.ts';
+import { closeCasesBySystem, type ChupCaseDong } from '../cases/systemClose.ts';
 import { capNhatConOCho } from './conOCho.ts';
 import { setSkillScope } from './skillSchedule.ts';
 import { refreshOutcome } from './attempts.ts';
@@ -34,6 +34,8 @@ export type TomTatMon = {
   khongDuBoMon: boolean;
   /** Các dòng "Khi lưu, web sẽ" (mockup k4) — web hiện nguyên, không tự ghép. */
   dong: string[];
+  /** Rà #2552 ④: Case vừa đóng "Không còn học môn" — Hoàn tác Học tiếp mở lại đúng chúng. */
+  chupCase?: { chup: ChupCaseDong[]; tinHieu: number[] };
 };
 
 const CHUA_THI = new Set(['scheduled', 'absent']);
@@ -132,7 +134,8 @@ export function apMonDangKy(p: Principal, cycleId: number, monVao: MonVao, o: { 
       /* SOS-TAM-PA: Case tạm (cả ô chưa nhận xét) của môn bỏ — tín hiệu của lượt chưa chốt hết căn cứ, thu hồi cùng lúc đóng (không để tín hiệu nối Case đã đóng). */
       conn.prepare(`UPDATE case_signals SET status = 'withdrawn', withdrawn_reason = ?, updated_at = ? WHERE status = 'linked'
           AND case_id IN (SELECT id FROM sos_cases WHERE tam = 1 AND id IN (${caseIds.map(() => '?').join(',')}))`).run(SYSTEM_CLOSE_REASON_LABEL.khong_con_hoc_mon, nowIso(), ...caseIds);
-      closeCasesBySystem({ actorUserId: p.userId, studentId: cy.student_id, reason: 'khong_con_hoc_mon', on: o.ngay ?? demoToday(), caseIds });
+      const cs = closeCasesBySystem({ actorUserId: p.userId, studentId: cy.student_id, reason: 'khong_con_hoc_mon', on: o.ngay ?? demoToday(), caseIds });
+      if (cs.chup.length || cs.withdrawnSignalIds.length) tom.chupCase = { chup: cs.chup, tinHieu: cs.withdrawnSignalIds };
     }
     /* R1-NO-NHO: lượt vừa đổi bài (bỏ task W1 khi W2 đã chấm…) có thể vừa đủ điểm → kết quả + tín hiệu / Case ngay, như khi lưu điểm.
        Chỉ lượt đã có điểm — lượt rỗng không đổi trạng thái / tín hiệu (lô Sửa cả lớp không làm mới hàng chục lượt tương lai). */
