@@ -28,6 +28,7 @@ import { moCaDong } from '../congViec/lamTaiCho.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { CuoiKhoaLop } from './CuoiKhoaLop.tsx';
 import { LichSuThayDoi } from '../../ui/LichSuThayDoi.tsx';
+import { PanelViec60 } from '../../ui/KhungPanel.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const BanGiaoPanel = lazyHop(() => import('./BanGiaoPanel.tsx').then((x) => x.BanGiaoPanel));
@@ -228,7 +229,7 @@ export default function ClassOverviewPage() {
 
   return (
     <div className="page space-y-4 max-sm:space-y-3 max-sm:pb-[100px]">
-      <DauTrangLop data={data} onViec={moViec} onDoiGv={(k) => { setOPc(k); moViec('phan-cong'); }} thanhViec={/* N71: lớp đã kết thúc vẫn hiện việc còn của người xem */ <ThanhViecLop classId={data.id} onDoi={xong} />}
+      <DauTrangLop data={data} onViec={moViec} onDoiGv={(k) => { setOPc(k); moViec('phan-cong'); }} thanhViec={/* N71: lớp đã kết thúc vẫn hiện việc còn của người xem */ <PanelViec60.Provider value><ThanhViecLop classId={data.id} onDoi={xong} /></PanelViec60.Provider>}
         onBanGiao={(o) => { setBg({ mon: o.mon ?? null, lenhId: null, lop: o.lop ?? null }); setViec('ban-giao'); }} onBanGiaoGv={setBgGv} />
 
       <HangTab panelId="ho-so-lop-vung" ariaLabel={t('Hồ sơ lớp')} value={tab}
@@ -241,20 +242,23 @@ export default function ClassOverviewPage() {
         <TabHocVienLop lop={data} cheDo={cheDo} moChon={moChon} onCheDo={(m) => doiThamSo({ 'che-do': m === 'diem' ? null : m, em: null, tuan: null })}
           onDoi={xong} onThemHocVien={() => setViec('hoc-vien')} />
       )}
-      {tab === 'y-thuc' && <ClassYThucCard classId={data.id} thuong={thuong} />}
+      {tab === 'y-thuc' && <PanelViec60.Provider value><ClassYThucCard classId={data.id} thuong={thuong} /></PanelViec60.Provider>}
       {tab === 'phan-tich' && <PhanTichLopTab classId={data.id} />}
-      {tab === 'bao-cao-ph' && <TabBaoCaoPh lopId={data.id} ct={data.programme?.code ?? data.kind} dot={params.get('dot')} onDot={(ma) => doiThamSo({ dot: ma })} viet={params.get('viet') === '1'} onViet={() => doiThamSo({ viet: null })}
-        onDuHet={(ma, du) => setBcDu((x) => (du ? ma : x === ma ? null : x))} onDoiDot={() => { invalidate('/classes'); reload(); }} />}
+      {tab === 'bao-cao-ph' && <PanelViec60.Provider value><TabBaoCaoPh lopId={data.id} ct={data.programme?.code ?? data.kind} dot={params.get('dot')} onDot={(ma) => doiThamSo({ dot: ma })} viet={params.get('viet') === '1'} onViet={() => doiThamSo({ viet: null })}
+        onDuHet={(ma, du) => setBcDu((x) => (du ? ma : x === ma ? null : x))} onDoiDot={() => { invalidate('/classes'); reload(); }} /></PanelViec60.Provider>}
       </div>
 
       {tab !== 'y-thuc' && tab !== 'bao-cao-ph' && data.viewer.coTheXemDiem && <KhoiDiemLop key={data.id} classId={data.id} thuong={thuong} mo={moDiem} onDoi={() => setMoDiem((m) => !m)} yeuCau={yeuCauDiem} />}
 
       {viec === 'lich-su' && <LichSuThayDoi loai="lop" id={data.id} dong2={[data.code]} onClose={dong} />}
       {viec === 'lich-su-gop-y' && <LichSuThayDoi loai="gop-y" id={data.id} dong2={[t('Góp ý hàng tuần'), data.code]} onClose={dong} />}
+      {/* ĐB-2 (N115): panel việc Bàn giao rộng 60 % như Công việc. */}
+      <PanelViec60.Provider value>
       {viec === 'ban-giao' && <BanGiaoPanel classId={bg.lop ?? data.id} mon={bg.mon} lenhId={bg.lenhId} onClose={dong} onDone={xong} />}
       {/* BAN-GIAO-2: chuông "Đã có bàn giao" khi em chưa vào lớp (GV lớp mới chưa xem được hồ sơ em) — đọc phiếu theo lệnh tại trang lớp. */}
       {bgLenh > 0 && <BanGiaoPanel docLenh={bgLenh} onClose={() => doiThamSo({ 'ban-giao': null })} onDone={() => {}} />}
       {bgGv !== null && <BanGiaoGvPanel id={bgGv} onClose={() => setBgGv(null)} onDone={xong} />}
+      </PanelViec60.Provider>
       {(viec === 'thong-tin' || viec === 'phan-cong') && (
         <ThongTinLopPanel lop={data} phan={viec === 'phan-cong' ? 'phan-cong' : null} onClose={dong} onDone={xong} oMo={viec === 'phan-cong' ? oPc : null}
           onChuyenTiep={thuong && data.viewer.coTheChuyenTiep ? () => moViec('chuyen-tiep') : undefined} />

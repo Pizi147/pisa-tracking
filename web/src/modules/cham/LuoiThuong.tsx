@@ -197,7 +197,9 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
     inflight.current.add(skill);
     tt.batDau(skill);
     try {
-      const r = await api.put<any>(`/regular/attempts/${attemptId}/scores/${skill}${thamSoHang(hangLuoi)}`, body, taiCho && !opts.nem ? { hoi: hoiCho.hoi } : undefined);
+      const r = await api.put<any>(`/regular/attempts/${attemptId}/scores/${skill}${thamSoHang(hangLuoi)}`, body,
+        /* PTA rà #2438: đang hỏi = CHƯA lưu — bỏ "Đang lưu…" của ô; trả lời Ghi đè thì gửi lại, Giữ thì `laGiuDiem` dọn. */
+        taiCho && !opts.nem ? { hoi: (cau, nut, khong) => { tt.bo(skill); return hoiCho.hoi(cau, nut, khong); } } : undefined);
       /* Không `invalidate('/cham')`: Lịch Test tự tải lại dải số GỘP 1,5 s sau lần lưu cuối (PR-UX1 Q14) qua `onReload` —
          tải lại mỗi ô làm nặng Turso. Lưới (`/classes/:id/cham`) vẫn tải lại qua `/classes`. */
       /* W1: điểm thường → gộp vô hiệu 1,5 s; "-" (vắng, đổi lịch) → ngay. PR-S6F-a: badge /my-work vẫn tải lại sau khi nhập điểm. */
@@ -782,8 +784,9 @@ export function KetQua({ row, sheet, anCase = false, anTyLe = false, motDong = f
       ...cases.map((c) => `Case ${du(c.skill)} · ${dich(caseStatusLabel(c.status))}`)].filter(Boolean).join(' · ');
     return (
       <span className="kq-mot-dong inline-flex items-center whitespace-nowrap" title={tieuDe}>
-        <span aria-hidden className={`kq-ngan font-semibold ${mau}`}>{dau ?? '–'}</span>
-        <span className={`kq-day text-[14px] ${dau ? `font-semibold ${mau}` : 'font-medium text-faint'}`}>{chu}</span>
+        {/* ĐB-2 (N98, như lưới FT CV-4): chưa có / chưa đủ điểm → ô trống (ô điểm trống đã nói); "Đã huỷ" vẫn hiện. Tên đọc màn giữ chữ. */}
+        <span aria-hidden className={`kq-ngan font-semibold ${mau}`}>{dau ?? ''}</span>
+        <span className={`kq-day text-[14px] ${dau ? `font-semibold ${mau}` : nhan === 'chua-co' && r.required === 0 && r.daHuy?.length ? 'font-medium text-faint' : 'sr-only'}`}>{chu}</span>
       </span>
     );
   }
