@@ -499,7 +499,8 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
 
   const patch = (b: object) => ghi(async () => {
     const moi = await api.patch<any>(`/mgmt-tasks/${data.id}`, { ...b, phienBan: data.updatedAt });
-    setBan(moi); xong();
+    /* KC-1 (N126 ⑨): đổi người / hạn / theo dõi KHÔNG phải "xong" — chỉ làm mới danh sách Vận hành; Công việc áp vào dòng qua `BaoDoiViec` (khối chung). */
+    setBan(moi); invalidate('/mgmt-tasks');
     return khoiCua(moi);
   });
   const thaoTac: ThaoTacKhoi = {
@@ -519,7 +520,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
     }),
     datKhan: (_g, bat) => ghi(async () => {
       const moi = await api.post<any>(`/giao-viec/van_hanh/${data.id}/khan`, { khan: bat, khanCu: !bat });
-      setBan(moi); xong(); invalidate('/my-work');
+      setBan(moi); invalidate('/mgmt-tasks'); invalidate('/my-work');   // KC-1: Khẩn không phải "xong"
       return khoiCua(moi);
     }),
   };

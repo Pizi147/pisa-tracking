@@ -101,6 +101,12 @@ const thaoTacChung: ThaoTacKhoi = {
 export const lamMoiGiaoViec = (sid?: number | null) => lamMoiYThucTheo(['/my-work', '/tong-quan', '/students', '/y-thuc', '/classes'], { studentIds: [sid] });
 /** P1-02 (AUDIT-2111): Đổi người / Hoàn tác đổi người — báo danh sách Công việc giữ panel (việc rời "Của tôi"), KHÔNG qua `onDaDoi` (không tính "xong"). */
 export const BaoDaGiao = createContext<(() => void) | null>(null);
+/**
+ * KC-1 (N126 ⑨): đổi THUỘC TÍNH việc (Khẩn · hạn · theo dõi · mô tả · kết quả) KHÔNG phải "đã làm xong" — danh sách Công việc (panel đang mở, chưa tải lại — T8)
+ * áp ngay Khẩn / hạn vào dòng đang hiện (nhãn "Khẩn", lên đầu mục), không giấu dòng. `moLai` = vừa bấm lại Hoàn thành → dòng hiện lại.
+ */
+export type DoiViec = { loai: string; id: number; khan: boolean; han: string | null; moLai?: boolean };
+export const BaoDoiViec = createContext<((v: DoiViec) => void) | null>(null);
 
 /** Đọc khối + bản máy chủ vừa trả sau thao tác (`dat`) — không GET lại. */
 export function useGiaoViec(loai: LoaiGiao, id: number | null | undefined) {
@@ -162,7 +168,14 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   const nutDoi = useRef<HTMLButtonElement>(null);
   const [vuaGiao, setVuaGiao] = useState<{ chu: string; het: number } | null>(null);
   const [loi, setLoi] = useState<Loi | null>(null);
-  const daDoi = (moi: KhoiGv) => { dat(moi); lamMoiGiaoViec(moi.studentId); onDaDoi?.(); };
+  const baoDoi = useContext(BaoDoiViec);
+  /* KC-1: `onDaDoi` (nơi gọi = "đã làm", panel tải lại phần của nó) CHỈ khi đổi TRẠNG THÁI (Hoàn thành / mở lại); đổi thuộc tính chỉ báo danh sách áp vào dòng.
+     Báo danh sách SAU `onDaDoi`: mở lại → dòng vừa bị giấu như "đã xong" hiện lại (cập nhật trạng thái chạy theo thứ tự). */
+  const daDoi = (moi: KhoiGv, doiTrangThai = false) => {
+    dat(moi); lamMoiGiaoViec(moi.studentId);
+    if (doiTrangThai) onDaDoi?.();
+    baoDoi?.({ loai: moi.loai, id: moi.id, khan: !!moi.khan, han: moi.han, moLai: doiTrangThai && !moi.hoanThanh?.xong });
+  };
   const baoDaGiao = useContext(BaoDaGiao);
   const daGiao = (moi: KhoiGv) => { dat(moi); lamMoiGiaoViec(moi.studentId); baoDaGiao?.(); };
 
@@ -210,7 +223,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   const doiHoanThanh = async (xong: boolean, choHoanTac = true) => {
     setDangHt(true); setLoi(null);
     try {
-      daDoi(await (thaoTac.hoanThanh ?? thaoTacChung.hoanThanh!)(g, xong));
+      daDoi(await (thaoTac.hoanThanh ?? thaoTacChung.hoanThanh!)(g, xong), true);
       if (choHoanTac) toast.hoanTac(xong ? t('Xong') : t('Đã mở lại việc'), () => void doiHoanThanh(!xong, false), { key: `ht:${g.loai}:${g.id}` });
     } catch (e: any) { setLoi(loiCua(e)); if (loiCua(e).xungDot) reload(); } finally { setDangHt(false); }
   };

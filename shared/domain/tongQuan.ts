@@ -108,6 +108,15 @@ export const nhomViecTvvCua = (loai: string): NhomViecTvv => NHOM_TVV_CUA_LOAI[l
 
 /** KHAN (N84): dòng đang Khẩn cấp — dòng gộp khẩn khi có việc khẩn bên trong. Việc con của việc khẩn (`chaKhan`) KHÔNG tính. */
 export const laKhan = (it: { khan?: boolean; con?: readonly { khan?: boolean }[] | null }): boolean => !!it.khan || !!it.con?.some((c) => c.khan);
+/** KHAN (N84): khoá dòng Công việc → việc giao (`loai`, id) — cùng khoá `dongViecGiao` / dòng theo luật cùng loại; việc khung theo `khungViec`. Máy chủ + web dùng chung (KC-1). */
+const KHOA_GIAO: readonly [RegExp, string][] = [[/^mgmt:(\d+)$/, 'van_hanh'], [/^bao-ph:(\d+)$/, 'bao_ph'], [/^nhan_tin:(\d+)$/, 'nhan_tin'],
+  [/^yt_tra_lai:(\d+)$/, 'tra_lai'], [/^phoi_hop_viec:(\d+)$/, 'phoi_hop'], [/^yt_xu_ly:(\d+)$/, 'xu_ly'], [/^yt_thuc_hien:(\d+)$/, 'da_thuc_hien'],
+  [/^yt_hoi_tinh_hinh:(\d+)$/, 'tinh_hinh'], [/^meeting_(?:xep_lich|ket_qua):(\d+)$/, 'meeting']];
+export const giaoCuaDong = (it: { key: string; khungViec?: { loai: string; id: number | null } | null }): [string, number] | null => {
+  if (it.khungViec?.id) return [it.khungViec.loai, it.khungViec.id];
+  for (const [re, loai] of KHOA_GIAO) { const m = re.exec(it.key); if (m) return [loai, Number(m[1])]; }
+  return null;
+};
 export type ViecGom = { group: string; urgency: 'overdue' | 'today' | 'normal'; due: string | null; key?: string; hangMuc?: string | null;
   /** KHAN (N84): việc Khẩn cấp lên đầu mục (`laKhan`). */ khan?: boolean; con?: readonly { khan?: boolean }[] | null };
 export type NhomViecXem<T> = {

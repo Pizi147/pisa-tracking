@@ -56,7 +56,8 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
     : [t('{n} HV', { n: nt.em.length }), tuanVao.length === 1 ? t('vào {tuan}', { tuan: tuanLich(tuanVao[0], hn) }) : null].filter(Boolean).join(' · ')) : null;
   const dau = dauViec({ lop: nt?.lop.code ?? it.classCode, ngCanh: [loaiChu, ngCanh].filter(Boolean).join(' · ') || null });
 
-  const datKhoi = (k: KhoiGv) => setBan((cu) => (cu ? { ...cu, ...k } : cu));
+  /* KC-1: ghép lên bản đang hiện (lần đổi đầu `ban` còn null — trước đây mất, được che bởi tải lại khi đổi thuộc tính). */
+  const datKhoi = (k: KhoiGv) => setBan((cu) => { const goc = cu ?? data; return goc ? { ...goc, ...k } : goc; });
   const hoanTac = async () => {
     try { setBan(await api.post<KhoiNhanTin>(`${DUONG(id!)}/mo-lai`)); onDaLam(); toast.push('ok', t('Đã hoàn tác')); }
     catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); reload(); }

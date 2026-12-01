@@ -34,7 +34,7 @@ import type { WorkItem } from './mywork.ts';
 import { VAI_GIAO_VIEC } from '../platform/timNguoi.ts';
 import { CON_VAI_BPXL, KHONG_TVV_SQL, conVaiO, headCua, headGdcnO, nguoiNhanTuDong } from './nguoiNhan.ts';
 import { nhanTinHetHieuLuc } from '../classes/lienPhongBan.ts';
-import { VAI_GDCN, VAI_LEAD_TVV, nhanTienDoVh, tenMon, tuanLich } from '../../../shared/domain/index.ts';
+import { VAI_GDCN, VAI_LEAD_TVV, giaoCuaDong as giaoCuaDongChung, nhanTienDoVh, tenMon, tuanLich } from '../../../shared/domain/index.ts';
 import { BANG_KHUNG, CN_KHUNG, KHUNG_CO_QUYEN, KHUNG_KHONG_BPXL, LOAI_KHUNG, NHAN_KHUNG, SID_KHUNG, giaoCua, giaoKhung, laKhung, type GiaoKhung, type LoaiKhung } from './khungViec.ts';
 import { docViecKhung, docViecKhungLo, type ViecKhung } from './khungDoc.ts';
 import { coTheChotLoTrinh } from '../classes/quyenChuyenLop.ts';
@@ -1778,20 +1778,26 @@ export function viecTayXongCuaToi(uid: number, tu: string, today: string): (Work
 
 const urgencyOf = (han: string | null, today: string) => (!han ? 'normal' : han < today ? 'overdue' : han === today ? 'today' : 'normal') as WorkItem['urgency'];
 
-/** KHAN (N84): khoá dòng Công việc → việc giao (`loai`, id) — cùng khoá `dongViecGiao` / dòng theo luật cùng loại; việc khung theo `khungViec`. */
-const KHOA_GIAO: readonly [RegExp, LoaiTheoDoi][] = [[/^mgmt:(\d+)$/, 'van_hanh'], [/^bao-ph:(\d+)$/, 'bao_ph'], [/^nhan_tin:(\d+)$/, 'nhan_tin'],
-  [/^yt_tra_lai:(\d+)$/, 'tra_lai'], [/^phoi_hop_viec:(\d+)$/, 'phoi_hop'], [/^yt_xu_ly:(\d+)$/, 'xu_ly'], [/^yt_thuc_hien:(\d+)$/, 'da_thuc_hien'],
-  [/^yt_hoi_tinh_hinh:(\d+)$/, 'tinh_hinh'], [/^meeting_(?:xep_lich|ket_qua):(\d+)$/, 'meeting']];
-export const giaoCuaDong = (it: WorkItem): [LoaiTheoDoi, number] | null => {
-  if (it.khungViec?.id) return [it.khungViec.loai, it.khungViec.id];
-  for (const [re, loai] of KHOA_GIAO) { const m = re.exec(it.key); if (m) return [loai, Number(m[1])]; }
-  return null;
-};
+/** KHAN (N84): khoá dòng → việc giao — một hàm chung với web (`shared/domain/tongQuan.ts`). */
+export const giaoCuaDong = (it: WorkItem) => giaoCuaDongChung(it) as [LoaiTheoDoi, number] | null;
 /**
  * KHAN (N84): gắn cờ `khan` (việc đang khẩn) + `chaKhan` (việc con của việc tay đang khẩn — chỉ chữ nhỏ, không vào lọc Khẩn cấp) cho dòng Công việc.
  * MỘT câu theo khoá chính `viec_khan` cho mọi dòng giao được của request (dòng theo luật lẫn dòng đã giao); không dòng nào giao được → 0 câu.
  */
 export function ganKhan(items: WorkItem[]): void {
+  /* KC-1 (N126 ⑨): Bàn giao môn chưa có người giao / hạn → `khungViec.id` null (banGiao chỉ gắn id khi có giao) nên cờ Khẩn không lên dòng.
+     Tìm id khung theo lớp × môn đầu của khoá (`ban_giao_mon:<lớp>:<môn,…>` — cùng môn panel mở) — một câu, chỉ khi có dòng như vậy. */
+  const thieu = items.filter((it) => it.khungViec?.loai === 'ban_giao_mon' && it.khungViec.id == null && it.key.startsWith('ban_giao_mon:'));
+  if (thieu.length) {
+    const lop = [...new Set(thieu.map((it) => Number(it.key.split(':')[1])))];
+    const id = new Map((db().prepare(`SELECT id, lop_id || ':' || mon AS k FROM viec_ban_giao_mon WHERE lop_id IN (SELECT value FROM json_each(?))`)
+      .all(JSON.stringify(lop)) as { id: number; k: string }[]).map((r) => [r.k, r.id]));
+    for (const it of thieu) {
+      const [, l, mon] = it.key.split(':');
+      const x = id.get(`${l}:${(mon ?? '').split(',')[0]}`);
+      if (x) it.khungViec = { loai: 'ban_giao_mon', id: x };
+    }
+  }
   const can = new Set<string>();
   for (const it of items) {
     const g = giaoCuaDong(it);
