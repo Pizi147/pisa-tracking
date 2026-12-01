@@ -8,7 +8,7 @@ import { Empty, ErrorState, SectionNote, Skeleton, Th } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { HangLichMt, sauNgayThi, type BangLichMt } from './HangLichMt.tsx';
 import { t } from '@shared/i18n/index.ts';
-import { ngay } from '@shared/domain/index.ts';
+import { ngay, tuanLich } from '@shared/domain/index.ts';
 import { baoXepCoHoanTac } from '../test/keHoach/hoanTacXep.ts';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const HopKyNang = lazyHop(() => import('../test/keHoach/HopKyNang.tsx').then((x) => x.HopKyNang));
@@ -61,6 +61,16 @@ export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, o
   /* MT-QUA-THI (PTA 26/11): ngày thi cụ thể (thi thật đã nhập, không thì dự kiến — như `ngayThiSauThi`) ở đầu panel; Head dời MT về trước ngày này. */
   const ngayThi: string | null = (cycle.data?.thi_that_ngay ?? cycle.data?.exam_date ?? null)?.slice(0, 10) ?? null;
   const soSauThi = rows.filter((r) => sauNgayThi(r.luot, ngayThi)).length;
+  /* N130 (chủ SP 02/12): mỗi tuần MỘT lượt MT / HV — dữ liệu cũ còn hai lượt chưa thi cùng tuần → nói ở đầu bảng (việc QL "Xếp lại MT trùng tuần" mở panel này). */
+  const trungTuan = (() => {
+    const m = new Map<string, number[]>();
+    for (const r of rows) {
+      const l = r.luot;
+      if (!l || l.lichSu || (l.trangThai !== 'da-xep' && l.trangThai !== 'chua-xep')) continue;
+      for (const w of new Set(l.kyNang.filter((k) => !k.daThi && k.weekStart).map((k) => k.weekStart!.slice(0, 10)))) m.set(w, [...(m.get(w) ?? []), r.attemptNo]);
+    }
+    return [...m].filter(([, a]) => a.length > 1).sort(([a], [b]) => a.localeCompare(b));
+  })();
 
   return (
     <KhungPanel tieuDe={t('Lịch MT')} hocVien={studentName} rong="rong" onDong={hopMo ? () => { /* Esc đóng hộp xếp lịch trước */ } : onClose}
@@ -85,8 +95,13 @@ export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, o
                 {/* OV-11d (HV-22): không áp được thì nói lý do bằng chữ (không nút mờ). */}
                 {!bang?.coTheXep ? <span className="text-xs text-slate-400">{t('Head xếp lịch MT')}</span>
                   : actionable ? <button className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={applyPlan}>{t('Áp lịch cho {n} lượt', { n: actionable })}</button>
-                  : <span className="text-xs text-slate-400">{t('Lịch đã đúng')}</span>}
+                  : !trungTuan.length && <span className="text-xs text-slate-400">{t('Lịch đã đúng')}</span>}
               </div>
+              {trungTuan.map(([w, ds]) => (
+                <p key={w} className="mb-2 text-sm font-semibold text-late">
+                  {t('{mt} cùng tuần {tuanLich} — mỗi tuần một lượt MT, xếp lại một lượt', { mt: ds.map((n) => `MT${n}`).join(' · '), tuanLich: tuanLich(w) })}
+                </p>
+              ))}
 
               {!startPeriodId ? (
                 <Empty title={t('Chưa có Tuần bắt đầu')} hint={t('Điền Tuần bắt đầu ở Sửa thông tin — lịch MT đề xuất hiện ngay ở đây.')}

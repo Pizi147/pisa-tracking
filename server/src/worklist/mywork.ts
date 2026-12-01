@@ -1825,19 +1825,20 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* N130 (chủ SP 02/12 khuya): dữ liệu CŨ có hai lượt MT của cùng HV cùng một tuần — KHÔNG tự sửa; QL (người duyệt Case trong phạm vi) có việc
      "Xếp lại MT trùng tuần" (mở Lịch MT của lộ trình như Xếp lịch MT). MỘT câu (chỉ khi xem người khác — QL / QT). */
   if (xemNguoiKhac && co('missing_data')) {
-    const trung = docNho(`SELECT a.student_id sid, s.full_name, pr.week_start w, (SELECT c.code FROM classes c WHERE c.id = (SELECT e.class_id FROM enrollments e WHERE e.student_id = a.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1)) ma_lop, MIN(a.cycle_id) cy, GROUP_CONCAT(DISTINCT a.attempt_no) mt,
-          (SELECT e.class_id FROM enrollments e WHERE e.student_id = a.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) lop
-        FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND ${HV_DANG_HOC_SQL('s')}
-        JOIN attempt_skills ask ON ask.attempt_id = a.id AND ask.sit_status != 'cancelled' AND ask.sit_status != 'sat'
-        JOIN report_periods pr ON pr.id = ask.planned_period_id
-       WHERE a.kind = 'mock' AND a.status != 'cancelled' AND pr.week_start >= ?
-       GROUP BY a.student_id, pr.week_start HAVING COUNT(DISTINCT a.id) > 1 ORDER BY pr.week_start`, mondayOfDate(today)) as any[];
+    const trung = docNho(`SELECT t.*, c.code ma_lop, c.branch_id cn FROM (
+        SELECT a.student_id sid, s.full_name, pr.week_start w, MIN(a.cycle_id) cy, GROUP_CONCAT(DISTINCT a.attempt_no) mt,
+               (SELECT e.class_id FROM enrollments e WHERE e.student_id = a.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) lop
+          FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND ${HV_DANG_HOC_SQL('s')}
+          JOIN attempt_skills ask ON ask.attempt_id = a.id AND ask.sit_status != 'cancelled' AND ask.sit_status != 'sat'
+          JOIN report_periods pr ON pr.id = ask.planned_period_id
+         WHERE a.kind = 'mock' AND a.status != 'cancelled' AND pr.week_start >= ?
+         GROUP BY a.student_id, pr.week_start HAVING COUNT(DISTINCT a.id) > 1) t
+       LEFT JOIN classes c ON c.id = t.lop ORDER BY t.w`, mondayOfDate(today)) as any[];
     for (const r of trung) {
-      const lop = r.lop ? bangLop().get(r.lop) : undefined;
-      if (f.branchId && lop?.branchId !== f.branchId) continue;
+      if (f.branchId && r.cn !== f.branchId) continue;
       if (!can(p, PERMISSIONS.CASE_APPROVE, { classId: r.lop ?? undefined, studentId: r.sid })) continue;
       const mts = String(r.mt).split(',').map((x) => `MT${x}`).sort().join(' · ');
-      const minh = giuQl(lop?.branchId ?? null);
+      const minh = giuQl(r.cn ?? null);
       if (!minh && !tatCa) continue;
       items.push({
         key: `mt-trung:${r.sid}:${r.w}`, group: 'missing_data', urgency: 'normal',

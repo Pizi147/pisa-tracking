@@ -1367,6 +1367,7 @@ const EN_B_MAY = {
   'mỗi tuần một lượt MT, xếp lại một lượt': 'one MT per week — reschedule one of them',
   'Trùng tuần': 'Same week',
   '{tuan} đã có MT{n}': '{tuan} already has MT{n}',
+  '{mt} cùng tuần {tuanLich} — mỗi tuần một lượt MT, xếp lại một lượt': '{mt} in the same week {tuanLich} — one MT per week, reschedule one of them',
   'Khôi phục kỹ năng {skillName}': 'Restore {skillName} paper',
   'Chỉ Head mới khôi phục được kỹ năng đã huỷ và đặt tuần mới.': 'Only Heads can restore a cancelled paper and set a new week.',
   'Kỹ năng không hợp lệ.': 'Invalid skill.',

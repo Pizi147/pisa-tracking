@@ -767,14 +767,18 @@ export function checkWeekVsNeighbours(input: {
     }
   }
   /* N130 (chủ SP 02/12 khuya): mỗi tuần tối đa MỘT lượt MT cho một HV — tuần đã có lượt MT khác (mọi lộ trình của HV, chưa huỷ) → CHẶN, lý do tại ô. */
-  const blockers = input.kind === 'mock' ? mtKhacCungTuan(input.cycleId, input.excludeAttemptId, input.newWeekStart).map((n) => `${tuanLich(input.newWeekStart)} đã có MT${n}`) : [];
+  /* 0 câu thêm: dùng lịch các lượt cùng lộ trình đã đọc ở trên (MT của HV nằm trong lộ trình đang chạy; Kế hoạch Test / xem trước hàng loạt gọi hàm này cho từng ô). */
+  const blockers = input.kind === 'mock'
+    ? [...new Set(skillRows.filter((r) => r.kind === 'mock' && r.week_start === input.newWeekStart).map((r) => r.attempt_no as number))].sort((a, b) => a - b)
+      .map((n) => `${tuanLich(input.newWeekStart)} đã có MT${n}`)
+    : [];
   /* RKC: thứ tự lượt thành cảnh báo (xem trên). */
   return { blockers, warnings: [...canhBao, ...warnings], thuTu: canhBao };
 }
 
 /**
  * N130: số lượt MT KHÁC (chưa huỷ, có kỹ năng chưa huỷ) của CÙNG HV đã ở tuần `weekStart` — bỏ lượt `boLuot` (lượt đang xếp). MỘT câu.
- * Dùng chung: chặn xếp / sửa lịch (`checkWeekVsNeighbours`), dời do vắng tìm tuần trống (`tuanTrongChoMt`), lịch mặc định bỏ qua tuần trùng.
+ * Dùng ở dời do vắng (tìm tuần trống) và lịch mặc định (bỏ qua tuần trùng); chặn xếp / sửa lịch tính từ dòng đã đọc của `checkWeekVsNeighbours`.
  */
 export function mtKhacCungTuan(cycleId: number, boLuot: number | null, weekStart: string): number[] {
   return (db().prepare(

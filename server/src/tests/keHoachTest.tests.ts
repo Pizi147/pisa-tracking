@@ -67,13 +67,13 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     return [] as any[];
   }
 
-  check('T15 → LUAT-NX-MT · Trùng tuần CUỐI của MT TRƯỚC không chặn (chủ SP 22/10)', () => {
+  check('T15 → N130 · Trùng tuần CUỐI của MT TRƯỚC → CHẶN "đã có MT2" (chủ SP 02/12 thay LUAT-NX-MT 22/10)', () => {
     const [mt1, mt2, mt3] = threeConsecutiveMocks();
     const mt2Week = week.periodById(mt2.planned_period_id)!.week_start;
     const check = skillSchedule.checkSkillWeekMove({
       attemptId: mt3.attemptId, skill: 'listening', newWeekStart: mt2Week,
     });
-    assert(check.blockers.length === 0, `Dời MT3 trùng tuần cuối MT2 không còn bị chặn, đang ra: ${JSON.stringify(check)}`);
+    assert(check.blockers.some((b: string) => b.includes(`đã có MT${mt2.attempt_no}`)), `N130: dời MT3 trùng tuần MT2 phải chặn, đang ra: ${JSON.stringify(check)}`);
   });
 
   check('T15 → RKC · Đợt CHƯA TẠO (MT4 mới) xếp trùng tuần MT3 → checkWeekVsNeighbours CẢNH BÁO cần xác nhận (không chặn)', () => {
