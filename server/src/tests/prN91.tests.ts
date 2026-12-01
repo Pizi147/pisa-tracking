@@ -111,11 +111,18 @@ export async function runPrN91Tests(t: any) {
     assert(con().every((n) => n === 0), `còn sót dữ liệu việc chính sau xoá HV: ${con()}`);
   }));
 
-  check('N91-5 · việc chính TỰ XONG khi mọi việc con xong / bỏ (lịch sử "Tự xong theo việc con"); dòng việc chính chỉ hiện cho GVCN khi GVCN không còn việc con (không cộng đôi); không vào sổ nghĩa vụ', () => thu(() => {
+  check('N91-5 · việc chính TỰ XONG khi mọi việc con xong / bỏ (lịch sử "Tự xong theo việc con"); YT-3 (PTA 02/12): dòng việc chính "SOS · {HV}" LUÔN có, việc con của GVCN lồng dưới (`dong`, đếm theo việc con — không cộng đôi); không vào sổ nghĩa vụ', () => thu(() => {
     const l = lenSos();
     const p = loadPrincipal(l.gvcn);
     const coCha = () => items(p).some((i) => i.key === `sos_cha:${l.id}` && i.mine);
-    assert(!coCha(), 'GVCN còn việc con mà vẫn có dòng việc chính');
+    assert(coCha(), 'GVCN còn việc con → vẫn phải có dòng việc chính (YT-3)');
+    {
+      xoaNho();
+      const w = myWork(p, {}) as any;
+      const cha = w.dong.find((x: any) => x.key === `sos_cha:${l.id}`);
+      assert(cha?.con?.some((c: any) => c.key === `phoi_hop_viec:${l.gm.id}`), `việc con của GVCN lồng dưới việc chính: ${JSON.stringify(cha?.con?.map((c: any) => c.key))}`);
+      assert(d.donViDem([cha]).length === cha.con.length, 'đếm theo việc con, không cộng thêm việc chính');
+    }
     ph.confirmCoordination(p, l.gm.id, { performedOn: TODAY, note: 'Đã meeting với em' });
     ph.confirmCoordination(p, l.cx.id, { performedOn: TODAY, note: 'Cần họp CX với em' });
     xoaNho();

@@ -77,7 +77,7 @@ export async function runPrOv5aTests(t: YThucTestKit) {
       assert(it && !it.con && it.group === 'ghi_nhan_xet' && it.tieuDe === `Mô tả Case · Reading · MT1 · ${x.ten}` && it.luot === 'mt:1' && it.kn === 'reading',
         `dòng ${x.ten}: ${JSON.stringify(it && { k: it.key, t: it.tieuDe, l: it.luot, kn: it.kn, con: !!it.con })}`);
     }
-    const phang = (w.dong as any[]).flatMap((x) => x.con ?? [x]).map((x) => x.key).sort();
+    const phang = (w.dong as any[]).flatMap((x) => d.laCuaDong(x)).map((x: any) => x.key).sort();   // YT-3: việc chính SOS giữ dòng + việc con
     assert(JSON.stringify(phang) === JSON.stringify((w.items as any[]).map((x) => x.key).sort()), 'dòng không phủ đúng mọi việc');
     assert(w.summary.total === w.dong.length, 'badge ≠ số dòng');
   }));

@@ -205,11 +205,14 @@ export async function runPrOv12hTests(t: any) {
     return loadPrincipal(acc.id);
   })(); })();
 
-  check('PHV2-1 · Công việc GVCN: một dòng mỗi (lớp × việc), tên việc + số HV + tên HV; không thẻ điểm', () => thu(() => {
-    const { studentId } = meeting(addDays(TODAY, -1), 'gvcn_meeting');
-    const it = dongPhoiHop(gvcn());
-    assert(it && it.key === `phoi_hop_sos:${LOP}:gvcn_meeting` && it.count === 1, `dòng: ${JSON.stringify(it && { k: it.key, n: it.count })}`);
-    assert(it.emIds?.[0] === studentId && it.emTen?.length === 1 && it.phoiHop?.khoa === 'gvcn_meeting' && !('theSos' in it), `HV: ${JSON.stringify(it.emIds)}`);
+  check('PHV2-1 → YT-3 (N91 một mô hình) · Công việc GVCN: mỗi việc của HV là MỘT việc con `phoi_hop_viec:{id}` (không dòng lô lớp × việc), lồng dưới "SOS · {HV}" ở `dong`', () => thu(() => {
+    const { id, studentId } = meeting(addDays(TODAY, -1), 'gvcn_meeting');
+    const w = mywork.myWork(gvcn());
+    assert(!w.items.some((x: any) => String(x.key).startsWith(`phoi_hop_sos:${LOP}:`)), 'còn dòng lô lớp × việc');
+    const it = w.items.find((x: any) => x.key === `phoi_hop_viec:${id}`);
+    assert(it && it.viecId === id && it.studentId === studentId && it.ten === 'GVCN meeting với HV' && it.phoiHop?.khoa === 'gvcn_meeting' && typeof it.chaSos === 'number', `việc con: ${JSON.stringify(it && { k: it.key, cha: it.chaSos, ten: it.ten })}`);
+    const cha = w.dong.find((x: any) => x.key === `sos_cha:${it.chaSos}`);
+    assert(cha && cha.con?.length === 1 && cha.con[0].key === it.key && cha.studentId === studentId && !w.dong.some((x: any) => x.key === it.key), `dòng việc chính lồng việc con: ${JSON.stringify(cha && { con: cha.con?.map((c: any) => c.key) })}`);
   }));
 
   check('PHV2-2 · GVCN xác nhận Meeting CX → việc TVV (hạn + 4, nhóm phoi_hop_tvv); TVV ghi ≥ 10 ký tự; Đưa lại khi đã ghi → giữ KQ, việc "Đã bỏ"; xác nhận lại → mở', () => thu(() => {
@@ -331,8 +334,9 @@ export async function runPrOv12hTests(t: any) {
     const qt = apGocNhin(loadPrincipal(P.admin.userId), 'manager');
     assert(qt.gocNhin === 'manager' && qt.grants.every((g: any) => g.roleKey === 'manager'), 'góc nhìn QL');
     for (const [ten, p] of [['QL', P.mbManager], ['QT góc nhìn QL', qt]] as const) {
-      const it = dongPhoiHop(p, { nguoi: 'tat-ca' });
-      assert(it && it.count === 2 && !it.mine && it.ownerId === gvcn().userId && it.lamThay === true, `${ten} dòng gộp: ${JSON.stringify(it && { n: it.count, m: it.mine, lt: it.lamThay })}`);
+      /* YT-3 (N91): hai HV = hai việc con (mỗi HV một việc chính), không còn dòng gộp lớp × việc. */
+      const ds = mywork.myWork(p, { nguoi: 'tat-ca' }).items.filter((x: any) => x.group === 'phoi_hop_sos' && x.classId === LOP && String(x.key).startsWith('phoi_hop_viec:'));
+      assert(ds.length === 2 && ds.every((it: any) => !it.mine && it.ownerId === gvcn().userId && it.lamThay === true), `${ten} việc con: ${JSON.stringify(ds.map((it: any) => ({ k: it.key, m: it.mine, lt: it.lamThay })))}`);
       const rows = phoiHop.coordinationOfClass(p, LOP).rows;
       assert(rows.filter((r: any) => [a.studentId, sid2].includes(r.studentId)).length === 2 && rows.every((r: any) => r.canAct), `${ten} thấy 2 HV, làm được`);
     }

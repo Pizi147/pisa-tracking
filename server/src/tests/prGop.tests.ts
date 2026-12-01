@@ -96,7 +96,7 @@ export async function runPrGopTests(t: YThucTestKit) {
 
   /* ---------------------------------------------------------------- máy chủ: myWork trả `dong`, summary đếm dòng */
   const kiemDong = (w: any, ten: string) => {
-    const phang = (w.dong as any[]).flatMap((x) => x.con ?? [x]).map((x) => x.key).sort();
+    const phang = (w.dong as any[]).flatMap((x) => d.laCuaDong(x)).map((x: any) => x.key).sort();   // YT-3: việc chính SOS giữ dòng + việc con
     const goc = (w.items as any[]).map((x) => x.key).sort();
     assert(JSON.stringify(phang) === JSON.stringify(goc), `${ten}: mọi việc có mặt đúng một lần trong dòng (${phang.length}/${goc.length})`);
     assert(w.summary.total === w.dong.length, `${ten}: summary.total = số dòng (${w.summary.total}/${w.dong.length})`);

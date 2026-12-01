@@ -10,7 +10,7 @@ export async function runPrP1CongViecTests(t: any) {
   const { loadPrincipal } = await import('../permissions.ts');
   const { studentProfile } = await import('../students/profile.ts');
   const vt: any = await import('../classes/viecTheoEm.ts');
-  const { demDongViec, donViDem, gopViecTheoLop } = await import('../../../shared/domain/index.ts');
+  const { demDongViec, donViDem, gopViecTheoLop, longViecConSos } = await import('../../../shared/domain/index.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const nguoi = (email: string) => loadPrincipal((conn.prepare('SELECT id FROM users WHERE email = ?').get(email) as any).id);
@@ -83,7 +83,7 @@ export async function runPrP1CongViecTests(t: any) {
         xoaNho();
         const r = vt.viecTheoEmCuaLop(p, class_id, { chiToi: true });
         assert(Array.isArray(r.dongToi), 'có dongToi');
-        const n = demDongViec(gopViecTheoLop(r.cuaToi, nhanNhomViec)).n;
+        const n = demDongViec(longViecConSos(gopViecTheoLop(r.cuaToi, nhanNhomViec) as any[])).n;   // YT-3: cùng lồng việc con SOS như Công việc
         /* CV-M1 (PTA 02/12): dải đếm theo đơn vị `donViDem` (cùng badge) — dòng gộp mới không đổi số. */
         assert(donViDem(r.dongToi).length === n, `${p.fullName} lớp ${class_id}: ${donViDem(r.dongToi).length} đơn vị ≠ demDongViec ${n}`);
         assert(n <= tong, `${p.fullName} lớp ${class_id}: ${n} > Công việc ${tong}`);

@@ -7,7 +7,7 @@
  */
 import { kyGhiKetQua, type DeadlineKind } from './display.ts';
 import { t } from '../i18n/index.ts';
-import { KHOA_CHAM_SPEAKING, gopViecTheoLop, khoaDemCu, laViecChamCheo, soSanhDongViec, type ViecGopDuoc } from './gopViec.ts';
+import { KHOA_CHAM_SPEAKING, gopViecTheoLop, khoaDemCu, laChaSos, laCuaDong, laViecChamCheo, longViecConSos, soSanhDongViec, type ViecGopDuoc } from './gopViec.ts';
 
 // ------------------------------------------------------------------ chương trình
 /* PR-Pb2-a (Q31-1, T60): chỉ còn hai khung, FT trước. Nút "Cả hai" đã bỏ — khối không theo kỹ năng gộp bằng `null`. */
@@ -46,7 +46,7 @@ export const nhomCuaViec = (it: { group: string; key?: string; hangMuc?: string 
  */
 export type DongDem = { key: string; studentId: number | null; urgency: string; con?: readonly DongDem[] | null };
 export const dongNhinThay = <T extends DongDem>(ds: readonly T[]): T[] =>
-  ds.flatMap((d) => (d.con?.length && d.con.every((c) => c.studentId !== null && c.studentId === d.con![0].studentId) ? (d.con as T[]) : [d]));
+  ds.flatMap((d) => (d.con?.length && !laChaSos(d as { key?: unknown }) && d.con.every((c) => c.studentId !== null && c.studentId === d.con![0].studentId) ? (d.con as T[]) : [d]));   // YT-3: việc chính SOS giữ dòng
 /**
  * ĐƠN VỊ ĐẾM — MỘT hàm cho badge menu, đầu trang / tab / đầu mục Công việc, chuông, hồ sơ GV (PTA 02/12 "gộp hiển thị không đổi số", giữ S11).
  * Dòng thường = 1. Dòng gộp: chia việc con theo `khoaDemCu` — nhóm của nhiều HV = 1 (như dòng gộp cũ "Cả lớp"), nhóm của MỘT HV = từng việc (như `dongNhinThay`),
@@ -72,10 +72,10 @@ export function donViDem<T extends DongDem>(ds: readonly T[]): T[] {
 export function viecLopTuDong<T extends ViecGopDuoc & { mine: boolean; con?: readonly T[] | null }>(dong: readonly T[], classId: number, nhan: (g: string) => string):
   { cuaToi: T[]; dongToi: T[] } {
   const hang = (it: T) => ({ overdue: 0, today: 1, normal: 2 })[it.urgency] ?? 2;
-  const toi = dong.flatMap((d) => (d.con?.length ? d.con : [d])).filter((it) => it.mine && it.classId === classId && !laViecChamCheo(it)
+  const toi = dong.flatMap((d) => laCuaDong(d)).filter((it) => it.mine && it.classId === classId && !laViecChamCheo(it)
     && !(it.studentId === null && it.group === 'chot_len_ft'))
     .sort((a, b) => hang(a) - hang(b) || (a.due ?? '9').localeCompare(b.due ?? '9'));
-  return { cuaToi: toi, dongToi: dongNhinThay(gopViecTheoLop(toi, nhan) as T[]).filter((d) => !laViecChamCheo(d)) };
+  return { cuaToi: toi, dongToi: dongNhinThay(longViecConSos(gopViecTheoLop(toi, nhan) as T[])).filter((d) => !laViecChamCheo(d)) };
 }
 export type DemDongViec = { n: number; quaHan: number; homNay: number; canLamNgay: number };
 export function demDongViec(ds: readonly DongDem[]): DemDongViec {
@@ -227,8 +227,7 @@ export function mucCuaViec(it: { group: string; key: string; kind?: string | nul
  */
 export function dongTab<T extends { studentId: number | null; con?: readonly T[] | null }>(ds: readonly T[], caDong: (it: T) => boolean = () => false): T[] {
   /* YT-3 (N91): việc chính "SOS · {HV}" giữ dòng (việc con lồng dưới) dù mọi việc con cùng một HV — không làm phẳng như dòng gộp một em. */
-  const laCha = (it: T) => String((it as { key?: unknown }).key ?? '').startsWith('sos_cha:');
-  return ds.flatMap((it) => (it.con?.length && !caDong(it) && !laCha(it) && it.con.every((c) => c.studentId !== null && c.studentId === it.con![0].studentId) ? [...it.con] : [it]));
+  return ds.flatMap((it) => (it.con?.length && !caDong(it) && !laChaSos(it as { key?: unknown }) && it.con.every((c) => c.studentId !== null && c.studentId === it.con![0].studentId) ? [...it.con] : [it]));
 }
 export type MucTab<T> = { key: string; label: string; items: T[]; /** Số dòng quá hạn trong mục (đầu mục "n quá hạn"). */ quaHan: number };
 /** Chia dòng của một tab theo mục (thứ tự `MUC_CV`); trong mục theo `soSanhDongViec` (CV-M1, N109 ⑤: Khẩn → lớp → quá hạn → hạn). */

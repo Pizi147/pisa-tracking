@@ -5,7 +5,7 @@ import { coKhoa, coNho, nho } from '../platform/nguCanhRequest.ts';
 import { COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { CASE_SAU_THI_SQL, CO_KET_QUA_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { ATTEMPT_KIND_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, daiDienNhomBoTro, canChamCheo, laChamCheo, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, tenMon, tenNhomMon, MON_CHON, nhanLoaiXuLy, soSanhLop, type Khung, type AttemptKind, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, nhomViecCua, kyHieuKyNang, tenNganViec, type ConGop, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, daiDienNhomBoTro, canChamCheo, laChamCheo, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, tenMon, tenNhomMon, MON_CHON, nhanLoaiXuLy, soSanhLop, type Khung, type AttemptKind, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, nhomViecCua, kyHieuKyNang, tenNganViec, type ConGop, longViecConSos, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
@@ -192,6 +192,7 @@ export type WorkItem = {
   tienDo?: string;
   /** KHAN (N84): việc đang Khẩn cấp (`ganKhan`, một câu) · việc con của việc tay đang khẩn (chữ nhỏ "việc chính khẩn", không vào lọc Khẩn cấp) · id việc cha (Vận hành). */
   khan?: boolean; chaKhan?: boolean; chaId?: number;
+  /** YT-3 (N91): việc con Phối hợp SOS của người giữ việc chính — id lượt; `dong` lồng vào `sos_cha:{lượt}` (không gộp lớp × việc). */ chaSos?: number;
   /** B2-06: việc Vận hành có HV liên quan — tên các em (dòng phụ). */
   hocVienLienQuan?: string;
   hangMuc?: string | null;
@@ -1674,7 +1675,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    * với việc đã giao — `dongViecGiao`), LỒNG dưới việc chính "SOS · {HV}" (`con`) của người giữ việc chính; đếm theo việc con (`donViDem`), không nhân đôi.
    * N83: việc con quá hạn của GVCN cũ (`nguoiLucHan`) đứng riêng ở người cũ (không lồng). Mất "Xác nhận n HV" một lần (N91 bỏ lô — khop-khac).
    */
-  const conTheoLuot = new Map<number, ConGop<WorkItem>[]>();
+  const conTheoLuot = new Map<number, WorkItem[]>();
   for (const l of dongPh) {
     if (f.branchId && bangLop().get(l.classId)?.branchId !== f.branchId) continue;
     const chuNay = tatCa ? gvcnLop().get(l.classId) ?? headCua(cnLop(l.classId)) ?? p.userId : lopToiNay.has(l.classId) ? p.userId : null;
@@ -1682,8 +1683,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       const u = phLuc.get(`${l.classId}|${l.khoa}|${e.id}`) ?? chuNay;
       if (u == null || (!tatCa && u !== p.userId)) continue;
       for (const r of e.viec) {
-        const it = dongViecGiao(r, today, u, u === p.userId);
-        if (u === chuNay) (conTheoLuot.get(r.ph_id) ?? conTheoLuot.set(r.ph_id, []).get(r.ph_id)!).push({ ...it, conTen: l.ten, conPhu: '' });
+        const it = { ...dongViecGiao(r, today, u, u === p.userId), count: 1 };   // một HV
+        if (u === chuNay) (conTheoLuot.get(r.ph_id) ?? conTheoLuot.set(r.ph_id, []).get(r.ph_id)!).push({ ...it, ten: l.ten });
         else items.push(it);   // N83: phần quá hạn của GVCN cũ — việc riêng của người đó
       }
     }
@@ -1700,21 +1701,23 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const chu = tatCa ? gvcnLop().get(c.classId) ?? headCua(cnLop(c.classId)) : p.userId;
     const con = (conTheoLuot.get(c.attemptId) ?? []).sort((a, b) => nangU(a.urgency) - nangU(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999'));
     conTheoLuot.delete(c.attemptId);
+    /* `items` giữ PHẲNG (bất biến GOP-2: dòng phủ đúng mọi việc) — việc con mang `chaSos` = lượt (không gộp lớp × việc), `dungDong` lồng vào việc chính. */
+    for (const x of con) items.push({ ...x, chaSos: c.attemptId });
     /* Tuyến quá hạn PR-B (spec 5.2): việc chính đỏ khi PHẦN GVCN quá hạn — có việc con thì theo việc con gấp nhất; không thì theo hạn GVCN tự đặt. */
     const urgency = con.length ? con[0].urgency : c.hanChon ? urgencyOf(c.han, today) : 'normal';
     items.push({
       key: `sos_cha:${c.attemptId}`, group: 'phoi_hop_sos', urgency,
       studentId: c.studentId, studentName: c.ten, classId: c.classId, classCode: lopDayDu().get(c.classId)?.code ?? null,
-      attemptId: c.attemptId, attemptNo: c.attemptNo, caseId: null, level: null, contextLabel: `MT${c.attemptNo}`, count: con.length || 1, emIds: [c.studentId], emTen: [c.ten],
-      reason: con.length ? `Việc chính · ${con.length} việc con của bạn · ${c.conMo} việc con đang mở` : `Việc chính · còn ${c.conMo} việc con của bộ phận khác`,
+      attemptId: c.attemptId, attemptNo: c.attemptNo, caseId: null, level: null, contextLabel: `MT${c.attemptNo}`, count: 1, emIds: [c.studentId], emTen: [c.ten],
+      reason: con.length ? 'Việc con đang chạy' : `Việc chính · còn ${c.conMo} việc con của bộ phận khác`,
       tieuDe: `SOS · ${c.ten}`, actionLabel: 'Mở',
       href: duongHoSoHocVien(c.studentId, { tab: 'y-thuc', sub: 'phoi-hop' }),
       ownerId: chu ?? null, owner: null, mine: chu === p.userId, due: con.length ? con.map((x) => x.due).filter((d): d is string => !!d).sort()[0] ?? c.han : c.han,
-      statusLabel: 'Việc con đang chạy', ...(con.length ? { con } : {}),
+      statusLabel: 'Việc con đang chạy',
     });
   }
   /* Việc con mà việc chính đã Hoàn thành tay (N86: việc con còn mở giữ nguyên) — đứng riêng. */
-  for (const ds of conTheoLuot.values()) for (const { conTen: _t, conPhu: _p, ...it } of ds) items.push(it as WorkItem);
+  for (const ds of conTheoLuot.values()) items.push(...ds);
   /*
    * PR-LT2b (K5 §3 #10): Ghi Mini Test — hết khi đã ghi; em Tạm dừng ẩn (T65). PR-CT2 (§8): người làm = người giữ việc của nhóm (`nguoiGiuMiniTest` — GVCN lớp em
    * ĐANG học; không có → chủ Case), không còn là Người dạy (GV cũ ở lớp của bài Final). Không ai giữ → GVCN lớp đang học.
@@ -2235,7 +2238,7 @@ export const nhanNhomViec = (g: string) => GROUP_META[g as WorkGroupKey]?.label 
 export const huongDanNhomViec = (g: string) => GROUP_META[g as WorkGroupKey]?.hint ?? '';
 
 /** PR-GOP: gộp dòng (hàm chung `gopViecTheoLop`). OV-12h: bỏ Nhắc trên dòng. */
-const dungDong = (items: WorkItem[]): WorkItem[] => gopViecTheoLop(items, nhanNhomViec) as WorkItem[];
+const dungDong = (items: WorkItem[]): WorkItem[] => longViecConSos(gopViecTheoLop(items, nhanNhomViec) as WorkItem[]);   // YT-3: lồng việc con SOS (shared)
 
 /**
  * `total` / `overdue` / `today` / `mine` = DÒNG hiển thị (sau gộp). S11 (chủ SP 05/11, thay SV-SO1): `viec` = số DÒNG việc của người đó (`demDongViec`,
