@@ -485,7 +485,7 @@ const LA_GON = new Set(['phoi_hop_sos', 'phoi_hop_tvv', 'yt_xu_ly', 'yt_thuc_hie
 /** Đoạn đầu tên việc là ĐỘNG TỪ ("Thêm PA học thuật", "Xác nhận Case", "Nhập điểm …") — tên nhóm đã nói; ở nhóm gộp nhiều loại thì ghi lại bản ngắn ở đầu chi tiết. */
 const DONG_TU_DAU = /^(Thêm PA(?: học thuật)?|Xác nhận PA|Chọn PA|Xác nhận Case|Mô tả Case|Ghi kết quả PA|Ghi Mini Test|Nhập điểm|Viết Báo cáo PH|Xử lý vi phạm|Bàn giao|Trao đổi với PH về kết quả Test|Trao đổi với PH|Chốt lộ trình|Bổ sung hồ sơ thiếu)(?: |$)/;
 const tenLoaiNgan = (it: WorkItem) => {
-  const tg = ({ yt_xu_ly: t('Xử lý vi phạm'), yt_thuc_hien: t('Đã thực hiện'), khai_bac: t('Xác nhận cấp bậc'), yt_tra_lai: t('Vi phạm bị trả lại') } as Record<string, string>)[it.group];
+  const tg = ({ yt_xu_ly: t('Xử lý vi phạm'), yt_thuc_hien: t('Thực hiện xử lý'), khai_bac: t('Xác nhận cấp bậc'), yt_tra_lai: t('Vi phạm bị trả lại') } as Record<string, string>)[it.group];
   return tg ?? dich(it.tieuDe.split(' · ')[0]).replace(t('Thêm PA học thuật'), t('Thêm PA')).replace(t('Ghi Mini Test'), 'Mini Test');
 };
 

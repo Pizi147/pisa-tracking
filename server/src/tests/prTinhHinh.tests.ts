@@ -253,6 +253,16 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     }
   });
 
+  check('N126 ④ · panel Xử lý: không chữ "ghi" cạnh tên người ghi; không nhãn "Quá hạn" lặp từng dòng vi phạm (hạn ở đầu panel)', () => {
+    for (const f of ['web/src/modules/yThuc/XacNhanXuLyPanel.tsx', 'web/src/modules/yThuc/KhoiDuyetYThuc.tsx']) {
+      const s = doc(f);
+      assert(!s.includes("t('{ten} ghi'") && !s.includes("t('ghi')"), `${f} còn chữ "ghi"`);
+    }
+    assert(/v\.trangThai !== 'qua_han' && <NhanViPham/.test(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')), 'dòng vi phạm còn nhãn Quá hạn');
+    /* N112 / bảng lệch #14: bước sau Head duyệt tên "Thực hiện xử lý" (tuyến dự kiến trong panel + tên loại ngắn ở danh sách). */
+    assert(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx').includes("ten: t('Thực hiện xử lý')") && doc('web/src/modules/congViec/DanhSachViec.tsx').includes("yt_thuc_hien: t('Thực hiện xử lý')"), 'còn tên bước "Đã thực hiện"');
+  });
+
   check('TH-13 (F03) · đang gửi: ô chữ khoá (readOnly) ở hộp + panel; panel "Đã trả lời" hiện chữ ĐÃ GỬI, không phải chữ đang có; Đóng khi đang gửi không đóng', () => {
     const s = doc('web/src/modules/yThuc/TinhHinh.tsx');
     assert((s.match(/readOnly=\{luu\}/g) ?? []).length >= 2, 'ô chữ chưa khoá khi đang gửi');
