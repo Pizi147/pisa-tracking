@@ -519,10 +519,13 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
             : coord.data.rows.map((r) => {
               const tom = coord.data!.chuoiTuyen?.[r.attemptId];
               const ten = (
-                <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                /* N126 ⑤ (#41): tên một dòng, chip SOS + lượt dòng dưới — mọi HV cùng chỗ (trước: tên dài đẩy chip xuống, tên ngắn chip cạnh tên → lên xuống); như chip bậc dưới tên ở tab Ý thức. */
+                <span className="grid justify-items-start gap-1">
                   {khongMo.has(r.studentId) ? <span>{r.studentName}</span> : <Link className="text-[color:var(--text)] no-underline hover:text-[color:var(--accent)] hover:underline" to={`/hoc-vien/${r.studentId}?tab=y-thuc&sub=phoi-hop`}>{r.studentName}</Link>}
-                  {r.sosLevel !== null && <ChipSos muc={r.sosLevel} kyNang={r.kyNangNgan} hienKyNang={false} dot={`MT${r.attemptNo}`} ten={r.studentName} tinh />}
-                  <span className="text-xs font-medium text-dim">{r.nhanDot ?? `MT${r.attemptNo}`}</span>
+                  <span className="inline-flex items-center gap-2">
+                    {r.sosLevel !== null && <ChipSos muc={r.sosLevel} kyNang={r.kyNangNgan} hienKyNang={false} dot={`MT${r.attemptNo}`} ten={r.studentName} tinh />}
+                    <span className="text-xs font-medium text-dim">{r.nhanDot ?? `MT${r.attemptNo}`}</span>
+                  </span>
                 </span>
               );
               return tom ? <DongLuot31 key={r.attemptId} ten={ten} tom={tom} />
