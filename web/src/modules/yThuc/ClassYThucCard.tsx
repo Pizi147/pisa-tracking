@@ -22,6 +22,7 @@ import { BangLs31, DauCot31, DongLuot31, DongYt31, OBuoc31, ODaXuLy31, OVanDe, v
 import { useViecLop } from '../classes/ThanhViecLop.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { khopBuoc } from '../congViec/lamTaiCho.ts';
+import { viecCuaBuoc } from './viecCuaBuoc.ts';
 import { MoViecBuoc } from './KhoiTuyen.tsx';
 import { HopTinhHinh, NoiDungTinhHinh, daXuLyTinhHinh, type CheDoHop } from './TinhHinh.tsx';
 import { lamMoiYThucCua, type BangLo, type BangYThucLop, type BaoPhLan, type DongEm, type DongThoiGianYt, type KqEm, type TinhHinhView, type TomTuyen, type XuLyView, type YThucHocVien } from './kieu.ts';
@@ -215,14 +216,16 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const thieuLs = (sid: number) => d.catLs && lsDaNap(sid).length < (emLop.get(sid)?.soLs ?? 0);
   const thLs = (sid: number) => d.tinhHinh.filter((x) => x.studentId === sid && x.trangThai !== 'mo');
   /*
-   * Bấm tên bước (v31 a3): việc trong danh sách việc lớp của người xem → panel việc 60 % (`PanelViec`, khung N113); không → panel Ý thức sẵn có theo quyền
-   * (giữ nút cũ: Xác nhận xử lý · Đánh dấu đã thực hiện · Ghi kết quả báo PH · Trả lời tình hình). Không quyền → tên là chữ thường.
+   * Bấm tên bước (v31 a3): việc trong danh sách việc lớp của người xem → panel việc 60 % (`PanelViec`, khung N113); việc NGƯỜI KHÁC mà người xem có quyền
+   * (PR4: Xác nhận xử lý · Đã thực hiện · Trả lời tình hình) → CÙNG panel việc v30, dòng dựng từ dữ liệu đã tải (`viecCuaBuoc`, 0 request) · Trao đổi với PH:
+   * panel Trao đổi với PH (v30). Không quyền → tên là chữ thường.
    */
-  const moRieng = (v: { loai: string; id: number }): (() => void) | null => {
+  const moRieng = (v: { loai: string; id: number; han?: string | null }): (() => void) | null => {
     const w = viecLop.data?.cuaToi?.find((y) => khopBuoc(v, y));
     if (w) return () => setViecMo(w);
-    if (v.loai === 'xu_ly') return d.canManage ? () => mo({ loai: 'xu-ly', studentId: v.id }) : null;
-    if (v.loai === 'da_thuc_hien') return d.canManage ? () => mo({ loai: 'da-thuc-hien', id: v.id }) : null;
+    const moViec = (sid: number, cauHoi?: string) => () => setViecMo(viecCuaBuoc<WorkItem>(v, { em: { id: sid, ten: emLop.get(sid)?.ten ?? tra.em.get(sid)?.ten ?? '' }, lop: { id: classId, code: d.classCode }, cauHoi }));
+    if (v.loai === 'xu_ly') return d.canManage ? moViec(v.id) : null;
+    if (v.loai === 'da_thuc_hien') { const x = d.dongThoiGian.find((y): y is XuLyDong => y.loai === 'xu-ly' && y.id === v.id); return d.canManage && x ? moViec(x.studentId) : null; }
     if (v.loai === 'bao_ph') {
       const x = d.dongThoiGian.find((y): y is XuLyDong => y.loai === 'xu-ly' && (y.baoPh?.id === v.id || y.baoLai?.id === v.id));
       const b = x ? (x.baoPh?.id === v.id ? x.baoPh : x.baoLai) : null;
@@ -230,7 +233,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     }
     if (v.loai === 'tinh_hinh') {
       const x = d.tinhHinh.find((y) => y.id === v.id);
-      if (x?.coTheTraLoi) return () => setHop({ che: { loai: 'tra-loi', x }, neo: { current: document.getElementById(`yt-em-${x.studentId}`) } });
+      if (x?.coTheTraLoi) return moViec(x.studentId, x.noiDung);
       if (x?.baoPh?.coTheGhi) return () => setBaoPh({ viecId: x.baoPh!.id, studentId: x.studentId, ten: emLop.get(x.studentId)?.ten ?? '', han: x.han ?? homNay });
     }
     return null;

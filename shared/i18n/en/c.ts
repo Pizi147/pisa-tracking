@@ -40,6 +40,8 @@ export const EN_C = {
   'Chưa có kết quả': 'No result yet',
   'chưa có kỳ vọng': 'no expected band',
   'kỳ vọng {kv}': 'expected {kv}',
+  /* MT-CU-CHUYEN-LOP (chủ SP 02/12): MT thi ở lớp FT cũ hiện ở bảng lớp mới. */
+  'Thi ở lớp {lop} — chỉ xem': (b) => `Taken in ${b.lop} — view only`,
   'dưới kỳ vọng {kv}': 'below expected {kv}',
   'Dưới kỳ vọng {n}': 'Below expected by {n}',
   'dưới kỳ vọng:': 'below expected:',

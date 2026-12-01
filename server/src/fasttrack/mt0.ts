@@ -253,6 +253,15 @@ export const MT0_THEO_EM_SQL = (ph: string) => `SELECT DISTINCT m.id, e.class_id
   JOIN learning_cycles cy ON cy.id = m.cycle_id AND cy.route IS NOT NULL
  WHERE e.class_id IN (${ph}) AND (e.status = 'active' OR c.status = 'finished')`;
 
+/**
+ * MT-CU-CHUYEN-LOP (chủ SP 02/12): MT của em thi ở lớp FT CŨ (FT → FT giữ lộ trình; lượt đã thi ở lại `class_id` lớp lúc thi — N71) hiện ở lớp FT em
+ * đang học: chỉ xem — việc, hạn, nợ, quyền nhập vẫn theo lớp lúc thi. Nơi dùng còn lọc `LUOT_HIEN_TAI_SQL` (lộ trình mới nhất).
+ */
+export const MT_THEO_EM_SQL = (ph: string) => `SELECT a.id, e.class_id AS lop FROM enrollments e
+  JOIN classes c ON c.id = e.class_id AND c.route IS NOT NULL AND c.status = 'active'
+  JOIN assessment_attempts a ON a.student_id = e.student_id AND a.kind = 'mock' AND a.status != 'cancelled' AND a.class_id != e.class_id
+ WHERE e.class_id IN (${ph}) AND e.status = 'active'`;
+
 export type Mt0View = {
   attemptId: number; tuan: string | null; maTuan: string | null; han: string | null;
   trangThai: TrangThaiMt0; coDiem: boolean; sos: { skill: AssessedSkill; band: number }[];

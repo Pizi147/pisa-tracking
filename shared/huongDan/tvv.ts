@@ -214,7 +214,7 @@ const VIEC_RIENG_TVV: ViecHd[] = [
     tep: ['web/src/modules/students/GocLichThi.tsx', 'web/src/modules/students/HangLichThi.tsx'],
     loiChinh: { man: 'hoc-vien', chu: 'Học viên & Lớp › Lịch thi', duong: HV },
     khiCo: 'HV FT đã tới tháng Dự kiến thi mà chưa có ngày thi.',
-    buoc: ['Tab <b>Lịch thi</b>: HV <b>Chưa chốt ngày thi</b> ở đầu danh sách.', 'Bấm ô lịch thi: chọn <b>Ngày thi</b> hoặc <b>Tháng dự kiến</b>.'],
+    buoc: ['Tab <b>Lịch thi</b>: HV <b>Chưa chốt ngày thi</b> ở đầu danh sách.', 'Bấm ô lịch thi: gõ <b>dd/mm/yyyy</b> (ngày thi) hoặc <b>mm/yyyy</b> (tháng dự kiến).'],
     xong: 'Có ngày thi, hoặc đã dời sang tháng mới.',
     sai: 'Sửa ngày ở Học viên & Lớp, góc Lịch thi.',
     khongDuoc: ['HV chưa có TVV: Head chi nhánh làm.'],

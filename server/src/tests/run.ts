@@ -9821,6 +9821,9 @@ await runPrAuViecLopCuTests({ check, assert, assertThrows, conn, P, TODAY } as a
 // ==================================================================== SUA-N71 (rà 25/11 PR 3: nợ điểm theo người lúc thi · sổ cùng bộ lọc Công việc)
 const { runPrSuaN71Tests } = bocTep('prSuaN71', await import('./prSuaN71.tests.ts'));
 await runPrSuaN71Tests({ check, assert, conn, P, TODAY } as any);
+// ==================================================================== MT-CU-CHUYEN-LOP (chủ SP 02/12: MT cũ đi theo HV sang lớp FT mới)
+const { runPrMtCuChuyenLopTests } = bocTep('prMtCuChuyenLop', await import('./prMtCuChuyenLop.tests.ts'));
+await runPrMtCuChuyenLopTests({ check, assert, conn, P, TODAY } as any);
 const { runPrLuuTruDongTests } = bocTep('prLuuTruDong', await import('./prLuuTruDong.tests.ts'));
 await runPrLuuTruDongTests({ check, assert, conn, P, TODAY } as any);
 // ==================================================================== BAOPH-0 (N72 ⑤ ⑥ C8: việc TVV báo PH mọi nguồn · giao việc Ý thức)
@@ -10167,6 +10170,9 @@ await runPrTepXuLyTests({ check, checkAsync, assert, assertThrows, conn, TODAY, 
 // ==================================================================== QUYỀN-DÒNG (chủ SP 02/12): mọi dòng Công việc mở được, việc của mình làm được — mọi vai
 const { runPrQuyenDongTests } = bocTep('prQuyenDong', await import('./prQuyenDong.tests.ts'));
 await runPrQuyenDongTests({ check, assert, conn, P } as any);
+/* N119 (chủ SP 02/12): người nhận việc giao tay đề nghị hạn mới — Head duyệt. */
+const { runPrN119Tests } = bocTep('prN119', await import('./prN119.tests.ts'));
+await runPrN119Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

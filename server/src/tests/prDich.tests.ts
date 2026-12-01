@@ -390,6 +390,105 @@ export async function runPrDichTests(t: any) {
       assert(!than.includes(c.hv) && !than.includes(c.hv.trim().split(/\s+/).pop()), `tên trong [ ] lọt sang OpenAI: ${than}`);
       assert(r.banDich.includes(`[${c.hv}]`), `chưa thay lại: ${r.banDich}`);
     });
+
+    /* ---------- N120 (chủ SP 02/12): dịch theo lô cho xuất Báo cáo PH + nguồn bao_cao_ph ---------- */
+    /* Fetch giả của lô: nội dung = <ghi_chu>[mảng JSON]</ghi_chu> → trả mảng "VI: …" cùng thứ tự. */
+    const traLo = async (than: any) => {
+      const ds = JSON.parse(String(than.messages[1].content).replace(/^<ghi_chu>|<\/ghi_chu>$/g, '')) as string[];
+      return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(ds.map((s) => `VI: ${s}`)) } }] }), { status: 200 });
+    };
+    conn.exec('DELETE FROM dich_luot');   // các phép trên đã dùng gần hết trần người mặc định
+    const em2 = conn.prepare('SELECT id, full_name FROM students WHERE id != ? AND full_name LIKE \'% %\' ORDER BY id LIMIT 1').get(c.eff_student_id) as any;
+    const muc = (tag: string) => [
+      { chu: `${c.hv} needs more practice with reading long passages ${tag}.`, studentId: c.eff_student_id },
+      { chu: `${em2.full_name} speaks confidently but should check grammar ${tag}.`, studentId: em2.id },
+      { chu: 'HV cần luyện thêm phần đọc hiểu.', studentId: c.eff_student_id },   // đã là tiếng Việt → không gửi
+      { chu: `${c.hv} needs more practice with reading long passages ${tag}.`, studentId: c.eff_student_id },   // trùng → dịch một lần
+      { chu: '', studentId: em2.id },
+      { chu: null, studentId: em2.id },
+    ];
+
+    await checkAsync('N120-1 · dichLo: MỘT lời gọi cho cả lô; thân gửi đã che tên từng HV; điền lại đúng tên; chữ Việt / rỗng giữ nguyên; trùng dịch một lần', async () => {
+      traVe = traLo;
+      gui.length = 0;
+      const luot = demLuot();
+      const r = await svc.dichLo(P.admin, muc('a1'), 'vi');
+      assert(gui.length === 1 && demLuot() === luot + 1 && r.soGoi === 1, `số lời gọi / lượt: ${gui.length} ${demLuot() - luot}`);
+      const than = gui[0].than.messages[1].content as string;
+      for (const x of [c.hv, em2.full_name, c.hv.split(/\s+/).pop(), em2.full_name.split(/\s+/).pop()]) assert(!than.includes(x), `thân gửi còn "${x}": ${than}`);
+      assert(JSON.parse(than.replace(/^<ghi_chu>|<\/ghi_chu>$/g, '')).length === 2, `phải gửi đúng 2 đoạn: ${than}`);
+      assert(r.ban[0] === `VI: ${c.hv} needs more practice with reading long passages a1.` && r.ban[3] === r.ban[0], `HV 1: ${r.ban[0]}`);
+      assert(r.ban[1] === `VI: ${em2.full_name} speaks confidently but should check grammar a1.`, `HV 2: ${r.ban[1]}`);
+      assert(r.ban[2] === 'HV cần luyện thêm phần đọc hiểu.' && r.ban[4] === '' && r.ban[5] === '' && r.chuaDich === 0, `giữ nguyên: ${JSON.stringify(r)}`);
+      const nho = conn.prepare('SELECT ban_dich FROM ban_dich').all().map((x: any) => x.ban_dich).join('\n');
+      assert(!nho.includes(c.hv) && !nho.includes(em2.full_name), 'bộ nhớ lưu tên thật');
+    });
+
+    await checkAsync('N120-2 · dichLo: lần hai trúng nhớ (0 gọi, 0 lượt); đổi một đoạn → chỉ gửi đoạn đó', async () => {
+      traVe = traLo;
+      gui.length = 0;
+      const luot = demLuot();
+      const r = await svc.dichLo(P.admin, muc('a1'), 'vi');
+      assert(gui.length === 0 && demLuot() === luot && r.soGoi === 0 && r.chuaDich === 0 && r.ban[1].startsWith('VI: '), `trúng nhớ vẫn gọi: ${gui.length}`);
+      const m = muc('a1'); m[1].chu = `${em2.full_name} speaks confidently but should check spelling.`;
+      await svc.dichLo(P.admin, m, 'vi');
+      assert(gui.length === 1 && JSON.parse(String(gui[0].than.messages[1].content).replace(/^<ghi_chu>|<\/ghi_chu>$/g, '')).length === 1, 'đổi một đoạn mà gửi lại cả lô');
+    });
+
+    await checkAsync('N120-3 · dichLo không làm hỏng xuất: không khoá / DICH_TAT / hết lượt / OpenAI lỗi / trả sai số đoạn → bản gốc + chuaDich, không ném lỗi, không nhớ', async () => {
+      const goc = muc('b1');
+      const giuGoc = (r: any, ten: string) => {
+        assert(r.ban[0] === goc[0].chu && r.ban[1] === goc[1].chu && r.chuaDich === 3, `${ten}: ${JSON.stringify(r)}`);
+      };
+      const n0 = demNho();
+      gui.length = 0;
+      datEnv({ OPENAI_API_KEY: undefined });
+      giuGoc(await svc.dichLo(P.admin, goc, 'vi'), 'không khoá');
+      datEnv({ OPENAI_API_KEY: 'sk-test-KHOA-BI-MAT', DICH_TAT: '1' });
+      giuGoc(await svc.dichLo(P.admin, goc, 'vi'), 'DICH_TAT');
+      datEnv({ DICH_TAT: undefined, DICH_TRAN_NGUOI: '0' });
+      giuGoc(await svc.dichLo(P.admin, goc, 'vi'), 'hết lượt');
+      datEnv({ DICH_TRAN_NGUOI: undefined });
+      assert(gui.length === 0, 'tắt / hết lượt mà vẫn gọi');
+      const warn0 = console.warn; console.warn = () => {};
+      try {
+        traVe = async () => new Response('{}', { status: 500 });
+        giuGoc(await svc.dichLo(P.admin, goc, 'vi'), 'OpenAI 500');
+        traVe = async () => { throw Object.assign(new Error('x'), { name: 'TimeoutError' }); };
+        giuGoc(await svc.dichLo(P.admin, goc, 'vi'), 'quá giờ');
+        traVe = async () => new Response(JSON.stringify({ choices: [{ message: { content: '["chỉ một"]' } }] }), { status: 200 });
+        giuGoc(await svc.dichLo(P.admin, goc, 'vi'), 'sai số đoạn');
+        traVe = async (than) => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(JSON.parse(String(than.messages[1].content)
+          .replace(/^<ghi_chu>|<\/ghi_chu>$/g, '')).map((s: string) => s.replace(/\[\[P\d+\]\]/g, 'HV'))) } }] }), { status: 200 });
+        giuGoc(await svc.dichLo(P.admin, goc, 'vi'), 'mất chỗ giữ tên');
+      } finally { console.warn = warn0; traVe = traLo; }
+      assert(demNho() === n0, 'bản lỗi bị nhớ');
+    });
+
+    await checkAsync('N120-4 · dichLo chia lô theo độ dài: nhiều đoạn → vài lời gọi chạy song song, mỗi lời gọi ≤ trần ký tự; lượt = số lời gọi', async () => {
+      traVe = traLo;
+      gui.length = 0;
+      const luot = demLuot();
+      const ds = Array.from({ length: 12 }, (_, i) => ({ chu: `Needs more practice with the reading section, paragraph ${i}. `.repeat(5), studentId: c.eff_student_id }));
+      const r = await svc.dichLo(P.admin, ds, 'vi');
+      assert(gui.length >= 2 && gui.length <= 6 && r.soGoi === gui.length && demLuot() === luot + gui.length, `số lời gọi: ${gui.length}`);
+      for (const g of gui) assert(String(g.than.messages[1].content).length <= svc.TRAN_LO + 400, 'một lời gọi quá dài');
+      assert(r.chuaDich === 0 && r.ban.every((x: string) => x.startsWith('VI: ')), 'thiếu bản dịch');
+    });
+
+    await checkAsync('N120-5 · nguồn bao_cao_ph.chu: người xem được báo cáo của lớp dịch được; GV ngoài lớp → 403, không gọi', async () => {
+      traVe = traMacDinh;
+      const id = Number(conn.prepare(`INSERT INTO bao_cao_ph (class_id, dot, student_id, phan, chu, du, sua_boi, sua_luc) VALUES (?, 'n120-thu', ?, 'chung', ?, 1, ?, 'x')`)
+        .run(c.class_id, c.eff_student_id, `${c.hv} has made good progress this month.`, P.admin.userId).lastInsertRowid);
+      try {
+        gui.length = 0;
+        const ok = await svc.dich(P.admin, { bang: 'bao_cao_ph', id, cot: 'chu', den: 'vi' });
+        assert(ok.banDich.includes(c.hv) && !JSON.stringify(gui[0].than).includes(c.hv), `dịch / che tên: ${ok.banDich}`);
+        const n = gui.length;
+        const e = await loiCua(() => svc.dich(loadPrincipal(gvKhac.id), { bang: 'bao_cao_ph', id, cot: 'chu', den: 'vi' }));
+        assert(e?.status === 403 && gui.length === n, `GV ngoài lớp: ${e?.status}`);
+      } finally { conn.prepare('DELETE FROM bao_cao_ph WHERE id = ?').run(id); }
+    });
   } finally {
     datMoTa(c?.summary ?? null);
     svc.datFetchDich(null);
