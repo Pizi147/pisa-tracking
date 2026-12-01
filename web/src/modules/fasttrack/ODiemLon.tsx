@@ -15,7 +15,7 @@ import { DauKetQua, lopKq } from '../../ui/BieuTuong.tsx';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { KetQuaDot } from '../../ui/KetQuaDot.tsx';
 import { Han } from '../../ui/Han.tsx';
-import { suaDuoc, type Cell, type SaveOpts, type SavePatch } from './ScoreEntry.tsx';
+import { moDuoc, suaDuoc, type Cell, type SaveOpts, type SavePatch } from './ScoreEntry.tsx';
 import { HopNhapDiem, type KetThucHop, type NguCanhHop } from './HopNhapDiem.tsx';
 import { usePhienCham } from '../cham/phienCham.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -131,10 +131,11 @@ export function useODiem({ cells, lich, result, lichSu, homNay, mo, onMo: onMoCh
     const lop = `flex min-w-0 flex-col justify-center rounded-lg border px-2.5 py-1.5 text-left max-sm:min-h-[44px] ${dangMo ? 'border-[color:var(--accent-strong)] bg-white/[0.04]' : ''}`;
     const vien = dangMo ? undefined : { borderColor: thieuT ? 'rgb(var(--soon-rgb))' : 'var(--line)' };
     const nhapBoiT = c.enteredByName ? t('{skillLabel}: nhập bởi {enteredByName}', { skillLabel: skillLabel(c.skill), enteredByName: c.enteredByName }) : '';
-    return suaDuoc(c) ? (
+    /* N120: ô chỉ xem có điểm / nhận xét cũng mở CÙNG hộp (chế độ chỉ xem). */
+    return moDuoc(c) ? (
       <button key={c.skill} type="button" aria-expanded={dangMo} aria-haspopup="dialog" ref={(el) => { neo.current[c.skill] = el; }}
         aria-label={`${skillLabel(c.skill)} ${c.band === null ? '—' : fmtBand(c.band)}`} aria-description={thieuT ?? undefined}
-        title={[thieuT, nhapBoiT, t('Bấm để nhập / sửa điểm tại chỗ.')].filter(Boolean).join('\n')}
+        title={[thieuT, nhapBoiT, suaDuoc(c) ? t('Bấm để nhập / sửa điểm tại chỗ.') : t('Chỉ xem')].filter(Boolean).join('\n')}
         className={`${lop} bam focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent-strong)]`} style={vien}
         onClick={() => onMo(dangMo ? null : c.skill)}>{noi}</button>
     ) : <div key={c.skill} className={lop} style={vien} title={[thieuT, nhapBoiT].filter(Boolean).join('\n') || undefined}>{noi}</div>;
@@ -165,6 +166,7 @@ export function useODiem({ cells, lich, result, lichSu, homNay, mo, onMo: onMoCh
     const l = lich.find((x) => x.skill === k);
     const laW = k === 'writing';
     const sua = !laW && bai.some(suaDuoc);
+    const moO = !laW && bai.some(moDuoc);   // N120: ô chỉ xem cũng bấm mở hộp
     let phu: { chu: React.ReactNode; mau?: string; title?: string };
     if ((k === 'listening' || k === 'reading') && bai[0]?.rawScore != null) {
       phu = { chu: t('{rawScore} câu', { rawScore: bai[0].rawScore }) };
@@ -206,12 +208,12 @@ export function useODiem({ cells, lich, result, lichSu, homNay, mo, onMo: onMoCh
     const vo = `flex min-w-0 flex-col rounded-lg border text-left ${gon ? 'w-fit justify-center px-2.5 py-1.5 max-sm:min-h-[44px] max-sm:min-w-[44px]' : 'px-3 py-2.5'} ${dangMo ? 'border-[color:var(--accent-strong)] bg-white/[0.04]' : ''}`;
     /* Ô gọn (bảng): chỉ ô bấm được / thiếu nhận xét có viền; dòng phụ (câu · W1 W2) dưới ô, chỉ khi có điểm hoặc là Writing. */
     const vienGon = gon && !sua && !thieu.length;
-    const o = sua ? (
+    const o = moO ? (
       <button key={k} type="button" aria-expanded={dangMo} aria-haspopup="dialog" ref={(el) => { neo.current[bai[0].skill] = el; }}
-        title={[...thieu, nhapBoi, t('Bấm để nhập / sửa điểm tại chỗ.')].filter(Boolean).join('\n')}
+        title={[...thieu, nhapBoi, sua ? t('Bấm để nhập / sửa điểm tại chỗ.') : t('Chỉ xem')].filter(Boolean).join('\n')}
         aria-description={thieu.join(', ') || undefined}
-        className={`${vo} bam focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent-strong)]`}
-        style={dangMo ? undefined : { borderColor: thieu.length ? 'rgb(var(--soon-rgb))' : 'var(--line)' }}
+        className={`${vienGon ? 'flex min-w-0 flex-col py-1.5 text-left' : vo} bam focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent-strong)]`}
+        style={dangMo || vienGon ? undefined : { borderColor: thieu.length ? 'rgb(var(--soon-rgb))' : 'var(--line)' }}
         onClick={() => onMo(dangMo ? null : bai[0].skill)}>
         {noiDung}
       </button>

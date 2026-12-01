@@ -23,6 +23,10 @@ import {
   type DinhNghiaCot, type DongBaiThuong, type DongPa, type DongViecHan, type TabViecHan, type DongViPham, type DongViPhamEm, type DongViPhamLop, type TrangThaiVp, type DongLuotDiem, type DongTangGiam, type DongThiThatBang, type KnThiBang, type EntrySkill, type KieuBangLuot, type KnLuot, type ODiemLuot,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+import { NutDiemMt } from '../modules/fasttrack/NutDiemMt.tsx';
+
+/** Cột bảng lượt → ô `assessment_scores` (N120: mở hộp chấm). */
+const O_KY_NANG: Record<KnLuot, string> = { l: 'listening', r: 'reading', w1: 'writing1', w2: 'writing2', s: 'speaking' };
 import { NhanViPham } from '../modules/yThuc/NhanViPham.tsx';
 
 export type { DongLuotDiem, DongTangGiam, ODiemLuot } from '@shared/domain/index.ts';
@@ -219,7 +223,11 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
     { key: 'ovr', nhan: 'OVR', kieu: 'diem', rong: 62, tach: true }, { key: 'kv', nhan: t('Kỳ vọng'), kieu: 'so', rong: 72 },
   ];
   const oDiemL = (h: HL, k: KnLuot) => {
-    const o = <ODiemO kn={k} o={h.kn[k]} nhan={NHAN_KN_LUOT[k]} />;
+    /* N120 (chủ SP 02/12): ô có điểm mở CÙNG hộp chấm MT (điểm thành phần, nhận xét + Dịch; sửa nếu có quyền) — thay hộp nhỏ chỉ có điểm thành phần. */
+    const v = h.kn[k];
+    const o = v
+      ? <NutDiemMt attemptId={h.attemptId} skill={O_KY_NANG[k]} nhan={`MT${h.mt} · ${NHAN_KN_LUOT[k]} ${fmtBand(v.v)}`}><ODiem so={fmtBand(v.v)} kq={v.kq} nhan={NHAN_KN_LUOT[k]} /></NutDiemMt>
+      : <ODiemO kn={k} o={v} nhan={NHAN_KN_LUOT[k]} />;
     return h.knCua?.includes(k) ? <span className={CUA}>{o}</span> : o;
   };
   const oL = (h: HL, c: DinhNghiaCot): ReactNode => {

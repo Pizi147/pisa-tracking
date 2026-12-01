@@ -84,6 +84,24 @@ export async function runPrDichTests(t: any) {
     }
   });
 
+  check('N120-8 · hộp chấm MT: nhận xét đã có hiện dạng CHỮ (bấm mới sửa, như Mô tả N97) + nút Dịch trong hộp; ô không quyền vẫn mở CÙNG hộp ở chế độ chỉ xem', () => {
+    const hop = doc('web/src/modules/fasttrack/HopNhapDiemHop.tsx');
+    assert(/GiaTriSua kieu="chu"/.test(hop) && hop.includes('setGoNx(true)'), 'nhận xét đã có phải là chữ bấm để sửa (GiaTriSua)');
+    assert(/cot: 'comment', kyNang: cell\.skill/.test(hop), 'thiếu nút Dịch cho nhận xét (assessment_scores.comment) trong hộp');
+    assert(hop.includes('const chiXem = !suaDuoc(cell)') && /chiXem \?/.test(hop), 'hộp thiếu chế độ chỉ xem');
+    const se = doc('web/src/modules/fasttrack/ScoreEntry.tsx');
+    assert(/export const moDuoc = /.test(se), 'thiếu moDuoc (ô mở được hộp: sửa được HOẶC có gì để xem)');
+    const o = doc('web/src/modules/fasttrack/HopNhapDiem.tsx');
+    assert(o.includes('if (!moDuoc(cell))') && /attemptId: d\.id/.test(o), 'ODiemMt phải mở hộp khi moDuoc; nguCanhChiTiet phải có attemptId');
+    assert((doc('web/src/modules/fasttrack/ODiemLon.tsx').match(/moDuoc/g) ?? []).length >= 3, 'ô lớn (hồ sơ MT, Lộ trình) phải mở hộp khi moDuoc');
+    assert(/attemptId: row\.attemptId/.test(doc('web/src/modules/cham/MotKyNang.tsx')), 'MotKyNang thiếu attemptId cho hộp (nút Dịch, Lịch sử)');
+    for (const tep of ['web/src/modules/students/StudentDetailPage.tsx', 'web/src/modules/classes/BangHoSoLop.tsx', 'web/src/ui/BangLuotPanel.tsx', 'web/src/modules/students/HanhTrinhKyNang.tsx']) {
+      assert(doc(tep).includes('<NutDiemMt'), `${tep}: ô điểm MT chưa mở hộp chấm (NutDiemMt)`);
+    }
+    const nut = doc('web/src/modules/fasttrack/NutDiemMt.tsx');
+    assert(nut.includes('{mo && neo && <HopTuLuot') && nut.includes('useApi<any>(`/attempts/${attemptId}`'), 'NutDiemMt chỉ tải lượt khi bấm (không gọi API cho từng ô)');
+  });
+
   /* ---------- dựng: một Case lớp MB FT 101, GV ngoài lớp, fetch giả ghi lại thân gửi ---------- */
   const env0 = { ...process.env };
   const datEnv = (o: Record<string, string | undefined>) => { for (const [k, v] of Object.entries(o)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } };
