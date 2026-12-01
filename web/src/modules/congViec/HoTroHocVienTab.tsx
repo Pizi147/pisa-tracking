@@ -543,6 +543,8 @@ export function HoTroHocVienTab() {
      ponytail: việc đã lưu trong phiên này (`giu`), mất khi tải lại trang — đủ "7 ngày" cần máy chủ trả việc đã xong ([XM-2] khop-khac CV-1). */
   const vuaXong = useMemo(() => [...giu.values()].filter((x) => xong.has(x.key) && !dai.has(x.key) && tabCua(x) === tab),
     [giu, xong, dai, tab]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* VX-WEB: mục "Vừa xong 7 ngày" lấy máy chủ — danh sách của chính người xem; PTA chốt XM: tab hết việc mở vẫn có mục (dưới trạng thái rỗng). */
+  const vxMay = !khanXuyen && (!laQuanLy || nguoi === 'toi') && tab !== 'theo-doi';
   const loiVanHanh = <LoiVanHanh cn={branchId} />;
   /* GV-2 (mockup v22 G8a): BPXL (`trangDauTest`, không dạy lớp) — không khối "Lớp của tôi" / "+ Task" của GV. */
   const laGv = laGvThuong && !session?.nav?.trangDauTest;
@@ -762,8 +764,8 @@ export function HoTroHocVienTab() {
             <Card><Empty title={coLoc ? t('Không có việc nào khớp bộ lọc') : tab === 'van-hanh' && coVanHanh ? t('Không có việc quản lý nào của bạn') : t('Không còn việc đang mở')}
               action={coLoc ? <button type="button" className="btn btn-sm" onClick={xoaLoc}>{t('Xoá lọc')}</button> : tab === 'van-hanh' && coVanHanh ? loiVanHanh : undefined} /></Card>
           )}
-          {data && !data.scopeEmpty && tab !== 'duyet' && (mucs.length > 0 || (tab === 'case-hoc-thuat' && !!data.paDangChay?.length)) && (
-            <DanhSachViec muc={mucs} nho={uid != null ? `u${uid}:${tab ?? ''}` : undefined} dem={demMuc} soHien={10} coPt={nguoi !== 'toi' && laQuanLy && !chiChamDiem} vuaXong={khanXuyen ? [] : vuaXong} vuaXongMay={!khanXuyen && (!laQuanLy || nguoi === 'toi') ? (x) => tabCua(x) === tab : undefined} dauPhai={tab === 'van-hanh' && coVanHanh ? loiVanHanh : null} luat={tabTvv && tab ? luatNhomTvv(tab) : undefined}
+          {data && !data.scopeEmpty && tab !== 'duyet' && (mucs.length > 0 || vxMay || (tab === 'case-hoc-thuat' && !!data.paDangChay?.length)) && (
+            <DanhSachViec muc={mucs} nho={uid != null ? `u${uid}:${tab ?? ''}` : undefined} dem={demMuc} soHien={10} coPt={nguoi !== 'toi' && laQuanLy && !chiChamDiem} vuaXong={khanXuyen ? [] : vuaXong} vuaXongMay={vxMay ? (x) => tabCua(x) === tab : undefined} dauPhai={tab === 'van-hanh' && coVanHanh ? loiVanHanh : null} luat={tabTvv && tab ? luatNhomTvv(tab) : undefined}
               /* VX-WEB: dòng "Vừa xong" máy chủ trả không có trong `/my-work` — nhớ như việc dựng ngoài danh sách (`ngoai`) để panel tìm được. */
               onOpen={(x) => { if (!phang(dsGoc).some((y) => y.key === x.key)) ngoai.current.set(x.key, x); if (x.key === viec) mo(x); else boChuRoi(() => mo(x)); }} chon={viec} xong={xong} daiXong={daiXong} chamS={{ lop: lopCham, nguoi: nguoiCham, mo: moLopCham, con: conViecKhac, onTiep: keTiep ? () => boChuRoi(() => mo(keTiep)) : null }} moTrang={(x) => !lamTaiCho(x)} moCaDong={moCaDong}
               theoDoi={theoDoi} nguoiAn={xemMotGv ? nguoi : null} anNguoi={chiChamDiem} theCn={dsCn.length > 1 ? (x) => (x.cn != null ? maCn.get(x.cn) ?? null : null) : undefined}

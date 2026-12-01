@@ -5,6 +5,7 @@
  *  · Ghi nhanh Kết quả PA lô: điều web (CV-2) dựa vào ở đường ghi một PA — nhận xét 8–200, PA lỗi không chặn PA khác, sửa riêng sau.
  * Mọi ghi trong giao dịch huỷ (không đổi dữ liệu cho tệp sau).
  */
+import nodeFs from 'node:fs';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrCvM2bTests(t: YThucTestKit) {
@@ -157,8 +158,17 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     assert(/useApi<\{ ds: Partial<WorkItem>\[\] \}>\(mo && loc \? '\/my-work\/vua-xong' : null/.test(ds), 'chỉ gọi khi mở mục (gập: null)');
     assert(/path\.startsWith\('\/my-work\/vua-xong'\)/.test(nguon('web/src/lib/useApi.ts')), 'bản vừa tải dùng lại như /my-work (5 phút, ghi thì vô hiệu)');
     const tab = nguon('web/src/modules/congViec/HoTroHocVienTab.tsx');
-    assert(/vuaXongMay=\{!khanXuyen && \(!laQuanLy \|\| nguoi === 'toi'\)/.test(tab), 'chỉ danh sách của chính người xem');
+    assert(/vxMay = !khanXuyen && \(!laQuanLy \|\| nguoi === 'toi'\)/.test(tab) && /vuaXongMay=\{vxMay \?/.test(tab), 'chỉ danh sách của chính người xem');
     assert(/ngoai\.current\.set\(x\.key, x\)/.test(tab), 'bấm dòng máy chủ trả (không có trong /my-work) vẫn mở panel');
+  });
+
+  check('CVM2b-11 · web Vừa xong (PTA chốt XM): cột Hạn dòng xong = ✓ xanh + NGÀY XONG (dd/mm/yyyy, không chữ "Đã lưu"); tab hết việc mở vẫn có mục Vừa xong 7 ngày', () => {
+    const fs = nodeFs;
+    const ds = fs.readFileSync(new URL('../../../../web/src/modules/congViec/DanhSachViec.tsx', import.meta.url), 'utf8');
+    const han = ds.slice(ds.indexOf('export function HanA'), ds.indexOf('const MuiXo'));
+    assert(/if \(daXong\) return .*shortDate\(it\.xong \?\? homNay/.test(han) && !/Đã lưu/.test(han), 'HanA: dòng xong ghi ngày xong, không "Đã lưu"');
+    const tab = fs.readFileSync(new URL('../../../../web/src/modules/congViec/HoTroHocVienTab.tsx', import.meta.url), 'utf8');
+    assert(/\(mucs\.length > 0 \|\| vxMay \|\|/.test(tab), 'tab rỗng vẫn vẽ danh sách (chỉ mục Vừa xong) dưới trạng thái rỗng');
   });
 
   /* CV-M2b (PTA 02/12): khối Kết quả / ghi chú của việc chính SOS (`sos`) + việc tay (`van_hanh`) — cùng `PUT /giao-viec/:loai/:id/chu`, đọc cùng câu sẵn có. */
