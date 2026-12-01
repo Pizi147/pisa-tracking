@@ -34,7 +34,7 @@ const EN_D_WEB = {
   'Kết quả {tuanLich} ·': 'Result {tuanLich} ·',
   'Sửa kết quả {tuanLich}': 'Edit result {tuanLich}',
   'Kết quả · {x}': 'Result · {x}',
-  'Đang chờ Head trả lời{x} — thời gian chờ tính cho Head.': 'Waiting for the Head{x} — waiting time counts against the Head.',
+  'Chờ Head trả lời{x}': 'Awaiting the Head’s reply{x}',
   ' · hạn {ngan}': ' · due {ngan}',
   'Kết quả kỳ, tiến triển, và quyết định {x}': 'Period result, progress note and decision {x}',
   'Giữ nguyên / Điều chỉnh / Xin ý kiến': 'Keep / Adjust / Ask Head',

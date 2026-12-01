@@ -515,6 +515,22 @@
     .cs-lo-ten { flex: none; }
     .cs-lo-tab-o { min-height: 44px; }
   }
+  /* CV-5a (mockup v30 d27a, N107): bảng Xét kỳ vọng — HV · L R W S · Overall · Kết luận (hộp chọn Đạt / Không đạt); Không đạt mở hàng Nguyên nhân ngay dưới. */
+  .kv-bang { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .kv-hang { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 38px) 64px minmax(200px, auto); align-items: center; column-gap: 8px; min-height: 56px; padding: 6px 14px; }
+  .kv-dau { min-height: 44px; font-size: 13px; font-weight: 600; color: var(--text-dim); }
+  .kv-nhom + .kv-nhom, .kv-dau + .kv-nhom { border-top: 1px solid var(--line); }
+  .kv-so { text-align: center; font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 600; }
+  .kv-duoi { color: rgb(var(--bad-rgb)); }
+  .kv-tren { color: var(--ok); }
+  .kv-kl { justify-self: end; text-align: right; }
+  .kv-chon { display: inline-flex; flex-wrap: nowrap; padding: 3px; }
+  .kv-nn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 10px 10px; padding: 8px 12px; border-radius: 8px; background: var(--surface-2); }
+  @media (max-width: 639px) {
+    .kv-hang { grid-template-columns: minmax(0, 1fr) repeat(4, 30px) 56px; row-gap: 6px; }
+    .kv-dau .kv-so { white-space: nowrap; font-size: 12px; }
+    .kv-hang .kv-kl { grid-column: 1 / -1; justify-self: start; text-align: left; }
+  }
   .ds-pa { display: grid; gap: 10px; }
   .the-pa { border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); min-width: 0; }   /* GD-20d: phần tử lưới `.ds-pa` — không giãn theo nội dung (375: lưới 4 chip mức tràn ngang) */
   .the-pa.mo { border-color: var(--o-nhap-vien); box-shadow: var(--bong-noi); }

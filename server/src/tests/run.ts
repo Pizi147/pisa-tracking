@@ -10141,6 +10141,9 @@ await runPrCvM2bTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as 
 // ==================================================================== PR SOS-chính (PTA 02/12): việc chính SOS — + Thêm việc con, Theo dõi
 const { runPrSosChinhTests } = bocTep('prSosChinh', await import('./prSosChinh.tests.ts'));
 await runPrSosChinhTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
+// ==================================================================== CV-3b / CV-5 (PTA 02/12): Ghi nhanh Kết quả PA lô — chống hồi quy
+const { runPrGhiNhanhTests } = bocTep('prGhiNhanh', await import('./prGhiNhanh.tests.ts'));
+await runPrGhiNhanhTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 // ==================================================================== PR Theo dõi việc (PTA 02/12): người theo dõi + Nhật ký — chấm / Báo cáo PH / Case
 const { runPrTheoDoiViecTests } = bocTep('prTheoDoiViec', await import('./prTheoDoiViec.tests.ts'));
 await runPrTheoDoiViecTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);

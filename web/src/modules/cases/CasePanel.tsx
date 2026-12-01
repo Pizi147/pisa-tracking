@@ -445,7 +445,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
           <LyDoChan id={`ly-kl-${data.id}`} nut={t('Hoàn thành Case')} ngan={lyNgan} onBam={() => setHoanThanh(true)} chiTiet={<>
             {ht?.an && ht.dong && <p className="m-0">{dich(ht.dong)}</p>}
             {chan.map((x) => <p key={x} className="m-0">{dich(x)}</p>)}
-            <p className="m-0">{t('Hoàn thành Case sẽ kết thúc các PA còn mở — Mở lại Case trả lại các PA đó.')}</p>
+            <p className="m-0">{t('PA còn mở sẽ kết thúc · Mở lại Case thì PA mở lại.')}</p>
             {paBatBuoc && <button type="button" className="link-nho mt-1.5" onClick={() => toiPa(paBatBuoc.id)}>{t('Tới PA {ten} ↑', { ten: dich(INTERVENTION_KIND_LABEL[paBatBuoc.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? paBatBuoc.kind) })}</button>}
           </>} />
         ) : <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => setHoanThanh(true)}>{t('Hoàn thành Case')}</button>}
@@ -603,7 +603,7 @@ function NguyenNhan({ data, sua, nhap, onDoi, tran = false }: { data: CaseDetail
       {chinh?.observation && !laMt && laKhac(chinh.code) && !moHop && <span className="basis-full text-[13px] text-slate-300">{t('Khác')}: {chinh.observation}</span>}
       {moHop && (
         <div className="w-full basis-full"><div className="flex flex-col gap-2 rounded-[10px] border p-3 sm:max-w-[420px]" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)' }}>
-          <span className="text-xs font-semibold text-faint">{t('{kn} · chọn một hoặc nhiều (chọn trước = chính)', { kn: data.categoryLabel ?? '' })}</span>
+          <span className="text-xs font-semibold text-faint">{t('{kn} · chọn ≥ 1 (đầu tiên = chính)', { kn: data.categoryLabel ?? '' })}</span>
           <ChonNhom skill={data.topic ?? ''} ct={data.chuongTrinh ?? null} value={v} onChange={(x) => { setV(x); if (!(!laMt && x[0] && laKhac(x[0]))) void luu(x, ghiRo); }} />
           <OKhac hien={canGhiRo} value={ghiRo} onChange={setGhiRo} goiY={t('Ví dụ: Chưa quen dạng bài mới')} onBlur={() => void luu(v, ghiRo)} />
           {canGhiRo && ghiRo.trim().length < KHAC_TOI_THIEU && <span className="text-[13px] text-soon">{t('Ghi rõ ít nhất {n} ký tự để lưu', { n: KHAC_TOI_THIEU })}</span>}
@@ -660,7 +660,7 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong }: {
       <div className="duoi-o" aria-live="polite">
         {nS > TRAN_CHU.moTaCase ? <span className="tt-luu loi">⚠ {t('Dài quá {toiDa} — rút bớt {n} ký tự để lưu', { toiDa: TRAN_CHU.moTaCase, n: nS - TRAN_CHU.moTaCase })}</span>
           : nS > 0 && nS < toiThieu ? <span className="tt-luu nhap">{t('Cần ít nhất {n} ký tự để lưu', { n: toiThieu })}</span>
-          : <span className="tt-luu nhap">{t('Nháp — bấm Xác nhận với mô tả này để lưu')}</span>}
+          : <span className="tt-luu nhap">{t('Nháp · bấm Xác nhận để lưu')}</span>}
         <span className="max-sm:hidden">{t('Esc: bỏ thay đổi')}</span>
       </div>
     </div>
@@ -1051,7 +1051,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
               onSua={(id) => setForm({ suaKq: id })} lamMoi={lamMoi} />}{nhatKy}
             {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}
             {choDuyet && !(vw.canApprove && iv.yeuCau) && (
-              <p className="m-0 text-xs text-slate-400">{t('Đang chờ Head trả lời{x} — thời gian chờ tính cho Head.', { x: iv.approvalDue ? t(' · hạn {ngan}', { ngan: ngan(iv.approvalDue) }) : '' })}</p>
+              <p className="m-0 text-xs text-slate-400">{t('Chờ Head trả lời{x}', { x: iv.approvalDue ? t(' · hạn {ngan}', { ngan: ngan(iv.approvalDue) }) : '' })}</p>
             )}
             {iv.approvalNote && <p className="m-0 border-l pl-3 text-xs text-slate-300" style={{ borderColor: 'var(--line)' }}>{t('Head{x}: {approvalNote}', { x: iv.approvedBy ? ` (${iv.approvedBy})` : '', approvalNote: iv.approvalNote })}</p>}
             <DongXinYKien x={iv.xinYKien} ngan={ngan} />
