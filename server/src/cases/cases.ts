@@ -697,7 +697,10 @@ export function reportIssue(p: Principal, input: {
   const allowed = issuesForTopic(topic, ctCuaCase).map((i) => i.code);
   const primaryCode = (input.primaryCode ?? '').trim();
   if (!primaryCode) throw badRequest('Chọn nhóm nguyên nhân — đây là căn cứ để tổng hợp về sau.');
-  if (!allowed.includes(primaryCode)) {
+  /* N126 ⑳: Tạo Case chọn được NHIỀU nhóm như Mô tả / Xác nhận Case — nhóm đầu = chính, còn lại = phụ (cùng bộ của kỹ năng, bỏ trùng). */
+  const nhomPhu = [...new Set((Array.isArray(input.secondaryCodes) ? input.secondaryCodes : []).map((x) => String(x ?? '').trim()))]
+    .filter((x) => x && x !== primaryCode);
+  if (![primaryCode, ...nhomPhu].every((x) => allowed.includes(x))) {
     throw loi(400, 'Phân loại đã chọn không thuộc bộ phân loại của {chuDe}.', { chuDe: caseTopicLabel(topic, ctCuaCase) }, DANH_MUC_DOI);
   }
   /* T13: "Khác" cần ô Ghi rõ ≥ 3 ký tự, lưu ở `case_issues.observation` (Q9). Luật cũ "mô tả ≥ 30 ký tự" đã bỏ. */
@@ -773,7 +776,7 @@ export function reportIssue(p: Principal, input: {
             WHERE id = ?`,
         )
         .run(summary, urgency, nowIso(), existing.id);
-      addIssues(existing.id, p.userId, { ...input, topic });
+      addIssues(existing.id, p.userId, { ...input, topic, secondaryCodes: nhomPhu });
       addJourney({
         studentId: input.studentId, cycleId: cycle?.id ?? null,
         eventType: 'case_opened', eventDate: detectedAt,
@@ -835,7 +838,7 @@ export function reportIssue(p: Principal, input: {
      * sinh Case" (`addJourney` ngay dưới), vì ở đó nó thật sự là một mốc.
      */
 
-    addIssues(caseId, p.userId, { ...input, topic, primaryCode });
+    addIssues(caseId, p.userId, { ...input, topic, primaryCode, secondaryCodes: nhomPhu });
 
     addJourney({
       studentId: input.studentId, cycleId: cycle?.id ?? null,
@@ -866,7 +869,7 @@ export function reportIssue(p: Principal, input: {
  */
 export function reportIssues(p: Principal, input: {
   studentId: number; cycleId?: number | null; urgency?: string; detectedAt?: string | null; idempotencyKey?: string;
-  kyNang: { topic: string; primaryCode?: string | null; observation?: string | null; title?: string | null; summary: string;
+  kyNang: { topic: string; primaryCode?: string | null; secondaryCodes?: string[] | null; observation?: string | null; title?: string | null; summary: string;
     /** Kỹ năng đã có Case mở cùng hạng mục: người dùng chọn trước khi gửi (mục 7.13). */
     gop?: 'ghi-vao' | 'rieng' | null }[];
 }) {
@@ -883,7 +886,7 @@ export function reportIssues(p: Principal, input: {
       try {
         const c = reportIssue(p, {
           studentId: input.studentId, cycleId: input.cycleId, urgency: input.urgency, detectedAt: input.detectedAt,
-          topic: k.topic, primaryCode: k.primaryCode, observation: k.observation, title: k.title, summary: k.summary,
+          topic: k.topic, primaryCode: k.primaryCode, secondaryCodes: k.secondaryCodes ?? undefined, observation: k.observation, title: k.title, summary: k.summary,
           mergeIntoExisting: k.gop === 'ghi-vao', parallel: k.gop === 'rieng', kiemChoXacNhan: true, idempotencyKey: khoaKn,
         }) as any;
         /* Ghi vào = Case trả về không phải Case mang khoá của thẻ này (`gop: 'ghi-vao'` mà Case cũ vừa đóng thì `reportIssue` mở Case mới). */
@@ -2015,7 +2018,7 @@ export function hoanTacThemPa(p: Principal, interventionId: number) {
  */
 export function backfillCase(p: Principal, input: {
   studentId: number; cycleId?: number | null;
-  topic: string; primaryCode: string;
+  topic: string; primaryCode: string; secondaryCodes?: string[] | null;
   title?: string | null; summary: string;
   /** Phân loại "Khác" (T13): chữ ô Ghi rõ — `reportIssue` kiểm ≥ 3 ký tự. */
   observation?: string | null;
@@ -2115,7 +2118,7 @@ export function backfillCase(p: Principal, input: {
 
     const created = reportIssue(p, {
       studentId: input.studentId, cycleId: input.cycleId,
-      topic: input.topic, primaryCode: input.primaryCode,
+      topic: input.topic, primaryCode: input.primaryCode, secondaryCodes: input.secondaryCodes ?? undefined,
       title: input.title, summary: input.summary, observation: input.observation ?? null,
       detectedAt: input.fromDate,
       parallel: true,
