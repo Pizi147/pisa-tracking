@@ -1,4 +1,4 @@
-import { suggestCaseOwner } from './owner.ts';
+import { lopChuCase, suggestCaseOwner } from './owner.ts';
 import { db } from '../db.ts';
 import {
   ENTRY_SKILL_LABEL,
@@ -221,7 +221,7 @@ export function upsertCategoryCase(
       .run(attempt.id, attempt.student_id, attempt.cycle_id, topic, category,
            detectedAt, sosLevel, key, followUntil,
            /* Gợi ý người phụ trách theo phân công; không tìm được thì để trống, không gán bừa. */
-           suggestCaseOwner({ classId: attempt.class_id ?? null, category }),
+           suggestCaseOwner({ classId: attempt.class_id ?? null, category, studentId: attempt.student_id }),   // rà soát 03/12 (N83): đã chuyển + hết hạn GV cũ → lớp đang học
            nowIso());
     return { id: Number(info.lastInsertRowid), kind: 'opened' };
   }
@@ -253,9 +253,9 @@ export function upsertCategoryCase(
            detectedAt, sosLevel, key, followUntil, existing.id,
            /* Case tái phát thừa kế người phụ trách của Case cũ nếu người đó còn dạy lớp (RA-LUONG-7: trước đây không kiểm — GV đã thôi dạy vẫn giữ Case, việc "Mô tả Case" không tới GV mới). */
            (existing.owner_user_id && attempt.class_id && conn.prepare(
-             `SELECT 1 FROM teacher_assignments WHERE user_id = ? AND class_id = ? AND status = 'active'`).get(existing.owner_user_id, attempt.class_id)
+             `SELECT 1 FROM teacher_assignments WHERE user_id = ? AND class_id = ? AND status = 'active'`).get(existing.owner_user_id, lopChuCase(attempt.class_id, attempt.student_id))
              ? existing.owner_user_id : null)
-             ?? suggestCaseOwner({ classId: attempt.class_id ?? null, category }),
+             ?? suggestCaseOwner({ classId: attempt.class_id ?? null, category, studentId: attempt.student_id }),
            nowIso());
     const id = Number(info.lastInsertRowid);
     /* Ghi vào CASE CŨ một mốc nói rõ chuyện chưa dừng ở đó — để đọc hồ sơ là ra một mạch. */

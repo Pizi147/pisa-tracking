@@ -8,7 +8,7 @@ import { demoToday } from '../demoConfig.ts';
 import { addDays, badRequest, canXacNhan, conflict, diffDays, isIsoDate, loi, forbidden, notFound, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
-import { suggestCaseOwner } from './owner.ts';
+import { lopChuCase, suggestCaseOwner } from './owner.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { routeCuaLuot } from '../fasttrack/attempts.ts';
 import { addIssues, caseAccess, caseDetail, caseTitleOf, coTheXacNhanCase, maNhomCuaCase, suaPa } from './cases.ts';
@@ -77,7 +77,7 @@ export function presetFor(attempt: { id?: number; attempt_no: number; cycle_id?:
  */
 export function createPresetPlan(input: {
   caseId: number;
-  attempt: { id?: number; attempt_no: number; cycle_id?: number | null; class_id?: number | null };
+  attempt: { id?: number; attempt_no: number; cycle_id?: number | null; class_id?: number | null; student_id?: number | null };
   category: string; sosLevel: number | null;
 }): number | null {
   const p = presetFor(input.attempt, input.sosLevel);
@@ -86,7 +86,7 @@ export function createPresetPlan(input: {
      (MT3 → MT4, MT5) không sinh PA thứ hai. "Đến MTn" / "1 tháng" thì PA cũ hết ở mốc của nó → PA mới theo hàng lượt mới (K3-16). */
   if (p.span === 'until_exam' && db().prepare(`SELECT 1 FROM case_interventions WHERE case_id = ? AND preset = 1 AND kind = ? AND moc_quy_che = 'until_exam'
       AND status IN ('planned', 'started')`).get(input.caseId, p.kind)) return null;
-  const performer = suggestCaseOwner({ classId: input.attempt.class_id ?? null, category: input.category });
+  const performer = suggestCaseOwner({ classId: input.attempt.class_id ?? null, category: input.category, studentId: input.attempt.student_id ?? null });   // rà soát 03/12 (N83): HV đã rời lớp của lượt → lớp đang học
   // Q28-3: PA quy chế KHÔNG tự chạy. Chờ xác nhận = preset=1, planned, confirmed_at NULL (UNCONFIRMED_PRESET). Mốc tính lúc Xác nhận PA.
   return chenPa(db(), [{ caseId: input.caseId, kind: p.kind, description: p.description, performerUserId: performer, status: 'planned', preset: true, mocQuyChe: p.span }])[0];
 }
@@ -118,7 +118,8 @@ export function resyncUnconfirmedPresets(
     /* TURSO-LOG-1311 (Turso Top Queries 12/11: 40 lần × 38,6 K dòng): đi từ mốc của lượt (`idx_milestone_attempt`) — trước quét mọi PA chờ xác nhận;
        xếp theo id như thứ tự cũ (đọc PA theo `idx_iv_cho_xac_nhan` = id). */
     .all(attempt.id) as any[]).sort((x, y) => x.id - y.id);
-  const lop = rows.length ? (db().prepare('SELECT class_id FROM assessment_attempts WHERE id = ?').get(attempt.id) as any)?.class_id ?? null : null;
+  const luot = rows.length ? db().prepare('SELECT class_id, student_id FROM assessment_attempts WHERE id = ?').get(attempt.id) as any : null;
+  const lop = luot ? lopChuCase(luot.class_id ?? null, luot.student_id) : null;   // rà #2586 (N83): HV đã rời lớp của lượt → người theo lớp đang học
   for (const iv of rows) {
     /* PR-PA (§8): đổi loại thì người theo loại mới — Tự học không người; Tutor chưa có người → GVBM đúng kỹ năng (như lúc dựng). */
     const nguoi = coNguoiPa(p.kind) ? iv.performer_user_id ?? (iv.performer_name ? null : suggestCaseOwner({ classId: lop, category: iv.category })) : null;
