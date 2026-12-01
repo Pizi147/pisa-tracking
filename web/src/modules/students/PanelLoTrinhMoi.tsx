@@ -52,6 +52,10 @@ export function KhoiDung({ v, onChange, loTrinh, disabled }: { v: GiaTriDung; on
  * hai ô tuỳ chọn Target (Sửa) · Lớp (Giữ / Lớp khác — máy chủ đi đúng đường Chuyển lớp). `thanHocTiep` = thân POST; `loiHocTiep` = ô còn thiếu.
  */
 /** N126 ⑫: `thi` = "Thi tiếp" (ngày `YYYY-MM-DD` HOẶC tháng `YYYY-MM`, '' = không đổi) · `mon` = kỹ năng học (undefined = giữ môn đang học). */
+/** "Khi lưu, web sẽ" gọn: chữ nhỏ + ⓘ (rê / chạm mở danh sách) — không hộp chữ trong thân (Học tiếp · Lộ trình mới). */
+const KhiLuuI = ({ dong }: { dong: readonly string[] }) => (
+  <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-500">{t('Khi lưu')}<NutLuat label={t('Khi lưu, web sẽ')} phai>{dong.join(' · ')}</NutLuat></span>
+);
 export type GiaTriHocTiep = { tg: string | null; lopKhac: boolean; lopMoiId: number | null; thi: string; mon?: string[] | null };
 export const HOC_TIEP_TRONG: GiaTriHocTiep = { tg: null, lopKhac: false, lopMoiId: null, thi: '' };
 export const thanHocTiep = (v: GiaTriHocTiep) => ({
@@ -121,7 +125,7 @@ export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 
         )}
       </div>
       {/* N126 ⑫ ("Bỏ chú thích"): "Khi lưu, web sẽ" vào ⓘ — không hộp chữ trong thân. */}
-      <span className="self-end"><NutLuat label={t('Khi lưu, web sẽ')} phai>{dong.join(' · ')}</NutLuat></span>
+      <span className="self-end"><KhiLuuI dong={dong} /></span>
     </div>
   );
 }
@@ -267,7 +271,8 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
             {loiLop && !(lopKhac && !lopMoiId && !bamLuu) && <p role="alert" className="m-0 text-[13px] text-bad">{loiLop}</p>}
           </>
         ))}
-        <KhoiKhiLuu dong={xem.data?.dong ?? []} />
+        {/* VH3 ("Bỏ chú thích", như Học tiếp): "Khi lưu, web sẽ" (máy chủ tính) vào ⓘ — không hộp chữ trong thân. */}
+        {!!xem.data?.dong?.length && <span className="self-end"><KhiLuuI dong={xem.data.dong} /></span>}
       </div>
     </KhungPanel>
   );
