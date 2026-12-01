@@ -1397,7 +1397,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     items.push({
       key: `chotft:${x.classId}`, group: 'chot_len_ft', urgency: urgencyOf(hanCl, today),
       studentId: null, studentName: `Lớp ${x.code}`, classId: x.classId, classCode: x.code,
-      attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: chu, count: x.chuaLenh, emIds: x.emIds,
+      /* N126 ⑭ (mockup b6): chi tiết trống — chỉ nêu ngoại lệ "chờ duyệt đề xuất"; số HV ở cột HV, tiến độ ở dòng phụ panel. */
+      attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: chu.split(' · ').filter((c) => c.includes('chờ duyệt')).join(' · '), count: x.chuaLenh, emIds: x.emIds,
       reason: chu,
       tieuDe: `Chốt lộ trình · ${x.code}`, actionLabel: 'Cuối khoá ›',
       href: `/hoc-vien/lop/${x.classId}?xem=cuoi-khoa`,

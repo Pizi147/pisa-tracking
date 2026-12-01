@@ -2352,8 +2352,9 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cvA, .cvA.co-pt { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
     .cvA-sub { display: block; }
     .cv-cot-dau { display: none; }
-    .cvA-v { display: grid; width: 100%; grid-template-columns: 100px minmax(0, 1fr) max-content; grid-template-areas: 'lop ai hn' '. ct ct'; grid-template-rows: auto auto;
-      align-items: baseline; row-gap: 3px; padding: 10px 14px 10px 16px; }
+    /* N126 ⑭: cột Lớp đủ mã dài nhất một dòng ("MB Pre FOU 03") + khe 8 px — không dính "4 HV". */
+    .cvA-v { display: grid; width: 100%; grid-template-columns: 112px minmax(0, 1fr) max-content; grid-template-areas: 'lop ai hn' '. ct ct'; grid-template-rows: auto auto;
+      align-items: baseline; column-gap: 8px; row-gap: 3px; padding: 10px 14px 10px 16px; }
     .cvA-v:has(.cvA-pt) { grid-template-areas: 'lop ai hn' '. ct pt'; }
     .cvA-v .cvA-lop { grid-area: lop; white-space: normal; } .cvA-v .cvA-ai { grid-area: ai; display: block; white-space: normal; } .cvA-v .cvA-hn { grid-area: hn; align-self: start; padding-left: 12px; }
     .cvA-v .cvA-ai .cv-nhan, .cvA-v .cvA-ai .cv-dau-nhap { margin-left: 6px; vertical-align: 1px; }
@@ -2618,6 +2619,9 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .ck-r > :is(.ck-bt, .ck-lop, .ck-tuan, .ck-hd, .ck-nx):not(:has(select, input, .oc)) { padding-left: var(--ck-in); }
   .ck-lg select.field { padding-left: 4px; }
   .ck-lg .ck-tuan input { padding-left: 8px; }
+  /* N126 ⑭ (v25 A1): dòng TRONG dải nhóm — ô Lớp mới / Tuần mờ (không viền) để cả nhóm đọc thành một khối; rê / gõ mới hiện khung. */
+  .ck-g > .ck-g .ck-r :is(.ck-lop, .ck-tuan) :is(select.field, input.field, .oc) { border-color: transparent; background: transparent; box-shadow: none; }
+  .ck-g > .ck-g .ck-r :is(.ck-lop, .ck-tuan) :is(select.field, input.field, .oc):is(:hover, :focus, :focus-within) { border-color: var(--line-strong); background: var(--surface); }
   .ck-ke { display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 13px; font-weight: 500; color: var(--text-dim); white-space: nowrap; }
   @media (pointer: coarse) { .ck-lg .oc { min-height: 44px; } }   /* cảm ứng ≥ 768 (khay): vùng bấm 44 */
   /* thanh Áp: một thẻ, ba ô bằng nhau + "Ngay hôm nay" */
