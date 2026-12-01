@@ -44,7 +44,7 @@ export const VIEC_TVV: ViecHd[] = [
     loiChinh: { man: 'cong-viec', chu: 'Công việc › Trao đổi với PH', duong: CV, chi: { hd: ['p-bao-ph-kq', 'cv-dong'], duong: CV, chu: 'Chọn <b>Kết quả</b> trong panel Trao đổi với PH (mở bằng dòng ở nhóm <b>Trao đổi với PH</b>).' } },
     loiTat: ['p-bao-ph'], cung: 'mở cùng panel.',
     khiCo: 'GVCN xử lý vi phạm, thu hồi cần báo lại, hoặc GV báo tình hình.',
-    buoc: ['Gọi số phụ huynh trong panel.', 'Chọn <b>Đã báo PH</b> hoặc <b>Chưa liên hệ được</b>, gõ <b>Nội dung</b>.', 'Bấm <b>Lưu · việc tiếp ›</b>.'],
+    buoc: ['Gọi số ở khối <b>Phụ huynh</b>.', 'Chọn <b>Đã báo PH</b> hoặc <b>Chưa liên hệ được</b>, gõ <b>Nội dung</b>.', 'Bấm <b>Lưu · việc tiếp ›</b>.'],
     xong: 'Đã lưu Đã báo PH.',
     han: '{han:bao_ph_vi_pham} tính cả ngày có việc; đổi ở <b>Sửa hạn</b>.',
     sai: 'Vừa lưu: <b>Sửa</b>; bỏ nhầm: <b>Khôi phục</b>.',
@@ -149,7 +149,7 @@ export const VIEC_TVV: ViecHd[] = [
     loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › Case & phương án' },
     loiTat: ['hoc-vien', 'p-case'], cung: 'mở cùng Case.',
     buoc: ['Mở hồ sơ HV, tab <b>Học thuật</b>, bấm ô kỹ năng.', 'Khối <b>Case & phương án</b>: bấm Case để xem — chỉ xem, GV và Head ghi.',
-      'Cần gọi PH: nút gọi trong panel <b>Trao đổi với PH</b>, hoặc ở panel một HV (khối <b>Phụ huynh</b> › <b>Gọi</b>).'],
+      'Cần gọi PH: panel một HV, khối <b>Phụ huynh</b> › <b>Gọi</b>.'],
     tuKhac: ['Case', 'phương án', 'sos', 'phụ huynh', 'gọi'],
   },
   {

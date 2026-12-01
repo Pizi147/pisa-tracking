@@ -107,7 +107,7 @@ export const EN_HD_V3C = {
   'Đổi <b>Tuần bắt đầu</b>: MT chưa thi dời theo, MT đã có điểm giữ nguyên.': 'Changing the <b>Start week</b>: untaken MTs move with it, MTs with scores stay put.',
   'Xem cả nhóm: <b>Học viên & Lớp</b> › <b>Bộ lọc thêm</b> › <b>Theo vai</b> › <b>Thiếu thông tin</b>.': 'See the whole group: <b>Students & Classes</b> › <b>More filters</b> › <b>By role</b> › <b>Missing info</b>.',
   'HV Tạm dừng về học: bấm <b>Quay lại học</b> (đầu hồ sơ, ⋯ dòng HV hoặc trang Lưu trữ). HV Kết thúc học: Head mở lại.': 'A paused student coming back: tap <b>Resume</b> (top of the profile, the row ⋯ or the Archive page). A student who ended study: the Head reopens.',
-  'Cần gọi PH: nút gọi trong panel <b>Trao đổi với PH</b>, hoặc ở panel một HV (khối <b>Phụ huynh</b> › <b>Gọi</b>).': 'To call a parent: the call button in the <b>Parent call</b> panel, or in the single-student panel (the <b>Parents</b> block › <b>Call</b>).',
+  'Cần gọi PH: panel một HV, khối <b>Phụ huynh</b> › <b>Gọi</b>.': 'Need to call the parent: single-student panel, <b>Parent</b> block › <b>Call</b>.',
   'Ở hồ sơ HV hoặc hồ sơ lớp, bấm <b>Lịch sử</b>: ai sửa gì, lúc nào, nguồn, lý do.': 'On a student or class profile, tap <b>History</b>: who changed what, when, source, reason.',
   'Lọc ở ô <b>Lọc lịch sử</b>; <b>Xem thêm</b> để đọc bản cũ hơn.': 'Filter in the <b>Filter history</b> box; <b>See more</b> to read older entries.',
   'Ô <b>Xem</b>: <b>HV của tôi</b> (mặc định, khi bạn có HV được gán) hoặc một chi nhánh; đoạn <b>Tất cả</b> · <b>Đang SOS</b> · <b>Lịch thi</b>.': 'The <b>View</b> box: <b>My students</b> (default, when students are assigned to you) or one branch; the segments <b>All</b> · <b>In SOS</b> · <b>Test schedule</b>.',

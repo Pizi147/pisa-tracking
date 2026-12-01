@@ -301,7 +301,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'p-xep-lich-mt', ten: 'Xếp lịch Test đang mở', duong: [], panel: 'xep-lich-mt', the: 'xep-lich',
       dangO: { cau: 'Xếp lịch MT cho một hay nhiều lớp.' },
       khongLam: [KHONG_QL],
-      muc: [{ id: 'pxl-xep', viec: 'xep-lich', ten: 'Xếp, dời lịch MT', buoc: ['Chọn lớp, tuần từng MT; hai đợt trùng tuần thì máy chặn, cách đúng một tuần thì hỏi lại.', 'Lưu: đợt về lịch mới; Thứ Sáu tới Chủ nhật máy hỏi trước, bấm <b>Vẫn đổi lịch</b> để đổi.'] }],
+      muc: [{ id: 'pxl-xep', viec: 'xep-lich', ten: 'Xếp, dời lịch MT', buoc: ['Chọn lớp, tuần từng MT; mỗi tuần một lượt MT — tuần đã có MT thì máy chặn, lý do ở ô.', 'Lưu: đợt về lịch mới; Thứ Sáu tới Chủ nhật máy hỏi trước, bấm <b>Vẫn đổi lịch</b> để đổi.'] }],
     },
     {
       id: 'p-sua-thong-tin', ten: 'Sửa thông tin đang mở', duong: [], panel: 'sua-thong-tin', the: 'sua-hv',

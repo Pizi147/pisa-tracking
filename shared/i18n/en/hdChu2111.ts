@@ -24,7 +24,7 @@ export const EN_HD_CHU_2111 = {
   'Chuông: khối <b>Việc cần làm</b> (Kết quả meeting, việc được giao cho bạn) và khối <b>Cập nhật</b>.': 'The bell has a <b>To do</b> block (Meeting result, tasks assigned to you) and an <b>Update</b> block.',
   'Mọi việc trong phạm vi của bạn — xem, sửa khi cần; Kết quả meeting và việc được giao là của bạn.': 'Every task in your scope — view it, edit it when needed; Meeting results and tasks assigned to you are yours.',
   'Mặc định <b>Của tôi</b> (không có việc riêng thì <b>Tất cả</b>); <b>Của GV</b>: việc GV giữ.': 'Defaults to <b>Mine</b> (or <b>All</b> when you have none); <b>Teachers’</b>: tasks teachers hold.',
-  'Bạn làm: <b>Kết quả meeting</b> và việc được giao ở <b>Bảng giao việc</b>.': 'Your tasks: <b>Meeting result</b> and tasks assigned on the <b>Task board</b>.',
+  'Bạn làm: <b>Kết quả meeting</b> và việc được giao ở tab <b>Vận hành</b> của Công việc.': 'You do: <b>Meeting result</b> and tasks assigned to you in the <b>Operations</b> tab of Tasks.',
   'Cuối khoá: CX chỉ xem, Head chốt. Xét lại lộ trình: CX chỉ xem.': 'End of course: CX can only view; Head confirms. Pathway review: CX can only view.',
   // TVV · CX (dùng chung)
   'Dải số đầu <b>Công việc</b>: <b>Việc</b> · <b>Trao đổi với PH đúng hạn</b> · <b>Thi tháng này ›</b> · <b>Chờ KQ ›</b> · <b>Chưa chốt bước tiếp ›</b>.': 'Numbers strip at the top of <b>To do</b>: <b>Tasks</b> · <b>Parent reports on time</b> · <b>Exams this month ›</b> · <b>Awaiting results ›</b> · <b>Next step pending ›</b>.',

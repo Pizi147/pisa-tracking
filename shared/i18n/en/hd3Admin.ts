@@ -46,7 +46,7 @@ export const EN_HD3_ADMIN = {
   'Không cần đánh dấu đã xuất; dòng tự rời.': 'No need to mark it exported; the row leaves by itself.',
   'Khối <b>Cập nhật</b>: dấu ✓ từng tin, <b>Đã xem hết</b> (Hoàn tác 10 giây), <b>Xem tất cả</b>.': '<b>Updates</b>: ✓ per item, <b>Mark all seen</b> (Undo 10 seconds), <b>See all</b>.',
   'Kế hoạch Test, hộp một đợt: <b>Dời</b> hoặc <b>Vắng</b>; cuối tuần: <b>Vẫn đổi lịch</b>.': 'Test plan, one-round box: <b>Move</b> or <b>Absent</b>; at the weekend: <b>Change anyway</b>.',
-  'Kỳ {han:ghi_kq_pa}; hạn <b>Thứ Ba</b> sau kỳ. Lưu nháp không đổi hạn.': 'Period {han:ghi_kq_pa}; due <b>Tuesday</b> after the period. Drafts do not change the deadline.',
+  'Kỳ {han:ghi_kq_pa} (PA 1 buổi: sau 1 tuần); hạn <b>Thứ Ba</b> sau kỳ. Lưu nháp không đổi hạn.': 'Every {han:ghi_kq_pa} (1-session PA: after 1 week); due <b>Tuesday</b> after the period. Saving a draft keeps the due date.',
   'Làm: xếp / dời lịch Test, xoá / khôi phục MT, nhập bù / sửa điểm, sửa thông tin HV, đổi lộ trình, sửa lịch lớp thường, xuất Excel và báo cáo PH.': 'Can: schedule / move tests, delete / restore Mocks, enter / edit scores, edit student info, change pathway, edit regular class schedule, export Excel and parent reports.',
   'Lưu: đợt về lịch mới; Thứ Sáu tới Chủ nhật máy hỏi trước, bấm <b>Vẫn đổi lịch</b> để đổi.': 'Save: the round moves to the new schedule; Friday to Sunday the system asks first, click <b>Change anyway</b>.',
   'Lượt chốt → Case, PA về GV, GVCN như thường.': 'Attempt closes → Cases and PAs go to teachers as usual.',
