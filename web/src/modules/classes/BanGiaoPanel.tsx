@@ -18,6 +18,7 @@ import { useSession } from '../../lib/session.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
 import type { Tuyen } from '../yThuc/kieu.ts';
+import { CotDsHv } from '../../ui/CotDsHv.tsx';
 
 /**
  * BÀN GIAO (PR-CT, §3.1f Q30-2, mockup 20 màn F · G · đọc bàn giao) — MỘT panel, ba dạng theo người mở:
@@ -227,8 +228,8 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
       }}>
       {dto.ds.length === 0 && <p className="mt-3 text-sm text-slate-400">{t('Không có HV nào cần bàn giao.')}</p>}
       {em && (
-        <div className={`grid gap-4 pt-3 ${chiDoc ? '' : 'md:grid-cols-[236px_minmax(0,1fr)]'}`}>
-          {!chiDoc && <DsEmBanGiao nhan={t('Học viên cần bàn giao')} ds={dsXep.map((e) => ({ ...e, id: e.lenhId }))} chon={em.lenhId} onChon={setChon}
+        <div className={`grid gap-4 pt-3 ${chiDoc ? '' : 'md:grid-cols-[auto_minmax(0,1fr)]'}`}>
+          {!chiDoc && <CotDsHv><DsEmBanGiao nhan={t('Học viên cần bàn giao')} ds={dsXep.map((e) => ({ ...e, id: e.lenhId }))} chon={em.lenhId} onChon={setChon}
             /* BAN-GIAO-DOT (PTA rà #2249): nhiều đợt còn chờ → mỗi đợt một khối theo mã tuần chuyển, đợt mới trên cùng, "a/b đã xác nhận" từng đợt. */
             nhom={dto.dot.length > 1 ? { khoa: (e) => e.dot, nhan: (k) => { const d = dto.dot.find((x) => x.tuan === k); return d ? <>{tuanLich(d.tuan, homNay)} · {t('{a}/{b} đã xác nhận', { a: d.daXacNhan, b: d.tong })}</> : null; } } : undefined}
             dau={loNx.vua ? <DaiChenLo n={loNx.vua.length} onHoanTac={() => { void loNx.hoanTac(); setDaChenEm(new Set()); }} />
@@ -241,7 +242,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
                 <span className="min-w-0 truncate">{e.lopDich ? `→ ${e.lopDich.code} · ${tuanLich(e.tuan, homNay)}` : e.huong === 'bao_luu' ? `${t('Tạm dừng học (bảo lưu)')}${e.ngayXemLai ? ` · ${t('xem lại {tuan}', { tuan: tuanLich(e.ngayXemLai, homNay) })}` : ''}` : tuanLich(e.tuan, homNay)}</span>
                 {quaHan(e) != null && <QuaHan ngay={quaHan(e)} />}
               </>
-            )} />}
+            )} /></CotDsHv>}
 
           <div className="min-w-0 space-y-4">
             {/* CV-5b (d17): trạng thái HV chỉ khi đáng nói (đã xác nhận / chờ môn) — tên HV đã ở danh sách bên trái. */}

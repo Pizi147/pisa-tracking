@@ -13,6 +13,7 @@ import { DsEmBanGiao, OGopY, TuDienEm, useHangLuu } from './banGiaoChung.tsx';
 import { dongSauKhiLuu } from '../../lib/luuChac.ts';
 import { DaiChenLo, useChenLo } from '../../ui/KhoiDaGhi.tsx';
 import { useSession } from '../../lib/session.tsx';
+import { CotDsHv } from '../../ui/CotDsHv.tsx';
 
 /**
  * BÀN GIAO KHI ĐỔI GV (PR-B, mockup `thiet-ke/v9/phan-cong-gv.html` khu 6 + 9) — panel mẫu F của bàn giao chuyển lớp, nhiều cột:
@@ -171,8 +172,8 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
         </section>
 
         {!em ? <p className="m-0 text-sm text-slate-400">{t('Lớp không còn HV nào đang học.')}</p> : (
-          <div className="grid gap-4 md:grid-cols-[236px_minmax(0,1fr)]">
-            <DsEmBanGiao nhan={t('Học viên cần bàn giao')} ds={ds} chon={em.id}
+          <div className="grid gap-4 md:grid-cols-[auto_minmax(0,1fr)]">
+            <CotDsHv><DsEmBanGiao nhan={t('Học viên cần bàn giao')} ds={ds} chon={em.id}
               onChon={(id) => { setChon(id); setDaChenEm((s) => { if (!s.has(id)) return s; const m = new Set(s); m.delete(id); return m; }); }}
               dau={lo.vua ? <DaiChenLo n={new Set(lo.vua.map((c) => c.sid)).size} onHoanTac={() => { void lo.hoanTac(); setDaChenEm(new Set()); }} />
                 : soEmChen >= 2 ? <button type="button" className="btn btn-sm min-h-[44px] justify-center sm:min-h-0"
@@ -185,7 +186,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
                     return <span key={m} className={co ? 'text-done' : 'text-soon'}>{k > 0 && <span className="text-slate-600"> · </span>}{nhanCot(m)} {co ? '✓' : '–'}</span>;
                   })}
                 </span>
-              )} />
+              )} /></CotDsHv>
 
             <div className="min-w-0 space-y-4">
               <div className="flex flex-wrap items-center gap-2">
