@@ -1287,8 +1287,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   napTruocPhamVi([...ghiKetQua, ...caseMo, ...xacNhanPa].map((r) => r.eff_student_id)
     .concat(miniTest.map((r) => r.student_id), tatCa ? nxS.map((r) => r.student_id) : [], tatCa ? uv.map((r) => r.id) : []));
   /* PR-PA (§8): người giữ việc — cùng hàm với chỉ số `pa-can-cap-nhat` và quyền ghi; tính một lần cho mọi dòng. */
+  const giuLucHan = new Set<number>();   // N85: kỳ quá hạn người giữ lúc hạn ≠ người hôm nay
   const giu = nguoiGiuKetQua([...ghiKetQua, ...paGvCu].map((r) => ({ id: r.id, topic: r.topic ?? null, nhomBoTro: r.nhom_bo_tro ?? null, classId: r.eff_class_id ?? null, ownerUserId: r.owner_user_id ?? null,
-    pa: r, studentId: r.eff_student_id ?? null })), today);   // N83: kỳ quá hạn → người giữ lúc hạn
+    pa: r, studentId: r.eff_student_id ?? null })), today, giuLucHan);   // N83: kỳ quá hạn → người giữ lúc hạn
   /* N71 2b': trong hạn GV cũ (Người dạy ≠ người giữ việc — cùng `gvCu` của bảng kỹ năng) → dòng thuộc GV cũ, không thành việc của chủ Case mới cùng lúc. */
   paGvCu = paGvCu.filter((r) => giu.get(r.id) !== r.performer_user_id);
   const giaHanGvCu = new Set(paGvCu.map((r) => r.id as number));
@@ -1305,6 +1306,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     /* PR-S5F-b: lọc rẻ trước (việc của mình · lớp mình dạy · QL quá hạn), quyền sau — tính từ cột đã JOIN, không đọc lại từng Case. */
     const mine = iv.owner_id === p.userId;
     if (mine) return true;   // PR-PA (§8): người giữ việc luôn thấy dòng của mình (không mồ côi)
+    if (!tatCa && giuLucHan.has(iv.id)) return false;   // N85 (PTA 01/12): kỳ quá hạn của GV cũ (N83) không vào "Của tôi" GV lớp mới
     if (iv.kind === 'bo_tro_mien_phi' && iv.performer_user_id === p.userId) return true;   // GV-CU-BO-TRO: Người dạy môn kia của nhóm — theo dõi + làm thay
     /* OV-11c (CV-8, Q6): "Của GV" có MỌI việc Kết quả PA của GV (cả chưa quá hạn) — cùng tập với "Của một GV" (`viecCuaNguoi`). */
     const qlCuaGv = tatCa && can(p, PERMISSIONS.CASE_APPROVE, { classId: iv.eff_class_id, studentId: iv.eff_student_id });
@@ -1696,7 +1698,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    * PR-LT2b (K5 §3 #10): Ghi Mini Test — hết khi đã ghi; em Tạm dừng ẩn (T65). PR-CT2 (§8): người làm = người giữ việc của nhóm (`nguoiGiuMiniTest` — GVCN lớp em
    * ĐANG học; không có → chủ Case), không còn là Người dạy (GV cũ ở lớp của bài Final). Không ai giữ → GVCN lớp đang học.
    */
-  const giuMt = nguoiGiuMiniTest(miniTest.map((m) => ({ id: m.id, nhom: m.nhom_bo_tro, lop: m.cur_class_id, owner: m.owner ?? null, nguoiDay: m.nguoi_day ?? null })));
+  const mtLucHan = new Set<number>();   // N85: Mini Test quá hạn của GVCN cũ — không vào "Của tôi" GVCN mới
+  const giuMt = nguoiGiuMiniTest(miniTest.map((m) => ({ id: m.id, nhom: m.nhom_bo_tro, lop: m.cur_class_id, owner: m.owner ?? null, nguoiDay: m.nguoi_day ?? null,
+    han: m.han, sid: m.student_id })), mtLucHan);
   for (const m of miniTest) {
     m.gv = giuMt.get(m.id) ?? null;
     if (f.branchId && m.branch_id !== f.branchId) continue;
@@ -1705,7 +1709,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     /* GV-CU-BO-TRO: một Người dạy giữ việc cho cả nhóm; GVCN lớp mới và Người dạy môn kia (FOU hai GV cũ) theo dõi + làm thay (`quyenGhiMiniTest`).
        Người dạy mở PA (và Case) của chính mình — lưu qua `quyenBoTro` của PA đó. */
     if (m.pa_toi_day) [m.pa_id, m.case_id] = JSON.parse(m.pa_toi_day);
-    const theoDoi = !mine && (!!m.pa_toi_day || isCoreTeacherOf(p, m.cur_class_id, today));
+    const theoDoi = !mine && (!!m.pa_toi_day || (isCoreTeacherOf(p, m.cur_class_id, today) && !mtLucHan.has(m.id)));
     if (!mine && !cuaGv && !theoDoi) continue;
     items.push({
       key: `minitest:${m.id}`, group: 'mini_test', urgency: urgencyOf(m.han, today), paId: m.pa_id ?? null,
