@@ -78,7 +78,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     const ds = viecCua(sid);
     assert(ds.length === 1 && ds[0].measure_id === r.id && ds[0].trang_thai === 'mo' && ds[0].han === addDays(TODAY, 4) && ds[0].nhan === 'Report 1', JSON.stringify(ds));
     const it = viecToi(tvv, sid);
-    assert(it.length === 1 && it[0].mine && it[0].ownerId === tvv.userId && it[0].due === addDays(TODAY, 4) && /^Trao đổi với PH · Report 1 · SVYT HV/.test(it[0].tieuDe)
+    assert(it.length === 1 && it[0].mine && it[0].ownerId === tvv.userId && it[0].due === addDays(TODAY, 4) && /^Trao đổi với PH · Vi phạm · Report 1 · SVYT HV/.test(it[0].tieuDe)
       && it[0].viecId === ds[0].id && it[0].urgency === 'normal' && it[0].statusLabel === 'Chưa báo', JSON.stringify(it));
     const tb = chuong(tvv);
     assert(tb.length === 1 && tb[0].n === 1 && tb[0].quaHan === 0, 'chuông TVV: ' + JSON.stringify(tb));
@@ -284,7 +284,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     ld.khiTuChoi(ql, { id: the, doi_tuong_id: n.id, hoc_vien_id: sid }, 'Muộn');
     assert(viecCua(sid)[0].trang_thai === 'mo', 'lần xử lý không còn chờ → việc giữ');
     conn.prepare("UPDATE discipline_measures SET kind = 'suspension' WHERE id = ?").run(n.id);
-    assert(viecToi(tvv, sid)[0].tieuDe.startsWith(`Trao đổi với PH · ${d.nhanLoaiXuLy('suspension')} ·`) && bp.xemViecBaoPh(tvv, viecCua(sid)[0].id).nhan === d.nhanLoaiXuLy('suspension'), 'tên theo loại mới');
+    assert(viecToi(tvv, sid)[0].tieuDe.startsWith(`Trao đổi với PH · Vi phạm · ${d.nhanLoaiXuLy('suspension')} ·`) && bp.xemViecBaoPh(tvv, viecCua(sid)[0].id).nhan === d.nhanLoaiXuLy('suspension'), 'tên theo loại mới');
   }));
 
   await checkAsync('SVYT-K12 · xử lý lô 3 HV → 3 việc (mỗi HV một việc, đúng người giữ)', () => thu(() => {

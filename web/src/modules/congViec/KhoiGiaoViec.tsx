@@ -14,6 +14,7 @@ import { CHIP_NGUOI, NUT_X_CHIP } from '../../ui/Nhan.tsx';
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { NutChon } from '../../ui/ui.tsx';
+import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
 import { NutKhanDong } from '../../ui/NutKhanDong.tsx';
 import { ROLE_LABEL, locNguoiChon, ngay, shortDate, type NguoiChon } from '@shared/domain/index.ts';
@@ -370,22 +371,6 @@ function KhoiChu({ g, tenHv, moTaMacDinh, sauMoTa, daDoi, reload, moKq = 0, chan
   );
 }
 
-/** PTA chốt XM-2 (02/12): chữ trơn với ký hiệu nhẹ — **đậm**, __gạch chân__, dòng "- " = danh sách. Dựng phần tử React (không HTML) → an toàn với chữ người dùng. */
-export function ChuNhe({ chu }: { chu: string }) {
-  const out: ReactNode[] = [];
-  let ds: ReactNode[] = [];
-  const xa = () => { if (ds.length) { out.push(<ul key={`u${out.length}`} className="chu-ds">{ds}</ul>); ds = []; } };
-  chu.split('\n').forEach((l, i) => {
-    const m = /^\s*[-•]\s+(.*)$/.exec(l);
-    if (m) ds.push(<li key={i}>{noiDong(m[1])}</li>);
-    else { xa(); out.push(<span key={i} className="block">{l ? noiDong(l) : ' '}</span>); }
-  });
-  xa();
-  return <>{out}</>;
-}
-const noiDong = (s: string): ReactNode[] => s.split(/(\*\*[^*]+\*\*|__[^_]+__)/g).map((p, i) => (p.length > 4 && p.startsWith('**') && p.endsWith('**') ? <b key={i}>{p.slice(2, -2)}</b>
-  : p.length > 4 && p.startsWith('__') && p.endsWith('__') ? <u key={i}>{p.slice(2, -2)}</u> : p));
-
 /**
  * MỘT Ô CHỮ bấm-là-sửa (N97): xem = khối chữ viền nhạt (giữ xuống dòng); bấm → ô gõ tại chỗ; rời ô hoặc Ctrl + Enter = lưu, Esc = thôi. Trạng thái cạnh nhãn:
  * trống → Nháp → Đang lưu… → ✓ Đã lưu hh:mm; lỗi giữ nguyên chữ + Thử lại (không báo xong khi chưa lưu). Không quyền → chữ trơn.
@@ -404,16 +389,10 @@ export function OChu({ nhan, anNhan, chu, macDinh, suaDuoc, tran, placeholder, l
   const qua = nhap.trim().length > tran;
   useBaoDangSua(sua && doi);   // còn chữ chưa lưu → Đóng panel hỏi "Bỏ chữ đang gõ?"
   /* N129: mở sẵn (moSan) → kéo ô vào giữa màn (375: chân lưu che mép dưới). */
-  useEffect(() => { if (!sua) return; const x = document.getElementById(id); x?.focus(); if (moSan) x?.scrollIntoView({ block: 'center' }); }, [sua, id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!sua) return; const x = document.getElementById(id); x?.focus(); if (x) { const r = document.createRange(); r.selectNodeContents(x); r.collapse(false); const sl = window.getSelection(); sl?.removeAllRanges(); sl?.addRange(r); } if (moSan) x?.scrollIntoView({ block: 'center' }); }, [sua, id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const mo = () => { if (!suaDuoc) return; setNhap(chu ?? macDinh ?? ''); setSua(true); };
   const hien = chu || macDinh || null;
-  const o = () => document.getElementById(id) as HTMLTextAreaElement | null;
-  const datChon = (v: string, a: number, b: number) => { setNhap(v); requestAnimationFrame(() => { const x = o(); x?.focus(); x?.setSelectionRange(a, b); }); };
-  const boc = (k: string) => { const x = o(); if (!x) return; const a = x.selectionStart, b = x.selectionEnd;
-    datChon(nhap.slice(0, a) + k + nhap.slice(a, b) + k + nhap.slice(b), a + k.length, b + k.length); };
-  const danhSach = () => { const x = o(); if (!x) return; const a = nhap.lastIndexOf('\n', x.selectionStart - 1) + 1; const e = nhap.indexOf('\n', x.selectionEnd); const b = e < 0 ? nhap.length : e;
-    const doan = nhap.slice(a, b).split('\n').map((l) => (/^\s*- /.test(l) ? l.replace(/^(\s*)- /, '$1') : `- ${l}`)).join('\n');
-    datChon(nhap.slice(0, a) + doan + nhap.slice(b), a, a + doan.length); };
+  const thoi = () => { setNhap(chu ?? ''); setTt(null); setSua(false); onXong?.(); };
   const ghi = async () => {
     if (!doi) { setSua(false); onXong?.(); return; }
     if (qua || tt?.k === 'dang') return;
@@ -428,30 +407,29 @@ export function OChu({ nhan, anNhan, chu, macDinh, suaDuoc, tran, placeholder, l
     : tt?.k === 'da' ? <span role="status" className="vb-tt da">{t('✓ Đã lưu {gio}', { gio: tt.luc })}</span>
       : sua && doi ? <span className="vb-tt nhap">{t('Nháp')}</span> : null;
   return (
-    <div className="vb">
-      {!anNhan && <div className="vb-dau"><label htmlFor={sua ? id : undefined} className="vb-nhan">{nhan}</label>{nhanTt}{luc && !tt && <span className="sr-only">{luc}</span>}</div>}
+    <div className={sua ? 'vb sua' : 'vb'} onBlur={(e) => { if (sua && !e.currentTarget.contains(e.relatedTarget as Node | null)) void ghi(); }}>
+      {!anNhan && <div className="vb-dau"><span className="vb-nhan">{nhan}</span>{nhanTt}{luc && !tt && <span className="sr-only">{luc}</span>}</div>}
       {sua ? (
         <>
-          {/* PTA chốt XM-2: nút chỉ chèn ký hiệu nhẹ (**đậm**, __gạch chân__, dòng "- "); giữ focus ô (mousedown) — không rời ô = không lưu nhầm. */}
-          <span className="vb-thanh" role="toolbar" aria-label={t('Định dạng')} onMouseDown={(e) => e.preventDefault()}>
-            <button type="button" aria-label={t('Đậm')} onClick={() => boc('**')}><b>B</b></button>
-            <button type="button" aria-label={t('Gạch chân')} onClick={() => boc('__')}><u>U</u></button>
-            <button type="button" aria-label={t('Danh sách')} onClick={danhSach}>•</button>
-          </span>
-          <textarea id={id} className="vb-o field" rows={3} value={nhap} placeholder={placeholder} aria-invalid={qua || (!!loiTu && !nhap.trim()) || undefined} aria-describedby={loiTu} readOnly={tt?.k === 'dang'}
-            aria-label={anNhan ? nhan : undefined}
-            onChange={(e) => { setNhap(e.target.value); if (tt?.k !== 'dang') setTt(null); }}
-            onBlur={() => void ghi()}
+          {/* N126 ② (mockup v30 `vb()`): soạn trực quan — thanh B · I · U · • · link dưới ô, Huỷ · Lưu bên phải; rời CẢ khối = lưu (bấm thanh / ô link không tính). */}
+          <OSoan id={id} value={nhap} placeholder={placeholder} ariaLabel={nhan} invalid={qua || (!!loiTu && !nhap.trim())} describedBy={loiTu} readOnly={tt?.k === 'dang'}
+            onChange={(v) => { setNhap(v); if (tt?.k !== 'dang') setTt(null); }}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') { e.preventDefault(); setNhap(chu ?? ''); setTt(null); setSua(false); onXong?.(); }
+              if (e.key === 'Escape') { e.preventDefault(); thoi(); }
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void ghi(); }
-            }} />
+            }}
+            cuoiThanh={<>
+              <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={tt?.k === 'dang'} onClick={thoi}>{t('Huỷ')}</button>
+              <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-[30px]" disabled={tt?.k === 'dang' || qua} onClick={() => void ghi()}>{t('Lưu')}</button>
+            </>} />
           {/* N129: ô cuộn vào giữa màn, câu chặn dưới nút có thể khuất → nhắc lại ngắn ngay dưới ô (không đọc lại: alert đã ở nút). */}
           {loiTu && !nhap.trim() && <span className="text-[13px] font-semibold text-late">{t('Ghi Kết quả trước khi Hoàn thành.')}</span>}
           {qua && <span role="alert" className="text-[13px] font-semibold text-late">{t('Quá {n} ký tự — bớt chữ để lưu', { n: nhap.trim().length - tran })}</span>}
         </>
       ) : suaDuoc ? (
-        <button type="button" className={`vb-nd bam ${hien ? '' : 'trong'}`} aria-label={hien ? t('Sửa {nhan}', { nhan }) : nhan} onClick={mo}>{hien ? <ChuNhe chu={hien} /> : placeholder}</button>
+        /* mockup v30: khối chữ bấm-là-sửa (div tabindex, không <button> — link trong chữ vẫn bấm được). */
+        <div role="group" tabIndex={0} className={`vb-nd bam ${hien ? '' : 'trong'}`} aria-label={hien ? t('Sửa {nhan}', { nhan }) : nhan} onClick={mo}
+          onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); mo(); } }}>{hien ? <ChuNhe chu={hien} /> : placeholder}</div>
       ) : <div className={`vb-nd ${hien ? '' : 'trong'}`}>{hien ? <ChuNhe chu={hien} /> : t('Chưa có')}</div>}
       {tt?.k === 'loi' && (
         <span role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-late-line bg-late-bg px-3 py-2 text-sm">

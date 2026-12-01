@@ -456,8 +456,11 @@ export function xepTin(mau: readonly string[], loaiDaNoi: boolean, tuan: string 
   for (const m of mau) {
     for (const x of m.split(' · ').map((y) => y.trim()).filter(Boolean)) {
       if (x.startsWith(t('Kỳ {ky}', { ky: '' }))) { rest.push(dich(x)); continue; }   // thẻ kỳ ("{kỳ} W4 AUG – W1 SEP") giữ nguyên
+      /* N126 ⑪: "vào W4 SEP" (Chuyển lớp) — tuần đã đứng đầu dòng ("W4 SEP - Chuyển lớp"): bỏ cả mẩu, không để "vào" cụt hay tuần lặp. */
+      const vao = /^vào (W[1-5] [A-Z]{3})$/.exec(x);
+      if (vao) { tuanTin ??= vao[1]; continue; }
       const w = MA_TUAN.exec(x);
-      const y = w ? `${x.slice(0, w.index)}${x.slice(w.index + w[0].length)}`.trim() : x;
+      const y = w ?`${x.slice(0, w.index)}${x.slice(w.index + w[0].length)}`.trim() : x;
       if (w) tuanTin ??= w[1];
       if (!y) continue;
       if (LOAI_THI.test(y)) loai ??= y.replace(/^(Progress|Final) Test/, '$1');

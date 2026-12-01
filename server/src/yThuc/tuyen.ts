@@ -393,7 +393,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       /* BAOPH-0 (N72 ⑤): Trao đổi gia đình / Trao đổi với PH về kết quả Test là việc TVV (`viec_bao_ph.phoi_hop_id`) — MỘT bước Trao đổi với PH, GVCN không giữ bước nào.
          Chưa có việc TVV (lượt huỷ / sau thi thật / dữ liệu trước BAOPH-0) → như dòng nguồn. */
       const bpNguon = laViecTvvBaoPh(x.kind) ? ds(x.bp)[0] : null;
-      const tenBp = x.kind === 'bao_ph_tvv' ? `Trao đổi với PH · Kết quả ${r0.a_kind === 'final' ? 'Final' : 'Progress'}` : `Trao đổi với PH · ${x.kind === 'talk_family' ? veGiBaoPh({ phKind: x.kind, nhan: ten }) : ten}`;   // N126 ⑰: nguồn như dòng Công việc
+      const tenBp = x.kind === 'bao_ph_tvv' ? `Trao đổi với PH · Kết quả ${r0.a_kind === 'final' ? 'Final' : 'Progress'}` : `Trao đổi với PH · ${x.kind === 'talk_family' ? veGiBaoPh({ phKind: x.kind, phLuot: r0.attempt_no, nhan: ten }) : ten}`;   // N126 ⑰: nguồn như dòng Công việc
       /* N91 (chủ SP 30/11): việc con hiện ngay khi lên SOS — Trao đổi gia đình không còn bước ○ "chờ GVCN xác nhận" (N78 giữ cho tuyến khác). */
       if (bpNguon) {
         for (const b of buocBaoPh(t, bpNguon, { khoa, ten: tenBp, tvvTen: r0.tvv_ten ?? null })) t.buoc.push({ ...b, cungLuc: song });
