@@ -41,7 +41,7 @@ function quaHeadDuyet(tuyen: Tuyen | null | undefined, soNgay: number): Tuyen | 
     ngay: null, han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false };
   /* Sau Head duyệt: "Đã thực hiện" (người đang giữ bước Xử lý) và "Trao đổi với PH" chạy cùng lúc — như máy chủ dựng khi đã gửi (mockup v27 T1-375 · T2). */
   const xl = tuyen.buoc[i];
-  const thucHien: BuocTuyen = { ...head, khoa: 'thuc-hien-du-kien', ten: t('Đã thực hiện'), chiTiet: t('sau khi duyệt'), nguoi: xl.nguoi, laToi: xl.laToi, cungLuc: true };
+  const thucHien: BuocTuyen = { ...head, khoa: 'thuc-hien-du-kien', ten: t('Thực hiện xử lý'), chiTiet: t('sau khi duyệt'), nguoi: xl.nguoi, laToi: xl.laToi, cungLuc: true };
   const sau = tuyen.buoc.slice(i + 1).map((b) => (b.trangThai === 'cho' && !b.cha ? { ...b, chiTiet: t('sau khi duyệt'), cungLuc: true } : b));
   return { ...tuyen, buoc: [...tuyen.buoc.slice(0, i + 1), head, thucHien, ...sau], tong: tuyen.tong + 2 };
 }
