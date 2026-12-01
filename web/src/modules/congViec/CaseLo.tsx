@@ -68,7 +68,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
               checked={tk.length > 0 && tk.every((x) => tick.has(x.key))}
               onChange={(e) => setTick((s) => { const n = new Set(s); for (const x of tk) if (e.target.checked) n.add(x.key); else n.delete(x.key); return n; })} />}
             <button type="button" className="cs-lo-ten" aria-current={dang ? 'true' : undefined} onClick={() => { setChon(cac[0].key); setCheDo('mot'); }}>
-              <span className="min-w-0 truncate">{h.studentName}</span>
+              <span className="ten-hv min-w-0">{h.studentName}</span>
               {daXong && <span className="text-ok" aria-label={t('Đã lưu')}>✓</span>}
             </button>
           </div>
