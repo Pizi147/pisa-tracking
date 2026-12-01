@@ -23,7 +23,9 @@ import { useSession } from '../../lib/session.tsx';
 import { DaiChoDuyet, DaiTamDung, DongLienHe, DongThongTin, ThanhViec, viecSangPanel, type Viec } from './DauHoSo.tsx';
 import { NutTask } from '../congViec/NutTask.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
-import { PanelViec60 } from '../../ui/KhungPanel.tsx';
+import { DemViecPanel, PanelViec60 } from '../../ui/KhungPanel.tsx';
+import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
+import { khopBuoc } from '../congViec/lamTaiCho.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { NganCase } from './NganCaseLuoi.tsx';
 import { MissingBadge } from './MissingBadge.tsx';
@@ -254,6 +256,11 @@ export default function StudentDetailPage() {
     if (m.loai === 'tab') navigate(duongHoSoHocVien(data.id, { tab: m.tab, sub: m.sub }));
     else if (m.loai === 'duong') navigate(m.href);
   };
+  /* ĐB-1 (v31 b1): tên bước ở tab Ý thức (dòng Đang chờ, Phối hợp, khối Tuyến) mở CÙNG panel việc như "Việc cần làm" khi việc của người xem; không → null (nơi gọi tự mở panel theo quyền). */
+  const moBuoc = (v: { loai: string; id: number }) => {
+    const x = dsViec.find((y) => { const w = viecSangPanel(y, emHs); return !!w && khopBuoc(v, w); });
+    return x ? () => lamViec(x) : null;
+  };
   /* "Việc tiếp ›": việc kế sau việc đang mở trong danh sách lúc mở, còn trong danh sách mới và mở được tại panel. */
   const keTiep = viecMo ? viecMo.ds.slice(viecMo.ds.findIndex((x) => x.key === viecMo.it.key) + 1)
     .find((x) => dsViec.some((y) => y.key === x.key) && viecSangPanel(x, emHs)) ?? null : null;
@@ -473,8 +480,8 @@ export default function StudentDetailPage() {
 
         {tab === 'y-thuc' && (
           /* UI-Y-THUC-HV: các khối của tab tự là thẻ (mockup v7) — không bọc thêm một thẻ ngoài (thẻ lồng thẻ). */
-          <PanelViec60.Provider value>{xemYt ? <StudentYThucSection studentId={data.id} thuong={!!cy?.ratio} onGoAcademic={() => setTab('hoc-thuat')} />
-            : <PhoiHopHocVien studentId={data.id} thuong={!!cy?.ratio} onGoAcademic={() => setTab('hoc-thuat')} />}</PanelViec60.Provider>
+          <PanelViec60.Provider value><MoViecBuoc.Provider value={moBuoc}>{xemYt ? <StudentYThucSection studentId={data.id} thuong={!!cy?.ratio} onGoAcademic={() => setTab('hoc-thuat')} />
+            : <PhoiHopHocVien studentId={data.id} thuong={!!cy?.ratio} onGoAcademic={() => setTab('hoc-thuat')} />}</MoViecBuoc.Provider></PanelViec60.Provider>
         )}
 
         {tab === 'hanh-trinh' && <CacLoTrinh studentId={data.id} onTongKet={moTongKet} onBuocTiep={moBuocTiep} onHocThuat={() => setTab('hoc-thuat')} />}
@@ -521,8 +528,11 @@ export default function StudentDetailPage() {
           ĐB-1 (N101 + N115; chủ SP 02/12 "giữ như cũ ở trang học thuật, không thiên về công việc quá mức"): CHỈ việc mở từ "Việc cần làm" (và tab Ý thức, dưới)
           rộng 60 % như Công việc; Case mở từ tab Học thuật / Hành trình / `?case=`, Bàn giao, Bước tiếp, Lịch MT giữ bề rộng cũ. */}
       <PanelViec60.Provider value>
-      {viecMo && <PanelViec key={viecMo.it.key} it={viecMo.it} onDong={() => setViecMo(null)} onDaLam={daLamViec}
-        onTiep={keTiep ? () => lamViec(keTiep, viecMo.ds) : null} />}
+      {/* v31 d2: đầu panel "i / n" như hồ sơ lớp — vị trí việc trong danh sách lúc mở. */}
+      {viecMo && <DemViecPanel.Provider value={{ i: viecMo.ds.findIndex((x) => x.key === viecMo.it.key) + 1, n: viecMo.ds.length, nhan: t('Việc cần làm') }}>
+        <PanelViec key={viecMo.it.key} it={viecMo.it} onDong={() => setViecMo(null)} onDaLam={daLamViec}
+          onTiep={keTiep ? () => lamViec(keTiep, viecMo.ds) : null} />
+      </DemViecPanel.Provider>}
       </PanelViec60.Provider>
       {!viecMo && !ngan && nutTask('noi')}
 
