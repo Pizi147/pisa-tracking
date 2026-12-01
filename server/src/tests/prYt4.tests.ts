@@ -1245,6 +1245,16 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(/key: 'vi-pham'/.test(s) && /key: 'nhac-nho'/.test(s) && /key: 'tinh-hinh'/.test(s) && !/type="checkbox"|coCotChon/.test(s), 'lọc, không tick');
     assert(!/violation-warning/.test(docW('web/src/modules/students/StudentDetailPage.tsx')), 'hồ sơ không gọi violation-warning');
   });
+  check('N126 ㉖a · vi phạm "Đã xem" còn trong cửa sổ luật 3 vi phạm / 2 tuần ở khối chờ (dấu ✓) — CÙNG hàm cửa sổ với batBuocTu / macDinhTick; hết cửa sổ mới xuống Lịch sử', () => {
+    /* Hôm nay T2 14/09/2026 → cửa sổ từ T2 07/09 (Thứ Hai tuần trước). */
+    assert(d.dauCuaSoLuat3('2026-09-14') === '2026-09-07' && d.dauCuaSoLuat3('2026-09-20') === '2026-09-07', 'đầu cửa sổ');
+    assert(d.conTrongCuaSoLuat3('2026-09-08', '2026-09-14') && d.conTrongCuaSoLuat3('2026-09-07', '2026-09-14') && !d.conTrongCuaSoLuat3('2026-09-06', '2026-09-14'), 'trong / ngoài cửa sổ');
+    const y = fs.readFileSync(path.join(REPO3, 'shared/domain/yThuc.ts'), 'utf8');
+    assert((y.match(/dauCuaSoLuat3\((v\.reportedOn|homNay)\)/g) ?? []).length >= 2 && !/addDaysIso\(mondayOfDate\((v\.reportedOn|homNay)\), -7\)/.test(y), 'batBuocTu / macDinhTick không dùng chung hàm cửa sổ');
+    const s = docW(`${YT}/StudentYThucSection.tsx`);
+    assert(/conTrongCuaSoLuat3\(x\.ngay, d\.homNay\)/.test(s) && /daXem: true/.test(s) && /!daXemIds\.has\(x\.id\)/.test(s), 'tab HV: vi phạm đã xem trong cửa sổ chưa ở khối chờ / còn ở Lịch sử');
+    assert(/v\.daXem && <span/.test(docW(`${YT}/DongYt31.tsx`)), 'dấu ✓ đã xem ở ô Vấn đề');
+  });
   check('YT4 (10) · Luật v3 đã gỡ khỏi miền chung: không còn chín loại/chuỗi thư/cảnh báo mềm/bốn chip/patch PA', () => {
     for (const k of ['VIOLATION_STATES', 'violationWarning', 'violationAgeLabel', 'MEASURE_KINDS_V3', 'WARNING_CHAIN', 'measureMissing', 'CANH_BAO_NGAY',
       'chiaThemViPham', 'thanPatchPhuongAn', 'BO_LOC_PHU', 'hopBoLocPhu', 'tuNgayTheoKhoang', 'trongChuKyHienTai', 'dongViPhamLop']) {
