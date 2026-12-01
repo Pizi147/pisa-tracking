@@ -209,7 +209,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     assert(mot(`SELECT 1 AS c FROM viec_bao_ph WHERE phoi_hop_id = ? AND trang_thai = 'mo'`, ids[2]), 'N91: lên SOS mà chưa có việc TVV');
     const a = tuyen(tvv, 'phoi_hop', att);
     const baoPh0 = a.buoc.filter((b: any) => b.ten.startsWith('TVV trao đổi với PH'));
-    assert(baoPh0.length === 1 && baoPh0[0].ten === 'TVV trao đổi với PH · Trao đổi với gia đình' && baoPh0[0].trangThai === 'dang' && !baoPh0[0].cha,
+    assert(baoPh0.length === 1 && baoPh0[0].ten === 'TVV trao đổi với PH · Phối hợp SOS' && baoPh0[0].trangThai === 'dang' && !baoPh0[0].cha,
       `N91 Trao đổi với PH đang ngay: ${ten(a)} · ${baoPh0[0].chiTiet}`);
     assert(!a.buoc.some((b: any) => b.ten.startsWith('Trao đổi với gia đình')), `GVCN không giữ Trao đổi gia đình: ${ten(a)}`);
     assert(/^(GĐCN|CX|Head) ghi kết quả họp$/.test(a.buoc.at(-1).ten) && a.buoc.filter((b: any) => !b.cha && !b.ten.startsWith('TVV trao đổi với PH')).every((b: any) => b.cungLuc), `Kết quả cuối, các việc cùng lúc: ${ten(a)}`);
@@ -224,7 +224,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     /* TVV báo xong → bước Trao đổi với PH xong (người, nội dung). */
     bp.ghiKetQuaBaoPh(tvv, { viecIds: [baoPh[0].viec.id], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ HV kết quả và lịch họp GĐCN' });
     const c = tuyen(gvcn, 'phoi_hop', att);
-    const x = c.buoc.find((y: any) => y.ten === 'TVV trao đổi với PH · Trao đổi với gia đình');
+    const x = c.buoc.find((y: any) => y.ten === 'TVV trao đổi với PH · Phối hợp SOS');
     assert(x.trangThai === 'xong' && x.noiDung === 'Đã báo mẹ HV kết quả và lịch họp GĐCN', `TVV xong: ${JSON.stringify(x)}`);
   }));
 
