@@ -147,6 +147,21 @@ export async function runPrS4fTests(t: YThucTestKit) {
   const perm: any = await import('../permissions.ts');
   const at: any = await import('../fasttrack/attempts.ts');
   const { PERMISSIONS: PM } = await import('../../../shared/domain/index.ts');
+  check('Rà chặn ② (PTA 03/12): người PHỤ TRÁCH Case không có quyền theo kỹ năng (GVCN không phân kỹ năng) sửa được Case của mình — cờ canEdit + đường ghi cùng hàm; người khác không', () => {
+    const { can } = perm;
+    const ctxCua = (c: any) => ({ classId: c.class_id, studentId: c.eff_student_id, skill: c.topic === 'tong_hop' ? undefined : c.topic ?? undefined });
+    const ds = all(`SELECT id, owner_user_id AS o FROM sos_cases WHERE owner_user_id IS NOT NULL ORDER BY id`);
+    const x = ds.map((r) => ({ r, c: cases.loadCase(r.id), u: perm.loadPrincipal(r.o) })).find(({ c, u }) => !can(u, PM.SOS_EDIT, ctxCua(c)) && can(perm.khongQuyenTam(u), PM.ATTEMPT_VIEW, { classId: c.class_id, studentId: c.eff_student_id }));
+    if (!x) throw new Error('seed: cần Case mà người phụ trách không có quyền theo kỹ năng (như GVCN lớp thường giữ Case Writing)');
+    assert(cases.suaDuocCase(x.u, x.c), 'người phụ trách không sửa được Case của mình');
+    assert(cases.caseDetail(x.u, x.r.id).viewer?.canEdit === true, 'cờ canEdit web vẫn false');
+    let loi = ''; try { cases.caseAccess(x.r.id).requireEdit(x.u, 'chặn'); } catch (e: any) { loi = e.message; }
+    assert(!loi, `đường ghi vẫn chặn người phụ trách: ${loi}`);
+    const khac = all(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles ro ON ro.id = ur.role_id AND ro.key = 'teacher' WHERE u.id != ? AND ur.status = 'active'`, x.r.o)
+      .map((r) => perm.loadPrincipal(r.id)).find((u: any) => !can(u, PM.SOS_EDIT, ctxCua(x.c)));
+    assert(!khac || !cases.suaDuocCase(khac, x.c), 'GV khác (không phụ trách, không quyền) sửa được Case');
+  });
+
   check('Lỗi 02/12 "tên HV không bấm được" · GV chấm S chéo mở bảng điểm lớp không dạy: mọi dòng xemHoSo:false (hồ sơ HV 403 → không link); GV dạy lớp: link giữ', () => {
     const { can, coTheXemLuotCham } = perm;
     const gv = P.sTeacher;
