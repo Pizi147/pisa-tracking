@@ -20,12 +20,12 @@ import { entrySkillsOf, expectationFor, oNhapHoc } from '../fasttrack/scoring.ts
 import { createAttempt, loadBundle, oXongCua, resultOf, saveScore, scoresOf, setSkillSkip } from '../fasttrack/attempts.ts';
 import { currentCycle, nextAttemptNo } from '../fasttrack/cycles.ts';
 import {
-  baoGvcnDoiLichThuongLop, checkWeekVsNeighbours, kiemVuot, loadSkillRows, scoringModeOf, setSitStatus, setSkillWeek, tinhLaiMtCu, tuanCuoiSauKhiDoi,
+  baoGvcnDoiLichThuongLop, checkWeekVsNeighbours, kiemVuot, laLuotMt, loadSkillRows, scoringModeOf, setSitStatus, setSkillWeek, tinhLaiMtCu, tuanCuoiSauKhiDoi,
 } from '../fasttrack/skillSchedule.ts';
 import { mt0TheoHocVien } from '../fasttrack/mt0.ts';
 import { pendingMovesFor } from '../fasttrack/absence.ts';
 import { ketQuaHuyCua } from '../fasttrack/ketQuaHuy.ts';
-import { effectiveSkillDeadline, mondayOf } from '../platform/week.ts';
+import { effectiveSkillDeadline, ensurePeriod, mondayOf } from '../platform/week.ts';
 import { VANG_TUAN_SQL, laVangTuan } from './tinVang.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { xepCoHoanTac } from './hoanTacLich.ts';
@@ -1135,7 +1135,7 @@ function xetMotEmFT(i: {
   studentId: number; ten: string; chon: number | 'moi'; ep: boolean; thiLai?: KyNangKH[];
   tuan: Partial<Record<KyNangKH, number>>; periods: Map<number, any>; homNay: string;
   lo: ReturnType<typeof docFtTheoLo>; kyChon?: readonly KyNangKH[]; quanTri: boolean;
-}): { dong: DongHangLoat; attemptId: number | null } {
+}): { dong: DongHangLoat; attemptId: number | null; tuan?: Partial<Record<KyNangKH, number>> } {
   const dong = (x: Partial<DongHangLoat>): DongHangLoat => ({ studentId: i.studentId, ten: i.ten, hanhDong: 'loi', bai: [], loi: null, ...x });
   const cycle = i.lo.cycleCua.get(i.studentId);
   if (!cycle) return { dong: dong({ loi: 'Học viên chưa có lộ trình đang chạy.' }), attemptId: null };
@@ -1154,6 +1154,28 @@ function xetMotEmFT(i: {
       coTuan: r.planned_period_id != null,
     })),
   }));
+  /* N130 (rà #2573): tuần chọn cho cả lô đã có lượt MT khác của HV → nhảy sang tuần trống kế (≤ 12) cho RIÊNG em đó, không báo lỗi.
+     Tuần bận đọc từ lô đã nạp (lượt của lộ trình đang chạy — 0 câu); lưu vẫn qua `checkWeekVsNeighbours` (mọi lộ trình). */
+  const tuanBan = (tru: number | null) => new Set(cuaEm.filter((x) => laLuotMt(x.kind) && x.status !== 'cancelled' && x.id !== tru)
+    .flatMap((x) => rowsCua(x).filter((r) => r.required && r.sit_status !== 'cancelled' && r.week_start).map((r) => String(r.week_start).slice(0, 10))));
+  const nhayTuan = (ban: Set<string>, ks: readonly KyNangKH[]) => {
+    const t2: Partial<Record<KyNangKH, number>> = { ...i.tuan };
+    for (const k of ks) {
+      let pr = i.periods.get(t2[k]!);
+      for (let n = 0; n < 12 && pr && ban.has(String(pr.week_start).slice(0, 10)); n += 1) {
+        /* Tuần kế đã có trong `periods` (dùng chung cả lô) → không đọc lại; chưa có thì tạo / đọc MỘT lần cho cả lô. */
+        const w2 = addDays(String(pr.week_start).slice(0, 10), 7);
+        pr = [...i.periods.values()].find((x) => String(x.week_start).slice(0, 10) === w2) ?? (() => {
+          const e = ensurePeriod(w2);
+          const r = db().prepare('SELECT * FROM report_periods WHERE id = ?').get(e.id) as any;
+          i.periods.set(e.id, r);
+          return r;
+        })();
+      }
+      if (pr) t2[k] = pr.id;
+    }
+    return t2;
+  };
   const viec = viecXepMt(ds, i.chon === 'moi' ? dotMtMoi(ds, so) : i.chon, so, i.ep);
   const attemptNo = viec.no;
   if (viec.loai === 'chan') return { dong: dong({ loi: viec.cau, viec: 'chan', attemptNo }), attemptId: null };
@@ -1165,14 +1187,15 @@ function xetMotEmFT(i: {
       const cho = kyChon.length === KY_NANG_KE_HOACH.length ? 'cả 4 kỹ năng' : 'kỹ năng đã chọn';
       return { dong: dong({ loi: `HV chưa có MT${attemptNo} — cần chọn tuần cho ${cho}.`, viec: 'tao', attemptNo }), attemptId: null };
     }
+    const tuanEm = nhayTuan(tuanBan(null), co);
     /* T1/T4 (PR-MTa): Quản lý xếp được tuần đã qua — `mtCu` báo trước lượt sẽ là MT cũ (tuần muộn nhất cách ≥ 2 tuần). */
-    const qua = kiemTuanXep({ ketThuc: co.map((k) => i.periods.get(i.tuan[k]!).week_end), homNay: i.homNay, quanLy: true });
-    const kiem = kiemTuanMoi(cycle.id, attemptNo, co.map((k) => i.periods.get(i.tuan[k]!).week_start), 'mock');   // LUAT-NX-MT
-    const bai = baiMoi(co, i.tuan, i.periods, kiem);
-    const khoa = khoaCuoiTuan({ tuan: co.map((k) => i.periods.get(i.tuan[k]!).week_start), homNay: i.homNay, quanTri: i.quanTri });
+    const qua = kiemTuanXep({ ketThuc: co.map((k) => i.periods.get(tuanEm[k]!).week_end), homNay: i.homNay, quanLy: true });
+    const kiem = kiemTuanMoi(cycle.id, attemptNo, co.map((k) => i.periods.get(tuanEm[k]!).week_start), 'mock');   // LUAT-NX-MT
+    const bai = baiMoi(co, tuanEm, i.periods, kiem);
+    const khoa = khoaCuoiTuan({ tuan: co.map((k) => i.periods.get(tuanEm[k]!).week_start), homNay: i.homNay, quanTri: i.quanTri });
     if (khoa) return { dong: dong({ loi: khoa, bai, viec: 'tao', attemptNo }), attemptId: null };
     if (kiem.blockers.length) return { dong: dong({ loi: kiem.blockers.join(' '), bai, viec: 'tao', attemptNo }), attemptId: null };
-    return { dong: dong({ hanhDong: 'tao', bai, viec: 'tao', attemptNo, lichSu: qua.mtCu }), attemptId: null };
+    return { dong: dong({ hanhDong: 'tao', bai, viec: 'tao', attemptNo, lichSu: qua.mtCu }), attemptId: null, tuan: tuanEm };
   }
 
   const a = cuaEm.find((x) => x.attempt_no === attemptNo && x.status !== 'cancelled')!;
@@ -1198,7 +1221,8 @@ function xetMotEmFT(i: {
   if (!ks.length) return { dong: dong({ loi: 'Chưa chọn tuần cho kỹ năng còn thiếu.', viec: viec.loai, attemptNo }), attemptId: a.id };
   /* Rà #282: lượt không còn kỹ năng bắt buộc nào (mọi kỹ năng đã "Huỷ kỹ năng") → các kỹ năng đã chọn được đưa lại (luật 5). */
   const duaLai = new Set<KyNangKH>(rowsCua(a).some((r) => r.required && (KY_NANG_KE_HOACH as readonly string[]).includes(r.skill)) ? [] : ks);
-  const kiem = kiemDotNoi(a, ks.map((k) => ({ skill: k, periodId: i.tuan[k]! })), duaLai,
+  const tuanEm = nhayTuan(tuanBan(a.id), ks);
+  const kiem = kiemDotNoi(a, ks.map((k) => ({ skill: k, periodId: tuanEm[k]! })), duaLai,
     {
       rows: rowsCua(a), scores: diemCua(a), periods: i.periods, homNay: i.homNay, theoLo: true, quanTri: i.quanTri,
       tuanMt0: cuaEm.filter((x) => x.kind === 'mt0' && x.status !== 'cancelled')
@@ -1207,7 +1231,7 @@ function xetMotEmFT(i: {
   const chan = kiem.bai.filter((b) => b.ghiChu === 'chan');
   const chung = { bai: kiem.bai, viec: viec.loai, attemptNo, canLyDo: kiem.canLyDo };
   if (chan.length) return { dong: dong({ ...chung, loi: [...new Set(chan.map((b) => b.cau))].join(' ') }), attemptId: a.id };
-  return { dong: dong({ ...chung, hanhDong: kiem.bai.some((b) => b.ghiChu !== 'giu') ? 'doi' : 'giu' }), attemptId: a.id };
+  return { dong: dong({ ...chung, hanhDong: kiem.bai.some((b) => b.ghiChu !== 'giu') ? 'doi' : 'giu' }), attemptId: a.id, tuan: tuanEm };
 }
 
 export function xepHangLoat(p: Principal, i: {
@@ -1291,7 +1315,8 @@ export function xepHangLoat(p: Principal, i: {
   let daLuu = 0;
   let soEmDoi = 0;
   /* R2 C2: chụp lịch các em của lô (`ghi_dao`) — Hoàn tác cả lô trả về y như trước (`hoanTacLich.ts`). */
-  const luuLo = () => xet.map(({ dong, attemptId }) => {
+  const luuLo = () => xet.map(({ dong, attemptId, ...x }) => {
+    const tuanDung = (('tuan' in x && x.tuan) || tuan) as typeof tuan;   // N130: tuần riêng của em (đã nhảy khỏi tuần bận)
     if (dong.hanhDong === 'giu' || dong.hanhDong === 'loi') return dong;
     const canhBao = [...new Set(dong.bai.filter((b) => b.ghiChu === 'canh-bao').map((b) => b.cau))];
     if (canhBao.length && !i.force) return { ...dong, hanhDong: 'loi' as const, loi: `${canhBao.join(' ')} ${CAU_XAC_NHAN}` };
@@ -1300,7 +1325,7 @@ export function xepHangLoat(p: Principal, i: {
       /* Mỗi em một `tx` riêng (bên trong các hàm dưới): lỗi của em này không huỷ các em khác (R9b, Q1). */
       if (dong.hanhDong === 'tao') {
         if (laThuong) xepMoiThuong(p, { classId: i.classId, studentId: dong.studentId, kind: i.kind!, tuan, force: true });
-        else xepMoi(p, { studentId: dong.studentId, attemptNo: dong.attemptNo, tuan, bo: bo.filter((k) => !kyChon.includes(k)), force: true });   // Q3: kỹ năng bỏ tick → bỏ khỏi đợt mới
+        else xepMoi(p, { studentId: dong.studentId, attemptNo: dong.attemptNo, tuan: tuanDung, bo: bo.filter((k) => !kyChon.includes(k)), force: true });   // Q3: kỹ năng bỏ tick → bỏ khỏi đợt mới
       } else if (dong.viec === 'thi-lai') {
         const theoTuan = new Map<number, KyNangKH[]>();
         for (const b of doi) theoTuan.set(tuan[b.skill]!, [...(theoTuan.get(tuan[b.skill]!) ?? []), b.skill]);
@@ -1309,7 +1334,7 @@ export function xepHangLoat(p: Principal, i: {
         luuDot(p, {
           attemptId: attemptId!, force: true, reason: i.lyDo?.trim() || null, khongBaoGvcn: laThuong,
           /* Kỹ năng đang bỏ khỏi đợt mà vẫn có bài dời (rà #282: lượt đã huỷ hết kỹ năng) → `bo: false` = đưa lại rồi đặt tuần. */
-          kyNang: doi.map((b) => ({ skill: b.skill, periodId: tuan[b.skill]!,
+          kyNang: doi.map((b) => ({ skill: b.skill, periodId: tuanDung[b.skill]!,
             ...(lo?.rows.get(attemptId!)?.some((r: any) => r.skill === b.skill && !r.required) ? { bo: false } : {}) })),
         });
         if (laThuong) soEmDoi += 1;

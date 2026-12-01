@@ -12,7 +12,7 @@ import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import {
-  checkSkillWeekMove, mtKhacCungTuan, ensureSkillRows, kiemVuot, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu, tuanCuoiSauKhiDoi,
+  checkSkillWeekMove, laLuotMt, mtKhacCungTuan, ensureSkillRows, kiemVuot, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu, tuanCuoiSauKhiDoi,
 } from './skillSchedule.ts';
 import { moLaiLuotNeuHuy, refreshOutcome, resultOf, saveScore, setSkillSkip } from './attempts.ts';
 import { banMoCuaO, catDiemO, traDiemCat } from './ketQuaHuy.ts';
@@ -189,8 +189,20 @@ function xuLyVangMotKyNang(conn: any, actor: number | null, attempt: any, row: a
   const huy = moveNo >= 2;
   if (huy) return huyVangNoi(conn, actor, attempt, row, moveNo);
   let target = nextWeekOf(row.week_start);
-  /* N130: tuần dời rơi vào tuần đã có lượt MT KHÁC của HV → dời tiếp sang tuần trống kế tiếp (tối đa 12 tuần). */
-  if (attempt.kind === 'mock') for (let i = 0; i < 12 && mtKhacCungTuan(attempt.cycle_id, attempt.id, target.week_start).length; i += 1) target = nextWeekOf(target.week_start);
+  /* N130: tuần dời rơi vào tuần đã có lượt MT KHÁC của HV → dời tiếp sang tuần trống kế tiếp (tối đa 12 tuần). Rà #2573 ④: 12 tuần đều bận →
+     KHÔNG lưu trùng: kỹ năng về "Chưa xếp lịch" (giữ số lần vắng) + việc QL "Xếp lại lịch" (Công việc, `mywork`). */
+  if (laLuotMt(attempt.kind)) {
+    let i = 0;
+    for (; i < 12 && mtKhacCungTuan(attempt.cycle_id, attempt.id, target.week_start).length; i += 1) target = nextWeekOf(target.week_start);
+    if (i === 12) {
+      conn.prepare(`UPDATE attempt_skills SET planned_period_id = NULL, plan_source_truoc_vang = COALESCE(plan_source_truoc_vang, plan_source), plan_source = 'manual',
+          sit_status = 'scheduled', sit_note = NULL, absent_from_no_show = 0, huy_vang = 0, absence_move_count = ?, updated_at = ? WHERE id = ?`).run(moveNo, nowIso(), row.id);
+      logSchedule(attempt.id, { action: 'skill_unscheduled', field: skill, oldValue: row.period_code, newValue: null, reason: `Vắng lần ${moveNo} — 12 tuần kế đều đã có lượt MT khác, chờ Head xếp lại`, actor });
+      recomputeCompletionWeek(attempt.id, actor);
+      return { skill, result: 'moved', toWeek: null, moveNo, canhBao: null,
+        message: `${skillName(skill)}: vắng lần ${moveNo} — không còn tuần trống (mỗi tuần một lượt MT), chờ Head xếp lại.` };
+    }
+  }
   /* L4: vướng thứ tự đợt (MT0 trước MT1) hay trùng / sát lượt khác → VẪN dời; câu chặn / cảnh báo của dời tay thành cảnh báo. */
   const check = checkSkillWeekMove({ attemptId: attempt.id, skill, newWeekStart: target.week_start });
   const vuot = kiemVuot(attempt.id, tuanCuoiSauKhiDoi(ensureSkillRows(attempt.id), new Map([[skill, target.week_start]]))!, target.week_start).chan;
@@ -378,6 +390,7 @@ export function decideAbsenceMove(p: Principal, requestId: number, input: {
     const check = checkSkillWeekMove({
       attemptId: req.attempt_id, skill: req.skill, newWeekStart: target.week_start,
     });
+    if (check.blockers.length) throw badRequest(check.blockers.join(' '));   // N130 (rà #2573): tuần đã có lượt MT khác của HV — chọn tuần khác
     /* RKC: vướng thứ tự lượt → hỏi (người duyệt là QL) thay vì chặn. */
     if (check.thuTu?.length) canXacNhan('{x} Vẫn xếp vào tuần này?', { x: check.thuTu.join(' ') }, 'Vẫn xếp');
 
@@ -549,6 +562,7 @@ export function restoreCancelledSkill(p: Principal, attemptId: number, skill: st
   if (!period) throw notFound('Không tìm thấy tuần.');
   /* PR-MTa T21: Quản lý khôi phục vào tuần này / tuần đã qua được (em đã thi thật) — rồi nhập điểm ngay (T19). */
   const check = checkSkillWeekMove({ attemptId, skill: skill as AssessedSkill, newWeekStart: period.week_start });
+  if (check.blockers.length) throw badRequest(check.blockers.join(' '));   // N130 (rà #2573)
   if (check.thuTu?.length) canXacNhan('{x} Vẫn xếp vào tuần này?', { x: check.thuTu.join(' ') }, 'Vẫn xếp');   // RKC: hỏi thay vì chặn
 
   return tx(() => {
@@ -798,13 +812,16 @@ export function goVangDaChot(p: Principal, attemptId: number, skill: string, dau
       conn.prepare(`UPDATE attempt_skills SET absence_move_count = ?, absent_from_no_show = 0, plan_source_truoc_vang = CASE WHEN ? THEN NULL ELSE plan_source_truoc_vang END,
               updated_at = ? WHERE id = ?`).run(lan, hetChuoi ? 1 : 0, nowIso(), row.id);
     } else {
+      /* N130 (rà #2573): tuần gốc đã có lượt MT khác của HV (xếp sau lần "-") → trả về tuần trống kế tiếp, không chồng (≤ 12 tuần). */
+      let ve = conn.prepare('SELECT * FROM report_periods WHERE id = ?').get(dau.no_show_period_id) as any;
+      if (ve && laLuotMt(a.kind)) for (let i = 0; i < 12 && mtKhacCungTuan(a.cycle_id, attemptId, ve.week_start).length; i += 1) ve = nextWeekOf(ve.week_start);
       conn.prepare(
         /* G1-02: hết chuỗi → trả cả nguồn lịch như trước lần "-" đầu (`plan_source_truoc_vang`, NULL = giữ) — đổi mốc lớp dời được lại kỹ năng `auto`. */
         `UPDATE attempt_skills SET planned_period_id = ?, sit_status = 'scheduled', sit_note = NULL, absent_from_no_show = 0, huy_vang = 0,
                 plan_source = CASE WHEN ? THEN COALESCE(plan_source_truoc_vang, plan_source) ELSE plan_source END,
                 plan_source_truoc_vang = CASE WHEN ? THEN NULL ELSE plan_source_truoc_vang END,
                 absence_move_count = ?, updated_at = ? WHERE id = ?`,
-      ).run(dau.no_show_period_id, hetChuoi ? 1 : 0, hetChuoi ? 1 : 0, lan, nowIso(), row.id);
+      ).run(ve?.id ?? dau.no_show_period_id, hetChuoi ? 1 : 0, hetChuoi ? 1 : 0, lan, nowIso(), row.id);
     }
     conn.prepare(
       `UPDATE assessment_scores SET no_show_period_id = NULL, no_show_by = NULL, no_show_at = NULL, no_show_late = 0, no_show_settled_at = NULL

@@ -10,7 +10,7 @@ import { lichMtCua } from '../classes/schedule.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { COT_PRINCIPAL, activeAt, bangLop, lopDayDu, lopCnHet30, giuOCu, boVaiBpxl, boVaiCx, can, coQuyenBuocTiepCtx, coVaiCx, editableSkills, isCoreTeacherOf, qlDiem, loadPrincipal, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, principalTuDong, scopeFor, teachesClass, type Principal } from '../permissions.ts';
+import { COT_PRINCIPAL, activeAt, classScopeSql, bangLop, lopDayDu, lopCnHet30, giuOCu, boVaiBpxl, boVaiCx, can, coQuyenBuocTiepCtx, coVaiCx, editableSkills, isCoreTeacherOf, qlDiem, loadPrincipal, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, principalTuDong, scopeFor, teachesClass, type Principal } from '../permissions.ts';
 import { phamViHoSoGv } from '../giaoVien/phamVi.ts';
 import { allProgrammes } from '../normal/regular.ts';
 import { attemptHref, listAttempts } from '../fasttrack/attempts.ts';
@@ -47,6 +47,7 @@ import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
 import { headCua } from './nguoiNhan.ts';
 import { dongChaCongViec } from '../yThuc/sosCha.ts';
 import { quanLyVanHanh } from './mgmttasks.ts';
+import { TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL } from '../fasttrack/skillSchedule.ts';
 
 /**
  * VIỆC CỦA CHÍNH NGƯỜI ĐANG XEM.
@@ -1824,20 +1825,25 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const docMoc = () => (xemNguoiKhac ? docNho(SQL_MOC) : conn.prepare(`${SQL_MOC} AND iv.id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(mocToi)) as any[]);
   /* N130 (chủ SP 02/12 khuya): dữ liệu CŨ có hai lượt MT của cùng HV cùng một tuần — KHÔNG tự sửa; QL (người duyệt Case trong phạm vi) có việc
      "Xếp lại MT trùng tuần" (mở Lịch MT của lộ trình như Xếp lịch MT). MỘT câu (chỉ khi xem người khác — QL / QT). */
-  if (xemNguoiKhac && co('missing_data')) {
+  const phamViQl = xemNguoiKhac && co('missing_data') ? scopeFor(p, PERMISSIONS.CASE_APPROVE) : null;
+  if (phamViQl && !phamViQl.none) {
+    /* Rà #2573 ⑤⑥: cùng bộ lọc tuần bận với chặn xếp lịch (`TUAN_BAN_*`); quét theo phạm vi QL (lớp hiện tại của HV) + chi nhánh đang lọc trong CÂU;
+       `can()` từng dòng đọc phạm vi đã nạp một lần (`napTruocPhamVi`). */
+    const pv = classScopeSql(phamViQl, 'c');
     const trung = docNho(`SELECT t.*, c.code ma_lop, c.branch_id cn FROM (
         SELECT a.student_id sid, s.full_name, pr.week_start w, MIN(a.cycle_id) cy, GROUP_CONCAT(DISTINCT a.attempt_no) mt,
                (SELECT e.class_id FROM enrollments e WHERE e.student_id = a.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) lop
           FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND ${HV_DANG_HOC_SQL('s')}
-          JOIN attempt_skills ask ON ask.attempt_id = a.id AND ask.sit_status != 'cancelled' AND ask.sit_status != 'sat'
+          JOIN attempt_skills ask ON ask.attempt_id = a.id AND ${TUAN_BAN_KN_SQL('ask')}
           JOIN report_periods pr ON pr.id = ask.planned_period_id
-         WHERE a.kind = 'mock' AND a.status != 'cancelled' AND pr.week_start >= ?
+         WHERE ${TUAN_BAN_LUOT_SQL('a')} AND pr.week_start >= ?
          GROUP BY a.student_id, pr.week_start HAVING COUNT(DISTINCT a.id) > 1) t
-       LEFT JOIN classes c ON c.id = t.lop ORDER BY t.w`, mondayOfDate(today)) as any[];
+       JOIN classes c ON c.id = t.lop
+      WHERE ${pv.sql}${f.branchId ? ' AND c.branch_id = ?' : ''} ORDER BY t.w`, mondayOfDate(today), ...pv.params, ...(f.branchId ? [f.branchId] : [])) as any[];
+    napTruocPhamVi(trung.map((r) => r.sid));
     for (const r of trung) {
-      if (f.branchId && r.cn !== f.branchId) continue;
       if (!can(p, PERMISSIONS.CASE_APPROVE, { classId: r.lop ?? undefined, studentId: r.sid })) continue;
-      const mts = String(r.mt).split(',').map((x) => `MT${x}`).sort().join(' · ');
+      const mts = String(r.mt).split(',').map(Number).sort((x, y) => x - y).map((x) => `MT${x}`).join(' · ');
       const minh = giuQl(r.cn ?? null);
       if (!minh && !tatCa) continue;
       items.push({
@@ -1848,6 +1854,26 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         phu: `${mts} · ${tuanLich(r.w)}`, ...({ cycleId: r.cy as number } as any),
         actionLabel: 'Xếp lịch', href: duongHoSoHocVien(r.sid, { loTrinh: r.cy, mo: 'lo-trinh' }),
         ownerId: minh ? p.userId : null, owner: null, mine: minh, due: null, statusLabel: 'Trùng tuần',
+      });
+    }
+    /* Rà #2573 ④: dời do vắng mà 12 tuần kế đều bận (mỗi tuần một lượt MT) → kỹ năng "Chưa xếp lịch" chờ Head — việc "Xếp lại lịch". Một câu, cùng phạm vi. */
+    for (const r of docNho(`SELECT a.id aid, a.attempt_no n, a.cycle_id cy, a.student_id sid, s.full_name, ask.skill, e.class_id lop, c.code ma_lop, c.branch_id cn
+        FROM attempt_skills ask JOIN assessment_attempts a ON a.id = ask.attempt_id AND ${TUAN_BAN_LUOT_SQL('a')}
+        JOIN students s ON s.id = a.student_id AND ${HV_DANG_HOC_SQL('s')}
+        JOIN enrollments e ON e.student_id = a.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
+       WHERE ask.planned_period_id IS NULL AND ask.required = 1 AND ask.sit_status = 'scheduled' AND ask.absence_move_count > 0
+         AND ${pv.sql}${f.branchId ? ' AND c.branch_id = ?' : ''}`, ...pv.params, ...(f.branchId ? [f.branchId] : [])) as any[]) {
+      if (!can(p, PERMISSIONS.CASE_APPROVE, { classId: r.lop, studentId: r.sid })) continue;
+      const minh = giuQl(r.cn ?? null);
+      if (!minh && !tatCa) continue;
+      items.push({
+        key: `xep-lai-vang:${r.aid}:${r.skill}`, group: 'missing_data', urgency: 'normal',
+        studentId: r.sid, studentName: r.full_name ?? 'Học viên', classId: r.lop, classCode: r.ma_lop ?? null,
+        attemptId: r.aid, attemptNo: r.n, caseId: null, level: null, contextLabel: `MT${r.n}`, count: null,
+        reason: `MT${r.n} · ${tenMon(ctCua(r.lop), r.skill)} — dời do vắng không còn tuần trống, xếp lại tuần`, tieuDe: `Xếp lại lịch ${tenMon(ctCua(r.lop), r.skill)} · ${r.full_name ?? 'Học viên'}`,
+        phu: `MT${r.n} · ${tenMon(ctCua(r.lop), r.skill)}`, ...({ cycleId: r.cy as number } as any),
+        actionLabel: 'Xếp lịch', href: duongHoSoHocVien(r.sid, { loTrinh: r.cy, mo: 'lo-trinh' }),
+        ownerId: minh ? p.userId : null, owner: null, mine: minh, due: null, statusLabel: 'Chưa xếp lịch',
       });
     }
   }

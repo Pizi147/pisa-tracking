@@ -12,8 +12,8 @@ import { demoToday } from '../demoConfig.ts';
 import { can, duocSuaLichLop, lopDayDu, phanCongDaNap, type Principal } from '../permissions.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { requireSuaLichTest } from '../platform/moSuaLichTest.ts';
-import { ensurePeriods, mondayOf, periodById, weekInfo } from '../platform/week.ts';
-import { apMonChoLuotMoi, mtKhacCungTuan, recomputeCompletionWeek, tinhLaiMtCu, tuanTheoId } from '../fasttrack/skillSchedule.ts';
+import { ensurePeriod, ensurePeriods, mondayOf, periodById, weekInfo } from '../platform/week.ts';
+import { TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL, apMonChoLuotMoi, recomputeCompletionWeek, tinhLaiMtCu, tuanTheoId } from '../fasttrack/skillSchedule.ts';
 import { allProgrammes, programmeByCode, type ProgrammeInfo } from '../normal/regular.ts';
 import { coNho, nho } from '../platform/nguCanhRequest.ts';
 
@@ -207,29 +207,62 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
         dsOf.get(a.cycle_id)!.push(a); daCo.add(a.id);
       }
     });
+    /* N130 (rà #2573 ③): tuần bận của mỗi HV (mọi lộ trình, bộ lọc `TUAN_BAN_*`) đọc MỘT lần cho cả lô; dời / tạo xét theo trạng thái CUỐI của cả
+       lộ trình (lượt sau đã dời đi thì lượt trước dời vào tuần đó được) — không theo DB trước khi lượt sau dời. */
+    const banOf = new Map<number, Map<number, Set<string>>>();
+    theoLo([...new Set([...goi.values()].map((g) => g.cy.student_id as number))], (lo, ph) => {
+      for (const r of conn.prepare(`SELECT a.student_id sid, a.id, pr.week_start w FROM assessment_attempts a
+          JOIN attempt_skills ask ON ask.attempt_id = a.id AND ${TUAN_BAN_KN_SQL('ask')} JOIN report_periods pr ON pr.id = ask.planned_period_id
+         WHERE a.student_id IN (${ph}) AND ${TUAN_BAN_LUOT_SQL('a')}`).all(...lo) as any[]) {
+        const m = banOf.get(r.sid) ?? banOf.set(r.sid, new Map()).get(r.sid)!;
+        (m.get(r.id) ?? m.set(r.id, new Set()).get(r.id)!).add(String(r.w).slice(0, 10));
+      }
+    });
     const moi: { cy: any; s: SuggestedMock; lichSu: boolean; kq: KetQuaLichMacDinh }[] = [];
     for (const [cycleId, { cy, goiY }] of goi) {
       const kq: KetQuaLichMacDinh = { created: [], moved: [], kept: 0 };
       kqs.set(cycleId, kq);
       const ds = dsOf.get(cycleId)!;
+      const banGoc = banOf.get(cy.student_id) ?? new Map<number, Set<string>>();
+      const cuoi = new Map<number, Set<string>>(banGoc);   // lượt → tuần sau khi áp (id âm = lượt sắp tạo)
+      const ban = (w: string, tru: number) => [...cuoi].some(([id, ws]) => id !== tru && ws.has(w));
+      const doi: { had: any; s: SuggestedMock }[] = [];
+      const moiCy: { s: SuggestedMock; lichSu: boolean }[] = [];
       for (const s of goiY) {
         const had = ds.find((x) => x.attempt_no === s.attemptNo);
         if (!had) {
           if (kiemSoMtMoi(ds.map((x) => ({ attempt_no: x.attempt_no, status: x.status, coDiem: !!x.coDiem })), s.attemptNo)) {
             kq.kept += 1; continue;
           }
-          moi.push({ cy, s, lichSu: laMtCu(addDays(s.weekStart, 6), ngayTao), kq });
+          moiCy.push({ s, lichSu: false });
           ds.push({ id: 0, attempt_no: s.attemptNo, status: 'planned', plan_source: 'auto', planned_period_id: s.periodId, coDiem: 0 });
           continue;
         }
         const xep = o.theoMoc ? had.status === 'planned' && had.plan_source === 'auto' && had.planned_period_id !== s.periodId
             && (!o.khongVeQua || (s.weekStart >= mondayOf(ngayTao) && (!had.tuan_cu || had.tuan_cu >= mondayOf(ngayTao))))
           : xepTheoDeXuat(had, s.weekStart, ngayTao);
-        /* N130: tuần mới đã có lượt MT KHÁC của HV (MT đặt tay / lộ trình khác) → giữ nguyên, không dời chồng.
-           ponytail: một câu cho mỗi lượt SẼ dời (ít — chỉ khi đổi mốc); gộp một câu cả lô nếu đo thấy chậm. */
-        if (o.chiTao || had.coDiem || !xep || mtKhacCungTuan(cy.id, had.id, s.weekStart).length) {
-          kq.kept += 1; continue;
+        if (o.chiTao || had.coDiem || !xep) { kq.kept += 1; continue; }
+        doi.push({ had, s });
+        cuoi.set(had.id, new Set([s.weekStart]));   // ponytail: coi cả lượt sang tuần mới (kỹ năng xếp tay đứng yên ít gặp ở lượt 'auto')
+      }
+      /* Lượt dời vào tuần còn lượt MT khác ở trạng thái cuối → giữ nguyên tuần cũ; lặp tới khi ổn định (giữ một lượt có thể làm lượt khác vướng). */
+      for (let doiNua = true; doiNua;) {
+        doiNua = false;
+        for (let i = doi.length - 1; i >= 0; i -= 1) {
+          if (!ban(doi[i].s.weekStart, doi[i].had.id)) continue;
+          cuoi.set(doi[i].had.id, banGoc.get(doi[i].had.id) ?? new Set());
+          doi.splice(i, 1); kq.kept += 1; doiNua = true;
         }
+      }
+      /* Lượt TẠO mới: tuần gợi ý đã bận (lượt khác của HV, mọi lộ trình) → tuần trống kế tiếp (luật N130, ≤ 12 tuần). */
+      moiCy.forEach((m, i) => {
+        let w = m.s.weekStart;
+        for (let k = 0; k < 12 && ban(w, -1 - i); k += 1) w = addDays(w, 7);
+        if (w !== m.s.weekStart) { const p = ensurePeriod(w); m.s = { ...m.s, weekStart: w, periodId: p.id, code: p.code }; }
+        cuoi.set(-1 - i, new Set([w]));
+        moi.push({ cy, s: m.s, lichSu: laMtCu(addDays(w, 6), ngayTao), kq });
+      });
+      for (const { had, s } of doi) {
         conn
           .prepare(`UPDATE assessment_attempts SET planned_period_id = ?, plan_source = 'auto', updated_at = ? WHERE id = ?`)
           .run(s.periodId, nowIso(), had.id);
