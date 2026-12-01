@@ -818,7 +818,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     /* Rà #2542 (N131 ③): Mini Test đã ghi qua lần ghi CUỐI Kết quả PA → sửa ở đó (PA của lần ghi); ghi kiểu cũ (`PUT /mini-test`, không lần ghi) → sửa tại chỗ. */
     const lanCuoi = mt.tyLe !== null ? db().prepare(`SELECT f.case_id, f.intervention_id FROM case_followups f JOIN case_interventions iv ON iv.id = f.intervention_id
         WHERE iv.nhom_bo_tro = ? AND iv.kind = 'bo_tro_mien_phi' AND f.next_step = 'complete' ORDER BY f.id DESC LIMIT 1`).get(mt.nhom) as any : null;
-    return { ...mt, caseId: iv?.case_id ?? null, paId: iv?.pa_id ?? null, gv, coTheGhi: mt.tyLe === null && ghiPa,
+    return { ...mt, caseId: iv?.case_id ?? null, paId: iv?.pa_id ?? null, gv, coTheGhi: mt.tyLe === null && !mt.khongLam && ghiPa,
       suaKq: lanCuoi ? { caseId: lanCuoi.case_id as number, paId: lanCuoi.intervention_id as number } : null,
       coTheSua: mt.tyLe !== null && quyenGhiMiniTest(p, { id: mt.id, student_id: studentId, nhom_bo_tro: mt.nhom }) };   // OV-7a
   })();

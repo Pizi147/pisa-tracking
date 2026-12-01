@@ -91,7 +91,7 @@ export function luoiKetQua(p: Principal, ids: readonly number[]): { ds: DongLuoi
         buoiKy: !coSoBuoiKy({ kind: r.kind, soBuoi: r.so_buoi ?? null }) ? null : r.b_truoc ?? (quyChe ? r.so_buoi ?? null : null),
         tutorTruoc: tt && tt[3] ? { tutorId: tt[0], gvId: tt[1], ten: tt[2] } : null,
         mt: m ? { attemptNo: m[0], band: Number(m[1]), expectation: m[2] == null ? null : Number(m[2]) } : null,
-        hanKe: r.kind === 'bo_tro_mien_phi' ? r.action_due ?? null : hanKe(r.started_date ?? r.cycle_started_on ?? homNay, r.action_due ?? null, homNay),
+        hanKe: r.kind === 'bo_tro_mien_phi' ? r.action_due ?? null : hanKe(r.started_date ?? r.cycle_started_on ?? homNay, r.action_due ?? null, homNay, r.so_buoi),
         lanCuoi: laLanGhiCuoi({ preset: r.preset === 1, followupDue: r.followup_due ?? null, actionDue: r.action_due ?? null, mienPhi: r.kind === 'bo_tro_mien_phi' }, homNay),
       };
     }),

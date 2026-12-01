@@ -2211,6 +2211,8 @@ CREATE TABLE mini_test (
   ty_le REAL, ngay_lam TEXT, ghi_boi INTEGER REFERENCES users(id), ghi_luc TEXT,
   -- N126 ㉓: số câu GV gõ (đúng / tổng) — ty_le tính từ đây; dữ liệu cũ chỉ có ty_le (NULL ở hai cột).
   so_cau_dung INTEGER, so_cau_tong INTEGER,
+  -- N131 / N128 ③: PA kết thúc sớm (vắng không bù / Head kết thúc) — "Không làm Mini Test" + lý do (không còn chờ, Case để Head quyết).
+  khong_lam TEXT,
   UNIQUE (student_id, tu_attempt_id)
 );
 -- DOC-IT-2: mini test chưa có tỉ lệ (Công việc) — lối vào riêng, không đi ngược từ mọi ghi danh active.
