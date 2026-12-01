@@ -8,7 +8,7 @@ Tệp này tự nạp vào mọi session của repo (planning, code, worktree), 
    `thiet-ke/PISA-Rulebook-2026-09-19.md`.
 2. **Khung mockup đã duyệt** trong `thiet-ke/` thắng kế hoạch, đặc tả, `DESIGN.md` và luật giao diện cũ hơn ngày duyệt (trừ mục 1); quyết định mới trái khung → sửa mockup.
 3. Kế hoạch PR, đặc tả, `DESIGN.md`.
-4. Skill (impeccable, ponytail, superpowers, web-design-guidelines, ui-ux-pro-max, frontend-ui-engineering, claude-frontforge, frontend-design-ui-ux). Skill gợi ý trái với mục 1–3 thì không tự làm: ghi vào báo cáo để
+4. Skill (impeccable = hình ảnh, Intent = thiết kế UX + chiến lược, ponytail, superpowers, karpathy-guidelines). Skill gợi ý trái với mục 1–3 thì không tự làm: ghi vào báo cáo để
    chủ sản phẩm quyết.
 
 ## Overhaul 21/10 (chủ SP duyệt #486) — nguồn `docs/superpowers/specs/2026-10-20-ke-hoach-overhaul/` (02 quyết định · 04 hệ thiết kế · 05 workflow · 06 mockup · 07 PR)
@@ -58,13 +58,10 @@ Tệp này tự nạp vào mọi session của repo (planning, code, worktree), 
 - Tiết kiệm token: làm theo plan.md 1.2 + 1.3b (Task trong session, check + bấm thử một lần ở session code, planning rà diff + ảnh).
 - Thời gian trên màn: ưu tiên **mã tuần** `W2 OCT`; ngày chỉ cho hạn cụ thể, ngày thi, ngày sinh, nhật ký (chủ sản phẩm 30/09).
 - Ô nhập ngày ở MỌI nơi: ô gõ được + nút lịch (`ONgay`), KHÔNG làm hàng nút "Hôm nay · Hôm qua · 2 ngày trước" (chủ sản phẩm 06/10).
-- Lệnh dùng: `critique` (+ `ui-ux-pro-max` khi rà UX lớn) ở session planning để tìm vấn đề · `clarify`, `layout`, `harden`, `adapt` ở
-  session code, chỉ trong phạm vi PR (PR sửa nhỏ không `polish`; PR làm lại màn được `layout` + `polish` — plan.md 1.3b) · `audit` + skill `web-design-guidelines` trước khi mở PR có sửa giao diện.
-- Thứ tự skill UI (cài 30/11): **impeccable** chính (critique / layout / polish / audit) → `ui-ux-pro-max` khi rà UX lớn →
-  `frontend-ui-engineering` khi code component (a11y, state, responsive) → `web-design-guidelines` trước PR.
-  `claude-frontforge`: chỉ dùng phần audit / rút mẫu từ token sẵn có, KHÔNG tạo design system mới.
-  `frontend-design-ui-ux` + `frontend-design`: chỉ cho màn / sản phẩm mới hoàn toàn có chủ SP yêu cầu; không đổi phông, màu, bố cục đã khoá.
-  Mỗi phiên gọi tối đa 2 skill UI (tiết kiệm token).
+- **UI: impeccable cho HÌNH ẢNH + Intent (designwithintent.ai, chủ SP cài 02/12 khuya) cho THIẾT KẾ UX + chiến lược** (luồng, thứ tự việc, ai làm gì, trạng thái, ít thao tác) — Intent dùng TRƯỚC khi vẽ / sửa bố cục, impeccable lúc dựng + rà (chủ SP 02/12 khuya: "Đừng dùng skills mặc định của claude nữa… impeccable luôn sẽ ok hơn") — không
+  `frontend-ui-engineering`, `web-design-guidelines`, `webapp-testing`, `ui-ux-pro-max`, `claude-frontforge`, `frontend-design*`.
+  Session planning: `critique` để tìm vấn đề · session code: `layout` / `polish` / `clarify` / `harden` / `adapt` trong phạm vi PR,
+  `critique` + `audit` trước khi mở PR (dán tóm tắt vào mô tả PR). Bấm thử theo từng vai bằng kịch bản Playwright tự viết (cổng kiểm plan.md N126).
 - Session code không chạy `init`, `document`, `hooks on`, `npx impeccable install|update`. PRODUCT.md / DESIGN.md
   chỉ do session planning tạo, khớp Rulebook, sau khi chủ sản phẩm đồng ý.
 - `.impeccable/` đã gitignore; không commit gì trong đó.

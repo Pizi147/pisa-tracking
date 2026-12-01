@@ -17,6 +17,7 @@ màn đăng nhập.
 | Quản trị hệ thống | `dovutuanphong95.pisa@gmail.com` |
 | Quản lý Monbay · Bãi Cháy · Cẩm Phả · Hải Dương · Uông Bí | `vy.nguyen` · `dang.tran` · `mai.le` · `anh.pham` · `binh.hoang` + `.pisa@gmail.com` |
 | Giáo viên (ví dụ GVCN MB FT 101) | `ha.tran.pisa@gmail.com` · các cô thầy khác cùng dạng `<tên>.<họ>.pisa@gmail.com` |
+| GĐCN Monbay · Lead TVV Monbay · Lead BPXL (YT-0, N126) | `binh.hoangquoc` · `thu.mai` · `anh.phung` + `.pisa@gmail.com` — bộ `server/src/seed/ytSeed.ts` (chỉ `npm run seed`): trả lại vi phạm, Thực hiện xử lý, Không nâng chờ Head, Hỏi tình hình, cấp bậc HV cũ |
 
 **Mục lục kịch bản D1–D18** (mã theo `thiet-ke/ra-27-09/K5.md` §6; tên lớp theo mẫu mới `MB FT 101`):
 

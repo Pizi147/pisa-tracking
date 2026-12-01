@@ -25,7 +25,7 @@ export type VpDong = {
 };
 
 /** Chip môn (chủ SP 11/11): mã ngắn của môn vi phạm; không ghi môn thì chừa chỗ để chữ thẳng cột. */
-const MON_NGAN: Record<string, string> = { listening: 'L', reading: 'R', writing1: 'W1', writing2: 'W2', writing: 'W', speaking: 'S', pronunciation: 'P' };
+const MON_NGAN: Record<string, string> = { listening: 'L', reading: 'R', writing1: 'W1', writing2: 'W2', writing: 'W', speaking: 'S', pronunciation: 'P', listening_speaking: 'L+S', reading_writing: 'R+W' };
 export function ChipMon({ skill, skills }: { skill: string | null; /** N82: nhiều kỹ năng → "R · S". */ skills?: readonly string[] }) {
   const ds = skills?.length ? skills : skill ? [skill] : [];
   const m = ds.length ? ds.map((s) => MON_NGAN[s] ?? s.slice(0, 2).toUpperCase()).join(' · ') : null;
