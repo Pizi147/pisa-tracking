@@ -38,7 +38,8 @@ export async function runDonMaTests(t: any) {
     const cv = doc('web/src/modules/congViec/CongViecPage.tsx');
     const ht = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
     assert(/viec=mgmt:/.test(cv) && !/\?mo-viec=\$/.test(cv), 'CongViecPage: ?open= chưa đổi sang viec=mgmt:');
-    assert(/params\.get\('mo-viec'\)/.test(cv) && /tabs\.includes\('van-hanh'\)\) return <Navigate[^>]*van-hanh'\]\}\?open=/.test(cv), 'mo-viec cũ: người có bảng Vận hành chưa được chuyển tới van-hanh?open=');
+    /* N128 ④ (chủ SP 02/12): bảng Vận hành bỏ — mo-viec / open cũ chuyển thẳng sang Công việc › Vận hành, mở việc tại chỗ (`viec=mgmt:`). */
+    assert(/params\.get\('mo-viec'\)/.test(cv) && /q\.set\('viec', `mgmt:\$\{open\}`\)/.test(cv), 'mo-viec cũ: chưa chuyển tới Công việc mở việc tại chỗ');
     assert(!/NganViecVanHanh/.test(ht), 'HoTroHocVienTab còn NganViecVanHanh phủ trang cho mo-viec');
   });
 

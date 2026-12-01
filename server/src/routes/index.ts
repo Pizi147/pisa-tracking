@@ -3106,6 +3106,11 @@ api.post('/interventions/:id/ket-thuc', requireAuth, wrap((req) => {
   return caseSvc.ketThucPaQuyChe(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as any);
 }));
 /** Q-RL2c (N24 ②): Hoàn tác / Mở lại PA đã kết thúc sớm — quyền như Kết thúc PA (Case hiện tại); đã có thay đổi sau → 409 (`hoanTacKetThucPa`). */
+/** N131 ② (PR-2): HV vắng buổi PA — xếp bù tuần sau (hạn kỳ +1 tuần); `{ lui: true }` = Hoàn tác. */
+api.post('/interventions/:id/xep-bu', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return caseSvc.xepBuPa(principalOf(req), pInt(req, 'id'), { lui: req.body?.lui === true });
+}));
 api.post('/interventions/:id/hoan-tac-ket-thuc', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return caseSvc.hoanTacKetThucPa(principalOf(req), pInt(req, 'id'));
