@@ -1500,7 +1500,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
      MB FOU 23 → lớp đích cùng GV mọi môn, nên mất các việc "Bàn giao môn …" của GVBM và chữ "chờ môn …" ở việc GVCN. So JSON origin/main ↔ nhánh: lệch CHỈ các dòng đó. */
   const ANH: Record<string, string> = {
     /* N128 ④ (chủ SP 02/12, bỏ Bảng giao việc): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: "Tất cả" của Head / QT có việc Vận hành đang mở
-       của NGƯỜI KHÁC (đứng tên người giữ). So JSON QT "Tất cả" (×1) mã trước ↔ sau: lệch CHỈ thêm dòng `mgmt:*` (items + dong), nhóm `mgmt` và `summary.total / overdue`.
+       của NGƯỜI KHÁC (đứng tên người giữ). So JSON QT "Tất cả" (×1) mã trước ↔ sau: lệch CHỈ thêm dòng `mgmt:*` việc GỐC của người khác (items + dong), nhóm `mgmt` và `summary.total / overdue`.
        Trước: QL tat-ca 263cb990d41d1286, QT tat-ca 18f2a5b3766c2962, QT tat-ca cn 45fb12d9ab811a71 (main sau N131) */
     /* N131 (chủ SP 02/12 khuya, PTA chốt): chụp lại 8 băm — đổi CÓ CHỦ Ý: việc Mini Test = lần ghi cuối Kết quả PA Bổ trợ miễn phí, CHỈ hiện từ ngày buổi cuối
        (`MINI_TEST_TOI_LUOT_SQL`; seed: Mini Test 27/09, 04/10 > ngày demo 14/09 → các dòng đó rời danh sách), tên việc "Kết quả PA · {HV}" / nút "Kết quả PA" /
@@ -1709,8 +1709,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
        ("đã thi 15/08/2026", "Đã thi 05/09/2026"). Đã kiểm: bỏ "/2026" khỏi mọi ngày trong JSON (trừ "· thi dd/mm/yyyy" của `examPlanOf` vốn đã có năm) →
        băm trùng ảnh cũ. 10 băm khác giữ. Trước: QT tat-ca dc1d7094099dce13 */
-    'GVCN_THUONG toi': '968ec144303f53c9', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': '263cb990d41d1286', 'QT tat-ca': '18f2a5b3766c2962',
-    'QT tat-ca cn': '45fb12d9ab811a71', 'QL gvcn': '2c12efc06efc9b29', 'GVS toi': '548855f71b6e13ff',
+    'GVCN_THUONG toi': '968ec144303f53c9', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'ec566ecc2971e7dc', 'QT tat-ca': 'f24413988671d71c',
+    'QT tat-ca cn': '0dd35dcf4fcce89a', 'QL gvcn': '2c12efc06efc9b29', 'GVS toi': '548855f71b6e13ff',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
