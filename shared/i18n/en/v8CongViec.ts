@@ -15,7 +15,7 @@ export const EN_V8_CONG_VIEC = {
   'Xem thêm {n} yêu cầu': (b) => `See ${so(b.n, 'more request', 'more requests')}`,
   'Mở hộp duyệt ›': 'Open approval inbox ›',
   'Yêu cầu tiếp ›': 'Next request ›',
-  'Yêu cầu vừa mở không còn trong danh sách này — có thể đã được xử lý hoặc tự đóng.': 'This request is no longer in the list — it may have been handled or closed automatically.',
+  'Yêu cầu này đã xử lý hoặc tự đóng.': 'This request was handled or closed itself.',
   'Xem ở Đã xử lý': 'View in Handled',
   'Yêu cầu chờ duyệt': 'Requests awaiting approval',
   '{ai} gửi': 'sent by {ai}',
