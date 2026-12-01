@@ -141,7 +141,7 @@ export const cnLeadTvvCuaToi = (p: Principal): number[] =>
 
 /** Cột hồ sơ em đang học cho hai việc TVV (Chốt ngày thi · Bổ sung hồ sơ) — CÙNG câu cho Công việc (cả tập) và khung việc một em (`khungDoc`). */
 export const SQL_HO_SO_TVV = `SELECT s.id, s.full_name, s.dob, s.email, s.status, s.archived_at, s.consultant_user_id AS tvv, e.class_id, c.code AS class_code, COALESCE(c.branch_id, s.branch_id) AS branch_id, c.is_fast_track,
-            cy.id AS cycle_id, cy.route, cy.start_period_id, cy.target_score, cy.exam_month, cy.exam_date, cy.thi_that_ngay, cy.exam_period_id,
+            cy.id AS cycle_id, cy.route, cy.start_period_id, cy.target_score, cy.khong_cam_ket, cy.exam_month, cy.exam_date, cy.thi_that_ngay, cy.exam_period_id,
             cy.thi_that_khong_thi, cy.outcome_score, cy.outcome, rp.week_start AS exam_week_start, rp.code AS exam_week_code
        FROM students s
        /* rà #517: ghi danh mở ở lớp ĐANG HOẠT ĐỘNG — cùng tập với danh sách Học viên & Lớp (lopTrongPhamVi), số trên việc = số dòng */
@@ -151,7 +151,7 @@ export const SQL_HO_SO_TVV = `SELECT s.id, s.full_name, s.dob, s.email, s.status
        LEFT JOIN report_periods rp ON rp.id = cy.exam_period_id`;
 /** Trường hồ sơ còn thiếu của dòng `SQL_HO_SO_TVV` (Ngày sinh · Email · Tuần bắt đầu · Target FT) — rỗng = không còn việc "Bổ sung hồ sơ thiếu". */
 export const thieuHoSoEm = (r: any) => (r.archived_at ? [] : missingForStudent({
-  cycle: r.cycle_id ? { start_period_id: r.start_period_id, target_score: r.target_score } : null,
+  cycle: r.cycle_id ? { start_period_id: r.start_period_id, target_score: r.target_score, khong_cam_ket: r.khong_cam_ket } : null,   // N128 L11: KCK không đòi Target
   student: { dob: r.dob, email: r.email }, isFastTrack: !!r.is_fast_track,
 }));
 

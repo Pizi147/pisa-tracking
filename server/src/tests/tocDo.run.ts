@@ -1703,14 +1703,16 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* YT-1 (N126 ③, 02/12): chụp lại 6 băm — đổi CÓ CHỦ Ý CHỈ `phu` của Xử lý vi phạm: bỏ "· bậc kế tiếp: …" (bậc đã ở nhãn cạnh tên, trường `bac`).
        Trước: GVCN toi af3622594f6652aa, GVCN_THUONG toi af3622594f6652aa, QL tat-ca bf9ae9b2153036f8, QT tat-ca 9e6947c987e2949f,
        QT tat-ca cn b8c5a77ab700dc83, QL gvcn 7ff8bd81cde9ad9c */
+    /* VH3 ⑬ (N128 L11, 02/12): chụp lại 3 băm "Tất cả" QL / QT — đổi CÓ CHỦ Ý: HV KCK không còn "Thiếu: Target" (việc Bổ sung hồ sơ bớt HV).
+       Trước: QL tat-ca ec566ecc2971e7dc, QT tat-ca f24413988671d71c, QT tat-ca cn 0dd35dcf4fcce89a */
     'QL toi': '000aa7317707e525', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '968ec144303f53c9', 'GVBM toi': '2c1e89b85c20f77e',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
        ("đã thi 15/08/2026", "Đã thi 05/09/2026"). Đã kiểm: bỏ "/2026" khỏi mọi ngày trong JSON (trừ "· thi dd/mm/yyyy" của `examPlanOf` vốn đã có năm) →
        băm trùng ảnh cũ. 10 băm khác giữ. Trước: QT tat-ca dc1d7094099dce13 */
-    'GVCN_THUONG toi': '968ec144303f53c9', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'ec566ecc2971e7dc', 'QT tat-ca': 'f24413988671d71c',
-    'QT tat-ca cn': '0dd35dcf4fcce89a', 'QL gvcn': '2c12efc06efc9b29', 'GVS toi': '548855f71b6e13ff',
+    'GVCN_THUONG toi': '968ec144303f53c9', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': '725a46c9990c4cb4', 'QT tat-ca': 'a8ce4499304a34c1',
+    'QT tat-ca cn': '3d26ccfabe108803', 'QL gvcn': '2c12efc06efc9b29', 'GVS toi': '548855f71b6e13ff',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [

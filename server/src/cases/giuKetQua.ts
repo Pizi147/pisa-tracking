@@ -15,7 +15,7 @@ export type DongGiuKetQua = {
   /**
    * N83 (chủ SP 02/12): kỳ ĐÃ QUÁ HẠN thuộc người giữ LÚC HẠN — cần hạn kỳ (`hanKqPaHieuLuc` của các cột PA) + em. Không truyền thì như cũ (người giữ hôm nay).
    */
-  pa?: { action_due?: string | null; started_date?: string | null; cycle_started_on?: string | null; kind?: string | null };
+  pa?: { action_due?: string | null; started_date?: string | null; cycle_started_on?: string | null; kind?: string | null; so_buoi?: number | null };
   studentId?: number | null;
 };
 
