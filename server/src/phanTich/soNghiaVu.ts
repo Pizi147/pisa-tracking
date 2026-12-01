@@ -451,6 +451,16 @@ function motChiNhanh(cn: number, ch: ReturnType<typeof chuyenLop1Cn>, dsXong: re
     if (!it.due || !VIEC_CO_HAN.has(it.group)) continue;
     if (it.key.startsWith('sos_cha:')) continue;   // N91: việc chính SOS — việc con đã tính (không nhân đôi nghĩa vụ)
     if (it.choGvSua) continue;   // TL-1 (rà #1927 (3)): Trao đổi với PH "Chờ GV sửa" — hạn tạm dừng, không là việc tới hạn / quá hạn (cùng luật `quaHanBaoPh`)
+    /* PR-B (rà #2505 (5)): Khai bậc HV cũ — dòng Công việc gộp lớp, sổ ghi THEO EM (cùng khoá với lúc khai xong — `viecXongCn` mục 9). */
+    const hanEm = (it as { hanEm?: Record<string, string> }).hanEm;
+    if (it.group === 'khai_bac' && hanEm) {
+      for (const [sid, han] of Object.entries(hanEm)) {
+        const khoa = khoaViec(`khai_bac_em:${sid}`);
+        out.set(khoa, { loai: 'viec', kieu: it.group, khoa, chiNhanh: cn, lop: it.classId ?? null, hocVien: Number(sid), nguoi: nguoiChiuViec(it), sCheo: false, pcNhapSau: false,
+          han, tuan: null, xongLuc: null, nguoiLam: null, khongTinh: null, hanGoc: null });
+      }
+      continue;
+    }
     const { khoa, hanGoc: hg } = theoDoan(khoaDonVi(it.key, it), homNay, it.caseId, it.key);
     out.set(khoa, { loai: 'viec', kieu: it.group, khoa, chiNhanh: cn, lop: it.classId ?? null, hocVien: it.studentId ?? null,
       nguoi: nguoiChiuViec(it), sCheo: false, pcNhapSau: false, han: it.due, tuan: null,

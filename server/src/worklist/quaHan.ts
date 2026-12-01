@@ -8,14 +8,15 @@
  * `goQuaHanDaXong`: dòng `qua_han` của việc đã đóng tự gỡ (một lần mỗi đêm).
  */
 import { db, tx } from '../db.ts';
-import { BAO_QUA_HAN_NGAY, LUAT_QUA_HAN, VAI_GDCN, VAI_LEAD_TVV, duongHoSoHocVien, hanTheoNgay, ngayTheoGioVN, type VaiBaoQuaHan } from '../../../shared/domain/index.ts';
+import { LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
+import { BAO_QUA_HAN_NGAY, LUAT_QUA_HAN, hanPhoiHop, VAI_GDCN, VAI_LEAD_TVV, duongHoSoHocVien, hanTheoNgay, ngayTheoGioVN, type VaiBaoQuaHan } from '../../../shared/domain/index.ts';
 import { addDays, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { headCua } from './nguoiNhan.ts';
 import { mocNghiepVu } from '../duyet/yeuCau.ts';   // giờ nghiệp vụ (ngày demo + giờ) — sổ so ngày xong với hôm nay nghiệp vụ
 import { CHI_NHANH_EM } from '../yThuc/baoPhTvv.ts';
-import { BANG_VIEC_MO, damBaoDong, type LoaiTheoDoi } from './giaoViec.ts';
+import { BANG_VIEC_MO, VAI_BPXL, damBaoDong, type LoaiTheoDoi } from './giaoViec.ts';
 
 export const NGUON_QUA_HAN = 'qua_han';
 const KHONG_TRA_LOI = 'Không có trả lời';
@@ -31,15 +32,20 @@ export function viecCuaKhoa(khoa: string): { loai: LoaiTheoDoi; id: number } | n
   return { loai, id: Number(m[2]) };
 }
 
-/** Người nhận báo theo vai ở chi nhánh: Lead của vai (gán chi nhánh, còn hoạt động, sớm nhất) → Head. MỘT câu cho cả hai vai. */
+/**
+ * Người nhận báo theo vai: Lead TVV / GĐCN gán chi nhánh · Lead BPXL = BPXL gán TOÀN HỆ THỐNG (N77, như `laLeadBpxl`) — còn hoạt động, sớm nhất → không có thì Head
+ * chi nhánh. MỘT câu cho cả ba vai.
+ */
 function nguoiBaoCua(cn: number): (vai: VaiBaoQuaHan) => number | null {
   const lead = new Map<string, number>();
   for (const r of db().prepare(`SELECT r.key AS vai, MIN(ur.user_id) AS u FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
-      WHERE r.key IN (?, ?) AND ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL AND ur.branch_id = ? GROUP BY r.key`).all(VAI_LEAD_TVV, VAI_GDCN, cn) as any[]) {
+      WHERE ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL
+        AND ((r.key IN (?, ?) AND ur.branch_id = ?) OR (r.key = ? AND ur.branch_id IS NULL)) GROUP BY r.key`).all(VAI_LEAD_TVV, VAI_GDCN, cn, VAI_BPXL) as any[]) {
     lead.set(r.vai, r.u);
   }
   const head = headCua(cn);
-  return (vai) => (vai === 'lead_tvv' ? lead.get(VAI_LEAD_TVV) : vai === 'gdcn' ? lead.get(VAI_GDCN) : undefined) ?? head;
+  const theoVai: Record<VaiBaoQuaHan, string | null> = { lead_tvv: VAI_LEAD_TVV, gdcn: VAI_GDCN, lead_bpxl: VAI_BPXL, head: null };
+  return (vai) => (theoVai[vai] ? lead.get(theoVai[vai]!) : undefined) ?? head;
 }
 
 /** (1) Hỏi tình hình chiều TVV → GVCN chưa trả lời quá 7 ngày từ ngày hỏi → đóng "Không có trả lời" (TVV nhận tin). */
@@ -69,11 +75,12 @@ function tuChotNhanTin(cn: number, homNay: string): number {
   const ds = db().prepare(`SELECT v.id, v.loai, v.class_id,
       (SELECT MAX(l.tuan_bat_dau) FROM viec_nhan_tin_dong d JOIN lenh_chuyen_lop l ON l.id = d.lenh_id WHERE d.viec_id = v.id AND COALESCE(d.mau, '') != 'x') AS vao_lop,
       (SELECT MAX(p.hieu_luc) FROM viec_nhan_tin_dong d JOIN doi_phan_cong p ON p.id = d.doi_id WHERE d.viec_id = v.id AND COALESCE(d.mau, '') != 'x') AS thi_hanh
-    FROM viec_nhan_tin v WHERE v.trang_thai = 'mo' AND v.branch_id = ?`).all(cn) as any[];
+    FROM viec_nhan_tin v WHERE v.trang_thai = 'mo' AND v.branch_id = ?
+      AND NOT EXISTS (SELECT 1 FROM viec_giao_lan g WHERE g.loai = 'nhan_tin' AND g.ref_id = v.id AND g.truong = 'mo_lai')`).all(cn) as any[];   // rà #2505 (9): người đã mở lại → máy không chốt lại
   let n = 0;
   for (const r of ds) {
     const moc = (r.loai === 'doi_gv' ? r.thi_hanh : r.vao_lop)?.slice(0, 10);
-    if (!moc || addDays(moc, luat.sauNgay) >= homNay) continue;
+    if (!moc || hanTheoNgay(moc, luat.sauNgay) >= homNay) continue;   // rà #2505 (9): "tính cả ngày đầu" như Hỏi tình hình
     tx(() => {
       if (!db().prepare(`UPDATE viec_nhan_tin SET trang_thai = 'xong', xong_boi = NULL, xong_luc = ? WHERE id = ? AND trang_thai = 'mo'`).run(mocNghiepVu(), r.id).changes) return;
       n += 1;
@@ -90,20 +97,25 @@ function tuChotNhanTin(cn: number, homNay: string): number {
 function baoQuaHan(cn: number, homNay: string): number {
   const moc = addDays(homNay, -BAO_QUA_HAN_NGAY);
   const kieu = Object.keys(LUAT_QUA_HAN).filter((k) => LUAT_QUA_HAN[k].bao);
-  const ds: { loai: LoaiTheoDoi; id: number; vai: VaiBaoQuaHan; nguoi: number | null; hv: number | null }[] = [];
+  const ds: { loai: LoaiTheoDoi; id: number; vai: VaiBaoQuaHan; nguoi: number | null; hv: number | null; han?: string }[] = [];
   const lopKind: { lop: number; kind: string; nguoi: number | null }[] = [];
-  for (const r of db().prepare(`SELECT kieu, khoa, nguoi, hoc_vien FROM nghia_vu WHERE loai = 'viec' AND chi_nhanh = ? AND han <= ? AND xong_luc IS NULL AND khong_tinh IS NULL
+  for (const r of db().prepare(`SELECT kieu, khoa, nguoi, hoc_vien, han FROM nghia_vu WHERE loai = 'viec' AND chi_nhanh = ? AND han <= ? AND xong_luc IS NULL AND khong_tinh IS NULL
       AND kieu IN (SELECT value FROM json_each(?))`).all(cn, moc, JSON.stringify(kieu)) as any[]) {
     const v = viecCuaKhoa(r.khoa);
-    if (v) { ds.push({ ...v, vai: LUAT_QUA_HAN[r.kieu].bao!, nguoi: r.nguoi ?? null, hv: r.hoc_vien ?? null }); continue; }
+    if (v) { ds.push({ ...v, vai: LUAT_QUA_HAN[r.kieu].bao!, nguoi: r.nguoi ?? null, hv: r.hoc_vien ?? null, han: r.han }); continue; }
     const pk = /^viec:phoi_hop_sos:(\d+):(.+):\d{4}-\d{2}-\d{2}/.exec(r.khoa);   // dòng GVCN theo lớp × việc → các dòng phối hợp đang chờ của lớp
-    if (pk) lopKind.push({ lop: Number(pk[1]), kind: decodeURIComponent(pk[2].replace(/^other:/, '')), nguoi: r.nguoi ?? null });
+    if (pk) lopKind.push({ lop: Number(pk[1]), kind: decodeURIComponent(pk[2].replace(/:u\d+$/, '').replace(/^other:/, '')), nguoi: r.nguoi ?? null });   // `:u{id}`: dòng tách theo người lúc hạn (N83)
   }
   if (lopKind.length) {
-    for (const x of db().prepare(`SELECT json_extract(j.value, '$.i') AS i, a.id, a.student_id FROM json_each(?) j JOIN enrollments e ON e.class_id = json_extract(j.value, '$.lop') AND e.status = 'active'
+    /* Rà #2505 (7): cùng điều kiện lượt với dòng Công việc (`dongPhoiHopTheoViec` — Mock chưa huỷ, chưa thi thật) + hạn TỪNG dòng đã qua mốc báo. */
+    for (const x of db().prepare(`SELECT json_extract(j.value, '$.i') AS i, a.id, a.student_id, a.kind, a.created_at, a.han_chon, a.pb_moc FROM json_each(?) j
+        JOIN enrollments e ON e.class_id = json_extract(j.value, '$.lop') AND e.status = 'active'
         JOIN sos_coordination_actions a ON a.student_id = e.student_id AND a.status = 'pending' AND a.phu_trach_id IS NULL
-          AND (a.kind = json_extract(j.value, '$.kind') OR (a.kind = 'other' AND a.custom_name = json_extract(j.value, '$.kind')))`)
+          AND (a.kind = json_extract(j.value, '$.kind') OR (a.kind = 'other' AND a.custom_name = json_extract(j.value, '$.kind')))
+        JOIN assessment_attempts t ON t.id = a.attempt_id AND t.status != 'cancelled' AND COALESCE(t.kind, 'mock') = 'mock' AND NOT ${LUOT_SAU_THI_SQL('t')}`)
       .all(JSON.stringify(lopKind.map((x, i) => ({ i, lop: x.lop, kind: x.kind })))) as any[]) {
+      const han = hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null);
+      if (!han || han > moc) continue;
       ds.push({ loai: 'phoi_hop', id: x.id, vai: 'head', nguoi: lopKind[Number(x.i)].nguoi, hv: x.student_id });
     }
   }
@@ -115,7 +127,8 @@ function baoQuaHan(cn: number, homNay: string): number {
   const ten = new Map((db().prepare(`SELECT id, full_name FROM students WHERE id IN (SELECT value FROM json_each(?))`)
     .all(JSON.stringify([...new Set(ds.map((d) => d.hv).filter(Boolean))])) as any[]).map((s) => [s.id as number, s.full_name as string]));
   const luc = nowIso();
-  const viec = ds.flatMap((d) => { const uid = ai(d.vai); return uid && uid !== d.nguoi ? [{ ...d, uid, k: `qua-han:${d.loai}:${d.id}:${uid}` }] : []; });
+  /* Rà #2505 (8): Xử lý vi phạm khoá theo EM (id = HV) — khoá chuông thêm hạn để đợt sau của cùng em vẫn có chuông. */
+  const viec = ds.flatMap((d) => { const uid = ai(d.vai); return uid && uid !== d.nguoi ? [{ ...d, uid, k: `qua-han:${d.loai}:${d.id}${d.loai === 'xu_ly' && d.han ? `:${d.han}` : ''}:${uid}` }] : []; });
   /* Chuông MỘT lần mỗi việc mỗi người: đã có chuông cùng khoá (đêm trước) → thôi. Một câu theo (người, khoá) — chỉ mục duy nhất của chuông. Người đã theo dõi
      sẵn (Lead TVV / Head theo dõi Trao đổi với PH theo vai) vẫn nhận chuông lần đầu, không thêm dòng theo dõi. */
   /* MỘT câu: chuông đã có (khoá) + dòng theo dõi đã có (mọi nguồn) — đêm sau việc vẫn quá hạn chỉ đọc, không ghi lại (chỉ mục duy nhất của hai bảng). */
@@ -136,7 +149,7 @@ function baoQuaHan(cn: number, homNay: string): number {
     n += 1;
     const hv = d.hv ? ten.get(d.hv) : null;
     notify({ userId: uid, kind: 'qua_han', title: ['Việc quá hạn ≥ 7 ngày', hv].filter(Boolean).join(' · '), body: 'Việc vẫn của người giữ — đã vào Đang theo dõi của bạn.',
-      entityType: d.hv ? 'student' : null, entityId: d.hv, dedupKey: `qua-han:${d.loai}:${d.id}:${uid}`, duong: '/cong-viec?tab=theo-doi' });
+      entityType: d.hv ? 'student' : null, entityId: d.hv, dedupKey: d.k, duong: '/cong-viec?tab=theo-doi' });
   }
   return n;
 }

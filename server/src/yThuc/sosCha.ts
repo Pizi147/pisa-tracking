@@ -8,7 +8,7 @@
  *  · Mô tả: GVCN sửa (lịch sử); chưa sửa → lập sẵn (`moTaSosTuDong`: lượt · Overall / kỳ vọng · kỹ năng thiếu bao nhiêu). Mọi bước của tuyến (việc con) đọc chung.
  */
 import { db, tx } from '../db.ts';
-import { HAN_SOS_CON_NGAY, KHONG_VIEC_GVCN_SOS, addDaysIso, ngayTheoGioVN } from '../../../shared/domain/index.ts';
+import { HAN_SOS_CON_NGAY, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, addDaysIso, ngayTheoGioVN } from '../../../shared/domain/index.ts';
 import type { Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -43,7 +43,7 @@ export const BANG_SOS_CHA = `CREATE TABLE IF NOT EXISTS viec_sos_cha (
 )`;
 
 /** Hạn mặc định việc chính: 5 ngày tính cả ngày lên SOS (ngày VN) — Tuyến quá hạn PR-B: `hanTheoNgay` (trước: + 5). */
-const hanSos = (sosLuc: string | null): string | null => (sosLuc ? addDaysIso(ngayTheoGioVN(sosLuc) ?? sosLuc.slice(0, 10), HAN_SOS_CON_NGAY - 1) : null);
+const hanSos = (sosLuc: string | null, cu = false): string | null => (sosLuc ? addDaysIso(ngayTheoGioVN(sosLuc) ?? sosLuc.slice(0, 10), HAN_SOS_CON_NGAY - (cu ? 0 : 1)) : null);   // `cu`: xong trước mốc PR-B → + 5 như cũ
 
 /** Câu con: việc con CÒN MỞ của lượt `a.id` — việc GVCN chờ (không phải nguồn TVV) · việc TVV mở · phần Meeting mở. */
 const CON_MO = `(SELECT COUNT(*) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending' AND x.kind NOT IN (SELECT value FROM json_each(?2)))
@@ -64,6 +64,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal): Map<number, C
             (SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active'
                 AND ta.effective_from <= ?3 AND (ta.effective_to IS NULL OR ta.effective_to >= ?3) WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC, ta.id LIMIT 1) AS gvcn,
             (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS sos_luc,
+            (SELECT value FROM demo_config WHERE key = '${KHOA_QUA_HAN_CHUNG}') AS moc_b,   -- PR-B (rà #2505 (2)): việc chính xong trước mốc giữ hạn cũ (+ 5)
             (SELECT MAX(COALESCE(x.removed_at, x.updated_at, x.created_at)) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS con_luc,
             ${CON_MO} AS con_mo, vc.han_chon, vc.xong_luc, xu.full_name AS xong_ten, mt.noi_dung AS mo_ta, kq.noi_dung AS kq, kq.sua_luc AS kq_luc, ku.full_name AS kq_ten,
             json((SELECT json_group_array(json_object('truong', l.truong, 'cu', l.cu, 'moi', l.moi, 'nguoi', lu.full_name, 'luc', l.luc,
@@ -86,7 +87,8 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal): Map<number, C
   const tenCua = new Map<number, string>(nguoi.length ? (db().prepare(`SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify([...new Set(nguoi)])) as any[]).map((u) => [u.id, u.full_name]) : []);
   for (const r of rows) {
     const pt = (r.gvcn ?? headCua(r.cn)) as number | null;
-    const md = hanSos(r.sos_luc);
+    const ketThuc = r.xong_luc ?? (r.con_mo === 0 ? r.con_luc ?? null : null);
+    const md = hanSos(r.sos_luc, !!ketThuc && (r.moc_b == null || (!!r.moc_b && String(ketThuc).slice(0, 10) < String(r.moc_b).slice(0, 10))));
     const lichSu = (JSON.parse(r.lan ?? '[]') as any[]).filter((l) => l && l.luc).sort((x, y) => String(x.luc).localeCompare(String(y.luc)));
     const trangThai = r.xong_luc ? 'xong' : r.con_mo === 0 ? 'tu_xong' : 'mo';
     const coTheSua = !!p && canManageDiscipline(p, r.sid);

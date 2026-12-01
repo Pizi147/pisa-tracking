@@ -5,7 +5,7 @@
  */
 import { dongBoViecTvvLoTrinh } from '../yThuc/baoPhTvv.ts';
 import { DS_JSON, db, theoLoJson, tx } from '../db.ts';
-import { HAN_KQ_THI_THAT_NGAY, PERMISSIONS, canNamGan, hanTheoNgay, diemThiHopLe, docLayLai, docTargetKyThi, kyThiCuaChuongTrinh, type KyThi, docNgayNhap, duongHoSoHocVien, ngay, trangThaiSauThi, tuanLich, type GiaiDoanSauThi, type TrangThaiSauThi } from '../../../shared/domain/index.ts';
+import { hanKqThiThat, PERMISSIONS, canNamGan, diemThiHopLe, docLayLai, docTargetKyThi, kyThiCuaChuongTrinh, type KyThi, docNgayNhap, duongHoSoHocVien, ngay, trangThaiSauThi, tuanLich, type GiaiDoanSauThi, type TrangThaiSauThi } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -299,7 +299,7 @@ export function viecThiThat(p: Principal, f: { today: string; tatCa: boolean; br
     const ke = examPlanOf({ exam_period_id: null, exam_month: c.exam_month, exam_date: c.exam_date, ...(c.exam_week ? { exam_period_id: 1, exam_week_code: tuanLich(c.exam_week), exam_week_start: c.exam_week } : {}) });
     const thi = ke.confidence === 'none' ? null : ke.label;
     /* Tuyến quá hạn PR-B (spec 5.2): hạn 14 ngày tính cả ngày thi; hạn đặt tay (gia hạn N119 / khung giao việc) thắng. */
-    const han = chu.han ?? (s.ngayThi ? hanTheoNgay(s.ngayThi, HAN_KQ_THI_THAT_NGAY) : null);
+    const han = hanKqThiThat(s.ngayThi, chu.han);
     out.push({
       key: `thi_that:${c.id}`, group: 'thi_that', urgency: 'normal', cycleId: c.id, daGiaHan: false,
       studentId: c.student_id, studentName: c.ten, classId: c.class_id ?? null, classCode: l?.code ?? null,

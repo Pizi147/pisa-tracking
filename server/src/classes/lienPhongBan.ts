@@ -17,7 +17,7 @@
  * Không chặn, không làm chậm lệnh / lưu: chạy TRONG tx của nơi gọi, theo LÔ (số câu không theo số em).
  */
 import { DS_JSON, db, tx } from '../db.ts';
-import { PERMISSIONS, hanChuNhat, tuanLich } from '../../../shared/domain/index.ts';
+import { LUAT_QUA_HAN, PERMISSIONS, hanChuNhat, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { badRequest, conflict, forbidden, nowIso } from '../util.ts';
@@ -489,6 +489,7 @@ export function xacNhanNhanTin(p: Principal, id: number, o: { traVe?: boolean } 
       throw conflict('Việc vừa được cập nhật — mở lại.');
     }
     ghiLan('nhan_tin', id, 'xong', null, p.userId, p.userId);
+    db().prepare(`DELETE FROM viec_ket_qua WHERE loai = 'nhan_tin' AND ref_id = ? AND sua_boi IS NULL AND noi_dung = ?`).run(id, LUAT_QUA_HAN.nhan_tin.tuChot!.ketQua);   // rà #2505 (9): người xác nhận → bỏ chữ "Máy chốt…"
     const aid = writeAudit({ actorUserId: p.userId, action: 'nhan_tin.xac_nhan', entityType: 'viec_nhan_tin', entityId: id, entityLabel: v.tieuDe, before: { trangThai: 'mo' }, after: { trangThai: 'xong' } });
     baoTheoDoi('nhan_tin', id, p.userId, { suKien: 'xong', tieuDe: v.tieuDe, khoa: aid });
   });

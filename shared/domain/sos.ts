@@ -182,7 +182,7 @@ export const laViecTvvBaoPh = (kind: string): boolean => (VIEC_TVV_BAO_PH as rea
  */
 export const KHONG_VIEC_GVCN_SOS = [...VIEC_TVV_BAO_PH, 'cx_meeting_student', 'cx_meeting_family'] as const;
 /** HAN-BAO-PH (chủ SP 03/11, 17.2): `hanChon` (cột `han_chon`) thắng hạn mặc định — chỉ việc meeting CX (việc khác không hạn, P10). */
-export const hanPhoiHop = (kind: string, taoLuc: string | null | undefined, hanChon?: string | null, pb?: number | null, truocN91 = false): string | null => {
+export const hanPhoiHop = (kind: string, taoLuc: string | null | undefined, hanChon?: string | null, pb?: number | null, truocN91 = false, truocQuaHan = false): string | null => {
   /* CAU-HINH-CASE-SOS: hạn n ngày của việc theo bản chụp của dòng; mã không có trong cấu hình → luật cũ (chỉ Meeting CX, 5 ngày). */
   const v = viecCua(kind, pb);
   /* N91: việc SOS không hạn trong cấu hình → 5 ngày từ lúc lên SOS; nguồn Trao đổi với PH về kết quả Test lớp thường giữ luật cũ (việc TVV có hạn N2 riêng). */
@@ -191,8 +191,9 @@ export const hanPhoiHop = (kind: string, taoLuc: string | null | undefined, hanC
   if (so == null) return hanChon || null;   // GV-1 (N58, sửa N34 ②): việc không hạn đặt hạn được
   if (hanChon) return hanChon;
   const ngay = ngayTheoGioVN(taoLuc);
-  /* Tuyến quá hạn PR-B (spec 5.2): n ngày tính cả ngày lên SOS (`hanTheoNgay` = ngày + n − 1); việc trước N91 giữ luật cũ (+n) — lịch sử sổ không đổi. */
-  return ngay ? addDaysIso(ngay, truocN91 ? so : so - 1) : null;
+  /* Tuyến quá hạn PR-B (spec 5.2): n ngày tính cả ngày lên SOS (`hanTheoNgay` = ngày + n − 1). Việc XONG trước N91 / trước mốc PR-B (`truocQuaHan` — ngày lên bản,
+     khoá `KHOA_QUA_HAN_CHUNG`) giữ luật cũ (+n): việc đã xong không nơi nào đổi đúng hạn / trễ. */
+  return ngay ? addDaysIso(ngay, truocN91 || truocQuaHan ? so : so - 1) : null;
 };
 
 export const COORDINATION_STATUSES = ['pending', 'done', 'removed'] as const;
@@ -204,7 +205,7 @@ export const COORDINATION_STATUS_LABEL: Record<CoordinationStatus, string> = {
 /** BỐN lý do người dùng chọn nhanh khi bỏ một việc (P06) — chỉ `Khác` hiện ô chữ. */
 export const COORDINATION_USER_REMOVE_REASONS = ['not_needed', 'handled_otherwise', 'duplicate_measure', 'other'] as const;
 /** Mã chỉ HỆ THỐNG ghi: sửa điểm làm mức SOS đổi (P03) · lượt bị "Huỷ cả lượt" (PR-MT, T67) · kết quả MT huỷ do dời vượt (PR-MTa T2) · bảng §5.3 đổi (migrate OV-13n). */
-export const COORDINATION_REMOVE_REASONS = [...COORDINATION_USER_REMOVE_REASONS, 'system_sos_changed', 'system_luot_huy', 'system_ket_qua_huy', 'system_bang_doi', 'system_ket_thuc_lo_trinh', 'system_luu_tru'] as const;
+export const COORDINATION_REMOVE_REASONS = [...COORDINATION_USER_REMOVE_REASONS, 'system_sos_changed', 'system_luot_huy', 'system_ket_qua_huy', 'system_bang_doi', 'system_ket_thuc_lo_trinh', 'system_luu_tru', 'system_huy_hop'] as const;
 /** Lý do hệ thống mà `syncSosCoordination` được HỒI LẠI khi bảng lại cần việc đó (mức SOS đổi). */
 export const COORDINATION_SYNC_REVIVE_REASONS: readonly string[] = ['system_sos_changed', 'system_bang_doi'];
 export type CoordinationRemoveReason = (typeof COORDINATION_REMOVE_REASONS)[number];
@@ -219,6 +220,7 @@ export const COORDINATION_REMOVE_REASON_LABEL: Record<CoordinationRemoveReason, 
   system_bang_doi: t('Luật mới: SOS 2–3 không còn việc này'),
   system_ket_thuc_lo_trinh: t('Kết thúc lộ trình'),   // Q-RL3
   system_luu_tru: t('Học viên vào Lưu trữ'),   // chủ SP 26/11
+  system_huy_hop: t('Huỷ họp'),   // PR-B: Meeting CX/GĐCN — khung theo hai phần Meeting
 };
 
 /** BA lý do chọn nhanh khi GVBM bấm `Không cần theo dõi` (S05). */

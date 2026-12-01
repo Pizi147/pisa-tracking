@@ -29,6 +29,7 @@ export async function runPrQuaHanChungTests(t: YThucTestKit) {
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { headCua } = await import('../worklist/nguoiNhan.ts');
   const phoiHop: any = await import('../yThuc/phoiHop.ts');
+  const lpb: any = await import('../classes/lienPhongBan.ts');
   const d: any = await import('../../../shared/domain/index.ts');
   const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -76,13 +77,19 @@ export async function runPrQuaHanChungTests(t: YThucTestKit) {
       .run(lop, gvcn.userId, hl, P.admin.userId, new Date().toISOString()).lastInsertRowid);
     const viec = Number(conn.prepare(`INSERT INTO viec_nhan_tin (loai, class_id, branch_id, trang_thai, han, tao_luc) VALUES ('doi_gv', ?, ?, 'mo', ?, ?)`)
       .run(lop, cn, addDays(TODAY, -10), new Date().toISOString()).lastInsertRowid);
-    conn.prepare('INSERT INTO viec_nhan_tin_dong (viec_id, doi_id) VALUES (?, ?), (?, ?)').run(viec, doi(addDays(TODAY, -20)), viec, doi(addDays(TODAY, -7)));
+    conn.prepare('INSERT INTO viec_nhan_tin_dong (viec_id, doi_id) VALUES (?, ?), (?, ?)').run(viec, doi(addDays(TODAY, -20)), viec, doi(addDays(TODAY, -6)));
     qh.quaHanChiNhanh(cn, TODAY);
-    assert(mot('SELECT trang_thai FROM viec_nhan_tin WHERE id = ?', viec).trang_thai === 'mo', 'thi hành muộn nhất − 7 = hôm nay → chưa');
+    assert(mot('SELECT trang_thai FROM viec_nhan_tin WHERE id = ?', viec).trang_thai === 'mo', 'thi hành muộn nhất + 6 = hôm nay (ngày thứ 7) → chưa');
     qh.quaHanChiNhanh(cn, addDays(TODAY, 1));
     const r = mot('SELECT trang_thai, xong_boi FROM viec_nhan_tin WHERE id = ?', viec);
     assert(r.trang_thai === 'xong' && r.xong_boi === null && mot(`SELECT noi_dung FROM viec_ket_qua WHERE loai = 'nhan_tin' AND ref_id = ?`, viec)?.noi_dung === 'Máy chốt · HV đã vào lớp',
       `máy chốt: ${JSON.stringify(r)}`);
+    /* Rà #2505 (9): người mở lại → máy không chốt lại; người xác nhận → bỏ chữ "Máy chốt…". */
+    lpb.moLaiNhanTin(P.admin, viec, { traVe: false });
+    qh.quaHanChiNhanh(cn, addDays(TODAY, 2));
+    assert(mot('SELECT trang_thai FROM viec_nhan_tin WHERE id = ?', viec).trang_thai === 'mo', 'mở lại → máy không chốt lại');
+    lpb.xacNhanNhanTin(P.admin, viec, { traVe: false });
+    assert(!mot(`SELECT 1 FROM viec_ket_qua WHERE loai = 'nhan_tin' AND ref_id = ?`, viec), 'xác nhận tay → bỏ chữ máy chốt');
   }));
 
   await checkAsync('QHC-3 · quá hạn ≥ 7 ngày → người nhận báo theo vai: trả lại (Head chưa theo dõi) → dòng "qua_han" không ở ô Theo dõi + một chuông; Trao đổi với PH (Lead TVV / Head đã theo dõi theo vai) → chỉ một chuông; chạy lại không thêm; xong → gỡ', () => thu(() => {
@@ -118,6 +125,7 @@ export async function runPrQuaHanChungTests(t: YThucTestKit) {
       .run(lop, x.userId, x.userId, TODAY, addDays(TODAY, 3), new Date().toISOString(), P.admin.userId).lastInsertRowid);
     gv.donGiaoHetHieuLuc({ userId: x.userId }, P.admin.userId);
     assert(mot('SELECT nguoi_lam FROM ban_giao_gv WHERE id = ?', bg).nguoi_lam === gvcn.userId, `về GVCN: ${JSON.stringify(mot('SELECT nguoi_lam FROM ban_giao_gv WHERE id = ?', bg))}`);
+    assert(mot(`SELECT 1 FROM viec_giao_lan WHERE loai = 'ban_giao_gv' AND ref_id = ? AND truong = 'phu_trach' AND cu = ? AND moi = ?`, bg, String(x.userId), String(gvcn.userId)), 'ghi lịch sử đổi người');
   }));
 
   await checkAsync('QHC-5 · SOS: hạn việc con = lên SOS + 4 (5 ngày tính cả ngày đầu; trước N91 giữ +5); Meeting CX không là việc "Xác nhận" GVCN; Kết quả meeting xong → dòng xong, Hoàn tác → chờ', () => thu(() => {
@@ -132,6 +140,12 @@ export async function runPrQuaHanChungTests(t: YThucTestKit) {
     assert(mot('SELECT status FROM sos_coordination_actions WHERE id = ?', x.id).status === 'done', 'Kết quả meeting xong → dòng phối hợp xong');
     gv.moLaiPhanMeeting(P.admin, x.kq);
     assert(mot('SELECT status FROM sos_coordination_actions WHERE id = ?', x.id).status === 'pending', 'Hoàn tác → dòng về chờ');
+    /* Rà #2505 (4): huỷ họp → dòng "Đã bỏ · Huỷ họp"; khôi phục họp → về chờ. */
+    gv.huyHop(P.admin, x.kq, { lyDo: 'Gia đình bận, không họp được' });
+    const h = mot('SELECT status, remove_reason_code AS c FROM sos_coordination_actions WHERE id = ?', x.id);
+    assert(h.status === 'removed' && h.c === 'system_huy_hop', `huỷ họp: ${JSON.stringify(h)}`);
+    gv.khoiPhucHop(P.admin, x.kq);
+    assert(mot('SELECT status FROM sos_coordination_actions WHERE id = ?', x.id).status === 'pending', 'khôi phục họp → dòng về chờ');
   }));
 
   await checkAsync('QHC-6 · KQ thi thật: hạn = ngày thi + 13 (14 ngày tính cả ngày thi); migrate một lần: việc đã quá hạn mới → hạn từ hôm nay; chạy lại không đổi', () => thu(() => {
@@ -162,5 +176,9 @@ export async function runPrQuaHanChungTests(t: YThucTestKit) {
     if (!it) { console.log('      (bỏ qua: bộ demo không có việc Khai bậc của GVCN)'); return; }
     const tao = (hang(`SELECT substr(created_at, 1, 10) AS t FROM students WHERE id IN (SELECT value FROM json_each(?))`, JSON.stringify(it.emIds)) as any[]).map((r) => d.hanTheoNgay(r.t, 7)).sort()[0];
     assert(it.due === tao && it.ownerId === gvcn.userId && (it.due < TODAY ? it.urgency === 'overdue' : true), `khai bậc: ${JSON.stringify({ due: it.due, tao, owner: it.ownerId })}`);
+    /* Rà #2505 (5): sổ ghi Khai bậc THEO EM (hạn từng em), không theo lớp. */
+    ghiSoViecChiNhanh(cn);
+    const so = hang(`SELECT hoc_vien, han FROM nghia_vu WHERE loai = 'viec' AND kieu = 'khai_bac' AND khoa LIKE 'viec:khai_bac_em:%' AND hoc_vien IN (SELECT value FROM json_each(?))`, JSON.stringify(it.emIds));
+    assert(so.length === it.emIds.length && !hang(`SELECT 1 FROM nghia_vu WHERE khoa LIKE 'viec:khai_bac:%' AND xong_luc IS NULL AND khong_tinh IS NULL`).length, `sổ theo em: ${JSON.stringify(so)}`);
   }));
 }

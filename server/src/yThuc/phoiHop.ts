@@ -7,6 +7,7 @@ import { PERMISSIONS } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, loi, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday, nowNghiepVu } from '../demoConfig.ts';
+import { nguoiLucHan } from '../cases/lucHan.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { countAttachments } from '../platform/attachments.ts';
@@ -43,9 +44,24 @@ function capText(value: string | null | undefined, max: number, label: string): 
 /* PR-S5F-b: dùng chung lượt Mock FT và Giữa khoá lớp thường — không nói "SOS" (lớp thường không có SOS). */
 const ACT_MESSAGE = 'Chỉ giáo viên chủ nhiệm của lớp HV đang học và Head trong phạm vi mới xử lý được việc phối hợp — giáo viên bộ môn chỉ xem.';
 /** GV-1 (N58): người được giao (`phu_trach_id`) làm được đúng việc này; còn lại = GVCN lớp em + Head (`discipline.manage`). */
-function requireLam(p: Principal, r: { student_id: number; phu_trach_id?: number | null }): void {
+function requireLam(p: Principal, r: { id?: number; student_id: number; phu_trach_id?: number | null; kind?: string; status?: string; created_at?: string; han_chon?: string | null; pb_moc?: number | null }): void {
   if (r.phu_trach_id != null && r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) return;   // (2) chỉ khi người được giao còn hiệu lực
+  if (r.id != null && r.kind && lucHanCuaToi(p, [r as any]).has(r.id)) return;   // N83 (PR-B): GVCN lớp em lúc hạn giữ việc quá hạn
   requireManageDiscipline(p, r.student_id, ACT_MESSAGE);
+}
+/**
+ * N83 (PR-B, rà #2505 (3), như `giuThucHienLucHan`): việc phối hợp của GVCN đang chờ đã QUÁ HẠN → thuộc GVCN lớp em học LÚC HẠN (`nguoiLucHan`). Trả id các việc
+ * người xem giữ theo cách đó. MỘT câu chỉ khi có việc quá hạn (không có → 0 câu). Dòng Công việc hiện cho người này ⇒ làm được.
+ */
+export function lucHanCuaToi(p: Principal, rows: readonly { id: number; student_id: number; kind: string; status?: string; created_at?: string; han_chon?: string | null; pb_moc?: number | null }[]): Set<number> {
+  const homNay = demoToday();
+  const qua = rows.flatMap((r) => {
+    if (r.status !== 'pending' || laViecTvvBaoPh(r.kind) || laMeetingCx(r.kind)) return [];
+    const han = hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null);
+    return han && han < homNay ? [{ k: r.id, sid: r.student_id, han, mon: null }] : [];
+  });
+  const luc = nguoiLucHan(qua, homNay);
+  return new Set([...luc].filter(([, u]) => u === p.userId).map(([k]) => k));
 }
 const tieuDeViec = (r: any): string => `${r.kind === 'other' && r.custom_name ? r.custom_name : tenViec(r.kind, r.pb_moc ?? null)}`;
 
@@ -452,20 +468,32 @@ export function moPhanMeetingLuot(attemptId: number): void {
 }
 
 /**
- * Tuyến quá hạn PR-B (spec 02/12 5.2): Meeting CX/GĐCN — Kết quả meeting XONG = dòng phối hợp xong (thay việc "Xác nhận" trùng của GVCN; ngày = ngày họp, nội dung =
- * kết quả); Hoàn tác Kết quả → dòng xong SAU lần xong đó về chờ. TRONG tx của phần Meeting; việc TVV sau Meeting đồng bộ như lúc GVCN xác nhận.
+ * Tuyến quá hạn PR-B (spec 02/12 5.2, rà #2505 (4)): Meeting CX/GĐCN — dòng phối hợp là KHUNG, đi theo hai phần Meeting (TRONG tx của phần Meeting):
+ *  · Kết quả meeting XONG → dòng xong (ngày họp, nội dung = kết quả; việc TVV sau Meeting đồng bộ như lúc GVCN xác nhận) · SỬA kết quả → ngày / nội dung / mốc đổi theo;
+ *  · Hoàn tác Kết quả → dòng xong SAU lần xong đó về chờ · HUỶ HỌP → dòng "Đã bỏ · Huỷ họp" (lý do) · KHÔI PHỤC họp → dòng về chờ.
  */
-export function dongBoPhoiHopTheoKetQuaMeeting(actionId: number, xong: boolean, o: { ngay?: string | null; ketQua?: string | null; boi: number | null; tu?: string | null }): void {
+export function dongBoPhoiHopTheoKetQuaMeeting(actionId: number, suKien: 'xong' | 'sua' | 'mo_lai' | 'huy_hop' | 'khoi_phuc',
+  o: { ngay?: string | null; ketQua?: string | null; boi: number | null; tu?: string | null }): void {
   const r = loadAction(actionId);
   if (!laMeetingCx(r.kind)) return;
-  if (xong && r.status === 'pending') {
+  const luc = nowIso();
+  if (suKien === 'xong' && r.status === 'pending') {
     db().prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ?, performed_by = ?, performer_name = NULL, note = ?, updated_at = ? WHERE id = ? AND status = 'pending'`)
-      .run(o.ngay?.slice(0, 10) || demoToday(), o.boi, o.ketQua ?? null, nowIso(), actionId);
+      .run(o.ngay?.slice(0, 10) || demoToday(), o.boi, o.ketQua ?? null, luc, actionId);
     dongBoViecTvv(actionId, 'pending');
-  } else if (!xong && r.status === 'done' && o.tu && (r.updated_at ?? '') >= o.tu) {
+  } else if (suKien === 'sua' && r.status === 'done') {
+    db().prepare(`UPDATE sos_coordination_actions SET performed_on = COALESCE(?, performed_on), note = ?, updated_at = ? WHERE id = ? AND status = 'done'`)
+      .run(o.ngay?.slice(0, 10) || null, o.ketQua ?? null, luc, actionId);
+  } else if (suKien === 'mo_lai' && r.status === 'done' && o.tu && (r.updated_at ?? '') >= o.tu) {
     db().prepare(`UPDATE sos_coordination_actions SET status = 'pending', performed_on = NULL, performed_by = NULL, note = NULL, updated_at = ? WHERE id = ? AND status = 'done'`)
-      .run(nowIso(), actionId);
+      .run(luc, actionId);
     dongBoViecTvv(actionId, 'done');
+  } else if (suKien === 'huy_hop' && r.status === 'pending') {
+    db().prepare(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_huy_hop', remove_reason_text = ?, removed_by = ?, removed_at = ?, updated_at = ?
+        WHERE id = ? AND status = 'pending'`).run(o.ketQua ?? null, o.boi, luc, luc, actionId);
+  } else if (suKien === 'khoi_phuc' && r.status === 'removed' && r.remove_reason_code === 'system_huy_hop') {
+    db().prepare(`UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, remove_reason_text = NULL, removed_by = NULL, removed_at = NULL, updated_at = ?
+        WHERE id = ? AND status = 'removed'`).run(luc, actionId);
   }
 }
 
@@ -514,6 +542,7 @@ function turnsOf(p: Principal, rows: any[]): CoordinationTurn[] {
   napTruocPhamVi([...new Set(rows.map((r) => r.student_id as number))]);   // `canManageDiscipline` từng em đọc bộ nhớ, không N+1
   const meetingIds = rows.filter((r) => (laMeetingCx(r.kind) && r.status === 'done') || laViecTvvBaoPh(r.kind)).map((r) => r.id as number);   // BAOPH-0: + việc TVV của nguồn
   const tvv = tvvCuaHanhDong(p, meetingIds);   // sau nạp phạm vi: quyền ghi không thêm câu
+  const lucToi = lucHanCuaToi(p, rows);   // N83 (PR-B): việc quá hạn của tôi lúc hạn — 0 câu khi không việc nào quá hạn
   const phanMt = phanMeetingCuaHanhDong(meetingIds);   // NHẸ HƠN PR-6: +1 câu khi có Meeting đã xác nhận
   const byAttempt = new Map<number, any[]>();
   for (const r of rows) byAttempt.set(r.attempt_id, [...(byAttempt.get(r.attempt_id) ?? []), r]);
@@ -590,7 +619,7 @@ function turnsOf(p: Principal, rows: any[]): CoordinationTurn[] {
       summary: coordinationSummary(list.map((r) => r.status)),
       actions: list.map((r) => {
         /* GV-2 (N58): cờ theo TỪNG việc — người được giao (còn hiệu lực) làm đúng việc của mình, không thấy nút việc khác của lượt. */
-        const x = { ...shapeAction(r, attachments), ...(laMeetingCx(r.kind) && !xemYt ? { note: null } : {}), tvv: tvv.get(r.id) ?? null, meeting: phanMt.get(r.id) ?? null, lamDuoc: !laViecTvvBaoPh(r.kind) && (quanLy || (r.phu_trach_id === p.userId && duocGiao())) };
+        const x = { ...shapeAction(r, attachments), ...(laMeetingCx(r.kind) && !xemYt ? { note: null } : {}), tvv: tvv.get(r.id) ?? null, meeting: phanMt.get(r.id) ?? null, lamDuoc: !laViecTvvBaoPh(r.kind) && (quanLy || (r.phu_trach_id === p.userId && duocGiao()) || lucToi.has(r.id)) };
         if (r.kind !== 'bao_ph_tvv' || !noiDungCua) return x;
         /* PR-PHH: việc đã xong → bản chụp lúc xác nhận; dòng cũ (chưa có bản chụp) → nội dung hiện tại + cờ. */
         const luu = r.status === 'done' ? docBanChup(r.noi_dung_luc_bao) : null;
@@ -693,7 +722,7 @@ export function dongPhoiHopLop(classIds: number[]) {
  * kèm thẻ điểm. Một câu cho cả tập lớp: việc CÒN Cần xử lý (chỉ mục `idx_sca_cho`) của lượt Mock chưa huỷ, em đang học lớp; tên em đọc cùng câu.
  * Việc "Khác" tách theo tên GVCN đặt. `han` = hạn sớm nhất (chỉ Meeting CX có hạn). Ít câu hơn `dongPhoiHopLop` (không còn lô điểm thẻ SOS).
  */
-export type DongPhoiHopViec = { classId: number; className: string; kind: string; ten: string; khoa: string; em: { id: number; ten: string }[]; han: string | null };
+export type DongPhoiHopViec = { classId: number; className: string; kind: string; ten: string; khoa: string; em: { id: number; ten: string; han?: string | null }[]; han: string | null };   // em.han: hạn sớm nhất của em (N83 — tách theo người lúc hạn)
 /** `emId`: chỉ việc của một em (thanh "Việc cần làm" hồ sơ HV — P1-04, cùng hàm, cùng khoá với Công việc). */
 /** GV-1 (N58): `giao` (tuỳ chọn) nhận dòng ĐÃ GIAO (rời dòng của GVCN) — "Tất cả" / hồ sơ HV dựng việc đứng tên người được giao (`dongViecGiao`), cùng câu. */
 export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: any[]): DongPhoiHopViec[] {
@@ -719,8 +748,9 @@ export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: an
     const khoa = r.kind === 'other' ? `other:${encodeURIComponent(r.custom_name ?? '')}` : r.kind;
     const k = `${r.class_id}|${khoa}`;
     const d = theoKhoa.get(k) ?? theoKhoa.set(k, { classId: r.class_id, className: lop.get(r.class_id).code, kind: r.kind, ten, khoa, em: [], han: null }).get(k)!;
-    if (!d.em.some((x) => x.id === r.student_id)) d.em.push({ id: r.student_id, ten: r.full_name });
     const h = hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null);
+    const e = d.em.find((x) => x.id === r.student_id) ?? (d.em.push({ id: r.student_id, ten: r.full_name, han: null }), d.em.at(-1)!);
+    if (h && (!e.han || h < e.han)) e.han = h;
     if (h && (!d.han || h < d.han)) d.han = h;
   }
   /* Thứ tự việc trong lớp: có hạn trước (Meeting CX), rồi theo thứ tự bảng §5.3. */
@@ -1020,7 +1050,8 @@ function meetingQuaHan(branchIds: number[] | null, classId: number | null) {
        JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled' AND COALESCE(a.kind, 'mock') = 'mock'
        JOIN enrollments e ON e.student_id = x.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
       WHERE x.status = 'pending' AND x.kind IN (${maViecCoHan().map(() => '?').join(',')}) AND ${b.sql} AND ${cl.sql} ORDER BY x.attempt_id`,
-  ).all(...maViecCoHan(), ...b.args, ...cl.args) as any[]).map((r) => ({ ...r, han: hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null) })).filter((r) => r.han && r.han < homNay);
+  ).all(...maViecCoHan(), ...b.args, ...cl.args) as any[]).filter((r) => !laMeetingCx(r.kind))   // PR-B: Meeting CX/GĐCN là khung — quá hạn tính ở hai phần Meeting
+    .map((r) => ({ ...r, han: hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null) })).filter((r) => r.han && r.han < homNay);
   const lop = [...new Set(rows.map((r) => r.class_id as number))];
   const gvcn = new Map<number, number[]>();
   theoLo(lop, (lo, ph) => {

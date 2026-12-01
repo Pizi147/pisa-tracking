@@ -1662,27 +1662,33 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     return [...lopDayDu().values()].filter((l) => l.status === 'active' && !coGv.has(l.id) && (!f.branchId || l.branch_id === f.branchId)
       && (tatCa ? can(p, PERMISSIONS.CASE_APPROVE, { classId: l.id }) : giuQl(l.branch_id ?? null))).map((l) => l.id as number);
   };
-  const lopPhoiHop = !co('phoi_hop_sos') ? [] : [...new Set([...(tatCa ? gvcnLop().keys() : lopCnPhoiHop()), ...lopKhongGvcn()])];
+  /* N83 (PR-B, rà #2505 (3)): "Của tôi" + lớp thôi GVCN trong 30 ngày (việc quá hạn lúc còn giữ) — như việc Ý thức. */
+  const lopPhoiHop = !co('phoi_hop_sos') ? [] : [...new Set([...(tatCa ? gvcnLop().keys() : [...lopCnPhoiHop(), ...lopCnHet30(p, today)]), ...lopKhongGvcn()])];
+  const lopToiNay = new Set(tatCa ? [] : [...lopCnPhoiHop(), ...lopKhongGvcn()]);
   const dongPh = dongPhoiHopTheoViec(lopPhoiHop, undefined, tatCa ? phoiHopGiao : undefined);
-  /* N83 (PR-B, như việc Ý thức): Phối hợp SOS QUÁ HẠN thuộc GVCN lớp em học LÚC HẠN (`nguoiLucHan` — 0 câu khi không dòng nào quá hạn): đổi GVCN sau hạn → GVCN mới
-     không nhận, sổ nghĩa vụ ("Tất cả") tính người cũ. ponytail: GVCN cũ thấy dòng ở "Tất cả" / Phân tích, không ở Công việc của mình (cần đọc lớp cũ — thêm câu). */
-  const phLuc = nguoiLucHan(dongPh.flatMap((l) => (l.han && l.em.length ? [{ k: `${l.classId}|${l.khoa}`, sid: l.em[0].id, han: l.han, mon: null }] : [])), today);
+  /* N83: em có việc QUÁ HẠN → người giữ = GVCN lớp em học LÚC HẠN (`nguoiLucHan` — 0 câu khi không quá hạn); dòng lớp × việc TÁCH theo người giữ: GVCN mới không nhận
+     phần quá hạn của GVCN cũ, GVCN cũ thấy và làm được (quyền `lucHanCuaToi`). Bất biến: dòng hiện ⇒ mở + làm được. */
+  const phLuc = nguoiLucHan(dongPh.flatMap((l) => l.em.flatMap((e) => (e.han ? [{ k: `${l.classId}|${l.khoa}|${e.id}`, sid: e.id, han: e.han, mon: null }] : []))), today);
   for (const l of dongPh) {
     if (f.branchId && bangLop().get(l.classId)?.branchId !== f.branchId) continue;
-    const luc = phLuc.get(`${l.classId}|${l.khoa}`);
-    if (!tatCa && luc != null && luc !== p.userId) continue;
-    const gv = luc ?? (tatCa ? gvcnLop().get(l.classId) ?? headCua(cnLop(l.classId)) ?? p.userId : p.userId);
-    const n = l.em.length;
-    items.push({
-      key: `phoi_hop_sos:${l.classId}:${l.khoa}`, group: 'phoi_hop_sos', urgency: urgencyOf(l.han, today),   // OV-12h: meeting CX có hạn 5 ngày
-      studentId: null, studentName: `Lớp ${l.className}`, classId: l.classId, classCode: l.className,
-      attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: n,
-      reason: `${l.ten} · ${n} HV cần làm`,
-      tieuDe: `${l.ten} · ${l.className} · ${n} HV`, ten: l.ten, actionLabel: 'Xác nhận',
-      href: `/hoc-vien/lop/${l.classId}?tab=y-thuc&sub=phoi-hop`,
-      ownerId: gv, owner: null, mine: gv === p.userId, due: l.han, statusLabel: 'Chưa làm',
-      phoiHop: { kind: l.kind, khoa: l.khoa }, emIds: l.em.map((x) => x.id), emTen: l.em.slice(0, 3).map((x) => x.ten),
-    });
+    const chuNay = tatCa ? gvcnLop().get(l.classId) ?? headCua(cnLop(l.classId)) ?? p.userId : lopToiNay.has(l.classId) ? p.userId : null;
+    const theoNguoi = new Map<number | null, typeof l.em>();
+    for (const e of l.em) { const u = phLuc.get(`${l.classId}|${l.khoa}|${e.id}`) ?? chuNay; theoNguoi.set(u, [...(theoNguoi.get(u) ?? []), e]); }
+    for (const [gv, em] of theoNguoi) {
+      if (gv == null || (!tatCa && gv !== p.userId)) continue;
+      const n = em.length;
+      const han = em.map((e) => e.han).filter((h): h is string => !!h).sort()[0] ?? null;
+      items.push({
+        key: gv === chuNay ? `phoi_hop_sos:${l.classId}:${l.khoa}` : `phoi_hop_sos:${l.classId}:${l.khoa}:u${gv}`, group: 'phoi_hop_sos', urgency: urgencyOf(han, today),   // OV-12h: có hạn
+        studentId: null, studentName: `Lớp ${l.className}`, classId: l.classId, classCode: l.className,
+        attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: n,
+        reason: `${l.ten} · ${n} HV cần làm`,
+        tieuDe: `${l.ten} · ${l.className} · ${n} HV`, ten: l.ten, actionLabel: 'Xác nhận',
+        href: `/hoc-vien/lop/${l.classId}?tab=y-thuc&sub=phoi-hop`,
+        ownerId: gv, owner: null, mine: gv === p.userId, due: han, statusLabel: 'Chưa làm',
+        phoiHop: { kind: l.kind, khoa: l.khoa }, emIds: em.map((x) => x.id), emTen: em.slice(0, 3).map((x) => x.ten),
+      });
+    }
   }
   for (const r of phoiHopGiao) {
     if (r.phu_trach_id === p.userId || (f.branchId && bangLop().get(r.class_id)?.branchId !== f.branchId)) continue;   // của tôi: đã có từ `viecGiaoChoToi`
@@ -1690,7 +1696,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   }
   /* N91 (chủ SP 30/11): việc chính "SOS · {HV}" — chỉ khi GVCN (lớp không GVCN: MỘT Head) hết việc con của mình mà lượt còn việc con của người khác (TVV, BPXL, CX…);
      có việc con thì dòng việc con là việc của họ, không cộng thêm (không nhân đôi badge / chuông). Mở panel việc chính (Tuyến + mô tả, gia hạn, Hoàn thành). */
-  for (const c of dongChaCongViec(lopPhoiHop)) {
+  for (const c of dongChaCongViec(tatCa ? lopPhoiHop : [...lopToiNay])) {   // N83: lớp cũ chỉ cho việc con quá hạn, không việc chính
     if (f.branchId && bangLop().get(c.classId)?.branchId !== f.branchId) continue;
     const chu = tatCa ? gvcnLop().get(c.classId) ?? headCua(cnLop(c.classId)) : p.userId;
     items.push({
@@ -1965,6 +1971,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         /* Một em: tab Ý thức của lớp, chọn sẵn em, mở panel Khai bậc (`mo=khai`). OV-13d: nhiều em → panel Xác nhận cấp bậc theo lô (`mo=cap-bac`). */
         href: ds.length === 1 ? `/hoc-vien/lop/${lopId}?tab=y-thuc&hv=${ds[0].id}&mo=khai` : `/hoc-vien/lop/${lopId}?tab=y-thuc&mo=cap-bac&em=${ds.map((e) => e.id).join(',')}`,
         ownerId: ds[0].chu, owner: null, mine: ds[0].chu === p.userId, due: han, statusLabel: 'Chưa xác nhận cấp bậc',
+        /* PR-B (rà #2505 (5)): hạn TỪNG em — sổ nghĩa vụ ghi theo em (khoá `khai_bac_em:{id}`), không gộp lớp làm hạn nhảy. */
+        ...({ hanEm: Object.fromEntries(ds.map((e) => [e.id as number, e.han as string])) } as object),
       });
     }
     const duongLop = (lopId: number | null, sid: number, them: string) =>

@@ -728,19 +728,21 @@ export function donGiaoHetHieuLuc(o: { userId?: number; studentIds?: readonly nu
   if (o.userId) capNhatNguoiNhanTraLai({ userId: o.userId }, boi);   // TL-1: người nhận theo luật hết vai → người kế (đổi chi nhánh em: `theoGvcnHienTai` làm)
   if (o.userId) nhanTinHetHieuLuc(o.userId);   // LPB-0 (rà PTA #2266 P1-3): người chốt việc Nhận thông tin hết vai → chốt lại theo N74 (một nguồn cho mọi nơi đọc)
   if (o.userId) khungHetQuyen(o.userId, boi);   // LPB-1: Chốt / Xét lại / Xếp lịch MT — người được giao còn vai ở chi nhánh nhưng hết quyền chốt / xếp lịch
-  if (o.userId) banGiaoGvHetVai(o.userId);   // Tuyến quá hạn PR-B: người viết Bàn giao đổi GV hết vai → người viết theo luật lúc này
+  if (o.userId) banGiaoGvHetVai(o.userId, boi);   // Tuyến quá hạn PR-B: người viết Bàn giao đổi GV hết vai → người viết theo luật lúc này
   return rows.length + (o.userId ? vanHanhHetHieuLuc(o.userId, boi) : 0);
 }
 
 /**
  * Tuyến quá hạn PR-B (spec 5.2 "người giữ hết vai → về người theo luật"): Bàn giao đổi GV chốt người viết MỘT lần lúc tạo (`nguoiVietBanGiao`) — người đó hết vai ở chi nhánh
- * lớp → người viết theo luật lúc này: GVCN lớp còn vai (khác GV cũ) → không ai (QL chi nhánh điền, như việc không người viết). Trễ trước khi đổi vẫn tính người cũ (N83).
+ * lớp → người viết theo luật lúc này: GVCN lớp còn vai (khác GV cũ) → không ai (QL chi nhánh điền, như việc không người viết). Đổi người ghi lịch sử việc (như đổi người giữ).
  */
-function banGiaoGvHetVai(userId: number): number {
+function banGiaoGvHetVai(userId: number, boi: number | null): number {
   const cn = '(SELECT c_.branch_id FROM classes c_ WHERE c_.id = ban_giao_gv.class_id)';
-  return db().prepare(`UPDATE ban_giao_gv SET nguoi_lam = (SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = ban_giao_gv.class_id AND ta.is_core = 1 AND ta.status = 'active'
+  const ds = db().prepare(`UPDATE ban_giao_gv SET nguoi_lam = (SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = ban_giao_gv.class_id AND ta.is_core = 1 AND ta.status = 'active'
         AND ta.user_id != ban_giao_gv.nguoi_cu AND ta.user_id != ?1 AND ${HOAT_DONG_O('ta.user_id', cn)} ORDER BY ta.id DESC LIMIT 1)
-      WHERE trang_thai = 'mo' AND nguoi_lam = ?1 AND NOT ${HOAT_DONG_O('?1', cn)}`).run(userId).changes;
+      WHERE trang_thai = 'mo' AND nguoi_lam = ?1 AND NOT ${HOAT_DONG_O('?1', cn)} RETURNING id, nguoi_lam`).all(userId) as { id: number; nguoi_lam: number | null }[];
+  for (const r of ds) ghiLan('ban_giao_gv', r.id, 'phu_trach', userId, r.nguoi_lam, boi);   // rà #2505 (10): hiện như đổi người giữ
+  return ds.length;
 }
 
 /**
@@ -1317,6 +1319,7 @@ export function xongPhanMeeting(p: Principal, id: number, body: { ngayGio?: unkn
       before: sua ? { ngayGio: v.row.ngay_gio, ketQua: v.row.ket_qua } : { trangThai: v.row.trang_thai }, after: { ngayGio, ketQua, nhapHo } });
     /* PTA 30/11 (kiểm kê 2 L4): sửa NGÀY GIỜ họp đã xếp → KHÔNG sinh việc mới; người theo dõi (TVV + GVCN + Head mặc định) nhận tin "Lịch họp đổi {cũ → mới}".
        Trao đổi với PH đã xong của lượt hiện lần đổi + "Báo lại PH" (`baoPhTvv.ts lichHopCua`). */
+    if (sua && v.row.phan === 'ket_qua') dongBoPhoiHopTheoKetQuaMeeting(v.row.phoi_hop_id, 'sua', { ngay: ngayGio ?? v.row.ngay_gio ?? null, ketQua, boi: p.userId });   // PR-B (rà #2505 (4))
     if (sua && v.row.phan === 'xep_lich' && (v.row.ngay_gio ?? null) !== ngayGio) {
       baoTheoDoi('meeting', id, p.userId, { suKien: 'lich_hop', tieuDe: v.tieuDe, chiTiet: `${chuNgayGio(v.row.ngay_gio)} → ${chuNgayGio(ngayGio)}`, khoa: aid, studentId: v.studentId });
     }
@@ -1330,7 +1333,7 @@ export function xongPhanMeeting(p: Principal, id: number, body: { ngayGio?: unkn
           ghiLan('meeting', r.id, 'tu_xong', null, null, p.userId);
         }
         /* Tuyến quá hạn PR-B: dòng phối hợp Meeting (khung, không còn việc "Xác nhận" của GVCN) tự xong theo Kết quả meeting. */
-        dongBoPhoiHopTheoKetQuaMeeting(v.row.phoi_hop_id, true, { ngay: ngayGio ?? v.row.ngay_gio ?? null, ketQua, boi: p.userId });
+        dongBoPhoiHopTheoKetQuaMeeting(v.row.phoi_hop_id, 'xong', { ngay: ngayGio ?? v.row.ngay_gio ?? null, ketQua, boi: p.userId });
       }
     }
   });
@@ -1359,6 +1362,7 @@ export function huyHop(p: Principal, id: number, body: { lyDo?: unknown }): Khoi
       if (!db().prepare(`UPDATE meeting_phan SET trang_thai = 'bo' WHERE id = ? AND trang_thai = ?`).run(x.id, x.trang_thai).changes) throw conflict('Phần này vừa được cập nhật — mở lại để xem.');
       ghiLan('meeting', x.id, 'huy_hop', JSON.stringify({ tt: x.trang_thai }), lyDo, p.userId);
     }
+    dongBoPhoiHopTheoKetQuaMeeting(v.row.phoi_hop_id, 'huy_hop', { ketQua: lyDo, boi: p.userId });   // PR-B (rà #2505 (4)): khung Meeting "Đã bỏ · Huỷ họp"
     const aid = writeAudit({ actorUserId: p.userId, action: 'meeting_phan.huy_hop', entityType: 'meeting_phan', entityId: id, entityLabel: v.tieuDe, after: { lyDo } });
     baoTheoDoi('meeting', id, p.userId, { suKien: 'huy_hop', tieuDe: v.tieuDe, chiTiet: lyDo, khoa: aid, studentId: v.studentId });
   });
@@ -1381,6 +1385,7 @@ export function khoiPhucHop(p: Principal, id: number): KhoiGiaoViec {
       db().prepare(`UPDATE meeting_phan SET trang_thai = ? WHERE id = ? AND trang_thai = 'bo'`).run(tt, x.id);
       ghiLan('meeting', x.id, 'khoi_phuc_hop', null, tt, p.userId);
     }
+    dongBoPhoiHopTheoKetQuaMeeting(v.row.phoi_hop_id, 'khoi_phuc', { boi: p.userId });   // PR-B: khung Meeting về chờ
     const aid = writeAudit({ actorUserId: p.userId, action: 'meeting_phan.khoi_phuc_hop', entityType: 'meeting_phan', entityId: id, entityLabel: v.tieuDe, after: { phan: lai.map((x) => x.id) } });
     baoTheoDoi('meeting', id, p.userId, { suKien: 'khoi_phuc_hop', tieuDe: v.tieuDe, khoa: aid, studentId: v.studentId });
   });
@@ -1409,7 +1414,7 @@ export function moLaiPhanMeeting(p: Principal, id: number, o: { traVe?: boolean 
           WHERE phoi_hop_id = ? AND phan = 'xep_lich' AND trang_thai = 'xong' AND xong_boi IS NULL RETURNING id`).all(v.row.phoi_hop_id) as { id: number }[]) {
         ghiLan('meeting', r.id, 'tu_mo_lai', null, null, p.userId);
       }
-      dongBoPhoiHopTheoKetQuaMeeting(v.row.phoi_hop_id, false, { boi: p.userId, tu: v.row.xong_luc ?? null });   // PR-B: dòng phối hợp xong theo Kết quả → về chờ
+      dongBoPhoiHopTheoKetQuaMeeting(v.row.phoi_hop_id, 'mo_lai', { boi: p.userId, tu: v.row.xong_luc ?? null });   // PR-B: dòng phối hợp xong theo Kết quả → về chờ
     }
   });
   return o.traVe === false ? null : xemGiaoViec(p, 'meeting', id);

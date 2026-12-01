@@ -21,8 +21,9 @@ import { demoToday } from '../demoConfig.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { LA_CASE_MT, LA_CASE_SOS } from '../cases/sosState.ts';
 import { COT_SAU_THI, NGAY_CO_KQ } from '../loTrinh/cotSauThi.ts';
+import { tuNgayKhaiBac } from '../worklist/mywork.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
-import { KHOA_N91, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, laMeetingCx, laViecTvvBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
+import { HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, laMeetingCx, laViecTvvBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, sauCham, type BaiChuaCham } from '../worklist/mywork.ts';
 import { viecTayXongCuaToi } from '../worklist/giaoViec.ts';
@@ -166,7 +167,11 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
 
   /* 7. Phối hợp SOS — có hạn theo `hanPhoiHop`; GVCN lớp em đang học. Rà #2387: việc XONG trước mốc N91 (ngày lên bản — giá trị `KHOA_N91`; chưa migrate = luật cũ)
      giữ luật + khoá cũ (chỉ Meeting / cấu hình có hạn, đơn vị lớp × hạn) → lịch sử sổ nghĩa vụ không nhảy. */
-  const mocN91 = String((conn.prepare('SELECT value FROM demo_config WHERE key = ?').get(KHOA_N91) as any)?.value ?? '9999-12-31').slice(0, 10);
+  /* Tuyến quá hạn PR-B (rà #2505 (1)(2)): việc xong TRƯỚC mốc PR-B (ngày lên bản — `KHOA_QUA_HAN_CHUNG`; DB mới '' = không có việc cũ) giữ luật cũ: hạn + 5 và Meeting
+     CX/GĐCN là việc GVCN; SAU mốc: hạn + 4, Meeting CX/GĐCN là khung (hai phần Meeting — mục 8 — đã tính, không đếm trùng). Hai mốc MỘT câu. */
+  const moc = new Map((conn.prepare('SELECT key AS k, value AS v FROM demo_config WHERE key IN (?, ?)').all(KHOA_N91, KHOA_QUA_HAN_CHUNG) as any[]).map((r) => [r.k as string, String(r.v ?? '')]));   // bí danh: bản chính có cột KEY viết hoa
+  const mocN91 = (moc.get(KHOA_N91) ?? '9999-12-31').slice(0, 10);
+  const mocB = (moc.get(KHOA_QUA_HAN_CHUNG) ?? '9999-12-31').slice(0, 10);
   for (const r of conn.prepare(
     `SELECT x.id, x.kind, x.custom_name, x.created_at, x.han_chon, x.pb_moc, x.performed_on AS xong, x.phu_trach_id AS giao, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
             ${gvLop('l.id', 'x.performed_on', null)} AS owner
@@ -177,7 +182,9 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
   ).all(json, ...maViecCoHan(), c.tu, `-${Math.max(10, hanViecLonNhat() + 5)} day`, c.cuoi) as any[]) {
     /* CAU-HINH-CASE-SOS: việc có hạn theo bản chụp của dòng (bản gốc: chỉ Meeting CX, 5 ngày → cửa sổ 10 như cũ; Quản trị đặt hạn dài → cửa sổ theo hạn). */
     const cu = String(r.xong).slice(0, 10) < mocN91;
-    const han = hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null, cu);
+    const cuB = String(r.xong).slice(0, 10) < mocB;
+    if (!cuB && laMeetingCx(r.kind)) continue;   // PR-B: khung Meeting — phần Meeting (mục 8) là việc
+    const han = hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null, cu, cuB);
     if (!han) continue;
     /* GV-1 (N58): việc đã giao — đơn vị riêng theo hành động (khớp dòng mở `phoi_hop_viec:`), đứng tên người được giao. */
     if (r.giao) {
@@ -229,6 +236,37 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
           tieuDe: r.phan === 'xep_lich' ? 'Xếp lịch họp' : 'Kết quả meeting', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) }
       : { key: `nhan_tin:${r.id}`, group: 'nhan_tin', tieuDe: 'Nhận thông tin', href: `/cong-viec?viec=nhan_tin:${r.id}` };
     them({ ...lopCua(r), hv: r.hv ?? null, ten: r.ten ?? null, owner, han, xong: ngay(r.xong) }, x);
+  }
+
+  /*
+   * 9. Tuyến quá hạn PR-B (rà #2505 (5)): KQ thi thật (người được giao → TVV của em; xong = ngày có KQ; hạn `hanKqThiThat`) · Khai bậc HV cũ THEO EM (GVCN lớp em lúc khai;
+   *    xong = ngày khai; hạn 7 ngày từ ngày tạo hồ sơ, em có trước lúc lên bản → không sớm hơn 7 ngày từ ngày lên bản). Cùng khoá với dòng mở. Một câu.
+   */
+  for (const r of conn.prepare(
+    `SELECT 'tt' AS l, c.id AS id, c.student_id AS hv, s.full_name AS ten, COALESCE(v.phu_trach_id, s.consultant_user_id) AS owner, v.han_chon, ${COT_SAU_THI}, ${NGAY_CO_KQ} AS xong_kq,
+            NULL AS tao, NULL AS khai, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_
+       FROM learning_cycles c JOIN students s ON s.id = c.student_id LEFT JOIN report_periods ep ON ep.id = c.exam_period_id LEFT JOIN viec_thi_that v ON v.id = c.id
+       LEFT JOIN classes l ON l.id = ${lopEm('c.student_id', 'NULL')}
+      WHERE s.branch_id ${CN_IN} AND c.route IS NOT NULL AND COALESCE(c.thi_that_ngay, c.exam_date, c.ended_at) >= date(?, '-14 day') AND COALESCE(c.thi_that_ngay, c.exam_date, c.ended_at) <= ?`,
+  ).all(json, c.tu, c.cuoi) as any[]) {
+    const st = trangThaiSauThi({ ...r, ngay_kq: r.xong_kq }, c.homNay);
+    if (!r.xong_kq || !st.ngayThi) continue;
+    them({ ...lopCua(r), owner: r.owner, han: hanKqThiThat(st.ngayThi, r.han_chon), xong: String(r.xong_kq).slice(0, 10) },
+      { key: `thi_that:${r.id}`, group: 'thi_that', tieuDe: 'Cập nhật kết quả thi thật', href: duongHoSoHocVien(r.hv, { loTrinh: r.id, viec: 'thi-that' }) });
+  }
+  for (const r of conn.prepare(
+    `SELECT k.hv, s.full_name AS ten, substr(s.created_at, 1, 10) AS tao, k.khai, ${gvLop('l.id', 'k.khai', null)} AS owner,
+            l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_
+       FROM (SELECT student_id AS hv, substr(MIN(khai_luc), 1, 10) AS khai FROM y_thuc_khai_bac GROUP BY student_id) k JOIN students s ON s.id = k.hv
+       LEFT JOIN classes l ON l.id = ${lopEm('k.hv', 'NULL')}
+      WHERE s.branch_id ${CN_IN} AND (substr(s.created_at, 1, 10) BETWEEN date(?, '-7 day') AND ? OR substr(s.created_at, 1, 10) < ?)`,
+  ).all(json, c.tu, c.cuoi, mocB !== '9999-12-31' ? mocB : '') as any[]) {
+    if (r.tao < tuNgayKhaiBac(r.khai)) continue;   // như dòng mở: chỉ em là việc Khai bậc lúc khai (cửa sổ / mốc `MOC_KHAI_BAC`)
+    const lenB = mocB !== '9999-12-31' && mocB && r.tao < mocB ? hanTheoNgay(mocB, HAN_KHAI_BAC_NGAY) : '';
+    const han = [hanTheoNgay(r.tao, HAN_KHAI_BAC_NGAY), lenB].sort().pop()!;
+    if (han < c.tu || han > c.cuoi) continue;   // hạn em (có mốc lên bản) trong cửa sổ đọc
+    them({ ...lopCua(r), owner: r.owner ?? null, han, xong: r.khai },
+      { key: `khai_bac_em:${r.hv}`, group: 'khai_bac', tieuDe: 'Xác nhận cấp bậc vi phạm HV cũ', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) });
   }
   return out;
 }

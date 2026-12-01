@@ -136,7 +136,7 @@ export async function runPrOv13qTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ 3 · không hạn ở mọi nơi
-  await checkAsync('Q13-3 · chờ kết quả không hạn ở Công việc · Tổng quan TVV (ô Đã thi · chờ kết quả, Sắp thi không còn HV) · Học viên & Lớp TVV / CX · panel một HV · hồ sơ', async () => {
+  await checkAsync('Q13-3 · chờ kết quả: giai đoạn không hạn, việc Cập nhật KQ thi thật hạn 14 ngày cùng hàm ở Công việc · Tổng quan TVV (ô Đã thi · chờ kết quả, Sắp thi không còn HV) · Học viên & Lớp TVV / CX · panel một HV · hồ sơ', async () => {
     const x = em({ exam_date: addDays(TODAY, -2) });
     await voiMayChu(TODAY, async (goi) => {
       const v = await viec(goi, TVV, 'thi_that', x.sid);
@@ -145,7 +145,7 @@ export async function runPrOv13qTests(t: YThucTestKit) {
       const cl = await json(await goi(TVV, '/hoc-vien-lop/theo-vai'));
       assert(cl.ids['da-thi'].includes(x.sid) && !cl.ids['sap-thi'].includes(x.sid) && tq.dem['da-thi'] === cl.ids['da-thi'].length, `Tổng quan ${tq.dem['da-thi']} · chip ${cl.ids['da-thi'].length}`);
       const r = cl.rows.find((h: any) => h.id === x.sid);
-      assert(r?.sauThi?.giaiDoan === 'da_thi_cho_kq' && r.sauThi.han === null && cl.viec.ketQuaThi[x.sid]?.han === null, JSON.stringify([r?.sauThi, cl.viec.ketQuaThi[x.sid]]));
+      assert(r?.sauThi?.giaiDoan === 'da_thi_cho_kq' && r.sauThi.han === null && cl.viec.ketQuaThi[x.sid]?.han === v[0].due, JSON.stringify([r?.sauThi, cl.viec.ketQuaThi[x.sid]]));
       const cx = await json(await goi(CX, '/hoc-vien-lop/theo-vai'));
       assert(cx.rows.find((h: any) => h.id === x.sid)?.sauThi?.han === null, 'CX cùng không hạn');
       /* TD-NGUOI: `theoTrang=1` (trang gọi song song) = cách cũ — đọc phạm vi của `/hoc-vien-lop` rồi mới gọi theo vai. */
@@ -159,7 +159,7 @@ export async function runPrOv13qTests(t: YThucTestKit) {
       assert(pm.sauThi?.han === null && pm.sauThi.coTheNhap && !pm.sauThi.coTheGiaHan && !pm.sauThi.coTheChon, JSON.stringify(pm.sauThi));
       const hs = await json(await goi(TVV, `/students/${x.sid}`));
       const tv = hs.dauHoSo.viec.cuaBan.find((i: any) => i.loai === 'thi-that');
-      assert(hs.sauThi?.han === null && tv && tv.han === null && tv.key === v[0].key && tv.mo.href.includes('viec=thi-that'), JSON.stringify([hs.sauThi, tv]));
+      assert(hs.sauThi?.han === null && tv && tv.han === v[0].due && tv.key === v[0].key && tv.mo.href.includes('viec=thi-that'), JSON.stringify([hs.sauThi, tv]));
       const hsGv = await json(await goi(x.gvcn, `/students/${x.sid}`));
       assert(!hsGv.dauHoSo.viec.cuaBan.some((i: any) => i.loai === 'thi-that'), 'GVCN: không còn là việc của GVCN');
     });
