@@ -64,7 +64,7 @@ export function DsEmBanGiao<T extends { id: number; ten: string }>({ ds, chon, o
               className={`bg-ds-hv${e.id === chon ? ' dang' : ''}${dn === 'nhap' ? ' nhap' : ''}`}>
               <span className="flex items-center justify-between gap-2">
                 <span className="ten-hv min-w-0">{e.ten}</span>
-                {dn === 'xong' && <><span className="text-ok" aria-hidden>✓</span><span className="sr-only">{t('Đã xong')}</span></>}
+                {dn === 'xong' && <><span className="text-ok" aria-hidden>✓</span><span className="sr-only">{t('Xong')}</span></>}
                 {dn === 'nhap' && <span className="sr-only">{t('nháp')}</span>}
                 {tt && <Nhan tone={TONE[tt.khoa]}>{tt.nhan}</Nhan>}
               </span>

@@ -10,7 +10,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { DsEmBanGiao, TuDienEm, useHangLuu, useXepThieuDau } from './banGiaoChung.tsx';
 import { dongSauKhiLuu, type HangLuu } from '../../lib/luuChac.ts';
-import { CHU_CHUYEN_LOP, NHAN_XET_TOI_THIEU, chuDiem, dauDiem, mucDiem, luuRoiTiep, ngay, nhanDocDiem, quyCheBanGiao, tuanLich, addDaysIso, cauBanGiao, chuCuaPhan, nguonChuDaGhi, type DiemHv, type DuLieuChuDaGhi, type PhieuBanGiaoDto, type PhieuEm } from '@shared/domain/index.ts';
+import { CHU_CHUYEN_LOP, NHAN_XET_TOI_THIEU, chuDiem, dauDiem, mucDiem, luuRoiTiep, ngay, nhanDocDiem, quyCheBanGiao, tuanLich, addDaysIso, cauBanGiao, chuCuaPhan, gopCase, viecDoNgoaiLe, nguonChuDaGhi, type DiemHv, type DuLieuChuDaGhi, type PhieuBanGiaoDto, type PhieuEm } from '@shared/domain/index.ts';
 import { lopKq } from '../../ui/BieuTuong.tsx';
 import { DaiChenLo, DuoiOChu, KhoiDaGhi, useChen, useChenLo } from '../../ui/KhoiDaGhi.tsx';
 import { useSession } from '../../lib/session.tsx';
@@ -73,21 +73,6 @@ function useLamMoiPhieuKhiDong() {
 /** Mã lớp không gãy giữa ("MB BE / 05" ở 375). */
 const nbsp = (s: string) => s.replace(/ /g, String.fromCharCode(160));
 
-/** d17 "Cần lưu ý" gọn: Case cùng đầu ("Final Test FOU · Listening không đạt", "Final Test FOU · Reading không đạt") → "Final Test FOU · Listening · Reading không đạt". */
-export function gopCase(ten: readonly string[]): string[] {
-  const nhom = new Map<string, string[]>();
-  for (const x of ten) {
-    const i = x.indexOf(' · ');
-    const [dau, sau] = i < 0 ? [x, ''] : [x.slice(0, i), x.slice(i + 3)];
-    nhom.set(dau, [...(nhom.get(dau) ?? []), sau]);
-  }
-  return [...nhom].map(([dau, ds]) => {
-    const co = ds.filter(Boolean);
-    if (!co.length) return dau;
-    const duoi = co.every((s) => s.endsWith(' không đạt')) ? ' không đạt' : '';
-    return `${dau} · ${co.map((s) => (duoi ? s.slice(0, -duoi.length) : s)).join(' · ')}${duoi}`;
-  });
-}
 
 type Chung = { dto: PhieuBanGiaoDto; lenhId: number | null; chiDoc?: boolean; onClose: () => void; onDone: () => void; reload: () => void; quayLai?: { nhan: string; onClick: () => void }; onTiep?: (() => void) | null };
 
@@ -243,7 +228,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
   const dauEm = (e: PhieuEm): 'xong' | 'nhap' | null => e.xacNhan ? 'xong'
     : daChenEm.has(e.lenhId) || (nhanXet[e.lenhId] ?? e.nhanXetChung ?? '').trim() ? 'nhap' : null;
   /* d17 "Cần lưu ý chỉ ngoại lệ" (v30 mục 7 #22): không việc dở, không Case → không hiện khối. Case cùng đầu ("Final Test FOU · L không đạt", "… · R không đạt") gộp một dòng. */
-  const viecDo = em?.tuDien && em.tuDien.viecConDo !== 'Không có' ? em.tuDien.viecConDo : null;
+  const viecDo = em?.tuDien && viecDoNgoaiLe(em.tuDien.viecConDo);
   const caseGon = gopCase((em?.tuDien?.caseMo ?? []).map((c) => dich(c.ten)));
   /* Môn cùng GV ở lớp mới gộp MỘT hàng ("L + S · Cùng GV ở lớp mới"); môn còn lại mỗi môn một hàng (Viết / Sửa tại hàng). */
   const monCungGv = em ? em.mon.filter((m) => m.cungGv && !m.noiDung) : [];
@@ -303,7 +288,7 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
             <section aria-label={t('Thông tin bàn giao của GVBM')}>
               <p className="cs-nhan !mt-0">{t('Môn cần bàn giao')}</p>
               {/* d17: lưới hai cột — ô môn (đủ rộng cho "L + R + G+V + P" một dòng) | câu; hàng thẳng nhau. */}
-              <ul className="bg-mon luoi m-0 list-none p-0">
+              <ul className="bg-mon bg-mon-luoi m-0 list-none p-0">
                 {monCungGv.length > 0 && (
                   <li className="bg-mon-hang">
                     <b>{monCungGv.map((m) => m.ngan).join(' + ')}</b>

@@ -559,3 +559,22 @@ export function xepLopDich<T extends { code: string; chiNhanhId: number; ft: boo
   const diem = (l: T) => (l.chiNhanhId === nguon.chiNhanhId ? 0 : 4) + (l.ft === nguon.ft ? 0 : 2) + ((nguon.ft ? l.route === nguon.route : l.ma === nguon.ma) ? 0 : 1);
   return [...lop].sort((a, b) => diem(a) - diem(b) || a.code.localeCompare(b.code, 'vi', { numeric: true }));
 }
+
+/** d17 "Cần lưu ý" gọn: Case cùng đầu ("Final Test FOU · Listening không đạt", "Final Test FOU · Reading không đạt") → "Final Test FOU · Listening · Reading không đạt". */
+export function gopCase(ten: readonly string[]): string[] {
+  const nhom = new Map<string, string[]>();
+  for (const x of ten) {
+    const i = x.indexOf(' · ');
+    const [dau, sau] = i < 0 ? [x, ''] : [x.slice(0, i), x.slice(i + 3)];
+    nhom.set(dau, [...(nhom.get(dau) ?? []), sau]);
+  }
+  return [...nhom].map(([dau, ds]) => {
+    const co = ds.filter(Boolean);
+    if (!co.length) return dau;
+    const duoi = co.every((s) => s.endsWith(' không đạt')) ? ' không đạt' : '';
+    return `${dau} · ${co.map((s) => (duoi ? s.slice(0, -duoi.length) : s)).join(' · ')}${duoi}`;
+  });
+}
+
+/** d17 "Cần lưu ý chỉ ngoại lệ": việc dở tự điền ("Không có" = không ngoại lệ → null). */
+export const viecDoNgoaiLe = (v: string): string | null => (v && v !== 'Không có' ? v : null);
