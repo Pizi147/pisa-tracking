@@ -265,7 +265,7 @@ export const HD_GV: HuongDan = {
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Vận hành › Bàn giao', duong: CV },
       loiTat: ['p-ban-giao'],
       khiCo: 'HV có quyết định chuyển lớp.',
-      buoc: ['GV bộ môn: một câu mỗi HV, <b>Chèn</b> câu đã ghi được; tự lưu.', 'GVCN viết <b>Nhận xét chung của GVCN</b>.', 'GVCN bấm <b>GVCN xác nhận bàn giao</b>.'],
+      buoc: ['GV bộ môn: một câu mỗi HV, <b>Chèn</b> câu đã ghi được; tự lưu.', 'GVCN viết <b>Nhận xét</b>.', 'GVCN bấm <b>GVCN xác nhận bàn giao</b>.'],
       xong: 'Mọi HV có câu các môn và GVCN đã xác nhận.',
       han: '{han:ban_giao_chuyen_lop} tính cả ngày quyết định; quá hạn Head được báo.',
       sai: 'Bấm lại ô để sửa; GVCN đã xác nhận: <b>Sửa</b>.',
@@ -704,7 +704,7 @@ export const HD_GV: HuongDan = {
       khongLam: [{ ten: 'Duyệt / chuyển lớp', cua: 'việc của Head' }],
       muc: [
         { id: 'pb-viet', viec: 'ban-giao', ten: 'Bàn giao khi HV chuyển lớp',
-          buoc: ['Mỗi HV một dòng; ô môn của bạn: một câu, rời ô là lưu.', 'GVCN: <b>Nhận xét chung của GVCN</b>, rồi xác nhận; ô của GV khác: <b>Viết</b> khi cần.', 'Bàn giao do đổi GV: <b>Xác nhận bàn giao</b>.', 'Ô trống có câu đã ghi (nhận xét Test gần nhất, mô tả Case, vi phạm): <b>Chèn</b> từng ô hoặc <b>Chèn cho n HV</b> một lần — tự lưu, <b>Hoàn tác</b> trong 10 giây; vẫn xác nhận như cũ.'] },
+          buoc: ['Mỗi HV một dòng; ô môn của bạn: một câu, rời ô là lưu.', 'GVCN: <b>Nhận xét</b>, rồi xác nhận; ô của GV khác: <b>Viết</b> khi cần.', 'Bàn giao do đổi GV: <b>Xác nhận bàn giao</b>.', 'Ô trống có câu đã ghi (nhận xét Test gần nhất, mô tả Case, vi phạm): <b>Chèn</b> từng ô hoặc <b>Chèn cho n HV</b> một lần — tự lưu, <b>Hoàn tác</b> trong 10 giây; vẫn xác nhận như cũ.'] },
       ],
     },
     {

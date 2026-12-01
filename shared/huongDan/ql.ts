@@ -198,7 +198,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'ban-giao', ten: 'Bàn giao khi HV chuyển lớp', nhom: 'hv', tab: 'van-hanh',
       loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › Bàn giao › Mở phiếu' },
       loiTat: ['cong-viec', 'p-ban-giao'], cung: 'mở cùng phiếu.',
-      buoc: ['Hồ sơ lớp (lớp cũ của HV chuyển): dải <b>Bàn giao</b> › <b>Mở phiếu</b>.', 'Mỗi HV một dòng; ô của GV khác: <b>Viết</b> khi quá hạn hoặc cần.', 'GVCN viết <b>Nhận xét chung của GVCN</b>, rồi xác nhận.'],
+      buoc: ['Hồ sơ lớp (lớp cũ của HV chuyển): dải <b>Bàn giao</b> › <b>Mở phiếu</b>.', 'Mỗi HV một dòng; ô của GV khác: <b>Viết</b> khi quá hạn hoặc cần.', 'GVCN viết <b>Nhận xét</b>, rồi xác nhận.'],
       tuKhac: ['bàn giao', 'chuyển lớp', 'handover'],
     },
     {
@@ -666,7 +666,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'p-ban-giao', ten: 'Bàn giao đang mở', duong: [], panel: 'ban-giao',
       dangO: { cau: 'Bàn giao các HV chuyển lớp cho lớp mới.' },
       khongLam: [{ ten: 'Chuyển lớp một HV', den: { chu: 'Hồ sơ HV › ⋯ › Chuyển lớp…', duong: HV } }],
-      muc: [{ id: 'pb-viet', viec: 'ban-giao', ten: 'Bàn giao khi HV chuyển lớp', buoc: ['Mỗi HV một dòng; ô môn của GV khác: <b>Viết</b> khi cần.', 'GVCN: <b>Nhận xét chung của GVCN</b>, rồi xác nhận.'] }],
+      muc: [{ id: 'pb-viet', viec: 'ban-giao', ten: 'Bàn giao khi HV chuyển lớp', buoc: ['Mỗi HV một dòng; ô môn của GV khác: <b>Viết</b> khi cần.', 'GVCN: <b>Nhận xét</b>, rồi xác nhận.'] }],
     },
     {
       id: 'p-bao-cao-ph', ten: 'Báo cáo PH đang viết', duong: [], panel: 'bao-cao-ph',
