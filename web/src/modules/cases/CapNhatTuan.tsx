@@ -243,7 +243,10 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
     if (decision && !vuotLuat && decisionBlockedReason(o, decision)) setDecision('');
   };
   /* PR-SOS: lần CUỐI của PA theo quy chế — không khối Quyết định; "Chưa đủ dữ liệu" được, kèm Lý do (K3-13). */
-  const lanCuoi = !!pa.lanCuoi;
+  /* N131 (PTA 02/12): Bổ trợ miễn phí có tổng buổi — lần CUỐI khi "Số buổi kỳ này" làm ĐỦ tổng (cùng `laLanGhiCuoi` máy chủ); còn buổi → form kỳ thường. */
+  const lanCuoi = pa.kind === 'bo_tro_mien_phi' && !!pa.batBuoc && !!pa.soBuoi && !pa.gvCuCuoi && !sua
+    ? (pa.daDay ?? 0) + Math.max(0, soBuoiTu(tuan) ?? 0) >= pa.soBuoi
+    : !!pa.lanCuoi;
   /* PR-LT2b (M-05): lần ghi cuối của PA Bổ trợ miễn phí bắt buộc kèm Mini Test — một lần cho cả nhóm PA của em. */
   const coMiniTest = lanCuoi && pa.kind === 'bo_tro_mien_phi';
   const [mtDung, setMtDung] = useState<string>(dau.mtDung);

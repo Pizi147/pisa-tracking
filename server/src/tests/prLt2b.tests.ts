@@ -435,7 +435,9 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const mt = conn.prepare('SELECT * FROM mini_test WHERE student_id = ?').get(s) as any;
     return { l, s, be, cases, pa, mt };
   };
-  const ghiCuoi = (who: any, paId: number, mini: any) => casesMod.updateResult(who, paId, { outcome: 'improved', note: 'HV làm bài Mini Test khá hơn hẳn', observedOn: TODAY, miniTest: mini, soBuoi: 0 });   // PR-PA: PA có Số buổi
+  /* N131: lần cuối Bổ trợ miễn phí = lần ghi làm ĐỦ tổng buổi → gửi số buổi còn lại. */
+  const conLai = (paId: number) => { const r = conn.prepare(`SELECT so_buoi t, (SELECT COALESCE(SUM(so_buoi), 0) FROM case_followups WHERE intervention_id = ?) d FROM case_interventions WHERE id = ?`).get(paId, paId) as any; return Math.max(0, (r?.t ?? 0) - (r?.d ?? 0)); };
+  const ghiCuoi = (who: any, paId: number, mini: any) => casesMod.updateResult(who, paId, { outcome: 'improved', note: 'HV làm bài Mini Test khá hơn hẳn', observedOn: TODAY, miniTest: mini, soBuoi: conLai(paId) });   // PR-PA: PA có Số buổi
 
   check('LT2b (6) · Mini Test 72%: ghi ở MỘT PA → cả nhóm khép, một dòng mini_test, mọi Case tự Hoàn thành, không thẻ Báo QL', () => {
     const x = dungMiniTest();
@@ -510,6 +512,18 @@ export async function runPrLt2bTests(t: YThucTestKit) {
       assertThrows(() => cuoiSvc.ghiMiniTest(P.mbManager, x.mt.id, { ...v, ngay: TODAY }), re, JSON.stringify(v));
     }
     assert((conn.prepare('SELECT ty_le FROM mini_test WHERE id = ?').get(x.mt.id) as any).ty_le === 0.75, 'lỗi thì không ghi gì');
+  });
+  check('N131 · Bổ trợ miễn phí: lần CUỐI = lần ghi làm ĐỦ tổng buổi (không theo ngày mốc) — còn buổi thì Kết quả kỳ thường, không Mini Test', () => {
+    const x = dungMiniTest();
+    conn.prepare('UPDATE case_interventions SET followup_due = ? WHERE id = ?').run(addDays(TODAY, -3), x.pa[0].id);   // đã qua ngày mốc
+    const tong = (conn.prepare('SELECT so_buoi FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any).so_buoi as number;
+    assert(tong >= 2, `dựng: PA cần ≥ 2 buổi, có ${tong}`);
+    casesMod.updateResult(gvcnDich(), x.pa[0].id, { outcome: 'partial', note: 'HV mới học một buổi, còn yếu câu điều kiện', observedOn: TODAY, soBuoi: 1, decision: 'keep' });
+    const iv = conn.prepare('SELECT status FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any;
+    assert(iv.status === 'started' && (conn.prepare('SELECT ty_le FROM mini_test WHERE id = ?').get(x.mt.id) as any).ty_le === null, 'còn buổi: PA chạy tiếp, Mini Test chưa ghi');
+    ghiCuoi(gvcnDich(), x.pa[0].id, { dung: 8, tong: 10, ngay: TODAY });
+    assert((conn.prepare('SELECT status FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any).status === 'completed'
+      && (conn.prepare('SELECT so_cau_dung FROM mini_test WHERE id = ?').get(x.mt.id) as any).so_cau_dung === 8, 'đủ buổi: lần cuối, ghi Mini Test, PA khép');
   });
   check('N126 ㉓ (rà #2531) · 2 HV cùng mã nhóm bổ trợ: thẻ PA trỏ Mini Test của CHÍNH HV; ghi một em không chạm điểm em kia; điểm đúng ngưỡng 70 % không lệch (7/10 đạt, 345/493 chưa đạt)', () => {
     const a = dungMiniTest(); const b = dungMiniTest();

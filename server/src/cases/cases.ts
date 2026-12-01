@@ -2536,7 +2536,7 @@ export function caseDetail(p: Principal, caseId: number) {
       mocChu: iv.preset === 1
         ? mocChuPa({ span: iv.moc_quy_che ?? null, followupDue: iv.followup_due ?? null, mtKe: mtKeCua(iv), daXacNhan: !!iv.confirmed_at, mtCuoi: iv.moc_quy_che === 'until_exam' ? mtCuoiNho(c.cycle_id) : null }, demoToday())
         : null,
-      lanCuoi: (iv.status === 'started' && laLanGhiCuoi({ preset: iv.preset === 1, followupDue: iv.followup_due ?? null, actionDue: iv.action_due ?? null, mienPhi: iv.kind === 'bo_tro_mien_phi' }, demoToday()))
+      lanCuoi: (iv.status === 'started' && laLanGhiCuoi({ preset: iv.preset === 1, followupDue: iv.followup_due ?? null, actionDue: iv.action_due ?? null, mienPhi: iv.kind === 'bo_tro_mien_phi', buoi: { daDay: daDayTheoPa.get(iv.id) ?? 0, kyNay: 0, tong: iv.so_buoi ?? null } }, demoToday()))
         || gvCuCuoi,
       /** N71: lần ghi tới của GV cũ (PA tự tạo, em vừa chuyển lớp) là lần cuối — PA kết thúc. */
       gvCuCuoi,
@@ -3747,7 +3747,7 @@ function caseCardOf(p: Principal, caseId: number, c: any, soBangChung: Map<numbe
       choXacNhan: iv.kind !== 'bo_tro' && iv.preset === 1 && !iv.confirmed_at && iv.status === 'planned' && !choDoiPa(iv),
       chuaChay: iv.kind === 'bo_tro' && iv.preset === 1 && !iv.confirmed_at && iv.status === 'planned',
       mocChu: iv.preset === 1 ? mocChuPa({ span: iv.moc_quy_che ?? null, followupDue: iv.followup_due ?? null, mtKe: mtKe(iv), daXacNhan: !!iv.confirmed_at, mtCuoi: iv.moc_quy_che === 'until_exam' ? mtCuoiNho(c.cycle_id) : null }, today) : null,
-      lanCuoi: (iv.status === 'started' && laLanGhiCuoi({ preset: iv.preset === 1, followupDue: iv.followup_due ?? null, actionDue: iv.action_due ?? null, mienPhi: iv.kind === 'bo_tro_mien_phi' }, today))
+      lanCuoi: (iv.status === 'started' && laLanGhiCuoi({ preset: iv.preset === 1, followupDue: iv.followup_due ?? null, actionDue: iv.action_due ?? null, mienPhi: iv.kind === 'bo_tro_mien_phi', buoi: { daDay: follows.reduce((n: number, f: any) => n + (f.intervention_id === iv.id ? Number(f.so_buoi ?? 0) : 0), 0), kyNay: 0, tong: iv.so_buoi ?? null } }, today))
         || (giuKq.get(iv.id)?.id !== p.userId && !quyenPaTheoVaiTro(p, iv, c) && !!hanGvCuGhiPa(p, iv)),   // N71: GV cũ ghi = lần cuối
       performer: iv.performer_user_name ?? iv.performer_name ?? null,
       /** PR-PA (§8): Số buổi + Đã dạy (tổng Số buổi tuần này, từ `follows` đã nạp) — dòng phụ "3/10 buổi" ở bảng kỹ năng. */
@@ -4131,7 +4131,9 @@ export function updateResult(p: Principal, interventionId: number, input: {
   /* N71 (chủ SP 25/11: "case tự tạo ghi kết quả kia là lần cuối luôn, không thêm gì nữa kết thúc case luôn"): GV cũ ghi trong hạn (thứ Ba tuần sau ngày em chuyển)
      = lần ghi CUỐI — PA khép, Case hoàn thành ngay trong cùng giao dịch (`closeCaseOutcome`, Mở lại Case như mọi Case đã hoàn thành). */
   const gvCuCuoi = duong === 'gv-cu';   // ghi được CHỈ nhờ hạn GV cũ (`kiemQuyenPa`) — 0 câu thêm
-  const lanCuoi = gvCuCuoi || laLanGhiCuoi({ preset: batBuoc, followupDue: iv.followup_due ?? null, actionDue: iv.action_due ?? null, mienPhi: iv.kind === 'bo_tro_mien_phi' }, observedOn);
+  const lanCuoi = gvCuCuoi || laLanGhiCuoi({ preset: batBuoc, followupDue: iv.followup_due ?? null, actionDue: iv.action_due ?? null, mienPhi: iv.kind === 'bo_tro_mien_phi',
+    /* N131: Bổ trợ miễn phí — lần cuối khi lần ghi này làm ĐỦ tổng buổi (số buổi kỳ này kiểm lại ở `chuKetQuaTuan`). */
+    buoi: { daDay: daDayCua(interventionId), kyNay: Math.max(0, Number(input.soBuoi) || 0), tong: iv.so_buoi ?? null } }, observedOn);
   /* RKC-2c (PTA 07/11, luật chung: GV theo luật, QL / Admin vượt kèm xác nhận nêu luật + lịch sử): Quản lý trong phạm vi Case vượt được. */
   const qlVuot = can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id });
   if (batBuoc && !lanCuoi) {

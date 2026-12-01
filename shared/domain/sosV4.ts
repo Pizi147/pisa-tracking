@@ -62,8 +62,12 @@ export function mocChuPa(x: {
  * Lần ghi này là lần CUỐI của PA bắt buộc (T22, K5-25, M-17): kỳ đang ghi chạm/qua mốc, hoặc ghi sau mốc. OV-12a: bổ trợ miễn phí (`mienPhi`, mốc Mini Test)
  * chỉ là lần cuối khi ghi từ ngày Mini Test — hạn kỳ hai tuần thường sau ngày Mini Test, lần ghi trước đó vẫn là Kết quả thường ("ghi bất cứ lúc nào").
  */
-export function laLanGhiCuoi(pa: { preset: boolean; followupDue: string | null; actionDue: string | null; mienPhi?: boolean }, ngayGhi: string): boolean {
+export function laLanGhiCuoi(pa: { preset: boolean; followupDue: string | null; actionDue: string | null; mienPhi?: boolean;
+  /** N131 (PTA 02/12): Bổ trợ miễn phí có tổng buổi → lần CUỐI = đã dạy + buổi kỳ này ≥ tổng (KHÔNG theo ngày mốc). Nơi ghi kết quả truyền; nơi chỉ hỏi
+   *  "việc tới lượt chưa" (Công việc, lưới) không truyền → theo ngày như cũ. Chưa đủ buổi mà muốn khép: "Kết thúc PA" (PR-2). */
+  buoi?: { daDay: number; kyNay: number; tong: number | null } }, ngayGhi: string): boolean {
   if (!pa.preset || !pa.followupDue) return false;
+  if (pa.mienPhi && pa.buoi?.tong) return pa.buoi.daDay + pa.buoi.kyNay >= pa.buoi.tong;
   if (pa.mienPhi) return ngayGhi >= pa.followupDue;
   return (pa.actionDue !== null && pa.followupDue < pa.actionDue) || ngayGhi > pa.followupDue;
 }
