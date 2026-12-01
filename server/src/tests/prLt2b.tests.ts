@@ -525,6 +525,37 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert((conn.prepare('SELECT status FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any).status === 'completed'
       && (conn.prepare('SELECT so_cau_dung FROM mini_test WHERE id = ?').get(x.mt.id) as any).so_cau_dung === 8, 'đủ buổi: lần cuối, ghi Mini Test, PA khép');
   });
+  check('N131 PR-2 · kỳ ghi kết quả: PA 1 buổi → 1 tuần, nhiều buổi / không số buổi → 2 tuần (hanKyGhiKetQua / hanKe)', () => {
+    assert(d.hanKyGhiKetQua('2026-09-17') === '2026-09-29' && d.hanKyGhiKetQua('2026-09-17', null, true) === '2026-09-22', 'kỳ 1: 2 tuần ↔ 1 tuần');
+    assert(d.hanKe('2026-09-17', '2026-09-22', '2026-09-22', true) === '2026-09-29', 'kỳ sau của PA 1 buổi: +1 tuần');
+  });
+  check('N131 PR-2 · vắng XẾP BÙ: hạn kỳ + mốc Mini Test + hạn Mini Test dời +1 tuần (cả nhóm, đúng HV); Hoàn tác về như cũ; GV khác 403', () => {
+    const x = dungMiniTest();
+    const doc = () => ({ iv: conn.prepare('SELECT action_due a, followup_due f FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any, mt: conn.prepare('SELECT ngay_du_kien n, han h FROM mini_test WHERE id = ?').get(x.mt.id) as any });
+    const truoc = doc();
+    casesMod.xepBuPa(gvcnDich(), x.pa[0].id);
+    const sau = doc();
+    assert(sau.iv.a === addDays(truoc.iv.a, 7) && sau.iv.f === addDays(truoc.iv.f, 7) && sau.mt.n === addDays(truoc.mt.n, 7) && sau.mt.h === addDays(truoc.mt.h, 7), JSON.stringify({ truoc, sau }));
+    assert((conn.prepare('SELECT action_due a FROM case_interventions WHERE id = ?').get(x.pa[1].id) as any).a === addDays(truoc.iv.a, 7), 'PA anh em cùng nhóm dời theo');
+    casesMod.xepBuPa(gvcnDich(), x.pa[0].id, { lui: true });
+    assert(JSON.stringify(doc()) === JSON.stringify(truoc), 'Hoàn tác về như cũ');
+    assertThrows(() => casesMod.xepBuPa(permMod.loadPrincipal(gvbmKhac), x.pa[0].id), /quyền|phạm vi/, 'GV khác 403');
+  });
+  check('N131 PR-2 · vắng KHÔNG bù → Kết thúc PA: lần cuối, lý do bắt buộc; Bổ trợ miễn phí "Không làm Mini Test" + lý do → PA khép ket_thuc_som, Mini Test thôi chờ, thẻ Báo Head, việc biến mất; L13 Head Kết thúc cũng phải có Mini Test / Không làm', () => {
+    const x = dungMiniTest();
+    conn.prepare('UPDATE mini_test SET ngay_du_kien = ? WHERE id = ?').run(TODAY, x.mt.id);
+    const base = { outcome: 'insufficient', note: 'HV nghỉ hai buổi liền, không xếp bù được', observedOn: TODAY, soBuoi: 1 };
+    assertThrows(() => casesMod.updateResult(gvcnDich(), x.pa[0].id, { ...base, ketThucVang: true }), /Lý do/, 'thiếu lý do');
+    assertThrows(() => casesMod.updateResult(gvcnDich(), x.pa[0].id, { ...base, decision: 'keep', miniTest: { khongLam: 'HV nghỉ' } }), /chỉ khi kết thúc PA sớm/, 'Không làm khi không kết thúc sớm');
+    assertThrows(() => casesMod.updateResult(P.mbManager, x.pa[0].id, { ...base, decision: 'end', decisionNote: 'Head cho dừng' }), /Mini Test/, 'L13: Head Kết thúc thiếu Mini Test');
+    casesMod.updateResult(gvcnDich(), x.pa[0].id, { ...base, ketThucVang: true, decisionNote: 'HV vắng, không xếp bù', miniTest: { khongLam: 'HV nghỉ ốm cả tuần cuối' } });
+    const iv = conn.prepare('SELECT status, closed_reason FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any;
+    const mt = conn.prepare('SELECT ty_le, khong_lam FROM mini_test WHERE id = ?').get(x.mt.id) as any;
+    assert(iv.status === 'completed' && iv.closed_reason === 'ket_thuc_som' && mt.ty_le === null && mt.khong_lam === 'HV nghỉ ốm cả tuần cuối', JSON.stringify({ iv, mt }));
+    assert(conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(x.mt.id), 'thẻ Báo Head');
+    assert(!((myWorkMod.myWork(gvcnDich()) as any).items as any[]).some((i) => i.key === `minitest:${x.mt.id}`), 'việc Mini Test biến mất');
+    assert(x.cases.every((c) => (conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(c.id) as any).status !== 'done'), 'Case để Head quyết (không tự hoàn thành)');
+  });
   check('N126 ㉓ (rà #2531) · 2 HV cùng mã nhóm bổ trợ: thẻ PA trỏ Mini Test của CHÍNH HV; ghi một em không chạm điểm em kia; điểm đúng ngưỡng 70 % không lệch (7/10 đạt, 345/493 chưa đạt)', () => {
     const a = dungMiniTest(); const b = dungMiniTest();
     conn.prepare('UPDATE mini_test SET nhom_bo_tro = ? WHERE id = ?').run(a.mt.nhom_bo_tro, b.mt.id);
