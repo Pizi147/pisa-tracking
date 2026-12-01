@@ -869,7 +869,9 @@
   [data-pn] .pn-than .table-scroll:has(> table.bang[data-deu]) { scroll-padding-left: 232px; }
   /* Dòng tách nhóm trong lưới (`DongTach`, v24 `.lc > .tach`): 36 px, nền surface-2, chữ 13 / 600 mờ; nút dính trái khi lưới cuộn ngang. */
   /* ĐB-3 (mockup v30 d2 `.hoi-o`): chấm trùng hỏi ngay dưới hàng HV (lưới gõ thẳng ô) — nền / viền vàng sẵn có (`--os-vang-*`). */
-  .bang > tbody > tr.hang-hoi-o > td { padding: 8px 14px !important; border-top: 1px solid var(--os-vang-vien); background: var(--os-vang-nen); font-size: 14px; line-height: 1.4; color: var(--text); }
+  /* PTA rà #2438: nền VÀNG nhạt + vạch trái vàng (token cảnh báo `--soon-*`); `!important` thắng nền surface của cột dính trong panel (`.luoi-trong-panel … :first-child`). */
+  .bang > tbody > tr.hang-hoi-o > td, .luoi-trong-panel .table-scroll > table > tbody > tr.hang-hoi-o > td { padding: 8px 14px !important; border-top: 1px solid rgb(var(--soon-line-rgb));
+    background: rgb(var(--soon-bg-rgb)) !important; box-shadow: inset 3px 0 0 rgb(var(--soon-rgb)); font-size: 14px; line-height: 1.4; color: var(--text); }
   .bang > tbody > tr.dong-tach > td { height: 36px; padding: 0; border-top: 1px solid var(--line); background: var(--surface-2); }
   .bang > tbody > tr.dong-tach button { position: sticky; left: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px;
     border: 0; background: transparent; font: 600 13px/1 inherit; color: var(--text-dim); cursor: pointer; }
