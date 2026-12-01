@@ -15,6 +15,8 @@ export type WorkItem = {
   tieuDe: string;
   ownerId: number | null; owner: string | null; mine: boolean;
   due: string | null; statusLabel: string;
+  /** VX-WEB: ngày xong (mục "Vừa xong 7 ngày", máy chủ `/my-work/vua-xong`). */
+  xong?: string;
   /** Bài/Case liên quan — ô thứ hai của dòng việc: "MT2", "Giữa khoá", "Case". */
   contextLabel: string | null;
   /** Số học viên trong một dòng việc gom. NULL khi dòng chỉ nói về một em. */
