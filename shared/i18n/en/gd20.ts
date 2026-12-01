@@ -19,10 +19,8 @@ export const EN_GD20 = {
   'Hoàn tác chèn': 'Undo insert',
   'Không tải được chữ đã ghi': "Couldn't load what was written",
   'Đang tải chữ đã ghi…': 'Loading what was written…',
-  'Dưới ô chữ: <b>Bạn đã ghi tháng này</b> (lớp thường: đợt này) — nhận xét Test, kết quả PA, vi phạm bạn và GV khác đã ghi. <b>Chèn</b> đưa câu vào cuối ô rồi sửa; <b>Hoàn tác chèn</b> trong 10 giây. Ô không tự điền.':
-    'Below the text box: <b>Written this month</b> (regular classes: this round) — Test comments, plan results, violations you and other teachers wrote. <b>Insert</b> adds the sentence to the end of the box, then edit it; <b>Undo insert</b> within 10 seconds. The box is never filled for you.',
+  'Dưới ô: <b>Bạn đã ghi tháng này</b> — nhận xét, kết quả PA, vi phạm đã ghi. <b>Chèn</b> đưa câu vào ô; <b>Hoàn tác chèn</b> trong 10 giây.': 'Under the box: <b>Written this month</b> — comments, plan results, incidents. <b>Insert</b> adds a sentence; <b>Undo insert</b> within 10 seconds.',
   'Dưới ô chữ: <b>Bạn đã ghi tháng này</b> (lớp thường: đợt này) — nhận xét Test, kết quả PA, vi phạm bạn và GV khác đã ghi. <b>Chèn</b> đưa câu vào cuối ô rồi sửa; <b>Hoàn tác chèn</b> trong 10 giây. Ô không tự điền. Chữ tự lưu khi rời ô; <b>Lưu · HV tiếp ›</b> sang HV kế. Admin xuất gửi phụ huynh.':
     'Below the text box: <b>Written this month</b> (regular classes: this round) — Test comments, plan results, violations you and other teachers wrote. <b>Insert</b> adds the sentence to the end of the box, then edit it; <b>Undo insert</b> within 10 seconds. The box is never filled for you. Text saves when you leave the field; <b>Save & next student ›</b> moves on. Admin exports it for parents.',
-  'Ô trống có câu đã ghi (nhận xét Test gần nhất, mô tả Case, vi phạm): <b>Chèn</b> từng ô hoặc <b>Chèn cho n HV</b> một lần — tự lưu, <b>Hoàn tác</b> trong 10 giây; vẫn xác nhận như cũ.':
-    'Empty boxes show what was already written (latest Test comment, case description, violations): <b>Insert</b> per box or <b>Insert for n students</b> at once — saves itself, <b>Undo</b> within 10 seconds; you still confirm as before.',
+  'Ô trống có câu đã ghi: <b>Chèn</b> từng ô hoặc <b>Chèn cho n HV</b> — tự lưu, <b>Hoàn tác</b> trong 10 giây.': 'Empty boxes with earlier text: <b>Insert</b> per box or <b>Insert for n students</b> — saved automatically, <b>Undo</b> within 10 seconds.',
 } as const;

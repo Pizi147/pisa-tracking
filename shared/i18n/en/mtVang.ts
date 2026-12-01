@@ -34,8 +34,7 @@ export const EN_MT_VANG = {
   '{nhan} là MT cũ: nhập bù điểm; "-" là Không dự thi.': '{nhan} is an old MT: enter missing scores; "-" means did not sit.',
   'Gõ "-" = vắng, chốt ngay: lần 1 dời sang tuần sau tuần Test.':
     'Type "-" = absent, closed at once: the first time it moves to the week after its test week.',
-  'MT, MT0 vắng 2 lần thì huỷ (không thẻ, không nhắc). Progress / Final lớp thường không tự huỷ — cần dừng thì ⋯ › Huỷ điểm (Hoàn tác / Khôi phục được). Gõ "-" trước tuần Test = báo trước, ghi đúng tuần Test đó. Tuần Test đã qua 2 tuần: "-" không dời, không tính lần vắng.':
-    'An MT or MT0 absent twice is cancelled (no card, no reminder). Regular-class Progress / Final tests never auto-cancel — to stop, ⋯ › Cancel score (undo / restore possible). "-" typed before the Test week = advance notice, recorded for that Test week. Test week 2+ weeks past: "-" does not move it and is not counted as an absence.',
+  'MT, MT0 vắng 2 lần thì huỷ. Progress / Final không tự huỷ — cần thì ⋯ › Huỷ điểm. Gõ "-" trước tuần Test = báo trước; tuần Test đã qua 2 tuần: "-" không dời.': 'MT, MT0 absent twice are cancelled. Progress / Final are never auto-cancelled — use ⋯ › Cancel score if needed. "-" before the Test week = advance notice; once the Test week is 2 weeks past, "-" does not move it.',
   'Chọn tuần cho kỹ năng (Dời) = tính lại từ đầu. Gỡ vắng: xoá "-", lúc nào cũng được.':
     'Picking a week for a skill (Move) = reschedule from scratch. Undo absent: delete the "-", any time.',
   'Bấm ô MT: mỗi môn có <b>Dời</b> · <b>Vắng</b> · <b>Bỏ khỏi đợt</b>, rồi <b>Lưu</b>.':

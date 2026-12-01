@@ -25,12 +25,10 @@ export const EN_GD15 = {
     'Pick <b>From week</b> → <b>To week</b>: the <b>Tasks</b> · <b>Test marking</b> strip (% on time · Not done) follows that range; click a number for the list right on the page.',
   'GVCN: bấm mã lớp mở hồ sơ lớp; <b>Mở Công việc ›</b> sang Công việc.': 'Homeroom: click a class code for the class profile; <b>Open To do ›</b> goes to To do.',
   'Ba tab Lớp · Học thuật · Việc & Case': 'Three tabs Classes · Academic · Tasks & Cases',
-  '<b>Lớp</b>: Lớp đang dạy (Chưa nhập · Quá hạn theo lớp, Test sắp tới dưới mã lớp) · Lớp chủ nhiệm · HV đang bổ trợ (tên HV mở hồ sơ, kể cả HV đã chuyển lớp).':
-    '<b>Classes</b>: Classes I teach (Not entered · Overdue per class, upcoming Test under the class code) · Homeroom classes · Students in free support (a name opens the profile, moved students included).',
+  '<b>Lớp</b>: lớp đang dạy · lớp chủ nhiệm · HV đang bổ trợ (tên mở hồ sơ).': '<b>Classes</b>: classes taught · core-teacher classes · students in support (name opens the profile).',
   '<b>Học thuật</b>: Đạt kỳ vọng Test · Tiến bộ · Kết quả thi thật, bảng Theo kỹ năng · Theo lớp; công tắc Fast Track / Lớp thường.':
     '<b>Academic</b>: Test expectation met · Progress · Real exam results, tables By skill · By class; Fast Track / Regular switch.',
-  '<b>Việc & Case</b>: bấm dòng <b>Cần làm trước</b> để làm việc ngay tại trang; <b>Việc đang tồn</b> bấm số xem danh sách, tên nhóm › mở Công việc; <b>Yêu cầu đã gửi</b>.':
-    '<b>Tasks & Cases</b>: click a <b>Do first</b> row to work on it right on the page; <b>Open tasks</b>: click a number for the list, a group name › opens To do; <b>Requests sent</b>.',
+  '<b>Việc & Case</b>: bấm dòng <b>Cần làm trước</b> để làm tại trang; <b>Việc đang tồn</b> bấm số xem danh sách.': '<b>Tasks & Cases</b>: click a <b>Do first</b> row to work in place; <b>Open tasks</b>: click a number for the list.',
   'Ba tab của hồ sơ ở đây.': 'The profile\'s three tabs are here.',
   '<b>Từ tuần</b> → <b>Đến tuần</b> đổi khoảng cho mọi số; bấm số mở danh sách tại trang.': '<b>From week</b> → <b>To week</b> sets the range for every number; click a number to open the list in place.',
   'Kỹ năng của GV: <b>Sửa</b> → <b>Lưu</b>, lỡ tay thì <b>Hoàn tác</b> (Head, Quản trị).': 'Teacher skills: <b>Edit</b> → <b>Save</b>, <b>Undo</b> if it was a slip (Head, System admin).',

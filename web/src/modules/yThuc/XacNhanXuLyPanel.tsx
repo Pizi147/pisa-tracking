@@ -475,7 +475,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
           </div>
           {/* [XM 5] / #6: bằng chứng chọn NGAY trong form — tải sau khi lưu / khi Gửi. Đề xuất loại ngoài thang: bắt buộc. */}
           {/* TEP-XU-LY (mockup v31 a3c): "Tệp đính kèm" — "Từ vi phạm · n" (tệp các vi phạm đang tick, tự gộp, ✕ bỏ / ↺ lấy lại) · "Thêm" (tệp riêng, tải sau khi lưu). Đề xuất (Head duyệt): như cũ. */}
-          <Truong nhan={t('Tệp đính kèm')} luat={t('Tệp của các vi phạm trong đợt tự gộp vào lần xử lý — bấm ✕ để bỏ. Thêm tệp riêng của lần xử lý bên dưới.')}
+          <Truong nhan={t('Tệp đính kèm')} luat={t('Tệp các vi phạm tự gộp vào — ✕ để bỏ; thêm tệp riêng bên dưới.')}
             batBuoc={cheDo === 'de-xuat' && canTep(loai)} tuyChon={!(cheDo === 'de-xuat' && canTep(loai))} as="div" loi={lf.loiCua(loi, 'tep')}>
             <div id={lf.oId('tep')} tabIndex={-1} className="grid gap-2 rounded-lg border border-dashed px-2.5 py-2" style={{ borderColor: 'var(--line-strong)' }}>
               {cheDo === 'xu-ly' && <TepTuViPham studentId={studentId} ids={[...chon]} bo={tepBo} onBo={setTepBo} khoa={busy} />}
