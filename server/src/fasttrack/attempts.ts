@@ -46,7 +46,7 @@ import { dongBoCheTaiFinal } from '../normal/cuoiKhoa.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { moLaiLop } from '../classes/xoaKetThucLop.ts';
 import { sExCuaHv } from '../cham/sExpert.ts';
-import { MT0_THEO_EM_SQL } from './mt0.ts';
+import { MT0_THEO_EM_SQL, MT_THEO_EM_SQL } from './mt0.ts';
 import { fmtBand, thoiGianThongBao } from '../../../shared/domain/display.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 
@@ -2783,7 +2783,10 @@ export function classScoreSheet(
   const params: unknown[] = [classId];
   /* MT0-THEO-EM (chủ SP 06/11): lưới MT0 của lớp FT = MT0 em mang từ lớp thường (`class_id` vẫn lớp cũ — quyền, hạn theo lớp cũ). */
   const mt0TheoEm = chon.theo === 'mt0' && !lopThuong;
-  let sql = `${ATTEMPT_SELECT} WHERE ${mt0TheoEm ? `a.id IN (SELECT id FROM (${MT0_THEO_EM_SQL('?')}))` : 'a.class_id = ?'} AND a.status != 'cancelled'`;
+  /* MT-CU-CHUYEN-LOP (chủ SP 02/12): bảng theo lượt của lớp đang học có cả MT em thi ở lớp FT cũ (chỉ xem, ghi lớp cũ — `lopCu`). Bảng tuần (lịch thi của lớp) giữ lớp lúc thi. */
+  const mtTheoEm = chon.theo === 'luot' && cls.status !== 'finished';
+  let sql = `${ATTEMPT_SELECT} WHERE ${mt0TheoEm ? `a.id IN (SELECT id FROM (${MT0_THEO_EM_SQL('?')}))`
+    : mtTheoEm ? `a.id IN (SELECT id FROM assessment_attempts WHERE class_id = ?1 UNION SELECT id FROM (${MT_THEO_EM_SQL('?1')}))` : 'a.class_id = ?'} AND a.status != 'cancelled'`;
   /* Lỗi chủ SP 28/10: lớp đang học chỉ hiện lượt hiện tại (lộ trình mới nhất, em đang học hoặc Tạm dừng); lớp đã kết thúc (Lưu trữ) giữ đủ lịch sử. */
   if (cls.status !== 'finished') sql += ` AND ${LUOT_HIEN_TAI_SQL('a', 's', true)}`;
   /*
@@ -2867,6 +2870,7 @@ function dongFt(p: Principal, classId: number, cls: { status?: string | null; fi
     studentEmail: a.student_email ?? null,
     attemptNo: a.attempt_no,
     status: a.status,
+    ...(a.kind === 'mock' && a.class_id !== classId ? { lopCu: a.class_code } : {}),   // MT-CU-CHUYEN-LOP: MT thi ở lớp cũ
     /* OV-1d: em đã Kết thúc học / Lưu trữ — ô không việc / quá hạn; vẫn sửa được (RKC). */
     cells: ngung ? cells.map((c) => ({ ...c, viec: false, overdue: false })) : cells,
     ...(ngung ? { ngungHoc: ngung.nhan } : {}),
