@@ -1,5 +1,6 @@
 import { DS_JSON, THAM_SO_TOI_DA, db, theoLo, theoLoJson } from '../db.ts';
 import { banGiaoCaseCho } from './hanChuyenLop.ts';
+import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { CASE_DISMISS_REASON_LABEL, cotXuLy, hanThemPa, trangThaiCaseV4, type CaseDismissReason, type CotXuLy, type TrangThaiCaseV4 } from '../../../shared/domain/index.ts';
 
@@ -24,6 +25,13 @@ export const CASE_THAT = (sc = 'sc') => `${sc}.tam = 0`;
 
 export const UNCONFIRMED_PRESET = (alias = 'iv') => `(${alias}.preset = 1 AND ${alias}.confirmed_at IS NULL)`;
 export const NOT_UNCONFIRMED_PRESET = (alias = 'iv') => `NOT ${UNCONFIRMED_PRESET(alias)}`;
+/**
+ * L-1 (PTA 02/12, N92 + N131): MỘT điều kiện "PA còn nợ Kết quả PA" cho Công việc (`cauPaGhiKetQua`) và sổ nghĩa vụ / Bảng vận hành / Phân tích (`obligations`):
+ * đang chạy · không chờ duyệt · PA quy chế đã xác nhận · Case chưa xong · HV đang học (Tạm dừng dừng hạn — K3-41) · lộ trình chưa có KQ thi thật (N46 — như Tạm dừng).
+ * `iv` / `sc` / `s` = bí danh case_interventions / sos_cases / students của câu gọi.
+ */
+export const PA_NO_KET_QUA = (iv = 'iv', sc = 'sc', s = 's') => `${iv}.status IN ('planned', 'started') AND COALESCE(${iv}.approval_state, '') != 'pending' AND ${NOT_UNCONFIRMED_PRESET(iv)}
+  AND ${sc}.status != 'done' AND ${HV_DANG_HOC_SQL(s)} AND NOT ${CASE_SAU_THI_SQL(sc, `${s}.id`)}`;
 /** OV-13b: PA gốc đang chờ Quản lý duyệt "Đề xuất PA khác" — `superseded_by` trỏ PA mới chờ duyệt, PA gốc chưa khép (khép khi duyệt). */
 export const CHO_DOI_PA = (alias = 'iv') => `(${alias}.superseded_by IS NOT NULL AND ${alias}.closed_reason IS NULL)`;
 export const choDoiPa = (iv: { superseded_by?: number | null; closed_reason?: string | null }) => iv.superseded_by != null && !iv.closed_reason;
