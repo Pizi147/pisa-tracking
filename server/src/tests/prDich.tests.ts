@@ -489,6 +489,67 @@ export async function runPrDichTests(t: any) {
         assert(e?.status === 403 && gui.length === n, `GV ngoài lớp: ${e?.status}`);
       } finally { conn.prepare('DELETE FROM bao_cao_ph WHERE id = ?').run(id); }
     });
+
+    await checkAsync('N120-6 · xuất Báo cáo PH MẶC ĐỊNH bản dịch Việt (Excel + PDF + nhiều lớp theo tháng), một lời gọi cho cả lớp, tên HV điền lại; banGoc / không khoá → bản gốc, file vẫn xuất', async () => {
+      const bc: any = await import('../classes/baoCaoPh.ts');
+      const xbc: any = await import('../classes/xuatBaoCaoPh.ts');
+      const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
+      traVe = traLo;
+      conn.exec('BEGIN IMMEDIATE');
+      try {
+        xoaNho();
+        const tr = bc.trangBaoCaoPh(P.mbManager, lopMb, null);
+        const [e1, e2] = tr.em;
+        assert(tr.dot && e1 && e2, 'seed thiếu đợt / HV MB FT 101');
+        const chu1 = `${e1.ten} is a hard-working student and joins every speaking activity.`;
+        const chu2 = `${e2.ten} needs more homework practice at home every week.`;
+        bc.luuBaoCaoPh(P.mbManager, lopMb, { dot: tr.dot, phan: 'chung', studentId: e1.id, muc: {}, chu: chu1 });
+        bc.luuBaoCaoPh(P.mbManager, lopMb, { dot: tr.dot, phan: 'chung', studentId: e2.id, muc: {}, chu: chu2 });
+        const hang = (r: any) => r.sheets[0].aoa.find((h: any[]) => h[0] === 'Nhận xét chung (General comment):') as any[];
+        gui.length = 0;
+        const x = await xbc.xuatLopBaoCaoPhDich(P.mbManager, lopMb, tr.dot, null, 'xlsx', true, false);
+        assert(gui.length === 1 && x.chuaDich === 0, `số lời gọi khi xuất một lớp: ${gui.length}, chưa dịch ${x.chuaDich}`);
+        const than = gui[0].than.messages[1].content as string;
+        assert(!than.includes(e1.ten) && !than.includes(e2.ten), `thân gửi còn tên HV: ${than}`);
+        assert(hang(x).includes(`VI: ${chu1}`) && hang(x).includes(`VI: ${chu2}`), `Excel chưa dịch: ${JSON.stringify(hang(x))}`);
+        const pdf = await xbc.xuatLopBaoCaoPhDich(P.mbManager, lopMb, tr.dot, e1.id, 'pdf', true, false);
+        assert(gui.length === 1, 'PDF sau Excel phải trúng nhớ');
+        assert(pdf.ds[0].phan.find((o: any) => o.khoa === 'chung').chu === `VI: ${chu1}`, 'PDF chưa dịch');
+        const goc = await xbc.xuatLopBaoCaoPhDich(P.mbManager, lopMb, tr.dot, null, 'xlsx', true, true);
+        assert(hang(goc).includes(chu1) && goc.chuaDich === 0 && gui.length === 1, 'banGoc phải giữ chữ gốc, không gọi');
+        assert(hang(xbc.xuatLopBaoCaoPh(P.mbManager, lopMb, tr.dot, null)).includes(chu1), 'hàm đồng bộ cũ = bản gốc');
+        const thang = tr.dsDot.find((d: any) => d.ma === tr.dot).mo.slice(0, 7);
+        const nhieu = await xbc.xuatBaoCaoPhNhieuDich(P.mbManager, { ids: [e1.id, e2.id], thang });
+        const hn = nhieu.sheets.find((s: any) => s.ten.startsWith('MB FT 101')).aoa.find((h: any[]) => h[0] === 'Nhận xét chung (General comment):');
+        assert(hn.includes(`VI: ${chu1}`) && nhieu.chuaDich === 0 && gui.length === 1, `nhiều lớp: ${JSON.stringify(hn)}`);
+        const nGoc = await xbc.xuatBaoCaoPhNhieuDich(P.mbManager, { ids: [e1.id, e2.id], thang, banGoc: true });
+        assert(nGoc.sheets.find((s: any) => s.ten.startsWith('MB FT 101')).aoa.some((h: any[]) => h.includes(chu1)), 'nhiều lớp banGoc');
+        datEnv({ OPENAI_API_KEY: undefined });
+        bc.luuBaoCaoPh(P.mbManager, lopMb, { dot: tr.dot, phan: 'chung', studentId: e2.id, muc: {}, chu: `${chu2} Thank you.` });
+        const tat = await xbc.xuatLopBaoCaoPhDich(P.mbManager, lopMb, tr.dot, null, 'xlsx', true, false);
+        assert(tat.chuaDich === 2 && hang(tat).includes(chu1) && tat.sheets.length === 1, `không khoá: ${tat.chuaDich}`);
+      } finally {
+        datEnv({ OPENAI_API_KEY: 'sk-test-KHOA-BI-MAT' });
+        conn.exec('ROLLBACK'); xoaNho();
+      }
+    });
+
+    await checkAsync('N120-7 · panel Báo cáo PH trả id bản ghi (nguồn nút Dịch bao_cao_ph); web xuất gửi goc=1 / banGoc khi chọn "Bản gốc tiếng Anh"', async () => {
+      const bc: any = await import('../classes/baoCaoPh.ts');
+      const tr = bc.trangBaoCaoPh(P.mbManager, lopMb, null);
+      conn.exec('BEGIN IMMEDIATE');
+      try {
+        bc.luuBaoCaoPh(P.mbManager, lopMb, { dot: tr.dot, phan: 'chung', studentId: tr.em[0].id, muc: {}, chu: 'Good progress this month.' });
+        const pn = bc.phanBaoCaoPh(P.mbManager, lopMb, tr.dot, 'chung').em.find((e: any) => e.id === tr.em[0].id);
+        const id = (conn.prepare('SELECT id FROM bao_cao_ph WHERE dot = ? AND student_id = ? AND phan = ?').get(tr.dot, tr.em[0].id, 'chung') as any).id;
+        assert(pn.banGhi.id === id, `banGhi.id: ${pn.banGhi.id} ≠ ${id}`);
+      } finally { conn.exec('ROLLBACK'); }
+      const tab = doc('web/src/modules/classes/TabBaoCaoPh.tsx');
+      assert(tab.includes("bang: 'bao_cao_ph'") && tab.includes('ChuDich'), 'tab Báo cáo PH thiếu nút Dịch');
+      assert(tab.includes("&goc=1") && doc('web/src/modules/classes/xuatPdfBaoCaoPh.ts').includes('&goc=1'), 'xuất lớp chưa gửi goc=1');
+      assert(doc('web/src/modules/students/NganXuatDs.tsx').includes('banGoc: true'), 'xuất nhiều lớp chưa gửi banGoc');
+      for (const k of ['Bản gốc tiếng Anh']) assert(tab.includes(`t('${k}')`), `thiếu ô "${k}"`);
+    });
   } finally {
     datMoTa(c?.summary ?? null);
     svc.datFetchDich(null);
