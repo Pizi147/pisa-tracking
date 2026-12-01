@@ -38,3 +38,36 @@ Luật: N106 (Case một mạch) · N8 · N35 · N37 · N54 · N90. CV-3 tách h
 ## 4. Tốc độ + compute
 
 Không thêm request: dải điểm đọc `milestones` đã có trong `GET /cases/:id`; khối đầu dùng dữ liệu Case sẵn có. CSS thuần cho thanh chặng.
+
+---
+
+# CV-3b · Khung lô Case — khớp / khác mockup v30 (d4 · d4b · d5c · f10)
+
+## 1. Truy vết khung → thành phần
+
+| Khung mockup | Thành phần web | Làm | KHỚP |
+|---|---|---|---|
+| Tiêu đề theo tên VIỆC "Mô tả Case · {HV}" / "Kết quả PA · n HV", tên Case xuống dòng phụ (PTA rà #2439) | `NganCase` (`viec` → tên việc) · `CaseLo` | SỬA | ✓ |
+| Đường nối ①②③ rõ | `.cs-buoc::after` `--line-strong` | SỬA | ✓ |
+| Khối đầu Phụ trách · Hạn của việc | `CaseLo` (`.kgv`) | THÊM | ✓ (Theo dõi: PR máy chủ chung của PTA) |
+| Danh sách "HV · n" trái, HV đang chọn vạch nhấn trái, ✓ HV đã lưu | `CaseLo` `.cs-lo-ds` (dính đầu khi cuộn) | THÊM | ✓ |
+| Tab kỹ năng "Reading · Mô tả Case" khi một HV có ≥ 2 Case trong nhóm | `.cs-lo-tab` (tên kỹ năng đủ + loại việc của từng Case) | THÊM | ✓ |
+| Thân Case của HV đang chọn | `NganCase` nhúng (`KhungTrongCot`, `anPhuTrach`) — mỗi HV mở đúng phần theo loại việc của chính nó (Mô tả · Thêm PA · Xác nhận / Chọn PA · Kết quả · Mini Test) | DÙNG LẠI | ✓ |
+| Chân "còn n / N HV" · "HV tiếp ›" | `CaseLo` | THÊM | ✓ |
+| "Xác nhận cả · n HV" (d4b) | mở form lô sẵn có `XacNhanPaLo` ngay trong thân (chung + riêng từng HV, lỗi từng HV + Thử lại, Hoàn tác) — bỏ HV "Chọn PA" (làm ở thân từng HV) | DÙNG LẠI | ✓ |
+| Tick HV → "Ghi nhanh HV đã chọn" (d5c) | `GhiNhanh`: một Tiến triển (hộp chọn) + một nhận xét chung 8–200 → lưu lần lượt `POST /interventions/:id/result` (Giữ nguyên) | THÊM (thay `LuoiKetQuaPa`) | ✓ |
+| Lô lỗi một phần (f10) | `XacNhanPaLo` (sẵn có) · `GhiNhanh` (HV lỗi viền đỏ + lý do, nút "Thử lại · n HV", HV đã lưu ✓ bên trái) | ✓ | ✓ |
+| Nút "Lưu mô tả · HV tiếp ›" trong chặng Case (d4) | Mô tả tự lưu (OGoTuLuu — giữ luật lưu cũ) + "HV tiếp ›" ở chân | KHÁC (vị trí nút) | ~ |
+
+## 2. Thao tác TRƯỚC → SAU
+
+| # | Trước | Sau | Mất? |
+|---|---|---|---|
+| 1 | Mô tả Case nhiều HV: dòng "n HV ˅" bung, mở từng HV một panel | Bấm dòng → khung lô, chọn HV bên trái | Không |
+| 2 | Phương án nhiều HV: chỉ mở được khi mọi HV cùng "Xác nhận PA" (không Chọn PA) | Khung lô mở cả dòng (Thêm PA · Xác nhận PA · Chọn PA cùng mục N106); "Xác nhận cả n HV" cho HV Xác nhận PA | Không (thêm lối) |
+| 3 | Kết quả PA nhiều HV: lưới mỗi dòng một PA (Tiến triển + nhận xét riêng từng dòng, Lưu nháp lưới, PA Tutor a / b ngay trong lưới) | Khung lô: từng HV ghi đầy đủ ở thân Case; nhanh = tick HV → một Tiến triển + một nhận xét chung | **Bỏ nhập riêng từng dòng trong lưới + Tutor trong lưới** (N106 PTA chốt: lưới thay bằng danh sách HV + thân Case, giữ đường nhanh "áp cùng Tiến triển"); PA Tutor / Mini Test ghi ở thân Case |
+| 4 | Xác nhận PA lô: chung + riêng + Hoàn tác | Giữ nguyên (cùng thành phần, trong khung lô) | Không |
+
+## 3. Tốc độ + compute
+
+Mở khung lô: 1 `GET /cases/:id` cho HV đang chọn (như mở panel một HV) — không đọc trước mọi HV. Ghi nhanh: 1 `GET /interventions/luoi-ket-qua?ids=` (một câu, như lưới cũ) + mỗi PA một `POST …/result` (như lưới cũ). Không đường máy chủ mới.

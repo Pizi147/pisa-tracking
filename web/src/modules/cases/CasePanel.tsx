@@ -255,7 +255,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* Cuộn tới phần đích một lần khi mở (Mô tả · thẻ PA · form). */
   useEffect(() => {
     const sel = dichPa ? `[data-pa-id="${dichPa}"]` : dichMo?.loai === 'them-pa' ? '[data-pa-moi]' : dichMo?.loai === 'hoan-thanh' ? '[data-ket-luan]' : null;
-    if (sel) box.current?.querySelector<HTMLElement>(sel)?.scrollIntoView({ block: 'nearest' });
+    if (sel && !dauKhoi?.an) box.current?.querySelector<HTMLElement>(sel)?.scrollIntoView({ block: 'nearest' });   // CV-3b: trong khung lô không cuộn (danh sách HV + khối đầu giữ trong tầm mắt)
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const lamMoi = () => { reload(); onChanged?.(); };
