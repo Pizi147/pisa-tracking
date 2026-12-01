@@ -18,7 +18,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { viecCuaBuoc } from './viecCuaBuoc.ts';
 import { TabNho } from './BangLan.tsx';
-import { lamMoiYThucCua, type BaoPhLan, type DongThoiGianYt, type TinhHinhView, type TomTuyen, type ViPhamV4, type YThucHocVien } from './kieu.ts';
+import { duongYThucHv, lamMoiYThucCua, type BaoPhLan, type DongThoiGianYt, type TinhHinhView, type TomTuyen, type ViPhamV4, type YThucHocVien } from './kieu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { moBuocChung } from './moBuocChung.ts';
 const PanelBaoPhTvv = lazyHop(() => import('../congViec/PanelBaoPhTvv.tsx').then((x) => x.PanelBaoPhTvv));
@@ -77,7 +77,7 @@ function KhoiPhoiHop({ coord, ten }: {
       </div>
       {(coord.error ? <LoiTaiNho chu={t('Không tải được Phối hợp.')} onRetry={coord.reload} className="px-4 py-3" />
         : !coord.data ? <div className="px-4 py-3"><Skeleton rows={3} /></div>
-        : !ds.length ? <p className="m-0 px-4 py-3 text-sm text-dim max-sm:px-3"><span aria-hidden className="text-ok">✓ </span>{rows.length ? t('Không có lượt nào chưa xong.') : t('Chưa có lượt Phối hợp SOS.')}</p>
+        : !ds.length ? <p className="m-0 px-4 py-3 text-sm text-dim max-sm:px-3"><span aria-hidden className="text-ok">✓ </span>{rows.length ? t('Không có lượt nào chưa xong.') : ten === t('Phối hợp') ? t('Chưa có lượt Phối hợp.') : t('Chưa có lượt Phối hợp SOS.')}</p>
         : <div className="-mt-px">{ds.map((r) => {
             const tom = coord.data!.chuoiTuyen?.[r.attemptId];
             return tom ? <DongLuot31 key={r.attemptId} ten={nhanLuot(r)} tom={tom} />
@@ -96,7 +96,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   /* N126 ㉖b: xem HẾT lịch sử (bỏ "Lộ trình | Cả lịch sử") — dòng ngoài chuỗi hiện mờ + nhãn lớp. Cùng URL đầu hồ sơ (một request). */
-  const { data: d, error, loading, reload } = useApi<YThucHocVien>(`/students/${studentId}/y-thuc?pham-vi=tat-ca`, [studentId]);
+  const { data: d, error, loading, reload } = useApi<YThucHocVien>(duongYThucHv(studentId), [studentId]);
   const coord = useApi<{ rows: CoordTurn[]; pendingCount: number; chuoiTuyen?: Record<number, TomTuyen> }>(`/students/${studentId}/phoi-hop-sos`, [studentId]);
   const [loc, setLoc] = useState<LocLs>('tat-ca');
   const [nhomVp, setNhomVp] = useState('');
@@ -194,13 +194,18 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   const batBuoc = (d.nhom === 'bat_buoc' || d.nhom === 'qua_han') && !quaHanChiXem(d.nhom, d);
   const choGv = d.viPham.filter((v) => CHO_GV.has(v.trangThai));
   const xemIds = choGv.filter((v) => v.trangThai === 'moi' || (v.trangThai === 'qua_han' && v.lyDoQuaHan === 'xem')).map((v) => v.id);
-  /* N126 ㉖a (chủ SP 02/12): vi phạm đã "Đã xem" còn trong cửa sổ luật 3 vi phạm / 2 tuần (CÙNG hàm `conTrongCuaSoLuat3`) vẫn ở khối chờ, dấu ✓;
-     hết cửa sổ / vào lần xử lý (trạng thái khác `da_ghi_nhan`) mới xuống Lịch sử. Nhắc nhở / rút / Không xử lý / Dừng không tính (không vào luật). */
+  /* N126 ㉖a (chủ SP 02/12): vi phạm đã "Đã xem" còn trong cửa sổ luật 3 vi phạm / 2 tuần (CÙNG hàm `conTrongCuaSoLuat3`) vẫn ở khối chờ, dấu ✓, nhóm riêng
+     "Đã xem trong 2 tuần"; hết cửa sổ / vào lần xử lý (trạng thái khác `da_ghi_nhan`) mới xuống Lịch sử. Không vào nhóm: Nhắc nhở / máy rút / Dừng (ngoài luật);
+     "Không xử lý" thường VẪN tính luật 3 nhưng là một quyết định của GVCN — giữ ở Lịch sử với lý do (chỉ "Không xử lý vượt luật" mới ra khỏi luật). */
   const daXemCho = d.dongThoiGian.filter((x): x is Extract<DongThoiGianYt, { loai: 'vi-pham' }> => x.loai === 'vi-pham' && x.trangThai === 'da_ghi_nhan' && !!x.xemLuc
     && !x.chiNhac && !x.rutLuc && !x.khongXuLy && !(x as { dung?: boolean }).dung && conTrongCuaSoLuat3(x.ngay, d.homNay));
   const daXemIds = new Set(daXemCho.map((x) => x.id));
-  const chuaXuLy = [...choGv.map(vpO), ...daXemCho.map((x): VpO => ({ ...(vpTheoId.get(x.id) ?? { id: x.id, ngay: x.ngay, ten: x.nhom || x.viPham, mon: x.mon ?? null }), daXem: true }))]
-    .sort((a, b) => b.ngay.localeCompare(a.ngay));
+  const theoNgay = (a: VpO, b: VpO) => b.ngay.localeCompare(a.ngay);
+  const choVp = choGv.map((v) => ({ ...vpO(v), vua: lsVua.includes(v.id) })).sort(theoNgay);
+  const xemVp = daXemCho.map((x): VpO => ({ ...(vpTheoId.get(x.id) ?? { id: x.id, ngay: x.ngay, ten: x.nhom || x.viPham, mon: x.mon ?? null }), daXem: true, vua: lsVua.includes(x.id) })).sort(theoNgay);
+  const chuaXuLy = [...choVp, ...xemVp].sort(theoNgay);
+  /* PTA rà #2541: nhóm "Chưa xử lý" (cần GVCN) tách nhóm "Đã xem trong 2 tuần" (✓, chỉ xem) — dòng chỉ có vi phạm đã xem không có nút hành động. */
+  const nhomCho = [...(choVp.length ? [{ nhan: t('Chưa xử lý'), chua: true, ds: choVp }] : []), ...(xemVp.length ? [{ nhan: t('Đã xem trong 2 tuần'), ds: xemVp }] : [])];
   const dx = d.deXuat;
   const th = d.hang.thuHoi?.cho ? d.hang.thuHoi : null;
   type Dong = { key: string; /** chỉ có vi phạm đã xem (㉖a) — không phải việc, không đếm "n việc" */ chiXem?: boolean; ngay: string; /** ngày vi phạm mới nhất (xếp) */ moc: string; nhom: { nhan: string; chua?: boolean; ds: VpO[] }[]; gv: ReactNode | null; tvv: { nhan: string; chu: ReactNode } | null; tom: TomTuyen | null; cuoi?: ReactNode };
@@ -219,7 +224,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   /* Vi phạm chờ GVCN: có việc Xử lý (bắt buộc / được yêu cầu) → dòng riêng; chưa có việc → nhóm "Chưa xử lý" của lần đang mở mới nhất (v31 a1), không có thì dòng riêng. */
   const tomEm = tomCua('vi_pham', `em${studentId}`);
   if (chuaXuLy.length) {
-    const nutXem = d.canManage && !d.deXuat && !batBuoc && (
+    const nutXem = choVp.length > 0 && d.canManage && !d.deXuat && !batBuoc && (
       <span className="flex flex-wrap gap-2 px-4 pb-2.5 max-sm:px-3">
         {xemIds.length > 0 && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={dangGhi} title={t('Đã xem, chưa cần xử lý')} onClick={() => void daXem(xemIds)}>{dangGhi ? t('Đang lưu…') : t('Đã xem · {n}', { n: xemIds.length })}</button>}
         <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => mo({ loai: 'xu-ly', studentId })}>{t('Xác nhận xử lý')}</button>
@@ -228,11 +233,11 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
     const coViec = !!tomEm && !tomEm.ketThuc && tomEm.soDang > 0;
     dong.sort((a, b) => b.moc.localeCompare(a.moc));
     const moi = dong[0];
-    if (!coViec && moi) { moi.nhom.push({ nhan: t('Chưa xử lý'), chua: true, ds: chuaXuLy }); moi.cuoi = nutXem || undefined; }
+    if (!coViec && moi) { moi.nhom.push(...nhomCho); moi.cuoi = nutXem || moi.cuoi; }
     else {
       const gv = d.hang.tuChoi ? <>{t('Head từ chối')} {tenBac(d.hang.tuChoi.nhan)}</>
         : batBuoc ? <>{t('Lần này')}: <b className="font-semibold">{tenBac(d.keTiep.nhan)}</b></> : null;
-      dong.unshift({ key: 'cho', chiXem: !choGv.length && !coViec, ngay: khoangNgay(chuaXuLy), moc: chuaXuLy[0].ngay, nhom: [{ nhan: t('Chưa xử lý'), chua: true, ds: chuaXuLy }], gv, tvv: null, tom: coViec ? tomEm : null, cuoi: coViec ? undefined : nutXem || undefined });
+      dong.unshift({ key: 'cho', chiXem: !choGv.length && !coViec, ngay: khoangNgay(chuaXuLy), moc: chuaXuLy[0].ngay, nhom: nhomCho, gv: choVp.length ? gv : null, tvv: null, tom: coViec ? tomEm : null, cuoi: coViec ? undefined : nutXem || undefined });
     }
   }
   /* Tình hình học tập còn mở (GV ↔ TVV). */

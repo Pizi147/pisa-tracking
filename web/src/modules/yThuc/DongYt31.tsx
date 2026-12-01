@@ -29,7 +29,8 @@ export function ChipBacNho({ nhan }: { nhan: string }) {
 
 /** Một vi phạm trong ô Vấn đề. */
 export type VpO = { id: number; ngay: string; ten: string; mon: string | null; soTep?: number;
-  /** N126 ㉖a: đã bấm "Đã xem" nhưng còn trong cửa sổ luật 3 vi phạm / 2 tuần — ở khối chờ, dấu ✓ (N98). */ daXem?: boolean };
+  /** N126 ㉖a: đã bấm "Đã xem" nhưng còn trong cửa sổ luật 3 vi phạm / 2 tuần — ở khối chờ, dấu ✓ (N98). */ daXem?: boolean;
+  /** Vừa thao tác (vd vừa bấm Đã xem) — nền nhấn tại dòng. */ vua?: boolean };
 /** Một vi phạm (dòng thời gian / danh sách) → dòng ô Vấn đề: loại ngắn (nhóm) · môn L R W S G · 📎. */
 const MON1: Record<string, string> = { listening: 'L', reading: 'R', writing1: 'W', writing2: 'W', writing: 'W', speaking: 'S', pronunciation: 'P', grammar: 'G', listening_speaking: 'L+S', reading_writing: 'R+W' };
 export const vpOCua = (v: { id: number; ngay: string; ten: string; nhom?: string | null; skill?: string | null; skills?: readonly string[]; soTep?: number }): VpO =>
@@ -56,7 +57,7 @@ export function OVanDe({ nhom, dangMo, onMo, chu }: {
               <li key={v.id}>
                 <button type="button" aria-expanded={dangMo === v.id} aria-label={t('{ten} {ngay}: xem mô tả và tệp', { ten: v.ten, ngay: ngay(v.ngay) })}
                   onClick={(e) => { e.stopPropagation(); onMo(v, e.currentTarget); }}
-                  className={`-ml-1 inline-flex min-h-6 max-w-full items-center gap-1.5 whitespace-nowrap rounded border-0 px-1 text-left text-[13px] font-medium text-[color:var(--text)] max-sm:min-h-11 ${dangMo === v.id ? 'bg-[color:var(--accent-soft)]' : 'bg-transparent hover:bg-[color:var(--accent-soft)]'}`}>
+                  className={`-ml-1 inline-flex min-h-6 max-w-full items-center gap-1.5 whitespace-nowrap rounded border-0 px-1 text-left text-[13px] font-medium text-[color:var(--text)] max-sm:min-h-11 ${dangMo === v.id || v.vua ? 'bg-[color:var(--accent-soft)]' : 'bg-transparent hover:bg-[color:var(--accent-soft)]'}`}>
                   {v.daXem && <span className="shrink-0 text-xs font-bold text-ok" title={t('Đã xem')}><span aria-hidden>✓</span><span className="sr-only">{t('Đã xem')}</span></span>}
                   <span className="shrink-0 text-xs font-medium tabular-nums text-dim">{ngay(v.ngay).slice(0, 5)}</span>
                   <span className="min-w-0 truncate" title={v.ten}>{v.ten}{v.mon && <> · <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded px-0.5 align-middle text-xs font-bold tabular-nums" style={{ background: 'rgb(var(--muted-bg-rgb))' }}>{v.mon}</span></>}</span>

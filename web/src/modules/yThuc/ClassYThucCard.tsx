@@ -25,7 +25,7 @@ import { khopBuoc } from '../congViec/lamTaiCho.ts';
 import { viecCuaBuoc } from './viecCuaBuoc.ts';
 import { MoViecBuoc } from './KhoiTuyen.tsx';
 import { HopTinhHinh, NoiDungTinhHinh, daXuLyTinhHinh, type CheDoHop } from './TinhHinh.tsx';
-import { lamMoiYThucCua, type BangLo, type BangYThucLop, type BaoPhLan, type DongEm, type DongThoiGianYt, type KqEm, type TinhHinhView, type TomTuyen, type XuLyView, type YThucHocVien } from './kieu.ts';
+import { duongYThucHv, lamMoiYThucCua, type BangLo, type BangYThucLop, type BaoPhLan, type DongEm, type DongThoiGianYt, type KqEm, type TinhHinhView, type TomTuyen, type XuLyView, type YThucHocVien } from './kieu.ts';
 import { CO_LO, LoYThucPanel, guiTheoLo, type ViecLo } from './LoYThucPanel.tsx';
 import { OChon, ThanhChonNhieu, useChonNhieu } from '../students/chonNhieuHocVien.tsx';
 import { gioVnNay, lucVn } from '../congViec/gioVn.ts';
@@ -668,7 +668,7 @@ const cuonToi = (el: Element | null | undefined) =>
 
 /** Hộp thang của một em (chip bậc): đọc `/students/:id/y-thuc` CHỈ khi mở. */
 function ThangEm({ sid, ten, homNay, onKhai, onLichSu }: { sid: number; ten: string; homNay: string; onKhai: () => void; onLichSu: () => void }) {
-  const { data: hv, error, reload } = useApi<YThucHocVien>(`/students/${sid}/y-thuc`, [sid]);
+  const { data: hv, error, reload } = useApi<YThucHocVien>(duongYThucHv(sid), [sid]);   // ㉖b: cùng URL hồ sơ HV
   return (
     <>
       {/* NHẸ HƠN PR-6 (v23 ⑧ Y2): hộp thang = thanh bước 7 ô + các lần xử lý (gập khi > 3). */}

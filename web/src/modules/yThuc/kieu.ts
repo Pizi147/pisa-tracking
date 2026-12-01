@@ -233,6 +233,8 @@ export type BangYThucLop = {
 /** Làm mới mọi dữ liệu Ý thức sau một thao tác ghi (tab lớp, tab HV, việc, hộp, số liệu). */
 export const DUONG_LAM_MOI_Y_THUC = ['/violations', '/classes', '/students', '/y-thuc', '/my-work', '/yeu-cau', '/tong-quan', '/metrics'] as const;
 /** R3-T5 (rà 24/11): như `DUONG_LAM_MOI_Y_THUC` nhưng `/classes` / `/students` thu về đúng lớp / em (`lamMoiYThucTheo`) — trước mỗi "Đã xem" tải lại cả hồ sơ lớp đang mở. */
+/** N126 ㉖b (PTA rà #2541): MỘT URL Ý thức của HV (xem hết lịch sử) cho đầu hồ sơ, tab Ý thức, panel Xác nhận xử lý, Khai bậc, hộp thang — cùng bản đã tải, không thêm lượt `yThucHocVien`. */
+export const duongYThucHv = (id: number | string) => `/students/${id}/y-thuc?pham-vi=tat-ca`;
 export const lamMoiYThucCua = (pham: PhamViYThuc) => lamMoiYThucTheo(DUONG_LAM_MOI_Y_THUC, pham);
 
 /** OV-13d: chọn nhiều ở tab Ý thức lớp (`GET /classes/:id/y-thuc/lo`) — khớp `BangLo` / `KqEm` ở `server/src/yThuc/lo.ts`. */
