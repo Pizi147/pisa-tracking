@@ -163,7 +163,7 @@ export function DongLuot31({ ten, tom }: { ten: ReactNode; tom: TomTuyen }) {
 export type DongLs31 = { key: string; ngay: string; viPham: ReactNode; bac?: string | null; daXuLy: ReactNode; baoPh: { ngay: string } | string | null; vua?: boolean };
 
 /**
- * BẢNG LỊCH SỬ VI PHẠM (v31 b1 `.ls31`): "n lần" · lọc của nơi gọi (loại · nhóm · Lộ trình | Cả lịch sử) · bảng chung `Bang` Ngày · Vi phạm · Đã xử lý · Báo PH (< 640 px: thẻ).
+ * BẢNG LỊCH SỬ VI PHẠM (v31 b1 `.ls31`): "n lần" · lọc của nơi gọi (loại · nhóm · Lộ trình | Cả lịch sử) · bảng chung `Bang` Ngày · Vi phạm · Đã xử lý · Trao đổi với PH (N108 — mockup ghi "Báo PH") (< 640 px: thẻ).
  */
 export function BangLs31({ dong, loc }: { dong: DongLs31[]; /** Lọc loại · nhóm · phạm vi (nơi gọi — giữ của web cũ). */ loc?: ReactNode }) {
   return (
@@ -174,7 +174,7 @@ export function BangLs31({ dong, loc }: { dong: DongLs31[]; /** Lọc loại · 
       </div>
       <Bang ten={t('Lịch sử vi phạm')} khung={false} deu khoa={(x) => x.key} hang={dong} lopHang={(x) => (x.vua ? 'bg-[color:var(--accent-soft)]' : '')}
         rong={{ tieuDe: t('Chưa có vi phạm.') }}
-        cot={[{ key: 'ngay', nhan: t('Ngày'), kieu: 'chu' }, { key: 'vp', nhan: t('Vi phạm'), kieu: 'chu' }, { key: 'xl', nhan: t('Đã xử lý'), kieu: 'chu' }, { key: 'ph', nhan: t('Báo PH'), kieu: 'chu' }]}
+        cot={[{ key: 'ngay', nhan: t('Ngày'), kieu: 'chu' }, { key: 'vp', nhan: t('Vi phạm'), kieu: 'chu' }, { key: 'xl', nhan: t('Đã xử lý'), kieu: 'chu' }, { key: 'ph', nhan: t('Trao đổi với PH'), kieu: 'chu' }]}
         oCua={(x, c) => c.key === 'ngay' ? <span className="whitespace-nowrap tabular-nums">{ngay(x.ngay)}</span>
           : c.key === 'vp' ? x.viPham
           : c.key === 'xl' ? <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">{x.bac && <ChipBacNho nhan={x.bac} />}{x.daXuLy}</span>

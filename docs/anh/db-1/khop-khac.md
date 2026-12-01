@@ -42,6 +42,7 @@ Chủ SP 02/12 lượt 3 (nguyên văn): "những chỗ ở hồ sơ HV thì cũ
 - "i / n" nằm bên phải đầu panel (chỗ sẵn có của `KhungPanel`, như hồ sơ lớp ĐB-2), mockup đặt ở dòng phụ.
 - Khẩn đỏ cạnh hạn ở dòng: tóm tắt tuyến chưa có cờ Khẩn → chưa vẽ (cần máy chủ thêm `khan` vào `dangO` — để PR sau, ghi vào Việc để sau).
 - Lịch sử giữ lọc loại + Mọi nhóm (mockup không vẽ, mục 4 #27 ghi Giữ).
+- Cột "Báo PH" của mockup ghi "Trao đổi với PH" (luật N108 — phép quét `kiem-trao-doi-ph`).
 
 ## 4. Máy chủ
 - `tuyen.ts` `dangO`: thêm `viec` (việc lưu sẵn của bước) + `laToi` — cùng dữ liệu đã dựng, 0 câu thêm. Web: tên bước khớp việc trong "Việc cần làm" (`khopBuoc`, `NHOM_BUOC` chuyển vào `lamTaiCho.ts`, thêm `xu_ly`).

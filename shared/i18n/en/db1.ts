@@ -1,7 +1,6 @@
 /** ĐB-1 (mockup v31 b1–b6): hồ sơ HV › Ý thức & Phối hợp — khối Cấp bậc, Ý thức đang chờ, Phối hợp SOS theo lượt, Lịch sử vi phạm. Khoá = chữ Việt trên web. */
 export const EN_DB_1 = {
   '+{n} bước': '+{n} step(s)',
-  'Báo PH': 'Parents told',
   'Chi tiết vi phạm': 'Violation details',
   'Chưa có lượt Phối hợp SOS.': 'No SOS coordination rounds yet.',
   'Chưa có vi phạm.': 'No violations yet.',
