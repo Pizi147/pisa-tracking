@@ -56,6 +56,7 @@ export type ViolationView = {
   createdAt: string; updatedAt: string | null;
   /** TINH-HINH: "Chỉ nhắc nhở" — ngoài luật 3 vi phạm / 2 tuần, bậc, việc; nhãn "Nhắc nhở", trạng thái trung tính `da_ghi_nhan` (không hạn). */
   chiNhac: boolean;
+  rutLuc?: string;
   /** LG-12: người ghi yêu cầu GVCN xử lý · GVCN "Không xử lý" (null = chưa / đã Hoàn tác). */
   yeuCauXuLy: boolean;
   khongXuLy: { luc: string; lyDo: string; boiName: string | null } | null;
@@ -88,7 +89,7 @@ export function shapeViolation(r: any, em?: EmYThuc): ViolationView {
   const tm = tachTenMoTa(r.ten, r.description, r.category);
   const chiNhac = !!r.chi_nhac;
   /* Nhắc nhở không nằm trong cửa trạng thái (nạp `chi_nhac = 0`) — khỏi hỏi. */
-  const tt = chiNhac ? { t: 'da_ghi_nhan' as const, nhan: 'Nhắc nhở', han: null, quaHanNgay: null, lyDoQuaHan: null }
+  const tt = chiNhac ? { t: 'da_ghi_nhan' as const, nhan: r.rut_luc ? 'Đã rút · GV không phản hồi' : 'Nhắc nhở', han: null, quaHanNgay: null, lyDoQuaHan: null }
     : (em ?? trangThaiYThuc([r.student_id]).get(r.student_id)!).viPham.get(r.id);
   return {
     id: r.id,
@@ -105,6 +106,8 @@ export function shapeViolation(r: any, em?: EmYThuc): ViolationView {
     ghiNhanLuc: r.ghi_nhan_luc ?? null, ghiNhanBoiName: r.ghi_nhan_boi_name ?? null,
     createdAt: r.created_at, updatedAt: r.updated_at ?? null,
     chiNhac,
+    /* Tuyến quá hạn (N125): máy rút vì GV không phản hồi trả lại — không tính (như nhắc nhở), lịch sử ghi "Đã rút · GV không phản hồi · {ngày}". */
+    ...(r.rut_luc ? { rutLuc: r.rut_luc as string } : {}),
     yeuCauXuLy: !!r.yeu_cau_xu_ly,
     khongXuLy: r.khong_xu_ly_luc ? { luc: r.khong_xu_ly_luc, lyDo: r.khong_xu_ly_ly_do ?? '', boiName: r.khong_xu_ly_boi_name ?? null } : null,
   };
@@ -508,8 +511,9 @@ export function editViolation(p: Principal, id: number, patch: {
     db()
       /* Thành nhắc nhở: gỡ hạn xử lý đã chốt (chưa phản hồi) — nhắc nhở ngoài cửa trạng thái nên `chotHanXuLy` không tự gỡ. */
       .prepare(`UPDATE violations SET ten = ?, description = ?, category = ?, nhom_ds = ?, skill = ?, ky_nang_ds = ?, occurred_on = ?, chi_nhac = ?, updated_at = ?,
-                  han_xu_ly = CASE WHEN ? = 1 AND phan_hoi_ngay IS NULL THEN NULL ELSE han_xu_ly END WHERE id = ?`)
-      .run(ten, moTa, ...cotViPham(categories), ...cotViPham(skills), occurredOn, chiNhac ? 1 : 0, nowIso(), chiNhac ? 1 : 0, id);
+                  han_xu_ly = CASE WHEN ? = 1 AND phan_hoi_ngay IS NULL THEN NULL ELSE han_xu_ly END,
+                  rut_luc = CASE WHEN ? = 0 THEN NULL ELSE rut_luc END WHERE id = ?`)   // N125: vi phạm máy rút đổi lại thành vi phạm thường = ghi lại → tính
+      .run(ten, moTa, ...cotViPham(categories), ...cotViPham(skills), occurredOn, chiNhac ? 1 : 0, nowIso(), chiNhac ? 1 : 0, chiNhac ? 1 : 0, id);
     for (const [field, from, to] of changes) addHistory(id, field, from, to, p.userId);
     chotHanXuLy([row.student_id]);
     writeAudit({

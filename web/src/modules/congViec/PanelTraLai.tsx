@@ -106,19 +106,25 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
       } else if (c === 'xoa' && vp) {
         await xoaViPham(toast, vp.id);   // đường xoá sẵn có: toast Hoàn tác + Đã xoá 30 ngày; máy chủ tự đóng yêu cầu "đã xoá"
       } else if (c === 'thu_hoi' && d.measureId) {
-        await api.post(`/discipline-measures/${d.measureId}/thu-hoi`, { lyDo: lyDoTh.trim() });
+        /* N125 ①: thu hồi áp ngay (không Head duyệt) — Hoàn tác 60 giây. */
+        const mid = d.measureId;
+        await api.post(`/discipline-measures/${mid}/thu-hoi`, { lyDo: lyDoTh.trim() });
         invalidate('/yeu-cau');
-        toast.push('ok', t('Đã gửi Head thu hồi'));
+        toast.hoanTac(t('Đã thu hồi'), () => {
+          api.post(`/discipline-measures/${mid}/thu-hoi/hoan-tac`).then(() => { invalidate('/yeu-cau'); reload(); gv.reload(); onDaLam(); toast.push('ok', t('Đã hoàn tác')); },
+            (e: any) => toast.push('error', e?.message ?? t('Không hoàn tác được')));
+        }, { ms: HOAN_TAC_MS });
       }
       sau();
       return true;
     } catch (e: any) { setTt('loi'); setLoi(e?.message ?? null); return false; }
   };
 
-  const nutChinh = c === 'giu' ? t('Gửi trả lời') : c === 'xoa' ? t('Xoá vi phạm') : c === 'thu_hoi' ? t('Gửi Head duyệt') : t('Gửi lại');
-  const quyChe = !lamDuoc ? null : c === 'sua' ? t('TVV nhận tin · Trao đổi với PH hạn mới 5 ngày · giữ bậc')
-    : c === 'giu' ? t('TVV nhận trả lời · Trao đổi với PH hạn mới 5 ngày')
-    : c === 'xoa' ? t('Vào Đã xoá 30 ngày · khôi phục được') : t('Head duyệt → "Đã thu hồi" · giữ dòng + lịch sử');
+  const nutChinh = c === 'giu' ? t('Gửi trả lời') : c === 'xoa' ? t('Xoá vi phạm') : c === 'thu_hoi' ? t('Thu hồi') : t('Gửi lại');
+  /* Tuyến quá hạn (spec 02/12 4.1): việc chính hoãn hạn một kiểu — hôm nay + 3 ngày (không rút ngắn); thu hồi không cần duyệt (N125). */
+  const quyChe = !lamDuoc ? null : c === 'sua' ? t('TVV nhận tin · Trao đổi với PH hạn mới 3 ngày · giữ bậc')
+    : c === 'giu' ? t('TVV nhận trả lời · Trao đổi với PH hạn mới 3 ngày')
+    : c === 'xoa' ? t('Vào Đã xoá 30 ngày · khôi phục được') : t('Áp ngay → "Đã thu hồi" · giữ dòng + lịch sử · Hoàn tác 60 giây');
   const chan = lamDuoc ? {
     huy: null, daSua: daGo, conThieu: lf.conThieu(loiO),
     trai: tt === 'loi' ? <ChuLuu tt="loi" loi={loi} /> : tt === 'dang' ? <ChuLuu tt="dang" /> : daGo ? <ChuLuu tt="nhap" /> : null,

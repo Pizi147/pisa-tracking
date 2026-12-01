@@ -89,7 +89,7 @@ export async function runPrSuaNoRaTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ LUAT-5 (thẻ thu hồi)
   const intake = await import('../classes/intake.ts');
-  const { boLichTuTao } = await import('./luotThu.ts');
+  const { boLichTuTao, xinThuHoiCho, napXinThuHoi } = await import('./luotThu.ts'); await napXinThuHoi();   // N125: thẻ chờ (đường cũ còn khi Head Huỷ quyết định)
   const viol: any = await import('../yThuc/violations.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
   const yc: any = await import('../duyet/yeuCau.ts');
@@ -110,44 +110,32 @@ export async function runPrSuaNoRaTests(t: YThucTestKit) {
   const theThuHoi = (id: number) => all("SELECT * FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_loai = 'discipline_measure' AND doi_tuong_id = ? ORDER BY id", id);
   const trangThai = (id: number) => one('SELECT status FROM discipline_measures WHERE id = ?', id)?.status ?? null;
 
-  check('S3 thẻ thu hồi QL từ chối, GVCN gửi lại (thẻ mới chờ) → thẻ cũ không có "Huỷ quyết định"; gọi huỷ → 400 có lý do, thẻ mới + lần xử lý giữ nguyên', () => thu(() => {
+  /* N125 (rà #2503 (4)): thẻ thu hồi không còn "chờ" — Head huỷ quyết định đóng thẻ, thu hồi lại tạo thẻ lịch sử mới (không vỡ chỉ mục một-thẻ-chờ). */
+  check('S3 (N125) Head huỷ quyết định thu hồi → lần về, thẻ đóng; GVCN thu hồi lại → thẻ mới (lịch sử), không vỡ chỉ mục; huỷ thẻ đã đóng → 400', () => thu(() => {
     const sid = moiEm(); const [v1] = nVp(sid, 1);
     const r1 = xuLy(gvcn, sid, [v1]);
     xu.thuHoiXuLy(gvcn, r1.id, { lyDo: 'HV không vi phạm' });
     const cu = theThuHoi(r1.id)[0].id;
-    yc.tuChoiYeuCau(ql, cu, 'Vi phạm đúng');
-    xu.thuHoiXuLy(gvcn, r1.id, { lyDo: 'Gửi lại kèm bằng chứng' });
-    const moi = theThuHoi(r1.id).find((x) => x.trang_thai === 'cho').id;
-    const daXuLy = yc.hopChoDuyet(ql, { xem: 'da-xu-ly' }).the.find((x: any) => x.id === cu);
-    assert(daXuLy && !daXuLy.coTheHuy, `thẻ cũ không được hiện nút huỷ: ${JSON.stringify(daXuLy?.coTheHuy)}`);
-    assert(ma(() => yc.huyQuyetDinh(ql, cu)) === 400, 'huỷ thẻ cũ phải 400 (không vỡ chỉ mục)');
-    assert(one('SELECT trang_thai s FROM yeu_cau_duyet WHERE id = ?', moi).s === 'cho' && one('SELECT trang_thai s FROM yeu_cau_duyet WHERE id = ?', cu).s === 'tu_choi', 'hai thẻ giữ nguyên');
-    assert(trangThai(r1.id) === 'done', 'lần xử lý giữ nguyên');
-    /* Không có thẻ mới chờ → huỷ từ chối vẫn được (mẫu PR-LUI-a2 không đổi). */
-    yc.rutYeuCau(gvcn, moi);
-    assert(yc.hopChoDuyet(ql, { xem: 'da-xu-ly' }).the.find((x: any) => x.id === cu)?.coTheHuy === true, 'rút thẻ mới → thẻ cũ huỷ được');
     yc.huyQuyetDinh(ql, cu);
-    assert(one('SELECT trang_thai s FROM yeu_cau_duyet WHERE id = ?', cu).s === 'cho', 'huỷ quyết định → thẻ về chờ');
+    assert(trangThai(r1.id) === 'done' && one('SELECT trang_thai s FROM yeu_cau_duyet WHERE id = ?', cu).s === 'tu_dong', 'huỷ: lần về, thẻ đóng');
+    assert(ma(() => yc.huyQuyetDinh(ql, cu)) === 400, 'huỷ thẻ đã đóng → 400');
+    xu.thuHoiXuLy(gvcn, r1.id, { lyDo: 'Gửi lại kèm bằng chứng' });
+    assert(trangThai(r1.id) === 'thu_hoi' && theThuHoi(r1.id).length === 2 && theThuHoi(r1.id)[1].trang_thai === 'duyet', 'thu hồi lại: thẻ lịch sử mới');
   }));
 
-  check('S4 GVCN sửa vi phạm của lần xử lý khi thẻ thu hồi còn chờ → thẻ nói đúng số hiện tại; duyệt lưu số lúc duyệt', () => thu(() => {
+  check('S4 (N125) GVCN sửa vi phạm rồi thu hồi → thẻ lịch sử lưu đúng số lúc áp (2 vi phạm, bậc về)', () => thu(() => {
     const sid = moiEm(); const [v1, v2, v3] = nVp(sid, 3);
     xuLy(gvcn, sid, [v1]); const r2 = xuLy(gvcn, sid, [v2]);
-    xu.thuHoiXuLy(gvcn, r2.id, { lyDo: 'Bấm nhầm' });
-    const moTa = () => yc.theCuaDoiTuong('discipline_measure', [r2.id]).find((c: any) => c.loai === 'thu_hoi_y_thuc');
-    assert(/1 vi phạm về chưa xử lý/.test(moTa().neuDuyet), moTa().neuDuyet);
     xu.suaViPhamXuLy(gvcn, r2.id, { violationIds: [v2, v3] });
-    assert(/2 vi phạm về chưa xử lý/.test(moTa().neuDuyet) && moTa().phu === '2 vi phạm', `sau sửa: ${moTa().neuDuyet} · ${moTa().phu}`);
-    const hop = yc.hopChoDuyet(ql, {}).the.find((x: any) => x.loai === 'thu_hoi_y_thuc' && x.doiTuongId === r2.id);
-    assert(hop && /2 vi phạm/.test(hop.neuDuyet), `hộp QL: ${hop?.neuDuyet}`);
-    yc.duyetYeuCau(ql, theThuHoi(r2.id)[0].id);
-    assert(JSON.parse(theThuHoi(r2.id)[0].du_lieu).soViPham === 2, 'thẻ đã duyệt lưu 2 vi phạm');
+    xu.thuHoiXuLy(gvcn, r2.id, { lyDo: 'Bấm nhầm' });
+    const d = JSON.parse(theThuHoi(r2.id)[0].du_lieu);
+    assert(d.soViPham === 2 && d.bacVe === 1, `thẻ lưu số lúc áp: ${JSON.stringify(d)}`);
   }));
 
   check('S5 GVCN gửi thẻ rồi rời lớp → không sửa / rút được thẻ thu hồi và đề xuất Gửi QL (403); QL vẫn từ chối / duyệt được', () => thu(() => {
     const sid = moiEm(); const [v1] = nVp(sid, 1);
     const r1 = xuLy(gvcn, sid, [v1]);
-    xu.thuHoiXuLy(gvcn, r1.id, { lyDo: 'Bấm nhầm' });
+    xinThuHoiCho(conn, gvcn, r1.id, 'Bấm nhầm');
     const th = theThuHoi(r1.id)[0].id;
     /* Em thứ hai: đề xuất "Gửi QL" (thẻ y_thuc, không tăng bậc — mẫu L5-9) còn chờ. */
     const em2 = moiEm(); const [w1, w2] = nVp(em2, 2);

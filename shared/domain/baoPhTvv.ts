@@ -43,6 +43,12 @@ export const hanChuNhat = (sinh: string): string => {
 export const quaHanBaoPh = (han: string | null | undefined, homNay: string, choGvSua?: unknown): boolean => !choGvSua && !!han && han < homNay;
 /** TL-1 (N61): hạn GV xử lý vi phạm bị trả lại — `tra_lai_vi_pham` (gốc 3) ngày tính cả ngày trả, theo bản tại ngày trả. */
 export const hanTraLai = (ngay: string): string => addDaysIso(ngay, hanTai('tra_lai_vi_pham', ngay).ngay - 1);
+/** Tuyến quá hạn (spec 02/12 4.1): GV im lặng quá 2 ngày SAU hạn hiệu lực của việc trả lại → máy tự rút / tự thu hồi (gốc: ngày 5 tính cả ngày trả). */
+export const NGAY_SAU_HAN_TU_RUT = 2;
+/** Hoãn hạn một kiểu (spec 4.1): việc con chốt → hạn việc chính = muộn hơn (hạn cũ, `hanTheoNgay(ngày chốt, 3)`). */
+export const NGAY_HOAN_VIEC_CON = 3;
+/** Khoá `demo_config` migrate tuyến quá hạn (PR-A): trả lại đang mở đã quá mốc tự rút lúc lên bản → hạn mới từ ngày lên bản (một lần). */
+export const KHOA_TRA_LAI_MOC = 'pr_tra_lai_moc_da_chay';
 
 /**
  * QTV2 (PTA): số ngày cộng của BẢN LÚC SINH việc (không phải bản tại ngày hạn). `han` = ngày sinh + N(bản tại ngày sinh) → thử từng N của các bản:

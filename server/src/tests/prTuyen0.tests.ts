@@ -139,17 +139,18 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     assert(x.dangO?.ten === 'TVV báo lại PH' && x.dangO.nguoi === tvv.fullName, `đang ở: ${JSON.stringify(x.dangO)}`);
   }));
 
-  await checkAsync('TUYEN0-4 · TRẢ LẠI: TVV trả lần xử lý → "Lần xử lý bị trả lại" (GVCN, đang) + Trao đổi với PH ⏸ Chờ GV sửa; gửi lại → Trao đổi với PH chạy tiếp', () => thu(() => {
+  /* Tuyến quá hạn (spec 02/12 4.2): trả lại là VIỆC CON của Trao đổi với PH — đứng sau bước đó, `cha` = 'bao_ph'. */
+  await checkAsync('TUYEN0-4 · TRẢ LẠI: TVV trả lần xử lý → Trao đổi với PH ⏸ Chờ GV sửa + việc con "Lần xử lý bị trả lại" (GVCN, đang); gửi lại → Trao đổi với PH chạy tiếp', () => thu(() => {
     const sid = moiEm();
     const { mid, bpId } = xuLy(sid);
     const r = tl.traLai(tvv, { measureId: mid, lyDo: 'Ghi rõ HV nói chuyện vào lúc nào trong giờ' });
     const a = tuyen(tvv, 'vi_pham', mid);
-    assert(ten(a) === 'GV ghi 1 vi phạm:xong → GVCN xử lý:xong → GVCN sửa lần xử lý:dang → TVV trao đổi với PH:tam_dung', `trả lại: ${ten(a)}`);
-    assert(a.buoc[2].nguoi === gvcn.fullName && a.buoc[3].chiTiet === 'Chờ GV sửa' && a.buoc[3].han === null, `bước trả lại / tạm dừng: ${JSON.stringify(a.buoc.slice(2))}`);
+    assert(ten(a) === 'GV ghi 1 vi phạm:xong → GVCN xử lý:xong → TVV trao đổi với PH:tam_dung → GVCN sửa lần xử lý:dang', `trả lại: ${ten(a)}`);
+    assert(a.buoc[3].nguoi === gvcn.fullName && a.buoc[3].cha === 'bao_ph' && a.buoc[2].chiTiet === 'Chờ GV sửa' && a.buoc[2].han === null, `bước trả lại / tạm dừng: ${JSON.stringify(a.buoc.slice(2))}`);
     assert(tu.tuyenCuaViec(tvv, 'tra_lai', r.id)?.khoa === String(mid) && tu.tuyenCuaViec(tvv, 'bao_ph', bpId)?.khoa === String(mid), 'việc trả lại / Trao đổi với PH → cùng tuyến lần xử lý');
     tl.guiLaiTraLai(gvcn, r.id, {});
     const b = tuyen(gvcn, 'vi_pham', mid);
-    assert(ten(b) === 'GV ghi 1 vi phạm:xong → GVCN xử lý:xong → GVCN sửa lần xử lý:xong → TVV trao đổi với PH:dang', `gửi lại: ${ten(b)}`);
+    assert(ten(b) === 'GV ghi 1 vi phạm:xong → GVCN xử lý:xong → TVV trao đổi với PH:dang → GVCN sửa lần xử lý:xong', `gửi lại: ${ten(b)}`);
     assert(theoDoi(gvcn).find((d) => d.khoa === String(mid))?.nhan === `Đang ở TVV trao đổi với PH · ${tvv.fullName}`, 'GVCN gửi lại → theo dõi tuyến');
   }));
 

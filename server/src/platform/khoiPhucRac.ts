@@ -4,7 +4,8 @@ import { PERMISSIONS } from '../../../shared/domain/index.ts';
 import { can, require_, type Principal } from '../permissions.ts';
 import { dongBoTrangThaiCase } from '../cases/sosState.ts';
 import { cachXoaCase, loadCase, quyenXoaPa } from '../cases/cases.ts';
-import { EDIT_VIOLATION_MESSAGE, canEditViolation, requireViewStudent } from '../yThuc/access.ts';
+import { EDIT_VIOLATION_MESSAGE, canEditViolation, canManageDiscipline, requireViewStudent } from '../yThuc/access.ts';
+import { GHI_CHU_KHOI_PHUC_XU_LY, khoiPhucXuLyHuy } from '../yThuc/tuyenQuaHan.ts';
 import { chotHanXuLy } from '../yThuc/trangThai.ts';
 import { khoiPhucTraLaiKhiXoa, type TraLaiKhiXoa } from '../yThuc/traLai.ts';
 import { ownerAccess } from './attachments.ts';
@@ -18,7 +19,7 @@ import { GIU_NGAY, docMucRac, khoiPhucMuc, kiemGoc, type DuLieuRac, type MucRac 
  * Danh sách "Đã xoá" (Quản trị) chỉ hiện mục người xem khôi phục được (Quản trị: mọi mục, kể cả đã khôi phục / hết hạn).
  */
 const BANG_CHINH: Record<MucRac['loai'], string> = { case: 'sos_cases', pa: 'case_interventions', ket_qua_pa: 'case_followups', vi_pham: 'violations', tep: 'attachments', hoc_vien: 'students', lop: 'classes',
-  tutor: 'tutors', nhan_xet_tutor: 'tutor_nhan_xet', viec: 'tasks' };
+  tutor: 'tutors', nhan_xet_tutor: 'tutor_nhan_xet', viec: 'tasks', xu_ly: 'discipline_measures' };
 const duLieu = (m: MucRac) => JSON.parse(m.du_lieu) as DuLieuRac;
 const dongGoc = (m: MucRac, bang: string) => duLieu(m).ban.find((b) => b.k === 'xoa' && b.bang === bang)?.dong[0] as any;
 
@@ -60,6 +61,11 @@ function kiemQuyen(p: Principal, m: MucRac): void {
     if (paDaDao && iv.updated_at > m.xoa_luc) {
       throw conflict('PA đã thay đổi sau khi xoá kết quả — không khôi phục được; ghi lại kết quả nếu cần.');
     }
+  } else if (m.loai === 'xu_ly') {
+    /* N125 ②: như sửa lần xử lý — GVCN lớp em / Head (`discipline.manage`) theo em HIỆN TẠI. */
+    const x = dongGoc(m, 'discipline_measures');
+    requireViewStudent(p, x.student_id);
+    if (!canManageDiscipline(p, x.student_id)) throw forbidden('Chỉ GVCN lớp HV đang học hoặc Head khôi phục được lần xử lý này.');
   } else if (m.loai === 'vi_pham') {
     const v = dongGoc(m, 'violations');
     requireViewStudent(p, v.student_id);
@@ -73,20 +79,21 @@ function kiemQuyen(p: Principal, m: MucRac): void {
 /** Gốc còn đúng + có quyền (danh sách chỉ đọc — lỗi nào cũng là "không khôi phục được"). */
 const coQuyen = (p: Principal, m: MucRac) => { try { kiemGoc(db(), duLieu(m)); kiemQuyen(p, m); return true; } catch { return false; } };
 
-export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string; doiTuongId: number } {
+export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string; doiTuongId: number; ghiChu?: string } {
   const m = docMucRac(id);
   if (!m.het_han_luc && !m.khoi_phuc_luc) {
     kiemGoc(db(), duLieu(m));   // trước quyền: quyền xét theo bản ghi cha — phải đúng bản ghi lúc xoá
     kiemQuyen(p, m);
   }
-  const moiId = khoiPhucMuc(p.userId, m, BANG_CHINH[m.loai], (conn) => {
+  const moiId = khoiPhucMuc(p.userId, m, BANG_CHINH[m.loai], (conn, anh) => {
+    if (m.loai === 'xu_ly') khoiPhucXuLyHuy(m.id, Number(anh.get('discipline_measures')?.get(m.doi_tuong_id) ?? m.doi_tuong_id));
     if (m.loai === 'pa') dongBoTrangThaiCase(dongGoc(m, 'case_interventions').case_id);
     if (m.loai === 'ket_qua_pa') dongBoTrangThaiCase(dongGoc(m, 'case_followups').case_id);   // N37: Case đã hoàn thành giữ nguyên (xoá PA không chặn Case xong)
     if (m.loai === 'vi_pham') chotHanXuLy([dongGoc(m, 'violations').student_id]);
     /* P1-03 (AUDIT-2111): yêu cầu trả lại đã về "mở" theo bản chụp → Trao đổi với PH "Chờ GV sửa", hạn như trước, TVV nhận tin. */
     if (m.loai === 'vi_pham') khoiPhucTraLaiKhiXoa(duLieu(m).phu?.traLai as TraLaiKhiXoa | undefined, p.userId, m.id);
   });
-  return { ok: true, loai: m.loai, doiTuongId: moiId };
+  return { ok: true, loai: m.loai, doiTuongId: moiId, ...(m.loai === 'xu_ly' ? { ghiChu: GHI_CHU_KHOI_PHUC_XU_LY } : {}) };
 }
 
 const TRAN_DS_RAC = 300;

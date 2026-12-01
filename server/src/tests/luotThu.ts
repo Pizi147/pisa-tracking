@@ -61,3 +61,16 @@ export function duXacNhan<T extends Record<string, any>>(conn: any, ivId: number
   if (iv.kind === 'tutor' && iv.so_buoi == null && input.soBuoi === undefined) them.soBuoi = 4;
   return { ...input, ...them };
 }
+
+/**
+ * N125 (chủ SP 02/12): GVCN Thu hồi nay áp NGAY. Phép kiểm cũ của đường thẻ "xin thu hồi" CHỜ Head (vẫn còn: thẻ về "chờ" khi Head Huỷ quyết định,
+ * thẻ gửi trước lúc lên bản) dựng thẻ chờ như đường GVCN cũ — không áp thu hồi.
+ */
+/* KHÔNG nhập tĩnh `duyet/yeuCau.ts`: run.ts nhập tệp này trước khi mỗi nhóm đặt đường DB riêng — kéo module DB nạp sớm làm các nhóm khoá chung một tệp. */
+let taoYeuCau: typeof import('../duyet/yeuCau.ts').taoYeuCau;
+export async function napXinThuHoi(): Promise<void> { ({ taoYeuCau } = await import('../duyet/yeuCau.ts')); }
+export function xinThuHoiCho(conn: any, p: { userId: number }, measureId: number, lyDo: string): number {
+  const m = conn.prepare('SELECT student_id, kind, custom_name FROM discipline_measures WHERE id = ?').get(measureId) as any;
+  return taoYeuCau(conn, { loai: 'thu_hoi_y_thuc', doiTuongLoai: 'discipline_measure', doiTuongId: measureId, hocVienId: m.student_id, nguoiXin: p.userId, lyDo,
+    duLieu: { kind: m.kind, customName: m.custom_name ?? null } })!;
+}

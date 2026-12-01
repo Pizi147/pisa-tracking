@@ -94,6 +94,8 @@ export type DinhNghiaLoai = {
    * `huyDuoc`: thẻ nào trong lô (đã quyết, trong ngày) bảng nguồn còn cho huỷ — MỘT câu, cho cờ `coTheHuy` ở tab Đã xử lý.
    */
   khiHuy?: (p: Principal, yc: YeuCauRow) => void;
+  /** Có `khiHuy`: huỷ quyết định xong thì thẻ ĐÓNG (`tu_dong` + lý do này) thay vì về "chờ" — loại không còn bước duyệt (N125: thu hồi áp ngay). */
+  huyThanhDong?: string;
   /**
    * RKC-3c (PTA 07/11): loại có `dao` mà dữ liệu ĐÃ ĐỔI sau quyết định (bản ghi đảo không đảo được / `chan`) hoặc quyết định ghi trước khi có Hoàn tác →
    * thay vì 409, hộp HỎI `cau` rồi gọi `lam` áp lại trạng thái trước quyết định TỪ HIỆN TẠI (đi thẳng). `g` = bản ghi đảo nếu có.
@@ -914,6 +916,8 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     khiRut: (p, yc) => kiemNguoiGuiYThuc(p, yc.doi_tuong_id),
     hoanTacRut: { kiem: (p, yc) => kiemNguoiGuiYThuc(p, yc.doi_tuong_id) },
     khiHuy: (p, yc) => { if (yc.trang_thai === 'duyet') huyThuHoiYThuc(p, yc.doi_tuong_id); },
+    /* N125 ① (rà #2503 (4)): thu hồi không còn bước duyệt — Head huỷ quyết định = lần xử lý về như cũ, thẻ đóng (về "chờ" thì lượt quét sẽ áp lại). */
+    huyThanhDong: 'Head huỷ quyết định — lần xử lý về như cũ',
     huyDuoc: (conn, ds) => {
       const st = napTheoDoiTuong(conn, ds, `SELECT m.id, m.status FROM discipline_measures m WHERE m.id IN (?)`);
       return new Set(ds.filter((y) => {

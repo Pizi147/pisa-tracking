@@ -175,6 +175,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   const { migratePrTinhHinh } = await import('../migrate/prTinhHinh.ts');
   const { migratePrYeuCauXuLy: migLg12 } = await import('../migrate/prYeuCauXuLy.ts');
   const { migratePrViPhamNhieu } = await import('../migrate/prViPhamNhieu.ts');
+  const { migratePrTuyenQuaHan } = await import('../migrate/prTuyenQuaHan.ts');
   const { themCotPrBaoPh0 } = await import('../migrate/prBaoPh0.ts');
   const { themCotPrTepXuLy } = await import('../migrate/prTepXuLy.ts');
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -188,7 +189,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
       .replace(/,\n  -- BAOPH-0 \(N72 ⑥, 4\.6\): giao việc[^\n]*\n  phu_trach_id[^\n]*\n  -- TEP-XU-LY[^\n]*\n  tep_bo TEXT\n\);/, '\n);')
       .replace(/CREATE INDEX IF NOT EXISTS idx_dm_giao [^\n]*\n/, '')
       /* VI-PHAM-NHIEU (N82): hai cột thêm SAU LG-12 — cắt trước nhất; so cột chạy lại migratePrViPhamNhieu sau LG-12. */
-      .replace(/,\n  -- VI-PHAM-NHIEU \(N82[\s\S]*?ky_nang_ds TEXT\n\);/, '\n);')
+      .replace(/,\n  -- VI-PHAM-NHIEU \(N82[\s\S]*?(?:ky_nang_ds|rut_luc) TEXT\n\);/, '\n);')   // + tuyến quá hạn: rut_luc
       /* LG-12: bốn cột thêm SAU TINH-HINH — cắt trước nhất; so cột chạy lại migratePrYeuCauXuLy sau cùng. */
       .replace(/,\n  -- LG-12 \(chủ SP lời 47, 48\)[\s\S]*?khong_xu_ly_vuot INTEGER NOT NULL DEFAULT 0\n\);/, '\n);')   // + DUONG-LUI-2 khong_xu_ly_vuot (cùng migratePrYeuCauXuLy)
       /* TINH-HINH: cột thêm SAU Pb2-b — cắt trước; so cột chạy lại migratePrTinhHinh sau. */
@@ -219,6 +220,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     migratePrTinhHinh(m, []);
     migLg12(m, []);
     migratePrViPhamNhieu(m, []);
+    migratePrTuyenQuaHan(m, []);   // tuyến quá hạn: violations.rut_luc (cột cuối)
     themCotPrBaoPh0(m, []);   // BAOPH-0: bước cuối thêm cột discipline_measures
     themCotPrTepXuLy(m, []);   // TEP-XU-LY: cột cuối discipline_measures
     const moi = new SqliteDb(':memory:');

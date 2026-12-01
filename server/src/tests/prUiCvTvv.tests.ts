@@ -13,7 +13,7 @@ export async function runPrUiCvTvvTests(t: any) {
   const intake: any = await import('../classes/intake.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const { loadPrincipal } = await import('../permissions.ts');
-  const { boLichTuTao } = await import('./luotThu.ts');
+  const { boLichTuTao, xinThuHoiCho, napXinThuHoi } = await import('./luotThu.ts'); await napXinThuHoi();   // N125: thẻ chờ (đường cũ còn khi Head Huỷ quyết định)
   const viol: any = await import('../yThuc/violations.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
   const bp: any = await import('../yThuc/baoPhTvv.ts');
@@ -102,7 +102,7 @@ export async function runPrUiCvTvvTests(t: any) {
       assert(x.boiCanh.nguoiLuu === gvcn.fullName && x.boiCanh.lop === LOP && !!x.boiCanh.luuLuc, JSON.stringify(x.boiCanh));
       assert(x.boiCanh.noiDung === 'Đi học muộn (07/09, 08/09, 09/09). Nhắc nhở lần 1', x.boiCanh.noiDung);
       assert(x.thuHoiCho === null, 'chưa xin thu hồi');
-      xu.thuHoiXuLy(gvcn, v.measureId, { lyDo: 'Nhầm ngày' });
+      xinThuHoiCho(conn, gvcn, v.measureId, 'Nhầm ngày');
       const y = bp.xemViecBaoPh(a, v.viecId);
       assert(y.thuHoiCho?.lyDo === 'Nhầm ngày' && y.trangThai === 'xong' && y.lan.length === 1, JSON.stringify({ t: y.thuHoiCho, tt: y.trangThai }));
     }));

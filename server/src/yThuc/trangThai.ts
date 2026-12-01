@@ -176,7 +176,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     const dsVp = vp.get(sid) ?? [];
     /* LUAT-5: tách lần đã thu hồi MỘT lần ở đây — mọi nơi đọc `xuLy` (bậc, vi phạm, chuỗi, đề xuất, Phân tích, Công việc) tự bỏ nó. */
     const tatCaXl = [...(xl.get(sid)?.values() ?? [])];
-    const dsXl = tatCaXl.filter((m) => m.status !== 'thu_hoi');
+    const dsXl = tatCaXl.filter((m) => m.status !== 'thu_hoi' && m.status !== 'huy');   // N125 ②: lần huỷ (hết vi phạm) không tính bậc
     const theoVp = new Map<number, ViPhamVao['xuLy']>();
     for (const m of dsXl) {
       for (const v of m.violationIds) {

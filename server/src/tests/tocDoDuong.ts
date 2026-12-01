@@ -2339,6 +2339,8 @@ export const TRAN_BAO_PH_LO_CL = { cau: 30, dong: 200 };
 /** Rà #2273 P2-2: Head / Quản trị — lọc theo danh sách Trao đổi với PH "Tất cả" trong phạm vi (dòng theo số việc mở của chi nhánh). Đo 27/11: QL 6 em 19 câu · 205 dòng. */
 export const TRAN_BAO_PH_LO_QL = { cau: 25, dong: 400 };   // đo 27/11: 1 em 15 câu · 30 dòng · 6 em 17 câu · 115 dòng → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉)
 /** KHAN (N84): bật / tắt Khẩn cấp việc giao tay (`POST /giao-viec/:loai/:id/khan`, đường mới — kiểm quyền, ghi, lịch sử, tin, trả chi tiết). Đo 30/11: bật 24 · tắt 23 câu → câu đo + 6. */
+/** N125 (PR-A tuyến quá hạn): GVCN Thu hồi áp ngay (`POST /discipline-measures/:id/thu-hoi`) · Hoàn tác 60 giây (`…/thu-hoi/hoan-tac`) — đo → trần ở prTuyenQuaHan TQH-7. */
+export const TRAN_THU_HOI = { thuHoi: 53, hoanTac: 44 };   // đo 02/12: thu hồi 47 câu (cùng đường Head thu hồi thẳng sẵn có) · Hoàn tác 38 → đo + 6
 export const TRAN_KHAN = { bat: { cau: 30 }, tat: { cau: 29 } };
 /**
  * CV-M2a: GET khối panel việc giao (+ Hoàn thành, Kết quả — cùng câu mô tả) · khối việc con SOS (+ Mô tả việc chính, `chaCuaLuot` khi mở) · PUT …/chu Kết quả (trả phần

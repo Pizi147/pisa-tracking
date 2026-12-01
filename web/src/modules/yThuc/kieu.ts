@@ -66,8 +66,8 @@ export type DongThoiGianYt =
       /** Lưu trữ (26/11): vi phạm Dừng. */ dung?: boolean;
       /** Y-THUC-V2: mã môn (chip) + mô tả cắt ngắn (hộp rê). */
       skill: string | null; moTa: string;
-      /** TINH-HINH: "Chỉ nhắc nhở" (ngoài luật, không việc). */
-      chiNhac?: boolean }
+      /** TINH-HINH: "Chỉ nhắc nhở" (ngoài luật, không việc). N125: `rutLuc` = máy rút vì GV không phản hồi trả lại (không tính). */
+      chiNhac?: boolean; rutLuc?: string }
   | { loai: 'xu-ly'; id: number; studentId: number; ten: string; ngay: string; nhan: string; kind: string; status: string;
       statusLabel: string; soViPham: number; nguoi: string | null; soTep: number;
       /** UI-3 (mockup K6): tên vi phạm của lần · Trao đổi với PH của lần (null = không có việc). */
