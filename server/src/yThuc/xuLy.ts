@@ -721,7 +721,8 @@ export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chu
     /* UI-3 (mockup U10 K3): "Người xử lý" — GVCN lớp em đang học (một câu, chỉ khi có). */
     gvcn: mot.gvcn ?? null,
     macDinh: macDinhTick(viPham.map((v) => ({ id: v.id, t: v.trangThai, occurredOn: v.occurredOn })), homNay),
-    dongThoiGian: dongThoiGian([studentId], trang, { chiTrongChuoi: phamVi === 'chuoi', p, homNay }),
+    /* N126 ㉖b: "Cả lịch sử" đánh dấu dòng ngoài chuỗi (`trongChuoi`) — hồ sơ HV xem HẾT, dòng cũ mờ + nhãn lớp. */
+    dongThoiGian: dongThoiGian([studentId], trang, { chiTrongChuoi: phamVi === 'chuoi', danhDauChuoi: phamVi === 'tat-ca', p, homNay }),
     hang: (({ xuLyGanNhat, tuChoi, thuHoi, baoPh }) => ({ xuLyGanNhat, tuChoi, thuHoi, baoPh }))(hangCuaEm(p, em, hv.full_name, hv.student_code, homNay)),
     tinhHinh: tinhHinhCuaEm(p, [studentId], homNay),
     /** Mockup v20 D1 "Lưu xong: TVV … nhận việc báo PH": TVV phụ trách em (cùng câu đọc học viên, không thêm câu). */

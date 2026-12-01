@@ -258,12 +258,17 @@ const ngayCach = (tu: string, den: string) => Math.round((Date.parse(`${den.slic
  *   · LG-12: vi phạm được YÊU CẦU xử lý, GVCN chưa "Không xử lý" → bắt buộc từ `reportedOn` (hạn như luật 3). Đã "Không xử lý" thì chỉ còn đếm luật 3.
  *   · Tính từ `reportedOn`, không đọc hôm nay, nên "dính" tự nhiên: tuần sau vẫn bắt buộc. Sửa/xoá vi phạm thì tự tính lại (Q1).
  */
+/** CỬA SỔ LUẬT 3 VI PHẠM / 2 TUẦN: vi phạm ghi ngày `ngay` đếm cùng các vi phạm xảy ra từ Thứ Hai tuần trước (MỘT hàm cho luật, tick mặc định, khối chờ). */
+export const dauCuaSoLuat3 = (ngay: string): string => addDaysIso(mondayOfDate(ngay), -7);
+/** N126 ㉖a (chủ SP 02/12): vi phạm "Đã xem" còn cộng được thành 3 vi phạm / 2 tuần với vi phạm ghi HÔM NAY → vẫn ở khối "Ý thức đang chờ" (dấu ✓). */
+export const conTrongCuaSoLuat3 = (occurredOn: string, homNay: string): boolean => occurredOn.slice(0, 10) >= dauCuaSoLuat3(homNay);
+
 export function batBuocTu(ds: readonly ViPhamVao[]): Map<number, string> {
   const out = new Map<number, string>();
   const dat = (id: number, ngay: string) => { const cu = out.get(id); if (!cu || ngay < cu) out.set(id, ngay); };
   const chua = ds.filter((v) => !daDong(v)).sort((a, b) => a.reportedOn.localeCompare(b.reportedOn) || a.id - b.id);
   for (const v of chua) {
-    const tu = addDaysIso(mondayOfDate(v.reportedOn), -7);
+    const tu = dauCuaSoLuat3(v.reportedOn);
     const cung = chua.filter((u) => u.reportedOn <= v.reportedOn && u.occurredOn >= tu && u.occurredOn <= v.reportedOn);
     if (cung.reduce((s, u) => s + soLanCuaViPham(u), 0) >= 3) for (const u of cung) dat(u.id, v.reportedOn);   // N82: một lần ghi = 1 lần
   }
@@ -401,7 +406,7 @@ export const quaHanChiXem = (nhom: NhomEm | null, x: { soBatBuoc: number; deXuat
  * mọi vi phạm bắt buộc (Cần xử lý / Quá hạn — phải xử lý dù cũ). "Đã ghi nhận" cũ hơn vào `cuHon` (không tick, nhóm gập).
  */
 export function macDinhTick(ds: readonly { id: number; t: TrangThaiVp; occurredOn: string }[], homNay: string): { tick: number[]; cuHon: number[] } {
-  const tu = addDaysIso(mondayOfDate(homNay), -7);
+  const tu = dauCuaSoLuat3(homNay);
   const tick: number[] = [];
   const cuHon: number[] = [];
   for (const v of ds) {
