@@ -77,5 +77,4 @@ export const EN_Y_THUC_V10 = {
   '≥ 3 vi phạm trong tuần này + tuần trước → phải xử lý; "Đã xem" không còn.': '≥ 3 incidents this week + last week → action required; "Seen" is not available.',
   'Đã xem trong 2 tuần': 'Seen · within 2 weeks',
   'Chưa có lượt Phối hợp.': 'No coordination rounds yet.',
-  '{xong}/{tong} việc con': '{xong}/{tong} sub-tasks done',
 } satisfies Record<string, Dich>;
