@@ -183,8 +183,8 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone }: {
                     <ChonNguoi nhom="nhan_vien" value={tt.nguoi} onChange={(v) => setTt({ ...tt, nguoi: v })} studentId={d.studentId} />
                   </Truong>
                 </Hang2>
-                <Truong nhan={t('Mô tả')} tuyChon loi={daBam && ngan(tt.moTa) ? t('Cần ít nhất {n} ký tự', { n: CHU_TOI_THIEU }) : null} dem={{ co: tt.moTa.trim().length, can: CHU_TOI_THIEU }}>
-                  <textarea className="field w-full" rows={3} value={tt.moTa} onChange={(e) => setTt({ ...tt, moTa: e.target.value })} placeholder={t('Để trống: máy ghi bậc · vi phạm')} />
+                <Truong nhan={t('Mô tả')} batBuoc={d.status !== 'done'} tuyChon={d.status === 'done'} loi={daBam && ngan(tt.moTa) ? t('Cần ít nhất {n} ký tự', { n: CHU_TOI_THIEU }) : null} dem={{ co: tt.moTa.trim().length, can: CHU_TOI_THIEU }}>
+                  <textarea className="field w-full" rows={3} value={tt.moTa} onChange={(e) => setTt({ ...tt, moTa: e.target.value })} placeholder={d.status === 'done' ? t('Để trống: máy ghi bậc · vi phạm') : undefined} />
                 </Truong>
                 {loiMay && <p className="m-0 text-xs text-late" role="alert">{loiMay}</p>}
               </Khoi>
