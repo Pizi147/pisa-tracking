@@ -144,6 +144,24 @@ export async function runPrS4fTests(t: YThucTestKit) {
   const hvl: any = await import('../classes/hocVienLop.ts');
   const fs = await import('node:fs');
   const docWeb = (f: string) => fs.readFileSync(new URL(`../../../../web/src/${f}`, import.meta.url), 'utf8');
+  const perm: any = await import('../permissions.ts');
+  const at: any = await import('../fasttrack/attempts.ts');
+  check('Lỗi 02/12 "tên HV không bấm được" · GV chấm S chéo mở bảng điểm lớp không dạy: mọi dòng xemHoSo:false (hồ sơ HV 403 → không link); GV dạy lớp: link giữ', () => {
+    const { can, coTheXemLuotCham, PERMISSIONS: PM } = perm;
+    const gv = P.sTeacher;
+    const lop = all(`SELECT c.id FROM classes c WHERE c.is_fast_track = 1 AND c.status = 'active' AND c.branch_id = (SELECT branch_id FROM classes WHERE id = ?)
+      AND c.id NOT IN (SELECT class_id FROM teacher_assignments WHERE user_id = ? AND status = 'active')`, classId, gv.userId)
+      .map((r) => r.id).find((cid: number) => coTheXemLuotCham(gv, { classId: cid }) && !can(gv, PM.ATTEMPT_VIEW, { classId: cid }));
+    assert(lop, 'seed: cần một lớp FT cùng chi nhánh mà GV Speaking chấm chéo (không dạy)');
+    const rows = (at.classScoreSheet(gv, lop, null).rows ?? []) as any[];
+    assert(rows.length > 0 && rows.every((r) => r.xemHoSo === false), `S chéo: ${rows.filter((r) => r.xemHoSo !== false).length}/${rows.length} dòng còn link`);
+    const sid = rows[0].studentId;
+    assert(!can(gv, PM.STUDENT_VIEW, { studentId: sid }), 'S chéo xem được hồ sơ HV — dòng phải là link');
+    const cua = all(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active' LIMIT 1`, lop)[0]?.user_id;
+    const gvLop = cua ? perm.loadPrincipal(cua) : null;
+    assert(!gvLop || (at.classScoreSheet(gvLop, lop, null).rows as any[]).every((r) => r.xemHoSo !== false), 'GV dạy lớp mất link tên HV');
+  });
+
   check('S4F (4) · soEmQuaHan của mỗi lớp = số HV có cờ qua-han (cùng viecHocVienTheoLop); hai badge trỏ view=qua-han&classId=', () => {
     let coSo = 0;
     for (const p of [P.coreTeacher, P.mbManager, P.admin]) {
