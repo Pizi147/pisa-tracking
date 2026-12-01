@@ -1257,7 +1257,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   });
   check('N126 ⑤ · hồ sơ lớp tab Ý thức đồng bộ hồ sơ HV: Lịch sử xem HẾT (không "Cả lịch sử", dòng ngoài chuỗi mờ + mã lớp `lopCu`) · ㉖a cùng hàm cửa sổ · số tab = số chip "Ý thức" (`chipViecLop`)', () => {
     const c = docW(`${YT}/ClassYThucCard.tsx`);
-    assert(!/'Cả lịch sử'/.test(c) && !/hopPhamVi|setPhamVi/.test(c) && /y-thuc\?pham-vi=tat-ca/.test(c) && /cu: x\.trongChuoi === false \? x\.lopCu/.test(c), 'hồ sơ lớp: còn phạm vi Lộ trình | Cả lịch sử / dòng cũ chưa mờ + mã lớp');
+    assert(!/'Cả lịch sử'/.test(c) && !/hopPhamVi|setPhamVi/.test(c) && /duongYThucHv\(sid\)/.test(c) && /cu: x\.trongChuoi === false \? x\.lopCu/.test(c), 'hồ sơ lớp: còn phạm vi Lộ trình | Cả lịch sử / dòng cũ chưa mờ + mã lớp');
     assert(/conTrongCuaSoLuat3\(x\.ngay, homNay\)/.test(c) && /dauCuaSoLuat3\(homNay\)/.test(c) && !/addDaysIso\(mondayOfDate\(homNay\), -7\)/.test(c) && /daXem: true/.test(c), 'hồ sơ lớp: cửa sổ 2 tuần không dùng hàm chung / thiếu ✓ đã xem');
     assert(/lopCu: v\.classCode/.test(fs.readFileSync(path.join(REPO3, 'server/src/yThuc/board.ts'), 'utf8')), 'board: dòng ngoài chuỗi chưa mang mã lớp');
     const pg = docW('web/src/modules/classes/ClassOverviewPage.tsx');
