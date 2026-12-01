@@ -156,14 +156,15 @@ export function measureOwner(measureId: number) {
  * N83 (PTA 01/12): lần xử lý Head đã duyệt mà "Đã thực hiện" QUÁ HẠN — GVCN lớp em học LÚC HẠN (người giữ việc ở Công việc) thực hiện. Hạn lấy ĐÚNG nguồn của
  * Công việc (`trangThaiYThuc().daDuyet[].han` — PTA rà #2499: dòng hiện thì mở + làm được). Lần đã ghi: chỉ người vừa ghi, trong ngày ghi (xem lại / Hoàn tác).
  */
-export function giuThucHienLucHan(p: Principal, m: { id?: number; student_id: number; status?: string; confirmed_by?: number | null; confirmed_at?: string | null }): boolean {
+export function giuThucHienLucHan(p: Principal, m: { id?: number; student_id: number; status?: string; quyet_luc?: string | null; confirmed_by?: number | null; confirmed_at?: string | null }): boolean {
   const homNay = demoToday();
-  if (m.status === 'done') return m.confirmed_by === p.userId && !!m.confirmed_at && String(m.confirmed_at).slice(0, 10) >= addDaysIso(homNay, -1);   // giờ UTC lệch ngày VN tối đa một ngày
+  /* Lần đã ghi: chỉ lần QUA HEAD DUYỆT ("Đã thực hiện" — có `quyet_luc`), không mở lần Xác nhận xử lý thẳng hay thẻ thu hồi (prSuaNoRa S5). */
+  if (m.status === 'done') return !!m.quyet_luc && m.confirmed_by === p.userId && !!m.confirmed_at && String(m.confirmed_at).slice(0, 10) >= addDaysIso(homNay, -1);   // giờ UTC lệch ngày VN tối đa một ngày
   if (m.status !== 'da_duyet' || m.id == null) return false;
   const han = trangThaiYThuc([m.student_id], homNay).get(m.student_id)?.daDuyet.find((x) => x.id === m.id)?.han;
   return !!han && nguoiLucHan([{ k: 0, sid: m.student_id, han, mon: null }], homNay).get(0) === p.userId;
 }
-export function lamXuLyDuocGiao(p: Principal, m: { id?: number; student_id: number; status?: string; created_by?: number | null; phu_trach_id?: number | null; confirmed_by?: number | null; confirmed_at?: string | null }): boolean {
+export function lamXuLyDuocGiao(p: Principal, m: { id?: number; student_id: number; status?: string; created_by?: number | null; phu_trach_id?: number | null; quyet_luc?: string | null; confirmed_by?: number | null; confirmed_at?: string | null }): boolean {
   if (canManageDiscipline(p, m.student_id)) return false;
   /* Rà #2233 vòng 2 P1-B: không mở theo "người lập" mãi mãi (GVCN cũ rời lớp không còn đụng bằng chứng — SUA-NO-RA). Chỉ:
      · "Đã thực hiện" được giao (`phu_trach_id`): lúc chờ thực hiện, hoặc lần chính mình đã ghi thực hiện;
