@@ -606,11 +606,7 @@ export function HoTroHocVienTab() {
   const coKhoiGiao = !!chon && /^(bao_ph_yt|phoi_hop_tvv|meeting_xep_lich|meeting_ket_qua)$/.test(chon.group) && !chon.con?.length;
   const theoDoiViec = !!chon && theoDoi(chon);
   const theoDoiChon = theoDoiViec && !coKhoiGiao;
-  /* CV-SUA-1011 (chủ SP 10/11 ý 5 "skip cái panel thừa này đi … muốn nhập hộ thì nhập hộ luôn"): Nhập điểm / Chấm Speaking của người khác mở THẲNG
-     lưới — sửa được (quyền máy chủ từng ô) thì nhập ngay, không thì chỉ xem; không tóm tắt + nút "Nhập hộ". */
-  const moThang = theoDoiChon && chon.group === 'score';
   const coLamThay = !!(chon as { lamThay?: boolean } | null)?.lamThay;
-  const khoaPanel = theoDoiChon && !moThang && !coLamThay;
   const nhanNhom = chon ? (laViecChamCheo(chon) ? t('Chấm Speaking') : /^(meeting_|phoi_hop_tvv$)/.test(chon.group) ? t('Meeting CX/GĐCN')   // GV-2 (mockup v22 G8): "Việc · Meeting CX/GĐCN"
     : dich(NHOM_VIEC_LABEL[nhomCuaViec(chon)])) : '';
   const dauPanel = chon ? {
@@ -828,12 +824,9 @@ export function HoTroHocVienTab() {
               <button type="button" autoFocus className="link flex min-h-[44px] items-center gap-1.5 appearance-none border-0 bg-transparent p-0 text-[13px] lg:hidden" onClick={() => boChuRoi(dong)}>{t('‹ Công việc')}</button>
               <KhungTaiCho.Provider value><NhanTruongDam.Provider value><MoViecBuoc.Provider value={moBuoc}>
                 <QuayLaiPanel.Provider value={truoc && truoc.key !== chon.key ? { nhan: tenBoEm(truoc), onClick: () => boChuRoi(() => { const tr = truoc; setTruoc(null); mo(tr); }) } : null}>
-                {/* N64: làm thay được → form ngay, dải vàng "Bạn đang làm thay …"; tóm tắt chỉ đọc khi không có quyền. */}
+                {/* KC-2 (N88, N126 ⑧⑬): MỌI việc mở CÙNG panel thật (bỏ tóm tắt "Chỉ … hoặc Head làm được") — không quyền thì máy chủ chặn khi lưu, lý do tại nút. */}
                 {/* CV-4 (XM-9): Admin mở thẳng lưới điểm như GV — HV thiếu lên trước, "Đã có điểm · n HV" gập (bỏ panel bảng `PanelLopAdmin`). */}
-                {khoaPanel ? (
-                  <TomTatTheoDoi key={chon.key} it={chon} loai={dauPanel!.loai} onDong={dong}
-                    onTiep={keTiep ? () => mo(keTiep) : null} tenTiep={viecVuaLuu.ten} />
-                ) : <>
+                <>
                 <DauViecCongViec.Provider value={dauPanel}>
                   {het && (
                     <HetViecNhom nhom={het.nhom} ke={het.ke} con={het.ke ? thuTu.filter((x) => x.nhom === het.ke!.nhom && x.mine === het.ke!.mine && !xong.has(x.key)).length : 0}
@@ -849,7 +842,7 @@ export function HoTroHocVienTab() {
                     </BaoDoiViec.Provider></BaoDaGiao.Provider></BaoHoanTac.Provider></ViecVuaLuu.Provider>
                   </div>
                 </DauViecCongViec.Provider>
-                </>}
+                </>
                 </QuayLaiPanel.Provider>
               </MoViecBuoc.Provider></NhanTruongDam.Provider></KhungTaiCho.Provider>
             </>
@@ -905,56 +898,6 @@ function HetViecNhom({ nhom, ke, con, daLuu, dai, tenNhom, onDong, onTiep, onXem
   );
 }
 
-/**
- * THEO DÕI (N33 ③ → N56 ① → N64, U01 #5 · khung A2 / C4): việc của người khác mà người xem KHÔNG làm thay được (`lamThay` false; Nhập điểm / Chấm Speaking mở thẳng lưới — CV-SUA-1011) — TÓM TẮT chỉ đọc, không form mờ. Đầu = dải sự kiện (Học viên · Lớp · Mức · Hạn ·
- * Phụ trách); thân = Việc · Phương án · Tới đâu · Gần nhất (Case đọc một lần); chân = Việc tiếp › + một câu ai làm được.
- */
-function TomTatTheoDoi({ it, loai, onDong, onTiep, tenTiep }: {
-  it: WorkItem & { lamThay?: boolean }; loai: string; onDong: () => void; onTiep: (() => void) | null; tenTiep: string | null;
-}) {
-  const { data } = useApi<CaseDetail>(it.caseId !== null ? `/cases/${it.caseId}` : null, [it.caseId]);
-  const sos = it.level ? mucSosTheoNhan(it.level.text) : null;
-  const iv = it.paId ? (data?.interventions ?? []).find((x: any) => x.id === it.paId) : null;
-  const ai = it.owner ?? t('người phụ trách');
-  /* CASE-PA-UI b (v16 i2): "Mở Case ›" mở CÙNG panel Case ngay tại chỗ (chỉ xem theo quyền) — "‹ {việc}" về tóm tắt; không đổi trang. */
-  const [xemCase, setXemCase] = useState(false);
-  if (xemCase && it.caseId !== null) {
-    return <NganCase caseId={it.caseId} paId={it.paId ?? null} hocVien={it.studentId !== null ? it.studentName : null} lop={it.classCode} onClose={onDong}
-      veNguon={{ nhan: tenBoEm(it), onClick: () => setXemCase(false) }} />;
-  }
-  return (
-    <DauViecCongViec.Provider value={{ loai }}>
-      <KhungPanel tieuDe={tenBoEm(it)} onDong={onDong}
-        dau={{ loai, dong2: [], su: [
-          [t('Học viên'), it.studentId !== null ? <Link className="no-underline hover:underline" to={`/hoc-vien/${it.studentId}`}>{it.studentName}</Link> : null],
-          [t('Lớp'), it.classCode],
-          [t('Mức'), sos ? <ChipSos muc={sos} tinh /> : null],
-          [it.group === 'ghi_ket_qua_pa' ? t('Hạn ghi KQ') : t('Hạn'), it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh'} han={it.due} chuThuong /> : null],
-          [t('Phụ trách'), it.owner],
-        ] }}
-        chan={{ huy: null, trai: tenTiep && onTiep ? <span className="ten-hv text-dim">{t('Tiếp: {x}', { x: tenTiep })}</span> : undefined,
-          phu: onTiep ? <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined }}>
-        <div className="pt-3">
-          <TruongDoc dong={[
-            [t('Việc'), iv ? null : dich(it.reason)],   // PA có thì lý do việc = mô tả PA — không lặp
-            /* Mockup A2: tên PA đậm · thẻ (người · mốc) · nội dung trích vạch trái. */
-            [t('Phương án'), iv ? <>
-              <span className="flex flex-wrap items-center gap-1.5"><b className="font-semibold">{dich(INTERVENTION_KIND_LABEL[iv.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? iv.kind)}</b>
-                {[iv.performer, iv.mocChu ? dich(iv.mocChu) : null].filter(Boolean).map((x: string) => <TheMuc key={x}>{x}</TheMuc>)}</span>
-              {iv.description && <div className="mt-1.5"><Trich>{dichDu(iv.description)}</Trich></div>}
-            </> : null],
-            /* N37: Case · PA · Kết quả PA một tuyến — "Mở Case ›" sang hồ sơ em, Case mở sẵn ở đúng PA (id sẵn có). */
-            [t('Tới đâu'), data?.trangThaiV4?.chu ? <>{dich(data.trangThaiV4.chu)}{it.caseId !== null && <> · <button type="button" className="link-nho inline-flex items-center text-[14px] max-sm:min-h-[44px]"
-              onClick={() => setXemCase(true)}>{t('Mở Case ›')}</button></>}</> : null],
-            [t('Gần nhất'), data ? ketQuaGanNhat(data) : null],
-          ]} />
-          {/* SUA-LOI-CV: bài chấm chéo không của riêng ai (T18) — không câu "Chỉ … làm được". */}
-          {!it.lamThay && !laViecChamCheo(it) && <p className="m-0 mt-3 text-sm text-dim" role="status">{t('Chỉ {ai} hoặc Head làm được việc này.', { ai })}</p>}
-        </div>
-      </KhungPanel>
-    </DauViecCongViec.Provider>
-  );
-}
 
 function NhomGap({ k, nhan, children }: { k: string; nhan: string; children: ReactNode }) {
   const [mo, setMo] = useState(false);

@@ -232,7 +232,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
 
   /* Thẻ mở · form trong thẻ · thẻ vừa đổi (viền nhấn + "✓ … · Hoàn tác" 10 giây) · dải đã xoá PA. Đích mở sẵn theo lối vào. */
   const dauForm = (): [number, FormThe] | null => {
-    if (!dichMo) return null;
+    if (!dichMo || !vw.canEdit) return null;   // KC-2 (N88): người chỉ xem (CX · Head CN khác…) mở Case từ Công việc → thẻ đọc, không mở sẵn form ghi
     if (dichMo.loai === 'ghi-ket-qua') return [dichMo.paId, 'ghi'];
     if (dichMo.loai === 'xac-nhan-pa') return [dichMo.paId, 'xac-nhan'];
     return null;

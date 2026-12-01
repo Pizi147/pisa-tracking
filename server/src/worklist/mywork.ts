@@ -41,7 +41,7 @@ import { giuViecQl, laLeadTvv, viecHoSoTvv } from './viecTvv.ts';
 import { khaiDuoc } from '../yThuc/xuLy.ts';
 import { viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
-import { dongViecGiao, dongXuLyHetDot, ganKhan, viecGiaoChoToi } from './giaoViec.ts';
+import { dongViecGiao, dongXuLyHetDot, ganKhan, laLeadBpxl, vaiQuanLy, viecGiaoChoToi } from './giaoViec.ts';
 import { chuKhung, giaoChoNguoi, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
 import { headCua } from './nguoiNhan.ts';
@@ -2357,6 +2357,13 @@ export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkI
     if (it.group === 'xem_nx_s') return !!lop && (isCoreTeacherOf(p, lop.classId) || can(p, PERMISSIONS.SCORE_OVERRIDE, lop) || qlDiem(p, lop));
     /* PTA rà #1989 P1: KHÔNG tin cờ đặt sẵn trên dòng — ở "Của một GV" cờ đó là của GV đang được xem (CX thấy form, lưu 403). "Tất cả" vẫn OR cờ sẵn ở nơi gọi. */
     if (it.group === 'mini_test') return !!lop && (can(p, PERMISSIONS.REQUEST_APPROVE, lop) || isCoreTeacherOf(p, lop.classId));
+    /* KC-2 (N88, N118, N126 ⑬ — chủ SP 02/12 "hiện thì làm được"): cùng quyền máy chủ khi lưu, 0 câu (vai nạp sẵn).
+       · Nhận thông tin: người giữ · Head / Quản trị / CX chi nhánh · lead BPXL (= `coTheHoanThanh` / `coTheDoiNguoi` nhan_tin).
+       · Trao đổi với PH · Meeting phía TVV (cả dòng gộp n HV): Head / Quản trị / CX chi nhánh · Lead TVV (chuỗi rơi TVV → Lead TVV → Head, N128).
+       · Bổ sung hồ sơ thiếu: STUDENT_EDIT / STUDENT_EDIT_INFO theo lớp (như `chot-ngay-thi`). */
+    if (it.group === 'nhan_tin') return vaiQuanLy(p, it.cn ?? null) || laLeadBpxl(p);
+    if (it.group === 'bao_ph_yt' || it.group === 'phoi_hop_tvv') return vaiQuanLy(p, it.cn ?? null) || laLeadTvv(p);
+    if (it.group === 'bo_sung_ho_so') return !!lop && (can(p, PERMISSIONS.STUDENT_EDIT, lop) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, lop));
     if (it.key.startsWith('chot-ngay-thi:')) return !!lop && (can(p, PERMISSIONS.STUDENT_EDIT, lop) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, lop));
     const c = it.caseId ? ctx.get(it.caseId) : undefined;
     return !!c && nhomViecCua(it.group) === 'case-hoc-thuat' && can(p, PERMISSIONS.SOS_EDIT, c);

@@ -31,7 +31,8 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
   const xoaTK: any = await import('../platform/xoaTaiKhoan.ts');
   const students: any = await import('../students/students.ts');
   const { nguoiVaiCuaChiNhanh } = await import('../platform/audit.ts');
-  const { myWork, NHOM_VIEC_TVV } = await import('../worklist/mywork.ts');
+  const mwMod: any = await import('../worklist/mywork.ts');
+  const { myWork, NHOM_VIEC_TVV } = mwMod;
   const { xoaNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
   const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -1060,6 +1061,18 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     gv.ganKhan([dong]);
     assert(dong.khan === true && dong.khungViec.id === kid, `Bàn giao môn: ${JSON.stringify(dong)}`);
   }));
+
+  check('KC-2 (N88, N126 ⑬) · lamThayCua: Nhận thông tin · Trao đổi với PH (cả dòng gộp) · Bổ sung hồ sơ = quyền máy chủ khi lưu — Head chi nhánh / Quản trị true, Head chi nhánh khác / GV false', () => {
+    const { lamThayCua } = mwMod;
+    const mbCn = (conn.prepare(`SELECT branch_id AS b FROM classes WHERE id = ?`).get(lop) as any).b;
+    const dong = (group: string, key: string) => ({ key, group, ownerId: 999999, classId: lop, cn: mbCn, caseId: null, studentId: null, mine: false } as any);
+    for (const d of [dong('nhan_tin', 'nhan_tin:1'), dong('bao_ph_yt', 'bao-ph:1'), dong('phoi_hop_tvv', 'bao-ph:2'), dong('bo_sung_ho_so', 'bo-sung-ho-so:1')]) {
+      assert(lamThayCua(ql, [d])(d) === true, `Head MB: ${d.group}`);
+      assert(lamThayCua(P.admin, [d])(d) === true, `Quản trị: ${d.group}`);
+      assert(lamThayCua(P.cpManager, [d])(d) === false, `Head CP: ${d.group}`);
+      assert(lamThayCua(gvbm, [d])(d) === false, `GV: ${d.group}`);
+    }
+  });
 
   await checkAsync('KHAN-2 · việc giao tay: người giao / Head bật, người nhận 403; bảng + "Của tôi" + panel mang cờ, khẩn lên đầu; con của việc khẩn chỉ "cha khẩn", không vào lọc Khẩn cấp; xoá việc dọn cờ', () => thu(async () => {
     const cha = mg.createMgmtTask(ql, { title: 'KHAN việc tay', branchId: mbId, assigneeUserId: gvcn.userId, due: addDays(TODAY, 9) });
