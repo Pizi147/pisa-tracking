@@ -1,7 +1,7 @@
 import { useContext, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { buocNgan, ngay } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { BoLocDoan } from '../../ui/ui.tsx';
+import { Bang } from '../../ui/Bang.tsx';
 import { ChuoiCham, MoViecBuoc } from './KhoiTuyen.tsx';
 import { HanTomTuyen, TuyenTaiHs } from './DongTuyenHs.tsx';
 import type { TomTuyen } from './kieu.ts';
@@ -21,7 +21,7 @@ const LUOI = '[@container(min-width:720px)]:grid-cols-[minmax(0,3fr)_minmax(0,2.
 export function ChipBacNho({ nhan }: { nhan: string }) {
   const wl = /^(WL|WARNING)/i.test(nhan);
   return (
-    <span className={`inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded border px-1.5 text-[11px] font-bold ${wl ? 'text-late' : 'text-[color:var(--text)]'}`}
+    <span className={`inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded border px-1.5 text-xs font-bold ${wl ? 'text-late' : 'text-[color:var(--text)]'}`}
       style={wl ? { borderColor: 'rgb(var(--bad-line-rgb))', background: 'rgb(var(--bad-bg-rgb))' } : { borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}>{nhan}</span>
   );
 }
@@ -52,7 +52,7 @@ export function OVanDe({ nhom, dangMo, onMo, chu }: {
                   onClick={(e) => { e.stopPropagation(); onMo(v, e.currentTarget); }}
                   className={`-ml-1 inline-flex min-h-6 max-w-full items-center gap-1.5 rounded border-0 px-1 text-left text-[13px] font-medium text-[color:var(--text)] max-sm:min-h-11 ${dangMo === v.id ? 'bg-[color:var(--accent-soft)]' : 'bg-transparent hover:bg-[color:var(--accent-soft)]'}`}>
                   <span className="shrink-0 text-xs font-medium tabular-nums text-dim">{ngay(v.ngay).slice(0, 5)}</span>
-                  <span className="min-w-0">{v.ten}{v.mon && <> · <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded px-0.5 align-middle text-[11px] font-bold tabular-nums" style={{ background: 'rgb(var(--muted-bg-rgb))' }}>{v.mon}</span></>}</span>
+                  <span className="min-w-0">{v.ten}{v.mon && <> · <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded px-0.5 align-middle text-xs font-bold tabular-nums" style={{ background: 'rgb(var(--muted-bg-rgb))' }}>{v.mon}</span></>}</span>
                   {!!v.soTep && <span role="img" aria-label={t('có tệp')}>{KEP}</span>}
                 </button>
               </li>
@@ -163,42 +163,23 @@ export function DongLuot31({ ten, tom }: { ten: ReactNode; tom: TomTuyen }) {
 export type DongLs31 = { key: string; ngay: string; viPham: ReactNode; bac?: string | null; daXuLy: ReactNode; baoPh: { ngay: string } | string | null; vua?: boolean };
 
 /**
- * BẢNG LỊCH SỬ VI PHẠM (v31 b1 `.ls31`): "n lần" · Lộ trình | Cả lịch sử (+ lọc của nơi gọi) · bảng Ngày · Vi phạm · Đã xử lý · Báo PH. < 720 px: mỗi dòng thành thẻ hai cột.
+ * BẢNG LỊCH SỬ VI PHẠM (v31 b1 `.ls31`): "n lần" · lọc của nơi gọi (loại · nhóm · Lộ trình | Cả lịch sử) · bảng chung `Bang` Ngày · Vi phạm · Đã xử lý · Báo PH (< 640 px: thẻ).
  */
-export function BangLs31({ dong, phamVi, onPhamVi, nhanChuoi, loc }: {
-  dong: DongLs31[]; phamVi: 'chuoi' | 'tat-ca'; onPhamVi: (v: 'chuoi' | 'tat-ca') => void; nhanChuoi: string; /** Lọc loại · nhóm (giữ của web cũ). */ loc?: ReactNode;
-}) {
+export function BangLs31({ dong, loc }: { dong: DongLs31[]; /** Lọc loại · nhóm · phạm vi (nơi gọi — giữ của web cũ). */ loc?: ReactNode }) {
   return (
-    <div className="grid gap-2 [container-type:inline-size]">
+    <div className="grid gap-2">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
         <span className="text-[13px] tabular-nums text-dim">{t('{n} lần', { n: dong.length })}</span>
         {loc}
-        <span className="ml-auto max-sm:ml-0 max-sm:w-full"><BoLocDoan v8 ariaLabel={t('Phạm vi')} value={phamVi} onChange={onPhamVi} muc={[{ key: 'chuoi', nhan: nhanChuoi }, { key: 'tat-ca', nhan: t('Cả lịch sử') }]} /></span>
       </div>
-      {dong.length ? (
-        <table className="w-full table-fixed border-collapse text-[13px] [@container(max-width:719px)]:table-auto">
-          <colgroup className="[@container(max-width:719px)]:hidden"><col className="w-[22%]" /><col className="w-[26%]" /><col className="w-[32%]" /><col className="w-[20%]" /></colgroup>
-          <thead className="[@container(max-width:719px)]:hidden">
-            <tr className="text-left text-xs font-semibold text-faint">
-              <th className="py-1 pr-2.5 font-semibold">{t('Ngày')}</th><th className="py-1 pr-2.5 font-semibold">{t('Vi phạm')}</th>
-              <th className="py-1 pr-2.5 font-semibold">{t('Đã xử lý')}</th><th className="py-1 pr-3 font-semibold">{t('Báo PH')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {dong.map((x) => (
-              <tr key={x.key} className={`border-t align-top [@container(max-width:719px)]:grid [@container(max-width:719px)]:grid-cols-[max-content_minmax(0,1fr)] [@container(max-width:719px)]:gap-x-2.5 [@container(max-width:719px)]:py-1.5 ${x.vua ? 'bg-[color:var(--accent-soft)]' : ''}`} style={{ borderColor: 'var(--line)' }}>
-                <td className="whitespace-nowrap py-1.5 pr-2.5 tabular-nums [@container(max-width:719px)]:py-px">{ngay(x.ngay)}</td>
-                <td className="py-1.5 pr-2.5 [overflow-wrap:anywhere] [@container(max-width:719px)]:py-px">{x.viPham}</td>
-                <td className="py-1.5 pr-2.5 [@container(max-width:719px)]:col-start-2 [@container(max-width:719px)]:py-px"><span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">{x.bac && <ChipBacNho nhan={x.bac} />}{x.daXuLy}</span></td>
-                <td className="py-1.5 pr-3 tabular-nums [@container(max-width:719px)]:col-start-2 [@container(max-width:719px)]:py-px">
-                  {x.baoPh == null ? <span className="text-faint">–</span> : typeof x.baoPh === 'string' ? <span className="text-dim">{x.baoPh}</span>
-                    : <><span aria-hidden className="text-ok">✓ </span><span className="sr-only">{t('Đã báo PH')} </span>{ngay(x.baoPh.ngay)}</>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : <p className="m-0 text-[13px] text-dim">{t('Chưa có vi phạm.')}</p>}
+      <Bang ten={t('Lịch sử vi phạm')} khung={false} deu khoa={(x) => x.key} hang={dong} lopHang={(x) => (x.vua ? 'bg-[color:var(--accent-soft)]' : '')}
+        rong={{ tieuDe: t('Chưa có vi phạm.') }}
+        cot={[{ key: 'ngay', nhan: t('Ngày'), kieu: 'chu' }, { key: 'vp', nhan: t('Vi phạm'), kieu: 'chu' }, { key: 'xl', nhan: t('Đã xử lý'), kieu: 'chu' }, { key: 'ph', nhan: t('Báo PH'), kieu: 'chu' }]}
+        oCua={(x, c) => c.key === 'ngay' ? <span className="whitespace-nowrap tabular-nums">{ngay(x.ngay)}</span>
+          : c.key === 'vp' ? x.viPham
+          : c.key === 'xl' ? <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">{x.bac && <ChipBacNho nhan={x.bac} />}{x.daXuLy}</span>
+          : x.baoPh == null ? <span className="text-faint">–</span> : typeof x.baoPh === 'string' ? <span className="text-dim">{x.baoPh}</span>
+          : <span className="tabular-nums"><span aria-hidden className="text-ok">✓ </span><span className="sr-only">{t('Đã báo PH')} </span>{ngay(x.baoPh.ngay)}</span>} />
     </div>
   );
 }

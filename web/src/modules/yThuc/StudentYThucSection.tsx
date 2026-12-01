@@ -3,7 +3,7 @@ import { lazyHop } from '../../ui/lazyHop.tsx';
 import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { api } from '../../lib/api.ts';
-import { ErrorState, LoiTaiNho, Skeleton } from '../../ui/ui.tsx';
+import { BoLocDoan, ErrorState, LoiTaiNho, Skeleton } from '../../ui/ui.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { useToast } from '../../ui/Toast.tsx';
@@ -68,7 +68,7 @@ function KhoiPhoiHop({ coord, ten, onGoAcademic, refKhoi }: {
       <div className={DAU_THE} style={{ borderColor: 'var(--line)' }}>
         <button type="button" aria-expanded={mo} onClick={() => setMo((x) => !x)} className="inline-flex min-h-11 items-center gap-2.5 border-0 bg-transparent p-0 text-left">
           <svg aria-hidden viewBox="0 0 12 12" className="h-3.5 w-3.5 fill-none stroke-current text-dim" strokeWidth={1.6}><path d={mo ? 'M3 7.5L6 4.5 9 7.5' : 'M3 4.5L6 7.5 9 4.5'} /></svg>
-          <h3 className="m-0 text-[15px] font-bold text-[color:var(--text)]">{ten}</h3>
+          <h3 className="m-0 text-[16px] font-bold text-[color:var(--text)]">{ten}</h3>
           <span className="text-[13px] tabular-nums text-dim">{t('{n} lượt', { n: ds.length })}</span>
         </button>
         <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -222,7 +222,7 @@ export function StudentYThucSection({ studentId, onGoAcademic, thuong: thuongVao
     const moi = dong[0];
     if (!coViec && moi) { moi.nhom.push({ nhan: t('Chưa xử lý'), chua: true, ds: chuaXuLy }); moi.cuoi = nutXem || undefined; }
     else {
-      const gv = d.hang.tuChoi ? t('Head từ chối {nhan}', { nhan: tenBac(d.hang.tuChoi.nhan) })
+      const gv = d.hang.tuChoi ? <>{t('Head từ chối')} {tenBac(d.hang.tuChoi.nhan)}</>
         : batBuoc ? <>{t('Lần này')}: <b className="font-semibold">{tenBac(d.keTiep.nhan)}</b></> : null;
       dong.unshift({ key: 'cho', ngay: khoangNgay(chuaXuLy), moc: chuaXuLy[0].ngay, nhom: [{ nhan: t('Chưa xử lý'), chua: true, ds: chuaXuLy }], gv, tvv: null, tom: coViec ? tomEm : null, cuoi: coViec ? undefined : nutXem || undefined });
     }
@@ -282,7 +282,7 @@ export function StudentYThucSection({ studentId, onGoAcademic, thuong: thuongVao
       <div className="grid items-start gap-3.5 [@container(min-width:960px)]:grid-cols-[minmax(240px,1fr)_minmax(0,3.4fr)]">
         <section className={THE} style={VACH} aria-label={t('Cấp bậc')}>
           <div className={DAU_THE} style={{ borderColor: 'var(--line)' }}>
-            <h3 className="m-0 whitespace-nowrap text-[15px] font-bold text-[color:var(--text)]">{t('Cấp bậc')}</h3>
+            <h3 className="m-0 whitespace-nowrap text-[16px] font-bold text-[color:var(--text)]">{t('Cấp bậc')}</h3>
             <span className="ml-auto flex flex-wrap items-center gap-2">
               {d.khai?.cho && <span className="text-xs font-semibold text-soon">{t('chờ Head duyệt')}</span>}
               {d.coTheKhai ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => mo({ loai: 'khai', studentId })}>{t('Xác nhận cấp bậc')}</button>
@@ -317,7 +317,7 @@ export function StudentYThucSection({ studentId, onGoAcademic, thuong: thuongVao
 
         <section className={`${THE} [container-type:inline-size]`} style={VACH} aria-label={t('Ý thức đang chờ')}>
           <div className={`${DAU_THE} shadow-[inset_3px_0_0_rgb(var(--soon-rgb))]`} style={{ borderColor: 'var(--line)' }}>
-            <h3 className="m-0 whitespace-nowrap text-[15px] font-bold text-[color:var(--text)]">{t('Ý thức đang chờ')}</h3>
+            <h3 className="m-0 whitespace-nowrap text-[16px] font-bold text-[color:var(--text)]">{t('Ý thức đang chờ')}</h3>
             <span className="text-[13px] tabular-nums text-dim"><b className="font-bold text-[color:var(--text)]">{soCanLam}</b> {t('việc')}</span>
           </div>
           {soCanLam === 0 ? (
@@ -346,9 +346,9 @@ export function StudentYThucSection({ studentId, onGoAcademic, thuong: thuongVao
       {(coord.error || !!coord.data?.rows.length) && <KhoiPhoiHop coord={coord} ten={tenPhoiHop} onGoAcademic={onGoAcademic} refKhoi={phRef} />}
 
       <section id={`yt-ls-${studentId}`} className={`${THE} scroll-mt-24`} style={VACH} aria-label={t('Lịch sử vi phạm')}>
-        <div className={DAU_THE} style={{ borderColor: 'var(--line)' }}><h3 className="m-0 text-[15px] font-bold text-[color:var(--text)]">{t('Lịch sử vi phạm')}</h3></div>
+        <div className={DAU_THE} style={{ borderColor: 'var(--line)' }}><h3 className="m-0 text-[16px] font-bold text-[color:var(--text)]">{t('Lịch sử vi phạm')}</h3></div>
         <div className="px-4 py-3 max-sm:px-3">
-          <BangLs31 dong={ls} phamVi={phamVi} onPhamVi={setPhamVi} nhanChuoi={nhanChuoi}
+          <BangLs31 dong={ls}
             loc={<>
               <ChipLoc ariaLabel={t('Lọc theo loại')} value={loc} onChange={(k) => setLoc(k)}
                 muc={[{ key: 'tat-ca', nhan: t('Tất cả'), so: dongLs.length + thLs.length }, { key: 'vi-pham', nhan: t('Vi phạm'), so: soLs['vi-pham'] },
@@ -357,6 +357,7 @@ export function StudentYThucSection({ studentId, onGoAcademic, thuong: thuongVao
                 <option value="">{t('Mọi nhóm')}</option>
                 {VIOLATION_CATEGORIES.map((c) => <option key={c} value={c}>{dich(VIOLATION_CATEGORY_LABEL[c as ViolationCategory])}</option>)}
               </select>
+              <span className="ml-auto max-sm:ml-0 max-sm:w-full"><BoLocDoan v8 ariaLabel={t('Phạm vi')} value={phamVi} onChange={setPhamVi} muc={[{ key: 'chuoi', nhan: nhanChuoi }, { key: 'tat-ca', nhan: t('Cả lịch sử') }]} /></span>
             </>} />
         </div>
       </section>

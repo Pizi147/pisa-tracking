@@ -7,7 +7,6 @@ export const EN_DB_1 = {
   'Chưa có vi phạm.': 'No violations yet.',
   'Chỉ lượt chưa xong': 'Open rounds only',
   'Cấp bậc': 'Level',
-  'Head từ chối {nhan}': 'Head declined {nhan}',
   'Hiện lượt đã xong': 'Show finished rounds',
   'Không có vi phạm hay tình hình chờ': 'No violations or study updates waiting',
   'Mọi lượt đã xong.': 'All rounds are finished.',
