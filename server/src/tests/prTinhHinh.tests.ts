@@ -238,6 +238,14 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     assert(/hoanTacLo\(/.test(s) && !/Promise\.allSettled/.test(s), 'HopTinhHinh còn Promise.allSettled bỏ kết quả');
   });
 
+  check('N126 ⑪ · trungTenViec: chi tiết trùng / là tiền tố theo từ của tên việc ngắn thì bỏ — một luật cho mọi nhóm (DanhSachViec dùng ở chiTiet + OChiTiet)', () => {
+    const { trungTenViec: tr } = shared;
+    assert(tr('Tình hình học', 'Tình hình học tập') && tr('Xếp lịch họp', 'Xếp lịch họp CX/GĐCN') && tr('Kết quả họp', 'kết quả họp') && tr('Trao đổi với PH', 'Trao đổi')
+      && !tr('Xử lý', 'Xử lýx') && !tr('Xử lý', '3 vi phạm') && !tr(null, 'Tình hình học') && !tr('SOS', 'MT2'), 'trungTenViec');
+    const s = doc('web/src/modules/congViec/DanhSachViec.tsx');
+    assert((s.match(/trungTenViec\(/g) ?? []).length >= 2 && !/yt_hoi_tinh_hinh' && x\.startsWith/.test(s), 'DanhSachViec chưa dùng luật chung');
+  });
+
   check('TH-13 (F03) · đang gửi: ô chữ khoá (readOnly) ở hộp + panel; panel "Đã trả lời" hiện chữ ĐÃ GỬI, không phải chữ đang có; Đóng khi đang gửi không đóng', () => {
     const s = doc('web/src/modules/yThuc/TinhHinh.tsx');
     assert((s.match(/readOnly=\{luu\}/g) ?? []).length >= 2, 'ô chữ chưa khoá khi đang gửi');

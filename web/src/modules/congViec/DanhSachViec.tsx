@@ -12,6 +12,7 @@ import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
   CASE_CATEGORY_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, donViDem, bacNgan, nhanMucCv, deadlineView, laKhan, laViecChamCheo, mucHan, shortDate, tuanLich, type MucTab,
+  trungTenViec,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -520,15 +521,16 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   const phan = (it.group === 'bao_ph_yt' && it.phu ? it.phu : it.tieuDe).split(' · ').map((x) => x.trim());
   const meet = it.group.startsWith('meeting_');
   const tenCon = LA_GON.has(it.group) && it.group !== 'phoi_hop_sos' ? [] : phan.map((x, i) => (i === 0 ? x.replace(DONG_TU_DAU, '').trim() : x)).filter((x) => x && x !== it.classCode && x !== t('Công việc quản lý') && !x.startsWith(it.studentName) && !laThe(x) && !MA_TUAN.test(x)).map((x) => tenViec(x))
-    /* N126 ⑥ ⑪: Meeting — "Xếp lịch họp CX/GĐCN" / "Kết quả meeting CX/GĐCN" lặp tên việc ngắn ("Xếp lịch họp" · "Kết quả họp") → một tên. */
-    .map((x) => (meet ? x.replace(/ CX\/GĐCN$/, '').replace(/^Kết quả meeting$/, t('Kết quả họp')) : x)).filter((x) => !(it.ten && (meet ? x === it.ten : it.group === 'yt_hoi_tinh_hinh' && x.startsWith(it.ten))));   // + "Tình hình học · Tình hình học tập"
+    /* N126 ⑥: Meeting — "Kết quả meeting CX/GĐCN" là tên cũ của "Kết quả họp" (chữ trùng tên việc bỏ ở `trungTenViec` dưới, một luật cho mọi nhóm). */
+    .map((x) => (meet ? x.replace(/^Kết quả meeting CX\/GĐCN$/, t('Kết quả họp')) : x));
   const ctx = laViecTvvTheoEm(it) && it.group === 'bao_ph_yt' ? null : it.group === 'thi_that' ? it.contextLabel?.replace(/^Đã thi (?:T[2-7]|CN) /, t('Thi') + ' ') : meet ? it.phu : it.contextLabel ?? it.phu;
   const monCon = gop && CO_MON.has(it.group) ? [duyNhat(it.con!.map((c) => c.phu && dich(c.phu))).join(', ')] : [];
   const bo = (x: string) => { const y = x.replace(/^\d+ (?:em|HV) (?=\S)/, ''); return y === x ? y : y.charAt(0).toUpperCase() + y.slice(1); };   // "1 em chưa chọn" → "Chưa chọn" (số em đã ở ô ai)
   const deMuc = TU_DE_MUC[mk] ?? [];
   const hang = [lead, ...tenCon, ...monCon, ctx]
     .flatMap((x) => (x ? x.split(' · ').map((y) => bo(dich(y))) : []))
-    .filter((x) => !laThe(x) && !/^SOS \d/.test(x) && x !== it.studentName && x !== t('Công việc quản lý') && x !== t('Ý thức') && !deMuc.includes(x));
+    /* N126 ⑪: mẩu trùng / là tiền tố của tên việc ngắn (ô Chi tiết đã hiện `ten`) — một luật cho mọi nhóm, mọi vai. */
+    .filter((x) => !laThe(x) && !/^SOS \d/.test(x) && x !== it.studentName && x !== t('Công việc quản lý') && x !== t('Ý thức') && !deMuc.includes(x) && !trungTenViec(it.ten && dich(it.ten), x));
   /* LPB-2b (mockup v28 L2a / L2c): Trao đổi với PH · Chuyển lớp — dòng gộp ghi "vào {tuần}" (chỉ khi cả lô cùng một tuần); dòng em ghi hướng · lớp mới ("Lên MB ELE 02"). */
   const sau: string[] = [];
   if (it.group === 'bao_ph_yt') {
@@ -569,7 +571,7 @@ function OChiTiet({ it, chu, diem, tenO, mk }: { it: WorkItem; chu: string; diem
   const tuan = luot ? diem?.tuan ?? tuanDong(it) : null;
   const ten = !tenO && it.ten ? it.ten : null;
   const kn = it.kyNang ?? [];
-  const them = luot ? '' : chu.split(' · ').filter((x) => x && x !== ten && x !== (mk && nhanMucCv(mk)) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');
+  const them = luot ? '' : chu.split(' · ').filter((x) => x && !trungTenViec(ten, x) && x !== (mk && nhanMucCv(mk)) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');
   return (
     <span className="cv-kt">
       {ten && <span className="cv-ten-viec">{ten}</span>}
