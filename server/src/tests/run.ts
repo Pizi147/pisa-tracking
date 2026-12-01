@@ -10147,6 +10147,9 @@ await runPrGhiNhanhTests({ check, checkAsync, assert, conn, TODAY, P, addDays } 
 // ==================================================================== PR Theo dõi việc (PTA 02/12): người theo dõi + Nhật ký — chấm / Báo cáo PH / Case
 const { runPrTheoDoiViecTests } = bocTep('prTheoDoiViec', await import('./prTheoDoiViec.tests.ts'));
 await runPrTheoDoiViecTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
+// ==================================================================== TEP-XU-LY (N116 ③): khối Tệp đính kèm của lần xử lý — tệp vi phạm tự gộp, bỏ được
+const { runPrTepXuLyTests } = bocTep('prTepXuLy', await import('./prTepXuLy.tests.ts'));
+await runPrTepXuLyTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
