@@ -12,7 +12,7 @@ export async function runPrN128VhTests(t: any) {
   const MB = (conn.prepare(`SELECT id FROM branches WHERE code = 'MB'`).get() as any).id as number;
   const dong = (p: any, nguoi?: 'tat-ca') => { xoaNho(); return (mw.myWork(p, { nguoi, tachCuaToi: nguoi === 'tat-ca' }).items as any[]); };
 
-  check('N128④-1 · Head giao việc cho GV → Tất cả của Head + QT có (đứng tên GV, làm thay được); Head CN khác không; GV thấy là của mình; xong thì hết', () => {
+  check('N128④-1 · Head giao việc cho GV → Tất cả của Head + QT có (đứng tên GV, làm thay được); Head CN khác / lọc CN khác không; việc con / việc nguồn Ý thức không; GV thấy là của mình; xong thì hết', () => {
     conn.exec('BEGIN IMMEDIATE');
     try {
       const gv = P.coreTeacher;
@@ -28,6 +28,16 @@ export async function runPrN128VhTests(t: any) {
       const cuaGv = dong(gv).find((x) => x.key === k);
       assert(cuaGv?.mine === true, 'GV được giao: việc của mình');
       assert(dong(P.mbManager, 'tat-ca').filter((x) => x.key === k).length === 1, 'không trùng dòng');
+      /* Rà bảo mật PTA #2554: cùng tập bảng cũ — việc con (xem trong panel việc chính) và việc con của Ý thức / nguồn khác (`cha_loai`) KHÔNG lên Tất cả;
+         lọc một chi nhánh khác → không có. */
+      const con = mg.createMgmtTask(P.mbManager, { title: 'N128 việc con', parentTaskId: v.id, assigneeUserId: P.w1Teacher.userId, due: addDays(TODAY, 3) });
+      assert(!dong(P.admin, 'tat-ca').some((x) => x.key === `mgmt:${con.id}`), 'việc con không thành dòng riêng ở Tất cả');
+      const yt = mg.createMgmtTask(P.mbManager, { title: 'N128 việc nguồn Ý thức', branchId: MB, assigneeUserId: P.w1Teacher.userId, due: addDays(TODAY, 3) });
+      conn.prepare(`UPDATE tasks SET cha_loai = 'bao_ph', cha_id = 1 WHERE id = ?`).run(yt.id);
+      assert(!dong(P.mbManager, 'tat-ca').some((x) => x.key === `mgmt:${yt.id}`), 'việc con của Ý thức (cha_loai) không lên Tất cả');
+      const CP = (conn.prepare(`SELECT id FROM branches WHERE code = 'CP'`).get() as any).id as number;
+      xoaNho();
+      assert(!(mw.myWork(P.admin, { nguoi: 'tat-ca', tachCuaToi: true, branchId: CP }).items as any[]).some((x) => x.key === k), 'lọc chi nhánh CP: không có việc MB');
       conn.prepare(`UPDATE tasks SET progress = 'done' WHERE id = ?`).run(v.id);
       assert(!dong(P.admin, 'tat-ca').some((x) => x.key === k), 'việc đã xong không còn ở Tất cả');
     } finally { conn.exec('ROLLBACK'); }

@@ -14,7 +14,7 @@ nguyên (mockup v30 a5 / d22 — tab Vận hành, Của tôi · Của GV · Tấ
 
 | Chỗ | Sửa |
 |---|---|
-| Máy chủ `viecGiaoChoToi` | "Tất cả" của người quản lý Vận hành (Head / QT / CX — `quanLyVanHanh`): thêm vế việc Vận hành đang mở của người khác (kể cả người giữ đã nghỉ), lọc phạm vi chi nhánh bằng cùng hàm máy chủ khi sửa việc. CÙNG câu (một vế UNION), 0 request thêm |
+| Máy chủ `viecGiaoChoToi` | "Tất cả" của người quản lý Vận hành (Head / QT / CX): thêm vế việc Vận hành đang mở của người khác (kể cả người giữ đã nghỉ) — CÙNG tập bảng cũ: chỉ việc GỐC (`parent_task_id IS NULL`), không việc con của Ý thức / nguồn khác (`cha_loai IS NULL`); phạm vi chi nhánh lọc TRONG SQL bằng cùng hàm `phamVi` của bảng cũ (Toàn hệ thống + chi nhánh trong phạm vi; lọc một chi nhánh: chi nhánh đó + Toàn hệ thống). CÙNG câu (một vế UNION), 0 request thêm. Đo ×1 (22 lượt, trung vị): QT / Head / CX ~190 ms trước ↔ sau, không đổi rõ (rà bảo mật PTA) |
 | `dongVanHanh` | dòng đứng tên người giữ (`ownerId`), `mine` đúng người |
 | `lamThayCua` | `mgmt` = `quanLyVanHanh` chi nhánh việc → mở panel thật, sửa hạn / người / Khẩn |
 | Web `CongViecPage` | `/cong-viec/van-hanh` (+ `?mo-viec`) → `/cong-viec?nguoi=tat-ca&nhom=van-hanh`; `open=<id>` → mở việc tại chỗ; `tao=1[&nhom&baoCao&periodId]` → mở sẵn "+ Giao việc" điền nhóm / báo cáo kỳ họp; `cn` giữ. GV được giao: mở việc tại chỗ |
@@ -34,12 +34,15 @@ nguyên (mockup v30 a5 / d22 — tab Vận hành, Của tôi · Của GV · Tấ
 | Nhóm… (tạo / đổi tên / sắp / ẩn nhóm) | nút đầu bảng | nút **Nhóm…** đầu mục Vận hành |
 | Tạo việc từ báo cáo kỳ họp (Họp đơn vị, đang tắt) | `?tao=1&nhom&baoCao` mở form | cùng tham số → mở sẵn "+ Giao việc" ở Công việc |
 | Lọc chi nhánh | ô chi nhánh của bảng | ô Chi nhánh của Công việc |
-| Lọc người phụ trách | ô người | **Của GV** (chọn người) |
-| 4 số lọc (Quá hạn · Chờ người khác · Cần quyết định · Vừa hoàn thành 7 ngày) · lọc "Đã xong / Mọi trạng thái" | dải số + ô trạng thái | **[XM]** bỏ: quá hạn tô đỏ + chip Khẩn cấp ở Công việc; việc đã xong ở "Vừa xong" (7 ngày) và Bảng vận hành (Phân tích, N122). Hỏi PTA nếu cần dải số ở tab Vận hành |
+| Lọc người phụ trách | ô người | **MẤT một phần**: "Của GV" chọn một GV (không chọn được người không dạy — Admin, TVV, CX); "Tất cả" có cột Phụ trách để đọc |
+| Dải 4 số lọc (Quá hạn · Chờ người khác · Cần quyết định · Vừa hoàn thành 7 ngày) | dải số bấm lọc | **MẤT — PTA đồng ý 02/12**: quá hạn tô đỏ + đếm "n quá hạn" ở đầu mục, chip Khẩn cấp; "Vừa hoàn thành" = mục "Vừa xong" (7 ngày); "Chờ người khác / Cần quyết định" xem ở Bảng vận hành (Phân tích, N122) |
+| Lọc trạng thái "Đã xong / Mọi trạng thái" | ô trạng thái | **MẤT — PTA đồng ý**: Công việc chỉ việc đang mở; việc đã xong ở "Vừa xong" (7 ngày) và Bảng vận hành (N122) |
+| Lọc theo kỳ cập nhật (`periodId`, tuần có cập nhật) | lối từ Họp đơn vị | **MẤT**: Họp đơn vị đang tắt (`HOP_DON_VI_BAT`); lối "tạo việc từ báo cáo" vẫn giữ (mở "+ Giao việc" điền báo cáo + kỳ) |
+| Đếm việc con trên dòng ("2/5 việc con") | cột của bảng | **MẤT trên dòng**: việc con xem trong panel việc chính (mục Việc con có đếm n/m); dòng Công việc không vẽ đếm cho việc người khác — đề xuất PR khung KC-5 theo mockup a5 |
 | Gập / mở hàng nhóm (nhớ theo người) | có | mục Công việc gập / mở (nhớ theo người) — có sẵn |
 
 ## [XM] / để sau
 
-- Dải 4 số lọc + lọc trạng thái "Đã xong" của bảng cũ không chuyển sang (xem bảng trên) — PTA quyết có cần ở tab Vận hành không.
+- Dải 4 số lọc + lọc "Đã xong": PTA đồng ý bỏ (02/12). Lọc kỳ cập nhật, lọc người không dạy, đếm việc con trên dòng: mất như bảng trên — PTA / chủ SP quyết có cần bù.
 - Panel việc tay còn khối "Trạng thái" trống (N100 bỏ Tạm ngưng) — PR khung KC-5.
 - Link builder cũ (`/tien-do-cong-viec`, chỉ số Vận hành, chuông) vẫn tạo `/cong-viec/van-hanh?open=…` — đường này tự chuyển (phép kiểm cũ giữ nguyên).

@@ -40,7 +40,7 @@ import { docViecKhung, docViecKhungLo, type ViecKhung } from './khungDoc.ts';
 import { coTheChotLoTrinh } from '../classes/quyenChuyenLop.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { mocNghiepVu } from '../duyet/yeuCau.ts';
-import { datKhanVh, quanLyVanHanh } from './mgmttasks.ts';
+import { datKhanVh, phamVi as phamViVanHanh, quanLyVanHanh } from './mgmttasks.ts';
 
 /* TL-1 (N61): `tra_lai` = vi_pham_tra_lai — GV xử lý vi phạm / lần xử lý TVV trả lại (người theo luật = `nguoi_nhan`, hết vai → GVCN → Head). */
 /* BAOPH-0 (N72 ⑥, 4.6 — chủ SP 26/11 "Cho mọi việc"): + `xu_ly` (Xử lý vi phạm — việc tính theo em, dòng `viec_xu_ly` id = em) · `da_thuc_hien` (discipline_measures da_duyet). */
@@ -1657,12 +1657,19 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
     ve.push(`${COT_VH}
         WHERE t.assignee_user_id = ? AND t.progress NOT IN ('done','stopped') AND t.kind = 'branch_ops'
           AND ${HOAT_DONG_O('t.assignee_user_id', CN_VH('t.branch_id'))}${emVh}`);
-    /* N128 ④ (chủ SP 02/12: việc giao tay MỘT nơi — bỏ "Bảng giao việc"): "Tất cả" của người quản lý Vận hành (Head / Quản trị / CX) có MỌI việc Vận hành
-       đang mở của người khác (kể cả người giữ đã nghỉ — để đổi người / hạn), lọc phạm vi chi nhánh ở dưới (`quanLyVanHanh`, cùng hàm máy chủ khi sửa việc). Cùng câu. */
-    if (o.tatCa && quanLyVanHanh(p, { branchId: null, anyScope: true })) {
-      thamSo.push(p.userId, ...(o.studentId ? [o.studentId] : []));
+    /* N128 ④ (chủ SP 02/12: việc giao tay MỘT nơi — bỏ "Bảng giao việc"): "Tất cả" của người quản lý Vận hành (Head / Quản trị / CX) có việc Vận hành đang mở
+       của người khác (kể cả người giữ đã nghỉ — để đổi người / hạn). CÙNG tập bảng cũ (`listMgmtTasks`): chỉ việc GỐC (việc con xem trong panel việc chính — không
+       dòng lặp), KHÔNG việc con của Ý thức / nguồn khác (`cha_loai`), phạm vi chi nhánh lọc NGAY TRONG SQL bằng cùng hàm `phamVi` (Toàn hệ thống + chi nhánh trong phạm vi;
+       lọc một chi nhánh: chi nhánh đó + Toàn hệ thống như dòng Vận hành của tôi). Cùng câu (một vế UNION), không N+1. Rà bảo mật PTA #2554. */
+    const pvVh = o.tatCa ? phamViVanHanh(p) : null;
+    if (pvVh && !pvVh.none) {
+      const loc = ['t.assignee_user_id IS NOT ?', "t.progress NOT IN ('done','stopped')", "t.kind = 'branch_ops'", 't.parent_task_id IS NULL', 't.cha_loai IS NULL'];
+      const ts: unknown[] = [p.userId];
+      if (!pvVh.all) { loc.push(`(t.branch_id IS NULL OR t.branch_id IN (${DS_JSON}))`); ts.push(JSON.stringify(pvVh.branchIds)); }
+      if (o.branchId) { loc.push('(t.branch_id IS NULL OR t.branch_id = ?)'); ts.push(o.branchId); }
+      thamSo.push(...ts, ...(o.studentId ? [o.studentId] : []));
       ve.push(`${COT_VH}
-        WHERE t.assignee_user_id IS NOT ? AND t.progress NOT IN ('done','stopped') AND t.kind = 'branch_ops'${emVh}`);
+        WHERE ${loc.join(' AND ')}${emVh}`);
     }
   }
   /* TL-1 (rà #1927): Head / Quản trị / CX "Tất cả" — việc trả lại của người khác (đứng tên người giữ), lọc phạm vi chi nhánh ở dưới. Chỉ mục một phần `idx_tra_lai_nhan` (mở). */
@@ -1725,7 +1732,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
     const branchId: number | null = r.loai === 'van_hanh' || r.loai === 'nhan_tin' ? r.pb ?? null : r.em_branch ?? (r.loai === 'meeting' ? r.pb ?? null : null);
     if (o.branchId && branchId !== o.branchId && !(r.loai === 'van_hanh' && branchId == null)) continue;   // VH-1: việc Toàn hệ thống giao cho tôi hiện ở mọi bộ lọc chi nhánh
     if (r.loai === 'van_hanh') {
-      if (r.phu_trach_id !== p.userId && !quanLyVanHanh(p, { branchId: branchId ?? null, anyScope: branchId == null })) continue;   // N128 ④: ngoài phạm vi quản lý
+      if (r.phu_trach_id !== p.userId && !quanLyVanHanh(p, { branchId: branchId ?? null, anyScope: branchId == null })) continue;   // N128 ④: phòng thủ (SQL đã lọc phạm vi) — cùng hàm máy chủ khi sửa việc
       items.push(dongVanHanh(r, o.today, p.userId, r.phu_trach_id ?? null)); continue;
     }
     if (r.loai === 'nhan_tin') {
