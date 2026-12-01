@@ -69,8 +69,9 @@ export async function runPrKyVongMt0Tests(t: any, h: any) {
     assert(em(A).ketLuan?.dat === true && em(A).ketLuan.tuDong === true && em(A).goiY.monTruot.length === 0, JSON.stringify(em(A)));
     assert(em(B).ketLuan === null, JSON.stringify(em(B)));
     assert(!get('SELECT 1 FROM lo_trinh_tiep_theo WHERE student_id = ? AND ky_vong_dat IS NOT NULL', A), 'tự Đạt không ghi DB');
-    const v = viecKv(P.mbManager).filter((i: any) => i.tieuDe.includes(maFt));
-    assert(v.length === 1 && v[0].count === 2 && v[0].classId === ft && v[0].href === `/hoc-vien/lop/${ft}?che-do=ket-qua` && v[0].actionLabel === 'Kết quả đầu ra ›', JSON.stringify(v));
+    /* CV-5 (PTA rà #2448): dòng ghi lớp nguồn · số HV của việc (cả HV tự Đạt); HV cần quyết định = `emIds` (chỉ số). */
+    const v = viecKv(P.mbManager).filter((i: any) => i.classId === ft);
+    assert(v.length === 1 && v[0].count === 3 && v[0].reason.startsWith(`lên ${maFt}`) && v[0].classId === ft && v[0].href === `/hoc-vien/lop/${ft}?che-do=ket-qua` && v[0].actionLabel === 'Kết quả đầu ra ›', JSON.stringify(v));
     assert([...v[0].emIds].sort((x: number, y: number) => x - y).join() === [B, C].sort((x, y) => x - y).join(), `HV trong việc: ${v[0].emIds}`);
     const ids = metrics.metricSet(P.mbManager, 'hv-len-ft-chua-ky-vong', {}).ids as number[];
     assert(!ids.includes(A) && ids.includes(B) && ids.includes(C), `chỉ số: ${ids}`);

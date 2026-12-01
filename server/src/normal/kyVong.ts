@@ -96,7 +96,8 @@ export function mt0TheoLop(ds: readonly { sid: number; lop: number; ct: string |
 }
 
 /** `ftDangHoc`: lớp FT em đang học (mở bảng Kết quả đầu ra) — false = lớp nguồn, em chưa chuyển (trang Cuối khoá). */
-type LopKyVong = { classId: number; code: string; ftDangHoc: boolean; chua: number[]; choMt0: number; /** CV-5 (N107): lớp BE/ELE nguồn — panel tại chỗ đọc / lưu theo lớp nguồn. */ nguon: number[] };
+type LopKyVong = { classId: number; code: string; ftDangHoc: boolean; chua: number[]; choMt0: number; /** CV-5 (N107): lớp BE/ELE nguồn — panel tại chỗ đọc / lưu theo lớp nguồn. */ nguon: number[];
+  /** CV-5 (PTA rà #2448): dòng cùng nguồn với panel — mã lớp nguồn · số HV của việc (cả HV máy tự Đạt) · lớp FT đích. */ nguonCode: string; tong: number; ftCode: string | null };
 
 /**
  * Việc QL "Kỳ vọng đầu ra · lớp · n em" (`myWork`) và chỉ số `hv-len-ft-chua-ky-vong` — CÙNG một tập: lớp có ít nhất một em có điểm MT0 và còn em
@@ -118,7 +119,8 @@ export function lopKyVong(p: Principal, branchId: number | null): LopKyVong[] {
     return [...theoLop.values()].flatMap(({ ds, ...g }) => {
       const chua = ds.filter((e) => !e.ketLuan);
       if (!chua.length || !ds.some((e) => e.mt0 || e.moTay)) return [];
-      return [{ ...g, chua: chua.map((e) => e.id), choMt0: chua.filter((e) => !e.mt0).length, nguon: [...new Set(ds.map((e) => e.lopId))] }];
+      return [{ ...g, chua: chua.map((e) => e.id), choMt0: chua.filter((e) => !e.mt0).length, nguon: [...new Set(ds.map((e) => e.lopId))],
+        nguonCode: [...new Set(ds.map((e) => e.lopCode))].join(', '), tong: ds.length, ftCode: g.ftDangHoc ? g.code : null }];
     }).sort((a, b) => a.code.localeCompare(b.code, 'vi'));
   });
 }
