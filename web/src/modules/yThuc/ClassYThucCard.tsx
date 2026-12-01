@@ -542,7 +542,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
           {emCho.length > 0 && (
             <>
               {dauNhom(t('Chưa xong'), t('{n} HV', { n: emCho.length }),
-                <NutLuat label={t('Thứ tự')}>{t('HV còn bước chưa xong (GVCN, Head hoặc TVV), kể cả tình hình học tập đang chờ. Thứ tự: bắt buộc / quá hạn, mới, chờ Head, chờ TVV, tình hình. Các HV khác xếp theo tên.')}</NutLuat>)}
+                <NutLuat label={t('Thứ tự')}>{t('HV còn bước chưa xong lên trước: bắt buộc / quá hạn → mới → chờ Head → chờ TVV → tình hình. Còn lại theo tên.')}</NutLuat>)}
               <div className="grid gap-2.5">
                 {emCho.map(([sid, ds]) => (
                   <KhoiEm key={sid} id={`yt-em-${sid}`} ten={emLop.get(sid)?.ten ?? ''} hv={hvEm(sid)} mo={moHv === sid}
