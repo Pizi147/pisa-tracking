@@ -93,10 +93,11 @@ export function OBuoc31({ tom, moRieng }: { tom: TomTuyen; /** Mở dự phòng 
   const mo = o?.viec ? moViec?.(o.viec) ?? moRieng?.({ ...o.viec, han: o.han }) ?? null : null;
   const ten = o ? dich(buocNgan(o.ten)) : '';
   return (
-    <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-      <ChuoiCham chuoi={tom.chuoi} />
+    /* N126 ⑤: chấm + tên bước luôn cùng dòng đầu (cột hẹp 1280 trước đẩy tên xuống dưới chấm → lệch đường chữ với cột khác); phần dài tự xuống dòng trong khối tên. */
+    <span className="flex min-w-0 items-baseline gap-x-2.5">
+      <span className="shrink-0"><ChuoiCham chuoi={tom.chuoi} /></span>
       {o && (
-        <span className="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-sm">
+        <span className="inline-flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-sm">
           {mo ? <button type="button" className="link min-h-6 appearance-none border-0 bg-transparent p-0 text-left text-sm font-semibold underline decoration-1 underline-offset-[3px] max-sm:min-h-11" onClick={(e) => { e.stopPropagation(); mo(); }}>{ten}</button>
             : <span className="font-semibold text-[color:var(--text)]">{ten}</span>}
           {(o.laToi || o.nguoi) && <span className="whitespace-nowrap text-dim">· {o.laToi ? <b className="font-bold text-[color:var(--text)]">{t('Bạn')}</b> : o.nguoi}</span>}
