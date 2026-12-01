@@ -27,4 +27,5 @@ export const EN_DB_1 = {
   'Từ vi phạm · {n}': 'From violations · {n}',
   'Lấy lại tệp {ten}': 'Restore file {ten}',
   'Bỏ tệp {ten} khỏi lần xử lý': 'Drop file {ten} from this action',
+  'Không có lượt nào chưa xong.': 'No open rounds.',
 } as const;

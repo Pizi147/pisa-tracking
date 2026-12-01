@@ -58,7 +58,7 @@ export type DongThoiGianYt =
       /** PR-LUI-a1: dòng chính = ô `Vi phạm` (ngắn); mô tả đầy đủ chỉ hiện khi mở dòng (`ChiTietViPham`). */
       viPham: string; trangThai: TrangThaiVp; nhanTrangThai: string; han: string | null; nguoiGhi: string | null;
       /** UI-2 (mockup K6 "Ai · lúc nào" của dòng Đã xem). */
-      xemBoi: string | null; xemLuc: string | null; trongChuoi?: boolean;
+      xemBoi: string | null; xemLuc: string | null; trongChuoi?: boolean; /** v31: số tệp đính kèm (📎). */ soTep?: number;
       /** LG-12 / GD-19: "Không xử lý" (ngày, lý do, người) — dòng Lịch sử ghi trạng thái + lý do. */
       khongXuLy?: { luc: string; lyDo: string; boiName: string | null } | null;
       /** Y-THUC-V2 (mockup 11/11): mã môn (chip) + mô tả cắt ngắn cho hộp rê — từ chính câu đã đọc, không thêm câu. */
@@ -174,6 +174,13 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
       xemBoi: v.ghiNhanBoiName, xemLuc: v.ghiNhanLuc, ...dau(v.studentId, v.cycleId),
       skill: v.skill, skills: v.skills, moTa: (v.moTa ?? '').slice(0, 240), ...(v.chiNhac ? { chiNhac: true } : {}), ...(v.khongXuLy ? { khongXuLy: v.khongXuLy } : {}), ...((v as any).dung ? { dung: true } : {}),
     });
+  }
+  /* v31 a1: 📎 cạnh vi phạm có tệp — MỘT câu đếm theo lô (chỉ khi có vi phạm). */
+  const vpIds = out.map((x) => x.id);
+  if (vpIds.length) {
+    const soTep = new Map((conn.prepare(`SELECT owner_id AS id, COUNT(*) AS n FROM attachments WHERE owner_type = 'violation' AND owner_id IN (SELECT value FROM json_each(?)) GROUP BY owner_id`)
+      .all(JSON.stringify(vpIds)) as { id: number; n: number }[]).map((r) => [r.id, r.n]));
+    for (const x of out) if (x.loai === 'vi-pham' && soTep.get(x.id)) x.soTep = soTep.get(x.id);
   }
   /* LUAT-5: lần "Đã thu hồi" vẫn hiện (giữ dòng + lịch sử) — chỉ ở đây, không vào số nào. */
   const xuLy = emIds.flatMap((sid) => { const em = trang.get(sid); return [...(em?.xuLy ?? []), ...(em?.thuHoi ?? [])].filter((m) => trongChuoi(sid, m.cycleId)).map((m) => ({ sid, m })); });

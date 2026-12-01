@@ -41,15 +41,15 @@ const tenBac = (n: string) => dich(n).split(' +')[0].trim().replace(/ (\d+)$/, '
  * Thông báo / việc mở `?tab=y-thuc&mo=xu-ly` → panel Xác nhận xử lý; `&sub=phoi-hop` → cuộn tới khối Phối hợp SOS.
  */
 /** N63 ⑤: BPXL không xem Ý thức — tab hồ sơ chỉ còn Phối hợp (việc Xếp lịch họp Meeting của BPXL ở đây). */
-export function PhoiHopHocVien({ studentId, thuong, onGoAcademic }: { studentId: number; thuong: boolean; onGoAcademic?: () => void }) {
+export function PhoiHopHocVien({ studentId, thuong }: { studentId: number; thuong: boolean }) {
   const coord = useApi<{ rows: CoordTurn[]; pendingCount: number; chuoiTuyen?: Record<number, TomTuyen> }>(`/students/${studentId}/phoi-hop-sos`, [studentId]);
-  return <KhoiPhoiHop coord={coord} ten={thuong ? t('Phối hợp') : t('Phối hợp SOS')} onGoAcademic={onGoAcademic} />;
+  return <KhoiPhoiHop coord={coord} ten={thuong ? t('Phối hợp') : t('Phối hợp SOS')} />;
 }
 
 /** PHỐI HỢP SOS (v31 b1–b3): "˄ Phối hợp SOS · n lượt" gập được · "Hiện lượt đã xong" / "Chỉ lượt chưa xong" · mỗi lượt một dòng + Tuyến. */
-function KhoiPhoiHop({ coord, ten, onGoAcademic, refKhoi }: {
+function KhoiPhoiHop({ coord, ten, refKhoi }: {
   coord: { data?: { rows: CoordTurn[]; chuoiTuyen?: Record<number, TomTuyen> } | null; error?: { message: string } | null; reload: () => void };
-  ten: string; onGoAcademic?: () => void; refKhoi?: RefObject<HTMLElement>;
+  ten: string; refKhoi?: RefObject<HTMLElement>;
 }) {
   const [mo, setMo] = useState(true);
   const [xong, setXong] = useState(false);
@@ -71,7 +71,6 @@ function KhoiPhoiHop({ coord, ten, onGoAcademic, refKhoi }: {
           <span className="text-[13px] tabular-nums text-dim">{t('{n} lượt', { n: ds.length })}</span>
         </button>
         <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
-          {onGoAcademic && <button type="button" className={LINK} onClick={onGoAcademic}>{t('Học thuật ›')}</button>}
           {coXong && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" aria-pressed={xong} onClick={() => setXong((x) => !x)}>{xong ? t('Chỉ lượt chưa xong') : t('Hiện lượt đã xong')}</button>}
         </span>
       </div>
@@ -87,12 +86,10 @@ function KhoiPhoiHop({ coord, ten, onGoAcademic, refKhoi }: {
   );
 }
 
-export function StudentYThucSection({ studentId, onGoAcademic, thuong: thuongVao }: {
+export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   studentId: number;
   /** Lớp thường: "Phối hợp" (không có chữ SOS); FT: "Phối hợp SOS". Không truyền thì tự biết từ chuỗi em đang học (panel Công việc). */
   thuong?: boolean;
-  /** Đổi sang tab Học thuật của hồ sơ (link trong khối Phối hợp SOS). */
-  onGoAcademic?: () => void;
 }) {
   const { homNay } = useNgayNghiepVu();
   const toast = useToast();
@@ -342,7 +339,7 @@ export function StudentYThucSection({ studentId, onGoAcademic, thuong: thuongVao
       </div>
 
       {/* v31 b1: khối Phối hợp luôn có ("Phối hợp SOS · 0 lượt"), kể cả khi chưa có lượt nào. */}
-      <KhoiPhoiHop coord={coord} ten={tenPhoiHop} onGoAcademic={onGoAcademic} refKhoi={phRef} />
+      <KhoiPhoiHop coord={coord} ten={tenPhoiHop} refKhoi={phRef} />
 
       <section id={`yt-ls-${studentId}`} className={`${THE} scroll-mt-24`} style={VACH} aria-label={t('Lịch sử vi phạm')}>
         <div className={DAU_THE} style={{ borderColor: 'var(--line)' }}><h3 className="m-0 text-[16px] font-bold text-[color:var(--text)]">{t('Lịch sử vi phạm')}</h3></div>

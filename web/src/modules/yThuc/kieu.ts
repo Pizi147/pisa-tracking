@@ -58,7 +58,7 @@ export type BacThangDong = { kind: string; nhan: string; trangThai: 'qua' | 'kha
 
 export type DongThoiGianYt =
   | { loai: 'vi-pham'; id: number; studentId: number; ten: string; ngay: string; nhom: string; category: string; mon: string | null; /** N82 */ skills?: string[]; categories?: string[];
-      viPham: string; trangThai: TrangThaiVp; nhanTrangThai: string; han: string | null; nguoiGhi: string | null;
+      /** v31: số tệp (📎). */ soTep?: number; viPham: string; trangThai: TrangThaiVp; nhanTrangThai: string; han: string | null; nguoiGhi: string | null;
       /** UI-2 (mockup K6): ai / lúc "Đã xem". */
       xemBoi: string | null; xemLuc: string | null; trongChuoi?: boolean;
       /** LG-12 / GD-19: "Không xử lý" (ngày, lý do, người). */
@@ -212,6 +212,8 @@ export type DongEm = {
 
 export type BangYThucLop = {
   classId: number; classCode: string; homNay: string; canManage: boolean; canRecord: boolean;
+  /** v31 a1: tóm tắt tuyến các dòng còn mở (cùng lời gọi — `chuoiYThucLop`). */
+  chuoiTuyen?: TomTuyen[];
   nhom: Record<NhomEm, DongEm[]>;
   dongThoiGian: DongThoiGianYt[];
   choBaoPh: DongEm[];

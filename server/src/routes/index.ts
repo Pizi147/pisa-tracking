@@ -1478,7 +1478,9 @@ api.get('/students/:id/y-thuc', requireAuth, wrap((req) => {
 /** Tab Ý thức của lớp — hai khung (M6): em theo nhóm + dòng thời gian cả lớp. Một request cho cả tab. */
 api.get('/classes/:id/y-thuc', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return bangYThucLop(principalOf(req), pInt(req, 'id'));
+  const p = principalOf(req);
+  const b = bangYThucLop(p, pInt(req, 'id'));
+  return { ...b, chuoiTuyen: tuyenSvc.chuoiYThucLop(p, b) };   // v31 a1: tóm tắt tuyến các dòng còn mở — cùng lời gọi
 }));
 /** OV-13d: chọn nhiều ở tab Ý thức lớp — mọi em đang học + em nào làm được hành động nào (lý do khi không). */
 api.get('/classes/:id/y-thuc/lo', requireAuth, wrap((req) => {

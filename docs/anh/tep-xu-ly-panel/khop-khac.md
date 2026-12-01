@@ -20,3 +20,6 @@
 
 ## Bấm thử (dev, GVCN Hà · HV 4)
 Bỏ một tệp (✕) → Lưu xử lý → `GET /y-thuc/xu-ly/:id?kemTep=1`: `tepBo: [5]`, tệp đó `bo: true`, tệp còn lại giữ.
+
+## Kèm: XM-5 (PTA chốt)
+Hồ sơ HV · khối Phối hợp SOS: BỎ link "Học thuật ›" (mockup không có — tab Học thuật ngay trên). Bỏ luôn prop `onGoAcademic` không còn dùng ở `StudentYThucSection` / `PhoiHopHocVien`.
