@@ -1070,16 +1070,16 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(!dongHead()?.khan, 'chưa khẩn');
     const ds = [{ ...x }]; kd.ganKhanDuoc(ql, ds); assert(ds[0].khanDuoc === true, 'Head: khanDuoc');
     const dsGv = [{ ...x }]; kd.ganKhanDuoc(gvbm, dsGv); assert(!dsGv[0].khanDuoc, 'GV: không khanDuoc');
-    assert(await ma(() => kd.datKhanDong(gvbm, { khoa: x.key, khan: true, khanCu: false })) === 403, 'GV → 403');
-    assert(await ma(() => kd.datKhanDong(ql, { khoa: 'score:999999|mt|p1|u1', khan: true, khanCu: false })) === 404, 'khoá bịa → 404');
-    assert(await ma(() => kd.datKhanDong(ql, { khoa: x.key, khan: true, khanCu: true })) === 409, 'khanCu sai → 409');
+    assert(await ma(() => kd.datKhanDong(gvbm, { khoa: x.key, nhom: x.group, khan: true, khanCu: false })) === 403, 'GV → 403');
+    assert(await ma(() => kd.datKhanDong(ql, { khoa: 'score:999999|mt|p1|u1', nhom: 'score', khan: true, khanCu: false })) === 404, 'khoá bịa → 404');
+    assert(await ma(() => kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: true, khanCu: true })) === 409, 'khanCu sai → 409');
     const giao = items(ql, { nguoi: 'tat-ca' }).find((y) => gv.giaoCuaDong(y));
-    if (giao) assert(await ma(() => kd.datKhanDong(ql, { khoa: giao.key, khan: true, khanCu: false })) === 400, 'việc giao → 400 (đi đường /giao-viec)');
-    kd.datKhanDong(ql, { khoa: x.key, khan: true, khanCu: false });
+    if (giao) assert(await ma(() => kd.datKhanDong(ql, { khoa: giao.key, nhom: giao.group, khan: true, khanCu: false })) === 400, 'việc giao → 400 (đi đường /giao-viec)');
+    kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: true, khanCu: false });
     assert(dongHead()?.khan === true, 'bật: dòng mang cờ');
     const tin = () => (conn.prepare(`SELECT user_id FROM notifications WHERE substr(dedup_key, 1, ?) = ? AND read_at IS NULL`).all(`khan-dong:${x.key}:`.length, `khan-dong:${x.key}:`) as any[]).map((r) => r.user_id);
     assert(JSON.stringify(tin()) === JSON.stringify([x.ownerId]), `một tin cho người giữ: ${JSON.stringify(tin())}`);
-    kd.datKhanDong(ql, { khoa: x.key, khan: false, khanCu: true });
+    kd.datKhanDong(ql, { khoa: x.key, nhom: x.group, khan: false, khanCu: true });
     assert(!dongHead()?.khan && tin().length === 0, 'tắt: hết cờ, gỡ tin chưa đọc');
   }));
 

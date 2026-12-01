@@ -2716,7 +2716,8 @@ await checkAsync(`KC1B · bật Khẩn việc theo luật ≤ ${TRAN_KHAN_DONG.b
     const bat = await doGhi('QT', '/viec-khan', { khoa: x.key, nhom: x.group, khan: true, khanCu: false });
     const tat = await doGhi('QT', '/viec-khan', { khoa: x.key, nhom: x.group, khan: false, khanCu: true });
     const batDu = await doGhi('QT', '/viec-khan', { khoa: x.key, khan: true, khanCu: false });
-    console.log(`      (đo: có nhóm bật ${bat.status} ${bat.n} câu · tắt ${tat.status} ${tat.n} câu · không nhóm bật ${batDu.n} câu)`);
+    console.log(`      (đo: bật ${bat.status} ${bat.n} câu · tắt ${tat.status} ${tat.n} câu · không nhóm ${batDu.status} ${batDu.n} câu)`);
+    assert(batDu.status === 400, `thiếu nhom phải 400 (không dựng cả danh sách): ${batDu.status}`);
     assert(bat.status === 200 && tat.status === 200, `bật ${bat.status} · tắt ${tat.status}`);
     assert(bat.n <= TRAN_KHAN_DONG.bat.cau && tat.n <= TRAN_KHAN_DONG.tat.cau, `bật ${bat.n} · tắt ${tat.n} câu > trần`);
   } finally {

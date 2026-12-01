@@ -33,9 +33,10 @@ export function datKhanDong(p: Principal, body: { khoa?: unknown; khan?: unknown
   if (!khoa || khoa.length > TRAN_KHOA) throw badRequest('Khoá việc không hợp lệ.');
   if (typeof body.khan !== 'boolean' || typeof body.khanCu !== 'boolean') throw badRequest('Thiếu trạng thái Khẩn cấp — mở lại việc rồi thử lại.');
   if (!phamViXemViec(p)) throw forbidden('Chỉ Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.');
-  /* Tốc độ: `nhom` (nhóm của dòng, web gửi) chỉ dựng nhóm đó — vẫn là hàm danh sách thật nên khoá không thuộc nhóm / phạm vi → 404. */
-  const nhom = typeof body.nhom === 'string' && Object.hasOwn(GROUP_META, body.nhom) ? new Set([body.nhom as WorkGroupKey]) : undefined;
-  const it = myWork(p, { nguoi: 'tat-ca', ...(nhom ? { chiNhom: nhom } : {}) }).items?.find((x: WorkItem) => x.key === khoa);
+  /* Tốc độ (đo 02/12: có nhóm 33 câu · không nhóm 1306 câu): `nhom` (nhóm của dòng, web gửi) BẮT BUỘC — chỉ dựng nhóm đó; vẫn là hàm danh sách thật nên khoá
+     không thuộc nhóm / phạm vi → 404. */
+  if (typeof body.nhom !== 'string' || !Object.hasOwn(GROUP_META, body.nhom)) throw badRequest('Thiếu nhóm việc — tải lại danh sách rồi thử lại.');
+  const it = myWork(p, { nguoi: 'tat-ca', chiNhom: new Set([body.nhom as WorkGroupKey]) }).items?.find((x: WorkItem) => x.key === khoa);
   if (!it) throw notFound('Việc này không còn — có thể đã xong. Tải lại danh sách.');
   if (!laViecLuat(it)) throw badRequest('Việc này bật Khẩn cấp ở khối Phụ trách · Hạn của việc.');
   if (!quanKhanCn(p, it.cn ?? null)) throw forbidden('Chỉ Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.');
