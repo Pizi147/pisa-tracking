@@ -262,13 +262,13 @@ export async function runPrDonBTests(t: YThucTestKit) {
     for (const f of ['ClassYThucCard.tsx', 'StudentYThucSection.tsx']) {
       const c = doc(`web/src/modules/yThuc/${f}`);
       /* Cắt thân `moRieng` — chịu cả CRLF (checkout Windows `text=auto`; #2484 chỉ thử trên tệp LF nên main đỏ). */
-      const dau = c.indexOf('const moRieng'); const cuoi = c.slice(dau).search(/return null;\r?\n {2}\};/);
+      const dau = c.indexOf('const moRieng'); const cuoi = c.slice(dau).search(/\r?\n {2}\};/);   // KC-3: thân kết thúc ở "};" thụt 2 (đuôi nay là `moBuocChung`)
       assert(dau >= 0 && cuoi > 0, `${f}: không tìm thấy thân moRieng`);
       const mr = c.slice(dau, dau + cuoi);
       assert(/viecCuaBuoc(<\w+>)?\(/.test(mr) && !/mo\(\{ loai: 'xu-ly'/.test(mr) && !/mo\(\{ loai: 'da-thuc-hien'/.test(mr) && !/che: \{ loai: 'tra-loi'/.test(mr), `${f}: moRieng còn panel Ý thức cũ`);
       assert(/<PanelViec /.test(c), `${f}: chưa mở PanelViec`);
     }
-    assert(/moRieng\?\.\(\{ \.\.\.o\.viec, han: o\.han \}\)/.test(doc('web/src/modules/yThuc/DongYt31.tsx')), 'OBuoc31 truyền hạn của bước');
+    assert(/moRieng\?\.\(\{ \.\.\.o\.viec, han: o\.han \}/.test(doc('web/src/modules/yThuc/DongYt31.tsx')), 'OBuoc31 truyền hạn của bước');
   });
 
   // ------------------------------------------------------------------ khối A · mã cũ Dọn-a / S3 để lại
