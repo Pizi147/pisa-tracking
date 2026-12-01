@@ -1012,7 +1012,7 @@ export const TRAN: Record<string, number> = {
   'GVCN /classes/3/y-thuc': 24,
   'GVBM /classes/3/y-thuc': 24,
   'GVCN_THUONG /classes/3/y-thuc': 24,
-  'QT /classes/3/y-thuc': 23,
+  'QT /classes/3/y-thuc': 24,   /* v31 hồ sơ lớp: + tóm tắt tuyến cùng lời gọi (`chuoiYThucLop`, một lô) · + đếm tệp vi phạm (một câu) — QT 23 → 24 */
   // PR-YT2 (2), 23/09/2026 — mốc chốt ngay sau khi thêm đường, đo được 13 câu (QT 12 câu): max(sau+10, ⌈sau×1.3⌉).
   'QL /classes/3/violations': 20,
   'GVCN /classes/3/violations': 20,

@@ -21,6 +21,7 @@ import { badRequest, notFound, nowIso } from '../util.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { trangThaiYThuc } from './trangThai.ts';
+import type { BangYThucLop } from './board.ts';
 import { xemLienHePh, xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG } from './baoPhTvv.ts';
 import { TEN_VAI_PHAN, luatMeeting, vaiMeetingXemTruoc } from '../worklist/giaoViec.ts';
@@ -766,6 +767,24 @@ export function tuyenCuaEm(p: Principal, sid: number): { tuyen: Tuyen | null; ch
   const ra = dungTuyenLo(p, [{ loai: 'vi_pham', khoa: `em${sid}` }, ...keys]);
   const cho = ra.find((t) => t.khoa === `em${sid}`) ?? null;
   return { tuyen: cho, chuoiTuyen: ra.map(tomTat) };
+}
+
+/**
+ * Hồ sơ lớp › Ý thức (v31 a1, dòng `DongYt31`): tóm tắt tuyến (chuỗi chấm · bước đang ở · việc của bước · hạn) của MỌI tuyến còn mở trong bảng — HV chờ xử lý
+ * (`em{id}`), lần xử lý chờ Head / chờ thực hiện / xin thu hồi / chờ Trao đổi với PH, tình hình còn mở. MỘT lô `dungTuyenLo` cùng lời gọi bảng (không gọi
+ * `/tuyen/:loai/:khoa` từng dòng — mockup v31 mục 7); khối Tuyến đầy đủ vẫn tải khi bung.
+ */
+export function chuoiYThucLop(p: Principal, b: Pick<BangYThucLop, 'nhom' | 'choBaoPh' | 'choThuHoi' | 'dongThoiGian' | 'tinhHinh'>): TomTuyen[] {
+  const em = new Set<number>(), xl = new Set<number>();
+  for (const x of [...Object.values(b.nhom).flat(), ...b.choBaoPh, ...b.choThuHoi]) {
+    if (x.viPhamCho.some((v) => v.trangThai !== 'cho_duyet')) em.add(x.studentId);
+    if (x.deXuat) xl.add(x.deXuat.id);
+    if (x.thuHoi?.cho) xl.add(x.thuHoi.id);
+  }
+  for (const x of b.dongThoiGian) if (x.loai === 'xu-ly' && (x.baoPh?.trangThai === 'mo' || x.baoLai?.trangThai === 'mo')) xl.add(x.id);
+  const keys: KhoaTuyen[] = [...[...em].map((id) => ({ loai: 'vi_pham' as const, khoa: `em${id}` })), ...[...xl].map((id) => ({ loai: 'vi_pham' as const, khoa: String(id) })),
+    ...b.tinhHinh.filter((x) => x.trangThai === 'mo').map((x) => ({ loai: 'tinh_hinh' as const, khoa: String(x.id) }))];
+  return keys.length ? dungTuyenLo(p, keys).map(tomTat) : [];
 }
 
 /** Bảng nhiều em (Phối hợp SOS lớp / em): chuỗi chấm theo lượt — một lô cho cả bảng. */
