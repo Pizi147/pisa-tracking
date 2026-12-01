@@ -8,6 +8,6 @@ export const EN_GD7 = {
   'HV chưa có Target: ô <b>Target</b> ghi <b>Chưa có</b> · <b>Đề xuất sửa</b> (GV lớp gửi Head / TVV).': 'No Target yet: the <b>Target</b> cell shows <b>Not set</b> · <b>Suggest edit</b> (class teachers send it to the Head / counsellor).',
   'Một bảng: <b>Đang chờ</b> trên, <b>Lịch sử · n</b> gập dưới — mở ra có lọc loại · Lộ trình | Cả lịch sử · nhóm.': 'One table: <b>Waiting</b> on top, <b>History · n</b> folded below — open it to filter by type · Route | All history · group.',
   '+ Task › Case đầu hồ sơ': '+ New task › Case at the top of the profile',
-  'Thanh <b>Việc cần làm</b> đầu hồ sơ: <b>Chọn bước tiếp ›</b> · <b>Cập nhật kết quả thi thật ›</b> khi là việc của bạn; bấm dòng mở panel ngay tại hồ sơ.': 'The <b>To do</b> bar at the top: <b>Choose next step ›</b> · <b>Update real exam result ›</b> when it is yours; tap a row to open its panel on the profile.',
+  'Thanh <b>Việc cần làm</b> đầu hồ sơ: bấm dòng mở panel ngay tại hồ sơ.': 'The <b>To do</b> bar at the top of the profile: click a row to open the panel in place.',
   '<b>+ Task</b> đầu hồ sơ: <b>Hỏi tình hình học tập</b> — gửi GVCN của HV.': '<b>+ New task</b> at the top: <b>Ask about learning</b> — sent to the homeroom teacher.',
 };
