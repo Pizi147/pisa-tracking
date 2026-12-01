@@ -26,7 +26,7 @@ export const EN_HD_V2 = {
   'Học viên và lớp': 'Students & classes',
   // ---------------------------------------------------------------- GV · Tôi muốn…
   'Nhập điểm MT · Progress · Final': 'Enter MT · Progress · Final scores',
-  'Công việc › Chấm điểm': 'Work › Grading',
+  'Công việc › Chấm bài': 'Work › Grading',
   'Dòng <b>Nhập điểm</b> ở nhóm <b>Chấm điểm</b> — bấm để gõ điểm.': 'The <b>Enter scores</b> row in the <b>Grading</b> group — click to type scores.',
   '⋯ dòng HV': 'student row ⋯',
   'mở cùng ô điểm.': 'opens the same score cells.',
@@ -43,7 +43,7 @@ export const EN_HD_V2 = {
   'Tìm HV (tên, email), lọc lớp, bấm ô S để chấm.': 'Find the student (name, email), filter by class, click the S cell to mark.',
   '<b>Enter</b> sang HV chưa chấm kế; không tính quá hạn.': '<b>Enter</b> moves to the next unmarked student; never overdue.',
   'Xác nhận Case, PA': 'Confirm Cases, PAs',
-  'Công việc › Case học thuật': 'Work › Academic Cases',
+  'Công việc › Case & phương án': 'Work › Academic Cases',
   'mở cùng Case.': 'opens the same Case.',
   'Mở <b>Công việc</b>, nhóm <b>Case học thuật</b>.': 'Open <b>Work</b>, group <b>Academic Cases</b>.',
   'Bấm dòng: <b>Xác nhận Case</b>, <b>Mô tả Case</b>, <b>Xác nhận PA</b> hoặc <b>Thêm PA học thuật</b>.': 'Click the row: <b>Confirm Case</b>, <b>Describe Case</b>, <b>Confirm PA</b> or <b>Add academic PA</b>.',

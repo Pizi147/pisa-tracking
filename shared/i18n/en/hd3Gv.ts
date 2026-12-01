@@ -45,8 +45,8 @@ export const EN_HD3_GV = {
   'Chọn nhóm nguyên nhân nếu chưa có.': 'Pick cause groups if none yet.',
   'Chờ Head duyệt lâu': 'Waiting long for a Head',
   'Có số câu và ngày làm (hoặc lý do không làm).': 'Has the score and date (or the reason for not taking it).',
-  'Công việc › Chấm Speaking': 'Work › Speaking marking',
-  'Công việc › Ý thức & Phối hợp › Tình hình học tập': 'Work › Conduct & coordination › Study status',
+  'Công việc › Chấm bài › Speaking': 'Work › Speaking marking',
+  'Công việc › Ý thức & phối hợp › Trao đổi với PH': 'Work › Conduct & coordination › Study status',
   'Cùng GV làm tiếp Xác nhận PA của HV.': 'The same teacher then does Confirm PA.',
   'Cùng hạn Case: {han:xac_nhan_case} (SOS 3: {han:xac_nhan_case.ngayGap}).': 'Same as the Case: {han:xac_nhan_case} (SOS 3: {han:xac_nhan_case.ngayGap}).',
   'Do Head đặt, ghi ở dòng việc.': 'Set by the Head, shown on the task row.',
@@ -100,7 +100,7 @@ export const EN_HD3_GV = {
   'Mở dòng làm như thường; lưu xong mọi nơi hết báo quá hạn.': 'Open the row and work as usual; once saved, overdue clears everywhere.',
   'Người chấm chéo ghi nhận xét bài Speaking của HV có Case: GV dạy Speaking của lớp xác nhận.': 'A cross-marker commented on the Speaking of a student with a Case: the class Speaking teacher confirms.',
   'Người hỏi nhận chuông.': 'The person who asked gets a bell.',
-  'Công việc › Ý thức & Phối hợp › Vi phạm bị trả lại': 'Work › Conduct & coordination › Incident sent back',
+  'Công việc › Ý thức & phối hợp › Vi phạm': 'Work › Conduct & coordination › Incident sent back',
   'TVV trả lại vi phạm bạn ghi (hoặc lần xử lý của lớp bạn chủ nhiệm) kèm lý do.': 'A consultant sent back a incident you recorded (or an action in your homeroom class) with a reason.',
   'Đọc lý do.': 'Read the reason.',
   'Chọn: <b>Sửa rồi gửi lại</b>, <b>Giữ nguyên</b> + trả lời, hoặc <b>Xoá vi phạm</b>.': 'Choose: <b>Fix and resend</b>, <b>Keep as is</b> + reply, or <b>Delete incident</b>.',
@@ -221,4 +221,8 @@ export const EN_HD3_GV = {
   '<b>Trao đổi với PH</b> một tên, đầu panel ghi về gì (Vi phạm · RP1…); bậc ghi gọn RP1 · WL1 · RP4+M; HV chưa có bậc thì không có Không nâng.': '<b>Parent contact</b> has one name, the panel header says what it is about (Violation · RP1…); levels are short RP1 · WL1 · RP4+M; a student with no level has no Keep level.',
   'Kết quả PA mỗi 2 tuần (PA 1 buổi: sau 1 tuần); HV vắng: <b>Xếp bù tuần sau</b> hoặc <b>Kết thúc PA</b>; Mini Test ghi số câu ở lần cuối.': 'PA results every 2 weeks (1-session PA: after 1 week); student absent: <b>Make up next week</b> or <b>End PA</b>; Mini Test score goes in the last entry.',
   'Mỗi HV một lượt MT mỗi tuần; Bàn giao đã xác nhận có <b>Mở lại</b>; <b>Bổ sung hồ sơ</b> sửa ngay trong panel; việc Vận hành ở Công việc (bỏ Bảng giao việc).': 'One MT round per student per week; a confirmed handover has <b>Reopen</b>; <b>Complete profile</b> is edited right in the panel; Operations tasks are in Tasks (Assigned tasks board removed).',
+  /* Tên tab Công việc hiện tại (03/12). */
+  'Công việc › Chờ duyệt': 'Tasks › Pending',
+  'Công việc › Ý thức & phối hợp › Phối hợp SOS': 'Tasks › Parent call',
+  'Chờ duyệt — bấm dòng để duyệt.': 'Pending — click a row to approve.',
 } as const;
