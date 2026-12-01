@@ -27,7 +27,6 @@ import { NutDiemMt } from '../modules/fasttrack/NutDiemMt.tsx';
 
 /** Cột bảng lượt → ô `assessment_scores` (N120: mở hộp chấm). */
 const O_KY_NANG: Record<KnLuot, string> = { l: 'listening', r: 'reading', w1: 'writing1', w2: 'writing2', s: 'speaking' };
-import { NhanViPham } from '../modules/yThuc/NhanViPham.tsx';
 
 export type { DongLuotDiem, DongTangGiam, ODiemLuot } from '@shared/domain/index.ts';
 type DongBang = {
@@ -408,20 +407,26 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
        SUA-GOP-2511 (Việc để sau 25/11): thêm "Hạn xử lý" THẬT (`han` = `violations.han_xu_ly`) — hai cột ngày cùng bề rộng, căn giữa (NH9); cột Xử lý cuối sát phải. */
     { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 168 }, { key: 'ngay', nhan: t('Ngày'), kieu: 'so', rong: 104 },
     { key: 'vp', nhan: t('Vi phạm'), kieu: 'chu', linhHoat: true }, { key: 'han', nhan: t('Hạn xử lý'), kieu: 'so', rong: 104 },
-    { key: 'tt', nhan: t('Xử lý'), kieu: 'chu', rong: 128 },
+    { key: 'tt', nhan: t('Xử lý'), kieu: 'chu', rong: 136 },
   ];
   /* B5: panel của MỘT em — tên em đã ở đầu panel → bỏ cột Học viên (+ lớp dưới tên). Panel lớp (B4) giữ. */
   const motEm = tatV.length > 0 && new Set(tatV.map((h) => h.studentId)).size === 1;
   const cotVHien = motEm ? cotV.filter((c) => c.key !== 'ten') : cotV;
   /* Vi phạm nhiều lớp → nhóm theo LỚP (mới nhất trước trong lớp); panel một em / một lớp không nhóm. */
   const nhV = nhomHoa(tatV, (h) => h.lop || '—', (k) => k, (n) => t('{n} vi phạm', { n }));
-  /* Chủ SP 24/11 (NH4): hạn chỉ là NGÀY tô màu. Hạn thật ở cột "Hạn xử lý" (`Han` dùng chung, màu `mucHan`); quá hạn KHÔNG chỉ bằng màu: cột Xử lý ghi
-     nhãn "Quá hạn" (không đếm "n ngày" — ngày đã ở cột hạn). Đã xử lý → chữ thường ("Report 1"), không chip / nền. */
+  /* Chủ SP 24/11 (NH4): hạn chỉ là NGÀY tô màu — hạn thật ở cột "Hạn xử lý" (`Han` dùng chung, màu `mucHan`, trình đọc màn nghe "quá hạn").
+     N126 ㉕ (chủ SP 02/12 "badge xấu quá sửa đi"): hạn đã đỏ thì BỎ badge "Quá hạn" lặp; cột Xử lý = trạng thái bằng DẤU NHÌN như N98, không khung / nền:
+     ○ trống = chưa xử lý (Mới · Cần xử lý; quá hạn cũng "Cần xử lý" — hạn đỏ đã nói) · ◌ vàng nét đứt = đang chờ duyệt · ✓ = đã xong (xanh: đã xử lý + bậc ngắn RP1; mờ: Đã xem). */
   const hanV = (h: HV): ReactNode => (h.han ? <Han loai="xu-ly-vi-pham" han={h.han} trongBang mo={h.trangThaiT === 'da_xu_ly'} /> : mo('—'));
   const ttV = (h: HV): ReactNode => {
-    if (h.trangThaiT === 'qua_han') return <NhanViPham t="qua_han" nhan={t('Quá hạn')} />;
-    if (h.trangThaiT === 'da_xu_ly') return <span className="text-dim">{dich(h.trangThai).replace(/^Đã xử lý\s*·\s*/, '')}</span>;
-    return h.trangThaiT ? <NhanViPham t={h.trangThaiT as TrangThaiVp} nhan={dich(h.trangThai)} /> : mo(dich(h.trangThai));
+    const tt = h.trangThaiT as TrangThaiVp | null | undefined;
+    if (!tt) return mo(dich(h.trangThai));
+    const [dau, chu, lop] = tt === 'da_xu_ly' ? [<span key="d" aria-hidden className="w-3 shrink-0 text-center font-bold text-ok">✓</span>, bacNgan(dich(h.trangThai).replace(/^Đã xử lý\s*·\s*/, '')) || t('Đã xử lý'), 'text-dim']
+      : tt === 'da_ghi_nhan' ? [<span key="d" aria-hidden className="w-3 shrink-0 text-center font-bold text-faint">✓</span>, t('Đã xem'), 'text-dim']
+      : tt === 'cho_duyet' ? [<span key="d" aria-hidden className="w-3 shrink-0 text-center font-bold" style={{ color: 'rgb(var(--soon-rgb))' }}>◌</span>, t('Chờ Head duyệt'), 'text-[color:var(--text)]']
+      : [<span key="d" aria-hidden className="w-3 shrink-0 text-center font-bold text-faint">○</span>, tt === 'moi' ? t('Mới') : t('Cần xử lý'), 'text-[color:var(--text)]'];
+    /* Hộp rộng cố định, chữ căn trái trong ô cuối (ô sát phải) — dấu ○ ◌ ✓ của mọi dòng thẳng một cột. */
+    return <span className={`inline-flex !justify-start items-baseline gap-1.5 whitespace-nowrap text-left text-[13px] ${lop}`} style={{ width: 116 }}>{dau}{chu}</span>;
   };
   const oV = (h: HV, c: DinhNghiaCot): ReactNode => {
     if (c.key === 'ten') return lkHv(h.studentId, h.ten);

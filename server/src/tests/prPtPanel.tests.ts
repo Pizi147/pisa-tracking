@@ -300,10 +300,10 @@ export async function runPrPtPanelTests(t: YThucTestKit & { P: any }) {
     }
     assert(so >= 2, 'demo phải có ô Việc / Chấm Test của GV');
   });
-  check('PT-VP-HAN · panel vi phạm: cột "Hạn xử lý" vẽ hạn THẬT bằng `Han` dùng chung (màu mucHan + dấu khi quá, không chỉ màu); cột Xử lý không còn "Quá hạn n ngày" suy từ số ngày', () => {
+  check('PT-VP-HAN + N126 ㉕ · panel vi phạm: cột "Hạn xử lý" vẽ hạn THẬT bằng `Han` dùng chung (màu mucHan + "quá hạn" cho trình đọc màn); cột Xử lý không "Quá hạn n ngày", không badge "Quá hạn" lặp — dấu nhìn N98 (○ chưa · ◌ chờ duyệt · ✓ xong)', () => {
     const src = fs.readFileSync('web/src/ui/BangLuotPanel.tsx', 'utf8') as string;
     assert(src.includes("{ key: 'han', nhan: t('Hạn xử lý'), kieu: 'so', rong: 104 }") && src.includes("{ key: 'ngay', nhan: t('Ngày'), kieu: 'so', rong: 104 }"), 'thiếu cột Hạn xử lý / hai cột ngày không đều');
     assert(src.includes('<Han loai="xu-ly-vi-pham" han={h.han} trongBang'), 'cột hạn không dùng Han chung');
-    assert(!src.includes('<QuaHan ngay={n} />') && src.includes(`<NhanViPham t="qua_han" nhan={t('Quá hạn')} />`), 'cột Xử lý còn suy hạn từ "Quá hạn n ngày" / quá hạn chỉ bằng màu');
+    assert(!src.includes('<QuaHan ngay={n} />') && !src.includes(`<NhanViPham t="qua_han"`) && src.includes("rgb(var(--soon-rgb))' }}>◌</span>") && src.includes("tt === 'moi' ? t('Mới') : t('Cần xử lý')"), 'cột Xử lý còn badge "Quá hạn" lặp / chưa theo dấu nhìn N98');
   });
 }
