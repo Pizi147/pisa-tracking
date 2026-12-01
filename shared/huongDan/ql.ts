@@ -198,7 +198,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'ban-giao', ten: 'Bàn giao khi HV chuyển lớp', nhom: 'hv', tab: 'van-hanh',
       loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › Bàn giao › Mở phiếu' },
       loiTat: ['cong-viec', 'p-ban-giao'], cung: 'mở cùng phiếu.',
-      buoc: ['Hồ sơ lớp (lớp cũ của HV chuyển): dải <b>Bàn giao</b> › <b>Mở phiếu</b>.', 'Mỗi HV một dòng; ô của GV khác: <b>Viết</b> khi quá hạn hoặc cần.', 'GVCN viết <b>Nhận xét</b>, rồi xác nhận.'],
+      buoc: ['Hồ sơ lớp (lớp cũ của HV chuyển): dải <b>Bàn giao</b> › <b>Mở phiếu</b>.', 'Mỗi HV một dòng; ô của GV khác: bấm ô là viết thay khi quá hạn hoặc cần.', 'GVCN viết <b>Nhận xét</b>, rồi xác nhận; xác nhận nhầm: <b>Mở lại</b>.'],
       tuKhac: ['bàn giao', 'chuyển lớp', 'handover'],
     },
     {
@@ -662,7 +662,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'p-ban-giao', ten: 'Bàn giao đang mở', duong: [], panel: 'ban-giao',
       dangO: { cau: 'Bàn giao các HV chuyển lớp cho lớp mới.' },
       khongLam: [{ ten: 'Chuyển lớp một HV', den: { chu: 'Hồ sơ HV › ⋯ › Chuyển lớp…', duong: HV } }],
-      muc: [{ id: 'pb-viet', viec: 'ban-giao', ten: 'Bàn giao khi HV chuyển lớp', buoc: ['Mỗi HV một dòng; ô môn của GV khác: <b>Viết</b> khi cần.', 'GVCN: <b>Nhận xét</b>, rồi xác nhận.'] }],
+      muc: [{ id: 'pb-viet', viec: 'ban-giao', ten: 'Bàn giao khi HV chuyển lớp', buoc: ['Mỗi HV một dòng; ô môn của GV khác: bấm ô là viết thay khi cần.', 'GVCN: <b>Nhận xét</b>, rồi xác nhận.'] }],
     },
     {
       id: 'p-bao-cao-ph', ten: 'Báo cáo PH đang viết', duong: [], panel: 'bao-cao-ph',
@@ -715,7 +715,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'p-xep-lich-mt', ten: 'Xếp lịch Test đang mở', duong: [], panel: 'xep-lich-mt',
       dangO: { cau: 'Xếp lịch MT cho một hay nhiều lớp.' },
       khongLam: [{ ten: 'Nhập bài quá hạn', den: { chu: 'Tổng quan › Bài quá hạn', duong: '/' } }],
-      muc: [{ id: 'pxl-xep', viec: 'xep-lich', ten: 'Xếp, dời lịch Test nhiều lớp', buoc: ['Chọn lớp, tuần từng MT; hai đợt trùng tuần thì máy chặn, cách đúng một tuần thì hỏi lại.', 'Lưu: đợt về lịch mới; MT cuối tuần (T6–CN) hỏi lại, bấm <b>Vẫn đổi lịch</b>.'] }],
+      muc: [{ id: 'pxl-xep', viec: 'xep-lich', ten: 'Xếp, dời lịch Test nhiều lớp', buoc: ['Chọn lớp, tuần từng MT; mỗi tuần một lượt MT — tuần đã có MT thì máy chặn, lý do ở ô.', 'Lưu: đợt về lịch mới; MT cuối tuần (T6–CN) hỏi lại, bấm <b>Vẫn đổi lịch</b>.'] }],
     },
     {
       id: 'p-them-hv', ten: 'Thêm học viên đang mở', duong: [], panel: 'them-hv',
@@ -754,7 +754,7 @@ const HD_QL_DAY: HuongDan = {
     { id: 'ql-target', ten: 'Đổi Target', buoc: ['Head, TVV, CX sửa thẳng, ghi <b>Lý do đổi Target</b>.', 'GVCN sửa → thành Đề xuất sửa, Head duyệt rồi mới đổi.', 'Target mới tính từ hôm nay; kỳ vọng các lượt đã làm bài giữ nguyên.'] },
     { id: 'ql-lo-trinh-hv', ten: 'Lộ trình theo học viên', buoc: ['Lộ trình (LT1 · LT2 · RF) là của từng HV, không theo lớp: một lớp có HV LT1 lẫn LT2.', 'Luật MT theo lộ trình của HV; Head, Quản trị, GVCN lớp đang học, TVV, Admin đổi được ở <b>Sửa thông tin</b>.'] },
     { id: 'ql-buoc-tiep', ten: 'Bước tiếp sau thi', buoc: ['Đã thi → <b>Cập nhật kết quả thi thật</b> → <b>Chọn bước tiếp</b>; hạn {han:buoc_tiep_sau_thi} từ ngày thi, <b>Gia hạn</b> được.', 'Head hoặc TVV chọn; GVCN, CX chỉ xem ("Chờ Head / TVV chọn bước tiếp").', 'Lộ trình mới bắt đầu ngay: tuần này là tuần 1; lớp khác thì GV lớp cũ làm phiếu bàn giao.', 'Tạm dừng: đóng lộ trình, mọi hạn dừng; sau này <b>Quay lại học</b> mở Lộ trình mới.', 'Học tiếp: cùng lộ trình học tiếp, giữ lớp, Target, Case; đổi Target / lớp được. Lần thi sau ghi như thường, KQ lần này vào lịch sử.'] },
-    { id: 'ql-y-thuc-bao', ten: 'Ý thức: Head nhận gì', buoc: ['Cần Head duyệt: WL 3, Meeting CX/GĐCN, Đình chỉ học tạm thời, Khác.', 'Để biết: GVCN xử lý WL 1, Report 4 + Meeting, WL 2.'] },
+    { id: 'ql-y-thuc-bao', ten: 'Ý thức: Head nhận gì', buoc: ['Cần Head duyệt: WL3, Meeting CX/GĐCN, Đình chỉ học tạm thời, Khác.', 'Để biết: GVCN xử lý WL1, RP4+M, WL2; HV chưa có bậc không có Không nâng.'] },
     { id: 'ql-phoi-hop', ten: 'Phối hợp SOS: ai làm', buoc: ['Chỉ GVCN làm; Head theo dõi và sửa được (bấm dòng, không cần nút riêng).', 'TVV chỉ báo PH khi có Meeting CX / GĐCN.'] },
   ],
   tu: [

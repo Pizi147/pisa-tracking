@@ -161,7 +161,7 @@ export const EN_HD_V3A = {
   'Bàn giao đang mở': 'Handover open',
   'Bàn giao các HV chuyển lớp cho lớp mới.': 'Hand over moving students to the new class.',
   'Mỗi HV một dòng; ô môn của bạn: một câu, rời ô là lưu.': 'One row per student; your subject cell: one sentence, saved when you leave it.',
-  'GVCN: <b>Nhận xét</b>, rồi xác nhận; ô của GV khác: <b>Viết</b> khi cần.': 'Core teacher: <b>Core teacher overall note</b>, then confirm; another teacher’s cell: <b>Write</b> when needed.',
+  'GVCN: <b>Nhận xét</b>, rồi xác nhận; ô của GV khác: bấm ô là viết thay khi cần.': 'Homeroom teacher: <b>Comment</b>, then confirm; another teacher\'s cell: click it to write on their behalf when needed.',
   'Bàn giao do đổi GV: <b>Xác nhận bàn giao</b>.': 'Handover after a teacher change: <b>Confirm handover</b>.',
   'Báo cáo PH đang viết': 'Parent report being written',
   'Phần báo cáo phụ huynh của bạn, từng HV.': 'Your part of the parent report, student by student.',
