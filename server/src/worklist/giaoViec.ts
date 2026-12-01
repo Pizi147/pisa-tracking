@@ -368,6 +368,40 @@ function coTheSuaHan(p: Principal, v: Viec): boolean {
   if (v.loai === 'tra_lai') return (v.row.nguoi_tra === p.userId && conHieuLuc(p.userId, v.studentId)) || canManageDiscipline(p, v.studentId) || vaiQuanLy(p, v.branchId);   // N61: người trả · người nhận · GVCN · Head
   return canManageDiscipline(p, v.studentId) || coTheGhi(p, goc(v)) || (v.loai === 'meeting' && vaiQuanLy(p, v.branchId));
 }
+/**
+ * N119 (chủ SP 02/12): NGƯỜI NHẬN việc qua giao tay KHÔNG tự đổi hạn — bấm Hạn = "Đề nghị hạn mới" (thẻ Chờ duyệt, Head chi nhánh duyệt). Người giao · người giữ việc theo luật ·
+ * người giữ việc chính "SOS · {HV}" · Head / Quản trị / CX / GĐCN của chi nhánh việc đổi thẳng (không thêm quyền mới: vẫn cần `coTheSuaHan`). Vận hành: `chiDeNghiHanVh`.
+ * Đổi Phụ trách (chuyển việc) của người nhận giữ như cũ (`coTheDoiNguoi`).
+ */
+export function chiDeNghiHan(p: Principal, v: Viec): boolean {
+  if (v.pt !== p.userId || v.macDinh.includes(p.userId) || laNguoiGiao(p, v.row) || quanKhanCn(p, v.branchId) || !coTheSuaHan(p, v)) return false;
+  const att = (v.loai === 'phoi_hop' || v.loai === 'meeting' || v.loai === 'bao_ph') ? v.row.attempt_id : null;
+  return !(att && chaCuaLuot([att], p).get(att)?.coTheSua);
+}
+/* N119: thẻ "Đề nghị đổi hạn" đang chờ — ở đây (không ở `deNghiHan.ts`) để mgmttasks đọc được mà không thêm vòng import. */
+/** Thẻ đang chờ trên khối Hạn: hạn đề nghị · lý do · người gửi · `cuaToi` = người xem là người gửi (nút Rút). */
+export type DeNghiHan = { id: number; han: string; lyDo: string | null; nguoi: string | null; cuaToi: boolean };
+/** Biểu thức con (chỉ mục `ux_ycd_dang_cho`): thẻ "Đề nghị đổi hạn" đang chờ của việc (`loai`, `id` là biểu thức SQL) → JSON | NULL — ghép vào câu sẵn có (0 câu thêm). */
+export const DE_NGHI_HAN_SQL = (loai: string, id: string) => `(SELECT json_object('id', y_.id, 'han', json_extract(y_.du_lieu, '$.han'), 'lyDo', y_.ly_do, 'nguoiXin', y_.nguoi_xin,
+    'nguoi', (SELECT full_name FROM users WHERE id = y_.nguoi_xin)) FROM yeu_cau_duyet y_ WHERE y_.loai = 'doi_han' AND y_.doi_tuong_loai = 'viec:' || ${loai} AND y_.doi_tuong_id = ${id}
+    AND y_.trang_thai = 'cho')`;
+export const docDeNghiHan = (json: string | null | undefined, toi: number): DeNghiHan | null => {
+  if (!json) return null;
+  const d = JSON.parse(json);
+  return { id: d.id, han: d.han, lyDo: d.lyDo ?? null, nguoi: d.nguoi ?? null, cuaToi: d.nguoiXin === toi };
+};
+export const CHI_DE_NGHI_HAN = 'Việc được giao cho bạn: đổi hạn cần Head duyệt — bấm Hạn để gửi "Đề nghị hạn mới".';
+/** N119: đường sửa hạn (cả đường cũ `/y-thuc/bao-ph/:id/han`, `/phoi-hop-sos/:id/han`) chặn người nhận — 403 có lý do + bước tiếp. */
+export function chanDeNghiHan(p: Principal, loai: LoaiGiao, id: number, v = docViec(loai, id)): void {
+  if (chiDeNghiHan(p, v)) throw forbidden(CHI_DE_NGHI_HAN);
+}
+/**
+ * N119: thẻ "Đề nghị đổi hạn" (đối tượng `viec:{loai}`) — điều kiện "việc đã kết thúc" trên bí danh `y` (thẻ tự đóng khi quét). Xử lý vi phạm (id = em) không có dòng
+ * riêng theo id → không tự đóng (Head từ chối / người gửi rút).
+ */
+export const VIEC_DA_DONG_SQL = () => `CASE y.doi_tuong_loai ${LOAI_GIAO.filter((l) => l !== 'xu_ly')
+  .map((l) => `WHEN 'viec:${l}' THEN NOT EXISTS (SELECT 1 FROM ${BANG[l]} x_ WHERE x_.id = y.doi_tuong_id AND ${MO[l]})`).join(' ')}
+  WHEN 'viec:van_hanh' THEN NOT EXISTS (SELECT 1 FROM tasks x_ WHERE x_.id = y.doi_tuong_id AND x_.progress NOT IN ('done', 'stopped')) ELSE 0 END`;
 
 /** Người theo dõi đọc được panel — chỉ khi còn hoạt động + còn vai ở chi nhánh của việc (baoPhTvv `xemViecBaoPh`: chỉ xem, không SĐT PH). */
 export const laNguoiTheoDoi = (loai: LoaiTheoDoi, id: number, uid: number, branchId: number | null) =>
@@ -868,7 +902,7 @@ export function theoDoiVaiBaoPh(o: { userId?: number; studentIds?: readonly numb
  */
 export function suaHan(p: Principal, loai: LoaiGiao, id: number, body: { han?: unknown; hanCu?: unknown }): KhoiGiaoViec {
   /* AU-2111 P0-01: quyền đọc khối kiểm TRƯỚC khi ghi — không còn "403 nhưng đã ghi" (quyền ghi của đường riêng rộng hơn quyền đọc khi vai đã đổi). */
-  if (loai === 'bao_ph' || loai === 'phoi_hop') requireDoc(p, docViec(loai, id));
+  if (loai === 'bao_ph' || loai === 'phoi_hop') { const v0 = docViec(loai, id); requireDoc(p, v0); chanDeNghiHan(p, loai, id, v0); }
   if (loai === 'bao_ph') { suaHanBaoPh(p, id, body); return xemGiaoViec(p, loai, id); }
   if (loai === 'phoi_hop') { suaHanPhoiHop(p, id, body); return xemGiaoViec(p, loai, id); }
   if (!('hanCu' in body)) throw badRequest('Thiếu hạn đang xem — mở lại việc rồi sửa.');
@@ -879,6 +913,7 @@ export function suaHan(p: Principal, loai: LoaiGiao, id: number, body: { han?: u
   requireDoc(p, v);
   if (!v.mo) throw badRequest('Việc đã kết thúc — không sửa hạn.');
   if (!coTheSuaHan(p, v)) throw forbidden('Bạn không sửa được hạn của việc này.');
+  chanDeNghiHan(p, loai, id, v);
   const macDinh = loai === 'tinh_hinh' ? hanHoiTinhHinh(ngayTheoGioVN(v.row.tao_luc) ?? demoToday()) : null;
   /* meeting: "Về mặc định" = `han_chon` NULL (hạn mặc định tính lại, không ghi cột) — lịch sử / tin ghi hạn HIỆU LỰC. */
   const mdMeeting = loai === 'meeting' ? hanPhanMeeting(v.row.phan, ngayMeeting(v.row.tao_luc)) : null;
@@ -994,6 +1029,8 @@ export type KhoiGiaoViec = {
   loai: LoaiGiao; id: number; tieuDe: string; studentId: number | null; mo: boolean; branchId: number | null;
   phuTrach: Nguoi[]; macDinh: Nguoi[]; duocGiao: boolean; giaoBoi: Nguoi | null; giaoLuc: string | null;
   han: string | null; hanMacDinh: string | null; hanChon: string | null; coTheSuaHan: boolean;
+  /** N119: người xem là người NHẬN qua giao tay — bấm Hạn = "Đề nghị hạn mới" (`coTheSuaHan` false). `hanDeNghi`: thẻ đề nghị đang chờ Head (mọi người xem thấy). */
+  deNghiHan: boolean; hanDeNghi: DeNghiHan | null;
   /** TL-1 / GV-2: Trao đổi với PH "Chờ GV sửa" — hạn tạm dừng, giao diện không tô quá hạn (`quaHanBaoPh`). */
   tamDung: boolean;
   /** TL-2: hạn đang có do MÁY tính lại khi hết "Chờ GV sửa" (dòng hạn cuối `mac_dinh` = 2, còn đúng hạn chọn) — không hiện như "đã chỉnh". */
@@ -1102,7 +1139,7 @@ export function xemGiaoViec(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
   /* CV-M2: khối Kết quả (+ lần báo PH cuối cho chữ cũ) đọc CÙNG câu — 0 câu thêm. */
   const mt = db().prepare(`SELECT (SELECT 1 FROM viec_khan k WHERE k.loai = ?1 AND k.ref_id = ?2) AS khan, m.noi_dung, m.sua_luc, u.full_name,
       kq.noi_dung AS kq, kq.sua_luc AS kq_luc, ku.full_name AS kq_ten,
-      CASE WHEN ?1 = 'bao_ph' THEN (SELECT l.ghi_chu FROM viec_bao_ph_lan l WHERE l.viec_id = ?2 ORDER BY l.id DESC LIMIT 1) END AS kq_cu
+      CASE WHEN ?1 = 'bao_ph' THEN (SELECT l.ghi_chu FROM viec_bao_ph_lan l WHERE l.viec_id = ?2 ORDER BY l.id DESC LIMIT 1) END AS kq_cu, ${DE_NGHI_HAN_SQL('?1', '?2')} AS de_nghi
       FROM (SELECT 1) x LEFT JOIN viec_mo_ta m ON m.loai = ?1 AND m.ref_id = ?2 LEFT JOIN users u ON u.id = m.sua_boi
       LEFT JOIN viec_ket_qua kq ON kq.loai = ?1 AND kq.ref_id = ?2 LEFT JOIN users ku ON ku.id = kq.sua_boi`).get(loai, id) as any;
   const lan = db().prepare(
@@ -1118,6 +1155,7 @@ export function xemGiaoViec(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
   const nguoi = (uid: number): Nguoi => ({ id: uid, ten: tenCua.get(uid) ?? null });
   const tenSo = (s: string | null) => (s && /^\d+$/.test(s) ? tenCua.get(Number(s)) ?? null : null);
   const h = hanCua(v);
+  const deNghi = chiDeNghiHan(p, v);
   const doiDuoc = v.mo && coTheDoiNguoi(p, v);
   /* TUYEN-1: Xử lý vi phạm — việc con chỉ của ĐỢT đang mở (dòng `viec_xu_ly` 'mo'); đợt trước / chưa có dòng → không hiện việc con cũ. */
   const con = ((loai === 'xu_ly' || laKhung(loai)) && r.trang_thai !== 'mo' ? [] : db().prepare(`SELECT t.id, t.title, t.due_date, t.progress, u.full_name FROM tasks t LEFT JOIN users u ON u.id = t.assignee_user_id
@@ -1137,7 +1175,7 @@ export function xemGiaoViec(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
     loai, id, tieuDe: v.tieuDe, studentId: v.studentId, mo: v.mo, branchId: v.branchId,
     phuTrach: v.phuTrach.map(nguoi), macDinh: v.macDinh.map(nguoi), duocGiao: !!v.pt,
     giaoBoi: v.pt && r.giao_boi ? nguoi(r.giao_boi) : null, giaoLuc: v.pt ? r.giao_luc ?? null : null,
-    han: h.han, hanMacDinh: h.macDinh, hanChon: h.chon, coTheSuaHan: coTheSuaHan(p, v), tamDung: loai === 'bao_ph' && v.mo && !!r.tra_lai_id,
+    han: h.han, hanMacDinh: h.macDinh, hanChon: h.chon, coTheSuaHan: coTheSuaHan(p, v) && !deNghi, deNghiHan: deNghi, hanDeNghi: docDeNghiHan(mt.de_nghi, p.userId), tamDung: loai === 'bao_ph' && v.mo && !!r.tra_lai_id,
     hanTinhLai: (() => { const c = lan.filter((l) => l.truong === 'han' || l.truong === 'han_tinh_lai').at(-1); return c?.truong === 'han_tinh_lai' && c.moi === h.chon; })(),
     /* GV-3 (rà PTA): người đang phụ trách (kể cả người theo luật khi việc về mặc định) không hiện là người theo dõi việc của chính mình — dòng giữ trong bảng
        (giao đi lần nữa thì hiện lại; Hoàn tác cần dòng còn nguyên), chỉ lọc khi đọc. Tab Đang theo dõi đã bỏ việc của mình (`viecTheoDoi`). */

@@ -2392,6 +2392,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .kgv-nhan { flex: none; width: 64px; font-size: 12px; font-weight: 600; color: var(--text-faint); }
   .kgv-gt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
   .kgv-con { font-size: 12px; font-weight: 500; color: var(--text-dim); }
+  /* N119: hạn đề nghị đang chờ Head — chữ vàng nhỏ cạnh ngày ("chờ" bằng chữ + màu), Rút là link. */
+  .kgv-dn { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: rgb(var(--soon-rgb)); }
   .nut-ht { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px 0 9px; border: 1px solid var(--line-strong); border-radius: 999px; background: none;
     font-size: 14px; font-weight: 600; color: var(--text-dim); white-space: nowrap; cursor: pointer; }
   .nut-ht:hover:not(:disabled) { background: var(--surface); color: var(--text); }

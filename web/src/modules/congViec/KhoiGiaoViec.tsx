@@ -1,9 +1,11 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ApiError, api } from '../../lib/api.ts';
+import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { lamMoiYThucTheo } from '../yThuc/kieu.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useSession } from '../../lib/session.tsx';
 import { DongHan } from '../../ui/DongHan.tsx';
+import { HanBam } from '../../ui/HanBam.tsx';
+import { ONgay } from '../../ui/ONgay.tsx';
 import { BaoDuongCha, NUT_DONG, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
@@ -13,7 +15,7 @@ import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { NutChon } from '../../ui/ui.tsx';
 import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
-import { ROLE_LABEL, locNguoiChon, shortDate, type NguoiChon } from '@shared/domain/index.ts';
+import { ROLE_LABEL, locNguoiChon, ngay, shortDate, type NguoiChon } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { lucVn } from './gioVn.ts';
@@ -34,6 +36,8 @@ export type KhoiGv = {
   loai: LoaiGiao | 'van_hanh'; id: number; tieuDe: string; studentId: number; mo: boolean; branchId: number | null;
   phuTrach: Nguoi[]; macDinh: Nguoi[]; duocGiao: boolean; giaoBoi: Nguoi | null; giaoLuc: string | null;
   han: string | null; hanMacDinh: string | null; hanChon: string | null; coTheSuaHan: boolean;
+  /** N119: người xem là người NHẬN qua giao tay — bấm Hạn mở hộp "Đề nghị hạn mới" (`coTheSuaHan` false). `hanDeNghi` = thẻ đang chờ Head (Rút khi `cuaToi`). */
+  deNghiHan?: boolean; hanDeNghi?: { id: number; han: string; lyDo: string | null; nguoi: string | null; cuaToi: boolean } | null;
   /** Trao đổi với PH "Chờ GV sửa" (TL-1): hạn tạm dừng — không tô quá hạn. */ tamDung?: boolean;
   /** TL-2: hạn do máy tính lại sau khi GV gửi lại (không "đã chỉnh"). */ hanTinhLai?: boolean;
   theoDoi: (Nguoi & { nguon: string; vai: string | null })[]; toiTheoDoi: boolean; coTheDoiNguoi: boolean; coTheSuaTheoDoi: boolean; hoanTacDuoc: boolean;
@@ -173,6 +177,19 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
     toast.push('ok', t('Đã lưu hạn'));
     daDoi(moi);
   };
+  /* N119: người nhận giao tay — bấm Hạn = hộp "Đề nghị hạn mới"; đang chờ → "chờ Head duyệt · {ngày}" + Rút (Hoàn tác ngắn). */
+  const [hopHan, setHopHan] = useState(false);
+  const nutHan = useRef<HTMLButtonElement>(null);
+  const dn = g.mo ? gGoc.hanDeNghi ?? null : null;
+  const rutDeNghi = async () => {
+    if (!dn) return;
+    setLoi(null);
+    try {
+      await api.post(`/yeu-cau/${dn.id}/rut`);
+      dat({ ...gGoc, hanDeNghi: null }); lamMoiGiaoViec(g.studentId); invalidate('/yeu-cau');
+      toast.hoanTac(t('Đã rút đề nghị đổi hạn'), () => void api.post(`/yeu-cau/${dn.id}/rut/hoan-tac`).then(() => { invalidate('/yeu-cau'); reload(); }, (e) => setLoi(loiCua(e))), { key: `dn:${g.loai}:${g.id}` });
+    } catch (e: any) { setLoi(loiCua(e)); reload(); }
+  };
   /* KHAN (N84): bật / tắt tại chỗ, Hoàn tác ngắn (toast) như bỏ theo dõi — Hoàn tác = đổi ngược lại một lần. */
   const [dangKhan, setDangKhan] = useState(false);
   const doiKhan = async (bat: boolean, choHoanTac = true) => {
@@ -250,7 +267,14 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
         )}
         {!anTheoDoi && !chiHan && <span className="kgv-o kgv-theo"><DongTheoDoi gon ds={[g]} dat={(x) => daDoi(x[0])} reload={reload} thaoTac={thaoTac} /></span>}
         <span className="kgv-o kgv-han">
-          <DongHan khoi={(giaTri) => <><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{giaTri}{nutKhan}</span></>}
+          <DongHan khoi={(giaTri) => <><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">
+            {g.deNghiHan && g.mo && !dn && !g.tamDung
+              ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? ngay(g.han) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri}
+            {dn && <span className="kgv-dn">
+              <span>{t('chờ Head duyệt · {ngay}', { ngay: ngay(dn.han) })}</span>
+              {dn.cuaToi && <button type="button" className="link appearance-none border-0 bg-transparent p-0 font-semibold max-sm:min-h-[44px]" onClick={() => void rutDeNghi()}>{t('Rút')}</button>}
+            </span>}
+            {nutKhan}</span></>}
             tamDung={g.tamDung} han={g.han} hanMacDinh={g.hanMacDinh} hanChon={g.hanChon} xong={!g.mo} suaDuoc={g.coTheSuaHan} onLuu={suaHan} onTaiLai={reload} />
         </span>
       </div>
@@ -263,6 +287,13 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
             if (moi.duocGiao || moi.hoanTacDuoc) setVuaGiao({ chu, het: Date.now() + 10_000 });
             else toast.push('ok', chu);
           }} onXungDot={reload} />
+        </HopNho>
+      )}
+      {hopHan && (
+        <HopNho nhan={t('Đề nghị hạn mới')} tren="top-[52px]" onDong={() => { setHopHan(false); nutHan.current?.focus(); }}>
+          <HopDeNghiHan g={g} onDong={() => { setHopHan(false); nutHan.current?.focus(); }} onXong={(moi) => {
+            setHopHan(false); daDoi(moi); invalidate('/yeu-cau'); toast.push('ok', t('Đã gửi đề nghị — chờ Head duyệt'));
+          }} />
         </HopNho>
       )}
       {/* CV-2 (N100, N97): ba khối chữ — Mô tả việc chính · Mô tả việc con · Kết quả / ghi chú; bấm chữ là sửa. Việc Vận hành giữ ghi chú riêng (`tasks.note`). */}
@@ -490,6 +521,58 @@ function useTenCn(): () => ReadonlyMap<string, string> {
 }
 
 /** HỘP NHỎ "Đổi người phụ trách" (mockup G3a / G3c): ô tìm + chọn, Liên quan trước, "Về mặc định · {tên}", không lý do. */
+/**
+ * N119 (chủ SP 02/12): hộp nhỏ "Đề nghị hạn mới" — ô ngày (`ONgay`, gõ + lịch) + lý do ngắn (≤ 200, bắt buộc) → `POST /giao-viec/:loai/:id/de-nghi-han` → thẻ Chờ duyệt cho Head.
+ * Lỗi giữ chữ đang gõ trong hộp. Vận hành: máy chủ trả `{ hanDeNghi }` → ghép vào khối.
+ */
+const TRAN_LY_DO_HAN = 200;
+function HopDeNghiHan({ g, onDong, onXong }: { g: KhoiGv; onDong: () => void; onXong: (g: KhoiGv) => void }) {
+  const hn = useHn();
+  const [han, setHan] = useState(g.han ?? hn);
+  const [lyDo, setLyDo] = useState('');
+  const [dang, setDang] = useState(false);
+  const [loi, setLoi] = useState<Loi | null>(null);
+  const idHan = useId(), idLy = useId();
+  const qua = lyDo.length > TRAN_LY_DO_HAN;
+  const gui = async () => {
+    setDang(true); setLoi(null);
+    try {
+      const r = await api.post<KhoiGv | { ok: true; hanDeNghi: KhoiGv['hanDeNghi'] }>(`${duongGiaoViec(g.loai, g.id)}/de-nghi-han`, { han, lyDo: lyDo.trim() });
+      onXong('loai' in r ? r : { ...g, hanDeNghi: r.hanDeNghi });
+    } catch (e: any) { setLoi(loiCua(e)); } finally { setDang(false); }
+  };
+  const o = useConTroO();
+  return (
+    <div ref={o} className="grid">
+      <div className="flex items-start gap-3 border-b px-4 py-3" style={{ borderColor: 'var(--line)' }}>
+        <div className="grid min-w-0 flex-1 gap-0.5">
+          <b className="text-[14px] font-bold">{t('Đề nghị hạn mới')}</b>
+          <span className="text-[13px] text-dim">{t('Head duyệt thì hạn đổi')}</span>
+        </div>
+        <button type="button" className={NUT_DONG} aria-label={t('Đóng')} onClick={onDong}>✕</button>
+      </div>
+      <div className="grid gap-3 px-4 py-3">
+        <div className="grid gap-1">
+          <label htmlFor={idHan} className="text-[13px] font-medium text-dim">{t('Hạn mới')}</label>
+          <span className="w-[200px] max-sm:w-full"><ONgay kieu="ngay" id={idHan} value={han} onChange={setHan} ariaLabel={t('Hạn mới')} /></span>
+        </div>
+        <div className="grid gap-1">
+          <label htmlFor={idLy} className="text-[13px] font-medium text-dim">{t('Lý do')}</label>
+          <textarea id={idLy} className="field w-full" rows={2} value={lyDo} onChange={(e) => setLyDo(e.target.value)} aria-invalid={qua || undefined}
+            placeholder={t('Vì sao cần dời hạn')} />
+          {qua && <span className="text-[13px] text-bad">{t('Tối đa {n} ký tự', { n: TRAN_LY_DO_HAN })}</span>}
+        </div>
+        {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi.chu}</p>}
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t px-4 py-2.5" style={{ borderColor: 'var(--line)' }}>
+        <button type="button" className="btn min-h-[44px] sm:min-h-[36px] max-sm:flex-1" disabled={dang} onClick={onDong}>{t('Đóng')}</button>
+        <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px] max-sm:flex-1" disabled={dang || !han || han === g.han || !lyDo.trim() || qua}
+          onClick={() => void gui()}>{dang ? t('Đang gửi…') : t('Gửi đề nghị')}</button>
+      </div>
+    </div>
+  );
+}
+
 function HopDoiNguoi({ g, thaoTac, onDong, onXong, onXungDot }: { g: KhoiGv; thaoTac: ThaoTacKhoi; onDong: () => void; onXong: (g: KhoiGv, ten: string) => void; onXungDot: () => void }) {
   const [chon, setChon] = useState<NguoiChon | null>(null);
   const [dang, setDang] = useState(false);

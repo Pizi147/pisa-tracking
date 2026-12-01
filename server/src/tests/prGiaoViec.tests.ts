@@ -142,10 +142,12 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(items(tvv, { chiNhom: NHOM_VIEC_TVV }).some((x) => x.key === `bao-ph:${id}` && x.mine && !x.giaoBoi), 'TVV có lại việc (theo luật)');
     gv.hoanTacGiao(tvv2, 'bao_ph', id);
     assert(mot('SELECT phu_trach_id FROM viec_bao_ph WHERE id = ?', id).phu_trach_id === tvv2.userId, 'Hoàn tác về TVV2');
-    gv.suaHan(tvv2, 'bao_ph', id, { han: addDays(TODAY, 9), hanCu: null });
-    assert(tin(`gv:bao_ph:${id}:han:`).includes(tvv.userId) && !tin(`gv:bao_ph:${id}:han:`).includes(tvv2.userId), 'tin đổi hạn tới người theo dõi, không tới người làm');
-    gv.suaHan(tvv2, 'bao_ph', id, { han: addDays(TODAY, 10), hanCu: addDays(TODAY, 9) });
-    gv.suaHan(tvv2, 'bao_ph', id, { han: addDays(TODAY, 9), hanCu: addDays(TODAY, 10) });
+    /* N119 (chủ SP 02/12): TVV2 là người NHẬN giao tay — không tự đổi hạn; Head đổi. */
+    assert(await ma(() => gv.suaHan(tvv2, 'bao_ph', id, { han: addDays(TODAY, 9), hanCu: null })) === 403, 'người nhận giao tay sửa hạn → 403 (N119)');
+    gv.suaHan(ql, 'bao_ph', id, { han: addDays(TODAY, 9), hanCu: null });
+    assert(tin(`gv:bao_ph:${id}:han:`).includes(tvv.userId) && !tin(`gv:bao_ph:${id}:han:`).includes(ql.userId), 'tin đổi hạn tới người theo dõi, không tới người làm');
+    gv.suaHan(ql, 'bao_ph', id, { han: addDays(TODAY, 10), hanCu: addDays(TODAY, 9) });
+    gv.suaHan(ql, 'bao_ph', id, { han: addDays(TODAY, 9), hanCu: addDays(TODAY, 10) });
     assert(hang(`SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`, tvv.userId, `gv:bao_ph:${id}:han:%`).length === 3, 'đổi hạn A→B→A: ba tin');
     assert(await ma(() => gv.hoanTacGiao(tvv2, 'bao_ph', id)) === 409, 'Hoàn tác sau thay đổi khác (hạn) → 409');
   }));

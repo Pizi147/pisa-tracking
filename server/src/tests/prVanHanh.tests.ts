@@ -92,9 +92,11 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     mg.updateMgmtTask(gvcn, v.id, { progress: 'doing', note: 'Đã liên hệ nhà cung cấp' });
     assert(tin(cx.userId, v.id).some((k) => /:tien_do:/.test(k)) && tin(tvv.userId, v.id).some((k) => /:tien_do:/.test(k)), 'tiến độ: người tạo + người theo dõi');
     assert(!tin(gvcn.userId, v.id).some((k) => /:tien_do:/.test(k)), 'không gửi chính người cập nhật');
-    const d = mg.editMgmtTask(gvcn, v.id, { due: addDays(TODAY, 9) });
-    assert(d.due === addDays(TODAY, 9) && d.dueHistory.at(-1).reason === null, 'người phụ trách dời hạn không lý do');
-    assert(tin(cx.userId, v.id).some((k) => /:han:/.test(k)) && !tin(gvcn.userId, v.id).some((k) => /:han:/.test(k)), 'đổi hạn: báo người khác');
+    /* N119 (chủ SP 02/12): người được giao không tự đổi hạn (403 → Đề nghị hạn mới); người giao (CX) dời hạn không lý do. */
+    assert(await ma(() => mg.editMgmtTask(gvcn, v.id, { due: addDays(TODAY, 9) })) === 403, 'người được giao đổi hạn → 403 (N119)');
+    const d = mg.editMgmtTask(cx, v.id, { due: addDays(TODAY, 9) });
+    assert(d.due === addDays(TODAY, 9) && d.dueHistory.at(-1).reason === null, 'người giao dời hạn không lý do');
+    assert(tin(gvcn.userId, v.id).some((k) => /:han:/.test(k)) && !tin(cx.userId, v.id).some((k) => /:han:/.test(k)), 'đổi hạn: báo người khác');
     mg.editMgmtTask(ql, v.id, { due: addDays(TODAY, 12) });
     assert(mot(`SELECT COUNT(*) n FROM task_history WHERE task_id = ? AND field = 'due_date'`, v.id).n === 2, 'Head dời không lý do, lịch sử giữ');
     assert(await ma(() => mg.editMgmtTask(gvcn, v.id, { title: 'Đổi tên' })) === 403, 'người phụ trách đổi tên → 403');
@@ -454,8 +456,10 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
       assert(r.status === 200 && r.json.id === v.id, `người phụ trách mở: ${kq(r)}`);
       r = await goi(nhan, 'POST', `/mgmt-tasks/${v.id}/update`, { progress: 'doing', note: 'Đã gọi nhà cung cấp' });
       assert(r.status === 200 && mot('SELECT progress FROM tasks WHERE id = ?', v.id).progress === 'doing', `người phụ trách cập nhật: ${kq(r)}`);
-      r = await goi(nhan, 'PATCH', `/mgmt-tasks/${v.id}`, { due: addDays(TODAY, 4) });
-      assert(r.status === 200, `người phụ trách sửa hạn: ${kq(r)}`);
+      r = await goi(nhan, 'PATCH', `/mgmt-tasks/${v.id}`, { theoDoiIds: [td.userId] });
+      assert(r.status === 200, `người phụ trách sửa theo dõi: ${kq(r)}`);
+      r = await goi(nhan, 'POST', `/giao-viec/van_hanh/${v.id}/de-nghi-han`, { han: addDays(TODAY, 4), lyDo: 'Chờ nhà cung cấp' });
+      assert(r.status === 200, `người phụ trách đề nghị hạn mới (N119): ${kq(r)}`);
       r = await goi(nhanCon, 'GET', `/mgmt-tasks/${con.id}`);
       assert(r.status === 200, `phụ trách việc con mở việc con: ${kq(r)}`);
       r = await goi(nhanCon, 'GET', `/mgmt-tasks/${v.id}`);

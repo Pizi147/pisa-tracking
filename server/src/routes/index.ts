@@ -27,6 +27,7 @@ import * as phoiHopSvc from '../yThuc/phoiHop.ts';
 import * as hoanThanhSvc from '../worklist/hoanThanh.ts';
 import * as baoPhSvc from '../yThuc/baoPhTvv.ts';
 import * as giaoViecSvc from '../worklist/giaoViec.ts';
+import * as deNghiHanSvc from '../worklist/deNghiHan.ts';
 import * as tinhHinhSvc from '../yThuc/tinhHinh.ts';
 import * as traLaiSvc from '../yThuc/traLai.ts';
 import * as tuyenSvc from '../yThuc/tuyen.ts';
@@ -1800,6 +1801,7 @@ api.post('/y-thuc/bao-ph/ghi', requireAuth, wrap((req) => {
 /* HAN-BAO-PH (chủ SP 03/11): sửa hạn { han: YYYY-MM-DD | null (về mặc định), hanCu } — quyền + 409 kiểm trong dịch vụ. */
 api.post('/y-thuc/bao-ph/:id/han', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
+  giaoViecSvc.chanDeNghiHan(principalOf(req), 'bao_ph', pInt(req, 'id'));   // N119: người nhận giao tay chỉ đề nghị hạn
   return baoPhSvc.suaHanBaoPh(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
 }));
 api.post('/y-thuc/bao-ph/:id/bo', requireAuth, wrap((req) => {
@@ -2741,6 +2743,7 @@ api.post('/phoi-hop-sos/:id/mo-lai', requireAuth, wrap((req) => {
 /* HAN-BAO-PH (17.2): sửa hạn meeting CX / GĐCN — như `/y-thuc/bao-ph/:id/han`. */
 api.post('/phoi-hop-sos/:id/han', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
+  giaoViecSvc.chanDeNghiHan(principalOf(req), 'phoi_hop', pInt(req, 'id'));   // N119
   return phoiHopSvc.suaHanPhoiHop(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
 }));
 api.post('/phoi-hop-sos/:id/remove', requireAuth, wrap((req) => {
@@ -2859,6 +2862,12 @@ api.post('/giao-viec/:loai/:id/phu-trach/hoan-tac', requireAuth, wrap((req) => {
 api.post('/giao-viec/:loai/:id/han', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return giaoViecSvc.suaHan(principalOf(req), giaoViecSvc.docLoai(req.params.loai), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+}));
+/* N119: { han: YYYY-MM-DD, lyDo ≤ 200 } — người nhận việc giao tay đề nghị hạn mới → thẻ Chờ duyệt cho Head (rút / duyệt đi đường hộp `/yeu-cau/:id/...`). */
+api.post('/giao-viec/:loai/:id/de-nghi-han', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  const loai = req.params.loai === 'van_hanh' ? 'van_hanh' as const : giaoViecSvc.docLoai(req.params.loai);
+  return deNghiHanSvc.deNghiHan(principalOf(req), loai, pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
 }));
 /* VH-1b (N62): { moTa: chữ ≤ 500 | '' (bỏ), moTaCu: chữ đang thấy | null } — Mô tả tuỳ chọn của việc N58 (409 khi người khác vừa sửa). */
 api.put('/giao-viec/:loai/:id/mo-ta', requireAuth, wrap((req) => {
