@@ -6,6 +6,14 @@ import { DuoiOChu, KhoiDaGhi, useChen } from '../../ui/KhoiDaGhi.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { taoHangLuu, type HangLuu, type TrangThaiO } from '../../lib/luuChac.ts';
 
+/** PTA rà #2449 (ghi chú v30 mục 7): HV còn thiếu lên đầu — xếp MỘT lần khi mở, không nhảy hàng khi vừa lưu / xác nhận. */
+export function useXepThieuDau<T>(ds: T[], id: (x: T) => number, hang: (x: T) => number): T[] {
+  const thuTu = useRef<Map<number, number> | null>(null);
+  if (!thuTu.current) thuTu.current = new Map([...ds].sort((a, b) => hang(a) - hang(b)).map((x, i) => [id(x), i]));
+  const m = thuTu.current;
+  return [...ds].sort((a, b) => (m.get(id(a)) ?? ds.length) - (m.get(id(b)) ?? ds.length));
+}
+
 /**
  * KHUNG BÀN GIAO DÙNG CHUNG (PR-B, đặc tả phân công GV mục 2.8): bàn giao chuyển lớp (`BanGiaoPanel`, mẫu F) và bàn giao khi đổi GV
  * (`BanGiaoGvPanel`) cùng ba thành phần — danh sách em (listbox ↑/↓), phần tự điền chỉ đọc, ô góp ý lưu khi rời ô (không mất chữ).
@@ -36,7 +44,6 @@ export function DsEmBanGiao<T extends { id: number; ten: string }>({ ds, chon, o
     <div className="min-w-0">
       <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[12px] font-semibold text-slate-500">
         <span className="tabular-nums">{t('Học viên · {n} HV', { n: ds.length })}</span>
-        <span className="font-normal max-md:hidden"><kbd>↑</kbd> <kbd>↓</kbd> {t('đi từng HV')}</span>
       </div>
       {dau && <div className="mb-2 grid gap-2">{dau}</div>}
       <ul ref={ref} role="listbox" aria-label={nhan} onKeyDown={phim}

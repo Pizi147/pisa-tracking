@@ -63,7 +63,9 @@ Lớp MB BE 01 → MB FT 102, 6 HV: 2 HV MT0 đạt (máy điền Đạt), 2 HV 
 | 2 | d17: Tuyến chuyển lớp + Tự điền luôn mở | Vào "Chi tiết" gập (cùng nội dung) | Không |
 | 3 | d17: chú thích "Môn còn trống: GVBM vẫn ghi sau xác nhận" ở chân | Bỏ chú thích tĩnh (memory "Bỏ chú thích"); quy chế ở ⓘ | Không (thông tin) |
 | 4 | d18: cột Kết quả riêng | Kết quả gọn dưới tên HV | Không |
-| 5 | Viết / Sửa môn, Chèn, Giữ và lưu, Còn n HV ↑, Xác nhận · việc tiếp ›, Sửa phiếu đã xác nhận | Giữ nguyên | Không |
+| 5 | Viết / Sửa môn, Chèn, Giữ và lưu, Xác nhận · việc tiếp ›, Sửa phiếu đã xác nhận | Giữ nguyên | Không |
+| 6 | "↑↓ đi từng HV" (d17) · "Còn n HV ↑" (d18) | Bỏ (PTA rà #2449, v30 mục 7 dòng 21): danh sách / hàng xếp HV còn thiếu lên đầu, xếp một lần khi mở (không nhảy hàng khi vừa lưu); phím ↑↓ trong danh sách vẫn chạy | Không (thay bằng thứ tự) |
+| 7 | d17: nút Xác nhận mờ khi thiếu nhận xét, lý do trong title | Nút luôn bấm; bấm khi thiếu → chân trái "Thiếu nhận xét · Tới ô" (mockup v30-panel g3) + lỗi dưới ô | Không |
 
 ## 3. Tốc độ + compute
 

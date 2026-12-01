@@ -18,6 +18,7 @@ export const EN_CV_5 = {
   "Cần lưu ý": "Watch out",
   "Kết quả khoá · Ý thức": "Course result · Conduct",
   "Môn cần bàn giao": "Subjects to hand over",
+  "Tới ô": "Go to field",
   "Việc dở": "Open work",
   "Xác nhận · {n} HV": "Confirm · {n} students",
   "{a}/{b} HV đã xác nhận": "{a}/{b} students confirmed",
