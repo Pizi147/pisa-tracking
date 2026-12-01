@@ -9,14 +9,14 @@
  * Đọc: MỘT câu (id + người theo dõi + Nhật ký) sau câu kiểm quyền / chi nhánh. Không đụng `/my-work`.
  */
 import { db, tx } from '../db.ts';
-import { bangLop, can, loadPrincipal, qlDiem, type Principal } from '../permissions.ts';
+import { bangLop, boVaiBpxl, can, loadPrincipal, qlDiem, type Principal } from '../permissions.ts';
 import { CASE_CATEGORY_SHORT, PERMISSIONS, quaHan30, type CaseCategory } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { listAttempts } from '../fasttrack/attempts.ts';
 import { gomBaiNhapDiem, type BaiChuaCham, type WorkItem } from './mywork.ts';
 import { viecBaoCaoPhGv } from '../classes/xuatBaoCaoPh.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
-import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
+import { badRequest, forbidden, loi, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { kiemNguoiNhanLo } from './giaoViec.ts';
 import { quyenBc } from '../classes/baoCaoPh.ts';
@@ -42,8 +42,27 @@ export type TheoDoiViec = {
 const KHOA_CHAM = /^score:(\d+)\|[a-z0-9_]+\|p\d+\|u(\d+)$/;
 const KHOA_BC = /^bc-ph:(\d+):(\d+):[^\s]+$/;
 
+type CtxCase = NonNullable<ReturnType<ReturnType<typeof ctxSuaCaseNhieu>['get']>>;
+/** Phần việc dùng để xét quyền: chấm / Báo cáo PH — lớp + người giữ (từ khoá); Case — ngữ cảnh sửa Case. */
+type QuyenViec = { loai: LoaiTheoDoiViec; lopId: number | null; nguoi: number | null; branchId: number | null; ctx: CtxCase | null };
+/** Sửa được việc (thêm / bỏ người theo dõi khác): chấm — người giữ hoặc Head lớp (`qlDiem`); Báo cáo PH — người giữ phần hoặc `vietHo`; Case — `SOS_EDIT`. */
+function suaDuoc(q: Principal, v: QuyenViec): boolean {
+  if (v.loai === 'case') return can(q, PERMISSIONS.SOS_EDIT, v.ctx!);
+  return v.nguoi === q.userId || (v.loai === 'cham' ? qlDiem(q, { classId: v.lopId! }) : v.branchId !== null && quyenBc(q, { id: v.lopId!, branch_id: v.branchId }).vietHo);
+}
+/**
+ * Xem được việc (người xem · người ĐƯỢC THÊM theo dõi · dòng tab Đang theo dõi): sửa được hoặc `STUDENT_VIEW` lớp / HV — KHÔNG tính vai BPXL (N57: BPXL chỉ xếp lịch,
+ * không đọc điểm / Case / Báo cáo PH — như `KHUNG_KHONG_BPXL`). 0 câu (quyền nạp sẵn trong principal).
+ */
+function xemDuoc(q0: Principal, v: QuyenViec): boolean {
+  const q = boVaiBpxl(q0);
+  if (suaDuoc(q, v)) return true;
+  return v.loai === 'case' ? can(q, PERMISSIONS.STUDENT_VIEW, { classId: v.ctx!.classId ?? null, studentId: v.ctx!.studentId ?? null })
+    : can(q, PERMISSIONS.STUDENT_VIEW, { classId: v.lopId });
+}
+
 /** Việc của khoá: chi nhánh + người sửa được (một câu lớp / Case). Khoá sai dạng → 400; lớp / Case không có → 404. */
-function viecCua(p: Principal, loai: string, khoa: string): { loai: LoaiTheoDoiViec; khoa: string; refCase: number | null; branchId: number | null; coTheSua: boolean; xem: boolean; ten: string } {
+function viecCua(p: Principal, loai: string, khoa: string): QuyenViec & { khoa: string; refCase: number | null; coTheSua: boolean; xem: boolean; ten: string } {
   const k = String(khoa ?? '');
   if (loai === 'cham' || loai === 'bc_ph') {
     const m = loai === 'cham' ? KHOA_CHAM.exec(k) : KHOA_BC.exec(k);
@@ -51,8 +70,8 @@ function viecCua(p: Principal, loai: string, khoa: string): { loai: LoaiTheoDoiV
     const lopId = Number(loai === 'cham' ? m[1] : m[2]), nguoi = Number(loai === 'cham' ? m[2] : m[1]);
     const lop = db().prepare('SELECT id, branch_id, code FROM classes WHERE id = ?').get(lopId) as { id: number; branch_id: number | null; code: string } | undefined;
     if (!lop) throw notFound('Không tìm thấy lớp của việc.');
-    const coTheSua = nguoi === p.userId || (loai === 'cham' ? qlDiem(p, { classId: lop.id }) : lop.branch_id !== null && quyenBc(p, { id: lop.id, branch_id: lop.branch_id }).vietHo);
-    return { loai, khoa: k, refCase: null, branchId: lop.branch_id, coTheSua, xem: coTheSua || can(p, PERMISSIONS.STUDENT_VIEW, { classId: lop.id }), ten: `${loai === 'cham' ? 'Nhập điểm' : 'Báo cáo PH'} · ${lop.code}` };
+    const q: QuyenViec = { loai, lopId: lop.id, nguoi, branchId: lop.branch_id, ctx: null };
+    return { ...q, khoa: k, refCase: null, coTheSua: suaDuoc(p, q), xem: xemDuoc(p, q), ten: `${loai === 'cham' ? 'Nhập điểm' : 'Báo cáo PH'} · ${lop.code}` };
   }
   if (loai === 'case') {
     const id = Number(k);
@@ -61,8 +80,8 @@ function viecCua(p: Principal, loai: string, khoa: string): { loai: LoaiTheoDoiV
     if (!ctx) throw notFound('Không tìm thấy Case');
     const cn = ctx.classId ? (db().prepare('SELECT branch_id FROM classes WHERE id = ?').get(ctx.classId) as { branch_id: number | null } | undefined)?.branch_id ?? null
       : (db().prepare('SELECT branch_id FROM students WHERE id = ?').get(ctx.studentId) as { branch_id: number | null } | undefined)?.branch_id ?? null;
-    const coTheSua = can(p, PERMISSIONS.SOS_EDIT, ctx);
-    return { loai, khoa: String(id), refCase: id, branchId: cn, coTheSua, xem: coTheSua || can(p, PERMISSIONS.STUDENT_VIEW, { classId: ctx.classId ?? null, studentId: ctx.studentId ?? null }), ten: `Case #${id}` };
+    const q: QuyenViec = { loai, lopId: ctx.classId ?? null, nguoi: null, branchId: cn, ctx };
+    return { ...q, khoa: String(id), refCase: id, coTheSua: suaDuoc(p, q), xem: xemDuoc(p, q), ten: `Case #${id}` };
   }
   throw badRequest('Loại việc không hợp lệ.');
 }
@@ -99,6 +118,9 @@ export function themTheoDoiViec(p: Principal, loai: string, khoa: string, body: 
   if (!v.coTheSua) throw forbidden('Chỉ người giữ việc hoặc Head thêm được người theo dõi.');
   const ds = kiemNguoiNhanLo((Array.isArray(body.userIds) ? body.userIds : [body.userIds]).slice(0, 20), v.branchId);
   if (!ds.length) throw badRequest('Chọn người theo dõi.');
+  /* Rà PTA #2442: người được thêm phải XEM được việc (BPXL / không có quyền xem lớp · HV → tab Đang theo dõi lộ tên HV / lớp / Case). Mỗi người một câu nạp vai. */
+  const khong = ds.map((id) => loadPrincipal(id)).filter((q) => !xemDuoc(q, v));
+  if (khong.length) throw loi(400, '{ten} không xem được việc này — chọn người khác.', { ten: khong.map((q) => q.fullName).join(', ') });
   tx(() => {
     const id = idCua(v, true)!;
     const luc = nowIso();
@@ -157,6 +179,15 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
     r.u = Number(r.loai === 'cham' ? m[2] : m[1]); r.lopId = Number(r.loai === 'cham' ? m[1] : m[2]);
     if (r.u !== p.userId) (giu.get(r.u) ?? giu.set(r.u, new Set()).get(r.u)!).add(r.lopId);
   }
+  /* Rà PTA #2442: lọc lại theo quyền XEM lúc đọc (quyền đổi sau khi thêm) — cùng `xemDuoc` với panel; Case: ngữ cảnh đọc một lô (1 câu khi có Case). */
+  const ctxCase = rows.some((r) => r.loai === 'case') ? ctxSuaCaseNhieu(rows.filter((r) => r.loai === 'case').map((r) => r.ref_id)) : new Map<number, CtxCase>();
+  for (const r of rows) {
+    const ctx = r.loai === 'case' ? ctxCase.get(r.ref_id) ?? null : null;
+    r.xem = r.loai === 'case' ? !!ctx && xemDuoc(p, { loai: 'case', lopId: ctx.classId ?? null, nguoi: null, branchId: null, ctx })
+      : r.lopId != null && xemDuoc(p, { loai: r.loai, lopId: r.lopId, nguoi: r.u, branchId: bangLop().get(r.lopId)?.branchId ?? null, ctx: null });
+  }
+  for (const [u, lops] of giu) for (const l of [...lops]) if (!rows.some((r) => r.xem && r.u === u && r.lopId === l)) lops.delete(l);
+  for (const [u, lops] of giu) if (!lops.size) giu.delete(u);
   const moc = getConfig(KHOA_MOC_BC_PH_VIEC_GV) || today;
   const ctCua = (id: number | null | undefined) => (id ? bangLop().get(id)?.ct ?? null : null);
   const viecMo = new Map<string, { han: string | null; quaHan: boolean; lop: string | null; ten: string; nhan: string; viec?: WorkItem }>();
@@ -181,6 +212,7 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
     }
   }
   for (const r of rows) {
+    if (!r.xem) continue;
     if (r.loai === 'case') {
       if (r.owner === p.userId) continue;
       const xong = r.status === 'done';

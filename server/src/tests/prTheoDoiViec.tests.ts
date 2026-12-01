@@ -12,6 +12,8 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
   const mw: any = await import('../worklist/mywork.ts');
   const giaoViec: any = await import('../worklist/giaoViec.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const dem = <T>(fn: () => T): { x: T; n: number } => { xoaNho(); const s0 = soCauSql(); const x = trongBoNho(fn); return { x, n: soCauSql() - s0 }; };
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -97,8 +99,36 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
     if (kBc) assert(tim('bc_ph', kBc)?.classCode, `Báo cáo PH: ${JSON.stringify(r)}`);
     const chu = (conn.prepare('SELECT owner_user_id AS u FROM sos_cases WHERE id = ?').get(caseId) as any)?.u;
     if (chu !== ng.userId) assert(tim('case', String(caseId))?.studentName, `Case: ${JSON.stringify(r)}`);
-    assert(!gv.nhomTheoDoiViec(P.coreTeacher).some((g: any) => g.loai === 'cham' && g.mo.some((d: any) => d.khoa === kCham)), 'người giữ việc thấy việc mình ở Đang theo dõi');
+    assert(!gv.nhomTheoDoiViec(P.coreTeacher).some((g: any) => g.loai === 'cham' && g.mo.some((d: any) => d.khoa === kChamMo)), 'người giữ việc thấy việc mình ở Đang theo dõi');
+  }));
+
+  check('TDV-5 · người được thêm phải XEM được việc (rà PTA #2442): chỉ vai BPXL / GV lớp khác → 400 nêu tên; tab + đọc lọc lại theo quyền xem (quyền đổi sau khi thêm)', () => thu(() => {
+    const bpxl = accounts.createAccount(P.admin, { email: `tdv.bpxl${accounts.EMAIL_SUFFIX}`, password: 'matkhau-tdv-bpxl', fullName: 'Thử TDV BPXL', roles: [{ role: 'scheduler', branches: ['MB'] }] }).userId as number;
+    /* GV chi nhánh MB KHÔNG có phân công nào ở MB FT 101 (GV chỉ xem lớp mình dạy) — qua `kiemNguoiNhanLo`, không qua quyền xem. */
+    const idNgoai = (conn.prepare(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN branches b ON b.id = ur.branch_id
+        WHERE r.key = 'teacher' AND ur.status = 'active' AND b.code = 'MB' AND ur.user_id NOT IN (SELECT ta.user_id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE c.code = 'MB FT 101')
+          AND NOT EXISTS (SELECT 1 FROM user_roles x JOIN roles y ON y.id = x.role_id WHERE x.user_id = ur.user_id AND y.key != 'teacher') ORDER BY ur.user_id LIMIT 1`).get() as any)?.id;
+    assert(idNgoai, 'seed: cần GV MB không dạy MB FT 101');
+    const ngoai = loadPrincipal(idNgoai);
+    const loiCua = (fn: () => unknown) => { try { fn(); return null; } catch (e: any) { return { st: e?.status, msg: String(e?.message ?? '') }; } };
+    for (const [loai, k] of [['cham', kChamMo], ['case', String(caseId)], ...(kBc ? [['bc_ph', kBc]] : [])] as [string, string][]) {
+      const nguoiThem = loai === 'case' ? P.mbManager : P.coreTeacher;
+      const e1 = loiCua(() => td.themTheoDoiViec(nguoiThem, loai, k, { userIds: [bpxl] }));
+      assert(e1?.st === 400, `${loai}: thêm BPXL không 400: ${JSON.stringify(e1)}`);
+      const e2 = loiCua(() => td.themTheoDoiViec(nguoiThem, loai, k, { userIds: [ngoai.userId] }));
+      assert(e2?.st === 400 && e2.msg.includes(ngoai.fullName), `${loai}: thêm GV lớp khác không 400 nêu tên: ${JSON.stringify(e2)}`);
+    }
+    /* Dòng có sẵn (thêm khi còn quyền) của người nay không xem được → tab không hiện, đọc 403. */
+    td.themTheoDoiViec(P.coreTeacher, 'cham', kChamMo, { userIds: [P.subjectTeacher.userId] });
+    const id = (conn.prepare(`SELECT id FROM viec_khoa WHERE loai = 'cham' AND khoa = ?`).get(kChamMo) as any).id;
+    const luc = new Date().toISOString();
+    conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('cham', ?, ?, 'tay', ?, ?)`).run(id, ngoai.userId, P.coreTeacher.userId, luc);
+    conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('case', ?, ?, 'tay', ?, ?)`).run(caseId, ngoai.userId, P.mbManager.userId, luc);
+    xoaNho();
+    const r = td.nhomTheoDoiViec(ngoai);
+    assert(!r.length, `tab lộ việc người xem không xem được: ${JSON.stringify(r)}`);
+    assert(ma(() => td.docTheoDoiViec(ngoai, 'cham', kChamMo)) === 403, 'GV lớp khác đọc được người theo dõi việc chấm');
   }));
 }
-/** Trần câu = đo + đệm (02/12): đọc = kiểm lớp / quyền + 1 câu đọc · thêm = kiểm + người nhận + ghi + đọc lại · tab = 1 câu + mỗi người giữ (nạp vai + lượt + Báo cáo PH; đo 21). */
+/** Trần câu = đo + đệm (02/12): đọc = kiểm lớp / quyền + 1 câu đọc · thêm = kiểm + người nhận + ghi + đọc lại · tab = 1 câu + ngữ cảnh Case (1 câu) + mỗi người giữ (nạp vai + lượt + Báo cáo PH; đo 23) · thêm +1 câu / người được thêm (nạp vai kiểm quyền xem; đo 9). */
 const TRAN = { doc: 4, them: 12, tab: 26 };
