@@ -675,6 +675,7 @@ const EN_D_LOI = {
   'PA đã có kết quả — không huỷ quyết định được.': 'The PA has results — the decision cannot be undone.',
   'Case đã hoàn thành — Mở lại trước khi sửa.': 'The case is closed — reopen it before editing.',
   'Bạn không có quyền sửa Case này.': 'You cannot edit this case.',
+  'Bạn không có quyền sửa Case này — nhờ người phụ trách Case, GV dạy đúng môn hoặc Head.': 'You cannot edit this case — ask the case owner, the subject teacher or the Head.',
   'Case từ kết quả Test — không đổi kỹ năng.': 'Case from a test result — the skill cannot change.',
   'Case đã có PA — không đổi kỹ năng.': 'The case has a PA — the skill cannot change.',
   'PA do hệ thống tạo — không xoá được.': 'System-created PA — cannot be deleted.',

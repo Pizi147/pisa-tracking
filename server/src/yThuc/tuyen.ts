@@ -14,7 +14,7 @@ import { db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import {
   COORDINATION_KINDS, PERMISSIONS, addDaysIso, buocTvvViec, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, laMeetingCx, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
-  buocNgan,
+  buocNgan, coPhieu,
   veGiBaoPh,
 } from '../../../shared/domain/index.ts';
 import { can, laTvvCuaEm, napTruocPhamVi, type Principal } from '../permissions.ts';
@@ -64,7 +64,8 @@ export type Tuyen = {
   /** "Đang ở {bước} · {người}" — bước của người xem trước; nhiều bước cùng lúc không phải của người xem → "{n} bước cùng lúc". */
   /** ĐB-1 (mockup v31): `viec` = việc lưu sẵn của bước (tên bước mở panel việc ở hồ sơ) · `laToi` = bước của người xem ("Bạn"). */
   /** `khan` (chỉ ở `tomTat` — dòng hồ sơ): việc của bước đang bật Khẩn cấp (N84 / N102), web hiện nhãn "Khẩn" cạnh hạn. */
-  dangO: { ten: string; nguoi: string | null; han: string | null; viec?: ViecBuoc | null; laToi?: boolean; khan?: boolean } | null;
+  dangO: { ten: string; nguoi: string | null; han: string | null; viec?: ViecBuoc | null; laToi?: boolean; khan?: boolean;
+    /** XM KC-3 (P3-2): bước đang ở có nội dung ngoài quyền xem của người xem (cùng phép `khongQuyen` của bước Tuyến) — web không làm link. */ khongQuyen?: boolean } | null;
   ketThuc: boolean; ketThucLuc: string | null;
   /** TUYEN-1 (N74): tên MỘT Head của chi nhánh em (`headCua`) — chỉ tuyến "đang chờ xử lý": web xem trước bước ○ Head duyệt khi GVCN chọn cách khác mặc định. */
   head?: string | null;
@@ -566,7 +567,7 @@ const buocNhanTin = (n: any, khoa: string): BuocNoi => {
 function dungChuyenLop(ids: number[], homNay: string): TuyenNoi[] {
   if (!ids.length) return [];
   const rows = db().prepare(
-    `SELECT l.id, l.lop_nguon_id, l.lop_dich_id, l.tuan_bat_dau, l.trang_thai, l.nguoi_ra_lenh, l.ngay_ra_lenh, l.tao_luc, l.han_gvcn, l.xac_nhan_boi, l.xac_nhan_luc,
+    `SELECT l.id, l.lop_nguon_id, l.lop_dich_id, l.tuan_bat_dau, l.trang_thai, l.huong, l.nguoi_ra_lenh, l.ngay_ra_lenh, l.tao_luc, l.han_gvcn, l.xac_nhan_boi, l.xac_nhan_luc,
             nu.full_name AS ra_ten, xu.full_name AS xn_ten, cn.code AS nguon, cn.branch_id AS nguon_cn, cd.code AS dich, ${GV_CHINH_SQL('l.lop_nguon_id')} AS gv_nguon,
             ${EM_COT}, ${BAO_PH_JSON('b.lenh_chuyen_id = l.id')} AS bp, ${NHAN_TIN_JSON('d.lenh_id = l.id')} AS nt,
             /* LPB-1 (N73 ⑤): khung Bàn giao (GVCN, lớp nguồn) đã giao — người được giao (còn hiệu lực) + hạn đặt tay; cùng câu. */
@@ -583,7 +584,7 @@ function dungChuyenLop(ids: number[], homNay: string): TuyenNoi[] {
     const huy = r.trang_thai === 'huy';
     t.buoc.push(buoc({ khoa: 'lenh', ten: 'Quyết định chuyển lớp', trangThai: huy ? 'bo' : 'xong', chiTiet: huy ? 'Đã huỷ' : null, nguoi: r.ra_ten ?? null, ngay: r.ngay_ra_lenh,
       ids: [r.nguoi_ra_lenh], lam: [r.nguoi_ra_lenh] }));
-    if (r.han_gvcn && !huy) {
+    if (r.han_gvcn && !huy && coPhieu(r.huong)) {   // N128 ①: bảo lưu không bàn giao
       const kb = r.kbg ? (JSON.parse(r.kbg) as [number | null, string | null, string | null]) : null;
       const gv = kb?.[0] ? [kb[0]] : chinh ? [chinh.id] : [];
       t.buoc.push(r.xac_nhan_boi
@@ -660,7 +661,10 @@ const coMat = (p: Principal, t: TuyenNoi) => conVaiO(p, t.cn)
     || (conVaiO(p, t.cn) && t.loai === 'phoi_hop' && theoDoiTayCua(p).has(`sos:${t.khoa}`));
 /** C3: khung tuyến — xem được Ý thức em (quyền sẵn có) hoặc có mặt trong tuyến (BPXL chỉ khi có mặt). */
 /* LPB-0: tuyến của lớp (Đổi GV) — người xem được lớp (Head / GV lớp / BPXL) thấy khung. */
-const xemKhung = (p: Principal, t: TuyenNoi) => (t.em ? xemYThucHv(p, t.em.id) : !!t.lop && (can(p, PERMISSIONS.STUDENT_VIEW, { classId: t.lop.id }) || p.roleKeys.includes('scheduler')))
+/* Rà chặn 03/12 (Playwright theo vai): Lead BPXL / BPXL mở việc "Nhận thông tin · Chuyển lớp" của mình → tuyến 404 (không xem Ý thức em, không đứng
+   trong bước). Tuyến Chuyển lớp: BPXL thấy khung như tuyến của lớp (N57 / N118: việc BPXL ở Công việc; nội dung Ý thức trong bước vẫn theo `xemYThucHv`). */
+const xemKhung = (p: Principal, t: TuyenNoi) => (t.em ? xemYThucHv(p, t.em.id) || (t.loai === 'chuyen_lop' && p.roleKeys.includes('scheduler'))
+  : !!t.lop && (can(p, PERMISSIONS.STUDENT_VIEW, { classId: t.lop.id }) || p.roleKeys.includes('scheduler')))
   || coMat(p, t);
 
 function xuat(p: Principal, t: TuyenNoi): Tuyen {
@@ -684,7 +688,8 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
     loai: t.loai, khoa: t.khoa, tieuDe: t.tieuDe, em: t.em, lop: t.lop ?? null, phuTrachChinh: t.chinh?.ten ?? null, chiXem: t.chiXem, buoc: buocRa,
     ...(t.lanTruoc && xemEm ? { lanTruoc: t.lanTruoc } : {}),   // TUYEN-3: lần xử lý trước — người xem được Ý thức em (Head, GVCN…)
     xong: t.buoc.filter((b) => b.trangThai === 'xong').length, tong: t.buoc.length, soDang: dang.length,
-    dangO: dau ? { ten: dau.ten, nguoi: dau.nguoi, han: dau.han, viec: dau.viec, laToi: dau.ids.includes(p.userId) } : dang.length ? { ten: `${dang.length} bước cùng lúc`, nguoi: null, han: null } : null,
+    dangO: dau ? { ten: dau.ten, nguoi: dau.nguoi, han: dau.han, viec: dau.viec, laToi: dau.ids.includes(p.userId),
+      ...(buocRa[t.buoc.indexOf(dau)]?.khongQuyen ? { khongQuyen: true } : {}) } : dang.length ? { ten: `${dang.length} bước cùng lúc`, nguoi: null, han: null } : null,
     ketThuc, ketThucLuc: ketThuc ? t.buoc.map((b) => b.ngay).filter((x): x is string => !!x).sort().at(-1) ?? null : null,
     ...(t.loai === 'vi_pham' && t.khoa.startsWith('em') ? { head: head(t.cn)[0]?.ten ?? null } : {}),
   };

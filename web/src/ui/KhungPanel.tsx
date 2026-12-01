@@ -166,6 +166,8 @@ export const KhungTrongThe = createContext(false);
 export const DauViecCongViec = createContext<{ loai: string; dai?: ReactNode;
   /** Khuôn A (24/11): nút ⋯ đầu panel của việc (vd "Bỏ qua") — dùng khi panel con không tự khai `dau.ghim`. */
   ghim?: ReactNode;
+  /** KC-1b (N127): nút Khẩn cấp việc theo luật khi panel KHÔNG có khối đầu `.kgv` (có khối thì nút nằm cạnh Hạn trong khối). */
+  khan?: ReactNode;
   /** UI-CONG-VIEC (khung A3) · bcph 30/11: việc của người khác — dải sự kiện thêm "Phụ trách {tên}" (trường bình thường, không dải "làm thay"). */
   nguoiLam?: string | null;
   /** A3-05: người xem không làm được việc (CX với việc chấm chưa có người) — panel đổi tiêu đề "Điểm …" + một dòng "Chỉ xem · GV / Head nhập". */
@@ -427,6 +429,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     ...[...(dau?.su ?? []), ...nguoiLam].filter(([, v]) => v !== null && v !== undefined && v !== '').map(([n, v]) => (
       <span key={n} className={`inline-flex items-baseline gap-1.5 ${n === t('Phụ trách') ? 'pn-pt' : ''}`}><span className="whitespace-nowrap text-xs font-semibold text-faint">{n}</span><span className="font-semibold text-[color:var(--text)]">{v}</span></span>
     )),
+    cvNgoai?.khan,   // KC-1b: panel không khối đầu — Khẩn cấp cuối dòng phụ (sau Hạn)
     nutXem,
   ]).filter((x) => x !== null && x !== undefined && x !== false && x !== '');
   const dauMot = (

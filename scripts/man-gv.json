@@ -225,6 +225,7 @@
  "web/src/modules/yThuc/hoanTacLo.ts",
  "web/src/modules/yThuc/khoiYThuc.tsx",
  "web/src/modules/yThuc/kieu.ts",
+ "web/src/modules/yThuc/moBuocChung.ts",
  "web/src/modules/yThuc/panelYThuc.tsx",
  "web/src/modules/yThuc/viecCuaBuoc.ts"
 ]

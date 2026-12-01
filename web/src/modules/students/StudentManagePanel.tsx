@@ -28,6 +28,7 @@ import { ErrorState, NutChon, OKck, Skeleton, TargetText } from '../../ui/ui.tsx
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import { dich as dichChu, t } from '@shared/i18n/index.ts';
 import { fmtBand } from '../../lib/format.ts';
+import { CotDsHv } from '../../ui/CotDsHv.tsx';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const ChuyenLopPanel = lazyHop(() => import('./ChuyenLopPanel.tsx').then((x) => x.ChuyenLopPanel));
 const PanelSauThi = lazyHop(() => import('../congViec/PanelSauThi.tsx').then((x) => x.PanelSauThi));
@@ -465,7 +466,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
         </Truong>
   );
   const oEmail = (
-        <Truong nhan="Email" batBuoc thieu={!email.trim()} loi={lf.loiCua(loi, 'email')}>
+        <Truong nhan="Email" thieu={!email.trim()} loi={lf.loiCua(loi, 'email')}>{/* Rà chặn ⑥: trống vẫn lưu (việc Thiếu email) — không "*" bắt buộc, chỉ dấu "Thiếu" */}
           <input className="field w-full" type="email" inputMode="email" autoComplete="off" {...lf.o(loi, 'email')}
             value={email} onChange={(e) => sua(setEmail)(e.target.value)} placeholder={t('Ví dụ: an.nguyen@gmail.com')} />
         </Truong>
@@ -631,8 +632,8 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   if (ct) {
     return (
       <KhungPanel hd="sua-thong-tin" tieuDe={ct.tieuDe} ngCanh={ct.ngCanh} onDong={onClose} quyChe={quyCheBoSungHoSo()} chan={chanForm}>
-        <div className="grid gap-4 pt-3 md:grid-cols-[236px_minmax(0,1fr)]">
-          {ct.dsHv}
+        <div className="grid gap-4 pt-3 md:grid-cols-[auto_minmax(0,1fr)]">
+          <CotDsHv>{ct.dsHv}</CotDsHv>
           <div className="flex min-w-0 flex-col gap-3">
             {an('ngay-sinh') && oNgaySinh}
             {an('email') && oEmail}

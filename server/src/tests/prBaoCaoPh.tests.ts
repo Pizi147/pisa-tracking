@@ -339,6 +339,10 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
   }));
 
   check('BC-17 · RA-LOI-0711j: chip tab — đợt mới nhất đã đủ không che đợt trước còn thiếu (≤ 7 ngày sau hạn); đợt đang mở vẫn thắng', () => thu(() => {
+    /* N124: đợt hạn trước mốc bật việc GV đã bỏ (chip cùng điều kiện) — phép kiểm dựng đợt SAU mốc như bản chính sau deploy (mốc lùi 30 ngày, trả lại cuối). */
+    const mocCu = cfg.getConfig(require_mg.KHOA_MOC_BC_PH_VIEC_GV);
+    cfg.setConfig(require_mg.KHOA_MOC_BC_PH_VIEC_GV, d.addDaysIso(TODAY, -30));
+    try {
     const them = (mo: number, han: number) => dq.doiDotBaoCaoPh(P.mbManager, { viec: 'them', classIds: [lop], mo: d.addDaysIso(TODAY, mo), han: d.addDaysIso(TODAY, han) }).ma[0].ma as string;
     const a = them(-5, -3), b = them(-1, -1);
     xoaNho();
@@ -351,6 +355,7 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     xoaNho();
     chip = bc.chipBaoCaoPh(P.mbManager, lop);
     assert(chip?.dot === moi && chip.quaHan === 0, `đợt đang mở thắng: ${JSON.stringify(chip)}`);
+    } finally { if (mocCu) cfg.setConfig(require_mg.KHOA_MOC_BC_PH_VIEC_GV, mocCu); xoaNho(); }
   }));
 
   check('BC-18 · BC-PH-MOC: đợt FT theo tuần khai giảng (như đầu trang), không theo start_date lệch; sửa khai giảng → start_date theo', () => thu(() => {

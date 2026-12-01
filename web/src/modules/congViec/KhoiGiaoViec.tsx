@@ -16,6 +16,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { NutChon } from '../../ui/ui.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
+import { NutKhanDong } from '../../ui/NutKhanDong.tsx';
 import { ROLE_LABEL, locNguoiChon, ngay, shortDate, type NguoiChon } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -305,7 +306,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
               <span>{t('chờ Head duyệt · {ngay}', { ngay: ngay(dn.han) })}</span>
               {dn.cuaToi && <button type="button" className="link appearance-none border-0 bg-transparent p-0 font-semibold max-sm:min-h-[44px]" onClick={() => void rutDeNghi()}>{t('Rút')}</button>}
             </span>}
-            {nutKhan}</span></>}
+            {nutKhan ?? <NutKhanDong />}</span></>}
             tamDung={g.tamDung} han={g.han} hanMacDinh={g.hanMacDinh} hanChon={g.hanChon} xong={!g.mo} suaDuoc={g.coTheSuaHan} onLuu={suaHan} onTaiLai={reload} />
         </span>
       </div>

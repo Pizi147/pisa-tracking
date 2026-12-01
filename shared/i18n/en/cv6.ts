@@ -16,4 +16,6 @@ export const EN_CV_6 = {
   'Không nâng…': 'Keep level…',
   'Xử lý · {n} HV': 'Action · {n} students',
   'Không nâng bậc cho {ten}': 'Keep level for {ten}',
+  /* Rà chặn ⑤ */
+  'Để trống: máy ghi bậc · vi phạm': 'Leave empty: the system writes level · violations',
 };

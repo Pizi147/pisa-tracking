@@ -510,6 +510,13 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
     if (cheo) return xepTin([gop && it.baiQuaHan ? `${it.baiQuaHan} ${t('quá hạn')}` : ''], true, diem.tuan);   // N102: không đếm bài trên dòng
     return xepTin([diem.loai ?? '', diem.mon], loaiDaNoi, diem.tuan);
   }
+  /* N126 ⑫ (mockup v30 d20): mục đã là "Thi thật" — không tên việc, không "Đã thi" lặp: chưa có điểm "{ngày thi}", chờ bước tiếp "{ngày} · Overall 7.0". */
+  if (it.group === 'thi_that' || it.group === 'buoc_tiep') {
+    const ngayThi = /\d{2}\/\d{2}\/\d{4}/.exec(it.group === 'thi_that' ? it.contextLabel ?? '' : it.reason ?? '')?.[0] ?? null;
+    if (it.group === 'thi_that') return ngayThi ? [ngayThi] : [];
+    const kq = /^OVR ([\d.]+)/.exec(it.contextLabel ?? '')?.[1];
+    return [ngayThi, kq ? `Overall ${kq}` : it.contextLabel ? dich(it.contextLabel.split(' · ')[0]) : null].filter((x): x is string => !!x);
+  }
   if (it.group === 'bo_sung_ho_so') return it.reason ? [t('Thiếu: {x}', { x: it.reason.split(' · ').map((m) => dich(m.replace(/ \d+$/, ''))).join(', ') })] : [];   // reason "Email 1 · Target 1" → "Thiếu: Email, Target"
   /* G4-18: dòng vừa xong không ghi tiến độ cũ (bàn giao, việc cả lớp). */
   const boNgucCanh = daXong && (it.group === 'ban_giao' || it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra');
@@ -693,4 +700,4 @@ function DongCon({ it, mk, ghiLoai, ...dong }: ChungDong & { it: WorkItem & { co
 
 /** Trạng thái của việc TVV (mockup): "Chưa liên hệ được · lần n" (sắp hạn) · "Đã thi · chờ KQ" (lịch thi) — chữ cuối chi tiết, không chip (≤ 1 chip / dòng). SAU-THI-GON (A3-13): dòng Chọn bước tiếp
  *  KHÔNG nhãn tiến độ — tên việc + hạn đã nói còn việc. */
-const chuTvv = (it: WorkItem): string | null => (it.group === 'bao_ph_yt' && it.soLanThu ? t('Chưa liên hệ được · lần {n}', { n: it.soLanThu }) : it.group === 'thi_that' ? t('Đã thi · chờ KQ') : null);
+const chuTvv = (it: WorkItem): string | null => (it.group === 'bao_ph_yt' && it.soLanThu ? t('Chưa liên hệ được · lần {n}', { n: it.soLanThu }) : null);   // N126 ⑫: Thi thật không thêm "Đã thi · chờ KQ" (lặp "thi {ngày}")

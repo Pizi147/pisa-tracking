@@ -20,6 +20,7 @@ export async function runPrN71Tests(t: any) {
   const lopSvc: any = await import('../classes/classes.ts');
   const htSvc: any = await import('../students/hanhTrinh.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
+  const { KHOA_MOC_BC_PH_VIEC_GV } = await import('../migrate/prBcPhViecGv.ts');
   const { createApp } = await import('../app.ts');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -308,6 +309,16 @@ export async function runPrN71Tests(t: any) {
       assert(soCauChip <= TRAN_CHIP_BC, `chip Báo cáo PH ${soCauChip} câu > trần ${TRAN_CHIP_BC} (không lớn theo số đợt)`);
       assert(chip?.dot === 'final:2026-09-21' && chip.quaHan === 9, `chip quá hạn > 7 ngày phải còn: ${JSON.stringify(chip)}`);
       assert((myWork(loadPrincipal(GV[1]), {}).items as any[]).some((x) => x.group === 'bao_cao_ph' && x.classCode === ma), 'việc GV Báo cáo PH còn cùng lúc');
+      /* N124 (chủ SP 02/12: báo cáo PH cũ chưa làm → bỏ): mốc bật việc GV SAU hạn đợt → đợt đã bỏ — chip KHÔNG báo quá hạn, Công việc không việc (CÙNG điều kiện). */
+      const mocCu = getConfig(KHOA_MOC_BC_PH_VIEC_GV);
+      try {
+        setConfig(KHOA_MOC_BC_PH_VIEC_GV, '2026-10-01');
+        xoaNho();
+        const chip2 = chayTrongRequest('GET', () => bc.chipBaoCaoPh(pChip, fou));
+        assert(!chip2?.quaHan, `đợt hạn trước mốc: chip không được báo quá hạn: ${JSON.stringify(chip2)}`);
+        xoaNho();
+        assert(!(myWork(loadPrincipal(GV[1]), {}).items as any[]).some((x) => x.group === 'bao_cao_ph' && x.classCode === ma), 'đợt hạn trước mốc: không việc GV');
+      } finally { if (mocCu) setConfig(KHOA_MOC_BC_PH_VIEC_GV, mocCu); xoaNho(); }
     } finally { datNgay(NGAY_GOC); }
   });
 }

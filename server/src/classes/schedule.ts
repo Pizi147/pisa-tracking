@@ -4,7 +4,7 @@ import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, theoLoJson, tx } fr
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import {
   CHUONG_TRINH_KHONG_CHIA_MON, ROUTE_KHAC, boMonLich, CLASS_PHASE_LABEL, CO_DIEM_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, docLichMt, kiemSoMtMoi, laMtCu, lichMtGoc, tuanHocCuaMt, tuanLich,
-  NHAN_THIEU_EMAIL, PROGRAMME_TEMPLATES, hanBanGiaoLenh, kyHieuLop, laLienTuc, nextStepsAfter, programmeOf, studyWeekOf,
+  NHAN_THIEU_EMAIL, PROGRAMME_TEMPLATES, CO_PHIEU_SQL, hanBanGiaoLenh, kyHieuLop, laLienTuc, nextStepsAfter, programmeOf, studyWeekOf,
   type ClassPhase, type ProgrammeCode,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso, loi } from '../util.ts';
@@ -708,7 +708,7 @@ function doiViecTheoMoc(classId: number, kind: 'progress' | 'final', tuCu: strin
   conn.prepare('UPDATE OR IGNORE bao_cao_ph_bo_em SET dot = ? WHERE class_id = ? AND dot = ?').run(`${kind}:${sangMoi}`, classId, `${kind}:${tuCu}`);
   if (kind !== 'final') return;
   for (const l of conn.prepare(
-    `SELECT id, ngay_ra_lenh FROM lenh_chuyen_lop WHERE lop_nguon_id = ? AND trang_thai = 'cho' AND boi_canh = 'cuoi-khoa' AND han_gvcn IS NOT NULL AND xac_nhan_luc IS NULL`,
+    `SELECT id, ngay_ra_lenh FROM lenh_chuyen_lop WHERE lop_nguon_id = ? AND trang_thai = 'cho' AND boi_canh = 'cuoi-khoa' AND ${CO_PHIEU_SQL('lenh_chuyen_lop')} AND han_gvcn IS NOT NULL AND xac_nhan_luc IS NULL`,
   ).all(classId) as any[]) {
     const h = hanBanGiaoLenh({ nguonFt: false, boiCanh: 'cuoi-khoa', tuanFinal: tuanFinalMoi, ngay: l.ngay_ra_lenh });
     conn.prepare('UPDATE lenh_chuyen_lop SET han_gvbm = ?, han_gvcn = ? WHERE id = ?').run(h.gvbm, h.gvcn, l.id);

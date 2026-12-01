@@ -31,6 +31,8 @@ export type TrangThaiBuocTiep = {
   targetGoiY?: string | null;
   /** N51: Học tiếp làm được (em đang học chính lộ trình này) — false: lựa chọn tắt kèm lý do. */
   hocTiepDuoc?: boolean;
+  /** N126 ⑫: môn đăng ký đang học (null = đủ môn) — ô "Kỹ năng học" của Học tiếp. */
+  monDangKy?: string[] | null;
   /** Rà PTA #1839: Học tiếp mà lần thi sau đã có dữ liệu — Hoàn tác / Đổi giữ phần đó (nhãn nhóm: "lịch thi", "KQ thi"…). */
   lanSauGiu?: string[];
 };

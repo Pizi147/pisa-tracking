@@ -10188,6 +10188,12 @@ await runPrDinhDangTests({ check, assert, conn } as any);
 /* N128 ④ (chủ SP 02/12): bỏ "Bảng giao việc" — "Tất cả" có việc Vận hành của mọi người trong phạm vi. */
 const { runPrN128VhTests } = bocTep('prN128Vh', await import('./prN128Vh.tests.ts'));
 await runPrN128VhTests({ check, assert, conn, P, TODAY, addDays } as any);
+/* L-2 (PTA 02/12, N83): SOS ở Tổng quan chia theo lớp phát sinh — HV chuyển lớp không mang SOS sang lớp mới. */
+const { runPrSosLopTests } = bocTep('prSosLop', await import('./prSosLop.tests.ts'));
+await runPrSosLopTests({ check, assert, conn, P } as any);
+/* L-1 (PTA 02/12): Kết quả PA — sổ nghĩa vụ ↔ Công việc cùng điều kiện `PA_NO_KET_QUA` (N46). */
+const { runPrKyKqPaTests } = bocTep('prKyKqPa', await import('./prKyKqPa.tests.ts'));
+await runPrKyKqPaTests({ check, assert, conn, P } as any);
 /* Bảng vận hành (mockup v32, N122 · N123): số = sổ nghĩa vụ cùng hàm, vai người giữ, xếp tên Việt, quyền. */
 const { runPrBangVanHanhTests } = bocTep('prBangVanHanh', await import('./prBangVanHanh.tests.ts'));
 await runPrBangVanHanhTests({ check, assert, conn, P } as any);

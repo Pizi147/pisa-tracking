@@ -300,12 +300,12 @@ export async function runPrPb2bTests(t: YThucTestKit) {
     const gvcnId = get(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' ORDER BY id LIMIT 1`, lop).user_id as number;
     const chip = hoSo.hoSoGiaoVien(P.admin, gvcnId).lop.find((l: any) => l.id === lop)?.banGiao;
     const viec = (myWork(loadPrincipal(gvcnId)) as any).items.find((i: any) => i.key === `ban_giao:${lop}`) as any;
-    assert(viec && chip?.loai === 'gvcn' && chip.n === viec.count && viec.contextLabel.includes(`${chip.da}/${chip.n}`), `${JSON.stringify(chip)} ‖ ${JSON.stringify(viec?.contextLabel)}`);
+    assert(viec && chip?.loai === 'gvcn' && chip.n === viec.count && viec.reason.startsWith(`${chip.n - chip.da} HV`), `${JSON.stringify(chip)} ‖ ${JSON.stringify(viec?.reason)}`);   // N126 ⑩: dòng ghi "→ lớp đích", số ở reason
     const pId = get(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND skill = 'speaking' AND status = 'active' AND user_id != ? ORDER BY id LIMIT 1`, lop, gvcnId)?.user_id as number | undefined;
     if (pId) {
       const chipP = hoSo.hoSoGiaoVien(P.admin, pId).lop.find((l: any) => l.id === lop)?.banGiao;
       const viecP = (myWork(loadPrincipal(pId)) as any).items.find((i: any) => i.key === `ban_giao_mon:${lop}:speaking`) as any;
-      assert(!viecP || (chipP?.loai === 'gvbm' && chipP.mon === 'P' && chipP.n === Number(viecP.contextLabel.match(/\/(\d+) HV/)?.[1])), `${JSON.stringify(chipP)} ‖ ${viecP?.contextLabel}`);
+      assert(!viecP || (chipP?.loai === 'gvbm' && chipP.mon === 'P' && chipP.n - (chipP.da ?? 0) === viecP.count), `${JSON.stringify(chipP)} ‖ ${viecP?.count}`);
     }
   });
   check('Pb2b (3d) · lớp không có quyết định chuyển lớp → không chip bàn giao', () => {

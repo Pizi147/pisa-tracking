@@ -12,6 +12,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ENTRY_SKILLS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ROUTE_NAME, kiemLopLoTrinhMoi, lopChonLoTrinhMoi, ngay, thuNgay, tuanChonDuoc, tuanLich, quyCheLoTrinhMoi } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { KhoiKhiLuu } from './HopTamDungKetThuc.tsx';
+import { NutLuat } from '../../ui/NutLuat.tsx';
 import type { TrangThaiBuocTiep } from './PanelBuocTiep.tsx';
 
 type LopDich = { id: number; code: string; ft: boolean; route: string | null; tenChuongTrinh: string | null; branchCode: string; siSo?: number };
@@ -50,16 +51,24 @@ export function KhoiDung({ v, onChange, loTrinh, disabled }: { v: GiaTriDung; on
  * HỌC TIẾP (N51, chủ SP 18/11) — ngay trong panel Bước tiếp / Sau thi như hộp "Tạm dừng / Kết thúc học": chọn là xong (cùng lộ trình chạy tiếp, lớp cũ, Target cũ);
  * hai ô tuỳ chọn Target (Sửa) · Lớp (Giữ / Lớp khác — máy chủ đi đúng đường Chuyển lớp). `thanHocTiep` = thân POST; `loiHocTiep` = ô còn thiếu.
  */
-export type GiaTriHocTiep = { tg: string | null; lopKhac: boolean; lopMoiId: number | null };
-export const HOC_TIEP_TRONG: GiaTriHocTiep = { tg: null, lopKhac: false, lopMoiId: null };
+/** N126 ⑫: `thi` = "Thi tiếp" (ngày `YYYY-MM-DD` HOẶC tháng `YYYY-MM`, '' = không đổi) · `mon` = kỹ năng học (undefined = giữ môn đang học). */
+export type GiaTriHocTiep = { tg: string | null; lopKhac: boolean; lopMoiId: number | null; thi: string; mon?: string[] | null };
+export const HOC_TIEP_TRONG: GiaTriHocTiep = { tg: null, lopKhac: false, lopMoiId: null, thi: '' };
 export const thanHocTiep = (v: GiaTriHocTiep) => ({
   chon: 'hoc_tiep' as const, ...(v.tg?.trim() ? { mucTieu: v.tg.trim().replace(',', '.') } : {}), ...(v.lopKhac && v.lopMoiId ? { lopMoiId: v.lopMoiId } : {}),
+  ...(v.thi ? { thiTiep: v.thi } : {}), ...(v.mon !== undefined ? { monDangKy: v.mon } : {}),
 });
+/** N126 ⑫ (N121): ô "Thi tiếp" — MỘT ô gõ ngày dd/mm/yyyy HOẶC tháng mm/yyyy + nút lịch; trống = chưa có lịch. */
+export function OThiTiep({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
+  const { homNay } = useNgayNghiepVu();
+  return <div className="max-w-[300px]"><ONgay kieu="ngay-hoac-thang" ariaLabel={t('Thi tiếp')} value={value} goiY={t('dd/mm/yyyy hoặc mm/yyyy')} toiThieu={homNay ?? undefined} onChange={onChange} disabled={disabled} /></div>;
+}
 /** id ô Lớp của Học tiếp = `lf.oId('lop-hoc-tiep')` ở form gọi (`loiHocTiep`) — "n ô cần sửa ↑" nhảy tới ô / nút Thử lại. */
 const O_LOP_HOC_TIEP = 'o-lop-hoc-tiep';
 const CHU_KHONG_HOC_TIEP = () => t('Chỉ khi HV đang học lộ trình này — chọn Lộ trình mới.');
 export const loiHocTiep = (v: GiaTriHocTiep, bt: TrangThaiBuocTiep) => (bt.hocTiepDuoc === false ? [{ khoa: 'chon', nhan: t('Học tiếp'), lyDo: CHU_KHONG_HOC_TIEP() }]
-  : v.lopKhac && !v.lopMoiId ? [{ khoa: 'lop-hoc-tiep', nhan: t('Lớp'), lyDo: t('Chọn lớp') }] : []);
+  : v.lopKhac && !v.lopMoiId ? [{ khoa: 'lop-hoc-tiep', nhan: t('Lớp'), lyDo: t('Chọn lớp') }]
+  : v.mon?.length === 0 ? [{ khoa: 'mon-hoc-tiep', nhan: t('Kỹ năng học'), lyDo: t('Chọn ít nhất một môn.') }] : []);
 export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 'var(--surface)' }: {
   bt: TrangThaiBuocTiep; v: GiaTriHocTiep; onChange: (v: GiaTriHocTiep) => void; loTrinh: string | null; bamLuu?: boolean; disabled?: boolean;
   /** Chủ SP 18/11 "khung rõ": nền khối khác nền chỗ đặt (panel hồ sơ: trên nền nhấn `CanLam` → surface; panel Sau thi: trên surface → surface-2). */
@@ -101,7 +110,18 @@ export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 
           )}
         </div>
       </Truong>
-      <KhoiKhiLuu dong={dong} />
+      {/* N126 ⑫: mọi hướng học tiếp chọn được thời gian thi tiếp + kỹ năng học (lưu vào lịch thi HV + môn đăng ký). */}
+      {/* PTA (rà #2552): hai ô ngắn một hàng ≥ 640 px — khối Học tiếp không cao quá. */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Truong nhan={t('Thi tiếp')} tuyChon as="div"><OThiTiep value={v.thi} onChange={(thi) => onChange({ ...v, thi })} disabled={disabled} /></Truong>
+        {loTrinh !== null && (
+          <Truong nhan={t('Kỹ năng học')} tuyChon as="div" loi={v.mon?.length === 0 ? t('Chọn ít nhất một môn.') : null}>
+            <NutMon ariaLabel={t('Kỹ năng học')} value={v.mon !== undefined ? v.mon : bt.monDangKy ?? null} disabled={disabled} onChange={(mon) => onChange({ ...v, mon })} />
+          </Truong>
+        )}
+      </div>
+      {/* N126 ⑫ ("Bỏ chú thích"): "Khi lưu, web sẽ" vào ⓘ — không hộp chữ trong thân. */}
+      <span className="self-end"><NutLuat label={t('Khi lưu, web sẽ')} phai>{dong.join(' · ')}</NutLuat></span>
     </div>
   );
 }
@@ -128,6 +148,7 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
   /* P8: undefined = môn của lộ trình cũ (máy chủ trả ở xem trước); chỉ gửi khi người dùng đổi. */
   const [mon, setMon] = useState<string[] | null | undefined>(undefined);
   const [batDau, setBatDau] = useState('ngay');
+  const [thi, setThi] = useState('');   // N126 ⑫: "Thi tiếp" (ngày HOẶC tháng)
   const [lopKhac, setLopKhac] = useState(false);
   const [lopMoiId, setLopMoiId] = useState<number | null>(null);
   const [tt, setTt] = useState<'dang' | 'loi' | null>(null);
@@ -163,7 +184,7 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
     try {
       await api.post(`/cycles/${bt.cycleId}/buoc-tiep`, {
         chon: 'lo_trinh_moi', route: r, batDau, ...(khac ? { routeTen: ten.trim(), boTarget } : {}), ...(lopKhac && lopMoiId ? { lopMoiId } : {}), ...(tgMoi ? { mucTieu: tgMoi } : {}),
-        ...(mon !== undefined ? { monDangKy: mon } : {}),
+        ...(mon !== undefined ? { monDangKy: mon } : {}), ...(thi ? { thiTiep: thi } : {}),
       });
       setTt(null);
       const lopDich = lopKhac ? lopDung.find((l) => l.id === lopMoiId)?.code ?? null : xem.data?.lopGiu?.code ?? null;
@@ -230,7 +251,8 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
             )}
           </div>
         ))}
-        {buoc(5, t('Lớp'), (
+        {buoc(5, t('Thi tiếp'), <OThiTiep value={thi} onChange={setThi} disabled={tt === 'dang'} />)}
+        {buoc(6, t('Lớp'), (
           <>
             <div role="radiogroup" aria-label={t('Lớp')} className="flex flex-wrap gap-1.5">
               <NutChon chon={!lopKhac} onClick={() => setLopKhac(false)}>{t('Giữ {lop}', { lop: xem.data?.lopGiu?.code ?? bt.lopNay?.code ?? lop ?? '' })}</NutChon>

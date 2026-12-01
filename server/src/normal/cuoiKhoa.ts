@@ -779,7 +779,7 @@ export function ghiMiniTest(p: Principal, miniTestId: number, input: { tyLe?: un
   const mt = conn.prepare('SELECT * FROM mini_test WHERE id = ?').get(miniTestId) as any;
   if (!mt) throw notFound('Không tìm thấy Mini Test.');
   const daGhi = mt.ty_le !== null;
-  if (!quyenGhiMiniTest(p, mt)) throw loi(403, 'Bạn không có quyền {x} Mini Test của học viên này.', { x: daGhi ? 'sửa' : 'ghi' });
+  if (!quyenGhiMiniTest(p, mt)) throw loi(403, 'Bạn không có quyền {x} Mini Test của học viên này — người dạy PA, GVCN hoặc Head ghi được.', { x: daGhi ? 'sửa' : 'ghi' });
   const v = kiemMiniTest(mt, input);
   const lyDo = String(input.lyDo ?? '').trim();
   /* T7 (PR-MTa): sửa điểm Mini Test đã ghi — lý do tuỳ chọn (như sửa điểm Test). */

@@ -166,7 +166,7 @@ export async function runPrLuiA1Tests(t: YThucTestKit) {
     assertThrows(() => xu.suaViPhamXuLy(P.mbManager, r1.id, { violationIds: [v1, v3, v2] }), /đã nằm trong lần xử lý khác/, 'v2 ở lần khác');
     const [khac] = nVp(moiEm('13b'), 1);
     assertThrows(() => xu.suaViPhamXuLy(P.mbManager, r1.id, { violationIds: [v1, khac] }), /không thuộc học viên này/, 'vi phạm HV khác');
-    assertThrows(() => xu.suaViPhamXuLy(P.mbManager, r1.id, { violationIds: [] }), /Còn ít nhất 1 vi phạm/, 'rỗng');
+    assertThrows(() => xu.suaViPhamXuLy(P.mbManager, r1.id, { violationIds: [] }), /còn ít nhất 1 vi phạm/, 'rỗng');
   }));
 
   /* LUAT-5 (luật 5, 21/10): Xoá lần xử lý → Thu hồi kèm lý do (QL làm thẳng ở đây) — dòng, liên kết, tệp GIỮ, trạng thái "Đã thu hồi". */

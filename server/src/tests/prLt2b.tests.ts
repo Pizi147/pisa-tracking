@@ -586,6 +586,16 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(mt2.khong_lam === 'HV nghỉ ốm, gia đình xin dừng' && sau.closed_reason === 'ket_thuc_som', `② Sửa đổi lý do: ${JSON.stringify({ mt2, sau })}`);
     assert((conn.prepare(`SELECT COUNT(*) n FROM yeu_cau_duyet WHERE loai = 'bao_len_mini_test' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(x.mt.id) as any).n === 1, '② đúng MỘT thẻ đang chờ');
   });
+  check('PTA 03/12 · Kết thúc vì vắng: MỘT ô lý do — Nhận xét trống / ngắn vẫn lưu (ghi chú = lý do kết thúc), "Không làm Mini Test" cùng lý do', () => {
+    const x = dungMiniTest();
+    conn.prepare('UPDATE mini_test SET ngay_du_kien = ? WHERE id = ?').run(TODAY, x.mt.id);
+    casesMod.updateResult(gvcnDich(), x.pa[0].id, { outcome: 'insufficient', note: '', observedOn: TODAY, soBuoi: 1, ketThucVang: true, decisionNote: 'HV ốm', miniTest: { khongLam: 'HV ốm' } });
+    const f = conn.prepare('SELECT note, decision_note FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1').get(x.pa[0].id) as any;
+    const mt = conn.prepare('SELECT khong_lam FROM mini_test WHERE id = ?').get(x.mt.id) as any;
+    assert(f.note === 'HV ốm' && f.decision_note === 'HV ốm' && mt.khong_lam === 'HV ốm', JSON.stringify({ f, mt }));
+    const y = dungMiniTest();
+    assertThrows(() => casesMod.updateResult(gvcnDich(), y.pa[0].id, { outcome: 'insufficient', note: 'ngắn', observedOn: TODAY, soBuoi: 1, decision: 'keep' }), /ít nhất/, 'ghi kỳ thường vẫn bắt Nhận xét đủ dài');
+  });
   check('Rà #2561 ③④ · PA 1 buổi: lưới 1 tuần ở hanKqPaHieuLuc (N90) + Sửa PA đổi Số buổi nhiều → 1 tính lại hạn kỳ', () => {
     const r1 = d.hanKqPaHieuLuc({ action_due: '2026-09-22', started_date: '2026-09-17', so_buoi: 1 }, '2026-11-01');
     const r2 = d.hanKqPaHieuLuc({ action_due: '2026-09-22', started_date: '2026-09-17', so_buoi: 3 }, '2026-11-01');
