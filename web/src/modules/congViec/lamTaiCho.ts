@@ -4,6 +4,15 @@ import { VIEC_LO_Y_THUC, type WorkItem } from '../worklist/WorkList.tsx';
 /* TAI-NHANH-0711: tách khỏi PanelViec.tsx — danh sách việc biết việc nào làm tại chỗ mà không kéo cả mảnh panel (PanelViecLuoi tải lười). */
 /** Số sau dấu `:` cuối của khoá việc (`yt_thuc_hien:12`, `mgmt:5`). */
 export const soCuaKhoa = (k: string) => Number(k.slice(k.lastIndexOf(':') + 1)) || null;
+/**
+ * CV-2 (N95) · ĐB-1: việc của một bước Tuyến (`{ loai, id }` máy chủ `ViecBuoc`) ↔ nhóm dòng việc — bấm tên bước mở đúng panel việc (Công việc, hồ sơ HV).
+ * `xu_ly` (id = HV): việc Xử lý vi phạm của em.
+ */
+export const NHOM_BUOC: Record<string, readonly string[]> = { bao_ph: ['bao_ph_yt', 'phoi_hop_tvv'], phoi_hop: ['phoi_hop_sos'], tinh_hinh: ['yt_hoi_tinh_hinh'],
+  meeting: ['meeting_xep_lich', 'meeting_ket_qua'], nhan_tin: ['nhan_tin'], da_thuc_hien: ['yt_thuc_hien'], tra_lai: ['yt_tra_lai'], xu_ly: ['yt_xu_ly'] };
+/** Dòng việc `y` có phải việc của bước `v` không (cùng nhóm + cùng id; `xu_ly`: cùng HV). */
+export const khopBuoc = (v: { loai: string; id: number }, y: Pick<WorkItem, 'group' | 'key' | 'viecId' | 'studentId'>) =>
+  !!NHOM_BUOC[v.loai]?.includes(y.group) && !y.key.startsWith('sos_cha:') && (v.loai === 'xu_ly' ? y.studentId === v.id : y.viecId === v.id || soCuaKhoa(y.key) === v.id);
 
 /**
  * VIỆC NÀO LÀM TẠI CHỖ (OV-5a, mockup M1 §2; OV-12c): Xác nhận Case (Progress) · Mô tả Case (Case MT chưa mô tả) · Thêm PA / Kết quả PA / Xác nhận PA /

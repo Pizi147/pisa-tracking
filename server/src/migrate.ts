@@ -154,6 +154,7 @@ import { migratePrTinhLuiPc } from './migrate/prTinhLuiPhanCong.ts';
 import { migratePrVeLopLucThi } from './migrate/prVeLopLucThi.ts';
 import { migratePrLuuTruDong } from './migrate/prLuuTruDong.ts';
 import { migratePrBaoPh0, themCotPrBaoPh0 } from './migrate/prBaoPh0.ts';
+import { themCotPrTepXuLy } from './migrate/prTepXuLy.ts';
 import { migratePrLoi4 } from './migrate/prLoi4.ts';
 import { migratePrTuyen0 } from './migrate/prTuyen0.ts';
 import { migratePrVaiMoi, themCotPrVaiMoi } from './migrate/prVaiMoi.ts';
@@ -605,6 +606,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   /* LPB-1 (N73 ⑤): bảng phụ khung việc (TVV · Bàn giao · việc Head) + cột giao trên ban_giao_gv (chỉ thêm) — TRƯỚC Lưu trữ: `dongViecLuuTru` đọc các bảng này. */
   buoc(() => migratePrLpb1(conn, applied));
   buoc(() => themCotPrBaoPh0(conn, applied));   // BAOPH-0: TRƯỚC Lưu trữ — `dongViecLuuTru` đọc `viec_xu_ly`
+  buoc(() => themCotPrTepXuLy(conn, applied));   // TEP-XU-LY (N116 ③): sau BAOPH-0 — cột cuối của discipline_measures
   buoc(() => migratePrLuuTruDong(conn, applied));
   /* VAI-0: cột viec_bao_ph.nguoi_luat / meeting_phan.nguoi_luat + lop_xep_lich TRƯỚC BAOPH-0 — `dongBoViecTvvLuot` (sinh việc TVV) chốt Lead TVV vào cột này. */
   buoc(() => { const t: string[] = []; themCotPrVaiMoi(conn, t); if (t.length) applied.push(`VAI-0 (cột): ${t.join(', ')}.`); });

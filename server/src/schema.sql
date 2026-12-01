@@ -2014,7 +2014,9 @@ CREATE TABLE discipline_measures (
   -- PR-YT4: ngày QL duyệt / từ chối (ngày nghiệp vụ). Hạn "Đã thực hiện" = ngày này + 4; từ chối → vi phạm Cần xử lý từ ngày này.
   quyet_luc TEXT,
   -- BAOPH-0 (N72 ⑥, 4.6): giao việc "Đã thực hiện" (status da_duyet) — người được giao (NULL = GVCN theo luật) · hạn đặt tay (NULL = quyết + 4). Migrate `prBaoPh0` chép y.
-  phu_trach_id INTEGER REFERENCES users(id), giao_boi INTEGER REFERENCES users(id), giao_luc TEXT, han_chon TEXT
+  phu_trach_id INTEGER REFERENCES users(id), giao_boi INTEGER REFERENCES users(id), giao_luc TEXT, han_chon TEXT,
+  -- TEP-XU-LY (N116 ③): id tệp của vi phạm trong đợt bị bỏ khỏi khối Tệp của lần xử lý (JSON mảng; NULL = gộp đủ). Migrate `prTepXuLy` chép y.
+  tep_bo TEXT
 );
 CREATE INDEX idx_measure_student ON discipline_measures(student_id, status);
 CREATE INDEX idx_dm_cycle ON discipline_measures(cycle_id);   -- TURSO-1211: cột WL2 của SQL_THI_THAT

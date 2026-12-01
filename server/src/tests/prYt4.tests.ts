@@ -176,6 +176,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   const { migratePrYeuCauXuLy: migLg12 } = await import('../migrate/prYeuCauXuLy.ts');
   const { migratePrViPhamNhieu } = await import('../migrate/prViPhamNhieu.ts');
   const { themCotPrBaoPh0 } = await import('../migrate/prBaoPh0.ts');
+  const { themCotPrTepXuLy } = await import('../migrate/prTepXuLy.ts');
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
   const SCHEMA = fs.readFileSync(path.join(REPO, 'server/src/schema.sql'), 'utf8');
   const cot = (db: any, bang: string) => (db.prepare(`PRAGMA table_info(${bang})`).all() as any[]).map((c) => `${c.name}:${c.type}:${c.notnull}:${c.pk}`);
@@ -183,7 +184,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   const truocYt4 = () => {
     const cat = SCHEMA.replace(/\r\n/g, '\n')
       /* BAOPH-0 (4.6): cột giao việc "Đã thực hiện" thêm SAU quyet_luc + chỉ mục của nó — cắt trước nhất; so cột chạy lại themCotPrBaoPh0 sau cùng. */
-      .replace(/,\n  -- BAOPH-0 \(N72 ⑥, 4\.6\): giao việc[^\n]*\n  phu_trach_id[^\n]*\n\);/, '\n);')
+      /* TEP-XU-LY (N116 ③): tep_bo thêm SAU BAOPH-0 — cắt cùng khối; so cột chạy lại themCotPrTepXuLy sau themCotPrBaoPh0. */
+      .replace(/,\n  -- BAOPH-0 \(N72 ⑥, 4\.6\): giao việc[^\n]*\n  phu_trach_id[^\n]*\n  -- TEP-XU-LY[^\n]*\n  tep_bo TEXT\n\);/, '\n);')
       .replace(/CREATE INDEX IF NOT EXISTS idx_dm_giao [^\n]*\n/, '')
       /* VI-PHAM-NHIEU (N82): hai cột thêm SAU LG-12 — cắt trước nhất; so cột chạy lại migratePrViPhamNhieu sau LG-12. */
       .replace(/,\n  -- VI-PHAM-NHIEU \(N82[\s\S]*?ky_nang_ds TEXT\n\);/, '\n);')
@@ -218,6 +220,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     migLg12(m, []);
     migratePrViPhamNhieu(m, []);
     themCotPrBaoPh0(m, []);   // BAOPH-0: bước cuối thêm cột discipline_measures
+    themCotPrTepXuLy(m, []);   // TEP-XU-LY: cột cuối discipline_measures
     const moi = new SqliteDb(':memory:');
     moi.exec(SCHEMA);
     for (const b of ['violations', 'discipline_measures', 'y_thuc_khai_bac']) {
@@ -1234,9 +1237,9 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(/const thuong = thuongVao \?\? d\.chuoi\.nhan === 'lớp thường'/.test(s) && !/thuong = false/.test(s), 'tự biết lớp thường');
     /* SOS-YT (30/11): việc `yt_xem` đã bỏ (LG-11) — panel PanelXemViPham gỡ cùng mã chết. */
   });
-  check('YT4 (10) · Tab HV (TINH-HINH v20 A4 → GD-7 ③ K4a → HV-YT-BO-TAB-CON v23 Y1): hết tab nhỏ, Phối hợp SOS ngay dưới thang, một bảng Đang chờ + Lịch sử gập (LichSuGap), cùng dòng DongLan với tab lớp, lọc loại + phạm vi, không ô tick', () => {
+  check('YT4 (10) · Tab HV (→ ĐB-1 mockup v31 b1–b6, chủ SP 02/12): hết tab nhỏ · khối Cấp bậc + Ý thức đang chờ (DongYt31 — cùng dòng hồ sơ lớp) · Phối hợp SOS theo lượt (luôn có khối, kể cả 0 lượt) · Lịch sử vi phạm luôn thấy (BangLs31), lọc loại + phạm vi, không ô tick', () => {
     const s = docW(`${YT}/StudentYThucSection.tsx`);
-    assert(!/<TabNho/.test(s) && /<BangPhoiHopHoSo[^>]*tieuDe=\{tenPhoiHop\}/.test(s) && /coord\.data\?\.rows\.length/.test(s) && /<DongLan/.test(s) && /<DauCotEm[^>]*khongHv/.test(s) && /<ThangYThuc/.test(s) && /'Cả lịch sử'/.test(s) && /t\('Đang chờ'\)/.test(s) && /<LichSuGap so=\{soTong\}/.test(s) && !/t\('Cả quá trình'\)/.test(s), 'bố cục');
+    assert(!/<TabNho/.test(s) && /<KhoiPhoiHop coord=\{coord\} ten=\{tenPhoiHop\}/.test(s) && /<DongYt31/.test(s) && /<DauCot31 ngayO/.test(s) && /t\('Cấp bậc'\)/.test(s) && /'Cả lịch sử'/.test(s) && /t\('Ý thức đang chờ'\)/.test(s) && /<BangLs31/.test(s) && !/<LichSuGap/.test(s) && !/t\('Cả quá trình'\)/.test(s), 'bố cục');
     assert(/key: 'vi-pham'/.test(s) && /key: 'nhac-nho'/.test(s) && /key: 'tinh-hinh'/.test(s) && !/type="checkbox"|coCotChon/.test(s), 'lọc, không tick');
     assert(!/violation-warning/.test(docW('web/src/modules/students/StudentDetailPage.tsx')), 'hồ sơ không gọi violation-warning');
   });

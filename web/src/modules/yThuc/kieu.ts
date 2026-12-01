@@ -111,7 +111,7 @@ export type ChaSos = {
 
 /** TUYEN-0 `tomTat` — chuỗi chấm một tuyến (bảng nhiều em, hồ sơ). */
 export type TomTuyen = { loai: string; khoa: string; tieuDe: string; em: number; xong: number; tong: number; soDang: number;
-  dangO: { ten: string; nguoi: string | null; han: string | null } | null; ketThuc: boolean; chuoi: TrangThaiBuoc[];
+  dangO: { ten: string; nguoi: string | null; han: string | null; viec?: { loai: string; id: number } | null; laToi?: boolean } | null; ketThuc: boolean; chuoi: TrangThaiBuoc[];
   /** TUYEN-4: ngày tuyến xong ("Xong {ngày}" ở hồ sơ). */ ketThucLuc?: string | null };
 
 export type YThucHocVien = {
@@ -158,6 +158,20 @@ export type TinhHinhView = {
   coTheSua: boolean; coTheTraLoi: boolean; hoanTacDuoc: boolean;
 };
 
+/** TEP-XU-LY (N116 ③): một tệp / liên kết (như `AttachmentRow` máy chủ). `href` = đường tải có kiểm quyền hoặc URL liên kết. */
+export type TepDinhKem = {
+  id: number; ownerType: string; ownerId: number; kind: 'file' | 'link'; displayName: string; href: string;
+  mimeType: string | null; sizeBytes: number | null; uploadedBy: number; uploadedByName: string | null; createdAt: string;
+};
+/**
+ * Khối "Tệp đính kèm" của lần xử lý — `GET /y-thuc/xu-ly/:id?kemTep=1` trả thêm hai trường này:
+ *  · `tep` = tệp riêng (thêm: POST /attachments ownerType `discipline_measure`; gỡ: DELETE /attachments/:id);
+ *  · `tepGop` = tệp các vi phạm trong đợt (tham chiếu), `bo` = đã bỏ khỏi lần xử lý.
+ * Bỏ / lấy lại: `PATCH /discipline-measures/:id/tep-bo { tepBo: number[] }` (gửi CẢ danh sách; Hoàn tác = gửi lại danh sách cũ) → `{ tepBo, tep, tepGop }`.
+ * Panel tạo (chưa có id): `GET /students/:id/y-thuc/tep-vi-pham?ids=1,2` → `TepDinhKem[]`; lưu gửi `tepBo` trong POST /students/:id/y-thuc/xu-ly.
+ */
+export type KhoiTepXuLy = { tep: TepDinhKem[]; tepGop: (TepDinhKem & { bo: boolean })[] };
+
 export type XuLyView = {
   id: number; studentId: number; ten: string; kind: string; nhan: string; customName: string | null;
   /** TUYEN-0: tuyến của lần xử lý này. */
@@ -166,6 +180,8 @@ export type XuLyView = {
   performedOn: string | null; nguoi: string | null; quyetLuc: string | null; createdAt: string;
   nguoiId: number | null; nguoiNgoai: string | null;
   viPham: ViPhamV4[]; soTep: number; canManage: boolean; the: TheYeuCauDto | null;
+  /** TEP-XU-LY (N116 ③): id tệp vi phạm trong đợt đã bỏ khỏi khối Tệp (`KhoiTepXuLy`). */
+  tepBo: number[];
   /** PR-LUI-a1: Sửa vi phạm · LUAT-5: Thu hồi… (quyền do máy chủ tính). `lanSau` = tên lần sau (còn thì chưa thu hồi được); `bacVe` = bậc sau khi thu hồi. */
   coTheSua: boolean; coTheThuHoi: boolean; lanSau: string | null; bacVe: number | null; chuaXuLy: ViPhamV4[];
   /** LUAT-5: thẻ thu hồi mới nhất — chờ QL / QL từ chối (lý do) / đã thu hồi (ai · lúc · lý do). */
