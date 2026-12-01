@@ -60,3 +60,12 @@ export function datLaiHanKhiChuyenLop(ds: readonly { caseId: number; nguoiCu: nu
   }
   return nhatKy.filter((x) => x[0] !== 'chuyen_lop:moc').length;
 }
+
+/**
+ * N83 (chủ SP 02/12, PTA 01/12): Case còn bước tuyến Case (Mô tả / Xác nhận Case, Thêm PA, Xác nhận PA) có hạn TRƯỚC mốc đổi người (`moc`) mà chưa xong —
+ * bước đó thuộc người giữ lúc hạn: lần đổi GV không chuyển Case này (quét sau hạn `chuyenCaseSauHan` chuyển khi bước quá hạn đã xong). Một lượt đọc cho cả lô.
+ */
+export function caseCoBuocQuaHan(caseIds: readonly number[], moc: string): Set<number> {
+  if (!caseIds.length) return new Set();
+  return new Set(viecCaseQuaHan(db(), moc, caseIds).filter((v) => v.loai !== 'reset_case:action_due' && v.han < moc).map((v) => v.id));
+}

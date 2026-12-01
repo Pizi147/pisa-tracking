@@ -11,6 +11,8 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
   const { nguoiGiuKetQua } = await import('../cases/giuKetQua.ts');
   const { datLaiHanKhiChuyenLop } = await import('../cases/hanChuyenLop.ts');
   const { myWork } = await import('../worklist/mywork.ts');
+  const { nguoiGiuMiniTest } = await import('../normal/cuoiKhoa.ts');
+  const own: any = await import('../cases/owner.ts');
   const cases: any = await import('../cases/cases.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
@@ -66,7 +68,7 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     assert(giu(x, Y) === A, `người giữ lúc hạn = GV cũ: ${giu(x, Y)}`);
     const a = viecPa(A, x.pa), b = viecPa(B, x.pa);
     assert(a?.mine === true && a.urgency === 'overdue', `GV cũ có việc quá hạn: ${JSON.stringify(a && { mine: a.mine, u: a.urgency })}`);
-    assert(!b?.mine, `GV mới không có việc của mình: ${JSON.stringify(b && { mine: b.mine, owner: b.ownerId })}`);
+    assert(!b, `N85: "Của tôi" GV mới không thấy dòng kỳ quá hạn của GV cũ: ${JSON.stringify(b && { mine: b.mine, owner: b.ownerId })}`);
     assert(cases.kiemQuyenPa(loadPrincipal(A), get('SELECT * FROM case_interventions WHERE id = ?', x.pa), cases.loadCase(x.cid)) === 'thuong', 'GV cũ ghi được kết quả');
   }));
 
@@ -94,5 +96,22 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     assert(han(c.pa) !== '2026-11-24', `kỳ chưa tới hạn tính lại: ${han(c.pa)}`);
     const moc = all(`SELECT viec_id, nguoi_cu FROM viec_han_lan WHERE loai = 'chuyen_lop:moc' AND viec_id IN (?, ?)`, q.cid, c.cid);
     assert(moc.length === 2 && moc.every((m) => m.nguoi_cu === A), JSON.stringify(moc));
+  }));
+
+  check('N83VC-5 · Mini Test quá hạn trước chuyển lớp → GVCN lớp em học lúc hạn; hạn sau ngày chuyển → GVCN lớp mới', thu(() => {
+    pc(A, X, null); pc(B, Y, null, '2026-11-15');
+    const x = dung({ chu: C, han: HQ, sang: Y });
+    const ai = (han: string) => nguoiGiuMiniTest([{ id: 1, nhom: 'mt:999', lop: Y, owner: C, han, sid: x.sid }]).get(1);
+    assert(ai(HQ) === A && ai('2026-11-30') === B, `lúc hạn ${ai(HQ)} · sau chuyển ${ai('2026-11-30')}`);
+  }));
+
+  check('N83VC-6 · đổi GV (Writing A → C, mốc 23/11): Case còn Mô tả / Xác nhận quá hạn trước mốc GIỮ ở A; Case chưa tới hạn chuyển C', thu(() => {
+    pc(A, X, 'writing');
+    const q = dung({ chu: A, han: '2026-12-08' }), c = dung({ chu: A, han: '2026-12-08' });
+    conn.prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run('2026-11-18', q.cid);
+    conn.prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run('2026-11-26', c.cid);
+    const chon = own.chonViecChuyen(X, 'BE', [{ khoa: 'writing', nguoiCu: A, nguoiMoi: C }], () => new Set(), null, undefined, T);
+    const ids = [...chon.values()].flatMap((v: any) => v.caseIds);
+    assert(!ids.includes(q.cid) && ids.includes(c.cid), `chuyển: ${JSON.stringify(ids)} · giữ ${q.cid}`);
   }));
 }

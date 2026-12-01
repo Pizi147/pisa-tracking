@@ -40,7 +40,8 @@ export function nguoiDayNhom(nhom: readonly (string | null | undefined)[]): Map<
  * Case `tong_hop` / PA Bổ trợ nhóm chung (`gk:{lượt}`, miễn phí `mt:{lượt}` không Người dạy — như `quyenBoTro`, M-03) → GVCN lớp hiện tại; còn lại → GVBM đúng môn ở lớp hiện tại (phân công
  * đang hiệu lực, `writing1/2` → `writing` khi lớp không phân công riêng W1/W2); không có → chủ Case. Theo lô: tối đa hai câu mỗi lô lớp.
  */
-export function nguoiGiuKetQua(rows: readonly DongGiuKetQua[], ngay: string): Map<number, number | null> {
+export function nguoiGiuKetQua(rows: readonly DongGiuKetQua[], ngay: string,
+  /** N85: id PA mà người giữ là người LÚC HẠN (khác lớp / phân công hôm nay) — "Của tôi" của GV hôm nay không hiện dòng đó. */ lucHan?: Set<number>): Map<number, number | null> {
   const chung = (r: DongGiuKetQua) => r.topic === 'tong_hop' || (!!r.nhomBoTro && nhomChung(r.nhomBoTro));
   const lop = (ds: readonly DongGiuKetQua[]) => [...new Set(ds.map((r) => r.classId).filter((x): x is number => x != null))];
   const gvbm = phanCongDangHieuLuc(lop(rows.filter((r) => !chung(r))), ngay);
@@ -59,6 +60,7 @@ export function nguoiGiuKetQua(rows: readonly DongGiuKetQua[], ngay: string): Ma
     ?? (r.topic === 'writing1' || r.topic === 'writing2' ? gvbm.get(`${r.classId}|writing`)?.userId : undefined);
   const nguoiDayCua = (r: DongGiuKetQua) => (r.nguoiDay !== undefined ? r.nguoiDay ?? undefined : r.nhomBoTro ? day.get(r.nhomBoTro) : undefined);
   const luc = giuLucHan(rows.filter((r) => nguoiDayCua(r) === undefined), ngay, chung);
+  for (const id of luc.keys()) lucHan?.add(id);
   return new Map(rows.map((r) => [r.id, (nguoiDayCua(r) ?? luc.get(r.id)
     ?? (r.classId == null ? undefined : chung(r) ? gvcn.get(r.classId) : mon(r))) ?? r.ownerUserId ?? null]));
 }

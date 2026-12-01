@@ -1,6 +1,6 @@
 import { db, tx } from '../db.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
-import { datLaiHanKhiChuyenLop } from './hanChuyenLop.ts';
+import { caseCoBuocQuaHan, datLaiHanKhiChuyenLop } from './hanChuyenLop.ts';
 import { demoToday } from '../demoConfig.ts';
 import { CASE_CATEGORY_SKILL, MON_GOP, PERMISSIONS, caseThuocO, caseTopicLabel, categoryOf, laCapBanGiao, tenMonNgan, type DoiO } from '../../../shared/domain/index.ts';
 import { boVaiCx, can, isCoreTeacherOf, napTruocPhamVi, type Principal } from '../permissions.ts';
@@ -347,7 +347,9 @@ export type ViecChuyen = { caseIds: number[]; paIds: number[]; cu: Map<string, {
 export function chonViecChuyen(classId: number, ct: string | null, doi: readonly DoiO[], conDay: (userId: number) => ReadonlySet<string>,
   gvcnSau: number | null = null,
   /** Lưu nhiều lớp: Case / PA của lớp đã đọc sẵn (`docViecLo`) — không đọc lại. */
-  san?: ViecLop): Map<string, ViecChuyen> {
+  san?: ViecLop,
+  /** N83: mốc đổi (hiệu lực) — Case còn bước quá hạn trước mốc giữ ở GV cũ (`caseCoBuocQuaHan`). */
+  moc = demoToday()): Map<string, ViecChuyen> {
   const cap = doi.filter(laCapBanGiao);
   const m = new Map<string, ViecChuyen>(cap.map((d) => [d.khoa, { caseIds: [], paIds: [], cu: new Map() }]));
   if (!cap.length) return m;
@@ -362,7 +364,9 @@ export function chonViecChuyen(classId: number, ct: string | null, doi: readonly
   const da = new Set<number>();
   const dongCase = san ? san.cases.filter((r) => cu.includes(r.owner_user_id)).map((r) => ({ id: r.id, u: r.owner_user_id, category: r.category }))
     : conn.prepare(`SELECT sc.id, sc.owner_user_id AS u, sc.category ${CASE_MO_CUA_LOP} AND sc.owner_user_id IN (${ph}) ORDER BY sc.id`).all(classId, ...cu) as any[];
+  const giuCu = caseCoBuocQuaHan(dongCase.map((r) => r.id as number), moc);
   for (const r of dongCase) {
+    if (giuCu.has(r.id)) continue;   // N83: bước quá hạn trước mốc — GV cũ làm xong rồi mới chuyển
     const d = !da.has(r.id) && theoO(r.u, r.category);
     if (d) { da.add(r.id); m.get(d.khoa)!.caseIds.push(r.id); m.get(d.khoa)!.cu.set(`c${r.id}`, { u: r.u }); }
   }
