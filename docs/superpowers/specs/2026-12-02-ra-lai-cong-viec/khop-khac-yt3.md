@@ -28,5 +28,6 @@ PR YT-3 (session ra-y-thuc-3, PTA chọn phương án (1) 02/12: làm máy chủ
 | Việc chính đã Hoàn thành tay mà còn việc con (N86) | — | Việc con đứng riêng |
 
 ## Còn lại / [XM]
+- Panel việc con chưa có khối Tuyến (mockup d10): `TuyenTaiHs` sẵn có kèm khối "Việc chính" có nút Hoàn thành việc chính (lỗi #24 bảng lệch) — cần biến thể Tuyến không khối việc chính (khung chung). Thẻ HV trong panel việc con sát lề + cột "Cần làm" trống; đường dẫn "SOS ›" chưa có tên HV.
 - Nhãn S3 + "n/m việc con" trên dòng việc chính (compute — PTA quyết).
 - `PanelPhoiHop` chế độ lô (`phoi_hop_sos:{lớp}:{việc}`) + `BangPhoiHop` lô: không còn dòng nào mở tới ở Công việc / hồ sơ HV; giữ mã (TVV `phoi_hop_tvv` vẫn dùng panel lớp) — dọn ở PR sau nếu PTA muốn.
