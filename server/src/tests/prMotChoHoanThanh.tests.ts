@@ -16,7 +16,8 @@ export async function runPrMotChoHoanThanhTests(t: YThucTestKit) {
     assert((cn + cp).split("{t('Lưu xong thì hoàn thành Case')}").length === 3, 'hai ô tick (Kết quả cuối, Kết thúc PA) đổi tên');
     assert(/const coOHt = !!hoanThanhCase && ketThucPa;\n\s*useEffect\(\(\) => \{ onCoOHt\?\.\(coOHt\); \}/.test(cn), 'GhiKetQuaPanel báo ô hiện');
     assert(/const oHtMo = \(data\.interventions \?\? \[\]\)\.some\(\(iv: any\) => \(form\[iv\.id\] === 'ket-thuc' && paCuoiHoanThanh\(data, iv\.id\)\) \|\| \(form\[iv\.id\] === 'ghi' && !!oHtGhi\[iv\.id\]\)\);/.test(cp), 'oHtMo theo form đang mở');
-    assert(/\{oHtMo \? <span className="text-\[13px\] text-dim">\{t\('Hoàn thành khi lưu Kết quả cuối'\)\}<\/span> : lyNgan \?/.test(cp), 'Kết luận: chữ thay nút');
+    /* Rà #2542 (mockup d5): ô tick trong form cuối là MỘT chỗ — Kết luận không nút thứ hai, cũng không lặp câu. */
+    assert(/\{oHtMo \? null : lyNgan \?/.test(cp), 'Kết luận: không nút, không câu lặp khi ô tick đang hiện');
     assert(cp.includes("{t('Không cần theo dõi…')}"), 'giữ Không cần theo dõi');
   });
 }

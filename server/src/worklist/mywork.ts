@@ -23,7 +23,7 @@ import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { lopChoChotLoTrinh } from '../classes/lenhChuyen.ts';
 import { CASE_THAT, CHO_DOI_PA, CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, NOT_UNCONFIRMED_PRESET, PA_GV_MO, UNCONFIRMED_PRESET, sosCaseStateMany } from '../cases/sosState.ts';
 import { quyenBoTro } from '../cases/boTro.ts';
-import { boKetQuaChoMiniTest, henTyLe, nguoiGiuMiniTest, tyLeTongLo } from '../normal/cuoiKhoa.ts';
+import { MINI_TEST_TOI_LUOT_SQL, boKetQuaChoMiniTest, henTyLe, nguoiGiuMiniTest, tyLeTongLo } from '../normal/cuoiKhoa.ts';
 import { dongPhoiHopTheoViec } from '../yThuc/phoiHop.ts';
 import { lopKyVong } from '../normal/kyVong.ts';
 import { nguoiGiuO, phanCongDangHieuLuc } from './scoreDebt.ts';
@@ -41,7 +41,7 @@ import { giuViecQl, laLeadTvv, viecHoSoTvv } from './viecTvv.ts';
 import { khaiDuoc } from '../yThuc/xuLy.ts';
 import { viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
-import { dongViecGiao, dongXuLyHetDot, ganKhan, viecGiaoChoToi } from './giaoViec.ts';
+import { dongViecGiao, dongXuLyHetDot, ganKhan, laLeadBpxl, vaiQuanLy, viecGiaoChoToi } from './giaoViec.ts';
 import { chuKhung, giaoChoNguoi, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
 import { headCua } from './nguoiNhan.ts';
@@ -1268,13 +1268,13 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
                   AND iv.status IN ('planned', 'started') AND iv.performer_user_id = ? ORDER BY iv.id LIMIT 1) AS pa_toi_day
          FROM mini_test m JOIN students s ON s.id = m.student_id AND ${HV_DANG_HOC_SQL('s')}
          JOIN enrollments cur ON cur.student_id = s.id AND cur.status = 'active' JOIN classes c ON c.id = cur.class_id
-        WHERE m.ty_le IS NULL
+        WHERE m.ty_le IS NULL AND ${MINI_TEST_TOI_LUOT_SQL()}   -- N131 (PTA chốt): việc = lần ghi cuối Kết quả PA, hiện từ ngày buổi cuối (ngày Mini Test dự kiến)
           AND NOT EXISTS (SELECT 1 FROM case_interventions ivs JOIN sos_cases sc ON sc.id = ivs.case_id WHERE ivs.nhom_bo_tro = m.nhom_bo_tro AND ${CASE_SAU_THI_SQL('sc', 's.id')})   -- N46
           /* Lưu trữ (chủ SP 26/11, rà #2219): Case của nhóm bổ trợ đã đóng vì HV vào Lưu trữ / kết thúc khoá (không còn Case mở) → Mini Test không hiện lại khi Quay lại / Học lại. */
           AND NOT (EXISTS (SELECT 1 FROM case_interventions ivl JOIN sos_cases scl ON scl.id = ivl.case_id WHERE ivl.nhom_bo_tro = m.nhom_bo_tro AND scl.status = 'done' AND scl.system_close_reason IN ('luu_tru', 'course_ended'))
             AND NOT EXISTS (SELECT 1 FROM case_interventions ivo JOIN sos_cases sco ON sco.id = ivo.case_id WHERE ivo.nhom_bo_tro = m.nhom_bo_tro AND sco.status != 'done'))
         ORDER BY m.han, m.id`,
-    p.userId).map((r) => ({ ...r }));   // chép dòng — dưới gán `m.gv`
+    p.userId, today).map((r) => ({ ...r }));   // chép dòng — dưới gán `m.gv`
   /*
    * TD-VIEC: việc Ý thức (5b) của em chỉ đến người xem khi họ là GVCN lớp em đang học (`gvcnId`) hoặc có `case.approve` (QL, Quản trị) — người không có
    * `case.approve` chỉ đọc em ở lớp mình chủ nhiệm (mọi phân công GVCN `active`, tập cha của GVCN hiệu lực hôm nay); trước đọc mọi em có vi phạm cả hệ thống.
@@ -1733,12 +1733,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       classId: m.cur_class_id, classCode: m.class_code ?? null,
       attemptId: null, attemptNo: null, caseId: m.case_id ?? null, level: null,
       contextLabel: 'Bổ trợ miễn phí', count: null,
-      reason: 'HV đã học bổ trợ miễn phí — ghi Mini Test (% và ngày làm). Đạt thì Case tự hoàn thành.',
-      tieuDe: `Ghi Mini Test · ${m.full_name ?? 'Học viên'}`,
-      actionLabel: 'Ghi Mini Test',
+      reason: 'HV đã học bổ trợ miễn phí — ghi Kết quả PA lần cuối kèm Mini Test (số câu đúng / tổng). Đạt thì Case tự hoàn thành.',
+      tieuDe: `Kết quả PA · ${m.full_name ?? 'Học viên'}`,   // N131: một tên việc Kết quả PA (không "Ghi Mini Test")
+      actionLabel: 'Kết quả PA',
       href: duongHoSoHocVien(m.student_id, { caseId: m.case_id ?? undefined, paId: m.pa_id ?? undefined, viec: 'ghi-ket-qua' }),
       ownerId: m.gv ?? null, owner: null, mine,
-      due: m.han, statusLabel: 'Chờ ghi Mini Test',
+      due: m.han, statusLabel: 'Chờ kết quả cuối',
       ...(theoDoi ? { lamThay: true } : {}),
     });
   }
@@ -2360,6 +2360,13 @@ export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkI
     if (it.group === 'xem_nx_s') return !!lop && (isCoreTeacherOf(p, lop.classId) || can(p, PERMISSIONS.SCORE_OVERRIDE, lop) || qlDiem(p, lop));
     /* PTA rà #1989 P1: KHÔNG tin cờ đặt sẵn trên dòng — ở "Của một GV" cờ đó là của GV đang được xem (CX thấy form, lưu 403). "Tất cả" vẫn OR cờ sẵn ở nơi gọi. */
     if (it.group === 'mini_test') return !!lop && (can(p, PERMISSIONS.REQUEST_APPROVE, lop) || isCoreTeacherOf(p, lop.classId));
+    /* KC-2 (N88, N118, N126 ⑬ — chủ SP 02/12 "hiện thì làm được"): cùng quyền máy chủ khi lưu, 0 câu (vai nạp sẵn).
+       · Nhận thông tin: người giữ · Head / Quản trị / CX chi nhánh · lead BPXL (= `coTheHoanThanh` / `coTheDoiNguoi` nhan_tin).
+       · Trao đổi với PH · Meeting phía TVV (cả dòng gộp n HV): Head / Quản trị / CX chi nhánh (Lead TVV = quyền CX, đã gồm trong `vaiQuanLy` — rà bảo mật #2551).
+       · Bổ sung hồ sơ thiếu: STUDENT_EDIT / STUDENT_EDIT_INFO theo lớp (như `chot-ngay-thi`). */
+    if (it.group === 'nhan_tin') return vaiQuanLy(p, it.cn ?? null) || laLeadBpxl(p);
+    if (it.group === 'bao_ph_yt' || it.group === 'phoi_hop_tvv') return vaiQuanLy(p, it.cn ?? null);
+    if (it.group === 'bo_sung_ho_so') return !!lop && (can(p, PERMISSIONS.STUDENT_EDIT, lop) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, lop));
     if (it.key.startsWith('chot-ngay-thi:')) return !!lop && (can(p, PERMISSIONS.STUDENT_EDIT, lop) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, lop));
     const c = it.caseId ? ctx.get(it.caseId) : undefined;
     return !!c && nhomViecCua(it.group) === 'case-hoc-thuat' && can(p, PERMISSIONS.SOS_EDIT, c);

@@ -20,6 +20,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
 import type { Tuyen } from '../yThuc/kieu.ts';
 import { MucViecCon } from './MucViecCon.tsx';
+import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 
 /** `GET /phoi-hop-sos/:id/meeting` — hai phần (Xếp lịch họp · Kết quả meeting) + id việc Trao đổi với PH sau Meeting của TVV. */
 export type MeetingBaPhan = { phoiHopId: number; phan: KhoiGv[]; baoPhId: number | null;
@@ -235,7 +236,7 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai }: {
           </span>
         </div>
       )}
-      {xong && !mo && m.ketQua && <p className="m-0 whitespace-pre-line break-words text-sm">{m.ketQua}</p>}
+      {xong && !mo && m.ketQua && <p className="m-0 whitespace-pre-line break-words text-sm"><ChuNhe chu={m.ketQua} /></p>}
       {mo && <>
         {/* Người phụ trách / Head · QT · CX: khối Phụ trách · Hạn. TVV ghi Kết quả meeting của CX: dòng "Phụ trách {tên}" (bcph 30/11: không nhãn nhập hộ; lịch sử ghi người làm thật — xong_boi). */}
         {trongPanel && (laPt || g.coTheDoiNguoi) ? null : laPt || g.coTheDoiNguoi ? <KhoiGiaoViec g={g} dat={dat} reload={reload} gon anTheoDoi /> : (
@@ -256,7 +257,7 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai }: {
           <label className="grid gap-1.5">
             <span className="text-sm font-bold">{t('Kết quả')} <span className="font-normal text-faint text-[13px]">{t('tuỳ chọn')}</span></span>
             {xep ? <input className="field" name="ket-qua" autoComplete="off" value={kq} maxLength={2000} placeholder={t('Ghi chú nếu cần')} onChange={(e) => setKq(e.target.value)} />
-              : <textarea className="field min-h-[72px] py-2" name="ket-qua" autoComplete="off" rows={3} value={kq} maxLength={2000} onChange={(e) => setKq(e.target.value)} />}
+              : <OSoan toiDa={2000} thap ariaLabel={t('Kết quả')} value={kq} onChange={setKq} />}
           </label>
         </div>
         {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}

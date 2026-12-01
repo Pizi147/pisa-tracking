@@ -317,7 +317,7 @@ async function runTask8(t: YThucTestKit, d: any) {
   check('S6F-b (8) · Mini Test: người làm ở hồ sơ = Công việc (PR-CT2: người giữ việc `nguoiGiuMiniTest` — GVCN lớp đang học / chủ Case, không còn Người dạy)', () => {
     let so = 0;
     for (const m of all(`SELECT id, student_id FROM mini_test WHERE ty_le IS NULL`)) {
-      const gv = emConMiniTest([m.student_id]).get(m.student_id)?.gv;
+      const gv = emConMiniTest([m.student_id], { toiLuot: true }).get(m.student_id)?.gv;   // N131: việc từ ngày buổi cuối — cùng điều kiện nơi sinh việc
       if (!gv) continue;
       const x = viecCua(P.admin, m.student_id);
       const v = [...x.cuaBan, ...x.nguoiKhac].find((y) => y.key === `minitest:${m.id}`);

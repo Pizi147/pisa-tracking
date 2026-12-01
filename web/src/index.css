@@ -473,6 +473,9 @@
     font-size: 14px; line-height: 1.5; }
   .cs-mo-ta:has(textarea, .o-trong) { padding: 0; border: 0; background: none; }
   .cs-mach .the-pa { border-color: var(--line); }
+  /* N126 ㉑ (mockup v30 d4): chặng ② chưa tới lượt (Case chưa mô tả) — thân mờ, vẫn đọc / mở được; dấu khoá + "chờ Mô tả Case" ở tiêu đề. */
+  .cs-mach .ds-pa .cho-luot { opacity: .55; }
+  .cs-mach .ds-pa .cho-luot:focus-within, .cs-mach .ds-pa .cho-luot:hover { opacity: .8; }
   /* CV-3 (d5): đầu thẻ PA — tên + dòng phụ chung một hàng (xuống dòng khi hẹp); trạng thái là chữ mờ bên phải. */
   .cs-mach .pa-bam { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
   .cs-mach .pa-bam .ten-pa { font-size: 14px; color: var(--text-dim); }
@@ -2435,11 +2438,29 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .vb-nd.bam { cursor: text; }
   .vb-nd.bam:hover { border-color: var(--line-strong); }
   .vb-nd.bam:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .vb-thanh { display: flex; gap: 4px; }
-  .vb-thanh button { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: none; font-size: 13px; color: var(--text-dim); cursor: pointer; }
-  .vb-thanh button:hover { border-color: var(--line-strong); color: var(--text); }
-  .vb-thanh button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  @media (max-width: 639px) { .vb-thanh button { width: 44px; height: 44px; } }
+  /* N126 ② (mockup v30 `.vb.sua` · `.vb-thanh`): ô soạn có định dạng — viền nhấn + vòng mờ, thanh B · I · U · • · link dính DƯỚI ô, Huỷ · Lưu bên phải. */
+  .vb-soan { display: grid; min-width: 0; }
+  .vb-soan-o { min-height: 96px; padding: 10px 14px; border: 1px solid var(--o-nhap-vien); border-radius: 8px 8px 0 0; background: var(--o-nhap-nen);
+    font-size: 14px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; outline: 0; cursor: text; }
+  /* Viền nhấn + vòng mờ: ô đang sửa (mockup `.vb.sua`) hoặc đang focus trong form — form nhiều ô không vẽ mọi ô như đang gõ. */
+  .vb.sua .vb-soan-o, .vb-soan:focus-within .vb-soan-o { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .vb-soan.thap .vb-soan-o { min-height: 72px; }
+  .vb-soan-o[aria-invalid='true'] { border-color: rgb(var(--late-rgb)); box-shadow: 0 0 0 3px color-mix(in srgb, rgb(var(--late-rgb)) 18%, transparent); }
+  .vb-soan-o[aria-readonly='true'] { opacity: .75; }
+  .vb-soan-o.trong::before { content: attr(data-goi-y); color: rgb(var(--text-faint-rgb)); pointer-events: none; }
+  .vb-soan-o :is(ul, ol) { margin: 2px 0; padding-left: 20px; list-style: disc; }
+  .vb-soan-o a, .vb-nd a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  .vb-thanh { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 6px; border: 1px solid var(--line-strong); border-top: 0; border-radius: 0 0 8px 8px; background: var(--surface-2); }
+  .vb-thanh > button { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 6px; background: none; font-size: 14px; font-weight: 700; color: var(--text-dim); cursor: pointer; }
+  .vb-thanh > button:hover { background: var(--accent-soft); color: var(--text); }
+  .vb-thanh > button[aria-pressed='true'], .vb-thanh > button[aria-expanded='true'] { background: var(--accent-soft); color: var(--accent); }
+  .vb-thanh > button:disabled { opacity: .5; cursor: default; }
+  .vb-thanh > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .vb-thanh u { text-underline-offset: 2px; }
+  .vb-thanh-phai { margin-left: auto; display: flex; gap: 6px; }
+  .vb-link { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 6px; }
+  .vb-link .field { flex: 1 1 220px; min-width: 0; }
+  @media (max-width: 639px) { .vb-thanh > button { width: 44px; height: 44px; } }
   .chu-ds { margin: 2px 0; padding-left: 20px; list-style: disc; }
   .vb-nd { white-space: normal; }
   .vb-o { min-height: 88px; padding: 10px 14px; font-size: 14px; line-height: 1.5; resize: vertical; }

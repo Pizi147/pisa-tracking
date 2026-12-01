@@ -13,6 +13,7 @@
  "web/src/modules/cases/SkillBoard.tsx",
  "web/src/modules/cases/TaiCho.tsx",
  "web/src/modules/cases/ThaoTacCase.tsx",
+ "web/src/modules/cases/miniTestCau.ts",
  "web/src/modules/cham/DiemTheoLop.tsx",
  "web/src/modules/cham/DongThi.tsx",
  "web/src/modules/cham/GvCham.tsx",
