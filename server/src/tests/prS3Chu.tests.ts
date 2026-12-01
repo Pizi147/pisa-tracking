@@ -237,7 +237,7 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
     for (const mau of ["'Chờ duyệt'} · ${meta.nhan}", 'Bổ sung · ${meta.nhan}', 'Quá hạn duyệt · ${metaCua', 'Yêu cầu ${meta.nhan}']) assert(yc.includes(mau), mau);
     assert(/Vi phạm mới · \$\{hv\.full_name\}/.test(docNguon('server/src/yThuc/xuLy.ts')), 'xuLy');
     /* BAOPH-0 (N72 ⑤): tin "Trao đổi với PH về kết quả Test" cho GVCN đã bỏ (việc TVV) — tiêu đề việc TVV theo mẫu "Trao đổi với PH · {nguồn} · em". */
-    assert(/Trao đổi với PH · \$\{traoDoi \? 'Trao đổi gia đình' : r\.nhan\} · \$\{r\.full_name\}/.test(docNguon('server/src/yThuc/baoPhTvv.ts')), 'baoPhTvv');
+    assert(/Trao đổi với PH · \$\{nguon\} · \$\{r\.full_name\}/.test(docNguon('server/src/yThuc/baoPhTvv.ts')), 'baoPhTvv');
     assert(/Bị từ chối · Không cần theo dõi/.test(docNguon('server/src/cases/sosAuto.ts')), 'sosAuto');
   });
   // ------------------------------------------------------------------ Task 7 · Ý thức & vi phạm (nhóm G)

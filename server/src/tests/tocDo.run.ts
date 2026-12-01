@@ -1501,7 +1501,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
   const ANH: Record<string, string> = {
     /* N128 ④ (chủ SP 02/12, bỏ Bảng giao việc): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: "Tất cả" của Head / QT có việc Vận hành đang mở
        của NGƯỜI KHÁC (đứng tên người giữ). So JSON QT "Tất cả" (×1) mã trước ↔ sau: lệch CHỈ thêm dòng `mgmt:*` (items + dong), nhóm `mgmt` và `summary.total / overdue`.
-       Trước: QL tat-ca 80a29680eded9230, QT tat-ca ca55248f02b1410a, QT tat-ca cn 817dc78f453deb72 */
+       Trước: QL tat-ca bb04ef7e323a74a7, QT tat-ca 7a1ce2aed5a24383, QT tat-ca cn 0c79df1e8bcdc440 (sau N126 ⑰) */
     /* N91 (chủ SP 30/11): chụp lại 8 băm (QT / ADMIN toi, GVS giữ) — đổi CÓ CHỦ Ý: việc Phối hợp SOS có hạn 5 ngày từ lúc lên SOS (dòng gộp lớp tách theo hạn, `due`),
        phần Meeting (Xếp lịch · Kết quả) + việc TVV Trao đổi gia đình có NGAY khi lên SOS (không chờ GVCN xác nhận). So JSON ×3 PR1 ↔ PR2: lệch CHỈ các điều đó.
        Trước: QL toi 41e468bf5f0bafcd, GVCN toi 3d4b6026b1b732ea, GVBM toi ce146b1bb39a52cb, GVCN_THUONG toi 3d4b6026b1b732ea, QL tat-ca ade6b04f78fa5984, QT tat-ca 70e1436814659cf1, QT tat-ca cn 631729c46a7690d5, QL gvcn ff6a5cf9f2ce6a25 */
@@ -1693,6 +1693,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        không còn dòng "Xác nhận" của GVCN, KQ thi thật / Khai bậc HV cũ có hạn (14 / 7 ngày), N81 không ẩn tuyến trong bảng luật quá hạn (việc > 30 ngày hiện lại).
        Trước: GVCN toi 821dc9f358ff36c5, GVBM toi 370a28f22b571150, GVCN_THUONG toi 821dc9f358ff36c5, QL tat-ca 55687e3fdb54cc49, QT tat-ca bc3b3c795d040a98,
        QT tat-ca cn bdf6f2249482827a, QL gvcn d04312653283ba0c */
+    /* ⑰ (N126, 03/12): chụp lại 3 băm (QL tat-ca · QT tat-ca · QT tat-ca cn) — đổi CÓ CHỦ Ý CHỈ chữ dòng Trao đổi với PH: nguồn rõ (`veGiBaoPh`:
+       "Phối hợp SOS · MT2", "Vi phạm · Report 1") ở `contextLabel` / `phu` / `tieuDe`. Trước: QL tat-ca bb04ef7e323a74a7, QT tat-ca 7a1ce2aed5a24383, QT tat-ca cn 0c79df1e8bcdc440 (sau N126 ⑰) */
     /* YT-1 (N126 ③, 02/12): chụp lại 6 băm — đổi CÓ CHỦ Ý CHỈ `phu` của Xử lý vi phạm: bỏ "· bậc kế tiếp: …" (bậc đã ở nhãn cạnh tên, trường `bac`).
        Trước: GVCN toi af3622594f6652aa, GVCN_THUONG toi af3622594f6652aa, QL tat-ca bf9ae9b2153036f8, QT tat-ca 9e6947c987e2949f,
        QT tat-ca cn b8c5a77ab700dc83, QL gvcn 7ff8bd81cde9ad9c */
@@ -1702,8 +1704,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
        ("đã thi 15/08/2026", "Đã thi 05/09/2026"). Đã kiểm: bỏ "/2026" khỏi mọi ngày trong JSON (trừ "· thi dd/mm/yyyy" của `examPlanOf` vốn đã có năm) →
        băm trùng ảnh cũ. 10 băm khác giữ. Trước: QT tat-ca dc1d7094099dce13 */
-    'GVCN_THUONG toi': 'ce1787f9fa11f4e1', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'ca366c6d589f6f00', 'QT tat-ca': '3ef2685d11713b20',
-    'QT tat-ca cn': '3b2a84a70d39d074', 'QL gvcn': '937162ffba80738f', 'GVS toi': '3111857e691d6ee4',
+    'GVCN_THUONG toi': 'ce1787f9fa11f4e1', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'bb04ef7e323a74a7', 'QT tat-ca': '7a1ce2aed5a24383',
+    'QT tat-ca cn': '0c79df1e8bcdc440', 'QL gvcn': '937162ffba80738f', 'GVS toi': '3111857e691d6ee4',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
