@@ -244,11 +244,15 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
   const lichSuChu: unknown[][] = [];
   /* Chủ SP 10/11: Case đổi chủ theo ngày chuyển — đặt lại hạn MỘT lần mỗi ngày chuyển sau vòng (không theo từng em). */
   const doiChu = new Map<string, { caseId: number; nguoiCu: number | null }[]>();
+  /* N83: bước quá hạn trước ngày chuyển → GV cũ giữ tới khi xong (`banGiaoCaseCho`) — một lượt đọc mỗi ngày chuyển cho cả lô (không theo từng em). */
+  const giu = new Set<number>();
+  const theoNgay = new Map<string, number[]>();
+  for (const d of dongs) for (const c of caseMoCu.get(d.sid) ?? []) (theoNgay.get(d.ngay) ?? theoNgay.set(d.ngay, []).get(d.ngay)!).push(c.id);
+  for (const [ngay, ids] of theoNgay) for (const id of caseCoBuocQuaHan(ids, ngay)) giu.add(id);
   for (const d of dongs) {
     const ds = caseMoCu.get(d.sid);
     if (!ds) continue;
     chuyenCaseSangLoTrinh(p.userId, d.sid, cu.get(d.sid)!, moi.get(d.sid)!, null, d.ngay);
-    const giu = caseCoBuocQuaHan(ds.map((c) => c.id), d.ngay);   // N83: bước quá hạn trước ngày chuyển → GV cũ giữ tới khi xong (`banGiaoCaseCho`)
     for (const c of ds) {
       const u = nguoiPhuTrach(d.toClassId, c.category);
       if (!u || u === c.owner) continue;

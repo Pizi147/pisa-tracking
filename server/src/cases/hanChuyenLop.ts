@@ -68,7 +68,7 @@ export function datLaiHanKhiChuyenLop(ds: readonly { caseId: number; nguoiCu: nu
  */
 export function caseCoBuocQuaHan(caseIds: readonly number[], moc: string): Set<number> {
   if (!caseIds.length) return new Set();
-  return new Set(viecCaseQuaHan(db(), moc, caseIds).filter((v) => v.loai !== 'reset_case:action_due' && v.han < moc).map((v) => v.id));
+  return new Set(viecCaseQuaHan(db(), moc, caseIds, true).filter((v) => v.han < moc).map((v) => v.id));
 }
 
 /**
