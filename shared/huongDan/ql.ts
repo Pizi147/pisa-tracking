@@ -254,7 +254,7 @@ const HD_QL_DAY: HuongDan = {
       tep: ['web/src/modules/students/GocLichThi.tsx', 'web/src/modules/students/HangLichThi.tsx'],
       loiChinh: { man: 'hoc-vien', chu: 'Học viên & Lớp › Lịch thi', duong: HV },
       loiTat: ['p-chot-ngay-thi'], cung: 'mở cùng panel.',   // panel còn mở từ việc mốc "Nhập dự kiến thi" (Thiếu dữ liệu)
-      buoc: ['Tab <b>Lịch thi</b>: HV <b>Chưa chốt ngày thi</b> ở đầu danh sách.', 'Bấm ô lịch thi: chọn <b>Ngày thi</b> hoặc <b>Tháng dự kiến</b>.'],
+      buoc: ['Tab <b>Lịch thi</b>: HV <b>Chưa chốt ngày thi</b> ở đầu danh sách.', 'Bấm ô lịch thi: gõ <b>dd/mm/yyyy</b> (ngày thi) hoặc <b>mm/yyyy</b> (tháng dự kiến).'],
       tuKhac: ['ngày thi', 'tháng thi', 'chốt ngày', 'exam date'],
     },
     {
