@@ -251,7 +251,9 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   /* N131 ② (PR-2): HV vắng, KHÔNG xếp bù → "Kết thúc PA" — lần ghi này là lần cuối (lý do bắt buộc; Bổ trợ miễn phí: Mini Test hoặc "Không làm Mini Test" + lý do). */
   const [ketThucVang, setKetThucVang] = useState(!!g?.ketThucVang);
   const [khongLamMt, setKhongLamMt] = useState(!!g?.miniTest?.khongLam);
-  const [lyDoKhongLam, setLyDoKhongLam] = useState(g?.miniTest?.khongLam ?? '');
+  /* PTA 03/12 (ít thao tác): "Không làm Mini Test" dùng luôn Lý do kết thúc — `null` = cùng lý do; "Lý do khác" mới mở ô riêng. */
+  const [lyDoKhongLam, setLyDoKhongLam] = useState<string | null>(g?.miniTest?.khongLam && g.miniTest.khongLam !== g.decisionNote ? g.miniTest.khongLam : null);
+  const lyDoMt = (lyDoKhongLam ?? reason).trim();
   const lanCuoiTuNhien = pa.kind === 'bo_tro_mien_phi' && !!pa.batBuoc && !!pa.soBuoi && !pa.gvCuCuoi && !sua
     ? (pa.daDay ?? 0) + Math.max(0, soBuoiTu(tuan) ?? 0) >= pa.soBuoi
     : !!pa.lanCuoi;
@@ -284,16 +286,17 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
     { khoa: 'ket-qua', nhan: t('Tiến triển (2 tuần)'), chon: true },
     /* Chủ SP 14/10 tối: PA Tutor có buổi — nhận xét nằm ở từng buổi, không ô Nhận xét chung (máy chủ nhận nhận xét buổi ghép làm ghi chú). */
     /* N35: nhận xét kết quả ≤ 200 khi chữ ĐÃ ĐỔI (sửa lần ghi cũ dài vẫn sửa được ô khác); PA Tutor ghép theo buổi — không áp. */
-    ...(nhanXetTheoBuoi ? [] : [{ khoa: 'tien-trien', nhan: t('Nhận xét'), toiThieu: CHU_TOI_THIEU_CASE, toiDa: progress.trim() !== (sua?.giaTri.note ?? '').trim() ? TRAN_CHU.ketQuaPa : undefined }]),
+    /* PTA 03/12: Kết thúc vì vắng — Nhận xét không bắt buộc (Lý do kết thúc đã nói; trống thì máy chủ lưu bằng lý do đó). */
+    ...(nhanXetTheoBuoi ? [] : [{ khoa: 'tien-trien', nhan: t('Nhận xét'), toiThieu: ketThucVang ? undefined : CHU_TOI_THIEU_CASE, toiDa: progress.trim() !== (sua?.giaTri.note ?? '').trim() ? TRAN_CHU.ketQuaPa : undefined }]),
     ...(lanCuoi ? [] : [{ khoa: 'quyet-dinh', nhan: t('Quyết định'), chon: true }]),
-    ...(lanCuoi && outcome === 'insufficient' ? [{ khoa: 'ly-do', nhan: t('Lý do chưa đủ dữ liệu'), toiThieu: 1 }] : []),
+    ...(lanCuoi && outcome === 'insufficient' && !ketThucVang ? [{ khoa: 'ly-do', nhan: t('Lý do chưa đủ dữ liệu'), toiThieu: 1 }] : []),
     ...(needReason ? [{ khoa: 'ly-do', nhan: decision === 'adjust' ? t('Lý do điều chỉnh') : t('Lý do thay'), toiThieu: 1 }] : []),
     ...(decision === 'ask_manager' ? [{ khoa: 'ly-do', nhan: t('Cần Head giúp gì'), toiThieu: CHU_TOI_THIEU_CASE }] : []),
   ];
   const loi = dsLoi(LUAT, { 'ket-qua': outcome, 'tien-trien': progress, 'quyet-dinh': decision, 'ly-do': reason });
   if (decision === 'replace') loi.push(...loiFormPa(paThay, { tienTo: 'moi-' }));   // khoá riêng: không đụng ô Số buổi tuần này
   if (ketThucVang && !reason.trim()) loi.push({ khoa: 'ly-do-kt', nhan: t('Lý do kết thúc'), lyDo: t('Ghi lý do (vd HV vắng, không xếp bù)') });
-  if (coMiniTest && khongLamMt && !lyDoKhongLam.trim()) loi.push({ khoa: 'ly-do-khong-lam', nhan: t('Lý do không làm Mini Test'), lyDo: t('Ghi lý do ngắn') });
+  if (coMiniTest && khongLamMt && !lyDoMt) loi.push({ khoa: 'ly-do-khong-lam', nhan: t('Lý do không làm Mini Test'), lyDo: t('Ghi lý do ngắn') });
   if (coMiniTest && !mtGiuPt && !khongLamMt) {
     const tong = /^\d{1,3}$/.test(mtTong.trim()) ? Number(mtTong) : NaN;
     if (!(tong >= 1 && tong <= 500)) loi.push({ khoa: 'mt-tong', nhan: t('Tổng số câu'), lyDo: t('Tổng từ 1 đến 500 câu') });
@@ -368,9 +371,9 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
       if (decision === 'end') body.completedOn = endOn || undefined;
       /* OV-7b: sửa mà giữ lựa chọn + không đổi Điều chỉnh / PA thay / Mini Test → không gửi ba khối đó: máy chủ chỉ sửa chữ, không đảo gì. */
       const giuLuaChon = !!g && outcome === g.outcome && (decision || null) === g.decision && on === g.observedOn
-        && (decision !== 'end' || endOn === g.completedOn) && JSON.stringify([dc, paThay, mtDung, mtTong, mtNgay, khongLamMt ? lyDoKhongLam.trim() : null])
+        && (decision !== 'end' || endOn === g.completedOn) && JSON.stringify([dc, paThay, mtDung, mtTong, mtNgay, khongLamMt ? lyDoMt : null])
           === JSON.stringify([dau.dc, dau.thay, dau.mtDung, dau.mtTong, dau.mtNgay, g.miniTest?.khongLam ?? null]);
-      if (coMiniTest && khongLamMt && !giuLuaChon) body.miniTest = { khongLam: lyDoKhongLam.trim() };
+      if (coMiniTest && khongLamMt && !giuLuaChon) body.miniTest = { khongLam: lyDoMt };
       else if (coMiniTest && !giuLuaChon) body.miniTest = mtGiuPt ? { tyLe: g!.miniTest!.tyLe ?? 0, ngay: mtNgay } : { dung: Number(mtDung), tong: Number(mtTong), ngay: mtNgay };
       /* Chỉ ô đã đổi; đổi người gửi đủ ba khoá (cả ba trống = xoá người). */
       if (decision === 'adjust' && !giuLuaChon) body.adjust = thanDc;
@@ -672,7 +675,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
           {/* TU2-3 (mockup Ⓣ1 R1.1): PA Tutor — Tiến triển → Quyết định → Số buổi a / b → dòng Tutor → + Tutor khác. PA khác giữ thứ tự cũ. */}
           {coBuoi && <>{khoiQd}{oAb}{dongTutor}</>}
           {!nhanXetTheoBuoi && (
-            <Truong nhan={t('Nhận xét')} batBuoc loi={loiCua('tien-trien')} dem={{ co: progress.trim().length, can: CHU_TOI_THIEU_CASE, toiDa: TRAN_CHU.ketQuaPa }}>
+            <Truong nhan={t('Nhận xét')} batBuoc={!ketThucVang} loi={loiCua('tien-trien')} dem={{ co: progress.trim().length, can: ketThucVang ? 0 : CHU_TOI_THIEU_CASE, toiDa: TRAN_CHU.ketQuaPa }}>
               <textarea className="field w-full" {...o('tien-trien')} rows={2} value={progress} readOnly={busy} onChange={(e) => setProgress(e.target.value)}
                 placeholder={dich(GOI_Y_KET_QUA_PA)} />
             </Truong>
@@ -698,7 +701,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
               <span>{t('HV vắng buổi?')}</span>
               <NutChu onClick={() => void xepBu()} disabled={!!gui}>{t('Xếp bù tuần sau')}</NutChu>
               <span aria-hidden>·</span>
-              <NutChu onClick={() => setKetThucVang(true)} disabled={!!gui}>{t('Kết thúc PA')}</NutChu>
+              <NutChu onClick={() => { setKetThucVang(true); if (!outcome) pickOutcome('insufficient'); }} disabled={!!gui}>{t('Kết thúc PA')}</NutChu>
             </p>
           )}
           {ketThucVang && (
@@ -710,13 +713,24 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
             </Truong>
           )}
           {coMiniTest && ketThucVang && (
-            <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-200 sm:min-h-0">
-              <input type="checkbox" className="h-4 w-4" checked={khongLamMt} onChange={(e) => setKhongLamMt(e.target.checked)} />{t('Không làm Mini Test')}
-            </label>
+            <p className="m-0 flex min-h-[44px] flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-200 sm:min-h-0">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" className="h-4 w-4" checked={khongLamMt} onChange={(e) => setKhongLamMt(e.target.checked)} />{t('Không làm Mini Test')}
+              </label>
+              {khongLamMt && lyDoKhongLam === null && (
+                <span className="inline-flex items-center gap-2 whitespace-nowrap text-[13px] text-slate-400">
+                  <span aria-hidden className="hidden sm:inline">·</span>{t('cùng lý do kết thúc')}
+                  <NutChu onClick={() => setLyDoKhongLam(reason)}>{t('Lý do khác')}</NutChu>
+                </span>
+              )}
+            </p>
           )}
-          {coMiniTest && khongLamMt && (
+          {coMiniTest && khongLamMt && lyDoKhongLam !== null && (
             <Truong nhan={t('Lý do không làm Mini Test')} batBuoc loi={loiCua('ly-do-khong-lam')}>
-              <input className="field w-full" {...o('ly-do-khong-lam')} value={lyDoKhongLam} maxLength={500} onChange={(e) => setLyDoKhongLam(e.target.value)} />
+              <span className="flex items-center gap-2">
+                <input className="field w-full" {...o('ly-do-khong-lam')} value={lyDoKhongLam} maxLength={500} onChange={(e) => setLyDoKhongLam(e.target.value)} />
+                <NutChu onClick={() => setLyDoKhongLam(null)}>{t('Cùng lý do kết thúc')}</NutChu>
+              </span>
             </Truong>
           )}
           {coMiniTest && !khongLamMt && (
