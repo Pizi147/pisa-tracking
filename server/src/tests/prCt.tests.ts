@@ -33,9 +33,14 @@ export async function runPrCtTests(t: YThucTestKit) {
     const h = d.hanBanGiao('2026-09-30');
     assert(h.gvbm === '2026-10-06' && h.gvcn === '2026-10-06', JSON.stringify(h));
   });
-  check('CT (1d) · coPhieu: mọi hướng trừ Dừng học hẳn · canLopDich: trừ Tạm dừng học (bảo lưu) và Dừng học hẳn', () => {
+  check('VH3 · Bàn giao "Cần lưu ý" (d17): gopCase gộp Case cùng đầu; viecDoNgoaiLe bỏ "Không có"', () => {
+    const g = d.gopCase(['Final Test FOU · Listening không đạt', 'Final Test FOU · Reading không đạt', 'Mock · S chưa đạt', 'Case lẻ']);
+    assert(JSON.stringify(g) === JSON.stringify(['Final Test FOU · Listening · Reading không đạt', 'Mock · S chưa đạt', 'Case lẻ']), JSON.stringify(g));
+    assert(d.viecDoNgoaiLe('Không có') === null && d.viecDoNgoaiLe('1 bài chưa làm') === '1 bài chưa làm', 'viecDoNgoaiLe');
+  });
+  check('CT (1d) · coPhieu (N128 ①): trừ Dừng học hẳn + bảo lưu · canLopDich: trừ Tạm dừng học (bảo lưu) và Dừng học hẳn', () => {
     for (const h of d.HUONG_LENH) {
-      assert(d.coPhieu(h) === (h !== 'dung_hoc'), `coPhieu ${h}`);
+      assert(d.coPhieu(h) === (h !== 'dung_hoc' && h !== 'bao_luu'), `coPhieu ${h}`);
       assert(d.canLopDich(h) === (h !== 'dung_hoc' && h !== 'bao_luu'), `canLopDich ${h}`);
     }
   });
@@ -261,7 +266,7 @@ export async function runPrCtTests(t: YThucTestKit) {
     const kck = lenhCua(em[4]);
     assert(kck.khong_cam_ket === 1 && kck.muc_tieu === null && kck.ngay_thi === '2027-06', JSON.stringify(kck));
     const bl = lenhCua(em[6]);
-    assert(bl.lop_dich_id === null && bl.ngay_xem_lai === TUAN[3] && bl.han_gvcn, JSON.stringify(bl));
+    assert(bl.lop_dich_id === null && bl.ngay_xem_lai === TUAN[3] && bl.han_gvcn === null, `N128 ①: bảo lưu không có phiếu bàn giao ${JSON.stringify(bl)}`);
     assert(get(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'lenh_chuyen.tao' AND entity_id = ?`, nguon).n === 1, 'một dòng nhật ký cho cả lô');
   });
   check('CT (3b) · Q30-4: HV thiếu điểm Final Test vẫn có lệnh (không dòng nào bị khoá vì điểm) — cả 7 HV đều chưa có điểm nào', () => {
@@ -852,19 +857,19 @@ export async function runPrCtTests(t: YThucTestKit) {
   check('CT (6a) · GVCN: MỘT việc "Bàn giao 7 HV · lớp" cho cả lớp; GVBM: MỘT việc mỗi môn; hạn theo <Han> (OV-3b: hết tuần Final, ≥ 2 ngày sau chốt)', () => {
     const cn = viecBg(g6, n6);
     assert(cn.length === 1 && cn[0].tieuDe === `Bàn giao 7 HV · ${get('SELECT code FROM classes WHERE id = ?', n6).code}`, JSON.stringify(cn.map((i: any) => i.tieuDe)));
-    assert(cn[0].key === `ban_giao:${n6}` && cn[0].due === hanCk(n6).gvcn && cn[0].contextLabel.startsWith('GVCN · 0/7 đã xác nhận') && cn[0].href === `/hoc-vien/lop/${n6}?viec=ban-giao`, JSON.stringify(cn[0]));
+    assert(cn[0].key === `ban_giao:${n6}` && cn[0].due === hanCk(n6).gvcn && cn[0].contextLabel.startsWith('→ ') && cn[0].count === 7 && cn[0].href === `/hoc-vien/lop/${n6}?viec=ban-giao`, JSON.stringify(cn[0]));
     const bm = viecBg(l6, n6);
-    assert(bm.length === 1 && bm[0].key === `ban_giao_mon:${n6}:listening` && bm[0].due === hanCk(n6).gvbm && bm[0].contextLabel === 'GVBM · 0/7 HV' && bm[0].href.endsWith('&mon=listening'), JSON.stringify(bm));
+    assert(bm.length === 1 && bm[0].key === `ban_giao_mon:${n6}:listening` && bm[0].due === hanCk(n6).gvbm && bm[0].contextLabel.startsWith('→ ') && bm[0].count === 7 && bm[0].href.endsWith('&mon=listening'), JSON.stringify(bm));
     assert(bm[0].tieuDe.startsWith('Bàn giao môn '), bm[0].tieuDe);
     assert(viecBg(P.mbManager, n6).length === 0 && viecBg(loadPrincipal(GV[4].userId), n6).length === 0, 'QL và GV không dạy lớp: không có việc bàn giao');
   });
   check('CT (6b) · việc GVBM biến mất khi ghi đủ 7 HV; việc GVCN biến mất khi xác nhận hết; lệnh "huy" → việc tự bớt', () => {
     const lenhs = em6.map((s) => lenhCua(s));
     for (const l of lenhs.slice(0, 6)) bg.ghiMon(l6, l.id, 'listening', 'Nghe ổn.');
-    assert(viecBg(l6, n6)[0].contextLabel === 'GVBM · 6/7 HV', viecBg(l6, n6)[0].contextLabel);
+    assert(viecBg(l6, n6)[0].count === 1, JSON.stringify(viecBg(l6, n6)[0]));
     bg.ghiMon(l6, lenhs[6].id, 'listening', 'Nghe ổn.');
     assert(viecBg(l6, n6).length === 0, 'ghi đủ → hết việc');
-    assert(viecBg(g6, n6)[0].contextLabel.includes('chờ môn'), viecBg(g6, n6)[0].contextLabel);
+    assert(viecBg(g6, n6)[0].contextLabel.startsWith('→ '), viecBg(g6, n6)[0].contextLabel);   // N126 ⑩: dòng chỉ "→ lớp đích"
     lenh.huyLenh(P.mbManager, lenhs[6].id, 'HV ở lại lớp');
     assert(viecBg(g6, n6)[0].tieuDe.includes('6 HV'), `huỷ 1 lệnh → còn 6: ${viecBg(g6, n6)[0].tieuDe}`);
     for (const l of lenhs.slice(0, 6)) bg.xacNhanBanGiao(g6, l.id, 'HV học đều, cần nhắc nộp bài đúng hạn.');
@@ -877,6 +882,27 @@ export async function runPrCtTests(t: YThucTestKit) {
     ra(P.mbManager, n, 'cuoi-khoa', [dongCua(e, 'len_lop', d6)]);
     const v = viecBg(loadPrincipal(GV[3].userId), n);
     assert(v.length === 1 && /^Bàn giao Hoc vien CT\d+ → /.test(v[0].tieuDe), v[0]?.tieuDe);
+  });
+  const tuyen: any = await import('../yThuc/tuyen.ts');
+  check('VH3 (rà #2545 ② ⑦) · N128 ①: lệnh bảo lưu CŨ còn han_gvcn → không việc, không thẻ "Bàn giao quá hạn" (PHIEU_BAN_GIAO_MO_SQL), không bước Tuyến; HV đã chuyển rồi tạm dừng → hết việc, quay lại học → hiện lại', () => {
+    const n = lopMoi({ kind: 'FOU', tuanHienTai: 8 });
+    ganGv(n, GV[2].userId, null, true);
+    const gv = loadPrincipal(GV[2].userId);
+    const [a, b] = [hocVien(n, 'FOU', false).sid, hocVien(n, 'FOU', false).sid];
+    ra(P.mbManager, n, 'cuoi-khoa', [dongCua(a, 'len_lop', d6), dongCua(b, 'bao_luu', null, { lyDo: 'đi xa', ngayXemLai: TUAN[3] })]);
+    /* Dữ liệu cũ: lệnh bảo lưu ra trước N128 có hạn bàn giao. */
+    conn.prepare(`UPDATE lenh_chuyen_lop SET han_gvcn = ?, han_gvbm = ? WHERE id = ?`).run(t.addDays(TODAY, -3), t.addDays(TODAY, -3), lenhCua(b).id);
+    const v = viecBg(gv, n);
+    assert(v.length === 1 && v[0].count === 1 && v[0].emIds.includes(a) && !v[0].emIds.includes(b), `chỉ HV lên lớp: ${JSON.stringify(v)}`);
+    assert(get(`SELECT COUNT(*) n FROM lenh_chuyen_lop l WHERE l.lop_nguon_id = ? AND ${d.PHIEU_BAN_GIAO_MO_SQL('l')}`, n).n === 1, 'thẻ quá hạn / quyền xem GV cũ: không tính lệnh bảo lưu');
+    const tu = tuyen.dungTuyen(P.mbManager, { loai: 'chuyen_lop', khoa: String(lenhCua(b).id) });
+    assert(!tu.buoc.some((x: any) => x.khoa === 'ban_giao'), `Tuyến bảo lưu không bước Bàn giao: ${JSON.stringify(tu.buoc.map((x: any) => x.khoa))}`);
+    /* (2) HV lên lớp tạm dừng → hết việc Bàn giao; quay lại học → hiện lại (dữ liệu giữ). */
+    conn.prepare(`UPDATE students SET status = 'inactive' WHERE id = ?`).run(a);
+    assert(viecBg(gv, n).length === 0, 'HV tạm dừng: hết việc Bàn giao');
+    assert(get(`SELECT COUNT(*) n FROM lenh_chuyen_lop l WHERE l.lop_nguon_id = ? AND ${d.PHIEU_BAN_GIAO_MO_SQL('l')}`, n).n === 0, 'HV tạm dừng: không thẻ quá hạn');
+    conn.prepare(`UPDATE students SET status = 'active' WHERE id = ?`).run(a);
+    assert(viecBg(gv, n).length === 1, 'quay lại học: việc hiện lại');
   });
   check('CT (6d) · Báo QL bàn giao: sinh đúng NGÀY THỨ 4 (quá han_gvcn), một thẻ mỗi lớp, ownerId = GVCN, đóng khi xác nhận hết', () => {
     const n = lopMoi({ kind: 'FOU', tuanHienTai: 8 });

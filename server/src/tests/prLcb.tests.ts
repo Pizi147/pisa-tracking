@@ -104,7 +104,7 @@ export async function runPrLcbTests(t: YThucTestKit) {
     assert(v[0].reason === '4 HV chưa chọn', v[0].reason);
     loTrinh.luuNhap(QL, l.classId, { items: l.sids.map((sid) => ({ studentId: sid, huong: 'len_lop' })) });
     v = viecChot(QL, l.classId);
-    assert(v.length === 1 && v[0].reason === '4 HV · đủ nháp, chưa chốt' && v[0].contextLabel === v[0].reason && v[0].count === 4, JSON.stringify(v));
+    assert(v.length === 1 && v[0].reason === '4 HV · đủ nháp, chưa chốt' && v[0].contextLabel === '' && v[0].count === 4, JSON.stringify(v));
     const r = lenh.raLenh(QL, { lopNguonId: l.classId, boiCanh: 'cuoi-khoa', tuanChung: THU_HAI, dongs: l.sids.map((sid) => ({ studentId: sid, huong: 'len_lop', toClassId: BE_DICH })) });
     assert(!r.failed.length, JSON.stringify(r.failed));
     assert(!viecChot(QL, l.classId).length, 'đủ lệnh → hết việc');
