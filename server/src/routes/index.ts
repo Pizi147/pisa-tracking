@@ -146,7 +146,7 @@ import * as tuanDaySvc from '../phanTich/tuanDay.ts';
 import { khungPtGvTuThamSo } from '../../../shared/domain/index.ts';   // PR-Pb2-b: dòng riêng (Hợp đồng a↔b — không sửa import chung)
 import { O_KE_HOACH } from '../../../shared/domain/index.ts';   // MON-CT-1311: ô xếp lịch (cả L+S, R+W)
 import { metricResponse, metricSet, rowsFor, PA_CHUA_CO_KET_QUA } from '../worklist/metrics.ts';
-import { NHOM_VIEC_TVV, boQuaViec, gvDangXem, myWork, viecCuaNguoi } from '../worklist/mywork.ts';
+import { NHOM_VIEC_BPXL, NHOM_VIEC_TVV, boQuaViec, gvDangXem, myWork, viecCuaNguoi } from '../worklist/mywork.ts';
 import { bangGvChiNhanh, hoSoGiaoVien, oHoSoGv, viecHoSoGv } from '../giaoVien/hoSo.ts';
 import { timGiaoVien } from '../giaoVien/phamVi.ts';
 import { nhinNhuQl, phamViXemViec } from '../worklist/xemViec.ts';
@@ -658,12 +658,14 @@ api.get('/my-work', requireAuth, wrap((req) => {
   }
 
   if (nguoi === 'tat-ca') {
-    if (!phamViXemViec(p)) throw forbidden('Bạn chỉ xem được việc của mình.');
+    /* N118 (chủ SP 02/12): lead BPXL (BPXL toàn hệ thống) xem "Tất cả" — CHỈ việc BPXL của mọi BPXL (Xếp lịch họp · Nhận thông tin), như Lead TVV với việc TVV. */
+    const leadBpxl = !phamViXemViec(p) && giaoViecSvc.laLeadBpxl(p);
+    if (!phamViXemViec(p) && !leadBpxl) throw forbidden('Bạn chỉ xem được việc của mình.');
     /* TOC-PUT #1b (chủ SP 30/11, giảm compute): `cuaToi=<chi nhánh | 0>` — kèm CHÍNH "Của tôi" (`viecCuaToi`, như Tổng quan TQ-QT-NHE A2) trong CÙNG request:
        trang Công việc của QL tải lại "Tất cả" thì badge / chuông / "Của tôi" có luôn bản mới (bộ nhớ request dùng chung), khỏi GET `/my-work` thứ hai. */
     const cuaToiCn = qStr(req, 'cuaToi');
     const cuaToi = cuaToiCn === undefined ? {} : { cuaToi: viecCuaToi(p, Number(cuaToiCn) || null) };
-    return { ...nheMyWork(myWork(p, { branchId, nguoi: 'tat-ca', tachCuaToi: true })), ...cuaToi };   // SUA-LOI-CV: web lọc Của tôi tại máy — có việc Chấm Speaking
+    return { ...nheMyWork(myWork(p, { branchId, nguoi: 'tat-ca', tachCuaToi: true, ...(leadBpxl ? { chiNhom: NHOM_VIEC_BPXL } : {}) })), ...cuaToi };   // SUA-LOI-CV: web lọc Của tôi tại máy — có việc Chấm Speaking
   }
   if (typeof nguoi === 'number') return nheMyWork(viecCuaNguoi(p, nguoi, branchId));
 
@@ -1212,8 +1214,8 @@ api.get('/classes/:classId/bao-cao-ph/phan', requireAuth, wrap((req) => {
   return baoCaoPhSvc.phanBaoCaoPh(principalOf(req), pInt(req, 'classId'), typeof req.query.dot === 'string' ? req.query.dot : null, String(req.query.phan ?? ''));
 }));
 /** BAO-CAO-PH b: Excel một lớp (`em` vắng) hoặc một em — QL, Admin, TVV. BCPH-PDF: `kieu=pdf` → nội dung từng em, web dựng PDF. */
-api.get('/classes/:classId/bao-cao-ph/xuat', requireAuth, wrap((req) => xuatBaoCaoPhSvc.xuatLopBaoCaoPh(principalOf(req), pInt(req, 'classId'),
-  typeof req.query.dot === 'string' ? req.query.dot : null, toInt(req.query.em), req.query.kieu === 'pdf' ? 'pdf' : 'xlsx', req.query.diem !== '0')));   // diem=0: không ghi điểm cả tệp
+api.get('/classes/:classId/bao-cao-ph/xuat', requireAuth, wrap((req) => xuatBaoCaoPhSvc.xuatLopBaoCaoPhDich(principalOf(req), pInt(req, 'classId'),
+  typeof req.query.dot === 'string' ? req.query.dot : null, toInt(req.query.em), req.query.kieu === 'pdf' ? 'pdf' : 'xlsx', req.query.diem !== '0', req.query.goc === '1')));   // diem=0: không ghi điểm cả tệp · goc=1 (N120): bản gốc, không dịch
 /** BC-DOT-QL: QL / Quản trị / Admin bỏ hoặc thêm đợt Báo cáo PH (một lớp hoặc nhiều lớp cùng chi nhánh); Hoàn tác = khôi phục / xoá. */
 api.get('/bao-cao-ph/lop', requireAuth, wrap((req) => ({ rows: baoCaoPhSvc.lopChoQuyetDot(principalOf(req), qInt(req, 'branchId') ?? 0) })));
 api.post('/bao-cao-ph/dot', requireAuth, wrap((req) => doiDotBaoCaoPh(principalOf(req), req.body ?? {})));
@@ -1961,7 +1963,7 @@ api.put('/hoc-vien-lop/lich-thi/:cycleId', requireAuth, wrap((req) => {
 }));
 /** OV-15f (C31): Xuất Excel danh sách học viên — nhận chính danh sách em web đang hiện (kế thừa bộ lọc), kiểm quyền xem từng em. `xemTruoc` không ghi nhật ký. */
 /** BAO-CAO-PH b: Học viên & Lớp › Xuất Excel › mẫu Báo cáo PH — tập em đang hiện, chọn tháng; `xemTruoc` chỉ đếm. */
-api.post('/hoc-vien-lop/xuat-bao-cao-ph', requireAuth, wrap((req) => xuatBaoCaoPhSvc.xuatBaoCaoPhNhieu(principalOf(req), req.body ?? {})));
+api.post('/hoc-vien-lop/xuat-bao-cao-ph', requireAuth, wrap((req) => xuatBaoCaoPhSvc.xuatBaoCaoPhNhieuDich(principalOf(req), req.body ?? {})));
 api.post('/hoc-vien-lop/xuat', requireAuth, wrap((req) => xuatDsSvc.xuatDanhSach(principalOf(req), {
   ids: Array.isArray(req.body?.ids) ? req.body.ids.map(Number).filter((n: number) => Number.isInteger(n) && n > 0) : [],
   mau: req.body?.mau, cot: req.body?.cot, boLoc: req.body?.boLoc, pham: req.body?.pham, xemTruoc: !!req.body?.xemTruoc, sos: req.body?.sos,

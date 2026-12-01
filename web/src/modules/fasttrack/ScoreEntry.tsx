@@ -126,6 +126,9 @@ export const suaDuoc = (cell: Cell) => cell.canEdit || !!cell.daChot?.goDuoc;
 /** Ô đã có điểm chính thức. */
 export const coDiemChinhThuc = (cell: Cell) => cell.band !== null || cell.rawScore !== null;
 
+/** N120 (chủ SP 02/12): ô MỞ được hộp chấm — sửa được, HOẶC có điểm / nhận xét để xem (người không quyền: hộp chỉ xem + nút Dịch). */
+export const moDuoc = (cell: Cell) => suaDuoc(cell) || coDiemChinhThuc(cell) || !!cell.nhanXet?.trim() || !!cell.nhanXetPhuTrach?.chu.trim();
+
 /** T10: gợi ý band ở tooltip ô L/R. */
 
 /** T10: ô Band của hộp tiêu chí — đầu vào là band đã lưu khi ô chỉ có band (bốn tiêu chí trống). */

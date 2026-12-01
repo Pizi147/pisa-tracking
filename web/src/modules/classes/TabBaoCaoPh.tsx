@@ -25,6 +25,7 @@ import { useSession } from '../../lib/session.tsx';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
 import { useTheoDoiViec } from '../congViec/theoDoiViec.tsx';
 import { phimHangTab } from '../../ui/HangTab.tsx';
+import { ChuDich } from '../../ui/ChuDich.tsx';
 import {
   MUC_BC, DIEM_CHU_TOI_DA, boPhanBc, chuBc, docDiemSua, kqDiemBc, nhanMucBc, nhanOChu, ngay, phanDu, quyCheBaoCaoPh, tieuChiPhan, tieuChiTrong, tuanLich,
   chuCuaPhan, phanCuaViecBc, type BanGhiBc, type ChuDaGhi, type DiemGocBc, type DuLieuChuDaGhi, type MucBc, type PhanBc,
@@ -116,6 +117,8 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   }, [chonKey]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* "Không ghi điểm" lúc xuất (chủ SP 28/11): bỏ tick → tệp xuất không có điểm (mọi em, mọi phần). */
   const [ghiDiem, setGhiDiem] = useState(true);
+  /* N120 (chủ SP 02/12): xuất MẶC ĐỊNH bản dịch Việt; tick "Bản gốc tiếng Anh" → giữ chữ GV viết. */
+  const [banGoc, setBanGoc] = useState(false);
   /* Xuất Excel (PR b) / PDF (BCPH-PDF): `null` = không đang xuất · "xlsx:0" = cả lớp · "pdf:{id em}". File = ảnh lúc bấm; không đánh dấu "đã xuất". */
   const [dangXuat, setDangXuat] = useState<string | null>(null);
   const [td, setTd] = useState<[number, number] | null>(null);   // tiến độ PDF cả lớp: [em đang dựng, tổng]
@@ -123,7 +126,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
     if (dangXuat !== null || !data?.dot) return;
     setDangXuat(`${kieu}:${emId ?? 0}`); setTd(null);
     try {
-      toast.push('ok', t('Đã tạo {tep}', { tep: await taiBc(kieu, lopId, data.dot, emId, (i, n) => setTd([i, n]), ghiDiem) }));
+      toast.push('ok', chuDaTao(await taiBc(kieu, lopId, data.dot, emId, (i, n) => setTd([i, n]), { ghiDiem, banGoc })));
     } catch (e: any) {
       toast.push('error', e?.message ?? t('Chưa tạo được file.'));
     } finally { setDangXuat(null); }
@@ -285,6 +288,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
           <input type="checkbox" className="h-4 w-4" checked={ghiDiem} onChange={(ev) => setGhiDiem(ev.target.checked)} />{t('Ghi điểm')}
         </label>
       )}
+      {data.xuat && data.dot && <OBanGoc banGoc={banGoc} onDoi={setBanGoc} />}
       {data.xuat && data.dot && (['xlsx', 'pdf'] as const).map((k) => (
         <button key={k} type="button" className="btn btn-sm min-h-[44px] font-semibold sm:min-h-0" disabled={dangXuat !== null} onClick={() => void xuat(null, k)}
           title={k === 'pdf' ? t('Mỗi HV một tệp PDF, gói .zip') : undefined}>
@@ -601,20 +605,34 @@ function DaiChon({ nhan, ds, chon, onChon }: { nhan: string; ds: { k: string; ch
 
 type KieuXuat = 'xlsx' | 'pdf';
 /** Tải báo cáo PH: Excel, hoặc PDF (BCPH-PDF — mỗi em một tệp; thư viện + phông nạp lười chỉ khi bấm). Trả tên tệp. */
-async function taiBc(kieu: KieuXuat, lopId: number, dot: string, emId: number | null, tienDo?: (i: number, n: number) => void, ghiDiem = true): Promise<string> {
-  if (kieu === 'xlsx') return taiBaoCaoPh(lopId, dot, emId, ghiDiem);
+type TuyXuat = { ghiDiem: boolean; banGoc: boolean };
+type DaTao = { tep: string; chuaDich: number };
+async function taiBc(kieu: KieuXuat, lopId: number, dot: string, emId: number | null, tienDo: (i: number, n: number) => void, tuy: TuyXuat): Promise<DaTao> {
+  if (kieu === 'xlsx') return taiBaoCaoPh(lopId, dot, emId, tuy);
   const { taiPdfBaoCaoPh } = await import('./xuatPdfBaoCaoPh.ts');
-  return taiPdfBaoCaoPh(lopId, dot, emId, tienDo, ghiDiem);
+  return taiPdfBaoCaoPh(lopId, dot, emId, tienDo, tuy);
+}
+/** Thông báo sau khi tạo tệp — N120: đoạn chưa dịch được (tắt dịch / hết lượt / lỗi) giữ bản gốc, nói rõ số đoạn. */
+export const chuDaTao = (r: DaTao) => t('Đã tạo {tep}', { tep: r.tep }) + (r.chuaDich ? ` · ${t('{n} đoạn chưa dịch được, giữ bản gốc', { n: r.chuaDich })}` : '');
+/** N120: ô "Bản gốc tiếng Anh" cạnh "Ghi điểm" ở mọi chỗ xuất Báo cáo PH — bỏ tick (mặc định) = bản dịch Việt. */
+export function OBanGoc({ banGoc, onDoi }: { banGoc: boolean; onDoi: (v: boolean) => void }) {
+  return (
+    <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-[13px] text-slate-300 sm:min-h-0">
+      <input type="checkbox" className="h-4 w-4" checked={banGoc} onChange={(ev) => onDoi(ev.target.checked)} />{t('Bản gốc tiếng Anh')}
+    </label>
+  );
 }
 /** Chữ nút xuất cả lớp khi đang chạy: PDF cả lớp → "Đang tạo i/n" (U04; trước khi dựng em đầu: "Đang tải…"). */
 const chuDangXuat = (kieu: KieuXuat, td: [number, number] | null) =>
   kieu === 'pdf' ? (td ? t('Đang tạo {i}/{n}', { i: td[0], n: td[1] }) : t('Đang tải…')) : t('Đang tạo file…');
 
 /** Tải Excel báo cáo PH một lớp (`emId` null) / một em — trả tên tệp. Dùng ở tab và việc Admin ở Công việc. */
-export async function taiBaoCaoPh(lopId: number, dot: string, emId: number | null, ghiDiem = true): Promise<string> {
-  const r = await api.get<{ sheets: SheetXuat[]; tenTep: string }>(`/classes/${lopId}/bao-cao-ph/xuat?dot=${encodeURIComponent(dot)}${emId ? `&em=${emId}` : ''}${ghiDiem ? '' : '&diem=0'}`);
+export async function taiBaoCaoPh(lopId: number, dot: string, emId: number | null, tuy: TuyXuat): Promise<DaTao> {
+  /* N120: `&goc=1` (ô "Bản gốc tiếng Anh") — mặc định máy chủ trả chữ đã dịch Việt. */
+  const r = await api.get<{ sheets: SheetXuat[]; tenTep: string; chuaDich?: number }>(
+    `/classes/${lopId}/bao-cao-ph/xuat?dot=${encodeURIComponent(dot)}${emId ? `&em=${emId}` : ''}${tuy.ghiDiem ? '' : '&diem=0'}${tuy.banGoc ? '&goc=1' : ''}`);
   await taiXlsx(r.sheets, r.tenTep);
-  return r.tenTep;
+  return { tep: r.tenTep, chuaDich: r.chuaDich ?? 0 };
 }
 
 /** Việc Admin (Công việc) "Xuất báo cáo PH" của lớp đã đủ: Excel / PDF cả lớp tải ngay (PTA chốt 05/11, BCPH-PDF) — không chuyển trang, không dấu "đã xuất". */
@@ -624,17 +642,19 @@ export function NutXuatLopBc({ lopId, dot }: { lopId: number; dot: string }) {
   const [td, setTd] = useState<[number, number] | null>(null);
   /* BC-PH-KY-NANG (PTA rà #2335): "Ghi điểm" ở MỌI chỗ xuất — một kiểu như tab lớp. */
   const [ghiDiem, setGhiDiem] = useState(true);
+  const [banGoc, setBanGoc] = useState(false);
   /* 375 (mockup g3): ẩn — chạm cả dòng mở tab Báo cáo PH, Xuất bấm trong tab. */
   return (
     <span className="inline-flex items-center gap-2 max-sm:hidden">
       <label className="inline-flex cursor-pointer items-center gap-1.5 text-[13px] text-slate-300">
         <input type="checkbox" className="h-4 w-4" checked={ghiDiem} onChange={(ev) => setGhiDiem(ev.target.checked)} />{t('Ghi điểm')}
       </label>
+      <OBanGoc banGoc={banGoc} onDoi={setBanGoc} />
       {(['xlsx', 'pdf'] as const).map((k) => (
         <button key={k} type="button" className="btn btn-sm min-h-[44px] font-semibold sm:min-h-[30px]" disabled={busy !== null}
           onClick={async () => {
             setBusy(k); setTd(null);
-            try { toast.push('ok', t('Đã tạo {tep}', { tep: await taiBc(k, lopId, dot, null, (i, n) => setTd([i, n]), ghiDiem) })); }
+            try { toast.push('ok', chuDaTao(await taiBc(k, lopId, dot, null, (i, n) => setTd([i, n]), { ghiDiem, banGoc }))); }
             catch (e: any) { toast.push('error', e?.message ?? t('Chưa tạo được file.')); }
             finally { setBusy(null); }
           }}>{busy === k ? chuDangXuat(k, td) : k === 'pdf' ? t('Xuất PDF lớp') : t('Xuất Excel lớp')}</button>
@@ -966,6 +986,10 @@ function FormEm({ em, phan, form, dotTruoc, thang, homNay, du, nhap, onDoi, onRo
           <div className="o-chu">
             <textarea id={`bc-chu-${em.id}`} className="field w-full" rows={4} value={form.chu}
               placeholder={phan.khoa === 'chung' ? t('Viết cho phụ huynh: tình hình chung, ý thức, điều gia đình cần phối hợp') : t('Viết cho phụ huynh: HV cần cải thiện gì, ở nhà giúp thế nào')} onChange={(ev) => { const chu = ev.target.value; onDoi((f) => ({ ...f, chu })); }} onBlur={onRoiChu} />
+            {/* N120: nút Dịch cho chữ ĐÃ LƯU (máy chủ đọc chữ trong DB) — đang gõ khác bản lưu thì ẩn, không dịch chữ cũ. */}
+            {em.banGhi?.id && form.chu === em.banGhi.chu && (
+              <div className="mt-1 text-sm text-slate-300"><ChuDich anGoc chu={em.banGhi.chu} nguon={{ bang: 'bao_cao_ph', id: em.banGhi.id, cot: 'chu' }} /></div>
+            )}
             <DuoiOChu tai={daGhi.tai} loi={daGhi.loi} onThuLai={daGhi.thuLai} chen={chen.gan} onHoanTac={chen.hoanTac} />
           </div>
           <KhoiDaGhi nhan={daGhi.nhan} ds={daGhi.ds} toiId={daGhi.toiId} homNay={homNay} mon={phan.khoa === 'chung' ? null : phan.khoa}
@@ -1108,7 +1132,9 @@ function PanelDocBc({ lopId, lopMa, dot, phan, gv, emId, onDong }: {
                 {chon.length < tc.length && <div className="text-slate-400"><span role="img" aria-label={t('nên chọn')} title={t('nên chọn')} className="mr-1.5 text-[12px] text-soon">●</span>{t('{n} tiêu chí chưa chọn', { n: tc.length - chon.length })}</div>}
               </div>
             ))}
-            {hang(nhanOChu(phan), b?.chu.trim() ? <span className="whitespace-pre-wrap break-words">{b.chu}</span> : <span className="text-slate-400">{t('Chưa viết')}</span>)}
+            {hang(nhanOChu(phan), b?.chu.trim()
+              ? <span className="whitespace-pre-wrap break-words"><ChuDich chu={b.chu} nguon={b.id ? { bang: 'bao_cao_ph', id: b.id, cot: 'chu' } : null} /></span>
+              : <span className="text-slate-400">{t('Chưa viết')}</span>)}
             {em.sua && hang(t('Lần sửa cuối'), `${em.sua.ten ?? '—'} · ${ngay(em.sua.luc, homNay)} · ${em.du ? t('đủ') : t('nháp')}`)}
           </dl>
         )}

@@ -13,6 +13,7 @@ import {
   duongDotTest, kyNangThiLai, mondayOfDate, ngay, soKyVong, tenBaiThuong, tuanLich, type LayLaiThi,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+import { NutDiemMt } from '../fasttrack/NutDiemMt.tsx';
 
 /** Ô đang chọn ở đầu hồ sơ: `overall` hoặc `category` của bảng kỹ năng (listening · reading · writing1 · writing2 · speaking · môn lớp thường). */
 export type ChonKn = string;
@@ -383,10 +384,13 @@ function BangKn({ kn, d, cy, homNay, hep }: { kn: string; d: ReturnType<typeof d
   const cot = (p: DongKn): Hang => {
     const k = kqSo(p.v, p.kv, cy.ratio);
     const d2 = p.v != null && p.kv != null ? Math.round((p.v - p.kv) * 10) / 10 : null;
+    const chuBand = p.v != null ? <span className="font-bold" style={{ color: k ? `rgb(var(--kq-${k}-rgb))` : undefined }}>{k === 'duoi' ? '✗' : k ? '✓' : ''} {p.chuDiem ?? fmtBand(p.v)}</span> : null;
+    /* N120 (chủ SP 02/12): band MT bấm mở CÙNG hộp chấm (đọc / Dịch nhận xét, sửa nếu có quyền); "MTn ›" vẫn đổi trang. */
+    const moHop = !cy.ratio && p.v != null && !!p.a && (p.a.kind === 'mock' || p.a.kind === 'mt0');
     return {
       khoa: p.khoa, tuan: tuanLich(p.tuan, homNay), sap: p.loai === 'sap',
       luot: p.loai !== 'sap' && p.goi.href ? <Link to={p.goi.href} className={`link font-semibold ${hep ? 'inline-block min-w-[44px] py-3 -my-3' : ''}`}>{p.ten} ›</Link> : p.ten,
-      band: p.v != null ? <span className="font-bold" style={{ color: k ? `rgb(var(--kq-${k}-rgb))` : undefined }}>{k === 'duoi' ? '✗' : k ? '✓' : ''} {p.chuDiem ?? fmtBand(p.v)}</span> : gach,
+      band: moHop ? <NutDiemMt attemptId={p.a!.id} skill={kn} nhan={`${p.ten} · ${fmtBand(p.v)}`}>{chuBand}</NutDiemMt> : chuBand ?? gach,
       kv: p.kv != null ? d.fmt(p.kv) : gach,
       pm: d2 == null ? gach : <span className={d2 < 0 ? 'text-bad' : d2 > 0 ? 'text-ok' : 'text-slate-400'}>{cy.ratio ? (d2 > 0 ? `+${Math.round(d2)}` : d2 < 0 ? `−${Math.round(-d2)}` : '=') : pm(d2)}</span>,
       gc: p.nhanXet ?? (p.loai === 'diem' ? null : p.chu ?? null),

@@ -220,7 +220,7 @@ export function docViec(loai: LoaiGiao, id: number): Viec {
     mo = r.trang_thai === 'mo';
     tieuDe = `${r.measure_id ? 'Lần xử lý' : 'Vi phạm'} bị trả lại · ${ten(r)}`;
   } else {
-    const u = nguoiMeeting(r.phan, r.branch_id ?? branchId, branchId, r.nguoi_luat, tvv).u;   // QUYỀN-DÒNG: cùng hàm với Công việc / Tuyến
+    const u = nguoiMeeting(r.phan, branchId, r.nguoi_luat, tvv).u;   // QUYỀN-DÒNG: cùng hàm với Công việc / Tuyến
     macDinh = u ? [u] : [];
     mo = r.trang_thai === 'mo';
     tieuDe = `${TEN_PHAN[r.phan as PhanMeeting]} · Meeting CX/GĐCN · ${ten(r)}`;
@@ -346,12 +346,14 @@ export const vaiQuanLy = (p: Principal, branchId: number | null) =>
   p.grants.some((g) => (g.roleKey === 'manager' || g.roleKey === 'system_admin' || g.roleKey === 'cx') && (g.branchId === null || g.branchId === branchId));
 /** LPB-0 (N77): lead BPXL (BPXL toàn hệ thống) — làm hộ mọi việc BPXL mọi chi nhánh. */
 export const laLeadBpxl = (p: Principal) => p.grants.some((g) => g.roleKey === VAI_BPXL && g.branchId === null);
+/** N118: phần Xếp lịch họp — việc BPXL của Meeting (phần Kết quả meeting KHÔNG — N57). */
+const laXepLich = (v: Viec) => v.loai === 'meeting' && v.row.phan === 'xep_lich';
 /**
  * N73 ④ (chủ SP 26/11, sửa N58): đổi người / hạn — người đang giữ · NGƯỜI ĐÃ GIAO (người đổi gần nhất; A → B → C thì A chỉ còn theo dõi) · Head · Quản trị · CX của
  * chi nhánh việc (+ lead BPXL với việc Nhận thông tin). Người theo dõi chỉ xem.
  */
 export const coTheDoiNguoi = (p: Principal, v: Viec) => v.phuTrach.includes(p.userId) || vaiQuanLy(p, v.branchId) || (v.pt != null && laNguoiGiao(p, v.row))
-  || (v.loai === 'nhan_tin' && laLeadBpxl(p));
+  || ((v.loai === 'nhan_tin' || laXepLich(v)) && laLeadBpxl(p));   // N118: lead BPXL như với Nhận thông tin
 const coTheSuaTheoDoi = (p: Principal, v: Viec) => coTheDoiNguoi(p, v) || laNguoiGiao(p, v.row);
 const goc = (v: Viec) => ({ consultant_user_id: v.tvv, student_id: v.studentId!, em_branch: v.row.em_branch ?? null, phoi_hop_id: v.row.phoi_hop_id ?? null, phu_trach_id: v.pt, giao_boi: v.row.giao_boi ?? null });
 /** Nguồn theo dõi của người theo luật: TVV / GVCN chuyển theo khi đổi người; Head giữ. */
@@ -366,7 +368,7 @@ function coTheSuaHan(p: Principal, v: Viec): boolean {
   if (v.loai === 'bao_ph') return coTheSuaHanBaoPh(p, goc(v));
   if (v.loai === 'phoi_hop' || v.loai === 'xu_ly' || v.loai === 'da_thuc_hien') return canManageDiscipline(p, v.studentId);
   if (v.loai === 'tra_lai') return (v.row.nguoi_tra === p.userId && conHieuLuc(p.userId, v.studentId)) || canManageDiscipline(p, v.studentId) || vaiQuanLy(p, v.branchId);   // N61: người trả · người nhận · GVCN · Head
-  return canManageDiscipline(p, v.studentId) || coTheGhi(p, goc(v)) || (v.loai === 'meeting' && vaiQuanLy(p, v.branchId));
+  return canManageDiscipline(p, v.studentId) || coTheGhi(p, goc(v)) || (v.loai === 'meeting' && vaiQuanLy(p, v.branchId)) || (laXepLich(v) && laLeadBpxl(p));
 }
 /**
  * N119 (chủ SP 02/12): NGƯỜI NHẬN việc qua giao tay KHÔNG tự đổi hạn — bấm Hạn = "Đề nghị hạn mới" (thẻ Chờ duyệt, Head chi nhánh duyệt). Người giao · người giữ việc theo luật ·
@@ -409,6 +411,7 @@ export const laNguoiTheoDoi = (loai: LoaiTheoDoi, id: number, uid: number, branc
 /** Người theo dõi / người giao / người phụ trách / người xem được hồ sơ em / Head-CX: đọc được khối giao việc. */
 function requireDoc(p: Principal, v: Viec): void {
   if (v.phuTrach.includes(p.userId) || vaiQuanLy(p, v.branchId) || laNguoiGiao(p, v.row)) return;
+  if (laXepLich(v) && laLeadBpxl(p)) return;   // N118: lead BPXL đọc + làm Xếp lịch họp mọi BPXL (chỉ phần này — N57)
   /* RA-2511 (N63 ⑤): BPXL không đọc việc người khác (tên vi phạm, ghi chú xử lý) — việc giao / theo dõi của chính mình vẫn qua dòng trên / dưới. */
   /* LPB-0: việc của lớp (Nhận thông tin) — lead BPXL / BPXL bất kỳ (xếp lịch mọi chi nhánh, N77) / người xem được lớp. */
   /* LPB-1: việc khung — người xem được em / lớp (trừ vai BPXL — N57: không đọc bàn giao, hồ sơ); BPXL được giao / theo dõi vẫn qua dòng trên / dưới. */
@@ -1081,7 +1084,7 @@ function hanCua(v: Viec): { han: string | null; macDinh: string | null; chon: st
 
 /** Phần Meeting làm được: người phụ trách · Head / Quản trị / CX · TVV của em / TVV cùng chi nhánh (nhập hộ — Kết quả meeting; Xếp lịch khi chưa BPXL đã là TVV). */
 const coTheLamMeeting = (p: Principal, v: Viec) =>
-  v.phuTrach.includes(p.userId) || vaiQuanLy(p, v.branchId) || (v.row.phan === 'ket_qua' && coTheGhi(p, { consultant_user_id: v.tvv, student_id: v.studentId!, em_branch: v.row.em_branch ?? null }));
+  v.phuTrach.includes(p.userId) || vaiQuanLy(p, v.branchId) || (laXepLich(v) && laLeadBpxl(p)) || (v.row.phan === 'ket_qua' && coTheGhi(p, { consultant_user_id: v.tvv, student_id: v.studentId!, em_branch: v.row.em_branch ?? null }));
 
 /**
  * CV-M2 (N100, N105 — chủ SP 01/12): loại việc CÓ nút trạng thái "Đang làm" ⇄ "Hoàn thành" (liên phòng ban / ghi kết quả tay). Việc có luồng sẵn (Xử lý vi phạm,
@@ -1414,7 +1417,7 @@ export function xemMeeting(p: Principal, phoiHopId: number): { phoiHopId: number
   /* Chủ SP 27/11 (rà #2273 P1, "Có, khi đang giữ việc"): MỘT luật với bước GVCN của Tuyến (`xemLienHePh`) — BPXL chỉ khi ĐANG GIỮ phần còn mở của em này;
      BPXL khác / theo dõi / đã giao đi / phần đã xong / GV bộ môn chỉ xem → không thấy PH, ghi chú GVCN. */
   const lienHe = xemLienHePh(p, { id: x.student_id, tvv: x.tvv ?? null, cn: phan[0].branchId },
-    phan.some((g) => g.meeting?.trangThai === 'mo' && g.phuTrach.some((n) => n.id === p.userId)));
+    phan.some((g) => g.meeting?.trangThai === 'mo' && (g.phuTrach.some((n) => n.id === p.userId) || (g.meeting.phan === 'xep_lich' && laLeadBpxl(p)))));   // N118: lead làm hộ như người giữ
   return { phoiHopId, phan, baoPhId: bp?.id ?? null, boiCanh: {
     /* LOI-4 (chủ SP 28/11): ghi chú GVCN gửi Meeting — ai xem được Ý thức em thì xem (cùng Tuyến / hồ sơ HV); SĐT PH theo `xemLienHePh`. */
     sos: x.sos ?? null, ngay: x.performed_on ?? null, gvcn: x.gvcn ?? null, ghiChu: xemYThucHv(p, x.student_id) ? x.note?.trim() || null : null,
@@ -1530,15 +1533,16 @@ export function luatMeeting(phan: string, cn: number | null, nguoiLuat: number |
 }
 /**
  * QUYỀN-DÒNG (chủ SP 02/12): MỘT người giữ phần Meeting chưa giao tay — Công việc (dòng "của tôi" / người đứng tên), panel + đường ghi (`docViec` → `phuTrach`), Tuyến
- * dùng CHUNG. N58 / N74: người theo luật (`luatMeeting`, CN của phần) → Xếp lịch: TVV của em CÒN VAI ở CN em (hết vai = chưa có TVV) → MỘT Head (`headCua`, CN em).
- * 0 câu thêm (bộ nhớ request).
+ * dùng CHUNG. N58 / N74: người theo luật (`luatMeeting`) → Xếp lịch: TVV của HV CÒN VAI (hết vai = chưa có TVV) → MỘT Head (`headCua`).
+ * `cn` = chi nhánh HIỆN TẠI của HV cho CẢ luật lẫn người lùi (PTA 02/12, N74 "chi nhánh HV"): `meeting_phan.branch_id` chỉ là ảnh chụp để lọc theo chỉ mục,
+ * đồng bộ khi HV đổi CN — đọc nó cho luật mà CN HV cho người lùi thì hai nửa có thể lệch nhau. Phần HV chưa có CN → nơi gọi truyền CN của phần. 0 câu thêm.
  */
-export function nguoiMeeting(phan: string, cnPhan: number | null, cnEm: number | null, nguoiLuat: number | null | undefined, tvv: number | null | undefined):
+export function nguoiMeeting(phan: string, cn: number | null, nguoiLuat: number | null | undefined, tvv: number | null | undefined):
   { u: number | null; luat: LuatMeeting | null; laTvv: boolean } {
-  const luat = luatMeeting(phan, cnPhan, nguoiLuat);
+  const luat = luatMeeting(phan, cn, nguoiLuat);
   if (luat) return { u: luat.u, luat, laTvv: false };
-  if (phan === 'xep_lich' && tvv && tvvConVai(tvv, cnEm)) return { u: tvv, luat: null, laTvv: true };
-  return { u: headCua(cnEm), luat: null, laTvv: false };
+  if (phan === 'xep_lich' && tvv && tvvConVai(tvv, cn)) return { u: tvv, luat: null, laTvv: true };
+  return { u: headCua(cn), luat: null, laTvv: false };
 }
 /**
  * RA-2711 (rà #2290): phần Meeting CHƯA SINH (bước ○ của Tuyến) — VAI giữ phần ở chi nhánh em theo thứ tự vai của phần (Xếp lịch: BPXL · Kết quả: GĐCN → CX) + mọi
@@ -1635,7 +1639,10 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
   /* VAI-0 (N74 / N77): phần theo luật chốt cho tôi (`nguoi_luat`, chỉ mục `idx_meeting_phan_luat`) — kể cả chi nhánh tôi không có grant (CVXL nhận lớp chi nhánh khác). */
   ve.push(veToi(`SELECT ${COT_MEETING} FROM meeting_phan mp ${MEETING_SONG} WHERE mp.nguoi_luat = ? AND mp.phu_trach_id IS NULL AND mp.trang_thai = 'mo'`, 'x'));
   if (vai.length) {
-    const loc = [`mp.trang_thai = 'mo'`, ...(toanBo ? [] : [`mp.branch_id IN (${DS_JSON})`]), o.tatCa ? '(mp.phu_trach_id IS NULL OR mp.phu_trach_id != ?)' : 'mp.phu_trach_id IS NULL'];
+    /* N118: người xem chỉ có vai BPXL (lead BPXL ở "Tất cả") — chỉ phần Xếp lịch họp của người khác (Kết quả meeting không — N57). */
+    const chiXep = o.tatCa && vai.every((g) => g.roleKey === VAI_BPXL);
+    const loc = [`mp.trang_thai = 'mo'`, ...(toanBo ? [] : [`mp.branch_id IN (${DS_JSON})`]), o.tatCa ? '(mp.phu_trach_id IS NULL OR mp.phu_trach_id != ?)' : 'mp.phu_trach_id IS NULL',
+      ...(chiXep ? [`mp.phan = 'xep_lich'`] : [])];
     if (!toanBo) thamSo.push(JSON.stringify(cn));
     if (o.tatCa) thamSo.push(p.userId);
     if (o.studentId) thamSo.push(o.studentId);
@@ -1668,7 +1675,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
      LEFT JOIN classes vc ON u.loai = 'van_hanh' AND vc.id = u.bl
     WHERE s.id IS NOT NULL OR u.loai IN ('van_hanh', 'nhan_tin')`, ...thamSo).map((r) => ({ ...r }));
   /* QUYỀN-DÒNG: người giữ theo luật (kể cả lùi TVV còn vai → Head) — CÙNG hàm với panel / Tuyến (`nguoiMeeting`). */
-  for (const r of rows) if (r.loai === 'meeting') r.vai_id = nguoiMeeting(r.phan, r.pb ?? r.em_branch ?? null, r.em_branch ?? r.pb ?? null, r.vai_id, r.tvv).u;
+  for (const r of rows) if (r.loai === 'meeting') r.vai_id = nguoiMeeting(r.phan, r.em_branch ?? r.pb ?? null, r.vai_id, r.tvv).u;
   /* 4.6: hạn mặc định + còn việc của Xử lý vi phạm / Đã thực hiện theo luật Ý thức (một nguồn với dòng GVCN) — chỉ khi có dòng giao (thường 0, 0 câu). */
   const yt = rows.filter((r) => r.loai === 'xu_ly' || r.loai === 'da_thuc_hien');
   const emYt = yt.length ? trangThaiYThuc([...new Set(yt.map((r) => r.student_id as number))], o.today) : null;
@@ -2030,7 +2037,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
   }
   for (const r of rows) {
     if (r.loai === 'meeting') {   // QUYỀN-DÒNG: cùng hàm với Công việc / panel / Tuyến
-      const g = nguoiMeeting(r.mp_phan, r.mp_cn ?? r.em_branch ?? null, r.em_branch ?? r.mp_cn ?? null, r.mp_nl, r.tvv);
+      const g = nguoiMeeting(r.mp_phan, r.em_branch ?? r.mp_cn ?? null, r.mp_nl, r.tvv);
       r.mp_vai = g.luat?.u ?? null; r.mp_vai_key = g.luat?.vai ?? null; r.mp_giu = g.u; r.mp_tvv = g.laTvv;
     }
     const loai = r.loai as LoaiTheoDoi;

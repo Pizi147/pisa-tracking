@@ -260,7 +260,10 @@ export async function runPrDonBTests(t: YThucTestKit) {
     assert(vb.viecCuaBuoc<any>({ loai: 'meeting', id: 1 }, o) === null, 'loại khác → null (giữ đường cũ)');
     for (const f of ['ClassYThucCard.tsx', 'StudentYThucSection.tsx']) {
       const c = doc(`web/src/modules/yThuc/${f}`);
-      const mr = c.slice(c.indexOf('const moRieng'), c.indexOf('return null;\n  };', c.indexOf('const moRieng')));
+      /* Cắt thân `moRieng` — chịu cả CRLF (checkout Windows `text=auto`; #2484 chỉ thử trên tệp LF nên main đỏ). */
+      const dau = c.indexOf('const moRieng'); const cuoi = c.slice(dau).search(/return null;\r?\n {2}\};/);
+      assert(dau >= 0 && cuoi > 0, `${f}: không tìm thấy thân moRieng`);
+      const mr = c.slice(dau, dau + cuoi);
       assert(/viecCuaBuoc(<\w+>)?\(/.test(mr) && !/mo\(\{ loai: 'xu-ly'/.test(mr) && !/mo\(\{ loai: 'da-thuc-hien'/.test(mr) && !/che: \{ loai: 'tra-loi'/.test(mr), `${f}: moRieng còn panel Ý thức cũ`);
       assert(/<PanelViec /.test(c), `${f}: chưa mở PanelViec`);
     }

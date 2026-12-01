@@ -429,7 +429,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         /* VAI-0 (N74): một người — cùng nguồn với Công việc / panel. RA-2711 (rà #2290): bước ○ (phần CHƯA sinh) — ghi VAI giữ phần ở chi nhánh em (BPXL · GĐCN → CX;
            người cụ thể chọn lúc sinh theo ít việc — `chonNguoiLuat`), không TVV / Head. */
         /* QUYỀN-DÒNG: phần đã sinh — CÙNG hàm với Công việc / panel (`nguoiMeeting`: TVV hết vai ở CN em không giữ). */
-        const nm = r ? nguoiMeeting(ph, r.cn ?? t.cn, t.cn, r.nl ?? null, t.tvv) : null;
+        const nm = r ? nguoiMeeting(ph, t.cn ?? r.cn ?? null, r.nl ?? null, t.tvv) : null;
         const luat = nm ? nm.luat : vaiMeetingXemTruoc(ph, t.cn);
         const laTvv = nm ? nm.laTvv : ph === 'xep_lich' && !!t.tvv && tvvConVai(t.tvv, t.cn);
         const giu0 = r?.pt ? { ids: [r.pt], nguoi: r.ptTen ?? null, vai: false } : luat ? { ids: 'ids' in luat ? luat.ids : [luat.u], nguoi: luat.ten, vai: true }
