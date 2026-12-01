@@ -31,7 +31,7 @@ export function NganCase(p: Parameters<typeof ThanNganCase>[0]) {
   return <ThanNganCase key={p.caseId} {...p} />;
 }
 
-function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, lop, onClose, onChanged, onDoiChu, onDaXoa, veNguon, onTiep, kyNangTiep = null }: {
+function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, lop, onClose, onChanged, onDoiChu, onDaXoa, veNguon, onTiep, kyNangTiep = null, anPhuTrach = false }: {
   /** U03 A2: Case kỹ năng kế của em — Ghi kết quả có "Lưu · kỹ năng tiếp ›". */
   kyNangTiep?: { ten: string; di: () => void; /** GD-20c: chữ nút gộp riêng ("Lưu · về lưới"), mặc định "Lưu · kỹ năng tiếp ›". */ chu?: string } | null;
   /** Giữ chữ ký cũ (nơi gọi chưa đổi) — nút việc ở dòng tóm tắt cột hồ sơ HV; panel v16 không còn nút việc riêng ở chân. */
@@ -49,6 +49,8 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   veNguon?: { nhan: string; onClick: () => void };
   /** Việc kế của danh sách nơi mở (Công việc) — nút chính "Việc tiếp ›" ở chân. */
   onTiep?: (() => void) | null;
+  /** CV-3b: nhúng trong khung lô (khối Phụ trách · Hạn chung ở đầu khung) — không lặp dòng Phụ trách trong chặng Case. */
+  anPhuTrach?: boolean;
 }) {
   const { homNay } = useNgayNghiepVu();
   const vai = useSession().session?.roles ?? [];
@@ -117,12 +119,17 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
       {data.sosLevel ? <ChipSos muc={data.sosLevel} tinh /> : null}
     </span>
   );
+  /* CV-3b (PTA rà #2439, mockup v30 d4 · d5): mở từ Công việc → tiêu đề là tên VIỆC "{việc} · {HV}", tên Case (bấm sửa) + SOS xuống dòng phụ. */
+  const tenViec = !viec ? null : viec === 'xac-nhan' || viec === 'ghi-nhan-xet' ? t('Mô tả Case') : viec === 'xac-nhan-pa' || viec === 'them-pa' ? t('Phương án')
+    : viec === 'ghi-ket-qua' ? t('Kết quả PA') : null;
+  const tenHv = data.student?.name ?? hocVien ?? null;
   const dau = {
     loai: dauCv ? undefined : canDong ? t('Case học thuật') : t('Case học thuật · đã xong'),
-    tieu,
+    tieu: tenViec ? [tenViec, tenHv].filter(Boolean).join(' · ') : tieu,
     /* CV-3 (mockup v30 d4): hạn nằm ở khối đầu thân (Phụ trách · Hạn — `dauKhoi`), không lặp ở đầu panel. */
     han: null,
     dong2: [
+      tenViec ? tieu : null,
       em ? <Link className="font-semibold text-slate-100 no-underline hover:underline" to={duongHoSoHocVien(em.id)}>{em.ten}</Link> : hocVien ?? null,
       lop ?? null,
       data.detectedAt ? t('mở {tuan}', { tuan: tuanLich(data.detectedAt, homNay) }) : null,   // chưa biết tuần mở → bỏ hẳn, không "mở —"
@@ -155,7 +162,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   const laTvvCx = vai.includes('consultant') || vai.includes('cx');
   return (
     <BaoLuuCase.Provider value={setLuu}>
-      <KhungPanel hd="ngan-case" tieuDe={tenCase} hocVien={hocVien ?? data.student?.name ?? null} lop={lop} onDong={onClose} quayLai={quayLai} anDau={trongCot}
+      <KhungPanel hd="ngan-case" tieuDe={tenViec && tenHv ? `${tenViec} · ${tenHv}` : tenCase} hocVien={hocVien ?? data.student?.name ?? null} lop={lop} onDong={onClose} quayLai={quayLai} anDau={trongCot}
         rong="rong" dau={trongCot ? undefined : dau} chan={chan}>
         {trongCot && sua && <div className="pt-2.5">{tieu}</div>}
         {suaTen && sua && <SuaTenCase data={data} onDoi={(d) => { setData(d); invalidate('/my-work'); invalidate('/students'); onChanged?.(); }} onDong={() => setSuaTen(false)} />}
@@ -168,7 +175,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
         ) : (
           <ThanCase data={data} setData={setData} reload={reload} onChanged={onChanged} onDoiChu={onDoiChu} dich={dich} bao={bao} kyNangTiep={kyNangTiep}
             /* Em Tạm dừng: hạn quá thành nhãn Tạm dừng (S6F-b) — không báo quá hạn khi em không học. */
-            dauKhoi={trongCot ? null : { han: !canDong || !v?.han || !v.loaiHan ? null
+            dauKhoi={trongCot ? (anPhuTrach ? { han: null, an: true } : null) : { han: !canDong || !v?.han || !v.loaiHan ? null
               : data.tamDungTu && data.trangThaiV4?.t === 'qua-han' ? <NhanTamDung tu={data.tamDungTu} /> : <ChipHan loai={v.loaiHan as DeadlineKind} han={v.han} /> }}
             onDaXoaCase={(x) => { if (onDaXoa) onDaXoa(x); else setDaXoa(x); onChanged?.(); }} />
         )}

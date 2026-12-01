@@ -212,7 +212,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   onDaXoaCase: (x: { thungRacId: number | null; ten: string; soPa: number }) => void;
   kyNangTiep?: { ten: string; di: () => void; /** GD-20c: chữ nút gộp riêng ("Lưu · về lưới"), mặc định "Lưu · kỹ năng tiếp ›". */ chu?: string } | null;
   /** CV-3 (mockup v30 d4–d6): panel Case — khối đầu Phụ trách · Hạn (như khối giao việc N113) thay dòng Phụ trách trong chặng Case. */
-  dauKhoi?: { han: ReactNode } | null;
+  dauKhoi?: { han: ReactNode; /** CV-3b: khung lô đã có khối đầu chung — chỉ bỏ dòng Phụ trách trong chặng. */ an?: boolean } | null;
 }) {
   const { homNay, ngan } = useNgayNghiepVu();
   const toast = useToast();
@@ -257,7 +257,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* Cuộn tới phần đích một lần khi mở (Mô tả · thẻ PA · form). */
   useEffect(() => {
     const sel = dichPa ? `[data-pa-id="${dichPa}"]` : dichMo?.loai === 'them-pa' ? '[data-pa-moi]' : dichMo?.loai === 'hoan-thanh' ? '[data-ket-luan]' : null;
-    if (sel) box.current?.querySelector<HTMLElement>(sel)?.scrollIntoView({ block: 'nearest' });
+    if (sel && !dauKhoi?.an) box.current?.querySelector<HTMLElement>(sel)?.scrollIntoView({ block: 'nearest' });   // CV-3b: trong khung lô không cuộn (danh sách HV + khối đầu giữ trong tầm mắt)
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const lamMoi = () => { reload(); onChanged?.(); };
@@ -465,7 +465,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       {data.status !== 'done' && (() => { const od = [...(data.milestones ?? [])].reverse().find((m) => m.kind === 'overall_dat'); return od ? (
         <p className="m-0 mt-3 rounded-lg bg-ok-bg px-3 py-2 text-[13px] text-ok">{t('Overall {x} đã đạt — xem và Hoàn thành Case', { x: od.dot ?? (od.attemptNo ? `MT${od.attemptNo}` : '') })}</p>
       ) : null; })()}
-      {dauKhoi && (
+      {dauKhoi && !dauKhoi.an && (
         <div className="kgv mt-4">
           <div className="kgv-o"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt"><PhuTrach data={data} toi={toi} onDoi={nhan} reload={reload} /></span></div>
           {tdDau?.theoDoi && <div className="kgv-o kgv-theo">{tdDau.theoDoi}</div>}

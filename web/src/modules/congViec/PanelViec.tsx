@@ -28,8 +28,7 @@ import { LuoiChamLop, duongCham, duongDiemTheoLuot, type BangTheoLuot, type Cham
 import { LuoiNhung } from '../test/lichTest/LuoiNhung.tsx';
 import { khopKn } from '../cham/LuoiFT.tsx';
 import { oThuong } from '../cham/LuoiThuong.tsx';
-import { XacNhanPaLo } from './XacNhanPaLo.tsx';
-import { LuoiKetQuaPa } from './LuoiKetQuaPa.tsx';
+import { CaseLo } from './CaseLo.tsx';
 import { tenBoEm } from './DanhSachViec.tsx';
 import { KHOA_CHAM_SPEAKING, conThieuFt, demBaiViec, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, laViecChamCheo, tenMon, tuanLich, quyCheNhapDiem, quyChePhanCong, quyChePhoiHopSos, quyChePhoiHopTvv, shortDate } from '@shared/domain/index.ts';
 import { PanelChamSpeaking } from './PanelChamSpeaking.tsx';
@@ -157,19 +156,24 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
   const doi = () => { invalidate('/my-work'); onDaLam(); };
   switch (it.group) {
     case 'cause':
+      /* CV-3b (N106, mockup v30 d4): dòng gộp Mô tả Case nhiều HV → khung lô (HV trái + thân Case phải). */
+      if (it.con) return <CaseLo key={it.key} it={it} loai="mo-ta" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
       return <NganCase key={it.key} caseId={it.caseId!} viec="xac-nhan" hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
     /* R3-W1 (rà 24/11): Xác nhận Case · Speaking (chấm chéo) — cùng phần Mô tả của panel Case (chọn nhận xét chấm chéo / giữ / viết khác), tại chỗ. */
     case 'ghi_nhan_xet': case 'xem_nx_s':
+      if (it.con) return <CaseLo key={it.key} it={it} loai="mo-ta" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
       return <NganCase key={it.key} caseId={it.caseId!} viec="ghi-nhan-xet" hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
     case 'xac_nhan_pa':
-      if (it.con) return <XacNhanPaLo key={it.key} it={it} onDong={onDong} onDaLam={onDaLam} onMo={onMo} onTiep={onTiep} />;
+      /* CV-3b (d4b): khung lô — "Xác nhận cả n HV" mở form lô sẵn có trong thân. */
+      if (it.con) return <CaseLo key={it.key} it={it} loai="xac-nhan-pa" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
       return <NganCase key={it.key} caseId={it.caseId!} paId={it.paId} viec="xac-nhan-pa" hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
     case 'ghi_ket_qua_pa': case 'mini_test':
-      /* GD-20c (mockup ⑫ C2): dòng gộp cùng lớp + cùng kỳ → lưới, mỗi dòng một PA. */
-      if (it.con) return <LuoiKetQuaPa key={it.key} it={it} onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
+      /* CV-3b (N106 PTA chốt, d5c): dòng gộp cùng lớp + cùng kỳ → khung lô; tick HV → Ghi nhanh (thay lưới `LuoiKetQuaPa`). */
+      if (it.con) return <CaseLo key={it.key} it={it} loai="ghi-ket-qua" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
       /* CASE-PA-UI b (v16 a · e1): mọi việc Kết quả PA mở CÙNG panel Case — thẻ PA đích mở sẵn form Ghi kết quả (thay panel ghi nhanh riêng). */
       return <NganCase key={it.key} caseId={it.caseId!} paId={it.paId} viec="ghi-ket-qua" hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
     case 'no_plan':
+      if (it.con) return <CaseLo key={it.key} it={it} loai="xac-nhan-pa" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
       return <NganCase key={it.key} caseId={it.caseId!} viec="them-pa" hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
     case 'score':
       /* R1-LUU-TIEP: mọi việc chấm có "Việc tiếp ›" ở chân panel + trong hộp nhập điểm khi hết phần người xem. */
