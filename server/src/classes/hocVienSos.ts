@@ -9,8 +9,7 @@ import { db, theoLo } from '../db.ts';
 import {
   ATTEMPT_KIND_SHORT, NHOM_THEO_COT, chipSosTuKetQua, PERMISSIONS, tenPaGon, outcomeLabelFor, vaiXemHocVien, chuanHoaMaLop,
   trangThaiLichThi,
-  type AttemptKind, type LienHe, type NhomXuLy, type PhamVi,
-} from '../../../shared/domain/index.ts';
+  type AttemptKind, type LienHe, type NhomXuLy, type PhamVi, soTenViet } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { forbidden } from '../util.ts';
 import { can, type Principal } from '../permissions.ts';
@@ -187,7 +186,7 @@ export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
       ...sosCuaLuot(a),
       tam: tam.has(id), cases: cuaLuot, tvv: e?.tvv ?? null, lienHe: e?.lienHe ?? { phone: null, parentName: null, parentRelation: null, parentPhone: null },
     }];
-  }).sort((a, b) => b.sosLevel - a.sosLevel || a.ten.localeCompare(b.ten, 'vi'));
+  }).sort((a, b) => b.sosLevel - a.sosLevel || soTenViet(a.ten, b.ten));
   return { phamVi: dangDung, rows };
 }
 

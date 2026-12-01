@@ -20,7 +20,8 @@ import { useBaoHopLyDoMo } from '../../ui/SaveState.tsx';
 import { cungGvCham, gvChamPayload, gvChamThanhChon } from '../cham/GvCham.tsx';
 import { ChonNhom, viDuNhanXet } from './NhanXet.tsx';
 import {
-  bandBanDau, chanDau, coDiemChinhThuc, diemLucMoCua, laGiuDiem, type SavePatch} from './ScoreEntry.tsx';
+  bandBanDau, chanDau, coDiemChinhThuc, diemLucMoCua, laGiuDiem, suaDuoc, type SavePatch} from './ScoreEntry.tsx';
+import { GiaTriSua } from '../cases/TaiCho.tsx';
 import { t } from '@shared/i18n/index.ts';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { useHoiTaiCho } from '../../ui/HangHoiO.tsx';
@@ -37,6 +38,8 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   /* OV-11a (TE-2): tuần thi bù — ô thường, dấu "-" tuần gốc chỉ còn là dòng "vắng lần 1 · dời từ …" (+ Bỏ vắng). */
   const thiBu = !!cell.daChot?.doiSang && !vang;
   const nhapDuoc = cell.canEdit;
+  /* N120 (chủ SP 02/12): ô của người không có quyền sửa vẫn mở CÙNG hộp — chỉ xem điểm + đọc / dịch nhận xét, không lưu. */
+  const chiXem = !suaDuoc(cell);
   const laS = cell.skill === 'speaking';
   const laW = cell.skill === 'writing1' || cell.skill === 'writing2';
   const tc = tieuChiNganCua(cell.skill) ?? [];
@@ -57,6 +60,9 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const [vals, setVals] = useState(vals0);
   const [bandText, setBandText] = useState(band0);
   const [nx, setNx] = useState(cell.nhanXet ?? '');
+  /* N120 · N97: nhận xét ĐÃ CÓ hiện dạng chữ — bấm chữ mới thành ô gõ (chữ đang gõ giữ trong `nx`, lưu như cũ). Chưa có → ô gõ ngay. */
+  const [goNx, setGoNx] = useState(() => !(cell.nhanXet ?? '').trim());
+  const nguonNx: NguonDich | null = ctx.attemptId ? { bang: 'assessment_scores', id: ctx.attemptId, cot: 'comment', kyNang: cell.skill } : null;
   const nhom0 = cell.nhomNguyenNhan ?? [];
   const [nhom, setNhom] = useState<string[]>(nhom0);
   const gvCu = gvChamThanhChon(cell.gvCham);
@@ -147,7 +153,13 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     return () => cancelAnimationFrame(id);
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Vừa lưu / hết: nút chính nhận focus — Enter đi tiếp (nút cũ vừa biến mất, focus không rơi ra ngoài hộp). */
-  useEffect(() => { if (ketThuc || daLuu) nutHetRef.current?.focus(); }, [!!ketThuc, daLuu]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* N120: chỉ xem → focus "Đóng" (không bôi chọn ô số như ô gõ). */
+  useEffect(() => {
+    if (ketThuc || daLuu) { nutHetRef.current?.focus(); return undefined; }
+    if (!chiXem) return undefined;
+    const id = requestAnimationFrame(() => nutHetRef.current?.focus());
+    return () => cancelAnimationFrame(id);
+  }, [!!ketThuc, daLuu]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const gui = async (lenh: SavePatch[], sau: () => void, nut: 'luu' | 'tiep' | 'khac') => {
     if (dangGui.current) return;
@@ -174,6 +186,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
 
   /** `dong`: "Lưu · đóng" của ⋯ (GD-3) — lưu xong đóng hộp. */
   const luu = (tiep: boolean, dong = false) => {
+    if (chiXem) { onDong(); return; }
     if (haiKieu) { luoiRef.current?.querySelector<HTMLElement>('input')?.focus(); return; }
     if (dauLai) { setLoi({ cau: t('Đã ghi vắng — muốn gỡ thì bấm Bỏ vắng.'), o: 0 }); return; }
     if (doiDiem && !diem.patch) { setLoi({ cau: diem.loi ?? LOI_SO_CAU, o: diem.o }); return; }
@@ -228,12 +241,14 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     chinh();
   };
 
-  const oSo = (extra: string) => `field text-center tabular-nums ${extra}`;
+  /* N120: chỉ xem — ô số phẳng (không viền / nền ô gõ), đọc như chữ. */
+  const oSo = (extra: string) => `field text-center tabular-nums ${extra} ${chiXem ? '!border-transparent !bg-transparent !shadow-none' : ''}`;
   /* Ô sai: viền + vòng đỏ, kể cả khi đang focus (vòng focus nhấn của `.field` không che màu lỗi). */
   const stSai = (sai: boolean) => (sai ? { borderColor: 'rgb(var(--bad-rgb))', boxShadow: '0 0 0 3px rgb(var(--bad-rgb) / 0.25)' } : undefined);
   const tuan = cell.weekStart ? tuanLich(cell.weekStart, homNay) : null;
   const kvHien = !vang ? kv : null;   // OV-12b: "Kỳ vọng MT{n}" ở cả W1 / W2 / S
   const nTask = cell.skill === 'writing1' ? 1 : 2;
+  const nhanNx = laW ? t('Nhận xét Task {nTask}', { nTask }) : t('Nhận xét');
   /* Cùng công thức `writingBand` máy chủ (W1 + W2 × 2) / 3, làm tròn 0.5 — chỉ để xem trước trong hộp. */
   const wSau = laW && bandSau !== null && ctx.bandTaskKia != null
     ? roundToHalf(nTask === 1 ? (bandSau + ctx.bandTaskKia * 2) / 3 : (ctx.bandTaskKia + bandSau * 2) / 3) : null;
@@ -274,7 +289,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
               {vang ? t('HV có làm bài? Số câu đúng') : theoBand ? 'Band' : t('Số câu đúng')}
             </label>
             <input id="hop-diem-o" className={oSo('w-16 max-sm:h-11 max-sm:text-base')} style={stSai(loi?.o === 0)} inputMode="decimal" value={tho}
-              aria-invalid={loi?.o === 0 || undefined} disabled={busy}
+              aria-invalid={loi?.o === 0 || undefined} disabled={busy} readOnly={chiXem}
               onChange={(e) => { setT(e.target.value); setLoi(null); }} />
             {!theoBand && <span className="text-xs tabular-nums text-slate-500">/ 40</span>}
             {!theoBand && !vang && (
@@ -292,14 +307,14 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
             <span className="text-center text-xs font-medium text-slate-400">Band</span>
             {tc.map((n, i) => (
               <input key={n} className={oSo('w-full px-1 max-sm:h-11 max-sm:text-base')} style={stSai(loi?.o === i || haiKieu)} inputMode="numeric"
-                value={vals[i] ?? ''} aria-label={`${skillLabel(cell.skill)} — ${n}`} aria-invalid={loi?.o === i || haiKieu || undefined} aria-describedby={haiKieu ? 'hop-diem-hai-kieu' : undefined} disabled={busy}
+                value={vals[i] ?? ''} aria-label={`${skillLabel(cell.skill)} — ${n}`} aria-invalid={loi?.o === i || haiKieu || undefined} aria-describedby={haiKieu ? 'hop-diem-hai-kieu' : undefined} disabled={busy} readOnly={chiXem}
                 onChange={(e) => { setVals((v) => v.map((x, j) => (j === i ? e.target.value : x))); setLoi(null); }} />
             ))}
             {/* Ô Band luôn gõ được; gõ 4 tiêu chí thì Band tự tính hiện MỜ trong ô (placeholder), gõ Band thì tiêu chí để trống. */}
             <span className="relative">
               <input className={oSo('w-full px-1 font-bold max-sm:h-11 max-sm:text-base placeholder:text-slate-300')} style={stSai(loi?.o === 4 || haiKieu)} inputMode="decimal" value={bandText}
                 placeholder={diem.patch && 'noShow' in diem.patch ? '-' : diem.preview === null ? '' : fmtBand(diem.preview)}
-                aria-label={`${skillLabel(cell.skill)} — band`} aria-invalid={loi?.o === 4 || haiKieu || undefined} aria-describedby={haiKieu ? 'hop-diem-hai-kieu' : undefined} disabled={busy}
+                aria-label={`${skillLabel(cell.skill)} — band`} aria-invalid={loi?.o === 4 || haiKieu || undefined} aria-describedby={haiKieu ? 'hop-diem-hai-kieu' : undefined} disabled={busy} readOnly={chiXem}
                 onChange={(e) => { setBandText(e.target.value); setLoi(null); }} />
               {/* Mũi tên kỳ vọng nằm TRONG ô (không đẩy ô Band lệch hàng với 4 tiêu chí). */}
               <span className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2"><MuiTenKyVong kq={soKyVong(bandSau, kvHien)} /></span>
@@ -328,15 +343,30 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
           </div>
         </div>
       )}
-      {(!vang || (nenCo && coDiemSau)) && nhapDuoc && (
+      {(!vang || (nenCo && coDiemSau)) && nhapDuoc && (goNx || doiNx ? (
         <label className="block">
           <span className="mb-1.5 flex items-baseline justify-between text-xs font-medium text-slate-300">
-            <span>{laW ? t('Nhận xét Task {nTask}', { nTask }) : t('Nhận xét')}</span>
+            <span>{nhanNx}</span>
             <DemChu n={nx.trim().length} toiDa={TRAN_CHU.nhanXetMt} />
           </span>
-          <textarea className="field w-full text-sm" rows={2} value={nx} disabled={busy}
+          <textarea className="field w-full text-sm" rows={2} value={nx} disabled={busy} autoFocus={!!cell.nhanXet?.trim()}
             placeholder={viDuNhanXet(cell.skill)} onChange={(e) => setNx(e.target.value)} />
         </label>
+      ) : (
+        <div className="text-[13px]">
+          <span className="mb-1 block text-xs font-medium text-slate-300">{nhanNx}</span>
+          <GiaTriSua kieu="chu" nhan={t('Sửa nhận xét')} onClick={() => setGoNx(true)}>
+            <span className="whitespace-pre-wrap break-words text-slate-200">{cell.nhanXet}</span>
+          </GiaTriSua>
+          <span className="block"><ChuDich anGoc chu={cell.nhanXet} nguon={nguonNx} /></span>
+        </div>
+      ))}
+      {/* N120: người không sửa được — nhận xét chỉ đọc + Dịch. */}
+      {!nhapDuoc && !!cell.nhanXet?.trim() && (
+        <div className="text-[13px]">
+          <span className="block text-xs font-medium text-slate-300">{nhanNx}</span>
+          <p className="m-0 mt-1 whitespace-pre-wrap break-words text-slate-200"><ChuDich chu={cell.nhanXet} nguon={nguonNx} /></p>
+        </div>
       )}
       {/* OV-13k: nhận xét riêng của GV phụ trách Speaking lớp — chỉ đọc ở hộp chấm (GV phụ trách ghi ở hồ sơ MT). */}
       {laS && cell.nhanXetPhuTrach && (
@@ -380,7 +410,12 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
 
   const nut = 'btn btn-sm max-sm:min-h-[44px]';
   const dangLuuChu = t('Đang lưu…');
-  const chan = ketThuc ? (
+  const chan = chiXem ? (
+    <>
+      <span className="flex-1" />
+      <button ref={nutHetRef} type="button" className={nut} onClick={onDong}>{t('Đóng')}</button>
+    </>
+  ) : ketThuc ? (
     <>
       <span className="flex-1" />
       <button ref={nutHetRef} type="button" className={`${nut} btn-primary`} onClick={ketThuc.nut?.onClick ?? onDong}>{ketThuc.nut?.nhan ?? t('Đóng')}</button>
@@ -423,7 +458,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
 
   /* Chủ SP 26/11: nút ⋯ ở đầu hộp — việc ít dùng của MỘT ô. Vắng · Bỏ vắng · Khôi phục là của chính hộp (cờ `cell`); Dời lịch · Huỷ điểm do nơi gọi báo
      (`thaoTacKyNang`, cờ máy chủ — BPXL / người không có quyền thì mục ẩn). Hết bài / vừa lưu: không menu. */
-  const menuDau: MucMenu[] = (ketThuc || daLuu ? [] : [
+  const menuDau: MucMenu[] = (ketThuc || daLuu || chiXem ? [] : [
     ...(nhanVang ? [{ key: 'vang', nhan: t('Vắng'), onChon: () => void gui([{ noShow: true }], onTiep ? () => onTiep(true, true) : onDong, 'khac') }] : []),
     ...(vang ? (cell.daChot!.goDuoc ? [{ key: 'bo-vang', nhan: t('Bỏ vắng'), onChon: () => void gui([{ noShow: false }], onDong, 'khac') }] : [])
       : [

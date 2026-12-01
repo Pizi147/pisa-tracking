@@ -1,8 +1,7 @@
 import { db, theoLo } from '../db.ts';
 import {
   NHOM_EM, PERMISSIONS, XU_LY_STATUS_LABEL, hanBaoPhHieuLuc, kindCuaBac, nhanLoaiXuLy, laDongLs, quaHanBaoPh, soTenVi,
-  type NhomEm, type TrangThaiVp,
-} from '../../../shared/domain/index.ts';
+  type NhomEm, type TrangThaiVp, soTenViet } from '../../../shared/domain/index.ts';
 import { VAI_PHIA_TVV, boVaiCx, can, duyetYThuc, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notFound } from '../util.ts';
@@ -301,7 +300,7 @@ export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()
   for (const x of dong) if (laDongLs(x)) soLs.set(x.studentId, (soLs.get(x.studentId) ?? 0) + 1);
   for (const x of tinhHinh) if (x.trangThai !== 'mo') soLs.set(x.studentId, (soLs.get(x.studentId) ?? 0) + 1);
   const theoHan = (a: DongEm, b: DongEm) => (a.han ?? a.hanXem ?? a.deXuat?.han ?? '9').localeCompare(b.han ?? b.hanXem ?? b.deXuat?.han ?? '9')
-    || a.ten.localeCompare(b.ten, 'vi');
+    || soTenViet(a.ten, b.ten);
   for (const k of NHOM_EM) nhom[k].sort(k === 'da_xu_ly' ? (a, b) => (b.xuLyGanNhat?.ngay ?? '').localeCompare(a.xuLyGanNhat?.ngay ?? '') : theoHan);
   return {
     classId, classCode: cls.code, homNay,
@@ -309,8 +308,8 @@ export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()
     canRecord: can(p, PERMISSIONS.VIOLATION_RECORD, { classId }),
     nhom,
     dongThoiGian: dong.slice(0, DONG_THOI_GIAN_TOI_DA),
-    choBaoPh: choBaoPh.sort((a, b) => (a.baoPh?.han ?? '').localeCompare(b.baoPh?.han ?? '') || a.ten.localeCompare(b.ten, 'vi')),
-    choThuHoi: choThuHoi.sort((a, b) => a.ten.localeCompare(b.ten, 'vi')),
+    choBaoPh: choBaoPh.sort((a, b) => (a.baoPh?.han ?? '').localeCompare(b.baoPh?.han ?? '') || soTenViet(a.ten, b.ten)),
+    choThuHoi: choThuHoi.sort((a, b) => soTenViet(a.ten, b.ten)),
     coTheDuyet,
     gvcn,
     /* G3-14: việc GVCN (xử lý / xem / ghi Đã thực hiện) là việc CỦA người xem khi người xem là GVCN lớp — như Công việc "Của tôi". */

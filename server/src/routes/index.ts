@@ -138,6 +138,7 @@ import * as xuatMtSvc from '../phanTich/xuatMt.ts';
 import * as hieuQuaPaSvc from '../phanTich/hieuQuaPa.ts';
 import * as yThucPhanTichSvc from '../phanTich/yThucPhanTich.ts';
 import * as giaoVienPtSvc from '../phanTich/giaoVien.ts';
+import * as vanHanhSvc from '../phanTich/vanHanh.ts';
 import * as baoCaoSvc from '../phanTich/baoCao.ts';
 import * as ketQuaThiSvc from '../phanTich/ketQuaThi.ts';
 import * as thiThatTkSvc from '../phanTich/thiThatThongKe.ts';
@@ -963,6 +964,20 @@ api.get('/phan-tich/giao-vien/o', requireAuth, wrap((req) => {
   if (gv == null) throw badRequest('Thiếu giáo viên.');
   return giaoVienPtSvc.oChiSoGv(principalOf(req), { ...filterPtGvOf(req), gv, cot: qStr(req, 'cot') ?? '' });
 }));
+/* BẢNG VẬN HÀNH (spec tuyến quá hạn mục 6, mockup v32): khoảng chung `kieu`/`tu`/`den` (vắng = các tuần của tháng hiện tại, N122 ①); `cn` vắng = mọi chi nhánh
+   trong phạm vi. Panel việc: `nguoi` = người · 0 = chưa có người giữ · vắng = Đang quá hạn cả phạm vi. */
+const filterVhOf = (req: Request) => {
+  const k = khoangOf(req) ?? khoangChiNhanhMacDinh(demoToday());
+  return { cn: soDuong(req.query.cn, 'cn'), tu: k.tu, den: k.den };
+};
+api.get('/phan-tich/van-hanh', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return vanHanhSvc.bangVanHanh(principalOf(req), filterVhOf(req));
+}));
+api.get('/phan-tich/van-hanh/viec', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return vanHanhSvc.viecVanHanh(principalOf(req), { ...filterVhOf(req), nguoi: req.query.nguoi === '0' ? 0 : soDuong(req.query.nguoi, 'nguoi') });
+}));
 /* OV-15e: Báo cáo (C24–C26) + Kết quả thi (C27) — bộ chọn thời gian chung (`kieu`/`tu`/`den`; vắng = 2 tuần vừa qua). */
 const filterBaoCaoOf = (req: Request) => {
   const k = khoangOf(req) ?? khoangTuUrl({ get: () => null }, demoToday());
@@ -1214,8 +1229,8 @@ api.get('/classes/:classId/bao-cao-ph/phan', requireAuth, wrap((req) => {
   return baoCaoPhSvc.phanBaoCaoPh(principalOf(req), pInt(req, 'classId'), typeof req.query.dot === 'string' ? req.query.dot : null, String(req.query.phan ?? ''));
 }));
 /** BAO-CAO-PH b: Excel một lớp (`em` vắng) hoặc một em — QL, Admin, TVV. BCPH-PDF: `kieu=pdf` → nội dung từng em, web dựng PDF. */
-api.get('/classes/:classId/bao-cao-ph/xuat', requireAuth, wrap((req) => xuatBaoCaoPhSvc.xuatLopBaoCaoPh(principalOf(req), pInt(req, 'classId'),
-  typeof req.query.dot === 'string' ? req.query.dot : null, toInt(req.query.em), req.query.kieu === 'pdf' ? 'pdf' : 'xlsx', req.query.diem !== '0')));   // diem=0: không ghi điểm cả tệp
+api.get('/classes/:classId/bao-cao-ph/xuat', requireAuth, wrap((req) => xuatBaoCaoPhSvc.xuatLopBaoCaoPhDich(principalOf(req), pInt(req, 'classId'),
+  typeof req.query.dot === 'string' ? req.query.dot : null, toInt(req.query.em), req.query.kieu === 'pdf' ? 'pdf' : 'xlsx', req.query.diem !== '0', req.query.goc === '1')));   // diem=0: không ghi điểm cả tệp · goc=1 (N120): bản gốc, không dịch
 /** BC-DOT-QL: QL / Quản trị / Admin bỏ hoặc thêm đợt Báo cáo PH (một lớp hoặc nhiều lớp cùng chi nhánh); Hoàn tác = khôi phục / xoá. */
 api.get('/bao-cao-ph/lop', requireAuth, wrap((req) => ({ rows: baoCaoPhSvc.lopChoQuyetDot(principalOf(req), qInt(req, 'branchId') ?? 0) })));
 api.post('/bao-cao-ph/dot', requireAuth, wrap((req) => doiDotBaoCaoPh(principalOf(req), req.body ?? {})));
@@ -1968,7 +1983,7 @@ api.put('/hoc-vien-lop/lich-thi/:cycleId', requireAuth, wrap((req) => {
 }));
 /** OV-15f (C31): Xuất Excel danh sách học viên — nhận chính danh sách em web đang hiện (kế thừa bộ lọc), kiểm quyền xem từng em. `xemTruoc` không ghi nhật ký. */
 /** BAO-CAO-PH b: Học viên & Lớp › Xuất Excel › mẫu Báo cáo PH — tập em đang hiện, chọn tháng; `xemTruoc` chỉ đếm. */
-api.post('/hoc-vien-lop/xuat-bao-cao-ph', requireAuth, wrap((req) => xuatBaoCaoPhSvc.xuatBaoCaoPhNhieu(principalOf(req), req.body ?? {})));
+api.post('/hoc-vien-lop/xuat-bao-cao-ph', requireAuth, wrap((req) => xuatBaoCaoPhSvc.xuatBaoCaoPhNhieuDich(principalOf(req), req.body ?? {})));
 api.post('/hoc-vien-lop/xuat', requireAuth, wrap((req) => xuatDsSvc.xuatDanhSach(principalOf(req), {
   ids: Array.isArray(req.body?.ids) ? req.body.ids.map(Number).filter((n: number) => Number.isInteger(n) && n > 0) : [],
   mau: req.body?.mau, cot: req.body?.cot, boLoc: req.body?.boLoc, pham: req.body?.pham, xemTruoc: !!req.body?.xemTruoc, sos: req.body?.sos,

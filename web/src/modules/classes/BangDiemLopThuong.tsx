@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useThamSoUrl } from '../../lib/quayLai.ts';
 import { ODiem } from '../../ui/ODiem.tsx';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
-import { ChipLoc, KHOI, MUC_H, TenEm, bamHang } from './BangHoSoLop.tsx';
+import { ChipLoc, KHOI, MUC_H, NutHoSoEm, TenEm, bamHang } from './BangHoSoLop.tsx';
 import { tachViec, viecCase, type CanHoTro, type CaseCua } from './BangCanHoTro.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { Empty, Skeleton, TargetText } from '../../ui/ui.tsx';
@@ -428,13 +428,13 @@ function MoRongThuong({ s, moc, mon, chot, ct, ds, homNay, coTheBaoCase, onThemC
             <span>{t('Chưa tải được chi tiết Case.')}</span>
             <button type="button" className="btn btn-sm ml-auto" onClick={chot.reload}>{t('Thử lại')}</button>
           </div>
-        ) : kn && (
+        ) : !kn ? <NutHoSoEm id={s.id} xemHoSo={s.xemHoSo} ds={ds} coTheBaoCase={coTheBaoCase} onThemCase={onThemCase} /> : (
           <div className="grid gap-3 border-t pt-3" style={{ borderColor: 'var(--line)' }}>
             <div className="flex flex-wrap items-center gap-2.5">
               <h5 className="m-0 text-[14px] font-bold text-slate-100">{kn === 'chung' ? hangChung?.tenDu : tenMon(ct, kn)}</h5>
               {nguoiPa && <span className={TAG_PHU} style={{ borderColor: 'var(--line-strong)' }}>{t('phụ trách')} <b>{nguoiPa}</b></span>}
               <span className="ml-auto flex gap-2 max-sm:ml-0 max-sm:w-full">
-                <Link className={`${NUT} no-underline`} to={duongHoSoHocVien(s.id)} state={{ ds }}>{t('Hồ sơ HV ›')}</Link>
+                {s.xemHoSo !== false && <Link className={`${NUT} no-underline`} to={duongHoSoHocVien(s.id)} state={{ ds }}>{t('Hồ sơ HV ›')}</Link>}
                 {c0 ? <button type="button" className={`${NUT} btn-primary`} onClick={() => onMo({ caseId: c0.id })}>{t('Xem chi tiết')}</button>
                   : coTheBaoCase && <button type="button" className={NUT} onClick={onThemCase}>+ Case</button>}
               </span>

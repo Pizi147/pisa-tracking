@@ -1,4 +1,5 @@
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, theoLoJson, tx } from '../db.ts';
+import { banGiaoCaseCho } from '../cases/hanChuyenLop.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { LO_HANG_LOAT_EM, kyThiCuaChuongTrinh, chuTargetKck, ghepMucTieu, tachMucTieu, laBandLenh, laLienTuc, PERMISSIONS, coPhieu, canLopDich, hanBanGiaoLenh, khacGoiY, mocLoTrinh, kiemDongChuyenTiep, kiemDongLenh, targetLenFt, tuanHopLe, tuanLich, type DemChotLoTrinh, type Huong, type HuongLenh, type MucTieuLenh, type ProgrammeCode } from '../../../shared/domain/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
@@ -674,6 +675,8 @@ export function quetLenhDenHan(homNay = demoToday()): void {
     batDauHenDenHan(homNay);
     /* PC-GV-A: lịch đổi phân công GV tới tuần hiệu lực — cùng lượt quét (lỗi đã bắt trong hàm). */
     quetDoiDenHan(homNay);
+    /* N83: lưới an toàn "Case chờ chuyển" (không giới hạn ngày; chỉ mục `idx_viec_han_lan`, thường 0 dòng) — đường ghi bước Case đã chuyển ngay. */
+    try { banGiaoCaseCho(); } catch (e) { console.error('[case-cho-chuyen] quét khi đọc', e); }
   });
   /* LOP-TRONG: lớp trống 7 ngày tự Kết thúc — mỗi ngày một lần (0 câu khi đã quét hôm nay), SAU lệnh tới hạn (lớp vừa nhận / vừa chuyển hết em). */
   try { quetLopTrong(homNay); } catch (e) { console.error('[lop-trong] quét', e); }

@@ -123,7 +123,7 @@ export const nhanOChu = (p: Pick<PhanBc, 'khoa'>): string => (p.khoa === 'chung'
  * `diemSua`: điểm sửa tay — số, hoặc (FT, chủ SP 07/11) CHỮ tự do như mẫu PDF ("6.5 - 7.0"); cột REAL của SQLite giữ chữ dạng TEXT.
  */
 /** `boDiem` (BC-PH-KY-NANG, chủ SP 28/11): GV chọn "Không ghi điểm" — tệp xuất để trống ô điểm phần này; điểm gốc / sửa tay giữ để bật lại. */
-export type BanGhiBc = { muc: Record<string, MucBc>; datSan: string[]; chu: string; diemSua: number | string | null; boDiem?: boolean };
+export type BanGhiBc = { muc: Record<string, MucBc>; datSan: string[]; chu: string; diemSua: number | string | null; boDiem?: boolean; /** N120: id dòng `bao_cao_ph` — nguồn nút Dịch. */ id?: number };
 
 /**
  * Em ĐỦ ở một phần: ô chữ không trống. BC-PH-KY-NANG (chủ SP 28/11 "GV cũng có quyền lựa chọn không chọn mức độ tiêu chí, nhưng vẫn cần thể hiện là nên chọn"):

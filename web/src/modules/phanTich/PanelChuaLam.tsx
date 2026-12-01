@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { addDaysIso, duongHoSoGv, ngay, TAB_VIEC_HAN, TAB_VIEC_HAN_LABEL, type DongViecHan } from '@shared/domain/index.ts';
+import { addDaysIso, duongHoSoGv, ngay, TAB_VIEC_HAN, TAB_VIEC_HAN_LABEL, type DongViecHan, soTenViet } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
@@ -78,7 +78,7 @@ export function PanelChuaLam({ nguon, tab: tabDau, tieuDe, ngCanh, onDong }: { n
   const ds = theoTab(tab);
   const nhom = new Map<number, { ten: string; ds: DongViecHan[] }>();
   for (const r of rieng(ds)) (nhom.get(r.gvId!) ?? nhom.set(r.gvId!, { ten: r.gv ?? '', ds: [] }).get(r.gvId!)!).ds.push(r.dongViec);
-  const nhomDs = [...nhom].sort((a, b) => a[1].ten.localeCompare(b[1].ten, 'vi'));
+  const nhomDs = [...nhom].sort((a, b) => soTenViet(a[1].ten, b[1].ten));
   const sc = ds.filter((r) => r.dongViec.sChung).map((r) => r.dongViec);
   const soTab = (k: TabChuaLam) => rieng(theoTab(k)).length;
   const donVi = tab === 'cham' ? t('bài') : t('việc');

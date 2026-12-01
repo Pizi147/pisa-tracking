@@ -15,7 +15,7 @@ import { demoToday } from '../demoConfig.ts';
 import {
   activeAt, bangLop, can, classScopeSql, coVaiCx, defaultWorkScope, editableSkills, laHeadHoacQt, isCoreTeacherOf, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, mySkills, scopeLichTest, scopeXemLuotCham, type Principal,
 } from '../permissions.ts';
-import { ASSESSED_SKILLS, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest } from '../../../shared/domain/index.ts';
+import { ASSESSED_SKILLS, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest, soTenViet } from '../../../shared/domain/index.ts';
 import { classScoreSheet, conBaiCanCham, listAttempts, type MonDoiLich } from '../fasttrack/attempts.ts';
 import { pendingMovesFor } from '../fasttrack/absence.ts';
 import { LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
@@ -49,7 +49,7 @@ export function dsTvvTrongPhamVi(p: Principal, o: { id?: number; branchId?: numb
   const ds = db().prepare(`SELECT DISTINCT u.id, u.full_name AS ten FROM users u JOIN user_roles ur ON ur.user_id = u.id AND ur.status = 'active'
       JOIN roles r ON r.id = ur.role_id AND r.key = 'consultant'
      WHERE u.status = 'active' AND u.approval_state = 'approved'${dk.map(([x]) => ` AND ${x}`).join('')}`).all(...dk.map(([, v]) => v)) as { id: number; ten: string }[];
-  return ds.sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
+  return ds.sort((a, b) => soTenViet(a.ten, b.ten));
 }
 export const tenTvvTrongPhamVi = (p: Principal, id: number): string | null => dsTvvTrongPhamVi(p, { id })[0]?.ten ?? null;
 export function tvvLoc(p: Principal, raw: string | null | undefined): number | null {

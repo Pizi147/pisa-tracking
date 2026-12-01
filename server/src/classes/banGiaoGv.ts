@@ -7,8 +7,7 @@
 import { DS_JSON, db, theoLoJson, tx } from '../db.ts';
 import {
   PERMISSIONS, hanBanGiaoGv, laCapBanGiao, nguoiVietBanGiao, nhanCotBg, tenMon,
-  type PhieuBanGiaoGvDto, type SlotPhanCong, type TuDien,
-} from '../../../shared/domain/index.ts';
+  type PhieuBanGiaoGvDto, type SlotPhanCong, type TuDien, soTenViet } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { boVaiBpxl, boVaiCx, can, type Principal } from '../permissions.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
@@ -206,7 +205,7 @@ function emCuaPhieu(b: any): { ds: { id: number; ten: string }[]; chup: Record<s
   theoLoJson(ids, (json) => {
     for (const r of db().prepare(`SELECT id, full_name FROM students WHERE id IN (${DS_JSON})`).all(json) as any[]) ten.set(r.id, r.full_name);
   });
-  return { ds: ids.map((id) => ({ id, ten: ten.get(id) ?? '' })).sort((a, c) => a.ten.localeCompare(c.ten, 'vi')), chup };
+  return { ds: ids.map((id) => ({ id, ten: ten.get(id) ?? '' })).sort((a, c) => soTenViet(a.ten, c.ten)), chup };
 }
 
 /** ĐỌC PHIẾU (`GET /ban-giao-gv/:id`). Trước xác nhận: người viết + QL (+ GV cũ); sau: ai xem được học viên lớp đó. Số câu không theo số em. */

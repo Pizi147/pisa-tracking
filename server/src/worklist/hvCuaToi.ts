@@ -11,7 +11,7 @@
  */
 import { CASE_THAT } from '../cases/sosState.ts';
 import { db } from '../db.ts';
-import { PERMISSIONS, VIOLATION_CATEGORY_LABEL, dauNgayVnUtc, thangKeTiep } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, VIOLATION_CATEGORY_LABEL, dauNgayVnUtc, thangKeTiep, soTenViet } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { boLopCu, can, laTvvCuaEm, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { mondayOf } from '../platform/week.ts';
@@ -178,6 +178,6 @@ export function emCuaTvv(p: Principal, f: { tvv?: number | null } = {}): { tvv: 
     for (const { c } of loTrinhChoKetQuaThi(demoToday())) { const x = em.get(c.student_id); if (x) x.choKq = true; }
     for (const c of choBuocTiep()) { const x = em.get(c.student_id); if (x) x.choBuocTiep = true; }
   }
-  const ds = [...em.values()].sort((a, b) => a.ten.localeCompare(b.ten, 'vi') || a.id - b.id);
+  const ds = [...em.values()].sort((a, b) => soTenViet(a.ten, b.ten) || a.id - b.id);
   return { tvv, em: ds, ...(minh && laTvv(p) ? { chiSo: tongQuanTvv(p) } : {}) };
 }

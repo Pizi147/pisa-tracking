@@ -7,6 +7,21 @@ import { t } from '@shared/i18n/index.ts';
 
 export type { DinhNghiaCot as CotBang } from '@shared/domain/index.ts';
 
+/** N123 (chủ SP 02/12): xếp theo cột — CHỈ Bảng vận hành + Phân tích GV (ngoại lệ của luật "tiêu đề chỉ nhận chữ"). `cot` = key đang xếp. */
+export type XepBang = { cot: string; chieu: 'tang' | 'giam'; duoc: readonly string[]; onXep: (key: string) => void };
+
+/** Nút xếp trong tiêu đề cột (mockup v32 `.nut-xep`): chữ tiêu đề như cũ, rê gạch chân; đang xếp → chữ đậm + ▲ / ▼. Dùng cả hàng nút xếp 375. */
+export function NutXep({ nhan, phu, dang, chieu, onClick, className = '' }: { nhan: ReactNode; phu?: ReactNode; dang: boolean; chieu: 'tang' | 'giam'; onClick: () => void; className?: string }) {
+  return (
+    <button type="button" onClick={onClick}
+      aria-label={`${t('Xếp theo cột {cot}', { cot: typeof nhan === 'string' ? nhan : '' })}${dang ? (chieu === 'tang' ? `, ${t('đang tăng dần')}` : `, ${t('đang giảm dần')}`) : ''}`.trim()}
+      className={`nut-xep inline-grid cursor-pointer gap-0 rounded border-0 bg-transparent px-1 py-0.5 text-[length:inherit] leading-[1.3] [font-weight:inherit] hover:text-[color:var(--text)] hover:underline hover:underline-offset-[3px] ${dang ? 'text-[color:var(--text)]' : 'text-inherit'} ${className}`}>
+      <span className="whitespace-nowrap">{nhan}{dang && <span aria-hidden className="ml-1 text-xs text-[color:var(--accent)]">{chieu === 'tang' ? '▲' : '▼'}</span>}</span>
+      {phu && <small className="block text-xs font-normal text-[color:var(--text-faint)]">{phu}</small>}
+    </button>
+  );
+}
+
 /** Ranh giới nhóm cột (`vienNhom`) cho hàng tự vẽ (`hangRieng` → `OBang`) — vạch nhóm chạy suốt bảng như hàng do `Bang` vẽ. */
 const VienNhom = createContext<ReadonlyMap<string, 'dau' | 'cuoi' | 'ca'>>(new Map());
 
@@ -14,10 +29,10 @@ const VienNhom = createContext<ReadonlyMap<string, 'dau' | 'cuoi' | 'ca'>>(new M
  * MỘT BẢNG CHO CẢ HỆ (BANG-0, 04 mục 6). `<table>` chỉ được viết ở đây (phép kiểm BANG-3). Kiểu cột (`shared/domain/bang.ts`) quyết định
  * căn + rộng px, gắn CÙNG `data-kieu` lên `th` và `td` → CSS `.bang [data-kieu]` căn cả hai, tiêu đề và ô không thể lệch.
  * Hàng 44 px (một dòng) / 64 px (ô nào có dòng phụ `data-phu-odiem` — `phuCua` hoặc `ODiem`), mọi ô thẳng TÂM dọc (NH9 24/11, thay "chung đường cơ sở"). Công cụ (lọc, Xuất…) ở NGOÀI khung, trên viền bảng.
- * Tiêu đề chỉ nhận chữ (`nhan`, `phu`) — cấm ô nhập / nút trong `th`. < 640 px: thẻ từ cùng định nghĩa cột.
+ * Tiêu đề chỉ nhận chữ (`nhan`, `phu`) — cấm ô nhập / nút trong `th`; NGOẠI LỆ duy nhất: nút xếp cột (`xep`, N123). < 640 px: thẻ từ cùng định nghĩa cột.
  * Hàng bấm được (`onHang`) = `.bam` + Enter; đang mở = `.dang-mo`; bảng ≥ 8 cột không bấm = dò hàng `.do-hang`.
  */
-export function Bang<H>({ ten, cot, hang, khoa, oCua = () => null, phuCua, congCu, onHang, dangMo, rong, day, chat, hangRieng, cuoi, the375 = true, dinh, khung = true, deu, lopHang, sauThe, theRieng, theLuoi }: {
+export function Bang<H>({ ten, cot, hang, khoa, oCua = () => null, phuCua, congCu, onHang, dangMo, rong, day, chat, hangRieng, cuoi, the375 = true, dinh, khung = true, deu, lopHang, sauThe, theRieng, theLuoi, xep }: {
   /** Tên bảng cho trình đọc màn + công cụ đo `do-bang`. */
   ten: string;
   cot: readonly DinhNghiaCot[];
@@ -58,6 +73,8 @@ export function Bang<H>({ ten, cot, hang, khoa, oCua = () => null, phuCua, congC
    * mẫu 12 (chỉ khi thẻ có mẫu) — nhãn gãy 2 dòng thì số vẫn thẳng hàng; > 4 cột số → 3 cột / hàng. Cột chữ (`chu`, vd SOS) nằm hàng riêng dưới lưới.
    */
   theLuoi?: boolean;
+  /** N123: tiêu đề cột trong `xep.duoc` là nút xếp (+ `aria-sort` cột đang xếp). */
+  xep?: XepBang;
 }) {
   const rongCua = (c: DinhNghiaCot) => (deu && c.rong ? c.rong : rongCot(c, cot));
   const dienThoai = useDienThoai();
@@ -153,8 +170,11 @@ export function Bang<H>({ ten, cot, hang, khoa, oCua = () => null, phuCua, congC
             <tr>
               {cot.map((c) => (
                 <th key={c.key} scope="col" data-kieu={c.kieu} data-linh={c.linhHoat || undefined} data-tinh={c.tinh || undefined} data-tach={c.tach || undefined} data-sang={c.sang || undefined} data-vn={vien.get(c.key)} title={c.goiY}
+                  aria-sort={xep?.cot === c.key ? (xep.chieu === 'tang' ? 'ascending' : 'descending') : undefined}
                   className={`th ${c.kieu === 'ten' ? 'sticky-col' : ''}`}>
-                  {c.nhan}{c.dv && <span className="bang-dv"> · {c.dv}</span>}{c.phu && <span className="bang-chu-thich"> {c.phu}</span>}
+                  {xep?.duoc.includes(c.key)
+                    ? <NutXep nhan={c.nhan} phu={c.dv} dang={xep.cot === c.key} chieu={xep.chieu} onClick={() => xep.onXep(c.key)} className={c.kieu === 'ten' ? 'justify-items-start text-left' : 'justify-items-center'} />
+                    : <>{c.nhan}{c.dv && <span className="bang-dv"> · {c.dv}</span>}{c.phu && <span className="bang-chu-thich"> {c.phu}</span>}</>}
                 </th>
               ))}
             </tr>

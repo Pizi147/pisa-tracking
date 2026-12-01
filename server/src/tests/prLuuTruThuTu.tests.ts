@@ -48,7 +48,7 @@ export async function runPrLuuTruThuTuTests(t: { check: any; assert: any; conn: 
     for (let i = 1; i < hv.length; i++) {
       const a = hv[i - 1]; const b = hv[i];
       const sai = (viTri.get(a.lopCuoi) as number) > (viTri.get(b.lopCuoi) as number)
-        || (a.lopCuoi === b.lopCuoi && a.fullName.localeCompare(b.fullName, 'vi') > 0);
+        || (a.lopCuoi === b.lopCuoi && d.soTenViet(a.fullName, b.fullName) > 0);
       assert(!sai, `HV lệch: ${a.fullName} (${a.lopCuoi}) trước ${b.fullName} (${b.lopCuoi})`);
     }
   }));

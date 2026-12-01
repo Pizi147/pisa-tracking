@@ -1,6 +1,6 @@
 import { db, tx } from '../db.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
-import { laVaiQuanLy, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, STUDENT_STATUSES, luatDoiLop, NGAY_SINH_TOI_THIEU, docEmail, docNgayNhap, type LoaiLop, type ProgrammeCode, CHI_SUA_THONG_TIN, LIEN_HE_TOI_DA, NHAN_LIEN_HE, docSoDienThoai, CAU_KET_THUC_CHUYEN_LOP, CAU_LO_TRINH_MOI_LUU_TRU, TRUONG_LIEN_HE, coONhapLienHe } from '../../../shared/domain/index.ts';
+import { laVaiQuanLy, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, STUDENT_STATUSES, luatDoiLop, NGAY_SINH_TOI_THIEU, docEmail, docNgayNhap, type LoaiLop, type ProgrammeCode, CHI_SUA_THONG_TIN, LIEN_HE_TOI_DA, NHAN_LIEN_HE, docSoDienThoai, CAU_KET_THUC_CHUYEN_LOP, CAU_LO_TRINH_MOI_LUU_TRU, TRUONG_LIEN_HE, coONhapLienHe, soTenViet } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, kiemKieuO, normalizeName, notFound, nowIso, loi } from '../util.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
@@ -510,7 +510,7 @@ export function hocLai(p: Principal, studentId: number, o: {
     }
     datLaiHanCase(studentId, date);
     /* CV-LOI: Học lại (lớp mới hoặc khôi phục lớp cũ) — Case chưa có người phụ trách của em gán theo lớp đang học, cùng giao dịch. */
-    ganChuCaseThieu({ studentIds: [studentId], actorId: p.userId, luc: nowIso() });
+    ganChuCaseThieu({ studentIds: [studentId], actorId: p.userId, luc: nowIso(), ngay: date });
     const journeyId = addJourney({
       studentId, cycleId, eventType: 'resume', eventDate: date, title: 'Học lại',
       detail: [lyDo, lopMoi ? `sang lớp ${lopMoi.code}` : null].filter(Boolean).join(' — ') || null, createdBy: p.userId,
@@ -886,7 +886,7 @@ export function dsTvv(studentId: number | null, branchId?: number | null): { id:
     if (cn != null && r.branch_id === cn) x.cung = true;
     nguoi.set(r.id, x);
   }
-  return [...nguoi.values()].filter((x) => cn == null || x.cung).sort((a, b) => a.ten.localeCompare(b.ten, 'vi'))
+  return [...nguoi.values()].filter((x) => cn == null || x.cung).sort((a, b) => soTenViet(a.ten, b.ten))
     .map((x) => ({ id: x.id, ten: x.ten, phu: ['TVV', ...(x.cns.length ? x.cns : ['toàn hệ thống'])].join(' · ') }));
 }
 

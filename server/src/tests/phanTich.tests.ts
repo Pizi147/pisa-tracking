@@ -55,7 +55,7 @@ export async function runPhanTichTests(t: YThucTestKit) {
     eq(g('goc=van-de').goc, 'tong-hop', 'van-de (đã bỏ) → Test + SOS');
     eq(g('goc=danh-sach&hang-doi=can-ho-tro-2-lan').goc, 'tong-hop', 'danh-sach đã bỏ (PR-Pb2-a)');
     /* OV-15e (C28, plan §7): sáu tab, Báo cáo đầu. */
-    eq([...d.GOC_NHIN], ['bao-cao', 'ket-qua-thi', 'tong-hop', 'giao-vien', 'y-thuc'], 'đúng thứ tự (Phân tích V2: Chi nhánh · Thi thật · SOS · Giáo viên · Ý thức)');
+    eq([...d.GOC_NHIN], ['bao-cao', 'ket-qua-thi', 'tong-hop', 'giao-vien', 'y-thuc', 'van-hanh'], 'đúng thứ tự (Phân tích V2: Chi nhánh · Thi thật · SOS · Giáo viên · Ý thức · Bảng vận hành)');
     eq(d.GOC_NHIN_LABEL['tong-hop'], 'SOS', 'nhãn');
   });
 

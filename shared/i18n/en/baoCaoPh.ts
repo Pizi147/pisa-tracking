@@ -147,6 +147,9 @@ export const EN_BAO_CAO_PH = {
   'Không cần báo cáo': 'No report needed',
   'Cả HV': 'Whole student',
   'Ghi điểm': 'Include scores',
+  /* N120: xuất mặc định bản dịch Việt. Giao diện tiếng Anh: ô vẫn nghĩa "giữ chữ gốc GV viết". */
+  'Bản gốc tiếng Anh': 'Original English text',
+  '{n} đoạn chưa dịch được, giữ bản gốc': '{n} passages not translated, original kept',
   'nên chọn': 'recommended',
   'Ghi điểm vào báo cáo': 'Include score in report',
   'Không ghi vào báo cáo': 'Not in report',

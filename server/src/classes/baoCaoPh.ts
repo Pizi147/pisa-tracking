@@ -322,7 +322,7 @@ export function nguoiPhanDot(dong: readonly DongPcBc[], d: Pick<DotBc, 'loai' | 
 }
 
 const docBanGhi = (r: any): BanGhiBc => ({
-  muc: r.muc ? JSON.parse(r.muc) : {}, datSan: r.dat_san ? JSON.parse(r.dat_san) : [], chu: r.chu ?? '', diemSua: r.diem_sua ?? null, boDiem: !!r.bo_diem,
+  id: r.id, muc: r.muc ? JSON.parse(r.muc) : {}, datSan: r.dat_san ? JSON.parse(r.dat_san) : [], chu: r.chu ?? '', diemSua: r.diem_sua ?? null, boDiem: !!r.bo_diem,
 });
 
 export function chonDot(ds: readonly DotBc[], ma: string | null | undefined, homNay: string): DotBc {
