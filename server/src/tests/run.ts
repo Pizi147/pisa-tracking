@@ -9814,6 +9814,9 @@ await runPrAuViecLopCuTests({ check, assert, assertThrows, conn, P, TODAY } as a
 // ==================================================================== SUA-N71 (rà 25/11 PR 3: nợ điểm theo người lúc thi · sổ cùng bộ lọc Công việc)
 const { runPrSuaN71Tests } = bocTep('prSuaN71', await import('./prSuaN71.tests.ts'));
 await runPrSuaN71Tests({ check, assert, conn, P, TODAY } as any);
+// ==================================================================== MT-CU-CHUYEN-LOP (chủ SP 02/12: MT cũ đi theo HV sang lớp FT mới)
+const { runPrMtCuChuyenLopTests } = bocTep('prMtCuChuyenLop', await import('./prMtCuChuyenLop.tests.ts'));
+await runPrMtCuChuyenLopTests({ check, assert, conn, P, TODAY } as any);
 const { runPrLuuTruDongTests } = bocTep('prLuuTruDong', await import('./prLuuTruDong.tests.ts'));
 await runPrLuuTruDongTests({ check, assert, conn, P, TODAY } as any);
 // ==================================================================== BAOPH-0 (N72 ⑤ ⑥ C8: việc TVV báo PH mọi nguồn · giao việc Ý thức)
