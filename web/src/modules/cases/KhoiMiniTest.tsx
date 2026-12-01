@@ -17,7 +17,7 @@ export function tyLeMiniTest(dung: string, tong: string): number | null {
   return d / n;
 }
 /** Chỉ để HIỆN: % cắt xuống một chữ số (69,98 % → 69,9 %, không làm tròn lên qua ngưỡng). */
-const chuPt = (r: number) => { const x = Math.floor(r * 1000 + 1e-9) / 10; return Number.isInteger(x) ? String(x) : x.toFixed(1).replace('.', ','); };
+const chuPt = (r: number) => String(Math.floor(r * 1000 + 1e-9) / 10).replace('.', ',');
 
 /**
  * N126 ㉓ (mockup v30 d5b): khối Mini Test trong thẻ PA Bổ trợ miễn phí — việc "Ghi Mini Test" mở thẳng khối này, không phụ thuộc ngày ghi kỳ.
