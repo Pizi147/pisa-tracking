@@ -23,7 +23,7 @@ export const EN_GD21 = {
   'Sao chép việc quá hạn của {gv} để nhắn': 'Copy {gv}’s overdue items to message',
   'Đã chép': 'Copied',
   'Dòng <b>Sắp tới</b>: việc trong 7 ngày tới — bấm số mở hộp nhỏ; chưa tính vào số việc.': 'The <b>Coming up</b> row: tasks in the next 7 days — click a number for a small box; not counted yet.',
-  'Panel Case có dải bốn bước (Chờ mô tả · Chờ chọn PA · Đang chạy · Chờ kết quả cuối): bấm bước để lọc, <b>Bỏ lọc bước</b> về bộ lọc ban đầu. Panel <b>Bài quá hạn</b> theo GV có biểu tượng hai tờ giấy: chép chữ nhắc GV để dán Zalo (không có tên học viên).': 'The Case panel has a four-step strip (Awaiting description · Awaiting PA choice · Running · Awaiting final result): click a step to filter, <b>Clear step filter</b> returns to the original filter. The overdue panel per teacher has a two-sheets icon: copies a reminder text to paste in Zalo (no student names).',
+  'Panel Case: bấm một bước ở dải bước để lọc, <b>Bỏ lọc bước</b> để về. Panel <b>Bài quá hạn</b>: nút chép chữ nhắc GV (không tên HV).': 'Case panel: click a step in the step strip to filter, <b>Clear step filter</b> to go back. <b>Overdue tests</b> panel: copy button for a reminder to the teacher (no student names).',
   '{gv} · {n} bài quá hạn (tới {ngay})': '{gv} · {n} overdue (to {ngay})',
   '{gv} · {n} {dv} quá hạn (tới {ngay})': '{gv} · {n} {dv} overdue (to {ngay})',
   'Không chép được — bôi đen rồi nhấn Ctrl + C': 'Could not copy — select the text and press Ctrl + C',

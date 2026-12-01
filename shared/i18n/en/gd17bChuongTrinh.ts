@@ -6,6 +6,6 @@ export const EN_GD17B_CHUONG_TRINH = {
   'Còn dùng': 'In use',
   'Đã bật lại {ten}': 'Re-enabled {ten}',
   'Đã ngừng dùng {ten}': 'Stopped using {ten}',
-  'Tab <b>Chương trình</b>: bấm thẳng ô Tên · Môn · Đạt từ · Độ dài · Mốc Test để sửa tại chỗ; công tắc <b>Còn dùng</b> (có Hoàn tác).': 'Tab <b>Programmes</b>: click a Name · Subjects · Pass from · Length · Test dates cell to edit in place; <b>In use</b> switch (with Undo).',
+  'Tab <b>Chương trình</b>: bấm ô để sửa tại chỗ; công tắc <b>Còn dùng</b> (có Hoàn tác).': '<b>Programmes</b> tab: click a cell to edit in place; <b>In use</b> toggle (undoable).',
   '<b>+ Chương trình</b>: tạo mới trong panel.': '<b>+ Programme</b>: create in the panel.',
 } satisfies Record<string, Dich>;
