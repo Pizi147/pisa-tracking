@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { KhungPanel, KhungTrongCot } from '../../ui/KhungPanel.tsx';
 import { useSession } from '../../lib/session.tsx';
+import { useLoiForm } from '../../ui/loiForm.tsx';
+import { phimHangTab } from '../../ui/HangTab.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { NganCase } from '../students/NganCase.tsx';
 import { XacNhanPaLo } from './XacNhanPaLo.tsx';
@@ -86,9 +88,10 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   ) : em ? (
     <>
       {cacCase.length > 1 && (
-        <div className="cs-lo-tab" role="tablist" aria-label={t('Kỹ năng')}>
+        <div className="cs-lo-tab" role="tablist" aria-label={t('Kỹ năng')} onKeyDown={phimHangTab}>
           {cacCase.map((x) => (
-            <button key={x.key} type="button" role="tab" aria-selected={x.key === em.key} className="cs-lo-tab-o" onClick={() => setChon(x.key)}>
+            <button key={x.key} type="button" role="tab" aria-selected={x.key === em.key} tabIndex={x.key === em.key ? 0 : -1} className="cs-lo-tab-o"
+              onClick={() => setChon(x.key)} onFocus={() => setChon(x.key)}>
               <b>{x.kn ? skillLabel(x.kn) : x.conTen}</b><span>{t(x.group === 'no_plan' || x.group === 'xac_nhan_pa' ? 'Phương án' : x.group === 'ghi_ket_qua_pa' ? 'Kết quả PA' : x.group === 'mini_test' ? 'Mini Test' : 'Mô tả Case')}</span>{xong.has(x.key) && <span className="text-ok" aria-hidden> ✓</span>}
             </button>
           ))}
@@ -143,11 +146,12 @@ function GhiNhanh({ ds, onThoi, onDaLuu }: { ds: Em[]; onThoi: () => void; onDaL
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<Record<string, string>>({});
   const [daBam, setDaBam] = useState(false);
+  const lf = useLoiForm();
   const n = note.trim().length;
   const thieu = !outcome ? t('Chọn Tiến triển') : n < NHAN_XET_TOI_THIEU ? t('Nhận xét cần ít nhất {n} ký tự', { n: NHAN_XET_TOI_THIEU })
     : n > TRAN_CHU.ketQuaPa ? t('Tối đa {toiDa} ký tự (đang có {n})', { toiDa: TRAN_CHU.ketQuaPa, n }) : null;
   const gui = async () => {
-    setDaBam(true);
+    setDaBam(true); lf.bam();
     if (thieu || !ds.length) return;
     setBusy(true);
     const loiMoi: Record<string, string> = {};

@@ -490,7 +490,7 @@
   @media (max-width: 639px) { .hop-chon-o { min-height: 44px; } }
   @media (max-width: 639px) {
     .cs-mach > .muc.cs-buoc { padding-left: 34px; }
-    .cs-hop-nhan { width: 100%; }
+    .cs-hop-nhan { width: auto; }
   }
   /* CV-3b (mockup v30 d4 · d4b · d5c): khung lô Case — danh sách "HV · n" trái (dòng chọn vạch nhấn trái + nền nhạt), thân Case phải; tab kỹ năng đầu thân. */
   .cs-lo { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -508,7 +508,11 @@
   .cs-lo-tab-o[aria-selected='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--text); }
   @media (max-width: 639px) {
     .cs-lo { grid-template-columns: minmax(0, 1fr); }
-    .cs-lo-ds { position: static; }
+    /* 375 (mockup d4b): HV thành hàng chip xuống dòng — không cột dọc đẩy thân Case xuống. */
+    .cs-lo-ds { position: static; display: flex; flex-wrap: wrap; gap: 8px; border: 0; background: none; overflow: visible; }
+    .cs-lo-dau { display: none; }
+    .cs-lo-hv { padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
+    .cs-lo-ten { flex: none; }
     .cs-lo-tab-o { min-height: 44px; }
   }
   .ds-pa { display: grid; gap: 10px; }

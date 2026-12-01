@@ -1,6 +1,10 @@
 /** CV-3 (N106 — mockup v30 d4–d6): Case một mạch — thanh chặng, dải điểm, khung lô. Khoá = chữ Việt trên web. */
 export const EN_CV_3 = {
-  'Mini Test': 'Mini Test',
+  'Bấm <b>Lưu</b>; chưa xong: <b>Lưu nháp</b>.': 'Click <b>Save</b>; not done yet: <b>Save draft</b>.',
+  'PA tới kỳ ghi (từ Chủ nhật trước hạn); nhiều HV gộp một khung.': 'An action is due for its period (from the Sunday before); several students share one panel.',
+  'Chọn HV; chọn <b>Tiến triển (2 tuần)</b>, gõ <b>Nhận xét</b>.': 'Pick a student; choose <b>Progress (2 weeks)</b>, type a <b>Comment</b>.',
+  'Nhiều HV: tick HV → <b>Ghi nhanh HV đã chọn</b>.': 'Several students: tick them → <b>Quick entry for selected</b>.',
+  'Mini Test': 'Mini test',
   'chờ mô tả': 'awaiting description',
   'MT trước': 'Previous MT',
   'Phương án · {n}': 'Actions · {n}',
