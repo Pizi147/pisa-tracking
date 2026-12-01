@@ -36,7 +36,7 @@ const LO_TOI_DA = 200;
 export type EmLo = {
   studentId: number; ten: string; nhom: NhomEm | null;
   bac: number; bacNhan: string | null; keTiep: { nhan: string; bac: number };
-  xuLy: { duoc: boolean; lyDo: ChuKhoa | null; soViPham: number; tomTat: string };
+  xuLy: { duoc: boolean; lyDo: ChuKhoa | null; soViPham: number; tomTat: string; ids: number[] };
   ghiNhan: { duoc: boolean; lyDo: ChuKhoa | null; soMoi: number };
   /** `khai`: bậc đã khai của chuỗi (0 = "Chưa có xử lý vi phạm"), null = chưa khai. N70 `cho`: yêu cầu sửa bậc đang chờ Head (bậc xin · hạn duyệt). */
   capBac: { duoc: boolean; lyDo: ChuKhoa | null; khai: number | null; luc: string | null; cho: { id: number; bac: number; han: string | null } | null };
@@ -112,7 +112,7 @@ export function loYThucLop(p: Principal, classId: number): BangLo {
       studentId: sid, ten: hv.get(sid)?.full_name ?? '', nhom: e.nhom,
       bac: e.bac, bacNhan: e.bac > 0 ? nhanLoaiXuLy(kindCuaBac(e.bac)) : null,
       keTiep: { nhan: nhanLoaiXuLy(e.keTiep.kind), bac: e.keTiep.bac },
-      xuLy: { duoc: !lx, lyDo: lx, soViPham: tick.length, tomTat: tomTat(e, tick) },
+      xuLy: { duoc: !lx, lyDo: lx, soViPham: tick.length, tomTat: tomTat(e, tick), ids: tick },   // TEP-XU-LY lô: id vi phạm trong đợt → khối Tệp của HV
       ghiNhan: { duoc: !lg, lyDo: lg, soMoi: viPhamMoi(e).length },
       capBac: { duoc: !lc, lyDo: lc, khai: e.khai ? e.khai.bac : null, luc: e.khai ? e.khai.luc : null,
         cho: e.khai?.cho ? { id: e.khai.cho.id, bac: e.khai.cho.bac, han: e.khai.cho.han } : null },
@@ -189,7 +189,7 @@ export function loXuLy(p: Principal, classId: number, v: {
       if (ld) throw loiEm(ld);
       const note = String(rieng.get(sid)?.note ?? '').trim();
       const m = luuXuLy(p, hv, sid, {
-        violationIds: viPhamXuLy(em, c.homNay), performedOn, nguoi, note: note ? moTa(note) : chung, key: k, bacDaThay: rieng.get(sid)?.bacDaThay,
+        violationIds: viPhamXuLy(em, c.homNay), performedOn, nguoi, note: note ? moTa(note) : chung, key: k, bacDaThay: rieng.get(sid)?.bacDaThay, tepBo: rieng.get(sid)?.tepBo,   // N116 ③: tệp bỏ theo từng HV (kiểm ở `kiemTepBo`)
       }, c.homNay);
       daLuu.push([sid, m.id]);
       return { nhan: nhanLoaiXuLy(m.kind) };

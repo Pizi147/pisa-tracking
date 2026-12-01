@@ -28,7 +28,8 @@ import { gomBaiNhapDiem, sauCham, type BaiChuaCham } from '../worklist/mywork.ts
 import { viecTayXongCuaToi } from '../worklist/giaoViec.ts';
 import { nguoiGiuKetQua } from '../cases/giuKetQua.ts';
 
-export type ViecXong = ViecGopDuoc & { xong: string; dung: boolean };
+/** `caseId` / `paId` (VX-WEB): mục "Vừa xong" mở panel Case / Kết quả PA tại chỗ như dòng Công việc (`lamTaiCho`); sổ nghĩa vụ không đọc. */
+export type ViecXong = ViecGopDuoc & { xong: string; dung: boolean; caseId?: number | null; paId?: number | null };
 type Ky = { cns: readonly number[]; khung: 'ft' | 'thuong'; tu: string; cuoi: string; homNay: string };
 /** Chi nhánh của câu: MỘT câu cho mọi chi nhánh (TOC-DO-2511c), dòng mang cột `cn_` để chia lại. */
 const CN_IN = 'IN (SELECT value FROM json_each(?))';
@@ -49,7 +50,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
   const json = JSON.stringify([...new Set(c.cns)]);
   const trong = (han: string | null | undefined): han is string => !!han && han >= c.tu && han <= c.cuoi;
   const them = (r: { cn: number; owner: number | null; han: string | null; xong: string | null; lop: number | null; ma: string | null; ft: number | null; hv?: number | null; ten?: string | null; daXong?: boolean },
-    x: { key: string; group: string; tieuDe: string; href: string; caseSos?: boolean; sos?: number | null }) => {
+    x: { key: string; group: string; tieuDe: string; href: string; caseSos?: boolean; sos?: number | null; caseId?: number }) => {
     /* Ngày xong sau hôm nay nghiệp vụ (bản demo: dấu giờ máy đi trước ngày demo) — không tính. */
     if (!r.owner || r.owner <= 0 || !trong(r.han) || (r.xong ? r.xong > c.homNay : !(kemThieuNgay && r.daXong))) return;
     out.get(r.cn)!.push({ ...x, urgency: 'normal', due: r.han, studentId: r.hv ?? null, studentName: r.ten ?? (r.ma ? `Lớp ${r.ma}` : ''), classId: r.lop, classCode: r.ma,
@@ -73,7 +74,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
         AND (sc.han_xac_nhan BETWEEN ? AND ? OR sc.han_them_pa BETWEEN ? AND ? OR COALESCE(sc.detected_at, substr(sc.created_at, 1, 10)) BETWEEN date(?, '-7 day') AND ?)`,
   ).all(json, c.tu, c.cuoi, c.tu, c.cuoi, c.tu, c.cuoi) as any[]) {
     /* `caseSos` + mức SOS: dòng gộp như Công việc (Case SOS FT giữ từng dòng / gộp theo mức SOS). */
-    const ca = { href: duongHoSoHocVien(r.hv, { caseId: r.id }), caseSos: !!r.sos, sos: r.sos_level ?? null };
+    const ca = { href: duongHoSoHocVien(r.hv, { caseId: r.id }), caseSos: !!r.sos, sos: r.sos_level ?? null, caseId: r.id as number };
     if (r.sos) {
       them({ ...lopCua(r), owner: r.owner, han: r.han_xac_nhan, xong: r.mo_ta ? String(r.mo_ta).slice(0, 10) : null, daXong: !!r.co_mo_ta },
         { ...ca, key: `${r.mt ? 'ghi_nhan_xet' : 'cause'}:${r.id}`, group: r.mt ? 'ghi_nhan_xet' : 'cause', tieuDe: r.mt ? 'Mô tả Case' : 'Xác nhận Case' });
@@ -280,7 +281,7 @@ export function vuaXongCuaToi(p: Principal): ViecXong[] {
     if (giu!.get(r.iv) !== p.userId || (motPa.get(k)?.xong ?? '') >= xong) continue;
     motPa.set(k, xongDong({ key: `action:${r.iv}`, group: 'ghi_ket_qua_pa', urgency: 'normal', due: r.han ?? null, studentId: r.hv, studentName: r.ten ?? '', classId: r.lop ?? null,
       classCode: r.ma ?? null, ownerId: p.userId, tieuDe: `Ghi kết quả PA${sauCham(r.topic, ctCua(r.lop))}`, contextLabel: null, count: null, actionLabel: '',
-      href: duongHoSoHocVien(r.hv, { caseId: r.case_id, paId: r.iv }) }, xong));
+      href: duongHoSoHocVien(r.hv, { caseId: r.case_id, paId: r.iv }), caseId: r.case_id, paId: r.iv }, xong));
   }
   out.push(...motPa.values());
 

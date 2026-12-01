@@ -14,6 +14,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { BAC_0_NHAN, CHU_TOI_THIEU, THANG, dsLoi, nguoiThanhPayload, nguoiThieu, hanBaoPh, ngay, nhanLoaiXuLy, quyCheXemViPham, quyCheXuLy, type NguoiChon, bacDu, bacNgan } from '@shared/domain/index.ts';
 import { dich, dichChu, t } from '@shared/i18n/index.ts';
 import { lamMoiYThucCua, type BangLo, type EmLo, type KqEm } from './kieu.ts';
+import { TepTuViPham } from './TepTuViPham.tsx';
 const KhaiBacLoPanel = lazyHop(() => import('./KhaiBacLoPanel.tsx').then((x) => x.KhaiBacLoPanel));
 
 export type ViecLo = 'xu-ly' | 'ghi-nhan' | 'cap-bac';
@@ -61,6 +62,8 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone }
   const [tick, setTick] = useState<Set<number>>(new Set());
   const [rieng, setRieng] = useState<Record<number, string>>({});
   const [moRieng, setMoRieng] = useState<number | null>(null);
+  /** TEP-XU-LY lô (N116 ③, mockup v31 a3c): tệp vi phạm bỏ khỏi lần xử lý — theo từng HV, chọn ở "Sửa riêng"; gửi `tepBo` cùng HV. */
+  const [tepBo, setTepBo] = useState<Record<number, ReadonlySet<number>>>({});
   const [bac, setBac] = useState<Record<number, number>>({});
   const [ngayTh, setNgayTh] = useState(homNay);
   const [nguoi, setNguoi] = useState<NguoiChon | null>({ kieu: 'toi' });
@@ -122,7 +125,7 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone }
     try {
       const duong = `/classes/${classId}/y-thuc/lo/${viec}`;
       await guiTheoLo(gui, CO_LO[viec], (lo) => api.post<{ em: KqEm[] }>(duong, viec === 'xu-ly' ? {
-        em: lo.map((sid) => ({ studentId: sid, note: rieng[sid]?.trim() || undefined, bacDaThay: moiNhat(ds.find((e) => e.studentId === sid)!).bac })),
+        em: lo.map((sid) => ({ studentId: sid, note: rieng[sid]?.trim() || undefined, bacDaThay: moiNhat(ds.find((e) => e.studentId === sid)!).bac, tepBo: tepBo[sid]?.size ? [...tepBo[sid]] : undefined })),
         performedOn: ngayTh, ...nguoiThanhPayload(nguoi), note: moTa.trim(), idempotencyKey,
       } : viec === 'ghi-nhan' ? { studentIds: lo } : { em: lo.map((sid) => ({ studentId: sid, bac: bac[sid] })) }), (em) => {
         setKq((m) => { const n = new Map(m); for (const x of em) n.set(x.studentId, x); return n; });
@@ -198,7 +201,7 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone }
               {moRieng === e.studentId ? t('Xong') : t('Sửa riêng')}
             </NutChu>
           )}
-          {!xong && <span className="col-start-2 col-end-[-1] text-xs text-slate-400">{phu}{rieng[e.studentId]?.trim() && moRieng !== e.studentId ? ` · ${t('mô tả riêng')}` : ''}</span>}
+          {!xong && <span className="col-start-2 col-end-[-1] text-xs text-slate-400">{phu}{rieng[e.studentId]?.trim() && moRieng !== e.studentId ? ` · ${t('mô tả riêng')}` : ''}{tepBo[e.studentId]?.size && moRieng !== e.studentId ? ` · ${t('bỏ {n} tệp', { n: tepBo[e.studentId].size })}` : ''}</span>}
           {k && !k.ok && k.loi && <span role="alert" className="col-start-2 col-end-[-1] text-xs font-semibold text-bad">⚠ {dichChu(k.loi)}</span>}
         </div>
         {viec === 'xu-ly' && moRieng === e.studentId && (
@@ -207,6 +210,8 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone }
               <textarea className="field w-full" rows={2} value={rieng[e.studentId] ?? ''} autoFocus
                 onChange={(ev) => setRieng((r) => ({ ...r, [e.studentId]: ev.target.value }))} placeholder={moTa || t('Ví dụ: Đã đưa REPORT 1, nhắc HV trước lớp')} />
             </Truong>
+            {/* a3c: tệp các vi phạm trong đợt của HV này tự gộp — ✕ bỏ / ↺ lấy lại (không có tệp thì không vẽ). */}
+            <TepTuViPham studentId={e.studentId} ids={m.xuLy.ids} bo={tepBo[e.studentId] ?? new Set()} onBo={(v) => setTepBo((b) => ({ ...b, [e.studentId]: v }))} khoa={busy} />
           </div>
         )}
       </li>

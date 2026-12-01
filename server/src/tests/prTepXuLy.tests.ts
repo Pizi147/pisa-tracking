@@ -171,4 +171,19 @@ export async function runPrTepXuLyTests(t: YThucTestKit) {
     assert(a < cu, `đọc tệp gộp + riêng (${a}) phải ít câu hơn đường cũ chỉ tệp riêng (${cu})`);
     assert(a <= TRAN_TEP_XU_LY.doc && b <= TRAN_TEP_XU_LY.viPham, `đọc ${a} câu (trần ${TRAN_TEP_XU_LY.doc}) · tệp vi phạm ${b} câu (trần ${TRAN_TEP_XU_LY.viPham})`);
   }));
+  await checkAsync('TEPXL-LO · lô Xác nhận xử lý: bảng lô trả id vi phạm trong đợt; `tepBo` theo từng HV lưu đúng HV; tệp ngoài đợt → chỉ HV đó lỗi', () => thu(async () => {
+    const lo: any = await import('../yThuc/lo.ts');
+    const cid = classId('MB FT 101');
+    const ba = () => { const x = dung(); const v3 = vp(x.sid, 3); return { ...x, v3 }; };
+    const a = ba(); const b = ba(); const c = dung();
+    const bang = lo.loYThucLop(gvcn, cid);
+    const emA = bang.em.find((e: any) => e.studentId === a.sid);
+    assert(JSON.stringify([...emA.xuLy.ids].sort()) === JSON.stringify([a.v1, a.v2, a.v3].sort()), `ids đợt: ${JSON.stringify(emA.xuLy.ids)}`);
+    const r = lo.loXuLy(gvcn, cid, { em: [{ studentId: a.sid, tepBo: [a.t2] }, { studentId: b.sid, tepBo: [c.t1] }], performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã gọi điện cho gia đình' });
+    const kq = new Map(r.em.map((x: any) => [x.studentId, x]));
+    assert((kq.get(a.sid) as any)?.ok && (kq.get(b.sid) as any)?.ok === false, JSON.stringify(r.em));
+    const m = hang(`SELECT tep_bo FROM discipline_measures WHERE student_id = ?`, a.sid);
+    assert(m.length === 1 && JSON.parse(m[0].tep_bo).join() === String(a.t2), `tep_bo A: ${JSON.stringify(m)}`);
+    assert(hang(`SELECT 1 FROM discipline_measures WHERE student_id = ?`, b.sid).length === 0, 'B lỗi không lưu');
+  }));
 }
