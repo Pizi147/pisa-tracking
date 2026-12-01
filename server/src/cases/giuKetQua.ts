@@ -2,12 +2,18 @@ import { DS_JSON, db, theoLoJson } from '../db.ts';
 import { phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
 import { activeAt, phanCongDaNap } from '../permissions.ts';
 import { nhomChung } from './boTro.ts';
+import { hanKqPaHieuLuc } from '../../../shared/domain/index.ts';
 
 /** Một PA đủ để tìm người giữ việc Kết quả. `classId` = lớp HIỆN TẠI của em trước, lớp của lượt sau (`LOP_CUA_CASE`). */
 export type DongGiuKetQua = {
   id: number; topic: string | null; nhomBoTro: string | null; classId: number | null; ownerUserId: number | null;
   /** Người dạy của nhóm `mt:` đã đọc sẵn trong câu của nơi gọi (`NGUOI_DAY_NHOM`) — có thì không hỏi lại. */
   nguoiDay?: number | null;
+  /**
+   * N83 (chủ SP 02/12): kỳ ĐÃ QUÁ HẠN thuộc người giữ LÚC HẠN — cần hạn kỳ (`hanKqPaHieuLuc` của các cột PA) + em. Không truyền thì như cũ (người giữ hôm nay).
+   */
+  pa?: { action_due?: string | null; started_date?: string | null; cycle_started_on?: string | null; kind?: string | null };
+  studentId?: number | null;
 };
 
 /** Câu con: Người dạy của nhóm `cot` (cùng luật `nguoiDayNhom`) — cho câu đã đọc nhóm `mt:` (Mini Test), khỏi thêm câu. */
@@ -51,6 +57,39 @@ export function nguoiGiuKetQua(rows: readonly DongGiuKetQua[], ngay: string): Ma
   });
   const mon = (r: DongGiuKetQua) => gvbm.get(`${r.classId}|${r.topic}`)?.userId
     ?? (r.topic === 'writing1' || r.topic === 'writing2' ? gvbm.get(`${r.classId}|writing`)?.userId : undefined);
-  return new Map(rows.map((r) => [r.id, ((r.nguoiDay !== undefined ? r.nguoiDay ?? undefined : r.nhomBoTro ? day.get(r.nhomBoTro) : undefined)
+  const nguoiDayCua = (r: DongGiuKetQua) => (r.nguoiDay !== undefined ? r.nguoiDay ?? undefined : r.nhomBoTro ? day.get(r.nhomBoTro) : undefined);
+  const luc = giuLucHan(rows.filter((r) => nguoiDayCua(r) === undefined), ngay, chung);
+  return new Map(rows.map((r) => [r.id, (nguoiDayCua(r) ?? luc.get(r.id)
     ?? (r.classId == null ? undefined : chung(r) ? gvcn.get(r.classId) : mon(r))) ?? r.ownerUserId ?? null]));
+}
+
+/**
+ * N83 (chủ SP 30/11 + 02/12 "hạn đã quá từ lâu, nhưng giờ lại tính cho GV mới"): kỳ Kết quả PA có hạn TRƯỚC hôm nay thuộc người giữ LÚC HẠN — GVBM đúng môn
+ * (GVCN với Case / nhóm chung) của lớp em học NGÀY HẠN, phân công hiệu lực ngày đó (cả dòng đã kết thúc). Em chuyển lớp / lớp đổi GV SAU hạn → GV cũ vẫn giữ,
+ * GV mới không nhận, không quá hạn. Người lúc hạn đã nghỉ (không còn vai) hoặc lớp lúc hạn không ai → không ghi đè (người giữ hôm nay như cũ — N69).
+ * Một câu mỗi lô em (chỉ khi có kỳ quá hạn): ghi danh × phân công của mọi lớp em từng học.
+ */
+function giuLucHan(rows: readonly DongGiuKetQua[], ngay: string, chung: (r: DongGiuKetQua) => boolean): Map<number, number> {
+  const out = new Map<number, number>();
+  const qua = rows.flatMap((r) => {
+    const han = r.pa && r.studentId != null ? hanKqPaHieuLuc(r.pa, ngay) : null;
+    return han && han < ngay ? [{ r, han }] : [];
+  });
+  if (!qua.length) return out;
+  const theoEm = new Map<number, any[]>();
+  theoLoJson([...new Set(qua.map((x) => x.r.studentId!))], (json) => {
+    for (const d of db().prepare(`SELECT e.student_id, e.class_id, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den,
+          ta.user_id, ta.skill, ta.is_core, ta.effective_from, ta.effective_to,
+          EXISTS (SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id = u.id WHERE u.id = ta.user_id AND u.status = 'active' AND u.deleted_at IS NULL
+                    AND ur.status = 'active') AS con_lam
+        FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.status IN ('active', 'ended')
+       WHERE e.student_id IN (${DS_JSON}) ORDER BY ta.id`).all(json) as any[]) (theoEm.get(d.student_id) ?? theoEm.set(d.student_id, []).get(d.student_id)!).push(d);
+  });
+  for (const { r, han } of qua) {
+    const ds = (theoEm.get(r.studentId!) ?? []).filter((d) => d.tu <= han && (!d.den || d.den > han) && d.effective_from <= han && (!d.effective_to || d.effective_to >= han));
+    const w = r.topic === 'writing1' || r.topic === 'writing2';
+    const ai = chung(r) ? ds.find((d) => d.is_core) : ds.find((d) => !d.is_core && d.skill === r.topic) ?? (w ? ds.find((d) => !d.is_core && d.skill === 'writing') : undefined);
+    if (ai?.con_lam) out.set(r.id, ai.user_id);
+  }
+  return out;
 }

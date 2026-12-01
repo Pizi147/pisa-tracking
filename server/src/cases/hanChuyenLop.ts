@@ -5,7 +5,7 @@
  * (cùng điều kiện đặt lại hạn `viecCaseQuaHan`) → hạn MỚI theo luật của loại việc tính từ ngày chuyển:
  *   Xác nhận / Mô tả Case, Xác nhận PA — `hanXacNhan(ngày, mức SOS)` · Thêm PA — `planDueDate(ngày, mức gấp)` · Kết quả PA — `hanKyGhiKetQua(ngày)`.
  * Mỗi việc một dòng `viec_han_lan` (loai `chuyen_lop:<cột>`, hạn cũ → mới, `nguoi_cu`, `ngay`) — sổ nghĩa vụ dựng dòng "GV cũ" từ đây (quá hạn lúc chuyển → Chưa làm,
- * chưa tới hạn → không tính `chuyen-lop`). Mini Test không đặt lại (người giữ là GVCN lớp đang học — đi theo em).
+ * chưa tới hạn → không tính `chuyen-lop`). N83 (chủ SP 02/12): kỳ Kết quả PA đã quá hạn lúc chuyển KHÔNG đặt lại (giữ người lúc hạn). Mini Test không đặt lại (người giữ là GVCN lớp đang học — đi theo em).
  */
 import { db } from '../db.ts';
 import { nowIso } from '../util.ts';
@@ -33,6 +33,8 @@ export function datLaiHanKhiChuyenLop(ds: readonly { caseId: number; nguoiCu: nu
   const nhatKy: unknown[][] = [];
   for (const v of viecCaseQuaHan(conn, ngay, [...cu.keys()])) {
     if (!(v.loai in COT)) continue;
+    /* N83 (chủ SP 02/12): kỳ Kết quả PA ĐÃ QUÁ HẠN lúc chuyển giữ hạn cũ — việc của người giữ lúc hạn (`nguoiGiuKetQua`), GV mới không nhận. */
+    if (v.loai === 'reset_case:action_due' && v.han < ngay) continue;
     const [bang, cot, loai] = COT[v.loai as keyof typeof COT];
     const caseId = v.loai === 'reset_case:action_due' ? paCua.get(v.id)! : v.id;
     const c = ca.get(caseId);
@@ -49,10 +51,12 @@ export function datLaiHanKhiChuyenLop(ds: readonly { caseId: number; nguoiCu: nu
     conn.prepare(`UPDATE ${bang} SET ${cot} = (SELECT json_extract(j.value, '$[1]') FROM json_each(?1) j WHERE json_extract(j.value, '$[0]') = ${bang}.id)
       WHERE id IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`).run(JSON.stringify(ds));
   }
+  /* N83: mốc chuyển của MỌI Case đổi chủ (`chuyen_lop:moc`, không hạn) — sổ nghĩa vụ chia người theo ngày (`chuLuc`) cả khi không việc nào đặt lại hạn. */
+  for (const [caseId, nguoi] of cu) nhatKy.push(['chuyen_lop:moc', caseId, null, ngay, boi, luc, nguoi, ngay]);   // han_moi NOT NULL: ngày chuyển
   if (nhatKy.length) {
     conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, nguoi_cu, ngay)
       SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]'), 0,
              json_extract(value, '$[4]'), json_extract(value, '$[5]'), json_extract(value, '$[6]'), json_extract(value, '$[7]') FROM json_each(?)`).run(JSON.stringify(nhatKy));
   }
-  return nhatKy.length;
+  return nhatKy.filter((x) => x[0] !== 'chuyen_lop:moc').length;
 }

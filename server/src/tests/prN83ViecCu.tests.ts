@@ -1,0 +1,98 @@
+/**
+ * N83 (chủ SP 30/11 + 02/12 "hạn đã quá từ lâu, nhưng giờ lại tính cho GV mới"): kỳ Kết quả PA ĐÃ QUÁ HẠN trước khi em chuyển lớp / lớp đổi GV thuộc người giữ
+ * LÚC HẠN (GV cũ) — GV mới không nhận, không quá hạn; kỳ hạn sau ngày chuyển → GV mới. Một hàm `nguoiGiuKetQua` cho Công việc, chỉ số, quyền ghi.
+ */
+export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: any; P: any }) {
+  const { check, assert, conn, P } = t;
+  console.log('\nN83 — việc quá hạn trước chuyển lớp / đổi GV ở người giữ lúc hạn');
+  const intake: any = await import('../classes/intake.ts');
+  const week: any = await import('../platform/week.ts');
+  const util: any = await import('../util.ts');
+  const { nguoiGiuKetQua } = await import('../cases/giuKetQua.ts');
+  const { datLaiHanKhiChuyenLop } = await import('../cases/hanChuyenLop.ts');
+  const { myWork } = await import('../worklist/mywork.ts');
+  const cases: any = await import('../cases/cases.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const { getConfig, setConfig } = await import('../demoConfig.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  if (!conn) return;
+  const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const MB = get(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
+  const [A, B, C] = all(`SELECT DISTINCT ur.user_id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
+     WHERE r.key = 'teacher' AND ur.status = 'active' AND ur.branch_id = ? AND u.status = 'active' AND u.deleted_at IS NULL ORDER BY ur.user_id LIMIT 3`, MB)
+    .map((r) => r.user_id as number);
+  const lop = (code: string) => (intake.createClass(P.admin, { code, branchId: MB, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: '2026-09-07',
+    startPeriodId: week.ensurePeriod('2026-09-07').id }) as any).id as number;
+  const X = lop('MB N83VC-1'), Y = lop('MB N83VC-2');
+  const NOW = new Date().toISOString();
+  const T = '2026-11-23', HQ = '2026-11-17', HOM_NAY = '2026-12-02';   // ngày chuyển (thứ Hai) · hạn kỳ đã quá lúc chuyển · hôm nay
+  const NGAY_GOC = getConfig('demo_date');
+  const thu = (fn: () => void) => () => {
+    conn.exec('BEGIN IMMEDIATE');
+    try { setConfig('demo_date', HOM_NAY); xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); setConfig('demo_date', NGAY_GOC); xoaNho(); }
+  };
+  const pc = (u: number, l: number, skill: string | null, tu = '2026-09-01', den: string | null = null, st = 'active') => conn.prepare(
+    `INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, effective_to, status, created_at) VALUES (?,?,?,?,?,?,?,?)`,
+  ).run(u, l, skill, skill ? 0 : 1, tu, den, st, NOW);
+  let so = 0;
+  /** Em học X tới `T` rồi sang `Y` (Y = X: không chuyển), Case Writing chủ `chu`, PA đang chạy hạn `han`. */
+  const dung = (o: { chu: number; han: string; sang?: number | null }) => {
+    const ten = `Thử N83VC ${++so}`;
+    const sid = Number(conn.prepare(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?, 'active', ?)`)
+      .run(`PISA-N83VC-${so}`, ten, util.normalizeName(ten), MB, NOW).lastInsertRowid);
+    if (o.sang) {
+      conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, ended_at, created_at) VALUES (?,?, 'transferred', '2026-09-07', ?, ?)`).run(sid, X, T, NOW);
+      conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`).run(sid, o.sang, T, NOW);
+    } else conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', '2026-09-07', ?)`).run(sid, X, NOW);
+    conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, target_score, start_period_id, started_at, status, created_at)
+      VALUES (?,1,'LT1','FT',6.5,?, '2026-09-07', 'active', ?)`).run(sid, week.ensurePeriod('2026-09-07').id, NOW);
+    const cid = Number(conn.prepare(`INSERT INTO sos_cases (student_id, category, topic, owner_user_id, status, created_at, origin_kind) VALUES (?, 'writing', 'writing', ?, 'in_progress', ?, 'teacher_report')`)
+      .run(sid, o.chu, NOW).lastInsertRowid);
+    const pa = Number(conn.prepare(`INSERT INTO case_interventions (case_id, kind, description, status, started_date, action_due, created_at) VALUES (?, 'tutor', 'Học Tutor', 'started', '2026-10-20', ?, ?)`)
+      .run(cid, o.han, NOW).lastInsertRowid);
+    return { sid, cid, pa };
+  };
+  const giu = (x: { sid: number; pa: number }, lopHienTai: number, coHan = true) => {
+    const iv = get('SELECT * FROM case_interventions WHERE id = ?', x.pa);
+    return nguoiGiuKetQua([{ id: x.pa, topic: 'writing', nhomBoTro: null, classId: lopHienTai, ownerUserId: null, ...(coHan ? { pa: iv, studentId: x.sid } : {}) }], HOM_NAY).get(x.pa);
+  };
+  const viecPa = (u: number, pa: number) => { xoaNho(); return (myWork(loadPrincipal(u), {}).items as any[]).find((it) => it.key === `action:${pa}`); };
+
+  check('N83VC-1 · chuyển lớp: kỳ quá hạn TRƯỚC ngày chuyển → GV cũ (A) giữ ở Công việc, GV mới (B) không có việc', thu(() => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const x = dung({ chu: B, han: HQ, sang: Y });   // chủ Case đã sang GV mới, kỳ không đặt lại (như ảnh chủ SP 02/12)
+    assert(giu(x, Y, false) === B, 'trước sửa: người giữ hôm nay = GV mới');
+    assert(giu(x, Y) === A, `người giữ lúc hạn = GV cũ: ${giu(x, Y)}`);
+    const a = viecPa(A, x.pa), b = viecPa(B, x.pa);
+    assert(a?.mine === true && a.urgency === 'overdue', `GV cũ có việc quá hạn: ${JSON.stringify(a && { mine: a.mine, u: a.urgency })}`);
+    assert(!b?.mine, `GV mới không có việc của mình: ${JSON.stringify(b && { mine: b.mine, owner: b.ownerId })}`);
+    assert(cases.kiemQuyenPa(loadPrincipal(A), get('SELECT * FROM case_interventions WHERE id = ?', x.pa), cases.loadCase(x.cid)) === 'thuong', 'GV cũ ghi được kết quả');
+  }));
+
+  check('N83VC-2 · kỳ hạn SAU ngày chuyển → GV mới; GV cũ đã nghỉ (không còn vai) → GV mới (N69)', thu(() => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const sau = dung({ chu: B, han: '2026-11-24', sang: Y });
+    assert(giu(sau, Y) === B, `hạn 24/11 ≥ ngày chuyển → GV mới: ${giu(sau, Y)}`);
+    const x = dung({ chu: B, han: HQ, sang: Y });
+    conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ?`).run(A);
+    assert(giu(x, Y) === B, `GV cũ hết vai → người giữ hôm nay: ${giu(x, Y)}`);
+  }));
+
+  check('N83VC-3 · đổi GV cùng lớp (A thôi từ 23/11, C dạy tiếp): kỳ quá hạn trước mốc → A; kỳ sau mốc → C', thu(() => {
+    pc(A, X, 'writing', '2026-09-01', '2026-11-22', 'ended'); pc(C, X, 'writing', T);
+    const x = dung({ chu: C, han: HQ }), sau = dung({ chu: C, han: '2026-12-01' });
+    assert(giu(x, X) === A && giu(sau, X) === C, `A ${giu(x, X)} · C ${giu(sau, X)}`);
+    assert(viecPa(A, x.pa)?.mine === true && !viecPa(C, x.pa)?.mine, 'Công việc: A có, C không');
+  }));
+
+  check('N83VC-4 · chuyển lớp đổi chủ Case: kỳ đã quá hạn GIỮ hạn cũ (không dời sang GV mới), kỳ chưa tới hạn tính lại; ghi mốc chuyển', thu(() => {
+    const q = dung({ chu: B, han: HQ, sang: Y }), c = dung({ chu: B, han: '2026-11-24', sang: Y });
+    datLaiHanKhiChuyenLop([{ caseId: q.cid, nguoiCu: A }, { caseId: c.cid, nguoiCu: A }], T, null);
+    const han = (pa: number) => get('SELECT action_due h FROM case_interventions WHERE id = ?', pa).h;
+    assert(han(q.pa) === HQ, `kỳ quá hạn giữ: ${han(q.pa)}`);
+    assert(han(c.pa) !== '2026-11-24', `kỳ chưa tới hạn tính lại: ${han(c.pa)}`);
+    const moc = all(`SELECT viec_id, nguoi_cu FROM viec_han_lan WHERE loai = 'chuyen_lop:moc' AND viec_id IN (?, ?)`, q.cid, c.cid);
+    assert(moc.length === 2 && moc.every((m) => m.nguoi_cu === A), JSON.stringify(moc));
+  }));
+}

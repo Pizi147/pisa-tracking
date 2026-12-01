@@ -74,7 +74,7 @@ export function luoiKetQua(p: Principal, ids: readonly number[]): { ds: DongLuoi
   /* N57 / N63 ⑤: BPXL không xem Case / PA — như `kiemXemCase`. */
   const truot = rows.filter((r) => !can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: r.lop, studentId: r.hv }));
   const giu = truot.length ? nguoiGiuKetQua(truot.filter((r) => r.status === 'planned' || r.status === 'started')
-    .map((r) => ({ id: r.id, topic: r.topic ?? null, nhomBoTro: r.nhom_bo_tro ?? null, classId: r.lop ?? null, ownerUserId: r.owner_user_id ?? null })), homNay) : new Map();
+    .map((r) => ({ id: r.id, topic: r.topic ?? null, nhomBoTro: r.nhom_bo_tro ?? null, classId: r.lop ?? null, ownerUserId: r.owner_user_id ?? null, pa: r, studentId: r.hv ?? null })), homNay) : new Map();
   const ngoai = new Set(truot.filter((r) => giu.get(r.id) !== p.userId).map((r) => r.id));
   return {
     ds: rows.filter((r) => !ngoai.has(r.id)).map((r) => {
