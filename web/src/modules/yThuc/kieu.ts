@@ -60,7 +60,7 @@ export type DongThoiGianYt =
   | { loai: 'vi-pham'; id: number; studentId: number; ten: string; ngay: string; nhom: string; category: string; mon: string | null; /** N82 */ skills?: string[]; categories?: string[];
       /** v31: số tệp (📎). */ soTep?: number; viPham: string; trangThai: TrangThaiVp; nhanTrangThai: string; han: string | null; nguoiGhi: string | null;
       /** UI-2 (mockup K6): ai / lúc "Đã xem". */
-      xemBoi: string | null; xemLuc: string | null; trongChuoi?: boolean;
+      xemBoi: string | null; xemLuc: string | null; trongChuoi?: boolean; /** N126 ⑤: mã lớp lúc ghi của dòng ngoài chuỗi. */ lopCu?: string;
       /** LG-12 / GD-19: "Không xử lý" (ngày, lý do, người). */
       khongXuLy?: { luc: string; lyDo: string; boiName: string | null } | null;
       /** Lưu trữ (26/11): vi phạm Dừng. */ dung?: boolean;
