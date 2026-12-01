@@ -215,7 +215,7 @@ export const EN_R1_EN_LOI = {
   'Phân công giáo viên bộ môn phải chọn kỹ năng.': 'A subject teacher assignment needs a skill.',
   'Phân công lớp vừa đổi bởi người khác. Đã tải lại — chọn lại rồi lưu.': 'Someone else just changed the class assignment. Reloaded — pick again and save.',
   'Progress Test phải ở trước Final Test.': 'The Progress Test must come before the Final Test.',
-  'Quyết định Dừng học hẳn không có phiếu bàn giao.': 'A Stop studying decision has no handover.',
+  'Quyết định này không có phiếu bàn giao.': 'This decision has no handover.',
   'Quyết định chuyển lớp vừa được thi hành hoặc đã huỷ.': 'The transfer decision was just carried out or cancelled.',
   'Quyết định chuyển lớp đã huỷ — không ghi bàn giao được.': 'The transfer decision is cancelled — handover cannot be written.',
   'Quyết định chuyển lớp đã huỷ — không sửa bàn giao được.': 'The transfer decision is cancelled — handover cannot be edited.',

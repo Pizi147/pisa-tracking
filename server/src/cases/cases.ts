@@ -327,7 +327,7 @@ export function closeCaseOutcome(p: Principal, caseId: number, input: {
 /** Đổi hạn BÁO KẾT QUẢ của case. Mặc định là hết tuần MT kế tiếp, nhưng sửa được. */
 export function setFollowUntil(p: Principal, caseId: number, date: string | null) {
   const c = loadCase(caseId);
-  require_(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c),
+  requireSuaCase(p, c,
     'Bạn không có quyền đổi hạn theo dõi của Case này.');
   if (date && !isIsoDate(date)) throw badRequest('Hạn theo dõi không hợp lệ.');
   if ((c.follow_until ?? null) === (date ?? null)) return caseDetail(p, caseId);
@@ -487,6 +487,20 @@ function sosEditCtx(c: { class_id?: number | null; eff_student_id?: number | nul
     skill: c.topic === 'tong_hop' ? undefined : c.topic ?? undefined,
   };
 }
+/**
+ * Rà chặn 03/12 (PTA ②, ⑬ "việc hiện ở ai thì người đó làm được"): MỘT hàm "sửa được Case" — quyền theo kỹ năng (`SOS_EDIT`) HOẶC chính
+ * NGƯỜI PHỤ TRÁCH Case (`owner_user_id`; vd GVCN lớp thường không phân kỹ năng giữ Case Writing — việc ở "Của tôi" mà Case báo "Chỉ {chính họ}…").
+ * Người phụ trách cần quyền XEM THẬT của lớp (không quyền tạm — giữ N48 / GV-CU-BO-TRO: GV cũ, người dạy bổ trợ không mở lại quyền sửa Case).
+ * Cờ `canEdit` của web và mọi đường ghi Case đi qua đây (không lệch "nút hiện mà lưu 403").
+ */
+export function suaDuocCase(p: Principal, c: { class_id?: number | null; eff_student_id?: number | null; topic?: string | null; owner_user_id?: number | null }): boolean {
+  return can(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c)) || (c.owner_user_id != null && c.owner_user_id === p.userId
+    && can(khongQuyenTam(p), PERMISSIONS.ATTEMPT_VIEW, { classId: c.class_id, studentId: c.eff_student_id }));
+}
+/** Như `require_(SOS_EDIT)` nhưng theo `suaDuocCase` — câu lỗi + gợi ý quyền giữ nguyên. */
+function requireSuaCase(p: Principal, c: Parameters<typeof suaDuocCase>[1], message: string): void {
+  if (!suaDuocCase(p, c)) require_(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c), message);
+}
 
 /**
  * V5 SV-SO1: ngữ cảnh `SOS_EDIT` của NHIỀU Case một lần (Công việc "Làm thay") — cùng lớp (`loadCase`: lớp em đang học, không thì lớp của lượt) và
@@ -525,7 +539,7 @@ export function caseAccess(caseId: number) {
     /* BPXL-1 (N57): BPXL không xem Case — bỏ grant BPXL (vai khác của tài khoản giữ nguyên). */
     requireView: (p: Principal, message: string) =>
       require_(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: c.class_id, studentId: c.eff_student_id }, message),
-    requireEdit: (p: Principal, message: string) => require_(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c), message),
+    requireEdit: (p: Principal, message: string) => requireSuaCase(p, c, message),
     /** Ngữ cảnh quyền của Case (lớp, học viên, kỹ năng) — cho `cases/boTro.ts` hỏi quyền mà không dựng lại (AUTH-01). */
     ctx: sosEditCtx(c),
     /** PR-LUI-a2: người tạo Case — đính kèm được vào Case mình tạo (kể cả GVCN tạo Case môn không dạy). */
@@ -540,7 +554,7 @@ export function caseAccess(caseId: number) {
  */
 export function coTheXacNhanCase(p: Principal, caseId: number): boolean {
   const c = loadCase(caseId);
-  return can(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c)) || laGvcnLopDangHoc(p, c.current_class_id);
+  return suaDuocCase(p, c) || laGvcnLopDangHoc(p, c.current_class_id);
 }
 /** Vế GVCN của luật trên — không đọc DB (danh sách Công việc / bảng kỹ năng đã có lớp đang học của từng dòng). */
 export const laGvcnLopDangHoc = (p: Principal, lopDangHoc: number | null | undefined) => !!lopDangHoc && isCoreTeacherOf(p, lopDangHoc);
@@ -1021,7 +1035,7 @@ export function recordIntervention(p: Principal, caseId: number, input: {
   const conn = db();
   const c = loadCase(caseId);
   if (!opts.daKiemQuyen) {
-    require_(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c),
+    requireSuaCase(p, c,
       'Bạn không có quyền ghi nhận hỗ trợ cho Case này.');
   }
   /* SOS-TAM-PA (chủ SP 11/11): Case tạm (SOS chưa chốt) thêm PA được — không hạn ghi kết quả tới khi chốt (`HAN_KQ_NGOAI_TAM`). */
@@ -1365,7 +1379,7 @@ function coTheSuaCase(p: Principal, c: any): boolean {
 function nguoiSuaCase(p: Principal, c: any): boolean {
   /* GV-CU-BO-TRO + N48: quyền xem TẠM (người dạy bổ trợ, GV lớp cũ) không mở lại quyền sửa Case mình từng báo — chỉ xem quyền xem thật. */
   const xem = can(khongQuyenTam(p), PERMISSIONS.ATTEMPT_VIEW, { classId: c.class_id, studentId: c.eff_student_id });
-  return can(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c)) || (xem && c.reported_by === p.userId)
+  return suaDuocCase(p, c) || (xem && c.reported_by === p.userId)
     || can(p, PERMISSIONS.SOS_EDIT, { classId: c.class_id, studentId: c.eff_student_id });
 }
 /** Case báo tay / nhập bù — còn lại (từ Test / SOS, Kỳ vọng, việc QL giao) là Case hệ thống. */
@@ -2040,7 +2054,7 @@ export function hoanTacThemPa(p: Principal, interventionId: number) {
   const iv = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(interventionId) as any;
   if (!iv) throw notFound('Không tìm thấy phương án');
   const c = loadCase(iv.case_id);
-  require_(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c), 'Bạn không có quyền ghi nhận hỗ trợ cho Case này.');
+  requireSuaCase(p, c, 'Bạn không có quyền ghi nhận hỗ trợ cho Case này.');
   if (iv.recorded_by !== p.userId) throw forbidden('Chỉ người vừa thêm PA hoàn tác được — Head dùng "Xoá PA".');
   if (iv.preset === 1 || (SYSTEM_KINDS as readonly string[]).includes(iv.kind)) throw badRequest('PA do hệ thống tạo — không hoàn tác được.');
   if (!duocHoanTacPa(iv.created_at, Date.now())) throw conflict('Đã quá thời gian hoàn tác — xoá PA (người phụ trách / Head) hoặc gửi Xin xoá.');
@@ -2217,7 +2231,7 @@ export function recordFollowUp(p: Principal, caseId: number, input: {
 }) {
   const conn = db();
   const c = loadCase(caseId);
-  require_(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c),
+  requireSuaCase(p, c,
     'Bạn không có quyền ghi nhận theo dõi cho Case này.');
   const observedOn = input.observedOn ?? demoToday();
   if (!isIsoDate(observedOn)) throw badRequest('Ngày quan sát không hợp lệ.');
@@ -2311,7 +2325,7 @@ export function setDisposition(p: Principal, caseId: number, input: {
       throw badRequest('"Chỉ theo dõi thêm" nghĩa là Case còn mở. Chọn hướng khác nếu muốn đóng.');
     }
   } else {
-    require_(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c),
+    requireSuaCase(p, c,
       'Bạn không có quyền cập nhật Case này.');
   }
   if (input.disposition && !(DISPOSITIONS as readonly string[]).includes(input.disposition)) {
@@ -2821,7 +2835,7 @@ export function caseDetail(p: Principal, caseId: number) {
     /** PR-SOS (K3-09): `an` = ẩn nút Hoàn thành (PA theo quy chế chưa khép) + dòng mờ `dong`. */
     hoanThanh,
     viewer: {
-      canEdit: can(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c)),
+      canEdit: suaDuocCase(p, c),
       /** OV-12c: nút / panel "Xác nhận Case" Progress (GVCN lớp đang học làm được dù không dạy môn). */
       coTheXacNhanCase: sosSt.fromSos && !sosSt.laMt && !sosSt.hasCause && coTheXacNhanCase(p, caseId),
       canClose: canCloseCase(p, c),
@@ -3682,12 +3696,9 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
            * lấy riêng `skill` theo đúng Case (`sosEditCtx` không dùng được thẳng ở đây vì
            * khác tên trường `class_id`/`eff_student_id`).
            */
-          canEdit: can(p, PERMISSIONS.SOS_EDIT, {
-            classId: lopDangHoc, studentId,
-            skill: c.topic ?? undefined,
-          }),
+          canEdit: suaDuocCase(p, { class_id: lopDangHoc, eff_student_id: studentId, topic: c.topic, owner_user_id: c.owner_user_id }),   // Rà chặn ②: + người phụ trách
           /* OV-12c: nút "Xác nhận Case" — cùng luật `coTheXacNhanCase` (sửa được Case hoặc GVCN lớp đang học), không thêm câu SQL mỗi Case. */
-          coTheXacNhanCase: can(p, PERMISSIONS.SOS_EDIT, { classId: lopDangHoc, studentId, skill: c.topic ?? undefined }) || laGvcnLopDangHoc(p, lopDangHoc),
+          coTheXacNhanCase: suaDuocCase(p, { class_id: lopDangHoc, eff_student_id: studentId, topic: c.topic, owner_user_id: c.owner_user_id }) || laGvcnLopDangHoc(p, lopDangHoc),
           /*
            * HOÀN THÀNH CASE NGAY TRÊN THẺ (PR-D). Khối `CasePanel` nhúng bên dưới thẻ đã bị
            * gỡ, nên thẻ tự nói: người xem có chốt được không, và còn gì đang chặn. Lấy đúng
@@ -5086,7 +5097,7 @@ export function suaXemLai(p: Principal, followupId: number, input: { outcome?: s
   if (f.observer_user_id !== p.userId && !can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id })) {
     throw forbidden('Chỉ người đã ghi lần xem lại này hoặc Head sửa được.');
   }
-  require_(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c), 'Bạn không có quyền ghi nhận theo dõi cho Case này.');   // cùng quyền như `recordFollowUp`
+  requireSuaCase(p, c, 'Bạn không có quyền ghi nhận theo dõi cho Case này.');   // cùng quyền như `recordFollowUp`
   /* RKC-2a: lần xem lại không có hệ quả → sửa được cả khi Case đã hoàn thành (nhật ký `case.followup.edit`). */
   /* RKC-2b: lần xem lại không có hệ quả đảo → sửa được MỌI lần (nhật ký `case.followup.edit`), không chỉ lần gần nhất. */
   const outcome = input.outcome === undefined ? f.outcome : input.outcome || null;
@@ -5180,7 +5191,7 @@ export function gvCuDongCase(c: any, caseId: number, paId: number, outcome?: str
 /** PR-LT2a (Q9): PA Bổ trợ do người dạy (mặc định GVCN cho FOU) ghi — `quyenBoTro`; PA khác theo kỹ năng (C02). */
 const quyenPaTheoVaiTro = (p: Principal, iv: any, c: any) => laBoTro(iv)
   ? quyenBoTro(p, { ...iv, ctx: { classId: c.class_id ?? null, studentId: c.eff_student_id ?? null, topic: c.topic ?? null } }) || laNguoiGiuMiniTestCuaPa(p, iv)
-  : can(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c));
+  : can(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c));   // PA có luật riêng (người giữ việc `giuCuaCase`, GV cũ N71) — không qua `suaDuocCase` của Case
 
 /**
  * OV-12e: `ghiDuoc` của NHIỀU PA một lần (dòng panel số liệu) — CÙNG luật `caseDetail` (người giữ việc || `quyenPaTheoVaiTro`), ngữ cảnh lấy từ cột
@@ -5215,7 +5226,7 @@ export function kiemQuyenPa(p: Principal, iv: any, c: any, msg = 'Bạn không c
   if (quyenPaTheoVaiTro(p, iv, c) || giuCuaCase(c, [iv]).get(iv.id) === p.userId) return 'thuong' as const;
   if (ketQua && hanGvCuGhiPa(p, iv)) return 'gv-cu' as const;   // N71: GV cũ ghi nốt kết quả tới T3 tuần sau ngày em chuyển
   if (laBoTro(iv)) throw forbidden(msg);
-  require_(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c), msg);   // ném kèm gợi ý quyền
+  requireSuaCase(p, c, msg);   // ném kèm gợi ý quyền
 }
 
 /** PR-PA: PA chưa chạy (quy chế chưa xác nhận, chờ Quản lý duyệt) hoặc đã khép → không ghi Kết quả, không Sửa PA. */

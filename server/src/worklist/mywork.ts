@@ -21,7 +21,7 @@ import { viecBaoCaoPhGv, viecBcPhQuaHanQl } from '../classes/xuatBaoCaoPh.ts';
 import { quyenBc } from '../classes/baoCaoPh.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { lopChoChotLoTrinh } from '../classes/lenhChuyen.ts';
-import { CASE_THAT, CHO_DOI_PA, CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, NOT_UNCONFIRMED_PRESET, PA_GV_MO, UNCONFIRMED_PRESET, sosCaseStateMany } from '../cases/sosState.ts';
+import { CASE_THAT, CHO_DOI_PA, CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, PA_GV_MO, PA_NO_KET_QUA, UNCONFIRMED_PRESET, sosCaseStateMany } from '../cases/sosState.ts';
 import { quyenBoTro } from '../cases/boTro.ts';
 import { MINI_TEST_CHO_SQL, MINI_TEST_TOI_LUOT_SQL, boKetQuaChoMiniTest, henTyLe, nguoiGiuMiniTest, tyLeTongLo } from '../normal/cuoiKhoa.ts';
 import { dongPhoiHopTheoViec } from '../yThuc/phoiHop.ts';
@@ -868,12 +868,8 @@ export const cauPaGhiKetQua = (them = '', cot = '') =>
          LEFT JOIN enrollments cur ON cur.student_id = s.id AND cur.status = 'active'
          LEFT JOIN classes ac ON ac.id = a.class_id
          LEFT JOIN classes cc ON cc.id = cur.class_id
-        WHERE iv.status IN ('planned', 'started')
-          AND iv.action_due IS NOT NULL AND iv.action_due <= ?${them}
-          AND sc.status != 'done'
-          AND COALESCE(iv.approval_state, '') != 'pending'
-          AND ${NOT_UNCONFIRMED_PRESET('iv')}
-          AND ${HV_DANG_HOC_SQL('s')} AND NOT ${CASE_SAU_THI_SQL('sc', 's.id')}`;   /* N46: lộ trình đã có KQ thi thật — như Tạm dừng */
+        WHERE iv.action_due IS NOT NULL AND iv.action_due <= ?${them}
+          AND ${PA_NO_KET_QUA('iv', 'sc', 's')}`;   /* L-1: CÙNG điều kiện sổ nghĩa vụ (`obligations`) — N46 lộ trình đã có KQ thi thật như Tạm dừng */
 
 /** Tên PA trên dòng việc / "PA đang chạy": mô tả, không có thì tên loại. */
 export const tenPaCua = (iv: { description?: string | null; kind: string }): string =>
@@ -1398,7 +1394,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     items.push({
       key: `chotft:${x.classId}`, group: 'chot_len_ft', urgency: urgencyOf(hanCl, today),
       studentId: null, studentName: `Lớp ${x.code}`, classId: x.classId, classCode: x.code,
-      attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: chu, count: x.chuaLenh, emIds: x.emIds,
+      /* N126 ⑭ (mockup b6): chi tiết trống — chỉ nêu ngoại lệ "chờ duyệt đề xuất"; số HV ở cột HV, tiến độ ở dòng phụ panel. */
+      attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: chu.split(' · ').filter((c) => c.includes('chờ duyệt')).join(' · '), count: x.chuaLenh, emIds: x.emIds,
       reason: chu,
       tieuDe: `Chốt lộ trình · ${x.code}`, actionLabel: 'Cuối khoá ›',
       href: `/hoc-vien/lop/${x.classId}?xem=cuoi-khoa`,
@@ -1423,7 +1420,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     if (v.loai === 'gvcn') {
       items.push({
         ...chung, key: `ban_giao:${v.lopId}`, count: v.n,
-        contextLabel: `GVCN · ${v.daXacNhan}/${v.n} đã xác nhận${v.chua.length ? ` · chờ môn ${v.chua.join(', ')}` : ''}`,
+        /* N126 ⑩ (mockup b6): chi tiết "→ {lớp đích}" — tiến độ "a/b HV đã xác nhận" chỉ ở dòng phụ đầu panel. */
+        contextLabel: v.dich ? `→ ${v.dich}` : `${v.n} HV`,
         reason: `${v.n - v.daXacNhan} HV chưa xác nhận bàn giao`,
         tieuDe: v.motEm ? `Bàn giao ${v.motEm.ten}${v.motEm.lopDich ? ` → ${v.motEm.lopDich}` : ''}` : `Bàn giao ${v.n} HV · ${v.code}`,
         actionLabel: 'Bàn giao', href: `/hoc-vien/lop/${v.lopId}?viec=ban-giao`, statusLabel: 'Chờ bàn giao',
@@ -1431,7 +1429,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     } else {
       items.push({
         ...chung, key: `ban_giao_mon:${v.lopId}:${v.mon}`, count: v.tung ? v.emIds.length : v.n - v.daGhi,   // #8: việc gộp nhiều môn — số EM khác nhau
-        contextLabel: `GVBM · ${v.tung ? v.tung.map((x) => `${x.monNgan} ${x.daGhi}/${x.n} HV`).join(' · ') : `${v.daGhi}/${v.n} HV`}`,
+        /* N126 ⑩ (mockup b6): "→ {lớp đích}" + ô kỹ năng [R] [W] — không chữ "môn", không số từng môn (ở dòng phụ panel). */
+        contextLabel: v.dich ? `→ ${v.dich}` : `${v.n - v.daGhi} HV`, kyNang: kyHieuKyNang(ctCua(v.lopId), ...v.mon.split(',')),   // rà #2545 ①: một bộ ô L · R · W · G · S (CV-M1)
         /* #8: việc gộp nhiều môn — số EM còn thiếu ít nhất một môn (số từng môn ở contextLabel), cùng mẫu câu một môn. */
         reason: `${v.tung ? v.emIds.length : v.n - v.daGhi} HV chưa có câu bàn giao môn ${v.monNgan}`,
         tieuDe: v.motEm ? `Bàn giao môn ${v.monNgan} · ${v.motEm.ten}${v.motEm.lopDich ? ` → ${v.motEm.lopDich}` : ''}` : `Bàn giao môn ${v.monNgan} · ${v.code}`, actionLabel: `Bàn giao môn ${v.monNgan}`,

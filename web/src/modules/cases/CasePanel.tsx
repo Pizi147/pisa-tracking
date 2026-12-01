@@ -42,6 +42,7 @@ import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
 import { BaoLuuCase, DaDoi, DaiDaXoa, GiaTriSua, LyDoChan, NutXoa, OGoTuLuu, gioLuu } from './TaiCho.tsx';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
+import { NutKhanDong } from '../../ui/NutKhanDong.tsx';
 
 /**
  * MỘT VẤN ĐỀ HỌC VỤ (PR-UX3, N-4, mockup 15 §3) — kể theo hai câu người đọc cần: VẤN ĐỀ gì, và ĐÃ LÀM GÌ (các PA, mỗi PA một
@@ -506,7 +507,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
         <div className="kgv mt-4">
           <div className="kgv-o"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt"><PhuTrach data={data} toi={toi} onDoi={nhan} reload={reload} /></span></div>
           {tdDau?.theoDoi && <div className="kgv-o kgv-theo">{tdDau.theoDoi}</div>}
-          <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{dauKhoi.han ?? <span className="text-faint">—</span>}</span></div>
+          <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{dauKhoi.han ?? <span className="text-faint">—</span>}<NutKhanDong /></span></div>
         </div>
       )}
       {dauKhoi && tdDau?.nhatKy && <div className="mt-3">{tdDau.nhatKy}</div>}

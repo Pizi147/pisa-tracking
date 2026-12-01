@@ -10,6 +10,7 @@ import { fmtBand } from '../../lib/format.ts';
 import { REGULAR_SKILLS, mocThuong, skillShort as tenNgan, type RegularSkill } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { t } from '@shared/i18n/index.ts';
+import { NutKhanDong } from '../../ui/NutKhanDong.tsx';
 
 type Em = {
   id: number; ten: string; lopFtId: number | null; lopFt: string | null; daChuyen: boolean; moTay: boolean;
@@ -80,7 +81,7 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
       quyChe={{ chu: t('Đạt: MT0 ≥ 4.0 (FOU, BE) / ≥ 4.5 (ELE). Không đạt do Trung tâm → Case + Tutor {n} buổi / kỹ năng trượt; do HV → ghi PA, không Case.', { n: tutor }) }}>
       <div className="kgv mt-4">
         <div className="kgv-o"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt font-semibold">{it.owner ?? toi ?? '—'}</span></div>
-        <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt text-faint">{it.due ?? '—'}</span></div>
+        <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt"><span className="text-faint">{it.due ?? '—'}</span><NutKhanDong /></span></div>
       </div>
       {error ? <div className="pt-4"><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></div>
         : !data ? <div className="pt-4"><Skeleton rows={6} /></div> : (

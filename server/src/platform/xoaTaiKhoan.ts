@@ -74,7 +74,7 @@ export const COT_TRO_TAI_KHOAN: readonly { bang: string; cot: string; loai: Loai
   c('task_groups', 'tao_boi', DV, 'nhóm công việc'),   // VH-1
   c('viec_mo_ta', 'sua_boi', DV, 'mô tả việc'),   // VH-1b
   c('viec_ket_qua', 'sua_boi', DV, 'kết quả việc'),   // CV-M2
-  c('viec_khan', 'boi', DV, 'giao việc'),   // KHAN (N84)
+  c('viec_khan', 'boi', DV, 'giao việc'), c('viec_khan_dong', 'boi', DV, 'giao việc'),   // KHAN (N84) · KC-1b (N127)
   c('viec_theo_doi', 'user_id', DV, 'giao việc'), c('viec_theo_doi', 'them_boi', DV, 'giao việc'), c('viec_giao_lan', 'boi', DV, 'giao việc'),
   c('tinh_hinh_hoc_tap', 'nguoi_gui', DV, 'tình hình học tập'), c('tinh_hinh_hoc_tap', 'tra_loi_boi', DV, 'tình hình học tập'), c('tinh_hinh_hoc_tap', 'rut_boi', DV, 'tình hình học tập'),   // TINH-HINH
   c('journey_events', 'created_by', DV, 'hành trình'), c('lo_trinh_tiep_theo', 'updated_by', DV, 'lộ trình tiếp theo'),

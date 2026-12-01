@@ -109,12 +109,14 @@ export function hanBanGiaoLenh(o: { nguonFt: boolean; boiCanh: string; tuanFinal
 }
 
 /** Mọi hướng có phiếu bàn giao trừ Dừng học hẳn (Q16). */
-export const coPhieu = (h: HuongLenh): boolean => h !== 'dung_hoc';
+export const coPhieu = (h: HuongLenh): boolean => h !== 'dung_hoc' && h !== 'bao_luu';   // N128 ①: bảo lưu / tạm dừng không lớp đích → không bàn giao
+/** Cùng luật `coPhieu` ở SQL — mọi câu đọc phiếu / việc Bàn giao dùng chung. */
+export const CO_PHIEU_SQL = (l: string) => `${l}.huong NOT IN ('dung_hoc', 'bao_luu')`;
 /**
  * Phiếu bàn giao chuyển lớp CÒN LÀ VIỆC (chưa xác nhận) — MỘT biểu thức SQL cho thẻ "Bàn giao quá hạn" (`duyet/loaiYeuCau.ts`) và quyền xem GV cũ (N68,
  * `permissions.ts`). Lệnh cũ không có phiếu (trước OV-13l: `han_gvcn` NULL — không sinh việc, không ai xác nhận) KHÔNG tính: không mở quyền xem vô hạn.
  */
-export const PHIEU_BAN_GIAO_MO_SQL = (l: string) => `${l}.trang_thai != 'huy' AND ${l}.huong != 'dung_hoc' AND ${l}.han_gvcn IS NOT NULL AND ${l}.xac_nhan_luc IS NULL`;
+export const PHIEU_BAN_GIAO_MO_SQL = (l: string) => `${l}.trang_thai != 'huy' AND ${CO_PHIEU_SQL(l)} AND EXISTS (SELECT 1 FROM students hv_pbg WHERE hv_pbg.id = ${l}.student_id AND hv_pbg.status = 'active') AND ${l}.han_gvcn IS NOT NULL AND ${l}.xac_nhan_luc IS NULL`;
 
 /**
  * BAN-GIAO-DOT (chủ SP 26/11; PTA chốt rà #2249): ĐỢT bàn giao của MỘT lớp nguồn = các lệnh cùng TUẦN CHUYỂN (`tuan_bat_dau` quy về Thứ Hai — đúng mã tuần
@@ -557,3 +559,22 @@ export function xepLopDich<T extends { code: string; chiNhanhId: number; ft: boo
   const diem = (l: T) => (l.chiNhanhId === nguon.chiNhanhId ? 0 : 4) + (l.ft === nguon.ft ? 0 : 2) + ((nguon.ft ? l.route === nguon.route : l.ma === nguon.ma) ? 0 : 1);
   return [...lop].sort((a, b) => diem(a) - diem(b) || a.code.localeCompare(b.code, 'vi', { numeric: true }));
 }
+
+/** d17 "Cần lưu ý" gọn: Case cùng đầu ("Final Test FOU · Listening không đạt", "Final Test FOU · Reading không đạt") → "Final Test FOU · Listening · Reading không đạt". */
+export function gopCase(ten: readonly string[]): string[] {
+  const nhom = new Map<string, string[]>();
+  for (const x of ten) {
+    const i = x.indexOf(' · ');
+    const [dau, sau] = i < 0 ? [x, ''] : [x.slice(0, i), x.slice(i + 3)];
+    nhom.set(dau, [...(nhom.get(dau) ?? []), sau]);
+  }
+  return [...nhom].map(([dau, ds]) => {
+    const co = ds.filter(Boolean);
+    if (!co.length) return dau;
+    const duoi = co.every((s) => s.endsWith(' không đạt')) ? ' không đạt' : '';
+    return `${dau} · ${co.map((s) => (duoi ? s.slice(0, -duoi.length) : s)).join(' · ')}${duoi}`;
+  });
+}
+
+/** d17 "Cần lưu ý chỉ ngoại lệ": việc dở tự điền ("Không có" = không ngoại lệ → null). */
+export const viecDoNgoaiLe = (v: string): string | null => (v && v !== 'Không có' ? v : null);

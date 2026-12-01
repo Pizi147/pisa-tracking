@@ -7,7 +7,7 @@
 import { DS_JSON, db, docNho } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notFound } from '../util.ts';
-import { kyNangPhuTrach, tenMonNgan, trangThaiSauThi } from '../../../shared/domain/index.ts';
+import { CO_PHIEU_SQL, kyNangPhuTrach, tenMonNgan, trangThaiSauThi } from '../../../shared/domain/index.ts';
 import { headCua } from './nguoiNhan.ts';
 import { CN_EM } from './hieuLuc.ts';
 import { BANG_KHUNG, NHAN_KHUNG, datConMo, type LoaiKhung } from './khungViec.ts';
@@ -95,7 +95,7 @@ export function docViecKhungLo(loai: LoaiKhung, ids: readonly number[]): Map<num
   for (const r of db().prepare(`SELECT class_id, user_id FROM teacher_assignments WHERE class_id IN (SELECT value FROM json_each(?)) AND is_core = 1 AND status = 'active'
       AND effective_from <= ? AND (effective_to IS NULL OR effective_to >= ?) ORDER BY id`).all(JSON.stringify(lopIds), h, h) as any[]) if (!gv.has(r.class_id)) gv.set(r.class_id, r.user_id);
   const bg = loai === 'ban_giao' ? new Map(ds(`SELECT lop_nguon_id AS id, MIN(han_gvcn) AS han, COUNT(*) AS n FROM lenh_chuyen_lop WHERE lop_nguon_id IN (${DS_JSON})
-      AND trang_thai != 'huy' AND huong != 'dung_hoc' AND xac_nhan_luc IS NULL GROUP BY lop_nguon_id`, lopIds).map((r) => [r.id as number, r])) : null;
+      AND trang_thai != 'huy' AND ${CO_PHIEU_SQL('lenh_chuyen_lop')} AND xac_nhan_luc IS NULL GROUP BY lop_nguon_id`, lopIds).map((r) => [r.id as number, r])) : null;
   /* Bàn giao môn: GV dạy môn từng lớp (một câu) + việc GVBM của các lớp (một lượt `viecBanGiao`). */
   const gvMon = new Map<number, { skill: string; user_id: number }[]>();
   const vbg = loai === 'ban_giao_mon' ? viecBanGiao(null, null, lopIds) : [];
