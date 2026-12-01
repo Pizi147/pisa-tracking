@@ -132,10 +132,12 @@ export function tachTenMoTa(ten: string | null | undefined, moTa: string | null 
  * Môn của một vi phạm — TÙY CHỌN (V02/V04). Lớp Fast Track phân công Writing thành hai task, lớp thường có một môn Writing
  * và Pronunciation, nên danh sách này là hợp của hai bộ.
  */
-export const VIOLATION_SKILLS = ['listening', 'reading', 'writing1', 'writing2', 'writing', 'speaking', 'pronunciation'] as const;
+/* N126 ⑳ (GV báo 02/12): + môn gộp KET / PET (`listening_speaking`, `reading_writing` — OV-6b2) — trước đây web cho chọn nhưng máy chủ từ chối. */
+export const VIOLATION_SKILLS = ['listening', 'reading', 'writing1', 'writing2', 'writing', 'speaking', 'pronunciation', 'listening_speaking', 'reading_writing'] as const;
 export const VIOLATION_SKILL_LABEL: Record<string, string> = {
   listening: 'Listening', reading: 'Reading', writing1: 'Writing Task 1', writing2: 'Writing Task 2',
   writing: 'Writing', speaking: 'Speaking', pronunciation: 'Pronunciation',
+  listening_speaking: 'Listening + Speaking', reading_writing: 'Reading + Writing',
 };
 
 /** K5-47: DANH SÁCH CHỌN môn vi phạm theo chương trình của lớp. FT/không rõ: 5 ô nhập · lớp thường: bộ môn · Pre FOU: không chọn môn.
