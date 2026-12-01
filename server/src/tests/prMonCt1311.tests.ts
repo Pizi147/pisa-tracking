@@ -11,6 +11,7 @@ export async function runPrMonCt1311Tests(t: any) {
   const classSvc: any = await import('../classes/classes.ts');
   const gopY: any = await import('../classes/gopYTuan.ts');
   const shared: any = await import('../../../shared/domain/index.ts');
+  const violSvc: any = await import('../yThuc/violations.ts');
   const { voiXacNhan, xoaNho } = await import('../platform/nguCanhRequest.ts');
   const thu = <T>(fn: () => T): T => {
     conn.exec('BEGIN IMMEDIATE');
@@ -160,6 +161,26 @@ export async function runPrMonCt1311Tests(t: any) {
       assert(d.boMonLich('FT').length === 4 && d.boMonLich('PREFOU').join() === 'tong_hop', 'FT / Pre FOU đổi');
     } finally { d.datNguonBoMon(null); }
     assert(d.boMonLich('BE').join() === 'listening,reading,writing,speaking', 'máy chủ không có nguồn phiên → mẫu (nơi máy chủ luôn truyền bộ bảng)');
+  }));
+  check('MC-8 · N126 ⑳ (GV báo 02/12): lớp KET / PET môn gộp — ghi vi phạm chọn "Listening + Speaking" / "Reading + Writing" lưu được (một em + lô), web và máy chủ cùng bộ môn', () => thu(() => {
+    const viol: any = violSvc;
+    voiXacNhan(() => luu('PET', ['listening_speaking', 'reading_writing'])); xoaNho();
+    const sid = one(`SELECT e.student_id AS id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE c.code = 'MB PET 01' AND e.status = 'active' ORDER BY e.student_id LIMIT 1`)?.id as number;
+    assert(sid, 'cần HV đang học MB PET 01');
+    const map = Object.fromEntries([...regular.allProgrammes().values()].filter((x: any) => x.scoringMode === 'ratio').map((x: any) => [x.code, x.skills]));
+    try {
+      shared.datNguonBoMon(map);
+      const mon = shared.monViPham('PET');
+      assert(mon.join() === 'listening_speaking,reading_writing', `chip web: ${mon}`);
+      const e = loi(() => viol.recordViolation(P.admin, { studentId: sid, categories: ['homework'], ten: 'Không làm bài tập', skills: [mon[0]], idempotencyKey: 'mc8-mot' }));
+      assert(!e, `ghi một em: ${e?.message}`);
+      const v = one('SELECT skill, ky_nang_ds FROM violations WHERE student_id = ? ORDER BY id DESC LIMIT 1', sid);
+      assert(v.skill === 'listening_speaking' && v.ky_nang_ds === null, `lưu sai môn: ${JSON.stringify(v)}`);
+      const lo = viol.recordViolations(P.admin, { studentIds: [sid], lines: [{ categories: ['attendance', 'homework'], ten: 'Đi muộn, thiếu bài', skills: [...mon] }], idempotencyKey: 'mc8-lo-0001' });
+      assert(!lo.loi.length && lo.ok.length === 1, `ghi lô: ${JSON.stringify(lo.loi)}`);
+      assert(one('SELECT ky_nang_ds FROM violations WHERE id = ?', lo.ok[0].ids[0]).ky_nang_ds === 'listening_speaking,reading_writing', 'lô: mất môn gộp');
+      assert(shared.tenMonNgan('PET', 'reading_writing') === 'R+W', 'nhãn ngắn môn gộp');
+    } finally { shared.datNguonBoMon(null); }
   }));
   void TODAY;
 }

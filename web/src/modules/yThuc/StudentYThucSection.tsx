@@ -153,7 +153,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
 
   const thuong = thuongVao ?? d.chuoi.nhan === 'lớp thường';
   const tenPhoiHop = thuong ? t('Phối hợp') : t('Phối hợp SOS');
-  const MON: Record<string, string> = { listening: 'L', reading: 'R', writing1: 'W', writing2: 'W', writing: 'W', speaking: 'S', pronunciation: 'P', grammar: 'G' };
+  const MON: Record<string, string> = { listening: 'L', reading: 'R', writing1: 'W', writing2: 'W', writing: 'W', speaking: 'S', pronunciation: 'P', grammar: 'G', listening_speaking: 'L+S', reading_writing: 'R+W' };
   const vpO = (v: ViPhamV4): VpO => ({ id: v.id, ngay: v.occurredOn, ten: v.categoryLabel || v.ten, mon: (v.skills?.length ? v.skills : v.skill ? [v.skill] : []).map((k) => MON[k] ?? k.slice(0, 1).toUpperCase()).join(' ') || null, soTep: v.soTep });
   const vpTheoId = new Map<number, VpO>(d.viPham.map((v) => [v.id, vpO(v)]));
   for (const x of d.dongThoiGian) if (x.loai === 'vi-pham' && !vpTheoId.has(x.id)) vpTheoId.set(x.id, { id: x.id, ngay: x.ngay, ten: x.nhom || x.viPham, mon: x.mon ?? null });
