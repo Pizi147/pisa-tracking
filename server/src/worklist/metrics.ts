@@ -11,7 +11,7 @@ import { bangLop, boVaiBpxl, can, classScopeSql, isCoreTeacherOf, scopeFor, them
 import { badRequest, forbidden, loi } from '../util.ts';
 import { COT_GV_CU_NGAY, ghiDuocPaMany, hanGvCuCuaPa, listCases, type MappedCase } from '../cases/cases.ts';
 import { chiTietCaseMo } from '../cases/caseLop.ts';
-import { NOT_UNCONFIRMED_PRESET, xuLyCaseMany } from '../cases/sosState.ts';
+import { NOT_UNCONFIRMED_PRESET, PA_NO_KET_QUA, xuLyCaseMany } from '../cases/sosState.ts';
 
 /**
  * OV-15h1 (C23): phân rã "Case chưa chốt PA" theo `NHOM_CASE_CHUA_CHOT` — mỗi Case một nhóm, cùng `xuLyCaseMany` của tập. Case "đang làm" mà có PA chưa huỷ
@@ -621,9 +621,8 @@ function obligations(caseIds: number[], today: string, from: string | null, to: 
     for (const r of db()
       .prepare(
         `SELECT iv.id, iv.cycle_no AS cycle, iv.action_due AS due, iv.case_id AS ca FROM case_interventions iv
-          WHERE iv.case_id IN (${ph}) AND iv.status IN ${RUNNING}
-            AND COALESCE(iv.approval_state, '') != 'pending'
-            AND ${NOT_UNCONFIRMED_PRESET('iv')}
+           JOIN sos_cases sc ON sc.id = iv.case_id JOIN students s ON s.id = sc.student_id
+          WHERE iv.case_id IN (${ph}) AND ${PA_NO_KET_QUA('iv', 'sc', 's')}   -- L-1: CÙNG điều kiện việc Kết quả PA ở Công việc (cauPaGhiKetQua)
             AND iv.action_due IS NOT NULL AND iv.action_due < ?
             AND NOT EXISTS (SELECT 1 FROM case_followups f WHERE f.intervention_id = iv.id AND f.cycle_no = iv.cycle_no)`,
       )

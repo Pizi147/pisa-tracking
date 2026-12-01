@@ -21,7 +21,7 @@ import { viecBaoCaoPhGv, viecBcPhQuaHanQl } from '../classes/xuatBaoCaoPh.ts';
 import { quyenBc } from '../classes/baoCaoPh.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { lopChoChotLoTrinh } from '../classes/lenhChuyen.ts';
-import { CASE_THAT, CHO_DOI_PA, CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, NOT_UNCONFIRMED_PRESET, PA_GV_MO, UNCONFIRMED_PRESET, sosCaseStateMany } from '../cases/sosState.ts';
+import { CASE_THAT, CHO_DOI_PA, CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, PA_GV_MO, PA_NO_KET_QUA, UNCONFIRMED_PRESET, sosCaseStateMany } from '../cases/sosState.ts';
 import { quyenBoTro } from '../cases/boTro.ts';
 import { MINI_TEST_CHO_SQL, MINI_TEST_TOI_LUOT_SQL, boKetQuaChoMiniTest, henTyLe, nguoiGiuMiniTest, tyLeTongLo } from '../normal/cuoiKhoa.ts';
 import { dongPhoiHopTheoViec } from '../yThuc/phoiHop.ts';
@@ -868,12 +868,8 @@ export const cauPaGhiKetQua = (them = '', cot = '') =>
          LEFT JOIN enrollments cur ON cur.student_id = s.id AND cur.status = 'active'
          LEFT JOIN classes ac ON ac.id = a.class_id
          LEFT JOIN classes cc ON cc.id = cur.class_id
-        WHERE iv.status IN ('planned', 'started')
-          AND iv.action_due IS NOT NULL AND iv.action_due <= ?${them}
-          AND sc.status != 'done'
-          AND COALESCE(iv.approval_state, '') != 'pending'
-          AND ${NOT_UNCONFIRMED_PRESET('iv')}
-          AND ${HV_DANG_HOC_SQL('s')} AND NOT ${CASE_SAU_THI_SQL('sc', 's.id')}`;   /* N46: lộ trình đã có KQ thi thật — như Tạm dừng */
+        WHERE iv.action_due IS NOT NULL AND iv.action_due <= ?${them}
+          AND ${PA_NO_KET_QUA('iv', 'sc', 's')}`;   /* L-1: CÙNG điều kiện sổ nghĩa vụ (`obligations`) — N46 lộ trình đã có KQ thi thật như Tạm dừng */
 
 /** Tên PA trên dòng việc / "PA đang chạy": mô tả, không có thì tên loại. */
 export const tenPaCua = (iv: { description?: string | null; kind: string }): string =>
