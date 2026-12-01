@@ -793,6 +793,8 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       .all(taskId) as any[],
     viewer: {
       canEdit: coQuyen,
+      /** N119 ①: đổi Phụ trách — Head / QT / CX · người giữ việc cha · người được giao (chuyển việc). Cùng điều kiện `editMgmtTask`. */
+      canDoiNguoi: !closed(t.progress) && (coQuyen || giuViecCha(p, t) || q.phuTrach),
       canUpdate: coQuyen || q.phuTrach,
       /** VH-1 (N59): người phụ trách + người giao sửa hạn (lý do tuỳ chọn) và người theo dõi; Head / QT / CX sửa mọi thứ. */
       canSuaHan: !closed(t.progress) && (coQuyen || q.phuTrach || q.nguoiTao) && !chiDeNghiHanVh(p, t),
@@ -1274,10 +1276,13 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
   }
   const quanLy = quanLyVh || giuCha;
   const conViec = !!(t.parent_task_id || t.cha_loai);   // việc con (Vận hành hoặc của việc Ý thức): không loại / nhóm / hạng mục / chi nhánh / lặp riêng
+  /* N119 ① (PTA chốt 02/12): người ĐƯỢC GIAO chuyển việc cho người nhận hợp lệ (`kiemNguoiVh`) — tự vào theo dõi (như người giao N58), lịch sử + Hoàn tác như đổi người. */
+  const chuyenViec = !quanLy && patch.assigneeUserId !== undefined && t.assignee_user_id === p.userId;
+  if (chuyenViec && !patch.assigneeUserId) throw badRequest('Chọn người nhận việc.');
   if (!quanLy) {
     const duoc = (t.assignee_user_id === p.userId || t.created_by === p.userId) && laHieuLuc(p.userId, t.branch_id ?? null);   // PTA mục 7
-    const ngoai = Object.keys(patch).filter((k) => !['due', 'lyDoDoiHan', 'theoDoiIds', 'phienBan'].includes(k) && (patch as any)[k] !== undefined);
-    if (!duoc || ngoai.length) throw forbidden(duoc ? 'Người phụ trách chỉ sửa được hạn và người theo dõi.' : 'Chỉ Head, Quản trị hoặc CX mới sửa được công việc vận hành.');
+    const ngoai = Object.keys(patch).filter((k) => !['due', 'lyDoDoiHan', 'theoDoiIds', 'phienBan', ...(chuyenViec ? ['assigneeUserId'] : [])].includes(k) && (patch as any)[k] !== undefined);
+    if (!duoc || ngoai.length) throw forbidden(duoc ? 'Người phụ trách chỉ sửa được hạn, người theo dõi và chuyển việc cho người khác.' : 'Chỉ Head, Quản trị hoặc CX mới sửa được công việc vận hành.');
   }
 
   const sets: string[] = [];
@@ -1399,6 +1404,7 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
   }
   const tdCu = (conn.prepare(`SELECT user_id FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ? ORDER BY id`).all(taskId) as any[]).map((r) => r.user_id as number);
   let theoDoi = docTheoDoi(patch.theoDoiIds, cnMoi, tdCu);
+  if (chuyenViec && doiNguoi && !(theoDoi ?? tdCu).includes(p.userId)) theoDoi = [...(theoDoi ?? tdCu), p.userId];   // N119 ①: người chuyển việc theo dõi tiếp
   /*
    * Web cũ (trước VH-2) luôn gửi MỘT `watcherUserId` (id | null) = người đang thấy (`watcherCu`) — không gửi `theoDoiIds` thì THAY đúng người đó
    * (null = bỏ), giữ những người theo dõi khác.
@@ -1489,7 +1495,8 @@ function hoanTacGiaoVh(p: Principal, t: any) {
   /* Rà PTA #1954 (4): chỉ lần đổi GẦN NHẤT (đã hoàn tác thì thôi — không đảo tiếp chuỗi lần cũ hơn), của chính người đổi còn hiệu lực, trong 60 giây. */
   const g = db().prepare(`SELECT * FROM ghi_dao WHERE loai = ? AND bang = 'tasks' AND doi_tuong_id = ? ORDER BY id DESC LIMIT 1`).get(LOAI_DAO_GIAO, t.id) as BanGhiDao | undefined;
   if (!g || g.dao_luc) throw conflict('Không có lần đổi người phụ trách nào để hoàn tác.');
-  if (g.nguoi !== p.userId || !(coQuyenViec(p, t) || giuViecCha(p, t)) || !laHieuLuc(p.userId, t.branch_id ?? null)) throw forbidden('Chỉ người vừa đổi người phụ trách hoàn tác được.');
+  /* N119 ①: người được giao vừa chuyển việc (đã thành người theo dõi) cũng Hoàn tác được — `quyenXem` gồm người theo dõi. */
+  if (g.nguoi !== p.userId || !(coQuyenViec(p, t) || giuViecCha(p, t) || quyenXem(p, t).xem) || !laHieuLuc(p.userId, t.branch_id ?? null)) throw forbidden('Chỉ người vừa đổi người phụ trách hoàn tác được.');
   if (Date.now() - Date.parse(g.luc) > HOAN_TAC_GIAO_MS) throw badRequest('Quá thời gian Hoàn tác — đổi lại người phụ trách bằng nút Đổi.');
   return tx(() => {
     daoLai(db(), g, p.userId);

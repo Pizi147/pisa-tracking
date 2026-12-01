@@ -145,4 +145,20 @@ export async function runPrN119Tests(t: YThucTestKit) {
     mg.editMgmtTask(a, con.id, { due: addDays(TODAY, 4) });
     assert(mot('SELECT due_date FROM tasks WHERE id = ?', con.id).due_date === addDays(TODAY, 4), 'người giữ việc cha đổi thẳng');
   }));
+
+  await checkAsync('N119-5 · Vận hành: người được giao chuyển việc (người nhận hợp lệ) → theo dõi tiếp, lịch sử, Hoàn tác; không đổi trường khác', () => thu(async () => {
+    const a = taiKhoan('cva', 'consultant'); const b = taiKhoan('cvb', 'consultant'); const c = taiKhoan('cvc', 'consultant');
+    const v = mg.createMgmtTask(ql, { title: 'N119 chuyển việc VH', branchId: MB, assigneeUserId: a.userId, due: addDays(TODAY, 5) });
+    assert(mg.mgmtTaskDetail(a, v.id).viewer.canDoiNguoi === true, 'người được giao: cờ đổi người');
+    assert(await ma(() => mg.editMgmtTask(a, v.id, { assigneeUserId: null })) === 400, 'chuyển cho "chưa giao" → 400');
+    assert(await ma(() => mg.editMgmtTask(a, v.id, { assigneeUserId: P.cpManager.userId })) === 400, 'người nhận ngoài chi nhánh → 400');
+    assert(await ma(() => mg.editMgmtTask(a, v.id, { assigneeUserId: b.userId, title: 'Đổi tên' })) === 403, 'kèm trường khác → 403');
+    const d = mg.editMgmtTask(a, v.id, { assigneeUserId: b.userId });
+    assert(mot('SELECT assignee_user_id FROM tasks WHERE id = ?', v.id).assignee_user_id === b.userId, 'người được giao chuyển việc → 200');
+    assert(d.theoDoi.some((x: any) => x.id === a.userId), 'người chuyển việc vào theo dõi');
+    assert(!!mot(`SELECT 1 FROM task_history WHERE task_id = ? AND field = 'assignee_user_id' AND new_value = ?`, v.id, String(b.userId)), 'lịch sử đổi người');
+    assert(await ma(() => mg.editMgmtTask(c, v.id, { assigneeUserId: c.userId })) === 403, 'người không liên quan đổi → 403');
+    mg.editMgmtTask(a, v.id, { hoanTacGiao: true });
+    assert(mot('SELECT assignee_user_id FROM tasks WHERE id = ?', v.id).assignee_user_id === a.userId, 'Hoàn tác về người cũ');
+  }));
 }
