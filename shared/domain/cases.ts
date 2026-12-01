@@ -897,7 +897,8 @@ export function planEndDefault(startDate: string): string {
 export const INTERVENTION_STATUSES = ['planned', 'started', 'completed', 'cancelled'] as const;
 export type InterventionStatus = (typeof INTERVENTION_STATUSES)[number];
 export const INTERVENTION_STATUS_LABEL: Record<InterventionStatus, string> = {
-  planned: t('Đã lên kế hoạch'), started: t('Đang thực hiện'), completed: t('Xong'), cancelled: t('Đã huỷ'),
+  /* N131 ④ (PTA chốt 03/12): MỘT bộ chữ PA mọi nơi — Đang chạy → Xong (quá hạn = hạn đỏ, không thêm chữ trạng thái); trạng thái TRƯỚC khi chạy giữ. */
+  planned: t('Đã lên kế hoạch'), started: t('Đang chạy'), completed: t('Xong'), cancelled: t('Đã huỷ'),
 };
 
 /**
