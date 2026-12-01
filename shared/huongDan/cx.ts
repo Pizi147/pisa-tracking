@@ -114,7 +114,7 @@ const HD_CX_DAY: HuongDan = {
       id: 'cong-viec', ten: 'Công việc', duong: [CV],
       dangO: { cau: 'Mọi việc trong phạm vi của bạn — xem, sửa khi cần; Kết quả meeting và việc được giao là của bạn.', truoc: { chu: 'Tổng quan', duong: '/' } },
       muc: [{ id: 'cx-cv', ten: 'Xem, sửa việc', buoc: ['Mặc định <b>Của tôi</b> (không có việc riêng thì <b>Tất cả</b>); <b>Của GV</b>: việc GV giữ.',
-        'Bấm dòng mở việc ngay tại trang; lưu là xong — lịch sử ghi tên bạn, việc vẫn của người giữ.', 'Việc của bạn: <b>Kết quả meeting</b> và việc được giao ở <b>Bảng giao việc</b>.'] }],
+        'Bấm dòng mở việc ngay tại trang; lưu là xong — lịch sử ghi tên bạn, việc vẫn của người giữ.', 'Bạn làm: <b>Kết quả meeting</b> và việc được giao ở <b>Bảng giao việc</b>.'] }],
     },
     { id: 'yeu-cau', ten: 'Yêu cầu của tôi', duong: [`${CV}/yeu-cau`], dangO: { cau: 'Đề nghị bạn đã gửi và kết quả.', truoc: { chu: 'Công việc', duong: CV } },
       muc: [{ id: 'cx-yc', ten: 'Xem yêu cầu đã gửi', buoc: ['Mỗi dòng một đề nghị: trạng thái <b>Chờ</b> · <b>Đã duyệt</b> · <b>Từ chối</b>; bấm dòng xem chi tiết.'] }] },
