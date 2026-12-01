@@ -1837,6 +1837,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .lt-ghi:hover { background: var(--surface-2); }
   .lt-ghi > span { display: block; font-size: 13px; line-height: 1.4; color: var(--text-dim); white-space: normal; overflow-wrap: anywhere; }   /* rà 25/11 (việc 6): ghi chú ≤ 500 xuống dòng, không cắt "…" */
   .lt-ghi:hover > span { color: var(--text); }
+  button.lt-ghi > span { text-decoration: underline dotted; text-decoration-color: var(--text-faint); text-underline-offset: 4px; }   /* PTA 02/12 (N102): chữ bấm là sửa có gạch chấm — cùng ô lịch */
+  .lt-ghi-them > span { color: var(--text-faint); font-weight: 500; }
   .lt-ghi-nh { font-weight: 500; color: var(--text-faint); }
   .lt-ghi-o { min-height: 34px; font-size: 14px; width: 100%; resize: vertical; line-height: 1.4; }
   .lt-bang tr.lt-h, .lt-the > li:not(.lt-lop) { cursor: pointer; }

@@ -12,5 +12,5 @@ export const EN_LICH_THI_NOI_THI = {
   /* N121: một ghi chú lịch thi (cột Ghi chú) */
   'Ghi chú về lịch / nơi thi của HV (vd đăng ký IDP trước 30/10) — mỗi HV một ghi chú, người phụ trách cùng thấy.': 'Note on the student’s exam date / venue (e.g. register with IDP by 30/10) — one note per student, shared with the people in charge.',
   'Ghi chú về lịch / nơi thi': 'Note on exam date / venue',
-  'Thêm ghi chú lịch thi {ten}': 'Add exam note for {ten}',
+  'Sửa ghi chú lịch thi {ten}': 'Edit exam note for {ten}',
 } satisfies Record<string, Dich>;

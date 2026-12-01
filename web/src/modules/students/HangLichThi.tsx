@@ -159,7 +159,7 @@ export function CotSos({ r }: { r: HangHien }) {
 
 /** Mục đích của ghi chú lịch thi (N121) — ⓘ / gợi ý ở cột và ô sửa. */
 export const MUC_DICH_GHI_CHU = t('Ghi chú về lịch / nơi thi của HV (vd đăng ký IDP trước 30/10) — mỗi HV một ghi chú, người phụ trách cùng thấy.');
-/** Ghi chú lịch thi — MỘT chỗ (N121): bấm chữ là sửa (N97) → ô tại chỗ (Enter / rời ô lưu · Esc huỷ). Trống: "—" (thẻ 375: "+ Ghi chú") bấm được. */
+/** Ghi chú lịch thi — MỘT chỗ (N121): bấm chữ là sửa (N97) → ô tại chỗ (Enter / rời ô lưu · Esc huỷ). Chữ gạch chân chấm như ô lịch; trống: "+ Ghi chú" mờ. Không quyền: chữ trơn / "—". */
 export function CotGhi({ r, khoa, sua, onSua, onLuu, hienNhan }: {
   r: HangHien; khoa: boolean; sua: boolean; onSua: (bat: boolean) => void; onLuu: (ghiChu: string) => void; hienNhan?: boolean;
 }) {
@@ -182,13 +182,14 @@ export function CotGhi({ r, khoa, sua, onSua, onLuu, hienNhan }: {
   }
   if (!gc) {
     if (khoa || !r.coTheSua) return hienNhan ? null : <span className="text-faint">—</span>;
-    return <button type="button" className={`lt-ghi ${hienNhan ? 'lt-ghi-them' : ''}`} title={MUC_DICH_GHI_CHU} aria-label={t('Thêm ghi chú lịch thi {ten}', { ten: r.ten })} onClick={() => onSua(true)}>
-      <span className="text-faint">{hienNhan ? `+ ${t('Ghi chú')}` : '—'}</span></button>;
+    /* PTA 02/12: ô trống phải nhìn ra bấm được — "+ Ghi chú" mờ, gạch chấm như ô lịch (không "—"). Tên đọc = chữ thấy + "Sửa ghi chú lịch thi · tên" (WCAG 2.5.3). */
+    return <button type="button" className="lt-ghi lt-ghi-them" title={MUC_DICH_GHI_CHU} onClick={() => onSua(true)}>
+      <span>{`+ ${t('Ghi chú')}`}</span><span className="sr-only"> · {t('Sửa ghi chú lịch thi {ten}', { ten: r.ten })}</span></button>;
   }
   const tip = [r.luu?.ai, r.luu?.luc ? shortDate(r.luu.luc, homNay) : null].filter(Boolean).join(' · ');
   const chuGhi = hienNhan ? <><b className="lt-ghi-nh">{t('Ghi chú')}:</b> {gc}</> : gc;
   if (khoa || !r.coTheSua) return <span className="lt-ghi" style={{ cursor: 'default' }} title={gc}><span>{chuGhi}</span></span>;
-  return <button type="button" className="lt-ghi" title={[gc, tip].filter(Boolean).join(' — ')} aria-label={t('Sửa ghi chú {ten}', { ten: r.ten })} onClick={() => onSua(true)}><span>{chuGhi}</span></button>;
+  return <button type="button" className="lt-ghi" title={[gc, tip].filter(Boolean).join(' — ')} onClick={() => onSua(true)}><span>{chuGhi}</span><span className="sr-only"> · {t('Sửa ghi chú lịch thi {ten}', { ten: r.ten })}</span></button>;
 }
 
 /** Nút mở dải (mũi tên xuống, mở = lật lên; không dùng "›" vì "›" = đổi trang). */
