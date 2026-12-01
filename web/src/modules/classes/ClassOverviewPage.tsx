@@ -25,6 +25,7 @@ import { useSession } from '../../lib/session.tsx';
 import { TabTongKetLop } from './TabTongKetLop.tsx';
 import { ThanhViecLop, duongViecLop, laGvThuan, useViecLop } from './ThanhViecLop.tsx';
 import { moCaDong } from '../congViec/lamTaiCho.ts';
+import { chipViecLop } from '../congViec/LopCuaToi.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { CuoiKhoaLop } from './CuoiKhoaLop.tsx';
 import { LichSuThayDoi } from '../../ui/LichSuThayDoi.tsx';
@@ -212,7 +213,11 @@ export default function ClassOverviewPage() {
   /* Ý thức: CÙNG dòng với chip "Ý thức" của dải Việc cần làm (`chipViecLop`: `dongToi` → `dongTab`, gắn lớp) — trước đếm số EM (`canhBaoYThuc`). */
   const dongYThuc = dongTab((viecLop.data?.dongToi ?? []).filter((x) => !laViecChamCheo(x) && tabCuaViec(x) === 'y-thuc'), moCaDong)
     .filter((x) => x.classId === data.id || !!x.con?.some((c) => c.classId === data.id));
-  const badgeTabLop = (k: TabHoSoLop) => (k === 'y-thuc' ? soTab(dongYThuc) : k === 'bao-cao-ph' ? soTab(vBc) : {});
+  /* N126 ⑤ (#40, PTA 02/12 "cùng số liệu cùng nguồn"): số tab Ý thức = SỐ của chip "Ý thức · n" ở dải Việc cần làm (CHÍNH `chipViecLop`, nghĩa "việc cần làm"),
+     không còn số "cần làm ngay" riêng (trước: tab "1" cạnh chip "9"). Màu vẫn theo `badgeTab` (đỏ quá hạn · vàng hôm nay · mờ khi không gấp). */
+  const chipYt = chipViecLop(viecLop.data?.dongToi ?? [], data.id, moCaDong).find((c) => c.tab === 'y-thuc');
+  const soTabYt = () => { if (!chipYt) return {}; const b = badgeTab(dongYThuc); return b.so ? { badge: { ...b, so: chipYt.so } } : { so: chipYt.so }; };
+  const badgeTabLop = (k: TabHoSoLop) => (k === 'y-thuc' ? soTabYt() : k === 'bao-cao-ph' ? soTab(vBc) : {});
   const dong = () => { setViec(null); setOPc(null); };
   const bgLenh = Number(params.get('ban-giao')) || 0;
   /* P9b: lớp thường — ⋯ Cuối khoá… / dải nhắc / việc mở trang con Cuối khoá (G5: bảng rộng nhiều cột), không panel. FT không còn Chuyển tiếp lớp (R5.3). */
