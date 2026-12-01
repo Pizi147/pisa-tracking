@@ -8,7 +8,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { NganCase } from '../students/NganCase.tsx';
 import { XacNhanPaLo } from './XacNhanPaLo.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { FOLLOWUP_OUTCOMES, TRAN_CHU, nguoiCuaPa, outcomeLabelFor, thanKetQuaTuan } from '@shared/domain/index.ts';
+import { FOLLOWUP_OUTCOMES, TRAN_CHU, luuGhiNhanh, outcomeLabelFor, tickGhiNhanhDuoc, type PaGhiNhanh } from '@shared/domain/index.ts';
 import { skillLabel, skillShort } from '../../lib/format.ts';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { LOAI_HAN_CUA_VIEC } from '@shared/domain/index.ts';
@@ -51,7 +51,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const daLuu = (x: Em) => { setXong((s) => new Set([...s, x.key])); onDaLam(); };
   const tenViec = t(TEN_VIEC[loai] as 'Mô tả Case');
   const coTick = loai === 'ghi-ket-qua';
-  const tickDuoc = (x: Em) => coTick && !!x.ghiNhanh && !xong.has(x.key);
+  const tickDuoc = (x: Em) => coTick && tickGhiNhanhDuoc(x, xong);
 
   const danhSach = (
     <div className="cs-lo-ds" role="list" aria-label={t('Học viên')}>
@@ -136,8 +136,6 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   );
 }
 
-type PaGn = { id: number; kind: string; cycleNo: number; soBuoi?: number | null; performer: string | null; performerUserId: number | null; nhap: { luc?: string | null } | null };
-
 /** Ghi nhanh (N106 + PTA chốt, CV-M2b): MỘT Tiến triển + MỘT nhận xét chung cho các HV đã tick — lưu lần lượt từng PA; HV lỗi giữ lại + lý do (f10). */
 function GhiNhanh({ ds, onThoi, onDaLuu }: { ds: Em[]; onThoi: () => void; onDaLuu: (keys: string[]) => void }) {
   const { homNay } = useNgayNghiepVu();
@@ -154,23 +152,13 @@ function GhiNhanh({ ds, onThoi, onDaLuu }: { ds: Em[]; onThoi: () => void; onDaL
     setDaBam(true); lf.bam();
     if (thieu || !ds.length) return;
     setBusy(true);
-    const loiMoi: Record<string, string> = {};
-    const ok: string[] = [];
+    let ok: string[] = [];
+    let loiMoi: Record<string, string> = {};
     try {
-      /* Một câu đọc PA của nhóm (kỳ, loại, người dạy, nháp) — như lưới cũ. */
-      const { ds: pas } = await api.get<{ ds: PaGn[] }>(`/interventions/luoi-ket-qua?ids=${ds.map((x) => x.paId).join(',')}`);
-      const paCua = new Map(pas.map((p) => [p.id, p]));
-      for (const x of ds) {
-        const pa = paCua.get(x.paId!);
-        if (!pa) { loiMoi[x.key] = t('PA này đã đổi — mở thân Case để ghi'); continue; }
-        try {
-          await api.post(`/interventions/${pa.id}/result`, {
-            decision: 'keep', outcome, note: note.trim(), observedOn: homNay || undefined, ky: pa.cycleNo, nhapCoSo: pa.nhap?.luc ?? null, tuLuoi: true,
-            ...thanKetQuaTuan({ kind: pa.kind, soBuoi: null }, '1', nguoiCuaPa(pa)),
-          });
-          ok.push(x.key);
-        } catch (e: any) { loiMoi[x.key] = e?.message ?? t('Không lưu được'); }
-      }
+      /* Một câu đọc PA của nhóm (kỳ, loại, người dạy, nháp) — như lưới cũ; lưu lần lượt (`luuGhiNhanh`, khoá ở phép kiểm prGhiNhanh). */
+      const { ds: pas } = await api.get<{ ds: PaGhiNhanh[] }>(`/interventions/luoi-ket-qua?ids=${ds.map((x) => x.paId).join(',')}`);
+      ({ ok, loi: loiMoi } = await luuGhiNhanh(ds, pas, { outcome, note, homNay }, (id, than) => api.post(`/interventions/${id}/result`, than),
+        t('PA này đã đổi — mở thân Case để ghi'), t('Không lưu được')));
     } catch (e: any) { for (const x of ds) loiMoi[x.key] = e?.message ?? t('Không lưu được'); }
     setBusy(false); setLoi(loiMoi);
     if (ok.length) { for (const d of ['/my-work', '/cases', '/students', '/tong-quan', '/followups']) invalidate(d); onDaLuu(ok); }
