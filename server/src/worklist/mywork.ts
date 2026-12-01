@@ -1,6 +1,6 @@
 import { nhinNhuQl, phamViXemViec } from './xemViec.ts';
 import { t } from '../../../shared/i18n/index.ts';
-import { ENTRY_SKILLS, HAN_HANG, chenHan, hanKqPaHieuLuc, hanTai, quaHan30 } from '../../../shared/domain/index.ts';
+import { ENTRY_SKILLS, HAN_HANG, chenHan, hanKqPaHieuLuc, hanTai, quaHan30, LUAT_QUA_HAN, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay } from '../../../shared/domain/index.ts';
 import { coKhoa, coNho, nho } from '../platform/nguCanhRequest.ts';
 import { COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, tx } from '../db.ts';
@@ -252,7 +252,9 @@ export type WorkGroupKey =
 
 /** N90 (chủ SP 30/11): bước chặn cả Case — quá hạn > 30 ngày vẫn hiện (N81 không ẩn); Head đã có thẻ Báo QL. */
 /* Kết quả PA: hạn đã sang kỳ kế (`hanKqPaHieuLuc`) — PA bổ trợ miễn phí hạn cố định cũng không ẩn (việc biến thì không ai ghi Kết quả cuối). */
-const KHONG_AN_30: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'xac_nhan_pa', 'ghi_ket_qua_pa']);
+/* Tuyến quá hạn PR-B (spec 5.2): + các tuyến của bảng luật quá hạn (`LUAT_QUA_HAN.khongAn30`) — Head / Lead đã được báo, việc vẫn của người giữ, không ẩn. */
+const KHONG_AN_30: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'xac_nhan_pa', 'ghi_ket_qua_pa',
+  ...(Object.keys(LUAT_QUA_HAN).filter((k) => LUAT_QUA_HAN[k].khongAn30) as WorkGroupKey[])]);
 
 /**
  * Mỗi nhóm có MỘT DÒNG nói rõ nhóm đó nghĩa là gì.
@@ -1660,21 +1662,33 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     return [...lopDayDu().values()].filter((l) => l.status === 'active' && !coGv.has(l.id) && (!f.branchId || l.branch_id === f.branchId)
       && (tatCa ? can(p, PERMISSIONS.CASE_APPROVE, { classId: l.id }) : giuQl(l.branch_id ?? null))).map((l) => l.id as number);
   };
-  const lopPhoiHop = !co('phoi_hop_sos') ? [] : [...new Set([...(tatCa ? gvcnLop().keys() : lopCnPhoiHop()), ...lopKhongGvcn()])];
-  for (const l of dongPhoiHopTheoViec(lopPhoiHop, undefined, tatCa ? phoiHopGiao : undefined)) {
+  /* N83 (PR-B, rà #2505 (3)): "Của tôi" + lớp thôi GVCN trong 30 ngày (việc quá hạn lúc còn giữ) — như việc Ý thức. */
+  const lopPhoiHop = !co('phoi_hop_sos') ? [] : [...new Set([...(tatCa ? gvcnLop().keys() : [...lopCnPhoiHop(), ...lopCnHet30(p, today)]), ...lopKhongGvcn()])];
+  const lopToiNay = new Set(tatCa ? [] : [...lopCnPhoiHop(), ...lopKhongGvcn()]);
+  const dongPh = dongPhoiHopTheoViec(lopPhoiHop, undefined, tatCa ? phoiHopGiao : undefined);
+  /* N83: em có việc QUÁ HẠN → người giữ = GVCN lớp em học LÚC HẠN (`nguoiLucHan` — 0 câu khi không quá hạn); dòng lớp × việc TÁCH theo người giữ: GVCN mới không nhận
+     phần quá hạn của GVCN cũ, GVCN cũ thấy và làm được (quyền `lucHanCuaToi`). Bất biến: dòng hiện ⇒ mở + làm được. */
+  const phLuc = nguoiLucHan(dongPh.flatMap((l) => l.em.flatMap((e) => (e.han ? [{ k: `${l.classId}|${l.khoa}|${e.id}`, sid: e.id, han: e.han, mon: null }] : []))), today);
+  for (const l of dongPh) {
     if (f.branchId && bangLop().get(l.classId)?.branchId !== f.branchId) continue;
-    const gv = tatCa ? gvcnLop().get(l.classId) ?? headCua(cnLop(l.classId)) ?? p.userId : p.userId;
-    const n = l.em.length;
-    items.push({
-      key: `phoi_hop_sos:${l.classId}:${l.khoa}`, group: 'phoi_hop_sos', urgency: urgencyOf(l.han, today),   // OV-12h: meeting CX có hạn 5 ngày
-      studentId: null, studentName: `Lớp ${l.className}`, classId: l.classId, classCode: l.className,
-      attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: n,
-      reason: `${l.ten} · ${n} HV cần làm`,
-      tieuDe: `${l.ten} · ${l.className} · ${n} HV`, ten: l.ten, actionLabel: 'Xác nhận',
-      href: `/hoc-vien/lop/${l.classId}?tab=y-thuc&sub=phoi-hop`,
-      ownerId: gv, owner: null, mine: gv === p.userId, due: l.han, statusLabel: 'Chưa làm',
-      phoiHop: { kind: l.kind, khoa: l.khoa }, emIds: l.em.map((x) => x.id), emTen: l.em.slice(0, 3).map((x) => x.ten),
-    });
+    const chuNay = tatCa ? gvcnLop().get(l.classId) ?? headCua(cnLop(l.classId)) ?? p.userId : lopToiNay.has(l.classId) ? p.userId : null;
+    const theoNguoi = new Map<number | null, typeof l.em>();
+    for (const e of l.em) { const u = phLuc.get(`${l.classId}|${l.khoa}|${e.id}`) ?? chuNay; theoNguoi.set(u, [...(theoNguoi.get(u) ?? []), e]); }
+    for (const [gv, em] of theoNguoi) {
+      if (gv == null || (!tatCa && gv !== p.userId)) continue;
+      const n = em.length;
+      const han = em.map((e) => e.han).filter((h): h is string => !!h).sort()[0] ?? null;
+      items.push({
+        key: gv === chuNay ? `phoi_hop_sos:${l.classId}:${l.khoa}` : `phoi_hop_sos:${l.classId}:${l.khoa}:u${gv}`, group: 'phoi_hop_sos', urgency: urgencyOf(han, today),   // OV-12h: có hạn
+        studentId: null, studentName: `Lớp ${l.className}`, classId: l.classId, classCode: l.className,
+        attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: n,
+        reason: `${l.ten} · ${n} HV cần làm`,
+        tieuDe: `${l.ten} · ${l.className} · ${n} HV`, ten: l.ten, actionLabel: 'Xác nhận',
+        href: `/hoc-vien/lop/${l.classId}?tab=y-thuc&sub=phoi-hop`,
+        ownerId: gv, owner: null, mine: gv === p.userId, due: han, statusLabel: 'Chưa làm',
+        phoiHop: { kind: l.kind, khoa: l.khoa }, emIds: em.map((x) => x.id), emTen: em.slice(0, 3).map((x) => x.ten),
+      });
+    }
   }
   for (const r of phoiHopGiao) {
     if (r.phu_trach_id === p.userId || (f.branchId && bangLop().get(r.class_id)?.branchId !== f.branchId)) continue;   // của tôi: đã có từ `viecGiaoChoToi`
@@ -1682,11 +1696,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   }
   /* N91 (chủ SP 30/11): việc chính "SOS · {HV}" — chỉ khi GVCN (lớp không GVCN: MỘT Head) hết việc con của mình mà lượt còn việc con của người khác (TVV, BPXL, CX…);
      có việc con thì dòng việc con là việc của họ, không cộng thêm (không nhân đôi badge / chuông). Mở panel việc chính (Tuyến + mô tả, gia hạn, Hoàn thành). */
-  for (const c of dongChaCongViec(lopPhoiHop)) {
+  for (const c of dongChaCongViec(tatCa ? lopPhoiHop : [...lopToiNay])) {   // N83: lớp cũ chỉ cho việc con quá hạn, không việc chính
     if (f.branchId && bangLop().get(c.classId)?.branchId !== f.branchId) continue;
     const chu = tatCa ? gvcnLop().get(c.classId) ?? headCua(cnLop(c.classId)) : p.userId;
     items.push({
-      key: `sos_cha:${c.attemptId}`, group: 'phoi_hop_sos', urgency: urgencyOf(c.han, today),
+      /* Tuyến quá hạn PR-B (spec 5.2): việc chính chỉ đỏ khi PHẦN GVCN quá hạn — dòng này chỉ hiện khi GVCN đã hết việc con của mình, nên chỉ đỏ theo hạn GVCN tự đặt. */
+      key: `sos_cha:${c.attemptId}`, group: 'phoi_hop_sos', urgency: c.hanChon ? urgencyOf(c.han, today) : 'normal',
       studentId: c.studentId, studentName: c.ten, classId: c.classId, classCode: lopDayDu().get(c.classId)?.code ?? null,
       attemptId: c.attemptId, attemptNo: null, caseId: null, level: null, contextLabel: null, count: 1, emIds: [c.studentId], emTen: [c.ten],
       reason: `Việc chính · còn ${c.conMo} việc con của bộ phận khác`, tieuDe: `SOS · ${c.ten}`, actionLabel: 'Mở',
@@ -1922,32 +1937,42 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
      * PR-VAI-a (K1-15, Q15): KHAI BẬC Ý THỨC HS CŨ — em lớp mình chủ nhiệm có hồ sơ tạo trong 14 ngày gần nhất mà còn khai được
      * (`coTheKhai`: có chuỗi, chưa lần xử lý nào, chưa khai). Một câu ứng viên; trạng thái đọc CÙNG lượt `trangThaiYThuc` với việc Ý thức.
      */
-    const lopCn = [...new Set(p.assignments.filter((x) => x.isCore && activeAt(x, today)).map((x) => x.classId))];
+    /* Tuyến quá hạn PR-B (spec 5.2): lớp không GVCN → MỘT Head (`lopKhongGvcn`, như Phối hợp SOS); "Tất cả" dựng cho mọi GVCN trong phạm vi (sổ nghĩa vụ). */
+    const lopCn = [...new Set([...(tatCa ? gvcnLop().keys() : p.assignments.filter((x) => x.isCore && activeAt(x, today)).map((x) => x.classId)), ...lopKhongGvcn()])];
     const emMoi = lopCn.length ? conn.prepare(
-      `SELECT s.id, s.full_name, e.class_id, c.code, c.branch_id FROM enrollments e
+      `SELECT s.id, s.full_name, e.class_id, c.code, c.branch_id, substr(s.created_at, 1, 10) AS tao, (SELECT value FROM demo_config WHERE key = ?) AS len FROM enrollments e
          JOIN students s ON s.id = e.student_id AND ${HV_DANG_HOC_SQL('s')}
          JOIN classes c ON c.id = e.class_id
         WHERE e.status = 'active' AND e.class_id IN (${DS_JSON}) AND substr(s.created_at, 1, 10) BETWEEN ? AND ?
         ORDER BY s.full_name`,
-    ).all(JSON.stringify(lopCn), tuNgayKhaiBac(today), today) as any[] : [];
+    ).all(KHOA_QUA_HAN_CHUNG, JSON.stringify(lopCn), tuNgayKhaiBac(today), today) as any[] : [];
     const trang = trangThaiYThuc([...new Set([...uv.map((r) => r.id), ...emMoi.map((r) => r.id as number)])], today);
     const khaiTheoLop = new Map<number, any[]>();
     for (const r of emMoi) {
       const em = trang.get(r.id);
       if (f.branchId && r.branch_id !== f.branchId) continue;
-      if (!em || em.gvcnId !== p.userId || !khaiDuoc(em)) continue;   // PR-Dọn (6f): cùng luật với hồ sơ em
+      /* PR-B: người giữ = GVCN lớp em; không GVCN → MỘT Head chi nhánh lớp. */
+      const chu = em ? em.gvcnId ?? headCua(cnLop(r.class_id)) : null;
+      if (!em || !chu || (!tatCa && chu !== p.userId) || !khaiDuoc(em)) continue;   // PR-Dọn (6f): cùng luật với hồ sơ em
+      r.chu = chu;
+      /* PR-B: hạn 7 ngày tính cả ngày sinh việc (= ngày hồ sơ em); em có trước lúc lên bản → hạn không sớm hơn 7 ngày từ ngày lên bản (không đỏ đồng loạt). */
+      const len = r.len ? String(r.len).slice(0, 10) : null;
+      r.han = [hanTheoNgay(r.tao, HAN_KHAI_BAC_NGAY), len && r.tao < len ? hanTheoNgay(len, HAN_KHAI_BAC_NGAY) : ''].sort().pop();
       khaiTheoLop.set(r.class_id, [...(khaiTheoLop.get(r.class_id) ?? []), r]);
     }
     for (const [lopId, ds] of khaiTheoLop) {
+      const han = ds.map((e) => e.han as string).sort()[0] ?? null;
       items.push({
-        key: `khai_bac:${lopId}`, group: 'khai_bac', urgency: 'normal',
+        key: `khai_bac:${lopId}`, group: 'khai_bac', urgency: urgencyOf(han, today),
         studentId: ds.length === 1 ? ds[0].id : null, studentName: ds.length === 1 ? ds[0].full_name : `Lớp ${ds[0].code}`,
         classId: lopId, classCode: ds[0].code, attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: 'Ý thức', count: ds.length, emIds: ds.map((e) => e.id as number),
         reason: `${ds.length} HV mới vào web chưa xác nhận cấp bậc vi phạm đã có trước đó`,
         tieuDe: `Xác nhận cấp bậc vi phạm HV cũ · ${ds[0].code} · ${ds.length} HV`, actionLabel: 'Xác nhận cấp bậc',
         /* Một em: tab Ý thức của lớp, chọn sẵn em, mở panel Khai bậc (`mo=khai`). OV-13d: nhiều em → panel Xác nhận cấp bậc theo lô (`mo=cap-bac`). */
         href: ds.length === 1 ? `/hoc-vien/lop/${lopId}?tab=y-thuc&hv=${ds[0].id}&mo=khai` : `/hoc-vien/lop/${lopId}?tab=y-thuc&mo=cap-bac&em=${ds.map((e) => e.id).join(',')}`,
-        ownerId: p.userId, owner: null, mine: true, due: null, statusLabel: 'Chưa xác nhận cấp bậc',
+        ownerId: ds[0].chu, owner: null, mine: ds[0].chu === p.userId, due: han, statusLabel: 'Chưa xác nhận cấp bậc',
+        /* PR-B (rà #2505 (5)): hạn TỪNG em — sổ nghĩa vụ ghi theo em (khoá `khai_bac_em:{id}`), không gộp lớp làm hạn nhảy. */
+        ...({ hanEm: Object.fromEntries(ds.map((e) => [e.id as number, e.han as string])) } as object),
       });
     }
     const duongLop = (lopId: number | null, sid: number, them: string) =>

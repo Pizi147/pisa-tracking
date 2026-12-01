@@ -13,7 +13,7 @@ import { hanGhiKetQuaToi, viecNhapDiemCuaEm } from '../worklist/mywork.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
 import { mtLichSuChuaNhap } from '../cham/canCham.ts';
 import type { SauThiEm } from '../loTrinh/thiThat.ts';
-import { duongHoSoHocVien, quaHanBaoPh } from '../../../shared/domain/index.ts';
+import { duongHoSoHocVien, hanKqThiThat, quaHanBaoPh } from '../../../shared/domain/index.ts';
 import { dongPhoiHopTheoViec } from '../yThuc/phoiHop.ts';
 import { dongChaCongViec } from '../yThuc/sosCha.ts';
 import { viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
@@ -102,7 +102,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   const chuTt = st && st.giaiDoan === 'da_thi_cho_kq' && st.coTheNhap
     ? chuKhung(p, false, 'thi_that', st.cycleId, chuViecTvv(p, sid, tvvCuaEm([sid]).get(sid) ?? null, false, cnEm)) : null;
   if (st && chuTt?.mine) {
-    const hanTt = chuTt.han ?? st.han;
+    const hanTt = hanKqThiThat(st.ngayThi, chuTt.han);   // PR-B (rà #2505 (6)): một hàm hạn với Công việc
     const quaHanNgay = hanTt && hanTt < today ? diffDays(today, hanTt) : null;
     bt.push({ key: `thi_that:${st.cycleId}`, loai: 'thi-that', chu: 'Cập nhật kết quả thi thật', kyNang: null, caseId: null, paId: null, han: hanTt, quaHanNgay, gap: gapCua(hanTt, today),
       tone: quaHanNgay !== null ? 'danger' : 'info', nguoi: { id: p.userId, ten: p.fullName, vai: null }, cuaBan: true, nut: 'Cập nhật kết quả thi thật ›',

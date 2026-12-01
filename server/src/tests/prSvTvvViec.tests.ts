@@ -60,11 +60,11 @@ export async function runPrSvTvvViecTests(t: YThucTestKit) {
     }
   }));
 
-  await checkAsync('SVTV-2 · Cập nhật KQ thi thật: GVCN → TVV, KHÔNG hạn (thi đã 30 ngày vẫn không quá hạn); thiếu TVV → QL; lưu điểm riêng → hết việc, Bước tiếp mở', () => thu(() => {
+  await checkAsync('SVTV-2 · Cập nhật KQ thi thật: GVCN → TVV, hạn 14 ngày tính cả ngày thi (PR-B — thi 30 ngày trước → quá hạn); thiếu TVV → QL; lưu điểm riêng → hết việc, Bước tiếp mở', () => thu(() => {
     const tvv = tvvMoi(); const a = moiEm(tvv); const b = moiEm(null);
     for (const x of [a, b]) thi(x.cy, { exam_date: addDays(TODAY, -30) });
     const it = viec(tvv, a.sid, 'thi_that');
-    assert(it.length === 1 && it[0].mine && it[0].ownerId === tvv.userId && it[0].due === null && it[0].urgency === 'normal', 'TVV: ' + JSON.stringify(it));
+    assert(it.length === 1 && it[0].mine && it[0].ownerId === tvv.userId && it[0].due === d.hanTheoNgay(addDays(TODAY, -30), 14) && it[0].urgency === 'overdue', 'TVV: ' + JSON.stringify(it));
     assert(viec(gvcn, a.sid, 'thi_that').length === 0 && viec(gvcn, b.sid, 'thi_that').length === 0, 'GVCN không còn việc KQ thi thật');
     assert(viec(ql, b.sid, 'thi_that')[0]?.ownerId === ql.userId, 'thiếu TVV → QL');
     assert(viec(ql, a.sid, 'thi_that').length === 0 && viec(ql, a.sid, 'thi_that', { nguoi: 'tat-ca' })[0]?.ownerId === tvv.userId, 'QL Của tôi / Của GV');

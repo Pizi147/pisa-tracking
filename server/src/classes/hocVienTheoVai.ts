@@ -6,7 +6,7 @@
  */
 import { chuKhung } from '../worklist/khungViec.ts';
 import { db, theoLo } from '../db.ts';
-import { PERMISSIONS, kyThiCuaChuongTrinh, trangThaiSauThi, vaiXemHocVien, type ExamPlan, type GiaiDoanSauThi, type LienHe } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, hanKqThiThat, kyThiCuaChuongTrinh, trangThaiSauThi, vaiXemHocVien, type ExamPlan, type GiaiDoanSauThi, type LienHe } from '../../../shared/domain/index.ts';
 import { forbidden } from '../util.ts';
 import { can, scopeFor, type Principal } from '../permissions.ts';
 import { chipHocVien, type ChipHocVien, type LyDoChuY, type SoHocVien } from '../worklist/hvCuaToi.ts';
@@ -124,7 +124,7 @@ export function hocVienTheoVai(p: Principal, f: { phamVi?: string | null; branch
     trongTrang.has(sid) ? chuKhung(p, false, loai, cy, coEm.has(sid) ? { ownerId: p.userId, mine: true } : null) : null;
   if (vai === 'tvv') for (const c of choBuocTiep()) { const g = giu('buoc_tiep', c.id, c.student_id); if (g?.mine) buocTiep[c.student_id] = { cycleId: c.id, han: g.han ?? hanBuocTiep(c, homNay) }; }
   const ketQuaThi: TrangHocVienVai['viec']['ketQuaThi'] = {};
-  if (vai === 'tvv') for (const { c, s } of loTrinhChoKetQuaThi(homNay)) { const g = giu('thi_that', c.id, c.student_id); if (g?.mine) ketQuaThi[c.student_id] = { han: g.han ?? s.han, thi: s.ngayThi }; }
+  if (vai === 'tvv') for (const { c, s } of loTrinhChoKetQuaThi(homNay)) { const g = giu('thi_that', c.id, c.student_id); if (g?.mine) ketQuaThi[c.student_id] = { han: hanKqThiThat(s.ngayThi, g.han), thi: s.ngayThi }; }   // PR-B: một hàm hạn với Công việc
   return {
     vai, phamVi: { coThe: vai === 'tvv' ? ['cua-toi', 'chi-nhanh'] : ['tat-ca', 'chi-nhanh'], dangDung, chiNhanh },
     ids: chip.ids, rows, viec: { buocTiep, ketQuaThi },

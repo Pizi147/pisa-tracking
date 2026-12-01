@@ -402,7 +402,9 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       const vx: ViecBuoc = { loai: 'phoi_hop', id: x.id };
       const tenB = coVai(ten, (giuGvcn(x) as { vaiTen?: string }).vaiTen, true);   // CV-M1 (PTA 02/12): tên do Quản trị đặt — thêm vai người giữ
       t.buoc.push(x.status === 'pending'
-        ? buoc({ khoa, ten: tenB, trangThai: 'dang', ...giuGvcn(x), han: hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null), cungLuc: song, viec: vx })
+        /* PR-B (rà #2505 (1)): Meeting CX/GĐCN chờ = KHUNG (không là việc GVCN, không hạn) — tự xong khi Kết quả meeting xong; hai phần Meeting là bước con. */
+        ? laMeetingCx(x.kind) ? buoc({ khoa, ten, trangThai: 'dang', chiTiet: 'xong khi có Kết quả meeting', cungLuc: song, viec: vx })
+          : buoc({ khoa, ten: tenB, trangThai: 'dang', ...giuGvcn(x), han: hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null), cungLuc: song, viec: vx })
         : x.status === 'done'
           ? buoc({ khoa, ten: tenB, trangThai: 'xong', chiTiet: x.performed_by ? null : x.thuc_ten ?? null, nguoi: x.thuc_ten ?? null, ngay: x.performed_on, ids: lam, lam, cungLuc: song, nd: x.note ?? null, viec: vx })
           : buoc({ khoa, ten: tenB, trangThai: 'bo', chiTiet: luuTru(x) ? DONG_LUU_TRU : 'Đã bỏ', ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));

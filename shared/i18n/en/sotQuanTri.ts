@@ -415,6 +415,8 @@ export const EN_SOT_QUAN_TRI = {
   'Huỷ thu hồi lần xử lý': 'Cancel action withdrawal',
   'Máy huỷ lần xử lý (hết vi phạm)': 'System cancelled action (no incidents left)',
   'Lần xử lý đã huỷ vào Thùng rác': 'Cancelled action moved to Trash',
+  'Máy chốt Hỏi tình hình (không có trả lời)': 'System closed Progress check (no reply)',
+  'Máy chốt Nhận thông tin (HV đã vào lớp)': 'System closed Information receipt (student joined the class)',
   'Hoàn tác Xác nhận xử lý': 'Undo confirmed action',
   'Báo lại · đã thu hồi': 'Update parents · withdrawn',
   'Gán người phụ trách Case': 'Assign case owner',
