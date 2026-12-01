@@ -11,7 +11,7 @@ import { DEMO_DATE } from './data.ts';
 
 const NOW_OV2A = `${DEMO_DATE}T09:00:00.000Z`;
 /** Một tài khoản demo (mật khẩu mặc định) + một vai ở `branchId` (null = toàn hệ thống). */
-function taiKhoanDemo(conn: any, ten: string, email: string, title: string, vai: string, branchId: number | null): number {
+export function taiKhoanDemo(conn: any, ten: string, email: string, title: string, vai: string, branchId: number | null): number {
   const now = NOW_OV2A;
   const n = (conn.prepare('SELECT COALESCE(MAX(id), 0) + 1 AS n FROM users').get() as any).n as number;
   const salt = crypto.randomBytes(16).toString('hex');
