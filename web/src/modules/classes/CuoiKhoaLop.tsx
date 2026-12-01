@@ -465,14 +465,14 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       const dat = datFinalMon(s.tyLe!, s.nguong);
       return nutDiem(e, `${dat ? '✓' : '✗'} ${Math.round(s.tyLe! * 100)}`, dat, nhan(`${Math.round(s.tyLe! * 100)} %`), gon);
     }
-    if (s.dangCham || s.theoProgress) return nutDiem(e, <span className="font-medium text-faint">{s.dangCham ? t('đang chấm') : t('chưa thi')}</span>, null, nhan(s.dangCham ? t('đang chấm') : t('chưa thi')), gon);
+    if (s.dangCham || s.theoProgress) return nutDiem(e, <span className="text-[13px] font-medium text-faint">{s.dangCham ? t('đang chấm') : t('chưa thi')}</span>, null, nhan(s.dangCham ? t('đang chấm') : t('chưa thi')), gon);
     return <span className="text-sm font-medium text-faint">{t('chưa thi')}</span>;   // NH9: cùng cỡ / độ đậm với "chưa thi" dạng nút
   };
   /** Ô MT0 (band): Overall đạt mốc chương trình (`goiYKyVong`, NGUONG_KY_VONG) → ✓ xanh, dưới → ✗ đỏ; không có MT0 → "—". */
   const oMt0 = (e: Em, gon = false) => {
     const k = e.kqdr;
     if (k?.mt0 && k.goiY) return nutDiem(e, `${k.goiY.dat ? '✓' : '✗'} ${b1(k.mt0.overall)}`, k.goiY.dat, t('MT0 {d} — xem điểm từng kỹ năng', { d: b1(k.mt0.overall) }), gon);
-    if (k?.bands && REGULAR_SKILLS.some((s) => k.bands![s] != null)) return nutDiem(e, <span className="font-medium text-faint">{t('đang chấm')}</span>, null, t('MT0 đang chấm — xem điểm từng kỹ năng'), gon);
+    if (k?.bands && REGULAR_SKILLS.some((s) => k.bands![s] != null)) return nutDiem(e, <span className="text-[13px] font-medium text-faint">{t('đang chấm')}</span>, null, t('MT0 đang chấm — xem điểm từng kỹ năng'), gon);
     return <span className="text-faint">—</span>;
   };
   const oKv = (e: Em, x: Dong) => {
@@ -796,8 +796,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
             ...tomTat.dong2,
             /* N126 ⑭ (v25 A1): thiếu đầu tiên có ⚠ + màu cảnh báo — chân "Khi chốt" đọc ngay chỗ còn chặn. */
             ...tomTat.thieu.map((m, i) => (
-              <button key={m.k} type="button" className={`link border-0 bg-transparent p-0 text-[13px] ${i ? '' : 'font-semibold !text-soon'} ${HIT}`} onClick={() => locThieu(m)}
-                aria-pressed={locTam?.k === m.k}>{i ? '' : <span aria-hidden>⚠ </span>}{m.nhan}</button>
+              <button key={m.k} type="button" className={`link border-0 bg-transparent p-0 text-[13px] ${i ? '' : 'font-semibold'} ${HIT}`} onClick={() => locThieu(m)}
+                aria-pressed={locTam?.k === m.k}>{i ? m.nhan : <span className="text-soon"><span aria-hidden>⚠ </span>{m.nhan}</span>}</button>
             )),
           ].flatMap((m, i) => (i ? [' · ', m] : [m]))}</span>
         )}

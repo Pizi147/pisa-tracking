@@ -2355,6 +2355,9 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     /* N126 ⑭: cột Lớp đủ mã dài nhất một dòng ("MB Pre FOU 03") + khe 8 px — không dính "4 HV". */
     .cvA-v { display: grid; width: 100%; grid-template-columns: 112px minmax(0, 1fr) max-content; grid-template-areas: 'lop ai hn' '. ct ct'; grid-template-rows: auto auto;
       align-items: baseline; column-gap: 8px; row-gap: 3px; padding: 10px 14px 10px 16px; }
+    /* N126 ⑭ (critique P1): dòng không chữ chi tiết (Chốt lộ trình…) — MỘT tầng, không chừa hàng trống. */
+    .cvA-v:not(:has(.cvA-pt)):has(> .cvA-ct > .cv-kt:empty:only-child) { grid-template-areas: 'lop ai hn'; grid-template-rows: auto; align-items: center; }
+    .cvA-v > .cvA-ct:has(> .cv-kt:empty:only-child) { display: none; }
     .cvA-v:has(.cvA-pt) { grid-template-areas: 'lop ai hn' '. ct pt'; }
     .cvA-v .cvA-lop { grid-area: lop; white-space: normal; } .cvA-v .cvA-ai { grid-area: ai; display: block; white-space: normal; } .cvA-v .cvA-hn { grid-area: hn; align-self: start; padding-left: 12px; }
     .cvA-v .cvA-ai .cv-nhan, .cvA-v .cvA-ai .cv-dau-nhap { margin-left: 6px; vertical-align: 1px; }
