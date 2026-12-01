@@ -13,6 +13,7 @@ import { skillLabel, skillShort } from '../../lib/format.ts';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { LOAI_HAN_CUA_VIEC } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+import { CotDsHv } from '../../ui/CotDsHv.tsx';
 
 type Em = NonNullable<WorkItem['con']>[number];
 type LoaiLo = 'mo-ta' | 'xac-nhan-pa' | 'ghi-ket-qua';
@@ -129,7 +130,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
         <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh'} han={it.due} /> : <span className="text-faint">—</span>}</span></div>
       </div>
       <div className="cs-lo pt-4">
-        {danhSach}
+        <CotDsHv rong={240}>{danhSach}</CotDsHv>
         <div className="cs-lo-than min-w-0">{than}</div>
       </div>
     </KhungPanel>
