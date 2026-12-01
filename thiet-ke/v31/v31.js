@@ -32,7 +32,7 @@ VIEC.find((v) => v.id === 'y5').viecTen = 'Trả lời tình hình';
 VIEC.find((v) => v.id === 'sos1a').ct = 'Trao đổi với HV'; /* [XM-7] tên việc là động từ, không danh từ "Tình hình học" */
 const BUOC_NGAN = { 'Xử lý vi phạm': 'Xử lý', 'Đã thực hiện': 'Thực hiện xử lý', 'Vi phạm bị trả lại': 'Sửa vi phạm', 'GVCN trả lời': 'Trả lời tình hình', 'Trao đổi ngắn với HV': 'Trao đổi với HV', 'Kết quả meeting': 'Kết quả họp' };
 VAI.gvbm = { nguoi: 'khoa', nhan: 'GVBM', pv: ['toi'] };
-Object.assign(MAC_DINH, { noi31: false, sub: 'yt', cuaToi: false, phXong: false, duyet: null, chuoi: null, tab: 'yt', lsMo: false, lsLoai: 'tat', pvLs: 'lt', tim: '', hvTen: 'Ngô Bảo Châu', moCase: null });
+Object.assign(MAC_DINH, { cuonPn: false, tepThem31: false, noi31: false, sub: 'yt', cuaToi: false, phXong: false, duyet: null, chuoi: null, tab: 'yt', lsMo: false, lsLoai: 'tat', pvLs: 'lt', tim: '', hvTen: 'Ngô Bảo Châu', moCase: null });
 
 /* ---------- một dòng = một tuyến (một lần xử lý / một lượt SOS / một lần hỏi) ---------- */
 const DAU_CC = { xong: 'x', dang: 'd', cho: 'c', tam: 't', bo: 'b' };
@@ -313,7 +313,7 @@ const KN1 = { Writing: 'W', Reading: 'R', Listening: 'L', Speaking: 'S', Grammar
 const esc = (h) => h.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 const tepHtml = (ds, xoa) => ds.map((t) => `<span class="tep31">${ic('tep')}<span>${t}</span>${xoa ? `<button type="button" class="vuong nho" data-a="toast" data-t="Đã bỏ tệp ${t} khỏi lần xử lý · Hoàn tác" aria-label="Bỏ tệp ${t}">${ic('x')}</button>` : ''}</span>`).join('');
 function dongVp([ngay, loai, mon, ng, mt, tep]) {
-  const chiTiet = `<b>${loai}${mon ? ' · ' + mon : ''}</b><span class="dim">${ngay} · ${ng}</span><p>${mt}</p>${tep.length ? `<div class="tep-ds">${tepHtml(tep)}</div>` : '<span class="dim">Không có tệp</span>'}<div class="hang-nut"><button type="button" class="nut nut-nho" data-a="toast" data-t="Mở form Sửa vi phạm (giữ như cũ)">Sửa</button><button type="button" class="nut nut-nho" data-a="toast" data-t="Đã xoá vi phạm · Hoàn tác">Xoá</button></div>`;
+  const chiTiet = `<button type="button" class="vuong nho dong-noi" data-dong-noi aria-label="Đóng">${ic('x')}</button><b>${loai}${mon ? ' · ' + mon : ''}</b><span class="dim">${ngay} · ${ng}</span><p>${mt}</p>${tep.length ? `<div class="tep-ds">${tepHtml(tep)}</div>` : '<span class="dim">Không có tệp</span>'}<div class="hang-nut"><button type="button" class="nut nut-nho" data-a="toast" data-t="Mở form Sửa vi phạm (giữ như cũ)">Sửa</button><button type="button" class="nut nut-nho" data-a="toast" data-t="Đã xoá vi phạm · Hoàn tác">Xoá</button></div>`;
   return `<li><button type="button" class="vp31" data-i="${esc(chiTiet)}" aria-label="${loai} ${ngay}: xem mô tả và tệp"><span class="ngay-vp">${ngay.slice(0, 5)}</span><span>${loai}${mon ? ` · <span class="kn" title="${mon}">${KN1[mon]}</span>` : ''}</span>${tep.length ? `<svg class="ic tep-ic" role="img" aria-label="có tệp"><use href="#i-tep"/></svg>` : ''}</button></li>`;
 }
 function oViPham(l) {
@@ -329,8 +329,8 @@ dongLan = function (l, cot1) { const h = dongLan30({ ...l, chiTiet: null }, cot1
 /* PANEL XỬ LÝ: vi phạm trong đợt (mô tả + tệp) · bậc · mô tả lập sẵn từ các vi phạm · tệp gộp từ vi phạm + thêm tệp */
 PN['xu-ly'] = function (v) {
   const d = VP_LAN[v.tuyen] || { dot: [], chua: [] }; const ds = d.dot.length ? d.dot : d.chua;
-  const tep = ds.flatMap((x) => x[5]); const them = nhapCua(v.id).tepThem ? ['bien-ban-trao-doi-30-11.pdf'] : [];
-  const mt = `${ds.length} vi phạm trong 2 tuần: ${ds.map((x) => `${x[0].slice(0, 5)} ${x[1].toLowerCase()}${x[2] ? ' ' + x[2] : ''} (${x[4].replace(/\.$/, '').toLowerCase()})`).join('; ')}.`;
+  const tep = ds.flatMap((x) => x[5]); const them = nhapCua(v.id).tepThem || S.tepThem31 ? ['bien-ban-trao-doi-30-11.pdf'] : [];
+  const mt = `${ds.length} vi phạm trong 2 tuần: ${ds.map((x) => `${x[0].slice(0, 5)} ${x[1].toLowerCase()}${x[2] ? ' ' + x[2] : ''} (${x[4].replace(/\.$/, '')})`).join('; ')}.`;
   const vpDs = `<div class="khoi vp-dot"><h4>Vi phạm trong đợt · ${ds.length}</h4><ul class="vp-the">${ds.map(([ngay, loai, mon, ng, mo, tp]) => `<li><span class="vt-dau"><b>${loai}${mon ? ' · ' + mon : ''}</b><span class="dim">${ngay} · ${ng}</span></span><span class="vt-mt">${mo}</span>${tp.length ? `<span class="tep-ds">${tepHtml(tp)}</span>` : ''}</li>`).join('')}</ul></div>`;
   const oTep = `<div class="truong"><span class="lb">Tệp đính kèm${ii('Tệp của các vi phạm trong đợt tự gộp vào lần xử lý (bỏ được). Thêm tệp riêng của lần xử lý nếu cần.')}</span><div class="tep-o">${tep.length ? `<span class="tep-nguon">Từ vi phạm · ${tep.length}</span>${tepHtml(tep, true)}` : ''}${them.length ? `<span class="tep-nguon">Thêm</span>${tepHtml(them, true)}` : ''}<button type="button" class="nut nut-ma nut-nho" data-a="them-tep31">${ic('plus')}Thêm tệp</button></div></div>`;
   return { than: vpDs + tr('Bậc xử lý', doan(['Report 1 · kế tiếp', 'Nâng bậc', 'Không nâng'], 0), { i: 'Chọn khác bậc kế tiếp: Head duyệt trước khi báo PH.' }) + `<div class="hang2">${tr('Ngày', oNgay('30/11/2026'))}${tr('Người thực hiện', oChon('Trần Ngọc Hà'))}</div>` + tr('Mô tả', oDai('Ví dụ: Đã nhắc HV, hẹn nộp bù', 'mt', { gt: nhapCua(v.id).mt == null ? mt : '' })) + oTep + khoiTuyen(v.tuyen, v.id), nut: 'Lưu xử lý', i: 'Mô tả và tệp lập sẵn từ các vi phạm trong đợt; sửa, bỏ, thêm được. TVV đọc cùng nội dung khi trao đổi với PH.' };
@@ -339,15 +339,22 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-a=
 
 /* HỌC THUẬT: giữ khung v26 phương án A (Tiến độ trên lớp + Case & phương án); bấm Case mở NGAY DƯỚI dòng (như web), nội dung = thân Case dùng chung */
 const TIEN_DO = [['L', 'W4 NOV', 'Part 3 đúng 6/10, nghe sót số liệu.'], ['R', 'W4 NOV', '<span class="chip-kq">7/13</span>True / False / Not Given còn chậm.'], ['W1', 'W4 NOV', 'Thiếu số liệu so sánh; mở bài chép lại đề.'], ['W2', 'W3 NOV', '<span class="chip-kq">Band 5.0</span>Ý chưa phát triển, câu ghép sai.'], ['S', 'W4 NOV', 'Part 2 nói được 1 phút, hay ngập ngừng.']];
-const TRANG_PA = { 'ket-qua': ['Chờ KQ kỳ 2', 'vang'], 'xn-pa': ['Chờ xác nhận PA', 'vang'], 'chon-pa': ['Chờ chọn PA', 'vang'], 'mo-ta': ['Chờ mô tả', 'vang'] };
+const TRANG_PA = { 'ket-qua': ['Chờ KQ cuối', 'vang'], 'xn-pa': ['Chờ xác nhận PA', 'vang'], 'chon-pa': ['Chờ chọn PA', 'vang'], 'mo-ta': ['Chờ mô tả', 'vang'] };
 const PA_TEN = { k7: 'PA Học Tutor Listening', k4: 'Xếp tự học Reading · theo quy chế', k5: 'Chưa có PA', k2: 'PA Học Tutor theo quy chế' };
 thanHtHv = function () {
   const ds = CASE_HV[S.hvTen].map((id) => VIEC.find((v) => v.id === id));
   const td = `<section class="the31" aria-label="Tiến độ trên lớp"><div class="the-dau"><h3>Tiến độ trên lớp</h3>${ii('Ghi nhận gần nhất của GV từng kỹ năng trên lớp.')}</div><div class="td-luoi31">${TIEN_DO.map(([k, t, p]) => `<div class="td-o31"><div class="d1"><span class="ky">${k}</span><span class="tag">${t}</span></div><p>${p}</p></div>`).join('')}</div></section>`;
-  const dong = (v) => { const mo = S.mo.includes('cs-' + v.id); const [tt, mau] = XONG.has(v.id) ? ['Đã lưu', ''] : TRANG_PA[v.buoc] || ['Đang làm', '']; return `<div class="cs31 ${mo ? 'mo' : ''}" role="button" tabindex="0" data-mo31="cs-${v.id}" aria-expanded="${mo}"><span class="ky">${KN_TAT[v.kn]}</span><span class="ten">${v.kn}${HVD[S.hvTen].sos ? ` <span class="chip sos${HVD[S.hvTen].sos}">SOS ${HVD[S.hvTen].sos}</span>` : ''}</span><span class="l2"><span class="trang-pa ${mau}">${tt}</span><span class="pa-t">${PA_TEN[v.id] || ''}</span></span><span class="duoi"><span class="ng">${v.giu === toi() ? 'bạn' : ten(v.giu)}</span><span class="hn ${hanLop(v)}">${fmt(v.han)}</span></span>${chev('')}</div>${mo ? `<div class="cs31-than">${PN.case(v).than}</div>` : ''}`; };
+  const dong = (v) => { const mo = S.mo.includes('cs-' + v.id); const [tt, mau] = XONG.has(v.id) ? ['Đã lưu', ''] : TRANG_PA[v.buoc] || ['Đang làm', '']; return `<div class="cs31 ${mo ? 'mo' : ''}" role="button" tabindex="0" data-mo31="cs-${v.id}" aria-expanded="${mo}"><span class="ky">${KN_TAT[v.kn]}</span><span class="ten">${v.kn}${HVD[S.hvTen].sos ? ` <span class="chip sos${HVD[S.hvTen].sos}">SOS ${HVD[S.hvTen].sos}</span>` : ''}</span><span class="l2"><span class="trang-pa ${mau}">${tt}</span><span class="pa-t">${PA_TEN[v.id] || ''}</span></span><span class="duoi"><span class="ng">${v.giu === toi() ? 'Bạn' : ten(v.giu)}</span><span class="hn ${hanLop(v)}">${fmt(v.han)}</span></span>${chev('')}</div>${mo ? `<div class="cs31-than">${PN.case(v).than}</div>` : ''}`; };
   const cs = `<section class="the31" aria-label="Case & phương án"><div class="the-dau"><h3>Case &amp; phương án</h3><span class="dem">${ds.length}</span><span class="dim">đang mở</span><span class="phai-dk"><button type="button" class="nut nut-nho" data-a="toast" data-t="Mở + Case (giữ như cũ)">+ Case</button></span></div>${ds.map(dong).join('')}<button type="button" class="dong-dc31">${chev('')}1 Case đã đóng</button></section>`;
   return `<div class="hang-dk"><span class="doan" role="group" aria-label="Kỹ năng">${['Overall', 'L', 'R', 'W1', 'W2', 'S'].map((k, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" aria-pressed="${i === 0}" data-a="toast" data-t="Đổi kỹ năng (giữ như cũ)">${k}</button>`).join('')}</span></div><section class="the31" aria-label="Mock Test"><div class="the-dau"><h3>Mock Test</h3></div><p class="dim giu">Bảng điểm theo lượt — giữ như web.</p></section>${td}${cs}`;
 };
 /* mục lục: mở sẵn hộp mô tả của vi phạm đầu (như khi rê / bấm) */
 const ve31 = window.ve;
 window.ve = function () { ve31(); if (S.noi31 && !S.viec) { const b = document.querySelector('.vp31'); if (b) { b.dataset.ghim = 1; moNoi(b, b.dataset.i); } } };
+/* vòng 4 critique: một chỗ Hoàn thành Case (ô tick ở Kết quả cuối thì Kết luận không có nút thứ hai) — ghi cho thành phần v30 */
+const PN_CASE4 = PN.case;
+PN.case = (v) => { const r = PN_CASE4(v); if (r.than && r.than.includes('checked> Hoàn thành Case</label>')) r.than = r.than.replace('checked> Hoàn thành Case</label>', 'checked> Lưu xong thì hoàn thành Case</label>').replace(/<button type="button" class="nut" [^>]*data-t="Đã hoàn thành Case · Mở lại">Hoàn thành Case<\/button>(<span class="dim">[^<]*<\/span>)?/, '<span class="dim">Hoàn thành khi lưu Kết quả cuối</span>'); return r; };
+/* hộp mô tả vi phạm: nút ✕ (điện thoại không có Esc) · cuộn panel tới khối Tệp cho mục lục */
+document.addEventListener('click', (e) => { if (e.target.closest('[data-dong-noi]')) { e.stopPropagation(); const n = noiNeo; dongNoi(true); if (n) delete n.dataset.ghim; } }, true);
+const ve4 = window.ve;
+window.ve = function () { ve4(); if (S.cuonPn) { const t = document.querySelector('.pn .pn-than'); if (t) t.scrollTop = t.scrollHeight; } };

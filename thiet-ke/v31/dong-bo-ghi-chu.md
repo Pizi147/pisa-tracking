@@ -24,7 +24,7 @@ Dòng vàng "Mockup: …" phía trên khung = việc ngoài phạm vi vẽ (mở
 | C · Hồ sơ HV › Học thuật › Case & PA (**đổi cách mở**) | c1–c5 | danh sách Case · mở Case Listening (tab kỹ năng) · Case của GV khác chỉ xem · 375 panel · 375 danh sách |
 | D · Dùng lại, không đổi cấu trúc | d1–d2 | dải Việc cần làm ở hồ sơ lớp / HV mở panel 60 % — session code làm luôn, không cần duyệt riêng |
 
-Ảnh: `anh/{mã}-{toi|sang}.png` — 34 mục × Tối / Sáng (khung web, không vỏ). Soát máy mọi ảnh: 0 lỗi JS · 0 phần tử tràn khung · 0 chữ < 11 px · 375: vùng bấm ≥ 44.
+Ảnh: `anh/{mã}-{toi|sang}.png` — 37 mục × Tối / Sáng (khung web, không vỏ). Soát máy mọi ảnh: 0 lỗi JS · 0 phần tử tràn khung · 0 chữ < 11 px · 375: vùng bấm ≥ 44.
 
 ## 2b. Đối chiếu kiểm kê `docs/superpowers/plans/2026-12-02-dong-bo-ngoai-cong-viec.md` (#2419) — phần (b)
 
@@ -188,5 +188,7 @@ Giữ khung v26 phương án A và cách mở Case ngay dưới dòng như web. 
 | 2 | khung theo HV | 31/40 | 0 / 1 | "Đang chờ 0 việc" trái dòng SOS Khẩn → "Ý thức đang chờ" + dòng rỗng nhỏ; 7 P2 (tên panel, i / n · Việc tiếp, thang WL, Phối hợp SOS một hình dạng, "lượt", dòng bung, 375) |
 | 3 | xác nhận (trước lượt 3 của chủ SP) | **33/40** | **0 / 0** | 2 P2 nhỏ ở 375 (lề bảng lịch sử, vùng bấm nút nhỏ) + 1 P3 (màu chữ dòng bung) — đã sửa, tự kiểm bằng ảnh |
 
-Cổng: ≥ 30, không P0 / P1 → mở PR. Sửa theo chủ SP lượt 3 (mục 2d) chưa chấm lại — tự kiểm bằng ảnh + máy dò. Còn ghi cho session code (P3, của thành phần v30 dùng chung): thẻ PA ghi trạng thái bằng chữ ("đang thực hiện") — N98; khi panel mở, nút Nhập điểm / + Task ở đầu hồ sơ xuống hàng hai.
+| 4 | sau lượt 3 của chủ SP (mục 2d) | **32/40** | **0 / 0** | 5 P2 đã sửa: ảnh khối Tệp (a3c, a14b) · ✕ trong hộp vi phạm + ảnh 375 (a2c) · Mô tả lập sẵn giữ nguyên chữ hoa · dòng Case "Chờ KQ cuối" · một chỗ Hoàn thành Case (ô tick "Lưu xong thì hoàn thành Case", Kết luận không thêm nút) |
+
+Cổng: ≥ 30, không P0 / P1 → PR mở. Còn ghi cho session code (P3, của thành phần v30 dùng chung): thẻ PA ghi trạng thái bằng chữ ("đang thực hiện") — N98; khi panel mở, nút Nhập điểm / + Task ở đầu hồ sơ xuống hàng hai.
 Soát máy mọi ảnh: 0 lỗi JS · 0 tràn khung · 0 chữ < 11 px · 375 vùng bấm ≥ 44.

@@ -351,3 +351,7 @@
 .dt .vp31 { min-height:44px; }
 .dt .cs31 { min-height:64px; }
 .dt .tep31 { height:44px; } .dt .tep31 .vuong.nho { width:44px; height:44px; }
+.noi .dong-noi { float:right; margin:-4px -6px 0 6px; width:28px; height:28px; }
+.dt .noi .dong-noi { width:44px; height:44px; margin:-8px -8px 0 6px; }
+.noi .dong-noi, .dt .noi .dong-noi { float:none; position:absolute; top:4px; right:4px; margin:0; }
+.noi:has(.dong-noi) > b { padding-right:40px; }
