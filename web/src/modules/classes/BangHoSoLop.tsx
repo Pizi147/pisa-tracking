@@ -28,6 +28,7 @@ import {
   lyDoChuaDu, maLoTrinhNgan, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+import { NutDiemMt } from '../fasttrack/NutDiemMt.tsx';
 
 /** Một dòng `GET /cases?classId=` (MappedCase) — phần bảng lớp đọc. */
 type CaseLop = {
@@ -389,7 +390,10 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
                     const s = BAND[k.key as Kn] as EntrySkill;
                     const d = dongTieuChi(s, h.tieuChi?.[s]);
                     const v = h.bands?.[s] ?? null;
-                    return <OBang key={k.key} c={k}>{d ? <TheTieuChi dong={[{ nhan: NHAN_KN[k.key as Kn], d, band: v }]}><span tabIndex={0} className="rounded px-0.5">{o(v, h.expectation)}</span></TheTieuChi> : o(v, h.expectation)}</OBang>;
+                    /* N120 (chủ SP 02/12): ô điểm MT bấm mở CÙNG hộp chấm (sửa / chỉ xem + Dịch nhận xét); tiêu chí vẫn hiện khi rê. */
+                    const so = v != null && (h.kind === 'mock' || h.kind === 'mt0')
+                      ? <NutDiemMt attemptId={h.id} skill={s} nhan={`${dich(h.label)} · ${NHAN_KN[k.key as Kn]} ${fmtBand(v)}`}>{o(v, h.expectation)}</NutDiemMt> : null;
+                    return <OBang key={k.key} c={k}>{d ? <TheTieuChi dong={[{ nhan: NHAN_KN[k.key as Kn], d, band: v }]}>{so ?? <span tabIndex={0} className="rounded px-0.5">{o(v, h.expectation)}</span>}</TheTieuChi> : so ?? o(v, h.expectation)}</OBang>;
                   })}
                 </tr>
               );
@@ -415,7 +419,26 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
           })}
         </div>
         {kn && <TomTatKn r={r} kn={kn} ca={caseKn(ca, kn)[0] ?? null} ds={ds} diemDv={diemDv(kn)} coTheBaoCase={coTheBaoCase} onChiTiet={onChiTiet} onThemCase={onThemCase} />}
+        {!kn && <NutHoSoEm id={r.id} xemHoSo={r.xemHoSo} ds={ds} coTheBaoCase={coTheBaoCase} onThemCase={onThemCase} />}
       </section>
+    </div>
+  );
+}
+
+/**
+ * HSL-MO-RONG (chủ SP 02/12): em chưa chọn kỹ năng / môn (không Case, không trượt kỳ vọng, chưa có điểm) — vẫn có lối "Hồ sơ HV ›" (+ "+ Case" theo quyền),
+ * cùng nút, cùng chỗ (mép phải dưới thẻ kỹ năng) như tóm tắt kỹ năng. Dùng chung FT `MoRongEm` + lớp thường `MoRongThuong`.
+ */
+export function NutHoSoEm({ id, xemHoSo, ds, coTheBaoCase, onThemCase }: {
+  id: number; /** GV-CU-BO-TRO [XM-2]: `false` = người xem không mở được hồ sơ em (403) — không link. */ xemHoSo?: boolean;
+  ds: NguCanhDs; coTheBaoCase: boolean; onThemCase: () => void;
+}) {
+  const NUT = 'btn h-[30px] px-2.5 text-[13px] max-sm:h-11 max-sm:flex-1';
+  if (xemHoSo === false && !coTheBaoCase) return null;
+  return (
+    <div className="flex justify-end gap-2 border-t pt-3 max-sm:w-full" style={{ borderColor: 'var(--line)' }}>
+      {xemHoSo !== false && <Link className={`${NUT} no-underline`} to={duongHoSoHocVien(id)} state={{ ds }}>{t('Hồ sơ HV ›')}</Link>}
+      {coTheBaoCase && <button type="button" className={NUT} onClick={onThemCase}>+ Case</button>}
     </div>
   );
 }
@@ -444,7 +467,7 @@ function TomTatKn({ r, kn, ca, ds, diemDv, coTheBaoCase, onChiTiet, onThemCase }
         <h4 className="m-0 text-[14px] font-bold text-slate-100">{dich(CASE_CATEGORY_LABEL[s as keyof typeof CASE_CATEGORY_LABEL] ?? s)}</h4>
         {ca?.ownerName && <span className={TAG} style={{ borderColor: 'var(--line-strong)' }}>{t('phụ trách')} <b>{ca.ownerName}</b></span>}
         <span className="ml-auto flex gap-2 max-sm:ml-0 max-sm:w-full">
-          <Link className={`${NUT} no-underline`} to={duongHoSoHocVien(r.id)} state={{ ds }}>{t('Hồ sơ HV ›')}</Link>
+          {r.xemHoSo !== false && <Link className={`${NUT} no-underline`} to={duongHoSoHocVien(r.id)} state={{ ds }}>{t('Hồ sơ HV ›')}</Link>}
           {ca ? <button type="button" className={`${NUT} btn-primary`} onClick={() => onChiTiet(ca.id, kn)}>{t('Xem chi tiết')}</button>
             : coTheBaoCase && <button type="button" className={NUT} onClick={onThemCase}>+ Case</button>}
         </span>

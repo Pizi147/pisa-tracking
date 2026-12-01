@@ -14,6 +14,7 @@ import { headCua, nhomVaiCn } from '../worklist/nguoiNhan.ts';
 import { nhoTheoGhi } from '../platform/mocHeThong.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, forbidden, notFound } from '../util.ts';
+import { dichLo } from '../dich/dich.ts';
 import { COT_BAI_ROI, COT_BO_EM, COT_MON_EM, diemGoc, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, khongCuaEm, lopFt, nguoiPhanDot, quyenBc, type LopBc } from './baoCaoPh.ts';
 import { classProgressMany } from './schedule.ts';
 import {
@@ -151,8 +152,8 @@ function dungNoiDung(viec: readonly Viec[]): NoiDung[] {
   return viec.map((v) => noiDung(v.bo, v.em, ghi.get(v.d.ma) ?? new Map(), gvLuc(v), v.khongDiem ? new Map() : goc.get(nhomGoc(v)) ?? new Map(), v.khongDiem));
 }
 
-/** Sheets Excel của các việc. */
-const dungSheets = (viec: readonly Viec[]): SheetXuat[] => dungNoiDung(viec).map((nd, i) => dungSheet(viec[i].tenSheet, viec[i].c.code, viec[i].bo, nd));
+/** Sheets Excel của các việc (nội dung đã dựng — có thể đã dịch). */
+const dungSheets = (viec: readonly Viec[], nds: readonly NoiDung[]): SheetXuat[] => nds.map((nd, i) => dungSheet(viec[i].tenSheet, viec[i].c.code, viec[i].bo, nd));
 
 const tep = (...phan: string[]) => `PISA_BaoCaoPH_${phan.join('_').replace(/[^\p{L}\p{N}_-]+/gu, '-')}_${demoToday()}.xlsx`;
 
@@ -160,7 +161,7 @@ const tep = (...phan: string[]) => `PISA_BaoCaoPH_${phan.join('_').replace(/[^\p
  * GET /classes/:id/bao-cao-ph/xuat?dot=&em=&kieu= — một lớp (mọi em của đợt) hoặc một em. Excel: một sheet một cột / em.
  * `kieu=pdf` (BCPH-PDF): nội dung từng em (`BaoCaoPdf`) — web dựng PDF; + 1 câu địa chỉ / SĐT chi nhánh lớp (1 dòng).
  */
-export function xuatLopBaoCaoPh(p: Principal, classId: number, dotMa: string | null, emId: number | null, kieu: 'xlsx' | 'pdf' = 'xlsx', coDiem = true) {
+function chuanBiLop(p: Principal, classId: number, dotMa: string | null, emId: number | null, kieu: 'xlsx' | 'pdf' = 'xlsx', coDiem = true) {
   const c = lopDayDu().get(classId) as LopBc | undefined;
   if (!c) throw notFound('Không tìm thấy lớp');
   if (!quyenBc(p, c).xuat) throw forbidden('Xuất báo cáo PH: chỉ Head, Admin, Tư vấn viên.');
@@ -178,12 +179,33 @@ export function xuatLopBaoCaoPh(p: Principal, classId: number, dotMa: string | n
   const viec: Viec[] = [{ c, d, bo: dl.bo, em, tenSheet: tenSheet(c.code, new Set()), khongDiem: !coDiem }];
   writeAudit({ actorUserId: p.userId, action: 'bao_cao_ph.xuat', entityType: emId ? 'student' : 'class', entityId: emId ?? c.id, entityLabel: c.code,
     after: { dot: d.ma, soHv: em.length, ...(kieu === 'pdf' ? { kieu } : {}), ...(coDiem ? {} : { khongDiem: true }) } });
+  const nds = dungNoiDung(viec);
   if (kieu === 'pdf') {
     const cn = db().prepare('SELECT dia_chi, so_dien_thoai FROM branches WHERE id = ?').get(c.branch_id) as any;
-    return { ds: baoCaoPdf(c, dungNoiDung(viec)[0], cn), lop: c.code, nhanDot: nhan, dem: { hocVien: em.length, lop: 1 } };
+    return { nds, dung: () => ({ ds: baoCaoPdf(c, nds[0], cn), lop: c.code, nhanDot: nhan, dem: { hocVien: em.length, lop: 1 } }) };
   }
-  const sheets = dungSheets(viec);
-  return { sheets, tenTep: emId ? tep(c.code, nhan, em[0].ten) : tep(c.code, nhan), dem: { hocVien: em.length, lop: 1 } };
+  return { nds, dung: () => ({ sheets: dungSheets(viec, nds), tenTep: emId ? tep(c.code, nhan, em[0].ten) : tep(c.code, nhan), dem: { hocVien: em.length, lop: 1 } }) };
+}
+
+/**
+ * N120 (chủ SP 02/12): ô chữ của báo cáo → bản dịch tiếng Việt (`dichLo`: che tên HV, nhớ, theo lô). Sửa tại chỗ nội dung đã dựng — Excel và PDF cùng một nguồn.
+ * Không bao giờ ném lỗi: đoạn chưa dịch được giữ bản gốc → trả số đoạn đó để web báo.
+ */
+async function dichNoiDung(p: Principal, nds: readonly NoiDung[]): Promise<number> {
+  const o = nds.flatMap((nd) => nd.flatMap((x) => x.phan.filter((ph) => ph.can && ph.chu.trim()).map((ph) => ({ ph, studentId: x.em.id }))));
+  if (!o.length) return 0;
+  const r = await dichLo(p, o.map((x) => ({ chu: x.ph.chu, studentId: x.studentId })), 'vi');
+  o.forEach((x, i) => { x.ph.chu = r.ban[i]; });
+  return r.chuaDich;
+}
+
+/** Xuất một lớp / một em — bản gốc tiếng Anh (phép kiểm cũ, `banGoc`). */
+export const xuatLopBaoCaoPh = (...a: Parameters<typeof chuanBiLop>) => chuanBiLop(...a).dung();
+/** GET /classes/:id/bao-cao-ph/xuat — N120: MẶC ĐỊNH bản dịch Việt; `banGoc` = giữ chữ gốc. `chuaDich` = số đoạn còn bản gốc. */
+export async function xuatLopBaoCaoPhDich(p: Principal, classId: number, dotMa: string | null, emId: number | null, kieu: 'xlsx' | 'pdf', coDiem: boolean, banGoc: boolean) {
+  const x = chuanBiLop(p, classId, dotMa, emId, kieu, coDiem);
+  const chuaDich = banGoc ? 0 : await dichNoiDung(p, x.nds);
+  return { ...x.dung(), chuaDich };
 }
 
 /**
@@ -231,7 +253,15 @@ function viecTheoThang(p: Principal, ids: readonly number[], thang: string) {
  * POST /hoc-vien-lop/xuat-bao-cao-ph { ids, thang, xemTruoc } — Học viên & Lớp › Xuất Excel › mẫu "Báo cáo PH".
  * `xemTruoc`: chỉ đếm (lớp FT / lớp thường có đợt, không đợt, em đủ mọi phần) — không đọc điểm, không ghi nhật ký.
  */
-export function xuatBaoCaoPhNhieu(p: Principal, body: { ids?: unknown; thang?: unknown; xemTruoc?: unknown; ghiDiem?: unknown }) {
+export const xuatBaoCaoPhNhieu = (p: Principal, body: { ids?: unknown; thang?: unknown; xemTruoc?: unknown; ghiDiem?: unknown }) => chuanBiNhieu(p, body).dung();
+/** POST /hoc-vien-lop/xuat-bao-cao-ph — N120: MẶC ĐỊNH bản dịch Việt; `banGoc: true` = chữ gốc. Xem trước không dịch. */
+export async function xuatBaoCaoPhNhieuDich(p: Principal, body: { ids?: unknown; thang?: unknown; xemTruoc?: unknown; ghiDiem?: unknown; banGoc?: unknown }) {
+  const x = chuanBiNhieu(p, body);
+  if (body.xemTruoc) return x.dung();
+  const chuaDich = body.banGoc === true ? 0 : await dichNoiDung(p, x.nds);
+  return { ...x.dung(), chuaDich };
+}
+function chuanBiNhieu(p: Principal, body: { ids?: unknown; thang?: unknown; xemTruoc?: unknown; ghiDiem?: unknown }): { nds: NoiDung[]; dung: () => any } {
   const ids = Array.isArray(body.ids) ? body.ids.map(Number).filter((n) => Number.isInteger(n) && n > 0) : [];
   const { viec, khongDot, homNay } = viecTheoThang(p, ids, String(body.thang ?? ''));
   const demLop = (ft: boolean) => {
@@ -248,16 +278,18 @@ export function xuatBaoCaoPhNhieu(p: Principal, body: { ids?: unknown; thang?: u
         .all(json, JSON.stringify([...new Set(viec.map((v) => v.d.ma))])) as any[]) du.add(`${r.dot}|${r.student_id}|${r.phan}`);
     });
     const emDu = new Set(viec.flatMap((v) => v.em.filter((e) => emDuDot(v.bo, e.khong, (k) => du.has(`${v.d.ma}|${e.id}|${k}`))).map((e) => e.id))).size;
-    return { ft: demLop(true), thuong: demLop(false), khongDot, emDu, tong };
+    const dem = { ft: demLop(true), thuong: demLop(false), khongDot, emDu, tong };
+    return { nds: [], dung: () => dem };
   }
   if (!viec.length) throw badRequest('Không có lớp nào có đợt báo cáo PH trong tháng này');
   /* BC-PH-KY-NANG: `ghiDiem: false` — không ghi điểm cả tệp (như `?diem=0` của xuất một lớp). */
-  const sheets = dungSheets(body.ghiDiem === false ? viec.map((v) => ({ ...v, khongDiem: true })) : viec);
+  const viecXuat = body.ghiDiem === false ? viec.map((v) => ({ ...v, khongDiem: true })) : viec;
+  const nds = dungNoiDung(viecXuat);
   writeAudit({ actorUserId: p.userId, action: 'bao_cao_ph.xuat', entityType: 'xuat_hoc_vien', entityLabel: `${tong} học viên · ${viec.length} lớp`,
     after: { thang: body.thang, soLop: viec.length, soHv: tong } });
   /* PTA 30/11: xuất theo tháng cũng ghi nhật ký lần xuất của từng lớp × đợt trong tệp (một câu ghi nhiều dòng; N108 bỏ việc Admin, nhật ký lớp giữ). */
   writeAuditLo(viec.map((v) => ({ actorUserId: p.userId, action: 'bao_cao_ph.xuat', entityType: 'class', entityId: v.c.id, entityLabel: v.c.code, after: { dot: v.d.ma, soHv: v.em.length, thang: body.thang } })));
-  return { sheets, tenTep: tep(String(body.thang), `${viec.length}-lop`), dem: { hocVien: tong, lop: viec.length }, khongDot, homNay };
+  return { nds, dung: () => ({ sheets: dungSheets(viecXuat, nds), tenTep: tep(String(body.thang), `${viec.length}-lop`), dem: { hocVien: tong, lop: viec.length }, khongDot, homNay }) };
 }
 
 export type ViecXuatBc = { classId: number; code: string; dot: string; nhanDot: string; han: string; soEm: number; thieu: number; quaHan: number };

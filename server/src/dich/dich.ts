@@ -280,15 +280,23 @@ export async function dich(p: Principal, body: any): Promise<{ banDich: string; 
   return { banDich: traLai(ra, giuCho), nho: false, gocBam };
 }
 
-/** Giữ tối đa `n` lượt (trần ngày + trần người) trong `tx` TRƯỚC khi gọi — nhiều yêu cầu cùng lúc không vượt trần; gọi lỗi vẫn tính lượt. */
+/**
+ * Giữ lượt trong `tx` TRƯỚC khi gọi — nhiều yêu cầu cùng lúc không vượt trần; gọi lỗi vẫn tính lượt. PTA chốt 01/12 (N120):
+ *   - trần NGƯỜI tính theo THAO TÁC (một lần bấm Dịch / một lần xuất = 1 lượt, dù gửi mấy lô) — GV xuất lớp lớn không hết lượt;
+ *   - trần NGÀY tính theo số LÔ thật gửi OpenAI (chặn chi phí) → được tối đa `n` lô.
+ * Một thao tác ghi `duoc` dòng: dòng đầu mang người, các dòng lô thêm mang `user_id = 0` (chỉ vào tổng ngày; bảng cố ý không khoá ngoại).
+ */
 function giuLuot(p: Principal, n: number): { duoc: number; hetNgay: boolean } {
   const cfg = cauHinhDich(), conn = db(), ngay = demoToday();
   return tx(() => {
     const tong = (conn.prepare('SELECT COUNT(*) AS n FROM dich_luot WHERE ngay = ?').get(ngay) as any).n as number;
+    if (tong >= cfg.tranNgay) return { duoc: 0, hetNgay: true };
     const cuaToi = (conn.prepare('SELECT COUNT(*) AS n FROM dich_luot WHERE ngay = ? AND user_id = ?').get(ngay, p.userId) as any).n as number;
-    const duoc = Math.max(0, Math.min(n, cfg.tranNgay - tong, cfg.tranNguoi - cuaToi));
-    if (duoc) conn.prepare('INSERT INTO dich_luot (user_id, ngay, luc) SELECT ?, ?, ? FROM json_each(?)').run(p.userId, ngay, nowIso(), JSON.stringify(Array(duoc).fill(0)));
-    return { duoc, hetNgay: tong >= cfg.tranNgay };
+    if (cuaToi >= cfg.tranNguoi) return { duoc: 0, hetNgay: false };
+    const duoc = Math.min(n, cfg.tranNgay - tong);
+    conn.prepare('INSERT INTO dich_luot (user_id, ngay, luc) SELECT CASE WHEN key = 0 THEN ? ELSE 0 END, ?, ? FROM json_each(?)')
+      .run(p.userId, ngay, nowIso(), JSON.stringify(Array(duoc).fill(0)));
+    return { duoc, hetNgay: false };
   });
 }
 

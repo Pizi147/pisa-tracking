@@ -9,9 +9,12 @@ import urlDam from '../../assets/quicksand/Quicksand-Bold.ttf?url';
  * phông Quicksand chỉ tải khi xuất, không vào gói trang đầu. Máy chủ trả nội dung từng em (cùng nguồn Excel), trình duyệt dựng PDF.
  * Một em → "{Lớp} - {Tên HV} - {Đợt}.pdf"; cả lớp → MỖI EM MỘT TỆP PDF, gói một .zip tải một lần (chủ SP 07/11). Trả tên tệp đã tải.
  */
-export async function taiPdfBaoCaoPh(lopId: number, dot: string, emId: number | null, tienDo?: (i: number, n: number) => void, ghiDiem = true): Promise<string> {
+export async function taiPdfBaoCaoPh(lopId: number, dot: string, emId: number | null, tienDo: ((i: number, n: number) => void) | undefined,
+  tuy: { ghiDiem: boolean; banGoc: boolean }): Promise<{ tep: string; chuaDich: number }> {
   const [r, lib, fontkit, { dungPdfBaoCao, tenTepPdf, sachTenTep: sach }, r1, r2] = await Promise.all([
-    api.get<{ ds: BaoCaoPdf[]; lop: string; nhanDot: string }>(`/classes/${lopId}/bao-cao-ph/xuat?kieu=pdf&dot=${encodeURIComponent(dot)}${emId ? `&em=${emId}` : ''}${ghiDiem ? '' : '&diem=0'}`),
+    /* N120: `&goc=1` (ô "Bản gốc tiếng Anh") — mặc định máy chủ trả chữ đã dịch Việt. */
+    api.get<{ ds: BaoCaoPdf[]; lop: string; nhanDot: string; chuaDich?: number }>(
+      `/classes/${lopId}/bao-cao-ph/xuat?kieu=pdf&dot=${encodeURIComponent(dot)}${emId ? `&em=${emId}` : ''}${tuy.ghiDiem ? '' : '&diem=0'}${tuy.banGoc ? '&goc=1' : ''}`),
     import('pdf-lib'), import('@pdf-lib/fontkit'), import('@shared/domain/pdfBaoCaoPh.ts'),
     fetch(urlThuong).then((x) => x.arrayBuffer()), fetch(urlDam).then((x) => x.arrayBuffer()),
   ]);
@@ -25,11 +28,12 @@ export async function taiPdfBaoCaoPh(lopId: number, dot: string, emId: number | 
     catch (e: any) { throw new Error(t('Chưa tạo được PDF của {ten}: {loi}', { ten: bc.hocVien, loi: e?.message ?? '' })); }
   }
   const ds = Object.keys(tep);
-  if (ds.length === 1) { tai(new Blob([tep[ds[0]]], { type: 'application/pdf' }), ds[0]); return ds[0]; }
+  const chuaDich = r.chuaDich ?? 0;
+  if (ds.length === 1) { tai(new Blob([tep[ds[0]]], { type: 'application/pdf' }), ds[0]); return { tep: ds[0], chuaDich }; }
   const { zipSync } = await import('fflate');
   const ten = `${sach(`${r.lop} - ${t('Báo cáo PH')} - ${r.nhanDot}`)}.zip`;
   tai(new Blob([new Uint8Array(zipSync(tep, { level: 0 }))], { type: 'application/zip' }), ten);   // PDF đã nén sẵn — zip chỉ gói (level 0)
-  return ten;
+  return { tep: ten, chuaDich };
 }
 
 function tai(blob: Blob, ten: string) {

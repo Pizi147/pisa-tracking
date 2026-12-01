@@ -275,7 +275,7 @@ export function apDoiLop(p: Principal, classId: number, rows: DongDoi[], ngay: s
   const viec = o.san?.lo.viec().get(classId);
   /* N79 (chủ SP 28/11, PTA 30/11): hiệu lực thứ Hai / thứ Ba → Case / PA của GV cũ CHƯA chuyển — GV cũ theo dõi + ghi kết quả cuối tới thứ Ba tuần đó
      (`SQL_GV_CU_GHI_PA`), từ thứ Tư `chuyenCaseSauHan` chuyển sang GV mới. Hiệu lực giữa tuần (áp muộn, "Ngay hôm nay" thứ Tư…) → chuyển ngay như cũ. */
-  const chon = hanGhiCuoiDoiGv(ngay) ? new Map<string, ViecChuyen>() : chonViecChuyen(classId, ct, doi, conDay, gvcnSau, viec);
+  const chon = hanGhiCuoiDoiGv(ngay) ? new Map<string, ViecChuyen>() : chonViecChuyen(classId, ct, doi, conDay, gvcnSau, viec, ngay);
   const caseThieu = viec?.cases.filter((r) => r.__khong_chu)   // L1: chủ đã nghỉ = chưa có người;
   if (o.g) {
     const caseIds = [...new Set([...[...chon.values()].flatMap((v) => v.caseIds), ...(caseThieu ? caseThieu.map((r) => r.id as number) : caseThieuChuLop(classId))])];
@@ -419,7 +419,8 @@ export function chuyenCaseSauHan(homNay = demoToday()): number {
         const conDay = (u: number) => new Set(slots.filter((x) => x.userId === u && !x.isCore && x.skill).map((x) => x.skill!));
         const gvcnSau = slots.find((x) => x.isCore)?.userId ?? null;
         const doi = rows.filter((r) => r.class_id === classId).map((r) => ({ khoa: r.khoa, nguoiCu: r.nguoi_cu, nguoiMoi: r.nguoi_moi, id: r.id }));
-        const chon = chonViecChuyen(classId, ct, doi, conDay, gvcnSau);
+        const moc = rows.filter((r) => r.class_id === classId).map((r) => r.hieu_luc as string).sort()[0];   // N83: mốc = hiệu lực sớm nhất của lớp
+        const chon = chonViecChuyen(classId, ct, doi, conDay, gvcnSau, undefined, moc);
         if (![...chon.values()].some((v) => v.caseIds.length || v.paIds.length)) return;
         const code = (conn.prepare('SELECT code FROM classes WHERE id = ?').get(classId) as any)?.code ?? '';
         const kq = chuyenViecKhiDoi({ classId, ct, doi, conDay, actorId: null, luc: nowIso(), code, chon, gvcnSau, sauHan: true });

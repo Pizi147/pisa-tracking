@@ -1,5 +1,5 @@
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, theoLoJson, tx } from '../db.ts';
-import { datLaiHanKhiChuyenLop } from '../cases/hanChuyenLop.ts';
+import { caseCoBuocQuaHan, datLaiHanKhiChuyenLop } from '../cases/hanChuyenLop.ts';
 import { LUOT_LO_TRINH_CUOI_SQL } from '../students/tamDung.ts';
 import { nhanDot, tenMonNgan, type DiemHv, cauHinh, viecKhiChot, CASE_OUTCOME_LABEL, nguongMiniTest, PERMISSIONS, tuanMuonNhatMt0, laLanGhiCuoi, laPaBoTro, caseDedupKey, categoryOf, chuHopKetLuan, coBaoPhKhiChot, coBoTroKhiChot, chuMonTruot, goiYCuoiKhoa, kyHieuLop, kyNangLopDich, lichBoTro, ngay, tenMon, hanKyGhiKetQua, type BoTroMienPhi, type GoiYCuoiKhoa, type RegularSkill, MON_GOP, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
@@ -11,7 +11,7 @@ import { mondayOf } from '../platform/week.ts';
 import { addMilestone } from '../cases/sos.ts';
 import { dongBoTrangThaiCaseLo } from '../cases/sosState.ts';
 import { chuyenCaseSangLoTrinh, dongCaseHeThongLo } from '../cases/systemClose.ts';
-import { suggestCaseOwner } from '../cases/owner.ts';
+import { henChuyenCase, suggestCaseOwner } from '../cases/owner.ts';
 import { chenPa, type DongPa } from '../cases/taoPa.ts';
 import { NGUOI_DAY_NHOM, nguoiGiuKetQua } from '../cases/giuKetQua.ts';
 import { phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
@@ -244,6 +244,11 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
   const lichSuChu: unknown[][] = [];
   /* Chủ SP 10/11: Case đổi chủ theo ngày chuyển — đặt lại hạn MỘT lần mỗi ngày chuyển sau vòng (không theo từng em). */
   const doiChu = new Map<string, { caseId: number; nguoiCu: number | null }[]>();
+  /* N83: bước quá hạn trước ngày chuyển → GV cũ giữ tới khi xong (`banGiaoCaseCho`) — một lượt đọc mỗi ngày chuyển cho cả lô (không theo từng em). */
+  const giu = new Set<number>();
+  const theoNgay = new Map<string, number[]>();
+  for (const d of dongs) for (const c of caseMoCu.get(d.sid) ?? []) (theoNgay.get(d.ngay) ?? theoNgay.set(d.ngay, []).get(d.ngay)!).push(c.id);
+  for (const [ngay, ids] of theoNgay) for (const id of caseCoBuocQuaHan(ids, ngay)) giu.add(id);
   for (const d of dongs) {
     const ds = caseMoCu.get(d.sid);
     if (!ds) continue;
@@ -251,6 +256,7 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
     for (const c of ds) {
       const u = nguoiPhuTrach(d.toClassId, c.category);
       if (!u || u === c.owner) continue;
+      if (giu.has(c.id) && c.owner != null) { henChuyenCase([{ caseId: c.id, nguoiCu: c.owner, moc: d.ngay }], p.userId); continue; }
       conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ?').run(u, nowIso(), c.id);
       lichSuChu.push([c.id, 'owner', c.owner, 'bàn giao khi chuyển lớp', p.userId, nowIso()]);
       (doiChu.get(d.ngay) ?? doiChu.set(d.ngay, []).get(d.ngay)!).push({ caseId: c.id, nguoiCu: c.owner });
@@ -907,21 +913,23 @@ export function baoLenCuoiKhoaDoiQuaHan(conn: any, a: { id: number; student_id: 
  * Người giữ việc "Ghi Mini Test" = người giữ Kết quả của nhóm `mt:{lượt}` (`nguoiGiuKetQua`): Người dạy của nhóm (GV cũ — GV-CU-BO-TRO, thay PR-CT2) · không có
  * → GVCN lớp em ĐANG học · không có → chủ Case. Theo lô; khoá = id Mini Test.
  */
-export function nguoiGiuMiniTest(rows: readonly { id: number; nhom: string; lop: number | null; owner: number | null; nguoiDay?: number | null }[]): Map<number, number | null> {
-  return nguoiGiuKetQua(rows.map((r) => ({ id: r.id, topic: null, nhomBoTro: r.nhom, classId: r.lop, ownerUserId: r.owner, nguoiDay: r.nguoiDay })), demoToday());
+export function nguoiGiuMiniTest(rows: readonly { id: number; nhom: string; lop: number | null; owner: number | null; nguoiDay?: number | null;
+  /** N83 (PTA 01/12): Mini Test quá hạn → GVCN lớp em học LÚC HẠN (`nguoiGiuKetQua`). */ han?: string | null; sid?: number | null }[], lucHan?: Set<number>): Map<number, number | null> {
+  return nguoiGiuKetQua(rows.map((r) => ({ id: r.id, topic: null, nhomBoTro: r.nhom, classId: r.lop, ownerUserId: r.owner, nguoiDay: r.nguoiDay,
+    pa: { action_due: r.han ?? null, kind: 'bo_tro_mien_phi' }, studentId: r.sid ?? null })), demoToday(), lucHan);
 }
 
 /** `nguoiGiuMiniTest` cho MỘT Mini Test (`lop` = lớp em đang học): chủ Case = MIN owner trên nhóm. */
-function nguoiGiuMotMiniTest(conn: any, mt: { id: number; nhom_bo_tro: string }, lop: number | null): number | null {
+function nguoiGiuMotMiniTest(conn: any, mt: { id: number; nhom_bo_tro: string; han?: string | null; student_id?: number | null }, lop: number | null): number | null {
   const owner = (conn.prepare(`SELECT MIN(sc.owner_user_id) AS o FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = ?`).get(mt.nhom_bo_tro) as any)?.o ?? null;
-  return nguoiGiuMiniTest([{ id: mt.id, nhom: mt.nhom_bo_tro, lop, owner }]).get(mt.id) ?? null;
+  return nguoiGiuMiniTest([{ id: mt.id, nhom: mt.nhom_bo_tro, lop, owner, han: mt.han, sid: mt.student_id }]).get(mt.id) ?? null;
 }
 
 /** Người giữ việc Ghi Mini Test của nhóm `mt:{lượt}` (cùng `emConMiniTest().gv`) — để `updateResult` cho đúng người có nút ở hồ sơ HV lưu được. */
 export function laNguoiGiuMiniTestCuaPa(p: Principal, iv: { nhom_bo_tro?: string | null }): boolean {
   if (!iv.nhom_bo_tro?.startsWith('mt:')) return false;
   const conn = db();
-  const mt = conn.prepare('SELECT id, student_id, nhom_bo_tro FROM mini_test WHERE nhom_bo_tro = ? AND ty_le IS NULL').get(iv.nhom_bo_tro) as any;
+  const mt = conn.prepare('SELECT id, student_id, nhom_bo_tro, han FROM mini_test WHERE nhom_bo_tro = ? AND ty_le IS NULL').get(iv.nhom_bo_tro) as any;
   if (!mt) return false;
   const lop = (conn.prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(mt.student_id) as any)?.class_id ?? null;
   return nguoiGiuMotMiniTest(conn, mt, lop) === p.userId;
@@ -939,7 +947,7 @@ export function emConMiniTest(sids: readonly number[]): Map<number, { han: strin
         WHERE m.ty_le IS NULL AND m.student_id IN (${DS_JSON}) GROUP BY m.id ORDER BY m.id`,
     ).all(json) as any[]);
   });
-  const giu = nguoiGiuMiniTest(dong.map((r) => ({ id: r.id, nhom: r.nhom_bo_tro, lop: r.lop ?? null, owner: r.owner ?? null, nguoiDay: r.nguoi_day ?? null })));
+  const giu = nguoiGiuMiniTest(dong.map((r) => ({ id: r.id, nhom: r.nhom_bo_tro, lop: r.lop ?? null, owner: r.owner ?? null, nguoiDay: r.nguoi_day ?? null, han: r.han, sid: r.student_id })));
   return new Map(dong.map((r) => [r.student_id as number, { han: r.han, caseId: r.case_id ?? null, paId: r.pa_id ?? null, gv: giu.get(r.id) ?? null }]));
 }
 
