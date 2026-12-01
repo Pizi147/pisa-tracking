@@ -1061,6 +1061,27 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(dong.khan === true && dong.khungViec.id === kid, `Bàn giao môn: ${JSON.stringify(dong)}`);
   }));
 
+  await checkAsync('KC-1b (N127) · Khẩn việc THEO LUẬT theo khoá dòng: Head bật → dòng mang cờ (0 câu thêm, cùng ganKhan), người giữ một tin, khanDuoc; GV 403; khanCu sai 409; khoá bịa 404; việc giao → 400; tắt → hết cờ + gỡ tin chưa đọc', () => thu(async () => {
+    const kd: any = await import('../worklist/khanDong.ts');
+    const x = items(ql, { nguoi: 'tat-ca' }).find((y) => !gv.giaoCuaDong(y) && y.ownerId && y.ownerId !== ql.userId);
+    assert(!!x, 'có việc theo luật của người khác trong phạm vi Head');
+    const dongHead = () => items(ql, { nguoi: 'tat-ca' }).find((y) => y.key === x.key);
+    assert(!dongHead()?.khan, 'chưa khẩn');
+    const ds = [{ ...x }]; kd.ganKhanDuoc(ql, ds); assert(ds[0].khanDuoc === true, 'Head: khanDuoc');
+    const dsGv = [{ ...x }]; kd.ganKhanDuoc(gvbm, dsGv); assert(!dsGv[0].khanDuoc, 'GV: không khanDuoc');
+    assert(await ma(() => kd.datKhanDong(gvbm, { khoa: x.key, khan: true, khanCu: false })) === 403, 'GV → 403');
+    assert(await ma(() => kd.datKhanDong(ql, { khoa: 'score:999999|mt|p1|u1', khan: true, khanCu: false })) === 404, 'khoá bịa → 404');
+    assert(await ma(() => kd.datKhanDong(ql, { khoa: x.key, khan: true, khanCu: true })) === 409, 'khanCu sai → 409');
+    const giao = items(ql, { nguoi: 'tat-ca' }).find((y) => gv.giaoCuaDong(y));
+    if (giao) assert(await ma(() => kd.datKhanDong(ql, { khoa: giao.key, khan: true, khanCu: false })) === 400, 'việc giao → 400 (đi đường /giao-viec)');
+    kd.datKhanDong(ql, { khoa: x.key, khan: true, khanCu: false });
+    assert(dongHead()?.khan === true, 'bật: dòng mang cờ');
+    const tin = () => (conn.prepare(`SELECT user_id FROM notifications WHERE substr(dedup_key, 1, ?) = ? AND read_at IS NULL`).all(`khan-dong:${x.key}:`.length, `khan-dong:${x.key}:`) as any[]).map((r) => r.user_id);
+    assert(JSON.stringify(tin()) === JSON.stringify([x.ownerId]), `một tin cho người giữ: ${JSON.stringify(tin())}`);
+    kd.datKhanDong(ql, { khoa: x.key, khan: false, khanCu: true });
+    assert(!dongHead()?.khan && tin().length === 0, 'tắt: hết cờ, gỡ tin chưa đọc');
+  }));
+
   await checkAsync('KHAN-2 · việc giao tay: người giao / Head bật, người nhận 403; bảng + "Của tôi" + panel mang cờ, khẩn lên đầu; con của việc khẩn chỉ "cha khẩn", không vào lọc Khẩn cấp; xoá việc dọn cờ', () => thu(async () => {
     const cha = mg.createMgmtTask(ql, { title: 'KHAN việc tay', branchId: mbId, assigneeUserId: gvcn.userId, due: addDays(TODAY, 9) });
     const thuong = mg.createMgmtTask(ql, { title: 'KHAN việc thường', branchId: mbId, assigneeUserId: gvcn.userId, due: addDays(TODAY, 1) });

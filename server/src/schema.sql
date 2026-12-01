@@ -2473,6 +2473,10 @@ CREATE TABLE IF NOT EXISTS viec_khan (
   loai TEXT NOT NULL, ref_id INTEGER NOT NULL, boi INTEGER REFERENCES users(id), luc TEXT NOT NULL,
   PRIMARY KEY (loai, ref_id)
 );
+-- KC-1b (N127): cờ KHẨN CẤP của việc theo luật (chấm, Case, Báo cáo PH…) — khoá = khoá dòng /my-work (việc tính khi đọc, không id). Tắt = xoá dòng.
+CREATE TABLE IF NOT EXISTS viec_khan_dong (
+  khoa TEXT PRIMARY KEY, boi INTEGER REFERENCES users(id), luc TEXT NOT NULL
+);
 -- Meeting CX / GĐCN (N58, thiết kế B2): hai phần độc lập của MỘT hành động Phối hợp (sos_coordination_actions), sinh cùng lúc với việc Báo PH Meeting của TVV.
 -- phan: xep_lich (BPXL chi nhánh; không có → TVV của em) | ket_qua (CX chi nhánh; không có → Head; TVV nhập hộ — nhap_ho_boi).
 -- trang_thai: mo | xong | bo (hệ thống: GVCN đưa Meeting về Cần xử lý). branch_id = chi nhánh của em lúc tạo (lọc /my-work theo chỉ mục).

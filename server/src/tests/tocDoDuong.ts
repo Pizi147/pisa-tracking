@@ -2342,6 +2342,8 @@ export const TRAN_BAO_PH_LO_QL = { cau: 25, dong: 400 };   // đo 27/11: 1 em 15
 /** N125 (PR-A tuyến quá hạn): GVCN Thu hồi áp ngay (`POST /discipline-measures/:id/thu-hoi`) · Hoàn tác 60 giây (`…/thu-hoi/hoan-tac`) — đo → trần ở prTuyenQuaHan TQH-7. */
 export const TRAN_THU_HOI = { thuHoi: 53, hoanTac: 44 };   // đo 02/12: thu hồi 47 câu (cùng đường Head thu hồi thẳng sẵn có) · Hoàn tác 38 → đo + 6
 export const TRAN_KHAN = { bat: { cau: 30 }, tat: { cau: 29 } };
+/** KC-1b (N127): bật / tắt Khẩn việc THEO LUẬT (`POST /viec-khan`, khoá dòng) — kiểm việc bằng hàm danh sách thu hẹp theo nhóm (`nhom`). Trần = đo + 6 (ghi số đo ở tocDo.run KC1B). */
+export const TRAN_KHAN_DONG = { bat: { cau: 99 }, tat: { cau: 99 } };
 /**
  * CV-M2a: GET khối panel việc giao (+ Hoàn thành, Kết quả — cùng câu mô tả) · khối việc con SOS (+ Mô tả việc chính, `chaCuaLuot` khi mở) · PUT …/chu Kết quả (trả phần
  * vừa đổi, không đọc lại khối) · POST …/hoan-thanh (đọc việc + chữ Kết quả, gọi đường của luồng, trả khối). Đo trong prCvM2 CVM2-7 (Admin, Trao đổi với PH MB):

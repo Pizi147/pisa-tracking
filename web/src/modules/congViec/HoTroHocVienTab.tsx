@@ -10,6 +10,7 @@ import { BranchFilter, useChiNhanhMacDinh } from '../../ui/Filters.tsx';
 import { COT_VIEC, DaiNhom, DaiXongDong, DanhSachViec, tenBoEm } from './DanhSachViec.tsx';
 import { BangNhom } from './BangNhom.tsx';
 import { IconKhan } from '../../ui/BieuTuong.tsx';
+import { KhanDongCtx, NutKhanDong, type KhanDong } from '../../ui/NutKhanDong.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { LOP_DA_LUU, TheMuc, Trich, TruongDoc } from '../../ui/KhuonViec.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
@@ -525,6 +526,30 @@ export function HoTroHocVienTab() {
   const [giaoViec, setGiaoViec] = useState(false);
   /* BO-QUA-XEP-MT: Bỏ qua (ẩn ngay + toast Hoàn tác) · Khôi phục (khu "Đã bỏ qua"). Chỉ ẩn VIỆC — lịch, PA, Case giữ nguyên; máy chủ kiểm quyền. */
   const doiAnTam = (key: string, an: boolean) => setAnTam((s) => { const n = new Set(s); if (an) n.add(key); else n.delete(key); return n; });
+  /*
+   * KC-1b (N127): Khẩn cấp của việc THEO LUẬT đang mở (không giao được — chấm, Case, Báo cáo PH…; không phải dòng gộp): nút ở khối đầu panel (`NutKhanDong`)
+   * hoặc đầu panel khi panel không có khối. Bật / tắt áp ngay lên dòng của bản đang hiện (`doiTam` khoá `dong:{khoá}`), Hoàn tác ngắn (toast).
+   */
+  const [khanDung, setKhanDung] = useState(0);   // số nút đặt trong khối đầu (0 → đầu panel vẽ nút)
+  const [khanDang, setKhanDang] = useState(false);
+  const [khanLoi, setKhanLoi] = useState<{ key: string; chu: string } | null>(null);   // lỗi theo việc — Hoàn tác lỗi sau khi đã đổi việc không hiện nhầm chỗ
+  useEffect(() => setKhanLoi(null), [data]);   // bản mới về (sau 409 / đổi) → trạng thái đúng đã hiện, bỏ câu lỗi cũ
+  const chonKhan = chon && !chon.con?.length && !giaoCuaDong(chon) && !chon.khungViec && (chon.khanDuoc || chon.khan) ? chon : null;
+  const doiKhanDong = async (it: WorkItem, bat: boolean, choHoanTac = true) => {
+    setKhanDang(true); setKhanLoi(null);
+    try {
+      await api.post('/viec-khan', { khoa: it.key, nhom: it.group, khan: bat, khanCu: !bat });
+      setDoiTam((m) => new Map(m).set(`dong:${it.key}`, { loai: 'dong', id: 0, khan: bat, han: it.due, ban: data }));
+      invalidate('/my-work');
+      if (choHoanTac) toast.hoanTac(bat ? t('Đã bật Khẩn cấp') : t('Đã tắt Khẩn cấp'), () => void doiKhanDong(it, !bat, false), { key: `khan:${it.key}` });
+    } catch (e: any) {
+      const chu = e?.message ?? t('Không lưu được');
+      if (choHoanTac) setKhanLoi({ key: it.key, chu }); else toast.push('error', chu);
+      if (e?.status === 409) reload();
+    } finally { setKhanDang(false); }
+  };
+  const khanDong: KhanDong | null = chonKhan ? { khan: !!chonKhan.khan, duoc: !!chonKhan.khanDuoc, dang: khanDang, loi: khanLoi?.key === chonKhan.key ? khanLoi.chu : null,
+    doi: () => void doiKhanDong(chonKhan, !chonKhan.khan), dung: (d) => setKhanDung((n) => n + d) } : null;
   const guiBoQua = (key: string, boQua: boolean) => api.post('/my-work/bo-qua', { key, boQua }).then(() => invalidate('/my-work'));
   const khoiPhuc = (key: string) => guiBoQua(key, false)
     .then(() => { doiAnTam(key, false); toast.push('ok', t('Đã khôi phục'), { key: `bo-qua-${key}` }); })
@@ -617,6 +642,7 @@ export function HoTroHocVienTab() {
     loai: `${theoDoiChon && coLamThay ? t('Việc') : chiXemCx(chon) ? t('Chỉ xem') : theoDoiViec ? t('Theo dõi') : t('Việc')} · ${nhanNhom}`, nguoiLam: theoDoiViec ? chon.owner : null, chiXem: chiXemCx(chon),
     dai: noiDai === 'viec' && daiVuaLuu ? daiVuaLuu : undefined,
     /* Khuôn A (24/11): "Bỏ qua" chuyển từ dòng vào ⋯ đầu panel (chỉ việc máy chủ báo bỏ qua được, không phải việc theo dõi). */
+    khan: khanDong && khanDung <= 0 ? <NutKhanDong dauPanel /> : undefined,
     ghim: chon.boQuaDuoc && !chon.con?.length && !theoDoiViec ? <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={[{ key: 'bo-qua', nhan: t('Bỏ qua việc này'), onChon: () => boQua(chon) }]} /> : undefined,
   } : null;
 
@@ -831,10 +857,10 @@ export function HoTroHocVienTab() {
                 {/* N64: làm thay được → form ngay, dải vàng "Bạn đang làm thay …"; tóm tắt chỉ đọc khi không có quyền. */}
                 {/* CV-4 (XM-9): Admin mở thẳng lưới điểm như GV — HV thiếu lên trước, "Đã có điểm · n HV" gập (bỏ panel bảng `PanelLopAdmin`). */}
                 {khoaPanel ? (
-                  <TomTatTheoDoi key={chon.key} it={chon} loai={dauPanel!.loai} onDong={dong}
-                    onTiep={keTiep ? () => mo(keTiep) : null} tenTiep={viecVuaLuu.ten} />
+                  <KhanDongCtx.Provider value={khanDong}><TomTatTheoDoi key={chon.key} it={chon} loai={dauPanel!.loai} onDong={dong}
+                    onTiep={keTiep ? () => mo(keTiep) : null} tenTiep={viecVuaLuu.ten} /></KhanDongCtx.Provider>
                 ) : <>
-                <DauViecCongViec.Provider value={dauPanel}>
+                <KhanDongCtx.Provider value={khanDong}><DauViecCongViec.Provider value={dauPanel}>
                   {het && (
                     <HetViecNhom nhom={het.nhom} ke={het.ke} con={het.ke ? thuTu.filter((x) => x.nhom === het.ke!.nhom && x.mine === het.ke!.mine && !xong.has(x.key)).length : 0}
                       daLuu={thuTu.filter((x) => x.nhom === het.nhom && xong.has(x.key)).length} dai={noiDai === 'het' ? daiVuaLuu : null}
@@ -848,7 +874,7 @@ export function HoTroHocVienTab() {
                       tenTiep={keTiep?.studentId !== null ? keTiep?.studentName : null} onMo={(x) => boChuRoi(() => mo(x))} />
                     </BaoDoiViec.Provider></BaoDaGiao.Provider></BaoHoanTac.Provider></ViecVuaLuu.Provider>
                   </div>
-                </DauViecCongViec.Provider>
+                </DauViecCongViec.Provider></KhanDongCtx.Provider>
                 </>}
                 </QuayLaiPanel.Provider>
               </MoViecBuoc.Provider></NhanTruongDam.Provider></KhungTaiCho.Provider>
@@ -929,7 +955,7 @@ function TomTatTheoDoi({ it, loai, onDong, onTiep, tenTiep }: {
           [t('Học viên'), it.studentId !== null ? <Link className="no-underline hover:underline" to={`/hoc-vien/${it.studentId}`}>{it.studentName}</Link> : null],
           [t('Lớp'), it.classCode],
           [t('Mức'), sos ? <ChipSos muc={sos} tinh /> : null],
-          [it.group === 'ghi_ket_qua_pa' ? t('Hạn ghi KQ') : t('Hạn'), it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh'} han={it.due} chuThuong /> : null],
+          [it.group === 'ghi_ket_qua_pa' ? t('Hạn ghi KQ') : t('Hạn'), <>{it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh'} han={it.due} chuThuong /> : null}<NutKhanDong dauPanel /></>],   // KC-1b: Khẩn ngay sau Hạn
           [t('Phụ trách'), it.owner],
         ] }}
         chan={{ huy: null, trai: tenTiep && onTiep ? <span className="ten-hv text-dim">{t('Tiếp: {x}', { x: tenTiep })}</span> : undefined,

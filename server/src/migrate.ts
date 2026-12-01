@@ -106,6 +106,7 @@ import { migratePrHangMuc } from './migrate/prHangMuc.ts';
 import { migratePrCvM2 } from './migrate/prCvM2.ts';
 import { migratePrTheoDoiViec } from './migrate/prTheoDoiViec.ts';
 import { migratePrKhanCap } from './migrate/prKhanCap.ts';
+import { migratePrKhanDong } from './migrate/prKhanDong.ts';
 import { migratePrN91 } from './migrate/prN91.ts';
 import { migratePrTuyenQuaHan } from './migrate/prTuyenQuaHan.ts';
 import { migratePrQuaHanChung } from './migrate/prQuaHanChung.ts';
@@ -624,6 +625,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrVaiMoi(conn, applied));
   /* KHAN (N84, chủ SP 30/11): bảng viec_khan — cờ Khẩn cấp của việc giao (chỉ thêm, chạy lặp được). */
   buoc(() => migratePrKhanCap(conn, applied));
+  /* KC-1b (N127): bảng viec_khan_dong — cờ Khẩn cấp của việc theo luật theo khoá dòng (chỉ thêm, chạy lặp được). */
+  buoc(() => migratePrKhanDong(conn, applied));
   /* N91 (chủ SP 30/11): bảng viec_sos_cha + lượt SOS đang chạy sinh việc con còn thiếu (TVV, phần Meeting) — SAU VAI-0 (chốt người theo luật phần Meeting). */
   buoc(() => migratePrN91(conn, applied));
   /* CV-M2 (N100): bảng khối chữ Kết quả / ghi chú của việc. */

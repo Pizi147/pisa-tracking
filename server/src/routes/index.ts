@@ -148,6 +148,7 @@ import { khungPtGvTuThamSo } from '../../../shared/domain/index.ts';   // PR-Pb2
 import { O_KE_HOACH } from '../../../shared/domain/index.ts';   // MON-CT-1311: ô xếp lịch (cả L+S, R+W)
 import { metricResponse, metricSet, rowsFor, PA_CHUA_CO_KET_QUA } from '../worklist/metrics.ts';
 import { NHOM_VIEC_BPXL, NHOM_VIEC_TVV, boQuaViec, gvDangXem, myWork, viecCuaNguoi } from '../worklist/mywork.ts';
+import { datKhanDong, ganKhanDuoc } from '../worklist/khanDong.ts';
 import { bangGvChiNhanh, hoSoGiaoVien, oHoSoGv, viecHoSoGv } from '../giaoVien/hoSo.ts';
 import { timGiaoVien } from '../giaoVien/phamVi.ts';
 import { nhinNhuQl, phamViXemViec } from '../worklist/xemViec.ts';
@@ -666,7 +667,9 @@ api.get('/my-work', requireAuth, wrap((req) => {
        trang Công việc của QL tải lại "Tất cả" thì badge / chuông / "Của tôi" có luôn bản mới (bộ nhớ request dùng chung), khỏi GET `/my-work` thứ hai. */
     const cuaToiCn = qStr(req, 'cuaToi');
     const cuaToi = cuaToiCn === undefined ? {} : { cuaToi: viecCuaToi(p, Number(cuaToiCn) || null) };
-    return { ...nheMyWork(myWork(p, { branchId, nguoi: 'tat-ca', tachCuaToi: true, ...(leadBpxl ? { chiNhom: NHOM_VIEC_BPXL } : {}) })), ...cuaToi };   // SUA-LOI-CV: web lọc Của tôi tại máy — có việc Chấm Speaking
+    const kq = { ...nheMyWork(myWork(p, { branchId, nguoi: 'tat-ca', tachCuaToi: true, ...(leadBpxl ? { chiNhom: NHOM_VIEC_BPXL } : {}) })), ...cuaToi };
+    ganKhanDuoc(p, kq.dong); ganKhanDuoc(p, (kq as any).cuaToi?.dong);   // KC-1b (N127): ai bật / tắt được Khẩn việc theo luật (0 câu)
+    return kq;   // SUA-LOI-CV: web lọc Của tôi tại máy — có việc Chấm Speaking
   }
   if (typeof nguoi === 'number') return nheMyWork(viecCuaNguoi(p, nguoi, branchId));
 
@@ -686,6 +689,11 @@ api.get('/my-work/theo-doi', requireAuth, wrap((req) => {
 api.get('/my-work/vua-xong', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return { ds: viecDaXongSvc.vuaXongCuaToi(principalOf(req)) };
+}));
+/** KC-1b (N127): { khoa, khan, khanCu } — bật / tắt Khẩn cấp việc THEO LUẬT (khoá dòng /my-work); việc giao đi `/giao-viec/:loai/:id/khan`. */
+api.post('/viec-khan', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return datKhanDong(principalOf(req), (req.body ?? {}) as Record<string, unknown>);
 }));
 /** BO-QUA-XEP-MT: QL bỏ qua (`boQua: true`) / khôi phục (`false`) việc `moc:` — chỉ ẩn việc, không đổi lịch / PA. */
 api.post('/my-work/bo-qua', requireAuth, wrap((req) => boQuaViec(principalOf(req), req.body?.key, req.body?.boQua !== false)));

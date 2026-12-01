@@ -1783,6 +1783,7 @@ export const giaoCuaDong = (it: WorkItem) => giaoCuaDongChung(it) as [LoaiTheoDo
 /**
  * KHAN (N84): gắn cờ `khan` (việc đang khẩn) + `chaKhan` (việc con của việc tay đang khẩn — chỉ chữ nhỏ, không vào lọc Khẩn cấp) cho dòng Công việc.
  * MỘT câu theo khoá chính `viec_khan` cho mọi dòng giao được của request (dòng theo luật lẫn dòng đã giao); không dòng nào giao được → 0 câu.
+ * KC-1b (N127): dòng KHÔNG giao được (chấm, Case, Báo cáo PH, Mini Test…) đọc cờ theo khoá dòng ở `viec_khan_dong` — CÙNG câu (UNION ALL), không thêm câu.
  */
 export function ganKhan(items: WorkItem[]): void {
   /* KC-1 (N126 ⑨): Bàn giao môn chưa có người giao / hạn → `khungViec.id` null (banGiao chỉ gắn id khi có giao) nên cờ Khẩn không lên dòng.
@@ -1799,19 +1800,21 @@ export function ganKhan(items: WorkItem[]): void {
     }
   }
   const can = new Set<string>();
+  const dong: string[] = [];
   for (const it of items) {
     const g = giaoCuaDong(it);
-    if (g) can.add(`${g[0]}:${g[1]}`);
+    if (g) can.add(`${g[0]}:${g[1]}`); else if (!it.khungViec) dong.push(it.key);
     if (it.chaId) can.add(`van_hanh:${it.chaId}`);
   }
-  if (!can.size) return;
+  if (!can.size && !dong.length) return;
   /* Rà #2373: việc tay đã khép giữ dòng `viec_khan` — "việc chính khẩn" chỉ khi việc chính còn mở (việc N58 ở Công việc luôn đang mở). */
-  const co = new Set((db().prepare(`SELECT k.loai || ':' || k.ref_id AS k FROM json_each(?) j JOIN viec_khan k ON k.loai = json_extract(j.value, '$[0]') AND k.ref_id = json_extract(j.value, '$[1]')
-      WHERE k.loai != 'van_hanh' OR EXISTS (SELECT 1 FROM tasks t_ WHERE t_.id = k.ref_id AND t_.progress NOT IN ('done','stopped'))`)
-    .all(JSON.stringify([...can].map((k) => { const i = k.lastIndexOf(':'); return [k.slice(0, i), Number(k.slice(i + 1))]; }))) as { k: string }[]).map((r) => r.k));
+  const co = new Set((db().prepare(`SELECT k.loai || ':' || k.ref_id AS k FROM json_each(?1) j JOIN viec_khan k ON k.loai = json_extract(j.value, '$[0]') AND k.ref_id = json_extract(j.value, '$[1]')
+      WHERE k.loai != 'van_hanh' OR EXISTS (SELECT 1 FROM tasks t_ WHERE t_.id = k.ref_id AND t_.progress NOT IN ('done','stopped'))
+    UNION ALL SELECT 'dong:' || d.khoa FROM viec_khan_dong d WHERE d.khoa IN (SELECT value FROM json_each(?2))`)
+    .all(JSON.stringify([...can].map((k) => { const i = k.lastIndexOf(':'); return [k.slice(0, i), Number(k.slice(i + 1))]; })), JSON.stringify(dong)) as { k: string }[]).map((r) => r.k));
   for (const it of items) {
     const g = giaoCuaDong(it);
-    if (g && co.has(`${g[0]}:${g[1]}`)) it.khan = true;
+    if (g ? co.has(`${g[0]}:${g[1]}`) : co.has(`dong:${it.key}`)) it.khan = true;
     if (it.chaId && co.has(`van_hanh:${it.chaId}`)) it.chaKhan = true;
   }
 }
