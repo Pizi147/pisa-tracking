@@ -2196,6 +2196,8 @@ const chiNhanhCuaViec = (ds: readonly WorkItem[]) => {
 };
 
 /** SV-YT-TVV + SV-TVV-VIEC: nhóm việc của TVV — đọc ở Tổng quan TVV (`/tong-quan/viec-cua-toi`), TVV không có khu Công việc. N108: TVV không còn `missing_data` (bỏ Chốt ngày thi). */
+/** N118: lead BPXL ở "Tất cả" — chỉ việc BPXL của người khác (Xếp lịch họp · Nhận thông tin), không nhóm nào khác. */
+export const NHOM_VIEC_BPXL: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['meeting_xep_lich', 'nhan_tin']);
 export const NHOM_VIEC_TVV: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['bao_ph_yt', 'phoi_hop_tvv', 'thi_that', 'buoc_tiep', 'bo_sung_ho_so']);
 export const nhanNhomViec = (g: string) => GROUP_META[g as WorkGroupKey]?.label ?? g;
 /** Câu giải thích nhóm — ban_giao / buoc_tiep đọc Hạn mặc định lúc gọi (phép kiểm QTV2-H-8). */

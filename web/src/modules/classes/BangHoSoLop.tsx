@@ -28,6 +28,7 @@ import {
   lyDoChuaDu, maLoTrinhNgan, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+import { NutDiemMt } from '../fasttrack/NutDiemMt.tsx';
 
 /** Một dòng `GET /cases?classId=` (MappedCase) — phần bảng lớp đọc. */
 type CaseLop = {
@@ -389,7 +390,10 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
                     const s = BAND[k.key as Kn] as EntrySkill;
                     const d = dongTieuChi(s, h.tieuChi?.[s]);
                     const v = h.bands?.[s] ?? null;
-                    return <OBang key={k.key} c={k}>{d ? <TheTieuChi dong={[{ nhan: NHAN_KN[k.key as Kn], d, band: v }]}><span tabIndex={0} className="rounded px-0.5">{o(v, h.expectation)}</span></TheTieuChi> : o(v, h.expectation)}</OBang>;
+                    /* N120 (chủ SP 02/12): ô điểm MT bấm mở CÙNG hộp chấm (sửa / chỉ xem + Dịch nhận xét); tiêu chí vẫn hiện khi rê. */
+                    const so = v != null && (h.kind === 'mock' || h.kind === 'mt0')
+                      ? <NutDiemMt attemptId={h.id} skill={s} nhan={`${dich(h.label)} · ${NHAN_KN[k.key as Kn]} ${fmtBand(v)}`}>{o(v, h.expectation)}</NutDiemMt> : null;
+                    return <OBang key={k.key} c={k}>{d ? <TheTieuChi dong={[{ nhan: NHAN_KN[k.key as Kn], d, band: v }]}>{so ?? <span tabIndex={0} className="rounded px-0.5">{o(v, h.expectation)}</span>}</TheTieuChi> : so ?? o(v, h.expectation)}</OBang>;
                   })}
                 </tr>
               );

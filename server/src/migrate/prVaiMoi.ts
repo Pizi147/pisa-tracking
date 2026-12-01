@@ -3,10 +3,16 @@
  *   1. Vai `branch_director` (GĐCN) + `lead_consultant` (Lead TVV) — tạo MỘT lần khi chưa có, chép quyền HIỆN TẠI của vai Head / CX trong DB (Quản trị gỡ ô
  *      ở màn Vai trò thì deploy sau không cấp lại — như `prBpxl.ts`).
  *   2. Bảng `lop_xep_lich` (CVXL nhận lớp — N77) + cột `meeting_phan.nguoi_luat` (người nhận theo luật, chốt lúc sinh — N74).
- *   3. Phần Meeting còn mở chưa có `nguoi_luat` → chốt một người theo N74 (`chotNguoiLuatMeeting`).
+ *   3. Phần Meeting còn mở chưa có `nguoi_luat` → chốt một người theo N74 (`chotNguoiLuatMeeting`) — MỘT lần (khoá `KHOA_CHOT_MEETING`, PTA 02/12): N74 "người nhận
+ *      lưu cố định, người mới vào CN không làm việc cũ nhảy" — trước chạy mỗi deploy nên phần sinh khi CN chưa có BPXL nhảy sang BPXL theo lịch deploy.
  */
 import { ROLES } from '../seed/data.ts';
 import { chotNguoiLuatMeeting } from '../worklist/giaoViec.ts';
+import { demoToday } from '../demoConfig.ts';
+import { nowIso } from '../util.ts';
+
+/** Khoá `demo_config`: đã chốt bù `nguoi_luat` cho phần Meeting cũ (một lần). */
+export const KHOA_CHOT_MEETING = 'pr_vai_moi_chot_meeting_da_chay';
 
 export const BANG_LOP_XEP_LICH = `CREATE TABLE IF NOT EXISTS lop_xep_lich (
   class_id INTEGER PRIMARY KEY REFERENCES classes(id),
@@ -42,7 +48,10 @@ export function migratePrVaiMoi(conn: any, applied: string[]) {
     them.push(`vai ${ten} (${n} quyền như ${goc === 'manager' ? 'Head' : 'CX'})`);
   }
   themCotPrVaiMoi(conn, them);
-  const chot = chotNguoiLuatMeeting();
-  if (chot) them.push(`chốt người theo luật cho ${chot} phần Meeting đang mở`);
+  if (!conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_CHOT_MEETING)) {
+    const chot = chotNguoiLuatMeeting();
+    conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_CHOT_MEETING, demoToday(), nowIso());
+    if (chot) them.push(`chốt người theo luật cho ${chot} phần Meeting đang mở (một lần)`);
+  }
   if (them.length) applied.push(`VAI-0: ${them.join(', ')}.`);
 }

@@ -32,6 +32,8 @@ export type NavQuyen = {
   workChamDiem: boolean;
   /** N52: CX — Công việc xem mọi việc trong phạm vi để làm thay, không có việc của mình (mặc định "Tất cả", không hộp Chờ bạn duyệt). */
   workCx?: boolean;
+  /** N118: lead BPXL — Công việc có "Tất cả" (việc BPXL của mọi BPXL). */
+  workLeadBpxl?: boolean;
   /** BPXL-1 (N57): trang đầu = Kế hoạch Test, Test đứng đầu thanh (Chuyên viên Xếp lịch). */
   trangDauTest?: boolean;
   /** PR-XUAT: nút Xuất Excel kết quả Test — Quản lý/Quản trị theo phạm vi, GVCN lớp mình (không phải GVBM). */

@@ -31,7 +31,7 @@ import { DongThoiGianLuot } from './DongThoiGianLuot.tsx';
 import { LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { DauKetQua, lopKq } from '../../ui/BieuTuong.tsx';
-import { lyDoChiDoc, suaDuoc, type Cell, type SaveOpts, type SavePatch } from './ScoreEntry.tsx';
+import { lyDoChiDoc, moDuoc, suaDuoc, type Cell, type SaveOpts, type SavePatch } from './ScoreEntry.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { NguonDich } from '../../ui/ChuDich.tsx';
 
@@ -67,8 +67,9 @@ export function LichSuO({ attemptId, skill }: { attemptId: number; skill: string
 }
 
 /** Đầu hộp của trang một lượt (hồ sơ MT, Lộ trình — `GET /attempts/:id`): em · lớp · MT{n}; MT0 một ô Band. */
-export const nguCanhChiTiet = (d: { student: { name: string }; classCode: string | null; kind: string; attemptNo: number; result?: any }) => ({
-  tenHv: d.student.name, lop: d.classCode, luot: d.kind === 'mt0' ? 'MT0' : `MT${d.attemptNo}`,
+export const nguCanhChiTiet = (d: { id: number; student: { name: string }; classCode: string | null; kind: string; attemptNo: number; result?: any }) => ({
+  /* N120: `attemptId` — nút Dịch nhận xét + Lịch sử ô trong hộp. */
+  attemptId: d.id, tenHv: d.student.name, lop: d.classCode, luot: d.kind === 'mt0' ? 'MT0' : `MT${d.attemptNo}`,
   kyVong: d.result?.expectation ?? null, mt0: d.kind === 'mt0', khongCheo: !laChamCheo(d.kind, 'speaking'),
 });
 
@@ -177,6 +178,9 @@ const KIEU_O = {
   chot: 'text-[13px] text-slate-400',
 } as const;
 
+/** N120: ô điểm CHỈ XEM bấm được — giữ dáng chữ (không viền nút), vòng focus khi dùng phím, vùng chạm 44 px ở 375. */
+export const XEM_O = 'appearance-none rounded border-0 bg-transparent p-0 text-inherit cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent-strong)] max-sm:min-h-[44px]';
+
 /** UI-CON-LAI (chủ SP 24/10): MT nên có nhận xét mà còn thiếu → viền ô vàng, KHÔNG chữ dưới điểm; câu nhắc ở tooltip + tên đọc màn, chi tiết trong hộp. */
 export const VIEN_THIEU_NX = '!border-[color:rgb(var(--soon-rgb))]';
 
@@ -223,15 +227,23 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
     const vang = cell.sitStatus === 'absent' && cell.band === null && !cell.daChot;
     /* TACH-LOP (PTA rà #2312): thẻ em 375 (`lon` + hai tầng) — ô chỉ xem cũng hai tầng: band trên, "n câu" dưới (không cắt "26/4"). */
     const haiDong = lon && haiTangNgoai && !h.kieu && cell.rawScore !== null && cell.band !== null;
+    const noi = (
+      <span className={`inline-flex items-baseline gap-1 tabular-nums ${vang || h.kieu ? 'text-xs text-slate-500' : ''} ${lon ? 'text-base' : ''}`}
+        title={h.kieu === 'huy' ? h.doc : cell.noShow?.text ?? lyDoChiDoc(cell)}>
+        {/* OV-15b: ô của người khác chưa có điểm = trống (không "—"). */}
+        {vang ? t('Vắng') : h.kieu === 'huy' ? <ChipDaHuy ly={lyDoHuyO(cell)} /> : h.kieu === 'trong' ? <span className="sr-only">{t('Chưa có')}</span>
+          : <>{kyHieu}{haiDong ? <span className={`text-[14px] font-bold ${lopKq(kq)}`}>{h.chu}</span> : so}</>}
+      </span>
+    );
+    const duoi = phu ?? (haiDong ? <span className="block text-xs leading-4 text-[color:var(--text-dim)]" data-phu-odiem="">{t('{rawScore} câu', { rawScore: cell.rawScore })}</span> : null);
+    if (!moDuoc(cell)) return <span className="inline-flex flex-col items-center">{noi}{duoi}</span>;
+    /* N120 (chủ SP 02/12): ô chỉ xem có điểm / nhận xét — giữ dáng chữ (mockup v23: không viền nút), bấm mở CÙNG hộp ở chế độ chỉ xem (đọc + Dịch nhận xét). */
     return (
       <span className="inline-flex flex-col items-center">
-        <span className={`inline-flex items-baseline gap-1 tabular-nums ${vang || h.kieu ? 'text-xs text-slate-500' : ''} ${lon ? 'text-base' : ''}`}
-          title={h.kieu === 'huy' ? h.doc : cell.noShow?.text ?? lyDoChiDoc(cell)}>
-          {/* OV-15b: ô của người khác chưa có điểm = trống (không "—"). */}
-          {vang ? t('Vắng') : h.kieu === 'huy' ? <ChipDaHuy ly={lyDoHuyO(cell)} /> : h.kieu === 'trong' ? <span className="sr-only">{t('Chưa có')}</span>
-            : <>{kyHieu}{haiDong ? <span className={`text-[14px] font-bold ${lopKq(kq)}`}>{h.chu}</span> : so}</>}
-        </span>
-        {phu ?? (haiDong ? <span className="block text-xs leading-4 text-[color:var(--text-dim)]" data-phu-odiem="">{t('{rawScore} câu', { rawScore: cell.rawScore })}</span> : null)}
+        <button ref={setNeo} type="button" aria-expanded={mo} aria-haspopup="dialog" aria-label={`${skillLabel(cell.skill)} · ${hop.ctx.tenHv}: ${h.doc} · ${t('chỉ xem')}`}
+          className={`${XEM_O} ${mo ? 'underline' : ''}`} onClick={() => onMo(!mo)}>{noi}</button>
+        {duoi}
+        {mo && neo && <HopNhapDiem cell={cell} anchor={neo} onDong={() => onMo(false)} {...hop} />}
       </span>
     );
   }

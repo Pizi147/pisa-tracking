@@ -17,7 +17,9 @@ export function migratePrNgayXong0711(conn: any, applied: string[]) {
  * Một câu, chỉ ghi khi đổi.
  */
 export function capNhatMoTaLuc(conn: any, caseId: number): void {
-  conn.prepare(`UPDATE sos_cases SET mo_ta_luc = CASE WHEN mo_ta_luc IS NULL THEN ? END WHERE id = ?
-      AND (mo_ta_luc IS NULL) = EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sos_cases.id AND ci.role = 'primary')`).run(demoToday(), caseId);
-  banGiaoCaseCho([caseId]);   // N83: Mô tả / Xác nhận Case GV cũ giữ vừa xong → Case về GV mới ngay
+  /* N83: `RETURNING` cờ "chờ chuyển" trong cùng câu (0 câu thêm) — Mô tả / Xác nhận Case GV cũ giữ vừa xong → Case về GV mới ngay. */
+  const r = conn.prepare(`UPDATE sos_cases SET mo_ta_luc = CASE WHEN mo_ta_luc IS NULL THEN ? END WHERE id = ?
+      AND (mo_ta_luc IS NULL) = EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sos_cases.id AND ci.role = 'primary')
+      RETURNING mo_ta_luc, EXISTS (SELECT 1 FROM viec_han_lan h WHERE h.loai = 'cho_chuyen' AND h.viec_id = sos_cases.id) AS cho`).all(demoToday(), caseId) as any[];
+  if (r[0]?.mo_ta_luc && r[0].cho) banGiaoCaseCho([caseId]);
 }

@@ -68,9 +68,11 @@ export const CASE_SOS_DANG_XU_LY = (sc = 'sc') => `(EXISTS (SELECT 1 FROM case_i
  */
 export function dongBoTrangThaiCase(caseId: number): void {
   const conn = db();
-  const r = conn.prepare(`SELECT sc.status, CASE WHEN NOT ${LA_CASE_SOS()} OR ${CASE_SOS_DANG_XU_LY()} THEN 'in_progress' ELSE 'open' END AS moi
+  /* N83: cột `cho` cùng câu (0 câu thêm) — Case "chờ chuyển" mà bước quá hạn GV cũ giữ vừa xong → về GV mới ngay trong đường ghi. */
+  const r = conn.prepare(`SELECT sc.status, CASE WHEN NOT ${LA_CASE_SOS()} OR ${CASE_SOS_DANG_XU_LY()} THEN 'in_progress' ELSE 'open' END AS moi,
+      EXISTS (SELECT 1 FROM viec_han_lan h WHERE h.loai = 'cho_chuyen' AND h.viec_id = sc.id) AS cho
     FROM sos_cases sc WHERE sc.id = ?`).get(caseId) as any;
-  banGiaoCaseCho([caseId]);   // N83: bước quá hạn GV cũ giữ vừa xong → Case về GV mới ngay trong đường ghi
+  if (r?.cho) banGiaoCaseCho([caseId]);
   if (!r || r.status === 'done' || r.status === r.moi) return;
   conn.prepare('UPDATE sos_cases SET status = ?, updated_at = ? WHERE id = ?').run(r.moi, new Date().toISOString(), caseId);
 }
@@ -78,10 +80,12 @@ export function dongBoTrangThaiCase(caseId: number): void {
 /** `dongBoTrangThaiCase` cho NHIỀU Case theo lô (PR-CT2, Turso): một câu đọc + tối đa hai câu ghi mỗi lô, không theo số Case. Cùng điều kiện. */
 export function dongBoTrangThaiCaseLo(caseIds: readonly number[]): void {
   const conn = db(), luc = new Date().toISOString();
-  if (caseIds.length) banGiaoCaseCho(caseIds);   // N83
   theoLo([...new Set(caseIds)], (lo, ph) => {
-    const doi = conn.prepare(`SELECT sc.id, CASE WHEN NOT ${LA_CASE_SOS()} OR ${CASE_SOS_DANG_XU_LY()} THEN 'in_progress' ELSE 'open' END AS moi
-      FROM sos_cases sc WHERE sc.id IN (${ph}) AND sc.status != 'done'`).all(...lo) as { id: number; moi: string }[];
+    const doi = conn.prepare(`SELECT sc.id, CASE WHEN NOT ${LA_CASE_SOS()} OR ${CASE_SOS_DANG_XU_LY()} THEN 'in_progress' ELSE 'open' END AS moi,
+        EXISTS (SELECT 1 FROM viec_han_lan h WHERE h.loai = 'cho_chuyen' AND h.viec_id = sc.id) AS cho
+      FROM sos_cases sc WHERE sc.id IN (${ph}) AND sc.status != 'done'`).all(...lo) as { id: number; moi: string; cho: number }[];
+    const cho = doi.filter((r) => r.cho).map((r) => r.id);
+    if (cho.length) banGiaoCaseCho(cho);   // N83: cột `cho` cùng câu — 0 câu thêm khi không Case nào chờ
     for (const st of ['in_progress', 'open']) {
       const ids = doi.filter((r) => r.moi === st).map((r) => r.id);
       if (ids.length) conn.prepare(`UPDATE sos_cases SET status = ?, updated_at = ? WHERE status NOT IN ('done', ?) AND id IN (${ids.map(() => '?').join(',')})`).run(st, luc, st, ...ids);

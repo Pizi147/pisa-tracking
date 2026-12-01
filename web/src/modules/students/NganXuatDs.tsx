@@ -56,6 +56,7 @@ export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
   const [dem, setDem] = useState<DemBc | null>(null);
   /* BC-PH-KY-NANG (PTA chốt 28/11): "Ghi điểm" như xuất một lớp — bỏ tick thì tệp không có điểm. */
   const [ghiDiem, setGhiDiem] = useState(true);
+  const [banGoc, setBanGoc] = useState(false);
   useEffect(() => {
     if (loai !== 'bc' || !dsId.length) { setDem(null); setLoi(null); return undefined; }   // PTA rà #2162: lỗi đếm cũ không treo khi đổi sang phạm vi 0 HV
     let con = true;
@@ -67,10 +68,12 @@ export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
     if (busy || !dsId.length) return;
     setBusy(true); setLoi(null); setXong(null);
     try {
-      const r = await api.post<KetQua & { khongDot: string[] }>('/hoc-vien-lop/xuat-bao-cao-ph', { ids: dsId, thang, ...(ghiDiem ? {} : { ghiDiem: false }) });
+      const r = await api.post<KetQua & { khongDot: string[]; chuaDich?: number }>('/hoc-vien-lop/xuat-bao-cao-ph',
+        { ids: dsId, thang, ...(ghiDiem ? {} : { ghiDiem: false }), ...(banGoc ? { banGoc: true } : {}) });
       await taiXlsx(r.sheets, r.tenTep);
       const gio = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-      setXong(t('Đã tạo {tep} · {n} HV · {gio}', { tep: r.tenTep, n: r.dem.hocVien, gio }));
+      setXong(t('Đã tạo {tep} · {n} HV · {gio}', { tep: r.tenTep, n: r.dem.hocVien, gio })
+        + (r.chuaDich ? ` · ${t('{n} đoạn chưa dịch được, giữ bản gốc', { n: r.chuaDich })}` : ''));
       toast.push('ok', t('Đã xuất {n} học viên — tệp {tep}', { n: r.dem.hocVien, tep: r.tenTep }));
     } catch (e: any) {
       setBuocLoi('bc'); setLoi(e.message ?? t('Chưa tạo được file.'));
@@ -146,6 +149,10 @@ export function NganXuatDs({ ids, ca, boLoc, macDinh, mauMacDinh, onDong }: {
           </dl>
           <label className="mt-1 flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-slate-200 sm:min-h-[28px]">
             <input type="checkbox" checked={ghiDiem} onChange={(e) => { setGhiDiem(e.target.checked); setXong(null); }} />{t('Ghi điểm')}
+          </label>
+          {/* N120: mặc định nhận xét dịch sang tiếng Việt; tick để giữ bản GV viết. */}
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-slate-200 sm:min-h-[28px]">
+            <input type="checkbox" checked={banGoc} onChange={(e) => { setBanGoc(e.target.checked); setXong(null); }} />{t('Bản gốc tiếng Anh')}
           </label>
         </Khoi>
       ) : (

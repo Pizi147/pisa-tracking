@@ -9,6 +9,7 @@
  */
 import { db } from '../db.ts';
 import { nowIso } from '../util.ts';
+import { demoToday } from '../demoConfig.ts';
 import { CASE_CATEGORY_SKILL, caseTopicLabel, hanKyGhiKetQua, planDueDate, urgencyFromSos } from '../../../shared/domain/index.ts';
 import { notify } from '../platform/audit.ts';
 import { hanXacNhan } from '../../../shared/domain/sosV4.ts';
@@ -75,13 +76,14 @@ export function caseCoBuocQuaHan(caseIds: readonly number[], moc: string): Set<n
  * N83 (chủ SP 02/12, PTA 01/12): Case GIỮ ở GV cũ khi chuyển lớp / đổi GV vì còn bước tuyến Case quá hạn trước mốc → một dòng "chờ chuyển" (`viec_han_lan`
  * loai `cho_chuyen`, `viec_id` = Case, `nguoi_cu`, `ngay` = mốc; không hạn — sổ nghĩa vụ không đọc loại này). Một Case một dòng (dòng cũ thay bằng dòng mới).
  */
-export function henChuyenCase(ds: readonly { caseId: number; nguoiCu: number; moc: string }[], boi: number | null, luc = nowIso()): void {
+export function henChuyenCase(ds: readonly { caseId: number; nguoiCu: number; moc: string;
+  /** Người nhận CHỌN TAY lúc chuyển lớp (`d.nguoiNhan`, PTA rà #2475) — ưu tiên khi bàn giao; không có → chọn theo lớp. */ nguoiMoi?: number | null }[], boi: number | null, luc = nowIso()): void {
   if (!ds.length) return;
-  const j = JSON.stringify(ds.map((x) => [x.caseId, x.nguoiCu, x.moc]));
+  const j = JSON.stringify(ds.map((x) => [x.caseId, x.nguoiCu, x.moc, x.nguoiMoi ?? null]));
   const conn = db();
   conn.prepare(`DELETE FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id IN (SELECT json_extract(value, '$[0]') FROM json_each(?))`).run(j);
-  conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, nguoi_cu, ngay)
-    SELECT 'cho_chuyen', json_extract(value, '$[0]'), NULL, json_extract(value, '$[2]'), 0, ?, ?, json_extract(value, '$[1]'), json_extract(value, '$[2]')
+  conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, nguoi_cu, ngay, nguoi_moi)
+    SELECT 'cho_chuyen', json_extract(value, '$[0]'), NULL, json_extract(value, '$[2]'), 0, ?, ?, json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]')
       FROM json_each(?)`).run(boi, luc, j);
 }
 
@@ -92,7 +94,9 @@ export function henChuyenCase(ds: readonly { caseId: number; nguoiCu: number; mo
  */
 export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso()): number {
   const conn = db();
-  const cho = conn.prepare(`SELECT h.id AS hid, h.viec_id AS case_id, h.nguoi_cu, h.ngay, sc.owner_user_id, sc.status, sc.category, sc.topic, sc.goc_programme_code, s.full_name,
+  const cho = conn.prepare(`SELECT h.id AS hid, h.viec_id AS case_id, h.nguoi_cu, h.ngay, sc.owner_user_id,
+        CASE WHEN EXISTS (SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id = u.id WHERE u.id = h.nguoi_moi AND u.status = 'active' AND u.deleted_at IS NULL
+                            AND ur.status = 'active') THEN h.nguoi_moi END AS nguoi_chon, sc.status, sc.category, sc.topic, sc.goc_programme_code, s.full_name,
         (SELECT e.class_id FROM enrollments e WHERE e.student_id = s.id AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1) AS lop
       FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id LEFT JOIN students s ON s.id = sc.student_id
      WHERE h.loai = 'cho_chuyen'${caseIds ? ' AND h.viec_id IN (SELECT value FROM json_each(?))' : ''}`).all(...(caseIds ? [JSON.stringify(caseIds)] : [])) as any[];
@@ -108,7 +112,7 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso()): num
     if (conQua.has(r.case_id)) continue;   // GV cũ chưa làm xong bước quá hạn — còn chờ
     bo.push(r.hid);
     if (r.status === 'done' || r.owner_user_id !== r.nguoi_cu) continue;
-    const moi = chuTheoLop(r.lop ?? null, r.category ?? null);
+    const moi = r.nguoi_chon ?? chuTheoLop(r.lop ?? null, r.category ?? null);   // PTA rà #2475: người nhận chọn tay (còn làm) trước
     if (moi === null || moi === r.owner_user_id) continue;
     if (conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ? AND owner_user_id = ?').run(moi, luc, r.case_id, r.owner_user_id).changes !== 1) continue;
     conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'owner_user_id', ?, ?, NULL, ?)`)
@@ -130,9 +134,9 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso()): num
 function chuTheoLop(classId: number | null, category: string | null): number | null {
   if (!classId) return null;
   const ds = db().prepare(`SELECT ta.user_id, ta.skill, ta.is_core FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
-     WHERE ta.class_id = ? AND ta.status = 'active'
+     WHERE ta.class_id = ?1 AND ta.status = 'active' AND ta.effective_from <= ?2 AND (ta.effective_to IS NULL OR ta.effective_to >= ?2)   -- hiệu lực hôm nay (như phanCongDangHieuLuc)
        AND EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = ta.user_id AND ur.status = 'active' AND (ur.branch_id IS NULL OR ur.branch_id = c.branch_id))
-     ORDER BY ta.id`).all(classId) as { user_id: number; skill: string | null; is_core: number }[];
+     ORDER BY ta.id`).all(classId, demoToday()) as { user_id: number; skill: string | null; is_core: number }[];
   const skill = CASE_CATEGORY_SKILL[category as string] ?? null;
   return ((skill ? ds.find((r) => r.skill === skill) : undefined) ?? ds.find((r) => r.is_core === 1))?.user_id ?? null;
 }

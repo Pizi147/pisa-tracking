@@ -511,6 +511,30 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     assert(v2 === v1 && ap.length === 1, 'chạy lặp không đổi mốc');
   }));
 
+  check('BC-22b · N124: migrate MỘT lần đẩy mốc lên ngày chạy — việc đợt quá hạn biến mất, đợt còn hạn còn, bản ghi đã viết giữ; chạy lại không đổi', () => thu(() => {
+    const mg: any = require_mg;
+    const { setConfig } = cfg;
+    setConfig('demo_date', TODAY);
+    const qua = dq.doiDotBaoCaoPh(P.mbManager, { viec: 'them', classIds: [lop], ten: 'Đợt cũ N124', mo: d.addDaysIso(TODAY, -6), han: d.addDaysIso(TODAY, -2) });
+    const con = dq.doiDotBaoCaoPh(P.mbManager, { viec: 'them', classIds: [lop], ten: 'Đợt còn hạn N124', mo: TODAY, han: d.addDaysIso(TODAY, 3) });
+    const kq = (ma: string) => `bc-ph:${P.sTeacher.userId}:${lop}:${ma}`;
+    const co = (ma: string) => { xoaNho(); return mw.myWork(P.sTeacher).items.some((x: any) => x.key === kq(ma)); };
+    setConfig(mg.KHOA_MOC_BC_PH_VIEC_GV, d.addDaysIso(TODAY, -30));   // bản chính trước deploy: mốc cũ, đợt quá hạn còn việc
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mg.KHOA_BO_BC_PH_CU);
+    const baoTruoc = (conn.prepare('SELECT COUNT(*) AS n FROM bao_cao_ph').get() as any).n;
+    assert(co(qua.ma[0].ma) && co(con.ma[0].ma), 'trước migrate: cả hai đợt có việc');
+    const ap: string[] = [];
+    mg.migratePrBcPhViecGv(conn, ap);
+    assert(ap.length === 1 && ap[0].startsWith('N124'), `migrate báo đúng một dòng: ${ap}`);
+    assert(!co(qua.ma[0].ma), 'sau migrate: đợt quá hạn không còn việc');
+    assert(co(con.ma[0].ma), 'sau migrate: đợt còn hạn vẫn có việc (N40)');
+    assert((conn.prepare('SELECT COUNT(*) AS n FROM bao_cao_ph').get() as any).n === baoTruoc, 'bản ghi báo cáo đã viết giữ nguyên');
+    setConfig('demo_date', d.addDaysIso(TODAY, 3));
+    mg.migratePrBcPhViecGv(conn, ap);
+    assert(ap.length === 1 && (conn.prepare('SELECT value FROM demo_config WHERE key = ?').get(mg.KHOA_MOC_BC_PH_VIEC_GV) as any).value === TODAY, 'chạy lần hai không đổi mốc');
+    setConfig('demo_date', TODAY);
+  }));
+
   /* ------------------------------------------------------------ BAO-PH-DAT-NHANH (chủ SP 15/11) */
   check('BC-23 · Đặt nhanh: chỉ ô trống (ô có mức / đặt sẵn giữ, chữ giữ) · quyền như lưu một ô · lỗi một phần · Hoàn tác đúng ô (ô sửa sau giữ, dòng mới rỗng xoá) · trần câu', () => thu(() => {
     const { soCauSql, soDongSql } = nc;
