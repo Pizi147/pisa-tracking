@@ -275,7 +275,7 @@ export async function runPrSlTests(t: YThucTestKit) {
       assert(ql.json.rows.length === dangHoc, `số HV ${ql.json.rows.length} ≠ ${dangHoc}`);
       assert(ql.json.rows.filter((r: any) => !r.coLoTrinh).length === dangHoc - em.length, 'HV chưa có lộ trình phải có coLoTrinh false');
       const ten2 = ql.json.rows.map((r: any) => r.fullName);
-      assert(ten2.join('|') === [...ten2].sort((a: string, b: string) => a.localeCompare(b, 'vi')).join('|'), 'A→Z');
+      assert(ten2.join('|') === [...ten2].sort(d.soTenViet).join('|'), 'A→Z');
       const a = em[4];
       const dong = ql.json.rows.find((r: any) => r.studentId === a.sid);
       const cy = get('SELECT target_score, khong_cam_ket FROM learning_cycles WHERE id = ?', a.cid);

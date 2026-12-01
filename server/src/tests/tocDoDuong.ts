@@ -454,6 +454,12 @@ export const DUONG_DO: MucDo[] = [
   /* PT-V2 · PR-5: sheet Danh sách của Excel Giáo viên (chỉ gọi lúc bấm Xuất) — một chi nhánh · tất cả chi nhánh; GV bộ môn bị chặn. */
   { trang: 'Phân tích GV', vai: ['QL', 'QT', 'GVBM'], url: '/phan-tich/giao-vien/danh-sach?cn={cn}&ct=ft', maChuDich: { GVBM: 403 } },
   { trang: 'Phân tích GV', vai: ['QT'], url: '/phan-tich/giao-vien/danh-sach?ct=ft' },
+  /* BẢNG VẬN HÀNH (mockup v32, spec tuyến quá hạn mục 8): MỘT câu gộp theo người + MỘT câu tên / vai (+ `lamMoiViec` khi sổ việc cũ) · panel việc nạp khi mở. */
+  { trang: 'Bảng vận hành', vai: ['QL', 'QT', 'GVCN'], url: '/phan-tich/van-hanh?cn={cn}', maChuDich: { GVCN: 403 } },
+  { trang: 'Bảng vận hành', vai: ['QT'], url: '/phan-tich/van-hanh' },
+  { trang: 'Bảng vận hành', vai: ['QL'], url: '/phan-tich/van-hanh/viec?cn={cn}&nguoi={gv}' },
+  { trang: 'Bảng vận hành', vai: ['QL'], url: '/phan-tich/van-hanh/viec?cn={cn}' },
+  { trang: 'Bảng vận hành', vai: ['QL'], url: '/phan-tich/van-hanh/viec?cn={cn}&nguoi=0' },
 
   // ---------------------------------------------------------------- OV-15e — Báo cáo + Kết quả thi (QL, QT; GVCN → 403) + panel chỉ số GV
   /* Phân tích V2 · Chi nhánh (XM-2): MỘT GET chỉ phần cần — FT một chi nhánh 31 câu / 1 376 dòng trên seed (trước 74 / 3 254), lớp thường 16 / 749; QT 55 câu (Tiến bộ theo từng chi nhánh). */
@@ -665,6 +671,8 @@ export const TRAN: Record<string, number> = {
   'QT /phan-tich/giao-vien?ct=ft': 17, 'QT /phan-tich/giao-vien/o?ct=ft&gv={gv}&cot=viec-dung-han': 18, 'QL /phan-tich/giao-vien/o?cn={cn}&ct=ft&gv=0&cot=cham-diem': 16,
   /* PT-V2 Giáo viên: một chi nhánh bỏ Tiến bộ / PA / Thi thật / Case (đo QL FT 44 → 18 câu); tổng tính MỘT lần cho mọi chi nhánh (PTA rà #1414: đo 63 → 16 câu). */
   'QL /phan-tich/giao-vien?cn={cn}&ct=ft&v2=1': 30, 'QT /phan-tich/giao-vien?cn={cn}&ct=ft&v2=1': 30, 'QL /phan-tich/giao-vien?cn={cn}&ct=thuong&v2=1': 30, 'QT /phan-tich/giao-vien?ct=ft&v2=1': 26, 'QT /phan-tich/giao-vien/o?ct=ft&gv=0&cot=cham-diem': 20,
+  /* Bảng vận hành: đo 4 · 4 · 5 (QT mọi chi nhánh) · panel 8 · 8 · 6 → trang 6 (mục tiêu spec ≤ 5 câu đọc + phiên), panel đo + 2. */
+  'QL /phan-tich/van-hanh?cn={cn}': 6, 'QT /phan-tich/van-hanh?cn={cn}': 6, 'QT /phan-tich/van-hanh': 7, 'QL /phan-tich/van-hanh/viec?cn={cn}&nguoi={gv}': 10, 'QL /phan-tich/van-hanh/viec?cn={cn}': 10, 'QL /phan-tich/van-hanh/viec?cn={cn}&nguoi=0': 8,
   'QL /phan-tich/giao-vien/danh-sach?cn={cn}&ct=ft': 20, 'QT /phan-tich/giao-vien/danh-sach?cn={cn}&ct=ft': 20, 'QT /phan-tich/giao-vien/danh-sach?ct=ft': 20,   // PT-V2 PR-5: dev đo 10 · 9
   /* DEM-QUA-HAN (chủ SP 06/11 — quá hạn vẫn phải tính): Phân tích GV bảng / panel Việc đúng hạn / hồ sơ GV dựng Công việc "Tất cả" của chi nhánh (`viecQuaHanMo`,
      một lần mỗi chi nhánh mỗi request) → +~30–40 câu. Trần nâng = min(100, max(đo + 10, ⌈đo × 1,3⌉)): đo bảng FT 79 · 78, thường 69 · 68, khoảng dài 75 · 74,

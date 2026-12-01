@@ -26,9 +26,9 @@ export function trangThai(d: { han: string | null; hanGoc?: string | null; tuan?
   return homNay > d.han ? 'chua' : 'chua-toi';
 }
 
-type DongDoc = { khoa: string; loai: string; kieu: string; chi_nhanh: number; lop: number | null; hoc_vien: number | null; nguoi: number | null; s_cheo: number;
+export type DongDoc = { khoa: string; loai: string; kieu: string; chi_nhanh: number; lop: number | null; hoc_vien: number | null; nguoi: number | null; s_cheo: number;
   pc_nhap_sau: number; han_goc: string | null; han: string | null; tuan: string | null; xong_luc: string | null; nguoi_lam: number | null };
-const COT_DOC = 'khoa, loai, kieu, chi_nhanh, lop, hoc_vien, nguoi, s_cheo, pc_nhap_sau, han_goc, han, tuan, xong_luc, nguoi_lam';
+export const COT_DOC = 'khoa, loai, kieu, chi_nhanh, lop, hoc_vien, nguoi, s_cheo, pc_nhap_sau, han_goc, han, tuan, xong_luc, nguoi_lam';
 const tt = (r: DongDoc, homNay: string) => trangThai({ han: r.han, hanGoc: r.han_goc, tuan: r.tuan, xongLuc: r.xong_luc }, homNay);
 
 /**
@@ -113,7 +113,7 @@ export type DongNvXem = {
   /** Làm muộn: số ngày muộn · Chưa làm: số ngày quá hạn. */
   soNgay: number | null;
 };
-const xem = (r: DongDoc, t: Exclude<TrangThaiNv, 'chua-toi'>, homNay: string): DongNvXem => ({
+export const xem = (r: DongDoc, t: Exclude<TrangThaiNv, 'chua-toi'>, homNay: string): DongNvXem => ({
   khoa: r.khoa, loai: r.loai, kieu: r.kieu, chiNhanh: r.chi_nhanh, lop: r.lop, hocVien: r.hoc_vien, sCheo: !!r.s_cheo, pcNhapSau: !!r.pc_nhap_sau,
   han: r.han!, hanGoc: r.han_goc && r.han_goc !== r.han ? r.han_goc : null, tuan: r.tuan, xongLuc: r.xong_luc, nguoiLam: r.nguoi_lam, trangThai: t, sChung: sChung(r),
   soNgay: t === 'muon' ? ngayCach(r.han!, r.xong_luc!) : t === 'chua' ? ngayCach(r.han!, homNay) : null,

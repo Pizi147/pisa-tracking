@@ -1,7 +1,6 @@
 import { db, theoLo, tx } from '../db.ts';
 import {
-  CHI_SUA_THONG_TIN, CO_DIEM_SQL, chuTargetKck, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, cauMtSeDoi, coONhapLienHe, cotLuoiNhap, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap,
-} from '../../../shared/domain/index.ts';
+  CHI_SUA_THONG_TIN, CO_DIEM_SQL, chuTargetKck, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, cauMtSeDoi, coONhapLienHe, cotLuoiNhap, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap, soTenViet } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { chanGiaoDichNeuSapHetGio } from '../platform/hanGio.ts';
 import { voiNguon, writeAudit } from '../platform/audit.ts';
@@ -104,7 +103,7 @@ export function duLieuSuaCaLop(p: Principal, classId: number) {
       phone: (s.phone ?? null) as string | null, parentName: (s.parent_name ?? null) as string | null,
       parentRelation: (s.parent_relation ?? null) as string | null, parentPhone: (s.parent_phone ?? null) as string | null,
     };
-  }).sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi'));
+  }).sort((a, b) => soTenViet(a.fullName, b.fullName));
   return {
     lop: { id: cls.id as number, code: cls.code as string }, lopThuong: laLopThuong(cls.programme_code ?? null),
     /** P13: lớp KET / PET — cột Target theo thang Cambridge (gợi ý tiêu đề cột). */

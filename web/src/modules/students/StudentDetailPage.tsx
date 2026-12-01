@@ -18,7 +18,7 @@ import { CacLoTrinh } from './CacLoTrinh.tsx';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { HopGiaHan, NhanSauThi } from './HopGiaHan.tsx';
 import { Nhan, NhanLich } from '../../ui/Nhan.tsx';
-import { CHU_DA_XONG, bacNgan, diemW12, mucQuanLyHocVien, xemYThucTheoVai } from '@shared/domain/index.ts';
+import { CHU_DA_XONG, bacNgan, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { DaiChoDuyet, DaiTamDung, DongLienHe, DongThongTin, ThanhViec, viecSangPanel, type Viec } from './DauHoSo.tsx';
 import { NutTask } from '../congViec/NutTask.tsx';
@@ -304,7 +304,7 @@ export default function StudentDetailPage() {
             const ds = r.filter((x) => !x.archived);
             /* OV-11d (HV-24): em đang Tạm dừng vẫn giữ lớp — mở thẳng hồ sơ em vẫn có Trước · n/N · Sau (danh sách lớp chỉ có em đang học). */
             if (!ds.some((x) => x.id === data.id)) ds.push({ id: data.id, fullName: data.fullName, archived: false });
-            return { ids: ds.sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi')).map((x) => x.id), nhan: t('Lớp {lop}', { lop: lopTruocSau.code }) };
+            return { ids: ds.sort((a, b) => soTenViet(a.fullName, b.fullName)).map((x) => x.id), nhan: t('Lớp {lop}', { lop: lopTruocSau.code }) };
           } : undefined} />
         {/* A3-21 (③ K9b): em Kết thúc học — ngày ở chip cạnh tên, không dải "đã lưu trữ" trùng ngày; "‹ Lưu trữ" / chip đã nói em ở lưu trữ. */}
         {data.lopHoc?.chiXem && !(data.status === 'finished' && data.finishedAt) && (

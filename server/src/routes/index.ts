@@ -138,6 +138,7 @@ import * as xuatMtSvc from '../phanTich/xuatMt.ts';
 import * as hieuQuaPaSvc from '../phanTich/hieuQuaPa.ts';
 import * as yThucPhanTichSvc from '../phanTich/yThucPhanTich.ts';
 import * as giaoVienPtSvc from '../phanTich/giaoVien.ts';
+import * as vanHanhSvc from '../phanTich/vanHanh.ts';
 import * as baoCaoSvc from '../phanTich/baoCao.ts';
 import * as ketQuaThiSvc from '../phanTich/ketQuaThi.ts';
 import * as thiThatTkSvc from '../phanTich/thiThatThongKe.ts';
@@ -962,6 +963,20 @@ api.get('/phan-tich/giao-vien/o', requireAuth, wrap((req) => {
   const gv = req.query.gv === '0' ? 0 : soDuong(req.query.gv, 'gv');
   if (gv == null) throw badRequest('Thiếu giáo viên.');
   return giaoVienPtSvc.oChiSoGv(principalOf(req), { ...filterPtGvOf(req), gv, cot: qStr(req, 'cot') ?? '' });
+}));
+/* BẢNG VẬN HÀNH (spec tuyến quá hạn mục 6, mockup v32): khoảng chung `kieu`/`tu`/`den` (vắng = các tuần của tháng hiện tại, N122 ①); `cn` vắng = mọi chi nhánh
+   trong phạm vi. Panel việc: `nguoi` = người · 0 = chưa có người giữ · vắng = Đang quá hạn cả phạm vi. */
+const filterVhOf = (req: Request) => {
+  const k = khoangOf(req) ?? khoangChiNhanhMacDinh(demoToday());
+  return { cn: soDuong(req.query.cn, 'cn'), tu: k.tu, den: k.den };
+};
+api.get('/phan-tich/van-hanh', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return vanHanhSvc.bangVanHanh(principalOf(req), filterVhOf(req));
+}));
+api.get('/phan-tich/van-hanh/viec', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return vanHanhSvc.viecVanHanh(principalOf(req), { ...filterVhOf(req), nguoi: req.query.nguoi === '0' ? 0 : soDuong(req.query.nguoi, 'nguoi') });
 }));
 /* OV-15e: Báo cáo (C24–C26) + Kết quả thi (C27) — bộ chọn thời gian chung (`kieu`/`tu`/`den`; vắng = 2 tuần vừa qua). */
 const filterBaoCaoOf = (req: Request) => {

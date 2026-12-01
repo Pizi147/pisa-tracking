@@ -1,7 +1,7 @@
 /** PHÉP KIỂM PR-GV — Hồ sơ giáo viên + số liệu theo giáo viên (không KPI, không xếp hạng). */
 import type { YThucTestKit } from './yThuc.tests.ts';
 import { can } from '../permissions.ts';
-import { PERMISSIONS } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, soTenViet } from '../../../shared/domain/index.ts';
 import { COT_O_GV, demViecTheoNhom, duongViecCuaGv, laCotOGv } from '../../../shared/domain/hoSoGiaoVien.ts';
 
 export async function runPrGvTests(t: YThucTestKit) {
@@ -242,7 +242,7 @@ export async function runPrGvTests(t: YThucTestKit) {
     const b = bangGvChiNhanh(P.mbManager, { cn: mbId, ct: 'ft' });
     assert(b.hang.length > 0, 'có hàng');
     const ten = b.hang.map((h) => h.ten);
-    assert(JSON.stringify(ten) === JSON.stringify([...ten].sort((x, y) => x.localeCompare(y, 'vi'))), 'sắp theo tên');
+    assert(JSON.stringify(ten) === JSON.stringify([...ten].sort(soTenViet)), 'sắp theo tên');
     assert(new Set(b.hang.map((h) => h.id)).size === b.hang.length, 'mỗi người một hàng');
     /* PR-UXF-a Q8: `chuaPhanCong` = bài môn chưa phân công (không phải người, không phải tổng). */
     assert(Object.keys(b).join() === 'cn,tenChiNhanh,ct,hang,chuaPhanCong' && b.hang.every((h) => Object.keys(h).join() === 'id,ten,lop,hocVien,chuaNhap,quaHan,caseMo,caseQuaHan'), 'không trường tổng/trung bình/xếp hạng');

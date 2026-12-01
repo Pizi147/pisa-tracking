@@ -1,5 +1,5 @@
 import { THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, tx } from '../db.ts';
-import { mocThuong, NGUONG_KY_VONG, PERMISSIONS, REGULAR_SKILLS, caseDedupKey, categoryOf, goiYKyVong, ketLuanKyVong, kyNangHuy, kyNangLopDich, programmeOf, tenMon, hanKyGhiKetQua, tuanMuonNhatMt0, type GoiYKyVong, type RegularSkill } from '../../../shared/domain/index.ts';
+import { mocThuong, NGUONG_KY_VONG, PERMISSIONS, REGULAR_SKILLS, caseDedupKey, categoryOf, goiYKyVong, ketLuanKyVong, kyNangHuy, kyNangLopDich, programmeOf, tenMon, hanKyGhiKetQua, tuanMuonNhatMt0, type GoiYKyVong, type RegularSkill, soTenViet } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { can, classScopeSql, scopeFor, type Principal, type Scope } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -63,7 +63,7 @@ function emKyVong(o: { sc?: Scope; branchId?: number | null; classId?: number })
       ketLuan: ketLuanKyVong(r.ky_vong_dat === null ? null
         : { dat: !!r.ky_vong_dat, nguyenNhan: r.ky_vong_nguyen_nhan ?? null, mon: jsonMang(r.ky_vong_mon), ghiChu: r.ky_vong_ghi_chu ?? null }, goiY),
     };
-  }).sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
+  }).sort((a, b) => soTenViet(a.ten, b.ten));
 }
 
 /**
@@ -349,7 +349,7 @@ export function kqdrLopFt(p: Principal, classId: number) {
   /* Quyền chốt (`ghiKetLuanFt`: `request.approve` của em) theo lớp cũ — vài lớp, không câu SQL (phạm vi từ phiên). */
   const chotCua = new Map<number, boolean>();
   const chotDuoc = (lop: number) => { if (!chotCua.has(lop)) chotCua.set(lop, can(p, PERMISSIONS.REQUEST_APPROVE, { classId: lop })); return chotCua.get(lop)!; };
-  for (const r of [...rows].sort((a, b) => a.vao.localeCompare(b.vao) || a.full_name.localeCompare(b.full_name, 'vi'))) {
+  for (const r of [...rows].sort((a, b) => a.vao.localeCompare(b.vao) || soTenViet(a.full_name, b.full_name))) {
     const { bands, goiY } = mt0.get(r.student_id)!;
     const kqdr = ketLuanKyVong(r.ky_vong_dat === null ? null
       : { dat: !!r.ky_vong_dat, nguyenNhan: r.ky_vong_nguyen_nhan ?? null, mon: jsonMang(r.ky_vong_mon), ghiChu: r.ky_vong_ghi_chu ?? null }, goiY);

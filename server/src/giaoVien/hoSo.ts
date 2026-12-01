@@ -7,8 +7,7 @@
 import { tenChiNhanhNho } from '../platform/mocHeThong.ts';
 import {
   ENTRY_SKILLS, ENTRY_SKILL_SHORT, NHOM_VIEC, PERMISSIONS, TRANG_THAI, baiId, dongCuaToi, dongNhinThay, laViecChamCheo, nhomCuaViec, chuongTrinhTuThamSo, ctTuyChon, demViecTheoNhom, duongThe, laCotOGv, nhanVaiLop, roleLabel, soSanhLop, tenMonNgan,
-  type ChipBanGiao, type ChuongTrinh, type CotOGv, type NhomViec,
-} from '../../../shared/domain/index.ts';
+  type ChipBanGiao, type ChuongTrinh, type CotOGv, type NhomViec, soTenViet } from '../../../shared/domain/index.ts';
 import { db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { bangLop, boLopCu, can, loadPrincipal, lopDayDu, scopeFor, type Principal } from '../permissions.ts';
@@ -445,7 +444,7 @@ export function bangGvChiNhanh(p: Principal, q: { cn?: number | null; ct?: strin
       caseMo: cases.length, caseQuaHan: cases.filter((c) => c.quaHan).length };
     if (h.lop || h.chuaNhap || h.caseMo) hang.push(h);                      // bỏ hàng toàn 0
   }
-  hang.sort((a, b) => a.ten.localeCompare(b.ten, 'vi') || a.id - b.id);
+  hang.sort((a, b) => soTenViet(a.ten, b.ten) || a.id - b.id);
   /* PR-UXF-a Q8: bài của môn CHƯA PHÂN CÔNG giáo viên vẫn là nợ — dòng riêng cuối bảng (không phải người, không hồ sơ) để Σ = ô Tổng quan. */
   const chuaPc = no.filter((d) => d.userId === null && !d.chamCheo && locKhung(ct, bang.get(d.classId)?.isFastTrack ? 'ft' : 'thuong'));
   return { cn, tenChiNhanh: cb.name, ct, hang,
