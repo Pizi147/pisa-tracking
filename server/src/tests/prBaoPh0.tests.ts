@@ -42,7 +42,7 @@ export async function runPrBaoPh0Tests(t: any) {
     }
     xoaNho();
   };
-  check('N126 ⑰b · dòng CŨ (nhan "Trao đổi với gia đình"): Công việc TVV · panel GET · Vừa xong đều "Trao đổi với PH · Phối hợp SOS · MTn", không "gia đình"', () => thu('p17b', () => {
+  check('N126 ⑰b · dòng CŨ (nhan "Trao đổi với gia đình"): Công việc TVV · panel GET · giao việc · Đang theo dõi · Vừa xong đều "Trao đổi với PH · Phối hợp SOS · MTn", không "gia đình"', () => thu('p17b', () => {
     xongBuocDau(tf.attempt_id);
     const v = get('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', tf.id);
     conn.prepare('UPDATE viec_bao_ph SET nhan = ? WHERE id = ?').run('Trao đổi với gia đình', v.id);   // dữ liệu trước ⑰
@@ -52,6 +52,10 @@ export async function runPrBaoPh0Tests(t: any) {
       `Công việc: ${JSON.stringify(it && [it.tieuDe, it.phu, it.contextLabel])}`);
     const g = bp.xemViecBaoPh(pT, v.id);
     assert(/^Phối hợp SOS · MT\d+$/.test(g.ve) && !/gia đình/.test(`${g.tieuDe} ${g.ve}`), `panel: ${g.tieuDe} | ${g.ve}`);
+    const kg = gv.xemGiaoViec(pT, 'bao_ph', v.id);
+    assert(/^Trao đổi với PH · Phối hợp SOS · MT\d+ · /.test(kg.tieuDe), `giao việc: ${kg.tieuDe}`);
+    const td = (gv.viecTheoDoi(loadPrincipal(tf.gvcn)).nhom as any[]).flatMap((n) => [...n.mo, ...n.vuaXong]).find((d: any) => d.loai === 'bao_ph' && d.refId === v.id);
+    assert(td && /^Trao đổi với PH · Phối hợp SOS · MT\d+ · /.test(td.tieuDe), `Đang theo dõi (GVCN): ${td?.tieuDe}`);
     bp.ghiKetQuaBaoPh(pT, { viecIds: [v.id], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo mẹ HV kết quả MT và lịch họp.' });
     const cn = get('SELECT branch_id AS b FROM students WHERE id = ?', tf.student_id).b;
     const vx = ((vxMod.viecXongCn({ cns: [cn], khung: 'ft', tu: '2000-01-01', cuoi: '2100-01-01', homNay: TODAY }).get(cn) ?? []) as any[]).find((x) => x.key === `bao-ph:${v.id}`);
