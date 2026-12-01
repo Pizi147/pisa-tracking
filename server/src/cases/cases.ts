@@ -5188,7 +5188,7 @@ export function gvCuDongCase(c: any, caseId: number, paId: number, outcome?: str
 /** PR-LT2a (Q9): PA Bổ trợ do người dạy (mặc định GVCN cho FOU) ghi — `quyenBoTro`; PA khác theo kỹ năng (C02). */
 const quyenPaTheoVaiTro = (p: Principal, iv: any, c: any) => laBoTro(iv)
   ? quyenBoTro(p, { ...iv, ctx: { classId: c.class_id ?? null, studentId: c.eff_student_id ?? null, topic: c.topic ?? null } }) || laNguoiGiuMiniTestCuaPa(p, iv)
-  : suaDuocCase(p, c);
+  : can(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c));   // PA có luật riêng (người giữ việc `giuCuaCase`, GV cũ N71) — không qua `suaDuocCase` của Case
 
 /**
  * OV-12e: `ghiDuoc` của NHIỀU PA một lần (dòng panel số liệu) — CÙNG luật `caseDetail` (người giữ việc || `quyenPaTheoVaiTro`), ngữ cảnh lấy từ cột
