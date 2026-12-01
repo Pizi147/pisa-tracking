@@ -741,7 +741,7 @@ export function xacNhanPaQuyChe(p: Principal, interventionId: number, input: {
     if (rutKtd) rutKhongTheoDoiTrongTx(conn, p, iv.case_id);
     conn.prepare(`UPDATE case_interventions SET description = ?, performer_user_id = ?, performer_name = ?, so_buoi = ?, status = 'started', started_date = ?,
         cycle_no = 1, cycle_started_on = ?, action_due = ?, followup_due = ?, confirmed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ?`)
-      .run(description, performerUserId, performerName, soBuoi, batDau, batDau, hanKyGhiKetQua(batDau, today), moc, p.userId, nowIso(), nowIso(), interventionId);
+      .run(description, performerUserId, performerName, soBuoi, batDau, batDau, hanKyGhiKetQua(batDau, today, Number(soBuoi) === 1), moc, p.userId, nowIso(), nowIso(), interventionId);   // N131 ①
     /* Sửa bản máy gán lúc xác nhận thì giữ bản gợi ý trong lịch sử (PR-S2 S2, Q7). */
     let revId: number | null = null;
     if (description !== iv.description || performerUserId !== (iv.performer_user_id ?? null) || performerName !== (iv.performer_name ?? null)

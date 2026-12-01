@@ -39,9 +39,10 @@ export function tuanKetQuaCuaHan(han: string): string {
  * Thứ Hai tuần bắt đầu + 14(k−1), hạn kỳ k = Thứ Hai đó + 14k + 1. Ví dụ bắt đầu T5 17/09/2026: kỳ 1 = 14/09–27/09 hạn 29/09, kỳ 2 hạn 13/10.
  * Không `sau` → hạn kỳ 1 (lúc PA bắt đầu); có → hạn kỳ đầu tiên > `sau`.
  */
-export function hanKyGhiKetQua(batDau: string, sau?: string | null): string {
+export function hanKyGhiKetQua(batDau: string, sau?: string | null, motBuoi = false): string {
   const t2 = ms(mondayOfDate(batDau));
-  const ky = 7 * hanTai('ghi_kq_pa', batDau).kyTuan;   // QTV2-HAN: chu kỳ theo bản tại ngày bắt đầu PA (gốc 14 ngày)
+  /* QTV2-HAN: chu kỳ theo bản tại ngày bắt đầu PA (gốc 14 ngày). N131 ①: PA tổng 1 buổi → kỳ 1 tuần (ghi kết quả sau 1 tuần). */
+  const ky = 7 * (motBuoi ? 1 : hanTai('ghi_kq_pa', batDau).kyTuan);
   const k = sau ? Math.max(1, Math.floor((ms(sau) - t2 - DAY_MS) / (ky * DAY_MS)) + 1) : 1;
   return iso(t2 + (ky * k + 1) * DAY_MS);
 }
@@ -50,9 +51,9 @@ export function hanKyGhiKetQua(batDau: string, sau?: string | null): string {
  * Hạn kế sau một lần ghi (OV-12a) — hạn CỐ ĐỊNH theo lịch PA: ghi khi kỳ đang đòi chưa bắt đầu (trước hạn − 15 ngày) → giữ hạn; không thì
  * hạn kỳ đầu tiên > max(hạn hiện tại, ngày ghi) — ghi sớm, muộn hay bù nhiều kỳ đều khép tới đó. `hanHienTai` null = như lúc mới bắt đầu.
  */
-export function hanKe(batDau: string, hanHienTai: string | null, ngayGhi: string): string {
-  if (hanHienTai && ngayGhi < iso(ms(hanHienTai) - (7 * hanTai('ghi_kq_pa', batDau).kyTuan + 1) * DAY_MS)) return hanHienTai;
-  return hanKyGhiKetQua(batDau, hanHienTai && hanHienTai > ngayGhi ? hanHienTai : ngayGhi);
+export function hanKe(batDau: string, hanHienTai: string | null, ngayGhi: string, motBuoi = false): string {
+  if (hanHienTai && ngayGhi < iso(ms(hanHienTai) - (7 * (motBuoi ? 1 : hanTai('ghi_kq_pa', batDau).kyTuan) + 1) * DAY_MS)) return hanHienTai;
+  return hanKyGhiKetQua(batDau, hanHienTai && hanHienTai > ngayGhi ? hanHienTai : ngayGhi, motBuoi);
 }
 
 /** Tháng sở hữu tuần = tháng chứa ngày thứ Năm. */

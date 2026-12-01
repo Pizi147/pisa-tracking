@@ -1,7 +1,7 @@
 import { DS_JSON, db, docNhoTheoId, laTrungKhoa, theoKhoaGui, theoLo, tx } from '../db.ts';
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { anhEmNhom, boTroCuaCase, chepKetQuaNhom, quyenBoTro, type BoTroDto } from './boTro.ts';
-import { HV_CUA_CASE, ghiMiniTestTrongTx, kiemMiniTest, laNguoiGiuMiniTestCuaPa, quyenGhiMiniTest } from '../normal/cuoiKhoa.ts';
+import { HV_CUA_CASE, MINI_TEST_CHO_SQL, khongLamMiniTestTrongTx, ghiMiniTestTrongTx, kiemMiniTest, laNguoiGiuMiniTestCuaPa, quyenGhiMiniTest } from '../normal/cuoiKhoa.ts';
 import { TIN_HIEU_CASE_DA_XOA } from './signals.ts';
 import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
   DISPOSITIONS, INTERVENTION_KINDS, SYSTEM_KINDS, INTERVENTION_KIND_LABEL, INTERVENTION_STATUSES, tenPaViecTiep,
@@ -1159,7 +1159,7 @@ export function recordIntervention(p: Principal, caseId: number, input: {
      * thường thì `hanKyGhiKetQua` ra một hạn đã trôi qua từ lâu — chính là "sinh ~10 dòng
      * quá hạn giả" mà chủ sản phẩm cảnh báo. Việc đã xong rồi thì không còn gì để mà tới hạn.
      */
-    const updateDue = input.backfill ? null : (!cycleStart ? null : hanKyGhiKetQua(cycleStart));
+    const updateDue = input.backfill ? null : (!cycleStart ? null : hanKyGhiKetQua(cycleStart, null, Number(soBuoi) === 1));   // N131 ①: PA 1 buổi → kỳ 1 tuần
     const cycleDue = updateDue;
 
     const [id] = chenPa(conn, [{
@@ -1279,7 +1279,7 @@ export function respondToPlan(p: Principal, interventionId: number, input: {
      */
     const approvedOn = demoToday();
     /* OV-12a: cùng lịch kỳ từ ngày bắt đầu PA (ngày bắt đầu = ngày duyệt nếu chưa có) — hạn đầu = hạn kỳ đầu tiên ≥ ngày duyệt. */
-    const startDue = input.decision === 'approved' ? hanKyGhiKetQua(iv.started_date ?? approvedOn, addDays(approvedOn, -1)) : null;
+    const startDue = input.decision === 'approved' ? hanKyGhiKetQua(iv.started_date ?? approvedOn, addDays(approvedOn, -1), Number(iv.so_buoi) === 1) : null;
     conn
       .prepare(
         `UPDATE case_interventions
@@ -1832,6 +1832,37 @@ export function ketThucPaQuyChe(p: Principal, interventionId: number, input: { l
  * (nếu đã tự đóng) về chờ, mốc / Hành trình / chuông của lần đó gỡ. Quyền = quyền Kết thúc PA theo Case HIỆN TẠI. Đã có thay đổi sau (ghi kết quả, sửa PA,
  * thẻ đã xử lý, chuông đã đọc…) hoặc Case đã hoàn thành → 409, không đảo nửa chừng. Nhật ký `case.intervention.reopen`.
  */
+/**
+ * N131 ② (PR-2): HV VẮNG buổi PA, XẾP BÙ tuần sau → PA chạy tiếp, hạn kỳ kết quả dời +1 tuần (Bổ trợ miễn phí: dời cả mốc Mini Test + hạn Mini Test).
+ * Không giới hạn số lần (PTA chốt ④). Áp cho PA + anh em cùng nhóm bổ trợ của CÙNG HV. `lui` = Hoàn tác lần xếp bù vừa rồi (−1 tuần). Quyền = ghi kết quả PA.
+ */
+export function xepBuPa(p: Principal, interventionId: number, o: { lui?: boolean } = {}) {
+  const conn = db();
+  const iv = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(interventionId) as any;
+  if (!iv) throw notFound('Không tìm thấy phương án.');
+  if (iv.status !== 'started') throw badRequest('PA không đang chạy — không xếp bù được.');
+  const c = loadCase(iv.case_id);
+  kiemQuyenPa(p, iv, c);
+  const d = o.lui ? -7 : 7;
+  const ds = iv.nhom_bo_tro
+    ? conn.prepare(`SELECT iv.* FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = ? AND iv.status = 'started' AND ${HV_CUA_CASE()} = ?`).all(iv.nhom_bo_tro, c.eff_student_id) as any[]
+    : [iv];
+  return tx(() => {
+    for (const r of ds) {
+      conn.prepare('UPDATE case_interventions SET action_due = ?, followup_due = ?, updated_at = ? WHERE id = ?')
+        .run(r.action_due ? addDays(r.action_due, d) : r.action_due, r.kind === 'bo_tro_mien_phi' && r.followup_due ? addDays(r.followup_due, d) : r.followup_due, nowIso(), r.id);
+    }
+    if (iv.kind === 'bo_tro_mien_phi' && iv.nhom_bo_tro) {
+      for (const m of conn.prepare(`SELECT id, ngay_du_kien, han FROM mini_test m WHERE nhom_bo_tro = ? AND student_id = ? AND ${MINI_TEST_CHO_SQL()}`).all(iv.nhom_bo_tro, c.eff_student_id) as any[]) {
+        conn.prepare('UPDATE mini_test SET ngay_du_kien = ?, han = ? WHERE id = ?').run(addDays(m.ngay_du_kien, d), addDays(m.han, d), m.id);
+      }
+    }
+    writeAudit({ actorUserId: p.userId, action: o.lui ? 'pa.xep_bu_hoan_tac' : 'pa.xep_bu', entityType: 'case_intervention', entityId: interventionId, entityLabel: o.lui ? 'Hoàn tác xếp bù' : 'HV vắng — xếp bù tuần sau',
+      before: { hanKy: iv.action_due, moc: iv.followup_due }, after: { hanKy: iv.action_due ? addDays(iv.action_due, d) : null } });
+    return caseDetail(p, iv.case_id);
+  });
+}
+
 export function hoanTacKetThucPa(p: Principal, interventionId: number) {
   const conn = db();
   const iv = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(interventionId) as any;
@@ -2507,7 +2538,7 @@ export function caseDetail(p: Principal, caseId: number) {
       nhapKetQua: docNhapKetQua(iv.nhap_ket_qua),
       /* CV-LOI (CV-14): PA bổ trợ miễn phí còn chờ Mini Test — hạn của việc là hạn Mini Test (cùng `mini_test.han` của dòng Công việc). Rà #2531: đúng HV của Case. */
       miniTestHan: iv.kind === 'bo_tro_mien_phi' && iv.nhom_bo_tro != null
-        ? ((conn.prepare('SELECT MIN(han) AS han FROM mini_test WHERE nhom_bo_tro = ? AND student_id = ? AND ty_le IS NULL').get(iv.nhom_bo_tro, c.eff_student_id) as any)?.han ?? null) as string | null
+        ? ((conn.prepare('SELECT MIN(han) AS han FROM mini_test m WHERE nhom_bo_tro = ? AND student_id = ? AND ' + MINI_TEST_CHO_SQL()).get(iv.nhom_bo_tro, c.eff_student_id) as any)?.han ?? null) as string | null
         : null,
       actionOverdue: !!iv.action_due && iv.action_due < demoToday()
         && (iv.status === 'planned' || iv.status === 'started')
@@ -3992,7 +4023,7 @@ export function normalizeMetrics(input: unknown): TeacherMetric[] | null {
  */
 function hanKeSauGhi(iv: any, ngayGhi: string): string {
   if (iv.kind === 'bo_tro_mien_phi' && iv.action_due) return iv.action_due;
-  return hanKe(iv.started_date ?? iv.cycle_started_on ?? ngayGhi, iv.action_due ?? null, ngayGhi);
+  return hanKe(iv.started_date ?? iv.cycle_started_on ?? ngayGhi, iv.action_due ?? null, ngayGhi, Number(iv.so_buoi) === 1);   // N131 ①: PA 1 buổi → kỳ 1 tuần
 }
 
 export function updateResult(p: Principal, interventionId: number, input: {
@@ -4024,7 +4055,9 @@ export function updateResult(p: Principal, interventionId: number, input: {
    */
   decision?: string;
   /** PR-LT2b (M-05): PA Bổ trợ miễn phí — lần ghi CUỐI bắt buộc kèm Mini Test (% · ngày làm). */
-  miniTest?: { tyLe?: unknown; ngay?: unknown } | null;
+  miniTest?: { tyLe?: unknown; ngay?: unknown; dung?: unknown; tong?: unknown; /** N131 PR-2: "Không làm Mini Test" — lý do (chỉ khi kết thúc PA sớm). */ khongLam?: unknown } | null;
+  /** N131 ② (PR-2): HV vắng, KHÔNG xếp bù → PA kết thúc tại lần ghi này (lần cuối, số buổi thật; lý do bắt buộc). */
+  ketThucVang?: boolean;
   /** PR-S2 (S4): vấn đề còn tồn. Tuỳ chọn, tối đa 500 ký tự. */
   remainingIssue?: string | null;
   /** PR-S2: lý do (bắt buộc khi Điều chỉnh hoặc Thay) hoặc ghi chú (tuỳ chọn). */
@@ -4131,7 +4164,12 @@ export function updateResult(p: Principal, interventionId: number, input: {
   /* N71 (chủ SP 25/11: "case tự tạo ghi kết quả kia là lần cuối luôn, không thêm gì nữa kết thúc case luôn"): GV cũ ghi trong hạn (thứ Ba tuần sau ngày em chuyển)
      = lần ghi CUỐI — PA khép, Case hoàn thành ngay trong cùng giao dịch (`closeCaseOutcome`, Mở lại Case như mọi Case đã hoàn thành). */
   const gvCuCuoi = duong === 'gv-cu';   // ghi được CHỈ nhờ hạn GV cũ (`kiemQuyenPa`) — 0 câu thêm
-  const lanCuoi = gvCuCuoi || laLanGhiCuoi({ preset: batBuoc, followupDue: iv.followup_due ?? null, actionDue: iv.action_due ?? null, mienPhi: iv.kind === 'bo_tro_mien_phi',
+  /* N131 ② + L13 (PR-2): kết thúc SỚM = HV vắng không bù (người ghi chọn) hoặc Head chọn "Kết thúc PA" trên Bổ trợ miễn phí → lần ghi này là lần CUỐI
+     (Bổ trợ miễn phí: Mini Test hoặc "Không làm Mini Test" + lý do — không còn khép PA mà bỏ qua Mini Test). */
+  const ketThucSom = iv.status === 'started' && (input.ketThucVang === true
+    || (iv.kind === 'bo_tro_mien_phi' && input.decision === 'end' && can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id })));
+  if (ketThucSom && !String(input.decisionNote ?? '').trim()) throw badRequest('Kết thúc PA sớm (HV vắng không bù / Head kết thúc) thì ghi Lý do.');
+  const lanCuoi = gvCuCuoi || ketThucSom || laLanGhiCuoi({ preset: batBuoc, followupDue: iv.followup_due ?? null, actionDue: iv.action_due ?? null, mienPhi: iv.kind === 'bo_tro_mien_phi',
     /* N131: Bổ trợ miễn phí — lần cuối khi lần ghi này làm ĐỦ tổng buổi (số buổi kỳ này kiểm lại ở `chuKetQuaTuan`). */
     buoi: { daDay: daDayCua(interventionId), kyNay: Math.max(0, Number(input.soBuoi) || 0), tong: iv.so_buoi ?? null } }, observedOn);
   /* RKC-2c (PTA 07/11, luật chung: GV theo luật, QL / Admin vượt kèm xác nhận nêu luật + lịch sử): Quản lý trong phạm vi Case vượt được. */
@@ -4198,9 +4236,12 @@ export function updateResult(p: Principal, interventionId: number, input: {
   }
   /* PR-LT2b: lần ghi cuối của PA Bổ trợ miễn phí = ghi Mini Test (một lần cho cả nhóm). Kiểm TRƯỚC khi ghi gì. */
   const mtDong = iv.kind === 'bo_tro_mien_phi' && lanCuoi
-    ? conn.prepare('SELECT * FROM mini_test WHERE nhom_bo_tro = ? AND student_id = ? AND ty_le IS NULL').get(iv.nhom_bo_tro, c.eff_student_id) as any : null;   // rà #2531: đúng HV
-  if (mtDong && !input.miniTest) throw badRequest('Kết quả cuối của bổ trợ miễn phí thì nhập Mini Test (% và ngày làm).');
-  const mtGhi = mtDong ? kiemMiniTest(mtDong, input.miniTest!) : null;
+    ? conn.prepare(`SELECT * FROM mini_test m WHERE nhom_bo_tro = ? AND student_id = ? AND ${MINI_TEST_CHO_SQL()}`).get(iv.nhom_bo_tro, c.eff_student_id) as any : null;   // rà #2531: đúng HV
+  const khongLam = String(input.miniTest?.khongLam ?? '').trim();
+  if (khongLam && !ketThucSom) throw badRequest('"Không làm Mini Test" chỉ khi kết thúc PA sớm (HV vắng không bù / Head kết thúc).');
+  if (khongLam.length > 300) throw badRequest('Lý do không làm Mini Test tối đa 300 ký tự.');
+  if (mtDong && !input.miniTest) throw badRequest('Kết quả cuối của bổ trợ miễn phí thì nhập Mini Test (số câu đúng / tổng và ngày làm) — hoặc "Không làm Mini Test" + lý do khi kết thúc sớm.');
+  const mtGhi = mtDong && !khongLam ? kiemMiniTest(mtDong, input.miniTest!) : null;
   const kq = chuKetQuaTuan(p, iv, c, input, !!opts.giuCu);
   const { remainingIssue, soBuoiTuan, buoiDuKien, metrics } = kq;
   const nguoiDay = input.nguoiDay === undefined && opts.nguoiDayCu ? opts.nguoiDayCu : kq.nguoiDay;
@@ -4262,7 +4303,7 @@ export function updateResult(p: Principal, interventionId: number, input: {
                   updated_at = ?
             WHERE id = ?`,
         )
-        .run(completedOn, lanCuoi && !gvCuCuoi ? 'het_moc' : 'done', completedOn, performerUserId ?? null, performerNameToSave ?? null,
+        .run(completedOn, ketThucSom ? 'ket_thuc_som' : lanCuoi && !gvCuCuoi ? 'het_moc' : 'done', completedOn, performerUserId ?? null, performerNameToSave ?? null,
              nowIso(), interventionId);
     } else if (nextStep === 'monitor' || nextStep === 'continue' || nextStep === 'adjust' || nextStep === 'ask_manager') {
       /*
@@ -4340,7 +4381,8 @@ export function updateResult(p: Principal, interventionId: number, input: {
       nextStep, observedOn, completedOn, lanCuoi, nextDue: hanKeSauGhi(iv, observedOn),
       apDungDieuChinh: (sib, fid) => apDungDieuChinh(sib, adjustPatch!, { followupId: fid, actorUserId: p.userId, reason: decisionNote!, on: observedOn }),
     });
-    if (mtDong && mtGhi) ghiMiniTestTrongTx(conn, p, mtDong, mtGhi, input.outcome);   // PR-LT2b: sau khi cả nhóm đã khép · OV-11c: Case theo mức GV chọn
+    if (mtDong && mtGhi) ghiMiniTestTrongTx(conn, p, mtDong, mtGhi, input.outcome);
+    else if (mtDong && khongLam) khongLamMiniTestTrongTx(conn, p, mtDong, khongLam, observedOn);   // N131 PR-2   // PR-LT2b: sau khi cả nhóm đã khép · OV-11c: Case theo mức GV chọn
 
     addJourney({
       studentId: c.eff_student_id, cycleId: c.eff_cycle_id,
