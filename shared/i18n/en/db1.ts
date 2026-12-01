@@ -25,6 +25,7 @@ export const EN_DB_1 = {
   'Tệp đính kèm': 'Attachments',
   'Tệp các vi phạm tự gộp vào — ✕ để bỏ; thêm tệp riêng bên dưới.': 'Incident files are added automatically — ✕ to remove; add separate files below.',
   'Từ vi phạm · {n}': 'From violations · {n}',
+  'bỏ {n} tệp': 'dropped {n} files',
   'Lấy lại tệp {ten}': 'Restore file {ten}',
   'Bỏ tệp {ten} khỏi lần xử lý': 'Drop file {ten} from this action',
   'Không có lượt nào chưa xong.': 'No open rounds.',
