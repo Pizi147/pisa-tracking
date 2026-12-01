@@ -23,7 +23,7 @@ import { chuMoc } from './BangLan.tsx';
 import { DongViPham } from './DongViPham.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { KhoiTuyen } from './KhoiTuyen.tsx';
-import type { BuocTuyen, Tuyen } from './kieu.ts';
+import type { BuocTuyen, TepDinhKem, Tuyen } from './kieu.ts';
 import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
 import { MucViecCon } from '../congViec/MucViecCon.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
@@ -107,6 +107,8 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const [bam, setBam] = useState<'luu' | 'tiep' | null>(null);
   /** [XM 5] (chủ SP 11/11): tệp chọn NGAY trong form (như Ghi vi phạm), tải sau khi lưu — không tệp / tải xong thì panel tự đóng, không bước "Xong". */
   const [tep, setTep] = useState<TepChoMuc[]>([]);
+  /** TEP-XU-LY (N116 ③, mockup v31 a3c): tệp các vi phạm trong đợt TỰ GỘP vào lần xử lý — `tepBo` = id tệp người dùng bỏ (✕), gửi cùng lúc lưu. */
+  const [tepBo, setTepBo] = useState<ReadonlySet<number>>(new Set());
   const [loiLuu, setLoiLuu] = useState<string | null>(null);
   /** Sau khi lưu xử lý mà tệp tải lỗi: lần xử lý vừa tạo (ở lại để Thử lại tệp). */
   const [daLuu, setDaLuu] = useState<{ id: number; loai: 'xu-ly'; nhan: string } | null>(null);
@@ -199,6 +201,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     try {
       const m = await api.post<XuLyView>(`/students/${studentId}/y-thuc/xu-ly`, {
         violationIds: [...chon], performedOn: ngayTh, ...nguoiThanhPayload(nguoi), note: moTa.trim(), idempotencyKey, bacDaThay: d.bac,
+        tepBo: [...tepBo],
       });
       /* OV-11c (CV-7): báo nơi gọi TRƯỚC khi làm mới — Công việc giữ chỗ dòng (mờ + gạch) và panel ở lại bước "Đã lưu · Tệp hoặc liên kết". */
       const traNhap = xoaNhap();
@@ -471,8 +474,16 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
             </span>
           </div>
           {/* [XM 5] / #6: bằng chứng chọn NGAY trong form — tải sau khi lưu / khi Gửi. Đề xuất loại ngoài thang: bắt buộc. */}
-          <Truong nhan={t('Bằng chứng')} batBuoc={cheDo === 'de-xuat' && canTep(loai)} tuyChon={!(cheDo === 'de-xuat' && canTep(loai))} as="div" loi={lf.loiCua(loi, 'tep')}>
-            <div id={lf.oId('tep')} tabIndex={-1}><TepCho value={tep} onChange={setTep} khoa={busy} /></div>
+          {/* TEP-XU-LY (mockup v31 a3c): "Tệp đính kèm" — "Từ vi phạm · n" (tệp các vi phạm đang tick, tự gộp, ✕ bỏ / ↺ lấy lại) · "Thêm" (tệp riêng, tải sau khi lưu). Đề xuất (Head duyệt): như cũ. */}
+          <Truong nhan={t('Tệp đính kèm')} luat={t('Tệp của các vi phạm trong đợt tự gộp vào lần xử lý — bấm ✕ để bỏ. Thêm tệp riêng của lần xử lý bên dưới.')}
+            batBuoc={cheDo === 'de-xuat' && canTep(loai)} tuyChon={!(cheDo === 'de-xuat' && canTep(loai))} as="div" loi={lf.loiCua(loi, 'tep')}>
+            <div id={lf.oId('tep')} tabIndex={-1} className="grid gap-2 rounded-lg border border-dashed px-2.5 py-2" style={{ borderColor: 'var(--line-strong)' }}>
+              {cheDo === 'xu-ly' && <TepTuViPham studentId={studentId} ids={[...chon]} bo={tepBo} onBo={setTepBo} khoa={busy} />}
+              <div className="flex flex-wrap items-start gap-x-2 gap-y-1.5">
+                {cheDo === 'xu-ly' && <span className="pt-1 text-xs font-semibold text-faint">{t('Thêm')}</span>}
+                <div className="min-w-0 flex-1"><TepCho value={tep} onChange={setTep} khoa={busy} /></div>
+              </div>
+            </div>
           </Truong>
           <KhoiTuyen tuyen={cach !== 'nang' && !d.qlApThang ? quaHeadDuyet(d.tuyen, soNgayQl) : d.tuyen} />
           {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} />}
@@ -481,5 +492,34 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
           ); })()}
       </div>
     </KhungPanel>
+  );
+}
+
+/**
+ * TEP-XU-LY (N116 ③, mockup v31 a3c): "Từ vi phạm · n" — tệp của các vi phạm đang tick (`GET /students/:id/y-thuc/tep-vi-pham?ids=`, đọc lại khi đổi tick),
+ * mỗi tệp một chip (tên mở tệp) + ✕ bỏ khỏi lần xử lý; tệp đã bỏ hiện mờ, gạch, ↺ lấy lại (không khoá cứng). Không tệp nào → không vẽ.
+ */
+function TepTuViPham({ studentId, ids, bo, onBo, khoa }: { studentId: number; ids: number[]; bo: ReadonlySet<number>; onBo: (v: ReadonlySet<number>) => void; khoa: boolean }) {
+  const q = ids.slice().sort((a, b) => a - b).join(',');
+  const { data } = useApi<TepDinhKem[]>(q ? `/students/${studentId}/y-thuc/tep-vi-pham?ids=${q}` : null, [studentId, q]);
+  const ds = q ? data ?? [] : [];
+  if (!ds.length) return null;
+  const doi = (id: number) => { const n = new Set(bo); if (n.has(id)) n.delete(id); else n.add(id); onBo(n); };
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+      <span className="text-xs font-semibold text-faint">{t('Từ vi phạm · {n}', { n: ds.filter((x) => !bo.has(x.id)).length })}</span>
+      {ds.map((x) => {
+        const da = bo.has(x.id);
+        return (
+          <span key={x.id} className={`inline-flex h-[26px] max-w-full items-center gap-1 rounded-md border pl-2 pr-0.5 text-xs font-medium ${da ? 'opacity-60' : ''}`}
+            style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}>
+            <svg aria-hidden viewBox="0 0 16 16" className="h-3 w-3 shrink-0 fill-none stroke-current text-dim" strokeWidth={1.5}><path d="M10.5 4.5l-5 5a1.6 1.6 0 0 0 2.3 2.3l5.4-5.4a3 3 0 0 0-4.3-4.3L3.4 7.6a4.3 4.3 0 0 0 6.1 6.1l4-4" /></svg>
+            <a href={x.href} target="_blank" rel="noreferrer" className={`min-w-0 truncate text-[color:var(--text)] no-underline hover:underline ${da ? 'line-through' : ''}`} title={x.displayName}>{x.displayName}</a>
+            <button type="button" disabled={khoa} onClick={() => doi(x.id)} aria-label={da ? t('Lấy lại tệp {ten}', { ten: x.displayName }) : t('Bỏ tệp {ten} khỏi lần xử lý', { ten: x.displayName })}
+              className="grid h-[22px] w-[22px] place-items-center rounded border-0 bg-transparent text-dim hover:text-[color:var(--text)] max-sm:h-11 max-sm:w-11">{da ? '↺' : '✕'}</button>
+          </span>
+        );
+      })}
+    </div>
   );
 }
