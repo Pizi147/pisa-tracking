@@ -19,6 +19,8 @@ export const EN_CV_5 = {
   "Kết quả khoá · Ý thức": "Course result · Conduct",
   "Môn cần bàn giao": "Subjects to hand over",
   "Tới ô": "Go to field",
+  "Chọn sau khi đủ điểm 4 kỹ năng. Chưa có điểm thì để trống.": "Choose once all 4 skill scores are in. Leave empty until then.",
+  "Ví dụ: PH muốn học tiếp lên 7.0": "E.g. parents want to continue to 7.0",
   "Việc dở": "Open work",
   "Xác nhận · {n} HV": "Confirm · {n} students",
   "{a}/{b} HV đã xác nhận": "{a}/{b} students confirmed",
