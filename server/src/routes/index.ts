@@ -31,6 +31,7 @@ import * as tinhHinhSvc from '../yThuc/tinhHinh.ts';
 import * as traLaiSvc from '../yThuc/traLai.ts';
 import * as tuyenSvc from '../yThuc/tuyen.ts';
 import * as sosChaSvc from '../yThuc/sosCha.ts';
+import * as theoDoiViecSvc from '../worklist/theoDoiViec.ts';
 import * as lienPhongSvc from '../classes/lienPhongBan.ts';
 import * as sosAutoSvc from '../cases/sosAuto.ts';
 import * as doiPaSvc from '../cases/doiPa.ts';
@@ -673,7 +674,9 @@ api.get('/my-work/theo-doi', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = principalOf(req);
   /* TUYEN-0 (N72 ①): `tuyen` = một dòng một tuyến Ý thức & Phối hợp (gom việc N58 của tuyến — dòng `viec`); `nhom` cho web hiện tại, bỏ việc của tuyến đã "Bỏ theo dõi". */
-  return tuyenSvc.voiTuyen(p, giaoViecSvc.viecTheoDoi(p));
+  /* PR Theo dõi việc: + việc chấm / Báo cáo PH / Case (câu riêng — câu chính đã 19 / 20 vế UNION). */
+  const v = giaoViecSvc.viecTheoDoi(p);
+  return tuyenSvc.voiTuyen(p, { nhom: [...v.nhom, ...theoDoiViecSvc.nhomTheoDoiViec(p)] as typeof v.nhom });
 }));
 /** CV-M2b (PTA 02/12): mục "Vừa xong 7 ngày" — việc của tôi xong trong 7 ngày. Chỉ gọi khi mở mục (không vào /my-work, không số đếm). */
 api.get('/my-work/vua-xong', requireAuth, wrap((req) => {
@@ -2795,6 +2798,16 @@ api.post('/phoi-hop-sos/luot/:id/viec-chinh/theo-doi', requireAuth, wrap((req) =
 api.delete('/phoi-hop-sos/luot/:id/viec-chinh/theo-doi/:userId', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return sosChaSvc.boTheoDoiCha(principalOf(req), pInt(req, 'id'), pInt(req, 'userId'));
+}));
+/* PR Theo dõi việc (PTA 02/12): người theo dõi + Nhật ký của việc chấm (`cham`), Báo cáo PH (`bc_ph`), Case (`case`) — khoá việc ở `?khoa=` (khoá Công việc có ":" / "|"). */
+api.get('/theo-doi-viec/:loai', requireAuth, wrap((req) => theoDoiViecSvc.docTheoDoiViec(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''))));
+api.post('/theo-doi-viec/:loai', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return theoDoiViecSvc.themTheoDoiViec(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), (req.body ?? {}) as Record<string, unknown>);
+}));
+api.delete('/theo-doi-viec/:loai/:userId', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return theoDoiViecSvc.boTheoDoiViec(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), pInt(req, 'userId'));
 }));
 api.post('/phoi-hop-sos/luot/:id/viec-chinh/hoan-thanh', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

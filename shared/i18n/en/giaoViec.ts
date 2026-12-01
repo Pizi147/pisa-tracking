@@ -51,6 +51,14 @@ export const EN_GIAO_VIEC = {
   'Chỉ GVCN của học viên hoặc Head sửa được việc chính.': 'Only the student’s homeroom teacher or Head can edit the main task.',
   'Chỉ GVCN của học viên hoặc Head thêm được việc con của việc chính.': 'Only the student’s homeroom teacher or Head can add subtasks to the main task.',
   'Chỉ GVCN của học viên hoặc Head bỏ được người theo dõi khác.': 'Only the student’s homeroom teacher or Head can remove other followers.',
+  /* PR Theo dõi việc chấm / Báo cáo PH / Case */
+  'Khoá việc không hợp lệ.': 'Invalid task key.',
+  'Không tìm thấy lớp của việc.': 'Class of this task not found.',
+  'Chỉ người giữ việc hoặc Head thêm được người theo dõi.': 'Only the task owner or Head can add followers.',
+  'Bạn không xem được việc này.': 'You cannot view this task.',
+  'Báo cáo PH · {lop}': 'Parent report · {lop}',
+  '{ten} không xem được việc này — chọn người khác.': '{ten} cannot view this task — choose someone else.',   // tab Đang theo dõi (máy chủ `nhomTheoDoiViec`)
+  'Chỉ người giữ việc hoặc Head bỏ được người theo dõi khác.': 'Only the task owner or Head can remove other followers.',
   'Mô tả vừa được người khác sửa — mở lại để xem.': 'Someone just edited the description — reopen to see it.',
   'Hạn vừa được người khác sửa — mở lại để xem.': 'Someone just changed the due date — reopen to see it.',
   'Việc chính chưa Hoàn thành — không có gì để hoàn tác.': 'The main task is not completed — nothing to undo.',

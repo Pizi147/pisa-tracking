@@ -115,7 +115,7 @@ export function KetThucLopPanel({ classId, classCode, onClose, onDone, diTiep }:
               {t('Lớp')} <strong>{tt.data.ma}</strong> · {tt.data.chiNhanh} {t('sẽ chuyển sang')} <strong>{t('Đã kết thúc')}</strong> {t('và vào khu Lưu trữ. Hồ sơ chỉ còn xem; dữ liệu giữ nguyên.')}
             </p>
             {chan && <p className="m-0 text-xs text-late">{dich(chan)}</p>}
-            {tt.data.luuYKetThuc && <p className="m-0 text-xs text-soon">{dich(tt.data.luuYKetThuc)} {t('Bấm Kết thúc lớp: hỏi một câu rồi Kết thúc học các HV (Hoàn tác được).')}</p>}
+            {tt.data.luuYKetThuc && <p className="m-0 text-xs text-soon">{dich(tt.data.luuYKetThuc)} {t('Kết thúc lớp = Kết thúc học mọi HV · Hoàn tác được.')}</p>}
             {chan && diTiep && tt.data.soDangHoc > 0 && (
               <button type="button" className="btn btn-sm mt-2 min-h-[44px] sm:min-h-0" onClick={diTiep.onChon}>{diTiep.nhan}</button>
             )}

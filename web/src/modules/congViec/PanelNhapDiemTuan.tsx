@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState } from 'react';
+import { useContext, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { LuoiTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
@@ -8,6 +8,7 @@ import { MuiChev } from '../../ui/HangNhom.tsx';
 import { ChuLuu, dauViec } from '../../ui/KhuonViec.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
+import { khoaChamTheoDoi, useTheoDoiViec } from './theoDoiViec.tsx';
 import { gioVnNay } from './gioVn.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { duongCham, type Cham } from '../cham/LuoiChamLop.tsx';
@@ -27,11 +28,11 @@ export const chanViecTiep = (onTiep: (() => void) | null | undefined, xong: bool
  * CV-4 (mockup v30 d1 · d2 · b2): KHỐI ĐẦU panel chấm — cùng khung `.kgv` của CV-2 (N113): Phụ trách · Hạn. Việc chấm có luồng riêng (lưới tự lưu) nên
  * không nút trạng thái (N105); hạn theo luật chấm (không bấm gia hạn ở đây). Theo dõi: việc chấm chưa có bản ghi giao việc — [XM] khop-khac.
  */
-export function KhoiDauCham({ it }: { it: Pick<WorkItem, 'key' | 'mine' | 'owner' | 'ownerId' | 'due' | 'nguoiGop'> }) {
+export function KhoiDauCham({ it, theoDoi }: { it: Pick<WorkItem, 'key' | 'mine' | 'owner' | 'ownerId' | 'due' | 'nguoiGop'>; theoDoi?: ReactNode }) {
   const { session } = useSession();
   const pt = it.key === KHOA_CHAM_SPEAKING ? t('GV Speaking') : it.nguoiGop?.length ? it.nguoiGop.join(', ')
     : it.mine ? session?.user?.fullName ?? '' : it.owner ?? (it.ownerId === null ? t('Chưa có người') : '');
-  return <KhoiPtHan pt={pt} han={it.due} loaiHan={LOAI_HAN_CUA_VIEC.score ?? 'nhap-diem'} />;
+  return <KhoiPtHan pt={pt} han={it.due} loaiHan={LOAI_HAN_CUA_VIEC.score ?? 'nhap-diem'} theoDoi={theoDoi} />;
 }
 /** CV-4 (mockup d1 chân "✓ Đã lưu 15:40 · còn 5 / 11 bài"): chân trái — giờ lưu ô gần nhất (nếu có) + số bài còn của việc. */
 export const chanTraiCham = (luc: string | null, dem: { con: number; tong: number } | null) => (luc || dem ? (
@@ -76,6 +77,8 @@ export function PanelNhapDiemTuan({ it, tuMo, onDong, onDaLam, onTiep }: { it: W
     ? (chiXem ? t('Điểm · {lop}', { lop: it.classCode ?? '' }) : t('Nhập điểm · {lop}', { lop: it.classCode ?? '' }))
     : (chiXem ? t('Điểm · {tuan}', { tuan: it.tuanThi ? tuanLich(it.tuanThi) : '' }) : t('Nhập điểm · {tuan}', { tuan: it.tuanThi ? tuanLich(it.tuanThi) : '' }))));
   const [mo, setMo] = useState<ReadonlySet<string>>(() => new Set([lop[0].key]));
+  /* PR Theo dõi việc: việc chấm một người, một lớp — ô Theo dõi + Nhật ký (một request khi mở). */
+  const td = useTheoDoiViec('cham', motLop ? khoaChamTheoDoi(it.key) : null);
   /* NHẸ HƠN (v23 C1 chân "✓ Đã lưu 15:40 · 9 / 16 bài"): giờ lưu ô gần nhất (ô đang lưu / lỗi báo ngay tại ô — không lặp ở chân). */
   const [luc, setLuc] = useState<string | null>(null);
   const daLuu = () => { setLuc(gioVnNay()); onDaLam(); };
@@ -104,7 +107,7 @@ export function PanelNhapDiemTuan({ it, tuMo, onDong, onDaLam, onTiep }: { it: W
   return (
     /* PANEL-GON (v24): khung chung 720 (`rong="bang"` cùng cỡ panel việc). */
     <KhungPanel hd="nhap-diem" rong="bang" tieuDe={tieuDe} dau={dau} onDong={onDong} chan={chan} quyChe={quyCheNhapDiem({ thuong: it.khung === 'thuong', mt0: it.kind === 'mt0', tuanThi: it.tuanThi ?? null, homNay, han: it.due })}>
-      <div className="pt-4"><KhoiDauCham it={it} /></div>
+      <div className="pt-4"><KhoiDauCham it={it} theoDoi={td.o} /></div>
       {chiXem && <p className="m-0 pt-2 text-[13px] text-dim">{t('Chỉ xem · GV / Head nhập')}</p>}
       {motLop ? (
         /* PANEL-GON (v24 P1 · P2): một lớp → lưới ngay dưới đầu panel trong một khung viền (lớp · tuần · số bài đã ở đầu panel, không khối lớp lặp lại). */
@@ -134,6 +137,7 @@ export function PanelNhapDiemTuan({ it, tuMo, onDong, onDaLam, onTiep }: { it: W
         })}
       </ul>
       )}
+      {td.nhatKy && <div className="pt-4">{td.nhatKy}</div>}
     </KhungPanel>
   );
 }
