@@ -578,12 +578,14 @@ function luotCua(it: WorkItem): string | null {
 }
 function OChiTiet({ it, chu, diem, tenO, mk }: { it: WorkItem; chu: string; diem: ReturnType<typeof dongDiem>; /** Tên việc đã đứng ở ô HV (việc không lớp) — không lặp. */ tenO: boolean; /** Mục chứa dòng — tên mục không lặp trên dòng. */ mk: string }) {
   const ds = it.con?.length ? it.con : [it];
+  /* YT-3 (mockup v30 b4): việc chính "SOS · {HV}" — lượt đậm · tuần mờ · "· 1/4 việc con" (cùng ba dáng với việc chấm). */
+  const cha = it.key.startsWith('sos_cha:');
   const luots = LOAI_KT.has(it.group) ? [...new Set(ds.map(luotCua))] : [];
-  const luot = luots.length === 1 ? luots[0] : it.group === 'score' && diem?.loai !== 'Mock' ? diem?.loai ?? null : null;   // dòng gộp nhiều lượt: loại bài (Final / Progress…)
-  const tuan = luot ? diem?.tuan ?? tuanDong(it) : null;
+  const luot = cha ? (it.attemptNo ? `MT${it.attemptNo}` : null) : luots.length === 1 ? luots[0] : it.group === 'score' && diem?.loai !== 'Mock' ? diem?.loai ?? null : null;   // dòng gộp nhiều lượt: loại bài (Final / Progress…)
+  const tuan = cha ? MA_TUAN.exec(it.contextLabel ?? '')?.[1] ?? null : luot ? diem?.tuan ?? tuanDong(it) : null;
   const ten = !tenO && it.ten ? it.ten : null;
   const kn = it.kyNang ?? [];
-  const them = luot ? '' : chu.split(' · ').filter((x) => x && !trungTenViec(ten, x) && x !== (mk && nhanMucCv(mk)) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');
+  const them = cha ? (it.conTong ? `· ${t('{xong}/{tong} việc con', { xong: it.conXong ?? 0, tong: it.conTong })}` : '') : luot ? '' : chu.split(' · ').filter((x) => x && !trungTenViec(ten, x) && x !== (mk && nhanMucCv(mk)) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');
   return (
     <span className="cv-kt">
       {ten && <span className="cv-ten-viec">{ten}</span>}
