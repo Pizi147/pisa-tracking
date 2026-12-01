@@ -821,7 +821,7 @@ function coTheKhanVh(p: Principal, t: any): boolean {
 export function datKhanVh(p: Principal, taskId: number, khan: boolean, khanCu: boolean) {
   const t = docTask(taskId);
   if (!coTheKhanVh(p, t)) throw forbidden('Chỉ người giao, Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.');
-  if (closed(t.progress)) throw badRequest('Việc đã kết thúc — không đổi Khẩn cấp.');
+  if (closed(t.progress)) throw badRequest('Việc đã kết thúc — mở lại việc trước khi đổi Khẩn cấp.');
   ghiKhan('van_hanh', taskId, khan, khanCu, p.userId, { tieuDe: t.title, studentId: null, nguoiNhan: t.assignee_user_id ? [t.assignee_user_id] : [], bang: 'tasks' });
   return mgmtTaskDetail(p, taskId);
 }
@@ -994,7 +994,7 @@ export function createMgmtTask(p: Principal, input: {
       const c = chaCuaLuot([sid], p).get(sid);
       if (!c) throw notFound('Không tìm thấy việc chính của lần lên SOS này.');
       if (!c.coTheSua) throw forbidden('Chỉ GVCN của học viên hoặc Head thêm được việc con của việc chính.');
-      if (!c.quanViecCon) throw badRequest('Việc chính đã kết thúc — không thêm việc con.');
+      if (!c.quanViecCon) throw badRequest('Việc chính đã kết thúc — mở lại việc chính trước khi thêm việc con.');
       return { loai: 'sos' as const, id: sid, branchId: c.branchId, giu: true };
     }
     const loai = docLoai(input.chaLoai), id = Number(input.chaId);
@@ -1002,7 +1002,7 @@ export function createMgmtTask(p: Principal, input: {
     const v = docViec(loai, id);
     const giu = v.phuTrach.includes(p.userId);
     if (!giu && !quanLyVanHanh(p, { branchId: v.branchId })) throw forbidden('Chỉ người đang giữ việc này, Head, Quản trị hoặc CX mới thêm được việc con.');
-    if (!v.mo) throw badRequest('Việc chính đã kết thúc — không thêm việc con.');   // rà #2233 P2-2
+    if (!v.mo) throw badRequest('Việc chính đã kết thúc — mở lại việc chính trước khi thêm việc con.');   // rà #2233 P2-2
     return { loai, id, branchId: v.branchId, giu };
   })();
   if (input.parentTaskId) {

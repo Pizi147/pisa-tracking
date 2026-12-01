@@ -589,7 +589,7 @@ function vuaBo(loai: LoaiGiao, id: number, uids: readonly number[], boi: number)
 /** Thêm người theo dõi (chọn nhiều) — người phụ trách, người giao, Head / Quản trị / CX; hoặc chính mình ngay sau khi tự bỏ (`vuaBo`). Người vừa bị bỏ → thêm lại đúng dòng cũ. */
 export function themTheoDoi(p: Principal, loai: LoaiGiao, id: number, body: { userIds?: unknown }): KhoiGiaoViec | { ok: true } {
   const v = docViec(loai, id);
-  if (!v.mo) throw badRequest('Việc đã kết thúc — không thêm người theo dõi.');
+  if (!v.mo) throw badRequest('Việc đã kết thúc — mở lại việc trước khi thêm người theo dõi.');
   const tho = (Array.isArray(body.userIds) ? body.userIds : [body.userIds]).slice(0, 20);
   const tuThemLai = !coTheSuaTheoDoi(p, v);
   const chinhMinh = tho.length === 1 && Number(tho[0]) === p.userId;
@@ -647,7 +647,7 @@ export function boTheoDoi(p: Principal, loai: LoaiGiao, id: number, uid: number)
 export function doiPhuTrach(p: Principal, loai: LoaiGiao, id: number, body: { userId?: unknown; phuTrachCu?: unknown }): KhoiGiaoViec & { hoanTac: number | null } {
   if (!('phuTrachCu' in body)) throw badRequest('Thiếu người phụ trách đang xem — mở lại việc rồi đổi.');
   const v = docViec(loai, id);
-  if (!v.mo) throw badRequest('Việc đã kết thúc — không đổi người phụ trách.');
+  if (!v.mo) throw badRequest('Việc đã kết thúc — mở lại việc trước khi đổi người phụ trách.');
   if (!coTheDoiNguoi(p, v)) throw forbidden('Chỉ người đang phụ trách, Head, Quản trị hoặc CX của chi nhánh đổi được người phụ trách.');
   const CHAM = 'Người phụ trách vừa được người khác đổi — mở lại việc để xem.';
   if ((body.phuTrachCu == null || body.phuTrachCu === '' ? null : Number(body.phuTrachCu)) !== v.pt) throw conflict(CHAM);
@@ -934,8 +934,8 @@ export function suaHan(p: Principal, loai: LoaiGiao, id: number, body: { han?: u
   const hanCu = body.hanCu == null || body.hanCu === '' ? null : String(body.hanCu);
   const v = docViec(loai, id);
   requireDoc(p, v);
-  if (!v.mo) throw badRequest('Việc đã kết thúc — không sửa hạn.');
-  if (!coTheSuaHan(p, v)) throw forbidden('Bạn không sửa được hạn của việc này.');
+  if (!v.mo) throw badRequest('Việc đã kết thúc — mở lại việc trước khi sửa hạn.');
+  if (!coTheSuaHan(p, v)) throw forbidden('Bạn không sửa được hạn của việc này — nhờ người giao hoặc Head đổi hạn.');
   chanDeNghiHan(p, loai, id, v);
   const macDinh = loai === 'tinh_hinh' ? hanHoiTinhHinh(ngayTheoGioVN(v.row.tao_luc) ?? demoToday()) : null;
   /* meeting: "Về mặc định" = `han_chon` NULL (hạn mặc định tính lại, không ghi cột) — lịch sử / tin ghi hạn HIỆU LỰC. */
@@ -1040,7 +1040,7 @@ export function datKhan(p: Principal, loai: LoaiTheoDoi, id: number, body: { kha
   if (loai === 'van_hanh') return datKhanVh(p, id, body.khan, body.khanCu);
   const v = docViec(loai, id);
   if (!coTheKhan(p, v)) throw forbidden('Chỉ người giao, Head, Quản trị, CX hoặc GĐCN của chi nhánh bật / tắt được Khẩn cấp.');
-  if (!v.mo) throw badRequest('Việc đã kết thúc — không đổi Khẩn cấp.');
+  if (!v.mo) throw badRequest('Việc đã kết thúc — mở lại việc trước khi đổi Khẩn cấp.');
   ghiKhan(loai, id, body.khan, body.khanCu, p.userId, { tieuDe: v.tieuDe, studentId: v.studentId, nguoiNhan: v.phuTrach, bang: BANG[loai] });
   return xemGiaoViec(p, loai, id);
 }
