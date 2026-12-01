@@ -17,7 +17,7 @@ export const HD_GV: HuongDan = {
       /* HD3-2: thẻ theo dòng việc "Nhập điểm" (mockup ⑭ K1, sửa theo mã: Vắng · ⋯ Bỏ vắng; gõ trước tuần Test máy dời về tuần này nên bỏ lý do "chưa tới tuần"). */
       id: 'nhap-diem', ten: 'Nhập điểm', nhom: 'diem', tab: 'cham-diem', viecWeb: ['score'],
       tep: ['web/src/modules/fasttrack/HopNhapDiem.tsx', 'web/src/modules/fasttrack/HopNhapDiemHop.tsx', 'web/src/modules/congViec/PanelViec.tsx', 'web/src/modules/cham/MotKyNang.tsx'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Chấm điểm', duong: CV, chi: { hd: 'cv-dong', duong: CV, chu: 'Dòng <b>Nhập điểm</b> ở tab <b>Chấm điểm</b> — bấm để gõ điểm.' } },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Chấm bài', duong: CV, chi: { hd: 'cv-dong', duong: CV, chu: 'Dòng <b>Nhập điểm</b> ở tab <b>Chấm bài</b> — bấm để gõ điểm.' } },
       loiTat: ['lich-test', 'diem-lop', 'ho-so-lop', 'nhap-diem', 'p-nhap-diem'], tatThem: ['⋯ dòng HV'], cung: 'mở cùng ô điểm.',
       khiCo: 'Từ thứ Hai tuần Test, cho GV dạy kỹ năng đó ở lớp.',
       buoc: ['Bấm ô, gõ số câu, tiêu chí hoặc band (lớp thường: điểm đạt).', 'HV vắng: gõ <b>-</b> hoặc bấm <b>Vắng</b>.', 'Bấm <b>Lưu · bài tiếp ›</b>.'],
@@ -30,7 +30,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'nhap-mt-cu', ten: 'Nhập điểm MT cũ', nhom: 'diem', tab: 'van-hanh', chiGvcn: true, viecWeb: ['mt_cu'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Vận hành › Thiếu dữ liệu', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Hồ sơ & lộ trình › Lịch MT', duong: CV },
       loiTat: ['lich-test'], cung: 'mở cùng ô điểm.',
       khiCo: 'Lớp có lượt MT của tuần đã qua từ 2 tuần còn ô trống, cho GVCN.',
       buoc: ['Bấm <b>Nhập điểm</b> ở dòng: mở Điểm theo lớp, chỉ ô còn trống.', 'Bấm ô, gõ điểm HV đã thi; HV không thi: gõ <b>-</b>.', 'Bấm <b>Lưu · bài tiếp ›</b>.'],
@@ -43,7 +43,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'cham-s', ten: 'Chấm Speaking', nhom: 'diem', tab: 'cham-cheo', chiS: true, viecWeb: ['cham_speaking'],
       tep: ['web/src/modules/congViec/PanelChamSpeaking.tsx', 'web/src/modules/fasttrack/HopNhapDiem.tsx', 'web/src/modules/fasttrack/HopNhapDiemHop.tsx', 'web/src/modules/congViec/PanelViec.tsx'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Chấm Speaking', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Chấm bài › Speaking', duong: CV },
       loiTat: ['lich-test', 'p-nhap-diem'], cung: 'mở cùng ô điểm.',
       khiCo: 'Từ thứ Hai tuần Test: ô Speaking Mock FT, MT0 lớp thường, chung cho mọi GV Speaking.',
       buoc: ['Bấm <b>Nhập điểm</b> ở dòng, tìm HV.', 'Bấm ô, gõ 4 tiêu chí hoặc band; vắng: <b>-</b>.', 'Bấm <b>Lưu · bài tiếp ›</b>.'],
@@ -56,7 +56,7 @@ export const HD_GV: HuongDan = {
     /* ---------------------------------------------------------------- Case và PA */
     {
       id: 'case-xac-nhan', ten: 'Xác nhận Case', nhom: 'case', tab: 'case-hoc-thuat', viecWeb: ['cause'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Case học thuật', duong: CV, chi: { hd: 'cv-dong', duong: CV, chu: 'Việc Case, PA nằm ở tab <b>Case học thuật</b>.' } },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Case & phương án', duong: CV, chi: { hd: 'cv-dong', duong: CV, chu: 'Việc Case, PA nằm ở tab <b>Case & phương án</b>.' } },
       loiTat: ['ho-so-hv', 'ho-so-lop', 'p-case'], tatThem: ['Thông báo'], cung: 'mở cùng Case.',
       khiCo: 'Progress Test môn dưới 70 %: máy tạo Case kèm PA Bổ trợ.',
       buoc: ['Chọn <b>Nhóm nguyên nhân</b>, ghi mô tả ngắn.', 'Xem PA Bổ trợ, sửa nếu cần.', 'Bấm <b>Xác nhận Case</b>.'],
@@ -69,7 +69,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'mo-ta-case', ten: 'Mô tả Case', nhom: 'case', tab: 'case-hoc-thuat', viecWeb: ['ghi_nhan_xet'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Case học thuật', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Case & phương án', duong: CV },
       loiTat: ['ho-so-hv', 'p-case'], cung: 'mở cùng Case.',
       khiCo: 'MT chốt, HV dưới kỳ vọng, ô điểm không có nhận xét.',
       buoc: ['Chọn nhóm nguyên nhân nếu chưa có.', 'Gõ ô <b>Mô tả</b>, chữ tự lưu.'],
@@ -82,7 +82,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'xac-nhan-pa', ten: 'Xác nhận PA', nhom: 'case', tab: 'case-hoc-thuat', viecWeb: ['xac_nhan_pa'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Case học thuật › Phương án', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Case & phương án › Phương án', duong: CV },
       loiTat: ['ho-so-hv', 'p-case'], cung: 'mở cùng Case.',
       khiCo: 'Case MT đã có nguyên nhân, PA quy chế chờ GV dạy kỹ năng đó xác nhận.',
       buoc: ['Bấm <b>Xác nhận PA</b> ở thẻ PA.', 'Điền <b>Nội dung</b>, <b>Bắt đầu</b>.', 'Bấm <b>Xác nhận PA</b>.'],
@@ -95,7 +95,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'chon-pa', ten: 'Chọn PA', nhom: 'case', tab: 'case-hoc-thuat', viecWeb: ['chon_pa'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Case học thuật › Phương án', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Case & phương án › Phương án', duong: CV },
       loiTat: ['ho-so-hv', 'p-case'], cung: 'mở cùng Case.',
       khiCo: 'GV đã đặt PA khác loại PA quy chế trước khi lượt chốt.',
       buoc: ['Chọn <b>Theo PA quy chế</b> hoặc <b>Giữ PA của tôi</b>.', 'Giữ PA: ghi <b>Lý do</b>.', 'Bấm <b>Xác nhận PA</b> hoặc <b>Gửi Head duyệt</b>.'],
@@ -107,7 +107,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'xac-nhan-case-s', ten: 'Xác nhận Case Speaking', nhom: 'case', tab: 'case-hoc-thuat', viecWeb: ['xem_nx_s'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Case học thuật', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Case & phương án', duong: CV },
       loiTat: ['ho-so-hv'], cung: 'mở cùng Case.',
       khiCo: 'Người chấm chéo ghi nhận xét bài Speaking của HV có Case: GV dạy Speaking của lớp xác nhận.',
       buoc: ['Bấm dòng: mở hồ sơ HV, đúng Case.', 'Chọn <b>Dùng nhận xét này</b>, <b>Giữ mô tả đang có</b>, hoặc gõ mô tả khác.'],
@@ -120,7 +120,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'them-pa', ten: 'Thêm PA học thuật', nhom: 'case', tab: 'case-hoc-thuat', viecWeb: ['no_plan'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Case học thuật › Phương án', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Case & phương án › Phương án', duong: CV },
       loiTat: ['ho-so-hv', 'p-case'], cung: 'mở cùng Case.',
       khiCo: 'Case đang mở chưa có PA nào (Case tay, chuyển cấp…): người phụ trách Case thêm PA.',
       buoc: ['Chọn <b>Loại PA</b>, ghi <b>Nội dung</b>, <b>Số buổi</b>, <b>Bắt đầu</b>.', 'Bấm <b>Thêm PA</b>; loại cần duyệt: <b>Gửi Head duyệt</b>.'],
@@ -134,7 +134,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'ket-qua-pa', ten: 'Ghi kết quả PA', nhom: 'case', tab: 'case-hoc-thuat', viecWeb: ['ghi_ket_qua_pa'],
       tep: ['web/src/modules/congViec/CaseLo.tsx', 'web/src/modules/cases/CapNhatTuan.tsx', 'web/src/modules/cases/CasePanel.tsx'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Case học thuật › Kết quả PA', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Case & phương án › Kết quả PA', duong: CV },
       loiTat: ['ho-so-hv', 'p-case', 'p-ket-qua-pa'], cung: 'mở cùng Case.',
       khiCo: 'PA tới kỳ ghi (từ Chủ nhật trước hạn); nhiều HV gộp một khung.',
       buoc: ['Chọn HV; chọn <b>Tiến triển (2 tuần)</b>, gõ <b>Nhận xét</b>.', 'Nhiều HV: tick HV → <b>Ghi nhanh HV đã chọn</b>.', 'Bấm <b>Lưu</b>; chưa xong: <b>Lưu nháp</b>.'],
@@ -166,7 +166,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'bao-ph-test', ten: 'Trao đổi với PH về kết quả Test', nhom: 'hv', tab: 'y-thuc', chiGvcn: true, viecWeb: ['phoi_hop'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & Phối hợp › Trao đổi với PH', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Trao đổi với PH', duong: CV },
       khiCo: 'Progress Test lớp thường có môn trượt: GVCN lớp HV báo phụ huynh.',
       buoc: ['Bấm <b>Phối hợp</b> ở dòng.', 'Báo phụ huynh, bấm <b>Đánh dấu đã làm</b>, ghi ngày, ghi chú rồi <b>Lưu</b>.'],
       xong: 'Đã đánh dấu đã làm.',
@@ -192,7 +192,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'xu-ly-vi-pham', ten: 'Xử lý vi phạm', nhom: 'hv', tab: 'y-thuc', chiGvcn: true, viecWeb: ['yt_xu_ly'],
       tep: ['web/src/modules/yThuc/XacNhanXuLyPanel.tsx', 'web/src/modules/congViec/PanelViec.tsx'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & Phối hợp › Vi phạm', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Vi phạm', duong: CV },
       loiTat: ['ho-so-lop', 'p-xu-ly'], tatThem: ['⋯ dòng HV › Xác nhận xử lý'], cung: 'mở cùng panel xử lý.',
       khiCo: 'HV có 3 vi phạm trong 2 tuần, hoặc GV yêu cầu GVCN xử lý.',
       buoc: ['Một HV: chọn <b>Cách xử lý</b>; nhiều HV: Nâng 1 bậc / Không nâng.', 'Bấm xác nhận; cách khác: <b>Gửi Head duyệt</b>.', 'Được yêu cầu mà không xử lý: <b>Không xử lý</b>, ghi lý do.'],
@@ -204,7 +204,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'da-thuc-hien', ten: 'Ghi "Đã thực hiện"', nhom: 'hv', tab: 'y-thuc', chiGvcn: true, viecWeb: ['yt_thuc_hien'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & Phối hợp › Vi phạm', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Vi phạm', duong: CV },
       khiCo: 'Head duyệt (hoặc máy chốt) cách xử lý khác mặc định: GVCN ghi ngày đã làm.',
       buoc: ['Ghi <b>Ngày thực hiện</b> và ghi chú.', 'Bấm <b>Lưu · Đã thực hiện</b>.'],
       xong: 'Đã lưu ngày thực hiện.',
@@ -214,7 +214,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'khai-bac', ten: 'Xác nhận cấp bậc vi phạm HV cũ', nhom: 'hv', tab: 'y-thuc', chiGvcn: true, viecWeb: ['khai_bac'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & Phối hợp › Vi phạm', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Vi phạm', duong: CV },
       khiCo: 'HV đã học ở trung tâm trước khi có web, hồ sơ mới tạo: GVCN xác nhận cấp bậc vi phạm cũ.',
       buoc: ['Chọn <b>Bậc đã xử lý</b> và ngày hoặc tháng.', 'Bấm <b>Xác nhận</b>; nhiều HV: chọn HV, đặt bậc, lưu một lần.'],
       xong: 'Đã xác nhận bậc — việc giữ tới khi xác nhận, không tự hết.',
@@ -224,7 +224,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'tinh-hinh', ten: 'Tình hình học tập', nhom: 'hv', tab: 'y-thuc', chiGvcn: true, viecWeb: ['yt_hoi_tinh_hinh'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & Phối hợp › Tình hình học tập', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Trao đổi với PH', duong: CV },
       khiCo: 'TVV hoặc Head hỏi tình hình học tập của HV: GVCN lớp HV đang học trả lời.',
       buoc: ['Đọc câu hỏi, gõ <b>Kết quả</b>.', 'Bấm <b>Lưu · gửi TVV</b>.'],
       xong: 'Đã gửi kết quả.',
@@ -236,7 +236,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'tra-lai', ten: 'Vi phạm bị trả lại', nhom: 'hv', tab: 'y-thuc', viecWeb: ['yt_tra_lai'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & Phối hợp › Vi phạm bị trả lại', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Vi phạm', duong: CV },
       khiCo: 'TVV trả lại vi phạm bạn ghi (hoặc lần xử lý của lớp bạn chủ nhiệm) kèm lý do.',
       buoc: ['Đọc lý do.', 'Chọn: <b>Sửa rồi gửi lại</b>, <b>Giữ nguyên</b> + trả lời, hoặc <b>Xoá vi phạm</b>.'],
       xong: 'TVV nhận chuông; Trao đổi với PH tính lại hạn.',
@@ -248,7 +248,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'phoi-hop-sos', ten: 'Phối hợp SOS', nhom: 'hv', tab: 'y-thuc', chiGvcn: true, viecWeb: ['phoi_hop_sos'],
       tep: ['web/src/modules/yThuc/BangPhoiHop.tsx', 'web/src/modules/congViec/PanelViec.tsx'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & Phối hợp › Phối hợp SOS', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Phối hợp SOS', duong: CV },
       loiTat: ['ho-so-lop', 'ho-so-hv', 'p-phoi-hop'], cung: 'mở cùng bảng phối hợp.',
       khiCo: 'Lượt Mock có SOS của lớp GVCN chủ nhiệm chốt.',
       buoc: ['Bấm <b>Phối hợp</b> ở dòng lớp.', 'Bấm <b>Xác nhận</b> ở dòng HV, ghi ngày và nội dung.', 'Bấm <b>Lưu</b>; không cần làm: <k>⋯</k> rồi <b>Bỏ việc…</b>.'],
@@ -262,7 +262,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'ban-giao', ten: 'Bàn giao chuyển lớp', nhom: 'hv', tab: 'van-hanh', viecWeb: ['ban_giao'],
       tep: ['web/src/modules/classes/BanGiaoPanel.tsx', 'web/src/modules/congViec/PanelViec.tsx'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Vận hành › Bàn giao', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Hồ sơ & lộ trình › Chuyển lớp', duong: CV },
       loiTat: ['p-ban-giao'],
       khiCo: 'HV có quyết định chuyển lớp.',
       buoc: ['GV bộ môn: một câu mỗi HV, <b>Chèn</b> câu đã ghi được; tự lưu.', 'GVCN viết <b>Nhận xét</b>.', 'GVCN bấm <b>GVCN xác nhận bàn giao</b>.'],
@@ -276,7 +276,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'ban-giao-gv', ten: 'Bàn giao đổi GV', nhom: 'hv', tab: 'van-hanh', viecWeb: ['ban_giao_gv'],
       tep: ['web/src/modules/classes/BanGiaoGvPanel.tsx'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Vận hành › Bàn giao', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Hồ sơ & lộ trình › Chuyển lớp', duong: CV },
       khiCo: 'Head đổi GV dạy lớp và tạo việc bàn giao: GV cũ viết cho GV mới.',
       buoc: ['Ghi góp ý từng HV, chữ tự lưu khi rời ô.', 'Ghi <b>Nhận xét chung cả lớp</b> nếu cần.', 'Bấm <b>Xác nhận bàn giao</b>.'],
       xong: 'Đã xác nhận bàn giao.',
@@ -315,7 +315,7 @@ export const HD_GV: HuongDan = {
     {
       /* GV-CU-BO-TRO (chủ SP 13/11): Người dạy PA Bổ trợ miễn phí (GV cũ) ghi — GVCN lớp mới làm thay được. */
       id: 'ghi-mini-test', ten: 'Kết quả PA cuối · Mini Test', nhom: 'hv', tab: 'case-hoc-thuat', viecWeb: ['mini_test'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Case học thuật › Phương án', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Case & phương án › Phương án', duong: CV },
       loiTat: ['ho-so-hv', 'ho-so-gv', 'p-ket-qua-pa'], cung: 'mở cùng ô Mini Test.',
       khiCo: 'HV có PA Bổ trợ miễn phí sau Final: Người dạy bổ trợ ghi Mini Test.',
       buoc: ['Lần ghi cuối: gõ <b>Số câu đúng</b> / <b>Tổng số câu</b>, <b>Ngày làm Mini Test</b>.', 'Bấm <b>Lưu kết quả cuối</b>.'],
@@ -532,7 +532,7 @@ export const HD_GV: HuongDan = {
           chi: { hd: 'cv-loc-them', duong: CV, chu: 'Lọc việc ở hàng này.' } },
         { id: 'cv-lop', ten: 'Lớp của tôi', buoc: ['Khung phải khi chưa chọn việc (điện thoại: nút <b>Lớp của tôi</b>): mỗi lớp một dòng — bạn dạy gì, Test, <b>Việc cần làm</b>.', 'Bấm một nút việc (Nhập điểm, Case, Ý thức, Vận hành) mở đúng việc đó; bấm tên lớp mở hồ sơ lớp.', 'Dòng <b>Sắp tới</b>: việc trong 7 ngày tới — bấm số mở hộp nhỏ; chưa tính vào số việc.'],
           chi: { hd: 'cv-lop-cua-toi', duong: CV, chu: 'Bấm nút việc của một lớp để làm ngay.' } },
-        { id: 'cv-pa-chay', ten: 'PA đang chạy', buoc: ['Tab <b>Case học thuật</b>, dưới <b>Kết quả PA</b>: mọi PA bạn giữ mà chưa tới hạn ghi kết quả. <b>Không tính</b> vào số việc, huy hiệu, chuông.', 'Bấm HV (hoặc <b>Ghi nháp</b>) để ghi tạm; <b>Lưu nháp</b> giữ tới hạn. Hạn − 2 ngày PA lên nhóm Kết quả PA.'] },
+        { id: 'cv-pa-chay', ten: 'PA đang chạy', buoc: ['Tab <b>Case & phương án</b>, dưới <b>Kết quả PA</b>: mọi PA bạn giữ mà chưa tới hạn ghi kết quả. <b>Không tính</b> vào số việc, huy hiệu, chuông.', 'Bấm HV (hoặc <b>Ghi nháp</b>) để ghi tạm; <b>Lưu nháp</b> giữ tới hạn. Hạn − 2 ngày PA lên nhóm Kết quả PA.'] },
         { id: 'cv-quy-che', ten: 'Dòng quy chế ở panel việc', buoc: ['Ngay trên nút lưu: <b>Quy chế</b> · một câu — lưu xong ai nhận việc, hạn nào. Câu đổi theo lựa chọn; <b>ⓘ</b> xem chi tiết.', 'Chân panel: <b>Đóng</b> · nút việc · <b>Lưu · việc tiếp ›</b> khi còn việc kế.'] },
         { id: 'cv-task', ten: '+ Task', buoc: ['Nút <b>+ Task</b> đầu trang: <b>Case</b> · <b>Vi phạm / Nhắc nhở</b> · <b>Tình hình học tập</b>.', 'Gõ tên HV (nhóm theo lớp của bạn) rồi điền form. Điện thoại: nút tròn <b>+ Task</b>.', '<b>Tình hình học tập</b>: chọn HV (tối đa 8) và gõ nội dung ngay trong một hộp, rồi <b>Gửi TVV</b>.'] },
       ],
@@ -545,7 +545,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'lich-test', ten: 'Lịch Test tuần', duong: ['/test', '/test/lich'],
-      dangO: { cau: 'Xem Test của một tuần và gõ điểm lớp bạn dạy.', truoc: { chu: 'Kế hoạch Test', duong: '/test/ke-hoach' }, sau: { chu: 'Công việc › Case học thuật', duong: CV } },
+      dangO: { cau: 'Xem Test của một tuần và gõ điểm lớp bạn dạy.', truoc: { chu: 'Kế hoạch Test', duong: '/test/ke-hoach' }, sau: { chu: 'Công việc › Case & phương án', duong: CV } },
       khongLam: [KHONG_XEP_MT],
       muc: [
         { id: 'lt-nhap-diem', viec: 'nhap-diem', ten: 'Nhập điểm MT · Progress · Final',

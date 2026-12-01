@@ -25,7 +25,7 @@ export const EN_DUONG_LUI_2 = {
   'Vẫn không xử lý': 'No action anyway',
   'Thang {x}': 'Ladder {x}',
   'Chi nhánh {cn} trước, chi nhánh khác sau': 'Branch {cn} first, other branches after',
-  '<b>Chuyển ngay</b> (hôm nay, có Hoàn tác) hoặc lưu quyết định cho tuần khác; GVCN gửi <b>Đề xuất chuyển lớp…</b> thì bạn duyệt ở Chờ bạn duyệt.': '<b>Move now</b> (today, with Undo) or save a decision for another week; when the homeroom teacher sends a <b>Class move proposal…</b> you approve it in Awaiting you.',
+  '<b>Chuyển ngay</b> (hôm nay, có Hoàn tác) hoặc lưu quyết định cho tuần khác; GVCN gửi <b>Đề xuất chuyển lớp…</b> thì bạn duyệt ở Chờ duyệt.': '<b>Move now</b> (today, with Undo) or save a decision for another week; when the homeroom teacher sends a <b>Class move proposal…</b> you approve it in Awaiting you.',
   '<b>Huỷ quyết định</b> tới khi chuyển lớp; chuyển ngay thì bấm <b>Hoàn tác</b> ngay sau đó.': '<b>Cancel decision</b> until the class move; after moving today, press <b>Undo</b> right away.',
   'Chuyển ngay hôm nay: Hoàn tác ngay sau khi lưu; chọn tuần khác thì huỷ được tới lúc chạy.': 'Moving today: Undo right after saving; for another week it can be cancelled until it runs.',
   '<b>Chuyển ngay</b> có Hoàn tác; ô <b>Reset bậc vi phạm</b> khi cần.': '<b>Move now</b> can be undone; the <b>Reset discipline level</b> box when needed.',

@@ -70,7 +70,7 @@ export const HD_QT: HuongDan = {
     {
       id: 'quan-tri', ten: 'Quản trị hệ thống', duong: ['/quan-tri'],
       dangO: { cau: 'Tài khoản, quyền; cấu hình hệ thống (chương trình, chi nhánh, band, hạn, Case & SOS); thùng rác đã xoá.', truoc: { chu: 'Tổng quan', duong: '/' } },
-      khongLam: [{ ten: 'Duyệt đề xuất PA, chuyển lớp', den: { chu: 'Công việc › Chờ bạn duyệt', duong: '/cong-viec' } }],
+      khongLam: [{ ten: 'Duyệt đề xuất PA, chuyển lớp', den: { chu: 'Công việc › Chờ duyệt', duong: '/cong-viec' } }],
       muc: [
         { id: 'qt-qt-loc', ten: 'Tìm tài khoản', buoc: ['Ô tìm theo tên, mã, email; lọc <b>Chi nhánh</b>, <b>Vai trò</b>, <b>Kỹ năng</b>.', 'Chip <b>Chưa có vai trò</b> · <b>Chưa có email</b> · <b>Chưa có kỹ năng</b>: tài khoản cần bổ sung.'] },
         { id: 'qt-qt-da-xoa', viec: 'khoi-phuc', ten: 'Khôi phục thứ đã xoá', buoc: ['Chọn tab <b>Đã xoá</b>.', 'Chọn mục, bấm <b>Khôi phục</b>.'] },
