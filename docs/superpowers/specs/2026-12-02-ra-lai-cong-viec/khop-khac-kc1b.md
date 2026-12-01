@@ -28,9 +28,9 @@ Nút Khẩn chỉ có ở việc giao (`LOAI_GIAO`, việc khung, việc tay —
 | `.kgv` hàng Hạn: ngày + nút "Khẩn cấp" ngay cạnh, thế bật viền đỏ | `NutKhanDong` trong `.kgv-han` | kc1b-cham / kc1b-case / kc1b-sos-cha (1440, 1280, 375) | KHỚP |
 | Người không có quyền: chữ tĩnh "Khẩn cấp" khi đang khẩn | `NutKhanDong` → `.nut-khan.tinh` | (người giữ việc: không có nút, dòng có nhãn) | KHỚP |
 | Dòng việc khẩn: nhãn "Khẩn" trước hạn, chip "Khẩn cấp n" | sẵn có (`khan` trên dòng) | ba ảnh, cột trái | KHỚP |
-| Panel không có khối đầu (Cấp bậc HV cũ, lô Phối hợp SOS cũ, tóm tắt "Chỉ … làm được") | nút cuối dòng phụ đầu panel, sau Hạn | kịch bản (đầu panel) | KHÁC nhỏ — mockup luôn có khối đầu; khối đầu cho các panel này thuộc KC-2 / KC-5 |
+| Panel không có khối đầu (Cấp bậc HV cũ, lô Phối hợp SOS cũ) | nút cuối dòng phụ đầu panel, sau Hạn | kịch bản (đầu panel) | KHÁC nhỏ — mockup luôn có khối đầu; khối đầu cho hai panel này: KC-5 / vùng YT |
 
-Tỉ lệ khớp: 3 KHỚP · 1 KHÁC nhỏ (nửa) → 3,5 / 4 ≈ **88 %** (dưới 90 % chỉ vì panel chưa có khối đầu — sẽ hết khi KC-2 bỏ tóm tắt, KC-5 khung panel chung).
+Tỉ lệ khớp: 3 KHỚP · 1 KHÁC nhỏ (nửa) → 3,5 / 4 ≈ **88 %** (KC-2 đã bỏ tóm tắt — CX mở Case nay có nút trong khối; còn 2 panel cũ chưa có khối đầu).
 
 ## Thao tác TRƯỚC → SAU PR
 
