@@ -157,7 +157,7 @@ export function dongViecTheoXuLy(measureId: number, lyDo: LyDoHeThong, chu: stri
     theoDoiVaiBaoPh({ studentIds: [v.student_id] });
   } else if (v.trang_thai === 'xong') {
     for (const uid of nguoiGiuBaoPh(v.student_id, v.nguoi_luat)) {
-      notify({ userId: uid, kind: 'discipline_de_biet', title: `${LY_DO_HE_THONG[lyDo]} · Trao đổi với PH · ${v.nhan} · ${v.full_name} · để biết`, body: chu?.slice(0, 120) ?? null,
+      notify({ userId: uid, kind: 'discipline_de_biet', title: `${LY_DO_HE_THONG[lyDo]} · Trao đổi với PH · ${veGiBaoPh({ nhan: v.nhan, viPham: true })} · ${v.full_name} · để biết`, body: chu?.slice(0, 120) ?? null,
         entityType: 'discipline_measure', entityId: lyDo === 'system_rut' ? null : measureId, dedupKey: `bao-ph-dong:${v.id}`,
         duong: duongHoSoHocVien(v.student_id, { tab: 'y-thuc' }) });
     }
@@ -491,7 +491,7 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     : null;
   const lichHop = lichHopCua(v.phoi_hop_id);
   return {
-    id, measureId: v.measure_id ?? null, studentId: v.student_id, ten: v.full_name, nhan: v.nhan, tieuDe: `Trao đổi với PH · ${v.nhan} · ${v.full_name}`,
+    id, measureId: v.measure_id ?? null, studentId: v.student_id, ten: v.full_name, nhan: v.nhan, tieuDe: `Trao đổi với PH · ${veCua(v)} · ${v.full_name}`,
     /* N126 ⑰: "trao đổi về gì" — cùng hàm với dòng Công việc (đầu panel mở từ hồ sơ không có dòng việc). */
     ve: veCua(v), phoiHopId: v.phoi_hop_id ?? null, tinhHinhId: v.tinh_hinh_id ?? null,
     lichHop,
@@ -848,7 +848,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
       studentId: r.student_id, studentName: r.full_name, classId: r.class_id ?? null, classCode: r.class_code ?? null,
       attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: veGiBaoPh({ nhan: r.nhan, viPham: true }), count: null,   // N126 ⑰: "Vi phạm · Report 1"
       reason: r.bao_lai_cua ? `${r.nhan} — báo lại phụ huynh và ghi kết quả` : `Đã lưu xử lý ${r.nhan} — báo phụ huynh và ghi kết quả`,
-      tieuDe: `Trao đổi với PH · ${r.nhan} · ${r.full_name}`, phu: `Trao đổi với PH · ${veGiBaoPh({ nhan: r.nhan, viPham: true })}`, actionLabel: 'Ghi báo PH',
+      tieuDe: `Trao đổi với PH · ${veGiBaoPh({ nhan: r.nhan, viPham: true })} · ${r.full_name}`, phu: `Trao đổi với PH · ${veGiBaoPh({ nhan: r.nhan, viPham: true })}`, actionLabel: 'Ghi báo PH',
       href: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }), ownerId, owner: null, mine: ownerId === p.userId,
       due: han, statusLabel: r.tra_lai_id ? CHO_GV_SUA : 'Chưa báo', viecId: r.id, ...cho, ...kt,
     });
