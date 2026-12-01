@@ -10,7 +10,7 @@ import { lichMtCua } from '../classes/schedule.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { COT_PRINCIPAL, activeAt, bangLop, lopDayDu, giuOCu, boVaiBpxl, boVaiCx, can, coQuyenBuocTiepCtx, coVaiCx, editableSkills, isCoreTeacherOf, qlDiem, loadPrincipal, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, principalTuDong, scopeFor, teachesClass, type Principal } from '../permissions.ts';
+import { COT_PRINCIPAL, activeAt, bangLop, lopDayDu, lopCnHet30, giuOCu, boVaiBpxl, boVaiCx, can, coQuyenBuocTiepCtx, coVaiCx, editableSkills, isCoreTeacherOf, qlDiem, loadPrincipal, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, principalTuDong, scopeFor, teachesClass, type Principal } from '../permissions.ts';
 import { phamViHoSoGv } from '../giaoVien/phamVi.ts';
 import { allProgrammes } from '../normal/regular.ts';
 import { attemptHref, listAttempts } from '../fasttrack/attempts.ts';
@@ -1278,7 +1278,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    * Góc nhìn khác Giáo viên bỏ phân công khỏi Principal (`apGocNhin`) nhưng `gvcnId` vẫn theo DB → đọc như cũ.
    */
   const lopYtQuyen = caseMoTapChaKhiKiem.tat || p.grants.some((g) => g.permissions.has(PERMISSIONS.CASE_APPROVE)) || (p.gocNhin && p.gocNhin !== 'teacher') ? null
-    : [...new Set([...p.assignments.filter((x) => x.isCore).map((x) => x.classId), ...(p.lopCnHet ?? [])])];   // N83: + lớp đã thôi GVCN (việc quá hạn lúc còn giữ)
+    : [...new Set([...p.assignments.filter((x) => x.isCore).map((x) => x.classId), ...lopCnHet30(p, today)])];   // N83: + lớp thôi GVCN trong 30 ngày (việc quá hạn lúc còn giữ)
   /* `chiLop`: việc Ý thức mang `classId` = lớp đang học của em → em ghi danh (đang học / tạm dừng) lớp đó; giao với tập cha quyền. */
   const lopYt = !f.chiLop ? lopYtQuyen : lopYtQuyen ? lopYtQuyen.filter((x) => x === f.chiLop) : [f.chiLop];
   /* TD-VIEC-2: QL / Quản trị "Của tôi" — việc Ý thức chỉ thành của người xem khi họ là GVCN lớp em hoặc lớp chưa có GVCN (`mine` ở 5b) → chỉ đọc em đó. */

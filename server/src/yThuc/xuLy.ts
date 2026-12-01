@@ -34,13 +34,16 @@ import { conHieuLuc, noiTheoDoiTuyen, xongViecXuLy } from '../worklist/giaoViec.
  * (chỉ khi cửa thường đóng: GVCN / Head không tốn câu). Việc Xử lý vi phạm: `ptXuLy(em)` · Đã thực hiện: `phu_trach_id` của lần xử lý.
  */
 function requireLamViecYThuc(p: Principal, studentId: number, message: string, pt: () => number | null | undefined,
-  /** N83 (PTA 01/12): việc nào — 'xu_ly' (Xử lý vi phạm của em) hay id lần xử lý (Đã thực hiện). GVCN LÚC HẠN của việc quá hạn đó làm được. */ viec?: 'xu_ly' | number): void {
+  /**
+   * N83 (PTA 01/12): việc nào — 'xu_ly' (Xử lý vi phạm của em), `{ taoBoi }` (thao tác trên MỘT lần xử lý thuộc việc Xử lý vi phạm: người giữ lúc hạn chỉ đụng lần
+   * do CHÍNH họ lập — PTA rà #2499) hay id lần xử lý (Đã thực hiện). GVCN LÚC HẠN của việc quá hạn đó làm được. Chỉ chạy khi hai cửa trên đã đóng (GVCN / Head hiện tại: 0 câu thêm).
+   */ viec?: 'xu_ly' | number | { taoBoi: number | null }): void {
   if (canManageDiscipline(p, studentId)) return;
   const u = pt();
   if (u != null && u === p.userId && conHieuLuc(p.userId, studentId)) return;
-  if (viec !== undefined) {
+  if (viec !== undefined && (typeof viec !== 'object' || viec.taoBoi === p.userId)) {
     const em = trangThaiYThuc([studentId]).get(studentId);
-    const han = viec === 'xu_ly' ? em?.han : em?.daDuyet.find((x) => x.id === viec)?.han;
+    const han = typeof viec === 'number' ? em?.daDuyet.find((x) => x.id === viec)?.han : em?.han;
     if (han && nguoiLucHan([{ k: 0, sid: studentId, han, mon: null }], demoToday()).get(0) === p.userId) return;
   }
   requireManageDiscipline(p, studentId, message);
@@ -926,7 +929,7 @@ export function guiDeXuat(p: Principal, measureId: number) {
   const m = db().prepare('SELECT * FROM discipline_measures WHERE id = ?').get(measureId) as any;
   if (!m) throw notFound('Không tìm thấy đề xuất');
   const hv = hocVien(m.student_id);
-  requireLamViecYThuc(p, m.student_id, MANAGE_MESSAGE, ptXuLy(m.student_id), 'xu_ly');   // BAOPH-0 (4.6)
+  requireLamViecYThuc(p, m.student_id, MANAGE_MESSAGE, ptXuLy(m.student_id), { taoBoi: m.created_by ?? null });   // BAOPH-0 (4.6) · N83: lần do chính người giữ lúc hạn lập
   if (m.status !== 'nhap') throw badRequest('Đề xuất này đã gửi rồi.');
   const tep = (db().prepare(`SELECT id FROM attachments WHERE owner_type = 'discipline_measure' AND owner_id = ? ORDER BY id`).all(measureId) as any[]).map((r) => r.id as number);
   /* MA-QL-VIEC (PTA 16/11): người gửi là người duyệt (QL / Quản trị trong phạm vi em) → ÁP THẲNG một bước: không thẻ Chờ duyệt, chốt ngay như Duyệt

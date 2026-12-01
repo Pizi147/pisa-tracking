@@ -10,7 +10,7 @@
  */
 import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { CHU_TOI_THIEU, HAN_HANG, PERMISSIONS, addDaysIso, duongHoSoHocVien, hanBaoPh, hanBaoPhHieuLuc } from '../../../shared/domain/index.ts';
-import { can, type Principal } from '../permissions.ts';
+import { can, lopCnHet30, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
@@ -299,7 +299,7 @@ export function viecHoiTinhHinhCuaToi(p: Principal, o: { today: string; tatCa: b
   const lopCn = [...new Set(p.assignments.filter((a) => a.isCore && a.effectiveFrom <= o.today && (!a.effectiveTo || a.effectiveTo >= o.today)).map((a) => a.classId))];
   const ql = p.roleKeys.some((k) => k === 'manager' || k === 'system_admin');
   /* N83 (PTA 01/12): + lớp đã thôi phân công — câu quá hạn lúc người xem còn là GVCN lớp em học vẫn của họ (`nguoiLucHan`). */
-  const lopXet = [...new Set([...lopCn, ...(p.lopCnHet ?? [])])];
+  const lopXet = [...new Set([...lopCn, ...lopCnHet30(p, o.today)])];
   if (!lopXet.length && !ql) return [];
   /* Lớp = lớp em ĐANG học (không phải lớp lúc hỏi) — cùng quyền trả lời (`discipline.manage`): em chuyển lớp thì GVCN mới giữ. GVCN không phải QL:
      chỉ đọc câu của lớp mình chủ nhiệm (đọc đúng phạm vi). */

@@ -57,8 +57,8 @@ export async function runPrTd2dTests(t: YThucTestKit) {
       lopPcHet: (conn.prepare(`SELECT DISTINCT ta.class_id FROM teacher_assignments ta WHERE ta.user_id = ? AND ta.status = 'ended'
           AND (ta.is_core = 1 OR ta.skill IS NOT NULL) AND ${perms.GV_CON_DAY_SQL('ta')}`).all(userId) as any[]).map((r) => r.class_id),
       /* N83 (PTA 01/12): lớp từng làm GVCN (phân công GVCN đã kết thúc). */
-      lopCnHet: (conn.prepare(`SELECT DISTINCT ta.class_id FROM teacher_assignments ta WHERE ta.user_id = ? AND ta.status = 'ended' AND ta.is_core = 1`)
-        .all(userId) as any[]).map((r) => r.class_id),
+      lopCnHet: (conn.prepare(`SELECT ta.class_id, ta.effective_to FROM teacher_assignments ta WHERE ta.user_id = ? AND ta.status = 'ended' AND ta.is_core = 1`)
+        .all(userId) as any[]).map((r) => ({ classId: r.class_id, den: r.effective_to ?? null })),
       grants,
       roleKeys: [...new Set(grants.map((g) => g.roleKey).filter((k) => k !== 'granted'))], assignments,
     };

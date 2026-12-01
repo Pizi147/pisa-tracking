@@ -195,4 +195,14 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     moTaXong(q.cid);
     assert(chuCua(q.cid) === C, `về người đã chọn (C), không phải GV lớp (B): ${chuCua(q.cid)}`);
   }));
+
+  check('N83VC-10 · người giữ lúc hạn phải còn vai Ở CHI NHÁNH lớp lúc hạn (PTA rà #2499): GV cũ đã sang chi nhánh khác → người giữ hôm nay (N69)', thu(() => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const x = dung({ chu: B, han: HQ, sang: Y });
+    assert(giu(x, Y) === A, 'còn vai ở chi nhánh → GV cũ');
+    const khac = get(`SELECT id FROM branches WHERE id != ? ORDER BY id LIMIT 1`, MB).id;
+    conn.prepare(`UPDATE user_roles SET branch_id = ? WHERE user_id = ? AND branch_id = ?`).run(khac, A, MB);
+    xoaNho();
+    assert(giu(x, Y) === B, `GV cũ chỉ còn vai chi nhánh khác → GV đang giữ: ${giu(x, Y)}`);
+  }));
 }
