@@ -216,7 +216,8 @@ export const DUONG_TAB_CONG_VIEC: Record<TabCongViec, string> = {
 /** Người duyệt không có tab Yêu cầu của tôi (họ tự gửi thì tự duyệt ngay trong hộp, Q-D). */
 const HIEN_CONG_VIEC: Record<TabCongViec, (n: NavQuyen) => boolean> = {
   'cho-duyet': (n) => n.workApprove, 'ho-tro': (n) => n.workSupport, 'yeu-cau': (n) => n.workRequests && !n.workApprove,
-  'van-hanh': (n) => n.workOps || !!n.vanHanh, 'bao-cao': (n) => HOP_DON_VI_BAT && n.workReports,
+  /* N128 ④ (chủ SP 02/12): bỏ trang Bảng giao việc — đường cũ chỉ còn chuyển hướng (CongViecPage), không là màn. */
+  'van-hanh': () => false, 'bao-cao': (n) => HOP_DON_VI_BAT && n.workReports,
 };
 
 export function tabCongViecHienThi(nav: NavQuyen): TabCongViec[] {

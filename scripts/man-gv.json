@@ -189,6 +189,7 @@
  "web/src/modules/test/lichTest/kieu.ts",
  "web/src/modules/test/lichTest/moLop.ts",
  "web/src/modules/worklist/LopToiDay.tsx",
+ "web/src/modules/worklist/NhomViec.tsx",
  "web/src/modules/worklist/OverviewPage.tsx",
  "web/src/modules/worklist/TongQuanV5.tsx",
  "web/src/modules/worklist/TongQuanVai.tsx",

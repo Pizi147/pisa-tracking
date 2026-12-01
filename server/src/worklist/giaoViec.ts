@@ -1726,7 +1726,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
     if (o.branchId && branchId !== o.branchId && !(r.loai === 'van_hanh' && branchId == null)) continue;   // VH-1: việc Toàn hệ thống giao cho tôi hiện ở mọi bộ lọc chi nhánh
     if (r.loai === 'van_hanh') {
       if (r.phu_trach_id !== p.userId && !quanLyVanHanh(p, { branchId: branchId ?? null, anyScope: branchId == null })) continue;   // N128 ④: ngoài phạm vi quản lý
-      items.push(dongVanHanh(r, o.today, p.userId)); continue;
+      items.push(dongVanHanh(r, o.today, p.userId, r.phu_trach_id ?? null)); continue;
     }
     if (r.loai === 'nhan_tin') {
       if (!r.so_lan) continue;   // hết em / cặp (xoá học viên) — không còn gì để nhận
@@ -1757,14 +1757,14 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
 }
 
 /** VH-1 (8): một dòng "Việc được giao" Vận hành — nhóm (null = Không phân loại), việc cha, người giao. `/cong-viec?viec=mgmt:<id>` mở panel cập nhật tiến độ. */
-function dongVanHanh(r: any, today: string, uid: number): WorkItem {
+function dongVanHanh(r: any, today: string, uid: number, giu: number | null = uid): WorkItem {
   const nhan = TASK_PROGRESS_LABEL[r.kind as TaskProgress] ?? r.kind;
   return {
     key: `mgmt:${r.id}`, group: 'mgmt', urgency: urgencyOf(r.han, today), studentId: null, studentName: r.nhan, classId: r.bl ?? null, classCode: r.vh_lop ?? null,
     attemptId: null, attemptNo: null, caseId: null, level: null, count: null, contextLabel: r.ten ? `Việc con của: ${r.ten}` : 'Công việc quản lý',
     reason: nhan, tieuDe: r.nhan, actionLabel: 'Cập nhật', href: `/cong-viec?viec=mgmt:${r.id}`, cn: r.pb ?? null, ...(r.ph_id ? { chaId: r.ph_id as number } : {}),
     /* N128 ④: việc của người khác ("Tất cả" của Head / QT / CX) đứng tên người giữ; tên điền ở `myWork` (một câu chung). */
-    ownerId: r.phu_trach_id ?? null, owner: null, mine: r.phu_trach_id === uid, due: r.han ?? null, statusLabel: nhan, tienDo: r.kind,
+    ownerId: giu, owner: null, mine: giu === uid, due: r.han ?? null, statusLabel: nhan, tienDo: r.kind,
     nhomViec: r.th_id && r.nhom_ten ? { id: r.th_id, ten: r.nhom_ten, thuTu: r.nhom_thu_tu } : null, ...(r.giao_ten ? { giaoBoi: r.giao_ten } : {}),
     /* VH-1b (N62): hạng mục chính thống → web xếp dòng vào đúng mục / tab đó (`mucCuaViec`, `tabCuaViec`), mục tự hiện khi người nhận chưa có. */
     ...(r.phan ? { hangMuc: r.phan } : {}),

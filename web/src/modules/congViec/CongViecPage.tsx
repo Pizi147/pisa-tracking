@@ -24,7 +24,7 @@ export default function CongViecPage() {
   /* N128 ④ (chủ SP 02/12): việc giao tay MỘT nơi — trang "Bảng giao việc" (`/cong-viec/van-hanh`) bỏ; đường cũ (chuông, Họp đơn vị, Tổng quan, đánh dấu)
      về Công việc › Vận hành › Tất cả, giữ ý định: `open=<id>` → mở việc tại chỗ · `tao=1` (+ nhóm / báo cáo kỳ họp) → mở sẵn "+ Giao việc" · `cn` giữ. */
   if (seg === 'van-hanh' || params.get('mo-viec')) {
-    const q = new URLSearchParams(tabs.includes('van-hanh') ? { nguoi: 'tat-ca', nhom: 'van-hanh' } : {});   // người quản lý Vận hành: Tất cả · Vận hành; GV được giao: mở việc tại chỗ
+    const q = new URLSearchParams(session?.nav?.workOps || session?.nav?.vanHanh ? { nguoi: 'tat-ca', nhom: 'van-hanh' } : {});   // người quản lý Vận hành: Tất cả · Vận hành; GV được giao: mở việc tại chỗ
     const open = params.get('open') ?? params.get('mo-viec');
     if (open) q.set('viec', `mgmt:${open}`);
     if (params.get('tao') === '1') {
