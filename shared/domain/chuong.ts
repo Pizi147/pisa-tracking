@@ -113,7 +113,7 @@ type TinChuong = { kind: string | null; entity_type?: string | null; con_viec?: 
  * Tin trỏ tới VIỆC — không hiện ở Cập nhật (việc đã đếm ở khối trên, từ `/my-work`; việc xong thì không nơi nào còn báo).
  * `sos` gắn Case là việc (Mô tả / Xác nhận Case); `sos` gắn lượt (gửi GVCN) là tin.
  */
-const KIND_VIEC = new Set(['cham_qua_han', 'case_chua_chot_pa', 'chot_lo_trinh', 'bao_ph_xu_ly', 'xuat_bc_ph_qua_han', 'case_giao', 'sos_new',
+export const KIND_VIEC = new Set(['cham_qua_han', 'case_chua_chot_pa', 'chot_lo_trinh', 'bao_ph_xu_ly', 'xuat_bc_ph_qua_han', 'case_giao', 'sos_new',
   'discipline', 'phoi_hop', 'duyet_moi', 'duyet_qua_han', 'lam_lai_ban_giao', 'nhan_xet_speaking', 'dang_ky', 'schedule_move',
   'nhac_viec', 'nhac_ban_giao', 'overdue_score', 'overdue_task',
   'yt_da_duyet']);   // QL duyệt đề xuất Ý thức → việc "Ghi Đã thực hiện" (`yt_thuc_hien`) ở khối trên

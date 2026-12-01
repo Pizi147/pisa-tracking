@@ -1,5 +1,5 @@
 import { db } from '../db.ts';
-import { tenMon } from '../../../shared/domain/index.ts';
+import { KIND_VIEC, VIEC_TU_TIN, tenMon } from '../../../shared/domain/index.ts';
 import { CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, xuLyCaseMany } from '../cases/sosState.ts';
 import { demoToday } from '../demoConfig.ts';
 import { trangThaiYThuc } from '../yThuc/trangThai.ts';
@@ -33,7 +33,16 @@ export const CAN_LAM_DA_DOC_THEM = 20;
  * CHUONG-V2 (XM-3): thông báo tự động cũ (đồng bộ đã bỏ — chuông đọc việc từ `/my-work` ở web). Dòng cũ còn trong DB không đọc nữa (lọc trong SQL).
  * ponytail: dòng cũ để nguyên trong bảng (vài dòng / người, đi chỉ mục user_id); xoá hẳn bằng migrate nếu muốn bảng gọn.
  */
-const KIND_TU_DONG_CU = ['cham_qua_han', 'case_chua_chot_pa', 'chot_lo_trinh', 'bao_ph_xu_ly', 'xuat_bc_ph_qua_han'] as const;
+const KIND_TU_DONG_CU = ['cham_qua_han', 'case_chua_chot_pa', 'chot_lo_trinh', 'bao_ph_xu_ly', 'xuat_bc_ph_qua_han',
+  /* Rà chuông 02/12: loại đã BỎ chuông, không còn sinh — dòng cũ không hiện ở Cập nhật. `huy_vang`: N38 (PR-MT-VANG) vắng 2 lần huỷ "không chuông / thẻ";
+     `cham_cheo_qua_han`: T18 (chủ SP 06/11) Speaking chấm chéo quá hạn "chỉ ghi, thấy ở Công việc / Chấm Test, bỏ chuông". */
+  'huy_vang', 'cham_cheo_qua_han'] as const;
+/**
+ * Rà chuông 02/12: tin trỏ tới VIỆC (`laTinViec`, web không hiện — việc lấy từ `/my-work`) xếp SAU tin hiện được trong 50 dòng, để không đẩy tin Cập nhật chưa đọc ra
+ * khỏi hộp (bản thật: 34 người bị cắt). Việc từ tin (`VIEC_TU_TIN`: Duyệt tài khoản, Đề nghị dời lịch) vẫn hiện → không đẩy xuống.
+ */
+const TIN_VIEC_AN = (n: string) => `((${n}.kind IN (${[...KIND_VIEC].filter((k) => !(k in VIEC_TU_TIN)).map((k) => `'${k}'`).join(', ')})
+  OR (${n}.kind = 'sos' AND ${n}.entity_type = 'sos_case')))`;
 const KIND_CAN_LAM = ['case_giao', 'phoi_hop', 'sos', 'sos_new', 'dang_ky', 'schedule_move',
   'duyet_moi', 'duyet_qua_han', 'bao_len', 'duyet_tu_choi', 'yt_da_duyet'] as const;
 
@@ -93,7 +102,7 @@ export function thongBaoCua(userId: number) {
          LEFT JOIN students s ON s.id = x.student_id
         WHERE s.status IS NOT 'finished'   -- NGHI-HOC-LUU-TRU (chủ SP 05/11): HV đã nghỉ học không hiện ở chuông; Học lại thì hiện lại
         ${duoi}`;
-  const rows = db().prepare(cau('', `ORDER BY (x.read_at IS NULL) DESC, x.id DESC LIMIT ${THONG_BAO_TOI_DA}`)).all(userId) as any[];
+  const rows = db().prepare(cau('', `ORDER BY (x.read_at IS NULL AND NOT ${TIN_VIEC_AN('x')}) DESC, (x.read_at IS NULL) DESC, x.id DESC LIMIT ${THONG_BAO_TOI_DA}`)).all(userId) as any[];
   /*
    * K42a: trang đầu đầy → dòng Cần làm ĐÃ ĐỌC ngoài trang (một câu, chỉ khi đầy). Lọc ở WHERE BÊN TRONG (rà sâu #742): chỉ dòng đã đọc cũ hơn dòng
    * đã đọc cũ nhất của trang, chỉ loại có thể còn việc (`KIND_CAN_LAM`) — không quét lại mọi thông báo. Ý thức (`con_viec` tính ở dưới) không vào lượt này.
