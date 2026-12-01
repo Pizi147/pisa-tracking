@@ -504,7 +504,9 @@ export function suaXuLy(p: Principal, measureId: number, v: { note?: unknown; pe
   const hv = hocVien(m.student_id);
   requireSuaXuLy(p, m);
   if (m.status !== 'done') throw badRequest('Chỉ sửa ngày / người / mô tả của lần xử lý đã thực hiện — đề xuất đang chờ thì sửa ở thẻ Chờ duyệt.');
-  const note = v.note !== undefined ? moTa(v.note, m.note) : m.note;
+  /* PTA 03/12 (⑤): Mô tả lần xử lý — tạo KHÔNG bắt buộc (`moTaTuyChon`, máy tự ghi) thì sửa cũng không: để trống → câu máy tự ghi như lúc tạo. */
+  const note = v.note === undefined ? m.note : String(v.note ?? '').trim() ? moTa(v.note, m.note)
+    : moTaTuDong((db().prepare('SELECT violation_id FROM measure_violations WHERE measure_id = ? ORDER BY violation_id').all(measureId) as any[]).map((x) => x.violation_id as number), m.kind);
   const performedOn = v.performedOn !== undefined ? ngayThucHien(v.performedOn) : m.performed_on;
   hoiNgayTruocDuyet(m, performedOn);
   const nguoi = v.performerSelf || v.performerUserId !== undefined || v.performerName !== undefined ? nguoiThucHien(p, v) : { by: m.performed_by ?? null, ten: m.performer_name ?? null };
@@ -721,7 +723,8 @@ export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chu
     /* UI-3 (mockup U10 K3): "Người xử lý" — GVCN lớp em đang học (một câu, chỉ khi có). */
     gvcn: mot.gvcn ?? null,
     macDinh: macDinhTick(viPham.map((v) => ({ id: v.id, t: v.trangThai, occurredOn: v.occurredOn })), homNay),
-    dongThoiGian: dongThoiGian([studentId], trang, { chiTrongChuoi: phamVi === 'chuoi', p, homNay }),
+    /* N126 ㉖b: "Cả lịch sử" đánh dấu dòng ngoài chuỗi (`trongChuoi`) — hồ sơ HV xem HẾT, dòng cũ mờ + nhãn lớp. */
+    dongThoiGian: dongThoiGian([studentId], trang, { chiTrongChuoi: phamVi === 'chuoi', danhDauChuoi: phamVi === 'tat-ca', p, homNay }),
     hang: (({ xuLyGanNhat, tuChoi, thuHoi, baoPh }) => ({ xuLyGanNhat, tuChoi, thuHoi, baoPh }))(hangCuaEm(p, em, hv.full_name, hv.student_code, homNay)),
     tinhHinh: tinhHinhCuaEm(p, [studentId], homNay),
     /** Mockup v20 D1 "Lưu xong: TVV … nhận việc báo PH": TVV phụ trách em (cùng câu đọc học viên, không thêm câu). */
@@ -796,7 +799,7 @@ export const HOAN_TAC_KHONG_XU_LY_MS = 60_000;
  */
 export function khongXuLy(p: Principal, violationId: number, v: { lyDo?: unknown }): { ok: true; violation: ViolationView } {
   const { r, em: em0 } = viPhamYeuCau(p, violationId);
-  if (!r.yeu_cau_xu_ly) throw badRequest('Vi phạm này không có yêu cầu xử lý.');
+  if (!r.yeu_cau_xu_ly) throw badRequest('Vi phạm này không có yêu cầu xử lý — dùng Xác nhận xử lý hoặc Đã xem.');
   if (r.khong_xu_ly_luc) throw conflict('Vi phạm này đã ghi "Không xử lý" — mở lại panel.');
   const lyDo = String(v.lyDo ?? '').trim();
   if (lyDo.length < CHU_TOI_THIEU) throw badRequest(`Lý do không xử lý: ít nhất ${CHU_TOI_THIEU} ký tự (gửi cho người ghi vi phạm).`);
@@ -930,7 +933,7 @@ export function guiDeXuat(p: Principal, measureId: number) {
   if (!m) throw notFound('Không tìm thấy đề xuất');
   const hv = hocVien(m.student_id);
   requireLamViecYThuc(p, m.student_id, MANAGE_MESSAGE, ptXuLy(m.student_id), { taoBoi: m.created_by ?? null });   // BAOPH-0 (4.6) · N83: lần do chính người giữ lúc hạn lập
-  if (m.status !== 'nhap') throw badRequest('Đề xuất này đã gửi rồi.');
+  if (m.status !== 'nhap') throw badRequest('Đề xuất này đã gửi rồi — muốn sửa thì Rút đề xuất rồi gửi lại.');
   const tep = (db().prepare(`SELECT id FROM attachments WHERE owner_type = 'discipline_measure' AND owner_id = ? ORDER BY id`).all(measureId) as any[]).map((r) => r.id as number);
   /* MA-QL-VIEC (PTA 16/11): người gửi là người duyệt (QL / Quản trị trong phạm vi em) → ÁP THẲNG một bước: không thẻ Chờ duyệt, chốt ngay như Duyệt
      (`chotDeXuatYThuc`: da_duyet + việc Trao đổi với PH TVV + tin GVCN). GVCN vẫn gửi QL duyệt như cũ. Sai: Thu hồi ở lần xử lý (QL thu hồi ngay). */
@@ -1018,7 +1021,7 @@ export function suaViPhamXuLy(p: Principal, measureId: number, v: { violationIds
   const hv = hocVien(m.student_id);
   requireSuaXuLy(p, m);
   const moi = [...new Set((Array.isArray(v.violationIds) ? v.violationIds : []).map(Number).filter((x) => Number.isInteger(x) && x > 0))];
-  if (!moi.length) throw badRequest('Còn ít nhất 1 vi phạm.');
+  if (!moi.length) throw badRequest('Lần xử lý phải còn ít nhất 1 vi phạm — muốn bỏ hết thì Thu hồi lần xử lý.');
   tx(() => {
     const cu = (db().prepare('SELECT violation_id FROM measure_violations WHERE measure_id = ?').all(measureId) as any[]).map((r) => r.violation_id as number);
     const them = moi.filter((x) => !cu.includes(x));
@@ -1207,7 +1210,8 @@ export function huyThuHoiYThuc(p: Principal, measureId: number): void {
     `SELECT 1 FROM measure_violations mv JOIN discipline_measures x ON x.id = mv.measure_id
       WHERE mv.violation_id IN (${vIds.map(() => '?').join(',')}) AND x.id != ? AND x.status IN ('done', 'cho_duyet', 'da_duyet') LIMIT 1`,
   ).get(...vIds, measureId);
-  if (dung) throw badRequest('Vi phạm của lần này đã nằm trong lần xử lý khác — không huỷ quyết định được.');
+  /* PTA 03/12 (④a): giữ chặn (toàn vẹn dữ liệu — một vi phạm một lần xử lý) nhưng nói lần kia + bước tiếp. */
+  if (dung) throw badRequest('Vi phạm của lần này đã nằm trong một lần xử lý mới hơn — rút các vi phạm đó khỏi lần mới (Sửa vi phạm ở lần đó) rồi huỷ quyết định.');
   /* RKC-3a: đã khai cấp bậc sau khi thu hồi → vẫn huỷ được (bậc = max(lần xử lý, bậc khai), không đếm hai lần) — trước đây chặn. */
   const ve = m.performed_on ? 'done' : 'da_duyet';
   const doi = db().prepare(`UPDATE discipline_measures SET status = ?, updated_at = ? WHERE id = ? AND status = 'thu_hoi'`).run(ve, nowIso(), measureId).changes;
@@ -1290,9 +1294,10 @@ export function hoanTacXuLy(p: Principal, measureId: number): { ok: true } {
   const m = loadXuLy(measureId);
   const hv = hocVien(m.student_id);
   if (!lamXuLyDuocGiao(p, m)) requireManageDiscipline(p, m.student_id, MANAGE_MESSAGE);   // rà #2233 P1-6 (Hoàn tác chỉ lần của chính mình — kiểm dưới)
-  const chuaXong = 'Quá thời gian Hoàn tác — dùng Thu hồi… ở lần xử lý.';
-  if (m.status !== 'done' || m.quyet_luc || m.created_by !== p.userId) throw badRequest(chuaXong);
-  if (Date.now() - Date.parse(m.created_at) > HOAN_TAC_XU_LY_GIAY * 1000) throw badRequest(chuaXong);
+  /* Rà chặn 03/12 (⑥): mỗi lý do một câu — trước đây cả ba nói "Quá thời gian Hoàn tác". */
+  if (m.status !== 'done' || m.quyet_luc) throw badRequest('Lần xử lý này đã qua Head duyệt — không Hoàn tác nhanh được, dùng Thu hồi… ở lần xử lý.');
+  if (m.created_by !== p.userId) throw badRequest('Chỉ người vừa lưu lần xử lý Hoàn tác được — dùng Thu hồi… ở lần xử lý.');
+  if (Date.now() - Date.parse(m.created_at) > HOAN_TAC_XU_LY_GIAY * 1000) throw badRequest('Quá thời gian Hoàn tác — dùng Thu hồi… ở lần xử lý.');
   const viec = db().prepare('SELECT id FROM viec_bao_ph WHERE measure_id = ?').get(measureId) as { id: number } | undefined;
   if (viec && db().prepare('SELECT 1 FROM viec_bao_ph_lan WHERE viec_id = ? LIMIT 1').get(viec.id)) throw badRequest('TVV đã ghi báo PH cho lần này — dùng Thu hồi… ở lần xử lý.');
   if (db().prepare(`SELECT 1 FROM discipline_measures WHERE student_id = ? AND id > ? AND status != 'nhap' LIMIT 1`).get(m.student_id, measureId)) {

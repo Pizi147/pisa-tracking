@@ -58,6 +58,7 @@ export type DongThoiGianYt =
       viPham: string; trangThai: TrangThaiVp; nhanTrangThai: string; han: string | null; nguoiGhi: string | null;
       /** UI-2 (mockup K6 "Ai · lúc nào" của dòng Đã xem). */
       xemBoi: string | null; xemLuc: string | null; trongChuoi?: boolean; /** v31: số tệp đính kèm (📎). */ soTep?: number;
+      /** N126 ㉖b / ⑤: mã lớp lúc ghi — CHỈ ở dòng ngoài chuỗi khi `danhDauChuoi` (nhãn "lớp cũ" dưới ngày, dòng mờ). */ lopCu?: string;
       /** LG-12 / GD-19: "Không xử lý" (ngày, lý do, người) — dòng Lịch sử ghi trạng thái + lý do. */
       khongXuLy?: { luc: string; lyDo: string; boiName: string | null } | null;
       /** Y-THUC-V2 (mockup 11/11): mã môn (chip) + mô tả cắt ngắn cho hộp rê — từ chính câu đã đọc, không thêm câu. */
@@ -162,6 +163,8 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
   };
   const trongChuoi = (sid: number, cycleId: number | null) => !o.chiTrongChuoi || laTrongChuoi(sid, cycleId);
   const dau = (sid: number, cycleId: number | null) => (o.danhDauChuoi ? { trongChuoi: laTrongChuoi(sid, cycleId) } : {});
+  /* N126 ⑤: dòng ngoài chuỗi mang mã lớp lúc ghi (đã có trong `violationsOfStudents`, không thêm câu). */
+  const lopCu = (v: { studentId: number; cycleId: number | null; classCode: string | null }) => (o.danhDauChuoi && v.classCode && !laTrongChuoi(v.studentId, v.cycleId) ? { lopCu: v.classCode } : {});
   const out: DongThoiGianYt[] = [];
   const tenVp = new Map<number, string>();   // UI-3 (mockup K6): tên vi phạm của mỗi lần xử lý — từ chính danh sách đã đọc, không thêm câu
   for (const v of violationsOfStudents(emIds)) {
@@ -170,7 +173,7 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
     out.push({
       loai: 'vi-pham', id: v.id, studentId: v.studentId, ten: v.studentName, ngay: v.occurredOn, nhom: v.categoryLabel, category: v.category, categories: v.categories,
       mon: v.skillLabel, viPham: v.ten, trangThai: v.trangThai, nhanTrangThai: v.nhanTrangThai, han: v.han, nguoiGhi: v.reportedByName,
-      xemBoi: v.ghiNhanBoiName, xemLuc: v.ghiNhanLuc, ...dau(v.studentId, v.cycleId),
+      xemBoi: v.ghiNhanBoiName, xemLuc: v.ghiNhanLuc, ...dau(v.studentId, v.cycleId), ...lopCu(v),
       skill: v.skill, skills: v.skills, moTa: (v.moTa ?? '').slice(0, 240), ...(v.chiNhac ? { chiNhac: true } : {}), ...(v.rutLuc ? { rutLuc: v.rutLuc } : {}), ...(v.khongXuLy ? { khongXuLy: v.khongXuLy } : {}), ...((v as any).dung ? { dung: true } : {}),
     });
   }

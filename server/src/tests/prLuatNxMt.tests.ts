@@ -107,11 +107,13 @@ export async function runPrLuatNxMtTests(t: YThucTestKit) {
     assert(t3Sau.p === t3.p, 'MT3 bị đổi lịch');
   }));
 
-  check('LNM-3b · MT trùng tuần MT khác (luuDot) + MT4 mới trùng tuần MT3 (xepMoi) → lưu được; giữ luật thật: số MT liền mạch, MT0 trước MT1', () => thu(() => {
+  check('LNM-3b → N130 · MT trùng tuần MT khác (luuDot) → CHẶN "đã có MT2" (chủ SP 02/12); MT4 mới ở tuần trống lưu được; giữ luật thật: số MT liền mạch, MT0 trước MT1', () => thu(() => {
     const a = emMoi();
-    keHoach.luuDot(QL, { attemptId: a.m3, kyNang: bonKyNang(4) });   // MT3 trùng tuần MT2
-    const w8 = Object.fromEntries(KN.map((k) => [k, tuan(8).id]));
-    const mt4 = keHoach.xepMoi(QL, { studentId: a.sid, attemptNo: 4, tuan: w8, force: true });
+    let chan = '';
+    try { keHoach.luuDot(QL, { attemptId: a.m3, kyNang: bonKyNang(4) }); } catch (e: any) { chan = String(e?.message ?? e); }   // MT3 trùng tuần MT2
+    assert(/đã có MT2/.test(chan), `N130: MT3 trùng tuần MT2 phải chặn, đang ra: ${chan}`);
+    const w9 = Object.fromEntries(KN.map((k) => [k, tuan(9).id]));
+    const mt4 = keHoach.xepMoi(QL, { studentId: a.sid, attemptNo: 4, tuan: w9, force: true });
     assert(mt4?.id, 'MT4 phải tạo được');
     const ds = [1, 2, 3].map((n) => ({ attempt_no: n, status: 'planned', coDiem: false }));
     assert(!!d.kiemSoMtMoi(ds, 5) && d.kiemSoMtMoi(ds, 4) === null, 'số MT liền mạch');

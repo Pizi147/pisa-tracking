@@ -18,7 +18,7 @@ import {
   CHU_TOI_THIEU, KHAC_TOI_THIEU, MEASURE_KIND_LABEL, duongHoSoHocVien, addDaysIso, mondayOfDate, QUY_CHE_KHONG_XU_LY, bacDu, bacKhongNgat, luuRoiTiep, hanBaoPh, hanDuyetNgay, THANG, dsLoi, hanTheoNgay, kiemGhiRoKhac, ngay, nguoiThanhPayload, nguoiThieu, quyCheXuLy, type NguoiChon,
 } from '@shared/domain/index.ts';
 import { MuiTenGap, NhanViPham } from './NhanViPham.tsx';
-import { DUONG_LAM_MOI_Y_THUC, lamMoiYThucTheo, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
+import { DUONG_LAM_MOI_Y_THUC, duongYThucHv, lamMoiYThucTheo, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
 import { chuMoc } from './BangLan.tsx';
 import { DongViPham } from './DongViPham.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -87,7 +87,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
 }) {
   const toast = useToast();
   const { homNay } = useNgayNghiepVu();
-  const { data: d, error: loiTai, reload } = useApi<YThucHocVien>(studentId ? `/students/${studentId}/y-thuc` : null, [studentId]);
+  const { data: d, error: loiTai, reload } = useApi<YThucHocVien>(studentId ? duongYThucHv(studentId) : null, [studentId]);   // ㉖b: cùng URL hồ sơ
   /* TUYEN-1 (N72 ⑥, 4.6): khối Phụ trách · Hạn · Theo dõi của việc Xử lý vi phạm (id = em) — một GET song song; tuyến đi cùng `/students/:id/y-thuc`. */
   const gv = useGiaoViec('xu_ly', studentId);
   const lamMoi = () => lamMoiYThucTheo(DUONG_LAM_MOI_Y_THUC, { classId, studentIds: [studentId] });

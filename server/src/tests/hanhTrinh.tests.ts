@@ -168,9 +168,9 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
     const worse = d.nhanKhoiPa({ ten, status: 'completed', lastOutcome: 'worse', followupOverdue: false });
     assert(worse.tone === 'bad', `worse tone: ${worse.tone}`);
     const daXong = d.nhanKhoiPa({ ten, status: 'completed', lastOutcome: null, followupOverdue: false });
-    assert(daXong.tone === 'done' && daXong.dau === '■' && daXong.day.includes('Chờ kết quả'), `xong không kết quả: ${JSON.stringify(daXong)}`);
+    assert(daXong.tone === 'done' && daXong.dau === '■' && daXong.day.includes('■ Xong'), `xong không kết quả: ${JSON.stringify(daXong)}`);
     const running = d.nhanKhoiPa({ ten, status: 'started', lastOutcome: null, followupOverdue: false });
-    assert(running.day === 'Reading · ▶ Đang thực hiện' && running.tone === 'run' && running.dau === '▶', `Đang chạy: ${JSON.stringify(running)}`);
+    assert(running.day === 'Reading · ▶ Đang chạy' && running.tone === 'run' && running.dau === '▶', `Đang chạy: ${JSON.stringify(running)}`);
     const late = d.nhanKhoiPa({ ten, status: 'planned', lastOutcome: null, followupOverdue: true });
     assert(late.tone === 'late' && late.dau === '▶' && late.day.includes('Quá hạn'), `Quá hạn cập nhật: ${JSON.stringify(late)}`);
   });
@@ -345,10 +345,10 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
       assert(n.dau === dau && n.tone === tone && !n.ten.includes('·'), `${JSON.stringify(o)} → ${JSON.stringify(n)}`);
     }
     const quaHan = dem({ status: 'started', followupOverdue: true, soNgayQuaHan: 2 });
-    assert(quaHan.day === 'Học tutor · ▶ Đang thực hiện · Quá hạn · 2 ngày · từ W3 SEP', `Quá hạn: ${quaHan.day}`);
-    assert(dem({ status: 'started' }).day === 'Học tutor · ▶ Đang thực hiện · từ W3 SEP', 'Đang chạy');
+    assert(quaHan.day === 'Học tutor · ▶ Đang chạy · Quá hạn · 2 ngày · từ W3 SEP', `Quá hạn: ${quaHan.day}`);
+    assert(dem({ status: 'started' }).day === 'Học tutor · ▶ Đang chạy · từ W3 SEP', 'Đang chạy');
     assert(dem({ den: '2026-09-20', lastOutcome: 'improved' }).day === 'Học tutor · ✓ Tiến bộ rõ · W3 SEP → W3 SEP', 'Đã xong có kết quả');
-    assert(dem({}).day.includes('■ Chờ kết quả'), 'Đã kết thúc chưa ghi');
+    assert(dem({}).day.includes('■ Xong'), 'Đã kết thúc chưa ghi');
   });
 
   check('PR-UX5 (1) · denKhoiPa: PA đang chạy kết thúc ở tuần hôm nay; có den giữ den; PA sắp tới giữ ngày bắt đầu (Q4)', () => {
@@ -783,7 +783,9 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
 
   check('PR-Qb (7) · (PR-YT4) dấu ⚠ tab Ý thức và tab bên trong đọc CÙNG đường /students/:id/y-thuc (một cửa trạng thái, không gọi riêng)', () => {
     const trang = doc('web/src/modules/students/StudentDetailPage.tsx'), tab = doc('web/src/modules/yThuc/StudentYThucSection.tsx');
-    assert(trang.includes('/students/${id}/y-thuc') && tab.includes('/students/${studentId}/y-thuc') && !/violation-warning/.test(trang + tab), 'một đường');
+    /* N126 ㉖b (PTA rà #2541): một hằng URL `duongYThucHv` (kieu.ts) cho đầu hồ sơ + tab + panel Xác nhận xử lý / Khai bậc. */
+    const kieu = doc('web/src/modules/yThuc/kieu.ts');
+    assert(kieu.includes('`/students/${id}/y-thuc?pham-vi=tat-ca`') && trang.includes('duongYThucHv(id)') && tab.includes('duongYThucHv(studentId)') && !/violation-warning/.test(trang + tab), 'một đường');
   });
 
   check('PR-Qb (7) · BangHoSoLop.tsx (UI-HO-SO-LOP thay ClassRoster): nhãn đợt dùng duongHoSoHocVien, không còn tự dựng /mock-test/ ở đó', () => {

@@ -6195,7 +6195,10 @@ check('[10.6] Thẻ dời cũ bị từ chối: Fast Track huỷ PHẦN THI (gi�
     assert(sp2.sit_status === 'sat' && !sp2.huy_vang, `nhập điểm vào phần đã huỷ → bỏ huỷ: ${JSON.stringify(sp2)}`);
   } finally { conn.exec('ROLLBACK TO nd106b'); conn.exec('RELEASE nd106b'); }
   /* N38 L5: Fast Track chọn tuần (Dời) = xếp lại từ đầu — kỹ năng về "đã xếp", bộ đếm 0. */
-  skillSchedule.setSkillWeek(mgr, a.id, 'speaking', periodOf(addDays(demoToday(), cleanWeeksAhead(a, 4) * 7)), { reason: 'Xếp lại cho HV thi bù', force: true });
+  /* N130: tuần đích không trùng tuần một lượt MT khác của HV (chặn). */
+  let k = cleanWeeksAhead(a, 4);
+  while (k < 40 && skillSchedule.checkSkillWeekMove({ attemptId: a.id, skill: 'speaking', newWeekStart: week.periodById(periodOf(addDays(demoToday(), k * 7)))!.week_start }).blockers.length) k += 1;
+  skillSchedule.setSkillWeek(mgr, a.id, 'speaking', periodOf(addDays(demoToday(), k * 7)), { reason: 'Xếp lại cho HV thi bù', force: true });
   const after = conn.prepare(`SELECT sit_status, absence_move_count AS n FROM attempt_skills WHERE attempt_id = ? AND skill = 'speaking'`).get(a.id) as any;
   assert(after.sit_status === 'scheduled' && after.n === 0, JSON.stringify(after));
 });
@@ -7344,13 +7347,13 @@ check('T13 → LUAT-NX-MT · Dời MT2 VƯỢT quá tuần đầu MT3 KHÔNG ch�
   assert(check.blockers.length === 0, `Dời MT2 vượt quá tuần đầu MT3 không còn bị chặn, đang ra: ${JSON.stringify(check)}`);
 });
 
-check('T15 → LUAT-NX-MT · Dời MT2 TRÙNG đúng tuần đầu MT3 KHÔNG chặn (chủ SP 22/10 thay chốt 23/09)', () => {
+check('T15 → N130 · Dời MT2 TRÙNG đúng tuần đầu MT3 → CHẶN "đã có MT3" (chủ SP 02/12: mỗi tuần một lượt MT / HV, thay LUAT-NX-MT 22/10)', () => {
   const [mt1, mt2, mt3] = threeConsecutiveMocks();
   const mt3Week = week.periodById(mt3.planned_period_id)!.week_start;
   const check = skillSchedule.checkSkillWeekMove({
     attemptId: mt2.attemptId, skill: 'listening', newWeekStart: mt3Week,
   });
-  assert(check.blockers.length === 0, `Trùng tuần đầu MT sau không còn bị chặn, đang ra: ${JSON.stringify(check)}`);
+  assert(check.blockers.some((b) => b.includes(`đã có MT${mt3.attempt_no}`)), `N130: trùng tuần MT sau phải chặn, đang ra: ${JSON.stringify(check)}`);
 });
 
 check('T13 · Hai đợt MT cách nhau đúng một tuần chỉ CẢNH BÁO, không chặn', () => {
@@ -10191,6 +10194,9 @@ await runPrN128VhTests({ check, assert, conn, P, TODAY, addDays } as any);
 /* L-2 (PTA 02/12, N83): SOS ở Tổng quan chia theo lớp phát sinh — HV chuyển lớp không mang SOS sang lớp mới. */
 const { runPrSosLopTests } = bocTep('prSosLop', await import('./prSosLop.tests.ts'));
 await runPrSosLopTests({ check, assert, conn, P } as any);
+/* L-1 (PTA 02/12): Kết quả PA — sổ nghĩa vụ ↔ Công việc cùng điều kiện `PA_NO_KET_QUA` (N46). */
+const { runPrKyKqPaTests } = bocTep('prKyKqPa', await import('./prKyKqPa.tests.ts'));
+await runPrKyKqPaTests({ check, assert, conn, P } as any);
 /* Bảng vận hành (mockup v32, N122 · N123): số = sổ nghĩa vụ cùng hàm, vai người giữ, xếp tên Việt, quyền. */
 const { runPrBangVanHanhTests } = bocTep('prBangVanHanh', await import('./prBangVanHanh.tests.ts'));
 await runPrBangVanHanhTests({ check, assert, conn, P } as any);

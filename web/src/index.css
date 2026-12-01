@@ -497,7 +497,20 @@
     .cs-hop-nhan { width: auto; }
   }
   /* CV-3b (mockup v30 d4 · d4b · d5c): khung lô Case — danh sách "HV · n" trái (dòng chọn vạch nhấn trái + nền nhạt), thân Case phải; tab kỹ năng đầu thân. */
-  .cs-lo { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .cs-lo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; }
+  /* N126 ㉒: cột danh sách HV thu gọn được (`CotDsHv`) — rộng `--rong` khi mở, 36 px khi thu; màn hẹp: không nút, danh sách như cũ. */
+  .cot-ds-hv { position: relative; min-width: 0; }
+  .nut-thu-ds { display: none; }
+  @media (min-width: 768px) {
+    .cot-ds-hv { width: var(--rong); }
+    .cot-ds-hv.thu { width: 36px; }
+    .cot-ds-hv.thu .cot-ds-than { display: none; }
+    .nut-thu-ds { display: inline-flex; align-items: center; justify-content: center; position: absolute; top: 2px; right: 4px; z-index: 2; width: 28px; height: 28px;
+      border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text-dim); font-size: 16px; line-height: 1; cursor: pointer; }
+    .nut-thu-ds:hover { color: var(--text); border-color: var(--line-strong, var(--line)); }
+    .nut-thu-ds:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .cot-ds-hv.thu .nut-thu-ds { position: static; width: 36px; height: 36px; }
+  }
   .cs-lo-ds { position: sticky; top: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
   .cs-lo-dau { margin: 0; padding: 10px 12px 8px; font-size: 12px; font-weight: 700; color: var(--text-faint); }
   .cs-lo-hv { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-top: 1px solid var(--line); }

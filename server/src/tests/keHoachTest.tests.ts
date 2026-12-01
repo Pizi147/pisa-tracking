@@ -12,6 +12,9 @@ import { xoaNho } from '../platform/nguCanhRequest.ts';
 
 export async function runKeHoachTestTests(t: YThucTestKit) {
   const { check, assert, assertThrows, conn, classId, addDays, P } = t;
+  const absenceMod: any = await import('../fasttrack/absence.ts');   // N130: dời do vắng
+  const scheduleMod: any = await import('../classes/schedule.ts');   // rà #2573 ③
+  const myWorkMod: any = await import('../worklist/mywork.ts');   // rà #2573 ④
   const d: any = await import('../../../shared/domain/index.ts');
   const skillSchedule: any = await import('../fasttrack/skillSchedule.ts');
   const week: any = await import('../platform/week.ts');
@@ -66,13 +69,13 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     return [] as any[];
   }
 
-  check('T15 → LUAT-NX-MT · Trùng tuần CUỐI của MT TRƯỚC không chặn (chủ SP 22/10)', () => {
+  check('T15 → N130 · Trùng tuần CUỐI của MT TRƯỚC → CHẶN "đã có MT2" (chủ SP 02/12 thay LUAT-NX-MT 22/10)', () => {
     const [mt1, mt2, mt3] = threeConsecutiveMocks();
     const mt2Week = week.periodById(mt2.planned_period_id)!.week_start;
     const check = skillSchedule.checkSkillWeekMove({
       attemptId: mt3.attemptId, skill: 'listening', newWeekStart: mt2Week,
     });
-    assert(check.blockers.length === 0, `Dời MT3 trùng tuần cuối MT2 không còn bị chặn, đang ra: ${JSON.stringify(check)}`);
+    assert(check.blockers.some((b: string) => b.includes(`đã có MT${mt2.attempt_no}`)), `N130: dời MT3 trùng tuần MT2 phải chặn, đang ra: ${JSON.stringify(check)}`);
   });
 
   check('T15 → RKC · Đợt CHƯA TẠO (MT4 mới) xếp trùng tuần MT3 → checkWeekVsNeighbours CẢNH BÁO cần xác nhận (không chặn)', () => {
@@ -359,18 +362,14 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     const mt3Week = week.periodById(mt3.planned_period_id)!.week_start;
     const per = week.ensurePeriod(mt3Week);
     const kiem = keHoachMod.kiemDot(P.mbManager, { attemptId: mt2.attemptId, kyNang: [{ skill: 'listening', periodId: per.id }] });
-    assert(kiem.bai.length === 1 && kiem.bai[0].ghiChu !== 'chan', `Trùng tuần đầu MT3 không còn bị chặn, đang ra ${JSON.stringify(kiem)}`);
-    /* Lưu thật trên lượt seed → cuộn lại để phép kiểm sau đọc đúng lịch seed. */
-    conn.exec('BEGIN IMMEDIATE');
-    try {
-      keHoachMod.luuDot(P.mbManager, { attemptId: mt2.attemptId, kyNang: [{ skill: 'listening', periodId: per.id }], force: true });
-      const after = conn.prepare(`SELECT planned_period_id FROM attempt_skills WHERE attempt_id=? AND skill='listening'`)
-        .get(mt2.attemptId) as any;
-      assert(after.planned_period_id === per.id, 'lưu phải đổi lịch');
-    } finally { conn.exec('ROLLBACK'); xoaNho(); }
+    /* N130 (chủ SP 02/12 khuya, thay LUAT-NX-MT phần trùng tuần): mỗi tuần một lượt MT cho một HV → ô bị CHẶN, lý do "W… đã có MT3"; lưu (kể cả force) ném. */
+    assert(kiem.bai.length === 1 && kiem.bai[0].ghiChu === 'chan', `Trùng tuần MT3 phải bị chặn (N130), đang ra ${JSON.stringify(kiem)}`);
+    assertThrows(() => keHoachMod.luuDot(P.mbManager, { attemptId: mt2.attemptId, kyNang: [{ skill: 'listening', periodId: per.id }], force: true }), /đã có MT3/, 'N130: lưu trùng tuần MT3 phải bị chặn');
+    const after = conn.prepare(`SELECT planned_period_id FROM attempt_skills WHERE attempt_id=? AND skill='listening'`).get(mt2.attemptId) as any;
+    assert(after.planned_period_id !== per.id, 'chặn thì không đổi lịch');
   });
 
-  check('PR-Rc2 · Task4(d) xepMoi: tuần L R W / S khác nhau tạo đúng lịch; trùng tuần MT trước → tạo được (LUAT-NX-MT)', () => {
+  check('PR-Rc2 · Task4(d) xepMoi: tuần L R W / S khác nhau tạo đúng lịch; trùng tuần MT khác của HV → CHẶN "đã có MT" (N130, thay LUAT-NX-MT phần trùng tuần)', () => {
     /*
      * `xepMoi` chọn lộ trình bằng `currentCycle(studentId)` — CÙNG cách `createAttempt` chọn. `threeConsecutiveMocks`
      * chỉ tìm MỘT lộ trình có 3 MT liên tiếp bất kỳ ở lớp, có thể KHÔNG phải lộ trình đang chạy của chính em đó
@@ -416,12 +415,9 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
       () => keHoachMod.xepMoi(P.mbManager, { studentId: mt3.student_id, tuan: { listening: rlwPer.id, reading: rlwPer.id, writing: rlwPer.id } }),
       /cả 4 kỹ năng/, 'Thiếu tuần Speaking mà vẫn xếp được',
     );
-    /* LUAT-NX-MT (chủ SP 22/10): trùng tuần MT vừa tạo không còn chặn — tạo được (cuộn lại: lượt của em seed). */
-    conn.exec('BEGIN IMMEDIATE');
-    try {
-      const moi = keHoachMod.xepMoi(P.mbManager, { studentId: mt3.student_id, tuan: { listening: rlwPer.id, reading: rlwPer.id, writing: rlwPer.id, speaking: sPer.id }, force: true });
-      assert(moi?.id, 'Trùng tuần MT vừa tạo phải tạo được');
-    } finally { conn.exec('ROLLBACK'); xoaNho(); }
+    /* N130 (thay LUAT-NX-MT phần trùng tuần): tạo MT mới vào tuần đã có MT khác của HV → chặn, lý do nêu MT. */
+    assertThrows(() => keHoachMod.xepMoi(P.mbManager, { studentId: mt3.student_id, tuan: { listening: rlwPer.id, reading: rlwPer.id, writing: rlwPer.id, speaking: sPer.id }, force: true }),
+      /đã có MT/, 'N130: tạo MT trùng tuần MT khác phải bị chặn');
   });
 
   check('PR-Rc2 · Task5(a)(c) xepHangLoat: xemTruoc không ghi, phân đúng tao/doi/giu; lưu thì doi đổi tuần, giu không đổi', () => {
@@ -923,18 +919,72 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
   });
 
   /* LUAT-NX-MT (chủ SP 22/10) thay PR-MTGON: S trùng tuần đầu MT sau không chặn — L và S đổi trong một tx, MT sau giữ lịch. */
-  check('UX2 · T15 từng kỹ năng trong luuDot → LUAT-NX-MT: S trùng tuần đầu đợt sau (chưa điểm) → lưu được, MT2 giữ lịch', () => {
+  check('UX2 · T15 từng kỹ năng trong luuDot → N130: S trùng tuần đầu đợt sau → CHẶN "đã có MT2" (thay LUAT-NX-MT); L đổi riêng được; MT2 giữ lịch', () => {
     const em = hvFT(2);
     const x = week.ensurePeriod('2027-11-01');
     const y = week.ensurePeriod('2027-11-22');
     const truocX = week.ensurePeriod('2027-10-25');
     const mt85 = keHoachMod.xepMoi(P.mbManager, { studentId: em, attemptNo: 1, tuan: t4(x.id), force: true });
     const mt2 = keHoachMod.xepMoi(P.mbManager, { studentId: em, attemptNo: 2, tuan: t4(y.id), force: true });
-    keHoachMod.luuDot(P.mbManager, {
+    assertThrows(() => keHoachMod.luuDot(P.mbManager, {
       attemptId: mt85.id, force: true, kyNang: [{ skill: 'listening', periodId: truocX.id }, { skill: 'speaking', periodId: y.id }],
-    });
-    assert(tuanCua(mt85.id, 'listening').w === truocX.weekStart && tuanCua(mt85.id, 'speaking').w === y.weekStart, 'L, S phải đổi');
+    }), /đã có MT2/, 'N130: S vào tuần MT2 phải bị chặn');
+    keHoachMod.luuDot(P.mbManager, { attemptId: mt85.id, force: true, kyNang: [{ skill: 'listening', periodId: truocX.id }] });
+    assert(tuanCua(mt85.id, 'listening').w === truocX.weekStart && tuanCua(mt85.id, 'speaking').w === x.weekStart, 'L đổi, S giữ');
     assert((conn.prepare('SELECT planned_period_id p FROM assessment_attempts WHERE id = ?').get(mt2.id) as any).p === y.id, 'MT2 mất lịch');
+  });
+
+  check('N130 · dời do vắng: tuần sau đã có MT khác của HV → dời tiếp sang tuần TRỐNG kế tiếp (không chồng hai lượt MT một tuần)', () => {
+    const em = emMoiFT('N130 vang');
+    const x = week.ensurePeriod('2028-03-06'), y = week.ensurePeriod('2028-03-13');
+    const mt1 = keHoachMod.xepMoi(P.mbManager, { studentId: em, attemptNo: 1, tuan: t4(x.id), force: true });
+    keHoachMod.xepMoi(P.mbManager, { studentId: em, attemptNo: 2, tuan: t4(y.id), force: true });
+    absenceMod.baoVang(P.mbManager, mt1.id, 'listening', null, '2028-03-08');
+    assert(tuanCua(mt1.id, 'listening').w === '2028-03-20', `L vắng phải dời qua tuần MT2 sang 2028-03-20, đang ${tuanCua(mt1.id, 'listening').w}`);
+  });
+
+  check('Rà #2573 ① · N130 không lọt đường vòng: khôi phục kỹ năng vào tuần đã có MT khác → chặn; mở lại lượt huỷ mà tuần cũ đã có MT khác → lượt về "Chưa xếp"', () => {
+    const em = emMoiFT('N130 vong');
+    const x = week.ensurePeriod('2028-05-01'), y = week.ensurePeriod('2028-05-29');
+    const mt1 = keHoachMod.xepMoi(P.mbManager, { studentId: em, attemptNo: 1, tuan: t4(x.id), force: true });
+    const mt2 = keHoachMod.xepMoi(P.mbManager, { studentId: em, attemptNo: 2, tuan: t4(y.id), force: true });
+    conn.prepare(`UPDATE attempt_skills SET sit_status = 'cancelled' WHERE attempt_id = ? AND skill = 'listening'`).run(mt1.id);
+    assertThrows(() => absenceMod.restoreCancelledSkill(P.mbManager, mt1.id, 'listening', y.id, { reason: 'Khôi phục thử' }), /đã có MT2/, 'khôi phục L của MT1 vào tuần MT2');
+    attemptsMod.huyLuot(P.mbManager, mt2.id, { lyDo: 'Huỷ thử N130' });
+    conn.prepare(`UPDATE attempt_skills SET sit_status = 'scheduled', planned_period_id = ? WHERE attempt_id = ?`).run(y.id, mt1.id);   // MT1 sang tuần cũ của MT2
+    const kq = attemptsMod.reopenAttempt(P.mbManager, mt2.id);
+    const conTuan = (conn.prepare(`SELECT COUNT(*) n FROM attempt_skills WHERE attempt_id = ? AND required = 1 AND planned_period_id IS NOT NULL`).get(mt2.id) as any).n;
+    assert(kq.chuaXep === true && conTuan === 0, `mở lại MT2: ${JSON.stringify(kq)} · kỹ năng còn tuần ${conTuan}`);
+  });
+
+  check('Rà #2573 ③ · dời mốc lớp (theoMoc): MT1 dời vào tuần CŨ của MT2 được khi MT2 cũng dời đi — không lịch nửa dời, không hai MT một tuần', () => {
+    const em = emMoiFT('N130 moc');
+    const cy = (conn.prepare(`SELECT id, start_period_id FROM learning_cycles WHERE student_id = ? AND status = 'active'`).get(em) as any);
+    const sch: any = scheduleMod;
+    sch.apLichMacDinh(cy.id, null, {});
+    const tuanMt = () => (conn.prepare(`SELECT a.attempt_no n, MIN(pr.week_start) w FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id AND k.required = 1
+        JOIN report_periods pr ON pr.id = k.planned_period_id WHERE a.cycle_id = ? AND a.kind = 'mock' AND a.status != 'cancelled' GROUP BY a.id ORDER BY a.attempt_no`).all(cy.id) as any[]);
+    const truoc = tuanMt();
+    assert(truoc.length >= 2, `cần ≥ 2 MT mặc định: ${JSON.stringify(truoc)}`);
+    const lech = (Date.parse(truoc[1].w) - Date.parse(truoc[0].w)) / (7 * 864e5);
+    const bd = (conn.prepare('SELECT week_start w FROM report_periods WHERE id = ?').get(cy.start_period_id) as any).w;
+    conn.prepare('UPDATE learning_cycles SET start_period_id = ? WHERE id = ?').run(week.ensurePeriod(addDays(bd, 7 * lech)).id, cy.id);
+    const r = sch.apLichMacDinh(cy.id, null, { theoMoc: true });
+    const sau = tuanMt();
+    assert(sau[0].w === truoc[1].w && r.moved.length === truoc.length, `MT1 phải sang tuần cũ của MT2 và mọi MT dời: ${JSON.stringify({ truoc, sau, r })}`);
+    assert(new Set(sau.map((x) => x.w)).size === sau.length, `không hai MT một tuần: ${JSON.stringify(sau)}`);
+  });
+
+  check('Rà #2573 ④ · dời do vắng: 12 tuần kế đều đã có MT khác → kỹ năng "Chưa xếp lịch" (không lưu trùng) + việc QL "Xếp lại lịch"', () => {
+    const em = emMoiFT('N130 het tuan');
+    const x = week.ensurePeriod('2028-07-03');
+    const mt1 = keHoachMod.xepMoi(P.mbManager, { studentId: em, attemptNo: 1, tuan: t4(x.id), force: true });
+    for (let n = 2; n <= 13; n += 1) keHoachMod.xepMoi(P.mbManager, { studentId: em, attemptNo: n, tuan: t4(week.ensurePeriod(addDays('2028-07-03', 7 * (n - 1))).id), force: true });
+    absenceMod.baoVang(P.mbManager, mt1.id, 'listening', null, '2028-07-05');
+    const l = conn.prepare(`SELECT planned_period_id p, absence_move_count n, sit_status s FROM attempt_skills WHERE attempt_id = ? AND skill = 'listening'`).get(mt1.id) as any;
+    assert(l.p === null && l.n === 1 && l.s === 'scheduled', `L phải Chưa xếp lịch: ${JSON.stringify(l)}`);
+    const viec = ((myWorkMod.myWork(P.mbManager, { nguoi: 'tat-ca' }) as any).items as any[]).find((i) => i.key === `xep-lai-vang:${mt1.id}:listening`);
+    assert(viec && /Xếp lại lịch/.test(viec.tieuDe), `việc QL: ${JSON.stringify(viec)}`);
   });
 
   /* PR-MTa T7: bỏ kỹ năng — lý do tuỳ chọn. */

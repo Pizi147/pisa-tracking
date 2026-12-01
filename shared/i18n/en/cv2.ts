@@ -24,6 +24,8 @@ export const EN_CV_2 = {
   'Gạch chân': 'Underline',
   'Ghi Kết quả trước khi Hoàn thành.': 'Write the Result before marking Done.',
   'Chờ người phụ trách ghi Kết quả.': 'Waiting for the assignee to write the Result.',
+  'Mở danh sách học viên': 'Show student list',
+  'Thu gọn danh sách học viên': 'Collapse student list',
   'Việc này chưa có lịch họp.': 'This task has no meeting yet.',
   'Không mở được việc này.': 'Could not open this task.',
   'Người giao · Theo dõi · Lịch sử': 'Assigner · Followers · History',

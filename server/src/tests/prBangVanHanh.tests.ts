@@ -6,6 +6,7 @@
  *   VH-4  panel việc của người = số ở bảng (tab Đang quá hạn · Trễ · Đã xong).
  *   VH-5  N123: xếp A–Z kiểu Việt (tên → tên đệm → họ); bảng ra theo thứ tự đó.
  *   VH-6  quyền như tab Giáo viên: GV → 403; chi nhánh ngoài phạm vi → 403.
+ *   VH-7  PTA 02/12 A·B·C: MỘT hàm vai (`vaiNghiaVu.ts`) — vai tại chi nhánh, bài luôn GV, việc không lớp một khung, tab GV (FT + thường) = Bảng vai GV + GVCN.
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
 
@@ -14,6 +15,7 @@ export async function runPrBangVanHanhTests(t: YThucTestKit) {
   const vh: any = await import('../phanTich/vanHanh.ts');
   const dem: any = await import('../phanTich/demNghiaVu.ts');
   const nv: any = await import('../phanTich/soNghiaVu.ts');
+  const gvTab: any = await import('../phanTich/giaoVien.ts');
   const d: any = await import('../../../shared/domain/index.ts');
   const { demoToday } = await import('../demoConfig.ts');
   console.log('\nBẢNG VẬN HÀNH — sổ nghĩa vụ theo người, mọi vai (N122 · N123)');
@@ -130,6 +132,51 @@ export async function runPrBangVanHanhTests(t: YThucTestKit) {
     assert(loi(() => vh.viecVanHanh(P.coreTeacher, { cn: MB, ...k, nguoi: null })) === 403, 'GVCN không mở panel');
     assert(loi(() => vh.bangVanHanh(P.cpManager, { cn: MB, ...k })) === 403, 'Head CP không xem MB');
     assert(loi(() => vh.bangVanHanh(P.mbManager, { cn: MB, ...k })) === null, 'Head MB xem được');
+  });
+
+  check('VH-7 · PTA 02/12 A·B·C: MỘT hàm vai cho tab Giáo viên + Bảng vận hành — vai tại chi nhánh, bài luôn GV, việc không lớp một khung, tab GV = Bảng vai GV + GVCN', () => {
+    const co = (...v: string[]) => new Set(v);
+    const eq = (a: string, b: string, m: string) => assert(a === b, `${m}: ${a} ≠ ${b}`);
+    eq(vh.vaiDong('viec', 'xac_nhan_pa', co('GV'), co('Head')), 'GV', 'A: dạy ở chi nhánh + grant toàn hệ thống → Xác nhận PA là GV');
+    eq(vh.vaiDong('viec', 'xac_nhan_pa', co('Head', 'GV')), 'Head', 'A: Head ở chính chi nhánh → Head');
+    eq(vh.vaiDong('viec', 'buoc_tiep', co('GV'), co('Head')), 'Head', 'A: việc chỉ Head làm → grant toàn hệ thống vẫn Head');
+    eq(vh.vaiDong('bai', 'speaking', co(), co('Head')), 'GV', 'bài chấm của Quản trị → GV');
+    eq(vh.vaiDong('bai', 'writing1', co('Head')), 'GV', 'bài chấm của Head dạy lớp → GV');
+    /* B: việc không lớp của HV lớp FT → chỉ khung FT. */
+    const hv = conn.prepare(`SELECT e.student_id AS s, c.branch_id AS cn FROM enrollments e JOIN classes c ON c.id = e.class_id
+      WHERE c.is_fast_track = 1 AND e.id = (SELECT MAX(e2.id) FROM enrollments e2 WHERE e2.student_id = e.student_id) LIMIT 1`).get() as any;
+    const gv = P.lrTeacher.userId as number;
+    const han = d.addDaysIso(homNay, -3);
+    const q = { chiNhanh: hv.cn, tu: d.addDaysIso(homNay, -7), den: homNay, homNay, nguoi: gv };
+    const n = (khung: string) => dem.demTheoNguoiHaiLoai({ ...q, khung }).viec.get(gv)?.chua ?? 0;
+    thu(() => {
+      const truoc = { ft: n('ft'), th: n('thuong') };
+      conn.prepare(`INSERT INTO nghia_vu (loai, kieu, khoa, chi_nhanh, hoc_vien, nguoi, han_goc, han, cap_nhat) VALUES ('viec', 'cause', 'viec:vh7-khong-lop', ?, ?, ?, ?, ?, ?)`)
+        .run(hv.cn, hv.s, gv, han, han, homNay);
+      assert(n('ft') === truoc.ft + 1 && n('thuong') === truoc.th, `B: việc không lớp FT ${truoc.ft}→${n('ft')} · thường ${truoc.th}→${n('thuong')}`);
+    });
+    /* A + C: mọi chi nhánh seed, 4 tuần — tab GV (FT + thường) từng người = Bảng vận hành vai GV + GVCN. */
+    const t2 = d.mondayOfDate(homNay), tu = d.addDaysIso(t2, -21);
+    const cns = (conn.prepare('SELECT id FROM branches').all() as any[]).map((r) => r.id as number);
+    let soNguoi = 0;
+    for (const cn of cns) {
+      const b = vh.bangVanHanh(P.admin, { cn, tu, den: d.addDaysIso(t2, 6) });
+      const cong = new Map<number, number[]>();
+      for (const ct of ['ft', 'thuong']) for (const h of gvTab.phanTichGiaoVien(P.admin, { cn, ct, tu, den: t2, thang: null, v2: true }).hang) {
+        const x = cong.get(h.id) ?? [0, 0, 0];
+        for (const o of [h.chamDiem, h.viecDungHan]) if (o?.k === 'so') { x[0] += o.dung; x[1] += o.muon ?? 0; x[2] += o.chua ?? 0; }
+        cong.set(h.id, x);
+      }
+      for (const h of b.hang) {
+        const v = (k: string) => h.vai[k] ?? { dung: 0, muon: 0, chua: 0 };
+        const vb = [v('GV').dung + v('GVCN').dung, v('GV').muon + v('GVCN').muon, v('GV').chua + v('GVCN').chua];
+        if (vb.every((x) => !x)) continue;
+        soNguoi++;
+        assert(String(cong.get(h.id)) === String(vb), `cn ${cn} người ${h.id}: tab GV ${cong.get(h.id)} ≠ Bảng vận hành GV+GVCN ${vb}`);
+      }
+      for (const [id, x] of cong) if (x.some(Boolean)) assert(b.hang.some((h: any) => h.id === id && (h.vai.GV || h.vai.GVCN)), `cn ${cn} người ${id}: tab GV ${x}, Bảng vận hành không có phần GV`);
+    }
+    assert(soNguoi > 0, 'seed có người phần GV');
   });
 
   nv.MOC_TINH_TRE.ngay = mocCu;

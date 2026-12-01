@@ -93,10 +93,12 @@ export async function runPrMtGonTests(t: YThucTestKit) {
     }
   });
 
-  check('MTG-1c → LUAT-NX-MT · dời trùng tuần MT khác → lưu được', () => {
+  check('MTG-1c → N130 · dời trùng tuần MT khác → CHẶN "đã có MT1" (chủ SP 02/12 thay LUAT-NX-MT), lịch giữ nguyên', () => {
     const a = emMoi();
-    skillSch.setSkillWeek(QL, a.m2, 'listening', tuan(1).id, {});
-    assert(kn(a.m2, 'listening').planned_period_id === tuan(1).id, JSON.stringify(kn(a.m2, 'listening')));
+    const truoc = kn(a.m2, 'listening').planned_period_id;
+    let chan = '';
+    try { skillSch.setSkillWeek(QL, a.m2, 'listening', tuan(1).id, {}); } catch (e: any) { chan = String(e?.message ?? e); }
+    assert(/đã có MT1/.test(chan) && kn(a.m2, 'listening').planned_period_id === truoc, `${chan} · ${JSON.stringify(kn(a.m2, 'listening'))}`);
   });
 
   check('MTG-1d · web: không còn cờ xacNhanHuyLich / popup huỷ kết quả do dời vượt', () => {

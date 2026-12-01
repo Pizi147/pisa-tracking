@@ -28,13 +28,18 @@ export function ChipBacNho({ nhan }: { nhan: string }) {
 }
 
 /** Một vi phạm trong ô Vấn đề. */
-export type VpO = { id: number; ngay: string; ten: string; mon: string | null; soTep?: number };
+export type VpO = { id: number; ngay: string; ten: string; mon: string | null; soTep?: number;
+  /** N126 ㉖a: đã bấm "Đã xem" nhưng còn trong cửa sổ luật 3 vi phạm / 2 tuần — ở khối chờ, dấu ✓ (N98). */ daXem?: boolean;
+  /** Vừa thao tác (vd vừa bấm Đã xem) — nền nhấn tại dòng. */ vua?: boolean };
 /** Một vi phạm (dòng thời gian / danh sách) → dòng ô Vấn đề: loại ngắn (nhóm) · môn L R W S G · 📎. */
 const MON1: Record<string, string> = { listening: 'L', reading: 'R', writing1: 'W', writing2: 'W', writing: 'W', speaking: 'S', pronunciation: 'P', grammar: 'G', listening_speaking: 'L+S', reading_writing: 'R+W' };
 export const vpOCua = (v: { id: number; ngay: string; ten: string; nhom?: string | null; skill?: string | null; skills?: readonly string[]; soTep?: number }): VpO =>
   ({ id: v.id, ngay: v.ngay, ten: v.nhom || v.ten, mon: [...new Set((v.skills?.length ? v.skills : v.skill ? [v.skill] : []).map((k) => MON1[k] ?? k.slice(0, 1).toUpperCase()))].join(' ') || null, soTep: v.soTep });
 const KEP = <svg aria-hidden viewBox="0 0 16 16" className="h-[13px] w-[13px] shrink-0 fill-none stroke-current text-dim" strokeWidth={1.5}><path d="M10.5 4.5l-5 5a1.6 1.6 0 0 0 2.3 2.3l5.4-5.4a3 3 0 0 0-4.3-4.3L3.4 7.6a4.3 4.3 0 0 0 6.1 6.1l4-4" /></svg>;
 
+/* N126 ⑤: nền vi phạm đậm hơn nền dòng (dòng cũng sáng khi rê) — không lẫn vào nhau. Viết đủ tên lớp cho Tailwind. */
+const VP_NEN = 'bg-[color-mix(in_srgb,var(--accent)_22%,transparent)]';
+const VP_HOVER = 'hover:bg-[color-mix(in_srgb,var(--accent)_22%,transparent)]';
 /**
  * Ô VẤN ĐỀ (v31 a1 / b1, chủ SP 02/12 lượt 3 ý 2): nhóm có nhãn "Trong đợt xử lý · n" và "Chưa xử lý · n" (vàng); mỗi vi phạm một dòng ngày · loại · môn · 📎.
  * Bấm / Enter → hộp mô tả + tệp + Sửa · Xoá (nơi gọi — `ChiTietViPham` trong `HopNeo`). KHÔNG mở khi rê chuột: mỗi lần mở đọc chi tiết một lần (luật compute:
@@ -55,9 +60,11 @@ export function OVanDe({ nhom, dangMo, onMo, chu }: {
               <li key={v.id}>
                 <button type="button" aria-expanded={dangMo === v.id} aria-label={t('{ten} {ngay}: xem mô tả và tệp', { ten: v.ten, ngay: ngay(v.ngay) })}
                   onClick={(e) => { e.stopPropagation(); onMo(v, e.currentTarget); }}
-                  className={`-ml-1 inline-flex min-h-6 max-w-full items-center gap-1.5 whitespace-nowrap rounded border-0 px-1 text-left text-[13px] font-medium text-[color:var(--text)] max-sm:min-h-11 ${dangMo === v.id ? 'bg-[color:var(--accent-soft)]' : 'bg-transparent hover:bg-[color:var(--accent-soft)]'}`}>
+                  /* N126 ⑤: rê / focus lộ rõ là bấm được — nền + gạch chân tên + con trỏ tay. */
+                  className={`group -ml-1 inline-flex min-h-6 max-w-full cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border-0 px-1 text-left text-[13px] font-medium text-[color:var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--accent)] max-sm:min-h-11 ${dangMo === v.id ? `${VP_NEN} shadow-[inset_0_0_0_1px_var(--accent)]` : v.vua ? VP_NEN : `bg-transparent ${VP_HOVER}`}`}>
+                  {v.daXem && <span className="shrink-0 text-xs font-bold text-ok" title={t('Đã xem')}><span aria-hidden>✓</span><span className="sr-only">{t('Đã xem')}</span></span>}
                   <span className="shrink-0 text-xs font-medium tabular-nums text-dim">{ngay(v.ngay).slice(0, 5)}</span>
-                  <span className="min-w-0 truncate" title={v.ten}>{v.ten}{v.mon && <> · <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded px-0.5 align-middle text-xs font-bold tabular-nums" style={{ background: 'rgb(var(--muted-bg-rgb))' }}>{v.mon}</span></>}</span>
+                  <span className="min-w-0 truncate" title={v.ten}><span className="decoration-[color:var(--accent)] underline-offset-[3px] group-hover:underline group-focus-visible:underline">{v.ten}</span>{v.mon && <> · <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded px-0.5 align-middle text-xs font-bold tabular-nums" style={{ background: 'rgb(var(--muted-bg-rgb))' }}>{v.mon}</span></>}</span>
                   {!!v.soTep && <span role="img" aria-label={t('có tệp')}>{KEP}</span>}
                 </button>
               </li>
@@ -74,7 +81,7 @@ export function ODaXuLy31({ dong }: { dong: { nhan: string; chu: ReactNode }[] }
   if (!dong.length) return <span className="text-[13px] text-faint">–</span>;
   return (
     <span className="grid min-w-0 gap-0.5">
-      {dong.map((x) => <span key={x.nhan} className="grid grid-cols-[40px_minmax(0,1fr)] text-[13px] text-[color:var(--text)]"><span className="text-xs font-semibold text-faint">{x.nhan}</span><span className="min-w-0">{x.chu}</span></span>)}
+      {dong.map((x) => <span key={x.nhan} className="grid grid-cols-[40px_minmax(0,1fr)] items-baseline text-[13px] text-[color:var(--text)]"><span className="text-xs font-semibold text-faint">{x.nhan}</span><span className="min-w-0">{x.chu}</span></span>)}
     </span>
   );
 }
@@ -88,14 +95,15 @@ export function OBuoc31({ tom, moRieng }: { tom: TomTuyen; /** Mở dự phòng 
   if (tom.ketThuc) return <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1"><ChuoiCham chuoi={tom.chuoi} /><span className="text-[13px] text-dim">{tom.ketThucLuc ? `${t('Xong')} ${ngay(tom.ketThucLuc)}` : t('Xong')}</span></span>;
   const o = tom.dangO;
   const em = { id: tom.em, ten: '', lop: null };   // KC-3: HV của tuyến — nơi mở tự điền tên
-  const mo = o?.viec ? moViec?.(o.viec, em) ?? moRieng?.({ ...o.viec, han: o.han }, em) ?? null : null;
+  const mo = o?.viec && !o.khongQuyen ? moViec?.(o.viec, em) ?? moRieng?.({ ...o.viec, han: o.han }, em) ?? null : null;   // XM: như bước Tuyến — ngoài quyền xem thì chữ thường
   const ten = o ? dich(buocNgan(o.ten)) : '';
   return (
-    <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-      <ChuoiCham chuoi={tom.chuoi} />
+    /* N126 ⑤: chấm + tên bước luôn cùng dòng đầu (cột hẹp 1280 trước đẩy tên xuống dưới chấm → lệch đường chữ với cột khác); phần dài tự xuống dòng trong khối tên. */
+    <span className="flex min-w-0 items-baseline gap-x-2.5">
+      <span className="shrink-0"><ChuoiCham chuoi={tom.chuoi} /></span>
       {o && (
-        <span className="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-sm">
-          {mo ? <button type="button" className="link min-h-6 appearance-none border-0 bg-transparent p-0 text-left text-sm font-semibold max-sm:min-h-11" onClick={(e) => { e.stopPropagation(); mo(); }}>{ten}</button>
+        <span className="inline-flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-sm">
+          {mo ? <button type="button" className="link min-h-6 appearance-none border-0 bg-transparent p-0 text-left text-sm font-semibold underline decoration-1 underline-offset-[3px] max-sm:min-h-11" onClick={(e) => { e.stopPropagation(); mo(); }}>{ten}</button>
             : <span className="font-semibold text-[color:var(--text)]">{ten}</span>}
           {(o.laToi || o.nguoi) && <span className="whitespace-nowrap text-dim">· {o.laToi ? <b className="font-bold text-[color:var(--text)]">{t('Bạn')}</b> : o.nguoi}</span>}
           {tom.soDang > 1 && <span className="whitespace-nowrap text-xs text-faint">{t('+{n} bước', { n: tom.soDang - 1 })}</span>}
@@ -121,14 +129,14 @@ export function DongYt31({ ngayO, vanDe, daXuLy, buoc, tom, chon = false, cuoi }
   return (
     <div className="border-t first:border-t-0" style={{ borderColor: 'var(--line)' }}>
       <div role={tom ? 'button' : undefined} tabIndex={tom ? 0 : undefined} aria-expanded={tom ? mo : undefined} onClick={bat} onKeyDown={bat}
-        className={`relative grid min-h-14 grid-cols-[minmax(0,1fr)_max-content] gap-x-3 gap-y-1 px-4 py-2.5 max-sm:px-3 ${ngayO !== undefined ? LUOI_NGAY : LUOI} [@container(min-width:720px)]:items-start [@container(min-width:720px)]:gap-x-4 ${tom ? 'cursor-pointer hover:bg-[color:var(--accent-soft)]' : ''} ${mo ? 'shadow-[inset_0_-2px_0_var(--accent)]' : ''} ${chon ? 'bg-[color:var(--accent-soft)] shadow-[inset_3px_0_0_var(--accent)]' : ''}`}>
+        className={`relative grid min-h-14 grid-cols-[minmax(0,1fr)_max-content] gap-x-3 gap-y-1 px-4 py-2.5 max-sm:px-3 ${ngayO !== undefined ? LUOI_NGAY : LUOI} [@container(min-width:720px)]:items-baseline [@container(min-width:720px)]:gap-x-4 ${tom ? 'cursor-pointer hover:bg-[color:var(--accent-soft)]' : ''} ${mo ? 'shadow-[inset_0_-2px_0_var(--accent)]' : ''} ${chon ? 'bg-[color:var(--accent-soft)] shadow-[inset_3px_0_0_var(--accent)]' : ''}`}>
         {/* < 720 px (v31 b6): Ngày · (Vấn đề | Hạn) · Đã xử lý · Bước — hạn ở góc phải ngang Vấn đề; ≥ 720: một hàng theo cột. */}
         {ngayO !== undefined && <span className={`col-span-2 whitespace-nowrap pt-0.5 text-[13px] font-medium tabular-nums text-dim [@container(min-width:720px)]:col-span-1`}>{ngayO}</span>}
         <span className={`col-start-1 min-w-0 pt-0.5 ${ngayO !== undefined ? 'row-start-2' : 'row-start-1'} [@container(min-width:720px)]:col-start-auto [@container(min-width:720px)]:row-start-auto`}>{vanDe}</span>
         <span className={`col-span-2 min-w-0 pt-0.5 ${ngayO !== undefined ? 'row-start-3' : 'row-start-2'} [@container(min-width:720px)]:col-start-auto [@container(min-width:720px)]:row-start-auto [@container(min-width:720px)]:col-span-1`}>{daXuLy}</span>
         <span className={`col-span-2 min-w-0 ${ngayO !== undefined ? 'row-start-4' : 'row-start-3'} [@container(min-width:720px)]:col-start-auto [@container(min-width:720px)]:row-start-auto [@container(min-width:720px)]:col-span-1`}>{buoc}</span>
         <span className={`col-start-2 justify-self-end pt-0.5 ${ngayO !== undefined ? 'row-start-2' : 'row-start-1'} [@container(min-width:720px)]:col-start-auto [@container(min-width:720px)]:row-start-auto`}>{tom && <HanTomTuyen tom={tom} />}</span>
-        <span className={`hidden pt-1 [@container(min-width:720px)]:grid [@container(min-width:720px)]:place-items-center`}>{tom && CHEV(mo)}</span>
+        <span className={`hidden self-start pt-1 [@container(min-width:720px)]:grid [@container(min-width:720px)]:place-items-center`}>{tom && CHEV(mo)}</span>
       </div>
       {mo && tom && <div className="border-t px-4 pb-3.5 pt-2.5 max-sm:px-2.5" style={{ borderColor: 'var(--line)', background: 'color-mix(in srgb, var(--accent-soft) 38%, var(--surface))' }}><TuyenTaiHs loai={tom.loai} khoa={tom.khoa} /></div>}
       {cuoi}
@@ -154,11 +162,11 @@ export function DongLuot31({ ten, tom }: { ten: ReactNode; tom: TomTuyen }) {
   return (
     <div className="border-t" style={{ borderColor: 'var(--line)' }}>
       <div role="button" tabIndex={0} aria-expanded={mo} onClick={bat} onKeyDown={bat}
-        className={`grid min-h-12 cursor-pointer grid-cols-[minmax(0,1fr)_auto_16px] items-center gap-x-4 gap-y-1 px-4 py-2 hover:bg-[color:var(--accent-soft)] max-sm:px-3 sm:grid-cols-[180px_minmax(0,1fr)_auto_16px] ${mo ? 'shadow-[inset_0_-2px_0_var(--accent)]' : ''}`}>
+        className={`grid min-h-12 cursor-pointer grid-cols-[minmax(0,1fr)_auto_16px] items-baseline gap-x-4 gap-y-1 px-4 py-2 hover:bg-[color:var(--accent-soft)] max-sm:px-3 sm:grid-cols-[180px_minmax(0,1fr)_auto_16px] ${mo ? 'shadow-[inset_0_-2px_0_var(--accent)]' : ''}`}>
         <span className="min-w-0 text-sm font-semibold text-[color:var(--text)]">{ten}</span>
         <span className="col-span-3 min-w-0 max-sm:row-start-2 sm:col-span-1"><OBuoc31 tom={tom} /></span>
         <span className="max-sm:col-start-2 max-sm:row-start-1"><HanTomTuyen tom={tom} /></span>
-        <span className="grid place-items-center max-sm:col-start-3 max-sm:row-start-1">{CHEV(mo)}</span>
+        <span className="grid place-items-center self-start pt-0.5 max-sm:col-start-3 max-sm:row-start-1">{CHEV(mo)}</span>
       </div>
       {mo && <div className="border-t px-4 pb-3.5 pt-2.5 max-sm:px-2.5" style={{ borderColor: 'var(--line)', background: 'color-mix(in srgb, var(--accent-soft) 38%, var(--surface))' }}><TuyenTaiHs loai={tom.loai} khoa={tom.khoa} /></div>}
     </div>
@@ -166,7 +174,8 @@ export function DongLuot31({ ten, tom }: { ten: ReactNode; tom: TomTuyen }) {
 }
 
 /** Một dòng bảng lịch sử. `bac` = nhãn bậc (chip) trước `daXuLy`; `baoPh` = ngày đã báo PH (✓) hoặc chữ. */
-export type DongLs31 = { key: string; ngay: string; viPham: ReactNode; bac?: string | null; daXuLy: ReactNode; baoPh: { ngay: string } | string | null; vua?: boolean };
+export type DongLs31 = { key: string; ngay: string; viPham: ReactNode; bac?: string | null; daXuLy: ReactNode; baoPh: { ngay: string } | string | null; vua?: boolean;
+  /** N126 ㉖b: dòng của lộ trình / lớp cũ — mờ + nhãn lớp dưới ngày ('' = không rõ lớp → "Lớp cũ"). */ cu?: string };
 
 /**
  * BẢNG LỊCH SỬ VI PHẠM (v31 b1 `.ls31`): "n lần" · lọc của nơi gọi (loại · nhóm · Lộ trình | Cả lịch sử) · bảng chung `Bang` Ngày · Vi phạm · Đã xử lý · Trao đổi với PH (N108 — mockup ghi "Báo PH") (< 640 px: thẻ).
@@ -180,15 +189,21 @@ export function BangLs31({ dong, loc }: { dong: DongLs31[]; /** Lọc loại · 
       </div>
       {/* Chia cột theo % (cột chữ đầu của `Bang` là cột co giãn, còn lại 240 px → lệch) · chữ xuống dòng, không "…" (PTA rà #2450). */}
       <div className="[&_col:nth-child(1)]:!w-[22%] [&_col:nth-child(2)]:!w-[28%] [&_col:nth-child(3)]:!w-[30%] [&_col:nth-child(4)]:!w-[20%] [&_table]:!min-w-0 [&_td]:!whitespace-normal [&_td]:[overflow-wrap:anywhere]">
-      <Bang ten={t('Lịch sử vi phạm')} khung={false} khoa={(x) => x.key} hang={dong} lopHang={(x) => (x.vua ? 'bg-[color:var(--accent-soft)]' : '')}
+      <Bang ten={t('Lịch sử vi phạm')} khung={false} khoa={(x) => x.key} hang={dong} lopHang={(x) => `${x.vua ? 'bg-[color:var(--accent-soft)]' : ''} ${x.cu !== undefined ? 'group' : ''}`}
         rong={{ tieuDe: t('Chưa có vi phạm.') }}
         cot={[{ key: 'ngay', nhan: t('Ngày'), kieu: 'chu' }, { key: 'vp', nhan: t('Vi phạm'), kieu: 'chu' }, { key: 'xl', nhan: t('Đã xử lý'), kieu: 'chu' }, { key: 'ph', nhan: t('Trao đổi với PH'), kieu: 'chu' }]}
-        oCua={(x, c) => c.key === 'ngay' ? <span className="whitespace-nowrap tabular-nums">{ngay(x.ngay)}</span>
-          : c.key === 'vp' ? x.viPham
-          : c.key === 'xl' ? <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">{x.bac && <ChipBacNho nhan={x.bac} />}{x.daXuLy}</span>
-          : x.baoPh == null ? <span className="text-faint">–</span> : typeof x.baoPh === 'string' ? <span className="text-dim">{x.baoPh}</span>
-          : <span className="tabular-nums"><span aria-hidden className="text-ok">✓ </span><span className="sr-only">{t('Đã báo PH')} </span>{ngay(x.baoPh.ngay)}</span>} />
+        oCua={(x, c) => { const o = oLs(x, c.key); return x.cu === undefined ? o : c.key === 'ngay' ? <span className="grid"><span className={MO}>{o}</span><span className="text-xs text-dim">{x.cu || t('Lớp cũ')}</span></span> : <span className={MO}>{o}</span>; }} />
       </div>
     </div>
   );
+}
+
+/** N126 ㉖b: nội dung dòng lớp / lộ trình cũ mờ (nhãn lớp giữ rõ) — rê / focus vào dòng thì rõ lại (vẫn bấm được). */
+const MO = 'opacity-75 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100';
+function oLs(x: DongLs31, key: string): ReactNode {
+  return key === 'ngay' ? <span className="whitespace-nowrap tabular-nums">{ngay(x.ngay)}</span>
+          : key === 'vp' ? x.viPham
+          : key === 'xl' ? <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">{x.bac && <ChipBacNho nhan={x.bac} />}{x.daXuLy}</span>
+          : x.baoPh == null ? <span className="text-faint">–</span> : typeof x.baoPh === 'string' ? <span className="text-dim">{x.baoPh}</span>
+          : <span className="tabular-nums"><span aria-hidden className="text-ok">✓ </span><span className="sr-only">{t('Đã báo PH')} </span>{ngay(x.baoPh.ngay)}</span>;
 }

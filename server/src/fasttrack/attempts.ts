@@ -2002,14 +2002,16 @@ export function reopenAttempt(p: Principal, attemptId: number, o: { banId?: numb
     const tuan = (conn.prepare(`SELECT p.week_start FROM attempt_skills k JOIN report_periods p ON p.id = k.planned_period_id
         WHERE k.attempt_id = ? AND k.required = 1 AND k.sit_status != 'cancelled'`).all(attemptId) as any[])
       .map((r) => String(r.week_start).slice(0, 10)).sort();
-    const sai = tuan.length > 0 && (!!kiemVuot(attemptId, tuan[tuan.length - 1], tuan[0]).chan || [...new Set(tuan)].some((w) => checkWeekVsNeighbours({
-      cycleId: a.cycle_id, attemptNo: a.attempt_no, excludeAttemptId: attemptId, newWeekStart: w, kind: a.kind,
-    }).thuTu?.length));
+    /* N130 (rà #2573): tuần cũ đã có lượt MT khác của HV (`blockers`) cũng về "Chưa xếp lịch" như vướng thứ tự. */
+    const sai = tuan.length > 0 && (!!kiemVuot(attemptId, tuan[tuan.length - 1], tuan[0]).chan || [...new Set(tuan)].some((w) => {
+      const c = checkWeekVsNeighbours({ cycleId: a.cycle_id, attemptNo: a.attempt_no, excludeAttemptId: attemptId, newWeekStart: w, kind: a.kind });
+      return !!c.thuTu?.length || c.blockers.length > 0;
+    }));
     if (sai) {
       conn.prepare(`UPDATE attempt_skills SET planned_period_id = NULL, plan_source = 'manual', updated_at = ? WHERE attempt_id = ? AND required = 1 AND sit_status != 'cancelled'`)
         .run(nowIso(), attemptId);
       conn.prepare(`UPDATE assessment_attempts SET plan_source = 'manual' WHERE id = ?`).run(attemptId);
-      logSchedule(attemptId, { action: 'skill_unscheduled', reason: `${lyDo}: tuần cũ vướng thứ tự đợt — về Chưa xếp lịch`, actor: p.userId });
+      logSchedule(attemptId, { action: 'skill_unscheduled', reason: `${lyDo}: tuần cũ vướng thứ tự đợt hoặc đã có lượt MT khác — về Chưa xếp lịch`, actor: p.userId });
       cau.push(`Tuần cũ vướng thứ tự đợt — ${nhan} về "Chưa xếp lịch", điểm vẫn giữ. Xếp lại tuần cho ${nhan}.`);
     }
     if (sai || doiVuot) { recomputeCompletionWeek(attemptId, p.userId); tinhLaiMtCu(attemptId, demoToday()); }

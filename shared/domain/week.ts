@@ -40,11 +40,17 @@ export function tuanKetQuaCuaHan(han: string): string {
  * Không `sau` → hạn kỳ 1 (lúc PA bắt đầu); có → hạn kỳ đầu tiên > `sau`. `soBuoi` = TỔNG số buổi của PA (N131 ①: = 1 → kỳ 1 tuần) — MỌI nơi tính
  * hạn kỳ của một PA truyền `so_buoi` của PA (rà #2561), không tự suy.
  */
+/**
+ * SỐ NGÀY MỘT KỲ Kết quả PA — MỘT hàm cho hạn kỳ (`hanKyGhiKetQua`, `hanKe`), N90 (`hanKqPaHieuLuc`) và sổ nghĩa vụ (`obligations` — L-1, PTA 02/12):
+ * QTV2-HAN chu kỳ theo bản tại ngày bắt đầu PA (gốc 14 ngày); N131 ① PA tổng 1 buổi → 7 ngày.
+ */
+export function soNgayKyKqPa(batDau: string, soBuoi?: number | string | null): number {
+  return 7 * (Number(soBuoi) === 1 ? 1 : hanTai('ghi_kq_pa', batDau).kyTuan);
+}
+
 export function hanKyGhiKetQua(batDau: string, sau?: string | null, soBuoi?: number | string | null): string {
   const t2 = ms(mondayOfDate(batDau));
-  const motBuoi = Number(soBuoi) === 1;
-  /* QTV2-HAN: chu kỳ theo bản tại ngày bắt đầu PA (gốc 14 ngày). N131 ①: PA tổng 1 buổi → kỳ 1 tuần (ghi kết quả sau 1 tuần). */
-  const ky = 7 * (motBuoi ? 1 : hanTai('ghi_kq_pa', batDau).kyTuan);
+  const ky = soNgayKyKqPa(batDau, soBuoi);
   const k = sau ? Math.max(1, Math.floor((ms(sau) - t2 - DAY_MS) / (ky * DAY_MS)) + 1) : 1;
   return iso(t2 + (ky * k + 1) * DAY_MS);
 }
@@ -54,7 +60,7 @@ export function hanKyGhiKetQua(batDau: string, sau?: string | null, soBuoi?: num
  * hạn kỳ đầu tiên > max(hạn hiện tại, ngày ghi) — ghi sớm, muộn hay bù nhiều kỳ đều khép tới đó. `hanHienTai` null = như lúc mới bắt đầu.
  */
 export function hanKe(batDau: string, hanHienTai: string | null, ngayGhi: string, soBuoi?: number | string | null): string {
-  if (hanHienTai && ngayGhi < iso(ms(hanHienTai) - (7 * (Number(soBuoi) === 1 ? 1 : hanTai('ghi_kq_pa', batDau).kyTuan) + 1) * DAY_MS)) return hanHienTai;
+  if (hanHienTai && ngayGhi < iso(ms(hanHienTai) - (soNgayKyKqPa(batDau, soBuoi) + 1) * DAY_MS)) return hanHienTai;
   return hanKyGhiKetQua(batDau, hanHienTai && hanHienTai > ngayGhi ? hanHienTai : ngayGhi, soBuoi);
 }
 

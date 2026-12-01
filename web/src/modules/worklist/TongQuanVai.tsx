@@ -21,6 +21,7 @@ import {
   laViec, mucHan, ngay, tenMonNgan, tuanLich, loaiTq, maTranLop, nhanLoaiTq, nhomTheoGv, quaHanCuaGv, tabCuaViec, type CotLop, type HangLop, type KhoaChip, type TheYeuCauDto,
 } from '@shared/domain/index.ts';
 import { dich, donViHv, t } from '@shared/i18n/index.ts';
+import { lamTaiCho } from '../congViec/lamTaiCho.ts';
 
 /**
  * NHẸ HƠN PR-3 — TỔNG QUAN "Hôm nay có gì bất thường?" (mockup `thiet-ke/v23/tong-quan.html` T1–T4 + đặc tả 2026-11-22 mục 3, 6.1–6.3).
@@ -93,7 +94,8 @@ function PanelDsViec({ tieuDe, phu, nhom, chan, onDong }: { tieuDe: string; phu?
       </QuayLaiPanel.Provider>
     );
   }
-  const moDuoc = (x: Dong) => x.mine || x.ownerId === null || !!x.lamThay || x.group === 'score';
+  /* XM KC-2 (N88, N126 ⑬): như Công việc — MỌI việc làm tại chỗ được (`lamTaiCho`) mở CÙNG panel thật — không còn xét `lamThay`; không quyền thì panel chỉ đọc / máy chủ chặn khi lưu (không còn đưa sang trang Công việc). */
+  const moDuoc = (x: Dong) => lamTaiCho(x) || x.group === 'score';
   return (
     <KhungPanel rong="viec" tieuDe={tieuDe} phu={phu} onDong={onDong}
       chan={{ huy: null, chinh: <Link to={chan.to} className="btn min-h-[44px] sm:min-h-[36px]">{chan.nhan} ›</Link> }}>

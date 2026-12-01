@@ -231,7 +231,7 @@ export async function runHoSoHocVienTests(t: YThucTestKit) {
     v = f(PA({ status: 'planned', actionDue: '2026-08-25', actionOverdue: true }));
     assert(v.loai === 'ghi-ket-qua' && v.text === 'Kết quả PA' && v.due === '2026-08-25' && v.overdue === true, `ghi kết quả: ${JSON.stringify(v)}`);
     v = f(PA({ status: 'completed', completedOn: '2026-08-20' }));
-    assert(v.loai === 'da-xong' && v.text === 'Đã kết thúc' && v.due === '2026-08-20' && v.overdue === false, `đã xong: ${JSON.stringify(v)}`);
+    assert(v.loai === 'da-xong' && v.text === 'Xong' && v.due === '2026-08-20' && v.overdue === false, `đã xong: ${JSON.stringify(v)}`);
     assert(domain.dangChay({ status: 'planned' }) && domain.dangChay({ status: 'started' }) && !domain.dangChay({ status: 'completed' }), 'dangChay: planned/started');
   });
 
