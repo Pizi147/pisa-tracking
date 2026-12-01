@@ -2430,8 +2430,7 @@ CREATE TABLE IF NOT EXISTS viec_han_lan (
   id INTEGER PRIMARY KEY, loai TEXT NOT NULL, viec_id INTEGER NOT NULL, han_cu TEXT, han_moi TEXT NOT NULL,
   mac_dinh INTEGER NOT NULL DEFAULT 0,   -- 1 = về hạn mặc định
   boi INTEGER REFERENCES users(id), luc TEXT NOT NULL,
-  nguoi_cu INTEGER, ngay TEXT,           -- SỔ NGHĨA VỤ (chủ SP 10/11): dòng `chuyen_lop:*` — người giữ việc lớp cũ + ngày chuyển (cases/hanChuyenLop.ts)
-  nguoi_moi INTEGER                      -- N83 (PTA 01/12): dòng `cho_chuyen` — người nhận đã chọn tay lúc chuyển lớp (NULL = chọn theo lớp lúc bàn giao)
+  nguoi_cu INTEGER, ngay TEXT            -- SỔ NGHĨA VỤ (chủ SP 10/11): dòng `chuyen_lop:*` — người giữ việc lớp cũ + ngày chuyển (cases/hanChuyenLop.ts)
 );
 CREATE INDEX IF NOT EXISTS idx_viec_han_lan ON viec_han_lan(loai, viec_id);
 -- GV-1 (N58, chủ SP 20/11): GIAO VIỆC LIÊN PHÒNG BAN. Khoá việc = (loai, ref_id): loai bao_ph (viec_bao_ph) · phoi_hop (sos_coordination_actions) ·

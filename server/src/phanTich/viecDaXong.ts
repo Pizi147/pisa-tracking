@@ -91,7 +91,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
        FROM mini_test m JOIN students s ON s.id = m.student_id LEFT JOIN classes l ON l.id = ${lopEm('m.student_id', 'NULL')}
       WHERE s.branch_id ${CN_IN} AND m.ty_le IS NOT NULL AND m.ghi_luc IS NOT NULL AND m.han BETWEEN ? AND ?`,
   ).all(json, c.tu, c.cuoi) as any[];
-  const giu = nguoiGiuMiniTest(mini.map((m) => ({ id: m.id, nhom: m.nhom_bo_tro, lop: m.lop ?? null, owner: m.chu ?? null, han: m.han, sid: m.hv })));
+  const giu = nguoiGiuMiniTest(mini.map((m) => ({ id: m.id, nhom: m.nhom_bo_tro, lop: m.lop ?? null, owner: m.chu ?? null })));
   for (const m of mini) them({ ...lopCua(m), owner: giu.get(m.id) ?? null, han: m.han, xong: ngayTheoGioVN(m.ghi_luc) },
     { key: `minitest:${m.id}`, group: 'mini_test', tieuDe: 'Ghi Mini Test', href: duongHoSoHocVien(m.hv) });
 

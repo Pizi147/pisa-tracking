@@ -510,7 +510,7 @@ export function hocLai(p: Principal, studentId: number, o: {
     }
     datLaiHanCase(studentId, date);
     /* CV-LOI: Học lại (lớp mới hoặc khôi phục lớp cũ) — Case chưa có người phụ trách của em gán theo lớp đang học, cùng giao dịch. */
-    ganChuCaseThieu({ studentIds: [studentId], actorId: p.userId, luc: nowIso(), ngay: date });
+    ganChuCaseThieu({ studentIds: [studentId], actorId: p.userId, luc: nowIso() });
     const journeyId = addJourney({
       studentId, cycleId, eventType: 'resume', eventDate: date, title: 'Học lại',
       detail: [lyDo, lopMoi ? `sang lớp ${lopMoi.code}` : null].filter(Boolean).join(' — ') || null, createdBy: p.userId,

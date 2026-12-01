@@ -437,7 +437,8 @@ export function NutHoSoEm({ id, xemHoSo, ds, coTheBaoCase, onThemCase }: {
   if (xemHoSo === false && !coTheBaoCase) return null;
   return (
     <div className="flex justify-end gap-2 border-t pt-3 max-sm:w-full" style={{ borderColor: 'var(--line)' }}>
-      {xemHoSo !== false && <Link className={`${NUT} no-underline`} to={duongHoSoHocVien(id)} state={{ ds }}>{t('Hồ sơ HV ›')}</Link>}
+      {/* Chủ SP 02/12: một nút nổi — "Hồ sơ HV ›" là nút chính (như "Xem chi tiết" ở tóm tắt kỹ năng), "+ Case" nút thường. */}
+      {xemHoSo !== false && <Link className={`${NUT} btn-primary no-underline`} to={duongHoSoHocVien(id)} state={{ ds }}>{t('Hồ sơ HV ›')}</Link>}
       {coTheBaoCase && <button type="button" className={NUT} onClick={onThemCase}>+ Case</button>}
     </div>
   );

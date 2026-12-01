@@ -5230,7 +5230,6 @@ check('Sửa được bảng quyền theo vai, và không tự khoá mình ra ng
   assert(log.n >= 2, `Chỉ ghi được ${log.n} dòng nhật ký cho việc sửa quyền`);
 });
 
-const { caseCoBuocQuaHan } = await import('../cases/hanChuyenLop.ts');
 check('Chuyển lớp khi còn case dở thì BẮT BUỘC có thông tin bàn giao', () => {
   const row = conn
     .prepare(
@@ -5260,9 +5259,6 @@ check('Chuyển lớp khi còn case dở thì BẮT BUỘC có thông tin bàn g
 
   /* Có ghi chú và người nhận thì chuyển được, và case đổi người phụ trách. */
   const receiver = (conn.prepare(`SELECT id FROM users WHERE status='active' ORDER BY id LIMIT 1`).get() as any).id;
-  /* N83 (PTA 01/12): Case còn bước quá hạn trước ngày chuyển ở lại người cũ (chờ chuyển — `banGiaoCaseCho`), không sang người nhận. */
-  const quaHan = caseCoBuocQuaHan(brief.cases.map((c: any) => c.id), demoToday());
-  const chuTruoc = new Map(brief.cases.map((c: any) => [c.id, (conn.prepare('SELECT owner_user_id u FROM sos_cases WHERE id = ?').get(c.id) as any).u]));
   /* PR-LT: `target` có thể là lớp Fast Track (Q7) — truyền sẵn mucTieu để không vỡ nếu rơi đúng trường hợp đó. */
   students.transferStudent(P.admin, row.sid, target, demoToday(), 'Đổi lớp', {
     note: 'HV đang dở phương án Reading, tuần sau có buổi tutor.',
@@ -5271,10 +5267,7 @@ check('Chuyển lớp khi còn case dở thì BẮT BUỘC có thông tin bàn g
   for (const c of brief.cases) {
     const now = conn.prepare('SELECT owner_user_id, status FROM sos_cases WHERE id = ?').get(c.id) as any;
     if (now.status !== 'done') {
-      if (quaHan.has(c.id) && chuTruoc.get(c.id) !== receiver) {
-        assert(now.owner_user_id === chuTruoc.get(c.id) && conn.prepare(`SELECT 1 FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id = ?`).get(c.id),
-          `Case ${c.id} còn bước quá hạn phải ở lại người cũ + chờ chuyển`);
-      } else assert(now.owner_user_id === receiver, `Case ${c.id} không được bàn giao sang người nhận`);
+      assert(now.owner_user_id === receiver, `Case ${c.id} không được bàn giao sang người nhận`);
     }
   }
   /* Và ghi chú bàn giao nằm trong hành trình của em, không biến mất. */

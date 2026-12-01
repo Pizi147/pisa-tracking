@@ -1,5 +1,5 @@
 import { O_CHO_TU_SQL, capNhatConOCho } from '../fasttrack/conOCho.ts';
-import { caseCoBuocQuaHan, datLaiHanKhiChuyenLop } from '../cases/hanChuyenLop.ts';
+import { datLaiHanKhiChuyenLop } from '../cases/hanChuyenLop.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import {
@@ -8,7 +8,7 @@ import {
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, notFound, nowIso } from '../util.ts';
-import { ganChuCaseThieu, henChuyenCase } from '../cases/owner.ts';
+import { ganChuCaseThieu } from '../cases/owner.ts';
 import { sauDoiChiNhanhEm } from '../worklist/giaoViec.ts';
 import { seGiaoChuyenLop } from './lienPhongBan.ts';
 import { can, require_, type Principal } from '../permissions.ts';
@@ -390,7 +390,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
         .run(d.sid, d.toClassId, d.ngay, nowIso());
       conn.prepare('UPDATE students SET branch_id = ? WHERE id = ?').run(toClass.branch_id, d.sid);
       /* CV-LOI: Case chưa có người phụ trách của em → gán theo lớp mới (GV môn → GVCN), cùng giao dịch, có lịch sử. */
-      ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay });
+      ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso() });
       /* GV-1 (N58, 2 · 7): em đổi lớp → người theo dõi `gvcn` theo GVCN lớp mới; người được giao hết vai ở chi nhánh mới → việc về người theo luật. */
       sauDoiChiNhanhEm([d.sid], p.userId);
       addJourney({
@@ -430,7 +430,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     .run(d.sid, d.toClassId, d.ngay, nowIso());
   conn.prepare('UPDATE students SET branch_id = ? WHERE id = ?').run(toClass.branch_id, d.sid);
   /* CV-LOI: Case chưa có người phụ trách của em → gán theo lớp mới (GV môn → GVCN), cùng giao dịch, có lịch sử. */
-  ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay });
+  ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso() });
   /* GV-1 (N58, 2 · 7): em đổi lớp → người theo dõi `gvcn` theo GVCN lớp mới; người được giao hết vai ở chi nhánh mới → việc về người theo luật. */
   sauDoiChiNhanhEm([d.sid], p.userId);
 
@@ -504,13 +504,10 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
 
   if (d.nguoiNhan) {
     const doiChu: { caseId: number; nguoiCu: number | null }[] = [];
-    /* N83 (chủ SP 02/12, PTA 01/12): Case còn bước quá hạn trước ngày chuyển → GV cũ giữ, chuyển khi bước đó xong (`banGiaoCaseCho`). */
-    const giu = caseCoBuocQuaHan(Object.keys(d.nguoiNhan).map(Number), d.ngay);
     for (const [caseIdStr, userId] of Object.entries(d.nguoiNhan)) {
       const caseId = Number(caseIdStr);
       const c = conn.prepare('SELECT owner_user_id FROM sos_cases WHERE id = ? AND status != \'done\'').get(caseId) as any;
       if (!c) continue;
-      if (giu.has(caseId) && c.owner_user_id != null && c.owner_user_id !== userId) { henChuyenCase([{ caseId, nguoiCu: c.owner_user_id, moc: d.ngay, nguoiMoi: userId }], p.userId); continue; }
       conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ?').run(userId, nowIso(), caseId);
       conn
         .prepare(
@@ -745,7 +742,7 @@ export function apDungCaLop(p: Principal, o: {
     }
   }
   /* CV-LOI: Case chưa có người phụ trách của các em → gán theo lớp mới, cùng giao dịch (ponytail: một lô ≤ cỡ một lớp, dưới trần 900 tham số). */
-  ganChuCaseThieu({ studentIds: o.dongs.map((d) => d.sid), actorId: p.userId, luc: now, ngay: o.ngay });   // N83: mốc = ngày chuyển của lô
+  ganChuCaseThieu({ studentIds: o.dongs.map((d) => d.sid), actorId: p.userId, luc: now });
   /* GV-1 (N58, 2 · 7): như chuyển lớp một em — cả lô một lượt. */
   sauDoiChiNhanhEm(o.dongs.map((d) => d.sid), p.userId);
 

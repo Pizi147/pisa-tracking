@@ -4,7 +4,6 @@
  * Chỉ thêm cột (chạy lại không làm gì); dữ liệu cũ để NULL (không đoán ngày) — "Việc đúng hạn" không tính việc đã xong mà không có ngày xong.
  */
 import { demoToday } from '../demoConfig.ts';
-import { banGiaoCaseCho } from '../cases/hanChuyenLop.ts';
 
 export function migratePrNgayXong0711(conn: any, applied: string[]) {
   if (conn.prepare(`SELECT 1 FROM pragma_table_info('sos_cases') WHERE name = 'mo_ta_luc'`).get()) return;
@@ -17,9 +16,6 @@ export function migratePrNgayXong0711(conn: any, applied: string[]) {
  * Một câu, chỉ ghi khi đổi.
  */
 export function capNhatMoTaLuc(conn: any, caseId: number): void {
-  /* N83: `RETURNING` cờ "chờ chuyển" trong cùng câu (0 câu thêm) — Mô tả / Xác nhận Case GV cũ giữ vừa xong → Case về GV mới ngay. */
-  const r = conn.prepare(`UPDATE sos_cases SET mo_ta_luc = CASE WHEN mo_ta_luc IS NULL THEN ? END WHERE id = ?
-      AND (mo_ta_luc IS NULL) = EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sos_cases.id AND ci.role = 'primary')
-      RETURNING mo_ta_luc, EXISTS (SELECT 1 FROM viec_han_lan h WHERE h.loai = 'cho_chuyen' AND h.viec_id = sos_cases.id) AS cho`).all(demoToday(), caseId) as any[];
-  if (r[0]?.mo_ta_luc && r[0].cho) banGiaoCaseCho([caseId]);
+  conn.prepare(`UPDATE sos_cases SET mo_ta_luc = CASE WHEN mo_ta_luc IS NULL THEN ? END WHERE id = ?
+      AND (mo_ta_luc IS NULL) = EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sos_cases.id AND ci.role = 'primary')`).run(demoToday(), caseId);
 }

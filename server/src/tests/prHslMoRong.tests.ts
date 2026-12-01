@@ -22,6 +22,8 @@ export async function runPrHslMoRongTests(t: YThucTestKit) {
     const ft = docSach('web/src/modules/classes/BangHoSoLop.tsx');
     const thuong = docSach('web/src/modules/classes/BangDiemLopThuong.tsx');
     const nut = than(ft, 'NutHoSoEm');
+    /* Chủ SP 02/12: một nút nổi — "Hồ sơ HV ›" là nút chính (btn-primary), "+ Case" nút thường. */
+    assert(/btn-primary[^\n]*duongHoSoHocVien\(/.test(nut) && !/btn-primary[^\n]*\+ Case/.test(nut), '"Hồ sơ HV ›" phải là nút chính, "+ Case" nút thường');
     assert(/duongHoSoHocVien\(/.test(nut) && nut.includes("t('Hồ sơ HV ›')") && /coTheBaoCase\s*&&/.test(nut), 'NutHoSoEm phải có link hồ sơ + "+ Case" theo quyền');
     /* GV-CU-BO-TRO [XM-2]: máy chủ `xemHoSo: false` (hồ sơ 403) → không link "Hồ sơ HV ›" — nút mới lẫn tóm tắt kỹ năng / môn. */
     assert(/xemHoSo !== false && <Link/.test(nut) && /r\.xemHoSo !== false && <Link/.test(than(ft, 'TomTatKn')) && /s\.xemHoSo !== false && <Link[^\n]*Hồ sơ HV/.test(than(thuong, 'MoRongThuong')),

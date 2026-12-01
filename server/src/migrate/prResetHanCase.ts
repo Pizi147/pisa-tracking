@@ -43,7 +43,7 @@ export function themCotHanThemPa(conn: any, applied: string[]) {
  * Việc tuyến Case còn mở đã quá hạn tại `homNay` + PA có hạn trước mốc Kết quả PA (chỉ đọc) — mỗi dòng: loai, id, hạn hiệu lực cũ.
  * `caseIds` (chuyển lớp, `cases/hanChuyenLop.ts`): MỌI việc còn mở của các Case đó, mọi hạn; không Mini Test.
  */
-export function viecCaseQuaHan(conn: any, homNay: string, caseIds?: readonly number[], /** N83: chỉ bước tuyến Case (bỏ câu Kết quả PA). */ chiCase = false): { loai: Loai; id: number; han: string }[] {
+export function viecCaseQuaHan(conn: any, homNay: string, caseIds?: readonly number[]): { loai: Loai; id: number; han: string }[] {
   const out: { loai: Loai; id: number; han: string }[] = [];
   const theoCase = caseIds ? JSON.stringify(caseIds) : null;
   for (const r of conn.prepare(
@@ -66,7 +66,6 @@ export function viecCaseQuaHan(conn: any, homNay: string, caseIds?: readonly num
     const han = hanThemPa(r);
     if (han && (theoCase || han < homNay)) out.push({ loai: 'reset_case:han_them_pa', id: r.id, han });
   }
-  if (chiCase && theoCase) return out;
   /* Kết quả PA: cùng điều kiện nghĩa vụ chưa ghi của `dung-han-cap-nhat` (metrics `obligations`) ⊇ dòng Công việc; hạn trước mốc riêng. */
   for (const r of conn.prepare(
     `SELECT iv.id, iv.action_due AS han FROM case_interventions iv

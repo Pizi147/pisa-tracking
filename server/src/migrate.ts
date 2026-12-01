@@ -147,7 +147,6 @@ import { migratePrTlNapBai } from './migrate/prTlNapBai.ts';
 import { migratePrGiamDoc0611h } from './migrate/prGiamDoc0611h.ts';
 import { migratePrNgayXong0711 } from './migrate/prNgayXong0711.ts';
 import { migratePrNghiaVu } from './migrate/prNghiaVu.ts';
-import { migratePrChoChuyen } from './migrate/prChoChuyen.ts';
 import { migratePrPaTrung0711 } from './migrate/prPaTrung0711.ts';
 import { migratePrWLech } from './migrate/prWLech.ts';
 import { migratePrK316 } from './migrate/prK316.ts';
@@ -628,8 +627,6 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrCvM2(conn, applied));
   /* PR Theo dõi việc (PTA 02/12): bảng viec_khoa — id cho việc chấm / Báo cáo PH (người theo dõi + Nhật ký). */
   buoc(() => migratePrTheoDoiViec(conn, applied));
-  /* N83 (PTA 01/12): cột viec_han_lan.nguoi_moi — người nhận đã chọn của Case chờ chuyển. */
-  buoc(() => migratePrChoChuyen(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };
