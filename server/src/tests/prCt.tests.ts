@@ -1080,12 +1080,14 @@ export async function runPrCtTests(t: YThucTestKit) {
     assert(cn.loai === 'sap' && cn.lopNguon.id === n7 && cn.lopDich.id === d7 && cn.tuan === TUAN[0] && cn.nguoiRaLenh && cn.banGiao.soMon === 4 && cn.banGiao.daGhi === 1 && cn.banGiao.daXacNhan === false, JSON.stringify(cn));
     assert(cn.nut.join() === 'ban-giao', `GVCN: ${cn.nut}`);
     assert(bm.nut.join() === '' && bm.mon === null, `GVBM đã ghi môn L → không nút: ${bm.nut} ${JSON.stringify(bm.mon)}`);
-    assert(ql.nut.join() === 'huy-lenh', `QL: ${ql.nut}`);
+    /* VH3 (N64): QL lớp nguồn làm thay Bàn giao mọi lúc — nút Bàn giao không chờ quá hạn GVCN. Trước: chỉ 'huy-lenh'. */
+    assert(ql.nut.join() === 'ban-giao,huy-lenh', `QL: ${ql.nut}`);
     const e2 = em7[5];
     const bm2 = profileSvc.studentProfile(l7, e2).dai;
     assert(bm2.nut.includes('ban-giao-mon') && bm2.mon.ma === 'listening', `GVBM chưa ghi môn L: ${bm2.nut}`);
     assert(!profileSvc.studentProfile(g7, e2).dai.nut.includes('huy-lenh'), 'GVCN không có nút Huỷ quyết định');
-    assert(!profileSvc.studentProfile(P.mbManager, e2).dai.nut.includes('ban-giao'), 'QL (còn hạn, có GVCN) không có nút Bàn giao');
+    /* VH3 (N64): QL làm thay mọi lúc như máy chủ `quyenBanGiao`. Trước: QL còn hạn GVCN không có nút. */
+    assert(profileSvc.studentProfile(P.mbManager, e2).dai.nut.includes('ban-giao'), 'QL (còn hạn, có GVCN) có nút Bàn giao — làm thay (N64)');
     conn.prepare('UPDATE lenh_chuyen_lop SET loi = ? WHERE id = ?').run('Lớp chuyển đến đã kết thúc', lenh7[6].id);
     assert(profileSvc.studentProfile(P.mbManager, em7[6]).dai.loi === 'Lớp chuyển đến đã kết thúc' && profileSvc.studentProfile(g7, em7[6]).dai.loi === null, 'lỗi chỉ Quản lý thấy');
     conn.prepare('UPDATE lenh_chuyen_lop SET loi = NULL WHERE id = ?').run(lenh7[6].id);

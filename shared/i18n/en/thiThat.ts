@@ -41,6 +41,8 @@ export const EN_THI_THAT = {
   'OVR dưới Target → Fail; OVR đạt: kỹ năng GV dạy trên Target → Exceed, còn lại → Đạt. KN dưới Target: điểm kỹ năng dưới Target, kể cả HV OVR đạt (cột riêng, không cộng vào Exceed · Đạt · Fail).': 'OVR below Target → Fail; OVR met: skill this teacher taught above Target → Exceed, otherwise → Pass. Skill below Target: skill band below Target, even when OVR is met (separate column, not part of Exceed · Pass · Fail).',
   /* N126 ⑫ (vh3): Bước tiếp — thi tiếp + kỹ năng học */
   'Thi tiếp': 'Next exam',
+  'HV đang ở Lưu trữ — học lại:': 'Student is archived — to resume:',
+  'Quay lại học ở hồ sơ HV ›': 'Resume from the student profile ›',
   'Khi lưu': 'On save',
   'Kỹ năng học': 'Skills to study',
   'Thi tiếp: {x}': 'Next exam: {x}',
