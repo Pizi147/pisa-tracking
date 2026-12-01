@@ -9,8 +9,7 @@ export const EN_AUDIT_UI_A1 = {
     'As of today, not by period. Tasks come from Tasks. Click to open the matching list. Conduct & SOS: only tasks with a deadline.',
   'Số môn đang dạy. Bấm tên GV để tô các ô của GV đó ở bảng lớp. Cách đếm: mỗi môn của một lớp là 1 — W1, W2 tính riêng; dạy L và R một lớp = 2. Lớp Pre FOU: GVCN dạy luôn = 1. Đếm người đang dạy hôm nay — ô chờ đổi tính từ tuần hiệu lực.':
     'Subjects taught. Click a teacher to highlight their slots in the class table. Counting: each subject of a class is 1 — W1 and W2 count separately; teaching L and R in one class = 2. Pre FOU class: the homeroom teacher also teaches = 1. Counts who teaches today — pending changes count from their effective week.',
-  'Số lớp chủ nhiệm. Bấm tên GV để tô các lớp GV đó chủ nhiệm. Đếm GVCN hôm nay — ô chờ đổi tính từ tuần hiệu lực.':
-    "Homeroom classes. Click a teacher to highlight the classes they are homeroom teacher of. Counts today's homeroom teachers — pending changes count from their effective week.",
+  'Số lớp chủ nhiệm hôm nay; bấm tên GV để tô lớp của GV đó.': 'Core-teacher classes today; click a teacher to highlight their classes.',
   'khôi phục được trong 30 ngày': 'can be restored within 30 days',
   'Chấm S': 'Grades S',
 };
