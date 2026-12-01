@@ -146,6 +146,9 @@ export function useChoHoanTac(con: boolean) {
  * `<main>` (trừ thanh trên). Điện thoại: thẻ thay chỗ danh sách, nơi gọi có "‹ Công việc".
  */
 export const KhungTaiCho = createContext(false);
+/** ĐB-2 (N101 + N115 "bấm bước → panel 60 %"): panel VIỆC mở từ hồ sơ lớp / HV (thanh Việc cần làm, tab Ý thức, Báo cáo PH, Bàn giao) rộng 60vw như Công việc (≥ 1024; dưới đó như cũ).
+ *  Nơi gọi bọc đúng vùng mở panel việc — panel khác (Thông tin lớp, thêm HV…) và hộp lồng trong (`longTrong`) giữ bề rộng riêng. */
+export const PanelViec60 = createContext(false);
 /**
  * UI-HO-SO-HV-2: panel đặt THẲNG trong một cột của trang (cột Case & PA hồ sơ HV — Case A + form tại chỗ): như `KhungTaiCho` nhưng không vỏ thẻ, không ✕
  * (nơi gọi giữ khối luôn mở; ‹ / Huỷ / Esc về view trước), không dòng loại "VIỆC", không dòng em · lớp (đang ở chính hồ sơ em), cao theo nội dung.
@@ -276,7 +279,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   /* M6 6b-2 (khu K D6): một chuỗi view một bề rộng — panel trong chuỗi `XemCha` lấy bề rộng của chuỗi khi không tự đặt. */
   const chuoi = useContext(XemCha);
   const rong = rongRieng ?? chuoi?.rong ?? 'viec';
-  const la720 = rong === 'so720';   // SO-720: không nền mờ, không khoá cuộn trang, cao hết như panel Công việc
+  const la720 = rong === 'so720';
+  const rong60 = useContext(PanelViec60) && !longTrong;   // SO-720: không nền mờ, không khoá cuộn trang, cao hết như panel Công việc
   const laBang = rong === 'bang' || rong === 'vua' || rong === 'so' || rong === 'viet' || la720;
   const top = useDayThanhTren();
   /* NEN-PANEL (K12): panel ngoài cùng của việc — ô `useNhap` còn chữ → coi là đang sửa như `chan.daSua`. */
@@ -528,7 +532,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     /* NHẸ HƠN (v23): khung bắt đầu NGAY DƯỚI thanh menu (menu không bị phủ), tới đáy. */
     <div className={`fixed inset-x-0 !mt-0 ${z} flex justify-end`} style={{ top, bottom: 'var(--ban-phim, 0px)' }} role="dialog" aria-modal="true" aria-label={tieuDe}>
       <div className="absolute inset-0 bg-black/60" onClick={dong} />
-      <div ref={khung} tabIndex={-1} data-pn={rong === 'toan' ? undefined : laBang ? 'bang' : 'viec'} className={`relative flex h-full w-full flex-col rounded-none border-l shadow-2xl -outline-offset-2 ${rong === 'toan' ? 'max-w-[1440px]' : rong === 'viet' ? 'sm:w-[960px] sm:max-w-full' : 'sm:w-[720px] sm:max-w-full'} ${rong === 'toan' ? '' : rong === 'viet' ? 'lg:w-[960px]' : 'lg:w-[720px]'}`}
+      <div ref={khung} tabIndex={-1} data-pn={rong === 'toan' ? undefined : laBang ? 'bang' : 'viec'} className={`relative flex h-full w-full flex-col rounded-none border-l shadow-2xl -outline-offset-2 ${rong === 'toan' ? 'max-w-[1440px]' : rong === 'viet' ? 'sm:w-[960px] sm:max-w-full' : 'sm:w-[720px] sm:max-w-full'} ${rong === 'toan' ? '' : rong60 ? 'lg:w-[60vw]' : rong === 'viet' ? 'lg:w-[960px]' : 'lg:w-[720px]'}`}
         style={{ background: 'var(--surface)', borderColor: 'var(--line-strong)' }}>
         {/* HD3-1 (15 mục 8.3): "?" nổi trên nền mờ, sát mép trái panel, cùng dáng "?" thanh trên — "?" thanh trên bị panel che. ≥ 640 px (375 panel phủ hết). */}
         {nutHd && rong !== 'toan' && (
