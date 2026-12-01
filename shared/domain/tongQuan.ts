@@ -226,7 +226,9 @@ export function mucCuaViec(it: { group: string; key: string; kind?: string | nul
  * (`caDong`: Xác nhận PA cùng lúc, Nhập điểm theo tuần). Số trên badge / đầu mục đếm đúng các dòng này.
  */
 export function dongTab<T extends { studentId: number | null; con?: readonly T[] | null }>(ds: readonly T[], caDong: (it: T) => boolean = () => false): T[] {
-  return ds.flatMap((it) => (it.con?.length && !caDong(it) && it.con.every((c) => c.studentId !== null && c.studentId === it.con![0].studentId) ? [...it.con] : [it]));
+  /* YT-3 (N91): việc chính "SOS · {HV}" giữ dòng (việc con lồng dưới) dù mọi việc con cùng một HV — không làm phẳng như dòng gộp một em. */
+  const laCha = (it: T) => String((it as { key?: unknown }).key ?? '').startsWith('sos_cha:');
+  return ds.flatMap((it) => (it.con?.length && !caDong(it) && !laCha(it) && it.con.every((c) => c.studentId !== null && c.studentId === it.con![0].studentId) ? [...it.con] : [it]));
 }
 export type MucTab<T> = { key: string; label: string; items: T[]; /** Số dòng quá hạn trong mục (đầu mục "n quá hạn"). */ quaHan: number };
 /** Chia dòng của một tab theo mục (thứ tự `MUC_CV`); trong mục theo `soSanhDongViec` (CV-M1, N109 ⑤: Khẩn → lớp → quá hạn → hạn). */

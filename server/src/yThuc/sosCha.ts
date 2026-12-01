@@ -197,20 +197,22 @@ export function boTheoDoiCha(p: Principal, attemptId: number, uid: number): ChaS
  * (chưa Hoàn thành, còn việc con mở) và người phụ trách (GVCN) KHÔNG còn việc con nào của mình (việc GVCN chờ chưa giao ai) — có việc con thì chính dòng việc con là
  * việc của họ, không cộng thêm dòng việc chính (N91: không nhân đôi nghĩa vụ / chuông). Không vào sổ nghĩa vụ (việc con đã tính).
  */
-export function dongChaCongViec(classIds: readonly number[]): { attemptId: number; studentId: number; ten: string; classId: number; han: string | null; hanChon: string | null; conMo: number }[] {
+/* YT-3 (N91 một mô hình, PTA 02/12): `caCoConGvcn` → cả lượt mà GVCN CÒN việc con của mình — dòng "SOS · HV" luôn là việc chính, việc con của GVCN lồng dưới (`con`),
+   đếm theo việc con (`donViDem`) nên không nhân đôi. Không cờ: như cũ (chỉ lượt GVCN đã hết việc con). */
+export function dongChaCongViec(classIds: readonly number[], caCoConGvcn = false): { attemptId: number; attemptNo: number; studentId: number; ten: string; classId: number; han: string | null; hanChon: string | null; conMo: number }[] {
   if (!classIds.length) return [];
   return (db().prepare(
-    `SELECT a.id, a.student_id AS sid, s.full_name AS ten, e.class_id, vc.han_chon, (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS sos_luc, ${CON_MO} AS con_mo
+    `SELECT a.id, a.attempt_no, a.student_id AS sid, s.full_name AS ten, e.class_id, vc.han_chon, (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS sos_luc, ${CON_MO} AS con_mo
        FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.archived_at IS NULL
        JOIN enrollments e ON e.student_id = a.student_id AND e.status = 'active' AND e.class_id IN (SELECT value FROM json_each(?1))
        LEFT JOIN viec_sos_cha vc ON vc.attempt_id = a.id
       WHERE COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled' AND vc.xong_luc IS NULL
         AND EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AND NOT ${LUOT_SAU_THI_SQL('a')}
-        AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions g WHERE g.attempt_id = a.id AND g.status = 'pending' AND g.phu_trach_id IS NULL
-          AND g.kind NOT IN (SELECT value FROM json_each(?2)))
+        AND (?3 OR NOT EXISTS (SELECT 1 FROM sos_coordination_actions g WHERE g.attempt_id = a.id AND g.status = 'pending' AND g.phu_trach_id IS NULL
+          AND g.kind NOT IN (SELECT value FROM json_each(?2))))
       GROUP BY a.id`,   // một lượt một dòng (HV hai ghi danh đang học trong tập lớp)
-  ).all(JSON.stringify([...new Set(classIds)]), JSON.stringify(KHONG_VIEC_GVCN_SOS)) as any[])
+  ).all(JSON.stringify([...new Set(classIds)]), JSON.stringify(KHONG_VIEC_GVCN_SOS), caCoConGvcn ? 1 : 0) as any[])
     .filter((r) => r.con_mo > 0)
-    .map((r) => ({ attemptId: r.id, studentId: r.sid, ten: r.ten, classId: r.class_id, conMo: r.con_mo,
+    .map((r) => ({ attemptId: r.id, attemptNo: r.attempt_no, studentId: r.sid, ten: r.ten, classId: r.class_id, conMo: r.con_mo,
       han: r.han_chon ?? hanSos(r.sos_luc), hanChon: r.han_chon ?? null }));
 }

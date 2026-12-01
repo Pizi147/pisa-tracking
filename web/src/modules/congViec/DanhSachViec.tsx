@@ -597,11 +597,13 @@ function NhanDong({ it, daXong, laCon = false }: { it: WorkItem; daXong: boolean
 
 /** MỘT DÒNG (mọi loại việc, mọi vai) — CV-1 (mockup v30 `.v`): Lớp · HV · Chi tiết · (Phụ trách) · Hạn. */
 function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai: boolean; /** Mã mục chứa dòng — đề mục đã nói gì thì dòng không ghi lại. */ mk: string }) {
-  const [mo, setMo] = useState(false);
+  /* YT-3 (N91, mockup v30 b4): việc chính "SOS · {HV}" — việc con của người xem LỒNG SẴN dưới dòng (không bung / gập); bấm dòng mở panel việc chính. */
+  const laCha = it.key.startsWith('sos_cha:');
+  const [mo, setMo] = useState(laCha);
   const { con, daXong, dangChon, nguoi, pt } = useDong(it, dong);
   const gop = !!it.con?.length;
   const diem = dongDiem(it);
-  const bam = () => (con ? setMo(!mo) : dong.onOpen(it));
+  const bam = () => (con && !laCha ? setMo(!mo) : dong.onOpen(it));
   const maDs = `con-${it.key}`;
   const phan = (it.group === 'bao_ph_yt' && it.phu ? it.phu : it.tieuDe).split(' · ');
   const soTong = Number(phan.find((x) => LA_SO.test(x))?.split(' ')[0]) || 0;
@@ -630,9 +632,9 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
         className={`cvA-v ${tenViecKl ? 'cvA-kl' : ''} ${dangChon ? 'dang-chon' : ''} ${daXong ? 'cvA-xong' : ''}`}>
         <span className="cvA-lop">{lopChu}{dong.theCn?.(it) && <span className="ml-1.5 inline-flex h-[18px] items-center rounded-[5px] border px-1.5 align-[1px] text-xs font-semibold text-dim" style={{ borderColor: 'var(--line-strong)' }}>{dong.theCn(it)}</span>}</span>
         <span className="cvA-ai">
-          <button type="button" className="cvA-ten" aria-expanded={con ? mo : undefined} aria-controls={con && mo ? maDs : undefined}
+          <button type="button" className="cvA-ten" aria-expanded={con && !laCha ? mo : undefined} aria-controls={con && mo ? maDs : undefined}
             aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); bam(); }}>
-            {daXong && <span aria-hidden className="text-ok">✓ </span>}<span className={daXong ? 'line-through' : undefined}>{motEm ? it.studentName : tenNut}</span>{con && <MuiXo />}
+            {daXong && <span aria-hidden className="text-ok">✓ </span>}<span className={daXong ? 'line-through' : undefined}>{motEm ? it.studentName : tenNut}</span>{con && !laCha && <MuiXo />}
           </button>
           <NhanDong it={it} daXong={daXong} />
         </span>
@@ -661,7 +663,8 @@ function DongCon({ it, mk, ghiLoai, ...dong }: ChungDong & { it: WorkItem & { co
   const diem = dongDiem(it);
   const nEm = diem?.n || it.emIds?.length || it.count || 0;
   const ai = it.studentId !== null || !nEm ? dich(it.conTen) : t('{n} HV', { n: nEm });
-  const ct = chiTiet(it, false, diem, ghiLoai, daXong, mk);
+  /* YT-3 (N91): việc con SOS lồng dưới "SOS · {HV}" — tên việc đã ở cột tên (`conTen`), ô chi tiết không lặp lại. */
+  const ct = it.key.startsWith('phoi_hop_viec:') ? [] : chiTiet(it, false, diem, ghiLoai, daXong, mk);
   const kt = chuKhongTvv(it);
   const chu = ghepChu(kt ? ct.slice(0, 1) : ct);
   return (

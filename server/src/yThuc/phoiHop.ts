@@ -722,7 +722,9 @@ export function dongPhoiHopLop(classIds: number[]) {
  * kèm thẻ điểm. Một câu cho cả tập lớp: việc CÒN Cần xử lý (chỉ mục `idx_sca_cho`) của lượt Mock chưa huỷ, em đang học lớp; tên em đọc cùng câu.
  * Việc "Khác" tách theo tên GVCN đặt. `han` = hạn sớm nhất (chỉ Meeting CX có hạn). Ít câu hơn `dongPhoiHopLop` (không còn lô điểm thẻ SOS).
  */
-export type DongPhoiHopViec = { classId: number; className: string; kind: string; ten: string; khoa: string; em: { id: number; ten: string; han?: string | null }[]; han: string | null };   // em.han: hạn sớm nhất của em (N83 — tách theo người lúc hạn)
+export type DongPhoiHopViec = { classId: number; className: string; kind: string; ten: string; khoa: string;
+  /** YT-3 (N91): `viec` = từng việc (hàng `sos_coordination_actions`) của em, dạng dòng `dongViecGiao` loai 'phoi_hop' — Công việc dựng việc con "phoi_hop_viec:{id}" (0 câu thêm). */
+  em: { id: number; ten: string; han?: string | null; viec: any[] }[]; han: string | null };   // em.han: hạn sớm nhất của em (N83 — tách theo người lúc hạn)
 /** `emId`: chỉ việc của một em (thanh "Việc cần làm" hồ sơ HV — P1-04, cùng hàm, cùng khoá với Công việc). */
 /** GV-1 (N58): `giao` (tuỳ chọn) nhận dòng ĐÃ GIAO (rời dòng của GVCN) — "Tất cả" / hồ sơ HV dựng việc đứng tên người được giao (`dongViecGiao`), cùng câu. */
 export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: any[]): DongPhoiHopViec[] {
@@ -749,7 +751,9 @@ export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: an
     const k = `${r.class_id}|${khoa}`;
     const d = theoKhoa.get(k) ?? theoKhoa.set(k, { classId: r.class_id, className: lop.get(r.class_id).code, kind: r.kind, ten, khoa, em: [], han: null }).get(k)!;
     const h = hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null);
-    const e = d.em.find((x) => x.id === r.student_id) ?? (d.em.push({ id: r.student_id, ten: r.full_name, han: null }), d.em.at(-1)!);
+    const e = d.em.find((x) => x.id === r.student_id) ?? (d.em.push({ id: r.student_id, ten: r.full_name, han: null, viec: [] }), d.em.at(-1)!);
+    e.viec.push({ loai: 'phoi_hop', id: r.id, student_id: r.student_id, full_name: r.full_name, class_id: r.class_id, class_code: d.className, kind: r.kind, ten: r.custom_name,
+      tao: r.created_at, han_chon: r.han_chon, pb: r.pb_moc, ph_id: r.attempt_id, phu_trach_id: null, giao_boi: null, giao_ten: null });
     if (h && (!e.han || h < e.han)) e.han = h;
     if (h && (!d.han || h < d.han)) d.han = h;
   }

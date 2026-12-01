@@ -281,9 +281,10 @@ function DongPhoiHop({ d, tvv, noi, vua, onVua, onChanged, gop = false }: {
                 )}
                 {!tvv && lam && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => setMo('xac-nhan')}>{t('Sửa')}</button>}
               </span>
-            ) : lam ? (
+            ) : lam && !anHan ? (
               <button type="button" className={`btn btn-primary btn-sm min-h-[44px] max-sm:w-full sm:min-h-[30px] ${gop ? 'w-full justify-center' : ''}`} onClick={() => setMo('xac-nhan')}>{t('Xác nhận')}</button>
-            ) : <span className="text-[13px] text-dim">{t('Chờ GVCN')}</span>}
+            ) : lam ? null   /* YT-3 (N113): panel MỘT việc con — Hoàn thành ở nút trạng thái đầu panel (cùng `confirmCoordination`), không nút thứ hai */
+            : <span className="text-[13px] text-dim">{t('Chờ GVCN')}</span>}
             {gop && <span className="mt-1.5 block empty:hidden"><OKetQua a={a} tvv={false} du={du} onDu={() => setDu((v) => !v)} onGhi={() => setMo('ghi')} /></span>}
           </span>
           {mo === 'ghi' ? (
