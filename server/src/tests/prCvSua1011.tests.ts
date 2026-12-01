@@ -224,8 +224,8 @@ export async function runPrCvSua1011Tests(t: YThucTestKit) {
 
   check('CV1011-7 · web: Theo dõi Nhập điểm / Chấm Speaking mở thẳng lưới (không tóm tắt + "Nhập hộ"); Chấm Speaking đọc hàng đợi của GV đang xem', () => {
     const tab = docSach('web/src/modules/congViec/HoTroHocVienTab.tsx');
-    assert(/const moThang = theoDoiChon && chon\.group === 'score';/.test(tab), 'thiếu mở thẳng việc Nhập điểm');
-    assert(/const khoaPanel = theoDoiChon && !moThang && /.test(tab), 'việc Nhập điểm theo dõi vẫn ra tóm tắt');
+    /* KC-2 (N126 ⑧⑬, #2551): bỏ hẳn tóm tắt — MỌI việc (kể cả Nhập điểm theo dõi) mở thẳng panel thật. */
+    assert(!/TomTatTheoDoi|khoaPanel/.test(tab), 'còn tóm tắt / khoaPanel — việc Nhập điểm theo dõi phải mở thẳng lưới');
     assert(/nguoi=\{it\.mine \? null : it\.ownerId\}/.test(docSach('web/src/modules/congViec/PanelViec.tsx')), 'Chấm Speaking theo dõi đọc hàng đợi người xem');
     assert(/nguoi \? `nguoi=\$\{nguoi\}` : ''/.test(docSach('web/src/modules/congViec/chamSpeakingChung.ts')) && /duongChamSpeaking\(nguoi, false\)/.test(docSach('web/src/modules/congViec/PanelChamSpeaking.tsx')), 'panel không gửi nguoi=');
   });
