@@ -170,12 +170,12 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
         {canDuyet ? (
           <Truong nhan={t('Lý do sửa')} batBuoc loi={lf.loiCua(loi, 'ghiChu')}>
             <textarea className="field w-full" rows={2} maxLength={500} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} {...lf.o(loi, 'ghiChu')}
-              placeholder={t('Ví dụ: hồ sơ giấy chỉ có REPORT 1')} />
+              placeholder={t('Ví dụ: hồ sơ giấy chỉ có RP1')} />
           </Truong>
         ) : (
           <Truong nhan={t('Ghi chú')} tuyChon>
             <textarea className="field w-full" rows={2} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)}
-              placeholder={t('Ví dụ: REPORT 2 tháng 8, cô Hà gửi PH')} />
+              placeholder={t('Ví dụ: RP2 tháng 8, cô Hà gửi PH')} />
           </Truong>
         )}
       </Khoi>

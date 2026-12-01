@@ -358,7 +358,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const bacVuot = THANG.slice(Math.min(d.bac + 1, THANG.length)) as string[];
   const chipCua: Record<Exclude<Cach, 'nang'>, string[]> = { giu: bacGiu, vuot: bacVuot, ngoai: [...LOAI_DE_XUAT] };
   const chonCach = (c: Cach) => { setCach(c); setLoai(c === 'nang' ? '' : chipCua[c][0] ?? ''); lf.datLai(); };
-  /* GD-4d (⑤ H5): nút chọn bậc / Bậc kế ở panel quyết — viết đủ, viết hoa ("WARNING LETTER 1"). */
+  /* N126 ③: nút chọn bậc / Bậc kế — nhãn ngắn ("WL1"). */
   const tenBac = (k: string) => bacDu(dich(MEASURE_KIND_LABEL[k as keyof typeof MEASURE_KIND_LABEL] ?? k));
   const soNgayQl = hanDuyetNgay(homNay);   // Hạn mặc định › QL trả lời Chờ duyệt — cùng số máy chủ dùng (`hanDuyetMacDinh`)
   const hanQl = hanTheoNgay(homNay, soNgayQl);

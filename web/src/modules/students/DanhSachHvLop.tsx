@@ -243,7 +243,7 @@ function OYThuc({ h, g, lop, onDoi }: { h: HvGon; g: HangHv; lop: LopGon | undef
   const [xuLy, setXuLy] = useState(false);
   const y = g.yThucHop;
   if (!g.yThuc) return trong;
-  /* GD-4d (lời 35, ⑤ H5): chip ở cột bảng = viết tắt "WL 1" (nơi chật); hộp mở ra = viết đủ "WARNING LETTER 1". */
+  /* N126 ③: nhãn bậc ngắn ở mọi chỗ ("RP1" · "WL1"). */
   /* PTA rà #1685: ô hẹp chỉ chip BẬC ("REPORT 5"), không "+ MEETING …" bị cắt "…" — mốc đủ ở hộp mở ("Mốc"). */
   const chip = bacNgan(dich(g.yThuc)).toUpperCase().split(' + ')[0];
   if (!y) return <Nhan tone="doing">{chip}</Nhan>;

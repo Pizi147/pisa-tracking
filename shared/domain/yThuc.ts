@@ -454,8 +454,8 @@ export function dongThang(bac: number, khai: { bac: number } | null): {
 
 /** NHẸ HƠN PR-6 (v23 ⑧): ô của thanh bước. `dang` = bậc đã xử lý GẦN NHẤT (XM-9) · `ke` = bậc kế (viền đứt "kế tiếp") · `gop` = "…" thay các bậc xa nhất. */
 export type OThang = { kind: string; ngan: string; nhan: string; tt: 'qua' | 'khai' | 'dang' | 'ke' | 'sau' | 'gop'; khai?: boolean; soGop?: number };
-/** Tên ngắn dưới chấm: R1 · R2 · WL1 · R4+M · R5 · WL2 · R7… */
-export const tenNganBac = (kind: string): string => (kind === 'report_4_meeting' ? 'R4+M' : kind.replace(/^report_(\d+)$/, 'R$1').replace(/^wl_(\d+)$/, 'WL$1'));
+/** Tên ngắn dưới chấm (N126 ③): RP1 · RP2 · WL1 · RP4+M · RP5 · WL2 · RP7… — cùng chữ `bacNgan`. */
+export const tenNganBac = (kind: string): string => (kind === 'report_4_meeting' ? 'RP4+M' : kind.replace(/^report_(\d+)$/, 'RP$1').replace(/^wl_(\d+)$/, 'WL$1'));
 /** Luôn 7 ô (mạch chính 6 + Report 7). Đã qua WL 2: "…" + 5 bậc cuối (đến bậc kế) + một bậc sau — vẫn 7 ô, vẫn một hàng (luật gộp cũ). */
 export function oThang(dong: readonly { kind: string; nhan: string; trangThai: 'qua' | 'khai' | 'lan-nay' | 'sau' }[]): OThang[] {
   const cuoi = dong.reduce((m, b, i) => (b.trangThai === 'qua' || b.trangThai === 'khai' ? i : m), -1);

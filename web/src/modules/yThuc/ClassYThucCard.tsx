@@ -256,7 +256,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
             ? <span className="block text-[14px] font-bold text-slate-100">{ten}</span>
             : <Link className="block text-[14px] font-bold text-slate-100 no-underline hover:text-[color:var(--accent)] hover:underline max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center" to={`/hoc-vien/${sid}?tab=y-thuc`}>{ten}</Link>}
           {/* Chủ SP 12/11: mốc viết hoa, không "Đã tới"; chưa có → "Chưa có vi phạm" — cùng `bac` với thang (TH-9). */}
-          {/* v31 a1: chip bậc gọn ("Report 1" · "WL 2" đỏ) — chưa có bậc thì không chip (Khai bậc: ⋯ › Xác nhận / sửa cấp bậc). */}
+          {/* v31 a1: chip bậc gọn ("RP1" · "WL2" đỏ) — chưa có bậc thì không chip (Khai bậc: ⋯ › Xác nhận / sửa cấp bậc). */}
           {e && e.bac > 0 && <ChipBac bac={e.bac} ten={ten} ngan={tenBac(e.bacNhan ?? '')}>{(dong) => <ThangEm sid={sid} ten={ten} homNay={homNay} onKhai={() => { dong(); mo({ loai: 'khai', studentId: sid }); }} onLichSu={() => { dong(); moLichSu(sid); }} />}</ChipBac>}
           {/* v31 a1: "Lịch sử · n ˅" dưới chip — cùng dáng đầu gập chung (`NutLichSuGap`). */}
           {(e?.soLs ?? 0) > 0 && <NutLichSuGap so={soLs} mo={moLs.has(sid)} nhan={ten} onClick={() => batLs(sid)} />}

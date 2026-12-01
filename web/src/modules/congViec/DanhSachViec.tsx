@@ -354,7 +354,7 @@ export const tenBoEm = (it: WorkItem) => tenViec(tenBoEmGoc(it));
 /** GD-1b (chủ SP lời 24, `04-thiet-ke.md` mục 14; mockup ⑤ B): MỌI dòng việc một dạng "Lớp · tên việc ngắn" — kể cả việc của một em (tên em là thẻ phụ). */
 const voiLop = (it: WorkItem, ten: string) => (it.classCode && !ten.split(' · ').includes(it.classCode) ? `${it.classCode} · ${ten}` : ten);
 /** U01 #15: tên việc máy chủ đã ghép "{thao tác} · {kỹ năng}" (`mywork.ts sauCham`) — web chỉ dịch. */
-/* GD-4d (lời 35, ⑤ H5): tên bậc trong tên việc VIẾT HOA, dạng tắt (dòng việc là nơi chật) — "Trao đổi với PH · REPORT 1", "WL 1". */
+/* N126 ③: tên bậc trong tên việc dạng ngắn — "Trao đổi với PH · RP1", "WL1". */
 export const tenViec = (vi: string) => bacNgan(vi.split(' · ').map((x) => dich(x)).join(' · '));
 /**
  * AUDIT-UI B4 (CV1, chủ SP 08/11): ở DANH SÁCH, tên dòng = đối tượng ("Nhập điểm Listening, Reading" → "Listening, Reading") — động từ đã ở tên mục và ở nút.
@@ -510,10 +510,9 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   const boNgucCanh = daXong && (it.group === 'ban_giao' || it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra');
   const lead = ghiLoai && !it.ten ? tenLoaiNgan(it).replace(/^Trao đổi với PH\s*/, '').replace(/^./, (c) => c.toUpperCase()) : '';
   if (boNgucCanh) return lead ? [lead] : [];
-  /* Xử lý vi phạm (cha · con · lẻ): số vi phạm + bậc kế tiếp của chính dòng; cha = tổng số vi phạm của các em. */
+  /* Xử lý vi phạm (cha · con · lẻ): số vi phạm của chính dòng (N126 ③: bậc ở nhãn cạnh tên, máy chủ không ghi "bậc kế tiếp"); cha = tổng số vi phạm của các em. */
   if (it.group === 'yt_xu_ly') {
-    /* N126 ③: nhãn bậc đã cạnh tên HV — bỏ "· bậc kế tiếp: …" khỏi chữ dòng. */
-    if (!it.con?.length) return it.phu ? [dich(it.phu.split(' · bậc kế tiếp')[0])] : [];
+    if (!it.con?.length) return it.phu ? [dich(it.phu)] : [];
     const so = it.con.map((c) => Number(/^(\d+) vi phạm/.exec(c.phu ?? '')?.[1] ?? NaN));
     return so.some(Number.isNaN) ? [] : [t('{n} vi phạm', { n: so.reduce((a, b) => a + b, 0) })];
   }
@@ -522,7 +521,7 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   const meet = it.group.startsWith('meeting_');
   const tenCon = LA_GON.has(it.group) && it.group !== 'phoi_hop_sos' ? [] : phan.map((x, i) => (i === 0 ? x.replace(DONG_TU_DAU, '').trim() : x)).filter((x) => x && x !== it.classCode && x !== t('Công việc quản lý') && !x.startsWith(it.studentName) && !laThe(x) && !MA_TUAN.test(x)).map((x) => tenViec(x))
     /* N126 ⑥ ⑪: Meeting — "Xếp lịch họp CX/GĐCN" / "Kết quả meeting CX/GĐCN" lặp tên việc ngắn ("Xếp lịch họp" · "Kết quả họp") → một tên. */
-    .map((x) => (meet ? x.replace(/ CX\/GĐCN$/, '').replace(/^Kết quả meeting$/, 'Kết quả họp') : x)).filter((x) => !(it.ten && (meet ? x === it.ten : it.group === 'yt_hoi_tinh_hinh' && x.startsWith(it.ten))));   // + "Tình hình học · Tình hình học tập"
+    .map((x) => (meet ? x.replace(/ CX\/GĐCN$/, '').replace(/^Kết quả meeting$/, t('Kết quả họp')) : x)).filter((x) => !(it.ten && (meet ? x === it.ten : it.group === 'yt_hoi_tinh_hinh' && x.startsWith(it.ten))));   // + "Tình hình học · Tình hình học tập"
   const ctx = laViecTvvTheoEm(it) && it.group === 'bao_ph_yt' ? null : it.group === 'thi_that' ? it.contextLabel?.replace(/^Đã thi (?:T[2-7]|CN) /, t('Thi') + ' ') : meet ? it.phu : it.contextLabel ?? it.phu;
   const monCon = gop && CO_MON.has(it.group) ? [duyNhat(it.con!.map((c) => c.phu && dich(c.phu))).join(', ')] : [];
   const bo = (x: string) => { const y = x.replace(/^\d+ (?:em|HV) (?=\S)/, ''); return y === x ? y : y.charAt(0).toUpperCase() + y.slice(1); };   // "1 em chưa chọn" → "Chưa chọn" (số em đã ở ô ai)
@@ -581,7 +580,7 @@ function OChiTiet({ it, chu, diem, tenO, mk }: { it: WorkItem; chu: string; diem
     </span>
   );
 }
-/** CV-1 (mockup v30): nhãn cạnh tên HV — mức SOS gọn "S1 / S2 / S3" (tên đọc màn đủ) · bậc vi phạm (Report 2 · WL 1…) · vòng vàng nét đứt = có nháp (N98). */
+/** CV-1 (mockup v30): nhãn cạnh tên HV — mức SOS gọn "S1 / S2 / S3" (tên đọc màn đủ) · bậc vi phạm (RP2 · WL1…) · vòng vàng nét đứt = có nháp (N98). */
 function NhanDong({ it, daXong, laCon = false }: { it: WorkItem; daXong: boolean; laCon?: boolean }) {
   if (daXong) return null;
   const sos = it.sos ?? (it.level ? mucSosTheoNhan(it.level.text) : null) ?? 0;

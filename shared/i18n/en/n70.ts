@@ -4,7 +4,7 @@ import type { Dich } from '../en.ts';
 export const EN_N70 = {
   'Ngày / tháng xử lý': 'Date / month handled',
   'Lý do sửa': 'Reason for the change',
-  'Ví dụ: hồ sơ giấy chỉ có REPORT 1': 'E.g. the paper file only shows REPORT 1',
+  'Ví dụ: hồ sơ giấy chỉ có RP1': 'E.g. the paper file only shows RP1',
   'Lý do sửa — Head đọc để duyệt': 'Reason for the change — the Head reads it',
   'GVCN đã gửi duyệt': 'Core teacher sent for approval',
   'Mở Chờ duyệt': 'Open Approvals',
