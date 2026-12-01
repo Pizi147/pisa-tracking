@@ -140,7 +140,7 @@ export const EN_SOT_QUAN_TRI = {
   'Ví dụ: Phụ trách nhập bù điểm khi giáo viên nghỉ, học kỳ này': 'E.g. Enters scores when a teacher is away, this term',
   'Quyền ở đây': 'Permissions here are',
   'cộng thêm': 'added',
-  'vào quyền của vai. “Toàn hệ thống” = mọi chi nhánh. Quyền Quản trị, quyền GVCN không cấp riêng.': 'on top of the role. “All branches” = every branch. Admin and homeroom permissions are not granted here.',
+  'vào quyền của vai. “Toàn hệ thống” = mọi chi nhánh. Quyền Quản trị, quyền GVCN không cấp riêng.': 'on top of the role. “All branches” = every branch. Admin and core-teacher permissions are not granted here.',
   'Hệ thống chưa có luồng quên mật khẩu — đặt lại mật khẩu ở đây.': 'There is no forgot-password flow yet — reset the password here.',
   'Bỏ trống nếu không đổi': 'Leave blank to keep it',
   'Đã có tài khoản khác dùng': 'Another account uses it',
