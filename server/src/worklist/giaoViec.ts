@@ -40,7 +40,7 @@ import { docViecKhung, docViecKhungLo, type ViecKhung } from './khungDoc.ts';
 import { coTheChotLoTrinh } from '../classes/quyenChuyenLop.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { mocNghiepVu } from '../duyet/yeuCau.ts';
-import { datKhanVh, quanLyVanHanh } from './mgmttasks.ts';
+import { datKhanVh, phamVi as phamViVanHanh, quanLyVanHanh } from './mgmttasks.ts';
 
 /* TL-1 (N61): `tra_lai` = vi_pham_tra_lai — GV xử lý vi phạm / lần xử lý TVV trả lại (người theo luật = `nguoi_nhan`, hết vai → GVCN → Head). */
 /* BAOPH-0 (N72 ⑥, 4.6 — chủ SP 26/11 "Cho mọi việc"): + `xu_ly` (Xử lý vi phạm — việc tính theo em, dòng `viec_xu_ly` id = em) · `da_thuc_hien` (discipline_measures da_duyet). */
@@ -1650,13 +1650,29 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
        chỉ việc có em này. Câu con chỉ chạy trên dòng Vận hành còn mở giao cho tôi (vài dòng, chỉ mục `task_id`) — CÙNG câu, không thêm câu. */
     /* CHA-CON: việc nhiều tầng — hạng mục / lớp / HV theo việc GỐC (`gt`, câu con chỉ cho dòng có cha); `pt` = việc cha trực tiếp (tên ở dòng phụ). */
     const hv = `FROM task_students ts WHERE ts.task_id IN (t.id, pt.id, gt.id) AND ts.case_id IS NULL`;
-    thamSo.push(p.userId, ...(o.studentId ? [o.studentId] : []));
-    ve.push(`SELECT 'van_hanh', t.id, NULL, t.assignee_user_id, CASE WHEN t.created_by != t.assignee_user_id THEN t.created_by END, t.due_date, NULL, t.title, t.parent_task_id,
+    const COT_VH = `SELECT 'van_hanh', t.id, NULL, t.assignee_user_id, CASE WHEN t.created_by != t.assignee_user_id THEN t.created_by END, t.due_date, NULL, t.title, t.parent_task_id,
               COALESCE(pt.group_id, t.group_id), COALESCE(t.class_id, pt.class_id, gt.class_id), t.progress, pt.title, NULL, t.branch_id, NULL, COALESCE(gt.hang_muc, t.hang_muc), NULL, NULL,
               (SELECT GROUP_CONCAT(ten, ', ') FROM (SELECT DISTINCT s.full_name AS ten FROM task_students ts JOIN students s ON s.id = ts.student_id WHERE ts.task_id IN (t.id, pt.id, gt.id) AND ts.case_id IS NULL)), NULL
-         FROM tasks t LEFT JOIN tasks pt ON pt.id = t.parent_task_id LEFT JOIN tasks gt ON t.parent_task_id IS NOT NULL AND gt.id = ${GOC_VH('t.parent_task_id')}
+         FROM tasks t LEFT JOIN tasks pt ON pt.id = t.parent_task_id LEFT JOIN tasks gt ON t.parent_task_id IS NOT NULL AND gt.id = ${GOC_VH('t.parent_task_id')}`;
+    const emVh = o.studentId ? ` AND EXISTS (SELECT 1 ${hv} AND ts.student_id = ?)` : '';
+    thamSo.push(p.userId, ...(o.studentId ? [o.studentId] : []));
+    ve.push(`${COT_VH}
         WHERE t.assignee_user_id = ? AND t.progress NOT IN ('done','stopped') AND t.kind = 'branch_ops'
-          AND ${HOAT_DONG_O('t.assignee_user_id', CN_VH('t.branch_id'))}${o.studentId ? ` AND EXISTS (SELECT 1 ${hv} AND ts.student_id = ?)` : ''}`);
+          AND ${HOAT_DONG_O('t.assignee_user_id', CN_VH('t.branch_id'))}${emVh}`);
+    /* N128 ④ (chủ SP 02/12: việc giao tay MỘT nơi — bỏ "Bảng giao việc"): "Tất cả" của người quản lý Vận hành (Head / Quản trị / CX) có việc Vận hành đang mở
+       của người khác (kể cả người giữ đã nghỉ — để đổi người / hạn). CÙNG tập bảng cũ (`listMgmtTasks`): chỉ việc GỐC (việc con xem trong panel việc chính — không
+       dòng lặp), KHÔNG việc con của Ý thức / nguồn khác (`cha_loai`), phạm vi chi nhánh lọc NGAY TRONG SQL bằng cùng hàm `phamVi` (Toàn hệ thống + chi nhánh trong phạm vi;
+       lọc một chi nhánh: chi nhánh đó + Toàn hệ thống như dòng Vận hành của tôi). Cùng câu (một vế UNION), không N+1. Rà bảo mật PTA #2554. */
+    const pvVh = o.tatCa ? phamViVanHanh(p) : null;
+    if (pvVh && !pvVh.none) {
+      const loc = ['t.assignee_user_id IS NOT ?', "t.progress NOT IN ('done','stopped')", "t.kind = 'branch_ops'", 't.parent_task_id IS NULL', 't.cha_loai IS NULL'];
+      const ts: unknown[] = [p.userId];
+      if (!pvVh.all) { loc.push(`(t.branch_id IS NULL OR t.branch_id IN (${DS_JSON}))`); ts.push(JSON.stringify(pvVh.branchIds)); }
+      if (o.branchId) { loc.push('(t.branch_id IS NULL OR t.branch_id = ?)'); ts.push(o.branchId); }
+      thamSo.push(...ts, ...(o.studentId ? [o.studentId] : []));
+      ve.push(`${COT_VH}
+        WHERE ${loc.join(' AND ')}${emVh}`);
+    }
   }
   /* TL-1 (rà #1927): Head / Quản trị / CX "Tất cả" — việc trả lại của người khác (đứng tên người giữ), lọc phạm vi chi nhánh ở dưới. Chỉ mục một phần `idx_tra_lai_nhan` (mở). */
   const xemTatCaTraLai = !!o.tatCa && p.grants.some((g) => g.roleKey === 'manager' || g.roleKey === 'system_admin' || g.roleKey === 'cx');
@@ -1717,7 +1733,10 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
   for (const r of rows) {
     const branchId: number | null = r.loai === 'van_hanh' || r.loai === 'nhan_tin' ? r.pb ?? null : r.em_branch ?? (r.loai === 'meeting' ? r.pb ?? null : null);
     if (o.branchId && branchId !== o.branchId && !(r.loai === 'van_hanh' && branchId == null)) continue;   // VH-1: việc Toàn hệ thống giao cho tôi hiện ở mọi bộ lọc chi nhánh
-    if (r.loai === 'van_hanh') { items.push(dongVanHanh(r, o.today, p.userId)); continue; }
+    if (r.loai === 'van_hanh') {
+      if (r.phu_trach_id !== p.userId && !quanLyVanHanh(p, { branchId: branchId ?? null, anyScope: branchId == null })) continue;   // N128 ④: phòng thủ (SQL đã lọc phạm vi) — cùng hàm máy chủ khi sửa việc
+      items.push(dongVanHanh(r, o.today, p.userId, r.phu_trach_id ?? null)); continue;
+    }
     if (r.loai === 'nhan_tin') {
       if (!r.so_lan) continue;   // hết em / cặp (xoá học viên) — không còn gì để nhận
       const giuNt = r.phu_trach_id ?? r.vai_id ?? null;
@@ -1747,13 +1766,14 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
 }
 
 /** VH-1 (8): một dòng "Việc được giao" Vận hành — nhóm (null = Không phân loại), việc cha, người giao. `/cong-viec?viec=mgmt:<id>` mở panel cập nhật tiến độ. */
-function dongVanHanh(r: any, today: string, uid: number): WorkItem {
+function dongVanHanh(r: any, today: string, uid: number, giu: number | null = uid): WorkItem {
   const nhan = TASK_PROGRESS_LABEL[r.kind as TaskProgress] ?? r.kind;
   return {
     key: `mgmt:${r.id}`, group: 'mgmt', urgency: urgencyOf(r.han, today), studentId: null, studentName: r.nhan, classId: r.bl ?? null, classCode: r.vh_lop ?? null,
     attemptId: null, attemptNo: null, caseId: null, level: null, count: null, contextLabel: r.ten ? `Việc con của: ${r.ten}` : 'Công việc quản lý',
     reason: nhan, tieuDe: r.nhan, actionLabel: 'Cập nhật', href: `/cong-viec?viec=mgmt:${r.id}`, cn: r.pb ?? null, ...(r.ph_id ? { chaId: r.ph_id as number } : {}),
-    ownerId: uid, owner: null, mine: true, due: r.han ?? null, statusLabel: nhan, tienDo: r.kind,
+    /* N128 ④: việc của người khác ("Tất cả" của Head / QT / CX) đứng tên người giữ; tên điền ở `myWork` (một câu chung). */
+    ownerId: giu, owner: null, mine: giu === uid, due: r.han ?? null, statusLabel: nhan, tienDo: r.kind,
     nhomViec: r.th_id && r.nhom_ten ? { id: r.th_id, ten: r.nhom_ten, thuTu: r.nhom_thu_tu } : null, ...(r.giao_ten ? { giaoBoi: r.giao_ten } : {}),
     /* VH-1b (N62): hạng mục chính thống → web xếp dòng vào đúng mục / tab đó (`mucCuaViec`, `tabCuaViec`), mục tự hiện khi người nhận chưa có. */
     ...(r.phan ? { hangMuc: r.phan } : {}),

@@ -977,7 +977,8 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
     <KhungTrongThe.Provider value>
       {formHien === 'xac-nhan' ? <XacNhanPaPanel key="xn" {...chung} pa={iv as PaQuyChe} data={data} onXong={onXongForm} onGhiKetQua={() => setForm('ghi')} />   /* TU11: Xác nhận PA Tutor thôi bắt Số buổi — ghi kết quả luôn được (RKC-2b ③) */
         : formHien === 'ghi' ? (
-          <GhiKetQuaPanel key="ghi" {...chung} studentId={data.student?.id} onSaved={onXongForm} vuotLuat={!!data.viewer.canApprove} ketThucSom={!!vw.coTheKetThucPa}
+          <GhiKetQuaPanel key="ghi" {...chung} studentId={data.student?.id} onSaved={onXongForm}
+            onXepBu={async () => { await api.post(`/interventions/${iv.id}/xep-bu`, {}); onXongForm({ chu: t('Đã xếp bù tuần sau — hạn kỳ dời 1 tuần'), paId: iv.id, hoanTac: async () => { await api.post(`/interventions/${iv.id}/xep-bu`, { lui: true }); } }); }} vuotLuat={!!data.viewer.canApprove} ketThucSom={!!vw.coTheKetThucPa}
             hoanThanhCase={paCuoiHoanThanh(data, iv.id) ? { caseId: data.id } : null} onCoOHt={onCoOHt}
             tiep={kyNangTiep ? { ten: kyNangTiep.ten, lam: (x) => { toast.push('ok', x?.chu ?? t('Đã lưu')); lamMoi(); kyNangTiep.di(); } } : undefined} chuTiep={kyNangTiep?.chu ?? t('Lưu · kỹ năng tiếp ›')}
             boiCanh={[...(fGan ? [[t('Kết quả kỳ trước'), <><b className="font-semibold text-slate-300">{dich(outcomeLabelFor(fGan.outcome))}</b> · {tuanLich(fGan.observedOn, homNay)}</>] as [string, ReactNode]] : []), [t('Điểm'), ketQuaGanNhat(data)]]}

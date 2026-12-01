@@ -23,7 +23,7 @@ import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { lopChoChotLoTrinh } from '../classes/lenhChuyen.ts';
 import { CASE_THAT, CHO_DOI_PA, CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, NOT_UNCONFIRMED_PRESET, PA_GV_MO, UNCONFIRMED_PRESET, sosCaseStateMany } from '../cases/sosState.ts';
 import { quyenBoTro } from '../cases/boTro.ts';
-import { MINI_TEST_TOI_LUOT_SQL, boKetQuaChoMiniTest, henTyLe, nguoiGiuMiniTest, tyLeTongLo } from '../normal/cuoiKhoa.ts';
+import { MINI_TEST_CHO_SQL, MINI_TEST_TOI_LUOT_SQL, boKetQuaChoMiniTest, henTyLe, nguoiGiuMiniTest, tyLeTongLo } from '../normal/cuoiKhoa.ts';
 import { dongPhoiHopTheoViec } from '../yThuc/phoiHop.ts';
 import { lopKyVong } from '../normal/kyVong.ts';
 import { nguoiGiuO, phanCongDangHieuLuc } from './scoreDebt.ts';
@@ -46,6 +46,7 @@ import { chuKhung, giaoChoNguoi, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
 import { headCua } from './nguoiNhan.ts';
 import { dongChaCongViec } from '../yThuc/sosCha.ts';
+import { quanLyVanHanh } from './mgmttasks.ts';
 
 /**
  * VIỆC CỦA CHÍNH NGƯỜI ĐANG XEM.
@@ -1267,7 +1268,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
                   AND iv.status IN ('planned', 'started') AND iv.performer_user_id = ? ORDER BY iv.id LIMIT 1) AS pa_toi_day
          FROM mini_test m JOIN students s ON s.id = m.student_id AND ${HV_DANG_HOC_SQL('s')}
          JOIN enrollments cur ON cur.student_id = s.id AND cur.status = 'active' JOIN classes c ON c.id = cur.class_id
-        WHERE m.ty_le IS NULL AND ${MINI_TEST_TOI_LUOT_SQL()}   -- N131 (PTA chốt): việc = lần ghi cuối Kết quả PA, hiện từ ngày buổi cuối (ngày Mini Test dự kiến)
+        WHERE ${MINI_TEST_CHO_SQL()} AND ${MINI_TEST_TOI_LUOT_SQL()}   -- N131 (PTA chốt): việc = lần ghi cuối Kết quả PA, hiện từ ngày buổi cuối (ngày Mini Test dự kiến)
           AND NOT EXISTS (SELECT 1 FROM case_interventions ivs JOIN sos_cases sc ON sc.id = ivs.case_id WHERE ivs.nhom_bo_tro = m.nhom_bo_tro AND ${CASE_SAU_THI_SQL('sc', 's.id')})   -- N46
           /* Lưu trữ (chủ SP 26/11, rà #2219): Case của nhóm bổ trợ đã đóng vì HV vào Lưu trữ / kết thúc khoá (không còn Case mở) → Mini Test không hiện lại khi Quay lại / Học lại. */
           AND NOT (EXISTS (SELECT 1 FROM case_interventions ivl JOIN sos_cases scl ON scl.id = ivl.case_id WHERE ivl.nhom_bo_tro = m.nhom_bo_tro AND scl.status = 'done' AND scl.system_close_reason IN ('luu_tru', 'course_ended'))
@@ -2343,6 +2344,8 @@ export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkI
     if (it.group === 'yt_xu_ly' || it.group === 'yt_thuc_hien') return !!it.classId && can(p, PERMISSIONS.DISCIPLINE_MANAGE, { classId: it.classId, studentId: it.studentId ?? undefined });
     /* N64 (PTA 22/11): Bàn giao (chuyển lớp · môn · đổi GV) — Head lớp (nguồn) điền / xác nhận thay, không hỏi; cùng quyền máy chủ (`quyenBanGiao` / `quyenViec` → `coTheRaLenh`). */
     if (it.group === 'ban_giao') return !!it.classId && coTheRaLenh(boVaiCx(p), it.classId);
+    /* N128 ④: việc Vận hành của người khác ("Tất cả") — người quản lý Vận hành của chi nhánh việc sửa / đổi người / hạn (cùng hàm máy chủ `coQuyenViec`). */
+    if (it.group === 'mgmt') return quanLyVanHanh(p, { branchId: it.cn ?? null, anyScope: it.cn == null });
     /* bcph 30/11: Báo cáo PH của GV khác — Head / Quản trị chi nhánh lớp viết hộ, cùng quyền máy chủ khi lưu (`quyenBc().vietHo`, không câu thêm). */
     if (it.group === 'bao_cao_ph') { const c = it.classId ? bangLop().get(it.classId) : undefined; return !!c && c.branchId != null && quyenBc(p, { id: it.classId!, branch_id: c.branchId }).vietHo; }
     /* N64 (PTA rà #1983 — "mọi loại việc"): cờ = phép kiểm máy chủ khi lưu, theo lớp của dòng (đã có, không câu thêm; em khác chi nhánh lớp hiếm — máy chủ vẫn kiểm lại).

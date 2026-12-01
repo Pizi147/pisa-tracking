@@ -79,7 +79,9 @@ export type SuaKetQua = {
     completedOn: string | null; soBuoi: number | null; buoiDuKien?: number | null; nguoiDay: { userId: number | null; ten: string } | null;
     /** OV-12h: dòng buổi Tutor đã ghi (lần ghi cũ: []). */
     buoi?: BuoiTutor[];
-    miniTest: { tyLe: number; ngay: string; dung?: number | null; tong?: number | null } | null;
+    miniTest: { tyLe: number | null; ngay: string; dung?: number | null; tong?: number | null; khongLam?: string | null } | null;
+    /** Rà #2561: lần ghi đã kết thúc PA sớm (HV vắng không bù / Head kết thúc). */
+    ketThucVang?: boolean;
     adjust: { description: string | null; soBuoi: number | null; performerUserId: number | null; performer: string | null } | null;
     newPlan: { kind: string; description: string | null; soBuoi: number | null; performerUserId: number | null; performer: string | null } | null;
   };
@@ -110,7 +112,7 @@ const DA_LUU: Record<PlanDecision, string> = {
   ask_manager: t('Đã gửi Head — PA vẫn chạy'),
 };
 
-export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, boiCanh, quayLai, onClose, onSaved, onThemPa, tiep, chuTiep, vuotLuat, ketThucSom, hoanThanhCase, onCoOHt }: {
+export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, boiCanh, quayLai, onClose, onSaved, onXepBu, onThemPa, tiep, chuTiep, vuotLuat, ketThucSom, hoanThanhCase, onCoOHt }: {
   /**
    * #3 bản rà 11/11 (G2-05, chủ SP "chỉ để 'Hoàn thành Case', không có dấu '?'"): PA này là PA CUỐI còn chạy của Case và người xem hoàn thành được Case → kết thúc PA
    * (Kết thúc PA / Kết quả cuối) có ô tick "Hoàn thành Case" ngay trong form: mức theo Tiến triển, kết luận điền sẵn Nhận xét (sửa được).
@@ -134,6 +136,8 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   quayLai?: { nhan: string; onClick: () => void };
   /** OV-13b: lưu xong — nơi gọi giữ panel, vẽ "✓ Đã lưu · …" (không Hoàn tác — chủ SP 13/11). */
   onClose: () => void; onSaved: (x?: DaLuuPanel) => void;
+  /** N131 ② (PR-2): HV vắng — xếp bù tuần sau (nơi gọi gọi máy chủ + dải Hoàn tác). Không truyền = không có nút. */
+  onXepBu?: () => Promise<void>;
 }) {
   const { homNay, ngan } = useNgayNghiepVu();
   const g = sua?.giaTri;
@@ -244,16 +248,23 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   };
   /* PR-SOS: lần CUỐI của PA theo quy chế — không khối Quyết định; "Chưa đủ dữ liệu" được, kèm Lý do (K3-13). */
   /* N131 (PTA 02/12): Bổ trợ miễn phí có tổng buổi — lần CUỐI khi "Số buổi kỳ này" làm ĐỦ tổng (cùng `laLanGhiCuoi` máy chủ); còn buổi → form kỳ thường. */
-  const lanCuoi = pa.kind === 'bo_tro_mien_phi' && !!pa.batBuoc && !!pa.soBuoi && !pa.gvCuCuoi && !sua
+  /* N131 ② (PR-2): HV vắng, KHÔNG xếp bù → "Kết thúc PA" — lần ghi này là lần cuối (lý do bắt buộc; Bổ trợ miễn phí: Mini Test hoặc "Không làm Mini Test" + lý do). */
+  const [ketThucVang, setKetThucVang] = useState(!!g?.ketThucVang);
+  const [khongLamMt, setKhongLamMt] = useState(!!g?.miniTest?.khongLam);
+  const [lyDoKhongLam, setLyDoKhongLam] = useState(g?.miniTest?.khongLam ?? '');
+  const lanCuoiTuNhien = pa.kind === 'bo_tro_mien_phi' && !!pa.batBuoc && !!pa.soBuoi && !pa.gvCuCuoi && !sua
     ? (pa.daDay ?? 0) + Math.max(0, soBuoiTu(tuan) ?? 0) >= pa.soBuoi
     : !!pa.lanCuoi;
+  const lanCuoi = lanCuoiTuNhien || ketThucVang;
+  /* Hàng "HV vắng buổi": PA có buổi học (số buổi / Tutor), ghi mới, chưa phải lần cuối tự nhiên. */
+  const coVang = !sua && !lanCuoiTuNhien && (!!pa.soBuoi || coBuoi);
   /* PR-LT2b (M-05): lần ghi cuối của PA Bổ trợ miễn phí bắt buộc kèm Mini Test — một lần cho cả nhóm PA của em. */
   const coMiniTest = lanCuoi && pa.kind === 'bo_tro_mien_phi';
   const [mtDung, setMtDung] = useState<string>(dau.mtDung);
   const [mtTong, setMtTong] = useState<string>(dau.mtTong);
   const mtTi = tyLeMiniTest(mtDung, mtTong);
   /* Rà #2542: sửa lần ghi cuối CŨ chỉ có % (không số câu) mà chưa đụng ô câu → giữ % cũ, không bắt nhập số câu (sửa chữ vẫn lưu được). */
-  const mtGiuPt = !!sua && g?.miniTest != null && g.miniTest.dung == null && mtDung === '' && mtTong === '';
+  const mtGiuPt = !!sua && g?.miniTest?.tyLe != null && g.miniTest.dung == null && mtDung === '' && mtTong === '';
   const [mtNgay, setMtNgay] = useState<string>(dau.mtNgay);
   /* T63, K3-12: PA theo quy chế chỉ có Giữ nguyên / Điều chỉnh / Xin hỗ trợ — Thay và Kết thúc ẨN (không mờ). */
   const dsQuyetDinh = quyetDinhChoPa({ preset: !!pa.batBuoc && !vuotLuat }, lanCuoi);   // RKC-2c: QL thấy cả Thay / Kết thúc
@@ -281,7 +292,9 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   ];
   const loi = dsLoi(LUAT, { 'ket-qua': outcome, 'tien-trien': progress, 'quyet-dinh': decision, 'ly-do': reason });
   if (decision === 'replace') loi.push(...loiFormPa(paThay, { tienTo: 'moi-' }));   // khoá riêng: không đụng ô Số buổi tuần này
-  if (coMiniTest && !mtGiuPt) {
+  if (ketThucVang && !reason.trim()) loi.push({ khoa: 'ly-do-kt', nhan: t('Lý do kết thúc'), lyDo: t('Ghi lý do (vd HV vắng, không xếp bù)') });
+  if (coMiniTest && khongLamMt && !lyDoKhongLam.trim()) loi.push({ khoa: 'ly-do-khong-lam', nhan: t('Lý do không làm Mini Test'), lyDo: t('Ghi lý do ngắn') });
+  if (coMiniTest && !mtGiuPt && !khongLamMt) {
     const tong = /^\d{1,3}$/.test(mtTong.trim()) ? Number(mtTong) : NaN;
     if (!(tong >= 1 && tong <= 500)) loi.push({ khoa: 'mt-tong', nhan: t('Tổng số câu'), lyDo: t('Tổng từ 1 đến 500 câu') });
     else if (mtTi === null) loi.push({ khoa: 'mt-dung', nhan: t('Số câu đúng'), lyDo: mtDung.trim() === '' ? t('Nhập số câu đúng') : t('Không quá tổng số câu') });
@@ -316,7 +329,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   /* #3: hiện ô khi lần ghi này kết thúc PA (Kết thúc PA / Kết quả cuối của PA quy chế) — không ở Sửa kết quả. */
   const ketThucPa = !sua && (lanCuoi || decision === 'end');
   /* GD-20d: bật sẵn khi kết thúc PA cuối + kỳ này đạt (Tiến bộ rõ; Bổ trợ miễn phí: Mini Test ≥ ngưỡng chung). Tay GV thắng. */
-  const batSan = !!hoanThanhCase && hoanThanhCaseBatSan({ ketThuc: ketThucPa,outcome, boTroMienPhi: coMiniTest, mtTyLe: mtGiuPt ? g!.miniTest!.tyLe / 100 : mtTi, mtNgay: mtNgay || null });
+  const batSan = !!hoanThanhCase && hoanThanhCaseBatSan({ ketThuc: ketThucPa,outcome, boTroMienPhi: coMiniTest, mtTyLe: mtGiuPt ? (g!.miniTest!.tyLe ?? 0) / 100 : mtTi, mtNgay: mtNgay || null });
   const htCase = htTay ?? batSan;
   const coHt = !!hoanThanhCase && ketThucPa && htCase;
   const coOHt = !!hoanThanhCase && ketThucPa;
@@ -331,6 +344,10 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   const o = (khoa: string) => lf.o(loi, khoa);
 
   const [bam, setBam] = useState<'luu' | 'tiep' | null>(null);
+  /* N131 ② (PR-2): xếp bù tuần sau — lưu ngay (không cần Tiến triển), hạn kỳ dời +1 tuần; thẻ PA (nơi gọi) báo dải "✓ … · Hoàn tác" của lần xếp bù. */
+  const xepBu = async () => {
+    try { await onXepBu?.(); } catch (e: any) { setLoiLuu(e?.message ?? t('Không lưu được')); }
+  };
   const luu = async (diTiep = false, coSo = banNhap?.luc ?? null) => {
     lf.bam();
     setBam(diTiep ? 'tiep' : 'luu');
@@ -343,15 +360,18 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
         decision: lanCuoi ? undefined : decision, outcome, note: nhanXetTheoBuoi ? ghepBuoi : progress, observedOn: on || undefined,
         remainingIssue: remaining.trim() || undefined,
         /* Lý do chỉ gửi khi có ô lý do thật — ô "Ghi chú" riêng đã gộp vào "Vấn đề còn tồn / Ghi chú" (PR-LUI-a2). */
-        decisionNote: (needReason || decision === 'ask_manager' || (lanCuoi && outcome === 'insufficient')) ? reason.trim() || undefined : undefined,
+        decisionNote: (needReason || decision === 'ask_manager' || ketThucVang || (lanCuoi && outcome === 'insufficient')) ? reason.trim() || undefined : undefined,
+        ...(ketThucVang ? { ketThucVang: true } : {}),
         ...thanKetQuaTuan(paKq, tuan, nguoiDay),
         ...(coBuoi ? { buoiDuKien: soBuoiTu(duKien), buoi: coDong ? dongGui(soA) : [] } : {}),
       };
       if (decision === 'end') body.completedOn = endOn || undefined;
       /* OV-7b: sửa mà giữ lựa chọn + không đổi Điều chỉnh / PA thay / Mini Test → không gửi ba khối đó: máy chủ chỉ sửa chữ, không đảo gì. */
       const giuLuaChon = !!g && outcome === g.outcome && (decision || null) === g.decision && on === g.observedOn
-        && (decision !== 'end' || endOn === g.completedOn) && JSON.stringify([dc, paThay, mtDung, mtTong, mtNgay]) === JSON.stringify([dau.dc, dau.thay, dau.mtDung, dau.mtTong, dau.mtNgay]);
-      if (coMiniTest && !giuLuaChon) body.miniTest = mtGiuPt ? { tyLe: g!.miniTest!.tyLe, ngay: mtNgay } : { dung: Number(mtDung), tong: Number(mtTong), ngay: mtNgay };
+        && (decision !== 'end' || endOn === g.completedOn) && JSON.stringify([dc, paThay, mtDung, mtTong, mtNgay, khongLamMt ? lyDoKhongLam.trim() : null])
+          === JSON.stringify([dau.dc, dau.thay, dau.mtDung, dau.mtTong, dau.mtNgay, g.miniTest?.khongLam ?? null]);
+      if (coMiniTest && khongLamMt && !giuLuaChon) body.miniTest = { khongLam: lyDoKhongLam.trim() };
+      else if (coMiniTest && !giuLuaChon) body.miniTest = mtGiuPt ? { tyLe: g!.miniTest!.tyLe ?? 0, ngay: mtNgay } : { dung: Number(mtDung), tong: Number(mtTong), ngay: mtNgay };
       /* Chỉ ô đã đổi; đổi người gửi đủ ba khoá (cả ba trống = xoá người). */
       if (decision === 'adjust' && !giuLuaChon) body.adjust = thanDc;
       if (decision === 'replace' && !giuLuaChon) body.newPlan = paPayload(paThay);
@@ -672,7 +692,34 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
               )}
             </div>
           )}
-          {coMiniTest && (
+          {coVang && !ketThucVang && onXepBu && (
+            /* N131 ②: HV vắng buổi PA — bù tuần sau (PA chạy tiếp, kỳ dời 1 tuần) hoặc kết thúc tại đây. */
+            <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-400">
+              <span>{t('HV vắng buổi?')}</span>
+              <NutChu onClick={() => void xepBu()} disabled={!!gui}>{t('Xếp bù tuần sau')}</NutChu>
+              <span aria-hidden>·</span>
+              <NutChu onClick={() => setKetThucVang(true)} disabled={!!gui}>{t('Kết thúc PA')}</NutChu>
+            </p>
+          )}
+          {ketThucVang && (
+            <Truong nhan={t('Lý do kết thúc')} batBuoc loi={loiCua('ly-do-kt')}>
+              <span className="flex items-center gap-2">
+                <input className="field w-full" {...o('ly-do-kt')} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder={t('Ví dụ: HV vắng, không xếp bù được')} />
+                {!g?.ketThucVang && <NutChu onClick={() => { setKetThucVang(false); setKhongLamMt(false); }}>{t('Huỷ')}</NutChu>}
+              </span>
+            </Truong>
+          )}
+          {coMiniTest && ketThucVang && (
+            <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-200 sm:min-h-0">
+              <input type="checkbox" className="h-4 w-4" checked={khongLamMt} onChange={(e) => setKhongLamMt(e.target.checked)} />{t('Không làm Mini Test')}
+            </label>
+          )}
+          {coMiniTest && khongLamMt && (
+            <Truong nhan={t('Lý do không làm Mini Test')} batBuoc loi={loiCua('ly-do-khong-lam')}>
+              <input className="field w-full" {...o('ly-do-khong-lam')} value={lyDoKhongLam} maxLength={500} onChange={(e) => setLyDoKhongLam(e.target.value)} />
+            </Truong>
+          )}
+          {coMiniTest && !khongLamMt && (
             <Hang2>
               <Truong nhan={t('Mini Test')} batBuoc as="div" loi={loiCua('mt-dung') ?? loiCua('mt-tong')}>
                 <span className="flex flex-wrap items-center gap-2 text-sm text-slate-300">
@@ -689,7 +736,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
               </Truong>
             </Hang2>
           )}
-          {lanCuoi && outcome === 'insufficient' && (
+          {lanCuoi && outcome === 'insufficient' && !ketThucVang && (
             <Truong nhan={t('Lý do chưa đủ dữ liệu')} batBuoc loi={loiCua('ly-do')}>
               <input className="field w-full" {...o('ly-do')} value={reason} onChange={(e) => setReason(e.target.value)}
                 placeholder={t('Ví dụ: HV nghỉ ốm cả tuần cuối, chưa có bài để so')} />

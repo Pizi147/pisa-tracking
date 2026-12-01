@@ -851,21 +851,30 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
   {
     loai: 'bao_len_mini_test',
     theoLopTao: true,
-    /* Hết ý nghĩa khi Mini Test đã đạt (sửa điểm) hoặc mọi Case của nhóm đã Hoàn thành (QL xử lý xong). */
+    /* Hết ý nghĩa khi Mini Test đã đạt (sửa điểm) hoặc mọi Case của nhóm đã Hoàn thành (QL xử lý xong).
+       N131 PR-2: "Không làm Mini Test" (ty_le NULL, khong_lam có) sống như dưới ngưỡng — Head quyết. */
     chet: {
       /* QTV2-BAND: ngưỡng theo bản tại ngày làm — getter: tính lúc chạy (bản có thể đổi), không lúc nạp mô-đun. */
       get sql() {
-        return `NOT EXISTS (SELECT 1 FROM mini_test m WHERE m.id = y.doi_tuong_id AND m.ty_le < ${sqlNguongMiniTest('m.ghi_luc')}
+        return `NOT EXISTS (SELECT 1 FROM mini_test m WHERE m.id = y.doi_tuong_id AND (m.ty_le < ${sqlNguongMiniTest('m.ghi_luc')} OR (m.ty_le IS NULL AND m.khong_lam IS NOT NULL))
              AND EXISTS (SELECT 1 FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = m.nhom_bo_tro AND sc.status != 'done'))`;
       },
       lyDo: 'Case đã hoàn thành hoặc Mini Test đã đạt',
     },
     nap: (conn, ds) => napNguoiNhac(conn, ds, napTheoDoiTuong(conn, ds,
-      `SELECT m.id, m.ty_le, m.ngay_lam, m.han, s.full_name, (SELECT MIN(iv.case_id) FROM case_interventions iv WHERE iv.nhom_bo_tro = m.nhom_bo_tro) AS case_id
+      `SELECT m.id, m.ty_le, m.khong_lam, m.ngay_lam, m.han, s.full_name, (SELECT MIN(iv.case_id) FROM case_interventions iv WHERE iv.nhom_bo_tro = m.nhom_bo_tro) AS case_id
          FROM mini_test m JOIN students s ON s.id = m.student_id WHERE m.id IN (?)`)),
     moTa: (yc, ngu) => {
       const x = ngu.them.get(yc.id);
       const pt = x?.ty_le != null ? `${Math.round(x.ty_le * 100)}%` : '';
+      const khong = x?.ty_le == null && x?.khong_lam ? String(x.khong_lam) : null;
+      if (khong) return {
+        tieuDe: 'Không làm Mini Test',
+        phu: x?.ten_gv ?? null,
+        dong: [`Không làm Mini Test: ${khong} — Case để mở, Head xử lý từng trường hợp.`],
+        mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, x?.case_id ? { caseId: x.case_id } : undefined) : undefined,
+        duLieu: { tenGv: x?.ten_gv ?? null },
+      };
       return {
         tieuDe: `Mini Test chưa đạt${pt ? ` · ${pt}` : ''}`,
         phu: x?.ten_gv ?? null,   // OV-11c (CV-10): người giữ việc — tên em đã ở dòng phụ của thẻ
