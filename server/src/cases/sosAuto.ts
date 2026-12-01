@@ -86,7 +86,7 @@ export function createPresetPlan(input: {
      (MT3 → MT4, MT5) không sinh PA thứ hai. "Đến MTn" / "1 tháng" thì PA cũ hết ở mốc của nó → PA mới theo hàng lượt mới (K3-16). */
   if (p.span === 'until_exam' && db().prepare(`SELECT 1 FROM case_interventions WHERE case_id = ? AND preset = 1 AND kind = ? AND moc_quy_che = 'until_exam'
       AND status IN ('planned', 'started')`).get(input.caseId, p.kind)) return null;
-  const performer = suggestCaseOwner({ classId: input.attempt.class_id ?? null, category: input.category });
+  const performer = suggestCaseOwner({ classId: input.attempt.class_id ?? null, category: input.category, studentId: (db().prepare('SELECT student_id FROM sos_cases WHERE id = ?').get(input.caseId) as any)?.student_id ?? null });   // rà soát 03/12 (N83): đã chuyển + hết hạn GV cũ → lớp đang học
   // Q28-3: PA quy chế KHÔNG tự chạy. Chờ xác nhận = preset=1, planned, confirmed_at NULL (UNCONFIRMED_PRESET). Mốc tính lúc Xác nhận PA.
   return chenPa(db(), [{ caseId: input.caseId, kind: p.kind, description: p.description, performerUserId: performer, status: 'planned', preset: true, mocQuyChe: p.span }])[0];
 }

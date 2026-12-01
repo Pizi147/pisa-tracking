@@ -13,6 +13,7 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
   const { myWork } = await import('../worklist/mywork.ts');
   const { nguoiGiuMiniTest } = await import('../normal/cuoiKhoa.ts');
   const own: any = await import('../cases/owner.ts');
+  const migMod: any = await import('../migrate/prChuCaseLopMoi.ts');
   const th: any = await import('../yThuc/tinhHinh.ts');
   const xl: any = await import('../yThuc/xuLy.ts');
   const { capNhatMoTaLuc } = await import('../migrate/prNgayXong0711.ts');
@@ -204,5 +205,25 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     conn.prepare(`UPDATE user_roles SET branch_id = ? WHERE user_id = ? AND branch_id = ?`).run(khac, A, MB);
     xoaNho();
     assert(giu(x, Y) === B, `GV cũ chỉ còn vai chi nhánh khác → GV đang giữ: ${giu(x, Y)}`);
+  }));
+
+  check('Rà soát 03/12 (N83 Q1) · Case từ lượt lớp CŨ sau khi em chuyển + hết hạn GV cũ: chủ theo lớp ĐANG HỌC (lopChuCase / suggestCaseOwner); trong hạn GV cũ → lớp của lượt; migrate đổi chủ một lần', thu(() => {
+    const { migratePrChuCaseLopMoi } = migMod;
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const x = dung({ chu: A, han: '2026-12-08', sang: Y });   // em X → Y ngày T (23/11); hạn GV cũ = T2 tuần T + 8 = 01/12; hôm nay 02/12
+    assert(own.lopChuCase(X, x.sid) === Y && own.suggestCaseOwner({ classId: X, category: 'writing', studentId: x.sid }) === B, 'hết hạn GV cũ → lớp đang học, GV Writing lớp mới');
+    assert(own.lopChuCase(X, x.sid, '2026-11-25') === X && own.suggestCaseOwner({ classId: X, category: 'writing' }) === A, 'còn hạn GV cũ / không truyền HV → lớp của lượt');
+    /* Case của lượt lớp X (sinh sau ngày chuyển), chủ GV cũ A — dữ liệu trước bản sửa. */
+    const cy = get('SELECT id FROM learning_cycles WHERE student_id = ?', x.sid).id;
+    const aid = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, status, created_at) VALUES (?,?,1,'mock',?, 'done', ?)`).run(cy, x.sid, X, NOW).lastInsertRowid);
+    conn.prepare('UPDATE sos_cases SET attempt_id = ?, status = ? WHERE id = ?').run(aid, 'open', x.cid);
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run('pr_chu_case_lop_moi_da_chay');
+    const ghi: string[] = [];
+    migratePrChuCaseLopMoi(conn, ghi);
+    assert(get('SELECT owner_user_id o FROM sos_cases WHERE id = ?', x.cid).o === B && ghi.length === 1, `migrate: chủ = GV Writing lớp đang học: ${JSON.stringify(ghi)}`);
+    assert(get(`SELECT COUNT(*) n FROM sos_case_history WHERE case_id = ? AND field = 'owner_user_id' AND old_value = ? AND new_value = ?`, x.cid, String(A), String(B)).n === 1, 'một dòng lịch sử A → B');
+    conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(A, x.cid);
+    migratePrChuCaseLopMoi(conn, []);
+    assert(get('SELECT owner_user_id o FROM sos_cases WHERE id = ?', x.cid).o === A, 'migrate chạy MỘT lần (khoá demo_config)');
   }));
 }

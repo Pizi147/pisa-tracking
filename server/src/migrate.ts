@@ -113,6 +113,7 @@ import { migratePrN91 } from './migrate/prN91.ts';
 import { migratePrTuyenQuaHan } from './migrate/prTuyenQuaHan.ts';
 import { migratePrMiniTestCau } from './migrate/prMiniTestCau.ts';
 import { migratePrQuaHanChung } from './migrate/prQuaHanChung.ts';
+import { migratePrChuCaseLopMoi } from './migrate/prChuCaseLopMoi.ts';
 import { migratePrDonNguoiChamS } from './migrate/prDonNguoiChamS.ts';
 import { migratePrTatCp } from './migrate/prTatCp.ts';
 import { migratePrResetHanCase, themCotHanThemPa } from './migrate/prResetHanCase.ts';
@@ -648,6 +649,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrQuaHanChung(conn, applied));
   /* YT-3: mốc khoá sổ việc Phối hợp (giá trị = ngày lên bản); chỉ đặt khoá. */
   buoc(() => { if (conn.prepare("SELECT 1 FROM sqlite_master WHERE name = 'demo_config'").get() && !conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_YT3)) conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_YT3, demoToday(), new Date().toISOString()); });
+  /* Rà soát 03/12 (N83, PTA Q1): một lần — Case sinh từ lượt lớp cũ sau khi em chuyển lớp → chủ theo lớp đang học. */
+  buoc(() => migratePrChuCaseLopMoi(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };
