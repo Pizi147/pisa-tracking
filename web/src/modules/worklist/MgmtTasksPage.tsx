@@ -1,18 +1,17 @@
 import { LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { hoanTacXoa } from '../../lib/thungRac.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
-import { Empty, ErrorState, Field, Forbidden, NhanTrangThai, NutChon, Skeleton } from '../../ui/ui.tsx';
-import { OChonThuong } from '../../ui/OChonThuong.tsx';
+import { Field, NhanTrangThai, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { TrangThaiLuu, type TtLuu } from '../../ui/KhuonViec.tsx';
-import { BranchFilter, resolveWeek, useChiNhanhMacDinh } from '../../ui/Filters.tsx';
+import { resolveWeek } from '../../ui/Filters.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { Han } from '../../ui/Han.tsx';
 import { ChonNguoi, type NguoiTrongDs, type TimXa } from '../../ui/PeoplePicker.tsx';
@@ -23,43 +22,21 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { DauKhan } from '../../ui/BieuTuong.tsx';
 import { TepCho, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
-import { DaiChiSo, ODai, SoTinh } from '../../ui/DaiChiSo.tsx';
-import { mauOSo } from '../../ui/SoLieu.tsx';
-import { docGap, ghiGap } from '../congViec/DanhSachViec.tsx';
 import { KhoiGiaoViec, OChu, type KhoiGv, type ThaoTacKhoi } from '../congViec/KhoiGiaoViec.tsx';
-import { HopNhomViec, KHONG_PHAN_LOAI, OHangMuc, OLocNhom, tenHangMuc, type NhomViec, type NoiViec } from './NhomViec.tsx';
+import { KHONG_PHAN_LOAI, OHangMuc, tenHangMuc, type NhomViec, type NoiViec } from './NhomViec.tsx';
 import { fmtDate } from '../../lib/format.ts';
 import { HOP_DON_VI_BAT, nhanTienDoVh } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import {
-  ENTRY_SKILLS, ENTRY_SKILL_LABEL, HANG_MUC_CV, HANG_SO, HANG_SO_LABEL, TASK_PROGRESS, TASK_PROGRESS_LABEL,
-  TASK_PROGRESS_NEEDS_REASON, TRANG_THAI_LOC, dongHanDaDoi, dsLoi, duocGiao, giaTriDauGiaoViec, moiKhoaGui,
+  ENTRY_SKILLS, ENTRY_SKILL_LABEL, TASK_PROGRESS, TASK_PROGRESS_LABEL,
+  TASK_PROGRESS_NEEDS_REASON, dsLoi, duocGiao, giaTriDauGiaoViec, moiKhoaGui,
   trangThaiKyGiao, tuanLich, quyCheViecGiao, quyCheViecLap,
-  type HangSo, type LoiTruong, type NguoiChon, type TrangThai, type TrangThaiLoc, ngay,
+  type LoiTruong, type NguoiChon, type TrangThai, ngay,
 } from '@shared/domain/index.ts';
 
 /** VH-1: lặp lại của việc gốc — `ngay`: thứ ISO (T2 = 1 … CN = 7) hoặc MỘT ngày trong tháng. */
 type Lap = { kieu: 'tuan' | 'thang'; ngay: number[]; dung?: boolean; gocId?: number; ky?: string | null };
-type Nguoi = { id: number; ten: string | null };
 
-type Row = {
-  id: number; code: string; title: string; taskType: string;
-  /** VH-1: nhóm tự đặt (null = Không phân loại) · VH-1b: hạng mục chính thống, lớp liên quan. */
-  groupId: number | null; groupName: string | null; hangMuc: string | null; classCode: string | null;
-  canEdit: boolean;
-  branchId: number | null; branchName: string;
-  assigneeUserId: number | null; assigneeName: string | null;
-  /** PR-DUYET: tên gõ tay, không phải tài khoản. */
-  assigneeNgoai?: boolean;
-  theoDoi: Nguoi[]; lap: Lap | null; soTep: number;
-  due: string | null; progress: string; progressLabel: string;
-  stopReason: string | null; reviewOn: string | null;
-  helpUserId: number | null; helpName: string | null;
-  overdue: boolean; subTotal: number; subDone: number; subOpen: number; /** KHAN (N84). */ khan?: boolean;
-  subOverdue: boolean; subOverdueCount: number; subOverdueTitles: string[];
-  caseLinks: number;
-  hanGoc: string | null; lyDoDoiHan: string | null; soLanDoiHan: number;
-};
 
 /**
  * Trạng thái việc Vận hành vẽ bằng NHÃN CHUNG (`NhanTrangThai`, brainstorm C.2 — K1-35/V4): kiểu nhãn theo họ chung, chữ giữ bộ chữ riêng
@@ -75,8 +52,6 @@ const dong = (pr: string) => pr === 'done' || pr === 'stopped';
 /** Hạn của việc / việc con: viên hạn (`.han-v`); việc đã khép chỉ còn ngày, không đếm quá hạn. */
 const HanO = ({ han, xong }: { han: string; xong: boolean }) => (xong
   ? <span className="text-[13px] tabular-nums text-faint">{fmtDate(han)}</span> : <Han trongBang loai="viec-van-hanh" han={han} />);
-
-const TRANG_THAI_LABEL: Record<TrangThaiLoc, string> = { mo: t('Đang mở'), ...TASK_PROGRESS_LABEL, 'tat-ca': t('Mọi trạng thái') };
 
 const THU_NGAN = [t('T2'), t('T3'), t('T4'), t('T5'), t('T6'), t('T7'), t('CN')];
 const THU_DU = [t('thứ Hai'), t('thứ Ba'), t('thứ Tư'), t('thứ Năm'), t('thứ Sáu'), t('thứ Bảy'), t('Chủ nhật')];
@@ -100,317 +75,6 @@ function kyToi(l: Pick<Lap, 'kieu' | 'ngay'>, homNay: string): string {
 }
 
 const IcLap = () => <svg aria-hidden viewBox="0 0 16 16" className="h-[13px] w-[13px] shrink-0 fill-none stroke-current" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"><path d="M3 7a5 5 0 0 1 8.6-3.4L13 5M13 2v3h-3M13 9a5 5 0 0 1-8.6 3.4L3 11M3 14v-3h3" /></svg>;
-const IcTep = () => <svg aria-hidden viewBox="0 0 16 16" className="h-[13px] w-[13px] shrink-0 fill-none stroke-current" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"><path d="M10.5 4.5l-5 5a1.5 1.5 0 0 0 2 2l5.5-5.5a3 3 0 0 0-4-4L3.5 7.5a4.2 4.2 0 0 0 6 6l4-4" /></svg>;
-const Chev = ({ mo }: { mo: boolean }) => (
-  <svg aria-hidden viewBox="0 0 16 16" className={`h-4 w-4 shrink-0 fill-none stroke-current text-dim transition-transform ${mo ? 'rotate-90' : ''}`} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"><path d="M6 3.5L10.5 8 6 12.5" /></svg>
-);
-
-/* Hàng nhóm của bảng: `g:<id>` nhóm tự đặt (thứ tự Head sắp) → `m:<khoá>` hạng mục chính thống (N62) → `none` Không phân loại (luôn cuối). */
-type Phan = { khoa: string; ten: string; rows: Row[]; khongPl?: boolean };
-function chiaPhan(rows: Row[], nhom: readonly NhomViec[]): Phan[] {
-  const ra: Phan[] = nhom.map((g) => ({ khoa: `g:${g.id}`, ten: g.ten, rows: rows.filter((r) => !r.hangMuc && r.groupId === g.id) }));
-  for (const [k] of HANG_MUC_CV) ra.push({ khoa: `m:${k}`, ten: tenHangMuc(k), rows: rows.filter((r) => r.hangMuc === k) });
-  ra.push({ khoa: 'none', ten: t('Khác'), khongPl: true, rows: rows.filter((r) => !r.hangMuc && (r.groupId === null || !nhom.some((g) => g.id === r.groupId))) });
-  return ra.filter((p) => p.rows.length > 0);
-}
-
-/**
- * TIẾN ĐỘ CÔNG VIỆC VẬN HÀNH (V1, N59) — MỘT bảng chia theo nhóm tự đặt + hạng mục (N62) + "Không phân loại" cuối; hàng nhóm là `<tr>` trong thân bảng
- * (cả hàng là nút gập / mở, nhớ theo người — N60), tiêu đề cột không có điều khiển (G9). GIỮ: dải 4 số bấm lọc (chồng nhau có chủ ý, Q8), lọc chi nhánh ·
- * Nhóm · Trạng thái · Người phụ trách, bấm dòng mở panel. MỘT request `/mgmt-tasks` (nhóm trả kèm); 375: mỗi việc một thẻ, không cuộn ngang (V6c).
- */
-export function TasksBoard({ dau }: { /** Tiêu đề trang (nơi gọi) — đứng cùng hàng "Nhóm…" · "+ Giao việc" (V1). */ dau?: ReactNode }) {
-  const { session, branchCount } = useSession();
-  const uid = session?.user?.id ?? null;
-  const [params, setParams] = useSearchParams();
-  const { homNay } = useNgayNghiepVu();
-  const macDinh = useChiNhanhMacDinh();
-  const branchId = params.get('cn') ? Number(params.get('cn')) : macDinh;
-  /* `nhom`: id nhóm · `none` · `m:<hạng mục>` · khoá nhóm khởi đầu (đường dẫn cũ, vd Báo cáo đơn vị) — máy chủ vẫn nhận `group=<khoá>`. */
-  const nhomP = params.get('nhom') ?? '';
-  const progress: TrangThaiLoc = (TRANG_THAI_LOC as readonly string[]).includes(params.get('trangThai') ?? '')
-    ? (params.get('trangThai') as TrangThaiLoc) : 'mo';
-  const hang: HangSo | null = (HANG_SO as readonly string[]).includes(params.get('hang') ?? '') ? (params.get('hang') as HangSo) : null;
-  const phuTrachParam = params.get('phuTrach');
-  const assigneeUserId = phuTrachParam === 'toi' ? uid : (phuTrachParam ? Number(phuTrachParam) : null);
-
-  /*
-   * MỞ THẲNG TỪ ĐƯỜNG DẪN (mục 14.2): báo cáo kỳ họp liên kết sang đây để mở/tạo việc ngay.
-   * Đọc một lần lúc vào màn, rồi xoá tham số khỏi URL để nút Back không mở lại hộp thoại.
-   */
-  const [open, setOpen] = useState<number | null>(params.get('open') ? Number(params.get('open')) : null);
-  const [creating, setCreating] = useState(params.get('tao') === '1');
-  const [preGroup] = useState(params.get('tao') === '1' ? nhomP : '');
-  const baoCaoId = params.get('baoCao') ? Number(params.get('baoCao')) : null;
-  const veKyHop = params.get('periodId');
-  useEffect(() => {
-    if (!params.get('open') && !params.get('tao')) return;
-    const next = new URLSearchParams(params);
-    next.delete('open'); next.delete('tao');
-    if (params.get('tao')) next.delete('nhom');   // nhóm của lối "tạo từ báo cáo" chỉ điền form, không lọc bảng
-    setParams(next, { replace: true });
-  }, [params, setParams]);
-
-  const setParam = (k: string, v: string | null) => {
-    const next = new URLSearchParams(params);
-    if (v) next.set(k, v); else next.delete(k);
-    setParams(next, { replace: true });
-  };
-
-  const locNhom = creating && preGroup ? '' : nhomP;
-  const qs = new URLSearchParams();
-  if (branchId) qs.set('branchId', String(branchId));
-  if (/^\d+$/.test(locNhom)) qs.set('groupId', locNhom);
-  else if (locNhom === 'none' || locNhom.startsWith('m:')) qs.set('groupId', 'none');
-  else if (locNhom) qs.set('group', locNhom);
-  qs.set('progress', progress);
-  if (hang) qs.set('hang', hang);
-  if (assigneeUserId) qs.set('assigneeUserId', String(assigneeUserId));
-  const { data, loading, error, reload } = useApi<{
-    rows: Row[]; canEdit: boolean; scopeEmpty: boolean;
-    facets: { progress: Record<string, number>; hang: Record<string, number> };
-    hangSo: Record<string, number>; nhom: NhomViec[]; khongPhanLoai: number;
-  }>(`/mgmt-tasks?${qs}`, [qs.toString()]);
-
-  /* GAP-MO (N60): hàng nhóm gập / mở nhớ theo người (mặc định mở). */
-  const khoaGap = uid != null ? `pisa.cv.gap.u${uid}:van-hanh-bang` : null;
-  const [gap, setGap] = useState(() => docGap(khoaGap));
-  const doiGap = (k: string) => { const s = new Set(gap); if (s.has(k)) s.delete(k); else s.add(k); setGap(s); ghiGap(khoaGap, s); };
-  /* Nhóm mới thuộc chi nhánh đang lọc; lọc "mọi chi nhánh" mà người dùng chỉ quản MỘT chi nhánh → chi nhánh đó (nhóm dùng chung chỉ quyền toàn hệ thống tạo). */
-  const cnGrant = [...new Set((session?.grants ?? []).map((g) => g.branchId))];
-  const cnMot = cnGrant.length === 1 && cnGrant[0] != null ? cnGrant[0] : null;
-  const nutNhom = useRef<HTMLButtonElement>(null);
-  const nutNhom375 = useRef<HTMLButtonElement>(null);
-  const [hopNhom, setHopNhom] = useState<'rong' | 'hep' | null>(null);
-
-  if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
-  if (data?.scopeEmpty) {
-    return (
-      <Forbidden
-        message={t('Phần này dành cho Quản trị hệ thống, Head và CX chi nhánh')}
-        hint={t('Việc được giao cho bạn hiện ở Công việc và mở được từ thông báo.')}
-      />
-    );
-  }
-
-  /* `none` / hạng mục: máy chủ lọc "không nhóm", web tách tiếp theo hạng mục — dữ liệu đã nạp, không request thêm. */
-  const rows = (data?.rows ?? []).filter((r) => (locNhom === 'none' ? !r.hangMuc : locNhom.startsWith('m:') ? r.hangMuc === locNhom.slice(2) : true));
-  const nhom = data?.nhom ?? [];
-  const phan = chiaPhan(rows, nhom);
-  const hangSo = data?.hangSo ?? {};
-  const assigneeValue: NguoiChon | null = phuTrachParam === 'toi'
-    ? { kieu: 'toi' }
-    : assigneeUserId
-      ? { kieu: 'tai_khoan', id: assigneeUserId, ten: rows.find((r) => r.assigneeUserId === assigneeUserId)?.assigneeName ?? `#${assigneeUserId}` }
-      : null;
-  const hangMucCo = HANG_MUC_CV.filter(([k]) => locNhom === `m:${k}` || rows.some((r) => r.hangMuc === k));
-  const quaHan = (ds: Row[]) => ds.filter((r) => r.overdue).length;
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        {dau}
-        {data?.canEdit && (
-          <span className="ml-auto flex items-center gap-2">
-            <button ref={nutNhom} type="button" className="btn max-sm:hidden" aria-haspopup="dialog" aria-expanded={hopNhom === 'rong'} onClick={() => setHopNhom('rong')}>{t('Nhóm…')}</button>
-            <button ref={nutNhom375} type="button" className="btn min-h-[44px] min-w-[44px] justify-center px-0 sm:hidden" aria-label={t('Nhóm công việc')} aria-haspopup="dialog"
-              aria-expanded={hopNhom === 'hep'} onClick={() => setHopNhom('hep')}>⋯</button>
-            <button type="button" className="btn btn-primary max-sm:min-h-[44px]" onClick={() => setCreating(true)}>{t('+ Giao việc')}</button>
-          </span>
-        )}
-      </div>
-
-      {/* ── dải 4 số: bốn câu hỏi CHỒNG NHAU (Q8), mỗi số là một nút lọc; bấm lại = bỏ lọc ── */}
-      <div data-hd="vh-so"><DaiChiSo nhan={t('Chỉ số việc vận hành')} className="dai-vh">
-        {HANG_SO.map((h) => {
-          const n = hangSo[h] ?? 0;
-          const active = hang === h;
-          return (
-            <ODai key={h} nhan={h === 'vua-xong' ? t('Hoàn thành 7 ngày') : HANG_SO_LABEL[h]}>
-              {n === 0 && !active ? <SoTinh n={0} /> : (
-                <button type="button" aria-pressed={active}
-                  className={`${mauOSo(h === 'qua-han' ? 'text-bad' : '')} text-[14px] ${active ? 'rounded bg-[color:var(--accent-soft)] px-1' : ''}`}
-                  onClick={() => {
-                    /*
-                     * "Vừa hoàn thành" là việc ĐÃ KHÉP — Trạng thái mặc định "Đang mở" thì lọc còn 0 dòng dù hàng số > 0 (G-10). Bấm hàng số nào cũng
-                     * chuyển Trạng thái về "Tất cả" luôn. Gộp một lần `setParams` (gọi `setParam` liên tiếp dựa trên `params` cũ, mất thay đổi trước).
-                     */
-                    const next = new URLSearchParams(params);
-                    if (active) { next.delete('hang'); } else { next.set('hang', h); next.set('trangThai', 'tat-ca'); }
-                    setParams(next, { replace: true });
-                  }}>{n}{active && <span aria-hidden className="ml-1 no-underline">✕</span>}</button>
-              )}
-            </ODai>
-          );
-        })}
-      </DaiChiSo></div>
-
-      <section className="overflow-clip rounded-xl border" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }} aria-label={t('Việc được giao')}>
-        <div className="flex min-h-[52px] flex-wrap items-center gap-2.5 border-b px-4 py-2" style={{ borderColor: 'var(--line)' }}>
-          <h2 className="m-0 text-[16px] font-bold text-slate-100">{t('Việc được giao')}</h2>
-          <span className="text-sm text-dim">{t('{n} việc', { n: rows.length })}</span>
-          <span className="ml-auto max-sm:ml-0 max-sm:w-full"><BranchFilter hetHang branchId={branchId} onBranch={(id) => setParam('cn', id ? String(id) : null)} /></span>
-        </div>
-        {/* ── hàng lọc: Nhóm · Trạng thái · Người phụ trách (§18.4) ── */}
-        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b px-4 py-2.5 text-[13px] text-dim max-sm:grid max-sm:grid-cols-[max-content_minmax(0,1fr)] max-sm:gap-x-3" style={{ borderColor: 'var(--line)' }}>
-          {/* A2-06 (AUDIT-2111): ô Nhóm có tìm (N45 — danh sách dài, không cố định); Trạng thái giữ ô thường (5 mục cố định). */}
-          <div className="flex items-center gap-2 whitespace-nowrap max-sm:contents">
-            <span>{t('Nhóm')}</span>
-            <span className="w-[220px] max-sm:w-auto max-sm:min-w-0"><OLocNhom nhom={nhom} hangMuc={hangMucCo.map(([k]) => k)} value={locNhom} onChange={(v) => setParam('nhom', v)} /></span>
-          </div>
-          <label className="flex items-center gap-2 whitespace-nowrap max-sm:contents">
-            {t('Trạng thái')}
-            <OChonThuong className="min-w-[150px] max-sm:min-w-0" dangLoc={progress !== 'mo'} value={progress} onChange={(e) => setParam('trangThai', e.target.value === 'mo' ? null : e.target.value)}>
-              {TRANG_THAI_LOC.map((tt) => (
-                <option key={tt} value={tt}>{TRANG_THAI_LABEL[tt]} ({data?.facets.progress[tt] ?? 0})</option>
-              ))}
-            </OChonThuong>
-          </label>
-          <div className="flex items-center gap-2 max-sm:contents">
-            <span className="shrink-0">{t('Người phụ trách')}</span>
-            <div className="w-60 max-sm:w-auto max-sm:min-w-0">
-              <ChonNguoi value={assigneeValue}
-                onChange={(v) => setParam('phuTrach', v?.kieu === 'toi' ? 'toi' : v?.kieu === 'tai_khoan' ? String(v.id) : null)}
-                nhom="nhan_vien" choNgoai={false} macDinhTrong={t('Mọi người')} ariaLabel={t('Lọc theo người phụ trách')} />
-            </div>
-          </div>
-        </div>
-
-        {loading && !data && <div className="p-4"><Skeleton rows={5} /></div>}
-        {data && rows.length === 0 && (
-          <div className="p-4"><Empty title={t('Không có công việc nào khớp bộ lọc')} /></div>
-        )}
-        {rows.length > 0 && (
-          <>
-            {/* ≥ 640 px: bảng 5 cột (V1). */}
-            <table className="bang-dinh w-full text-sm max-sm:hidden" style={{ borderCollapse: 'collapse' }}>
-              <thead>
-                <tr className="text-left text-xs font-semibold text-faint">
-                  {[t('Việc'), t('Người phụ trách'), t('Hạn'), t('Trạng thái')].map((h, i) => (
-                    <th key={h} scope="col" className={`whitespace-nowrap border-b py-2 font-semibold ${i === 0 ? 'pl-4 pr-3' : `w-[1%] pl-8 ${i === 3 ? 'pr-4' : 'pr-0'}`}`} style={{ borderColor: 'var(--line)' }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {phan.map((p) => {
-                  const mo = !gap.has(p.khoa);
-                  return [
-                    <tr key={p.khoa}>
-                      <td colSpan={4} className="border-t p-0" style={{ borderColor: 'var(--line-strong)' }}>
-                        <HangNhom p={p} mo={mo} qh={quaHan(p.rows)} onBam={() => doiGap(p.khoa)} />
-                      </td>
-                    </tr>,
-                    ...(mo ? p.rows.map((r) => <DongBang key={r.id} r={r} chon={open === r.id} tatCa={branchId === null && branchCount > 1} homNay={homNay} toi={uid} onMo={() => setOpen(r.id)} />) : []),
-                  ];
-                })}
-              </tbody>
-            </table>
-            {/* < 640 px: hàng nhóm giữ, mỗi việc một thẻ (V6c). */}
-            <div className="sm:hidden">
-              {phan.map((p) => {
-                const mo = !gap.has(p.khoa);
-                return (
-                  <div key={p.khoa} className="border-t first:border-t-0" style={{ borderColor: 'var(--line-strong)' }}>
-                    <HangNhom p={p} mo={mo} qh={quaHan(p.rows)} onBam={() => doiGap(p.khoa)} />
-                    {mo && p.rows.map((r) => <TheViec key={r.id} r={r} chon={open === r.id} onMo={() => setOpen(r.id)} />)}
-                  </div>
-                );
-              })}
-            </div>
-          </>
-        )}
-      </section>
-
-      {hopNhom && (
-        <HopNhomViec neo={hopNhom === 'rong' ? nutNhom : nutNhom375} nhom={nhom} branchId={branchId ?? cnMot}
-          onDong={(doi) => { setHopNhom(null); (hopNhom === 'rong' ? nutNhom : nutNhom375).current?.focus(); if (doi) reload(); }} />
-      )}
-      <NganViecVanHanh taskId={open} onClose={() => setOpen(null)} onDone={reload} nhom={nhom} />
-      <CreateTask open={creating} onClose={() => setCreating(false)} onDone={reload} nhom={data ? nhom : undefined}
-        branchId={branchId} defaultGroup={preGroup || undefined} unitReportId={baoCaoId} veKyHop={veKyHop} />
-    </div>
-  );
-}
-
-/** Hàng nhóm (V1 `tr.nh`): cả hàng là nút — chevron sát tên, "n việc · m quá hạn" vẫn hiện khi gập; "Không phân loại" vạch xám. */
-function HangNhom({ p, mo, qh, onBam }: { p: Phan; mo: boolean; qh: number; onBam: () => void }) {
-  return (
-    <button type="button" aria-expanded={mo} onClick={onBam}
-      className="flex min-h-[48px] w-full flex-wrap items-center gap-x-2 gap-y-1 border-0 border-l-[3px] py-1.5 pl-[13px] pr-4 text-left text-[14px] font-bold leading-snug text-[color:var(--text)] hover:bg-[color:var(--accent-soft)]"
-      style={{ background: 'var(--surface-2)', borderLeftColor: p.khongPl ? 'var(--text-faint)' : 'var(--accent)' }}>
-      <span className="whitespace-nowrap text-[16px]">{p.ten}</span>
-      <Chev mo={mo} />
-      <span className="whitespace-nowrap text-[13px] font-medium tabular-nums text-dim">{t('{n} việc', { n: p.rows.length })}</span>
-      {qh > 0 && <span className="ml-1 whitespace-nowrap text-[13px] font-semibold tabular-nums text-late">{t('{n} quá hạn', { n: qh })}</span>}
-    </button>
-  );
-}
-
-/** Dòng phụ của việc: loại việc · ↻ lặp · số tệp · lớp liên quan · chi nhánh (khi xem mọi chi nhánh). */
-function PhuViec({ r, tatCa }: { r: Row; tatCa?: boolean }) {
-  const ds: ReactNode[] = [r.taskType === 'long_term' ? t('Dài hạn') : t('Trong kỳ')];
-  if (r.lap && !r.lap.dung) ds.push(<span className="inline-flex items-center gap-1 text-dim"><IcLap />{chuLap(r.lap)}</span>);
-  if (r.soTep > 0) ds.push(<span className="inline-flex items-center gap-1"><IcTep />{t('{n} tệp', { n: r.soTep })}</span>);
-  if (r.subTotal > 0) ds.push(<span className="tabular-nums">{t('{xong}/{tong} việc con', { xong: r.subDone, tong: r.subTotal })}</span>);
-  if (r.subOverdueCount > 0) ds.push(<span className="font-semibold tabular-nums text-late" title={r.subOverdueTitles.join(', ')}>{t('{n} quá hạn', { n: r.subOverdueCount })}</span>);
-  if (r.classCode) ds.push(r.classCode);
-  if (tatCa && r.branchName) ds.push(r.branchName);
-  return <span className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-faint">{ds.map((x, i) => <span key={i} className="inline-flex items-center gap-1">{i > 0 && <span aria-hidden>·</span>}{x}</span>)}</span>;
-}
-
-/** "+n theo dõi" (V1): người theo dõi ngoài người phụ trách và chính người xem (người giao tự theo dõi — không đếm mình). */
-const soTheoDoi = (r: Row, toi: number | null) => r.theoDoi.filter((x) => x.id !== r.assigneeUserId && x.id !== toi).length;
-const bamDong = (onMo: () => void) => ({
-  onClick: onMo, tabIndex: 0,
-  onKeyDown: (e: React.KeyboardEvent) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onMo(); } },
-});
-
-function DongBang({ r, chon, tatCa, homNay, toi, onMo }: { r: Row; chon: boolean; tatCa: boolean; homNay: string; toi: number | null; onMo: () => void }) {
-  /* A2-06: phần trống không ghi "cần: —" / "xem lại —" (chữ thừa bị kẹp cắt). */
-  const dongTam = [r.stopReason, r.helpName && t('cần: {ten}', { ten: r.helpName }), r.reviewOn && t('hẹn xem lại {ngay}', { ngay: fmtDate(r.reviewOn) })].filter(Boolean).join(' · ');
-  const phuTrangThai = r.progress === 'paused' ? dongTam : r.progress === 'stopped' ? r.stopReason : null;
-  const td = 'border-t py-[9px] pl-3 pr-3 align-top';
-  const n = soTheoDoi(r, toi);
-  return (
-    <tr className={`cursor-pointer hover:bg-[color:var(--accent-soft)] ${chon ? 'bg-[color:var(--accent-soft)]' : ''}`} aria-label={r.title} {...bamDong(onMo)}>
-      <td className={`${td} pl-4`} style={{ borderColor: 'var(--line)', boxShadow: chon ? 'inset 3px 0 0 var(--accent)' : undefined }}>
-        <span className="block font-medium text-slate-100" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{r.khan && <><DauKhan />{' '}</>}{r.title}</span>
-        <PhuViec r={r} tatCa={tatCa} />
-      </td>
-      <td className={`${td} w-[1%] whitespace-nowrap pl-8 pr-0 text-slate-200`} style={{ borderColor: 'var(--line)' }}>
-        <span className="block max-w-[240px] break-words">{r.assigneeName ?? <span className="text-faint">{t('chưa giao')}</span>}</span>
-        {r.assigneeNgoai && <span className="block text-xs text-faint">{t('ngoài hệ thống')}</span>}
-        {n > 0 && <span className="mt-0.5 block text-xs text-faint">{t('+{n} theo dõi', { n })}</span>}
-      </td>
-      <td className={`${td} w-[1%] whitespace-nowrap pl-8 pr-0`} style={{ borderColor: 'var(--line)' }}>
-        {r.due ? <HanO han={r.due} xong={dong(r.progress)} /> : <span className="text-xs text-faint">{t('Chưa có hạn')}</span>}
-        {r.hanGoc && <div className="mt-0.5 max-w-[240px] break-words text-xs text-faint" title={dongHanDaDoi({ hanGoc: r.hanGoc, lyDo: r.lyDoDoiHan }, homNay) ?? undefined}>{dongHanDaDoi({ hanGoc: r.hanGoc, lyDo: null }, homNay)}</div>}
-      </td>
-      <td className={`${td} w-[1%] whitespace-nowrap pl-8 pr-4`} style={{ borderColor: 'var(--line)' }}>
-        <NhanViec progress={r.progress} label={r.progressLabel} conMo={r.subOpen} />
-        {phuTrangThai && <div className="mt-0.5 max-w-[440px] break-words text-xs text-faint" title={r.progress === 'paused' ? dongTam : r.stopReason ?? ''}>{phuTrangThai}</div>}
-      </td>
-    </tr>
-  );
-}
-
-/** 375 (V6c): thẻ việc — tên · người · việc con · lặp, rồi hạn + trạng thái. */
-function TheViec({ r, chon, onMo }: { r: Row; chon: boolean; onMo: () => void }) {
-  const phu = [r.assigneeName ?? t('chưa giao'), r.subTotal > 0 ? t('{xong}/{tong} việc con', { xong: r.subDone, tong: r.subTotal }) : null].filter(Boolean).join(' · ');
-  return (
-    <div role="button" aria-label={r.title} className={`grid min-h-[56px] grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-t px-3.5 py-2.5 ${chon ? 'bg-[color:var(--accent-soft)]' : ''}`} style={{ borderColor: 'var(--line)' }} {...bamDong(onMo)}>
-      <span className="font-medium text-slate-100">{r.khan && <><DauKhan />{' '}</>}{r.title}</span>
-      <span className="whitespace-nowrap pt-0.5 text-right">{r.due ? <HanO han={r.due} xong={dong(r.progress)} /> : <span className="text-xs text-faint">{t('Chưa có hạn')}</span>}</span>
-      <span className="flex min-w-0 flex-wrap items-center gap-x-1 text-xs text-faint">
-        {phu}{r.lap && !r.lap.dung && <span className="inline-flex items-center gap-1 text-dim"> · <IcLap />{chuLap(r.lap, true)}</span>}
-      </span>
-      <span className="text-right"><NhanViec progress={r.progress} label={r.progressLabel} conMo={r.subOpen} /></span>
-    </div>
-  );
-}
-
-/* ─────────────────────────────────────────────────────────────── panel việc */
-
 /** Chi tiết `/mgmt-tasks/:id` → khối Phụ trách · Hạn · Theo dõi (GV-2). Người giao = người tạo (N59: người giao tự theo dõi). */
 function khoiCua(d: any): KhoiGv {
   const ten = d.assigneeName as string | null;

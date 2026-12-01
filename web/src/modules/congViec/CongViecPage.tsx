@@ -1,6 +1,5 @@
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { useSession } from '../../lib/session.tsx';
-import { TasksBoard } from '../worklist/MgmtTasksPage.tsx';
 import { MeetingBoard } from '../worklist/MeetingPage.tsx';
 import { HoTroHocVienTab } from './HoTroHocVienTab.tsx';
 import { YeuCauCuaToi } from '../duyet/YeuCauCuaToi.tsx';
@@ -22,11 +21,18 @@ export default function CongViecPage() {
   const tab = tabCongViecTuDuong(seg);
 
   if (!tabs.length) return <Navigate to="/" replace />;
-  /* DON-MA: lối cũ `?mo-viec=<id>` (chuông đã lưu, kể cả việc đã xong) → người có bảng Vận hành mở việc ở đó (`open=`), còn lại mở tại chỗ `viec=mgmt:<id>`. */
-  const moViec = params.get('mo-viec');
-  if (moViec) {
-    if (tabs.includes('van-hanh')) return <Navigate to={`${DUONG_TAB_CONG_VIEC['van-hanh']}?open=${moViec}`} replace />;
-    if (tabs.includes('ho-tro')) return <Navigate to={`${DUONG_TAB_CONG_VIEC['ho-tro']}?viec=mgmt:${moViec}`} replace />;
+  /* N128 ④ (chủ SP 02/12): việc giao tay MỘT nơi — trang "Bảng giao việc" (`/cong-viec/van-hanh`) bỏ; đường cũ (chuông, Họp đơn vị, Tổng quan, đánh dấu)
+     về Công việc › Vận hành › Tất cả, giữ ý định: `open=<id>` → mở việc tại chỗ · `tao=1` (+ nhóm / báo cáo kỳ họp) → mở sẵn "+ Giao việc" · `cn` giữ. */
+  if (seg === 'van-hanh' || params.get('mo-viec')) {
+    const q = new URLSearchParams(tabs.includes('van-hanh') ? { nguoi: 'tat-ca', nhom: 'van-hanh' } : {});   // người quản lý Vận hành: Tất cả · Vận hành; GV được giao: mở việc tại chỗ
+    const open = params.get('open') ?? params.get('mo-viec');
+    if (open) q.set('viec', `mgmt:${open}`);
+    if (params.get('tao') === '1') {
+      q.set('tao', '1');
+      for (const [k, k2] of [['nhom', 'nhomTao'], ['baoCao', 'baoCao'], ['periodId', 'periodId']] as const) { const v = params.get(k); if (v) q.set(k2, v); }
+    }
+    if (params.get('cn')) q.set('cn', params.get('cn')!);
+    return <Navigate to={`/cong-viec?${q}`} replace />;
   }
   if (!tab || !tabs.includes(tab)) {
     /* NỢ PR-O (#58): việc Vận hành giao cho GV mà GV không có quyền vào bảng Vận hành — giữ đúng việc đó bằng `viec=mgmt:<id>` (panel tại chỗ). */
@@ -43,8 +49,6 @@ export default function CongViecPage() {
   const cn = params.get('cn');
   const lui = tabs.includes('ho-tro') && <Link to={`/cong-viec${cn ? `?cn=${cn}` : ''}`} className="link w-fit text-[13px] max-sm:py-2">{t('‹ Công việc')}</Link>;
   const tieuDe = <h1 className="m-0 text-xl font-bold text-slate-100">{nhanTabCongViec(tab, session?.nav ?? NAV_RONG)}</h1>;
-  /* VH-2 (V1): bảng Vận hành vẽ tiêu đề cùng hàng "Nhóm…" · "+ Giao việc". */
-  if (tab === 'van-hanh') return <div className="page space-y-4">{lui}<TasksBoard dau={tieuDe} /></div>;
   return (
     <div className="page space-y-4">
       <div className="flex flex-col gap-1">
