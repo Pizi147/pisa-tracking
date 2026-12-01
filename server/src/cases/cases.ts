@@ -2505,9 +2505,9 @@ export function caseDetail(p: Principal, caseId: number) {
       actionDue: iv.action_due ?? null,
       /** NHAP-KQ-PA: nháp Ghi kết quả của kỳ đang chạy (người xem đã có quyền xem Case). */
       nhapKetQua: docNhapKetQua(iv.nhap_ket_qua),
-      /* CV-LOI (CV-14): PA bổ trợ miễn phí còn chờ Mini Test — hạn của việc là hạn Mini Test (cùng `mini_test.han` của dòng Công việc). */
+      /* CV-LOI (CV-14): PA bổ trợ miễn phí còn chờ Mini Test — hạn của việc là hạn Mini Test (cùng `mini_test.han` của dòng Công việc). Rà #2531: đúng HV của Case. */
       miniTestHan: iv.kind === 'bo_tro_mien_phi' && iv.nhom_bo_tro != null
-        ? ((conn.prepare('SELECT MIN(han) AS han FROM mini_test WHERE nhom_bo_tro = ? AND ty_le IS NULL').get(iv.nhom_bo_tro) as any)?.han ?? null) as string | null
+        ? ((conn.prepare('SELECT MIN(han) AS han FROM mini_test WHERE nhom_bo_tro = ? AND student_id = ? AND ty_le IS NULL').get(iv.nhom_bo_tro, c.eff_student_id) as any)?.han ?? null) as string | null
         : null,
       actionOverdue: !!iv.action_due && iv.action_due < demoToday()
         && (iv.status === 'planned' || iv.status === 'started')
@@ -4196,7 +4196,7 @@ export function updateResult(p: Principal, interventionId: number, input: {
   }
   /* PR-LT2b: lần ghi cuối của PA Bổ trợ miễn phí = ghi Mini Test (một lần cho cả nhóm). Kiểm TRƯỚC khi ghi gì. */
   const mtDong = iv.kind === 'bo_tro_mien_phi' && lanCuoi
-    ? conn.prepare('SELECT * FROM mini_test WHERE nhom_bo_tro = ? AND ty_le IS NULL').get(iv.nhom_bo_tro) as any : null;
+    ? conn.prepare('SELECT * FROM mini_test WHERE nhom_bo_tro = ? AND student_id = ? AND ty_le IS NULL').get(iv.nhom_bo_tro, c.eff_student_id) as any : null;   // rà #2531: đúng HV
   if (mtDong && !input.miniTest) throw badRequest('Kết quả cuối của bổ trợ miễn phí thì nhập Mini Test (% và ngày làm).');
   const mtGhi = mtDong ? kiemMiniTest(mtDong, input.miniTest!) : null;
   const kq = chuKetQuaTuan(p, iv, c, input, !!opts.giuCu);
@@ -4875,7 +4875,7 @@ function daoKetQua(conn: any, p: Principal, x: NguCanhSua, khoaTep: string[]): v
           closed_by = NULL, closed_at = NULL, updated_at = ? WHERE id = ?`).run(now, c.id);
       conn.prepare('DELETE FROM case_milestones WHERE dedup_key = ?').run(`outcome:${c.id}:${c.closed_at}:end`);
     }
-    conn.prepare('UPDATE mini_test SET ty_le = NULL, ngay_lam = NULL, ghi_boi = NULL, ghi_luc = NULL WHERE id = ?').run(x.mt.id);
+    conn.prepare('UPDATE mini_test SET ty_le = NULL, ngay_lam = NULL, ghi_boi = NULL, ghi_luc = NULL, so_cau_dung = NULL, so_cau_tong = NULL WHERE id = ?').run(x.mt.id);
   }
   for (const r of x.dong) traPaVeTruocLanGhi(conn, r, x.ivs.get(r.intervention_id), now);
   conn.prepare(`DELETE FROM journey_events WHERE ref_table = 'case_followups' AND ref_id IN (${ph})`).run(...ids);
@@ -4981,7 +4981,7 @@ export function moSuaKetQua(p: Principal, followupId: number) {
       buoi: (conn.prepare(`SELECT ${COT_BUOI} FROM case_followup_buoi b WHERE b.followup_id = ? ORDER BY b.buoi_so`).all(f.id) as any[]).map(buoiTuDong),
       nguoiDay: f.phu_trach_user_id ? { userId: f.phu_trach_user_id as number, ten: ten(f.phu_trach_user_id) ?? `#${f.phu_trach_user_id}` }
         : f.phu_trach_ten ? { userId: null, ten: f.phu_trach_ten as string } : null,
-      miniTest: x.mt ? { tyLe: Math.round(x.mt.ty_le * 1000) / 10, ngay: x.mt.ngay_lam as string } : null,
+      miniTest: x.mt ? { tyLe: Math.round(x.mt.ty_le * 1000) / 10, ngay: x.mt.ngay_lam as string, dung: x.mt.so_cau_dung ?? null, tong: x.mt.so_cau_tong ?? null } : null,
       adjust: rev ? { description: rev.new_description as string | null, soBuoi: rev.new_so_buoi as number | null, performerUserId: rev.new_performer_user_id as number | null,
         performer: (ten(rev.new_performer_user_id) ?? rev.new_performer_name ?? null) as string | null } : null,
       newPlan: pm ? { kind: pm.kind as string, description: pm.description as string | null, soBuoi: pm.so_buoi as number | null,

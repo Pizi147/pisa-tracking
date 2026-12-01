@@ -198,8 +198,7 @@ export function XacNhanCasePanel({ data, onXong, tiep, ...chung }: ChungPanel & 
             </div>
           )}
           {/* GD-4b Q27: dòng quy chế ngay trên hàng nút (chân v3 để nút trong thân). */}
-          <DongQuyChe px="px-0" qc={quyCheXacNhanCase(hanXn ? ngan(hanXn) : null)} />
-          <div className="flex flex-wrap items-center gap-1.5 pt-0.5 max-sm:hidden">{nut}</div>
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5"><span className="flex flex-wrap items-center gap-1.5 max-sm:hidden">{nut}</span><DongQuyChe kieu="i" qc={quyCheXacNhanCase(hanXn ? ngan(hanXn) : null)} /></div>
           <DongTiep tiep={tiep} />
         </CanLam>
       </div>
