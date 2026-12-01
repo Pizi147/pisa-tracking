@@ -1854,7 +1854,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .lt-hop { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; padding: 10px 16px 12px 237px; background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); border-bottom: 1px solid var(--line); }
   .lt-hop-nh { font-size: 13px; font-weight: 600; color: var(--text-dim); white-space: nowrap; }
   .lt-hop .field { height: 36px; font-size: 14px; }
-  .lt-hop-o { width: 232px; }   /* N121: đủ chỗ placeholder "dd/mm/yyyy hoặc mm/yyyy" + nút lịch; dòng phụ (JAN 2027) / lỗi nằm dưới ô */
+  .lt-hop-o { width: 272px; }   /* N121: đủ chỗ placeholder "dd/mm/yyyy hoặc mm/yyyy" + nút lịch; dòng phụ (JAN 2027) / lỗi nằm dưới ô */
   .lt-hop-nh, .lt-hop-chan { min-height: 36px; align-items: center; } .lt-hop-nh { display: inline-flex; }
   .lt-hop-noi { display: inline-flex; align-items: center; gap: 8px; } .lt-hop-noi .field { width: 120px; }   /* LICH-THI-NOI-THI: ô Nơi thi cạnh Ngày thi */
   .lt-hop-chan { display: flex; gap: 8px; margin-left: auto; }

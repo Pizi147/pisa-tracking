@@ -363,7 +363,7 @@ export function DaiMo({ r, hanh }: { r: HangHien; hanh: Hanh }) {
   const khoiPhuTrach = () => <Khoi tieuDe={t('Phụ trách')}><Cap ds={[['GVCN', r.gvcn ?? '—'], ['TVV', r.tvv ?? '—']]} /></Khoi>;
   const hanBuoc = r.buoc === 'cho-buoc-tiep' && r.sauThi.han ? t('hạn chọn bước tiếp {ngay}', { ngay: shortDate(r.sauThi.han, homNay) }) : null;
   const khoiLam = () => (
-    <Khoi lam tieuDe={r.coTheSua ? [t('Làm tiếp'), hanBuoc].filter(Boolean).join(' · ') : null}>
+    <Khoi lam tieuDe={nutChinh ? [t('Làm tiếp'), hanBuoc].filter(Boolean).join(' · ') : null}>
       {nutChinh && (
         <span className="lt-lam-n">
           <button type="button" className="btn btn-sm nut-nho btn-primary" onClick={() => hanh.bam(r, nutChinh)}>{nutChinh === 'ghi-kq' ? t('Ghi kết quả') : t('Chọn bước tiếp')}</button>
@@ -386,7 +386,7 @@ export function DaiMo({ r, hanh }: { r: HangHien; hanh: Hanh }) {
       {gd === 'cho-kq' && <>{khoiKyThi()}{khoiKq()}</>}
       {gd === 'co-kq' && <>{khoiKq()}{khoiKyThi()}</>}
       {khoiPhuTrach()}
-      {khoiLam()}
+      {(nutChinh || r.lsCu || c.soLichSu > 0) && khoiLam()}
     </div>
   );
 }
