@@ -24,7 +24,7 @@ import { trangThaiYThuc } from './trangThai.ts';
 import type { BangYThucLop } from './board.ts';
 import { xemLienHePh, xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG } from './baoPhTvv.ts';
-import { TEN_VAI_PHAN, luatMeeting, vaiMeetingXemTruoc } from '../worklist/giaoViec.ts';
+import { TEN_VAI_PHAN, nguoiMeeting, vaiMeetingXemTruoc } from '../worklist/giaoViec.ts';
 import { tvvConVai } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
@@ -61,7 +61,8 @@ export type Tuyen = {
   xong: number; tong: number; soDang: number;
   /** "Đang ở {bước} · {người}" — bước của người xem trước; nhiều bước cùng lúc không phải của người xem → "{n} bước cùng lúc". */
   /** ĐB-1 (mockup v31): `viec` = việc lưu sẵn của bước (tên bước mở panel việc ở hồ sơ) · `laToi` = bước của người xem ("Bạn"). */
-  dangO: { ten: string; nguoi: string | null; han: string | null; viec?: ViecBuoc | null; laToi?: boolean } | null;
+  /** `khan` (chỉ ở `tomTat` — dòng hồ sơ): việc của bước đang bật Khẩn cấp (N84 / N102), web hiện nhãn "Khẩn" cạnh hạn. */
+  dangO: { ten: string; nguoi: string | null; han: string | null; viec?: ViecBuoc | null; laToi?: boolean; khan?: boolean } | null;
   ketThuc: boolean; ketThucLuc: string | null;
   /** TUYEN-1 (N74): tên MỘT Head của chi nhánh em (`headCua`) — chỉ tuyến "đang chờ xử lý": web xem trước bước ○ Head duyệt khi GVCN chọn cách khác mặc định. */
   head?: string | null;
@@ -427,11 +428,14 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         const tenP = ph === 'xep_lich' ? 'Xếp lịch họp' : 'Kết quả meeting';
         /* VAI-0 (N74): một người — cùng nguồn với Công việc / panel. RA-2711 (rà #2290): bước ○ (phần CHƯA sinh) — ghi VAI giữ phần ở chi nhánh em (BPXL · GĐCN → CX;
            người cụ thể chọn lúc sinh theo ít việc — `chonNguoiLuat`), không TVV / Head. */
-        const luat = r ? luatMeeting(ph, r.cn ?? t.cn, r.nl ?? null) : vaiMeetingXemTruoc(ph, t.cn);
+        /* QUYỀN-DÒNG: phần đã sinh — CÙNG hàm với Công việc / panel (`nguoiMeeting`: TVV hết vai ở CN em không giữ). */
+        const nm = r ? nguoiMeeting(ph, r.cn ?? t.cn, t.cn, r.nl ?? null, t.tvv) : null;
+        const luat = nm ? nm.luat : vaiMeetingXemTruoc(ph, t.cn);
+        const laTvv = nm ? nm.laTvv : ph === 'xep_lich' && !!t.tvv && tvvConVai(t.tvv, t.cn);
         const giu0 = r?.pt ? { ids: [r.pt], nguoi: r.ptTen ?? null, vai: false } : luat ? { ids: 'ids' in luat ? luat.ids : [luat.u], nguoi: luat.ten, vai: true }
-          : ph === 'xep_lich' && t.tvv ? { ids: [t.tvv], nguoi: tvvTen, vai: false } : theoVai(head(t.cn), 'Head chi nhánh');
+          : laTvv ? { ids: [t.tvv!], nguoi: tvvTen, vai: false } : theoVai(head(t.cn), 'Head chi nhánh');
         /* CV-M1 (PTA 02/12): vai trên tên bước = vai người giữ theo luật phần (N58: Xếp lịch BPXL → TVV → Head · Kết quả GĐCN → CX → Head). */
-        const giu = { ...giu0, vaiTen: luat ? ('vai' in luat ? TEN_VAI_PHAN[luat.vai] ?? luat.vai : luat.ten) : ph === 'xep_lich' && t.tvv ? 'TVV' : 'Head' };
+        const giu = { ...giu0, vaiTen: luat ? ('vai' in luat ? TEN_VAI_PHAN[luat.vai] ?? luat.vai : luat.ten) : laTvv ? 'TVV' : 'Head' };
         const kp = `${khoa}:${ph}`;
         const nd = r ? [r.ngayGio ? `Họp ${r.ngayGio}` : null, r.kq].filter(Boolean).join('\n') || null : null;
         if (!r) {
@@ -751,7 +755,12 @@ export function khoaBaoPh(v: { id: number; measureId: number | null; tinhHinhId:
 
 /** Chuỗi chấm (bảng nhiều em, hồ sơ): tóm tắt một tuyến — cùng hàm dựng, không câu riêng. */
 export type TomTuyen = Pick<Tuyen, 'loai' | 'khoa' | 'tieuDe' | 'xong' | 'tong' | 'soDang' | 'dangO' | 'ketThuc' | 'ketThucLuc'> & { em: number | null; chuoi: TrangThaiBuoc[] };
-export const tomTat = (t: Tuyen): TomTuyen => ({ loai: t.loai, khoa: t.khoa, tieuDe: t.tieuDe, em: t.em?.id ?? null, xong: t.xong, tong: t.tong, soDang: t.soDang, dangO: t.dangO,
+/** KHAN (N84): cờ Khẩn cấp các việc liên phòng ban — CHỈ đường hồ sơ (`tomTat`, không ở Đang theo dõi) · MỘT câu mỗi request (bảng chỉ chứa việc đang khẩn, nhỏ); khoá `loai:ref_id`. */
+const khanCua = (): Set<string> => nho('tuyen:khan', () => new Set((db().prepare(
+  `SELECT loai || ':' || ref_id AS k FROM viec_khan WHERE loai != 'van_hanh'`).all() as { k: string }[]).map((r) => r.k)));
+
+export const tomTat = (t: Tuyen): TomTuyen => ({ loai: t.loai, khoa: t.khoa, tieuDe: t.tieuDe, em: t.em?.id ?? null, xong: t.xong, tong: t.tong, soDang: t.soDang,
+  dangO: t.dangO?.viec && khanCua().has(`${t.dangO.viec.loai}:${t.dangO.viec.id}`) ? { ...t.dangO, khan: true } : t.dangO,
   ketThuc: t.ketThuc, ketThucLuc: t.ketThucLuc, chuoi: t.buoc.map((b) => b.trangThai) });   // TUYEN-4: "Xong {ngày}" ở hồ sơ
 
 /**
