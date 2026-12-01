@@ -2,7 +2,7 @@ import { nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { boMonBanGiaoCt, boMonCt } from '../normal/regular.ts';
 import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
 import {
-  NHAN_XET_TOI_THIEU, PERMISSIONS, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, duongHoSoHocVien, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
+  NHAN_XET_TOI_THIEU, PERMISSIONS, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, duongHoSoHocVien, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, hanBanGiao, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
 import { badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, phanCongDaNap, type Principal } from '../permissions.ts';
@@ -17,6 +17,7 @@ import { chuCuoiKhoaLo } from '../normal/cuoiKhoa.ts';
 import { trangThaiYThuc } from '../yThuc/trangThai.ts';
 import { nguoiNhanGoiY } from './luatLoTrinh.ts';
 import { mocNghiepVu } from '../duyet/yeuCau.ts';
+import { HOAN_TAC_PHUT } from '../platform/ghiDao.ts';
 import { coTheRaLenh, phanCongO } from './quyenChuyenLop.ts';
 import { duocGiao, ghiNguoiLam, giaoChoNguoi, giaoCua, giaoKhung } from '../worklist/khungViec.ts';
 
@@ -55,6 +56,8 @@ const conViecGvbm = (l: { xac_nhan_luc?: string | null; xac_nhan_cu?: string | n
 };
 /** ④c: cột ngày xác nhận đầu của phiếu đã mở lại (null khi chưa từng mở lại). */
 const XAC_NHAN_CU_SQL = (l: string) => `json_extract(${l}.tu_dien, '$.xacNhanCu') AS xac_nhan_cu`;
+/** ④c: phiếu TỪNG xác nhận (đang xác nhận, hoặc đã mở lại) — giữ bộ môn cũ (Writing chung, 17.4) như lúc xác nhận. */
+const tungXacNhan = (l: { xac_nhan_luc?: string | null; xac_nhan_cu?: string | null }) => !!(l.xac_nhan_luc ?? l.xac_nhan_cu);
 /** ④c: giữ `xacNhanCu` qua mọi lần chụp lại `tu_dien` (xác nhận lại · Sửa). */
 const giuXacNhanCu = (tuDien: string | null | undefined): { xacNhanCu?: string } => {
   const x = tuDien ? (JSON.parse(tuDien).xacNhanCu as string | undefined) : undefined;
@@ -353,7 +356,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
 
   const ds: PhieuEm[] = thay.map((r) => {
     const dong = dongMon.get(r.id) ?? new Map();
-    const monEm = monCuaLenh(ct, r.mdk, dong, !!r.xac_nhan_luc);
+    const monEm = monCuaLenh(ct, r.mdk, dong, tungXacNhan(r));
     const cu = monEm.includes('writing') ? null : dong.get('writing');   // 17.4: câu Writing chung cũ — chỉ đọc
     const mon: PhieuMon[] = monEm.map(monCua).map((m) => {
       const x = dong.get(m.ma);
@@ -410,7 +413,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
 
 function docLenhPhieu(id: number): any {
   const l = db().prepare(
-    `SELECT l.*, c.programme_code AS ct, c.code AS nguon_code, s.full_name, ${MDK_SQL('l')} AS mdk FROM lenh_chuyen_lop l
+    `SELECT l.*, c.programme_code AS ct, c.code AS nguon_code, s.full_name, s.status AS hv_status, ${MDK_SQL('l')} AS mdk, ${XAC_NHAN_CU_SQL('l')} FROM lenh_chuyen_lop l
        JOIN classes c ON c.id = l.lop_nguon_id JOIN students s ON s.id = l.student_id WHERE l.id = ?`,
   ).get(id);
   if (!l) throw notFound('Không tìm thấy quyết định chuyển lớp');
@@ -418,10 +421,10 @@ function docLenhPhieu(id: number): any {
 }
 
 /** Môn chưa có câu bàn giao (tên ngắn; bỏ môn cùng GV — chủ SP 30/10) — ghi vào bản chụp lúc xác nhận / sửa. */
-function chuaBanGiaoCua(l: { id: number; lop_nguon_id: number; lop_dich_id: number | null; ct: string | null; mdk?: string | null; xac_nhan_luc?: string | null },
+function chuaBanGiaoCua(l: { id: number; lop_nguon_id: number; lop_dich_id: number | null; ct: string | null; mdk?: string | null; xac_nhan_luc?: string | null; xac_nhan_cu?: string | null },
   cung = cungGvTheoLo([l]).get(l.id)): string[] {
   const da = new Set((db().prepare('SELECT mon FROM ban_giao_mon WHERE lenh_id = ? AND lam_lai = 0').all(l.id) as any[]).map((r) => r.mon as string));
-  return monCuaLenh(l.ct, l.mdk, da, !!l.xac_nhan_luc).filter((m) => !da.has(m) && !cung?.mon.has(m)).map((m) => tenMonNgan(l.ct, m));
+  return monCuaLenh(l.ct, l.mdk, da, tungXacNhan(l)).filter((m) => !da.has(m) && !cung?.mon.has(m)).map((m) => tenMonNgan(l.ct, m));
 }
 
 /** Một dòng môn (UPSERT). GVBM đúng môn ghi; GVCN (hoặc Quản lý khi thay được) điền thay → `dien_thay`. OV-7a / OV-13h: sau xác nhận vẫn sửa được, cả sau ngày chuyển lớp (chủ SP 15/10). */
@@ -434,7 +437,7 @@ export function ghiMon(p: Principal, lenhId: number, mon: string, noiDung: strin
   if (!coPhieu(l.huong)) throw badRequest('Quyết định này không có phiếu bàn giao.');
   /* W1 · W2 riêng (F05); câu Writing chung cũ chỉ sửa được ở phiếu đã xác nhận giữ bộ môn cũ (17.4). */
   const coCu = mon === 'writing' && !boMonBanGiaoCt(l.ct).includes(mon)
-    && !!db().prepare(`SELECT 1 FROM ban_giao_mon WHERE lenh_id = ? AND mon = 'writing'`).get(lenhId) && !!l.xac_nhan_luc;
+    && !!db().prepare(`SELECT 1 FROM ban_giao_mon WHERE lenh_id = ? AND mon = 'writing'`).get(lenhId) && tungXacNhan(l);
   if (!boMonBanGiaoCt(l.ct).includes(mon) && !coCu) throw badRequest('Môn này không có ở lớp nguồn.');
   const text = String(noiDung ?? '').trim();
   if (!text) throw badRequest('Viết một câu bàn giao.');
@@ -565,16 +568,53 @@ export function moLaiBanGiao(p: Principal, lenhId: number): void {
   const q = quyenBanGiao(p, l, undefined, { ct: l.ct });
   if (!q.xacNhan && !coTheRaLenh(boVaiCx(p), l.lop_nguon_id)) throw forbidden('Chỉ GVCN lớp nguồn hoặc Head mở lại được bàn giao.');
   if (!l.xac_nhan_luc) throw conflict('Phiếu chưa xác nhận — viết nhận xét chung rồi Xác nhận bàn giao.');
+  /* N128 ①: HV đã tạm dừng / nghỉ → không còn việc Bàn giao (viecBanGiao lọc `s.status = 'active'`) — mở lại sẽ thành phiếu chờ không ai thấy. */
+  if (l.hv_status !== 'active') throw loi(400, '{ten} không còn học — không mở lại bàn giao được; HV quay lại học thì mở lại.', { ten: l.full_name });
+  /* Rà PTA #2578 ②: hạn GVCN cũ đã qua → việc hiện lại thành quá hạn; cho lại hạn như lúc ra lệnh, tính từ hôm nay (không rút ngắn hạn còn dài hơn). */
+  const hanMoi = hanBanGiao(demoToday()).gvcn;
+  const han = l.han_gvcn && l.han_gvcn > hanMoi ? l.han_gvcn : hanMoi;
   tx(() => {
     const conn = db();
+    const luc = mocNghiepVu();
+    /* Rà PTA #2578 ①: giữ nguyên bản đã xác nhận (chụp tự điền, nhận xét, người / lúc / thay) trong `moLai` — Hoàn tác trả lại đúng bản đó, không mất dữ liệu. */
+    const moLai = { luc, lucThat: nowIso(), boi: p.userId, xacNhanLuc: l.xac_nhan_luc, xacNhanBoi: l.xac_nhan_boi, thay: l.xac_nhan_thay, tuDien: l.tu_dien, nhanXet: l.nhan_xet_chung, hanGvcn: l.han_gvcn };
     const xacNhanCu = giuXacNhanCu(l.tu_dien).xacNhanCu ?? l.xac_nhan_luc;
     const r = conn.prepare(
-      `UPDATE lenh_chuyen_lop SET xac_nhan_boi = NULL, xac_nhan_luc = NULL, xac_nhan_thay = 0, tu_dien = ?, sua_luc = ? WHERE id = ? AND xac_nhan_luc = ?`,
-    ).run(JSON.stringify({ xacNhanCu }), mocNghiepVu(), lenhId, l.xac_nhan_luc);
+      `UPDATE lenh_chuyen_lop SET xac_nhan_boi = NULL, xac_nhan_luc = NULL, xac_nhan_thay = 0, tu_dien = ?, han_gvcn = ?, sua_luc = ? WHERE id = ? AND xac_nhan_luc = ?`,
+    ).run(JSON.stringify({ xacNhanCu, moLai }), han, luc, lenhId, l.xac_nhan_luc);
     if (!r.changes) throw conflict('Phiếu vừa đổi — tải lại rồi thử lại.');
-    conn.prepare(`UPDATE journey_events SET dedup_key = dedup_key || ? WHERE dedup_key = ?`).run(`:mo_lai:${nowIso()}`, `ban_giao:${lenhId}`);
+    conn.prepare(`UPDATE journey_events SET dedup_key = dedup_key || ? WHERE dedup_key = ?`).run(`:mo_lai:${luc}`, `ban_giao:${lenhId}`);
     writeAudit({ actorUserId: p.userId, action: 'ban_giao.mo_lai', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name,
-      before: { lenhId, xacNhanLuc: l.xac_nhan_luc, xacNhanBoi: l.xac_nhan_boi, thay: !!l.xac_nhan_thay }, after: { lenhId, xacNhanLuc: null } });
+      before: { lenhId, xacNhanLuc: l.xac_nhan_luc, xacNhanBoi: l.xac_nhan_boi, thay: !!l.xac_nhan_thay, hanGvcn: l.han_gvcn, nhanXetChung: l.nhan_xet_chung, tuDien: l.tu_dien },
+      after: { lenhId, xacNhanLuc: null, hanGvcn: han } });
+  });
+}
+
+/**
+ * Rà PTA #2578 ⑤ ("luôn Hoàn tác ngắn"): người vừa Mở lại, trong {@link HOAN_TAC_PHUT} phút và khi phiếu chưa ai xác nhận lại — trả lại đúng bản đã xác nhận
+ * (người / lúc / thay, chụp tự điền, nhận xét, hạn GVCN) và sự kiện Hành trình. Câu GVBM ghi trong lúc mở vẫn giữ (chỉ đếm lại "GVBM chưa bàn giao").
+ */
+export function hoanTacMoLaiBanGiao(p: Principal, lenhId: number): void {
+  const l = docLenhPhieu(lenhId);
+  const m = l.tu_dien ? (JSON.parse(l.tu_dien).moLai as Record<string, any> | undefined) : undefined;
+  if (l.xac_nhan_luc || !m) throw conflict('Phiếu đã xác nhận lại hoặc không vừa mở lại — không còn gì để hoàn tác.');
+  if (m.boi !== p.userId) throw forbidden('Chỉ người vừa mở lại hoàn tác được — người khác dùng Xác nhận.');
+  /* Giờ thật (mốc nghiệp vụ bản demo lùi theo ngày demo). */
+  if (Date.now() - Date.parse(m.lucThat) > HOAN_TAC_PHUT * 60_000) throw conflict('Đã quá thời gian hoàn tác — dùng Xác nhận bàn giao.');
+  tx(() => {
+    const conn = db();
+    const cu = m.tuDien ? JSON.parse(m.tuDien) : null;
+    const tuDien = cu ? JSON.stringify({ ...cu, gvbmChuaBanGiao: chuaBanGiaoCua({ ...l, xac_nhan_luc: m.xacNhanLuc }) }) : null;
+    const r = conn.prepare(
+      `UPDATE lenh_chuyen_lop SET xac_nhan_boi = ?, xac_nhan_luc = ?, xac_nhan_thay = ?, tu_dien = ?, nhan_xet_chung = ?, han_gvcn = ?, sua_luc = ?
+        WHERE id = ? AND xac_nhan_luc IS NULL AND tu_dien = ?`,
+    ).run(m.xacNhanBoi, m.xacNhanLuc, m.thay ? 1 : 0, tuDien, m.nhanXet ?? null, m.hanGvcn ?? null, mocNghiepVu(), lenhId, l.tu_dien);
+    if (!r.changes) throw conflict('Phiếu vừa đổi — tải lại rồi thử lại.');
+    if (!conn.prepare('SELECT 1 FROM journey_events WHERE dedup_key = ?').get(`ban_giao:${lenhId}`)) {
+      conn.prepare('UPDATE journey_events SET dedup_key = ? WHERE dedup_key = ?').run(`ban_giao:${lenhId}`, `ban_giao:${lenhId}:mo_lai:${m.luc}`);
+    }
+    writeAudit({ actorUserId: p.userId, action: 'ban_giao.hoan_tac_mo_lai', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name,
+      before: { lenhId, xacNhanLuc: null }, after: { lenhId, xacNhanLuc: m.xacNhanLuc, xacNhanBoi: m.xacNhanBoi } });
   });
 }
 

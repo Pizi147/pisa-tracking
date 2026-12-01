@@ -392,6 +392,7 @@ export const EN_SOT_QUAN_TRI = {
   'Ghi bàn giao môn': 'Record subject handover',
   'Sửa bàn giao đã xác nhận': 'Edit confirmed handover',
   'Mở lại bàn giao đã xác nhận': 'Reopen confirmed handover',
+  'Hoàn tác mở lại bàn giao': 'Undo handover reopen',
   'Góp ý bàn giao đổi GV': 'Comment on teacher-change handover',
   'Nhận xét chung bàn giao đổi GV': 'General note on teacher-change handover',
   'Xác nhận bàn giao đổi GV': 'Confirm teacher-change handover',

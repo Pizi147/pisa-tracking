@@ -2400,6 +2400,11 @@ api.post('/lenh-chuyen/:id/mo-lai', requireAuth, wrap((req) => {
   banGiaoSvc.moLaiBanGiao(principalOf(req), pInt(req, 'id'));
   return { ok: true };
 }));
+api.post('/lenh-chuyen/:id/mo-lai/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  banGiaoSvc.hoanTacMoLaiBanGiao(principalOf(req), pInt(req, 'id'));
+  return { ok: true };
+}));
 /* PR-B: nhận xét chung của GVCN lưu nháp khi rời ô (chưa xác nhận) — Xác nhận vẫn kiểm ≥ 15 ký tự. */
 api.put('/lenh-chuyen/:id/nhan-xet-nhap', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

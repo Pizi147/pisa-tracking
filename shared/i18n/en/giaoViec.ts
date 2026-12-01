@@ -114,6 +114,10 @@ export const EN_GIAO_VIEC = {
   'Quyết định chuyển lớp đã huỷ — không mở lại bàn giao được.': 'The class transfer was cancelled — the handover cannot be reopened.',
   'Chỉ GVCN lớp nguồn hoặc Head mở lại được bàn giao.': 'Only the source class homeroom teacher or Head can reopen the handover.',
   'Phiếu vừa đổi — tải lại rồi thử lại.': 'The handover just changed — reload and try again.',
+  '{ten} không còn học — không mở lại bàn giao được; HV quay lại học thì mở lại.': '{ten} is no longer studying — the handover cannot be reopened; reopen it when the student returns.',
+  'Phiếu đã xác nhận lại hoặc không vừa mở lại — không còn gì để hoàn tác.': 'The handover was confirmed again or was not just reopened — nothing to undo.',
+  'Chỉ người vừa mở lại hoàn tác được — người khác dùng Xác nhận.': 'Only the person who just reopened it can undo — others use Confirm.',
+  'Đã quá thời gian hoàn tác — dùng Xác nhận bàn giao.': 'The undo window has passed — use Confirm handover.',
   'Đã mở lại bàn giao {ten} — sửa xong thì Xác nhận lại': 'Handover for {ten} reopened — confirm again when done',
   'Về chưa xác nhận — nhận xét giữ nguyên; việc GVBM không mở lại': 'Back to unconfirmed — the comment is kept; subject-teacher tasks are not reopened',
 } as const;

@@ -184,9 +184,14 @@ function MasterDetail({ dto, lenhId, chiDoc, laMon = false, onClose, onDone, rel
     if (!em) return;
     setBusy(true);
     try {
-      await api.post(`/lenh-chuyen/${em.lenhId}/mo-lai`, {});
-      invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students');
-      toast.push('ok', t('Đã mở lại bàn giao {ten} — sửa xong thì Xác nhận lại', { ten: em.ten }));
+      const id = em.lenhId;
+      const lamMoi = () => { invalidate('/lenh-chuyen'); invalidate('/classes'); invalidate('/my-work'); invalidate('/students'); };
+      await api.post(`/lenh-chuyen/${id}/mo-lai`, {});
+      lamMoi();
+      /* Rà PTA #2578 ⑤: Hoàn tác ngắn — trả lại đúng bản đã xác nhận. */
+      toast.hoanTac(t('Đã mở lại bàn giao {ten} — sửa xong thì Xác nhận lại', { ten: em.ten }), async () => {
+        try { await api.post(`/lenh-chuyen/${id}/mo-lai/hoan-tac`, {}); lamMoi(); reload(); } catch (e: any) { toast.push('error', e.message); }
+      });
       setDangSua(false); setDaBam(false); reload();
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
   };
