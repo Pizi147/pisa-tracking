@@ -1,5 +1,6 @@
-import { DB_PATH, closeDb, tuChoiXoaSachNeuTuXa } from '../db.ts';
+import { DB_PATH, closeDb, db, tuChoiXoaSachNeuTuXa } from '../db.ts';
 import { runSeed } from './seed.ts';
+import { buildYtDemo } from './ytSeed.ts';
 
 /*
  * `npm run seed` XOÁ SẠCH database — chỉ dành cho máy dev. Đang trỏ tới Turso thì từ chối (luật ở `tuChoiXoaSachNeuTuXa`,
@@ -12,7 +13,11 @@ try { tuChoiXoaSachNeuTuXa(); } catch (e) {
 
 const force = process.argv.includes('--force');
 console.log(`[seed] Đang tạo lại dữ liệu demo tại ${DB_PATH}${force ? ' (--force)' : ''}`);
-const summary = runSeed();
+const summary: Record<string, unknown> = runSeed();
+/* YT-0 (N126): vai GĐCN / Lead TVV / Lead BPXL + tình huống Ý thức (trả lại, Thực hiện xử lý, Không nâng, Hỏi tình hình, cấp bậc HV cũ) — CHỈ bản demo, bộ phép kiểm giữ seed cũ. */
+const yt = buildYtDemo(db());
+summary['Bộ Ý thức YT-0 (GĐCN · Lead TVV · Lead BPXL · trả lại · Thực hiện · Không nâng · tình hình · cấp bậc HV cũ)'] =
+  `${yt.gdcn} · ${yt.leadTvv} · ${yt.leadBpxl} · ${[yt.traLaiViPham, yt.traLaiLan].filter(Boolean).length} · ${yt.thucHien ? 1 : 0} · ${yt.khongNang ? 1 : 0} · ${yt.tinhHinh ? 1 : 0} · ${yt.khaiBac.length}`;
 console.log('[seed] Hoàn tất. Toàn bộ dữ liệu là dữ liệu giả.');
 for (const [k, v] of Object.entries(summary)) console.log(`  - ${k}: ${v}`);
 // Đóng kết nối trước khi thoát để native addon dọn dẹp gọn gàng.
