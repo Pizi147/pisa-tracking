@@ -485,14 +485,18 @@ export function nhanhPhanLoai(topic: string, ct?: string | null): IssueBranch['k
  * đã ẩn (`an: true`), để sửa Case cũ không mất nhóm đã chọn.
  */
 export function issuesForTopic(topic: string, ct?: string | null, o: { giu?: readonly (string | null | undefined)[] } = {}): IssueNode[] {
-  const key = nhanhPhanLoai(topic, ct);
-  if (!key) return [];
   const nn = cauHinh('nguyen_nhan').du_lieu;
   const ben = benCua(ct);
-  /* Nhánh chỉ có ở một bên (Tổng hợp, G+V, Pronunciation = lớp thường) mà nơi gọi không biết chương trình → lấy bên có nhánh (như mã cũ). */
-  const ds = nn[ben][key] ?? nn[ben === 'ft' ? 'thuong' : 'ft'][key] ?? [];
   const giu = new Set(o.giu?.filter(Boolean) as string[] | undefined);
-  return ds.filter((m) => !m.an || giu.has(m.ma)).map(nodeCua);
+  /* Nhánh chỉ có ở một bên (Tổng hợp, G+V, Pronunciation = lớp thường) mà nơi gọi không biết chương trình → lấy bên có nhánh (như mã cũ). */
+  return nhanhCua(topic, ct).flatMap((key) => nn[ben][key] ?? nn[ben === 'ft' ? 'thuong' : 'ft'][key] ?? [])
+    .filter((m) => !m.an || giu.has(m.ma)).map(nodeCua);
+}
+
+/** N126 ⑳ (#65): môn gộp KET / PET (L+S, R+W) = nhóm của HAI môn thành phần — trước đây trả rỗng nên ô nhóm nguyên nhân không có chip để chọn. */
+const MON_GOP_CASE: Record<string, readonly string[]> = { listening_speaking: ['listening', 'speaking'], reading_writing: ['reading', 'writing'] };
+function nhanhCua(topic: string, ct?: string | null): IssueBranch['key'][] {
+  return (MON_GOP_CASE[topic] ?? [topic]).map((t) => nhanhPhanLoai(t, ct)).filter((k): k is IssueBranch['key'] => !!k);
 }
 
 /**
@@ -500,10 +504,9 @@ export function issuesForTopic(topic: string, ct?: string | null, o: { giu?: rea
  * Ô chọn dùng `issuesForTopic` (đúng bên); máy chủ kiểm bằng hàm này để không 400 nhầm.
  */
 export function maNhomHopLe(topic: string, ct?: string | null, giu: readonly (string | null | undefined)[] = []): Set<string> {
-  const key = nhanhPhanLoai(topic, ct);
-  const r = new Set<string>(giu.filter((x): x is string => !!x && issueBranchOf(x) === key));
-  if (!key) return r;
-  for (const ben of ['ft', 'thuong'] as const) for (const m of cauHinh('nguyen_nhan').du_lieu[ben][key] ?? []) if (!m.an) r.add(m.ma);
+  const keys = nhanhCua(topic, ct);
+  const r = new Set<string>(giu.filter((x): x is string => !!x && (keys.length ? keys.includes(issueBranchOf(x)!) : issueBranchOf(x) === null)));
+  for (const key of keys) for (const ben of ['ft', 'thuong'] as const) for (const m of cauHinh('nguyen_nhan').du_lieu[ben][key] ?? []) if (!m.an) r.add(m.ma);
   return r;
 }
 

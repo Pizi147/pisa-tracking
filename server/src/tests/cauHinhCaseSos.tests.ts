@@ -69,6 +69,16 @@ export async function runCauHinhCaseSosTests(t: YThucTestKit) {
     assert(dm.benCua(null) === 'ft' && dm.benCua('FT') === 'ft' && dm.benCua('FOU') === 'thuong' && dm.benCua('KET') === 'thuong', 'benCua');
   });
 
+  check('CHCS-MON-GOP · N126 ⑳ (#65): môn gộp KET / PET (L+S, R+W) có nhóm của hai môn thành phần — ô chọn và máy chủ kiểm cùng một bộ', () => {
+    for (const [gop, a, b] of [['listening_speaking', 'listening', 'speaking'], ['reading_writing', 'reading', 'writing']]) {
+      const ma = dm.issuesForTopic(gop, 'KET').map((i: any) => i.code);
+      const mong = [...dm.issuesForTopic(a, 'KET'), ...dm.issuesForTopic(b, 'KET')].map((i: any) => i.code);
+      assert(ma.length > 0 && ma.join('|') === mong.join('|'), `${gop}: ${ma} ≠ ${mong}`);
+      const hopLe = dm.maNhomHopLe(gop, 'KET');
+      assert(mong.every((m: string) => hopLe.has(m)) && !hopLe.has(dm.issuesForTopic('tong_hop', 'KET')[0]?.code), `${gop}: máy chủ nhận đúng bộ`);
+    }
+    assert(dm.issuesForTopic('mon_la', 'KET').length === 0 && dm.maNhomHopLe('mon_la', 'KET', ['ma.la']).has('ma.la'), 'môn lạ: rỗng, mã không nhánh đang giữ vẫn giữ (như cũ)');
+  });
   check('CHCS-KIEM · kiểm cấu hình: tên trùng, "Khác" bị ẩn / không cuối, xoá mục đã có, đổi cờ PA cố định, ô trỏ việc ẩn, số ngoài khoảng', () => {
     const goc = () => JSON.parse(JSON.stringify(dm.cauHinhGoc()));
     const g1 = goc().nguyen_nhan; g1.ft.listening[1].ten = ' từ  VỰNG / ngữ pháp ';

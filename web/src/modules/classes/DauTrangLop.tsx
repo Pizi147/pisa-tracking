@@ -174,6 +174,8 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
       : null;
   /* Quản trị hoặc Quản lý của lớp gọi được đường này (403 với người khác) — nên chỉ hỏi khi có cờ. `coTheXoa` do máy chủ trả: lớp trống (OV-12a). */
   const hoiXk = !!data.viewer.coTheXoaKetThuc || !!data.viewer.coTheKetThucLop;
+  /* N126 ⑳ (#66): tạo Case / vi phạm từ "+ Task" → bảng lớp (chip "Có Case", dòng Case) tải lại đúng đường của lớp này, không đánh thức trang khác. */
+  const lamMoiBang = () => { for (const p of [`/classes/${data.id}/roster$`, `/classes/${data.id}/can-ho-tro$`, `/cases?classId=${data.id}`]) invalidate(p); };
   const xk = useApi<TinhTrangXoaKetThuc>(hoiXk ? `/classes/${data.id}/xoa-ket-thuc` : null, [data.id, hoiXk]);
   /* PR-OV3a (M2 §1): nút cố định Nhập điểm · + Case · ⋯ — không đổi chỗ theo chặng. ⋯ gom Lớp → Lộ trình → Công cụ → (kẻ) kết thúc, cùng thứ tự hai loại lớp. */
   const mucLop = menuHoSoLop({
@@ -265,9 +267,9 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
             {/* GD-6 (mockup ② K1, R2.2): "+ Task" (Case · Vi phạm / Nhắc nhở · Tình hình học tập) thay "+ Case" — mục theo quyền, chọn em trong lớp
                 từ `/roster` đã nạp ([XM-7], không request). Lớp đã kết thúc: không nút ([XM-9]). */}
             {loaiTask.length > 0 && data.status !== 'finished' && <>
-              <NutTask noi="dau" lopId={data.id} muc={loaiTask} dsEm={tomTat?.emTask} />
+              <NutTask noi="dau" lopId={data.id} muc={loaiTask} dsEm={tomTat?.emTask} onXong={lamMoiBang} />
               {/* 375 (K8, R2.9): "+ Task" nút tròn nổi trên thanh tab dưới — như trang đầu ①. */}
-              <NutTask noi="noi" lopId={data.id} muc={loaiTask} dsEm={tomTat?.emTask} />
+              <NutTask noi="noi" lopId={data.id} muc={loaiTask} dsEm={tomTat?.emTask} onXong={lamMoiBang} />
             </>}
             <MenuDong muc={menu} nhan={t('Thao tác khác')} lopNut={NUT_BA_CHAM} />
           </div>
