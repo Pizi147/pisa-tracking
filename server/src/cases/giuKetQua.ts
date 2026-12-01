@@ -3,6 +3,9 @@ import { phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
 import { activeAt, phanCongDaNap } from '../permissions.ts';
 import { nhomChung } from './boTro.ts';
 import { hanKqPaHieuLuc } from '../../../shared/domain/index.ts';
+import { nguoiLucHan } from './lucHan.ts';
+
+export { nguoiLucHan };
 
 /** Một PA đủ để tìm người giữ việc Kết quả. `classId` = lớp HIỆN TẠI của em trước, lớp của lượt sau (`LOP_CUA_CASE`). */
 export type DongGiuKetQua = {
@@ -72,26 +75,8 @@ export function nguoiGiuKetQua(rows: readonly DongGiuKetQua[], ngay: string,
  * Một câu mỗi lô em (chỉ khi có kỳ quá hạn): ghi danh × phân công của mọi lớp em từng học.
  */
 function giuLucHan(rows: readonly DongGiuKetQua[], ngay: string, chung: (r: DongGiuKetQua) => boolean): Map<number, number> {
-  const out = new Map<number, number>();
-  const qua = rows.flatMap((r) => {
+  return nguoiLucHan(rows.flatMap((r) => {
     const han = r.pa && r.studentId != null ? hanKqPaHieuLuc(r.pa, ngay) : null;
-    return han && han < ngay ? [{ r, han }] : [];
-  });
-  if (!qua.length) return out;
-  const theoEm = new Map<number, any[]>();
-  theoLoJson([...new Set(qua.map((x) => x.r.studentId!))], (json) => {
-    for (const d of db().prepare(`SELECT e.student_id, e.class_id, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den,
-          ta.user_id, ta.skill, ta.is_core, ta.effective_from, ta.effective_to,
-          EXISTS (SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id = u.id WHERE u.id = ta.user_id AND u.status = 'active' AND u.deleted_at IS NULL
-                    AND ur.status = 'active') AS con_lam
-        FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.status IN ('active', 'ended')
-       WHERE e.student_id IN (${DS_JSON}) ORDER BY ta.id`).all(json) as any[]) (theoEm.get(d.student_id) ?? theoEm.set(d.student_id, []).get(d.student_id)!).push(d);
-  });
-  for (const { r, han } of qua) {
-    const ds = (theoEm.get(r.studentId!) ?? []).filter((d) => d.tu <= han && (!d.den || d.den > han) && d.effective_from <= han && (!d.effective_to || d.effective_to >= han));
-    const w = r.topic === 'writing1' || r.topic === 'writing2';
-    const ai = chung(r) ? ds.find((d) => d.is_core) : ds.find((d) => !d.is_core && d.skill === r.topic) ?? (w ? ds.find((d) => !d.is_core && d.skill === 'writing') : undefined);
-    if (ai?.con_lam) out.set(r.id, ai.user_id);
-  }
-  return out;
+    return han ? [{ k: r.id, sid: r.studentId!, han, mon: chung(r) ? null : r.topic }] : [];
+  }), ngay);
 }

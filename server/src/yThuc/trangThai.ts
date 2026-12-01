@@ -308,15 +308,21 @@ export function ghiPhanHoi(violationIds: readonly number[], homNay = demoToday()
  */
 export function ungVienVaThe(f: { branchId?: number | null; lopIds?: readonly number[] | null; kemThe?: boolean;
   /** TD-VIEC-2: QL / Quản trị "Của tôi" — chỉ em mà lớp đang học (ghi danh mới nhất, như `trangThaiYThuc`) chưa có GVCN hoặc GVCN là người này. */
-  gvcnLa?: { nguoi: number; homNay: string } } = {}): { id: number; coThe: boolean; ten: string; lop: string | null }[] {
+  gvcnLa?: { nguoi: number; homNay: string };
+  /**
+   * N83 (PTA 01/12): + em RỜI các lớp `lopIds` (chuyển / kết thúc) từ ngày này — việc quá hạn lúc em còn ở lớp vẫn của GVCN cũ (`nguoiLucHan`).
+   * Nơi gọi truyền hôm nay − 30: việc quá hạn hơn 30 ngày đã rời Công việc (N81).
+   */
+  daRoiTu?: string } = {}): { id: number; coThe: boolean; ten: string; lop: string | null }[] {
   /* TD-VIEC: `lopIds` = chỉ em đang học / tạm dừng ở các lớp này (tập cha do nơi gọi chọn); [] → không em nào. */
   if (f.lopIds && !f.lopIds.length) return [];
   const loc: string[] = [];
   const args: unknown[] = [];
   if (f.lopIds) {
     /* Vài lớp GVCN → `IN (?,…)` (như `dsCho` của Công việc): ứng viên vẫn đi từ `violations` (TD6). */
-    loc.push(`s.id IN (SELECT e.student_id FROM enrollments e WHERE e.class_id IN (${cho(f.lopIds.length)}) AND e.status IN ('active', 'paused'))`);
-    args.push(...f.lopIds);
+    loc.push(`s.id IN (SELECT e.student_id FROM enrollments e WHERE e.class_id IN (${cho(f.lopIds.length)}) AND (e.status IN ('active', 'paused')${f.daRoiTu
+      ? " OR (e.status IN ('transferred', 'completed') AND substr(e.ended_at, 1, 10) >= ?)" : ''}))`);
+    args.push(...f.lopIds, ...(f.daRoiTu ? [f.daRoiTu] : []));
   }
   if (f.branchId) {
     loc.push(`COALESCE((SELECT c.branch_id FROM enrollments e JOIN classes c ON c.id = e.class_id

@@ -23,6 +23,7 @@ import {
 import { boVaiCx, can, duyetYThuc, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
+import { nguoiLucHan } from '../cases/lucHan.ts';
 import { notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { KEY_TAKEN_MESSAGE, canManageDiscipline, lamXuLyDuocGiao, measureOwner, requireManageDiscipline, requireViewStudent } from './access.ts';
@@ -32,10 +33,19 @@ import { conHieuLuc, noiTheoDoiTuyen, xongViecXuLy } from '../worklist/giaoViec.
  * BAOPH-0 (N72 ⑥, 4.6): như `requireManageDiscipline` + người ĐƯỢC GIAO đúng việc này (còn hoạt động + còn vai ở chi nhánh em — như N58) — `pt` đọc người được giao
  * (chỉ khi cửa thường đóng: GVCN / Head không tốn câu). Việc Xử lý vi phạm: `ptXuLy(em)` · Đã thực hiện: `phu_trach_id` của lần xử lý.
  */
-function requireLamViecYThuc(p: Principal, studentId: number, message: string, pt: () => number | null | undefined): void {
+function requireLamViecYThuc(p: Principal, studentId: number, message: string, pt: () => number | null | undefined,
+  /**
+   * N83 (PTA 01/12): việc nào — 'xu_ly' (Xử lý vi phạm của em), `{ taoBoi }` (thao tác trên MỘT lần xử lý thuộc việc Xử lý vi phạm: người giữ lúc hạn chỉ đụng lần
+   * do CHÍNH họ lập — PTA rà #2499) hay id lần xử lý (Đã thực hiện). GVCN LÚC HẠN của việc quá hạn đó làm được. Chỉ chạy khi hai cửa trên đã đóng (GVCN / Head hiện tại: 0 câu thêm).
+   */ viec?: 'xu_ly' | number | { taoBoi: number | null }): void {
   if (canManageDiscipline(p, studentId)) return;
   const u = pt();
   if (u != null && u === p.userId && conHieuLuc(p.userId, studentId)) return;
+  if (viec !== undefined && (typeof viec !== 'object' || viec.taoBoi === p.userId)) {
+    const em = trangThaiYThuc([studentId]).get(studentId);
+    const han = typeof viec === 'number' ? em?.daDuyet.find((x) => x.id === viec)?.han : em?.han;
+    if (han && nguoiLucHan([{ k: 0, sid: studentId, han, mon: null }], demoToday()).get(0) === p.userId) return;
+  }
   requireManageDiscipline(p, studentId, message);
 }
 const ptXuLy = (studentId: number) => () =>
@@ -196,7 +206,7 @@ const BAC_BAO_QL: ReadonlySet<string> = new Set(['wl_1', 'report_4_meeting', 'wl
 
 export function xacNhanXuLy(p: Principal, studentId: number, v: XuLyVao): XuLyView {
   const hv = hocVien(studentId);
-  requireLamViecYThuc(p, studentId, MANAGE_MESSAGE, ptXuLy(studentId));   // BAOPH-0 (4.6): + người được giao việc Xử lý vi phạm
+  requireLamViecYThuc(p, studentId, MANAGE_MESSAGE, ptXuLy(studentId), 'xu_ly');   // BAOPH-0 (4.6): + người được giao việc Xử lý vi phạm
   const key = v.idempotencyKey?.trim() || null;
   if (key) {
     const seen = db().prepare('SELECT id, student_id, created_by FROM discipline_measures WHERE idempotency_key = ?').get(key) as any;
@@ -434,7 +444,7 @@ export function daThucHien(p: Principal, measureId: number, v: { performedOn?: u
   const m = db().prepare('SELECT * FROM discipline_measures WHERE id = ?').get(measureId) as any;
   if (!m) throw notFound('Không tìm thấy lần xử lý');
   const hv = hocVien(m.student_id);
-  requireLamViecYThuc(p, m.student_id, MANAGE_MESSAGE, () => m.phu_trach_id);   // BAOPH-0 (4.6): + người được giao "Đã thực hiện"
+  requireLamViecYThuc(p, m.student_id, MANAGE_MESSAGE, () => m.phu_trach_id, m.id);   // BAOPH-0 (4.6): + người được giao "Đã thực hiện"
   if (m.status !== 'da_duyet') throw badRequest('Chỉ lần xử lý Head đã duyệt mới bấm "Đã thực hiện".');
   const performedOn = ngayThucHien(v.performedOn);
   hoiNgayTruocDuyet(m, performedOn);
@@ -863,7 +873,7 @@ export function laGvcnDangHoc(p: Principal, studentId: number, em: EmYThuc = emC
  */
 export function deXuat(p: Principal, studentId: number, v: { kind?: unknown; customName?: unknown; violationIds?: unknown; note?: unknown }) {
   const hv = hocVien(studentId);
-  requireLamViecYThuc(p, studentId, MANAGE_MESSAGE, ptXuLy(studentId));   // BAOPH-0 (4.6)
+  requireLamViecYThuc(p, studentId, MANAGE_MESSAGE, ptXuLy(studentId), 'xu_ly');   // BAOPH-0 (4.6)
   const kind = String(v.kind ?? '') as MeasureKind;
   const em = emCua(studentId);
   if (!deXuatHopLe(kind, em.bac)) {
@@ -919,7 +929,7 @@ export function guiDeXuat(p: Principal, measureId: number) {
   const m = db().prepare('SELECT * FROM discipline_measures WHERE id = ?').get(measureId) as any;
   if (!m) throw notFound('Không tìm thấy đề xuất');
   const hv = hocVien(m.student_id);
-  requireLamViecYThuc(p, m.student_id, MANAGE_MESSAGE, ptXuLy(m.student_id));   // BAOPH-0 (4.6)
+  requireLamViecYThuc(p, m.student_id, MANAGE_MESSAGE, ptXuLy(m.student_id), { taoBoi: m.created_by ?? null });   // BAOPH-0 (4.6) · N83: lần do chính người giữ lúc hạn lập
   if (m.status !== 'nhap') throw badRequest('Đề xuất này đã gửi rồi.');
   const tep = (db().prepare(`SELECT id FROM attachments WHERE owner_type = 'discipline_measure' AND owner_id = ? ORDER BY id`).all(measureId) as any[]).map((r) => r.id as number);
   /* MA-QL-VIEC (PTA 16/11): người gửi là người duyệt (QL / Quản trị trong phạm vi em) → ÁP THẲNG một bước: không thẻ Chờ duyệt, chốt ngay như Duyệt
