@@ -145,6 +145,18 @@ export function listAttachments(p: Principal, ownerType: string, ownerId: number
   return (db().prepare(`${SELECT} WHERE a.owner_type = ? AND a.owner_id = ? ORDER BY a.id`).all(ownerType, ownerId) as any[]).map(shape);
 }
 
+/** TEP-XU-LY (N116 ③): tệp riêng của lần xử lý + tệp các vi phạm trong đợt (tham chiếu, không chép) — MỘT câu. Nơi gọi đã kiểm quyền xem lần xử lý. */
+export function tepLanXuLy(measureId: number): AttachmentRow[] {
+  return (db().prepare(`${SELECT} WHERE (a.owner_type = 'discipline_measure' AND a.owner_id = ?1)
+     OR (a.owner_type = 'violation' AND a.owner_id IN (SELECT violation_id FROM measure_violations WHERE measure_id = ?1)) ORDER BY a.id`).all(measureId) as any[]).map(shape);
+}
+
+/** TEP-XU-LY: tệp của các vi phạm `ids` thuộc em `studentId` (vi phạm em khác bỏ qua) — MỘT câu. Nơi gọi đã kiểm quyền xem Ý thức em. */
+export function tepCacViPham(studentId: number, ids: readonly number[]): AttachmentRow[] {
+  return (db().prepare(`${SELECT} WHERE a.owner_type = 'violation' AND a.owner_id IN
+     (SELECT id FROM violations WHERE student_id = ? AND id IN (${ids.map(() => '?').join(',')})) ORDER BY a.id`).all(studentId, ...ids) as any[]).map(shape);
+}
+
 /** Số bằng chứng của nhiều bản ghi cùng loại — để danh sách vẽ "2 tệp" mà không hỏi từng bản ghi. Không lộ nội dung. */
 export function countAttachments(ownerType: AttachmentOwnerType, ownerIds: number[]): Map<number, number> {
   const out = new Map<number, number>();

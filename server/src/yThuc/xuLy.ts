@@ -25,7 +25,7 @@ import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFou
 import { demoToday } from '../demoConfig.ts';
 import { notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
-import { KEY_TAKEN_MESSAGE, canManageDiscipline, lamXuLyDuocGiao, requireManageDiscipline, requireViewStudent } from './access.ts';
+import { KEY_TAKEN_MESSAGE, canManageDiscipline, lamXuLyDuocGiao, measureOwner, requireManageDiscipline, requireViewStudent } from './access.ts';
 import { conHieuLuc, noiTheoDoiTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
 
 /**
@@ -44,7 +44,7 @@ import { chotHanXuLy, ghiPhanHoi, trangThaiYThuc, type EmYThuc } from './trangTh
 import { addHistory, noteMeasureChange, violationsByIds, type ViolationView } from './violations.ts';
 import { dongThoiGian, hangCuaEm, type DongEm, type DongThoiGianYt } from './board.ts';
 import { chotYeuCau, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
-import { purgeAttachmentsOf, xoaTepSauGiaoDich } from '../platform/attachments.ts';
+import { purgeAttachmentsOf, tepCacViPham, tepLanXuLy, xoaTepSauGiaoDich, type AttachmentRow } from '../platform/attachments.ts';
 import { tinhHinhCuaEm, type TinhHinhView } from './tinhHinh.ts';
 import { donViec } from '../worklist/giaoViec.ts';
 import { dongBoTamDung, dongTheoDuongSanCo, xoaTraLaiCuaXuLy } from './traLai.ts';
@@ -187,6 +187,8 @@ export type XuLyVao = {
   idempotencyKey?: string | null;
   /** Bậc hiện tại người dùng đang thấy khi mở panel — lệch với máy chủ → 409 (hai GVCN bấm cùng lúc). */
   bacDaThay?: unknown;
+  /** N116 ③: id tệp của vi phạm trong đợt người ghi BỎ khỏi khối Tệp (không gửi = gộp đủ). */
+  tepBo?: unknown;
 };
 
 /** QL biết các bậc thư cảnh cáo / meeting (K5-16, Q18) — Report 1/2 không báo. */
@@ -207,7 +209,7 @@ export function xacNhanXuLy(p: Principal, studentId: number, v: XuLyVao): XuLyVi
   const performedOn = ngayThucHien(v.performedOn);
   const nguoi = nguoiThucHien(p, v);
   /* BAOPH-0 (4.6): khối giao việc của đợt chờ xử lý kết thúc (lô: `lo.ts` một câu cho cả lô). */
-  const m = tx(() => { const r = luuXuLy(p, hv, studentId, { violationIds: v.violationIds, performedOn, nguoi, note, key, bacDaThay: v.bacDaThay }, demoToday()); xongViecXuLy([studentId]); noiTheoDoiTuyen([[studentId, r.id]]); return r; });   // PTA 30/11: theo dõi tuyến đi theo lần xử lý
+  const m = tx(() => { const r = luuXuLy(p, hv, studentId, { violationIds: v.violationIds, performedOn, nguoi, note, key, bacDaThay: v.bacDaThay, tepBo: v.tepBo }, demoToday()); xongViecXuLy([studentId]); noiTheoDoiTuyen([[studentId, r.id]]); return r; });   // PTA 30/11: theo dõi tuyến đi theo lần xử lý
   return xemXuLy(p, m.id);
 }
 
@@ -216,7 +218,7 @@ export function xacNhanXuLy(p: Principal, studentId: number, v: XuLyVao): XuLyVi
  * không đọc lại lần xử lý vừa ghi) để một em chỉ tốn ~12 câu SQL.
  */
 export function luuXuLy(p: Principal, hv: { full_name: string; student_code: string }, studentId: number, v: {
-  violationIds: unknown; performedOn: string; nguoi: { by: number | null; ten: string | null }; note: string; key: string | null; bacDaThay?: unknown;
+  violationIds: unknown; performedOn: string; nguoi: { by: number | null; ten: string | null }; note: string; key: string | null; bacDaThay?: unknown; tepBo?: unknown;
 }, homNay: string): { id: number; kind: string } {
   const { performedOn, nguoi, key } = v;
   return tx(() => {
@@ -228,11 +230,12 @@ export function luuXuLy(p: Principal, hv: { full_name: string; student_code: str
     }
     const ke = em.keTiep;
     const note = v.note || moTaTuDong(ids, ke.kind);   // N56 ③
+    const tepBo = kiemTepBo(v.tepBo, ids);   // N116 ③
     const info = db().prepare(
       `INSERT INTO discipline_measures (student_id, cycle_id, class_id, kind, status, owner_user_id, note, performed_on, performed_by,
-                                        performer_name, confirmed_by, confirmed_at, idempotency_key, created_at, created_by)
-       VALUES (?,?,?,?, 'done', ?,?,?,?,?,?,?,?,?,?)`,
-    ).run(studentId, em.cycleId, em.lopId, ke.kind, p.userId, note, performedOn, nguoi.by, nguoi.ten, p.userId, nowIso(), key, nowIso(), p.userId);
+                                        performer_name, confirmed_by, confirmed_at, idempotency_key, created_at, created_by, tep_bo)
+       VALUES (?,?,?,?, 'done', ?,?,?,?,?,?,?,?,?,?,?)`,
+    ).run(studentId, em.cycleId, em.lopId, ke.kind, p.userId, note, performedOn, nguoi.by, nguoi.ten, p.userId, nowIso(), key, nowIso(), p.userId, ghiTepBo(tepBo));
     const mId = Number(info.lastInsertRowid);
     const link = db().prepare('INSERT INTO measure_violations (measure_id, violation_id, added_by, added_at) VALUES (?,?,?,?)');
     for (const vid of ids) { link.run(mId, vid, p.userId, nowIso()); noteMeasureChange(vid, null, mId, p.userId); }
@@ -516,6 +519,8 @@ export type XuLyView = {
   /** OV-7a: điền sẵn ô Người thực hiện khi Sửa — tài khoản (`nguoiId`) hoặc tên ngoài (`nguoiNgoai`). */
   nguoiId: number | null; nguoiNgoai: string | null;
   viPham: ViolationView[]; soTep: number; canManage: boolean;
+  /** N116 ③: id tệp của vi phạm trong đợt đã bỏ khỏi khối Tệp (tệp gộp + tệp riêng đọc ở `?kemTep=1` — `tepCuaXuLy`). */
+  tepBo: number[];
   /** PR-LUI-a1: Sửa vi phạm (quyền Q5) · LUAT-5: Thu hồi… (lần mới nhất, chưa có thẻ thu hồi chờ) và tên lần xử lý SAU (chặn Thu hồi khi còn). */
   coTheSua: boolean; coTheThuHoi: boolean; lanSau: string | null;
   /** LUAT-5: người xem thu hồi THẲNG được (quyền duyệt của em) — giao diện đọc cờ này, không tự đoán theo vai. */
@@ -554,7 +559,7 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
     note: m.note ?? null, performedOn: m.performed_on ?? null, nguoi: m.status === 'done' || m.status === 'thu_hoi' ? m.nguoi ?? null : null,
     nguoiId: m.performed_by ?? null, nguoiNgoai: m.performer_name ?? null,
     quyetLuc: m.quyet_luc ?? null, createdAt: m.created_at,
-    viPham: violationsByIds(vIds), soTep: m.so_tep, canManage: canManageDiscipline(p, m.student_id) && m.status !== 'thu_hoi', the,
+    viPham: violationsByIds(vIds), soTep: m.so_tep, tepBo: docTepBo(m.tep_bo), canManage: canManageDiscipline(p, m.student_id) && m.status !== 'thu_hoi', the,
     coTheSua, coTheThuHoi: coTheSua && THU_HOI_DUOC.has(m.status) && thuHoi?.trangThai !== 'cho',   // RKC-3a: lần giữa thu hồi được (máy chủ hỏi nêu lần sau)
     lanSau: sau ? nhanLoaiXuLy(sau.kind, sau.custom_name) : null, bacVe, thuHoi,
     thuHoiThang: coTheSua && duyetYThuc(p, { studentId: m.student_id }),
@@ -564,6 +569,68 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
       return t && t.t !== 'da_xu_ly' && t.t !== 'cho_duyet' && !vIds.includes(vid);
     })) : [],
   };
+}
+
+// ---------------------------------------------------------------- Tệp đính kèm của lần xử lý (TEP-XU-LY, N116 ③)
+
+const TEP_BO_TOI_DA = 200;
+const docTepBo = (s: string | null | undefined): number[] => {
+  try { const a = JSON.parse(s ?? '[]'); return Array.isArray(a) ? a.filter((x) => Number.isInteger(x)) : []; } catch { return []; }
+};
+const ghiTepBo = (ids: readonly number[]): string | null => (ids.length ? JSON.stringify(ids) : null);
+
+/** Danh sách tệp BỎ: chỉ tệp của vi phạm `vIds` (vi phạm trong đợt) — bỏ trùng, sắp xếp; không gửi = gộp đủ. Sai một tệp → 400, không lưu gì. */
+function kiemTepBo(v: unknown, vIds: readonly number[]): number[] {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v)) throw badRequest('Danh sách tệp bỏ không hợp lệ.');
+  const ids = [...new Set(v.map(Number))].sort((a, b) => a - b);
+  if (!ids.length) return [];
+  if (ids.length > TEP_BO_TOI_DA || ids.some((x) => !Number.isInteger(x) || x <= 0) || !vIds.length) throw badRequest('Danh sách tệp bỏ không hợp lệ.');
+  const n = (db().prepare(`SELECT COUNT(*) AS n FROM attachments WHERE owner_type = 'violation' AND id IN (${ids.map(() => '?').join(',')})
+     AND owner_id IN (${vIds.map(() => '?').join(',')})`).get(...ids, ...vIds) as any).n as number;
+  if (n !== ids.length) throw badRequest('Một tệp bỏ không thuộc vi phạm trong đợt — mở lại panel.');
+  return ids;
+}
+
+export type TepGop = AttachmentRow & { bo: boolean };
+/**
+ * Khối Tệp của lần xử lý: `tep` = tệp riêng (kho `discipline_measure` — thêm / gỡ qua /api/attachments như cũ) · `tepGop` = tệp các vi phạm trong đợt, `bo` = người ghi đã bỏ.
+ * Tham chiếu sống: vi phạm rời đợt / tệp vi phạm bị gỡ → rời khối; khôi phục → về. MỘT câu; nơi gọi đã kiểm quyền xem lần xử lý.
+ */
+export function tepCuaXuLy(measureId: number, tepBo: readonly number[]): { tep: AttachmentRow[]; tepGop: TepGop[] } {
+  const bo = new Set(tepBo);
+  const ds = tepLanXuLy(measureId);
+  return {
+    tep: ds.filter((f) => f.ownerType === 'discipline_measure'),
+    tepGop: ds.filter((f) => f.ownerType === 'violation').map((f) => ({ ...f, bo: bo.has(f.id) })),
+  };
+}
+
+/** Sửa danh sách tệp bỏ (bỏ / lấy lại tệp gộp; Hoàn tác = gửi lại danh sách cũ). Quyền = thêm / gỡ tệp của lần xử lý (`measureOwner`); lần đã thu hồi chỉ xem. */
+export function suaTepBo(p: Principal, measureId: number, v: { tepBo?: unknown }): { tepBo: number[]; tep: AttachmentRow[]; tepGop: TepGop[] } {
+  const m = loadXuLy(measureId);
+  measureOwner(measureId).requireEdit(p);
+  if (m.status === 'thu_hoi') throw badRequest('Lần xử lý đã thu hồi — chỉ xem.');
+  if (!Array.isArray(v.tepBo)) throw badRequest('Danh sách tệp bỏ không hợp lệ.');
+  const hv = hocVien(m.student_id);
+  const cu = docTepBo(m.tep_bo);
+  const tepBo = tx(() => {
+    const ids = kiemTepBo(v.tepBo, viPhamCua(measureId));
+    if (JSON.stringify(ids) === JSON.stringify(cu)) return ids;
+    db().prepare('UPDATE discipline_measures SET tep_bo = ?, updated_at = ? WHERE id = ?').run(ghiTepBo(ids), nowIso(), measureId);
+    writeAudit({ actorUserId: p.userId, action: 'discipline.edit_files', entityType: 'discipline_measure', entityId: measureId,
+      entityLabel: `${hv.student_code} · tệp của ${nhanLoaiXuLy(m.kind, m.custom_name)}`, before: { tepBo: cu }, after: { tepBo: ids } });
+    return ids;
+  });
+  return { tepBo, ...tepCuaXuLy(measureId, tepBo) };
+}
+
+/** Panel tạo lần xử lý (chưa có id): tệp của các vi phạm đã chọn — để vẽ khối "Từ vi phạm" trước khi lưu. Quyền xem Ý thức em (BPXL không — N63 ⑤). */
+export function tepViPham(p: Principal, studentId: number, violationIds: unknown): AttachmentRow[] {
+  requireViewStudent(p, studentId);
+  const ids = [...new Set((Array.isArray(violationIds) ? violationIds : []).map(Number).filter((x) => Number.isInteger(x) && x > 0))];
+  if (!ids.length || ids.length > TEP_BO_TOI_DA) throw badRequest('Chọn từ 1 vi phạm.');
+  return tepCacViPham(studentId, ids);
 }
 
 export type YThucHocVien = {
