@@ -632,6 +632,9 @@ const hvCuaGv = (d: ReturnType<typeof dangDay>, gv: number) => new Set([...(d.lo
  * Số hiện tại, không theo kỳ. Bảng + panel gọi chung. DOC-PT: chỉ đánh giá em `hv` (em ở lớp đang dạy) — số của từng em như chỉ số đủ.
  */
 const sosHienTai = (p: Principal, c: NguCanhPtGv, hv: ReadonlySet<number>) => hvSosHienTaiTrong(p, c.cn, c.khung, hv);
+/** PTA 02/12 C: người có số RIÊNG (Đúng hạn · Làm muộn · Chưa làm — không tính S chéo chung) ở sổ phần GV của kỳ — thêm hàng dù không có phân công. */
+const nguoiCoSoRieng = (so: { bai: ReadonlyMap<number, So3>; viec: ReadonlyMap<number, So3> }): number[] =>
+  [...new Set([...so.bai, ...so.viec].filter(([, x]) => x.dung + x.muon + x.chua > 0).map(([id]) => id))];
 
 /**
  * Người có phân công trong khoảng ở MỘT ngữ cảnh + Đạt kỳ vọng Test (FT) / ô Kết quả (lớp thường) — CÙNG luật các dòng đó của bảng một chi nhánh (`ptGvMotCn`) (người = phân công
@@ -670,7 +673,7 @@ function ptGvMotCn(p: Principal, f: LocPtGv): PhanTichGvKq {
   const nguoi = new Map<number, string>();
   for (const a of trongKhoang) nguoi.set(a.gv, a.ten);
   /* PTA 02/12 C: + người có dòng sổ phần GV trong khung mà không có phân công trong khoảng (S chéo lớp khung khác, lớp đã kết thúc…) — như hàng Tất cả chi nhánh. */
-  const them = [...new Set([...so.bai.keys(), ...so.viec.keys()])].filter((id) => !nguoi.has(id));
+  const them = nguoiCoSoRieng(so).filter((id) => !nguoi.has(id));
   if (them.length) for (const r of db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(JSON.stringify(them)) as any[]) nguoi.set(r.id, r.full_name);
   const v2 = !!f.v2;
   const ghi = v2 ? new Map() : tapGhiKetQuaPa(p, c).tap;
@@ -776,7 +779,7 @@ function phanTichGiaoVienTong(p: Principal, f: LocPtGv, cns: number[] | null): P
     const s = demTheoCnNguoi({ chiNhanh: cs.map((c) => c.cn), tu: v.tu, den: v.cuoi, homNay: v.homNay, khung: v.khung });
     cs.forEach((c, i) => {
       const sc = s.dem.get(c.cn);
-      for (const [id, x] of datCuaNguCanh(c, naps[i], [...(sc?.bai.keys() ?? []), ...(sc?.viec.keys() ?? [])])) {
+      for (const [id, x] of datCuaNguCanh(c, naps[i], sc ? nguoiCoSoRieng(sc) : [])) {
         (theoCn.get(id) ?? theoCn.set(id, []).get(id)!).push({ id: c.cn, ten: c.tenChiNhanh, chamDiem: oTuSo3(x.coMon || !!sc?.bai.has(id), sc?.bai.get(id)),
           viecDungHan: oTuSo3(true, sc?.viec.get(id)), ...(x.datMt ? { datMt: x.datMt } : {}), ...(c.khung === 'thuong' ? { ketQua: x.ketQua } : {}) });
       }
@@ -912,9 +915,9 @@ export function oChiSoGv(p: Principal, f: LocPtGv & { gv: number; cot: string })
         rows, ...kieuBang(rows, CACH_TINH_GV[so]), chiNhanh: c.tenChiNhanh };
     }
   }
-  /* PTA 02/12 C: người không có lớp nhưng có dòng sổ trong kỳ ở chi nhánh (hàng bảng có) → mở được ô Chấm Test / Việc; không trả tên tài khoản bất kỳ. */
-  const ten = c.pc.find((a) => a.gv === f.gv)?.ten ?? (so ? (db().prepare(`SELECT u.full_name FROM users u WHERE u.id = ?
-      AND EXISTS (SELECT 1 FROM nghia_vu n WHERE n.nguoi = u.id AND n.chi_nhanh = ? AND n.han BETWEEN ? AND ?)`).get(f.gv, c.cn, c.tu, c.cuoi) as any)?.full_name : undefined);
+  /* PTA 02/12 C: người không có lớp nhưng có dòng sổ trong kỳ ở chi nhánh (hàng bảng có) → mở được ô của hàng; không trả tên tài khoản bất kỳ. */
+  const ten = c.pc.find((a) => a.gv === f.gv)?.ten ?? ((db().prepare(`SELECT u.full_name FROM users u WHERE u.id = ?
+      AND EXISTS (SELECT 1 FROM nghia_vu n WHERE n.nguoi = u.id AND n.chi_nhanh = ? AND n.han BETWEEN ? AND ?)`).get(f.gv, c.cn, c.tu, c.cuoi) as any)?.full_name);
   if (!ten) throw notFound('Giáo viên không có lớp ở chi nhánh này.');
   const r = oChiSoCua(p, c, f.gv, f.cot);
   const tieuDe = f.cot === 'hv-chu-y' ? t('HV cần chú ý · {ai} · {n} HV', { ai: ten, n: r.dong.length }) : tieuDeChiSo(r.nhan, ten, r.dung, r.tong ?? r.dong.length, r.donVi);
