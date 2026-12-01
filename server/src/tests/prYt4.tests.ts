@@ -1239,9 +1239,9 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(/const thuong = thuongVao \?\? d\.chuoi\.nhan === 'lớp thường'/.test(s) && !/thuong = false/.test(s), 'tự biết lớp thường');
     /* SOS-YT (30/11): việc `yt_xem` đã bỏ (LG-11) — panel PanelXemViPham gỡ cùng mã chết. */
   });
-  check('YT4 (10) · Tab HV (→ ĐB-1 mockup v31 b1–b6, chủ SP 02/12): hết tab nhỏ · khối Cấp bậc + Ý thức đang chờ (DongYt31 — cùng dòng hồ sơ lớp) · Phối hợp SOS theo lượt (luôn có khối, kể cả 0 lượt) · Lịch sử vi phạm luôn thấy (BangLs31), lọc loại + phạm vi, không ô tick', () => {
+  check('YT4 (10) · Tab HV (ĐB-1 mockup v31 b1–b6 + N126 ㉖): HAI tab con như hồ sơ lớp (Phối hợp SOS tab riêng, `sub=phoi-hop`) · khối Cấp bậc + Ý thức đang chờ (DongYt31 — cùng dòng hồ sơ lớp) · Lịch sử vi phạm luôn thấy, xem HẾT (không "Cả lịch sử"; dòng cũ mờ + nhãn lớp), lọc loại, không ô tick', () => {
     const s = docW(`${YT}/StudentYThucSection.tsx`);
-    assert(!/<TabNho/.test(s) && /<KhoiPhoiHop coord=\{coord\} ten=\{tenPhoiHop\}/.test(s) && /<DongYt31/.test(s) && /<DauCot31 ngayO/.test(s) && /t\('Cấp bậc'\)/.test(s) && /'Cả lịch sử'/.test(s) && /t\('Ý thức đang chờ'\)/.test(s) && /<BangLs31/.test(s) && !/<LichSuGap/.test(s) && !/t\('Cả quá trình'\)/.test(s), 'bố cục');
+    assert(/<TabNho value=\{phan\}/.test(s) && /phan === 'phoi-hop' \? <KhoiPhoiHop coord=\{coord\} ten=\{tenPhoiHop\}/.test(s) && /<DongYt31/.test(s) && /<DauCot31 ngayO/.test(s) && /t\('Cấp bậc'\)/.test(s) && !/'Cả lịch sử'/.test(s) && /y-thuc\?pham-vi=tat-ca/.test(s) && /x\.trongChuoi === false/.test(s) && /t\('Ý thức đang chờ'\)/.test(s) && /<BangLs31/.test(s) && !/<LichSuGap/.test(s) && !/t\('Cả quá trình'\)/.test(s), 'bố cục');
     assert(/key: 'vi-pham'/.test(s) && /key: 'nhac-nho'/.test(s) && /key: 'tinh-hinh'/.test(s) && !/type="checkbox"|coCotChon/.test(s), 'lọc, không tick');
     assert(!/violation-warning/.test(docW('web/src/modules/students/StudentDetailPage.tsx')), 'hồ sơ không gọi violation-warning');
   });
