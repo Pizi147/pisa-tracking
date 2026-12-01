@@ -125,9 +125,13 @@ function doiChuTheoLopMoi(rows: { id: number; topic: string | null; goc_programm
   const conn = db();
   let n = 0;
   const doiChu: { caseId: number; nguoiCu: number | null }[] = [];
+  const homNay = demoToday();
+  /* N83 (chủ SP 02/12, PTA 01/12): Case còn bước quá hạn trước ngày chuyển → GV cũ giữ tới khi bước đó xong (`banGiaoCaseCho`). */
+  const giu = caseCoBuocQuaHan(rows.filter((r) => !r.con_day && (r.moi_mon ?? r.moi_cn) != null && (r.moi_mon ?? r.moi_cn) !== r.owner_user_id).map((r) => r.id), homNay);
+  henChuyenCase(rows.filter((r) => giu.has(r.id)).map((r) => ({ caseId: r.id, nguoiCu: r.owner_user_id, moc: homNay })), o.actorId, o.luc);
   for (const r of rows) {
     const moi = r.con_day ? null : r.moi_mon ?? r.moi_cn;
-    if (moi === null || moi === r.owner_user_id) continue;
+    if (moi === null || moi === r.owner_user_id || giu.has(r.id)) continue;
     if (conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ? AND owner_user_id = ?').run(moi, o.luc, r.id, r.owner_user_id).changes !== 1) continue;
     /* Cùng quy ước lịch sử của bàn giao chủ Case khi chuyển lớp (`luatLoTrinh` / `cuoiKhoa`): field 'owner', "bàn giao khi chuyển lớp". */
     conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'owner', ?, 'bàn giao khi chuyển lớp', ?, ?)`)
@@ -343,7 +347,9 @@ export const boCotPhu = (r: Record<string, unknown>) => Object.fromEntries(Objec
  */
 export const GVCN_LOP = '_gvcn';
 /** Id Case / PA sẽ chuyển + người cũ đã đọc (`c{id}` / `p{id}`) — lúc áp dùng lại, không đọc lại từng dòng. */
-export type ViecChuyen = { caseIds: number[]; paIds: number[]; cu: Map<string, { u: number; caseId?: number }> };
+export type ViecChuyen = { caseIds: number[]; paIds: number[]; cu: Map<string, { u: number; caseId?: number }>;
+  /** N83: Case GIỮ ở GV cũ vì còn bước quá hạn trước mốc — lúc áp ghi "chờ chuyển" (`henChuyenCase`), chuyển khi bước đó xong (`banGiaoCaseCho`). */
+  giu?: { caseId: number; u: number; moc: string }[] };
 export function chonViecChuyen(classId: number, ct: string | null, doi: readonly DoiO[], conDay: (userId: number) => ReadonlySet<string>,
   gvcnSau: number | null = null,
   /** Lưu nhiều lớp: Case / PA của lớp đã đọc sẵn (`docViecLo`) — không đọc lại. */
@@ -366,9 +372,12 @@ export function chonViecChuyen(classId: number, ct: string | null, doi: readonly
     : conn.prepare(`SELECT sc.id, sc.owner_user_id AS u, sc.category ${CASE_MO_CUA_LOP} AND sc.owner_user_id IN (${ph}) ORDER BY sc.id`).all(classId, ...cu) as any[];
   const giuCu = caseCoBuocQuaHan(dongCase.map((r) => r.id as number), moc);
   for (const r of dongCase) {
-    if (giuCu.has(r.id)) continue;   // N83: bước quá hạn trước mốc — GV cũ làm xong rồi mới chuyển
     const d = !da.has(r.id) && theoO(r.u, r.category);
-    if (d) { da.add(r.id); m.get(d.khoa)!.caseIds.push(r.id); m.get(d.khoa)!.cu.set(`c${r.id}`, { u: r.u }); }
+    if (!d) continue;
+    da.add(r.id);
+    /* N83: bước quá hạn trước mốc — GV cũ làm xong rồi Case mới chuyển (`banGiaoCaseCho`). */
+    if (giuCu.has(r.id)) { (m.get(d.khoa)!.giu ??= []).push({ caseId: r.id, u: r.u, moc }); continue; }
+    m.get(d.khoa)!.caseIds.push(r.id); m.get(d.khoa)!.cu.set(`c${r.id}`, { u: r.u });
   }
   da.clear();
   const roiLop = (u: number) => gvcnSau !== null && gvcnSau !== u && conDay(u).size === 0;
@@ -441,6 +450,7 @@ export function chuyenViecKhiDoi(o: {
       }));
     }
     kq.set(khoa, { soCase: caseCu.length, soPa: paCu.length });
+    if (v.giu?.length) henChuyenCase(v.giu.map((g) => ({ caseId: g.caseId, nguoiCu: g.u, moc: g.moc })), o.actorId, o.luc);
   }
   for (let i = 0; i < ls.length; i += 100) {   // ≤ 600 tham số một câu
     const lo = ls.slice(i, i + 100);
@@ -587,3 +597,58 @@ export function xemTruocChuyen(userId: number, actorId: number, chiNhanhIds?: re
 }
 
 const inHang = (ds: readonly unknown[]) => ds.map(() => '?').join(',');
+
+/**
+ * N83 (chủ SP 02/12, PTA 01/12): Case GIỮ ở GV cũ khi chuyển lớp / đổi GV vì còn bước tuyến Case quá hạn trước mốc → một dòng "chờ chuyển" (`viec_han_lan`
+ * loai `cho_chuyen`, `viec_id` = Case, `nguoi_cu`, `ngay` = mốc; không hạn — sổ nghĩa vụ không đọc loại này). Một Case một dòng (dòng cũ thay bằng dòng mới).
+ */
+export function henChuyenCase(ds: readonly { caseId: number; nguoiCu: number; moc: string }[], boi: number | null, luc = nowIso()): void {
+  if (!ds.length) return;
+  const j = JSON.stringify(ds.map((x) => [x.caseId, x.nguoiCu, x.moc]));
+  const conn = db();
+  conn.prepare(`DELETE FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id IN (SELECT json_extract(value, '$[0]') FROM json_each(?))`).run(j);
+  conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, nguoi_cu, ngay)
+    SELECT 'cho_chuyen', json_extract(value, '$[0]'), NULL, json_extract(value, '$[2]'), 0, ?, ?, json_extract(value, '$[1]'), json_extract(value, '$[2]')
+      FROM json_each(?)`).run(boi, luc, j);
+}
+
+/**
+ * N83: bàn giao Case "chờ chuyển" (`henChuyenCase`) khi KHÔNG còn bước quá hạn trước mốc: chủ mới theo lớp em ĐANG học (`suggestCaseOwner`: GV môn → GVCN — như
+ * chuyển lớp K8 / đổi GV), lịch sử + thông báo. Case đã đóng / chủ đã đổi tay / không ai nhận ở lớp mới → bỏ dòng chờ (không giữ mãi). Gọi NGAY trong đường ghi
+ * bước Case (`caseIds`) và ở lượt quét khi đọc (không truyền: mọi dòng chờ — chỉ mục `idx_viec_han_lan`, thường 0 dòng). Trả số Case đã chuyển.
+ */
+export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso()): number {
+  const conn = db();
+  const cho = conn.prepare(`SELECT h.id AS hid, h.viec_id AS case_id, h.nguoi_cu, h.ngay, sc.owner_user_id, sc.status, sc.category, sc.topic, sc.goc_programme_code, s.full_name,
+        (SELECT e.class_id FROM enrollments e WHERE e.student_id = s.id AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1) AS lop
+      FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id LEFT JOIN students s ON s.id = sc.student_id
+     WHERE h.loai = 'cho_chuyen'${caseIds ? ' AND h.viec_id IN (SELECT value FROM json_each(?))' : ''}`).all(...(caseIds ? [JSON.stringify(caseIds)] : [])) as any[];
+  if (!cho.length) return 0;
+  const conQua = new Set<number>();
+  const theoMoc = new Map<string, number[]>();
+  for (const r of cho) if (r.status !== 'done' && r.owner_user_id === r.nguoi_cu) (theoMoc.get(r.ngay) ?? theoMoc.set(r.ngay, []).get(r.ngay)!).push(r.case_id);
+  for (const [moc, ids] of theoMoc) for (const id of caseCoBuocQuaHan(ids, moc)) conQua.add(id);
+  let n = 0;
+  const bo: number[] = [];
+  const doiChu: { caseId: number; nguoiCu: number | null }[] = [];
+  for (const r of cho) {
+    if (conQua.has(r.case_id)) continue;   // GV cũ chưa làm xong bước quá hạn — còn chờ
+    bo.push(r.hid);
+    if (r.status === 'done' || r.owner_user_id !== r.nguoi_cu) continue;
+    const moi = suggestCaseOwner({ classId: r.lop ?? null, category: r.category ?? null });
+    if (moi === null || moi === r.owner_user_id) continue;
+    if (conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ? AND owner_user_id = ?').run(moi, luc, r.case_id, r.owner_user_id).changes !== 1) continue;
+    conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'owner_user_id', ?, ?, NULL, ?)`)
+      .run(r.case_id, String(r.owner_user_id), String(moi), luc);
+    notify({ userId: moi, kind: 'case_giao', title: `Phụ trách Case ${r.topic ? caseTopicLabel(r.topic, r.goc_programme_code) : ''} · ${r.full_name ?? ''}`,
+      entityType: 'sos_case', entityId: r.case_id, dedupKey: `case_giao:${r.case_id}` });
+    doiChu.push({ caseId: r.case_id, nguoiCu: r.owner_user_id });
+    n += 1;
+  }
+  if (bo.length) conn.prepare(`DELETE FROM viec_han_lan WHERE id IN (SELECT value FROM json_each(?))`).run(JSON.stringify(bo));
+  /* Mốc chuyển cho sổ nghĩa vụ (`chuyen_lop:moc`): việc trước hôm nay của người cũ, việc sau của người mới. Bước chưa tới hạn giữ hạn sẵn có (không đặt lại). */
+  if (doiChu.length) conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, nguoi_cu, ngay)
+    SELECT 'chuyen_lop:moc', json_extract(value, '$[0]'), NULL, ?, 0, NULL, ?, json_extract(value, '$[1]'), ? FROM json_each(?)`)
+    .run(luc.slice(0, 10), luc, luc.slice(0, 10), JSON.stringify(doiChu.map((x) => [x.caseId, x.nguoiCu])));
+  return n;
+}
