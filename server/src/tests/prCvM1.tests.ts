@@ -149,7 +149,7 @@ export async function runPrCvM1Tests(t: YThucTestKit) {
   });
 
   /* PTA 02/12 "gộp hiển thị không đổi số": badge (summary.viec · canLamNgay = chuông) MỌI tài khoản trên seed bằng số đo bằng mã main trước CV-M1. */
-  const BADGE_TRUOC = '2:19/7 3:1/0 4:3/0 6:3/1 7:34/8 8:25/5 9:19/3 10:13/5 11:4/2 12:3/1 13:1/0 14:2/1 15:4/1 16:2/1 18:1/0 19:2/0 20:2/0 21:2/0 23:3/0 27:12/0 28:12/0 29:1/0 30:5/1 31:1/0 32:3/1 33:4/0';   // đo bằng mã main 02/12 (id:viec/canLamNgay) · PR-B: GVCN (7) bớt 1 dòng "Xác nhận" Meeting CX trùng với hai phần Meeting
+  const BADGE_TRUOC = '2:19/7 3:1/0 4:3/0 6:3/1 7:32/8 8:25/5 9:18/3 10:13/5 11:4/2 12:3/1 13:1/0 14:2/1 15:4/1 16:2/1 18:1/0 19:2/0 20:2/0 21:2/0 23:3/0 27:12/0 28:12/0 29:1/0 30:5/1 31:1/0 32:3/1 33:4/0';   // N131 (02/12): việc Mini Test (= Kết quả PA lần cuối) chỉ hiện từ ngày buổi cuối — đổi có chủ ý   // đo bằng mã main 02/12 (id:viec/canLamNgay) · PR-B: GVCN (7) bớt 1 dòng "Xác nhận" Meeting CX trùng với hai phần Meeting
   check('CVM1-7 · đếm (PTA 02/12): badge mọi tài khoản seed trước CV-M1 = sau — dòng gộp mới không đổi số; chuông cùng số', () => {
     const ids = (conn.prepare(`SELECT u.id FROM users u WHERE u.status = 'active' AND u.deleted_at IS NULL AND EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.status = 'active') ORDER BY u.id`).all() as any[]).map((r) => r.id as number);
     const so = ids.map((id) => { const w = mywork.myWork(perm.loadPrincipal(id)); return w.summary.viec ? `${id}:${w.summary.viec}/${w.summary.canLamNgay}` : null; }).filter(Boolean).join(' ');
