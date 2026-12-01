@@ -23,6 +23,7 @@ import {
   bandBanDau, chanDau, coDiemChinhThuc, diemLucMoCua, laGiuDiem, type SavePatch} from './ScoreEntry.tsx';
 import { t } from '@shared/i18n/index.ts';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
+import { useHoiTaiCho } from '../../ui/HangHoiO.tsx';
 import { khoRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
 import { laLR, lucNgan, lyDoHuyO, LichSuO, O_NGUOI_CHAM, oVangCua, type HopProps } from './HopNhapDiem.tsx';
@@ -73,8 +74,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const [luuAnh, setLuuAnh] = useState<string | null>(null);
   const loiRef = useRef<HTMLDivElement>(null);
   /* CV-4 (mockup v30 d2): chấm trùng hỏi NGAY TRONG hộp neo ở ô ("Đã chấm bởi … : 6.5 — ghi đè…?" · Giữ / Ghi đè), không hộp chung giữa màn. */
-  const [hoiTrung, setHoiTrung] = useState<{ cau: string; nut?: string; khong?: string; tra: (ok: boolean) => void } | null>(null);
-  const hoiTaiO = (cau: string, nut?: string, khong?: string) => new Promise<boolean>((tra) => setHoiTrung({ cau, nut, khong, tra: (ok) => { setHoiTrung(null); tra(ok); } }));
+  const { hoi: hoiTaiO, dang: hoiTrung } = useHoiTaiCho();
   /* Focus vào "Giữ điểm" (an toàn) — Enter nhầm không đè điểm người khác. */
   const nutGiuTrungRef = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (hoiTrung) nutGiuTrungRef.current?.focus(); }, [hoiTrung]);
@@ -185,7 +185,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     const coDiemMoi = doiDiem && !!diem.patch && ('criteria' in diem.patch || 'band' in diem.patch || 'rawScore' in diem.patch);
     /* 2.4: S chấm chéo có điểm mới mà chưa có GV chấm hợp lệ — người không phải GV Speaking phải chọn (máy chủ cũng chặn); chữ giữ. */
     if (coDiemMoi && canChonGv) {
-      setLoi({ cau: t('Chọn "GV chấm" trước khi lưu — bạn không phải GV Speaking nên không ghi bạn là người chấm.'), o: O_NGUOI_CHAM }); return;
+      setLoi({ cau: t('Chọn "GV chấm" trước khi lưu (bạn không dạy Speaking).'), o: O_NGUOI_CHAM }); return;
     }
     if (laS && (doiGv || (coDiemMoi && !cungGvCham(gv, gvCu, session?.user?.id)))) them.gvCham = gvChamPayload(gv);
     const lenh: SavePatch[] = [];

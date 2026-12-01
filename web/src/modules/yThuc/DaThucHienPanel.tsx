@@ -61,12 +61,12 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
   };
 
   if (!measureId) return null;
-  if (loiTai) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={t('Đã thực hiện')} dau={dau} onDong={onClose}><ErrorState message={loiTai.message} hint={loiTai.hint} status={loiTai.status} onRetry={reload} /></KhungPanel>;
-  if (!m) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={t('Đã thực hiện')} dau={dau} onDong={onClose}><p className="mt-3 text-sm text-slate-400">{t('Đang tải…')}</p></KhungPanel>;
+  if (loiTai) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={t('Thực hiện xử lý')} dau={dau} onDong={onClose}><ErrorState message={loiTai.message} hint={loiTai.hint} status={loiTai.status} onRetry={reload} /></KhungPanel>;
+  if (!m) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={t('Thực hiện xử lý')} dau={dau} onDong={onClose}><p className="mt-3 text-sm text-slate-400">{t('Đang tải…')}</p></KhungPanel>;
 
   if (daLuu) {
     return (
-      <KhungPanel hd="xu-ly-vi-pham" tieuDe={t('Đã thực hiện')} hocVien={m.ten} dau={dau} onDong={onClose}
+      <KhungPanel hd="xu-ly-vi-pham" tieuDe={t('Thực hiện xử lý')} hocVien={m.ten} dau={dau} onDong={onClose}
         chan={{ huy: null, phu: <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void veChua()}>{t('Chưa thực hiện')}</button>, chinh: onTiep
           ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{t('Việc tiếp ›')}</button>
           : <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onClose}>{t('Đóng')}</button> }}>
@@ -94,7 +94,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
 
   return (
     /* TUYEN-1 (mockup v27 T2): đầu panel "tên em · lớp · WL 3" — hạn chỉ ở khối Phụ trách · Hạn, ngày Head duyệt ở bước Tuyến. */
-    <KhungPanel hd="xu-ly-vi-pham" tieuDe={t('Đã thực hiện')} hocVien={m.ten} dau={dau && gv.g ? { ...dau, han: null, dong2: [...dau.dong2, bacNgan(dich(m.nhan))] } : dau} onDong={onClose}
+    <KhungPanel hd="xu-ly-vi-pham" tieuDe={t('Thực hiện xử lý')} hocVien={m.ten} dau={dau && gv.g ? { ...dau, han: null, dong2: [...dau.dong2, bacNgan(dich(m.nhan))] } : dau} onDong={onClose}
       quyChe={m.status === 'da_duyet' ? quyCheDaThucHien(m.bac ? bacDu(dich(m.nhan)) : null, laMeeting && phDu) : null}
       /* TUYEN-1: ngày Head duyệt nay ở bước "Head duyệt" của Tuyến — đầu panel chỉ còn bậc. */
       ngCanh={dau && gv.g ? undefined : <span className="truncate">{bacDu(dich(m.nhan))}</span>}

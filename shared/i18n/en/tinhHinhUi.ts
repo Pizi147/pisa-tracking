@@ -77,7 +77,7 @@ export const EN_TINH_HINH_UI = {
   'Lên bậc': 'Raise to',
   'Giữ bậc': 'Keep at',
   'Khác mặc định → sẽ gửi Head duyệt.': 'Not the default → goes to the Head for approval.',
-  'Head có {n} ngày (tới {ngay}); hết hạn giữ quyết định của bạn: {nhan}.': 'The Head has {n} days (until {ngay}); after that your decision stands: {nhan}.',
+  'Head duyệt trong {n} ngày (tới {ngay}); quá hạn giữ: {nhan}.': 'Head has {n} days (until {ngay}); if overdue, yours stands: {nhan}.',
   'TVV nhận việc báo PH sau khi Head duyệt hoặc tự chốt. Bạn ghi "Đã thực hiện" sau khi chốt.': 'The consultant gets the parent-report task once the Head approves or it auto-finalises. You record "Done" after that.',
   'Không có việc nào đang chờ': 'Nothing waiting',
   'Cả quá trình': 'Full history',

@@ -449,13 +449,14 @@ export function businessDateText(businessDate: string, recordedAt: string | null
  */
 /* RA-2711: một bộ định dạng dùng lại (toLocaleTimeString có tuỳ chọn dựng bộ mới mỗi lần — danh sách thông báo gọi từng dòng). */
 const GIO_VN = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' });
-export function thoiGianThongBao(iso: string | null | undefined, homNay: string): string {
+/** `nhanGhiNhan = false` (CV-6: câu "Đã chấm bởi … lúc {giờ}"): không thêm chữ "Ghi nhận" — câu đã có "lúc". */
+export function thoiGianThongBao(iso: string | null | undefined, homNay: string, nhanGhiNhan = true): string {
   const ngayVn = ngayTheoGioVN(iso);
   if (!iso || !ngayVn) return '';
   const gio = GIO_VN.format(new Date(iso));
   if (ngayVn === homNay) return gio;
   const dm = `${shortDate(ngayVn, homNay)} ${gio}`;
-  return ngayVn > homNay ? t('Ghi nhận {dm}', { dm }) : dm;
+  return ngayVn > homNay && nhanGhiNhan ? t('Ghi nhận {dm}', { dm }) : dm;
 }
 
 /**

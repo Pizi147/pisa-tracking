@@ -82,13 +82,16 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
   const hetBai = !!data && !loc.length && !tim;
   return (
     <>
-      <div className="relative">
-        <svg viewBox="0 0 16 16" aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 fill-none stroke-[color:var(--text-dim)]" strokeWidth={1.5} strokeLinecap="round"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
-        <input className="field w-full pl-9 max-sm:min-h-[44px] max-sm:text-base" type="search" name="tim-hoc-vien" autoComplete="off" spellCheck={false} value={q} onChange={(e) => setQ(e.target.value)}
-          placeholder={t('Tìm học viên (tên, email)')} aria-label={t('Tìm học viên (tên, email)')} />
-      </div>
       <section data-muc="cham-cheo" className="card cvA-sub overflow-clip p-0" aria-label={ten}>
         {veDai({ nhan: ten, chip: t('{n} việc', { n: d.viec }), phu: d.qua > 0 ? <span className="font-bold tabular-nums text-late">{d.qua} {t('quá hạn')}</span> : null, mo: !gapChinh, onMo: () => setGapChinh((x) => !x), dk: `${id}` })}
+        {/* CV-6 (PTA rà #2434): ô tìm chỉ lọc bài Speaking → nằm TRONG mục Speaking (trước: giữa các mục, như tìm cả danh sách). */}
+        {!gapChinh && !!data && (data.rows.length > 0 || tim) && (
+          <div className="relative border-b px-3 py-2" style={{ borderColor: 'var(--line)' }}>
+            <svg viewBox="0 0 16 16" aria-hidden className="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 fill-none stroke-[color:var(--text-dim)]" strokeWidth={1.5} strokeLinecap="round"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
+            <input className="field w-full pl-9 max-sm:min-h-[44px] max-sm:text-base" type="search" name="tim-hoc-vien" autoComplete="off" spellCheck={false} value={q} onChange={(e) => setQ(e.target.value)}
+              placeholder={t('Tìm học viên (tên, email)')} aria-label={t('Tìm học viên (tên, email)')} />
+          </div>
+        )}
         {!gapChinh && (
           error ? <div id={id} className="cvA-sub"><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></div>
             : !data ? <div id={id} className="px-4 py-3"><Skeleton rows={4} /></div>
@@ -113,7 +116,7 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
             )}
             {khac.data && dk.qua > 0 && <span className="font-bold tabular-nums text-late">{dk.qua} {t('quá hạn')}</span>}
           </>,
-          luat: <NutLuat label={t('Speaking CN khác')}>{t('Bài Speaking chờ chấm của chi nhánh khác — GV Speaking chấm được. Bài quá hạn hơn 30 ngày không vào. Không tính vào số việc.')}</NutLuat>,
+          luat: <NutLuat label={t('Speaking CN khác')}>{t('Bài S chờ chấm ở chi nhánh khác · quá hạn > 30 ngày không vào · không tính vào số việc.')}</NutLuat>,
           mo: moKhac, onMo: () => setMoKhac((x) => !x), dk: `${id}-khac` })}
         {moKhac && (
           <div id={`${id}-khac`} className="cvA-sub">

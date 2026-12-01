@@ -6,7 +6,7 @@ import { KhungPanel, Truong, useNhap, useXoaNhap } from '../../ui/KhungPanel.tsx
 import { ChuLuu, NutDongPanel, dauViec, type TtLuu } from '../../ui/KhuonViec.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
-import { ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
+import { BoLocDoan, ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -15,10 +15,9 @@ import { VI_PHAM_TEN_TOI_DA, bacDu, duongHoSoHocVien, monViPham, shortDate, tenM
 import { t } from '@shared/i18n/index.ts';
 import { lucVn } from './gioVn.ts';
 import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from './KhoiGiaoViec.tsx';
-import { ChipRadio } from '../../ui/ChipRadio.tsx';
 import { HOAN_TAC_MS, LichSuViPham, hoanTacTraLai, lamMoiTraLai, loiLyDo, type TraLaiView } from '../yThuc/TraLai.tsx';
 import { xoaViPham } from '../yThuc/DeleteViolationConfirm.tsx';
-import { KhoiTuyen, dangCoNoiDung } from '../yThuc/KhoiTuyen.tsx';
+import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
 import { MucViecCon } from './MucViecCon.tsx';
 
 type Cach = 'sua' | 'giu' | 'xoa' | 'thu_hoi';
@@ -58,12 +57,17 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   const dau = dauViec({ han: d && d.trangThai === 'mo' && !gv.g ? <ChipHan chuThuong loai="viec-van-hanh" han={d.han} /> : null, em: d ? { id: d.studentId, ten: d.tenEm } : null, lop,
     ngCanh: caLan ? null : d?.lanXuLy ? bacDu(d.lanXuLy.nhan) : null });
   dau.loai = `${t('Việc')} · ${t('Ý thức')}`;
+  /* CV-6 (mockup v30 d8): "Vi phạm bị trả lại · {HV}" (tên là link hồ sơ), dòng phụ lớp (+ bậc lần xử lý). */
+  if (d) {
+    Object.assign(dau, { tieu: <>{tieuDe} · <Link className="text-inherit no-underline hover:underline" to={duongHoSoHocVien(d.studentId)}>{d.tenEm}</Link></> });
+    dau.dong2 = dau.dong2.slice(1);
+  }
   if (error) return <KhungPanel hd="vi-pham" tieuDe={tieuDe} dau={dau} onDong={onDong}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!d) return <KhungPanel hd="vi-pham" tieuDe={tieuDe} dau={dau} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
 
   const mo = d.trangThai === 'mo';
   const lamDuoc = mo && d.coTheLam;
-  const dsCach: [Cach, string][] = [['sua', t('Sửa rồi gửi lại')], ['giu', t('Giữ nguyên + trả lời')],
+  const dsCach: [Cach, string][] = [['sua', t('Sửa rồi gửi lại')], ['giu', t('Giữ nguyên')],
     ...(caLan ? (d.coTheThuHoi ? [['thu_hoi', t('Thu hồi')] as [Cach, string]] : []) : d.coTheXoa ? [['xoa', t('Xoá vi phạm')] as [Cach, string]] : [])];
   const c: Cach = dsCach.some(([k]) => k === cach) ? cach : 'sua';
   /* Ô sửa: giá trị gốc của vi phạm cho tới khi người dùng gõ (null / undefined = chưa đổi). */
@@ -112,9 +116,9 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   };
 
   const nutChinh = c === 'giu' ? t('Gửi trả lời') : c === 'xoa' ? t('Xoá vi phạm') : c === 'thu_hoi' ? t('Gửi Head duyệt') : t('Gửi lại');
-  const quyChe = !lamDuoc ? null : c === 'sua' ? t('Gửi lại: TVV nhận tin, Trao đổi với PH hạn mới 5 ngày · không đổi bậc')
-    : c === 'giu' ? t('Giữ nguyên: TVV nhận trả lời, Trao đổi với PH hạn mới 5 ngày')
-    : c === 'xoa' ? t('Vào Đã xoá 30 ngày · khôi phục được') : t('Thu hồi: Head duyệt → "Đã thu hồi", giữ dòng + lịch sử');
+  const quyChe = !lamDuoc ? null : c === 'sua' ? t('TVV nhận tin · Trao đổi với PH hạn mới 5 ngày · giữ bậc')
+    : c === 'giu' ? t('TVV nhận trả lời · Trao đổi với PH hạn mới 5 ngày')
+    : c === 'xoa' ? t('Vào Đã xoá 30 ngày · khôi phục được') : t('Head duyệt → "Đã thu hồi" · giữ dòng + lịch sử');
   const chan = lamDuoc ? {
     huy: null, daSua: daGo, conThieu: lf.conThieu(loiO),
     trai: tt === 'loi' ? <ChuLuu tt="loi" loi={loi} /> : tt === 'dang' ? <ChuLuu tt="dang" /> : daGo ? <ChuLuu tt="nhap" /> : null,
@@ -132,15 +136,12 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
     <KhungPanel hd="vi-pham" tieuDe={tieuDe} dau={dau} onDong={onDong} chan={chan} quyChe={quyChe ? { chu: quyChe } : null}>
       <div className="flex flex-col gap-4 pt-4">
         {gv.g && <KhoiGiaoViec g={gv.g} mo={mo} dat={gv.dat} reload={gv.reload} anDoi onDaDoi={() => { reload(); onDaLam(); }} />}
-        {/* TUYEN-1 (mockup v27 T4): khối Tuyến dưới khối việc — bước "Vi phạm bị trả lại" mở sẵn lời TVV trả (thay hộp riêng khi Tuyến có nội dung đó). */}
-        <KhoiTuyen tuyen={d.tuyen} moSan={dangCoNoiDung} />
-        {/* Lời TVV trả (mockup `.gui-gv`). */}
-        {!(mo && d.tuyen?.buoc.some(dangCoNoiDung)) && <div className="grid gap-1.5 rounded-[10px] border px-4 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
-          <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-slate-400">
-            <b className="font-semibold text-slate-200">{caLan ? t('{ten} trả lại cả lần xử lý', { ten: d.nguoiTra.ten ?? '—' }) : t('{ten} trả lại', { ten: d.nguoiTra.ten ?? '—' })}</b>
-            <span className="tabular-nums">{lucVn(d.traLuc)}</span></span>
-          <span className="whitespace-pre-line break-words text-sm leading-relaxed text-slate-100">«{d.lyDo}»</span>
-        </div>}
+        {/* CV-6 (mockup v30 d8): lời TVV trả ngay dưới khối việc — nhãn "{TVV} trả lại · {lúc}" + khung chữ; khối Tuyến xuống cuối (trước Việc con · Nhật ký). */}
+        <div className="grid gap-1.5">
+          <span className="text-[13px] font-semibold text-slate-300">{caLan ? t('{ten} trả lại cả lần xử lý', { ten: d.nguoiTra.ten ?? '—' }) : t('{ten} trả lại', { ten: d.nguoiTra.ten ?? '—' })}
+            {' · '}<span className="tabular-nums">{lucVn(d.traLuc)}</span></span>
+          <span className="whitespace-pre-line break-words rounded-[10px] border px-4 py-3 text-sm leading-relaxed text-slate-100" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>{d.lyDo}</span>
+        </div>
         {!mo && (
           <div role="status" className="grid gap-1 rounded-lg border border-ok-line bg-ok-bg px-3.5 py-2.5 text-sm">
             <b>{d.trangThai === 'rut' ? t('TVV đã rút yêu cầu') : d.nhanKetQua}</b>
@@ -150,14 +151,14 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
         )}
         {lamDuoc && (
           <>
-            <Truong nhan={t('Bạn chọn')} as="div">
-              {/* TUYEN-1 (mockup v27 T4): hàng chip tròn như "Cách xử lý". */}
-              <ChipRadio nhan={t('Bạn chọn')} value={c} muc={dsCach.map(([k, chu]) => ({ k, chu }))} onChange={(k) => { setCach(k); lf.datLai(); if (tt === 'loi') setTt(null); }} />
+            <Truong nhan={t('Cách xử lý')} as="div">
+              {/* CV-6 (mockup v30 d8): một nút đoạn như "Bậc xử lý" (d7). */}
+              <div><BoLocDoan v8 ariaLabel={t('Cách xử lý')} value={c} muc={dsCach.map(([k, chu]) => ({ key: k, nhan: chu }))} onChange={(k) => { setCach(k); lf.datLai(); if (tt === 'loi') setTt(null); }} /></div>
             </Truong>
             {c === 'sua' && vp && (
               <>
                 <div className="grid grid-cols-[220px_minmax(0,1fr)] gap-4 max-sm:grid-cols-1">
-                  <Truong nhan={t('Ngày')}><ONgay kieu="ngay" value={vNgay} onChange={(x) => setNgay(x)} toiDa={hn} /></Truong>
+                  <Truong nhan={t('Ngày vi phạm')}><ONgay kieu="ngay" value={vNgay} onChange={(x) => setNgay(x)} toiDa={hn} /></Truong>
                   {dsMon.length > 0 && <Truong nhan={t('Môn')} as="div">
                     <div className="flex flex-wrap gap-1.5">{[...dsMon, ...vMon.filter((m) => !dsMon.includes(m))].map((m) => <NutChon key={m} nho chon={vMon.includes(m)} onClick={() => setMon(vMon.includes(m) ? vMon.filter((x) => x !== m) : [...vMon, m])}>{tenMonNgan(ct, m)}</NutChon>)}</div>
                   </Truong>}
@@ -165,7 +166,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
                 <Truong nhan={t('Vi phạm')} batBuoc loi={lf.loiCua(loiO, 'ten')} dem={{ co: vTen.trim().length, toiDa: VI_PHAM_TEN_TOI_DA }}>
                   <input className="field w-full" name="vi-pham" {...lf.o(loiO, 'ten')} autoComplete="off" value={vTen} onChange={(e) => setTen(e.target.value)} />
                 </Truong>
-                <Truong nhan={t('Mô tả')}>
+                <Truong nhan={t('Mô tả vi phạm')}>
                   <textarea className="field w-full" name="mo-ta" rows={3} maxLength={2000} autoComplete="off" value={vMoTa} placeholder={t('Ghi rõ HV làm gì, bao lâu, đã nhắc chưa')} onChange={(e) => setMoTa(e.target.value)} />
                 </Truong>
                 <LichSuViPham id={vp.id} hn={hn} />
@@ -196,6 +197,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
             )}
           </>
         )}
+        <KhoiTuyen tuyen={d.tuyen} />
         {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} />}
         <LichSuGap so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
