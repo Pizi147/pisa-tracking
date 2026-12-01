@@ -4,7 +4,7 @@
  * Chỉ thêm cột (chạy lại không làm gì); dữ liệu cũ để NULL (không đoán ngày) — "Việc đúng hạn" không tính việc đã xong mà không có ngày xong.
  */
 import { demoToday } from '../demoConfig.ts';
-import { banGiaoCaseCho } from '../cases/owner.ts';
+import { banGiaoCaseCho } from '../cases/hanChuyenLop.ts';
 
 export function migratePrNgayXong0711(conn: any, applied: string[]) {
   if (conn.prepare(`SELECT 1 FROM pragma_table_info('sos_cases') WHERE name = 'mo_ta_luc'`).get()) return;

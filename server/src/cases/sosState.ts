@@ -1,5 +1,5 @@
 import { DS_JSON, THAM_SO_TOI_DA, db, theoLo, theoLoJson } from '../db.ts';
-import { banGiaoCaseCho } from './owner.ts';
+import { banGiaoCaseCho } from './hanChuyenLop.ts';
 import { nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { CASE_DISMISS_REASON_LABEL, cotXuLy, hanThemPa, trangThaiCaseV4, type CaseDismissReason, type CotXuLy, type TrangThaiCaseV4 } from '../../../shared/domain/index.ts';
 
