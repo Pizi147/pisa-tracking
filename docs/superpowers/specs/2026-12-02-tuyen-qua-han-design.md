@@ -1,6 +1,6 @@
 # Tuyến quá hạn: Trả lại vi phạm = việc con · cơ chế quá hạn chung · Bảng vận hành
 
-Ngày 02/12/2026 · PTA Plan · chủ SP duyệt hướng (bàn giao 02/12) + chọn **cách 1** (02/12).
+Ngày 02/12/2026 · PTA Plan · chủ SP duyệt hướng (bàn giao 02/12) + chọn **cách 1** + trả lời 3 câu (N125) — **ĐÃ DUYỆT**.
 Luật nền: `plan.md` 1.6 — N74, N81, N83, N88, N90, N91, N92, N100, N119, N122, N123. Mockup Bảng vận hành: `thiet-ke/v32/bang-van-hanh.html` (#2490).
 
 Ký hiệu: **[chủ SP]** = chủ SP đã nói · **[PTA]** = PTA tự quyết theo luật sẵn có, chủ SP sửa được · **[người làm]** = để session code chọn.
@@ -110,7 +110,7 @@ Mục tiêu:
 - **Cả lần xử lý:** gọi đường `apDungThuHoi` sẵn có, KHÔNG qua thẻ Head. Nhật ký ghi "Máy thu hồi · GV không phản hồi trả lại". Từ đó:
   - vi phạm về "Chưa xử lý" (việc Xử lý vi phạm của GVCN sinh lại theo luật sẵn có);
   - Trao đổi với PH đóng như thu hồi thường.
-- GVCN chủ động Thu hồi trong việc con trả lại cả lần: **chờ chủ SP — mục 9 câu 2** (khuyến nghị giữ N5, qua Head).
+- **[chủ SP, N125]** GVCN Thu hồi lần xử lý (ở việc con hay ở đâu) = áp NGAY, không thẻ QL duyệt — áp cho MỌI thu hồi, không chỉ trong trả lại. Lý do ngắn ghi lịch sử, có Hoàn tác. Thẻ `thu_hoi_y_thuc` chờ duyệt đang mở lúc deploy: áp luôn theo GVCN.
 
 **Hết vi phạm → huỷ lần xử lý:**
 - Lần xử lý còn 0 vi phạm tính (do rút dần, máy hoặc người) → máy chuyển lần xử lý sang `huy` (trạng thái mới). Nhật ký ghi lý do.
@@ -121,7 +121,7 @@ Mục tiêu:
 - **[PTA] Khôi phục từ Thùng rác:**
   - lần xử lý về trạng thái trước huỷ, Trao đổi với PH mở lại với hạn `hanTheoNgay(ngày khôi phục, 3)`;
   - vi phạm đã rút KHÔNG tự về (đúng luật "muốn tính phải ghi lại"). Thông báo khôi phục ghi rõ điều này.
-- Bậc của lần hết vi phạm: **chờ chủ SP — mục 9 câu 1** (khuyến nghị: không tính bậc).
+- **[chủ SP, N125]** Lần hết vi phạm → `huy`, **không tính bậc** (hàm bậc bỏ qua lần `huy`; lần sau tự tính lại, Head + GVCN một chuông "bậc cũ → mới"). Thùng rác chụp + xoá dòng được vì bậc đã không tính.
   - **Câu hỏi cho chủ SP** nếu hàm hiện đếm khác nhau (xem mục 9).
 
 **Đường sửa sai:**
@@ -266,7 +266,7 @@ Builder check 02/12 hỏi 9 câu. PTA tự quyết 6 câu (ghi đè lên chỗ k
 - **[PTA] Nhận thông tin tự chốt:** mốc = tuần bắt đầu MUỘN NHẤT của các HV trong việc + 7 ngày. Loại `doi_gv`: ngày thi hành đổi GV + 7.
 - **[PTA] Hàm đêm:** tự chốt + báo chạy theo từng chi nhánh, ngay SAU `ghiSoViecChiNhanh` của chi nhánh đó. Chấp nhận mỗi chi nhánh một câu thay vì một câu chung.
 
-**Hỏi chủ SP (3 câu):**
+**Chủ SP trả lời 02/12 (N125):** 1 theo khuyến nghị · 2 thu hồi KHÔNG cần duyệt (sửa N5) · 3 theo khuyến nghị. Các câu cũ:
 1. Lần xử lý bị rút HẾT vi phạm thì bậc thế nào? Thùng rác xoá dòng thật nên bậc không giữ được nếu vào Thùng rác. **Khuyến nghị:** hết vi phạm = lần đó không tính bậc (không còn căn cứ). Trao đổi với PH đóng băng rồi vào Thùng rác như đã chốt.
 2. GVCN chủ động Thu hồi cả lần xử lý khi bị trả lại: vẫn qua Head duyệt như N5, hay áp ngay? **Khuyến nghị:** giữ N5 (qua Head). Chỉ trường hợp máy tự thu hồi vì GV im lặng mới không qua Head.
 3. Máy tự thu hồi một lần xử lý mà HV đã có lần xử lý SAU đó. **Khuyến nghị:** máy vẫn thu hồi, bậc lần sau tự tính lại; Head + GVCN nhận một chuông ghi rõ bậc cũ → mới.
