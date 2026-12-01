@@ -119,7 +119,7 @@ export const HD_ADMIN: HuongDan = {
     {
       id: 'phan-tich', ten: 'Xem thống kê theo kỳ, xuất Excel', nhom: 'khac',
       loiChinh: { man: 'phan-tich', chu: 'Phân tích', duong: '/phan-tich', chi: { hd: 'pt-goc', duong: '/phan-tich', chu: 'Chọn tab ở hàng này.' } },
-      buoc: ['Mở <b>Phân tích</b>, chọn tab: <b>Chi nhánh</b> (mặc định một tháng) · <b>Thi thật</b> · <b>SOS</b> · <b>Giáo viên</b> (mặc định 2 tuần); bạn không có tab Ý thức.',
+      buoc: ['Mở <b>Phân tích</b>, chọn tab <b>Chi nhánh</b> · <b>Thi thật</b> · <b>SOS</b> · <b>Giáo viên</b>.',
         'Đổi khoảng bằng <b>Từ tuần</b> → <b>Đến tuần</b>, <b>Toàn bộ</b> hoặc <b>Chọn khoảng tuần</b>; bấm một số là mở danh sách ngay tại trang.', '<b>Xuất Excel</b> ở mọi tab; <b>In</b> ra A4 ngang ở tab Chi nhánh.'],
       tuKhac: ['thống kê', 'báo cáo', 'excel', 'analytics', 'report'],
     },

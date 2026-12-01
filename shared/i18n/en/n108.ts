@@ -9,7 +9,7 @@ export const EN_N108 = {
   'Cần đổi: vào <b>Chuyển lớp</b> sửa tay.': 'To change it: open <b>Class transfer</b> and edit by hand.',
   'Tab <b>Lịch thi</b>: HV <b>Chưa chốt ngày thi</b> ở đầu danh sách.': 'Tab <b>Exam dates</b>: students with <b>Exam date not set</b> are at the top.',
   'Bấm ô lịch thi: chọn <b>Ngày thi</b> hoặc <b>Tháng dự kiến</b>.': 'Click the exam cell: choose <b>Exam date</b> or <b>Expected month</b>.',
-  'Việc của TVV về Head chi nhánh: Trao đổi với PH ở tab Ý thức & Phối hợp; Sau thi, Bổ sung hồ sơ ở tab Việc quản lý.': 'Consultant tasks go to the branch Head: Parent call on the Conduct & SOS tab; After the exam, Complete profile on the Management tasks tab.',
+  'Việc TVV chuyển về Head: Trao đổi với PH ở tab Ý thức & Phối hợp; Sau thi, Bổ sung hồ sơ ở Việc quản lý.': 'Counsellor tasks that fall to the Head: Talk with parents under Conduct & coordination; After exam and Missing info under Management tasks.',
   'Mở <b>Công việc</b>: <b>Trao đổi với PH</b> · <b>Sau thi</b> · <b>Bổ sung hồ sơ</b>; nhóm trống ẩn.': 'Open <b>Tasks</b>: <b>Parent call</b> · <b>After exam</b> · <b>Complete profile</b>; empty groups are hidden.',
   'HV vào Lưu trữ: Trao đổi với PH ẩn, hạn dừng; Bổ sung hồ sơ hết.': 'The student goes to Archive: parent calls hide and deadlines stop; profile tasks end.',
   'Trang đầu của bạn: năm chỉ số, việc của bạn (Trao đổi với PH, sau thi, bổ sung hồ sơ) và HV của tôi.': 'Your home page: five numbers, your tasks (parent calls, after the exam, missing details) and My students.',
