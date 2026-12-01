@@ -74,4 +74,13 @@ export async function runPrNoiThiTests(t: any) {
     assert(/disabled=\{!body \|\| khoa\}/.test(hop), 'nút chính phải tắt khi chưa có ngày / tháng hợp lệ');
     assert(!/hanh\.suaGhi|suaGhi: \(/.test(src) && !/suaGhi: setSuaGhi/.test(goc) && !/\+ \$\{t\('Ghi chú'\)\}|Sửa ghi chú'\)/.test(src.slice(src.indexOf('export function DaiMo'))), 'còn nút "+ Ghi chú" / "Sửa ghi chú" ở Làm tiếp');
   });
+
+  check('N121 (3) · cột Ghi chú nhìn ra bấm được: chữ gạch chân chấm (như ô lịch), trống = "+ Ghi chú" mờ (không "—"), rê đổi nền, tên đọc "Sửa ghi chú lịch thi"', () => {
+    const src = fs.readFileSync(path.resolve('web/src/modules/students/HangLichThi.tsx'), 'utf8');
+    const css = fs.readFileSync(path.resolve('web/src/index.css'), 'utf8');
+    const cot = src.slice(src.indexOf('export function CotGhi'), src.indexOf('export function NutMo'));
+    assert(/`\+ \$\{t\('Ghi chú'\)\}`/.test(cot) && !/'—'\}<\/span><\/button>/.test(cot), 'ô trống bấm được phải là "+ Ghi chú", không "—"');
+    assert((cot.match(/Sửa ghi chú lịch thi \{ten\}/g) ?? []).length >= 2, 'nút ghi chú (trống / có chữ) thiếu tên đọc "Sửa ghi chú lịch thi"');
+    assert(/button\.lt-ghi > span \{[^}]*underline dotted/.test(css) && /\.lt-ghi:hover \{[^}]*background/.test(css), 'chữ ghi chú bấm được thiếu gạch chân chấm / nền khi rê');
+  });
 }
