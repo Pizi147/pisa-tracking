@@ -186,7 +186,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
     }
     /* KC-3 (N126 ①): loại khác (Trao đổi với PH · Meeting · Trả lại · Nhận thông tin · Phối hợp) → CÙNG panel việc từ bước (quyền máy chủ). */
     if (v.loai === 'xu_ly' || v.loai === 'da_thuc_hien' || v.loai === 'bao_ph' || v.loai === 'tinh_hinh') return null;
-    return moBuocChung(v, { id: studentId, ten: d.ten, lop: null }, (w) => setViecMo(w));
+    return moBuocChung(v, { id: studentId, ten: d.ten, lop: null }, (w) => setViecMo(w), (chu) => toast.push('error', chu));
   };
 
   /* ---------------- Ý thức đang chờ: một dòng một tuyến còn mở (lần xử lý · chờ xử lý · tình hình) ---------------- */

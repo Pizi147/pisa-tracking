@@ -1,6 +1,7 @@
 import { api } from '../../lib/api.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { viecCuaBuoc } from './viecCuaBuoc.ts';
+import { t } from '@shared/i18n/index.ts';
 
 /** HV của tuyến (máy chủ `Tuyen.em`) — đủ để dựng dòng việc tối thiểu cho panel. */
 export type EmTuyen = { id: number; ten: string; lop: string | null };
@@ -13,11 +14,12 @@ export type EmTuyen = { id: number; ten: string; lop: string | null };
 export function moBuocChung(v: { loai: string; id: number; han?: string | null }, em: EmTuyen, mo: (w: WorkItem) => void,
   loi?: (chu: string) => void): (() => void) | null {
   if (v.loai === 'meeting') {
-    return () => void api.get<{ han?: string | null; meeting?: { phan: 'xep_lich' | 'ket_qua'; phoiHopId: number } | null }>(`/giao-viec/meeting/${v.id}`).then((g) => {
-      if (!g.meeting) return;
+    let dang = false;   // critique KC-3 P2-4: bấm hai lần không gọi / mở hai lần
+    return () => { if (dang) return; dang = true; void api.get<{ han?: string | null; meeting?: { phan: 'xep_lich' | 'ket_qua'; phoiHopId: number } | null }>(`/giao-viec/meeting/${v.id}`).then((g) => {
+      if (!g.meeting) { loi?.(t('Việc này chưa có lịch họp.')); return; }
       mo({ key: `meeting_${g.meeting.phan}:${v.id}`, group: `meeting_${g.meeting.phan}`, phoiHopId: g.meeting.phoiHopId, viecId: v.id, studentId: em.id,
         studentName: em.ten, classId: null, classCode: em.lop, due: g.han ?? v.han ?? null, reason: null, mine: false, ownerId: null, urgency: 'normal' } as unknown as WorkItem);
-    }, (e: any) => loi?.(e?.message ?? 'Không mở được việc này.'));
+    }, (e: any) => loi?.(e?.message ?? t('Không mở được việc này.'))).finally(() => { dang = false; }); };
   }
   const w = viecCuaBuoc<WorkItem>(v, { em, lop: { id: null, code: em.lop } });
   return w ? () => mo(w) : null;
