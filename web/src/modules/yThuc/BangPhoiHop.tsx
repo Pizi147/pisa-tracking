@@ -112,13 +112,14 @@ export function BangPhoiHop({ turns, che, onChanged, chiEm, lop, anHan = false, 
     <AnHan.Provider value={anHan}><ChuoiCuaLuot.Provider value={tvv ? null : chuoi ?? null}>
     {choLo.length >= 2 && <LoXacNhan ds={choLo} onXong={(ids) => { daLuuLo(ids); invalidate('/classes'); invalidate('/students'); invalidate('/my-work'); onChanged(); }} />}
     <div role="table" className="text-sm" aria-label={tvv ? t('Trao đổi với PH · kết quả') : t('Cần làm')}>
-      <div role="row" className={`${tvv ? HANG : !tvv && chuoi ? HANG_TUYEN : HANG_GOP} h-10 items-center border-b text-[13px] font-semibold text-dim max-sm:hidden`} style={{ borderColor: 'var(--line)' }}>
+      {/* YT-3: panel MỘT việc con (`anHan`) — thẻ HV gọn, không hàng tiêu đề "Học viên · Cần làm" (cột Cần làm trống). */}
+      {!anHan && <div role="row" className={`${tvv ? HANG : !tvv && chuoi ? HANG_TUYEN : HANG_GOP} h-10 items-center border-b text-[13px] font-semibold text-dim max-sm:hidden`} style={{ borderColor: 'var(--line)' }}>
         <span role="columnheader" className="pr-2.5">{t('Học viên')}</span>
         {!tvv && chuoi && <span role="columnheader" className="px-2.5">{t('Tuyến')}</span>}
         <span role="columnheader" className="px-2.5">{tvv ? t('GVCN gửi') : t('Cần làm')}</span>
         {tvv && <span role="columnheader" className="px-2.5">{t('Trao đổi với PH')}</span>}
         <span role="columnheader"><span className="sr-only">{t('Thao tác khác')}</span></span>
-      </div>
+      </div>}
       {can.map((d) => <DongPhoiHop key={d.a.id} d={d} tvv={tvv} gop={!tvv} noi={d.luot.studentId === chiEm} vua={vuaLuu.has(d.a.id)} onChanged={onChanged}
         onVua={(co) => setVuaLuu((x) => { const n = new Set(x); if (co) n.add(d.a.id); else n.delete(d.a.id); return n; })} />)}
     </div>
@@ -259,7 +260,7 @@ function DongPhoiHop({ d, tvv, noi, vua, onVua, onChanged, gop = false }: {
         </span>
         <DiemMotDong th={luot.the} />
         {/* TUYEN-2 (mockup v27 T5): có cột Tuyến → hạn nằm ở khối Phụ trách · Hạn trong khay em (bấm ngày để sửa), dòng không lặp ngày. */}
-        {han && !tom && <HanEm han={han} onSua={!tvv && a.status === 'pending' && a.hanMacDinh && lam && !anHan ? () => setMo('han') : undefined} />}
+        {han && !tom && !anHan && <HanEm han={han} onSua={!tvv && a.status === 'pending' && a.hanMacDinh && lam && !anHan ? () => setMo('han') : undefined} />}
       </span>
       {tom && gop && <span role="cell" className={`${O} grid content-center gap-1`}><ChuoiCham chuoi={tom.chuoi} />
         {tom.dangO && <span className="text-[13px] text-dim">{tom.dangO.nguoi === null ? tom.dangO.ten : <>{tom.dangO.ten} · {tom.dangO.nguoi}</>}</span>}</span>}

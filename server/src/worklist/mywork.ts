@@ -194,6 +194,7 @@ export type WorkItem = {
   /** KHAN (N84): việc đang Khẩn cấp (`ganKhan`, một câu) · việc con của việc tay đang khẩn (chữ nhỏ "việc chính khẩn", không vào lọc Khẩn cấp) · id việc cha (Vận hành). */
   khan?: boolean; chaKhan?: boolean; chaId?: number;
   /** YT-3 (N91): việc con Phối hợp SOS của người giữ việc chính — id lượt; `dong` lồng vào `sos_cha:{lượt}` (không gộp lớp × việc). */ chaSos?: number;
+  /** YT-3: việc chính SOS — tổng / đã xong việc con của lượt (mọi bộ phận). */ conTong?: number; conXong?: number;
   /** B2-06: việc Vận hành có HV liên quan — tên các em (dòng phụ). */
   hocVienLienQuan?: string;
   hangMuc?: string | null;
@@ -1708,7 +1709,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     items.push({
       key: `sos_cha:${c.attemptId}`, group: 'phoi_hop_sos', urgency,
       studentId: c.studentId, studentName: c.ten, classId: c.classId, classCode: lopDayDu().get(c.classId)?.code ?? null,
-      attemptId: c.attemptId, attemptNo: c.attemptNo, caseId: null, level: null, contextLabel: `MT${c.attemptNo}`, count: 1, emIds: [c.studentId], emTen: [c.ten],
+      attemptId: c.attemptId, attemptNo: c.attemptNo, caseId: null, level: null, contextLabel: [`MT${c.attemptNo}`, c.tuanThi ? tuanLich(c.tuanThi, today) : null].filter(Boolean).join(' · '), count: 1,
+      /* YT-3 (mockup v30 b4): nhãn S{n} cạnh tên + "xong / tổng việc con" (web dịch). */ ...(c.sos ? { sos: c.sos } : {}), conTong: c.conTong, conXong: c.conTong - c.conMo, emIds: [c.studentId], emTen: [c.ten],
       reason: con.length ? 'Việc con đang chạy' : `Việc chính · còn ${c.conMo} việc con của bộ phận khác`,
       tieuDe: `SOS · ${c.ten}`, actionLabel: 'Mở',
       href: duongHoSoHocVien(c.studentId, { tab: 'y-thuc', sub: 'phoi-hop' }),

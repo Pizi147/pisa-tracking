@@ -531,6 +531,8 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
   /* GV-2 (N58): một việc Phối hợp (`phoi_hop_viec:<id>` — việc đã giao / một em) → khối giao việc đầu thân + thẻ Phối hợp CỦA EM (người được giao không cần quyền xem cả lớp). */
   const mot = it.key.startsWith('phoi_hop_viec:') && it.viecId ? it.viecId : null;
   const gv = useGiaoViec('phoi_hop', mot);
+  /* YT-3 (mockup v30 d10, N126 ①): panel MỘT việc con có khối Tuyến của lần lên SOS — `KhoiTuyen anCha` (tuyến bấm được, KHÔNG khối việc chính / nút Hoàn thành việc chính). Tải khi mở. */
+  const tuyenCon = useApi<Tuyen>(mot && it.attemptId != null ? `/tuyen/phoi_hop/${it.attemptId}` : null, [mot, it.attemptId]);
   const { data, error, reload } = useApi<{ rows: CoordTurn[]; chuoiTuyen?: Record<number, TomTuyen> }>(mot && it.studentId ? `/students/${it.studentId}/phoi-hop-sos` : `/classes/${it.classId}/phoi-hop-sos?includeDone=1`, [it.classId, mot]);
   const ten = tvv ? t('Trao đổi với PH · Meeting CX/GĐCN') : dich(it.tieuDe.split(' · ')[0]);
   const { homNay } = useNgayNghiepVu();
@@ -553,12 +555,15 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
         chinh: onTiep ? <button type="button" className={data && !data.rows.some((r) => r.canAct && !r.summary.complete) ? 'btn btn-primary min-h-[44px] sm:min-h-0' : 'btn min-h-[44px] sm:min-h-0'} onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined,
       }}>
       <div className="flex flex-col gap-3 pt-2">
-        {gv.g && <KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDaLam} />}
+        {gv.g && <KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDaLam} tenHv={mot ? it.studentName : undefined} />}
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
           : !data ? <Skeleton rows={4} />
           /* TUYEN-2 (mockup v27 T5): cột Tuyến (chuỗi chấm + Đang ở) + khay em — chuỗi đi cùng GET Phối hợp lớp (0 request thêm). */
+          : mot ? <div className="rounded-[10px] border px-3" style={{ borderColor: 'var(--line)' }}><BangPhoiHop anHan turns={data.rows} chuoi={null} che={{ loai: 'gvcn', khoa: it.phoiHop?.khoa ?? '' }} chiEm={it.studentId} lop={it.classCode ?? undefined}
+              onChanged={() => { reload(); onDaLam(); }} /></div>
           : <BangPhoiHop anHan={!!mot} turns={data.rows} chuoi={mot ? null : data.chuoiTuyen ?? null} che={tvv ? { loai: 'tvv' } : { loai: 'gvcn', khoa: it.phoiHop?.khoa ?? '' }} chiEm={it.studentId} lop={it.classCode ?? undefined}
               onChanged={() => { reload(); onDaLam(); }} />}
+        {mot && tuyenCon.data && <KhoiTuyen tuyen={tuyenCon.data} anCha />}
       </div>
     </KhungPanel>
   );
