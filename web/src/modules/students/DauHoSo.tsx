@@ -168,7 +168,7 @@ function DongViecHs({ x, onLam, dangMo }: { x: Viec; onLam: (x: Viec) => void; d
   const nut = nutViec(x).replace(/ ›$/, '');
   /* Tên việc thường bắt đầu bằng nhãn nút ("Ghi kết quả PA · Reading") → tên = nhãn, phần sau thành thẻ phụ; không thì đoạn đầu của chữ. */
   const ten = chu.startsWith(nut) ? nut : chu.split(' · ')[0];
-  /* GD-4d (lời 35, ⑤ H5): tên bậc trong thẻ phụ VIẾT HOA, dạng tắt ("REPORT 2", "WL 1"). */
+  /* N126 ③: tên bậc trong thẻ phụ dạng ngắn ("RP2", "WL1"). */
   const the = thePhu([chu.slice(ten.length).replace(/^[\s·]+/, ''), ...(x.the ?? []).map((th) => dichChu(th))]).map(bacNgan);
   const bam = x.mo ? () => onLam(x) : undefined;
   return (
