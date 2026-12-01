@@ -35,3 +35,36 @@ Mở panel: 1 `GET /classes/:nguồn/ky-vong` (sẵn có). Lưu: 1 `PUT` (một 
 ## 5. Đã bấm thử (DB dev, dữ liệu dựng bằng hàm máy chủ như prKv)
 
 Lớp MB BE 01 → MB FT 102, 6 HV: 2 HV MT0 đạt (máy điền Đạt), 2 HV Không đạt (Trung tâm → 3 Case + PA Tutor; Học viên → phương án, không Case), 1 HV thiếu MT0 (Chờ MT0, không gửi), 1 HV Đạt. Lưu: 5 HV ghi kết luận, đúng 3 Case Tutor.
+
+---
+
+# CV-5b · Bàn giao (d17) + Bàn giao môn (d18)
+
+## 1. Truy vết khung → thành phần
+
+| Khung mockup | Thành phần web | Làm | KHỚP |
+|---|---|---|---|
+| d17 tiêu đề "Bàn giao · lớp cũ → lớp mới", dòng phụ "GVCN · a/b HV đã xác nhận" | `MasterDetail` (BanGiaoPanel) | SỬA | ✓ |
+| Khối Phụ trách · Theo dõi · Hạn | khung việc chung Công việc (`KhungViecChung`, LPB-3 — sẵn có) | GIỮ | ✓ |
+| Danh sách HV · n trái | `DsEmBanGiao` (dùng chung với Bàn giao đổi GV) | GIỮ dữ liệu (Môn a/b, → lớp · tuần, quá hạn) | ~ (375: mockup chip, web dọc — thành phần dùng chung, để PR đổi GV) |
+| "Cần lưu ý": Việc dở · Case | `.bg-luu-y` từ tự điền | THÊM | ✓ |
+| "Môn cần bàn giao": môn cùng GV gộp một hàng; môn còn lại mỗi môn một hàng (Viết / Sửa tại hàng) | `.bg-mon` | SỬA | ✓ |
+| Nhận xét * (+ khối "Bạn đã ghi", Chèn) | `Truong` sẵn có | SỬA nhãn | ✓ |
+| "Chi tiết" gập: Kết quả khoá · Ý thức | `.bg-chi-tiet` (Tự điền đủ + Tuyến chuyển lớp) | THÊM | ✓ |
+| Chân "Tự lưu khi rời ô" · "Xác nhận · 1 HV" | chân panel | SỬA | ✓ |
+| d18 tiêu đề "Bàn giao môn · lớp → lớp mới", dòng phụ "môn R · W · a/b HV" | `BangGvbm` | SỬA | ✓ |
+| d18 mỗi HV một hàng; ô từng môn có nhãn môn trong khung | `.bg-o-mon` | SỬA (bỏ cột Kết quả riêng — kết quả gọn dưới tên) | ✓ |
+
+## 2. Thao tác TRƯỚC → SAU
+
+| # | Trước | Sau | Mất? |
+|---|---|---|---|
+| 1 | d17: tên HV + "từ W…" + hạn đầu thân phải | Tên ở danh sách; trạng thái (Đã xác nhận / Chờ môn) giữ khi có | Không |
+| 2 | d17: Tuyến chuyển lớp + Tự điền luôn mở | Vào "Chi tiết" gập (cùng nội dung) | Không |
+| 3 | d17: chú thích "Môn còn trống: GVBM vẫn ghi sau xác nhận" ở chân | Bỏ chú thích tĩnh (memory "Bỏ chú thích"); quy chế ở ⓘ | Không (thông tin) |
+| 4 | d18: cột Kết quả riêng | Kết quả gọn dưới tên HV | Không |
+| 5 | Viết / Sửa môn, Chèn, Giữ và lưu, Còn n HV ↑, Xác nhận · việc tiếp ›, Sửa phiếu đã xác nhận | Giữ nguyên | Không |
+
+## 3. Tốc độ + compute
+
+Không đổi đường đọc / lưu (chỉ bố cục).

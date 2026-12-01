@@ -173,7 +173,7 @@ export const EN_HD3_GV = {
   'HV có quyết định chuyển lớp.': 'A class change is decided for the student.',
   'HV vẫn chuyển đúng tuần.': 'The student still moves on schedule.',
   'GV đã đặt PA khác loại PA quy chế trước khi lượt chốt.': 'The teacher set a different PA type before the attempt closed.',
-  'GVCN viết <b>Nhận xét chung của GVCN</b>.': "The core teacher writes the <b>Core teacher's overall comment</b>.",
+  'GVCN viết <b>Nhận xét</b>.': "The core teacher writes the <b>Core teacher's overall comment</b>.",
   'GVCN viết được câu của GV bộ môn.': 'The core teacher can write the subject teachers’ lines.',
   'Gõ ô <b>Mô tả</b>, chữ tự lưu.': 'Type in <b>Description</b>; it saves itself.',
   'Không kịp: GVCN hoặc Head sửa được.': 'No time: the core teacher or a Head can edit it.',
