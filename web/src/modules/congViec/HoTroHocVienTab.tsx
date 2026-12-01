@@ -122,13 +122,15 @@ export function HoTroHocVienTab() {
   /* N52: CX xem mọi việc trong phạm vi như QL (Của tôi / Của GV / Tất cả). N63 ④: CX có việc riêng (Kết quả meeting, việc được giao) → mặc định "Của tôi";
      không có → "Tất cả". Số = `summary` badge App đã nạp (cùng đường "Của tôi" — chưa về thì mở "Của tôi", GET gộp với badge, không request thêm). */
   const laCx = !!session?.nav?.workCx && !session?.nav?.workOps;
-  const laQuanLy = !!session?.nav?.workOps || chiChamDiem || laCx;
+  /* N118 (chủ SP 02/12): lead BPXL như Lead TVV — "Của tôi · Tất cả" (Tất cả = Xếp lịch họp · Nhận thông tin của mọi BPXL, máy chủ lọc). */
+  const laLeadBpxl = !!session?.nav?.workLeadBpxl;
+  const laQuanLy = !!session?.nav?.workOps || chiChamDiem || laCx || laLeadBpxl;
   const uid = session?.user?.id;
   const soCuaToi = useSoViecCuaToi();
   const macDinhCx = soCuaToi && !soCuaToi.viec ? 'tat-ca' : 'toi';
   /* VAI-1 (N75, mockup v29 V3c): GĐCN (chỉ nhận Kết quả meeting) mở như CX — có việc → "Của tôi", không → "Tất cả". Kiêm Head thật thì như Head. */
   const laGdcn = !!session?.grants?.some((g) => g.vaiThat === 'branch_director') && !session?.grants?.some((g) => g.role === 'manager' && !g.vaiThat);
-  const nguoi = laQuanLy ? thamSoNguoi(params.get('nguoi') ?? (chiChamDiem ? null : laCx || laGdcn ? nguoiDaNho(uid) ?? macDinhCx : nguoiDaNho(uid) ?? 'toi')) : 'tat-ca';
+  const nguoi = laQuanLy ? thamSoNguoi(params.get('nguoi') ?? (chiChamDiem ? null : laCx || laGdcn || laLeadBpxl ? nguoiDaNho(uid) ?? macDinhCx : nguoiDaNho(uid) ?? 'toi')) : 'tat-ca';
   /* UI-CV-TVV (mockup `tvv.html`): TVV — chỉ việc của mình, chia nhóm theo việc TVV (Trao đổi với PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ). */
   const laTvv = !laQuanLy && !!session?.nav?.hvCuaToi;
   /* VAI-1 (N76b, mockup v29 V4): Lead TVV ở "Của tôi" giữ việc TVV của em chưa có TVV — chia tab như TVV (Trao đổi với PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ);
@@ -651,7 +653,7 @@ export function HoTroHocVienTab() {
               setParams(next, { replace: true });
             })}
             /* VAI-1 (PTA 26/11, mockup v29 V4): Lead TVV trọng HV / khách hàng — chỉ Của tôi · Tất cả, không "Của GV". NHẸ HƠN PR-2a: "Của GV · n" = số quá hạn. */
-            muc={LOC_NGUOI_VIEC.filter((k) => !(laLeadTvv && k === 'gv')).map((k) => ({ key: k, nhan: LOC_NGUOI_VIEC_LABEL[k], so: k === 'gv' ? soGvQuaHan || null : null, title: k === 'gv' && soGvQuaHan ? t('{n} quá hạn', { n: soGvQuaHan }) : undefined }))} />
+            muc={LOC_NGUOI_VIEC.filter((k) => !((laLeadTvv || laLeadBpxl) && k === 'gv')).map((k) => ({ key: k, nhan: LOC_NGUOI_VIEC_LABEL[k], so: k === 'gv' ? soGvQuaHan || null : null, title: k === 'gv' && soGvQuaHan ? t('{n} quá hạn', { n: soGvQuaHan }) : undefined }))} />
         </span>
       )}
       {/* KHAN (N84, N93, mockup v30 b9): chip bật / tắt — lọc việc Khẩn cấp xuyên nhóm; số = việc khẩn trong phạm vi đang nhìn. */}
