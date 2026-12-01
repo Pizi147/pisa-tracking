@@ -49,7 +49,7 @@ export const EN_OV15D = {
   'Lưu xong việc tự sang việc kế; <b>‹ việc vừa xong</b> mở lại. Hết việc: <b>Xong hết hôm nay ✓</b>.': 'After saving, the next task opens; <b>‹ task just done</b> reopens it. When empty: <b>All done for today ✓</b>.',
   'Lọc việc quá hạn ở đây.': 'Filter overdue tasks here.',
   'Lớp cần chú ý · Tuần này': 'Classes needing attention · This week',
-  'Lớp thường: Tổng quan › <b>Cần bạn quyết</b> › <b>Chốt lộ trình</b> (khi tới hạn; có thông báo) → nút <b>Chốt lộ trình</b>.': 'Standard classes: Overview › <b>Needs your decision</b> › <b>Confirm pathway</b> (when due; you get a notification) → <b>Confirm pathway</b> button.',
+  'Lớp thường: Tổng quan › <b>Cần bạn quyết</b> › <b>Chốt lộ trình</b> (khi tới hạn; có thông báo) → nút <b>Chốt lộ trình</b>.': 'Normal classes: Overview › <b>Needs your decision</b> › <b>Confirm pathway</b> (when due; you get a notification) → <b>Confirm pathway</b> button.',
   'Menu <b>Công việc</b>: một danh sách, <b>Chờ bạn duyệt</b> ở đầu; số trên menu = thẻ cần bạn quyết.': '<b>Tasks</b> menu: one list, <b>Awaiting your approval</b> first; the menu number = cards you must decide.',
   'Mở <b>Tổng quan</b>: dải <b>HV cần chú ý</b> — bấm số mở danh sách.': 'Open <b>Overview</b>: the <b>Students needing attention</b> strip — click a number to open the list.',
   'Nhóm việc gập / mở ở đầu nhóm.': 'Collapse / expand a group at its header.',

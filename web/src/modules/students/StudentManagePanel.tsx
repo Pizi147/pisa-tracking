@@ -514,8 +514,8 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
         <Khoi tieuDe={t('Lộ trình đang học')}
           luat={kt ? t('{ten}: Target theo điểm Cambridge {min}–{max} — không quy đổi band IELTS, không tính SOS.', { ten: kt.ten, min: kt.min, max: kt.max })
             : cycle.ratio
-            ? t('Lớp thường: Target và Dự kiến thi chỉ để theo dõi — không tính kỳ vọng hay SOS theo Target. Ghi dự định sau lớp này ở mục Lộ trình tiếp theo.')
-            : t('Lịch MT sửa ở mục Lịch MT. Đổi Target ở đâu cũng bắt ghi lý do.')}>
+            ? t('Lớp thường: Target chỉ để theo dõi.')
+            : t('Đổi Target phải ghi lý do.')}>
           {coLt ? (
             <div role="radiogroup" aria-label={t('Lộ trình đang học')} className="flex flex-wrap gap-1.5">
               {ROUTE_LO_TRINH_MOI.filter((k) => k !== ROUTE_KHAC).map((k) => (
@@ -558,7 +558,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
           )}
           {doiTarget && (
             <Truong nhan={t('Lý do đổi Target')} batBuoc loi={lf.loiCua(loi, 'ly-do-target')}
-              phu={targetDeXuat ? t('Head đọc lý do này khi duyệt.') : t('Ghi vào Hành trình — sau này đọc lại biết vì sao Target đổi.')}>
+              phu={targetDeXuat ? t('Head đọc lý do này khi duyệt.') : t('Ghi vào Hành trình.')}>
               <input className="field w-full" maxLength={2000} {...lf.o(loi, 'ly-do-target')} value={lyDo}
                 onChange={(e) => setLyDo(e.target.value)} placeholder={t('Ví dụ: Gia đình đổi kế hoạch thi')} />
             </Truong>

@@ -70,7 +70,7 @@ export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, o
         <div className="space-y-4 pt-3">
           {ratio ? (
             <SectionNote>
-              {t('Đây là lớp thường nên không có lịch MT riêng từng HV — cả lớp làm bài Progress Test và Final Test cùng tuần theo chương trình. Xem và sửa hai mốc đó ở trang lớp.')}
+              {t('Lớp thường: cả lớp thi Progress / Final cùng tuần — sửa ở trang lớp.')}
             </SectionNote>
           ) : (
             <div>
