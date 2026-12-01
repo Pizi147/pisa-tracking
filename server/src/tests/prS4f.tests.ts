@@ -149,8 +149,8 @@ export async function runPrS4fTests(t: YThucTestKit) {
   check('Lỗi 02/12 "tên HV không bấm được" · GV chấm S chéo mở bảng điểm lớp không dạy: mọi dòng xemHoSo:false (hồ sơ HV 403 → không link); GV dạy lớp: link giữ', () => {
     const { can, coTheXemLuotCham, PERMISSIONS: PM } = perm;
     const gv = P.sTeacher;
-    const lop = all(`SELECT c.id FROM classes c WHERE c.is_fast_track = 1 AND c.status = 'active' AND c.branch_id = (SELECT branch_id FROM classes WHERE id = ?)
-      AND c.id NOT IN (SELECT class_id FROM teacher_assignments WHERE user_id = ? AND status = 'active')`, classId, gv.userId)
+    const lop = all(`SELECT c.id FROM classes c WHERE c.is_fast_track = 1 AND c.status = 'active' AND c.branch_id = (SELECT c2.branch_id FROM teacher_assignments ta JOIN classes c2 ON c2.id = ta.class_id WHERE ta.user_id = ? AND ta.status = 'active' LIMIT 1)
+      AND c.id NOT IN (SELECT class_id FROM teacher_assignments WHERE user_id = ? AND status = 'active')`, gv.userId, gv.userId)
       .map((r) => r.id).find((cid: number) => coTheXemLuotCham(gv, { classId: cid }) && !can(gv, PM.ATTEMPT_VIEW, { classId: cid }));
     assert(lop, 'seed: cần một lớp FT cùng chi nhánh mà GV Speaking chấm chéo (không dạy)');
     const rows = (at.classScoreSheet(gv, lop, null).rows ?? []) as any[];
