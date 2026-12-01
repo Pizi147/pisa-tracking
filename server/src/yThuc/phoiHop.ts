@@ -840,7 +840,7 @@ export function addCoordination(p: Principal, attemptId: number, input: { kind?:
   const dup = db()
     .prepare(`SELECT id FROM sos_coordination_actions WHERE attempt_id = ? AND kind = ? AND COALESCE(custom_name, '') = ?`)
     .get(attemptId, kind, name) as any;
-  if (dup) throw badRequest('Việc này đã có ở lượt này (kể cả khi đã xong hoặc đã bỏ).');
+  if (dup) throw badRequest('Việc này đã có ở lượt này — mở việc đó; đã bỏ thì bấm Khôi phục.');
   const id = tx(() => {
     const info = db()
       .prepare(
@@ -874,7 +874,7 @@ export function confirmCoordination(p: Principal, id: number, input: { performed
   /* RKC-3a: việc NGƯỜI DÙNG bỏ xác nhận thẳng được — tự khôi phục (xoá lý do bỏ) rồi ghi xong, cùng giao dịch; nhật ký giữ trạng thái trước.
      R1-L3: việc HỆ THỐNG bỏ (mức SOS đổi, lượt huỷ) theo điểm — không xác nhận tay, như `moLaiCoordination`. */
   if (r.status === 'removed' && !(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(r.remove_reason_code)) {
-    throw badRequest('Việc này do hệ thống bỏ theo điểm — không xác nhận tay được.');
+    throw badRequest('Việc này do hệ thống bỏ theo điểm — không xác nhận tay được; điểm / lượt về như cũ thì việc tự mở lại.');
   }
   if (!input.performedOn) throw badRequest('Cần chọn ngày thực hiện.');
   if (!isIsoDate(input.performedOn)) throw badRequest('Ngày thực hiện không hợp lệ.');
@@ -1006,7 +1006,7 @@ export function moLaiCoordination(p: Principal, id: number): CoordinationAction 
   requireLam(p, r);
   if (r.status === 'pending') throw conflict('Việc này đang ở trạng thái Cần xử lý.');   // Q-RL2c: bấm lần hai / đã có người mở lại → 409
   if (r.status === 'removed' && !(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(r.remove_reason_code)) {
-    throw badRequest('Việc này do hệ thống bỏ theo điểm — không khôi phục tay được.');
+    throw badRequest('Việc này do hệ thống bỏ theo điểm — không khôi phục tay được; điểm / lượt về như cũ thì việc tự mở lại.');
   }
   tx(() => {
     /* Q-RL2c: việc người dùng bỏ có bản ghi đảo → trả NGUYÊN dòng trước khi bỏ (409 nếu đã có thay đổi sau); việc bỏ trước Q-RL2c → cách cũ. */
