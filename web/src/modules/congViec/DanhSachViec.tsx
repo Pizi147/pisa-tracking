@@ -403,7 +403,8 @@ export function ThePhu({ ds, vien = [], xuong = false }: { ds: readonly string[]
  * ngay dưới dòng, không thành cột ([XM] khop-khac.md). */
 export function HanA({ it, daXong }: { it: WorkItem; daXong: boolean }) {
   const { homNay } = useNgayNghiepVu();
-  if (daXong) return <span className={`cvA-hn !font-semibold ${LOP_DA_LUU}`}>{t('✓ Đã lưu')}</span>;
+  /* PTA chốt XM (mockup v30 b10): dòng xong — ✓ xanh + NGÀY XONG (máy chủ `xong`; vừa lưu trong phiên = hôm nay). */
+  if (daXong) return <span className="cvA-hn"><span aria-hidden className={`font-bold ${LOP_DA_LUU}`}>✓ </span><span className="sr-only">{t('Xong')} </span>{shortDate(it.xong ?? homNay, homNay)}</span>;
   if (!it.due) {
     /* MT-QUA-THI (PTA 26/11): việc MT sau ngày thi (lẻ, không gộp) — ngày thi ở cột ngày (ô chi tiết "MT2, 3 sau ngày thi" một dòng). Chỉ dd/mm/yyyy
        (`statusLabel` "Thi dd/mm/yyyy" ở title): chữ "Thi" làm cột ngày chung của cả danh sách rộng thêm, đẩy dòng khác xuống hai dòng khi panel mở. */
