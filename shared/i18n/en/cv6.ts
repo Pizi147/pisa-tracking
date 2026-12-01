@@ -10,4 +10,10 @@ export const EN_CV_6 = {
   'còn {con} / {tong} HV': '{con} / {tong} students left',
   'HV · {n}': 'Students · {n}',
   'Phần báo cáo': 'Report part',
+  /* N126 ⑲ */
+  'HV chưa có bậc — dùng Không xử lý': 'No level yet — use No action',
+  'HV chưa có bậc để giữ': 'No level yet to keep',
+  'Không nâng…': 'Keep level…',
+  'Xử lý · {n} HV': 'Action · {n} students',
+  'Không nâng bậc cho {ten}': 'Keep level for {ten}',
 };

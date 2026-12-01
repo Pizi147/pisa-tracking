@@ -3,7 +3,7 @@ import { lazyHop } from '../../ui/lazyHop.tsx';
 import { api, ApiError } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { DongQuyChe, Hang2, KhungPanel, Truong, useNhap, useXoaNhap } from '../../ui/KhungPanel.tsx';
+import { DongQuyChe, Hang2, KhungPanel, QuayLaiPanel, Truong, useNhap, useXoaNhap } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { CanLam, NutChu, TrangThaiLuu } from '../../ui/KhuonViec.tsx';
@@ -41,13 +41,24 @@ const CHIP_BAC = [BAC_0_NHAN, ...THANG.map((k) => nhanLoaiXuLy(k))];
  * Em không làm được hành động này nằm ở "Không đưa vào" kèm lý do (máy chủ quyết). Kết quả theo từng em: em xong ✓, em lỗi giữ lại kèm lý do + Thử lại.
  * Danh sách em CHỐT lúc mở (lưu xong em không nhảy nhóm); bậc / bậc kế đọc bản mới nhất.
  */
-export function LoYThucPanel(props: Parameters<typeof LoYThucPanelBa>[0]) {
+export function LoYThucPanel(props: Omit<Parameters<typeof LoYThucPanelBa>[0], 'onKhongNang'>) {
+  /* N126 ⑲ (chủ SP chọn A): "Không nâng…" của một HV → panel Xử lý MỘT HV THAY panel lô (một panel một lúc — không lồng), "‹ Xử lý · n HV" về lại lô;
+     mô tả chung của lô là nháp (`useNhap`) nên còn, tick về mặc định. */
+  const [giu, setGiu] = useState<number | null>(null);
   /* KHAI-BAC-LO (chủ SP 28/10): Xác nhận cấp bậc theo lô là panel riêng (Chọn tất cả · Áp bậc · một nút Lưu · Hoàn tác) — mọi lối vào cũ đi qua đây. */
   if (props.viec === 'cap-bac') return <KhaiBacLoPanel classId={props.classId} lop={props.lop} han={props.han} studentIds={props.studentIds} onClose={props.onClose} onDone={props.onDone} />;
-  return <LoYThucPanelBa {...props} />;
+  if (giu === null) return <LoYThucPanelBa {...props} onKhongNang={setGiu} />;
+  return (
+    <QuayLaiPanel.Provider value={{ nhan: props.studentIds ? t('Xử lý · {n} HV', { n: props.studentIds.length }) : t('Xử lý vi phạm'), onClick: () => setGiu(null) }}>
+      <XacNhanXuLyPanel key={giu} studentId={giu} cheDo="giu" lop={props.lop} classId={props.classId} onClose={props.onClose} onDone={props.onDone} />
+    </QuayLaiPanel.Provider>
+  );
 }
+const XacNhanXuLyPanel = lazyHop(() => import('./XacNhanXuLyPanel.tsx').then((x) => x.XacNhanXuLyPanel));
 
-function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone }: {
+function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, onKhongNang }: {
+  /** N126 ⑲: mở panel một HV ở "Không nâng". */
+  onKhongNang: (studentId: number) => void;
   classId: number; lop?: string | null; viec: ViecLo;
   /** Hạn sớm nhất của dòng việc (Công việc) — chip hạn ở đầu panel. */
   han?: string | null;
@@ -197,9 +208,15 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone }
             {viec === 'xu-ly' && <span className="ml-1.5 font-bold text-[color:var(--accent)]">→ {bacNgan(dich(xong ? k!.nhan ?? '' : m.keTiep.nhan))}</span>}
           </span>
           {viec === 'xu-ly' && !xong && (
-            <NutChu onClick={() => setMoRieng((x) => (x === e.studentId ? null : e.studentId))} mo={moRieng === e.studentId}>
-              {moRieng === e.studentId ? t('Xong') : t('Sửa riêng')}
-            </NutChu>
+            <span className="flex items-center gap-3 max-sm:col-start-2 max-sm:col-end-[-1] max-sm:row-start-3">{/* 375: hàng riêng dưới dòng phụ — tên HV không bị ép */}
+              {/* N126 ⑲: mọi chỗ Xử lý có "Không nâng" — lô mở panel một HV (khác mặc định → Head duyệt). Chưa có bậc: mờ + lý do, vẫn mở được để xem. */}
+              <span className={e.bac > 0 ? '' : 'opacity-40'} title={e.bac > 0 ? t('Không nâng bậc cho {ten}', { ten: e.ten }) : t('HV chưa có bậc để giữ')}>
+                <NutChu onClick={() => onKhongNang(e.studentId)}>{t('Không nâng…')}</NutChu>
+              </span>
+              <NutChu onClick={() => setMoRieng((x) => (x === e.studentId ? null : e.studentId))} mo={moRieng === e.studentId}>
+                {moRieng === e.studentId ? t('Xong') : t('Sửa riêng')}
+              </NutChu>
+            </span>
           )}
           {!xong && <span className="col-start-2 col-end-[-1] text-xs text-slate-400">{phu}{rieng[e.studentId]?.trim() && moRieng !== e.studentId ? ` · ${t('mô tả riêng')}` : ''}{tepBo[e.studentId]?.size && moRieng !== e.studentId ? ` · ${t('bỏ {n} tệp', { n: tepBo[e.studentId].size })}` : ''}</span>}
           {k && !k.ok && k.loi && <span role="alert" className="col-start-2 col-end-[-1] text-xs font-semibold text-bad">⚠ {dichChu(k.loi)}</span>}
