@@ -1031,6 +1031,17 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(!mot(`SELECT 1 AS c FROM viec_khan WHERE loai = 'bao_ph' AND ref_id = ?`, id), 'id dùng lại: dọn cờ');
   }));
 
+  await checkAsync('KHAN-HS · dòng hồ sơ: `dangO.khan` của tuyến theo cờ Khẩn cấp của việc ở bước đang làm (bật → true, tắt → không)', () => thu(async () => {
+    const ty: any = await import('../yThuc/tuyen.ts');
+    const sid = moiEm(); const id = baoPhViPham(sid);
+    const dang = () => { xoaNho(); return ty.tomTat(ty.tuyenCuaViec(ql, 'bao_ph', id)).dangO; };
+    assert(dang()?.viec?.id === id && !dang()?.khan, `chưa khẩn: ${JSON.stringify(dang())}`);
+    khan(ql, 'bao_ph', id, true);
+    assert(dang()?.khan === true, `bật: ${JSON.stringify(dang())}`);
+    khan(ql, 'bao_ph', id, false);
+    assert(!dang()?.khan, 'tắt: hết cờ');
+  }));
+
   await checkAsync('KHAN-2 · việc giao tay: người giao / Head bật, người nhận 403; bảng + "Của tôi" + panel mang cờ, khẩn lên đầu; con của việc khẩn chỉ "cha khẩn", không vào lọc Khẩn cấp; xoá việc dọn cờ', () => thu(async () => {
     const cha = mg.createMgmtTask(ql, { title: 'KHAN việc tay', branchId: mbId, assigneeUserId: gvcn.userId, due: addDays(TODAY, 9) });
     const thuong = mg.createMgmtTask(ql, { title: 'KHAN việc thường', branchId: mbId, assigneeUserId: gvcn.userId, due: addDays(TODAY, 1) });

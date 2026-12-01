@@ -18,9 +18,11 @@ export function chuTomTuyen(tom: TomTuyen): string {
 export function HanTomTuyen({ tom }: { tom: TomTuyen }) {
   const { homNay } = useNgayNghiepVu();
   const han = tom.ketThuc ? null : tom.dangO?.han ?? null;
-  if (!han) return <span />;
+  /* N102 / N105 (như dòng Công việc): nhãn chữ "Khẩn" ngay trước ngày; ngày GIỮ màu hạn (đỏ chỉ khi quá hạn). */
+  const khan = !tom.ketThuc && tom.dangO?.khan ? <b className="cv-nhan-khan">{t('Khẩn')}</b> : null;
+  if (!han) return khan ?? <span />;
   const muc = homNay ? mucHan(han, homNay) : 'xa';
-  return <span className={`whitespace-nowrap text-[13px] tabular-nums ${muc === 'qua' ? 'font-semibold text-late' : muc === 'sap' ? 'font-semibold text-soon' : 'text-dim'}`}>{ngay(han)}</span>;
+  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] tabular-nums ${muc === 'qua' ? 'font-semibold text-late' : muc === 'sap' ? 'font-semibold text-soon' : 'text-dim'}`}>{khan}{ngay(han)}</span>;
 }
 
 /**
