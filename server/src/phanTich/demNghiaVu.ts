@@ -5,12 +5,13 @@
 import { db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { truocMoc } from './soNghiaVu.ts';
+import { laPhanGv, nguoiVai, vaiCua } from './vaiNghiaVu.ts';
 
 export type So3 = { dung: number; muon: number; chua: number };
 export type TrangThaiNv = 'dung' | 'muon' | 'chua' | 'chua-toi';
 /**
- * `chiNhanh`: một chi nhánh · nhiều (hồ sơ GV: phạm vi người xem) · null = mọi chi nhánh. `khung` (Phân tích GV): bài / việc của lớp khung đó + việc không
- * gắn lớp (như Công việc); vắng = mọi khung. `nguoi`: chỉ dòng của người đó (+ bài S chéo chung của chi nhánh) — đọc theo chỉ mục (nguoi, han).
+ * `chiNhanh`: một chi nhánh · nhiều (hồ sơ GV: phạm vi người xem) · null = mọi chi nhánh. `khung` (Phân tích GV): bài / việc của lớp khung đó; việc không
+ * gắn lớp theo lớp cuối của HV (`KHUNG_SQL`, một khung); vắng = mọi khung. `nguoi`: chỉ dòng của người đó (+ bài S chéo chung của chi nhánh) — đọc theo chỉ mục (nguoi, han).
  */
 type Q = { chiNhanh: number | readonly number[] | null; tu: string; den: string; loai: 'bai' | 'viec'; homNay: string; khung?: 'ft' | 'thuong' | null; nguoi?: number };
 
@@ -63,11 +64,27 @@ function docKy(q: Omit<Q, 'loai'> & { loai: Q['loai'] | 'bai-viec' }): DongDoc[]
   /* GIAM-DOC-HSGV: 'bai-viec' = bài + việc một câu (hồ sơ GV, Phân tích GV đọc cả hai số) — tách theo `loai` sau khi đọc. */
   const dk = `${q.loai === 'bai-viec' ? `n.loai IN ('bai', 'viec')` : 'n.loai = ?'} AND n.khong_tinh IS NULL AND n.han BETWEEN ? AND ?
     AND n.chi_nhanh IN (${cn ? 'SELECT value FROM json_each(?)' : 'SELECT id FROM branches'})
-    ${q.khung ? `AND (n.lop IS NULL OR n.lop IN (SELECT c.id FROM classes c WHERE c.is_fast_track = ?${cn ? ' AND c.branch_id IN (SELECT value FROM json_each(?))' : ''}))` : ''}`;
-  const tham = [...(q.loai === 'bai-viec' ? [] : [q.loai]), q.tu, q.den, ...(cn ? [cn] : []), ...(q.khung ? [q.khung === 'ft' ? 1 : 0, ...(cn ? [cn] : [])] : [])];
-  if (q.nguoi == null) return db().prepare(`SELECT ${COT_DOC} FROM nghia_vu n WHERE ${dk}`).all(...tham) as DongDoc[];
-  return db().prepare(`SELECT ${COT_DOC} FROM nghia_vu n WHERE n.nguoi = ? AND ${dk}
-      UNION ALL SELECT ${COT_DOC} FROM nghia_vu n WHERE n.nguoi IS NULL AND n.s_cheo = 1 AND ${dk}`).all(q.nguoi, ...tham, ...tham) as DongDoc[];
+    ${q.khung ? `AND ${KHUNG_SQL}` : ''}`;
+  const tham = [...(q.loai === 'bai-viec' ? [] : [q.loai]), q.tu, q.den, ...(cn ? [cn] : []), ...(q.khung ? [q.khung === 'ft' ? 1 : 0] : [])];
+  if (q.nguoi == null) return phanGv(db().prepare(`SELECT ${COT_DOC} FROM nghia_vu n WHERE ${dk}`).all(...tham) as DongDoc[]);
+  return phanGv(db().prepare(`SELECT ${COT_DOC} FROM nghia_vu n WHERE n.nguoi = ? AND ${dk}
+      UNION ALL SELECT ${COT_DOC} FROM nghia_vu n WHERE n.nguoi IS NULL AND n.s_cheo = 1 AND ${dk}`).all(q.nguoi, ...tham, ...tham) as DongDoc[]);
+}
+/**
+ * Khung của dòng (PTA 02/12 B): lớp của dòng; việc không lớp → lớp cuối của HV (ghi danh mới nhất) — một việc một khung, không đếm ở cả FT lẫn thường.
+ * Không lớp, không HV → FT. Tham số `?` = 1 (FT) / 0 (thường).
+ */
+const KHUNG_SQL = `COALESCE((SELECT k.is_fast_track FROM classes k WHERE k.id = COALESCE(n.lop,
+    (SELECT e.class_id FROM enrollments e WHERE e.student_id = n.hoc_vien ORDER BY e.id DESC LIMIT 1))), 1) = ?`;
+/**
+ * Phần GV (PTA 02/12 A · C): dòng có người chỉ tính khi vai của dòng (`vaiCua` — CHÍNH hàm cột vai của Bảng vận hành) là GV / GVCN; việc của người ở vai khác
+ * (Head xác nhận PA, TVV báo PH…) thuộc Bảng vận hành, không vào tab Giáo viên / hồ sơ GV. Dòng không người (S chéo chung, Chưa phân công) giữ. +1 câu khi có dòng việc.
+ */
+function phanGv(rows: DongDoc[]): DongDoc[] {
+  const viec = rows.filter((r) => r.loai !== 'bai' && r.nguoi != null);
+  if (!viec.length) return rows;
+  const ai = nguoiVai([...new Set(viec.map((r) => r.nguoi!))], [...new Set(viec.map((r) => r.chi_nhanh))]);
+  return rows.filter((r) => r.loai === 'bai' || r.nguoi == null || laPhanGv(vaiCua(ai, r.nguoi, r.chi_nhanh, r.loai, r.kieu)));
 }
 
 /** Người chịu dòng (spec 1.2): người đã ghi; S chéo chưa ai nhận → mọi GV có S của chi nhánh tại ngày hạn; chưa phân công → không ai. */
@@ -182,9 +199,9 @@ export function demTheoCnNguoi(q: Omit<Q, 'loai' | 'nguoi'>): {
  * kỹ năng S tại ngày hạn (chủ SP 10/11).
  */
 export function chuaPhanCong(chiNhanh: number, tu: string, den: string, homNay = demoToday(), khung?: 'ft' | 'thuong' | null): DongNvXem[] {
-  const rows = db().prepare(`SELECT ${COT_DOC} FROM nghia_vu WHERE chi_nhanh = ? AND han BETWEEN ? AND ? AND khong_tinh IS NULL AND nguoi IS NULL
-      ${khung ? 'AND (lop IS NULL OR lop IN (SELECT id FROM classes WHERE branch_id = ? AND is_fast_track = ?))' : ''}`)
-    .all(chiNhanh, tu, den, ...(khung ? [chiNhanh, khung === 'ft' ? 1 : 0] : [])) as DongDoc[];
+  const rows = db().prepare(`SELECT ${COT_DOC} FROM nghia_vu n WHERE chi_nhanh = ? AND han BETWEEN ? AND ? AND khong_tinh IS NULL AND nguoi IS NULL
+      ${khung ? `AND ${KHUNG_SQL}` : ''}`)
+    .all(chiNhanh, tu, den, ...(khung ? [khung === 'ft' ? 1 : 0] : [])) as DongDoc[];
   const ai = nguoiCua(rows);
   return rows.flatMap((r) => { const t = tt(r, homNay); return t === 'chua-toi' || ai(r).length ? [] : [xem(r, t, homNay)]; });
 }

@@ -668,6 +668,9 @@ function ptGvMotCn(p: Principal, f: LocPtGv): PhanTichGvKq {
   const trongKhoang = c.pc.filter((a) => a.tu <= c.cuoi && (!a.den || a.den >= c.tu) && (!c.lop.get(a.lop)!.xong || lopCoBai.has(a.lop)));
   const nguoi = new Map<number, string>();
   for (const a of trongKhoang) nguoi.set(a.gv, a.ten);
+  /* PTA 02/12 C: + người có dòng sổ phần GV trong khung mà không có phân công trong khoảng (S chéo lớp khung khác, lớp đã kết thúc…) — như hàng Tất cả chi nhánh. */
+  const them = [...new Set([...so.bai.keys(), ...so.viec.keys()])].filter((id) => !nguoi.has(id));
+  if (them.length) for (const r of db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(JSON.stringify(them)) as any[]) nguoi.set(r.id, r.full_name);
   const v2 = !!f.v2;
   const ghi = v2 ? new Map() : tapGhiKetQuaPa(p, c).tap;
   const ft = c.khung === 'ft';
