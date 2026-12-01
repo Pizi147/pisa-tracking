@@ -42,6 +42,7 @@ import type { TomTuyen, Tuyen } from '../yThuc/kieu.ts';
 import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
 import { BangPhoiHop } from '../yThuc/BangPhoiHop.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
+import { DsEmBanGiao } from '../classes/banGiaoChung.tsx';
 import { ghiViecMo } from '../../lib/hdNgCanh.ts';
 import { useGiaoViec } from './KhoiGiaoViec.tsx';
 import { BocThan, type KhungCuaViec } from './KhungViecChung.tsx';
@@ -137,16 +138,28 @@ export function PanelViec(p: PropsViec) {
 const khungCua = (it: WorkItem): KhungCuaViec | null => it.khungViec
   ? { ...it.khungViec, lopId: it.classId, mon: it.key.startsWith('ban_giao_mon:') ? it.key.split(':')[2]?.split(',')[0] ?? null : null } : null;
 
-function PanelBoSungHoSo({ emIds, lop, ten, onDong, onDaLam }: { emIds: readonly number[]; /** [XM7]: lớp của TỪNG em (dòng gộp nhiều lớp). */ lop: (id: number) => string | null; ten: (id: number) => string; onDong: () => void; onDaLam: () => void }) {
+function PanelBoSungHoSo({ emIds, lop, ten, thieu, onDong, onDaLam }: { emIds: readonly number[]; /** [XM7]: lớp của TỪNG em (dòng gộp nhiều lớp). */ lop: (id: number) => string | null; ten: (id: number) => string;
+  /** CV-5c (d26): trường còn thiếu của từng HV — chữ máy chủ (`emBoSung.thieu`, "Email · Target"), không gọi thêm. */ thieu: (id: number) => string; onDong: () => void; onDaLam: () => void }) {
   const [ds] = useState(emIds);
   const [i, setI] = useState(0);
+  const [xong, setXong] = useState<number[]>([]);
   const daLuu = useRef(false);
   const tiep = () => (i + 1 < ds.length ? setI(i + 1) : onDong());
+  const chuThieu = (id: number) => thieu(id).split(' · ').filter(Boolean).map((x) => dich(x)).join(' · ');
+  const dsLop = [...new Set(ds.map(lop).filter(Boolean))];
+  const dsThieu = [...new Set(ds.flatMap((id) => chuThieu(id).split(' · ')).filter(Boolean))];
+  /* CV-5c (mockup v30 d26): HV trái (trường còn thiếu dưới tên, ✓ khi vừa lưu) — bấm HV nào mở HV đó; bên phải chỉ ô còn thiếu (`tiep.chiThieu`). */
+  const dsHv = (
+    <DsEmBanGiao nhan={t('Học viên cần bổ sung')} ds={ds.map((id) => ({ id, ten: ten(id) }))} chon={ds[i]} onChon={(id) => setI(ds.indexOf(id))}
+      trangThai={(e) => (xong.includes(e.id) ? { khoa: 'du', nhan: '✓' } : null)}
+      phu={(e) => [dsLop.length > 1 ? lop(e.id) : null, chuThieu(e.id)].filter(Boolean).join(' · ')} />
+  );
   return (
     <SuaThongTinMotEm key={ds[i]} studentId={ds[i]} studentName={ten(ds[i])} lop={lop(ds[i])}
-      tiep={{ stt: i + 1, tong: ds.length, conLai: i + 1 < ds.length, boQua: tiep }}
+      tiep={{ stt: i + 1, tong: ds.length, conLai: i + 1 < ds.length, boQua: tiep,
+        chiThieu: { tieuDe: t('Bổ sung hồ sơ · {n} HV', { n: ds.length }), ngCanh: [...dsLop, dsThieu.join(' · ')].filter(Boolean).join(' · '), dsHv } }}
       /* Panel Sửa thông tin gọi onDone() rồi onClose() sau khi lưu — onClose ngay sau onDone không phải "người dùng đóng". */
-      onDone={() => { daLuu.current = true; onDaLam(); tiep(); }}
+      onDone={() => { daLuu.current = true; setXong((x) => [...x, ds[i]]); onDaLam(); tiep(); }}
       onClose={() => { if (daLuu.current) { daLuu.current = false; return; } onDong(); }} />
   );
 }
@@ -247,7 +260,7 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       return <SuaThongTinMotEm key={it.key} studentId={it.studentId!} studentName={it.studentName} lop={lop} onClose={onDong} onDone={doi} />;
     case 'bo_sung_ho_so':
       return <PanelBoSungHoSo key={it.key} emIds={it.emIds ?? []} lop={(id) => it.emBoSung?.find((e) => e.id === id)?.lop ?? lop}
-        ten={(id) => it.emBoSung?.find((e) => e.id === id)?.ten ?? ''} onDong={onDong} onDaLam={doi} />;
+        ten={(id) => it.emBoSung?.find((e) => e.id === id)?.ten ?? ''} thieu={(id) => it.emBoSung?.find((e) => e.id === id)?.thieu ?? ''} onDong={onDong} onDaLam={doi} />;
     /* P9a: panel Xét lại tại chỗ — thanh Việc cần làm ở hồ sơ lớp · R3-T2 (rà 24/11): cả Công việc (trước "Xét lại ›" mở trang lớp, ~125 câu, mất danh sách). */
     /* CHOT-LO-TRINH-PANEL (v25, chủ SP duyệt 25/11): Chốt lộ trình làm tại chỗ ở khe 720 — trước "Cuối khoá ›" mở trang. Kỳ vọng: không panel này (28/11). */
     case 'chot_len_ft':

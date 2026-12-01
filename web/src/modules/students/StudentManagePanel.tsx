@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Navigate } from 'react-router-dom';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
@@ -95,7 +95,9 @@ export function StudentManagePanel({ viec, onClose, student, lop, cycle, attempt
  * BỔ SUNG HỒ SƠ THIẾU (06/11): đang đi qua nhiều em ở Công việc — đầu panel ghi "em {stt}/{tong}", Lưu = "Lưu · em tiếp ›" khi còn em,
  * "Bỏ qua ›" sang em kế không lưu, con trỏ vào ô còn thiếu đầu tiên.
  */
-export type TiepEm = { stt: number; tong: number; conLai: boolean; boQua: () => void };
+export type TiepEm = { stt: number; tong: number; conLai: boolean; boQua: () => void;
+  /** CV-5c (mockup v30 d26, PTA duyệt): Bổ sung hồ sơ — HV bên trái (`dsHv`), bên phải CHỈ ô còn thiếu, ô khác gập trong "Thông tin khác". Không truyền = form Sửa thông tin y như cũ. */
+  chiThieu?: { tieuDe: string; ngCanh?: ReactNode; dsHv: ReactNode } };
 
 /** Dữ liệu em cho Sửa thông tin — đúng các trường hồ sơ (`/students/:id`) trả. */
 export type ThongTinEm = {
@@ -337,6 +339,9 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
     const khoa = !student.dob ? 'ngay-sinh' : !student.email?.trim() ? 'email' : doiTuan && cycle && !tuanCu ? 'tuan' : cycle && !cycle.ratio && !targetCu ? 'target' : null;   // Target thiếu kể cả khi tích KCK (OV-9)
     if (khoa) document.getElementById(lf.oId(khoa))?.focus();
   }, [student.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const ct = tiep?.chiThieu ?? null;
+  /* Ô thiếu chốt lúc mở (cùng luật con trỏ ở trên / `missingForStudent`) — gõ xong ô không nhảy sang mục gập. */
+  const [thieuLucMo] = useState<string[]>(() => !ct ? [] : [!student.dob && 'ngay-sinh', !student.email?.trim() && 'email', cycle && !tuanCu && 'tuan', cycle && !cycle.ratio && !targetCu && 'target'].filter((x): x is string => !!x));
   const [busy, setBusy] = useState(false);
   /* Lỗi máy chủ gắn đúng ô (câu lỗi mở đầu bằng tên ô); gõ lại thì bỏ. */
   const [loiMay, setLoiMay] = useState<{ khoa: string; nhan: string; lyDo: string } | null>(null);
@@ -452,28 +457,74 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
     );
   }
 
-  return (
-    <KhungPanel hd="sua-thong-tin" tieuDe={tiep && tiep.tong > 1 ? `${NHAN_VIEC.info} · ${t('HV {stt}/{tong}', { stt: tiep.stt, tong: tiep.tong })}` : NHAN_VIEC.info} hocVien={studentName} lop={lop} onDong={onClose}
-      /* GD-4b Q68: đi theo việc Bổ sung hồ sơ (`tiep` — chỉ PanelBoSungHoSo truyền) → dòng quy chế. */
-      quyChe={tiep ? quyCheBoSungHoSo() : null}
-      chan={{
-        daSua,
-        conThieu: lf.conThieu(loi),
-        phu: tiep?.conLai ? <button type="button" className="btn btn-ghost min-h-[44px] sm:min-h-0" onClick={tiep.boQua} disabled={busy}>{t('Bỏ qua ›')}</button> : undefined,
-        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={luu} disabled={busy}>{busy ? t('Đang lưu…') : tiep?.conLai ? t('Lưu · HV tiếp ›') : t('Lưu')}</button>,
-      }}>
-      <Khoi tieuDe={t('Học viên')}>
-        <Truong nhan={t('Họ tên')} batBuoc loi={lf.loiCua(loi, 'ho-ten')}>
-          <input className="field w-full" {...lf.o(loi, 'ho-ten')} value={fullName} onChange={(e) => sua(setFullName)(e.target.value)} />
-        </Truong>
+  /* CV-5c (d26): ô có thể thiếu — một chỗ dựng, dùng ở form đầy đủ và ở Bổ sung hồ sơ (chiThieu). Không có chiThieu thì `an` luôn false → form y như cũ. */
+  const oNgaySinh = (
         <Truong nhan={t('Ngày sinh')} tuyChon loi={lf.loiCua(loi, 'ngay-sinh')}>
           <ONgay kieu="ngay" toiDa={homNay} id={lf.oId('ngay-sinh')} onBlur={lf.roi('ngay-sinh')} invalid={!!lf.loiCua(loi, 'ngay-sinh')}
             value={dob} onChange={sua(setDob)} />
         </Truong>
+  );
+  const oEmail = (
         <Truong nhan="Email" batBuoc thieu={!email.trim()} loi={lf.loiCua(loi, 'email')}>
           <input className="field w-full" type="email" inputMode="email" autoComplete="off" {...lf.o(loi, 'email')}
             value={email} onChange={(e) => sua(setEmail)(e.target.value)} placeholder={t('Ví dụ: an.nguyen@gmail.com')} />
         </Truong>
+  );
+  const oTuan = <>
+          {doiTuan && (
+            <Truong nhan={t('Tuần bắt đầu')} batBuoc={!!tuanCu} loi={lf.loiCua(loi, 'tuan')} phu={cauDoi && dichChu(cauDoi)}>
+              <ONgay kieu="tuan" id={lf.oId('tuan')} onBlur={lf.roi('tuan')} invalid={!!lf.loiCua(loi, 'tuan')} value={tuan} onChange={setTuan} />
+            </Truong>
+          )}
+  </>;
+  const oTarget = <>
+          {(targetThang || targetDeXuat) && !(targetDeXuat && dx) ? (
+            <Truong nhan={kt ? `Target (${kt.ten} ${kt.min}–${kt.max})` : 'Target'} tuyChon as="div" loi={lf.loiCua(loi, 'target')}
+              luat={kt ? t('Số nguyên. Bỏ trống = chưa có Target.') : `${t('Band 0–9, bước 0,5.')}${oKck ? ` KCK: ${dichChu(GIAI_THICH_KCK)}.` : ''}`}
+              phu={[targetDeXuat ? t('Lưu thành Đề xuất sửa — Head duyệt rồi Target mới đổi.') : null,
+                dx ? t('Chờ duyệt: {x}', { x: kt ? dx.moi : chuDeXuat(dx.moi) }) : null].filter(Boolean).join(' · ') || undefined}>
+              <span className="flex flex-wrap items-center gap-3">
+                <input className="field max-w-[8rem]" type="number" inputMode={kt ? 'numeric' : 'decimal'} step={kt ? 1 : 0.5} min={kt?.min ?? 0} max={kt?.max ?? 9} aria-label="Target"
+                  {...lf.o(loi, 'target')} value={target} onChange={(e) => sua(setTarget)(e.target.value)} />
+                {kt ? null : oKck ? <OKck chon={kck} onChange={sua(setKck)} /> : kckCu && <span className="text-sm text-slate-300">KCK</span>}
+              </span>
+            </Truong>
+          ) : (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-200">
+              <span>Target: {targetCu || kckCu ? <strong className="tabular-nums"><TargetText band={cycle.target ?? null} kck={kckCu} kyThi={kt} /></strong> : <span className="text-slate-500">{t('chưa có')}</span>}</span>
+              {dx ? <span className="text-slate-400">· {t('Chờ duyệt:')} <strong className="text-slate-200">{kt ? dx.moi : chuDeXuat(dx.moi)}</strong></span>
+                : <span className="text-slate-500">· {t('Head / TVV sửa')}</span>}
+              {dx?.cuaToi && <button type="button" className="btn btn-sm btn-ghost min-h-[44px] sm:min-h-0" onClick={() => setSuaDx(true)}>{t('Sửa đề xuất')}</button>}
+            </div>
+          )}
+          {doiTarget && (
+            <Truong nhan={t('Lý do đổi Target')} batBuoc loi={lf.loiCua(loi, 'ly-do-target')}
+              phu={targetDeXuat ? t('Head đọc lý do này khi duyệt.') : t('Ghi vào Hành trình — sau này đọc lại biết vì sao Target đổi.')}>
+              <input className="field w-full" maxLength={2000} {...lf.o(loi, 'ly-do-target')} value={lyDo}
+                onChange={(e) => setLyDo(e.target.value)} placeholder={t('Ví dụ: Gia đình đổi kế hoạch thi')} />
+            </Truong>
+          )}
+          {targetDeXuat && onDeXuatSua && (
+            <button type="button" className="btn btn-sm btn-ghost self-start min-h-[44px] sm:min-h-0" onClick={onDeXuatSua}>
+              {/* #9 (G4-12): người đổi thẳng được lộ trình (ô trên) — đề xuất chỉ còn Target / thông tin khác. */}
+              {coLt ? t('Đề xuất sửa Target / thông tin khác…') : t('Đề xuất sửa lộ trình / thông tin khác…')}</button>
+          )}
+  </>;
+  const an = (k: string) => thieuLucMo.includes(k);
+  const chanForm = {
+        daSua,
+        conThieu: lf.conThieu(loi),
+        phu: tiep?.conLai ? <button type="button" className="btn btn-ghost min-h-[44px] sm:min-h-0" onClick={tiep.boQua} disabled={busy}>{t('Bỏ qua ›')}</button> : undefined,
+        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={luu} disabled={busy}>{busy ? t('Đang lưu…') : tiep?.conLai ? t('Lưu · HV tiếp ›') : t('Lưu')}</button>,
+  };
+  const phanDay = (
+    <>
+      <Khoi tieuDe={t('Học viên')}>
+        <Truong nhan={t('Họ tên')} batBuoc loi={lf.loiCua(loi, 'ho-ten')}>
+          <input className="field w-full" {...lf.o(loi, 'ho-ten')} value={fullName} onChange={(e) => sua(setFullName)(e.target.value)} />
+        </Truong>
+        {!an('ngay-sinh') && oNgaySinh}
+        {!an('email') && oEmail}
         <Truong nhan="TVV" tuyChon loi={lf.loiCua(loi, 'tvv')}
           phu={[student.consultantName ? t('Ghi cũ: “{ten}”', { ten: student.consultantName }) : null,
             !(student.tvvChon ?? []).length ? t('Chưa có tài khoản Tư vấn viên — Quản trị tạo ở Tài khoản') : null].filter(Boolean).join(' · ') || undefined}>
@@ -529,45 +580,11 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
             </p>
           )}
           {doiLt && <KhoiKhiLuu vang dong={[t('MT đã có điểm giữ nguyên lịch và kỳ vọng'), t('MT chưa thi xếp lại theo lịch {lt}, không về tuần đã qua', { lt })]} />}
-          {doiTuan && (
-            <Truong nhan={t('Tuần bắt đầu')} batBuoc={!!tuanCu} loi={lf.loiCua(loi, 'tuan')} phu={cauDoi && dichChu(cauDoi)}>
-              <ONgay kieu="tuan" id={lf.oId('tuan')} onBlur={lf.roi('tuan')} invalid={!!lf.loiCua(loi, 'tuan')} value={tuan} onChange={setTuan} />
-            </Truong>
-          )}
+          {!an('tuan') && oTuan}
           <Truong nhan={t('Dự kiến thi')} tuyChon loi={lf.loiCua(loi, 'thi')}>
             <ONgay kieu="ngay-hoac-thang" id={lf.oId('thi')} value={thi} goiY={t('dd/mm/yyyy hoặc mm/yyyy')} onChange={sua(setThi)} />
           </Truong>
-          {(targetThang || targetDeXuat) && !(targetDeXuat && dx) ? (
-            <Truong nhan={kt ? `Target (${kt.ten} ${kt.min}–${kt.max})` : 'Target'} tuyChon as="div" loi={lf.loiCua(loi, 'target')}
-              luat={kt ? t('Số nguyên. Bỏ trống = chưa có Target.') : `${t('Band 0–9, bước 0,5.')}${oKck ? ` KCK: ${dichChu(GIAI_THICH_KCK)}.` : ''}`}
-              phu={[targetDeXuat ? t('Lưu thành Đề xuất sửa — Head duyệt rồi Target mới đổi.') : null,
-                dx ? t('Chờ duyệt: {x}', { x: kt ? dx.moi : chuDeXuat(dx.moi) }) : null].filter(Boolean).join(' · ') || undefined}>
-              <span className="flex flex-wrap items-center gap-3">
-                <input className="field max-w-[8rem]" type="number" inputMode={kt ? 'numeric' : 'decimal'} step={kt ? 1 : 0.5} min={kt?.min ?? 0} max={kt?.max ?? 9} aria-label="Target"
-                  {...lf.o(loi, 'target')} value={target} onChange={(e) => sua(setTarget)(e.target.value)} />
-                {kt ? null : oKck ? <OKck chon={kck} onChange={sua(setKck)} /> : kckCu && <span className="text-sm text-slate-300">KCK</span>}
-              </span>
-            </Truong>
-          ) : (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-200">
-              <span>Target: {targetCu || kckCu ? <strong className="tabular-nums"><TargetText band={cycle.target ?? null} kck={kckCu} kyThi={kt} /></strong> : <span className="text-slate-500">{t('chưa có')}</span>}</span>
-              {dx ? <span className="text-slate-400">· {t('Chờ duyệt:')} <strong className="text-slate-200">{kt ? dx.moi : chuDeXuat(dx.moi)}</strong></span>
-                : <span className="text-slate-500">· {t('Head / TVV sửa')}</span>}
-              {dx?.cuaToi && <button type="button" className="btn btn-sm btn-ghost min-h-[44px] sm:min-h-0" onClick={() => setSuaDx(true)}>{t('Sửa đề xuất')}</button>}
-            </div>
-          )}
-          {doiTarget && (
-            <Truong nhan={t('Lý do đổi Target')} batBuoc loi={lf.loiCua(loi, 'ly-do-target')}
-              phu={targetDeXuat ? t('Head đọc lý do này khi duyệt.') : t('Ghi vào Hành trình — sau này đọc lại biết vì sao Target đổi.')}>
-              <input className="field w-full" maxLength={2000} {...lf.o(loi, 'ly-do-target')} value={lyDo}
-                onChange={(e) => setLyDo(e.target.value)} placeholder={t('Ví dụ: Gia đình đổi kế hoạch thi')} />
-            </Truong>
-          )}
-          {targetDeXuat && onDeXuatSua && (
-            <button type="button" className="btn btn-sm btn-ghost self-start min-h-[44px] sm:min-h-0" onClick={onDeXuatSua}>
-              {/* #9 (G4-12): người đổi thẳng được lộ trình (ô trên) — đề xuất chỉ còn Target / thông tin khác. */}
-              {coLt ? t('Đề xuất sửa Target / thông tin khác…') : t('Đề xuất sửa lộ trình / thông tin khác…')}</button>
-          )}
+          {!an('target') && oTarget}
           {coMon && (
             <Truong as="div" nhan={`${t('Môn học')} · FT ${doiLt ? lt : cycle.label}`} loi={lf.loiCua(loi, 'mon')}>
               <NutMon ariaLabel={t('Môn học')} value={mon} onChange={sua(setMon)} />
@@ -609,6 +626,33 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
           <p className="m-0 text-sm text-slate-400">{t('HV chưa có lộ trình — Dự kiến thi, Target, Điểm đầu vào sửa được sau khi HV vào lớp.')}</p>
         </Khoi>
       )}
+    </>
+  );
+  if (ct) {
+    return (
+      <KhungPanel hd="sua-thong-tin" tieuDe={ct.tieuDe} ngCanh={ct.ngCanh} onDong={onClose} quyChe={quyCheBoSungHoSo()} chan={chanForm}>
+        <div className="grid gap-4 pt-3 md:grid-cols-[236px_minmax(0,1fr)]">
+          {ct.dsHv}
+          <div className="flex min-w-0 flex-col gap-3">
+            {an('ngay-sinh') && oNgaySinh}
+            {an('email') && oEmail}
+            {an('tuan') && (doiTuan ? oTuan : <p className="m-0 text-sm text-slate-300">{t('Tuần bắt đầu')}: <span className="text-slate-500">{t('chưa có')}</span></p>)}
+            {an('target') && oTarget}
+            <details className="bg-chi-tiet" open={!thieuLucMo.length || undefined}>
+              <summary><b className="font-semibold text-slate-100">{t('Thông tin khác')}</b></summary>
+              <div className="flex flex-col gap-3">{phanDay}</div>
+            </details>
+          </div>
+        </div>
+      </KhungPanel>
+    );
+  }
+  return (
+    <KhungPanel hd="sua-thong-tin" tieuDe={tiep && tiep.tong > 1 ? `${NHAN_VIEC.info} · ${t('HV {stt}/{tong}', { stt: tiep.stt, tong: tiep.tong })}` : NHAN_VIEC.info} hocVien={studentName} lop={lop} onDong={onClose}
+      /* GD-4b Q68: đi theo việc Bổ sung hồ sơ (`tiep` — chỉ PanelBoSungHoSo truyền) → dòng quy chế. */
+      quyChe={tiep ? quyCheBoSungHoSo() : null}
+      chan={chanForm}>
+      {phanDay}
     </KhungPanel>
   );
 }
