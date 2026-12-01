@@ -2918,3 +2918,8 @@ CREATE TABLE IF NOT EXISTS viec_ket_qua (
   loai TEXT NOT NULL, ref_id INTEGER NOT NULL, noi_dung TEXT NOT NULL, sua_boi INTEGER REFERENCES users(id), sua_luc TEXT NOT NULL,
   PRIMARY KEY (loai, ref_id)
 );
+-- PR Theo dõi việc (PTA 02/12): id cho việc TÍNH KHI ĐỌC (chấm `score:…`, Báo cáo PH `bc-ph:…`) — dòng chỉ có khi có người theo dõi; khớp migrate/prTheoDoiViec.ts.
+CREATE TABLE IF NOT EXISTS viec_khoa (
+  id INTEGER PRIMARY KEY, loai TEXT NOT NULL, khoa TEXT NOT NULL, tao_luc TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_viec_khoa ON viec_khoa(loai, khoa);
