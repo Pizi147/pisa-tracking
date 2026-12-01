@@ -280,7 +280,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
                 {KN.map((k) => (
                   <span key={k} role="cell">
                     <input className="tt-o tabular-nums" inputMode={kt ? 'numeric' : 'decimal'} autoComplete="off" aria-label={t('Điểm {kn}', { kn: k.toUpperCase() })} readOnly={!moDiem}
-                      onFocus={() => { if (!moDiem && suaDuocO) setSuaDiem(true); }}
+                      onClick={() => { if (!moDiem && suaDuocO) setSuaDiem(true); }} onKeyDown={(ev) => { if (ev.key === 'Enter' && !moDiem && suaDuocO) setSuaDiem(true); }}
                       {...(moDiem ? lfD.o(loiD, `diem-${k}`) : {})} value={diem[k]} onChange={(e) => { setDiem({ ...diem, [k]: e.target.value }); setLayLai(layLai.filter((x) => x !== k)); if (ttDiem === 'loi' || ttDiem === 'da') setTtDiem(null); }} />
                   </span>
                 ))}
@@ -300,7 +300,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
           <>
             <Truong as="div" nhan={t('Bước tiếp')} batBuoc luat={t('Chọn sau khi đủ điểm 4 kỹ năng. Chưa có điểm thì để trống.')}>
               {/* N126 ⑫ (mockup v30 d20): MỘT hàng ba nút đều nhau, không chip hạn chen (hạn ở khối đầu — sửa hạn theo N119). */}
-              <div {...lf.o(loiB, 'chon')} tabIndex={-1} className="tt-buoc-tiep outline-none">
+              <div {...lf.o(loiB, 'chon')} tabIndex={-1} className="outline-none">
                 <LuaChonRadio doan ten={`bt-${cycleId}`} nhan={t('Bước tiếp')} value={chonHien} disabled={khoaBuoc2}
                   muc={HUONG_SAU_THI.map((k) => [k, k === 'dung' ? t('Kết thúc') : NHAN_HUONG_SAU_THI[k]] as const)} onChange={(k) => { setChon(k); if (tt === 'loi') setTt(null); }} />
               </div>

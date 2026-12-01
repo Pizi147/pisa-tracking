@@ -506,10 +506,10 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
     if (cheo) return xepTin([gop && it.baiQuaHan ? `${it.baiQuaHan} ${t('quá hạn')}` : ''], true, diem.tuan);   // N102: không đếm bài trên dòng
     return xepTin([diem.loai ?? '', diem.mon], loaiDaNoi, diem.tuan);
   }
-  /* N126 ⑫ (mockup v30 d20): mục đã là "Thi thật" — không tên việc, không "Đã thi" lặp: chưa có điểm "thi {ngày}", chờ bước tiếp "{ngày} · Overall 7.0". */
+  /* N126 ⑫ (mockup v30 d20): mục đã là "Thi thật" — không tên việc, không "Đã thi" lặp: chưa có điểm "{ngày thi}", chờ bước tiếp "{ngày} · Overall 7.0". */
   if (it.group === 'thi_that' || it.group === 'buoc_tiep') {
     const ngayThi = /\d{2}\/\d{2}\/\d{4}/.exec(it.group === 'thi_that' ? it.contextLabel ?? '' : it.reason ?? '')?.[0] ?? null;
-    if (it.group === 'thi_that') return ngayThi ? [t('thi {ngay}', { ngay: ngayThi })] : [];
+    if (it.group === 'thi_that') return ngayThi ? [ngayThi] : [];
     const kq = /^OVR ([\d.]+)/.exec(it.contextLabel ?? '')?.[1];
     return [ngayThi, kq ? `Overall ${kq}` : it.contextLabel ? dich(it.contextLabel.split(' · ')[0]) : null].filter((x): x is string => !!x);
   }

@@ -235,6 +235,7 @@
   input[type='radio']:checked { border-color: var(--accent); }
   input[type='checkbox']:not(:disabled):hover, input[type='radio']:not(:disabled):hover { border-color: var(--accent); }
   input[type='checkbox']:disabled, input[type='radio']:disabled { opacity: .45; cursor: not-allowed; }
+  input[type='radio'].opacity-0:disabled { opacity: 0; }   /* N126 ⑫ (critique): ô đoạn (LuaChonRadio doan) khoá — không lộ chấm radio ẩn */
   @media (forced-colors: active) { input[type='checkbox'], input[type='radio'] { appearance: auto; -webkit-appearance: auto; } }
 }
 

@@ -61,7 +61,7 @@ export const thanHocTiep = (v: GiaTriHocTiep) => ({
 /** N126 ⑫ (N121): ô "Thi tiếp" — MỘT ô gõ ngày dd/mm/yyyy HOẶC tháng mm/yyyy + nút lịch; trống = chưa có lịch. */
 export function OThiTiep({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
   const { homNay } = useNgayNghiepVu();
-  return <div className="max-w-[240px]"><ONgay kieu="ngay-hoac-thang" ariaLabel={t('Thi tiếp')} value={value} goiY={t('dd/mm/yyyy hoặc mm/yyyy')} toiThieu={homNay ?? undefined} onChange={onChange} disabled={disabled} /></div>;
+  return <div className="max-w-[300px]"><ONgay kieu="ngay-hoac-thang" ariaLabel={t('Thi tiếp')} value={value} goiY={t('dd/mm/yyyy hoặc mm/yyyy')} toiThieu={homNay ?? undefined} onChange={onChange} disabled={disabled} /></div>;
 }
 /** id ô Lớp của Học tiếp = `lf.oId('lop-hoc-tiep')` ở form gọi (`loiHocTiep`) — "n ô cần sửa ↑" nhảy tới ô / nút Thử lại. */
 const O_LOP_HOC_TIEP = 'o-lop-hoc-tiep';
