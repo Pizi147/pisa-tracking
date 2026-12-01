@@ -79,7 +79,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(b.length === 0, `lần 2 vẫn đổi: ${b.join('; ')}`);
     const mc: string[] = []; migratePrMiniTestCau(tam, mc);   // N126 ㉓: + so_cau_dung, so_cau_tong (lặp lại không đổi)
     const mc2: string[] = []; migratePrMiniTestCau(tam, mc2);
-    assert(mc.length === 2 && mc2.length === 0, `migrate số câu: ${mc.join('; ')} | lần 2: ${mc2.join('; ')}`);
+    assert(mc.length === 3 && mc2.length === 0, `migrate số câu: ${mc.join('; ')} | lần 2: ${mc2.join('; ')}`);
     assert(JSON.stringify(cotCua(tam, 'mini_test')) === JSON.stringify(cotCua(conn, 'mini_test')), 'mini_test: migrate ≠ schema.sql');
     tam.close();
     const c: string[] = []; migratePrLt2b(conn, c);

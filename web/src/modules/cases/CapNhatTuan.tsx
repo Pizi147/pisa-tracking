@@ -110,7 +110,7 @@ const DA_LUU: Record<PlanDecision, string> = {
   ask_manager: t('Đã gửi Head — PA vẫn chạy'),
 };
 
-export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, boiCanh, quayLai, onClose, onSaved, onThemPa, tiep, chuTiep, vuotLuat, ketThucSom, hoanThanhCase, onCoOHt }: {
+export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, boiCanh, quayLai, onClose, onSaved, onXepBu, onThemPa, tiep, chuTiep, vuotLuat, ketThucSom, hoanThanhCase, onCoOHt }: {
   /**
    * #3 bản rà 11/11 (G2-05, chủ SP "chỉ để 'Hoàn thành Case', không có dấu '?'"): PA này là PA CUỐI còn chạy của Case và người xem hoàn thành được Case → kết thúc PA
    * (Kết thúc PA / Kết quả cuối) có ô tick "Hoàn thành Case" ngay trong form: mức theo Tiến triển, kết luận điền sẵn Nhận xét (sửa được).
@@ -134,6 +134,8 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   quayLai?: { nhan: string; onClick: () => void };
   /** OV-13b: lưu xong — nơi gọi giữ panel, vẽ "✓ Đã lưu · …" (không Hoàn tác — chủ SP 13/11). */
   onClose: () => void; onSaved: (x?: DaLuuPanel) => void;
+  /** N131 ② (PR-2): HV vắng — xếp bù tuần sau (nơi gọi gọi máy chủ + dải Hoàn tác). Không truyền = không có nút. */
+  onXepBu?: () => Promise<void>;
 }) {
   const { homNay, ngan } = useNgayNghiepVu();
   const g = sua?.giaTri;
@@ -340,13 +342,9 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   const o = (khoa: string) => lf.o(loi, khoa);
 
   const [bam, setBam] = useState<'luu' | 'tiep' | null>(null);
-  /* N131 ② (PR-2): xếp bù tuần sau — lưu ngay (không cần Tiến triển), hạn kỳ dời +1 tuần; dải "✓ … · Hoàn tác" ở thẻ PA. */
+  /* N131 ② (PR-2): xếp bù tuần sau — lưu ngay (không cần Tiến triển), hạn kỳ dời +1 tuần; thẻ PA (nơi gọi) báo dải "✓ … · Hoàn tác" của lần xếp bù. */
   const xepBu = async () => {
-    try {
-      await api.post(`/interventions/${pa.id}/xep-bu`, {});
-      invalidate('/cases'); invalidate('/my-work'); lamMoiHoSoEm(em?.id ?? studentId);
-      onSaved({ chu: t('Đã xếp bù tuần sau — hạn kỳ dời 1 tuần'), paId: pa.id, hoanTac: async () => { await api.post(`/interventions/${pa.id}/xep-bu`, { lui: true }); invalidate('/cases'); invalidate('/my-work'); } });
-    } catch (e: any) { setLoiLuu(e?.message ?? t('Không lưu được')); }
+    try { await onXepBu?.(); } catch (e: any) { setLoiLuu(e?.message ?? t('Không lưu được')); }
   };
   const luu = async (diTiep = false, coSo = banNhap?.luc ?? null) => {
     lf.bam();
@@ -691,7 +689,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
               )}
             </div>
           )}
-          {coVang && !ketThucVang && (
+          {coVang && !ketThucVang && onXepBu && (
             /* N131 ②: HV vắng buổi PA — bù tuần sau (PA chạy tiếp, kỳ dời 1 tuần) hoặc kết thúc tại đây. */
             <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-400">
               <span>{t('HV vắng buổi?')}</span>
@@ -703,7 +701,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
           {ketThucVang && (
             <Truong nhan={t('Lý do kết thúc')} batBuoc loi={loiCua('ly-do-kt')}>
               <span className="flex items-center gap-2">
-                <input className="field w-full" {...o('ly-do-kt')} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} placeholder={t('Ví dụ: HV vắng, không xếp bù được')} />
+                <input className="field w-full" {...o('ly-do-kt')} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder={t('Ví dụ: HV vắng, không xếp bù được')} />
                 <NutChu onClick={() => { setKetThucVang(false); setKhongLamMt(false); }}>{t('Huỷ')}</NutChu>
               </span>
             </Truong>
@@ -715,7 +713,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
           )}
           {coMiniTest && khongLamMt && (
             <Truong nhan={t('Lý do không làm Mini Test')} batBuoc loi={loiCua('ly-do-khong-lam')}>
-              <input className="field w-full" {...o('ly-do-khong-lam')} value={lyDoKhongLam} maxLength={300} onChange={(e) => setLyDoKhongLam(e.target.value)} />
+              <input className="field w-full" {...o('ly-do-khong-lam')} value={lyDoKhongLam} maxLength={500} onChange={(e) => setLyDoKhongLam(e.target.value)} />
             </Truong>
           )}
           {coMiniTest && !khongLamMt && (

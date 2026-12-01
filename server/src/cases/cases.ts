@@ -4239,7 +4239,7 @@ export function updateResult(p: Principal, interventionId: number, input: {
     ? conn.prepare(`SELECT * FROM mini_test m WHERE nhom_bo_tro = ? AND student_id = ? AND ${MINI_TEST_CHO_SQL()}`).get(iv.nhom_bo_tro, c.eff_student_id) as any : null;   // rà #2531: đúng HV
   const khongLam = String(input.miniTest?.khongLam ?? '').trim();
   if (khongLam && !ketThucSom) throw badRequest('"Không làm Mini Test" chỉ khi kết thúc PA sớm (HV vắng không bù / Head kết thúc).');
-  if (khongLam.length > 300) throw badRequest('Lý do không làm Mini Test tối đa 300 ký tự.');
+  if (khongLam.length > 500) throw loi(400, 'Lý do không làm Mini Test tối đa {n} ký tự.', { n: 500 });
   if (mtDong && !input.miniTest) throw badRequest('Kết quả cuối của bổ trợ miễn phí thì nhập Mini Test (số câu đúng / tổng và ngày làm) — hoặc "Không làm Mini Test" + lý do khi kết thúc sớm.');
   const mtGhi = mtDong && !khongLam ? kiemMiniTest(mtDong, input.miniTest!) : null;
   const kq = chuKetQuaTuan(p, iv, c, input, !!opts.giuCu);
