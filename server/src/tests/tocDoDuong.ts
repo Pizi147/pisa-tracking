@@ -2358,6 +2358,8 @@ export const TRAN_VIEC_CON = { tao: { cau: 41 }, mo: { cau: 27, dong: 67 } };   
 /* N91 (chủ SP 30/11): MỘT tuyến Phối hợp SOS kèm việc chính "SOS · {HV}" (`kemCha`: một câu việc chính + tên người + lô điểm mô tả lập sẵn khi GVCN chưa sửa — lượt + 3 câu điểm) — chỉ đường mở panel / GET /tuyen, không danh sách: đo 14 → 15. */
 export const TRAN_TUYEN = { mot: { cau: 8 }, phoiHop: { cau: 15 }, panel: { cau: 4 }, theoDoi: { cau: 15, dong: 385 } };   // N91: bộ demo có việc con (TVV, phần Meeting) ngay khi lên SOS → tuyến Phối hợp của GVCN thêm dòng (dữ liệu, không theo số tuyến): đo 351 → +10 %   // RA-2711 (LOI-2, PTA rà #2290): theo dõi +1 câu (vai TVV còn hiệu lực — `tvvConVai`, nhớ request, không theo số tuyến) + vế người ghi Trao đổi với PH / xác nhận Đã thực hiện: đo 14 câu · 297 dòng → câu đo + 1, dòng đo + ~10 %   // LPB-0: theo dõi +1 câu (dựng tuyến Chuyển lớp / Đổi GV — MỘT câu mỗi loại có mặt, phụ trách chính đọc trong cùng câu; không theo số tuyến) · đo 13 câu 277 dòng (prTuyen0 TUYEN0-11; người theo dõi cả hai loại — prLpb0 LPB-19 — cũng 13) → đo + 1
 export const TRAN_PHOI_HOP_MEETING = { cau: 35, dong: 119 };
+/** TEP-XU-LY (N116 ③): `doc` = tệp riêng + tệp gộp của lần xử lý (GET /y-thuc/xu-ly/:id?kemTep=1 — thay `listAttachments` 2 câu) · `viPham` = tệp các vi phạm đã chọn khi mở panel tạo (quyền xem em + một câu). Đo ở prTepXuLy TEPXL-8. */
+export const TRAN_TEP_XU_LY = { doc: 1, viPham: 6 };
 
 /** N71 (rà sâu #2111 ④): chip tab Báo cáo PH (đầu hồ sơ lớp) — mọi đợt ứng viên đọc chung (ghi danh + số bản đủ), không một cặp câu mỗi đợt. Đo ở prN71. */
 export const TRAN_CHIP_BC = 10;   // đo 9 (gồm đọc lớp, quyền, tiến độ, tuỳ chỉnh đợt) — không đổi theo số đợt

@@ -1632,8 +1632,18 @@ api.post('/students/:id/y-thuc/xu-ly', requireAuth, wrap((req) => {
   const b = yThucBody(req);
   return xuLySvc.xacNhanXuLy(principalOf(req), pInt(req, 'id'), {
     violationIds: b.violationIds, performedOn: b.performedOn, performerUserId: b.performerUserId, performerName: b.performerName,
-    note: b.note, idempotencyKey: b.idempotencyKey ?? null, bacDaThay: b.bacDaThay,
+    note: b.note, idempotencyKey: b.idempotencyKey ?? null, bacDaThay: b.bacDaThay, tepBo: b.tepBo,
   });
+}));
+/** TEP-XU-LY (N116 ③): panel tạo lần xử lý — tệp các vi phạm đã chọn (`?ids=1,2`) để vẽ khối "Từ vi phạm" trước khi lưu. BPXL 403. */
+api.get('/students/:id/y-thuc/tep-vi-pham', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return xuLySvc.tepViPham(principalOf(req), pInt(req, 'id'), (qStr(req, 'ids') ?? '').split(',').filter(Boolean));
+}));
+/** TEP-XU-LY: bỏ / lấy lại tệp gộp từ vi phạm (gửi CẢ danh sách bỏ; Hoàn tác = gửi lại danh sách cũ). Quyền = thêm / gỡ tệp của lần xử lý. */
+api.patch('/discipline-measures/:id/tep-bo', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return xuLySvc.suaTepBo(principalOf(req), pInt(req, 'id'), { tepBo: yThucBody(req).tepBo });
 }));
 /** H5: khai bậc đã xử lý trước khi dùng web (GVCN, một lần mỗi chuỗi); PUT = QL sửa. */
 api.post('/students/:id/y-thuc/khai-bac', requireAuth, wrap((req) => {
@@ -1652,10 +1662,11 @@ api.post('/students/:id/y-thuc/khai-bac/hoan-tac', requireAuth, wrap((req) => {
 }));
 api.get('/y-thuc/xu-ly/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  /* #6 (G3-5): `kemTep=1` — panel duyệt QL đọc vi phạm + bằng chứng trong MỘT request (chỉ khi mở panel). */
+  /* #6 (G3-5): `kemTep=1` — panel duyệt QL đọc vi phạm + bằng chứng trong MỘT request (chỉ khi mở panel).
+     TEP-XU-LY (N116 ③): + `tepGop` (tệp các vi phạm trong đợt, cờ `bo`) — một câu cho cả hai, quyền xem đã kiểm ở `xemXuLy`. */
   const p = principalOf(req);
   const v = { ...xuLySvc.xemXuLy(p, pInt(req, 'id')), tuyen: tuyenSvc.tuyenTheoKhoa(p, { loai: 'vi_pham', khoa: String(pInt(req, 'id')) }) };   // TUYEN-0
-  return qStr(req, 'kemTep') === '1' ? { ...v, tep: attachmentSvc.listAttachments(p, 'discipline_measure', v.id) } : v;
+  return qStr(req, 'kemTep') === '1' ? { ...v, ...xuLySvc.tepCuaXuLy(v.id, v.tepBo) } : v;
 }));
 /** V4-9/V4-10 (Q10): Đề xuất QL duyệt = nháp (để tải bằng chứng) → gửi (thẻ `y_thuc`). Đóng panel giữa chừng → xoá nháp. */
 api.post('/students/:id/y-thuc/de-xuat', requireAuth, wrap((req) => {

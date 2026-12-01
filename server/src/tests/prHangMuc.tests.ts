@@ -351,6 +351,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
   const { migratePrHangMuc } = await import('../migrate/prHangMuc.ts');
   const { catBaoPh0 } = await import('./catBaoPh0.ts');
   const { themCotPrBaoPh0 } = await import('../migrate/prBaoPh0.ts');
+  const { themCotPrTepXuLy } = await import('../migrate/prTepXuLy.ts');
   check('VH1b-5 · migrate prHangMuc: chạy hai lần không đổi; tự lành; khớp schema.sql; DB seed không đổi', () => {
     const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
     const SCHEMA = fs.readFileSync(path.join(REPO, 'server/src/schema.sql'), 'utf8').replace(/\r\n/g, '\n');
@@ -365,6 +366,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     const c2: string[] = []; migratePrHangMuc(cu, c2);
     assert(c2.length === 1 && /viec_mo_ta/.test(c2[0]), `tự lành: ${c2.join(' | ')}`);
     themCotPrBaoPh0(cu, []);   // BAOPH-0: bước sau VH-1b
+    themCotPrTepXuLy(cu, []);   // TEP-XU-LY (N116 ③): cột sau BAOPH-0
     const moi = new SqliteDb(':memory:'); moi.exec(SCHEMA);
     const cot = (db: any, bang: string) => JSON.stringify((db.prepare(`PRAGMA table_info(${bang})`).all() as any[]).map((x) => `${x.name}:${x.type}:${x.notnull}:${x.pk}`));
     for (const bang of ['tasks', 'viec_mo_ta']) assert(cot(cu, bang) === cot(moi, bang), `${bang}: ${cot(cu, bang)} ≠ ${cot(moi, bang)}`);

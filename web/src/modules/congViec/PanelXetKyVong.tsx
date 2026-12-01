@@ -77,7 +77,7 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
   return (
     <KhungPanel hd="lo-trinh" tieuDe={`${t('Xét kỳ vọng sau lên FT')} · ${data?.lop.code ?? it.classCode ?? ''}`} onDong={onDong} chan={chan}
       dau={{ dong2: [t('{n} HV', { n: ds.length }), data?.lopFt.length ? t('lên {lop}', { lop: data.lopFt.join(', ') }) : null].filter(Boolean) as string[] }}
-      quyChe={{ chu: t('Đạt: MT0 ≥ 4.0 (FOU, BE) / ≥ 4.5 (ELE). Không đạt do Trung tâm: máy tạo Case + PA Tutor {n} buổi mỗi kỹ năng trượt; do Học viên: ghi phương án, không Case.', { n: tutor }) }}>
+      quyChe={{ chu: t('Đạt: MT0 ≥ 4.0 (FOU, BE) / ≥ 4.5 (ELE). Không đạt do Trung tâm → Case + Tutor {n} buổi / kỹ năng trượt; do HV → ghi PA, không Case.', { n: tutor }) }}>
       <div className="kgv mt-4">
         <div className="kgv-o"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt font-semibold">{it.owner ?? toi ?? '—'}</span></div>
         <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt text-faint">{it.due ?? '—'}</span></div>

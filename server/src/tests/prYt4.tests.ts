@@ -176,6 +176,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   const { migratePrYeuCauXuLy: migLg12 } = await import('../migrate/prYeuCauXuLy.ts');
   const { migratePrViPhamNhieu } = await import('../migrate/prViPhamNhieu.ts');
   const { themCotPrBaoPh0 } = await import('../migrate/prBaoPh0.ts');
+  const { themCotPrTepXuLy } = await import('../migrate/prTepXuLy.ts');
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
   const SCHEMA = fs.readFileSync(path.join(REPO, 'server/src/schema.sql'), 'utf8');
   const cot = (db: any, bang: string) => (db.prepare(`PRAGMA table_info(${bang})`).all() as any[]).map((c) => `${c.name}:${c.type}:${c.notnull}:${c.pk}`);
@@ -183,7 +184,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   const truocYt4 = () => {
     const cat = SCHEMA.replace(/\r\n/g, '\n')
       /* BAOPH-0 (4.6): cột giao việc "Đã thực hiện" thêm SAU quyet_luc + chỉ mục của nó — cắt trước nhất; so cột chạy lại themCotPrBaoPh0 sau cùng. */
-      .replace(/,\n  -- BAOPH-0 \(N72 ⑥, 4\.6\): giao việc[^\n]*\n  phu_trach_id[^\n]*\n\);/, '\n);')
+      /* TEP-XU-LY (N116 ③): tep_bo thêm SAU BAOPH-0 — cắt cùng khối; so cột chạy lại themCotPrTepXuLy sau themCotPrBaoPh0. */
+      .replace(/,\n  -- BAOPH-0 \(N72 ⑥, 4\.6\): giao việc[^\n]*\n  phu_trach_id[^\n]*\n  -- TEP-XU-LY[^\n]*\n  tep_bo TEXT\n\);/, '\n);')
       .replace(/CREATE INDEX IF NOT EXISTS idx_dm_giao [^\n]*\n/, '')
       /* VI-PHAM-NHIEU (N82): hai cột thêm SAU LG-12 — cắt trước nhất; so cột chạy lại migratePrViPhamNhieu sau LG-12. */
       .replace(/,\n  -- VI-PHAM-NHIEU \(N82[\s\S]*?ky_nang_ds TEXT\n\);/, '\n);')
@@ -218,6 +220,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     migLg12(m, []);
     migratePrViPhamNhieu(m, []);
     themCotPrBaoPh0(m, []);   // BAOPH-0: bước cuối thêm cột discipline_measures
+    themCotPrTepXuLy(m, []);   // TEP-XU-LY: cột cuối discipline_measures
     const moi = new SqliteDb(':memory:');
     moi.exec(SCHEMA);
     for (const b of ['violations', 'discipline_measures', 'y_thuc_khai_bac']) {
