@@ -118,11 +118,11 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
           {/* Góp ý GV 03/12 C (v33 c1 · c1f): Xác nhận PA — Bắt đầu một hàng; Người dạy / Số buổi (ít dùng) gập vào "Thêm chi tiết". */}
           {ngay && <div className="w-[200px] max-sm:w-full">{ngay}</div>}
           {(soBuoi || nguoi) && (
-            <details className="them-ct">
-              <summary className="flex min-h-[44px] cursor-pointer items-center gap-2 text-[13px] font-semibold text-slate-200 sm:min-h-[32px]">
-                {t('Thêm chi tiết')}<span className="font-normal text-slate-400">{[nguoi ? dich(nhanNguoi) : null, soBuoi ? t('Số buổi') : null].filter(Boolean).join(' · ')}</span>
+            <details className="them-ct group rounded-[10px] border" style={{ borderColor: 'var(--line)' }}>
+              <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3.5 text-[13px] font-semibold text-slate-200 sm:min-h-[40px] [&::-webkit-details-marker]:hidden">
+                <span aria-hidden className="inline-block transition-transform group-open:rotate-90">›</span>{t('Thêm chi tiết')}<span className="font-normal text-slate-400">{[nguoi ? dich(nhanNguoi) : null, soBuoi ? t('Số buổi') : null].filter(Boolean).join(' · ')}</span>
               </summary>
-              <div className="flex flex-wrap items-start gap-3.5 pt-2 max-sm:flex-col max-sm:items-stretch">
+              <div className="flex flex-wrap items-start gap-3.5 px-3.5 pb-3 pt-1 max-sm:flex-col max-sm:items-stretch">
                 {nguoi && <div className="min-w-[180px] flex-1">{nguoi}</div>}
                 {soBuoi && <div className="w-[140px] max-sm:w-full">{soBuoi}</div>}
               </div>

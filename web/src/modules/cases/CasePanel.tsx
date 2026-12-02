@@ -321,7 +321,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* N126 ㉔ (L12, PTA chốt: Mô tả chỉ chặn XÁC NHẬN PA): việc đang làm là Kết quả PA / Mini Test mà Case chưa mô tả → ① gập một dòng (bấm mở), không bày form chồng việc. */
   const viecPa = dichMo?.loai === 'ghi-ket-qua';
   /* Góp ý GV 03/12 C (v33 c1 · c1b · c2): việc Xác nhận PA / Kết quả PA, Case đã mô tả → ① gập MỘT dòng (kỹ năng · thiếu · nguyên nhân · Xem Case ▾), bấm bung / gập tại chỗ. */
-  const viecXn = (dichMo?.loai === 'xac-nhan-pa' || dichMo?.loai === 'ghi-ket-qua') && ttCase === 'xong';   // v33 c2: Kết quả PA cũng gập
+  const viecXn = (dichMo?.loai === 'xac-nhan-pa' || dichMo?.loai === 'ghi-ket-qua' || dichMo?.loai === 'them-pa') && ttCase === 'xong';   // v33 c2 / c1g: Kết quả PA, Thêm PA cũng gập
   const [moCase, setMoCase] = useState(() => !(viecPa && (choXacNhan || viecMoTa || !moTaXong)) && !viecXn);
   const phuCase = ttCase === 'xong' && primary ? [primary.byName, primary.createdAt ? ngan(primary.createdAt) : null].filter(Boolean).join(' · ') : t('chờ mô tả');
   const caseGap = !moCase && ttCase === 'dang' ? (

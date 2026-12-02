@@ -40,7 +40,7 @@ export async function runPrFormPaGonTests(t: YThucTestKit) {
   check('FPG-3 · web: việc Xác nhận PA → Case gập một dòng (Xem Case ▾ bung tại chỗ), Kết luận chỉ tiêu đề; danh sách mục Phương án mở đầu "Xác nhận PA" / "Thêm PA"', () => {
     const goc = join(process.cwd(), 'web/src');
     const cp = readFileSync(join(goc, 'modules/cases/CasePanel.tsx'), 'utf8');
-    assert(/const viecXn = \(dichMo\?\.loai === 'xac-nhan-pa' \|\| dichMo\?\.loai === 'ghi-ket-qua'\)/.test(cp) && cp.includes('data-case-gap') && cp.includes("t('sau kết quả PA')"), 'Case gập + Kết luận gọn khi Xác nhận PA');
+    assert(/const viecXn = \(dichMo\?\.loai === 'xac-nhan-pa' \|\| dichMo\?\.loai === 'ghi-ket-qua' \|\| dichMo\?\.loai === 'them-pa'\)/.test(cp) && cp.includes('data-case-gap') && cp.includes("t('sau kết quả PA')"), 'Case gập (Xác nhận PA, Kết quả PA, Thêm PA — v33 c1g) + Kết luận gọn khi Xác nhận PA');
     const ng = readFileSync(join(goc, 'modules/students/NganCase.tsx'), 'utf8');
     assert(ng.includes('MenuPaDau.Provider') && /Object\.values\(menuPa\)\.flat\(\)/.test(ng), 'NganCase gộp mục ⋯ của form vào ⋯ đầu panel');
     const ds = readFileSync(join(goc, 'modules/congViec/DanhSachViec.tsx'), 'utf8');

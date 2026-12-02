@@ -637,7 +637,7 @@ export function Truong({ nhan, batBuoc, thieu, phu, phuNhan, luat, loi, dem, as 
   const chu = <>
     <span className="min-w-0 flex-1">
       {nhan}{batBuoc && <><span aria-hidden className="text-bad"> *</span><span className="sr-only"> {t('(bắt buộc)')}</span></>}
-      {phuNhan && <span className="font-normal text-slate-400"> {phuNhan}</span>}
+      {phuNhan && <span className="whitespace-nowrap font-normal text-slate-400"> {phuNhan}</span>}
       {thieu && <span className="ml-1.5 text-xs font-semibold text-late">{t('Thiếu')}</span>}
     </span>
     {dem?.toiDa ? <DemChu n={dem.co} toiDa={dem.toiDa} /> : null}
