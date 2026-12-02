@@ -25,7 +25,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { DaiChiXem, DongTheoDoi, HopNho, KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from './KhoiGiaoViec.tsx';
 import { PhanMeeting, useMeeting } from './PanelMeeting.tsx';
 import { KhoiTuyen, guiCoNoiDung, type Tuyen } from '../yThuc/KhoiTuyen.tsx';
-import { MucViecCon } from './MucViecCon.tsx';
+import { MucViecCon, TuyenViec } from './MucViecCon.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 
 /** `GET /y-thuc/bao-ph/:id` (máy chủ `xemViecBaoPh`). */
@@ -258,7 +258,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
       {ph.sdt && <span className="tabular-nums text-[color:var(--text)]">{sdtDoc(ph.sdt)}</span>}
     </p>
   ) : null;
-  const khoi = gv.g && <KhoiGiaoViec tenHv={it.studentName} moTaMacDinh={moTaMd} sauMoTa={phGon} g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={daiDoi} gon={laMeeting} anTheoDoi={laMeeting} dongCha={!laMeeting} />;
+  const khoi = gv.g && <KhoiGiaoViec tenHv={it.studentName} moTaMacDinh={moTaMd} sauMoTa={phGon} g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={daiDoi} gon={laMeeting} anTheoDoi={laMeeting} />;
   const than = (
       <div className={`relative flex flex-col gap-4 ${nhung ? '' : 'pt-4'}`}>
         {chiXem && gv.g && !nhung && <DaiChiXem g={gv.g} onBo={onDong} />}
@@ -294,8 +294,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
         </> : <>{khoi}
           {/* TUYEN-1 (mockup v27 T3): khối Tuyến ngay dưới khối việc — thay dòng tóm lần xử lý (`TomLanXuLy`). Meeting: TUYEN-2. */}
           {/* TUYEN-1 (mockup v27 T3): danh sách vi phạm (bấm xem · Trả lại từng vi phạm) nằm trong bước "GV ghi n vi phạm" của Tuyến — bấm bước là mở. */}
-          {/* N137: việc con SOS (Trao đổi với PH của lượt) = việc đơn — không khối Tuyến; Tuyến ở panel việc chính (dòng "Phối hợp SOS · Xong a/b ›"). */}
-          {!gv.g?.viecChinh && <KhoiTuyen tuyen={v.tuyen} anCha moSan={guiCoNoiDung} thanRieng={(b) => (b.khoa === 'ghi' && dsVp ? dsVp : null)} />}
+          <TuyenViec g={gv.g} tuyen={v.tuyen} anCha moSan={guiCoNoiDung} thanRieng={(b) => (b.khoa === 'ghi' && dsVp ? dsVp : null)} />
         </>}
         {v.thuHoiCho && (
           <div role="status" className="flex flex-col gap-1 rounded-lg border border-soon-line bg-soon-bg px-3.5 py-2.5 text-sm">
@@ -357,7 +356,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
             </Truong>
           </>
         )}
-        {gv.g && !laMeeting && <MucViecCon g={gv.g} onDoi={gv.reload} />}
+        {gv.g && !laMeeting && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!v.tuyen} />}
         {/* GD-4c (H4): một kiểu lịch sử — "Lịch sử · n"; chưa có lần ghi thì không vẽ (lời 40). Chủ SP 22/11 ý 12: luôn gập sẵn. */}
         <LichSuGap so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />

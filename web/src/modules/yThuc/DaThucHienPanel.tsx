@@ -12,9 +12,8 @@ import { bacNgan, luuRoiTiep, ngay, nguoiThanhPayload, nguoiThieu, quyCheDaThucH
 import { NutDongPanel, TrangThaiLuu } from '../../ui/KhuonViec.tsx';
 import { lamMoiYThucCua, type XuLyView } from './kieu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { KhoiTuyen } from './KhoiTuyen.tsx';
 import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
-import { MucViecCon } from '../congViec/MucViecCon.tsx';
+import { MucViecCon, TuyenViec } from '../congViec/MucViecCon.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { lucVn } from '../congViec/gioVn.ts';
 import { ChipRadio } from '../../ui/ChipRadio.tsx';
@@ -117,7 +116,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
         }) }}>
       {/* TUYEN-1 (mockup v27 T2): khối việc → Tuyến → form → Việc con → Lịch sử. */}
       {gv.g && <div className="pt-4"><KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDone} /></div>}
-      <div className="pt-4"><KhoiTuyen tuyen={m.tuyen} /></div>
+      <div className="pt-4"><TuyenViec g={gv.g} tuyen={m.tuyen} /></div>
       <div className="space-y-3 pt-4">
         {m.status !== 'da_duyet' && m.status !== 'done' && <p className="m-0 text-sm text-slate-400">{t('Lần xử lý này không còn chờ "Đã thực hiện" ({statusLabel}).', { statusLabel: m.statusLabel })}</p>}
         {(m.status === 'da_duyet' || m.status === 'done') && <Truong nhan={t('Kết quả')} as="div">
@@ -149,7 +148,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
       {!m.tuyen && <Khoi tieuDe={t('{n} vi phạm được xử lý', { n: m.viPham.length })}>
         <p className="m-0 text-xs text-slate-400">{m.viPham.map((v) => `${ngay(v.occurredOn, homNay)} ${dich(v.categoryLabel)}`).join(' · ') || '—'}</p>
       </Khoi>}
-      {gv.g && <div className="flex flex-col gap-4 pt-4"><MucViecCon g={gv.g} onDoi={gv.reload} />
+      {gv.g && <div className="flex flex-col gap-4 pt-4"><MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!m.tuyen} />
         {(() => { const ls = dongLichSuGiao(gv.g, homNay ?? ''); return <LichSuGap so={ls.length}><DsLichSu dong={ls.reverse().map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} /></LichSuGap>; })()}
       </div>}
     </KhungPanel>

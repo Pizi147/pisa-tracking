@@ -14,7 +14,6 @@ export async function runPrCvM2Tests(t: YThucTestKit) {
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   const mg: any = await import('../worklist/mgmttasks.ts');
   const perm: any = await import('../permissions.ts');
-  const sosCha: any = await import('../yThuc/sosCha.ts');
   const thSvc: any = await import('../yThuc/tinhHinh.ts');
   const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const { TRAN_HOAN_THANH } = await import('./tocDoDuong.ts');
@@ -136,16 +135,5 @@ export async function runPrCvM2Tests(t: YThucTestKit) {
     ht.suaKhoiChu(P.admin, 'tinh_hinh', r.id, { khoi: 'ket_qua', noiDung: 'HV theo kịp, cần luyện thêm Task 2.', noiDungCu: k2.ketQua?.noiDung ?? null });
     ht.hoanThanhViec(P.admin, 'tinh_hinh', r.id, { xong: true });
     assert(gv.xemGiaoViec(hoi, 'tinh_hinh', r.id).coTheSuaMoTa === false, 'đã trả lời mà câu hỏi còn sửa được');
-  }));
-
-  check('N137 · việc con SOS: khối mang "Xong a/b" của việc chính (cùng công thức dòng "SOS · HV")', () => thu(() => {
-    const x = get(`SELECT x.id, x.attempt_id FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id WHERE x.status = 'pending' AND s.archived_at IS NULL
-      AND x.kind NOT IN ('talk_family', 'bao_ph_tvv') AND x.attempt_id IS NOT NULL ORDER BY x.id LIMIT 1`);
-    const vc = gv.xemGiaoViec(P.admin, 'phoi_hop', x.id).viecChinh;
-    assert(vc && Number.isInteger(vc.conTong) && vc.conTong >= 1 && vc.conXong >= 0 && vc.conXong < vc.conTong, `Xong a/b sai: ${JSON.stringify(vc)}`);
-    const sc: any = sosCha.dongChaCongViec([get(`SELECT e.class_id c FROM enrollments e JOIN assessment_attempts a ON a.student_id = e.student_id WHERE a.id = ? AND e.status = 'active'`, x.attempt_id).c], true)
-      .find((d: any) => d.attemptId === x.attempt_id);
-    assert(sc, 'không thấy dòng "SOS · HV" của lượt');
-    assert(sc.conTong === vc.conTong && sc.conTong - sc.conMo === vc.conXong, `lệch dòng danh sách: ${sc.conTong - sc.conMo}/${sc.conTong} ≠ ${vc.conXong}/${vc.conTong}`);
   }));
 }

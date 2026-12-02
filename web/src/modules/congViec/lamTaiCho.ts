@@ -9,7 +9,8 @@ export const soCuaKhoa = (k: string) => Number(k.slice(k.lastIndexOf(':') + 1)) 
  * `xu_ly` (id = HV): việc Xử lý vi phạm của em.
  */
 export const NHOM_BUOC: Record<string, readonly string[]> = { bao_ph: ['bao_ph_yt', 'phoi_hop_tvv'], phoi_hop: ['phoi_hop_sos'], tinh_hinh: ['yt_hoi_tinh_hinh'],
-  meeting: ['meeting_xep_lich', 'meeting_ket_qua'], nhan_tin: ['nhan_tin'], da_thuc_hien: ['yt_thuc_hien'], tra_lai: ['yt_tra_lai'], xu_ly: ['yt_xu_ly'] };
+  meeting: ['meeting_xep_lich', 'meeting_ket_qua'], nhan_tin: ['nhan_tin'], da_thuc_hien: ['yt_thuc_hien'], tra_lai: ['yt_tra_lai'], xu_ly: ['yt_xu_ly'],
+  /* N137 bản sửa: việc con (việc Vận hành gắn việc cha) là bước Tuyến. */ mgmt: ['mgmt'] };
 /** Dòng việc `y` có phải việc của bước `v` không (cùng nhóm + cùng id; `xu_ly`: cùng HV). */
 export const khopBuoc = (v: { loai: string; id: number }, y: Pick<WorkItem, 'group' | 'key' | 'viecId' | 'studentId'>) =>
   !!NHOM_BUOC[v.loai]?.includes(y.group) && !y.key.startsWith('sos_cha:') && (v.loai === 'xu_ly' ? y.studentId === v.id : y.viecId === v.id || soCuaKhoa(y.key) === v.id);

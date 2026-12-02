@@ -745,7 +745,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     assigneeNgoai: !t.assignee_user_id && !!t.assignee_name,
     ...watcherCu(theoDoi, t.created_by),
     theoDoi,
-    createdBy: t.created_by ?? null, createdByName: names.get(t.created_by) ?? null,
+    createdBy: t.created_by ?? null, createdByName: names.get(t.created_by) ?? null, createdAt: t.created_at ?? null,   // N137: ngày bước "Giao việc" của Tuyến
     due: t.due_date ?? null, progress: t.progress,
     progressLabel: TASK_PROGRESS_LABEL[t.progress as TaskProgress] ?? t.progress,
     stopReason: t.stop_reason ?? null, reviewOn: t.review_on ?? null,

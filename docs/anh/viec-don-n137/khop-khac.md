@@ -1,40 +1,36 @@
-# N137 việc đơn = hỏi → trả lời (chủ SP 03/12, PTA chốt A · B · C)
+# N137 việc đơn = hỏi → trả lời (chủ SP 03/12; bản sửa khi duyệt #2641)
 
-Ảnh `cap-*.png`: trái TRƯỚC, phải SAU, cả màn Công việc + panel (1440 tối thu 2/3, 375 tối). `sau-menu-*` / `sau-them-viec-con-*`: ⋯ đầu panel mở, bấm "Thêm việc con".
+Ảnh `cap-*.png`: trái TRƯỚC, phải SAU, cả màn Công việc + panel (1440 tối thu 2/3, 375 tối). `sau-*.png`: chỉ có ảnh sau.
+
+Bản sửa của chủ SP (khi duyệt): "vẫn nên để tuyến cho đồng bộ … việc TVV hỏi mới tạo ra công việc thì cái đó mặc định là xong luôn từ đầu … nếu có thêm việc con, thì sẽ thêm vào trong tuyến … những việc khác cũng như vậy".
 
 ## Truy vết
 
-| Việc (vai) | Khối trước | Sau | Ảnh |
+| Việc (vai) | Trước | Sau | Ảnh |
 |---|---|---|---|
-| Tình hình học tập (GVCN · Head · QT) | "+ Thêm mô tả" trống · Kết quả · Tuyến 2 bước (TVV hỏi / GVCN trả lời) · Việc con + nút | **Mô tả = câu TVV hỏi** (GVCN chỉ đọc; người hỏi / Head / QT sửa) · Kết quả · BỎ Tuyến · BỎ Việc con rỗng | cap-tinhhinh-* |
-| Việc con SOS GVCN (GVCN) | Mô tả việc chính gập · Mô tả việc con · Kết quả · Tuyến SOS | GIỮ "SOS · HV ›" + Mô tả việc chính gập · THÊM dòng "Phối hợp SOS · Xong a/b ›" (mở việc chính, nơi có Tuyến) · BỎ Tuyến | cap-sosviec-gvcn-* |
-| TVV trao đổi PH về SOS (TVV) | … · Tuyến SOS · Việc con | như trên; BỎ Tuyến, BỎ Việc con rỗng | cap-sosbaoph-tvv-* |
-| Nhận thông tin (Head / BPXL) | bảng HV (đổi GV: Tuyến + bảng đổi) · Việc con | GIỮ bảng HV / bảng đổi GV · BỎ Tuyến (đổi GV) · BỎ Việc con rỗng | cap-nhantin-head-* |
-| Việc giao tay Vận hành (Head) | khối "Việc con · + Việc con" rỗng | BỎ khối rỗng; "Thêm việc con" vào ⋯ | cap-mgmt-head-*, sau-menu-mgmt-head-1440 |
-| Xếp lịch họp / Kết quả meeting — việc con SOS (BPXL, PTA 03/12) | Tuyến SOS · Việc con rỗng | BỎ Tuyến (ghi chú bước GVCN xác nhận → Mô tả việc con điền sẵn) · THÊM "Phối hợp SOS · Xong a/b ›" · BỎ Việc con rỗng | cap-meeting-bpxl-1440, sau-meeting-bpxl-375 |
-| Việc nhiều bước khác (vi phạm, Case, khung việc…) | Tuyến · Việc con rỗng | GIỮ Tuyến · BỎ Việc con rỗng (luật A áp chung) | — |
+| Tình hình học tập (GVCN · Head) | "+ Thêm mô tả" trống · Kết quả · Tuyến (TVV hỏi mở sẵn câu hỏi) · khối Việc con | **Mô tả = câu TVV hỏi** (GVCN chỉ đọc; người hỏi / Head / QT sửa) · Kết quả = trả lời · Tuyến: TVV hỏi ✓ (gập, không lặp Mô tả) · GVCN trả lời ● · việc con thành bước thụt dưới bước GVCN | cap-tinhhinh-*, sau-tinhhinh-head-375 |
+| Việc con SOS GVCN | Mô tả việc chính gập · Mô tả việc con · Kết quả · Tuyến SOS | GIỮ như trước (Tuyến SOS, "Xong a/b" ở đầu Tuyến); việc con của việc này thành bước dưới bước của nó | cap-sosviec-gvcn-* |
+| TVV trao đổi PH về SOS | … · Tuyến SOS · khối Việc con | GIỮ Tuyến; BỎ khối Việc con (việc con → bước Tuyến) | cap-sosbaoph-tvv-* |
+| Xếp lịch họp / Kết quả meeting (BPXL · GĐCN) | Mô tả "+ Thêm mô tả" · Tuyến SOS (mở sẵn ghi chú GVCN) · khối Việc con | Mô tả điền sẵn "Xếp lịch họp CX/GĐCN với HV / PH sau Mock." / "Họp CX/GĐCN … — ghi kết quả họp." (+ "Ghi chú GVCN: …") · Tuyến SOS (không mở sẵn bước đó — đã ở Mô tả) · BỎ khối Việc con | cap-meeting-bpxl-1440, sau-meeting-bpxl-375, sau-meetingkq-head-* |
+| Nhận thông tin (Head / BPXL) | bảng HV / (đổi GV: Tuyến + bảng đổi) · khối Việc con | Mô tả điền sẵn "Nắm thông tin chuyển lớp của MB FT 104: 2 HV · vào W4 SEP." · Tuyến trước bảng (đổi GV: tuyến máy chủ; chuyển lớp: Tạo việc ✓ · Thực hiện ●) · GIỮ bảng | cap-nhantin-head-* |
+| Việc giao tay Vận hành (Head · QT) | khối "Việc con" (tick · người · hạn) | Tuyến: Giao việc ✓ (người giao · ngày) · Thực hiện ● · việc con thành bước thụt dưới (bấm tên mở việc con trong cùng panel) · BỎ khối Việc con | cap-mgmt-head-*, sau-mgmt-qt-* |
+| Việc khác có khối Việc con (vi phạm, Trả lại, Đã thực hiện, khung việc…) | Tuyến · khối Việc con | Tuyến (máy chủ, hoặc tự dựng Giao việc ✓ · Thực hiện) + việc con thành bước · BỎ khối Việc con | — (cùng thành phần `TuyenViec` / `MucViecCon`) |
 
 ## Thao tác TRƯỚC → SAU
 
 | Thao tác | Trước | Sau |
 |---|---|---|
-| Thêm việc con (chưa có việc con) | nút "+ Việc con" trong thân | ⋯ đầu panel → "Thêm việc con" → cùng form tại chỗ |
-| Thêm việc con (đã có việc con) | nút trong khối | giữ nguyên |
+| Thêm việc con | nút "+ Việc con" trong khối Việc con | ⋯ đầu panel → "Thêm việc con" → form tại chỗ (Tên · Mô tả việc con · Người · Hạn) |
+| Ghi mô tả khi tạo việc con | (không có ô) | ô "Mô tả việc con" → `tasks.note` = Mô tả của việc con |
+| Xem / mở việc con | dòng trong khối Việc con (Vận hành: bấm tên) | bước trong Tuyến — bấm tên mở panel việc con (N95; "‹" về việc cha) |
+| Tick xong / sửa hạn việc con | ô tick · hạn bấm trong khối Việc con | ở panel việc con (Hoàn thành · Hạn), sau khi bấm tên bước |
 | Thêm mô tả (việc chưa có mô tả) | link "+ Thêm mô tả" trong thân | ⋯ đầu panel → "Thêm mô tả" → ô sửa tại chỗ |
-| Ghi mô tả khi tạo việc con | (không có ô) | ô "Mô tả việc con" trong form |
-| Sửa câu hỏi Tình hình | chỉ ở hồ sơ HV (PATCH /tinh-hinh) | thêm: bấm Mô tả ở panel (người hỏi / Head / QT, chưa trả lời); GVCN 403 |
-| Bấm bước Tuyến ở việc con SOS / Tình hình | khối Tuyến | dòng "Phối hợp SOS · Xong a/b ›" → panel việc chính (Tuyến đủ ở đó); Tình hình: không còn tuyến (hai bước = Mô tả + Kết quả) |
+| Sửa câu hỏi Tình hình | chỉ ở hồ sơ HV | thêm: bấm Mô tả ở panel (người hỏi / Head / QT, chưa trả lời); GVCN 403 |
 | Hoàn thành · Kết quả · Hạn · Phụ trách · Theo dõi · Khẩn | khối đầu | không đổi |
 
-Không mất thao tác. Chỉnh nhỏ: việc một tầng không việc con ghi nhãn "Mô tả" (không "Mô tả việc chính").
+Lý do dời tick / sửa hạn việc con vào panel việc con: chủ SP muốn việc con là bước Tuyến (tên · người · hạn · trạng thái, bấm tên mở panel) — một kiểu với mọi bước.
 
 ## Không làm / để sau
-- Panel Vận hành (MgmtTasksPage) vẫn ghi "Mô tả việc chính" (khối chữ riêng của Vận hành, ngoài khung chung) — đổi nhãn nếu PTA muốn.
-- TVV (người hỏi) sửa câu hỏi ở panel: TVV không có Công việc với việc này — sửa ở hồ sơ HV như cũ; quyền máy chủ đã mở cho đường Mô tả (phép kiểm).
-- Đã gộp main sau #2625: giữ bỏ dòng Phụ huynh / SĐT ở việc con SOS (ảnh cap-sos* chụp lại sau gộp).
-
-## Mô tả = khối chữ (chủ SP 03/12, PTA rà ảnh)
-
-- Mọi việc đơn / việc con: Mô tả hiện sẵn là khối chữ (máy điền khi chưa có: Xếp lịch họp / Kết quả meeting, Nhận thông tin, việc con SOS); không còn link "+ Thêm mô tả" trong panel — chưa có mô tả thì "Thêm mô tả" ở ⋯ (`sau-menu-mgmt-head-1440`, `sau-them-mota-mgmt-head-1440`).
-- Form "+ Việc con": thêm ô "Mô tả việc con" → `tasks.note` (`sau-them-viec-con-gvcn-*`). + Task / + Giao việc: ô "Mô tả việc" sẵn có → `tasks.note`. + Task › Tình hình học tập: câu hỏi → `noi_dung` = Mô tả.
-- Kết quả meeting (GĐCN): `sau-meetingkq-head-*` (không có ảnh trước).
+- Dòng "Phối hợp SOS · Xong a/b ›" (bản trước) đã bỏ theo bản sửa — số Xong nằm ở đầu Tuyến.
+- Bước "Giao việc" của việc giao tay lấy ngày tạo việc (`createdAt`, thêm vào `GET /mgmt-tasks/:id`, 0 câu thêm); dữ liệu demo tạo lúc chạy seed nên ngày là ngày seed.
+- Đã gộp main sau #2625: giữ bỏ dòng Phụ huynh / SĐT ở việc con SOS.

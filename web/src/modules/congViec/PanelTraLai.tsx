@@ -17,8 +17,7 @@ import { lucVn } from './gioVn.ts';
 import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from './KhoiGiaoViec.tsx';
 import { HOAN_TAC_MS, LichSuViPham, hoanTacTraLai, lamMoiTraLai, loiLyDo, type TraLaiView } from '../yThuc/TraLai.tsx';
 import { xoaViPham } from '../yThuc/DeleteViolationConfirm.tsx';
-import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
-import { MucViecCon } from './MucViecCon.tsx';
+import { MucViecCon, TuyenViec } from './MucViecCon.tsx';
 
 type Cach = 'sua' | 'giu' | 'xoa' | 'thu_hoi';
 
@@ -203,8 +202,8 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
             )}
           </>
         )}
-        <KhoiTuyen tuyen={d.tuyen} />
-        {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} />}
+        <TuyenViec g={gv.g} tuyen={d.tuyen} />
+        {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!d.tuyen} />}
         <LichSuGap so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>

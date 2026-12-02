@@ -99,10 +99,11 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
           </div>
         )}
         <KhoiGiaoViec g={g} mo={nt.trangThai === 'mo'} dat={datKhoi} moTaMacDinh={moTaNt} reload={reload} onDaDoi={() => { reload(); onDaLam(); }} />
+        {/* N137 bản sửa: Tuyến của việc (đổi GV: tuyến máy chủ; chuyển lớp: Giao việc ✓ · Thực hiện) + việc con thành bước — trước bảng em / bảng đổi GV. */}
+        <MucViecCon g={g} onDoi={reload} />
         {nt.loai === 'doi_gv'
-          ? <BangDoi doi={nt.doi} hn={hn} />   /* N137: Nhận thông tin = việc đơn — giữ bảng đổi GV, không khối Tuyến */
+          ? <BangDoi doi={nt.doi} hn={hn} />
           : <BangEm em={nt.em} chuoi={g.chuoiTuyen ?? []} hn={hn} />}
-        {nt.trangThai === 'mo' && <MucViecCon g={g} onDoi={reload} />}
         <LichSuGap so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>
