@@ -2474,6 +2474,9 @@ export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkI
     if (it.group === 'bao_ph_yt' || it.group === 'phoi_hop_tvv') return vaiQuanLy(p, it.cn ?? null);
     if (it.group === 'bo_sung_ho_so') return !!lop && (can(p, PERMISSIONS.STUDENT_EDIT, lop) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, lop));
     if (it.key.startsWith('chot-ngay-thi:')) return !!lop && (can(p, PERMISSIONS.STUDENT_EDIT, lop) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, lop));
+    /* Lỗi cẩm nang 03/12 (N74): việc Head tính lúc đọc nay đứng tên `headCua` — người khác làm thay theo cùng quyền khi lưu (Chốt lộ trình: class.edit · Xếp lịch MT: case.approve). */
+    if (it.group === 'chot_len_ft') return !!lop && can(p, PERMISSIONS.CLASS_EDIT, lop);
+    if (it.group === 'missing_data' && it.key.startsWith('moc:')) return !!lop && can(p, PERMISSIONS.CASE_APPROVE, { ...lop, studentId: it.studentId ?? undefined });
     const c = it.caseId ? ctx.get(it.caseId) : undefined;
     return !!c && nhomViecCua(it.group) === 'case-hoc-thuat' && can(p, PERMISSIONS.SOS_EDIT, c);
   };

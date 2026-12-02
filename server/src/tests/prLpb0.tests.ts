@@ -518,7 +518,8 @@ export async function runPrLpb0Tests(t: any) {
           const pn = await goi(ck, `/giao-viec/nhan_tin/${id}`);
           assert(pn.s === 200 && pn.j?.nhanTin?.id === id && Array.isArray(pn.j.nhanTin.em), `${ten}: panel ${d.key} → ${pn.s}`);
           /* PTA rà #2292 (mockup L3a): dòng ghi "Chuyển lớp · vào {tuần}", không lặp "Nhận thông tin". */
-          assert(/^Chuyển lớp( · vào W\d [A-Z]{3})?$/.test(d.contextLabel ?? ''), `${ten}: chữ dòng "${d.contextLabel}"`);
+          assert(/^Chuyển lớp( · vào W\d [A-Z]{3}(, W\d [A-Z]{3})*)?$/.test(   // lỗi cẩm nang 03/12: em vào nhiều tuần ghi đủ tuần
+d.contextLabel ?? ''), `${ten}: chữ dòng "${d.contextLabel}"`);
         }
       }
       /* CVXL giữ việc lớp đích: Xác nhận → việc rời danh sách của CVXL; Hoàn tác → về lại. */
