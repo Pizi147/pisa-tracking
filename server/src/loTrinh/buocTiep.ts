@@ -619,15 +619,18 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
  * R2 C6 (rà 24/11): HỌC TIẾP CÓ ĐỔI LỚP — chuyển ngay sang lớp khác (đường Chuyển lớp) nên `boChonBuocTiep` không gỡ được. Lần chọn chụp mọi dòng của em
  * như Chuyển lớp "Ngay hôm nay" (`dongDaoChuyenNgay` + lịch sử thi thật, lịch sử Target) → `dao`; Hoàn tác = em về lớp cũ, lựa chọn về "chờ chọn", y như trước.
  * Không đổi lớp → đường cũ (không chụp).
+ * VH3 (rà workflow #2, PTA 02/12): LỘ TRÌNH MỚI · LỚP KHÁC · NGAY cũng chuyển lớp ngay (lệnh `da_chuyen` → `hoanTac` 409) — cùng cách chụp, cùng Hoàn tác.
+ * Lộ trình mới HẸN (Thứ Hai sau) chưa đổi gì → đường cũ (Huỷ hẹn).
  */
 const LOAI_HOC_TIEP_DOI_LOP = 'buoc_tiep.doi_lop';
 export function chonBuocTiepCoHoanTac(p: Principal, cycleId: number, input: ChonBuocTiepVao) {
   const c0 = docLoTrinh(cycleId);
   const lopMoiId = Number(input.lopMoiId) || null;
-  if (!c0 || input.chon !== 'hoc_tiep' || !lopMoiId || lopMoiId === c0.lop_id || !c0.lop_id) return chonBuocTiep(p, cycleId, input);
+  const ltmNgay = input.chon === 'lo_trinh_moi' && (!input.batDau || input.batDau === 'ngay');
+  if (!c0 || !(input.chon === 'hoc_tiep' && c0.lop_id || ltmNgay) || !lopMoiId || lopMoiId === c0.lop_id) return chonBuocTiep(p, cycleId, input);
   const conn = db();
   return tx(() => {
-    const ds: DongChup[] = [...dongDaoChuyenNgay(c0.student_id, [c0.lop_id, lopMoiId]),
+    const ds: DongChup[] = [...dongDaoChuyenNgay(c0.student_id, [c0.lop_id, lopMoiId].filter((x): x is number => !!x)),
       { bang: 'thi_that_lich_su', dk: 'cycle_id = ?', args: [cycleId], k: 'them' },
       { bang: 'cycle_target_revisions', dk: 'cycle_id = ?', args: [cycleId], k: 'them' }];
     const { kq, g } = chayCoChup(conn, ds, () => { const r = chonBuocTiep(p, cycleId, input); chayHenNgay(); return r; });
@@ -650,7 +653,7 @@ export function hoanTacHocTiepDoiLop(p: Principal, cycleId: number, daoVao: unkn
     conn.pragma('defer_foreign_keys = ON');
     daoLai(conn, g, p.userId);
     writeAudit({ actorUserId: p.userId, action: 'cycle.buoc_tiep', entityType: 'learning_cycle', entityId: cycleId,
-      before: { buocTiep: 'hoc_tiep' }, after: { buocTiep: null, _hoan: true, _nguon: 'Hoàn tác Học tiếp đổi lớp' } });
+      before: { buocTiep: c.buoc_tiep ?? null }, after: { buocTiep: null, _hoan: true, _nguon: c.buoc_tiep === 'lo_trinh_moi' ? 'Hoàn tác Lộ trình mới đổi lớp' : 'Hoàn tác Học tiếp đổi lớp' } });
   });
   return trangThaiBuocTiep(p, cycleId);
 }

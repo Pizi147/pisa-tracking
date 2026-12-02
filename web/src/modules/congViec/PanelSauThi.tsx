@@ -72,7 +72,8 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   const lf = useLoiForm();
   const [tt, setTt] = useState<TtLuu | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
-  const [daChot, setDaChot] = useState<{ gio: string; chu: string } | null>(null);
+  /* VH3 (#2): `ht` = Hoàn tác riêng của lần lưu (Lộ trình mới · lớp khác · ngay — bản chụp `dao`), khi Hoàn tác chung (DELETE) không gỡ được. */
+  const [daChot, setDaChot] = useState<{ gio: string; chu: string; ht?: () => Promise<unknown> } | null>(null);
   const [lichSu, setLichSu] = useState(false);
   const [suaKq, setSuaKq] = useState(false);   // đã chọn bước tiếp từ trước → "Sửa" ở PanelBuocTiep về form này
   /* Lúc MỞ panel em đã có bước tiếp chưa — chốt / Hoàn tác ngay trong panel không đổi kiểu panel (bt cũ còn `chon` tới khi tải lại). */
@@ -179,7 +180,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   const hoanTac = async () => {
     setTt('dang'); setLoi(null);
     /* Học tiếp: ảnh chụp giữ tới khi `/cycles/:id` tải lại có KQ (máy chủ trả về) — không chớp "chờ KQ". */
-    try { await api.del(`/cycles/${cycleId}/buoc-tiep`); LAM_MOI.forEach((k) => invalidate(k)); setTt(null); setDaChot(null); cy.reload(); bt.reload(); onDaLam(); }
+    try { await (daChot?.ht ? daChot.ht() : api.del(`/cycles/${cycleId}/buoc-tiep`)); LAM_MOI.forEach((k) => invalidate(k)); setTt(null); setDaChot(null); lf.datLai(); cy.reload(); bt.reload(); onDaLam(); }
     catch (e: any) { setTt('loi'); setLoi(e?.message ?? null); }
   };
   const nutTiep = onTiep && <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{tenTiep ? t('Việc kế: {ten}', { ten: tenTiep }) : t('Việc tiếp ›')}</button>;
@@ -191,7 +192,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   const luuCaHai = async () => { if ((await luuDiem()) && gopChot) await chot(); };
   const chan = daChot ? {
     huy: null, trai: <span role="status" className={`font-semibold ${LOP_DA_LUU}`}>✓ {t('Đã lưu {gio} · {chon}', { gio: daChot.gio, chon: daChot.chu })}</span>,
-    phu: (b.hen || b.hoanTacDuoc) ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void hoanTac()}>{t('Hoàn tác')}</button> : null,
+    phu: (b.hen || b.hoanTacDuoc || daChot.ht) ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void hoanTac()}>{t('Hoàn tác')}</button> : null,
     chinh: nutDong,
   } : moDiem ? {
     huy: null,
@@ -220,7 +221,8 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   if (chon === 'lo_trinh_moi' && !khoaBuoc2 && !moDiem) {
     return (
       <PanelLoTrinhMoi bt={b} hocVien={em} lop={lop} dau={dau} onClose={onDong} quayLai={{ nhan: t('Thi thật'), onClick: () => setChon(null) }}
-        onSaved={() => { LAM_MOI.forEach((k) => invalidate(k)); setChon(null); setDaChot({ gio: gioVnNay(), chu: NHAN_SAU_THI.lo_trinh_moi }); cy.reload(); bt.reload(); onDaLam(); }} />
+        onSaved={(x) => { LAM_MOI.forEach((k) => invalidate(k)); setChon(null); lf.datLai();   /* VH3: về panel Thi thật không báo "Chọn một bước" của lần rời ô trước */
+          setDaChot({ gio: gioVnNay(), chu: NHAN_SAU_THI.lo_trinh_moi, ht: x.hoanTac }); cy.reload(); bt.reload(); onDaLam(); }} />
     );
   }
 
