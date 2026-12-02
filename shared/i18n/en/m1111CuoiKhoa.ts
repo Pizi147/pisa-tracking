@@ -30,4 +30,7 @@ export const EN_M1111_CUOI_KHOA = {
   '{n} HV không đạt': ({ n }) => `${n} not met`,
   '{n} HV chờ MT0': ({ n }) => `${n} awaiting MT0`,
   'Điểm từng kỹ năng · {ten}': ({ ten }) => `Scores by skill · ${ten}`,
+  /* Rà chặn cứng ① (03/12): Hoàn tác lần ghi / sửa Mini Test. */
+  'Chỉ người vừa lưu Mini Test hoàn tác được — người khác bấm Sửa ở dòng Mini Test.': 'Only the person who just saved the Mini Test can undo — others use Edit on the Mini Test row.',
+  'Đã quá {n} phút — bấm Sửa ở dòng Mini Test để đổi lại.': 'More than {n} minutes have passed — use Edit on the Mini Test row to change it back.',
 } satisfies Record<string, Dich>;
