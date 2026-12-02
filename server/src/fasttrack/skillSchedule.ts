@@ -1131,10 +1131,10 @@ export function kiemDaToiTuanThi(row: { week_start: string | null }, today: stri
  * NHAP-DIEM-a (chủ SP 14/11 "bỏ chặn", đặc tả 5.5 + 6b; thay RKC 07/11 "người dời được lịch hỏi, người khác 400"): nhập ĐIỂM khi kỹ năng
  * CHƯA TỚI tuần thi (hoặc chưa xếp tuần) → máy TỰ DỜI kỹ năng đó (lớp thường: môn đó) VỀ TUẦN NÀY, không hỏi, không cần Quản lý. Nơi gọi đã kiểm
  * quyền nhập ô. Thao tác điểm → ngoại lệ N15 (không khoá cuối tuần). Trái thứ tự lượt / nhảy lượt → vẫn dời, câu cảnh báo vào lịch sử lịch;
- * tuần này đã có lượt MT khác (N130) → CHẶN. Trả hàm ghi (trả mã tuần mới) để nơi lưu gọi TRONG giao dịch của mình (lưu hỏng → không dời). Tuần đã tới → null.
+ * tuần này đã có lượt MT khác (N130) → không dời, điểm lưu ở tuần đang xếp (`giuTuan`). Trả hàm ghi (trả mã tuần mới) để nơi lưu gọi TRONG giao dịch của mình (lưu hỏng → không dời). Tuần đã tới → null.
  */
 export function doiVeTuanNayNeuChua(p: Principal, a: { id: number; class_id: number | null; student_id: number }, row: { skill: string; week_start: string | null },
-  today: string): (() => string) | null {
+  today: string): (() => { tuan?: string; giuTuan?: string }) | null {
   const nay = mondayOf(today);
   if (row.week_start && row.week_start.slice(0, 10) <= nay) return null;
   return () => {
@@ -1143,8 +1143,14 @@ export function doiVeTuanNayNeuChua(p: Principal, a: { id: number; class_id: num
     const pid = ensurePeriod(nay).id as number;
     const check = checkSkillWeekMove({ attemptId: a.id, skill: r.skill, newWeekStart: nay });
     const vuot = kiemVuot(a.id, tuanCuoiSauKhiDoi(ensureSkillRows(a.id), new Map([[r.skill, nay]]))!, nay).chan;
-    /* N130 (chủ SP 02/12, rà chặn cứng ⑤): tuần này đã có lượt MT khác của HV → không tự dời chồng — chặn, nói lý do + bước tiếp tại ô. */
-    if (check.blockers.length) throw loi(400, '{x} — lưu điểm này sẽ dời bài về tuần này, trùng lượt MT. Kiểm lại đúng lượt chưa, hoặc dời lượt kia sang tuần khác rồi nhập.', { x: check.blockers.join(' · ') });
+    /*
+     * N130 (chủ SP 02/12): tuần này đã có lượt MT khác của HV → KHÔNG dời chồng. Góp ý GV 03/12 (điểm gõ bị 400, ô vẫn trống): bài đã có tuần thì
+     * LƯU điểm ở tuần đang xếp, không dời — web báo tại ô "giữ ở {tuần} — tuần này đã có MT khác". Chưa xếp tuần thì không có tuần để giữ → chặn, nói bước tiếp.
+     */
+    if (check.blockers.length) {
+      if (r.week_start) return { giuTuan: tuanLich(r.week_start, today) };
+      throw loi(400, '{x} — lưu điểm này sẽ dời bài về tuần này, trùng lượt MT. Kiểm lại đúng lượt chưa, hoặc dời lượt kia sang tuần khác rồi nhập.', { x: check.blockers.join(' · ') });
+    }
     const canhBao = [vuot, ...check.warnings].filter(Boolean).join(' ');
     conn.prepare(`UPDATE attempt_skills SET planned_period_id = ?, plan_source = 'manual', updated_at = ? WHERE id = ?`).run(pid, nowIso(), r.id);
     const lyDo = 'Nhập điểm sớm — dời về tuần này';
@@ -1157,7 +1163,7 @@ export function doiVeTuanNayNeuChua(p: Principal, a: { id: number; class_id: num
       entityLabel: `${attempt.kind === 'mock' ? `MT${attempt.attempt_no}` : attempt.kind} · ${r.skill}`,
       before: { week: r.period_code }, after: { week: weekInfo(nay).code, tuDoi: 'diem', ...(canhBao ? { canhBao } : {}) },
     });
-    return tuanLich(nay, today);   // rà chặn cứng ⑤: nơi lưu trả về để web báo tại ô "dời về W1 DEC"
+    return { tuan: tuanLich(nay, today) };   // rà chặn cứng ⑤: nơi lưu trả về để web báo tại ô "dời về W1 DEC"
   };
 }
 

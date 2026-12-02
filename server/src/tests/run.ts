@@ -9275,6 +9275,9 @@ await runPrOv6b1Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P,
 // ==================================================================== PR-OV1c (SOS MT tạm thời → chốt → xoá, migrate prOv1c)
 const { runPrOv1cTests } = bocTep('prOv1c', await import('./prOv1c.tests.ts'));
 await runPrOv1cTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+// ==================================================================== N134 (SOS chỉ chốt khi đủ điểm; migrate prN134 lượt lỡ chốt về tạm)
+const { runPrN134Tests } = bocTep('prN134', await import('./prN134.tests.ts'));
+await runPrN134Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // ==================================================================== PR-OV3c (Kết quả đầu ra lớp trước ở hồ sơ lớp FT, 4 tuần theo đợt)
 const { runPrOv3cTests } = bocTep('prOv3c', await import('./prOv3c.tests.ts'));
 await runPrOv3cTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
@@ -10221,6 +10224,9 @@ await runPrBangVanHanhTests({ check, assert, conn, P } as any);
 /* HSL-MO-RONG (chủ SP 02/12): mở rộng em ở hồ sơ lớp luôn có "Hồ sơ HV ›" — kể cả chưa chọn kỹ năng / môn. */
 const { runPrHslMoRongTests } = bocTep('prHslMoRong', await import('./prHslMoRong.tests.ts'));
 await runPrHslMoRongTests({ check, assert } as any);
+/* GOPY-S (góp ý GV 03/12): GV chấm Speaking mặc định = người đang dùng (N104), không lấy người nhập làm người chấm (N42). */
+const { runPrGopYSTests } = bocTep('prGopYS', await import('./prGopYS.tests.ts'));
+await runPrGopYSTests({ check, assert, conn, P } as any);
 /* GÓP Ý GV F (03/12): dời lượt MT kéo các lượt sau chưa có điểm (`doiSau`), N130 tất cả hoặc không, một Hoàn tác. */
 const { runPrDoiLuotSauTests } = bocTep('prDoiLuotSau', await import('./prDoiLuotSau.tests.ts'));
 await runPrDoiLuotSauTests({ check, assert, conn, P, classId } as any);
@@ -10230,6 +10236,9 @@ await runPrLoiBpxlTqTests({ check, assert, conn, P } as any);
 /* GOPY-BG (góp ý GV 03/12, N80 · N128 ②): việc Bàn giao môn mở bảng môn của người ghi — ✓ theo môn mình. */
 const { runPrGopYBgTests } = bocTep('prGopYBg', await import('./prGopYBg.tests.ts'));
 await runPrGopYBgTests({ check, assert } as any);
+/* GOPY-CON-BAI (chủ SP 03/12): lưu một ô nhập điểm không phải xong việc chấm — dòng chỉ xong khi còn 0 bài. */
+const { runPrGopYConBaiTests } = bocTep('prGopYConBai', await import('./prGopYConBai.tests.ts'));
+await runPrGopYConBaiTests({ check, assert } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

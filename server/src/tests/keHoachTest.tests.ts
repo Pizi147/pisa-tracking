@@ -944,14 +944,16 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     assert(tuanCua(mt1.id, 'listening').w === '2028-03-20', `L vắng phải dời qua tuần MT2 sang 2028-03-20, đang ${tuanCua(mt1.id, 'listening').w}`);
   });
 
-  check('Rà chặn cứng ⑤ ④ · nhập điểm sớm: tự dời về tuần này + trả `tuDong` để web báo; tuần này đã có MT khác → CHẶN (N130); điểm đè điểm không hệ quả → `dao` Hoàn tác', () => {
+  check('Rà chặn cứng ⑤ ④ · nhập điểm sớm: tự dời về tuần này + trả `tuDong` để web báo; tuần này đã có MT khác → không dời, LƯU ở tuần đang xếp + báo giuTuan (N130, góp ý GV 03/12); điểm đè điểm không hệ quả → `dao` Hoàn tác', () => {
     const em = emMoiFT('CC5 som');
     const x = week.ensurePeriod('2028-04-03'), y = week.ensurePeriod('2028-04-17'), z = week.ensurePeriod('2028-05-01');
     const mt1 = keHoachMod.xepMoi(P.mbManager, { studentId: em, attemptNo: 1, tuan: t4(x.id), force: true });
     const mt2 = keHoachMod.xepMoi(P.mbManager, { studentId: em, attemptNo: 2, tuan: t4(z.id), force: true });
-    assertThrows(() => attemptsMod.saveScore(P.admin, mt2.id, 'listening', { rawScore: 30 }, '2028-04-05'), /đã có MT1.*dời lượt kia/, 'N130: nhập MT2 trong tuần MT1 phải chặn, nói bước tiếp');
-    assert(tuanCua(mt2.id, 'listening').w === z.weekStart, 'chặn thì lịch MT2 giữ nguyên');
-    assert(!(conn.prepare(`SELECT raw_score FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`).get(mt2.id) as any)?.raw_score, 'chặn thì không lưu điểm');
+    /* GÓP Ý GV 03/12 ("nhập điểm Mock lỗi hệ thống, vẫn hiện chưa nhập"): tuần này đã có MT1 (N130) → KHÔNG dời, KHÔNG chặn: điểm lưu ở tuần đang xếp của MT2, báo tại ô. */
+    const r0 = attemptsMod.saveScore(P.admin, mt2.id, 'reading', { rawScore: 30 }, '2028-04-05');
+    assert(tuanCua(mt2.id, 'reading').w === z.weekStart, 'N130: tuần này có MT1 → lịch MT2 giữ nguyên, không dời chồng');
+    assert((conn.prepare(`SELECT raw_score FROM assessment_scores WHERE attempt_id = ? AND skill = 'reading'`).get(mt2.id) as any)?.raw_score === 30, 'điểm GV gõ phải lưu (không mất)');
+    assert(!r0.tuDong?.tuan && /^W1 MAY/.test(r0.tuDong?.giuTuan ?? ''), `báo tại ô "giữ ở tuần đang xếp": ${JSON.stringify(r0.tuDong)}`);
     const r = attemptsMod.saveScore(P.admin, mt2.id, 'listening', { rawScore: 30 }, '2028-04-19');
     assert(r.tuDong?.tuan && tuanCua(mt2.id, 'listening').w === y.weekStart, `tuần trống: tự dời về tuần này + báo tuDong, đang ${JSON.stringify(r.tuDong)}`);
     const r2 = attemptsMod.saveScore(P.admin, mt1.id, 'listening', { rawScore: 30 }, '2028-04-05');
