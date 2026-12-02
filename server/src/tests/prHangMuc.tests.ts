@@ -277,7 +277,8 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     assert(ghiMoTa(ql, 'phoi_hop', phId, 'Phối hợp: hẹn thứ Sáu').moTa.noiDung === 'Phối hợp: hẹn thứ Sáu', 'phoi_hop');
     /* tinh_hinh (TVV gửi → GVCN trả lời). */
     const thId = th.guiTinhHinh(tvv, { chieu: 'tvv_gvcn', studentIds: [sid2], noiDung: 'HV dạo này học thế nào ạ?' }).ids[0];
-    assert(ghiMoTa(gvcn, 'tinh_hinh', thId, 'Hỏi thêm về bài tập').moTa.noiDung === 'Hỏi thêm về bài tập', 'tinh_hinh: GVCN (người phụ trách) sửa');
+    assert(ghiMoTa(tvv, 'tinh_hinh', thId, 'Hỏi thêm về bài tập').moTa.noiDung === 'Hỏi thêm về bài tập', 'tinh_hinh: người hỏi sửa (N137: Mô tả = câu hỏi)');
+    assert(await ma(() => ghiMoTa(gvcn, 'tinh_hinh', thId, 'x')) === 403, 'tinh_hinh: GVCN (người trả lời) 403 — N137');
     /* meeting (phần Kết quả). */
     const att2 = mot(`SELECT a.id FROM assessment_attempts a WHERE a.status != 'cancelled' AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.kind = 'cx_meeting_student')
         AND NOT ${LUOT_SAU_THI_SQL('a')} LIMIT 1`).id;
