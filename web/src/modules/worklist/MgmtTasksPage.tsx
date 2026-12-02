@@ -291,6 +291,8 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
             <h3 className="mb-2 mt-0 text-[13px] font-medium text-dim">{t('Tệp')}</h3>
             <BangChung ownerType="task" ownerId={data.id} canEdit={!!data.viewer.canTep} tieuDe="" onChanged={xong} />
           </section>
+          {/* chủ SP 03/12: "+ Việc con" ngay sau Tệp (cùng kiểu "+ Tệp"); việc mới thành bước Tuyến. Giữ mục ⋯. */}
+          {data.viewer.canThemCon && <button type="button" className="link-nho -mt-2 w-fit max-sm:min-h-[44px]" onClick={() => setAddingSub(true)}>{t('+ Việc con')}</button>}
 
           {data.cases.length > 0 && (
             <section>

@@ -20,7 +20,7 @@ Bản sửa của chủ SP (khi duyệt): "vẫn nên để tuyến cho đồng 
 
 | Thao tác | Trước | Sau |
 |---|---|---|
-| Thêm việc con | nút "+ Việc con" trong khối Việc con | ⋯ đầu panel → "Thêm việc con" → form tại chỗ (Tên · Mô tả việc con · Người · Hạn) |
+| Thêm việc con | nút "+ Việc con" trong khối Việc con | chữ-nút "+ Việc con" phía dưới panel (ngay sau "Tệp · + Tệp · + Liên kết"; panel không có Tệp: sau Tuyến, trước Nhật ký — chủ SP 03/12) + mục ⋯ "Thêm việc con" → form tại chỗ (Tên · Mô tả việc con · Người · Hạn) |
 | Ghi mô tả khi tạo việc con | (không có ô) | ô "Mô tả việc con" → `tasks.note` = Mô tả của việc con |
 | Xem / mở việc con | dòng trong khối Việc con (Vận hành: bấm tên) | bước trong Tuyến — bấm tên mở panel việc con (N95; "‹" về việc cha) |
 | Tick xong / sửa hạn việc con | ô tick · hạn bấm trong khối Việc con | ở panel việc con (Hoàn thành · Hạn), sau khi bấm tên bước |

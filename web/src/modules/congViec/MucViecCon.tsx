@@ -52,7 +52,7 @@ export function TuyenViec({ g, tuyen, ...o }: { g: Pick<KhoiGv, 'loai' | 'id' | 
 }
 
 /**
- * VIỆC CON (N59; N137 bản sửa): không khối "Việc con" riêng — việc con là bước trong Tuyến (`TuyenViec`); "Thêm việc con" ở ⋯ đầu panel, form tại chỗ.
+ * VIỆC CON (N59; N137 bản sửa): không khối "Việc con" riêng — việc con là bước trong Tuyến (`TuyenViec`); thêm = chữ-nút "+ Việc con" phía dưới (sau Tuyến, trước Nhật ký) + mục ⋯ đầu panel, form tại chỗ.
  * `coTuyen`: panel đã vẽ Tuyến máy chủ (qua `TuyenViec`) → ở đây chỉ form. Không → Tuyến của khối (`g.tuyen`, vd Tình hình: TVV hỏi ✓ · GVCN trả lời) hoặc tự dựng (`tuyenViecDon`) + việc con.
  * Tạo = `POST /mgmt-tasks` (`chaLoai`, `chaId`); quyền `quanViecCon` của máy chủ (LOI-4). Tick / sửa hạn việc con: ở panel việc con (bấm tên bước).
  */
@@ -74,7 +74,7 @@ export function MucViecCon({ g, onDoi, chaLoai, coTuyen }: { g: KhoiGv; onDoi: (
       {tuyen && <KhoiTuyen tuyen={tuyen} />}
       {taoDuoc && (them
         ? <ThemViecCon g={g} chaLoai={chaLoai} onHuy={() => setThem(false)} onXong={() => { setThem(false); invalidate('/my-work'); onDoi(); }} />
-        : !baoMucDau && <button type="button" className="btn btn-sm mt-0.5 min-h-[44px] justify-self-start sm:min-h-[30px]" onClick={() => setThem(true)}>{t('+ Việc con')}</button>)}
+        : <button type="button" className="link-nho w-fit max-sm:min-h-[44px]" onClick={() => setThem(true)}>{t('+ Việc con')}</button>)}   {/* chủ SP 03/12: nút ở dưới (cùng kiểu "+ Tệp"), giữ cả mục ⋯ */}
     </>
   );
 }
