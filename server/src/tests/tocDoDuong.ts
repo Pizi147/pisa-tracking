@@ -1619,7 +1619,7 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /tutors/chon?paId=7': 94, 'QT /tutors/chon?paId=7': 62, 'GVCN /tutors/chon?paId=7': 95,
   'QL /my-work?nguoi=tat-ca&branchId={cn}': 1420, 'QT /my-work?nguoi=tat-ca&branchId={cn}': 1427,   // DOC-THUA: đo QL 1092 · QT 1097 (trước 1093 · 1098 — seed chỉ 1 dòng Trao đổi với PH ở chi nhánh khác; DB thật bớt mọi dòng Trao đổi với PH chờ của chi nhánh khác)
   /* BPXL-1 (N57): đường mới đo — trần = max(đo + 50, ⌈đo × 1,3⌉); ×3: 3 · 626 · 2 184 · 1 · 657. Tổng quan MT BPXL 281 dòng (Admin 755: không lượt myWork). */
-  'BPXL /demo/session': 53, 'BPXL /ke-hoach-test/lop': 325, 'BPXL /ke-hoach-test/ft/{lopFT}': 978, 'BPXL /my-work': 56, 'BPXL /tong-quan/mock-test': 366,   // đo 3 · 250 · 752 · 1 · 281 · N91: BPXL /my-work 51 → 56 (phần Xếp lịch Meeting có ngay khi lên SOS)
+  'BPXL /demo/session': 53, 'BPXL /ke-hoach-test/lop': 325, 'BPXL /ke-hoach-test/ft/{lopFT}': 978, 'BPXL /my-work': 64, 'BPXL /tong-quan/mock-test': 366,   // đo 3 · 250 · 752 · 1 · 281 · N91: BPXL /my-work 51 → 56 (phần Xếp lịch Meeting có ngay khi lên SOS) · lỗi cẩm nang 03/12: 56 → 60 (seed: BPXL giữ thêm 3 Nhận thông tin · tên người phụ trách + vai quản lý, một câu mỗi loại)
   'ADMIN /my-work': 423,   // AUDIT-1611 PR 5: đo 325 (trước 449 — lượt chỉ lớp nhập điểm được) → max(đo + 50, ⌈đo × 1,3⌉) · RA-DOC-0611: đo 449 (việc Xuất báo cáo PH: ghi danh lớp có đợt ~100) → max(đo + 50, ⌈đo × 1,3⌉)
   'QL /my-work': 292,   // N91: 288 → 292 (dòng việc chính SOS + việc con có ngay) · TD-VIEC-2: đo 221 (trước 379 — MT cũ "Của tôi" chỉ lớp chưa có GVCN khác · Case mở chỉ dòng thành việc · em Ý thức theo GVCN) → ⌈đo × 1,3⌉ · TD-VIEC: đo 379 (Xác nhận PA theo tập cha Case mở · QL / QT "Của tôi" chỉ Case cần · Ý thức em lớp GVCN) → ⌈đo × 1,3⌉ · AUDIT-1611 PR 5: đo 921 (trước 1089 — "Của tôi" đọc lượt chỉ lớp nhập điểm được, em TVV lọc trong SQL; bản chép QL 33: 9 260 → 4 998) → ⌈đo × 1,3⌉ · TD4: đo 849 (trước 2155); V5 SV-SO1: đo 1193 (trước 1104) — ô có band thiếu nhận xét bắt buộc (seed: 327 ô) là việc thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 1089 (trước 1147)
   'GVCN /my-work': 987,   // TD-VIEC-2: đo 759 (trước 820 — Case mở chỉ dòng thành việc · tiến độ lớp nhớ theo lớp) → ⌈đo × 1,3⌉ · TD4: đo 822 (trước 1784)   // V5 SV-SO1 sau gộp main: đo 1139 (trần cũ 1069) — ô có band thiếu nhận xét bắt buộc (seed 385 ô) là việc / bài chờ thật → đọc thêm lượt còn ô chờ; TL-NEN: đo 830 (trước 888)   // RA-DOC-0611b: đo 789 (trước 852) — Case mở tập cha theo lớp
@@ -2374,6 +2374,7 @@ export const TRAN_PHOI_HOP_MEETING = { cau: 35, dong: 119 };
 export const TRAN_TEP_XU_LY = { doc: 1, viPham: 6 };
 
 /** N71 (rà sâu #2111 ④): chip tab Báo cáo PH (đầu hồ sơ lớp) — mọi đợt ứng viên đọc chung (ghi danh + số bản đủ), không một cặp câu mỗi đợt. Đo ở prN71. */
+export const TRAN_DOI_LUOT_SAU = { luu: 116, kiemThem: 1 };   // GÓP Ý GV F (đo 03/12): lưu MT2 + kéo MT3 MT4 (`luuDot` doiSau, ghi theo lô `ghiDoiTheoLo`) 110 câu (trước: 515 qua `setSkillWeek` từng kỹ năng; dời một lượt đường cũ 179) → đo + 6 · xem trước +1 (một câu lịch MT của HV)
 export const TRAN_CHIP_BC = 10;   // đo 9 (gồm đọc lớp, quyền, tiến độ, tuỳ chỉnh đợt) — không đổi theo số đợt
 /** N71: `/my-work` của GV lớp đã kết thúc còn việc (Báo cáo PH, bàn giao, Ghi kết quả PA GV cũ) — đo ở prN71 (myWork trong request). */
 export const TRAN_MY_WORK_GV_LOP_CU = 60;   // đo 54 (GV demo dạy ~15 lớp)
@@ -2470,6 +2471,10 @@ export const TRAN_GHI_LO = {
   hoanTacXacNhanCaseS: 103,   // đo 79 câu (~40 là `caseDetail` trả về) → max(79 + 10, ⌈79 × 1,3⌉)
   /** RKC-2b ③: POST /interventions/:id/result lần đầu trên PA quy chế chờ = Xác nhận PA + ghi KQ (một giao dịch) · PATCH /cases/:id trên Case chưa xác nhận = Xác nhận Case. */
   ghiKqXacNhanNgam: 153,   // đo 117 câu (riêng hai bước 194) → max(117 + 10, ⌈117 × 1,3⌉)
+  /** TUTOR-LO (góp ý GV 03/12 B): POST /interventions/ket-qua-lo — lô 3 PA (2 Tutor, 1 Tự học; 1 PA lỗi cuộn savepoint) MỘT lời gọi, không trả Case; đo trong prTutorLo TL-3. */
+  ketQuaLo3Pa: 43,   // đo 33 câu (trước: 3 lời gọi …/result) → max(33 + 10, ⌈33 × 1,3⌉)
+  /** MO-TA-CHUNG (góp ý GV 03/12 A): PATCH /cases/:id Mô tả Case MT + `dungChung` 1 Case cùng HV + lượt (một giao dịch), trả Case; đo trong prMoTaChung MTC-4. */
+  moTaChung: 120,   // đo 02/12 (seed): lưu riêng 83 câu · kèm 1 Case 92 câu (gọi lần hai riêng: 83 + 83) → max(92 + 10, ⌈92 × 1,3⌉)
   suaCaseXacNhan: 132,   // đo 101 câu → max(101 + 10, ⌈101 × 1,3⌉)
   /** BO-QUA-XEP-MT: POST /my-work/bo-qua — đọc lại MỘT PA (câu `moc:` + id), kiểm quyền, ghi 3 cột + nhật ký trong một giao dịch. */
   boQuaViec: 20,   // trần đặt trước khi đo — sửa theo số đo

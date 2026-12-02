@@ -84,8 +84,9 @@ export async function runPrBpxl2Tests(t: any) {
   check('B2-2b · chi nhánh không có BPXL → không ghi tin (dừng sau câu đọc người giữ vai)', () => thu(() => {
     conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE role_id = (SELECT id FROM roles WHERE key = 'scheduler')`).run();
     const em = choThi();
+    const truoc = one(`SELECT COUNT(*) n FROM notifications WHERE kind = 'vang_lop'`).n;   // bộ demo đã có tin vắng (lỗi cẩm nang 03/12) — so trước / sau
     absence.baoVang(QL, em[0].id, em[0].skill, null, today);
-    assert(one(`SELECT COUNT(*) n FROM notifications WHERE kind = 'vang_lop'`).n === 0, 'không BPXL thì không tin');
+    assert(one(`SELECT COUNT(*) n FROM notifications WHERE kind = 'vang_lop'`).n === truoc, 'không BPXL thì không tin');
   }));
 
   check('B2-3 · Bỏ vắng: tin bớt HV, không hiện lại là mới; hết HV → xoá tin; số "Vắng · n HV" giảm theo', () => thu(() => {

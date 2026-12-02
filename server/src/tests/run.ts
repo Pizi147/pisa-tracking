@@ -70,7 +70,7 @@ const THOI_GIAN_MS: Record<string, number> = {
   prLocHienTai: 1300, chamDiem: 1200, phanTich: 1200, prLt2b: 1200, prSo: 1200, prPa: 1200, prOv12e: 1200, prOv13j: 1200, prSvSo2: 1200, prLcb: 1100,
   prOv15e2: 1100, prS5JsonEach: 1100, hoSoHocVien: 1000, lenLop: 1000, prS3Chu: 1000, prDl: 1000, prOv2a: 1000, prSvSExpert: 1000, prN108: 300,
   congViec: 900, prS4f: 900, prOv13h: 900, prOv13p: 900, prOv15c: 900, prOv15h1: 900, prSvTvvViec: 900, prLt2a: 800, prPb2a: 800, prMta: 800,
-  prThungRac: 800, prCt2: 800, prOv8b: 800, prOv10b: 800, prOv11g: 800, prOv15f: 800, prSl1: 800, prSl2: 800, prSvNxCase: 800, prHoanTacXn: 800, prChanRoiNhap: 100,
+  prThungRac: 800, prCt2: 800, prOv8b: 800, prOv10b: 800, prOv11g: 800, prOv15f: 800, prSl1: 800, prSl2: 800, prSvNxCase: 800, prHoanTacXn: 800, prMoTaChung: 800, prChanRoiNhap: 100,
   nenGiaoDien: 700, prUxG: 700, prOv11c: 600, panelUx3: 600, suaLoiNong: 600, prMon: 600, prXuat: 600, prMtb: 600, prBv: 600,
   prKv: 600, prOv12f: 600, prOv13o: 600, prOv14c: 600, prSCheoCn: 600, prXepChamTest: 100, prOv15g: 600, prOv15i1: 600, prBaoCaoLichSu: 600, prChiNhanhLienHe: 100, prBaoCaoPhPdf: 600, prPhanCongGv: 600, prDuyet: 500,
   prXlmt: 500, prSl: 500, prQrl2cPa: 500, prQtTk: 500, prLc: 500, prOv4a: 500, prOv10c: 500, prOv12a: 500, prOv13b: 500, prOv13i: 500, prOv13g: 500,
@@ -9275,6 +9275,9 @@ await runPrOv6b1Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P,
 // ==================================================================== PR-OV1c (SOS MT tạm thời → chốt → xoá, migrate prOv1c)
 const { runPrOv1cTests } = bocTep('prOv1c', await import('./prOv1c.tests.ts'));
 await runPrOv1cTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+// ==================================================================== N134 (SOS chỉ chốt khi đủ điểm; migrate prN134 lượt lỡ chốt về tạm)
+const { runPrN134Tests } = bocTep('prN134', await import('./prN134.tests.ts'));
+await runPrN134Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // ==================================================================== PR-OV3c (Kết quả đầu ra lớp trước ở hồ sơ lớp FT, 4 tuần theo đợt)
 const { runPrOv3cTests } = bocTep('prOv3c', await import('./prOv3c.tests.ts'));
 await runPrOv3cTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
@@ -9790,6 +9793,9 @@ await runPrLuotKhoiPhucTests({ check, assert, conn, P, classId, TODAY } as any);
 // ==================================================================== HOAN-TAC-XN (luật N3: Hoàn tác Xác nhận PA · lô PA · Xác nhận Case · Xác nhận Case S)
 const { runPrHoanTacXnTests } = bocTep('prHoanTacXn', await import('./prHoanTacXn.tests.ts'));
 await runPrHoanTacXnTests({ check, assert, conn, P, TODAY, classId, addDays } as any);
+// ==================================================================== MO-TA-CHUNG (góp ý GV 03/12 mục A: Mô tả Case dùng chung)
+const { runPrMoTaChungTests } = bocTep('prMoTaChung', await import('./prMoTaChung.tests.ts'));
+await runPrMoTaChungTests({ check, assert, conn, P, TODAY, classId, addDays } as any);
 // ==================================================================== LOC-HIEN-TAI (lỗi chủ SP 28/10: danh sách hiện tại = lộ trình mới nhất + em đang học)
 const { runPrLocHienTaiTests } = bocTep('prLocHienTai', await import('./prLocHienTai.tests.ts'));
 await runPrLocHienTaiTests({ check, assert, conn, P, classId, TODAY } as any);
@@ -10174,6 +10180,11 @@ await runPrSosChinhTests({ check, checkAsync, assert, conn, TODAY, P, addDays } 
 // ==================================================================== CV-3b / CV-5 (PTA 02/12): Ghi nhanh Kết quả PA lô — chống hồi quy
 const { runPrGhiNhanhTests } = bocTep('prGhiNhanh', await import('./prGhiNhanh.tests.ts'));
 await runPrGhiNhanhTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
+const { runPrFormPaGonTests } = bocTep('prFormPaGon', await import('./prFormPaGon.tests.ts'));
+await runPrFormPaGonTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
+// ==================================================================== TUTOR-LO (góp ý GV 03/12 B): Kết quả PA Tutor theo lô, một lời gọi
+const { runPrTutorLoTests } = bocTep('prTutorLo', await import('./prTutorLo.tests.ts'));
+await runPrTutorLoTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 const { runPrBoSungHoSoTests } = bocTep('prBoSungHoSo', await import('./prBoSungHoSo.tests.ts'));
 await runPrBoSungHoSoTests({ check, assert } as any);
 const { runPrMotChoHoanThanhTests } = bocTep('prMotChoHoanThanh', await import('./prMotChoHoanThanh.tests.ts'));
@@ -10192,6 +10203,8 @@ const { runPrN119Tests } = bocTep('prN119', await import('./prN119.tests.ts'));
 await runPrN119Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
 const { runPrCvChungTests } = bocTep('prCvChung', await import('./prCvChung.tests.ts'));
 await runPrCvChungTests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
+const { runPrTuyenBamTests } = bocTep('prTuyenBam', await import('./prTuyenBam.tests.ts'));
+await runPrTuyenBamTests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
 /* N126 ② (chủ SP 02/12): Mô tả / Kết quả có định dạng — ký hiệu nhẹ đọc / ghi lại, chữ trơn cho chuông, link an toàn. */
 const { runPrDinhDangTests } = bocTep('prDinhDang', await import('./prDinhDang.tests.ts'));
 await runPrDinhDangTests({ check, assert, conn } as any);
@@ -10204,12 +10217,33 @@ await runPrSosLopTests({ check, assert, conn, P } as any);
 /* L-1 (PTA 02/12): Kết quả PA — sổ nghĩa vụ ↔ Công việc cùng điều kiện `PA_NO_KET_QUA` (N46). */
 const { runPrKyKqPaTests } = bocTep('prKyKqPa', await import('./prKyKqPa.tests.ts'));
 await runPrKyKqPaTests({ check, assert, conn, P } as any);
+/* Lỗi cẩm nang 03/12 (#2606 lệch 3, 6, 9): panel Xếp lịch họp — Lead BPXL cùng form, một nút Hoàn thành, một ô Kết quả. */
+const { runPrPanelXepLichTests } = bocTep('prPanelXepLich', await import('./prPanelXepLich.tests.ts'));
+await runPrPanelXepLichTests({ check, assert, conn } as any);
+/* Lỗi cẩm nang 03/12 (#2606 lệch 12): ô chọn người — vai toàn hệ thống không ghi mã chi nhánh của việc. */
+const { runPrLoiBpxlHvTests } = bocTep('prLoiBpxlHv', await import('./prLoiBpxlHv.tests.ts'));
+await runPrLoiBpxlHvTests({ check, assert, conn, P } as any);
 /* Bảng vận hành (mockup v32, N122 · N123): số = sổ nghĩa vụ cùng hàm, vai người giữ, xếp tên Việt, quyền. */
 const { runPrBangVanHanhTests } = bocTep('prBangVanHanh', await import('./prBangVanHanh.tests.ts'));
 await runPrBangVanHanhTests({ check, assert, conn, P } as any);
 /* HSL-MO-RONG (chủ SP 02/12): mở rộng em ở hồ sơ lớp luôn có "Hồ sơ HV ›" — kể cả chưa chọn kỹ năng / môn. */
 const { runPrHslMoRongTests } = bocTep('prHslMoRong', await import('./prHslMoRong.tests.ts'));
 await runPrHslMoRongTests({ check, assert } as any);
+/* GOPY-S (góp ý GV 03/12): GV chấm Speaking mặc định = người đang dùng (N104), không lấy người nhập làm người chấm (N42). */
+const { runPrGopYSTests } = bocTep('prGopYS', await import('./prGopYS.tests.ts'));
+await runPrGopYSTests({ check, assert, conn, P } as any);
+/* GÓP Ý GV F (03/12): dời lượt MT kéo các lượt sau chưa có điểm (`doiSau`), N130 tất cả hoặc không, một Hoàn tác. */
+const { runPrDoiLuotSauTests } = bocTep('prDoiLuotSau', await import('./prDoiLuotSau.tests.ts'));
+await runPrDoiLuotSauTests({ check, assert, conn, P, classId } as any);
+/* Lỗi cẩm nang 03/12 (#2605–#2607): Tổng quan GĐCN = Head, Lead BPXL Phụ trách, Nhận thông tin, giờ họp, bộ demo. */
+const { runPrLoiBpxlTqTests } = bocTep('prLoiBpxlTq', await import('./prLoiBpxlTq.tests.ts'));
+await runPrLoiBpxlTqTests({ check, assert, conn, P } as any);
+/* GOPY-BG (góp ý GV 03/12, N80 · N128 ②): việc Bàn giao môn mở bảng môn của người ghi — ✓ theo môn mình. */
+const { runPrGopYBgTests } = bocTep('prGopYBg', await import('./prGopYBg.tests.ts'));
+await runPrGopYBgTests({ check, assert } as any);
+/* GOPY-CON-BAI (chủ SP 03/12): lưu một ô nhập điểm không phải xong việc chấm — dòng chỉ xong khi còn 0 bài. */
+const { runPrGopYConBaiTests } = bocTep('prGopYConBai', await import('./prGopYConBai.tests.ts'));
+await runPrGopYConBaiTests({ check, assert } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

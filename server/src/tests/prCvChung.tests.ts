@@ -116,4 +116,20 @@ export async function runPrCvChungTests(t: YThucTestKit) {
     const tab = d.gomViecTheoTab([{ key: 'm', group: 'mgmt', urgency: 'normal', mine: true, studentId: null, con: null }] as any);
     assert(tab.length === 1 && tab[0].ten === d.nhanTabCv(tab[0].tab) && tab[0].ten !== 'Việc quản lý', JSON.stringify(tab.map((x: any) => x.ten)));
   });
+
+  check('CVC-7 · N135: mọi mục Khẩn → quá hạn → hạn sớm → cùng hạn theo lớp → HV (Chấm bài, Phối hợp SOS, Việc được giao)', () => {
+    const k = (ds: any[]) => ds.map((x: any) => x.key).join(' ');
+    /* Chấm bài · Mock Test (ảnh chủ SP 03/12): hạn 02/12 không được nằm giữa hai dòng 09/12 vì xếp theo lớp. */
+    const cham = [{ key: 'a9', group: 'score', urgency: 'normal', due: '2026-12-09', classCode: 'CP FT 101' }, { key: 'b2', group: 'score', urgency: 'normal', due: '2026-12-02', classCode: 'CP FT 137' },
+      { key: 'c9', group: 'score', urgency: 'normal', due: '2026-12-09', classCode: 'CP FT 120' }, { key: 'q', group: 'score', urgency: 'overdue', due: '2026-11-30', classCode: 'CP FT 140' }];
+    assert(k([...cham].sort(d.soSanhDongViec)) === 'q b2 a9 c9', `Chấm bài: ${k([...cham].sort(d.soSanhDongViec))}`);
+    /* Phối hợp SOS: Khẩn đầu dù hạn xa; cùng hạn cùng lớp → tên HV. */
+    const sos = [{ key: 'x', urgency: 'normal', due: '2026-12-05', classCode: 'MB FT 101', studentName: 'Vũ An' }, { key: 'y', urgency: 'normal', due: '2026-12-05', classCode: 'MB FT 101', studentName: 'Lê Bình' },
+      { key: 'z', urgency: 'normal', due: '2026-12-20', classCode: 'MB FT 105', khan: true }, { key: 'w', urgency: 'normal', due: null, classCode: 'MB FT 100' }];
+    assert(k([...sos].sort(d.soSanhDongViec)) === 'z x y w', `Phối hợp SOS: ${k([...sos].sort(d.soSanhDongViec))}`);
+    /* Việc được giao: hạn trước nhóm Head sắp. */
+    const giao = [{ key: 'g1', due: '2026-12-10', urgency: 'normal', nhomViec: { id: 1, thuTu: 0 } }, { key: 'g2', due: '2026-12-03', urgency: 'normal', nhomViec: { id: 2, thuTu: 1 } },
+      { key: 'g3', due: '2026-12-03', urgency: 'normal', nhomViec: { id: 1, thuTu: 0 } }, { key: 'g4', due: '2026-12-20', urgency: 'normal', khan: true, nhomViec: null }];
+    assert(k(d.xepViecDuocGiao(giao)) === 'g4 g3 g2 g1', `Việc được giao: ${k(d.xepViecDuocGiao(giao))}`);
+  });
 }

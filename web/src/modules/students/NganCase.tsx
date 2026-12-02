@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { taiTruoc, useApi } from '../../lib/useApi.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
@@ -16,6 +16,7 @@ import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
 import { NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { NhanTamDung } from '../cases/SkillBoard.tsx';
 import { ViecVuaLuu, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
+import { MenuPaDau } from '../yThuc/CaseSosControls.tsx';
 import { dich as dichChu, t } from '@shared/i18n/index.ts';
 
 export type { ViewCase };
@@ -71,6 +72,12 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   const [suaTen, setSuaTen] = useState(false);
   const [hd, setHd] = useState<'ktd' | 'xoa' | null>(null);
   const [coKtd, setCoKtd] = useState(false);
+  /* v33 c1e: mục ⋯ của form Xác nhận PA đang mở (theo id PA). */
+  const [menuPa, setMenuPa] = useState<Record<number, MucMenu[]>>({});
+  const baoMenuPa = useCallback((id: number, m: MucMenu[] | null) => setMenuPa((x) => {
+    if (!m && !(id in x)) return x;
+    const y = { ...x }; if (m) y[id] = m; else delete y[id]; return y;
+  }), []);
   /* Lối vào → phần mở sẵn (v16 i2). Đường cũ trên URL (`?panel=ghi-ket-qua:12`) vẫn mở đúng phần. */
   const [dich] = useState<DichCase | null>(() => {
     const v = (viecBanDau ?? viewTuMa(xem.ds[xem.ds.length - 1] ?? '') ?? null) as ViewCase | null;
@@ -129,6 +136,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   const tenHv = data.student?.name ?? hocVien ?? null;
   /* N126 ㉔ (N97, mockup v30): thao tác ít dùng vào ⋯ đầu panel — cùng điều kiện nút cũ trong thân (`ThanCase` ẩn nút khi có `hanhDong`). */
   const mucMenu: MucMenu[] = [
+    ...Object.values(menuPa).flat(),   // v33 c1e: lối ít dùng của form Xác nhận PA đang mở
     ...(coKtd
       ? [{ key: 'ktd', nhan: t('Không cần theo dõi…'), onChon: () => setHd('ktd') }] : []),
     ...(vw.xoa && !vw.theXoa ? [{ key: 'xoa', nhan: vw.xoa === 'xin' ? t('Đề nghị Head xoá Case') : t('Xoá Case'), nguyHiem: true, keTruoc: 'do' as const,
@@ -187,12 +195,14 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
               phu={t('Việc của Case này cũng rời danh sách.')} />
           </div>
         ) : (
+          <MenuPaDau.Provider value={trongCot ? null : baoMenuPa}>
           <ThanCase data={data} setData={setData} reload={reload} onChanged={onChanged} onDoiChu={onDoiChu} dich={dich} bao={bao} kyNangTiep={kyNangTiep}
             /* Em Tạm dừng: hạn quá thành nhãn Tạm dừng (S6F-b) — không báo quá hạn khi em không học. */
             dauKhoi={trongCot ? (anPhuTrach ? { han: null, an: true } : null) : { han: !canDong || !v?.han || !v.loaiHan ? null
               : data.tamDungTu && data.trangThaiV4?.t === 'qua-han' ? <NhanTamDung tu={data.tamDungTu} /> : <ChipHan loai={v.loaiHan as DeadlineKind} han={v.han} /> }}
             hanhDong={trongCot ? null : { hd, xong: () => setHd(null), baoKtd: setCoKtd }}
             onDaXoaCase={(x) => { if (onDaXoa) onDaXoa(x); else setDaXoa(x); onChanged?.(); }} />
+          </MenuPaDau.Provider>
         )}
         {laTvvCx && ph && (chuPhuHuynh(ph) || ph.parentPhone) && !daXoa && (
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[10px] border px-3 py-2.5 text-sm text-slate-200" style={{ borderColor: 'var(--line)' }}>

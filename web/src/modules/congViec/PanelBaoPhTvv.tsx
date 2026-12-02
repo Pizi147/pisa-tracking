@@ -25,7 +25,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { DaiChiXem, DongTheoDoi, HopNho, KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from './KhoiGiaoViec.tsx';
 import { PhanMeeting, useMeeting } from './PanelMeeting.tsx';
 import { KhoiTuyen, guiCoNoiDung, type Tuyen } from '../yThuc/KhoiTuyen.tsx';
-import { MucViecCon } from './MucViecCon.tsx';
+import { MucViecCon, TuyenViec } from './MucViecCon.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 
 /** `GET /y-thuc/bao-ph/:id` (máy chủ `xemViecBaoPh`). */
@@ -250,7 +250,9 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   /* PTA rà #2428: bối cảnh máy điền (nội dung nguồn · ghi chú GVCN) là "Mô tả việc con" mặc định — không khối Máy điền sẵn riêng. */
   const moTaMd = moi ? [v.nguonTvv ? v.boiCanh.noiDung : null, v.tinhHinhId == null && !laMeeting && v.boiCanh.ghiChu ? `GVCN: ${v.boiCanh.ghiChu}` : null].filter(Boolean).join('\n') || null : null;
   /* PTA rà #2428: việc con kiểu mới — phụ huynh gọn một dòng ngay dưới Mô tả việc con. N126 ⑱ (chủ SP): bỏ nút / icon gọi PH — số là chữ. */
-  const phGon = moi && (ph.ten || ph.sdt) ? (
+  /* Chủ SP 03/12: việc con SOS không dòng Phụ huynh / SĐT (hồ sơ HV vẫn có). */
+  const conSos = !!gv.g?.viecChinh;
+  const phGon = moi && !conSos && (ph.ten || ph.sdt) ? (
     <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-dim">{t('Phụ huynh')}
       {ph.ten && <b className="font-semibold text-[color:var(--text)]">{ph.ten}{ph.quanHe ? ` (${ph.quanHe})` : ''}</b>}
       {ph.sdt && <span className="tabular-nums text-[color:var(--text)]">{sdtDoc(ph.sdt)}</span>}
@@ -292,7 +294,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
         </> : <>{khoi}
           {/* TUYEN-1 (mockup v27 T3): khối Tuyến ngay dưới khối việc — thay dòng tóm lần xử lý (`TomLanXuLy`). Meeting: TUYEN-2. */}
           {/* TUYEN-1 (mockup v27 T3): danh sách vi phạm (bấm xem · Trả lại từng vi phạm) nằm trong bước "GV ghi n vi phạm" của Tuyến — bấm bước là mở. */}
-          <KhoiTuyen tuyen={v.tuyen} anCha={!!gv.g?.viecChinh} moSan={guiCoNoiDung} thanRieng={(b) => (b.khoa === 'ghi' && dsVp ? dsVp : null)} />
+          <TuyenViec g={gv.g} tuyen={v.tuyen} anCha moSan={guiCoNoiDung} thanRieng={(b) => (b.khoa === 'ghi' && dsVp ? dsVp : null)} />
         </>}
         {v.thuHoiCho && (
           <div role="status" className="flex flex-col gap-1 rounded-lg border border-soon-line bg-soon-bg px-3.5 py-2.5 text-sm">
@@ -331,7 +333,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
           [t('Ghi chú GVCN'), v.tinhHinhId == null && !laMeeting && v.boiCanh.ghiChu ? <span className="font-normal">
             <ChuDich chu={v.boiCanh.ghiChu} nguon={v.boiCanh.xuLyId ? { bang: 'discipline_measures', id: v.boiCanh.xuLyId, cot: 'note' } : null} /></span> : null],
           /* NHẸ HƠN PR-2b (v23 P1 `.ph`): MỘT dòng "Phụ huynh  Tên (mẹ) · số" — dữ liệu sẵn trong GET panel, không thêm câu; thiếu tên thì chỉ số. N126 ⑱: không nút gọi. */
-          [t('Phụ huynh'), ph.ten || ph.sdt ? <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          [t('Phụ huynh'), !conSos && (ph.ten || ph.sdt) ? <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {ph.ten && <b className="font-semibold">{ph.ten}{ph.quanHe ? ` (${ph.quanHe})` : ''}</b>}
             {ph.sdt && <span className="tabular-nums">{sdtDoc(ph.sdt)}</span>}
           </span> : null],
@@ -354,7 +356,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
             </Truong>
           </>
         )}
-        {gv.g && !laMeeting && <MucViecCon g={gv.g} onDoi={gv.reload} />}
+        {gv.g && !laMeeting && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!v.tuyen} />}
         {/* GD-4c (H4): một kiểu lịch sử — "Lịch sử · n"; chưa có lần ghi thì không vẽ (lời 40). Chủ SP 22/11 ý 12: luôn gập sẵn. */}
         <LichSuGap so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />

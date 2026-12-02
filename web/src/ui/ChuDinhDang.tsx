@@ -106,9 +106,9 @@ const ICON_LINK = <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-n
  * `value` / `onChange` là chuỗi ký hiệu như textarea; đổi `value` từ ngoài (Huỷ, tải lại) thì vẽ lại. `cuoiThanh`: nút riêng của nơi dùng (Huỷ · Lưu) bên phải thanh.
  * Rời ô sang thanh / ô link KHÔNG tính là rời (nơi dùng lưu khi rời cả khối: `onBlur` của khối kiểm `relatedTarget`).
  */
-export function OSoan({ id, value, onChange, placeholder, ariaLabel, invalid, describedBy, readOnly, onKeyDown, onBlur, cuoiThanh, thap, toiDa }: {
+export function OSoan({ id, value, onChange, placeholder, ariaLabel, invalid, describedBy, readOnly, onKeyDown, onBlur, cuoiThanh, thanhThem, thap, toiDa }: {
   id?: string; value: string; onChange: (v: string) => void; placeholder?: string; ariaLabel?: string; invalid?: boolean; describedBy?: string; readOnly?: boolean;
-  onKeyDown?: (e: KeyboardEvent<HTMLDivElement>) => void; /** Rời CẢ ô (kể cả thanh, ô link) — như onBlur của textarea. */ onBlur?: () => void; cuoiThanh?: ReactNode; /** Ô gọn (form có nhiều ô): cao tối thiểu 72 thay 96. */ thap?: boolean;
+  onKeyDown?: (e: KeyboardEvent<HTMLDivElement>) => void; /** Rời CẢ ô (kể cả thanh, ô link) — như onBlur của textarea. */ onBlur?: () => void; cuoiThanh?: ReactNode; /** Nút thêm của nơi dùng ngay sau 🔗 (vd 📎 đính tệp vào việc — chủ SP 03/12). */ thanhThem?: ReactNode; /** Ô gọn (form có nhiều ô): cao tối thiểu 72 thay 96. */ thap?: boolean;
   /** Trần ký tự (thay `maxLength` của textarea): quá thì báo ngay dưới ô (máy chủ vẫn chặn). */ toiDa?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -177,6 +177,7 @@ export function OSoan({ id, value, onChange, placeholder, ariaLabel, invalid, de
             onClick={() => lenh(n.lenh)}>{n.hien}</button>
         ))}
         <button type="button" aria-label={t('Liên kết')} title={t('Liên kết')} aria-expanded={!!link} disabled={readOnly} onClick={moLink}>{ICON_LINK}</button>
+        {thanhThem}
         {cuoiThanh && <span className="vb-thanh-phai">{cuoiThanh}</span>}
       </div>
       {toiDa != null && value.length > toiDa && <span role="alert" className="pt-1 text-[13px] font-semibold text-late">{t('Quá {n} ký tự — bớt chữ để lưu', { n: value.length - toiDa })}</span>}

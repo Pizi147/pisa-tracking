@@ -1,4 +1,5 @@
-import { useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
 import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -9,7 +10,7 @@ import { FormPa, NgayKhoa } from '../cases/FormPa.tsx';
 import type { CaseDetail } from '../cases/CasePanel.tsx';
 import { NutChon } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { CanLam, DiemKq, DongTiep, MucH, NUT_MO, NutChu, NutVaTiep, TheMuc, TrangThaiLuu, Trich, TruongDoc, type DaLuuPanel, type TiepViec } from '../../ui/KhuonViec.tsx';
+import { CanLam, DiemKq, DongTiep, MucH, NutChu, NutVaTiep, TheMuc, TrangThaiLuu, Trich, TruongDoc, type DaLuuPanel, type TiepViec } from '../../ui/KhuonViec.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { FormDoiPa, useDoiPa } from '../cases/DoiPa.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
@@ -22,6 +23,7 @@ import { CHU_TOI_THIEU_CASE,
   datLaiNguoi, khacNguoi, loiFormPa, nguoiCuaPa, nguoiMacDinh, paMoi, paPayload, type GiaTriPa,
   type CaseDismissReason,
 } from '@shared/domain/index.ts';
+import { mauNoiDungPa } from '@shared/domain/index.ts';
 import { chenHan, hanDuyetNgay, quyCheChonPa, quyCheKhongTheoDoi, quyCheXacNhanCase, quyCheXacNhanPa } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
@@ -211,11 +213,19 @@ export function XacNhanCasePanel({ data, onXong, tiep, ...chung }: ChungPanel & 
  * `GOI_Y_MO_TA_PA`, ≥ CHU_TOI_THIEU_CASE) · Người dạy (loại có người) · Số buổi (Tutor / Tự học) · Bắt đầu *; nút chính "Xác nhận PA" + "Đề xuất PA khác…" (PA mới +
  * lý do → Quản lý duyệt; PA gốc chờ, chưa chạy) + "Không cần theo dõi…". QL từ chối PA khác → dòng lý do ở đầu, việc quay lại.
  */
+/**
+ * Góp ý GV 03/12 C (v33 c1e, N97): ba lối ít dùng của Xác nhận PA (Ghi kết quả… · Đề xuất PA khác… · Không cần theo dõi…) vào ⋯ ĐẦU PANEL.
+ * Panel có ⋯ đầu (`NganCase`) cấp hàm này — form báo mục của mình theo id PA; không có (panel lô) → ⋯ ngay trong form.
+ */
+export const MenuPaDau = createContext<((paId: number, muc: MucMenu[] | null) => void) | null>(null);
+
 export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }: ChungPanel & { pa: PaQuyChe; data: CaseDetail; onXong: (x?: DaLuuPanel) => void; tiep?: TiepViec;
   /** RKC-2b ③ (chủ SP 11/11): PA đã làm — ghi Kết quả luôn (lưu = Xác nhận PA), không qua bước xác nhận riêng. */
   onGhiKetQua?: () => void }) {
   const { homNay, ngan } = useNgayNghiepVu();
-  const goc: GiaTriPa = { ...paMoi(pa.kind), soBuoi: pa.soBuoi == null ? '' : String(pa.soBuoi), nguoi: nguoiCuaPa(pa) ?? nguoiMacDinh(pa.kind) };
+  /* Góp ý GV 03/12 C (v33, XM-1 duyệt): Nội dung điền sẵn câu mẫu theo loại PA — để nguyên vẫn lưu được. */
+  const mau = mauNoiDungPa(pa.kind, data.categoryLabel ? dich(data.categoryLabel) : null, pa.mocChu ? dich(pa.mocChu) : null);
+  const goc: GiaTriPa = { ...paMoi(pa.kind), description: mau, soBuoi: pa.soBuoi == null ? '' : String(pa.soBuoi), nguoi: nguoiCuaPa(pa) ?? nguoiMacDinh(pa.kind) };
   /* 6b-3: nội dung đang gõ ở nháp của việc — ✕ khi đang "Xem Case" (form ẩn) vẫn hỏi, mở lại việc thì chữ còn. */
   const [v, setV] = useNhap<GiaTriPa>(`xac-nhan-pa:${pa.id}`, goc);
   const xoaNhap = useXoaNhap();
@@ -295,12 +305,27 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
   };
   /* Đề xuất PA khác gửi Quản lý duyệt — việc chưa xong (PA gốc chờ duyệt), không có "· việc tiếp ›". */
   const giuPa = !!paGv && chon === 'giu';
+  /* v33 c1e: ba lối ít dùng → ⋯ (đầu panel khi có). Hàm bấm qua ref — mục báo lên cha không đổi theo từng lần vẽ. */
+  const baoMenu = useContext(MenuPaDau);
+  const goi = useRef({ ghi: onGhiKetQua, doi: () => {}, ktd: () => {} });
+  goi.current = { ghi: onGhiKetQua, doi: () => { setCheDo('doi'); lf.datLai(); }, ktd: () => setCheDo('ktd') };
+  const hienPhu = cheDo === 'xac-nhan' && !giuPa;
+  const mucPhu: MucMenu[] = hienPhu ? [
+    ...(onGhiKetQua ? [{ key: 'ghi-kq', nhan: t('Ghi kết quả…'), onChon: () => goi.current.ghi?.() }] : []),
+    { key: 'doi-pa', nhan: t('Đề xuất PA khác…'), onChon: () => goi.current.doi() },
+    { key: 'ktd', nhan: t('Không cần theo dõi…'), onChon: () => goi.current.ktd() },
+  ] : [];
+  useEffect(() => {
+    if (!baoMenu) return undefined;
+    baoMenu(pa.id, mucPhu.length ? mucPhu : null);
+    return () => baoMenu(pa.id, null);
+  }, [baoMenu, pa.id, hienPhu, !!onGhiKetQua]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nut = cheDo === 'doi' || giuPa ? (
     <button type="button" className="btn btn-primary min-h-[40px] px-4 font-bold" disabled={busy} onClick={() => void (cheDo === 'doi' ? luu() : giu())}>
       {busy ? t('Đang gửi…') : t('Gửi Head duyệt')}
     </button>
   ) : <NutVaTiep chu={t('Xác nhận PA')} chuTiep={t('Xác nhận · việc tiếp ›')} busy={busy} bam={bam} tiep={tiep} luu={(x) => void luu(x)} />;
-  const daSua = cheDo === 'doi' ? doi.daSua : giuPa ? !!lyDoGiu.trim() : !!v.description.trim();
+  const daSua = cheDo === 'doi' ? doi.daSua : giuPa ? !!lyDoGiu.trim() : !!v.description.trim() && v.description !== mau;   // v33: còn đúng câu mẫu = chưa sửa gì
   const theoLuot = data.nguyenNhanTheoLuot ?? [];
   const tuChoi = pa.doiPa?.trangThai === 'tu_choi' ? pa.doiPa : null;
   /* Nguyên nhân chính trước (cùng thứ tự `DongNguyenNhan`); "Xem Case" của panel việc nằm dưới Mô tả (mockup A1), không ở đầu panel. */
@@ -383,19 +408,14 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
               {!giuPa && <>
               {/* Mockup A1: "Phương án · Học Tutor" + thẻ "theo quy chế" · mốc — KHÔNG hộp lồng vạch trái. */}
               {!trongThe && <MucH>{t('Phương án · {loai}', { loai: tenLoai })}<TheMuc>{t('theo quy chế')}</TheMuc>{pa.mocChu && <TheMuc>{dich(pa.mocChu)}</TheMuc>}</MucH>}
-              <FormPa phang xacNhan v={v} dat={(p) => setV((x) => ({ ...x, ...p }))} lf={lf} loi={loi} toiThieu={CHU_TOI_THIEU_CASE} studentId={data.student?.id}
+              <FormPa phang xacNhan phuNoiDung={mau && v.description === mau ? t('mẫu · sửa được') : undefined} v={v} dat={(p) => setV((x) => ({ ...x, ...p }))} lf={lf} loi={loi} toiThieu={CHU_TOI_THIEU_CASE} studentId={data.student?.id}
                 ngay={(
                   <Truong nhan={t('Bắt đầu')} batBuoc loi={lf.loiCua(loi, 'bat-dau')}>
                     <ONgay kieu="ngay" value={batDau} onChange={setBatDau} toiThieu={homNay} ariaLabel={t('Bắt đầu')} id={lf.oId('bat-dau')} />
                   </Truong>
                 )} />
-              {/* U01 #6: hai lối khác là LINK sát dưới hàng ô (không ngang hàng nút chính). */}
-              <div className="-mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
-                {onGhiKetQua && <NutChu onClick={onGhiKetQua}>{t('Ghi kết quả…')}</NutChu>}
-                <NutChu onClick={() => { setCheDo('doi'); lf.datLai(); }}>{t('Đề xuất PA khác…')}</NutChu>
-                {/* GD-4a (lời 28): "Không cần theo dõi" là NÚT mờ, không chữ link. */}
-                <button type="button" className={NUT_MO} onClick={() => setCheDo('ktd')}>{t('Không cần theo dõi…')}</button>
-              </div>
+              {/* v33 c1e: không có ⋯ đầu panel (panel lô) → ⋯ ngay dưới form. */}
+              {!baoMenu && <div className="-mt-1 flex justify-end"><MenuDong giuMenu nhan={t('Thao tác phụ')} muc={mucPhu} /></div>}
               </>}
             </>
           )}

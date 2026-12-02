@@ -27,7 +27,7 @@ import { canManageDiscipline, gvcnCuaEm, quanYThucNho, xemLienHePh, xemYThucHv }
 import { chaCuaLuot, type ChaSos } from '../yThuc/sosCha.ts';
 import { CHI_NHANH_EM, CHO_GV_SUA, HOP_MEETING_SQL, chuHop, coTheGhi, coTheSuaHan as coTheSuaHanBaoPh, suaHanBaoPh, xuLyCon } from '../yThuc/baoPhTvv.ts';
 import { dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop } from '../yThuc/phoiHop.ts';
-import { hanHoiTinhHinh } from '../yThuc/tinhHinh.ts';
+import { hanHoiTinhHinh, suaCauHoiDuoc, suaTinhHinh } from '../yThuc/tinhHinh.ts';
 import { giuViecQl, tvvConVai } from './viecTvv.ts';
 import { trangThaiYThuc } from '../yThuc/trangThai.ts';
 import type { WorkItem } from './mywork.ts';
@@ -971,7 +971,8 @@ export function suaHan(p: Principal, loai: LoaiGiao, id: number, body: { han?: u
 
 const TRAN_MO_TA = 500;
 /** Sửa Mô tả: người phụ trách (người được giao còn hiệu lực / người theo luật) · người giao · Head / Quản trị / CX của chi nhánh. Người theo dõi chỉ đọc. */
-const coTheSuaMoTa = (p: Principal, v: Viec) => v.phuTrach.includes(p.userId) || vaiQuanLy(p, v.branchId) || laNguoiGiao(p, v.row);
+const coTheSuaMoTa = (p: Principal, v: Viec) => (v.loai === 'tinh_hinh' ? suaCauHoiDuoc(p, v.row)   // N137: Mô tả = câu hỏi — người hỏi / Head / QT, GVCN chỉ đọc
+  : v.phuTrach.includes(p.userId) || vaiQuanLy(p, v.branchId) || laNguoiGiao(p, v.row));
 /**
  * `moTa` ≤ 500 ký tự (rỗng = bỏ) · `moTaCu` BẮT BUỘC = nội dung đang thấy (null = chưa có) — khác → 409 (so-và-đổi). Lịch sử `viec_giao_lan` (truong mo_ta),
  * tin "Cập nhật" không gửi (mô tả không phải sự kiện của việc). Việc Vận hành dùng `tasks.note` (`/mgmt-tasks`), không đi đường này.
@@ -980,6 +981,12 @@ export function suaMoTa(p: Principal, loai: LoaiGiao, id: number, body: { moTa?:
   if (!('moTaCu' in body)) throw badRequest('Thiếu mô tả đang xem — mở lại việc rồi sửa.');
   if (!('moTa' in body)) throw badRequest('Thiếu mô tả mới (gửi chuỗi rỗng để bỏ).');
   const v = docViec(loai, id);
+  /* N137: Tình hình học tập — Mô tả CHÍNH LÀ câu TVV hỏi (`tinh_hinh_hoc_tap.noi_dung`): sửa qua luật sửa câu hỏi (người hỏi / QL, chưa có trả lời), lịch sử `mo_ta`. */
+  if (loai === 'tinh_hinh') {
+    if (!coTheSuaMoTa(p, v)) throw forbidden('Chỉ người hỏi, Head hoặc Quản trị sửa được câu hỏi — trả lời ở ô Kết quả.');
+    suaTinhHinh(p, id, { noiDung: body.moTa, noiDungCu: body.moTaCu == null ? '' : String(body.moTaCu) });
+    return xemGiaoViec(p, loai, id);
+  }
   /* R2 C13 (rà 24/11 — lỗi chính tả việc đã đóng): Mô tả sửa được cả khi việc đã kết thúc (lịch sử + nhật ký như thường); Hạn / Phụ trách giữ chặn. */
   if (!coTheSuaMoTa(p, v)) throw forbidden('Chỉ người phụ trách, người giao, Head, Quản trị hoặc CX sửa được mô tả.');
   const moi = chuTuDo(body.moTa, 'Mô tả', TRAN_MO_TA);
@@ -1079,7 +1086,7 @@ export type KhoiGiaoViec = {
   /** CV-M2 (N100): khối "Kết quả / ghi chú" — ghi dở khi việc còn mở, Hoàn thành dùng chữ này. Chưa ghi ở khối → chữ của luồng cũ (đọc như ghi chú). */
   ketQua: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null; coTheSuaKetQua: boolean;
   /** CV-M2 (N100, N91): khối "Mô tả việc chính" — việc con của "SOS · {HV}" đọc mô tả việc chính (lượt `attemptId`); GVCN / Head sửa. */
-  viecChinh: { attemptId: number; moTa: string | null; tuDong: boolean; coTheSua: boolean; ketQua: ChaSos['ketQua'] } | null;
+  viecChinh: { attemptId: number; moTa: string | null; tuDong: boolean; coTheSua: boolean; ketQua: ChaSos['ketQua']; } | null;
   /** CV-M2 (N112): số việc con còn mở — việc đã Hoàn thành hiện "còn n việc con". */
   conMo: number;
   /** Phần Meeting (loai meeting). */
@@ -1214,7 +1221,8 @@ export function xemGiaoViec(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
       ...md.map((x) => ({ id: x.u, ten: tenCua.get(x.u) ?? null, nguon: 'head', vai: (x.k === 'manager' ? 'head' : 'gdcn') as VaiTheoDoi }))],
     toiTheoDoi: (td.some((t) => t.user_id === p.userId) || md.some((x) => x.u === p.userId)) && !v.phuTrach.includes(p.userId),
     coTheDoiNguoi: doiDuoc, coTheSuaTheoDoi: v.mo && coTheSuaTheoDoi(p, v), hoanTacDuoc: !!gd,
-    moTa: mt.noi_dung != null ? { noiDung: mt.noi_dung, suaBoi: mt.full_name ?? null, suaLuc: mt.sua_luc } : null, coTheSuaMoTa: coTheSuaMoTa(p, v), viecCon: con,
+    moTa: loai === 'tinh_hinh' ? { noiDung: r.noi_dung ?? '', suaBoi: null, suaLuc: r.sua_luc ?? r.tao_luc }   // N137: Mô tả = câu hỏi
+      : mt.noi_dung != null ? { noiDung: mt.noi_dung, suaBoi: mt.full_name ?? null, suaLuc: mt.sua_luc } : null, coTheSuaMoTa: coTheSuaMoTa(p, v), viecCon: con,
     khan: !!mt.khan && v.mo, coTheKhan: v.mo && coTheKhan(p, v),   // rà #2373: chỉ việc còn mở
     quanViecCon: v.mo && (v.phuTrach.includes(p.userId) || quanLyVanHanh(p, { branchId: v.branchId })),
     lichSu: lan.map((l) => ({ truong: l.truong, cu: l.cu ?? null, moi: l.moi ?? null, cuTen: l.truong === 'mo_ta' || l.truong === 'khan' ? null : tenSo(l.cu), moiTen: l.truong === 'mo_ta' || l.truong === 'khan' ? null : tenSo(l.moi),   /* VH-1b: mô tả "12" không phải id người */ nguoi: l.nguoi ?? null, luc: l.luc })),
@@ -1865,7 +1873,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
       if (!r.ten) return null;
       if (r.kind === 'doi_gv') { const d = JSON.parse(r.ten) as { mon: string[]; tu: string | null }; return [[...new Set(d.mon)].map((k) => (k === 'gvcn' ? 'GVCN' : tenMon(null, k))).join(', '), d.tu ? `từ ${tuanLich(d.tu, today)}` : null].filter(Boolean).join(' · '); }
       const tuan = String(r.ten).split(',').filter(Boolean);
-      return tuan.length === 1 ? `vào ${tuanLich(tuan[0], today)}` : null;
+      return tuan.length ? `vào ${tuan.sort().map((x) => tuanLich(x, today)).join(', ')}` : null;   // lỗi cẩm nang 03/12: em vào nhiều tuần vẫn ghi tuần
     })();
     return { ...chung, studentId: null, studentName: `${ten} · ${r.nhan}`, classId: r.bl, classCode: r.nhan, cn: r.pb ?? null, key: `nhan_tin:${r.id}`, group: 'nhan_tin',
       urgency: urgencyOf(han, today), count: r.so_lan, contextLabel: [ten, ct].filter(Boolean).join(' · '),

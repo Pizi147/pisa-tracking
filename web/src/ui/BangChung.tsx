@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { CHIP_NGUOI, NUT_X_CHIP } from './Nhan.tsx';
 import { ApiError, api, invalidate } from '../lib/api.ts';
 import { hoanTacXoa } from '../lib/thungRac.ts';
 import { useToast } from './Toast.tsx';
@@ -31,7 +32,7 @@ const ACCEPT = ATTACHMENT_EXTENSIONS.map((e) => `.${e}`).join(',');
  *   2. Quyền xem tệp là quyền xem bản ghi chủ — máy chủ kiểm ở mọi đường; nút ở đây chỉ ẩn cho gọn mắt.
  *   3. Gỡ tệp là hành động có xác nhận và có audit, không phải một dấu X im lặng.
  */
-export function BangChung({ ownerType, ownerId, canEdit, tieuDe = t('Bằng chứng'), onChanged }: {
+export function BangChung({ ownerType, ownerId, canEdit, tieuDe = t('Bằng chứng'), onChanged, kieu = 'dong', moTep }: {
   ownerType: 'sos_case' | 'case_intervention' | 'violation' | 'discipline_measure' | 'sos_coordination_action' | 'unit_report' | /** VH-2: việc Vận hành. */ 'task';
   ownerId: number;
   /** Được thêm/gỡ không (máy chủ vẫn kiểm lại). */
@@ -40,6 +41,10 @@ export function BangChung({ ownerType, ownerId, canEdit, tieuDe = t('Bằng ch�
   tieuDe?: string;
   /** Gọi sau khi thêm/gỡ thành công — nơi cha cập nhật số đếm của mình (PR-HV). */
   onChanged?: () => void;
+  /** `chip` (chủ SP 03/12, panel việc): không nhãn / không "+ Tệp · + Liên kết" — chỉ chip tệp / link đã đính (✕ gỡ + Hoàn tác) ngay dưới ô Kết quả; đính tệp bằng 📎 trên thanh định dạng (`moTep`). */
+  kieu?: 'dong' | 'chip';
+  /** `chip`: nơi dùng gọi để mở hộp chọn tệp (nút 📎 trên thanh định dạng của ô soạn). */
+  moTep?: MutableRefObject<(() => void) | null>;
 }) {
   const { data, loading, error, reload } = useApi<{ rows: Row[] }>(
     `/attachments?ownerType=${ownerType}&ownerId=${ownerId}`, [ownerType, ownerId],
@@ -56,6 +61,7 @@ export function BangChung({ ownerType, ownerId, canEdit, tieuDe = t('Bằng ch�
   const [isDragging, setIsDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
+  useEffect(() => { if (!moTep) return undefined; moTep.current = () => fileRef.current?.click(); return () => { moTep.current = null; }; }, [moTep]);
 
   const patchUpload = (key: number, p: Partial<Upload>) =>
     setUploads((list) => list.map((u) => (u.key === key ? { ...u, ...p } : u)));
@@ -176,6 +182,38 @@ export function BangChung({ ownerType, ownerId, canEdit, tieuDe = t('Bằng ch�
 
   /* U10.8 (mockup audit-0311 `.bc`): một dòng, không khung — [nhãn 72px] + Tệp · + Liên kết; trống: người sửa được chỉ thấy hai nút; gợi ý dán ảnh / kéo thả ở `title` của "+ Tệp" (AUDIT-UI 08/11 HS3). */
   const trong = !!data && rows.length === 0 && uploads.length === 0;
+  const oChon = <input ref={fileRef} type="file" accept={ACCEPT} multiple className="hidden" aria-label={t('{o} — chọn tệp', { o: tieuDe || t('Bằng chứng') })}
+    onChange={(e) => pick(e.target.files)} />;
+  /* Kiểu chip: một hàng chip (📎 tệp · 🔗 link) — ✕ gỡ ngay, Hoàn tác ở toast (Thùng rác); tải đang chờ / lỗi cũng là chip (Thử lại · Bỏ). Trống → chỉ ô chọn ẩn. */
+  if (kieu === 'chip') return (
+    <div className="bc" data-keo={isDragging || undefined} data-bang-chung={`${ownerType}:${ownerId}`} onPaste={onPaste} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
+      {canEdit && oChon}
+      {(rows.length > 0 || uploads.length > 0) && <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label={t('Tệp và liên kết')}>
+        {rows.map((r) => (
+          <li key={r.id} className={`${CHIP_NGUOI} max-w-full ${canEdit ? 'pr-[3px]' : 'pr-2.5'}`} style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}
+            title={[r.kind === 'file' ? fmtSize(r.sizeBytes) : t('liên kết'), r.uploadedByName, fmtDate(r.createdAt)].filter(Boolean).join(' · ')}>
+            <span aria-hidden>{r.kind === 'link' ? '🔗' : '📎'}</span>
+            <a className="link min-w-0 truncate" href={r.href} {...(r.kind === 'link' ? { target: '_blank', rel: 'noopener noreferrer' } : { download: true })}>{r.displayName}</a>
+            {canEdit && <button type="button" className={NUT_X_CHIP} aria-label={t('Gỡ {ten}', { ten: r.displayName })} onClick={() => void remove(r.id)}>✕</button>}
+          </li>
+        ))}
+        {uploads.map((u) => (
+          <li key={u.key} data-upload-state={u.state} className={`${CHIP_NGUOI} max-w-full pr-2.5`} style={{ borderColor: u.state === 'error' ? 'rgb(var(--bad-rgb))' : 'var(--line-strong)', background: 'var(--surface-2)' }}>
+            <span className="min-w-0 truncate">{u.file.name}</span>
+            {u.state === 'uploading' && <span className="text-xs text-doing" role="status">{t('Đang tải…')}</span>}
+            {u.state === 'error' && <>
+              <span className="text-xs text-bad" role="alert" title={u.message}>{t('Lỗi')}</span>
+              <button type="button" className="link-nho" onClick={() => void send(u.key, u.file)}>{t('Thử lại')}</button>
+              <button type="button" className="link-nho" onClick={() => setUploads((l) => l.filter((x) => x.key !== u.key))}>{t('Bỏ')}</button>
+            </>}
+          </li>
+        ))}
+      </ul>}
+      {uploads.some((u) => u.state === 'error') && <p className="m-0 mt-1 text-xs text-bad">{uploads.find((u) => u.state === 'error')?.message}</p>}
+      {rowError && <p className="m-0 mt-1 text-xs text-bad" role="alert">{rowError.message}</p>}
+      {error && <p className="m-0 mt-1 text-xs text-bad">{t('Không tải được danh sách bằng chứng.')} <button type="button" className="link appearance-none border-0 bg-transparent p-0" onClick={reload}>{t('Tải lại')}</button></p>}
+    </div>
+  );
   return (
     <div
       className="bc"
@@ -194,8 +232,7 @@ export function BangChung({ ownerType, ownerId, canEdit, tieuDe = t('Bằng ch�
           <>
             <button type="button" className="link-nho" title={CHU_KHOI_BANG_CHUNG} onClick={() => fileRef.current?.click()}>{t('+ Tệp')}</button>
             <button type="button" className="link-nho" onClick={() => setLinkOpen((o) => !o)} aria-expanded={linkOpen}>{t('+ Liên kết')}</button>
-            <input ref={fileRef} type="file" accept={ACCEPT} multiple className="hidden" aria-label={t('{o} — chọn tệp', { o: tieuDe || t('Bằng chứng') })}
-              onChange={(e) => pick(e.target.files)} />
+            {oChon}
           </>
         )}
         {trong && !linkOpen && !canEdit && <span>{t('Chưa có bằng chứng nào.')}</span>}

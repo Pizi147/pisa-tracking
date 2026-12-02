@@ -106,8 +106,8 @@ export function loiKetQuaTuan(pa: PaKetQua, tuan: string, nguoi: NguoiChon | nul
 }
 
 /**
- * Một DÒNG Tutor của Kết quả PA Tutor (TU3, chủ SP 19/11: một dòng gộp cả kỳ; thêm dòng khi khác tutor / nội dung). Bắt buộc: tutor (danh bạ → `tutorId`;
- * GV → `gvId`; "Tutor khác" → chỉ tên) + Nội dung (`nhanXet`). Tuỳ chọn (TU5): 3 ô Có / Không, hình thức, đánh giá 1–5, nhận xét về tutor.
+ * Một DÒNG Tutor của Kết quả PA Tutor (TU3, chủ SP 19/11: một dòng gộp cả kỳ; thêm dòng khi khác tutor / nội dung). Bắt buộc: Nội dung (`nhanXet`).
+ * Tuỳ chọn: tutor (CRM 29/11 — danh bạ → `tutorId`; GV → `gvId`; "Tutor khác" → chỉ tên; để trống được), (TU5) 3 ô Có / Không, hình thức, đánh giá 1–5, nhận xét về tutor.
  * `soBuoi`: số buổi của dòng (thiếu = 1 — thân web cũ mỗi buổi một dòng).
  */
 export type BuoiTutor = {
@@ -222,6 +222,17 @@ export type GiaTriPa = { kind: string; description: string; soBuoi: string; nguo
 /** Người mặc định theo Loại: Người dạy → trống; Người thực hiện → "Tôi"; Tự học không có người. */
 export const nguoiMacDinh = (kind: string): NguoiChon | null => (!coNguoiDay(kind) || nhanNguoiDay(kind) === 'Người dạy' ? null : { kieu: 'toi' });
 export const paMoi = (kind: string): GiaTriPa => ({ kind, description: '', soBuoi: '', nguoi: nguoiMacDinh(kind), ghiRo: '' });
+/**
+ * Góp ý GV 03/12 C (mockup v33, chủ SP duyệt 03/12 — XM-1: để nguyên vẫn lưu được): câu mẫu Nội dung theo loại PA, điền sẵn khi Xác nhận PA.
+ * Loại không có câu mẫu đủ nghĩa (Điều chỉnh cách dạy, Hỗ trợ học thuật, Khác…) → '' — GV tự viết (critique v33 P1).
+ */
+export function mauNoiDungPa(kind: string, kyNang: string | null | undefined, moc?: string | null): string {
+  const kn = kyNang?.trim() ?? '';
+  const cau = kind === 'tutor' ? t('Học Tutor {kn} 1–1, 2 buổi / tuần, {moc}.', { kn, moc: moc?.trim() || t('đến MT kế tiếp') })
+    : kind === 'self_study' ? t('Tự học {kn} theo lộ trình, nộp bài hằng tuần cho GV.', { kn })
+    : kind === 'extra_homework' ? t('Thêm 2 bài {kn} / tuần, GV chữa trên lớp.', { kn }) : '';
+  return cau.replace(/\s+/g, ' ');
+}
 
 /** Người hiện tại của PA thành giá trị ô chọn người: tài khoản nếu có, người ngoài nếu chỉ có tên, không có → `null`. */
 export function nguoiCuaPa(pa: { performerUserId?: number | null; performer?: string | null }): NguoiChon | null {

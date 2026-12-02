@@ -15,7 +15,6 @@ export const EN_VH2 = {
   '{n} tệp': '{n} files',
   '+{n} theo dõi': '+{n} following',
   '{n} việc con quá hạn': '{n} subtasks overdue',
-  '{xong}/{tong} việc con': '{xong}/{tong} subtasks',
   'Đã dừng lặp · bản đang mở giữ': 'Repeat stopped · the open copy stays',
   'Lặp lại': 'Repeat',
   'Không lặp · đã dừng': 'No repeat · stopped',

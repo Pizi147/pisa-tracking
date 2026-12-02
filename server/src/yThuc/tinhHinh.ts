@@ -138,15 +138,22 @@ const laNguoiGuiHoacQl = (p: Principal, r: any) => r.nguoi_gui === p.userId || c
 const coKetQua = (r: any) => (r.chieu === 'gv_tvv' ? (r.bp_so ?? 0) > 0 : r.tra_loi != null);
 const trongHoanTac = (luc: string | null) => !!luc && Date.now() - Date.parse(luc) <= HOAN_TAC_MS;
 
-/** Sửa nội dung / câu hỏi — người gửi hoặc QL, khi còn chờ và chưa có kết quả. */
-export function suaTinhHinh(p: Principal, id: number, v: { noiDung?: unknown }): { ok: true } {
+/** N137: người gửi / QL sửa được câu hỏi (= Mô tả của việc) khi còn chờ, chưa có kết quả — GVCN (người trả lời) chỉ đọc. */
+export const suaCauHoiDuoc = (p: Principal, r: any) => laNguoiGuiHoacQl(p, r) && r.trang_thai === 'mo' && !coKetQua(r);
+/**
+ * Sửa nội dung / câu hỏi — người gửi hoặc QL, khi còn chờ và chưa có kết quả. N137: `noiDungCu` (Mô tả ở panel việc) = chữ đang thấy — khác → 409;
+ * có thì ghi lịch sử `mo_ta` của việc (Nhật ký panel).
+ */
+export function suaTinhHinh(p: Principal, id: number, v: { noiDung?: unknown; noiDungCu?: string | null }): { ok: true } {
   const r = load(id);
   if (!laNguoiGuiHoacQl(p, r)) throw forbidden('Chỉ người gửi hoặc Head sửa được.');
   if (r.trang_thai !== 'mo' || coKetQua(r)) throw badRequest('Đã có kết quả — không sửa được.');
+  if (v.noiDungCu !== undefined && (v.noiDungCu ?? '') !== (r.noi_dung ?? '')) throw conflict('Câu hỏi vừa được người khác sửa — mở lại việc để xem.');
   const noiDung = kiemChu(v.noiDung, r.chieu === 'gv_tvv' ? 'Nội dung' : 'Câu hỏi');
   if (noiDung === r.noi_dung) return { ok: true };
   tx(() => {
     db().prepare('UPDATE tinh_hinh_hoc_tap SET noi_dung = ?, sua_luc = ? WHERE id = ?').run(noiDung, nowIso(), id);
+    if (v.noiDungCu !== undefined) ghiLan('tinh_hinh', id, 'mo_ta', r.noi_dung, noiDung, p.userId);
     writeAudit({ actorUserId: p.userId, action: 'tinh_hinh.sua', entityType: 'tinh_hinh_hoc_tap', entityId: id, entityLabel: `${r.student_code} · tình hình học tập`,
       before: { noiDung: r.noi_dung }, after: { noiDung } });
   });

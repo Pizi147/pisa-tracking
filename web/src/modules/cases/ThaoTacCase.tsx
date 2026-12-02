@@ -11,7 +11,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { CHU_TOI_THIEU_CASE,
   CASE_OUTCOMES, INTERVENTION_KIND_LABEL, CASE_OUTCOME_LABEL, hanDuyetNgay,
   componentsAreCounts, componentsFor, interventionKindsFor, isProposalKind,
-  dsLoi, moiKhoaGui, loiFormPa, paMoi, paPayload, type GiaTriPa, quyCheHoanThanhCase, quyCheThemPa, } from '@shared/domain/index.ts';
+  dsLoi, mauNoiDungPa, moiKhoaGui, loiFormPa, paMoi, paPayload, type GiaTriPa, quyCheHoanThanhCase, quyCheThemPa, } from '@shared/domain/index.ts';
 import { ComponentsField, componentsPayload } from './ChiTietKyNang.tsx';
 import { FormPa } from './FormPa.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -37,15 +37,21 @@ type ChungPanel = {
  * LOGIC THÊM PA dùng chung (HSL-FT): panel `ThemPaPanel` và form tại chỗ của hồ sơ lượt (`FormThemPaTaiCho`) — cùng giá trị, lỗi, khoá gửi
  * một lần mở (thử lại không ghi PA thứ hai), cùng đường `POST /cases/:id/interventions`. Lỗi lưu giữ chữ (`loiLuu`, nơi gọi vẽ "Thử lại").
  */
-export function useThemPa({ caseId, studentId, onSaved, v0 }: {
+export function useThemPa({ caseId, studentId, onSaved, v0, kyNang }: {
   caseId: number; /** S5: em của Case — làm mới đúng hồ sơ em (không có = mọi `/students`). */ studentId?: number | null;
   /** M6 6b-3 `diTiep`: bấm "… · việc tiếp ›" (panel việc) — nơi gọi chuyển việc kế thay vì ở lại "✓ Đã lưu". */
   onSaved: (caseMoi: any, x: DaLuuPanel, diTiep: boolean) => void;
   /** Bản nháp còn giữ (form tại chỗ bị đóng khi đổi dòng — không mất chữ). */
   v0?: GiaTriPa;
+  /** Góp ý GV 03/12 C (v33 c1g): kỹ năng của Case — Nội dung điền sẵn câu mẫu theo loại PA (đổi loại khi chưa sửa thì câu đổi theo). */
+  kyNang?: string | null;
 }) {
   const { homNay } = useNgayNghiepVu();
-  const [v, setV] = useState<GiaTriPa>(() => v0 ?? paMoi(interventionKindsFor().selfServe[0]));
+  const [v, setV] = useState<GiaTriPa>(() => {
+    if (v0) return v0;
+    const k = interventionKindsFor().selfServe[0];
+    return { ...paMoi(k), description: kyNang !== undefined ? mauNoiDungPa(k, kyNang) : '' };
+  });
   /* Mặc định ĐANG THEO DÕI: PA vừa lập thì đang chạy, không phải đã xong. */
   const [status, setStatus] = useState<'started' | 'completed'>('started');
   const [completedDate, setCompletedDate] = useState('');
@@ -87,7 +93,7 @@ export function useThemPa({ caseId, studentId, onSaved, v0 }: {
     } catch (e: any) { setLoiLuu(e.message); } finally { setBusy(false); }
   };
 
-  const daSua = !!(v.description.trim() || status === 'completed');
+  const daSua = !!((v.description.trim() && !(kyNang !== undefined && v.description === mauNoiDungPa(v.kind, kyNang))) || status === 'completed');
   return { v, setV, status, setStatus, completedDate, setCompletedDate, startedDate, setStartedDate, lf, busy, bam, loiLuu, deXuat, loi, luu, daSua };
 }
 
@@ -121,8 +127,10 @@ export function phanNgayThemPa(h: ReturnType<typeof useThemPa>) {
  * em (link) · lớp · ngữ cảnh (nơi gọi truyền `dau`), MỘT khối Cần làm (form + nút chính "Thêm PA" / "Gửi QL duyệt"), Bối cảnh ≤ 3 dòng, chân trạng thái lưu;
  * Bắt đầu = ô ngày gõ được + nút lịch (`ChonNgayGan` = `ONgay`, không sau hôm nay), mặc định hôm nay.
  */
-export function ThemPaPanel({ caseId, studentId, coPaBatBuoc, hocVien, lop, quayLai, onClose, onSaved, dau, boiCanh, tiep: tiepViec, hanLapPa }: ChungPanel & {
+export function ThemPaPanel({ caseId, studentId, kyNang, coPaBatBuoc, hocVien, lop, quayLai, onClose, onSaved, dau, boiCanh, tiep: tiepViec, hanLapPa }: ChungPanel & {
   caseId: number; studentId?: number | null;
+  /** Góp ý GV 03/12 C (v33 c1g): kỹ năng của Case — câu mẫu Nội dung. */
+  kyNang?: string | null;
   /** GD-4b Q18: hạn việc "Thêm PA" (đã định dạng) · `null` = Case không có hạn lập PA · không truyền = không biết (câu không ngày). */
   hanLapPa?: string | null;
   /** M6 6b-3: panel việc có việc kế — "Thêm PA · việc tiếp ›" (đề xuất cần Quản lý duyệt thì không). */
@@ -132,7 +140,7 @@ export function ThemPaPanel({ caseId, studentId, coPaBatBuoc, hocVien, lop, quay
   /** OV-12e: đầu panel v3 (`dauViec`) + Bối cảnh (Nguyên nhân · Kết quả gần nhất). */
   dau?: { han?: ReactNode; dong2: ReactNode[] }; boiCanh?: [string, ReactNode][];
 }) {
-  const h = useThemPa({ caseId, studentId, onSaved: (_c, x, diTiep) => { if (diTiep && tiep) tiep.lam(x); else onSaved(x); } });
+  const h = useThemPa({ caseId, studentId, kyNang, onSaved: (_c, x, diTiep) => { if (diTiep && tiep) tiep.lam(x); else onSaved(x); } });
   const { v, setV, lf, busy, bam, loiLuu, deXuat, loi, luu, daSua } = h;
   const tiep = deXuat ? undefined : tiepViec;
   const nut = <NutVaTiep chu={deXuat ? t('Gửi Head duyệt') : t('Thêm PA')} chuTiep={t('Thêm PA · việc tiếp ›')} busy={busy} bam={bam} tiep={tiep} luu={(x) => void luu(x)} />;
@@ -146,7 +154,7 @@ export function ThemPaPanel({ caseId, studentId, coPaBatBuoc, hocVien, lop, quay
       <div className="flex flex-col gap-5 pt-4">
         <CanLam>
           {coPaBatBuoc && <p className="m-0 text-xs text-slate-300">{t('PA theo quy chế vẫn chạy — PA này là hỗ trợ thêm.')}</p>}
-          <FormPa phang v={v} dat={(p) => setV((x) => ({ ...x, ...p }))} lf={lf} loi={loi} chonLoai studentId={studentId}
+          <FormPa phang v={v} dat={(p) => setV((x) => ({ ...x, ...p }))} lf={lf} loi={loi} chonLoai studentId={studentId} kyNangMau={kyNang}
             luat={deXuat
               ? t('Đây là một ĐỀ XUẤT nên Head phải trả lời trong {HAN_DUYET_NGAY} ngày, tính cả hôm gửi. Trong lúc chờ thì chưa ghi kết quả được.', { HAN_DUYET_NGAY: hanDuyetNgay() })
               : t('Chọn một mục trong "Cần Head duyệt" tức là đang xin ý kiến Head.')}

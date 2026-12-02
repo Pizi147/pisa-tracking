@@ -766,7 +766,7 @@ api.post('/ke-hoach-test/dot/kiem', requireAuth, wrap((req) => {
   if (!attemptId || !Array.isArray(req.body?.kyNang)) throw badRequest('Thiếu đợt hoặc kỹ năng cần kiểm.');
   const kyNang = req.body.kyNang.map((k: any) => ({ skill: String(k?.skill ?? ''), periodId: toInt(k?.periodId) }));
   if (kyNang.some((k: any) => !k.periodId)) throw badRequest('Thiếu tuần của một kỹ năng.');
-  return keHoachSvc.kiemDot(principalOf(req), { attemptId, kyNang });
+  return keHoachSvc.kiemDot(principalOf(req), { attemptId, kyNang, doiSau: toInt(req.body?.doiSau) ?? undefined });
 }));
 
 api.post('/ke-hoach-test/dot', requireAuth, wrap((req) => {
@@ -779,7 +779,7 @@ api.post('/ke-hoach-test/dot', requireAuth, wrap((req) => {
   }));
   const p = principalOf(req);
   return hoanTacLichSvc.emCoHoanTac(p, req.body?.hoanTac, { attemptId }, () => keHoachSvc.luuLichKemGhiChu(p, ghiChuKem(req.body?.ghiChu), () => keHoachSvc.luuDot(p, {
-    attemptId, kyNang, lyDoBo: req.body.lyDoBo ?? null, force: !!req.body.force, reason: req.body.reason ?? null,
+    attemptId, kyNang, lyDoBo: req.body.lyDoBo ?? null, force: !!req.body.force, reason: req.body.reason ?? null, doiSau: toInt(req.body.doiSau) ?? undefined,
   })));
 }));
 
@@ -3031,6 +3031,11 @@ api.post('/interventions/:id/result', requireAuth, wrap((req) => {
 }));
 
 /** GD-20c: lưới Ghi kết quả PA của một dòng gộp Công việc (cùng lớp + cùng kỳ) — MỘT câu đọc các PA của dòng; lưu từng dòng qua `/interventions/:id/result`. */
+/** Góp ý GV 03/12 B: Ghi nhanh Kết quả PA theo lô (Tutor + PA thường) — MỘT lời gọi cả lô, mỗi PA một savepoint (`ghiKetQuaLo`). */
+api.post('/interventions/ket-qua-lo', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return luoiKetQuaSvc.ghiKetQuaLo(principalOf(req), (req.body ?? {}) as any);
+}));
 api.get('/interventions/luoi-ket-qua', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return luoiKetQuaSvc.luoiKetQua(principalOf(req), luoiKetQuaSvc.docIdLuoi(req.query.ids));

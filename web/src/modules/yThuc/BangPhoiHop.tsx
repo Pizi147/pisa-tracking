@@ -25,7 +25,7 @@ import { chuTomTuyen, HanTomTuyen, TuyenTaiHs } from './DongTuyenHs.tsx';
 import { ChuoiCham, KhoiTuyen } from './KhoiTuyen.tsx';
 import type { TomTuyen, Tuyen } from './kieu.ts';
 import { KhoiGiaoViec, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
-import { MucViecCon } from '../congViec/MucViecCon.tsx';
+import { MucViecCon, TuyenViec } from '../congViec/MucViecCon.tsx';
 
 /**
  * PHOI-HOP-V2 (chủ SP 11/11, mockup `thiet-ke/2026-11-11-phoi-hop-sos-v2` K1–K3): BẢNG ① Học viên → ② Đã làm → ③ Kết quả, mỗi em một dòng.
@@ -326,8 +326,8 @@ function KhayEm({ a, attemptId, onChanged }: { a: CoordAction; attemptId: number
   return (
     <div className="grid gap-3 rounded-[10px] px-3 py-3" style={{ background: 'color-mix(in srgb, var(--accent-soft) 38%, var(--surface))' }}>
       {gv.g && <KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onChanged} />}
-      <KhoiTuyen tuyen={tuyen} />
-      {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} />}
+      <TuyenViec g={gv.g} tuyen={tuyen} anCha />   {/* chủ SP 03/12: việc con không lặp khối Việc chính */}
+      {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!tuyen} />}
     </div>
   );
 }
@@ -474,7 +474,7 @@ function FormTvv({ a, onDong, onLuu }: { a: CoordAction; onDong: () => void; onL
 }
 
 /** Bỏ việc (lý do chọn nhanh, "Khác" bắt chữ) + Hoàn tác — việc GVCN (`/phoi-hop-sos/:id/remove`) hoặc việc TVV (`/y-thuc/bao-ph/:id/bo`). */
-function FormBo({ id, tvv, onDong, onXong }: { id: number; tvv: number | null; onDong: () => void; onXong: () => void }) {
+export function FormBo({ id, tvv, onDong, onXong }: { id: number; tvv: number | null; onDong: () => void; onXong: () => void }) {
   const toast = useToast();
   const [ly, setLy] = useState('');
   const [chu, setChu] = useState('');

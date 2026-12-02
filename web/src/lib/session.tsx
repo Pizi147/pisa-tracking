@@ -1,8 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { datNguonBoMon, datNguonCauHinh, type BanCauHinh, type LoaiCauHinh } from '@shared/domain/index.ts';
 import { useNavigate } from 'react-router-dom';
 import { api, datKhiDanhMucDoi, invalidateAll } from './api.ts';
 import { getChung } from './useApi.ts';
+import { phienSauKhiTai } from './luuChac.ts';
 import { datNguoiDungKhung } from '../ui/CongTacKhung.tsx';
 import { quaRoiNhap } from '../ui/chanRoiNhap.tsx';
 import { dongBoNgonNgu } from './ngonNgu.ts';
@@ -57,6 +58,8 @@ export type Session = {
   chiNhanhGoiY?: number | null;
   /** PR-PH: chỉ có ở web — lần tải lại phiên vừa lỗi mạng/máy chủ (phiên vẫn coi là còn). */
   loiKetNoi?: string;
+  /** LUU-HET-PHIEN: chỉ có ở web — phiên hết giữa chừng; giữ phiên cũ (trang + chữ đang gõ còn), App hiện hộp đăng nhập lại. */
+  hetPhien?: boolean;
   /** PR-OV2a: menu Góc nhìn (QL / Quản trị nắm ≥ 2 vai); null = không có. */
   gocNhin?: GocNhin | null;
   /** UX-2 (5): khung có lớp trong phạm vi người xem — công tắc Fast Track / Lớp thường. */
@@ -96,7 +99,10 @@ const SessionCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useSession = () => useContext(SessionCtx);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSessionState] = useState<Session | null>(null);
+  /* LUU-HET-PHIEN: `reload` so phiên mới với phiên ĐANG dùng — ref đặt cùng lúc (đăng xuất / đổi tài khoản đặt null trước khi tải lại). */
+  const phienRef = useRef<Session | null>(null);
+  const setSession = useCallback((s: Session | null) => { phienRef.current = s; setSessionState(s); }, []);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   /* Đặt nguồn hạn ngay khi vẽ (trước con) — không đợi effect, lần vẽ đầu có phiên đã tính theo bản trong DB. */
@@ -107,7 +113,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(async () => {
     try {
-      setSession(await getChung<Session>('/demo/session'));   // CP-MO-APP: hai lần tải liền (StrictMode, online) dùng chung MỘT lời gọi
+      const moi = await getChung<Session>('/demo/session');   // CP-MO-APP: hai lần tải liền (StrictMode, online) dùng chung MỘT lời gọi
+      const cu = phienRef.current;
+      const kq = phienSauKhiTai(cu, moi);
+      /* Người khác đăng nhập vào hộp đăng nhập lại → tải lại cả trang về trang đầu của họ: không giữ dữ liệu / chữ của người trước. */
+      if (kq === 'doi-nguoi') { window.location.assign(moi.landing ?? '/'); return; }
+      if (cu?.hetPhien && !kq.hetPhien) invalidateAll();   // cùng người vào lại: các khối vừa gặp 401 tải lại; ô đang gõ không đụng
+      setSession(kq);
     } catch (e) {
       /*
        * PR-PH (03/10): lỗi mạng / 5xx / 503 KHÔNG có nghĩa là đã đăng xuất (cookie vẫn đúng — tải lại là vào được).
@@ -115,11 +127,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
        * (máy chủ chưa chạy / chưa seed), như trước.
        */
       const loi = e instanceof Error ? e.message : t('Không gọi được máy chủ.');
-      setSession((cu) => cu?.authenticated ? { ...cu, loiKetNoi: loi } : { authenticated: false, demoDate: '', scenario: 'normal', loiKetNoi: loi });
+      const cu = phienRef.current;
+      setSession(cu?.authenticated ? { ...cu, loiKetNoi: loi } : { authenticated: false, demoDate: '', scenario: 'normal', loiKetNoi: loi });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setSession]);
 
   useEffect(() => { void reload(); }, [reload]);
   /* CAU-HINH-CASE-SOS: chọn nhóm / loại PA vừa bị Quản trị ẩn → tải lại phiên (mang cấu hình mới); câu lỗi "Danh mục vừa đổi, đã tải lại". */
@@ -146,7 +159,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSession(s);
     setLoading(false);
     navigate(s.landing ?? '/', { replace: true });
-  }), [navigate]);
+  }), [navigate, setSession]);
 
   const signOut = useCallback(() => quaRoiNhap(async () => {
     await api.del('/demo/session');
@@ -154,7 +167,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSession(null);
     await reload();
     navigate('/', { replace: true });
-  }), [navigate, reload]);
+  }), [navigate, reload, setSession]);
 
   const doiGocNhin = useCallback((role: string | null) => quaRoiNhap(async () => {
     await api.put('/session/goc-nhin', { role });
@@ -164,7 +177,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     invalidateAll();
     await reload();
     navigate('/', { replace: true });
-  }), [navigate, reload]);
+  }), [navigate, reload, setSession]);
 
   /** Chỉ dùng để hiện/ẩn giao diện. Quyền thật luôn do API quyết định. */
   const can = useCallback(
