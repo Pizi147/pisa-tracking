@@ -28,8 +28,12 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     const ca = dem(() => ph.moTaSosTuDong(ids));
     assert(ca.n <= mot.n, `số câu tăng theo số lượt: 1 lượt ${mot.n} → ${ids.length} lượt ${ca.n}`);
     const s = ca.x.get(ids[0]) as string;
-    assert(/^Kỳ vọng tiếp theo: MT\d+ · \d/m.test(s), `thiếu kỳ vọng tiếp theo:\n${s}`);
-    assert(/^(GVCN|TVV|CX\/GĐCN): \S/m.test(s), `thiếu dòng việc theo vai:\n${s}`);
+    assert(/^- Kỳ vọng tiếp theo: MT\d+ · (W\d [A-Z]{3} · )?\*\*\d/m.test(s), `thiếu kỳ vọng tiếp theo:\n${s}`);
+    assert(/^- \*\*(GVCN|TVV|CX\/GĐCN):\*\* \S/m.test(s), `thiếu dòng việc theo vai:\n${s}`);
+    /* Chủ SP 03/12: ĐÚNG mẫu mockup v30 `MO_TA_SOS` — câu đầu "**HV** đang ở trạng thái **SOS n** sau **MTn · W…**." + danh sách (Overall: từng kỹ năng −thiếu / đạt kỳ vọng). */
+    assert(/^\*\*[^*]+\*\* đang ở trạng thái \*\*SOS \d( \(tạm\))?\*\* sau \*\*MT\d+( · W\d [A-Z]{3})?\*\*\.$/m.test(s), `câu đầu sai mẫu:\n${s}`);
+    assert(/^- Overall \*\*[\d.—]+:\*\* .*(\*\*−\d|đạt kỳ vọng)/m.test(s), `dòng Overall sai mẫu:\n${s}`);
+    assert(!/Thiếu: |\(thiếu /.test(s), `còn kiểu cũ:\n${s}`);
     console.log(`    mô tả SOS: 1 lượt ${mot.n} câu · ${ids.length} lượt ${ca.n} câu`);
   });
 

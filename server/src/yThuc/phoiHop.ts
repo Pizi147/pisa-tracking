@@ -2,7 +2,7 @@ import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL,
   CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
-  type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet } from '../../../shared/domain/index.ts';
+  type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich } from '../../../shared/domain/index.ts';
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, loi, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -373,8 +373,14 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
   const bundle = loadBundle([...ids], { boCase: true });
   /* N103: việc con của lượt theo vai — MỘT câu cho mọi lượt. Nguồn TVV (`VIEC_TVV_BAO_PH`) → TVV; Meeting CX/GĐCN → CX/GĐCN (+ TVV báo gia đình khi có bước TVV); còn lại GVCN. */
   const viecTheoVai = new Map<number, Partial<Record<'GVCN' | 'TVV' | 'CX/GĐCN', Set<string>>>>();
-  for (const x of db().prepare(`SELECT attempt_id, kind, custom_name, pb_moc FROM sos_coordination_actions WHERE attempt_id IN (SELECT value FROM json_each(?)) AND status != 'removed' ORDER BY id`)
+  /* Chủ SP 03/12 (mockup v30 `MO_TA_SOS`): tuần thi của lượt + tuần lượt kế (cùng lộ trình) đi CÙNG câu (cột con) — 0 câu thêm. */
+  const tuan = new Map<number, { w: string | null; wn: string | null }>();
+  for (const x of db().prepare(`SELECT x.attempt_id, x.kind, x.custom_name, x.pb_moc, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS w,
+        (SELECT r2.week_start FROM assessment_attempts n JOIN report_periods r2 ON r2.id = n.planned_period_id
+          WHERE n.cycle_id = a.cycle_id AND n.attempt_no = a.attempt_no + 1 AND n.status != 'cancelled' ORDER BY n.id LIMIT 1) AS wn
+      FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.attempt_id IN (SELECT value FROM json_each(?)) AND x.status != 'removed' ORDER BY x.id`)
     .all(JSON.stringify([...ids])) as any[]) {
+    if (!tuan.has(x.attempt_id)) tuan.set(x.attempt_id, { w: x.w ?? null, wn: x.wn ?? null });
     const m = viecTheoVai.get(x.attempt_id) ?? {};
     const them = (k: 'GVCN' | 'TVV' | 'CX/GĐCN', ten: string) => { (m[k] ??= new Set()).add(ten); };
     const ten = x.kind === 'other' && x.custom_name ? x.custom_name : tenViec(x.kind, x.pb_moc ?? null);
@@ -383,19 +389,24 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
     else them('GVCN', ten);
     viecTheoVai.set(x.attempt_id, m);
   }
+  const homNay = demoToday();
+  const ma = (w: string | null | undefined) => (w ? ` · ${tuanLich(w, homNay)}` : '');
   for (const id of ids) {
     const a = luot.get(id);
     if (!a) continue;
     const r = resultOf(a, bundle.scores.get(id) ?? [], bundle.skips.get(id) ?? [], bundle.skillRows.get(id) ?? []);
-    const thieu = r.verdicts.filter((v) => v.passed === false && v.band != null && r.expectation != null)
-      .map((v) => `${tenMonNgan(null, v.skill)} ${fmtBand(v.band)} (thiếu ${fmtBand(r.expectation! - v.band!)})`);
-    /* N103 (chủ SP 01/12): + kỳ vọng tiếp theo (MT kế · band · Target) + dòng việc từng vai (việc con thật của lượt). */
+    /* Mẫu (chủ SP 03/12, mockup v30 `MO_TA_SOS`): câu đầu "**HV** đang ở trạng thái **SOS n** sau **MTn · W…**." + danh sách: Overall **x:** kỹ năng thiếu "Reading **−1.5**",
+       kỹ năng đạt "đạt kỳ vọng" · kỳ vọng tiếp theo (MT kế · tuần · **band** · Target **y**) · "**Vai:** việc." — ký hiệu nhẹ (`chuDinhDang`), web hiện đậm / danh sách, không lộ dấu. */
+    const kn = r.verdicts.filter((v) => v.required && v.band != null && r.expectation != null)
+      .sort((x, y) => (r.expectation! - y.band!) - (r.expectation! - x.band!))   // thiếu nhiều trước, đạt sau (mockup)
+      .map((v) => (v.passed === false ? `${tenMon(a.programme_code, v.skill)} **−${fmtBand(r.expectation! - v.band!)}**` : `${tenMon(a.programme_code, v.skill)} đạt kỳ vọng`));
     const kvKe = expectationFor(a.target_at_attempt ?? null, a.attempt_no + 1, a.route, a.created_at);
     const vai = viecTheoVai.get(id);
-    out.set(id, [`MT${a.attempt_no}${r.sosLevel ? ` · SOS ${r.sosLevel}` : ''} · Overall ${fmtBand(r.overall)}${r.expectation != null ? ` / kỳ vọng ${fmtBand(r.expectation)}` : ''}${r.provisional || !r.chot ? ' (tạm)' : ''}`,
-      thieu.length ? `Thiếu: ${thieu.join(' · ')}` : null,
-      kvKe != null ? `Kỳ vọng tiếp theo: MT${a.attempt_no + 1} · ${fmtBand(kvKe)}${a.target_at_attempt != null ? ` · Target ${fmtBand(a.target_at_attempt)}` : ''}` : null,
-      ...(['GVCN', 'TVV', 'CX/GĐCN'] as const).filter((k) => vai?.[k]?.size).map((k) => `${k}: ${[...vai![k]!].join(' · ')}`)].filter(Boolean).join('\n'));
+    const tw = tuan.get(id);
+    out.set(id, [`**${a.full_name}** đang ở trạng thái **SOS ${r.sosLevel ?? 0}${r.provisional || !r.chot ? ' (tạm)' : ''}** sau **MT${a.attempt_no}${ma(tw?.w)}**.`,
+      `- Overall **${r.overall != null ? fmtBand(r.overall) : '—'}:** ${kn.join(' · ')}`,
+      kvKe != null ? `- Kỳ vọng tiếp theo: MT${a.attempt_no + 1}${ma(tw?.wn)} · **${fmtBand(kvKe)}**${a.target_at_attempt != null ? ` · Target **${fmtBand(a.target_at_attempt)}**` : ''}` : null,
+      ...(['GVCN', 'TVV', 'CX/GĐCN'] as const).filter((k) => vai?.[k]?.size).map((k) => `- **${k}:** ${[...vai![k]!].join(' · ')}.`)].filter(Boolean).join('\n'));
   }
   return out;
 }
