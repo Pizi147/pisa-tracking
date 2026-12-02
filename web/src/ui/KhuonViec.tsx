@@ -6,6 +6,7 @@ import { t } from '@shared/i18n/index.ts';
 import { DongKhungPanel, KhungTrongThe, NhanTruongDam, useChoHoanTac } from './KhungPanel.tsx';
 import { LOP_GIA_TRI, LOP_NHAN } from './ui.tsx';
 import { fmtBand } from '../lib/format.ts';
+import { cauHetPhien } from '../lib/api.ts';
 
 /** "✓ Đã lưu" — MỘT lớp màu cho mọi nơi báo đã lưu: LUÔN XANH (chủ SP 14/11, DESIGN.md V12 — thay K-HTT-3 xám). */
 export const LOP_DA_LUU = 'text-ok';
@@ -124,7 +125,7 @@ export function TrangThaiLuu({ tt, loi, luc, onHuy, onThuLai, chuDang }: {
 }) {
   if (!tt) return null;
   const nut = (chu: string, f: () => void) => (
-    <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={f}>{chu}</button>
+    <button type="button" className="link min-h-[44px] shrink-0 appearance-none whitespace-nowrap border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={f}>{chu}</button>
   );
   return (
     <>
@@ -139,6 +140,8 @@ export function TrangThaiLuu({ tt, loi, luc, onHuy, onThuLai, chuDang }: {
 /** Chữ trạng thái lưu (không nút) — dùng chung cho chân panel và `SaveIndicator`. */
 export function ChuLuu({ tt, loi, luc, gon, chuDang }: { tt: TtLuu; loi?: string | null; luc?: string | null; /** Hàng lưới chật: lý do vào tooltip, không câu "vẫn giữ". */ gon?: boolean; chuDang?: string }) {
   if (tt === 'loi' && gon) return <span role="alert" title={loi ?? undefined} className="font-semibold text-bad">⚠ {t('Không lưu được')}</span>;
+  /* LUU-HET-PHIEN: 401 → câu hết phiên đứng một mình ("Phiên đăng nhập đã hết — đăng nhập lại để lưu. Chữ đang gõ vẫn giữ."), không kèm "Không lưu được —". */
+  if (tt === 'loi' && loi === cauHetPhien()) return <span role="alert" className="font-semibold text-bad">⚠ {loi}. {t('Chữ đang gõ vẫn giữ.')}</span>;
   if (tt === 'loi') return <span role="alert" className="font-semibold text-bad">⚠ {t('Không lưu được')}{loi ? ` — ${loi.replace(/\.\s*$/, '')}` : ''}. {t('Chữ đang gõ vẫn giữ.')}</span>;   // câu lỗi có dấu chấm cuối: không ra ".."
   if (tt === 'dang') {
     return (
