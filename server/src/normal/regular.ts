@@ -1,4 +1,5 @@
 import { capNhatConOCho } from '../fasttrack/conOCho.ts';
+import { batDauChupDiem, ketThucChupDiem } from '../fasttrack/hoanTacDiem.ts';
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
 import { addMilestone, caseKhacChuongTrinh, chuongTrinhCuaLop, followUntilAfter, taoCaseTuDong } from '../cases/sos.ts';
@@ -768,6 +769,7 @@ export function saveRegularScore(
   /* PR-Pb2-b (Q13) · NHAP-DIEM-a (đặc tả 5.4): ngày nghiệp vụ lần đầu ô có điểm — sửa sau giữ, XOÁ điểm cũng giữ (nhập lại không tính muộn). */
   const nhapDau = (score ?? null) !== null ? existing?.nhap_dau_ngay ?? today : existing?.nhap_dau_ngay ?? null;
   return tx(() => {
+    const chup = ghiDiem ? batDauChupDiem(conn, attemptId, skill) : null;   // rà chặn cứng ④ (rà #2602): Hoàn tác chỉ khi không hệ quả ngoài ô
     /* NHAP-DIEM-a (cùng luật Mock): điểm đè "-" khi tuần đã dời tới chưa tới = Bỏ vắng (trả lịch về tuần cũ) rồi lưu (tuần mới đã tới = thi bù, giữ);
        môn "Đã huỷ" nhập điểm = bỏ huỷ; chưa tới tuần → tự dời về tuần này. */
     const tuDong: { boVang?: true; boHuy?: true; tuan?: string } = {};   // rà chặn cứng ⑤: web báo tại ô việc máy tự làm kèm lần lưu
@@ -826,10 +828,10 @@ export function saveRegularScore(
 
     capNhatConOCho([attemptId]);   // TD7b: nhập / sửa / xoá điểm số câu đúng đổi ô chờ
     refreshRegularOutcome(p, attemptId);
-    /* Rà chặn cứng ④: điểm ĐÈ điểm khác → `diemCu` (số câu / tổng cũ) cho Hoàn tác ngắn ở web. */
-    const diemCu = coCu && (score ?? null) !== null && (existing!.raw_score !== score || (existing!.raw_total ?? null) !== (total ?? null))
-      ? { score: existing!.raw_score, total: existing!.raw_total ?? null } : null;
-    return { score: after, result: regularResultOf(attemptId), ...(Object.keys(tuDong).length ? { tuDong } : {}), ...(diemCu ? { diemCu } : {}),
+    /* Rà chặn cứng ④: điểm ĐÈ điểm khác, không hệ quả ngoài ô → `dao` (Hoàn tác: POST /diem/hoan-tac). */
+    const doiDiem = coCu && (score ?? null) !== null && (existing!.raw_score !== score || (existing!.raw_total ?? null) !== (total ?? null));
+    const dao = chup ? ketThucChupDiem(conn, p, chup, attemptId, doiDiem, 'thuong') : null;
+    return { score: after, result: regularResultOf(attemptId), ...(Object.keys(tuDong).length ? { tuDong } : {}), ...(dao ? { dao } : {}),
       ...(o.hang ? { hang: hangLuoiThuong(p, attemptId, o.hang, today) } : {}) };
   });
 }

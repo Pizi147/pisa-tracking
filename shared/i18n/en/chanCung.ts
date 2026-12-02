@@ -7,4 +7,6 @@ export const EN_CHAN_CUNG = {
   'dời về {tuan}': 'moved to {tuan}',
   'Đã lưu {mon}{ai} — {viec}': 'Saved {mon}{ai} — {viec}',
   'Đã sửa {mon}{ai}': 'Changed {mon}{ai}',
+  'Chỉ người vừa sửa điểm hoàn tác được — người khác sửa trực tiếp ở ô.': 'Only the person who just changed the score can undo — others edit the cell directly.',
+  'Đã quá {n} phút — sửa điểm trực tiếp ở ô.': 'More than {n} minutes have passed — edit the score in the cell directly.',
 } as const;

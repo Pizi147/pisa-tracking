@@ -20,6 +20,7 @@ import {
 } from './scoring.ts';
 import { mondayOf, quaHanNhapDiem, weekInfo } from '../platform/week.ts';
 import { nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
+import { batDauChupDiem, ketThucChupDiem } from './hoanTacDiem.ts';
 import {
   boMonCuaLuot, checkWeekVsNeighbours, completionWeekOf, ensureSkillRows, kiemDaToiTuanThi, kiemVuot, tuanCuoiSauKhiDoi, loadSkillRows, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu,
   setSkillScope, setSkillWeek, skillScheduleOf, skippedSkillsOf, viewSkill, boTaskCuaDong, MON_MOT_LUOT_SQL,
@@ -2411,6 +2412,8 @@ export function saveScore(
   if (chiNhanXet) return tx(() => luuNhanXet(p, a, skill, nxGt, gv, nhomGui));
 
   return tx(() => {
+    /* Rà chặn cứng ④ (rà #2602): chụp ô + dấu hệ quả TRƯỚC mọi ghi — Hoàn tác chỉ cấp khi lần lưu không đổi gì ngoài ô (`hoanTacDiem.ts`). */
+    const chup = ghiDiem && !o.thiLai ? batDauChupDiem(conn, attemptId, skill) : null;
     /* Rà chặn cứng ⑤: việc máy TỰ làm kèm lần lưu (bỏ vắng / bỏ huỷ / dời tuần) trả về `tuDong` — web báo tại ô, không lặng lẽ. */
     const tuDong: { boVang?: true; boHuy?: true; tuan?: string } = {};
     if (dauChot) { goVangDaChot(p, attemptId, skill, dauChot, today); scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; tuDong.boVang = true; }
@@ -2745,12 +2748,11 @@ export function saveScore(
     refreshOutcome(p, attemptId, !!o.thiLai);
     const fresh = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
     /* TOC-PUT: hàng lưới tính TRONG giao dịch (bộ nhớ request còn ấm: điểm, lịch kỹ năng vừa đọc) — sổ nghĩa vụ ghi trước COMMIT không đổi gì hàng đọc. */
-    /* Rà chặn cứng ④: điểm ĐÈ điểm khác → trả lệnh trả về điểm cũ (`diemCu`, cùng dạng web gửi) — web có Hoàn tác ngắn (gửi lại qua đường này). */
+    /* Rà chặn cứng ④: điểm ĐÈ điểm khác, không hệ quả ngoài ô → `dao` (Hoàn tác: POST /diem/hoan-tac). */
     const critCu = [before?.c1 ?? null, before?.c2 ?? null, before?.c3 ?? null, before?.c4 ?? null];
-    const diemCu = daCoDiem && hasValue && ((before?.raw_score ?? null) !== raw || (before?.band ?? null) !== band || critCu.some((v, i) => v !== crit[i]))
-      ? (before!.raw_score != null ? { rawScore: before!.raw_score } : critCu.some((v) => v != null) ? { criteria: critCu } : { band: before!.band })
-      : null;
-    return { score: after, result: resultOf(fresh), attemptStatus: fresh.status, ...(Object.keys(tuDong).length ? { tuDong } : {}), ...(diemCu ? { diemCu } : {}),
+    const doiDiem = daCoDiem && hasValue && ((before?.raw_score ?? null) !== raw || (before?.band ?? null) !== band || critCu.some((v, i) => v !== crit[i]));
+    const dao = chup ? ketThucChupDiem(conn, p, chup, attemptId, doiDiem, 'ft') : null;
+    return { score: after, result: resultOf(fresh), attemptStatus: fresh.status, ...(Object.keys(tuDong).length ? { tuDong } : {}), ...(dao ? { dao } : {}),
       ...(o.hang ? { hang: hangLuoiFt(p, attemptId, o.hang, today) } : {}) };
   });
 }

@@ -814,6 +814,9 @@ export function hoanTacMiniTest(p: Principal, daoVao: unknown) {
   if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
   if (g.nguoi !== p.userId) throw loi(403, 'Chỉ người vừa lưu Mini Test hoàn tác được — người khác bấm Sửa ở dòng Mini Test.');
   if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw loi(409, 'Đã quá {n} phút — bấm Sửa ở dòng Mini Test để đổi lại.', { n: HOAN_TAC_PHUT });
+  /* Rà #2601 (PTA): còn quyền ghi / sửa Mini Test này LÚC HOÀN TÁC (vd vừa mất phân công thì không đảo được). */
+  const mt = conn.prepare('SELECT id, student_id, nhom_bo_tro FROM mini_test WHERE id = ?').get(g.doi_tuong_id) as any;
+  if (!mt || !quyenGhiMiniTest(p, mt)) throw loi(403, 'Bạn không có quyền {x} Mini Test của học viên này — người dạy PA, GVCN hoặc Head ghi được.', { x: 'sửa' });
   tx(() => {
     daoLai(conn, g, p.userId);
     writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.mini_test_hoan_tac', entityType: 'mini_test', entityId: g.doi_tuong_id, after: { dao: g.id } });

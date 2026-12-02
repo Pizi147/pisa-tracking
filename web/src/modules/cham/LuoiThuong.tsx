@@ -207,12 +207,8 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
       if ('noShow' in body) ds.forEach(invalidate); else invalidateGop(...ds);
       tt.thanhCong(skill);
       thongBaoTuDong(toast, `thuong:${attemptId}:${skill}`, tenMonNgan(ct, skill), tenHv, r?.tuDong);   // rà chặn cứng ⑤
-      /* Rà chặn cứng ④: điểm đè điểm cũ → Hoàn tác ngắn = gửi lại số câu / tổng cũ (`diemCu`); điểm lúc mở = điểm vừa lưu. */
-      if (r?.diemCu && r.score) {
-        const s = r.score;
-        thongBaoSuaDiem(toast, `thuong:${attemptId}:${skill}`, tenMonNgan(ct, skill), tenHv,
-          () => void gui(skill, { ...r.diemCu, diemLucMo: [s.raw_score ?? null, s.raw_total ?? null] }));
-      }
+      /* Rà chặn cứng ④: điểm đè điểm cũ, không hệ quả ngoài ô → Hoàn tác ngắn (`dao`, máy chủ trả ô về nguyên như trước). */
+      if (r?.dao) thongBaoSuaDiem(toast, `thuong:${attemptId}:${skill}`, tenMonNgan(ct, skill), tenHv, r.dao, () => onReload());
       onReload(!!(r?.hang && hangLuoi?.thay(r.hang)));   // TOC-PUT #7: SAU vô hiệu gộp — đã thay hàng thì nơi gọi khỏi tải lại lưới
       /* NHAP-DIEM-b: xoá một điểm đã có (ô trống + Lưu) — điểm được cất; Hoàn tác 10 s = Khôi phục (điểm, người nhập, ngày nhập đầu về đủ). */
       if (opts.xoaDiem) {
