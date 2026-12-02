@@ -637,7 +637,10 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
   /* N102: không đếm bài trên dòng (chấm chéo chung chỉ còn quá hạn). */
   const ct0 = chamS ? xepTin([it.baiQuaHan ? `${it.baiQuaHan} ${t('quá hạn')}` : ''], true, null) : chiTiet(it, gop, diem, ghiLoai, daXong, mk);
   /* YT-3 (mockup v30 b4): việc chính SOS — "MT2 · W2 OCT · 1/4 việc con". */
-  const ct = laCha && it.conTong ? [...ct0.slice(0, 1), t('Xong {n}/{m}', { n: it.conXong ?? 0, m: it.conTong })] : ct0;
+  /* N139 (chủ SP 03/12): MỘT dòng SOS — không lồng dòng việc con; việc của người xem ghi ngay ô chi tiết "Bạn: {việc}" / "Bạn: n việc" (bấm dòng mở việc chính, việc con là bước trong Tuyến). */
+  const cuaBan = laCha && it.mine ? (it.con ?? []).map((c) => dich((c as { conTen?: string }).conTen ?? c.tieuDe)) : [];
+  const banLam = cuaBan.length === 1 ? t('Bạn: {viec}', { viec: cuaBan[0].charAt(0).toLowerCase() + cuaBan[0].slice(1) }) : cuaBan.length ? t('Bạn: {n} việc', { n: cuaBan.length }) : null;
+  const ct = laCha && it.conTong ? [...ct0.slice(0, 1), t('Xong {n}/{m}', { n: it.conXong ?? 0, m: it.conTong }), ...(banLam ? [banLam] : [])] : ct0;
   const tvv = laViecTvvTheoEm(it) && !daXong && !it.choGvSua ? chuTvv(it) : null;
   const kt = daXong ? null : chuKhongTvv(it);
   /* PTA rà #2326: có lý do TVV → ô chi tiết giữ cụm đầu để dòng một tầng; đủ chữ ở title + panel. CV-1: bỏ "{tên} giao" (N94), "Có nháp" / "việc chính khẩn" (N98 — dấu nhìn). */
@@ -664,7 +667,7 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
         <HanA it={it} daXong={daXong} />
         {dong.moTrang(it) && !con && !daXong && <MuiDi />}
       </div>
-      {con && mo && (
+      {con && mo && !laCha && (
         <ul id={maDs} className="cvA-sub cvA-con" aria-label={dich(it.tieuDe)}>
           {con.map((x) => <li key={x.key} className="cvA-sub"><VeDong x={x} dong={dong}><DongCon it={x as WorkItem & { conTen: string; conPhu: string }} mk={mk} ghiLoai={ghiLoai} {...dong} /></VeDong></li>)}
         </ul>

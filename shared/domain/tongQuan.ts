@@ -56,7 +56,7 @@ type DongDemDu = DongDem & { due?: string | null } & Partial<Parameters<typeof k
 export function donViDem<T extends DongDem>(ds: readonly T[]): T[] {
   const nang = (u: string) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
   return ds.flatMap((d) => {
-    if (!d.con?.length) return [d];
+    if (!d.con?.length || laChaSos(d)) return [d];   // N139: việc chính SOS = MỘT dòng, đếm MỘT (việc con không hiện, không cộng)
     const nhom = new Map<string, T[]>();
     (d.con as unknown as DongDemDu[]).forEach((c, i) => { const k = khoaDemCu(c as never) ?? `#${i}`; nhom.set(k, [...(nhom.get(k) ?? []), c as unknown as T]); });
     return [...nhom.values()].flatMap((g) => (g.every((c) => c.studentId !== null && c.studentId === g[0].studentId) ? g
