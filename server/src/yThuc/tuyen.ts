@@ -86,6 +86,7 @@ type BuocNoi = Omit<BuocTuyen, 'laToi' | 'coNoiDung' | 'khongQuyen' | 'noiDung'>
   /** Chủ SP 27/11 (#2273 P1): có thì THAY xem Ý thức em cho `ndEm` và mở đọc cả bước — luật liên hệ PH `xemLienHePh`. */ docEm?: (p: Principal) => boolean;
   /** Đọc nội dung bằng quyền riêng của bước (ngoài quyền xem Ý thức em): người có mặt, người theo dõi tay việc đó, TVV của em… */ docRieng?: (p: Principal) => boolean;
   /** Người giữ theo VAI cả chi nhánh (mọi BPXL / CX / Head) — bước ○ của họ KHÔNG tính là có mặt (PTA rà #2231 P2-6). */ vai?: boolean;
+  /** Rà 03/12 (N88): bước đã xong ghi NGƯỜI PHỤ TRÁCH — "Bạn" chỉ khi người xem là người đó (người bấm hộ chỉ ở Nhật ký). Có thì thay luật `ids`/`lam` của "Bạn". */ toi?: number[];
   /** RA-2711 (PTA rà #2290): THỜI ĐIỂM thật của bước khi nguồn có (giờ ghi) — "làm khi tuyến còn mở" so theo đây; nguồn chỉ có ngày thì không có. */ luc?: string | null;
 };
 type TuyenNoi = Omit<Tuyen, 'buoc' | 'xong' | 'tong' | 'soDang' | 'dangO' | 'ketThuc' | 'ketThucLuc' | 'head' | 'lop' | 'phuTrachChinh'> & { buoc: BuocNoi[]; luc: string | null; tvv: number | null; cn: number | null;
@@ -164,6 +165,14 @@ function giuBaoPh(t: TuyenNoi, pt: number | null, ptTen: string | null, tvvTen: 
   return theoVai(head(t.cn), 'Head chi nhánh');
 }
 
+/**
+ * Rà 03/12 (chủ SP, N88): bước ĐÃ XONG ghi người phụ trách (như ô Phụ trách của panel) — người bấm hộ (Admin, Head…) chỉ ở Nhật ký. Người giữ theo VAI nhiều người
+ * (cả chi nhánh) không có một tên → giữ người làm. `toiXong`: "Bạn" khi người xem là người phụ trách đó (giữ theo vai nhiều người → người làm).
+ */
+const motNguoi = (g: { ids: number[]; vai?: boolean }) => !(g.vai && g.ids.length > 1) && g.ids.length > 0;
+const phuTrachXong = (g: { ids: number[]; nguoi: string | null; vai?: boolean }, lam: string | null | undefined): string | null => (motNguoi(g) ? g.nguoi ?? lam ?? null : lam ?? null);
+const toiXong = (g: { ids: number[]; vai?: boolean }, lam: number | null | undefined): number[] => (motNguoi(g) ? g.ids : lam ? [lam] : []);
+
 /** Các bước của MỘT việc Trao đổi với PH: mỗi lần "Chưa liên hệ được" một dòng (vòng lặp, không ghi đè) + dòng trạng thái hiện tại. */
 function buocBaoPh(t: TuyenNoi, b: any, o: { khoa: string; ten: string; cha?: string | null; tvvTen: string | null }): BuocNoi[] {
   const lan = ((b.lan ?? []) as any[]).filter((l) => l?.id != null).sort((x, y) => x.id - y.id);
@@ -175,8 +184,8 @@ function buocBaoPh(t: TuyenNoi, b: any, o: { khoa: string; ten: string; cha?: st
     ngay: l.ngay, luc: l.luc ?? null, cha: o.cha ?? null, viec, ids: l.boi ? [l.boi] : [], lam: l.boi ? [l.boi] : [], nd: l.ghiChu ?? null })));   // PTA rà #2290 P1: người ghi thay "Chưa liên hệ được" đã làm bước
   const xong = lan.filter((l) => l.kq === 'da_bao').at(-1);
   if (b.tt === 'xong' && xong) {
-    ra.push(buoc({ khoa: o.khoa, ten: o.ten, trangThai: 'xong', chiTiet: 'Đã báo PH', nguoi: xong.boiTen ?? null, ngay: xong.ngay, luc: xong.luc ?? null, cha: o.cha ?? null, viec,
-      ids: xong.boi ? [xong.boi] : [], lam: xong.boi ? [xong.boi] : [], nd: xong.ghiChu ?? null }));
+    ra.push(buoc({ khoa: o.khoa, ten: o.ten, trangThai: 'xong', chiTiet: 'Đã báo PH', nguoi: phuTrachXong(giu, xong.boiTen), ngay: xong.ngay, luc: xong.luc ?? null, cha: o.cha ?? null, viec,
+      ids: xong.boi ? [xong.boi] : [], lam: xong.boi ? [xong.boi] : [], toi: toiXong(giu, xong.boi), nd: xong.ghiChu ?? null }));
   } else if (b.tt === 'bo') {
     ra.push(buoc({ khoa: o.khoa, ten: o.ten, trangThai: 'bo', chiTiet: b.bo === LUU_TRU ? DONG_LUU_TRU : (LY_DO_HE_THONG as Record<string, string>)[b.bo] ?? 'Đã bỏ',
       ...moc(b.boLuc), cha: o.cha ?? null, viec, ids: giu.ids, vai: giu.vai }));
@@ -463,8 +472,8 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         t.buoc.push(r.tt === 'mo'
           ? buoc({ khoa: kp, ten: tenP, trangThai: 'dang', ...giu, han: r.hanChon ?? hanPhanMeeting(ph, ngayMt(r)), cha: khoa, nd, viec: vm })
           : r.tt === 'xong'
-            ? buoc({ khoa: kp, ten: tenP, trangThai: 'xong', chiTiet: r.xongBoi ? null : 'tự xong', nguoi: r.xongTen ?? null, ...moc(r.xongLuc), cha: khoa, nd,
-              ids: [...new Set([...(giu.vai ? [] : giu.ids), ...(r.xongBoi ? [r.xongBoi] : [])])], lam: r.xongBoi ? [r.xongBoi] : [], viec: vm })
+            ? buoc({ khoa: kp, ten: tenP, trangThai: 'xong', chiTiet: r.xongBoi ? null : 'tự xong', nguoi: r.xongBoi ? phuTrachXong(giu, r.xongTen) : r.xongTen ?? null, ...moc(r.xongLuc), cha: khoa, nd,
+              ids: [...new Set([...(giu.vai && !motNguoi(giu) ? [] : giu.ids), ...(r.xongBoi ? [r.xongBoi] : [])])], lam: r.xongBoi ? [r.xongBoi] : [], toi: r.xongBoi ? toiXong(giu, r.xongBoi) : [], viec: vm })
             : buoc({ khoa: kp, ten: tenP, trangThai: 'bo', chiTiet: luuTru(x) ? DONG_LUU_TRU : 'GVCN đưa Meeting về Cần xử lý', ...giu, cha: khoa, viec: vm }));
         /* Đọc phần Meeting (`requireDoc` của khối giao việc): người giữ / làm phần · Head / Quản trị / CX của chi nhánh · người theo dõi phần. */
         t.buoc.at(-1)!.docRieng = (p) => t.buoc.find((b) => b.khoa === kp)!.ids.includes(p.userId) || theoDoiTayCua(p).has(`meeting:${r.id}`)
@@ -678,7 +687,8 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
     const nd = [b.nd?.trim() ? b.nd : null, xemEm ? b.ndYt : null, em ? b.ndEm : null].filter(Boolean).join('\n');
     const duoc = !!nd && (xemEm || em || (hd && (b.docRieng ? b.docRieng(p) : b.ids.includes(p.userId))));
     const { ids: _i, lam: _l, nd: _n, ndEm: _e, ndYt: _y, docEm: _m, docRieng: _d, vai: _v, luc: _c, ...goc } = b;
-    return { ...goc, laToi: b.ids.includes(p.userId) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.trangThai === 'cho' || b.lam.includes(p.userId)),
+    const { toi: _t, ...goc2 } = goc as typeof goc & { toi?: number[] };
+    return { ...goc2, laToi: b.toi ? b.toi.includes(p.userId) : b.ids.includes(p.userId) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.trangThai === 'cho' || b.lam.includes(p.userId)),
       coNoiDung: duoc, khongQuyen: co && !duoc, ...(duoc ? { noiDung: nd! } : {}) };
   });
   const dang = t.buoc.filter((b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung');
@@ -734,7 +744,12 @@ export function dungTuyen(p: Principal, k: KhoaTuyen): Tuyen {
   return kemCha(p, xuat(p, t));
 }
 /** N91: tuyến Phối hợp SOS (Mock) một tuyến → kèm việc chính (một câu + lô điểm cho mô tả lập sẵn); tuyến khác / Trao đổi với PH về kết quả Test lớp thường: không có. */
-const kemCha = (p: Principal, t: Tuyen): Tuyen => (t.loai === 'phoi_hop' ? { ...t, cha: chaCuaLuot([Number(t.khoa)], p).get(Number(t.khoa)) ?? null } : t);
+/* Chủ SP 03/12: đầu Tuyến SOS "Xong n/m" = số việc con của việc chính (`conTong` / `conMo`) — CÙNG hàm với dòng "SOS · HV" ở Công việc (trước: đếm bước, lệch dòng). 0 câu thêm. */
+const kemCha = (p: Principal, t: Tuyen): Tuyen => {
+  if (t.loai !== 'phoi_hop') return t;
+  const cha = chaCuaLuot([Number(t.khoa)], p).get(Number(t.khoa)) ?? null;
+  return cha ? { ...t, cha, xong: cha.conTong - cha.conMo, tong: cha.conTong } : { ...t, cha: null };
+};
 
 /* ---------------------------------------------------------------- tìm tuyến của một việc (đường panel thêm trường `tuyen`) */
 

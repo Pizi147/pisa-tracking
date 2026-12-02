@@ -24,7 +24,9 @@ export type ChaSos = {
   attemptId: number; studentId: number; ten: string; phuTrach: { id: number; ten: string | null } | null;
   han: string | null; hanMacDinh: string | null; hanChon: string | null;
   trangThai: 'mo' | 'xong' | 'tu_xong'; xongLuc: string | null; xongBoi: string | null;
-  moTa: string | null; moTaTuDong: boolean; conMo: number; /** N137: tổng việc con — "Xong a/b" cùng công thức dòng "SOS · HV" (`dongChaCongViec`). */ conTong: number; coTheSua: boolean;
+  moTa: string | null; moTaTuDong: boolean; conMo: number; coTheSua: boolean;
+  /** Chủ SP 03/12 (dòng "2/4" ↔ Tuyến "Xong 6/6"): tổng việc con — CÙNG `CON_TONG` với dòng Công việc (`dongChaCongViec`); đầu Tuyến SOS đọc số này. */
+  conTong: number;
   /** CV-M2b (PTA 02/12): khối Kết quả / ghi chú (`viec_ket_qua` loai 'sos') — GVCN / Head ghi (`coTheSua`), lưu qua `PUT /giao-viec/sos/:id/chu`. */
   ketQua: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null;
   /** `ten`: tên người thêm / bỏ ở dòng `theo_doi`. */
