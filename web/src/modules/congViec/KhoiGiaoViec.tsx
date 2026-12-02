@@ -17,7 +17,7 @@ import { NutChon } from '../../ui/ui.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
 import { GiuChoKhanDong, NutKhanDong } from '../../ui/NutKhanDong.tsx';
-import { ROLE_LABEL, locNguoiChon, ngay, shortDate, type NguoiChon } from '@shared/domain/index.ts';
+import { ROLE_LABEL, locNguoiChon, ngay, ngayGioHop, shortDate, type NguoiChon } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { lucVn } from './gioVn.ts';
@@ -83,7 +83,7 @@ export type ThaoTacKhoi = {
   /** Chữ khi chưa có người phụ trách (mặc định "Head chi nhánh" — người theo luật). */ trong?: string;
   /** Loại việc không có người phụ trách theo luật → hộp Đổi người không có "Về mặc định". */ khongMacDinh?: boolean;
 };
-const thaoTacChung: ThaoTacKhoi = {
+export const thaoTacChung: ThaoTacKhoi = {
   doiNguoi: (g, userId) => api.post<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/phu-trach`, { userId, phuTrachCu: g.duocGiao ? g.phuTrach[0]?.id ?? null : null }),
   hoanTacNguoi: async (g) => { const r = await api.post<KhoiGv | { ok: true }>(`${duongGiaoViec(g.loai, g.id)}/phu-trach/hoan-tac`); return r && 'loai' in r ? r : g; },   // AU-2111: đã đảo, không còn quyền xem
   suaHan: (g, han) => api.post<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/han`, { han, hanCu: g.loai === 'tinh_hinh' ? g.han : g.hanChon }),
@@ -145,9 +145,10 @@ function Cum({ nhan, nut, rong, nutTrong, children }: { nhan: ReactNode; nut?: R
 type Loi = { chu: string; xungDot: boolean };
 const loiCua = (e: any): Loi => ({ chu: e?.message ?? t('Không lưu được'), xungDot: e instanceof ApiError && e.status === 409 });
 
-export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, tenHv, anChu, moTaMacDinh, sauMoTa, thaoTac = thaoTacChung }: {
+export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, tenHv, anChu, moTaMacDinh, sauMoTa, sauDau, thaoTac = thaoTacChung }: {
   /** CV-2 (PTA rà #2428): chữ máy điền sẵn cho khối Mô tả khi việc chưa có mô tả (bối cảnh của việc) — bấm là sửa, lưu thành mô tả. */ moTaMacDinh?: string | null;
   /** Dòng gọn ngay dưới Mô tả (vd Phụ huynh · ☎). */ sauMoTa?: ReactNode;
+  /** Ô làm việc chính của việc (vd Ngày giờ họp) — ngay dưới khối đầu, trên ba khối chữ (PTA 03/12). */ sauDau?: ReactNode;
   /** CV-2: panel tự vẽ khối chữ (việc chính SOS — đường lưu riêng). */ anChu?: boolean;
   /** CV-2: tên HV — dòng gập "Mô tả việc chính · SOS · {HV}" khi khối không mang tuyến. */ tenHv?: string;
   g: KhoiGv;
@@ -328,6 +329,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
           }} />
         </HopNho>
       )}
+      {sauDau}
       {/* CV-2 (N100, N97): ba khối chữ — Mô tả việc chính · Mô tả việc con · Kết quả / ghi chú; bấm chữ là sửa. Việc Vận hành giữ ghi chú riêng (`tasks.note`). */}
       {!gon && !chiHan && !anChu && g.loai !== 'van_hanh' && <KhoiChu g={gGoc} tenHv={tenHv} moTaMacDinh={moTaMacDinh} sauMoTa={sauMoTa} daDoi={daDoi} reload={reload} moKq={moKq} chanKq={chanHt ? idChan : undefined} />}
     </div>
@@ -482,10 +484,11 @@ function nguonNguoi(g: KhoiGv[], tenCn: () => ReadonlyMap<string, string>, bo: R
     const qs = new URLSearchParams({ q: q.trim(), nhom: 'giao_viec' });
     if (cn) qs.set('chiNhanh', String(cn));
     if (quyen) qs.set('quyen', quyen);
-    const ds = await api.get<{ id: number; name: string; role: string | null; branches: string[] }[]>(`/ref/nguoi?${qs}`);
+    const ds = await api.get<{ id: number; name: string; role: string | null; branches: string[]; toanHt?: true }[]>(`/ref/nguoi?${qs}`);
     const dau = locNguoiChon([...lq.values()], q);
-    return [...dau, ...ds.filter((r) => !lq.has(r.id) && !bo.has(r.id)).map((r) => ({ id: r.id, ten: r.name, phu: [r.role, r.branches.join('/')].filter(Boolean).join(' · '),
-      nhom: (r.branches[0] && tenCn().get(r.branches[0])) ?? r.branches[0] ?? t('Chi nhánh'), anSoNhom: true as const }))];
+    /* Lỗi cẩm nang 03/12: vai toàn hệ thống ghi "Toàn hệ thống" (không gắn mã chi nhánh của việc). */
+    return [...dau, ...ds.filter((r) => !lq.has(r.id) && !bo.has(r.id)).map((r) => ({ id: r.id, ten: r.name, phu: [r.role, r.toanHt ? t('Toàn hệ thống') : r.branches.join('/')].filter(Boolean).join(' · '),
+      nhom: r.toanHt ? t('Toàn hệ thống') : (r.branches[0] && tenCn().get(r.branches[0])) ?? r.branches[0] ?? t('Chi nhánh'), anSoNhom: true as const }))];
   };
 }
 
@@ -821,7 +824,7 @@ export function dongLichSuGiao(g: KhoiGv | null | undefined, hn: string, ten?: s
     if (l.truong === 'bao_lai' || l.truong === 'bao_lai_hoan_tac') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'bao_lai' ? t('Báo lại PH') : t('Hoàn tác báo lại PH')}`, phu: l.moi ? [l.moi] : [] };
     /* N67: Xếp lịch họp tự xong / về như trước theo Kết quả meeting. */
     if (l.truong === 'tu_xong' || l.truong === 'tu_mo_lai') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'tu_xong' ? t('Tự xong theo Kết quả') : t('Mở lại theo Kết quả')}`, phu: [] };
-    const kq = (() => { try { const x = JSON.parse(l.moi ?? 'null'); return x ? [x.ngayGio ? t('họp {ngay}', { ngay: lucVn(x.ngayGio.replace(' ', 'T')) }) : null, x.ketQua].filter(Boolean) as string[] : []; } catch { return []; } })();
+    const kq = (() => { try { const x = JSON.parse(l.moi ?? 'null'); return x ? [x.ngayGio ? t('họp {ngay}', { ngay: ngayGioHop(x.ngayGio) }) : null, x.ketQua].filter(Boolean) as string[] : []; } catch { return []; } })();
     return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'xong' ? t('Hoàn thành') : l.truong === 'sua' ? t('Sửa kết quả') : t('Hoàn tác hoàn thành')}`, phu: kq };
   });
 }

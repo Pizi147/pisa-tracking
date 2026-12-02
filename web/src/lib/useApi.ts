@@ -248,9 +248,8 @@ export function quenBanXem(prefix: string, boDangBay = true) {
   for (const k of [...daXem.keys()]) if (khopTienTo(k, prefix)) daXem.delete(k);
 }
 
-/** OV-14a (F09): tải gặp 401 = phiên đã hết — App tải lại phiên (màn đăng nhập nếu hết thật), không coi như lỗi mạng. */
-const ngheHetPhien = new Set<() => void>();
-export function onHetPhien(f: () => void): () => void { ngheHetPhien.add(f); return () => { ngheHetPhien.delete(f); }; }
+/** OV-14a (F09): 401 báo hết phiên ngay trong `api.ts` (mọi lời gọi, kể cả ghi — LUU-HET-PHIEN); ở đây chỉ không toast "Chưa tải lại được". */
+export { onHetPhien } from './api.ts';
 
 type Ref<V> = { current: V };
 /** Thân effect tải của `useApi` — tách ra để phép kiểm gọi không cần React (OV-14a F06, F09). */
@@ -306,7 +305,7 @@ export function batDauTai<T>(path: string | null, b: {
       const loi = e instanceof ApiError ? e : new ApiError(500, String(e));
       b.setError(loi);
       b.setFetching(false);
-      if (loi.status === 401) ngheHetPhien.forEach((f) => f());
+      if (loi.status === 401) { /* hết phiên: `api.ts` đã báo App (hộp đăng nhập lại) */ }
       /* N37: 404 khi tải lại nền = đối tượng vừa bị xoá (Case / PA…) — nơi cha tải lại sẽ gỡ khối; "Thử lại" chỉ 404 lần nữa nên không báo. */
       else if (coDuLieu.current && loi.status !== 404) {
         loiNen.add(reload);

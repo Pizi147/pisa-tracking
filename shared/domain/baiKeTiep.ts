@@ -52,3 +52,10 @@ export function demBaiViec(rows: readonly HangDemBai[], o: { em: readonly number
     .flatMap((r) => r.cells.filter((c) => c.required && c.canEdit && (o.tuan == null || c.weekStart === o.tuan) && o.cot(c.skill)).map((c) => ({ c, mt: r.attemptNo })));
   return { con: ds.filter((x) => conThieuFt(x.c)).length, tong: ds.length, mt: [...new Set(ds.map((x) => x.mt))] };
 }
+
+/**
+ * GOPY-CON-BAI (chủ SP 03/12: "chấm xong 1 lượt, chưa chấm hết, web đã cho hoàn thành, tô xanh và ẩn cv"): việc chấm làm DẦN — lưu một ô KHÔNG phải
+ * xong việc. Panel báo danh sách "đã làm" (ẩn dòng / "✓ Đã lưu" / Vừa xong) chỉ khi đã có lần lưu VÀ số bài còn của việc về 0; còn bài thì dòng giữ nguyên,
+ * số "còn n / m" ở chân panel đổi tại chỗ, danh sách tải lại khi đóng panel (T8). Chưa biết số còn (`null`) → không báo.
+ */
+export const xongViecCham = (daLuu: boolean, con: number | null | undefined): boolean => daLuu && con === 0;

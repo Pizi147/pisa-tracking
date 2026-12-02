@@ -28,6 +28,7 @@ import { napHopSan } from './ui/lazyHop.tsx';
 /* TOC-DO-2511: thanh demo (bản chính không vẽ) và trang đăng nhập (chỉ khi chưa đăng nhập) ra mảnh riêng — gói đầu của người đã đăng nhập nhẹ hơn. */
 const DemoBar = lazyTai(() => import('./modules/platform/DemoBar.tsx').then((m) => ({ default: m.DemoBar })));
 const WelcomePage = lazyTai(() => import('./modules/platform/WelcomePage.tsx'));
+const HopDangNhapLai = lazyTai(() => import('./modules/platform/WelcomePage.tsx').then((m) => ({ default: m.HopDangNhapLai })));
 
 /**
  * Hotfix 15/10 (L4): lỗi render bất kỳ trong trang → câu lỗi + Tải lại thay vì màn tối; console ghi mã để đối chiếu khi chủ SP gửi ảnh.
@@ -296,10 +297,15 @@ export default function App() {
   useEffect(() => onLoiTaiLai(() => toast.push('error', t('Chưa tải lại được'), {
     key: 'tai-lai-loi', ms: 10_000, hanhDong: { nhan: t('Thử lại'), onBam: thuLaiNen },
   })), [toast]);
-  /* OV-14a (F09): tải gặp 401 → hỏi lại phiên MỘT lần (nhiều khối cùng 401 không gọi chồng); hết thật thì về màn đăng nhập, ô đang gõ tự gửi lưu / giữ nháp. */
+  /* OV-14a (F09) + LUU-HET-PHIEN: tải / ghi gặp 401 → hỏi lại phiên MỘT lần (nhiều khối cùng 401 không gọi chồng); hết thật thì GIỮ trang + chữ đang gõ,
+     hiện hộp đăng nhập lại (`session.hetPhien`). Đã biết hết phiên → 401 sau chỉ mở lại hộp (người dùng lỡ đóng), không hỏi máy chủ nữa. */
   const dangHoiPhien = useRef(false);
+  const [anHopPhien, setAnHopPhien] = useState(false);
+  const hetPhienRef = useRef(false);
+  hetPhienRef.current = !!session?.hetPhien;
   useEffect(() => onHetPhien(() => {
-    if (dangHoiPhien.current) return;
+    setAnHopPhien(false);
+    if (dangHoiPhien.current || hetPhienRef.current) return;
     dangHoiPhien.current = true;
     void reload().finally(() => { dangHoiPhien.current = false; });
   }), [reload]);
@@ -396,6 +402,7 @@ export default function App() {
       {!banChinh && <div className="contents print:hidden"><Suspense fallback={null}><DemoBar /></Suspense></div>}
       {/* CHAN-ROI-NHAP-2: bộ chặn rời trang DUY NHẤT (router chỉ giữ một) — trang / panel còn nháp ghi nguồn vào kho, hộp hỏi vẽ ở đây. */}
       <ChanRoiNhapGoc />
+      {session.hetPhien && !anHopPhien && <Suspense fallback={null}><HopDangNhapLai onClose={() => setAnHopPhien(true)} /></Suspense>}
       {/* PR-PH: mất kết nối khi tải lại phiên KHÔNG phải đăng xuất — giữ nguyên màn, chỉ báo và cho thử lại. */}
       {(session.loiKetNoi || matMang) && (
         <div role="status" className="shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-3 sm:px-4 py-2 text-xs"

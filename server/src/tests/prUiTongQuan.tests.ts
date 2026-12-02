@@ -42,7 +42,7 @@ export async function runPrUiTongQuanTests(t: any) {
     for (const p of [P.mbManager, P.admin]) {
       const r: any = myWork(p, { nguoi: 'tat-ca', tachCuaToi: true });
       const qh = d.quaHanCuaGv(r.dong);
-      const cv = d.demDongViec(r.dong.filter((x: any) => !x.mine)).quaHan;
+      const cv = d.demDongViec(r.dong.filter((x: any) => d.khopNguoiViec(x, 'gv'))).quaHan;   // "Của GV" bỏ việc của quản lý (`ownerQl`)
       assert(qh.length === cv, `GV quá hạn ${qh.length} ≠ Công việc "Của GV" ${cv}`);
       const nhom = d.nhomTheoGv(qh);
       assert(nhom.reduce((s: number, g: any) => s + g.viec.length, 0) === qh.length, 'Σ việc theo GV ≠ tổng');
