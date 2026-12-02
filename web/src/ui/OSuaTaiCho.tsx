@@ -39,10 +39,10 @@ export function OSuaTaiCho({ giaTri, nhan, rong = 'w-full', toiDa = 500, chiXem 
   if (!sua) {
     return (
       <button ref={nutSua} type="button" aria-label={`${t('Sửa')} ${nhan}`} title={t('Sửa')} onClick={() => { setV(goc); setGocMo(goc); setSua(true); }}
-        className={`group -ml-1 flex w-[calc(100%+0.25rem)] items-center gap-1.5 rounded-md border px-2 py-1 text-left text-sm hover:bg-[color:var(--accent-soft)] focus-visible:bg-[color:var(--accent-soft)] max-sm:min-h-[44px] ${goc ? 'border-transparent text-slate-100' : 'border-dashed text-accent'}`}
-        style={goc ? undefined : { borderColor: 'var(--line-strong)' }}>
-        {/* N136: có giá trị = chữ gạch chân nét đứt (như `.sd`), không khung như ô nhập; trống giữ khung đứt "Chưa có". */}
-        <span className={`min-w-0 break-words ${goc ? 'underline decoration-dashed decoration-[color:var(--o-nhap-vien)] underline-offset-4' : ''}`}>{goc || trong || t('Chưa có')}</span>
+        className={`group -ml-1 flex w-[calc(100%+0.25rem)] items-center gap-1.5 rounded-md border px-2 py-1 text-left text-sm hover:!border-[color:var(--accent)] max-sm:min-h-[44px] ${goc ? 'text-slate-100' : 'border-dashed text-accent'}`}
+        style={{ borderColor: 'var(--o-nhap-vien)', background: 'var(--o-nhap-nen)' }}>
+        {/* N136: bấm là sửa = ô nền khác + viền rõ (như `.sd`); trống giữ khung đứt "Chưa có". */}
+        <span className="min-w-0 break-words">{goc || trong || t('Chưa có')}</span>
         <span aria-hidden className="text-xs text-slate-500 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">✎</span>
       </button>
     );

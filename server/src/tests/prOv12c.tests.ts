@@ -165,7 +165,7 @@ export async function runPrOv12cTests(t: YThucTestKit) {
       const daXacNhan = ca !== 'xoa';
       dung(luot);
       diem(luot, 'listening', 5); diem(luot, 'reading', 7); diem(luot, 'writing1', 7); diem(luot, 'writing2', 7);
-      attempts.saveScore(QL, luot, 'speaking', { noShow: true }, TRONG);   // S dời tuần → chốt, L dưới kỳ vọng
+      attempts.setSkillSkip(QL, luot, 'speaking', true, 'Không mock lại');   // N134: chốt nhờ bỏ S (dời tuần không còn là chốt), L dưới kỳ vọng
       const c = caseCua(luot)[0];
       assert(c && c.status !== 'done', 'phải có Case L sau chốt');
       const pa = one(`SELECT * FROM case_interventions WHERE case_id = ? AND preset = 1`, c.id);
@@ -173,6 +173,7 @@ export async function runPrOv12cTests(t: YThucTestKit) {
       /* GV đính bằng chứng vào PA quy chế chưa xác nhận — xoá Case sẽ mất tệp, nên giữ. */
       if (ca === 'tep') conn.prepare(`INSERT INTO attachments (owner_type, owner_id, kind, url, display_name, uploaded_by, created_at)
         VALUES ('case_intervention', ?, 'link', 'https://vd.test/a', 'Ảnh bài', ?, ?)`).run(pa.id, QL.userId, new Date().toISOString());
+      attempts.setSkillSkip(QL, luot, 'speaking', false, null);
       diem(luot, 'speaking', 7, { today: BU });   // (5 + 7 + 7 + 7) / 4 = 6.5 ≥ 6.5
       const sau = one('SELECT * FROM sos_cases WHERE id = ?', c.id);
       if (!daXacNhan) {

@@ -425,11 +425,10 @@
     .cs-than .fld > dd { padding: 2px 0 8px; min-height: 0; }
   }
   .sd { appearance: none; display: inline-flex; align-items: center; gap: 10px; min-height: 36px; max-width: 100%; margin: 0; padding: 5px 10px; border-radius: 8px;
-    border: 1px solid transparent; background: transparent; color: var(--text); font-size: 14px; font-weight: 500; line-height: 1.45; text-align: left; cursor: pointer; }
-  /* N136 (chủ SP 03/12): giá trị "bấm là sửa" KHÔNG mang dáng ô nhập (trước nền --surface-2 + viền như ô) — chữ gạch chân nét đứt + dấu ✎ / ▾;
-     rê / focus bàn phím = nền nhấn nhạt. Ô nhập thật mới có nền lõm + viền rõ. */
-  .sd > span:not(.sr-only) { text-decoration: underline dashed var(--o-nhap-vien); text-decoration-thickness: 1px; text-underline-offset: 4px; }
-  .sd:hover, .sd:focus-visible { background: var(--accent-soft); border-color: transparent; }
+    border: 1px solid var(--o-nhap-vien); background: var(--o-nhap-nen); color: var(--text); font-size: 14px; font-weight: 500; line-height: 1.45; text-align: left; cursor: pointer; }
+  /* N136 (chủ SP 03/12, sửa lại cùng ngày: "đừng gạch chân… ô màu khang khác một chút và viền rõ là được"): giá trị bấm là sửa = ô như ô nhập
+     (nền --o-nhap-nen, viền --o-nhap-vien) + ✎ / ▾; rê / focus viền nhấn. Chữ chỉ đọc không khung, không nền. */
+  .sd:hover, .sd:focus-visible { border-color: var(--accent); }
   .sd .ic-sd { width: 14px; height: 14px; flex: none; color: var(--text-faint); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .sd:hover .ic-sd, .sd:focus-visible .ic-sd { color: var(--accent); }
   .sd .ban { font-size: 13px; font-weight: 500; color: var(--text-faint); }
@@ -437,15 +436,15 @@
   .sd.chu .ic-sd { margin-top: 4px; margin-left: auto; }
   .sd.mo-o { border-color: var(--accent); background: var(--o-nhap-nen); box-shadow: 0 0 0 1px var(--accent); }
   .sd.tieu { font-size: 16px; font-weight: 700; line-height: 1.35; margin-left: -10px; border-color: transparent; background: transparent; }
-  .sd.tieu:hover, .sd.tieu:focus-visible { border-color: transparent; background: var(--accent-soft); }
+  .sd.tieu:hover, .sd.tieu:focus-visible { border-color: var(--o-nhap-vien); background: var(--o-nhap-nen); }
   .o-trong { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px dashed var(--o-nhap-vien);
     background: var(--o-nhap-nen); color: var(--text-faint); font-size: 14px; text-align: left; cursor: text; }
   .o-trong.viec-toi { border: 1px solid var(--accent); box-shadow: 0 0 0 1px var(--accent); color: var(--text-dim); }
   .nhan-viec { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 4px; background: var(--accent-soft); color: var(--accent);
     font-size: 12px; font-weight: 700; white-space: nowrap; }
   .o-mo { width: 100%; display: grid; gap: 6px; }
-  .o-mo textarea, .o-mo input { width: 100%; border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent); }
-  .o-mo.loi textarea, .o-mo.loi input { border-color: var(--cs-bad) !important; box-shadow: 0 0 0 1px var(--cs-bad); }
+  .o-mo textarea, .o-mo input:not([type="checkbox"]) { width: 100%; border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent); }
+  .o-mo.loi textarea, .o-mo.loi input:not([type="checkbox"]) { border-color: var(--cs-bad) !important; box-shadow: 0 0 0 1px var(--cs-bad); }
   .o-mo .duoi-o { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--text-faint); }
   .o-mo .duoi-o .dem-chu { margin-left: auto; }
   .dem-chu { font-size: 12px; font-weight: 500; color: var(--text-faint); font-variant-numeric: tabular-nums; }
@@ -2508,12 +2507,11 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .vb-nd { display: block; width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: none; font-size: 14px; line-height: 1.5;
     color: var(--text); text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
   .vb-nd.trong { color: var(--text-faint); }
-  /* N136 + N97: khối chữ bấm là sửa — gạch chân nét đứt như `.sd`, rê / focus nền nhấn nhạt; khối chỉ đọc chỉ có khung mảnh --line, không nền. */
-  .vb-nd.bam { cursor: text; text-decoration: underline dashed var(--o-nhap-vien); text-decoration-thickness: 1px; text-underline-offset: 4px; }
-  .vb-nd.bam:hover, .vb-nd.bam:focus-visible { border-color: var(--line-strong); background: var(--accent-soft); }
-  /* Trống ("Ghi kết quả…") = chỗ mời gõ → dáng ô nhập (nền lõm, viền rõ, chữ gợi ý), không gạch chân. */
-  .vb-nd.bam.trong { text-decoration: none; background: var(--o-nhap-nen); border-color: var(--o-nhap-vien); color: var(--o-nhap-goi-y); }
-  .vb-nd.bam.trong:hover { background: var(--o-nhap-nen); border-color: var(--accent); }
+  /* N136 + N97: khối chữ bấm là sửa = dáng ô nhập (nền lõm, viền rõ, không gạch chân); rê viền nhấn. Khối chỉ đọc chỉ khung mảnh --line, không nền. */
+  .vb-nd.bam { cursor: text; background: var(--o-nhap-nen); border-color: var(--o-nhap-vien); }
+  .vb-nd.bam:hover { border-color: var(--accent); }
+  /* Trống ("Ghi kết quả…"): chữ gợi ý. */
+  .vb-nd.bam.trong { color: var(--o-nhap-goi-y); }
   .vb-nd.bam:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   /* N126 ② (mockup v30 `.vb.sua` · `.vb-thanh`): ô soạn có định dạng — viền nhấn + vòng mờ, thanh B · I · U · • · link dính DƯỚI ô, Huỷ · Lưu bên phải. */
   .vb-soan { display: grid; min-width: 0; }

@@ -2471,6 +2471,8 @@ export const TRAN_GHI_LO = {
   hoanTacXacNhanCaseS: 103,   // đo 79 câu (~40 là `caseDetail` trả về) → max(79 + 10, ⌈79 × 1,3⌉)
   /** RKC-2b ③: POST /interventions/:id/result lần đầu trên PA quy chế chờ = Xác nhận PA + ghi KQ (một giao dịch) · PATCH /cases/:id trên Case chưa xác nhận = Xác nhận Case. */
   ghiKqXacNhanNgam: 153,   // đo 117 câu (riêng hai bước 194) → max(117 + 10, ⌈117 × 1,3⌉)
+  /** MO-TA-CHUNG (góp ý GV 03/12 A): PATCH /cases/:id Mô tả Case MT + `dungChung` 1 Case cùng HV + lượt (một giao dịch), trả Case; đo trong prMoTaChung MTC-4. */
+  moTaChung: 120,   // đo 02/12 (seed): lưu riêng 83 câu · kèm 1 Case 92 câu (gọi lần hai riêng: 83 + 83) → max(92 + 10, ⌈92 × 1,3⌉)
   suaCaseXacNhan: 132,   // đo 101 câu → max(101 + 10, ⌈101 × 1,3⌉)
   /** BO-QUA-XEP-MT: POST /my-work/bo-qua — đọc lại MỘT PA (câu `moc:` + id), kiểm quyền, ghi 3 cột + nhật ký trong một giao dịch. */
   boQuaViec: 20,   // trần đặt trước khi đo — sửa theo số đo

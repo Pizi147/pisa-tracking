@@ -104,7 +104,7 @@ function ThanLop({ n, onDaLuu, onHet, gvChamCot }: {
   const cho = n.rows.filter((r) => r.cho || choLucMo.has(r.attemptId));
   const daCo = n.rows.filter((r) => !r.cho && !choLucMo.has(r.attemptId))
     .map((r) => {
-      const ten = r.cell.gvCham?.ten ?? r.cell.enteredByName;
+      const ten = r.cell.gvCham?.ten;   // GOPY-S (N42): chỉ người chấm đã ghi — người nhập không phải người chấm
       return { ...r, phu: ten ? t('GV chấm: {ten}', { ten }) : null };   // N104 (chủ SP 01/12): bỏ giờ chấm (+ cột Kết quả — `anKetQua`)
     });
   const sua = n.rows.some((r) => suaDuoc(r.cell));

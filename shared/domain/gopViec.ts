@@ -109,21 +109,26 @@ export const demBai = (ds: readonly Pick<ViecGopDuoc, 'soBai' | 'baiQuaHan' | 'u
 });
 const nang = (u: ViecGopDuoc['urgency']) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
 /**
- * CV-M1 (N109 ⑤, thay N105 "Khẩn → quá hạn → lớp"): THỨ TỰ DÒNG — việc Chấm Speaking chung đầu (OV-14c) → Khẩn → theo lớp (`soSanhLop`; dòng không lớp cuối) →
- * trong lớp quá hạn → hôm nay → hạn sớm (không hạn cuối). Việc cùng lớp đứng liền. MỘT hàm cho máy chủ (`dong`) và mục ở web (`chiaMucTab`).
+ * N135 (chủ SP 03/12, SỬA thứ tự N109 ⑤): THỨ TỰ DÒNG mọi mục — việc Chấm Speaking chung đầu (OV-14c) → Khẩn → quá hạn → hạn sớm (không hạn cuối) → cùng hạn theo lớp
+ * (`soSanhLop`, tên kiểu Việt N123; dòng không lớp cuối) → HV. Gộp dòng (N109 ⑤) giữ — dòng gộp đứng theo hạn của nó. MỘT hàm cho máy chủ (`dong`) và mục ở web (`chiaMucTab`).
  */
-type DongXep = { key: string; urgency: string; due: string | null; classCode?: string | null; cn?: number | null; khan?: boolean; con?: readonly { khan?: boolean }[] | null };
+type DongXep = { key: string; urgency: string; due: string | null; classCode?: string | null; cn?: number | null; khan?: boolean; con?: readonly { khan?: boolean }[] | null;
+  studentName?: string | null };
+/** N135: Khẩn → quá hạn → hạn sớm (không hạn cuối) — phần đầu chung của mọi thứ tự dòng. */
+const theoHan = (a: Pick<DongXep, 'urgency' | 'due' | 'khan' | 'con'>, b: Pick<DongXep, 'urgency' | 'due' | 'khan' | 'con'>) =>
+  Number(laKhan(b)) - Number(laKhan(a)) || Number(b.urgency === 'overdue') - Number(a.urgency === 'overdue') || (a.due ?? '9999').localeCompare(b.due ?? '9999');
 const lopXep = (a: DongXep, b: DongXep) => (a.classCode ? (b.classCode ? soSanhLop({ code: a.classCode, branchId: a.cn }, { code: b.classCode, branchId: b.cn }) : -1) : b.classCode ? 1 : 0);
 export const soSanhDongViec = (a: DongXep, b: DongXep): number =>
-  Number(b.key === KHOA_CHAM_SPEAKING) - Number(a.key === KHOA_CHAM_SPEAKING) || Number(laKhan(b)) - Number(laKhan(a)) || lopXep(a, b)
-  || nang(a.urgency as ViecGopDuoc['urgency']) - nang(b.urgency as ViecGopDuoc['urgency']) || (a.due ?? '9999').localeCompare(b.due ?? '9999');
+  Number(b.key === KHOA_CHAM_SPEAKING) - Number(a.key === KHOA_CHAM_SPEAKING) || theoHan(a, b) || lopXep(a, b)
+  || (a.studentName && b.studentName ? soTenViet(a.studentName, b.studentName) : 0);
 /**
- * VH-2 (V5) + N105 / N109 ⑤: mục "Việc được giao" — Khẩn đầu (như mọi mục), rồi nhóm của việc Vận hành theo thứ tự Head sắp ("Không phân loại" cuối), trong nhóm giữ
- * thứ tự máy chủ (hạn). #2605 lệch 2: trước đây xếp nhóm trước, việc Khẩn đứng sau việc quá hạn của nhóm đầu.
+ * VH-2 (V5) + N135: mục "Việc được giao" — Khẩn → quá hạn → hạn sớm (như mọi mục), cùng hạn thì nhóm của việc Vận hành theo thứ tự Head sắp ("Không phân loại"
+ * cuối), rồi thứ tự máy chủ.
  */
-export function xepViecDuocGiao<T extends { khan?: boolean; con?: readonly { khan?: boolean }[] | null; nhomViec?: { id: number; thuTu: number } | null }>(ds: readonly T[]): T[] {
+export function xepViecDuocGiao<T extends { urgency?: string; due?: string | null; khan?: boolean; con?: readonly { khan?: boolean }[] | null; nhomViec?: { id: number; thuTu: number } | null }>(ds: readonly T[]): T[] {
   return ds.map((x, i) => [x, i] as const)
-    .sort(([a, i], [b, j]) => Number(laKhan(b)) - Number(laKhan(a)) || (a.nhomViec?.thuTu ?? Infinity) - (b.nhomViec?.thuTu ?? Infinity)
+    .sort(([a, i], [b, j]) => theoHan({ urgency: a.urgency ?? '', due: a.due ?? null, khan: a.khan, con: a.con }, { urgency: b.urgency ?? '', due: b.due ?? null, khan: b.khan, con: b.con })
+      || (a.nhomViec?.thuTu ?? Infinity) - (b.nhomViec?.thuTu ?? Infinity)
       || (a.nhomViec?.id ?? 0) - (b.nhomViec?.id ?? 0) || i - j).map(([x]) => x);
 }
 const sapViec = (a: ViecGopDuoc, b: ViecGopDuoc) =>
