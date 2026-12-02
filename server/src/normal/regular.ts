@@ -826,7 +826,10 @@ export function saveRegularScore(
 
     capNhatConOCho([attemptId]);   // TD7b: nhập / sửa / xoá điểm số câu đúng đổi ô chờ
     refreshRegularOutcome(p, attemptId);
-    return { score: after, result: regularResultOf(attemptId), ...(Object.keys(tuDong).length ? { tuDong } : {}),
+    /* Rà chặn cứng ④: điểm ĐÈ điểm khác → `diemCu` (số câu / tổng cũ) cho Hoàn tác ngắn ở web. */
+    const diemCu = coCu && (score ?? null) !== null && (existing!.raw_score !== score || (existing!.raw_total ?? null) !== (total ?? null))
+      ? { score: existing!.raw_score, total: existing!.raw_total ?? null } : null;
+    return { score: after, result: regularResultOf(attemptId), ...(Object.keys(tuDong).length ? { tuDong } : {}), ...(diemCu ? { diemCu } : {}),
       ...(o.hang ? { hang: hangLuoiThuong(p, attemptId, o.hang, today) } : {}) };
   });
 }

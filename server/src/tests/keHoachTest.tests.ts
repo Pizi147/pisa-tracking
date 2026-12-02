@@ -943,7 +943,7 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     assert(tuanCua(mt1.id, 'listening').w === '2028-03-20', `L vắng phải dời qua tuần MT2 sang 2028-03-20, đang ${tuanCua(mt1.id, 'listening').w}`);
   });
 
-  check('Rà chặn cứng ⑤ · nhập điểm sớm: tự dời về tuần này + trả `tuDong` để web báo; tuần này đã có MT khác → CHẶN (N130), không đổi gì', () => {
+  check('Rà chặn cứng ⑤ ④ · nhập điểm sớm: tự dời về tuần này + trả `tuDong` để web báo; tuần này đã có MT khác → CHẶN (N130); điểm đè điểm → `diemCu` cho Hoàn tác', () => {
     const em = emMoiFT('CC5 som');
     const x = week.ensurePeriod('2028-04-03'), y = week.ensurePeriod('2028-04-17'), z = week.ensurePeriod('2028-05-01');
     const mt1 = keHoachMod.xepMoi(P.mbManager, { studentId: em, attemptNo: 1, tuan: t4(x.id), force: true });
@@ -954,7 +954,15 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     const r = attemptsMod.saveScore(P.admin, mt2.id, 'listening', { rawScore: 30 }, '2028-04-19');
     assert(r.tuDong?.tuan && tuanCua(mt2.id, 'listening').w === y.weekStart, `tuần trống: tự dời về tuần này + báo tuDong, đang ${JSON.stringify(r.tuDong)}`);
     const r2 = attemptsMod.saveScore(P.admin, mt1.id, 'listening', { rawScore: 30 }, '2028-04-05');
-    assert(!r2.tuDong, 'tới tuần thi rồi: không có việc tự làm kèm');
+    assert(!r2.tuDong && !r2.diemCu, 'tới tuần thi rồi, ô trống: không có việc tự làm kèm, không Hoàn tác sửa');
+    /* Rà chặn cứng ④: điểm đè điểm → `diemCu` (lệnh trả về điểm cũ); gửi lại lệnh đó (kèm điểm lúc mở = điểm vừa lưu) = Hoàn tác. */
+    const r3 = attemptsMod.saveScore(P.admin, mt1.id, 'listening', { rawScore: 34 }, '2028-04-05');
+    assert(r3.diemCu?.rawScore === 30, `đè 30 → 34: diemCu ${JSON.stringify(r3.diemCu)}`);
+    attemptsMod.saveScore(P.admin, mt1.id, 'listening', { ...r3.diemCu, lyDo: 'Hoàn tác sửa điểm', diemLucMo: [34, r3.score.band, null, null, null, null] }, '2028-04-05');
+    assert((conn.prepare(`SELECT raw_score FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`).get(mt1.id) as any).raw_score === 30, 'Hoàn tác: về 30');
+    const w = attemptsMod.saveScore(P.admin, mt1.id, 'writing1', { criteria: [6, 6, 6, 6] }, '2028-04-05');
+    const w2 = attemptsMod.saveScore(P.admin, mt1.id, 'writing1', { criteria: [7, 6, 6, 6] }, '2028-04-05');
+    assert(!w.diemCu && JSON.stringify(w2.diemCu) === JSON.stringify({ criteria: [6, 6, 6, 6] }), `tiêu chí: ${JSON.stringify(w2.diemCu)}`);
   });
 
   check('Rà #2573 ① · N130 không lọt đường vòng: khôi phục kỹ năng vào tuần đã có MT khác → chặn; mở lại lượt huỷ mà tuần cũ đã có MT khác → lượt về "Chưa xếp"', () => {

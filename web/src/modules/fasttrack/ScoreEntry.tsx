@@ -207,6 +207,13 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
           () => void save(skill, r?.daCat ? { khoiPhuc: true } : { noShow: false }));
       }
       thongBaoTuDong(toast, `${attemptId}:${skill}`, ENTRY_SKILL_SHORT[skill as EntrySkill], tenHv, r?.tuDong);   // rà chặn cứng ⑤
+      /* Rà chặn cứng ④: điểm đè điểm cũ → Hoàn tác ngắn = gửi lại điểm cũ (`diemCu` máy chủ trả) qua cùng đường; điểm lúc mở = điểm vừa lưu (ai đổi tiếp thì hỏi). */
+      if (r?.diemCu && r.score) {
+        const s = r.score;
+        toast.hoanTac(t('Đã sửa {mon}{ai}', { mon: ENTRY_SKILL_SHORT[skill as EntrySkill], ai: tenHv ? ` · ${tenHv}` : '' }),
+          () => void save(skill, { ...r.diemCu, lyDo: 'Hoàn tác sửa điểm', diemLucMo: [s.raw_score, s.band, s.c1, s.c2, s.c3, s.c4].map((v: number | null | undefined) => v ?? null) }),
+          { key: `sua-diem:${attemptId}:${skill}` });
+      }
       if (r?.score && patch.noShow === undefined) setVuaLuu((v) => ({ ...v, [skill]: r.score }));
       tt.thanhCong(skill);
       onSaved?.(!!(r?.hang && hangLuoi?.thay(r.hang)));   // SAU vô hiệu gộp ở trên (mốc `banTu` của lưới ≥ mốc lần ghi)

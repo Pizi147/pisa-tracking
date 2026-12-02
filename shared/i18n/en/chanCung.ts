@@ -6,4 +6,5 @@ export const EN_CHAN_CUNG = {
   'bỏ huỷ': 'cancellation cleared',
   'dời về {tuan}': 'moved to {tuan}',
   'Đã lưu {mon}{ai} — {viec}': 'Saved {mon}{ai} — {viec}',
+  'Đã sửa {mon}{ai}': 'Changed {mon}{ai}',
 } as const;

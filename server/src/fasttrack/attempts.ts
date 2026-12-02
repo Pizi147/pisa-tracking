@@ -2745,7 +2745,12 @@ export function saveScore(
     refreshOutcome(p, attemptId, !!o.thiLai);
     const fresh = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
     /* TOC-PUT: hàng lưới tính TRONG giao dịch (bộ nhớ request còn ấm: điểm, lịch kỹ năng vừa đọc) — sổ nghĩa vụ ghi trước COMMIT không đổi gì hàng đọc. */
-    return { score: after, result: resultOf(fresh), attemptStatus: fresh.status, ...(Object.keys(tuDong).length ? { tuDong } : {}),
+    /* Rà chặn cứng ④: điểm ĐÈ điểm khác → trả lệnh trả về điểm cũ (`diemCu`, cùng dạng web gửi) — web có Hoàn tác ngắn (gửi lại qua đường này). */
+    const critCu = [before?.c1 ?? null, before?.c2 ?? null, before?.c3 ?? null, before?.c4 ?? null];
+    const diemCu = daCoDiem && hasValue && ((before?.raw_score ?? null) !== raw || (before?.band ?? null) !== band || critCu.some((v, i) => v !== crit[i]))
+      ? (before!.raw_score != null ? { rawScore: before!.raw_score } : critCu.some((v) => v != null) ? { criteria: critCu } : { band: before!.band })
+      : null;
+    return { score: after, result: resultOf(fresh), attemptStatus: fresh.status, ...(Object.keys(tuDong).length ? { tuDong } : {}), ...(diemCu ? { diemCu } : {}),
       ...(o.hang ? { hang: hangLuoiFt(p, attemptId, o.hang, today) } : {}) };
   });
 }
