@@ -576,7 +576,8 @@ function luotCua(it: WorkItem): string | null {
 /** N139 (chủ SP 03/12): MỘT dòng SOS — không lồng dòng việc con; việc của người xem ghi ngay ô chi tiết "Bạn: {việc}" / "Bạn: n việc" (bấm dòng mở việc chính, việc con là bước trong Tuyến). */
 function banLamSos(it: WorkItem): string | null {
   if (!it.key.startsWith('sos_cha:') || !it.mine) return null;
-  const ds = (it.con ?? []).filter((c) => c.mine).map((c) => dich((c as { conTen?: string }).conTen ?? c.tieuDe));
+  /* PTA rà #2663: tên ngắn — bỏ vai đầu tên ("GVCN meeting với HV" → "meeting với HV": "Bạn" đã là người làm), chữ đầu thường. */
+  const ds = (it.con ?? []).filter((c) => c.mine).map((c) => dich((c as { conTen?: string }).conTen ?? c.tieuDe).replace(/^(GVCN|GVBM|TVV|BPXL|GĐCN|CX|Head)\s+/, ''));
   return ds.length === 1 ? t('Bạn: {viec}', { viec: /^\p{Lu}\p{Ll}/u.test(ds[0]) ? ds[0].charAt(0).toLowerCase() + ds[0].slice(1) : ds[0] }) : ds.length ? t('Bạn: {n} việc', { n: ds.length }) : null;
 }
 function OChiTiet({ it, chu, diem, tenO, mk }: { it: WorkItem; chu: string; diem: ReturnType<typeof dongDiem>; /** Tên việc đã đứng ở ô HV (việc không lớp) — không lặp. */ tenO: boolean; /** Mục chứa dòng — tên mục không lặp trên dòng. */ mk: string }) {
@@ -590,7 +591,7 @@ function OChiTiet({ it, chu, diem, tenO, mk }: { it: WorkItem; chu: string; diem
   const kn = it.kyNang ?? [];
   /* Góp ý GV 03/12 C3 (v33 c3): mục Phương án — dòng mở đầu bằng việc cần làm (đậm), GV mới tìm thấy ngay chỗ Xác nhận PA. */
   const viec = it.group === 'xac_nhan_pa' ? (/^Chọn PA/.test(it.tieuDe) ? t('Chọn PA') : t('Xác nhận PA')) : it.group === 'no_plan' ? t('Thêm PA') : null;
-  const them = cha ? (it.conTong ? `· ${[t('Xong {n}/{m}', { n: it.conXong ?? 0, m: it.conTong }), banLamSos(it)].filter(Boolean).join(' · ')}` : '') : luot ? '' : chu.split(' · ')
+  const them = cha ? (it.conTong ? `· ${t('Xong {n}/{m}', { n: it.conXong ?? 0, m: it.conTong })}` : '') : luot ? '' : chu.split(' · ')
     .map((x) => (ten && /họp$/i.test(ten) ? x.replace(/^họp\s+/i, '') : x))   // chủ SP 03/12: "Kết quả họp · họp 26/11" → "Kết quả họp · 26/11"
     .filter((x) => x && x !== viec && !trungTenViec(ten, x) && x !== (mk && nhanMucCv(mk)) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');
   return (
@@ -600,6 +601,8 @@ function OChiTiet({ it, chu, diem, tenO, mk }: { it: WorkItem; chu: string; diem
       {luot && <b className="cv-luot">{luot}</b>}
       {tuan && <span className="cv-tuan">{tuan}</span>}
       {them && <span className="cv-them">{them}</span>}
+      {/* PTA rà #2663: "Bạn: …" là dòng phụ trong ô chi tiết (không cắt chữ khi hẹp) — lượt · tuần · Xong giữ một dòng. */}
+      {cha && banLamSos(it) && <span className="cv-ban">{banLamSos(it)}</span>}
       {kn.length > 0 && <span className="cv-kn-nhom">{kn.map((k) => <span key={k} className="cv-kn" title={TEN_KN[k] ?? k}>{k}</span>)}</span>}
     </span>
   );

@@ -2419,6 +2419,11 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cv-dau-nhap { display: inline-block; flex: none; width: 14px; height: 14px; border: 2px dashed var(--warn); border-radius: 50%; }
   /* Chi tiết (mockup `.kt`): tên ngắn · lượt đậm · tuần mờ chữ số · ô kỹ năng. */
   .cv-kt { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; vertical-align: middle; }
+  /* N139 (PTA rà #2663): dòng SOS — "Bạn: {việc}" xuống dòng phụ trong ô chi tiết, không cắt; lượt · tuần · Xong một dòng. */
+  .cvA-ct:has(.cv-ban) { white-space: normal; overflow: visible; }
+  .cvA-ct:has(.cv-ban) .cv-kt { flex-wrap: wrap; row-gap: 2px; }
+  .cv-kt .cv-ban { flex-basis: 100%; font-size: 13px; color: var(--text-dim); }
+  .cv-kt .cv-tuan, .cv-kt .cv-them { white-space: nowrap; }
   .cv-ten-viec, .cv-them { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .cv-ten-viec { color: var(--text); }
   .cv-luot { font-weight: 600; color: var(--text); }
