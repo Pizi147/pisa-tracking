@@ -118,6 +118,20 @@ export async function runPrN35Tests(t: any) {
     khong('web/src/modules/congViec/KhoiGiaoViec.tsx', /TRAN_MO_TA = 500|tran=\{(1000|2000)\}/);
     khong('web/src/modules/congViec/PanelViec.tsx', /tran=\{(1000|2000)\}/);
     khong('web/src/modules/congViec/MucViecCon.tsx', /toiDa=\{500\}/);
+    /* PTA 03/12: N138 gồm cả Mô tả xử lý / vi phạm, Ghi chú Bước tiếp / Thi thật, Nhận xét Tutor (Lý do giữ trần). */
+    khong('server/src/yThuc/xuLy.ts', /MO_TA_TOI_DA = 500/);
+    khong('server/src/yThuc/violations.ts', /'Mô tả vi phạm', 2000|'Mô tả riêng', 2000/);
+    khong('server/src/loTrinh/buocTiep.ts', /chuTuDo\(input\.ghiChu, 'Ghi chú', 2000\)/);
+    khong('server/src/loTrinh/thiThat.ts', /chuTuDo\(input\.ghiChu, 'Ghi chú', 1000\)/);
+    khong('server/src/cases/cases.ts', /chu\(b\.nhanXetTutor, 1000\)/);
+    khong('shared/domain/paDongBo.ts', /nhanXetTutor \?\? ''\)\.length > 1000/);
+    khong('server/src/tutors/trang.ts', /noiDung\.length > 1000/);
+    khong('web/src/modules/yThuc/XacNhanXuLyPanel.tsx', /MO_TA_TOI_DA = 500|\{moTa\.trim\(\)\.length\} \/ \{MO_TA_TOI_DA\}/);
+    khong('web/src/modules/yThuc/RecordViolationPanel.tsx', /maxLength=\{2000\}/);
+    khong('web/src/modules/congViec/PanelTraLai.tsx', /name="mo-ta" rows=\{3\} maxLength=\{2000\}/);
+    khong('web/src/modules/congViec/PanelSauThi.tsx', /maxLength=\{2000\}[^\n]*value=\{ghiChu\}/);
+    khong('web/src/modules/cases/BuoiTutorO.tsx', /maxLength=\{1000\} value=\{b\.nhanXetTutor/);
+    khong('web/src/modules/tutor/PanelTutor.tsx', /toiDa: 1000|maxLength=\{1000\}/);
     khong('web/src/modules/worklist/MgmtTasksPage.tsx', /TRAN_MO_TA = 500|tran=\{1000\}|maxLength=\{2000\} value=\{note\}/);
     khong('web/src/modules/congViec/PanelBaoPhTvv.tsx', /toiDa=\{2000\}/);
     khong('web/src/modules/congViec/PanelMeeting.tsx', /toiDa=\{2000\}|maxLength=\{2000\}/);

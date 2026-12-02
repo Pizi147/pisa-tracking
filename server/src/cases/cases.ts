@@ -4624,7 +4624,7 @@ function phanTutorNhap(input: { soBuoi?: unknown; buoiDuKien?: unknown; buoi?: u
     return {
       tutorId: b.tutorId ?? null, gvId: b.gvId ?? null, soBuoi: b.soBuoi ?? null, tutor: chu(b.tutor, 100), nhanXet: chu(b.nhanXet, 1000),
       hinhThuc: b.hinhThuc ?? null, chuanBi: b.chuanBi ?? null, taiLieu: b.taiLieu ?? null, feedbackGv: b.feedbackGv ?? null, danhGia: b.danhGia ?? null,
-      nhanXetTutor: chu(b.nhanXetTutor, 1000) || null,
+      nhanXetTutor: chu(b.nhanXetTutor, TRAN_CHU_DAI) || null,
     };
   });
   return { ...(soBuoi != null ? { soBuoi } : {}), ...(buoiDuKien != null ? { buoiDuKien } : {}), ...(buoi.length ? { buoi } : {}) };
@@ -4639,7 +4639,7 @@ function chuKetQuaTuan(p: Principal, iv: any, c: any, input: {
   nguoiDay?: { performerUserId?: number | null; performerName?: string | null } | null;
 }, cu = false) {
   const remainingIssue = String(input.remainingIssue ?? '').trim() || null;
-  if (remainingIssue && remainingIssue.length > TRAN_CHU_DAI) throw badRequest(`Vấn đề còn tồn / Ghi chú tối đa ${TRAN_CHU_DAI} ký tự.`);
+  if (remainingIssue && remainingIssue.length > TRAN_CHU_DAI) throw loi(400, 'Vấn đề còn tồn / Ghi chú tối đa {n} ký tự.', { n: TRAN_CHU_DAI });
   /* PR-PA (§8): PA có Số buổi → Số buổi tuần này bắt buộc (0–60). PA không Số buổi: không lưu số.
      PR-CT2: Người dạy tuần này KHÔNG bắt buộc; có thì vẫn kiểm (tài khoản đang làm việc / tên ngoài). */
   const coDem = coSoBuoiKy({ kind: iv.kind, soBuoi: iv.so_buoi ?? null, cu });   // OV-12h: mọi PA Tutor có ô này

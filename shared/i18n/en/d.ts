@@ -724,7 +724,7 @@ const EN_D_LOI = {
   'Điều chỉnh hoặc thay phương án thì phải ghi Lý do.': 'Adjusting or replacing a PA needs a reason.',
   'Xin hỗ trợ Head thì ghi rõ cần Head giúp gì, ít nhất {n} ký tự.': 'Say what you need from the Head, at least {n} characters.',
   'Kết quả cuối của bổ trợ miễn phí thì nhập Mini Test (% và ngày làm).': 'A free extra class\'s final result needs the Mini Test (% and date).',
-  'Vấn đề còn tồn / Ghi chú tối đa 500 ký tự.': 'Open issues / Notes: max 500 characters.',
+  'Vấn đề còn tồn / Ghi chú tối đa {n} ký tự.': 'Open issues / Notes: max {n} characters.',
   'Không tìm thấy lần ghi kết quả PA.': 'PA result not found.',
   'Chỉ người đã ghi lần này hoặc Head sửa được.': 'Only whoever recorded it or a Head can edit it.',
   'Chỉ sửa được lần ghi gần nhất của PA — lần này đã có lần ghi sau.': 'Only the PA\'s latest result can be edited — a later one exists.',

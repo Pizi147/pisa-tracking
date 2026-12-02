@@ -158,7 +158,7 @@ export const EN_TUB = {
   'Kỹ năng là L, R, W1, W2, S.': 'Skills are L, R, W1, W2, S.',
   'Tutor đã có buổi dạy — không xoá được. Dùng kết luận "Ngừng hợp tác".': 'This tutor has sessions — cannot delete. Use the conclusion "Stopped working together".',
   'Chọn Kết luận: Ổn · Cần cải thiện · Ngừng hợp tác.': 'Choose a conclusion: OK · Needs improvement · Stopped working together.',
-  'Nhận xét tối đa 1000 ký tự.': 'Comment up to 1000 characters.',
+  'Nhận xét tối đa {n} ký tự.': 'Comment up to {n} characters.',
   'Không tìm thấy nhận xét.': 'Comment not found.',
   'Chỉ người ghi sửa / xoá được nhận xét này.': 'Only the author can edit / delete this comment.',
   'Quá 24 giờ — không sửa / xoá được nữa. Ghi nhận xét mới.': 'Over 24 hours — can no longer edit / delete. Write a new comment.',

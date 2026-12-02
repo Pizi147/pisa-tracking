@@ -106,12 +106,12 @@ export async function runPrUiCvTvvTests(t: any) {
       const y = bp.xemViecBaoPh(a, v.viecId);
       assert(y.thuHoiCho?.lyDo === 'Nhầm ngày' && y.trangThai === 'xong' && y.lan.length === 1, JSON.stringify({ t: y.thuHoiCho, tt: y.trangThai }));
     }));
-    await checkAsync('UICV-5 · Sau thi ②: ghi chú bước tiếp lưu cùng lựa chọn (buoc_tiep_json + nhật ký); > 2000 ký tự → 400, không ghi', () => thu(() => {
+    await checkAsync('UICV-5 · Sau thi ②: ghi chú bước tiếp lưu cùng lựa chọn (buoc_tiep_json + nhật ký); N138: > trần kỹ thuật → 400, không ghi', () => thu(() => {
       const em = moiEm(tvvMoi());
       const cy = (conn.prepare("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'").get(em) as any).id as number;
       thiThat.datKetQuaThiThat(P.admin, cy, { ngayThi: TODAY, l: 7, r: 6.5, w: 6, s: 6.5 });
       let ma: number | null = null;
-      try { buocTiep.chonBuocTiep(P.mbManager, cy, { chon: 'tam_dung', ghiChu: 'x'.repeat(2001) }); } catch (e: any) { ma = e?.status ?? -1; }
+      try { buocTiep.chonBuocTiep(P.mbManager, cy, { chon: 'tam_dung', ghiChu: 'x'.repeat(10_001) }); } catch (e: any) { ma = e?.status ?? -1; }
       assert(ma === 400 && !(conn.prepare('SELECT buoc_tiep FROM learning_cycles WHERE id = ?').get(cy) as any).buoc_tiep, `quá dài: ${ma}`);
       buocTiep.chonBuocTiep(P.mbManager, cy, { chon: 'tam_dung', ghiChu: '  Mẹ HV xin nghỉ 1 tháng  ' });
       const r = conn.prepare('SELECT buoc_tiep, buoc_tiep_json FROM learning_cycles WHERE id = ?').get(cy) as any;
