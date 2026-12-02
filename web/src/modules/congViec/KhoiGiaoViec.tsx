@@ -6,7 +6,7 @@ import { useSession } from '../../lib/session.tsx';
 import { DongHan } from '../../ui/DongHan.tsx';
 import { HanBam } from '../../ui/HanBam.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
-import { BaoDuongCha, NUT_DONG, useBaoDangSua } from '../../ui/KhungPanel.tsx';
+import { BaoDuongCha, BaoMucDau, NUT_DONG, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
@@ -340,7 +340,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
 /**
  * CV-2 (N100, N97, N102, N112 — mockup v30 `.vb`): BA KHỐI CHỮ của panel việc — Mô tả việc chính (việc con của "SOS · {HV}": gập một dòng, bấm mở) · Mô tả việc con
  * (hoặc Mô tả việc chính khi việc tự là việc chính) · Kết quả / ghi chú (chỉ việc có nút trạng thái). Một đường lưu `PUT /giao-viec/:loai/:id/chu` (so-và-đổi, 409 khi
- * người khác vừa sửa). Mô tả rỗng không vẽ khối — chỉ "+ Thêm mô tả" (N97: không khối rỗng).
+ * người khác vừa sửa). Mô tả rỗng không vẽ khối — "Thêm mô tả" ở ⋯ đầu panel (N97: không khối rỗng; N137).
  */
 type KhoiChuKey = 'mo_ta' | 'ket_qua' | 'mo_ta_chinh';
 function KhoiChu({ g, tenHv, moTaMacDinh, sauMoTa, dongCha, daDoi, reload, moKq = 0, chanKq }: { g: KhoiGv; tenHv?: string; moTaMacDinh?: string | null; sauMoTa?: ReactNode; dongCha?: boolean; daDoi: (g: KhoiGv) => void; reload: () => void;
@@ -356,6 +356,14 @@ function KhoiChu({ g, tenHv, moTaMacDinh, sauMoTa, dongCha, daDoi, reload, moKq 
   const ten = g.tuyen?.cha?.ten ?? (tenHv ? `SOS · ${tenHv}` : 'SOS');   // "SOS · {HV}" (máy chủ)
   const moViec = useContext(MoViecBuoc);
   const moCha = dongCha && vc ? moViec?.({ loai: 'sos_cha', id: vc.attemptId }) ?? null : null;
+  /* N137 (PTA 03/12): panel việc đơn không còn link "+ Thêm mô tả" — việc chưa có mô tả thì "Thêm mô tả" nằm ở ⋯ đầu panel. */
+  const baoMucDau = useContext(BaoMucDau);
+  const canThem = !moTa && !moTaMacDinh && !themMoTa && !!g.coTheSuaMoTa && g.mo;
+  useEffect(() => {
+    if (!baoMucDau || !canThem) return undefined;
+    baoMucDau('mo-ta', { key: 'mo-ta', nhan: t('Thêm mô tả'), onChon: () => setThemMoTa(true) });
+    return () => baoMucDau('mo-ta', null);
+  }, [baoMucDau, canThem]);
   const chuCha = vc?.conTong ? `${t('Phối hợp SOS')} · ${t('Xong {n}/{m}', { n: vc.conXong ?? 0, m: vc.conTong })}` : t('Phối hợp SOS');
   return (
     <>
@@ -376,7 +384,7 @@ function KhoiChu({ g, tenHv, moTaMacDinh, sauMoTa, dongCha, daDoi, reload, moKq 
       {(moTa || themMoTa || moTaMacDinh)
         ? <OChu nhan={vc ? t('Mô tả việc con') : g.viecCon?.length ? t('Mô tả việc chính') : t('Mô tả')} chu={moTa} macDinh={moTaMacDinh} suaDuoc={g.coTheSuaMoTa} tran={TRAN_MO_TA} moSan={themMoTa && !moTa}
             placeholder={t('Cần làm gì, lưu ý gì')} onLuu={luu('mo_ta', moTa)} onTaiLai={reload} onXong={() => setThemMoTa(false)} />
-        : g.coTheSuaMoTa && g.mo && <button type="button" className="link w-fit min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => setThemMoTa(true)}>{t('+ Thêm mô tả')}</button>}
+        : canThem && !baoMucDau && <button type="button" className="link w-fit min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => setThemMoTa(true)}>{t('+ Thêm mô tả')}</button>}
       {sauMoTa}
       {g.hoanThanh && (
         <div data-o-kq className="contents"><OChu key={moKq} moSan={moKq > 0 && !!g.coTheSuaKetQua} loiTu={chanKq} nhan={t('Kết quả / ghi chú')} chu={g.ketQua?.noiDung ?? null} suaDuoc={!!g.coTheSuaKetQua} tran={1000} luc={g.ketQua?.suaLuc ?? null}

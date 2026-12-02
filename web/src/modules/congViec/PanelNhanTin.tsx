@@ -54,6 +54,8 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   const ngCanh = nt ? (nt.loai === 'doi_gv'
     ? [t('{n} môn', { n: nt.doi.length }), nt.doi[0] ? t('từ {tuan}', { tuan: tuanLich(nt.doi[0].hieuLuc, hn) }) : null].filter(Boolean).join(' · ')
     : [t('{n} HV', { n: nt.em.length }), tuanVao.length === 1 ? t('vào {tuan}', { tuan: tuanLich(tuanVao[0], hn) }) : null].filter(Boolean).join(' · ')) : null;
+  /* N137: Mô tả điền sẵn = thông tin cần nắm (việc đơn: Mô tả + xác nhận đã nắm). */
+  const moTaNt = nt ? t('Nắm thông tin {loai} của {lop}: {chi}.', { loai: loaiChu!.toLowerCase(), lop: nt.lop.code, chi: ngCanh ?? '' }) : null;
   const dau = dauViec({ lop: nt?.lop.code ?? it.classCode, ngCanh: [loaiChu, ngCanh].filter(Boolean).join(' · ') || null });
 
   /* KC-1: ghép lên bản đang hiện (lần đổi đầu `ban` còn null — trước đây mất, được che bởi tải lại khi đổi thuộc tính). */
@@ -96,7 +98,7 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
             <b className="font-semibold">{t('Việc đã đóng')}</b><span className="text-dim">&nbsp;· {nt.loai === 'doi_gv' ? t('lịch đổi GV đã huỷ') : t('không còn HV chuyển vào lớp')}</span>
           </div>
         )}
-        <KhoiGiaoViec g={g} mo={nt.trangThai === 'mo'} dat={datKhoi} reload={reload} onDaDoi={() => { reload(); onDaLam(); }} />
+        <KhoiGiaoViec g={g} mo={nt.trangThai === 'mo'} dat={datKhoi} moTaMacDinh={moTaNt} reload={reload} onDaDoi={() => { reload(); onDaLam(); }} />
         {nt.loai === 'doi_gv'
           ? <BangDoi doi={nt.doi} hn={hn} />   /* N137: Nhận thông tin = việc đơn — giữ bảng đổi GV, không khối Tuyến */
           : <BangEm em={nt.em} chuoi={g.chuoiTuyen ?? []} hn={hn} />}

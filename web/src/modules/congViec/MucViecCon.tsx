@@ -7,6 +7,7 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { HanBam } from '../../ui/HanBam.tsx';
 import { BaoMucDau } from '../../ui/KhungPanel.tsx';
+import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { moiKhoaGui, mucHan, ngay, type NguoiChon } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -98,6 +99,7 @@ function ThemViecCon({ g, chaLoai, onHuy, onXong }: { g: KhoiGv; chaLoai?: strin
   const [ten, setTen] = useState('');
   const [nguoi, setNguoi] = useState<NguoiChon | null>(null);
   const [han, setHan] = useState('');
+  const [moTa, setMoTa] = useState('');
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const khoa = useRef(moiKhoaGui('viec-con'));
@@ -107,7 +109,7 @@ function ThemViecCon({ g, chaLoai, onHuy, onXong }: { g: KhoiGv; chaLoai?: strin
     setBusy(true); setLoi(null);
     try {
       const uid = nguoi?.kieu === 'toi' ? session?.user?.id ?? null : nguoi?.kieu === 'tai_khoan' ? nguoi.id : null;
-      await api.post('/mgmt-tasks', { title: ten.trim(), chaLoai: chaLoai ?? g.loai, chaId: g.id, assigneeUserId: uid, due: han || null, idempotencyKey: khoa.current });
+      await api.post('/mgmt-tasks', { title: ten.trim(), chaLoai: chaLoai ?? g.loai, chaId: g.id, assigneeUserId: uid, due: han || null, note: moTa.trim() || null, idempotencyKey: khoa.current });
       toast.push('ok', t('Đã thêm việc con'));
       onXong();
     } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
@@ -118,6 +120,9 @@ function ThemViecCon({ g, chaLoai, onHuy, onXong }: { g: KhoiGv; chaLoai?: strin
       <label htmlFor={id} className="text-[13px] font-semibold">{t('Tên việc con')}</label>
       <input id={id} name="ten-viec-con" className="field w-full" autoFocus maxLength={200} autoComplete="off" value={ten} readOnly={busy} onChange={(e) => setTen(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void gui(); } }} />
+      {/* N137: nội dung việc lưu thẳng thành Mô tả việc con (tasks.note) — một nguồn với khối Mô tả của panel. */}
+      <span className="text-[13px] font-semibold" aria-hidden>{t('Mô tả việc con')}</span>
+      <OSoan thap toiDa={500} ariaLabel={t('Mô tả việc con')} value={moTa} onChange={setMoTa} readOnly={busy} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_200px]">
         <ChonNguoi nhom="nhan_vien" value={nguoi} onChange={setNguoi} choNgoai={false} ariaLabel={t('Người phụ trách')} placeholder={t('Người phụ trách')} />
         <ONgay kieu="ngay" value={han} onChange={setHan} ariaLabel={t('Hạn')} />

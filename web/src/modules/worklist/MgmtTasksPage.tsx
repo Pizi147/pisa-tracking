@@ -143,6 +143,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
   const [updating, setUpdating] = useState(false);
   const [editing, setEditing] = useState(false);
   const [addingSub, setAddingSub] = useState(false);
+  const [themMoTa, setThemMoTa] = useState(false);   // N137: "Thêm mô tả" ở ⋯ (không khối Mô tả rỗng)
   const [dangTick, setDangTick] = useState<number | null>(null);
   /* Chân panel: đang lưu / đã lưu / lỗi của MỌI thao tác lưu ngay (đổi người, hạn, theo dõi, tick việc con, dừng lặp). */
   const [luu, setLuu] = useState<{ tt: TtLuu; loi: string | null } | null>(null);
@@ -208,6 +209,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
   const menuViec = data ? [
     ...(data.viewer.canEdit ? [{ key: 'sua', nhan: t('Sửa công việc'), onChon: () => setEditing(true) }] : []),
     /* N137: chưa có việc con → không khối "Việc con" rỗng; thêm việc con ở ⋯. */
+    ...(data.viewer.canEdit && !data.note && !themMoTa ? [{ key: 'mo-ta', nhan: t('Thêm mô tả'), onChon: () => setThemMoTa(true) }] : []),
     ...(data.viewer.canThemCon && !data.subtasks.length ? [{ key: 'viec-con', nhan: t('Thêm việc con'), onChon: () => setAddingSub(true) }] : []),
     /* CV-2 (N97): Dừng việc (và tiến độ cũ "Tạm ngưng") vào ⋯ — trạng thái thường bằng nút Đang làm ⇄ Hoàn thành. */
     ...(data.viewer.canUpdate && !dong(data.progress) ? [{ key: 'dung', nhan: t('Dừng việc…'), onChon: () => setUpdating(true) }] : []),
@@ -278,8 +280,8 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
             )}
           </div>
           {/* CV-2 (N100, N97): Mô tả bấm-là-sửa (PATCH ghi chú việc — cùng đường Sửa công việc, so phiên bản). */}
-          {(data.note || data.viewer.canEdit) && <OChu nhan={data.cha ? t('Mô tả việc con') : t('Mô tả việc chính')} chu={data.note ?? null} suaDuoc={!!data.viewer.canEdit} tran={TRAN_MO_TA}
-            placeholder={t('Cần làm gì, lưu ý gì')} onLuu={async (note) => { await patch({ note: note || null }); }} onTaiLai={reload} />}
+          {(data.note || themMoTa) && <OChu nhan={data.cha ? t('Mô tả việc con') : data.subtasks.length ? t('Mô tả việc chính') : t('Mô tả')} chu={data.note ?? null} suaDuoc={!!data.viewer.canEdit} tran={TRAN_MO_TA} moSan={themMoTa && !data.note}
+            placeholder={t('Cần làm gì, lưu ý gì')} onLuu={async (note) => { await patch({ note: note || null }); }} onTaiLai={reload} onXong={() => setThemMoTa(false)} />}
           {/* CV-M2b (mockup v30 d22): Kết quả / ghi chú — bấm là sửa; lưu trả phần đổi, vẽ ngay (không GET lại). */}
           {(data.ketQua || data.coTheSuaKetQua) && <OChu nhan={t('Kết quả / ghi chú')} chu={data.ketQua?.noiDung ?? null} suaDuoc={!!data.coTheSuaKetQua} tran={1000} luc={data.ketQua?.suaLuc ?? null}
             placeholder={t('Ghi kết quả, ghi chú')} onTaiLai={reload} onLuu={async (noiDung) => {

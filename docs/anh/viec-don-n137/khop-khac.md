@@ -20,6 +20,8 @@
 |---|---|---|
 | Thêm việc con (chưa có việc con) | nút "+ Việc con" trong thân | ⋯ đầu panel → "Thêm việc con" → cùng form tại chỗ |
 | Thêm việc con (đã có việc con) | nút trong khối | giữ nguyên |
+| Thêm mô tả (việc chưa có mô tả) | link "+ Thêm mô tả" trong thân | ⋯ đầu panel → "Thêm mô tả" → ô sửa tại chỗ |
+| Ghi mô tả khi tạo việc con | (không có ô) | ô "Mô tả việc con" trong form |
 | Sửa câu hỏi Tình hình | chỉ ở hồ sơ HV (PATCH /tinh-hinh) | thêm: bấm Mô tả ở panel (người hỏi / Head / QT, chưa trả lời); GVCN 403 |
 | Bấm bước Tuyến ở việc con SOS / Tình hình | khối Tuyến | dòng "Phối hợp SOS · Xong a/b ›" → panel việc chính (Tuyến đủ ở đó); Tình hình: không còn tuyến (hai bước = Mô tả + Kết quả) |
 | Hoàn thành · Kết quả · Hạn · Phụ trách · Theo dõi · Khẩn | khối đầu | không đổi |
@@ -30,3 +32,9 @@ Không mất thao tác. Chỉnh nhỏ: việc một tầng không việc con ghi
 - Panel Vận hành (MgmtTasksPage) vẫn ghi "Mô tả việc chính" (khối chữ riêng của Vận hành, ngoài khung chung) — đổi nhãn nếu PTA muốn.
 - TVV (người hỏi) sửa câu hỏi ở panel: TVV không có Công việc với việc này — sửa ở hồ sơ HV như cũ; quyền máy chủ đã mở cho đường Mô tả (phép kiểm).
 - Đã gộp main sau #2625: giữ bỏ dòng Phụ huynh / SĐT ở việc con SOS (ảnh cap-sos* chụp lại sau gộp).
+
+## Mô tả = khối chữ (chủ SP 03/12, PTA rà ảnh)
+
+- Mọi việc đơn / việc con: Mô tả hiện sẵn là khối chữ (máy điền khi chưa có: Xếp lịch họp / Kết quả meeting, Nhận thông tin, việc con SOS); không còn link "+ Thêm mô tả" trong panel — chưa có mô tả thì "Thêm mô tả" ở ⋯ (`sau-menu-mgmt-head-1440`, `sau-them-mota-mgmt-head-1440`).
+- Form "+ Việc con": thêm ô "Mô tả việc con" → `tasks.note` (`sau-them-viec-con-gvcn-*`). + Task / + Giao việc: ô "Mô tả việc" sẵn có → `tasks.note`. + Task › Tình hình học tập: câu hỏi → `noi_dung` = Mô tả.
+- Kết quả meeting (GĐCN): `sau-meetingkq-head-*` (không có ảnh trước).
