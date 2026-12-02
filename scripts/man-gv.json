@@ -66,6 +66,7 @@
  "web/src/modules/congViec/DanhSachViec.tsx",
  "web/src/modules/congViec/HoTroHocVienTab.tsx",
  "web/src/modules/congViec/HvCuaToi.tsx",
+ "web/src/modules/congViec/KhoiCasePa.tsx",
  "web/src/modules/congViec/KhoiGiaoViec.tsx",
  "web/src/modules/congViec/KhoiTheoDoiCase.tsx",
  "web/src/modules/congViec/KhungViecChung.tsx",

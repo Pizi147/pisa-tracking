@@ -51,6 +51,7 @@ import { xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { boSungYeuCau, chotYeuCau, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
+import { tomChaSosCuaHv } from '../yThuc/sosCha.ts';
 
 /**
  * CASE HỌC VỤ — một vòng đời cho cả hai nguồn.
@@ -2765,6 +2766,8 @@ export function caseDetail(p: Principal, caseId: number) {
     .all(caseId) as any[];
 
   return {
+    /** E2 (mockup v33): HV đang SOS → dòng đầu panel Case "SOS n · MTn W… · Phối hợp · Xong a/b ›" mở việc chính (một câu). */
+    sosCha: student ? tomChaSosCuaHv(student.id) : null,
     /** PR-VAI-b (T65): em đang Tạm dừng → ngày dừng (nhãn vàng thay "Quá hạn" ở Ngăn Case). */
     tamDungTu: tamDungTuCua(student),
     id: c.id,

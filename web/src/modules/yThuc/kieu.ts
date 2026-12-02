@@ -97,8 +97,12 @@ export type Tuyen = {
   /** TUYEN-3 (mockup v27 T9): "Lần trước: {bậc} · {ngày} · đã báo PH {ngày}" — tuyến Vi phạm, người xem được Ý thức em. */ lanTruoc?: string;
   /** N91: việc chính "SOS · {HV}" của tuyến Phối hợp SOS (chỉ đường đọc một tuyến). */ cha?: ChaSos | null;
 };
+/** E1 (mockup v33 e1): Case của lượt theo kỹ năng — khớp `CaseLuot` ở `server/src/yThuc/sosCha.ts`. */
+export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null; pa: string | null;
+  trangThai: 'cho_mo_ta' | 'cho_xac_nhan' | 'dang' | 'xong' };
 /** N91 (máy chủ `yThuc/sosCha.ts`). */
 export type ChaSos = {
+  /** E1: chỉ khi panel việc chính + người xem được Case. */ cases?: CaseLuot[];
   attemptId: number; studentId: number; ten: string; phuTrach: { id: number; ten: string | null } | null;
   han: string | null; hanMacDinh: string | null; hanChon: string | null; trangThai: 'mo' | 'xong' | 'tu_xong'; xongLuc: string | null; xongBoi: string | null;
   moTa: string | null; moTaTuDong: boolean; conMo: number; coTheSua: boolean;

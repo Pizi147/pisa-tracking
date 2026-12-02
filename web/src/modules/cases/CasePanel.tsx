@@ -80,6 +80,8 @@ export type CaseDetail = {
   trangThaiV4?: { k: string; t: TrangThai; chu: string; han: string | null };
   /** PR-VAI-b (T65): em đang Tạm dừng → ngày dừng; "quá hạn" thành nhãn vàng. */
   tamDungTu?: string | null;
+  /** E2 (mockup v33): HV đang SOS — việc chính đang mở (máy chủ `tomChaSosCuaHv`, một câu). */
+  sosCha?: { attemptId: number; attemptNo: number; tuan: string | null; sos: number | null; xong: number; tong: number } | null;
   viecTiep?: { chu: string; loaiHan: string | null; han: string | null; paId?: number } | null;
   yeuCauCase?: any;
   topic?: string | null;
@@ -215,7 +217,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   onDaXoaCase: (x: { thungRacId: number | null; ten: string; soPa: number }) => void;
   kyNangTiep?: { ten: string; di: () => void; /** GD-20c: chữ nút gộp riêng ("Lưu · về lưới"), mặc định "Lưu · kỹ năng tiếp ›". */ chu?: string } | null;
   /** CV-3 (mockup v30 d4–d6): panel Case — khối đầu Phụ trách · Hạn (như khối giao việc N113) thay dòng Phụ trách trong chặng Case. */
-  dauKhoi?: { han: ReactNode; /** CV-3b: khung lô đã có khối đầu chung — chỉ bỏ dòng Phụ trách trong chặng. */ an?: boolean } | null;
+  dauKhoi?: { han: ReactNode; /** CV-3b: khung lô đã có khối đầu chung — chỉ bỏ dòng Phụ trách trong chặng. */ an?: boolean; /** E2 (mockup v33 e2): dòng "SOS · Phối hợp" ngay dưới khối đầu. */ sau?: ReactNode } | null;
   /** N126 ㉔ (N97): nơi gọi có ⋯ đầu panel → "Không cần theo dõi…" / "Xoá Case" bấm ở đó (`hd`), thân chỉ mở form / hỏi xác nhận; không truyền = nút trong thân như cũ. */
   hanhDong?: { hd: 'ktd' | 'xoa' | null; xong: () => void; /** báo nơi gọi mục ⋯ "Không cần theo dõi…" có được không (cùng điều kiện nút cũ). */ baoKtd?: (co: boolean) => void } | null;
 }) {
@@ -534,6 +536,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
           <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{dauKhoi.han ?? <span className="text-faint">—</span>}<NutKhanDong /></span></div>
         </div>
       )}
+      {dauKhoi && !dauKhoi.an && dauKhoi.sau}
       {dauKhoi && tdDau?.nhatKy && <div className="mt-3">{tdDau.nhatKy}</div>}
       {/* CV-3 (N106): MỘT mạch ① Case → ② Phương án · n → ③ Kết luận — vòng số / ✓ theo chặng (`data-tt`). */}
       <div className="cs-mach">
