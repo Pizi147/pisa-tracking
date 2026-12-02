@@ -9,7 +9,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import {
-  CHU_TOI_THIEU, GOI_Y_MO_TA_PA, INTERVENTION_KIND_LABEL, TRAN_CHU, LOAI_HAN_CUA_VIEC, addDaysIso, coNguoiDay, datLaiNguoi, quyCheXacNhanPa, type LoiTruong, type NguoiChon,
+  CHU_TOI_THIEU, GOI_Y_MO_TA_PA, INTERVENTION_KIND_LABEL, TRAN_CHU, LOAI_HAN_CUA_VIEC, addDaysIso, coNguoiDay, datLaiNguoi, mauNoiDungPa, quyCheXacNhanPa, type LoiTruong, type NguoiChon,
 } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -36,7 +36,13 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep }: {
   const { homNay, ngan: nganNgay } = useNgayNghiepVu();
   const [ds] = useState<Em[]>(() => it.con ?? []);
   const [tick, setTick] = useState<ReadonlySet<string>>(() => new Set(ds.map((x) => x.key)));
-  const [moTa, setMoTa] = useState('');
+  /* Góp ý GV 03/12 C (v33 c1f): cả lô cùng loại PA → Nội dung chung điền sẵn câu mẫu (sửa được; để nguyên vẫn lưu — XM-1). */
+  const [mau] = useState(() => {
+    const k = [...new Set(ds.map((x) => x.pa?.kind).filter(Boolean))];
+    const kn = [...new Set(ds.map((x) => x.phu && dich(x.phu)).filter(Boolean))];
+    return k.length === 1 ? mauNoiDungPa(k[0]!, kn.length === 1 ? kn[0] : null, null) : '';
+  });
+  const [moTa, setMoTa] = useState(mau);
   const [batDau, setBatDau] = useState('');
   const [nguoi, setNguoi] = useState<NguoiChon | null>(null);
   const [rieng, setRieng] = useState<Record<string, Rieng>>({});
@@ -66,7 +72,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep }: {
     ...(moTa.trim().length > TRAN_CHU.noiDungPa ? [{ khoa: 'noi-dung', nhan: t('Nội dung / hướng dẫn'), lyDo: dai(moTa) }] : []),
     ...chon.filter((x) => riengCua(x.key).moTa.trim().length > TRAN_CHU.noiDungPa).map((x) => ({ khoa: oRieng(x), nhan: x.studentName, lyDo: dai(riengCua(x.key).moTa) })),
   ];
-  const daSua = !!moTa.trim() || !!batDau || !!nguoi || Object.values(rieng).some((r) => r.moTa.trim() || r.batDau || r.nguoi);
+  const daSua = (!!moTa.trim() && moTa !== mau) || !!batDau || !!nguoi || Object.values(rieng).some((r) => r.moTa.trim() || r.batDau || r.nguoi);
   const loai = [...new Set(ds.map((x) => x.pa?.kind).filter((k): k is string => !!k))];
   const tenLoai = loai.map((k) => INTERVENTION_KIND_LABEL[k as keyof typeof INTERVENTION_KIND_LABEL] ?? k).join(' · ');
   const coNguoi = ds.some((x) => coNguoiDay(x.pa?.kind ?? 'self_study'));
@@ -157,7 +163,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep }: {
         {conLai.length > 0 && (
           <CanLam>
             {tenLoai && <span className="text-[14px] font-bold text-slate-100">{dich(tenLoai)}{it.sos ? <span className="ml-2 text-[13px] font-normal text-slate-400">{t('quy chế SOS {sos}', { sos: it.sos })}</span> : null}</span>}
-            <Truong nhan={t('Nội dung / hướng dẫn')} batBuoc={canChung} loi={lf.loiCua(loi, 'noi-dung')} dem={{ co: moTa.trim().length, can: TOI_THIEU, toiDa: TRAN_CHU.noiDungPa }}>
+            <Truong nhan={t('Nội dung / hướng dẫn')} batBuoc={canChung} phuNhan={mau && moTa === mau ? t('mẫu · sửa được') : undefined} loi={lf.loiCua(loi, 'noi-dung')} dem={{ co: moTa.trim().length, can: TOI_THIEU, toiDa: TRAN_CHU.noiDungPa }}>
               <textarea className="field w-full" rows={2} value={moTa} disabled={busy} {...lf.o(loi, 'noi-dung')}
                 onChange={(e) => setMoTa(e.target.value)} placeholder={GOI_Y_MO_TA_PA} />
             </Truong>
