@@ -320,7 +320,9 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const ttCase = choXacNhan || viecMoTa || !moTaXong ? 'dang' : 'xong';
   /* N126 ㉔ (L12, PTA chốt: Mô tả chỉ chặn XÁC NHẬN PA): việc đang làm là Kết quả PA / Mini Test mà Case chưa mô tả → ① gập một dòng (bấm mở), không bày form chồng việc. */
   const viecPa = dichMo?.loai === 'ghi-ket-qua';
-  const [moCase, setMoCase] = useState(() => !(viecPa && (choXacNhan || viecMoTa || !moTaXong)));
+  /* Góp ý GV 03/12 C (v33 c1 · c1b): việc Xác nhận PA, Case đã mô tả → ① gập MỘT dòng (kỹ năng · thiếu · nguyên nhân · Xem Case ▾), bấm bung / gập tại chỗ. */
+  const viecXn = dichMo?.loai === 'xac-nhan-pa' && ttCase === 'xong';
+  const [moCase, setMoCase] = useState(() => !(viecPa && (choXacNhan || viecMoTa || !moTaXong)) && !viecXn);
   const phuCase = ttCase === 'xong' && primary ? [primary.byName, primary.createdAt ? ngan(primary.createdAt) : null].filter(Boolean).join(' · ') : t('chờ mô tả');
   const caseGap = !moCase && ttCase === 'dang' ? (
     <div className="muc cs-buoc" data-tt="dang" data-case-gap>
@@ -328,7 +330,20 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
         <span className="phai-h"><button type="button" className="link-nho min-h-[44px] sm:min-h-0" aria-expanded={false} onClick={() => setMoCase(true)}>{t('Mở')} ›</button></span></p>
     </div>
   ) : null;
-  const caseMuc = caseGap ?? (choXacNhan ? (
+  const tomCase = [
+    [data.categoryLabel ? dich(data.categoryLabel) : null, diem?.thieu != null && diem.thieu < 0 ? `−${fmtBand(-diem.thieu)}` : null].filter(Boolean).join(' '),
+    primary?.label ? dich(primary.label) : null,
+  ].filter(Boolean).join(' · ');
+  const nutGap = viecXn ? (
+    <span className="phai-h"><button type="button" className="link-nho min-h-[44px] sm:min-h-0" aria-expanded={moCase} onClick={() => setMoCase(!moCase)}>
+      {moCase ? t('Thu gọn') : t('Xem Case')} {moCase ? '▴' : '▾'}</button></span>
+  ) : null;
+  const caseGon = viecXn && !moCase ? (
+    <div className="muc cs-buoc" data-tt="xong" data-case-gap>
+      <p className="muc-h">Case<span className="muc-phu">{tomCase}</span>{nutGap}</p>
+    </div>
+  ) : null;
+  const caseMuc = caseGap ?? caseGon ?? (choXacNhan ? (
     /* Progress Test: Xác nhận Case MỘT bước (nhóm + mô tả + PA Bổ trợ) — form cũ đủ trường, đặt ngay trong mục Case. */
     <div className="muc cs-buoc" data-tt="dang"><p className="muc-h">Case<span className="muc-phu">{t('chờ xác nhận')}</span></p>
       <KhungTrongThe.Provider value>
@@ -338,7 +353,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   ) : (
     <div className="muc cs-buoc" data-tt={ttCase}>
       <p className="muc-h">Case{phuCase && <span className="muc-phu">{phuCase}</span>}
-        {choNhanXet && !!vw.canEdit && !s && <span className="ml-1.5"><DongQuyChe kieu="i" qc={quyCheMoTaCase(hanViec)} /></span>}</p>
+        {choNhanXet && !!vw.canEdit && !s && <span className="ml-1.5"><DongQuyChe kieu="i" qc={quyCheMoTaCase(hanViec)} /></span>}{nutGap}</p>
       {data.yeuCauCase && vw.canApprove && <div className="pb-2"><TheYeuCau gon yc={data.yeuCauCase} onXong={lamMoi} /></div>}
       {!dauKhoi && (
         <dl className="fld">
@@ -475,6 +490,11 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
           soPaChay={(data.interventions ?? []).filter((x: any) => x.status === 'planned' || x.status === 'started').length}
           onClose={() => setHoanThanh(false)} onSaved={() => { setHoanThanh(false); lamMoi(); }} />
       </KhungTrongThe.Provider>
+    </div>
+  ) : hienHoanThanh && formXacNhanMo && lyNgan && !ktd ? (
+    /* Góp ý GV 03/12 C (v33 c1): đang Xác nhận PA, Hoàn thành Case còn bị chặn → ③ chỉ tiêu đề (chưa bấm được thì không vẽ nút); Không cần theo dõi ở ⋯. */
+    <div className="muc cs-buoc" data-tt="cho" data-ket-luan>
+      <p className="muc-h">{t('Kết luận')}<span className="muc-phu">{t('sau kết quả PA')}</span></p>
     </div>
   ) : hienHoanThanh ? (
     <div className="muc cs-buoc" data-tt="cho" data-ket-luan>
