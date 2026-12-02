@@ -53,7 +53,7 @@ export function KhoiCasePa({ cases, nhanLuot }: { cases: CaseLuot[]; /** "W4 NOV
                   <span className="lb">{t('Mô tả')}</span><span>{c.moTa ?? <span className="text-faint">{t('chưa mô tả')}</span>}</span>
                   <span className="lb">{t('Phương án')}</span><span>{pa ?? '—'}</span>
                 </div>
-                {moCase && <button type="button" className="btn btn-sm min-h-[44px] justify-self-start sm:min-h-[32px]" onClick={() => moCase(c.id)}>{t('Mở Case ›')}</button>}
+                {moCase && <button type="button" className="btn btn-sm min-h-[44px] justify-self-start sm:min-h-[32px]" onClick={() => moCase(c.id)}>{t('Mở Case {kn} ›', { kn })}</button>}
               </div>
             )}
           </div>

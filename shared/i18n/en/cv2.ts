@@ -44,4 +44,5 @@ export const EN_CV_2 = {
   'Case và phương án': 'Cases and plans',
   '{n} kỹ năng': '{n} skills',
   'chưa mô tả': 'not described yet',
+  'Mở Case {kn} ›': 'Open {kn} case ›',
 };
