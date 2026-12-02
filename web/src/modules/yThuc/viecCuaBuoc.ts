@@ -16,10 +16,10 @@ const NHOM: Record<string, (v: { id: number }, em: number) => [string, string]> 
  * Quyền vẫn do máy chủ (panel đọc `/giao-viec/:loai/:id` của chính nó). Loại khác → null (nơi gọi giữ đường cũ).
  */
 /** `W` = `WorkItem` của web (kiểu ở tệp .tsx — tệp này giữ thuần .ts để phép kiểm máy chủ nạp được). */
-export function viecCuaBuoc<W>(v: { loai: string; id: number; han?: string | null }, o: { em: { id: number; ten: string }; lop: { id: number | null; code: string | null }; cauHoi?: string | null }): W | null {
+export function viecCuaBuoc<W>(v: { loai: string; id: number; han?: string | null; ten?: string | null }, o: { em: { id: number; ten: string }; lop: { id: number | null; code: string | null }; cauHoi?: string | null }): W | null {
   const f = NHOM[v.loai];
   if (!f) return null;
   const [group, key] = f(v, o.em.id);
-  return { key, group, viecId: v.loai === 'xu_ly' ? null : v.id, studentId: o.em.id, studentName: o.em.ten, classId: o.lop.id, classCode: o.lop.code, due: v.han ?? null,
+  return { key, group, viecId: v.loai === 'xu_ly' ? null : v.id, studentId: o.em.id, studentName: o.em.ten, classId: o.lop.id, classCode: o.lop.code, tieuDe: v.ten ?? '', due: v.han ?? null,
     reason: o.cauHoi ?? null, mine: false, ownerId: null, urgency: 'normal' } as unknown as W;
 }
