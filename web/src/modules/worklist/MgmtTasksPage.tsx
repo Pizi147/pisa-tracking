@@ -25,7 +25,7 @@ import { TepCho, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
 import { KhoiGiaoViec, OChu, type KhoiGv, type ThaoTacKhoi } from '../congViec/KhoiGiaoViec.tsx';
 import { KHONG_PHAN_LOAI, OHangMuc, tenHangMuc, type NhomViec, type NoiViec } from './NhomViec.tsx';
 import { fmtDate } from '../../lib/format.ts';
-import { HOP_DON_VI_BAT, nhanTienDoVh } from '@shared/domain/index.ts';
+import { HOP_DON_VI_BAT, TRAN_CHU_DAI, nhanTienDoVh } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import {
@@ -44,7 +44,7 @@ type Lap = { kieu: 'tuan' | 'thang'; ngay: number[]; dung?: boolean; gocId?: num
  * của việc (THUAT_NGU C-069…C-073, chủ sản phẩm 02/10 — "Đã dừng" là nhãn khoá học của HV nên không dùng cho việc).
  */
 /** A2-10 (AUDIT-2111): MỘT nhãn "Mô tả việc" + MỘT trần (500, như khối N58 — máy chủ cùng số); chữ cũ dài hơn giữ nguyên tới khi sửa (N35). */
-const TRAN_MO_TA = 500;
+const TRAN_MO_TA = TRAN_CHU_DAI;   // N138: chỉ trần kỹ thuật, không bộ đếm
 const NHAN: Record<string, TrangThai> = { not_started: 'can-lam', doing: 'dang-lam', paused: 'cho-duyet', stopped: 'da-huy', done: 'xong' };
 /** CHA-CON (chủ SP 30/11): cha xong còn con mở → "Hoàn thành · còn n việc con" (cùng hàm `nhanTienDoVh` với Đang theo dõi). */
 const NhanViec = ({ progress, label, conMo = 0 }: { progress: string; label: string; conMo?: number }) =>
@@ -279,7 +279,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
           {(data.note || data.viewer.canEdit) && <OChu nhan={data.cha ? t('Mô tả việc con') : t('Mô tả việc chính')} chu={data.note ?? null} suaDuoc={!!data.viewer.canEdit} tran={TRAN_MO_TA}
             placeholder={t('Cần làm gì, lưu ý gì')} onLuu={async (note) => { await patch({ note: note || null }); }} onTaiLai={reload} />}
           {/* CV-M2b (mockup v30 d22): Kết quả / ghi chú — bấm là sửa; lưu trả phần đổi, vẽ ngay (không GET lại). */}
-          {(data.ketQua || data.coTheSuaKetQua) && <OChu nhan={t('Kết quả / ghi chú')} chu={data.ketQua?.noiDung ?? null} suaDuoc={!!data.coTheSuaKetQua} tran={1000} luc={data.ketQua?.suaLuc ?? null}
+          {(data.ketQua || data.coTheSuaKetQua) && <OChu nhan={t('Kết quả / ghi chú')} chu={data.ketQua?.noiDung ?? null} suaDuoc={!!data.coTheSuaKetQua} tran={TRAN_CHU_DAI} luc={data.ketQua?.suaLuc ?? null}
             placeholder={t('Ghi kết quả, ghi chú')} onTaiLai={reload} onLuu={async (noiDung) => {
               const r = await api.put<{ ketQua: any }>(`/giao-viec/van_hanh/${data.id}/chu`, { khoi: 'ket_qua', noiDung, noiDungCu: data.ketQua?.noiDung ?? '' });
               setBan({ ...data, ketQua: r.ketQua }); invalidate('/my-work');
@@ -427,7 +427,7 @@ function UpdateDialog({ onClose, task, onDone }: { onClose: () => void; task: an
         </>
       )}
       <Field label={t('Cập nhật')}>
-        <textarea className="field" rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Đã làm tới đâu')} />
+        <textarea className="field" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Đã làm tới đâu')} />
       </Field>
       <div className="flex flex-wrap justify-end gap-2">
         <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={onClose}>{t('Đóng')}</button>

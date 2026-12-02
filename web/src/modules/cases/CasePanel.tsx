@@ -712,7 +712,7 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong }: {
       </div>
     </div>
   ) : go ? (
-    <OGoTuLuu dau={chu} toiThieu={toiThieu} toiDa={TRAN_CHU.moTaCase} nhan={t('Mô tả')} placeholder={t('HV vướng gì ở {kn}? Gõ ở đây', { kn: data.categoryLabel ?? '' })}
+    <OGoTuLuu dau={chu} toiThieu={toiThieu} nhan={t('Mô tả')} placeholder={t('HV vướng gì ở {kn}? Gõ ở đây', { kn: data.categoryLabel ?? '' })}
       chan={laMt && !chinh && !s && !nhomNhap.length ? t('Chọn Nguyên nhân ở trên để lưu') : null} goiY={viec} luu={luu} onDong={() => setGo(false)}
       kem={chung.length > 0 && (
         <span className="flex flex-wrap gap-x-4 pt-1">
@@ -1028,7 +1028,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
         {nut.sua && <NutLuat label={t('Đổi loại PA')}>{iv.preset ? t('Loại không sửa được. PA quy chế: Đề xuất PA khác.') : t('Loại không sửa được. Đổi loại: Ghi kết quả › Điều chỉnh › Thay PA.')}</NutLuat>}</dd>
       <dt>{t('Nội dung')}</dt>
       <dd>{tt('noiDung')
-        ? <OGoTuLuu dau={iv.description ?? ''} toiThieu={CHU_TOI_THIEU_CASE} toiDa={TRAN_CHU.noiDungPa} nhan={t('Nội dung PA')} luu={(x) => luuTruong({ description: x })} onDong={() => setSua(null)} />
+        ? <OGoTuLuu dau={iv.description ?? ''} toiThieu={CHU_TOI_THIEU_CASE} nhan={t('Nội dung PA')} luu={(x) => luuTruong({ description: x })} onDong={() => setSua(null)} />
         : iv.description
           ? <GiaTriSua kieu="chu" nhan={t('Sửa nội dung PA')} sua={nut.sua} onClick={() => setSua('noiDung')}><ChuDich chu={iv.description} nguon={{ bang: 'case_interventions', id: iv.id, cot: 'description' }} /></GiaTriSua>
           : <GiaTriSua kieu="chu" nhan={t('Sửa nội dung PA')} sua={nut.sua} onClick={() => setSua('noiDung')}><span className="text-faint">{t('Chưa có')}</span></GiaTriSua>}</dd>
@@ -1263,7 +1263,7 @@ function KetThucSom({ iv, hoanThanhCase, onThoi, onXong }: { iv: any; hoanThanhC
                 </div>
               </Truong>
               <Truong nhan={t('Kết luận')} batBuoc={!tienBoRo} tuyChon={tienBoRo} loi={thu ? loiKetLuan : null} dem={{ co: noteHt.trim().length, can: tienBoRo ? undefined : CHU_TOI_THIEU_CASE }}>
-                <textarea className="field w-full" rows={2} maxLength={500} value={noteHt} readOnly={busy} onChange={(e) => setHtNote(e.target.value)} />
+                <textarea className="field w-full" rows={2} value={noteHt} readOnly={busy} onChange={(e) => setHtNote(e.target.value)} />
               </Truong>
             </div>
           )}
@@ -1431,7 +1431,7 @@ function SuaXemLai({ f }: { f: any }) {
         <option value="">{t('Chưa chọn kết quả')}</option>
         {FOLLOWUP_OUTCOMES.map((o) => <option key={o} value={o}>{outcomeLabelFor(o)}</option>)}
       </select>
-      <textarea className="field w-full" rows={2} aria-label={t('Ghi chú lần xem lại')} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
+      <textarea className="field w-full" rows={2} aria-label={t('Ghi chú lần xem lại')} value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="flex gap-2">
         <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luu()}>{busy ? t('Đang lưu…') : t('Lưu')}</button>
         <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={busy} onClick={huy}>{t('Đóng')}</button>

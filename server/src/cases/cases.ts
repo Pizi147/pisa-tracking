@@ -33,7 +33,7 @@ import { expectationFor } from '../fasttrack/scoring.ts';
 import { CASE_SAU_THI_SQL, dongHocVien, khoangTamDung } from '../students/tamDung.ts';
 import { activeClassOf } from '../yThuc/access.ts';
 import { isRatioCycle, nguongDatLop, programmeByCode, programmeCodeOfCycle } from '../normal/regular.ts';
-import { ngayTheoGioVN } from '../../../shared/domain/index.ts';   // R1-L6: khoá chống trùng theo ngày VN
+import { TRAN_CHU_DAI, ngayTheoGioVN } from '../../../shared/domain/index.ts';   // R1-L6: khoá chống trùng theo ngày VN
 import { KHONG_CHU_SQL, TEN_CHU_SQL, chuCaseTheoKyNang, doiChuCua, suggestCaseOwner } from './owner.ts';
 import { caseKhacChuongTrinh, chuongTrinhCuaLop } from './sos.ts';
 import { duLieuDoiPa, ghiDoiPa, kiemTruocDoiPa, rutDoiPa, type VaoDoiPa } from './doiPa.ts';
@@ -222,7 +222,7 @@ export function closeCaseOutcome(p: Principal, caseId: number, input: {
    * GHI CHÚ BẮT BUỘC KHI HOÀN THÀNH CASE (mục 9.2). Bốn mức "thành công đến đâu" không nói được đã làm gì và vì sao kết thúc —
    * mà đó chính là câu người đọc hồ sơ ba tháng sau cần.
    */
-  const closeNote = chuTuDo(input.note, 'Kết luận', 2000) ?? '';   // PR-Dọn (Q4, quét #24)
+  const closeNote = chuTuDo(input.note, 'Kết luận', TRAN_CHU_DAI) ?? '';   // PR-Dọn (Q4, quét #24)
   /* N56 ⑤ (chủ SP 20/11): "Tiến bộ rõ" — kết luận để trống được; mức khác giữ ≥ 8 ký tự. */
   if (outcome !== 'much_better' && closeNote.length < CHU_TOI_THIEU_CASE) {
     throw loi(400, 'Hoàn thành Case thì phải ghi kết luận — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
@@ -2197,7 +2197,7 @@ export function backfillCase(p: Principal, input: {
     }
     chuanHoaNguoiThucHien(p, a, { nhom: 'giao_vien', batBuoc: false });   // PR-PA (§8): Người dạy không bắt buộc
   }
-  const note = chuTuDo(input.note, 'Kết luận', 2000) ?? '';   // PR-Dọn (Q4, quét #24)
+  const note = chuTuDo(input.note, 'Kết luận', TRAN_CHU_DAI) ?? '';   // PR-Dọn (Q4, quét #24)
   /*
    * GHI CHÚ KẾT LUẬN BẮT BUỘC — "ngày quá khứ không tự chứng minh hiệu quả" (mục 2 sổ audio).
    * Giao diện đã chặn dưới 10 ký tự, nhưng chặn TAY ở đây nữa: đây là API thật, gọi thẳng
@@ -4639,7 +4639,7 @@ function chuKetQuaTuan(p: Principal, iv: any, c: any, input: {
   nguoiDay?: { performerUserId?: number | null; performerName?: string | null } | null;
 }, cu = false) {
   const remainingIssue = String(input.remainingIssue ?? '').trim() || null;
-  if (remainingIssue && remainingIssue.length > 500) throw badRequest('Vấn đề còn tồn / Ghi chú tối đa 500 ký tự.');
+  if (remainingIssue && remainingIssue.length > TRAN_CHU_DAI) throw badRequest(`Vấn đề còn tồn / Ghi chú tối đa ${TRAN_CHU_DAI} ký tự.`);
   /* PR-PA (§8): PA có Số buổi → Số buổi tuần này bắt buộc (0–60). PA không Số buổi: không lưu số.
      PR-CT2: Người dạy tuần này KHÔNG bắt buộc; có thì vẫn kiểm (tài khoản đang làm việc / tên ngoài). */
   const coDem = coSoBuoiKy({ kind: iv.kind, soBuoi: iv.so_buoi ?? null, cu });   // OV-12h: mọi PA Tutor có ô này
@@ -5192,7 +5192,7 @@ export function suaXemLai(p: Principal, followupId: number, input: { outcome?: s
   /* RKC-2b: lần xem lại không có hệ quả đảo → sửa được MỌI lần (nhật ký `case.followup.edit`), không chỉ lần gần nhất. */
   const outcome = input.outcome === undefined ? f.outcome : input.outcome || null;
   if (outcome && !(FOLLOWUP_OUTCOMES as readonly string[]).includes(outcome)) throw badRequest('Kết quả quan sát không hợp lệ.');
-  const note = input.note === undefined ? f.note : chuTuDo(input.note, 'Ghi chú', 2000);
+  const note = input.note === undefined ? f.note : chuTuDo(input.note, 'Ghi chú', TRAN_CHU_DAI);
   const observedOn = input.observedOn ?? f.observed_on;
   if (!isIsoDate(observedOn)) throw badRequest('Ngày quan sát không hợp lệ.');
   if (observedOn > demoToday()) throw badRequest('Không ghi được ngày quan sát ở tương lai.');

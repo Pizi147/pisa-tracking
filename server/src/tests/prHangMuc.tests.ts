@@ -64,12 +64,13 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     /* CV-M1: mọi vai (cả TVV) cùng năm nhóm — việc tay không hạng mục ở Vận hành, có hạng mục theo mục đó; khoá cũ đổi sang mục mới. */
     assert(d.tabCuaViec({ group: 'mgmt', key: 'mgmt:1', hangMuc: null }) === 'van-hanh' && d.tabCuaViec({ group: 'mgmt', key: 'mgmt:1', hangMuc: 'mock' }) === 'cham-diem', 'việc tay → nhóm theo hạng mục');
     assert(d.tabCuaViec({ group: 'bo_sung_ho_so', key: 'x' }) === 'ho-so' && d.chuanHangMuc('sau-thi') === 'thi-that', 'Bổ sung hồ sơ ở Hồ sơ & lộ trình; khoá cũ sau-thi → thi-that');
-    /* A2-10: một trần Mô tả việc 500; chữ cũ dài (trần cũ 2000) gửi lại nguyên vẫn lưu. */
-    assert(await ma(() => tao(ql, { note: 'x'.repeat(501) })) === 400, 'mô tả > 500 → 400');
+    /* A2-10 → N138: một trần Mô tả việc (trần kỹ thuật); chữ cũ dài hơn trần gửi lại nguyên vẫn lưu. */
+    assert(await ma(() => tao(ql, { note: 'x'.repeat(d.TRAN_CHU_DAI + 1) })) === 400, 'mô tả > trần → 400');
+    assert(await ma(() => tao(ql, { note: 'x'.repeat(2000) })) === 200, 'N138: mô tả 2 000 ký tự lưu được');
     const dai = tao(ql, {});
-    conn.prepare('UPDATE tasks SET note = ? WHERE id = ?').run('y'.repeat(1500), dai.id);
-    assert(await ma(() => mg.editMgmtTask(ql, dai.id, { note: 'y'.repeat(1500), title: 'Đổi tên' })) === 200, 'mô tả cũ dài gửi lại nguyên → lưu được');
-    assert(await ma(() => mg.editMgmtTask(ql, dai.id, { note: 'z'.repeat(600) })) === 400, 'sửa thành > 500 → 400');
+    conn.prepare('UPDATE tasks SET note = ? WHERE id = ?').run('y'.repeat(d.TRAN_CHU_DAI + 500), dai.id);
+    assert(await ma(() => mg.editMgmtTask(ql, dai.id, { note: 'y'.repeat(d.TRAN_CHU_DAI + 500), title: 'Đổi tên' })) === 200, 'mô tả cũ dài gửi lại nguyên → lưu được');
+    assert(await ma(() => mg.editMgmtTask(ql, dai.id, { note: 'z'.repeat(d.TRAN_CHU_DAI + 1) })) === 400, 'sửa thành > trần → 400');
     /* B2-06: việc tay có HV liên quan — dòng Công việc có tên em; thanh việc hồ sơ HV của em đó có việc cho người phụ trách (cùng câu UNION). */
     const { viecCuaHocVien } = await import('../students/viecHocVien.ts');
     const cases: any = await import('../cases/cases.ts');
@@ -173,7 +174,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     gv.themTheoDoi(ql, 'bao_ph', id, { userIds: [tvv2.userId] });
     assert(gv.xemGiaoViec(tvv2, 'bao_ph', id).moTa.noiDung === 'CX sửa' && gv.xemGiaoViec(tvv2, 'bao_ph', id).coTheSuaMoTa === false, 'người theo dõi đọc, không sửa');
     assert(await ma(() => gv.suaMoTa(tvv2, 'bao_ph', id, { moTa: 'x', moTaCu: 'CX sửa' })) === 403, 'người theo dõi sửa → 403');
-    assert(await ma(() => gv.suaMoTa(tvv, 'bao_ph', id, { moTa: 'a'.repeat(501), moTaCu: 'CX sửa' })) === 400, '> 500 ký tự → 400');
+    assert(await ma(() => gv.suaMoTa(tvv, 'bao_ph', id, { moTa: 'a'.repeat(d.TRAN_CHU_DAI + 1), moTaCu: 'CX sửa' })) === 400, '> trần kỹ thuật → 400');
     assert(await ma(() => gv.suaMoTa(tvv, 'bao_ph', id, { moTa: 'không moTaCu' })) === 400, 'thiếu moTaCu → 400');
     assert(gv.suaMoTa(tvv, 'bao_ph', id, { moTa: '', moTaCu: 'CX sửa' }).moTa === null, 'rỗng = bỏ');
     gv.suaMoTa(tvv, 'bao_ph', id, { moTa: 'Còn lại', moTaCu: null });

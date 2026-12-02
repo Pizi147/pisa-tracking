@@ -17,7 +17,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import {
-  COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, bacDu, duongHoSoHocVien, bacNgan, kiemGhiRoKhac, luuRoiTiep, quyCheBaoPhTvv, reasonNeedsText, shortDate, type KetQuaBaoPh,
+  COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, bacDu, duongHoSoHocVien, bacNgan, kiemGhiRoKhac, luuRoiTiep, quyCheBaoPhTvv, reasonNeedsText, shortDate, TRAN_CHU_DAI, type KetQuaBaoPh,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { gioVnNay, lucVn } from './gioVn.ts';
@@ -352,7 +352,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
             </Truong>
             <Truong nhan={t('Ngày')}><div className="max-w-[220px]"><ONgay kieu="ngay" value={ngay} onChange={setNgay} toiDa={hn} /></div></Truong>
             <Truong nhan={t('Nội dung')} batBuoc loi={lf.loiCua(loiO, 'noi-dung')}>
-              <OSoan toiDa={2000} id={lf.oId('noi-dung')} invalid={!!lf.loiCua(loiO, 'noi-dung')} onBlur={lf.roi('noi-dung')} ariaLabel={t('Nội dung')} value={ghiChu} placeholder={t('Đã báo PH gì, PH nói gì, hẹn gì')} onChange={setGhiChu} />
+              <OSoan toiDa={TRAN_CHU_DAI} id={lf.oId('noi-dung')} invalid={!!lf.loiCua(loiO, 'noi-dung')} onBlur={lf.roi('noi-dung')} ariaLabel={t('Nội dung')} value={ghiChu} placeholder={t('Đã báo PH gì, PH nói gì, hẹn gì')} onChange={setGhiChu} />
             </Truong>
           </>
         )}

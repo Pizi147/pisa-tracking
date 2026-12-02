@@ -675,7 +675,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
           {/* TU2-3 (mockup Ⓣ1 R1.1): PA Tutor — Tiến triển → Quyết định → Số buổi a / b → dòng Tutor → + Tutor khác. PA khác giữ thứ tự cũ. */}
           {coBuoi && <>{khoiQd}{oAb}{dongTutor}</>}
           {!nhanXetTheoBuoi && (
-            <Truong nhan={t('Nhận xét')} batBuoc={!ketThucVang} loi={loiCua('tien-trien')} dem={{ co: progress.trim().length, can: ketThucVang ? 0 : CHU_TOI_THIEU_CASE, toiDa: TRAN_CHU.ketQuaPa }}>
+            <Truong nhan={t('Nhận xét')} batBuoc={!ketThucVang} loi={loiCua('tien-trien')} dem={{ co: progress.trim().length, can: ketThucVang ? 0 : CHU_TOI_THIEU_CASE }}>
               <textarea className="field w-full" {...o('tien-trien')} rows={2} value={progress} readOnly={busy} onChange={(e) => setProgress(e.target.value)}
                 placeholder={dich(GOI_Y_KET_QUA_PA)} />
             </Truong>
