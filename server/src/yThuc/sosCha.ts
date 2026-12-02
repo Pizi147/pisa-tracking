@@ -46,6 +46,9 @@ export const BANG_SOS_CHA = `CREATE TABLE IF NOT EXISTS viec_sos_cha (
 const hanSos = (sosLuc: string | null, cu = false): string | null => (sosLuc ? addDaysIso(ngayTheoGioVN(sosLuc) ?? sosLuc.slice(0, 10), HAN_SOS_CON_NGAY - (cu ? 0 : 1)) : null);   // `cu`: xong trước mốc PR-B → + 5 như cũ
 
 /** Câu con: việc con CÒN MỞ của lượt `a.id` — việc GVCN chờ (không phải nguồn TVV) · việc TVV mở · phần Meeting mở. */
+/** Rà #2629 (2), N134: lượt CÓ việc chính khi còn ít nhất một việc con không do HỆ THỐNG bỏ (đang chờ / đã xong / người dùng bỏ). Lượt về SOS tạm (mọi việc
+   hệ thống bỏ, chưa ai làm) → không việc chính, không "Tự xong" (Công việc, Tuyến, panel); lượt chốt lại thì việc hồi → việc chính về. */
+const LUOT_CO_VIEC_SONG = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND (x.status != 'removed' OR COALESCE(x.remove_reason_code, '') NOT LIKE 'system%'))`;
 const CON_MO = `(SELECT COUNT(*) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending' AND x.kind NOT IN (SELECT value FROM json_each(?2)))
   + (SELECT COUNT(*) FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = a.id AND v.trang_thai = 'mo')
   + (SELECT COUNT(*) FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE x.attempt_id = a.id AND x.status != 'removed' AND mp.trang_thai = 'mo')
@@ -85,7 +88,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal): Map<number, C
        LEFT JOIN viec_mo_ta mt ON mt.loai = 'sos' AND mt.ref_id = a.id
        LEFT JOIN viec_ket_qua kq ON kq.loai = 'sos' AND kq.ref_id = a.id LEFT JOIN users ku ON ku.id = kq.sua_boi   -- CV-M2b: cùng câu, 0 câu thêm
       WHERE a.id IN (SELECT value FROM json_each(?1)) AND COALESCE(a.kind, 'mock') = 'mock'
-        AND EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id)`,
+        AND ${LUOT_CO_VIEC_SONG}`,
   ).all(JSON.stringify([...new Set(ids)]), JSON.stringify(KHONG_VIEC_GVCN_SOS), homNay) as any[];
   const tuDong = moTaSosTuDong(rows.filter((r) => r.mo_ta == null).map((r) => r.id as number));
   const nguoi = rows.map((r) => r.gvcn ?? headCua(r.cn)).filter(Boolean) as number[];
@@ -215,7 +218,7 @@ export function dongChaCongViec(classIds: readonly number[], caCoConGvcn = false
        JOIN enrollments e ON e.student_id = a.student_id AND e.status = 'active' AND e.class_id IN (SELECT value FROM json_each(?1))
        LEFT JOIN viec_sos_cha vc ON vc.attempt_id = a.id
       WHERE COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled' AND vc.xong_luc IS NULL
-        AND EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AND NOT ${LUOT_SAU_THI_SQL('a')}
+        AND ${LUOT_CO_VIEC_SONG} AND NOT ${LUOT_SAU_THI_SQL('a')}
         AND (?3 OR NOT EXISTS (SELECT 1 FROM sos_coordination_actions g WHERE g.attempt_id = a.id AND g.status = 'pending' AND g.phu_trach_id IS NULL
           AND g.kind NOT IN (SELECT value FROM json_each(?2))))
       GROUP BY a.id`,   // một lượt một dòng (HV hai ghi danh đang học trong tập lớp)

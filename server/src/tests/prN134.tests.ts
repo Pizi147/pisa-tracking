@@ -10,6 +10,7 @@ export async function runPrN134Tests(t: YThucTestKit) {
   const attempts: any = await import('../fasttrack/attempts.ts');
   const skillSchedule: any = await import('../fasttrack/skillSchedule.ts');
   const sos: any = await import('../cases/sos.ts');
+  const sosCha: any = await import('../yThuc/sosCha.ts');
   const absence: any = await import('../fasttrack/absence.ts');
   const week: any = await import('../platform/week.ts');
   const dm: any = await import('../../../shared/domain/index.ts');
@@ -71,7 +72,20 @@ export async function runPrN134Tests(t: YThucTestKit) {
     assert(dm.kyNangXongThieu(kn('absent'), []).length === 0, 'vắng chờ QL = còn chờ');
     assert(dm.kyNangXongThieu(kn('scheduled', 1), []).length === 0, 'đã dời tuần = còn chờ');
     assert(dm.kyNangXongThieu(kn('scheduled'), [{ skill: 'speaking', band: null, no_show_cu: 1 }]).join() === 'speaking', 'Không dự thi = cuối');
+    assert(dm.kyNangXongThieu([{ ...kn('cancelled')[0], huy_vang: 3 }], []).length === 0, 'N81: huỷ vì quá hạn chấm (huy_vang 3) vẫn chưa làm — không chốt');
   });
+
+  /* Rà #2629 (1): HV không thi bù — đường thoát: ô dời vẫn là bài chờ điểm ở tuần mới; "-" lần 2 → huỷ (vắng 2 lần) → lượt chốt. */
+  check('N134-6 · dời rồi vắng lần 2 ở tuần thi bù → huỷ phần thi → lượt chốt (Case thật + Phối hợp), không chờ mãi', () => thu(() => {
+    const a = luot[0];
+    dung(a);
+    diem(a, 'listening', 5); diem(a, 'reading', 6.5); diem(a, 'writing1', 6.5); diem(a, 'writing2', 6.5);
+    vang(a, 'speaking');
+    assert(!kq(a).chot && caseThat(a).length === 0, 'dời lần 1 = còn chờ');
+    vang(a, 'speaking', BU);
+    assert(one(`SELECT sit_status s FROM attempt_skills WHERE attempt_id = ? AND skill = 'speaking'`, a).s === 'cancelled', 'vắng lần 2 = huỷ phần thi');
+    assert(kq(a).chot && caseThat(a).length === 1 && viecCho(a).length > 0, `chốt sau huỷ: Case ${caseThat(a).length}, Phối hợp ${viecCho(a).length}`);
+  }));
 
   check('N134-2 · lượt mới: ba kỹ năng có điểm + S dời → SOS tạm, KHÔNG Case thật / Phối hợp; S có điểm thi bù → chốt', () => thu(() => {
     const a = luot[0];
@@ -93,6 +107,10 @@ export async function runPrN134Tests(t: YThucTestKit) {
     conn.prepare(`INSERT INTO viec_ket_qua (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES ('phoi_hop', ?, 'Đã gọi HV', ?, ?)`).run(truocB[0].id, QL.userId, new Date().toISOString());
     const cb = caseThat(b)[0];
     conn.prepare(`INSERT INTO case_interventions (case_id, kind, description, status, preset, created_at) VALUES (?, 'tutor', 'Kèm 1-1', 'started', 0, ?)`).run(cb.id, new Date().toISOString());
+    /* Rà #2629 (4): chuông chưa đọc của lượt / việc / Case vừa về tạm → xoá; chuông đã đọc giữ. */
+    const tb = (khoa: string, doc: boolean) => conn.prepare(`INSERT INTO notifications (user_id, kind, title, dedup_key, created_at, read_at) VALUES (?, 'sos', 'thử', ?, ?, ?)`)
+      .run(QL.userId, khoa, new Date().toISOString(), doc ? new Date().toISOString() : null);
+    tb(`sos:${a}:9`, false); tb(`gv:phoi_hop:${truocA[0].id}:giao:x:1`, false); tb(`case_open:${caseThat(a)[0].id}`, false); tb(`sos:${a}:8`, true);
     conn.prepare('DELETE FROM demo_config WHERE key = ?').run(KHOA_N134);
     const ds = luotChotSaiN134(conn);
     assert(ds.includes(a) && ds.includes(b), `lượt chốt sai: ${JSON.stringify(ds.filter((x: number) => luot.includes(x)))}`);
@@ -107,7 +125,14 @@ export async function runPrN134Tests(t: YThucTestKit) {
     assert(all(`SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND status = 'removed' AND remove_reason_code = 'system_sos_changed'`, a).length === truocA.length, 'việc bỏ có lý do hệ thống');
     assert(viecCho(b).length === 1 && viecCho(b)[0].id === truocB[0].id && caseThat(b).length === 1, `b: giữ việc đã ghi ${viecCho(b).length}, Case ${caseThat(b).length}`);
     assert(one(`SELECT COUNT(*) n FROM sos_case_history WHERE case_id = ? AND field = 'tam' AND new_value = '1'`, caseTam(a)[0].id).n === 1, 'lịch sử Case về tạm');
-    assert(applied.length === 1 && /^N134: /.test(applied[0]), `nhật ký: ${applied.join(' | ')}`);
+    assert(applied.length === 1 && /^N134: .*xoá \d+ chuông/.test(applied[0]), `nhật ký: ${applied.join(' | ')}`);
+    const conChuong = all(`SELECT dedup_key k FROM notifications WHERE dedup_key IN (?, ?, ?, ?)`, `sos:${a}:9`, `gv:phoi_hop:${truocA[0].id}:giao:x:1`, `case_open:${caseTam(a)[0].id}`, `sos:${a}:8`).map((r) => r.k);
+    assert(JSON.stringify(conChuong) === JSON.stringify([`sos:${a}:8`]), `chuông còn: ${JSON.stringify(conChuong)}`);
+    /* Rà #2629 (2): lượt mọi việc hệ thống bỏ → không việc chính "SOS · HV", không "Tự xong"; b (còn việc đã ghi) giữ việc chính. */
+    xoaNho();
+    const cha: any = sosCha.chaCuaLuot([a, b], P.admin);
+    assert(!cha.has(a) && cha.has(b), `việc chính: a ${cha.has(a)} (phải không), b ${cha.has(b)}`);
+    assert(!sosCha.dongChaCongViec([lop], true).some((c: any) => c.attemptId === a), 'Công việc không còn dòng SOS của lượt tạm');
     assert(migratePrN134(conn, []).length === 0, 'chạy lại (đã khoá) không đổi');
   }));
 
@@ -138,5 +163,7 @@ export async function runPrN134Tests(t: YThucTestKit) {
     assert(caseThat(a)[0].han_xac_nhan, 'Case chốt lại có hạn xác nhận');
     assert(viecCho(a).length === soViec, `Phối hợp hồi đủ, không đôi: ${viecCho(a).length} / ${soViec}`);
     assert(all(`SELECT kind, COUNT(*) n FROM sos_coordination_actions WHERE attempt_id = ? GROUP BY kind HAVING n > 1`, a).length === 0, 'mỗi loại việc một dòng');
+    xoaNho();
+    assert(sosCha.chaCuaLuot([a], P.admin).get(a)?.trangThai === 'mo', 'chốt lại → việc chính SOS về (đang làm)');
   }));
 }

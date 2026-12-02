@@ -449,6 +449,9 @@ export function huyQuyetDinhDoi(p: Principal, requestId: number): void {
  * Không huỷ ngay lúc vừa gửi đề nghị: khoảng chờ là có thật, và nó là của Quản lý.
  */
 /* N134 (thay OV-1c): `absent` chờ Quản lý CHƯA là chốt — hết hạn đưa sang `cancelled` (chốt) nên xét lại lượt ngay (Case / Phối hợp sinh lúc này). */
+/** Rà #2629 (3): máy quét — người làm = hệ thống (actor NULL ở nhật ký / lịch sử), KHÔNG quyền nào (`grants` rỗng: mọi `can` đóng). `refreshOutcome` → `raiseSignalsForResult` /
+ *  `reconcileCorrectedScores` chỉ đọc `p.userId` (đã kiểm). */
+const HE_THONG = { userId: null, code: '', fullName: 'Hệ thống', title: null, roleKeys: [], assignments: [], grants: [] } as unknown as Principal;
 export function sweepExpiredMoves(today = demoToday()): number {   // `today`: ngày của lượt quét (`quetYeuCau(homNay)`), mặc định hôm nay
   const conn = db();
   const due = conn
@@ -472,7 +475,7 @@ export function sweepExpiredMoves(today = demoToday()): number {   // `today`: n
       /* T3 (PR-MTa): thẻ "Xin dời" hết hạn → kỹ năng giữ "huỷ (vắng 2 lần)", không huỷ lần hai, không báo Quản lý. */
       if (!row.huy_vang) {
         cancelPart(conn, null, attempt, row, req.id, 'Hết hạn duyệt mà chưa có quyết định.');
-        refreshOutcome({ userId: null } as unknown as Principal, req.attempt_id);   // N134: huỷ phần thi = kỹ năng thiếu đã xong → lượt có thể chốt (vắng chờ QL thì chưa)
+        refreshOutcome(HE_THONG, req.attempt_id);   // N134: huỷ phần thi = kỹ năng thiếu đã xong → lượt có thể chốt (vắng chờ QL thì chưa)
       }
       chotYeuCau(conn, { loai: 'lich_thi', doiTuongLoai: 'skill_move', doiTuongId: req.id }, 'tu_dong',
         { lyDo: row.huy_vang ? 'Hết hạn duyệt — giữ huỷ (vắng 2 lần)' : 'Hết hạn duyệt — kỹ năng bị huỷ' });
