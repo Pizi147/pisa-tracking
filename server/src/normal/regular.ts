@@ -772,7 +772,7 @@ export function saveRegularScore(
     const chup = ghiDiem ? batDauChupDiem(conn, attemptId, skill) : null;   // rà chặn cứng ④ (rà #2602): Hoàn tác chỉ khi không hệ quả ngoài ô
     /* NHAP-DIEM-a (cùng luật Mock): điểm đè "-" khi tuần đã dời tới chưa tới = Bỏ vắng (trả lịch về tuần cũ) rồi lưu (tuần mới đã tới = thi bù, giữ);
        môn "Đã huỷ" nhập điểm = bỏ huỷ; chưa tới tuần → tự dời về tuần này. */
-    const tuDong: { boVang?: true; boHuy?: true; tuan?: string } = {};   // rà chặn cứng ⑤: web báo tại ô việc máy tự làm kèm lần lưu
+    const tuDong: { boVang?: true; boHuy?: true; tuan?: string; giuTuan?: string } = {};   // rà chặn cứng ⑤: web báo tại ô việc máy tự làm kèm lần lưu
     const lich0 = ensureSkillRows(attemptId).find((r) => r.skill === skill);
     if (ghiDiem && existing?.no_show_period_id && !existing.no_show_cu && lich0?.week_start && lich0.week_start.slice(0, 10) > mondayOf(today)) {
       reportRegularNoShow(p, attemptId, skill, false, today);
@@ -788,7 +788,8 @@ export function saveRegularScore(
       tuDong.boHuy = true;
     }
     const tuanMoi = ghiDiem ? doiVeTuanNayNeuChua(p, a, lich ?? { skill, week_start: null }, today)?.() : undefined;
-    if (tuanMoi) tuDong.tuan = tuanMoi;
+    if (tuanMoi?.tuan) tuDong.tuan = tuanMoi.tuan;
+    if (tuanMoi?.giuTuan) tuDong.giuTuan = tuanMoi.giuTuan;
     /* LUAT-34 (T20, T20b): huỷ điểm → cất ("Khôi phục điểm" một bấm); ô trống nhập điểm mới → bản cất cũ hết hiệu lực. Nhận xét môn lưu riêng — giữ. */
     const coCu = (existing?.raw_score ?? null) !== null;
     if (coCu && (score ?? null) === null) catDiemO(conn, { attemptId, row: existing, actor: p.userId, lyDo: patch.lyDo ? String(patch.lyDo).trim() : null });

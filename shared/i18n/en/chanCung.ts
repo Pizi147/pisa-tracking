@@ -5,6 +5,7 @@ export const EN_CHAN_CUNG = {
   'bỏ vắng': 'absence cleared',
   'bỏ huỷ': 'cancellation cleared',
   'dời về {tuan}': 'moved to {tuan}',
+  'giữ ở {tuan} — tuần này đã có MT khác': 'kept in {tuan} — this week already has another MT',
   'Đã lưu {mon}{ai} — {viec}': 'Saved {mon}{ai} — {viec}',
   'Đã sửa {mon}{ai}': 'Changed {mon}{ai}',
   'Chỉ người vừa sửa điểm hoàn tác được — người khác sửa trực tiếp ở ô.': 'Only the person who just changed the score can undo — others edit the cell directly.',
