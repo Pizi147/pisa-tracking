@@ -8,4 +8,4 @@
 Giữ: Lộ trình mới giữ lớp → Hoàn tác như cũ (DELETE); Lộ trình mới hẹn Thứ Hai sau → Huỷ hẹn (không chụp).
 Phép kiểm: `prSvLoTrinh` HT-3c — so cả DB trước / sau Hoàn tác (trừ nhật ký, chuông, ghi_dao) + hẹn không chụp.
 Ảnh: `docs/anh/vh3-ltm-hoan-tac/` (đã lưu có Hoàn tác · sau Hoàn tác — QT, Dương Minh Quân UB FT 401 → MB FT 102 → về UB FT 401).
-Tốc độ + compute: chỉ đường lưu Lộ trình mới đổi lớp ngay (hiếm) thêm một lượt chụp dòng của MỘT HV — như Học tiếp đổi lớp.
+Tốc độ + compute: chỉ đường lưu Lộ trình mới đổi lớp ngay (hiếm, một HV) thêm lượt chụp dòng như Học tiếp đổi lớp — đo M13-6: trước < 150 (trần cũ) → 227 câu một lời gọi (trần phép kiểm 150 → 260). Không đụng đường đọc / /my-work.

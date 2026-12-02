@@ -187,10 +187,15 @@ export async function runPrOv13mTests(t: YThucTestKit) {
       assert(ghiDanh(x.sid) === dich && moi.length === 1 && moi[0].id !== x.cy && moi[0].route === 'LT2' && moi[0].target_score === 6.5 && lt(x.cy).status === 'completed', JSON.stringify(moi));
       assert(one(`SELECT ly_do FROM ban_chup_lo_trinh WHERE cycle_id = ? ORDER BY lan DESC LIMIT 1`, x.cy).ly_do === 'lo_trinh_moi', 'bản chụp lộ trình cũ: Lộ trình mới (không phải "chuyển lớp")');
       assert(one(`SELECT class_id FROM assessment_attempts WHERE cycle_id = ? AND status = 'completed'`, x.cy).class_id === x.lop, 'điểm cũ ở lại lớp cũ');
-      assert(cau < 150, `${cau} câu SQL`);
+      /* VH3 (#2): lần lưu chụp mọi dòng của HV để Hoàn tác (`dao`, như Học tiếp đổi lớp) — đo 227 câu (trước < 150 — trần cũ). Đường hiếm, một HV. */
+      assert(cau < 260, `${cau} câu SQL`);
       console.log(`      (đo: ${cau} câu một lời gọi)`);
-      assert((await goi(QL, `/cycles/${x.cy}/buoc-tiep`, { method: 'DELETE' })).status === 409, 'chuyển ngay không hoàn tác');
-      assert((await json(await goi(QL, `/cycles/${x.cy}/buoc-tiep`))).hoanTacDuoc === false, 'web ẩn Hoàn tác (cờ hoanTacDuoc)');
+      assert((await goi(QL, `/cycles/${x.cy}/buoc-tiep`, { method: 'DELETE' })).status === 409, 'DELETE vẫn 409 — Hoàn tác đi qua `dao`');
+      assert((await json(await goi(QL, `/cycles/${x.cy}/buoc-tiep`))).hoanTacDuoc === false, 'cờ hoanTacDuoc (DELETE) vẫn false');
+      /* VH3 (#2): Hoàn tác qua bản chụp → HV về lớp + lộ trình cũ, lựa chọn về chờ chọn. */
+      assert(r.dao, 'có dao');
+      await json(await goi(QL, `/cycles/${x.cy}/buoc-tiep/hoan-tac-doi-lop`, post({ dao: r.dao })));
+      assert(ghiDanh(x.sid) === x.lop && !lt(x.cy).buoc_tiep && lt(x.cy).status !== 'completed', 'Hoàn tác: về lớp cũ, lộ trình cũ chạy lại');
     });
   });
 
