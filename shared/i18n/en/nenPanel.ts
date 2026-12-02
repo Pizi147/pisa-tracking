@@ -15,4 +15,8 @@ export const EN_NEN_PANEL = {
   'Bỏ chữ, quay lại': 'Discard and go back',
   '{viec} chưa lưu — chữ đang gõ sẽ mất.': '{viec} is not saved — what you typed will be lost.',
   'Chữ đang gõ vẫn giữ.': 'Your text is kept.',
+  /* LUU-HET-PHIEN: lưu gặp 401 — câu tại chỗ lưu + hộp đăng nhập lại. */
+  'Phiên đăng nhập đã hết — đăng nhập lại để lưu': 'Your session has expired — sign in again to save',
+  'Phiên đăng nhập đã hết': 'Session expired',
+  'Đăng nhập lại để làm tiếp. Chữ đang gõ vẫn giữ.': 'Sign in again to continue. Your text is kept.',
 } satisfies Record<string, Dich>;

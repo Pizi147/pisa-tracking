@@ -98,3 +98,15 @@ export function dongSauKhiLuu(hang: HangLuu, onClose: () => void, baoLoi: (n: nu
     onClose();
   };
 }
+
+type PhienGon = { authenticated: boolean; user?: { id: number }; gocNhin?: { dangChon: string | null } | null; hetPhien?: boolean };
+/**
+ * LUU-HET-PHIEN (GV báo 03/12): phiên vừa tải so với phiên đang dùng. Đang dùng mà máy chủ báo chưa đăng nhập (deploy sang DB mới, 30 ngày không dùng)
+ * → GIỮ phiên cũ + `hetPhien`: trang, ô đang gõ, nháp (chủ nháp không đổi) còn nguyên, App hiện hộp đăng nhập lại. Đăng nhập lại cùng người + góc nhìn → phiên mới;
+ * người / góc nhìn khác → 'doi-nguoi' (nơi gọi tải lại cả trang: không lộ dữ liệu, chữ của người trước).
+ */
+export function phienSauKhiTai<S extends PhienGon>(cu: S | null, moi: S): S | 'doi-nguoi' {
+  if (cu?.authenticated && !moi.authenticated) return { ...cu, hetPhien: true };
+  if (cu?.hetPhien && (moi.user?.id !== cu.user?.id || (moi.gocNhin?.dangChon ?? null) !== (cu.gocNhin?.dangChon ?? null))) return 'doi-nguoi';
+  return moi;
+}

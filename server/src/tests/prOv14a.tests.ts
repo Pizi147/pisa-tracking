@@ -195,6 +195,41 @@ export async function runPrOv14aTests(t: YThucTestKit) {
       } finally { bo1(); bo2(); }
     });
 
+    await checkAsync('LUU-HET-PHIEN · lời GHI gặp 401 → báo hết phiên MỘT lần, câu "Phiên đăng nhập đã hết", không phải lỗi mạng / "Lỗi 401"', async () => {
+      cho = [];
+      let het = 0;
+      const bo1 = ua.onHetPhien(() => { het += 1; });
+      try {
+        const p = api.api.put('/ov14a/luu', { noiDung: 'abc' }).catch((e: any) => e);
+        await xong();
+        cho.splice(0, 1)[0].tra({ ok: false, status: 401, text: async () => '' });   // thân rỗng (như ảnh GV: "Lỗi 401 — thử lại")
+        const e: any = await p;
+        assert(e instanceof api.ApiError && e.status === 401, `lỗi: ${e}`);
+        assert(e.message === api.cauHetPhien() && !/401|kết nối/.test(e.message), `câu: ${e.message}`);
+        assert(het === 1, `hết phiên ${het} lần`);
+      } finally { bo1(); }
+    });
+
+    await checkAsync('LUU-HET-PHIEN · hết phiên giữa chừng: giữ phiên cũ (+ hetPhien) → chủ nháp không đổi, chữ ô Nội dung PA còn; cùng người đăng nhập lại → phiên mới; người khác → "doi-nguoi"', async () => {
+      const kho = new Map<string, string>();
+      const ss = { getItem: (k: string) => kho.get(k) ?? null, setItem: (k: string, v: string) => { kho.set(k, v); }, removeItem: (k: string) => { kho.delete(k); },
+        key: (i: number) => [...kho.keys()][i] ?? null, get length() { return kho.size; } };
+      const chu = (s: any) => (s.authenticated ? `${s.user?.id}|${s.gocNhin?.dangChon ?? ''}` : 'khach');
+      const cu = { authenticated: true, user: { id: 7 }, gocNhin: null };
+      dm.datChuNhap(ss, chu(cu));
+      dm.ghiNhap(ss, 'case:1', 'xac-nhan-pa:5', { noiDung: 'Kèm Writing T1' }, false);
+      const het = lc.phienSauKhiTai(cu, { authenticated: false });
+      assert(het !== 'doi-nguoi' && het.hetPhien === true && het.authenticated && het.user.id === 7, `hết phiên: ${JSON.stringify(het)}`);
+      dm.datChuNhap(ss, chu(het));
+      assert(dm.docNhap(ss, 'case:1', 'xac-nhan-pa:5')?.noiDung === 'Kèm Writing T1', 'mất chữ ô Nội dung PA khi hết phiên');
+      const lai = lc.phienSauKhiTai(het, { authenticated: true, user: { id: 7 }, gocNhin: null });
+      assert(lai !== 'doi-nguoi' && !lai.hetPhien, `đăng nhập lại cùng người: ${JSON.stringify(lai)}`);
+      dm.datChuNhap(ss, chu(lai));
+      assert(dm.docNhap(ss, 'case:1', 'xac-nhan-pa:5')?.noiDung === 'Kèm Writing T1', 'mất chữ sau khi đăng nhập lại');
+      assert(lc.phienSauKhiTai(het, { authenticated: true, user: { id: 8 }, gocNhin: null }) === 'doi-nguoi', 'người khác đăng nhập vào hộp phải tải lại cả trang');
+      assert(lc.phienSauKhiTai(null, { authenticated: false }).authenticated === false, 'chưa có phiên → màn chào như cũ');
+    });
+
     await checkAsync('OV-14a F03 · quên bản vừa xem Góp ý của lớp (có / không ?tuan=) → vào lại gọi máy chủ; đường khác giữ', async () => {
       api.invalidateAll(); cho = [];
       const ds = ['/classes/77/gop-y', '/classes/77/gop-y?tuan=2026-09-07', '/classes/77/roster'];
