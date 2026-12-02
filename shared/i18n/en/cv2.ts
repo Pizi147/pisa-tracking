@@ -37,5 +37,7 @@ export const EN_CV_2 = {
   'Đính tệp vào việc': 'Attach a file to the task',
   'Xếp lịch họp CX/GĐCN với HV / PH sau Mock.': 'Schedule the CX/Head meeting with the student / parent after the Mock.',
   'Họp CX/GĐCN với HV / PH sau Mock — ghi kết quả họp.': 'CX/Head meeting with the student / parent after the Mock — record the outcome.',
+  'Xếp lịch họp CX/GĐCN với HV sau Mock.': 'Schedule the CX/Head meeting with the student after the Mock.',
+  'Họp CX/GĐCN với HV sau Mock — ghi kết quả họp.': 'CX/Head meeting with the student after the Mock — record the outcome.',
   'Nắm thông tin {loai} của {lop}: {chi}.': 'Note the {loai} of {lop}: {chi}.',
 };

@@ -85,7 +85,10 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   const dauMenu = coHuy ? { ...dau, ghim: <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={[{ key: 'huy-hop', nhan: t('Huỷ họp…'), onChon: () => setHopHuy(true) }]} /> } : dau;
   /* N137: ghi chú của bước GVCN xác nhận (họp vì sao) vào Mô tả việc con điền sẵn — Tuyến không mở sẵn bước đó (không lặp Mô tả). */
   const lyDoHop = tuyen?.buoc.find((b) => b.coNoiDung && b.noiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Trao đổi với PH'))?.noiDung ?? null;
-  const moTaHop = [xepMinh ? t('Xếp lịch họp CX/GĐCN với HV / PH sau Mock.') : t('Họp CX/GĐCN với HV / PH sau Mock — ghi kết quả họp.'),
+  /* Chủ SP 03/12: "xếp lịch họp với HV thôi nhé không phải với PH" — câu theo loại Meeting (`cx_meeting_student` = HV · `cx_meeting_family` = HV / PH). */
+  const coPh = !!minh?.meeting?.coPh;
+  const moTaHop = [xepMinh ? (coPh ? t('Xếp lịch họp CX/GĐCN với HV / PH sau Mock.') : t('Xếp lịch họp CX/GĐCN với HV sau Mock.'))
+    : coPh ? t('Họp CX/GĐCN với HV / PH sau Mock — ghi kết quả họp.') : t('Họp CX/GĐCN với HV sau Mock — ghi kết quả họp.'),
     lyDoHop ? `${t('Ghi chú GVCN')}: ${lyDoHop}` : null].filter(Boolean).join('\n');
   if (tuyen && minh) return (
     <KhungPanel hd="phoi-hop-sos" tieuDe={tieuDe} dau={dauMenu} onDong={onDong} chan={htMoi ? { huy: { nhan: t('Đóng'), onClick: onDong }, chinh: viecTiep } : chan}>

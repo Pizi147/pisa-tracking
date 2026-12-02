@@ -384,8 +384,10 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
     const m = viecTheoVai.get(x.attempt_id) ?? {};
     const them = (k: 'GVCN' | 'TVV' | 'CX/GĐCN', ten: string) => { (m[k] ??= new Set()).add(ten); };
     const ten = x.kind === 'other' && x.custom_name ? x.custom_name : tenViec(x.kind, x.pb_moc ?? null);
-    if (laViecTvvBaoPh(x.kind)) them('TVV', ten);
-    else if (laMeetingCx(x.kind)) { them('CX/GĐCN', ten); if (buocTvvViec(x)) them('TVV', 'Trao đổi với PH'); }
+    /* Chủ SP 03/12 (mockup v30 `MO_TA_SOS`): dòng vai là câu đủ ý — TVV gọi PH; CX/GĐCN họp theo LOẠI Meeting (HV · HV và PH — "xếp lịch họp với HV thôi"). */
+    const hopVoi = x.kind === 'cx_meeting_family' ? 'HV và PH' : 'HV';
+    if (laViecTvvBaoPh(x.kind)) them('TVV', 'Trao đổi với Phụ huynh HV');
+    else if (laMeetingCx(x.kind)) { them('CX/GĐCN', `Lên lịch meeting với ${hopVoi} để nắm nguyện vọng, khó khăn và thống nhất định hướng hỗ trợ`); if (buocTvvViec(x)) them('TVV', 'Trao đổi với Phụ huynh HV'); }
     else them('GVCN', ten);
     viecTheoVai.set(x.attempt_id, m);
   }
