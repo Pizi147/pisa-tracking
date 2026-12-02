@@ -1,7 +1,7 @@
 import { chuKhung } from '../worklist/khungViec.ts';
 import { db } from '../db.ts';
 import { CHU_DA_XONG, CHU_THEM_PA, HAN_GAN_NGAY, PERMISSIONS, hanBanGiao, kyGhiKetQua, nhanLoaiXuLy, tenMon, type DaiHocVien, nhanBaiThuong } from '../../../shared/domain/index.ts';
-import { bangLop, boVaiCx, can, coVaiCx, isCoreTeacherOf, type Principal } from '../permissions.ts';
+import { bangLop, boVaiCx, can, coVaiCx, isCoreTeacherOf, lopCnHet30, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, diffDays } from '../util.ts';
 import type { EmYThuc } from '../yThuc/trangThai.ts';
@@ -14,7 +14,7 @@ import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
 import { mtLichSuChuaNhap } from '../cham/canCham.ts';
 import type { SauThiEm } from '../loTrinh/thiThat.ts';
 import { duongHoSoHocVien, hanKqThiThat, quaHanBaoPh } from '../../../shared/domain/index.ts';
-import { dongPhoiHopTheoViec } from '../yThuc/phoiHop.ts';
+import { dongPhoiHopTheoViec, nguoiGiuPhoiHop } from '../yThuc/phoiHop.ts';
 import { dongChaCongViec } from '../yThuc/sosCha.ts';
 import { viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { dongViecGiao, viecGiaoChoToi } from '../worklist/giaoViec.ts';
@@ -174,28 +174,37 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     }
   }
 
-  /* P1-04 (B2-06): Phối hợp SOS của em — CÙNG hàm, khoá với dòng Công việc (`phoi_hop_sos:{lớp}:{việc}`), GVCN lớp em đang học giữ. Lượt của lộ trình đã thi
-     thật không vào (N46, trong câu). +1 câu. */
-  /* Rà #1788: chỉ người giữ được (GVCN hiệu lực của lớp · QL lớp — "Của GV" / nhận thay khi lớp chưa có GVCN) mới đọc — vai khác 0 câu. Người giữ như Công việc:
-     GVCN hiệu lực (`-2`), lớp chưa có GVCN → người xem (QL). */
-  if (n.lopId && (isCoreTeacherOf(p, n.lopId, today) || can(p, PERMISSIONS.CASE_APPROVE, { classId: n.lopId }))) {
+  /* P1-04 (B2-06): Phối hợp SOS của em — CÙNG hàm, khoá với Công việc. Lượt của lộ trình đã thi thật không vào (N46, trong câu). +1 câu.
+     Rà #1788: người giữ lớp em đang học (GVCN hiệu lực · QL lớp — nhận thay khi lớp chưa có GVCN) đọc cả lớp; GVCN (đang / thôi trong 30 ngày) lớp KHÁC chỉ đọc
+     việc mình giữ lúc hạn (N83). Vai khác 0 câu. Người giữ: `nguoiGiuPhoiHop` (CÙNG hàm Công việc) — `-2` = GVCN hiệu lực (lớp chưa có GVCN → người xem). */
+  const giuLop = !!n.lopId && (isCoreTeacherOf(p, n.lopId, today) || can(p, PERMISSIONS.CASE_APPROVE, { classId: n.lopId }));
+  const lopCn = [...new Set([...p.assignments.filter((a) => a.isCore && a.effectiveFrom <= today && (!a.effectiveTo || a.effectiveTo >= today)).map((a) => a.classId), ...lopCnHet30(p, today)])];
+  const lopPh = [...new Set([...(giuLop ? [n.lopId!] : []), ...lopCn])];
+  if (lopPh.length) {
     const giaoPh: any[] = [];   // GV-1: Phối hợp đã giao — cùng câu, đứng tên người được giao
-    /* YT-3 (N91 một mô hình): mỗi việc con của GVCN MỘT dòng, CÙNG khoá việc con của Công việc (`phoi_hop_viec:{id}`) → panel việc con khung chung (bỏ dòng lô + "Xác nhận"). */
-    const luotCoCon = new Set<number>();   // lượt có việc con của người xem — việc chính không đếm thêm (như `donViDem` của Công việc: dòng có con đếm theo con)
-    for (const l of dongPhoiHopTheoViec([n.lopId], sid, giaoPh)) for (const e of l.em) for (const r of e.viec) {
-      luotCoCon.add(r.ph_id);
-      const v = dongViecGiao(r, today, p.userId, true);
-      ds.push({ key: v.key, loai: 'phoi-hop-sos', chu: l.ten, kyNang: null, caseId: null, paId: null, viecId: r.id,
-        han: v.due, tone: 'info', nguoiId: -2, nut: 'Mở', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
+    /* YT-3 (N91 một mô hình): mỗi việc con của GVCN MỘT dòng, CÙNG khoá việc con của Công việc (`phoi_hop_viec:{id}`) → panel việc con khung chung. */
+    const luotCoCon = new Set<number>();   // lượt có việc con của người giữ lớp — việc chính không đếm thêm (như `donViDem` của Công việc)
+    const luotNguoiCu = new Set<number>();   // N83: lượt có việc con quá hạn của GVCN cũ (như `luotConNguoiCu` Công việc)
+    const dongPh = dongPhoiHopTheoViec(lopPh, sid, giuLop ? giaoPh : undefined, { cuTu: addDays(today, -30) });
+    const giu = nguoiGiuPhoiHop<-2 | null>(dongPh, today);
+    for (const l of dongPh) for (const e of l.em) {
+      const u = giu(l, e, l.classId === n.lopId && giuLop ? -2 : null);
+      if (u == null || (!giuLop && u !== p.userId)) continue;   // GVCN lớp khác: chỉ việc mình giữ lúc hạn
+      for (const r of e.viec) {
+        (u === -2 ? luotCoCon : luotNguoiCu).add(r.ph_id);
+        const v = dongViecGiao(r, today, u === -2 ? p.userId : u, true);
+        ds.push({ key: v.key, loai: 'phoi-hop-sos', chu: l.ten, kyNang: null, caseId: null, paId: null, viecId: r.id,
+          han: v.due, tone: 'info', nguoiId: u, nut: 'Mở', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
+      }
     }
     for (const r of giaoPh) {
       const v = dongViecGiao(r, today, r.phu_trach_id, r.phu_trach_id === p.userId);
       ds.push({ key: v.key, loai: 'phoi-hop-sos', chu: v.tieuDe.split(' · ')[0], kyNang: null, caseId: null, paId: null, viecId: r.id,
         han: v.due, tone: 'info', nguoiId: r.phu_trach_id, nut: 'Mở', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
     }
-    /* N91: việc chính "SOS · {HV}" — CÙNG hàm / khoá với Công việc (`sos_cha:{lượt}`), chỉ khi GVCN hết việc con của mình. +1 câu. */
-    /* YT-3 rà PTA (3): việc chính chỉ là MỘT việc khi người xem hết việc con của lượt (Công việc: dòng "SOS · HV" có con → đếm theo con) — không "3 việc" khi Công việc ghi 2. */
-    for (const c of dongChaCongViec([n.lopId], true).filter((x) => x.studentId === sid && !luotCoCon.has(x.attemptId))) {
+    /* N91: việc chính "SOS · {HV}" — CÙNG hàm / khoá với Công việc (`sos_cha:{lượt}`), chỉ khi người giữ lớp hết việc con của mình (YT-3 rà PTA (3)) và lượt không
+       còn việc con quá hạn của GVCN cũ (N83, như Công việc — rà PTA (5)). +1 câu. */
+    if (giuLop) for (const c of dongChaCongViec([n.lopId!], true).filter((x) => x.studentId === sid && !luotCoCon.has(x.attemptId) && !luotNguoiCu.has(x.attemptId))) {
       ds.push({ key: `sos_cha:${c.attemptId}`, loai: 'phoi-hop-sos', ...kem('SOS · {ten}', { ten: c.ten }), kyNang: null, caseId: null, paId: null,
         han: c.han, tone: 'info', nguoiId: -2, nut: 'Mở', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
     }

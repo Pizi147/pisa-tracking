@@ -724,23 +724,32 @@ export function dongPhoiHopLop(classIds: number[]) {
  */
 export type DongPhoiHopViec = { classId: number; className: string; kind: string; ten: string; khoa: string;
   /** YT-3 (N91): `viec` = từng việc (hàng `sos_coordination_actions`) của em, dạng dòng `dongViecGiao` loai 'phoi_hop' — Công việc dựng việc con "phoi_hop_viec:{id}" (0 câu thêm). */
-  em: { id: number; ten: string; han?: string | null; viec: any[] }[]; han: string | null };   // em.han: hạn sớm nhất của em (N83 — tách theo người lúc hạn)
+  em: { id: number; ten: string; han?: string | null; viec: any[];
+    /** N83 (PTA 03/12): em đã CHUYỂN khỏi lớp này (`o.cuTu`) — việc chỉ thuộc người giữ lúc hạn (`nguoiGiuPhoiHop`), không về người giữ lớp. */ cu?: boolean }[]; han: string | null };   // em.han: hạn sớm nhất của em (N83 — tách theo người lúc hạn)
 /** `emId`: chỉ việc của một em (thanh "Việc cần làm" hồ sơ HV — P1-04, cùng hàm, cùng khoá với Công việc). */
 /** GV-1 (N58): `giao` (tuỳ chọn) nhận dòng ĐÃ GIAO (rời dòng của GVCN) — "Tất cả" / hồ sơ HV dựng việc đứng tên người được giao (`dongViecGiao`), cùng câu. */
-export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: any[]): DongPhoiHopViec[] {
+/**
+ * `o.cuTu` (N83, PTA 03/12): thêm việc của em đã CHUYỂN khỏi các lớp này từ ngày đó (enrollment `transferred`, không còn học lớp nào trong danh sách) — đánh `em.cu`;
+ * người giữ chỉ là GVCN lúc hạn (`nguoiGiuPhoiHop`). Không truyền → như cũ (em đang học).
+ */
+export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: any[], o: { cuTu?: string } = {}): DongPhoiHopViec[] {
   if (!classIds.length) return [];
+  const cuTu = o.cuTu ?? null;
   const rows = db().prepare(
-    `SELECT x.id, x.attempt_id, x.kind, x.custom_name, x.created_at, x.han_chon, x.pb_moc, x.phu_trach_id, x.giao_boi, gu.full_name AS giao_ten, x.student_id, s.full_name, e.class_id
+    `SELECT x.id, x.attempt_id, x.kind, x.custom_name, x.created_at, x.han_chon, x.pb_moc, x.phu_trach_id, x.giao_boi, gu.full_name AS giao_ten, x.student_id, s.full_name, e.class_id, e.status != 'active' AS cu
        FROM sos_coordination_actions x
-       JOIN enrollments e ON e.student_id = x.student_id AND e.class_id IN (${DS_JSON}) AND e.status = 'active'
+       JOIN enrollments e ON e.student_id = x.student_id AND e.class_id IN (${DS_JSON}) AND (e.status = 'active' OR (? IS NOT NULL AND e.status = 'transferred' AND e.ended_at >= ?
+         AND NOT EXISTS (SELECT 1 FROM enrollments e2 WHERE e2.student_id = x.student_id AND e2.class_id IN (${DS_JSON}) AND e2.status = 'active')))
        JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled' AND COALESCE(a.kind, 'mock') = 'mock' AND NOT ${LUOT_SAU_THI_SQL('a')}   -- N46
        JOIN students s ON s.id = x.student_id LEFT JOIN users gu ON gu.id = x.giao_boi
-      WHERE x.status = 'pending' AND x.kind NOT IN (SELECT value FROM json_each(?))${emId ? ' AND x.student_id = ?' : ''} ORDER BY s.full_name, x.id`,   // BAOPH-0: việc TVV ở viec_bao_ph
-  ).all(JSON.stringify(classIds), JSON.stringify(KHONG_VIEC_GVCN_SOS), ...(emId ? [emId] : [])) as any[];   // PR-B: Meeting CX/GĐCN không còn dòng "Xác nhận" của GVCN
+      WHERE x.status = 'pending' AND x.kind NOT IN (SELECT value FROM json_each(?))${emId ? ' AND x.student_id = ?' : ''} ORDER BY s.full_name, x.id, e.id DESC`,   // BAOPH-0: việc TVV ở viec_bao_ph
+  ).all(JSON.stringify(classIds), cuTu, cuTu, JSON.stringify(classIds), JSON.stringify(KHONG_VIEC_GVCN_SOS), ...(emId ? [emId] : [])) as any[];   // PR-B: Meeting CX/GĐCN không còn dòng "Xác nhận" của GVCN
   const lop = lopDayDu();
   const theoKhoa = new Map<string, DongPhoiHopViec>();
+  const daCo = new Set<number>();   // em chuyển qua hai lớp cũ trong danh sách: một việc một dòng (enrollment mới nhất)
   for (const r of rows) {
-    if (!lop.has(r.class_id)) continue;
+    if (!lop.has(r.class_id) || daCo.has(r.id)) continue;
+    daCo.add(r.id);
     if (r.phu_trach_id != null) {   // GV-1 (N58): việc đã giao rời dòng của GVCN — người được giao thấy riêng; "Tất cả" / hồ sơ HV đứng tên người đó
       giao?.push({ loai: 'phoi_hop', id: r.id, student_id: r.student_id, full_name: r.full_name, class_id: r.class_id, class_code: lop.get(r.class_id).code, kind: r.kind, ten: r.custom_name,
         tao: r.created_at, han_chon: r.han_chon, pb: r.pb_moc, ph_id: r.attempt_id, phu_trach_id: r.phu_trach_id, giao_boi: r.giao_boi, giao_ten: r.giao_ten });
@@ -751,7 +760,7 @@ export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: an
     const k = `${r.class_id}|${khoa}`;
     const d = theoKhoa.get(k) ?? theoKhoa.set(k, { classId: r.class_id, className: lop.get(r.class_id).code, kind: r.kind, ten, khoa, em: [], han: null }).get(k)!;
     const h = hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null);
-    const e = d.em.find((x) => x.id === r.student_id) ?? (d.em.push({ id: r.student_id, ten: r.full_name, han: null, viec: [] }), d.em.at(-1)!);
+    const e = d.em.find((x) => x.id === r.student_id) ?? (d.em.push({ id: r.student_id, ten: r.full_name, han: null, viec: [], ...(r.cu ? { cu: true } : {}) }), d.em.at(-1)!);
     e.viec.push({ loai: 'phoi_hop', id: r.id, student_id: r.student_id, full_name: r.full_name, class_id: r.class_id, class_code: d.className, kind: r.kind, ten: r.custom_name,
       tao: r.created_at, han_chon: r.han_chon, pb: r.pb_moc, ph_id: r.attempt_id, phu_trach_id: null, giao_boi: null, giao_ten: null });
     if (h && (!e.han || h < e.han)) e.han = h;
@@ -760,6 +769,15 @@ export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: an
   /* Thứ tự việc trong lớp: có hạn trước (Meeting CX), rồi theo thứ tự bảng §5.3. */
   const thu = (k: string) => { const i = (COORDINATION_KINDS as readonly string[]).indexOf(k); return i < 0 ? 99 : i; };
   return [...theoKhoa.values()].sort((a, b) => a.classId - b.classId || Number(!a.han) - Number(!b.han) || thu(b.kind) - thu(a.kind));
+}
+
+/**
+ * N83 (PTA 03/12) — NGƯỜI GIỮ việc con Phối hợp của GVCN, MỘT hàm cho Công việc và hồ sơ HV: em có việc QUÁ HẠN → GVCN lớp em học LÚC HẠN (`nguoiLucHan`, một câu chỉ
+ * khi có việc quá hạn); còn lại → người giữ lớp (`chuLop`); em đã chuyển khỏi lớp (`em.cu`) không quá hạn → null (không ai ở lớp cũ giữ).
+ */
+export function nguoiGiuPhoiHop<U>(dong: readonly DongPhoiHopViec[], today: string) {
+  const luc = nguoiLucHan(dong.flatMap((l) => l.em.flatMap((e) => (e.han ? [{ k: `${l.classId}|${l.khoa}|${e.id}`, sid: e.id, han: e.han, mon: null }] : []))), today);
+  return (l: DongPhoiHopViec, e: DongPhoiHopViec['em'][number], chuLop: U): number | U | null => luc.get(`${l.classId}|${l.khoa}|${e.id}`) ?? (e.cu ? null : chuLop);
 }
 
 /** Sub-tab `Phối hợp SOS` của HỒ SƠ HỌC VIÊN (§7.3): mọi lượt của em, mới nhất trước. */
