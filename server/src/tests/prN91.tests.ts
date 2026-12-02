@@ -126,9 +126,9 @@ export async function runPrN91Tests(t: any) {
       const cha = w.dong.find((x: any) => x.key === `sos_cha:${l.id}`);
       assert(cha?.con?.some((c: any) => c.key === `phoi_hop_viec:${l.gm.id}`), `việc con của GVCN lồng dưới việc chính: ${JSON.stringify(cha?.con?.map((c: any) => c.key))}`);
       assert(d.donViDem([cha]).length === 1, 'N139: việc chính SOS = MỘT dòng, đếm MỘT (việc con không cộng)');
-      /* N139 (chủ SP 03/12): web không vẽ dòng việc con lồng dưới việc chính SOS — ô chi tiết ghi "Bạn: {việc}"; badge / chuông đếm theo dòng (`donViDem`). */
+      /* N139 (chủ SP 03/12): web không vẽ dòng việc con lồng dưới việc chính SOS — ô chi tiết gọn "MTn · W… · a/b"; badge / chuông đếm theo dòng (`donViDem`). */
       const web = nodeFsN139.readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
-      assert(web.includes('{con && mo && !laCha && (') && web.includes("t('Bạn: {viec}'"), 'web còn lồng dòng việc con SOS / thiếu "Bạn: …"');
+      assert(web.includes('{con && mo && !laCha && (') && !web.includes("t('Bạn: {viec}'"), 'web còn lồng dòng việc con SOS / còn "Bạn: …" (chủ SP: gọn)');
     }
     ph.confirmCoordination(p, l.gm.id, { performedOn: TODAY, note: 'Đã meeting với em' });
     ph.confirmCoordination(p, l.cx.id, { performedOn: TODAY, note: 'Cần họp CX với em' });

@@ -44,8 +44,5 @@ export const EN_CV_2 = {
   'Case và phương án': 'Cases and plans',
   '{n} kỹ năng': '{n} skills',
   'chưa mô tả': 'not described yet',
-  /* N139: dòng SOS ghi việc của người xem. */
-  'Bạn: {viec}': 'You: {viec}',
-  'Bạn: {n} việc': 'You: {n} tasks',
   'Mở Case {kn} ›': 'Open {kn} case ›',
 };
