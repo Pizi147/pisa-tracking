@@ -3,7 +3,7 @@ import { demoToday } from '../demoConfig.ts';
 import { badRequest, loi, notFound, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { caseAccess, caseDetail, kiemQuyenPa, loadCase, recordIntervention } from './cases.ts';
+import { caseAccess, caseCuaPa, caseDetail, kiemQuyenPa, loadCase, moLaiRoiLam, recordIntervention } from './cases.ts';
 import { choDoiPa, dongBoTrangThaiCase, sosCaseState } from './sosState.ts';
 import { DOI_PA_TOI_THIEU, INTERVENTION_KIND_LABEL, loaiPaDoi, laPaMacDinh, type InterventionKind } from '../../../shared/domain/index.ts';
 
@@ -71,9 +71,12 @@ export function ghiDoiPa(p: Principal, gocId: number, v: VaoDoiPa, followupId: n
 
 /** `POST /interventions/:id/de-xuat-doi-pa` — kiểm cả trước khi mở giao dịch (lỗi nhập không xin khoá ghi). */
 export function deXuatDoiPa(p: Principal, gocId: number, v: VaoDoiPa) {
-  kiemDoiPa(p, db().prepare('SELECT * FROM case_interventions WHERE id = ?').get(gocId), v);
-  ghiDoiPa(p, gocId, v);
-  return caseDetail(p, (db().prepare('SELECT case_id FROM case_interventions WHERE id = ?').get(gocId) as any).case_id);
+  /* Rà chặn cứng ⑦: Case đã hoàn thành → hỏi rồi Mở lại Case cùng giao dịch (thay câu chặn "Case đã đóng"). */
+  return moLaiRoiLam(p, caseCuaPa(gocId), 'Case đã hoàn thành — mở lại Case rồi đề xuất đổi PA?', () => {
+    kiemDoiPa(p, db().prepare('SELECT * FROM case_interventions WHERE id = ?').get(gocId), v);
+    ghiDoiPa(p, gocId, v);
+    return caseDetail(p, (db().prepare('SELECT case_id FROM case_interventions WHERE id = ?').get(gocId) as any).case_id);
+  });
 }
 
 /** Đọc `du_lieu` thẻ — `null` khi thẻ là Đề xuất PA thường (không đổi PA). */

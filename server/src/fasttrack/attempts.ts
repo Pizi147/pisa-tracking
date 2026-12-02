@@ -2456,7 +2456,7 @@ export function saveScore(
           existing = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, skill) as ScoreRow | undefined;
         }
         if (!scheduleRow.planned_period_id || !scheduleRow.week_end) {
-          throw loi(400, '{assessed} chưa có tuần Test nên chưa báo "không có bài" được.', { assessed });
+          throw loi(400, '{assessed} chưa có tuần Test nên chưa báo "không có bài" được — xếp tuần ở hộp lịch của ô trước.', { assessed });   // rà chặn cứng ⑩
         }
         /* Báo lại cùng một tuần là VÔ HẠI: không đổi gì, và không biến một dấu báo đúng hạn thành báo muộn. */
         if (existing?.no_show_period_id === scheduleRow.planned_period_id) return done();
@@ -2471,7 +2471,7 @@ export function saveScore(
          */
         /* NHAP-DIEM-a (PTA 14/11, thay RKC "dời về tuần này"): "-" TRƯỚC tuần thi = báo trước em vắng — ghi cho ĐÚNG tuần Test đó, xử lý theo N38
            (lần 1 dời tuần sau tuần Test, lần 2 huỷ); KHÔNG kéo bài về tuần này (tự dời chỉ khi nhập ĐIỂM sớm). */
-        if (!scheduleRow.week_end || !scheduleRow.planned_period_id) throw loi(400, '{assessed} chưa có tuần Test nên chưa báo "không có bài" được.', { assessed });
+        if (!scheduleRow.week_end || !scheduleRow.planned_period_id) throw loi(400, '{assessed} chưa có tuần Test nên chưa báo "không có bài" được — xếp tuần ở hộp lịch của ô trước.', { assessed });
         const late = today > scheduleRow.week_end.slice(0, 10);
         /* RKC: lớp đã kết thúc (không còn tuần để dời) → "-" = Không dự thi, như MT cũ. */
         const cu = (laLopKetThuc(a.class_id) || laMtCuKyNang(scheduleRow.week_start ?? scheduleRow.week_end, today)) ? 1 : 0;

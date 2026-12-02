@@ -11,7 +11,7 @@ import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { lopChuCase, suggestCaseOwner } from './owner.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { routeCuaLuot } from '../fasttrack/attempts.ts';
-import { addIssues, caseAccess, caseDetail, caseTitleOf, coTheXacNhanCase, maNhomCuaCase, suaPa } from './cases.ts';
+import { addIssues, caseAccess, caseCuaPa, caseDetail, caseTitleOf, coTheXacNhanCase, maNhomCuaCase, moLaiRoiLam, suaPa } from './cases.ts';
 import { chenPa } from './taoPa.ts';
 import { mondayOf } from '../platform/week.ts';
 import { conLaiMs } from '../platform/hanGio.ts';
@@ -211,6 +211,10 @@ function traPaGv(conn: any, ds: readonly { id: number; truoc: Record<string, unk
  * (`superseded_by` → PA GV, Case "Chờ duyệt đổi PA", việc Chọn PA rời GV), PA GV vẫn chạy. Lý do không bắt buộc (Q3), ≤ 500 ký tự (N35). Quyền như Xác nhận PA.
  */
 export function giuPaGv(p: Principal, qId: number, input: { lyDo?: unknown } = {}) {
+  /* Rà chặn cứng ⑦: Case đã hoàn thành → hỏi rồi Mở lại Case cùng giao dịch (thay câu chặn "Case đã đóng"). */
+  return moLaiRoiLam(p, caseCuaPa(qId), 'Case đã hoàn thành — mở lại Case rồi chọn PA?', () => giuPaGvGoc(p, qId, input));
+}
+function giuPaGvGoc(p: Principal, qId: number, input: { lyDo?: unknown }) {
   const conn = db();
   const kiem = () => {
     const q = conn.prepare(`SELECT iv.*, sc.status AS case_status, sc.student_id AS sid FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.id = ?`).get(qId) as any;
@@ -702,13 +706,19 @@ export function paHetMocTruotLai(caseId: number, ngay: string, actor: number | n
  * xác nhận (`mocQuyChe`); chưa có lịch / ngày thi thì để trống, điền sau (`dienMocQuyChe`). Đổi người thực hiện được; loại PA thì không.
  * Chỉ hàm này đặt `confirmed_at` + `confirmed_by` (người).
  */
-export function xacNhanPaQuyChe(p: Principal, interventionId: number, input: {
+export type VaoXacNhanPa = {
   performerSelf?: boolean; performerUserId?: number | null; performerName?: string | null; description?: string | null;
   /** PR-PA (§8): Số buổi — cùng luật Thêm PA (loại có Số buổi, 1–60; không gửi = giữ). TU11: PA Tutor quy chế SOS không nhận (giữ giá trị cũ). */
   soBuoi?: unknown;
   /** OV-13c: ngày bắt đầu (YYYY-MM-DD, lùi ≤ 7 ngày, tới ≤ 30 ngày); không gửi = hôm nay như cũ. Mốc quy chế, hạn kết quả tính từ ngày này. */
   batDau?: unknown;
-}, o: XacNhanTrongLo = {}) {
+};
+export function xacNhanPaQuyChe(p: Principal, interventionId: number, input: VaoXacNhanPa, o: XacNhanTrongLo = {}): ReturnType<typeof xacNhanPaQuyCheGoc> {
+  /* Rà chặn cứng ⑦: Case đã hoàn thành → hỏi rồi Mở lại Case cùng giao dịch. Lô / ghi kết quả (`chiGhi`) giữ câu chặn như cũ. */
+  if (o.chiGhi) return xacNhanPaQuyCheGoc(p, interventionId, input, o);
+  return moLaiRoiLam(p, caseCuaPa(interventionId), 'Case đã hoàn thành — mở lại Case rồi xác nhận PA?', () => xacNhanPaQuyCheGoc(p, interventionId, input, o));
+}
+function xacNhanPaQuyCheGoc(p: Principal, interventionId: number, input: VaoXacNhanPa, o: XacNhanTrongLo) {
   const conn = db();
   const iv = conn.prepare(`SELECT iv.*, sc.status AS case_status, sc.cycle_id AS case_cycle_id FROM case_interventions iv
       JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.id = ?`).get(interventionId) as any;
