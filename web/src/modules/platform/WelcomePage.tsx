@@ -6,6 +6,7 @@ import { useSession } from '../../lib/session.tsx';
 import { Alert, ChuDam, Field, Info, NutChon, SectionNote } from '../../ui/ui.tsx';
 import { ChonKyNang } from './ProfilePage.tsx';
 import { NutNgonNgu } from '../../ui/NutNgonNgu.tsx';
+import { Modal } from '../../ui/Drawer.tsx';
 
 import { ROLES, ROLE_LABEL, VAI_CN_TUY_CHON, VAI_DANG_KY, type Role } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -180,7 +181,21 @@ function Tab({ active, onClick, children }: { active: boolean; onClick: () => vo
   );
 }
 
-function LoginForm({ info }: { info: AuthInfo | null }) {
+/**
+ * LUU-HET-PHIEN (GV báo 03/12): phiên hết giữa chừng (deploy sang DB mới, 30 ngày không dùng) — hộp đăng nhập lại ĐÈ lên trang đang làm, trang + chữ đang gõ
+ * giữ nguyên; vào lại xong bấm lưu lại là lưu. ✕ = đóng hộp (lần lưu sau gặp 401 thì hộp mở lại).
+ */
+export function HopDangNhapLai({ onClose }: { onClose: () => void }) {
+  const info = useApi<AuthInfo>('/auth/info');
+  return (
+    <Modal open onClose={onClose} title={t('Phiên đăng nhập đã hết')} width="max-w-md" z="z-[95]">
+      <p className="m-0 mb-4 text-sm text-slate-300">{t('Đăng nhập lại để làm tiếp. Chữ đang gõ vẫn giữ.')}</p>
+      <LoginForm info={info.data ?? null} trongHop />
+    </Modal>
+  );
+}
+
+function LoginForm({ info, trongHop }: { info: AuthInfo | null; /** Trong hộp đăng nhập lại: không khung thẻ thứ hai. */ trongHop?: boolean }) {
   const { reload } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -197,7 +212,7 @@ function LoginForm({ info }: { info: AuthInfo | null }) {
   };
 
   return (
-    <form className="card p-5 space-y-4" onSubmit={submit}>
+    <form className={trongHop ? 'space-y-4' : 'card p-5 space-y-4'} onSubmit={submit}>
       <Field label={t('Email của trung tâm')} required
         hint={info ? t('Phải có đuôi "{duoi}", ví dụ dung{duoi}.', { duoi: info.emailSuffix }) : undefined}>
         <input className="field w-full" type="email" autoComplete="username" value={email}

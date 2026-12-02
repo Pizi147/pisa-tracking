@@ -3,6 +3,12 @@ import { dich, t } from '../../../shared/i18n/index.ts';
 
 /** Câu khi người dùng tự đóng hộp xác nhận (RKC) — `huy` = không phải lỗi; toast lỗi bỏ qua câu này. */
 export const cauHuy = () => t('Đã huỷ — chưa làm gì.');
+/** LUU-HET-PHIEN (GV báo 03/12): lời GHI gặp 401 — câu tại chỗ lưu thay "Lỗi 401 — thử lại" (`ChuLuu` không thêm "Không lưu được —" trước câu này). */
+export const cauHetPhien = () => t('Phiên đăng nhập đã hết — đăng nhập lại để lưu');
+
+/** OV-14a (F09) + LUU-HET-PHIEN: MỌI lời gọi (tải lẫn ghi) gặp 401 = phiên đã hết — App hỏi lại phiên MỘT lần, hiện hộp đăng nhập lại; không coi như lỗi mạng. */
+const ngheHetPhien = new Set<() => void>();
+export function onHetPhien(f: () => void): () => void { ngheHetPhien.add(f); return () => { ngheHetPhien.delete(f); }; }
 export class ApiError extends Error {
   constructor(public status: number, message: string, public details?: any, public huy = false) {
     super(message);
@@ -179,6 +185,10 @@ async function guiRequest<T>(method: string, path: string, body: unknown, isForm
     }
   }
   if (!res.ok) {
+    if (res.status === 401) {
+      ngheHetPhien.forEach((f) => f());
+      if (method !== 'GET') throw new ApiError(401, cauHetPhien(), payload?.details);
+    }
     /* PR-EN: câu lỗi dịch theo khoá (câu có biến) hoặc theo chính câu Việt; chưa có bản Anh → câu Việt máy chủ gửi (không vỡ).
        Mọi chỗ in `e.message` tự đúng tiếng, không phải sửa từng nơi gọi. */
     const cau = typeof payload?.khoa === 'string' ? dich(payload.khoa, payload.bien) : typeof payload?.error === 'string' ? dich(payload.error) : t('Lỗi {status} — thử lại', { status: res.status });
