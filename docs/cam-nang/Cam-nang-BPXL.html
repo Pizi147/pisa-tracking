@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Cẩm nang BPXL · PISA Progress</title>
+<link rel="stylesheet" href="cam-nang.css">
+</head>
+<body>
+
+<section class="bia">
+  <div class="logo"><span>PISA</span> PROGRESS</div>
+  <h1>Cẩm nang Chuyên viên Xếp lịch (BPXL) và Lead BPXL</h1>
+  <div class="phu">Việc cần làm và cách bấm trên app</div>
+  <p class="ghi">Bản 03/12/2026 — theo bản web deploy 03/12.<br>
+  Ảnh chụp từ bản demo (ngày demo 14/09/2026): mọi tên người, lớp, số điện thoại là dữ liệu giả.</p>
+</section>
+
+<section class="muc-luc">
+  <h2>Mục lục</h2>
+  <ol>
+    <li><a href="#nhip">Mỗi ngày, mỗi tuần mở app làm gì</a></li>
+    <li><a href="#man">Màn bạn dùng</a></li>
+    <li><a href="#nhan-lop">Nhận lớp</a></li>
+    <li><a href="#mt">Xếp lịch Mock Test (Fast Track)</a>
+      <ol><li>Xếp lượt mới · Dời, Vắng, Xoá · + MT, S Ex · Xếp nhiều MT · Vắng tuần này · Khoá cuối tuần</li></ol></li>
+    <li><a href="#thuong">Lịch Test lớp thường</a></li>
+    <li><a href="#khung">Khung chung của một việc</a></li>
+    <li><a href="#hop">Việc: Xếp lịch họp CX/GĐCN</a></li>
+    <li><a href="#nhan-tin">Việc: Nhận thông tin (Chuyển lớp · Đổi GV)</a></li>
+    <li><a href="#giao">Việc được giao · Đang theo dõi · Chuông</a></li>
+    <li><a href="#lead">Lead BPXL</a></li>
+    <li><a href="#khong">Không phải việc của BPXL — ai làm</a></li>
+  </ol>
+</section>
+
+<!-- 1 -->
+<section class="chuong" id="nhip">
+  <h2>1. Mỗi ngày, mỗi tuần mở app làm gì</h2>
+  <p>Đăng nhập là vào thẳng <b>Test › Kế hoạch Test</b>, mở sẵn chi nhánh của bạn. Menu của bạn: <b>Test</b> · <b>Học viên &amp; Lớp</b> · <b>Công việc</b>.</p>
+  <table class="nhip">
+    <tr><th>Mỗi ngày<br><span class="nho">10–15 phút</span></th><td>
+      <ol class="buoc">
+        <li>Nhìn dải 4 số đầu <b>Kế hoạch Test</b>: <b>Chưa đủ lịch MT</b> · <b>Vắng tuần này</b> · <b>Bài chưa nhập điểm</b> · <b>Lượt MT tuần này</b>. Bấm số để lọc đúng nhóm HV đó.</li>
+        <li><b>Chưa đủ lịch MT</b> &gt; 0: xếp cho đủ (mục 4).</li>
+        <li><b>Vắng tuần này</b>: xem HV nào vắng, cần thì dời lịch (mục 4.3).</li>
+        <li>Mở <b>Công việc</b>: làm <b>Xếp lịch họp</b> và <b>Nhận thông tin</b> đang chờ (mục 7, 8). Số cạnh chuông 🔔 = việc còn mở.</li>
+      </ol></td></tr>
+    <tr><th>Mỗi tuần</th><td>
+      <ul>
+        <li><b>Lịch Test tuần</b>: xem tuần này lớp nào thi gì, đã chấm bao nhiêu.</li>
+        <li>Lớp mới mở: <b>Nhận lớp</b> (mục 3), đặt tuần khai giảng / Progress / Final cho lớp thường (mục 5), xếp MT cho lớp Fast Track.</li>
+        <li>Tab <b>Đang theo dõi</b> ở Công việc: tuyến bạn đã làm xong phần mình, xem còn ai đang làm.</li>
+      </ul></td></tr>
+    <tr><th>Thứ Sáu – Chủ nhật</th><td>Đổi lịch MT trong tuần trước / tuần này / tuần sau: máy hỏi lại một câu trước khi lưu (mục 4.6).</td></tr>
+  </table>
+  <figure><img src="anh/b01-ke-hoach-test.jpg" alt=""><figcaption>Trang đầu của BPXL: Kế hoạch Test, dải 4 số, mỗi lớp một dòng (Chưa đủ lịch MT · Vắng · Nhận lớp).</figcaption></figure>
+</section>
+
+<!-- 2 -->
+<section class="chuong" id="man">
+  <h2>2. Màn bạn dùng</h2>
+  <ul>
+    <li><b>Test › Kế hoạch Test</b> — nơi làm chính: xếp, dời, xoá lịch MT; lịch lớp thường; Nhận lớp. Bấm mũi tên <b>&gt;</b> đầu dòng để mở lớp tại chỗ; bấm mã lớp để sang hồ sơ lớp.</li>
+    <li><b>Test › Lịch Test tuần</b> — chỉ xem: tuần nào lớp nào thi, hạn chấm, tiến độ chấm. Có link <b>Lịch thi thật ›</b>.</li>
+    <li><b>Công việc</b> — việc giao cho bạn: <b>Xếp lịch họp</b>, <b>Nhận thông tin</b>, việc được giao. Bấm một dòng: panel mở bên phải, làm xong không rời trang.</li>
+    <li><b>Học viên &amp; Lớp</b> — chỉ xem danh sách HV, lớp, lịch thi (chi nhánh của bạn).</li>
+  </ul>
+  <p>Ô <b>Chi nhánh</b> ở Kế hoạch Test: bạn xem và xếp được lịch <b>mọi chi nhánh</b>; chi nhánh gán cho bạn chỉ quyết trang mở sẵn và việc tự giao cho bạn. Tìm nhanh: phím <span class="k">Ctrl K</span>, gõ tên HV hoặc mã lớp.</p>
+  <figure><img src="anh/b10-lich-test-tuan.jpg" alt=""><figcaption>Lịch Test tuần: chọn tuần bằng ‹ ›, mỗi lớp một dòng (đợt, hạn chấm, tiến độ, trạng thái).</figcaption></figure>
+</section>
+
+<!-- 3 -->
+<section class="chuong" id="nhan-lop">
+  <h2>3. Nhận lớp</h2>
+  <table class="the">
+    <tr><th>Làm gì</th><td>Đứng tên người xếp lịch của lớp. Việc BPXL của lớp đó (Xếp lịch họp, Nhận thông tin) <b>tự về bạn</b>.</td></tr>
+    <tr><th>Bấm đâu</th><td><b>Kế hoạch Test</b> › dòng lớp › <b>Nhận lớp</b>. Hoặc đầu hồ sơ lớp, cạnh chữ <b>Xếp lịch</b>.</td></tr>
+    <tr><th>Xong khi</th><td>Dòng lớp ghi <b>Xếp lịch Bạn</b>; nút đổi thành <b>Bỏ nhận</b>.</td></tr>
+    <tr><th>Sai thì</th><td>Vừa bấm: <b>Hoàn tác</b> trên thông báo. Về sau: <b>Bỏ nhận</b>. Lớp người khác đã nhận vẫn bấm <b>Nhận lại</b> được: người cũ nhận một tin, việc đang mở của lớp chuyển sang bạn.</td></tr>
+  </table>
+  <p>Lớp chưa ai nhận: việc của lớp giao cho BPXL chi nhánh ít việc nhất; chi nhánh không có BPXL thì về Head.</p>
+  <figure><img src="anh/b19-nhan-lop.jpg" alt=""><figcaption>Bấm Nhận lớp: dòng MB BE 09 thành “Xếp lịch Bạn · Bỏ nhận”, thông báo có Hoàn tác.</figcaption></figure>
+</section>
+
+<!-- 4 -->
+<section class="chuong" id="mt">
+  <h2>4. Xếp lịch Mock Test (Fast Track)</h2>
+  <p>Tab <b>Fast Track</b> › bấm mũi tên <b>&gt;</b> đầu dòng lớp. Mỗi HV một hàng, mỗi lượt (MT1, MT2…) một ô: tuần thi + kỹ năng <b>L R W S</b>. Kỹ năng in mờ = đã xoá / đã huỷ; ô vàng = đã vắng.</p>
+  <figure><img src="anh/b02-lop-mt.jpg" alt=""><figcaption>Lớp MB FT 102 mở tại chỗ: ô MT1–MT3 của từng HV, nút “Xếp MT3”, “+ MT ▾”, “+ S Ex 1”.</figcaption></figure>
+
+  <h3>4.1. Xếp một lượt mới</h3>
+  <ol class="buoc">
+    <li>Bấm <b>Xếp MT…</b> ở ô trống của HV (hoặc <b>+ MT ▾</b> › <b>MT thường</b> để thêm lượt).</li>
+    <li>Hộp mở ra: dòng <b>Cả lượt · Tuần chung</b> — bấm <b>‹ ›</b> chọn tuần. Kỹ năng thi tuần khác: đổi riêng ở dòng kỹ năng.</li>
+    <li>Thêm <b>Ghi chú lịch Test</b> nếu cần (tuỳ chọn).</li>
+    <li>Bấm <b>Lưu</b>. Máy chặn nếu tuần đó đã có lượt MT khác; cách đúng một tuần thì hỏi lại, đồng ý thì bấm <b>Vẫn xếp vào tuần này</b>.</li>
+  </ol>
+  <figure><img src="anh/b05-xep-mt3.jpg" alt=""><figcaption>Xếp MT3: chọn tuần chung W4 SEP; máy báo “Chỉ cách MT2 đúng một tuần” → “Vẫn xếp vào tuần này”.</figcaption></figure>
+
+  <h3>4.2. Dời, Vắng, Xoá một lượt đã xếp</h3>
+  <p>Bấm vào ô lượt (vd <b>W4 OCT</b>). Hộp của lượt mở ra, mỗi kỹ năng một dòng:</p>
+  <ul>
+    <li><b>Dời</b>: chọn tuần mới. Dời = xếp lại từ đầu (kỹ năng coi như chưa vắng lần nào). Dời cả lượt: đổi <b>Tuần chung</b> rồi <b>Lưu</b>.</li>
+    <li><b>Vắng</b>: ghi HV vắng kỹ năng đó (chỉ bấm được khi tuần thi đã tới). Máy tự dời sang tuần sau tuần thi. <b>Vắng 2 lần = huỷ kỹ năng đó</b>, không sinh việc, không nhắc — muốn thi lại thì bạn tự xếp.</li>
+    <li><b>Xoá</b>: bỏ kỹ năng khỏi lượt. Cả lượt: nút đỏ <b>Xoá MT…</b> đầu hộp. <b>Chỉ xoá được khi chưa có điểm.</b></li>
+    <li><b>Lịch sử</b> cuối hộp: mọi lần xếp, dời, vắng, xoá — ai làm, lúc nào.</li>
+  </ul>
+  <figure><img src="anh/b03-o-lich.jpg" alt=""><figcaption>Bấm ô MT2 của HV: Tuần chung, từng kỹ năng Dời · Vắng · Xoá · ⋯, Lịch sử, Ghi chú lịch Test.</figcaption></figure>
+
+  <h3>4.3. Vắng tuần này</h3>
+  <p>Bấm số <b>Vắng tuần này</b> ở dải trên: danh sách chỉ còn lớp / HV vắng. Vắng <b>không phải việc</b>, không có số “chờ xếp lại” — chỉ là thông tin. Cần xếp lại thì bấm ô lượt › <b>Dời</b>.</p>
+  <figure><img src="anh/b06-vang.jpg" alt=""><figcaption>Lọc “Vắng tuần này”: HV Kiều Thu Trang vắng L R W (ô vàng), S đã huỷ vì vắng 2 lần.</figcaption></figure>
+
+  <h3>4.4. Thêm lượt MT, Speaking với chuyên gia (S Ex)</h3>
+  <ul>
+    <li><b>+ MT ▾</b> › <b>MT thường</b>: thêm lượt kế (MT4…). › <b>S Ex · Speaking với chuyên gia</b>: thêm buổi S Ex.</li>
+    <li>Ô viền đỏ nét đứt <b>+ S Ex 1</b> dưới lượt MT: xếp S Ex gắn với lượt đó.</li>
+  </ul>
+  <figure class="nua"><img src="anh/b04-them-mt.jpg" alt=""><figcaption>+ MT ▾: MT4 · MT thường, hoặc S Ex · Speaking với chuyên gia.</figcaption></figure>
+
+  <h3>4.5. Xếp nhiều MT một lần</h3>
+  <ol class="buoc">
+    <li>Nút <b>Xếp nhiều MT…</b> góc phải trên.</li>
+    <li>Chọn <b>Fast Track</b> / <b>Lớp thường</b>, cách xếp <b>Theo tuần</b> hoặc <b>Theo học viên</b>.</li>
+    <li>Chọn <b>Lớp</b>, <b>Đợt</b> (MT mới hoặc MT1…), <b>Tuần và kỹ năng</b>, tích HV.</li>
+    <li>Bấm <b>Xếp lịch n HV · n bài</b>.</li>
+  </ol>
+  <figure><img src="anh/b07-xep-nhieu.jpg" alt=""><figcaption>Xếp nhiều MT: 1 Đợt · 2 Tuần và kỹ năng · 3 Học viên.</figcaption></figure>
+
+  <h3>4.6. Khoá cuối tuần</h3>
+  <p>Từ <b>thứ Sáu đến Chủ nhật</b>: thêm / dời / xoá lịch MT (gồm S Ex) có tuần thuộc tuần trước, tuần này hoặc tuần sau → máy hỏi lại một câu. Đồng ý thì lưu. Không áp cho lớp thường.</p>
+</section>
+
+<!-- 5 -->
+<section class="chuong" id="thuong">
+  <h2>5. Lịch Test lớp thường</h2>
+  <table class="the">
+    <tr><th>Làm gì</th><td>Đặt <b>tuần khai giảng</b>, tuần <b>Progress Test</b>, tuần <b>Final Test</b> của lớp. Bài của từng HV đi theo lịch lớp.</td></tr>
+    <tr><th>Bấm đâu</th><td>Tab <b>Lớp thường</b> › mũi tên <b>&gt;</b> đầu dòng lớp › <b>Sửa lịch lớp</b> › <b>Sửa</b>.</td></tr>
+    <tr><th>Cách nhập</th><td><b>Tuần khai giảng</b>: bấm ‹ › hoặc <b>Tuần này</b>. Progress / Final: gõ số tuần học; để trống = dùng mốc mặc định của chương trình. Bấm <b>Lưu</b>.</td></tr>
+    <tr><th>Xong khi</th><td>Bảng lớp hiện Progress / Final với tuần đã đặt (vd “W2 OCT · tuần 5/10”).</td></tr>
+    <tr><th>Sai thì</th><td>Mở lại <b>Sửa lịch lớp</b>, đổi rồi Lưu — bài của HV dời theo. Chưa lưu: <b>Huỷ thay đổi</b>.</td></tr>
+  </table>
+  <p>Lớp còn HV chưa có bài: dòng lớp có nút <b>Xếp cả lớp theo đề xuất</b> — một bấm tạo bài cho cả lớp theo mốc mặc định.</p>
+  <figure><img src="anh/b08-lop-thuong.jpg" alt=""><figcaption>Lớp thường MB BE 09 mở tại chỗ: Progress Test tuần 5/10, Final Test tuần 10/10, nút Sửa lịch lớp.</figcaption></figure>
+  <figure><img src="anh/b09-lich-lop.jpg" alt=""><figcaption>Sửa lịch lớp: Tuần khai giảng · Tuần Progress Test · Tuần Final Test · Lưu.</figcaption></figure>
+</section>
+
+<!-- 6 -->
+<section class="chuong" id="khung">
+  <h2>6. Khung chung của một việc</h2>
+  <p>Mọi việc ở Công việc mở ra panel có cùng phần đầu:</p>
+  <table class="the">
+    <tr><th>Trạng thái</th><td>Nút <b>Đang làm</b> (vòng rỗng) / <b>Hoàn thành</b> (✓). Bấm lại = mở lại việc.</td></tr>
+    <tr><th>Phụ trách</th><td>Tên người làm. Bấm › hộp <b>Đổi người phụ trách</b>: gõ tên, chọn (người liên quan lên đầu) › <b>Giao</b>. <b>Về mặc định</b> trả về người theo luật. Không cần lý do; nhầm thì Hoàn tác. Việc rời danh sách của bạn, bạn tự vào theo dõi.</td></tr>
+    <tr><th>Hạn</th><td>Ngày phải xong. Ai đổi được: xem từng việc (mục 7, 8).</td></tr>
+    <tr><th>Khẩn</th><td>Nhãn <b>Khẩn</b> cạnh hạn = việc gấp, nằm đầu danh sách. Head / Quản trị / CX / GĐCN bật; BPXL chỉ thấy.</td></tr>
+    <tr><th>Theo dõi</th><td>Người được báo khi việc đổi người, đổi hạn, có kết quả. Chỉ xem.</td></tr>
+    <tr><th>Mô tả · Kết quả</th><td><b>Mô tả việc chính</b> (bấm để mở) · <b>+ Thêm mô tả</b> · <b>Kết quả / ghi chú</b>: bấm vào chữ là sửa.</td></tr>
+    <tr><th>Tuyến</th><td>Các bước của cả câu chuyện, ai làm, hạn; đầu khối ghi <b>Xong a/b</b>. Bấm tên bước = mở panel việc đó; bấm <b>˅</b> = xem nhanh tại chỗ.</td></tr>
+    <tr><th>Việc con</th><td><b>+ Việc con</b>: tách việc nhỏ cho người khác (tên, người, hạn).</td></tr>
+    <tr><th>Nhật ký</th><td>Người giao · Theo dõi · Lịch sử: ai làm gì, lúc nào.</td></tr>
+  </table>
+  <p>Chân panel: <b>Đóng</b> · <b>Việc tiếp ›</b> (mở luôn việc kế). Thao tác ít dùng nằm ở <b>⋯</b> góc phải trên.</p>
+  <figure><img src="anh/b15-doi-nguoi.jpg" alt=""><figcaption>Bấm ô Phụ trách: hộp Đổi người phụ trách — Liên quan · theo chi nhánh · Về mặc định · Giao.</figcaption></figure>
+</section>
+
+<!-- 7 -->
+<section class="chuong" id="hop">
+  <h2>7. Việc: Xếp lịch họp CX/GĐCN</h2>
+  <table class="the">
+    <tr><th>Phát sinh</th><td>Em lên <b>SOS 3</b> sau một lượt Mock Test: tuyến Phối hợp SOS có bước <b>Meeting CX/GĐCN (sau Mock)</b>. Việc hiện <b>ngay</b> khi HV lên SOS, cùng lúc với việc của GVCN, TVV, GĐCN.</td></tr>
+    <tr><th>Ai làm</th><td>BPXL đã nhận lớp HV đang học → BPXL chi nhánh ít việc nhất → (không có BPXL) TVV của HV → Head.</td></tr>
+    <tr><th>Hạn</th><td><b>5 ngày tính từ lúc HV lên SOS.</b> Quá hạn: ngày hạn tô đỏ, việc lên đầu danh sách.</td></tr>
+    <tr><th>Ở đâu</th><td><b>Công việc › Ý thức &amp; phối hợp › Phối hợp SOS</b> › dòng “Xếp lịch họp CX/GĐCN”.</td></tr>
+    <tr><th>Xong khi</th><td>Bấm <b>Hoàn thành</b>. Hoặc tự xong khi GĐCN / CX đã ghi <b>Kết quả meeting</b> (ghi lịch sử “tự xong theo Kết quả”).</td></tr>
+  </table>
+  <figure><img src="anh/b11-cong-viec.jpg" alt=""><figcaption>Công việc của BPXL: nhóm Ý thức &amp; phối hợp › Phối hợp SOS — 4 việc Xếp lịch họp CX/GĐCN; tab Đang theo dõi.</figcaption></figure>
+
+  <h3>7.1. Các bước</h3>
+  <ol class="buoc">
+    <li>Bấm dòng việc. Đọc <b>Việc chính · SOS</b>: điểm, kỹ năng thiếu, ai làm phần nào.</li>
+    <li>Xem khối <b>Tuyến</b>: GVCN meeting với HV · TVV trao đổi với PH · BPXL xếp lịch họp · GĐCN ghi kết quả họp.</li>
+    <li>Gọi sắp lịch với gia đình / CX / GĐCN (số PH ở dòng <b>Phụ huynh</b>).</li>
+    <li>Khối <b>Xếp lịch họp · phần của bạn</b>: <b>Ngày giờ họp</b> (tuỳ chọn — gõ ngày dd/mm/yyyy hoặc bấm lịch, rồi giờ). Ghi chú nếu cần.</li>
+    <li>Bấm <b>Hoàn thành</b> (chân panel). Dòng đổi thành “✓ Đã lưu”, việc chuyển xuống <b>Vừa xong 7 ngày</b>.</li>
+  </ol>
+  <figure><img src="anh/b12-xep-lich-hop.jpg" alt=""><figcaption>Panel Xếp lịch họp: Phụ trách · Hạn · Theo dõi; Mô tả việc chính; Việc chính SOS (điểm, thiếu bao nhiêu); Tuyến.</figcaption></figure>
+  <figure><img src="anh/b13-xep-lich-hop-duoi.jpg" alt=""><figcaption>Phần dưới panel: Tuyến 5 bước, Phụ huynh, “Xếp lịch họp · phần của bạn” — Ngày giờ họp (tuỳ chọn), Kết quả; Hoàn thành.</figcaption></figure>
+
+  <h3>7.2. Sai thì sửa</h3>
+  <ul>
+    <li><b>Vừa bấm nhầm Hoàn thành</b>: nút <b>Hoàn tác</b> ở khối “Xếp lịch họp · Xong”. Không Hoàn tác được khi Kết quả meeting đã xong.</li>
+    <li><b>Đổi ngày giờ họp sau khi xong</b>: bấm <b>Sửa</b> cạnh dòng “Xếp lịch họp ✓ Hoàn thành”, đổi, lưu. TVV, GVCN, Head (người theo dõi) nhận tin “lịch họp đổi”.</li>
+    <li><b>Không họp nữa</b>: <b>⋯</b> góc phải trên › <b>Huỷ họp…</b> (lý do tuỳ chọn). Nhầm: <b>Khôi phục họp</b> / Hoàn tác.</li>
+    <li><b>Không phải việc của bạn</b>: bấm ô <b>Phụ trách</b> › chọn người › <b>Giao</b> (mục 6).</li>
+    <li><b>Cần thêm ngày</b>: hạn do máy đặt; nhờ GVCN (người giữ việc chính SOS) hoặc Head dời hạn.</li>
+  </ul>
+  <figure><img src="anh/b16-hoan-thanh.jpg" alt=""><figcaption>Sau Hoàn thành: “Xếp lịch họp · Xong” có Hoàn tác; dòng “✓ Hoàn thành · Lương Thu Trang · họp 17/09/2026 · 09:30” có Sửa.</figcaption></figure>
+</section>
+
+<!-- 8 -->
+<section class="chuong" id="nhan-tin">
+  <h2>8. Việc: Nhận thông tin (Chuyển lớp · Đổi GV)</h2>
+  <table class="the">
+    <tr><th>Phát sinh</th><td><b>Chuyển lớp</b>: Head chuyển HV sang lớp khác “Từ tuần …” (lẻ, Cuối khoá, Xét lại). Một việc <b>mỗi lớp đích</b>; lần chuyển sau cùng lớp đích dồn vào việc đang mở. Chuyển “Ngay hôm nay” không sinh việc.<br>
+      <b>Đổi GV</b>: Head đổi GV của lớp có tích “Tạo việc bàn giao” — một việc mỗi lần lưu × lớp.</td></tr>
+    <tr><th>Ai làm</th><td>BPXL đã nhận lớp đích → BPXL chi nhánh ít việc nhất → Head. BPXL lớp nguồn tự vào theo dõi.</td></tr>
+    <tr><th>Hạn</th><td><b>Chủ nhật gần nhất</b>: sinh T2–T5 → CN tuần đó; sinh T6 → T2, T7 → T3, CN → T4 tuần sau. Người đang giữ việc sửa được hạn (bấm vào ngày).</td></tr>
+    <tr><th>Ở đâu</th><td><b>Công việc › Hồ sơ &amp; lộ trình › Chuyển lớp</b> › dòng lớp đích (“MB BE 09 · 7 HV”).</td></tr>
+    <tr><th>Xong khi</th><td>Đã đọc danh sách HV vào lớp, lịch Test của các HV ở lớp mới ổn → bấm <b>Đang làm</b> đầu panel để thành <b>✓ Hoàn thành</b>.</td></tr>
+  </table>
+
+  <h3>8.1. Các bước</h3>
+  <ol class="buoc">
+    <li>Bấm dòng việc. Bảng <b>Học viên · Lớp mới · Lịch đã xếp · Tuyến</b>: HV nào, từ lớp nào, vào từ tuần nào.</li>
+    <li>Cột <b>Lịch đã xếp</b> “—” = HV chưa có lịch ở lớp mới → sang <b>Kế hoạch Test</b> xếp (mục 4 / 5).</li>
+    <li>Bấm tên HV để xem <b>Tuyến</b> chuyển lớp của HV: Head chuyển lớp → GV cũ bàn giao · TVV trao đổi với PH · BPXL nhận thông tin → Vào lớp mới.</li>
+    <li>Ghi <b>Kết quả / ghi chú</b> nếu cần. Bấm <b>Đang làm</b> → <b>Hoàn thành</b>.</li>
+  </ol>
+  <figure><img src="anh/b20-nhan-thong-tin.jpg" alt=""><figcaption>Nhận thông tin · MB BE 09 · Chuyển lớp · 7 HV: bảng HV, tuyến từng HV (Xong 1/5), nút Đang làm đầu panel.</figcaption></figure>
+
+  <h3>8.2. Sai thì sửa · chuyển lớp đổi</h3>
+  <ul>
+    <li>Bấm nhầm Hoàn thành: bấm lại nút (về <b>Đang làm</b>) hoặc <b>Hoàn tác</b> trên thông báo.</li>
+    <li>Head sửa / huỷ chuyển lớp khi việc còn mở: bảng HV tự đổi; hết HV thì việc tự đóng.</li>
+    <li>Head sửa / huỷ chuyển lớp khi bạn đã Hoàn thành: bạn nhận tin <b>Cập nhật</b> ở chuông; lớp đích mới nhận việc mới.</li>
+  </ul>
+</section>
+
+<!-- 9 -->
+<section class="chuong" id="giao">
+  <h2>9. Việc được giao · Đang theo dõi · Chuông</h2>
+  <ul>
+    <li><b>Việc được giao</b>: Head, Quản trị, CX tạo việc vận hành và giao cho bạn. Việc hiện ở Công việc và chuông. Làm theo khung chung mục 6 rồi <b>Hoàn thành</b>.</li>
+    <li><b>Đang theo dõi</b>: tuyến bạn đã làm xong phần mình, hoặc được thêm vào theo dõi. Mỗi tuyến một dòng: “Đang ở n bước cùng lúc” / “Đang ở {bước} · {người}”. Bấm để xem.</li>
+    <li><b>Chuông 🔔</b>: khối <b>Việc cần làm</b> (bấm để mở đúng nhóm) và khối <b>Cập nhật</b> (tin để biết: chuyển lớp đổi, lớp có người khác nhận, việc giao cho bạn…).</li>
+  </ul>
+  <figure><img src="anh/b18-theo-doi.jpg" alt=""><figcaption>Đang theo dõi: tuyến SOS của Ngô Bảo Châu sau khi BPXL xếp xong — “Đang ở 4 bước cùng lúc”.</figcaption></figure>
+  <figure class="nua"><img src="anh/b17-chuong.jpg" alt=""><figcaption>Chuông: Việc cần làm · Ý thức &amp; phối hợp 3 việc.</figcaption></figure>
+</section>
+
+<!-- 10 -->
+<section class="chuong" id="lead">
+  <h2>10. Lead BPXL</h2>
+  <p>Lead BPXL là BPXL gán <b>toàn hệ thống</b>. Không nhận việc tự động; xem và làm thay được mọi việc BPXL mọi chi nhánh. Lịch sử ghi đúng người làm thật.</p>
+  <table class="the">
+    <tr><th>Xem việc</th><td><b>Công việc</b> › nút <b>Tất cả</b> (cạnh <b>Của tôi</b>) + ô <b>Chi nhánh</b>: mọi Xếp lịch họp, Nhận thông tin của BPXL.</td></tr>
+    <tr><th>Làm thay</th><td>Bấm dòng › panel mở, làm như BPXL (ngày giờ họp, Hoàn thành, Huỷ họp, Sửa). Không cần bấm “làm thay”.</td></tr>
+    <tr><th>Đổi người</th><td>Bấm ô <b>Phụ trách</b> › chọn BPXL khác › <b>Giao</b>.</td></tr>
+    <tr><th>Sửa hạn</th><td>Bấm vào ngày hạn › chọn ngày › <b>Lưu hạn</b> (hoặc <b>Huỷ sửa</b>).</td></tr>
+    <tr><th>Gán lớp</th><td>Hồ sơ lớp › chữ <b>Xếp lịch {tên} ▾</b> › chọn BPXL; <b>Bỏ người xếp lịch</b> để trống. Việc đang mở của lớp đi theo người mới.</td></tr>
+    <tr><th>Khẩn</th><td>Lead không bật / tắt Khẩn — Head / Quản trị / CX / GĐCN bật.</td></tr>
+  </table>
+  <figure><img src="anh/b21-lead-tat-ca.jpg" alt=""><figcaption>Lead BPXL › Công việc › Tất cả: Xếp lịch họp của BPXL Monbay; tab Hồ sơ &amp; lộ trình (Nhận thông tin).</figcaption></figure>
+  <figure><img src="anh/b23-lead-lam-thay.jpg" alt=""><figcaption>Lead mở Xếp lịch họp của BPXL khác: Phụ trách, Hạn, Ngày giờ họp, Hoàn thành, Huỷ họp.</figcaption></figure>
+  <figure><img src="anh/b22-lead-ho-so.jpg" alt=""><figcaption>Lead › Hồ sơ &amp; lộ trình › Chuyển lớp: Nhận thông tin theo lớp đích.</figcaption></figure>
+  <figure><img src="anh/b24-lead-gan-lop.jpg" alt=""><figcaption>Hồ sơ lớp › Xếp lịch ▾: chọn BPXL cho lớp hoặc Bỏ người xếp lịch.</figcaption></figure>
+</section>
+
+<!-- 11 -->
+<section class="chuong" id="khong">
+  <h2>11. Không phải việc của BPXL — ai làm</h2>
+  <table class="nhip">
+    <tr><th>Nhập / sửa điểm, nhận xét Test</th><td>GV chấm (GVCN / GV môn). Bạn chỉ thấy số <b>Bài chưa nhập điểm</b>.</td></tr>
+    <tr><th>Huỷ / khôi phục lượt MT đã có điểm</th><td>Head (lượt chưa có điểm: bạn Xoá được).</td></tr>
+    <tr><th>Nhắc “Xếp lịch MT còn thiếu”</th><td>Việc của <b>Head</b> ở Công việc của Head. Bạn thấy số Chưa đủ lịch MT và xếp được, không có việc riêng.</td></tr>
+    <tr><th>Sửa thông tin HV, Target, TVV</th><td>TVV / Lead TVV / Head / CX.</td></tr>
+    <tr><th>Ý thức, vi phạm, Case học thuật</th><td>GV, GVCN, Head. BPXL không xem.</td></tr>
+    <tr><th>Kết quả meeting CX/GĐCN</th><td>GĐCN chi nhánh → CX → Head (TVV ghi hộ được).</td></tr>
+    <tr><th>Trao đổi với PH</th><td>TVV của HV → Lead TVV → Head.</td></tr>
+    <tr><th>Chuyển lớp, đổi GV</th><td>Head (CX chuyển lớp lẻ).</td></tr>
+    <tr><th>Ngày thi thật, lịch thi thật</th><td>TVV của HV, Lead TVV, Head: <b>Học viên &amp; Lớp › Lịch thi</b> › bấm ô lịch thi. Bạn chỉ xem.</td></tr>
+    <tr><th>Phân tích, báo cáo</th><td>Head, Quản trị, CX.</td></tr>
+  </table>
+</section>
+
+</body>
+</html>
