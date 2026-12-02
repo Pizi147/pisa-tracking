@@ -10210,6 +10210,9 @@ await runPrBangVanHanhTests({ check, assert, conn, P } as any);
 /* HSL-MO-RONG (chủ SP 02/12): mở rộng em ở hồ sơ lớp luôn có "Hồ sơ HV ›" — kể cả chưa chọn kỹ năng / môn. */
 const { runPrHslMoRongTests } = bocTep('prHslMoRong', await import('./prHslMoRong.tests.ts'));
 await runPrHslMoRongTests({ check, assert } as any);
+/* GOPY-BG (góp ý GV 03/12, N80 · N128 ②): việc Bàn giao môn mở bảng môn của người ghi — ✓ theo môn mình. */
+const { runPrGopYBgTests } = bocTep('prGopYBg', await import('./prGopYBg.tests.ts'));
+await runPrGopYBgTests({ check, assert } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
