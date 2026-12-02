@@ -89,6 +89,8 @@ export const conVaiO = (u: number | null | undefined, vai: string, cn: number | 
 /** PTA 28/11 (a): Head + GĐCN gán ĐÚNG chi nhánh `cn` (mọi người, như theo dõi Trao đổi với PH) — 0 câu (cùng tập `giuVai`). */
 export const headGdcnO = (cn: number | null | undefined): { u: number; k: string }[] =>
   (cn ? giuVai().filter((x) => (x.k === 'manager' || x.k === 'branch_director') && x.b === cn).filter((x, i, a) => a.findIndex((y) => y.u === x.u) === i) : []);
+/** Người giữ vai Head / GĐCN / Quản trị (còn hiệu lực) — việc của họ không là việc "GV" ở Tổng quan / Công việc "Của GV". 0 câu thêm (cùng tập `giuVai`). */
+export const nguoiQuanLy = (): Set<number> => new Set(giuVai().filter((x) => x.k !== 'lead_consultant').map((x) => x.u));
 /** N74: Head lùi MỘT người — Head gán chi nhánh sớm nhất → Head toàn hệ thống sớm nhất → Quản trị sớm nhất (như `ql` cũ nhưng một người). */
 export function headCua(cn: number | null | undefined): number | null {
   const ds = giuVai();
