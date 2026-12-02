@@ -11,7 +11,7 @@
 import { chayHenNgay, db, tx } from '../db.ts';
 import { badRequest, forbidden, notFound } from '../util.ts';
 import { can, type Principal } from '../permissions.ts';
-import { GhiDao, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
+import { GhiDao, chupQuanh, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
 import type { DongDao } from '../duyet/loaiYeuCau.ts';
@@ -87,12 +87,10 @@ export function chuyenNgayCoHoanTac<T>(p: Principal, sids: number | readonly num
   return tx(() => {
     const g = new GhiDao(conn);
     const ds = dongDaoChuyenNgay(sids, [...new Set(lopIds)]);
-    for (const d of ds) if (d.k !== 'them') g.sua(d.bang, d.dk, ...d.args);
     /* Sổ nghĩa vụ ghi lúc COMMIT (`henTruocCommit`) — chạy ngay trong vùng theo dõi để dòng sổ của lần chuyển cũng được chụp (bản chép thật 16/11). */
-    const fnDu = () => { const r = fn(); chayHenNgay(); return r; };
-    const kq = ds.filter((d) => d.k !== 'sua').reduce<() => T>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), fnDu)();
+    const kq = chupQuanh(conn, g, ds, () => { const r = fn(); chayHenNgay(); return r; });
     if (!daChuyen(kq)) return kq as T & { dao?: number };
-    for (const d of ds) if (d.k !== 'them') g.boKhongDoi(d.bang);
+    g.chotBo(new Set(ds.filter((d) => d.k !== 'them').map((d) => d.bang)));
     return { ...kq, dao: luuGhiDao(conn, { loai: LOAI, bang: doi.bang, id: doi.id, nguoi: p.userId, ghi: g }) };
   });
 }

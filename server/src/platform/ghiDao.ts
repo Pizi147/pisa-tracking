@@ -26,9 +26,11 @@ function docTheoRowid(conn: any, bang: string, rowids: readonly unknown[]): Map<
 export class GhiDao {
   muc: Muc[] = [];
   constructor(private conn: any) {}
-  /** Chụp NGUYÊN dòng sắp bị sửa (gọi TRƯỚC thao tác). */
-  sua(bang: string, dieuKien: string, ...args: unknown[]): void {
-    this.suaDong(bang, this.conn.prepare(`SELECT rowid AS __r, * FROM ${bang} WHERE ${dieuKien}`).all(...args) as Dong[]);
+  /** Chụp NGUYÊN dòng sắp bị sửa (gọi TRƯỚC thao tác). Trả dòng đã đọc. */
+  sua(bang: string, dieuKien: string, ...args: unknown[]): Dong[] {
+    const r = this.conn.prepare(`SELECT rowid AS __r, * FROM ${bang} WHERE ${dieuKien}`).all(...args) as Dong[];
+    this.suaDong(bang, r);
+    return r;
   }
   /** Như `sua` nhưng dòng đã đọc sẵn (lưu nhiều lớp đọc một lần cho cả lô): mỗi dòng phải có `__r` và đúng thứ tự cột `rowid AS __r, *`. */
   suaDong(bang: string, truoc: Dong[]): void {
@@ -52,8 +54,11 @@ export class GhiDao {
     if (moi.length) this.muc.push({ k: 'tao', bang, truoc: moi, sau: [] });
     return kq;
   }
+  /** Đã chụp "sau" (`chotBo`) — `luuGhiDao` khỏi đọc lại. */
+  private daChot = false;
   /** Chụp trạng thái SAU thao tác của mọi dòng đã ghi (gọi SAU thao tác, trước khi lưu). */
   chot(): void {
+    if (this.daChot) return;
     for (const m of this.muc) {
       const co = docTheoRowid(this.conn, m.bang, m.truoc.map((d) => d.__r));
       m.sau = m.truoc.map((d) => co.get(d.__r) ?? { __r: d.__r, __mat: 1 });
@@ -68,6 +73,19 @@ export class GhiDao {
     }
     this.muc = this.muc.filter((m) => m.truoc.length);
   }
+  /**
+   * PTA 03/12 việc 3: `boKhongDoi` (mọi bảng `boBang`) + `chot` trong MỘT lần đọc mỗi mục (trước: đọc hai lần). Gọi khi thao tác đã ghi XONG, ngay trước `luuGhiDao`
+   * (không còn ghi gì giữa hai bước — có thì bản chụp cũ, Hoàn tác báo 409 chứ không đảo sai).
+   */
+  chotBo(boBang: ReadonlySet<string>): void {
+    for (const m of this.muc) {
+      const co = docTheoRowid(this.conn, m.bang, m.truoc.map((d) => d.__r));
+      if (m.k === 'sua' && boBang.has(m.bang)) m.truoc = m.truoc.filter((d) => JSON.stringify(d) !== JSON.stringify(co.get(d.__r)));
+      m.sau = m.truoc.map((d) => co.get(d.__r) ?? { __r: d.__r, __mat: 1 });
+    }
+    this.muc = this.muc.filter((m) => m.truoc.length);
+    this.daChot = true;
+  }
   /** Có ghi gì không (thao tác không đổi dòng nào thì khỏi lưu). */
   get rong() { return !this.muc.length; }
 }
@@ -78,12 +96,41 @@ export const HOAN_TAC_PHUT = 15;
 /** Một nhóm dòng cần chụp: `sua` chụp dòng có sẵn · `them` theo dõi dòng mới · `ca` cả hai. Bảng cha trước bảng con (đảo xoá dòng thêm con trước). */
 export type DongChup = { bang: string; dk: string; args: unknown[]; k: 'sua' | 'them' | 'ca' };
 
-/** R2: chạy `fn` có chụp các nhóm `ds` (như `chuyenNgayCoHoanTac`) — dòng `sua` mà `fn` không đổi bị bỏ khỏi bản chụp. */
+/**
+ * Chạy `fn` có chụp nhóm `ds` vào `g` (PTA 03/12 việc 3 — gom câu): nhóm `sua` / `ca` đọc nguyên dòng trước (một câu mỗi nhóm); rowid của nhóm `them` / `ca`
+ * trước + sau đọc GỘP — MỘT câu UNION ALL mỗi lần (trước: hai câu mỗi nhóm); nhóm `ca` lấy rowid "trước" từ lần đọc nguyên dòng. Dòng mới ghi "tao" theo thứ tự `ds`.
+ */
+export function chupQuanh<T>(conn: any, g: GhiDao, ds: readonly DongChup[], fn: () => T): T {
+  const truoc = new Map<number, Set<unknown>>();
+  ds.forEach((d, i) => {
+    if (d.k === 'them') return;
+    const r = g.sua(d.bang, d.dk, ...d.args);
+    if (d.k === 'ca') truoc.set(i, new Set(r.map((x) => x.__r)));
+  });
+  const theo = ds.flatMap((d, i) => (d.k === 'sua' ? [] : [i]));
+  const rowid = (chi: readonly number[]) => {
+    const m = new Map(chi.map((i) => [i, new Set<unknown>()]));
+    if (chi.length) {
+      for (const x of conn.prepare(chi.map((i) => `SELECT ${i} AS __i, rowid AS __r FROM ${ds[i].bang} WHERE ${ds[i].dk}`).join(' UNION ALL '))
+        .all(...chi.flatMap((i) => ds[i].args)) as { __i: number; __r: unknown }[]) m.get(x.__i)!.add(x.__r);
+    }
+    return m;
+  };
+  for (const [i, s] of rowid(theo.filter((i) => ds[i].k === 'them'))) truoc.set(i, s);
+  const kq = fn();
+  const sau = rowid(theo);
+  for (const i of theo) {
+    const moi = [...sau.get(i)!].filter((r) => !truoc.get(i)!.has(r));
+    if (moi.length) g.muc.push({ k: 'tao', bang: ds[i].bang, truoc: moi.map((r) => ({ __r: r })), sau: [] });
+  }
+  return kq;
+}
+
+/** R2: chạy `fn` có chụp các nhóm `ds` (như `chuyenNgayCoHoanTac`) — dòng `sua` mà `fn` không đổi bị bỏ khỏi bản chụp; "sau" chụp luôn (nơi gọi lưu ngay). */
 export function chayCoChup<T>(conn: any, ds: readonly DongChup[], fn: () => T): { kq: T; g: GhiDao } {
   const g = new GhiDao(conn);
-  for (const d of ds) if (d.k !== 'them') g.sua(d.bang, d.dk, ...d.args);
-  const kq = ds.filter((d) => d.k !== 'sua').reduce<() => T>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), fn)();
-  for (const b of new Set(ds.filter((d) => d.k !== 'them').map((d) => d.bang))) g.boKhongDoi(b);
+  const kq = chupQuanh(conn, g, ds, fn);
+  g.chotBo(new Set(ds.filter((d) => d.k !== 'them').map((d) => d.bang)));
   return { kq, g };
 }
 
