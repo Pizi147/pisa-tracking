@@ -22,6 +22,7 @@ import {
   LOI_TUAN_BAT_DAU, LUA_CHON_SAU_THI, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ghepMucTieu, kiemLopLoTrinhMoi, routeGoiYLoTrinhMoi, tenRoute, tenMonNgan, ngay, LUA_CHON_SAU_THI_CU, NHAN_SAU_THI, PERMISSIONS, chuTargetKck, duongHoSoHocVien, goiYSauThi, huongTiep, nhanDaXong, trangThaiSauThi, tuanHopLe, tuanLich,
   type DongSauThi, type HuongSauThi, type LuaChonSauThi,
   chuMon, luuMon, type MonVao, docNgayNhap, canNamGan,
+  TRAN_CHU_DAI,
 } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -500,7 +501,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
   const mucTieu = input.mucTieu === undefined || input.mucTieu === null || input.mucTieu === '' ? null : input.mucTieu;
   const tg = mucTieu === null ? null : docTarget(mucTieu);
   const tgLenh = tg ? ghepMucTieu(tg.target, tg.kck) : null;
-  const ghiChu = chuTuDo(input.ghiChu, 'Ghi chú', 2000);
+  const ghiChu = chuTuDo(input.ghiChu, 'Ghi chú', TRAN_CHU_DAI);
   /* P7 (N12): Lộ trình mới — lộ trình + lớp đích hợp loại, kiểm TRƯỚC khi ghi (cùng hàm panel xem trước). Hộp "Tạm dừng / Kết thúc học": ngày + lý do. */
   const lt = chon === 'lo_trinh_moi' ? docLoTrinhMoi(c0, input, lopMoiId) : null;
   const lyDoDung = chon === 'tam_dung' || chon === 'ket_thuc' ? chuTuDo(input.lyDo, 'Lý do', 2000) : null;

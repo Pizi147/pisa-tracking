@@ -378,7 +378,7 @@ function DongViPham({ d, k, nhieu, today, ct, defaultSkill, editing, sid, loi, l
       </Hang2>
 
       <Truong nhan={t('Mô tả')} tuyChon>
-        <textarea className="field w-full" rows={2} maxLength={2000} value={d.moTa} onChange={(e) => onSua({ moTa: e.target.value })} placeholder={t('Chi tiết nếu cần')} />
+        <textarea className="field w-full" rows={2} value={d.moTa} onChange={(e) => onSua({ moTa: e.target.value })} placeholder={t('Chi tiết nếu cần')} />
       </Truong>
 
       {/* K2-6b (Q6): MỘT dòng vàng, không chặn Lưu — "Xem" mở ngay dưới dòng, không mở panel thứ hai. */}
@@ -433,7 +433,7 @@ function ChonHocVien({ ds, chon, onChange, loi, lf, loiList, rieng, onRieng }: {
               {rieng[id] !== undefined && (
                 <div className="mt-1.5 space-y-1">
                   <Truong nhan={t('Mô tả riêng')}>
-                    <textarea className="field w-full" rows={2} maxLength={2000} value={rieng[id]} onChange={(e) => onRieng({ ...rieng, [id]: e.target.value })} />
+                    <textarea className="field w-full" rows={2} value={rieng[id]} onChange={(e) => onRieng({ ...rieng, [id]: e.target.value })} />
                   </Truong>
                   <button type="button" className="link appearance-none border-0 bg-transparent p-0 text-xs" onClick={() => { const { [id]: _b, ...con } = rieng; onRieng(con); }}>{t('Bỏ')}</button>
                 </div>

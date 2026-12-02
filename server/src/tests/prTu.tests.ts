@@ -71,17 +71,18 @@ export async function runPrTuTests(t: any) {
 
   // ------------------------------------------------------------------ T2 · luật chung buổi tutor
   const du = (x: Record<string, unknown> = {}) => ({ tutorId: 1, tutor: 'Nguyễn Thu Lan', nhanXet: 'Chữa Section 3', hinhThuc: 'offline', chuanBi: true, taiLieu: false, feedbackGv: true, ...x });
-  check('B-4 (N35 / N54) · Nội dung mỗi dòng Tutor ≤ 200 ký tự: 200 qua, 201 lỗi; chữ cũ dài hơn của lần ghi đang sửa (chuCu) giữ nguyên không bị chặn', () => {
+  check('B-4 (N35 / N54 → N138) · Nội dung mỗi dòng Tutor ≤ trần kỹ thuật: 2 000 qua, quá trần lỗi; chữ cũ dài hơn của lần ghi đang sửa (chuCu) giữ nguyên không bị chặn', () => {
     const dai = (n: number) => 'x'.repeat(n);
-    assert(d.kiemBuoiTutor(1, [du({ nhanXet: dai(200) })]) === null, '200 ký tự phải qua');
-    const loi = d.kiemBuoiTutor(1, [du({ nhanXet: dai(201) })]);
-    assert(typeof loi === 'string' && /nội dung ≤ 200/.test(loi), `201 ký tự phải lỗi: ${loi}`);
-    assert(d.kiemBuoiTutor(1, [du({ nhanXet: dai(250) })], new Set([dai(250)])) === null, 'chữ cũ 250 ký tự (đang sửa, giữ nguyên) không bị chặn');
-    assert(d.kiemBuoiTutor(1, [du({ nhanXet: dai(251) })], new Set([dai(250)])) !== null, 'sửa thành dài hơn chữ cũ vẫn bị chặn');
+    const D = d.TRAN_CHU_DAI as number;
+    assert(d.kiemBuoiTutor(1, [du({ nhanXet: dai(2000) })]) === null, '2 000 ký tự phải qua');
+    const loi = d.kiemBuoiTutor(1, [du({ nhanXet: dai(D + 1) })]);
+    assert(typeof loi === 'string' && new RegExp(`nội dung ≤ ${D}`).test(loi), `quá trần phải lỗi: ${loi}`);
+    assert(d.kiemBuoiTutor(1, [du({ nhanXet: dai(D + 50) })], new Set([dai(D + 50)])) === null, 'chữ cũ quá trần (đang sửa, giữ nguyên) không bị chặn');
+    assert(d.kiemBuoiTutor(1, [du({ nhanXet: dai(D + 51) })], new Set([dai(D + 50)])) !== null, 'sửa thành dài hơn chữ cũ vẫn bị chặn');
   });
 
   /* CV-3b (N106 PTA chốt): lưới Kết quả PA (`LuoiKetQuaPa`) thay bằng khung lô + Ghi nhanh — PA Tutor ghi ở thân Case (ô Tutor dùng chung `BuoiTutorO`). */
-  check('B-4b · ô Tutor (web): trần 200 (TRAN_CHU.noiDungPa); chú thích không còn "≤ 300"', () => {
+  check('B-4b · ô Tutor (web): trần TRAN_CHU.noiDungPa (N138: trần kỹ thuật); chú thích không còn "≤ 300"', () => {
     const doc = (f: string) => readFileSync(join(process.cwd(), 'web/src', f), 'utf8');
     const buoi = doc('modules/cases/BuoiTutorO.tsx');
     assert(!buoi.includes('n / 300') && buoi.includes('TRAN_NOI_DUNG_TUTOR = TRAN_CHU.noiDungPa'), 'còn chú thích 300');
@@ -99,7 +100,7 @@ export async function runPrTuTests(t: any) {
     assert(d.kiemBuoiTutor(1, [du({ danhGia: 5 })]) === null, 'danhGia 5');
     assert(d.kiemBuoiTutor(1, [du({ hinhThuc: 'x' })]) !== null, 'hình thức lạ');
     assert(d.kiemBuoiTutor(1, [du({ tutorId: -1 })]) !== null && d.kiemBuoiTutor(1, [du({ tutorId: 1.5 })]) !== null, 'tutorId không nguyên dương');
-    assert(d.kiemBuoiTutor(1, [du({ nhanXetTutor: 'a'.repeat(1001) })]) !== null, 'nhận xét về tutor ≤ 1000');
+    assert(d.kiemBuoiTutor(1, [du({ nhanXetTutor: 'a'.repeat(d.TRAN_CHU_DAI + 1) })]) !== null && d.kiemBuoiTutor(1, [du({ nhanXetTutor: 'a'.repeat(2000) })]) === null, 'N138: nhận xét về tutor 2 000 lưu, quá trần kỹ thuật chặn');
     assert(d.kiemBuoiTutor(1, [{ tutor: 'Ms Mai', nhanXet: 'Nghe số liệu' }]) === null, 'không gửi 3 ô: lưu được');   // rà #1872: Nội dung ≥ 8 ký tự
     /* CRM 29/11 (6): tên Tutor tuỳ chọn; Nội dung vẫn bắt buộc. */
     assert(d.kiemBuoiTutor(1, [du({ tutor: '', tutorId: null })]) === null && d.kiemBuoiTutor(1, [du({ tutor: null, tutorId: null })]) === null, 'tên Tutor trống được');

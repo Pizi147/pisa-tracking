@@ -452,11 +452,11 @@ export async function runPrPaTests(t: YThucTestKit) {
     cases.suaPa(P.admin, ids[0], { performerUserId: gvMoi });
     const ng = ids.map((id) => get('SELECT performer_user_id u, performer_name n FROM case_interventions WHERE id = ?', id));
     assert(ng.every((x) => x.u === gvMoi && x.n === null), `người cả nhóm: ${JSON.stringify(ng)}`);
-    /* Rà cuối M4 → N35: Mô tả ngắn (nội dung PA) tối đa 200 ký tự — Sửa PA và Thêm PA cùng giới hạn. */
-    const dai = 'x'.repeat(2001);
+    /* Rà cuối M4 → N35 → N138: Mô tả ngắn (nội dung PA) tối đa trần kỹ thuật — Sửa PA và Thêm PA cùng giới hạn. */
+    const dai = 'x'.repeat(d.TRAN_CHU_DAI + 1);
     const e1 = maLoi(() => cases.suaPa(P.admin, ids[0], { description: dai }));
     const e2 = maLoi(() => cases.recordIntervention(P.lrTeacher, caseThu('N10C'), { kind: 'tutor', description: dai, status: 'started', startedDate: TODAY }));
-    assert(e1.status === 400 && e1.msg.includes('200 ') && e2.status === 400 && e2.msg.includes('200 '), `200: ${JSON.stringify([e1, e2])}`);
+    assert(e1.status === 400 && e1.msg.includes(`${d.TRAN_CHU_DAI} `) && e2.status === 400 && e2.msg.includes(`${d.TRAN_CHU_DAI} `), `trần: ${JSON.stringify([e1, e2])}`);
   });
   // ------------------------------------------------------------------ Task 3 · người giữ việc Kết quả (không mồ côi)
   console.log('\nPR-PA · Task 3 (người giữ việc Kết quả)');

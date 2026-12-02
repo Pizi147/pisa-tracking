@@ -280,13 +280,13 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     assert(/const daSua = sua \? chupSua !== gocSua/.test(s), 'daSua của Sửa phải so với giá trị lúc mở');
   });
 
-  await checkAsync('TH-10 · Mô tả xử lý ≤ 500 (mockup v20 D1, N35): 501 → 400 không lưu; 500 lưu được', () => thu(() => {
+  await checkAsync('TH-10 · N138 Mô tả xử lý ≤ trần kỹ thuật 10 000: quá → 400 không lưu; 2 000 lưu được', () => thu(() => {
     const sid = moiEm();
     const v1 = ghi(sid, 1);
     let ma = 0;
-    try { xu.xacNhanXuLy(gvcn, sid, { violationIds: [v1], performedOn: TODAY, note: 'x'.repeat(501) }); } catch (e: any) { ma = e.status; }
+    try { xu.xacNhanXuLy(gvcn, sid, { violationIds: [v1], performedOn: TODAY, note: 'x'.repeat(10_001) }); } catch (e: any) { ma = e.status; }
     assert(ma === 400 && !hang('SELECT id FROM discipline_measures WHERE student_id = ?', sid).length, `ma=${ma}`);
-    xu.xacNhanXuLy(gvcn, sid, { violationIds: [v1], performedOn: TODAY, note: 'x'.repeat(500) });
-    assert(hang('SELECT id FROM discipline_measures WHERE student_id = ?', sid).length === 1, 'lưu 500');
+    xu.xacNhanXuLy(gvcn, sid, { violationIds: [v1], performedOn: TODAY, note: 'x'.repeat(2000) });
+    assert(hang('SELECT id FROM discipline_measures WHERE student_id = ?', sid).length === 1, 'lưu 2 000');
   }));
 }

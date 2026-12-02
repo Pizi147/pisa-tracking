@@ -5,7 +5,7 @@
 import { dsLoi, type LoiTruong } from './loiForm.ts';
 import { nguoiThanhPayload, nguoiThieu, type NguoiChon } from './nguoiThucHien.ts';
 import { KHAC_TOI_THIEU } from './khac.ts';
-import { TRAN_CHU } from './nhanXet.ts';
+import { TRAN_CHU, TRAN_CHU_DAI } from './nhanXet.ts';
 import { CHU_TOI_THIEU_CASE, INTERVENTION_KIND_LABEL, mucPaCua } from './cases.ts';
 import { kyGhiKetQua, ngayTheoGioVN } from './display.ts';
 import { tuanLich } from './hienThiNgay.ts';
@@ -150,7 +150,7 @@ export function kiemBuoiTutor(a: number, buoi: unknown, chuCu?: ReadonlySet<stri
     for (const { k } of TIEU_CHI_TUTOR) if (b[k] != null && !laCoKhong(b[k])) return t('dòng {x}: "Tutor buổi này" là Có, Không hoặc để trống', { x });
     if (b.hinhThuc != null && b.hinhThuc !== 'offline' && b.hinhThuc !== 'online') return t('dòng {x}: hình thức là Offline hoặc Online', { x });
     if (b.danhGia != null && !(Number.isInteger(b.danhGia) && b.danhGia >= 1 && b.danhGia <= 5)) return t('dòng {x}: đánh giá từ 1 đến 5, hoặc để trống', { x });
-    if (String(b.nhanXetTutor ?? '').length > 1000) return t('dòng {x}: nhận xét về tutor tối đa 1000 ký tự', { x });
+    if (String(b.nhanXetTutor ?? '').length > TRAN_CHU_DAI) return t('dòng {x}: nhận xét về tutor tối đa {n} ký tự', { x, n: TRAN_CHU_DAI });
     tong += b.soBuoi ?? 1;
   }
   return tong === a ? null : t('tổng số buổi các dòng là {tong}, cần bằng số buổi đã học ({a})', { tong, a });

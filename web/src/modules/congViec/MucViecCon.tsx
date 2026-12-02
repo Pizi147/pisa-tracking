@@ -6,7 +6,7 @@ import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { BaoMucDau } from '../../ui/KhungPanel.tsx';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
-import { moiKhoaGui, type NguoiChon } from '@shared/domain/index.ts';
+import { TRAN_CHU_DAI, moiKhoaGui, type NguoiChon } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
 import type { BuocTuyen, TrangThaiBuoc, Tuyen } from '../yThuc/kieu.ts';
@@ -108,7 +108,7 @@ function ThemViecCon({ g, chaLoai, onHuy, onXong }: { g: KhoiGv; chaLoai?: strin
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void gui(); } }} />
       {/* N137: nội dung việc lưu thẳng thành Mô tả việc con (tasks.note) — một nguồn với khối Mô tả của panel. */}
       <span className="text-[13px] font-semibold" aria-hidden>{t('Mô tả việc con')}</span>
-      <OSoan thap toiDa={500} ariaLabel={t('Mô tả việc con')} value={moTa} onChange={setMoTa} readOnly={busy} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
+      <OSoan thap toiDa={TRAN_CHU_DAI} ariaLabel={t('Mô tả việc con')} value={moTa} onChange={setMoTa} readOnly={busy} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_200px]">
         <ChonNguoi nhom="nhan_vien" value={nguoi} onChange={setNguoi} choNgoai={false} ariaLabel={t('Người phụ trách')} placeholder={t('Người phụ trách')} />
         <ONgay kieu="ngay" value={han} onChange={setHan} ariaLabel={t('Hạn')} />

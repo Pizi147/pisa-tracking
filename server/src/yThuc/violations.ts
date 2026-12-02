@@ -5,7 +5,7 @@ import {
   type ViolationCategory, type TrangThaiVp,
 } from '../../../shared/domain/index.ts';
 import { chotHanXuLy, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
-import { hanTai, hanTheoNgay } from '../../../shared/domain/index.ts';
+import { TRAN_CHU_DAI, hanTai, hanTheoNgay } from '../../../shared/domain/index.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { baoKhiGhiViPham, dangBatBuoc, laGvcnDangHoc } from './xuLy.ts';
 import type { Principal } from '../permissions.ts';
@@ -169,7 +169,7 @@ function checkCategory(category: unknown): ViolationCategory {
  * chữ dài cắt ở chữ gần 60 (`tachTenMoTa`) — mô tả giữ nguyên.
  */
 function checkTenMoTa(input: { ten?: unknown; description?: unknown }): { ten: string; moTa: string } {
-  const moTa = chuTuDo(input.description, 'Mô tả vi phạm', 2000) ?? '';
+  const moTa = chuTuDo(input.description, 'Mô tả vi phạm', TRAN_CHU_DAI) ?? '';
   const guiTen = input.ten !== undefined && input.ten !== null;
   const ten = guiTen ? String(input.ten).trim() : tachTenMoTa(null, moTa, '').ten;
   const sai = kiemTenViPham(ten);
@@ -398,7 +398,7 @@ export function recordViolations(p: Principal, input: {
   const moTaRieng = new Map<number, string>();
   for (const sid of ids) {
     const r = rieng[String(sid)];
-    if (r !== undefined && String(r).trim()) moTaRieng.set(sid, chuTuDo(r, 'Mô tả riêng', 2000) ?? '');
+    if (r !== undefined && String(r).trim()) moTaRieng.set(sid, chuTuDo(r, 'Mô tả riêng', TRAN_CHU_DAI) ?? '');
   }
 
   /* Đọc theo lô một lần: học viên, khoá đã dùng, trạng thái Ý thức TRƯỚC khi ghi. */

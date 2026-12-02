@@ -8,7 +8,7 @@
  *  · Mô tả: GVCN sửa (lịch sử); chưa sửa → lập sẵn (`moTaSosTuDong`: lượt · Overall / kỳ vọng · kỹ năng thiếu bao nhiêu). Mọi bước của tuyến (việc con) đọc chung.
  */
 import { db, tx } from '../db.ts';
-import { HAN_SOS_CON_NGAY, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, addDaysIso, ngayTheoGioVN } from '../../../shared/domain/index.ts';
+import { HAN_SOS_CON_NGAY, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, addDaysIso, ngayTheoGioVN } from '../../../shared/domain/index.ts';
 import type { Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -126,7 +126,7 @@ const ghiLanSos = (id: number, truong: string, cu: string | null, moi: string | 
 /** GVCN sửa mô tả việc chính (trống = về mô tả lập sẵn). So-và-đổi: `moTaCu` khác bản đang lưu → 409. */
 export function suaMoTaCha(p: Principal, attemptId: number, body: { moTa?: unknown; moTaCu?: unknown }): ChaSos {
   const c = chaSua(p, attemptId);
-  const moi = chuTuDo(body.moTa, 'Mô tả', 2000)?.trim() || null;
+  const moi = chuTuDo(body.moTa, 'Mô tả', TRAN_CHU_DAI)?.trim() || null;
   const dangLuu = c.moTaTuDong ? null : c.moTa;
   const cu = body.moTaCu == null || body.moTaCu === '' ? null : String(body.moTaCu);
   if (!c.moTaTuDong && cu !== dangLuu) throw conflict('Mô tả vừa được người khác sửa — mở lại để xem.');

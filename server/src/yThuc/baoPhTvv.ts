@@ -24,7 +24,7 @@ import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung,
 import type { WorkItem } from '../worklist/mywork.ts';
 import { khongTvvCua, laLeadTvv, tvvConVai, tvvHieuLuc } from '../worklist/viecTvv.ts';
 import { KHONG_TVV_SQL, chonLanLuot, conVaiO, headCua } from '../worklist/nguoiNhan.ts';
-import { VAI_GDCN, VAI_LEAD_TVV, veGiBaoPh } from '../../../shared/domain/index.ts';
+import { TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, veGiBaoPh } from '../../../shared/domain/index.ts';
 import { canManageDiscipline, gvcnCuaEm, xemYThucHv } from './access.ts';
 import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoTheoDoi, conHieuLuc, donViec, ghiLan, laNguoiGiao, laNguoiTheoDoi, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { banChupBaoPh, noiDungNguonTvv } from './phoiHop.ts';
@@ -299,7 +299,7 @@ export function nguonTheoViecTvv(p: Principal, x: { phoi_hop_id: number | null; 
     const chup = x.ph_kind === 'bao_ph_tvv' ? banChupBaoPh(p, x.phoi_hop_id, o.ngay!) : null;
     db().prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ?, performed_by = ?, performer_name = NULL, note = ?, noi_dung_luc_bao = ?,
         remove_reason_code = NULL, remove_reason_text = NULL, removed_by = NULL, removed_at = NULL, updated_at = ? WHERE id = ?`)
-      .run(o.ngay, p.userId, o.ghiChu?.slice(0, 1000) ?? null, chup ? JSON.stringify(chup) : null, luc, x.phoi_hop_id);
+      .run(o.ngay, p.userId, o.ghiChu ?? null, chup ? JSON.stringify(chup) : null, luc, x.phoi_hop_id);
   } else if (sau === 'mo') {
     db().prepare(`UPDATE sos_coordination_actions SET status = 'pending', performed_on = NULL, performed_by = NULL, performer_name = NULL, noi_dung_luc_bao = NULL,
         remove_reason_code = NULL, remove_reason_text = NULL, removed_by = NULL, removed_at = NULL, updated_at = ? WHERE id = ? AND status != 'pending'`).run(luc, x.phoi_hop_id);
@@ -550,7 +550,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
   const ngay = v.ngay == null || v.ngay === '' ? homNay : String(v.ngay);
   if (!isIsoDate(ngay)) throw badRequest('Ngày không hợp lệ.');
   if (ngay > homNay) throw badRequest('Ngày báo không được sau hôm nay.');
-  const ghiChu = chuTuDo(v.ghiChu, 'Nội dung', 2000);
+  const ghiChu = chuTuDo(v.ghiChu, 'Nội dung', TRAN_CHU_DAI);
   /* Y-THUC-V2 (chủ SP 11/11): MỘT ô "Nội dung" cho mọi kết quả, BẮT BUỘC — GV của lớp đọc được TVV báo gì, PH nói gì. */
   if (!ghiChu?.trim()) throw badRequest('Ghi Nội dung: đã báo PH gì, PH nói gì.');
   /* X04 (audit 03/11): web gửi MỘT khoá cho mỗi ý định ghi; gửi lại sau mất phản hồi (máy chủ đã lưu) → trả bản đã lưu, không thêm lần liên hệ.

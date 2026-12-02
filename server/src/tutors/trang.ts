@@ -13,7 +13,7 @@ import { writeAudit } from '../platform/audit.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { COT_TUTOR_TK, chuanTutor, tutorCuaGv } from '../cases/cases.ts';
-import { CHU_TOI_THIEU, KN_TUTOR, PERMISSIONS, chuanSdt, knTutorCuaTopic, soTenViet } from '../../../shared/domain/index.ts';
+import { CHU_TOI_THIEU, KN_TUTOR, PERMISSIONS, TRAN_CHU_DAI, chuanSdt, knTutorCuaTopic, soTenViet } from '../../../shared/domain/index.ts';
 
 export type Khoang = { tu: string; den: string };
 export type KetLuan = 'on' | 'can_cai_thien' | 'ngung';
@@ -368,7 +368,7 @@ function kiemNhanXet(v: any): { ketLuan: KetLuan; noiDung: string } {
   if (!KET_LUAN.includes(v?.ketLuan)) throw badRequest('Chọn Kết luận: Ổn · Cần cải thiện · Ngừng hợp tác.');
   const noiDung = String(v?.noiDung ?? '').trim();
   if (noiDung.length < CHU_TOI_THIEU) throw loi(400, 'Nhận xét cần ít nhất {n} ký tự.', { n: CHU_TOI_THIEU });   // TU2-6 (R2.6, XM-7) + B1-12: một ngưỡng N50 (6)
-  if (noiDung.length > 1000) throw badRequest('Nhận xét tối đa 1000 ký tự.');
+  if (noiDung.length > TRAN_CHU_DAI) throw loi(400, 'Nhận xét tối đa {n} ký tự.', { n: TRAN_CHU_DAI });   // N138
   return { ketLuan: v.ketLuan, noiDung };
 }
 
