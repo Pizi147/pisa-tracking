@@ -2411,14 +2411,17 @@ export function saveScore(
   if (chiNhanXet) return tx(() => luuNhanXet(p, a, skill, nxGt, gv, nhomGui));
 
   return tx(() => {
-    if (dauChot) { goVangDaChot(p, attemptId, skill, dauChot, today); scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; }
+    /* Rà chặn cứng ⑤: việc máy TỰ làm kèm lần lưu (bỏ vắng / bỏ huỷ / dời tuần) trả về `tuDong` — web báo tại ô, không lặng lẽ. */
+    const tuDong: { boVang?: true; boHuy?: true; tuan?: string } = {};
+    if (dauChot) { goVangDaChot(p, attemptId, skill, dauChot, today); scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; tuDong.boVang = true; }
     if (ghiDiem && (scheduleRow.sit_status === 'cancelled' || scheduleRow.sit_status === 'absent')) {
+      if (scheduleRow.sit_status === 'cancelled') tuDong.boHuy = true; else tuDong.boVang = true;
       ghiSitStatus(p, attemptId, scheduleRow, 'sat', 'Nhập điểm');
       scheduleRow = { ...scheduleRow, sit_status: 'sat' };
     }
-    /* NHAP-DIEM-a: chưa tới tuần thi → tự dời về tuần này, không hỏi (`doiVeTuanNayNeuChua`). */
+    /* NHAP-DIEM-a: chưa tới tuần thi → tự dời về tuần này, không hỏi (`doiVeTuanNayNeuChua`; N130 trùng lượt MT → chặn). */
     const doiTuan = ghiDiem ? doiVeTuanNayNeuChua(p, a, scheduleRow, today) : null;
-    if (doiTuan) { doiTuan(); scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; }
+    if (doiTuan) { tuDong.tuan = doiTuan(); scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; }
     let existing = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?')
       .get(attemptId, skill) as ScoreRow | undefined;
     const before = existing ? { ...existing } : null;
@@ -2742,7 +2745,8 @@ export function saveScore(
     refreshOutcome(p, attemptId, !!o.thiLai);
     const fresh = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
     /* TOC-PUT: hàng lưới tính TRONG giao dịch (bộ nhớ request còn ấm: điểm, lịch kỹ năng vừa đọc) — sổ nghĩa vụ ghi trước COMMIT không đổi gì hàng đọc. */
-    return { score: after, result: resultOf(fresh), attemptStatus: fresh.status, ...(o.hang ? { hang: hangLuoiFt(p, attemptId, o.hang, today) } : {}) };
+    return { score: after, result: resultOf(fresh), attemptStatus: fresh.status, ...(Object.keys(tuDong).length ? { tuDong } : {}),
+      ...(o.hang ? { hang: hangLuoiFt(p, attemptId, o.hang, today) } : {}) };
   });
 }
 

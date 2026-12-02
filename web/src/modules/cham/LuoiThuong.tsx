@@ -10,7 +10,7 @@ import { Link } from 'react-router-dom';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
-import { thongBaoVang } from './thongBaoVang.ts';
+import { thongBaoTuDong, thongBaoVang } from './thongBaoVang.ts';
 import { guiHuyDiem } from './huyDiem.ts';
 import { Empty, Level, Status } from '../../ui/ui.tsx';
 import { Bang, DongTach, OBang } from '../../ui/Bang.tsx';
@@ -206,6 +206,7 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
       const ds = ['/regular', '/classes', '/attempts', '/students', '/tong-quan', '/my-work'];
       if ('noShow' in body) ds.forEach(invalidate); else invalidateGop(...ds);
       tt.thanhCong(skill);
+      thongBaoTuDong(toast, `thuong:${attemptId}:${skill}`, tenMonNgan(ct, skill), tenHv, r?.tuDong);   // rà chặn cứng ⑤
       onReload(!!(r?.hang && hangLuoi?.thay(r.hang)));   // TOC-PUT #7: SAU vô hiệu gộp — đã thay hàng thì nơi gọi khỏi tải lại lưới
       /* NHAP-DIEM-b: xoá một điểm đã có (ô trống + Lưu) — điểm được cất; Hoàn tác 10 s = Khôi phục (điểm, người nhập, ngày nhập đầu về đủ). */
       if (opts.xoaDiem) {
