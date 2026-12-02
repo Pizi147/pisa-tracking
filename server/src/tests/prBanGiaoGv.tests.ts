@@ -250,6 +250,21 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     assert(ph.trangThai === 'xong' && ph.em.length === 2 && !ph.nguoiXem.viet && ph.xacNhan, 'B đọc');
     assert(maLoi(() => bg.xacNhanBanGiaoGv(a, v.id))?.status === 409, 'xác nhận lần hai 409');
   }));
+  check('B2 · VH3 #11: HV vào lớp SAU ngày hiệu lực đổi GV → GV cũ không phải góp ý (panel · xác nhận · Công việc cùng tập); HV vào trước vẫn đòi', () => thu(() => {
+    luu(X, { listening: gB });
+    const v = viecCua(X)[0];
+    const hl = one(`SELECT hieu_luc FROM ban_giao_gv WHERE id = ?`, v.id).hieu_luc as string;
+    /* emX[1] vào lớp SAU hiệu lực (GV cũ chưa dạy). */
+    conn.prepare(`UPDATE enrollments SET started_at = date(?, '+1 day') WHERE student_id = ? AND class_id = ? AND status = 'active'`).run(hl, emX[1], X);
+    const a = loadPrincipal(gA);
+    const ph = bg.phieuBanGiaoGv(a, v.id);
+    assert(ph.em.some((e: any) => e.studentId === emX[0]) && !ph.em.some((e: any) => e.studentId === emX[1]), `panel không có HV vào sau: ${JSON.stringify(ph.em.map((e: any) => e.studentId))}`);
+    const vc = bg.viecBanGiaoGv(null).find((x: any) => x.id === v.id)!;
+    assert(vc.tong === ph.em.length && !vc.emIds.includes(emX[1]), `Công việc cùng tập: ${vc.tong} / ${ph.em.length}`);
+    for (const e of ph.em) bg.ghiGopYGv(a, v.id, { studentId: e.studentId, mon: 'listening', noiDung: 'ok' });
+    bg.xacNhanBanGiaoGv(a, v.id);
+    assert(one(`SELECT trang_thai FROM ban_giao_gv WHERE id = ?`, v.id).trang_thai === 'xong', 'xác nhận được khi đủ HV GV cũ đã dạy');
+  }));
   check('B2 · N64: QL điền thay cả khi người được giao còn hạn — không hỏi (200), dien_thay = 1, phiếu báo lamThay (tên người được giao); quá hạn cũng vậy', () => thu(() => {
     luu(X, { listening: gB });
     const v = viecCua(X)[0];
