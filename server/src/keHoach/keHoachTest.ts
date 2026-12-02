@@ -10,24 +10,25 @@
  */
 import { DA_THI_THAT_SQL, HV_DANG_HOC_SQL, LUOT_CON_KE_HOACH_SQL, LUOT_HIEN_TAI_SQL, LUOT_LO_TRINH_CUOI_SQL, LUOT_XUAT_SQL } from '../students/tamDung.ts';
 import { db, theoLo, tx } from '../db.ts';
-import { CONG_TAC_CP, CO_DIEM_SQL, KY_NANG_KE_HOACH, LUOT_HUY_HET_SQL, khoaCuoiTuan, oXepMt, soCotMt, LUOT_MT_DA_CO_SQL, thieuMt, khoaBai, nhanBai, nhanBaiThuong, kiemTuanMt0, O_KE_HOACH, dotMtMoi, PERMISSIONS, boMonLich, kiemTuanXep, laLichSu, viecXepMt, laVaoMuon, luotBiVuot, soMtKeTiep, soSanhLop, tenMon, tenMonNgan, tieuDeKeHoach, tomTatLopFT, trangThaiKyNang, tuanKhoa as tuanKhoaCua, type BaiXemTruoc, type DongHangLoat, type KetQuaHuy, type KyNangKH, type LuotSo, type LuotXep, type OKyNang, ATTEMPT_KIND_SHORT, bangKeHoachXuat, bangThongTinXuat, chuTep, chuanHoaMaLop, gioVn, soTenVi, type HvKeHoach, type KnLich } from '../../../shared/domain/index.ts';
+import { CONG_TAC_CP, CO_DIEM_SQL, tuanLich, KY_NANG_KE_HOACH, LUOT_HUY_HET_SQL, khoaCuoiTuan, oXepMt, soCotMt, LUOT_MT_DA_CO_SQL, thieuMt, khoaBai, nhanBai, nhanBaiThuong, kiemTuanMt0, O_KE_HOACH, dotMtMoi, PERMISSIONS, boMonLich, kiemTuanXep, laLichSu, viecXepMt, laVaoMuon, luotBiVuot, soMtKeTiep, soSanhLop, tenMon, tenMonNgan, tieuDeKeHoach, tomTatLopFT, trangThaiKyNang, tuanKhoa as tuanKhoaCua, type BaiXemTruoc, type DongHangLoat, type KetQuaHuy, type KyNangKH, type LuotSo, type LuotXep, type OKyNang, ATTEMPT_KIND_SHORT, bangKeHoachXuat, bangThongTinXuat, chuTep, chuanHoaMaLop, gioVn, soTenVi, type HvKeHoach, type KnLich } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, normalizeName, notFound, nowIso } from '../util.ts';
 import { donKhoaGuiCu } from '../classes/intake.ts';
 import { can, classScopeSql, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, scopeFor, scoreEditPath, teachesClass, type Principal } from '../permissions.ts';
 import { boKhoaCuoiTuan, choSuaLichTest, laBpxlXepLich, requireSuaLichTest, vuotKhoaCuoiTuan } from '../platform/moSuaLichTest.ts';
 import { demoToday } from '../demoConfig.ts';
 import { entrySkillsOf, expectationFor, oNhapHoc } from '../fasttrack/scoring.ts';
-import { createAttempt, loadBundle, oXongCua, resultOf, saveScore, scoresOf, setSkillSkip } from '../fasttrack/attempts.ts';
+import { createAttempt, loadBundle, oXongCua, refreshOutcome, resultOf, saveScore, scoresOf, setSkillSkip } from '../fasttrack/attempts.ts';
+import { henDienMoc } from '../cases/sosAuto.ts';
 import { currentCycle, nextAttemptNo } from '../fasttrack/cycles.ts';
 import {
-  baoGvcnDoiLichThuongLop, checkWeekVsNeighbours, kiemVuot, laLuotMt, loadSkillRows, scoringModeOf, setSitStatus, setSkillWeek, tinhLaiMtCu, tuanCuoiSauKhiDoi,
+  TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL, baoGvcnDoiLichThuongLop, chanCuoiTuan, recomputeCompletionWeek, checkWeekVsNeighbours, kiemVuot, laLuotMt, loadSkillRows, scoringModeOf, setSitStatus, setSkillWeek, tinhLaiMtCu, tuanCuoiSauKhiDoi,
 } from '../fasttrack/skillSchedule.ts';
 import { mt0TheoHocVien } from '../fasttrack/mt0.ts';
-import { pendingMovesFor } from '../fasttrack/absence.ts';
+import { pendingMovesFor, rutDeNghiDoi } from '../fasttrack/absence.ts';
 import { ketQuaHuyCua } from '../fasttrack/ketQuaHuy.ts';
-import { effectiveSkillDeadline, ensurePeriod, mondayOf } from '../platform/week.ts';
+import { effectiveSkillDeadline, ensurePeriod, ensurePeriods, mondayOf } from '../platform/week.ts';
 import { VANG_TUAN_SQL, laVangTuan } from './tinVang.ts';
-import { writeAudit } from '../platform/audit.ts';
+import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { xepCoHoanTac } from './hoanTacLich.ts';
 import { classProgress, classProgressMany, lichMtCua, suggestedMockWeeks, type SuggestedMock } from '../classes/schedule.ts';
 import { planRegularTests, programmeByCode, programmeOfClass, taoCheckpointTay } from '../normal/regular.ts';
@@ -609,6 +610,8 @@ function kiemDotNoi(a: any, kyNang: YeuCauKyNang[], duaLai: Set<KyNangKH> = new 
     tuanMt0?: string | null;
     /** P6 N15: vai gốc Quản trị hệ thống — miễn khoá đổi lịch MT T6 → CN. */
     quanTri?: boolean;
+    /** GÓP Ý GV F: lượt sau dời theo cùng lần lưu — không so lân cận / N130 với tuần CŨ của chúng (`luotSau` kiểm lịch sau khi dời). */
+    boQua?: readonly number[];
   } = {},
 ): { bai: BaiXemTruoc[]; canLyDo: boolean } {
   const conn = db();
@@ -657,7 +660,7 @@ function kiemDotNoi(a: any, kyNang: YeuCauKyNang[], duaLai: Set<KyNangKH> = new 
     if (vuot.chan) { b.ghiChu = 'canh-bao'; b.cau = vuot.chan; continue; }   // RKC: luật MT0 cảnh báo cần xác nhận, không chặn
     let c = checks.get(d.pr.week_start);
     if (!c) {
-      c = checkWeekVsNeighbours({ cycleId: a.cycle_id, attemptNo: a.attempt_no, excludeAttemptId: a.id, newWeekStart: d.pr.week_start, kind: a.kind });
+      c = checkWeekVsNeighbours({ cycleId: a.cycle_id, attemptNo: a.attempt_no, excludeAttemptId: a.id, newWeekStart: d.pr.week_start, kind: a.kind, boQua: pre.boQua });
       checks.set(d.pr.week_start, c);
     }
     if (c.blockers.length) { b.ghiChu = 'chan'; b.cau = c.blockers.join(' '); }
@@ -672,11 +675,131 @@ function docDot(attemptId: number) {
   return a;
 }
 
-export function kiemDot(p: Principal, i: { attemptId: number; kyNang: YeuCauKyNang[] }) {
+/** Số tuần kéo lượt sau (GÓP Ý GV F): số nguyên ≠ 0, |n| ≤ 52; khác → không kéo. */
+function soTuanKeo(n: unknown): number {
+  return Number.isInteger(n) && n !== 0 && Math.abs(n as number) <= 52 ? n as number : 0;
+}
+
+type LuotSau = { id: number; no: number; dong: Array<{ skill: KyNangKH; tu: string; den: string; kid: number; ma: string; sit: string; amc: number }> };
+
+/**
+ * GÓP Ý GV F (chủ SP duyệt 03/12, `2026-12-03-gop-y-gv-design.md` mục F): dời cả lượt MT kéo các lượt SAU cùng lộ trình CHƯA có điểm `n` tuần.
+ * Đi từ lượt kế tiếp; gặp lượt có điểm (dù một kỹ năng) → nó và mọi lượt sau đứng yên (không vượt qua). Trên `rows` (lịch MT của HV, `chuanBiKeo`):
+ * chọn lượt kéo, kiểm N130 trên lịch SAU khi dời (lượt kéo vs mọi lượt MT khác, gồm lượt đang dời `tuanChinh`) và khoá N15. Không đọc thêm.
+ * Lượt chưa xếp tuần không có gì để dời.
+ */
+function luotSau(a: any, n: number, rows: readonly any[], tuanChinh: ReadonlyMap<string, string>, o: { homNay: string; quanTri: boolean }): { sau: LuotSau[]; chan: string[] } {
+  const sau: LuotSau[] = [];
+  const cuaLo = rows.filter((r) => r.cycle_id === a.cycle_id && r.kind === 'mock' && r.attempt_no > a.attempt_no).sort((x, y) => x.attempt_no - y.attempt_no);
+  for (const r of cuaLo) {
+    if (r.co_diem) break;
+    let l = sau[sau.length - 1];
+    if (l?.id !== r.id) sau.push(l = { id: r.id, no: r.attempt_no, dong: [] });
+    l.dong.push({ skill: r.skill, tu: r.w, den: addDays(r.w, 7 * n), kid: r.kid, ma: r.ma, sit: r.sit, amc: r.amc });
+  }
+  /* Lịch sau khi dời: lượt kéo → tuần mới; lượt đang dời → kỹ năng đổi lấy `tuanChinh`, còn lại giữ. */
+  const keo = new Map(sau.map((l) => [l.id, l]));
+  const tuanSau = new Map<number, { no: number; w: Set<string> }>();
+  for (const r of rows) {
+    const w = keo.has(r.id) ? null : r.id === a.id ? tuanChinh.get(r.skill) ?? r.w : r.w;
+    if (!w) continue;
+    const g = tuanSau.get(r.id) ?? { no: r.attempt_no, w: new Set<string>() };
+    g.w.add(w); tuanSau.set(r.id, g);
+  }
+  for (const l of sau) tuanSau.set(l.id, { no: l.no, w: new Set(l.dong.map((d) => d.den)) });
+  const chan: string[] = [];
+  for (const l of sau) {
+    for (const w of [...tuanSau.get(l.id)!.w].sort()) {
+      const khac = [...tuanSau].filter(([id, g]) => id !== l.id && g.w.has(w)).map(([, g]) => g.no).sort((x, y) => x - y);
+      if (khac.length) chan.push(`MT${l.no}: ${tuanLich(w)} đã có ${khac.map((x) => `MT${x}`).join(', ')}`);
+    }
+    const khoa = khoaCuoiTuan({ tuan: l.dong.flatMap((d) => [d.tu, d.den]), homNay: o.homNay, quanTri: o.quanTri });
+    if (khoa) chan.push(`MT${l.no}: ${khoa}`);
+  }
+  return { sau, chan };
+}
+
+/**
+ * Kéo lượt sau khi lưu / xem trước: `n` = 0 hoặc không phải Mock → không kéo (0 câu thêm). MỘT câu: lịch MT mọi lộ trình của HV (bộ lọc tuần bận N130) —
+ * gọi trước `kiemDotNoi` (biết lượt kéo để nó bỏ khỏi phép so) rồi lại sau (N130 với tuần mới của lượt đang dời) trên cùng dòng đã đọc.
+ */
+function chuanBiKeo(a: any, n: number) {
+  if (!n || a.kind !== 'mock') return null;
+  const rows = db().prepare(
+    `SELECT a.id, a.cycle_id, a.kind, a.attempt_no, ask.id AS kid, ask.skill, ask.sit_status AS sit, ask.absence_move_count AS amc, pr.code AS ma,
+            substr(pr.week_start, 1, 10) AS w, ${CO_DIEM_SQL('a')} AS co_diem
+       FROM assessment_attempts a JOIN attempt_skills ask ON ask.attempt_id = a.id AND ${TUAN_BAN_KN_SQL('ask')}
+       JOIN report_periods pr ON pr.id = ask.planned_period_id
+      WHERE a.student_id = ? AND ${TUAN_BAN_LUOT_SQL('a')}`,
+  ).all(a.student_id) as any[];
+  return (tuanChinh: ReadonlyMap<string, string>, o: { homNay: string; quanTri: boolean }) => luotSau(a, n, rows, tuanChinh, o);
+}
+
+const quanTriCua = (p: Principal, a: any) => boKhoaCuoiTuan(p, { classId: a.class_id, studentId: a.student_id }) || vuotKhoaCuoiTuan(p, { classId: a.class_id, studentId: a.student_id });
+
+/** Tuần mới của từng kỹ năng lượt đang dời (bài `doi` / `canh-bao` của xem trước). */
+const tuanMoiCua = (bai: readonly BaiXemTruoc[]) => new Map(bai.filter((b) => b.ghiChu !== 'giu' && b.den).map((b) => [b.skill as string, String(b.den).slice(0, 10)]));
+
+type DongDoiLo = { a: number; no: number; kid: number; k: KyNangKH; p: number; tuMa: string | null; denMa: string; sit: string; amc: number; ly: string | null };
+
+/**
+ * GÓP Ý GV F (PTA rà #2631: 515 câu → ghi theo lô): đặt tuần mới cho NHIỀU kỹ năng của nhiều lượt Mock trong vài câu — cùng kết quả `setSkillWeek` (N38 L5
+ * xếp lại từ đầu: vắng / huỷ → đã xếp, lần vắng về 0, dấu "-" cũ xoá, thẻ dời chờ tự rút; lịch sử `skill_week_set`; tuần hoàn tất + ô chờ + cờ MT cũ;
+ * kết quả đợt tính lại khi có gì được xếp lại; nhật ký). Chỉ gọi sau khi nơi gọi đã kiểm quyền, N130, N15 (`luuDot`). Trong `tx` của nơi gọi.
+ */
+function ghiDoiTheoLo(p: Principal, dong: readonly DongDoiLo[], homNay: string): void {
+  const conn = db();
+  const luot = [...new Set(dong.map((d) => d.a))];
+  const jLuot = JSON.stringify(luot);
+  const khoa = new Set(dong.map((d) => `${d.a}:${d.k}`));
+  /* Thẻ dời cũ đang chờ (trước N38, hiếm): rút đúng kỹ năng — như `setSkillWeek`. */
+  for (const r of conn.prepare(`SELECT DISTINCT attempt_id AS a, skill AS k FROM skill_move_requests WHERE status = 'pending' AND attempt_id IN (SELECT value FROM json_each(?))`).all(jLuot) as any[]) {
+    if (khoa.has(`${r.a}:${r.k}`)) rutDeNghiDoi(r.a, r.k);
+  }
+  const luc = nowIso();
+  const jDong = JSON.stringify(dong.map((d) => ({ kid: d.kid, p: d.p })));
+  conn.prepare(
+    `UPDATE attempt_skills SET planned_period_id = (SELECT json_extract(j.value, '$.p') FROM json_each(?) j WHERE json_extract(j.value, '$.kid') = attempt_skills.id),
+            plan_source = 'manual', sit_status = CASE WHEN sit_status IN ('absent', 'cancelled') THEN 'scheduled' ELSE sit_status END,
+            huy_vang = 0, absent_from_no_show = 0, absence_move_count = 0, updated_at = ?
+      WHERE id IN (SELECT json_extract(value, '$.kid') FROM json_each(?))`,
+  ).run(jDong, luc, jDong);
+  const oNhap = dong.flatMap((d) => entrySkillsOf(d.k as any).map((e) => `${d.a}:${e}`));
+  const xoaDau = new Set((conn.prepare(
+    `UPDATE assessment_scores SET no_show_period_id = NULL, no_show_by = NULL, no_show_at = NULL, no_show_late = 0, no_show_settled_at = NULL, no_show_cu = 0
+      WHERE attempt_id IN (SELECT value FROM json_each(?)) AND no_show_period_id IS NOT NULL AND (attempt_id || ':' || skill) IN (SELECT value FROM json_each(?))
+      RETURNING attempt_id`,
+  ).all(jLuot, JSON.stringify(oNhap)) as any[]).map((r) => r.attempt_id as number));
+  const xepLai = new Set([...xoaDau, ...dong.filter((d) => d.amc > 0 || d.sit === 'absent' || d.sit === 'cancelled').map((d) => d.a)]);
+  conn.prepare(
+    `INSERT INTO attempt_schedule_history (attempt_id, action, field, old_value, new_value, reason, actor_user_id, created_at)
+     SELECT json_extract(value, '$.a'), 'skill_week_set', json_extract(value, '$.k'), json_extract(value, '$.tu'), json_extract(value, '$.den'), json_extract(value, '$.ly'), ?, ?
+       FROM json_each(?)`,
+  ).run(p.userId, luc, JSON.stringify(dong.map((d) => ({ a: d.a, k: d.k, tu: d.tuMa, den: d.denMa, ly: d.ly ?? (xepLai.has(d.a) ? 'Xếp lại từ đầu' : null) }))));
+  henDienMoc({ luot });
+  for (const id of luot) {
+    recomputeCompletionWeek(id, p.userId);
+    tinhLaiMtCu(id, homNay);
+    if (xepLai.has(id)) refreshOutcome(p, id);
+  }
+  writeAuditLo(dong.map((d) => ({
+    actorUserId: p.userId, action: 'attempt.skill_week', entityType: 'assessment_attempt', entityId: d.a, entityLabel: `MT${d.no} · ${d.k}`,
+    before: { week: d.tuMa }, after: { week: d.denMa, ...(d.ly?.startsWith('Dời theo') ? { theo: d.ly } : {}) },
+  })));
+}
+
+export function kiemDot(p: Principal, i: { attemptId: number; kyNang: YeuCauKyNang[]; doiSau?: number }) {
   const a = docDot(i.attemptId);
   requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }, PLAN_MSG);
   for (const k of i.kyNang) chonKyNang(k.skill);
-  return kiemDotNoi(a, i.kyNang, new Set(), { choHuyLich: true, quanTri: (boKhoaCuoiTuan(p, { classId: a.class_id, studentId: a.student_id }) || vuotKhoaCuoiTuan(p, { classId: a.class_id, studentId: a.student_id })) });
+  const quanTri = quanTriCua(p, a);
+  const keo = chuanBiKeo(a, soTuanKeo(i.doiSau));
+  if (!keo) return kiemDotNoi(a, i.kyNang, new Set(), { choHuyLich: true, quanTri });
+  /* Lượt kéo cần biết trước để bỏ khỏi phép so — đọc với lịch chính chưa đổi, rồi kiểm N130 lại với tuần mới của lượt đang dời (cùng dòng đã đọc, 0 câu thêm). */
+  const truoc = keo(new Map(), { homNay: demoToday(), quanTri });
+  const kq = kiemDotNoi(a, i.kyNang, new Set(), { choHuyLich: true, quanTri, boQua: truoc.sau.map((l) => l.id) });
+  const { sau, chan } = keo(tuanMoiCua(kq.bai), { homNay: demoToday(), quanTri });
+  return { ...kq, sau: { nhan: sau.map((l) => `MT${l.no}`), chan } };
 }
 
 /** Lưu MỘT ĐỢT (hộp chip bấm Lưu một lần): kiểm hết rồi mới ghi, một `tx` — chặn một kỹ năng thì cả lần lưu không đổi gì. */
@@ -687,14 +810,22 @@ export function luuDot(p: Principal, i: {
   khiTao?: boolean;
   /** T11: xếp hàng loạt lớp thường báo GVCN một chuông cả lớp, không từng em. */
   khongBaoGvcn?: boolean;
-}): { ok: true; doi: KyNangKH[] } {
+  /** GÓP Ý GV F: tick "Dời các lượt sau cùng số tuần" — số tuần (±) kéo các lượt sau chưa có điểm; tất cả hoặc không. */
+  doiSau?: number;
+}): { ok: true; doi: KyNangKH[]; keoTheo?: string[] } {
   const a = docDot(i.attemptId);
   requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }, PLAN_MSG);
   for (const k of i.kyNang) chonKyNang(k.skill);
 
   const duaLai = new Set(i.kyNang.filter((k) => k.bo === false).map((k) => k.skill));
   const datTuan = i.kyNang.filter((k) => k.periodId && !k.bo) as YeuCauKyNang[];
-  const kiem = kiemDotNoi(a, datTuan, duaLai, { choHuyLich: !i.khiTao, quanTri: (boKhoaCuoiTuan(p, { classId: a.class_id, studentId: a.student_id }) || vuotKhoaCuoiTuan(p, { classId: a.class_id, studentId: a.student_id })) });
+  const quanTri = quanTriCua(p, a);
+  const n = soTuanKeo(i.doiSau);
+  const keo = chuanBiKeo(a, n);
+  const truoc = keo?.(new Map(), { homNay: demoToday(), quanTri });
+  const kiem = kiemDotNoi(a, datTuan, duaLai, { choHuyLich: !i.khiTao, quanTri, boQua: truoc?.sau.map((l) => l.id) });
+  const theo = keo?.(tuanMoiCua(kiem.bai), { homNay: demoToday(), quanTri });
+  if (theo?.chan.length) throw badRequest(theo.chan.join(' · '));
   const chan = kiem.bai.filter((b) => b.ghiChu === 'chan');
   if (chan.length) {
     const ct = (db().prepare('SELECT programme_code FROM classes WHERE id = ?').get(a.class_id) as any)?.programme_code ?? null;
@@ -705,12 +836,32 @@ export function luuDot(p: Principal, i: {
 
   const rows = (loadSkillRows([i.attemptId]).get(i.attemptId) ?? []) as any[];
   const thuong = scoringModeOf(a) === 'ratio';
+  const sau = theo?.sau ?? [];
+  const doi = kiem.bai.filter((b) => b.ghiChu === 'doi' || b.ghiChu === 'canh-bao');
+  /* GÓP Ý GV F: có lượt kéo theo → lượt đang dời + lượt theo ghi THEO LÔ (`ghiDoiTheoLo`); N130 / thứ tự đã kiểm trên lịch sau khi dời ở trên.
+     N15 hỏi / chặn MỘT lần cho mọi tuần gốc + đích (như `setSkillWeek` từng kỹ năng). */
+  const lo = sau.length ? (() => {
+    const tuan = ensurePeriods([...new Set([...doi.map((b) => String(b.den).slice(0, 10)), ...sau.flatMap((l) => l.dong.map((d) => d.den))])]);
+    chanCuoiTuan(p, a, [...doi.flatMap((b) => [b.tu, b.den]), ...sau.flatMap((l) => l.dong.flatMap((d) => [d.tu, d.den]))]);
+    return (rs = loadSkillRows([i.attemptId]).get(i.attemptId)! as any[]): DongDoiLo[] => [   // đọc SAU vòng `bo` (kỹ năng đưa lại đã bắt buộc)
+      ...doi.map((b) => {
+        const r0 = rs.find((r) => r.skill === b.skill)!;
+        return { a: a.id, no: a.attempt_no, kid: r0.id, k: b.skill, p: datTuan.find((k) => k.skill === b.skill)!.periodId, tuMa: r0.period_code ?? null,
+          denMa: tuan.get(String(b.den).slice(0, 10))!.code, sit: r0.sit_status, amc: r0.absence_move_count ?? 0, ly: i.reason ?? null };
+      }),
+      ...sau.flatMap((l) => l.dong.map((d) => ({ a: l.id, no: l.no, kid: d.kid, k: d.skill, p: tuan.get(d.den)!.id, tuMa: d.ma, denMa: tuan.get(d.den)!.code,
+        sit: d.sit, amc: d.amc, ly: `Dời theo MT${a.attempt_no}` }))),
+    ];
+  })() : null;
   return tx(() => {
     for (const k of i.kyNang) {            // bo=true: đang bắt buộc → bỏ; bo=false: đang bỏ → đưa lại
       const r = rows.find((x) => x.skill === k.skill);
       if (k.bo !== undefined && r && !!r.required === k.bo) setSkillSkip(p, i.attemptId, k.skill, k.bo, i.lyDoBo ?? undefined);
     }
-    const doi = kiem.bai.filter((b) => b.ghiChu === 'doi' || b.ghiChu === 'canh-bao');
+    if (lo) {
+      ghiDoiTheoLo(p, lo(), demoToday());
+      return { ok: true as const, doi: doi.map((b) => b.skill), keoTheo: sau.map((l) => `MT${l.no}`) };
+    }
     for (const b of doi) {
       const periodId = datTuan.find((k) => k.skill === b.skill)!.periodId;
       /* N38 L5, L6: Mock — kỹ năng đã huỷ / vắng / bỏ khỏi đợt (vòng `bo` ở trên đã đưa lại) → `setSkillWeek` xếp lại từ đầu, kể cả đúng tuần cũ.

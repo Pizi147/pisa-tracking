@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { LuoiTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
@@ -14,7 +14,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { duongCham, type Cham } from '../cham/LuoiChamLop.tsx';
 import { LuoiNhung } from '../test/lichTest/LuoiNhung.tsx';
 import { khopKn } from '../cham/LuoiFT.tsx';
-import { demBaiViec, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, tuanLich, quyCheNhapDiem } from '@shared/domain/index.ts';
+import { demBaiViec, xongViecCham, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, tuanLich, quyCheNhapDiem } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -33,6 +33,17 @@ export function KhoiDauCham({ it, theoDoi }: { it: Pick<WorkItem, 'key' | 'mine'
   const pt = it.key === KHOA_CHAM_SPEAKING ? t('GV Speaking') : it.nguoiGop?.length ? it.nguoiGop.join(', ')
     : it.mine ? session?.user?.fullName ?? '' : it.owner ?? (it.ownerId === null ? t('Chưa có người') : '');
   return <KhoiPtHan pt={pt} han={it.due} loaiHan={LOAI_HAN_CUA_VIEC.score ?? 'nhap-diem'} theoDoi={theoDoi} />;
+}
+/** GOPY-CON-BAI: gọi `onDaLam` MỘT lần khi `xongViecCham` thành đúng; trả hàm đánh dấu "vừa lưu một ô". */
+export function useXongViecCham(con: number | null | undefined, onDaLam: () => void): () => void {
+  const [daLuu, setDaLuu] = useState(false);
+  const daBao = useRef(false);
+  useEffect(() => {
+    if (!xongViecCham(daLuu, con) || daBao.current) return;
+    daBao.current = true;
+    onDaLam();
+  }, [daLuu, con]);   // eslint-disable-line react-hooks/exhaustive-deps -- một lần khi hết bài
+  return () => setDaLuu(true);
 }
 /** CV-4 (mockup d1 chân "✓ Đã lưu 15:40 · còn 5 / 11 bài"): chân trái — giờ lưu ô gần nhất (nếu có) + số bài còn của việc. */
 export const chanTraiCham = (luc: string | null, dem: { con: number; tong: number } | null) => (luc || dem ? (
@@ -81,7 +92,9 @@ export function PanelNhapDiemTuan({ it, tuMo, onDong, onDaLam, onTiep }: { it: W
   const td = useTheoDoiViec('cham', motLop ? khoaChamTheoDoi(it.key) : null);
   /* NHẸ HƠN (v23 C1 chân "✓ Đã lưu 15:40 · 9 / 16 bài"): giờ lưu ô gần nhất (ô đang lưu / lỗi báo ngay tại ô — không lặp ở chân). */
   const [luc, setLuc] = useState<string | null>(null);
-  const daLuu = () => { setLuc(gioVnNay()); onDaLam(); };
+  /* GOPY-CON-BAI: một lớp — xong khi "còn" của việc về 0; nhiều lớp (không có số chung) — danh sách tải lại khi đóng panel, máy chủ quyết. */
+  const baoLuu = useXongViecCham(motLop ? demBai?.con : null, onDaLam);
+  const daLuu = () => { setLuc(gioVnNay()); baoLuu(); };
   const periodId = lop[0].periodId ?? null;
   /* Hạn + Phụ trách ở khối đầu (`KhoiDauCham`); dòng phụ vẫn là link Lịch Test (giữ thao tác mở lưới tuần). Lớp thường: nhãn lượt đã gồm tuần ("Final Test W3 SEP"). */
   const luotTuan = it.khung === 'thuong' ? dich(it.contextLabel ?? '') : [it.tuanThi ? tuanLich(it.tuanThi) : null, demBai?.mt].filter(Boolean).join(' · ');

@@ -373,7 +373,8 @@ export default function StudentDetailPage() {
             : <DongThongTin tt={data.dauHoSo.thongTin} tvv={data.tvv?.ten ?? data.consultantName} mon={cy?.monHoc ?? null}
               /* L6 / 2.3 (chủ SP 13/11) · ③ K5: GV lớp (không sửa thẳng Target) — nhắc + "Đề xuất sửa" ở ô Target, thay việc "Điền Target" (không vào số việc). */
               deXuatTarget={data.viewer.coTheDeXuatSua && data.missing?.some((m: { key: string }) => m.key === 'target') ? () => setViecQuanLy('de-xuat-sua') : undefined}
-              yThuc={oYThuc} onYThuc={() => setTab('y-thuc')} />}
+              yThuc={oYThuc} onYThuc={() => setTab('y-thuc')}
+              lichThi={data.viewer.coTheSuaThongTin && cy?.id ? { cycleId: cy.id, tenHv: data.fullName, onDaLuu: reload } : undefined} />}
           <DongLienHe l={data.lienHe} email={data.email} dob={data.dob} />
         </header>
       </div>

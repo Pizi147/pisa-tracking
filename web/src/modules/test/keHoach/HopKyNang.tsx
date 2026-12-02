@@ -27,6 +27,7 @@ import { LichSuGap } from '../../../ui/LichSuThayDoi.tsx';
 import { DongThoiGianLuot, dongLuot, type DongLuot } from '../../fasttrack/DongThoiGianLuot.tsx';
 import { NutLuat } from '../../../ui/NutLuat.tsx';
 import { khoiPhucMt, xoaMt } from './xoaMt.ts';
+import { baoXepCoHoanTac } from './hoanTacXep.ts';
 
 type Dong = { tick: boolean; periodId: number | null; weekStart: string | null };
 
@@ -49,6 +50,9 @@ type Dong = { tick: boolean; periodId: number | null; weekStart: string | null }
  *   Hoàn tác; MT đã xoá → ⋯ "Khôi phục MT{n}". Đã có điểm / đã thi → mờ + lý do. N38: bỏ `Khôi phục → Chưa xếp` · `Giữ huỷ` (Dời thay).
  *   Ô "Ghi chú lịch thi" (C21) lưu cùng nút Lưu. Tuần luôn kèm năm (C20).
  * Bộ chọn tuần KHỞI TẠO bằng TUẦN HIỆN CÓ (Bổ sung sau rà #87): không để bộ chọn tự phát "tuần này" làm nút Lưu mở ngay.
+ * GÓP Ý GV F (03/12): FT đổi "Tuần chung" (dời cả lượt) → tick "Dời các lượt sau cùng số tuần" (mặc định bật, hiện khi có lượt sau chưa có điểm —
+ *   máy chủ liệt kê qua xem trước). Va chạm N130 / khoá N15 của lượt kéo → dòng "Chặn:" như mọi chặn, không lưu gì. Lưu kèm `hoanTac` → toast Hoàn tác
+ *   khôi phục mọi lượt (`baoXepCoHoanTac`).
  */
 export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maLop = null, ghiChu, loai, classId, studentId, diem, dot, attemptId, kn, kyNangDau, deXuat, khaiGiang, tongTuan, onClose, onSaved, onHienDien, ky = KY, ct = null, lichSu = false, doiTuanDau = false }: {
   /** U05 (mockup khu C): mã lớp ở góc phải đầu hộp. */
@@ -112,6 +116,14 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
 
   const [rows, setRows] = useState<Record<KyNangKH, Dong>>(khoiTao);
   const [chung, setChung] = useState<Tuan | null>(chungKhoiTao);
+  const [chungGoc] = useState<Tuan | null>(chungKhoiTao);
+  /* GÓP Ý GV F: số tuần "Tuần chung" vừa dời (FT, đợt đã có) — tick kéo lượt sau gửi số này (`doiSau`). */
+  const soTuan = loai === 'ft' && !moi && chung?.weekStart && chungGoc?.weekStart && chung.periodId !== chungGoc.periodId
+    ? Math.round((Date.parse(chung.weekStart.slice(0, 10)) - Date.parse(chungGoc.weekStart.slice(0, 10))) / 6048e5) : 0;
+  const [keoSau, setKeoSau] = useState(true);
+  const doiSau = keoSau ? soTuan : 0;
+  /** Lượt sau sẽ dời theo + câu chặn của chúng (xem trước lần gần nhất có `doiSau`). */
+  const [sau, setSau] = useState<{ nhan: string[]; chan: string[] } | null>(null);
   /** Dòng đã bấm "Đổi tuần" riêng: bộ chọn tuần hiện ngay trên dòng và không theo "Tuần chung" nữa. */
   const [rieng, setRieng] = useState<Partial<Record<KyNangKH, boolean>>>(() => (doiTuanDau && kyNangDau ? { [kyNangDau]: true } : {}));
   const [daChinh, setDaChinh] = useState(false);
@@ -164,7 +176,7 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
   const thieuTuan = moi && dungKy.some((k) => !rows[k].periodId);
 
   /* Kiểm mỗi lần đổi tuần (trễ nhẹ, bỏ kết quả lượt cũ). */
-  const khoaKiem = JSON.stringify(coTuan.map((k) => [k, rows[k].periodId, daDoi(k)]));
+  const khoaKiem = JSON.stringify([coTuan.map((k) => [k, rows[k].periodId, daDoi(k)]), doiSau]);
   useEffect(() => {
     setForce(false);
     const mySeq = ++seq.current;
@@ -188,9 +200,9 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
     }
     const doi = coTuan.filter(daDoi);
     if (!doi.length) { setBai([]); return; }
-    api.post<{ bai: BaiXemTruoc[] }>('/ke-hoach-test/dot/kiem', {
-      attemptId, kyNang: doi.map((k) => ({ skill: k, periodId: rows[k].periodId })),
-    }).then((r) => { if (mySeq === seq.current) setBai(r.bai); })
+    api.post<{ bai: BaiXemTruoc[]; sau?: { nhan: string[]; chan: string[] } }>('/ke-hoach-test/dot/kiem', {
+      attemptId, kyNang: doi.map((k) => ({ skill: k, periodId: rows[k].periodId })), ...(doiSau ? { doiSau } : {}),
+    }).then((r) => { if (mySeq === seq.current) { setBai(r.bai); if (r.sau) setSau(r.sau); } })
       .catch(() => { if (mySeq === seq.current) setBai(null); });
   }, [khoaKiem, moi]);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -199,10 +211,13 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
   /* P6 N15: FT T6 → CN — tuần đợt thuộc 3 tuần khoá → chip; bỏ kỹ năng khỏi đợt (huỷ lịch) chặn ngay (dời: máy chủ báo qua xem trước). */
   const khoaDotNay = loai === 'ft' && !moi ? khoaCt(...ky.map((k) => kn[k]?.tuan)) : null;
   const khoaBo = loai === 'ft' ? khoaCt(...bo.map((k) => kn[k]?.tuan)) : null;
-  const cauChan = chan.length ? t('Chặn: {cau}', { cau: [...new Set(chan.map((b) => (b.cau ? dich(b.cau) : '')))].join(' ') }) : khoaBo ? t('Chặn: {cau}', { cau: khoaBo }) : '';
+  const chanSau = doiSau ? sau?.chan ?? [] : [];
+  const coSau = soTuan !== 0 && !!sau?.nhan.length;
+  const cauChan = chan.length || chanSau.length ? t('Chặn: {cau}', { cau: [...new Set([...chan.map((b) => (b.cau ? dich(b.cau) : '')), ...chanSau.map((c) => dich(c))])].join(' ') })
+    : khoaBo ? t('Chặn: {cau}', { cau: khoaBo }) : '';
   const cauCanhBao = canhBao.length ? [...new Set(canhBao.map((b) => (b.cau ? dich(b.cau) : '')))].join(' ') : '';
 
-  const luuLich = !chan.length && !khoaBo && (moi ? !thieuTuan && dungKy.length > 0 && !!bai : coDoi);
+  const luuLich = !chan.length && !chanSau.length && !khoaBo && (moi ? !thieuTuan && dungKy.length > 0 && !!bai : coDoi);
   const luuDuoc = !busy && (luuLich || (doiGhi && !coDoi && !(moi && daChinh)));
   /* T4: Quản lý chọn tuần đã qua cho kỹ năng chưa thi → chip vàng (không chặn). Chỉ tính dòng vừa đổi — tuần cũ giữ nguyên không phải "chọn". */
   const quaTuan = !!nghiepVu && coTuan.some((k) => daDoi(k) && !!rows[k].weekStart && (moi || kn[k]?.khoa == null)
@@ -230,7 +245,15 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
               /* N38 L5: Dời chọn đúng tuần đang có = xếp lại từ đầu (máy chủ không coi là "giữ nguyên"). */
               : { skill: k, periodId: rows[k].periodId, ...(rows[k].periodId === (kn[k]?.periodId ?? null) ? { xepLai: true } : {}) }
         ));
-        await api.post('/ke-hoach-test/dot', { attemptId, kyNang, lyDoBo: null, reason: lyDo.trim() || null, force: dungForce, ghiChu });
+        /* GÓP Ý GV F: kéo lượt sau → một bản chụp Hoàn tác cho cả lần lưu (mọi lượt về như cũ). */
+        const keo = doiSau && coSau ? { doiSau, hoanTac: true } : {};
+        const r = await api.post<{ dao?: number; keoTheo?: string[] }>('/ke-hoach-test/dot', { attemptId, kyNang, lyDoBo: null, reason: lyDo.trim() || null, force: dungForce, ghiChu, ...keo });
+        if (r?.keoTheo?.length) {
+          baoXepCoHoanTac(toast, [r.dao], 'ok', t('Đã lưu lịch · dời theo {ds}', { ds: r.keoTheo.join(', ') }), onSaved);
+          invalidate('/ke-hoach-test'); invalidate('/attempts'); invalidate('/cham'); invalidate('/cycles');
+          onSaved(); onClose();
+          return;
+        }
       }
       toast.push('ok', luuLich ? t('Đã lưu lịch.') : t('Đã lưu ghi chú.'));
       invalidate('/ke-hoach-test'); invalidate('/attempts'); invalidate('/cham');
@@ -269,7 +292,7 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
   const huyDoi = () => {
     setRows(moi ? (macDinhMoi.current?.rows ?? khoiTao()) : khoiTao());
     setChung(moi ? (macDinhMoi.current?.chung ?? null) : chungKhoiTao());
-    setRieng({}); setDaChinh(false); setForce(false); setLyDo(''); setGhi(ghiChu?.noiDung ?? '');
+    setRieng({}); setDaChinh(false); setForce(false); setLyDo(''); setGhi(ghiChu?.noiDung ?? ''); setKeoSau(true);
   };
 
   /* Lớp thường — Xoá lịch (mục 6): bỏ tuần mọi kỹ năng chưa thi — máy chủ chặn có điểm / đã thi / đề nghị dời chờ duyệt. Hoàn tác = đặt lại đúng tuần cũ.
@@ -403,6 +426,12 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
             <div className="min-w-[220px] flex-1">
               <TuanNho nam d={{ periodId: chung?.periodId ?? null, weekStart: chung?.weekStart ?? null }} goc={homNay} onTuan={datChung} nhanKhoa={nhanChung} />
             </div>
+            {coSau && (
+              <label className="flex min-h-[44px] w-full items-center gap-2 text-[13px] text-slate-200 sm:min-h-0">
+                <input type="checkbox" className="accent-sky-400" checked={keoSau} onChange={(e) => setKeoSau(e.target.checked)} />
+                <span>{t('Dời các lượt sau cùng số tuần')} <span className="text-dim">· {sau!.nhan.join(', ')}</span></span>
+              </label>
+            )}
           </div>
         )}
         <div className={nhomChung.length > 0 ? 'border-t pt-2' : ''} style={{ borderColor: 'var(--line)' }}>

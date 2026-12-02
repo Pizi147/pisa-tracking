@@ -55,7 +55,8 @@ function dangDayLop(classId: number): HangDangDay[] {
 /** GD-5: `cungCn` — có vai ở chi nhánh tham chiếu (chi nhánh lớp của em / của việc / phạm vi người xem); `null` khi không có chi nhánh tham chiếu (Quản trị). */
 type HangNguoi = { id: number; name: string; role: string | null; branches: string[]; cungLop: boolean; monDay: string[]; cungCn: boolean | null;
   /** GD-5: mã lớp của em (`studentId`) và mã chi nhánh tham chiếu (khi chỉ một) cho nhãn nhóm "GV của lớp · MB FT 101" / "Cùng chi nhánh MB" — từ bảng nhớ, 0 câu thêm. */
-  lopMa: string | null; cnMa: string | null };
+  lopMa: string | null; cnMa: string | null;
+  /** Ô giao việc: người chỉ có vai toàn hệ thống (Lead BPXL, Quản trị…) — web ghi "Toàn hệ thống". Chỉ có khi đúng. */ toanHt?: true };
 
 type HangNguoiTho = { id: number; full_name: string; code: string; role: string | null; branches: string | null };
 
@@ -172,14 +173,15 @@ function timNguoiGiaoViec(p: Principal, q: string, cnViec: number | null, quyen:
   const cnPhamVi = new Set([...scope.branchIds, ...scope.classIds.map((id) => bang.get(id)?.branchId).filter((b): b is number => b != null)]);
   if (!scope.all && !cnPhamVi.has(cnViec)) return [];
   const rows = db().prepare(
-    `SELECT u.id, u.full_name, u.code, MIN(r.name_vi) AS role, (SELECT b.code FROM branches b WHERE b.id = ?) AS ma
+    `SELECT u.id, u.full_name, u.code, MIN(r.name_vi) AS role, (SELECT b.code FROM branches b WHERE b.id = ?) AS ma, MAX(ur.branch_id = ?) AS o_cn, MAX(ur.branch_id IS NULL) AS toan
        FROM users u JOIN user_roles ur ON ur.user_id = u.id AND ur.status = 'active' JOIN roles r ON r.id = ur.role_id
       WHERE u.status = 'active' AND u.deleted_at IS NULL AND r.key IN (${VAI_GIAO_VIEC.map(() => '?').join(',')}) AND (ur.branch_id = ? OR ur.branch_id IS NULL${quyen === 'nhan_tin' ? ` OR r.key = 'scheduler'` : ''})   -- RA-2711 (N77): Nhận thông tin — BPXL mọi chi nhánh
         ${quyen === 'nhan_tin' ? '' : quyen === 'khong_bpxl' ? `AND r.key != 'scheduler'` : quyen ? `AND r.id IN (SELECT rp.role_id FROM role_permissions rp JOIN permissions pm ON pm.id = rp.permission_id WHERE pm.key = ?)${quyen === 'chot' ? ` AND r.key NOT IN ('cx', 'lead_consultant')` : ''}` : ''}
       GROUP BY u.id ORDER BY u.full_name, u.id LIMIT ${TRAN_GIAO_VIEC}`,
-  ).all(cnViec, ...VAI_GIAO_VIEC, cnViec, ...(quyen && quyen !== 'khong_bpxl' && quyen !== 'nhan_tin' ? [quyen === 'chot' ? PERMISSIONS.CLASS_EDIT : PERMISSIONS.PLAN_WEEK] : [])) as { id: number; full_name: string; code: string; role: string | null; ma: string | null }[];
+  ).all(cnViec, cnViec, ...VAI_GIAO_VIEC, cnViec, ...(quyen && quyen !== 'khong_bpxl' && quyen !== 'nhan_tin' ? [quyen === 'chot' ? PERMISSIONS.CLASS_EDIT : PERMISSIONS.PLAN_WEEK] : [])) as { id: number; full_name: string; code: string; role: string | null; ma: string | null; o_cn: number | null; toan: number }[];
   const needle = normalizeName(q.trim());
   return rows.filter((r) => !needle || normalizeName(r.full_name).includes(needle) || normalizeName(r.code ?? '').includes(needle))
     .sort((a, b) => soTenViet(a.full_name, b.full_name) || a.id - b.id).slice(0, needle ? 12 : 20)
-    .map((r) => ({ id: r.id, name: r.full_name, role: r.role, branches: r.ma ? [r.ma] : [], cungLop: false, monDay: [], cungCn: true, lopMa: null, cnMa: r.ma }));
+    /* Lỗi cẩm nang 03/12 (#2606 lệch 12): mã chi nhánh của việc chỉ cho người có vai ĐÚNG chi nhánh đó; vai toàn hệ thống → `toanHt` (web ghi "Toàn hệ thống"), không "· MB". */
+    .map((r) => ({ id: r.id, name: r.full_name, role: r.role, branches: r.ma && r.o_cn ? [r.ma] : [], ...(!r.o_cn && r.toan ? { toanHt: true } : {}), cungLop: false, monDay: [], cungCn: true, lopMa: null, cnMa: r.ma }));
 }

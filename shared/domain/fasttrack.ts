@@ -170,8 +170,8 @@ export function awaitingScore(progress: SkillProgress): boolean {
 }
 
 /**
- * OV-1c (đặc tả OV 3.2) — kỹ năng bắt buộc CHƯA có band mà phần thiếu đã là CUỐI, nên lượt chốt được không chờ: đã dời tuần vì vắng
- * (`absence_move_count > 0` còn `scheduled`, hoặc `absent` chờ Quản lý), huỷ phần thi (`cancelled`), hay mọi ô của buổi là "Không dự thi"
+ * OV-1c → N134 (chủ SP 03/12) — kỹ năng bắt buộc CHƯA có band mà phần thiếu đã là CUỐI, nên lượt chốt được không chờ: huỷ phần thi (`cancelled`;
+ * vắng 2 lần = huỷ), hay mọi ô của buổi là "Không dự thi". Vắng / dời tuần KHÔNG còn là cuối (chờ điểm thi bù)
  * hoặc đã có điểm (`no_show_cu`; Writing: W1 + W2). "Không mock lại" = `required = 0` nên không nằm ở đây. Thuần: dữ liệu đã nạp sẵn.
  * `evaluateAttempt` ghép kết quả này với band → cờ `chot` — MỘT luật cho mọi màn, Case và migrate.
  */
@@ -183,7 +183,8 @@ export function kyNangXongThieu(
   return kyNang.filter((k) => {
     if (!k.required) return false;
     if (k.huy_vang === 3) return false;   // N81 (PTA rà #2349): huỷ vì quá hạn chấm = vẫn CHƯA LÀM — lượt giữ tạm, không chốt SOS lúc đọc lẫn lần refresh sau
-    if (k.sit_status === 'cancelled' || k.sit_status === 'absent' || (k.sit_status === 'scheduled' && k.absence_move_count > 0)) return true;
+    /* N134 (chủ SP 03/12): chỉ HUỶ phần thi là cuối; vắng (`absent`) / đã dời tuần (`absence_move_count > 0`) = còn chờ — lượt giữ SOS tạm (thay OV-1c "dời đã là chốt"). */
+    if (k.sit_status === 'cancelled') return true;
     const buoi = (k.skill === 'writing' ? ['writing1', 'writing2'].filter((t) => t !== k.bo_task) : [k.skill]).map(o);   // P8: task Writing không học
     return buoi.some((d) => d?.no_show_cu) && buoi.every((d) => d && (d.no_show_cu || d.band !== null));
   }).map((k) => k.skill);

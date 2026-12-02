@@ -326,7 +326,7 @@ function KhayEm({ a, attemptId, onChanged }: { a: CoordAction; attemptId: number
   return (
     <div className="grid gap-3 rounded-[10px] px-3 py-3" style={{ background: 'color-mix(in srgb, var(--accent-soft) 38%, var(--surface))' }}>
       {gv.g && <KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onChanged} />}
-      <KhoiTuyen tuyen={tuyen} />
+      <KhoiTuyen tuyen={tuyen} anCha />   {/* chủ SP 03/12: việc con không lặp khối Việc chính */}
       {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} />}
     </div>
   );
@@ -474,7 +474,7 @@ function FormTvv({ a, onDong, onLuu }: { a: CoordAction; onDong: () => void; onL
 }
 
 /** Bỏ việc (lý do chọn nhanh, "Khác" bắt chữ) + Hoàn tác — việc GVCN (`/phoi-hop-sos/:id/remove`) hoặc việc TVV (`/y-thuc/bao-ph/:id/bo`). */
-function FormBo({ id, tvv, onDong, onXong }: { id: number; tvv: number | null; onDong: () => void; onXong: () => void }) {
+export function FormBo({ id, tvv, onDong, onXong }: { id: number; tvv: number | null; onDong: () => void; onXong: () => void }) {
   const toast = useToast();
   const [ly, setLy] = useState('');
   const [chu, setChu] = useState('');

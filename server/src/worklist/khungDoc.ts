@@ -7,7 +7,7 @@
 import { DS_JSON, db, docNho } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notFound } from '../util.ts';
-import { CO_PHIEU_SQL, kyNangPhuTrach, tenMonNgan, trangThaiSauThi } from '../../../shared/domain/index.ts';
+import { CO_PHIEU_SQL, hanKqThiThat, kyNangPhuTrach, tenMonNgan, trangThaiSauThi } from '../../../shared/domain/index.ts';
 import { headCua } from './nguoiNhan.ts';
 import { CN_EM } from './hieuLuc.ts';
 import { BANG_KHUNG, NHAN_KHUNG, datConMo, type LoaiKhung } from './khungViec.ts';
@@ -62,14 +62,15 @@ export function docViecKhungLo(loai: LoaiKhung, ids: readonly number[]): Map<num
       ? new Map(ds(`${SQL_HO_SO_TVV} WHERE s.id IN (${DS_JSON})`, [...new Set([...em.values()].map((e) => e.student_id as number))]).map((r) => [r.id as number, r])) : null;
     const bt = loai !== 'buoc_tiep' ? null : ids.length <= LO_NHO
       ? theoId([...new Set([...em.values()].map((e) => e.student_id as number))].flatMap((sid) => choBuocTiep(sid))) : theoId(choBuocTiep());
-    const tt = loai === 'thi_that' ? new Set(loTrinhChoKetQuaThi(today).map((x) => x.c.id as number)) : null;
+    /* #2607 lệch 2: hạn KQ thi thật panel = dòng Công việc (`hanKqThiThat`, cùng ngày thi) — trước đây panel "Chưa có hạn". */
+    const tt = loai === 'thi_that' ? new Map(loTrinhChoKetQuaThi(today).map((x) => [x.c.id as number, x.s.ngayThi as string | null])) : null;
     for (const [id, e] of em) {
       const sid = e.student_id as number;
       const cn: number | null = e.em_branch ?? null;
       const h = hs?.get(sid);
       const c = bt?.get(id);
       const mo = loai === 'bo_sung_ho_so' ? !!h && thieuHoSoEm(h).length > 0 : loai === 'buoc_tiep' ? !!c : tt!.has(id);
-      out.set(id, { row: { ...phu.get(id), student_id: sid, em_branch: cn, han_luat: c ? trangThaiSauThi(c, today).han ?? null : null }, studentId: sid, tenEm: e.full_name,
+      out.set(id, { row: { ...phu.get(id), student_id: sid, em_branch: cn, han_luat: c ? trangThaiSauThi(c, today).han ?? null : tt?.has(id) ? hanKqThiThat(tt.get(id)) : null }, studentId: sid, tenEm: e.full_name,
         tvv: e.tvv ?? null, gvcn: null, branchId: cn, mo, tieuDe: `${NHAN_KHUNG[loai]} · ${e.full_name}`, macDinh: macDinhTvv(e.tvv ?? null, cn) });
     }
     return out;
