@@ -428,7 +428,7 @@
     border: 1px solid transparent; background: transparent; color: var(--text); font-size: 14px; font-weight: 500; line-height: 1.45; text-align: left; cursor: pointer; }
   /* N136 (chủ SP 03/12): giá trị "bấm là sửa" KHÔNG mang dáng ô nhập (trước nền --surface-2 + viền như ô) — chữ gạch chân nét đứt + dấu ✎ / ▾;
      rê / focus bàn phím = nền nhấn nhạt. Ô nhập thật mới có nền lõm + viền rõ. */
-  .sd > .min-w-0 { text-decoration: underline dashed var(--o-nhap-vien); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .sd > span:not(.sr-only) { text-decoration: underline dashed var(--o-nhap-vien); text-decoration-thickness: 1px; text-underline-offset: 4px; }
   .sd:hover, .sd:focus-visible { background: var(--accent-soft); border-color: transparent; }
   .sd .ic-sd { width: 14px; height: 14px; flex: none; color: var(--text-faint); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .sd:hover .ic-sd, .sd:focus-visible .ic-sd { color: var(--accent); }
