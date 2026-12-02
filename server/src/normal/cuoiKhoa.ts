@@ -45,7 +45,7 @@ import { nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { chotYeuCau, taoYeuCau } from '../duyet/yeuCau.ts';
 import { classProgressMany } from '../classes/schedule.ts';
 import { allProgrammes, evaluateRegular, maCtCuaLuot, nguongDatLop } from './regular.ts';
-import { KHONG_DAT_KHI_DAT, emDaSangFt, kiemDongKyVong, mt0TheoLop, taoCaseKyVong, type DongCaseKyVong } from './kyVong.ts';
+import { KHONG_DAT_KHI_DAT, emDaSangFt, huyCaseKyVongKhongCon, kiemDongKyVong, luuYGiuCaseKyVong, mt0TheoLop, taoCaseKyVong, type DongCaseKyVong } from './kyVong.ts';
 
 /**
  * CUỐI KHOÁ LỚP THƯỜNG — MỘT CỬA phía máy chủ (T47, T49, §6.3). Luật thuần ở `shared/domain/cuoiKhoa.ts`; file này chỉ đọc dữ liệu
@@ -889,8 +889,10 @@ export function ghiKetLuanFt(p: Principal, sid: number, input: { dat?: unknown; 
       if (!dong || dong.ky_vong_dat === null) return { dat: null, nguyenNhan: null, mon: [], ghiChu: null, taoCaseTutor: 0, luuY: null };
       conn.prepare("UPDATE lo_trinh_tiep_theo SET ky_vong_dat = NULL, ky_vong_nguyen_nhan = NULL, ky_vong_mon = NULL, ky_vong_ghi_chu = NULL, updated_by = ?, updated_at = ? WHERE student_id = ? AND class_id = ?")
         .run(p.userId, nowIso(), sid, lopBeEle);
-      writeAudit({ actorUserId: p.userId, action: "cuoi_khoa.ket_luan_ft", entityType: "student", entityId: sid, after: { dat: null } });
-      return { dat: null, nguyenNhan: null, mon: [], ghiChu: null, taoCaseTutor: 0, luuY: null };
+      /* VH3 #5: bỏ kết luận → Case Kỳ vọng máy tạo chưa ghi nhận huỷ theo (đã ghi nhận → giữ, báo). */
+      const { huy, giu } = huyCaseKyVongKhongCon(p.userId, [{ sid, dat: true, nguyenNhan: null, mon: [] }]);
+      writeAudit({ actorUserId: p.userId, action: "cuoi_khoa.ket_luan_ft", entityType: "student", entityId: sid, after: { dat: null, huyCase: huy } });
+      return { dat: null, nguyenNhan: null, mon: [], ghiChu: null, taoCaseTutor: 0, huyCase: huy, luuY: luuYGiuCaseKyVong(giu) };
     });
   }
   const goiY = mt0TheoLop([{ sid, lop: lopBeEle, ct: nguon.programme_code }]).get(sid)?.goiY ?? null;
@@ -915,12 +917,13 @@ export function ghiKetLuanFt(p: Principal, sid: number, input: { dat?: unknown; 
          ky_vong_mon = excluded.ky_vong_mon, ky_vong_ghi_chu = excluded.ky_vong_ghi_chu, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
     ).run(sid, lopBeEle, dat ? 1 : 0, nguyenNhan, mon.length ? JSON.stringify(mon) : null, ghiChu, p.userId, now, now);
     const taoMoi = !dat && ftClass ? taoCaseKyVong(p, emDaSangFt([{ ...dong, fromClassId: lopBeEle, ftClassId: ftClass }])).tao : 0;
+    const { huy: huyCase, giu } = huyCaseKyVongKhongCon(p.userId, [dong]);   // VH3 #5: Case máy tạo không còn cần + chưa ghi nhận → huỷ
     const ftCycle = ftClass ? (conn.prepare(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active' AND route IS NOT NULL ORDER BY id DESC LIMIT 1`).get(sid) as any)?.id ?? null : null;
     const daCo = ftCycle ? (conn.prepare(`SELECT COUNT(*) n FROM sos_cases WHERE student_id = ? AND cycle_id = ? AND origin_kind = 'chuyen_cap' AND title LIKE 'Kỳ vọng đầu ra%'`).get(sid, ftCycle) as any).n as number : 0;
-    writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.ket_luan_ft', entityType: 'student', entityId: sid, after: { dat, nguyenNhan, mon, taoMoi } });
+    writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.ket_luan_ft', entityType: 'student', entityId: sid, after: { dat, nguyenNhan, mon, taoMoi, huyCase } });
     return {
-      dat, nguyenNhan, mon, ghiChu, taoCaseTutor: taoMoi,
-      luuY: !taoMoi && daCo ? 'Case Kỳ vọng đã tạo trước đó được giữ nguyên — giáo viên tự xử lý.' : null,
+      dat, nguyenNhan, mon, ghiChu, taoCaseTutor: taoMoi, huyCase,
+      luuY: luuYGiuCaseKyVong(giu) ?? (!taoMoi && !dat && daCo ? 'Case Kỳ vọng đã tạo trước đó được giữ nguyên — giáo viên tự xử lý.' : null),
     };
   });
 }

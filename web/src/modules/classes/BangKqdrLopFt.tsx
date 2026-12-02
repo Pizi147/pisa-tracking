@@ -232,7 +232,7 @@ function HopChot({ em, ct, neo, onDong, onXong }: { em: Em; ct: string; neo: HTM
         : { dat: false, nguyenNhan: chon, mon: chon === 'trung_tam' ? mon : [], ...(chon === 'hoc_sinh' ? { ghiChu: phuongAn.trim() } : {}) });
       invalidate('/classes'); invalidate('/students'); invalidate('/cases'); invalidate('/my-work');
       hoanTacKetLuan(toast, em.id, k ? { dat: k.dat, nguyenNhan: k.nguyenNhan ?? null, mon: k.mon ?? [], ghiChu: k.ghiChu ?? null } : null,
-        r?.taoCaseTutor ? t('Đã lưu — tạo {n} Case', { n: r.taoCaseTutor }) : t('Đã lưu'), onXong);   // R2 C11
+        r?.taoCaseTutor ? t('Đã lưu — tạo {n} Case', { n: r.taoCaseTutor }) : r?.huyCase ? t('Đã lưu · huỷ {n} Case chưa có ghi nhận', { n: r.huyCase }) : t('Đã lưu'), onXong, r?.dao);   // R2 C11 · VH3 #5 dao
       if (r?.luuY) toast.push('info', dich(r.luuY));
       onXong();
     } catch (e: any) { setLoi(e.message); } finally { setBusy(false); }
