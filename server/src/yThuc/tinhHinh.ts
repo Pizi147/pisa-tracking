@@ -12,7 +12,7 @@ import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { CHU_TOI_THIEU, HAN_HANG, PERMISSIONS, addDaysIso, duongHoSoHocVien, hanBaoPh, hanBaoPhHieuLuc } from '../../../shared/domain/index.ts';
 import { can, lopCnHet30, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, notFound, nowIso } from '../util.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, nowNghiepVu } from '../demoConfig.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { activeClassOf, canManageDiscipline, gvcnCuaEm, requireRecordViolation } from './access.ts';
 import { chotLeadBaoPh, coTheGhi } from './baoPhTvv.ts';
@@ -96,12 +96,12 @@ export function guiTinhHinh(p: Principal, v: { chieu?: unknown; studentIds?: unk
       const g = gvcnCuaEm(s.id, homNay);
       const id = Number(db().prepare(
         `INSERT INTO tinh_hinh_hoc_tap (student_id, class_id, chieu, noi_dung, nguoi_gui, tao_luc, han, trang_thai) VALUES (?,?,?,?,?,?,?, 'mo')`,
-      ).run(s.id, g.lopId, chieu, noiDung, p.userId, nowIso(), chieu === 'tvv_gvcn' ? hanHoiTinhHinh(homNay) : null).lastInsertRowid);
+      ).run(s.id, g.lopId, chieu, noiDung, p.userId, nowNghiepVu(), chieu === 'tvv_gvcn' ? hanHoiTinhHinh(homNay) : null).lastInsertRowid);
       out.push(id);
       if (chieu === 'gv_tvv') {
         /* Việc TVV — người giữ suy khi đọc (TVV của em; không có → QL), chuông từ /my-work như Trao đổi với PH. */
         const viec = Number(db().prepare(`INSERT INTO viec_bao_ph (measure_id, student_id, nhan, han, trang_thai, tao_luc, tinh_hinh_id) VALUES (NULL, ?, ?, ?, 'mo', ?, ?)`)
-          .run(s.id, NHAN_VIEC_TINH_HINH, hanBaoPh(homNay), nowIso(), id).lastInsertRowid);
+          .run(s.id, NHAN_VIEC_TINH_HINH, hanBaoPh(homNay), nowNghiepVu(), id).lastInsertRowid);   // mốc nghiệp vụ (bẫy 11): bộ demo không ghi giờ thật
         chotLeadBaoPh([viec]);   // VAI-0 (N76b)
         /* BAOPH-0 (N72 ⑤): theo dõi mặc định — người gửi + Head + CX (như Trao đổi với PH về vi phạm). */
         themTheoDoiDong('bao_ph', viec, [p.userId], 'tay', p.userId, g.branchId ?? s.branch_id ?? null);

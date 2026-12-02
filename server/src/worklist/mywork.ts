@@ -44,7 +44,7 @@ import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
 import { dongViecGiao, dongXuLyHetDot, ganKhan, laLeadBpxl, vaiQuanLy, viecGiaoChoToi } from './giaoViec.ts';
 import { chuKhung, giaoChoNguoi, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
-import { headCua } from './nguoiNhan.ts';
+import { headCua, nguoiQuanLy } from './nguoiNhan.ts';
 import { dongChaCongViec } from '../yThuc/sosCha.ts';
 import { quanLyVanHanh } from './mgmttasks.ts';
 import { TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL } from '../fasttrack/skillSchedule.ts';
@@ -174,6 +174,8 @@ export type WorkItem = {
   nguoiTraId?: number | null;
   /** V5 SV-SO1: việc của người khác mà người xem làm thay được (`lamThayDuoc`) — chỉ có khi xem người khác ("Của GV", "Tất cả"). */
   lamThay?: boolean;
+  /** Người phụ trách giữ vai Head / GĐCN / Quản trị — không phải "GV" (Tổng quan "GV quá hạn", Công việc "Của GV"). Chỉ có khi đúng. */
+  ownerQl?: true;
   /** BO-QUA-XEP-MT: việc QL bỏ qua được ngay trên dòng (`moc:` — Xếp lịch MT / Nhập dự kiến thi). */
   boQuaDuoc?: boolean;
   /** PHOI-HOP-V2 (mockup #1368): dòng Phối hợp SOS (lớp × việc) — loại việc + khoá (việc "Khác" theo tên) để panel lọc đúng việc; `emIds` + `emTen` (tên ≤ 3 em đầu, chip ở ô việc). */
@@ -945,6 +947,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   };
   boQua30(giao);
   const chiGiao = () => {
+    ganTenNguoi(giao, p.userId);
     ganKhan(giao);   // KHAN (N84)
     const dong = dungDong(giao);
     const groups = [...new Set(giao.map((i) => i.group))].map((g) => {
@@ -1402,7 +1405,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   for (const x of co('chot_len_ft') ? lopChoChotLoTrinh(p, f.branchId ?? null, today) : []) {
     const minh = giuQl(cnLop(x.classId));
     /* LPB-1 (N73 ⑤): việc đã giao (người có quyền chốt) rời dòng Head; hạn đặt tay thắng hạn N20. */
-    const giao = chuKhung(p, tatCa, 'chot_lo_trinh', x.classId, minh || tatCa ? { ownerId: null, mine: minh } : null);
+    const giao = chuKhung(p, tatCa, 'chot_lo_trinh', x.classId, minh || tatCa ? { ownerId: minh ? p.userId : headCua(cnLop(x.classId)), mine: minh } : null);   // N74: người khác thấy tên Head (`headCua`)
     if (!giao) continue;
     const chu = chuViecChotLoTrinh(x);
     const hanCl = giao.han ?? x.han;
@@ -1925,7 +1928,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         /* LPB-1: chỉ "Xếp lịch MT" có khung (không "Nhập dự kiến thi"); việc đã giao rời dòng Head. */
         const quyen = xemNguoiKhac && can(p, PERMISSIONS.CASE_APPROVE, { classId: r.class_id, studentId: r.sid });
         const minhQl = quyen && giuQl(r.branch_id ?? null);
-        const goc = quyen && (minhQl || tatCa) ? { ownerId: minhQl ? p.userId : null, mine: minhQl } : null;
+        const goc = quyen && (minhQl || tatCa) ? { ownerId: minhQl ? p.userId : headCua(r.branch_id ?? null), mine: minhQl } : null;   // N74: `headCua`
         const giao: ReturnType<typeof chuKhung> = v.thi ? goc : chuKhung(p, tatCa, 'xep_lich_mt', r.id, goc);
         if (!giao) continue;
         const minh = giao.mine;
@@ -2233,18 +2236,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     }
   }
   boQua30(items);
-  const ownerIds = [...new Set(items.map((i) => i.ownerId).filter((x): x is number => x !== null))];
-  if (ownerIds.length) {
-    const names = new Map<number, string>();
-    for (const r of conn
-      .prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`)
-      .all(JSON.stringify(ownerIds)) as any[]) names.set(r.id, r.full_name);
-    for (const it of items) {
-      if (it.ownerId === null) continue;   // đã có tên chữ, hoặc thật sự chưa có ai
-      it.owner = it.ownerId === p.userId ? null : (names.get(it.ownerId) ?? null);   // việc của chính người xem: không ghi tên (J7)
-      it.mine = it.ownerId === p.userId;
-    }
-  }
+  ganTenNguoi(items, p.userId);
 
   ganKhung(items, lopCua);
   ganKhan(items);   // KHAN (N84): một câu, sau khi đủ dòng (giao + theo luật)
@@ -2322,6 +2314,26 @@ export const NHOM_VIEC_TVV: ReadonlySet<WorkGroupKey> = new Set<WorkGroupKey>(['
 export const nhanNhomViec = (g: string) => GROUP_META[g as WorkGroupKey]?.label ?? g;
 /** Câu giải thích nhóm — ban_giao / buoc_tiep đọc Hạn mặc định lúc gọi (phép kiểm QTV2-H-8). */
 export const huongDanNhomViec = (g: string) => GROUP_META[g as WorkGroupKey]?.hint ?? '';
+
+/**
+ * Tên người phụ trách (một câu) + cờ `ownerQl` (việc của Head / GĐCN / Quản trị — "GV quá hạn", "Của GV" không đếm; N74 lỗi cẩm nang 03/12). Dùng chung đường
+ * đầy đủ và đường chỉ việc được giao (BPXL / CX thuần — Lead BPXL "Tất cả" trước đây trống cột Phụ trách).
+ */
+function ganTenNguoi(items: WorkItem[], toi: number): void {
+  const ownerIds = [...new Set(items.map((i) => i.ownerId).filter((x): x is number => x !== null))];
+  if (!ownerIds.length) return;
+  const names = new Map<number, string>();
+  for (const r of db()
+    .prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`)
+    .all(JSON.stringify(ownerIds)) as any[]) names.set(r.id, r.full_name);
+  const ql = nguoiQuanLy();
+  for (const it of items) {
+    if (it.ownerId === null) continue;   // đã có tên chữ, hoặc thật sự chưa có ai
+    it.owner = it.ownerId === toi ? null : (names.get(it.ownerId) ?? null);   // việc của chính người xem: không ghi tên (J7)
+    it.mine = it.ownerId === toi;
+    if (ql.has(it.ownerId)) it.ownerQl = true;
+  }
+}
 
 /** PR-GOP: gộp dòng (hàm chung `gopViecTheoLop`). OV-12h: bỏ Nhắc trên dòng. */
 const dungDong = (items: WorkItem[]): WorkItem[] => longViecConSos(gopViecTheoLop(items, nhanNhomViec) as WorkItem[]);   // YT-3: lồng việc con SOS (shared)

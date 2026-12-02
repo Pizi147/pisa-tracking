@@ -1,5 +1,7 @@
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { chotNguoiLuatMeeting } from '../worklist/giaoViec.ts';
+import { chotNguoiNhanTin } from '../classes/lienPhongBan.ts';
+import { capNhatTinVang } from '../keHoach/tinVang.ts';
 import { capNhatConOChoTatCa } from '../fasttrack/conOCho.ts';
 import { GHI_NGAM_NGUOI_CHAM } from '../fasttrack/attempts.ts';
 import { buildBpxlDemo, buildOv2aDemo } from './ov2aSeed.ts';
@@ -14,7 +16,7 @@ import {
   TUTOR_REPORT_CATEGORIES, programmeOf,
 } from '../../../shared/domain/index.ts';
 import { addDays, nowIso, padCode } from '../util.ts';
-import { nowNghiepVu, setConfig } from '../demoConfig.ts';
+import { demoToday, nowNghiepVu, setConfig } from '../demoConfig.ts';
 import { DEFAULT_ADMIN_EMAIL, DEFAULT_ADMIN_PASSWORD, EMAIL_SUFFIX } from '../platform/accounts.ts';
 import { ensurePeriod, mondayOf, weekInfo } from '../platform/week.ts';
 import { BRANCHES } from './data.ts';
@@ -346,6 +348,10 @@ function runSeedTho() {
     /* R1-PHAN-CAP-TEST: dữ liệu nghiệm thu Lịch Test (lớp 60 HV + 6 lớp W3 SEP) — CHỈ khi `SEED_LON=1`; tắt thì seed y nguyên. Cuối cùng để id cũ không đổi. */
     if (process.env.SEED_LON === '1') buildLonDemo(conn, adminId);
     buildBpxlDemo(conn);   // BPXL-1 (N57): tài khoản Chuyên viên Xếp lịch — sau mọi bộ demo để id cũ không đổi
+    /* Lỗi cẩm nang 03/12: Nhận thông tin + tin vắng sinh TRƯỚC khi có tài khoản BPXL (về Head / không ai nhận) → chốt lại theo luật một lần (N74, N57). */
+    chotNguoiNhanTin((conn.prepare(`SELECT id FROM viec_nhan_tin WHERE trang_thai = 'mo'`).all() as any[]).map((r) => r.id as number));
+    for (const r of conn.prepare(`SELECT DISTINCT a.class_id AS c, rp.week_start AS w FROM assessment_scores sc JOIN assessment_attempts a ON a.id = sc.attempt_id
+        JOIN report_periods rp ON rp.id = sc.no_show_period_id WHERE sc.no_show_settled_at IS NOT NULL AND sc.no_show_cu = 0 AND a.kind = 'mock'`).all() as any[]) capNhatTinVang(r.c, r.w, true, demoToday());
     /* N91: phần Meeting sinh ngay khi lên SOS (trước khi có tài khoản BPXL / CX demo) → chốt người theo luật một lần (cùng hàm với migrate VAI-0). */
     chotNguoiLuatMeeting();
     theoDoiVaiBaoPh();   // TD-HEAD-CX: TVV / vai demo ghi thẳng SQL sau khi sinh việc Trao đổi với PH → đồng bộ Head / CX theo dõi một lần (cùng hàm với migrate)

@@ -368,7 +368,9 @@ export const LOC_NGUOI_VIEC = ['toi', 'gv', 'tat-ca'] as const;
 export type LocNguoiViec = (typeof LOC_NGUOI_VIEC)[number];
 export const LOC_NGUOI_VIEC_LABEL: Record<LocNguoiViec, string> = { toi: t('Của tôi'), gv: t('Của GV'), 'tat-ca': t('Tất cả') };
 /** "Của GV" = mọi việc không phải của người xem, kể cả việc chưa có người phụ trách (để Phân công). */
-export const khopNguoiViec = (it: { mine: boolean }, loc: LocNguoiViec): boolean => loc === 'tat-ca' || (loc === 'toi') === it.mine;
+/** "Của GV" = việc người khác không giữ vai Head / GĐCN / Quản trị (`ownerQl`, máy chủ) — cùng luật với Tổng quan "GV quá hạn" (`quaHanCuaGv`). */
+export const khopNguoiViec = (it: { mine: boolean; ownerQl?: boolean }, loc: LocNguoiViec): boolean =>
+  loc === 'tat-ca' || (loc === 'toi' ? it.mine : !it.mine && !it.ownerQl);
 /**
  * S11 (chủ SP 05/11): ô "Của tôi" = số badge Công việc — dòng CỦA người xem cần làm ngay (quá hạn + hạn hôm nay, `demDongViec`); 0 → không số.
  * "Của GV" / "Tất cả" không số. Máy chủ `demSo` (`summary.canLamNgay`) tính bằng cùng `demDongViec` (phép kiểm BCT-1 so hai bên).

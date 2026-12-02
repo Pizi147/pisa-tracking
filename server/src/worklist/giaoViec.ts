@@ -1861,7 +1861,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
       if (!r.ten) return null;
       if (r.kind === 'doi_gv') { const d = JSON.parse(r.ten) as { mon: string[]; tu: string | null }; return [[...new Set(d.mon)].map((k) => (k === 'gvcn' ? 'GVCN' : tenMon(null, k))).join(', '), d.tu ? `từ ${tuanLich(d.tu, today)}` : null].filter(Boolean).join(' · '); }
       const tuan = String(r.ten).split(',').filter(Boolean);
-      return tuan.length === 1 ? `vào ${tuanLich(tuan[0], today)}` : null;
+      return tuan.length ? `vào ${tuan.sort().map((x) => tuanLich(x, today)).join(', ')}` : null;   // lỗi cẩm nang 03/12: em vào nhiều tuần vẫn ghi tuần
     })();
     return { ...chung, studentId: null, studentName: `${ten} · ${r.nhan}`, classId: r.bl, classCode: r.nhan, cn: r.pb ?? null, key: `nhan_tin:${r.id}`, group: 'nhan_tin',
       urgency: urgencyOf(han, today), count: r.so_lan, contextLabel: [ten, ct].filter(Boolean).join(' · '),
