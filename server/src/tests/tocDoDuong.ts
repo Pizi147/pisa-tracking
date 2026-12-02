@@ -2481,7 +2481,7 @@ export const TRAN_GHI_LO = {
   ghiKetQuaTutor: 106,   // đo 81 câu (~40 là `caseDetail` trả về; GV mới: + kiểm GV + tìm / tạo dòng tutors = +4 câu so với tutor danh bạ) → max(81 + 10, ⌈81 × 1,3⌉)
   /** HAN-BAO-PH (UI-1): POST /y-thuc/bao-ph/:id/han — đọc việc + quyền + Tạm dừng, so-và-đổi `han_chon`, lịch sử, nhật ký, trả `xemViecBaoPh`. */
   suaHanBaoPh: 22,   // đo 12 câu → max(12 + 10, ⌈12 × 1,3⌉)
-  /** HAN-BAO-PH (UI-1): POST /phoi-hop-sos/:id/han — meeting CX, như trên (trả một việc phối hợp). */
+  /** HAN-BAO-PH (UI-1): `suaHanPhoiHop` (qua `/giao-viec/phoi_hop/:id/han` — đường riêng `/phoi-hop-sos/:id/han` đã gỡ 03/12), như trên (trả một việc phối hợp). */
   suaHanPhoiHop: 22,   // đo 12 câu → max(12 + 10, ⌈12 × 1,3⌉)
   /** POST /notifications/doc-het — một câu UPDATE (S6F-a 10e) + phiên/quyền. PR-Dọn (9d): trần đặt sau khi đo. */
   docHet: 19,   // đo 9 câu → max(9 + 10, ⌈9 × 1,3⌉)

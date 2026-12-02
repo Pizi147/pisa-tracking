@@ -176,8 +176,7 @@ export type WorkItem = {
   lamThay?: boolean;
   /** BO-QUA-XEP-MT: việc QL bỏ qua được ngay trên dòng (`moc:` — Xếp lịch MT / Nhập dự kiến thi). */
   boQuaDuoc?: boolean;
-  /** PHOI-HOP-V2 (mockup #1368): dòng Phối hợp SOS (lớp × việc) — loại việc + khoá (việc "Khác" theo tên) để panel lọc đúng việc; `emIds` + `emTen` (tên ≤ 3 em đầu, chip ở ô việc). */
-  phoiHop?: { kind: string; khoa: string };
+  /** `emTen` = tên ≤ 3 HV đầu (chip ở ô việc). Dọn N91 (03/12): bỏ `phoiHop` (khoá lớp × việc của panel lô cũ). */
   emTen?: string[];
   /** GV-1 (N58): việc người khác giao cho người xem — tên người giao (dòng "{tên} giao"). Không có = việc theo luật. */
   giaoBoi?: string | null;

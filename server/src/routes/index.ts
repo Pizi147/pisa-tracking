@@ -2763,11 +2763,6 @@ api.get('/students/:id/phoi-hop-sos', requireAuth, wrap((req) => {
   const r = phoiHopSvc.coordinationOfStudent(p, pInt(req, 'id'));
   return { ...r, chuoiTuyen: tuyenSvc.chuoiPhoiHop(p, r.rows.map((t) => t.attemptId)) };   // TUYEN-0
 }));
-api.post('/attempts/:id/phoi-hop-sos', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  const b = (req.body ?? {}) as Record<string, any>;
-  return phoiHopSvc.addCoordination(principalOf(req), pInt(req, 'id'), { kind: b.kind, customName: b.customName ?? null });
-}));
 api.post('/phoi-hop-sos/:id/confirm', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = (req.body ?? {}) as Record<string, any>;
@@ -2776,16 +2771,12 @@ api.post('/phoi-hop-sos/:id/confirm', requireAuth, wrap((req) => {
     ...(b.updatedAt === undefined ? {} : { updatedAt: typeof b.updatedAt === 'string' ? b.updatedAt : null }),   // L3-web
   });
 }));
+/* Dọn N91 (03/12): bỏ `POST /attempts/:id/phoi-hop-sos` (+ Thêm việc của bảng lô cũ — thay bằng "+ Thêm việc con" ở việc chính SOS · HV) và
+   `POST /phoi-hop-sos/:id/han` (hạn sửa ở khối Hạn khung chung — `/giao-viec/phoi_hop/:id/han`). */
 /* OV-7a: Đưa lại Cần xử lý (việc đã xong) · Khôi phục (việc đã bỏ). */
 api.post('/phoi-hop-sos/:id/mo-lai', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return phoiHopSvc.moLaiCoordination(principalOf(req), pInt(req, 'id'));
-}));
-/* HAN-BAO-PH (17.2): sửa hạn meeting CX / GĐCN — như `/y-thuc/bao-ph/:id/han`. */
-api.post('/phoi-hop-sos/:id/han', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  giaoViecSvc.chanDeNghiHan(principalOf(req), 'phoi_hop', pInt(req, 'id'));   // N119
-  return phoiHopSvc.suaHanPhoiHop(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
 }));
 api.post('/phoi-hop-sos/:id/remove', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

@@ -23,6 +23,8 @@ export type Viec = {
   key: string; loai: string; chu: string; khoa?: string; bien?: Bien; kyNang: string | null; caseId: number | null; paId: number | null;
   /** P1-04: id việc Trao đổi với PH — panel Ghi báo PH. */
   viecId?: number;
+  /** Phần Meeting: lượt Phối hợp (máy chủ `viecHocVien` — dọn N91 03/12). */
+  phoiHopId?: number;
   han: string | null; quaHanNgay: number | null; tone: 'danger' | 'warn' | 'info' | 'wait';
   /** GD-7a (V22): độ gấp của hạn — màu viên hạn. */
   gap: 'qua-han' | 'gan' | 'chua' | null;
@@ -212,7 +214,9 @@ const NHOM_PANEL: Partial<Record<string, string>> = {
  */
 export function viecSangPanel(x: Viec, em: { id: number; ten: string; lopId: number | null; lop: string | null }): WorkItem | null {
   const m = x.mo;
-  const group = x.loai === 'nguyen-nhan' ? (x.key.startsWith('cause:') ? 'cause' : 'ghi_nhan_xet') : NHOM_PANEL[x.loai];
+  /* Dọn N91 (03/12): phần Meeting (Xếp lịch họp · Kết quả meeting) ở loại 'phoi-hop-sos' của hồ sơ → CÙNG panel Meeting của Công việc (trước: rơi vào panel lớp cũ). */
+  const meeting = /^(meeting_xep_lich|meeting_ket_qua):/.exec(x.key)?.[1];
+  const group = x.loai === 'nguyen-nhan' ? (x.key.startsWith('cause:') ? 'cause' : 'ghi_nhan_xet') : meeting && x.phoiHopId ? meeting : NHOM_PANEL[x.loai];
   if (!m || !group) return null;
   const nd = m.loai === 'nhap-diem' ? m : null;
   return {
@@ -224,8 +228,8 @@ export function viecSangPanel(x: Viec, em: { id: number; ten: string; lopId: num
     contextLabel: null, count: null,
     ...(nd ? { luot: nd.luot, kn: nd.kns[0], kns: nd.kns, tuanThi: nd.tuanThi, periodId: nd.periodId, kind: nd.kind, soBai: nd.soBai ?? undefined, emIds: [em.id] } : {}),
     ...(m.loai === 'tinh-hinh' ? { viecId: m.viecId } : x.viecId ? { viecId: x.viecId } : {}),
-    /* P1-04: Phối hợp SOS — khoá việc nằm trong khoá dòng (`phoi_hop_sos:{lớp}:{việc}`); Bổ sung hồ sơ — panel lần lượt chỉ em này. */
-    ...(group === 'phoi_hop_sos' ? { phoiHop: { kind: '', khoa: x.key.split(':').slice(2).join(':') } } : {}),
+    /* Bổ sung hồ sơ — panel lần lượt chỉ em này. Meeting — lượt Phối hợp cho panel Meeting. */
+    ...(meeting ? { phoiHopId: x.phoiHopId } : {}),
     ...(group === 'bo_sung_ho_so' ? { emIds: [em.id] } : {}),
   };
 }

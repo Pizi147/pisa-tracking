@@ -210,7 +210,7 @@ export async function runPrOv12hTests(t: any) {
     const w = mywork.myWork(gvcn());
     assert(!w.items.some((x: any) => String(x.key).startsWith(`phoi_hop_sos:${LOP}:`)), 'còn dòng lô lớp × việc');
     const it = w.items.find((x: any) => x.key === `phoi_hop_viec:${id}`);
-    assert(it && it.viecId === id && it.studentId === studentId && it.ten === 'GVCN meeting với HV' && it.phoiHop?.khoa === 'gvcn_meeting' && typeof it.chaSos === 'number', `việc con: ${JSON.stringify(it && { k: it.key, cha: it.chaSos, ten: it.ten })}`);
+    assert(it && it.viecId === id && it.studentId === studentId && it.ten === 'GVCN meeting với HV' && typeof it.chaSos === 'number', `việc con: ${JSON.stringify(it && { k: it.key, cha: it.chaSos, ten: it.ten })}`);
     const cha = w.dong.find((x: any) => x.key === `sos_cha:${it.chaSos}`);
     assert(cha && cha.con?.length === 1 && cha.con[0].key === it.key && cha.studentId === studentId && !w.dong.some((x: any) => x.key === it.key), `dòng việc chính lồng việc con: ${JSON.stringify(cha && { con: cha.con?.map((c: any) => c.key) })}`);
   }));

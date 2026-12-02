@@ -1251,8 +1251,6 @@ export async function runSosV3Tests(t: YThucTestKit) {
     confirmCoordOk: await call(gvcn, 'POST', `/phoi-hop-sos/${rowOf(hf.a.id, 'gvcn_meeting').id}/confirm`, { performedOn: TODAY, note: 'Đã trao đổi' }),
     removeCoordNoReason: await call(gvcn, 'POST', `/phoi-hop-sos/${rowOf(hf.a.id, 'gvcn_meeting').id}/remove`, {}),   // BAOPH-0: việc GVCN (đã xác nhận ở trên — bỏ việc đã xong được)
     removeCoordOk: await call(gvcn, 'POST', `/phoi-hop-sos/${rowOf(hf.a.id, 'gvcn_meeting').id}/remove`, { reasonCode: 'handled_otherwise' }),
-    addCoord: await call(gvcn, 'POST', `/attempts/${hf.a.id}/phoi-hop-sos`, { kind: 'cx_meeting_student' }),
-    addCoordGvbm: await call(w1T, 'POST', `/attempts/${hf.a.id}/phoi-hop-sos`, { kind: 'cx_meeting_family' }),
     delPeer: await call(w2T, 'DELETE', `/violations/${hViol}`),
     invalidate: await call(w1T, 'POST', `/violations/${hViol}/invalidate`, { reason: 'x' }),
     delOwn: await call(w1T, 'DELETE', `/violations/${hViol}`),
@@ -1279,10 +1277,9 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assert(h.listOutsider.status === 403, `Người ngoài lớp: ${h.listOutsider.status}`);
     assert(h.listGvcn.status === 200 && h.listGvcn.json?.canAct === true && h.listGvcn.json?.rows?.[0]?.actions?.length >= 3, `GVCN đọc: ${h.listGvcn.status}`);
     assert(h.listClassGvbm.status === 200 && (h.listClassGvbm.json?.rows ?? []).some((r: any) => r.attemptId === hf.a.id), 'GVBM đọc được danh sách lớp');
-    assert(h.confirmCoordGvbm.status === 403 && h.addCoordGvbm.status === 403, `GVBM xác nhận/thêm: ${h.confirmCoordGvbm.status}/${h.addCoordGvbm.status}`);
+    assert(h.confirmCoordGvbm.status === 403, `GVBM xác nhận: ${h.confirmCoordGvbm.status}`);   // thêm việc tay: đường HTTP đã gỡ (dọn N91 03/12) — quyền ở mức hàm (`addCoordination`, mục trên)
     assert(h.confirmCoordOk.status === 200 && h.confirmCoordOk.json?.status === 'done', `GVCN xác nhận: ${h.confirmCoordOk.status}`);
     assert(h.removeCoordNoReason.status === 400 && h.removeCoordOk.status === 200 && h.removeCoordOk.json?.removeReasonCode === 'handled_otherwise', `Bỏ việc: ${h.removeCoordNoReason.status}/${h.removeCoordOk.status}`);
-    assert(h.addCoord.status === 200 && h.addCoord.json?.kind === 'cx_meeting_student' && h.addCoord.json?.preset === false, `Thêm việc: ${h.addCoord.status} ${h.addCoord.json?.error}`);
   });
 
   check('PR-T · HTTP Xoá vi phạm: đồng nghiệp xoá → 403; người ghi xoá → 200 `{ok, removedFromMeasures}`; đường `invalidate` cũ đã BỎ (404)', () => {

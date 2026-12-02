@@ -38,8 +38,7 @@ export type WorkItem = {
   ghiNhanh?: boolean;
   /** NHAP-KQ-PA: Kết quả PA có nháp lưu trên máy chủ (chưa chốt) — chip "Có nháp". */
   coNhap?: boolean;
-  /** PHOI-HOP-V2 (mockup #1368): dòng Phối hợp SOS (lớp × việc) — loại + khoá việc (panel lọc đúng việc); `emTen` = tên ≤ 3 em đầu (chip ở ô việc). */
-  phoiHop?: { kind: string; khoa: string };
+  /** `emTen` = tên ≤ 3 HV đầu (chip ở ô việc). Dọn N91 (03/12): bỏ `phoiHop` (khoá lớp × việc của panel lô cũ). */
   emTen?: string[];
   /** CV-LOI (A13): Case chưa có người phụ trách vì lớp thiếu GV môn (`mon`) / GVCN (`mon` null) — panel Phân công đúng ô đó. */
   thieuNguoi?: { mon: string | null };

@@ -34,7 +34,9 @@ export function lamTaiCho(it: WorkItem): boolean {
     case 'bao_cao_ph': return it.classId !== null && it.key.startsWith('bc-ph:');   // rà #2353 P1-2 (N83): viết tại chỗ — GV đã rời lớp không mở được trang lớp
     case 'yt_xu_ly': return it.studentId !== null || laLo(it);
     case 'khai_bac': return it.studentId !== null || it.classId !== null;   // OV-13d: nhiều em → Xác nhận cấp bậc theo lô
-    case 'phoi_hop_sos': case 'phoi_hop_tvv': return it.classId !== null || (it.key.startsWith('phoi_hop_viec:') && !!it.viecId && it.studentId !== null);   // OV-12h · KC-3: một việc Phối hợp mở từ bước Tuyến (đọc theo HV)
+    /* N91 (dọn 03/12): việc chính "SOS · HV" (`sos_cha:`) · một việc con (đọc theo HV) · TVV Meeting = một việc Trao đổi với PH — không còn panel lớp × việc. */
+    case 'phoi_hop_sos': return it.key.startsWith('sos_cha:') || (it.key.startsWith('phoi_hop_viec:') && !!it.viecId && it.studentId !== null);
+    case 'phoi_hop_tvv': return !!it.viecId && it.studentId !== null;
     case 'meeting_xep_lich': case 'meeting_ket_qua': return !!it.phoiHopId;   // GV-2: panel Meeting ba phần tại chỗ
     case 'nhan_tin': return soCuaKhoa(it.key) !== null;   // LPB-2a (N73): BPXL Nhận thông tin — panel tại chỗ, một nút Xác nhận
     case 'yt_hoi_tinh_hinh': return soCuaKhoa(it.key) !== null;   // TINH-HINH: GVCN ghi kết quả TVV hỏi tại chỗ

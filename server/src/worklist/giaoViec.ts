@@ -398,7 +398,7 @@ export const docDeNghiHan = (json: string | null | undefined, toi: number): DeNg
   return { id: d.id, han: d.han, lyDo: d.lyDo ?? null, nguoi: d.nguoi ?? null, cuaToi: d.nguoiXin === toi };
 };
 export const CHI_DE_NGHI_HAN = 'Việc được giao cho bạn: đổi hạn cần Head duyệt — bấm Hạn để gửi "Đề nghị hạn mới".';
-/** N119: đường sửa hạn (cả đường cũ `/y-thuc/bao-ph/:id/han`, `/phoi-hop-sos/:id/han`) chặn người nhận — 403 có lý do + bước tiếp. */
+/** N119: đường sửa hạn (cả đường cũ `/y-thuc/bao-ph/:id/han`) chặn người nhận — 403 có lý do + bước tiếp. */
 export function chanDeNghiHan(p: Principal, loai: LoaiGiao, id: number, v = docViec(loai, id)): void {
   if (chiDeNghiHan(p, v)) throw forbidden(CHI_DE_NGHI_HAN);
 }
@@ -1896,11 +1896,10 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
   if (r.loai === 'phoi_hop') {
     const han = hanPhoiHop(r.kind, r.tao, r.han_chon, r.pb ?? null);
     const tenV = r.kind === 'other' && r.ten ? r.ten : tenViec(r.kind, r.pb ?? null);
-    const khoa = r.kind === 'other' ? `other:${encodeURIComponent(r.ten ?? '')}` : r.kind;
     return { ...chung, key: `phoi_hop_viec:${r.id}`, group: 'phoi_hop_sos', urgency: urgencyOf(han, today), attemptId: r.ph_id, contextLabel: null,
       reason: `${tenV} · ${r.full_name}`, tieuDe: `${tenV} · ${r.full_name}`, actionLabel: 'Xác nhận',
       href: duongHoSoHocVien(r.student_id, { tab: 'y-thuc', sub: 'phoi-hop' }), due: han, statusLabel: 'Chưa làm', viecId: r.id,
-      phoiHop: { kind: r.kind, khoa }, emIds: [r.student_id], emTen: [r.full_name] };
+      emIds: [r.student_id], emTen: [r.full_name] };   // dọn N91 (03/12): bỏ `phoiHop` (khoá lớp × việc của panel lô cũ)
   }
   if (r.loai === 'xu_ly' || r.loai === 'da_thuc_hien') {
     /* 4.6: cùng khoá / nhóm với dòng GVCN theo luật (mywork 5b) — bỏ trùng theo khoá. */

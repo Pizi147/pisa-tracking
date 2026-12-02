@@ -213,7 +213,6 @@
  "web/src/modules/yThuc/KhoiViecChinh.tsx",
  "web/src/modules/yThuc/LoYThucPanel.tsx",
  "web/src/modules/yThuc/NhanViPham.tsx",
- "web/src/modules/yThuc/PhoiHopSosSection.tsx",
  "web/src/modules/yThuc/RecordViolationPanel.tsx",
  "web/src/modules/yThuc/StudentYThucSection.tsx",
  "web/src/modules/yThuc/TepTuViPham.tsx",
