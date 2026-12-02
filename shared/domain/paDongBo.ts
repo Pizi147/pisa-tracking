@@ -106,8 +106,8 @@ export function loiKetQuaTuan(pa: PaKetQua, tuan: string, nguoi: NguoiChon | nul
 }
 
 /**
- * Một DÒNG Tutor của Kết quả PA Tutor (TU3, chủ SP 19/11: một dòng gộp cả kỳ; thêm dòng khi khác tutor / nội dung). Bắt buộc: tutor (danh bạ → `tutorId`;
- * GV → `gvId`; "Tutor khác" → chỉ tên) + Nội dung (`nhanXet`). Tuỳ chọn (TU5): 3 ô Có / Không, hình thức, đánh giá 1–5, nhận xét về tutor.
+ * Một DÒNG Tutor của Kết quả PA Tutor (TU3, chủ SP 19/11: một dòng gộp cả kỳ; thêm dòng khi khác tutor / nội dung). Bắt buộc: Nội dung (`nhanXet`).
+ * Tuỳ chọn: tutor (CRM 29/11 — danh bạ → `tutorId`; GV → `gvId`; "Tutor khác" → chỉ tên; để trống được), (TU5) 3 ô Có / Không, hình thức, đánh giá 1–5, nhận xét về tutor.
  * `soBuoi`: số buổi của dòng (thiếu = 1 — thân web cũ mỗi buổi một dòng).
  */
 export type BuoiTutor = {
