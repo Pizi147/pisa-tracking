@@ -9730,6 +9730,9 @@ await runPrN83BcTests({ check, assert, assertThrows, conn, P, classId } as any);
 // N83 (chủ SP 02/12): kỳ Kết quả PA quá hạn trước chuyển lớp / đổi GV ở người giữ lúc hạn
 const { runPrN83ViecCuTests } = bocTep('prN83ViecCu', await import('./prN83ViecCu.tests.ts'));
 await runPrN83ViecCuTests({ check, assert, conn, P } as any);
+// Rà soát Công việc 03/12 (PTA Q2 + Q3): chấm chưa phân công → Head chi nhánh · CX không thấy Chấm / Case
+const { runPrRaSoatViecTests } = bocTep('prRaSoatViec', await import('./prRaSoatViec.tests.ts'));
+await runPrRaSoatViecTests({ check, assert, conn, P } as any);
 // ==================================================================== CHI-NHANH-LIEN-HE (chủ SP 07/11: địa chỉ + SĐT chi nhánh — đầu tệp Báo cáo PH)
 const { runPrChiNhanhLienHeTests } = bocTep('prChiNhanhLienHe', await import('./prChiNhanhLienHe.tests.ts'));
 await runPrChiNhanhLienHeTests({ check, assert, assertThrows, conn, P } as any);

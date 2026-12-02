@@ -5,7 +5,7 @@ import { coKhoa, coNho, nho } from '../platform/nguCanhRequest.ts';
 import { COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { CASE_SAU_THI_SQL, CO_KET_QUA_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { ATTEMPT_KIND_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, daiDienNhomBoTro, canChamCheo, laChamCheo, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, tenMon, tenNhomMon, MON_CHON, nhanLoaiXuLy, soSanhLop, type Khung, type AttemptKind, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, nhomViecCua, kyHieuKyNang, tenNganViec, type ConGop, longViecConSos, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, daiDienNhomBoTro, canChamCheo, laChamCheo, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, tenMon, tenNhomMon, MON_CHON, nhanLoaiXuLy, soSanhLop, type Khung, type AttemptKind, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, nhomViecCua, nhomCuaViec, kyHieuKyNang, tenNganViec, type ConGop, longViecConSos, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
@@ -727,7 +727,7 @@ export function boQuaViec(p: Principal, key: unknown, boQua: boolean) {
 type ScoreBucket = {
   classId: number | null; classCode: string | null; attemptNo: number | null;
   kind: string | null; testLabel: string; skill: string; skillLabel: string;
-  students: Map<number, string>; due: string | null; href: string; attemptId: number; ownerId: number | null;
+  students: Map<number, string>; due: string | null; href: string; attemptId: number; ownerId: number | null; chuaPc?: boolean;
   /** PR-S6F-a Q6: có ô quá hạn theo cờ ô (`quaHanNhapDiem`) — không so hạn trơn. */
   quaHan: boolean;
   /** OV-13c: tuần thi của môn (lưới Lịch Test). */
@@ -737,6 +737,8 @@ export type BaiChuaCham = {
   classId: number | null; classCode: string | null; attemptNo: number | null; kind: string | null;
   attemptId: number; studentId: number; studentName: string;
   skill: string; deadline: string | null; ownerId: number | null; overdue: boolean; periodId: number | null; weekStart: string | null;
+  /** Rà soát 03/12 Q2: lớp chưa có GV môn — `ownerId` là Head chi nhánh (`headCua`), nhãn vẫn "Chưa phân công giáo viên". */
+  chuaPc?: boolean;
 };
 /*
  * PR-Ra Q1: tách phần gom thành một hàm dùng chung cho "việc của mình" (ownerId luôn là
@@ -763,7 +765,7 @@ export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: num
         /* PR-LT3: không kèm tuần — Lịch Test ở tuần hiện tại có đủ ba khối (bài tuần trước ở khối 2, quá hạn ở khối 1); kèm tuần thi
            thì màn mở chế độ "tuần khác" (không có khối 2). */
         href: d.classId ? duongLichTest({ classId: d.classId, kn: d.skill }) : attemptHref({ id: d.attemptId, kind: d.kind, classId: d.classId }),
-        attemptId: d.attemptId, ownerId: d.ownerId, quaHan: false, periodId: d.periodId, weekStart: d.weekStart,
+        attemptId: d.attemptId, ownerId: d.ownerId, chuaPc: d.chuaPc, quaHan: false, periodId: d.periodId, weekStart: d.weekStart,
       };
       buckets.set(k, b);
     }
@@ -825,7 +827,7 @@ export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: num
       soBai: list.reduce((n, b) => n + b.students.size, 0),   // OV-5a: "bài cần chấm" = kỹ năng × em
       ownerId: first.ownerId, owner: null, mine: first.ownerId === p.userId,
       due, tuanThi: first.weekStart, periodId: first.periodId, kind: first.kind ?? 'mock',
-      statusLabel: laChamCheo(first.kind, first.skill) ? CHAM_CHEO : first.ownerId === null ? 'Chưa phân công giáo viên' : 'Chưa nhập điểm',
+      statusLabel: laChamCheo(first.kind, first.skill) ? CHAM_CHEO : first.ownerId === null || first.chuaPc ? 'Chưa phân công giáo viên' : 'Chưa nhập điểm',
     });
   }
   return out;
@@ -1125,10 +1127,15 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   }
 
   /* PR-Ra Q1: "Tất cả trong phạm vi" cộng thêm bài chưa chấm của GIÁO VIÊN KHÁC trong phạm vi. */
+  /* PR-Ra Q1: "Tất cả trong phạm vi" cộng thêm bài chưa chấm của GIÁO VIÊN KHÁC trong phạm vi. Rà soát 03/12 Q2 (PTA, như N74 lớp không GVCN): bài của môn
+     CHƯA phân công GV → việc của MỘT Head chi nhánh (`headCua`, `mine` của Head — web tách "Của tôi" từ "Tất cả"); nhãn vẫn "Chưa phân công giáo viên". */
   if (tatCa && co('score')) {
     const classIds = [...new Set(attempts.map((a: any) => a.classId).filter((x: any): x is number => x !== null))];
     /* Người phụ trách môn — PR-Dọn (Q13) → N71 · Q2: CÙNG luật với Nợ điểm và Lịch Test — người lúc thi (`nguoiGiuO`). */
     const giu = nguoiGiuO(classIds, today);
+    /* Head chi nhánh một lần mỗi chi nhánh (`headCua` đọc vai — request ghi không có bộ nhớ `nho`: KC1B). */
+    const headMoiCn = new Map<number | null, number | null>();
+    const headCn = (cn: number | null) => (headMoiCn.has(cn) ? headMoiCn.get(cn)! : headMoiCn.set(cn, headCua(cn)).get(cn)!);
     const khacDongs: BaiChuaCham[] = [];
     /*
      * Rà 11/11 #2 (G5-02 / G5-03; thay P12 Q12 25/10 bằng luật chủ SP 09/11): S chấm chéo quá hạn là "quá hạn" ở mọi vai (cả Admin), nhóm "Speaking chấm
@@ -1143,12 +1150,14 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         if (vaoChamS(a, c)) continue;
         /* T18: Speaking Mock không có người phụ trách — không bị bỏ vì "đã có ở phần của mình" (GVBM S không có nó ở đó). */
         const cheo = laChamCheo(a.kind, c.skill);
-        const ownerId = !a.classId || cheo ? null : (giu(a.classId, c.skill, c.weekStart)?.userId ?? null);
-        if (ownerId === p.userId) continue;   // đã có ở phần "của mình"
+        const ownerGoc = !a.classId || cheo ? null : (giu(a.classId, c.skill, c.weekStart)?.userId ?? null);
+        if (ownerGoc === p.userId) continue;   // đã có ở phần "của mình"
+        const chuaPc = !cheo && !!a.classId && ownerGoc === null;
+        const ownerId = chuaPc ? headCn(a.branchId ?? null) : ownerGoc;
         khacDongs.push({
           classId: a.classId ?? null, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null,
           kind: a.kind ?? null, attemptId: a.id, studentId: a.studentId, studentName: a.studentName,
-          skill: c.skill, deadline: c.deadline, ownerId, overdue: !!c.overdue, periodId: c.periodId ?? null, weekStart: c.weekStart ?? null,
+          skill: c.skill, deadline: c.deadline, ownerId, overdue: !!c.overdue, periodId: c.periodId ?? null, weekStart: c.weekStart ?? null, chuaPc,
         });
       }
     }
@@ -2215,6 +2224,11 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     for (const it of items) {
       it.mine = that.has(it.key);
       if (!it.mine && it.ownerId === p.userId) it.ownerId = null;
+    }
+    /* Rà soát 03/12 Q3 (PTA, "thông tin vừa đủ, đúng vai"): CX không làm Chấm bài / Case & PA / Mini Test — ẩn hai nhóm đó ở "Tất cả" của CX (trừ việc của
+       chính tài khoản ở vai khác). CX vẫn xem qua hồ sơ HV / lớp theo quyền; quyền máy chủ không đổi. */
+    for (let i = items.length - 1; i >= 0; i -= 1) {
+      if (!items[i].mine && (['cham-diem', 'case-hoc-thuat'] as string[]).includes(nhomCuaViec(items[i]))) items.splice(i, 1);
     }
   }
   boQua30(items);
