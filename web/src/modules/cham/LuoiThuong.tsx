@@ -10,7 +10,7 @@ import { Link } from 'react-router-dom';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
-import { thongBaoTuDong, thongBaoVang } from './thongBaoVang.ts';
+import { thongBaoSuaDiem, thongBaoTuDong, thongBaoVang } from './thongBaoVang.ts';
 import { guiHuyDiem } from './huyDiem.ts';
 import { Empty, Level, Status } from '../../ui/ui.tsx';
 import { Bang, DongTach, OBang } from '../../ui/Bang.tsx';
@@ -210,9 +210,8 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
       /* Rà chặn cứng ④: điểm đè điểm cũ → Hoàn tác ngắn = gửi lại số câu / tổng cũ (`diemCu`); điểm lúc mở = điểm vừa lưu. */
       if (r?.diemCu && r.score) {
         const s = r.score;
-        toast.hoanTac(t('Đã sửa {mon}{ai}', { mon: tenMonNgan(ct, skill), ai: tenHv ? ` · ${tenHv}` : '' }),
-          () => void gui(skill, { ...r.diemCu, lyDo: 'Hoàn tác sửa điểm', diemLucMo: [s.raw_score ?? null, s.raw_total ?? null] }),
-          { key: `sua-diem:${attemptId}:${skill}` });
+        thongBaoSuaDiem(toast, `thuong:${attemptId}:${skill}`, tenMonNgan(ct, skill), tenHv,
+          () => void gui(skill, { ...r.diemCu, diemLucMo: [s.raw_score ?? null, s.raw_total ?? null] }));
       }
       onReload(!!(r?.hang && hangLuoi?.thay(r.hang)));   // TOC-PUT #7: SAU vô hiệu gộp — đã thay hàng thì nơi gọi khỏi tải lại lưới
       /* NHAP-DIEM-b: xoá một điểm đã có (ô trống + Lưu) — điểm được cất; Hoàn tác 10 s = Khôi phục (điểm, người nhập, ngày nhập đầu về đủ). */

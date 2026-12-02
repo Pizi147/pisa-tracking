@@ -18,6 +18,15 @@ export function thongBaoVang(
   });
 }
 
+/** Rà chặn cứng ④: điểm đè điểm cũ → "Đã sửa L · Tên" + Hoàn tác 10 giây (`traVe` = gửi lại điểm cũ qua cùng đường lưu). */
+export function thongBaoSuaDiem(
+  toast: { push: (kind: 'ok', text: string, opts?: { key?: string; ms?: number; demLui?: boolean; hanhDong?: { nhan: string; onBam: () => void } }) => void },
+  khoa: string, mon: string, tenHv: string | undefined, traVe: () => void,
+) {
+  toast.push('ok', t('Đã sửa {mon}{ai}', { mon, ai: tenHv ? ` · ${tenHv}` : '' }),
+    { key: `sua-diem:${khoa}`, ms: HOAN_TAC_VANG_MS, demLui: true, hanhDong: { nhan: t('Hoàn tác'), onBam: traVe } });
+}
+
 /** Việc máy TỰ làm kèm một lần lưu điểm (máy chủ trả `tuDong`). */
 export type TuDongLuuDiem = { boVang?: boolean; boHuy?: boolean; tuan?: string };
 

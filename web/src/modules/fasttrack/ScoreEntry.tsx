@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState } from 'r
 import { ODiem } from '../../ui/ODiem.tsx';
 import { api, invalidate, invalidateGop, type HoiTaiCho } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { thongBaoTuDong, thongBaoVang } from '../cham/thongBaoVang.ts';
+import { thongBaoSuaDiem, thongBaoTuDong, thongBaoVang } from '../cham/thongBaoVang.ts';
 import { Info, Status } from '../../ui/ui.tsx';
 import { useTrangThaiLuuO } from '../../ui/SaveState.tsx';
 import { Han } from '../../ui/Han.tsx';
@@ -210,9 +210,8 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
       /* Rà chặn cứng ④: điểm đè điểm cũ → Hoàn tác ngắn = gửi lại điểm cũ (`diemCu` máy chủ trả) qua cùng đường; điểm lúc mở = điểm vừa lưu (ai đổi tiếp thì hỏi). */
       if (r?.diemCu && r.score) {
         const s = r.score;
-        toast.hoanTac(t('Đã sửa {mon}{ai}', { mon: ENTRY_SKILL_SHORT[skill as EntrySkill], ai: tenHv ? ` · ${tenHv}` : '' }),
-          () => void save(skill, { ...r.diemCu, lyDo: 'Hoàn tác sửa điểm', diemLucMo: [s.raw_score, s.band, s.c1, s.c2, s.c3, s.c4].map((v: number | null | undefined) => v ?? null) }),
-          { key: `sua-diem:${attemptId}:${skill}` });
+        thongBaoSuaDiem(toast, `${attemptId}:${skill}`, ENTRY_SKILL_SHORT[skill as EntrySkill], tenHv,
+          () => void save(skill, { ...r.diemCu, diemLucMo: [s.raw_score, s.band, s.c1, s.c2, s.c3, s.c4].map((v: number | null | undefined) => v ?? null) }));
       }
       if (r?.score && patch.noShow === undefined) setVuaLuu((v) => ({ ...v, [skill]: r.score }));
       tt.thanhCong(skill);
