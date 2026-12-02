@@ -9694,6 +9694,8 @@ await runPrN108Tests({ check, assert, conn, P } as any);
 // ==================================================================== P14 DICH (nút Dịch chữ GV nhập — fetch giả)
 const { runPrDichTests } = bocTep('prDich', await import('./prDich.tests.ts'));
 await runPrDichTests({ check, checkAsync, assert, conn, P } as any);
+const { runPrDichLanTests } = bocTep('prDichLan', await import('./prDichLan.tests.ts'));
+await runPrDichLanTests({ check, checkAsync, assert, conn, P } as any);
 // ==================================================================== P12 BAO-CAO-LICH-SU (báo cáo quá khứ theo Target / lớp / trạng thái lúc đó; Q12)
 const { runPrBaoCaoLichSuTests } = bocTep('prBaoCaoLichSu', await import('./prBaoCaoLichSu.tests.ts'));
 await runPrBaoCaoLichSuTests({ check, assert, conn, P, TODAY, classId, addDays } as any);
