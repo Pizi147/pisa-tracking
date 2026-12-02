@@ -10,6 +10,7 @@ import { MDK_SQL, cungGvTuPhanCong, type PhanCongLop } from './banGiao.ts';
 import type { DaiHocVien, DaiLop } from '../../../shared/domain/index.ts';
 import { mocKetKhoa, type TienDoMoc } from './schedule.ts';
 import { demChotTheoLop, quyenLenh } from './lenhChuyen.ts';
+import { EM_GV_CU_DA_DAY_SQL } from './banGiaoGv.ts';
 import { coTheRaLenh, phanCongO } from './quyenChuyenLop.ts';
 import { EM_KQDR_FT_SQL, KQDR_HIEN_NGAY, laChiAdmin } from '../normal/kyVong.ts';
 
@@ -55,7 +56,7 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
        JOIN enrollments e ON e.student_id = x.student_id AND e.class_id = b.class_id AND e.status = 'active' JOIN students s ON s.id = x.student_id AND ${HV_DANG_HOC_SQL('s')}
      UNION ALL SELECT 'hv', COUNT(*), NULL, NULL, NULL, NULL, NULL, NULL, NULL
        FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')}
-         AND EXISTS (SELECT 1 FROM ban_giao_gv b WHERE b.class_id = e.class_id AND b.trang_thai = 'mo')
+         AND EXISTS (SELECT 1 FROM ban_giao_gv b WHERE b.class_id = e.class_id AND b.trang_thai = 'mo' AND ${EM_GV_CU_DA_DAY_SQL('e', 'b.hieu_luc')})
      UNION ALL SELECT 'xt', d.khoa, um.full_name, d.nguoi_moi, d.hieu_luc, d.xem_den, NULL, NULL, NULL
        FROM doi_phan_cong d JOIN users um ON um.id = d.nguoi_moi WHERE d.class_id = ? AND d.nguoi_cu = ? AND d.trang_thai = 'da_ap' AND d.xem_den IS NOT NULL
      UNION ALL SELECT 'kqdr', COUNT(DISTINCT substr(e.started_at, 1, 10)), NULL, NULL, NULL, NULL, NULL, NULL, NULL ${EM_KQDR_FT_SQL}`,
