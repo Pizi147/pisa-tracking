@@ -10200,6 +10200,9 @@ await runPrSosLopTests({ check, assert, conn, P } as any);
 /* L-1 (PTA 02/12): Kết quả PA — sổ nghĩa vụ ↔ Công việc cùng điều kiện `PA_NO_KET_QUA` (N46). */
 const { runPrKyKqPaTests } = bocTep('prKyKqPa', await import('./prKyKqPa.tests.ts'));
 await runPrKyKqPaTests({ check, assert, conn, P } as any);
+/* Lỗi cẩm nang 03/12 (#2606 lệch 3, 6, 9): panel Xếp lịch họp — Lead BPXL cùng form, một nút Hoàn thành, một ô Kết quả. */
+const { runPrPanelXepLichTests } = bocTep('prPanelXepLich', await import('./prPanelXepLich.tests.ts'));
+await runPrPanelXepLichTests({ check, assert, conn } as any);
 /* Bảng vận hành (mockup v32, N122 · N123): số = sổ nghĩa vụ cùng hàm, vai người giữ, xếp tên Việt, quyền. */
 const { runPrBangVanHanhTests } = bocTep('prBangVanHanh', await import('./prBangVanHanh.tests.ts'));
 await runPrBangVanHanhTests({ check, assert, conn, P } as any);

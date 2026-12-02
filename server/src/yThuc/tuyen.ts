@@ -26,7 +26,7 @@ import type { BangYThucLop } from './board.ts';
 import { xemLienHePh, xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG } from './baoPhTvv.ts';
 import { NHAN_KET_QUA, NHAN_MAY_THU_HOI } from './traLai.ts';
-import { TEN_VAI_PHAN, nguoiMeeting, vaiMeetingXemTruoc } from '../worklist/giaoViec.ts';
+import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, vaiMeetingXemTruoc } from '../worklist/giaoViec.ts';
 import { tvvConVai } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
@@ -665,7 +665,9 @@ const coMat = (p: Principal, t: TuyenNoi) => conVaiO(p, t.cn)
    trong bước). Tuyến Chuyển lớp: BPXL thấy khung như tuyến của lớp (N57 / N118: việc BPXL ở Công việc; nội dung Ý thức trong bước vẫn theo `xemYThucHv`). */
 const xemKhung = (p: Principal, t: TuyenNoi) => (t.em ? xemYThucHv(p, t.em.id) || (t.loai === 'chuyen_lop' && p.roleKeys.includes('scheduler'))
   : !!t.lop && (can(p, PERMISSIONS.STUDENT_VIEW, { classId: t.lop.id }) || p.roleKeys.includes('scheduler')))
-  || coMat(p, t);
+  || coMat(p, t)
+  /* Lỗi cẩm nang 03/12 (#2606 lệch 3, N118): Lead BPXL làm Xếp lịch họp của BPXL khác trên CÙNG form (N88) — thấy khung tuyến có bước Xếp lịch họp như BPXL giữ bước. */
+  || (laLeadBpxl(p) && t.buoc.some((b) => b.viec?.loai === 'meeting' && b.khoa.endsWith(':xep_lich')));
 
 function xuat(p: Principal, t: TuyenNoi): Tuyen {
   const xemEm = t.em ? xemYThucHv(p, t.em.id) : false;

@@ -17,6 +17,9 @@ import { t } from '../i18n/index.ts';
 /** "21/11/2026". `_homNay` giữ cho chỗ gọi cũ — năm luôn hiện. */
 export function ngay(d: string | null | undefined, _homNay?: string | null): string { return shortDate(d); }
 
+/** Giờ họp đã lưu (`YYYY-MM-DD[ HH:MM]`, ĐÃ là giờ Việt Nam — không đổi múi giờ) → "18/09/2026" / "18/09/2026 14:30". Không nhập giờ thì không bịa "07:00". */
+export const ngayGioHop = (s: string): string => `${ngay(s.slice(0, 10))}${s.length > 10 ? ` ${s.slice(11, 16)}` : ''}`;
+
 export type MucHan = 'xa' | 'sap' | 'qua';
 /** Mức của một hạn (`YYYY-MM-DD`, có giờ thì theo giờ VN) so với `homNay`. Hạn không hợp lệ → 'xa' (không tô màu). */
 export function mucHan(han: string, homNay: string): MucHan {
