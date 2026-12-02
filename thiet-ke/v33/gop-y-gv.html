@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Góp ý GV · v33</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../v23/v23.css">
+<link rel="stylesheet" href="../v27/v24-chep.css">
+<link rel="stylesheet" href="../v27/v27.css">
+<link rel="stylesheet" href="../v30/v30.css">
+<link rel="stylesheet" href="v33.css">
+<style>.nut-mk { font:600 13px 'Be Vietnam Pro'; padding:5px 10px; border-radius:6px; border:1px solid #7f8aa6; background:#fff; color:#141a2b; cursor:pointer; } #mk-bao { min-height:20px; font:600 13px 'Be Vietnam Pro'; color:#4a3a06; } #mk-bao:not(:empty) { background:#fffbea; border:1px dashed #d9a93a; border-radius:6px; padding:3px 8px; justify-self:start; }</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.75M8 4.9v.2"/></symbol>
+  <symbol id="i-them" viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.4"/></symbol>
+  <symbol id="i-khan" viewBox="0 0 16 16"><path d="M9.2 1 3 9.2h4L6.3 15 13 6.4H8.8z"/></symbol>
+  <symbol id="i-lui" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></symbol>
+  <symbol id="i-link" viewBox="0 0 16 16"><path d="M6.8 9.2a2.8 2.8 0 0 0 4 0l2-2a2.8 2.8 0 0 0-4-4l-.8.8M9.2 6.8a2.8 2.8 0 0 0-4 0l-2 2a2.8 2.8 0 0 0 4 4l.8-.8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></symbol>
+  <symbol id="i-tep" viewBox="0 0 16 16"><path d="M12.5 7.5 8 12a2.8 2.8 0 0 1-4-4l5-5a1.9 1.9 0 0 1 2.7 2.7l-4.8 4.8a1 1 0 0 1-1.4-1.4L9.6 5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 16 16"><path d="M6 4.5h7M6 8h7M6 11.5h7M3 4.5h.01M3 8h.01M3 11.5h.01"/></symbol>
+  <symbol id="i-tam" viewBox="0 0 16 16"><path d="M6 4v8M10 4v8"/></symbol>
+  <symbol id="i-chuong" viewBox="0 0 16 16"><path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1H3zM6.8 14h2.4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 16 16"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></symbol>
+  <symbol id="i-canh" viewBox="0 0 16 16"><path d="M8 2.2 14.2 13H1.8zM8 6.5v3M8 11.3v.2"/></symbol>
+</svg>
+
+
+<div class="vo">
+  <aside class="ben" aria-label="Mục lục mockup">
+    <div>
+      <h1>v33 · Góp ý GV 03/12 · C + E</h1>
+      <p class="nho">Bản bấm thử trên khung v30. Dữ liệu demo, hôm nay thứ Hai 30/11/2026 (W1 DEC). Ghi chú vàng nằm NGOÀI giao diện. Chi tiết: <code>gop-y-gv-ghi-chu.md</code>.</p>
+    </div>
+    <section class="gc" id="ghi-chu" aria-live="polite"></section>
+    <nav class="ml" id="muc-luc" aria-label="Mục lục"></nav>
+  </aside>
+  <main class="chinh">
+    <div class="dk" id="dieu-khien" aria-label="Điều khiển mockup"></div>
+    <div id="mk-bao" role="status"></div>
+    <div id="khung"></div>
+  </main>
+</div>
+
+<script src="../v30/v30-du-lieu.js"></script>
+<script>
+/* MỤC LỤC: s = trạng thái · g = ghi chú NGOÀI giao diện [trang, vai, thử, khác hiện trạng, nhãn]. gx = biến thể riêng của v33 (v33.js). */
+const MUC_LUC = [
+  ['C1 · Xác nhận PA', [
+    { id: 'c1', t: 'Tutor quy chế · vừa mở', s: { vai: 'gv', nhom: 'case', viec: 'g-r' }, g: ['Công việc › Case & phương án › Xác nhận PA', 'GVCN · Trần Ngọc Hà', 'Sửa câu mẫu hoặc để nguyên → Xác nhận PA ở chân panel. Bấm ngày để đổi Bắt đầu.', 'Case gập một dòng. Nội dung điền sẵn câu mẫu theo loại PA. Bắt đầu = hôm nay. Ba lối ít dùng vào ⋯. Còn MỘT nút.', ['Đề xuất: chờ chủ SP duyệt']] },
+    { id: 'c1b', t: 'Bấm "Xem Case" · bung tại chỗ', s: { vai: 'gv', nhom: 'case', viec: 'g-r', gx: 'case-mo' }, g: ['Xác nhận PA', 'GVCN', 'Bấm lại dòng Case để gập. Mô tả bấm là sửa.', 'Điểm · Nguyên nhân · Mô tả · Nhận xét GV chỉ hiện khi cần.', []] },
+    { id: 'c1c', t: 'Thiếu nội dung · lỗi cạnh ô', s: { vai: 'gv', nhom: 'case', viec: 'g-r', gx: 'loi' }, g: ['Xác nhận PA', 'GVCN', 'Gõ đủ 8 ký tự: lỗi tự mất. Bấm Xác nhận PA lại.', 'Lý do ngay dưới ô, con trỏ về ô.', []] },
+    { id: 'c1d', t: 'Đã xác nhận · Hoàn tác', s: { vai: 'gv', nhom: 'case', viec: 'g-r', gx: 'da-xn' }, g: ['Xác nhận PA', 'GVCN', 'Bấm Hoàn tác ở thông báo dưới. Nút chính thành Việc tiếp ›.', 'Thẻ PA đổi "Đang chạy · từ 30/11/2026" + hạn kết quả kỳ 1.', []] },
+    { id: 'c1e', t: '⋯ · ba lối ít dùng', s: { vai: 'gv', nhom: 'case', viec: 'g-r', gx: 'menu' }, g: ['Xác nhận PA', 'GVCN', 'Chọn một mục: mở ô của lối đó trong panel (như web hiện nay).', 'Ghi kết quả… · Đề xuất PA khác… · Không cần theo dõi… rời thân panel, vào ⋯ (N97).', []] },
+    { id: 'c1f', t: 'Lô 4 HV · Xếp tự học', s: { vai: 'gv', nhom: 'case', viec: 'k4' }, g: ['Xác nhận PA · 4 HV', 'GVCN', 'Xác nhận từng HV (HV tiếp ›) hoặc "Xác nhận cả 4 HV". Mở Thêm chi tiết để đặt Số buổi.', 'Cùng thân một HV; danh sách HV bên trái giữ.', []] },
+    { id: 'c1g', t: 'PA GV tự tạo · Thêm PA', s: { vai: 'gv', nhom: 'case', viec: 'g-t', gx: 'them-ct' }, g: ['Case & phương án › Thêm PA', 'GVCN', 'Đổi loại PA: câu mẫu đổi theo (khi chưa sửa). Thêm chi tiết đang mở.', 'Cùng khuôn với Xác nhận PA: loại · nội dung mẫu · Bắt đầu · Thêm chi tiết · một nút.', []] },
+  ]],
+  ['C2 · Kết quả PA', [
+    { id: 'c2', t: 'Tutor · kỳ 2', s: { vai: 'gv', nhom: 'case', viec: 'k7' }, g: ['Case & phương án › Kết quả PA', 'GVCN', 'Chọn Tiến triển, gõ số buổi, gõ Nội dung → Lưu · HV tiếp ›.', 'Quyết định chọn sẵn Giữ nguyên. Tutor điền từ kỳ trước. Ba câu "Về tutor" + sao gập vào "Đánh giá tutor · tuỳ chọn".', ['Đề xuất: chờ chủ SP duyệt']] },
+    { id: 'c2b', t: 'Tutor · mở Đánh giá tutor', s: { vai: 'gv', nhom: 'case', viec: 'k7', gx: 'dg' }, g: ['Kết quả PA', 'GVCN', 'Bấm "Cả 3 Có" hoặc từng câu; sao; nhận xét về tutor.', 'Dữ liệu giữ đủ, chỉ gập.', []] },
+    { id: 'c2c', t: 'Tutor · kết quả cuối', s: { vai: 'gv', nhom: 'case', viec: 'g-c' }, g: ['Kết quả PA (lần cuối)', 'GVCN', '—', 'Không ô Quyết định; tick "Lưu xong thì hoàn thành Case" bật sẵn (N116).', []] },
+    { id: 'c2d', t: 'Bổ trợ miễn phí · lần cuối · Mini Test', s: { vai: 'head', pv: 'tat', nhom: 'case', viec: 'k9' }, g: ['Kết quả PA (lần cuối)', 'Head mở việc của GVCN Bùi Thu Ninh', 'Gõ số câu đúng / tổng: % tự tính; ≥ 70 % thì tick hoàn thành Case bật.', 'Ngày làm = hôm nay. Người dạy (đã có từ PA) vào Thêm chi tiết.', []] },
+  ]],
+  ['C3 · Chỗ tìm Xác nhận PA', [
+    { id: 'c3', t: 'Danh sách · mục Phương án', s: { vai: 'gv', nhom: 'case' }, g: ['Công việc › Case & phương án', 'GVCN', 'Mục Phương án: mỗi dòng mở đầu bằng việc cần làm (Xác nhận PA · Thêm PA).', 'Trước: dòng chỉ ghi lượt + kỹ năng, GV mới không biết đây là chỗ xác nhận.', []] },
+  ]],
+  ['E · SOS + Case / PA một chỗ', [
+    { id: 'e1', t: 'Việc chính SOS · khối Case & PA', s: { vai: 'gv', nhom: 'ythuc', viec: 'sos1' }, g: ['Công việc › Phối hợp SOS · Nguyễn Minh An', 'GVCN', 'Bấm một dòng kỹ năng: bung tại chỗ. Bấm TÊN kỹ năng: mở Case, "‹" về SOS.', 'Thêm khối "Case & phương án" (mỗi kỹ năng một dòng) giữa Mô tả việc chính và Kết quả. Khối Tuyến (phối hợp) giữ.', ['Chờ máy chủ: Case theo HV + lượt trong panel SOS']] },
+    { id: 'e1b', t: 'Dòng Reading bung tại chỗ', s: { vai: 'gv', nhom: 'ythuc', viec: 'sos1', mo: ['cp-g-r'] }, g: ['Phối hợp SOS', 'GVCN', 'Bấm "Mở Case" hoặc tên kỹ năng.', 'N95: bấm dòng = bung đủ thông tin theo quyền xem.', []] },
+    { id: 'e2', t: 'Case mở từ SOS · dòng "SOS 3 · Phối hợp"', s: { vai: 'gv', nhom: 'ythuc', viec: 'g-w', ve2: 'sos1' }, g: ['Case Writing · Nguyễn Minh An', 'GVCN xem Case của GV Writing (chỉ xem)', 'Bấm "‹" về SOS. Bấm dòng SOS 3 · Phối hợp ›: sang việc chính SOS.', 'Panel Case có dòng đầu "SOS 3 · Phối hợp Xong 1/4 ›".', []] },
+    { id: 'e3', t: 'TVV xem việc chính SOS', s: { vai: 'tvv', nhom: 'ythuc', viec: 'sos1' }, g: ['Phối hợp SOS', 'TVV · Phan Mai (theo dõi)', 'Bung dòng kỹ năng: chỉ đọc.', 'Cùng khối, không nút làm.', []] },
+  ]],
+  ['G · 375', [
+    { id: 'g1', t: 'Xác nhận PA', s: { vai: 'gv', kb: '375', nhom: 'case', viec: 'g-r' }, g: ['Xác nhận PA', 'GVCN', '‹ về danh sách.', 'Một ô + nút chân màn.', []] },
+    { id: 'g2', t: 'Kết quả PA Tutor', s: { vai: 'gv', kb: '375', nhom: 'case', viec: 'k7' }, g: ['Kết quả PA', 'GVCN', '—', '—', []] },
+    { id: 'g3', t: 'Việc chính SOS · Case & PA', s: { vai: 'gv', kb: '375', nhom: 'ythuc', viec: 'sos1', mo: ['cp-g-r'] }, g: ['Phối hợp SOS', 'GVCN', '—', 'Dòng kỹ năng hai tầng.', []] },
+    { id: 'g4', t: 'Danh sách Case & phương án', s: { vai: 'gv', kb: '375', nhom: 'case' }, g: ['Công việc', 'GVCN', '—', '—', []] },
+  ]],
+  ['H · Bảng', [
+    { id: 'h1', t: 'Thao tác TRƯỚC → SAU', s: { trang: 'dm', gx: 'bang' }, g: ['Bảng ngoài giao diện', '—', '—', 'Số bấm, số ô C1 + C2.', []] },
+  ]],
+];
+</script>
+<script src="../v30/v30-panel.js"></script>
+<script src="../v30/v30.js"></script>
+<script src="v33.js"></script>
+</body>
+</html>
