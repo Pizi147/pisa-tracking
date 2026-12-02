@@ -2473,6 +2473,8 @@ export const TRAN_GHI_LO = {
   ghiKqXacNhanNgam: 153,   // đo 117 câu (riêng hai bước 194) → max(117 + 10, ⌈117 × 1,3⌉)
   /** TUTOR-LO (góp ý GV 03/12 B): POST /interventions/ket-qua-lo — lô 3 PA (2 Tutor, 1 Tự học; 1 PA lỗi cuộn savepoint) MỘT lời gọi, không trả Case; đo trong prTutorLo TL-3. */
   ketQuaLo3Pa: 43,   // đo 33 câu (trước: 3 lời gọi …/result) → max(33 + 10, ⌈33 × 1,3⌉)
+  /** MO-TA-CHUNG (góp ý GV 03/12 A): PATCH /cases/:id Mô tả Case MT + `dungChung` 1 Case cùng HV + lượt (một giao dịch), trả Case; đo trong prMoTaChung MTC-4. */
+  moTaChung: 120,   // đo 02/12 (seed): lưu riêng 83 câu · kèm 1 Case 92 câu (gọi lần hai riêng: 83 + 83) → max(92 + 10, ⌈92 × 1,3⌉)
   suaCaseXacNhan: 132,   // đo 101 câu → max(101 + 10, ⌈101 × 1,3⌉)
   /** BO-QUA-XEP-MT: POST /my-work/bo-qua — đọc lại MỘT PA (câu `moc:` + id), kiểm quyền, ghi 3 cột + nhật ký trong một giao dịch. */
   boQuaViec: 20,   // trần đặt trước khi đo — sửa theo số đo
