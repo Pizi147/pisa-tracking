@@ -34,7 +34,7 @@ export function NganCase(p: Parameters<typeof ThanNganCase>[0]) {
   return <ThanNganCase key={p.caseId} {...p} />;
 }
 
-function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, lop, onClose, onChanged, onDoiChu, onDaXoa, veNguon, onTiep, kyNangTiep = null, anPhuTrach = false }: {
+function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, lop, onClose, onChanged, onDoiChu, onDaXoa, veNguon, onTiep, kyNangTiep = null, anPhuTrach = false, tuSos = false }: {
   /** U03 A2: Case kỹ năng kế của em — Ghi kết quả có "Lưu · kỹ năng tiếp ›". */
   kyNangTiep?: { ten: string; di: () => void; /** GD-20c: chữ nút gộp riêng ("Lưu · về lưới"), mặc định "Lưu · kỹ năng tiếp ›". */ chu?: string } | null;
   /** Giữ chữ ký cũ (nơi gọi chưa đổi) — nút việc ở dòng tóm tắt cột hồ sơ HV; panel v16 không còn nút việc riêng ở chân. */
@@ -54,6 +54,8 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   onTiep?: (() => void) | null;
   /** CV-3b: nhúng trong khung lô (khối Phụ trách · Hạn chung ở đầu khung) — không lặp dòng Phụ trách trong chặng Case. */
   anPhuTrach?: boolean;
+  /** E2: mở từ chính việc chính SOS (‹ về SOS) — không dòng "SOS · Phối hợp" (tránh vòng). */
+  tuSos?: boolean;
 }) {
   const { homNay } = useNgayNghiepVu();
   const vai = useSession().session?.roles ?? [];
@@ -196,6 +198,15 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
           </div>
         ) : (
           <MenuPaDau.Provider value={trongCot ? null : baoMenuPa}>
+          {/* E2 (mockup v33): HV đang SOS → dòng đầu "SOS n · MTn W… · Phối hợp · Xong a/b ›" mở việc chính ở Công việc (Back về Case). Mở từ chính việc chính (‹ về SOS) thì không. */}
+          {data.sosCha && !trongCot && !tuSos && (
+            <Link className="sos-dong mt-3" to={`/cong-viec?viec=${encodeURIComponent(`sos_cha:${data.sosCha.attemptId}`)}`}>
+              {data.sosCha.sos ? <ChipSos muc={data.sosCha.sos} tinh /> : null}
+              <span>{[`MT${data.sosCha.attemptNo}`, data.sosCha.tuan ? tuanLich(data.sosCha.tuan, homNay) : null].filter(Boolean).join(' ')}</span>
+              <span className="sd-ph">{t('Phối hợp')} · {t('Xong')} <b className="so">{data.sosCha.xong}/{data.sosCha.tong}</b></span>
+              <svg className="h-3 w-3" viewBox="0 0 12 12" aria-hidden><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+            </Link>
+          )}
           <ThanCase data={data} setData={setData} reload={reload} onChanged={onChanged} onDoiChu={onDoiChu} dich={dich} bao={bao} kyNangTiep={kyNangTiep}
             /* Em Tạm dừng: hạn quá thành nhãn Tạm dừng (S6F-b) — không báo quá hạn khi em không học. */
             dauKhoi={trongCot ? (anPhuTrach ? { han: null, an: true } : null) : { han: !canDong || !v?.han || !v.loaiHan ? null

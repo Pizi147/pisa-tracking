@@ -38,4 +38,8 @@ export const EN_CV_2 = {
   'Xếp lịch họp CX/GĐCN với HV / PH sau Mock.': 'Schedule the CX/Head meeting with the student / parent after the Mock.',
   'Họp CX/GĐCN với HV / PH sau Mock — ghi kết quả họp.': 'CX/Head meeting with the student / parent after the Mock — record the outcome.',
   'Nắm thông tin {loai} của {lop}: {chi}.': 'Note the {loai} of {lop}: {chi}.',
+  /* E1 (mockup v33 e1): khối Case & phương án trong việc chính SOS. */
+  'Case và phương án': 'Cases and plans',
+  '{n} kỹ năng': '{n} skills',
+  'chưa mô tả': 'not described yet',
 };

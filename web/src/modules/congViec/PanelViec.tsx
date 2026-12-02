@@ -22,6 +22,7 @@ import { PanelHoiTinhHinh } from '../yThuc/TinhHinh.tsx';
 import { NganViecVanHanh } from '../worklist/MgmtTasksPage.tsx';
 import { KhoiGiaoViec, OChu, dongLichSuGiao, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
 import { MucViecCon, TuyenViec } from './MucViecCon.tsx';
+import { KhoiCasePa, MoCaseTaiCho } from './KhoiCasePa.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { lucVn } from './gioVn.ts';
 import type { ChaSos } from '../yThuc/kieu.ts';
@@ -100,8 +101,12 @@ export function PanelViec(p: PropsViec) {
   const { group, key, tieuDe, classCode, mine, chonPa } = p.it;
   const chuaGiu = p.it.ownerId == null;
   useEffect(() => ghiViecMo({ group, key, tieuDe, lop: classCode, mine, chonPa, chuaGiu }), [group, key, tieuDe, classCode, mine, chonPa, chuaGiu]);
-  const caseId = p.it.con?.length ? null : p.it.caseId ?? null;
-  const dangXemCase = caseId !== null && xem.ds[xem.ds.length - 1] === 'case';
+  const caseViec = p.it.con?.length ? null : p.it.caseId ?? null;
+  /* E1 (mockup v33 e1): việc chính SOS mở Case của một kỹ năng tại chỗ — view `case-{id}` (‹ về việc chính). */
+  const cuoi = xem.ds[xem.ds.length - 1] ?? '';
+  const caseKhac = /^case-(\d+)$/.exec(cuoi)?.[1];
+  const caseId = caseKhac ? Number(caseKhac) : caseViec;
+  const dangXemCase = caseId !== null && (cuoi === 'case' || !!caseKhac);
   /* Nút vừa bấm ("Xem Case" / ‹) ẩn theo lớp của nó — focus sang lớp vừa hiện, người dùng bàn phím không mất chỗ. */
   const lopViec = useRef<HTMLDivElement>(null);
   const lopCase = useRef<HTMLDivElement>(null);
@@ -114,15 +119,15 @@ export function PanelViec(p: PropsViec) {
   return (
     <NhapViec khoa={p.it.key}>
       <HienLaiPanel.Provider value={dangXemCase ? xem.lui : null}>
-        <XemCaseViec.Provider value={caseId !== null ? () => xem.vao('case') : null}>
+        <XemCaseViec.Provider value={caseViec !== null ? () => xem.vao('case') : null}><MoCaseTaiCho.Provider value={(id) => xem.vao(`case-${id}`)}>
           <div ref={lopViec} hidden={dangXemCase}>
             <BocThan k={khungCua(p.it)}><KhoiTheoDoiCase caseId={caseCuaViec(p.it)}><PanelMotViec {...p} /></KhoiTheoDoiCase></BocThan>
           </div>
-        </XemCaseViec.Provider>
+        </MoCaseTaiCho.Provider></XemCaseViec.Provider>
       </HienLaiPanel.Provider>
       {dangXemCase && (
         <div ref={lopCase}>
-          <NganCase caseId={caseId} viecBanDau={{ loai: 'case' }} paViec={p.it.paId ?? null} hocVien={p.it.studentId !== null ? p.it.studentName : null} lop={p.it.classCode} onClose={p.onDong} onChanged={p.onDaLam}
+          <NganCase caseId={caseId} tuSos={!!caseKhac} viecBanDau={{ loai: 'case' }} paViec={caseKhac ? null : p.it.paId ?? null} hocVien={p.it.studentId !== null ? p.it.studentName : null} lop={p.it.classCode} onClose={p.onDong} onChanged={p.onDaLam}
             veNguon={{ nhan: tenBoEm(p.it), onClick: xem.lui }} />
         </div>
       )}
@@ -389,6 +394,8 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
           {cha && <KhoiGiaoViec g={khoiCuaCha(cha)} dat={() => {}} reload={reload} thaoTac={thaoTac} anChu />}
           {cha && <OChu nhan={t('Mô tả việc chính')} chu={cha.moTa} suaDuoc={cha.coTheSua && cha.trangThai !== 'xong'} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')}
             onLuu={async (moTa) => { sau(await api.post<ChaSos>(duong('mo-ta'), { moTa: moTa || null, moTaCu: cha.moTaTuDong ? null : cha.moTa })); }} onTaiLai={reload} />}
+          {/* E1 (mockup v33 e1): Case & phương án theo kỹ năng — sau Mô tả, trước Kết quả. */}
+          {cha?.cases && <KhoiCasePa cases={cha.cases} nhanLuot={data?.tieuDe.replace(/^Phối hợp SOS · /, '') ?? null} />}
           {/* CV-M2b (mockup v30 d9): Kết quả / ghi chú việc chính — bấm là sửa; máy chủ trả phần đổi. */}
           {cha && (cha.ketQua || cha.coTheSua) && <OChu nhan={t('Kết quả / ghi chú')} chu={cha.ketQua?.noiDung ?? null} suaDuoc={cha.coTheSua} tran={TRAN_CHU_DAI} luc={cha.ketQua?.suaLuc ?? null}
             placeholder={t('Ghi kết quả, ghi chú')} onTaiLai={reload} onLuu={async (noiDung) => {

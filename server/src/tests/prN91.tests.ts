@@ -10,6 +10,7 @@ export async function runPrN91Tests(t: any) {
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const ph: any = await import('../yThuc/phoiHop.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
+  const casesMod: any = await import('../cases/cases.ts');
   const cha: any = await import('../yThuc/sosCha.ts');
   const giao: any = await import('../worklist/giaoViec.ts');
   const nv: any = await import('../phanTich/soNghiaVu.ts');
@@ -152,6 +153,30 @@ export async function runPrN91Tests(t: any) {
     khop(gv, 'GVCN trước'); khop(P.admin, 'QT trước');
     ph.confirmCoordination(gv, l.gm.id, { performedOn: TODAY, note: 'Đã meeting với em' });
     khop(gv, 'GVCN sau'); khop(P.admin, 'QT sau');
+  }));
+
+  /* E1 / E2 (mockup v33): việc chính SOS có khối Case & phương án (cùng câu); panel Case của HV đang SOS có dòng "SOS · Phối hợp · Xong a/b" (một câu). */
+  check('N91-14 (E1 · E2, mockup v33) · việc chính mang Case của lượt theo kỹ năng (trạng thái một bộ chữ); người không xem được Case → không có; Case có dòng SOS cùng số "Xong" với Tuyến', () => thu(() => {
+    const ca = get(`SELECT c.id, g.attempt_id AS a FROM sos_cases c JOIN case_signals g ON g.case_id = c.id AND g.status != 'withdrawn'
+        JOIN students s ON s.id = c.student_id AND s.archived_at IS NULL
+       WHERE c.tam = 0 AND c.status != 'done' AND EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = g.attempt_id AND x.status = 'pending')
+       ORDER BY c.id LIMIT 1`);
+    assert(ca, 'seed: cần Case thật của một lượt SOS còn việc phối hợp');
+    xoaNho();
+    const t1 = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(ca.a) });
+    const cs = t1.cha?.cases ?? [];
+    assert(cs.some((c: any) => c.id === ca.id), `khối Case thiếu Case ${ca.id}: ${JSON.stringify(cs.map((c: any) => c.id))}`);
+    assert(cs.every((c: any) => ['cho_mo_ta', 'cho_xac_nhan', 'dang', 'xong'].includes(c.trangThai) && typeof c.kyNang === 'string'), `trạng thái: ${JSON.stringify(cs)}`);
+    const bpxl = get(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE r.key = 'scheduler'
+        AND NOT EXISTS (SELECT 1 FROM user_roles u2 JOIN roles r2 ON r2.id = u2.role_id WHERE u2.user_id = u.id AND r2.key != 'scheduler') LIMIT 1`);
+    if (bpxl) { xoaNho(); let tb: any = null; try { tb = tuyen.dungTuyen(loadPrincipal(bpxl.id), { loai: 'phoi_hop', khoa: String(ca.a) }); } catch { /* không xem được tuyến = càng không thấy Case */ } assert(!tb?.cha?.cases, 'BPXL không xem Case → không khối Case'); }
+    xoaNho();
+    const cd: any = (casesMod as any).caseDetail(P.admin, ca.id);
+    if (cd.sosCha) {
+      xoaNho();
+      const t2 = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(cd.sosCha.attemptId) });
+      assert(cd.sosCha.xong === t2.xong && cd.sosCha.tong === t2.tong, `dòng SOS ở Case ${cd.sosCha.xong}/${cd.sosCha.tong} ≠ Tuyến ${t2.xong}/${t2.tong}`);
+    }
   }));
 
   check('N91-6 · migrate prN91: lượt SOS đang chạy (Trao đổi gia đình chờ N78, Meeting chưa xác nhận) → việc TVV + hai phần Meeting sinh; chạy lại không nhân đôi, không đụng việc đã có', () => thu(() => {

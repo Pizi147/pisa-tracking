@@ -17,7 +17,7 @@ import {
   buocNgan, coPhieu,
   veGiBaoPh,
 } from '../../../shared/domain/index.ts';
-import { can, laTvvCuaEm, napTruocPhamVi, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, laTvvCuaEm, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, notFound, nowIso } from '../util.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
@@ -749,7 +749,9 @@ export function dungTuyen(p: Principal, k: KhoaTuyen): Tuyen {
 /* Chủ SP 03/12: đầu Tuyến SOS "Xong n/m" = số việc con của việc chính (`conTong` / `conMo`) — CÙNG hàm với dòng "SOS · HV" ở Công việc (trước: đếm bước, lệch dòng). 0 câu thêm. */
 const kemCha = (p: Principal, t: Tuyen): Tuyen => {
   if (t.loai !== 'phoi_hop') return t;
-  const cha = chaCuaLuot([Number(t.khoa)], p).get(Number(t.khoa)) ?? null;
+  /* E1 (mockup v33 e1): khối Case & phương án — CÙNG câu việc chính; chỉ người xem được Case của HV (cùng quyền `kiemXemCase`). */
+  const kemCase = !!t.em && can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { studentId: t.em.id });
+  const cha = chaCuaLuot([Number(t.khoa)], p, { kemCase }).get(Number(t.khoa)) ?? null;
   return cha ? { ...t, cha, xong: cha.conTong - cha.conMo, tong: cha.conTong } : { ...t, cha: null };
 };
 
