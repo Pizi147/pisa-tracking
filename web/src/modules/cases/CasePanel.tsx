@@ -320,8 +320,8 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const ttCase = choXacNhan || viecMoTa || !moTaXong ? 'dang' : 'xong';
   /* N126 ㉔ (L12, PTA chốt: Mô tả chỉ chặn XÁC NHẬN PA): việc đang làm là Kết quả PA / Mini Test mà Case chưa mô tả → ① gập một dòng (bấm mở), không bày form chồng việc. */
   const viecPa = dichMo?.loai === 'ghi-ket-qua';
-  /* Góp ý GV 03/12 C (v33 c1 · c1b): việc Xác nhận PA, Case đã mô tả → ① gập MỘT dòng (kỹ năng · thiếu · nguyên nhân · Xem Case ▾), bấm bung / gập tại chỗ. */
-  const viecXn = dichMo?.loai === 'xac-nhan-pa' && ttCase === 'xong';
+  /* Góp ý GV 03/12 C (v33 c1 · c1b · c2): việc Xác nhận PA / Kết quả PA, Case đã mô tả → ① gập MỘT dòng (kỹ năng · thiếu · nguyên nhân · Xem Case ▾), bấm bung / gập tại chỗ. */
+  const viecXn = (dichMo?.loai === 'xac-nhan-pa' || dichMo?.loai === 'ghi-ket-qua') && ttCase === 'xong';   // v33 c2: Kết quả PA cũng gập
   const [moCase, setMoCase] = useState(() => !(viecPa && (choXacNhan || viecMoTa || !moTaXong)) && !viecXn);
   const phuCase = ttCase === 'xong' && primary ? [primary.byName, primary.createdAt ? ngan(primary.createdAt) : null].filter(Boolean).join(' · ') : t('chờ mô tả');
   const caseGap = !moCase && ttCase === 'dang' ? (
@@ -441,7 +441,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
             <div className="pa-dau" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}><span className="ten-pa py-1 text-[14px] font-semibold">{t('PA mới')}</span></div>
             <div className="pa-than">
               <KhungTrongThe.Provider value>
-                <ThemPaPanel caseId={data.id} studentId={data.student?.id} coPaBatBuoc={coPaBatBuoc} onClose={() => setThemPa(false)}
+                <ThemPaPanel caseId={data.id} studentId={data.student?.id} kyNang={data.categoryLabel ? dich(data.categoryLabel) : null} coPaBatBuoc={coPaBatBuoc} onClose={() => setThemPa(false)}
                   hanLapPa={canDong && data.viecTiep?.loaiHan === 'lap-pa' && data.viecTiep.han ? ngan(data.viecTiep.han) : dsPa.length ? null : undefined}
                   onSaved={(x) => { setThemPa(false); if (x?.paId) setVuaDoi({ paId: x.paId, chu: x.chu, hoanTac: x.hoanTac }); if (x) bao?.daLuu(x); lamMoi(); }} />
               </KhungTrongThe.Provider>

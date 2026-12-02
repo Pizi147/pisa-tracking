@@ -40,10 +40,18 @@ export async function runPrFormPaGonTests(t: YThucTestKit) {
   check('FPG-3 · web: việc Xác nhận PA → Case gập một dòng (Xem Case ▾ bung tại chỗ), Kết luận chỉ tiêu đề; danh sách mục Phương án mở đầu "Xác nhận PA" / "Thêm PA"', () => {
     const goc = join(process.cwd(), 'web/src');
     const cp = readFileSync(join(goc, 'modules/cases/CasePanel.tsx'), 'utf8');
-    assert(/const viecXn = dichMo\?\.loai === 'xac-nhan-pa'/.test(cp) && cp.includes('data-case-gap') && cp.includes("t('sau kết quả PA')"), 'Case gập + Kết luận gọn khi Xác nhận PA');
+    assert(/const viecXn = \(dichMo\?\.loai === 'xac-nhan-pa' \|\| dichMo\?\.loai === 'ghi-ket-qua'\)/.test(cp) && cp.includes('data-case-gap') && cp.includes("t('sau kết quả PA')"), 'Case gập + Kết luận gọn khi Xác nhận PA');
     const ng = readFileSync(join(goc, 'modules/students/NganCase.tsx'), 'utf8');
     assert(ng.includes('MenuPaDau.Provider') && /Object\.values\(menuPa\)\.flat\(\)/.test(ng), 'NganCase gộp mục ⋯ của form vào ⋯ đầu panel');
     const ds = readFileSync(join(goc, 'modules/congViec/DanhSachViec.tsx'), 'utf8');
     assert(/it\.group === 'xac_nhan_pa' \?/.test(ds) && ds.includes('cv-viec'), 'dòng Phương án mở đầu bằng việc cần làm');
+  });
+
+  check('FPG-4 · web: Kết quả PA Tutor — "Đánh giá tutor" gập mặc định (mở sẵn khi đã có đánh giá); Quyết định chọn sẵn Giữ nguyên (XM-2)', () => {
+    const goc = join(process.cwd(), 'web/src/modules/cases');
+    const bt = readFileSync(join(goc, 'BuoiTutorO.tsx'), 'utf8');
+    assert(/<details className="group rounded-\[10px\] border"[^>]*open=\{coGi \|\| undefined\}/.test(bt) && bt.includes("t('Đánh giá tutor')"), 'Đánh giá tutor gập');
+    const cn = readFileSync(join(goc, 'CapNhatTuan.tsx'), 'utf8');
+    assert(cn.includes("useState<PlanDecision | ''>(g?.decision ?? (pa.lanCuoi ? '' : 'keep'))"), 'Quyết định mặc định Giữ nguyên');
   });
 }

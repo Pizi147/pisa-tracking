@@ -85,12 +85,22 @@ export function DongTutorO({ i, b, dat, paId, lf, loi, nhieu, onBo, loiTong }: {
     : <div className="flex flex-col gap-5">{than}</div>;
 }
 
-/** Khối "Về tutor {tên} · tuỳ chọn" (TU5): 3 nút Có / Không — bấm lại nút đang chọn = bỏ chọn; ✓ / ✗ chỉ ở nút đang chọn; "Đánh giá thêm" gập. */
+/**
+ * Khối "Đánh giá tutor · tuỳ chọn" (TU5; góp ý GV 03/12 C2 — v33 c2 · c2b: GẬP mặc định, dữ liệu giữ đủ): "Về tutor {tên}" + "Cả 3 Có" · 3 nút Có / Không
+ * (bấm lại = bỏ chọn; ✓ / ✗ chỉ ở nút đang chọn) · sao · nhận xét về tutor. Đã có đánh giá (Sửa) thì mở sẵn.
+ */
 function BaNut({ i, b, ten, dat }: { i: number; b: BuoiTutor; ten: string; dat: (p: Partial<BuoiTutor>) => void }) {
+  const coGi = TIEU_CHI_TUTOR.some(({ k }) => b[k] != null) || b.danhGia != null || !!b.nhanXetTutor;
+  const soCo = TIEU_CHI_TUTOR.filter(({ k }) => b[k] != null).length;
   return (
-    <div className="rounded-[10px] border" style={{ borderColor: 'var(--line)' }}>
-      <div className="flex min-h-[40px] items-center gap-2 border-b py-1 pl-3.5 pr-2 text-[13px] font-semibold text-slate-300" style={{ borderColor: 'var(--line)' }}>
-        <span className="min-w-0 flex-1">{t('Về tutor')} <b className="font-semibold text-slate-100">{ten}</b> <span className="font-normal text-slate-500">· {t('tuỳ chọn')}</span></span>
+    <details className="group rounded-[10px] border" style={{ borderColor: 'var(--line)' }} open={coGi || undefined}>
+      <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3.5 text-[13px] font-semibold text-slate-200 sm:min-h-[40px] [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="inline-block transition-transform group-open:rotate-90">›</span>{t('Đánh giá tutor')}
+        <span className="font-normal text-slate-500">· {t('tuỳ chọn')}</span>
+        {(soCo > 0 || b.danhGia != null) && <span className="ml-auto text-xs font-semibold tabular-nums text-slate-400">{[soCo ? `${soCo}/3` : null, b.danhGia != null ? `${b.danhGia} / 5` : null].filter(Boolean).join(' · ')}</span>}
+      </summary>
+      <div className="flex min-h-[40px] items-center gap-2 border-y py-1 pl-3.5 pr-2 text-[13px] font-semibold text-slate-300" style={{ borderColor: 'var(--line)' }}>
+        <span className="min-w-0 flex-1">{t('Về tutor')} <b className="font-semibold text-slate-100">{ten}</b></span>
         <button type="button" className="btn btn-ghost min-h-[44px] px-2 font-semibold text-[color:var(--accent)] sm:min-h-[32px]"
           onClick={() => dat({ chuanBi: true, taiLieu: true, feedbackGv: true })}>{t('Cả 3 Có')}</button>
       </div>
@@ -116,14 +126,7 @@ function BaNut({ i, b, ten, dat }: { i: number; b: BuoiTutor; ten: string; dat: 
           </div>
         );
       })}
-      {/* Gập mặc định; có đánh giá / nhận xét về tutor (Sửa) thì mở. `<details>` giữ chữ khi gập (ô vẫn trong DOM). */}
-      <details className="group border-t" style={{ borderColor: 'var(--line)' }} open={b.danhGia != null || !!b.nhanXetTutor || undefined}>
-        <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3.5 text-[13px] font-semibold text-slate-300 sm:min-h-[42px] [&::-webkit-details-marker]:hidden">
-          <span aria-hidden className="inline-block transition-transform group-open:rotate-90">›</span>{t('Đánh giá thêm')}
-          <span className="font-normal text-slate-500">· {t('sao, nhận xét về tutor')}</span>
-          {b.danhGia != null && <span className="ml-auto text-xs font-semibold tabular-nums text-slate-400">{b.danhGia} / 5</span>}
-        </summary>
-        <div className="flex flex-col gap-2.5 px-3.5 pb-3.5 pt-1">
+      <div className="flex flex-col gap-2.5 border-t px-3.5 pb-3.5 pt-3" style={{ borderColor: 'var(--line)' }}>
           <div className="flex items-center gap-3" role="group" aria-label={t('Đánh giá tutor dòng {n}', { n: i + 1 })}>
             <span className="w-[88px] shrink-0 text-[13px] font-semibold text-slate-300">{t('Đánh giá')}</span>
             <span className="flex items-center gap-0.5">
@@ -141,9 +144,8 @@ function BaNut({ i, b, ten, dat }: { i: number; b: BuoiTutor; ten: string; dat: 
             <span className="mb-1 block text-[13px] font-semibold text-slate-300">{t('Nhận xét về tutor')}</span>
             <textarea className="field w-full" rows={2} maxLength={1000} value={b.nhanXetTutor ?? ''} onChange={(e) => dat({ nhanXetTutor: e.target.value })} />
           </label>
-        </div>
-      </details>
-    </div>
+      </div>
+    </details>
   );
 }
 
