@@ -163,7 +163,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep }: {
         {conLai.length > 0 && (
           <CanLam>
             {tenLoai && <span className="text-[14px] font-bold text-slate-100">{dich(tenLoai)}{it.sos ? <span className="ml-2 text-[13px] font-normal text-slate-400">{t('quy chế SOS {sos}', { sos: it.sos })}</span> : null}</span>}
-            <Truong nhan={t('Nội dung / hướng dẫn')} batBuoc={canChung} phuNhan={mau && moTa === mau ? t('mẫu · sửa được') : undefined} loi={lf.loiCua(loi, 'noi-dung')} dem={{ co: moTa.trim().length, can: TOI_THIEU, toiDa: TRAN_CHU.noiDungPa }}>
+            <Truong nhan={t('Nội dung / hướng dẫn')} batBuoc={canChung} phuNhan={mau && moTa === mau ? t('mẫu · sửa được') : undefined} loi={lf.loiCua(loi, 'noi-dung')} dem={{ co: moTa.trim().length, can: TOI_THIEU }}>
               <textarea className="field w-full" rows={2} value={moTa} disabled={busy} {...lf.o(loi, 'noi-dung')}
                 onChange={(e) => setMoTa(e.target.value)} placeholder={GOI_Y_MO_TA_PA} />
             </Truong>
@@ -213,7 +213,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep }: {
                               </Truong>
                             )}
                           </div>
-                          <Truong nhan={t('Nội dung riêng')} tuyChon loi={lf.loiCua(loi, oRieng(x))} dem={{ co: r.moTa.trim().length, toiDa: TRAN_CHU.noiDungPa }}>
+                          <Truong nhan={t('Nội dung riêng')} tuyChon loi={lf.loiCua(loi, oRieng(x))} dem={{ co: r.moTa.trim().length }}>
                             <textarea className="field w-full" rows={2} value={r.moTa} disabled={busy} {...lf.o(loi, oRieng(x))}
                               onChange={(e) => datRieng(x.key, { moTa: e.target.value })} placeholder={t('Trống = nội dung chung')} />
                           </Truong>

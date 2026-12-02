@@ -1,6 +1,6 @@
 import { DS_JSON, db, laTrungKhoa, theoKhoaGui, tx } from '../db.ts';
 import {
-  PERMISSIONS, TASK_PROGRESS, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL,
+  PERMISSIONS, TRAN_CHU_DAI, TASK_PROGRESS, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL,
   TASK_PROGRESS_NEEDS_REASON, chuanHangMuc, chuanKhoaGui, facetVanHanh, laHangMucCv, locVanHanh,
   type DongVanHanh, type HangSo, type TaskGroup, type TaskProgress, type TrangThaiLoc,
 } from '../../../shared/domain/index.ts';
@@ -894,7 +894,7 @@ const bao = (t: any, boi: number, suKien: SuKien, chiTiet: string | null, khoa: 
 const ngayNgan = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : 'không hạn');
 
 /** A2-10 (AUDIT-2111): Mô tả việc Vận hành cùng trần với Mô tả việc của khối N58 (`TRAN_MO_TA` giaoViec). */
-const TRAN_MO_TA_VH = 500;
+const TRAN_MO_TA_VH = TRAN_CHU_DAI;   // N138
 /** VH-1b (N62): hạng mục chính thống (`HANG_MUC_CV`) | null (tab Vận hành) | undefined (không gửi — giữ nguyên). */
 function docHangMuc(v: unknown): string | null | undefined {
   if (v === undefined) return undefined;
@@ -1148,7 +1148,7 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
   if (input.progress === 'paused' && t.progress !== 'paused') throw badRequest('Tạm ngưng đã bỏ — ghi vào Kết quả, việc vẫn mở; xong bấm Hoàn thành.');
   const needReason = (TASK_PROGRESS_NEEDS_REASON as readonly string[]).includes(input.progress);
   const reason = chuTuDo(input.reason, 'Lý do', 2000) ?? '';   // PR-Dọn (Q4, quét #24)
-  chuTuDo(input.note, 'Ghi chú', 2000);
+  chuTuDo(input.note, 'Ghi chú', TRAN_CHU_DAI);
   if (needReason && !reason) {
     throw badRequest(
       `"${TASK_PROGRESS_LABEL[input.progress as TaskProgress]}" phải ghi lý do — `
@@ -1359,7 +1359,7 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
   }
   if (doiHan && chiDeNghiHanVh(p, t)) throw forbidden(CHI_DE_NGHI_HAN);   // N119
   /* A2-10: trần 500 chỉ khi chữ đổi — mô tả cũ dài (trần cũ 2000) gửi lại nguyên vẫn lưu được (N35). */
-  if (patch.note !== undefined) { const nt = typeof patch.note === 'string' ? patch.note.trim() || null : patch.note; chuTuDo(patch.note, 'Mô tả việc', nt === (t.note ?? null) ? 2000 : TRAN_MO_TA_VH); put('note', (patch.note ?? '').trim() || null); }
+  if (patch.note !== undefined) { chuTuDo(patch.note, 'Mô tả việc', TRAN_MO_TA_VH, t.note); put('note', (patch.note ?? '').trim() || null); }
   /* VH-1b (N62): hạng mục (việc gốc; việc con theo cha) · lớp / học viên liên quan. Chuyển chi nhánh: lớp chi nhánh cũ bỏ. */
   /* PTA rà #1936 (6): chỉ việc Vận hành — việc "Giao GV theo lớp + kỹ năng" (teacher_task) giữ lớp / em / Case của luồng đó. */
   if (t.kind !== 'branch_ops' && (patch.hangMuc !== undefined || patch.classId !== undefined || patch.studentIds !== undefined)) {

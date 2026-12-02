@@ -1,7 +1,8 @@
 /**
- * N35 (chủ SP 03/11) — TRẦN CHỮ GV NHẬP, máy chủ chặn ở mọi đường ghi: Mô tả Case ≤ 500 · Nội dung PA ≤ 200 · Nhận xét kết quả PA ≤ 200 ·
- * Nhận xét MT từng kỹ năng ≤ 500. Đúng trần lưu được, +1 → 400; chữ cũ đã dài GỬI LẠI NGUYÊN VĂN (sửa ô khác) vẫn lưu, đổi mà vẫn dài → 400;
- * dán Excel (lô) báo lỗi ĐÚNG dòng, dòng khác vẫn lưu. Mọi ca chạy trong giao dịch rồi cuộn lại.
+ * N35 (chủ SP 03/11) — TRẦN CHỮ GV NHẬP, máy chủ chặn ở mọi đường ghi. N138 (chủ SP 03/12): Mô tả / Kết quả của việc + Mô tả Case · Nội dung PA ·
+ * Nhận xét / Kết luận kết quả PA KHÔNG giới hạn chữ — chỉ còn trần kỹ thuật `TRAN_CHU_DAI` (10 000) chống lạm dụng; tối thiểu cũ (≥ 8) giữ.
+ * Nhận xét MT từng kỹ năng giữ ≤ 500 (không thuộc N138). Đúng trần lưu được, +1 → 400; chữ cũ đã dài GỬI LẠI NGUYÊN VĂN (sửa ô khác) vẫn lưu.
+ * Mọi ca chạy trong giao dịch rồi cuộn lại.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,8 +14,10 @@ export async function runPrN35Tests(t: any) {
   const cases: any = await import('../cases/cases.ts');
   const intake: any = await import('../classes/intake.ts');
   const attempts: any = await import('../fasttrack/attempts.ts');
+  const mg: any = await import('../worklist/mgmttasks.ts');
+  const ht: any = await import('../worklist/hoanThanh.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  console.log('\nN35 · trần chữ GV nhập (mô tả Case 500 · PA 200 · kết quả PA 200 · nhận xét MT 500)');
+  console.log('\nN35 + N138 · trần chữ GV nhập (Mô tả / Kết quả việc + Case / PA: trần kỹ thuật 10 000 · nhận xét MT 500)');
 
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -35,52 +38,113 @@ export async function runPrN35Tests(t: any) {
     const dto = cases.recordIntervention(P.lrTeacher, c, { kind: 'teaching_adjust', description, performerSelf: true, status: 'started', startedDate: TODAY });
     return Math.max(...dto.interventions.map((x: any) => x.id)) as number;
   };
-  const tran = (r: { status: number | null; msg: string }) => r.status === 400 && /tối đa (200|500) ký tự/i.test(r.msg);
+  const tran = (r: { status: number | null; msg: string }) => r.status === 400 && /tối đa \d+ ký tự/i.test(r.msg);
+  const DAI = d.TRAN_CHU_DAI as number;
 
-  check('N35-0 · hằng một chỗ (shared/domain): 500 · 200 · 200 · 500; vuotTran giữ chữ cũ nguyên văn', () => {
-    assert(JSON.stringify(d.TRAN_CHU) === JSON.stringify({ moTaCase: 500, noiDungPa: 200, ketQuaPa: 200, nhanXetMt: 500 }), JSON.stringify(d.TRAN_CHU));
+  check('N35-0 · hằng một chỗ (shared/domain): N138 Mô tả Case · Nội dung PA · KQ PA = TRAN_CHU_DAI (10 000) · nhận xét MT 500; vuotTran giữ chữ cũ nguyên văn', () => {
+    assert(DAI === 10_000, `TRAN_CHU_DAI = ${DAI}`);
+    assert(JSON.stringify(d.TRAN_CHU) === JSON.stringify({ moTaCase: DAI, noiDungPa: DAI, ketQuaPa: DAI, nhanXetMt: 500 }), JSON.stringify(d.TRAN_CHU));
     assert(!d.vuotTran(chu(200), 200) && d.vuotTran(chu(201), 200), 'biên 200 / 201');
     const cu = chu(250);
     assert(!d.vuotTran(` ${cu} `, 200, cu) && d.vuotTran(cu + 'y', 200, cu), 'chữ cũ dài nguyên văn → giữ; đổi mà vẫn dài → chặn');
     /* Web dùng cùng luật: ô báo lỗi tại chỗ (kiemTruong.toiDa); form PA chỉ kiểm khi nội dung ĐÃ ĐỔI (Sửa PA cũ dài vẫn sửa ô khác). */
     assert(d.kiemTruong({ khoa: 'x', nhan: 'x', toiDa: 200 }, chu(200)) === null && /200/.test(d.kiemTruong({ khoa: 'x', nhan: 'x', toiDa: 200 }, chu(201)) ?? ''), 'kiemTruong toiDa');
-    const pa = { ...d.paMoi('teaching_adjust'), description: cu };
-    assert(!d.loiFormPa(pa, { goc: pa }).some((l: any) => l.khoa === 'noi-dung'), 'Sửa PA giữ nội dung cũ 250 → không lỗi');
-    assert(d.loiFormPa({ ...pa, description: cu + 'y' }, { goc: pa }).some((l: any) => l.khoa === 'noi-dung'), 'đổi nội dung mà vẫn dài → lỗi tại ô');
+    const pa = { ...d.paMoi('teaching_adjust'), description: chu(DAI + 50) };
+    assert(!d.loiFormPa(pa, { goc: pa }).some((l: any) => l.khoa === 'noi-dung'), 'Sửa PA giữ nội dung cũ dài → không lỗi');
+    assert(d.loiFormPa({ ...pa, description: pa.description + 'y' }, { goc: pa }).some((l: any) => l.khoa === 'noi-dung'), 'đổi nội dung mà vẫn quá trần kỹ thuật → lỗi tại ô');
+    assert(!d.loiFormPa({ ...pa, description: chu(2000) }, { goc: { ...pa, description: '' } }).some((l: any) => l.khoa === 'noi-dung'), 'N138: Nội dung PA 2 000 ký tự → không lỗi');
   });
 
-  check('N35-1 · Mô tả Case: tạo 500 lưu / 501 → 400; Sửa Case chỉ đổi tên giữ mô tả cũ 600 ký tự; đổi mô tả mà vẫn dài → 400', () => thu(() => {
-    caseThu(chu(500));
-    assert(tran(maLoi(() => caseThu(chu(501)))), 'tạo Case 501 ký tự phải 400');
+  check('N35-1 · N138 Mô tả Case: tạo 2 000 lưu · 10 000 lưu / 10 001 → 400; tối thiểu cũ vẫn chặn; Sửa Case chỉ đổi tên giữ mô tả cũ quá trần', () => thu(() => {
+    caseThu(chu(2000));
+    caseThu(chu(DAI));
+    assert(tran(maLoi(() => caseThu(chu(DAI + 1)))), 'tạo Case quá trần kỹ thuật phải 400');
+    assert(maLoi(() => caseThu('ngắn')).status === 400, 'Mô tả dưới tối thiểu vẫn 400');
     const c = caseThu();
-    conn.prepare('UPDATE sos_cases SET summary = ? WHERE id = ?').run(chu(600), c);
+    conn.prepare('UPDATE sos_cases SET summary = ? WHERE id = ?').run(chu(DAI + 100), c);
     const doiTen = maLoi(() => cases.suaCase(P.lrTeacher, c, { title: 'N35 đổi tên' }));
     assert(!tran(doiTen), `chỉ đổi tên mà bị chặn vì mô tả cũ: ${doiTen.msg}`);
-    assert(get('SELECT summary FROM sos_cases WHERE id = ?', c).summary.length === 600, 'chữ cũ dài phải giữ nguyên, không cắt');
-    assert(tran(maLoi(() => cases.suaCase(P.lrTeacher, c, { summary: chu(600) + 'y' }))), 'đổi mô tả mà vẫn dài phải 400');
-    cases.suaCase(P.lrTeacher, c, { summary: chu(500) });
-    assert(get('SELECT summary FROM sos_cases WHERE id = ?', c).summary.length === 500, 'rút về 500 thì lưu');
+    assert(get('SELECT summary FROM sos_cases WHERE id = ?', c).summary.length === DAI + 100, 'chữ cũ dài phải giữ nguyên, không cắt');
+    assert(tran(maLoi(() => cases.suaCase(P.lrTeacher, c, { summary: chu(DAI + 100) + 'y' }))), 'đổi mô tả mà vẫn quá trần phải 400');
+    cases.suaCase(P.lrTeacher, c, { summary: chu(2000) });
+    assert(get('SELECT summary FROM sos_cases WHERE id = ?', c).summary.length === 2000, 'sửa về 2 000 thì lưu');
   }));
 
-  check('N35-2 · Nội dung PA: thêm 200 lưu / 201 → 400; Sửa PA gửi lại nguyên văn PA cũ 250 ký tự không bị chặn; đổi mà vẫn dài → 400', () => thu(() => {
+  check('N35-2 · N138 Nội dung PA: thêm 2 000 lưu / quá trần kỹ thuật → 400; dưới 8 ký tự vẫn 400; Sửa PA gửi lại nguyên văn PA cũ không bị chặn', () => thu(() => {
     const c = caseThu();
-    paThu(c, chu(200));
-    assert(tran(maLoi(() => paThu(c, chu(201)))), 'thêm PA 201 ký tự phải 400');
+    const iv2000 = paThu(c, chu(2000));
+    assert(get('SELECT description FROM case_interventions WHERE id = ?', iv2000).description.length === 2000, 'PA 2 000 ký tự phải lưu đủ');
+    assert(tran(maLoi(() => paThu(c, chu(DAI + 1)))), 'thêm PA quá trần kỹ thuật phải 400');
+    assert(maLoi(() => paThu(c, 'ngắn')).status === 400, 'Nội dung PA dưới tối thiểu vẫn 400');
     const iv = paThu(c);
-    conn.prepare('UPDATE case_interventions SET description = ? WHERE id = ?').run(chu(250), iv);
-    const giu = maLoi(() => cases.suaPa(P.lrTeacher, iv, { description: chu(250) }));
+    conn.prepare('UPDATE case_interventions SET description = ? WHERE id = ?').run(chu(DAI + 50), iv);
+    const giu = maLoi(() => cases.suaPa(P.lrTeacher, iv, { description: chu(DAI + 50) }));
     assert(!tran(giu), `gửi lại nguyên văn bị chặn: ${giu.msg}`);
-    assert(tran(maLoi(() => cases.suaPa(P.lrTeacher, iv, { description: chu(250) + 'y' }))), 'sửa PA vẫn dài phải 400');
+    assert(tran(maLoi(() => cases.suaPa(P.lrTeacher, iv, { description: chu(DAI + 50) + 'y' }))), 'sửa PA vẫn quá trần phải 400');
   }));
 
-  check('N35-3 · Nhận xét kết quả PA: 200 lưu / 201 → 400, không ghi dòng kết quả', () => thu(() => {
+  check('N35-3 · N138 Nhận xét kết quả PA: 2 000 lưu / quá trần kỹ thuật → 400, không ghi dòng kết quả', () => thu(() => {
     const iv = paThu(caseThu());
     const KQ = { decision: 'keep', outcome: 'partial' };
-    assert(tran(maLoi(() => cases.updateResult(P.lrTeacher, iv, { ...KQ, note: chu(201) }))), 'kết quả 201 ký tự phải 400');
+    assert(tran(maLoi(() => cases.updateResult(P.lrTeacher, iv, { ...KQ, note: chu(DAI + 1) }))), 'kết quả quá trần phải 400');
     assert(get('SELECT COUNT(*) AS n FROM case_followups WHERE intervention_id = ?', iv).n === 0, 'lỗi mà vẫn ghi kết quả');
-    cases.updateResult(P.lrTeacher, iv, { ...KQ, note: chu(200) });
-    assert(get('SELECT note FROM case_followups WHERE intervention_id = ?', iv).note.length === 200, 'kết quả 200 ký tự phải lưu');
+    cases.updateResult(P.lrTeacher, iv, { ...KQ, note: chu(2000) });
+    assert(get('SELECT note FROM case_followups WHERE intervention_id = ?', iv).note.length === 2000, 'kết quả 2 000 ký tự phải lưu');
   }));
+
+  check('N138-1 · Mô tả việc tay + Kết quả / ghi chú việc: 2 000 lưu / quá trần kỹ thuật → 400', () => thu(() => {
+    const mb = get(`SELECT id FROM branches WHERE code = 'MB'`).id;
+    assert(tran(maLoi(() => mg.createMgmtTask(P.admin, { title: 'N138 quá trần', group: 'teacher', branchId: mb, note: chu(DAI + 1) }))), 'Mô tả việc quá trần phải 400');
+    const tk = mg.createMgmtTask(P.admin, { title: 'N138 mô tả dài', group: 'teacher', branchId: mb, note: chu(2000) });
+    const id = tk.id as number;
+    assert(get('SELECT note FROM tasks WHERE id = ?', id).note.length === 2000, 'Mô tả việc 2 000 ký tự phải lưu đủ');
+    assert(tran(maLoi(() => ht.suaKetQuaRieng(P.admin, 'van_hanh', id, { khoi: 'ket_qua', noiDung: chu(DAI + 1), noiDungCu: '' }))), 'Kết quả quá trần phải 400');
+    const r = ht.suaKetQuaRieng(P.admin, 'van_hanh', id, { khoi: 'ket_qua', noiDung: chu(2000), noiDungCu: '' });
+    assert(r.ketQua?.noiDung.length === 2000, 'Kết quả 2 000 ký tự phải lưu đủ');
+  }));
+
+  check('N138-2 · không còn trần nhỏ sót ở ô Mô tả / Kết quả / ghi chú của việc + Case / PA (web, máy chủ); Trao đổi với PH không cắt ngầm chữ', () => {
+    const doc = (f: string) => readFileSync(join(process.cwd(), f), 'utf8');
+    const sot: string[] = [];
+    const khong = (f: string, mau: RegExp) => { if (mau.test(doc(f))) sot.push(`${f} ${mau}`); };
+    khong('server/src/worklist/giaoViec.ts', /TRAN_MO_TA = 500|'Kết quả', 2000/);
+    khong('server/src/worklist/hoanThanh.ts', /TRAN_KET_QUA = 1000/);
+    khong('server/src/worklist/mgmttasks.ts', /TRAN_MO_TA_VH = 500|'Mô tả việc', nt === \(t\.note \?\? null\) \? 2000|'Ghi chú', 2000/);
+    khong('server/src/yThuc/baoPhTvv.ts', /slice\(0, 1000\)|'Nội dung', 2000/);
+    khong('server/src/yThuc/phoiHop.ts', /capText\(input\.note, 1000/);
+    khong('server/src/yThuc/tinhHinh.ts', /TOI_DA = 500/);
+    khong('server/src/yThuc/sosCha.ts', /'Mô tả', 2000/);
+    khong('server/src/cases/cases.ts', /'Kết luận', 2000|remainingIssue\.length > 500|'Ghi chú', 2000/);
+    khong('web/src/modules/congViec/KhoiGiaoViec.tsx', /TRAN_MO_TA = 500|tran=\{(1000|2000)\}/);
+    khong('web/src/modules/congViec/PanelViec.tsx', /tran=\{(1000|2000)\}/);
+    khong('web/src/modules/congViec/MucViecCon.tsx', /toiDa=\{500\}/);
+    /* PTA 03/12: N138 gồm cả Mô tả xử lý / vi phạm, Ghi chú Bước tiếp / Thi thật, Nhận xét Tutor (Lý do giữ trần). */
+    khong('server/src/yThuc/xuLy.ts', /MO_TA_TOI_DA = 500/);
+    khong('server/src/yThuc/violations.ts', /'Mô tả vi phạm', 2000|'Mô tả riêng', 2000/);
+    khong('server/src/loTrinh/buocTiep.ts', /chuTuDo\(input\.ghiChu, 'Ghi chú', 2000\)/);
+    khong('server/src/loTrinh/thiThat.ts', /chuTuDo\(input\.ghiChu, 'Ghi chú', 1000\)/);
+    khong('server/src/cases/cases.ts', /chu\(b\.nhanXetTutor, 1000\)/);
+    khong('shared/domain/paDongBo.ts', /nhanXetTutor \?\? ''\)\.length > 1000/);
+    khong('server/src/tutors/trang.ts', /noiDung\.length > 1000/);
+    khong('web/src/modules/yThuc/XacNhanXuLyPanel.tsx', /MO_TA_TOI_DA = 500|\{moTa\.trim\(\)\.length\} \/ \{MO_TA_TOI_DA\}/);
+    khong('web/src/modules/yThuc/RecordViolationPanel.tsx', /maxLength=\{2000\}/);
+    khong('web/src/modules/congViec/PanelTraLai.tsx', /name="mo-ta" rows=\{3\} maxLength=\{2000\}/);
+    khong('web/src/modules/congViec/PanelSauThi.tsx', /maxLength=\{2000\}[^\n]*value=\{ghiChu\}/);
+    khong('web/src/modules/cases/BuoiTutorO.tsx', /maxLength=\{1000\} value=\{b\.nhanXetTutor/);
+    khong('web/src/modules/tutor/PanelTutor.tsx', /toiDa: 1000|maxLength=\{1000\}/);
+    khong('web/src/modules/worklist/MgmtTasksPage.tsx', /TRAN_MO_TA = 500|tran=\{1000\}|maxLength=\{2000\} value=\{note\}/);
+    khong('web/src/modules/congViec/PanelBaoPhTvv.tsx', /toiDa=\{2000\}/);
+    khong('web/src/modules/congViec/PanelMeeting.tsx', /toiDa=\{2000\}|maxLength=\{2000\}/);
+    khong('web/src/modules/yThuc/KhoiViecChinh.tsx', /toiDa=\{2000\}/);
+    khong('web/src/modules/yThuc/TinhHinh.tsx', /TOI_DA = 500|\{chu\.length\} \/ \{TOI_DA\}/);
+    khong('web/src/modules/congViec/CaseLo.tsx', /\{n\} \/ \{TRAN_CHU\.ketQuaPa\}/);
+    khong('web/src/modules/cases/CasePanel.tsx', /maxLength=\{500\} value=\{noteHt\}|maxLength=\{2000\} value=\{note\}/);
+    /* Bộ đếm "n / trần" ở ô Case / PA: không truyền trần N138 vào `dem` của Truong. */
+    for (const f of ['web/src/modules/cases/CapNhatTuan.tsx', 'web/src/modules/cases/FormPa.tsx', 'web/src/modules/cases/QuickReport.tsx', 'web/src/modules/congViec/XacNhanPaLo.tsx', 'web/src/modules/yThuc/CaseSosControls.tsx']) {
+      khong(f, /dem=\{\{[^}]*toiDa: TRAN_CHU\.(moTaCase|noiDungPa|ketQuaPa)/);
+    }
+    assert(!sot.length, `còn trần nhỏ: ${sot.join(' · ')}`);
+  });
 
   /* Lượt MT của MB FT 101 đã tới tuần thi L (cùng cách chọn của prOv15b). */
   const luotMt = () => (conn.prepare(`SELECT a.id FROM assessment_attempts a

@@ -172,7 +172,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
                   <input className="field w-full" name="vi-pham" {...lf.o(loiO, 'ten')} autoComplete="off" value={vTen} onChange={(e) => setTen(e.target.value)} />
                 </Truong>
                 <Truong nhan={t('Mô tả vi phạm')}>
-                  <textarea className="field w-full" name="mo-ta" rows={3} maxLength={2000} autoComplete="off" value={vMoTa} placeholder={t('Ghi rõ HV làm gì, bao lâu, đã nhắc chưa')} onChange={(e) => setMoTa(e.target.value)} />
+                  <textarea className="field w-full" name="mo-ta" rows={3} autoComplete="off" value={vMoTa} placeholder={t('Ghi rõ HV làm gì, bao lâu, đã nhắc chưa')} onChange={(e) => setMoTa(e.target.value)} />
                 </Truong>
                 <LichSuViPham id={vp.id} hn={hn} />
               </>

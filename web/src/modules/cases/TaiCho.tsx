@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { api } from '../../lib/api.ts';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
+import { TRAN_CHU_DAI } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /**
@@ -60,7 +61,7 @@ if (typeof document !== 'undefined') {
  * (`onDong`). Chữ chưa lưu báo panel (`useBaoDangSua`) — đóng panel / đổi việc hỏi "Bỏ chữ?" như mọi form.
  */
 export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder, chan = null, goiY, kem, luu, onDong }: {
-  dau: string; toiThieu: number; toiDa: number; nhan: string;
+  dau: string; toiThieu: number; /** Trần riêng (vd Số buổi) — có thì hiện "n / trần"; không có = N138, chỉ trần kỹ thuật `TRAN_CHU_DAI`, không bộ đếm. */ toiDa?: number; nhan: string;
   /** Ô một dòng (Enter = lưu + đóng). */
   mot?: boolean; placeholder?: string;
   /** Lý do chưa lưu được nằm NGOÀI ô (vd "Chọn Nguyên nhân để lưu") — hết lý do thì tự lưu chữ đang chờ. */
@@ -82,7 +83,8 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
   const o = useRef<HTMLTextAreaElement & HTMLInputElement>(null);
   const n = v.trim().length;
   const ngan = n < toiThieu;
-  const dai = n > toiDa;
+  const tran = toiDa ?? TRAN_CHU_DAI;
+  const dai = n > tran;
   const chuaLuu = v.trim() !== daLuu.current;
   useBaoDangSua(chuaLuu);
   useEffect(() => { const el = o.current; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, []);
@@ -131,12 +133,12 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
         {tt === 'dang' ? <span className="tt-luu dang">{t('Đang lưu…')}</span>
           : tt === 'loi' ? <><span className="tt-luu loi">⚠ {t('Không lưu được — {loi}. Chữ vẫn giữ.', { loi: loi ?? '' })}</span>
             <button type="button" className="link-nho" onClick={() => void gui()}>{t('Thử lại')}</button></>
-          : dai ? <span className="tt-luu loi">⚠ {t('Dài quá {toiDa} — rút bớt {n} ký tự để lưu', { toiDa, n: n - toiDa })}</span>
+          : dai ? <span className="tt-luu loi">⚠ {t('Dài quá {toiDa} — rút bớt {n} ký tự để lưu', { toiDa: tran, n: n - tran })}</span>
           : chuaLuu && n > 0 && ngan ? <span className="tt-luu nhap">{t('Cần ít nhất {n} ký tự để lưu', { n: toiThieu })}</span>
           : chuaLuu && chan ? <span className="tt-luu nhap">{chan}</span>
           : tt === 'da' && !chuaLuu ? <span className="tt-luu da">✓ {t('Đã lưu')} {luc}</span>
           : <span>{goiY ?? t('Tự lưu khi ngừng gõ')}</span>}
-        <span className={`dem-chu ${dai ? 'qua' : n > toiDa * 0.9 ? 'gan' : ''}`}>{n} / {toiDa}</span>
+        {toiDa != null && <span className={`dem-chu ${dai ? 'qua' : n > toiDa * 0.9 ? 'gan' : ''}`}>{n} / {toiDa}</span>}
       </div>
       {kem}
     </div>

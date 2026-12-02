@@ -210,9 +210,9 @@ export function PanelTutor({ id, tieuChi, xemChuY, khoang, dsChiNhanh, chiNhanhD
                       muc={KET_LUAN.map((k) => ({ key: k, nhan: NHAN_KET_LUAN[k] }))} />
                   </span>
                 </Truong>
-                <Truong nhan={t('Nhận xét')} batBuoc loi={lf.loiCua(loi, 'tutor-nx')} dem={{ co: noiDung.trim().length, can: NX_TOI_THIEU, toiDa: 1000 }}>
+                <Truong nhan={t('Nhận xét')} batBuoc loi={lf.loiCua(loi, 'tutor-nx')} dem={{ co: noiDung.trim().length, can: NX_TOI_THIEU }}>
                   {/* Ô thấp (2 dòng) để bảng Kết quả đã ghi không bị đẩy quá thấp (sửa sót mockup — P2 critique). */}
-                  <textarea className="field w-full" rows={2} maxLength={1000} value={noiDung}
+                  <textarea className="field w-full" rows={2} value={noiDung}
                     placeholder={t('Ví dụ: Đã gọi nhắc gửi feedback cho GV sau mỗi buổi.')}
                     {...lf.o(loi, 'tutor-nx')} onChange={(e) => { setNoiDung(e.target.value); setDaLuu(null); }} />
                 </Truong>

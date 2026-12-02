@@ -17,9 +17,10 @@ import { chuaThucHien, daThucHien } from '../yThuc/xuLy.ts';
 import { moLaiNhanTin, xacNhanNhanTin } from '../classes/lienPhongBan.ts';
 import { chaSua, suaMoTaCha } from '../yThuc/sosCha.ts';
 import { ketQuaVh } from './mgmttasks.ts';
+import { TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 
-/** Trần chữ khối Kết quả = trần nhỏ nhất của các luồng nhận nó (ghi chú Phối hợp 1000). */
-export const TRAN_KET_QUA = 1000;
+/** N138: Kết quả không giới hạn chữ — trần kỹ thuật chung, cùng trần với mọi luồng nhận nó (báo PH, tình hình, Phối hợp, họp). */
+export const TRAN_KET_QUA = TRAN_CHU_DAI;
 
 /** CV-M2b (PTA rà #2427, compute): nút trạng thái trả PHẦN ĐỔI — web gộp vào khối đang mở (không dựng lại cả khối). `lichSuMoi` = dòng lịch sử của lần bấm. */
 export type DoiHoanThanh = Pick<KhoiGiaoViec, 'loai' | 'id' | 'mo' | 'ketQua' | 'conMo'> & { hoanThanh: NonNullable<KhoiGiaoViec['hoanThanh']>; lichSuMoi: KhoiGiaoViec['lichSu'] };

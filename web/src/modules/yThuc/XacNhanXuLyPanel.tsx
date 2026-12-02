@@ -16,6 +16,7 @@ import { BoLocDoan, ErrorState, NutChon } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import {
   CHU_TOI_THIEU, KHAC_TOI_THIEU, MEASURE_KIND_LABEL, duongHoSoHocVien, addDaysIso, mondayOfDate, QUY_CHE_KHONG_XU_LY, bacDu, bacKhongNgat, luuRoiTiep, hanBaoPh, hanDuyetNgay, THANG, dsLoi, hanTheoNgay, kiemGhiRoKhac, ngay, nguoiThanhPayload, nguoiThieu, quyCheXuLy, type NguoiChon,
+  TRAN_CHU_DAI,
 } from '@shared/domain/index.ts';
 import { MuiTenGap, NhanViPham } from './NhanViPham.tsx';
 import { DUONG_LAM_MOI_Y_THUC, duongYThucHv, lamMoiYThucTheo, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
@@ -49,8 +50,8 @@ function quaHeadDuyet(tuyen: Tuyen | null | undefined, soNgay: number): Tuyen | 
 
 /** Đề xuất 9 (S4): một ngưỡng với máy chủ (`MO_TA_MIN` = `CHU_TOI_THIEU`, xuLy.ts). */
 const MO_TA_MIN = CHU_TOI_THIEU;
-/** Mockup v20 D1 (bộ đếm "78 / 500") + N35: Mô tả / Lý do ≤ 500 — máy chủ kiểm cùng trần (`moTa`, xuLy.ts). */
-const MO_TA_TOI_DA = 500;
+/** N138 (PTA 03/12): Mô tả xử lý không giới hạn chữ — chỉ trần kỹ thuật, không bộ đếm (máy chủ cùng trần, `moTa` xuLy.ts). */
+const MO_TA_TOI_DA = TRAN_CHU_DAI;
 /** LG-12: lý do "Không xử lý" — cùng ngưỡng máy chủ (`khongXuLy`). */
 const LY_DO_KHONG_TOI_THIEU = CHU_TOI_THIEU;   // N50 (6), cùng máy chủ
 
@@ -473,7 +474,6 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
                   onClick={() => setMoTa(moTa.trim() ? `${moTa.trimEnd()} ${cauChen}` : cauChen)}>
                   {t('Chèn')}</button>
               )}
-              <span className={`ml-auto text-xs tabular-nums ${moTa.trim().length > MO_TA_TOI_DA ? 'font-semibold text-bad' : 'text-slate-500'}`} aria-live="polite">{moTa.trim().length} / {MO_TA_TOI_DA}</span>
             </span>
           </div>
           {/* [XM 5] / #6: bằng chứng chọn NGAY trong form — tải sau khi lưu / khi Gửi. Tuỳ chọn (N117). */}

@@ -686,7 +686,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
   check('PR-T · (rà soát) Lượt Mock đã HUỶ: không thêm việc phối hợp; không hiện trong danh sách theo lớp / học viên (khớp chỉ số); chữ nhập vào quá dài bị từ chối', () => {
     const f = freshSos('CANCEL');
     /* BAOPH-0: talk_family là việc TVV — thử trên việc GVCN. */
-    assertThrows(() => phoiHop.confirmCoordination(gvcn, rowOf(f.a.id, 'gvcn_meeting').id, { performedOn: TODAY, note: 'x'.repeat(1001) }), /quá dài/, 'Ghi chú quá dài');
+    assertThrows(() => phoiHop.confirmCoordination(gvcn, rowOf(f.a.id, 'gvcn_meeting').id, { performedOn: TODAY, note: 'x'.repeat(10_001) }), /quá dài/, 'Ghi chú quá dài');
     assertThrows(() => phoiHop.removeCoordination(gvcn, rowOf(f.a.id, 'gvcn_meeting').id, { reasonCode: 'other', reasonText: 'y'.repeat(501) }), /quá dài/, 'Lý do quá dài');
     assertThrows(() => phoiHop.addCoordination(gvcn, f.a.id, { kind: 'other', customName: 'z'.repeat(101) }), /quá dài/, 'Tên việc quá dài');
     /* PR-MT (M-12): lượt ĐÃ CÓ ĐIỂM nay không "Huỷ cả lượt" được — dựng đúng dữ liệu CŨ (huỷ trước PR-MT) để thử chỗ đọc. */

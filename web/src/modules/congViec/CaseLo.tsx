@@ -219,8 +219,7 @@ function GhiNhanh({ ds, onThoi, onDaLuu }: { ds: Em[]; onThoi: () => void; onDaL
         </div>
       )}
       <label className="flex flex-col gap-1.5">
-        <span className="flex items-baseline justify-between text-[13px] font-semibold text-slate-300"><span>{t('Nhận xét chung')}<span aria-hidden className="text-bad"> *</span></span>
-          <span className="font-normal tabular-nums text-faint">{n} / {TRAN_CHU.ketQuaPa}</span></span>
+        <span className="text-[13px] font-semibold text-slate-300">{t('Nhận xét chung')}<span aria-hidden className="text-bad"> *</span></span>
         <textarea className="field w-full" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Ví dụ: HV học được gì, còn yếu gì')} />
       </label>
       {daBam && thieu2 && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {thieu2}</p>}

@@ -81,7 +81,7 @@ export async function runPrLuiA2Tests(t: YThucTestKit) {
     const ten = mot('SELECT full_name FROM users WHERE id = ?', P.coreTeacher.userId).full_name;
     const ct = cases.caseDetail(QL, caseId);
     assert(ct.followups[0].nguoiDay === ten, JSON.stringify(ct.followups[0]));
-    assertThrows(() => ketQua(ivId, { remainingIssue: 'x'.repeat(501) }), /^Vấn đề còn tồn \/ Ghi chú tối đa 500 ký tự\.$/, '501 ký tự');
+    assertThrows(() => ketQua(ivId, { remainingIssue: 'x'.repeat(d.TRAN_CHU_DAI + 1) }), new RegExp(`^Vấn đề còn tồn / Ghi chú tối đa ${d.TRAN_CHU_DAI} ký tự\\.$`), 'quá trần kỹ thuật');
     assert(d.GOI_Y_KET_QUA_PA === 'Đã cải thiện ở phần nào, như thế nào, kết quả cụ thể', d.GOI_Y_KET_QUA_PA);
   }));
 

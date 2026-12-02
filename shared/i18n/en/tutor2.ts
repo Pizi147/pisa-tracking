@@ -18,7 +18,7 @@ export const EN_TUTOR2 = {
   'dòng {x}: "Tutor buổi này" là Có, Không hoặc để trống': 'row {x}: "Tutor this session" is Yes, No or blank',
   'dòng {x}: hình thức là Offline hoặc Online': 'row {x}: mode is Offline or Online',
   'dòng {x}: đánh giá từ 1 đến 5, hoặc để trống': 'row {x}: rating 1 to 5, or leave blank',
-  'dòng {x}: nhận xét về tutor tối đa 1000 ký tự': 'row {x}: tutor comment up to 1000 characters',
+  'dòng {x}: nhận xét về tutor tối đa {n} ký tự': 'row {x}: tutor comment up to {n} characters',
   'tổng số buổi các dòng là {tong}, cần bằng số buổi đã học ({a})': 'rows add up to {tong} sessions, must equal sessions attended ({a})',
   '{ten}: số nguyên từ {tu} đến {den}, hoặc để trống.': '{ten}: a whole number from {tu} to {den}, or leave blank.',
   'Số buổi đã học': 'Sessions attended',

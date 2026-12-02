@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { shortDate } from '@shared/domain/index.ts';
+import { TRAN_CHU_DAI, shortDate } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
@@ -47,7 +47,7 @@ export function KhoiViecChinh({ cha: goc }: { cha: ChaSos }) {
       </div>
       {sua ? (
         <div className="grid gap-2">
-          <OSoan toiDa={2000} thap value={nd} ariaLabel={t('Mô tả việc chính')} onChange={setNd} />
+          <OSoan toiDa={TRAN_CHU_DAI} thap value={nd} ariaLabel={t('Mô tả việc chính')} onChange={setNd} />
           <span className="flex flex-wrap gap-2 max-sm:grid">
             <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" disabled={dang}
               onClick={() => void goi('mo-ta', { moTa: nd.trim() || null, moTaCu: cha.moTaTuDong ? null : cha.moTa }).then((ok) => { if (ok) setSua(false); })}>{dang ? t('Đang lưu…') : t('Lưu')}</button>
