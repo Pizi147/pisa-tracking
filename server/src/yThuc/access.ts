@@ -51,6 +51,8 @@ export function studentCtx(studentId: number) {
 export function canManageDiscipline(p: Principal, studentId: number): boolean {
   return can(p, PERMISSIONS.DISCIPLINE_MANAGE, studentCtx(studentId));
 }
+/** CV-CHUNG: như `canManageDiscipline`, nhớ trong MỘT request đọc (panel việc con SOS hỏi hai lần: quyền đổi hạn + việc chính) — request ghi tính lại. */
+export const quanYThucNho = (p: Principal, studentId: number): boolean => nho(`qyt:${p.userId}:${studentId}`, () => canManageDiscipline(p, studentId));
 
 /** Xem một LỚP: giáo viên dạy lớp đó, Quản lý trong phạm vi, Quản trị. N63 ⑤: BPXL không xem Ý thức (grant BPXL bỏ ra — như Case). */
 export function requireViewClass(p: Principal, classId: number) {

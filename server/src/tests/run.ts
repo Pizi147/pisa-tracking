@@ -9694,6 +9694,8 @@ await runPrN108Tests({ check, assert, conn, P } as any);
 // ==================================================================== P14 DICH (nút Dịch chữ GV nhập — fetch giả)
 const { runPrDichTests } = bocTep('prDich', await import('./prDich.tests.ts'));
 await runPrDichTests({ check, checkAsync, assert, conn, P } as any);
+const { runPrDichLanTests } = bocTep('prDichLan', await import('./prDichLan.tests.ts'));
+await runPrDichLanTests({ check, checkAsync, assert, conn, P } as any);
 // ==================================================================== P12 BAO-CAO-LICH-SU (báo cáo quá khứ theo Target / lớp / trạng thái lúc đó; Q12)
 const { runPrBaoCaoLichSuTests } = bocTep('prBaoCaoLichSu', await import('./prBaoCaoLichSu.tests.ts'));
 await runPrBaoCaoLichSuTests({ check, assert, conn, P, TODAY, classId, addDays } as any);
@@ -10188,6 +10190,8 @@ await runPrQuyenDongTests({ check, assert, conn, P } as any);
 /* N119 (chủ SP 02/12): người nhận việc giao tay đề nghị hạn mới — Head duyệt. */
 const { runPrN119Tests } = bocTep('prN119', await import('./prN119.tests.ts'));
 await runPrN119Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
+const { runPrCvChungTests } = bocTep('prCvChung', await import('./prCvChung.tests.ts'));
+await runPrCvChungTests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
 /* N126 ② (chủ SP 02/12): Mô tả / Kết quả có định dạng — ký hiệu nhẹ đọc / ghi lại, chữ trơn cho chuông, link an toàn. */
 const { runPrDinhDangTests } = bocTep('prDinhDang', await import('./prDinhDang.tests.ts'));
 await runPrDinhDangTests({ check, assert, conn } as any);
@@ -10209,6 +10213,9 @@ await runPrBangVanHanhTests({ check, assert, conn, P } as any);
 /* HSL-MO-RONG (chủ SP 02/12): mở rộng em ở hồ sơ lớp luôn có "Hồ sơ HV ›" — kể cả chưa chọn kỹ năng / môn. */
 const { runPrHslMoRongTests } = bocTep('prHslMoRong', await import('./prHslMoRong.tests.ts'));
 await runPrHslMoRongTests({ check, assert } as any);
+/* GOPY-BG (góp ý GV 03/12, N80 · N128 ②): việc Bàn giao môn mở bảng môn của người ghi — ✓ theo môn mình. */
+const { runPrGopYBgTests } = bocTep('prGopYBg', await import('./prGopYBg.tests.ts'));
+await runPrGopYBgTests({ check, assert } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
