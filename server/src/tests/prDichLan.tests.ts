@@ -1,6 +1,6 @@
 /**
  * PHÉP KIỂM DICH-LAN (chủ SP 03/12): bản dịch không được lẫn chữ của hệ chữ thứ ba ("whether" → "سواء"). `fetch` GIẢ — không gọi mạng thật.
- *   LAN-1 lanHeChu · LAN-2 dịch một đoạn: lẫn → gọi lại một lần (temperature 0) · LAN-3 vẫn lẫn → 502, không nhớ
+ *   LAN-1 lanHeChu · LAN-2 dịch một đoạn: lẫn → gọi lại một lần (dặn chặt, không temperature) · LAN-3 vẫn lẫn → 502, không nhớ
  *   LAN-4 dịch lô: vẫn lẫn → bản gốc, không nhớ · LAN-5 gốc có chữ Hàn → giữ được · LAN-6 prompt dặn chỉ ngôn ngữ đích · LAN-7 migrate dọn bản nhớ hỏng
  */
 export async function runPrDichLanTests(t: any) {
@@ -37,13 +37,13 @@ export async function runPrDichLanTests(t: any) {
     const yc = { bang: 'sos_cases', id: caseId, cot: 'summary', den: 'vi' };
     const datMoTa = (s: string) => conn.prepare('UPDATE sos_cases SET summary = ? WHERE id = ?').run(s, caseId);
 
-    await checkAsync('LAN-2 · dịch một đoạn: lần đầu lẫn Ả Rập → gọi lại MỘT lần (temperature 0, dặn chặt) → nhận bản sạch, nhớ bản sạch', async () => {
+    await checkAsync('LAN-2 · dịch một đoạn: lần đầu lẫn Ả Rập → gọi lại MỘT lần (dặn chặt, KHÔNG gửi temperature) → nhận bản sạch, nhớ bản sạch', async () => {
       datMoTa('The student did not submit any homework, whether in person or via Google Classroom.');
       gui.length = 0;
       traVe = (_t, lan) => traChu(lan === 1 ? 'HV không nộp bài, سواء trực tiếp hay qua Google Classroom.' : 'HV không nộp bài, dù trực tiếp hay qua Google Classroom.');
       const r = await svc.dich(P.admin, yc);
       assert(gui.length === 2, `số lần gọi ${gui.length}`);
-      assert(gui[0].temperature === undefined && gui[1].temperature === 0, `temperature: ${gui[0].temperature} / ${gui[1].temperature}`);
+      assert(!('temperature' in gui[0]) && !('temperature' in gui[1]), `temperature: ${gui[0].temperature} / ${gui[1].temperature}`);
       assert(gui[1].messages[0].content.length > gui[0].messages[0].content.length, 'lần gọi lại chưa dặn chặt hơn');
       assert(r.banDich === 'HV không nộp bài, dù trực tiếp hay qua Google Classroom.' && !r.nho, `kết quả: ${r.banDich}`);
       const nho = (conn.prepare('SELECT ban_dich FROM ban_dich').all() as any[]).map((x) => x.ban_dich);
@@ -76,7 +76,7 @@ export async function runPrDichLanTests(t: any) {
       gui.length = 0;
       traVe = (than, lan) => traLo((s) => (lan === 1 ? `VI ${s} или` : `VI ${s}`))(than);
       const r2 = await svc.dichLo(P.admin, muc, 'vi');
-      assert(r2.ban[0] === `VI ${muc[0].chu}` && r2.chuaDich === 0 && gui[1].temperature === 0, `gọi lại: ${JSON.stringify(r2)}`);
+      assert(r2.ban[0] === `VI ${muc[0].chu}` && r2.chuaDich === 0 && gui[1].messages[0].content.includes('previous answer'), `gọi lại: ${JSON.stringify(r2)}`);
     });
 
     await checkAsync('LAN-5 · gốc có chữ Hàn, bản dịch giữ chữ Hàn → nhận ngay (một lần gọi), nhớ', async () => {

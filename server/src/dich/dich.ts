@@ -196,12 +196,12 @@ const DAN_LAI = (den: 'vi' | 'en') => ` Your previous answer mixed in words from
 
 /**
  * DICH-LAN: MỘT chỗ chung cho dịch một đoạn + lô — gọi, đọc (`doc` ném 502 khi sai dạng), rồi kiểm hệ chữ từng đoạn so với `vao`.
- * Lẫn → gọi lại MỘT lần (temperature 0, dặn chặt); vẫn lẫn → 502 (người gọi giữ bản gốc, không nhớ).
+ * Lẫn → gọi lại MỘT lần (dặn chặt; không đặt temperature — model có reasoning_effort từ chối, PTA 03/12); vẫn lẫn → 502 (người gọi giữ bản gốc, không nhớ).
  */
 async function goiKiemChu(heThong: string, noiDung: string, den: 'vi' | 'en', vao: readonly string[],
   doc: (lua: { content: string; catTran: boolean }) => string[]): Promise<string[]> {
   for (const lai of [false, true]) {
-    const ra = doc(await goiMoHinh(lai ? heThong + DAN_LAI(den) : heThong, noiDung, lai));
+    const ra = doc(await goiMoHinh(lai ? heThong + DAN_LAI(den) : heThong, noiDung));
     if (!ra.some((x, i) => lanHeChu(vao[i], x))) return ra;
     console.warn('[dich] OpenAI trả chữ hệ khác');
   }
@@ -245,7 +245,7 @@ async function goiOpenAiLo(ds: readonly string[], den: 'vi' | 'en'): Promise<str
 }
 
 /** Một lời gọi Chat Completions. Lỗi mạng / quá giờ → 504; HTTP lỗi / rỗng → 502. Log chỉ tên lỗi / mã — không chữ, không khoá. */
-async function goiMoHinh(heThong: string, noiDung: string, nhietDo0 = false): Promise<{ content: string; catTran: boolean }> {
+async function goiMoHinh(heThong: string, noiDung: string): Promise<{ content: string; catTran: boolean }> {
   const cfg = cauHinhDich();
   let r: Response;
   try {
@@ -256,7 +256,6 @@ async function goiMoHinh(heThong: string, noiDung: string, nhietDo0 = false): Pr
         model: cfg.model,
         reasoning_effort: 'none',
         max_completion_tokens: TRAN_TOKEN_RA,
-        ...(nhietDo0 ? { temperature: 0 } : {}),
         messages: [{ role: 'system', content: heThong }, { role: 'user', content: noiDung }],
       }),
       signal: AbortSignal.timeout(8000),
