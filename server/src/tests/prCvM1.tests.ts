@@ -77,7 +77,7 @@ export async function runPrCvM1Tests(t: YThucTestKit) {
   });
   const nhan = (g: string) => g;
 
-  check('CVM1-2 · thứ tự dòng (N109 ⑤): Khẩn → lớp → trong lớp quá hạn → hôm nay → hạn sớm; dòng không lớp cuối; Chấm Speaking chung đầu', () => {
+  check('CVM1-2 · thứ tự dòng (N135, sửa N109 ⑤): Khẩn → quá hạn → hạn sớm → cùng hạn theo lớp; Chấm Speaking chung đầu', () => {
     const ds = [
       v({ key: 'a', classCode: 'MB FT 102', urgency: 'overdue', due: '2026-09-01' }),
       v({ key: 'b', classCode: 'MB FT 101', due: '2026-09-30' }),
@@ -88,9 +88,9 @@ export async function runPrCvM1Tests(t: YThucTestKit) {
       v({ key: d.KHOA_CHAM_SPEAKING, classCode: null, classId: null }),
     ];
     const thu = [...ds].sort(d.soSanhDongViec).map((x) => x.key).join();
-    assert(thu === `${d.KHOA_CHAM_SPEAKING},e,c,f,b,a,d`, thu);
+    assert(thu === `${d.KHOA_CHAM_SPEAKING},e,d,a,c,f,b`, thu);
     const muc = d.chiaMucTab(ds.filter((x) => x.key !== d.KHOA_CHAM_SPEAKING));
-    assert(muc.length === 1 && muc[0].key === 'mo-ta' && muc[0].items.map((x: any) => x.key).join() === 'e,c,f,b,a,d' && muc[0].quaHan === 3, JSON.stringify(muc.map((m: any) => [m.key, m.items.map((x: any) => x.key)])));
+    assert(muc.length === 1 && muc[0].key === 'mo-ta' && muc[0].items.map((x: any) => x.key).join() === 'e,d,a,c,f,b' && muc[0].quaHan === 3, JSON.stringify(muc.map((m: any) => [m.key, m.items.map((x: any) => x.key)])));
   });
 
   check('CVM1-3 · gộp (N109 ⑤ ⑥): Case cùng mục + lớp + người MỘT dòng dù khác loại / kỳ / Chọn PA; Thi thật một dòng; không gộp việc tay, SOS chính / con, lô, khác người', () => {
