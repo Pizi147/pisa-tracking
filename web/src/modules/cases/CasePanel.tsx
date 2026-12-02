@@ -404,12 +404,14 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   );
   /* Rà #2542 (L12: Mô tả Case chỉ chặn XÁC NHẬN PA): Case chưa mô tả → CHỈ thẻ PA chờ xác nhận mờ + khoá; PA đang chạy giữ nguyên. */
   const khoaXn = canDong && ttCase !== 'xong' && !viecPa;
-  const dsThe = dsPa.filter((x) => x.id !== daXoaPa?.paId).map((iv) => (khoaXn && iv.awaitingConfirmation ? <div key={iv.id} className="cho-luot">{the(iv)}</div> : the(iv)));
+  /* N128 (rà soát 03/12): PA quy chế của Case MT ghi kết quả được ngay (xác nhận ngầm) → không mờ / khoá. */
+  const choMoTa = (x: any) => x.awaitingConfirmation && !(vw.canEdit && data.sos?.laMt && !x.chonPa);
+  const dsThe = dsPa.filter((x) => x.id !== daXoaPa?.paId).map((iv) => (khoaXn && choMoTa(iv) ? <div key={iv.id} className="cho-luot">{the(iv)}</div> : the(iv)));
   if (theXoa) dsThe.splice(Math.min(daXoaPa!.viTri, dsThe.length), 0, theXoa);
   /* N126 ㉑: Case chưa mô tả → ② "chờ" (vòng nét đứt, thân mờ, khoá) trừ khi việc đang làm là Kết quả PA / Mini Test (L12: không bị Mô tả chặn). */
-  const paChoMoTa = khoaXn && dsPa.some((x) => x.awaitingConfirmation);
+  const paChoMoTa = khoaXn && dsPa.some(choMoTa);
   /* ② vòng nét đứt chỉ khi MỌI PA còn chờ xác nhận (chưa PA nào chạy); có PA chạy / không PA → như cũ. */
-  const ttPa = !canDong ? 'xong' : ttCase === 'xong' || viecPa || dsPa.some((x) => !x.awaitingConfirmation) ? 'dang' : 'cho';
+  const ttPa = !canDong ? 'xong' : ttCase === 'xong' || viecPa || dsPa.some((x) => !choMoTa(x)) ? 'dang' : 'cho';
   const paMuc = (
     <div className="muc cs-buoc" data-tt={ttPa}>
       <p className="muc-h">{dsPa.length > 0 ? t('Phương án · {n}', { n: dsPa.length }) : t('Phương án')}
@@ -901,6 +903,8 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const dangChay = iv.status === 'started' || iv.status === 'planned';
   const choDuyet = iv.approvalState === 'pending';
   const xacNhanDuoc = !!(vw.canEdit && iv.awaitingConfirmation && data.sos?.hasCause) && !caseXong;
+  /* N128 (chủ SP 02/12; rà soát 03/12): Mô tả Case chỉ chặn XÁC NHẬN PA — PA quy chế máy tạo của Case MT chưa mô tả vẫn GHI KẾT QUẢ được (lần đầu = xác nhận ngầm). */
+  const ghiChoMoTa = !!(vw.canEdit && iv.awaitingConfirmation && data.sos?.laMt && !data.sos?.hasCause && !iv.chonPa) && !caseXong;
   const hanGhi = iv.actionDue && dangChay ? deadlineView({ kind: 'cap-nhat-pa', due: iv.actionDue, today: homNay }) : null;
   const toiKy = toiKyGhi(iv.actionDue, homNay);
   const ghiDuoc = nut.ketQua && !iv.awaitingConfirmation && !iv.chuaChay && iv.ghiDuoc !== false;
@@ -932,7 +936,9 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   /* Trạng thái = nút làm việc khi tới việc của người xem; còn lại viên xám + chấm màu (V4 ③). */
   const vien = (chu: string, cham: string) => <span className="tt-pa" style={{ ['--cham' as any]: cham }}>{chu}</span>;
   const trangThai = theXoa ? vien(t('Chờ Head duyệt xoá'), 'rgb(var(--soon-rgb))')
-    : iv.awaitingConfirmation ? (xacNhanDuoc && !mo ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm('xac-nhan')}>{iv.chonPa ? t('Chọn PA') : t('Xác nhận PA')}</button> : vien(iv.chonPa ? t('Chờ chọn PA') : t('Chờ xác nhận'), 'rgb(var(--doing-rgb))'))
+    : iv.awaitingConfirmation ? (xacNhanDuoc && !mo ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm('xac-nhan')}>{iv.chonPa ? t('Chọn PA') : t('Xác nhận PA')}</button>
+      : ghiChoMoTa && !mo ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{t('Ghi kết quả')}</button>
+      : vien(iv.chonPa ? t('Chờ chọn PA') : t('Chờ xác nhận'), 'rgb(var(--doing-rgb))'))
     : choDuyet || (iv.preset && !iv.confirmedAt && iv.status === 'planned' && iv.doiPa?.trangThai === 'cho') ? vien(t('Chờ Head duyệt'), 'rgb(var(--soon-rgb))')   // PA quy chế chưa chạy chờ QL duyệt đổi / giữ PA GV
     : iv.chuaChay ? vien(t('Chưa bắt đầu'), 'var(--text-faint)')
     : dangChay ? (ghiDuoc && toiKy && !mo

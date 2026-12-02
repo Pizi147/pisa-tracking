@@ -715,7 +715,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assertThrows(() => sosAuto.guiKhongTheoDoi(P.mbManager, manual.id, { reasonCode: 'single_incident' }), /case tự tạo từ SOS|không phải/, 'Đóng case tạo tay');
   });
 
-  check('PR-T · Q-V3-3 Phương án điền sẵn CHƯA xác nhận (dữ liệu CŨ): không vào hiệu quả, KHÔNG sinh nghĩa vụ cập nhật tuần / xem lại kết quả, không thể ghi "đã xong" hay kết quả; xác nhận PA rồi thì hiện đúng như phương án thường (PR-SOS Q28-3)', () => {
+  check('PR-T · Q-V3-3 Phương án điền sẵn CHƯA xác nhận (dữ liệu CŨ): không vào hiệu quả, KHÔNG sinh nghĩa vụ cập nhật tuần / xem lại kết quả, ghi kết quả = xác nhận ngầm (N128); xác nhận PA rồi thì hiện đúng như phương án thường (PR-SOS Q28-3)', () => {
     const f = freshSos('Q3');
     const keysOf = (who: any) => mywork(who).map((i: any) => i.key as string);
     /* PR-N1 S4-1: PA quy chế nay tạo ra đã chạy — dựng lại dạng "chờ xác nhận" của dữ liệu cũ. */
@@ -727,7 +727,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     const M = (id: string) => metricsSvc.metricSet(P.mbManager, id, { branchId: get("SELECT branch_id n FROM classes WHERE id = ?", CLASS).n }).ids as number[];
     assert(!M('pa-can-cap-nhat').includes(f.w2Plan.id), 'Chưa xác nhận mà vào "phương án cần cập nhật"');
     assert(!M('dung-han-cap-nhat').some((id: number) => Math.floor(id / 1_000_000) === f.w2Plan.id), 'Chưa xác nhận mà sinh nghĩa vụ cập nhật tuần');   // PR-UXF-a: id = PA × 1e6 + …
-    assertThrows(() => cases.updateResult(w2T, f.w2Plan.id, { outcome: 'improved', note: 'Kết quả thử nghiệm ghi cho phương án chưa xác nhận' }), /xác nhận/, 'Ghi kết quả cho phương án chưa xác nhận');
+    /* N128 (chủ SP 02/12): Case MT chưa mô tả — ghi kết quả PA quy chế = xác nhận ngầm, KHÔNG còn chặn (kiểm ở prHoanTacXn "N128"); Xác nhận PA trực tiếp vẫn cần Mô tả. */
     const board = effectivenessSvc.issueBoard({ studentIds: [f.st.id] }, 'writing2');
     assert(board.rows.every((r: any) => r.plans === 0 && r.running === 0), `Bảng vấn đề đếm phương án điền sẵn chưa xác nhận: ${JSON.stringify(board.rows)}`);
     /* PR-SOS (Q28-3): PA chạy khi GVBM xác nhận — Xác nhận Case rồi Xác nhận PA. */
