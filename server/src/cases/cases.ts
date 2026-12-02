@@ -396,8 +396,12 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
 
 /** OV-13h (chủ SP 15/10): ai mở lại được — Quản lý trong phạm vi, hoặc ai hoàn thành được Case này (`canCloseCase`), không chỉ người đã đóng. */
 function coTheMoLaiCase(p: Principal, c: any): boolean {
-  return can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id }) || canCloseCase(p, c);
+  return can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id }) || canCloseCase(p, c)
+    || vuaLamTrongHanHoanTac(p, c.outcome_by, c.outcome_at);   // rà chặn cứng ③: GV cũ (N71) vừa ghi lần cuối → Case xong → chính họ Hoàn tác / Sửa được
 }
+/** Rà chặn cứng ③: `p` là người vừa làm (`ai`, lúc `luc`) và còn trong `HOAN_TAC_PHUT` — đường lui ngắn cho người không còn quyền theo vai (GV cũ N71). */
+const vuaLamTrongHanHoanTac = (p: Principal, ai: unknown, luc: unknown): boolean =>
+  ai === p.userId && typeof luc === 'string' && Date.now() - Date.parse(luc) <= HOAN_TAC_PHUT * 60_000;
 /** Khoá chống trùng của Case nếu được mở lại (null = Case song song / không khoá). */
 function chanMoLaiKhoa(c: any): string | null {
   return c.parallel ? null : caseDedupKey({ category: c.category ?? categoryOf(c.topic), studentId: c.eff_student_id, cycleId: c.eff_cycle_id });
@@ -4981,7 +4985,8 @@ function daoKetQua(conn: any, p: Principal, x: NguCanhSua, khoaTep: string[]): v
 function suaChuKetQua(p: Principal, x: NguCanhSua, vao: VaoKetQua): void {
   const conn = db();
   const { chinh, iv } = x;
-  kiemQuyenPa(p, iv, x.c);   // cùng quyền như lúc ghi (đường đảo kiểm qua `updateResult`)
+  /* Cùng quyền như lúc ghi (đường đảo kiểm qua `updateResult`); rà chặn cứng ③: người ghi (GV cũ N71, PA đã khép) sửa chữ lần của mình trong `HOAN_TAC_PHUT`. */
+  if (!vuaLamTrongHanHoanTac(p, chinh.observer_user_id, chinh.created_at)) kiemQuyenPa(p, iv, x.c);
   const cu = laLanGhiCu(chinh, vao);   // OV-12h: lần ghi cũ (không số buổi) giữ như trước
   const vangKt = vao.ketThucVang === true;   // PTA 03/12: như `updateResult` — Kết thúc vì vắng: Nhận xét trống = lý do kết thúc
   const note = (vao.note ?? '').trim() || (vangKt ? String(vao.decisionNote ?? '').trim() : '');

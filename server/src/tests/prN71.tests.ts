@@ -15,7 +15,7 @@ export async function runPrN71Tests(t: any) {
   const { loadPrincipal, lopMt0ChoGvSpeaking, lopConViec } = await import('../permissions.ts');
   const { lopKetThucCuaGv } = await import('../worklist/tongQuan.ts');
   const { danhSachLuuTru } = await import('../classes/luuTru.ts');
-  const { xoaNho, soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, soCauSql, chayTrongRequest, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   const { TRAN_CHIP_BC, TRAN_MY_WORK_GV_LOP_CU } = await import('./tocDoDuong.ts');
   const lopSvc: any = await import('../classes/classes.ts');
   const htSvc: any = await import('../students/hanhTrinh.ts');
@@ -280,6 +280,13 @@ export async function runPrN71Tests(t: any) {
         const con = (myWork(loadPrincipal(u), u === QL.userId ? { nguoi: 'tat-ca' } : {}).items as any[]).filter((x) => x.caseId === cid1);
         assert(!con.length, `còn việc Case ${cid1} cho ${u}: ${con.map((x) => x.key).join(', ')}`);
       }
+      /* Rà chặn cứng ③: GV cũ (không còn quyền theo vai) Sửa chữ / Hoàn tác lần ghi của CHÍNH mình trong `HOAN_TAC_PHUT` — Case mở lại, PA chạy lại; ghi lại để phần sau giữ nguyên. */
+      const fid1 = () => get('SELECT id FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1', pa1).id as number;
+      assert(ma403(() => cases.suaKetQua(gvW(), fid1(), { outcome: 'unchanged', decision: 'end', observedOn: '2026-09-29', note: 'HV viết đoạn khá hơn — sửa chữ.' })) === 200, 'GV cũ sửa chữ lần ghi của mình phải 200');
+      assert(ma403(() => cases.hoanTacKetQua(loadPrincipal(GV[2]), fid1())) === 403, 'GV khác không hoàn tác được');
+      assert(ma403(() => voiXacNhan(() => cases.hoanTacKetQua(gvW(), fid1()))) === 200, 'GV cũ hoàn tác lần ghi của mình phải 200');
+      assert(get('SELECT status FROM sos_cases WHERE id = ?', cid1).status !== 'done' && get('SELECT status FROM case_interventions WHERE id = ?', pa1).status === 'started', 'Hoàn tác: Case mở, PA chạy lại');
+      assert(ma403(() => cases.updateResult(gvW(), pa1, kq)) === 200 && get('SELECT status FROM sos_cases WHERE id = ?', cid1).status === 'done', 'ghi lại → Case hoàn thành như trước');
       /* N24 ②: Mở lại Case như mọi Case đã hoàn thành (Head / GV đúng môn lớp em đang học — `coTheMoLaiCase`); mở lại rồi Hoàn thành lại để phần sau giữ nguyên. */
       assert(ma403(() => cases.moLaiCase(QL, cid1)) === 200 && get('SELECT status FROM sos_cases WHERE id = ?', cid1).status !== 'done', 'Head mở lại được Case');
       cases.closeCaseOutcome(QL, cid1, { outcome: 'unchanged', note: 'Đóng lại sau khi kiểm mở lại.' });
