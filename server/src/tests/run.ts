@@ -10215,6 +10215,9 @@ await runPrBangVanHanhTests({ check, assert, conn, P } as any);
 /* HSL-MO-RONG (chủ SP 02/12): mở rộng em ở hồ sơ lớp luôn có "Hồ sơ HV ›" — kể cả chưa chọn kỹ năng / môn. */
 const { runPrHslMoRongTests } = bocTep('prHslMoRong', await import('./prHslMoRong.tests.ts'));
 await runPrHslMoRongTests({ check, assert } as any);
+/* GÓP Ý GV F (03/12): dời lượt MT kéo các lượt sau chưa có điểm (`doiSau`), N130 tất cả hoặc không, một Hoàn tác. */
+const { runPrDoiLuotSauTests } = bocTep('prDoiLuotSau', await import('./prDoiLuotSau.tests.ts'));
+await runPrDoiLuotSauTests({ check, assert, conn, P, classId } as any);
 /* Lỗi cẩm nang 03/12 (#2605–#2607): Tổng quan GĐCN = Head, Lead BPXL Phụ trách, Nhận thông tin, giờ họp, bộ demo. */
 const { runPrLoiBpxlTqTests } = bocTep('prLoiBpxlTq', await import('./prLoiBpxlTq.tests.ts'));
 await runPrLoiBpxlTqTests({ check, assert, conn, P } as any);

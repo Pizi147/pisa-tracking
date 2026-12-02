@@ -771,7 +771,8 @@ export function checkWeekVsNeighbours(input: {
   }
   /* N130 (chủ SP 02/12 khuya): mỗi tuần tối đa MỘT lượt MT cho một HV — tuần đã có lượt MT khác (mọi lộ trình của HV, chưa huỷ) → CHẶN, lý do tại ô. */
   const blockers = laLuotMt(input.kind)
-    ? [...new Set(tatCaRows.filter((r) => laLuotMt(r.kind) && r.week_start === input.newWeekStart).map((r) => r.attempt_no as number))].sort((a, b) => a - b)
+    /* `boQua` cũng bỏ ở đây (GÓP Ý GV F: lượt sau dời theo cùng lần lưu — nơi gọi tự kiểm N130 trên lịch SAU khi dời). */
+    ? [...new Set(tatCaRows.filter((r) => laLuotMt(r.kind) && r.week_start === input.newWeekStart && !input.boQua?.includes(r.id)).map((r) => r.attempt_no as number))].sort((a, b) => a - b)
       .map((n) => `${tuanLich(input.newWeekStart)} đã có MT${n}`)
     : [];
   /* RKC: thứ tự lượt thành cảnh báo (xem trên). */
