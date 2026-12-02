@@ -53,13 +53,13 @@ export function gomViecChuong<T extends DongViecChuong>(dong: readonly T[], cuaT
  * Cùng tập với `gomViecChuong` (tổng n = số chuông); tab rỗng không có; không có thanh Chấm Speaking. `gap`: TỪNG việc (dòng gộp trải `con`), xếp quá hạn → hôm nay → hạn sớm.
  */
 export type TabViecChuong<T> = { tab: string; ten: string; n: number; quaHan: number; homNay: number; gap: T[] };
-export function gomViecTheoTab<T extends DongViecChuong & { due?: string | null }>(dong: readonly T[], o: { viecQuanLy?: boolean } = {},
+export function gomViecTheoTab<T extends DongViecChuong & { due?: string | null }>(dong: readonly T[],
   cuaToi: (d: T) => boolean = (d) => d.mine): TabViecChuong<T>[] {
   const ra = new Map<string, TabViecChuong<T>>();
   for (const x of dongNhinThay(dongCuaToi(dong, cuaToi)) as T[]) {
     if (laViecChamCheo(x)) continue;
     const k = tabCuaViec(x);
-    const g = ra.get(k) ?? { tab: k, ten: k === 'van-hanh' && o.viecQuanLy ? t('Việc quản lý') : nhanTabCv(k), n: 0, quaHan: 0, homNay: 0, gap: [] };
+    const g = ra.get(k) ?? { tab: k, ten: nhanTabCv(k), n: 0, quaHan: 0, homNay: 0, gap: [] };
     /* CV-M1 (PTA 02/12): số = đơn vị đếm (`donViDem`, cùng badge) — dòng gộp mới không đổi số. */
     for (const u of donViDem([x])) { g.n++; if (u.urgency === 'overdue') g.quaHan++; else if (u.urgency === 'today') g.homNay++; }
     /* Phần mở hiện TỪNG việc (mockup ⑪ K1b: "Lớp · việc" + em): dòng gộp theo lớp trải `con` ra. */

@@ -138,6 +138,22 @@ export async function runPrN91Tests(t: any) {
     assert(!coCha(), 'việc chính đã tự xong mà còn dòng');
   }));
 
+  check('N91-13 (chủ SP 03/12: dòng "2/4" ↔ Tuyến "Xong 6/6") · "Xong n/m" của dòng việc chính = đầu Tuyến panel (cùng `tomTat`) — mọi vai xem, trước và sau khi làm', () => thu(() => {
+    const l = lenSos();
+    const khop = (p: any, ten: string) => {
+      xoaNho();
+      const r = items(p, { nguoi: 'tat-ca' }).concat(items(p)).find((i) => i.key === `sos_cha:${l.id}`);
+      if (!r) return;
+      xoaNho();
+      const t = tuyen.tomTat(tuyen.dungTuyen(p, { loai: 'phoi_hop', khoa: String(l.id) }));
+      assert(r.conXong === t.xong && r.conTong === t.tong, `${ten}: dòng ${r.conXong}/${r.conTong} ≠ Tuyến ${t.xong}/${t.tong}`);
+    };
+    const gv = loadPrincipal(l.gvcn);
+    khop(gv, 'GVCN trước'); khop(P.admin, 'QT trước');
+    ph.confirmCoordination(gv, l.gm.id, { performedOn: TODAY, note: 'Đã meeting với em' });
+    khop(gv, 'GVCN sau'); khop(P.admin, 'QT sau');
+  }));
+
   check('N91-6 · migrate prN91: lượt SOS đang chạy (Trao đổi gia đình chờ N78, Meeting chưa xác nhận) → việc TVV + hai phần Meeting sinh; chạy lại không nhân đôi, không đụng việc đã có', () => thu(() => {
     const l = lenSos();
     /* Dựng lại trạng thái trước N91: chưa có việc TVV / phần Meeting. */

@@ -199,10 +199,11 @@ export async function runPrOv13aTests(t: YThucTestKit) {
   check('OV13a-6 · A: Overall đạt khi Case đã có PA → PA "Kết quả cuối" → ghi xong → Hoàn thành được (không chỉ ghi mốc)', () => thu(() => {
     dung(luot);
     diem(luot, 'listening', 5); diem(luot, 'reading', 7); diem(luot, 'writing1', 7); diem(luot, 'writing2', 7);
-    vang(luot, 'speaking');
+    attempts.setSkillSkip(QL, luot, 'speaking', true, 'Không mock lại');   // N134: chốt nhờ bỏ S (dời tuần không còn là chốt)
     const cL = caseKn(luot, 'listening');
-    assert(cL && cL.tam === 0, 'chốt nhờ dời → Case thật');
+    assert(cL && cL.tam === 0, 'chốt nhờ bỏ S → Case thật');
     const pa = xacNhanPa(cL.id);
+    attempts.setSkillSkip(QL, luot, 'speaking', false, null);
     diem(luot, 'speaking', 7, { today: BU });   // (5 + 7 + 7 + 7) / 4 = 6.5 ≥ 6.5
     assert(one(`SELECT COUNT(*) n FROM case_milestones WHERE case_id = ? AND kind = 'overall_dat'`, cL.id).n === 1, 'mốc Overall đã đạt');
     assert(one('SELECT moc_quy_che m FROM case_interventions WHERE id = ?', pa.id).m === 'dat_ky_vong', 'PA sang Kết quả cuối');
