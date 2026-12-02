@@ -10216,6 +10216,9 @@ await runPrLoiBpxlTqTests({ check, assert, conn, P } as any);
 /* GOPY-BG (góp ý GV 03/12, N80 · N128 ②): việc Bàn giao môn mở bảng môn của người ghi — ✓ theo môn mình. */
 const { runPrGopYBgTests } = bocTep('prGopYBg', await import('./prGopYBg.tests.ts'));
 await runPrGopYBgTests({ check, assert } as any);
+/* GOPY-CON-BAI (chủ SP 03/12): lưu một ô nhập điểm không phải xong việc chấm — dòng chỉ xong khi còn 0 bài. */
+const { runPrGopYConBaiTests } = bocTep('prGopYConBai', await import('./prGopYConBai.tests.ts'));
+await runPrGopYConBaiTests({ check, assert } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
