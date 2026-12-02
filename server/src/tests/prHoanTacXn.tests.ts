@@ -483,4 +483,28 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
     assert(suaCase <= xnCase + 5, `Sửa Case = xác nhận ${suaCase} > Xác nhận Case ${xnCase} + 5`);
     assert(gop <= TRAN_GHI_LO.ghiKqXacNhanNgam && suaCase <= TRAN_GHI_LO.suaCaseXacNhan, `trần: ${gop}/${TRAN_GHI_LO.ghiKqXacNhanNgam} · ${suaCase}/${TRAN_GHI_LO.suaCaseXacNhan}`);
   });
+
+  check('N128 (rà soát 03/12) · Case MT chưa có mô tả: ghi Kết quả PA quy chế lần đầu (xác nhận ngầm) ĐƯỢC; Xác nhận PA trực tiếp vẫn cần Mô tả; Case Progress chưa xác nhận vẫn chặn', () => thu(() => {
+    const tim = (laMt: boolean) => conn.prepare(`SELECT iv.id, sc.owner_user_id own FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
+        JOIN assessment_attempts a ON a.id = sc.attempt_id
+       WHERE iv.preset = 1 AND iv.kind != 'bo_tro' AND iv.confirmed_at IS NULL AND iv.status = 'planned' AND COALESCE(iv.approval_state, '') != 'pending' AND sc.status != 'done' AND sc.tam = 0
+         AND sc.owner_user_id IS NOT NULL AND a.kind ${laMt ? "= 'mock'" : "IN ('progress', 'final')"}
+         AND NOT EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary') ORDER BY iv.id LIMIT 1`).get() as any;
+    const mt = tim(true);
+    assert(mt, 'seed phải có PA quy chế chờ xác nhận của Case MT chưa mô tả');
+    const nguoi = loadPrincipal(mt.own);
+    const kq = { outcome: 'partial', note: 'Ghi thử N128: HV làm đủ bài tự học tuần này', observedOn: TODAY, decision: 'keep', soBuoi: 1 };
+    let chanXn = '';
+    try { sosAuto.xacNhanPaQuyChe(nguoi, mt.id, { description: 'Xác nhận thử' }, { chiGhi: true }); } catch (e: any) { chanXn = String(e?.message ?? e); }
+    assert(/chưa có mô tả/.test(chanXn), `Xác nhận PA trực tiếp phải cần Mô tả Case: ${chanXn}`);
+    cases.updateResult(nguoi, mt.id, kq);
+    const iv = conn.prepare('SELECT status, confirmed_at FROM case_interventions WHERE id = ?').get(mt.id) as any;
+    assert(iv.status === 'started' && !!iv.confirmed_at, `ghi KQ lần đầu = xác nhận ngầm, PA chạy: ${JSON.stringify(iv)}`);
+    const pg = tim(false);
+    if (pg) {
+      let chan = '';
+      try { cases.updateResult(P.admin, pg.id, kq); } catch (e: any) { chan = String(e?.message ?? e); }
+      assert(/Xác nhận Case trước/.test(chan), `Case Progress chưa xác nhận: vẫn chặn — ${chan}`);
+    }
+  }));
 }
