@@ -2373,17 +2373,25 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cvA-v { display: grid; width: 100%; grid-template-columns: auto minmax(0, 1fr) max-content; grid-template-areas: 'lop ai ai' 'ct ct hn'; grid-template-rows: auto auto;
       align-items: baseline; row-gap: 3px; padding: 10px 14px 10px 16px; }
     /* N126 ⑪ (mockup v30 375 `.v.co-pt`): có Phụ trách → chi tiết trải hết bề ngang, Phụ trách + hạn xuống tầng dưới — chi tiết không bị ép 3 tầng. */
-    .cvA-v:has(.cvA-pt) { grid-template-areas: 'lop ai ai' 'ct ct ct' 'pt pt hn'; }
+    /* Chủ SP 03/12 (mockup v30 cuối `.lg5 .v.co-pt`): HAI tầng — Lớp · HV ｜ Phụ trách  /  chi tiết ｜ hạn (trước: ba tầng, dòng cao). */
+    .cvA-v:has(.cvA-pt) { grid-template-areas: 'lop ai pt' 'ct ct hn'; }
+    .cvA-v:has(.cvA-pt) .cvA-pt { justify-self: end; padding-left: 12px; max-width: 45cqi; }
     .cvA-v .cvA-lop { grid-area: lop; white-space: normal; margin-right: 8px; } .cvA-v .cvA-ai { grid-area: ai; display: block; white-space: normal; } .cvA-v .cvA-hn { grid-area: hn; align-self: end; padding-left: 12px; }
     .cvA-v .cvA-ai .cv-nhan, .cvA-v .cvA-ai .cv-dau-nhap { margin-left: 6px; vertical-align: 1px; }
     .cvA-v .cvA-ct { grid-area: ct; justify-self: start; font-size: 13px; max-width: 100%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }   /* HAI-BEN: hai tầng xuống dòng, không "…" cắt chữ */
     .cvA-v .cv-kt { flex-wrap: wrap; row-gap: 3px; }
     .cvA-v .cvA-pt { grid-area: pt; justify-self: start; font-size: 13px; color: var(--text-faint); }
     .cvA-con .cvA-v { grid-template-areas: 'ai ai ai' 'ct ct hn'; }
-    .cvA-con .cvA-v:has(.cvA-pt) { grid-template-areas: 'ai ai ai' 'ct ct ct' 'pt pt hn'; }
+    .cvA-con .cvA-v:has(.cvA-pt) { grid-template-areas: 'ai ai pt' 'ct ct hn'; }
     .cvA-v.cvA-kl { grid-template-areas: 'ai ai ai' 'ct ct hn'; }
-    .cvA-v.cvA-kl:has(.cvA-pt) { grid-template-areas: 'ai ai ai' 'ct ct ct' 'pt pt hn'; }
+    .cvA-v.cvA-kl:has(.cvA-pt) { grid-template-areas: 'ai ai pt' 'ct ct hn'; }
     .cvA-con .cvA-lop { display: none; }
+    /* Chủ SP 03/12 (mockup v30 `.lg5 .con .v`): việc con SOS = MỘT dòng "– tên việc ｜ hạn" (không ô chi tiết trống chiếm một tầng); có Phụ trách thì tầng hai "người ｜". */
+    .cvA-con .cvA-v.cvA-1t { grid-template-areas: 'ai ai hn' 'ct ct ct'; }
+    .cvA-con .cvA-v.cvA-1t:has(.cvA-pt) { grid-template-areas: 'ai ai pt' 'ct ct hn'; }
+    .cvA-con .cvA-v.cvA-1t:has(.cvA-pt) > .cvA-ct[data-trong] { display: block; }
+    .cvA-con .cvA-v.cvA-1t > .cvA-ct[data-trong] { display: none; }
+    .cvA-con .cvA-v.cvA-1t { padding-left: 40px; } .cvA-con .cvA-v.cvA-1t:not(:has(.cvA-pt)) { row-gap: 0; }   /* cấp con thụt vào dưới tên HV của việc chính */
     .cvA-v.cvA-kl .cvA-ai { grid-area: ai; }   /* CV-2: `grid-column: auto` cũ đè vùng ai → tên việc không lớp bị ép vào cột 100px */
     .cvA-di { right: 2px; top: 11px; margin-top: 0; }
   }

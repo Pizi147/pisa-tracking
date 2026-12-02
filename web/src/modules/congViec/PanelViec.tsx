@@ -559,7 +559,7 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
           : !data ? <Skeleton rows={4} />
           /* TUYEN-2 (mockup v27 T5): cột Tuyến (chuỗi chấm + Đang ở) + khay em — chuỗi đi cùng GET Phối hợp lớp (0 request thêm). */
-          : mot ? <div className="rounded-[10px] border px-3" style={{ borderColor: 'var(--line)' }}><BangPhoiHop anHan turns={data.rows} chuoi={null} che={{ loai: 'gvcn', khoa: it.phoiHop?.khoa ?? '', viecId: mot }} chiEm={it.studentId} lop={it.classCode ?? undefined}
+          : mot ? <div className="rounded-[10px] border px-3 [&_[role=row]]:border-b-0" style={{ borderColor: 'var(--line)' }}><BangPhoiHop anHan turns={data.rows} chuoi={null} che={{ loai: 'gvcn', khoa: it.phoiHop?.khoa ?? '', viecId: mot }} chiEm={it.studentId} lop={it.classCode ?? undefined}
               onChanged={() => { reload(); onDaLam(); }} /></div>
           : <BangPhoiHop anHan={!!mot} turns={data.rows} chuoi={mot ? null : data.chuoiTuyen ?? null} che={tvv ? { loai: 'tvv' } : { loai: 'gvcn', khoa: it.phoiHop?.khoa ?? '' }} chiEm={it.studentId} lop={it.classCode ?? undefined}
               onChanged={() => { reload(); onDaLam(); }} />}

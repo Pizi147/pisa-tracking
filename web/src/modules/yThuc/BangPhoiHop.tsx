@@ -120,7 +120,7 @@ export function BangPhoiHop({ turns, che, onChanged, chiEm, lop, anHan = false, 
         {tvv && <span role="columnheader" className="px-2.5">{t('Trao đổi với PH')}</span>}
         <span role="columnheader"><span className="sr-only">{t('Thao tác khác')}</span></span>
       </div>}
-      {can.map((d) => <DongPhoiHop key={d.a.id} d={d} tvv={tvv} gop={!tvv} noi={d.luot.studentId === chiEm} vua={vuaLuu.has(d.a.id)} onChanged={onChanged}
+      {can.map((d) => <DongPhoiHop key={d.a.id} d={d} tvv={tvv} gop={!tvv} noi={!anHan && d.luot.studentId === chiEm} vua={vuaLuu.has(d.a.id)} onChanged={onChanged}
         onVua={(co) => setVuaLuu((x) => { const n = new Set(x); if (co) n.add(d.a.id); else n.delete(d.a.id); return n; })} />)}
     </div>
     </ChuoiCuaLuot.Provider></AnHan.Provider>
