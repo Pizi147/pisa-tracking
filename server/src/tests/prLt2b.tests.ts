@@ -381,7 +381,9 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const r = cuoiSvc.ghiKetLuanFt(P.mbManager, c2, { dat: false, nguyenNhan: 'trung_tam', mon: ['listening'] });   // sau khi đã sang FT
     assert(r.taoCaseTutor === 1 && caseCuaEm(c2, cycleMoi(c2)).length === 1, 'đánh dấu sau khi sang FT phải tạo Case ngay');
     const r2 = cuoiSvc.ghiKetLuanFt(P.mbManager, c2, { dat: true });
-    assert(caseCuaEm(c2, cycleMoi(c2)).length === 1 && /giữ nguyên/.test(r2.luuY), 'đổi sang Đạt không xoá Case, có ghi chú');
+    /* VH3 #5 (PTA chốt 02/12): Case máy tạo chưa có ghi nhận → huỷ theo (đóng `ky_vong_doi`). Trước: giữ + ghi chú "giữ nguyên". */
+    const cs2 = caseCuaEm(c2, cycleMoi(c2));
+    assert(r2.huyCase === 1 && cs2.length === 1 && cs2[0].status === 'done' && cs2[0].system_close_reason === 'ky_vong_doi', `đổi sang Đạt: Case chưa ghi nhận huỷ ${JSON.stringify([r2, cs2.map((c) => [c.status, c.system_close_reason])])}`);
   });
   check('LT2b (5) · điểm Final Test nhập ĐỦ sau khi HV đã chuyển (Q30-4): dòng vẫn chuyển; luật áp ở lộ trình mới, chạy lại không sinh trùng', () => {
     const l = taoLop('FOU', 1);

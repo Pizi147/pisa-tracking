@@ -40,11 +40,14 @@ const TONE = { ok: 'ok', warn: 'warn', bad: 'danger', muted: 'muted' } as const;
  * R2 C11: toast "Đã ghi … · Hoàn tác" — Hoàn tác = về đúng kết luận TRƯỚC (chưa kết luận → `dat: null`; Đạt → `dat: true`; Không đạt → gửi lại nguyên nhân / kỹ năng / phương án).
  * Case Kỳ vọng đã tạo ở lần Không đạt giữ nguyên (máy chủ nói ở `luuY`).
  */
-export function hoanTacKetLuan(toast: ReturnType<typeof useToast>, studentId: number, truoc: CuoiKhoaEm['ketLuanFt'], chu: string, onDoi: () => void) {
+export function hoanTacKetLuan(toast: ReturnType<typeof useToast>, studentId: number, truoc: CuoiKhoaEm['ketLuanFt'], chu: string, onDoi: () => void,
+  /** VH3 #5: bản ghi đảo của lần lưu (máy chủ) — Hoàn tác trả ĐÚNG kết luận + Case Kỳ vọng (cả Case vừa huỷ / vừa tạo); không có thì gửi lại kết luận cũ như trước. */
+  dao?: number | null) {
   const key = `ket-luan-ft-${studentId}`;
   toast.hoanTac(chu, async () => {
     try {
-      await api.put(`/students/${studentId}/ket-luan-ft`, truoc?.dat === true ? { dat: true }
+      if (dao) await api.post('/ky-vong/hoan-tac', { dao });
+      else await api.put(`/students/${studentId}/ket-luan-ft`, truoc?.dat === true ? { dat: true }
         : truoc?.dat === false ? { dat: false, nguyenNhan: truoc.nguyenNhan, mon: truoc.mon, ...(truoc.nguyenNhan === 'hoc_sinh' ? { ghiChu: truoc.ghiChu ?? '' } : {}) }
         : { dat: null });
       invalidate('/students'); invalidate('/cases'); invalidate('/my-work'); onDoi();
@@ -69,9 +72,10 @@ export function KetLuanKhoa({ studentId, studentName, lop, classId, ct, cuoiKhoa
   const danhDauDat = async () => {
     try {
       const truoc = cuoiKhoa.ketLuanFt;
-      await api.put(`/students/${studentId}/ket-luan-ft`, { dat: true });
-      invalidate('/students'); onDoi();
-      hoanTacKetLuan(toast, studentId, truoc, t('Đã ghi: đạt Kỳ vọng'), onDoi);
+      const r: any = await api.put(`/students/${studentId}/ket-luan-ft`, { dat: true });
+      invalidate('/students'); invalidate('/cases'); onDoi();
+      hoanTacKetLuan(toast, studentId, truoc, r?.huyCase ? t('Đã ghi: đạt Kỳ vọng · huỷ {n} Case chưa có ghi nhận', { n: r.huyCase }) : t('Đã ghi: đạt Kỳ vọng'), onDoi, r?.dao);
+      if (r?.luuY) toast.push('info', dich(r.luuY));
     } catch (e: any) { toast.push('error', e.message); }
   };
   return (
@@ -136,7 +140,7 @@ function PanelKhongDat({ studentId, studentName, lop, ct, monTruot, ban, onDong,
         dat: false, nguyenNhan: nn, mon: nn === 'trung_tam' ? mon : [], ...(nn === 'hoc_sinh' ? { ghiChu: ghiChu.trim() } : {}),
       });
       invalidate('/students'); invalidate('/cases'); invalidate('/my-work');
-      hoanTacKetLuan(toast, studentId, ban, r?.taoCaseTutor ? t('Đã ghi — tạo {n} Case', { n: r.taoCaseTutor }) : t('Đã ghi Kỳ vọng'), onXong);
+      hoanTacKetLuan(toast, studentId, ban, r?.taoCaseTutor ? t('Đã ghi — tạo {n} Case', { n: r.taoCaseTutor }) : t('Đã ghi Kỳ vọng'), onXong, r?.dao);
       if (r?.luuY) toast.push('info', dich(r.luuY));
       onXong();
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }

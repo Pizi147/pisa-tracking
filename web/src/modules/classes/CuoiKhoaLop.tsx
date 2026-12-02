@@ -339,12 +339,29 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       const kv = nhom.filter((r) => r.kv && !laNgay(r) && !kq.failed.some((f) => f.studentId === r.e.id));
       const ok = [...kq.ok], failed = [...kq.failed];
       /* Kỳ vọng từng em (máy chủ chốt cả lô trong một tx — một em lỗi không được làm hỏng em khác). */
+      /* VH3 #5: mỗi lần lưu trả bản ghi đảo `dao` — MỘT toast Hoàn tác cho cả lượt (đảo ngược thứ tự); Case máy tạo chưa ghi nhận huỷ theo, Case đã ghi nhận giữ (báo). */
+      const daoKv: number[] = [];
+      let huyKv = 0;
+      const luuYKv: string[] = [];
       for (const r of kv) {
         try {
-          await api.put(`/classes/${classId}/ky-vong`, { dong: [kvDong(r)] });
+          const x: { dao?: number; huyCase?: number; luuY?: string | null } = await api.put(`/classes/${classId}/ky-vong`, { dong: [kvDong(r)] });
+          if (x?.dao) daoKv.push(x.dao);
+          huyKv += x?.huyCase ?? 0;
+          if (x?.luuY) luuYKv.push(x.luuY);
           if (!ok.includes(r.e.id)) ok.push(r.e.id);
         } catch (e: any) { failed.push({ studentId: r.e.id, message: e.message }); const i = ok.indexOf(r.e.id); if (i >= 0) ok.splice(i, 1); }
       }
+      if (daoKv.length) {
+        toast.hoanTac(huyKv ? t('Đã lưu Kỳ vọng {n} HV · huỷ {c} Case chưa có ghi nhận', { n: daoKv.length, c: huyKv }) : t('Đã lưu Kỳ vọng {n} HV', { n: daoKv.length }), async () => {
+          try {
+            for (const d of [...daoKv].reverse()) await api.post('/ky-vong/hoan-tac', { dao: d });
+            invalidate('/cases'); lamMoi();
+            toast.push('ok', t('Đã hoàn tác'));
+          } catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); }
+        }, { key: `ky-vong-${classId}` });
+      }
+      for (const c of luuYKv) toast.push('info', dich(c));
       if (kv.length || rieng.some((r) => r.kv)) invalidate('/cases');
       ketThuc(ok, failed);
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); setTienDo(null); }

@@ -584,7 +584,7 @@ export type Disposition = (typeof DISPOSITIONS)[number];
  * không tính. PA đã xong có kết quả thật trước đó VẪN tính hiệu quả (planning review 22/09, Q7). Lịch sử giữ nguyên.
  * Chữ "lớp thường" thay "Normal" theo đặc tả §2 (không viết "Normal" trên màn).
  */
-export const SYSTEM_CLOSE_REASONS = ['course_ended', 'moved_to_normal', 'moved_to_ft', 'luot_da_huy', 'ket_qua_huy', 'doi_quyet_dinh', 'overall_dat', 'cho_chot_sos', 'ket_thuc_lo_trinh', 'khong_con_hoc_mon', 'luu_tru'] as const;
+export const SYSTEM_CLOSE_REASONS = ['course_ended', 'moved_to_normal', 'moved_to_ft', 'luot_da_huy', 'ket_qua_huy', 'doi_quyet_dinh', 'overall_dat', 'cho_chot_sos', 'ket_thuc_lo_trinh', 'khong_con_hoc_mon', 'luu_tru', 'ky_vong_doi'] as const;
 export type SystemCloseReason = (typeof SYSTEM_CLOSE_REASONS)[number];
 export const SYSTEM_CLOSE_REASON_LABEL: Record<SystemCloseReason, string> = {
   course_ended: t('Học viên kết thúc khoá'),
@@ -606,6 +606,8 @@ export const SYSTEM_CLOSE_REASON_LABEL: Record<SystemCloseReason, string> = {
   khong_con_hoc_mon: t('Không còn học môn'),
   /* Lưu trữ (chủ SP 26/11): em Tạm dừng → Case chưa xong đóng hẳn; Quay lại học không mở lại, Hoàn tác Tạm dừng mở lại. */
   luu_tru: t('Học viên vào Lưu trữ'),
+  /* VH3 #5 (PTA chốt 02/12): Kỳ vọng đầu ra đổi (Không đạt · Trung tâm → Đạt / Học viên / bớt kỹ năng) — Case + PA máy tạo chưa có ghi nhận huỷ theo. */
+  ky_vong_doi: t('Kỳ vọng đầu ra đã đổi'),
 };
 
 /**

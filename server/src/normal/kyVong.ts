@@ -1,6 +1,8 @@
 import { THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, tx } from '../db.ts';
 import { mocThuong, NGUONG_KY_VONG, PERMISSIONS, REGULAR_SKILLS, caseDedupKey, categoryOf, goiYKyVong, ketLuanKyVong, kyNangHuy, kyNangLopDich, programmeOf, tenMon, hanKyGhiKetQua, tuanMuonNhatMt0, type GoiYKyVong, type RegularSkill, soTenViet } from '../../../shared/domain/index.ts';
-import { addDays, badRequest, chuTuDo, forbidden, notFound, nowIso, loi } from '../util.ts';
+import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
+import { HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
+import { closeCasesBySystem } from '../cases/systemClose.ts';
 import { can, classScopeSql, scopeFor, type Principal, type Scope } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
@@ -172,7 +174,7 @@ export function kiemDongKyVong(x: any, ten: string): DongKyVong {
  * PUT "Lưu · n em" — MỘT tx: ghi kết luận cả lô (`lo_trinh_tiep_theo`) rồi tạo Case cho em đã sang FT. Em phải thuộc lớp và có điểm MT0.
  * Đổi kết luận sau khi đã tạo Case → Case cũ GIỮ (người phụ trách tự xử lý), không tạo trùng.
  */
-export function luuKyVong(p: Principal, classId: number, body: any): { luu: number; taoCase: number; boQua: number } {
+export function luuKyVong(p: Principal, classId: number, body: any): { luu: number; taoCase: number; boQua: number; huyCase: number; luuY: string | null } {
   const lop = lopNguon(p, classId);
   const vao: any[] = Array.isArray(body?.dong) ? body.dong : [];
   if (!vao.length) throw badRequest('Chưa có HV nào để lưu.');
@@ -196,9 +198,10 @@ export function luuKyVong(p: Principal, classId: number, body: any): { luu: numb
          ky_vong_mon = excluded.ky_vong_mon, ky_vong_ghi_chu = excluded.ky_vong_ghi_chu, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
     );
     const { tao: taoCase, boQua } = taoCaseKyVong(p, emDaSangFt(dong.filter((d) => !d.dat && em.get(d.sid)!.daChuyen && em.get(d.sid)!.lopFtId).map((d) => ({ ...d, fromClassId: classId, ftClassId: em.get(d.sid)!.lopFtId! }))));
+    const { huy: huyCase, giu } = huyCaseKyVongKhongCon(p.userId, dong);   // VH3 #5
     writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.ky_vong_lop', entityType: 'class', entityId: classId, entityLabel: lop.code,
-      after: { dat: dong.filter((d) => d.dat).length, khongDat: dong.filter((d) => !d.dat).length, taoCase, boQua } });
-    return { luu: dong.length, taoCase, boQua };
+      after: { dat: dong.filter((d) => d.dat).length, khongDat: dong.filter((d) => !d.dat).length, taoCase, boQua, huyCase, giuCase: giu } });
+    return { luu: dong.length, taoCase, boQua, huyCase, luuY: luuYGiuCaseKyVong(giu) };
   });
 }
 
@@ -231,7 +234,7 @@ export function taoCaseKyVong(p: Principal, tatCa: readonly DongCaseKyVong[]): {
   const conn = db();
   const daCo = new Set<string>();
   theoLo([...new Set(ds.map((d) => d.sid))], (lo, ph) => {
-    for (const r of conn.prepare(`SELECT student_id, cycle_id, category FROM sos_cases WHERE origin_kind = 'chuyen_cap' AND title LIKE 'Kỳ vọng đầu ra%' AND student_id IN (${ph})`)
+    for (const r of conn.prepare(`SELECT student_id, cycle_id, category FROM sos_cases WHERE origin_kind = 'chuyen_cap' AND title LIKE 'Kỳ vọng đầu ra%' AND COALESCE(system_close_reason, '') != 'ky_vong_doi' AND student_id IN (${ph})`)
       .all(...lo) as any[]) daCo.add(`${r.student_id}:${r.cycle_id}:${r.category}`);
   });
   type O = { d: DongCaseKyVong; mon: RegularSkill; skill: string; category: string; khoa: string; title: string };
@@ -377,4 +380,92 @@ export function kqdrLopFt(p: Principal, classId: number) {
       dot: [...b.dot].map(([vao, em]) => ({ vao, hienToi: vao < moc ? null : addDays(vao, KQDR_HIEN_NGAY), em })),
     })),
   };
+}
+
+// ------------------------------------------------------------------ VH3 #5 (PTA chốt 02/12): đổi Kỳ vọng → Case máy tạo chưa ghi nhận huỷ theo · Hoàn tác đúng bản ghi
+
+/** Case Kỳ vọng đầu ra (máy tạo từ "Không đạt · Trung tâm", `taoCaseKyVong`). `sc` = bí danh `sos_cases`. */
+const KV_CASE = (sc: string) => `${sc}.origin_kind = 'chuyen_cap' AND ${sc}.title LIKE 'Kỳ vọng đầu ra%'`;
+/**
+ * Case Kỳ vọng CHƯA CÓ GHI NHẬN: chỉ PA Tutor máy gán đang chạy, chưa kết quả / sửa PA / tệp / nguyên nhân / mốc nào ngoài "mở", không việc nối.
+ * Có một trong các thứ đó = đã có người làm → GIỮ, báo người sửa một câu.
+ */
+const KV_CHUA_GHI = (sc: string) => `(NOT EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = ${sc}.id AND (iv.kind != 'tutor' OR iv.status NOT IN ('planned', 'started')))
+  AND (SELECT COUNT(*) FROM case_interventions iv WHERE iv.case_id = ${sc}.id) <= 1
+  AND NOT EXISTS (SELECT 1 FROM case_followups f WHERE f.case_id = ${sc}.id OR f.intervention_id IN (SELECT iv.id FROM case_interventions iv WHERE iv.case_id = ${sc}.id))
+  AND NOT EXISTS (SELECT 1 FROM case_intervention_revisions r WHERE r.case_id = ${sc}.id OR r.intervention_id IN (SELECT iv.id FROM case_interventions iv WHERE iv.case_id = ${sc}.id))
+  AND NOT EXISTS (SELECT 1 FROM attachments t WHERE (t.owner_type = 'sos_case' AND t.owner_id = ${sc}.id)
+    OR (t.owner_type = 'case_intervention' AND t.owner_id IN (SELECT iv.id FROM case_interventions iv WHERE iv.case_id = ${sc}.id)))
+  AND NOT EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = ${sc}.id)
+  AND NOT EXISTS (SELECT 1 FROM case_milestones m WHERE m.case_id = ${sc}.id AND m.kind != 'opened')
+  AND NOT EXISTS (SELECT 1 FROM task_case_links tl WHERE tl.case_id = ${sc}.id)
+  AND NOT EXISTS (SELECT 1 FROM task_students ts WHERE ts.case_id = ${sc}.id OR ts.intervention_id IN (SELECT iv.id FROM case_interventions iv WHERE iv.case_id = ${sc}.id))
+  AND NOT EXISTS (SELECT 1 FROM tasks tk WHERE tk.source_sos_case_id = ${sc}.id)
+  AND NOT EXISTS (SELECT 1 FROM case_sources cs WHERE cs.case_id = ${sc}.id))`;
+
+/**
+ * Kết luận mới của các em → Case Kỳ vọng đang mở mà kết luận mới KHÔNG còn cần (Đạt / Học viên / bỏ kỹ năng đó): chưa ghi nhận → huỷ (đóng hệ thống
+ * `ky_vong_doi`, PA "đã huỷ", không vào Hiệu quả PA); đã ghi nhận → giữ, đếm vào `giu`. Một câu đọc cho cả lô. Trong giao dịch của nơi gọi.
+ */
+export function huyCaseKyVongKhongCon(actor: number | null, ds: readonly Pick<DongKyVong, 'sid' | 'dat' | 'nguyenNhan' | 'mon'>[]): { huy: number; giu: number } {
+  if (!ds.length) return { huy: 0, giu: 0 };
+  const can = new Map(ds.map((d) => [d.sid, new Set(!d.dat && d.nguyenNhan === 'trung_tam' ? d.mon.map((m) => categoryOf(kyNangLopDich(m, true)) ?? kyNangLopDich(m, true)) : [])]));
+  const conn = db();
+  const mo: { id: number; sid: number; category: string; chua: number }[] = [];
+  theoLo([...can.keys()], (lo, ph) => {
+    mo.push(...conn.prepare(`SELECT sc.id, sc.student_id AS sid, sc.category, ${KV_CHUA_GHI('sc')} AS chua FROM sos_cases sc
+      WHERE sc.student_id IN (${ph}) AND sc.status != 'done' AND ${KV_CASE('sc')}
+        AND sc.cycle_id = (SELECT cy.id FROM learning_cycles cy WHERE cy.student_id = sc.student_id AND cy.status = 'active' AND cy.route IS NOT NULL ORDER BY cy.id DESC LIMIT 1)`).all(...lo) as any[]);   // rà #2596 ③: chỉ lộ trình FT đang chạy (như `emDaSangFt`)
+  });
+  const thua = mo.filter((c) => !can.get(c.sid)?.has(c.category));
+  const huy = thua.filter((c) => c.chua);
+  const on = demoToday();
+  for (const sid of new Set(huy.map((c) => c.sid))) {
+    closeCasesBySystem({ actorUserId: actor, studentId: sid, reason: 'ky_vong_doi', on, caseIds: huy.filter((c) => c.sid === sid).map((c) => c.id) });
+  }
+  return { huy: huy.length, giu: thua.length - huy.length };
+}
+
+/** Câu báo người sửa khi còn Case Kỳ vọng đã có ghi nhận (giữ). */
+export const luuYGiuCaseKyVong = (giu: number) => (giu ? `Còn ${giu} Case Kỳ vọng đã có ghi nhận — giữ nguyên, người phụ trách xử lý.` : null);
+
+const LOAI_KY_VONG = 'ky_vong.luu';
+/** Nhóm dòng chụp cho Hoàn tác một lần lưu Kỳ vọng — kết luận (em × lớp nguồn) + Case Kỳ vọng của em và các bảng con chúng đổi. */
+function dongChupKyVong(sids: readonly number[], classIds: readonly number[]): DongChup[] {
+  const q = (n: number) => Array.from({ length: n }, () => '?').join(',');
+  const em = `IN (${q(sids.length)})`;
+  const caseKv = `case_id IN (SELECT id FROM sos_cases WHERE student_id ${em} AND ${KV_CASE('sos_cases')})`;
+  return [
+    { bang: 'lo_trinh_tiep_theo', dk: `student_id ${em}${classIds.length ? ` AND class_id IN (${q(classIds.length)})` : ''}`, args: [...sids, ...classIds], k: 'ca' },
+    { bang: 'sos_cases', dk: `student_id ${em} AND ${KV_CASE('sos_cases')}`, args: [...sids], k: 'ca' },
+    { bang: 'case_interventions', dk: caseKv, args: [...sids], k: 'ca' },
+    { bang: 'case_milestones', dk: caseKv, args: [...sids], k: 'ca' },
+    { bang: 'sos_case_history', dk: caseKv, args: [...sids], k: 'them' },
+    { bang: 'journey_events', dk: `student_id ${em}`, args: [...sids], k: 'them' },
+    { bang: 'notifications', dk: `entity_type = 'sos_case' AND entity_id IN (SELECT id FROM sos_cases WHERE student_id ${em} AND ${KV_CASE('sos_cases')})`, args: [...sids], k: 'them' },
+  ];
+}
+/** Chạy một lần lưu Kỳ vọng có bản ghi đảo (`dao`). `doiTuong` = lớp (panel) hoặc HV (hồ sơ) — chỉ để tra lại. */
+export function voiHoanTacKyVong<T extends object>(p: Principal, doiTuong: { bang: 'classes' | 'students'; id: number }, sids: readonly number[], classIds: readonly number[], fn: () => T): T & { dao?: number } {
+  if (!sids.length) return fn();
+  const conn = db();
+  return tx(() => {
+    const { kq, g } = chayCoChup(conn, dongChupKyVong(sids, classIds), fn);
+    if (g.rong) return kq;
+    return { ...kq, dao: luuGhiDao(conn, { loai: LOAI_KY_VONG, bang: doiTuong.bang, id: doiTuong.id, nguoi: p.userId, ghi: g }) };
+  });
+}
+/** POST /ky-vong/hoan-tac { dao } — chỉ người đã lưu, trong `HOAN_TAC_PHUT` phút; đổi tiếp sau đó → 409 (`daoLai`). */
+export function hoanTacKyVong(p: Principal, daoVao: unknown) {
+  const conn = db();
+  const g = conn.prepare('SELECT * FROM ghi_dao WHERE id = ? AND loai = ?').get(Number(daoVao), LOAI_KY_VONG) as BanGhiDao | undefined;
+  if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
+  if (g.nguoi !== p.userId) throw loi(403, 'Chỉ người vừa lưu Kỳ vọng hoàn tác được.');
+  if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw loi(409, 'Đã quá {n} phút — sửa Kỳ vọng trực tiếp.', { n: HOAN_TAC_PHUT });
+  tx(() => {
+    conn.pragma('defer_foreign_keys = ON');
+    daoLai(conn, g, p.userId);
+    writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.ky_vong_hoan_tac', entityType: g.bang === 'classes' ? 'class' : 'student', entityId: g.doi_tuong_id, after: { dao: g.id } });
+  });
+  return { ok: true as const };
 }

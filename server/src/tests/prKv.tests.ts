@@ -165,6 +165,31 @@ export async function runPrKvTests(t: YThucTestKit) {
     assert(r2.taoCase === 0 && caseKv(B).length === 2, `lưu lại: ${JSON.stringify(r2)}`);
   });
 
+  check('KV5b · VH3 #5: B Không đạt · TT (W S) → Đạt: Case W máy tạo chưa ghi nhận HUỶ (đóng `ky_vong_doi`, PA huỷ), Case S đã có ghi nhận GIỮ + báo; Hoàn tác `dao` trả DB y như trước; người khác 403', () => {
+    const cs = caseKv(B);
+    const w = cs.find((c) => c.category === 'writing2'), s = cs.find((c) => c.category === 'speaking');
+    conn.prepare(`INSERT INTO case_milestones (case_id, kind, occurred_on, note, created_by, created_at) VALUES (?, 'ghi_chu', ?, 'GV đã gặp HV', ?, ?)`).run(s.id, '2026-09-14', GV[3], '2026-09-14T03:00:00Z');
+    const BO = new Set(['audit_logs', 'ghi_dao', 'demo_config']);
+    const bang = (all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`) as any[]).map((r) => r.name as string).filter((b) => !BO.has(b));
+    const chup = () => new Map(bang.map((b) => [b, JSON.stringify(all(`SELECT rowid AS __r, * FROM "${b}" ORDER BY rowid`))]));
+    const truoc = chup();
+    const r: any = kv.voiHoanTacKyVong(P.mbManager, { bang: 'classes', id: ele }, [B], [ele], () => kv.luuKyVong(P.mbManager, ele, { dong: [{ sid: B, dat: true }] }));
+    const w2 = get('SELECT status, system_close_reason FROM sos_cases WHERE id = ?', w.id), s2 = get('SELECT status FROM sos_cases WHERE id = ?', s.id);
+    assert(r.huyCase === 1 && w2.status === 'done' && w2.system_close_reason === 'ky_vong_doi' && paCua(w.id).every((x: any) => x.status === 'cancelled'), `W huỷ: ${JSON.stringify([r, w2, paCua(w.id)])}`);
+    assert(s2.status !== 'done' && /Còn 1 Case Kỳ vọng đã có ghi nhận/.test(r.luuY ?? ''), `S giữ + báo: ${JSON.stringify([s2, r.luuY])}`);
+    assert(r.dao && maLoi(() => kv.hoanTacKyVong(P.cpManager, r.dao))?.status === 403, 'người khác 403');
+    kv.hoanTacKyVong(P.mbManager, r.dao);
+    const khac = bang.filter((b) => truoc.get(b) !== chup().get(b));
+    assert(!khac.length, `Hoàn tác còn khác: ${khac.join(', ')}`);
+    /* rà #2596 ①: Không đạt · TT → Đạt (huỷ) → Không đạt lại → tạo lại Case + PA Tutor (Case huỷ `ky_vong_doi` không chặn). */
+    const r1: any = kv.luuKyVong(P.mbManager, ele, { dong: [{ sid: B, dat: true }] });
+    assert(r1.huyCase === 1, `Đạt huỷ W: ${JSON.stringify(r1)}`);
+    const r3: any = kv.luuKyVong(P.mbManager, ele, { dong: [{ sid: B, dat: false, nguyenNhan: 'trung_tam', mon: ['writing', 'speaking'] }] });
+    const wMoi = caseKv(B).filter((c) => c.category === 'writing2' && c.status !== 'done');
+    assert(r3.taoCase === 1 && wMoi.length === 1 && wMoi[0].id !== w.id && paCua(wMoi[0].id).length === 1 && paCua(wMoi[0].id)[0].kind === 'tutor', `Không đạt lại → Case W mới + PA Tutor: ${JSON.stringify([r3, wMoi])}`);
+    conn.prepare(`DELETE FROM case_milestones WHERE case_id = ? AND kind = 'ghi_chu'`).run(s.id);
+  });
+
   check('KV6 · C có MT0 trượt → Học viên có phương án: KHÔNG Case (N17); hết HV → dòng việc mất', () => {
     diemMt0(C, { L: 4, R: 4, W: 4, S: 4.5 });
     kv.luuKyVong(P.mbManager, ele, { dong: [{ sid: C, dat: false, nguyenNhan: 'hoc_sinh', mon: ['listening', 'reading'], lyDo: 'Nghỉ 5 buổi cuối khoá' }] });

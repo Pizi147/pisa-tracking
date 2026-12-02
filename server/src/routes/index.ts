@@ -3374,13 +3374,22 @@ api.get('/classes/:id/ky-vong', requireAuth, wrap((req) => {
 }));
 api.put('/classes/:id/ky-vong', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return kyVongSvc.luuKyVong(principalOf(req), pInt(req, 'id'), req.body ?? {});
+  const p = principalOf(req), id = pInt(req, 'id');
+  /* VH3 #5: lần lưu có bản ghi đảo `dao` — Hoàn tác trả kết luận + Case Kỳ vọng đúng như trước. */
+  const sids = (Array.isArray(req.body?.dong) ? req.body.dong : []).map((x: any) => Number(x?.sid)).filter((x: number) => Number.isInteger(x) && x > 0);
+  return kyVongSvc.voiHoanTacKyVong(p, { bang: 'classes', id }, sids.slice(0, 500), [id], () => kyVongSvc.luuKyVong(p, id, req.body ?? {}));
+}));
+/** VH3 #5: Hoàn tác một lần lưu Kỳ vọng (`dao` của PUT ky-vong / ket-luan-ft) — chỉ người lưu, trong HOAN_TAC_PHUT phút. */
+api.post('/ky-vong/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return kyVongSvc.hoanTacKyVong(principalOf(req), req.body?.dao);
 }));
 
 /** PR-LT2b (T49): Quản lý đánh dấu Đạt / Không đạt kỳ vọng đầu ra của em BE/ELE lên FT. Chỉ `request.approve` (máy chủ kiểm lại). */
 api.put('/students/:id/ket-luan-ft', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return cuoiKhoaSvc.ghiKetLuanFt(principalOf(req), pInt(req, 'id'), req.body ?? {});
+  const p = principalOf(req), sid = pInt(req, 'id');
+  return kyVongSvc.voiHoanTacKyVong(p, { bang: 'students', id: sid }, [sid], [], () => cuoiKhoaSvc.ghiKetLuanFt(p, sid, req.body ?? {}));   // VH3 #5: `dao`
 }));
 
 /** PR-LT2b (M-05): ghi / sửa Mini Test ngoài form Ghi kết quả cuối (sửa: chỉ Quản lý, có lý do). */
