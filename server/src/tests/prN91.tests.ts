@@ -183,6 +183,16 @@ export async function runPrN91Tests(t: any) {
     }
   }));
 
+  check('N139 · gộp: dòng SOS của HV nuốt việc con của người khác (Meeting, việc có phoiHopId, việc con đã giao) — MỘT dòng mỗi HV; không có dòng SOS thì việc đứng riêng; việc khác của HV giữ', () => {
+    const v = (key: string, o: Record<string, unknown> = {}) => ({ key, ownerId: 9, tieuDe: key, studentId: 5, attemptId: null, ...o });
+    const ds = [v('sos_cha:11', { attemptId: 11, ownerId: 7 }), v('meeting_xep_lich:3', { phoiHopId: 30 }), v('bao-ph:4', { phoiHopId: 31 }), v('phoi_hop_viec:2', { chaSos: 11, ownerId: 7 }), v('vi_pham:1')];
+    const r = d.longViecConSos(ds);
+    assert(JSON.stringify(r.map((x: any) => x.key)) === JSON.stringify(['sos_cha:11', 'vi_pham:1']), `dòng: ${JSON.stringify(r.map((x: any) => x.key))}`);
+    assert(r[0].con.length === 3 && d.donViDem(r).length === 2, `con ${r[0].con.length} · đếm ${d.donViDem(r).length}`);
+    const le = d.longViecConSos(ds.slice(1));
+    assert(le.length === 4, 'không dòng SOS (vd BPXL "Của tôi") → việc đứng riêng');
+  });
+
   check('N91-6 · migrate prN91: lượt SOS đang chạy (Trao đổi gia đình chờ N78, Meeting chưa xác nhận) → việc TVV + hai phần Meeting sinh; chạy lại không nhân đôi, không đụng việc đã có', () => thu(() => {
     const l = lenSos();
     /* Dựng lại trạng thái trước N91: chưa có việc TVV / phần Meeting. */
