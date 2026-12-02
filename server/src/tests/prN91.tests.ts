@@ -10,6 +10,7 @@ export async function runPrN91Tests(t: any) {
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const ph: any = await import('../yThuc/phoiHop.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
+  const nodeFsN139: any = await import('node:fs');
   const casesMod: any = await import('../cases/cases.ts');
   const cha: any = await import('../yThuc/sosCha.ts');
   const giao: any = await import('../worklist/giaoViec.ts');
@@ -124,7 +125,10 @@ export async function runPrN91Tests(t: any) {
       const w = myWork(p, {}) as any;
       const cha = w.dong.find((x: any) => x.key === `sos_cha:${l.id}`);
       assert(cha?.con?.some((c: any) => c.key === `phoi_hop_viec:${l.gm.id}`), `việc con của GVCN lồng dưới việc chính: ${JSON.stringify(cha?.con?.map((c: any) => c.key))}`);
-      assert(d.donViDem([cha]).length === cha.con.length, 'đếm theo việc con, không cộng thêm việc chính');
+      assert(d.donViDem([cha]).length === 1, 'N139: việc chính SOS = MỘT dòng, đếm MỘT (việc con không cộng)');
+      /* N139 (chủ SP 03/12): web không vẽ dòng việc con lồng dưới việc chính SOS — ô chi tiết gọn "MTn · W… · a/b"; badge / chuông đếm theo dòng (`donViDem`). */
+      const web = nodeFsN139.readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
+      assert(web.includes('{con && mo && !laCha && (') && !web.includes("t('Bạn: {viec}'"), 'web còn lồng dòng việc con SOS / còn "Bạn: …" (chủ SP: gọn)');
     }
     ph.confirmCoordination(p, l.gm.id, { performedOn: TODAY, note: 'Đã meeting với em' });
     ph.confirmCoordination(p, l.cx.id, { performedOn: TODAY, note: 'Cần họp CX với em' });
@@ -178,6 +182,16 @@ export async function runPrN91Tests(t: any) {
       assert(cd.sosCha.xong === t2.xong && cd.sosCha.tong === t2.tong, `dòng SOS ở Case ${cd.sosCha.xong}/${cd.sosCha.tong} ≠ Tuyến ${t2.xong}/${t2.tong}`);
     }
   }));
+
+  check('N139 · gộp: dòng SOS của HV nuốt việc con của người khác (Meeting, việc có phoiHopId, việc con đã giao) — MỘT dòng mỗi HV; không có dòng SOS thì việc đứng riêng; việc khác của HV giữ', () => {
+    const v = (key: string, o: Record<string, unknown> = {}) => ({ key, ownerId: 9, tieuDe: key, studentId: 5, attemptId: null, ...o });
+    const ds = [v('sos_cha:11', { attemptId: 11, ownerId: 7 }), v('meeting_xep_lich:3', { phoiHopId: 30 }), v('bao-ph:4', { phoiHopId: 31 }), v('phoi_hop_viec:2', { chaSos: 11, ownerId: 7 }), v('vi_pham:1')];
+    const r = d.longViecConSos(ds);
+    assert(JSON.stringify(r.map((x: any) => x.key)) === JSON.stringify(['sos_cha:11', 'vi_pham:1']), `dòng: ${JSON.stringify(r.map((x: any) => x.key))}`);
+    assert(r[0].con.length === 3 && d.donViDem(r).length === 2, `con ${r[0].con.length} · đếm ${d.donViDem(r).length}`);
+    const le = d.longViecConSos(ds.slice(1));
+    assert(le.length === 4, 'không dòng SOS (vd BPXL "Của tôi") → việc đứng riêng');
+  });
 
   check('N91-6 · migrate prN91: lượt SOS đang chạy (Trao đổi gia đình chờ N78, Meeting chưa xác nhận) → việc TVV + hai phần Meeting sinh; chạy lại không nhân đôi, không đụng việc đã có', () => thu(() => {
     const l = lenSos();

@@ -2419,6 +2419,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cv-dau-nhap { display: inline-block; flex: none; width: 14px; height: 14px; border: 2px dashed var(--warn); border-radius: 50%; }
   /* Chi tiết (mockup `.kt`): tên ngắn · lượt đậm · tuần mờ chữ số · ô kỹ năng. */
   .cv-kt { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; vertical-align: middle; }
+  .cv-kt .cv-tuan, .cv-kt .cv-them { white-space: nowrap; }
   .cv-ten-viec, .cv-them { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .cv-ten-viec { color: var(--text); }
   .cv-luot { font-weight: 600; color: var(--text); }

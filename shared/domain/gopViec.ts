@@ -246,7 +246,9 @@ export function tachViec(it: { tieuDe: string; actionLabel: string; group: strin
 
 /** YT-3 (N91 một mô hình): dòng việc chính "SOS · {HV}" (`sos_cha:{lượt}`). */
 export const laChaSos = (it: { key?: unknown }): boolean => String(it.key ?? '').startsWith('sos_cha:');
-type ViecSos = { key: string; ownerId: number | null; attemptId?: number | null; chaSos?: number; ten?: string; tieuDe: string; con?: unknown };
+type ViecSos = { key: string; ownerId: number | null; attemptId?: number | null; chaSos?: number; ten?: string; tieuDe: string; con?: unknown; studentId?: number | null; phoiHopId?: number | null };
+/** N139: việc con SOS của người KHÁC người giữ việc chính (phần Meeting, việc TVV phối hợp, việc con đã giao) — gộp vào dòng SOS của HV khi dòng đó có trong danh sách ("Tất cả" / "Của GV"). */
+const laConSosNguoiKhac = (x: ViecSos): boolean => x.key.startsWith('meeting_') || x.key.startsWith('phoi_hop_viec:') || x.phoiHopId != null;
 /**
  * YT-3 (N91): lồng việc con Phối hợp SOS (`phoi_hop_viec:` có `chaSos` = lượt) vào dòng việc chính `sos_cha:{lượt}` CÙNG người giữ — `con` của dòng (đếm theo việc con —
  * `donViDem`, không nhân đôi). Không thấy việc chính (đã Hoàn thành tay, khác người giữ) → việc con đứng riêng. Dòng việc chính là BẢN SAO (danh sách phẳng giữ nguyên).
@@ -255,10 +257,14 @@ type ViecSos = { key: string; ownerId: number | null; attemptId?: number | null;
 export function longViecConSos<T extends ViecSos>(ds: readonly T[]): T[] {
   const cha = new Set(ds.filter(laChaSos).map((x) => `${x.attemptId}|${x.ownerId}`));
   if (!cha.size) return [...ds];
+  /* N139 (chủ SP 03/12): MỘT HV × lượt SOS = MỘT dòng — việc con của người khác (Meeting, TVV, việc đã giao) cùng HV cũng gộp vào dòng SOS (không hiện, `con` để đếm "Bạn"). */
+  const chaHv = new Map(ds.filter(laChaSos).map((x) => [x.studentId, `${x.attemptId}|${x.ownerId}`] as const));
   const con = new Map<string, ConGop<T>[]>();
   const out = ds.filter((x) => {
-    const k = `${x.chaSos}|${x.ownerId}`;
-    if (!x.key.startsWith('phoi_hop_viec:') || x.chaSos == null || !cha.has(k)) return true;
+    if (laChaSos(x)) return true;
+    const k = x.key.startsWith('phoi_hop_viec:') && x.chaSos != null && cha.has(`${x.chaSos}|${x.ownerId}`) ? `${x.chaSos}|${x.ownerId}`
+      : x.studentId != null && laConSosNguoiKhac(x) ? chaHv.get(x.studentId) : undefined;
+    if (!k) return true;
     (con.get(k) ?? con.set(k, []).get(k)!).push({ ...x, conTen: x.ten ?? x.tieuDe, conPhu: '' });
     return false;
   });
