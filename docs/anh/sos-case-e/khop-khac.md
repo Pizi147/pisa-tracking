@@ -5,6 +5,7 @@ Luồng C (gop-y-gv-ghi-chu.md): GVCN mở việc chính SOS cần thấy Case /
 ## Bảng truy vết khung → thành phần → ảnh
 | Khung | Thành phần web | Ảnh | KHỚP / KHÁC |
 |---|---|---|---|
+| e1 (gập — chủ SP 03/12) | `KhoiCasePa` dòng tiêu đề | cap-e1-gap-1440 · cap-e1-gap-375 | KHÁC có lý do (chủ SP xem #2660: "danh sách case cần được collapse sẵn, có thể mở ra"): GẬP SẴN một dòng "Case & phương án · n kỹ năng · MTn · SOS n" + tóm tắt trạng thái ("2 chờ mô tả Case · 1 đang chạy") + chevron; nhớ mở / gập theo trình duyệt (như N60) |
 | e1 | `KhoiCasePa` (congViec/KhoiCasePa.tsx) sau Mô tả, trước Kết quả trong `PanelViecChinhSos` | cap-e1-1440 · cap-e1-375 | KHỚP: tiêu đề "Case & phương án · n kỹ năng · lượt", 4 cột Kỹ năng (−thiếu đỏ) · Nguyên nhân · Phương án · Trạng thái (vòng nét đứt / chấm / ✓ + chữ N131), chevron |
 | e1b | dòng bung tại chỗ | cap-e1b-1440 · cap-e1b-375 | KHỚP: Điểm / kỳ vọng · Mô tả · Phương án + "Mở Case {kỹ năng} ›" (Case trong panel, ‹ về SOS). KHÁC nhỏ: chưa có "MT trước" + dòng "Việc tiếp · người · hạn" → [XM] |
 | e2 | `NganCase` dòng `sos-dong` dưới khối Phụ trách · Hạn (`dauKhoi.sau`) | cap-e2-1440 · cap-e2-375 | KHỚP: "SOS n · MTn W… · Phối hợp · Xong a/b ›"; mở từ việc chính → bấm = ‹ về SOS. KHÁC: hàng chip kỹ năng "Listening · Reading · Writing" đổi Case trong panel → [XM] |

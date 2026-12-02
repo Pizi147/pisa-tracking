@@ -5,6 +5,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import type { CaseLuot } from '../yThuc/kieu.ts';
 
 /** E1 (mockup v33 e1): panel việc chính mở Case tại chỗ — view `case-{id}` trong ngăn xếp panel việc (‹ về việc chính). Null = nơi không hỗ trợ (chỉ xem). */
+const KHOA_MO = 'pisa-cpa-mo';
 export const MoCaseTaiCho = createContext<((caseId: number) => void) | null>(null);
 
 /* N131 ④: MỘT bộ chữ trạng thái Case / PA. Dấu nhìn kèm chữ: vòng nét đứt = chờ · chấm đặc = đang chạy · ✓ = xong. */
@@ -23,10 +24,20 @@ const TT: Record<CaseLuot['trangThai'], { chu: () => string; dau: 'cho' | 'dang'
 export function KhoiCasePa({ cases, nhanLuot }: { cases: CaseLuot[]; /** "W4 NOV MT2" — chữ mờ cạnh tiêu đề. */ nhanLuot: string | null }) {
   const moCase = useContext(MoCaseTaiCho);
   const [mo, setMo] = useState<number | null>(null);
+  /* Chủ SP 03/12 (xem #2660): khối GẬP SẴN một dòng; mở ra để các bộ phận cùng xem GV định làm gì — nhớ gập / mở theo trình duyệt (như N60). */
+  const [moKhoi, setMoKhoi] = useState(() => { try { return localStorage.getItem(KHOA_MO) === '1'; } catch { return false; } });
+  const doiKhoi = () => { const v = !moKhoi; setMoKhoi(v); try { if (v) localStorage.setItem(KHOA_MO, '1'); else localStorage.removeItem(KHOA_MO); } catch { /* không lưu được: lần sau gập */ } };
   if (!cases.length) return null;
+  const dem = (k: CaseLuot['trangThai']) => cases.filter((c) => c.trangThai === k).length;
+  const tom = (['cho_mo_ta', 'cho_xac_nhan', 'dang', 'xong'] as const).filter((k) => dem(k)).map((k) => { const c = TT[k].chu(); return `${dem(k)} ${c.charAt(0).toLowerCase()}${c.slice(1)}`; }).join(' · ');
   return (
-    <div className="cpa-bo"><section className="cpa" aria-label={t('Case và phương án')}>
-      <div className="cpa-dau"><h4>{t('Case & phương án')}</h4><span className="text-dim">{[t('{n} kỹ năng', { n: cases.length }), nhanLuot].filter(Boolean).join(' · ')}</span></div>
+    <div className="cpa-bo"><section className={`cpa ${moKhoi ? '' : 'gap'}`} aria-label={t('Case và phương án')}>
+      <button type="button" className="cpa-dau" aria-expanded={moKhoi} onClick={doiKhoi}>
+        <h4>{t('Case & phương án')}</h4><span className="text-dim">{[t('{n} kỹ năng', { n: cases.length }), nhanLuot].filter(Boolean).join(' · ')}</span>
+        <span className="cpa-tom">{tom}</span>
+        <svg className="chev" viewBox="0 0 12 12" aria-hidden><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+      </button>
+      {moKhoi && <>
       <div className="cpa-cot" aria-hidden><span>{t('Kỹ năng')}</span><span>{t('Nguyên nhân')}</span><span>{t('Phương án')}</span><span>{t('Trạng thái')}</span><span /></div>
       {cases.map((c) => {
         const bung = mo === c.id;
@@ -59,6 +70,7 @@ export function KhoiCasePa({ cases, nhanLuot }: { cases: CaseLuot[]; /** "W4 NOV
           </div>
         );
       })}
+      </>}
     </section></div>
   );
 }
