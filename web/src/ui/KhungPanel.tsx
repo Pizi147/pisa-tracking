@@ -190,6 +190,8 @@ export type DuongCha = { nhan: string; onClick: (() => void) | null };
 export const BaoDuongCha = createContext<((d: DuongCha | null) => void) | null>(null);
 /** N137: thân panel đưa thao tác ít dùng (vd "Thêm việc con") lên ⋯ đầu panel — `null` = gỡ. Ngoài panel (không khung) → null: nơi gọi tự vẽ nút như cũ. */
 export const BaoMucDau = createContext<((key: string, m: MucMenu | null) => void) | null>(null);
+/** CV-CHUNG PR3 (N126 ⑯): mục ⋯ do NƠI MỞ panel gửi (Đang theo dõi: "Bỏ theo dõi") — panel ngoài cùng gộp vào ⋯ của nó; panel lồng bên trong không nhận lại. */
+export const MucDauNgoai = createContext<readonly MucMenu[] | null>(null);
 /** GD-6 (mockup ② K2 `.dem-pn`): panel việc mở từ chip "Việc cần làm" — "i / n" trong các việc cùng loại ở lớp, đứng trước ✕ (dòng loại việc). */
 export const DemViecPanel = createContext<{ i: number; n: number; nhan: string } | null>(null);
 
@@ -279,7 +281,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     const { [key]: _bo, ...con } = cu;
     return con;
   }), []);
-  const mucThem = useMemo(() => Object.values(mucDau), [mucDau]);
+  const mucNgoai = useContext(MucDauNgoai);
+  const mucThem = useMemo(() => [...Object.values(mucDau), ...(mucNgoai ?? [])], [mucDau, mucNgoai]);
   const boc = useContext(BocThanPanel);
   const children = boc && !quayLaiRieng ? boc(thanGoc) : thanGoc;
   /* GD-4d (⑤ H5): tên bậc trong tiêu đề panel viết hoa, viết đủ (panel là nơi quyết) — chuỗi máy chủ "Trao đổi với PH · Report 1" → "REPORT 1". */
@@ -486,7 +489,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
         {/* AUDIT-LOI F06: luật cuộn theo loại khung. Nổi: thân cuộn riêng, chặn cuộn xuyên xuống nền. Tại chỗ: cuộn riêng khi bị giới hạn cao (lg),
             hết thì cuộn tiếp trang. Trong cột: cao theo nội dung, không cuộn riêng — `overscroll-contain` trên khung không cuộn được vẫn nuốt
             bánh xe chuột, trỏ vào Case là trang đứng yên. */}
-        <div id={vungTab?.id} role={vungTab ? 'tabpanel' : undefined} aria-label={vungTab?.nhan} className={`pn-than min-h-0 flex-1 ${trongThe || la720 ? 'px-0' : 'px-4 sm:px-5'} ${trongCot ? 'pb-1' : taiCho ? 'pb-4 overflow-y-auto' : la720 ? 'overflow-y-auto overscroll-contain' : 'pb-4 overflow-y-auto overscroll-contain'}`}>{cvNgoai?.dai && <div className="pt-3">{cvNgoai.dai}</div>}<BocThanPanel.Provider value={null}><BaoDuongCha.Provider value={setDuongCha}><BaoMucDau.Provider value={baoMucDau}><BaoSuaPanel.Provider value={baoSua}>{children}</BaoSuaPanel.Provider></BaoMucDau.Provider></BaoDuongCha.Provider></BocThanPanel.Provider></div>
+        <div id={vungTab?.id} role={vungTab ? 'tabpanel' : undefined} aria-label={vungTab?.nhan} className={`pn-than min-h-0 flex-1 ${trongThe || la720 ? 'px-0' : 'px-4 sm:px-5'} ${trongCot ? 'pb-1' : taiCho ? 'pb-4 overflow-y-auto' : la720 ? 'overflow-y-auto overscroll-contain' : 'pb-4 overflow-y-auto overscroll-contain'}`}>{cvNgoai?.dai && <div className="pt-3">{cvNgoai.dai}</div>}<BocThanPanel.Provider value={null}><BaoDuongCha.Provider value={setDuongCha}><BaoMucDau.Provider value={baoMucDau}><BaoSuaPanel.Provider value={baoSua}><MucDauNgoai.Provider value={null}>{children}</MucDauNgoai.Provider></BaoSuaPanel.Provider></BaoMucDau.Provider></BaoDuongCha.Provider></BocThanPanel.Provider></div>
         {chan?.v3 && (
           /* Tại chỗ ở 375 (thẻ trong `main` cuộn): chân dính đáy, sát trên thanh điều hướng dưới — mép dính tính từ đệm `pb-20` (80 px) của `main`,
              thanh dưới cao 57 px + vùng an toàn → lùi 23 px. */
