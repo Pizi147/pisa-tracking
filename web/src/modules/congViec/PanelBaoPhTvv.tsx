@@ -250,7 +250,9 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   /* PTA rà #2428: bối cảnh máy điền (nội dung nguồn · ghi chú GVCN) là "Mô tả việc con" mặc định — không khối Máy điền sẵn riêng. */
   const moTaMd = moi ? [v.nguonTvv ? v.boiCanh.noiDung : null, v.tinhHinhId == null && !laMeeting && v.boiCanh.ghiChu ? `GVCN: ${v.boiCanh.ghiChu}` : null].filter(Boolean).join('\n') || null : null;
   /* PTA rà #2428: việc con kiểu mới — phụ huynh gọn một dòng ngay dưới Mô tả việc con. N126 ⑱ (chủ SP): bỏ nút / icon gọi PH — số là chữ. */
-  const phGon = moi && (ph.ten || ph.sdt) ? (
+  /* Chủ SP 03/12: việc con SOS không dòng Phụ huynh / SĐT (hồ sơ HV vẫn có). */
+  const conSos = !!gv.g?.viecChinh;
+  const phGon = moi && !conSos && (ph.ten || ph.sdt) ? (
     <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-dim">{t('Phụ huynh')}
       {ph.ten && <b className="font-semibold text-[color:var(--text)]">{ph.ten}{ph.quanHe ? ` (${ph.quanHe})` : ''}</b>}
       {ph.sdt && <span className="tabular-nums text-[color:var(--text)]">{sdtDoc(ph.sdt)}</span>}
@@ -331,7 +333,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
           [t('Ghi chú GVCN'), v.tinhHinhId == null && !laMeeting && v.boiCanh.ghiChu ? <span className="font-normal">
             <ChuDich chu={v.boiCanh.ghiChu} nguon={v.boiCanh.xuLyId ? { bang: 'discipline_measures', id: v.boiCanh.xuLyId, cot: 'note' } : null} /></span> : null],
           /* NHẸ HƠN PR-2b (v23 P1 `.ph`): MỘT dòng "Phụ huynh  Tên (mẹ) · số" — dữ liệu sẵn trong GET panel, không thêm câu; thiếu tên thì chỉ số. N126 ⑱: không nút gọi. */
-          [t('Phụ huynh'), ph.ten || ph.sdt ? <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          [t('Phụ huynh'), !conSos && (ph.ten || ph.sdt) ? <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {ph.ten && <b className="font-semibold">{ph.ten}{ph.quanHe ? ` (${ph.quanHe})` : ''}</b>}
             {ph.sdt && <span className="tabular-nums">{sdtDoc(ph.sdt)}</span>}
           </span> : null],
