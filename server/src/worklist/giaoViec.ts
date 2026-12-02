@@ -1090,7 +1090,7 @@ export type KhoiGiaoViec = {
   /** CV-M2 (N112): số việc con còn mở — việc đã Hoàn thành hiện "còn n việc con". */
   conMo: number;
   /** Phần Meeting (loai meeting). */
-  meeting?: { phan: PhanMeeting; ten: string; phoiHopId: number; trangThai: 'mo' | 'xong' | 'bo'; ngayGio: string | null; ketQua: string | null;
+  meeting?: { phan: PhanMeeting; ten: string; phoiHopId: number; /** Chủ SP 03/12: Meeting CX/GĐCN có PH (`cx_meeting_family`) — false = họp với HV. */ coPh: boolean; trangThai: 'mo' | 'xong' | 'bo'; ngayGio: string | null; ketQua: string | null;
     xongBoi: string | null; xongLuc: string | null; nhapHoBoi: string | null; coTheLam: boolean;
     /** PTA 30/11: họp đã huỷ (lý do · ai · lúc) · được Huỷ họp / Khôi phục họp. */ huy: { lyDo: string | null; nguoi: string | null; luc: string } | null; coTheHuy: boolean; coTheKhoiPhuc: boolean };
 };
@@ -1227,7 +1227,7 @@ export function xemGiaoViec(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
     quanViecCon: v.mo && (v.phuTrach.includes(p.userId) || quanLyVanHanh(p, { branchId: v.branchId })),
     lichSu: lan.map((l) => ({ truong: l.truong, cu: l.cu ?? null, moi: l.moi ?? null, cuTen: l.truong === 'mo_ta' || l.truong === 'khan' ? null : tenSo(l.cu), moiTen: l.truong === 'mo_ta' || l.truong === 'khan' ? null : tenSo(l.moi),   /* VH-1b: mô tả "12" không phải id người */ nguoi: l.nguoi ?? null, luc: l.luc })),
     ...(loai === 'meeting' ? { meeting: {
-      phan: r.phan, ten: TEN_PHAN[r.phan as PhanMeeting], phoiHopId: r.phoi_hop_id, trangThai: r.trang_thai, ngayGio: r.ngay_gio ?? null, ketQua: r.ket_qua ?? null,
+      phan: r.phan, ten: TEN_PHAN[r.phan as PhanMeeting], phoiHopId: r.phoi_hop_id, coPh: r.kind === 'cx_meeting_family', trangThai: r.trang_thai, ngayGio: r.ngay_gio ?? null, ketQua: r.ket_qua ?? null,
       xongBoi: r.xong_boi ? tenCua.get(r.xong_boi) ?? null : null, xongLuc: r.xong_luc ?? null, nhapHoBoi: r.nhap_ho_boi ? tenCua.get(r.nhap_ho_boi) ?? null : null,
       coTheLam: r.trang_thai !== 'bo' && coTheLamMeeting(p, v),
       /* PTA 30/11: Huỷ họp (chưa có Kết quả meeting) · Khôi phục họp (phần đang bỏ vì huỷ — lần ghi mới nhất `huy_hop`). */
