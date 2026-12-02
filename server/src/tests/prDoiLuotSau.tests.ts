@@ -1,0 +1,123 @@
+/**
+ * GÓP Ý GV 03/12 mục F (chủ SP duyệt `docs/superpowers/specs/2026-12-03-gop-y-gv-design.md`) — DỜI LƯỢT MT KÉO LƯỢT SAU:
+ * hộp dời lượt có tick "Dời các lượt sau cùng số tuần" (`doiSau` = số tuần). Lượt sau cùng HV × lộ trình CHƯA có điểm dịch cùng số tuần;
+ * gặp lượt có điểm (dù một kỹ năng) thì nó và mọi lượt sau đứng yên. Vi phạm N130 → không lưu gì. Một lần lưu = một Hoàn tác.
+ *  DLS-1 MT2 +1 → MT3, MT4 dời theo, lịch sử "Dời theo MT2" · DLS-2 MT3 có điểm → MT3, MT4 đứng yên · DLS-3 va chạm N130 → không lưu, xem trước báo
+ *  · DLS-4 Hoàn tác khôi phục mọi lượt · DLS-5 không tick → như cũ · DLS-6 tốc độ (trần `TRAN_DOI_LUOT_SAU`).
+ */
+export async function runPrDoiLuotSauTests(t: any) {
+  const { check, assert, conn, P, classId } = t;
+  const intake: any = await import('../classes/intake.ts');
+  const week: any = await import('../platform/week.ts');
+  const svc: any = await import('../fasttrack/attempts.ts');
+  const kh: any = await import('../keHoach/keHoachTest.ts');
+  const htl: any = await import('../keHoach/hoanTacLich.ts');
+  const nc: any = await import('../platform/nguCanhRequest.ts');
+  const { setConfig, getConfig } = await import('../demoConfig.ts');
+  const { boLichTuTao } = await import('./luotThu.ts');
+  const { emailThu } = await import('../seed/emailThu.ts');
+  const { TRAN_DOI_LUOT_SAU } = await import('./tocDoDuong.ts');
+  console.log('\nGÓP Ý GV F · dời lượt MT kéo các lượt sau chưa có điểm');
+
+  const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const KN = ['listening', 'reading', 'writing', 'speaking'];
+  const LOP = classId('MB FT 101');
+  let seq = 0;
+  /* Giao dịch cuộn lại + ngày nghiệp vụ thứ Ba (không vướng khoá N15). */
+  const thu = <T>(ngay: string, fn: () => T): T => {
+    const cu = getConfig('demo_date');
+    conn.exec('BEGIN IMMEDIATE');
+    try { setConfig('demo_date', ngay); nc.xoaNho(); return fn(); }
+    finally { conn.exec('ROLLBACK'); setConfig('demo_date', cu); nc.xoaNho(); }
+  };
+  const pid = (w: string) => week.ensurePeriod(w).id as number;
+  /** Em mới lớp FT, lịch tự tạo bỏ; `luot` = { số MT: tuần } tạo bằng Quản trị. */
+  const em = (luot: Record<number, string>) => {
+    const ten = `DLS HV ${++seq}`;
+    intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: ten, target: 6.5, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `dls-${seq}` });
+    const sid = one('SELECT id FROM students WHERE full_name = ?', ten).id as number;
+    const cy = one("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", sid).id as number;
+    boLichTuTao(conn, cy);
+    const id: Record<number, number> = {};
+    for (const [no, w] of Object.entries(luot)) id[+no] = svc.createAttempt(P.admin, { studentId: sid, cycleId: cy, attemptNo: +no, periodId: pid(w) }).id;
+    return { sid, cy, id };
+  };
+  /** Tuần (thứ Hai) các kỹ năng bắt buộc của lượt, gộp một chuỗi. */
+  const tuan = (attemptId: number) => [...new Set(all(
+    `SELECT pr.week_start w FROM attempt_skills k JOIN report_periods pr ON pr.id = k.planned_period_id WHERE k.attempt_id = ? AND k.required = 1`, attemptId,
+  ).map((r) => String(r.w).slice(0, 10)))].sort().join(',');
+  const coDiem = (attemptId: number) => conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, band, entered_by, entered_at) VALUES (?, 'listening', 6.5, ?, ?)`)
+    .run(attemptId, P.admin.userId, new Date().toISOString());
+  const dot = (attemptId: number, w: string) => KN.map((skill) => ({ skill, periodId: pid(w) }));
+
+  check('DLS-1 · MT2 +1 tuần, tick bật → MT3, MT4 chưa điểm dời cùng 1 tuần; lịch sử MT3 "Dời theo MT2"; xem trước liệt kê MT3 MT4', () => thu('2026-10-06', () => {
+    const a = em({ 1: '2026-10-12', 2: '2026-10-19', 3: '2026-11-02', 4: '2026-11-16' });
+    const xem = kh.kiemDot(P.admin, { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-10-26'), doiSau: 1 });
+    assert(JSON.stringify(xem.sau?.nhan) === '["MT3","MT4"]' && !xem.sau.chan.length, `xem trước: ${JSON.stringify(xem.sau)}`);
+    kh.luuDot(P.admin, { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-10-26'), force: true, doiSau: 1 });
+    assert(tuan(a.id[1]) === '2026-10-12', `MT1 (lượt trước) phải đứng yên: ${tuan(a.id[1])}`);
+    assert(tuan(a.id[2]) === '2026-10-26', `MT2: ${tuan(a.id[2])}`);
+    assert(tuan(a.id[3]) === '2026-11-09', `MT3 phải dời theo: ${tuan(a.id[3])}`);
+    assert(tuan(a.id[4]) === '2026-11-23', `MT4 phải dời theo: ${tuan(a.id[4])}`);
+    const ls = all(`SELECT reason FROM attempt_schedule_history WHERE attempt_id = ? AND action = 'skill_week_set'`, a.id[3]);
+    assert(ls.length === 4 && ls.every((r) => r.reason === 'Dời theo MT2'), `lịch sử MT3: ${JSON.stringify(ls)}`);
+  }));
+
+  check('DLS-2 · MT3 có điểm (một kỹ năng) → MT3 và MT4 đứng yên, chỉ MT2 dời', () => thu('2026-11-24', () => {
+    const a = em({ 1: '2026-10-19', 2: '2026-11-02', 3: '2026-11-16', 4: '2026-12-07' });
+    coDiem(a.id[3]);
+    const xem = kh.kiemDot(P.admin, { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-11-09'), doiSau: 1 });
+    assert(!xem.sau?.nhan.length, `không lượt nào dời theo: ${JSON.stringify(xem.sau)}`);
+    kh.luuDot(P.admin, { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-11-09'), force: true, doiSau: 1 });
+    assert(tuan(a.id[2]) === '2026-11-09', `MT2: ${tuan(a.id[2])}`);
+    assert(tuan(a.id[3]) === '2026-11-16' && tuan(a.id[4]) === '2026-12-07', `MT3 ${tuan(a.id[3])} · MT4 ${tuan(a.id[4])} phải đứng yên`);
+  }));
+
+  check('DLS-3 · MT3 dời theo chạm MT4 có điểm (N130) → xem trước báo, lưu chặn, KHÔNG đổi gì', () => thu('2026-11-24', () => {
+    const a = em({ 1: '2026-10-19', 2: '2026-11-02', 3: '2026-11-09', 4: '2026-11-16' });
+    coDiem(a.id[4]);
+    const xem = kh.kiemDot(P.admin, { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-11-09'), doiSau: 1 });
+    assert(xem.sau?.chan.some((c: string) => /MT3/.test(c) && /đã có MT4/.test(c)), `xem trước phải báo va chạm: ${JSON.stringify(xem.sau)}`);
+    assert(!xem.bai.some((b: any) => b.ghiChu === 'chan'), `MT2 vào tuần MT3 đang dời đi — không chặn: ${JSON.stringify(xem.bai)}`);
+    let loi = '';
+    try { kh.luuDot(P.admin, { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-11-09'), force: true, doiSau: 1 }); } catch (e: any) { loi = e.message; }
+    assert(/đã có MT4/.test(loi), `phải chặn: ${loi}`);
+    assert(tuan(a.id[2]) === '2026-11-02' && tuan(a.id[3]) === '2026-11-09' && tuan(a.id[4]) === '2026-11-16', 'tất cả hoặc không: lịch giữ nguyên');
+  }));
+
+  check('DLS-4 · một lần lưu = một Hoàn tác: khôi phục MT2, MT3, MT4', () => thu('2026-10-06', () => {
+    const a = em({ 1: '2026-10-12', 2: '2026-10-19', 3: '2026-11-02', 4: '2026-11-16' });
+    const kq = htl.emCoHoanTac(P.admin, true, { attemptId: a.id[2] },
+      () => kh.luuDot(P.admin, { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-10-26'), force: true, doiSau: 1 }));
+    assert(kq.dao > 0 && tuan(a.id[4]) === '2026-11-23', `đã lưu + có bản Hoàn tác: ${JSON.stringify(kq)}`);
+    htl.hoanTacXep(P.admin, kq.dao);
+    assert(tuan(a.id[2]) === '2026-10-19' && tuan(a.id[3]) === '2026-11-02' && tuan(a.id[4]) === '2026-11-16',
+      `Hoàn tác: MT2 ${tuan(a.id[2])} MT3 ${tuan(a.id[3])} MT4 ${tuan(a.id[4])}`);
+  }));
+
+  check('DLS-5 · tick tắt (không `doiSau`) → như cũ: lượt sau đứng yên; dời lùi −1 kéo theo đúng chiều', () => thu('2026-10-06', () => {
+    const a = em({ 1: '2026-10-12', 2: '2026-10-19', 3: '2026-11-02', 4: '2026-11-16' });
+    kh.luuDot(P.admin, { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-10-26'), force: true });
+    assert(tuan(a.id[3]) === '2026-11-02' && tuan(a.id[4]) === '2026-11-16', 'không tick: MT3, MT4 đứng yên');
+    kh.luuDot(P.admin, { attemptId: a.id[3], kyNang: dot(a.id[3], '2026-11-09'), force: true });   // MT3 cách MT4 1 tuần
+    kh.luuDot(P.admin, { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-10-19'), force: true, doiSau: -1 });
+    assert(tuan(a.id[3]) === '2026-11-02' && tuan(a.id[4]) === '2026-11-09', `lùi −1: MT3 ${tuan(a.id[3])} MT4 ${tuan(a.id[4])}`);
+  }));
+
+  check('DLS-6 · tốc độ: lưu kéo 2 lượt sau trong trần (TRAN_DOI_LUOT_SAU), xem trước thêm ≤ 1 câu', () => thu('2026-10-06', () => {
+    const a = em({ 1: '2026-10-12', 2: '2026-10-19', 3: '2026-11-02', 4: '2026-11-16' });
+    const dem = <T>(fn: () => T): number => { nc.xoaNho(); const s0 = nc.soCauSql(); nc.trongBoNho(fn); return nc.soCauSql() - s0; };
+    const kiemCu = dem(() => kh.kiemDot(P.admin, { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-10-26') }));
+    const kiemMoi = dem(() => kh.kiemDot(P.admin, { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-10-26'), doiSau: 1 }));
+    const b = em({ 1: '2026-10-12', 2: '2026-10-19', 3: '2026-11-02', 4: '2026-11-16' });
+    const t0 = performance.now();
+    const luuCu = dem(() => kh.luuDot(P.admin, { attemptId: b.id[2], kyNang: dot(b.id[2], '2026-10-26'), force: true }));
+    const t1 = performance.now();
+    const luu = dem(() => kh.luuDot(P.admin, { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-10-26'), force: true, doiSau: 1 }));
+    const t2 = performance.now();
+    console.log(`    đo: xem trước ${kiemCu} → ${kiemMoi} câu · lưu một lượt ${luuCu} câu ${Math.round(t1 - t0)} ms → kéo 2 lượt ${luu} câu ${Math.round(t2 - t1)} ms`);
+    assert(kiemMoi - kiemCu <= TRAN_DOI_LUOT_SAU.kiemThem, `xem trước thêm ${kiemMoi - kiemCu} câu`);
+    assert(luu <= TRAN_DOI_LUOT_SAU.luu, `lưu ${luu} câu > trần ${TRAN_DOI_LUOT_SAU.luu}`);
+  }));
+}

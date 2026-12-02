@@ -10206,6 +10206,9 @@ await runPrBangVanHanhTests({ check, assert, conn, P } as any);
 /* HSL-MO-RONG (chủ SP 02/12): mở rộng em ở hồ sơ lớp luôn có "Hồ sơ HV ›" — kể cả chưa chọn kỹ năng / môn. */
 const { runPrHslMoRongTests } = bocTep('prHslMoRong', await import('./prHslMoRong.tests.ts'));
 await runPrHslMoRongTests({ check, assert } as any);
+/* GÓP Ý GV F (03/12): dời lượt MT kéo các lượt sau chưa có điểm (`doiSau`), N130 tất cả hoặc không, một Hoàn tác. */
+const { runPrDoiLuotSauTests } = bocTep('prDoiLuotSau', await import('./prDoiLuotSau.tests.ts'));
+await runPrDoiLuotSauTests({ check, assert, conn, P, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
