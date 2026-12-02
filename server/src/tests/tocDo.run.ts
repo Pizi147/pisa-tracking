@@ -1732,8 +1732,10 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* N134 (chủ SP 03/12): chụp lại 9 băm — đổi CÓ CHỦ Ý: lượt demo có kỹ năng vắng / dời chưa đủ điểm không còn chốt SOS (không Case thật / Phối hợp / hạn),
        seed Châu chốt nhờ "Không dự thi". Trước (main sau N74): QL toi 52e679276411e35a · GVCN toi / GVCN_THUONG toi 816ac1945355d783 · GVBM toi a0e08fc3057ef4d5 · QL tat-ca 8409368b4824783a ·
        QT tat-ca 00c33355abadc866 · QT tat-ca cn 20d88ad11613d952 · QL gvcn fb214a2242d847df · GVS toi b62152f3e75a6f02 */
-    'GVCN_THUONG toi': 'fa64f25910bc9154', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'c73c9ae692559fe8', 'QT tat-ca': 'c225dc7cd148f0b5',
-    'QT tat-ca cn': 'ce9cbdc8045be824', 'QL gvcn': '28c3ece3b71615de', 'GVS toi': 'ab6c003a42be4f5a',
+    /* N139 (chủ SP 03/12): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: "Tất cả" MỘT dòng SOS mỗi HV × lượt — việc con SOS của người khác (phần Meeting,
+       việc có phoiHopId, việc con đã giao) gộp vào `con` của dòng SOS (`longViecConSos`). "Của tôi" không đổi. Trước: QL tat-ca c73c9ae692559fe8 · QT tat-ca c225dc7cd148f0b5 · QT tat-ca cn ce9cbdc8045be824 */
+    'GVCN_THUONG toi': 'fa64f25910bc9154', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': '49e903899fe0c796', 'QT tat-ca': 'a6ed523360888baa',
+    'QT tat-ca cn': '33a8751717114ea4', 'QL gvcn': '28c3ece3b71615de', 'GVS toi': 'ab6c003a42be4f5a',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
