@@ -287,6 +287,13 @@ export async function runPrN71Tests(t: any) {
       assert(ma403(() => voiXacNhan(() => cases.hoanTacKetQua(gvW(), fid1()))) === 200, 'GV cũ hoàn tác lần ghi của mình phải 200');
       assert(get('SELECT status FROM sos_cases WHERE id = ?', cid1).status !== 'done' && get('SELECT status FROM case_interventions WHERE id = ?', pa1).status === 'started', 'Hoàn tác: Case mở, PA chạy lại');
       assert(ma403(() => cases.updateResult(gvW(), pa1, kq)) === 200 && get('SELECT status FROM sos_cases WHERE id = ?', cid1).status === 'done', 'ghi lại → Case hoàn thành như trước');
+      /* Rà #2600 (PTA): quá `HOAN_TAC_PHUT` → GV cũ (không còn quyền theo vai) KHÔNG hoàn tác / sửa chữ lần ghi cũ; Head vẫn được (kiểm ở đường thường). */
+      const tao = get('SELECT created_at c FROM case_followups WHERE id = ?', fid1()).c;
+      conn.prepare('UPDATE case_followups SET created_at = ? WHERE id = ?').run('2020-01-01T00:00:00.000Z', fid1());
+      conn.prepare('UPDATE sos_cases SET outcome_at = ? WHERE id = ?').run('2020-01-01T00:00:00.000Z', cid1);
+      assert(ma403(() => voiXacNhan(() => cases.hoanTacKetQua(gvW(), fid1()))) === 403, 'quá hạn Hoàn tác: GV cũ hoàn tác lần ghi cũ → 403');
+      assert(ma403(() => cases.suaKetQua(gvW(), fid1(), { outcome: 'unchanged', decision: 'end', observedOn: '2026-09-29', note: 'Sửa chữ sau khi quá hạn hoàn tác.' })) === 403, 'quá hạn: GV cũ sửa chữ → 403');
+      conn.prepare('UPDATE case_followups SET created_at = ? WHERE id = ?').run(tao, fid1());
       /* N24 ②: Mở lại Case như mọi Case đã hoàn thành (Head / GV đúng môn lớp em đang học — `coTheMoLaiCase`); mở lại rồi Hoàn thành lại để phần sau giữ nguyên. */
       assert(ma403(() => cases.moLaiCase(QL, cid1)) === 200 && get('SELECT status FROM sos_cases WHERE id = ?', cid1).status !== 'done', 'Head mở lại được Case');
       cases.closeCaseOutcome(QL, cid1, { outcome: 'unchanged', note: 'Đóng lại sau khi kiểm mở lại.' });

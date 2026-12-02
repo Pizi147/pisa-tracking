@@ -4888,6 +4888,9 @@ export function hoanTacKetQua(p: Principal, followupId: number) {
       throw badRequest('Head đã duyệt đổi PA — nhờ Head Huỷ quyết định (Chờ duyệt › Đã quyết) rồi Hoàn tác.');   // PTA 03/12 (④b): lối lui = Head huỷ quyết định
     }
     const x = nguCanhSuaKetQua(p, followupId);
+    /* Rà #2600 (PTA): Hoàn tác = quyền ghi PA HIỆN TẠI (`kiemQuyenPa`) — hoặc người ghi lần đó còn trong `HOAN_TAC_PHUT` (GV cũ N71), hoặc người ghi / sửa được
+       Mini Test của lần cuối Bổ trợ miễn phí. GV cũ hết hạn N71 không hoàn tác lần ghi nhiều ngày trước. */
+    if (!vuaLamTrongHanHoanTac(p, x.chinh.observer_user_id, x.chinh.created_at) && !(x.mt && quyenGhiMiniTest(p, x.mt))) kiemQuyenPa(p, x.iv, x.c);
     if (x.chanDoi) throw badRequest(x.chanDoi);
     moLaiCaseXong(p, x.caseXong, 'Case đã hoàn thành — mở lại Case rồi hoàn tác kết quả PA?');   // RKC-2b
     if (x.the) chotYeuCau(conn, { loai: 'xin_y_kien', doiTuongLoai: 'intervention', doiTuongId: x.iv.id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Giáo viên hoàn tác kết quả' });
