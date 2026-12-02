@@ -9,6 +9,7 @@ export const EN_HANG_MUC = {
   'Có học viên không thuộc chi nhánh / lớp của việc — chọn lại.': "Some students are not in the task's branch / class — choose again.",
   'Thiếu mô tả đang xem — mở lại việc rồi sửa.': 'Missing the description you saw — reopen the task and edit again.',
   'Việc đã kết thúc — không sửa mô tả.': 'The task is closed — the description cannot be changed.',
+  'Chỉ người hỏi, Head hoặc Quản trị sửa được câu hỏi — trả lời ở ô Kết quả.': 'Only the asker, Head or Admin can edit the question — answer in the Result box.',
   'Chỉ người phụ trách, người giao, Head, Quản trị hoặc CX sửa được mô tả.': 'Only the owner, the assigner, Head, Admin or CX can edit the description.',
   'Mô tả vừa được người khác sửa — mở lại việc để xem.': 'Someone just edited the description — reopen the task to see it.',
   'Sửa mô tả việc': 'Edit task description',
