@@ -573,6 +573,12 @@ function luotCua(it: WorkItem): string | null {
   if (n) return `MT${n}`;
   return /^(Progress|Final|Checkpoint)\b/.exec(it.contextLabel ?? '')?.[1] ?? null;
 }
+/** N139 (chủ SP 03/12): MỘT dòng SOS — không lồng dòng việc con; việc của người xem ghi ngay ô chi tiết "Bạn: {việc}" / "Bạn: n việc" (bấm dòng mở việc chính, việc con là bước trong Tuyến). */
+function banLamSos(it: WorkItem): string | null {
+  if (!it.key.startsWith('sos_cha:') || !it.mine) return null;
+  const ds = (it.con ?? []).filter((c) => c.mine).map((c) => dich((c as { conTen?: string }).conTen ?? c.tieuDe));
+  return ds.length === 1 ? t('Bạn: {viec}', { viec: /^\p{Lu}\p{Ll}/u.test(ds[0]) ? ds[0].charAt(0).toLowerCase() + ds[0].slice(1) : ds[0] }) : ds.length ? t('Bạn: {n} việc', { n: ds.length }) : null;
+}
 function OChiTiet({ it, chu, diem, tenO, mk }: { it: WorkItem; chu: string; diem: ReturnType<typeof dongDiem>; /** Tên việc đã đứng ở ô HV (việc không lớp) — không lặp. */ tenO: boolean; /** Mục chứa dòng — tên mục không lặp trên dòng. */ mk: string }) {
   const ds = it.con?.length ? it.con : [it];
   /* YT-3 (mockup v30 b4): việc chính "SOS · {HV}" — lượt đậm · tuần mờ · "· 1/4 việc con" (cùng ba dáng với việc chấm). */
@@ -584,7 +590,7 @@ function OChiTiet({ it, chu, diem, tenO, mk }: { it: WorkItem; chu: string; diem
   const kn = it.kyNang ?? [];
   /* Góp ý GV 03/12 C3 (v33 c3): mục Phương án — dòng mở đầu bằng việc cần làm (đậm), GV mới tìm thấy ngay chỗ Xác nhận PA. */
   const viec = it.group === 'xac_nhan_pa' ? (/^Chọn PA/.test(it.tieuDe) ? t('Chọn PA') : t('Xác nhận PA')) : it.group === 'no_plan' ? t('Thêm PA') : null;
-  const them = cha ? (it.conTong ? `· ${t('Xong {n}/{m}', { n: it.conXong ?? 0, m: it.conTong })}` : '') : luot ? '' : chu.split(' · ')
+  const them = cha ? (it.conTong ? `· ${[t('Xong {n}/{m}', { n: it.conXong ?? 0, m: it.conTong }), banLamSos(it)].filter(Boolean).join(' · ')}` : '') : luot ? '' : chu.split(' · ')
     .map((x) => (ten && /họp$/i.test(ten) ? x.replace(/^họp\s+/i, '') : x))   // chủ SP 03/12: "Kết quả họp · họp 26/11" → "Kết quả họp · 26/11"
     .filter((x) => x && x !== viec && !trungTenViec(ten, x) && x !== (mk && nhanMucCv(mk)) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');
   return (
@@ -637,9 +643,7 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
   /* N102: không đếm bài trên dòng (chấm chéo chung chỉ còn quá hạn). */
   const ct0 = chamS ? xepTin([it.baiQuaHan ? `${it.baiQuaHan} ${t('quá hạn')}` : ''], true, null) : chiTiet(it, gop, diem, ghiLoai, daXong, mk);
   /* YT-3 (mockup v30 b4): việc chính SOS — "MT2 · W2 OCT · 1/4 việc con". */
-  /* N139 (chủ SP 03/12): MỘT dòng SOS — không lồng dòng việc con; việc của người xem ghi ngay ô chi tiết "Bạn: {việc}" / "Bạn: n việc" (bấm dòng mở việc chính, việc con là bước trong Tuyến). */
-  const cuaBan = laCha && it.mine ? (it.con ?? []).map((c) => dich((c as { conTen?: string }).conTen ?? c.tieuDe)) : [];
-  const banLam = cuaBan.length === 1 ? t('Bạn: {viec}', { viec: cuaBan[0].charAt(0).toLowerCase() + cuaBan[0].slice(1) }) : cuaBan.length ? t('Bạn: {n} việc', { n: cuaBan.length }) : null;
+  const banLam = banLamSos(it);
   const ct = laCha && it.conTong ? [...ct0.slice(0, 1), t('Xong {n}/{m}', { n: it.conXong ?? 0, m: it.conTong }), ...(banLam ? [banLam] : [])] : ct0;
   const tvv = laViecTvvTheoEm(it) && !daXong && !it.choGvSua ? chuTvv(it) : null;
   const kt = daXong ? null : chuKhongTvv(it);
