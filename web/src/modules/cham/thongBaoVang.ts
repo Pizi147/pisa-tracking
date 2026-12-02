@@ -1,5 +1,6 @@
 import { HOAN_TAC_VANG_MS, cauDaGhiVang, type KetQuaVang } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
+import { api, invalidate } from '../../lib/api.ts';
 
 /**
  * K4 "Vắng" (Q4 = B, chủ sản phẩm 07/10): MỘT thông báo ngắn ở mọi đường ghi vắng — gõ "-" ở lưới lớp thường / lưới FT / màn từng
@@ -15,6 +16,23 @@ export function thongBaoVang(
   toast.push('ok', cauDaGhiVang(mon, tenHv, kq), {
     key: `vang:${khoa}`,
     ...(hoanTac ? { ms: HOAN_TAC_VANG_MS, demLui: true, hanhDong: { nhan: t('Hoàn tác'), onBam: hoanTac } } : {}),
+  });
+}
+
+/**
+ * Rà chặn cứng ④ (rà #2602): điểm đè điểm cũ, máy chủ cấp `dao` (lần sửa không có hệ quả ngoài ô) → "Đã sửa L · Tên" + Hoàn tác 10 giây = `POST /diem/hoan-tac`
+ * (ô về NGUYÊN như trước: điểm, người nhập, nhận xét…). `sauKhi(score)`: nơi gọi đặt lại ô + tải lại.
+ */
+export function thongBaoSuaDiem(
+  toast: { push: (kind: 'ok' | 'error', text: string, opts?: { key?: string; ms?: number; demLui?: boolean; hanhDong?: { nhan: string; onBam: () => void } }) => void },
+  khoa: string, mon: string, tenHv: string | undefined, dao: number, sauKhi: (score: any) => void,
+) {
+  const key = `sua-diem:${khoa}`;
+  toast.push('ok', t('Đã sửa {mon}{ai}', { mon, ai: tenHv ? ` · ${tenHv}` : '' }), {
+    key, ms: HOAN_TAC_VANG_MS, demLui: true,
+    hanhDong: { nhan: t('Hoàn tác'), onBam: () => void api.post<{ score: any }>('/diem/hoan-tac', { dao }).then(
+      (r) => { ['/attempts', '/tong-quan', '/classes', '/students', '/regular', '/my-work'].forEach(invalidate); sauKhi(r?.score); toast.push('ok', t('Đã hoàn tác'), { key }); },
+      (e: any) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key })) },
   });
 }
 

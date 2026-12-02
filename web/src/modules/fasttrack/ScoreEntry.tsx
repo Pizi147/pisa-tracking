@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState } from 'r
 import { ODiem } from '../../ui/ODiem.tsx';
 import { api, invalidate, invalidateGop, type HoiTaiCho } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { thongBaoTuDong, thongBaoVang } from '../cham/thongBaoVang.ts';
+import { thongBaoSuaDiem, thongBaoTuDong, thongBaoVang } from '../cham/thongBaoVang.ts';
 import { Info, Status } from '../../ui/ui.tsx';
 import { useTrangThaiLuuO } from '../../ui/SaveState.tsx';
 import { Han } from '../../ui/Han.tsx';
@@ -207,6 +207,11 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
           () => void save(skill, r?.daCat ? { khoiPhuc: true } : { noShow: false }));
       }
       thongBaoTuDong(toast, `${attemptId}:${skill}`, ENTRY_SKILL_SHORT[skill as EntrySkill], tenHv, r?.tuDong);   // rà chặn cứng ⑤
+      /* Rà chặn cứng ④: điểm đè điểm cũ, không hệ quả ngoài ô → Hoàn tác ngắn (`dao`, máy chủ trả ô về nguyên như trước). */
+      if (r?.dao) {
+        thongBaoSuaDiem(toast, `${attemptId}:${skill}`, ENTRY_SKILL_SHORT[skill as EntrySkill], tenHv, r.dao,
+          (s) => { if (s) setVuaLuu((v) => ({ ...v, [skill]: s })); onSaved?.(); });
+      }
       if (r?.score && patch.noShow === undefined) setVuaLuu((v) => ({ ...v, [skill]: r.score }));
       tt.thanhCong(skill);
       onSaved?.(!!(r?.hang && hangLuoi?.thay(r.hang)));   // SAU vô hiệu gộp ở trên (mốc `banTu` của lưới ≥ mốc lần ghi)

@@ -50,6 +50,7 @@ const qScope = (req: Request): WorkScope | undefined => {
 };
 import * as attemptSvc from '../fasttrack/attempts.ts';
 import * as skillScheduleSvc from '../fasttrack/skillSchedule.ts';
+import * as hoanTacDiemSvc from '../fasttrack/hoanTacDiem.ts';
 import * as absenceSvc from '../fasttrack/absence.ts';
 import * as ketQuaHuySvc from '../fasttrack/ketQuaHuy.ts';
 import * as effectiveness from '../cases/effectiveness.ts';
@@ -1164,6 +1165,8 @@ api.post('/attempts/:id/reopen', requireAuth, wrap((req) => {
  * Ghi điểm MỘT kỹ năng. Payload KHÔNG nhận trường lịch nào — quyền nhập điểm không kèm
  * quyền đổi tuần MT.
  */
+/** Rà chặn cứng ④ (rà #2602): Hoàn tác lần sửa điểm đè vừa lưu (`dao`) — người vừa lưu, trong `HOAN_TAC_PHUT`, chỉ khi lần đó không có hệ quả ngoài ô. */
+api.post('/diem/hoan-tac', requireAuth, wrap((req) => hoanTacDiemSvc.hoanTacSuaDiem(principalOf(req), req.body?.dao)));
 api.put('/attempts/:id/scores/:skill', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const skill = String(req.params.skill);

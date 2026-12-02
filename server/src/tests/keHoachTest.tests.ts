@@ -19,6 +19,7 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
   const skillSchedule: any = await import('../fasttrack/skillSchedule.ts');
   const week: any = await import('../platform/week.ts');
   const attemptsMod: any = await import('../fasttrack/attempts.ts');
+  const hoanTacDiem: any = await import('../fasttrack/hoanTacDiem.ts');   // rà chặn cứng ④
   const standingMod: any = await import('../students/standing.ts');
   const hoanTatMod: any = await import('../fasttrack/hoanTat.ts');
   const regularMod: any = await import('../normal/regular.ts');
@@ -943,7 +944,7 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     assert(tuanCua(mt1.id, 'listening').w === '2028-03-20', `L vắng phải dời qua tuần MT2 sang 2028-03-20, đang ${tuanCua(mt1.id, 'listening').w}`);
   });
 
-  check('Rà chặn cứng ⑤ · nhập điểm sớm: tự dời về tuần này + trả `tuDong` để web báo; tuần này đã có MT khác → CHẶN (N130), không đổi gì', () => {
+  check('Rà chặn cứng ⑤ ④ · nhập điểm sớm: tự dời về tuần này + trả `tuDong` để web báo; tuần này đã có MT khác → CHẶN (N130); điểm đè điểm không hệ quả → `dao` Hoàn tác', () => {
     const em = emMoiFT('CC5 som');
     const x = week.ensurePeriod('2028-04-03'), y = week.ensurePeriod('2028-04-17'), z = week.ensurePeriod('2028-05-01');
     const mt1 = keHoachMod.xepMoi(P.mbManager, { studentId: em, attemptNo: 1, tuan: t4(x.id), force: true });
@@ -954,7 +955,21 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     const r = attemptsMod.saveScore(P.admin, mt2.id, 'listening', { rawScore: 30 }, '2028-04-19');
     assert(r.tuDong?.tuan && tuanCua(mt2.id, 'listening').w === y.weekStart, `tuần trống: tự dời về tuần này + báo tuDong, đang ${JSON.stringify(r.tuDong)}`);
     const r2 = attemptsMod.saveScore(P.admin, mt1.id, 'listening', { rawScore: 30 }, '2028-04-05');
-    assert(!r2.tuDong, 'tới tuần thi rồi: không có việc tự làm kèm');
+    assert(!r2.tuDong && !r2.dao, 'tới tuần thi rồi, ô trống: không có việc tự làm kèm, không Hoàn tác sửa');
+    /* Rà chặn cứng ④ (rà #2602): điểm đè điểm, không hệ quả ngoài ô → `dao`; Hoàn tác (người vừa lưu) trả NGUYÊN ô (người nhập cũ); người khác 403; đảo hai lần 409. */
+    const o = () => conn.prepare(`SELECT raw_score, band, entered_by FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`).get(mt1.id) as any;
+    attemptsMod.saveScore(P.mbManager, mt1.id, 'listening', { rawScore: 38 }, '2028-04-05');
+    const truoc = JSON.stringify(o());
+    const r3 = attemptsMod.saveScore(P.admin, mt1.id, 'listening', { rawScore: 39 }, '2028-04-05');
+    assert(r3.dao, `đè 38 → 39 (không hệ quả): phải có dao, đang ${JSON.stringify(r3)?.slice(0, 200)}`);
+    assertThrows(() => hoanTacDiem.hoanTacSuaDiem(P.mbManager, r3.dao), /Chỉ người vừa sửa điểm/, 'người khác hoàn tác → 403');
+    hoanTacDiem.hoanTacSuaDiem(P.admin, r3.dao);
+    assert(JSON.stringify(o()) === truoc, `Hoàn tác: ô về nguyên (cả người nhập), đang ${JSON.stringify(o())} ≠ ${truoc}`);
+    assertThrows(() => hoanTacDiem.hoanTacSuaDiem(P.admin, r3.dao), /đã được hoàn tác/, 'đảo hai lần → 409');
+    /* Lần sửa CÓ hệ quả ngoài ô (vd kỹ năng đổi trạng thái thi) → không cấp Hoàn tác. */
+    conn.prepare(`UPDATE attempt_skills SET sit_status = 'absent' WHERE attempt_id = ? AND skill = 'listening'`).run(mt1.id);
+    const r4 = attemptsMod.saveScore(P.admin, mt1.id, 'listening', { rawScore: 37 }, '2028-04-05');
+    assert(!r4.dao && r4.tuDong?.boVang, `có hệ quả (bỏ vắng) → không dao: ${JSON.stringify({ dao: r4.dao, td: r4.tuDong })}`);
   });
 
   check('Rà #2573 ① · N130 không lọt đường vòng: khôi phục kỹ năng vào tuần đã có MT khác → chặn; mở lại lượt huỷ mà tuần cũ đã có MT khác → lượt về "Chưa xếp"', () => {
