@@ -10,6 +10,15 @@ import { t } from '@shared/i18n/index.ts';
 export type KhanDong = { khan: boolean; duoc: boolean; dang: boolean; loi: string | null; doi: () => void; /** +1 khi nút gắn vào khối, −1 khi gỡ. */ dung: (d: 1 | -1) => void };
 export const KhanDongCtx = createContext<KhanDong | null>(null);
 
+/**
+ * Khối đầu đã có nút Khẩn RIÊNG (việc giao — `KhoiGiaoViec`): báo "đã có nút trong khối" để đầu panel không vẽ nút thứ hai (MỘT nút Khẩn mỗi panel, cạnh Hạn).
+ * Gặp ở dòng theo luật mà khối giao tự quản Khẩn (vd Bổ sung hồ sơ — dòng không mang `khungViec`).
+ */
+export function GiuChoKhanDong() {
+  const dung = useContext(KhanDongCtx)?.dung;
+  useLayoutEffect(() => { if (!dung) return; dung(1); return () => dung(-1); }, [!!dung]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
 /** `dauPanel` = bản vẽ ở đầu panel (không đăng ký "đã dùng"). */
 export function NutKhanDong({ dauPanel = false }: { dauPanel?: boolean }) {
   const k = useContext(KhanDongCtx);
