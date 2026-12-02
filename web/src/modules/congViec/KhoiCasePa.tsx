@@ -41,15 +41,15 @@ export function KhoiCasePa({ cases, nhanLuot }: { cases: CaseLuot[]; /** "W4 NOV
               <span className="cp-kn"><b>{kn}</b>{thieu != null && <b className="so chua">−{fmtBand(thieu)}</b>}</span>
               <span className="cp-case">{c.nguyenNhan ? dich(c.nguyenNhan) : <span className="text-faint">{t('chưa mô tả')}</span>}</span>
               <span className="cp-pa">{pa ?? <span className="text-faint">—</span>}</span>
-              <span className={`cp-tt ${tt.dau}`}>{tt.dau === 'xong'
+              <span className={`cp-tt tt-${tt.dau}`}>{tt.dau === 'xong'
                 ? <svg className="cp-dau xong" viewBox="0 0 14 14" aria-hidden><path d="M2.5 7.5l3 3 6-6.5" /></svg>
-                : <i className={`cp-dau ${tt.dau}`} aria-hidden />}{tt.chu()}</span>
+                : <i className={`cp-dau tt-${tt.dau}`} aria-hidden />}{tt.chu()}</span>
               <svg className="chev" viewBox="0 0 12 12" aria-hidden><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
             </div>
             {bung && (
               <div className="cp-ct">
                 <div className="cp-kv">
-                  <span className="lb">{t('Điểm')}</span><span className="hn">{c.band != null ? fmtBand(c.band) : '—'}{c.kyVong != null ? ` / ${t('kỳ vọng')} ${fmtBand(c.kyVong)}` : ''}</span>
+                  <span className="lb">{t('Điểm')}</span><span className="cp-so">{c.band != null ? fmtBand(c.band) : '—'}{c.kyVong != null ? ` / ${t('kỳ vọng')} ${fmtBand(c.kyVong)}` : ''}</span>
                   <span className="lb">{t('Mô tả')}</span><span>{c.moTa ?? <span className="text-faint">{t('chưa mô tả')}</span>}</span>
                   <span className="lb">{t('Phương án')}</span><span>{pa ?? '—'}</span>
                 </div>
