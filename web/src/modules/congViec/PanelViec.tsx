@@ -21,7 +21,7 @@ import { DaThucHienPanel } from '../yThuc/DaThucHienPanel.tsx';
 import { PanelHoiTinhHinh } from '../yThuc/TinhHinh.tsx';
 import { NganViecVanHanh } from '../worklist/MgmtTasksPage.tsx';
 import { KhoiGiaoViec, OChu, dongLichSuGiao, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
-import { MucViecCon } from './MucViecCon.tsx';
+import { MucViecCon, TuyenViec } from './MucViecCon.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { lucVn } from './gioVn.ts';
 import type { ChaSos } from '../yThuc/kieu.ts';
@@ -395,9 +395,9 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
               const r = await api.put<{ ketQua: ChaSos['ketQua'] }>(`/giao-viec/sos/${cha.attemptId}/chu`, { khoi: 'ket_qua', noiDung, noiDungCu: cha.ketQua?.noiDung ?? '' });
               setBan({ ...cha, ketQua: r.ketQua });
             }} />}
-          <KhoiTuyen tuyen={data} anCha />
+          <TuyenViec g={cha ? khoiCuaCha(cha) : null} tuyen={data} anCha />
           {/* PR SOS-chính (mockup v30 d9, N87): "+ Thêm việc con" dưới Tuyến — việc tay gắn việc chính (`chaLoai` 'sos'). */}
-          {cha && <MucViecCon g={khoiCuaCha(cha)} chaLoai="sos" onDoi={reload} />}
+          {cha && <MucViecCon g={khoiCuaCha(cha)} chaLoai="sos" onDoi={reload} coTuyen />}
           {cha && (() => { const ls = dongLichSuGiao(khoiCuaCha(cha), hn).sort((a, b) => b.luc.localeCompare(a.luc)); return (
             <LichSuGap so={ls.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
               <DsLichSu dong={ls.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
@@ -535,7 +535,7 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
   /* GV-2 (N58): một việc Phối hợp (`phoi_hop_viec:<id>` — việc đã giao / một em) → khối giao việc đầu thân + thẻ Phối hợp CỦA EM (người được giao không cần quyền xem cả lớp). */
   const mot = it.key.startsWith('phoi_hop_viec:') && it.viecId ? it.viecId : null;
   const gv = useGiaoViec('phoi_hop', mot);
-  /* YT-3 (mockup v30 d10, N126 ①): panel MỘT việc con có khối Tuyến của lần lên SOS — `KhoiTuyen anCha` (tuyến bấm được, KHÔNG khối việc chính / nút Hoàn thành việc chính). Tải khi mở. */
+  /* YT-3 (mockup v30 d10, N126 ①; N137 bản sửa): panel MỘT việc con có khối Tuyến của lần lên SOS (bấm được, KHÔNG khối việc chính) + việc con của việc này thành bước. Tải khi mở. */
   const tuyenCon = useApi<Tuyen>(mot && it.attemptId != null ? `/tuyen/phoi_hop/${it.attemptId}` : null, [mot, it.attemptId]);
   const { data, error, reload } = useApi<{ rows: CoordTurn[]; chuoiTuyen?: Record<number, TomTuyen> }>(mot && it.studentId ? `/students/${it.studentId}/phoi-hop-sos` : `/classes/${it.classId}/phoi-hop-sos?includeDone=1`, [it.classId, mot]);
   const ten = tvv ? t('Trao đổi với PH · Meeting CX/GĐCN') : dich((it.tieuDe ?? '').split(' · ')[0] || t('Phối hợp SOS'));   // rà 03/12: dòng dựng từ bước Tuyến cũ có thể thiếu tiêu đề
@@ -581,7 +581,8 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
           : mot ? null
           : <BangPhoiHop anHan={!!mot} turns={data.rows} chuoi={mot ? null : data.chuoiTuyen ?? null} che={tvv ? { loai: 'tvv' } : { loai: 'gvcn', khoa: it.phoiHop?.khoa ?? '' }} chiEm={it.studentId} lop={it.classCode ?? undefined}
               onChanged={() => { reload(); onDaLam(); }} />}
-        {mot && tuyenCon.data && <KhoiTuyen tuyen={tuyenCon.data} anCha />}
+        {mot && tuyenCon.data && <TuyenViec g={gv.g} tuyen={tuyenCon.data} anCha />}
+        {mot && gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen />}
       </div>
     </KhungPanel>
   );

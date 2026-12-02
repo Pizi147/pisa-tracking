@@ -12,6 +12,7 @@ import type { PanelHd } from '@shared/huongDan/kieu.ts';
 import { ghiQuyCheMo, moHuongDan } from '../lib/hdNgCanh.ts';
 import { NutLuat } from './NutLuat.tsx';
 import { NUT_DONG, panelDangSua } from './khungPanelChung.ts';
+import { MenuDong, MucDauPanel, type MucMenu } from './MenuDong.tsx';
 
 /**
  * NHẸ HƠN (v23 `.pn` top = dưới thanh menu): đáy thanh trên (`header.thanh-xanh`, cộng dải demo / mất mạng phía trên nếu có) — panel bám ngay dưới,
@@ -187,6 +188,8 @@ export const QuayLaiPanel = createContext<{ nhan: string; onClick: () => void; x
  */
 export type DuongCha = { nhan: string; onClick: (() => void) | null };
 export const BaoDuongCha = createContext<((d: DuongCha | null) => void) | null>(null);
+/** N137: thân panel đưa thao tác ít dùng (vd "Thêm việc con") lên ⋯ đầu panel — `null` = gỡ. Ngoài panel (không khung) → null: nơi gọi tự vẽ nút như cũ. */
+export const BaoMucDau = createContext<((key: string, m: MucMenu | null) => void) | null>(null);
 /** GD-6 (mockup ② K2 `.dem-pn`): panel việc mở từ chip "Việc cần làm" — "i / n" trong các việc cùng loại ở lớp, đứng trước ✕ (dòng loại việc). */
 export const DemViecPanel = createContext<{ i: number; n: number; nhan: string } | null>(null);
 
@@ -269,6 +272,14 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   const quayLaiNgoai = useContext(QuayLaiPanel);
   const quayLai = quayLaiRieng ?? quayLaiNgoai ?? undefined;
   const [duongCha, setDuongCha] = useState<DuongCha | null>(null);
+  const [mucDau, setMucDau] = useState<Record<string, MucMenu>>({});
+  const baoMucDau = useCallback((key: string, m: MucMenu | null) => setMucDau((cu) => {
+    if (m) return { ...cu, [key]: m };
+    if (!(key in cu)) return cu;
+    const { [key]: _bo, ...con } = cu;
+    return con;
+  }), []);
+  const mucThem = useMemo(() => Object.values(mucDau), [mucDau]);
   const boc = useContext(BocThanPanel);
   const children = boc && !quayLaiRieng ? boc(thanGoc) : thanGoc;
   /* GD-4d (⑤ H5): tên bậc trong tiêu đề panel viết hoa, viết đủ (panel là nơi quyết) — chuỗi máy chủ "Trao đổi với PH · Report 1" → "REPORT 1". */
@@ -455,8 +466,11 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
         </div>
       )}
       </div>
-      {(quyChe || oDem || (dau?.ghim ?? cvNgoai?.ghim) || nutDong) && (
-        <span className="ml-auto flex shrink-0 items-center max-sm:self-start">{quyChe && <NutQuyChe qc={quyChe} />}{oDem}{dau?.ghim ?? cvNgoai?.ghim}{nutDong}</span>
+      {(quyChe || oDem || (dau?.ghim ?? cvNgoai?.ghim) || mucThem.length > 0 || nutDong) && (
+        <span className="ml-auto flex shrink-0 items-center max-sm:self-start">{quyChe && <NutQuyChe qc={quyChe} />}{oDem}
+          {/* N137: ⋯ của panel nối thêm mục thân panel gửi lên (`BaoMucDau`); panel chưa có ⋯ → ⋯ riêng chỉ các mục đó. */}
+          {(dau?.ghim ?? cvNgoai?.ghim) ? <MucDauPanel.Provider value={mucThem}>{dau?.ghim ?? cvNgoai?.ghim}</MucDauPanel.Provider>
+            : mucThem.length > 0 && <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={mucThem} />}{nutDong}</span>
       )}
     </header>
   );
@@ -472,7 +486,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
         {/* AUDIT-LOI F06: luật cuộn theo loại khung. Nổi: thân cuộn riêng, chặn cuộn xuyên xuống nền. Tại chỗ: cuộn riêng khi bị giới hạn cao (lg),
             hết thì cuộn tiếp trang. Trong cột: cao theo nội dung, không cuộn riêng — `overscroll-contain` trên khung không cuộn được vẫn nuốt
             bánh xe chuột, trỏ vào Case là trang đứng yên. */}
-        <div id={vungTab?.id} role={vungTab ? 'tabpanel' : undefined} aria-label={vungTab?.nhan} className={`pn-than min-h-0 flex-1 ${trongThe || la720 ? 'px-0' : 'px-4 sm:px-5'} ${trongCot ? 'pb-1' : taiCho ? 'pb-4 overflow-y-auto' : la720 ? 'overflow-y-auto overscroll-contain' : 'pb-4 overflow-y-auto overscroll-contain'}`}>{cvNgoai?.dai && <div className="pt-3">{cvNgoai.dai}</div>}<BocThanPanel.Provider value={null}><BaoDuongCha.Provider value={setDuongCha}><BaoSuaPanel.Provider value={baoSua}>{children}</BaoSuaPanel.Provider></BaoDuongCha.Provider></BocThanPanel.Provider></div>
+        <div id={vungTab?.id} role={vungTab ? 'tabpanel' : undefined} aria-label={vungTab?.nhan} className={`pn-than min-h-0 flex-1 ${trongThe || la720 ? 'px-0' : 'px-4 sm:px-5'} ${trongCot ? 'pb-1' : taiCho ? 'pb-4 overflow-y-auto' : la720 ? 'overflow-y-auto overscroll-contain' : 'pb-4 overflow-y-auto overscroll-contain'}`}>{cvNgoai?.dai && <div className="pt-3">{cvNgoai.dai}</div>}<BocThanPanel.Provider value={null}><BaoDuongCha.Provider value={setDuongCha}><BaoMucDau.Provider value={baoMucDau}><BaoSuaPanel.Provider value={baoSua}>{children}</BaoSuaPanel.Provider></BaoMucDau.Provider></BaoDuongCha.Provider></BocThanPanel.Provider></div>
         {chan?.v3 && (
           /* Tại chỗ ở 375 (thẻ trong `main` cuộn): chân dính đáy, sát trên thanh điều hướng dưới — mép dính tính từ đệm `pb-20` (80 px) của `main`,
              thanh dưới cao 57 px + vùng an toàn → lùi 23 px. */
@@ -637,7 +651,7 @@ export function Truong({ nhan, batBuoc, thieu, phu, phuNhan, luat, loi, dem, as 
   const chu = <>
     <span className="min-w-0 flex-1">
       {nhan}{batBuoc && <><span aria-hidden className="text-bad"> *</span><span className="sr-only"> {t('(bắt buộc)')}</span></>}
-      {phuNhan && <span className="font-normal text-slate-400"> {phuNhan}</span>}
+      {phuNhan && <span className="whitespace-nowrap font-normal text-slate-400"> {phuNhan}</span>}
       {thieu && <span className="ml-1.5 text-xs font-semibold text-late">{t('Thiếu')}</span>}
     </span>
     {dem?.toiDa ? <DemChu n={dem.co} toiDa={dem.toiDa} /> : null}

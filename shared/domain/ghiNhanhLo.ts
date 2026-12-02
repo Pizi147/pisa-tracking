@@ -1,34 +1,77 @@
 /**
- * CV-3b / CV-5 (N106 PTA chốt): Ghi nhanh Kết quả PA lô — phần THUẦN (web `CaseLo` dùng, phép kiểm `prGhiNhanh` khoá).
- *  · Tick được: việc máy chủ báo ghi nhanh được (`ghiNhanh` — PA thường, không Tutor / Mini Test / kết quả cuối) và chưa lưu trong lần mở.
+ * CV-3b / CV-5 (N106 PTA chốt): Ghi nhanh Kết quả PA lô — phần THUẦN (web `CaseLo` dùng, phép kiểm `prGhiNhanh` + `prTutorLo` khoá).
+ *  · Tick được: việc máy chủ báo ghi nhanh được (`ghiNhanh` — PA thường, hoặc PA Tutor `loTutorDuoc`; không Mini Test / kết quả cuối) và chưa lưu trong lần mở.
  *  · Thân gửi từng PA: MỘT Tiến triển + MỘT nhận xét chung (đã cắt khoảng trắng), quyết định Giữ nguyên — như lưới cũ.
- *  · Lưu lần lượt (Netlify cắt lời gọi dài): PA lỗi giữ lại kèm lý do, PA khác vẫn lưu; PA không còn trong danh sách đọc lại → lỗi tại dòng.
+ *    PA Tutor (góp ý GV 03/12 B): thêm Số buổi đã học chung (a) + MỘT dòng Tutor tên trống (số buổi = a, Nội dung chung); "b" điền sẵn của PA.
+ *  · Lưu MỘT lời gọi cả lô (`POST /interventions/ket-qua-lo`, mỗi PA một savepoint): PA lỗi giữ lại kèm lý do, PA khác vẫn lưu; PA không còn trong danh
+ *    sách đọc lại / Tutor có nháp khác (`loiGhiRieng`) → lỗi tại dòng, không gửi.
  */
-import { nguoiCuaPa, thanKetQuaTuan } from './paDongBo.ts';
+import { type BuoiTutor, nguoiCuaPa, nhapGonLuoi, soBuoiTu, thanKetQuaTuan } from './paDongBo.ts';
+import { t } from '../i18n/index.ts';
 
 export type ViecGhiNhanh = { key: string; paId?: number | null; ghiNhanh?: boolean };
-export type PaGhiNhanh = { id: number; kind: string; cycleNo: number; performer: string | null; performerUserId: number | null; nhap: { luc?: string | null } | null };
+export type PaGhiNhanh = {
+  id: number; kind: string; cycleNo: number; performer: string | null; performerUserId: number | null;
+  nhap: { luc?: string | null; soBuoi?: number | null; buoi?: BuoiTutor[] | null } | null;
+  /** "b" điền sẵn của kỳ (luoi-ket-qua `buoiKy`) — PA Tutor. */
+  buoiKy?: number | null;
+};
+/** Phần chung của lô. `soBuoi` / `noiDung`: chỉ PA Tutor dùng. */
+export type ChungGhiNhanh = { outcome: string; note: string; homNay?: string | null; soBuoi?: string; noiDung?: string };
 
 export const tickGhiNhanhDuoc = (x: ViecGhiNhanh, daLuu: ReadonlySet<string>): boolean => !!x.ghiNhanh && !!x.paId && !daLuu.has(x.key);
 
-export function thanGhiNhanh(pa: PaGhiNhanh, o: { outcome: string; note: string; homNay?: string | null }) {
-  return {
-    decision: 'keep', outcome: o.outcome, note: o.note.trim(), observedOn: o.homNay || undefined, ky: pa.cycleNo, nhapCoSo: pa.nhap?.luc ?? null, tuLuoi: true,
-    ...thanKetQuaTuan({ kind: pa.kind, soBuoi: null }, '1', nguoiCuaPa(pa)),
-  };
+/** Góp ý GV 03/12 B: PA Tutor ghi theo lô được — không phải kết quả cuối, nháp (nếu có) gọn một dòng Tutor như lưới (`nhapGonLuoi`). */
+export const loTutorDuoc = (pa: { kind: string; lanCuoi?: boolean }, nhapBuoi: readonly BuoiTutor[] | null | undefined): boolean =>
+  pa.kind === 'tutor' && !pa.lanCuoi && nhapGonLuoi(nhapBuoi);
+
+/** PA Tutor của lô phải ghi riêng: nháp nhiều dòng / có đánh giá, hoặc nháp đã có Số buổi đã học khác số chung. → câu ngắn | null. */
+export function loiGhiRieng(pa: PaGhiNhanh, soBuoi: string | undefined): string | null {
+  if (pa.kind !== 'tutor' || !pa.nhap) return null;
+  if (!nhapGonLuoi(pa.nhap.buoi)) return t('Ghi riêng ở thân Case');
+  const a = soBuoiTu(soBuoi);
+  return pa.nhap.soBuoi != null && a != null && pa.nhap.soBuoi !== a ? t('Ghi riêng ở thân Case') : null;
 }
 
-/** Lưu lần lượt `ds` (đã tick). `gui(paId, than)` ném lỗi = PA đó lỗi. Trả khoá đã lưu + lý do lỗi theo khoá. */
-export async function luuGhiNhanh(ds: readonly ViecGhiNhanh[], pas: readonly PaGhiNhanh[], o: { outcome: string; note: string; homNay?: string | null },
-  gui: (paId: number, than: ReturnType<typeof thanGhiNhanh>) => Promise<unknown>, chuPaDoi: string, chuLoi: string): Promise<{ ok: string[]; loi: Record<string, string> }> {
+export function thanGhiNhanh(pa: PaGhiNhanh, o: ChungGhiNhanh) {
+  const tutor = pa.kind === 'tutor';
+  const a = tutor ? soBuoiTu(o.soBuoi) : null;
+  return {
+    decision: 'keep', outcome: o.outcome, note: o.note.trim(), observedOn: o.homNay || undefined, ky: pa.cycleNo, nhapCoSo: pa.nhap?.luc ?? null, tuLuoi: true,
+    ...thanKetQuaTuan({ kind: pa.kind, soBuoi: null }, tutor ? o.soBuoi ?? '' : '1', nguoiCuaPa(pa)),
+    ...(tutor ? {
+      ...(pa.buoiKy != null ? { buoiDuKien: pa.buoiKy } : {}),
+      buoi: a ? [{ tutor: '', soBuoi: a, nhanXet: (o.noiDung ?? '').trim() }] : [],
+    } : {}),
+  };
+}
+export type ThanGhiNhanh = ReturnType<typeof thanGhiNhanh>;
+export type KetQuaLo = { ok: number[]; loi: Record<string, string> };
+
+/**
+ * Lưu `ds` (đã tick) MỘT lời gọi: `guiLo(items)` → `{ ok: paId[], loi: { paId: câu } }`; ném lỗi = cả lô lỗi (chưa lưu gì). Trả khoá đã lưu + lý do lỗi theo khoá.
+ */
+export async function luuGhiNhanh(ds: readonly ViecGhiNhanh[], pas: readonly PaGhiNhanh[], o: ChungGhiNhanh,
+  guiLo: (items: { paId: number; than: ThanGhiNhanh }[]) => Promise<KetQuaLo>, chuPaDoi: string, chuLoi: string): Promise<{ ok: string[]; loi: Record<string, string> }> {
   const paCua = new Map(pas.map((p) => [p.id, p]));
-  const ok: string[] = [];
   const loi: Record<string, string> = {};
+  const gui: { key: string; paId: number; than: ThanGhiNhanh }[] = [];
   for (const x of ds) {
     const pa = x.paId ? paCua.get(x.paId) : undefined;
     if (!pa) { loi[x.key] = chuPaDoi; continue; }
-    try { await gui(pa.id, thanGhiNhanh(pa, o)); ok.push(x.key); }
-    catch (e: any) { loi[x.key] = e?.message || chuLoi; }
+    const rieng = loiGhiRieng(pa, o.soBuoi);
+    if (rieng) { loi[x.key] = rieng; continue; }
+    gui.push({ key: x.key, paId: pa.id, than: thanGhiNhanh(pa, o) });
   }
+  const ok: string[] = [];
+  if (!gui.length) return { ok, loi };
+  try {
+    const kq = await guiLo(gui.map(({ paId, than }) => ({ paId, than })));
+    const daLuu = new Set(kq.ok);
+    for (const g of gui) {
+      if (daLuu.has(g.paId)) ok.push(g.key);
+      else loi[g.key] = kq.loi[String(g.paId)] || chuLoi;
+    }
+  } catch (e: any) { for (const g of gui) loi[g.key] = e?.message || chuLoi; }
   return { ok, loi };
 }

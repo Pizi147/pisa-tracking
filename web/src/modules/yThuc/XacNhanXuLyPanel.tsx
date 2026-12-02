@@ -26,7 +26,7 @@ import { KhoiTuyen } from './KhoiTuyen.tsx';
 import type { BuocTuyen, Tuyen } from './kieu.ts';
 import { TepTuViPham } from './TepTuViPham.tsx';
 import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
-import { MucViecCon } from '../congViec/MucViecCon.tsx';
+import { MucViecCon, TuyenViec } from '../congViec/MucViecCon.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { lucVn } from '../congViec/gioVn.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
@@ -488,8 +488,8 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
               </div>
             </div>
           </Truong>
-          <KhoiTuyen tuyen={cach !== 'nang' && !d.qlApThang ? quaHeadDuyet(d.tuyen, soNgayQl) : d.tuyen} />
-          {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} />}
+          <TuyenViec g={gv.g} tuyen={cach !== 'nang' && !d.qlApThang ? quaHeadDuyet(d.tuyen, soNgayQl) : d.tuyen} />
+          {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!d.tuyen} />}
           {gv.g && (() => { const ls = dongLichSuGiao(gv.g, homNay ?? ''); return (
             <LichSuGap so={ls.length}><DsLichSu dong={ls.reverse().map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} /></LichSuGap>
           ); })()}

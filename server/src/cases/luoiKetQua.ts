@@ -7,13 +7,13 @@
  * cả lưới — dòng đó vẫn mở được bằng "Mở đầy đủ", nơi báo đúng lý do).
  * TU2-2: nhận cả PA chưa tới kỳ (khối "PA đang chạy" — không lọc theo hạn) · phần Tutor: "b" điền sẵn (`buoiKy`), tutor kỳ trước (`tutorTruoc`), nháp a / b + dòng Tutor.
  */
-import { db } from '../db.ts';
+import { db, tx } from '../db.ts';
 import { boVaiBpxl, can, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
-import { badRequest, loi } from '../util.ts';
+import { HttpError, badRequest, loi } from '../util.ts';
 import { MOC_QUY_CHE_SOS, PERMISSIONS, coSoBuoiKy, hanKe, laLanGhiCuoi, type BuoiTutor } from '../../../shared/domain/index.ts';
 import { sqlNguoiHopLe } from '../platform/timNguoi.ts';
-import { docNhapKetQua } from './cases.ts';
+import { docNhapKetQua, updateResult } from './cases.ts';
 import { nguoiGiuKetQua } from './giuKetQua.ts';
 
 /** Một dòng gộp ở Công việc có tối đa vài chục PA (một lớp, một kỳ) — trần chặn chuỗi id quá dài. */
@@ -96,4 +96,30 @@ export function luoiKetQua(p: Principal, ids: readonly number[]): { ds: DongLuoi
       };
     }),
   };
+}
+
+/** Góp ý GV 03/12 B: trần một lô Ghi nhanh (một lời gọi — Netlify cắt lời gọi dài). */
+export const TRAN_PA_LO = 40;
+
+/**
+ * GHI NHANH KẾT QUẢ PA THEO LÔ (góp ý GV 03/12 B — Tutor cùng lô với PA thường): MỘT lời gọi, MỘT giao dịch; mỗi PA một savepoint chạy đúng đường
+ * `POST /interventions/:id/result` (`updateResult`, quyền + luật + ràng buộc Tutor như ghi từng PA, không trả Case). PA lỗi → cuộn lại riêng PA đó,
+ * giữ câu lỗi; PA khác vẫn lưu. Thân sai dạng (rỗng, quá trần, id lạ) → 400 trước khi ghi.
+ */
+export function ghiKetQuaLo(p: Principal, body: { ds?: unknown }): { ok: number[]; loi: Record<string, string> } {
+  const ds = body?.ds;
+  if (!Array.isArray(ds) || !ds.length) throw badRequest('Thiếu danh sách PA.');
+  if (ds.length > TRAN_PA_LO) throw loi(400, 'Tối đa {n} PA một lần lưu.', { n: TRAN_PA_LO });
+  const items = ds.map((x: any) => ({ paId: Number(x?.paId), than: x?.than }));
+  if (items.some((x) => !Number.isInteger(x.paId) || x.paId <= 0 || !x.than || typeof x.than !== 'object')
+    || new Set(items.map((x) => x.paId)).size !== items.length) throw badRequest('Danh sách PA không hợp lệ.');
+  const ok: number[] = [];
+  const loiCua: Record<string, string> = {};
+  tx(() => {
+    for (const x of items) {
+      try { tx(() => updateResult(p, x.paId, x.than, { khongTraCase: true })); ok.push(x.paId); }
+      catch (e) { loiCua[String(x.paId)] = e instanceof HttpError ? e.message : 'Không lưu được'; if (!(e instanceof HttpError)) console.error('[ket-qua-lo]', e); }
+    }
+  });
+  return { ok, loi: loiCua };
 }

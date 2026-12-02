@@ -117,6 +117,7 @@ export async function runPrN35Tests(t: any) {
     khong('server/src/cases/cases.ts', /'Kết luận', 2000|remainingIssue\.length > 500|'Ghi chú', 2000/);
     khong('web/src/modules/congViec/KhoiGiaoViec.tsx', /TRAN_MO_TA = 500|tran=\{(1000|2000)\}/);
     khong('web/src/modules/congViec/PanelViec.tsx', /tran=\{(1000|2000)\}/);
+    khong('web/src/modules/congViec/MucViecCon.tsx', /toiDa=\{500\}/);
     khong('web/src/modules/worklist/MgmtTasksPage.tsx', /TRAN_MO_TA = 500|tran=\{1000\}|maxLength=\{2000\} value=\{note\}/);
     khong('web/src/modules/congViec/PanelBaoPhTvv.tsx', /toiDa=\{2000\}/);
     khong('web/src/modules/congViec/PanelMeeting.tsx', /toiDa=\{2000\}|maxLength=\{2000\}/);

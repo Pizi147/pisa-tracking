@@ -3031,6 +3031,11 @@ api.post('/interventions/:id/result', requireAuth, wrap((req) => {
 }));
 
 /** GD-20c: lưới Ghi kết quả PA của một dòng gộp Công việc (cùng lớp + cùng kỳ) — MỘT câu đọc các PA của dòng; lưu từng dòng qua `/interventions/:id/result`. */
+/** Góp ý GV 03/12 B: Ghi nhanh Kết quả PA theo lô (Tutor + PA thường) — MỘT lời gọi cả lô, mỗi PA một savepoint (`ghiKetQuaLo`). */
+api.post('/interventions/ket-qua-lo', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return luoiKetQuaSvc.ghiKetQuaLo(principalOf(req), (req.body ?? {}) as any);
+}));
 api.get('/interventions/luoi-ket-qua', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return luoiKetQuaSvc.luoiKetQua(principalOf(req), luoiKetQuaSvc.docIdLuoi(req.query.ids));

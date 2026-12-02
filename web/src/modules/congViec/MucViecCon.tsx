@@ -1,92 +1,91 @@
-import { useId, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
-import { LOP_MUC_HAN } from '../../ui/Nhan.tsx';
-import { HanBam } from '../../ui/HanBam.tsx';
-import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { moiKhoaGui, mucHan, ngay, type NguoiChon } from '@shared/domain/index.ts';
+import { BaoMucDau } from '../../ui/KhungPanel.tsx';
+import { OSoan } from '../../ui/ChuDinhDang.tsx';
+import { TRAN_CHU_DAI, moiKhoaGui, type NguoiChon } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
+import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
+import type { BuocTuyen, TrangThaiBuoc, Tuyen } from '../yThuc/kieu.ts';
 import type { KhoiGv } from './KhoiGiaoViec.tsx';
 
-type ViecCon = NonNullable<KhoiGv['viecCon']>[number];
-const XONG = (x: ViecCon) => x.tienDo === 'done' || x.tienDo === 'stopped';
+/** Việc con (N59) gắn một việc — đủ để vẽ thành bước Tuyến. */
+export type ViecConBuoc = { id: number; ten: string; nguoi: string | null; han: string | null; tienDo: string };
+const TT_CON = (tienDo: string): TrangThaiBuoc => (tienDo === 'done' ? 'xong' : tienDo === 'stopped' ? 'bo' : 'dang');
 
 /**
- * VIỆC CON (TUYEN-1, N72 ⑥ — mockup v27 `.vcon`, như việc Vận hành N59): tên · người · hạn (người phụ trách việc con chia tiếp ở panel việc — CHA-CON), tick = xong; không chặn việc cha, không vào số việc của việc cha.
- * Dữ liệu đi cùng khối giao việc (`GET /giao-viec/:loai/:id` → `viecCon`) — không request riêng. Tạo = `POST /mgmt-tasks` (`chaLoai`, `chaId`, BAOPH-0);
- * PTA chốt (theo mockup): NGƯỜI ĐANG GIỮ việc cha (người phụ trách của khối) tạo / tick / sửa hạn việc con như Head · Quản trị · CX CHI NHÁNH việc (cờ `quanViecCon` của máy chủ — LOI-4); người được giao
- * việc con tick được việc của mình; người theo dõi chỉ xem. Máy chủ kiểm lại (`giuViecCha`, mgmttasks.ts). Hạn = ô bấm (sửa tại chỗ, `PATCH /mgmt-tasks/:id`).
+ * N137 bản sửa (chủ SP 03/12): việc con là BƯỚC trong Tuyến của việc cha (tên · người · hạn · trạng thái; bấm tên mở panel việc con — N95), không khối "Việc con" riêng.
+ * Bước con thụt dưới bước của chính việc cha nếu tuyến có bước đó (tuyến chung SOS), không thì nối cuối. "Xong a/b" đếm cả việc con.
  */
-export function MucViecCon({ g, onDoi, chaLoai }: { g: KhoiGv; onDoi: () => void; /** PR SOS-chính: việc chính SOS gắn `chaLoai` 'sos' (khối dựng lại mang loai 'phoi_hop'). */ chaLoai?: string }) {
+export function gopViecCon(tuyen: Tuyen, cha: { loai: string; id: number }, ds: readonly ViecConBuoc[], toi?: string | null): Tuyen {
+  if (!ds.length) return tuyen;
+  const buoc = [...tuyen.buoc];
+  const iCha = buoc.findIndex((b) => b.viec?.loai === cha.loai && b.viec.id === cha.id);
+  const khoaCha = iCha >= 0 ? buoc[iCha].khoa : null;
+  const them: BuocTuyen[] = ds.map((x) => ({ khoa: `vc:${x.id}`, ten: x.ten, trangThai: TT_CON(x.tienDo), chiTiet: null, nguoi: x.nguoi ?? t('chưa giao'), laToi: !!toi && x.nguoi === toi,
+    ngay: null, han: x.han, cha: khoaCha, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: { loai: 'mgmt', id: x.id } }));
+  let cuoi = iCha;
+  if (iCha >= 0) while (buoc[cuoi + 1]?.cha === khoaCha) cuoi++;
+  buoc.splice(iCha >= 0 ? cuoi + 1 : buoc.length, 0, ...them);
+  const dem = (k: TrangThaiBuoc) => them.filter((b) => b.trangThai === k).length;
+  return { ...tuyen, buoc, xong: tuyen.xong + dem('xong'), tong: tuyen.tong + them.length, soDang: tuyen.soDang + dem('dang') };
+}
+
+/** Tuyến của việc chưa có tuyến máy chủ (việc giao tay, Nhận thông tin chuyển lớp…): bước tạo ✓ xong từ đầu · bước người làm đang mở (xong khi Hoàn thành). */
+export function tuyenViecDon(v: { loai: string; id: number; tieuDe: string; em?: Tuyen['em'] | null; giaoBoi: string | null; giaoLuc: string | null;
+  lam: string | null; han: string | null; xong: boolean; tenTao?: string; tenLam?: string }, toi?: string | null): Tuyen {
+  const buoc: BuocTuyen[] = [
+    { khoa: 'tao', ten: v.tenTao ?? (v.giaoBoi ? t('Giao việc') : t('Tạo việc')), trangThai: 'xong', chiTiet: null, nguoi: v.giaoBoi, laToi: !!toi && v.giaoBoi === toi, ngay: v.giaoLuc, han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: null },
+    { khoa: 'lam', ten: v.tenLam ?? t('Thực hiện'), trangThai: v.xong ? 'xong' : 'dang', chiTiet: null, nguoi: v.lam, laToi: !!toi && v.lam === toi, ngay: null, han: v.xong ? null : v.han, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false,
+      /* chính việc này — việc con thụt dưới bước này (`gopViecCon`); mở chính nó = không link. */ viec: { loai: v.loai, id: v.id } },
+  ];
+  return { loai: v.loai, khoa: `${v.loai}:${v.id}`, tieuDe: v.tieuDe, em: v.em ?? { id: 0, ten: '', lop: null }, buoc, xong: v.xong ? 2 : 1, tong: 2, soDang: v.xong ? 0 : 1, ketThuc: v.xong };
+}
+
+/** Khối Tuyến của panel + việc con của `g` thành bước (thay `<KhoiTuyen>` ở panel có tuyến máy chủ). */
+export function TuyenViec({ g, tuyen, ...o }: { g: Pick<KhoiGv, 'loai' | 'id' | 'viecCon'> | null | undefined; tuyen: Tuyen | null | undefined } & Omit<Parameters<typeof KhoiTuyen>[0], 'tuyen'>) {
   const { session } = useSession();
-  const { homNay } = useNgayNghiepVu();
-  const hn = homNay ?? '';
-  const toast = useToast();
+  return <KhoiTuyen tuyen={tuyen && g ? gopViecCon(tuyen, g, g.viecCon ?? [], session?.user?.fullName) : tuyen} {...o} />;
+}
+
+/**
+ * VIỆC CON (N59; N137 bản sửa): không khối "Việc con" riêng — việc con là bước trong Tuyến (`TuyenViec`); thêm = chữ-nút "+ Việc con" phía dưới (sau Tuyến, trước Nhật ký) + mục ⋯ đầu panel, form tại chỗ.
+ * `coTuyen`: panel đã vẽ Tuyến máy chủ (qua `TuyenViec`) → ở đây chỉ form. Không → Tuyến của khối (`g.tuyen`, vd Tình hình: TVV hỏi ✓ · GVCN trả lời) hoặc tự dựng (`tuyenViecDon`) + việc con.
+ * Tạo = `POST /mgmt-tasks` (`chaLoai`, `chaId`); quyền `quanViecCon` của máy chủ (LOI-4). Tick / sửa hạn việc con: ở panel việc con (bấm tên bước).
+ */
+export function MucViecCon({ g, onDoi, chaLoai, coTuyen }: { g: KhoiGv; onDoi: () => void; /** PR SOS-chính: việc chính SOS gắn `chaLoai` 'sos' (khối dựng lại mang loai 'phoi_hop'). */ chaLoai?: string; coTuyen?: boolean }) {
+  const { session } = useSession();
   const [them, setThem] = useState(false);
-  const [dang, setDang] = useState<number | null>(null);
-  const ds = g.viecCon ?? [];
-  /* LOI-4: quyền quản việc con lấy từ máy chủ (`quanViecCon` — cùng điều kiện tạo việc con), không đoán theo `nav.vanHanh` (lệch chi nhánh). */
-  const quan = !!g.quanViecCon;
-  const taoDuoc = quan;
-  const [suaHan, setSuaHan] = useState<{ id: number; han: string } | null>(null);
-  if (!ds.length && !taoDuoc) return null;
+  const taoDuoc = !!g.quanViecCon && g.mo;
+  const baoMucDau = useContext(BaoMucDau);
+  useEffect(() => {
+    if (!baoMucDau || !taoDuoc) return undefined;
+    baoMucDau('viec-con', { key: 'viec-con', nhan: t('Thêm việc con'), onChon: () => setThem(true) });
+    return () => baoMucDau('viec-con', null);
+  }, [baoMucDau, taoDuoc]);
   const toi = session?.user?.fullName;
-  const luuHan = async () => {
-    if (!suaHan) return;
-    setDang(suaHan.id);
-    try { await api.patch(`/mgmt-tasks/${suaHan.id}`, { due: suaHan.han || null }); setSuaHan(null); invalidate('/my-work'); onDoi(); toast.push('ok', t('Đã lưu hạn')); }
-    catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); } finally { setDang(null); }
-  };
-  const tick = async (x: ViecCon) => {
-    setDang(x.id);
-    try { await api.post(`/mgmt-tasks/${x.id}/update`, { progress: x.tienDo === 'done' ? 'doing' : 'done' }); invalidate('/my-work'); onDoi(); }
-    catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); } finally { setDang(null); }
-  };
-  const soXong = ds.filter(XONG).length;
+  const tuyen = coTuyen ? null : gopViecCon(g.tuyen ?? tuyenViecDon({ loai: g.loai, id: g.id, tieuDe: g.tieuDe, giaoBoi: g.giaoBoi?.ten ?? null, giaoLuc: g.giaoLuc,
+    lam: g.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || null, han: g.han, xong: !!g.hoanThanh?.xong || !g.mo }, toi), g, g.viecCon ?? [], toi);
   return (
-    <section className="grid gap-1" aria-label={t('Việc con')}>
-      <h3 className="m-0 mb-0.5 text-[13px] font-semibold text-dim">{t('Việc con')}{ds.length > 0 && <span className="ml-1.5 tabular-nums">{soXong}/{ds.length}</span>}</h3>
-      {ds.map((x) => {
-        const xong = XONG(x);
-        const laToi = !!toi && x.nguoi === toi;
-        const muc = x.han && !xong && hn ? mucHan(x.han, hn) : 'xa';
-        return (
-          <div key={x.id} className="grid min-h-[40px] grid-cols-[18px_minmax(0,1fr)_max-content_max-content] items-center gap-x-3 rounded-lg border px-3 text-sm max-sm:min-h-[52px] max-sm:grid-cols-[18px_minmax(0,1fr)_max-content] max-sm:py-1.5"
-            style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>
-            <input type="checkbox" className="h-[18px] w-[18px] accent-[color:var(--accent)]" checked={x.tienDo === 'done'} disabled={dang === x.id || x.tienDo === 'stopped' || !(laToi || quan)}
-              aria-label={t('Xong: {ten}', { ten: x.ten })} onChange={() => void tick(x)} />
-            <span className={`min-w-0 ${xong ? 'text-faint line-through' : 'text-[color:var(--text)]'}`}>{x.ten}</span>
-            <span className="whitespace-nowrap text-dim max-sm:col-start-2 max-sm:row-start-2 max-sm:text-[13px]">{laToi ? t('Bạn') : x.nguoi ?? t('chưa giao')}</span>
-            {quan && !xong
-              ? suaHan?.id === x.id
-                ? <span className="col-span-full flex flex-wrap items-center gap-2 py-1.5" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setSuaHan(null); } }}>
-                    <span className="w-[200px] max-sm:w-full"><ONgay kieu="ngay" value={suaHan.han} onChange={(v) => setSuaHan({ id: x.id, han: v })} ariaLabel={t('Hạn mới')} /></span>
-                    <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-[32px]" disabled={dang === x.id || suaHan.han === (x.han ?? '')} onClick={() => void luuHan()}>{t('Lưu hạn')}</button>
-                    <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={() => setSuaHan(null)}>{t('Huỷ sửa')}</button>
-                  </span>
-                : <HanBam className="nho" ten={x.han ? ngay(x.han) : t('không hạn')} onClick={() => setSuaHan({ id: x.id, han: x.han ?? hn })}>
-                    <span className={`whitespace-nowrap tabular-nums ${LOP_MUC_HAN[muc]}`}>{x.han ? ngay(x.han) : t('không hạn')}</span></HanBam>
-              : <span className={`whitespace-nowrap text-[13px] tabular-nums ${xong ? 'text-dim' : LOP_MUC_HAN[muc]}`}>{x.han ? ngay(x.han) : t('không hạn')}</span>}
-          </div>
-        );
-      })}
+    <>
+      {tuyen && <KhoiTuyen tuyen={tuyen} />}
       {taoDuoc && (them
         ? <ThemViecCon g={g} chaLoai={chaLoai} onHuy={() => setThem(false)} onXong={() => { setThem(false); invalidate('/my-work'); onDoi(); }} />
-        : <button type="button" className="btn btn-sm mt-0.5 min-h-[44px] justify-self-start sm:min-h-[30px]" onClick={() => setThem(true)}>{t('+ Việc con')}</button>)}
-    </section>
+        : <button type="button" className="btn btn-sm min-h-[44px] w-fit sm:min-h-[32px]" onClick={() => setThem(true)}>{t('+ Việc con')}</button>)}   {/* chủ SP 03/12: NÚT có viền, hàng riêng dưới Tuyến; giữ cả mục ⋯ */}
+    </>
   );
 }
 
-/** Thêm một việc con tại chỗ: tên · người · hạn (tuỳ chọn) · Thêm / Huỷ. Một khoá mỗi lần mở — bấm lại sau lỗi mạng không tạo đôi. */
 function ThemViecCon({ g, chaLoai, onHuy, onXong }: { g: KhoiGv; chaLoai?: string; onHuy: () => void; onXong: () => void }) {
   const { session } = useSession();
   const toast = useToast();
   const [ten, setTen] = useState('');
   const [nguoi, setNguoi] = useState<NguoiChon | null>(null);
   const [han, setHan] = useState('');
+  const [moTa, setMoTa] = useState('');
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const khoa = useRef(moiKhoaGui('viec-con'));
@@ -96,7 +95,7 @@ function ThemViecCon({ g, chaLoai, onHuy, onXong }: { g: KhoiGv; chaLoai?: strin
     setBusy(true); setLoi(null);
     try {
       const uid = nguoi?.kieu === 'toi' ? session?.user?.id ?? null : nguoi?.kieu === 'tai_khoan' ? nguoi.id : null;
-      await api.post('/mgmt-tasks', { title: ten.trim(), chaLoai: chaLoai ?? g.loai, chaId: g.id, assigneeUserId: uid, due: han || null, idempotencyKey: khoa.current });
+      await api.post('/mgmt-tasks', { title: ten.trim(), chaLoai: chaLoai ?? g.loai, chaId: g.id, assigneeUserId: uid, due: han || null, note: moTa.trim() || null, idempotencyKey: khoa.current });
       toast.push('ok', t('Đã thêm việc con'));
       onXong();
     } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
@@ -107,6 +106,9 @@ function ThemViecCon({ g, chaLoai, onHuy, onXong }: { g: KhoiGv; chaLoai?: strin
       <label htmlFor={id} className="text-[13px] font-semibold">{t('Tên việc con')}</label>
       <input id={id} name="ten-viec-con" className="field w-full" autoFocus maxLength={200} autoComplete="off" value={ten} readOnly={busy} onChange={(e) => setTen(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void gui(); } }} />
+      {/* N137: nội dung việc lưu thẳng thành Mô tả việc con (tasks.note) — một nguồn với khối Mô tả của panel. */}
+      <span className="text-[13px] font-semibold" aria-hidden>{t('Mô tả việc con')}</span>
+      <OSoan thap toiDa={TRAN_CHU_DAI} ariaLabel={t('Mô tả việc con')} value={moTa} onChange={setMoTa} readOnly={busy} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_200px]">
         <ChonNguoi nhom="nhan_vien" value={nguoi} onChange={setNguoi} choNgoai={false} ariaLabel={t('Người phụ trách')} placeholder={t('Người phụ trách')} />
         <ONgay kieu="ngay" value={han} onChange={setHan} ariaLabel={t('Hạn')} />

@@ -2370,6 +2370,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cv-ten-viec, .cv-them { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .cv-ten-viec { color: var(--text); }
   .cv-luot { font-weight: 600; color: var(--text); }
+  .cv-viec { font-weight: 600; color: var(--text); }   /* góp ý GV 03/12 C3: "Xác nhận PA" / "Thêm PA" đầu dòng mục Phương án */
   .cv-tuan { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-faint); }
   .cv-kn-nhom { display: inline-flex; gap: 3px; }
   .cv-kn { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 4px; background: rgb(var(--muted-bg-rgb)); font-size: 12px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-dim); }

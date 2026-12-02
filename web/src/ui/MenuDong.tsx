@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { buocDanhSach } from '@shared/domain/index.ts';
 import { CHIP_TRON } from './Nhan.tsx';
@@ -48,7 +48,10 @@ const dongPhu = (m: MucMenu) => m.goi ?? (m.tat ? m.title : undefined);
  * Bàn phím (E2): mở → focus mục đầu; ↑/↓/Home/End đi vòng; Enter chọn; Esc/Tab đóng và trả focus về nút ⋯. Esc chỉ đóng menu,
  * không đóng panel chứa nó (pha bắt + chặn lan, như `LichNho`).
  */
-export function MenuDong({ muc, nhan = t('Thao tác khác'), bieuTuong = '⋯', luonHien = false, kieu, mat, lopNut, chu, canhTrai = false, tieuDeDay, giuMenu = false }: {
+/** N137: mục thân panel gửi lên ⋯ đầu panel (vd "Thêm việc con") — `KhungPanel` bọc ⋯ của `dau.ghim`; menu ở đó nối thêm vào cuối. */
+export const MucDauPanel = createContext<readonly MucMenu[]>([]);
+
+export function MenuDong({ muc: mucGoc, nhan = t('Thao tác khác'), bieuTuong = '⋯', luonHien = false, kieu, mat, lopNut, chu, canhTrai = false, tieuDeDay, giuMenu = false }: {
   /** CV-2 (N97, mockup v30): ⋯ ở ĐẦU PANEL việc luôn là menu, kể cả một mục (thao tác ít dùng không thành nút chữ cạnh tiêu đề). */
   giuMenu?: boolean;
   /** `bieuTuong`: ⋯ · ⋮, hoặc chữ ngắn như "+2" (badge còn ẩn của hộp lớp — PR-HVL B4). `luonHien`: vẽ nút kể cả khi không có mục / mọi mục `tat`. */
@@ -64,6 +67,8 @@ export function MenuDong({ muc, nhan = t('Thao tác khác'), bieuTuong = '⋯', 
   /** GD-4a (mockup ⑤ F4): < 640 px menu NEO ĐÁY màn (tấm dưới có tiêu đề này, nền mờ phía sau, mục cao 48) thay vì thả cạnh nút. */
   tieuDeDay?: string;
 }) {
+  const mucThem = useContext(MucDauPanel);
+  const muc = mucThem.length ? [...mucGoc, ...mucThem] : mucGoc;
   const [mo, setMo] = useState(false);
   const nut = useRef<HTMLButtonElement>(null);
   const hop = useRef<HTMLDivElement>(null);

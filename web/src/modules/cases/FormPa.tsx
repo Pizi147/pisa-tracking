@@ -7,7 +7,7 @@ import { OKhac } from '../../ui/OKhac.tsx';
 import { NutChon } from '../../ui/ui.tsx';
 import { CHU_TOI_THIEU_CASE,
   GOI_Y_MO_TA_PA, INTERVENTION_KIND_LABEL,
-  coNguoiDay, coSoBuoi, interventionKindsFor, khacNguoi, kiemGhiRoKhac, nguoiMacDinh, nhanNguoiDay, nhatKyPa,
+  coNguoiDay, coSoBuoi, interventionKindsFor, khacNguoi, kiemGhiRoKhac, mauNoiDungPa, nguoiMacDinh, nhanNguoiDay, nhatKyPa,
   type GiaTriPa, type KetQuaNhatKy, type LoiTruong, type PaNhatKy,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -21,7 +21,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 
 const tenLoai = (k: string) => INTERVENTION_KIND_LABEL[k as keyof typeof INTERVENTION_KIND_LABEL] ?? k;
 
-export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_THIEU_CASE, daDay = 0, ngay, luat, cuoi, phang, studentId, tienTo = '', xacNhan = false }: {
+export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_THIEU_CASE, daDay = 0, ngay, luat, cuoi, phang, studentId, tienTo = '', xacNhan = false, phuNoiDung, kyNangMau }: {
   v: GiaTriPa; dat: (p: Partial<GiaTriPa>) => void;
   lf: ReturnType<typeof useLoiForm>; loi: readonly LoiTruong[];
   /** Thêm PA / Thay PA: chọn Loại. Không có = Loại khoá (Sửa PA, Xác nhận PA); `phang` mà không chọn Loại (Điều chỉnh) = không có ô Loại. */
@@ -42,12 +42,21 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
   tienTo?: string;
   /** Xác nhận PA. TU11 (chủ SP 19/11, mockup Ⓣ1 B1): PA Tutor không còn ô Số buổi khi xác nhận — số buổi ghi "a / b" ở Kết quả. */
   xacNhan?: boolean;
+  /** Góp ý GV 03/12 C (v33): Nội dung còn đúng câu mẫu → chữ mờ cạnh nhãn ("mẫu · sửa được"). */
+  phuNoiDung?: string;
+  /** Góp ý GV 03/12 C (v33 c1g) — Thêm PA: kỹ năng của Case → câu mẫu theo loại; đổi Loại khi Nội dung còn trống / còn đúng mẫu thì câu đổi theo. Có = gọn như Xác nhận PA (Thêm chi tiết). */
+  kyNangMau?: string | null;
 }) {
   const k = (x: string) => tienTo + x;
   const kinds = interventionKindsFor();
   const nhanNguoi = nhanNguoiDay(v.kind);
   /* Đổi Loại: Nội dung giữ; người còn là mặc định của loại cũ thì đổi theo mặc định của loại mới. */
-  const doiLoai = (k: string) => dat({ kind: k, ...(khacNguoi(v.nguoi, nguoiMacDinh(v.kind)) ? {} : { nguoi: nguoiMacDinh(k) }) });
+  const coMau = kyNangMau !== undefined;
+  const mauCu = coMau ? mauNoiDungPa(v.kind, kyNangMau) : '';
+  const doiLoai = (k: string) => dat({ kind: k, ...(khacNguoi(v.nguoi, nguoiMacDinh(v.kind)) ? {} : { nguoi: nguoiMacDinh(k) }),
+    ...(coMau && (!v.description.trim() || v.description === mauCu) ? { description: mauNoiDungPa(k, kyNangMau) } : {}) });
+  const gon = xacNhan || coMau;
+  const phuNd = phuNoiDung ?? (coMau && mauCu && v.description === mauCu ? t('mẫu · sửa được') : undefined);
 
   const loai = chonLoai ? (
     <div>
@@ -71,7 +80,7 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
   );
 
   const noiDung = (
-    <Truong nhan={t('Nội dung')} batBuoc loi={lf.loiCua(loi, k('noi-dung'))} dem={{ co: v.description.trim().length, can: toiThieu }}>
+    <Truong nhan={t('Nội dung')} batBuoc phuNhan={phuNd} loi={lf.loiCua(loi, k('noi-dung'))} dem={{ co: v.description.trim().length, can: toiThieu }}>
       <textarea className="field w-full" rows={2} {...lf.o(loi, k('noi-dung'))} value={v.description}
         onChange={(e) => dat({ description: e.target.value })} placeholder={GOI_Y_MO_TA_PA} />
     </Truong>
@@ -105,7 +114,21 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
     return (
       <div className="space-y-4">
         {loai}{noiDung}
-        {(soBuoi || nguoi || ngay) && (
+        {gon ? <>
+          {/* Góp ý GV 03/12 C (v33 c1 · c1f): Xác nhận PA — Bắt đầu một hàng; Người dạy / Số buổi (ít dùng) gập vào "Thêm chi tiết". */}
+          {ngay && <div className="w-[200px] max-sm:w-full">{ngay}</div>}
+          {(soBuoi || nguoi) && (
+            <details className="them-ct group rounded-[10px] border" style={{ borderColor: 'var(--line)' }}>
+              <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3.5 text-[13px] font-semibold text-slate-200 sm:min-h-[40px] [&::-webkit-details-marker]:hidden">
+                <span aria-hidden className="inline-block transition-transform group-open:rotate-90">›</span>{t('Thêm chi tiết')}<span className="font-normal text-slate-400">{[nguoi ? dich(nhanNguoi) : null, soBuoi ? t('Số buổi') : null].filter(Boolean).join(' · ')}</span>
+              </summary>
+              <div className="flex flex-wrap items-start gap-3.5 px-3.5 pb-3 pt-1 max-sm:flex-col max-sm:items-stretch">
+                {nguoi && <div className="min-w-[180px] flex-1">{nguoi}</div>}
+                {soBuoi && <div className="w-[140px] max-sm:w-full">{soBuoi}</div>}
+              </div>
+            </details>
+          )}
+        </> : (soBuoi || nguoi || ngay) && (
           <div className="flex flex-wrap items-start gap-3.5 max-sm:flex-col max-sm:items-stretch">
             {soBuoi && <div className="w-[140px] max-sm:w-full">{soBuoi}</div>}
             {nguoi && <div className="min-w-[180px] flex-1">{nguoi}</div>}

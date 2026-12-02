@@ -17,9 +17,8 @@ import { NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { DongTheoDoi, KhoiGiaoViec, dongLichSuGiao, duongGiaoViec, lamMoiGiaoViec, thaoTacChung, useGiaoViec, useHn, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
 import { lucVn } from './gioVn.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
 import type { Tuyen } from '../yThuc/kieu.ts';
-import { MucViecCon } from './MucViecCon.tsx';
+import { MucViecCon, TuyenViec } from './MucViecCon.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 
 /** `GET /phoi-hop-sos/:id/meeting` — hai phần (Xếp lịch họp · Kết quả meeting) + id việc Trao đổi với PH sau Meeting của TVV. */
@@ -84,19 +83,23 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   const xepMinh = minh?.meeting?.phan === 'xep_lich';
   const coHuy = xepMinh && !!minh?.meeting?.coTheHuy;
   const dauMenu = coHuy ? { ...dau, ghim: <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={[{ key: 'huy-hop', nhan: t('Huỷ họp…'), onChon: () => setHopHuy(true) }]} /> } : dau;
+  /* N137: ghi chú của bước GVCN xác nhận (họp vì sao) vào Mô tả việc con điền sẵn — Tuyến không mở sẵn bước đó (không lặp Mô tả). */
+  const lyDoHop = tuyen?.buoc.find((b) => b.coNoiDung && b.noiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Trao đổi với PH'))?.noiDung ?? null;
+  const moTaHop = [xepMinh ? t('Xếp lịch họp CX/GĐCN với HV / PH sau Mock.') : t('Họp CX/GĐCN với HV / PH sau Mock — ghi kết quả họp.'),
+    lyDoHop ? `${t('Ghi chú GVCN')}: ${lyDoHop}` : null].filter(Boolean).join('\n');
   if (tuyen && minh) return (
     <KhungPanel hd="phoi-hop-sos" tieuDe={tieuDe} dau={dauMenu} onDong={onDong} chan={htMoi ? { huy: { nhan: t('Đóng'), onClick: onDong }, chinh: viecTiep } : chan}>
       <div className="flex flex-col gap-4 pt-4">
         {/* PTA 03/12: Ngày giờ họp là ô làm việc chính — ngay dưới khối đầu (trên Mô tả việc chính), khung viền rõ. */}
         <KhoiGiaoViec tenHv={it.studentName} g={minh} dat={datPhan} reload={reload} onDaDoi={onDaLam} thaoTac={xepMinh ? thaoTacXep : undefined}
           sauDau={htMoi && xepMinh ? <PhanMeeting g={minh} dat={datPhan} reload={reload} trongPanel huyNgoai={coHuy ? { mo: hopHuy, datMo: setHopHuy } : undefined}
-            chiNgayGio={(ngay, gio) => { ngayGio.current = { ngay, gio }; }} /> : undefined} />
+            chiNgayGio={(ngay, gio) => { ngayGio.current = { ngay, gio }; }} /> : undefined} moTaMacDinh={moTaHop} />
         {/* Bước GVCN xác nhận (cha của hai phần) mở sẵn: nội dung gửi — họp vì sao. */}
         {/* Chủ SP 03/12: việc con không lặp khối "Việc chính" — giữ "Mô tả việc chính" gập + link "SOS · HV ›" đầu panel (mở việc chính để gia hạn / Hoàn thành). */}
-        <KhoiTuyen tuyen={tuyen} anCha moSan={(b) => b.coNoiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Trao đổi với PH')} />
+        <TuyenViec g={minh} tuyen={tuyen} anCha />
         {/* Chủ SP 03/12: việc con SOS không dòng Phụ huynh / SĐT (hồ sơ HV vẫn có). */}
         {!htMoi && <PhanMeeting g={minh} dat={datPhan} reload={reload} trongPanel baoChan={setNutPhan} huyNgoai={coHuy ? { mo: hopHuy, datMo: setHopHuy } : undefined} />}
-        <MucViecCon g={minh} onDoi={reload} />
+        <MucViecCon g={minh} onDoi={reload} coTuyen />
         <LichSuGap so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>

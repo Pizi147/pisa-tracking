@@ -17,7 +17,6 @@ import { DUONG_LAM_MOI_Y_THUC, type TinhHinhView } from './kieu.ts';
 import { invalidate } from '../../lib/api.ts';
 import { hoanTacLo } from './hoanTacLo.ts';
 import { KhoiGiaoViec, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
-import { KhoiTuyen, guiCoNoiDung } from './KhoiTuyen.tsx';
 import { MucViecCon } from '../congViec/MucViecCon.tsx';
 
 /**
@@ -326,9 +325,9 @@ export function PanelHoiTinhHinh({ id, ten, lop, cauHoi, han, dau, onDong, onDaL
           } : { chinh: <button type="button" className="btn btn-primary max-sm:h-11" disabled={luu || dai} onClick={() => void gui()}>{luu ? t('Đang lưu…') : t('Lưu · gửi TVV')}</button> }) }}>
       <div className="flex flex-col gap-4 pt-4">
         {gv.g && <KhoiGiaoViec tenHv={ten} g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDaLam} />}
-        {/* TUYEN-1 (mockup v27 T7b): Tuyến dưới khối việc — câu TVV hỏi mở sẵn ở bước "TVV hỏi tình hình" (hộp riêng chỉ khi Tuyến không có phần đó). */}
-        <KhoiTuyen tuyen={gv.g?.tuyen} moSan={guiCoNoiDung} />
-        {!gv.g?.tuyen?.buoc.some(guiCoNoiDung) && <div className="grid gap-1.5 rounded-[10px] border px-4 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
+        {/* N137: việc đơn hỏi → trả lời — câu TVV hỏi là Mô tả của khối việc (máy chủ), Kết quả là câu trả lời; không khối Tuyến hai bước, không khối Việc con rỗng.
+            Hộp câu hỏi riêng chỉ khi khối việc chưa tải / không đọc được. */}
+        {!gv.g && <div className="grid gap-1.5 rounded-[10px] border px-4 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
           <span className="flex flex-wrap items-center gap-2"><TheLoai loai="hoi" />{han && !gv.g && !dau && <BadgeViec tong={han < homNay ? 'qua' : 'cho'}>{t('hạn {ngay}', { ngay: ngay(han, homNay) })}</BadgeViec>}</span>
           <NoiDungTinhHinh chu={cauHoi} />
         </div>}

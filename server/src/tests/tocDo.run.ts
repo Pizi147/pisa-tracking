@@ -1438,6 +1438,7 @@ await checkAsync('TD6 (×3) · câu đã sửa không SCAN bảng lớn; migrate
  * 15/10 (OV-13b, chụp lại trên bản gộp OV-13c/d/h): GVCN / GVCN_THUONG toi, QL / QT tat-ca, QT tat-ca cn, QL gvcn — đổi có chủ ý: thêm trường
  * `ghiNhanh` của Kết quả PA (ghi nhanh trên dòng) và `pa.soBuoi` của Xác nhận PA cùng lúc (ô Số buổi Tutor, mockup §9); băm bỏ hai trường đó
  * trùng ảnh của main a4f9c00, đã kiểm.
+ * 03/12 TUTOR-LO (góp ý GV B): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý: việc Ghi kết quả PA Tutor (không lần cuối, nháp gọn) nay `ghiNhanh: true` (tick lô được).
  * 21/11 SAU-THI-GON A3-13: chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý: phụ dòng "Chọn bước tiếp" bỏ "Đã xong · " (chỉ "OVR … · Đạt Target").
  * 15/10 OV-13m: chụp lại 'QT toi' / 'QT tat-ca' — dòng "Chọn bước tiếp" (2 lộ trình UB FT 401 của seed) đổi tiêu đề / nhãn dòng gộp / chữ / đường mở panel Bước tiếp (có chủ ý).
  * 15/10: chụp lại 'QT toi' / 'QT tat-ca' sau khi Case của Task2(e) thôi lấy giờ thật (hạn Thêm PA của nó trôi theo ngày chạy → băm QT đổi mỗi ngày).
@@ -1731,7 +1732,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* N134 (chủ SP 03/12): chụp lại 9 băm — đổi CÓ CHỦ Ý: lượt demo có kỹ năng vắng / dời chưa đủ điểm không còn chốt SOS (không Case thật / Phối hợp / hạn),
        seed Châu chốt nhờ "Không dự thi". Trước (main sau N74): QL toi 52e679276411e35a · GVCN toi / GVCN_THUONG toi 816ac1945355d783 · GVBM toi a0e08fc3057ef4d5 · QL tat-ca 8409368b4824783a ·
        QT tat-ca 00c33355abadc866 · QT tat-ca cn 20d88ad11613d952 · QL gvcn fb214a2242d847df · GVS toi b62152f3e75a6f02 */
-    'GVCN_THUONG toi': 'fa64f25910bc9154', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'c73c9ae692559fe8', 'QT tat-ca': 'e5c02c24457f46cd',
+    'GVCN_THUONG toi': 'fa64f25910bc9154', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'c73c9ae692559fe8', 'QT tat-ca': 'c225dc7cd148f0b5',
     'QT tat-ca cn': 'ce9cbdc8045be824', 'QL gvcn': '28c3ece3b71615de', 'GVS toi': 'ab6c003a42be4f5a',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
