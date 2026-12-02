@@ -117,6 +117,15 @@ const lopXep = (a: DongXep, b: DongXep) => (a.classCode ? (b.classCode ? soSanhL
 export const soSanhDongViec = (a: DongXep, b: DongXep): number =>
   Number(b.key === KHOA_CHAM_SPEAKING) - Number(a.key === KHOA_CHAM_SPEAKING) || Number(laKhan(b)) - Number(laKhan(a)) || lopXep(a, b)
   || nang(a.urgency as ViecGopDuoc['urgency']) - nang(b.urgency as ViecGopDuoc['urgency']) || (a.due ?? '9999').localeCompare(b.due ?? '9999');
+/**
+ * VH-2 (V5) + N105 / N109 ⑤: mục "Việc được giao" — Khẩn đầu (như mọi mục), rồi nhóm của việc Vận hành theo thứ tự Head sắp ("Không phân loại" cuối), trong nhóm giữ
+ * thứ tự máy chủ (hạn). #2605 lệch 2: trước đây xếp nhóm trước, việc Khẩn đứng sau việc quá hạn của nhóm đầu.
+ */
+export function xepViecDuocGiao<T extends { khan?: boolean; con?: readonly { khan?: boolean }[] | null; nhomViec?: { id: number; thuTu: number } | null }>(ds: readonly T[]): T[] {
+  return ds.map((x, i) => [x, i] as const)
+    .sort(([a, i], [b, j]) => Number(laKhan(b)) - Number(laKhan(a)) || (a.nhomViec?.thuTu ?? Infinity) - (b.nhomViec?.thuTu ?? Infinity)
+      || (a.nhomViec?.id ?? 0) - (b.nhomViec?.id ?? 0) || i - j).map(([x]) => x);
+}
 const sapViec = (a: ViecGopDuoc, b: ViecGopDuoc) =>
   nang(a.urgency) - nang(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999') || soTenViet(a.studentName, b.studentName);
 

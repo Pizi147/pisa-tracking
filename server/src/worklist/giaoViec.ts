@@ -381,9 +381,12 @@ function coTheSuaHan(p: Principal, v: Viec): boolean {
  * Đổi Phụ trách (chuyển việc) của người nhận giữ như cũ (`coTheDoiNguoi`).
  */
 export function chiDeNghiHan(p: Principal, v: Viec): boolean {
-  if (v.pt !== p.userId || v.macDinh.includes(p.userId) || laNguoiGiao(p, v.row) || quanKhanCn(p, v.branchId) || !coTheSuaHan(p, v)) return false;
-  const att = (v.loai === 'phoi_hop' || v.loai === 'meeting' || v.loai === 'bao_ph') ? v.row.attempt_id : null;
-  return !(att && chaCuaLuot([att], p).get(att)?.coTheSua);
+  const att = (v.loai === 'phoi_hop' || v.loai === 'meeting' || v.loai === 'bao_ph') ? v.row.attempt_id ?? null : null;
+  const nhanTay = v.pt === p.userId && !v.macDinh.includes(p.userId);
+  /* PTA 02/12 (N119 ②): việc con máy sinh của SOS — người nhận theo luật (TVV, BPXL…) cũng không tự đổi hạn. N133: Lead TVV / Lead BPXL vẫn đổi thẳng. */
+  if (!nhanTay && (att == null || laLeadBpxl(p) || conVaiO(p.userId, VAI_LEAD_TVV, v.branchId))) return false;
+  if (laNguoiGiao(p, v.row) || quanKhanCn(p, v.branchId) || !coTheSuaHan(p, v)) return false;
+  return !(att && v.studentId != null && canManageDiscipline(p, v.studentId));   // người giữ việc chính SOS (GVCN / Head — cùng cờ `chaCuaLuot.coTheSua`)
 }
 /* N119: thẻ "Đề nghị đổi hạn" đang chờ — ở đây (không ở `deNghiHan.ts`) để mgmttasks đọc được mà không thêm vòng import. */
 /** Thẻ đang chờ trên khối Hạn: hạn đề nghị · lý do · người gửi · `cuaToi` = người xem là người gửi (nút Rút). */

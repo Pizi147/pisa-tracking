@@ -106,7 +106,7 @@ export async function runPrChuongV2Tests(t: any) {
     assert(/chv-con-duoi/.test(hop) && /\.chv-con-duoi \{ -webkit-mask-image/.test(nguon('web/src/index.css')), 'vùng cuộn chuông: lớp mờ đáy khi còn dòng (375)');
     /* GD-19 (mockup ⑪ K1): một thanh mỗi TAB (`gomViecTheoTab` — cùng `tabCuaViec` trang Công việc), bấm thanh → `?nhom=<tab>`, TVV theo nhóm TVV. */
     assert(/new URLSearchParams\(\{ nhom: tab \}\)/.test(hop) && !/new URLSearchParams\(\{ loai: /.test(hop), 'chuông chưa mở đúng tab (còn ?loai= lọc riêng loại)');
-    assert(/gomViecTheoTab\(.*\{ viecQuanLy: laQl \}/.test(hop), 'CV-M1: mọi vai cùng năm nhóm — cùng hàm trang Công việc');
+    assert(/gomViecTheoTab\(\(viec\?\.dong/.test(hop) && !/viecQuanLy/.test(hop), 'CV-M1: mọi vai cùng năm nhóm — cùng hàm trang Công việc');
     const tabs = d.gomViecTheoTab([{ key: 'a', group: 'score', urgency: 'overdue', mine: true, studentId: 1, con: null }, { key: 'b', group: 'yt_xu_ly', urgency: 'today', mine: true, studentId: 2, con: null },
       { key: 'c', group: 'ban_giao', urgency: 'normal', mine: true, studentId: null, con: null }, { key: 'score:9|cc', group: 'score', urgency: 'overdue', mine: true, studentId: null, con: null }] as any);
     assert(tabs.map((x: any) => `${x.tab}:${x.n}:${x.quaHan}:${x.homNay}`).join() === 'cham-diem:1:1:0,y-thuc:1:0:1,ho-so:1:0:0', JSON.stringify(tabs.map((x: any) => [x.tab, x.n])));
