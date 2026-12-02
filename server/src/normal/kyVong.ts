@@ -456,8 +456,8 @@ export function hoanTacKyVong(p: Principal, daoVao: unknown) {
   const conn = db();
   const g = conn.prepare('SELECT * FROM ghi_dao WHERE id = ? AND loai = ?').get(Number(daoVao), LOAI_KY_VONG) as BanGhiDao | undefined;
   if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
-  if (g.nguoi !== p.userId) throw forbidden('Chỉ người vừa lưu Kỳ vọng hoàn tác được.');
-  if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw conflict(`Đã quá ${HOAN_TAC_PHUT} phút — sửa Kỳ vọng trực tiếp.`);
+  if (g.nguoi !== p.userId) throw loi(403, 'Chỉ người vừa lưu Kỳ vọng hoàn tác được.');
+  if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw loi(409, 'Đã quá {n} phút — sửa Kỳ vọng trực tiếp.', { n: HOAN_TAC_PHUT });
   tx(() => {
     conn.pragma('defer_foreign_keys = ON');
     daoLai(conn, g, p.userId);

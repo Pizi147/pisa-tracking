@@ -531,6 +531,8 @@ const EN_D_SHARED = {
   'Học viên kết thúc khoá': 'Student finished the course',
   'Học viên vào Lưu trữ': 'Student moved to Archive',
   'Kỳ vọng đầu ra đã đổi': 'Exit expectation changed',
+  'Chỉ người vừa lưu Kỳ vọng hoàn tác được.': 'Only the person who just saved the expectation can undo it.',
+  'Đã quá {n} phút — sửa Kỳ vọng trực tiếp.': 'More than {n} minutes have passed — edit the expectation directly.',
   'Đã lưu · huỷ {n} Case chưa có ghi nhận': 'Saved · cancelled {n} untouched Case(s)',
   'Đã lưu Kỳ vọng {n} HV · huỷ {c} Case chưa có ghi nhận': 'Saved expectation for {n} students · cancelled {c} untouched Case(s)',
   'Đã lưu Kỳ vọng {n} HV': 'Saved expectation for {n} students',
