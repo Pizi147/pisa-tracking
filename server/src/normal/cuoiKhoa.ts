@@ -32,6 +32,7 @@ export function khongLamMiniTestTrongTx(conn: any, p: Principal, mt: any, lyDo: 
 
 export const HV_CUA_CASE = (sc = 'sc') => `COALESCE(${sc}.student_id, (SELECT a.student_id FROM assessment_attempts a WHERE a.id = ${sc}.attempt_id))`;
 import { writeAudit } from '../platform/audit.ts';
+import { HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { mondayOf } from '../platform/week.ts';
 import { addMilestone } from '../cases/sos.ts';
@@ -782,21 +783,58 @@ export function ghiMiniTest(p: Principal, miniTestId: number, input: { tyLe?: un
   if (!quyenGhiMiniTest(p, mt)) throw loi(403, 'Bạn không có quyền {x} Mini Test của học viên này — người dạy PA, GVCN hoặc Head ghi được.', { x: daGhi ? 'sửa' : 'ghi' });
   const v = kiemMiniTest(mt, input);
   const lyDo = String(input.lyDo ?? '').trim();
-  /* T7 (PR-MTa): sửa điểm Mini Test đã ghi — lý do tuỳ chọn (như sửa điểm Test). */
+  /* T7 (PR-MTa): sửa điểm Mini Test đã ghi — lý do tuỳ chọn (như sửa điểm Test). Rà chặn cứng ①: chụp mọi dòng lần lưu đổi (`ghi_dao`) → trả `dao`,
+     web có Hoàn tác (`hoanTacMiniTest`): lần ghi đầu về "chưa ghi" (PA nhóm mở lại, Case / thẻ Báo Head về như trước), lần sửa về số cũ. */
   return tx(() => {
-    if (!daGhi) {
-      conn.prepare(
-        `UPDATE case_interventions SET status = 'completed', completed_date = ?, closed_reason = 'het_moc', started_date = COALESCE(started_date, cycle_started_on, ?), updated_at = ?
-          WHERE nhom_bo_tro = ? AND kind = 'bo_tro_mien_phi' AND status IN ('planned', 'started')
-            AND case_id IN (SELECT sc.id FROM sos_cases sc WHERE ${HV_CUA_CASE()} = ?)`,
-      ).run(v.ngay, v.ngay, nowIso(), mt.nhom_bo_tro, mt.student_id);
-    } else if (mt.ty_le >= nguongMiniTest(mt.ghi_luc ?? mt.ngay_lam)) {
-      daoCaseMiniTest(conn, p, mt, v);
-    }
-    const kq = ghiMiniTestTrongTx(conn, p, mt, v);
-    if (daGhi) writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.mini_test', entityType: 'student', entityId: mt.student_id, entityLabel: 'Sửa Mini Test', before: { tyLe: mt.ty_le, ngay: mt.ngay_lam, dung: mt.so_cau_dung, tong: mt.so_cau_tong }, after: { tyLe: v.tyLe, ngay: v.ngay, dung: v.dung, tong: v.tong, lyDo } });
-    return { id: mt.id, tyLe: v.tyLe, ngay: v.ngay, dung: v.dung, tong: v.tong, dat: kq.dat };
+    const { kq, g } = chayCoChup(conn, dongChupMiniTest(mt), () => ghiMiniTestGoc(conn, p, mt, v, daGhi, lyDo));
+    return g.rong ? kq : { ...kq, dao: luuGhiDao(conn, { loai: LOAI_MINI_TEST, bang: 'mini_test', id: mt.id, nguoi: p.userId, ghi: g }) };
   });
+}
+
+const LOAI_MINI_TEST = 'mini_test';
+/** Dòng một lần ghi / sửa Mini Test có thể đổi: Mini Test · PA nhóm bổ trợ + Case của em (khép / Hoàn thành / mở lại) · mốc Case · thẻ Báo Head + chuông của thẻ. */
+function dongChupMiniTest(mt: { id: number; student_id: number; nhom_bo_tro: string }): DongChup[] {
+  const caseNhom = `SELECT iv.case_id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = ? AND ${HV_CUA_CASE()} = ?`;
+  const the = `loai = 'bao_len_mini_test' AND doi_tuong_loai = 'mini_test' AND doi_tuong_id = ?`;
+  return [
+    { bang: 'mini_test', dk: 'id = ?', args: [mt.id], k: 'sua' },
+    { bang: 'sos_cases', dk: `id IN (${caseNhom})`, args: [mt.nhom_bo_tro, mt.student_id], k: 'sua' },
+    { bang: 'case_interventions', dk: `case_id IN (${caseNhom})`, args: [mt.nhom_bo_tro, mt.student_id], k: 'sua' },
+    { bang: 'case_milestones', dk: `case_id IN (${caseNhom})`, args: [mt.nhom_bo_tro, mt.student_id], k: 'ca' },
+    { bang: 'sos_case_history', dk: `case_id IN (${caseNhom})`, args: [mt.nhom_bo_tro, mt.student_id], k: 'them' },
+    { bang: 'yeu_cau_duyet', dk: the, args: [mt.id], k: 'ca' },
+    { bang: 'notifications', dk: `entity_type = 'yeu_cau_duyet' AND entity_id IN (SELECT id FROM yeu_cau_duyet WHERE ${the})`, args: [mt.id], k: 'them' },
+  ];
+}
+
+/** POST /mini-test/hoan-tac { dao } — rà chặn cứng ①: chỉ người vừa lưu, trong `HOAN_TAC_PHUT` phút; có thay đổi sau đó → 409 nói sửa trực tiếp. */
+export function hoanTacMiniTest(p: Principal, daoVao: unknown) {
+  const conn = db();
+  const g = conn.prepare('SELECT * FROM ghi_dao WHERE id = ? AND loai = ?').get(Number(daoVao), LOAI_MINI_TEST) as BanGhiDao | undefined;
+  if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
+  if (g.nguoi !== p.userId) throw loi(403, 'Chỉ người vừa lưu Mini Test hoàn tác được — người khác bấm Sửa ở dòng Mini Test.');
+  if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw loi(409, 'Đã quá {n} phút — bấm Sửa ở dòng Mini Test để đổi lại.', { n: HOAN_TAC_PHUT });
+  tx(() => {
+    daoLai(conn, g, p.userId);
+    writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.mini_test_hoan_tac', entityType: 'mini_test', entityId: g.doi_tuong_id, after: { dao: g.id } });
+  });
+  return { ok: true as const };
+}
+
+/** Phần ghi của `ghiMiniTest` (trong tx + bản chụp của nơi gọi). */
+function ghiMiniTestGoc(conn: any, p: Principal, mt: any, v: ReturnType<typeof kiemMiniTest>, daGhi: boolean, lyDo: string) {
+  if (!daGhi) {
+    conn.prepare(
+      `UPDATE case_interventions SET status = 'completed', completed_date = ?, closed_reason = 'het_moc', started_date = COALESCE(started_date, cycle_started_on, ?), updated_at = ?
+        WHERE nhom_bo_tro = ? AND kind = 'bo_tro_mien_phi' AND status IN ('planned', 'started')
+          AND case_id IN (SELECT sc.id FROM sos_cases sc WHERE ${HV_CUA_CASE()} = ?)`,
+    ).run(v.ngay, v.ngay, nowIso(), mt.nhom_bo_tro, mt.student_id);
+  } else if (mt.ty_le >= nguongMiniTest(mt.ghi_luc ?? mt.ngay_lam)) {
+    daoCaseMiniTest(conn, p, mt, v);
+  }
+  const kq = ghiMiniTestTrongTx(conn, p, mt, v);
+  if (daGhi) writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.mini_test', entityType: 'student', entityId: mt.student_id, entityLabel: 'Sửa Mini Test', before: { tyLe: mt.ty_le, ngay: mt.ngay_lam, dung: mt.so_cau_dung, tong: mt.so_cau_tong }, after: { tyLe: v.tyLe, ngay: v.ngay, dung: v.dung, tong: v.tong, lyDo } });
+  return { id: mt.id, tyLe: v.tyLe, ngay: v.ngay, dung: v.dung, tong: v.tong, dat: kq.dat };
 }
 
 /** Ai ghi / sửa được Mini Test: QL trong phạm vi · người dạy của nhóm · GVCN lớp em đang học · người giữ việc (PR-CT2). Hồ sơ HV dùng chung (`coTheSua`). */

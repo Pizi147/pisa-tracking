@@ -332,6 +332,28 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     assert(caseNhom(mt.nhom_bo_tro).every((c) => c.status === 'done' && c.outcome_note === 'Mini Test 85% ≥ 70%'), '≥ 70 → ≥ 70: Case giữ Hoàn thành, chữ theo % mới');
   }));
 
+  await checkAsync('Rà chặn cứng ① · Mini Test có Hoàn tác: lần ghi đầu → về "chưa ghi" (PA nhóm mở lại, Case + thẻ Báo Head như trước); lần sửa → về số cũ; người khác 403', () => thu(() => {
+    const { mt, gv } = miniTestMo();
+    const paTruoc = all(`SELECT id, status, closed_reason FROM case_interventions WHERE nhom_bo_tro = ? ORDER BY id`, mt.nhom_bo_tro);
+    const caseTruoc = caseNhom(mt.nhom_bo_tro);
+    const r1 = ck.ghiMiniTest(gv, mt.id, { tyLe: 80, ngay: TODAY });
+    assert(r1.dao && caseNhom(mt.nhom_bo_tro).every((c) => c.status === 'done'), 'ghi đầu ≥ 70: Case Hoàn thành + có `dao`');
+    assert(maLoi(() => ck.hoanTacMiniTest(P.mbManager, r1.dao)) === 403, 'người khác người vừa lưu: 403');
+    ck.hoanTacMiniTest(gv, r1.dao);
+    assert(get('SELECT ty_le FROM mini_test WHERE id = ?', mt.id).ty_le === null, 'Hoàn tác: Mini Test về chưa ghi');
+    assert(JSON.stringify(all(`SELECT id, status, closed_reason FROM case_interventions WHERE nhom_bo_tro = ? ORDER BY id`, mt.nhom_bo_tro)) === JSON.stringify(paTruoc), 'PA nhóm về như trước');
+    assert(JSON.stringify(caseNhom(mt.nhom_bo_tro)) === JSON.stringify(caseTruoc), 'Case về như trước');
+    assert(maLoi(() => ck.hoanTacMiniTest(gv, r1.dao)) === 409, 'đảo hai lần: 409');
+    const r2 = ck.ghiMiniTest(gv, mt.id, { tyLe: 60, ngay: TODAY });
+    assert(theMt(mt.id).filter((x) => x.trang_thai === 'cho').length === 1, '60%: thẻ Báo Head');
+    const r3 = ck.ghiMiniTest(gv, mt.id, { tyLe: 90, ngay: TODAY });
+    ck.hoanTacMiniTest(gv, r3.dao);
+    assert(get('SELECT ty_le FROM mini_test WHERE id = ?', mt.id).ty_le === 0.6 && theMt(mt.id).filter((x) => x.trang_thai === 'cho').length === 1
+      && caseNhom(mt.nhom_bo_tro).every((c) => c.status !== 'done'), 'Hoàn tác lần sửa: về 60% + thẻ Báo Head mở lại, Case mở');
+    ck.hoanTacMiniTest(gv, r2.dao);
+    assert(get('SELECT ty_le FROM mini_test WHERE id = ?', mt.id).ty_le === null && !theMt(mt.id).length, 'Hoàn tác lần ghi 60%: thẻ Báo Head bỏ');
+  }));
+
   // ==================================================================== 5 · RÚT / SỬA ĐỀ XUẤT ĐANG CHỜ (phía người gửi)
   const dxs: any = await import('../duyet/deXuatSua.ts');
   const theCua = (id: number) => get('SELECT * FROM yeu_cau_duyet WHERE id = ?', id);
