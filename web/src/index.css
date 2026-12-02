@@ -2376,6 +2376,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cvA-v:has(.cvA-pt) { grid-template-areas: 'lop ai ai' 'ct ct ct' 'pt pt hn'; }
     .cvA-v .cvA-lop { grid-area: lop; white-space: normal; margin-right: 8px; } .cvA-v .cvA-ai { grid-area: ai; display: block; white-space: normal; } .cvA-v .cvA-hn { grid-area: hn; align-self: end; padding-left: 12px; }
     .cvA-v .cvA-ai .cv-nhan, .cvA-v .cvA-ai .cv-dau-nhap { margin-left: 6px; vertical-align: 1px; }
+    .cvA-v .cvA-ai > .cvA-ten ~ * { margin-left: 6px; }   /* #2605 lệch 5: chip SOS / Khẩn sau tên (khối, không còn gap flex) — không dính tên */
     .cvA-v .cvA-ct { grid-area: ct; justify-self: start; font-size: 13px; max-width: 100%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }   /* HAI-BEN: hai tầng xuống dòng, không "…" cắt chữ */
     .cvA-v .cv-kt { flex-wrap: wrap; row-gap: 3px; }
     .cvA-v .cvA-pt { grid-area: pt; justify-self: start; font-size: 13px; color: var(--text-faint); }
