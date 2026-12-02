@@ -202,8 +202,8 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
   const nguon = (f: string) => fs.readFileSync(path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..'), f), 'utf8');
   await checkAsync('YT-b · panel Phối hợp ở Công việc chỉ còn HV cần làm (bỏ nhóm Đã làm / Đã báo), link "Đã làm · hồ sơ lớp ›", hết HV → câu xong; dải bước không số', async () => {
     const b = nguon('web/src/modules/yThuc/BangPhoiHop.tsx');
-    const fn = b.slice(b.indexOf('export function BangPhoiHop('), b.indexOf('const HANG ='));
-    assert(!/da\.map|t\('Đã làm'\)|t\('Đã báo'\)/.test(fn) && /Xong việc này ở \{lop\}/.test(fn) && /HANG_GOP/.test(fn), 'BangPhoiHop chỉ HV cần làm');
+    const fn = b.slice(b.indexOf('export function ViecPhoiHop('), b.indexOf('function useViec('));   // dọn N91 03/12: một việc con
+    assert(!/da\.map|t\('Đã làm'\)|t\('Đã báo'\)/.test(fn) && /Xong việc này ở \{lop\}/.test(fn), 'ViecPhoiHop chỉ việc cần làm');
     assert(/Đã làm · hồ sơ lớp ›/.test(nguon('web/src/modules/congViec/PanelViec.tsx')), 'link chân panel');
     const tt = nguon('web/src/modules/yThuc/BangLan.tsx');
     assert(!/\{i \+ 1\}/.test(tt.slice(tt.indexOf('export function TienTrinh'))), 'TienTrinh không số');

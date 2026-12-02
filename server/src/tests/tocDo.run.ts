@@ -1716,14 +1716,17 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        9a412502c9fda701, QL tat-ca 1a41b5b5089bbe35, QT tat-ca b2761e44a54f6ac4, QT tat-ca cn ea1d83c623c23c92, QL gvcn d1518e7022a0a8ee */
     /* Rà soát Công việc 03/12 Q2 (PTA): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ việc chấm của môn CHƯA phân công GV: người giữ = Head chi nhánh (`headCua`,
        trước null), khoá `u{Head}` (trước `u0`), nhãn giữ "Chưa phân công giáo viên". 10 băm khác giữ. Trước: QT tat-ca 1cc6766f0adf12fa */
-    'QL toi': 'd91d88141d97d38d', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '816ac1945355d783', 'GVBM toi': 'a0e08fc3057ef4d5',
+    /* Dọn N91 (PTA 03/12 việc 1): chụp lại 7 băm — đổi CÓ CHỦ Ý CHỈ bỏ trường `phoiHop` ({kind, khoa} của panel lô lớp × việc cũ) khỏi việc con `phoi_hop_viec:`.
+       Trước: GVCN toi 816ac1945355d783, GVBM toi a0e08fc3057ef4d5, GVCN_THUONG toi 816ac1945355d783, QL tat-ca fa1ae84945f5c70a, QT tat-ca 5068c838542c5a49,
+       QT tat-ca cn 98b38ed97dd724fe, QL gvcn fb214a2242d847df */
+    'QL toi': 'd91d88141d97d38d', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '2acb5fda2f498c20', 'GVBM toi': '48bf1592a7e509ec',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
        ("đã thi 15/08/2026", "Đã thi 05/09/2026"). Đã kiểm: bỏ "/2026" khỏi mọi ngày trong JSON (trừ "· thi dd/mm/yyyy" của `examPlanOf` vốn đã có năm) →
        băm trùng ảnh cũ. 10 băm khác giữ. Trước: QT tat-ca dc1d7094099dce13 */
-    'GVCN_THUONG toi': '816ac1945355d783', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'fa1ae84945f5c70a', 'QT tat-ca': '5068c838542c5a49',
-    'QT tat-ca cn': '98b38ed97dd724fe', 'QL gvcn': 'fb214a2242d847df', 'GVS toi': 'b62152f3e75a6f02',
+    'GVCN_THUONG toi': '2acb5fda2f498c20', 'ADMIN toi': '4ed1fc3fa34653f2', 'QL tat-ca': 'c5fd3b40b15bad44', 'QT tat-ca': '3f92da58d1096e72',
+    'QT tat-ca cn': '46635310f0375d28', 'QL gvcn': 'dfbf45421687ed80', 'GVS toi': 'b62152f3e75a6f02',
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [

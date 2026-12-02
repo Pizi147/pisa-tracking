@@ -74,11 +74,5 @@ export async function runPrPhhTests(t: AnToanTestKit) {
     assert(viec(v.id).noi_dung_luc_bao === null && x.noiDung === null && x.noiDungLaHienTai === false, JSON.stringify(x));
   });
 
-  // ================================================================== PHH-2 · web (quét nguồn)
-  check('PHH-2 · PhoiHopSosSection: câu cho dòng cũ đúng nguyên văn + đọc noiDungLaHienTai + tiêu đề "đã báo" cho việc xong', () => {
-    const w = doc('web/src/modules/yThuc/PhoiHopSosSection.tsx');
-    assert(w.includes(CAU_LUOT), 'thiếu câu dòng cũ');
-    assert(/noiDungLaHienTai/.test(w), 'chưa đọc noiDungLaHienTai');
-    assert(w.includes('Nội dung đã báo TVV') && w.includes('Nội dung gửi TVV'), 'thiếu tiêu đề đã báo / gửi');
-  });
+  /* PHH-2 (quét nguồn PhoiHopSosSection): gỡ cùng thành phần chết (dọn N91 03/12 — bảng Phối hợp cũ không còn lối vào; `noiDung` vẫn ở dữ liệu máy chủ, PHH-1). */
 }

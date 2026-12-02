@@ -534,7 +534,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     const doc = (f: string) => fs.readFileSync(path.join(process.cwd(), 'web/src/modules', f), 'utf8');
     assert(!fs.existsSync(path.join(process.cwd(), 'web/src/modules/cases/NopKeHoachPanel.tsx')), 'NopKeHoachPanel phải gỡ');
     assert(!/gửi kế hoạch|Kế hoạch chung do/.test(doc('yThuc/CaseSosControls.tsx')), 'form Xác nhận Case còn kế hoạch');
-    assert(/Đánh dấu đã làm/.test(doc('yThuc/PhoiHopSosSection.tsx')) && /Nội dung gửi TVV/.test(doc('yThuc/PhoiHopSosSection.tsx')), 'Phối hợp: Đánh dấu đã làm + 4 nội dung');
+    assert(/Nội dung gửi TVV/.test(doc('yThuc/BangPhoiHop.tsx')), 'Phối hợp: Nội dung gửi TVV (dọn N91 03/12: PhoiHopSosSection chết đã gỡ)');
     assert(/chuaChay/.test(doc('cases/SkillBoard.tsx')) && /chuaChay \? vien\(t\('Chưa bắt đầu'\)/.test(doc('cases/CasePanel.tsx')), 'HangPA / TheKhoiPa: PA chưa chạy = "Chưa bắt đầu"');
     assert(!/>Nộp kế hoạch|'Nộp kế hoạch bổ trợ', \(\)/.test(doc('cases/SkillBoard.tsx') + doc('cases/CasePanel.tsx') + doc('students/NganCase.tsx')), 'còn nút Nộp kế hoạch');
   });

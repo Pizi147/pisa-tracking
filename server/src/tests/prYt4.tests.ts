@@ -1229,9 +1229,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(/d\.canRecord && <button[\s\S]{0,200}?\+ Vi phạm \/ Nhắc nhở/.test(s), '+ Vi phạm / Nhắc nhở');
   });
   check('YT4 (9) · Phối hợp (K3-38): "Meeting CX/GĐCN (sau Mock)" — nhãn một chỗ; UI-3 (mockup U10 K8) bỏ chữ phụ thừa, hàng 3 cột tên · hạn · nút', () => {
-    const s = docW(`${YT}/PhoiHopSosSection.tsx`);
-    /* EN-e: nhãn ở MỘT chỗ — COORDINATION_KIND_LABEL (sos.ts), section dùng lại. */
-    assert(/Meeting CX\/GĐCN \(sau Mock\)/.test(docW('shared/domain/sos.ts')) && /COORDINATION_KIND_LABEL\[a\.kind/.test(s) && /không hạn/.test(s), 'nhãn');
+    /* EN-e: nhãn ở MỘT chỗ — COORDINATION_KIND_LABEL (sos.ts). Dọn N91 03/12: PhoiHopSosSection chết đã gỡ (phần kiểm thành phần đi cùng). */
+    assert(/Meeting CX\/GĐCN \(sau Mock\)/.test(docW('shared/domain/sos.ts')), 'nhãn');
   });
   /* UI-Y-THUC-HV (mockup v7): thanh việc thay bằng dòng đầu khối vi phạm + dòng trạng thái; dòng thời gian vào Nhật ký gập. */
   check('UI-Y-THUC-HV · tab HV tự biết lớp thường khi không truyền `thuong` (panel Công việc yt_xem): "Phối hợp" không chữ SOS', () => {

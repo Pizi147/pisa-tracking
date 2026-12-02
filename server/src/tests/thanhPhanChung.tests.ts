@@ -233,7 +233,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
 
   check('NEN (6) · YC-8: mọi form có mục "Khác" đi qua OKhac; không còn luật "Khác ≥ 30 ký tự" trên web', () => {
     const ds = ['web/src/modules/cases/QuickReport.tsx', 'web/src/modules/yThuc/CaseSosControls.tsx', 'web/src/modules/cases/CasePanel.tsx' /* CASE-PA-UI: Nguyên nhân sửa tại chỗ */,
-      'web/src/modules/cases/FormPa.tsx' /* PR-PA: Thêm / Thay PA dùng FormPa */, 'web/src/modules/yThuc/PhoiHopSosSection.tsx', /* PR-LUI-a1: Ghi vi phạm bỏ ô Ghi rõ */
+      'web/src/modules/cases/FormPa.tsx' /* PR-PA: Thêm / Thay PA dùng FormPa */, 'web/src/modules/yThuc/BangPhoiHop.tsx' /* dọn N91: thay PhoiHopSosSection */, /* PR-LUI-a1: Ghi vi phạm bỏ ô Ghi rõ */
       /* PR-YT4: "Khác" của Đề xuất QL duyệt */ 'web/src/modules/yThuc/XacNhanXuLyPanel.tsx'];   // PR-CT: ChuyenLopPanel không còn mục "Khác" — lý do là một ô chữ tự do
     for (const f of ds) assert(/<OKhac\b/.test(doc(f)), `${f} chưa dùng OKhac`);
     const web = tepNguon('web/src').map(doc).join('\n');
@@ -261,9 +261,9 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
 
   check('NEN (7) · T14: ô chọn người mở danh sách ngay; trạng thái quy trình dùng NhanTrangThai', () => {
     assert(/<MenuDong /.test(doc('web/src/modules/congViec/ChonPhuTrach.tsx')), 'menu ChonPhuTrach chưa đi bằng mũi tên (GD-4c: qua MenuDong)');
-    assert(/<ChonNguoi/.test(doc('web/src/modules/yThuc/PhoiHopSosSection.tsx')), 'Phối hợp SOS chưa có ô người thực hiện');
+    assert(/<ChonNguoi/.test(doc('web/src/modules/yThuc/BangPhoiHop.tsx')), 'Phối hợp SOS chưa có ô người thực hiện');
     /* PR-Dọn (Q14): StudentsPage dùng NhanTrangThai chỉ trong WorkQueue (đã xoá — web không gọi) → bỏ khỏi danh sách. */
-    for (const f of ['web/src/modules/yThuc/PhoiHopSosSection.tsx', 'web/src/modules/students/CotCaseHv.tsx' /* CASE-PA-UI: trạng thái Case ở dòng tóm tắt; PA = viên `.tt-pa` (v16) */])   // PR-Pb2-a: CaseBoardPage không còn danh sách
+    for (const f of ['web/src/modules/students/CotCaseHv.tsx' /* CASE-PA-UI: trạng thái Case ở dòng tóm tắt; PA = viên `.tt-pa` (v16) */])   // PR-Pb2-a: CaseBoardPage không còn danh sách
       assert(/<NhanTrangThai\b/.test(doc(f)) && !/<Status kind/.test(doc(f)), `${f} chưa dùng NhanTrangThai`);
   });
 
