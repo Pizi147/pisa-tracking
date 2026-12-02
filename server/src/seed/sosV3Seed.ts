@@ -179,7 +179,7 @@ export function buildSosV3Demo(ctx: BuildCtx): { students: number; cases: number
   const chau = addStudent('Lý Minh Châu', 2, 2);
   const chauA = attempt(chau);
   score(chauA, 'reading', 5.5); score(chauA, 'listening', 6.5); score(chauA, 'writing1', 6.5); score(chauA, 'writing2', 6.5);
-  vangDoi(chauA, chau, 'speaking');                                                                // OV-1c: chốt nhờ Speaking vắng dời tuần
+  khongDuThi(chauA, 'speaking');                                                                   // N134: chốt nhờ "Không dự thi" (vắng dời tuần nay còn chờ)
   const chauR = caseOf(chau.id, 'reading');
   xacNhanPa(activeTeacher('reading'), chauR.id, 'Tự học Reading: hai bài Matching Headings mỗi tuần, cô Hà chữa.');
   hanPa(chauR.id, addDays(DEMO_DATE, -20), addDays(DEMO_DATE, -6));   // quá hạn ~1 tuần — OV-12a: hạn hết T3 08/09 (kỳ 24/08–06/09)

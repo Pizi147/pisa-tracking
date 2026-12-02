@@ -151,7 +151,7 @@ export async function runPrDlTests(t: YThucTestKit) {
   /* LO-TRINH-THEO-HV: `moi` đổi vì em seed chuyển FT → FT sang lớp khác lộ trình nay GIỮ lộ trình em (kỳ vọng / lịch theo lộ trình em) — trả lại luật cũ thì về băm cũ 1948335ce82a6b6d. */
   /* NHAP-DIEM-a (chủ SP 14/11): ô chưa tới tuần mở cho người nhập được ô (lưu thì máy tự dời về tuần này) — `moi` (góc GVBM) đổi; đã đo: trả điều kiện
      `canEdit` cũ thì ra đúng băm cũ 6dfe12384db98d90 → chỉ cờ `canEdit` đổi, không trường nào khác. */
-  const ANH_CHUP = { tuan: '84a618be9795c451', moi: '826488e42e55b598' };
+  const ANH_CHUP = { tuan: '84a618be9795c451', moi: 'ed6a835e46a312e4' };   // N134: chụp lại 'moi' — lượt demo vắng / dời chưa đủ điểm không còn chốt (cờ chot / provisional của ô). Trước: 826488e42e55b598
   /* Mã cố ý độc lập với hàm: điều kiện lọc tuần của bản trước refactor, viết lại bằng SQL. */
   const idsTuan = (periodId: number) => (conn.prepare(
     `SELECT a.id FROM assessment_attempts a JOIN students s ON s.id = a.student_id

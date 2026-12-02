@@ -26,7 +26,7 @@ import type { BangYThucLop } from './board.ts';
 import { xemLienHePh, xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG } from './baoPhTvv.ts';
 import { NHAN_KET_QUA, NHAN_MAY_THU_HOI } from './traLai.ts';
-import { TEN_VAI_PHAN, nguoiMeeting, vaiMeetingXemTruoc } from '../worklist/giaoViec.ts';
+import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, vaiMeetingXemTruoc } from '../worklist/giaoViec.ts';
 import { tvvConVai } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
@@ -675,7 +675,9 @@ const coMat = (p: Principal, t: TuyenNoi) => conVaiO(p, t.cn)
    trong bước). Tuyến Chuyển lớp: BPXL thấy khung như tuyến của lớp (N57 / N118: việc BPXL ở Công việc; nội dung Ý thức trong bước vẫn theo `xemYThucHv`). */
 const xemKhung = (p: Principal, t: TuyenNoi) => (t.em ? xemYThucHv(p, t.em.id) || (t.loai === 'chuyen_lop' && p.roleKeys.includes('scheduler'))
   : !!t.lop && (can(p, PERMISSIONS.STUDENT_VIEW, { classId: t.lop.id }) || p.roleKeys.includes('scheduler')))
-  || coMat(p, t);
+  || coMat(p, t)
+  /* Lỗi cẩm nang 03/12 (#2606 lệch 3, N118): Lead BPXL làm Xếp lịch họp của BPXL khác trên CÙNG form (N88) — thấy khung tuyến có bước Xếp lịch họp như BPXL giữ bước. */
+  || (laLeadBpxl(p) && t.buoc.some((b) => b.viec?.loai === 'meeting' && b.khoa.endsWith(':xep_lich')));
 
 function xuat(p: Principal, t: TuyenNoi): Tuyen {
   const xemEm = t.em ? xemYThucHv(p, t.em.id) : false;
@@ -744,7 +746,12 @@ export function dungTuyen(p: Principal, k: KhoaTuyen): Tuyen {
   return kemCha(p, xuat(p, t));
 }
 /** N91: tuyến Phối hợp SOS (Mock) một tuyến → kèm việc chính (một câu + lô điểm cho mô tả lập sẵn); tuyến khác / Trao đổi với PH về kết quả Test lớp thường: không có. */
-const kemCha = (p: Principal, t: Tuyen): Tuyen => (t.loai === 'phoi_hop' ? { ...t, cha: chaCuaLuot([Number(t.khoa)], p).get(Number(t.khoa)) ?? null } : t);
+/* Chủ SP 03/12: đầu Tuyến SOS "Xong n/m" = số việc con của việc chính (`conTong` / `conMo`) — CÙNG hàm với dòng "SOS · HV" ở Công việc (trước: đếm bước, lệch dòng). 0 câu thêm. */
+const kemCha = (p: Principal, t: Tuyen): Tuyen => {
+  if (t.loai !== 'phoi_hop') return t;
+  const cha = chaCuaLuot([Number(t.khoa)], p).get(Number(t.khoa)) ?? null;
+  return cha ? { ...t, cha, xong: cha.conTong - cha.conMo, tong: cha.conTong } : { ...t, cha: null };
+};
 
 /* ---------------------------------------------------------------- tìm tuyến của một việc (đường panel thêm trường `tuyen`) */
 

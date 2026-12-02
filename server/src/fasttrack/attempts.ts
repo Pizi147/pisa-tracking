@@ -2415,7 +2415,7 @@ export function saveScore(
     /* Rà chặn cứng ④ (rà #2602): chụp ô + dấu hệ quả TRƯỚC mọi ghi — Hoàn tác chỉ cấp khi lần lưu không đổi gì ngoài ô (`hoanTacDiem.ts`). */
     const chup = ghiDiem && !o.thiLai ? batDauChupDiem(conn, attemptId, skill) : null;
     /* Rà chặn cứng ⑤: việc máy TỰ làm kèm lần lưu (bỏ vắng / bỏ huỷ / dời tuần) trả về `tuDong` — web báo tại ô, không lặng lẽ. */
-    const tuDong: { boVang?: true; boHuy?: true; tuan?: string } = {};
+    const tuDong: { boVang?: true; boHuy?: true; tuan?: string; giuTuan?: string } = {};
     if (dauChot) { goVangDaChot(p, attemptId, skill, dauChot, today); scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; tuDong.boVang = true; }
     if (ghiDiem && (scheduleRow.sit_status === 'cancelled' || scheduleRow.sit_status === 'absent')) {
       if (scheduleRow.sit_status === 'cancelled') tuDong.boHuy = true; else tuDong.boVang = true;
@@ -2424,7 +2424,9 @@ export function saveScore(
     }
     /* NHAP-DIEM-a: chưa tới tuần thi → tự dời về tuần này, không hỏi (`doiVeTuanNayNeuChua`; N130 trùng lượt MT → chặn). */
     const doiTuan = ghiDiem ? doiVeTuanNayNeuChua(p, a, scheduleRow, today) : null;
-    if (doiTuan) { tuDong.tuan = doiTuan(); scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; }
+    const kqDoi = doiTuan?.();
+    if (kqDoi?.tuan) { tuDong.tuan = kqDoi.tuan; scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; }
+    if (kqDoi?.giuTuan) tuDong.giuTuan = kqDoi.giuTuan;   // N130: tuần này đã có MT khác — điểm lưu ở tuần đang xếp
     let existing = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?')
       .get(attemptId, skill) as ScoreRow | undefined;
     const before = existing ? { ...existing } : null;

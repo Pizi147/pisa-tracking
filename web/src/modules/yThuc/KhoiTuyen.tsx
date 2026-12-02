@@ -134,7 +134,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
     <section className={`tn ${className ?? ''}`} aria-label={t('Tuyến · {ten}', { ten: tuyen.tieuDe })}>
       <div className="tn-dau">
         <h3>{t('Tuyến')}</h3>
-        <span className="ten-tn">{bacNgan(tuyen.tieuDe).split(/( · | → )/).map((x, i) => (i % 2 ? x : <span key={i} className="whitespace-nowrap">{x}</span>))}</span>   {/* LPB-2b: mỗi mã lớp / mã tuần một khối, không bẻ giữa "MB FT 105" */}
+        <span className="ten-tn">{bacNgan(tuyen.tieuDe).split(/( · | → )/).map((x, i) => (i % 2 ? x : <span key={i} className={x.length <= 20 ? 'whitespace-nowrap' : undefined}>{x}</span>))}</span>   {/* LPB-2b: mỗi mã lớp / mã tuần một khối, không bẻ giữa "MB FT 105"; đoạn dài (tên việc giao tay) xuống dòng được — không đè "Xong a/b" ở 375 */}
         <span className="phai">
           <span className="tien">{t('Xong')} <b>{tuyen.xong}/{tuyen.tong}</b></span>
           <NutLuat label={t('Về tuyến')} phai>

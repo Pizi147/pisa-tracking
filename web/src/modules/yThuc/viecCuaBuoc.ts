@@ -8,6 +8,7 @@ const NHOM: Record<string, (v: { id: number }, em: number) => [string, string]> 
   nhan_tin: (v) => ['nhan_tin', `nhan_tin:${v.id}`],
   bao_ph: (v) => ['bao_ph_yt', `bao-ph:${v.id}`],
   phoi_hop: (v) => ['phoi_hop_sos', `phoi_hop_viec:${v.id}`],
+  mgmt: (v) => ['mgmt', `mgmt:${v.id}`],   // N137 bản sửa: bước việc con trong Tuyến → panel việc Vận hành (đọc theo id)
 };
 
 /**

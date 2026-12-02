@@ -397,7 +397,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/c\.tab !== 'cham-diem'/.test(s) && !/<PanelNhapDiemLop /.test(s), 'chip Nhập điểm đã bỏ khỏi dải Việc cần làm (chủ SP 29/11)');
     assert(!/việc ở Công việc/.test(s) && !/TOI_DA/.test(s), 'còn lối tắt "+n việc ở Công việc ›"');
     const k = doc('web/src/ui/KhungPanel.tsx');
-    assert(/export const DemViecPanel = createContext/.test(k) && /\{oDem\}(?:\{dau\?\.ghim(?: \?\? cvNgoai\?\.ghim)?\})?\{nutDong\}/.test(k), 'KhungPanel thiếu ô "i / n" trước ✕');
+    assert(/export const DemViecPanel = createContext/.test(k) && /\{oDem\}(?:\{dau\?\.ghim(?: \?\? cvNgoai\?\.ghim)?\}|[\s\S]{0,400}?dau\?\.ghim \?\? cvNgoai\?\.ghim[\s\S]{0,200}?\})?\{nutDong\}/.test(k), 'KhungPanel thiếu ô "i / n" trước ✕');
   });
   check('GD-6 · phần mở rộng HV: TVV chỉ ở "Điểm theo lượt"; thẻ kỹ năng / môn quá hạn chỉ màu (V22); lịch sử Case + Nhật ký PA = LichSuGap', () => {
     const b = doc('web/src/modules/classes/BangHoSoLop.tsx');

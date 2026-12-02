@@ -123,6 +123,8 @@ export type CaseDetail = {
   nguyenNhanTheoLuot?: { attemptId: number; luot: string; nhanXet: string | null; nhanXetPhuTrach?: string | null; nhom: { code: string; label: string }[] }[];
   /** SV-NX-CASE (N8 ③): nhận xét Speaking chấm chéo chờ GV phụ trách xác nhận Case (null = không chờ). */
   choXacNhanS?: { nhanXet: string | null; nguoiCham: string | null; luot: string; han: string | null; coTheXacNhan: boolean } | null;
+  /** MO-TA-CHUNG (góp ý GV 03/12 A): Case MT chưa mô tả — Case khác cùng HV + cùng lượt của chính người xem, chưa mô tả (tick "Dùng chung cho {kỹ năng}"). */
+  moTaChung?: { id: number; ten: string }[];
   viewer: { canEdit: boolean; canClose: boolean; canApprove: boolean; /** OV-12c: Xác nhận Case Progress (GVCN lớp đang học làm được). */ coTheXacNhanCase?: boolean;
     /** PR-LUI-a2: Mở lại (Case đã hoàn thành, QL/QT) · Sửa Case · Xoá Case / câu chặn · Kỹ năng khoá · tên để sửa. */
     coTheMoLai?: boolean; coTheSua?: boolean; xoa?: 'ngay' | 'xin' | null; choXoa?: boolean; khoaKyNang?: boolean; tenSua?: string | null;
@@ -320,7 +322,9 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const ttCase = choXacNhan || viecMoTa || !moTaXong ? 'dang' : 'xong';
   /* N126 ㉔ (L12, PTA chốt: Mô tả chỉ chặn XÁC NHẬN PA): việc đang làm là Kết quả PA / Mini Test mà Case chưa mô tả → ① gập một dòng (bấm mở), không bày form chồng việc. */
   const viecPa = dichMo?.loai === 'ghi-ket-qua';
-  const [moCase, setMoCase] = useState(() => !(viecPa && (choXacNhan || viecMoTa || !moTaXong)));
+  /* Góp ý GV 03/12 C (v33 c1 · c1b · c2): việc Xác nhận PA / Kết quả PA, Case đã mô tả → ① gập MỘT dòng (kỹ năng · thiếu · nguyên nhân · Xem Case ▾), bấm bung / gập tại chỗ. */
+  const viecXn = (dichMo?.loai === 'xac-nhan-pa' || dichMo?.loai === 'ghi-ket-qua' || dichMo?.loai === 'them-pa') && ttCase === 'xong';   // v33 c2 / c1g: Kết quả PA, Thêm PA cũng gập
+  const [moCase, setMoCase] = useState(() => !(viecPa && (choXacNhan || viecMoTa || !moTaXong)) && !viecXn);
   const phuCase = ttCase === 'xong' && primary ? [primary.byName, primary.createdAt ? ngan(primary.createdAt) : null].filter(Boolean).join(' · ') : t('chờ mô tả');
   const caseGap = !moCase && ttCase === 'dang' ? (
     <div className="muc cs-buoc" data-tt="dang" data-case-gap>
@@ -328,7 +332,20 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
         <span className="phai-h"><button type="button" className="link-nho min-h-[44px] sm:min-h-0" aria-expanded={false} onClick={() => setMoCase(true)}>{t('Mở')} ›</button></span></p>
     </div>
   ) : null;
-  const caseMuc = caseGap ?? (choXacNhan ? (
+  const tomCase = [
+    [data.categoryLabel ? dich(data.categoryLabel) : null, diem?.thieu != null && diem.thieu < 0 ? `−${fmtBand(-diem.thieu)}` : null].filter(Boolean).join(' '),
+    primary?.label ? dich(primary.label) : null,
+  ].filter(Boolean).join(' · ');
+  const nutGap = viecXn ? (
+    <span className="phai-h"><button type="button" className="link-nho min-h-[44px] sm:min-h-0" aria-expanded={moCase} onClick={() => setMoCase(!moCase)}>
+      {moCase ? t('Thu gọn') : t('Xem Case')} {moCase ? '▴' : '▾'}</button></span>
+  ) : null;
+  const caseGon = viecXn && !moCase ? (
+    <div className="muc cs-buoc" data-tt="xong" data-case-gap>
+      <p className="muc-h">Case<span className="muc-phu">{tomCase}</span>{nutGap}</p>
+    </div>
+  ) : null;
+  const caseMuc = caseGap ?? caseGon ?? (choXacNhan ? (
     /* Progress Test: Xác nhận Case MỘT bước (nhóm + mô tả + PA Bổ trợ) — form cũ đủ trường, đặt ngay trong mục Case. */
     <div className="muc cs-buoc" data-tt="dang"><p className="muc-h">Case<span className="muc-phu">{t('chờ xác nhận')}</span></p>
       <KhungTrongThe.Provider value>
@@ -338,7 +355,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   ) : (
     <div className="muc cs-buoc" data-tt={ttCase}>
       <p className="muc-h">Case{phuCase && <span className="muc-phu">{phuCase}</span>}
-        {choNhanXet && !!vw.canEdit && !s && <span className="ml-1.5"><DongQuyChe kieu="i" qc={quyCheMoTaCase(hanViec)} /></span>}</p>
+        {choNhanXet && !!vw.canEdit && !s && <span className="ml-1.5"><DongQuyChe kieu="i" qc={quyCheMoTaCase(hanViec)} /></span>}{nutGap}</p>
       {data.yeuCauCase && vw.canApprove && <div className="pb-2"><TheYeuCau gon yc={data.yeuCauCase} onXong={lamMoi} /></div>}
       {!dauKhoi && (
         <dl className="fld">
@@ -426,7 +443,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
             <div className="pa-dau" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}><span className="ten-pa py-1 text-[14px] font-semibold">{t('PA mới')}</span></div>
             <div className="pa-than">
               <KhungTrongThe.Provider value>
-                <ThemPaPanel caseId={data.id} studentId={data.student?.id} coPaBatBuoc={coPaBatBuoc} onClose={() => setThemPa(false)}
+                <ThemPaPanel caseId={data.id} studentId={data.student?.id} kyNang={data.categoryLabel ? dich(data.categoryLabel) : null} coPaBatBuoc={coPaBatBuoc} onClose={() => setThemPa(false)}
                   hanLapPa={canDong && data.viecTiep?.loaiHan === 'lap-pa' && data.viecTiep.han ? ngan(data.viecTiep.han) : dsPa.length ? null : undefined}
                   onSaved={(x) => { setThemPa(false); if (x?.paId) setVuaDoi({ paId: x.paId, chu: x.chu, hoanTac: x.hoanTac }); if (x) bao?.daLuu(x); lamMoi(); }} />
               </KhungTrongThe.Provider>
@@ -475,6 +492,11 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
           soPaChay={(data.interventions ?? []).filter((x: any) => x.status === 'planned' || x.status === 'started').length}
           onClose={() => setHoanThanh(false)} onSaved={() => { setHoanThanh(false); lamMoi(); }} />
       </KhungTrongThe.Provider>
+    </div>
+  ) : hienHoanThanh && formXacNhanMo && lyNgan && !ktd ? (
+    /* Góp ý GV 03/12 C (v33 c1): đang Xác nhận PA, Hoàn thành Case còn bị chặn → ③ chỉ tiêu đề (chưa bấm được thì không vẽ nút); Không cần theo dõi ở ⋯. */
+    <div className="muc cs-buoc" data-tt="cho" data-ket-luan>
+      <p className="muc-h">{t('Kết luận')}<span className="muc-phu">{t('sau kết quả PA')}</span></p>
     </div>
   ) : hienHoanThanh ? (
     <div className="muc cs-buoc" data-tt="cho" data-ket-luan>
@@ -682,9 +704,15 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong }: {
     try { await api.post(`/cases/${data.id}/xac-nhan-s`, { cach: 'viet', moTa: nhapS.trim() }); setNhapS(''); setGo(false); setDaXn(t('Đã xác nhận Case')); onXong(); }
     catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };
+  /* MO-TA-CHUNG (góp ý GV 03/12 A): danh sách chụp lúc mở panel (Case còn trống) — sau lần lưu đầu Case đã có mô tả nhưng ô tự lưu gõ tiếp vẫn gửi
+     cho các Case đang tick (máy chủ chỉ ghi Case còn trống / còn đúng bản chung của mình). Đóng ô = xong; mở lại thì mỗi Case sửa riêng. */
+  const [chung] = useState(() => (laMt && !chu ? data.moTaChung ?? [] : []));
+  const [bo, setBo] = useState<number[]>([]);
+  const dungChung = chung.filter((c) => !bo.includes(c.id)).map((c) => c.id);
   const luu = async (x: string) => {
-    const body = laMt ? { luc: data.capNhatLuc, observation: x, ...(!chinh ? { nhom: nhomNhap } : {}) } : { luc: data.capNhatLuc, summary: x };
+    const body = laMt ? { luc: data.capNhatLuc, observation: x, ...(!chinh ? { nhom: nhomNhap } : {}), ...(dungChung.length ? { dungChung } : {}) } : { luc: data.capNhatLuc, summary: x };
     const d = await api.patch<CaseDetail>(`/cases/${data.id}`, body);
+    if (dungChung.length) { invalidate('/cases'); invalidate('/my-work'); }
     onDoi(d);
   };
   const xacNhanS = async (cach: 'dung' | 'giu') => {
@@ -705,7 +733,17 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong }: {
     </div>
   ) : go ? (
     <OGoTuLuu dau={chu} toiThieu={toiThieu} toiDa={TRAN_CHU.moTaCase} nhan={t('Mô tả')} placeholder={t('HV vướng gì ở {kn}? Gõ ở đây', { kn: data.categoryLabel ?? '' })}
-      chan={laMt && !chinh && !s && !nhomNhap.length ? t('Chọn Nguyên nhân ở trên để lưu') : null} goiY={viec} luu={luu} onDong={() => setGo(false)} />
+      chan={laMt && !chinh && !s && !nhomNhap.length ? t('Chọn Nguyên nhân ở trên để lưu') : null} goiY={viec} luu={luu} onDong={() => setGo(false)}
+      kem={chung.length > 0 && (
+        <span className="flex flex-wrap gap-x-4 pt-1">
+          {chung.map((c) => (
+            <label key={c.id} className="flex min-h-[44px] cursor-pointer items-center gap-2 text-[13px] font-semibold text-slate-200 sm:min-h-0">
+              <input type="checkbox" className="h-4 w-4" checked={!bo.includes(c.id)} onChange={(e) => setBo((b) => (e.target.checked ? b.filter((x) => x !== c.id) : [...b, c.id]))} />
+              {t('Dùng chung cho {kn}', { kn: c.ten })}
+            </label>
+          ))}
+        </span>
+      )} />
   ) : chu && !s ? (
     sua ? <GiaTriSua kieu="chu" nhan={t('Sửa mô tả')} onClick={() => setGo(true)}><ChuDich chu={chu} nguon={laMt && chinh ? { bang: 'case_issues', id: chinh.id, cot: 'observation' } : { bang: 'sos_cases', id: data.id, cot: 'summary' }} /></GiaTriSua>
       : <MoTaGon dai={chu.length > 180}><ChuDich chu={chu} nguon={laMt && chinh ? { bang: 'case_issues', id: chinh.id, cot: 'observation' } : { bang: 'sos_cases', id: data.id, cot: 'summary' }} /></MoTaGon>

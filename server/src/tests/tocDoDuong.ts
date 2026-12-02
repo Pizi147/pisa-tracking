@@ -2374,6 +2374,7 @@ export const TRAN_PHOI_HOP_MEETING = { cau: 35, dong: 119 };
 export const TRAN_TEP_XU_LY = { doc: 1, viPham: 6 };
 
 /** N71 (rà sâu #2111 ④): chip tab Báo cáo PH (đầu hồ sơ lớp) — mọi đợt ứng viên đọc chung (ghi danh + số bản đủ), không một cặp câu mỗi đợt. Đo ở prN71. */
+export const TRAN_DOI_LUOT_SAU = { luu: 116, kiemThem: 1 };   // GÓP Ý GV F (đo 03/12): lưu MT2 + kéo MT3 MT4 (`luuDot` doiSau, ghi theo lô `ghiDoiTheoLo`) 110 câu (trước: 515 qua `setSkillWeek` từng kỹ năng; dời một lượt đường cũ 179) → đo + 6 · xem trước +1 (một câu lịch MT của HV)
 export const TRAN_CHIP_BC = 10;   // đo 9 (gồm đọc lớp, quyền, tiến độ, tuỳ chỉnh đợt) — không đổi theo số đợt
 /** N71: `/my-work` của GV lớp đã kết thúc còn việc (Báo cáo PH, bàn giao, Ghi kết quả PA GV cũ) — đo ở prN71 (myWork trong request). */
 export const TRAN_MY_WORK_GV_LOP_CU = 60;   // đo 54 (GV demo dạy ~15 lớp)
@@ -2470,6 +2471,10 @@ export const TRAN_GHI_LO = {
   hoanTacXacNhanCaseS: 103,   // đo 79 câu (~40 là `caseDetail` trả về) → max(79 + 10, ⌈79 × 1,3⌉)
   /** RKC-2b ③: POST /interventions/:id/result lần đầu trên PA quy chế chờ = Xác nhận PA + ghi KQ (một giao dịch) · PATCH /cases/:id trên Case chưa xác nhận = Xác nhận Case. */
   ghiKqXacNhanNgam: 153,   // đo 117 câu (riêng hai bước 194) → max(117 + 10, ⌈117 × 1,3⌉)
+  /** TUTOR-LO (góp ý GV 03/12 B): POST /interventions/ket-qua-lo — lô 3 PA (2 Tutor, 1 Tự học; 1 PA lỗi cuộn savepoint) MỘT lời gọi, không trả Case; đo trong prTutorLo TL-3. */
+  ketQuaLo3Pa: 43,   // đo 33 câu (trước: 3 lời gọi …/result) → max(33 + 10, ⌈33 × 1,3⌉)
+  /** MO-TA-CHUNG (góp ý GV 03/12 A): PATCH /cases/:id Mô tả Case MT + `dungChung` 1 Case cùng HV + lượt (một giao dịch), trả Case; đo trong prMoTaChung MTC-4. */
+  moTaChung: 120,   // đo 02/12 (seed): lưu riêng 83 câu · kèm 1 Case 92 câu (gọi lần hai riêng: 83 + 83) → max(92 + 10, ⌈92 × 1,3⌉)
   suaCaseXacNhan: 132,   // đo 101 câu → max(101 + 10, ⌈101 × 1,3⌉)
   /** BO-QUA-XEP-MT: POST /my-work/bo-qua — đọc lại MỘT PA (câu `moc:` + id), kiểm quyền, ghi 3 cột + nhật ký trong một giao dịch. */
   boQuaViec: 20,   // trần đặt trước khi đo — sửa theo số đo

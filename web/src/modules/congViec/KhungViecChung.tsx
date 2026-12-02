@@ -51,7 +51,7 @@ function KhungViecChung({ k, children }: { k: KhungCuaViec; children: ReactNode 
       <KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider>
       {(conDuoc || lichSu.length > 0 || cuoi) && (
         <div className="flex flex-col gap-4 pt-4">
-          {g.mo && <MucViecCon g={g} onDoi={gv.reload} />}
+          <MucViecCon g={g} onDoi={gv.reload} />
           <LichSuGap so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
             <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
           </LichSuGap>
