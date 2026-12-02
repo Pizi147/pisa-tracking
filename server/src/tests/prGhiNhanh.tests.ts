@@ -31,8 +31,12 @@ export async function runPrGhiNhanhTests(t: YThucTestKit) {
     const pas = [11, 12, 13].map((id, i) => ({ id, kind: 'self_study', cycleNo: i + 1, performer: null, performerUserId: null, nhap: null }));
     const ds = [{ key: 'a', paId: 11 }, { key: 'b', paId: 12 }, { key: 'c', paId: 13 }, { key: 'z', paId: 99 }];
     const gui: { id: number; than: any }[] = [];
+    /* Góp ý GV 03/12 B: MỘT lời gọi cả lô — máy chủ trả PA đã lưu + câu lỗi theo PA. */
+    let goi = 0;
     const kq = await d.luuGhiNhanh(ds, pas, { outcome: 'partial', note: '  Cả nhóm có câu tổng quan  ', homNay: TODAY },
-      async (id: number, than: any) => { if (id === 12) throw new Error('lỗi mạng'); gui.push({ id, than }); }, 'PA đổi', 'Không lưu được');
+      async (items: { paId: number; than: any }[]) => { goi++; for (const x of items) if (x.paId !== 12) gui.push({ id: x.paId, than: x.than }); return { ok: items.filter((x) => x.paId !== 12).map((x) => x.paId), loi: { 12: 'lỗi mạng' } }; },
+      'PA đổi', 'Không lưu được');
+    assert(goi === 1, `số lời gọi: ${goi}`);
     assert(kq.ok.join() === 'a,c', `đã lưu: ${kq.ok}`);
     assert(kq.loi.b === 'lỗi mạng' && kq.loi.z === 'PA đổi' && !kq.loi.a, JSON.stringify(kq.loi));
     for (const g of gui) {
@@ -59,7 +63,7 @@ export async function runPrGhiNhanhTests(t: YThucTestKit) {
   };
   const kqCua = (id: number) => conn.prepare('SELECT outcome, note FROM case_followups WHERE intervention_id = ? ORDER BY id').all(id) as any[];
 
-  await checkAsync('GN-3 · chạy thật (POST …/result): 3 PA cùng một Tiến triển + nhận xét chung; PA giả lỗi không ghi, thử lại chỉ PA đó; sửa riêng một HV sau đó', async () => {
+  await checkAsync('GN-3 · chạy thật (POST ket-qua-lo): 3 PA cùng một Tiến triển + nhận xét chung; PA giả lỗi không ghi, thử lại chỉ PA đó; sửa riêng một HV sau đó', async () => {
     conn.exec('BEGIN IMMEDIATE');
     try {
       const ids = [taoPa(1), taoPa(2), taoPa(3)];
@@ -68,9 +72,10 @@ export async function runPrGhiNhanhTests(t: YThucTestKit) {
       const ds = ids.map((id, i) => ({ key: `k${i}`, paId: id, ghiNhanh: true }));
       const o = { outcome: 'partial', note: 'Cả nhóm nghe số tốt hơn, còn sót tên riêng', homNay: TODAY };
       let hong = ids[1];
-      const gui = async (id: number, than: any) => { if (id === hong) throw new Error('Không lưu được (giả lỗi)'); return cases.updateResult(P.lrTeacher, id, than); };
+      /* Lô thật qua `ghiKetQuaLo` (POST /interventions/ket-qua-lo); PA "hỏng" gửi thân sai (Tiến triển lạ) → máy chủ cuộn lại riêng PA đó. */
+      const gui = async (items: any[]) => lkq.ghiKetQuaLo(P.lrTeacher, { ds: items.map((x) => (x.paId === hong ? { ...x, than: { ...x.than, outcome: 'khong_co' } } : x)) });
       const lan1 = await d.luuGhiNhanh(ds, pas, o, gui, 'PA đổi', 'Không lưu được');
-      assert(lan1.ok.length === 2 && lan1.loi.k1 === 'Không lưu được (giả lỗi)', JSON.stringify(lan1));
+      assert(lan1.ok.length === 2 && !!lan1.loi.k1, JSON.stringify(lan1));
       assert(kqCua(ids[0])[0]?.note === o.note && kqCua(ids[2])[0]?.outcome === 'partial' && !kqCua(ids[1]).length, 'PA lưu / PA lỗi sai');
       hong = -1;
       const lan2 = await d.luuGhiNhanh(ds.filter((x) => lan1.loi[x.key]), pas, o, gui, 'PA đổi', 'Không lưu được');
