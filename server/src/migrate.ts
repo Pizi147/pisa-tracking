@@ -110,6 +110,7 @@ import { migratePrKhanCap } from './migrate/prKhanCap.ts';
 import { migratePrKhanDong } from './migrate/prKhanDong.ts';
 import { migratePrChuongTinBo } from './migrate/prChuongTinBo.ts';
 import { migratePrN91 } from './migrate/prN91.ts';
+import { migratePrN134 } from './migrate/prN134.ts';
 import { migratePrTuyenQuaHan } from './migrate/prTuyenQuaHan.ts';
 import { migratePrMiniTestCau } from './migrate/prMiniTestCau.ts';
 import { migratePrQuaHanChung } from './migrate/prQuaHanChung.ts';
@@ -653,6 +654,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => { if (conn.prepare("SELECT 1 FROM sqlite_master WHERE name = 'demo_config'").get() && !conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_YT3)) conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_YT3, demoToday(), new Date().toISOString()); });
   /* Rà soát 03/12 (N83, PTA Q1): một lần — Case sinh từ lượt lớp cũ sau khi em chuyển lớp → chủ theo lớp đang học. */
   buoc(() => migratePrChuCaseLopMoi(conn, applied));
+  /* N134 (chủ SP 03/12): một lần — lượt Mock FT chốt SOS nhờ vắng / dời (luật cũ) mà chưa đủ điểm → SOS tạm (việc chưa ai ghi bỏ, Case chưa ai đụng về tạm). */
+  buoc(() => { migratePrN134(conn, applied); });
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };
