@@ -63,11 +63,11 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     assert(ghi(P.lrTeacher, a, 'improved', 'Riêng em này đã nghe đủ tên riêng') === 200 && kq(b).length === 1 && kq(b)[0].note === CHUNG, 'sửa riêng một PA không đụng PA kia');
   }));
 
-  check(`CVM2b-3 · Ghi nhanh: nhận xét ${domain.CHU_TOI_THIEU_CASE}–200 kiểm ở máy chủ (sai → 400, không ghi); không quyền → 403 từng PA`, () => thu(() => {
+  check(`CVM2b-3 · Ghi nhanh: nhận xét ≥ ${domain.CHU_TOI_THIEU_CASE} · ≤ trần kỹ thuật (N138) kiểm ở máy chủ (sai → 400, không ghi); không quyền → 403 từng PA`, () => thu(() => {
     const a = taoPa(3);
     assert(domain.CHU_TOI_THIEU_CASE === 8, `tối thiểu ${domain.CHU_TOI_THIEU_CASE}`);
     assert(ghi(P.lrTeacher, a, 'partial', 'Ngắn 7c') === 400, 'nhận xét < 8 ký tự');
-    assert(ghi(P.lrTeacher, a, 'partial', 'x'.repeat(201)) === 400, 'nhận xét > 200 ký tự');
+    assert(ghi(P.lrTeacher, a, 'partial', 'x'.repeat(domain.TRAN_CHU_DAI + 1)) === 400, 'nhận xét > trần kỹ thuật');
     assert(ghi(P.cpManager, a, 'partial', CHUNG) === 403, 'QL chi nhánh khác');
     assert(kq(a).length === 0, 'lỗi không ghi gì');
   }));

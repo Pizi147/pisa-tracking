@@ -309,7 +309,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
             {chon === 'dung' && !khoaBuoc2 && <KhoiDung v={dung} onChange={setDung} loTrinh={c.route ?? null} disabled={tt === 'dang'} />}
             {chon === 'hoc_tiep' && !khoaBuoc2 && !moDiem && <KhoiHocTiep bt={b} v={hocTiep} onChange={setHocTiep} loTrinh={c.route ?? null} bamLuu={lf.daBam} disabled={tt === 'dang'} nen="var(--surface-2)" />}
             <Truong nhan={t('Ghi chú')}>
-              <textarea className="field w-full" rows={3} maxLength={2000} autoComplete="off" disabled={khoaBuoc2} value={ghiChu} placeholder={t('Ví dụ: PH muốn học tiếp lên 7.0')}
+              <textarea className="field w-full" rows={3} autoComplete="off" disabled={khoaBuoc2} value={ghiChu} placeholder={t('Ví dụ: PH muốn học tiếp lên 7.0')}
                 onChange={(e) => setGhiChu(e.target.value)} />
             </Truong>
           </>

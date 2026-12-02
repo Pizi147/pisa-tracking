@@ -478,7 +478,7 @@ export function QuickReport({
         </Truong>
       )}
       <Truong nhan={t('Mô tả và dẫn chứng')} batBuoc loi={loiCua(k('mo-ta'))}
-        dem={{ co: v.summary.trim().length, can: CHU_TOI_THIEU_CASE, toiDa: TRAN_CHU.moTaCase }}>
+        dem={{ co: v.summary.trim().length, can: CHU_TOI_THIEU_CASE }}>
         <textarea className="field w-full" {...o(k('mo-ta'))} rows={3} value={v.summary} onChange={(e) => sua(kn, { summary: e.target.value })}
           placeholder={t('Ví dụ: Progress Test sai 4/5 câu Not Given')} />
       </Truong>
@@ -538,7 +538,7 @@ export function QuickReport({
   return (
     <KhungPanel tieuDe={tieuDe} hocVien={tenChon} lop={lop} onDong={dong}
       /* GD-4b Q32 / Q33: Case đang mở — câu theo Mức độ đang chọn (Gấp: hạn thêm PA 3 ngày). Nhập bù không có hạn: không có câu. */
-      quyChe={mode === 'now' ? quyCheBaoCase(urgency === 'urgent', CHU_TOI_THIEU_CASE, TRAN_CHU.moTaCase) : null}
+      quyChe={mode === 'now' ? quyCheBaoCase(urgency === 'urgent', CHU_TOI_THIEU_CASE) : null}
       vungTab={{ id: 'qr-vung', nhan: mode === 'now' ? t('Đang mở') : t('Đã xong từ trước') }}
       tabs={(
         <HangTab panelId="qr-vung" ariaLabel={t('Loại Case')} value={mode} onChange={(k) => { setMode(k); lf.datLai(); }}

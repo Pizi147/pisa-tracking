@@ -10,7 +10,7 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { shortDate } from '@shared/domain/index.ts';
+import { TRAN_CHU_DAI, shortDate } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { NUT_DONG } from '../../ui/KhungPanel.tsx';
@@ -272,8 +272,8 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
           )}
           {!chiNgayGio && <label className="grid gap-1.5">
             <span className="text-sm font-bold">{t('Kết quả')} <span className="font-normal text-faint text-[13px]">{t('tuỳ chọn')}</span></span>
-            {xep ? <input className="field" name="ket-qua" autoComplete="off" value={kq} maxLength={2000} placeholder={t('Ghi chú nếu cần')} onChange={(e) => setKq(e.target.value)} />
-              : <OSoan toiDa={2000} thap ariaLabel={t('Kết quả')} value={kq} onChange={setKq} />}
+            {xep ? <input className="field" name="ket-qua" autoComplete="off" value={kq} placeholder={t('Ghi chú nếu cần')} onChange={(e) => setKq(e.target.value)} />
+              : <OSoan toiDa={TRAN_CHU_DAI} thap ariaLabel={t('Kết quả')} value={kq} onChange={setKq} />}
           </label>}
         </div>
         {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}

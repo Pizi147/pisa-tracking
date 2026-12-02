@@ -9,7 +9,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { NutDongPanel } from '../../ui/KhuonViec.tsx';
 import { HopBoChu } from '../../ui/Drawer.tsx';
-import { CHU_TOI_THIEU, HAN_HANG, addDaysIso, chenHan, dsLoi, hanBaoPh, luuRoiTiep, ngay, quyCheBaoTinhHinh, quyCheHoiTinhHinh, quyCheTraLoiTinhHinh } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, addDaysIso, chenHan, dsLoi, hanBaoPh, luuRoiTiep, ngay, quyCheBaoTinhHinh, quyCheHoiTinhHinh, quyCheTraLoiTinhHinh } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { BadgeViec } from './khoiYThuc.tsx';
 import { TheLoai } from './BangLan.tsx';
@@ -24,7 +24,7 @@ import { MucViecCon } from '../congViec/MucViecCon.tsx';
  *   `gv_tvv`: GV báo tình hình cho TVV, nội dung tự do (KHÔNG phân loại); TVV ghi "Đã báo PH" qua panel Trao đổi với PH sẵn có.
  *   `tvv_gvcn`: TVV hỏi GVCN, hạn 3 ngày tính cả hôm nay; GVCN ghi kết quả. Chữ ngắn: không "TVV {tên}" (tên TVV đã ở dưới tên em — chủ SP 12/11).
  */
-const TOI_DA = 500, TOI_THIEU = CHU_TOI_THIEU;   // N50 (6), cùng máy chủ
+const TOI_DA = TRAN_CHU_DAI, TOI_THIEU = CHU_TOI_THIEU;   // N50 (6), N138: không giới hạn chữ — chỉ trần kỹ thuật, cùng máy chủ
 const LINK = 'link min-h-[30px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold max-sm:min-h-[44px]';
 const lamMoi = () => DUONG_LAM_MOI_Y_THUC.forEach((x) => invalidate(x));
 
@@ -251,9 +251,9 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
       )}
       <label className="grid gap-1.5">
         <span className="text-sm font-bold text-slate-100">{nhanO} <span className="text-bad">*</span></span>
-        <textarea className={`field min-h-[96px] py-2 text-[14px] ${dai ? 'border-late-line' : ''}`} value={chu} maxLength={TOI_DA + 50}
+        <textarea className={`field min-h-[96px] py-2 text-[14px] ${dai ? 'border-late-line' : ''}`} value={chu}
           readOnly={luu} aria-invalid={dai} onChange={(e) => setChu(e.target.value)} />
-        <span className={`justify-self-end text-xs tabular-nums ${dai ? 'font-semibold text-bad' : 'text-slate-500'}`}>{chu.length} / {TOI_DA}</span>
+        {dai && <span role="alert" className="text-[13px] font-semibold text-late">{t('Quá {n} ký tự — bớt chữ để lưu', { n: chu.length - TOI_DA })}</span>}
       </label>
       {loi && <p role="alert" className="m-0 rounded-lg border border-late-line bg-late-bg px-3 py-2 text-[13px] text-late" >⚠ {loi} · {t('Chữ của bạn vẫn còn.')}</p>}
       {/* GD-4b dòng quy chế: Q36 (GV báo) · Q63 (TVV hỏi) — ngay trên hàng nút của hộp. */}
@@ -341,7 +341,7 @@ export function PanelHoiTinhHinh({ id, ten, lop, cauHoi, han, dau, onDong, onDaL
           <label className="grid gap-1.5">
             <span className="text-sm font-bold text-slate-100">{t('Kết quả')} <span className="text-bad">*</span></span>
             <textarea className={`field min-h-[110px] py-2 text-[14px] ${dai ? 'border-late-line' : ''}`} value={chu} readOnly={luu} aria-invalid={dai} onChange={(e) => setChu(e.target.value)} />
-            <span className={`justify-self-end text-xs tabular-nums ${dai ? 'font-semibold text-late' : 'text-slate-500'}`}>{chu.length} / {TOI_DA}</span>
+            {dai && <span role="alert" className="text-[13px] font-semibold text-late">{t('Quá {n} ký tự — bớt chữ để lưu', { n: chu.length - TOI_DA })}</span>}
           </label>
         )}
         {loi && <p role="alert" className="m-0 rounded-lg border border-late-line bg-late-bg px-3 py-2 text-[13px] text-late">⚠ {loi} · {t('Chữ của bạn vẫn còn.')}</p>}

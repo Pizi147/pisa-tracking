@@ -309,15 +309,15 @@ export async function runPrDonATests(t: YThucTestKit) {
     assert(maLoi(() => accounts.register({ ...goc, fullName: 'Người Thử', note: 'x'.repeat(501) })) === 400, 'ghi chú 501');
   });
 
-  check('Dọn-a (3d) · #24 chữ tự do qua chuTuDo (quét chuỗi) + gọi thật: lý do từ chối 2 001 → 400; mô tả vi phạm 2 001 → 400; tên Case 201 → 400', () => {
+  check('Dọn-a (3d) · #24 chữ tự do qua chuTuDo (quét chuỗi) + gọi thật: lý do từ chối 2 001 → 400; mô tả vi phạm quá trần kỹ thuật (N138) → 400; tên Case 201 → 400', () => {
     const phai: [string, RegExp][] = [
       ['server/src/worklist/mgmttasks.ts', /chuTuDo\(input\.title, 'Tên công việc', 200\)/],
       ['server/src/worklist/mgmttasks.ts', /chuTuDo\(input\.helpName, 'Cần ai hỗ trợ', 120\)/],
       ['server/src/worklist/mgmttasks.ts', /chuTuDo\(input\.reason, 'Lý do', 2000\)/],
       ['server/src/cases/cases.ts', /chuTuDo\(input\.title, 'Tên Case', 200\)/],
       ['server/src/cases/cases.ts', /chuTuDo\(input\.summary, 'Mô tả', TRAN_CHU\.moTaCase\)/],   // N35
-      ['server/src/cases/cases.ts', /const closeNote = chuTuDo\(input\.note, 'Kết luận', 2000\)/],
-      ['server/src/yThuc/violations.ts', /chuTuDo\(input\.description, 'Mô tả vi phạm', 2000\)/],
+      ['server/src/cases/cases.ts', /const closeNote = chuTuDo\(input\.note, 'Kết luận', TRAN_CHU_DAI\)/],   // N138
+      ['server/src/yThuc/violations.ts', /chuTuDo\(input\.description, 'Mô tả vi phạm', TRAN_CHU_DAI\)/],   // N138
       ['server/src/duyet/yeuCau.ts', /chuTuDo\(v\.ghiChu, 'Ghi chú', 2000\)/],
       ['server/src/duyet/yeuCau.ts', /chuTuDo\(lyDo, 'Lý do', 2000\)/],
       ['server/src/duyet/yeuCau.ts', /chuTuDo\(traLoi, 'Câu trả lời', 2000\)/],
@@ -332,8 +332,8 @@ export async function runPrDonATests(t: YThucTestKit) {
     const e = loiCua(() => yc.tuChoiYeuCau(P.mbManager, id, 'x'.repeat(2001)));
     assert(e?.status === 400 && /Tối đa 2000/.test(e.message), `lý do từ chối: ${e?.status} ${e?.message}`);
     const { sid } = emMoi('MB FT 101');
-    const e2 = loiCua(() => viPham.recordViolation(P.w1Teacher, { studentId: sid, category: 'homework', description: 'x'.repeat(2001), occurredOn: TODAY }));
-    assert(e2?.status === 400 && /Tối đa 2000/.test(e2.message), `mô tả vi phạm: ${e2?.status} ${e2?.message}`);
+    const e2 = loiCua(() => viPham.recordViolation(P.w1Teacher, { studentId: sid, category: 'homework', description: 'x'.repeat(d.TRAN_CHU_DAI + 1), occurredOn: TODAY }));
+    assert(e2?.status === 400 && new RegExp(`Tối đa ${d.TRAN_CHU_DAI}`).test(e2.message), `mô tả vi phạm (N138 trần kỹ thuật): ${e2?.status} ${e2?.message}`);
     const e3 = loiCua(() => cases.reportIssue(P.lrTeacher, { studentId: sid, topic: 'listening', title: 'T'.repeat(201), summary: 'Tên Case quá dài phải bị chặn.',
       primaryCode: d.issuesForTopic('listening')[0].code }));
     assert(e3?.status === 400 && /Tối đa 200/.test(e3.message), `tên Case: ${e3?.status} ${e3?.message}`);

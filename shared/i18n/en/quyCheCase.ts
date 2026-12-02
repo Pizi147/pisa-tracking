@@ -28,7 +28,7 @@ export const EN_QUY_CHE_CASE = {
   'Còn {n} PA đang chạy: PA dừng khi bạn hoàn thành Case': '{n} plan(s) still running: they stop when you complete the Case',
   'Kết luận tối thiểu {n} ký tự · mở lại được': 'Conclusion at least {n} characters · can be reopened',
   'Gấp: hạn thêm PA {han:xac_nhan_case.ngayGap}': 'Urgent: add a plan within {han:xac_nhan_case.ngayGap}',
-  'Mô tả {a}–{b} ký tự · lưu xong bạn thêm PA trong {han:xac_nhan_case.ngayGap}': 'Description {a}–{b} characters · after saving add a plan within {han:xac_nhan_case.ngayGap}',
-  'Mô tả {a}–{b} ký tự · lưu xong bạn thêm PA trong {han:xac_nhan_case}': 'Description {a}–{b} characters · after saving add a plan within {han:xac_nhan_case}',
+  'Mô tả ít nhất {a} ký tự · lưu xong bạn thêm PA trong {han:xac_nhan_case.ngayGap}': 'Description at least {a} characters · after saving add a plan within {han:xac_nhan_case.ngayGap}',
+  'Mô tả ít nhất {a} ký tự · lưu xong bạn thêm PA trong {han:xac_nhan_case}': 'Description at least {a} characters · after saving add a plan within {han:xac_nhan_case}',
   'Kết quả xem ở Yêu cầu của tôi.': 'See the result in My requests.',
 } satisfies Record<string, Dich>;

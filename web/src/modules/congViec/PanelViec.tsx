@@ -32,7 +32,7 @@ import { oThuong } from '../cham/LuoiThuong.tsx';
 import { CaseLo } from './CaseLo.tsx';
 import { PanelXetKyVong } from './PanelXetKyVong.tsx';
 import { tenBoEm } from './DanhSachViec.tsx';
-import { KHOA_CHAM_SPEAKING, conThieuFt, demBaiViec, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, laViecChamCheo, tenMon, tuanLich, quyCheNhapDiem, quyChePhanCong, quyChePhoiHopSos, quyChePhoiHopTvv, shortDate } from '@shared/domain/index.ts';
+import { KHOA_CHAM_SPEAKING, TRAN_CHU_DAI, conThieuFt, demBaiViec, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, laViecChamCheo, tenMon, tuanLich, quyCheNhapDiem, quyChePhanCong, quyChePhoiHopSos, quyChePhoiHopTvv, shortDate } from '@shared/domain/index.ts';
 import { PanelChamSpeaking } from './PanelChamSpeaking.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { laLo, soCuaKhoa } from './lamTaiCho.ts';
@@ -387,10 +387,10 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
       <div className="flex flex-col gap-4 pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} /> : <>
           {cha && <KhoiGiaoViec g={khoiCuaCha(cha)} dat={() => {}} reload={reload} thaoTac={thaoTac} anChu />}
-          {cha && <OChu nhan={t('Mô tả việc chính')} chu={cha.moTa} suaDuoc={cha.coTheSua && cha.trangThai !== 'xong'} tran={2000} placeholder={t('Cần làm gì, lưu ý gì')}
+          {cha && <OChu nhan={t('Mô tả việc chính')} chu={cha.moTa} suaDuoc={cha.coTheSua && cha.trangThai !== 'xong'} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')}
             onLuu={async (moTa) => { sau(await api.post<ChaSos>(duong('mo-ta'), { moTa: moTa || null, moTaCu: cha.moTaTuDong ? null : cha.moTa })); }} onTaiLai={reload} />}
           {/* CV-M2b (mockup v30 d9): Kết quả / ghi chú việc chính — bấm là sửa; máy chủ trả phần đổi. */}
-          {cha && (cha.ketQua || cha.coTheSua) && <OChu nhan={t('Kết quả / ghi chú')} chu={cha.ketQua?.noiDung ?? null} suaDuoc={cha.coTheSua} tran={1000} luc={cha.ketQua?.suaLuc ?? null}
+          {cha && (cha.ketQua || cha.coTheSua) && <OChu nhan={t('Kết quả / ghi chú')} chu={cha.ketQua?.noiDung ?? null} suaDuoc={cha.coTheSua} tran={TRAN_CHU_DAI} luc={cha.ketQua?.suaLuc ?? null}
             placeholder={t('Ghi kết quả, ghi chú')} onTaiLai={reload} onLuu={async (noiDung) => {
               const r = await api.put<{ ketQua: ChaSos['ketQua'] }>(`/giao-viec/sos/${cha.attemptId}/chu`, { khoi: 'ket_qua', noiDung, noiDungCu: cha.ketQua?.noiDung ?? '' });
               setBan({ ...cha, ketQua: r.ketQua });

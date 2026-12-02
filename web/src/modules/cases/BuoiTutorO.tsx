@@ -73,7 +73,7 @@ export function DongTutorO({ i, b, dat, paId, lf, loi, nhieu, onBo, loiTong }: {
           {onBo ? <button type="button" className="btn btn-ghost mt-5 min-h-[44px] font-semibold text-[color:var(--accent)] sm:min-h-[36px]" onClick={onBo}>{t('Bỏ dòng')}</button> : <span />}
         </div>
       ) : oTutor}
-      <Truong nhan={t('Nội dung')} batBuoc loi={lf.loiCua(loi, k('nx'))} dem={{ co: nd, can: CHU_TOI_THIEU_CASE, toiDa: TRAN_NOI_DUNG_TUTOR }}>
+      <Truong nhan={t('Nội dung')} batBuoc loi={lf.loiCua(loi, k('nx'))} dem={{ co: nd, can: CHU_TOI_THIEU_CASE }}>
         <textarea className="field w-full" rows={2} {...lf.o(loi, k('nx'))} value={b.nhanXet}
           onChange={(e) => dat({ nhanXet: e.target.value })} placeholder={t('HV học được gì, còn yếu gì')} />
       </Truong>
@@ -142,7 +142,7 @@ function BaNut({ i, b, ten, dat }: { i: number; b: BuoiTutor; ten: string; dat: 
           {/* TU2-4: nhãn cùng cỡ / độ đậm với nhãn "Đánh giá" ngay trên (13 / 600), không dùng nhãn ô 12 / 500. */}
           <label className="block min-w-0">
             <span className="mb-1 block text-[13px] font-semibold text-slate-300">{t('Nhận xét về tutor')}</span>
-            <textarea className="field w-full" rows={2} maxLength={1000} value={b.nhanXetTutor ?? ''} onChange={(e) => dat({ nhanXetTutor: e.target.value })} />
+            <textarea className="field w-full" rows={2} value={b.nhanXetTutor ?? ''} onChange={(e) => dat({ nhanXetTutor: e.target.value })} />
           </label>
       </div>
     </details>

@@ -83,6 +83,6 @@ export const quyCheHoanThanhCase = (soPaChay: number, toiThieu: number): QuyChe 
   : { chu: t('Kết luận tối thiểu {n} ký tự · mở lại được', { n: toiThieu }) };
 
 /** Q32 / Q33 + Task › Case (luat/2 C-09, C-10): mô tả `toiThieu`–`toiDa` ký tự; hạn thêm PA 5 ngày, mức Gấp 3 ngày. */
-export const quyCheBaoCase = (gap: boolean, toiThieu: number, toiDa: number): QuyChe => gap
-  ? { chu: chenHan(t('Gấp: hạn thêm PA {han:xac_nhan_case.ngayGap}')), chiTiet: chenHan(t('Mô tả {a}–{b} ký tự · lưu xong bạn thêm PA trong {han:xac_nhan_case.ngayGap}', { a: toiThieu, b: toiDa })) }
-  : { chu: chenHan(t('Mô tả {a}–{b} ký tự · lưu xong bạn thêm PA trong {han:xac_nhan_case}', { a: toiThieu, b: toiDa })) };
+export const quyCheBaoCase = (gap: boolean, toiThieu: number): QuyChe => gap
+  ? { chu: chenHan(t('Gấp: hạn thêm PA {han:xac_nhan_case.ngayGap}')), chiTiet: chenHan(t('Mô tả ít nhất {a} ký tự · lưu xong bạn thêm PA trong {han:xac_nhan_case.ngayGap}', { a: toiThieu })) }
+  : { chu: chenHan(t('Mô tả ít nhất {a} ký tự · lưu xong bạn thêm PA trong {han:xac_nhan_case}', { a: toiThieu })) };
