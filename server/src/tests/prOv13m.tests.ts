@@ -187,8 +187,9 @@ export async function runPrOv13mTests(t: YThucTestKit) {
       assert(ghiDanh(x.sid) === dich && moi.length === 1 && moi[0].id !== x.cy && moi[0].route === 'LT2' && moi[0].target_score === 6.5 && lt(x.cy).status === 'completed', JSON.stringify(moi));
       assert(one(`SELECT ly_do FROM ban_chup_lo_trinh WHERE cycle_id = ? ORDER BY lan DESC LIMIT 1`, x.cy).ly_do === 'lo_trinh_moi', 'bản chụp lộ trình cũ: Lộ trình mới (không phải "chuyển lớp")');
       assert(one(`SELECT class_id FROM assessment_attempts WHERE cycle_id = ? AND status = 'completed'`, x.cy).class_id === x.lop, 'điểm cũ ở lại lớp cũ');
-      /* VH3 (#2): lần lưu chụp mọi dòng của HV để Hoàn tác (`dao`, như Học tiếp đổi lớp) — đo 227 câu (trước < 150 — trần cũ). Đường hiếm, một HV. */
-      assert(cau < 260, `${cau} câu SQL`);
+      /* VH3 (#2): lần lưu chụp mọi dòng của HV để Hoàn tác (`dao`, như Học tiếp đổi lớp) — đo 227 câu (trần tạm 260). PTA 03/12 việc 3: rowid trước / sau
+         đọc gộp một câu UNION ALL, "sau" chụp cùng lần bỏ dòng không đổi (`chupQuanh` · `chotBo`) → đo 167, trần ≈ đo + 10 %. */
+      assert(cau < 185, `${cau} câu SQL`);
       console.log(`      (đo: ${cau} câu một lời gọi)`);
       assert((await goi(QL, `/cycles/${x.cy}/buoc-tiep`, { method: 'DELETE' })).status === 409, 'DELETE vẫn 409 — Hoàn tác đi qua `dao`');
       assert((await json(await goi(QL, `/cycles/${x.cy}/buoc-tiep`))).hoanTacDuoc === false, 'cờ hoanTacDuoc (DELETE) vẫn false');
