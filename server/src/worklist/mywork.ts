@@ -2316,9 +2316,10 @@ export const nhanNhomViec = (g: string) => GROUP_META[g as WorkGroupKey]?.label 
 export const huongDanNhomViec = (g: string) => GROUP_META[g as WorkGroupKey]?.hint ?? '';
 
 /**
- * Tên người phụ trách (một câu) + cờ `ownerQl` (việc của Head / GĐCN / Quản trị — "GV quá hạn", "Của GV" không đếm; N74 lỗi cẩm nang 03/12). Dùng chung đường
+ * Tên người phụ trách (một câu) + cờ `ownerQl` (việc KHÔNG học thuật của Head / GĐCN / Quản trị — "GV quá hạn", "Của GV" không đếm; N74 lỗi cẩm nang 03/12). Dùng chung đường
  * đầy đủ và đường chỉ việc được giao (BPXL / CX thuần — Lead BPXL "Tất cả" trước đây trống cột Phụ trách).
  */
+const HOC_THUAT: ReadonlySet<string> = new Set(['cham-diem', 'case-hoc-thuat']);
 function ganTenNguoi(items: WorkItem[], toi: number): void {
   const ownerIds = [...new Set(items.map((i) => i.ownerId).filter((x): x is number => x !== null))];
   if (!ownerIds.length) return;
@@ -2331,7 +2332,8 @@ function ganTenNguoi(items: WorkItem[], toi: number): void {
     if (it.ownerId === null) continue;   // đã có tên chữ, hoặc thật sự chưa có ai
     it.owner = it.ownerId === toi ? null : (names.get(it.ownerId) ?? null);   // việc của chính người xem: không ghi tên (J7)
     it.mine = it.ownerId === toi;
-    if (ql.has(it.ownerId)) it.ownerQl = true;
+    /* PTA rà #2619: bài chấm / Case & PA luôn tính vai GV (Head kiêm dạy lớp vẫn ở "GV quá hạn") — chỉ việc quản lý của người giữ vai QL mới `ownerQl`. */
+    if (ql.has(it.ownerId) && !HOC_THUAT.has(nhomCuaViec(it))) it.ownerQl = true;
   }
 }
 

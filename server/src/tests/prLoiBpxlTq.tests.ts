@@ -18,6 +18,7 @@ export async function runPrLoiBpxlTqTests(t: any) {
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   buildYtDemo(conn);
   xoaNho();
+  const dbMod = await import('../db.ts');
 
   check('LBT-1 · Tổng quan GĐCN = Head cùng chi nhánh: cùng "GV quá hạn" (số GV · số việc); Chốt lộ trình đứng tên Head (N74), không "Chưa có người phụ trách"', () => {
     const tq = (id: number) => d.quaHanCuaGv(myWork(loadPrincipal(id), { branchId: mb, nguoi: 'tat-ca', tachCuaToi: true }).dong!);
@@ -27,6 +28,26 @@ export async function runPrLoiBpxlTqTests(t: any) {
     assert(gd.every((x: any) => x.ownerId !== null), 'GĐCN còn nhóm "Chưa có người phụ trách"');
     const cl = myWork(loadPrincipal(nguoi('branch_director', 'MB')), { branchId: mb, nguoi: 'tat-ca', tachCuaToi: true }).dong!.filter((x: any) => x.group === 'chot_len_ft');
     assert(cl.length && cl.every((x: any) => x.ownerId === P.mbManager.userId && x.owner), `Chốt lộ trình của GĐCN: ${JSON.stringify(cl.map((x: any) => [x.ownerId, x.owner]))}`);
+  });
+
+  check('LBT-6 · Head kiêm GV lớp: bài chấm / Case quá hạn của họ VẪN ở "GV quá hạn" của GĐCN (PTA rà #2619 — học thuật luôn tính vai GV)', () => {
+    const { tx, db } = dbMod;
+    const gd = nguoi('branch_director', 'MB');
+    const qh = () => d.quaHanCuaGv(myWork(loadPrincipal(gd), { branchId: mb, nguoi: 'tat-ca', tachCuaToi: true }).dong!);
+    const x = qh().find((r: any) => ['cham-diem', 'case-hoc-thuat'].includes(d.nhomCuaViec(r)));
+    assert(x, 'bộ demo cần việc chấm / Case quá hạn của GV');
+    const truoc = qh().filter((r: any) => r.ownerId === x.ownerId).length;
+    let sau = -1;
+    try {
+      tx(() => {
+        db().prepare(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) VALUES (?, (SELECT id FROM roles WHERE key = 'manager'), ?, 'active', '2099-01-01T00:00:00.000Z')`).run(x.ownerId, mb);
+        xoaNho();
+        sau = qh().filter((r: any) => r.ownerId === x.ownerId).length;
+        throw new Error('tra-lai');
+      });
+    } catch (e: any) { if (e.message !== 'tra-lai') throw e; }
+    xoaNho();
+    assert(sau === truoc, `GV ${x.owner} kiêm Head: ${truoc} → ${sau} việc ở "GV quá hạn"`);
   });
 
   check('LBT-2 · Lead BPXL "Tất cả": mọi dòng của người khác có tên Phụ trách', () => {
