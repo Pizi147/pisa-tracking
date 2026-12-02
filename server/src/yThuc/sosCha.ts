@@ -14,7 +14,7 @@ import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso }
 import { writeAudit } from '../platform/audit.ts';
 import { demoToday } from '../demoConfig.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
-import { canManageDiscipline } from './access.ts';
+import { quanYThucNho } from './access.ts';
 import { CHI_NHANH_EM } from './baoPhTvv.ts';
 import { moTaSosTuDong } from './phoiHop.ts';
 import { LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
@@ -96,7 +96,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal): Map<number, C
     const md = hanSos(r.sos_luc, !!ketThuc && (r.moc_b == null || (!!r.moc_b && String(ketThuc).slice(0, 10) < String(r.moc_b).slice(0, 10))));
     const lichSu = (JSON.parse(r.lan ?? '[]') as any[]).filter((l) => l && l.luc).sort((x, y) => String(x.luc).localeCompare(String(y.luc)));
     const trangThai = r.xong_luc ? 'xong' : r.con_mo === 0 ? 'tu_xong' : 'mo';
-    const coTheSua = !!p && canManageDiscipline(p, r.sid);
+    const coTheSua = !!p && quanYThucNho(p, r.sid);
     if (trangThai === 'tu_xong') lichSu.push({ truong: 'tu_xong', cu: null, moi: null, nguoi: null, luc: r.con_luc ?? r.sos_luc });   // "Tự xong theo việc con" — tính khi đọc
     out.set(r.id, {
       attemptId: r.id, studentId: r.sid, ten: `SOS · ${r.ten}`, phuTrach: pt ? { id: pt, ten: tenCua.get(pt) ?? null } : null,

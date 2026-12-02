@@ -51,8 +51,13 @@ export function BanGiaoPanel({ classId, docLenh, mon, lenhId, onClose, onDone, q
     return <KhungPanel hd="ban-giao" quayLai={quayLai} tieuDe={t('Bàn giao')} onDong={onClose}><Skeleton rows={6} /></KhungPanel>;
   }
   const monToi = data.nguoiXem.monGhi;
-  /* G: chỉ GVBM (không GVCN, không Quản lý thay) mở kèm môn của mình. */
-  const cheDoG = !docLenh && !data.nguoiXem.gvcn && !data.nguoiXem.xacNhan && data.nguoiXem.xemTuNguon && monToi.length > 0;
+  /*
+   * G: GVBM mở kèm môn của mình. GOPY-BG (góp ý GV 03/12, N80 · N128 ② mỗi người một việc): mở từ việc "Bàn giao môn" (`mon`) mà người xem ghi được
+   * môn đó → LUÔN bảng môn (✓ / thứ tự theo môn mình) — kể cả Head / GVCN lớp khác kiêm dạy môn: trước đây rơi vào phiếu GVCN, HV chỉ ✓ khi GVCN
+   * xác nhận và xếp theo đủ mọi môn → GV đã ghi xong môn mình vẫn thấy "chưa xong" vì GV môn khác chưa ghi.
+   */
+  const monViec = (mon ?? '').split(',').filter((m) => monToi.includes(m));
+  const cheDoG = !docLenh && data.nguoiXem.xemTuNguon && (monViec.length > 0 || (!data.nguoiXem.gvcn && !data.nguoiXem.xacNhan && monToi.length > 0));
   return cheDoG
     ? <BangGvbm dto={data} mons={monMo(mon, monToi)} lenhId={lenhId ?? null} onClose={onClose} onDone={onDone} reload={reload} quayLai={quayLai} onTiep={onTiep} />
     : <MasterDetail dto={data} lenhId={docLenh ?? lenhId ?? null} chiDoc={!!docLenh} laMon={!!mon} onClose={onClose} onDone={onDone} reload={reload} quayLai={quayLai} onTiep={docLenh ? null : onTiep} />;

@@ -12,7 +12,7 @@ import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
   CASE_CATEGORY_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, donViDem, bacNgan, nhanMucCv, deadlineView, laKhan, laViecChamCheo, mucHan, shortDate, tuanLich, type MucTab,
-  trungTenViec,
+  trungTenViec, xepViecDuocGiao,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -189,9 +189,6 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, vuaXo
     if (gap.has(m.key)) datGap(m.key, false);
   }, [dong.chon, nhom]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* KHUÔN A (24/11): bỏ vạch hạn "Quá hạn / Hạn đến… / Hạn sau…" — quá hạn lên đầu nhóm (máy chủ đã xếp), hạn là ngày tô màu ở mỗi dòng. */
-  /* VH-2 (V5): mục "Việc được giao" — nhóm của việc Vận hành xếp theo thứ tự Head sắp, "Không phân loại" cuối; trong nhóm giữ thứ tự hạn. */
-  const theoNhom = (ds: WorkItem[]) => ds.map((x, i) => [x, i] as const)
-    .sort(([a, i], [b, j]) => (a.nhomViec?.thuTu ?? Infinity) - (b.nhomViec?.thuTu ?? Infinity) || (a.nhomViec?.id ?? 0) - (b.nhomViec?.id ?? 0) || i - j).map(([x]) => x);
   return (
     <div className="cvA-cq"><div className={`cvA ${dong.coPt ? 'co-pt' : ''}`}>
       {/* CV-1 (mockup v30 `.cot-dau`): MỘT tiêu đề cột cho cả danh sách, dính đầu khi cuộn; < 720 px (dòng hai tầng) ẩn. */}
@@ -199,7 +196,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, vuaXo
       {nhom.map((m, i) => {
         const n = soHien + (them[m.key] ?? 0);
         const giao = m.mk === 'giao';
-        const items = giao ? theoNhom(m.items) : m.items;
+        const items = giao ? xepViecDuocGiao(m.items) : m.items;   // Khẩn → nhóm Head sắp (shared `xepViecDuocGiao`)
         const nhieuLoai = new Set(m.items.map((x) => x.group)).size > 1;
         /* GD-1: mục Speaking là việc chung của nhóm GV Speaking — `ChamSpeakingMuc` (một lớp một dòng) khi là việc của MỘT người. CV-1: đếm việc như mục khác (N102). */
         const chung = m.mk === 'cham-cheo';
