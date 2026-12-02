@@ -10192,6 +10192,8 @@ const { runPrN119Tests } = bocTep('prN119', await import('./prN119.tests.ts'));
 await runPrN119Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
 const { runPrCvChungTests } = bocTep('prCvChung', await import('./prCvChung.tests.ts'));
 await runPrCvChungTests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
+const { runPrTuyenBamTests } = bocTep('prTuyenBam', await import('./prTuyenBam.tests.ts'));
+await runPrTuyenBamTests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
 /* N126 ② (chủ SP 02/12): Mô tả / Kết quả có định dạng — ký hiệu nhẹ đọc / ghi lại, chữ trơn cho chuông, link an toàn. */
 const { runPrDinhDangTests } = bocTep('prDinhDang', await import('./prDinhDang.tests.ts'));
 await runPrDinhDangTests({ check, assert, conn } as any);
