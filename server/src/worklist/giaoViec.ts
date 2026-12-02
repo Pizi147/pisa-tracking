@@ -23,7 +23,7 @@ import { notify, nguoiVaiCuaChiNhanh, quanLyCuaChiNhanh, writeAudit } from '../p
 import { GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
-import { canManageDiscipline, gvcnCuaEm, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
+import { canManageDiscipline, gvcnCuaEm, quanYThucNho, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
 import { chaCuaLuot, type ChaSos } from '../yThuc/sosCha.ts';
 import { CHI_NHANH_EM, CHO_GV_SUA, HOP_MEETING_SQL, chuHop, coTheGhi, coTheSuaHan as coTheSuaHanBaoPh, suaHanBaoPh, xuLyCon } from '../yThuc/baoPhTvv.ts';
 import { dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop } from '../yThuc/phoiHop.ts';
@@ -381,9 +381,13 @@ function coTheSuaHan(p: Principal, v: Viec): boolean {
  * Đổi Phụ trách (chuyển việc) của người nhận giữ như cũ (`coTheDoiNguoi`).
  */
 export function chiDeNghiHan(p: Principal, v: Viec): boolean {
-  if (v.pt !== p.userId || v.macDinh.includes(p.userId) || laNguoiGiao(p, v.row) || quanKhanCn(p, v.branchId) || !coTheSuaHan(p, v)) return false;
-  const att = (v.loai === 'phoi_hop' || v.loai === 'meeting' || v.loai === 'bao_ph') ? v.row.attempt_id : null;
-  return !(att && chaCuaLuot([att], p).get(att)?.coTheSua);
+  const att = (v.loai === 'phoi_hop' || v.loai === 'meeting' || v.loai === 'bao_ph') ? v.row.attempt_id ?? null : null;
+  const nhanTay = v.pt === p.userId && !v.macDinh.includes(p.userId);
+  if (!nhanTay && att == null) return false;
+  if (laNguoiGiao(p, v.row) || quanKhanCn(p, v.branchId) || !coTheSuaHan(p, v)) return false;
+  if (att && v.studentId != null && quanYThucNho(p, v.studentId)) return false;   // người giữ việc chính SOS (GVCN / Head — cùng cờ `chaCuaLuot.coTheSua`)
+  /* PTA 02/12 (N119 ②): việc con máy sinh của SOS — người nhận theo luật (TVV, BPXL…) cũng không tự đổi hạn. N133: Lead TVV / Lead BPXL vẫn đổi thẳng. */
+  return nhanTay || !(laLeadBpxl(p) || p.grants.some((g) => laVaiThat(g, VAI_LEAD_TVV) && g.branchId === v.branchId));   // vai từ phiên — 0 câu
 }
 /* N119: thẻ "Đề nghị đổi hạn" đang chờ — ở đây (không ở `deNghiHan.ts`) để mgmttasks đọc được mà không thêm vòng import. */
 /** Thẻ đang chờ trên khối Hạn: hạn đề nghị · lý do · người gửi · `cuaToi` = người xem là người gửi (nút Rút). */
