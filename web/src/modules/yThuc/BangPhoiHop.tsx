@@ -474,7 +474,7 @@ function FormTvv({ a, onDong, onLuu }: { a: CoordAction; onDong: () => void; onL
 }
 
 /** Bỏ việc (lý do chọn nhanh, "Khác" bắt chữ) + Hoàn tác — việc GVCN (`/phoi-hop-sos/:id/remove`) hoặc việc TVV (`/y-thuc/bao-ph/:id/bo`). */
-function FormBo({ id, tvv, onDong, onXong }: { id: number; tvv: number | null; onDong: () => void; onXong: () => void }) {
+export function FormBo({ id, tvv, onDong, onXong }: { id: number; tvv: number | null; onDong: () => void; onXong: () => void }) {
   const toast = useToast();
   const [ly, setLy] = useState('');
   const [chu, setChu] = useState('');

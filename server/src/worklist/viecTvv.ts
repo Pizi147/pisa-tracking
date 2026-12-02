@@ -49,7 +49,7 @@ export function chuViecTvv(p: Principal, studentId: number, tvvGoc: number | nul
   if (!can(p, PERMISSIONS.CYCLE_EDIT, { studentId })) return null;
   const tvv = tvvGoc === p.userId ? null : tvvHieuLuc(p, tvvGoc, studentId, branchId, chiNhanh);
   if (!tvv && lead) return tatCa ? { ownerId: lead, mine: false } : null;
-  if (!tvv) return giuViecQl(p)(branchId !== undefined ? branchId : () => chiNhanhCuaEm(studentId)) ? { ownerId: p.userId, mine: true } : tatCa ? { ownerId: null, mine: false } : null;
+  if (!tvv) return giuViecQl(p)(branchId !== undefined ? branchId : chiNhanh) ? { ownerId: p.userId, mine: true } : tatCa ? { ownerId: headCua(branchId !== undefined ? branchId : chiNhanh()), mine: false } : null;   // N74: `headCua`
   return tatCa ? { ownerId: tvv, mine: false } : null;
 }
 
@@ -72,7 +72,7 @@ export function nguoiGiuTvv(p: Principal, today: string): (branchId: number | nu
     if (!ql(branchId)) return null;
     const tvv = tvvGoc === p.userId ? null : hieuLuc();
     if (!tvv && lead) return tatCa ? { ownerId: lead, mine: false } : null;
-    if (!tvv) return giu(branchId) ? { ownerId: p.userId, mine: true } : tatCa ? { ownerId: null, mine: false } : null;
+    if (!tvv) return giu(branchId) ? { ownerId: p.userId, mine: true } : tatCa ? { ownerId: headCua(branchId), mine: false } : null;   // N74: `headCua`
     return tatCa ? { ownerId: tvv, mine: false } : null;
   };
 }
