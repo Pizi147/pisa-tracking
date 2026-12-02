@@ -734,7 +734,12 @@ export function dungTuyen(p: Principal, k: KhoaTuyen): Tuyen {
   return kemCha(p, xuat(p, t));
 }
 /** N91: tuyến Phối hợp SOS (Mock) một tuyến → kèm việc chính (một câu + lô điểm cho mô tả lập sẵn); tuyến khác / Trao đổi với PH về kết quả Test lớp thường: không có. */
-const kemCha = (p: Principal, t: Tuyen): Tuyen => (t.loai === 'phoi_hop' ? { ...t, cha: chaCuaLuot([Number(t.khoa)], p).get(Number(t.khoa)) ?? null } : t);
+/* Chủ SP 03/12: đầu Tuyến SOS "Xong n/m" = số việc con của việc chính (`conTong` / `conMo`) — CÙNG hàm với dòng "SOS · HV" ở Công việc (trước: đếm bước, lệch dòng). 0 câu thêm. */
+const kemCha = (p: Principal, t: Tuyen): Tuyen => {
+  if (t.loai !== 'phoi_hop') return t;
+  const cha = chaCuaLuot([Number(t.khoa)], p).get(Number(t.khoa)) ?? null;
+  return cha ? { ...t, cha, xong: cha.conTong - cha.conMo, tong: cha.conTong } : { ...t, cha: null };
+};
 
 /* ---------------------------------------------------------------- tìm tuyến của một việc (đường panel thêm trường `tuyen`) */
 
