@@ -219,7 +219,7 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       return <XacNhanXuLyPanel key={it.key} studentId={it.studentId} lop={lop} dau={dauTuViec(it)} onClose={onDong} onDone={doi} onTiep={onTiep} />;
     case 'yt_hoi_tinh_hinh':
       /* TINH-HINH (mockup v20 F2): TVV hỏi tình hình — GVCN ghi kết quả tại chỗ. */
-      return <PanelHoiTinhHinh key={it.key} id={soCuaKhoa(it.key)!} ten={it.studentName} lop={lop} cauHoi={it.reason} han={it.due} dau={dauTuViec(it)}
+      return <PanelHoiTinhHinh key={it.key} id={soCuaKhoa(it.key)!} ten={it.studentName} lop={lop} cauHoi={it.reason ?? ''} han={it.due} dau={dauTuViec(it)}
         onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     case 'yt_tra_lai':
       /* TL-2 (mockup v22 T4 / T5): Vi phạm / lần xử lý bị trả lại — GV chọn Sửa rồi gửi lại · Giữ nguyên + trả lời · Xoá (cả lần: Thu hồi) tại chỗ. */
