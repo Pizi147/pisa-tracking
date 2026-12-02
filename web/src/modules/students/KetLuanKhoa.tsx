@@ -242,9 +242,16 @@ function SuaMiniTestCu({ mt, onXong }: { mt: MiniTestEm & { tyLe: number }; onXo
     if (ti === null || !ngayLam) { setLoi(t('Tổng từ 1 đến 500 câu')); return; }
     setBusy(true); setLoi(null);
     try {
-      await api.put(`/mini-test/${mt.id}`, { dung: Number(dung), tong: Number(tong), ngay: ngayLam });
-      invalidate('/students'); invalidate('/cases'); invalidate('/yeu-cau'); invalidate('/my-work');
-      toast.push('ok', t('Đã lưu Mini Test {pt}%', { pt: chuPtMiniTest(ti) }));
+      const r = await api.put<{ dao?: number }>(`/mini-test/${mt.id}`, { dung: Number(dung), tong: Number(tong), ngay: ngayLam });
+      const lamMoi = () => { invalidate('/students'); invalidate('/cases'); invalidate('/yeu-cau'); invalidate('/my-work'); };
+      lamMoi();
+      /* Rà chặn cứng ①: Hoàn tác ngắn — về đúng số cũ (Case / thẻ Báo Head về như trước), máy chủ đảo theo bản chụp `dao`. */
+      const chu = t('Đã lưu Mini Test {pt}%', { pt: chuPtMiniTest(ti) }), key = `mini-test-${mt.id}`;
+      if (r?.dao) {
+        toast.hoanTac(chu, () => void api.post('/mini-test/hoan-tac', { dao: r.dao }).then(
+          () => { lamMoi(); toast.push('ok', t('Đã hoàn tác'), { key }); },
+          (e: any) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key })), { key });
+      } else toast.push('ok', chu);
       onXong();
     } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };

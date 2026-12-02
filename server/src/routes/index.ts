@@ -3397,6 +3397,8 @@ api.put('/mini-test/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return cuoiKhoaSvc.ghiMiniTest(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
+/** Rà chặn cứng ①: Hoàn tác lần ghi / sửa Mini Test vừa lưu (`dao` máy chủ trả) — người vừa lưu, trong `HOAN_TAC_PHUT`. */
+api.post('/mini-test/hoan-tac', requireAuth, wrap((req) => cuoiKhoaSvc.hoanTacMiniTest(principalOf(req), req.body?.dao)));
 
 /** Những thứ còn dở của một em — để màn chuyển lớp bày sẵn, người chuyển không phải chép tay. */
 api.get('/students/:id/handover', requireAuth, wrap((req) => {
