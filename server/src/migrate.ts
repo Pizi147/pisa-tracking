@@ -133,6 +133,7 @@ import { migratePrSl1 } from './migrate/prSl1.ts';
 import { migratePrBandQuyDoi } from './migrate/prBandQuyDoi.ts';
 import { migratePrCauHinhPhienBan } from './migrate/prCauHinhPhienBan.ts';
 import { migratePrDich } from './migrate/prDich.ts';
+import { migratePrDichLan } from './migrate/prDichLan.ts';
 import { migratePrSvYtTvv } from './migrate/prSvYtTvv.ts';
 import { migratePrOv15g } from './migrate/prOv15g.ts';
 import { migratePrOv15i1 } from './migrate/prOv15i1.ts';
@@ -517,6 +518,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
     /* SV-S-EXPERT: bảng s_expert — lượt S Expert (chỉ thêm bảng, chạy lặp được). */ buoc(() => migratePrSvSExpert(conn, applied));
     /* UI-HO-SO-LOP: bảng danh_gia_dau_ra — nhận xét + đề xuất của GVCN khi đánh giá đầu ra (chỉ thêm bảng, chạy lặp được). */ buoc(() => migratePrUiHoSoLop(conn, applied));
     /* P14 DICH: bảng ban_dich + dich_luot — nút Dịch chữ GV nhập (chỉ thêm bảng, chạy lặp được). */ buoc(() => migratePrDich(conn, applied));
+    /* DICH-LAN (chủ SP 03/12): xoá bản nhớ dịch lẫn chữ hệ khác — dịch lại khi mở (chạy lặp không làm gì). */ buoc(() => migratePrDichLan(conn, applied));
     /* SV-NX-CASE (N8): Case MT mô tả từ nhận xét → gắn nguồn (nội dung giữ) · việc Xem nhận xét Speaking còn mở → Xác nhận Case (đổi dữ liệu, chạy lặp không đổi). */ buoc(() => { migratePrSvNxCase(conn, applied); });
     /* P9a XET-LAI: bảng xet_lai_lo_trinh + thẻ "Mini Test chưa đạt" đang chờ → đóng (dòng (d) của Xét lại tính khi đọc; chạy lặp được). */ buoc(() => migratePrXetLai(conn, applied));
     /* P12 BAO-CAO-LICH-SU: cột learning_cycles.thi_that_target + điền Target hiện tại cho lộ trình đã có KQ (chạy lặp được). */ buoc(() => migratePrBaoCaoLichSu(conn, applied));
