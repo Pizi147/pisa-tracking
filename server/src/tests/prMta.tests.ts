@@ -661,7 +661,7 @@ export async function runPrMtaTests(t: YThucTestKit) {
   });
 
   check('MTa T19 (F8, F9) → RKC · kỹ năng chưa xếp tuần → hỏi "xếp vào tuần này"; "-" lớp thường trước tuần thi → hỏi; xoá điểm giữ luật cũ', () => {
-    const a = emMoi([0, 4, 8]);
+    const a = emMoi([-2, 4, 8]);   // rà chặn cứng ⑤ (N130): MT1 không ở tuần này — tự xếp MT3 vào tuần đã có MT1 nay bị chặn (keHoachTest "Rà chặn cứng ⑤")
     skillSch.boTuanLuot(QL, a.m3, {});
     /* NHAP-DIEM-a: chưa xếp tuần / "-" lớp thường trước tuần thi → tự xếp / dời về tuần này, không hỏi. */
     attemptsSvc.saveScore(P.admin, a.m3, 'listening', { rawScore: 30 });

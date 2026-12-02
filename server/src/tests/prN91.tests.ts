@@ -15,6 +15,7 @@ export async function runPrN91Tests(t: any) {
   const nv: any = await import('../phanTich/soNghiaVu.ts');
   const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
   const { myWork } = await import('../worklist/mywork.ts');
+  const { viecCuaHocVien } = await import('../students/viecHocVien.ts');
   const { migratePrN91 } = await import('../migrate/prN91.ts');
   const xoaHV: any = await import('../students/xoaHocVien.ts');
   const require_viecDaXong: any = await import('../phanTich/viecDaXong.ts');
@@ -210,5 +211,50 @@ export async function runPrN91Tests(t: any) {
     const y = (viecXongCn({ cns: [cn], khung: 'ft', tu: '2000-01-01', cuoi: '2100-12-31', homNay: TODAY }).get(cn) ?? []).filter((v: any) => /^phoi-hop-(?:giao-)?xong:/.test(String(v.key)) && String(v.key).split(':')[1] === String(l.gm.id));
     assert(y.length === 1 && y[0].key === `phoi-hop-giao-xong:${l.gm.id}`, `xong từ mốc YT-3: ${JSON.stringify(y)}`);
     assert(khoaDonVi(y[0].key, y[0]) === khoaDonVi(`phoi_hop_viec:${l.gm.id}`, y[0]), `khoá xong ≠ khoá mở: ${khoaDonVi(y[0].key, y[0])}`);
+  }));
+
+  /* N83 (PTA 03/12 việc 2): hồ sơ HV tách việc con Phối hợp QUÁ HẠN theo người giữ lúc hạn — CÙNG hàm với Công việc (`chiaPhoiHopTheoNguoiGiu`). */
+  const hoSo = (p: any, sid: number, lopId: number) => { xoaNho(); return viecCuaHocVien(p, sid, { rows: [] }, { trangThaiEm: 'active', lopId, chuongTrinh: null, yThuc: null, miniTest: null, dai: null } as any); };
+  const khoaCua = (ds: any[]) => ds.map((x) => x.key);
+  check('N91-11 (N83) · đổi GVCN SAU hạn: hồ sơ HV — GVCN cũ thấy việc con quá hạn ở "Của bạn"; GVCN mới thấy ở "Người khác" (tên GVCN cũ), không ở "Của bạn" — khớp Công việc', () => thu(() => {
+    const l = lenSos();
+    const qua = d.addDaysIso(TODAY, -3), doi = d.addDaysIso(TODAY, -1);
+    conn.prepare(`UPDATE sos_coordination_actions SET han_chon = ? WHERE attempt_id = ? AND status = 'pending'`).run(qua, l.id);
+    const moi = get(`SELECT u.id FROM users u JOIN teacher_assignments ta ON ta.user_id = u.id AND ta.is_core = 1 AND ta.status = 'active' WHERE u.id != ? AND u.status = 'active' ORDER BY u.id LIMIT 1`, l.gvcn).id;
+    conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND user_id = ? AND is_core = 1 AND status = 'active'`).run(doi, l.class_id, l.gvcn);
+    conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?, NULL, 1, ?, 'active', ?)`).run(moi, l.class_id, TODAY, new Date().toISOString());
+    xoaNho();
+    const k = `phoi_hop_viec:${l.gm.id}`;
+    const cu = hoSo(loadPrincipal(l.gvcn), l.student_id, l.class_id), mo = hoSo(loadPrincipal(moi), l.student_id, l.class_id);
+    assert(khoaCua(cu.cuaBan).includes(k), `GVCN cũ: hồ sơ HV thiếu việc con quá hạn của mình: ${JSON.stringify(khoaCua(cu.cuaBan))}`);
+    assert(!khoaCua(cu.cuaBan).includes(`sos_cha:${l.id}`), 'GVCN cũ không giữ việc chính ở hồ sơ');
+    assert(!khoaCua(mo.cuaBan).includes(k), `GVCN mới: "Của bạn" có việc quá hạn của GVCN cũ: ${JSON.stringify(khoaCua(mo.cuaBan))}`);
+    const ng = mo.nguoiKhac.find((x: any) => x.key === k);
+    assert(ng && ng.nguoi?.id === l.gvcn, `GVCN mới: "Người khác" phải có việc đứng tên GVCN cũ: ${JSON.stringify(ng?.nguoi)}`);
+    assert(!khoaCua(mo.cuaBan).includes(`sos_cha:${l.id}`), 'GVCN mới không có "SOS · HV" một mình (như Công việc N91-10)');
+  }));
+
+  check('N91-12 (N83) · HV CHUYỂN LỚP sau hạn: GVCN lớp cũ giữ việc con quá hạn ở Công việc + hồ sơ HV; GVCN lớp mới không nhận ("Người khác")', () => thu(() => {
+    const l = lenSos();
+    const qua = d.addDaysIso(TODAY, -5), sang = d.addDaysIso(TODAY, -2);
+    conn.prepare(`UPDATE sos_coordination_actions SET han_chon = ? WHERE attempt_id = ? AND status = 'pending'`).run(qua, l.id);
+    const y = get(`SELECT c.id, ta.user_id u FROM classes c JOIN teacher_assignments ta ON ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active'
+      WHERE c.status = 'active' AND c.id != ? AND ta.user_id != ? AND c.branch_id = (SELECT branch_id FROM classes WHERE id = ?) ORDER BY c.id LIMIT 1`, l.class_id, l.gvcn, l.class_id);
+    assert(y, 'seed: cần lớp khác có GVCN khác');
+    conn.prepare(`UPDATE enrollments SET status = 'transferred', ended_at = ? WHERE student_id = ? AND class_id = ? AND status = 'active'`).run(sang, l.student_id, l.class_id);
+    conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`).run(l.student_id, y.id, sang, new Date().toISOString());
+    xoaNho();
+    const k = `phoi_hop_viec:${l.gm.id}`;
+    const cu = loadPrincipal(l.gvcn), mo = loadPrincipal(y.u);
+    assert(items(cu).some((i) => i.key === k), 'Công việc GVCN lớp cũ thiếu việc con quá hạn');
+    assert(!items(mo).some((i) => i.key === k), 'Công việc GVCN lớp mới nhận việc quá hạn của GVCN cũ');
+    const hc = hoSo(cu, l.student_id, y.id), hm = hoSo(mo, l.student_id, y.id);
+    assert(khoaCua(hc.cuaBan).includes(k), `hồ sơ HV — GVCN lớp cũ thiếu việc: ${JSON.stringify(khoaCua(hc.cuaBan))}`);
+    assert(!khoaCua(hm.cuaBan).includes(k), 'hồ sơ HV — GVCN lớp mới có việc quá hạn của GVCN cũ ở "Của bạn"');
+    assert(hm.nguoiKhac.find((x: any) => x.key === k)?.nguoi?.id === l.gvcn, `hồ sơ HV — GVCN lớp mới: "Người khác" đứng tên GVCN cũ: ${JSON.stringify(hm.nguoiKhac.map((x: any) => [x.key, x.nguoi?.id]))}`);
+    assert(giao.xemGiaoViec(cu, 'phoi_hop', l.gm.id).hoanThanh?.coThe === true, 'GVCN lớp cũ: nút Hoàn thành của việc con');
+    assert(ph.coordinationOfStudent(cu, l.student_id).rows.some((t: any) => t.actions.some((x: any) => x.id === l.gm.id)), 'GVCN lớp cũ đọc thẻ Phối hợp của việc mình');
+    ph.confirmCoordination(cu, l.gm.id, { performedOn: TODAY, note: 'Đã gặp HV trước khi chuyển lớp.' });
+    assert(get('SELECT status FROM sos_coordination_actions WHERE id = ?', l.gm.id).status === 'done', 'GVCN lớp cũ Hoàn thành được');
   }));
 }

@@ -17,3 +17,20 @@ export function thongBaoVang(
     ...(hoanTac ? { ms: HOAN_TAC_VANG_MS, demLui: true, hanhDong: { nhan: t('Hoàn tác'), onBam: hoanTac } } : {}),
   });
 }
+
+/** Việc máy TỰ làm kèm một lần lưu điểm (máy chủ trả `tuDong`). */
+export type TuDongLuuDiem = { boVang?: boolean; boHuy?: boolean; tuan?: string };
+
+/**
+ * Rà chặn cứng ⑤ (03/12): nhập điểm có thể kéo theo bỏ vắng / bỏ huỷ / dời bài về tuần này (NHAP-DIEM-a) — trước đây lặng lẽ. Một thông báo ngắn
+ * nói đúng điều đã xảy ra; sửa lại ở hộp lịch của ô nếu nhầm.
+ */
+export function thongBaoTuDong(
+  toast: { push: (kind: 'ok', text: string, opts?: { key?: string; ms?: number }) => void },
+  khoa: string, mon: string, tenHv: string | undefined, td: TuDongLuuDiem | null | undefined,
+) {
+  if (!td) return;
+  const phan = [td.boVang ? t('bỏ vắng') : null, td.boHuy ? t('bỏ huỷ') : null, td.tuan ? t('dời về {tuan}', { tuan: td.tuan }) : null].filter(Boolean);
+  if (!phan.length) return;
+  toast.push('ok', t('Đã lưu {mon}{ai} — {viec}', { mon, ai: tenHv ? ` · ${tenHv}` : '', viec: phan.join(' · ') }), { key: `tu-dong:${khoa}`, ms: 8000 });
+}

@@ -770,9 +770,11 @@ export function saveRegularScore(
   return tx(() => {
     /* NHAP-DIEM-a (cùng luật Mock): điểm đè "-" khi tuần đã dời tới chưa tới = Bỏ vắng (trả lịch về tuần cũ) rồi lưu (tuần mới đã tới = thi bù, giữ);
        môn "Đã huỷ" nhập điểm = bỏ huỷ; chưa tới tuần → tự dời về tuần này. */
+    const tuDong: { boVang?: true; boHuy?: true; tuan?: string } = {};   // rà chặn cứng ⑤: web báo tại ô việc máy tự làm kèm lần lưu
     const lich0 = ensureSkillRows(attemptId).find((r) => r.skill === skill);
     if (ghiDiem && existing?.no_show_period_id && !existing.no_show_cu && lich0?.week_start && lich0.week_start.slice(0, 10) > mondayOf(today)) {
       reportRegularNoShow(p, attemptId, skill, false, today);
+      tuDong.boVang = true;
       existing = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, skill) as any;
     }
     let lich = ensureSkillRows(attemptId).find((r) => r.skill === skill);
@@ -781,8 +783,10 @@ export function saveRegularScore(
       logSchedule(attemptId, { action: 'skill_bo_huy_tay', field: skill, oldValue: null, newValue: lich.period_code, reason: 'Nhập điểm — bỏ huỷ', actor: p.userId });
       recomputeCompletionWeek(attemptId, p.userId);
       lich = { ...lich, sit_status: 'scheduled' };
+      tuDong.boHuy = true;
     }
-    if (ghiDiem) doiVeTuanNayNeuChua(p, a, lich ?? { skill, week_start: null }, today)?.();
+    const tuanMoi = ghiDiem ? doiVeTuanNayNeuChua(p, a, lich ?? { skill, week_start: null }, today)?.() : undefined;
+    if (tuanMoi) tuDong.tuan = tuanMoi;
     /* LUAT-34 (T20, T20b): huỷ điểm → cất ("Khôi phục điểm" một bấm); ô trống nhập điểm mới → bản cất cũ hết hiệu lực. Nhận xét môn lưu riêng — giữ. */
     const coCu = (existing?.raw_score ?? null) !== null;
     if (coCu && (score ?? null) === null) catDiemO(conn, { attemptId, row: existing, actor: p.userId, lyDo: patch.lyDo ? String(patch.lyDo).trim() : null });
@@ -822,7 +826,8 @@ export function saveRegularScore(
 
     capNhatConOCho([attemptId]);   // TD7b: nhập / sửa / xoá điểm số câu đúng đổi ô chờ
     refreshRegularOutcome(p, attemptId);
-    return { score: after, result: regularResultOf(attemptId), ...(o.hang ? { hang: hangLuoiThuong(p, attemptId, o.hang, today) } : {}) };
+    return { score: after, result: regularResultOf(attemptId), ...(Object.keys(tuDong).length ? { tuDong } : {}),
+      ...(o.hang ? { hang: hangLuoiThuong(p, attemptId, o.hang, today) } : {}) };
   });
 }
 
