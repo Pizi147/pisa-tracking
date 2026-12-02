@@ -24,7 +24,7 @@ import { lopChoChotLoTrinh } from '../classes/lenhChuyen.ts';
 import { CASE_THAT, CHO_DOI_PA, CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, PA_GV_MO, PA_NO_KET_QUA, UNCONFIRMED_PRESET, sosCaseStateMany } from '../cases/sosState.ts';
 import { quyenBoTro } from '../cases/boTro.ts';
 import { MINI_TEST_CHO_SQL, MINI_TEST_TOI_LUOT_SQL, boKetQuaChoMiniTest, henTyLe, nguoiGiuMiniTest, tyLeTongLo } from '../normal/cuoiKhoa.ts';
-import { dongPhoiHopTheoViec } from '../yThuc/phoiHop.ts';
+import { dongPhoiHopTheoViec, nguoiGiuPhoiHop } from '../yThuc/phoiHop.ts';
 import { lopKyVong } from '../normal/kyVong.ts';
 import { nguoiGiuO, phanCongDangHieuLuc } from './scoreDebt.ts';
 import { NGUOI_DAY_NHOM, nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
@@ -1687,10 +1687,11 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* N83 (PR-B, rà #2505 (3)): "Của tôi" + lớp thôi GVCN trong 30 ngày (việc quá hạn lúc còn giữ) — như việc Ý thức. */
   const lopPhoiHop = !co('phoi_hop_sos') ? [] : [...new Set([...(tatCa ? gvcnLop().keys() : [...lopCnPhoiHop(), ...lopCnHet30(p, today)]), ...lopKhongGvcn()])];
   const lopToiNay = new Set(tatCa ? [] : [...lopCnPhoiHop(), ...lopKhongGvcn()]);
-  const dongPh = dongPhoiHopTheoViec(lopPhoiHop, undefined, tatCa ? phoiHopGiao : undefined);
-  /* N83: em có việc QUÁ HẠN → người giữ = GVCN lớp em học LÚC HẠN (`nguoiLucHan` — 0 câu khi không quá hạn); dòng lớp × việc TÁCH theo người giữ: GVCN mới không nhận
+  /* N83 (PTA 03/12): "Của tôi" thêm em đã CHUYỂN khỏi lớp tôi trong 30 ngày (N81) — việc quá hạn lúc em còn ở lớp tôi vẫn của tôi. "Tất cả" đã thấy em ở lớp đang học. */
+  const dongPh = dongPhoiHopTheoViec(lopPhoiHop, undefined, tatCa ? phoiHopGiao : undefined, tatCa ? {} : { cuTu: addDays(today, -30) });
+  /* N83: em có việc QUÁ HẠN → người giữ = GVCN lớp em học LÚC HẠN (`nguoiGiuPhoiHop` — CÙNG hàm hồ sơ HV); dòng lớp × việc TÁCH theo người giữ: GVCN mới không nhận
      phần quá hạn của GVCN cũ, GVCN cũ thấy và làm được (quyền `lucHanCuaToi`). Bất biến: dòng hiện ⇒ mở + làm được. */
-  const phLuc = nguoiLucHan(dongPh.flatMap((l) => l.em.flatMap((e) => (e.han ? [{ k: `${l.classId}|${l.khoa}|${e.id}`, sid: e.id, han: e.han, mon: null }] : []))), today);
+  const giuPh = nguoiGiuPhoiHop<number | null>(dongPh, today);
   /*
    * YT-3 (N91 MỘT mô hình, PTA 02/12 — thay PHOI-HOP-V2 "một dòng mỗi lớp × việc"): mỗi việc của GVCN là MỘT việc con `phoi_hop_viec:{id}` (CÙNG dòng / panel khung chung
    * với việc đã giao — `dongViecGiao`), LỒNG dưới việc chính "SOS · {HV}" (`con`) của người giữ việc chính; đếm theo việc con (`donViDem`), không nhân đôi.
@@ -1702,12 +1703,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     if (f.branchId && bangLop().get(l.classId)?.branchId !== f.branchId) continue;
     const chuNay = tatCa ? gvcnLop().get(l.classId) ?? headCua(cnLop(l.classId)) ?? p.userId : lopToiNay.has(l.classId) ? p.userId : null;
     for (const e of l.em) {
-      const u = phLuc.get(`${l.classId}|${l.khoa}|${e.id}`) ?? chuNay;
+      const u = giuPh(l, e, chuNay);
       if (u !== chuNay) for (const r of e.viec) luotConNguoiCu.add(r.ph_id);
       if (u == null || (!tatCa && u !== p.userId)) continue;
       for (const r of e.viec) {
         const it = { ...dongViecGiao(r, today, u, u === p.userId), count: 1 };   // một HV
-        if (u === chuNay) (conTheoLuot.get(r.ph_id) ?? conTheoLuot.set(r.ph_id, []).get(r.ph_id)!).push({ ...it, ten: l.ten });
+        if (u === chuNay && !e.cu) (conTheoLuot.get(r.ph_id) ?? conTheoLuot.set(r.ph_id, []).get(r.ph_id)!).push({ ...it, ten: l.ten });
         else items.push(it);   // N83: phần quá hạn của GVCN cũ — việc riêng của người đó
       }
     }
