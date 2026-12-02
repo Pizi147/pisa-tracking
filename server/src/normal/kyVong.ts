@@ -234,7 +234,7 @@ export function taoCaseKyVong(p: Principal, tatCa: readonly DongCaseKyVong[]): {
   const conn = db();
   const daCo = new Set<string>();
   theoLo([...new Set(ds.map((d) => d.sid))], (lo, ph) => {
-    for (const r of conn.prepare(`SELECT student_id, cycle_id, category FROM sos_cases WHERE origin_kind = 'chuyen_cap' AND title LIKE 'Kỳ vọng đầu ra%' AND student_id IN (${ph})`)
+    for (const r of conn.prepare(`SELECT student_id, cycle_id, category FROM sos_cases WHERE origin_kind = 'chuyen_cap' AND title LIKE 'Kỳ vọng đầu ra%' AND COALESCE(system_close_reason, '') != 'ky_vong_doi' AND student_id IN (${ph})`)
       .all(...lo) as any[]) daCo.add(`${r.student_id}:${r.cycle_id}:${r.category}`);
   });
   type O = { d: DongCaseKyVong; mon: RegularSkill; skill: string; category: string; khoa: string; title: string };
@@ -398,7 +398,10 @@ const KV_CHUA_GHI = (sc: string) => `(NOT EXISTS (SELECT 1 FROM case_interventio
     OR (t.owner_type = 'case_intervention' AND t.owner_id IN (SELECT iv.id FROM case_interventions iv WHERE iv.case_id = ${sc}.id)))
   AND NOT EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = ${sc}.id)
   AND NOT EXISTS (SELECT 1 FROM case_milestones m WHERE m.case_id = ${sc}.id AND m.kind != 'opened')
-  AND NOT EXISTS (SELECT 1 FROM task_case_links tl WHERE tl.case_id = ${sc}.id))`;
+  AND NOT EXISTS (SELECT 1 FROM task_case_links tl WHERE tl.case_id = ${sc}.id)
+  AND NOT EXISTS (SELECT 1 FROM task_students ts WHERE ts.case_id = ${sc}.id OR ts.intervention_id IN (SELECT iv.id FROM case_interventions iv WHERE iv.case_id = ${sc}.id))
+  AND NOT EXISTS (SELECT 1 FROM tasks tk WHERE tk.source_sos_case_id = ${sc}.id)
+  AND NOT EXISTS (SELECT 1 FROM case_sources cs WHERE cs.case_id = ${sc}.id))`;
 
 /**
  * Kết luận mới của các em → Case Kỳ vọng đang mở mà kết luận mới KHÔNG còn cần (Đạt / Học viên / bỏ kỹ năng đó): chưa ghi nhận → huỷ (đóng hệ thống
@@ -411,7 +414,8 @@ export function huyCaseKyVongKhongCon(actor: number | null, ds: readonly Pick<Do
   const mo: { id: number; sid: number; category: string; chua: number }[] = [];
   theoLo([...can.keys()], (lo, ph) => {
     mo.push(...conn.prepare(`SELECT sc.id, sc.student_id AS sid, sc.category, ${KV_CHUA_GHI('sc')} AS chua FROM sos_cases sc
-      WHERE sc.student_id IN (${ph}) AND sc.status != 'done' AND ${KV_CASE('sc')}`).all(...lo) as any[]);
+      WHERE sc.student_id IN (${ph}) AND sc.status != 'done' AND ${KV_CASE('sc')}
+        AND sc.cycle_id = (SELECT cy.id FROM learning_cycles cy WHERE cy.student_id = sc.student_id AND cy.status = 'active' AND cy.route IS NOT NULL ORDER BY cy.id DESC LIMIT 1)`).all(...lo) as any[]);   // rà #2596 ③: chỉ lộ trình FT đang chạy (như `emDaSangFt`)
   });
   const thua = mo.filter((c) => !can.get(c.sid)?.has(c.category));
   const huy = thua.filter((c) => c.chua);

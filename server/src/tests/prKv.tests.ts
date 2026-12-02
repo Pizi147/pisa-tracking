@@ -181,6 +181,12 @@ export async function runPrKvTests(t: YThucTestKit) {
     kv.hoanTacKyVong(P.mbManager, r.dao);
     const khac = bang.filter((b) => truoc.get(b) !== chup().get(b));
     assert(!khac.length, `Hoàn tác còn khác: ${khac.join(', ')}`);
+    /* rà #2596 ①: Không đạt · TT → Đạt (huỷ) → Không đạt lại → tạo lại Case + PA Tutor (Case huỷ `ky_vong_doi` không chặn). */
+    const r1: any = kv.luuKyVong(P.mbManager, ele, { dong: [{ sid: B, dat: true }] });
+    assert(r1.huyCase === 1, `Đạt huỷ W: ${JSON.stringify(r1)}`);
+    const r3: any = kv.luuKyVong(P.mbManager, ele, { dong: [{ sid: B, dat: false, nguyenNhan: 'trung_tam', mon: ['writing', 'speaking'] }] });
+    const wMoi = caseKv(B).filter((c) => c.category === 'writing2' && c.status !== 'done');
+    assert(r3.taoCase === 1 && wMoi.length === 1 && wMoi[0].id !== w.id && paCua(wMoi[0].id).length === 1 && paCua(wMoi[0].id)[0].kind === 'tutor', `Không đạt lại → Case W mới + PA Tutor: ${JSON.stringify([r3, wMoi])}`);
     conn.prepare(`DELETE FROM case_milestones WHERE case_id = ? AND kind = 'ghi_chu'`).run(s.id);
   });
 
