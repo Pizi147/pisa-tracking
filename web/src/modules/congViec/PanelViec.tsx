@@ -1,5 +1,5 @@
 import { lazyHop } from '../../ui/lazyHop.tsx';
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { LuoiTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
@@ -77,6 +77,8 @@ const PanelNhapDiemLop = lazyHop(() => import('../cham/PanelNhapDiemLop.tsx').th
  */
 type PropsViec = {
   it: WorkItem; onDong: () => void; onDaLam: () => void; onTiep: (() => void) | null;
+  /** CV-CHUNG (N126 ⑯): thao tác phụ của nơi mở (Đang theo dõi: ⋯ Bỏ theo dõi) — hiện panel việc chính SOS nhận. */
+  ghim?: ReactNode;
   /** CHOT-LO-TRINH-PANEL: việc làm DẦN (Chốt lộ trình — chốt xong một phần, dòng vẫn còn): tải lại danh sách MỘT lần để số "n em" đổi ngay, không ẩn dòng như `onDaLam`. */
   onTaiLai?: () => void;
   /** CV-LOI (CV-09): panel do trang tự mở (không phải người bấm) — lưới điểm không đặt con trỏ, không cuộn. */
@@ -174,7 +176,7 @@ function PanelBoSungHoSo({ emIds, lop, ten, thieu, onDong, onDaLam }: { emIds: r
   );
 }
 
-function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep, onTaiLai, lopCham, onLopCham }: PropsViec) {
+function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep, onTaiLai, lopCham, onLopCham, ghim }: PropsViec) {
   const lop = it.classCode;
   const hv = it.studentId !== null ? it.studentName : null;
   const doi = () => { invalidate('/my-work'); onDaLam(); };
@@ -250,7 +252,7 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       return <PanelPhoiHop key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     case 'phoi_hop_sos':
       /* N91: dòng việc chính "SOS · {HV}" (GVCN hết việc con) → panel Tuyến của lượt (việc chính + mọi việc con). */
-      if (it.key.startsWith('sos_cha:')) return <PanelViecChinhSos key={it.key} it={it} onDong={onDong} onTiep={onTiep} />;
+      if (it.key.startsWith('sos_cha:')) return <PanelViecChinhSos key={it.key} it={it} onDong={onDong} onTiep={onTiep} ghim={ghim} />;
       return <PanelPhoiHop key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     /* GV-2 (B2, mockup v22 G8): Xếp lịch họp (BPXL) · Kết quả meeting (CX) — panel Meeting ba phần. */
     case 'meeting_xep_lich': case 'meeting_ket_qua':
@@ -369,7 +371,8 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
  * N91 + CV-2 (N113, mockup v30 d9): panel việc chính "SOS · {HV}" — CÙNG khối đầu panel mọi việc (Đang làm ⇄ Hoàn thành · Phụ trách · Hạn), ô Mô tả việc chính
  * bấm-là-sửa, rồi khối Tuyến (mọi việc con). Đường lưu riêng của việc chính (`/phoi-hop-sos/luot/:id/viec-chinh/*`) qua `thaoTac`; `GET /tuyen/phoi_hop/{lượt}` mang việc chính.
  */
-function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () => void; onTiep?: (() => void) | null }) {
+function PanelViecChinhSos({ it, onDong, onTiep, ghim }: { it: WorkItem; onDong: () => void; onTiep?: (() => void) | null;
+  /** CV-CHUNG (N126 ⑯): Đang theo dõi mở CÙNG panel — thao tác phụ của người theo dõi (Bỏ theo dõi) ở ⋯ đầu panel. */ ghim?: ReactNode }) {
   const hn = useNgayNghiepVu().homNay ?? '';
   const { data, error, reload } = useApi<Tuyen>(`/tuyen/phoi_hop/${soCuaKhoa(it.key)}`, [it.key]);
   const [ban, setBan] = useState<ChaSos | null>(null);
@@ -387,7 +390,7 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
     boTheoDoi: async (_g, uid) => sau(await api.del<ChaSos>(duong(`theo-doi/${uid}`))),
   };
   return (
-    <KhungPanel hd="phoi-hop-sos" tieuDe={dich(it.tieuDe)} dau={{ ...dauTuViec(it), han: null }} onDong={onDong} chan={chan}
+    <KhungPanel hd="phoi-hop-sos" tieuDe={dich(it.tieuDe)} dau={{ ...dauTuViec(it), han: null, ...(ghim ? { ghim } : {}) }} onDong={onDong} chan={chan}
       quyChe={{ chu: t('Hoàn thành việc chính không đóng việc con.') }}>
       <div className="flex flex-col gap-4 pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} /> : <>

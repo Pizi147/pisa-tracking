@@ -13,6 +13,7 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
   const domain: any = await import('../../../shared/domain/index.ts');
   const cases: any = await import('../cases/cases.ts');
   const ph: any = await import('../yThuc/phoiHop.ts');
+  const gvMod: any = await import('../worklist/giaoViec.ts');
   const vxMod: any = await import('../phanTich/viecDaXong.ts');
   const { TRAN_VUA_XONG, TRAN_HOAN_THANH } = await import('./tocDoDuong.ts');
   const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
@@ -28,8 +29,12 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     const ca = dem(() => ph.moTaSosTuDong(ids));
     assert(ca.n <= mot.n, `số câu tăng theo số lượt: 1 lượt ${mot.n} → ${ids.length} lượt ${ca.n}`);
     const s = ca.x.get(ids[0]) as string;
-    assert(/^Kỳ vọng tiếp theo: MT\d+ · \d/m.test(s), `thiếu kỳ vọng tiếp theo:\n${s}`);
-    assert(/^(GVCN|TVV|CX\/GĐCN): \S/m.test(s), `thiếu dòng việc theo vai:\n${s}`);
+    assert(/^- Kỳ vọng tiếp theo: MT\d+ · (W\d [A-Z]{3} · )?\*\*\d/m.test(s), `thiếu kỳ vọng tiếp theo:\n${s}`);
+    assert(/^- \*\*(GVCN|TVV|CX\/GĐCN):\*\* \S/m.test(s), `thiếu dòng việc theo vai:\n${s}`);
+    /* Chủ SP 03/12: ĐÚNG mẫu mockup v30 `MO_TA_SOS` — câu đầu "**HV** đang ở trạng thái **SOS n** sau **MTn · W…**." + danh sách (Overall: từng kỹ năng −thiếu / đạt kỳ vọng). */
+    assert(/^\*\*[^*]+\*\* đang ở trạng thái \*\*SOS \d( \(tạm\))?\*\* sau \*\*MT\d+( · W\d [A-Z]{3})?\*\*\.$/m.test(s), `câu đầu sai mẫu:\n${s}`);
+    assert(/^- Overall \*\*[\d.—]+:\*\* .*(\*\*−\d|đạt kỳ vọng)/m.test(s), `dòng Overall sai mẫu:\n${s}`);
+    assert(!/Thiếu: |\(thiếu /.test(s), `còn kiểu cũ:\n${s}`);
     console.log(`    mô tả SOS: 1 lượt ${mot.n} câu · ${ids.length} lượt ${ca.n} câu`);
   });
 
@@ -160,6 +165,23 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     const tab = nguon('web/src/modules/congViec/HoTroHocVienTab.tsx');
     assert(/vxMay = !khanXuyen && \(!laQuanLy \|\| nguoi === 'toi'\)/.test(tab) && /vuaXongMay=\{vxMay \?/.test(tab), 'chỉ danh sách của chính người xem');
     assert(/ngoai\.current\.set\(x\.key, x\)/.test(tab), 'bấm dòng máy chủ trả (không có trong /my-work) vẫn mở panel');
+  });
+
+  /* Chủ SP 03/12: "xếp lịch họp với HV thôi nhé không phải với PH" — câu Meeting theo LOẠI (cx_meeting_student = HV · cx_meeting_family = HV và PH) ở Mô tả SOS + việc Meeting. */
+  check('CVM2b-12 · Meeting CX/GĐCN theo loại: Mô tả SOS "Lên lịch meeting với HV" (HV) / "với HV và PH" (HV + PH); việc Meeting mang cờ `coPh`; web không còn câu cứng "HV / PH"', () => {
+    const gv: any = gvMod;
+    for (const [kind, voi, coPh] of [['cx_meeting_student', 'HV', false], ['cx_meeting_family', 'HV và PH', true]] as const) {
+      const x = conn.prepare(`SELECT x.id, x.attempt_id FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id AND s.archived_at IS NULL
+          WHERE x.kind = ? AND x.status != 'removed' ORDER BY x.id LIMIT 1`).get(kind) as any;
+      if (!x) continue;
+      xoaNho();
+      const s = ph.moTaSosTuDong([x.attempt_id]).get(x.attempt_id) as string;
+      assert(s.includes(`- **CX/GĐCN:** Lên lịch meeting với ${voi} để nắm nguyện vọng`), `${kind}: dòng CX/GĐCN sai:\n${s}`);
+      const m = conn.prepare('SELECT id FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY id LIMIT 1').get(x.id) as any;
+      if (m) assert(gv.xemGiaoViec(P.admin, 'meeting', m.id).meeting?.coPh === coPh, `${kind}: coPh phải ${coPh}`);
+    }
+    const web = nodeFs.readFileSync('web/src/modules/congViec/PanelMeeting.tsx', 'utf8');
+    assert(web.includes("t('Xếp lịch họp CX/GĐCN với HV sau Mock.')") && web.includes('coPh ?'), 'PanelMeeting: câu Xếp lịch / Kết quả phải theo coPh');
   });
 
   check('CVM2b-11 · web Vừa xong (PTA chốt XM): cột Hạn dòng xong = ✓ xanh + NGÀY XONG (dd/mm/yyyy, không chữ "Đã lưu"); tab hết việc mở vẫn có mục Vừa xong 7 ngày', () => {

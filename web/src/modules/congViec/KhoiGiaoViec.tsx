@@ -52,7 +52,7 @@ export type KhoiGv = {
   /** LOI-4: máy chủ cho tạo / tick / sửa hạn việc con. */ quanViecCon?: boolean;
   /** TUYEN-0: tuyến đi cùng khối (Tình hình · Xử lý vi phạm · Đã thực hiện). */
   tuyen?: Tuyen | null;
-  meeting?: { phan: 'xep_lich' | 'ket_qua'; ten: string; phoiHopId: number; trangThai: 'mo' | 'xong' | 'bo'; ngayGio: string | null; ketQua: string | null;
+  meeting?: { phan: 'xep_lich' | 'ket_qua'; ten: string; phoiHopId: number; coPh?: boolean; trangThai: 'mo' | 'xong' | 'bo'; ngayGio: string | null; ketQua: string | null;
     xongBoi: string | null; xongLuc: string | null; nhapHoBoi: string | null; coTheLam: boolean;
     /** PTA 30/11: họp đã huỷ · được Huỷ họp / Khôi phục họp (máy chủ `huyHop` / `khoiPhucHop`). */ huy?: { lyDo: string | null; nguoi: string | null; luc: string } | null; coTheHuy?: boolean; coTheKhoiPhuc?: boolean };
   /** CV-M2 (N100, N105, N113): nút trạng thái — null = việc có luồng riêng (không nút). */
@@ -100,7 +100,8 @@ export const thaoTacChung: ThaoTacKhoi = {
  * Sau mọi thao tác giao việc: danh sách việc + tab Đang theo dõi + hồ sơ HV đọc lại. R3-T5 (rà 24/11): biết em (`sid`) → `/students` chỉ hồ sơ đúng em
  * (`lamMoiYThucTheo`), không tải lại hồ sơ em khác đang mở; `/classes` giữ rộng (không rõ lớp — trang Công việc không gắn đường lớp nào).
  */
-export const lamMoiGiaoViec = (sid?: number | null) => lamMoiYThucTheo(['/my-work', '/tong-quan', '/students', '/y-thuc', '/classes'], { studentIds: [sid] });
+/* #2606 lệch 7: + Tuyến (`/tuyen/…`, panel Meeting đọc tuyến cùng `/phoi-hop-sos/:id/meeting`) — sau Hoàn thành / đổi hạn, người, khối Tuyến trong panel vẽ lại (một GET mỗi tuyến đang mở). */
+export const lamMoiGiaoViec = (sid?: number | null) => lamMoiYThucTheo(['/my-work', '/tong-quan', '/students', '/y-thuc', '/classes', '/tuyen', '/phoi-hop-sos'], { studentIds: [sid] });
 /** P1-02 (AUDIT-2111): Đổi người / Hoàn tác đổi người — báo danh sách Công việc giữ panel (việc rời "Của tôi"), KHÔNG qua `onDaDoi` (không tính "xong"). */
 export const BaoDaGiao = createContext<(() => void) | null>(null);
 /**

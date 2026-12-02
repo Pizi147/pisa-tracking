@@ -2443,6 +2443,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cvA-v:has(.cvA-pt) .cvA-pt { justify-self: end; padding-left: 12px; max-width: 45cqi; }
     .cvA-v .cvA-lop { grid-area: lop; white-space: normal; margin-right: 8px; } .cvA-v .cvA-ai { grid-area: ai; display: block; white-space: normal; } .cvA-v .cvA-hn { grid-area: hn; align-self: end; padding-left: 12px; }
     .cvA-v .cvA-ai .cv-nhan, .cvA-v .cvA-ai .cv-dau-nhap { margin-left: 6px; vertical-align: 1px; }
+    .cvA-v .cvA-ai > .cvA-ten ~ * { margin-left: 6px; }   /* #2605 lệch 5: chip SOS / Khẩn sau tên (khối, không còn gap flex) — không dính tên */
     .cvA-v .cvA-ct { grid-area: ct; justify-self: start; font-size: 13px; max-width: 100%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }   /* HAI-BEN: hai tầng xuống dòng, không "…" cắt chữ */
     .cvA-v .cv-kt { flex-wrap: wrap; row-gap: 3px; }
     .cvA-v .cvA-pt { grid-area: pt; justify-self: start; font-size: 13px; color: var(--text-faint); }
@@ -2531,14 +2532,14 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .nut-khan:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .nut-khan[aria-pressed='true'] { border-color: rgb(var(--bad-line-rgb)); background: rgb(var(--bad-bg-rgb)); color: var(--danger); font-weight: 600; }
   .nut-khan.tinh { border-color: transparent; cursor: default; }
-  /* 375 (mockup g2): ô trạng thái hàng trên (căn trái) · Phụ trách | Theo dõi hai cột, nhãn trên giá trị · Hạn hết hàng. */
+  /* XM-3 (mockup v33 `.kgv3` 375, PTA 03/12 — thay g2 v30): khối đầu GỌN một-hai dòng để ô cần làm lên màn đầu — nhãn CÙNG dòng giá trị, các ô chảy theo dòng:
+     Trạng thái · Phụ trách · Hạn (+ Khẩn) rồi Theo dõi; xuống dòng khi hết chỗ. Ô bấm vẫn 44 px. */
   @media (max-width: 639px) {
-    .kgv, .kgv.co-ht { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 0 0 6px; }
-    .kgv-ht { grid-column: 1 / -1; grid-row: auto; flex-direction: row; align-items: center; justify-content: flex-start; margin: 0 0 4px; padding: 10px 12px;
-      border-right: 0; border-bottom: 1px solid var(--line); border-radius: 9px 9px 0 0; }
-    .kgv-o { flex-direction: column; align-items: flex-start; gap: 6px; padding: 6px 12px; min-height: 0; }
+    .kgv, .kgv.co-ht { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 4px 12px; }
+    .kgv-ht { flex-direction: row; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+    .kgv-o { flex-direction: row; align-items: center; gap: 6px; padding: 0; min-height: 44px; }
     .kgv-nhan { width: auto; }
-    .kgv .kgv-han, .kgv.co-ht .kgv-han { grid-column: 1 / -1; }
+    .kgv-pt { order: 1; } .kgv-han { order: 2; } .kgv-theo { order: 3; }
     .nut-ht, .nut-khan { height: 44px; }
   }
   /* CV-2 (N100, N97, mockup v30 `.vb`): khối chữ bấm-là-sửa — nhãn 13 / 600 + trạng thái lưu; khung viền nhạt bo 8; rỗng = chữ gợi ý mờ. */

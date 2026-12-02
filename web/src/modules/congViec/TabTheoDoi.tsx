@@ -21,6 +21,8 @@ import { lucVn } from './gioVn.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { NganViecVanHanh } from '../worklist/MgmtTasksPage.tsx';
 import { PanelViec } from './PanelViecLuoi.tsx';
+import { MenuDong } from '../../ui/MenuDong.tsx';
+import { NUT_DONG } from '../../ui/khungPanelChung.ts';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { KhoiTheoDoiCase } from './KhoiTheoDoiCase.tsx';
 
@@ -207,6 +209,7 @@ function DongTheoDoiViec({ d, chon, onMo }: { d: DongTd; chon: boolean; onMo: ()
  * loại khác → khối Phụ trách · Hạn · Theo dõi (nút theo quyền máy chủ — GVCN vẫn "Sửa hạn" theo N34) · phần Meeting · Lịch sử.
  */
 export function PanelTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
+  if (d.tuyen?.loai === 'phoi_hop' && !d.tuyen.khoaLo) return <PanelSosTheoDoi key={khoaTd(d)} x={d.tuyen} onDong={onDong} />;
   if (d.tuyen) return <PanelTuyenTheoDoi key={khoaTd(d)} x={d.tuyen} onDong={onDong} />;
   if (d.loai === 'van_hanh') return <NganViecVanHanh key={khoaTd(d)} taskId={d.refId} onClose={onDong} onDone={() => {}} />;
   /* PR Theo dõi việc: panel của chính việc (Nhập điểm · Viết Báo cáo PH · Case) — ô Theo dõi + Nhật ký ở khối đầu; ghi được hay không theo quyền máy chủ. */
@@ -255,13 +258,12 @@ function PanelTheoDoiChung({ d, onDong }: { d: DongTd; onDong: () => void }) {
  * (bỏ CẢ tuyến — máy chủ `boTheoDoiTuyen`; Hoàn tác = theo dõi lại) → khối Tuyến (nội dung từng bước theo quyền C3, bấm bước mở tại chỗ) → chân Đóng.
  * `GET /tuyen/:loai/:khoa` chỉ khi mở. Dòng lô (Chuyển lớp n em): một khối Tuyến mỗi em.
  */
-function PanelTuyenTheoDoi({ x, onDong }: { x: DongTuyen; onDong: () => void }) {
+/** Bỏ theo dõi CẢ tuyến (máy chủ `boTheoDoiTuyen`; Hoàn tác = theo dõi lại) — dùng chung panel tuyến chỉ đọc và panel việc chính SOS. */
+function useBoTheoDoiTuyen(x: DongTuyen, onDong: () => void) {
   const toast = useToast();
   const [dang, setDang] = useState(false);
   const khoa = x.khoaLo ?? [x.khoa];
   const duong = (k: string) => `/tuyen/${x.loai}/${encodeURIComponent(k)}`;
-  const ngCanh = x.tieuDe.split(' · ').slice(1).filter((s) => s !== x.studentName && s !== x.classCode).join(' · ') || null;
-  const dau = dauViec({ em: x.studentId != null ? { id: x.studentId, ten: x.studentName ?? '' } : null, lop: x.classCode, ngCanh });
   const theoLai = async () => { try { await Promise.all(khoa.map((k) => api.post(`${duong(k)}/theo-doi`, {}))); invalidate('/my-work/theo-doi'); } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); } };
   const bo = async () => {
     setDang(true);
@@ -272,6 +274,25 @@ function PanelTuyenTheoDoi({ x, onDong }: { x: DongTuyen; onDong: () => void }) 
       onDong();
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); } finally { setDang(false); }
   };
+  return { dang, bo, khoa, duong };
+}
+
+/**
+ * CV-CHUNG (#2605 lệch 1, N126 ⑯, N88): dòng tuyến Phối hợp SOS ở Đang theo dõi → CÙNG panel việc chính "SOS · {HV}" như mở từ Tất cả (mockup v30 d9) —
+ * thao tác theo quyền máy chủ (`coTheSua`), không dải "chỉ xem". "Bỏ theo dõi" (cả tuyến) ở ⋯ đầu panel.
+ */
+function PanelSosTheoDoi({ x, onDong }: { x: DongTuyen; onDong: () => void }) {
+  const { bo } = useBoTheoDoiTuyen(x, onDong);
+  const it = { key: `sos_cha:${x.khoa}`, group: 'phoi_hop_sos', attemptId: Number(x.khoa), tieuDe: `SOS · ${x.studentName ?? ''}`, studentId: x.studentId, studentName: x.studentName,
+    classId: null, classCode: x.classCode, due: null, mine: false, ownerId: null, owner: null, urgency: 'normal' } as unknown as WorkItem;
+  const ghim = x.ketThuc ? undefined : <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={[{ key: 'bo-theo-doi', nhan: t('Bỏ theo dõi'), onChon: () => void bo() }]} />;
+  return <PanelViec it={it} onDong={onDong} onDaLam={() => {}} onTiep={null} ghim={ghim} />;
+}
+
+function PanelTuyenTheoDoi({ x, onDong }: { x: DongTuyen; onDong: () => void }) {
+  const { dang, bo, khoa, duong } = useBoTheoDoiTuyen(x, onDong);
+  const ngCanh = x.tieuDe.split(' · ').slice(1).filter((s) => s !== x.studentName && s !== x.classCode).join(' · ') || null;
+  const dau = dauViec({ em: x.studentId != null ? { id: x.studentId, ten: x.studentName ?? '' } : null, lop: x.classCode, ngCanh });
   const chan = { huy: null, chinh: <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={onDong}>{t('Đóng')}</button> };
   return (
     <KhungPanel tieuDe={dich(tenTuyen(x))} dau={dau} onDong={onDong} chan={chan}>
