@@ -9,6 +9,7 @@ export const EN_CHAN_CUNG = {
   'Đã sửa {mon}{ai}': 'Changed {mon}{ai}',
   'Chỉ người vừa sửa điểm hoàn tác được — người khác sửa trực tiếp ở ô.': 'Only the person who just changed the score can undo — others edit the cell directly.',
   'Đã quá {n} phút — sửa điểm trực tiếp ở ô.': 'More than {n} minutes have passed — edit the score in the cell directly.',
+  'Case đã hoàn thành — nhờ Head (hoặc người hoàn thành được Case) mở lại Case rồi làm tiếp.': 'The case is completed — ask Head (or someone who can complete the case) to reopen it, then continue.',
   'Case đã hoàn thành — mở lại Case rồi xếp bù?': 'The case is completed — reopen it and reschedule the make-up?',
   'Case đã hoàn thành — mở lại Case rồi chọn PA?': 'The case is completed — reopen it and choose the plan?',
   'Case đã hoàn thành — mở lại Case rồi xác nhận PA?': 'The case is completed — reopen it and confirm the plan?',

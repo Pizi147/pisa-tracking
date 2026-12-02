@@ -26,7 +26,7 @@ import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
 import { HttpError, addDays, badRequest, canXacNhan, conflict, loi, chuTuDo, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { boLopCu, boVaiBpxl, can, isCoreTeacherOf, khongQuyenTam, napTruocPhamVi, require_, scopeFor, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
-import { coNho, nho, nhoTheoId, trongBoNho } from '../platform/nguCanhRequest.ts';
+import { coNho, daXacNhan, nho, nhoTheoId, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { addJourney, notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { currentCycle, cyclesOf } from '../fasttrack/cycles.ts';
 import { expectationFor } from '../fasttrack/scoring.ts';
@@ -393,18 +393,6 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
     return caseDetail(p, caseId);
   });
 }
-
-/**
- * Rà chặn cứng ⑦ (mẫu RKC-2a "hỏi rồi mở lại"): thao tác trên PA của Case ĐÃ HOÀN THÀNH → hỏi một câu, đồng ý thì Mở lại Case (`moLaiCase`, trả PA
- * lần Hoàn thành đã khép nếu còn đảo được) rồi làm — cùng MỘT giao dịch (thao tác hỏng → Case không mở lại). Case chưa xong → làm thẳng.
- */
-export function moLaiRoiLam<T>(p: Principal, caseId: number | null | undefined, cau: Parameters<typeof canXacNhan>[0], fn: () => T): T {
-  if (!caseId || (db().prepare('SELECT status FROM sos_cases WHERE id = ?').get(caseId) as any)?.status !== 'done') return fn();
-  canXacNhan(cau, undefined, 'Mở lại và lưu');
-  return tx(() => { moLaiCase(p, caseId); return fn(); });
-}
-/** Case của một PA (null = không có PA — nơi gọi tự báo 404). */
-export const caseCuaPa = (paId: number): number | null => (db().prepare('SELECT case_id FROM case_interventions WHERE id = ?').get(paId) as any)?.case_id ?? null;
 
 /** OV-13h (chủ SP 15/10): ai mở lại được — Quản lý trong phạm vi, hoặc ai hoàn thành được Case này (`canCloseCase`), không chỉ người đã đóng. */
 function coTheMoLaiCase(p: Principal, c: any): boolean {
@@ -4919,6 +4907,25 @@ export function hoanTacKetQua(p: Principal, followupId: number) {
   xoaTepSauGiaoDich(khoaTep);
   return caseDetail(p, caseId);
 }
+
+/**
+ * Rà chặn cứng ⑦ (mẫu RKC-2a "hỏi rồi mở lại"; rà #2603 PTA): thao tác trên PA của Case ĐÃ HOÀN THÀNH → hỏi một câu, đồng ý thì Mở lại Case (`moLaiCase`,
+ * trả PA lần Hoàn thành đã khép nếu còn đảo được) rồi làm — cùng MỘT giao dịch (thao tác hỏng → Case không mở lại). Case chưa xong → làm thẳng.
+ * Trước khi hỏi: người không mở lại được Case → câu "nhờ Head"; rồi THỬ cả lượt (mở lại + thao tác) trong giao dịch cuộn lại — thao tác sẽ hỏng (quyền,
+ * điều kiện của chính nó) thì báo đúng lỗi đó, không hỏi một câu đồng ý xong vẫn hỏng.
+ */
+export function moLaiRoiLam<T>(p: Principal, caseId: number | null | undefined, cau: Parameters<typeof canXacNhan>[0], fn: () => T): T {
+  if (!caseId || (db().prepare('SELECT status FROM sos_cases WHERE id = ?').get(caseId) as any)?.status !== 'done') return fn();
+  if (!coTheMoLaiCase(p, loadCase(caseId))) throw forbidden('Case đã hoàn thành — nhờ Head (hoặc người hoàn thành được Case) mở lại Case rồi làm tiếp.');
+  if (!daXacNhan(cau)) {
+    const thu = { thuXong: true };
+    try { tx(() => { moLaiCase(p, caseId); fn(); throw thu; }); } catch (e) { if (e !== thu) throw e; }
+    canXacNhan(cau, undefined, 'Mở lại và lưu');
+  }
+  return tx(() => { moLaiCase(p, caseId); return fn(); });
+}
+/** Case của một PA (null = không có PA — nơi gọi tự báo 404). */
+export const caseCuaPa = (paId: number): number | null => (db().prepare('SELECT case_id FROM case_interventions WHERE id = ?').get(paId) as any)?.case_id ?? null;
 
 /** RKC-2b: thao tác đảo kết quả PA trên Case đã hoàn thành → hỏi một câu rồi Mở lại (các) Case đó trong giao dịch của nơi gọi. */
 function moLaiCaseXong(p: Principal, caseIds: readonly number[], cau: Parameters<typeof canXacNhan>[0]): void {

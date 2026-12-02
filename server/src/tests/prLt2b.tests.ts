@@ -237,6 +237,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ Task 5 · sau khi chuyển (Case Cuối khoá + PA Bổ trợ miễn phí, Trao đổi với PH, Tutor FT)
   const permMod: any = await import('../permissions.ts');
+  const doiPaMod: any = await import('../cases/doiPa.ts');   // rà #2603
   const casesMod: any = await import('../cases/cases.ts');
   const sosState: any = await import('../cases/sosState.ts');
   const myWorkMod: any = await import('../worklist/mywork.ts');
@@ -549,6 +550,11 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const cid = (conn.prepare('SELECT case_id FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any).case_id as number;
     voiXacNhan(() => casesMod.closeCaseOutcome(P.mbManager, cid, { outcome: 'improved', note: 'Đã trao đổi phụ huynh, HV học thêm' }));
     assert((conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(cid) as any).status === 'done', 'dựng: Case hoàn thành');
+    /* Rà #2603 (PTA): người không mở lại được Case → câu "nhờ Head"; thao tác sẽ hỏng (lý do đổi PA quá ngắn) → báo đúng lỗi đó, không hỏi. */
+    assertThrows(() => casesMod.xepBuPa(permMod.loadPrincipal(gvbmKhac), x.pa[0].id), /nhờ Head/, 'không mở lại được → nhờ Head');
+    let truocHoi: any = null;
+    try { doiPaMod.deXuatDoiPa(P.mbManager, x.pa[0].id, { kind: 'tutor', lyDo: 'ngắn' }); } catch (e) { truocHoi = e; }
+    assert(truocHoi && !truocHoi.details?.canXacNhan && (conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(cid) as any).status === 'done', `thao tác hỏng → lỗi thật, không hỏi, Case giữ: ${truocHoi?.status} ${truocHoi?.message}`);
     let hoi: any = null;
     try { casesMod.xepBuPa(P.mbManager, x.pa[0].id); } catch (e) { hoi = e; }
     assert(hoi?.status === 409 && hoi.details?.canXacNhan && /mở lại Case rồi xếp bù/.test(hoi.message), `phải hỏi, đang ${hoi?.status} ${hoi?.message}`);
