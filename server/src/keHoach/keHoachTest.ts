@@ -17,17 +17,18 @@ import { can, classScopeSql, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, scopeFor, 
 import { boKhoaCuoiTuan, choSuaLichTest, laBpxlXepLich, requireSuaLichTest, vuotKhoaCuoiTuan } from '../platform/moSuaLichTest.ts';
 import { demoToday } from '../demoConfig.ts';
 import { entrySkillsOf, expectationFor, oNhapHoc } from '../fasttrack/scoring.ts';
-import { createAttempt, loadBundle, oXongCua, resultOf, saveScore, scoresOf, setSkillSkip } from '../fasttrack/attempts.ts';
+import { createAttempt, loadBundle, oXongCua, refreshOutcome, resultOf, saveScore, scoresOf, setSkillSkip } from '../fasttrack/attempts.ts';
+import { henDienMoc } from '../cases/sosAuto.ts';
 import { currentCycle, nextAttemptNo } from '../fasttrack/cycles.ts';
 import {
-  TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL, baoGvcnDoiLichThuongLop, checkWeekVsNeighbours, kiemVuot, laLuotMt, loadSkillRows, scoringModeOf, setSitStatus, setSkillWeek, tinhLaiMtCu, tuanCuoiSauKhiDoi,
+  TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL, baoGvcnDoiLichThuongLop, chanCuoiTuan, recomputeCompletionWeek, checkWeekVsNeighbours, kiemVuot, laLuotMt, loadSkillRows, scoringModeOf, setSitStatus, setSkillWeek, tinhLaiMtCu, tuanCuoiSauKhiDoi,
 } from '../fasttrack/skillSchedule.ts';
 import { mt0TheoHocVien } from '../fasttrack/mt0.ts';
-import { pendingMovesFor } from '../fasttrack/absence.ts';
+import { pendingMovesFor, rutDeNghiDoi } from '../fasttrack/absence.ts';
 import { ketQuaHuyCua } from '../fasttrack/ketQuaHuy.ts';
 import { effectiveSkillDeadline, ensurePeriod, ensurePeriods, mondayOf } from '../platform/week.ts';
 import { VANG_TUAN_SQL, laVangTuan } from './tinVang.ts';
-import { writeAudit } from '../platform/audit.ts';
+import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { xepCoHoanTac } from './hoanTacLich.ts';
 import { classProgress, classProgressMany, lichMtCua, suggestedMockWeeks, type SuggestedMock } from '../classes/schedule.ts';
 import { planRegularTests, programmeByCode, programmeOfClass, taoCheckpointTay } from '../normal/regular.ts';
@@ -679,7 +680,7 @@ function soTuanKeo(n: unknown): number {
   return Number.isInteger(n) && n !== 0 && Math.abs(n as number) <= 52 ? n as number : 0;
 }
 
-type LuotSau = { id: number; no: number; dong: Array<{ skill: KyNangKH; tu: string; den: string }> };
+type LuotSau = { id: number; no: number; dong: Array<{ skill: KyNangKH; tu: string; den: string; kid: number; ma: string; sit: string; amc: number }> };
 
 /**
  * GÓP Ý GV F (chủ SP duyệt 03/12, `2026-12-03-gop-y-gv-design.md` mục F): dời cả lượt MT kéo các lượt SAU cùng lộ trình CHƯA có điểm `n` tuần.
@@ -694,7 +695,7 @@ function luotSau(a: any, n: number, rows: readonly any[], tuanChinh: ReadonlyMap
     if (r.co_diem) break;
     let l = sau[sau.length - 1];
     if (l?.id !== r.id) sau.push(l = { id: r.id, no: r.attempt_no, dong: [] });
-    l.dong.push({ skill: r.skill, tu: r.w, den: addDays(r.w, 7 * n) });
+    l.dong.push({ skill: r.skill, tu: r.w, den: addDays(r.w, 7 * n), kid: r.kid, ma: r.ma, sit: r.sit, amc: r.amc });
   }
   /* Lịch sau khi dời: lượt kéo → tuần mới; lượt đang dời → kỹ năng đổi lấy `tuanChinh`, còn lại giữ. */
   const keo = new Map(sau.map((l) => [l.id, l]));
@@ -725,7 +726,8 @@ function luotSau(a: any, n: number, rows: readonly any[], tuanChinh: ReadonlyMap
 function chuanBiKeo(a: any, n: number) {
   if (!n || a.kind !== 'mock') return null;
   const rows = db().prepare(
-    `SELECT a.id, a.cycle_id, a.kind, a.attempt_no, ask.skill, substr(pr.week_start, 1, 10) AS w, ${CO_DIEM_SQL('a')} AS co_diem
+    `SELECT a.id, a.cycle_id, a.kind, a.attempt_no, ask.id AS kid, ask.skill, ask.sit_status AS sit, ask.absence_move_count AS amc, pr.code AS ma,
+            substr(pr.week_start, 1, 10) AS w, ${CO_DIEM_SQL('a')} AS co_diem
        FROM assessment_attempts a JOIN attempt_skills ask ON ask.attempt_id = a.id AND ${TUAN_BAN_KN_SQL('ask')}
        JOIN report_periods pr ON pr.id = ask.planned_period_id
       WHERE a.student_id = ? AND ${TUAN_BAN_LUOT_SQL('a')}`,
@@ -737,6 +739,54 @@ const quanTriCua = (p: Principal, a: any) => boKhoaCuoiTuan(p, { classId: a.clas
 
 /** Tuần mới của từng kỹ năng lượt đang dời (bài `doi` / `canh-bao` của xem trước). */
 const tuanMoiCua = (bai: readonly BaiXemTruoc[]) => new Map(bai.filter((b) => b.ghiChu !== 'giu' && b.den).map((b) => [b.skill as string, String(b.den).slice(0, 10)]));
+
+type DongDoiLo = { a: number; no: number; kid: number; k: KyNangKH; p: number; tuMa: string | null; denMa: string; sit: string; amc: number; ly: string | null };
+
+/**
+ * GÓP Ý GV F (PTA rà #2631: 515 câu → ghi theo lô): đặt tuần mới cho NHIỀU kỹ năng của nhiều lượt Mock trong vài câu — cùng kết quả `setSkillWeek` (N38 L5
+ * xếp lại từ đầu: vắng / huỷ → đã xếp, lần vắng về 0, dấu "-" cũ xoá, thẻ dời chờ tự rút; lịch sử `skill_week_set`; tuần hoàn tất + ô chờ + cờ MT cũ;
+ * kết quả đợt tính lại khi có gì được xếp lại; nhật ký). Chỉ gọi sau khi nơi gọi đã kiểm quyền, N130, N15 (`luuDot`). Trong `tx` của nơi gọi.
+ */
+function ghiDoiTheoLo(p: Principal, dong: readonly DongDoiLo[], homNay: string): void {
+  const conn = db();
+  const luot = [...new Set(dong.map((d) => d.a))];
+  const jLuot = JSON.stringify(luot);
+  const khoa = new Set(dong.map((d) => `${d.a}:${d.k}`));
+  /* Thẻ dời cũ đang chờ (trước N38, hiếm): rút đúng kỹ năng — như `setSkillWeek`. */
+  for (const r of conn.prepare(`SELECT DISTINCT attempt_id AS a, skill AS k FROM skill_move_requests WHERE status = 'pending' AND attempt_id IN (SELECT value FROM json_each(?))`).all(jLuot) as any[]) {
+    if (khoa.has(`${r.a}:${r.k}`)) rutDeNghiDoi(r.a, r.k);
+  }
+  const luc = nowIso();
+  const jDong = JSON.stringify(dong.map((d) => ({ kid: d.kid, p: d.p })));
+  conn.prepare(
+    `UPDATE attempt_skills SET planned_period_id = (SELECT json_extract(j.value, '$.p') FROM json_each(?) j WHERE json_extract(j.value, '$.kid') = attempt_skills.id),
+            plan_source = 'manual', sit_status = CASE WHEN sit_status IN ('absent', 'cancelled') THEN 'scheduled' ELSE sit_status END,
+            huy_vang = 0, absent_from_no_show = 0, absence_move_count = 0, updated_at = ?
+      WHERE id IN (SELECT json_extract(value, '$.kid') FROM json_each(?))`,
+  ).run(jDong, luc, jDong);
+  const oNhap = dong.flatMap((d) => entrySkillsOf(d.k as any).map((e) => `${d.a}:${e}`));
+  const xoaDau = new Set((conn.prepare(
+    `UPDATE assessment_scores SET no_show_period_id = NULL, no_show_by = NULL, no_show_at = NULL, no_show_late = 0, no_show_settled_at = NULL, no_show_cu = 0
+      WHERE attempt_id IN (SELECT value FROM json_each(?)) AND no_show_period_id IS NOT NULL AND (attempt_id || ':' || skill) IN (SELECT value FROM json_each(?))
+      RETURNING attempt_id`,
+  ).all(jLuot, JSON.stringify(oNhap)) as any[]).map((r) => r.attempt_id as number));
+  const xepLai = new Set([...xoaDau, ...dong.filter((d) => d.amc > 0 || d.sit === 'absent' || d.sit === 'cancelled').map((d) => d.a)]);
+  conn.prepare(
+    `INSERT INTO attempt_schedule_history (attempt_id, action, field, old_value, new_value, reason, actor_user_id, created_at)
+     SELECT json_extract(value, '$.a'), 'skill_week_set', json_extract(value, '$.k'), json_extract(value, '$.tu'), json_extract(value, '$.den'), json_extract(value, '$.ly'), ?, ?
+       FROM json_each(?)`,
+  ).run(p.userId, luc, JSON.stringify(dong.map((d) => ({ a: d.a, k: d.k, tu: d.tuMa, den: d.denMa, ly: d.ly ?? (xepLai.has(d.a) ? 'Xếp lại từ đầu' : null) }))));
+  henDienMoc({ luot });
+  for (const id of luot) {
+    recomputeCompletionWeek(id, p.userId);
+    tinhLaiMtCu(id, homNay);
+    if (xepLai.has(id)) refreshOutcome(p, id);
+  }
+  writeAuditLo(dong.map((d) => ({
+    actorUserId: p.userId, action: 'attempt.skill_week', entityType: 'assessment_attempt', entityId: d.a, entityLabel: `MT${d.no} · ${d.k}`,
+    before: { week: d.tuMa }, after: { week: d.denMa, ...(d.ly?.startsWith('Dời theo') ? { theo: d.ly } : {}) },
+  })));
+}
 
 export function kiemDot(p: Principal, i: { attemptId: number; kyNang: YeuCauKyNang[]; doiSau?: number }) {
   const a = docDot(i.attemptId);
@@ -787,22 +837,31 @@ export function luuDot(p: Principal, i: {
   const rows = (loadSkillRows([i.attemptId]).get(i.attemptId) ?? []) as any[];
   const thuong = scoringModeOf(a) === 'ratio';
   const sau = theo?.sau ?? [];
-  const kyTuan = sau.length ? ensurePeriods([...new Set(sau.flatMap((l) => l.dong.map((d) => d.den)))]) : new Map();
-  /* ponytail: mỗi kỹ năng kéo qua `setSkillWeek` (một đường ghi lịch — luật vắng, nhật ký, nghĩa vụ) ≈ 42 câu → kéo 2 lượt ≈ 3 lần dời một lượt (đo 515 câu);
-     gộp ghi theo lượt trong `setSkillWeek` nếu lần lưu này chậm thật ở bản chính. */
-  /* Dời tới (n > 0): lượt xa nhất trước, lượt đang dời sau cùng; dời lùi: ngược lại — mỗi bước ghi vào tuần đã trống, phép chặn từng kỹ năng không vướng. */
-  const keoSau = () => {
-    for (const l of n > 0 ? [...sau].reverse() : sau) {
-      for (const d of l.dong) setSkillWeek(p, l.id, d.skill, kyTuan.get(d.den)!.id, { reason: `Dời theo MT${a.attempt_no}`, force: true });
-    }
-  };
+  const doi = kiem.bai.filter((b) => b.ghiChu === 'doi' || b.ghiChu === 'canh-bao');
+  /* GÓP Ý GV F: có lượt kéo theo → lượt đang dời + lượt theo ghi THEO LÔ (`ghiDoiTheoLo`); N130 / thứ tự đã kiểm trên lịch sau khi dời ở trên.
+     N15 hỏi / chặn MỘT lần cho mọi tuần gốc + đích (như `setSkillWeek` từng kỹ năng). */
+  const lo = sau.length ? (() => {
+    const tuan = ensurePeriods([...new Set([...doi.map((b) => String(b.den).slice(0, 10)), ...sau.flatMap((l) => l.dong.map((d) => d.den))])]);
+    chanCuoiTuan(p, a, [...doi.flatMap((b) => [b.tu, b.den]), ...sau.flatMap((l) => l.dong.flatMap((d) => [d.tu, d.den]))]);
+    return (rs = loadSkillRows([i.attemptId]).get(i.attemptId)! as any[]): DongDoiLo[] => [   // đọc SAU vòng `bo` (kỹ năng đưa lại đã bắt buộc)
+      ...doi.map((b) => {
+        const r0 = rs.find((r) => r.skill === b.skill)!;
+        return { a: a.id, no: a.attempt_no, kid: r0.id, k: b.skill, p: datTuan.find((k) => k.skill === b.skill)!.periodId, tuMa: r0.period_code ?? null,
+          denMa: tuan.get(String(b.den).slice(0, 10))!.code, sit: r0.sit_status, amc: r0.absence_move_count ?? 0, ly: i.reason ?? null };
+      }),
+      ...sau.flatMap((l) => l.dong.map((d) => ({ a: l.id, no: l.no, kid: d.kid, k: d.skill, p: tuan.get(d.den)!.id, tuMa: d.ma, denMa: tuan.get(d.den)!.code,
+        sit: d.sit, amc: d.amc, ly: `Dời theo MT${a.attempt_no}` }))),
+    ];
+  })() : null;
   return tx(() => {
-    if (n > 0) keoSau();
     for (const k of i.kyNang) {            // bo=true: đang bắt buộc → bỏ; bo=false: đang bỏ → đưa lại
       const r = rows.find((x) => x.skill === k.skill);
       if (k.bo !== undefined && r && !!r.required === k.bo) setSkillSkip(p, i.attemptId, k.skill, k.bo, i.lyDoBo ?? undefined);
     }
-    const doi = kiem.bai.filter((b) => b.ghiChu === 'doi' || b.ghiChu === 'canh-bao');
+    if (lo) {
+      ghiDoiTheoLo(p, lo(), demoToday());
+      return { ok: true as const, doi: doi.map((b) => b.skill), keoTheo: sau.map((l) => `MT${l.no}`) };
+    }
     for (const b of doi) {
       const periodId = datTuan.find((k) => k.skill === b.skill)!.periodId;
       /* N38 L5, L6: Mock — kỹ năng đã huỷ / vắng / bỏ khỏi đợt (vòng `bo` ở trên đã đưa lại) → `setSkillWeek` xếp lại từ đầu, kể cả đúng tuần cũ.
@@ -814,8 +873,7 @@ export function luuDot(p: Principal, i: {
       }
       setSkillWeek(p, i.attemptId, b.skill, periodId, { reason: i.reason ?? null, force: true, khiTao: i.khiTao, khongBaoGvcn: i.khongBaoGvcn });
     }
-    if (n < 0) keoSau();
-    return { ok: true as const, doi: doi.map((b) => b.skill), ...(sau.length ? { keoTheo: sau.map((l) => `MT${l.no}`) } : {}) };
+    return { ok: true as const, doi: doi.map((b) => b.skill) };
   });
 }
 

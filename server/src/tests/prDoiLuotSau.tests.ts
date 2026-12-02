@@ -105,6 +105,24 @@ export async function runPrDoiLuotSauTests(t: any) {
     assert(tuan(a.id[3]) === '2026-11-02' && tuan(a.id[4]) === '2026-11-09', `lùi −1: MT3 ${tuan(a.id[3])} MT4 ${tuan(a.id[4])}`);
   }));
 
+  check('DLS-7 · ghi theo lô = như setSkillWeek: kỹ năng vắng của lượt theo → xếp lại (đã xếp, lần vắng 0, dấu "-" xoá); tuần hoàn tất + nhật ký từng kỹ năng', () => thu('2026-10-06', () => {
+    const a = em({ 1: '2026-10-12', 2: '2026-10-19', 3: '2026-11-02', 4: '2026-11-16' });
+    conn.prepare(`UPDATE attempt_skills SET sit_status = 'absent', absence_move_count = 1 WHERE attempt_id = ? AND skill = 'reading'`).run(a.id[3]);
+    conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, no_show_period_id, no_show_at) VALUES (?, 'reading', ?, ?)`).run(a.id[3], pid('2026-11-02'), new Date().toISOString());
+    kh.luuDot(P.admin, { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-10-26'), force: true, doiSau: 1 });
+    const r = one(`SELECT sit_status, absence_move_count FROM attempt_skills WHERE attempt_id = ? AND skill = 'reading'`, a.id[3]);
+    assert(r.sit_status === 'scheduled' && r.absence_move_count === 0, `MT3 R: ${JSON.stringify(r)}`);
+    assert(!one(`SELECT no_show_period_id FROM assessment_scores WHERE attempt_id = ? AND skill = 'reading'`, a.id[3]).no_show_period_id, 'dấu "-" cũ phải xoá');
+    for (const [no, w] of [[2, '2026-10-26'], [3, '2026-11-09'], [4, '2026-11-23']] as const) {
+      const t0 = one(`SELECT substr(pr.week_start, 1, 10) w FROM assessment_attempts x JOIN report_periods pr ON pr.id = x.planned_period_id WHERE x.id = ?`, a.id[no]);
+      assert(t0?.w === w, `MT${no} tuần hoàn tất ${t0?.w} ≠ ${w}`);
+    }
+    const nk = one(`SELECT COUNT(*) c FROM audit_logs WHERE action = 'attempt.skill_week' AND entity_id IN (?, ?, ?)`, a.id[2], a.id[3], a.id[4]).c;
+    assert(nk === 12, `nhật ký: ${nk} dòng (cần 12 = 3 lượt × 4 kỹ năng)`);
+    const ls2 = all(`SELECT reason FROM attempt_schedule_history WHERE attempt_id = ? AND action = 'skill_week_set'`, a.id[2]);
+    assert(ls2.length === 4 && ls2.every((x) => x.reason === null), `lịch sử MT2 (lượt đang dời, không lý do): ${JSON.stringify(ls2)}`);
+  }));
+
   check('DLS-6 · tốc độ: lưu kéo 2 lượt sau trong trần (TRAN_DOI_LUOT_SAU), xem trước thêm ≤ 1 câu', () => thu('2026-10-06', () => {
     const a = em({ 1: '2026-10-12', 2: '2026-10-19', 3: '2026-11-02', 4: '2026-11-16' });
     const dem = <T>(fn: () => T): number => { nc.xoaNho(); const s0 = nc.soCauSql(); nc.trongBoNho(fn); return nc.soCauSql() - s0; };
