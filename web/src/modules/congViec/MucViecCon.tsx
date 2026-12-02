@@ -74,7 +74,7 @@ export function MucViecCon({ g, onDoi, chaLoai, coTuyen }: { g: KhoiGv; onDoi: (
       {tuyen && <KhoiTuyen tuyen={tuyen} />}
       {taoDuoc && (them
         ? <ThemViecCon g={g} chaLoai={chaLoai} onHuy={() => setThem(false)} onXong={() => { setThem(false); invalidate('/my-work'); onDoi(); }} />
-        : <button type="button" className="link-nho w-fit max-sm:min-h-[44px]" onClick={() => setThem(true)}>{t('+ Việc con')}</button>)}   {/* chủ SP 03/12: nút ở dưới (cùng kiểu "+ Tệp"), giữ cả mục ⋯ */}
+        : <button type="button" className="btn btn-sm min-h-[44px] w-fit sm:min-h-[32px]" onClick={() => setThem(true)}>{t('+ Việc con')}</button>)}   {/* chủ SP 03/12: NÚT có viền, hàng riêng dưới Tuyến; giữ cả mục ⋯ */}
     </>
   );
 }

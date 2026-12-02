@@ -20,12 +20,15 @@ Bản sửa của chủ SP (khi duyệt): "vẫn nên để tuyến cho đồng 
 
 | Thao tác | Trước | Sau |
 |---|---|---|
-| Thêm việc con | nút "+ Việc con" trong khối Việc con | chữ-nút "+ Việc con" phía dưới panel (ngay sau "Tệp · + Tệp · + Liên kết"; panel không có Tệp: sau Tuyến, trước Nhật ký — chủ SP 03/12) + mục ⋯ "Thêm việc con" → form tại chỗ (Tên · Mô tả việc con · Người · Hạn) |
+| Thêm việc con | nút "+ Việc con" trong khối Việc con | NÚT có viền "+ Việc con", hàng riêng sau Tuyến (trước Nhật ký — chủ SP 03/12) + mục ⋯ "Thêm việc con" → form tại chỗ (Tên · Mô tả việc con · Người · Hạn) |
 | Ghi mô tả khi tạo việc con | (không có ô) | ô "Mô tả việc con" → `tasks.note` = Mô tả của việc con |
 | Xem / mở việc con | dòng trong khối Việc con (Vận hành: bấm tên) | bước trong Tuyến — bấm tên mở panel việc con (N95; "‹" về việc cha) |
 | Tick xong / sửa hạn việc con | ô tick · hạn bấm trong khối Việc con | ở panel việc con (Hoàn thành · Hạn), sau khi bấm tên bước |
 | Thêm mô tả (việc chưa có mô tả) | link "+ Thêm mô tả" trong thân | ⋯ đầu panel → "Thêm mô tả" → ô sửa tại chỗ |
 | Sửa câu hỏi Tình hình | chỉ ở hồ sơ HV | thêm: bấm Mô tả ở panel (người hỏi / Head / QT, chưa trả lời); GVCN 403 |
+| Đính tệp (việc giao tay / việc con) | khối "Tệp" + "+ Tệp" | 📎 trên thanh định dạng của ô Kết quả / Mô tả khi soạn (chủ SP 03/12); tệp đã đính = chip dưới ô Kết quả |
+| Đính liên kết như tệp | "+ Liên kết" (ô địa chỉ + tên) | bỏ nút riêng — 🔗 sẵn có trên thanh chèn link trong chữ (gọn nhất, một nút); link đã đính trước vẫn hiện thành chip 🔗 |
+| Gỡ tệp / link | "Gỡ" → hỏi "Gỡ …? Việc này được ghi lại." → Gỡ, rồi Hoàn tác | ✕ trên chip → gỡ ngay + Hoàn tác ở toast (Thùng rác, có audit) — bớt một bước hỏi vì đã có Hoàn tác |
 | Hoàn thành · Kết quả · Hạn · Phụ trách · Theo dõi · Khẩn | khối đầu | không đổi |
 
 Lý do dời tick / sửa hạn việc con vào panel việc con: chủ SP muốn việc con là bước Tuyến (tên · người · hạn · trạng thái, bấm tên mở panel) — một kiểu với mọi bước.
