@@ -26,7 +26,7 @@ import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
 import { HttpError, addDays, badRequest, canXacNhan, conflict, loi, chuTuDo, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { boLopCu, boVaiBpxl, can, isCoreTeacherOf, khongQuyenTam, napTruocPhamVi, require_, scopeFor, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
-import { coNho, nho, nhoTheoId, trongBoNho } from '../platform/nguCanhRequest.ts';
+import { coNho, daXacNhan, nho, nhoTheoId, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { addJourney, notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { currentCycle, cyclesOf } from '../fasttrack/cycles.ts';
 import { expectationFor } from '../fasttrack/scoring.ts';
@@ -1513,7 +1513,7 @@ export function suaCase(p: Principal, caseId: number, input: {
     if (!(caseTopicsFor(!!cycle && isRatioCycle(cycle), ct, programmeByCode(ct)?.skills) as readonly string[]).includes(topic)) throw loi(400, 'Chủ đề không hợp lệ: {topic}', { topic });
     khoaMoi = c.parallel ? null : caseDedupKey({ category: categoryOf(topic), studentId: c.eff_student_id, cycleId: c.eff_cycle_id });
     const giu = khoaMoi ? conn.prepare(`SELECT id, status FROM sos_cases WHERE dedup_key = ? AND id != ?`).get(khoaMoi, caseId) as any : null;
-    if (giu && giu.status !== 'done' && !daXong) throw loi(400, 'Đã có Case {chuDe} đang mở.', { chuDe: caseTopicLabel(topic, ct) });
+    if (giu && giu.status !== 'done' && !daXong) throw loi(400, 'Đã có Case {chuDe} đang mở — mở Case đó ở Hồ sơ HV thay vì đổi kỹ năng.', { chuDe: caseTopicLabel(topic, ct) });   // rà chặn cứng ⑫
     if (daXong) khoaMoi = null;   // Case đã xong không giữ khoá chống trùng của kỹ năng mới (Mở lại tự lấy lại)
   }
   const truoc: Record<string, unknown> = {
@@ -1852,6 +1852,11 @@ export function ketThucPaQuyChe(p: Principal, interventionId: number, input: { l
  * Rà #2561: chụp giá trị trước (`ghi_dao` loại `xep_bu`) — `lui` = Hoàn tác lần xếp bù MỚI NHẤT, trả đúng giá trị đã chụp; đã đổi giữa chừng → 409.
  */
 export function xepBuPa(p: Principal, interventionId: number, o: { lui?: boolean } = {}) {
+  /* Rà chặn cứng ⑦: Case đã hoàn thành → hỏi rồi Mở lại Case cùng giao dịch (thay câu chặn "mở lại Case trước"). */
+  if (!o.lui) return moLaiRoiLam(p, caseCuaPa(interventionId), 'Case đã hoàn thành — mở lại Case rồi xếp bù?', () => xepBuPaGoc(p, interventionId, o));
+  return xepBuPaGoc(p, interventionId, o);
+}
+function xepBuPaGoc(p: Principal, interventionId: number, o: { lui?: boolean }) {
   const conn = db();
   const iv = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(interventionId) as any;
   if (!iv) throw notFound('Không tìm thấy phương án.');
@@ -2065,9 +2070,9 @@ export function hoanTacThemPa(p: Principal, interventionId: number) {
   const khoaTep: string[] = [];
   tx(() => {
     /* Kiểm trong giao dịch: kết quả / câu trả lời QL ghi chen giữa lúc kiểm và lúc gỡ không bị xoá theo. */
-    if (conn.prepare('SELECT 1 FROM case_followups WHERE intervention_id = ? LIMIT 1').get(interventionId)) throw conflict('PA đã có kết quả — không hoàn tác được.');
+    if (conn.prepare('SELECT 1 FROM case_followups WHERE intervention_id = ? LIMIT 1').get(interventionId)) throw conflict('PA đã có kết quả — Hoàn tác lần ghi kết quả trước, hoặc Xoá PA (người phụ trách / Head).');
     const tt = (conn.prepare('SELECT approval_state FROM case_interventions WHERE id = ?').get(interventionId) as any)?.approval_state;
-    if (tt && tt !== 'pending') throw conflict('Head đã trả lời đề xuất — không hoàn tác được.');
+    if (tt && tt !== 'pending') throw conflict('Head đã trả lời đề xuất — nhờ Head Huỷ quyết định (Chờ duyệt › Đã quyết) rồi hoàn tác.');
     if (conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'de_xuat_pa' AND trang_thai = 'cho' AND doi_tuong_loai = 'intervention' AND doi_tuong_id = ?
         AND json_extract(du_lieu, '$.thayPaId') IS NOT NULL`).get(interventionId)) throw badRequest('PA đề xuất thay PA khác — rút ở thẻ Chờ duyệt.');
     goPaTrongTx(conn, iv, { nguoiDuyet: p.userId, lyDo: 'Giáo viên hoàn tác thêm PA' }, khoaTep);
@@ -4280,7 +4285,8 @@ export function updateResult(p: Principal, interventionId: number, input: {
   const khongLam = String(input.miniTest?.khongLam ?? '').trim();
   if (khongLam && !ketThucSom) throw badRequest('"Không làm Mini Test" chỉ khi kết thúc PA sớm (HV vắng không bù / Head kết thúc).');
   if (khongLam.length > 500) throw loi(400, 'Lý do không làm Mini Test tối đa {n} ký tự.', { n: 500 });
-  if (mtDong && !input.miniTest) throw badRequest('Kết quả cuối của bổ trợ miễn phí thì nhập Mini Test (số câu đúng / tổng và ngày làm) — hoặc "Không làm Mini Test" + lý do khi kết thúc sớm.');
+  /* Rà chặn cứng ⑧: HV học đủ buổi mà vắng Mini Test → chỉ lối "Xếp bù tuần sau" (N131 ②). */
+  if (mtDong && !input.miniTest) throw badRequest('Kết quả cuối của bổ trợ miễn phí thì nhập Mini Test (số câu đúng / tổng và ngày làm). HV vắng Mini Test → "Xếp bù tuần sau"; kết thúc sớm → "Không làm Mini Test" + lý do.');
   const mtGhi = mtDong && !khongLam ? kiemMiniTest(mtDong, input.miniTest!) : null;
   const kq = chuKetQuaTuan(p, iv, c, input, !!opts.giuCu);
   const { remainingIssue, soBuoiTuan, buoiDuKien, metrics } = kq;
@@ -4909,6 +4915,25 @@ export function hoanTacKetQua(p: Principal, followupId: number) {
   return caseDetail(p, caseId);
 }
 
+/**
+ * Rà chặn cứng ⑦ (mẫu RKC-2a "hỏi rồi mở lại"; rà #2603 PTA): thao tác trên PA của Case ĐÃ HOÀN THÀNH → hỏi một câu, đồng ý thì Mở lại Case (`moLaiCase`,
+ * trả PA lần Hoàn thành đã khép nếu còn đảo được) rồi làm — cùng MỘT giao dịch (thao tác hỏng → Case không mở lại). Case chưa xong → làm thẳng.
+ * Trước khi hỏi: người không mở lại được Case → câu "nhờ Head"; rồi THỬ cả lượt (mở lại + thao tác) trong giao dịch cuộn lại — thao tác sẽ hỏng (quyền,
+ * điều kiện của chính nó) thì báo đúng lỗi đó, không hỏi một câu đồng ý xong vẫn hỏng.
+ */
+export function moLaiRoiLam<T>(p: Principal, caseId: number | null | undefined, cau: Parameters<typeof canXacNhan>[0], fn: () => T): T {
+  if (!caseId || (db().prepare('SELECT status FROM sos_cases WHERE id = ?').get(caseId) as any)?.status !== 'done') return fn();
+  if (!coTheMoLaiCase(p, loadCase(caseId))) throw forbidden('Case đã hoàn thành — nhờ Head (hoặc người hoàn thành được Case) mở lại Case rồi làm tiếp.');
+  if (!daXacNhan(cau)) {
+    const thu = { thuXong: true };
+    try { tx(() => { moLaiCase(p, caseId); fn(); throw thu; }); } catch (e) { if (e !== thu) throw e; }
+    canXacNhan(cau, undefined, 'Mở lại và lưu');
+  }
+  return tx(() => { moLaiCase(p, caseId); return fn(); });
+}
+/** Case của một PA (null = không có PA — nơi gọi tự báo 404). */
+export const caseCuaPa = (paId: number): number | null => (db().prepare('SELECT case_id FROM case_interventions WHERE id = ?').get(paId) as any)?.case_id ?? null;
+
 /** RKC-2b: thao tác đảo kết quả PA trên Case đã hoàn thành → hỏi một câu rồi Mở lại (các) Case đó trong giao dịch của nơi gọi. */
 function moLaiCaseXong(p: Principal, caseIds: readonly number[], cau: Parameters<typeof canXacNhan>[0]): void {
   if (!caseIds.length) return;
@@ -5241,8 +5266,8 @@ export function kiemQuyenPa(p: Principal, iv: any, c: any, msg = 'Bạn không c
 function chanPaChuaChay(iv: any, chuaXacNhan: string) {
   if (iv.preset === 1 && !iv.confirmed_at) throw badRequest(chuaXacNhan);
   if (iv.approval_state === 'pending') throw badRequest('Phương án này đang chờ Head duyệt — việc thực hiện chưa bắt đầu.');
-  if (iv.status === 'cancelled') throw badRequest('Phương án này đã huỷ.');
-  if (iv.status === 'completed') throw badRequest('Phương án này đã kết thúc — không cập nhật thêm được.');
+  if (iv.status === 'cancelled') throw badRequest('Phương án này đã huỷ — thêm PA mới nếu cần.');
+  if (iv.status === 'completed') throw badRequest('Phương án này đã kết thúc — muốn ghi tiếp thì Hoàn tác / Sửa lần ghi cuối, hoặc Mở lại PA ở thẻ PA.');   // rà chặn cứng ⑥
 }
 
 /**

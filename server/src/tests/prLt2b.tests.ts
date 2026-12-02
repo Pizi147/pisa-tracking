@@ -5,6 +5,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
   const { viecTiepLop: vtl } = await import('./viecTiepLop.ts');   // UI-HO-SO-LOP
   const { check, assert, assertThrows, conn, P, TODAY, addDays, classId } = t;
   const d = await import('../../../shared/domain/index.ts');
+  const { voiXacNhan } = await import('../platform/nguCanhRequest.ts');   // rà chặn cứng ⑦
   const { migratePrLt2b } = await import('../migrate/prLt2b.ts');
   const { migratePrMiniTestCau } = await import('../migrate/prMiniTestCau.ts');
   const { default: SqliteDb } = await import('libsql');
@@ -236,6 +237,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ Task 5 · sau khi chuyển (Case Cuối khoá + PA Bổ trợ miễn phí, Trao đổi với PH, Tutor FT)
   const permMod: any = await import('../permissions.ts');
+  const doiPaMod: any = await import('../cases/doiPa.ts');   // rà #2603
   const casesMod: any = await import('../cases/cases.ts');
   const sosState: any = await import('../cases/sosState.ts');
   const myWorkMod: any = await import('../worklist/mywork.ts');
@@ -542,6 +544,25 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     casesMod.xepBuPa(gvcnDich(), x.pa[0].id, { lui: true });
     assert(JSON.stringify(doc()) === JSON.stringify(truoc), 'Hoàn tác về như cũ');
     assertThrows(() => casesMod.xepBuPa(permMod.loadPrincipal(gvbmKhac), x.pa[0].id), /quyền|phạm vi/, 'GV khác 403');
+  });
+  check('Rà chặn cứng ⑦ · xếp bù khi Case đã hoàn thành: hỏi "mở lại Case rồi xếp bù?" (409), đồng ý → Case mở lại + PA dời cùng một giao dịch', () => {
+    const x = dungMiniTest();
+    const cid = (conn.prepare('SELECT case_id FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any).case_id as number;
+    voiXacNhan(() => casesMod.closeCaseOutcome(P.mbManager, cid, { outcome: 'improved', note: 'Đã trao đổi phụ huynh, HV học thêm' }));
+    assert((conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(cid) as any).status === 'done', 'dựng: Case hoàn thành');
+    /* Rà #2603 (PTA): người không mở lại được Case → câu "nhờ Head"; thao tác sẽ hỏng (lý do đổi PA quá ngắn) → báo đúng lỗi đó, không hỏi. */
+    assertThrows(() => casesMod.xepBuPa(permMod.loadPrincipal(gvbmKhac), x.pa[0].id), /nhờ Head/, 'không mở lại được → nhờ Head');
+    let truocHoi: any = null;
+    try { doiPaMod.deXuatDoiPa(P.mbManager, x.pa[0].id, { kind: 'tutor', lyDo: 'ngắn' }); } catch (e) { truocHoi = e; }
+    assert(truocHoi && !truocHoi.details?.canXacNhan && (conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(cid) as any).status === 'done', `thao tác hỏng → lỗi thật, không hỏi, Case giữ: ${truocHoi?.status} ${truocHoi?.message}`);
+    let hoi: any = null;
+    try { casesMod.xepBuPa(P.mbManager, x.pa[0].id); } catch (e) { hoi = e; }
+    assert(hoi?.status === 409 && hoi.details?.canXacNhan && /mở lại Case rồi xếp bù/.test(hoi.message), `phải hỏi, đang ${hoi?.status} ${hoi?.message}`);
+    assert((conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(cid) as any).status === 'done', 'chưa đồng ý: không đổi gì');
+    const a0 = (conn.prepare('SELECT action_due a FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any).a;
+    voiXacNhan(() => casesMod.xepBuPa(P.mbManager, x.pa[0].id));
+    const sau = conn.prepare('SELECT i.status s, i.action_due a, c.status cs FROM case_interventions i JOIN sos_cases c ON c.id = i.case_id WHERE i.id = ?').get(x.pa[0].id) as any;
+    assert(sau.cs !== 'done' && sau.s === 'started' && sau.a === addDays(a0, 7), JSON.stringify(sau));
   });
   check('N131 PR-2 · vắng KHÔNG bù → Kết thúc PA: lần cuối, lý do bắt buộc; Bổ trợ miễn phí "Không làm Mini Test" + lý do → PA khép ket_thuc_som, Mini Test thôi chờ, thẻ Báo Head, việc biến mất; L13 Head Kết thúc cũng phải có Mini Test / Không làm', () => {
     const x = dungMiniTest();

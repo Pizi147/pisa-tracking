@@ -298,7 +298,7 @@ export async function runPrLuiA2Tests(t: YThucTestKit) {
     const c = mot('SELECT topic, category, dedup_key FROM sos_cases WHERE id = ?', caseId);
     assert(c.topic === 'reading' && c.dedup_key && c.dedup_key.endsWith(':reading'), JSON.stringify(c));
     const khac = taoCase(sid, P.lrTeacher, 'listening');
-    assert(chuLoi(() => cases.suaCase(QL, khac, { topic: 'reading', primaryCode: d.issuesForTopic('reading')[0].code })) === 'Đã có Case Reading đang mở.', 'trùng');
+    assert(chuLoi(() => cases.suaCase(QL, khac, { topic: 'reading', primaryCode: d.issuesForTopic('reading')[0].code })) === 'Đã có Case Reading đang mở — mở Case đó ở Hồ sơ HV thay vì đổi kỹ năng.', 'trùng');
     themPa(khac);
     const doiS = { topic: 'speaking', primaryCode: d.issuesForTopic('speaking')[0].code };
     assert(chuLoi(() => cases.suaCase(QL, khac, doiS)) === 'Case có 1 PA — PA đi theo Case sang kỹ năng mới. Đổi kỹ năng?', 'có PA → hỏi');
