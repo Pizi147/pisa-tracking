@@ -24,3 +24,12 @@ export function viecCuaBuoc<W>(v: { loai: string; id: number; han?: string | nul
   return { key, group, viecId: v.loai === 'xu_ly' ? null : v.id, studentId: o.em.id, studentName: o.em.ten, classId: o.lop.id, classCode: o.lop.code, tieuDe: v.ten ?? '', due: v.han ?? null,
     reason: o.cauHoi ?? null, mine: false, ownerId: null, urgency: 'normal' } as unknown as W;
 }
+
+/**
+ * CV-CHUNG PR3 (N126 ⑯): Đang theo dõi — tuyến có ĐÚNG MỘT bước đang ở (đang / tạm dừng) và bước đó có việc người xem được mở → mở chính panel việc đó.
+ * Nhiều bước cùng lúc, không bước đang ở (đã kết thúc), bước không có việc / không quyền xem → null (giữ khối Tuyến).
+ */
+export function buocDaiDien<B extends { trangThai: string; viec?: { loai: string; id: number } | null; khongQuyen?: boolean }>(buoc: readonly B[]): B | null {
+  const dang = buoc.filter((b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung');
+  return dang.length === 1 && dang[0].viec && !dang[0].khongQuyen ? dang[0] : null;
+}
