@@ -186,7 +186,7 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
     if (lyDoTat || !r) return;
     setTt('dang'); setLoi(null);
     try {
-      await api.post(`/cycles/${bt.cycleId}/buoc-tiep`, {
+      const kq = await api.post<{ dao?: number }>(`/cycles/${bt.cycleId}/buoc-tiep`, {
         chon: 'lo_trinh_moi', route: r, batDau, ...(khac ? { routeTen: ten.trim(), boTarget } : {}), ...(lopKhac && lopMoiId ? { lopMoiId } : {}), ...(tgMoi ? { mucTieu: tgMoi } : {}),
         ...(mon !== undefined ? { monDangKy: mon } : {}), ...(thi ? { thiTiep: thi } : {}),
       });
@@ -195,7 +195,10 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
       onSaved({
         chu: hen ? t('Đã hẹn {lt}', { lt: `FT ${tenLt}` }) : t('Đã mở {lt}', { lt: `FT ${tenLt}` }),
         phu: [hocVien?.ten, lopDich, hen ? t('bắt đầu {tuan}', { tuan: tuanLich(hen, hn) }) : null].filter(Boolean).join(' · ') || null,
-        hoanTac: lopKhac && !hen ? undefined : () => api.del(`/cycles/${bt.cycleId}/buoc-tiep`).then(() => undefined),
+        /* VH3 (#2): lớp khác + ngay = đã chuyển lớp — Hoàn tác qua bản chụp `dao` (như Học tiếp đổi lớp, giới hạn phút ở máy chủ); còn lại gỡ lựa chọn. */
+        hoanTac: lopKhac && !hen
+          ? (kq?.dao ? () => api.post(`/cycles/${bt.cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao: kq.dao }).then(() => undefined) : undefined)
+          : () => api.del(`/cycles/${bt.cycleId}/buoc-tiep`).then(() => undefined),
       });
     } catch (e: any) { setTt('loi'); setLoi(e?.message ?? null); }
   };

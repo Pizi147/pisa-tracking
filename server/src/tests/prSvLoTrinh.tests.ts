@@ -584,6 +584,22 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     assert(!bt.chonBuocTiepCoHoanTac(QL, a.cy, { chon: 'hoc_tiep' }).dao, 'không đổi lớp → không chụp');
   }));
 
+  check('HT-3c · VH3 (#2): Lộ trình mới · lớp khác · ngay có `dao` → Hoàn tác: HV về lớp + lộ trình cũ, lựa chọn về chờ chọn, DB y như trước; Lộ trình mới hẹn → không chụp', () => thu(() => {
+    const L = lop(); const L2 = lop(); const a = emHocTiep(L);
+    const BO = new Set(['audit_logs', 'ghi_dao', 'notifications', 'demo_config']);
+    const bang = (conn.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`).all() as any[]).map((r) => r.name as string).filter((b) => !BO.has(b));
+    const chup = () => new Map(bang.map((b) => [b, JSON.stringify(conn.prepare(`SELECT rowid AS __r, * FROM "${b}" ORDER BY rowid`).all())]));
+    const truoc = chup();
+    const kq = bt.chonBuocTiepCoHoanTac(QL, a.cy, { chon: 'lo_trinh_moi', route: 'LT2', batDau: 'ngay', lopMoiId: L2 });
+    assert(kq.dao && get(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active'`, a.sid).class_id === L2 && cyMoi(a.sid).id !== a.cy, `đã mở lộ trình mới ở lớp khác, có dao: ${kq.dao}`);
+    xoaNho();
+    const s = bt.hoanTacHocTiepDoiLop(QL, a.cy, kq.dao);
+    const khac = bang.filter((b) => truoc.get(b) !== chup().get(b));
+    assert(!khac.length && !s.chon, `còn khác: ${khac.join(', ')}`);
+    const hen = bt.chonBuocTiepCoHoanTac(QL, a.cy, { chon: 'lo_trinh_moi', route: 'LT2', batDau: t.addDays(T2, 7), lopMoiId: L2 });
+    assert(!hen.dao, 'hẹn bắt đầu tuần sau → không chụp (Huỷ hẹn gỡ được)');
+  }));
+
   check('HT-4 · Lần thi sau: KQ mới ghi như thường → hết Học tiếp, việc Chọn bước tiếp lần 2 · "điểm lần trước" = lần thi trước của CHÍNH lộ trình · Phân tích có cả hai lần · N46 ẩn lại', () => thu(() => {
     const L = lop(); const a = emHocTiep(L);
     bt.chonBuocTiep(QL, a.cy, { chon: 'hoc_tiep' });
