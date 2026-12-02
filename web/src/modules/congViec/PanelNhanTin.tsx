@@ -98,7 +98,7 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
         )}
         <KhoiGiaoViec g={g} mo={nt.trangThai === 'mo'} dat={datKhoi} reload={reload} onDaDoi={() => { reload(); onDaLam(); }} />
         {nt.loai === 'doi_gv'
-          ? <><KhoiTuyen tuyen={g.tuyen} /><BangDoi doi={nt.doi} hn={hn} /></>
+          ? <BangDoi doi={nt.doi} hn={hn} />   /* N137: Nhận thông tin = việc đơn — giữ bảng đổi GV, không khối Tuyến */
           : <BangEm em={nt.em} chuoi={g.chuoiTuyen ?? []} hn={hn} />}
         {nt.trangThai === 'mo' && <MucViecCon g={g} onDoi={reload} />}
         <LichSuGap so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>

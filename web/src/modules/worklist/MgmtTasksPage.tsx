@@ -207,6 +207,8 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
   const tenNhom = data ? (data.hangMuc ? tenHangMuc(data.hangMuc) : data.groupName ?? t('Khác')) : null;
   const menuViec = data ? [
     ...(data.viewer.canEdit ? [{ key: 'sua', nhan: t('Sửa công việc'), onChon: () => setEditing(true) }] : []),
+    /* N137: chưa có việc con → không khối "Việc con" rỗng; thêm việc con ở ⋯. */
+    ...(data.viewer.canThemCon && !data.subtasks.length ? [{ key: 'viec-con', nhan: t('Thêm việc con'), onChon: () => setAddingSub(true) }] : []),
     /* CV-2 (N97): Dừng việc (và tiến độ cũ "Tạm ngưng") vào ⋯ — trạng thái thường bằng nút Đang làm ⇄ Hoàn thành. */
     ...(data.viewer.canUpdate && !dong(data.progress) ? [{ key: 'dung', nhan: t('Dừng việc…'), onChon: () => setUpdating(true) }] : []),
     ...(data.viewer.canXoa ? [{ key: 'xoa', nhan: t('Xoá việc'), keTruoc: data.viewer.canEdit ? ('do' as const) : false, nguyHiem: true, onChon: () => void xoaViec() }] : []),
@@ -289,7 +291,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
           {data.viewer.canUpdate && updating && <UpdateDialog task={data} onClose={() => setUpdating(false)} onDone={() => { reload(); xong(); invalidate('/my-work'); }} />}
 
           {/* ─────────── việc con — ô tick = xong (người làm việc con hoặc quản lý); tên việc = mở việc con trong cùng panel (CHA-CON: chia tiếp nhiều tầng) */}
-          {(data.subtasks.length > 0 || data.viewer.canThemCon) && (
+          {data.subtasks.length > 0 && (
             <section>
               <h3 className="mb-2 mt-0 flex items-baseline gap-2 text-[13px] font-medium text-dim">{t('Việc con')}
                 {data.subtasks.length > 0 && <span className="text-xs tabular-nums text-faint">{t('{xong} / {tong} xong', { xong: conXong, tong: data.subtasks.length })}</span>}</h3>
@@ -310,7 +312,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
                   );
                 })}
                 {data.viewer.canThemCon && (
-                  <div className={`px-3 py-2 ${data.subtasks.length ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)' }}>
+                  <div className="border-t px-3 py-2" style={{ borderColor: 'var(--line)' }}>
                     <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => setAddingSub(true)}>{t('+ Việc con')}</button>
                   </div>
                 )}

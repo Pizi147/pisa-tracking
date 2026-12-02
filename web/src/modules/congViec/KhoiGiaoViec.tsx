@@ -60,7 +60,7 @@ export type KhoiGv = {
   /** CV-M2: khối Kết quả / ghi chú (chưa ghi ở khối → chữ của luồng cũ). */
   ketQua?: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null; coTheSuaKetQua?: boolean;
   /** CV-M2 (N91): mô tả việc chính "SOS · {HV}" cho việc con. */
-  viecChinh?: { attemptId: number; moTa: string | null; tuDong: boolean; coTheSua: boolean } | null;
+  viecChinh?: { attemptId: number; moTa: string | null; tuDong: boolean; coTheSua: boolean; /** N137: "Xong a/b" của việc chính. */ conTong?: number; conXong?: number } | null;
   /** CV-M2 (N112): số việc con còn mở. */
   conMo?: number;
 };
@@ -145,7 +145,8 @@ function Cum({ nhan, nut, rong, nutTrong, children }: { nhan: ReactNode; nut?: R
 type Loi = { chu: string; xungDot: boolean };
 const loiCua = (e: any): Loi => ({ chu: e?.message ?? t('Không lưu được'), xungDot: e instanceof ApiError && e.status === 409 });
 
-export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, tenHv, anChu, moTaMacDinh, sauMoTa, thaoTac = thaoTacChung }: {
+export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, tenHv, anChu, moTaMacDinh, sauMoTa, dongCha, thaoTac = thaoTacChung }: {
+  /** N137: việc con đơn (không khối Tuyến) — dòng "Phối hợp SOS · Xong a/b ›" dưới Mô tả việc chính, mở panel việc chính (nơi có Tuyến). */ dongCha?: boolean;
   /** CV-2 (PTA rà #2428): chữ máy điền sẵn cho khối Mô tả khi việc chưa có mô tả (bối cảnh của việc) — bấm là sửa, lưu thành mô tả. */ moTaMacDinh?: string | null;
   /** Dòng gọn ngay dưới Mô tả (vd Phụ huynh · ☎). */ sauMoTa?: ReactNode;
   /** CV-2: panel tự vẽ khối chữ (việc chính SOS — đường lưu riêng). */ anChu?: boolean;
@@ -329,7 +330,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
         </HopNho>
       )}
       {/* CV-2 (N100, N97): ba khối chữ — Mô tả việc chính · Mô tả việc con · Kết quả / ghi chú; bấm chữ là sửa. Việc Vận hành giữ ghi chú riêng (`tasks.note`). */}
-      {!gon && !chiHan && !anChu && g.loai !== 'van_hanh' && <KhoiChu g={gGoc} tenHv={tenHv} moTaMacDinh={moTaMacDinh} sauMoTa={sauMoTa} daDoi={daDoi} reload={reload} moKq={moKq} chanKq={chanHt ? idChan : undefined} />}
+      {!gon && !chiHan && !anChu && g.loai !== 'van_hanh' && <KhoiChu g={gGoc} tenHv={tenHv} moTaMacDinh={moTaMacDinh} sauMoTa={sauMoTa} dongCha={dongCha} daDoi={daDoi} reload={reload} moKq={moKq} chanKq={chanHt ? idChan : undefined} />}
     </div>
   );
 }
@@ -340,7 +341,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
  * người khác vừa sửa). Mô tả rỗng không vẽ khối — chỉ "+ Thêm mô tả" (N97: không khối rỗng).
  */
 type KhoiChuKey = 'mo_ta' | 'ket_qua' | 'mo_ta_chinh';
-function KhoiChu({ g, tenHv, moTaMacDinh, sauMoTa, daDoi, reload, moKq = 0, chanKq }: { g: KhoiGv; tenHv?: string; moTaMacDinh?: string | null; sauMoTa?: ReactNode; daDoi: (g: KhoiGv) => void; reload: () => void;
+function KhoiChu({ g, tenHv, moTaMacDinh, sauMoTa, dongCha, daDoi, reload, moKq = 0, chanKq }: { g: KhoiGv; tenHv?: string; moTaMacDinh?: string | null; sauMoTa?: ReactNode; dongCha?: boolean; daDoi: (g: KhoiGv) => void; reload: () => void;
   /** N129: tăng = mở sẵn ô Kết quả (bấm Hoàn thành khi Kết quả trống). */ moKq?: number; /** N129: id câu chặn dưới nút — ô Kết quả báo lỗi (aria-invalid). */ chanKq?: string }) {
   const [moChinh, setMoChinh] = useState(false);
   const [themMoTa, setThemMoTa] = useState(false);
@@ -351,6 +352,9 @@ function KhoiChu({ g, tenHv, moTaMacDinh, sauMoTa, daDoi, reload, moKq = 0, chan
   const vc = g.viecChinh ?? null;
   const moTa = g.moTa?.noiDung ?? null;
   const ten = g.tuyen?.cha?.ten ?? (tenHv ? `SOS · ${tenHv}` : 'SOS');   // "SOS · {HV}" (máy chủ)
+  const moViec = useContext(MoViecBuoc);
+  const moCha = dongCha && vc ? moViec?.({ loai: 'sos_cha', id: vc.attemptId }) ?? null : null;
+  const chuCha = vc?.conTong ? `${t('Phối hợp SOS')} · ${t('Xong {n}/{m}', { n: vc.conXong ?? 0, m: vc.conTong })}` : t('Phối hợp SOS');
   return (
     <>
       {vc && (vc.moTa || vc.coTheSua) && (
@@ -362,8 +366,13 @@ function KhoiChu({ g, tenHv, moTaMacDinh, sauMoTa, daDoi, reload, moKq = 0, chan
           {moChinh && <OChu nhan={t('Mô tả việc chính')} anNhan chu={vc.moTa} suaDuoc={vc.coTheSua} tran={2000} onLuu={luu('mo_ta_chinh', vc.tuDong ? null : vc.moTa)} onTaiLai={reload} />}
         </div>
       )}
+      {dongCha && vc && (
+        <p className="m-0 -mt-2 text-[13px] leading-snug text-dim">
+          {moCha ? <button type="button" className="link-nho inline-flex items-center gap-1 text-[13px] max-sm:min-h-[44px]" onClick={moCha}>{chuCha}<span aria-hidden>›</span></button> : chuCha}
+        </p>
+      )}
       {(moTa || themMoTa || moTaMacDinh)
-        ? <OChu nhan={vc ? t('Mô tả việc con') : t('Mô tả việc chính')} chu={moTa} macDinh={moTaMacDinh} suaDuoc={g.coTheSuaMoTa} tran={TRAN_MO_TA} moSan={themMoTa && !moTa}
+        ? <OChu nhan={vc ? t('Mô tả việc con') : g.viecCon?.length ? t('Mô tả việc chính') : t('Mô tả')} chu={moTa} macDinh={moTaMacDinh} suaDuoc={g.coTheSuaMoTa} tran={TRAN_MO_TA} moSan={themMoTa && !moTa}
             placeholder={t('Cần làm gì, lưu ý gì')} onLuu={luu('mo_ta', moTa)} onTaiLai={reload} onXong={() => setThemMoTa(false)} />
         : g.coTheSuaMoTa && g.mo && <button type="button" className="link w-fit min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => setThemMoTa(true)}>{t('+ Thêm mô tả')}</button>}
       {sauMoTa}

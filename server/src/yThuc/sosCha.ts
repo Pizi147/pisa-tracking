@@ -24,7 +24,7 @@ export type ChaSos = {
   attemptId: number; studentId: number; ten: string; phuTrach: { id: number; ten: string | null } | null;
   han: string | null; hanMacDinh: string | null; hanChon: string | null;
   trangThai: 'mo' | 'xong' | 'tu_xong'; xongLuc: string | null; xongBoi: string | null;
-  moTa: string | null; moTaTuDong: boolean; conMo: number; coTheSua: boolean;
+  moTa: string | null; moTaTuDong: boolean; conMo: number; /** N137: tổng việc con — "Xong a/b" cùng công thức dòng "SOS · HV" (`dongChaCongViec`). */ conTong: number; coTheSua: boolean;
   /** CV-M2b (PTA 02/12): khối Kết quả / ghi chú (`viec_ket_qua` loai 'sos') — GVCN / Head ghi (`coTheSua`), lưu qua `PUT /giao-viec/sos/:id/chu`. */
   ketQua: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null;
   /** `ten`: tên người thêm / bỏ ở dòng `theo_doi`. */
@@ -71,7 +71,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal): Map<number, C
             (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS sos_luc,
             (SELECT value FROM demo_config WHERE key = '${KHOA_QUA_HAN_CHUNG}') AS moc_b,   -- PR-B (rà #2505 (2)): việc chính xong trước mốc giữ hạn cũ (+ 5)
             (SELECT MAX(COALESCE(x.removed_at, x.updated_at, x.created_at)) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS con_luc,
-            ${CON_MO} AS con_mo, vc.han_chon, vc.xong_luc, xu.full_name AS xong_ten, mt.noi_dung AS mo_ta, kq.noi_dung AS kq, kq.sua_luc AS kq_luc, ku.full_name AS kq_ten,
+            ${CON_MO} AS con_mo, ${CON_TONG} AS con_tong, vc.han_chon, vc.xong_luc, xu.full_name AS xong_ten, mt.noi_dung AS mo_ta, kq.noi_dung AS kq, kq.sua_luc AS kq_luc, ku.full_name AS kq_ten,
             json((SELECT json_group_array(json_object('truong', l.truong, 'cu', l.cu, 'moi', l.moi, 'nguoi', lu.full_name, 'luc', l.luc,
                 'ten', CASE WHEN l.truong = 'theo_doi' THEN (SELECT full_name FROM users WHERE id = COALESCE(l.moi, l.cu)) END))
               FROM viec_giao_lan l LEFT JOIN users lu ON lu.id = l.boi WHERE l.loai = 'sos' AND l.ref_id = a.id)) AS lan,
@@ -101,7 +101,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal): Map<number, C
     out.set(r.id, {
       attemptId: r.id, studentId: r.sid, ten: `SOS · ${r.ten}`, phuTrach: pt ? { id: pt, ten: tenCua.get(pt) ?? null } : null,
       han: r.han_chon ?? md, hanMacDinh: md, hanChon: r.han_chon ?? null, trangThai, xongLuc: r.xong_luc ?? null, xongBoi: r.xong_ten ?? null,
-      moTa: r.mo_ta ?? tuDong.get(r.id) ?? null, moTaTuDong: r.mo_ta == null, conMo: r.con_mo, coTheSua, lichSu,
+      moTa: r.mo_ta ?? tuDong.get(r.id) ?? null, moTaTuDong: r.mo_ta == null, conMo: r.con_mo, conTong: Math.max(r.con_tong ?? 0, r.con_mo), coTheSua, lichSu,
       branchId: r.cn ?? null, theoDoi: JSON.parse(r.td ?? '[]'), viecCon: JSON.parse(r.vcon ?? '[]'), quanViecCon: coTheSua && trangThai !== 'xong',
       ketQua: r.kq != null ? { noiDung: r.kq, suaBoi: r.kq_ten ?? null, suaLuc: r.kq_luc ?? null } : null,
     });

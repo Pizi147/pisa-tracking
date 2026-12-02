@@ -13,6 +13,9 @@ export async function runPrCvM2Tests(t: YThucTestKit) {
   const ht: any = await import('../worklist/hoanThanh.ts');
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   const mg: any = await import('../worklist/mgmttasks.ts');
+  const perm: any = await import('../permissions.ts');
+  const sosCha: any = await import('../yThuc/sosCha.ts');
+  const thSvc: any = await import('../yThuc/tinhHinh.ts');
   const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const { TRAN_HOAN_THANH } = await import('./tocDoDuong.ts');
   const dem = <T>(fn: () => T): { x: T; n: number } => { xoaNho(); const s0 = soCauSql(); const x = trongBoNho(fn); return { x, n: soCauSql() - s0 }; };   // như một request
@@ -108,5 +111,41 @@ export async function runPrCvM2Tests(t: YThucTestKit) {
     console.log(`      (đo: xem khối ${xem} · xem việc con SOS ${xemSos} · lưu Kết quả ${chu} · Hoàn thành ${xong} · mở lại ${moLai} câu)`);
     const T = TRAN_HOAN_THANH;
     assert(xem <= T.xem && xemSos <= T.xemSos && chu <= T.chu && xong <= T.xong && moLai <= T.moLai, `vượt trần: ${JSON.stringify({ xem, xemSos, chu, xong, moLai })}`);
+  }));
+  check('N137 · Tình hình học tập = hỏi → trả lời: Mô tả là câu hỏi (người hỏi / QL sửa, có lịch sử, 409 chữ cũ lệch); GVCN chỉ đọc (403); trả lời xong thì khoá', () => thu(() => {
+    const { loadPrincipal } = perm;
+    const em = get(`SELECT s.id, s.consultant_user_id tvv FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
+      WHERE s.archived_at IS NULL AND s.consultant_user_id IS NOT NULL AND ${CN_EM} = ? ORDER BY s.id LIMIT 1`, MB);
+    assert(em, 'seed: cần HV đang học có TVV ở MB');
+    const thId = thSvc.guiTinhHinh(loadPrincipal(em.tvv), { chieu: 'tvv_gvcn', studentIds: [em.id], noiDung: 'HV dạo này học thế nào ạ?' }).ids[0];
+    const r = get(`SELECT id, noi_dung, nguoi_gui FROM tinh_hinh_hoc_tap WHERE id = ?`, thId);
+    const k = gv.xemGiaoViec(P.admin, 'tinh_hinh', r.id);
+    assert(k.moTa?.noiDung === r.noi_dung && k.coTheSuaMoTa === true, `Mô tả ≠ câu hỏi: ${JSON.stringify(k.moTa)}`);
+    const gvcnId = k.phuTrach[0]?.id;
+    assert(gvcnId && gvcnId !== r.nguoi_gui, 'seed: phụ trách (GVCN) khác người hỏi');
+    const gvcn = loadPrincipal(gvcnId), hoi = loadPrincipal(r.nguoi_gui);
+    assert(gv.xemGiaoViec(gvcn, 'tinh_hinh', r.id).coTheSuaMoTa === false, 'GVCN (người trả lời) sửa được câu hỏi');
+    assert(ma(() => ht.suaKhoiChu(gvcn, 'tinh_hinh', r.id, { khoi: 'mo_ta', noiDung: 'GVCN đổi câu hỏi cho dễ trả lời.', noiDungCu: r.noi_dung })) === 403, 'GVCN sửa Mô tả phải 403');
+    assert(ma(() => ht.suaKhoiChu(hoi, 'tinh_hinh', r.id, { khoi: 'mo_ta', noiDung: 'Câu hỏi mới đủ dài để lưu.', noiDungCu: 'chữ khác' })) === 409, 'chữ cũ lệch phải 409');
+    const moi = 'Nhờ cô cho biết HV có theo kịp phần Writing tuần này không ạ?';
+    const k2 = ht.suaKhoiChu(hoi, 'tinh_hinh', r.id, { khoi: 'mo_ta', noiDung: moi, noiDungCu: r.noi_dung });
+    assert(k2.moTa?.noiDung === moi && get(`SELECT noi_dung FROM tinh_hinh_hoc_tap WHERE id = ?`, r.id).noi_dung === moi, 'câu hỏi không lưu vào noi_dung');
+    assert(get(`SELECT moi FROM viec_giao_lan WHERE loai = 'tinh_hinh' AND ref_id = ? AND truong = 'mo_ta' ORDER BY id DESC LIMIT 1`, r.id)?.moi === moi, 'thiếu lịch sử sửa Mô tả');
+    assert(!get(`SELECT 1 c FROM viec_mo_ta WHERE loai = 'tinh_hinh' AND ref_id = ?`, r.id), 'không được ghi bảng Mô tả riêng (một nguồn: noi_dung)');
+    assert(k2.lichSu.some((l: any) => l.truong === 'mo_ta' && l.moi === moi), 'Nhật ký panel thiếu dòng sửa Mô tả');
+    ht.suaKhoiChu(P.admin, 'tinh_hinh', r.id, { khoi: 'ket_qua', noiDung: 'HV theo kịp, cần luyện thêm Task 2.', noiDungCu: k2.ketQua?.noiDung ?? null });
+    ht.hoanThanhViec(P.admin, 'tinh_hinh', r.id, { xong: true });
+    assert(gv.xemGiaoViec(hoi, 'tinh_hinh', r.id).coTheSuaMoTa === false, 'đã trả lời mà câu hỏi còn sửa được');
+  }));
+
+  check('N137 · việc con SOS: khối mang "Xong a/b" của việc chính (cùng công thức dòng "SOS · HV")', () => thu(() => {
+    const x = get(`SELECT x.id, x.attempt_id FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id WHERE x.status = 'pending' AND s.archived_at IS NULL
+      AND x.kind NOT IN ('talk_family', 'bao_ph_tvv') AND x.attempt_id IS NOT NULL ORDER BY x.id LIMIT 1`);
+    const vc = gv.xemGiaoViec(P.admin, 'phoi_hop', x.id).viecChinh;
+    assert(vc && Number.isInteger(vc.conTong) && vc.conTong >= 1 && vc.conXong >= 0 && vc.conXong < vc.conTong, `Xong a/b sai: ${JSON.stringify(vc)}`);
+    const sc: any = sosCha.dongChaCongViec([get(`SELECT e.class_id c FROM enrollments e JOIN assessment_attempts a ON a.student_id = e.student_id WHERE a.id = ? AND e.status = 'active'`, x.attempt_id).c], true)
+      .find((d: any) => d.attemptId === x.attempt_id);
+    assert(sc, 'không thấy dòng "SOS · HV" của lượt');
+    assert(sc.conTong === vc.conTong && sc.conTong - sc.conMo === vc.conXong, `lệch dòng danh sách: ${sc.conTong - sc.conMo}/${sc.conTong} ≠ ${vc.conXong}/${vc.conTong}`);
   }));
 }

@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
@@ -6,6 +6,7 @@ import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { HanBam } from '../../ui/HanBam.tsx';
+import { BaoMucDau } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { moiKhoaGui, mucHan, ngay, type NguoiChon } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -32,7 +33,17 @@ export function MucViecCon({ g, onDoi, chaLoai }: { g: KhoiGv; onDoi: () => void
   const quan = !!g.quanViecCon;
   const taoDuoc = quan;
   const [suaHan, setSuaHan] = useState<{ id: number; han: string } | null>(null);
+  /* N137 (PTA chốt A): chưa có việc con → KHÔNG vẽ khối "Việc con / + Việc con" (việc đơn = Mô tả + Kết quả); "Thêm việc con" vào ⋯ đầu panel.
+     Ngoài khung panel (không có ⋯) → giữ nút như cũ, không mất thao tác. */
+  const baoMucDau = useContext(BaoMucDau);
+  const quaDau = !!baoMucDau && !ds.length;
+  useEffect(() => {
+    if (!baoMucDau || !quaDau || !taoDuoc) return undefined;
+    baoMucDau('viec-con', { key: 'viec-con', nhan: t('Thêm việc con'), onChon: () => setThem(true) });
+    return () => baoMucDau('viec-con', null);
+  }, [baoMucDau, quaDau, taoDuoc]);
   if (!ds.length && !taoDuoc) return null;
+  if (quaDau && !them) return null;
   const toi = session?.user?.fullName;
   const luuHan = async () => {
     if (!suaHan) return;
@@ -75,7 +86,7 @@ export function MucViecCon({ g, onDoi, chaLoai }: { g: KhoiGv; onDoi: () => void
       })}
       {taoDuoc && (them
         ? <ThemViecCon g={g} chaLoai={chaLoai} onHuy={() => setThem(false)} onXong={() => { setThem(false); invalidate('/my-work'); onDoi(); }} />
-        : <button type="button" className="btn btn-sm mt-0.5 min-h-[44px] justify-self-start sm:min-h-[30px]" onClick={() => setThem(true)}>{t('+ Việc con')}</button>)}
+        : !quaDau && <button type="button" className="btn btn-sm mt-0.5 min-h-[44px] justify-self-start sm:min-h-[30px]" onClick={() => setThem(true)}>{t('+ Việc con')}</button>)}
     </section>
   );
 }
