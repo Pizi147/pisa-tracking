@@ -582,7 +582,9 @@ function OChiTiet({ it, chu, diem, tenO, mk }: { it: WorkItem; chu: string; diem
   const tuan = cha ? MA_TUAN.exec(it.contextLabel ?? '')?.[1] ?? null : luot ? diem?.tuan ?? tuanDong(it) : null;
   const ten = !tenO && it.ten ? it.ten : null;
   const kn = it.kyNang ?? [];
-  const them = cha ? (it.conTong ? `· ${t('{xong}/{tong} việc con', { xong: it.conXong ?? 0, tong: it.conTong })}` : '') : luot ? '' : chu.split(' · ').filter((x) => x && !trungTenViec(ten, x) && x !== (mk && nhanMucCv(mk)) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');
+  const them = cha ? (it.conTong ? `· ${t('Xong {n}/{m}', { n: it.conXong ?? 0, m: it.conTong })}` : '') : luot ? '' : chu.split(' · ')
+    .map((x) => (ten && /họp$/i.test(ten) ? x.replace(/^họp\s+/i, '') : x))   // chủ SP 03/12: "Kết quả họp · họp 26/11" → "Kết quả họp · 26/11"
+    .filter((x) => x && !trungTenViec(ten, x) && x !== (mk && nhanMucCv(mk)) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');
   return (
     <span className="cv-kt">
       {ten && <span className="cv-ten-viec">{ten}</span>}
@@ -632,7 +634,7 @@ function DongA({ it, ghiLoai, mk, ...dong }: ChungDong & { it: WorkItem; ghiLoai
   /* N102: không đếm bài trên dòng (chấm chéo chung chỉ còn quá hạn). */
   const ct0 = chamS ? xepTin([it.baiQuaHan ? `${it.baiQuaHan} ${t('quá hạn')}` : ''], true, null) : chiTiet(it, gop, diem, ghiLoai, daXong, mk);
   /* YT-3 (mockup v30 b4): việc chính SOS — "MT2 · W2 OCT · 1/4 việc con". */
-  const ct = laCha && it.conTong ? [...ct0.slice(0, 1), t('{xong}/{tong} việc con', { xong: it.conXong ?? 0, tong: it.conTong })] : ct0;
+  const ct = laCha && it.conTong ? [...ct0.slice(0, 1), t('Xong {n}/{m}', { n: it.conXong ?? 0, m: it.conTong })] : ct0;
   const tvv = laViecTvvTheoEm(it) && !daXong && !it.choGvSua ? chuTvv(it) : null;
   const kt = daXong ? null : chuKhongTvv(it);
   /* PTA rà #2326: có lý do TVV → ô chi tiết giữ cụm đầu để dòng một tầng; đủ chữ ở title + panel. CV-1: bỏ "{tên} giao" (N94), "Có nháp" / "việc chính khẩn" (N98 — dấu nhìn). */
@@ -681,18 +683,19 @@ function DongCon({ it, mk, ghiLoai, ...dong }: ChungDong & { it: WorkItem & { co
   const kt = chuKhongTvv(it);
   const chu = ghepChu(kt ? ct.slice(0, 1) : ct);
   return (
-    <div data-hd="cv-dong" data-khoa={it.key} onClick={bam} title={bacNgan(dich(it.reason))} className={`cvA-v ${dangChon ? 'dang-chon' : ''} ${daXong ? 'cvA-xong' : ''}`}>
+    <div data-hd="cv-dong" data-khoa={it.key} onClick={bam} title={bacNgan(dich(it.reason))} className={`cvA-v ${conSos ? 'cvA-1t' : ''} ${dangChon ? 'dang-chon' : ''} ${daXong ? 'cvA-xong' : ''}`}>
       <span className="cvA-lop" aria-hidden />
       <span className="cvA-ai">
         <button type="button" className="cvA-ten" aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); bam(); }}>
           {daXong && <span aria-hidden className="text-ok">✓ </span>}{conSos && <span aria-hidden className="pr-1.5 font-normal text-faint">–</span>}<span className={`${daXong ? 'line-through' : ''} ${conSos ? 'font-normal' : ''}`}>{ai}</span></button>
         <NhanDong it={it} daXong={daXong} />
       </span>
-      <span className="cvA-ct" title={kt ? ghepChu([...ct, kt]) : chu}>
+      {/* Chủ SP 03/12: việc con SOS không chữ chi tiết → không ô trống (dòng hẹp khỏi thừa một tầng; dòng rộng ô trống vẫn giữ cột). */}
+      {(!conSos || chu || kt || (!dong.coPt && nguoi && !daXong)) ? <span className="cvA-ct" title={kt ? ghepChu([...ct, kt]) : chu}>
         <OChiTiet it={it} chu={chu} diem={diem} tenO={conSos} mk={mk} />
         {kt && <span className="whitespace-nowrap text-faint">{chu ? ' · ' : ''}{kt}</span>}
         {!dong.coPt && nguoi && !daXong && <span className="text-faint">{dauGv(chu)}{nguoi}</span>}
-      </span>
+      </span> : <span className="cvA-ct" aria-hidden data-trong="" />}
       {dong.coPt && <span className="cvA-pt">{pt}</span>}
       <HanA it={it} daXong={daXong} />
     </div>

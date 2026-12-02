@@ -15,6 +15,8 @@ export type LopKetThuc = { classId: number; code: string; ketThuc: string; conXe
 const LOAI_CHIP = [
   ['cham-diem', t('Nhập điểm')], ['case-hoc-thuat', t('Case')], ['y-thuc', t('Ý thức')], ['van-hanh', t('Vận hành')],
 ] as const;
+/** Lỗi cẩm nang 03/12 (#2606 lệch 13, N63 ⑤): BPXL không xem Ý thức — chip chỉ có Xếp lịch họp thì gọi đúng tên việc, không "Ý thức". */
+const nhanChip = (tab: string, nhan: string, ds: readonly WorkItem[]) => (tab === 'y-thuc' && ds.length && ds.every((x) => x.group === 'meeting_xep_lich') ? t('Xếp lịch họp') : nhan);
 const TEN_BAI: Record<string, string> = { mock: 'MT', mt0: 'MT0', progress: 'Progress', final: 'Final', checkpoint: 'Checkpoint' };
 const nang = (u: WorkItem['urgency']) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
 const xepHan = (a: WorkItem, b: WorkItem) => nang(a.urgency) - nang(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999');
@@ -87,7 +89,7 @@ export function chipViecLop(viec: readonly WorkItem[], classId: number, caDong: 
     const soViec = donViDem(dongTab(cuaToi.filter((x) => tabCuaViec(x) === tab), caDong).filter((x) => cuaLop(x) || !!x.con?.some(cuaLop))).length;   // CV-M1: đơn vị đếm như badge
     const so = bai ? laTab.reduce((n, x) => n + (x.soBai ?? x.count ?? 1), 0) : soViec;
     const doc = bai ? t('{n} bài · {m} việc', { n: so, m: soViec }) : t('{n} việc', { n: so });   // D-04: chip Nhập điểm đếm BÀI — title nói cả số việc (cùng đơn vị badge tab)
-    return [{ tab, nhan, so, viec: soViec, doc, quaHan: laTab.some((x) => x.urgency === 'overdue'), dau: laTab[0], ds: laTab }];
+    return [{ tab, nhan: nhanChip(tab, nhan, laTab), so, viec: soViec, doc, quaHan: laTab.some((x) => x.urgency === 'overdue'), dau: laTab[0], ds: laTab }];
   });
 }
 
@@ -101,7 +103,7 @@ export function chipViecEm(viec: readonly WorkItem[]): ChipViec[] {
   const thu = (k: string) => { const i = LOAI_CHIP.findIndex(([tab]) => tab === k); return i < 0 ? LOAI_CHIP.length : i; };
   return [...m].sort(([a], [b]) => thu(a) - thu(b)).map(([tab, ds]) => {
     const laTab = [...ds].sort(xepHan);
-    return { tab, nhan: LOAI_CHIP.find(([k]) => k === tab)?.[1] ?? nhanTabCv(tab), so: laTab.length, viec: laTab.length, doc: t('{n} việc', { n: laTab.length }),
+    return { tab, nhan: nhanChip(tab, LOAI_CHIP.find(([k]) => k === tab)?.[1] ?? nhanTabCv(tab), laTab), so: laTab.length, viec: laTab.length, doc: t('{n} việc', { n: laTab.length }),
       quaHan: laTab.some((x) => x.urgency === 'overdue'), dau: laTab[0], ds: laTab };
   });
 }
