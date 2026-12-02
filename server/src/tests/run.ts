@@ -9275,6 +9275,9 @@ await runPrOv6b1Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P,
 // ==================================================================== PR-OV1c (SOS MT tạm thời → chốt → xoá, migrate prOv1c)
 const { runPrOv1cTests } = bocTep('prOv1c', await import('./prOv1c.tests.ts'));
 await runPrOv1cTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+// ==================================================================== N134 (SOS chỉ chốt khi đủ điểm; migrate prN134 lượt lỡ chốt về tạm)
+const { runPrN134Tests } = bocTep('prN134', await import('./prN134.tests.ts'));
+await runPrN134Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // ==================================================================== PR-OV3c (Kết quả đầu ra lớp trước ở hồ sơ lớp FT, 4 tuần theo đợt)
 const { runPrOv3cTests } = bocTep('prOv3c', await import('./prOv3c.tests.ts'));
 await runPrOv3cTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);

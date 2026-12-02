@@ -28,11 +28,21 @@ export function luotThu(conn: any, createAttempt: (p: any, input: any) => any, p
 
 /**
  * OV-1c — lượt thử CHỐT SẴN cho phép kiểm cũ dựng SOS từ lượt dở ("điểm dưới kỳ vọng → Case" không chờ đủ 4 kỹ năng, luật trước OV-1c):
- * mọi kỹ năng chưa có điểm coi như ĐÃ DỜI TUẦN vì vắng (`absence_move_count = 1`, vẫn `scheduled` nên nhập điểm được) — một trạng thái chốt
- * thật của `kyNangXongThieu`. Không dùng cho phép kiểm luồng vắng (lần vắng kế sẽ thành lần 2).
+ * mọi ô chưa có điểm coi như "Không dự thi" (`no_show_cu`, dấu đã chốt ở tuần thi của kỹ năng — vẫn `scheduled` nên nhập điểm được: nhập điểm xoá dấu) —
+ * một trạng thái chốt thật của `kyNangXongThieu` (N134: dời tuần không còn là chốt). Không dùng cho phép kiểm luồng vắng.
  */
 export function chotSan(conn: any, attemptId: number) {
-  conn.prepare(`UPDATE attempt_skills SET absence_move_count = MAX(absence_move_count, 1) WHERE attempt_id = ? AND sit_status = 'scheduled'`).run(attemptId);
+  const luc = new Date().toISOString();
+  const o = conn.prepare(`SELECT k.skill, k.planned_period_id p FROM attempt_skills k WHERE k.attempt_id = ? AND k.sit_status IN ('scheduled', 'absent') AND k.required = 1`).all(attemptId) as any[];
+  for (const k of o) {
+    for (const s of k.skill === 'writing' ? ['writing1', 'writing2'] : [k.skill]) {
+      const co = conn.prepare('SELECT id, band, raw_score FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, s) as any;
+      if (co && (co.band !== null || co.raw_score !== null)) continue;
+      if (co) conn.prepare('UPDATE assessment_scores SET no_show_period_id = ?, no_show_at = ?, no_show_settled_at = ?, no_show_cu = 1 WHERE id = ?').run(k.p, luc, luc, co.id);
+      else conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, no_show_period_id, no_show_at, no_show_late, no_show_settled_at, no_show_cu) VALUES (?, ?, ?, ?, 0, ?, 1)`)
+        .run(attemptId, s, k.p, luc, luc);
+    }
+  }
 }
 
 /**

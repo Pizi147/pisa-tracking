@@ -448,7 +448,7 @@ export function huyQuyetDinhDoi(p: Principal, requestId: number): void {
  * Quét này chạy khi có người mở màn hình liên quan, vì bản demo không có tiến trình nền.
  * Không huỷ ngay lúc vừa gửi đề nghị: khoảng chờ là có thật, và nó là của Quản lý.
  */
-/* OV-1c: không xét chốt ở đây — hết hạn đưa kỹ năng `absent` (đã là chốt, `kyNangXongThieu`) sang `cancelled` (vẫn chốt): Case đã sinh lúc vắng. */
+/* N134 (thay OV-1c): `absent` chờ Quản lý CHƯA là chốt — hết hạn đưa sang `cancelled` (chốt) nên xét lại lượt ngay (Case / Phối hợp sinh lúc này). */
 export function sweepExpiredMoves(today = demoToday()): number {   // `today`: ngày của lượt quét (`quetYeuCau(homNay)`), mặc định hôm nay
   const conn = db();
   const due = conn
@@ -470,7 +470,10 @@ export function sweepExpiredMoves(today = demoToday()): number {   // `today`: n
         )
         .run(nowIso(), req.id);
       /* T3 (PR-MTa): thẻ "Xin dời" hết hạn → kỹ năng giữ "huỷ (vắng 2 lần)", không huỷ lần hai, không báo Quản lý. */
-      if (!row.huy_vang) cancelPart(conn, null, attempt, row, req.id, 'Hết hạn duyệt mà chưa có quyết định.');
+      if (!row.huy_vang) {
+        cancelPart(conn, null, attempt, row, req.id, 'Hết hạn duyệt mà chưa có quyết định.');
+        refreshOutcome({ userId: null } as unknown as Principal, req.attempt_id);   // N134: huỷ phần thi = kỹ năng thiếu đã xong → lượt có thể chốt (vắng chờ QL thì chưa)
+      }
       chotYeuCau(conn, { loai: 'lich_thi', doiTuongLoai: 'skill_move', doiTuongId: req.id }, 'tu_dong',
         { lyDo: row.huy_vang ? 'Hết hạn duyệt — giữ huỷ (vắng 2 lần)' : 'Hết hạn duyệt — kỹ năng bị huỷ' });
       n += 1;
