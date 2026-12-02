@@ -10,6 +10,7 @@
  * phép kiểm `prYtSeed` chạy hàm này trên bản chép riêng.
  */
 import { loadPrincipal } from '../permissions.ts';
+import { nowNghiepVu } from '../demoConfig.ts';
 import { addDays } from '../util.ts';
 import { DEMO_DATE } from './data.ts';
 import { taiKhoanDemo } from './ov2aSeed.ts';
@@ -71,6 +72,8 @@ export function buildYtDemo(conn: any): KetQuaYt {
   const hoi = one(`SELECT s.id, s.consultant_user_id AS tvv FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
       JOIN classes c ON c.id = e.class_id AND c.code = 'MB FT 101' WHERE s.consultant_user_id IS NOT NULL AND s.full_name <> 'Phạm Bảo Ngọc' ORDER BY s.id LIMIT 1`);
   const tinhHinh = hoi ? guiTinhHinh(loadPrincipal(hoi.tvv), { chieu: 'tvv_gvcn', studentIds: [hoi.id], noiDung: 'Nhờ cô cho biết tình hình học tập của HV hai tuần gần đây.' }).ids[0] ?? null : null;
+  /* Lỗi cẩm nang 03/12: hàm dịch vụ ghi giờ thật (Hoàn tác 2 phút cần) — bộ demo đặt lại về mốc nghiệp vụ (bẫy 11), Tuyến không hiện ngày giờ thật. */
+  if (tinhHinh) conn.prepare('UPDATE tinh_hinh_hoc_tap SET tao_luc = ? WHERE id = ?').run(nowNghiepVu(), tinhHinh);
 
   /* ⑤ Hai HV MB FT 101 chưa có xử lý / vi phạm: hồ sơ tạo 2 ngày trước demo → việc "Xác nhận cấp bậc HV cũ" (`tuNgayKhaiBac`). */
   const moi = (conn.prepare(`SELECT s.id FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'

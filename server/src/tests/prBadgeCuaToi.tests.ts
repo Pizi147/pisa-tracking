@@ -70,7 +70,7 @@ export async function runPrBadgeCuaToiTests(t: { check: any; assert: any; P: any
     const toi = mywork.myWork(P.admin, {});
     for (const x of (toi.items as any[]).filter((y) => KHOA_QL.test(y.key))) assert(!coQl(x.cn ?? null), `Quản trị "Của tôi" còn ${x.key} ở chi nhánh ${x.cn} (có QL)`);
     xoaNho();
-    const tatCa = (mywork.myWork(P.admin, { nguoi: 'tat-ca' }).items as any[]).filter((y) => KHOA_QL.test(y.key) && coQl(y.cn ?? null) && y.ownerId === null);
+    const tatCa = (mywork.myWork(P.admin, { nguoi: 'tat-ca' }).items as any[]).filter((y) => KHOA_QL.test(y.key) && coQl(y.cn ?? null) && y.ownerId !== null && y.ownerId !== P.admin.userId);   // N74 (lỗi cẩm nang 03/12): đứng tên Head (`headCua`), không trống
     assert(tatCa.length > 0 && tatCa.every((y) => !y.mine), `"Tất cả" phải còn việc QL chi nhánh, không của Quản trị: ${tatCa.length}`);
     /* QL chi nhánh đó vẫn giữ đúng các việc này. */
     xoaNho();

@@ -17,7 +17,7 @@ import { NutChon } from '../../ui/ui.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
 import { GiuChoKhanDong, NutKhanDong } from '../../ui/NutKhanDong.tsx';
-import { ROLE_LABEL, locNguoiChon, ngay, shortDate, type NguoiChon } from '@shared/domain/index.ts';
+import { ROLE_LABEL, locNguoiChon, ngay, ngayGioHop, shortDate, type NguoiChon } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { lucVn } from './gioVn.ts';
@@ -482,10 +482,11 @@ function nguonNguoi(g: KhoiGv[], tenCn: () => ReadonlyMap<string, string>, bo: R
     const qs = new URLSearchParams({ q: q.trim(), nhom: 'giao_viec' });
     if (cn) qs.set('chiNhanh', String(cn));
     if (quyen) qs.set('quyen', quyen);
-    const ds = await api.get<{ id: number; name: string; role: string | null; branches: string[] }[]>(`/ref/nguoi?${qs}`);
+    const ds = await api.get<{ id: number; name: string; role: string | null; branches: string[]; toanHt?: true }[]>(`/ref/nguoi?${qs}`);
     const dau = locNguoiChon([...lq.values()], q);
-    return [...dau, ...ds.filter((r) => !lq.has(r.id) && !bo.has(r.id)).map((r) => ({ id: r.id, ten: r.name, phu: [r.role, r.branches.join('/')].filter(Boolean).join(' · '),
-      nhom: (r.branches[0] && tenCn().get(r.branches[0])) ?? r.branches[0] ?? t('Chi nhánh'), anSoNhom: true as const }))];
+    /* Lỗi cẩm nang 03/12: vai toàn hệ thống ghi "Toàn hệ thống" (không gắn mã chi nhánh của việc). */
+    return [...dau, ...ds.filter((r) => !lq.has(r.id) && !bo.has(r.id)).map((r) => ({ id: r.id, ten: r.name, phu: [r.role, r.toanHt ? t('Toàn hệ thống') : r.branches.join('/')].filter(Boolean).join(' · '),
+      nhom: r.toanHt ? t('Toàn hệ thống') : (r.branches[0] && tenCn().get(r.branches[0])) ?? r.branches[0] ?? t('Chi nhánh'), anSoNhom: true as const }))];
   };
 }
 
@@ -821,7 +822,7 @@ export function dongLichSuGiao(g: KhoiGv | null | undefined, hn: string, ten?: s
     if (l.truong === 'bao_lai' || l.truong === 'bao_lai_hoan_tac') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'bao_lai' ? t('Báo lại PH') : t('Hoàn tác báo lại PH')}`, phu: l.moi ? [l.moi] : [] };
     /* N67: Xếp lịch họp tự xong / về như trước theo Kết quả meeting. */
     if (l.truong === 'tu_xong' || l.truong === 'tu_mo_lai') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'tu_xong' ? t('Tự xong theo Kết quả') : t('Mở lại theo Kết quả')}`, phu: [] };
-    const kq = (() => { try { const x = JSON.parse(l.moi ?? 'null'); return x ? [x.ngayGio ? t('họp {ngay}', { ngay: lucVn(x.ngayGio.replace(' ', 'T')) }) : null, x.ketQua].filter(Boolean) as string[] : []; } catch { return []; } })();
+    const kq = (() => { try { const x = JSON.parse(l.moi ?? 'null'); return x ? [x.ngayGio ? t('họp {ngay}', { ngay: ngayGioHop(x.ngayGio) }) : null, x.ketQua].filter(Boolean) as string[] : []; } catch { return []; } })();
     return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'xong' ? t('Hoàn thành') : l.truong === 'sua' ? t('Sửa kết quả') : t('Hoàn tác hoàn thành')}`, phu: kq };
   });
 }

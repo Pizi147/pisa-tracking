@@ -10192,6 +10192,8 @@ const { runPrN119Tests } = bocTep('prN119', await import('./prN119.tests.ts'));
 await runPrN119Tests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
 const { runPrCvChungTests } = bocTep('prCvChung', await import('./prCvChung.tests.ts'));
 await runPrCvChungTests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
+const { runPrTuyenBamTests } = bocTep('prTuyenBam', await import('./prTuyenBam.tests.ts'));
+await runPrTuyenBamTests({ check, checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
 /* N126 ② (chủ SP 02/12): Mô tả / Kết quả có định dạng — ký hiệu nhẹ đọc / ghi lại, chữ trơn cho chuông, link an toàn. */
 const { runPrDinhDangTests } = bocTep('prDinhDang', await import('./prDinhDang.tests.ts'));
 await runPrDinhDangTests({ check, assert, conn } as any);
@@ -10204,6 +10206,9 @@ await runPrSosLopTests({ check, assert, conn, P } as any);
 /* L-1 (PTA 02/12): Kết quả PA — sổ nghĩa vụ ↔ Công việc cùng điều kiện `PA_NO_KET_QUA` (N46). */
 const { runPrKyKqPaTests } = bocTep('prKyKqPa', await import('./prKyKqPa.tests.ts'));
 await runPrKyKqPaTests({ check, assert, conn, P } as any);
+/* Lỗi cẩm nang 03/12 (#2606 lệch 12): ô chọn người — vai toàn hệ thống không ghi mã chi nhánh của việc. */
+const { runPrLoiBpxlHvTests } = bocTep('prLoiBpxlHv', await import('./prLoiBpxlHv.tests.ts'));
+await runPrLoiBpxlHvTests({ check, assert, conn, P } as any);
 /* Bảng vận hành (mockup v32, N122 · N123): số = sổ nghĩa vụ cùng hàm, vai người giữ, xếp tên Việt, quyền. */
 const { runPrBangVanHanhTests } = bocTep('prBangVanHanh', await import('./prBangVanHanh.tests.ts'));
 await runPrBangVanHanhTests({ check, assert, conn, P } as any);
@@ -10213,6 +10218,9 @@ await runPrHslMoRongTests({ check, assert } as any);
 /* GÓP Ý GV F (03/12): dời lượt MT kéo các lượt sau chưa có điểm (`doiSau`), N130 tất cả hoặc không, một Hoàn tác. */
 const { runPrDoiLuotSauTests } = bocTep('prDoiLuotSau', await import('./prDoiLuotSau.tests.ts'));
 await runPrDoiLuotSauTests({ check, assert, conn, P, classId } as any);
+/* Lỗi cẩm nang 03/12 (#2605–#2607): Tổng quan GĐCN = Head, Lead BPXL Phụ trách, Nhận thông tin, giờ họp, bộ demo. */
+const { runPrLoiBpxlTqTests } = bocTep('prLoiBpxlTq', await import('./prLoiBpxlTq.tests.ts'));
+await runPrLoiBpxlTqTests({ check, assert, conn, P } as any);
 /* GOPY-BG (góp ý GV 03/12, N80 · N128 ②): việc Bàn giao môn mở bảng môn của người ghi — ✓ theo môn mình. */
 const { runPrGopYBgTests } = bocTep('prGopYBg', await import('./prGopYBg.tests.ts'));
 await runPrGopYBgTests({ check, assert } as any);
