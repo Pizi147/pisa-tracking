@@ -1967,6 +1967,15 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .lt-the .lt-okn { flex: 1; min-width: 48px; width: auto; }
   .lt-the .lt-lam-n > .btn { min-height: 44px; }
 }
+/* Lỗi cẩm nang 03/12 (N108 ⑤): cùng ô Lịch thi mở tại chỗ ở đầu hồ sơ HV — không lề cột bảng; 375 xếp dọc như thẻ. */
+.ho-so-lich .lt-hop { margin-top: 8px; padding: 10px 14px 12px; border-bottom: 0; border-radius: 10px; }
+@media (max-width: 639px) {
+  .ho-so-lich .lt-hop { display: grid; gap: 8px; }
+  .ho-so-lich .lt-hop .field { height: 44px; }
+  .ho-so-lich .lt-hop-o { width: 100%; }
+  .ho-so-lich .lt-hop-noi { display: grid; gap: 4px; width: 100%; } .ho-so-lich .lt-hop-noi .field { width: 100%; }
+  .ho-so-lich .lt-hop-chan { width: 100%; margin: 0; } .ho-so-lich .lt-hop-chan > .btn { flex: 1; height: 44px; }
+}
 
 /* TL-GV (mockup v20 thiet-ke/v20/ti-le-gv.html, chủ SP duyệt #1496): ô điểm thi thật bấm được = hộp như ô số v19 (.os), chữ giữ màu so Target;
    bấm → hộp Tuần dạy (TuanDayGv.tsx; 375: sheet dưới). GV nhiều tuần nhất: nền nhạt + viền + đậm (không chỉ màu). */
