@@ -434,8 +434,8 @@
   .nhan-viec { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 4px; background: var(--accent-soft); color: var(--accent);
     font-size: 12px; font-weight: 700; white-space: nowrap; }
   .o-mo { width: 100%; display: grid; gap: 6px; }
-  .o-mo textarea, .o-mo input { width: 100%; border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent); }
-  .o-mo.loi textarea, .o-mo.loi input { border-color: var(--cs-bad) !important; box-shadow: 0 0 0 1px var(--cs-bad); }
+  .o-mo textarea, .o-mo input:not([type="checkbox"]) { width: 100%; border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent); }
+  .o-mo.loi textarea, .o-mo.loi input:not([type="checkbox"]) { border-color: var(--cs-bad) !important; box-shadow: 0 0 0 1px var(--cs-bad); }
   .o-mo .duoi-o { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--text-faint); }
   .o-mo .duoi-o .dem-chu { margin-left: auto; }
   .dem-chu { font-size: 12px; font-weight: 500; color: var(--text-faint); font-variant-numeric: tabular-nums; }

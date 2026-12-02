@@ -59,7 +59,7 @@ if (typeof document !== 'undefined') {
  * quá trần N35 / `chan`) → KHÔNG lưu, báo tại ô, chữ giữ. Lỗi lưu → chữ giữ, "⚠ Chưa lưu được … · Thử lại". Esc = bỏ thay đổi chưa lưu. Rời ô khi đã lưu → đóng ô
  * (`onDong`). Chữ chưa lưu báo panel (`useBaoDangSua`) — đóng panel / đổi việc hỏi "Bỏ chữ?" như mọi form.
  */
-export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder, chan = null, goiY, luu, onDong }: {
+export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder, chan = null, goiY, kem, luu, onDong }: {
   dau: string; toiThieu: number; toiDa: number; nhan: string;
   /** Ô một dòng (Enter = lưu + đóng). */
   mot?: boolean; placeholder?: string;
@@ -67,6 +67,8 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
   chan?: string | null;
   /** Dòng gợi ý khi chưa có gì để báo (vd "việc của bạn · hạn 16/09"). */
   goiY?: ReactNode;
+  /** Phần kèm dưới ô, cùng khung (vd tick "Dùng chung cho W2") — chuyển focus vào đây không đóng ô. */
+  kem?: ReactNode;
   luu: (v: string) => Promise<unknown>; onDong: () => void;
 }) {
   const bao = useContext(BaoLuuCase);
@@ -136,6 +138,7 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
           : <span>{goiY ?? t('Tự lưu khi ngừng gõ')}</span>}
         <span className={`dem-chu ${dai ? 'qua' : n > toiDa * 0.9 ? 'gan' : ''}`}>{n} / {toiDa}</span>
       </div>
+      {kem}
     </div>
   );
 }

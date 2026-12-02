@@ -1447,6 +1447,52 @@ export function apDungXinXoa(p: Principal, yc: { id: number; loai: string; doi_t
 }
 
 /**
+ * MO-TA-CHUNG (góp ý GV 03/12 A): Case MT KHÁC cùng lượt (cùng HV) do `owner` phụ trách, còn mở, không chờ Xác nhận Case S chấm chéo — kèm mô tả chính
+ * (`case_issues` primary đầu tiên). Một câu cho cả gợi ý (`caseDetail.moTaChung`) và ghi (`ghiMoTaChung`).
+ */
+const CASE_CUNG_LUOT = `SELECT sc.id, sc.topic, ci.id AS ci_id, ci.observation, ci.created_by
+    FROM sos_cases sc LEFT JOIN case_issues ci ON ci.id = (SELECT MIN(x.id) FROM case_issues x WHERE x.case_id = sc.id AND x.role = 'primary')
+   WHERE sc.attempt_id = ? AND sc.id != ? AND sc.owner_user_id = ? AND sc.status != 'done' AND sc.tam = 0
+     AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = sc.attempt_id AND s.skill = sc.topic AND s.cho_phu_trach_xem = 1)`;
+
+/**
+ * MO-TA-CHUNG: ghi cùng mô tả vào các Case tick "Dùng chung" — trong giao dịch của `suaCase`. Chỉ ghi Case CHƯA có mô tả, hoặc còn đúng bản chung
+ * trước đó của chính người này (ô tự lưu gõ tiếp cùng phiên); Case đã có mô tả khác / người khác sửa → giữ (không đè). Ghi xong Case tách hẳn
+ * (`created_by` = người ghi, như sửa riêng — nhận xét ô sau không đè, N8 ②). Nhóm: nhóm của Case chính còn hợp lệ với kỹ năng kia, không thì "Khác".
+ * Mỗi Case một dòng lịch sử + nhật ký `case.edit` (`dungChungTu`).
+ */
+function ghiMoTaChung(p: Principal, c: any, ids: unknown[], cu: string | null, moi: string, nhomChinh: string[], ct: string | null): void {
+  const conn = db();
+  const ma = [...new Set(ids.map(Number).filter((x) => Number.isInteger(x) && x > 0))].slice(0, 10);
+  if (!ma.length) return;
+  const rows = conn.prepare(`${CASE_CUNG_LUOT} AND sc.id IN (${ma.map(() => '?').join(',')})`).all(c.attempt_id, c.id, p.userId, ...ma) as any[];
+  const luc = nowIso();
+  const ls = conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?,?,?,?,?,?)`);
+  const moiTao: number[] = [];
+  for (const r of rows) {
+    const coChu = String(r.observation ?? '').trim();
+    if (coChu && !(cu && coChu === cu.trim() && r.created_by === p.userId)) continue;
+    if (coChu === moi) continue;
+    if (r.ci_id) {
+      conn.prepare('UPDATE case_issues SET observation = ?, created_by = ? WHERE id = ?').run(moi, p.userId, r.ci_id);
+      if (r.created_by == null) ls.run(r.id, 'mo_ta_nguon', 'nhan_xet', 'sua_rieng', p.userId, luc);
+    } else {
+      const hop = maNhomHopLe(r.topic, ct);
+      const nhom = nhomChinh.filter((x) => hop.has(x));
+      const ma0 = nhom[0] ?? issuesForTopic(r.topic, ct).find((i) => laKhac(i.code))?.code;
+      if (!ma0) continue;
+      addIssues(r.id, p.userId, { primaryCode: ma0, secondaryCodes: nhom.slice(1), observation: moi, topic: r.topic });
+      moiTao.push(r.id);
+    }
+    conn.prepare('UPDATE sos_cases SET updated_at = ? WHERE id = ?').run(luc, r.id);
+    ls.run(r.id, 'observation', coChu || null, moi, p.userId, luc);
+    writeAudit({ actorUserId: p.userId, action: 'case.edit', entityType: 'sos_case', entityId: r.id, entityLabel: caseTopicLabel(r.topic, ct),
+      before: { observation: coChu || null }, after: { observation: moi, dungChungTu: c.id } });
+  }
+  if (moiTao.length) dongBoTrangThaiCaseLo(moiTao);
+}
+
+/**
  * SỬA CASE (PR-LUI-a2, mockup mục 18): tên · mô tả · mức · nhóm nguyên nhân (+ Ghi rõ) · kỹ năng (chỉ khi Case CHƯA có PA). Luật nội dung chung
  * `kiemNoiDungCase` với Xác nhận Case. Mỗi ô đổi một dòng `sos_case_history` + nhật ký `case.edit`; không đổi gì thì không ghi.
  */
@@ -1457,6 +1503,8 @@ export function suaCase(p: Principal, caseId: number, input: {
   nhom?: unknown;
   /** SV-NX-CASE: `capNhatLuc` của Case lúc mở panel — khác bản đang có → 409 (không ghi đè im lặng); `undefined` = không so. */
   luc?: string | null;
+  /** MO-TA-CHUNG (góp ý GV 03/12 A): id Case MT khác cùng lượt của người lưu được tick "Dùng chung" — ghi cùng mô tả trong CÙNG giao dịch (`ghiMoTaChung`). */
+  dungChung?: unknown;
 }) {
   const conn = db();
   const c = loadCase(caseId);
@@ -1570,6 +1618,10 @@ export function suaCase(p: Principal, caseId: number, input: {
             entityType: 'sos_case', entityId: caseId, dedupKey: `case_giao:${caseId}` });
         }
       }
+    }
+    if (!chinh && nd.primaryCode) dongBoTrangThaiCase(caseId);
+    if (st.laMt && doiMoTa && nd.observation && Array.isArray(input.dungChung) && input.dungChung.length && c.attempt_id) {
+      ghiMoTaChung(p, c, input.dungChung, chinh?.observation ?? null, nd.observation, nhom ?? [nd.primaryCode].filter(Boolean) as string[], ct);
     }
     if (!chinh && nd.primaryCode) dongBoTrangThaiCase(caseId);
     writeAudit({ actorUserId: p.userId, action: 'case.edit', entityType: 'sos_case', entityId: caseId, entityLabel: caseTitleOf({ ...c, title: nd.tenGiua }),
@@ -2479,6 +2531,11 @@ export function caseDetail(p: Principal, caseId: number) {
     ? { nhanXet: (oS.comment ?? null) as string | null, nguoiCham: (oS.nguoi_cham ?? null) as string | null, luot: `MT${c.attempt_no}`, han: (c.han_xac_nhan ?? null) as string | null,
         coTheXacNhan: quyenPhuTrachS(p, c.attempt_class_id ?? null) }
     : null;
+  /* MO-TA-CHUNG (góp ý GV 03/12 A): Case MT chưa mô tả → Case khác cùng lượt của chính người xem, chưa mô tả — ô "Dùng chung cho {kỹ năng}". */
+  const moTaChung = c.attempt_kind === 'mock' && c.attempt_id && c.status !== 'done' && !c.tam && !String(chinhMt?.observation ?? '').trim()
+    ? (conn.prepare(CASE_CUNG_LUOT).all(c.attempt_id, caseId, p.userId) as any[]).filter((r) => !String(r.observation ?? '').trim())
+      .map((r) => ({ id: r.id as number, ten: caseTopicLabel(r.topic, ctCase) }))
+    : [];
   /* OV-12c (P5): Case MT — nguyên nhân theo TỪNG lượt (mốc mở / trượt lại ↔ nhận xét + nhóm của ô lượt đó, đọc sống từ ô): "MT1: … · MT2: …". */
   const nguyenNhanTheoLuot = (conn.prepare(
     `SELECT a.id AS attempt_id, a.attempt_no, s.comment, s.nhom_nguyen_nhan, s.nhan_xet_phu_trach FROM case_milestones m
@@ -2803,7 +2860,7 @@ export function caseDetail(p: Principal, caseId: number) {
     milestones: milestonesOf(caseId),
     /* Ngày demo, để giao diện so hạn mà không phải hỏi thêm một lần nữa. */
     today: demoToday(),
-    issues, interventions, followups, nguyenNhanTheoLuot, choXacNhanS,
+    issues, interventions, followups, nguyenNhanTheoLuot, choXacNhanS, moTaChung,
     /** Trạng thái Case từ SOS (rulebook v3): chờ xác định nguyên nhân, hạn `hanXacNhan` (5 ngày; Gấp / SOS 3: 3), lý do đóng `Không cần theo dõi`. */
     sos: sosSt,
     /** PR-SOS (S4-5): thẻ ĐANG CHỜ ở mức Case ("Không cần theo dõi") — Ngăn Case nhúng `TheYeuCau gon` cho Quản lý. */
