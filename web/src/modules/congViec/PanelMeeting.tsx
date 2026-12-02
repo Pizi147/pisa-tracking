@@ -84,16 +84,19 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   const xepMinh = minh?.meeting?.phan === 'xep_lich';
   const coHuy = xepMinh && !!minh?.meeting?.coTheHuy;
   const dauMenu = coHuy ? { ...dau, ghim: <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={[{ key: 'huy-hop', nhan: t('Huỷ họp…'), onChon: () => setHopHuy(true) }]} /> } : dau;
+  /* N137: bỏ khối Tuyến ở việc con → ghi chú của bước cha (GVCN xác nhận: họp vì sao) thành Mô tả việc con điền sẵn — không mất thông tin. */
+  const lyDoHop = tuyen?.buoc.find((b) => b.coNoiDung && b.noiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Trao đổi với PH'))?.noiDung ?? null;
   if (tuyen && minh) return (
     <KhungPanel hd="phoi-hop-sos" tieuDe={tieuDe} dau={dauMenu} onDong={onDong} chan={htMoi ? { huy: { nhan: t('Đóng'), onClick: onDong }, chinh: viecTiep } : chan}>
       <div className="flex flex-col gap-4 pt-4">
         {/* PTA 03/12: Ngày giờ họp là ô làm việc chính — ngay dưới khối đầu (trên Mô tả việc chính), khung viền rõ. */}
         <KhoiGiaoViec tenHv={it.studentName} g={minh} dat={datPhan} reload={reload} onDaDoi={onDaLam} thaoTac={xepMinh ? thaoTacXep : undefined}
           sauDau={htMoi && xepMinh ? <PhanMeeting g={minh} dat={datPhan} reload={reload} trongPanel huyNgoai={coHuy ? { mo: hopHuy, datMo: setHopHuy } : undefined}
-            chiNgayGio={(ngay, gio) => { ngayGio.current = { ngay, gio }; }} /> : undefined} />
+            chiNgayGio={(ngay, gio) => { ngayGio.current = { ngay, gio }; }} /> : undefined} dongCha moTaMacDinh={lyDoHop} />
         {/* Bước GVCN xác nhận (cha của hai phần) mở sẵn: nội dung gửi — họp vì sao. */}
         {/* Chủ SP 03/12: việc con không lặp khối "Việc chính" — giữ "Mô tả việc chính" gập + link "SOS · HV ›" đầu panel (mở việc chính để gia hạn / Hoàn thành). */}
-        <KhoiTuyen tuyen={tuyen} anCha moSan={(b) => b.coNoiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Trao đổi với PH')} />
+        {/* N137 (PTA 03/12): việc con của "SOS · HV" = việc đơn — không khối Tuyến (Tuyến ở panel việc chính, dòng "Phối hợp SOS · Xong a/b ›"). */}
+        {!minh.viecChinh && <KhoiTuyen tuyen={tuyen} anCha moSan={(b) => b.coNoiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Trao đổi với PH')} />}
         {/* Chủ SP 03/12: việc con SOS không dòng Phụ huynh / SĐT (hồ sơ HV vẫn có). */}
         {!htMoi && <PhanMeeting g={minh} dat={datPhan} reload={reload} trongPanel baoChan={setNutPhan} huyNgoai={coHuy ? { mo: hopHuy, datMo: setHopHuy } : undefined} />}
         <MucViecCon g={minh} onDoi={reload} />

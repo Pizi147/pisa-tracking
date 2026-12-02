@@ -11,7 +11,8 @@
 | TVV trao đổi PH về SOS (TVV) | … · Tuyến SOS · Việc con | như trên; BỎ Tuyến, BỎ Việc con rỗng | cap-sosbaoph-tvv-* |
 | Nhận thông tin (Head / BPXL) | bảng HV (đổi GV: Tuyến + bảng đổi) · Việc con | GIỮ bảng HV / bảng đổi GV · BỎ Tuyến (đổi GV) · BỎ Việc con rỗng | cap-nhantin-head-* |
 | Việc giao tay Vận hành (Head) | khối "Việc con · + Việc con" rỗng | BỎ khối rỗng; "Thêm việc con" vào ⋯ | cap-mgmt-head-*, sau-menu-mgmt-head-1440 |
-| Meeting / mọi việc nhiều bước (BPXL…) | Tuyến · Việc con rỗng | GIỮ Tuyến · BỎ Việc con rỗng (luật A áp chung) | cap-meeting-bpxl-1440 |
+| Xếp lịch họp / Kết quả meeting — việc con SOS (BPXL, PTA 03/12) | Tuyến SOS · Việc con rỗng | BỎ Tuyến (ghi chú bước GVCN xác nhận → Mô tả việc con điền sẵn) · THÊM "Phối hợp SOS · Xong a/b ›" · BỎ Việc con rỗng | cap-meeting-bpxl-1440, sau-meeting-bpxl-375 |
+| Việc nhiều bước khác (vi phạm, Case, khung việc…) | Tuyến · Việc con rỗng | GIỮ Tuyến · BỎ Việc con rỗng (luật A áp chung) | — |
 
 ## Thao tác TRƯỚC → SAU
 
@@ -28,4 +29,4 @@ Không mất thao tác. Chỉnh nhỏ: việc một tầng không việc con ghi
 ## Không làm / để sau
 - Panel Vận hành (MgmtTasksPage) vẫn ghi "Mô tả việc chính" (khối chữ riêng của Vận hành, ngoài khung chung) — đổi nhãn nếu PTA muốn.
 - TVV (người hỏi) sửa câu hỏi ở panel: TVV không có Công việc với việc này — sửa ở hồ sơ HV như cũ; quyền máy chủ đã mở cho đường Mô tả (phép kiểm).
-- `KhoiGiaoViec.tsx` trùng #2625 (đang mở) — gộp main lại sau khi #2625 merge.
+- Đã gộp main sau #2625: giữ bỏ dòng Phụ huynh / SĐT ở việc con SOS (ảnh cap-sos* chụp lại sau gộp).
