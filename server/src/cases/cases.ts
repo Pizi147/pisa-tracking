@@ -396,8 +396,12 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
 
 /** OV-13h (chủ SP 15/10): ai mở lại được — Quản lý trong phạm vi, hoặc ai hoàn thành được Case này (`canCloseCase`), không chỉ người đã đóng. */
 function coTheMoLaiCase(p: Principal, c: any): boolean {
-  return can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id }) || canCloseCase(p, c);
+  return can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id }) || canCloseCase(p, c)
+    || vuaLamTrongHanHoanTac(p, c.outcome_by, c.outcome_at);   // rà chặn cứng ③: GV cũ (N71) vừa ghi lần cuối → Case xong → chính họ Hoàn tác / Sửa được
 }
+/** Rà chặn cứng ③: `p` là người vừa làm (`ai`, lúc `luc`) và còn trong `HOAN_TAC_PHUT` — đường lui ngắn cho người không còn quyền theo vai (GV cũ N71). */
+const vuaLamTrongHanHoanTac = (p: Principal, ai: unknown, luc: unknown): boolean =>
+  ai === p.userId && typeof luc === 'string' && Date.now() - Date.parse(luc) <= HOAN_TAC_PHUT * 60_000;
 /** Khoá chống trùng của Case nếu được mở lại (null = Case song song / không khoá). */
 function chanMoLaiKhoa(c: any): string | null {
   return c.parallel ? null : caseDedupKey({ category: c.category ?? categoryOf(c.topic), studentId: c.eff_student_id, cycleId: c.eff_cycle_id });
@@ -4884,6 +4888,9 @@ export function hoanTacKetQua(p: Principal, followupId: number) {
       throw badRequest('Head đã duyệt đổi PA — nhờ Head Huỷ quyết định (Chờ duyệt › Đã quyết) rồi Hoàn tác.');   // PTA 03/12 (④b): lối lui = Head huỷ quyết định
     }
     const x = nguCanhSuaKetQua(p, followupId);
+    /* Rà #2600 (PTA): Hoàn tác = quyền ghi PA HIỆN TẠI (`kiemQuyenPa`) — hoặc người ghi lần đó còn trong `HOAN_TAC_PHUT` (GV cũ N71), hoặc người ghi / sửa được
+       Mini Test của lần cuối Bổ trợ miễn phí. GV cũ hết hạn N71 không hoàn tác lần ghi nhiều ngày trước. */
+    if (!vuaLamTrongHanHoanTac(p, x.chinh.observer_user_id, x.chinh.created_at) && !(x.mt && quyenGhiMiniTest(p, x.mt))) kiemQuyenPa(p, x.iv, x.c);
     if (x.chanDoi) throw badRequest(x.chanDoi);
     moLaiCaseXong(p, x.caseXong, 'Case đã hoàn thành — mở lại Case rồi hoàn tác kết quả PA?');   // RKC-2b
     if (x.the) chotYeuCau(conn, { loai: 'xin_y_kien', doiTuongLoai: 'intervention', doiTuongId: x.iv.id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Giáo viên hoàn tác kết quả' });
@@ -4981,7 +4988,8 @@ function daoKetQua(conn: any, p: Principal, x: NguCanhSua, khoaTep: string[]): v
 function suaChuKetQua(p: Principal, x: NguCanhSua, vao: VaoKetQua): void {
   const conn = db();
   const { chinh, iv } = x;
-  kiemQuyenPa(p, iv, x.c);   // cùng quyền như lúc ghi (đường đảo kiểm qua `updateResult`)
+  /* Cùng quyền như lúc ghi (đường đảo kiểm qua `updateResult`); rà chặn cứng ③: người ghi (GV cũ N71, PA đã khép) sửa chữ lần của mình trong `HOAN_TAC_PHUT`. */
+  if (!vuaLamTrongHanHoanTac(p, chinh.observer_user_id, chinh.created_at)) kiemQuyenPa(p, iv, x.c);
   const cu = laLanGhiCu(chinh, vao);   // OV-12h: lần ghi cũ (không số buổi) giữ như trước
   const vangKt = vao.ketThucVang === true;   // PTA 03/12: như `updateResult` — Kết thúc vì vắng: Nhận xét trống = lý do kết thúc
   const note = (vao.note ?? '').trim() || (vangKt ? String(vao.decisionNote ?? '').trim() : '');
