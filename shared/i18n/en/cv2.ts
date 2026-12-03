@@ -46,4 +46,5 @@ export const EN_CV_2 = {
   'chưa mô tả': 'not described yet',
   'Mở Case {kn} ›': 'Open {kn} case ›',
   'Case của {ten}': 'Cases of {ten}',
+  'Chỉ xem · {ai} hoặc Head làm': 'View only · {ai} or a Head acts',
 };

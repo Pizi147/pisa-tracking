@@ -5,6 +5,7 @@ import { ChipSos } from '../../ui/ChipSos.tsx';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { DauViecCongViec, KhungPanel, KhungTrongCot, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
+import { phimHangTab } from '../../ui/HangTab.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { URGENCY_LABEL, URGENCY_LEVELS, caseTopicsFor, chuPhuHuynh, duongHoSoHocVien, tenMon, tenMonNgan, tuanLich, viewTuMa, type DeadlineKind } from '@shared/domain/index.ts';
 import { XemCha, useXem } from '../../lib/quayLai.ts';
@@ -244,9 +245,9 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
             return <>
               {veSos ? <button type="button" className="sos-dong mt-3" onClick={veSos}>{than}</button> : <div className="sos-dong mt-3">{than}</div>}
               {cs.length > 1 && cs.some((c) => c.id === data.id) && (
-                <div className="kn-tabs" role="tablist" aria-label={t('Case của {ten}', { ten: tenHv ?? '' })}>
+                <div className="kn-tabs" role="tablist" aria-label={t('Case của {ten}', { ten: tenHv ?? '' })} onKeyDown={phimHangTab}>
                   {cs.map((c) => (
-                    <button key={c.id} type="button" role="tab" aria-selected={c.id === data.id} onClick={() => { if (c.id !== data.id) onDoiCase(c.id); }}>
+                    <button key={c.id} type="button" role="tab" aria-selected={c.id === data.id} tabIndex={c.id === data.id ? 0 : -1} onClick={() => { if (c.id !== data.id) onDoiCase(c.id); }}>
                       <b>{tenMon(data.chuongTrinh ?? null, c.kyNang)}</b><span>{chuTtCase(c.trangThai)}</span>
                     </button>
                   ))}

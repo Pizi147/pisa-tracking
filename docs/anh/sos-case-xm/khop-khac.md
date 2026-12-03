@@ -8,7 +8,8 @@ Luồng C (gop-y-gv-ghi-chu.md mục 1): GVCN mở việc chính SOS thấy Case
 | e1b | `KhoiCasePa` phần bung: dải `cs-diem` (Điểm · Kỳ vọng · **MT trước**) + Mô tả · Phương án · **Việc tiếp** (việc · người · hạn tô màu `ChipHan`) + "Mở Case ›" | cap-e1b-1440 · cap-e1b-375 | KHỚP. MT trước chỉ hiện khi lượt Mock liền trước có điểm kỹ năng đó (demo: MT1 chưa có điểm → không hiện; phép kiểm N91-14 ghi tạm điểm rồi so). Việc tiếp: bỏ phần mô tả PA sau ":" (đã có ở dòng Phương án) |
 | e2 | `NganCase` dòng `sos-dong` + hàng chip `.kn-tabs` (role tab) dưới dòng SOS | cap-e2-1440 · cap-e2-375 | KHỚP bố cục / màu (`.kn-tabs` v30). KHÁC có lý do: chữ chip = trạng thái một bộ N131 ④ ("Chờ mô tả Case", "Đang chạy"…) cùng khối Case & phương án, mockup ghi tên việc ("Mô tả Case", "Kết quả PA"); 5 kỹ năng → chip xuống hàng; 375: lưới 2 cột (không trượt ngang) |
 | e2 → SOS | dòng "SOS · Phối hợp ›" khi Case KHÔNG mở từ việc chính → panel việc chính THAY nội dung panel Case, "‹ {Case}" về Case | cap-e3-1440 · cap-e3-375 | KHỚP XM-4 ("đổi panel, ‹ về"). Trước: chuyển sang trang Công việc (người không có dòng việc chính, vd TVV / GV môn, không mở được) |
-| e3 | TVV (Phan Mai, vai 27) xem việc chính: khối Case chỉ đọc, không nút sửa | cap-e3-1440 · cap-e3-375 | KHỚP: chỉ xem (quyền máy chủ `coTheSua`) |
+| e3 | TVV (Phan Mai, vai 27) xem việc chính: khối Case chỉ đọc · KHÔNG nút "Đang làm" (máy chủ `chaSua` 403) · chân "Chỉ xem · {GVCN} hoặc Head làm" | cap-e3-1440 · cap-e3-375 | KHỚP (rà PTA 03/12: trước còn nút tròn "Đang làm" bị tắt + chân chỉ "Đóng") |
+| (sửa kèm, rà PTA) | Tuyến trong panel hẹp: tên bước + chi tiết xuống dòng (cột 6fr / 4fr), không cắt "Phối hợ…" / "xong kh…"; khung rộng vẫn một dòng | cap-e3-1440 | KHỚP: chữ đủ |
 | (sửa kèm) | cột Kỹ năng khối Case & phương án 158 px, tên không xuống dòng | cap-e1b · cap-e3 | "Writing Task 1 −0.5" một dòng (trước: "Writing / Task 1" hai dòng) |
 
 ## Thao tác TRƯỚC → SAU
@@ -33,3 +34,4 @@ Luồng C (gop-y-gv-ghi-chu.md mục 1): GVCN mở việc chính SOS thấy Case
 ## [XM] / để sau
 - Panel Case: dải "MT trước" vẫn lấy mốc Case liền trước (`diemCase`) — khối SOS lấy điểm lượt Mock liền trước (đề bài "điểm lượt trước"). Hai số trùng khi lượt trước có Case; panel Case không hiện khi lượt trước đạt. Đề xuất đổi panel Case cùng nguồn (PR nhỏ riêng).
 - Chuông / thông báo việc chính SOS vẫn mở trang Công việc (đường thông báo, không phải panel).
+- 375: nhãn "‹ Case Writing Task 1 · MT2" (≤ 40 % đầu panel, `KhungPanel` dùng chung) đẩy tên HV ở dòng phụ xuống hai dòng — sửa đầu panel chung ở PR riêng.
