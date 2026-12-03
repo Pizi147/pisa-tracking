@@ -1033,7 +1033,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
             boiCanh={[...(fGan ? [[t('Kết quả kỳ trước'), <><b className="font-semibold text-slate-300">{dich(outcomeLabelFor(fGan.outcome))}</b> · {tuanLich(fGan.observedOn, homNay)}</>] as [string, ReactNode]] : []), [t('Điểm'), ketQuaGanNhat(data)]]}
             pa={{
               id: iv.id, kind: iv.kind, description: iv.description ?? null, performer: iv.performer ?? null, performerUserId: iv.performerUserId ?? null,
-              actionDue: iv.actionDue ?? null, miniTestHan: iv.miniTestHan ?? null, cycleNo: iv.cycleNo ?? null,
+              actionDue: iv.actionDue ?? null, miniTestHan: iv.miniTestHan ?? null, miniTestTong: iv.miniTestTong ?? null, cycleNo: iv.cycleNo ?? null,
               batBuoc: !!iv.batBuoc, lanCuoi: !!iv.lanCuoi, gvCuCuoi: !!iv.gvCuCuoi, gvCuDongCase: !!iv.gvCuDongCase, mocChu: iv.mocChu ?? null, soBuoi: iv.soBuoi ?? null, daDay: iv.daDay ?? 0,
               laMacDinh: laPaMacDinh(iv), doiPaCho: iv.doiPa?.trangThai === 'cho', choXacNhan: !!iv.awaitingConfirmation,
               nhap: iv.nhapKetQua ?? null, mocQuyChe: iv.mocQuyChe ?? null,

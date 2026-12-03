@@ -41,6 +41,8 @@ export type PaCanCapNhat = {
   actionDue: string | null; cycleNo?: number | null;
   /** CV-LOI (CV-14): PA bổ trợ miễn phí còn chờ Mini Test — hạn của việc là hạn Mini Test (cùng dòng Công việc). */
   miniTestHan?: string | null;
+  /** c2d [XM-c2d-2]: tổng câu Mini Test bạn cùng lớp + lượt Final + kỹ năng ghi gần nhất — điền sẵn ô tổng, sửa được (null = chưa có, để trống). */
+  miniTestTong?: number | null;
   /** Tài khoản người làm hiện tại — giá trị đầu của ô người khi Điều chỉnh (Q15) và của "Người dạy tuần này". */
   performerUserId?: number | null;
   /** PR-SOS (T22, T63): PA theo quy chế · lần ghi này là "Kết quả cuối" · chữ mốc (`đến MT2 · W2 OCT`). */
@@ -100,7 +102,7 @@ function giaTriDau(pa: PaCanCapNhat, sua: SuaKetQua | undefined, homNay: string)
     nguoiDay: g ? nguoiCuaPa({ performerUserId: g.nguoiDay?.userId, performer: g.nguoiDay?.ten }) : goc.nguoi,
     tuan: g?.soBuoi != null ? String(g.soBuoi) : '1',
     /* N126 ㉓ / N131: Mini Test ở lần ghi cuối = số câu đúng / tổng (máy chủ tính %); sửa lần ghi cũ chỉ có % → ô câu trống. */
-    mtDung: g?.miniTest?.dung != null ? String(g.miniTest.dung) : '', mtTong: g?.miniTest?.tong != null ? String(g.miniTest.tong) : '', mtNgay: g?.miniTest?.ngay ?? homNay ?? '',
+    mtDung: g?.miniTest?.dung != null ? String(g.miniTest.dung) : '', mtTong: g?.miniTest?.tong != null ? String(g.miniTest.tong) : pa.miniTestTong != null ? String(pa.miniTestTong) : '', mtNgay: g?.miniTest?.ngay ?? homNay ?? '',
   };
 }
 
@@ -582,9 +584,15 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   const tieuDe = sua ? (lanCuoi ? t('Sửa kết quả cuối') : t('Sửa kết quả')) : lanCuoi ? t('Kết quả cuối') : tuanGhi.replace(/\b(W\d) ([A-Z]{3})\b/g, '$1\u00a0$2');   // mã tuần không tách dòng
 
   /* Khối Quyết định — PA Tutor đứng ngay sau Tiến triển (mockup Ⓣ1 R1.1), PA khác giữ chỗ cũ. */
+  /* N126 ㉔: câu quy chế / hậu quả vào ⓘ — c2d-xm: cạnh nhãn nó giải thích, không đứng trơ đầu hàng nút (375: một mình một dòng). Sửa: không có câu.
+     'mt' ô Mini Test (mockup v33 c2d) · 'qd' nhãn Quyết định · 'ngay' cuối dòng "Ghi ngày · Đổi" (lần cuối không Quyết định) · 'hang' đầu hàng nút (lần cuối Bổ trợ miễn phí không ô Mini Test — hiếm). */
+  const viTriI: 'mt' | 'qd' | 'ngay' | 'hang' | null = sua ? null : coMiniTest && !khongLamMt && !pa.gvCuCuoi ? 'mt' : !lanCuoi ? 'qd' : !coMiniTest ? 'ngay' : 'hang';
+  const nutQc = !sua && <DongQuyChe kieu="i" nhanQuyChe={!pa.gvCuCuoi} qc={quyCheGhiKetQua({ han: pa.actionDue ? ngan(pa.actionDue) : null, decision, deXuat,
+    lanCuoi, batBuoc: !!pa.batBuoc, ketThucSom, sapToi: sapToiHan, miniTest: coMiniTest || !!pa.miniTestHan, htCase: hoanThanhCase && ketThucPa ? htCase : undefined,
+    gvCu: !pa.gvCuCuoi ? undefined : pa.gvCuDongCase && outcome !== 'insufficient' ? 'case' : 'pa' })} />;
   const khoiQd = !lanCuoi && (
         <div {...o('quyet-dinh')} tabIndex={-1} className="flex flex-col gap-2 outline-none">
-          <span className="block text-[13px] font-semibold text-slate-300">{t('Quyết định')}<span aria-hidden className="text-bad"> *</span></span>
+          <span className="flex items-center gap-1 text-[13px] font-semibold text-slate-300"><span>{t('Quyết định')}<span aria-hidden className="text-bad"> *</span></span>{viTriI === 'qd' && nutQc}</span>
           {/* Chủ SP 14/11 (rà #1563): Quyết định giữ dáng nút đoạn như cũ. */}
           <BoLocDoan ariaLabel={t('Quyết định')} value={(trongDc ? 'adjust' : decision || '') as PlanDecision}
             muc={dsTren.map((d) => ({ key: d, nhan: dich(PLAN_DECISION_NGAN[d]) }))} onChange={chonQd} />
@@ -736,7 +744,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
           )}
           {coMiniTest && !khongLamMt && (
             <Hang2>
-              <Truong nhan={t('Mini Test')} batBuoc as="div" loi={loiCua('mt-dung') ?? loiCua('mt-tong')}>
+              <Truong nhan={t('Mini Test')} batBuoc as="div" nutI={viTriI === 'mt' ? nutQc : undefined} loi={loiCua('mt-dung') ?? loiCua('mt-tong')}>
                 <span className="flex flex-wrap items-center gap-2 text-sm text-slate-300">
                   <input className="field w-16 text-center tabular-nums" inputMode="numeric" aria-label={t('Số câu đúng')} {...o('mt-dung')} value={mtDung} onChange={(e) => setMtDung(e.target.value)} />
                   <span aria-hidden>/</span>
@@ -783,21 +791,22 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
               )}
             </div>
           )}
-          {coMiniTest && oNguoi && <ThemChiTiet tom={`${dich(nhanNguoiDay(pa.kind))}${nguoiDay && 'ten' in nguoiDay && nguoiDay.ten ? ' · ' + nguoiDay.ten : ''}`} mo={!!loiCua('nguoi-day')}>
-            <div className="min-w-[180px] flex-1">{oNguoi}</div>
+          {/* c2d (v33): Người dạy + Ngày ghi (ghi muộn) gập vào "Thêm chi tiết" — dòng "Ghi ngày · Đổi" dễ lẫn với ô Ngày làm Mini Test. */}
+          {coMiniTest && <ThemChiTiet tom={[oNguoi && `${dich(nhanNguoiDay(pa.kind))}${nguoiDay && 'ten' in nguoiDay && nguoiDay.ten ? ' · ' + nguoiDay.ten : ''}`,
+            on !== homNay && t('Ghi ngày {ngay}', { ngay: ngan(on) })].filter(Boolean).join(' · ') || t('Ngày ghi')} mo={!!loiCua('nguoi-day')}>
+            {oNguoi && <div className="min-w-[180px] flex-1">{oNguoi}</div>}
+            <div className="min-w-[180px] flex-1"><Truong nhan={t('Ngày ghi')}><ONgay kieu="ngay" value={on} onChange={setOn} toiDa={homNay} disabled={khoaLuaChon} /></Truong></div>
           </ThemChiTiet>}
           {/* Chủ SP 14/11 (rà #1563): Ngày ghi gọn — một dòng "Ghi ngày dd/mm · Đổi"; bấm Đổi mới mở ô ngày (ghi muộn). */}
-          {moNgay ? <Truong nhan={t('Ngày ghi')}><ONgay kieu="ngay" value={on} onChange={setOn} toiDa={homNay} disabled={khoaLuaChon} /></Truong> : (
+          {coMiniTest ? null : moNgay ? <Truong nhan={t('Ngày ghi')} nutI={viTriI === 'ngay' ? nutQc : undefined}><ONgay kieu="ngay" value={on} onChange={setOn} toiDa={homNay} disabled={khoaLuaChon} /></Truong> : (
             <p className="m-0 flex items-center gap-1.5 text-[13px] text-slate-400">
               <span>{t('Ghi ngày {ngay}', { ngay: ngan(on) })}</span>
               {!khoaLuaChon && <><span aria-hidden>·</span><NutChu onClick={() => setMoNgay(true)}>{t('Đổi')}</NutChu></>}
+              {viTriI === 'ngay' && nutQc}
             </p>
           )}
-          {/* GD-3 / GD-4b: dòng quy chế (mockup v21 K4c) ngay trên hàng nút — chân v3 để nút trong thân; câu đổi theo Quyết định (Q20–Q26). Sửa: không có câu. */}
-          {/* N126 ㉔: câu quy chế / hậu quả vào ⓘ đầu hàng nút (không dòng chữ riêng). */}
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-0.5">{!sua && <span className="mr-auto"><DongQuyChe kieu="i" nhanQuyChe={!pa.gvCuCuoi} qc={quyCheGhiKetQua({ han: pa.actionDue ? ngan(pa.actionDue) : null, decision, deXuat,
-            lanCuoi, batBuoc: !!pa.batBuoc, ketThucSom, sapToi: sapToiHan, miniTest: coMiniTest || !!pa.miniTestHan, htCase: hoanThanhCase && ketThucPa ? htCase : undefined,
-            gvCu: !pa.gvCuCuoi ? undefined : pa.gvCuDongCase && outcome !== 'insufficient' ? 'case' : 'pa' })} /></span>}<span className="flex flex-wrap items-center justify-end gap-2 max-sm:hidden"><NutDongPanel busy={busy} />{nutNhap}{nut}</span></div>
+          {/* c2d-xm: ⓘ đã về cạnh nhãn (`viTriI`) — hàng chỉ còn nút thì ẩn ở 375 (nút ở chân). */}
+          <div className={`flex flex-wrap items-center justify-end gap-2 pt-0.5 ${viTriI === 'hang' ? '' : 'max-sm:hidden'}`}>{viTriI === 'hang' && <span className="mr-auto">{nutQc}</span>}<span className="flex flex-wrap items-center justify-end gap-2 max-sm:hidden"><NutDongPanel busy={busy} />{nutNhap}{nut}</span></div>
         </CanLam>
       </div>
     </KhungPanel>
