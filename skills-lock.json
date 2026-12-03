@@ -1,11 +1,18 @@
 {
-  "version": 1,
   "skills": {
+    "ui-canvas": {
+      "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "computedHash": "425ab217139866253147c65d0e497fdec9bd319d02c7fa7a09e7311b751a9a0f",
+      "skillPath": "skills/ui-canvas/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    },
     "web-design-guidelines": {
-      "source": "vercel-labs/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/web-design-guidelines/SKILL.md",
-      "computedHash": "f3bc47f890f42a44db1007ab390709ec368e4b8c089baee6b0007182236ac474"
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
