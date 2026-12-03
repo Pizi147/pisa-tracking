@@ -12,7 +12,7 @@ import { BoiCanh, CanLam, NutChu, NutDongPanel, NutVaTiep, TrangThaiLuu, dauViec
 import { ONgay } from '../../ui/ONgay.tsx';
 import { BoLocDoan, ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { FormPa, KhoaNho, VachBuoi } from './FormPa.tsx';
+import { FormPa, KhoaNho, ThemChiTiet, VachBuoi } from './FormPa.tsx';
 import { FormDoiPa, useDoiPa } from './DoiPa.tsx';
 import type { DaLuuPanel } from '../../ui/KhuonViec.tsx';
 import { CHU_TOI_THIEU_CASE, CASE_OUTCOMES, CASE_OUTCOME_LABEL, nhanNguoiDay,
@@ -682,7 +682,8 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
           )}
           {!coBuoi && (coO || coNguoiDay(pa.kind)) && (
             <div className="flex flex-col gap-2.5">
-              {coO && coNguoiDay(pa.kind) ? <Hang2>{oBuoi}{oNguoi}</Hang2> : <>{oBuoi}{oNguoi}</>}
+              {/* Góp ý GV 03/12 c2d (v33): lần cuối Bổ trợ miễn phí — Người dạy (đã có từ PA) gập vào "Thêm chi tiết" dưới ô tick. */}
+              {coMiniTest ? oBuoi : coO && coNguoiDay(pa.kind) ? <Hang2>{oBuoi}{oNguoi}</Hang2> : <>{oBuoi}{oNguoi}</>}
               {dem && (
                 <div className="flex flex-wrap items-center gap-2.5 text-[13px] text-slate-300">
                   <VachBuoi da={dem.da} tong={dem.tong} tt={dem.tt} />
@@ -741,11 +742,12 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
                   <span aria-hidden>/</span>
                   <input className="field w-16 text-center tabular-nums" inputMode="numeric" aria-label={t('Tổng số câu')} {...o('mt-tong')} value={mtTong} onChange={(e) => setMtTong(e.target.value)} />
                   <span>{t('câu')}</span>
-                  {mtTi !== null && <span className={`ml-1 whitespace-nowrap font-bold tabular-nums ${mtTi >= nguongMiniTest(homNay) ? 'text-slate-100' : 'text-soon'}`} aria-live="polite">
-                    {chuPtMiniTest(mtTi)} %{mtTi < nguongMiniTest(homNay) && <span className="font-semibold"> · {t('dưới {n} %', { n: Math.round(nguongMiniTest(homNay) * 100) })}</span>}</span>}
+                  {/* c2d (v33): ô % luôn có chỗ — "– %" khi chưa đủ số, % tự tính khi gõ. */}
+                  <span className={`ml-1 whitespace-nowrap font-bold tabular-nums ${mtTi === null ? 'text-slate-400' : mtTi >= nguongMiniTest(homNay) ? 'text-slate-100' : 'text-soon'}`} aria-live="polite">
+                    {mtTi === null ? '– %' : <>{chuPtMiniTest(mtTi)} %{mtTi < nguongMiniTest(homNay) && <span className="font-semibold"> · {t('dưới {n} %', { n: Math.round(nguongMiniTest(homNay) * 100) })}</span>}</>}</span>
                 </span>
               </Truong>
-              <Truong nhan={t('Ngày làm Mini Test')} batBuoc loi={loiCua('mt-ngay')}>
+              <Truong nhan={t('Ngày làm')} batBuoc loi={loiCua('mt-ngay')}>
                 <ONgay kieu="ngay" value={mtNgay} onChange={setMtNgay} toiDa={homNay} />
               </Truong>
             </Hang2>
@@ -781,6 +783,9 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
               )}
             </div>
           )}
+          {coMiniTest && oNguoi && <ThemChiTiet tom={`${dich(nhanNguoiDay(pa.kind))}${nguoiDay && 'ten' in nguoiDay && nguoiDay.ten ? ' · ' + nguoiDay.ten : ''}`} mo={!!loiCua('nguoi-day')}>
+            <div className="min-w-[180px] flex-1">{oNguoi}</div>
+          </ThemChiTiet>}
           {/* Chủ SP 14/11 (rà #1563): Ngày ghi gọn — một dòng "Ghi ngày dd/mm · Đổi"; bấm Đổi mới mở ô ngày (ghi muộn). */}
           {moNgay ? <Truong nhan={t('Ngày ghi')}><ONgay kieu="ngay" value={on} onChange={setOn} toiDa={homNay} disabled={khoaLuaChon} /></Truong> : (
             <p className="m-0 flex items-center gap-1.5 text-[13px] text-slate-400">

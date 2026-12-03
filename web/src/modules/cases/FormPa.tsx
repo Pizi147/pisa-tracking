@@ -19,6 +19,18 @@ import { dich, t } from '@shared/i18n/index.ts';
  * Luật thuần (giá trị, lỗi, thân gửi) ở `shared/domain/paDongBo.ts`: `paMoi`, `loiFormPa`, `paPayload`, `thanSuaPa`.
  */
 
+/** Góp ý GV 03/12 (v33 c1 · c2d): ô ít dùng gập vào "Thêm chi tiết" — Xác nhận / Thêm PA và Kết quả cuối Bổ trợ miễn phí (Người dạy). `mo`: ô trong có lỗi → mở. */
+export function ThemChiTiet({ tom, mo, children }: { tom: string; mo?: boolean; children: ReactNode }) {
+  return (
+    <details className="them-ct group rounded-[10px] border" style={{ borderColor: 'var(--line)' }} open={mo || undefined}>
+      <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3.5 text-[13px] font-semibold text-slate-200 sm:min-h-[40px] [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="inline-block transition-transform group-open:rotate-90">›</span><span className="shrink-0 whitespace-nowrap">{t('Thêm chi tiết')}</span><span className="min-w-0 truncate font-normal text-slate-400">{tom}</span>
+      </summary>
+      <div className="flex flex-wrap items-start gap-3.5 px-3.5 pb-3 pt-1 max-sm:flex-col max-sm:items-stretch">{children}</div>
+    </details>
+  );
+}
+
 const tenLoai = (k: string) => INTERVENTION_KIND_LABEL[k as keyof typeof INTERVENTION_KIND_LABEL] ?? k;
 
 export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_THIEU_CASE, daDay = 0, ngay, luat, cuoi, phang, studentId, tienTo = '', xacNhan = false, phuNoiDung, kyNangMau }: {
@@ -118,15 +130,10 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
           {/* Góp ý GV 03/12 C (v33 c1 · c1f): Xác nhận PA — Bắt đầu một hàng; Người dạy / Số buổi (ít dùng) gập vào "Thêm chi tiết". */}
           {ngay && <div className="w-[200px] max-sm:w-full">{ngay}</div>}
           {(soBuoi || nguoi) && (
-            <details className="them-ct group rounded-[10px] border" style={{ borderColor: 'var(--line)' }}>
-              <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3.5 text-[13px] font-semibold text-slate-200 sm:min-h-[40px] [&::-webkit-details-marker]:hidden">
-                <span aria-hidden className="inline-block transition-transform group-open:rotate-90">›</span>{t('Thêm chi tiết')}<span className="font-normal text-slate-400">{[nguoi ? dich(nhanNguoi) : null, soBuoi ? t('Số buổi') : null].filter(Boolean).join(' · ')}</span>
-              </summary>
-              <div className="flex flex-wrap items-start gap-3.5 px-3.5 pb-3 pt-1 max-sm:flex-col max-sm:items-stretch">
-                {nguoi && <div className="min-w-[180px] flex-1">{nguoi}</div>}
-                {soBuoi && <div className="w-[140px] max-sm:w-full">{soBuoi}</div>}
-              </div>
-            </details>
+            <ThemChiTiet tom={[nguoi ? dich(nhanNguoi) : null, soBuoi ? t('Số buổi') : null].filter(Boolean).join(' · ')}>
+              {nguoi && <div className="min-w-[180px] flex-1">{nguoi}</div>}
+              {soBuoi && <div className="w-[140px] max-sm:w-full">{soBuoi}</div>}
+            </ThemChiTiet>
           )}
         </> : (soBuoi || nguoi || ngay) && (
           <div className="flex flex-wrap items-start gap-3.5 max-sm:flex-col max-sm:items-stretch">
