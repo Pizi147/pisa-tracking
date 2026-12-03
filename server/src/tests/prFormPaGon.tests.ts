@@ -10,6 +10,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 export async function runPrFormPaGonTests(t: YThucTestKit) {
   const { check, assert } = t as any;
   const d: any = await import('../../../shared/domain/index.ts');
+  const mt: any = await import('../../../web/src/modules/cases/miniTestCau.ts');
   console.log('\nFORM-PA-GON · Xác nhận PA gọn');
 
   check('FPG-1 · câu mẫu Nội dung theo loại PA: Tutor / Tự học / Tăng cường có mẫu đủ ≥ 8 ký tự, lưu thẳng được; loại khác trống', () => {
@@ -53,5 +54,19 @@ export async function runPrFormPaGonTests(t: YThucTestKit) {
     assert(/<details className="group rounded-\[10px\] border"[^>]*open=\{coGi \|\| undefined\}/.test(bt) && bt.includes("t('Đánh giá tutor')"), 'Đánh giá tutor gập');
     const cn = readFileSync(join(goc, 'CapNhatTuan.tsx'), 'utf8');
     assert(cn.includes("useState<PlanDecision | ''>(g?.decision ?? (pa.lanCuoi ? '' : 'keep'))"), 'Quyết định mặc định Giữ nguyên');
+  });
+
+  check('FPG-5 · c2d Kết quả cuối Bổ trợ miễn phí: % Mini Test tự tính; tick "hoàn thành Case" tự bật từ đúng ngưỡng (70 % = bật, 69 % / tổng trống = tắt); Người dạy gập "Thêm chi tiết"', () => {
+    const nguong = d.nguongMiniTest(null);
+    assert(Math.abs(nguong - 0.7) < 1e-9, `ngưỡng chung Mini Test 70 % (đang ${nguong})`);
+    const bat = (dung: string, tong: string) => d.hoanThanhCaseBatSan({ ketThuc: true, outcome: 'partial', boTroMienPhi: true, mtTyLe: mt.tyLeMiniTest(dung, tong), mtNgay: null });
+    assert(mt.tyLeMiniTest('14', '20') === 0.7 && mt.chuPtMiniTest(0.7) === '70', '14 / 20 → 70 %');
+    assert(bat('14', '20') === true && bat('7', '10') === true && bat('21', '30') === true && bat('70', '100') === true, 'đúng 70 % → bật');
+    assert(bat('69', '100') === false && bat('13', '20') === false, '69 % / 65 % → tắt');
+    assert(mt.tyLeMiniTest('14', '') === null && bat('14', '') === false && bat('', '20') === false, 'tổng / đúng trống → không %, tắt');
+    assert(mt.tyLeMiniTest('21', '20') === null && mt.tyLeMiniTest('5', '0') === null, 'đúng > tổng, tổng 0 → không %');
+    const cn = readFileSync(join(process.cwd(), 'web/src/modules/cases/CapNhatTuan.tsx'), 'utf8');
+    assert(/coMiniTest && oNguoi \? <ThemChiTiet/.test(cn), 'lần cuối Bổ trợ miễn phí: Người dạy vào "Thêm chi tiết"');
+    assert(cn.includes("mtNgay: g?.miniTest?.ngay ?? homNay"), 'Ngày làm = hôm nay');
   });
 }

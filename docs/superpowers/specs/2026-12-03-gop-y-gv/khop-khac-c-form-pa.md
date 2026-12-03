@@ -20,7 +20,7 @@ Phần **E** (khối Case & PA trong việc chính SOS, dòng "SOS n · Phối h
 | c2: Quyết định chọn sẵn Giữ nguyên | sẵn có (`CapNhatTuan` `decision` mặc định `keep`) | KHỚP (XM-2) |
 | c2: Buổi đã học "a / b dự kiến", Tutor từ kỳ trước, + Tutor khác | sẵn có (TU2–TU5) | GIỮ |
 | c3: mục Phương án — dòng mở đầu "Xác nhận PA" / "Thêm PA" / "Chọn PA" (đậm) | `DanhSachViec` `OChiTiet` `.cv-viec` | KHỚP |
-| c2d: Bổ trợ miễn phí lần cuối (Mini Test %, tick tự bật ≥ 70 %) | — | CHƯA — PR sau nếu PTA muốn (ghi Việc để sau) |
+| c2d: Bổ trợ miễn phí lần cuối (Mini Test %, tick tự bật ≥ 70 %) | xem `khop-khac-c2d-bo-tro.md` | PR riêng (c2d) |
 
 ## Thao tác TRƯỚC → SAU
 
@@ -36,5 +36,5 @@ Phần **E** (khối Case & PA trong việc chính SOS, dòng "SOS n · Phối h
 Không mất thao tác nào.
 
 ## [XM] / để sau
-- c2d (Bổ trợ miễn phí lần cuối gọn) chưa làm — đề xuất PR riêng.
+- c2d (Bổ trợ miễn phí lần cuối gọn): PR riêng — `khop-khac-c2d-bo-tro.md`.
 - Ảnh cặp mockup v33 | web (dev server, GVCN, 03/12): c1 (lô 4 HV — web Xác nhận PA ở Công việc luôn là lô, nên c1 và c1f cùng một ảnh), c1g, c2, c3 1440 tối, g1 375 tối. Cổng: 18 / 19 dòng truy vết KHỚP (≈ 95 %). KHÁC còn lại: 375 lô — ⋯ thao tác phụ nằm dưới form (panel lô không có ⋯ đầu, đã ghi c1e). Sửa sau ảnh: Case gập cả Thêm PA, khung "Thêm chi tiết", nhãn "mẫu · sửa được" không ngắt dòng (375).
