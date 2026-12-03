@@ -46,6 +46,13 @@ const gom = <T extends { case_id: number }>(rows: T[]) => {
   return m;
 };
 
+/** Việc tiếp của Case kèm người làm (người của PA việc đó, việc mức Case thì người giữ Case) + quá hạn — MỘT hàm cho HV & Lớp (`tomTatCase`) và việc chính SOS (XM #2660 e1b). */
+export type ViecTiepNguoi = { chu: string; han: string | null; loaiHan: string | null; quaHan: boolean; nguoi: string | null };
+export const viecTiepNguoi = (x: CaseChiTiet, nguoiGiuCase: string | null, homNay: string): ViecTiepNguoi | null => x.viecTiep
+  ? { chu: x.viecTiep.chu, han: x.viecTiep.han, loaiHan: x.viecTiep.loaiHan, quaHan: !!x.viecTiep.han && x.viecTiep.han < homNay,
+    nguoi: (x.viecTiep.paId != null ? x.pas.find((p) => p.id === x.viecTiep!.paId)?.nguoi : null) ?? nguoiGiuCase ?? null }
+  : null;
+
 export function chiTietCaseMo(cases: readonly MappedCase[]): Map<number, CaseChiTiet> {
   const out = new Map<number, CaseChiTiet>();
   const ds = cases.filter((c) => c.studentId !== null);

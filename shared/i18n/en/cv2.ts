@@ -45,4 +45,5 @@ export const EN_CV_2 = {
   '{n} kỹ năng': '{n} skills',
   'chưa mô tả': 'not described yet',
   'Mở Case {kn} ›': 'Open {kn} case ›',
+  'Case của {ten}': 'Cases of {ten}',
 };

@@ -99,7 +99,9 @@ export type Tuyen = {
 };
 /** E1 (mockup v33 e1): Case của lượt theo kỹ năng — khớp `CaseLuot` ở `server/src/yThuc/sosCha.ts`. */
 export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null; pa: string | null;
-  trangThai: 'cho_mo_ta' | 'cho_xac_nhan' | 'dang' | 'xong' };
+  trangThai: 'cho_mo_ta' | 'cho_xac_nhan' | 'dang' | 'xong';
+  /** XM #2660 (e1b): "MT trước" = điểm cùng kỹ năng ở lượt Mock liền trước. */ truoc: number | null;
+  /** XM #2660 (e1b): việc kế · người · hạn (chỉ panel việc chính). */ viecTiep?: { chu: string; han: string | null; loaiHan: string | null; quaHan: boolean; nguoi: string | null } | null };
 /** N91 (máy chủ `yThuc/sosCha.ts`). */
 export type ChaSos = {
   /** E1: chỉ khi panel việc chính + người xem được Case. */ cases?: CaseLuot[];

@@ -17,7 +17,7 @@ import { metricSet } from '../worklist/metrics.ts';
 import { latestAttempts, type AttemptEval } from '../worklist/danhGia.ts';
 import { lopCuaTap } from '../worklist/chuongTrinh.ts';
 import { listCases, type MappedCase } from '../cases/cases.ts';
-import { chiTietCaseMo } from '../cases/caseLop.ts';
+import { chiTietCaseMo, viecTiepNguoi } from '../cases/caseLop.ts';
 import { xuLyCaseMany } from '../cases/sosState.ts';
 import { emTheoTvv, phamViTrang } from './hocVienLop.ts';
 import { standingFor } from '../students/standing.ts';
@@ -67,8 +67,7 @@ export function tomTatCase(cases: readonly MappedCase[]): Map<number, CaseTomTat
       pa: x.pas.map((p) => ({ id: p.id, ten: tenPaGon(p.ten), nguoi: p.nguoi, choXacNhan: p.choXacNhan, xong: p.xong })),
       ketQua: c.lastOutcome ? outcomeLabelFor(c.lastOutcome) : null, ketQuaNgay: c.lastOutcomeOn,
       nhom: NHOM_THEO_COT[xl.get(c.id)?.cot ?? 'choDuyet'], trangThai: x.trangThai.chu,
-      viecTiep: x.viecTiep ? { chu: x.viecTiep.chu, han: x.viecTiep.han, loaiHan: x.viecTiep.loaiHan, quaHan: !!x.viecTiep.han && x.viecTiep.han < homNay,
-        nguoi: (x.viecTiep.paId != null ? x.pas.find((p) => p.id === x.viecTiep!.paId)?.nguoi : null) ?? c.ownerName ?? null } : null,
+      viecTiep: viecTiepNguoi(x, c.ownerName ?? null, homNay),
       attemptId: c.attemptId, attemptNo: c.attemptNo, done: c.status === 'done',
     });
   }

@@ -4,7 +4,7 @@ import { taiTruoc, useApi } from '../../lib/useApi.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
-import { DauViecCongViec, KhungPanel, KhungTrongCot } from '../../ui/KhungPanel.tsx';
+import { DauViecCongViec, KhungPanel, KhungTrongCot, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { URGENCY_LABEL, URGENCY_LEVELS, caseTopicsFor, chuPhuHuynh, duongHoSoHocVien, tenMon, tenMonNgan, tuanLich, viewTuMa, type DeadlineKind } from '@shared/domain/index.ts';
 import { XemCha, useXem } from '../../lib/quayLai.ts';
@@ -17,6 +17,9 @@ import { NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { NhanTamDung } from '../cases/SkillBoard.tsx';
 import { ViecVuaLuu, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
 import { MenuPaDau } from '../yThuc/CaseSosControls.tsx';
+import { chuTtCase } from '../congViec/KhoiCasePa.tsx';
+import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
+import type { WorkItem } from '../worklist/WorkList.tsx';
 import { dich as dichChu, t } from '@shared/i18n/index.ts';
 
 export type { ViewCase };
@@ -29,12 +32,31 @@ export type { ViewCase };
  */
 export type DaXoaCase = { thungRacId: number | null; ten: string; soPa: number };
 
-export function NganCase(p: Parameters<typeof ThanNganCase>[0]) {
-  /* Đổi Case khi panel còn mở (thông báo, đổi `?case=`) → dựng lại — form, chữ của Case trước không mang sang Case sau. */
-  return <ThanNganCase key={p.caseId} {...p} />;
+type MoSos = { attemptId: number; studentId: number; ten: string; nhan: string };
+export function NganCase(p: Omit<Parameters<typeof ThanNganCase>[0], 'onDoiCase' | 'onMoSos'>) {
+  /* XM #2660 (mockup v33 e2): chip kỹ năng đổi Case NGAY trong panel; dòng "SOS · Phối hợp ›" (Case không mở từ việc chính) mở việc chính TẠI CHỖ thay nội dung panel,
+     "‹ {Case}" về Case — mọi nơi mở Case (hồ sơ HV, hồ sơ lớp, Theo dõi, chuông…) không chuyển trang. Nơi mở đổi `caseId` → bỏ lựa chọn cũ. */
+  const [goc, setGoc] = useState(p.caseId);
+  const [doi, setDoi] = useState<number | null>(null);
+  const [sos, setSos] = useState<MoSos | null>(null);
+  if (goc !== p.caseId) { setGoc(p.caseId); setDoi(null); setSos(null); }
+  if (sos) {
+    const it = { key: `sos_cha:${sos.attemptId}`, group: 'phoi_hop_sos', attemptId: sos.attemptId, tieuDe: `SOS · ${sos.ten}`, studentId: sos.studentId, studentName: sos.ten,
+      classId: null, classCode: p.lop ?? null, due: null, mine: false, ownerId: null, owner: null, urgency: 'normal' } as unknown as WorkItem;
+    return (
+      <XemCha.Provider value={null}><QuayLaiPanel.Provider value={{ nhan: sos.nhan, onClick: () => setSos(null) }}>
+        {/* "Mở Case ›" trong khối Case & phương án: view Case của chính panel việc (‹ về SOS), như ở Công việc. */}
+        <PanelViec it={it} onDong={p.onClose} onDaLam={() => p.onChanged?.()} onTiep={null} />
+      </QuayLaiPanel.Provider></XemCha.Provider>
+    );
+  }
+  /* Đổi Case khi panel còn mở (thông báo, đổi `?case=`, chip kỹ năng) → dựng lại — form, chữ của Case trước không mang sang Case sau. Case đổi bằng chip mở ở chặng Case (không mang việc / PA của Case gốc). */
+  const khac = doi !== null && doi !== p.caseId;
+  return <ThanNganCase key={doi ?? p.caseId} {...p} {...(khac ? { caseId: doi, viec: undefined, paId: null, paViec: null, viecBanDau: { loai: 'case' } as ViewCase, kyNangTiep: null } : {})}
+    onDoiCase={(id) => setDoi(id === p.caseId ? null : id)} onMoSos={setSos} />;
 }
 
-function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, lop, onClose, onChanged, onDoiChu, onDaXoa, veNguon, onTiep, kyNangTiep = null, anPhuTrach = false, tuSos = false }: {
+function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, lop, onClose, onChanged, onDoiChu, onDaXoa, veNguon, onTiep, kyNangTiep = null, anPhuTrach = false, tuSos = false, onDoiCase, onMoSos }: {
   /** U03 A2: Case kỹ năng kế của em — Ghi kết quả có "Lưu · kỹ năng tiếp ›". */
   kyNangTiep?: { ten: string; di: () => void; /** GD-20c: chữ nút gộp riêng ("Lưu · về lưới"), mặc định "Lưu · kỹ năng tiếp ›". */ chu?: string } | null;
   /** Giữ chữ ký cũ (nơi gọi chưa đổi) — nút việc ở dòng tóm tắt cột hồ sơ HV; panel v16 không còn nút việc riêng ở chân. */
@@ -56,6 +78,10 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   anPhuTrach?: boolean;
   /** E2: mở từ chính việc chính SOS (‹ về SOS) — bấm dòng "SOS · Phối hợp" = về việc chính (không mở lại). */
   tuSos?: boolean;
+  /** XM #2660 (e2): chip kỹ năng → đổi Case trong panel (`NganCase` giữ). */
+  onDoiCase: (caseId: number) => void;
+  /** XM #2660 (e2): dòng "SOS · Phối hợp ›" khi không mở từ việc chính → việc chính tại chỗ (`NganCase` giữ, ‹ về Case). */
+  onMoSos: (x: MoSos) => void;
 }) {
   const { homNay } = useNgayNghiepVu();
   const vai = useSession().session?.roles ?? [];
@@ -211,8 +237,22 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
               <span className="sd-ph">{t('Phối hợp')} · {t('Xong')} <b className="so">{s.xong}/{s.tong}</b></span>
               <svg className="h-3 w-3" viewBox="0 0 12 12" aria-hidden><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
             </>;
-            return tuSos && veNguon ? <button type="button" className="sos-dong mt-3" onClick={veNguon.onClick}>{than}</button>
-              : <Link className="sos-dong mt-3" to={`/cong-viec?viec=${encodeURIComponent(`sos_cha:${s.attemptId}`)}`}>{than}</Link>;
+            const veSos = tuSos && veNguon ? veNguon.onClick
+              : em ? () => onMoSos({ attemptId: s.attemptId, studentId: em.id, ten: em.ten, nhan: tenViec && tenHv ? `${tenViec} · ${tenHv}` : tenCase }) : null;
+            /* XM #2660 (e2, v30 `.kn-tabs`): Case của lượt SOS theo kỹ năng — đổi Case ngay trong panel; chữ trạng thái một bộ với khối Case & phương án (N131 ④). */
+            const cs = s.cases ?? [];
+            return <>
+              {veSos ? <button type="button" className="sos-dong mt-3" onClick={veSos}>{than}</button> : <div className="sos-dong mt-3">{than}</div>}
+              {cs.length > 1 && cs.some((c) => c.id === data.id) && (
+                <div className="kn-tabs" role="tablist" aria-label={t('Case của {ten}', { ten: tenHv ?? '' })}>
+                  {cs.map((c) => (
+                    <button key={c.id} type="button" role="tab" aria-selected={c.id === data.id} onClick={() => { if (c.id !== data.id) onDoiCase(c.id); }}>
+                      <b>{tenMon(data.chuongTrinh ?? null, c.kyNang)}</b><span>{chuTtCase(c.trangThai)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>;
           })() }}
             hanhDong={trongCot ? null : { hd, xong: () => setHd(null), baoKtd: setCoKtd }}
             onDaXoaCase={(x) => { if (onDaXoa) onDaXoa(x); else setDaXoa(x); onChanged?.(); }} />
