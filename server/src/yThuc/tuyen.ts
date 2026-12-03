@@ -32,6 +32,8 @@ import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
 import { HOAT_DONG_O } from '../worklist/hieuLuc.ts';
 import { chaCuaLuot, type ChaSos } from './sosCha.ts';
+import { listCases } from '../cases/cases.ts';
+import { chiTietCaseMo, viecTiepNguoi } from '../cases/caseLop.ts';
 
 /* LPB-0 (N73 ④, 4.7): + `chuyen_lop` khoá = id lệnh chuyển lớp (một em) · `doi_gv` khoá = id việc Nhận thông tin · Đổi GV (một lần lưu × lớp — không em). */
 export const LOAI_TUYEN = ['vi_pham', 'phoi_hop', 'tinh_hinh', 'cap_bac', 'chuyen_lop', 'doi_gv'] as const;
@@ -752,6 +754,14 @@ const kemCha = (p: Principal, t: Tuyen): Tuyen => {
   /* E1 (mockup v33 e1): khối Case & phương án — CÙNG câu việc chính; chỉ người xem được Case của HV (cùng quyền `kiemXemCase`). */
   const kemCase = !!t.em && can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { studentId: t.em.id });
   const cha = chaCuaLuot([Number(t.khoa)], p, { kemCase }).get(Number(t.khoa)) ?? null;
+  /* XM #2660 (e1b, XM-5): "Việc tiếp · người · hạn" của từng Case — CÙNG lần gọi panel (không gọi theo dòng); lô `chiTietCaseMo` (số câu cố định, cùng luật việc tiếp
+     với HV & Lớp / hồ sơ lớp) trên Case trong phạm vi người xem (`listCases`, bộ nhớ phạm vi của request). */
+  if (cha?.cases?.length && t.em) {
+    const ids = new Set(cha.cases.map((c) => c.id));
+    const ds = listCases(p, { studentId: t.em.id }).rows.filter((c) => ids.has(c.id));
+    const ct = chiTietCaseMo(ds); const giu = new Map(ds.map((c) => [c.id, c.ownerName ?? null])); const hn = demoToday();
+    cha.cases = cha.cases.map((c) => { const x = ct.get(c.id); return { ...c, viecTiep: x ? viecTiepNguoi(x, giu.get(c.id) ?? null, hn) : null }; });
+  }
   return cha ? { ...t, cha, xong: cha.conTong - cha.conMo, tong: cha.conTong } : { ...t, cha: null };
 };
 

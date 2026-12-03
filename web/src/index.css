@@ -2346,7 +2346,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cpa-dau[aria-expanded='true'] .chev { transform: rotate(-90deg); }
   .cpa-dau h4 { margin: 0; font-size: 14px; font-weight: 700; color: var(--text); }
   .cpa-dau > span { font-size: 13px; }
-  .cpa-cot, .cp-h { display: grid; grid-template-columns: minmax(118px, 1fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(150px, 1.3fr) 20px; align-items: center; column-gap: 12px; padding: 0 14px; }
+  .cpa-cot, .cp-h { display: grid; grid-template-columns: minmax(158px, 1fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(150px, 1.3fr) 20px; align-items: center; column-gap: 12px; padding: 0 14px; }
   .cpa-cot { min-height: 30px; font-size: 12px; font-weight: 600; color: var(--text-faint); border-bottom: 1px solid var(--line); }
   .cp-h { min-height: 48px; font-size: 14px; color: var(--text); cursor: pointer; border-top: 1px solid var(--line); }
   .cpa-cot + div > .cp-h { border-top: 0; }
@@ -2355,7 +2355,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cp-h .chev { width: 12px; height: 12px; justify-self: end; transform: rotate(90deg); color: var(--text-faint); }
   .cp-h.mo .chev { transform: rotate(-90deg); }
   .cp-kn { display: flex; align-items: baseline; gap: 8px; }
-  .cp-kn b { font-weight: 600; }
+  .cp-kn b { font-weight: 600; white-space: nowrap; }   /* "Writing Task 1 −0.5" một dòng (XM #2660) */
   .cp-kn .so { font-size: 13px; font-variant-numeric: tabular-nums; }
   .cp-kn .chua { color: var(--danger); }
   .cp-case { color: var(--text-dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2367,6 +2367,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cp-dau.tt-dang { background: var(--accent); }
   svg.cp-dau { width: 14px; height: 14px; fill: none; stroke: var(--ok); stroke-width: 2.6; }
   .cp-ct { display: grid; gap: 10px; padding: 4px 14px 14px; background: var(--accent-soft); }
+  .cp-ct .cs-diem { --cs-bad: rgb(var(--bad-rgb)); }
   .cp-kv { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 12px; font-size: 14px; }
   .cp-kv .lb { font-size: 12px; font-weight: 600; color: var(--text-faint); padding-top: 2px; }
   .cp-kv .cp-so { font-variant-numeric: tabular-nums; }
@@ -2385,6 +2386,15 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .sos-dong:hover { border-color: var(--accent); }
   .sos-dong .sd-ph { margin-left: auto; color: var(--text); font-weight: 600; }
   .sos-dong .so { font-variant-numeric: tabular-nums; }
+  /* XM #2660 (mockup v33 e2 · v30 `.kn-tabs`): Case của lượt SOS theo kỹ năng — bấm đổi Case ngay trong panel; chữ trạng thái + dấu nhìn cùng khối Case & phương án. */
+  .kn-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .kn-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: none;
+    font-size: 13px; font-weight: 500; color: var(--text-dim); cursor: pointer; }
+  .kn-tabs button b { font-weight: 600; color: var(--text); }
+  .kn-tabs button:hover { border-color: var(--accent); }
+  .kn-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .kn-tabs button[aria-selected='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+  @media (max-width: 639px) { .kn-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .kn-tabs button { flex-wrap: wrap; column-gap: 6px; min-height: 44px; padding: 4px 10px; text-align: left; } }
   .cvA-cq { container-type: inline-size; }
   .cvA { display: grid; grid-template-columns: minmax(max-content, 3fr) minmax(max-content, 5fr) minmax(0, 5fr) max-content; column-gap: 20px; row-gap: 12px; }
   .cvA.co-pt { grid-template-columns: minmax(max-content, 3fr) minmax(max-content, 5fr) minmax(0, 5fr) minmax(0, 5fr) max-content; }
@@ -2804,7 +2814,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
 .tn-dau .phai { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: none; }
 .tn-dau .tien { font-size: 13px; font-weight: 500; color: var(--text-dim); white-space: nowrap; margin-right: 2px; }
 .tn-dau .tien b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
-.tn-ds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 34px minmax(max-content,5fr) minmax(0,5fr) minmax(max-content,3fr) max-content 32px; column-gap: 12px;
+.tn-ds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 34px minmax(min-content,6fr) minmax(min-content,4fr) minmax(max-content,3fr) max-content 32px; column-gap: 12px;
   border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .tn-ds > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: 12px; align-items: center; position: relative; min-height: 36px; padding: 0; font-size: 14px; }
 .tn-ds > li > * { min-width: 0; }
@@ -2821,13 +2831,15 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
 .tb.bo .tb-dau svg { stroke: var(--text-faint); }
 .tb.tam .tb-dau { border-color: rgb(var(--soon-line-rgb)); background: rgb(var(--soon-bg-rgb)); border-radius: 4px; }
 .tb.tam .tb-dau svg { stroke: rgb(var(--soon-rgb)); }
-.tb-ten { font-weight: 500; color: var(--text); white-space: nowrap; }
+/* XM #2660 (PTA rà e3): panel hẹp (~600 px ở 1440) — tên bước + chi tiết xuống dòng thay vì cắt "…"; khung rộng vẫn một dòng (6fr / 4fr dư chỗ). */
+.tb-ten { font-weight: 500; color: var(--text); line-height: 1.35; }
+.tn-ds > li.tb { padding-block: 4px; }
 /* CV-2 (N95): tên bước bấm được = mở panel của việc đó (nổi trên lớp phủ bung dòng). */
 .tb-lk { position: relative; z-index: 3;   /* KC-3: trên lớp phủ bấm-cả-dòng của ˅ (`.tb-mo::after` z 2) — tên bước bấm được bằng chuột */ padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 .tb-lk { padding-block: 2px; min-height: 24px; }   /* KC-3 (critique P2-3, WCAG 2.5.8): vùng bấm tên bước ≥ 24 px */
 .tb-lk:hover { color: var(--accent); text-decoration-color: currentColor; }
 .tb-lk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-.tb-ct { color: var(--text-dim); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-ct { color: var(--text-dim); font-size: 13px; line-height: 1.35; }
 .tb-ng { color: var(--text-dim); white-space: nowrap; }
 .tb-ngay { justify-self: end; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-dim); white-space: nowrap; }
 .tb-ngay.gan { color: rgb(var(--soon-rgb)); font-weight: 600; }

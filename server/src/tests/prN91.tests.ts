@@ -7,7 +7,9 @@ export async function runPrN91Tests(t: any) {
   const { check, checkAsync, assert, conn, TODAY, P } = t;
   const d: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal } = await import('../permissions.ts');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts') as any;
+  const sv: any = await import('../classes/hocVienSos.ts');
+  const { TRAN_TUYEN } = await import('./tocDoDuong.ts') as any;
   const ph: any = await import('../yThuc/phoiHop.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const nodeFsN139: any = await import('node:fs');
@@ -180,7 +182,33 @@ export async function runPrN91Tests(t: any) {
       xoaNho();
       const t2 = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(cd.sosCha.attemptId) });
       assert(cd.sosCha.xong === t2.xong && cd.sosCha.tong === t2.tong, `dòng SOS ở Case ${cd.sosCha.xong}/${cd.sosCha.tong} ≠ Tuyến ${t2.xong}/${t2.tong}`);
+      /* XM #2660 (e2): hàng chip kỹ năng = Case của lượt SOS, cùng bộ trạng thái với khối Case & phương án. */
+      const ma = new Map((t2.cha?.cases ?? []).map((c: any) => [c.id, c.trangThai]));
+      assert(cd.sosCha.cases.length === ma.size && cd.sosCha.cases.every((c: any) => ma.get(c.id) === c.trangThai), `chip ${JSON.stringify(cd.sosCha.cases)} ≠ khối ${JSON.stringify([...ma])}`);
     }
+    /* XM #2660 (e1b): phần bung có "MT trước" (điểm cùng kỹ năng lượt Mock liền trước) + "Việc tiếp · người · hạn" CÙNG việc tiếp của HV & Lớp (`tomTatCase`). */
+    const c1 = cs.find((c: any) => c.id === ca.id);
+    assert('truoc' in c1 && (c1.truoc === null || typeof c1.truoc === 'number'), `MT trước: ${JSON.stringify(c1)}`);
+    {   // lượt Mock liền trước cùng lộ trình có điểm kỹ năng của Case → "MT trước" = điểm đó (giao dịch `thu` trả lại)
+      const a = get('SELECT cycle_id, student_id, attempt_no FROM assessment_attempts WHERE id = ?', ca.a);
+      let truocId = get(`SELECT id FROM assessment_attempts WHERE cycle_id = ? AND student_id = ? AND attempt_no < ? AND COALESCE(kind, 'mock') = 'mock' AND status != 'cancelled'
+          ORDER BY attempt_no DESC LIMIT 1`, a.cycle_id, a.student_id, a.attempt_no)?.id;
+      if (!truocId) { conn.prepare(`UPDATE assessment_attempts SET attempt_no = attempt_no + 1 WHERE id = ?`).run(ca.a); truocId = Number(conn.prepare(`INSERT INTO assessment_attempts (student_id, cycle_id, attempt_no, kind, status) SELECT student_id, cycle_id, ?, 'mock', 'done' FROM assessment_attempts WHERE id = ?`).run(a.attempt_no, ca.a).lastInsertRowid); }
+      const kn = get('SELECT category FROM sos_cases WHERE id = ?', ca.id).category;
+      conn.prepare('DELETE FROM assessment_scores WHERE attempt_id = ? AND skill = ?').run(truocId, kn);
+      conn.prepare('INSERT INTO assessment_scores (attempt_id, skill, band) VALUES (?, ?, 4.5)').run(truocId, kn);
+      xoaNho();
+      const lai = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(ca.a) }).cha.cases.find((c: any) => c.id === ca.id);
+      assert(lai.truoc === 4.5, `MT trước ${lai.truoc} ≠ 4.5 (điểm ${kn} lượt ${truocId})`);
+    }
+    xoaNho();
+    const tom = sv.tomTatCase(casesMod.listCases(P.admin, { studentId: get('SELECT student_id FROM sos_cases WHERE id = ?', ca.id).student_id }).rows.filter((c: any) => c.id === ca.id)).get(ca.id);
+    assert(JSON.stringify(c1.viecTiep ?? null) === JSON.stringify(tom?.viecTiep ?? null), `việc tiếp ${JSON.stringify(c1.viecTiep)} ≠ HV & Lớp ${JSON.stringify(tom?.viecTiep)}`);
+    /* XM-5: số câu GET /tuyen/phoi_hop có Case (khối Case & phương án + việc tiếp) — trần TRAN_TUYEN.phoiHopCase, không theo số Case. */
+    let n = 0;
+    xoaNho(); chayTrongRequest('GET', () => { const c0 = soCauSql(); tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(ca.a) }); n = soCauSql() - c0; });
+    console.log(`    đo: /tuyen/phoi_hop có ${cs.length} Case: ${n} câu`);
+    assert(n <= TRAN_TUYEN.phoiHopCase.cau, `câu ${n} > ${TRAN_TUYEN.phoiHopCase.cau}`);
   }));
 
   check('N139 · gộp: dòng SOS của HV nuốt việc con của người khác (Meeting, việc có phoiHopId, việc con đã giao) — MỘT dòng mỗi HV; không có dòng SOS thì việc đứng riêng; việc khác của HV giữ', () => {

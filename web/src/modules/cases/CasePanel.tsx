@@ -27,6 +27,7 @@ import {
 import { DongXinYKien } from './DongXinYKien.tsx';
 import { DongBuoiTutor } from './BuoiTutorO.tsx';
 import type { BuoiTutor, TheYeuCauDto } from '@shared/domain/index.ts';
+import type { CaseLuot } from '../yThuc/kieu.ts';
 import { nhatKyPa, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
 import { LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { FormDoiPa, useDoiPa } from './DoiPa.tsx';
@@ -81,7 +82,8 @@ export type CaseDetail = {
   /** PR-VAI-b (T65): em đang Tạm dừng → ngày dừng; "quá hạn" thành nhãn vàng. */
   tamDungTu?: string | null;
   /** E2 (mockup v33): HV đang SOS — việc chính đang mở (máy chủ `tomChaSosCuaHv`, một câu). */
-  sosCha?: { attemptId: number; attemptNo: number; tuan: string | null; sos: number | null; xong: number; tong: number } | null;
+  sosCha?: { attemptId: number; attemptNo: number; tuan: string | null; sos: number | null; xong: number; tong: number;
+    /** XM #2660 (e2): Case của lượt theo kỹ năng — hàng chip đổi Case trong panel. */ cases?: Pick<CaseLuot, 'id' | 'kyNang' | 'trangThai'>[] } | null;
   viecTiep?: { chu: string; loaiHan: string | null; han: string | null; paId?: number } | null;
   yeuCauCase?: any;
   topic?: string | null;

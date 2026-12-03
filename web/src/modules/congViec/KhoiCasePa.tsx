@@ -1,8 +1,9 @@
 import { createContext, useContext, useState } from 'react';
-import { INTERVENTION_KIND_LABEL, tenMon } from '@shared/domain/index.ts';
+import { INTERVENTION_KIND_LABEL, tenMon, type DeadlineKind } from '@shared/domain/index.ts';
 import { fmtBand } from '@shared/domain/display.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { CaseLuot } from '../yThuc/kieu.ts';
+import { ChipHan } from '../../ui/Nhan.tsx';
 
 /** E1 (mockup v33 e1): panel việc chính mở Case tại chỗ — view `case-{id}` trong ngăn xếp panel việc (‹ về việc chính). Null = nơi không hỗ trợ (chỉ xem). */
 const KHOA_MO = 'pisa-cpa-mo';
@@ -15,10 +16,12 @@ const TT: Record<CaseLuot['trangThai'], { chu: () => string; dau: 'cho' | 'dang'
   dang: { chu: () => t('Đang chạy'), dau: 'dang' },
   xong: { chu: () => t('Xong'), dau: 'xong' },
 };
+/** XM #2660 (e2): chữ trạng thái Case một bộ (N131 ④) — hàng chip kỹ năng ở panel Case dùng chung. */
+export const chuTtCase = (k: CaseLuot['trangThai']) => TT[k].chu();
 
 /**
  * E1 (mockup v33 e1, thiết kế E · N91 · N95 · N103): khối "Case & phương án" trong panel việc chính SOS — mỗi kỹ năng một dòng: kỹ năng + điểm thiếu · nguyên nhân · PA ·
- * trạng thái. Bấm dòng = bung tại chỗ (điểm / kỳ vọng · mô tả · phương án) + "Mở Case ›" (panel Case, ‹ về việc chính). Một dòng một kiểu mở (không link trong dòng).
+ * trạng thái. Bấm dòng = bung tại chỗ (điểm / kỳ vọng · MT trước · mô tả · phương án · việc tiếp) + "Mở Case ›" (panel Case, ‹ về việc chính). Một dòng một kiểu mở (không link trong dòng).
  * Dữ liệu đi CÙNG câu việc chính (`chaCuaLuot` `kemCase`) — 0 request thêm.
  */
 export function KhoiCasePa({ cases, nhanLuot }: { cases: CaseLuot[]; /** "W4 NOV MT2" — chữ mờ cạnh tiêu đề. */ nhanLuot: string | null }) {
@@ -59,10 +62,18 @@ export function KhoiCasePa({ cases, nhanLuot }: { cases: CaseLuot[]; /** "W4 NOV
             </div>
             {bung && (
               <div className="cp-ct">
+                {/* XM #2660 (e1b): dải điểm như panel Case (`cs-diem`): Điểm · Kỳ vọng · MT trước. */}
+                <div className="cs-diem">
+                  <span>{t('Điểm')} <b className={thieu != null ? 'xau' : ''}>{c.band != null ? fmtBand(c.band) : '—'}</b></span>
+                  {c.kyVong != null && <span>{t('Kỳ vọng')} <b>{fmtBand(c.kyVong)}</b></span>}
+                  {c.truoc != null && <span>{t('MT trước')} <b>{fmtBand(c.truoc)}</b></span>}
+                </div>
                 <div className="cp-kv">
-                  <span className="lb">{t('Điểm')}</span><span className="cp-so">{c.band != null ? fmtBand(c.band) : '—'}{c.kyVong != null ? ` / ${t('kỳ vọng')} ${fmtBand(c.kyVong)}` : ''}</span>
                   <span className="lb">{t('Mô tả')}</span><span>{c.moTa ?? <span className="text-faint">{t('chưa mô tả')}</span>}</span>
                   <span className="lb">{t('Phương án')}</span><span>{pa ?? '—'}</span>
+                  {/* XM #2660 (e1b, N95): việc kế của Case · người · hạn — cùng luật việc tiếp với HV & Lớp, đến cùng lần gọi panel. */}
+                  {c.viecTiep && <><span className="lb">{t('Việc tiếp')}</span><span>{[dich(c.viecTiep.chu).split(': ')[0], c.viecTiep.nguoi].filter(Boolean).join(' · ')}
+                    {c.viecTiep.han && c.viecTiep.loaiHan && <> · <ChipHan loai={c.viecTiep.loaiHan as DeadlineKind} han={c.viecTiep.han} /></>}</span></>}
                 </div>
                 {moCase && <button type="button" className="btn btn-sm min-h-[44px] justify-self-start sm:min-h-[32px]" onClick={() => moCase(c.id)}>{t('Mở Case {kn} ›', { kn })}</button>}
               </div>

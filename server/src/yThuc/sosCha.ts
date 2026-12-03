@@ -10,6 +10,7 @@
 import { db, tx } from '../db.ts';
 import { HAN_SOS_CON_NGAY, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, addDaysIso, issueLabel, ngayTheoGioVN } from '../../../shared/domain/index.ts';
 import type { Principal } from '../permissions.ts';
+import type { ViecTiepNguoi } from '../cases/caseLop.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -71,6 +72,12 @@ const CON_TONG = `(SELECT COUNT(*) FROM sos_coordination_actions x WHERE x.attem
 const CASE_LUOT_JSON = `json((SELECT json_group_array(json_object('id', c.id, 'cat', c.category, 'xong', c.status = 'done',
       'band', (SELECT g.band FROM case_signals g WHERE g.case_id = c.id AND g.attempt_id = a.id ORDER BY g.id LIMIT 1),
       'kv', (SELECT g.expectation FROM case_signals g WHERE g.case_id = c.id AND g.attempt_id = a.id ORDER BY g.id LIMIT 1),
+      -- XM #2660 (e1b): "MT trước" = điểm CÙNG kỹ năng ở lượt Mock liền trước của lộ trình (điểm đã huỷ không tính)
+      'truoc', (SELECT s.band FROM assessment_scores s JOIN assessment_attempts a2 ON a2.id = s.attempt_id
+          WHERE a2.cycle_id = a.cycle_id AND a2.student_id = a.student_id AND COALESCE(a2.kind, 'mock') = 'mock' AND a2.status != 'cancelled' AND a2.attempt_no < a.attempt_no
+            AND s.skill = c.category AND s.band IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM ket_qua_huy k WHERE k.attempt_id = s.attempt_id AND k.loai = 'huy_diem' AND k.khoi_phuc_luc IS NULL AND instr(k.diem_json, '"skill":"' || s.skill || '"') > 0)
+          ORDER BY a2.attempt_no DESC, a2.id DESC LIMIT 1),
       'nn', (SELECT i.taxonomy_code FROM case_issues i WHERE i.case_id = c.id AND i.role = 'primary' ORDER BY i.id LIMIT 1),
       'mt', (SELECT i.observation FROM case_issues i WHERE i.case_id = c.id AND i.role = 'primary' ORDER BY i.id LIMIT 1),
       'pa', (SELECT iv.kind FROM case_interventions iv WHERE iv.case_id = c.id AND iv.status != 'cancelled' ORDER BY iv.id DESC LIMIT 1),
@@ -80,24 +87,30 @@ const CASE_LUOT_JSON = `json((SELECT json_group_array(json_object('id', c.id, 'c
       ORDER BY category, id) c))`;
 /** E1: trạng thái MỘT bộ chữ (N131 ④): Chờ mô tả Case · Chờ xác nhận PA · Đang chạy · Xong. */
 export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null; pa: string | null;
-  trangThai: 'cho_mo_ta' | 'cho_xac_nhan' | 'dang' | 'xong' };
+  trangThai: 'cho_mo_ta' | 'cho_xac_nhan' | 'dang' | 'xong';
+  /** XM #2660 (e1b): "MT trước" = điểm cùng kỹ năng ở lượt Mock liền trước. */ truoc: number | null;
+  /** XM #2660 (e1b): việc kế của Case · người · hạn — chỉ panel việc chính (`kemCha`, lô `chiTietCaseMo`). */ viecTiep?: ViecTiepNguoi | null };
 const caseLuot = (x: any): CaseLuot => ({ id: x.id, kyNang: x.cat, band: x.band ?? null, kyVong: x.kv ?? null, nguyenNhan: x.nn ? issueLabel(x.nn) : null, moTa: x.mt ?? null,
-  pa: x.pa ?? null,
+  pa: x.pa ?? null, truoc: x.truoc ?? null,
   trangThai: x.xong ? 'xong' : !x.nn && !x.mt ? 'cho_mo_ta' : x.pa && x.paTt === 'started' ? 'dang' : x.pa && x.paXn && x.paTt !== 'completed' ? 'dang' : x.pa && x.paTt === 'completed' ? 'xong' : 'cho_xac_nhan' });
 
 /**
  * E2 (mockup v33): panel Case của HV đang SOS — dòng đầu "SOS n · MTn W… · Phối hợp · Xong a/b ›" (mở việc chính). Lượt Mock FT MỚI NHẤT của HV còn việc chính đang mở
  * (`LUOT_CO_VIEC_SONG`, chưa Hoàn thành, còn việc con). MỘT câu; số "Xong" CÙNG `CON_TONG` / `CON_MO` với dòng Công việc + đầu Tuyến.
  */
-export function tomChaSosCuaHv(studentId: number): { attemptId: number; attemptNo: number; tuan: string | null; sos: number | null; xong: number; tong: number } | null {
+export function tomChaSosCuaHv(studentId: number): { attemptId: number; attemptNo: number; tuan: string | null; sos: number | null; xong: number; tong: number;
+  /** XM #2660 (e2): Case của lượt theo kỹ năng — hàng chip đổi Case trong panel (cùng cột con JSON với khối Case & phương án, 0 câu thêm). */
+  cases: Pick<CaseLuot, 'id' | 'kyNang' | 'trangThai'>[] } | null {
   const r = db().prepare(`SELECT a.id, a.attempt_no, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS w, ${CON_MO} AS con_mo, ${CON_TONG} AS con_tong,
+      ${CASE_LUOT_JSON} AS cs,
       (SELECT MAX(cs.sos_level) FROM case_signals cs WHERE cs.attempt_id = a.id AND cs.status != 'withdrawn') AS sos
      FROM assessment_attempts a LEFT JOIN viec_sos_cha vc ON vc.attempt_id = a.id
     WHERE a.student_id = ?1 AND COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled' AND vc.xong_luc IS NULL AND ${LUOT_CO_VIEC_SONG}
     ORDER BY a.attempt_no DESC, a.id DESC LIMIT 1`).get(studentId, JSON.stringify(KHONG_VIEC_GVCN_SOS)) as any;
   if (!r || !r.con_mo) return null;
   const tong = Math.max(r.con_tong ?? 0, r.con_mo);
-  return { attemptId: r.id, attemptNo: r.attempt_no, tuan: r.w ?? null, sos: r.sos ?? null, xong: tong - r.con_mo, tong };
+  const cases = (JSON.parse(r.cs ?? '[]') as any[]).filter(Boolean).map(caseLuot).map(({ id, kyNang, trangThai }) => ({ id, kyNang, trangThai }));
+  return { attemptId: r.id, attemptNo: r.attempt_no, tuan: r.w ?? null, sos: r.sos ?? null, xong: tong - r.con_mo, tong, cases };
 }
 
 export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?: boolean } = {}): Map<number, ChaSos> {

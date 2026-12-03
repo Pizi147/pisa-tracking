@@ -375,7 +375,10 @@ function PanelViecChinhSos({ it, onDong, onTiep }: { it: WorkItem; onDong: () =>
   const [ban, setBan] = useState<ChaSos | null>(null);
   useEffect(() => setBan(null), [data]);
   const cha = ban ?? data?.cha ?? null;
-  const chan = { huy: { nhan: t('Đóng'), onClick: onDong }, chinh: onTiep ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined };
+  /* XM #2660 (mockup v33 e3): người không sửa được việc chính (TVV, GV môn…) — chân "Chỉ xem · {GVCN} hoặc Head làm" (máy chủ `chaSua` chặn). */
+  const chiXem = !!cha && !cha.coTheSua;
+  const chan = { huy: { nhan: t('Đóng'), onClick: onDong },
+    trai: chiXem ? <span className="text-[13px] text-faint">{t('Chỉ xem · {ai} hoặc Head làm', { ai: cha?.phuTrach?.ten ?? 'GVCN' })}</span> : undefined, chinh: onTiep ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined };
   const duong = (x: string) => `/phoi-hop-sos/luot/${cha?.attemptId}/viec-chinh/${x}`;
   const sau = (c: ChaSos) => { setBan(c); invalidate('/my-work'); return khoiCuaCha(c); };
   const thaoTac: ThaoTacKhoi = {
@@ -423,7 +426,8 @@ const khoiCuaCha = (c: ChaSos): KhoiGv => ({
   theoDoi: (c.theoDoi ?? []).map((x) => ({ ...x, nguon: 'tay', vai: null })), toiTheoDoi: false, coTheDoiNguoi: false, coTheSuaTheoDoi: c.coTheSua,
   hoanTacDuoc: false, moTa: null, coTheSuaMoTa: false, viecCon: c.viecCon ?? [], quanViecCon: !!c.quanViecCon,
   lichSu: c.lichSu.map((l) => ({ ...l, truong: l.truong === 'hoan_thanh' ? 'xong' : l.truong, cuTen: l.ten ?? null, moiTen: l.ten ?? null })),
-  hoanThanh: { xong: c.trangThai === 'xong', coThe: c.coTheSua }, conMo: c.conMo,
+  /* XM #2660 (e3): không sửa được → không vẽ nút Đang làm (chỉ còn dấu Hoàn thành khi đã xong). */
+  hoanThanh: c.coTheSua || c.trangThai === 'xong' ? { xong: c.trangThai === 'xong', coThe: c.coTheSua } : null, conMo: c.conMo,
 });
 
 type GvLop = {
