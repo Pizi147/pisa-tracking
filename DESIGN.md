@@ -111,7 +111,8 @@ components:
     rounded: "{rounded.field}"
     padding: "{spacing.btn}"
   field:
-    backgroundColor: "#0b1427"
+    backgroundColor: "#070d1c"
+    borderColor: "#7a8cb3"
     textColor: "{colors.text}"
     rounded: "{rounded.field}"
     padding: "{spacing.field}"
@@ -175,6 +176,7 @@ components:
 | V20 | **Sau lưu trong chuỗi Case (Q1):** form mở TỪ view Case (Thêm PA, Ghi kết quả) lưu xong **tự về Case**, thẻ PA vừa đổi viền nhấn + "✓ Đã thêm PA · Hoàn tác" (10 giây, đường đảo máy chủ); form mở thẳng (Công việc, link) giữ "✓ Đã lưu · Việc tiếp ›" (V12). Danh sách số: **"Case tiếp ›"** = Case kế bạn làm được, chưa xử lý, theo thứ tự danh sách (Q7), thay view — ‹ vẫn về danh sách; hết → "Hết Case chờ trong danh sách". Hộp điểm giữ V12 | M6 Q1, Q7
 | V21 | **Luật chữ đầu mục (M6 vòng 2, chủ SP 27/10):** Đầu nhóm danh sách = dải nền `surface-2` rộng hết panel, chữ 15 / 700 `--text`, vạch trái 3 px **theo bước** (token sẵn có: trống PA `bad` · chờ nhận xét `soon` · chờ xác nhận PA `doing` · chờ duyệt đổi `hong` · PA xong `ok` · không theo dõi `text-faint`; màu luôn kèm tên nhóm), chip đếm vuông (Case còn chờ; hết → ✓), dính khi cuộn · Đầu mục view Case (Case · Phương án · Kết luận · Lịch sử · Bằng chứng — `DauMuc`) 15 / 700, vạch 3 × 18 px `--accent`, đường kẻ + khoảng trên 22 px, chip đếm vuông · Tên dòng 15 / 500 · Tên thẻ PA 15 / 600 · Nhãn 13 / 500 `text-dim` (cột 7.5rem; 375 nằm trên giá trị) · Giá trị 15 (điểm là giá trị chính: màu kết quả + ✓ / ✗) · Phụ 13 · Tiêu đề panel 17. **Đổi tên:** "Vấn đề" → **"Case"**; "Ghi nhận" → **"Mô tả"** (mô tả Case — N8) | mockup M6 "Vòng 2 · chữ"; 6b-2
 | V22 | **Hạn chỉ bằng MÀU, không biểu tượng (chủ SP 14/11, thay ⚠ ở mọi badge / chip / số hạn):** badge, chip việc, số quá hạn / chưa tới hạn, chữ hạn trong dòng việc, đầu mục ("1 quá hạn"), badge tab, ô số bảng: **đỏ = quá hạn · vàng = gần tới hạn · thường = chưa tới**; KHÔNG ⚠ hay biểu tượng nào kèm. Chữ ("Quá hạn 1 ngày", "hạn hôm nay") vẫn nói nghĩa nên không chỉ dựa vào màu. ⚠ chỉ còn cho cảnh báo không phải hạn (lỗi, chặn, xác nhận) | chủ SP 14/11 |
+| V23 | **Luật 03/12 (chủ SP, `plan.md` 1.6):** N136 ô nhập rõ, khác chữ chỉ đọc · N137 việc đơn = Mô tả hỏi → Kết quả trả lời, Tuyến ở mọi việc, việc con = bước Tuyến · N138 không giới hạn chữ Mô tả / Kết quả · N139 một HV SOS một dòng — chi tiết ở mục **Components** (Ô nhập, Chữ bấm là sửa, Ô soạn, Panel việc, Dòng SOS) | N136–N139; #2633 #2645 #2641 #2655 #2663 |
 
 ## Luật 21/10 (overhaul — chủ SP duyệt #486; thắng phần mô tả bên dưới khi khác)
 
@@ -273,8 +275,22 @@ trái (inset) của hàng nhóm / hàng chọn và vòng focus `0 0 0 3px var(--
 ## Components
 
 - **Nút** `.btn`: nền `surface-2`, viền mảnh; hover đổi nền + viền nhấn. `.btn-primary` nền nhấn, chữ tối. `.btn-danger` chữ `bad`. `.btn-ghost` trong suốt. Tắt = mờ 45 %.
-- **Ô nhập** `.field`: nền `--o-nhap-nen`, viền `--o-nhap-vien`, focus viền nhấn. Ô ngày luôn là `ONgay` (gõ được + nút lịch).
-- **Ô sửa trong lưới điểm** `.o-sua`: viền xanh nhạt, focus vòng nhấn.
+- **Ô nhập** (N136 — `.field`, `.oc`, `.sd`, `.vb-soan-o`, `.tt-o`, `OSuaTaiCho`; token ở `index.css`, không vá từng màn):
+  khi dùng: mọi chỗ gõ / chọn (chữ, ngày `ONgay`, số, chọn, ô soạn B·I·U) ·
+  cấu trúc: nền "lõm" `--o-nhap-nen` (tối `#070d1c` · sáng `#f5f7fb`, khác nền thẻ) + viền `--o-nhap-vien` (tối `#7a8cb3` · sáng `#6e7995`, ≥ 3 : 1 với nền khung chứa), nhãn ngay trên ô, chữ gợi ý `--o-nhap-goi-y` (mờ hơn chữ đã gõ) ·
+  trạng thái: focus = viền nhấn 2 px (viền + bóng 1 px `--accent`, không đổi cỡ, cả khi bấm chuột) · tắt `--o-nhap-tat` + mờ · lỗi `aria-invalid` viền đỏ, bắt buộc `*` ·
+  cấm: ô nền trùng nền thẻ, viền `--line` / `--line-strong` cho ô nhập, gợi ý bằng `--text-faint`.
+- **Chữ bấm là sửa** (N97 + N136 — `.sd` Case / PA, `.vb-nd.bam` Mô tả / Kết quả, `OSuaTaiCho`): cùng dáng ô nhập (nền lõm + viền rõ), ✎ / ▾ như cũ; rê / focus viền nhấn; trống = chữ gợi ý ("Ghi kết quả…").
+  **Chữ chỉ đọc** (`.vb-nd` không bấm, `.can-cu`, thông tin máy điền): khung mảnh `--line` hoặc không khung, KHÔNG nền — không được trông như ô. Cấm gạch chân để báo "sửa được".
+- **Ô soạn** (`OSoan` / `OChu`, `ui/ChuDinhDang.tsx`, `congViec/KhoiGiaoViec.tsx`): thanh B · I · U · • · 🔗 dưới ô; nơi dùng thêm nút qua `thanhThem` (📎 đính tệp của panel việc).
+  Không trần số ký tự, không bộ đếm "n / 200" ở Mô tả / Kết quả / ghi chú / Case / PA (N138 — máy chủ chỉ giữ trần kỹ thuật `TRAN_CHU_DAI` 10 000, báo tại ô; độ dài tối thiểu luật cũ giữ).
+  Ô tự giãn theo chữ (`OSoan` contenteditable; textarea trong panel / `.o-mo` `field-sizing: content`), không thanh cuộn nhỏ trong ô.
+- **Ô sửa trong lưới điểm** `.o-sua`: viền xanh nhạt, focus vòng nhấn. N136 KHÔNG áp (lưới dày, token `--o-sua-*` riêng).
+- **Panel việc** (N137 — mọi việc, cả việc đơn và việc con SOS): khung đầu (Hoàn thành · Phụ trách = đúng người làm · Hạn · Theo dõi) → **Mô tả** = câu hỏi / yêu cầu của người giao (khối chữ; người làm chỉ đọc; chưa có → ⋯ "Thêm mô tả", không link "+ Thêm mô tả") → **Kết quả** = trả lời →
+  **Tuyến** (`KhoiTuyen`; việc không có tuyến máy chủ → `tuyenViecDon`: "Giao việc / Tạo việc ✓ · Thực hiện ●"; bước tạo việc ✓ ngay từ đầu) → nút **"+ Việc con"** (`btn btn-sm`, có viền, hàng riêng sau Tuyến, trước Nhật ký; ⋯ vẫn có mục này).
+  Việc con = **bước thụt dưới bước của việc cha trong Tuyến** (`gopViecCon`: tên · người · hạn · trạng thái, bấm tên mở panel việc con; "Xong a/b" đếm cả việc con).
+  Tệp: 📎 trên thanh ô soạn Mô tả / Kết quả, tệp đã đính = chip ngay dưới ô (`BangChung kieu="chip"`, ✕ gỡ + Hoàn tác). Cấm: khối "Việc con" riêng, tiêu đề "Tệp", dòng "+ Tệp · + Liên kết" trong panel việc (khối Tệp cũ chỉ còn ở Case / vi phạm / biện pháp / báo cáo).
+- **Dòng SOS ở Công việc** (N139): một HV × lượt SOS = MỘT dòng, không dòng việc con lồng dưới. Người giữ việc chính: dòng SOS, ô chi tiết "MTn · W… · a/b", bấm mở việc chính (việc con của mình là bước Tuyến); người chỉ giữ việc con: một dòng việc của mình đứng riêng. Của GV / Tất cả: một dòng mỗi HV, Phụ trách = người giữ việc chính; đếm / badge / chuông theo dòng (`donViDem`).
 - **Hàng nhóm / con** (`.hang-lon`, `.hang-con`, `.khoi-nhom-*`): nhóm đậm có vạch trái 3 px màu nhấn, khi thu gọn vạch xám (→ Luật 21/10 G14: vạch trung tính).
 - **Chip trạng thái** (`Nhan`): màu theo bảng trạng thái, chữ luôn có nghĩa khi bỏ màu. Tone `late` = chữ cam + ⚠, không chip.
 - **Chip SOS** (`ChipSos`, MỘT component mọi màn; dáng V5 ở `lopSos` — V5): "SOS 2 · R, W" / "SOS 3 tạm"; bấm chip = hộp "Vì sao SOS n" (tiêu đề → kết luận đậm → số → việc), không nút `?` cạnh (nút giải thích khác: ⓘ — G6).
