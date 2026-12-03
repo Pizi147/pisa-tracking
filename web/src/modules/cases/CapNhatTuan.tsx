@@ -41,7 +41,7 @@ export type PaCanCapNhat = {
   actionDue: string | null; cycleNo?: number | null;
   /** CV-LOI (CV-14): PA bổ trợ miễn phí còn chờ Mini Test — hạn của việc là hạn Mini Test (cùng dòng Công việc). */
   miniTestHan?: string | null;
-  /** c2d [XM-c2d-2]: tổng câu Mini Test lần ghi gần nhất của cùng nhóm bổ trợ — điền sẵn ô tổng (null = chưa ai ghi, để trống). */
+  /** c2d [XM-c2d-2]: tổng câu Mini Test bạn cùng lớp + lượt Final + kỹ năng ghi gần nhất — điền sẵn ô tổng, sửa được (null = chưa có, để trống). */
   miniTestTong?: number | null;
   /** Tài khoản người làm hiện tại — giá trị đầu của ô người khi Điều chỉnh (Q15) và của "Người dạy tuần này". */
   performerUserId?: number | null;

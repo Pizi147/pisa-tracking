@@ -74,25 +74,34 @@ export async function runPrFormPaGonTests(t: YThucTestKit) {
     assert(cn.includes("mtNgay: g?.miniTest?.ngay ?? homNay"), 'Ngày làm = hôm nay');
   });
 
-  check('FPG-6 · c2d [XM-c2d-2]: chi tiết Case trả miniTestTong = tổng câu Mini Test ghi gần nhất của cùng nhóm bổ trợ (chưa ai ghi → null); web điền sẵn ô tổng', () => {
+  check('FPG-6 · c2d [XM-c2d-2, PTA 03/12]: miniTestTong = tổng câu Mini Test ghi gần nhất của HV có bài Final gốc cùng LỚP + cùng lượt Final + cùng KỸ NĂNG (khác lớp / khác kỹ năng / chưa ai ghi → null); web điền sẵn ô tổng', () => {
     const { conn, P } = t as any;
-    const m = conn.prepare(`SELECT m.id, m.nhom_bo_tro, m.student_id, iv.id AS iv_id, iv.case_id
-      FROM mini_test m JOIN case_interventions iv ON iv.nhom_bo_tro = m.nhom_bo_tro AND iv.kind = 'bo_tro_mien_phi'
-      JOIN sos_cases sc ON sc.id = iv.case_id AND COALESCE(sc.student_id, (SELECT a.student_id FROM assessment_attempts a WHERE a.id = sc.attempt_id)) = m.student_id
-      WHERE m.ty_le IS NULL AND m.khong_lam IS NULL ORDER BY m.id LIMIT 1`).get() as any;
-    assert(m?.case_id, 'demo phải có Mini Test chờ gắn PA Bổ trợ miễn phí');
+    /* Cặp HV cùng lượt Final của cùng lớp, cùng một kỹ năng bổ trợ: `m` (Mini Test còn chờ, PA cần điền) · `m2` (bạn cùng lượt). */
+    const m = conn.prepare(`SELECT m.id, m2.id AS id2, a2.id AS a2, iv.id AS iv_id, iv.case_id, sc.topic
+      FROM mini_test m JOIN assessment_attempts a ON a.id = m.tu_attempt_id
+      JOIN mini_test m2 ON m2.id != m.id JOIN assessment_attempts a2 ON a2.id = m2.tu_attempt_id AND a2.class_id = a.class_id AND a2.kind = a.kind
+        AND a2.planned_period_id IS a.planned_period_id AND a2.attempt_no = a.attempt_no
+      JOIN case_interventions iv ON iv.nhom_bo_tro = m.nhom_bo_tro AND iv.kind = 'bo_tro_mien_phi' JOIN sos_cases sc ON sc.id = iv.case_id
+      WHERE m.ty_le IS NULL AND m.khong_lam IS NULL
+        AND EXISTS (SELECT 1 FROM case_interventions i2 JOIN sos_cases s2 ON s2.id = i2.case_id WHERE i2.nhom_bo_tro = m2.nhom_bo_tro AND s2.topic = sc.topic)
+      ORDER BY m.id LIMIT 1`).get() as any;
+    assert(m?.case_id, 'demo phải có hai HV cùng lượt Final cùng lớp, cùng kỹ năng bổ trợ (mt:355 · mt:356)');
     const tong = () => cases.caseDetail(P.admin, m.case_id).interventions.find((x: any) => x.id === m.iv_id)?.miniTestTong;
     conn.exec('BEGIN IMMEDIATE');
     try {
-      conn.prepare('UPDATE mini_test SET so_cau_tong = NULL WHERE nhom_bo_tro = ?').run(m.nhom_bo_tro);
+      conn.prepare('UPDATE mini_test SET so_cau_tong = NULL').run();
       assert(tong() === null, `chưa ai ghi tổng câu → null (đang ${tong()})`);
-      /* Hai lần ghi trong nhóm (dòng khác ngoài nhóm không tính): lấy lần ghi gần nhất. */
-      const id2 = (conn.prepare(`INSERT INTO mini_test (student_id, cycle_id, tu_attempt_id, nhom_bo_tro, so_buoi, ngay_du_kien, han, ty_le, ngay_lam, ghi_luc, so_cau_dung, so_cau_tong)
-        SELECT (SELECT MIN(id) FROM students WHERE id != ?), cycle_id, tu_attempt_id, 'mt:khac', so_buoi, ngay_du_kien, han, 0.8, han, '2099-01-01T00:00:00Z', 24, 30 FROM mini_test WHERE id = ?`).run(m.student_id, m.id) as any).lastInsertRowid;
-      assert(tong() === null, 'nhóm khác không tính');
-      conn.prepare("UPDATE mini_test SET nhom_bo_tro = ?, ghi_luc = '2026-01-01T00:00:00Z', so_cau_tong = 30 WHERE id = ?").run(m.nhom_bo_tro, id2);
-      conn.prepare("UPDATE mini_test SET so_cau_tong = 20, ghi_luc = '2026-02-01T00:00:00Z' WHERE id = ?").run(m.id);
-      assert(tong() === 20, `lần ghi gần nhất (20), đang ${tong()}`);
+      conn.prepare("UPDATE mini_test SET so_cau_tong = 25, ty_le = 0.8, ghi_luc = '2026-02-01T00:00:00Z' WHERE id = ?").run(m.id2);
+      conn.prepare("UPDATE mini_test SET so_cau_tong = 30, ghi_luc = '2026-01-01T00:00:00Z' WHERE id = ?").run(m.id);
+      assert(tong() === 25, `bạn cùng lớp + lượt + kỹ năng, lần ghi gần nhất (25), đang ${tong()}`);
+      conn.prepare('UPDATE mini_test SET so_cau_tong = NULL WHERE id = ?').run(m.id);
+      const lop = conn.prepare('SELECT class_id FROM assessment_attempts WHERE id = ?').get(m.a2).class_id;
+      conn.prepare('UPDATE assessment_attempts SET class_id = (SELECT MIN(id) FROM classes WHERE id != ?) WHERE id = ?').run(lop, m.a2);
+      assert(tong() === null, `bạn khác lớp → null (đang ${tong()})`);
+      conn.prepare('UPDATE assessment_attempts SET class_id = ? WHERE id = ?').run(lop, m.a2);
+      assert(tong() === 25, 'trả lớp → lại điền');
+      conn.prepare(`UPDATE sos_cases SET topic = 'khac_ky_nang' WHERE topic = ? AND id IN (SELECT i2.case_id FROM case_interventions i2 JOIN mini_test x ON x.nhom_bo_tro = i2.nhom_bo_tro WHERE x.id = ?)`).run(m.topic, m.id2);
+      assert(tong() === null, `bạn khác kỹ năng → null (đang ${tong()})`);
     } finally { conn.exec('ROLLBACK'); }
     const cn = readFileSync(join(process.cwd(), 'web/src/modules/cases/CapNhatTuan.tsx'), 'utf8');
     assert(/mtTong: g\?\.miniTest\?\.tong != null \? String\(g\.miniTest\.tong\) : pa\.miniTestTong != null \? String\(pa\.miniTestTong\) : ''/.test(cn), 'web điền sẵn ô tổng từ miniTestTong');

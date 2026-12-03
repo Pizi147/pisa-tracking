@@ -2597,10 +2597,17 @@ export function caseDetail(p: Principal, caseId: number) {
     )
     .all(caseId) as any[]).map((iv, _i, ds, vai = giu.get(iv.id) === p.userId || quyenPaTheoVaiTro(p, iv, c),
       gvCuCuoi = !vai && !!hanGvCuGhiPa(p, iv), ghi = vai || gvCuCuoi,
-      /* CV-LOI (CV-14) + c2d [XM-c2d-2]: PA Bổ trợ miễn phí — hạn Mini Test còn chờ của HV + tổng câu lần ghi gần nhất cùng nhóm (điền sẵn ô tổng) trong MỘT câu. */
+      /*
+       * CV-LOI (CV-14) + c2d [XM-c2d-2, PTA 03/12]: PA Bổ trợ miễn phí — hạn Mini Test còn chờ của HV + tổng câu để điền sẵn, trong MỘT câu:
+       * lần ghi Mini Test gần nhất của HV có bài Final gốc cùng lớp + cùng lượt (kind · tuần · lượt số) + cùng kỹ năng (Case cùng topic trong nhóm bổ trợ của bạn đó).
+       */
       mt = iv.kind === 'bo_tro_mien_phi' && iv.nhom_bo_tro != null
-        ? conn.prepare('SELECT (SELECT MIN(han) FROM mini_test m WHERE nhom_bo_tro = ?1 AND student_id = ?2 AND ' + MINI_TEST_CHO_SQL() + ') AS han,'
-          + ' (SELECT so_cau_tong FROM mini_test WHERE nhom_bo_tro = ?1 AND so_cau_tong IS NOT NULL ORDER BY ghi_luc DESC, id DESC LIMIT 1) AS tong').get(iv.nhom_bo_tro, c.eff_student_id) as any
+        ? conn.prepare(`SELECT (SELECT MIN(han) FROM mini_test m WHERE nhom_bo_tro = ?1 AND student_id = ?2 AND ${MINI_TEST_CHO_SQL()}) AS han,
+            (SELECT m2.so_cau_tong FROM mini_test m2 JOIN assessment_attempts a2 ON a2.id = m2.tu_attempt_id
+               JOIN assessment_attempts a1 ON a1.id = (SELECT tu_attempt_id FROM mini_test WHERE nhom_bo_tro = ?1 AND student_id = ?2)
+              WHERE m2.so_cau_tong IS NOT NULL AND a2.class_id = a1.class_id AND a2.kind = a1.kind AND a2.planned_period_id IS a1.planned_period_id AND a2.attempt_no = a1.attempt_no
+                AND EXISTS (SELECT 1 FROM case_interventions i2 JOIN sos_cases s2 ON s2.id = i2.case_id WHERE i2.nhom_bo_tro = m2.nhom_bo_tro AND s2.topic = ?3)
+              ORDER BY m2.ghi_luc DESC, m2.id DESC LIMIT 1) AS tong`).get(iv.nhom_bo_tro, c.eff_student_id, c.topic ?? null) as any
         : null) => ({   // N71: GV cũ ghi nốt = lần cuối (PA khép; Case hoàn thành khi `gvCuDongCase`)
       id: iv.id, kind: iv.kind, description: iv.description, status: iv.status,
       /** PR-PA (§8): Số buổi của PA (null = không đếm) và Đã dạy (tổng Số buổi tuần này). */
@@ -2647,7 +2654,7 @@ export function caseDetail(p: Principal, caseId: number) {
       nhapKetQua: docNhapKetQua(iv.nhap_ket_qua),
       /* CV-LOI (CV-14): PA bổ trợ miễn phí còn chờ Mini Test — hạn của việc là hạn Mini Test (cùng `mini_test.han` của dòng Công việc). Rà #2531: đúng HV của Case. */
       miniTestHan: (mt?.han ?? null) as string | null,
-      /** c2d [XM-c2d-2]: tổng câu Mini Test GV cùng nhóm bổ trợ ghi gần nhất — form Kết quả cuối điền sẵn ô tổng; chưa ai ghi → null. */
+      /** c2d [XM-c2d-2]: tổng câu Mini Test của bạn cùng lớp + lượt Final + kỹ năng ghi gần nhất — form Kết quả cuối điền sẵn ô tổng (sửa được); chưa có → null. */
       miniTestTong: (mt?.tong ?? null) as number | null,
       actionOverdue: !!iv.action_due && iv.action_due < demoToday()
         && (iv.status === 'planned' || iv.status === 'started')
