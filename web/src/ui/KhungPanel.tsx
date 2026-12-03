@@ -631,7 +631,7 @@ export function DemChu({ n, toiDa }: { n: number; toiDa: number }) {
  * Có `loi` → ô viền đỏ + lý do dưới ô (YC-12.5.2; người gọi đặt `aria-invalid` lên ô). `dem.toiDa` (N35): từ 80 % trần hiện `212 / 200`, quá trần chữ đỏ;
  * `dem.can` (tối thiểu) không vẽ — kiểm khi lưu (AUDIT-1611 A1-19). `tuyChon`: chỉ đánh dấu ở nơi gọi, không vẽ "(không bắt buộc)" — ô bắt buộc đã có * (A3-20).
  */
-export function Truong({ nhan, batBuoc, thieu, phu, phuNhan, luat, loi, dem, as = 'label', children }: {
+export function Truong({ nhan, batBuoc, thieu, phu, phuNhan, luat, nutI, loi, dem, as = 'label', children }: {
   /** OV-13f: ô bắt buộc mà trống vẫn lưu được (Email) — chữ "Thiếu" cam cạnh nhãn. */
   thieu?: boolean;
   nhan: string; batBuoc?: boolean; tuyChon?: boolean; phu?: string; loi?: string | null; dem?: { co: number; can?: number; toiDa?: number };
@@ -639,12 +639,14 @@ export function Truong({ nhan, batBuoc, thieu, phu, phuNhan, luat, loi, dem, as 
   phuNhan?: string;
   /** AUDIT-1611 A3-20: giải thích tĩnh (luật nhập) → ⓘ cạnh nhãn, không chữ dưới ô. */
   luat?: ReactNode;
+  /** c2d (v33): ⓘ dựng sẵn (vd `DongQuyChe kieu="i"` — giữ ngữ cảnh "?") cạnh nhãn, thay `luat`. */
+  nutI?: ReactNode;
   as?: 'label' | 'div'; children: ReactNode;
 }) {
   /* Ô ngày / ô chọn người bên trong báo id → nhãn `<label htmlFor>`, không bọc nút lịch (`BaoOTrongNhan`). Thẻ khung chỉ theo props. */
   const [idO, setIdO] = useState<string | null>(null);
   /* AUDIT-1611 A3-20: có ⓘ (`luat`) thì khung là div — nút trong <label> sẽ thành ô được nhãn trỏ tới (ô nhập mất tên). */
-  const Vo = as === 'div' || luat || coOTuNhan(children) ? 'div' : 'label';
+  const Vo = as === 'div' || luat || nutI || coOTuNhan(children) ? 'div' : 'label';
   /* `as="div"` không có ô để nhãn trỏ vào (nhóm NutChon…) → nhóm mang tên của nhãn, trình đọc màn hình đọc "Mức độ, nhóm". */
   const idNhan = useId();
   const dam = useContext(NhanTruongDam);   // UI-CONG-VIEC: ô không bắt buộc không ghi "(không bắt buộc)" — ô bắt buộc đã có *
@@ -666,7 +668,7 @@ export function Truong({ nhan, batBuoc, thieu, phu, phuNhan, luat, loi, dem, as 
   return (
     <BaoOTrongNhan.Provider value={setIdO}>
       <Vo className="block min-w-0" {...nhom}>
-        {luat ? <span className="flex items-baseline gap-1">{the}<NutLuat label={nhan}>{luat}</NutLuat></span> : the}
+        {luat || nutI ? <span className="flex items-baseline gap-1">{the}{luat ? <NutLuat label={nhan}>{luat}</NutLuat> : nutI}</span> : the}
         {/* Luôn cùng một lớp bọc (`contents`, không đổi bố cục): bọc/bỏ bọc theo `loi` làm ô dựng lại → mất focus khi đang gõ. */}
         <div ref={noi.ref} className={loi ? 'contents [&_.field]:border-late [&_.field]:ring-1 [&_.field]:ring-late/40' : 'contents'}>{children}</div>
         {phu && <span className="mt-1 block truncate text-xs text-slate-500">{phu}</span>}
