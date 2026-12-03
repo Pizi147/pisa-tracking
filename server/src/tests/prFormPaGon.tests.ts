@@ -66,7 +66,7 @@ export async function runPrFormPaGonTests(t: YThucTestKit) {
     assert(mt.tyLeMiniTest('14', '') === null && bat('14', '') === false && bat('', '20') === false, 'tổng / đúng trống → không %, tắt');
     assert(mt.tyLeMiniTest('21', '20') === null && mt.tyLeMiniTest('5', '0') === null, 'đúng > tổng, tổng 0 → không %');
     const cn = readFileSync(join(process.cwd(), 'web/src/modules/cases/CapNhatTuan.tsx'), 'utf8');
-    assert(/coMiniTest && oNguoi \? <ThemChiTiet/.test(cn), 'lần cuối Bổ trợ miễn phí: Người dạy vào "Thêm chi tiết"');
+    assert(/coMiniTest && oNguoi && <ThemChiTiet/.test(cn), 'lần cuối Bổ trợ miễn phí: Người dạy vào "Thêm chi tiết"');
     assert(cn.includes("mtNgay: g?.miniTest?.ngay ?? homNay"), 'Ngày làm = hôm nay');
   });
 }
