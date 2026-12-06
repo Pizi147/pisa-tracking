@@ -20,48 +20,60 @@ export async function runR1LuuTiepTests({ check, assert }: Kit) {
     d.baiKeTiep(tt, luoi(m), { khoa, kyNang }, toi);
   const day = (khoa: number[], kn: string, x: Partial<ReturnType<typeof o>> = {}) => Object.fromEntries(khoa.map((k) => [`${k}:${kn}`, o(x)]));
 
-  check('BT-1 · sau cùng cột', () => {
-    const r = ke(day([1, 2, 3, 4], L), 2, L);
+  /* N145 (chủ SP 06/12): kỹ năng kế của CÙNG HV (khoá) trước → HV kế từ kỹ năng đầu; không quay vòng. */
+  check('BT-1 · T01: lưu L của A → R của A trước L của B', () => {
+    const r = ke({ ...day([1, 2], L), ...day([1, 2], R) }, 1, L);
+    assert(r?.khoa === 1 && r.kyNang === R, JSON.stringify(r));
+  });
+  check('BT-2 · T32: kỹ năng cuối của HV → HV kế, từ kỹ năng đầu', () => {
+    const r = ke({ ...day([2, 3], L), ...day([2, 3], R) }, 2, R);
     assert(r?.khoa === 3 && r.kyNang === L, JSON.stringify(r));
   });
-  check('BT-2 · hết phía sau → vòng lên phía trước', () => {
-    const r = ke(day([1, 4], L), 4, L);
-    assert(r?.khoa === 1 && r.kyNang === L, JSON.stringify(r));
+  check('BT-3 · F01: hàng 1 còn R, hàng 2 còn L; lưu L hàng 1 → R hàng 1 (không sang L hàng 2)', () => {
+    const r = ke({ ...day([1], R), ...day([2], L) }, 1, L);
+    assert(r?.khoa === 1 && r.kyNang === R, JSON.stringify(r));
   });
-  check('BT-3 · hết L → ô R đầu tiên còn thiếu', () => {
-    const r = ke({ ...day([2], L), ...day([3, 4], R) }, 2, L);
-    assert(r?.khoa === 3 && r.kyNang === R, JSON.stringify(r));
+  check('BT-4 · cùng HV còn kỹ năng đứng trước (chưa chấm) → về kỹ năng đó trước khi sang HV kế', () => {
+    const r = ke({ ...day([2], L), ...day([3], L) }, 2, R);
+    assert(r?.khoa === 2 && r.kyNang === L, JSON.stringify(r));
   });
-  check('BT-4 · bỏ ô đã có band', () => {
-    const r = ke({ ...day([3], L, { band: 6 }), ...day([4], L) }, 2, L);
-    assert(r?.khoa === 4, JSON.stringify(r));
-  });
-  check('BT-5 · bỏ môn không học / không quyền / "-" / vắng / huỷ / chưa tới tuần', () => {
+  check('BT-5 · bỏ môn không học / không quyền / "-" / vắng / huỷ / chưa tới tuần / đã có band', () => {
     const m = {
       ...day([2], L, { required: false }), ...day([3], L, { canEdit: false }), ...day([4], L, { noShow: { state: 'khong-co-bai' } }),
       '5:listening': o({ progress: 'absent' }), '6:listening': o({ progress: 'cancelled' }), '7:listening': o({ progress: 'upcoming' }),
-      '8:listening': o({ progress: 'sat' }),
+      '8:listening': o({ band: 6 }), '9:listening': o({ progress: 'sat' }),
     };
-    const r = ke(m, 1, L, [L], [1, 2, 3, 4, 5, 6, 7, 8]);
-    assert(r?.khoa === 8, JSON.stringify(r));
+    const r = ke(m, 1, L, [L], [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    assert(r?.khoa === 9, JSON.stringify(r));
   });
-  check('BT-6 · khoá rời dữ liệu (lọc) → bỏ qua, thứ tự còn lại giữ', () => {
+  check('BT-6 · khoá rời dữ liệu (lọc) → bỏ qua, thứ tự ảnh chụp giữ', () => {
     /* ảnh chụp 1..4; dữ liệu mới không còn hàng 3 → bỏ, sang 4 */
     const r = ke(day([1, 2, 4], L), 2, L);
     assert(r?.khoa === 4, JSON.stringify(r));
   });
-  check('BT-7 · ô vừa có band ở dữ liệu mới → bỏ qua', () => {
-    const m = day([1, 2, 3, 4], L);
-    m['3:listening'] = o({ band: 5.5 });
-    assert(ke(m, 2, L)?.khoa === 4, 'phải sang 4');
+  check('BT-7 · T02: được chấm W1, không W2 → không mở W2, sang W1 của HV kế', () => {
+    const W1 = 'writing1', W2 = 'writing2';
+    const m = { ...day([1, 2], W1), ...day([1, 2], W2, { canEdit: false }) };
+    const r = ke(m, 1, W1, [W1]);
+    assert(r?.khoa === 2 && r.kyNang === W1, JSON.stringify(r));
+    const r2 = ke({ ...day([1, 2], W1), ...day([1, 2], W2) }, 1, W1, [L, R, W1, W2]);
+    assert(r2?.khoa === 1 && r2.kyNang === W2, 'được chấm cả hai → W2 cùng HV: ' + JSON.stringify(r2));
   });
-  check('BT-8 · kyNangToi rỗng → chỉ cùng kỹ năng', () => {
-    assert(ke({ ...day([3], R) }, 2, L, []) === null, 'không đổi kỹ năng');
-    assert(ke({ ...day([1], L), ...day([3], R) }, 2, L, [])?.khoa === 1, 'vòng cùng cột');
+  check('BT-8 · không quay vòng: hàng phía trước còn thiếu nhưng đã ở hàng cuối → null', () => {
+    assert(ke(day([1, 4], L), 4, L) === null, 'không vòng lên hàng 1');
+    assert(ke({ ...day([1], L), ...day([3], R) }, 2, L, []) === null, 'kyNangToi rỗng → chỉ cùng kỹ năng, không vòng');
+    assert(ke(day([3], L), 2, L, [])?.khoa === 3, 'kyNangToi rỗng → cùng kỹ năng hàng sau');
   });
   check('BT-9 · hết mọi ô → null; không trả lại chính ô đang mở', () => {
     assert(ke({}, 2, L) === null, 'rỗng');
     assert(ke(day([2], L), 2, L) === null, 'chỉ còn chính nó');
+  });
+  check('BT-13 · lượt khác của cùng HV là khoá khác — không nhảy lượt trước khi hết hàng đang chấm', () => {
+    /* khoá 1 = HV A · MT1, khoá 2 = HV B · MT2, khoá 3 = HV A · MT2 (thứ tự hàng lưới) */
+    const r = ke({ ...day([1], R), ...day([2, 3], L) }, 1, L);
+    assert(r?.khoa === 1 && r.kyNang === R, 'còn R cùng lượt: ' + JSON.stringify(r));
+    const r2 = ke(day([2, 3], L), 1, L);
+    assert(r2?.khoa === 2, 'hết lượt → hàng kế theo thứ tự, không nhảy sang lượt khác của A: ' + JSON.stringify(r2));
   });
   check('BT-10 · conThieuFt khớp oTrongFt + điều kiện tuần / chờ duyệt dời', () => {
     assert(d.conThieuFt(o()) && d.conThieuFt(o({ progress: 'sat' })), 'due / sat là thiếu');

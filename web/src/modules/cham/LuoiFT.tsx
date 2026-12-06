@@ -111,7 +111,7 @@ const W_HINT = t('Band Writing = (Task 1 + Task 2 × 2) / 3, khi đủ hai task.
  * Nơi gọi (`LuoiChamLop` — Lịch Test tuần, panel việc, Điểm theo lớp) tải dữ liệu; ở đây chỉ còn bảng.
  *
  * OV-4b: mọi ô điểm là nút → hộp nhập điểm (`HopNhapDiem`) neo ngay ô; một hộp một lúc. R1-LUU-TIEP: "Lưu · bài tiếp ›" (Enter) mở bài
- * CÒN THIẾU kế (`baiKeTiep` trên ảnh chụp thứ tự hàng — `usePhienCham`): cùng cột phía sau → vòng lên → kỹ năng khác của người xem; hết →
+ * CÒN THIẾU kế (`baiKeTiep` trên ảnh chụp thứ tự hàng — `usePhienCham`, N145): kỹ năng kế của cùng em → em kế (không vòng); hết →
  * "Đã xong phần của bạn" + nút `onHet` của nơi gọi. `kn` tô cột kỹ năng đang được mở từ Lịch Test; `hv` tô dòng của một học viên.
  *
  * Lịch Test (PR-UX1 Q10): `gon` bỏ cột Trạng thái và Hạn (hàng lớp đã nói), bỏ cột MT khi cả lưới cùng một lượt;
