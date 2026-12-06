@@ -16,9 +16,10 @@ Worktree `.claude/worktrees/c2d-xm-769410` · báo cáo / hỏi: PTA Plan · kh�
 - "Việc tiếp ›" mất: không tái hiện trên main lẫn PR (cùng bước) — không do PR.
 - Check 07/12 01:22: EXIT 0 · 6707 đạt · tốc độ 93 · mọi kiem-* đạt (đã gồm sửa 07/12 — sửa 01:20:52 trước bước kiểm web).
 
+- Ảnh cặp sau sửa 07/12 (1440 tối + 375 sáng, GVCN, `/cong-viec?viec=yt_hoi_tinh_hinh:1`, reseed, lưu 30/09 qua lịch) → scratchpad `anh-pr2/cap2/` — XONG; đã push + sửa mô tả PR.
+
 ## #2678 — còn lại
-- Chụp lại ảnh cặp sau sửa 07/12 (1440 tối + 375 sáng, GVCN, `/cong-viec?viec=yt_hoi_tinh_hinh:1`, reseed, lưu 30/09 qua lịch) → scratchpad `anh-pr2/cap2/`.
-- Push nhánh, sửa mô tả PR (`gh pr edit 2678 --body-file`), nhắn PTA, trả lượt.
+- Chờ PTA / chủ SP duyệt ảnh cặp. Dòng hạn của Bảng Phối hợp (lượt không có cột Tuyến) chưa bấm thử trên giao diện — seed không có ca.
 
 ## PR3 — còn lại
 - Xin lượt → rebase origin/main → ảnh trước / sau 1440 · 1280 · 375 (UB FT 27 · MT2) → impeccable critique + audit → check → mở PR.
