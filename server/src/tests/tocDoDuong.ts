@@ -2378,7 +2378,7 @@ export const TRAN_TEP_XU_LY = { doc: 1, viPham: 6 };
 export const TRAN_DOI_LUOT_SAU = { luu: 116, kiemThem: 1 };   // GÓP Ý GV F (đo 03/12): lưu MT2 + kéo MT3 MT4 (`luuDot` doiSau, ghi theo lô `ghiDoiTheoLo`) 110 câu (trước: 515 qua `setSkillWeek` từng kỹ năng; dời một lượt đường cũ 179) → đo + 6 · xem trước +1 (một câu lịch MT của HV)
 export const TRAN_CHIP_BC = 10;   // đo 9 (gồm đọc lớp, quyền, tiến độ, tuỳ chỉnh đợt) — không đổi theo số đợt
 /** N71: `/my-work` của GV lớp đã kết thúc còn việc (Báo cáo PH, bàn giao, Ghi kết quả PA GV cũ) — đo ở prN71 (myWork trong request). */
-export const TRAN_MY_WORK_GV_LOP_CU = 60;   // đo 54 (GV demo dạy ~15 lớp)
+export const TRAN_MY_WORK_GV_LOP_CU = 61;   // đo 54 (GV demo dạy ~15 lớp) · N140: +1 câu đọc Case giữ (`caseDangGiu`, nhớ theo bảng — một lần mỗi request) → đo 61
 export const TRAN_GHI_LO = {
   /**
    * TD-GHI (chủ SP 18/11): lưu điểm — trần = đo + 10 câu (chặt hơn max(đo + 10, ⌈đo × 1,3⌉): giữ phần vừa giảm), dòng ⌈đo × 1,3⌉. Đo bộ demo (QL, lượt FT
