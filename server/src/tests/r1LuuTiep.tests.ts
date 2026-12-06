@@ -26,7 +26,7 @@ export async function runR1LuuTiepTests({ check, assert }: Kit) {
     assert(r?.khoa === 1 && r.kyNang === R, JSON.stringify(r));
   });
   check('BT-2 · T32: kỹ năng cuối của HV → HV kế, từ kỹ năng đầu', () => {
-    const r = ke({ ...day([2, 3], L), ...day([2, 3], R) }, 2, R);
+    const r = ke({ ...day([3], L), ...day([2, 3], R) }, 2, R);
     assert(r?.khoa === 3 && r.kyNang === L, JSON.stringify(r));
   });
   check('BT-3 · F01: hàng 1 còn R, hàng 2 còn L; lưu L hàng 1 → R hàng 1 (không sang L hàng 2)', () => {
