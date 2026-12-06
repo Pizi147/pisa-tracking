@@ -138,15 +138,14 @@ export function ganChuCaseThieu(o: {
  * DON-LUONG K8 (ra-luong L50, Rulebook P03): em chuyển / xếp lớp → Case đang mở (không tạm) có chủ mà chủ KHÔNG dạy kỹ năng của Case ở lớp
  * đang học (Case không kỹ năng: không là GVCN lớp đó) → chủ mới theo luật tạo Case (`chonChuCase`: GV môn → GVCN lớp mới); lớp mới không ai →
  * giữ chủ cũ. Lịch sử + báo người nhận như "Đổi người…". PA Bổ trợ Giữa khoá không tự khép (giữ). Case đọc chung câu của `ganChuCaseThieu`;
- * một câu phân công mỗi lớp đích chỉ khi có Case có chủ (thường một). Trả số Case đổi chủ.
+ * một câu phân công mỗi lớp đích chỉ khi có Case có chủ (thường một). Không trả số (rà #2683: Case chỉ giữ không đổi chủ — không nơi gọi nào dùng số).
  */
 function doiChuTheoLopMoi(rows: { id: number; topic: string | null; goc_programme_code: string | null; owner_user_id: number; full_name: string | null;
-  con_day: number; moi_mon: number | null; moi_cn: number | null }[], o: { actorId: number | null; luc: string; ngay?: string }): number {
+  con_day: number; moi_mon: number | null; moi_cn: number | null }[], o: { actorId: number | null; luc: string; ngay?: string }): void {
   const homNay = o.ngay ?? demoToday();   // ngày chuyển (PTA rà #2475), không có → hôm nay
   /* N140 (chủ SP 06/12, sửa N83): Case GIỮ ở GV cũ tới hết kỳ cuối (`henChuyenCase`); Case không còn gì của GV cũ thả ngay về chủ theo lớp mới (`giuVaTha`). */
   const ds = rows.filter((r) => !r.con_day && (r.moi_mon ?? r.moi_cn) != null && (r.moi_mon ?? r.moi_cn) !== r.owner_user_id);
   giuVaTha(ds.map((r) => ({ caseId: r.id, nguoiCu: r.owner_user_id, moc: homNay })), o.actorId, o.luc);
-  return ds.length;
 }
 
 /**

@@ -60,7 +60,7 @@ Một Case giữ ở A **xong kỳ cuối** khi MỌI điều sau đúng (tính 
 | PA `started` có lịch kỳ (`action_due`, kind ≠ `bo_tro_mien_phi`) | kỳ chứa ngày `M − 1` theo `hanKyGhiKetQua(batDau, …, so_buoi)` (cùng hàm hạn kỳ, kỳ 14 / 7 ngày) | có `case_followups` với `cycle_due ≥ hạn kỳ đó` (hoặc `action_due` đã qua hạn kỳ đó do `hanKe`), hoặc PA đã khép / huỷ bởi người |
 | PA bắt đầu ≥ `M` | không có kỳ của A | — |
 | PA `bo_tro_mien_phi` | đã do Người dạy (GV cũ) giữ theo GV-CU-BO-TRO — **không đổi** | như hôm nay |
-| Bước tuyến Case đang chờ lúc `M` (Mô tả / Xác nhận Case, Thêm PA, Xác nhận PA — `viecCaseQuaHan(…, true)` bỏ lọc `han < M`) | chính bước đó | bước đó xong (bước KẾ phát sinh sau `M` không là của A) |
+| Bước tuyến Case đang chờ lúc `M` (Mô tả / Xác nhận Case, Thêm PA, Xác nhận PA — `viecCaseQuaHan(…, true)` bỏ lọc `han < M`) <br>**Rà #2683:** chỉ bước phát sinh TRƯỚC `M` — Xác nhận PA máy gán tạo từ `M` và Thêm PA của Case mô tả từ `M` là việc người nhận; Speaking chờ chấm chéo (ô `cho_phu_trach_xem`) không chặn — việc của người phụ trách ô chấm, không của tuyến Case. GV cũ nghỉ / mất vai ở chi nhánh lớp em → coi như xong, thả ngay | chính bước đó | bước đó xong (bước KẾ phát sinh sau `M` không là của A) |
 | Case không PA chạy, không bước chờ | không có | xong ngay → `cho_nhan` |
 
 "Tới ngày cuối kỳ mà chưa làm thì CHƯA đủ": không điều kiện nào xét theo ngày hôm nay; chỉ xét việc đã ghi.

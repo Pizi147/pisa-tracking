@@ -24,7 +24,7 @@ import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
   type CaseOutcome, type FollowUpOutcome, type InterventionKind,
 } from '../../../shared/domain/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, conflict, loi, chuTuDo, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
-import { boLopCu, boVaiBpxl, can, isCoreTeacherOf, khongQuyenTam, napTruocPhamVi, require_, scopeFor, type Principal } from '../permissions.ts';
+import { boLopCu, boVaiBpxl, can, coVaiPhu, isCoreTeacherOf, khongQuyenTam, napTruocPhamVi, require_, scopeFor, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { coNho, daXacNhan, nho, nhoTheoId, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { addJourney, notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
@@ -513,8 +513,9 @@ export function suaDuocCase(p: Principal, c: { id?: number; class_id?: number | 
   if (giuNguoiKhac(p, c.id, c)) return false;
   return can(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c)) || (c.owner_user_id != null && c.owner_user_id === p.userId
     && (can(khongQuyenTam(p), PERMISSIONS.ATTEMPT_VIEW, { classId: c.class_id, studentId: c.eff_student_id })
-      /* N140 (chủ SP 06/12): Case đang GIỮ ở GV cũ (em đã chuyển lớp / đổi GV) — chủ vẫn làm tới hết kỳ cuối dù không còn dạy lớp em đang học. */
-      || (c.id != null && caseDangGiu().theoCase.get(c.id) === p.userId)));
+      /* N140 (chủ SP 06/12): Case đang GIỮ ở GV cũ (em đã chuyển lớp / đổi GV) — chủ vẫn làm tới hết kỳ cuối dù không còn dạy lớp em đang học;
+         vẫn phải còn vai sửa Case ở chi nhánh lớp em (rà #2683 — mất vai / nghỉ thì không, `banGiaoCaseCho` thả). */
+      || (c.id != null && caseDangGiu().theoCase.get(c.id) === p.userId && coVaiPhu(p, PERMISSIONS.SOS_EDIT, { classId: c.class_id, studentId: c.eff_student_id }))));
 }
 /** Như `require_(SOS_EDIT)` nhưng theo `suaDuocCase` — câu lỗi + gợi ý quyền giữ nguyên. */
 function requireSuaCase(p: Principal, c: Parameters<typeof suaDuocCase>[1], message: string): void {

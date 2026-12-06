@@ -10,7 +10,7 @@ import { lichMtCua } from '../classes/schedule.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { COT_PRINCIPAL, activeAt, classScopeSql, bangLop, lopDayDu, lopCnHet30, giuOCu, boVaiBpxl, boVaiCx, can, coQuyenBuocTiepCtx, coVaiCx, editableSkills, isCoreTeacherOf, qlDiem, loadPrincipal, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, principalTuDong, scopeFor, teachesClass, type Principal } from '../permissions.ts';
+import { COT_PRINCIPAL, activeAt, classScopeSql, bangLop, lopDayDu, lopCnHet30, giuOCu, boVaiBpxl, boVaiCx, can, coQuyenBuocTiepCtx, coVaiPhu, coVaiCx, editableSkills, isCoreTeacherOf, qlDiem, loadPrincipal, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, principalTuDong, scopeFor, teachesClass, type Principal } from '../permissions.ts';
 import { phamViHoSoGv } from '../giaoVien/phamVi.ts';
 import { allProgrammes } from '../normal/regular.ts';
 import { attemptHref, listAttempts } from '../fasttrack/attempts.ts';
@@ -1481,7 +1481,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const themPaO = (u: Principal, c: any, lop: number | null) => can(u, PERMISSIONS.SOS_EDIT, { classId: lop, studentId: c.eff_student_id, skill: c.topic ?? undefined })
     && (teachesClass(u, lop) || can(u, PERMISSIONS.CASE_APPROVE, { classId: lop, studentId: c.eff_student_id }));
   /* N140 (sửa N83): Case GV cũ đang GIỮ (`cho_chuyen` / `cho_khep`, tới hết kỳ cuối) — chủ vẫn thêm PA (cùng `suaDuocCase` của máy chủ); Case khác chỉ theo lớp đang học. */
-  const coTheThemPa = (u: Principal, c: any) => themPaO(u, c, c.lop_quyen) || (!!c.cho_chuyen && u.userId === c.owner_user_id);
+  const coTheThemPa = (u: Principal, c: any) => themPaO(u, c, c.lop_quyen)
+    || (!!c.cho_chuyen && u.userId === c.owner_user_id && coVaiPhu(u, PERMISSIONS.SOS_EDIT, { classId: c.lop_quyen, studentId: c.eff_student_id }));
   /* PR-VN3 (KV): người làm = chủ Case nếu chính họ thêm được PA (cùng `coTheThemPa`); không thì Quản lý của chi nhánh — chủ Case là GVCN dự phòng (lớp FT chưa
      phân công GVBM kỹ năng) không thấy dòng "Thêm PA" nên Nhắc 404. */
   const nguoiCoQuyen = new Map<number, Principal | null>(), qlChiNhanh = new Map<number, number | null>();

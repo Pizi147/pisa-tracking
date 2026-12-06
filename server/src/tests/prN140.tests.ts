@@ -15,6 +15,7 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
   const cases: any = await import('../cases/cases.ts');
   const ss: any = await import('../cases/sosState.ts');
   const sysClose: any = await import('../cases/systemClose.ts');
+  const hcl: any = await import('../cases/hanChuyenLop.ts');
   const cuoiKhoa: any = await import('../normal/cuoiKhoa.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
@@ -175,5 +176,68 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     setConfig('demo_date', T); xoaNho();
     own.banGiaoCaseCho();
     assert(chuCua(x.cid) === B, `tới mốc: quét thả: ${chuCua(x.cid)}`);
+  }));
+
+  /* Rà /code-review high #2683 — mỗi lỗi một phép kiểm (lỗi 6: bỏ số trả không ai dùng; lỗi 7: Hoàn tác chuyển dùng ảnh chụp `ghi_dao` — ghi trong mô tả PR). */
+  const matVai = (u: number) => { conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ?`).run(u); xoaNho(); };
+  check('Rà #2683 (1) · GV cũ mất vai khi Case còn giữ (chưa ghi kỳ cuối): quét thả ngay về GV lớp mới, không treo', thu('2026-11-25', () => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const x = dung({ chu: A, han: HAN_CUOI });
+    giuLai(x);
+    assert(chuCua(x.cid) === A && cho(x.cid), 'giữ A');
+    matVai(A);
+    own.banGiaoCaseCho();
+    assert(chuCua(x.cid) === B && !cho(x.cid), `thả về B: ${chuCua(x.cid)}`);
+  }));
+
+  check('Rà #2683 (2) · người giữ Case mất vai: không còn sửa được Case đang giữ (giữ không thay cho vai)', thu('2026-11-25', () => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const x = dung({ chu: A, han: HAN_CUOI });
+    giuLai(x);
+    assert(cases.suaDuocCase(loadPrincipal(A), cases.loadCase(x.cid)), 'còn vai: sửa được');
+    matVai(A);
+    assert(!cases.suaDuocCase(loadPrincipal(A), cases.loadCase(x.cid)), 'mất vai: không sửa được');
+  }));
+
+  check('Rà #2683 (3) · thả cả lô một lần: mỗi Case đúng chủ mới, lịch sử chủ + lịch sử PA đúng tên', thu('2026-11-25', () => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const ds = [dung({ chu: A, han: HAN_CUOI }), dung({ chu: A, han: HAN_CUOI })];
+    own.henChuyenCase(ds.map((x) => ({ caseId: x.cid, nguoiCu: A, moc: T })), null);
+    for (const x of ds) conn.prepare(`UPDATE case_interventions SET action_due = date(action_due, '+14 days') WHERE id = ?`).run(x.pa);
+    xoaNho();
+    assert(own.banGiaoCaseCho(ds.map((x) => x.cid)) === 2, 'thả 2 Case');
+    const ten = (u: number) => get('SELECT full_name n FROM users WHERE id = ?', u).n;
+    for (const x of ds) {
+      const h = (f: string) => get(`SELECT old_value o, new_value v FROM sos_case_history WHERE case_id = ? AND field = ? ORDER BY id DESC LIMIT 1`, x.cid, f);
+      assert(chuCua(x.cid) === B && h('owner_user_id')?.o === String(A) && h('owner_user_id')?.v === String(B), `chủ: ${JSON.stringify(h('owner_user_id'))}`);
+      assert(h('pa_performer')?.v === `${ten(A)} → ${ten(B)} (bàn giao sau kỳ cuối · PA ${x.pa})`, `PA: ${JSON.stringify(h('pa_performer'))}`);
+    }
+  }));
+
+  check('Rà #2683 (4) · Xác nhận PA máy gán phát sinh TỪ mốc không chặn thả (việc người nhận); phát sinh TRƯỚC mốc thì chặn', thu('2026-11-25', () => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const tao = (luc: string) => {
+      const x = dung({ chu: A, han: '2027-01-30' });   // kỳ cuối đã ghi
+      conn.prepare(`UPDATE sos_cases SET han_xac_nhan = '2026-11-28' WHERE id = ?`).run(x.cid);
+      conn.prepare(`INSERT INTO case_issues (case_id, role, taxonomy_code, created_at) VALUES (?, 'primary', 'student.academic.writing.task', ?)`).run(x.cid, NOW);
+      conn.prepare(`INSERT INTO case_interventions (case_id, kind, description, status, preset, performer_user_id, created_at) VALUES (?, 'tutor', 'PA máy gán', 'planned', 1, ?, ?)`)
+        .run(x.cid, A, luc);
+      return x;
+    };
+    const sau = tao('2026-11-24T02:00:00.000Z'), truoc = tao('2026-11-20T02:00:00.000Z');
+    const xong = hcl.kyCuoiXong([{ caseId: sau.cid, moc: T }, { caseId: truoc.cid, moc: T }]);
+    assert(xong.has(sau.cid) && !xong.has(truoc.cid), `sau mốc: xong · trước mốc: chưa — ${JSON.stringify([...xong])}`);
+  }));
+
+  check('Rà #2683 (5) · Case chờ khép mà máy không khép được: bỏ dòng giữ, dựng lại khoá chống trùng, Case đi theo em (không mở mà mất khoá)', thu('2026-11-25', () => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const x = dung({ chu: A, han: HAN_CUOI });
+    sysClose.closeCasesOnProgrammeSwitch(P.mbManager.userId, x.sid, 'ft', T);
+    assert(cho(x.cid)?.loai === 'cho_khep', 'giữ chờ khép');
+    hcl.datDongKhep(() => ({ closedCaseIds: [] }));
+    try { ghiKyCuoi(x.pa); } finally { hcl.datDongKhep(sysClose.closeCasesBySystem); }
+    const c = get('SELECT status, dedup_key k, cycle_id FROM sos_cases WHERE id = ?', x.cid);
+    assert(c.status !== 'done' && !cho(x.cid) && c.k === d.caseDedupKey({ category: 'writing', studentId: x.sid, cycleId: c.cycle_id }) && chuCua(x.cid) === B,
+      `Case mở, có khoá, về B: ${JSON.stringify([c, chuCua(x.cid)])}`);
   }));
 }
