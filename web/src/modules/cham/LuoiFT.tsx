@@ -185,7 +185,9 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
   const trongPanel = useContext(OTrongPanel);
   const chiTrong = useContext(ChiOTrongContext);
   /* CV-4 (mockup v30 d1, chủ SP 01/12 "ô kỹ năng viết tắt đồng bộ"): trong panel việc đầu cột viết tắt L · R · W1 · S (tên đủ ở `goiY`). */
-  const oKn = (s: string): DinhNghiaCot => ({ key: s, nhan: chiCot && !trongPanel && !s.startsWith('writing') ? skillLabel(s) : skillShort(s), kieu: 'diem', rong: trongPanel ? 80 : chiCot ? 80 : 96, sang: khopKn(s, kn), goiY: goiYO(s) });
+  /* Ảnh chủ SP 06/12 ①: ô L / R ngoài panel là MỘT dòng "✓ 5.0 · 17/40" (≈ 112 px cả viền) — cột 96 làm ✓ đè viền trái, "/40" tràn phải → cột L / R 132. */
+  const rongKn = (s: string) => (trongPanel ? 80 : (RAW_SKILLS as readonly string[]).includes(s) ? 132 : chiCot ? 80 : 96);
+  const oKn = (s: string): DinhNghiaCot => ({ key: s, nhan: chiCot && !trongPanel && !s.startsWith('writing') ? skillLabel(s) : skillShort(s), kieu: 'diem', rong: rongKn(s), sang: khopKn(s, kn), goiY: goiYO(s) });
   const cotDs: DinhNghiaCot[] = [
     /* B8 (chủ SP 08/11 "trải ra hẳn như mockup"): cột tên gốc 230 px (≈ 280 px sau khi chia phần dư theo tỉ lệ ở 1440), phần dư chia đều cho các cột điểm (`deu` của Bang) tới mép phải. */
     { key: 'hv', nhan: trongPanel ? t('HV') : t('Học viên'), kieu: 'ten', rong: chiCot ? 140 : 230,   /* V6 K8c: lưới vài cột vừa 375 (phần dư 1440 vẫn chia theo `deu`) */ goiY: t('Cột cố định khi cuộn ngang.') },
