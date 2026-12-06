@@ -3,13 +3,13 @@
 Cập nhật: 07/12 (trước khi xin lượt check / trước khi dừng). Đặc tả: `A-trach-nhiem-case.md`.
 
 ## Nhánh · commit · PR
-- **A1** — `claude/trach-nhiem-case-c0d6d4`, **PR #2683** (chưa merge — PTA giữ tới A2). Đang: sửa 7 lỗi `/code-review high` (code + phép kiểm đã viết, CHƯA build / chạy — chờ lượt PTA).
+- **A1** — `claude/trach-nhiem-case-c0d6d4`, **PR #2683** (chưa merge — PTA giữ tới A2). Đã sửa 7 lỗi `/code-review high`, check đủ EXIT 0 (6729 + 93 tốc độ), đã push. Số đo: lưu 8 lớp 150 → 148, chuyển cả lớp sang FT 331 → 311, /my-work lớp cũ 61.
 - **A2 + A4** — `claude/trach-nhiem-case-a2` (WIP 1f1ad449c, trên A1 495513cf2); chưa check đạt, chưa PR. Rebase lên A1 sau khi A1 sửa xong.
 
 ## A1 — sửa 7 lỗi rà #2683 (phép kiểm ở cuối `prN140.tests.ts`, "Rà #2683 (n)")
 1. GV cũ nghỉ / mất vai ở chi nhánh lớp em → `banGiaoCaseCho` thả ngay (`cu_con_lam`). Kiểm (1).
 2. Người giữ phải còn vai sửa Case ở chi nhánh (`coVaiPhu` mới trong permissions.ts) — `suaDuocCase` + mywork `coTheThemPa`. Kiểm (2).
-3. `banGiaoCaseCho` theo lô: đổi chủ / lịch sử / tên / PA / lịch sử PA / khoá — mỗi bước một câu cả lô. Kiểm (3) + trần `chuyenCaLopSangFT` (đo lại, hạ từ 331).
+3. `banGiaoCaseCho` theo lô: đổi chủ / lịch sử / tên / PA / lịch sử PA / khoá — mỗi bước một câu cả lô. Kiểm (3) + trần `chuyenCaLopSangFT` 331 → 311.
 4. `kyCuoiXong` tự đọc (2 câu, bỏ `viecCaseQuaHan`): Xác nhận PA máy gán tạo từ mốc không chặn; Speaking chấm chéo không chặn. Spec mục 2 đã ghi. Kiểm (4).
 5. `cho_khep` mà máy không khép được → bỏ dòng giữ, dựng khoá (`caseDedupKey`), Case đi theo em như bàn giao. Kiểm (5).
 6. `doiChuTheoLopMoi` bỏ số trả (không nơi gọi nào dùng).
