@@ -1,5 +1,5 @@
 import { O_CHO_TU_SQL, capNhatConOCho } from '../fasttrack/conOCho.ts';
-import { caseCoBuocQuaHan, datLaiHanKhiChuyenLop } from '../cases/hanChuyenLop.ts';
+import { datLaiHanKhiChuyenLop, giuVaTha } from '../cases/hanChuyenLop.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import {
@@ -8,7 +8,7 @@ import {
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, notFound, nowIso } from '../util.ts';
-import { ganChuCaseThieu, henChuyenCase } from '../cases/owner.ts';
+import { ganChuCaseThieu } from '../cases/owner.ts';
 import { sauDoiChiNhanhEm } from '../worklist/giaoViec.ts';
 import { seGiaoChuyenLop } from './lienPhongBan.ts';
 import { can, require_, type Principal } from '../permissions.ts';
@@ -430,8 +430,9 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     .prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`)
     .run(d.sid, d.toClassId, d.ngay, nowIso());
   conn.prepare('UPDATE students SET branch_id = ? WHERE id = ?').run(toClass.branch_id, d.sid);
-  /* CV-LOI: Case chưa có người phụ trách của em → gán theo lớp mới (GV môn → GVCN), cùng giao dịch, có lịch sử. */
-  ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay });
+  /* CV-LOI: Case chưa có người phụ trách của em → gán theo lớp mới (GV môn → GVCN), cùng giao dịch, có lịch sử.
+     N140: đổi chương trình → gán SAU khi giữ / đóng Case chương trình cũ (`closeCasesOnProgrammeSwitch`) — Case sắp đóng không giao cho GV lớp mới. */
+  if (!luat.dongCase) ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay });
   /* GV-1 (N58, 2 · 7): em đổi lớp → người theo dõi `gvcn` theo GVCN lớp mới; người được giao hết vai ở chi nhánh mới → việc về người theo luật. */
   sauDoiChiNhanhEm([d.sid], p.userId);
 
@@ -486,7 +487,10 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     if (!tuLop.ft) noiMt0VaoFt(p.userId, [{ sid: d.sid, cuCycleId: curCycle.id, ftCycleId: null, ngay: d.ngay }], 'Chuyển lớp');
   }
 
-  if (luat.dongCase) closeCasesOnProgrammeSwitch(p.userId, d.sid, luat.dongCase, d.ngay);
+  if (luat.dongCase) {
+    closeCasesOnProgrammeSwitch(p.userId, d.sid, luat.dongCase, d.ngay);
+    ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay });
+  }
   /* OV-13m (rà #422): lộ trình đã xong sang lớp khác = như "Lớp này" / Thôi học — Case còn mở của lộ trình cũ hệ thống đóng ("kết thúc khoá"), không bàn giao cho GV lớp mới. */
   /* P7 (N12, Q2): lý do riêng "Kết thúc lộ trình" (PA đang chạy "Dừng — kết thúc lộ trình", không vào Hiệu quả PA) — chỉ đường Lộ trình mới. */
   if (sauThi && cuoiCycle) {
@@ -505,23 +509,25 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
 
   if (d.nguoiNhan) {
     const doiChu: { caseId: number; nguoiCu: number | null }[] = [];
-    /* N83 (chủ SP 02/12, PTA 01/12): Case còn bước quá hạn trước ngày chuyển → GV cũ giữ, chuyển khi bước đó xong (`banGiaoCaseCho`). */
-    const giu = caseCoBuocQuaHan(Object.keys(d.nguoiNhan).map(Number), d.ngay);
+    /* N140 (chủ SP 06/12, sửa N83): Case có chủ GIỮ ở GV cũ tới hết kỳ cuối, người nhận chọn tay lưu lại (`giuVaTha` — không còn gì thì thả ngay).
+       Case chưa có chủ: giao thẳng như cũ. */
+    const giu: Parameters<typeof giuVaTha>[0] = [];
     for (const [caseIdStr, userId] of Object.entries(d.nguoiNhan)) {
       const caseId = Number(caseIdStr);
-      const c = conn.prepare('SELECT owner_user_id FROM sos_cases WHERE id = ? AND status != \'done\'').get(caseId) as any;
-      if (!c) continue;
-      if (giu.has(caseId) && c.owner_user_id != null && c.owner_user_id !== userId) { henChuyenCase([{ caseId, nguoiCu: c.owner_user_id, moc: d.ngay, nguoiMoi: userId }], p.userId); continue; }
+      const c = conn.prepare('SELECT owner_user_id FROM sos_cases WHERE id = ? AND status != 'done'').get(caseId) as any;
+      if (!c || c.owner_user_id === userId) continue;
+      if (c.owner_user_id != null) { giu.push({ caseId, nguoiCu: c.owner_user_id, moc: d.ngay, nguoiMoi: userId }); continue; }
       conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ?').run(userId, nowIso(), caseId);
       conn
         .prepare(
           `INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at)
-           VALUES (?, 'owner', ?, 'bàn giao khi chuyển lớp', ?, ?)`,
+           VALUES (?, 'owner', NULL, 'bàn giao khi chuyển lớp', ?, ?)`,
         )
-        .run(caseId, c.owner_user_id, p.userId, nowIso());
-      if (c.owner_user_id !== userId) doiChu.push({ caseId, nguoiCu: c.owner_user_id ?? null });
+        .run(caseId, p.userId, nowIso());
+      doiChu.push({ caseId, nguoiCu: null });
     }
     datLaiHanKhiChuyenLop(doiChu, d.ngay, p.userId);   // chủ SP 10/11: GV lớp mới — hạn tính lại từ ngày chuyển
+    giuVaTha(giu, p.userId);
   }
 
   /* PR-S6F-a Q1 (D1): lớp đổi → mốc vào lớp đổi → hạn xử lý vi phạm chưa phản hồi chốt LẠI (như Quay lại học) — hạn ở màn Ý thức = hạn bảng GV. */
@@ -746,7 +752,10 @@ export function apDungCaLop(p: Principal, o: {
     }
   }
   /* CV-LOI: Case chưa có người phụ trách của các em → gán theo lớp mới, cùng giao dịch (ponytail: một lô ≤ cỡ một lớp, dưới trần 900 tham số). */
-  ganChuCaseThieu({ studentIds: o.dongs.map((d) => d.sid), actorId: p.userId, luc: now, ngay: o.ngay });   // N83: mốc = ngày chuyển của lô
+  /* N140: em sang FT — gán SAU khi giữ / đóng Case lớp thường (bước 6), không giao Case sắp đóng cho GV FT. */
+  const diFt = new Set(o.dongs.filter((d) => d.huong === 'fast_track').map((d) => d.sid));
+  const ganTruoc = o.dongs.map((d) => d.sid).filter((sid) => !diFt.has(sid));
+  if (ganTruoc.length) ganChuCaseThieu({ studentIds: ganTruoc, actorId: p.userId, luc: now, ngay: o.ngay });   // rỗng = quét cả hệ thống → không gọi   // N83: mốc = ngày chuyển của lô
   /* GV-1 (N58, 2 · 7): như chuyển lớp một em — cả lô một lượt. */
   sauDoiChiNhanhEm(o.dongs.map((d) => d.sid), p.userId);
 
@@ -856,6 +865,8 @@ export function apDungCaLop(p: Principal, o: {
   for (const sid of sangFt) {
     if (coViecMo.has(sid)) closeCasesOnProgrammeSwitch(p.userId, sid, 'ft', o.ngay);
   }
+  const ganFt = sangFt.filter((sid) => coViecMo.has(sid));
+  if (ganFt.length) ganChuCaseThieu({ studentIds: ganFt, actorId: p.userId, luc: now, ngay: o.ngay });
 
   // 6b) PR-LT2b: Cuối khoá — Case đi theo em (lớp thường → lớp thường) + bổ trợ miễn phí, Trao đổi với PH về kết quả Test, Tutor FT. Sau bước 6 (Case FT đã đóng).
   if (isRatioClass(o.fromClass.id)) {

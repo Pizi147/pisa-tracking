@@ -1,4 +1,11 @@
-# A — Trách nhiệm Case / PA khi chuyển lớp, đổi GV (N140) — THIẾT KẾ, chờ PTA duyệt
+# A — Trách nhiệm Case / PA khi chuyển lớp, đổi GV (N140) — THIẾT KẾ, PTA DUYỆT 06/12
+
+> **PTA Plan duyệt 06/12 (trả lời các [XM]):** **XM-1** giữ đóng `ket_thuc_lo_trinh` — ngoại lệ CÓ CHỦ Ý (N12: lộ trình đã kết thúc sau thi, không phải chuyển lớp / đổi GV) ·
+> **XM-2** đồng ý K1–K8 như cột phải mục 2 · **XM-3** MÁY khép sau kỳ cuối (0 bước thêm — luật "không thêm bước" 08/10) · **XM-4** không cần mockup (plan.md 1.3b); PR-A4 vẫn gửi
+> ảnh cả màn 1440 + 375 cho chủ SP duyệt trước merge · **Dữ liệu cũ:** KHÔNG tự sửa bản chính — PR-A3 viết sẵn migrate khôi phục 9 Case nhóm 1 thành bước riêng có cờ, chỉ chạy
+> khi chủ SP duyệt lúc deploy (thử trên bản chép); 44 Case → báo cáo "cần kiểm"; 4 Case → báo cáo. Thứ tự code A1 → A2 → A3 → A4.
+> **Ghi chú triển khai A1:** A1 đổi KHI NÀO Case rời GV cũ (mọi Case giữ tới xong kỳ cuối); lúc thả A1 vẫn giao như hôm nay (người chọn tay → chủ theo lớp) để A1 tự đứng được —
+> A2 thay bước thả bằng `cho_nhan` (GV mới chọn Tiếp tục / Dừng hẳn).
 
 Session `trach-nhiem-case` · 06/12/2026 · nguồn: đề bài `00-de-bai-chu-sp.md` mục A, F03–F05, F16, T06–T10, T23–T26 · luật N140 (thắng) sửa N83 phần Case,
 N79 phần Case, N69 phần Case / PA; giữ N71, N92, N128. Chưa code.
@@ -35,7 +42,7 @@ Case sang trạng thái **chờ GV mới chọn** (Tiếp tục / Dừng hẳn).
 | 12 | Sổ nghĩa vụ việc | `phanTich/soNghiaVu.ts:286–317` `chuyenLopCn` / `chuLuc` theo `chuyen_lop:moc` | Người theo NGÀY mốc chuyển chủ | Mốc = ngày đổi chủ, không = hết kỳ cuối | Mốc ghi lúc B chọn, `ngay` = ngày SAU hạn kỳ cuối của A (mục 3) |
 | 13 | Hoàn tác chuyển lớp "Ngay hôm nay" | `classes/hoanTacChuyenNgay.ts:68` (`ghi_dao` gồm `viec_han_lan` cho_chuyen + chuyen_lop của em) | Trả mọi dòng như trước | — | Thêm `cho_khep`, `cho_nhan` vào điều kiện chụp (cùng dòng) |
 | 14 | Hoàn tác đổi phân công | `phanCongGv.ts` (`GhiDao` sos_cases / case_interventions) | Chụp Case/PA sẽ chuyển | Sau sửa không đổi chủ lúc áp | Chụp thêm `viec_han_lan` loai `cho_*` của các Case giữ |
-| 15 | Máy đóng ngoài phạm vi | `systemClose.ts` lý do `course_ended` (thôi học), `luu_tru` (tạm dừng), `ket_thuc_lo_trinh` (lộ trình mới sau thi, N12), `khong_con_hoc_mon`, `luot_da_huy`, `ket_qua_huy`, `overall_dat`, `ky_vong_doi`, `doi_quyet_dinh`, `cho_chot_sos` | Đóng Case + huỷ PA | Không là chuyển lớp / đổi GV | Giữ nguyên. **[XM-1]** `ket_thuc_lo_trinh` đi cùng lệnh chuyển lớp sau thi (`luatLoTrinh.ts:492`): session giữ đóng (N12 là luật nghiệp vụ riêng "thi xong = hết lộ trình"); PTA đổi thì chuyển sang `giuCase('khep')` như #4 |
+| 15 | Máy đóng ngoài phạm vi | `systemClose.ts` lý do `course_ended` (thôi học), `luu_tru` (tạm dừng), `ket_thuc_lo_trinh` (lộ trình mới sau thi, N12), `khong_con_hoc_mon`, `luot_da_huy`, `ket_qua_huy`, `overall_dat`, `ky_vong_doi`, `doi_quyet_dinh`, `cho_chot_sos` | Đóng Case + huỷ PA | Không là chuyển lớp / đổi GV | Giữ nguyên. `ket_thuc_lo_trinh` đi cùng lệnh chuyển lớp sau thi (`luatLoTrinh.ts:492`) **vẫn đóng — ngoại lệ có chủ ý** (PTA XM-1 06/12: N12 "thi xong = hết lộ trình", không phải chuyển lớp / đổi GV) |
 | 16 | `/my-work`, chuông, Tổng quan | dùng `nguoiGiuKetQua` + dòng Case #9 | — | — | Tự đúng khi #8, #9 đúng (một hàm) |
 
 Ghi chú [ĐK]: Kết thúc LỚP không có đường đóng Case riêng — lớp kết thúc thì em đi qua Cuối khoá (#3), lên FT (#4) hoặc Lưu trữ / Thôi học (#15).

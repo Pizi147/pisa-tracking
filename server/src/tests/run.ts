@@ -5230,7 +5230,6 @@ check('Sửa được bảng quyền theo vai, và không tự khoá mình ra ng
   assert(log.n >= 2, `Chỉ ghi được ${log.n} dòng nhật ký cho việc sửa quyền`);
 });
 
-const { caseCoBuocQuaHan } = await import('../cases/hanChuyenLop.ts');
 check('Chuyển lớp khi còn case dở thì BẮT BUỘC có thông tin bàn giao', () => {
   const row = conn
     .prepare(
@@ -5260,8 +5259,7 @@ check('Chuyển lớp khi còn case dở thì BẮT BUỘC có thông tin bàn g
 
   /* Có ghi chú và người nhận thì chuyển được, và case đổi người phụ trách. */
   const receiver = (conn.prepare(`SELECT id FROM users WHERE status='active' ORDER BY id LIMIT 1`).get() as any).id;
-  /* N83 (PTA 01/12): Case còn bước quá hạn trước ngày chuyển ở lại người cũ (chờ chuyển — `banGiaoCaseCho`), không sang người nhận. */
-  const quaHan = caseCoBuocQuaHan(brief.cases.map((c: any) => c.id), demoToday());
+  /* N140 (chủ SP 06/12, thay N83): Case còn việc của người cũ (kỳ cuối) ở lại người cũ, chờ chuyển cho ĐÚNG người nhận đã chọn (`banGiaoCaseCho`). */
   const chuTruoc = new Map(brief.cases.map((c: any) => [c.id, (conn.prepare('SELECT owner_user_id u FROM sos_cases WHERE id = ?').get(c.id) as any).u]));
   /* PR-LT: `target` có thể là lớp Fast Track (Q7) — truyền sẵn mucTieu để không vỡ nếu rơi đúng trường hợp đó. */
   students.transferStudent(P.admin, row.sid, target, demoToday(), 'Đổi lớp', {
@@ -5271,9 +5269,9 @@ check('Chuyển lớp khi còn case dở thì BẮT BUỘC có thông tin bàn g
   for (const c of brief.cases) {
     const now = conn.prepare('SELECT owner_user_id, status FROM sos_cases WHERE id = ?').get(c.id) as any;
     if (now.status !== 'done') {
-      if (quaHan.has(c.id) && chuTruoc.get(c.id) !== receiver) {
-        assert(now.owner_user_id === chuTruoc.get(c.id) && conn.prepare(`SELECT 1 FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id = ?`).get(c.id),
-          `Case ${c.id} còn bước quá hạn phải ở lại người cũ + chờ chuyển`);
+      const cho = conn.prepare(`SELECT nguoi_moi FROM viec_han_lan WHERE loai IN ('cho_chuyen', 'cho_khep') AND viec_id = ?`).get(c.id) as any;
+      if (cho) {
+        assert(now.owner_user_id === chuTruoc.get(c.id) && cho.nguoi_moi === receiver, `Case ${c.id} còn việc người cũ phải ở lại người cũ + chờ chuyển cho người nhận: ${JSON.stringify(cho)}`);
       } else assert(now.owner_user_id === receiver, `Case ${c.id} không được bàn giao sang người nhận`);
     }
   }
@@ -9735,6 +9733,8 @@ await runPrN83BcTests({ check, assert, assertThrows, conn, P, classId } as any);
 // N83 (chủ SP 02/12): kỳ Kết quả PA quá hạn trước chuyển lớp / đổi GV ở người giữ lúc hạn
 const { runPrN83ViecCuTests } = bocTep('prN83ViecCu', await import('./prN83ViecCu.tests.ts'));
 await runPrN83ViecCuTests({ check, assert, conn, P } as any);
+const { runPrN140Tests } = bocTep('prN140', await import('./prN140.tests.ts'));
+await runPrN140Tests({ check, assert, conn, P } as any);
 // Rà soát Công việc 03/12 (PTA Q2 + Q3): chấm chưa phân công → Head chi nhánh · CX không thấy Chấm / Case
 const { runPrRaSoatViecTests } = bocTep('prRaSoatViec', await import('./prRaSoatViec.tests.ts'));
 await runPrRaSoatViecTests({ check, assert, conn, P } as any);

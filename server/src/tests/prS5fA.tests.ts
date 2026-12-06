@@ -180,7 +180,7 @@ export async function runPrS5fATests(t: YThucTestKit) {
     daChuyen(e, THU_HAI);
     const c = get('SELECT owner_user_id, cycle_id FROM sos_cases WHERE id = ?', caseId);
     assert(c.owner_user_id === GV[2] && c.cycle_id !== cyc, `chủ Case: ${JSON.stringify(c)}`);
-    assert(get(`SELECT 1 FROM sos_case_history WHERE case_id = ? AND field = 'owner' AND new_value = 'bàn giao khi chuyển lớp'`, caseId), 'lịch sử đổi chủ');
+    assert(get(`SELECT 1 FROM sos_case_history WHERE case_id = ? AND field = 'owner_user_id' AND old_value = ? AND new_value = ?`, caseId, String(GV[1]), String(GV[2])), 'lịch sử đổi chủ (N140: GV cũ không còn kỳ chưa ghi → bàn giao ngay)');
     const iv = get('SELECT performer_user_id, status FROM case_interventions WHERE id = ?', ivId);
     assert(iv.performer_user_id === GV[1] && iv.status === 'started' && quyenBoTro(loadPrincipal(GV[1]), { performer_user_id: GV[1], case_id: caseId, nhom_bo_tro: null }), `PA cũ: ${JSON.stringify(iv)}`);
     /* Việc tiếp của Case: ưu tiên PA ở lớp mới; PA lớp cũ ghi rõ "(lớp cũ)". */

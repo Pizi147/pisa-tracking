@@ -3,6 +3,7 @@ import { SYSTEM_CLOSE_REASON_LABEL, caseDedupKey, categoryOf, type SystemCloseRe
 import { nowIso } from '../util.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
+import { giuVaTha } from './hanChuyenLop.ts';
 
 /**
  * HỆ THỐNG TỰ ĐÓNG CASE — nơi DUY NHẤT (S16, S17; bảng luật lộ trình §3.9).
@@ -84,6 +85,8 @@ export function closeCasesBySystem(input: {
   programme?: 'ratio' | 'band' | null;
   /** PR-MT (T67): chỉ đúng các Case này (huỷ lượt) — không thu hồi tín hiệu nào khác. */
   caseIds?: number[] | null;
+  /** N140: Case GIỮ ở GV cũ (đổi chương trình — khép sau kỳ cuối, `henChuyenCase`) — không đóng ở lần này. */
+  boQua?: ReadonlySet<number>;
 }): { closedCaseIds: number[]; withdrawnSignalIds: number[]; chup: ChupCaseDong[] } {
   const conn = db();
   const label = SYSTEM_CLOSE_REASON_LABEL[input.reason];
@@ -97,7 +100,7 @@ export function closeCasesBySystem(input: {
          LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
         WHERE COALESCE(sc.student_id, a.student_id) = ? AND sc.status != 'done' ORDER BY sc.id`,
     )
-    .all(input.studentId) as any[]).filter((c) => inScope(c.eff_cycle_id ?? null, c) && (!input.caseIds || input.caseIds.includes(c.id)));
+    .all(input.studentId) as any[]).filter((c) => inScope(c.eff_cycle_id ?? null, c) && (!input.caseIds || input.caseIds.includes(c.id)) && !input.boQua?.has(c.id));
   const pendingSignals = input.caseIds ? [] : (conn
     .prepare(`SELECT * FROM case_signals WHERE student_id = ? AND status = 'pending' ORDER BY id`)
     .all(input.studentId) as any[]).filter((s) => inScope(s.cycle_id ?? null, { category: s.category, topic: s.skill, attempt_id: s.attempt_id }));
@@ -255,13 +258,19 @@ export function moLaiCaseHeThongDong(input: {
   return { moLai, boQua };
 }
 
-/** S17 + chiều ngược của §3.9: em sang lớp thường → đóng Case FT; em sang FT → đóng Case lớp thường. PR-LT gọi hàm này. */
+/**
+ * S17 + chiều ngược của §3.9: em sang lớp thường → Case FT; em sang FT → Case lớp thường. PR-LT gọi hàm này.
+ * N140 (chủ SP 06/12, T09; PTA XM-3): Case có chủ KHÔNG đóng ngay — GIỮ ở GV cũ (`cho_khep`), GV cũ làm xong kỳ cuối thì máy khép đúng lý do này (`banGiaoCaseCho`;
+ * Case không còn gì của GV cũ khép ngay). Case không chủ + tín hiệu chờ của chương trình cũ: đóng / thu hồi như cũ.
+ */
 export function closeCasesOnProgrammeSwitch(actorUserId: number | null, studentId: number, to: 'normal' | 'ft', on: string) {
-  return closeCasesBySystem({
-    actorUserId, studentId, on,
-    reason: to === 'normal' ? 'moved_to_normal' : 'moved_to_ft',
-    programme: to === 'normal' ? 'band' : 'ratio',
-  });
+  const reason = to === 'normal' ? 'moved_to_normal' as const : 'moved_to_ft' as const;
+  const programme = to === 'normal' ? 'band' as const : 'ratio' as const;
+  const giu = (db().prepare(`SELECT sc.id, sc.owner_user_id, sc.category, sc.topic, sc.attempt_id, COALESCE(sc.cycle_id, a.cycle_id) AS cycle_id FROM sos_cases sc
+      LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE COALESCE(sc.student_id, a.student_id) = ? AND sc.status != 'done' AND sc.owner_user_id IS NOT NULL ORDER BY sc.id`)
+    .all(studentId) as any[]).filter((c) => programmeOfCase(c) === programme);
+  giuVaTha(giu.map((c) => ({ caseId: c.id as number, nguoiCu: c.owner_user_id as number, moc: on, khep: reason })), actorUserId);
+  return closeCasesBySystem({ actorUserId, studentId, on, reason, programme, boQua: new Set(giu.map((c) => c.id as number)) });
 }
 
 /**

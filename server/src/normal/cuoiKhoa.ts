@@ -1,5 +1,5 @@
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, theoLoJson, tx } from '../db.ts';
-import { caseCoBuocQuaHan, datLaiHanKhiChuyenLop } from '../cases/hanChuyenLop.ts';
+import { datLaiHanKhiChuyenLop, giuVaTha } from '../cases/hanChuyenLop.ts';
 import { LUOT_LO_TRINH_CUOI_SQL } from '../students/tamDung.ts';
 import { nhanDot, tenMonNgan, type DiemHv, cauHinh, viecKhiChot, CASE_OUTCOME_LABEL, nguongMiniTest, PERMISSIONS, tuanMuonNhatMt0, laLanGhiCuoi, laPaBoTro, caseDedupKey, categoryOf, chuHopKetLuan, coBaoPhKhiChot, coBoTroKhiChot, chuMonTruot, goiYCuoiKhoa, kyHieuLop, kyNangLopDich, lichBoTro, ngay, tenMon, hanKyGhiKetQua, type BoTroMienPhi, type GoiYCuoiKhoa, type RegularSkill, MON_GOP, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
@@ -38,7 +38,7 @@ import { mondayOf } from '../platform/week.ts';
 import { addMilestone } from '../cases/sos.ts';
 import { dongBoTrangThaiCaseLo } from '../cases/sosState.ts';
 import { chuyenCaseSangLoTrinh, dongCaseHeThongLo } from '../cases/systemClose.ts';
-import { henChuyenCase, suggestCaseOwner } from '../cases/owner.ts';
+import { suggestCaseOwner } from '../cases/owner.ts';
 import { chenPa, type DongPa } from '../cases/taoPa.ts';
 import { NGUOI_DAY_NHOM, nguoiGiuKetQua } from '../cases/giuKetQua.ts';
 import { phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
@@ -271,11 +271,7 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
   const lichSuChu: unknown[][] = [];
   /* Chủ SP 10/11: Case đổi chủ theo ngày chuyển — đặt lại hạn MỘT lần mỗi ngày chuyển sau vòng (không theo từng em). */
   const doiChu = new Map<string, { caseId: number; nguoiCu: number | null }[]>();
-  /* N83: bước quá hạn trước ngày chuyển → GV cũ giữ tới khi xong (`banGiaoCaseCho`) — một lượt đọc mỗi ngày chuyển cho cả lô (không theo từng em). */
-  const giu = new Set<number>();
-  const theoNgay = new Map<string, number[]>();
-  for (const d of dongs) for (const c of caseMoCu.get(d.sid) ?? []) (theoNgay.get(d.ngay) ?? theoNgay.set(d.ngay, []).get(d.ngay)!).push(c.id);
-  for (const [ngay, ids] of theoNgay) for (const id of caseCoBuocQuaHan(ids, ngay)) giu.add(id);
+  const giu: Parameters<typeof giuVaTha>[0] = [];
   for (const d of dongs) {
     const ds = caseMoCu.get(d.sid);
     if (!ds) continue;
@@ -283,7 +279,8 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
     for (const c of ds) {
       const u = nguoiPhuTrach(d.toClassId, c.category);
       if (!u || u === c.owner) continue;
-      if (giu.has(c.id) && c.owner != null) { henChuyenCase([{ caseId: c.id, nguoiCu: c.owner, moc: d.ngay }], p.userId); continue; }
+      /* N140 (chủ SP 06/12, sửa N83): Case có chủ GIỮ ở GV cũ tới hết kỳ cuối (`giuVaTha` sau vòng — không còn gì thì thả ngay). */
+      if (c.owner != null) { giu.push({ caseId: c.id, nguoiCu: c.owner, moc: d.ngay }); continue; }
       conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ?').run(u, nowIso(), c.id);
       lichSuChu.push([c.id, 'owner', c.owner, 'bàn giao khi chuyển lớp', p.userId, nowIso()]);
       (doiChu.get(d.ngay) ?? doiChu.set(d.ngay, []).get(d.ngay)!).push({ caseId: c.id, nguoiCu: c.owner });
@@ -291,6 +288,7 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
   }
   chenNhieuDong('INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at)', lichSuChu);
   for (const [ngay, ds] of doiChu) datLaiHanKhiChuyenLop(ds, ngay, p.userId);   // chủ SP 10/11: GV lớp mới — hạn tính lại từ ngày chuyển
+  giuVaTha(giu, p.userId);
   /* PR-CT2 (§8): Mini Test chưa ghi của bổ trợ Final sinh sớm đi theo Case sang lộ trình mới — một câu mỗi lô (cặp em × lộ trình cũ). */
   theoLo(thuong.map((d) => [d.sid, cu.get(d.sid)!]), (lo) => {
     conn.prepare(`UPDATE mini_test SET cycle_id = (SELECT lc.id FROM learning_cycles lc WHERE lc.student_id = mini_test.student_id AND lc.status = 'active')
