@@ -231,11 +231,11 @@ export const ChipKy = ({ k }: { k: string }) => (
 );
 
 /**
- * Badge tab Công việc — AUDIT-UI B3 (chủ SP 08/11, mockup `thiet-ke/2026-11-08-audit-ui-mockup.html` `.bd`): số dòng cần làm ngay (quá hạn + hạn hôm nay), như badge
- * menu V13; đỏ khi có quá hạn, vàng khi chỉ hạn hôm nay; 0 → không vẽ. Rê chuột / trình đọc màn: "4 quá hạn trong 7 việc" (màu không mang nghĩa một mình).
+ * Badge tab Công việc — AUDIT-UI B3 (chủ SP 08/11, mockup `thiet-ke/2026-11-08-audit-ui-mockup.html` `.bd`): số dòng cần làm ngay (quá hạn + gần hạn, N148), như badge
+ * menu V13; đỏ khi có quá hạn, vàng khi chỉ gần hạn; 0 → không vẽ. Rê chuột / trình đọc màn: "4 quá hạn trong 7 việc" (màu không mang nghĩa một mình).
  */
 export const chuBadgeTab = (b: BadgeTab) => {
-  const phan = [b.quaHan ? t('{n} quá hạn', { n: b.quaHan }) : null, b.homNay ? t('{n} hạn hôm nay', { n: b.homNay }) : null].filter(Boolean).join(', ');
+  const phan = [b.quaHan ? t('{n} quá hạn', { n: b.quaHan }) : null, b.ganHan ? t('{n} gần hạn', { n: b.ganHan }) : null].filter(Boolean).join(', ');
   return b.yeuCau ? t('{phan} trong {n} yêu cầu', { phan, n: b.n }) : t('{phan} trong {n} việc', { phan, n: b.n });
 };
 /** Badge tab MỜ (mockup v21 `.bd.mo`): viên tròn chỉ đếm — nền bề mặt 2, chữ mờ; dùng ở `HangTab` (`so`) và tab Chấm Speaking. */

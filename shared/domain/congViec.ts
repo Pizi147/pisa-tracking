@@ -372,11 +372,11 @@ export const LOC_NGUOI_VIEC_LABEL: Record<LocNguoiViec, string> = { toi: t('Củ
 export const khopNguoiViec = (it: { mine: boolean; ownerQl?: boolean }, loc: LocNguoiViec): boolean =>
   loc === 'tat-ca' || (loc === 'toi' ? it.mine : !it.mine && !it.ownerQl);
 /**
- * S11 (chủ SP 05/11): ô "Của tôi" = số badge Công việc — dòng CỦA người xem cần làm ngay (quá hạn + hạn hôm nay, `demDongViec`); 0 → không số.
+ * S11 (chủ SP 05/11): ô "Của tôi" = số badge Công việc — dòng CỦA người xem cần làm ngay (quá hạn + gần hạn N148, `demDongViec`); 0 → không số.
  * "Của GV" / "Tất cả" không số. Máy chủ `demSo` (`summary.canLamNgay`) tính bằng cùng `demDongViec` (phép kiểm BCT-1 so hai bên).
  */
-export const soCuaToi = <T extends DongDem & { mine: boolean }>(ds: readonly T[], cuaToi: (d: T) => boolean = (d) => d.mine): number =>
-  demDongViec(ds.filter(cuaToi)).canLamNgay;
+export const soCuaToi = <T extends DongDem & { mine: boolean }>(ds: readonly T[], cuaToi: (d: T) => boolean = (d) => d.mine, homNay = ''): number =>
+  demDongViec(ds.filter(cuaToi), homNay).canLamNgay;
 
 // ====================================================================== V5 UI-CONG-VIEC — dòng theo em, vạch hạn (T01, T14)
 

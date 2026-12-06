@@ -6,6 +6,7 @@
  * Không có con số nào được tính ở đây — số luôn đến từ `metricSet` (hợp đồng số liệu luật 1).
  */
 import { kyGhiKetQua, type DeadlineKind } from './display.ts';
+import { mucHan } from './hienThiNgay.ts';
 import { t } from '../i18n/index.ts';
 import { KHOA_CHAM_SPEAKING, gopViecTheoLop, khoaDemCu, laChaSos, laCuaDong, laViecChamCheo, longViecConSos, soSanhDongViec, type ViecGopDuoc } from './gopViec.ts';
 
@@ -42,7 +43,7 @@ export const nhomCuaViec = (it: { group: string; key?: string; hangMuc?: string 
  * S11 (chủ SP 05/11, mockup `thiet-ke/v12/cong-viec.html` bảng D — thay SV-SO1 "Nhập điểm = số kỹ năng"): ĐƠN VỊ ĐẾM = MỘT DÒNG VIỆC NHÌN THẤY.
  * Nhận DÒNG hiển thị (`dong` sau `gopViecTheoLop`, chưa mở `con`): dòng gộp "Cả lớp" = 1 (không nhân kỹ năng × em); dòng gộp mà mọi việc là của MỘT em
  * được vẽ thành từng việc dưới tên em (`xepTheoEm`) nên đếm từng việc. Bài Speaking chấm chéo không là việc của ai (T03) → không đếm.
- * MỌI số việc (badge, Công việc, Tổng quan, hồ sơ GV / lớp) đi qua hàm này — cùng số mọi nơi. `canLamNgay` = quá hạn + hạn hôm nay (badge, ô "Của tôi").
+ * MỌI số việc (badge, Công việc, Tổng quan, hồ sơ GV / lớp) đi qua hàm này — cùng số mọi nơi. `canLamNgay` = quá hạn + gần hạn (N148 — badge, chuông, ô "Của tôi").
  */
 export type DongDem = { key: string; studentId: number | null; urgency: string; con?: readonly DongDem[] | null };
 export const dongNhinThay = <T extends DongDem>(ds: readonly T[]): T[] =>
@@ -77,11 +78,19 @@ export function viecLopTuDong<T extends ViecGopDuoc & { mine: boolean; con?: rea
     .sort((a, b) => hang(a) - hang(b) || (a.due ?? '9').localeCompare(b.due ?? '9'));
   return { cuaToi: toi, dongToi: dongNhinThay(longViecConSos(gopViecTheoLop(toi, nhan) as T[])).filter((d) => !laViecChamCheo(d)) };
 }
-export type DemDongViec = { n: number; quaHan: number; homNay: number; canLamNgay: number };
-export function demDongViec(ds: readonly DongDem[]): DemDongViec {
+/**
+ * N148 (chủ SP 06/12, Q08): việc GẦN HẠN (vàng) — chưa quá hạn, hạn trong mốc vàng ĐANG CÓ (`mucHan` 'sap': hôm nay → còn ≤ `HAN_GAN_NGAY` ngày, V22), cùng màu
+ * ô hạn của dòng việc. Hạn tạm dừng ("Chờ GV sửa") không vàng (dòng hiện "tạm dừng"). Không có `homNay` → chỉ hạn hôm nay (như trước N148).
+ */
+export const laGanHan = (x: { urgency: string; due?: string | null; choGvSua?: boolean }, homNay = ''): boolean =>
+  x.urgency !== 'overdue' && (x.urgency === 'today' || (!!homNay && !!x.due && !x.choGvSua && mucHan(x.due, homNay) === 'sap'));
+/** `canLamNgay` = số chuông / badge Công việc / ô "Của tôi" = quá hạn + gần hạn (N148). `homNay` = số hạn đúng hôm nay. */
+export type DemDongViec = { n: number; quaHan: number; homNay: number; ganHan: number; canLamNgay: number };
+export function demDongViec(ds: readonly DongDem[], ngay = ''): DemDongViec {
   const la = donViDem(ds).filter((x) => !laViecChamCheo(x));
   const quaHan = la.filter((x) => x.urgency === 'overdue').length, homNay = la.filter((x) => x.urgency === 'today').length;
-  return { n: la.length, quaHan, homNay, canLamNgay: quaHan + homNay };
+  const ganHan = la.filter((x) => laGanHan(x, ngay)).length;
+  return { n: la.length, quaHan, homNay, ganHan, canLamNgay: quaHan + ganHan };
 }
 
 /** Loại hạn của từng loại việc — để dòng việc hiện hạn qua `<Han>` (G-10). Loại không có ở đây: hạn là ngày trơn. */
@@ -247,18 +256,18 @@ export function chiaMucTab<T extends ViecGom & { key: string; kind?: string | nu
 }
 
 /**
- * BADGE TAB — AUDIT-UI B3 (chủ SP 08/11, thay CV-TAB 06/11 "đỏ / vàng / trắng"): MỘT nghĩa như badge menu V13 — số dòng CẦN LÀM NGAY (quá hạn + hạn hôm nay);
- * đỏ khi có quá hạn, vàng khi chỉ có hạn hôm nay; 0 → không badge. Tổng dòng chỉ ở đầu trang. Nhận dòng nhìn thấy (`dongTab`); dữ liệu đã nạp, không gọi máy chủ.
+ * BADGE TAB — AUDIT-UI B3 (chủ SP 08/11, thay CV-TAB 06/11 "đỏ / vàng / trắng"): MỘT nghĩa như badge menu V13 — số dòng CẦN LÀM NGAY (quá hạn + gần hạn, N148 `laGanHan`);
+ * đỏ khi có quá hạn, vàng khi chỉ có gần hạn; 0 → không badge. Tổng dòng chỉ ở đầu trang. Nhận dòng nhìn thấy (`dongTab`); dữ liệu đã nạp, không gọi máy chủ.
  */
 /** `bai`: tab "Chấm Speaking" (chủ SP lời 33, `04-thiet-ke.md` mục 15) — số bài; có bài quá hạn → badge ĐỎ như mọi badge (V22, chủ SP 14/11), không thì MỜ; không vào badge menu / chuông. */
-export type BadgeTab = { so: number; n: number; quaHan: number; homNay: number; bai?: { n: number; quaHan: number }; /** B2-11: tab Chờ bạn duyệt đếm "yêu cầu", không "việc". */ yeuCau?: true };
-export function badgeTab(dong: readonly { urgency: string; key?: string; studentId?: number | null; con?: readonly DongDem[] | null }[]): BadgeTab {
+export type BadgeTab = { so: number; n: number; quaHan: number; ganHan: number; bai?: { n: number; quaHan: number }; /** B2-11: tab Chờ bạn duyệt đếm "yêu cầu", không "việc". */ yeuCau?: true };
+export function badgeTab(dong: readonly { urgency: string; key?: string; studentId?: number | null; due?: string | null; con?: readonly DongDem[] | null }[], homNay = ''): BadgeTab {
   /* Rà 11/11 #2 (G5-02): S chấm chéo ghi "quá hạn" ở dòng nhưng KHÔNG đếm (T18 06/11) — tab không đỏ khi số đầu trang không có (cùng `demDongViec`).
      CV-M1 (PTA 02/12): đếm theo đơn vị `donViDem` — dòng gộp mới không đổi số; `n` vẫn gồm chấm chéo (tab hiện khi chỉ có bài chấm chéo). */
   const dv = donViDem(dong.map((x) => ({ studentId: null, key: '', ...x })));
   const tinh = dv.filter((x) => !(x.key && laViecChamCheo({ key: x.key })));
-  const quaHan = tinh.filter((x) => x.urgency === 'overdue').length, homNay = tinh.filter((x) => x.urgency === 'today').length;
-  return { so: quaHan + homNay, n: dv.length, quaHan, homNay };
+  const quaHan = tinh.filter((x) => x.urgency === 'overdue').length, ganHan = tinh.filter((x) => laGanHan(x, homNay)).length;   // N148
+  return { so: quaHan + ganHan, n: dv.length, quaHan, ganHan };
 }
 /**
  * Mở trang (chưa chọn tab): tab có NHIỀU việc quá hạn nhất của người xem (bằng nhau → tab đứng trước), không có thì tab đầu. AUDIT-1611 A2-11: QL mở

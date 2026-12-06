@@ -315,7 +315,7 @@ function PanelVanHanh({ q, mo, gv, nhanKhung, cnTen, khoang, onDong }: { q: URLS
       }}
       tabs={ca || mo.nguoi === 0 ? undefined : (
         <HangTab<TabVh> ariaLabel={t('Việc của {ten}', { ten: mo.ten })} panelId="pt-vh-viec" value={tab} onChange={setTab}
-          tabs={[{ key: 'qh', label: t('Đang quá hạn'), badge: soTab('qh') ? { so: soTab('qh')!, n: soTab('qh')!, quaHan: soTab('qh')!, homNay: 0 } : null, so: soTab('qh') ? null : soTab('qh') },
+          tabs={[{ key: 'qh', label: t('Đang quá hạn'), badge: soTab('qh') ? { so: soTab('qh')!, n: soTab('qh')!, quaHan: soTab('qh')!, ganHan: 0 } : null, so: soTab('qh') ? null : soTab('qh') },
             { key: 'tre', label: t('Trễ'), so: soTab('tre') }, { key: 'xong', label: t('Đã xong'), so: soTab('xong') }]} />
       )}
       vungTab={ca || mo.nguoi === 0 ? undefined : { id: 'pt-vh-viec', nhan: tab === 'qh' ? t('Đang quá hạn') : tab === 'tre' ? t('Trễ') : t('Đã xong') }}>

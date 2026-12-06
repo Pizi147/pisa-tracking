@@ -12,7 +12,7 @@ export const EN_CHUONG_V2 = {
   '{n} chưa đọc': '{n} unread',
   'Không còn việc nào': 'No tasks left',
   '{n} mới': '{n} new',
-  '{n} hôm nay': '{n} due today',
+  '{n} gần hạn': '{n} due soon',   // N148: vàng = gần hạn
   'Về Việc cần làm': 'Back to tasks',
   ', {n} việc cần làm ngay': (b) => `, ${so(b.n, 'task due now', 'tasks due now')}`,
   'Không tải được cập nhật.': 'Could not load updates.',

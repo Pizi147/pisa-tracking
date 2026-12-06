@@ -2343,12 +2343,12 @@ const dungDong = (items: WorkItem[]): WorkItem[] => longViecConSos(gopViecTheoLo
 
 /**
  * `total` / `overdue` / `today` / `mine` = DÒNG hiển thị (sau gộp). S11 (chủ SP 05/11, thay SV-SO1): `viec` = số DÒNG việc của người đó (`demDongViec`,
- * dòng gộp "Cả lớp" = 1) · `viecQuaHan` = dòng quá hạn · `canLamNgay` = quá hạn + hạn hôm nay = BADGE Công việc và ô "Của tôi" (web `soCuaToi` = cùng `demDongViec`).
+ * dòng gộp "Cả lớp" = 1) · `viecQuaHan` = dòng quá hạn · `canLamNgay` = quá hạn + gần hạn (N148, `laGanHan` theo ngày nghiệp vụ) = BADGE Công việc và ô "Của tôi" (web `soCuaToi` = cùng `demDongViec`).
  */
 export const demSo = (dong: WorkItem[], cuaToi: (i: WorkItem) => boolean = (i) => i.mine) => {
   /* Nợ #528: số việc = việc CỦA người đó — không đếm việc người khác giữ / chưa ai giữ (vd "Thêm PA" Case người khác). Dòng gộp cùng một người giữ việc. */
   const cua = (d: WorkItem) => cuaToi(d) || !!d.con?.some(cuaToi);
-  const minh = demDongViec(dong.filter(cua));
+  const minh = demDongViec(dong.filter(cua), demoToday());   // N148: vàng theo ngày nghiệp vụ
   return {
     total: dong.length,
     overdue: dong.filter((i) => i.urgency === 'overdue').length,

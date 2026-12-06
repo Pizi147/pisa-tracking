@@ -208,7 +208,7 @@ export default function ClassOverviewPage() {
   /* GD-6 (cấm chữ dài trong tiêu đề — lời 35): đợt + hạn Báo cáo PH ở đầu nội dung tab (TabBaoCaoPh), tab chỉ "Báo cáo PH" + số việc của tôi. */
   const laViec = (viecLop.data?.cuaToi ?? []).flatMap((x) => (x.con?.length ? x.con : [x])).filter((x) => x.classId === data.id);
   /* AUDIT-2111 B2-03: badge tab = `badgeTab` như Công việc (số = cần làm ngay; rê chuột "m quá hạn trong n việc"); không việc gấp → viên mờ n việc. */
-  const soTab = (ds: readonly WorkItem[]) => { if (!ds.length) return {}; const b = badgeTab(ds); return b.so ? { badge: b } : { so: b.n }; };
+  const soTab = (ds: readonly WorkItem[]) => { if (!ds.length) return {}; const b = badgeTab(ds, homNay ?? ''); return b.so ? { badge: b } : { so: b.n }; };
   const vBc = bcDu && bcDu === bc?.dot ? [] : laViec.filter((x) => x.group === 'bao_cao_ph');
   /* Ý thức: CÙNG dòng với chip "Ý thức" của dải Việc cần làm (`chipViecLop`: `dongToi` → `dongTab`, gắn lớp) — trước đếm số EM (`canhBaoYThuc`). */
   const dongYThuc = dongTab((viecLop.data?.dongToi ?? []).filter((x) => !laViecChamCheo(x) && tabCuaViec(x) === 'y-thuc'), moCaDong)
@@ -216,7 +216,7 @@ export default function ClassOverviewPage() {
   /* N126 ⑤ (#40, PTA 02/12 "cùng số liệu cùng nguồn"): số tab Ý thức = SỐ của chip "Ý thức · n" ở dải Việc cần làm (CHÍNH `chipViecLop`, nghĩa "việc cần làm"),
      không còn số "cần làm ngay" riêng (trước: tab "1" cạnh chip "9"). Màu vẫn theo `badgeTab` (đỏ quá hạn · vàng hôm nay · mờ khi không gấp). */
   const chipYt = chipViecLop(viecLop.data?.dongToi ?? [], data.id, moCaDong).find((c) => c.tab === 'y-thuc');
-  const soTabYt = () => { if (!chipYt) return {}; const b = badgeTab(dongYThuc); return b.so ? { badge: { ...b, so: chipYt.so } } : { so: chipYt.so }; };
+  const soTabYt = () => { if (!chipYt) return {}; const b = badgeTab(dongYThuc, homNay ?? ''); return b.so ? { badge: { ...b, so: chipYt.so } } : { so: chipYt.so }; };
   const badgeTabLop = (k: TabHoSoLop) => (k === 'y-thuc' ? soTabYt() : k === 'bao-cao-ph' ? soTab(vBc) : {});
   const dong = () => { setViec(null); setOPc(null); };
   const bgLenh = Number(params.get('ban-giao')) || 0;

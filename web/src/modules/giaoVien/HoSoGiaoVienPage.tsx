@@ -168,7 +168,7 @@ export function HoSoGiaoVienPage() {
             { key: 'lop', label: t('Lớp'), so: data.lop.length },
             { key: 'hoc-thuat', label: t('Học thuật') },
             gv.laChinhMinh
-              ? { key: 'viec', label: t('Việc & Case'), badge: quaHan ? { so: quaHan, n: tongViec, quaHan, homNay: 0 } : null }
+              ? { key: 'viec', label: t('Việc & Case'), badge: quaHan ? { so: quaHan, n: tongViec, quaHan, ganHan: 0 } : null }
               : { key: 'viec', label: t('Việc & Case'), so: quaHan },
           ]} />
         <div id="hsgv-vung" role="tabpanel" aria-label={tab === 'lop' ? t('Lớp') : tab === 'hoc-thuat' ? t('Học thuật') : t('Việc & Case')} className="space-y-4 pt-4">
