@@ -18,9 +18,15 @@ Nguồn quy tắc: `mucQuanLyHocVien` (shared/domain/quanLyHocVien.ts) — hồ 
 Không mất thao tác nào. **Không có ở dòng:** "Bước tiếp…" — chỉ hiện ở hồ sơ khi em ĐÃ chọn bước tiếp (dữ liệu từng em, bảng không có);
 dòng có "Ghi KQ thi thật" / "Kết quả thi thật" dẫn tới Chọn bước tiếp. [XM] nếu chủ SP muốn có ở dòng thì máy chủ thêm cờ vào roster.
 
+## Trang Học viên & Lớp (PTA 06/12: làm luôn trong PR này)
+Cùng menu ⋯ dòng như hồ sơ lớp. `/hoc-vien-lop` có thêm hai cờ cho mỗi lớp: `coTheSuaLoTrinh` (quyền `cycle.edit` ở lớp → Quay lại học, Xoá) và
+`coTheNhapThiThat` (`laAdminCua` → Kết quả thi thật của Admin chi nhánh, N143). KET / PET suy từ `programmeCode` của lớp.
+Trước: QL không có Xoá / Quay lại học, Admin không có Kết quả thi thật ở trang này → Sau: như hồ sơ HV (test OV10b-14 so cả hai trang với ⋯ hồ sơ theo từng vai).
+TVV / CX vẫn dùng danh sách theo vai (`/hoc-vien-lop/theo-vai`), không đổi.
+
 ## Mở tại chỗ
 Mục quản lý mở panel của hồ sơ (`SuaThongTinMotEm` → `StudentManagePanel` / `StudentPlanPanel` cho Lịch MT), đọc `/students/:id` khi mở (một GET, chỉ khi bấm).
 Chuyển lớp / Đề xuất chuyển lớp / Cuối khoá giữ đường cũ (không GET hồ sơ). Đóng panel: bảng giữ bộ lọc (`?loc=`) và vị trí.
 
 ## Tốc độ + compute
-0 request, 0 câu thêm khi vẽ bảng; chỉ thêm một GET `/students/:id` khi bấm mục quản lý mới (như Sửa thông tin đã làm).
+0 request, 0 câu thêm khi vẽ bảng (hai cờ mới của `/hoc-vien-lop` suy từ quyền đã nạp; chi nhánh của lớp đã nhớ từ các cờ có sẵn — số câu đo lại trong lượt check); chỉ thêm một GET `/students/:id` khi bấm mục quản lý mới (như Sửa thông tin đã làm).

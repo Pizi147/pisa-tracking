@@ -18,6 +18,7 @@ export async function runPrOv10bTests(t: YThucTestKit) {
   const dm: any = await import('../../../shared/domain/index.ts');
   const perm: any = await import('../permissions.ts');
   const classes: any = await import('../classes/classes.ts');
+  const hvl: any = await import('../classes/hocVienLop.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nPR-OV10b · Liên hệ (SĐT HV, phụ huynh) + Học viên & Lớp / hồ sơ theo vai TVV · CX');
 
@@ -230,6 +231,15 @@ export async function runPrOv10bTests(t: YThucTestKit) {
         lopHoc: pr.lopHoc ?? null, cycle: pr.cycle, status: pr.status, coTheXoa: !!pr.viewer.coTheXoa, deXuatSua: !!pr.viewer.coTheDeXuatSua, buocTiep: false });
       const a = dong.map((m: any) => m.key).join(), b = hoSo.map((m: any) => m.key).join();
       assert(a === b, `${ten}: ⋯ dòng [${a}] ≠ ⋯ hồ sơ [${b}]`);
+      /* Trang Học viên & Lớp (QL / QT / Admin / GV — TVV, CX dùng danh sách theo vai): cờ dòng của `/hoc-vien-lop` cho cùng menu. */
+      if (ten === 'TVV' || ten === 'CX') continue;
+      xoaNho();
+      const r = hvl.danhSachHocVienLop(v, { q: 'MB FT 101', branchId: mb }).rows.find((x: any) => x.id === lop);
+      assert(r, `${ten}: /hoc-vien-lop phải có lớp MB FT 101`);
+      const w = r.viewer;
+      const c = dm.mucQuanLyDong({ suaHocVien: w.coTheSuaHocVien, chuyenTiep: w.coTheChuyenTiep, suaThongTin: w.coTheSuaThongTin, suaThem: w.coTheSuaThem,
+        suaLoTrinh: w.coTheSuaLoTrinh, gvLop: w.coTheNhapDiem, nhapThiThat: w.coTheNhapThiThat }, { status: 'active', ft: true }).map((m: any) => m.key).join();
+      assert(c === b, `${ten}: ⋯ dòng Học viên & Lớp [${c}] ≠ ⋯ hồ sơ [${b}]`);
     }
     xoaNho();
   });
