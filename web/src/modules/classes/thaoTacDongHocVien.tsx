@@ -74,8 +74,10 @@ export function nhapDiemCua(
  * viên của hồ sơ lớp. Mục nào hiện do `mucMenuDongHocVien` (shared) quyết; panel do hook này giữ, một panel một lúc (G-8).
  * "Lộ trình tiếp theo" (OV-3b): sang hồ sơ lớp › Lộ trình tiếp theo, mở sẵn hộp của em; "Chuyển lớp": `ChuyenLopPanel`.
  */
-export function useThaoTacDongHocVien({ laLopThuong, quyen, onDone, maLop, classId, lopYThuc = null }: {
+export function useThaoTacDongHocVien({ laLopThuong, quyen, onDone, maLop, classId, lopYThuc = null, kyThiLop = false }: {
   laLopThuong: boolean; quyen: QuyenDong; onDone: () => void;
+  /** F14: lớp thường KET / PET — "Kết quả thi thật" như ⋯ hồ sơ HV (`cycle.kyThi`); dòng có `kyThi` riêng thì theo dòng. */
+  kyThiLop?: boolean;
   /** S5: lớp đang mở (hồ sơ lớp) — Ghi vi phạm / Xác nhận xử lý tự làm mới phần Ý thức của lớp này, không gọi `onDone` (cả lớp). */
   lopYThuc?: number | null;
   /** Lớp của dòng — đích của "Lộ trình tiếp theo". */
@@ -104,7 +106,7 @@ export function useThaoTacDongHocVien({ laLopThuong, quyen, onDone, maLop, class
   const quanLyCua = (d: DongChoMenu) => mucQuanLyDong({
     suaHocVien: quyen.coTheSuaHocVien, chuyenTiep: !!quyen.coTheChuyenTiep, suaThongTin: d.suaThongTin ?? !!quyen.coTheSuaThongTin,
     suaThem: d.suaThem ?? !!quyen.coTheSuaThem, suaLoTrinh: !!quyen.coTheSuaLoTrinh, gvLop: quyen.coTheNhapDiem, nhapThiThat: !!quyen.coTheNhapThiThat,
-  }, { status: d.status ?? (d.dangHoc ? 'active' : 'finished'), ft: d.ft ?? !laLopThuong, kyThi: d.kyThi });
+  }, { status: d.status ?? (d.dangHoc ? 'active' : 'finished'), ft: d.ft ?? !laLopThuong, kyThi: d.kyThi ?? kyThiLop });
   const moQuanLy = (d: DongChoMenu, k: ViecQuanLy) => {
     if (k === 'chuyen-lop' || k === 'de-xuat-chuyen-lop') setMo({ viec: k, id: d.id, ten: d.ten });
     else if (k === 'lo-trinh-tiep' && classId) navigate(duongLoTrinhLop(classId, d.id));
