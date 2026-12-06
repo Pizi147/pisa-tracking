@@ -24,6 +24,12 @@ Cùng menu ⋯ dòng như hồ sơ lớp. `/hoc-vien-lop` có thêm hai cờ cho
 Trước: QL không có Xoá / Quay lại học, Admin không có Kết quả thi thật ở trang này → Sau: như hồ sơ HV (test OV10b-14 so cả hai trang với ⋯ hồ sơ theo từng vai).
 TVV / CX vẫn dùng danh sách theo vai (`/hoc-vien-lop/theo-vai`), không đổi.
 
+## Nối cho wl-quyen (N143: Admin Tạm dừng / Kết thúc HV trong chi nhánh)
+Một chỗ sửa cho cả ⋯ hồ sơ HV lẫn ⋯ dòng (hồ sơ lớp + Học viên & Lớp): `mucQuanLyHocVien` (shared/domain/quanLyHocVien.ts) — mục `tam-dung-ket-thuc` theo
+`lopHoc.quyen.tamDung / ketThuc` (hồ sơ) và `mucQuanLyDong` dựng các cờ đó từ `suaHocVien || suaThem`. Khi máy chủ cho Admin quyền này: thêm cờ vào
+`viewer` của `classOverview` (classes.ts) và `/hoc-vien-lop` (hocVienLop.ts, cạnh `coTheNhapThiThat`), truyền qua `QuyenDong` → `quanLyCua` (thaoTacDongHocVien.tsx)
+→ `QuyenLopChoDong` của `mucQuanLyDong`; test OV10b-14 tự bắt lệch giữa dòng và hồ sơ.
+
 ## Mở tại chỗ
 Mục quản lý mở panel của hồ sơ (`SuaThongTinMotEm` → `StudentManagePanel` / `StudentPlanPanel` cho Lịch MT), đọc `/students/:id` khi mở (một GET, chỉ khi bấm).
 Chuyển lớp / Đề xuất chuyển lớp / Cuối khoá giữ đường cũ (không GET hồ sơ). Đóng panel: bảng giữ bộ lọc (`?loc=`) và vị trí.
