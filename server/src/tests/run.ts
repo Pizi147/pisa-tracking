@@ -10195,6 +10195,9 @@ await runPrTheoDoiViecTests({ check, checkAsync, assert, conn, TODAY, P, addDays
 // ==================================================================== TEP-XU-LY (N116 ③): khối Tệp đính kèm của lần xử lý — tệp vi phạm tự gộp, bỏ được
 const { runPrTepXuLyTests } = bocTep('prTepXuLy', await import('./prTepXuLy.tests.ts'));
 await runPrTepXuLyTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+// ==================================================================== WL-BC (N146, chủ SP 06/12): WL cần bằng chứng khi chốt — mọi đường
+const { runPrWlBangChungTests } = bocTep('prWlBangChung', await import('./prWlBangChung.tests.ts'));
+await runPrWlBangChungTests({ checkAsync, assert, conn, TODAY, P, addDays, classId } as any);
 // ==================================================================== QUYỀN-DÒNG (chủ SP 02/12): mọi dòng Công việc mở được, việc của mình làm được — mọi vai
 const { runPrQuyenDongTests } = bocTep('prQuyenDong', await import('./prQuyenDong.tests.ts'));
 await runPrQuyenDongTests({ check, assert, conn, P } as any);

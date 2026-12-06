@@ -115,7 +115,10 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     const v = nVp(daXl, 1);
     xu.xacNhanXuLy(gvcn, daXl, { violationIds: v, performedOn: TODAY, note: MO_TA });
     xu.khaiBac(gvcn, ql, { bac: 2, ghiChu: 'Report 2 tháng 8' });
-    xu.xacNhanXuLy(gvcn, ql, { violationIds: nVp(ql, 1), performedOn: TODAY, note: MO_TA });
+    const vQl = nVp(ql, 1);
+    const nQl = xu.nhapXuLy(gvcn, ql);   // N146: khai 2 → WL 1 cần thư cảnh cáo riêng
+    attachments.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nQl.id, url: 'https://example.com/thu-wl1', displayName: 'Thư WL 1' });
+    xu.xacNhanXuLy(gvcn, ql, { violationIds: vQl, performedOn: TODAY, note: MO_TA, nhapId: nQl.id });
 
     const bang = lo.loYThucLop(gvcn, cid);
     const dong = (sid: number) => bang.em.find((x: any) => x.studentId === sid);

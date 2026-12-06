@@ -1666,8 +1666,13 @@ api.post('/students/:id/y-thuc/xu-ly', requireAuth, wrap((req) => {
   const b = yThucBody(req);
   return xuLySvc.xacNhanXuLy(principalOf(req), pInt(req, 'id'), {
     violationIds: b.violationIds, performedOn: b.performedOn, performerUserId: b.performerUserId, performerName: b.performerName,
-    note: b.note, idempotencyKey: b.idempotencyKey ?? null, bacDaThay: b.bacDaThay, tepBo: b.tepBo,
+    note: b.note, idempotencyKey: b.idempotencyKey ?? null, bacDaThay: b.bacDaThay, tepBo: b.tepBo, nhapId: b.nhapId,
   });
+}));
+/** N146: nháp tệp của Xác nhận xử lý — tải tệp / liên kết riêng trước khi lưu (WL cần bằng chứng lúc chốt). Đóng panel → DELETE /y-thuc/xu-ly/:id. */
+api.post('/students/:id/y-thuc/xu-ly/nhap', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return xuLySvc.nhapXuLy(principalOf(req), pInt(req, 'id'));
 }));
 /** TEP-XU-LY (N116 ③): panel tạo lần xử lý — tệp các vi phạm đã chọn (`?ids=1,2`) để vẽ khối "Từ vi phạm" trước khi lưu. BPXL 403. */
 api.get('/students/:id/y-thuc/tep-vi-pham', requireAuth, wrap((req) => {
