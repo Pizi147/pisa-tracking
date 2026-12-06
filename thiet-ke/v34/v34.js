@@ -110,7 +110,7 @@ const daXongCua = (nhom, boNgay) => bo139(VIEC.filter((v) => v.xong && !XONG.has
 
 
 /* ---------- đầu trang + thanh lọc ---------- */
-const demMo = (k) => VIEC.filter((v) => v.giu === k && !v.xong && !v.cn && !v.chung);
+const demMo = (k) => bo139(VIEC.filter((v) => v.giu === k && !v.xong && !v.cn && !v.chung)).filter((v) => !v.chaXong && !XONG.has(v.id)); /* G7: cùng số với tiêu đề "Công việc của X" (N139 không đếm việc con khi việc chính cũng của người đó) */
 function boChon() {
   const t = boDau(S.tqNg.trim());
   const nhom = (DS_NG[S.vai] || []).map(([ten0, ds]) => [ten0, ds.filter((k) => !t || boDau(NG[k].ten).includes(t))]).filter(([, ds]) => ds.length);
@@ -294,7 +294,7 @@ Object.values(TUYEN).forEach((t) => t.buoc.forEach((b) => b.forEach((x, i) => { 
 const KHONG_TUYEN = ['luoi', 'case']; /* lưới chấm + Case (Case → PA → KQ PA là tuyến riêng — N131) */
 const tuyenDon = (v) => {
   const con = VIEC.filter((c) => c.cha === v.id); const id = 'don-' + v.id; const tre = (h) => (mucHan(h) === 'qua' ? 'qua' : mucHan(h) === 'sap' ? 'gan' : '');
-  TUYEN[id] = { loai: tenViec(v), theo: [], xong: 0, buoc: [
+  TUYEN[id] = { loai: tenViec(v), theo: [], xong: v.xong || XONG.has(v.id) ? (v.ngayXong ? fmt(v.ngayXong) : ' ') : 0, buoc: [
     ['xong', v.giao ? 'Giao việc' : 'Tạo việc', v.giao ? '' : 'theo luật', v.giao || 'máy', fmt(cong(v.han, -5))],
     [v.xong || XONG.has(v.id) ? 'xong' : 'dang', 'Thực hiện', '', v.giu, fmt(v.han), v.xong ? '' : tre(v.han), v.id],
     ...con.map((c) => [c.xong ? 'xong' : 'dang', tenViec(c), '', c.giu, fmt(c.han), c.xong ? '' : tre(c.han), c.id]),
@@ -320,6 +320,7 @@ hanhDong = function (a, b, e) {
   hanhDong34(a, b, e);
   if (a === 'doi-han') { const n = $('#noi'); const l = n && n.querySelector('[data-a="luu-han"]'); if (l) { l.remove(); n.dataset.han34 = '1'; n.insertAdjacentHTML('beforeend', '<span class="goi-han34">Chọn hoặc gõ ngày · lưu ngay</span>'); } }
 };
-const luuHan34 = (o) => { const n = o.closest('#noi'); if (n && n.dataset.han34 && /^\d{2}\/\d{2}\/\d{4}$/.test(o.value.trim())) hanhDong34('luu-han'); else if (n && n.dataset.han34) o.closest('.o').classList.add('loi'); };
+const luuHan34 = (o) => { const n = o.closest('#noi'); if (!n || !n.dataset.han34 || !n.isConnected) return; /* Enter rồi rời ô: chỉ lưu một lần */
+  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(o.value.trim())) return o.closest('.o').classList.add('loi'); delete n.dataset.han34; hanhDong34('luu-han', o); };
 document.addEventListener('change', (e) => { if (e.target.closest('#noi[data-han34]')) luuHan34(e.target); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('#noi[data-han34]')) { e.preventDefault(); luuHan34(e.target); } });

@@ -70,6 +70,7 @@ Không thấy vì quá khoảng ngày: ô trống nói đúng lý do ("… khớ
 - [XM-6] **Việc có luồng sẵn (N105: chấm, Case mọi bước, lịch MT, bàn giao…) không có nút Hoàn thành** → không "mở lại" kiểu bật / tắt; đã xong thì mở panel của luồng đó ở trạng thái đã lưu và sửa theo luồng (sửa điểm, sửa Case). Mockup không vẽ riêng (dùng panel v30); PR code cần liệt kê từng loại.
 - [XM-7] Đầu trang khi đang tìm / lọc: "**Khớp: n đang làm · m đã hoàn thành**" thay "n việc · m quá hạn" (để số đầu trang khớp số trên tab, G7).
 - [XM-8] "Vừa xong 7 ngày" ở **Đang theo dõi** (tuyến) chưa đổi — đề bài B3 nói "mỗi đầu mục công việc"; đề xuất áp cùng khuôn ở PR code nếu chủ SP đồng ý.
+- [XM-9] **Bỏ dòng việc con lồng cho MỌI việc chính, không riêng SOS.** N139 chỉ nói SOS; mockup áp chung vì N137 (việc con = bước thụt trong Tuyến) và chủ SP 06/12 chê dấu "–" cạnh việc con. Việc chính cũng ở danh sách → việc con chỉ là bước Tuyến; người chỉ giữ việc con thấy nó đứng riêng một dòng. Chủ SP chốt: áp chung (như mockup) hay chỉ SOS (việc giao tay giữ dòng lồng).
 - Ghi chú dữ liệu: tên Lead BPXL, QT, TVV thứ hai, GVBM Grammar là tên demo thêm (không lấy từ bản chính).
 
 ## 5. Tốc độ + compute
@@ -108,3 +109,23 @@ PR code: thêm trần câu + dòng cho `/my-work/da-xong` ở `server/src/tests/
 - Còn (P2–P3, để chủ SP xem): nút Hoàn thành "bấm lại = mở lại" chỉ có gợi ý khi rê chuột (dáng nút giữ N113) · việc đã xong vẫn hiện nút Khẩn cấp cho quản lý · mô tả mẫu SOS / Tình hình học là chữ chung của khung v30.
 - **Bấm thử Playwright (15 / 15 đạt, không lỗi JS):** tìm tên trong hộp chọn · chọn Ninh → tiêu đề đổi, không cột Phụ trách · Của tôi → thôi xem · gõ tìm giữ chữ + con trỏ · Tìm mọi ngày → việc 28/10 · ô Từ 20/11 lọc đúng · ngày sai → viền lỗi · mở lại việc chính SOS: việc con giữ (1 xong · 1 đang làm), việc về phần đang làm · Lead TVV chỉ xem · ID ngoài đội chặn · lọc MB FT 102 không lẫn lớp ở phần đã xong.
 - **Ảnh cả màn** `anh/` (tối, trừ d1 d2 sáng): a1 a2 a3 a4 a6 a7 a8 a9 a11 · b1 b2 b4 b5 b6 b8 b9 b10 b11 b12 `-1440.png` · c1–c5 `-375.png` · d1 d2 `-1440.png`.
+
+## 7. Rà luật 03/12 + chủ SP 06/12 (PTA chuyển lời)
+
+Chủ SP 06/12: "đừng có để cái dấu gạch ngang cạnh công việc con, nhìn rất chướng mắt" (c1-375). Rà toàn mockup theo N126–N148 + DESIGN.md V23 — chỗ còn theo khung v30 cũ đã sửa:
+
+| Luật | Trước (khung v30) | Sau (v34) |
+|---|---|---|
+| N139 | dòng việc con thụt dưới SOS, dấu "–"; chi tiết "MT2 W4 NOV · 1/4 việc con" | MỘT dòng SOS mỗi HV, chi tiết "MT2 W4 NOV · 1/4" (như web #2663); cả Đã hoàn thành ("MT1 W3 NOV · 1/2"), mọi phạm vi, số tab / tiêu đề / hộp chọn người cùng đếm theo dòng — xem [XM-9] |
+| N126 ③ | nhãn bậc "WL 1", "Report 2" | WL1 · WL2 · RP2 (dòng, panel, Tuyến) |
+| N136 | ô nhập nền gần nền panel, viền mờ | nền lõm + viền ≥ 3 : 1 (tối `#070d1c` / `#7a8cb3`, sáng `#f5f7fb` / `#6e7995`), focus viền nhấn 2 px; chữ bấm-là-sửa cùng dáng ô; chữ chỉ đọc không nền |
+| N137 | việc đơn không có Tuyến; khối "Việc con" riêng; link "+ Thêm việc con" | MỌI việc (trừ lưới chấm, Case — N131) có Tuyến: "Giao việc / Tạo việc ✓ · Thực hiện", việc con = bước thụt; nút có viền "+ Việc con" hàng riêng sau Tuyến, trước Nhật ký; việc đã xong: "Xong dd/mm/yyyy" |
+| N138 | bộ đếm "n / 200" | bỏ bộ đếm, ô tự giãn theo chữ |
+| N147 | hộp đổi hạn có nút "Lưu hạn" | chọn / gõ ngày → Enter hoặc rời ô là lưu (một lần), ngày sai viền đỏ; Hoàn tác giữ |
+| G7 | hộp chọn người đếm cả việc con (Hà 14) ≠ tiêu đề "Công việc của Hà" (13) | cùng một cách đếm (13 = 13) |
+
+Đã đúng sẵn, không đổi: N135 thứ tự (Khẩn → hạn → lớp) · N127 nhãn Khẩn cạnh hạn · N148 chuông (đỏ khi có quá hạn).
+Chưa vẽ (ngoài phạm vi màn này): N137 📎 / Liên kết trên thanh ô soạn — panel v30 không có khối Tệp ở các việc đã chụp.
+
+- **Bấm thử thêm (7 / 7 đạt, không lỗi JS):** 28 khung không còn dòng lồng · không còn "WL 1" / "Report n" · chi tiết SOS "MT2 W4 NOV · 1/4" · panel việc đơn có Tuyến + nút Việc con · không bộ đếm chữ · không nút Lưu hạn · Enter lưu hạn ngay. Bộ 15 bước cũ chạy lại: 15 / 15.
+- Ảnh: chụp lại cả 26 khung; c1–c5 chụp cả chiều cao (thấy phần Đã hoàn thành ở 375).
