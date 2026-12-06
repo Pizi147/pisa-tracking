@@ -102,13 +102,27 @@ export function mucQuanLyHocVien({ canEdit, suaThongTin, suaThem, nhapThiThat, l
 }
 
 /**
- * OV-10b (mockup vai 13/10 mục 1, 6): ⋯ dòng học viên của TVV / CX / Admin — cùng mục, cùng thứ tự ⋯ hồ sơ HV của vai đó (`mucQuanLyHocVien`), chỉ
- * việc thông tin / trạng thái: Sửa thông tin · Tạm dừng / Kết thúc học · Quay lại học · Kết quả thi thật. Nơi gọi thêm "Mở hồ sơ".
+ * F14 (chủ SP 06/12, N148 — thay OV-10b `mucDongTheoVai`): ⋯ DÒNG HV (hồ sơ lớp, Học viên & Lớp) = CÙNG bộ thao tác quản lý của ⋯ hồ sơ HV, mọi vai —
+ * MỘT nguồn `mucQuanLyHocVien`. Đầu vào dựng từ cờ quyền LỚP máy chủ đã trả cho bảng (`viewer` của lớp: `student.edit` · `class.edit` · `student.edit_info` ·
+ * `student.edit_more`; `cycle.edit` của phiên) — cùng quyền `lopHocCua` / `viewer` hồ sơ khi em học lớp này — và trạng thái dòng; 0 request thêm.
+ * Máy chủ vẫn kiểm quyền khi lưu. Không có ở dòng: "Bước tiếp…" (chỉ khi em ĐÃ chọn bước tiếp — dữ liệu từng em; dòng có "Ghi KQ thi thật" dẫn tới Chọn bước tiếp).
  */
-export function mucDongTheoVai(i: { suaThongTin: boolean; suaThem: boolean; ft: boolean; status: string; /** P13: khoá KET / PET. */ kyThi?: boolean }) {
-  const quyen: LopHocQuyen = { ghiLoTrinhTiep: false, chuyenLop: false, tamDung: i.suaThem, quayLai: i.suaThem, ketThuc: i.suaThem, luuTru: false, boLuuTru: false };
-  return mucQuanLyHocVien({ canEdit: false, suaThongTin: i.suaThongTin, suaThem: i.suaThem, lopHoc: { quyen }, cycle: { ratio: !i.ft, kyThi: !!i.kyThi }, status: i.status })
-    .filter((m) => m.key === 'info' || m.key === 'tam-dung-ket-thuc' || m.key === 'quay-lai' || m.key === 'outcome');
+export type QuyenLopChoDong = {
+  /** `student.edit` (GVCN, QL) */ suaHocVien: boolean; /** `class.edit` (QL ra lệnh) */ chuyenTiep: boolean;
+  /** `student.edit_info` */ suaThongTin: boolean; /** `student.edit_more` (TVV, CX) */ suaThem: boolean;
+  /** `cycle.edit` (QL, Quản trị): Quay lại học em đã kết thúc, Xoá */ suaLoTrinh: boolean; /** GV dạy lớp (có môn chấm): Đề xuất sửa */ gvLop: boolean;
+  /** Admin chi nhánh (máy chủ `coTheNhapThiThat` em đang học = `laAdminCua`): Kết quả thi thật */ nhapThiThat?: boolean;
+};
+export function mucQuanLyDong(q: QuyenLopChoDong, em: { status: string; ft: boolean; /** P13: khoá KET / PET. */ kyThi?: boolean }) {
+  const trangThai = q.suaHocVien || q.suaThem;   // = máy chủ `suaTrangThai`
+  const quyen: LopHocQuyen = {
+    ghiLoTrinhTiep: !em.ft && q.chuyenTiep, chuyenLop: q.chuyenTiep, deXuatChuyenLop: q.suaHocVien && !q.chuyenTiep,
+    tamDung: trangThai, quayLai: trangThai, ketThuc: trangThai, luuTru: false, boLuuTru: false, hocLai: q.suaLoTrinh && em.status === 'finished',
+  };
+  return mucQuanLyHocVien({
+    canEdit: q.suaHocVien, suaThongTin: q.suaThongTin, suaThem: q.suaThem, nhapThiThat: !!q.nhapThiThat, lopHoc: { quyen }, cycle: { ratio: !em.ft, kyThi: !!em.kyThi }, status: em.status,
+    coTheXoa: q.suaLoTrinh, deXuatSua: q.gvLop && !q.suaLoTrinh && !q.suaThem,
+  });
 }
 
 /** Một dòng hệ quả (mockup 24 B) — chỉ mục có hệ quả mới có. */

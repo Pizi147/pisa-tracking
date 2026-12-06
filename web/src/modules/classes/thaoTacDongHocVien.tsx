@@ -6,11 +6,10 @@ import { HopTinhHinh } from '../yThuc/TinhHinh.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import type { MucMenu } from '../../ui/MenuDong.tsx';
 import {
-  DUONG_TAB_TEST, khoaBai, nhanBai, vietMaLuot, type MaLuot, MUC_MENU_DONG_HIEM, MUC_MENU_DONG_NHAN, duongHoSoHocVien, duongLoTrinhLop, mucDongTheoVai, mucMenuDongHocVien, type MucMenuDong, type ViecQuanLy,
+  DUONG_TAB_TEST, khoaBai, nhanBai, vietMaLuot, type MaLuot, MUC_MENU_DONG_NHAN, duongHoSoHocVien, duongLoTrinhLop, mucQuanLyDong, mucMenuDongHocVien, type MucMenuDong, type ViecQuanLy,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { moLuoiDiemLop } from '../cham/moLuoiDiemLop.ts';
-const HocLaiPanel = lazyHop(() => import('../students/StudentManagePanel.tsx').then((x) => x.HocLaiPanel));
 const SuaThongTinMotEm = lazyHop(() => import('../students/StudentManagePanel.tsx').then((x) => x.SuaThongTinMotEm));
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const ChuyenLopPanel = lazyHop(() => import('../students/ChuyenLopPanel.tsx').then((x) => x.ChuyenLopPanel));
@@ -22,18 +21,19 @@ const PanelNhapDiemLop = lazyHop(() => import('../cham/PanelNhapDiemLop.tsx').th
 
 /** GD-13a: mục thuộc nhóm "+ Task" của ⋯ dòng — tên như menu nút "+ Task" (chủ SP 14/11, lời 17). */
 const LA_TASK = new Set<string>(['case', 'vi-pham', 'tinh-hinh']);
-const HIEM: readonly string[] = MUC_MENU_DONG_HIEM;
 const TEN_TASK: Partial<Record<string, string>> = { case: t('Case'), 'vi-pham': t('Vi phạm / Nhắc nhở'), 'tinh-hinh': t('Tình hình học tập') };
 
 /**
  * `coTheChuyenTiep` = `class.edit` ở lớp (Quản lý — ra quyết định chuyển lớp); người chỉ có `coTheSuaHocVien` (GVCN) thì Đề xuất chuyển lớp.
- * OV-10b: `theoVai` (TVV / CX / Admin) — ⋯ dòng là việc thông tin / trạng thái của vai (`mucDongTheoVai`) + Mở hồ sơ, theo `coTheSuaThongTin` /
+ * OV-10b: `theoVai` (TVV / CX / Admin) — ⋯ dòng là việc quản lý của vai (`mucQuanLyDong`, F14 cùng ⋯ hồ sơ HV) + Mở hồ sơ, theo `coTheSuaThongTin` /
  * `coTheSuaThem` của máy chủ; không có việc học thuật.
  */
 export type QuyenDong = {
   coTheSuaHocVien: boolean; coTheBaoCase: boolean; coTheGhiViPham: boolean; coTheNhapDiem: boolean; coTheChuyenTiep?: boolean;
   /** BD-1: quyền "Xác nhận xử lý" (`discipline.manage`); không truyền = theo cờ dòng (`xuLyYThuc` đã theo người xem). */ coTheXuLyYThuc?: boolean;
   theoVai?: boolean; coTheSuaThongTin?: boolean; coTheSuaThem?: boolean;
+  /** F14: `cycle.edit` (QL, Quản trị) — Quay lại học em đã kết thúc, Xoá học viên (như ⋯ hồ sơ HV). */ coTheSuaLoTrinh?: boolean;
+  /** F14: Admin chi nhánh — Kết quả thi thật (như ⋯ hồ sơ HV). */ coTheNhapThiThat?: boolean;
 };
 /** `status` / `ft` chỉ cần cho ⋯ theo vai (Tạm dừng / Quay lại, Kết quả thi thật chỉ FT); `ft` không gửi = theo lớp của bảng. */
 export type DongChoMenu = {
@@ -85,7 +85,7 @@ export function useThaoTacDongHocVien({ laLopThuong, quyen, onDone, maLop, class
 }): { mucCua: (d: DongChoMenu) => MucMenu[]; panels: ReactNode; moCase: (id: number, ten: string) => void } {
   const navigate = useNavigate();
   const [mo, setMo] = useState<{
-    viec: 'case' | 'vi-pham' | 'xu-ly-y-thuc' | 'sua-thong-tin' | 'chuyen-lop' | 'de-xuat-chuyen-lop' | 'hoc-lai' | 'nhap-diem' | 'tinh-hinh' | 'ghi-kq-thi'; id: number; ten: string; quanLy?: ViecQuanLy; lop?: string | null;
+    viec: 'case' | 'vi-pham' | 'xu-ly-y-thuc' | 'sua-thong-tin' | 'chuyen-lop' | 'de-xuat-chuyen-lop' | 'nhap-diem' | 'tinh-hinh' | 'ghi-kq-thi'; id: number; ten: string; quanLy?: ViecQuanLy; lop?: string | null;
     nhap?: { classId: number; luot: string | null };
     cycleId?: number;
     /** Tình hình học tập: GV / QL báo TVV (`bao`) · TVV hỏi GVCN (`hoi`). */ th?: { hoi: boolean; tvv: string | null };
@@ -97,51 +97,55 @@ export function useThaoTacDongHocVien({ laLopThuong, quyen, onDone, maLop, class
   /* Ghi KQ thi thật: lưu xong KHÔNG tải lại danh sách ngay (em rời bộ lọc "Đã thi" sẽ kéo panel đi mất khi còn Chọn bước tiếp) — tải lại lúc đóng panel. */
   const daLamKq = useRef(false);
   const daDoi = (id: number) => { invalidate('/hoc-vien-lop'); invalidate(`/students/${id}`); onDone(); };
-  /* Chủ SP 26/11: "Ghi KQ thi thật" — em Đã thi · chờ KQ (máy chủ `choKq`, đã kiểm quyền nhập). Mở panel Sau thi CÓ SẴN của lộ trình đó; không đường lưu mới. */
-  const mucGhiKq = (d: DongChoMenu, keTruoc = false): MucMenu[] => (d.ghiKqThi ? [{ key: 'ghi-kq-thi', nhan: t('Ghi KQ thi thật'), keTruoc,
-    onChon: () => setMo({ viec: 'ghi-kq-thi', id: d.id, ten: d.ten, lop: d.maLop, cycleId: d.ghiKqThi!.cycleId }) }] : []);
-  const mucCua = (d: DongChoMenu): MucMenu[] => d.status === 'finished' && !quyen.theoVai && quyen.coTheChuyenTiep ? [
-    /* OV-11g (HL-19) → P7: em Kết thúc học chưa Lưu trữ (dòng mờ cuối lớp, FT chờ KQ thi thật) — Quay lại học (đường Học lại, Quản lý). Lưu trữ tay bỏ: Bước tiếp lưu trữ. */
-    { key: 'quay-lai', nhan: t('Quay lại học'), onChon: () => setMo({ viec: 'hoc-lai', id: d.id, ten: d.ten }) },
-  ] : quyen.theoVai ? [
-    /* HVL-TINH-HINH (mockup ⑥ ⋯ "+ Task"): TVV HỎI GVCN — quyền như máy chủ `coTheGhi` (TVV của em / `student.edit_more` vai TVV) ≈ cờ `suaThem` đã nạp, 0 câu đọc trước. */
-    ...((d.suaThem ?? !!quyen.coTheSuaThem) && (d.status ?? 'active') === 'active' ? [
-      { key: 'nhom-task', nhan: t('+ Task'), tieuDe: true, keTruoc: false, onChon: () => undefined },
-      { key: 'tinh-hinh', nhan: t('Hỏi tình hình học tập'), onChon: () => moTinhHinh(d, true) },
-    ] : []),
-    ...mucDongTheoVai({
-      suaThongTin: d.suaThongTin ?? !!quyen.coTheSuaThongTin, suaThem: d.suaThem ?? !!quyen.coTheSuaThem,
-      ft: d.ft ?? !laLopThuong, status: d.status ?? (d.dangHoc ? 'active' : 'finished'), kyThi: d.kyThi,
-    }).map((m, i): MucMenu => ({ key: m.key, nhan: m.nhan, keTruoc: i === 0 && (d.suaThem ?? !!quyen.coTheSuaThem) && (d.status ?? 'active') === 'active', onChon: () => setMo({ viec: 'sua-thong-tin', id: d.id, ten: d.ten, quanLy: m.key, lop: d.maLop }) })),
-    /* TVV / CX đã có "Kết quả thi thật" (cùng panel) — mục mới cho Admin… */
-    ...(mucDongTheoVai({ suaThongTin: d.suaThongTin ?? !!quyen.coTheSuaThongTin, suaThem: d.suaThem ?? !!quyen.coTheSuaThem, ft: d.ft ?? !laLopThuong, status: d.status ?? (d.dangHoc ? 'active' : 'finished'), kyThi: d.kyThi })
-      .some((m) => m.key === 'outcome') ? [] : mucGhiKq(d, true)),
-    { key: 'ho-so', nhan: t('Mở hồ sơ'), keTruoc: true, onChon: () => navigate(duongHoSoHocVien(d.id)) },
-  ] : mucMenuDongHocVien({
-    laLopThuong, dangHoc: d.dangHoc,
-    coTheGhiViPham: quyen.coTheGhiViPham, coTheBaoCase: quyen.coTheBaoCase, coTheXuLyYThuc: (quyen.coTheXuLyYThuc ?? quyen.coTheGhiViPham) && !!d.xuLyYThuc,
-    coTheNhapDiem: quyen.coTheNhapDiem && d.nhapDiem !== null, coTheGhiKqThi: !!d.ghiKqThi,
-    coTheSuaHocVien: quyen.coTheSuaHocVien, coTheChuyenLop: !!quyen.coTheChuyenTiep, coTheDeXuatChuyenLop: quyen.coTheSuaHocVien && !quyen.coTheChuyenTiep,
-  }).filter((k) => k !== 'lo-trinh-tiep' || !!classId)
-    /* HVL-TINH-HINH: GV / QL BÁO TVV — cùng quyền ghi vi phạm (máy chủ `quyenGui` gv_tvv = `violation.record`), ngay sau Vi phạm trong nhóm "+ Task". */
-    .flatMap((k) => (k === 'vi-pham' && d.dangHoc ? [k, 'tinh-hinh' as const] : [k]))
-    .flatMap((k, i, ds): MucMenu[] => [
-    /* GD-13a (mockup ⑥ K1, ⑤ H2): Case · Vi phạm / Nhắc nhở dưới tiêu đề nhóm "+ Task" (cùng tên mục nút + Task); mục sau nhóm kẻ vạch. */
-    ...(i === 0 && LA_TASK.has(k) ? [{ key: 'nhom-task', nhan: t('+ Task'), tieuDe: true, keTruoc: false, onChon: () => undefined }] : []),
-    {
-    key: k,
-    nhan: k === 'nhap-diem' && d.nhapDiem ? d.nhapDiem.nhan : TEN_TASK[k] ?? MUC_MENU_DONG_NHAN[k as MucMenuDong],
-    /* K2-30: vạch ngăn trước việc hiếm đầu tiên (khi phía trên còn việc hằng ngày). */
-    keTruoc: (HIEM.includes(k) && i > 0 && !HIEM.includes(ds[i - 1])) || (i > 0 && LA_TASK.has(ds[i - 1]) && !LA_TASK.has(k)),
-    onChon: () => {
-      /* Nhập điểm: ở hồ sơ lớp cuộn tới lưới điểm (đúng lượt); trang khác (Học viên & Lớp) mở panel lớp tại chỗ (OV-15b). */
-      if (k === 'ghi-kq-thi') { if (d.ghiKqThi) setMo({ viec: 'ghi-kq-thi', id: d.id, ten: d.ten, lop: d.maLop, cycleId: d.ghiKqThi.cycleId }); }
-      else if (k === 'nhap-diem') { if (d.nhapDiem && !moLuoiDiemLop(d.nhapDiem.classId, { luot: d.nhapDiem.luot })) setMo({ viec: 'nhap-diem', id: d.id, ten: d.ten, lop: d.maLop, nhap: { classId: d.nhapDiem.classId, luot: d.nhapDiem.luot } }); }
-      else if (k === 'lo-trinh-tiep') navigate(duongLoTrinhLop(classId!, d.id));
-      else if (k === 'tinh-hinh') moTinhHinh(d, false);
-      else setMo({ viec: k, id: d.id, ten: d.ten });
-    },
-  }]);
+  /*
+   * F14 (chủ SP 06/12): ⋯ dòng = việc HẰNG NGÀY (`mucMenuDongHocVien`: + Task Case · Vi phạm · Tình hình, Xác nhận xử lý, Nhập điểm, Ghi KQ thi thật) │ vạch │
+   * việc QUẢN LÝ = đúng bộ ⋯ hồ sơ HV (`mucQuanLyDong` → `mucQuanLyHocVien`, mọi vai) — một nguồn, không hai danh sách. Mở tại chỗ; panel như hồ sơ.
+   */
+  const quanLyCua = (d: DongChoMenu) => mucQuanLyDong({
+    suaHocVien: quyen.coTheSuaHocVien, chuyenTiep: !!quyen.coTheChuyenTiep, suaThongTin: d.suaThongTin ?? !!quyen.coTheSuaThongTin,
+    suaThem: d.suaThem ?? !!quyen.coTheSuaThem, suaLoTrinh: !!quyen.coTheSuaLoTrinh, gvLop: quyen.coTheNhapDiem, nhapThiThat: !!quyen.coTheNhapThiThat,
+  }, { status: d.status ?? (d.dangHoc ? 'active' : 'finished'), ft: d.ft ?? !laLopThuong, kyThi: d.kyThi });
+  const moQuanLy = (d: DongChoMenu, k: ViecQuanLy) => {
+    if (k === 'chuyen-lop' || k === 'de-xuat-chuyen-lop') setMo({ viec: k, id: d.id, ten: d.ten });
+    else if (k === 'lo-trinh-tiep' && classId) navigate(duongLoTrinhLop(classId, d.id));
+    else setMo({ viec: 'sua-thong-tin', id: d.id, ten: d.ten, quanLy: k, lop: d.maLop });   // panel hồ sơ (`StudentManagePanel` / Lịch MT) — đọc hồ sơ em khi mở
+  };
+  const mucCua = (d: DongChoMenu): MucMenu[] => {
+    const ql = quanLyCua(d);
+    const dangHoc = d.dangHoc && (d.status ?? 'active') === 'active';
+    /* Hằng ngày. TVV / CX / Admin (`theoVai`): "Hỏi tình hình học tập" + Ghi KQ thi thật (quyền như máy chủ `coTheGhi` ≈ cờ `suaThem` đã nạp, 0 câu đọc trước). */
+    /* Chủ SP 26/11: "Ghi KQ thi thật" — em Đã thi · chờ KQ (máy chủ `choKq`). "Kết quả thi thật" (quản lý) mở cùng panel Sau thi — có thì không lặp. */
+    const ghiKq = !!d.ghiKqThi && !ql.some((m) => m.key === 'outcome');
+    const ngay: string[] = quyen.theoVai
+      ? [...((d.suaThem ?? !!quyen.coTheSuaThem) && dangHoc ? ['tinh-hinh'] : []), ...(ghiKq ? ['ghi-kq-thi'] : [])]
+      : mucMenuDongHocVien({
+        dangHoc: d.dangHoc, coTheGhiViPham: quyen.coTheGhiViPham, coTheBaoCase: quyen.coTheBaoCase,
+        coTheXuLyYThuc: (quyen.coTheXuLyYThuc ?? quyen.coTheGhiViPham) && !!d.xuLyYThuc, coTheNhapDiem: quyen.coTheNhapDiem && d.nhapDiem !== null,
+        coTheGhiKqThi: ghiKq,
+      }).flatMap((k): string[] => (k === 'vi-pham' && d.dangHoc ? [k, 'tinh-hinh'] : [k]));   // HVL-TINH-HINH: GV / QL BÁO TVV — cùng quyền ghi vi phạm
+    const hangNgay = ngay.flatMap((k, i): MucMenu[] => [
+      /* GD-13a (mockup ⑥ K1, ⑤ H2): Case · Vi phạm / Nhắc nhở · Tình hình dưới tiêu đề nhóm "+ Task"; mục sau nhóm kẻ vạch. */
+      ...(i === 0 && LA_TASK.has(k) ? [{ key: 'nhom-task', nhan: t('+ Task'), tieuDe: true, keTruoc: false, onChon: () => undefined }] : []),
+      {
+        key: k,
+        nhan: k === 'nhap-diem' && d.nhapDiem ? d.nhapDiem.nhan : k === 'tinh-hinh' && quyen.theoVai ? t('Hỏi tình hình học tập') : TEN_TASK[k] ?? MUC_MENU_DONG_NHAN[k as MucMenuDong],
+        keTruoc: i > 0 && LA_TASK.has(ngay[i - 1]) && !LA_TASK.has(k),
+        onChon: () => {
+          /* Nhập điểm: ở hồ sơ lớp cuộn tới lưới điểm (đúng lượt); trang khác (Học viên & Lớp) mở panel lớp tại chỗ (OV-15b). */
+          if (k === 'ghi-kq-thi') { if (d.ghiKqThi) setMo({ viec: 'ghi-kq-thi', id: d.id, ten: d.ten, lop: d.maLop, cycleId: d.ghiKqThi.cycleId }); }
+          else if (k === 'nhap-diem') { if (d.nhapDiem && !moLuoiDiemLop(d.nhapDiem.classId, { luot: d.nhapDiem.luot })) setMo({ viec: 'nhap-diem', id: d.id, ten: d.ten, lop: d.maLop, nhap: { classId: d.nhapDiem.classId, luot: d.nhapDiem.luot } }); }
+          else if (k === 'tinh-hinh') moTinhHinh(d, !!quyen.theoVai);
+          else setMo({ viec: k as 'case' | 'vi-pham' | 'xu-ly-y-thuc', id: d.id, ten: d.ten });
+        },
+      },
+    ]);
+    /* Quản lý: thứ tự + vạch của hồ sơ (`keTruoc` 'dam' / 'do' trước Xoá); mục đầu kẻ vạch thường khi trên có việc hằng ngày. */
+    const quanLy = ql.map((m, i): MucMenu => ({
+      key: m.key, nhan: m.nhan, nguyHiem: m.nguyHiem, keTruoc: i === 0 ? hangNgay.length > 0 : m.keTruoc, onChon: () => moQuanLy(d, m.key),
+    }));
+    /* TVV / CX / Admin (OV-10b): lối "Mở hồ sơ" cuối (vai này không có tên em là liên kết ở mọi bảng). */
+    return [...hangNgay, ...quanLy, ...(quyen.theoVai ? [{ key: 'ho-so', nhan: t('Mở hồ sơ'), keTruoc: true, onChon: () => navigate(duongHoSoHocVien(d.id)) }] : [])];
+  };
 
   const xong = () => { setMo(null); onDone(); };
   const panels = (
@@ -154,7 +158,6 @@ export function useThaoTacDongHocVien({ laLopThuong, quyen, onDone, maLop, class
       {mo?.viec === 'xu-ly-y-thuc' && <XacNhanXuLyPanel studentId={mo.id} lop={maLop} classId={lopYThuc} onClose={() => setMo(null)} onDone={lopYThuc ? undefined : onDone} />}
       <ChuyenLopPanel open={mo?.viec === 'chuyen-lop' || mo?.viec === 'de-xuat-chuyen-lop'} cheDo={mo?.viec === 'de-xuat-chuyen-lop' ? 'de-xuat' : 'lenh'} onClose={() => setMo(null)}
         studentId={mo?.id ?? 0} studentName={mo?.ten} lop={maLop} onDone={xong} />
-      {mo?.viec === 'hoc-lai' && <HocLaiPanel studentId={mo.id} studentName={mo.ten} lop={maLop} onClose={() => setMo(null)} onDone={() => daDoi(mo.id)} />}
       {mo?.viec === 'nhap-diem' && mo.nhap && (
         <PanelNhapDiemLop classId={mo.nhap.classId} classCode={mo.lop ?? maLop} luot={mo.nhap.luot} onDong={xong} />
       )}

@@ -16,6 +16,8 @@ export async function runPrOv10bTests(t: YThucTestKit) {
   const { chipHocVien, CHIP_HOC_VIEN } = await import('../worklist/hvCuaToi.ts');
   const { migratePrOv10b } = await import('../migrate/prOv10b.ts');
   const dm: any = await import('../../../shared/domain/index.ts');
+  const perm: any = await import('../permissions.ts');
+  const classes: any = await import('../classes/classes.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nPR-OV10b · Liên hệ (SĐT HV, phụ huynh) + Học viên & Lớp / hồ sơ theo vai TVV · CX');
 
@@ -213,12 +215,23 @@ export async function runPrOv10bTests(t: YThucTestKit) {
       && dm.vaiXemHocVien(['cx']) === 'cx' && dm.vaiXemHocVien(['office_admin']) === 'admin' && dm.vaiXemHocVien(['manager', 'consultant']) === null, 'vaiXemHocVien');
   });
 
-  check('OV10b-14 · ⋯ dòng theo vai = mục ⋯ hồ sơ HV của vai (Sửa thông tin · Tạm dừng / Kết thúc học · Quay lại · Kết quả thi thật chỉ FT)', () => {
-    const k = (i: any) => dm.mucDongTheoVai(i).map((m: any) => m.key).join();
-    assert(k({ suaThongTin: true, suaThem: true, ft: true, status: 'active' }) === 'info,tam-dung-ket-thuc,outcome', `TVV FT: ${k({ suaThongTin: true, suaThem: true, ft: true, status: 'active' })}`);
-    assert(k({ suaThongTin: true, suaThem: true, ft: false, status: 'active' }) === 'info,tam-dung-ket-thuc', 'TVV lớp thường: không Kết quả thi thật');
-    assert(k({ suaThongTin: true, suaThem: true, ft: true, status: 'inactive' }) === 'info,tam-dung-ket-thuc,outcome,quay-lai', 'HV Tạm dừng (chưa lưu trữ — dữ liệu cũ): Kết thúc học + Quay lại');
-    assert(k({ suaThongTin: true, suaThem: false, ft: true, status: 'active' }) === 'info', 'Admin: chỉ Sửa thông tin');
+  check('OV10b-14 → F14 (T18, chủ SP 06/12) · cùng HV, cùng vai: ⋯ dòng HV ở hồ sơ lớp (cờ quyền LỚP) = ⋯ hồ sơ HV (máy chủ hồ sơ) — mọi vai, một hàm', () => {
+    const k = (i: any, em: any = { status: 'active', ft: true }) => dm.mucQuanLyDong({ suaHocVien: false, chuyenTiep: false, suaLoTrinh: false, gvLop: false, ...i }, em).map((m: any) => m.key).join();
+    assert(k({ suaThongTin: true, suaThem: true }) === 'info,tam-dung-ket-thuc,outcome,lich-su-sua', `TVV FT: ${k({ suaThongTin: true, suaThem: true })}`);
+    assert(k({ suaThongTin: true, suaThem: true }, { status: 'active', ft: false }) === 'info,tam-dung-ket-thuc,lich-su-sua', 'TVV lớp thường: không Kết quả thi thật');
+    const { can, PERMISSIONS } = perm;
+    for (const [ten, v] of Object.entries(vai()) as [string, any][]) {
+      xoaNho();
+      const vw = classes.classOverview(v, lop).viewer;
+      const dong = dm.mucQuanLyDong({ suaHocVien: !!vw.coTheSuaHocVien, chuyenTiep: !!vw.coTheChuyenTiep, suaThongTin: !!vw.coTheSuaThongTin, suaThem: !!vw.coTheSuaThem,
+        suaLoTrinh: can(v, PERMISSIONS.CYCLE_EDIT, { classId: lop }) && !!vw.coTheChuyenTiep, gvLop: !!vw.canEnterScores, nhapThiThat: ten === 'ADMIN' }, { status: 'active', ft: true });
+      const pr = profile.studentProfile(v, em[0]);
+      const hoSo = dm.mucQuanLyHocVien({ canEdit: pr.viewer.canEdit, suaThongTin: !!pr.viewer.coTheSuaThongTin, suaThem: !!pr.viewer.coTheSuaThem, nhapThiThat: !!pr.viewer.coTheNhapThiThat,
+        lopHoc: pr.lopHoc ?? null, cycle: pr.cycle, status: pr.status, coTheXoa: !!pr.viewer.coTheXoa, deXuatSua: !!pr.viewer.coTheDeXuatSua, buocTiep: false });
+      const a = dong.map((m: any) => m.key).join(), b = hoSo.map((m: any) => m.key).join();
+      assert(a === b, `${ten}: ⋯ dòng [${a}] ≠ ⋯ hồ sơ [${b}]`);
+    }
+    xoaNho();
   });
 
   check('OV10b-13 · khối Đang xử lý (TVV): việc của người khác, không có việc của TVV; việc đã xong không hiện', () => {
