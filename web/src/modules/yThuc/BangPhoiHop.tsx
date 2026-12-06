@@ -228,7 +228,8 @@ function useViec(a: CoordAction, onVua: (co: boolean) => void, onChanged: () => 
     if (hoanTacXacNhanDuoc(truoc, laGhiTvv)) toast.hoanTac(t('Đã lưu'), () => void moLai(), { key: `phoi-hop:${a.id}`, ms: HOAN_TAC_PHOI_HOP_MS });
     else toast.push('ok', t('Đã lưu'));
   };
-  const luuHan = async (h: string | null, hanCu: string | null) => { await api.post(`/phoi-hop-sos/${a.id}/han`, { han: h, hanCu }); toast.push('ok', t('Đã lưu hạn')); setMo(null); doi(); };
+  /* N147 (chủ SP 07/12): phản hồi "✓ Đã lưu · Hoàn tác" tại chỗ trong DongHan — không toast, không đóng cụm hạn. */
+  const luuHan = async (h: string | null, hanCu: string | null) => { await api.post(`/phoi-hop-sos/${a.id}/han`, { han: h, hanCu }); doi(); };
   return { mo, setMo, du, setDu, doi, moLai, daLuu, luuHan };
 }
 
