@@ -192,8 +192,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   useEffect(() => { gHan.current = null; }, [g]);
   const suaHan = async (han: string | null) => {
     const moi = await thaoTac.suaHan(gHan.current ?? g, han);
-    gHan.current = moi;
-    toast.push('ok', t('Đã lưu hạn'));
+    gHan.current = moi;   // N147: "✓ Đã lưu · Hoàn tác" cạnh ngày (DongHan) — không toast trùng
     daDoi(moi);
   };
   /* N119: người nhận giao tay — bấm Hạn = hộp "Đề nghị hạn mới"; đang chờ → "chờ Head duyệt · {ngày}" + Rút (Hoàn tác ngắn). */
