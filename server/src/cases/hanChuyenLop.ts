@@ -15,7 +15,11 @@ import { notify } from '../platform/audit.ts';
 import { hanXacNhan } from '../../../shared/domain/sosV4.ts';
 import { viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
-import { closeCasesBySystem } from './systemClose.ts';
+/* `closeCasesBySystem` (systemClose.ts) — systemClose ĐĂNG KÝ khi nạp (`datDongKhep`), không import ngược: import thẳng tạo vòng nạp
+   hanChuyenLop → systemClose → baoPhTvv → … → metrics (ReferenceError lúc nạp module, DEPLOY-3a). systemClose luôn nạp cùng đường tạo `cho_khep`. */
+type DongKhep = (o: { actorUserId: number | null; studentId: number; reason: LyDoKhep; on: string; caseIds: number[] }) => { closedCaseIds: number[] };
+let dongKhep: DongKhep | null = null;
+export function datDongKhep(f: DongKhep): void { dongKhep = f; }
 
 const COT = {
   'reset_case:han_xac_nhan': ['sos_cases', 'han_xac_nhan', 'chuyen_lop:han_xac_nhan'],
@@ -182,7 +186,8 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** 
     bo.push(r.hid);
     if (!dangGiu(r)) { if (r.status !== 'done') dungLaiKhoa(r); continue; }
     if (r.loai === 'cho_khep') {
-      if (r.sid != null) n += closeCasesBySystem({ actorUserId: boi, studentId: r.sid, reason: r.han_cu as LyDoKhep, on: homNay, caseIds: [r.case_id] }).closedCaseIds.length;
+      if (!dongKhep) { bo.pop(); continue; }   // systemClose chưa nạp (tiến trình lẻ) — giữ dòng, lần thả sau khép
+      if (r.sid != null) n += dongKhep({ actorUserId: boi, studentId: r.sid, reason: r.han_cu as LyDoKhep, on: homNay, caseIds: [r.case_id] }).closedCaseIds.length;
       continue;
     }
     dungLaiKhoa(r);
