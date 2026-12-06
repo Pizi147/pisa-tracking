@@ -93,3 +93,13 @@
 .dt .ht-tin { padding:10px 16px; }
 .dt .hang34 .cum-ai + .cum-loc { justify-content:flex-start; }
 .dx-loc .lb { display:inline-flex; align-items:center; gap:4px; }
+
+/* PTA 06/12: ✓ dòng đã xong nằm TRONG lề như chữ cột đầu (không dính mép trái / vạch chọn) */
+.dx .v.xong::before { content:none; }
+.dx .v.xong .lop::before { content:"✓"; color:var(--ok); font:700 var(--c13) var(--phong); margin-right:6px; }
+/* 375: tiêu đề "Đã hoàn thành" một dòng, khoảng ngày xuống dòng dưới */
+.dx-dau h3 { white-space:nowrap; }
+.dt .dx.gap .dx-dau { flex-wrap:wrap; row-gap:0; padding-top:8px; padding-bottom:8px; }
+.dt .dx-dau .goi { flex-basis:100%; padding-left:38px; }
+/* cột lớp hẹp 84px (panel mở): dòng đã xong cộng chỗ cho ✓, chữ lớp không bị cắt */
+@container (max-width:719px) { .lg5 .dx .v.xong { grid-template-columns:102px minmax(0,1fr) max-content; } }
