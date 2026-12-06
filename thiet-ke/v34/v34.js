@@ -2,7 +2,7 @@
    Chạy SAU ../v30/v30.js: dùng lại khung danh sách, panel, Tuyến, toast; chỉ thay đầu trang + thanh lọc + danh sách + thêm phần việc đã xong.
    Trạng thái thêm: nguoi (đang xem việc của ai) · q (tìm) · lopLoc · dxMo (nhóm đang mở Đã hoàn thành) · tu / den (ngày hoàn thành) · dxTrang · dxTt (tai | loi). */
 const TRANG_DX = 6; /* mockup: 6 dòng một lượt (máy chủ: 20) */
-const MAC34 = { nguoi: null, q: '', lopLoc: null, chonNg: false, chonLop: false, tqNg: '', dxMo: [], tu: '2026-10-31', den: '2026-11-30', dxTrang: 1, dxTt: null };
+const MAC34 = { nguoi: null, q: '', lopLoc: null, chonNg: false, chonLop: false, tqNg: '', dxMo: [], tu: null, den: null, dxTrang: 1, dxTt: null, mau: 'toi', ltTrang: 1, ltTt: null };
 Object.assign(MAC_DINH, MAC34); Object.assign(S, MAC34);
 
 /* ---------- người + vai thêm ---------- */
@@ -88,6 +88,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').repl
 /* phạm vi: một người = đúng "Của tôi" của người đó · Của GV = việc GẤP (quá hạn / tới hạn ≤ 2 ngày / Khẩn) của mọi GV (viecGapCuaGv) */
 const trongPhamViV30 = trongPhamVi;
 trongPhamVi = function (v) {
+  if (v.xong && v.giuNay && v.giuNay === (S.nguoi || (S.pv === 'toi' ? toi() : null))) return true; /* XM-2: việc đã xong của HV nay người này phụ trách — sửa / mở lại được nên cũng thấy */
   if (S.nguoi) return !v.cn && !v.chung && v.giu === S.nguoi;
   if (S.pv === 'gv' && !v.xong && trongPhamViV30(v)) return !!v.khan || ['qua', 'gan'].includes(mucHan(v.han));
   return trongPhamViV30(v);
@@ -105,8 +106,10 @@ tapViec = function (boNhom) {
 const dongViecV30 = dongViec;
 dongViec = function (v, ds, coPt, laCon) { return dongViecV30(v, ds, coPt, laCon).replace(/<span class="nw">(\d+\/\d+) việc con<\/span>/, '<span class="nw">$1</span>'); };
 /* phần đã xong: chỉ tải khi mở; lọc theo NGÀY HOÀN THÀNH + cùng tìm / lớp / người / phạm vi */
-const daXongCua = (nhom, boNgay) => bo139(VIEC.filter((v) => v.xong && !XONG.has(v.id) && v.ngayXong && (S.nguoi || S.pv !== 'gv' ? trongPhamVi(v) : trongPhamViV30(v)) && khopQ(v) && khopLop(v) && (!nhom || v.n === nhom)
-  && (boNgay || ((!S.tu || v.ngayXong >= S.tu) && (!S.den || v.ngayXong <= S.den))))).sort((a, b) => b.ngayXong.localeCompare(a.ngayXong));
+/* XM-5 (chủ SP 07/12): Công việc › Đã hoàn thành = 30 ngày gần nhất; việc xong cũ hơn ở Lưu trữ › Công việc (cu = true, lọc thêm Từ – Đến của Lưu trữ) */
+const MOC30 = cong(HOM_NAY, -30);
+const daXongCua = (nhom, cu) => bo139(VIEC.filter((v) => v.xong && !XONG.has(v.id) && v.ngayXong && (S.nguoi || S.pv !== 'gv' ? trongPhamVi(v) : trongPhamViV30(v)) && khopQ(v) && khopLop(v) && (!nhom || v.n === nhom)
+  && (cu ? v.ngayXong < MOC30 && (!S.tu || v.ngayXong >= S.tu) && (!S.den || v.ngayXong <= S.den) : v.ngayXong >= MOC30))).sort((a, b) => b.ngayXong.localeCompare(a.ngayXong));
 
 
 /* ---------- đầu trang + thanh lọc ---------- */
@@ -188,22 +191,22 @@ function veDaXong(coPt) {
   const nh = nhomDang(); if (!nh) return '';
   const mo = S.dxMo.includes(nh) || !!S.q.trim(); /* đang tìm → tự mở để thấy cả việc cũ */
   const ds = mo ? daXongCua(nh) : []; const xem = ds.slice(0, S.dxTrang * TRANG_DX);
-  const tenTu = S.tu ? fmt(S.tu) : ''; const tenDen = S.den ? fmt(S.den) : '';
-  const ngay = (k, gt, t) => `<span class="o ngay"><input data-ngay34="${k}" placeholder="dd/mm/yyyy" inputmode="numeric" value="${gt}" aria-label="${t}"><button type="button" class="vuong" data-a="lich" aria-label="Mở lịch">${ic('cal')}</button></span>`;
-  const dau = `<div class="ds-dau phu-dau dx-dau"><button type="button" class="gap-nut" data-a34="dx" aria-expanded="${mo}" aria-label="Gập / mở Đã hoàn thành">${chev('')}</button><h3>Đã hoàn thành</h3>${mo && !S.dxTt ? `<span class="don"><b>${ds.length}</b> việc</span>` : ''}${mo ? '' : `<span class="goi">${S.lopLoc ? `${S.lopLoc} · ` : ''}${S.tu || S.den ? `${S.tu ? fmt(S.tu) : '…'} – ${S.den ? fmt(S.den) : '…'}` : 'mọi ngày'}</span>`}</div>`;
+  const cu = daXongCua(nh, true).length; /* máy chủ trả kèm số khớp ở Lưu trữ (cùng câu GROUP BY) */
+  const dau = `<div class="ds-dau phu-dau dx-dau"><button type="button" class="gap-nut" data-a34="dx" aria-expanded="${mo}" aria-label="Gập / mở Đã hoàn thành">${chev('')}</button><h3>Đã hoàn thành</h3>${mo && !S.dxTt ? `<span class="don"><b>${ds.length}</b> việc</span>` : ''}<span class="goi">${S.lopLoc ? `${S.lopLoc} · ` : ''}30 ngày gần nhất</span></div>`;
   if (!mo) return `<section class="ds dx gap" aria-label="Đã hoàn thành">${dau}</section>`;
-  const loc = `<div class="dx-loc"><span class="lb">Ngày hoàn thành${ii('Lọc theo ngày việc được Hoàn thành / lưu xong, không theo hạn. Mặc định 30 ngày gần nhất; xoá hai ô = mọi ngày.')}</span>${ngay('tu', tenTu, 'Hoàn thành từ ngày')}<span class="gach">–</span>${ngay('den', tenDen, 'Hoàn thành đến ngày')}${!S.tu && !S.den ? '<span class="moi">Mọi ngày</span>' : ''}</div>`;
+  const sangLt = (chu) => `<button type="button" class="dx-cu" data-a34="lt">${chu}<span class="mui" aria-hidden="true">›</span></button>`;
   let than;
   if (S.dxTt === 'tai') than = `<div class="xuong dx-xuong" aria-busy="true" aria-label="Đang tải việc đã hoàn thành"><i class="ngan"></i><i></i><i></i></div>`;
   else if (S.dxTt === 'loi') than = `<div class="bao loi dx-bao" role="alert">${ic('canh')}<div><b>Chưa tải được việc đã hoàn thành</b><span>Việc đang làm ở trên vẫn dùng được.</span></div><button type="button" class="nut nut-nho" data-a34="dx-thu">Thử lại</button></div>`;
-  else if (!ds.length) { const ngoai = daXongCua(nh, true).length; than = `<div class="dx-rong" role="status"><span>Không có việc hoàn thành${S.q.trim() ? ` khớp “${esc(S.q.trim())}”` : ''}${S.tu || S.den ? ` từ ${tenTu || '…'} đến ${tenDen || '…'}` : ''}.</span>${ngoai && (S.tu || S.den) ? `<button type="button" class="nut nut-nho" data-a34="dx-moi-ngay">Tìm mọi ngày · ${ngoai} việc</button>` : ''}</div>`; }
+  else if (!ds.length) than = `<div class="dx-rong" role="status"><span>Không có việc hoàn thành trong 30 ngày${S.q.trim() ? ` khớp “${esc(S.q.trim())}”` : ''}.</span>${cu && (S.q.trim() || S.lopLoc) ? `<button type="button" class="nut nut-nho" data-a34="lt">Tìm trong Lưu trữ · ${cu} việc<span aria-hidden="true">›</span></button>` : ''}</div>`;
   else {
     const muc = [...new Set(xem.map((v) => v.m))]; const thuTu = NHOM.flatMap((n) => n.muc); muc.sort((a, b) => thuTu.indexOf(a) - thuTu.indexOf(b));
     const con = ds.length - xem.length;
     than = muc.map((m, i) => `<div class="dx-muc"><span class="t">${m}<b>${ds.filter((v) => v.m === m).length}</b></span>${i ? '' : '<span class="c">Hoàn thành</span>'}</div>${xem.filter((v) => v.m === m).map((v) => dongXong(v, coPt)).join('')}`).join('')
       + (con ? `<button type="button" class="nut nut-nho xem-them" data-a34="dx-them">Xem thêm ${Math.min(con, TRANG_DX)} / ${con} việc</button>` : '');
   }
-  return `<section class="ds dx" aria-label="Đã hoàn thành">${dau}${loc}${than}</section>`;
+  const chan = S.dxTt ? '' : `<div class="dx-chan">${sangLt(`${cu ? `<b>${cu}</b> việc cũ hơn` : 'Việc cũ hơn'} 30 ngày ở Lưu trữ`)}</div>`;
+  return `<section class="ds dx" aria-label="Đã hoàn thành">${dau}${than}${ds.length || !cu || !(S.q.trim() || S.lopLoc) ? chan : ''}</section>`;
 }
 
 /* ---------- panel việc đã hoàn thành: lúc xong · ai làm · phụ trách lúc đó · nhật ký sửa ---------- */
@@ -241,8 +244,9 @@ hanhDong = function (a, b, e) {
 
 /* đang tìm / lọc mà nhóm đang xem không có kết quả → sang nhóm đầu có kết quả (không bắt người dùng dò từng tab) */
 function sangNhomKhop() {
-  const co = (id) => VIEC.some((v) => v.n === id && trongPhamVi(v) && !v.xong && khopQ(v) && khopLop(v)) || daXongCua(id, true).length; /* kể cả việc xong ngoài khoảng ngày → có nút Tìm mọi ngày */
-  if (co(nhomDang())) return; const n = NHOM.find((x) => co(x.id)); if (n) S.nhom = n.id;
+  const lt = S.trang === 'lt'; /* Lưu trữ: chỉ việc xong cũ hơn 30 ngày · Công việc: đang làm + Đã hoàn thành (+ khớp ở Lưu trữ → có nút Tìm trong Lưu trữ) */
+  const co = (id) => (lt ? 0 : VIEC.some((v) => v.n === id && trongPhamVi(v) && !v.xong && khopQ(v) && khopLop(v))) || daXongCua(id, true).length || (!lt && daXongCua(id).length);
+  if (co(lt ? S.nhom : nhomDang())) return; const n = NHOM.find((x) => co(x.id)); if (n) S.nhom = n.id;
 }
 /* ---------- bấm / gõ (chạy TRƯỚC lõi v30) ---------- */
 document.addEventListener('click', (e) => {
@@ -266,7 +270,11 @@ document.addEventListener('click', (e) => {
     'xoa-loc': () => day({ q: '', lopLoc: null }),
     dx: () => (S.dxMo.includes(nh) ? day({ dxMo: S.dxMo.filter((x) => x !== nh) }, true) : tai({ dxMo: [...S.dxMo, nh], dxTrang: 1 }, 'dxTt')),
     'dx-them': () => day({ dxTrang: S.dxTrang + 1 }, true),
-    'dx-moi-ngay': () => tai({ tu: null, den: null, dxTrang: 1 }, 'dxTt'),
+    lt: () => day({ trang: 'lt', viec: null, td: null, chonNg: false, chonLop: false, pv: S.pv === 'gv' ? 'tat' : S.pv, nhom: nh, tu: null, den: null, ltTrang: 1 }),
+    'lt-ve': () => day({ trang: 'cv', viec: null, chonLop: false, tu: null, den: null, dxMo: S.dxMo.includes(S.nhom) ? S.dxMo : [...S.dxMo, S.nhom] }),
+    'lt-them': () => day({ ltTrang: S.ltTrang + 1 }, true),
+    'lt-thu': () => tai({}, 'ltTt'),
+    'lt-bo-loc': () => day({ q: '', lopLoc: null, tu: null, den: null, ltTrang: 1 }),
     'dx-thu': () => tai({}, 'dxTt'),
   })[a]();
 }, true);
@@ -324,3 +332,89 @@ const luuHan34 = (o) => { const n = o.closest('#noi'); if (!n || !n.dataset.han3
   if (!/^\d{2}\/\d{2}\/\d{4}$/.test(o.value.trim())) return o.closest('.o').classList.add('loi'); delete n.dataset.han34; hanhDong34('luu-han', o); };
 document.addEventListener('change', (e) => { if (e.target.closest('#noi[data-han34]')) luuHan34(e.target); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('#noi[data-han34]')) { e.preventDefault(); luuHan34(e.target); } });
+
+/* ---------- quyết định chủ SP 07/12 (#2675): XM-1 Lead làm thay · XM-2 phụ trách nay sửa được · XM-5 Lưu trữ › Công việc ---------- */
+/* dữ liệu: việc xong CŨ HƠN 30 ngày (trước 31/10/2026) — chỉ ở Lưu trữ */
+(() => {
+  const X = (o) => ({ xong: 1, xongBoi: o.giu, ...o });
+  VIEC.push(
+    X({ id: 'l-c1', ma: 'C1', n: 'cham', m: 'Mock Test', lop: 'MB FT 101', hv: ['Nguyễn Minh An', 'Trần Bảo Long', 'Phạm Gia Hân', 'Lê Hoàng Anh', 'Ngô Bảo Châu', 'Lê Minh Phúc'], sl: 6, ct: 'W2 OCT · MT1 · L', giu: 'ha', han: '2026-10-16', pn: 'luoi', ngayXong: '2026-10-15' }),
+    X({ id: 'l-c2', ma: 'C5', n: 'cham', m: 'Speaking', lop: 'MB FT 101', hv: ['Nguyễn Minh An', 'Trần Bảo Long', 'Phạm Gia Hân'], sl: 3, ct: 'W3 SEP · MT0 · S', giu: 'ha', han: '2026-09-20', pn: 'luoi', ngayXong: '2026-09-19' }),
+    X({ id: 'l-c3', ma: 'C1', n: 'cham', m: 'Mock Test', lop: 'MB FT 102', hv: ['Bùi Khánh Linh', 'Lê Hoàng Sơn', 'Lê Quang Huy', 'Lê Minh Khang'], sl: 4, ct: 'W4 SEP · MT0 · R', giu: 'ha', han: '2026-09-28', pn: 'luoi', ngayXong: '2026-09-27' }),
+    X({ id: 'l-k1', ma: 'K2', n: 'case', m: 'Mô tả Case', lop: 'MB FT 101', hv: 'Lê Hoàng Anh', kn: 'Listening', ct: 'W2 OCT · MT1', giu: 'ha', han: '2026-10-18', pn: 'case', buoc: 'mo-ta', ngayXong: '2026-10-17' }),
+    X({ id: 'l-k2', ma: 'K7', n: 'case', m: 'Kết quả PA', lop: 'MB FT 102', hv: 'Bùi Khánh Linh', kn: 'Reading', ct: 'Xếp tự học · kỳ 2', giu: 'ha', han: '2026-10-10', pn: 'case', buoc: 'ket-qua', ngayXong: '2026-10-09' }),
+    X({ id: 'l-y1', ma: 'Y1', n: 'ythuc', m: 'Vi phạm', viecTen: 'Xử lý', lop: 'MB FT 101', hv: 'Trần Bảo Long', bac: 'RP1', ct: '', giu: 'ha', han: '2026-10-21', pn: 'xu-ly', ngayXong: '2026-10-20' }),
+    X({ id: 'l-y2', ma: 'Y5', n: 'ythuc', m: 'Trao đổi với PH', viecTen: 'Tình hình học', lop: 'MB FT 102', hv: 'Lê Quang Huy', ct: '', giu: 'ha', han: '2026-10-03', pn: 'tinh-hinh', giao: 'mai', ngayXong: '2026-10-02', kqLuu: '<p>HV đi làm thêm buổi tối, hay buồn ngủ trong lớp. Đã báo TVV trao đổi với PH.</p>' }),
+    X({ id: 'l-y3', ma: 'B5', n: 'ythuc', m: 'Trao đổi với PH', lop: 'MB FT 101', hv: 'Nguyễn Minh An', ct: 'Kết quả MT1', giu: 'mai', han: '2026-10-23', pn: 'bao-ph', bph: 1, ngayXong: '2026-10-22', kqLuu: '<p>PH đã nắm kết quả MT1, hỏi thêm lớp bổ trợ Reading.</p>' }),
+    X({ id: 'l-h1', ma: 'T1', n: 'hoso', m: 'Lịch MT', lop: 'MB FT 102', hv: 'Bùi Khánh Linh', ct: 'MT1', giu: 'ha', han: '2026-10-06', pn: 'lich-mt', ngayXong: '2026-10-05' }),
+    X({ id: 'l-v1', ma: 'V1', n: 'vanhanh', m: 'Khác', lop: 'MB FT 101', hv: 'Nộp kế hoạch dạy tháng 10', ten: 'Nộp kế hoạch dạy tháng 10', ct: '', giu: 'ha', han: '2026-09-30', pn: 'tay', giao: 'vy', ngayXong: '2026-09-29', kqLuu: '<p>Đã nộp bản kế hoạch lên thư mục chung.</p>' }),
+    X({ id: 'l-n1', ma: 'K2', n: 'case', m: 'Mô tả Case', lop: 'MB BE 03', hv: 'Tô Gia Hân', kn: 'Grammar', ct: 'Progress', giu: 'ninh', han: '2026-10-13', pn: 'case', buoc: 'mo-ta', ngayXong: '2026-10-12' }),
+  );
+})();
+
+/* XM-1: Lead TVV / Lead BPXL LÀM THAY được việc của người trong đội (cả việc đã xong: sửa / mở lại); ngoài đội vẫn chặn (a11).
+   XM-2: việc đã xong khi phụ trách đổi → cả phụ trách LÚC XONG lẫn phụ trách HIỆN NAY sửa / mở lại được (+ người giao, Head, GĐCN, QT) */
+const doiCua = () => (S.vai === 'ltvv' || S.vai === 'lbp' ? DS_NG[S.vai][0][1] : []);
+const lamThay = (v) => doiCua().includes(v.giu) && v.giu !== toi();
+const suaDuocV30 = suaDuoc;
+suaDuoc = function (v) { return lamThay(v) || (!!v.giuNay && v.giuNay === toi()) || suaDuocV30(v); };
+const khungPanel07 = khungPanel;
+khungPanel = function () {
+  let h = khungPanel07();
+  const v = !S.tao && !S.td && S.viec && VIEC.find((x) => x.id === S.viec);
+  if (!v) return h;
+  const t = toi();
+  if (lamThay(v)) {
+    const chu = `${ten(t)} (${VAI[S.vai].nhan}) làm thay ${ten(v.giu)}`;
+    h = h.replace(`${ten(t)} mở việc · phụ trách vẫn là ${tenGiu(v)}`, `${chu} · lưu / Hoàn thành ghi tên ${tenNgan(t)}`)
+      .replace(/<span class="luu" data-luu(?:="")?><\/span>/, `<span class="luu lam-thay">Làm thay ${ten(v.giu)} · nhật ký ghi tên bạn</span>`)
+      .replace(/(<ul class="ls">)/, v.xong ? `$1<li><time>30/11/2026</time><span>${ten(t)} (${VAI[S.vai].nhan}) mở việc · làm thay ${ten(v.giu)}</span></li>` : '$1');
+  }
+  if (v.xong) h = h.replace(/( hỏi · )\d{2}\/\d{2}\/\d{4}/, `$1${fmt(cong(v.han, -5))}`); /* mô tả mẫu v30: ngày hỏi = ngày giao của chính việc này */
+  if (v.xong && v.giuNay) h = h.replace(/(<span class="lb">Phụ trách nay<\/span><b>[^<]*<\/b>)<button[^>]*data-i="[^"]*"[^>]*>[\s\S]*?<\/button>/, `$1${ii(`Lúc hoàn thành, ${ten(v.giu)} phụ trách. Cả ${tenNgan(v.giu)} (lúc xong) và ${tenNgan(v.giuNay)} (hiện nay) sửa / mở lại được; nhật ký ghi rõ ai sửa.`)}`);
+  return h;
+};
+/* Lead: nút ⓘ đầu trang nói đúng quyền mới */
+const veCongViec07 = veCongViec;
+veCongViec = function (dt) {
+  if (S.trang === 'lt') return veLuuTru(dt);
+  const h = veCongViec07(dt);
+  return S.nguoi && doiCua().includes(S.nguoi) ? h.replace(/Bạn mở và làm theo quyền của BẠN; nhật ký ghi tên bạn, không ghi thay [^.]*\./, `Lead làm thay được mọi việc của người trong đội (cả sửa / mở lại việc đã xong); nhật ký ghi “làm thay ${tenNgan(S.nguoi)}”.`) : h;
+};
+
+/* XM-5: LƯU TRỮ › Công việc — khung trang Lưu trữ đang có (‹ nguồn · Lưu trữ · ô tìm · tab Lớp đã kết thúc · Học viên đã lưu trữ · Đã xoá) thêm tab Công việc.
+   Xếp: bảng nhóm như Công việc (Chấm bài · Case · Ý thức · Hồ sơ · Vận hành, số khớp) → trong nhóm chia mục (loại việc) như Đã hoàn thành → mới → cũ theo ngày hoàn thành. */
+function veLuuTru(dt) {
+  const V = VAI[S.vai]; const ng = S.nguoi; const coPt = !ng && S.pv !== 'toi'; const timLoc = !!(S.q.trim() || S.lopLoc || S.tu || S.den);
+  const dem = NHOM.map((n) => [n, daXongCua(n.id, true).length]);
+  const nh = dem.some(([n, k]) => n.id === S.nhom && k) ? S.nhom : (dem.find(([, k]) => k) || dem[0])[0].id;
+  const ds = daXongCua(nh, true); const xem = ds.slice(0, S.ltTrang * TRANG_DX); const tong = dem.reduce((a, [, k]) => a + k, 0);
+  const tim = `<span class="o tim34 tim-lt">${ic('tim')}<input data-q34 placeholder="Tìm HV, mã HV, lớp, tên việc" value="${esc(S.q)}" aria-label="Tìm việc đã hoàn thành trong Lưu trữ">${S.q ? `<button type="button" class="vuong" data-a34="xoa-q" aria-label="Xoá chữ tìm">${ic('x')}</button>` : ''}</span>`;
+  const dau = `<button type="button" class="nut nut-nho ve-nguon" data-a34="lt-ve">‹ Công việc</button><div class="dau-trang dau-lt"><h1>Lưu trữ</h1>${dt ? '' : `<span class="phai">${tim}</span>`}</div>${dt ? `<div class="hang-tim-lt">${tim}</div>` : ''}`;
+  const tab = (t, n, chon, k) => `<button type="button" class="tab" role="tab" aria-selected="${chon}" ${chon ? '' : `data-a="toast" data-t="Đổi tab · ${t}"`}>${t}${n === null ? '' : ` <span class="bd mo">${n}</span>`}</button>`;
+  const tabs = `<div class="tabs tabs-lt" role="tablist" aria-label="Lưu trữ">${tab('Lớp đã kết thúc', 12)}${tab('Học viên đã lưu trữ', 38)}${tab('Công việc', tong, true)}${tab('Đã xoá', 2)}</div>`;
+  const tenPv = { toi: 'Của tôi', tat: 'Tất cả' }; const dsPv = V.pv.filter((p) => p !== 'gv');
+  const pv = !ng && dsPv.length > 1 ? `<span class="doan" role="group" aria-label="Phạm vi">${dsPv.map((p) => `<button type="button" class="${S.pv === p ? 'on' : ''}" aria-pressed="${S.pv === p}" data-pv="${p}">${tenPv[p]}</button>`).join('')}</span>` : '';
+  const nguoi = ng ? `<span class="chip-ng">${ic('nguoi')}<b>${ten(ng)}</b><button type="button" class="vuong" data-a34="bo-ng" aria-label="Thôi xem việc của ${ten(ng)}">${ic('x')}</button></span>` : '';
+  const lop = `<span class="bo-lop-o"><button type="button" class="o-chon ${S.lopLoc ? 'on' : ''}" data-a34="chon-lop" aria-haspopup="listbox" aria-expanded="${S.chonLop}" aria-label="Lớp: ${S.lopLoc || 'mọi lớp'}">${S.lopLoc || 'Mọi lớp'}</button>${S.chonLop ? boLop() : ''}</span>`;
+  const ngay = (k, t) => `<span class="o ngay"><input data-ngay34="${k}" placeholder="dd/mm/yyyy" inputmode="numeric" value="${S[k] ? fmt(S[k]) : ''}" aria-label="${t}"><button type="button" class="vuong" data-a="lich" aria-label="Mở lịch">${ic('cal')}</button></span>`;
+  const loc = `<div class="hang-dk hang34 hang-lt">${pv || nguoi ? `<span class="cum cum-ai">${pv}${nguoi}</span>` : ''}<span class="cum cum-loc">${lop}<span class="lt-ngay"><span class="lb">Ngày hoàn thành${ii(`Lưu trữ giữ việc hoàn thành TRƯỚC ${fmt(MOC30)} (hơn 30 ngày). Việc gần hơn ở Công việc › Đã hoàn thành. Hai ô trống = mọi ngày trong Lưu trữ.`)}</span>${ngay('tu', 'Hoàn thành từ ngày')}<span class="gach">–</span>${ngay('den', 'Hoàn thành đến ngày')}</span></span></div>`;
+  const bang = `<div class="o-nhom"><div class="tabs" role="tablist" aria-label="Nhóm việc" style="--n:5;--n2:3;--k:0;--sx:0;--sx3:0;--dg:1;--dg3:1">${dem.map(([n, k]) => `<button type="button" class="tab ${k ? '' : 'rong34'}" role="tab" aria-selected="${n.id === nh}" data-nhom="${n.id}"${k ? '' : ' aria-disabled="true"'}><span class="ten">${n.ten}</span><span class="bd">${k || ''}</span></button>`).join('')}</div></div>`;
+  let than;
+  if (S.ltTt === 'tai') than = `<div class="xuong" aria-busy="true" aria-label="Đang tải Lưu trữ">${'<i class="ngan"></i><i></i><i></i><i></i>'.repeat(2)}</div>`;
+  else if (S.ltTt === 'loi') than = `<div class="bao loi" role="alert">${ic('canh')}<div><b>Chưa tải được việc trong Lưu trữ</b><span>Thử lại, hoặc về Công việc.</span></div><button type="button" class="nut nut-nho" data-a34="lt-thu">Thử lại</button></div>`;
+  else if (!ds.length) than = timLoc
+    ? `<div class="het-viec rong34" role="status"><b>Không có việc khớp${S.q.trim() ? ` “${esc(S.q.trim())}”` : ''}${S.lopLoc ? ` ở ${S.lopLoc}` : ''}${S.tu || S.den ? ` từ ${S.tu ? fmt(S.tu) : '…'} đến ${S.den ? fmt(S.den) : '…'}` : ''}</b><span class="nut-hang"><button type="button" class="nut" data-a34="lt-bo-loc">Bỏ tìm và lọc</button></span></div>`
+    : `<div class="het-viec">${ic('check')}<b>Chưa có việc nào hoàn thành hơn 30 ngày</b><span>Việc xong gần đây ở Công việc › Đã hoàn thành.</span></div>`;
+  else {
+    const muc = [...new Set(xem.map((v) => v.m))]; const thuTu = NHOM.flatMap((n) => n.muc); muc.sort((a, b) => thuTu.indexOf(a) - thuTu.indexOf(b));
+    const con = ds.length - xem.length;
+    than = `<div class="lg lg5 ${coPt ? 'co-pt' : ''}"><div class="cot-dau" aria-hidden="true"><span>Lớp</span><span>HV</span><span>Chi tiết</span>${coPt ? '<span>Phụ trách</span>' : ''}<span>Hoàn thành</span></div>`
+      + muc.map((m) => `<section class="ds ds-lt" aria-label="${m}"><div class="ds-dau"><h3>${m}</h3><span class="don"><b>${ds.filter((v) => v.m === m).length}</b> việc</span></div>${xem.filter((v) => v.m === m).map((v) => dongXong(v, coPt)).join('')}</section>`).join('')
+      + (con ? `<button type="button" class="nut nut-nho xem-them" data-a34="lt-them">Xem thêm ${Math.min(con, TRANG_DX)} / ${con} việc</button>` : '') + '</div>';
+  }
+  return `<div class="luu-tru">${dau}${tabs}${loc}${bang}<div class="cvx" data-cuon="lt"><div class="trai kA">${than}</div></div></div>`;
+}
+/* 375 · Lưu trữ: dải tab cuộn ngang — mở ra thấy trọn tab trước + tab đang chọn (không cắt giữa chữ) */
+const ve07 = ve;
+ve = function () { ve07(); const t = $('.tabs-lt .tab[aria-selected="true"]'); if (t && t.previousElementSibling) { const p = t.parentElement; p.scrollLeft += t.previousElementSibling.getBoundingClientRect().left - p.getBoundingClientRect().left; } };
