@@ -24,16 +24,18 @@ export const oTrongTuanFt = (c: Omit<ODiemConThieu, 'canEdit'> & { weekStart?: s
 export type ViTriO = { khoa: number; kyNang: string };
 
 /**
- * Ô còn thiếu kế tiếp: cùng kỹ năng sau ô hiện tại → cùng kỹ năng từ đầu (vòng) → từng kỹ năng khác trong `kyNangToi` (thứ tự cột) từ hàng đầu.
+ * Ô còn thiếu kế tiếp (N145, chủ SP 06/12 — SỬA thứ tự cũ theo cột): kỹ năng kế của CÙNG khoá (cùng HV · cùng lượt) trong `kyNangToi` (thứ tự cột:
+ * sau ô hiện tại, rồi kỹ năng đứng trước) → hết thì khoá kế trong `thuTu`, từ kỹ năng đầu. KHÔNG quay vòng lên khoá phía trước (hết → null, nơi gọi báo hết).
+ * Kỹ năng người xem không được chấm không có trong `kyNangToi` → không mở (W2 trái quyền). Lượt khác của cùng HV là khoá khác → chỉ tới khi tới hàng đó.
  * `conThieu` kiểm trên dữ liệu MỚI NHẤT (khoá không còn → false). Không bao giờ trả lại chính `hienTai`.
  */
 export function baiKeTiep(thuTu: readonly number[], conThieu: (v: ViTriO) => boolean, hienTai: ViTriO, kyNangToi: readonly string[]): ViTriO | null {
-  const i = thuTu.indexOf(hienTai.khoa);
-  const vong = i < 0 ? thuTu : [...thuTu.slice(i + 1), ...thuTu.slice(0, i)];
-  for (const khoa of vong) if (conThieu({ khoa, kyNang: hienTai.kyNang })) return { khoa, kyNang: hienTai.kyNang };
-  for (const kyNang of kyNangToi) {
-    if (kyNang === hienTai.kyNang) continue;
-    for (const khoa of thuTu) if (conThieu({ khoa, kyNang })) return { khoa, kyNang };
+  const kn = kyNangToi.includes(hienTai.kyNang) ? kyNangToi : [hienTai.kyNang, ...kyNangToi];
+  const j = kn.indexOf(hienTai.kyNang);
+  for (const kyNang of [...kn.slice(j + 1), ...kn.slice(0, j)]) if (conThieu({ khoa: hienTai.khoa, kyNang })) return { khoa: hienTai.khoa, kyNang };
+  for (const khoa of thuTu.slice(thuTu.indexOf(hienTai.khoa) + 1)) {
+    if (khoa === hienTai.khoa) continue;
+    for (const kyNang of kn) if (conThieu({ khoa, kyNang })) return { khoa, kyNang };
   }
   return null;
 }
