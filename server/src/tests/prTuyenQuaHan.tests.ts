@@ -24,6 +24,7 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
   const tqh: any = await import('../yThuc/tuyenQuaHan.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const rac: any = await import('../platform/khoiPhucRac.ts');
+  const att: any = await import('../platform/attachments.ts');
   const { trangThaiYThuc } = await import('../yThuc/trangThai.ts');
   const { taoYeuCau } = await import('../duyet/yeuCau.ts');
   const { migratePrTuyenQuaHan } = await import('../migrate/prTuyenQuaHan.ts');
@@ -156,6 +157,7 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
     const sid2 = moiEm(); const v2 = viPham(sid2);
     const t2 = tra({ violationId: v2 });
     const nhap = xu.deXuat(gvcn, sid2, { kind: 'wl_3', violationIds: [v2], note: 'Đề xuất WL 3 cho gia đình, chờ Head' });
+    att.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/wl3', displayName: 'Thư WL 3' });   // N146
     xu.guiDeXuat(gvcn, nhap.id);
     quaMoc(t2);
     tqh.tuyenQuaHanChiNhanh(cn, TODAY);

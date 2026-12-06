@@ -16,7 +16,7 @@ import { BoLocDoan, ErrorState, NutChon } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import {
   CHU_TOI_THIEU, KHAC_TOI_THIEU, MEASURE_KIND_LABEL, duongHoSoHocVien, addDaysIso, mondayOfDate, QUY_CHE_KHONG_XU_LY, bacDu, bacKhongNgat, luuRoiTiep, hanBaoPh, hanDuyetNgay, THANG, dsLoi, hanTheoNgay, kiemGhiRoKhac, ngay, nguoiThanhPayload, nguoiThieu, quyCheXuLy, type NguoiChon,
-  TRAN_CHU_DAI,
+  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, laWl,
 } from '@shared/domain/index.ts';
 import { MuiTenGap, NhanViPham } from './NhanViPham.tsx';
 import { DUONG_LAM_MOI_Y_THUC, duongYThucHv, lamMoiYThucTheo, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
@@ -173,6 +173,8 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const cuHon = d.macDinh.cuHon.map((id) => theoId.get(id)).filter((v): v is ViPhamV4 => !!v);
   const doi = (id: number) => setChon((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
+  /* N146: chỉ bước NÂNG bậc có WL (Nâng 1 bậc · Vượt bậc · WL 3) — "Không nâng" giữ N117, tệp tuỳ chọn (máy chủ `deXuatNangWl`). */
+  const canBangChung = cach !== 'giu' && laWl(cheDo === 'xu-ly' ? d.keTiep.kind : loai);
   const loi = dsLoi([
     { khoa: 'vi-pham', nhan: t('Vi phạm'), chon: true },
     ...(cheDo === 'de-xuat' ? [{ khoa: 'loai', nhan: t('Loại'), chon: true }] : []),
@@ -180,8 +182,9 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     /* N56 ③ (chủ SP 20/11): xử lý ĐÚNG BẬC KẾ — Mô tả để trống được (máy ghi "{BẬC} · {vi phạm}"); có chữ thì ≥ 8. Đề xuất (khác mặc định) giữ bắt buộc. */
     { khoa: 'mo-ta', nhan: t('Mô tả'), toiThieu: cheDo === 'xu-ly' && !moTa.trim() ? undefined : MO_TA_MIN, toiDa: MO_TA_TOI_DA },
   ], { 'vi-pham': chon.size ? 'co' : '', loai, 'ghi-ro': tenKhac, 'mo-ta': moTa }).concat(
-    /* N117 (chủ SP 02/12): tệp không bao giờ bắt buộc — chỉ chặn tệp tải lỗi chưa bỏ. */
-    tep.some((m) => m.loi && !m.daGui) ? [{ khoa: 'tep', nhan: t('Tệp'), lyDo: t('Bỏ tệp lỗi') }] : []);
+    /* N117 (chủ SP 02/12): tệp không bắt buộc — chỉ chặn tệp tải lỗi chưa bỏ. N146 (chủ SP 07/12): WL cần ≥ 1 tệp / liên kết RIÊNG (thư cảnh cáo) — tệp gộp từ vi phạm không tính. */
+    tep.some((m) => m.loi && !m.daGui) ? [{ khoa: 'tep', nhan: t('Tệp'), lyDo: t('Bỏ tệp lỗi') }]
+      : canBangChung && !tep.length ? [{ khoa: 'tep', nhan: t('Tệp'), lyDo: CHU_WL_CAN_BANG_CHUNG }] : []);
   const loiNguoi = cheDo === 'xu-ly' ? nguoiThieu(nguoi, true) : null;
 
   /** Đóng: đề xuất dở (tệp tải lỗi, chưa gửi) thì xoá nháp máy chủ — chữ đang gõ vẫn ở nháp của panel. */
@@ -199,15 +202,27 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     setBusy(true);
     setLoiLuu(null);
     try {
+      /* N146: WL có tệp riêng → tải lên NHÁP trước (máy chủ kiểm bằng chứng lúc chốt); tệp lỗi → chưa lưu, ở lại, chữ + tệp giữ. */
+      let dsTep = tep; let nhapId: number | undefined;
+      if (canBangChung && tep.length) {
+        const n = await api.post<{ id: number }>(`/students/${studentId}/y-thuc/xu-ly/nhap`);
+        nhapDo.current = n.id;
+        dsTep = await taiTepCho(tep.map((x) => ({ ...x, xong: undefined, tuId: undefined, loi: undefined, daGui: undefined })), { ownerType: 'discipline_measure', ownerIds: [n.id] });
+        setTep(dsTep);
+        const loiTep = dsTep.filter((x) => !x.xong).length;
+        if (loiTep) { setLoiLuu(t('Chưa lưu — {n} tệp tải lỗi', { n: loiTep })); return false; }
+        nhapId = n.id;
+      }
       const m = await api.post<XuLyView>(`/students/${studentId}/y-thuc/xu-ly`, {
         violationIds: [...chon], performedOn: ngayTh, ...nguoiThanhPayload(nguoi), note: moTa.trim(), idempotencyKey, bacDaThay: d.bac,
-        tepBo: [...tepBo],
+        tepBo: [...tepBo], nhapId,
       });
+      nhapDo.current = null;
       /* OV-11c (CV-7): báo nơi gọi TRƯỚC khi làm mới — Công việc giữ chỗ dòng (mờ + gạch) và panel ở lại bước "Đã lưu · Tệp hoặc liên kết". */
       const traNhap = xoaNhap();
       onDone?.();
       lamMoi();
-      return await xongTep(m.id, m.nhan, tep, traNhap, diTiep);
+      return await xongTep(m.id, m.nhan, dsTep, traNhap, diTiep);
     } catch (e: any) {
       if (e instanceof ApiError && e.status === 409) {
         toast.push('error', t('Bậc vừa đổi — đã mở lại với bậc mới.'));
@@ -479,11 +494,11 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
           {/* [XM 5] / #6: bằng chứng chọn NGAY trong form — tải sau khi lưu / khi Gửi. Tuỳ chọn (N117). */}
           {/* TEP-XU-LY (mockup v31 a3c): "Tệp đính kèm" — "Từ vi phạm · n" (tệp các vi phạm đang tick, tự gộp, ✕ bỏ / ↺ lấy lại) · "Thêm" (tệp riêng, tải sau khi lưu). Đề xuất (Head duyệt): như cũ. */}
           <Truong nhan={t('Tệp đính kèm')} luat={t('Tệp các vi phạm tự gộp vào — ✕ để bỏ; thêm tệp riêng bên dưới.')}
-            tuyChon as="div" loi={lf.loiCua(loi, 'tep')}>
+            batBuoc={canBangChung} tuyChon={!canBangChung} as="div" loi={lf.loiCua(loi, 'tep')}>
             <div id={lf.oId('tep')} tabIndex={-1} className="grid gap-2 rounded-lg border border-dashed px-2.5 py-2" style={{ borderColor: 'var(--line-strong)' }}>
               {cheDo === 'xu-ly' && <TepTuViPham studentId={studentId} ids={[...chon]} bo={tepBo} onBo={setTepBo} khoa={busy} />}
               <div className="flex flex-wrap items-start gap-x-2 gap-y-1.5">
-                {cheDo === 'xu-ly' && <span className="pt-1 text-xs font-semibold text-faint">{t('Thêm')}</span>}
+                {cheDo === 'xu-ly' && <span className="pt-1 text-xs font-semibold text-faint">{canBangChung ? t('Thư WL') : t('Thêm')}</span>}
                 <div className="min-w-0 flex-1"><TepCho value={tep} onChange={setTep} khoa={busy} /></div>
               </div>
             </div>

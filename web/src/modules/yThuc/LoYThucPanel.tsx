@@ -12,7 +12,8 @@ import { ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { BAC_0_NHAN, CHU_TOI_THIEU, THANG, dsLoi, nguoiThanhPayload, nguoiThieu, hanBaoPh, ngay, nhanLoaiXuLy, quyCheXemViPham, quyCheXuLy, type NguoiChon, bacDu, bacNgan } from '@shared/domain/index.ts';
-import { dich, dichChu, t } from '@shared/i18n/index.ts';
+import { dich, dichChu, kem, t } from '@shared/i18n/index.ts';
+import { TepCho, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
 import { lamMoiYThucCua, type BangLo, type EmLo, type KqEm } from './kieu.ts';
 import { TepTuViPham } from './TepTuViPham.tsx';
 const KhaiBacLoPanel = lazyHop(() => import('./KhaiBacLoPanel.tsx').then((x) => x.KhaiBacLoPanel));
@@ -20,6 +21,8 @@ const KhaiBacLoPanel = lazyHop(() => import('./KhaiBacLoPanel.tsx').then((x) => 
 export type ViecLo = 'xu-ly' | 'ghi-nhan' | 'cap-bac';
 /** Đề xuất 9 (S4): một ngưỡng với máy chủ (`MO_TA_MIN` = `CHU_TOI_THIEU`, xuLy.ts). */
 const MO_TA_MIN = CHU_TOI_THIEU;
+/** N146: cùng khoá với máy chủ (`lo.ts` CHU_WL_LO) — HV WL chưa có thư cảnh cáo riêng. */
+const LOI_WL_LO = kem('Cần thư WL riêng — Sửa riêng để thêm tệp.');
 const duocCua = (e: EmLo, viec: ViecLo) => (viec === 'xu-ly' ? e.xuLy : viec === 'ghi-nhan' ? e.ghiNhan : e.capBac);
 /**
  * Rà #408: một lời gọi phải xong trong ~7,5 s (Netlify) — chia em thành lô nhỏ, gửi lần lượt, tự gửi tiếp (xử lý ~15 câu SQL / em, cấp bậc /
@@ -58,7 +61,7 @@ export function LoYThucPanel(props: Omit<Parameters<typeof LoYThucPanelBa>[0], '
 const XacNhanXuLyPanel = lazyHop(() => import('./XacNhanXuLyPanel.tsx').then((x) => x.XacNhanXuLyPanel));
 
 /** N126 ⑲: phần đang làm dở của panel lô — giữ khi sang panel một HV rồi ‹ về. */
-type TrangThaiLo = { tick: Set<number>; rieng: Record<number, string>; moRieng: number | null; tepBo: Record<number, ReadonlySet<number>>; ngayTh: string; nguoi: NguoiChon | null };
+type TrangThaiLo = { tick: Set<number>; rieng: Record<number, string>; moRieng: number | null; tepBo: Record<number, ReadonlySet<number>>; tepRieng: Record<number, TepChoMuc[]>; ngayTh: string; nguoi: NguoiChon | null };
 
 function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, onKhongNang, giuLai }: {
   /** N126 ⑲: mở panel một HV ở "Không nâng" (`giuLai` giữ phần đang làm dở để ‹ về còn nguyên). */
@@ -80,11 +83,19 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
   const [moRieng, setMoRieng] = useState<number | null>(cu?.moRieng ?? null);
   /** TEP-XU-LY lô (N116 ③, mockup v31 a3c): tệp vi phạm bỏ khỏi lần xử lý — theo từng HV, chọn ở "Sửa riêng"; gửi `tepBo` cùng HV. */
   const [tepBo, setTepBo] = useState<Record<number, ReadonlySet<number>>>(cu?.tepBo ?? {});
+  /** N146 (chủ SP 07/12 "Mỗi HV đều phải có thư cảnh cáo riêng"): tệp RIÊNG của HV bước kế WL — chọn ở "Sửa riêng", tải lên nháp của HV lúc Lưu (như panel một HV). */
+  const [tepRieng, setTepRieng] = useState<Record<number, TepChoMuc[]>>(cu?.tepRieng ?? {});
+  /** Nháp tệp đã tạo mà HV chưa lưu xong — đóng panel thì dọn (như panel một HV). */
+  const nhapDo = useRef(new Map<number, number>());
   const [bac, setBac] = useState<Record<number, number>>({});
   const [ngayTh, setNgayTh] = useState(cu?.ngayTh ?? homNay);
   const [nguoi, setNguoi] = useState<NguoiChon | null>(cu?.nguoi ?? { kieu: 'toi' });
   const [moTa, setMoTa] = useNhap('lo-mo-ta', '');
-  const khongNang = (sid: number) => { giuLai.current = { tick, rieng, moRieng, tepBo, ngayTh, nguoi }; onKhongNang(sid); };
+  const khongNang = (sid: number) => { giuLai.current = { tick, rieng, moRieng, tepBo, tepRieng, ngayTh, nguoi }; onKhongNang(sid); };
+  const dong = () => {
+    for (const id of nhapDo.current.values()) void api.del(`/y-thuc/xu-ly/${id}`).catch(() => { /* nháp đã dùng hoặc đã xoá */ });
+    onClose();
+  };
   const xoaNhap = useXoaNhap();
   const [busy, setBusy] = useState(false);
   const [loiLuu, setLoiLuu] = useState<string | null>(null);
@@ -141,10 +152,30 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
     setTienDo({ xong, tong: gui.length });
     try {
       const duong = `/classes/${classId}/y-thuc/lo/${viec}`;
-      await guiTheoLo(gui, CO_LO[viec], (lo) => api.post<{ em: KqEm[] }>(duong, viec === 'xu-ly' ? {
-        em: lo.map((sid) => ({ studentId: sid, note: rieng[sid]?.trim() || undefined, bacDaThay: moiNhat(ds.find((e) => e.studentId === sid)!).bac, tepBo: tepBo[sid]?.size ? [...tepBo[sid]] : undefined })),
-        performedOn: ngayTh, ...nguoiThanhPayload(nguoi), note: moTa.trim(), idempotencyKey,
-      } : viec === 'ghi-nhan' ? { studentIds: lo } : { em: lo.map((sid) => ({ studentId: sid, bac: bac[sid] })) }), (em) => {
+      await guiTheoLo(gui, CO_LO[viec], async (lo) => {
+        if (viec !== 'xu-ly') return api.post<{ em: KqEm[] }>(duong, viec === 'ghi-nhan' ? { studentIds: lo } : { em: lo.map((sid) => ({ studentId: sid, bac: bac[sid] })) });
+        /* N146: HV bước kế WL — thư cảnh cáo riêng tải lên nháp của HV TRƯỚC; thiếu / tải lỗi → báo tại hàng HV, không gửi HV đó (HV khác vẫn lưu). */
+        const loiTruoc: KqEm[] = []; const emGui: Record<string, unknown>[] = [];
+        for (const sid of lo) {
+          const e = ds.find((x) => x.studentId === sid)!;
+          let nhapId: number | undefined;
+          if (moiNhat(e).xuLy.canBc) {
+            const chon = tepRieng[sid] ?? [];
+            if (!chon.length) { loiTruoc.push({ studentId: sid, ten: e.ten, ok: false, loi: LOI_WL_LO }); continue; }
+            const n = await api.post<{ id: number }>(`/students/${sid}/y-thuc/xu-ly/nhap`);
+            nhapDo.current.set(sid, n.id);
+            const daTai = await taiTepCho(chon.map((x) => ({ ...x, xong: undefined, tuId: undefined, loi: undefined, daGui: undefined })), { ownerType: 'discipline_measure', ownerIds: [n.id] });
+            setTepRieng((r) => ({ ...r, [sid]: daTai }));
+            const hong = daTai.filter((x) => !x.xong).length;
+            if (hong) { loiTruoc.push({ studentId: sid, ten: e.ten, ok: false, loi: kem('Chưa lưu — {n} tệp tải lỗi', { n: hong }) }); continue; }
+            nhapId = n.id;
+          }
+          emGui.push({ studentId: sid, note: rieng[sid]?.trim() || undefined, bacDaThay: moiNhat(e).bac, tepBo: tepBo[sid]?.size ? [...tepBo[sid]] : undefined, nhapId });
+        }
+        const r = emGui.length ? await api.post<{ em: KqEm[] }>(duong, { em: emGui, performedOn: ngayTh, ...nguoiThanhPayload(nguoi), note: moTa.trim(), idempotencyKey }) : { em: [] };
+        return { em: [...r.em, ...loiTruoc] };
+      }, (em) => {
+        for (const x of em) if (x.ok) nhapDo.current.delete(x.studentId);
         setKq((m) => { const n = new Map(m); for (const x of em) n.set(x.studentId, x); return n; });
         coOk ||= em.some((x) => x.ok);
         coLoi ||= em.some((x) => !x.ok);
@@ -224,7 +255,9 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
               </NutChu>
             </span>
           )}
-          {!xong && <span className="col-start-2 col-end-[-1] text-xs text-slate-400">{phu}{rieng[e.studentId]?.trim() && moRieng !== e.studentId ? ` · ${t('mô tả riêng')}` : ''}{tepBo[e.studentId]?.size && moRieng !== e.studentId ? ` · ${t('bỏ {n} tệp', { n: tepBo[e.studentId].size })}` : ''}</span>}
+          {!xong && <span className="col-start-2 col-end-[-1] text-xs text-slate-400">{phu}{rieng[e.studentId]?.trim() && moRieng !== e.studentId ? ` · ${t('mô tả riêng')}` : ''}{tepBo[e.studentId]?.size && moRieng !== e.studentId ? ` · ${t('bỏ {n} tệp', { n: tepBo[e.studentId].size })}` : ''}
+            {/* N146: HV bước kế WL — nhắc thư cảnh cáo riêng ngay ở hàng (chữ, không chỉ màu). */}
+            {m.xuLy.canBc && (tepRieng[e.studentId]?.length ? ` · ${t('{n} tệp riêng', { n: tepRieng[e.studentId].length })}` : <> · <span className="font-semibold text-late">{t('cần thư WL')}</span></>)}</span>}
           {k && !k.ok && k.loi && <span role="alert" className="col-start-2 col-end-[-1] text-xs font-semibold text-bad">⚠ {dichChu(k.loi)}</span>}
         </div>
         {viec === 'xu-ly' && moRieng === e.studentId && (
@@ -235,6 +268,11 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
             </Truong>
             {/* a3c: tệp các vi phạm trong đợt của HV này tự gộp — ✕ bỏ / ↺ lấy lại (không có tệp thì không vẽ). */}
             <TepTuViPham studentId={e.studentId} ids={m.xuLy.ids} bo={tepBo[e.studentId] ?? new Set()} onBo={(v) => setTepBo((b) => ({ ...b, [e.studentId]: v }))} khoa={busy} />
+            {m.xuLy.canBc && (
+              <Truong nhan={t('Thư WL')} batBuoc as="div">
+                <TepCho value={tepRieng[e.studentId] ?? []} onChange={(v) => setTepRieng((r) => ({ ...r, [e.studentId]: v }))} khoa={busy} />
+              </Truong>
+            )}
           </div>
         )}
       </li>
@@ -264,8 +302,8 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
   };
 
   return (
-    <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} onDong={onClose} dau={dau(viec === 'cap-bac' ? ds.length : duoc.length)} rong={viec === 'cap-bac' ? 'rong' : 'hep'}
-      chan={{ v3: true, chinh: nutChinh, daSua: (!soOk || soLoi > 0) && (!!moTa.trim() || Object.values(rieng).some((x) => x.trim()) || guiCapBac.length > 0), dongTren }}>
+    <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} onDong={dong} dau={dau(viec === 'cap-bac' ? ds.length : duoc.length)} rong={viec === 'cap-bac' ? 'rong' : 'hep'}
+      chan={{ v3: true, chinh: nutChinh, daSua: (!soOk || soLoi > 0) && (!!moTa.trim() || Object.values(rieng).some((x) => x.trim()) || Object.values(tepRieng).some((x) => x.length > 0) || guiCapBac.length > 0), dongTren }}>
       <div className="flex flex-col gap-5 pt-4">
         <CanLam>
           {viec === 'cap-bac' ? (
