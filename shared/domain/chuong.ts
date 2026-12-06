@@ -2,10 +2,10 @@
  * CHUÔNG V2 (chủ SP 11/11, mockup `thiet-ke/2026-11-11-chuong-v2/`). Hai khối:
  *  · Việc cần làm — gom VIỆC CỦA TÔI theo loại (một loại một dòng), đếm CÙNG `demDongViec` như badge / Công việc. Nguồn: bản `/my-work` App đã tải.
  *  · Cập nhật — tin một chiều từ `/notifications` (đã duyệt / từ chối, chuyển lớp, đổi lịch…). Tin trỏ tới VIỆC không hiện ở đây: việc nằm ở khối trên.
- * Số trên chuông = badge Công việc (`summary.canLamNgay`) — "Dùng số chung".
+ * Số trên chuông = badge Công việc (`summary.canLamNgay` = quá hạn + gần hạn, N148) — "Dùng số chung".
  */
 import { t } from '../i18n/index.ts';
-import { donViDem, dongNhinThay, tabCuaViec, nhanTabCv, TAB_CV, type DongDem } from './tongQuan.ts';
+import { donViDem, dongNhinThay, laGanHan, tabCuaViec, nhanTabCv, TAB_CV, type DongDem } from './tongQuan.ts';
 import { laViecChamCheo } from './gopViec.ts';
 import { ngayTheoGioVN } from './display.ts';
 import { mondayOfDate } from './week.ts';
@@ -25,22 +25,22 @@ export const NHAN_LOAI_VIEC: Record<string, string> = {
   nhan_tin: t('Nhận thông tin'),   // LPB-0 (N73)
 };
 
-export type DongViecChuong = DongDem & { group: string; mine: boolean; cn?: number | null };
-export type LoaiViecChuong = { loai: string; ten: string; n: number; quaHan: number; homNay: number; cn: Map<number, number>; keys: string[] };
+export type DongViecChuong = DongDem & { group: string; mine: boolean; cn?: number | null; due?: string | null; choGvSua?: boolean };
+export type LoaiViecChuong = { loai: string; ten: string; n: number; quaHan: number; ganHan: number; cn: Map<number, number>; keys: string[] };
 
 /**
  * Gom việc của tôi theo loại. Cùng tập + cùng đơn vị với `demSo` (máy chủ): dòng của tôi (hoặc dòng gộp có con của tôi) → dòng nhìn thấy
- * (`dongNhinThay`) → bỏ chấm chéo. Tổng `n` các loại = `demDongViec(...).n`; tổng quá hạn + hôm nay = `canLamNgay` (badge, số chuông).
- * Xếp: loại có quá hạn → có hôm nay → nhiều việc.
+ * (`dongNhinThay`) → bỏ chấm chéo. Tổng `n` các loại = `demDongViec(...).n`; tổng quá hạn + gần hạn (`laGanHan`, N148) = `canLamNgay` (badge, số chuông).
+ * Xếp: loại có quá hạn → có gần hạn → nhiều việc.
  */
-export function gomViecChuong<T extends DongViecChuong>(dong: readonly T[], cuaToi: (d: T) => boolean = (d) => d.mine): LoaiViecChuong[] {
+export function gomViecChuong<T extends DongViecChuong>(dong: readonly T[], homNay = '', cuaToi: (d: T) => boolean = (d) => d.mine): LoaiViecChuong[] {
   const ra = new Map<string, LoaiViecChuong>();
   for (const x of donViDem(dongCuaToi(dong, cuaToi)) as T[]) {   // CV-M1: cùng đơn vị đếm badge (`demDongViec`)
     if (laViecChamCheo(x)) continue;
-    const g: LoaiViecChuong = ra.get(x.group) ?? { loai: x.group, ten: NHAN_LOAI_VIEC[x.group] ?? x.group, n: 0, quaHan: 0, homNay: 0, cn: new Map(), keys: [] };
+    const g: LoaiViecChuong = ra.get(x.group) ?? { loai: x.group, ten: NHAN_LOAI_VIEC[x.group] ?? x.group, n: 0, quaHan: 0, ganHan: 0, cn: new Map(), keys: [] };
     g.n++;
     if (x.urgency === 'overdue') g.quaHan++;
-    else if (x.urgency === 'today') g.homNay++;
+    else if (laGanHan(x, homNay)) g.ganHan++;
     if (x.cn != null) g.cn.set(x.cn, (g.cn.get(x.cn) ?? 0) + 1);
     g.keys.push(x.key);
     ra.set(x.group, g);
@@ -52,16 +52,16 @@ export function gomViecChuong<T extends DongViecChuong>(dong: readonly T[], cuaT
  * GD-19 (mockup ⑪ K1, lời 47 ý 4): việc của tôi gom theo TAB Công việc — cùng tên, thứ tự, đếm với hàng tab (`tabCuaViec`, `TAB_CV` — CV-M1: mọi vai cùng năm nhóm).
  * Cùng tập với `gomViecChuong` (tổng n = số chuông); tab rỗng không có; không có thanh Chấm Speaking. `gap`: TỪNG việc (dòng gộp trải `con`), xếp quá hạn → hôm nay → hạn sớm.
  */
-export type TabViecChuong<T> = { tab: string; ten: string; n: number; quaHan: number; homNay: number; gap: T[] };
-export function gomViecTheoTab<T extends DongViecChuong & { due?: string | null }>(dong: readonly T[],
+export type TabViecChuong<T> = { tab: string; ten: string; n: number; quaHan: number; ganHan: number; gap: T[] };
+export function gomViecTheoTab<T extends DongViecChuong>(dong: readonly T[], homNay = '',
   cuaToi: (d: T) => boolean = (d) => d.mine): TabViecChuong<T>[] {
   const ra = new Map<string, TabViecChuong<T>>();
   for (const x of dongNhinThay(dongCuaToi(dong, cuaToi)) as T[]) {
     if (laViecChamCheo(x)) continue;
     const k = tabCuaViec(x);
-    const g = ra.get(k) ?? { tab: k, ten: nhanTabCv(k), n: 0, quaHan: 0, homNay: 0, gap: [] };
+    const g = ra.get(k) ?? { tab: k, ten: nhanTabCv(k), n: 0, quaHan: 0, ganHan: 0, gap: [] };
     /* CV-M1 (PTA 02/12): số = đơn vị đếm (`donViDem`, cùng badge) — dòng gộp mới không đổi số. */
-    for (const u of donViDem([x])) { g.n++; if (u.urgency === 'overdue') g.quaHan++; else if (u.urgency === 'today') g.homNay++; }
+    for (const u of donViDem([x])) { g.n++; if (u.urgency === 'overdue') g.quaHan++; else if (laGanHan(u, homNay)) g.ganHan++; }
     /* Phần mở hiện TỪNG việc (mockup ⑪ K1b: "Lớp · việc" + em): dòng gộp theo lớp trải `con` ra. */
     const con = (x as { con?: readonly T[] | null }).con;
     g.gap.push(...(con?.length ? con : [x]));
@@ -100,9 +100,9 @@ export function gomTinViPham<N extends { kind: string | null; title?: string | n
 export const dongCuaToi = <T extends { mine: boolean; con?: readonly unknown[] | null }>(dong: readonly T[], cuaToi: (d: T) => boolean = (d) => d.mine): T[] =>
   dong.filter((d) => cuaToi(d) || !!(d.con as readonly T[] | null | undefined)?.some(cuaToi));
 
-/** Thứ tự dòng loại: có quá hạn → có hôm nay → nhiều việc (dòng thêm từ Chờ duyệt / thông báo xếp chung một luật). */
-export const xepLoaiViec = <L extends Pick<LoaiViecChuong, 'quaHan' | 'homNay' | 'n'>>(ds: L[]): L[] =>
-  ds.sort((a, b) => Number(b.quaHan > 0) - Number(a.quaHan > 0) || Number(b.homNay > 0) - Number(a.homNay > 0) || b.n - a.n);
+/** Thứ tự dòng loại: có quá hạn → có gần hạn → nhiều việc (dòng thêm từ Chờ duyệt / thông báo xếp chung một luật). */
+export const xepLoaiViec = <L extends Pick<LoaiViecChuong, 'quaHan' | 'ganHan' | 'n'>>(ds: L[]): L[] =>
+  ds.sort((a, b) => Number(b.quaHan > 0) - Number(a.quaHan > 0) || Number(b.ganHan > 0) - Number(a.ganHan > 0) || b.n - a.n);
 
 /** "● n mới" (chủ SP 11/11, XM-2): việc chưa có ở lần mở chuông trước. `daThay` null = chưa từng mở (máy mới) → không báo mới. */
 export const soViecMoi = (keys: readonly string[], daThay: ReadonlySet<string> | null) => (daThay ? keys.filter((k) => !daThay.has(k)).length : 0);

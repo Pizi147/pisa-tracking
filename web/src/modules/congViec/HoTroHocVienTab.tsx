@@ -310,7 +310,7 @@ export function HoTroHocVienTab() {
     if (viec && xong.has(viec)) conGiu.add(tabCua(giu.get(viec)!));   // VIEC-XONG-AN: panel còn mở việc vừa xong (dải đã hết) — tab không biến mất dưới panel
     if (viec && giaoDi.current.has(viec)) conGiu.add(tabCua(giaoDi.current.get(viec)!));   // P1-02: panel còn mở việc vừa giao đi
     if (data?.paDangChay?.length) conGiu.add('case-hoc-thuat');   // TU2-4: GV chỉ có PA chưa tới hạn vẫn vào được khối "PA đang chạy"
-    const ds = thuTuTab.map((k) => ({ key: k, nhan: tenTab(k), badge: badgeTab(dongCuaTab(cuaBan(items), k)) as BadgeTab | null }))
+    const ds = thuTuTab.map((k) => ({ key: k, nhan: tenTab(k), badge: badgeTab(dongCuaTab(cuaBan(items), k), homNay) as BadgeTab | null }))
       .filter((x) => x.badge!.n > 0 || conGiu.has(x.key) || (x.key === 'van-hanh' && (coVanHanh || !!data?.daBoQua?.length)))
       .map((x) => (x.badge!.n > 0 ? x : { ...x, badge: null }));
     /* GV-2 (N58, mockup v22 G5): "Đang theo dõi" cuối hàng tab, MỌI vai, không số (danh sách chỉ tải khi mở tab). */
@@ -319,7 +319,7 @@ export function HoTroHocVienTab() {
     if (!session?.nav?.workApprove || xemMotGv) return ds;
     const q = demDuyet?.quaHan ?? 0, cho = demDuyet?.cho ?? 0;
     /* AUDIT-UI B3: badge = yêu cầu cần làm ngay (quá hạn) — 0 thì không vẽ (`BadgeTabSo`); tổng ở đầu tab "n yêu cầu". */
-    const bd: BadgeTab | null = cho ? { so: q, n: cho, quaHan: q, homNay: 0, yeuCau: true } : null;
+    const bd: BadgeTab | null = cho ? { so: q, n: cho, quaHan: q, ganHan: 0, yeuCau: true } : null;
     return [...ds, { key: 'duyet', nhan: tenTab('duyet'), badge: bd }];   // CV-1 (mockup v30): Chờ duyệt là ô cuối
   }, [items, hienThi, homNay, laTvv, demDuyet, coVanHanh, data, khung, loai, lopLoc, viec, xong, nguoi]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Mở trang: tab đầu có việc quá hạn, không có thì tab đầu (`tabMacDinh`); panel duyệt đang mở → tab Chờ bạn duyệt. */
@@ -728,7 +728,7 @@ export function HoTroHocVienTab() {
   const soO = (k: string, b: BadgeTab | null) => {
     if (k === 'theo-doi') return { so: null, do: false };
     if (k === 'duyet') return { so: b?.n ?? 0, do: !!b?.quaHan };
-    const x = loc === 'khan' ? badgeTab(dongCuaTab(cuaBan(locItems), k)) : b;
+    const x = loc === 'khan' ? badgeTab(dongCuaTab(cuaBan(locItems), k), homNay) : b;
     return { so: x?.n ?? 0, do: !!x?.quaHan };
   };
   const doiNhom = (k: string) => boChuRoi(() => {

@@ -657,7 +657,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
                     const chung = chiSc ? 0 : goc.filter((r) => r.dongViec && ttViec(r.dongViec) === k && r.dongViec.sChung).length;
                     /* PTA Plan quyết [XM-T2] (V22): tab "Chưa làm" có dòng quá hạn → badge ĐỎ (số = số dòng); không có → badge thường (mờ). */
                     const q = k === 'chua' ? goc.filter((r) => r.dongViec && ttViec(r.dongViec) === 'chua' && (chiSc || !r.dongViec.sChung) && (r.dongViec.treNgay ?? 0) > 0).length : 0;
-                    return { key: k, label: nhanTabViec(k), ...(q > 0 ? { badge: { so: n, n, quaHan: q, homNay: 0, ...(chiSc || laBai ? { bai: { n, quaHan: q } } : {}) } } : { so: n }),   /* AUDIT-1611 A2-16: S chéo / Chấm Test đếm "bài" */
+                    return { key: k, label: nhanTabViec(k), ...(q > 0 ? { badge: { so: n, n, quaHan: q, ganHan: 0, ...(chiSc || laBai ? { bai: { n, quaHan: q } } : {}) } } : { so: n }),   /* AUDIT-1611 A2-16: S chéo / Chấm Test đếm "bài" */
                       phu: chung > 0 && <span className="tabular-nums font-normal text-dim" title={t('+ {n} S chéo chung', { n: chung })}>+{chung}<span className="sr-only"> {t('S chéo chung')}</span></span> };
                   })} />
               )}

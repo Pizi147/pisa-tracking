@@ -122,7 +122,7 @@ export async function runPrSoLieu4Tests(t: YThucTestKit) {
 
   check('B2-07 / B2-03 · badgeTab: số = cần làm ngay, n = tổng dòng (rê chuột "m quá hạn trong n việc")', () => {
     const b = d.badgeTab([{ urgency: 'overdue' }, { urgency: 'normal' }, { urgency: 'normal' }, { urgency: 'today' }, { urgency: 'normal' }]);
-    assert(b.so === 2 && b.n === 5 && b.quaHan === 1 && b.homNay === 1, JSON.stringify(b));
+    assert(b.so === 2 && b.n === 5 && b.quaHan === 1 && b.ganHan === 1, JSON.stringify(b));
     const bai = d.demBai([{ soBai: 10, baiQuaHan: 7, urgency: 'overdue' }, { soBai: 8, baiQuaHan: 5, urgency: 'overdue' }]);
     assert(bai.n === 18 && bai.quaHan === 12, JSON.stringify(bai));
   });

@@ -19,10 +19,11 @@ export async function runPrCvTabTests(t: { check: any; assert: any; P: any; TODA
     const ds = [v('a', 'cause', 'overdue', '2026-11-01'), v('b', 'no_plan', 'normal', '2026-11-08'), v('c', 'ghi_ket_qua_pa', 'today', homNay),
       v('d', 'no_plan', 'overdue', '2026-11-03')];
     const b = d.badgeTab(ds);
-    assert(b.so === 3 && b.n === 4 && b.quaHan === 2 && b.homNay === 1, JSON.stringify(b));
+    assert(b.so === 3 && b.n === 4 && b.quaHan === 2 && b.ganHan === 1, JSON.stringify(b));
+    /* N148: có ngày nghiệp vụ → việc 'b' hạn 08/11 (còn 2 ngày) cũng vàng. */
+    assert(d.badgeTab(ds, homNay).so === 4 && d.badgeTab(ds, homNay).ganHan === 2, JSON.stringify(d.badgeTab(ds, homNay)));
     assert(d.badgeTab([ds[2]]).so === 1 && d.badgeTab([ds[2]]).quaHan === 0, 'chỉ hôm nay → badge vàng 1');
     assert(d.badgeTab([ds[1]]).so === 0, 'không việc gấp → không badge');
-    void homNay;
     const muc = d.chiaMucTab(ds);
     assert(muc.map((m: any) => m.key).join('|') === 'mo-ta|pa|kq-pa' && muc[1].label === 'Phương án', muc.map((m: any) => m.key).join('|'));
     assert(muc[1].items.map((x: any) => x.key).join('') === 'db' && muc[1].quaHan === 1 && muc[0].quaHan === 1, 'quá hạn lên đầu mục (cùng lớp), đếm quá hạn mỗi mục');
