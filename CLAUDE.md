@@ -3,6 +3,8 @@
 Tệp này tự nạp vào mọi session của repo (planning, code, worktree), nên giữ ngắn. Chi tiết nằm ở
 `plan.md` (kế hoạch duy nhất: việc còn lại, thứ tự, model, prompt), `CODE_MAP.md` và đặc tả trong `docs/superpowers/specs/`.
 
+**Sau compact / session mới:** đọc `docs/pta/trang-thai.md` (planning) hoặc `ban-giao-<tên>.md` của đợt (code) TRƯỚC khi làm — cách giữ context: `plan.md` 1.3c (chủ SP 07/12).
+
 ## Khi các nguồn mâu thuẫn (chủ SP 20–21/10 — overhaul `02` mục 1, 2.3)
 1. Luật nghiệp vụ đã chốt (`plan.md` 1.6) + quyết định chủ SP (lời mới hơn thắng lời cũ về cùng điều) + phần nghiệp vụ, quyền, chống mất dữ liệu của
    `thiet-ke/PISA-Rulebook-2026-09-19.md`.

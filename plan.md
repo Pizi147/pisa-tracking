@@ -89,6 +89,21 @@ Kế hoạch các PR OV khác: planning viết **ngay trước khi giao** (theo 
 - **Agent:** planning tự viết kế hoạch PR nhỏ/vừa (không agent soạn); rà theo 1.3 (agent chỉ khi rà sâu).
 - **Báo cáo** session code ≤ 15 dòng; planning trả lời chủ SP ngắn, không chép lại diff.
 
+### 1.3c. Giữ context khi compact (chủ SP 07/12) — mọi session, nhất là planning
+- **Nguyên tắc:** cái gì phải nhớ thì nằm trong TỆP, không chỉ trong hội thoại. Compact (tự động hay gõ tay) chỉ còn bản tóm tắt; tệp thì không mất.
+- **Planning (PTA Plan):** `docs/pta/trang-thai.md` = bảng điều khiển ≤ 80 dòng, GHI ĐÈ (không nối): session con (tên · id · việc · đang ở) · hàng check · chờ chủ SP · đợt kế.
+  Cập nhật NGAY ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check (cùng PR tài liệu với plan.md nếu có). Lời chủ SP → plan.md 1.6 ngay như cũ.
+  Không viết thêm khối "BÀN GIAO" ở mục 4 nữa — trang-thai.md thay; bàn giao session mới = "đọc trang-thai.md".
+- **Session code:** commit WIP sau mỗi bước xong (không giữ thay đổi chưa commit qua lượt check / hết hạn mức) · tệp `ban-giao-<tên>.md` trong thư mục spec của đợt
+  (nhánh · commit · PR · đã xong · còn lại · lệnh kiểm) — cập nhật trước khi xin lượt check và trước khi dừng.
+- **Compact chủ động (không đợi tràn):** compact ở MỐC (vừa merge xong một đợt / trước khi sang đợt mới / khi context dài và đang rảnh), không compact giữa lúc đang rà hay đang chờ quyết.
+  Trước khi compact: cập nhật trang-thai.md (planning) / ban-giao (code) + commit. Câu gõ chuẩn:
+  `/compact Giữ: vai PTA Plan, session con + id, hàng check, việc đang dở, lời chủ SP chưa ghi vào plan.md, PR chờ duyệt. Bỏ: diff, log check, nội dung tệp đã đọc.`
+  (session code: `/compact Giữ: nhánh, PR, bước đang làm, lỗi đang sửa, quyết định PTA. Bỏ: diff, log, nội dung tệp.`)
+- **Sau compact / session mới:** việc ĐẦU TIÊN = đọc `docs/pta/trang-thai.md` (planning) hoặc `ban-giao-<tên>.md` (code) + `git log --oneline -10` + `gh pr list`,
+  rồi mới làm; không đoán từ tóm tắt. Thấy tóm tắt lệch tệp → tin tệp + git.
+- **Gọn context:** đọc tệp lớn bằng grep / đoạn (plan.md > 1000 dòng: chỉ mục 1.6 + khối đầu mục 4); diff lớn đọc theo tệp; log check chỉ đọc đuôi + dòng EXIT.
+
 ### 1.4. Kỹ thuật dễ vấp
 | Chuyện | Làm thế nào |
 |---|---|
