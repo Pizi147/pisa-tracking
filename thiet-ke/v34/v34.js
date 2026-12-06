@@ -94,13 +94,19 @@ trongPhamVi = function (v) {
 };
 /* N135: Khẩn → hạn sớm (quá hạn lên đầu) → cùng hạn theo lớp → HV */
 const thuTu135 = (a, b) => (XONG.has(a.id) - XONG.has(b.id)) || (!!b.khan - !!a.khan) || (a.han || '9').localeCompare(b.han || '9') || (a.lop || '').localeCompare(b.lop || '', 'vi', { numeric: true }) || String(mang(a)[0]).localeCompare(String(mang(b)[0]), 'vi');
+/* N139 (+ N137 việc con = bước Tuyến): KHÔNG dòng việc con lồng dưới việc chính — việc chính cùng có trong danh sách thì việc con chỉ là bước trong Tuyến;
+   người chỉ giữ việc con (việc chính không ở danh sách của họ) thấy việc con đứng riêng một dòng */
+const bo139 = (ds) => ds.filter((v) => !(v.cha && ds.some((c) => c.id === v.cha)));
 tapViec = function (boNhom) {
   if (S.tt === 'rong') return [];
-  return VIEC.filter((v) => trongPhamVi(v) && (!v.xong || XONG.has(v.id)) && khopLoc(v) && khopQ(v) && khopLop(v) && (boNhom || S.loc || v.n === nhomDang())).sort(thuTu135);
+  return bo139(VIEC.filter((v) => trongPhamVi(v) && (!v.xong || XONG.has(v.id)) && khopLoc(v) && khopQ(v) && khopLop(v) && (boNhom || S.loc || v.n === nhomDang()))).sort(thuTu135);
 };
+/* N139: ô chi tiết dòng việc chính "MT2 W4 NOV · 1/4" (như web #2663) — bỏ chữ "việc con" */
+const dongViecV30 = dongViec;
+dongViec = function (v, ds, coPt, laCon) { return dongViecV30(v, ds, coPt, laCon).replace(/<span class="nw">(\d+\/\d+) việc con<\/span>/, '<span class="nw">$1</span>'); };
 /* phần đã xong: chỉ tải khi mở; lọc theo NGÀY HOÀN THÀNH + cùng tìm / lớp / người / phạm vi */
-const daXongCua = (nhom, boNgay) => VIEC.filter((v) => v.xong && !XONG.has(v.id) && v.ngayXong && (S.nguoi || S.pv !== 'gv' ? trongPhamVi(v) : trongPhamViV30(v)) && khopQ(v) && khopLop(v) && (!nhom || v.n === nhom)
-  && (boNgay || ((!S.tu || v.ngayXong >= S.tu) && (!S.den || v.ngayXong <= S.den)))).sort((a, b) => b.ngayXong.localeCompare(a.ngayXong));
+const daXongCua = (nhom, boNgay) => bo139(VIEC.filter((v) => v.xong && !XONG.has(v.id) && v.ngayXong && (S.nguoi || S.pv !== 'gv' ? trongPhamVi(v) : trongPhamViV30(v)) && khopQ(v) && khopLop(v) && (!nhom || v.n === nhom)
+  && (boNgay || ((!S.tu || v.ngayXong >= S.tu) && (!S.den || v.ngayXong <= S.den))))).sort((a, b) => b.ngayXong.localeCompare(a.ngayXong));
 
 
 /* ---------- đầu trang + thanh lọc ---------- */
@@ -151,7 +157,7 @@ veTabs = function () {
   const loc = !!(S.q.trim() || S.lopLoc);
   const co = S.tt === 'rong' ? [] : loc ? NHOM.filter((n) => VIEC.some((v) => v.n === n.id && trongPhamVi(v))) : nhomCo(); const dang = S.xem === 'viec' && !S.loc ? nhomDang() : null;
   const o = (chon, data, ten0, n, q, lop = '', tat = false) => `<button type="button" class="tab ${lop}" role="tab" aria-selected="${chon}" ${data}${tat ? ' aria-disabled="true"' : ''}><span class="ten">${ten0}</span><span class="bd ${q ? 'do' : ''}">${n || ''}</span></button>`;
-  const tabs = co.map((n) => { const ds = VIEC.filter((v) => v.n === n.id && trongPhamVi(v) && !v.xong && khopLoc(v) && khopQ(v) && khopLop(v)); const sl = demDong(ds) + (loc ? daXongCua(n.id).length : 0); return o(n.id === dang, `data-nhom="${n.id}"`, n.ten, sl, ds.some(quaHan), loc && !sl ? 'rong34' : '', loc && !sl); });
+  const tabs = co.map((n) => { const ds = bo139(VIEC.filter((v) => v.n === n.id && trongPhamVi(v) && !v.xong && khopLoc(v) && khopQ(v) && khopLop(v))); const sl = demDong(ds) + (loc ? daXongCua(n.id).length : 0); return o(n.id === dang, `data-nhom="${n.id}"`, n.ten, sl, ds.some(quaHan), loc && !sl ? 'rong34' : '', loc && !sl); });
   const g = tabs.length;
   const xem = [o(S.xem === 'theo', 'data-xem="theo"', 'Đang theo dõi', tuyenCuaToi().filter(([, t]) => !t.xong).length, false, 'xem')];
   if (VAI[S.vai].duyet && !S.nguoi) xem.push(o(S.xem === 'duyet', 'data-xem="duyet"', 'Chờ duyệt', DUYET.length, true, 'xem'));
@@ -277,3 +283,43 @@ document.addEventListener('change', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (S.chonNg || S.chonLop)) { S.chonNg = false; S.chonLop = false; ve(); } });
 
+
+/* ---------- rà luật 03/12 (N126 ③ · N137 · N138 · N147) — chỗ khung v30 cũ đã đổi luật ---------- */
+/* N126 ③ nhãn bậc ngắn: WL1 · WL2 · RP1 (không "WL 1", "Report 2") */
+const bacNgan = (s) => s.replace(/\bWL (\d)/g, 'WL$1').replace(/\bReport (\d)/g, 'RP$1');
+VIEC.forEach((v) => { if (v.bac) v.bac = bacNgan(v.bac); });
+Object.values(TUYEN).forEach((t) => t.buoc.forEach((b) => b.forEach((x, i) => { if (typeof x === 'string') b[i] = bacNgan(x); else if (Array.isArray(x)) x.forEach((y) => y.forEach((z, j) => { if (typeof z === 'string') y[j] = bacNgan(z); })); })));
+/* N137: MỌI việc có Tuyến — việc không có tuyến máy → "Giao việc / Tạo việc ✓ · Thực hiện"; việc con = bước thụt dưới, không khối "Việc con" riêng;
+   "+ Việc con" là NÚT có viền, hàng riêng sau Tuyến, trước Nhật ký */
+const KHONG_TUYEN = ['luoi', 'case']; /* lưới chấm + Case (Case → PA → KQ PA là tuyến riêng — N131) */
+const tuyenDon = (v) => {
+  const con = VIEC.filter((c) => c.cha === v.id); const id = 'don-' + v.id; const tre = (h) => (mucHan(h) === 'qua' ? 'qua' : mucHan(h) === 'sap' ? 'gan' : '');
+  TUYEN[id] = { loai: tenViec(v), theo: [], xong: 0, buoc: [
+    ['xong', v.giao ? 'Giao việc' : 'Tạo việc', v.giao ? '' : 'theo luật', v.giao || 'máy', fmt(cong(v.han, -5))],
+    [v.xong || XONG.has(v.id) ? 'xong' : 'dang', 'Thực hiện', '', v.giu, fmt(v.han), v.xong ? '' : tre(v.han), v.id],
+    ...con.map((c) => [c.xong ? 'xong' : 'dang', tenViec(c), '', c.giu, fmt(c.han), c.xong ? '' : tre(c.han), c.id]),
+  ] };
+  let i = 0; return khoiTuyen(id, v.id).replace(/<li class="tb /g, (m) => (i++ >= 2 ? '<li class="tb con-tb ' : m));
+};
+const khungPanel34 = khungPanel;
+khungPanel = function () {
+  let h = bacNgan(khungPanel34());
+  const v = !S.tao && !S.td && S.viec && VIEC.find((x) => x.id === S.viec);
+  if (!v) return h;
+  const nutCon = RO ? '' : `<div class="hang-con34"><button type="button" class="nut nut-nho" data-a="them-con">${ic('plus')}Việc con</button></div>`;
+  const t = document.createElement('template'); t.innerHTML = h;
+  t.content.querySelectorAll('.vc-them[data-a="them-con"], .vcon').forEach((x) => x.remove());
+  const nk = t.content.querySelector('details[data-nho^="ct"]');
+  if (nk && !KHONG_TUYEN.includes(v.pn)) nk.insertAdjacentHTML('beforebegin', (t.content.querySelector('section.tn') ? '' : tuyenDon(v)) + nutCon);
+  h = t.innerHTML;
+  return h;
+};
+/* N147: đổi hạn — chọn / gõ ngày là lưu, không nút "Lưu hạn" */
+const hanhDong34 = hanhDong;
+hanhDong = function (a, b, e) {
+  hanhDong34(a, b, e);
+  if (a === 'doi-han') { const n = $('#noi'); const l = n && n.querySelector('[data-a="luu-han"]'); if (l) { l.remove(); n.dataset.han34 = '1'; n.insertAdjacentHTML('beforeend', '<span class="goi-han34">Chọn hoặc gõ ngày · lưu ngay</span>'); } }
+};
+const luuHan34 = (o) => { const n = o.closest('#noi'); if (n && n.dataset.han34 && /^\d{2}\/\d{2}\/\d{4}$/.test(o.value.trim())) hanhDong34('luu-han'); else if (n && n.dataset.han34) o.closest('.o').classList.add('loi'); };
+document.addEventListener('change', (e) => { if (e.target.closest('#noi[data-han34]')) luuHan34(e.target); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('#noi[data-han34]')) { e.preventDefault(); luuHan34(e.target); } });

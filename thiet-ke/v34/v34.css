@@ -103,3 +103,15 @@
 .dt .dx-dau .goi { flex-basis:100%; padding-left:38px; }
 /* cột lớp hẹp 84px (panel mở): dòng đã xong cộng chỗ cho ✓, chữ lớp không bị cắt */
 @container (max-width:719px) { .lg5 .dx .v.xong { grid-template-columns:102px minmax(0,1fr) max-content; } }
+/* N136 ô nhập rõ: nền lõm + viền ≥ 3:1, focus viền nhấn 2 px; chữ bấm-là-sửa cùng dáng ô; chữ chỉ đọc không nền */
+:root { --o-nen:#070d1c; --o-vien:#7a8cb3; } .sang { --o-nen:#f5f7fb; --o-vien:#6e7995; }
+.o:focus-within, .o-chon:focus-visible { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+.o input::placeholder, .o textarea::placeholder { color:var(--text-dim); opacity:.8; }
+.vb-nd.bam { background:var(--o-nen); border-color:var(--o-vien); }
+/* N138 không giới hạn chữ: bỏ bộ đếm, ô tự giãn */
+.dem-kt { display:none !important; } .pn textarea { field-sizing:content; min-height:72px; }
+/* N137 Tuyến mọi việc: việc con = bước thụt; "+ Việc con" nút có viền, hàng riêng */
+.tn-ds > li.tb.con-tb .tb-ten { padding-left:20px; }
+.hang-con34 { padding:4px 0 12px; }
+/* N147 đổi hạn lưu ngay */
+.goi-han34 { display:block; padding:6px 10px 2px; font-size:var(--c12); color:var(--text-dim); }
