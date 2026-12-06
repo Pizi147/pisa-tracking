@@ -1,6 +1,6 @@
 import { db, tx } from '../db.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
-import { giuVaTha } from './hanChuyenLop.ts';
+import { giuVaTha, kyCuoiXong } from './hanChuyenLop.ts';
 
 export { banGiaoCaseCho, giuVaTha, henChuyenCase } from './hanChuyenLop.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -313,7 +313,7 @@ export function caseThieuChuLop(classId: number): number[] {
  * mà chưa có chủ hoặc chủ là một trong `nguoiCu`, và PA `planned | started` của các GV đó. Dòng đủ cột (`rowid AS __r, *`) để chụp `ghi_dao` không đọc lại;
  * `__cid` = lớp, `__cat` = hạng mục Case của PA (bỏ khi chụp — `bo`). Cùng điều kiện lớp / em đang học với các câu từng lớp.
  */
-export type ViecLop = { cases: any[]; pas: any[] };
+export type ViecLop = { cases: any[]; pas: any[]; /** N140: Case GV cũ đã xong kỳ cuối với mốc `xongMoc` — tính MỘT lần cho cả lô (`kyCuoiXong`). */ xong?: ReadonlySet<number>; xongMoc?: string };
 export function docViecLo(classIds: readonly number[], nguoiCu: readonly number[]): Map<number, ViecLop> {
   const conn = db();
   const kq = new Map<number, ViecLop>(classIds.map((id) => [id, { cases: [], pas: [] }]));
@@ -372,12 +372,14 @@ export function chonViecChuyen(classId: number, ct: string | null, doi: readonly
   const dongCase = san ? san.cases.filter((r) => cu.includes(r.owner_user_id)).map((r) => ({ id: r.id, u: r.owner_user_id, category: r.category }))
     : conn.prepare(`SELECT sc.id, sc.owner_user_id AS u, sc.category ${CASE_MO_CUA_LOP} AND sc.owner_user_id IN (${ph}) ORDER BY sc.id`).all(classId, ...cu) as any[];
   const giuCase = new Set<number>();
-  for (const r of dongCase) {
-    const d = !da.has(r.id) && theoO(r.u, r.category);
-    if (!d) continue;
-    da.add(r.id);
-    /* N140: mọi Case của GV cũ ở ô đổi GIỮ ở GV cũ tới hết kỳ cuối, rồi về người nhận của ô (`nguoiMoi`) — không chuyển ngay, không chờ theo ngày (bỏ N79 thứ Ba). */
-    (m.get(d.khoa)!.giu ??= []).push({ caseId: r.id, u: r.u, moc, nguoiMoi: d.nguoiMoi ?? null });
+  const ve = dongCase.flatMap((r) => { const d = !da.has(r.id) && theoO(r.u, r.category); if (!d) return []; da.add(r.id); return [{ r, d }]; });
+  /* Case GV cũ đã xong kỳ cuối (không còn gì trước mốc) chuyển NGAY theo đường lô cũ (một câu cho cả ô, PA đi theo) — không qua giữ rồi thả (rẻ hơn nhiều câu). */
+  const xong = san?.xong && san.xongMoc === moc ? san.xong : moc > demoToday() ? new Set<number>() : kyCuoiXong(ve.map(({ r }) => ({ caseId: r.id as number, moc })));
+  for (const { r, d } of ve) {
+    const v = m.get(d.khoa)!;
+    if (xong.has(r.id)) { v.caseIds.push(r.id); v.cu.set(`c${r.id}`, { u: r.u }); continue; }
+    /* N140: Case của GV cũ ở ô đổi còn việc GIỮ ở GV cũ tới hết kỳ cuối, rồi về người nhận của ô (`nguoiMoi`) — không chờ theo ngày (bỏ N79 thứ Ba). */
+    (v.giu ??= []).push({ caseId: r.id, u: r.u, moc, nguoiMoi: d.nguoiMoi ?? null });
     giuCase.add(r.id);
   }
   da.clear();

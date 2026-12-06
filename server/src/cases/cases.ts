@@ -518,7 +518,9 @@ export function suaDuocCase(p: Principal, c: { id?: number; class_id?: number | 
 }
 /** Như `require_(SOS_EDIT)` nhưng theo `suaDuocCase` — câu lỗi + gợi ý quyền giữ nguyên. */
 function requireSuaCase(p: Principal, c: Parameters<typeof suaDuocCase>[1], message: string): void {
-  if (!suaDuocCase(p, c)) require_(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c), message);
+  if (suaDuocCase(p, c)) return;
+  if (giuNguoiKhac(p, c.id, c)) throw forbidden(message);   // N140: Case đang giữ ở GV cũ — `require_` dưới chỉ xét vai, không biết giữ
+  require_(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c), message);
 }
 
 /**

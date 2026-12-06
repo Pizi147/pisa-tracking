@@ -19,7 +19,7 @@ import { moLaiLop } from './xoaKetThucLop.ts';
 import { allProgrammes, programmeByCode, programmeOfClass } from '../normal/regular.ts';
 import { classProgressMany } from './schedule.ts';
 import { boCotPhu, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, type ViecLop } from '../cases/owner.ts';
-import { LOAI_GIU_SQL } from '../cases/hanChuyenLop.ts';
+import { LOAI_GIU_SQL, kyCuoiXong } from '../cases/hanChuyenLop.ts';
 import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong, monGopConCanMany, phienBanPhanCong, teacherCandidatesBranch, type TeacherSlot } from './classes.ts';
 import { doiMocViecTheoDoi, docBanGiaoLo, hoanTacViecDuoc, dongBoViecBanGiao, huyViecTheoDoi, viecBanGiaoGv } from './banGiaoGv.ts';
@@ -332,7 +332,14 @@ function sanLo(lop: readonly LopChuan[], active: ReadonlyMap<number, any[]>): Sa
   const nguoiCu = [...new Set(lop.flatMap((l) => l.doi.filter(laCapBanGiao).map((d) => d.nguoiCu!)))];
   let viec: Map<number, ViecLop> | undefined, gop: Map<number, Set<string>> | undefined, ten: Map<number, string> | undefined;
   return {
-    viec: () => (viec ??= boLopChungCase(docViecLo(ids, nguoiCu))),
+    viec: () => (viec ??= (() => {
+      const m = boLopChungCase(docViecLo(ids, nguoiCu));
+      /* N140: một lần `kyCuoiXong` cho mọi Case có chủ của cả lô (mốc hôm nay) thay vì mỗi lớp một lượt. */
+      const homNay = demoToday();
+      const xong = kyCuoiXong([...m.values()].flatMap((v) => v.cases.filter((r) => r.owner_user_id != null).map((r) => ({ caseId: r.id as number, moc: homNay }))));
+      for (const v of m.values()) { v.xong = xong; v.xongMoc = homNay; }
+      return m;
+    })()),
     gop: () => (gop ??= monGopConCanMany(ids)),
     ten: (can) => {
       if (!ten) {

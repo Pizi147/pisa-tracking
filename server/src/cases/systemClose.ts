@@ -1,9 +1,10 @@
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import { SYSTEM_CLOSE_REASON_LABEL, caseDedupKey, categoryOf, type SystemCloseReason } from '../../../shared/domain/index.ts';
 import { nowIso } from '../util.ts';
+import { demoToday } from '../demoConfig.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
-import { giuVaTha } from './hanChuyenLop.ts';
+import { henChuyenCase, kyCuoiXong } from './hanChuyenLop.ts';
 
 /**
  * HỆ THỐNG TỰ ĐÓNG CASE — nơi DUY NHẤT (S16, S17; bảng luật lộ trình §3.9).
@@ -269,8 +270,11 @@ export function closeCasesOnProgrammeSwitch(actorUserId: number | null, studentI
   const giu = (db().prepare(`SELECT sc.id, sc.owner_user_id, sc.category, sc.topic, sc.attempt_id, COALESCE(sc.cycle_id, a.cycle_id) AS cycle_id FROM sos_cases sc
       LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE COALESCE(sc.student_id, a.student_id) = ? AND sc.status != 'done' AND sc.owner_user_id IS NOT NULL ORDER BY sc.id`)
     .all(studentId) as any[]).filter((c) => programmeOfCase(c) === programme);
-  giuVaTha(giu.map((c) => ({ caseId: c.id as number, nguoiCu: c.owner_user_id as number, moc: on, khep: reason })), actorUserId);
-  return closeCasesBySystem({ actorUserId, studentId, on, reason, programme, boQua: new Set(giu.map((c) => c.id as number)) });
+  /* Case GV cũ đã xong (không còn gì trước mốc) đóng ngay ở đây như cũ — cùng ảnh chụp Hoàn tác (`chup`) và `closedCaseIds`; chỉ Case còn việc mới giữ. */
+  const xong = on > demoToday() ? new Set<number>() : kyCuoiXong(giu.map((c) => ({ caseId: c.id as number, moc: on })));
+  const conGiu = giu.filter((c) => !xong.has(c.id));
+  henChuyenCase(conGiu.map((c) => ({ caseId: c.id as number, nguoiCu: c.owner_user_id as number, moc: on, khep: reason })), actorUserId);
+  return closeCasesBySystem({ actorUserId, studentId, on, reason, programme, boQua: new Set(conGiu.map((c) => c.id as number)) });
 }
 
 /**

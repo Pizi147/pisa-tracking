@@ -511,10 +511,10 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     const doiChu: { caseId: number; nguoiCu: number | null }[] = [];
     /* N140 (chủ SP 06/12, sửa N83): Case có chủ GIỮ ở GV cũ tới hết kỳ cuối, người nhận chọn tay lưu lại (`giuVaTha` — không còn gì thì thả ngay).
        Case chưa có chủ: giao thẳng như cũ. */
-    const giu: Parameters<typeof giuVaTha>[0] = [];
+    const giu: Parameters<typeof giuVaTha>[0][number][] = [];
     for (const [caseIdStr, userId] of Object.entries(d.nguoiNhan)) {
       const caseId = Number(caseIdStr);
-      const c = conn.prepare('SELECT owner_user_id FROM sos_cases WHERE id = ? AND status != 'done'').get(caseId) as any;
+      const c = conn.prepare(`SELECT owner_user_id FROM sos_cases WHERE id = ? AND status != 'done'`).get(caseId) as any;
       if (!c || c.owner_user_id === userId) continue;
       if (c.owner_user_id != null) { giu.push({ caseId, nguoiCu: c.owner_user_id, moc: d.ngay, nguoiMoi: userId }); continue; }
       conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ?').run(userId, nowIso(), caseId);

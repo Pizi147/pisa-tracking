@@ -84,9 +84,12 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     assert(chuCua(x.cid) === A && cho(x.cid) && get('SELECT action_due h FROM case_interventions WHERE id = ?', x.pa).h === HAN_CUOI, 'giữ A, hạn kỳ giữ nguyên');
     const c = cases.loadCase(x.cid), iv = get('SELECT * FROM case_interventions WHERE id = ?', x.pa);
     assert(cases.suaDuocCase(loadPrincipal(A), c) && cases.kiemQuyenPa(loadPrincipal(A), iv, c) === 'thuong', 'A sửa + ghi được (dù không còn dạy lớp em)');
-    assert(!cases.suaDuocCase(loadPrincipal(B), c) && ma(() => cases.kiemQuyenPa(loadPrincipal(B), iv, c)) === 403, 'B chưa sửa / ghi Case cũ');
+    assert(!cases.suaDuocCase(loadPrincipal(B), c) && ma(() => cases.kiemQuyenPa(loadPrincipal(B), iv, c)) === 403, `B chưa sửa / ghi Case cũ`);
     assert(cases.suaDuocCase(P.mbManager, c), 'Quản lý vẫn làm được');
+    /* Việc "Ghi kết quả PA" chỉ hiện khi hạn ≤ hôm nay + 2 (`hanGhiKetQuaToi`) — kéo hạn về hôm nay (vẫn trong kỳ cuối, vẫn "chưa ghi") để xem, rồi trả lại. */
+    conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run('2026-11-25', x.pa);
     assert(viecCua(A, x.cid).some((it) => it.key === `action:${x.pa}` && it.mine) && !viecCua(B, x.cid).length, 'Công việc: A có, B không');
+    conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run(HAN_CUOI, x.pa);
     assert(own.banGiaoCaseCho() === 0 && chuCua(x.cid) === A, 'quét khi chưa ghi kỳ cuối: không thả');
     ghiKyCuoi(x.pa);
     assert(chuCua(x.cid) === B && !cho(x.cid) && get('SELECT performer_user_id u FROM case_interventions WHERE id = ?', x.pa).u === B,

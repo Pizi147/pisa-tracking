@@ -271,7 +271,7 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
   const lichSuChu: unknown[][] = [];
   /* Chủ SP 10/11: Case đổi chủ theo ngày chuyển — đặt lại hạn MỘT lần mỗi ngày chuyển sau vòng (không theo từng em). */
   const doiChu = new Map<string, { caseId: number; nguoiCu: number | null }[]>();
-  const giu: Parameters<typeof giuVaTha>[0] = [];
+  const giu: Parameters<typeof giuVaTha>[0][number][] = [];
   for (const d of dongs) {
     const ds = caseMoCu.get(d.sid);
     if (!ds) continue;

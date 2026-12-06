@@ -295,8 +295,8 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     const doi = [{ khoa: 'listening', nguoiCu: gA, nguoiMoi: gB }];
     const m = own.chonViecChuyen(X, 'FT', doi, () => new Set(['speaking']));
     const v = m.get('listening');
-    /* N140: Case vào danh sách GIỮ (người nhận B), PA của nó đi theo Case lúc thả — không chuyển riêng. */
-    assert(JSON.stringify([v?.caseIds, v?.paIds, v?.giu?.map((g: any) => [g.caseId, g.u, g.nguoiMoi])]) === JSON.stringify([[], [], [[cL, gA, gB]]]) && chu(cL) === gA && pa > 0, JSON.stringify([...m]));
+    /* N140: Case không còn gì của A (PA chưa tới kỳ nào) → chuyển ngay theo đường lô (Case + PA), không vào danh sách giữ. */
+    assert(JSON.stringify([v?.caseIds, v?.paIds, v?.giu]) === JSON.stringify([[cL], [pa], undefined]) && chu(cL) === gA, JSON.stringify([...m]));
   }));
 
   /* ---------------------------------------------------------------- A4 · tới hạn · Đổi mốc · Huỷ lịch đổi · Hoàn tác */
@@ -345,6 +345,8 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
       datNgay(T2);
       const cR = caseMoi(emX, 'reading', gC), paR = paMoi(cR, gC), cR2 = caseMoi(emX, 'reading', gC), paR2 = paMoi(cR2, gC);
       for (const p of [paR, paR2]) kyCuoiChuaGhi(p, addDays(T2, -7), T2);
+      /* Việc "Ghi kết quả PA" chỉ hiện khi hạn ≤ hôm nay + 2 (`hanGhiKetQuaToi`): hạn = thứ Hai mốc — vẫn trong kỳ cuối, vẫn "chưa ghi". */
+      conn.prepare(`UPDATE case_interventions SET action_due = ? WHERE id IN (?, ?)`).run(T2, paR, paR2);
       const xt = pc.xemTruocLuu(QL, { lop: [{ classId: X, slots: doiO(X, 'reading', gB) }] });
       assert(xt.lop[0].cap[0].soCase === 2 && xt.lop[0].cap[0].soPa === 0, `xem trước đếm Case sẽ bàn giao (PA đi theo Case): ${JSON.stringify(xt.lop[0].cap[0])}`);
       pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'reading', gB) }] });
@@ -518,10 +520,10 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
   }));
   check('A6 · xemTruocLuu đổi L có 1 Case L của A → soCase 1, người viết GV cũ, soEm; lưu thật chuyển đúng Case đó', giuaTuan(() => {
     const cL = caseMoi(emX, 'listening', gA);
-    paMoi(cL, gA);   // N140: Case không còn gì của A → lưu thật thả ngay (PA đi theo Case, không đếm riêng)
+    paMoi(cL, gA);   // N140: Case không còn gì của A → chuyển ngay như cũ (Case + PA)
     const xt = pc.xemTruocLuu(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
     const cap = xt.lop[0].cap;
-    assert(cap.length === 1 && cap[0].soCase === 1 && cap[0].soPa === 0 && cap[0].nhan === 'L' && cap[0].nguoiViet.loai === 'gv-cu' && cap[0].nguoiViet.id === gA, JSON.stringify(xt));
+    assert(cap.length === 1 && cap[0].soCase === 1 && cap[0].soPa === 1 && cap[0].nhan === 'L' && cap[0].nguoiViet.loai === 'gv-cu' && cap[0].nguoiViet.id === gA, JSON.stringify(xt));
     assert(xt.lop[0].soEm >= 1 && xt.lop[0].code === 'MB PCGV-X' && chu(cL) === gA, 'không ghi');
     pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
     assert(chu(cL) === gB, 'cùng Case');
@@ -562,7 +564,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
      Hoàn tác cả lô trả đúng từng bảng như trước khi lưu (ảnh chụp ghi_dao dựng từ dòng đọc cả lô). */
   const BANG_PC = ['teacher_assignments', 'sos_cases', 'case_interventions', 'sos_case_history', 'notifications', 'ban_giao_gv', 'ban_giao_gv_mon', 'doi_phan_cong', 'audit_logs'];
   const chupBang = () => JSON.stringify(BANG_PC.map((b) => all(`SELECT * FROM ${b} ORDER BY rowid`).map((r) => Object.fromEntries(
-    Object.entries(r).filter(([k]) => !/(_at|_luc|^luc|^lo)$/.test(k) && !(b === 'audit_logs' && k === 'id'))))));
+    Object.entries(r).filter(([k]) => !/(_at|_luc|^luc|^lo)$/.test(k) && !(b === 'audit_logs' && k === 'id')))))).replace(/HV \d+/g, 'HV #');   // tên HV đánh số theo lượt dựng (khác giữa hai lượt)
   const kichBanLo = () => {
     for (const l of [X, Y, Z]) { const em = emMoi(l); paMoi(caseMoi(em, 'listening', gA), gA); caseMoi(emMoi(l), 'speaking', gA); }
     caseMoi(emMoi(Y), 'listening', null);
