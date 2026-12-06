@@ -496,8 +496,13 @@ export async function runPrLpb1Tests(t: any) {
 
   /* N147 (PTA rà #2678): ghi khối /giao-viec trả CÙNG tuyến như GET — trước đây đường ghi trả khối không `tuyen` → panel dựng "Tạo việc / Thực hiện". */
   await checkAsync('N147-TUYEN · POST /giao-viec/tinh_hinh/:id/han (+ Khẩn, theo dõi) trả `tuyen` bằng GET; tuyến thêm ≤ 12 câu, chỉ cho việc vừa ghi', () => thuHttp(async ({ vao, goi }) => {
-    const th = get(`SELECT id FROM tinh_hinh_hoc_tap WHERE trang_thai = 'mo' ORDER BY id LIMIT 1`);
-    assert(th, 'seed thiếu Tình hình học tập đang mở');
+    /* DB thử của tệp không có Tình hình đang mở → Head hỏi một HV đang học ở MB (để lại tới hết tệp như các ca HTTP khác). */
+    const sid = get(`SELECT s.id FROM students s JOIN learning_cycles c ON c.student_id = s.id AND c.status = 'active' WHERE s.branch_id = ?
+      AND NOT EXISTS (SELECT 1 FROM tinh_hinh_hoc_tap t WHERE t.student_id = s.id AND t.trang_thai = 'mo') ORDER BY s.id LIMIT 1`, MB)?.id;
+    assert(sid, 'không có HV đang học ở MB');
+    const thMod: any = await import('../yThuc/tinhHinh.ts');
+    const th = { id: thMod.guiTinhHinh(P.mbManager, { chieu: 'tvv_gvcn', studentIds: [sid], noiDung: 'Nhờ cô cho biết tình hình học tập gần đây.' }).ids[0] as number };
+    xoaNho();
     const ck = await vao(P.mbManager.userId);
     const g0 = await goi(ck, 'GET', `/giao-viec/tinh_hinh/${th.id}`);
     assert(g0.status === 200 && g0.json?.tuyen?.buoc?.length && g0.json.coTheSuaHan, `GET: ${g0.status} ${JSON.stringify(g0.json?.tuyen)?.slice(0, 120)}`);
