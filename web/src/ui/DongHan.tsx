@@ -9,7 +9,7 @@ import { HanBam } from './HanBam.tsx';
 
 /**
  * DÒNG HẠN + SỬA HẠN TẠI CHỖ (HAN-BAO-PH, chủ SP 03/11 N34; mockup `thiet-ke/audit-0311/u10-y-thuc.html` K5 · K8) — dùng chung việc Trao đổi với PH và Meeting CX.
- * Xem: ngày hạn (bấm được khi có quyền — chủ SP 26/11, không nút "Sửa hạn"). Sửa: ô ngày (gõ + lịch) · Đóng · Về mặc định — lưu RIÊNG, không lý do,
+ * Xem: ngày hạn (bấm được khi có quyền — chủ SP 26/11, không nút "Sửa hạn"). Sửa: ô ngày (gõ + lịch) · Huỷ sửa · Về mặc định — lưu RIÊNG, không lý do,
  * không trần; ngày đã qua vẫn nhận (hiện quá hạn). 409 (người khác vừa sửa): ngày đang gõ giữ trong ô + Tải lại. Quyền kiểm ở máy chủ (`suaHanBaoPh`, `suaHanPhoiHop`).
  * N147 (chủ SP 06/12): chọn ngày ở lịch = LƯU LUÔN; gõ ngày lưu khi hợp lệ + Enter / rời ô (`ONgay` chỉ báo lúc chốt, không theo từng ký tự) — bỏ nút "Lưu hạn".
  * Đổi liên tiếp: một lệnh một lúc, ngày chọn SAU CÙNG gửi kế tiếp với `hanCu` = ngày vừa lưu (phản hồi cũ không đè lựa chọn mới, không 409 tự gây).
@@ -84,7 +84,7 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
   /* Ô ngày chốt (lịch / Enter / rời ô): ngày hợp lệ khác hạn đang thấy → lưu; ô trống / gõ sai → không gửi (lỗi đã hiện dưới ô). */
   const chon = (v: string) => { setNhap(v); if (v) void luu(v); };
   const moSua = () => { setNhap(han ?? hn); setLoi(null); setVua(null); setSua(true); };
-  /* Nút cạnh ô ngày: nhấn chuột KHÔNG làm ô rời focus (rời ô = lưu ngày đang gõ) — Đóng là không lưu. */
+  /* Nút cạnh ô ngày: nhấn chuột KHÔNG làm ô rời focus (rời ô = lưu ngày đang gõ) — Huỷ sửa là không lưu ngày đang gõ dở. */
   const giuO = (e: React.MouseEvent) => e.preventDefault();
   /* Chủ SP 24/11: hạn = NGÀY tô màu (không badge "quá hạn n ngày" / "còn n ngày"); chỉ "tạm dừng" giữ chữ. */
   const tinh = tamDung && !xong && !khoi ? <NhanChoGv>{t('tạm dừng')}</NhanChoGv> : null;
@@ -93,7 +93,7 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
     <span className="flex flex-col gap-2" onKeyDown={(e) => { if (e.key === 'Escape' && !dang) { e.preventDefault(); setSua(false); } }}>
       <span className="flex flex-wrap items-center gap-2">
         <span className="w-[200px] max-sm:w-full"><ONgay kieu="ngay" id={idO} value={nhap} onChange={chon} ariaLabel={t('Hạn mới')} /></span>
-        <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[36px] max-sm:flex-1" disabled={dang} onMouseDown={giuO} onClick={() => setSua(false)}>{t('Đóng')}</button>
+        <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[36px]" disabled={dang} onMouseDown={giuO} onClick={() => setSua(false)}>{t('Huỷ sửa')}</button>
         {hanChon && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-sm font-semibold sm:min-h-0" disabled={dang} onMouseDown={giuO}
           onClick={() => void luu(null)}>{hanMacDinh ? t('Về mặc định {ngay}', { ngay: shortDate(hanMacDinh, hn) }) : t('Bỏ hạn')}</button>}
         <span role="status" className="text-sm text-slate-400">{dang ? t('Đang lưu…') : ''}</span>
