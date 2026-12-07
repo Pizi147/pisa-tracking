@@ -58,7 +58,7 @@ function tinhTrangCua(e: EmTvv, homNay: string) {
   return null;
 }
 
-const COT = 'grid grid-cols-[minmax(0,1fr)_auto_44px] items-center gap-x-3 px-4';
+const COT = 'grid grid-cols-[minmax(0,1fr)_auto_32px] items-center gap-x-2 px-4 sm:grid-cols-[minmax(0,1fr)_auto_44px] sm:gap-x-3';   // N153: 375 — badge "Thi thật xong · chờ KQ" + tên một dòng
 
 /**
  * HV CỦA TÔI — khung phải trang Công việc của TVV khi chưa chọn việc (GD-8; NHẸ HƠN PR-2a mockup v23 ③ vòng 3: NHÓM THEO LỚP).
