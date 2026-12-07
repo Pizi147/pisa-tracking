@@ -74,7 +74,7 @@ export async function runPrOv10aTests(t: YThucTestKit) {
     assert(loi(() => attempts.setSkillSkip(V.Admin, luot, 'listening', false, null))?.status === 403, 'Đưa lại một môn → 403');
     assert(loi(() => skillSchedule.setSkillDeadline(V.Admin, luot, 'listening', demoToday(), 'x'))?.status === 403, 'Dời hạn chấm → 403');
     assert(loi(() => hangLoat.xemTruoc(V.Admin, { viec: 'luu-tru', studentIds: [em.id] }))?.status === 403, 'hàng loạt (Lưu trữ) → 403');
-    assert(/can\(PERMISSIONS\.CYCLE_EDIT\)/.test(doc('web/src/modules/classes/TabHocVienLop.tsx')), 'TabHocVienLop: chọn nhiều gắn cycle.edit');
+    assert(/lop\.viewer\.canSuaLoTrinh/.test(doc('web/src/modules/classes/TabHocVienLop.tsx')), 'TabHocVienLop: chọn nhiều theo cờ cycle.edit của lớp');
   });
 
   check('OV10a-4 · thaoTacKyNang: quyền Huỷ / Đưa lại (huy) và Dời hạn (han) tách khỏi quanLy; không khai thì giữ nguyên như cũ', () => {
@@ -88,9 +88,7 @@ export async function runPrOv10aTests(t: YThucTestKit) {
     }
     const a = d.thaoTacKyNang('dang-thi', { nhapDiem: false, quanLy: true, gvcn: false, laFt: true, dotHoanTat: false, huy: false, han: false });
     assert(a.menu.includes('bao-vang') && a.menu.includes('doi-lich'), 'Admin vẫn Báo vắng / Dời lịch (plan.week)');
-    for (const f of ['web/src/modules/cham/LuoiThuong.tsx', 'web/src/modules/test/keHoach/HopKyNang.tsx']) {
-      assert(/huy: can\(PERMISSIONS\.ATTEMPT_SKIP_SKILL\)/.test(doc(f)) && /han: can\(PERMISSIONS\.DEADLINE_OVERRIDE\)/.test(doc(f)), `${f}: truyền huy / han theo can(PERMISSIONS…)`);
-    }
+    assert(/han: sheet\.han/.test(doc('web/src/modules/cham/LuoiThuong.tsx')) && /\bhuy, han, diem:/.test(doc('web/src/modules/test/keHoach/HopKyNang.tsx')), 'huy / han theo cờ máy chủ của lớp');
     assert(/huy: d\.viewer\.canSkipSkill, han: d\.viewer\.canOverrideDeadline/.test(doc('web/src/modules/fasttrack/MockDetailPage.tsx')), 'MockDetailPage: huy / han theo cờ máy chủ');
   });
 

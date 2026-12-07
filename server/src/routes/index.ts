@@ -538,12 +538,8 @@ api.post('/ref/periods/resolve', requireAuth, wrap((req) => {
   return ensurePeriod(weekStart);
 }));
 
-/** Danh sách người cho ô chọn Người phụ trách / Người theo dõi — gõ để lọc. */
-api.get('/ref/people', requireAuth, wrap((req) =>
-  meetingSvc.searchPeople(principalOf(req), qStr(req, 'q'))));
-
 /**
- * Danh sách người cho ô `ChonNguoi` (PR-Form F-2) — khác `/ref/people`: không đòi `MEETING_VIEW`
+ * Danh sách người cho ô `ChonNguoi` (PR-Form F-2) — chỉ cần đăng nhập
  * (mọi giáo viên tự chọn được người thực hiện), có ngưỡng ≥ 3 ký tự và tìm không dấu (Q2).
  */
 api.get('/ref/nguoi', requireAuth, wrap((req) => {
@@ -2466,7 +2462,7 @@ api.get('/cycles/:id/suggested-mocks', requireAuth, wrap((req) => {
   const ctx = { classId: bang.classId, studentId: c.student_id };
   /* PR-OV2a: Admin xếp được lịch nhưng không khôi phục kết quả (`attempt.cancel`). */
   return { ...bang, coTheXep: moSuaLichTestSvc.choSuaLichTest(principalOf(req), ctx), coTheKhoiPhuc: moSuaLichTestSvc.choKhoiPhucLuot(principalOf(req), ctx),   // N63 ②
-    diem: !moSuaLichTestSvc.laBpxlXepLich(principalOf(req), ctx) };   // RA-2511 (N57): cờ HopKyNang theo lớp
+    ...moSuaLichTestSvc.coHopKyNang(principalOf(req), ctx) };   // RA-2511 (N57): cờ HopKyNang theo lớp
 }));
 
 /**

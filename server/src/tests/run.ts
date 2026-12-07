@@ -1895,12 +1895,6 @@ check('Người theo dõi không trùng với người phụ trách', () => {
   const fol = conn.prepare("SELECT * FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ? AND user_id = ?").all(t.id, mgr.user_id) as any[];   // VH-1
   assert(fol.length === 0, 'Người phụ trách bị thêm luôn vào danh sách theo dõi');
 });
-check('Ô chọn người tìm được theo tên và kèm ngữ cảnh để không chọn nhầm', () => {
-  const someone = conn.prepare(`SELECT full_name FROM users WHERE status='active' LIMIT 1`).get() as any;
-  const found = meeting.searchPeople(P.mbManager, someone.full_name.split(' ').pop());
-  assert(found.length > 0, 'Không tìm được người theo tên');
-  assert(found.every((x: any) => 'role' in x && 'branches' in x), 'Thiếu ngữ cảnh vai trò / chi nhánh');
-});
 check('Tín hiệu sinh từ dữ liệu, không tạo bản ghi mới mỗi lần đọc', () => {
   const before = (conn.prepare('SELECT COUNT(*) n FROM tasks').get() as any).n;
   const a = signals.signalsFor(P.mbManager, {});
@@ -10123,6 +10117,8 @@ await runPrBpxl2Tests({ check, assert, conn, P, classId } as any);
 // ==================================================================== GÓI 4 CX-BPXL (AUDIT-2111, N63 ① ② ⑤ · P1-06 · A3-06)
 const { runPrCxBpxlTests } = bocTep('prCxBpxl', await import('./prCxBpxl.tests.ts'));
 await runPrCxBpxlTests({ check, assert, conn, P, TODAY, classId, addDays } as any);
+const { runPrQuyenL1L6Tests } = bocTep('prQuyenL1L6', await import('./prQuyenL1L6.tests.ts'));
+await runPrQuyenL1L6Tests({ check, assert, conn, P, classId } as any);
 // ==================================================================== R2 (rà 24/11): Hoàn tác các chỗ chặn cứng
 const { runPrR2HoanTacTests } = bocTep('prR2HoanTac', await import('./prR2HoanTac.tests.ts'));
 await runPrR2HoanTacTests({ check, assert, conn, P } as any);

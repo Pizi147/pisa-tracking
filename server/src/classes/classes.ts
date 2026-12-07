@@ -870,6 +870,8 @@ function classOverviewThat(p: Principal, classId: number) {
       coTheSuaCaLop: duocSuaCaLop(p, { classId }),
     } : {
       canPlanWeek: can(p, PERMISSIONS.PLAN_WEEK, { classId }),
+      /** Chọn nhiều ở bảng lớp (Lưu trữ / Kết thúc…) — máy chủ đòi `cycle.edit` đúng chi nhánh lớp. */
+      canSuaLoTrinh: can(p, PERMISSIONS.CYCLE_EDIT, { classId }),
       /* OV-13p: "+ Học viên" = `student.add`; `coTheSuaHocVien` = `student.edit` (thao tác dòng GVCN / QL: đề xuất chuyển lớp, lộ trình). */
       canAddStudents: can(p, PERMISSIONS.STUDENT_ADD, { classId }),
       coTheSuaHocVien: can(p, PERMISSIONS.STUDENT_EDIT, { classId }),
