@@ -6,6 +6,7 @@
  * không N+1). Mức SOS gần nhất / lộ trình / target của em KHÔNG đọc lại ở đây: tab Học viên đã tải `/classes/:id/roster` (cần `timeline` cho menu ⋯) —
  * web ghép `standing` + `cycle` từ đó, giữ trần câu SQL của đường này ≤ `/cases?classId=` + 8 (kế hoạch PR-HVL, Global Constraints).
  */
+import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import { ENTRY_SKILLS, PERMISSIONS, nguongMiniTest } from '../../../shared/domain/index.ts';
 import { DS_JSON, db, theoLoJson } from '../db.ts';
 import { editableSkills, isCoreTeacherOf, can, require_, type Principal } from '../permissions.ts';
@@ -69,7 +70,7 @@ export function canHoTroLop(p: Principal, classId: number) {
   }
   /* FT đọc Kết quả PA theo từng Case khi mở (`/cases/:id`) — chỉ lớp thường (`ratio`) thêm câu này. */
   const kqPa = prog?.scoringMode === 'ratio' ? ketQuaPaTheoLo([...theoEm.values()].flatMap((e) => e.cases.map((c) => c.id))) : new Map<number, KetQuaPa>();
-  const em = [...theoEm.values()].map((e) => ({ ...e, cases: e.cases.map((c) => ({
+  const em = [...theoEm.values()].sort((x, y) => soTenViet(x.ten, y.ten)).map((e) => ({   // L41 (N123): tên kiểu Việt ...e, cases: e.cases.map((c) => ({
     ...c, pas: c.pas.map((pa): PaCanHoTro => ({ ...pa, ...(kqPa.get(pa.id) ?? { ketQua: null, buoi: null, miniTest: null }) })),
   })) }));
   const tatCa = em.flatMap((e) => e.cases);
