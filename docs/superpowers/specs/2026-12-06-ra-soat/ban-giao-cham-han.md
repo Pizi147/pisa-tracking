@@ -31,7 +31,7 @@ Worktree `.claude/worktrees/c2d-xm-769410` · báo cáo / hỏi: PTA Plan · kh�
 - `npm run check` (~6 phút, ~1,6 GB; xin lượt PTA trước) — đọc đến `EXIT`.
 - Dev: preview_start `dev`; reseed `node dist-server/server/src/seed/run.js` (tắt server trước); đăng nhập `POST /api/demo/session {userId: 7}`.
 
-## T1 (07/12) — nhánh `cham-han-t1`, chưa PR
-- Code + typecheck xong 5 việc (3 commit): L45 máy chủ trả `dsCn` (mọi CN khác có lớp chấm chéo) cho ô Chi nhánh + số việc · L41 xếp tên Việt ở Báo cáo PH, Cuối khoá, Tổng kết, Cần hỗ trợ, phiếu bàn giao · L42 cờ `HIEN_PH = false` (shared/domain/lienHe.ts) ẩn PH ~12 chỗ, bỏ ô nhập PH, bỏ GET `/y-thuc/bao-ph/:id` ở form TVV · L46 lỗi ở SEED (Case thật MT3 2/4 kỹ năng) → `tam: true` + phép kiểm seed.
-- L12: token sáng đã ≥ 5,1:1 trên nền trắng / dòng chọn / nền vàng-đỏ nhạt — cần đo trong trình duyệt tìm chỗ lệch thật.
-- Còn: xin lượt dev server (ảnh trước | sau + đo L12) → check → PR.
+## T1 (07/12) — PR #2742 (nhánh `cham-han-t1`), chờ PTA rà + chủ SP duyệt ảnh
+- 5 việc L45 · L41 (+ Excel Báo cáo PH) · L42 · L12 · L46 xong; check EXIT 0 (6771 + 93 tốc độ).
+- Ảnh cặp 1440 + 375: scratchpad `anh-t1/` (không commit) · khớp / khác: `khop-khac-t1-cham-han.md`.
+- Theo sau (ngoài PR): tiêu đề Case 40 lệch giữa `chiTietCaseMo` [MT1] và `caseDetail` [MT2].
