@@ -430,11 +430,14 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   /* NHẸ HƠN (v23 `.pn-dau`): ĐẦU MỘT DÒNG ≥ 52 px — ‹ view trước · tên việc 16 / 700 · phần phụ (em · lớp · hạn, chữ phụ 14, "·" giữa) · góc ⓘ · i / n · ⋯ · ✕.
      Bỏ dòng loại "Việc · …". Thiếu chỗ thì phần phụ xuống dòng (375: tên + góc dòng 1, phần phụ dòng 2). Mỗi mục mang "·" ĐỨNG TRƯỚC, khung cắt ngang
      (6c #641 XM-3) → mục đầu mỗi dòng mất dấu, không "·" mồ côi. */
+  /* PTA soi #2719 (08/12): ‹ view trước một HÀNG RIÊNG trên cùng (trái), dưới mới là việc chính › · tên · phần phụ — không đứng cạnh tên như cột lệch, không bẻ hai dòng ở 375. */
   const nutLui = lui && (
-    <button type="button" onClick={veLai} aria-label={t('Quay lại {x}', { x: lui.nhan })}
-      className="-ml-2 inline-flex min-h-[44px] max-w-[40%] shrink-0 appearance-none items-center gap-1 rounded-md border-0 bg-transparent px-2 text-left text-sm font-semibold text-[color:var(--accent)] hover:bg-[color:var(--accent-soft)] sm:min-h-9">
-      <span aria-hidden className="text-[16px] leading-none">‹</span><span className="ten-hv min-w-0">{lui.nhan}</span>
-    </button>
+    <div className="flex min-w-0 basis-full">
+      <button type="button" onClick={veLai} aria-label={t('Quay lại {x}', { x: lui.nhan })}
+        className="-ml-2 inline-flex min-h-[44px] min-w-0 max-w-full appearance-none items-center gap-1 rounded-md border-0 bg-transparent px-2 text-left text-sm font-semibold text-[color:var(--accent)] hover:bg-[color:var(--accent-soft)] sm:min-h-9">
+        <span aria-hidden className="text-[16px] leading-none">‹</span><span className="ten-hv min-w-0 truncate">{lui.nhan}</span>
+      </button>
+    </div>
   );
   /* bcph 30/11: panel tự khai "Phụ trách" (bàn giao) thì không thêm lần hai từ Công việc. */
   const nguoiLam = cvNgoai?.nguoiLam && !dau?.su?.some(([n, v]) => n === t('Phụ trách') && v) ? [[t('Phụ trách'), cvNgoai.nguoiLam] as [string, ReactNode]] : [];
@@ -448,10 +451,10 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   ]).filter((x) => x !== null && x !== undefined && x !== false && x !== '');
   const dauMot = (
     <header className={`flex min-h-[52px] shrink-0 flex-wrap items-center gap-x-3.5 gap-y-0.5 border-b py-1.5 pr-2 sm:items-start sm:py-2 max-sm:pr-1 ${trongCot ? 'pl-0' : 'pl-5 max-sm:pl-4'}`} style={{ borderColor: 'var(--line)' }}>
-      {nutLui}
       {/* PANEL-GON: tên + phần phụ trong MỘT khối co giãn — panel 720 thiếu chỗ thì phần phụ xuống dòng dưới tên; ≥ 640 đầu căn trên, dòng tên cao 36
           = cùng tâm với ‹ và góc ⓘ · ⋯ · ✕ (vẫn ở dòng 1, mép phải). */}
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-0.5">
+      {nutLui}
       {duongCha && !trongCot && (
         <nav aria-label={t('Việc chính')} className="basis-full pt-1 text-[13px] leading-snug text-dim">
           {duongCha.onClick ? <button type="button" className="link-nho inline-flex items-center gap-1 text-[13px] max-sm:min-h-[44px]" onClick={duongCha.onClick}>{duongCha.nhan}<span aria-hidden>›</span></button>

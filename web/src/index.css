@@ -2546,6 +2546,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .nut-ht:hover:not(:disabled) { background: var(--surface); color: var(--text); }
   .nut-ht:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .nut-ht:disabled { cursor: default; }
+  .nut-ht.tinh { border-color: transparent; cursor: default; }
   .nut-ht[aria-disabled='true'], .nut-khan[aria-disabled='true'] { cursor: progress; opacity: .7; }
   .nut-ht .vong { display: inline-block; flex: none; width: 16px; height: 16px; border: 1px dashed currentColor; border-radius: 50%; }
   .nut-ht .vong-xong { border: 0; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
