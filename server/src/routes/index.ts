@@ -3107,6 +3107,7 @@ api.post('/cases/:id/nhan', requireAuth, wrap((req) => {
   return nhanCaseSvc.nhanCase(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
 api.post('/cases/:id/nhan/hoan-tac', requireAuth, wrap((req) => nhanCaseSvc.hoanTacNhanCase(principalOf(req), pInt(req, 'id'))));
+api.post('/cases/:id/ban-giao-ngay/hoan-tac', requireAuth, wrap((req) => nhanCaseSvc.hoanTacBanGiaoNgay(principalOf(req), pInt(req, 'id'))));
 api.post('/cases/:id/ban-giao-ngay', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return nhanCaseSvc.banGiaoNgay(principalOf(req), pInt(req, 'id'), req.body ?? {});

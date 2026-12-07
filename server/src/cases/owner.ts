@@ -1,6 +1,6 @@
 import { db, tx } from '../db.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
-import { LOAI_CHO_SQL, caseDangGiu, dungLaiKhoa, giuVaTha } from './hanChuyenLop.ts';
+import { LOAI_CHO_SQL, PA_KHONG_THEO_CHU, caseDangGiu, dungLaiKhoa, giuVaTha } from './hanChuyenLop.ts';
 
 export { banGiaoCaseCho, giuVaTha, henChuyenCase, veLaiNguoiCu } from './hanChuyenLop.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -514,14 +514,14 @@ export function chuyenViecNguoiNghi(userId: number, actorId: number, luc = nowIs
   const kq: KqChuyen = { soCase: 0, soPa: 0, soTinHieu: 0, soXuLy: 0, ds: [] };
   /* MỘT câu đọc cả bốn loại (tài khoản không đứng tên gì: +1 câu cho lần xoá / gỡ vai). */
   const rows = conn.prepare(
-    `SELECT 'c' AS k, sc.id AS id, sc.id AS case_id, sc.category AS category, COALESCE(sc.student_id, a.student_id) AS sid FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+    `SELECT 'c' AS k, sc.id AS id, sc.id AS case_id, sc.category AS category, COALESCE(sc.student_id, a.student_id) AS sid, NULL AS kind FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
       WHERE sc.owner_user_id = ?1 AND sc.status != 'done'
-     UNION ALL SELECT 'p', iv.id, iv.case_id, sc.category, COALESCE(sc.student_id, a.student_id) FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
+     UNION ALL SELECT 'p', iv.id, iv.case_id, sc.category, COALESCE(sc.student_id, a.student_id), iv.kind FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
        LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE iv.performer_user_id = ?1 AND iv.status IN ('planned', 'started')
-     UNION ALL SELECT 't', id, NULL, category, student_id FROM case_signals WHERE owner_user_id = ?1 AND status = 'pending'
-     UNION ALL SELECT 'x', id, NULL, NULL, student_id FROM discipline_measures WHERE owner_user_id = ?1 AND status IN ('preparing', 'nhap')
+     UNION ALL SELECT 't', id, NULL, category, student_id, NULL FROM case_signals WHERE owner_user_id = ?1 AND status = 'pending'
+     UNION ALL SELECT 'x', id, NULL, NULL, student_id, NULL FROM discipline_measures WHERE owner_user_id = ?1 AND status IN ('preparing', 'nhap')
      ORDER BY 1, 2`,
-  ).all(userId) as { k: 'c' | 'p' | 't' | 'x'; id: number; case_id: number | null; category: string | null; sid: number | null }[];
+  ).all(userId) as { k: 'c' | 'p' | 't' | 'x'; id: number; case_id: number | null; category: string | null; sid: number | null; kind: string | null }[];
   if (cn && rows.length) {
     for (const x of conn.prepare(`SELECT s.id, COALESCE(c.branch_id, s.branch_id) AS b FROM students s LEFT JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
       LEFT JOIN classes c ON c.id = e.class_id WHERE s.id IN (SELECT value FROM json_each(?))`).all(JSON.stringify([...new Set(rows.map((r) => r.sid).filter((x): x is number => x !== null))])) as { id: number; b: number | null }[]) chiNhanhCuaEm.set(x.id, x.b);
@@ -538,7 +538,8 @@ export function chuyenViecNguoiNghi(userId: number, actorId: number, luc = nowIs
   for (const r of moiGiu) kq.ds.push({ k: 'g', id: r.id, moi: 0, luc, caseId: r.id });
   const caseGiu = new Set(giuCase.map((r) => r.id));
   for (const r of rows) {
-    if (!trongCn(r) || r.k === 'c' || (r.k === 'p' && caseGiu.has(r.case_id as number))) continue;
+    /* rà #2689 (1): chỉ PA mà `giaoChuCase` mang theo lúc nhận mới ở lại; Bổ trợ / Tự học (Người dạy giữ, không đi theo chủ) vẫn về người theo luật như trước */
+    if (!trongCn(r) || r.k === 'c' || (r.k === 'p' && caseGiu.has(r.case_id as number) && !PA_KHONG_THEO_CHU.has(r.kind as string))) continue;
     if (r.k === 'x') {
       const g = r.sid ? gvcnCuaEm(r.sid, demoToday()).gvcn : null;
       const moi = g !== userId ? g : null;
@@ -585,6 +586,7 @@ export function traLaiViecNguoiNghi(userId: number, actorId: number, ds: readonl
     if (m.k === 'g') {   // N140 PR-A2: bỏ dòng giữ / chờ nhận do lần nghỉ này ghi — Case về như cũ ở người được khôi phục
       const h = conn.prepare(`DELETE FROM viec_han_lan WHERE loai IN ${LOAI_CHO_SQL} AND viec_id = ? AND nguoi_cu = ? AND luc = ? RETURNING loai, han_cu`).get(m.id, userId, m.luc) as any;
       if (h && h.loai !== 'cho_khep') dungLaiKhoa(m.id, h.han_cu);
+      if (h?.loai === 'cho_nhan') conn.prepare(`DELETE FROM notifications WHERE entity_type = 'sos_case' AND entity_id = ? AND dedup_key LIKE ?`).run(m.id, `case_nhan:${m.id}:%`);   // rà #2689 (5)
       if (h) traLai += 1;
       continue;
     }

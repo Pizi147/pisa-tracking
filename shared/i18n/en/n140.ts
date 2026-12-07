@@ -21,7 +21,7 @@ export const EN_N140 = {
   'Nhận Case {mon} · {ten} — Tiếp tục hoặc Dừng hẳn': 'Take over case {mon} · {ten} — Continue or Stop',
   'Nhận Case · {mon} · {ten} · từ {cu}': 'Take over case · {mon} · {ten} · from {cu}',
   /* nhật ký */
-  'Nhận Case (Tiếp tục)': 'Case taken over (continue)', 'Hoàn tác nhận Case': 'Undo case takeover', 'Bàn giao Case ngay': 'Case handed over now', 'Trả Case về GV cũ': 'Case returned to previous teacher',
+  'Nhận Case (Tiếp tục)': 'Case taken over (continue)', 'Hoàn tác nhận Case': 'Undo case takeover', 'Bàn giao Case ngay': 'Case handed over now', 'Hoàn tác bàn giao Case ngay': 'Undo case handover', 'Trả Case về GV cũ': 'Case returned to previous teacher',
   /* Hướng dẫn — thẻ Nhận Case */
   'HV chuyển sang lớp bạn, GV cũ đã xong kỳ cuối của Case.': "The student moved to your class and the previous teacher finished the case's last cycle.",
   'Mở Case, đọc PA và kết quả GV cũ đã ghi.': 'Open the case and read the plans and results the previous teacher recorded.',
@@ -42,6 +42,7 @@ export const EN_N140 = {
   '{ten} nhận Case từ {cu} · hạn {ngay}': '{ten} takes over case from {cu} · due {ngay}',
   'Lý do dừng (không bắt buộc)': 'Reason for stopping (optional)',
   'Dừng hẳn Case': 'Stop case',
+  'PA đang chạy sẽ huỷ:': 'Running plans to be cancelled:',
   'Dừng hẳn…': 'Stop…',
   'Tiếp tục': 'Continue',
   'Đã nhận Case': 'Case taken over',

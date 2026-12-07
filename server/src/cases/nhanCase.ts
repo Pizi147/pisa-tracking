@@ -4,8 +4,8 @@ import { can, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
-import { GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
-import { banGiaoCaseCho, dungLaiKhoa, giaoChuCase } from './hanChuyenLop.ts';
+import { GhiDao, HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
+import { LOAI_CHO_SQL, banGiaoCaseCho, ctxLopNhan, dungLaiKhoa, giaoChuCase } from './hanChuyenLop.ts';
 import { caseDetail, caseTitleOf, loadCase } from './cases.ts';
 import { ghiMoc } from './sosAuto.ts';
 
@@ -33,7 +33,7 @@ export function nhanCase(p: Principal, caseId: number, input: { chon?: unknown; 
   if (c.status === 'done') throw conflict('Case đã đóng.');
   return tx(() => {
     const h = dongCho(caseId);
-    if (h.nguoi_moi !== p.userId && !can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id })) {
+    if (h.nguoi_moi !== p.userId && !can(p, PERMISSIONS.CASE_APPROVE, ctxLopNhan(c.eff_student_id))) {
       throw forbidden('Chỉ người nhận Case hoặc Head chọn được.');
     }
     const ten = (u: number) => (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(u) as any)?.full_name ?? '—';
@@ -72,17 +72,21 @@ export function nhanCase(p: Principal, caseId: number, input: { chon?: unknown; 
   });
 }
 
-/** Hoàn tác Tiếp tục / Dừng hẳn: chỉ người vừa chọn, trong `HOAN_TAC_PHUT` phút, khi chưa ai đổi Case / PA sau đó (`daoLai` báo 409 nếu có) — Case về chờ chọn. */
-export function hoanTacNhanCase(p: Principal, caseId: number) {
+/** Hoàn tác ngắn: chỉ người vừa làm, trong `HOAN_TAC_PHUT` phút, khi chưa ai đổi Case / PA sau đó (`daoLai` báo 409 nếu có). */
+function hoanTac(p: Principal, caseId: number, loai: string, action: string) {
   const conn = db();
   return tx(() => {
-    const g = timGhiDao(conn, LOAI_DAO, 'sos_cases', caseId);
+    const g = timGhiDao(conn, loai, 'sos_cases', caseId);
     if (!g || g.nguoi !== p.userId || Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw conflict('Không hoàn tác được nữa.');
     daoLai(conn, g, p.userId);
-    writeAudit({ actorUserId: p.userId, action: 'case.nhan_hoan_tac', entityType: 'sos_case', entityId: caseId, entityLabel: caseTitleOf(loadCase(caseId)) });
+    writeAudit({ actorUserId: p.userId, action, entityType: 'sos_case', entityId: caseId, entityLabel: caseTitleOf(loadCase(caseId)) });
     return caseDetail(p, caseId);
   });
 }
+/** Hoàn tác Tiếp tục / Dừng hẳn — Case về chờ chọn (cả PA đã huỷ / đã chuyển). */
+export const hoanTacNhanCase = (p: Principal, caseId: number) => hoanTac(p, caseId, LOAI_DAO, 'case.nhan_hoan_tac');
+/** Rà #2689 (6): Hoàn tác "Bàn giao ngay" — Case về giữ ở GV cũ (dòng giữ, khoá, chuông Nhận Case như trước). */
+export const hoanTacBanGiaoNgay = (p: Principal, caseId: number) => hoanTac(p, caseId, 'ban_giao_ngay', 'case.ban_giao_ngay_hoan_tac');
 
 /**
  * K2 (spec A mục 4.6): Head "Bàn giao ngay" — GV cũ vắng lâu / mất vai, Case đang giữ: thả ngay cho người nhận chọn (không chờ kỳ cuối). Lý do bắt buộc.
@@ -92,11 +96,18 @@ export function banGiaoNgay(p: Principal, caseId: number, input: { lyDo?: unknow
   const lyDo = chuTuDo(input.lyDo, 'Lý do', TRAN_CHU_DAI);
   if (!lyDo) throw badRequest('Ghi lý do bàn giao ngay.');
   const c = loadCase(caseId);
-  if (!can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id })) throw forbidden('Chỉ Head bàn giao ngay được.');
+  if (!can(p, PERMISSIONS.CASE_APPROVE, ctxLopNhan(c.eff_student_id))) throw forbidden('Chỉ Head bàn giao ngay được.');
   return tx(() => {
     const h = db().prepare(`SELECT loai FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id = ?`).get(caseId) as any;
     if (!h) throw notFound('Case này không đang giữ chờ bàn giao.');
-    if (!banGiaoCaseCho([caseId], nowIso(), p.userId, { ngay: true })) throw conflict('Không tìm được người nhận ở lớp HV đang học — chọn người phụ trách Case.');
+    const conn = db();
+    const { kq, g } = chayCoChup(conn, [
+      { bang: 'viec_han_lan', dk: `viec_id = ? AND loai IN ${LOAI_CHO_SQL}`, args: [caseId], k: 'ca' },
+      { bang: 'sos_cases', dk: 'id = ?', args: [caseId], k: 'sua' },
+      { bang: 'notifications', dk: `entity_type = 'sos_case' AND entity_id = ? AND dedup_key LIKE 'case_nhan:%'`, args: [caseId], k: 'ca' },
+    ], () => banGiaoCaseCho([caseId], nowIso(), p.userId, { ngay: true }));
+    if (!kq) throw conflict('Không tìm được người nhận ở lớp HV đang học — chọn người phụ trách Case.');
+    luuGhiDao(conn, { loai: 'ban_giao_ngay', bang: 'sos_cases', id: caseId, nguoi: p.userId, ghi: g });   // rà #2689 (6): Hoàn tác ngắn
     writeAudit({ actorUserId: p.userId, action: 'case.ban_giao_ngay', entityType: 'sos_case', entityId: caseId, entityLabel: caseTitleOf(c), after: { lyDo } });
     return caseDetail(p, caseId);
   });

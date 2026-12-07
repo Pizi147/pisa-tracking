@@ -422,6 +422,11 @@ export function setRoles(p: Principal, userId: number, roles: { role: string; br
   const mat = roles.length === 0 || conVaiToanHeThong ? []
     : [...new Set(daCoToanHeThong ? (conn.prepare('SELECT code FROM branches').all() as { code: string }[]).map((b) => b.code).filter((c) => !conMa.has(c))
       : cu.map((g) => g.code).filter((c): c is string => !!c && !conMa.has(c)))];
+  /* rà #2689 (2): chi nhánh lần lưu này THÊM (trước không vai nào ở đó) — vai toàn hệ thống mới = mọi chi nhánh chưa có */
+  const cuMa = new Set(cu.map((g) => g.code).filter((c): c is string => !!c));
+  const them = !roles.length || daCoToanHeThong ? [] : conVaiToanHeThong ? null : [...conMa].filter((c) => !cuMa.has(c));
+  const chiNhanhThem = (them === null ? (conn.prepare('SELECT id, code FROM branches').all() as { id: number; code: string }[]).filter((b) => !cuMa.has(b.code))
+    : them.length ? (conn.prepare(`SELECT id FROM branches WHERE code IN (${them.map(() => '?').join(',')})`).all(...them) as { id: number }[]) : []).map((b) => b.id);
   const chiNhanhMat = mat.length ? (conn.prepare(`SELECT id, name FROM branches WHERE code IN (${mat.map(() => '?').join(',')})`).all(...mat) as { id: number; name: string }[]) : [];
   if (!roles.length || chiNhanhMat.length) {
     const xt = xemTruocChuyen(userId, p.userId, roles.length ? chiNhanhMat.map((b) => b.id) : undefined);
@@ -439,7 +444,9 @@ export function setRoles(p: Principal, userId: number, roles: { role: string; br
     }
     donGiaoHetHieuLuc({ userId }, p.userId);   // GV-1 (N58, 2): hết vai ở chi nhánh của việc được giao → việc về người theo luật (có lịch sử)
     const chuyen = roles.length ? (chiNhanhMat.length ? chuyenViecNguoiNghi(userId, p.userId, undefined, { chiNhanhIds: chiNhanhMat.map((b) => b.id) }) : null) : chuyenViecNguoiNghi(userId, p.userId);
-    if (roles.length) veLaiNguoiCu(userId, p.userId);   // N140 PR-A2 (chủ SP 07/12): cấp lại vai → Case đang giữ / chờ nhận về lại người này
+    /* N140 PR-A2 (chủ SP 07/12): cấp lại vai → Case đang giữ / chờ nhận về lại người này. Rà #2689 (2): chỉ khi lần lưu THÊM vai ở chi nhánh trước đó không có,
+       chỉ Case của HV ở các chi nhánh đó (lưu lại vai sẵn có không đụng dòng giữ). */
+    if (chiNhanhThem.length) veLaiNguoiCu(userId, p.userId, undefined, { chiNhanhIds: chiNhanhThem });
     const nhatKyId = writeAudit({
       actorUserId: p.userId, action: 'user_roles_set', entityType: 'users', entityId: userId,
       entityLabel: user.full_name,

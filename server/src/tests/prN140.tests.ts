@@ -217,6 +217,25 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
       'Hoàn tác Tiếp tục: chủ A, chờ B, bỏ mốc');
   }));
 
+  check('T25b · PTA 07/12: Dừng hẳn huỷ cả PA Bổ trợ (người dạy C giữ) — panel có tên PA + người giữ cho hộp xác nhận; Hoàn tác khôi phục cả PA', thu('2026-11-25', () => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const x = dung({ chu: A, han: '2027-01-30' });
+    const bt = Number(conn.prepare(`INSERT INTO case_interventions (case_id, kind, description, performer_user_id, status, started_date, action_due, cycle_no, nhom_bo_tro, created_at)
+       VALUES (?, 'bo_tro', 'Bổ trợ T25b', ?, 'started', ?, '2027-01-30', 1, ?, ?)`).run(x.cid, C, BD, `n140-t25b-${x.cid}`, NOW).lastInsertRowid);
+    own.giuVaTha([{ caseId: x.cid, nguoiCu: A, moc: T, nguoiMoi: B }], null);
+    xoaNho();
+    const tenC = get('SELECT full_name n FROM users WHERE id = ?', C).n;
+    const ds = (cases.caseDetail(loadPrincipal(B), x.cid).interventions as any[]).filter((i) => i.status === 'planned' || i.status === 'started');
+    assert(ds.some((i) => i.id === bt && i.description === 'Bổ trợ T25b' && i.performer === tenC) && ds.some((i) => i.id === x.pa),
+      `panel nêu PA Bổ trợ + người giữ: ${JSON.stringify(ds.map((i) => [i.id, i.description, i.performer]))}`);
+    nhan(B, x.cid, 'dung');
+    const st = (id: number) => get('SELECT status s, closed_reason r FROM case_interventions WHERE id = ?', id);
+    assert(st(bt).s === 'cancelled' && st(bt).r === 'dung_sau_ban_giao' && st(x.pa).s === 'cancelled', `Dừng: huỷ cả PA bổ trợ: ${JSON.stringify([st(bt), st(x.pa)])}`);
+    xoaNho(); nhanSvc.hoanTacNhanCase(loadPrincipal(B), x.cid); xoaNho();
+    assert(st(bt).s === 'started' && st(bt).r === null && st(x.pa).s === 'started' && choNhan(x.cid)?.nguoi_moi === B,
+      `Hoàn tác: PA bổ trợ chạy lại: ${JSON.stringify([st(bt), st(x.pa)])}`);
+  }));
+
   check('K2 · Head "Bàn giao ngay" khi A chưa xong kỳ cuối: thả cho B nhận; GV không làm được; lý do bắt buộc', thu('2026-11-25', () => {
     pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
     const x = dung({ chu: A, han: HAN_CUOI });
@@ -334,5 +353,78 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     const c = get('SELECT status, dedup_key k, cycle_id FROM sos_cases WHERE id = ?', x.cid);
     assert(c.status !== 'done' && !cho(x.cid) && c.k === d.caseDedupKey({ category: 'writing', studentId: x.sid, cycleId: c.cycle_id }) && chuCua(x.cid) === B,
       `Case mở, có khoá, về B: ${JSON.stringify([c, chuCua(x.cid)])}`);
+  }));
+
+  /* Rà /code-review high #2689 (PTA 07/12) — mỗi lỗi một phép kiểm. */
+  const accounts: any = await import('../platform/accounts.ts');
+  const sosV4: any = await import('../../../shared/domain/sosV4.ts');
+  const hanXN = (n: string, m: object) => sosV4.hanXacNhan(n, m) as string;
+  const tt = (id: number) => get('SELECT performer_user_id u, status s, closed_reason r FROM case_interventions WHERE id = ?', id);
+  const boTro = (cid: number, u: number) => Number(conn.prepare(`INSERT INTO case_interventions (case_id, kind, description, performer_user_id, status, started_date, action_due, cycle_no, nhom_bo_tro, created_at)
+     VALUES (?, 'bo_tro', 'Bổ trợ #2689', ?, 'started', ?, '2027-01-30', 1, ?, ?)`).run(cid, u, BD, `n140-2689-${cid}`, NOW).lastInsertRowid);
+  const chuongNhan = (cid: number) => all(`SELECT user_id FROM notifications WHERE entity_type = 'sos_case' AND entity_id = ? AND dedup_key LIKE 'case_nhan:%'`, cid);
+  const cnKhac = get(`SELECT id, code FROM branches WHERE id != ? ORDER BY id LIMIT 1`, MB) as { id: number; code: string };
+
+  check('Rà #2689 (1) · A nghỉ khi Case còn giữ: PA mà nhận Case mang theo ở lại A (chờ người nhận); PA Bổ trợ A dạy vẫn về người theo luật như trước', thu('2026-12-02', () => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const x = dung({ chu: A, han: '2026-11-17' });
+    const bt = boTro(x.cid, A);
+    matVai(A);
+    xoaNho(); own.chuyenViecNguoiNghi(A, P.admin.userId, NOW, { chiNhanhIds: [MB] }); xoaNho();
+    assert(choNhan(x.cid)?.nguoi_moi === B && tt(x.pa).u === A, `Case chờ B, PA Tutor ở lại A: ${JSON.stringify([choNhan(x.cid), tt(x.pa)])}`);
+    assert(tt(bt).u === B && tt(bt).s === 'started', `PA Bổ trợ về B (GV Writing lớp đang học), không treo ở người nghỉ: ${JSON.stringify(tt(bt))}`);
+  }));
+
+  check('Rà #2689 (2)(5) · Lưu vai: chỉ lần THÊM lại vai ở chi nhánh đã mất mới trả Case về A (bỏ chuông Nhận Case); lưu vai khác không đụng dòng giữ', thu('2026-12-02', () => {
+    pc(A, X, 'writing'); pc(A, Y, 'writing', '2026-11-15'); pc(B, Y, null, '2026-11-15');
+    const x = dung({ chu: A, han: '2026-11-17' });   // em sang Y, A vẫn dạy Writing Y → A là chủ theo lớp; A nghỉ thì GVCN B nhận
+    matVai(A);
+    xoaNho(); own.chuyenViecNguoiNghi(A, P.admin.userId, NOW); xoaNho();
+    assert(choNhan(x.cid)?.nguoi_moi === B && chuongNhan(x.cid).length === 1, `mất vai: chờ B, có chuông: ${JSON.stringify(choNhan(x.cid))}`);
+    accounts.setRoles(P.admin, A, [{ role: 'teacher', branches: ['MB'] }]); xoaNho();
+    assert(!choNhan(x.cid) && chuCua(x.cid) === A && !chuongNhan(x.cid).length, 'cấp lại vai MB: Case về A, chuông Nhận Case bỏ');
+    /* Case khác đang giữ ở A (A là chủ theo lớp): lưu vai THÊM chi nhánh khác / bỏ lại chi nhánh đó → dòng giữ Case MB còn nguyên */
+    const y = dung({ chu: A, han: '2027-01-30' });
+    own.henChuyenCase([{ caseId: y.cid, nguoiCu: A, moc: T, nguoiMoi: B }], null);
+    xoaNho();
+    accounts.setRoles(P.admin, A, [{ role: 'teacher', branches: ['MB', cnKhac.code] }]); xoaNho();
+    assert(cho(y.cid)?.loai === 'cho_chuyen', `thêm chi nhánh khác: dòng giữ Case MB còn: ${JSON.stringify(cho(y.cid))}`);
+    accounts.setRoles(P.admin, A, [{ role: 'teacher', branches: ['MB'] }]); xoaNho();
+    assert(cho(y.cid)?.loai === 'cho_chuyen', 'bỏ chi nhánh khác, MB giữ nguyên: dòng giữ còn');
+  }));
+
+  check('Rà #2689 (3)(8) · HV chuyển sang lớp chi nhánh khác: Nhận Case theo lớp đang học — Head CN mới thấy dòng + chọn được, Head CN cũ 403; hạn theo lớp mới (thường)', thu('2026-11-25', () => {
+    const headMoi = nguoiNhan.headCua(cnKhac.id) as number, headCu = nguoiNhan.headCua(MB) as number;
+    const D = get(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id WHERE r.key = 'teacher' AND ur.status = 'active'
+       AND ur.branch_id = ? AND u.status = 'active' AND u.deleted_at IS NULL ORDER BY ur.user_id LIMIT 1`, cnKhac.id)?.u as number;
+    assert(headMoi && headCu && D && headMoi !== headCu, `có Head hai chi nhánh + GV chi nhánh mới: ${JSON.stringify([headMoi, headCu, D])}`);
+    const Z = (intake.createClass(P.admin, { code: `${cnKhac.code} N140-Z`, branchId: cnKhac.id, kind: 'FOU', isFastTrack: false, startDate: '2026-09-07',
+      startPeriodId: week.ensurePeriod('2026-09-07').id }) as any).id as number;
+    pc(A, X, 'writing');
+    const x = dung({ chu: A, han: '2027-01-30' });
+    conn.prepare(`UPDATE enrollments SET class_id = ? WHERE student_id = ? AND class_id = ?`).run(Z, x.sid, Y);
+    conn.prepare('UPDATE students SET branch_id = ? WHERE id = ?').run(cnKhac.id, x.sid);   // chuyển chi nhánh như thật
+    own.giuVaTha([{ caseId: x.cid, nguoiCu: A, moc: T, nguoiMoi: D }], null);
+    const h = choNhan(x.cid);
+    assert(h?.nguoi_moi === D, `chờ D nhận: ${JSON.stringify(h)}`);
+    assert(h.han_moi === hanXN('2026-11-25', { thuong: true }), `hạn theo lớp mới (thường): ${h.han_moi} · thường ${hanXN('2026-11-25', { thuong: true })} · FT ${hanXN('2026-11-25', { thuong: false })}`);
+    xoaNho();
+    assert((myWork(loadPrincipal(headMoi), { nguoi: 'tat-ca' }).items as any[]).some((it) => it.caseId === x.cid && it.group === 'nhan_case'), 'Công việc Tất cả: Head CN mới thấy dòng Nhận Case');
+    assert(ma(() => nhan(headCu, x.cid, 'dung')) === 403, 'Head CN cũ 403');
+    assert(ma(() => nhan(headMoi, x.cid, 'dung')) === 200, 'Head CN mới 200');
+  }));
+
+  check('Rà #2689 (6) · Bàn giao ngay có Hoàn tác ngắn: Case về giữ ở A (dòng giữ như cũ, không chuông Nhận Case); người khác 409', thu('2026-11-25', () => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const x = dung({ chu: A, han: HAN_CUOI });
+    giuLai(x);
+    const truoc = cho(x.cid);
+    xoaNho(); nhanSvc.banGiaoNgay(P.mbManager, x.cid, { lyDo: 'A nghỉ dài' }); xoaNho();
+    assert(choNhan(x.cid)?.nguoi_moi === B && chuongNhan(x.cid).length === 1, 'bàn giao ngay: chờ B, có chuông');
+    assert(ma(() => nhanSvc.hoanTacBanGiaoNgay(loadPrincipal(B), x.cid)) === 409, 'người khác không hoàn tác');
+    xoaNho(); nhanSvc.hoanTacBanGiaoNgay(P.mbManager, x.cid); xoaNho();
+    const sau = cho(x.cid);
+    assert(!choNhan(x.cid) && sau?.loai === 'cho_chuyen' && sau.han_cu === truoc.han_cu && sau.nguoi_moi === truoc.nguoi_moi && !chuongNhan(x.cid).length && chuCua(x.cid) === A,
+      `Hoàn tác: về giữ A như cũ: ${JSON.stringify([truoc, sau])}`);
   }));
 }

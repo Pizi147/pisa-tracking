@@ -11,11 +11,12 @@ import { chenNhieuDong, db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { CASE_CATEGORY_SKILL, caseDedupKey, caseTopicLabel, hanKyGhiKetQua, hanThemPa, planDueDate, urgencyFromSos } from '../../../shared/domain/index.ts';
-import { writeAudit } from '../platform/audit.ts';
+import { writeAuditLo } from '../platform/audit.ts';
 import { hanXacNhan } from '../../../shared/domain/sosV4.ts';
 import { viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
 import { CHO_DOI_PA, UNCONFIRMED_PRESET } from './sosState.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
+import type { Ctx } from '../permissions.ts';
 /* `closeCasesBySystem` (systemClose.ts) — systemClose ĐĂNG KÝ khi nạp (`datDongKhep`), không import ngược: import thẳng tạo vòng nạp
    hanChuyenLop → systemClose → baoPhTvv → … → metrics (ReferenceError lúc nạp module, DEPLOY-3a). systemClose luôn nạp cùng đường tạo `cho_khep`. */
 type DongKhep = (o: { actorUserId: number | null; studentId: number; reason: LyDoKhep; on: string; caseIds: number[] }) => { closedCaseIds: number[] };
@@ -112,6 +113,18 @@ export function henChuyenCase(ds: readonly { caseId: number; nguoiCu: number; mo
  * N140: Case đang giữ → người giữ (chủ lúc giữ); PA của Case giữ → người giữ. MỘT câu mỗi request (nhớ theo bảng — chỉ `viec_han_lan` + `case_interventions`,
  * không đọc `sos_cases` vì trigger ghi bảng đó). Dùng chung cho người giữ Kết quả PA (`nguoiGiuKetQua`), quyền sửa Case (`suaDuocCase`) và dòng việc Case.
  */
+/**
+ * Rà #2689 (3): ngữ cảnh quyền "Quản lý duyệt Case" (CASE_APPROVE) cho Case giữ / chờ nhận — LỚP EM ĐANG HỌC (ghi danh active / paused mới nhất, cùng lớp chọn
+ * người nhận ở `banGiaoCaseCho`), không lớp của lượt / chi nhánh cũ. Dùng chung: `nhanCase`, `banGiaoNgay`, `giuNguoiKhac`, cờ panel, dòng Nhận Case (/my-work).
+ * Một câu, nhớ theo bảng ghi danh; chỉ gọi khi Case đang giữ / chờ nhận.
+ */
+export function ctxLopNhan(studentId: number | null | undefined): Ctx {
+  if (studentId == null) return {};
+  const lop = nhoTheoBang(['enrollments'], 'n140-lop-nhan:' + studentId, () => (db().prepare(
+    `SELECT class_id FROM enrollments WHERE student_id = ? AND status IN ('active', 'paused') ORDER BY id DESC LIMIT 1`).get(studentId) as any)?.class_id ?? null);
+  return lop != null ? { classId: lop } : { studentId };
+}
+
 export type ChoNhan = { nguoiCu: number; nguoiMoi: number; han: string };
 export function caseDangGiu(): { theoCase: ReadonlyMap<number, number>; theoPa: ReadonlyMap<number, number>;
   /** PR-A2: Case chờ người nhận chọn (`cho_nhan`) — không ai có việc của Case (trừ dòng "Nhận Case" của người nhận); sửa chỉ quyền duyệt Case. */ choNhan: ReadonlyMap<number, ChoNhan>;
@@ -183,7 +196,8 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** 
   const conn = db();
   /* `cu_con_lam` (rà #2683): GV cũ còn làm (tài khoản hoạt động + vai còn hiệu lực ở chi nhánh lớp em — cùng điều kiện `suaDuocCase`); nghỉ / mất vai → coi như xong, thả ngay. */
   const cho = conn.prepare(`SELECT t.*, EXISTS (SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id = u.id WHERE u.id = t.nguoi_cu AND u.status = 'active'
-        AND u.deleted_at IS NULL AND ur.status = 'active' AND (ur.branch_id IS NULL OR ur.branch_id = COALESCE((SELECT c.branch_id FROM classes c WHERE c.id = t.lop), t.cn))) AS cu_con_lam
+        AND u.deleted_at IS NULL AND ur.status = 'active' AND (ur.branch_id IS NULL OR ur.branch_id = COALESCE((SELECT c.branch_id FROM classes c WHERE c.id = t.lop), t.cn))) AS cu_con_lam,
+      (SELECT c.is_fast_track FROM classes c WHERE c.id = t.lop) AS ft_lop
     FROM (SELECT h.id AS hid, h.loai, h.han_cu, h.viec_id AS case_id, h.nguoi_cu, h.ngay, sc.owner_user_id,
         CASE WHEN EXISTS (SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id = u.id WHERE u.id = h.nguoi_moi AND u.status = 'active' AND u.deleted_at IS NULL
                             AND ur.status = 'active') THEN h.nguoi_moi END AS nguoi_chon, sc.status, sc.category, sc.topic, sc.goc_programme_code,
@@ -222,7 +236,7 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** 
     }
     const moi = r.nguoi_chon ?? chuLop(r.lop ?? null, r.category ?? null);   // PTA rà #2475: người nhận chọn tay (còn làm) trước
     if (moi === null || moi === r.owner_user_id) { bo.push(r.hid); if (k && !khoa.has(k)) khoa.set(k, r.case_id); continue; }
-    nhan.push([r.hid, moi, hanXacNhan(homNay, { sosLevel: r.sos_level ?? null, urgency: r.urgency ?? null, thuong: !r.ft }), k]);
+    nhan.push([r.hid, moi, hanXacNhan(homNay, { sosLevel: r.sos_level ?? null, urgency: r.urgency ?? null, thuong: !(r.ft_lop ?? r.ft) }), k]);   // rà #2689 (8): hạn chọn theo lớp em đang học, lớp của lượt khi không lớp
     bao.push([moi, 'case_giao', `Nhận Case ${r.topic ? caseTopicLabel(r.topic, r.goc_programme_code) : 'Case'} · ${r.full_name ?? 'Học viên'} — Tiếp tục hoặc Dừng hẳn`,
       'sos_case', r.case_id, `case_nhan:${r.case_id}:${moi}`, luc]);
     n += 1;
@@ -256,16 +270,18 @@ export function dungLaiKhoa(caseId: number, khoa: string | null | undefined): vo
 
 /**
  * PR-A2: người nhận chọn TIẾP TỤC — chủ Case cũ → `moi`, PA đang chạy chủ cũ thực hiện đi theo (trừ Bổ trợ / Bổ trợ miễn phí — Người dạy giữ, GV-CU-BO-TRO;
- * Tự học không người) + lịch sử `pa_performer`; hạn việc còn mở tính lại từ hôm nay (`datLaiHanKhiChuyenLop`, cả kỳ đã quá hạn trong khoảng chờ) + mốc sổ nghĩa vụ.
+ * `PA_KHONG_THEO_CHU`) + lịch sử `pa_performer`; hạn việc còn mở tính lại từ hôm nay (`datLaiHanKhiChuyenLop`, cả kỳ đã quá hạn trong khoảng chờ) + mốc sổ nghĩa vụ.
  * Trả false khi chủ đã đổi tay (không ghi gì).
  */
+/** PA không đi theo chủ Case khi nhận (`giaoChuCase`): Bổ trợ / Bổ trợ miễn phí — Người dạy giữ (GV-CU-BO-TRO). Tự học thường không người; có người (= chủ cũ) thì đi theo chủ. */
+export const PA_KHONG_THEO_CHU: ReadonlySet<string> = new Set(['bo_tro', 'bo_tro_mien_phi']);
 export function giaoChuCase(caseId: number, cu: number, moi: number, boi: number | null, luc = nowIso()): boolean {
   const conn = db();
   if (conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ? AND owner_user_id = ?').run(moi, luc, caseId, cu).changes !== 1) return false;
   conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'owner_user_id', ?, ?, ?, ?)`)
     .run(caseId, String(cu), String(moi), boi, luc);
   const pas = conn.prepare(`UPDATE case_interventions SET performer_user_id = ?, performer_name = NULL, updated_at = ? WHERE case_id = ? AND performer_user_id = ?
-      AND status IN ('planned', 'started') AND kind NOT IN ('bo_tro', 'bo_tro_mien_phi', 'self_study') RETURNING id`).all(moi, luc, caseId, cu) as any[];
+      AND status IN ('planned', 'started') AND kind NOT IN (SELECT value FROM json_each(?)) RETURNING id`).all(moi, luc, caseId, cu, JSON.stringify([...PA_KHONG_THEO_CHU])) as any[];
   if (pas.length) {   // rà #2683: tên đọc một lần, lịch sử PA một câu
     const ten = new Map((conn.prepare('SELECT id, full_name FROM users WHERE id IN (?, ?)').all(cu, moi) as any[]).map((u) => [u.id as number, u.full_name as string]));
     const tCu = ten.get(cu) ?? '—', tMoi = ten.get(moi) ?? '—';
@@ -290,22 +306,27 @@ export function giuVaTha(ds: Parameters<typeof henChuyenCase>[0], boi: number | 
  * mà người đó là chủ và lại là chủ theo lớp em đang học (`chuTheoLop` — cùng lớp / chi nhánh, phân công còn) → bỏ dòng giữ, Case + PA + việc về lại họ (Head thôi làm thay;
  * kết quả Head đã ghi giữ người ghi). Case giữ vì chuyển lớp (chủ theo lớp là GV khác) không đụng. Nhật ký mỗi Case. Không bước thêm. Trả số Case.
  */
-export function veLaiNguoiCu(userId: number, boi: number | null, luc = nowIso()): number {
+export function veLaiNguoiCu(userId: number, boi: number | null, luc = nowIso(), o: { /** rà #2689 (2): chỉ Case của HV thuộc các chi nhánh vừa cấp lại vai */ chiNhanhIds?: readonly number[] } = {}): number {
   const conn = db();
-  let n = 0;
-  const ds = conn.prepare(`SELECT h.id, h.loai, h.viec_id, h.han_cu, sc.category,
+  const cn = o.chiNhanhIds ? new Set(o.chiNhanhIds) : null;
+  if (cn && !cn.size) return 0;
+  const ds = (conn.prepare(`SELECT t.*, COALESCE((SELECT c.branch_id FROM classes c WHERE c.id = t.lop), t.cn_hv) AS cn FROM (SELECT h.id, h.loai, h.viec_id, h.han_cu, sc.category,
+        s.branch_id AS cn_hv,
         (SELECT e.class_id FROM enrollments e WHERE e.student_id = COALESCE(sc.student_id, a.student_id) AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1) AS lop
-      FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
-     WHERE h.loai IN ('cho_chuyen', 'cho_nhan') AND h.nguoi_cu = ?1 AND sc.owner_user_id = ?1 AND sc.status != 'done'`).all(userId) as any[];
+      FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id LEFT JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
+     WHERE h.loai IN ('cho_chuyen', 'cho_nhan') AND h.nguoi_cu = ?1 AND sc.owner_user_id = ?1 AND sc.status != 'done') t`).all(userId) as any[])
+    .filter((r) => !cn || cn.has(r.cn));
+  if (!ds.length) return 0;
   const chuLop = chuTheoLopLo(ds.map((r) => r.lop));
-  for (const r of ds) {
-    if (chuLop(r.lop ?? null, r.category ?? null) !== userId) continue;
-    conn.prepare('DELETE FROM viec_han_lan WHERE id = ?').run(r.id);
-    dungLaiKhoa(r.viec_id, r.han_cu);
-    writeAudit({ actorUserId: boi, action: 'case.ve_lai_nguoi_cu', entityType: 'sos_case', entityId: r.viec_id, before: { loai: r.loai }, after: { owner: userId, _nguon: 'cấp lại vai' } });
-    n += 1;
-  }
-  return n;
+  const ve = ds.filter((r) => chuLop(r.lop ?? null, r.category ?? null) === userId);
+  if (!ve.length) return 0;
+  /* rà #2689 (5)(7): theo lô — bỏ dòng giữ / chờ nhận, chuông "Nhận Case" của các Case đó, dựng lại khoá, nhật ký */
+  conn.prepare('DELETE FROM viec_han_lan WHERE id IN (SELECT value FROM json_each(?))').run(JSON.stringify(ve.map((r) => r.id)));
+  const caseIds = JSON.stringify(ve.map((r) => r.viec_id));
+  conn.prepare(`DELETE FROM notifications WHERE entity_type = 'sos_case' AND entity_id IN (SELECT value FROM json_each(?)) AND dedup_key LIKE 'case_nhan:' || entity_id || ':%'`).run(caseIds);
+  dungLaiKhoaLo(ve.filter((r) => r.han_cu).map((r) => [r.han_cu as string, r.viec_id as number]));
+  writeAuditLo(ve.map((r) => ({ actorUserId: boi, action: 'case.ve_lai_nguoi_cu', entityType: 'sos_case', entityId: r.viec_id, before: { loai: r.loai }, after: { owner: userId, _nguon: 'cấp lại vai' } })));
+  return ve.length;
 }
 
 /**

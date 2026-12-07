@@ -3,7 +3,8 @@ import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { t } from '@shared/i18n/index.ts';
+import { dich, dichDu, t } from '@shared/i18n/index.ts';
+import { INTERVENTION_KIND_LABEL } from '@shared/domain/index.ts';
 import type { CaseDetail } from './CasePanel.tsx';
 
 /** `GET /cases/:id` → `banGiao` (máy chủ `caseDetail`, N140 PR-A2). */
@@ -66,19 +67,24 @@ export function KhoiBanGiao({ data, toi, onDoi }: { data: CaseDetail; toi: numbe
         <span className="min-w-0 flex-1">{dong}</span>
         {bg.coTheBanGiaoNgay && !mo && <button type="button" className="link-nho min-h-[44px] sm:min-h-0" onClick={() => setMo(true)}>{t('Bàn giao ngay…')}</button>}
         {mo && <div className="basis-full">{oLyDo(t('Lý do bàn giao ngay'), true, t('Bàn giao ngay'),
-          () => void gui('ban-giao-ngay', { lyDo: lyDo.trim() }, t('Đã bàn giao — chờ người nhận chọn')))}</div>}
+          () => void gui('ban-giao-ngay', { lyDo: lyDo.trim() }, t('Đã bàn giao — chờ người nhận chọn'), 'ban-giao-ngay/hoan-tac'))}</div>}
         {baoLoi}
       </div>
     );
   }
 
   const cu = bg.nguoiCu ?? '—';
+  /* PTA 07/12: Dừng hẳn huỷ MỌI PA đang chạy (cả PA Bổ trợ GV khác giữ) — hộp nêu đúng PA + người giữ; Hoàn tác khôi phục cả PA. */
+  const paHuy = (data.interventions ?? []).filter((x: any) => x.status === 'planned' || x.status === 'started')
+    .map((x: any) => [dichDu(x.description) || dich(INTERVENTION_KIND_LABEL[x.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? x.kind), x.performer].filter(Boolean).join(' · '));
   const han = ngan(bg.han);
   if (!bg.coTheChon) return <p className="bao-chi-xem m-0 mt-4">{t('Chờ {ten} nhận Case từ {cu} · hạn {ngay}', { ten: bg.nguoiNhan ?? '—', cu, ngay: han })}</p>;
   return (
     <div className="mt-4 flex flex-col gap-2 rounded-lg border p-3" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}>
       <span className="text-[13px] font-semibold">{bg.laNguoiNhan ? t('Nhận Case từ {cu} · hạn {ngay}', { cu, ngay: han })
         : t('{ten} nhận Case từ {cu} · hạn {ngay}', { ten: bg.nguoiNhan ?? '—', cu, ngay: han })}</span>
+      {mo && paHuy.length > 0 && <div className="text-[13px] text-slate-200">{t('PA đang chạy sẽ huỷ:')}
+        <ul className="m-0 mt-1 grid gap-0.5 pl-5">{paHuy.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
       {mo ? oLyDo(t('Lý do dừng (không bắt buộc)'), false, t('Dừng hẳn Case'),
         () => void gui('nhan', { chon: 'dung', lyDo: lyDo.trim() || undefined }, t('Đã dừng Case'), 'nhan/hoan-tac'), 'btn-danger') : (
         <span className="flex flex-wrap items-center gap-2">

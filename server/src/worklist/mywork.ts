@@ -2197,14 +2197,14 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     for (const c of !co('nhan_case') || !ids.length ? [] : db().prepare(`SELECT sc.id, sc.topic, COALESCE(sc.student_id, a.student_id) AS sid, s.full_name,
         u.full_name AS ten_cu, cl.id AS lop, cl.code, cl.branch_id FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id
         LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id LEFT JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
-        LEFT JOIN users u ON u.id = h.nguoi_cu LEFT JOIN enrollments cur ON cur.student_id = s.id AND cur.status = 'active' LEFT JOIN classes cl ON cl.id = cur.class_id
+        LEFT JOIN users u ON u.id = h.nguoi_cu LEFT JOIN enrollments cur ON cur.student_id = s.id AND cur.status IN ('active', 'paused') LEFT JOIN classes cl ON cl.id = cur.class_id
        WHERE h.loai = 'cho_nhan' AND sc.status != 'done' AND h.viec_id IN (SELECT value FROM json_each(?)) ORDER BY sc.id, cur.id DESC`).all(JSON.stringify(ids)) as any[]) {
       if (da.has(c.id)) continue;
       da.add(c.id);
       const x = choNhan.get(c.id)!;
       const mine = x.nguoiMoi === p.userId;
-      /* chi nhánh lớp em đang học đã đọc sẵn — không tra chi nhánh theo em (một câu mỗi Case) */
-      if (!mine && !can(p, PERMISSIONS.CASE_APPROVE, c.branch_id != null ? { branchId: c.branch_id } : { studentId: c.sid })) continue;
+      /* lớp em đang học (active / paused mới nhất — cùng `ctxLopNhan` của `nhanCase`, rà #2689 (3)) đã đọc sẵn — không tra theo em (một câu mỗi Case) */
+      if (!mine && !can(p, PERMISSIONS.CASE_APPROVE, c.lop != null ? { classId: c.lop } : { studentId: c.sid })) continue;
       if (f.branchId && c.branch_id !== f.branchId) continue;
       const kn = c.topic ? caseTopicLabel(c.topic, ctCua(c.lop)) : 'Case';
       items.push({
