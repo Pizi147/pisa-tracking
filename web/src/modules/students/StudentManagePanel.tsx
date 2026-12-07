@@ -611,7 +611,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
                 {(thuong ? (['l', 'r', 'g', 's'] as const) : (['l', 'r', 'w1', 'w2', 's', 'g'] as const)).map((k) => k === 'g' ? (
                   <label key={k} className="flex items-center gap-1 text-xs text-slate-400">
                     Grammar
-                    <input className="field w-20" maxLength={20} aria-label={`${t('Điểm đầu vào')} Grammar`} placeholder="35/50"
+                    <input className="field w-20" maxLength={20} aria-label={`${t('Điểm đầu vào')} Grammar`}
                       value={grammar} onChange={(e) => sua(setGrammar)(e.target.value)} />
                   </label>
                 ) : (

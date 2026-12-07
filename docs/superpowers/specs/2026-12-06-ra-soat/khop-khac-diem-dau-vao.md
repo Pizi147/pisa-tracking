@@ -40,4 +40,32 @@ Không mất thao tác. [XM-W gộp] Sửa thông tin không còn ô sửa W g�
 
 ## Ảnh cặp
 
-(điền khi chụp)
+`docs/anh/diem-dau-vao/` — trái TRƯỚC (gốc nhánh 77c6948 ≈ main về phần này) | phải SAU (#2699), mỗi màn `-1440` (tối) + `-375` (sáng); `-duoi` = cùng panel cuộn tới cuối.
+Dữ liệu thử (seed demo): HV #6 Chu Minh Hiếu (MB FT 102) L 6 · R 6 · W1 5 · W2 6 · S 6 · Grammar 35/50 (trước: W 5.5); HV #8 Đỗ Gia Bảo (MB FOU 12) L 4.5 · R 5 · Grammar 35/50 · S 5 (trước: không nhập được);
+bản chụp tổng kết lộ trình 40 (FT) / 45 (lớp thường) điền tay cùng số.
+
+| Ảnh | Màn | Khác thấy được |
+|---|---|---|
+| `lop4-them-hv` | Thêm HV · lưới FT | + W1 · W2 · Grammar; **vừa 1440, không cuộn ngang** (đo: bảng 1399 / vùng 1399) |
+| `lop6-them-hv` | Thêm HV · lưới lớp thường | + L · R · Grammar · S |
+| `lop4-sua-hv` (+ `-duoi`) | Sửa thông tin · FT | Điểm đầu vào L R W1 W2 S + Grammar, Overall tính |
+| `lop6-sua-hv` (+ `-duoi`) | Sửa thông tin · lớp thường | MỚI khối L R Grammar S |
+| `lop4-sua`, `lop6-sua` | Sửa thông tin cả lớp | không đổi (đối chứng) |
+| `lop4-dong` | Hồ sơ lớp FT · dòng mở | dòng Đầu vào tách W1 5.0 / W2 6.0 (trước: W 5.5 gộp hai ô) |
+| `lop6-dong` | Bảng lớp thường · dòng mở | MỚI dòng Đầu vào 4.5 · 5.0 · 35/50 · 5.0 (Grammar ở cột G+V) |
+| `lop6-bang` | Bảng lớp thường · đóng | không đổi (đối chứng) |
+| `hv6` | Hồ sơ HV | không đổi (XM-3) |
+| `tong-ket-ft` | Ngăn Tổng kết FT | Đầu vào W1 / W2 tách + "Grammar 35/50" |
+| `tong-ket-thuong` | Ngăn Tổng kết lớp thường | "Đầu vào L 4.5 · R 5.0 · Grammar 35/50 · S 5.0" (trước: 5.0) |
+| `hv-xuat-ds` (+ `-duoi` 375) | Ngăn Xuất danh sách HV | + ô cột "Đầu vào OVR · L · R · W1 · W2 · S · Grammar" (một dòng; cột W gộp vẫn xuất) |
+
+Sửa khi chụp: lưới FT ở 1440 cuộn ngang 121 px và "Grammar" bị cắt → tiêu đề đệm 6 px như ô nhập, ô band 32 (đệm 2 px, ô nhập vẫn 28), Họ tên 108 · Email 92 · Overall 60 · Dự kiến thi 80 · Đã thi tới MT 96 · Trạng thái 80 (16cc53f0b).
+Nhãn cột Xuất danh sách xuống hai dòng → bỏ "W" khỏi nhãn (d38aa2c2a).
+
+## Rà impeccable (critique + audit, gọn)
+
+- Không P0 / P1.
+- P2 (có sẵn từ trước, ngoài phạm vi): ô Lộ trình lưới Thêm HV hiện "LT:" bị cắt ở 1440.
+- P2: Sửa thông tin lớp thường 375 — ô S xuống dòng sau Grammar (vẫn đúng thứ tự L R Grammar S, đọc được).
+- P2: Tổng kết lớp thường 1440 — dòng thông tin dài hơn nên "Thời gian" xuống dòng thứ hai (đọc được).
+- a11y: ô mới có `aria-label` "<cột> dòng n"; Grammar `maxLength` 20; ô số `inputMode=decimal`; trạng thái không chỉ bằng màu (không đổi).
