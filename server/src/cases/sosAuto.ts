@@ -731,9 +731,9 @@ function xacNhanPaQuyCheGoc(p: Principal, interventionId: number, input: VaoXacN
   if (iv.case_status === 'done') throw badRequest('Case đã đóng — không còn xác nhận PA được.');
   if (iv.confirmed_at || iv.status !== 'planned') throw badRequest('PA này đã được xác nhận rồi.');
   const stCase = sosCaseState(iv.case_id);
-  /* OV-12c: nguyên nhân Case MT = nhận xét của ô — Case MT chưa có mô tả thì Mô tả Case trước. N128 (chủ SP 02/12): Mô tả Case chỉ chặn XÁC NHẬN PA, KHÔNG chặn
-     ghi kết quả PA quy chế máy tạo — đường ghi kết quả lần đầu (xác nhận ngầm, `nguon: 'ghi_ket_qua'`) của Case MT bỏ qua bước này (Progress vẫn cần Xác nhận Case). */
-  if (!stCase.hasCause && !(o.nguon === 'ghi_ket_qua' && stCase.laMt)) throw badRequest(stCase.laMt ? 'Case chưa có mô tả — ghi Mô tả Case trước, rồi mới xác nhận PA.' : 'Xác nhận Case trước, rồi mới xác nhận PA.');
+  /* OV-12c: nguyên nhân Case MT = nhận xét của ô — Case MT chưa có mô tả thì Mô tả Case trước. L50 (chủ SP 07/12, thay N128): mọi đường, cả
+     ghi kết quả lần đầu (xác nhận ngầm), đều cần Case đủ — `updateResult` chặn trước. */
+  if (!stCase.hasCause) throw badRequest(stCase.laMt ? 'Case chưa có mô tả — ghi Mô tả Case trước, rồi mới xác nhận PA.' : 'Xác nhận Case trước, rồi mới xác nhận PA.');
   const rutKtd = !!stCase.choDuyetKhongTheoDoi;   // RKC-2b: như Xác nhận Case
   if (rutKtd) canXacNhan(CAU_RUT_KTD, undefined, NUT_RUT_KTD);
   /* PR-S4F #9 (Q28-5): mô tả phải do người xác nhận gửi lên — không lấy mô tả máy gán thay (xác nhận "nguyên văn" thì gửi lại đúng chữ đó). */

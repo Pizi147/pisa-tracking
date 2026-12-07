@@ -35,8 +35,8 @@ onInvalidate((prefix) => {
  */
 export const MOI_MY_WORK_MS = 5 * 60_000;
 /* CP-MO-APP: `/yeu-cau/dem` (số "Chờ bạn duyệt" của badge) cùng nhịp 5 phút — mọi nơi gắn lại (Công việc, Tổng quan) dùng bản đã nạp; ghi liên quan thì `invalidate('/yeu-cau')` xoá bản. */
-/* VX-WEB: mục "Vừa xong" (`/my-work/vua-xong`, chỉ gọi khi mở) — mở / gập lại trong 5 phút dùng bản đã tải; lưu việc (`invalidate('/my-work')`) xoá bản. */
-const laMyWork = (path: string) => path === '/my-work' || path.startsWith('/my-work?') || path.startsWith('/my-work/vua-xong') || path === '/yeu-cau/dem' || path.startsWith('/yeu-cau/dem?');
+/* VX-WEB: mục "Vừa xong" (`/my-work/vua-xong`; N142 Đã hoàn thành `/my-work/da-xong`, chỉ gọi khi mở) — mở / gập lại trong 5 phút dùng bản đã tải; lưu việc (`invalidate('/my-work')`) xoá bản. */
+const laMyWork = (path: string) => path === '/my-work' || path.startsWith('/my-work?') || path.startsWith('/my-work/vua-xong') || path.startsWith('/my-work/da-xong') || path === '/yeu-cau/dem' || path.startsWith('/yeu-cau/dem?');
 /* CP-HO-SO-HV: hồ sơ HV (`/students/:id[?…]` + `y-thuc` + `bai-tren-lop` — ba request mở hồ sơ) dùng lại 60 s — nhưng KHÔNG nếu có lần ghi nào xong sau lúc bản bắt đầu tải (ghi nơi khác không `invalidate` hồ sơ cũng không để lại bản cũ). */
 const HO_SO_HV_MS = 60_000;
 const laHoSoHv = (path: string) => /^\/students\/\d+(\/y-thuc|\/bai-tren-lop)?(\?|$)/.test(path);

@@ -83,6 +83,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
     <li key="xem" className="xem"><button type="button" aria-expanded={false} onClick={() => setHetGap(true)}>
       {t('Xem {n} bước đã xong', { n: gap.length })}<svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth={1.6}><path d="M3 4.5L6 7.5 9 4.5" /></svg></button></li>,
   );
+  const trongTieuDe = new Set(tuyen.tieuDe.split(' · '));
   hien.forEach((b, i) => {
     /* Song song (`cungLuc`): dòng nhãn "Cùng lúc · n bước" trước dải bước cùng lúc, các bước đó thụt như bước con. */
     if (b.cungLuc && !hien[i - 1]?.cungLuc) {
@@ -108,7 +109,8 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng }: PropTuyen & { tuyen: 
     /* KC-3 (N126 ③): nhãn bậc ngắn ở bước Tuyến — "Report 1" → "RP1" (`bacNgan`, cùng hàm dòng Công việc). */
     const tenB = bacNgan(b.ten);
     const [tenChinh, ...tenPhu] = tenB.split(' · ');
-    const chiTiet = cho || b.trangThai === 'tam_dung' ? null : (b.chiTiet ? bacNgan(b.chiTiet) : null) ?? (tenPhu.join(' · ') || null);
+    /* L14 (chủ SP 07/12 ảnh 2, 3): cột giữa chỉ quyết định / kết quả mới ("đề xuất WL3", "Đã duyệt", "RP1") — bỏ phần tên lặp tên tuyến ("Phối hợp SOS · MT2"). */
+    const chiTiet = cho || b.trangThai === 'tam_dung' ? null : (b.chiTiet ? bacNgan(b.chiTiet) : null) ?? (tenPhu.filter((x) => !trongTieuDe.has(x)).join(' · ') || null);
     dong.push(
       /* Cả dòng bấm được nhờ lớp phủ `::after` của nút ˅ (`.tb-mo`) — không gắn click lên <li>. */
       <li key={b.khoa} className={`tb ${LOP[b.trangThai]}${con ? ' con' : ''}`} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>

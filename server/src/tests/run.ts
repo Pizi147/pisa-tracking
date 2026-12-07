@@ -225,6 +225,7 @@ const { demoToday } = await import('../demoConfig.ts');
 const { addDays } = await import('../util.ts');
 
 runSeed();
+cases.kyGhi.chan = false;   // N151: phép kiểm cũ ghi KQ ngay sau khi tạo PA — chặn kỳ chỉ kiểm ở N151 (prHoanTacXn), bật lại tại chỗ
 /* CN-1: chụp DB gốc NGAY sau seed, trước mọi ghi (giống nhau ở mọi nhóm) — tệp `DOC_LAP` chạy trên bản chép của nó. */
 const { chupDbGoc, moBanGoc, chiaThamLam, nhomCuaTep: nhomCuaTepGoc } = await import('./dbGoc.ts');
 nhomCuaTep = nhomCuaTepGoc;
@@ -9762,6 +9763,8 @@ await runTenChiSoTests({ check, assert });
 // ==================================================================== R1-NO-CU (đổi người phụ trách Case — D17)
 const { runR1NoCuTests } = bocTep('r1NoCu', await import('./r1NoCu.tests.ts'));
 await runR1NoCuTests({ check, assert, conn, P, classId } as any);
+const { runGhiDeTests } = bocTep('ghiDe', await import('./ghiDe.tests.ts'));
+await runGhiDeTests({ check, assert, conn, P, classId } as any);
 // ==================================================================== UI-CHART-D (dữ liệu chỉ đọc cho chart D: điểm W1 / W2 + nhận xét MT mọi lượt, thi thật)
 const { runUiChartDTests } = bocTep('uiChartD', await import('./uiChartD.tests.ts'));
 await runUiChartDTests({ check, assert, conn, P } as any);

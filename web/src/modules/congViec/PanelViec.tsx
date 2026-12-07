@@ -169,7 +169,8 @@ function PanelBoSungHoSo({ emIds, lop, ten, thieu, onDong, onDaLam }: { emIds: r
       tiep={{ stt: i + 1, tong: ds.length, conLai: i + 1 < ds.length, boQua: tiep,
         chiThieu: { tieuDe: t('Bổ sung hồ sơ · {n} HV', { n: ds.length }), ngCanh: [...dsLop, dsThieu.join(' · ')].filter(Boolean).join(' · '), dsHv } }}
       /* Panel Sửa thông tin gọi onDone() rồi onClose() sau khi lưu — onClose ngay sau onDone không phải "người dùng đóng". */
-      onDone={() => { daLuu.current = true; setXong((x) => [...x, ds[i]]); onDaLam(); tiep(); }}
+      /* L20 (chủ SP 07/12): lưu HV cuối không tự đóng panel — panel giữ, HV có ✓; "Bỏ qua ›" ở HV cuối vẫn đóng như cũ. */
+      onDone={() => { daLuu.current = true; setXong((x) => [...x, ds[i]]); onDaLam(); if (i + 1 < ds.length) setI(i + 1); }}
       onClose={() => { if (daLuu.current) { daLuu.current = false; return; } onDong(); }} />
     </BocThan>
   );

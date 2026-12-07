@@ -419,7 +419,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       const tenB = coVai(ten, (giuGvcn(x) as { vaiTen?: string }).vaiTen, true);   // CV-M1 (PTA 02/12): tên do Quản trị đặt — thêm vai người giữ
       t.buoc.push(x.status === 'pending'
         /* PR-B (rà #2505 (1)): Meeting CX/GĐCN chờ = KHUNG (không là việc GVCN, không hạn) — tự xong khi Kết quả meeting xong; hai phần Meeting là bước con. */
-        ? laMeetingCx(x.kind) ? buoc({ khoa, ten, trangThai: 'dang', chiTiet: 'xong khi có Kết quả meeting', cungLuc: song, viec: vx })
+        ? laMeetingCx(x.kind) ? buoc({ khoa, ten, trangThai: 'dang', cungLuc: song, viec: vx })   /* L14 (chủ SP 07/12 ảnh 2): bỏ câu điều kiện "xong khi có Kết quả meeting" */
           : buoc({ khoa, ten: tenB, trangThai: 'dang', ...giuGvcn(x), han: hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null), cungLuc: song, viec: vx })
         : x.status === 'done'
           ? buoc({ khoa, ten: tenB, trangThai: 'xong', chiTiet: x.performed_by ? null : x.thuc_ten ?? null, nguoi: x.thuc_ten ?? null, ngay: x.performed_on, ids: lam, lam, cungLuc: song, nd: x.note ?? null, viec: vx })
