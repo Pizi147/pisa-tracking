@@ -225,6 +225,7 @@ const { demoToday } = await import('../demoConfig.ts');
 const { addDays } = await import('../util.ts');
 
 runSeed();
+cases.kyGhi.chan = false;   // N151: phép kiểm cũ ghi KQ ngay sau khi tạo PA — chặn kỳ chỉ kiểm ở N151 (prHoanTacXn), bật lại tại chỗ
 /* CN-1: chụp DB gốc NGAY sau seed, trước mọi ghi (giống nhau ở mọi nhóm) — tệp `DOC_LAP` chạy trên bản chép của nó. */
 const { chupDbGoc, moBanGoc, chiaThamLam, nhomCuaTep: nhomCuaTepGoc } = await import('./dbGoc.ts');
 nhomCuaTep = nhomCuaTepGoc;

@@ -162,7 +162,7 @@ export function buildUxDemo(conn: any, adminId: number): { tvv: number; soHvTvv:
           hinhThuc: 'offline', chuanBi: !b.khong, taiLieu: true, feedbackGv: !b.khong, danhGia: b.danhGia,
           ...(b.khong ? { nhanXetTutor: 'Đến muộn, chưa gửi nhận xét cho GV.' } : {}),
         })),
-      } as any);
+      } as any, { boQuaKy: true } /* N151: lần ghi mẫu coi như đã tới kỳ */);
       const f = (conn.prepare('SELECT MAX(id) AS id FROM case_followups WHERE intervention_id = ?').get(iv) as any).id as number;
       conn.prepare('UPDATE case_followups SET created_at = ? WHERE id = ?').run(`${ngay}T10:00:00.000Z`, f);
       conn.prepare('UPDATE case_followup_buoi SET ghi_luc = ? WHERE followup_id = ?').run(`${ngay}T10:00:00.000Z`, f);
