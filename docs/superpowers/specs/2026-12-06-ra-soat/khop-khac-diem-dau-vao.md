@@ -76,8 +76,24 @@ Nhãn cột Xuất danh sách xuống hai dòng → bỏ "W" khỏi nhãn (d38aa
 |---|---|---|
 | ① FT và lớp thường như bị tráo ô đầu vào | KHÔNG tráo: lop4 = MB FT 102 (FT) có Overall · L · R · W1 · W2 · W · S · Grammar; lop6 = MB FOU 12 (lớp thường) có L · R · Grammar · S (Grammar ở chỗ W, N144). Ảnh "trước" lop4-them-hv là trang lớp (gốc cũ chưa bấm được "+ Học viên") nên dễ hiểu nhầm. | Nhãn ảnh ghép ghi rõ "FT" / "lớp thường". |
 | ② Sửa thông tin cả lớp ở lớp thường không điền được đầu vào | Đúng: panel chỉ có một ô Overall (FT). | Lớp thường: 4 cột "Đầu vào L / R / Grammar / S" (`suaCaLop.ts` ô dvL · dvR · dvGrammar · dvS, kiểm bằng `docDauVao` / `docGrammar`; lộ trình FT gửi các ô này → lỗi). Ô không gửi giữ giá trị cũ. Phép kiểm SL-1 (9b). |
-| ② (phần môn học) | Môn chỉ FT (N22 ④ / N13, N155: môn = môn của chương trình). | [XM] chưa làm — chờ PTA / chủ SP chốt. |
+| ② (phần môn học) | Môn chỉ FT (N22 ④ / N13). | N155 (chủ SP chốt 08/12) — xem mục dưới. |
 | ③ Dòng Thi thật hồ sơ HV chỉ có Target | Chưa có KQ thì vẽ một ô gộp trống. | Từng ô L · R · W · S · OVR, chưa có = "–"; nhập dở hiện ô đã có (`IeltsAttempts`). Phép kiểm DV-9. |
+
+## N155 — môn đăng ký lớp thường (chủ SP 08/12, nhánh `claude/n155-mon-lop-thuong`)
+
+Môn = môn của chương trình (cùng danh sách, thứ tự với Progress / Final Test; FOU: L · R · G+V · P). Mặc định đủ môn; HV cũ chưa có môn = đủ môn.
+
+| Thao tác | Trước | Sau |
+|---|---|---|
+| Sửa 1 HV lớp thường | không có Môn học | ô Môn học (NutMon theo môn chương trình), dưới Target |
+| Sửa thông tin cả lớp thường | không có cột Môn | cột Môn học + "Áp cho n HV" trên thanh chọn; cột rộng theo số môn |
+| Hồ sơ HV lớp thường | — | đầu hồ sơ hiện "Môn học" khi bỏ bớt môn |
+| Thêm HV (FT + lớp thường) | không có ô Môn, mặc định đủ môn | ô "Môn học" của CẢ LÔ ở đầu panel cạnh Tuần bắt đầu (FT L · R · W1 · W2 · S; lớp thường môn chương trình), mặc định đủ; đổi riêng từng em ở Sửa thông tin. Không làm cột từng dòng: lưới FT 1440 đang vừa khít, thêm cột ~220 px sẽ cuộn ngang |
+| Bỏ môn | — | như FT: bài chưa thi rời đợt; bài ĐÃ CHẤM giữ điểm nhưng ra khỏi kết quả + SOS (FT D7); bật lại trả về; bàn giao chuyển lớp lọc môn (`monBanGiao` chung, lộ trình lúc ra lệnh) |
+
+Ảnh cặp (#2699 | #2738, `docs/anh/diem-dau-vao/n155/`): `lop4-them-hv`, `lop6-them-hv`, `lop6-sua`, `lop6-sua-hv` (+ `-duoi`), `hv8`; 1440 + 375. Phép kiểm MDK-N155, MDK-N155b; MDK-3d đổi (lớp thường gửi khoá FT → "không hợp lệ").
+
+- Hai giới hạn cũ (bàn giao, SOS bài đã chấm) đã làm theo FT (PTA 08/12).
 
 ## Chủ SP duyệt #2699 + #2738 trừ 2 điểm (08/12)
 

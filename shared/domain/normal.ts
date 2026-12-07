@@ -241,8 +241,10 @@ export function kyNangPhuTrach(ct: string | null | undefined, o: string): readon
 export function monBanGiao(ct: string | null | undefined, boMon: readonly string[], monDangKy?: MonVao): string[] {
   const ds = boMon.flatMap((m) => kyNangPhuTrach(ct, m));
   const c = programmeOf(ct);
-  if (monDangKy == null || (c && c !== 'FT')) return ds;
-  const hoc = chuanMon(monDangKy) as ReadonlySet<string>;
+  if (monDangKy == null) return ds;
+  /* N155: lớp thường lọc theo môn chương trình (`chuanMonCt`); môn đăng ký không đọc được (lộ trình khác loại) → đủ môn, không bớt nhầm. */
+  let hoc: ReadonlySet<string>;
+  try { hoc = c && c !== 'FT' ? chuanMonCt(monDangKy, boMon) : chuanMon(monDangKy) as ReadonlySet<string>; } catch { return ds; }
   return ds.filter((m) => hoc.has(m));
 }
 /** Hai khung: Fast Track (band) và Lớp thường (tỷ lệ). */
@@ -401,4 +403,29 @@ export function caseHeadline(c: {
     : ratio ? t('{where}: {x} môn chưa đạt', { where, x: level >= 3 ? t('từ 3') : level })
     : t('{where}: {level} kỹ năng dưới kỳ vọng', { where, level });
   return written ? `${derived} — ${written}` : derived;
+}
+
+/*
+ * N155 (chủ SP 08/12): MÔN ĐĂNG KÝ của lộ trình LỚP THƯỜNG — môn = môn của chương trình (`boMonLich`, khoá như Progress / Final Test: "listening",
+ * "writing" = G+V ở FOU…). `mon_dang_ky` = JSON mảng con theo thứ tự chương trình; NULL = chọn hết (mặc định, HV cũ không cần nhập lại).
+ */
+export function chuanMonCt(mon: MonVao, boMon: readonly string[]): Set<string> {
+  if (mon == null || mon === '') return new Set(boMon);
+  let ds: unknown = mon;
+  if (typeof mon === 'string') { try { ds = JSON.parse(mon); } catch { throw new Error(t('Môn học không hợp lệ.')); } }
+  if (!Array.isArray(ds)) throw new Error(t('Môn học không hợp lệ.'));
+  if (!ds.length) throw new Error(t('Chọn ít nhất một môn.'));
+  for (const k of ds) if (!boMon.includes(k as string)) throw new Error(t('Môn học không hợp lệ: {mon}.', { mon: String(k) }));
+  return new Set(ds as string[]);
+}
+/** Giá trị lưu DB: đủ môn → NULL. */
+export function luuMonCt(mon: MonVao, boMon: readonly string[]): string | null {
+  const s = chuanMonCt(mon, boMon);
+  return boMon.every((k) => s.has(k)) ? null : JSON.stringify(boMon.filter((k) => s.has(k)));
+}
+/** "L · G+V"; đủ môn → "Đủ môn". Dữ liệu hỏng → "Đủ môn" (không bớt môn nhầm). */
+export function chuMonCt(mon: MonVao, boMon: readonly string[], ct: string | null | undefined): string {
+  let s: Set<string>;
+  try { s = chuanMonCt(mon, boMon); } catch { return t('Đủ môn'); }
+  return boMon.every((k) => s.has(k)) ? t('Đủ môn') : boMon.filter((k) => s.has(k)).map((k) => tenMonNgan(ct, k)).join(' · ');
 }

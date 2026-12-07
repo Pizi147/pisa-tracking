@@ -3,13 +3,14 @@ import {
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PERMISSIONS, PROGRAMME_TEMPLATES, chuanHoaMaLop, ghepMaLop, khoaMaLopSql, kiemSoLop,
   moRongPhanCong, programmeOf, laLienTuc, type ProgrammeCode, TOI_DA_DONG_TAO_LOP, type LoiDong, type Route, type SlotPhanCong,
   NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, docDongDan, docEmail, docNgayNhap, laDongTieuDe, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, tuanHocCuaMt, tuanLich, type CachDoc, type VanDeNhap,
-  docTargetKyThi, kyThiCuaChuongTrinh, ROUTE_KHAC,
+  docTargetKyThi, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, tenMonNgan,
 } from '../../../shared/domain/index.ts';
+import { boMonThuong, docMon, duocDoiMon } from '../fasttrack/monDangKy.ts';
 import { demoToday } from '../demoConfig.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong } from './classes.ts';
 import { allProgrammes, mocChupVaoLop, programmeByCode, taoBaiThuongMacDinh } from '../normal/regular.ts';
 import { activeRouteCodes } from '../platform/sysconfig.ts';
-import { HttpError, addDays, badRequest, conflict, isIsoDate, kiemKieuO, normalizeName, notFound, nowIso, padCode, loi as loiHttp } from '../util.ts';
+import { HttpError, addDays, badRequest, conflict, forbidden, isIsoDate, kiemKieuO, normalizeName, notFound, nowIso, padCode, loi as loiHttp } from '../util.ts';
 import { xoaHocVien } from '../students/xoaHocVien.ts';
 import { HOAN_TAC_PHUT } from '../platform/ghiDao.ts';
 import { can, require_, type Principal } from '../permissions.ts';
@@ -115,6 +116,9 @@ export type IntakePreview = {
   tvv?: { id: number; ten: string; phu: string }[];
   /** TVV-THEM: TVV mặc định của dòng không chọn, không có cột chữ — người thêm nếu là TVV chi nhánh lớp. */
   tvvMacDinh?: number | null;
+  /** N155: ô Môn học của cả lô — môn chương trình (lớp thường; null = lớp FT, ô theo môn FT) + người thêm có đổi được môn không. */
+  monLop?: { k: string; nhan: string }[] | null;
+  coTheDoiMon?: boolean;
 };
 
 /**
@@ -469,6 +473,8 @@ export function previewIntake(
     classCode: cls.code,
     defaultStartWeek: defaultWeek,
     tvv, tvvMacDinh,
+    monLop: laLopThuong(cls.programme_code ?? null) ? boMonThuong(cls.programme_code).map((k) => ({ k, nhan: tenMonNgan(cls.programme_code, k) })) : null,
+    coTheDoiMon: duocDoiMon(p, { classId: cls.id }),
   };
 }
 
@@ -531,6 +537,8 @@ export function commitIntake(
     classId?: number | null; defaultStartWeek?: string | null;
     defaultClassId?: number | null;
     idempotencyKey?: string;
+    /** N155: môn học của CẢ LÔ (ô đầu panel); không gửi / null = đủ môn. */
+    monDangKy?: unknown;
   },
 ): IntakeResult {
   const conn = db();
@@ -543,6 +551,13 @@ export function commitIntake(
   const cls = conn.prepare('SELECT * FROM classes WHERE id = ?').get(classId) as any;
   if (!cls) throw notFound('Không tìm thấy lớp');
   require_(p, PERMISSIONS.STUDENT_ADD, { classId: cls.id }, `Lớp ${cls.code} nằm ngoài phạm vi bạn được cấp quyền.`);
+  /* N155: môn của lô — lớp FT theo môn FT (`docMon`), lớp thường theo môn chương trình (`luuMonCt`); đủ môn → NULL (không chạm). */
+  let monLo: string | null = null;
+  if (input.monDangKy != null) {
+    if (cls.route) monLo = docMon(input.monDangKy as any);
+    else { try { monLo = luuMonCt(input.monDangKy as any, boMonThuong(cls.programme_code)); } catch (e: any) { throw badRequest(e.message); } }
+    if (monLo && !duocDoiMon(p, { classId: cls.id })) throw forbidden('Bạn không có quyền đổi môn học — bỏ chọn để thêm đủ môn.');
+  }
   /*
    * IDEMPOTENCY — bấm hai lần hoặc thử lại sau lỗi mạng không được tạo thêm học viên. Khoá gắn NGƯỜI GỬI + LỚP (PR-TOC): khoá do
    * trình duyệt sinh, người khác gửi lại đúng chuỗi đó không được đọc kết quả (mã HV, id) của lô người khác.
@@ -664,6 +679,8 @@ export function commitIntake(
         ok.map((r, i) => [sids[i], 'cycle_start', startWeek(r), routeOf(r) ? `Bắt đầu lộ trình ${routeOf(r)}` : 'Bắt đầu khoá học',
           laLienTuc(cls) && !kyThiCuaChuongTrinh(cls.programme_code) ? null : r.target ? `Target ${hienTargetKck(targetCua(r.target).so, targetCua(r.target).kck)}` : 'Chưa có Target', 'learning_cycles', cycOf.get(sids[i]), p.userId, now]));
 
+      /* N155: môn của lô ghi TRƯỚC khi tạo bài — bài mới theo môn (`apMonChoLuotMoi`, cả FT lẫn lớp thường). */
+      if (monLo) theoLo(sids.map((s) => cycOf.get(s)!), (lo, ph) => conn.prepare(`UPDATE learning_cycles SET mon_dang_ky = ? WHERE id IN (${ph})`).run(monLo, ...lo));
       /* M1: lịch MT mặc định tạo ngay, MT đã qua là MT lịch sử (T33, T34). Tuần do hệ thống tính, không lấy từ file dán. */
       if (cls.is_fast_track && cls.route) {
         const luotOf = taoMtMacDinhLo(ok.map((r, i) => ({

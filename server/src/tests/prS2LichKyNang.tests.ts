@@ -9,7 +9,7 @@ export async function runPrS2LichKyNangTests(t: any) {
   console.log('\nS2 · lịch kỹ năng đọc môn đăng ký một lần mỗi lượt + standingFor chỉ nạp lượt cần');
 
   /* Biểu thức cũ (câu con tương quan theo từng dòng) — giữ ở đây để so. */
-  const MON_CU = `(SELECT cy.mon_dang_ky FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id WHERE a.id = ask.attempt_id AND a.kind != 'mt0')`;
+  const MON_CU = `(SELECT cy.mon_dang_ky FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id WHERE a.id = ask.attempt_id AND a.kind != 'mt0' AND cy.route IS NOT NULL)`;   // N155: lớp thường đọc môn riêng (`MON_THUONG_SQL`)
   const soSanh = () => {
     const ids = (conn.prepare(`SELECT DISTINCT attempt_id FROM attempt_skills ORDER BY attempt_id`).all() as any[]).map((r) => r.attempt_id as number);
     const cu = new Map((conn.prepare(`SELECT ask.id, ${MON_CU} AS m FROM attempt_skills ask`).all() as any[]).map((r) => [r.id, r.m ?? null]));

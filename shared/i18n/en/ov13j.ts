@@ -11,6 +11,7 @@ export const EN_OV13J = {
   'Đầu vào W': 'Entry W',
   'Đầu vào S': 'Entry S',
   'Đầu vào Grammar': 'Entry Grammar',
+  'Chưa có lộ trình lớp thường': 'No regular-class route yet',
   'Có': 'Yes',
   'Hoàn tác Học lại': 'Undo rejoin',
   'Hoàn tác Kết thúc học': 'Undo finish',

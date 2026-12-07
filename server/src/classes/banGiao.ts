@@ -104,9 +104,9 @@ export function quyenBanGiao(p: Principal, l: { lop_nguon_id: number; ngay_ra_le
 
 // ==================================================================== MÔN BÀN GIAO (audit 03/11 F05)
 
-/** Môn đăng ký (N13) của lộ trình FT gần nhất của em lệnh `l` — cột đi cùng câu đọc lệnh, không thêm lượt. */
+/** Môn đăng ký (N13; N155: cả lớp thường) của lộ trình gần nhất của em lệnh `l` — cột đi cùng câu đọc lệnh, không thêm lượt. */
 export const MDK_SQL = (l: string) =>
-  `(SELECT lc.mon_dang_ky FROM learning_cycles lc WHERE lc.student_id = ${l}.student_id AND lc.route IS NOT NULL ORDER BY lc.seq DESC LIMIT 1)`;
+  `(SELECT lc.mon_dang_ky FROM learning_cycles lc WHERE lc.student_id = ${l}.student_id AND lc.created_at <= ${l}.tao_luc ORDER BY lc.seq DESC LIMIT 1)`;   // lộ trình lúc ra lệnh (ở lớp nguồn), không phải lộ trình mới ở lớp đích
 
 /**
  * Môn bàn giao của MỘT lệnh: W1 · W2 riêng, bỏ môn em không học (`boMonBanGiaoCt`). Chủ SP 03/11 (câu 17.4): phiếu ĐÃ XÁC NHẬN chỉ có câu

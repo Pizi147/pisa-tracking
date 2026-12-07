@@ -1,6 +1,6 @@
 import { db, theoLo, tx } from '../db.ts';
 import {
-  CHI_SUA_THONG_TIN, CO_DIEM_SQL, chuTargetKck, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, cauMtSeDoi, coONhapLienHe, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap, soTenViet } from '../../../shared/domain/index.ts';
+  CHI_SUA_THONG_TIN, CO_DIEM_SQL, chuTargetKck, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, cauMtSeDoi, coONhapLienHe, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap, soTenViet, tenMonNgan } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { chanGiaoDichNeuSapHetGio } from '../platform/hanGio.ts';
 import { voiNguon, writeAudit } from '../platform/audit.ts';
@@ -14,7 +14,7 @@ import { donKhoaGuiCu, laLopThuong } from './intake.ts';
 import { lichMtCua } from './schedule.ts';
 import { isRatioCycle } from '../normal/regular.ts';
 import { cauEmailTrung, emailDangDung } from '../students/emailHocVien.ts';
-import { apMonDangKy, duocDoiMon, type TomTatMon } from '../fasttrack/monDangKy.ts';
+import { apMonDangKy, boMonThuong, duocDoiMon, type TomTatMon } from '../fasttrack/monDangKy.ts';
 import { trongLoTheoDoi } from '../worklist/giaoViec.ts';
 
 /**
@@ -117,7 +117,9 @@ export function duLieuSuaCaLop(p: Principal, classId: number) {
     kyThi: cls.moc_lap != null ? kyThiCuaChuongTrinh(cls.programme_code) : null,
     coTheSuaTarget: duocDoiTarget(p, { classId: cls.id }), rows,
     /** P8 (N22 ④): cột Môn học chỉ ở lớp FT. */
-    coMonHoc: !laLopThuong(cls.programme_code ?? null),
+    coMonHoc: true,
+    /* N155: lớp thường chọn môn của chương trình (khoá + tên ngắn như Progress / Final Test); null = lớp FT (L · R · W1 · W2 · S). */
+    monLop: laLopThuong(cls.programme_code ?? null) ? boMonThuong(cls.programme_code).map((k) => ({ k, nhan: tenMonNgan(cls.programme_code, k) })) : null,
     /** P8: người xem đổi được Môn học (cột + thanh "Áp cho n em") — QL, Quản trị, GVCN, TVV. */
     coTheDoiMon: duocDoiMon(p, { classId: cls.id }),
     /** OV-13i → [XM-C1] (chủ SP 13/11): cột Tuần bắt đầu — QL, Quản trị, GVCN, TVV chi nhánh lớp (`duocDoiMon`, cùng luật `updateCycle`); CX khoá. */
@@ -191,11 +193,13 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
     let tuanMoi: string | undefined;
     if (c && r.startWeek !== undefined) tuanMoi = thu('startWeek', () => docTuanBatDau(c, r.startWeek));
     if (c && r.examDate !== undefined) thu('examDate', () => docDuKienThi(c, r.examDate));
-    /* P8 (N13, N22 ④): môn học chỉ lộ trình FT; rỗng / lạ → lỗi tại ô. Tóm tắt "Khi lưu" cùng hàm lúc lưu (`apMonDangKy` xem trước). */
+    /* P8 (N13; N155 chủ SP 08/12: cả lớp thường — môn của chương trình); rỗng / lạ → lỗi tại ô. Tóm tắt "Khi lưu" cùng hàm lúc lưu (`apMonDangKy` xem trước). */
     let monTom: TomTatMon | undefined;
     if (c && r.monDangKy !== undefined) {
-      if (!c.route) issues.push({ row: i + 1, field: 'monDangKy', message: 'Môn học chỉ áp cho lộ trình Fast Track.', muc: 'loi' });
-      else monTom = thu('monDangKy', () => apMonDangKy(p, c.id, r.monDangKy, { xemTruoc: true }));
+      /* N155: lớp thường cũng chọn môn — ô theo loại lớp, nên lộ trình khác loại lớp báo lỗi tại ô (không đoán bộ môn). */
+      if (!!c.route === laLopThuong(cls.programme_code ?? null)) {
+        issues.push({ row: i + 1, field: 'monDangKy', message: c.route ? 'Lộ trình Fast Track — đổi môn ở hồ sơ học viên.' : 'Môn học chỉ áp cho lộ trình Fast Track.', muc: 'loi' });
+      } else monTom = thu('monDangKy', () => apMonDangKy(p, c.id, r.monDangKy, { xemTruoc: true }));
     }
     /* F09 / N144 (chủ SP 06/12): lớp thường cũng có điểm đầu vào — bỏ chặn "Lớp thường không có điểm đầu vào". */
     if (r.baseline !== undefined && r.baseline !== null) thu('baseline', () => docDiemXuatPhat(r.baseline));
