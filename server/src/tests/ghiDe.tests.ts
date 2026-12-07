@@ -41,6 +41,14 @@ export async function runGhiDeTests(t: YThucTestKit) {
   const ca = thu(() => tim());
   if (!ca) { check('GD-0 demo có việc ghi đè được', () => assert(false, 'demo không có việc tính lúc đọc ở MB có ứng viên khác')); return; }
 
+  check('XM-2 (rà PTA 3) · đổi người (ghi đè) chốt người lúc xong của chi nhánh TRƯỚC khi ghi — việc vừa xong chưa qua lượt ghi sổ không đổi chủ theo người mới', () => thu(() => {
+    const cn = (one(`SELECT id FROM branches WHERE code = 'MB'`)).id as number;
+    conn.prepare('DELETE FROM viec_xong_nguoi').run();
+    ghiDe.doiGhiDe(P.admin, ca.loai, { khoa: ca.key, userId: ca.moi, phuTrachCu: null });
+    const n = one('SELECT count(*) AS n FROM viec_xong_nguoi WHERE cn = ?', cn).n as number;
+    assert(n > 0, 'ghi đè không chốt người lúc xong (seed MB cần việc xong 7 ngày)');
+  }));
+
   check('GD-1 QT giao sang người khác → người cũ mất việc, người mới thấy (kể cả việc lượt mình không sinh); Head "Tất cả" thấy tên người mới; lịch sử + nhật ký + thông báo', () => thu(() => {
     const giao = P.admin;
     const r = ghiDe.doiGhiDe(giao, ca.loai, { khoa: ca.key, userId: ca.moi, phuTrachCu: null });

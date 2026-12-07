@@ -34,6 +34,7 @@ import { CASE_SAU_THI_SQL, dongHocVien, khoangTamDung } from '../students/tamDun
 import { activeClassOf } from '../yThuc/access.ts';
 import { isRatioCycle, nguongDatLop, programmeByCode, programmeCodeOfCycle } from '../normal/regular.ts';
 import { TRAN_CHU_DAI, ngayTheoGioVN } from '../../../shared/domain/index.ts';   // R1-L6: khoá chống trùng theo ngày VN
+import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { KHONG_CHU_SQL, TEN_CHU_SQL, chuCaseTheoKyNang, doiChuCua, suggestCaseOwner } from './owner.ts';
 import { caseKhacChuongTrinh, chuongTrinhCuaLop } from './sos.ts';
 import { duLieuDoiPa, ghiDoiPa, kiemTruocDoiPa, rutDoiPa, type VaoDoiPa } from './doiPa.ts';
@@ -1626,6 +1627,7 @@ export function suaCase(p: Principal, caseId: number, input: {
       const moi = suggestCaseOwner({ classId: c.class_id ?? null, category: categoryOf(topic) });
       if (moi && moi !== cu) {
         const luc = nowIso();
+        chotTruocDoiNguoi({ caseIds: [caseId] });   // XM-2 N142
         conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ?').run(moi, luc, caseId);
         ls.run(caseId, 'owner_user_id', cu === null ? null : String(cu), String(moi), p.userId, luc);
         const soPa = cu === null ? 0 : conn.prepare(`UPDATE case_interventions SET performer_user_id = ?, performer_name = NULL, updated_at = ?

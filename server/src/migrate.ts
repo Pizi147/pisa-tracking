@@ -113,6 +113,7 @@ import { migratePrN91 } from './migrate/prN91.ts';
 import { migratePrN134 } from './migrate/prN134.ts';
 import { migratePrDauVao } from './migrate/prDauVao.ts';
 import { migratePrGhiDe } from './migrate/prGhiDe.ts';
+import { migratePrNguoiXong } from './migrate/prNguoiXong.ts';
 import { migratePrTuyenQuaHan } from './migrate/prTuyenQuaHan.ts';
 import { migratePrMiniTestCau } from './migrate/prMiniTestCau.ts';
 import { migratePrQuaHanChung } from './migrate/prQuaHanChung.ts';
@@ -662,6 +663,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrDauVao(conn, applied));
   /* N154 PR2 (chủ SP 08/12): viec_khoa thêm người được giao — đổi người việc tính lúc đọc; chỉ thêm cột. */
   buoc(() => migratePrGhiDe(conn, applied));
+  /* XM-2 N142 (chủ SP 07/12): người phụ trách lúc xong của việc đã xong — chỉ tạo bảng. */
+  buoc(() => migratePrNguoiXong(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };

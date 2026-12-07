@@ -2361,6 +2361,8 @@ export const TRAN_KHAN_DONG = { bat: { cau: 39 }, tat: { cau: 37 } };   // đo 0
  * 18 · 16 · 21 · 46 · 43 câu. CV-M2b (PTA rà #2427): nút trạng thái trả PHẦN ĐỔI + luồng không dựng lại màn (`traVe: false`) → Hoàn thành 46 → 22 · mở lại 43 → 18.
  * Trần max(đo + 10, ⌈đo × 1,3⌉).
  */
+/** XM-2 N142 (rà PTA 5): đường đổi người + chốt (b) `chotTruocDoiNguoi` (đo trong prV34DaXong). */
+export const TRAN_DOI_NGUOI = { chot: 23, doiChuCase: 33, giaoChuCase: 34, doiTvv: 36 };   // đo 08/12: chốt (b) 17 câu (`viecXongCn` một chi nhánh + tìm chi nhánh + ghi) · đổi chủ Case 27 (trước 10) · nhận Case 28 (trước 11) · đổi TVV 30 (trước 13) → đo + 6
 export const TRAN_HOAN_THANH = { xem: 28, xemSos: 26, chu: 31, xong: 32, moLai: 28, chuRieng: 22 };   // CV-M2b chuRieng: Kết quả việc chính SOS · việc tay (`PUT /giao-viec/sos|van_hanh/:id/chu`) đo 12 · 5 câu → đo + 10
 /**
  * CHA-CON (chủ SP 30/11): TVV phụ trách chia việc cháu (`POST /mgmt-tasks` parentTaskId, qua cổng) · mở việc cháu (quyền theo cây con một câu, hạng mục theo

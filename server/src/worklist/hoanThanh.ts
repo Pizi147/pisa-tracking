@@ -53,7 +53,7 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
     else if (loai === 'tinh_hinh') moLaiTinhHinh(p, id);
     else if (loai === 'meeting') moLaiPhanMeeting(p, id, { traVe: false });
     else if (loai === 'nhan_tin') moLaiNhanTin(p, id, { traVe: false });
-    else chuaThucHien(p, id);
+    else chuaThucHien(p, id, { traVe: false });
   }
   return phanDoi(p, loai, id, tu);
 }

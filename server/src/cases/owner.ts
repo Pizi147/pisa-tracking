@@ -11,6 +11,7 @@ import { notify, writeAudit } from '../platform/audit.ts';
 import { conflict, loi, nowIso } from '../util.ts';
 import { activeClassOf, gvcnCuaEm } from '../yThuc/access.ts';
 import { kiemXemCase } from './cases.ts';
+import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 
 /**
  * R1-L1 (rà 24/11, PTA rà #2024): chủ Case CÒN LÀM = tài khoản đang hoạt động, chưa xoá, còn ÍT NHẤT một vai đang hiệu lực (bất kỳ chi nhánh). Không xét chi nhánh
@@ -290,6 +291,7 @@ export function doiChuCase(p: Principal, caseId: number, body: { ownerId?: unkno
     const moi = ungVienCua(c).find((u) => u.id === ownerId);
     if (!moi) throw loi(400, 'Chỉ chọn GV phụ trách HV này (lớp phát sinh Case hoặc lớp đang học).');
     const conn = db();
+    chotTruocDoiNguoi({ caseIds: [caseId] });   // XM-2 N142: việc đã xong của Case giữ người lúc xong
     if (conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ? AND owner_user_id IS ?').run(ownerId, nowIso(), caseId, ownerCu).changes !== 1) {
       throw loi(409, 'Người phụ trách vừa đổi — tải lại.');
     }
@@ -445,6 +447,7 @@ export function chuyenViecKhiDoi(o: {
   /* Lịch sử Case + PA của cả lớp: MỘT câu chèn (cuối hàm). */
   const ls: unknown[][] = [];
   const ghiLs = (rows: unknown[][]) => { ls.push(...rows); };
+  chotTruocDoiNguoi({ caseIds: [...chon.values()].flatMap((v) => v.caseIds) });   // XM-2 N142
   for (const [khoa, v] of chon) {
     const ds = cap.filter((d) => d.khoa === khoa);
     const moi = khoa === GVCN_LOP ? o.gvcnSau! : ds[0].nguoiMoi!;

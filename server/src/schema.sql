@@ -2950,3 +2950,7 @@ CREATE TABLE IF NOT EXISTS viec_khoa (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_viec_khoa ON viec_khoa(loai, khoa);
 CREATE INDEX IF NOT EXISTS idx_viec_khoa_pt ON viec_khoa(phu_trach_id) WHERE phu_trach_id IS NOT NULL;
+-- XM-2 N142 (chủ SP 07/12): NGƯỜI PHỤ TRÁCH LÚC XONG của việc đã xong (khoá = khoá việc đã xong của `viecXongCn`; `xong` = ngày xong của lần chốt). Ghi kèm lượt ghi
+-- sổ nghĩa vụ (việc xong 7 ngày gần nhất) — đổi phụ trách sau đó, người lúc xong vẫn thấy / mở lại được ở Đã hoàn thành. Khớp migrate/prNguoiXong.ts.
+CREATE TABLE IF NOT EXISTS viec_xong_nguoi (khoa TEXT PRIMARY KEY, nguoi INTEGER NOT NULL REFERENCES users(id), xong TEXT NOT NULL, cn INTEGER);
+CREATE INDEX IF NOT EXISTS idx_viec_xong_nguoi ON viec_xong_nguoi(nguoi, xong);

@@ -14,6 +14,7 @@
  * tăng bậc = Đề xuất với bậc ≤ bậc hiện tại. [XM 5] (PTA 11/11, thay B15): Hoàn tác 10 s ở toast (`hoanTacXuLy`); quá hạn thì Thu hồi.
  */
 import { DS_JSON, db, tx } from '../db.ts';
+import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import {
   hanTai, NGOAI_THANG, PERMISSIONS, THANG, VIOLATION_CATEGORY_LABEL, XU_LY_STATUS_LABEL, hanTheoNgay,
@@ -489,10 +490,12 @@ export function daThucHien(p: Principal, measureId: number, v: { performedOn?: u
 }
 
 /** OV-7a: "Đã thực hiện" bấm nhầm → "Chưa thực hiện": lần xử lý về QL đã duyệt, chờ thực hiện. Ghi chú giữ (không mất chữ); chỉ lần đã qua QL duyệt. */
-export function chuaThucHien(p: Principal, measureId: number): XuLyView {
+export function chuaThucHien(p: Principal, measureId: number): XuLyView;
+export function chuaThucHien(p: Principal, measureId: number, o: { traVe: false }): null;
+export function chuaThucHien(p: Principal, measureId: number, o: { traVe?: boolean } = {}): XuLyView | null {
   const m = loadXuLy(measureId);
   const hv = hocVien(m.student_id);
-  requireSuaXuLy(p, m);
+  if (!(m.status === 'done' && laNguoiLucXong(p.userId, `yt_thuc_hien:${measureId}`))) requireSuaXuLy(p, m);   // XM-2 N142: người lúc xong
   if (m.status !== 'done') throw badRequest('Lần xử lý này chưa ghi "Đã thực hiện".');
   if (!m.quyet_luc) throw badRequest('Lần xử lý này không qua Head duyệt — sửa hoặc Xoá lần xử lý.');
   tx(() => {
@@ -502,12 +505,13 @@ export function chuaThucHien(p: Principal, measureId: number): XuLyView {
     ).run(nowIso(), measureId).changes;
     if (!doi) throw conflict('Lần xử lý này vừa được cập nhật — mở lại.');
     chotHanXuLy([m.student_id]);
+    boNguoiLucXong(`yt_thuc_hien:${measureId}`);   // XM-2
     moLaiBaoPhMeeting(measureId);   // YT-BAO-PH: Trao đổi với PH tự xong vì Meeting → mở lại
     writeAudit({ actorUserId: p.userId, action: 'discipline.not_performed', entityType: 'discipline_measure', entityId: measureId,
       entityLabel: `${hv.student_code} · ${nhanLoaiXuLy(m.kind, m.custom_name)} · chưa thực hiện`,
       before: { status: 'done', performedOn: m.performed_on ?? null, performedBy: m.performed_by ?? null, performerName: m.performer_name ?? null }, after: { status: 'da_duyet' } });
   });
-  return xemXuLy(p, measureId);
+  return o.traVe === false ? null : xemXuLy(p, measureId);   // nút Hoàn thành (XM-2: người lúc xong có thể không xem được thẻ xử lý) — không dựng thẻ
 }
 
 /**

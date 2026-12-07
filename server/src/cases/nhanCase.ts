@@ -8,6 +8,7 @@ import { GhiDao, HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, timGhiDao } from 
 import { LOAI_CHO_SQL, banGiaoCaseCho, ctxLopNhan, dungLaiKhoa, giaoChuCase } from './hanChuyenLop.ts';
 import { caseDetail, caseTitleOf, loadCase } from './cases.ts';
 import { ghiMoc } from './sosAuto.ts';
+import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 
 /**
  * N140 PR-A2 (spec A mục 4): NGƯỜI NHẬN CHỌN sau khi GV cũ xong kỳ cuối (dòng `viec_han_lan` `cho_nhan`, `banGiaoCaseCho`).
@@ -49,6 +50,7 @@ export function nhanCase(p: Principal, caseId: number, input: { chon?: unknown; 
     const lam = () => {
       conn.prepare('DELETE FROM viec_han_lan WHERE id = ?').run(h.id);
       if (chon === 'tiep_tuc') {
+        chotTruocDoiNguoi({ caseIds: [caseId] });   // XM-2 N142 (gọi ở đây, không trong giaoChuCase: tránh import vòng hanChuyenLop ↔ viecDaXong)
         if (!giaoChuCase(caseId, h.nguoi_cu, h.nguoi_moi, p.userId, luc)) throw conflict('Người phụ trách Case vừa đổi — tải lại trang.');
         dungLaiKhoa(caseId, h.han_cu);
         return;

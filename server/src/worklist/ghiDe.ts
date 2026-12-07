@@ -18,6 +18,7 @@ import { HttpError, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { quyenBc } from '../classes/baoCaoPh.ts';
 import { CN_EM, HOAT_DONG_O } from './hieuLuc.ts';
+import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { headCua } from './nguoiNhan.ts';
 import type { WorkGroupKey, WorkItem } from './mywork.ts';
 
@@ -191,6 +192,7 @@ export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown;
   const tenMoi = moi === null ? null : (db().prepare('SELECT full_name FROM users WHERE id = ?').get(moi) as any)?.full_name ?? null;
   tx(() => {
     const luc = nowIso();
+    chotTruocDoiNguoi({ cns: [c.branchId] });   // XM-2 (rà PTA 3): việc tính lúc đọc vừa xong trước lượt ghi sổ giữ người lúc xong
     db().prepare(`INSERT INTO viec_khoa (loai, khoa, tao_luc, phu_trach_id, branch_id, giao_boi, giao_luc) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?3)
         ON CONFLICT(loai, khoa) DO UPDATE SET phu_trach_id = ?4, branch_id = ?5, giao_boi = ?6, giao_luc = ?3`)
       .run(c.loai, c.khoa, luc, moi, c.branchId, moi === null ? null : p.userId);
