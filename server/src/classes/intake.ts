@@ -30,8 +30,8 @@ import { docGrammar, dsTvv, kiemTvvCungChiNhanh, wDauVao } from '../students/stu
 /**
  * CỘT CỦA BẢNG NHẬP THEO ĐÚNG CHƯƠNG TRÌNH CỦA LỚP (mục 12.1).
  *
- *   Fast Track   Họ tên · Ngày sinh · Email · OVR · L · R · W · S · Target · Dự kiến thi · Tuần bắt đầu
- *   Lớp thường   Họ tên · Ngày sinh · Email · Target · Dự kiến thi · Tuần bắt đầu   (chủ sản phẩm 04/10, thay K2-41 — bộ cột ở `cotLuoiNhap`)
+ *   Fast Track   Họ tên · Ngày sinh · Email · OVR · L · R · W1 · W2 · W · S · Grammar · Target · Dự kiến thi · Tuần bắt đầu
+ *   Lớp thường   Họ tên · Ngày sinh · Email · L · R · Grammar · S · Target · Dự kiến thi · Tuần bắt đầu   (F09 / N144 07/12 — bộ cột ở `cotLuoiNhap`)
  *
  * LỚP KHÔNG CÒN LÀ MỘT CỘT. Nó được chọn MỘT LẦN ở đầu panel, và cả lô vào lớp đó. Bản
  * trước để lớp thành một cột dán, nên một file bốn mươi dòng gõ sai mã lớp ở dòng ba mươi
