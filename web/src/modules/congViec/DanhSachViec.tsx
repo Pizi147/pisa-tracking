@@ -259,7 +259,7 @@ export function DaiNhom({ nhan, chip, mo, onMo, luat, phu, phuPhai, trungTinh = 
   /* "3 việc" → số đậm, đơn vị thường (mockup `.don b`). */
   const so = chip ? /^(\d+)(\s.*)$/.exec(chip) : null;
   return (
-    <h2 className={`relative m-0 flex min-h-[46px] items-center gap-x-2.5 border-l-[3px] pl-[11px] pr-5 text-[13px] font-medium leading-snug bg-[color:var(--surface-2)] hover:bg-[color:var(--accent-soft)] has-[:focus-visible]:shadow-[inset_0_0_0_2px_var(--accent)] max-sm:flex-wrap max-sm:pr-3 ${mo ? 'border-b' : ''}`}
+    <h2 className={`relative m-0 flex min-h-[46px] items-center gap-x-2.5 border-l-[3px] pl-[11px] pr-5 text-[13px] font-medium leading-snug bg-[color:var(--surface-2)] hover:bg-[color:var(--accent-soft)] has-[:focus-visible]:shadow-[inset_0_0_0_2px_var(--accent)] max-sm:flex-wrap max-sm:pr-3 max-sm:[&:has(select)]:pb-2 max-sm:[&:has(select)>.dai-luat]:order-[99] max-sm:[&:has(select)]:before:order-[97] max-sm:[&:has(select)]:before:basis-full max-sm:[&:has(select)]:before:content-[''] ${mo ? 'border-b' : ''}`}
       style={{ borderBottomColor: 'var(--line)', borderLeftColor: trungTinh ? 'var(--text-faint)' : 'var(--accent)' }}>
       <button type="button" aria-expanded={mo} aria-controls={dieuKhien} onClick={onMo}
         className="group flex min-h-[44px] min-w-0 appearance-none items-center gap-2.5 border-0 bg-transparent py-2 text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
@@ -270,9 +270,9 @@ export function DaiNhom({ nhan, chip, mo, onMo, luat, phu, phuPhai, trungTinh = 
         <span className="min-w-0 text-[16px] font-bold text-[color:var(--text)]">{nhan}</span>
         {chip && <span className="shrink-0 whitespace-nowrap text-dim">{so ? <><b className="font-semibold tabular-nums text-[color:var(--text)]">{so[1]}</b>{so[2]}</> : chip}</span>}
       </button>
-      {luat && <span className="relative z-[1] inline-flex">{luat}</span>}
-      {/* Ô chọn (Speaking CN khác — chủ SP 08/12): 375 không đủ chỗ cạnh tên → hàng riêng, thẳng mép chữ tên nhóm (mũi tên 28 + khe 10). */}
-      {phu && <span className="relative z-[1] flex shrink-0 items-center gap-x-2.5 whitespace-nowrap empty:hidden max-sm:has-[select]:basis-full max-sm:has-[select]:pb-2 max-sm:has-[select]:pl-[38px]">{phu}</span>}
+      {luat && <span className="dai-luat relative z-[1] inline-flex">{luat}</span>}
+      {/* Có ô chọn (Speaking CN khác — chủ SP 08/12): 375 tan khung: hàng tên = tên · số việc · chữ phụ; ::before ngắt hàng, hàng 2 = ô chọn (nơi gọi đặt `order-[98]`) rồi ⓘ (không đủ chỗ trên hàng tên). */}
+      {phu && <span className="relative z-[1] flex shrink-0 items-center gap-x-2.5 whitespace-nowrap empty:hidden max-sm:has-[select]:contents">{phu}</span>}
       {phuPhai && <span className="relative z-[1] ml-auto shrink-0 whitespace-nowrap max-sm:basis-full max-sm:pb-2 max-sm:text-right">{phuPhai}</span>}
     </h2>
   );

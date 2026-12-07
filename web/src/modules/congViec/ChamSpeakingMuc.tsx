@@ -109,11 +109,12 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
       <section data-muc="cham-cheo-khac" className="card cvA-sub overflow-clip p-0" aria-label={t('Speaking CN khác')}>
         {veDai({ nhan: t('Speaking CN khác'), chip: khac.data ? t('{n} việc', { n: dk.viec }) : undefined,
           phu: <>
+            {/* 375: hàng 2 dưới tên nhóm, thẳng mép chữ tên (mũi tên 28 + khe 10), ⓘ theo sau; "quá hạn" ở lại hàng tên như nhóm Speaking (PTA 08/12). */}
             {dsCn.length > 1 && (
-              <select className="field h-8 min-h-0 w-auto py-0 pl-2 pr-7 text-[13px] max-sm:min-h-[44px]" aria-label={t('Chi nhánh')} value={cn} onChange={(e) => setCn(e.target.value)}>
+              <span className="contents max-sm:relative max-sm:z-[1] max-sm:order-[98] max-sm:block max-sm:pl-[38px]"><select className="field h-8 min-h-0 w-auto py-0 pl-2 pr-7 text-[13px] max-sm:min-h-[44px]" aria-label={t('Chi nhánh')} value={cn} onChange={(e) => setCn(e.target.value)}>
                 <option value="">{t('Mọi chi nhánh')}</option>
                 {dsCn.map((x) => <option key={x.ten} value={x.ten}>{`${x.ten} (${x.n})`}</option>)}
-              </select>
+              </select></span>
             )}
             {khac.data && dk.qua > 0 && <span className="font-bold tabular-nums text-late">{dk.qua} {t('quá hạn')}</span>}
           </>,
