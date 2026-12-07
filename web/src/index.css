@@ -2427,7 +2427,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-pt-bam { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; text-decoration: underline dotted var(--text-faint); text-underline-offset: 3px; cursor: pointer; }
   .cvA-pt-bam:hover { color: var(--text); text-decoration-color: var(--accent); }
   .cvA-pt-bam:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 3px; }
-  .cvA-pt-bam .mui { margin-left: 3px; font-size: 11px; color: var(--text-faint); display: inline-block; }
+  .cvA-pt-bam .mui { margin-left: 3px; font-size: 12px; color: var(--text-faint); display: inline-block; }
   .cvA-hn { grid-column: -2 / -1; justify-self: end; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-dim); }
   .cvA-hn.sap { color: var(--warn); }
   .cvA-hn.qua { color: var(--danger); }

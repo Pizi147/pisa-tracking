@@ -1,6 +1,6 @@
 /**
  * N154 PR2 (chủ SP 08/12, PTA chốt): ĐỔI NGƯỜI PHỤ TRÁCH việc TÍNH LÚC ĐỌC (không có dòng việc): Khai bậc · Kỳ vọng đầu ra · Báo cáo PH · BC PH quá hạn ·
- * Nhập MT cũ · Xếp lại MT trùng tuần · Xếp lại lịch (dời do vắng) · MT sau ngày thi · Nhập ngày thi dự kiến.
+ * Nhập MT cũ · Xếp lại MT trùng tuần · Xếp lại lịch (dời do vắng) · MT sau ngày thi · Nhập dự kiến thi.
  *  · Khoá việc = khoá dòng Công việc (`WorkItem.key`). Ghi đè lưu ở `viec_khoa (loai, khoa)` (bảng id việc tính khi đọc — PR Theo dõi việc): `phu_trach_id`
  *    + `branch_id` + người / lúc giao. Có ghi đè → đọc ghi đè; không → người theo luật như cũ. Đổi phân công lớp KHÔNG xoá ghi đè.
  *    Ghi đè chỉ hiệu lực khi người được giao còn hoạt động + còn vai ở chi nhánh việc (`HOAT_DONG_O`) — hết → việc về người theo luật (đọc), dòng giữ.
@@ -33,10 +33,10 @@ const TIEN_TO: readonly (readonly [string, LoaiGhiDe, WorkGroupKey])[] = [
 const NHOM: Record<LoaiGhiDe, WorkGroupKey> = Object.fromEntries(TIEN_TO.map(([, l, g]) => [l, g])) as Record<LoaiGhiDe, WorkGroupKey>;
 const TEN: Record<LoaiGhiDe, string> = {
   khai_bac: 'Xác nhận cấp bậc vi phạm', ky_vong: 'Kỳ vọng đầu ra', bc_ph: 'Viết Báo cáo PH', bc_ph_qh: 'Báo cáo PH quá hạn', mt_cu: 'Nhập điểm MT cũ',
-  mt_trung: 'Xếp lại MT trùng tuần', xep_lai_vang: 'Xếp lại lịch', mt_thi: 'MT sau ngày thi', du_kien_thi: 'Nhập ngày thi dự kiến',
+  mt_trung: 'Xếp lại MT trùng tuần', xep_lai_vang: 'Xếp lại lịch', mt_thi: 'MT sau ngày thi', du_kien_thi: 'Nhập dự kiến thi',
 };
 
-/** Loại ghi đè của một dòng Công việc (null = không thuộc PR này). `moc:` chỉ "Nhập ngày thi dự kiến" — "Xếp lịch MT" đã có khung `xep_lich_mt`. */
+/** Loại ghi đè của một dòng Công việc (null = không thuộc PR này). `moc:` chỉ "Nhập dự kiến thi" — "Xếp lịch MT" đã có khung `xep_lich_mt`. */
 export function loaiCua(it: Pick<WorkItem, 'key' | 'group' | 'kind'>): LoaiGhiDe | null {
   const t = TIEN_TO.find(([tt]) => it.key.startsWith(tt));
   if (!t || t[2] !== it.group) return null;
