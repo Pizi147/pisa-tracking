@@ -257,6 +257,19 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     assert(get(`SELECT 1 x FROM audit_logs WHERE action = 'case.ve_lai_nguoi_cu' AND entity_id = ?`, x.cid), 'nhật ký ghi');
   }));
 
+  check('T07c (PTA 07/12) · A CÒN vai nhưng chậm (kỳ cuối quá hạn, Case còn giữ): Head / QL (CASE_APPROVE) vẫn ghi được trên Case, ghi đúng người làm; GV lớp mới chỉ xem', thu('2026-12-02', () => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const x = dung({ chu: A, han: '2026-11-17' });
+    giuLai(x);
+    assert(cho(x.cid)?.loai === 'cho_chuyen' && chuCua(x.cid) === A, 'giữ A');
+    assert(ma(() => cases.recordFollowUp(loadPrincipal(B), x.cid, { outcome: null, note: 'B thử ghi', idempotencyKey: `n140-t07c-b-${x.cid}` })) === 403, 'B (lớp mới) chỉ xem');
+    xoaNho(); cases.recordFollowUp(P.mbManager, x.cid, { outcome: null, note: 'Head ghi thay A', idempotencyKey: `n140-t07c-h-${x.cid}` }); xoaNho();
+    const f = get('SELECT observer_user_id u FROM case_followups WHERE case_id = ? ORDER BY id DESC LIMIT 1', x.cid);
+    const j = get(`SELECT created_by u FROM journey_events WHERE ref_table = 'case_followups' AND detail = 'Head ghi thay A' ORDER BY id DESC LIMIT 1`);
+    assert(f?.u === P.mbManager.userId && j?.u === P.mbManager.userId, `ghi đúng Head: ${JSON.stringify({ f, j })}`);
+    assert(chuCua(x.cid) === A && cho(x.cid)?.loai === 'cho_chuyen', 'Case vẫn giữ ở A');
+  }));
+
   /* Rà /code-review high #2683 — mỗi lỗi một phép kiểm (lỗi 6: bỏ số trả không ai dùng; lỗi 7: Hoàn tác chuyển dùng ảnh chụp `ghi_dao` — ghi trong mô tả PR). */
   const matVai = (u: number) => { conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ?`).run(u); xoaNho(); };
   check('Rà #2683 (1) · GV cũ mất vai khi Case còn giữ (chưa ghi kỳ cuối): quét thả ngay cho GV lớp mới nhận, không treo', thu('2026-11-25', () => {

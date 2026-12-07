@@ -2202,7 +2202,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       da.add(c.id);
       const x = choNhan.get(c.id)!;
       const mine = x.nguoiMoi === p.userId;
-      if (!mine && !can(p, PERMISSIONS.CASE_APPROVE, { classId: c.lop, studentId: c.sid })) continue;
+      /* chi nhánh lớp em đang học đã đọc sẵn — không tra chi nhánh theo em (một câu mỗi Case) */
+      if (!mine && !can(p, PERMISSIONS.CASE_APPROVE, c.branch_id != null ? { branchId: c.branch_id } : { studentId: c.sid })) continue;
       if (f.branchId && c.branch_id !== f.branchId) continue;
       const kn = c.topic ? caseTopicLabel(c.topic, ctCua(c.lop)) : 'Case';
       items.push({
@@ -2518,6 +2519,8 @@ export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkI
     if (it.key.startsWith('chot-ngay-thi:')) return !!lop && (can(p, PERMISSIONS.STUDENT_EDIT, lop) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, lop));
     /* Lỗi cẩm nang 03/12 (N74): việc Head tính lúc đọc nay đứng tên `headCua` — người khác làm thay theo cùng quyền khi lưu (Chốt lộ trình: class.edit · Xếp lịch MT: case.approve). */
     if (it.group === 'chot_len_ft') return !!lop && can(p, PERMISSIONS.CLASS_EDIT, lop);
+    /* N140 PR-A2: Nhận Case — Quản lý duyệt Case chọn thay người nhận (`nhanCase` → CASE_APPROVE); theo lớp, không tra chi nhánh theo em. */
+    if (it.group === 'nhan_case') return !!lop && can(p, PERMISSIONS.CASE_APPROVE, lop);
     if (it.group === 'missing_data' && it.key.startsWith('moc:')) return !!lop && can(p, PERMISSIONS.CASE_APPROVE, { ...lop, studentId: it.studentId ?? undefined });
     const c = it.caseId ? ctx.get(it.caseId) : undefined;
     return !!c && nhomViecCua(it.group) === 'case-hoc-thuat' && can(p, PERMISSIONS.SOS_EDIT, c);

@@ -247,8 +247,6 @@ export function dungLaiKhoaLo(ds: readonly [string, number][]): void {
       AND NOT EXISTS (SELECT 1 FROM sos_cases x, json_each(?1) j WHERE json_extract(j.value, '$[1]') = sos_cases.id AND x.dedup_key = json_extract(j.value, '$[0]'))`)
     .run(JSON.stringify(ds));
 }
-  return n;
-}
 
 /** Dựng lại khoá chống trùng cũ (`han_cu` của dòng giữ) nếu Case còn mở và chưa Case nào giữ khoá đó (có rồi → để trống: hai Case cùng kỹ năng, người phụ trách tự Dừng một cái). */
 export function dungLaiKhoa(caseId: number, khoa: string | null | undefined): void {
@@ -271,7 +269,7 @@ export function giaoChuCase(caseId: number, cu: number, moi: number, boi: number
     const ten = new Map((conn.prepare('SELECT id, full_name FROM users WHERE id IN (?, ?)').all(cu, moi) as any[]).map((u) => [u.id as number, u.full_name as string]));
     const tCu = ten.get(cu) ?? '—', tMoi = ten.get(moi) ?? '—';
     conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at)
-      SELECT ?, 'pa_performer', ?, json_extract(value, '$'), ?, ? FROM json_each(?)`)
+      SELECT ?, 'pa_performer', ?, value, ?, ? FROM json_each(?)`)
       .run(caseId, tCu, boi, luc, JSON.stringify(pas.map((pa) => `${tCu} → ${tMoi} (nhận Case sau kỳ cuối · PA ${pa.id})`)));
   }
   /* Chủ SP 10/11: người nhận làm với hạn tính lại từ hôm nay (cả kỳ đã quá hạn trong khoảng chờ) + mốc `chuyen_lop:moc` cho sổ nghĩa vụ. */
