@@ -39,7 +39,7 @@ import { caseKhacChuongTrinh, chuongTrinhCuaLop } from './sos.ts';
 import { duLieuDoiPa, ghiDoiPa, kiemTruocDoiPa, rutDoiPa, type VaoDoiPa } from './doiPa.ts';
 import { CASE_THAT, HAN_KQ_NGOAI_TAM, LA_CASE_SOS, choDoiPa, NOT_UNCONFIRMED_PRESET, awaitingCauseCaseIds, dongBoTrangThaiCase, dongBoTrangThaiCaseLo, sosCaseState, sosCaseStateMany, xuLyCaseMany, type SosCaseState } from './sosState.ts';
 import { khanViecCase } from '../worklist/khanDong.ts';
-import { CHU_TOI_THIEU_CASE, DANH_MUC_DOI, PLAN_DECISIONS, duocHoanTacPa, canBuoiTutor, coNguoiPa, coSoBuoiKy, coTongBuoi, decisionToStep, duongDotTest, kiemBuoiTutor, kiemSoBuoiKy, soBuoiTu, tuanLich, knTutorCuaKyNang, nhapGonLuoi, SO_BUOI_TOI_DA, TIEU_CHI_TUTOR, type BuoiTutor, type PlanDecision } from '../../../shared/domain/index.ts';
+import { moGhiKqTu, toiKyGhi, CHU_TOI_THIEU_CASE, DANH_MUC_DOI, PLAN_DECISIONS, duocHoanTacPa, canBuoiTutor, coNguoiPa, coSoBuoiKy, coTongBuoi, decisionToStep, duongDotTest, kiemBuoiTutor, kiemSoBuoiKy, soBuoiTu, tuanLich, knTutorCuaKyNang, nhapGonLuoi, SO_BUOI_TOI_DA, TIEU_CHI_TUTOR, type BuoiTutor, type PlanDecision } from '../../../shared/domain/index.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { chenPa } from './taoPa.ts';
 import { ganMoTaTuO } from './nguyenNhanO.ts';
@@ -48,7 +48,7 @@ import { nguoiGiuKetQua, type DongGiuKetQua } from './giuKetQua.ts';
 import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan } from './hanChuyenLop.ts';
 import { NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, ghiBanDieuChinh, lichSuDieuChinhCuaCase, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
-import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, kiemNoiDungCase, mtCuoiNho, nhatKyXacNhan, rutKhongTheoDoiTrongTx, napTenGiua, tenGiuaCua, traXacNhanNgam, xacNhanCase, xacNhanPaQuyChe } from './sosAuto.ts';
+import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, kiemNoiDungCase, mtCuoiNho, nhatKyXacNhan, rutKhongTheoDoiTrongTx, napTenGiua, tenGiuaCua, traXacNhanNgam, xacNhanCase } from './sosAuto.ts';
 import { xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
@@ -4179,6 +4179,8 @@ function hanKeSauGhi(iv: any, ngayGhi: string): string {
   return hanKe(iv.started_date ?? iv.cycle_started_on ?? ngayGhi, iv.action_due ?? null, ngayGhi, iv.so_buoi);   // N131 ①: PA 1 buổi → kỳ 1 tuần
 }
 
+/** N151: chặn ghi trước kỳ. Chỉ bộ phép kiểm tắt (`tests/run.ts` — phép kiểm cũ ghi ngay sau khi tạo PA); phép kiểm N151 bật lại. */
+export const kyGhi = { chan: true };
 export function updateResult(p: Principal, interventionId: number, input: {
   /** 'monitor' = tiếp tục theo dõi (mặc định) · 'end' = kết thúc phương án. */
   mode?: string;
@@ -4264,6 +4266,8 @@ export function updateResult(p: Principal, interventionId: number, input: {
   nguoiDayCu?: { userId: number | null; name: string | null };
   /** S4-LUAT (a): `suaKetQua` đường đảo — ghi chú của lần ghi cũ; gửi lại đúng chữ đó thì không chặn ≥ 8 ký tự (lần ghi trước luật). */
   noteCu?: string;
+  /** N151: bỏ chặn kỳ — Sửa lần ghi cũ (`suaKetQua`) và dữ liệu mẫu (seed ghi lần đã qua). */
+  boQuaKy?: boolean;
 } = {}): ReturnType<typeof caseDetail> | null {
   const conn = db();
   const iv = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(interventionId) as any;
@@ -4273,16 +4277,10 @@ export function updateResult(p: Principal, interventionId: number, input: {
   /* L50 (chủ SP 07/12, thay N128 "Mô tả chỉ chặn xác nhận PA"): Case SOS chưa đủ (chưa có nhóm nguyên nhân + mô tả) → chặn ghi kết quả mọi PA, cả Case MT. */
   const stCase = sosCaseState(iv.case_id);
   if (stCase.fromSos && !stCase.hasCause) {
-    throw badRequest(stCase.laMt ? 'Case chưa có mô tả — ghi Mô tả Case trước, rồi mới ghi kết quả PA.' : 'Xác nhận Case trước (nhóm nguyên nhân + mô tả), rồi mới ghi kết quả PA.');
+    throw conflict(stCase.laMt ? 'Case chưa có mô tả — ghi Mô tả Case trước, rồi mới ghi kết quả PA.' : 'Xác nhận Case trước (nhóm nguyên nhân + mô tả), rồi mới ghi kết quả PA.');
   }
-  /* RKC-2b ③ (chủ SP 11/11): PA quy chế chờ xác nhận — ghi Kết quả lần đầu = Xác nhận PA (nguyên văn nội dung PA, bắt đầu từ ngày quan sát), cùng giao
-     dịch: lần ghi lỗi thì PA vẫn chờ. Quyền, luật, nhật ký của Xác nhận PA (`nguon: 'ghi_ket_qua'`). */
-  if (iv.preset === 1 && !iv.confirmed_at && iv.status === 'planned' && iv.approval_state !== 'pending' && !choDoiPa(iv)) {   // PA chờ QL duyệt đổi PA: giữ chặn
-    return tx(() => {
-      xacNhanPaQuyChe(p, interventionId, { description: iv.description, batDau: isIsoDate(input.observedOn) ? input.observedOn : undefined }, { chiGhi: true, nguon: 'ghi_ket_qua' });
-      return updateResult(p, interventionId, input, opts);
-    });
-  }
+  /* N151 (chủ SP 07/12, thay RKC-2b ③ 11/11 "ghi KQ lần đầu = Xác nhận PA"): PA quy chế phải được XÁC NHẬN trước, rồi chạy đủ kỳ mới ghi kết quả. */
+  if (iv.preset === 1 && !iv.confirmed_at) throw conflict('Xác nhận PA trước, rồi mới ghi kết quả PA.');
   chanPaChuaChay(iv, 'Phương án điền sẵn này chưa được xác nhận — xác nhận (hoặc sửa / thay) trước khi ghi kết quả.');
 
   /*
@@ -4329,6 +4327,12 @@ export function updateResult(p: Principal, interventionId: number, input: {
   const ketThucSom = iv.status === 'started' && (input.ketThucVang === true
     || (iv.kind === 'bo_tro_mien_phi' && input.decision === 'end' && can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id })));
   if (ketThucSom && !String(input.decisionNote ?? '').trim()) throw badRequest('Kết thúc PA sớm (HV vắng không bù / Head kết thúc) thì ghi Lý do.');
+  /* N151 (chủ SP 07/12): lần ghi MỚI chỉ khi tới kỳ (PA nhiều buổi: 2 tuần từ tuần bắt đầu · PA 1 buổi: 1 tuần — hạn kỳ `action_due`, N131), cùng ngưỡng việc
+     Kết quả PA ở Công việc (`toiKyGhi`). Sửa lần ghi cũ, GV cũ ghi lần cuối (N71), kết thúc sớm (HV vắng không bù / Head) không theo kỳ. */
+  if (kyGhi.chan && !opts.boQuaKy && !gvCuCuoi && !ketThucSom && iv.action_due && !toiKyGhi(iv.action_due, demoToday())) {   // không hạn (Case tạm, STP-2) → ghi được
+    const mo = moGhiKqTu(iv.action_due);
+    throw loi(409, 'Chưa tới kỳ ghi kết quả — mở từ {ngay}.', { ngay: `${mo.slice(8, 10)}/${mo.slice(5, 7)}` });
+  }
   const lanCuoi = gvCuCuoi || ketThucSom || laLanGhiCuoi({ preset: batBuoc, followupDue: iv.followup_due ?? null, actionDue: iv.action_due ?? null, mienPhi: iv.kind === 'bo_tro_mien_phi',
     /* N131: Bổ trợ miễn phí — lần cuối khi lần ghi này làm ĐỦ tổng buổi (số buổi kỳ này kiểm lại ở `chuKetQuaTuan`). */
     buoi: { daDay: daDayCua(interventionId), kyNay: Math.max(0, Number(input.soBuoi) || 0), tong: iv.so_buoi ?? null } }, observedOn);
@@ -4961,7 +4965,7 @@ export function suaKetQua(p: Principal, followupId: number, input: VaoKetQua) {
     const buoiTruoc = docBuoiCu(conn, chinh.id);   // TU-a: đọc TRƯỚC khi đảo (xoá lần ghi xoá theo dòng buổi)
     daoKetQua(conn, p, x, khoaTep);
     const truocMax = (conn.prepare('SELECT COALESCE(MAX(id), 0) m FROM case_followups').get() as any).m as number;
-    updateResult(p, iv.id, vao, { khongTraCase: true, giuYeuCau: !!x.the, giuCu: laLanGhiCu(chinh, vao), buoiTruoc,
+    updateResult(p, iv.id, vao, { boQuaKy: true, khongTraCase: true, giuYeuCau: !!x.the, giuCu: laLanGhiCu(chinh, vao), buoiTruoc,
       nguoiDayCu: { userId: chinh.phu_trach_user_id ?? null, name: chinh.phu_trach_ten ?? null }, noteCu: String(chinh.note ?? '').trim() });   // OV-12h: lần ghi cũ không số buổi
     const moi = conn.prepare('SELECT * FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1').get(iv.id) as any;
     /* Quản lý sửa hộ: lần ghi vẫn là của người đã ghi (họ còn sửa tiếp được); ai sửa nằm ở nhật ký. */

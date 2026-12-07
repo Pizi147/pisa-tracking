@@ -428,61 +428,60 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
     assert(sauNk('case.confirm', c.id)?.nguon === undefined, 'nút Xác nhận: không ghi nguồn ngầm');
   }));
 
-  check('GXN-2 · PA quy chế chờ xác nhận: Ghi kết quả lần đầu = Xác nhận PA (cùng giao dịch, nhật ký "khi ghi kết quả"); lần ghi lỗi → PA vẫn chờ; Công việc · sổ hết "Xác nhận PA"', () => thu(() => {
+  check('N151 (chủ SP 07/12, thay RKC-2b ③) · Ghi Kết quả PA: PA chưa xác nhận → 409 (không xác nhận ngầm) · đã xác nhận nhưng trước kỳ → 409 "mở từ" + Công việc chưa có việc · tới kỳ → ghi được', () => thu(() => {
+    cases.kyGhi.chan = true;
+    try {
     const { c, pa } = coPaCho();
-    const truoc = { pa: anhPa(pa.id), viec: viec(c.id) };
-    assert(/Xác nhận PA/.test(truoc.viec) && soMo(`xnpa-case:${c.id}`) === 1, `trước: ${truoc.viec} · sổ ${soMo(`xnpa-case:${c.id}`)}`);
-    assert(ma(() => cases.updateResult(QL, pa.id, { ...KQ, note: 'ngắn' })) === 400 && anhPa(pa.id) === truoc.pa, 'ghi lỗi → PA vẫn chờ, không xác nhận');
-    assert(ma(() => cases.updateResult(QL, pa.id, { ...KQ, observedOn: addDays(TODAY, 3) })) === 400 && anhPa(pa.id) === truoc.pa, 'ngày tương lai → PA vẫn chờ');
-    run('UPDATE case_interventions SET superseded_by = ? WHERE id = ?', pa.id, pa.id);
-    assert(ma(() => cases.updateResult(QL, pa.id, KQ)) === 400 && one('SELECT confirmed_at c FROM case_interventions WHERE id = ?', pa.id).c == null, 'PA chờ QL duyệt đổi PA → vẫn chặn, không xác nhận');
-    run('UPDATE case_interventions SET superseded_by = NULL WHERE id = ?', pa.id);
-    cases.updateResult(QL, pa.id, KQ);
-    const iv = one('SELECT * FROM case_interventions WHERE id = ?', pa.id);
-    assert(iv.status === 'started' && iv.confirmed_by === QL.userId && iv.started_date === TODAY && iv.description === pa.description, `PA chạy từ ngày ghi, nội dung giữ: ${JSON.stringify([iv.status, iv.started_date])}`);
+    const truoc = anhPa(pa.id);
+    assert(ma(() => cases.updateResult(QL, pa.id, KQ)) === 409 && anhPa(pa.id) === truoc, 'PA chưa xác nhận → 409, PA giữ chờ');
+    assert(!all('SELECT 1 FROM case_followups WHERE intervention_id = ?', pa.id).length, 'không có lần ghi');
+    xacNhanPa(QL, pa.id);
+    run('UPDATE case_interventions SET action_due = ? WHERE id = ?', addDays(TODAY, 10), pa.id); xoaNho();
+    let loi = '';
+    try { cases.updateResult(QL, pa.id, KQ); } catch (e: any) { loi = `${e?.status} ${e?.message}`; }
+    assert(/^409 Chưa tới kỳ ghi kết quả — mở từ \d\d\/\d\d\.$/.test(loi), `trước kỳ → 409 "mở từ": ${loi}`);
+    assert(!/ghi_ket_qua_pa/.test(viec(c.id)), `trước kỳ: Công việc chưa có việc Kết quả PA — ${viec(c.id)}`);
+    run('UPDATE case_interventions SET action_due = ? WHERE id = ?', addDays(TODAY, 2), pa.id); xoaNho();
+    assert(/ghi_ket_qua_pa/.test(viec(c.id)), `tới kỳ: có việc Kết quả PA — ${viec(c.id)}`);
+    assert(ma(() => cases.updateResult(QL, pa.id, KQ)) === 0, 'tới kỳ → ghi được');
     assert(all('SELECT 1 FROM case_followups WHERE intervention_id = ?', pa.id).length === 1, 'có kết quả');
-    assert(sauNk('case.preset.confirm', pa.id)?.nguon === 'ghi_ket_qua', 'nhật ký ghi nguồn "ghi_ket_qua"');
-    assert(/khi ghi kết quả/.test(one('SELECT title FROM journey_events WHERE dedup_key = ?', `preset-confirm:${pa.id}`)?.title ?? ''), 'Hành trình ghi "khi ghi kết quả"');
-    assert(!/Xác nhận PA/.test(viec(c.id)), `Công việc hết "Xác nhận PA": ${viec(c.id)}`);
-    assert(soMo(`xnpa-case:${c.id}`) === 0, 'sổ nghĩa vụ: việc xác nhận PA đã xong');
+    } finally { cases.kyGhi.chan = false; }
   }));
 
-  check('GXN-3 · Hoàn tác lần ghi đầu (đã xác nhận ngầm) → PA về chờ như trước, việc "Xác nhận PA" hiện lại; PA sửa sau đó → giữ xác nhận', () => thu(() => {
+  check('GXN-3 · DỮ LIỆU CŨ (trước N151): Hoàn tác lần ghi đầu đã xác nhận ngầm → PA về chờ như trước, việc "Xác nhận PA" hiện lại; PA sửa sau đó → giữ xác nhận', () => thu(() => {
     const { c, pa } = coPaCho();
     const truoc = { pa: anhPa(pa.id), viec: viec(c.id) };
-    cases.updateResult(QL, pa.id, KQ);
+    /* Lần ghi kiểu cũ: xác nhận ngầm (nguồn "ghi_ket_qua") rồi ghi — dựng lại bằng chính hàm cũ, kỳ đặt tới hạn. */
+    const ghiCu = () => { sosAuto.xacNhanPaQuyChe(QL, pa.id, { description: pa.description }, { chiGhi: true, nguon: 'ghi_ket_qua' }); run('UPDATE case_interventions SET action_due = ? WHERE id = ?', TODAY, pa.id); xoaNho(); cases.updateResult(QL, pa.id, KQ); };
+    ghiCu();
     cases.hoanTacKetQua(QL, one('SELECT id FROM case_followups WHERE intervention_id = ?', pa.id).id);
     assert(anhPa(pa.id) === truoc.pa, `PA về chờ: ${anhPa(pa.id)} ≠ ${truoc.pa}`);
     assert(!one('SELECT 1 c FROM journey_events WHERE dedup_key = ?', `preset-confirm:${pa.id}`), 'mốc Hành trình gỡ');
     assert(viec(c.id) === truoc.viec, `việc như trước:\n${viec(c.id)}\n≠\n${truoc.viec}`);
     assert(nhatKy('case.preset.confirm_undo', pa.id), 'nhật ký hoàn tác xác nhận');
     /* Sửa PA sau lần ghi → hoàn tác KQ chỉ gỡ KQ, PA vẫn chạy (không đè chỗ sửa). */
-    cases.updateResult(QL, pa.id, KQ);
+    ghiCu();
     cases.suaPa(QL, pa.id, { description: 'Sửa sau khi ghi: luyện Part 2 + Part 3 mỗi tuần.' });
     cases.hoanTacKetQua(QL, one('SELECT id FROM case_followups WHERE intervention_id = ?', pa.id).id);
     assert(one('SELECT status FROM case_interventions WHERE id = ?', pa.id).status === 'started', 'đã sửa PA → giữ xác nhận');
   }));
 
-  check('GXN-4 · web: PA chờ xác nhận có lối "Ghi kết quả" trong form Xác nhận PA; Ghi kết quả của PA chờ báo đã xác nhận PA', () => {
-    const cs = doc('web/src/modules/yThuc/CaseSosControls.tsx');
-    assert(/onGhiKetQua\?: \(\) => void/.test(cs) && /onGhiKetQua \? \[\{ key: 'ghi-kq', nhan: t\('Ghi kết quả…'\)/.test(cs), 'Xác nhận PA: thiếu lối Ghi kết quả');
+  check('GXN-4 → N151 · web: form Xác nhận PA không còn lối "Ghi kết quả"; chưa tới kỳ → nút Ghi kết quả mờ + "mở từ {ngày}", form chỉ Lưu nháp', () => {
     const cp = doc('web/src/modules/cases/CasePanel.tsx');
-    /* TU2-3 (TU11): Xác nhận PA Tutor thôi bắt Số buổi — mọi PA chờ đều có lối Ghi kết quả. */
-    assert(/onGhiKetQua=\{\(\) => setForm\('ghi'\)\}/.test(cp), 'thẻ PA: Ghi kết quả không mở form ghi');
+    assert(!/onGhiKetQua=/.test(cp), 'thẻ PA: form Xác nhận PA còn lối Ghi kết quả');
+    assert(/disabled>\{t\('Ghi kết quả'\)\}<\/button>/.test(cp) && /t\('mở từ \{ngay\}', \{ ngay: ngan\(moGhiKqTu\(iv\.actionDue!\)\) \}\)/.test(cp), 'thẻ PA: thiếu nút mờ + "mở từ"');
+    assert(!/Cập nhật trước hạn'\)/.test(cp), 'còn nút "Cập nhật trước hạn"');
     const gk = doc('web/src/modules/cases/CapNhatTuan.tsx');
-    assert(/pa\.choXacNhan && decision === 'keep' \? t\('Đã lưu kết quả · đã xác nhận PA'\)/.test(gk), 'Ghi kết quả PA chờ: không báo đã xác nhận PA');
+    assert(/const nut = chanKy/.test(gk), 'form Ghi kết quả: chưa tới kỳ vẫn Lưu được');
   });
 
-  check('GXN-5 · Turso: gộp không thêm câu — Ghi KQ lần đầu ≤ Xác nhận PA + Ghi KQ riêng · Sửa Case chưa xác nhận ≤ Xác nhận Case + 5', () => {
+  check('GXN-5 · Turso: Sửa Case chưa xác nhận ≤ Xác nhận Case + 5 (N151: bỏ phần "Ghi KQ lần đầu = Xác nhận PA")', () => {
     const dem = (fn: () => unknown) => { xoaNho(); const s0 = soCauSql(); fn(); return soCauSql() - s0; };
-    const rieng = thu(() => { const { pa } = coPaCho(); return dem(() => xacNhanPa(QL, pa.id)) + dem(() => cases.updateResult(QL, pa.id, KQ)); });
-    const gop = thu(() => { const { pa } = coPaCho(); return dem(() => cases.updateResult(QL, pa.id, KQ)); });
     const xnCase = thu(() => { const { c, gv } = caseBe(); return dem(() => sosAuto.xacNhanCase(gv, c.id, XN())); });
     const suaCase = thu(() => { const { c, gv } = caseBe(); const x = XN(); return dem(() => cases.suaCase(gv, c.id, { nhom: x.nhom, summary: x.moTa, urgency: x.urgency, title: x.tenGiua })); });
-    console.log(`    GXN-5 đo: PA riêng ${rieng} · gộp ${gop} câu · Xác nhận Case ${xnCase} · Sửa Case = xác nhận ${suaCase} câu`);
-    assert(gop <= rieng, `Ghi KQ gộp ${gop} > riêng ${rieng}`);
+    console.log(`    GXN-5 đo: Xác nhận Case ${xnCase} · Sửa Case = xác nhận ${suaCase} câu`);
     assert(suaCase <= xnCase + 5, `Sửa Case = xác nhận ${suaCase} > Xác nhận Case ${xnCase} + 5`);
-    assert(gop <= TRAN_GHI_LO.ghiKqXacNhanNgam && suaCase <= TRAN_GHI_LO.suaCaseXacNhan, `trần: ${gop}/${TRAN_GHI_LO.ghiKqXacNhanNgam} · ${suaCase}/${TRAN_GHI_LO.suaCaseXacNhan}`);
+    assert(suaCase <= TRAN_GHI_LO.suaCaseXacNhan, `trần: ${suaCase}/${TRAN_GHI_LO.suaCaseXacNhan}`);
   });
 
   check('L50 (chủ SP 07/12, thay N128) · Case chưa đủ (chưa mô tả / chưa xác nhận) → CHẶN ghi Kết quả PA, cả Case MT, cả PA đang chạy (ca cũ lệch); PA giữ nguyên', () => thu(() => {

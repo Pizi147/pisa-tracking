@@ -23,7 +23,7 @@ import { CHU_TOI_THIEU_CASE, CASE_OUTCOMES, CASE_OUTCOME_LABEL, nhanNguoiDay,
   canBuoiTutor, TIEU_CHI_TUTOR, coNguoiDay, coSoBuoiKy, coTongBuoi, demSauKetQua, kiemSoBuoiKy, kiemSoBuoiTuan, soBuoiTu, type BuoiTutor, giaTriCuaPa, loiFormPa, loiKetQuaTuan, nguoiCuaPa, paMoi, paPayload, tachKhac, thanKetQuaTuan, thanSuaPa,
   type GiaTriPa,
 } from '@shared/domain/index.ts';
-import { hanDuyetNgay, hoanThanhCaseBatSan, nguongMiniTest, quyCheGhiKetQua, toiKyGhi } from '@shared/domain/index.ts';
+import { hanDuyetNgay, hoanThanhCaseBatSan, moGhiKqTu, nguongMiniTest, quyCheGhiKetQua, toiKyGhi } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { chuPtMiniTest, tyLeMiniTest } from './miniTestCau.ts';
 
@@ -411,8 +411,10 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
 
   /* K3-17 → OV-12a: kỳ đang ghi ("Kết quả PA · W3–W4 SEP"); trễ nhiều kỳ thì khoảng + "(ghi bù n kỳ)". Tên việc ở đầu panel: "Kết quả PA · W3–W4 SEP". */
   const tuanGhi = nhanTuanGhiKetQua(pa.actionDue ?? null, homNay).tieuDe;
-  /* TU2-4 (XM-5): PA chưa tới hạn ghi kết quả (mở từ khối "PA đang chạy") — Lưu nháp giữ tới hạn, Lưu là chốt. */
+  /* TU2-4 → N151 (chủ SP 07/12): PA chưa tới kỳ ghi kết quả (mở từ khối "PA đang chạy" / Nháp kỳ này) — chỉ Lưu nháp; Lưu kết quả mờ + "mở từ {ngày}"
+     (máy chủ 409). HV vắng không bù / Head kết thúc sớm không theo kỳ. */
   const sapToiHan = !sua && !!pa.actionDue && !toiKyGhi(pa.actionDue, homNay);
+  const chanKy = sapToiHan && !ketThucVang && !(ketThucSom && decision === 'end') ? ngan(moGhiKqTu(pa.actionDue!)) : null;
   const tenLoai = dich(INTERVENTION_KIND_LABEL[pa.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? pa.kind);
   /* PR-PA (§7): PA có Số buổi → "Học Tutor · 10 buổi"; còn lại giữ nội dung PA. */
   const tenPa = coDem ? t('{tenLoai} · {soBuoi} buổi', { tenLoai, soBuoi: pa.soBuoi }) : dichDu(pa.description) || tenLoai;
@@ -565,7 +567,10 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
     <button type="button" className="btn min-h-[40px] px-4" onClick={() => void luuNhap()} disabled={!!gui}>{gui === 'nhap' ? t('Đang lưu nháp…') : t('Lưu nháp')}</button>
   );
   const nhanNut = busy ? t('Đang lưu…') : sua ? t('Lưu') : lanCuoi ? t('Lưu kết quả cuối') : deXuat ? t('Lưu kết quả · gửi Head duyệt') : dich(NUT_LUU_KET_QUA[decision || 'keep']);
-  const nut = tiep && !sua
+  const nut = chanKy
+    ? <span className="flex flex-wrap items-center gap-2"><span className="text-[13px] text-faint">{t('mở từ {ngay}', { ngay: chanKy })}</span>
+      <button type="button" className="btn btn-primary min-h-[40px] px-4 font-bold" disabled>{nhanNut}</button></span>
+    : tiep && !sua
     ? <NutVaTiep chu={nhanNut} chuTiep={chuTiep ?? t('Lưu · việc tiếp ›')} busy={busy} tat={!!gui} tiep={tiep} bam={bam} luu={(x) => void luu(x)} coDong={false} />
     : <button type="button" className="btn btn-primary min-h-[40px] px-4 font-bold" disabled={!!gui} onClick={() => void luu()}>{nhanNut}</button>;
   /* PTA rà 1454: nháp giữ Tiến triển + Nhận xét (+ TU7: phần Tutor) — ô khác (Quyết định, Lý do, Điều chỉnh, Hoàn thành Case) đổi thì vẫn "đang sửa" dù trùng nháp. */
@@ -588,7 +593,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
      'mt' ô Mini Test (mockup v33 c2d) · 'qd' nhãn Quyết định · 'ngay' cuối dòng "Ghi ngày · Đổi" (lần cuối không Quyết định) · 'hang' đầu hàng nút (lần cuối Bổ trợ miễn phí không ô Mini Test — hiếm). */
   const viTriI: 'mt' | 'qd' | 'ngay' | 'hang' | null = sua ? null : coMiniTest && !khongLamMt && !pa.gvCuCuoi ? 'mt' : !lanCuoi ? 'qd' : !coMiniTest ? 'ngay' : 'hang';
   const nutQc = !sua && <DongQuyChe kieu="i" nhanQuyChe={!pa.gvCuCuoi} qc={quyCheGhiKetQua({ han: pa.actionDue ? ngan(pa.actionDue) : null, decision, deXuat,
-    lanCuoi, batBuoc: !!pa.batBuoc, ketThucSom, sapToi: sapToiHan, miniTest: coMiniTest || !!pa.miniTestHan, htCase: hoanThanhCase && ketThucPa ? htCase : undefined,
+    lanCuoi, batBuoc: !!pa.batBuoc, ketThucSom, sapToi: chanKy ?? undefined, miniTest: coMiniTest || !!pa.miniTestHan, htCase: hoanThanhCase && ketThucPa ? htCase : undefined,
     gvCu: !pa.gvCuCuoi ? undefined : pa.gvCuDongCase && outcome !== 'insufficient' ? 'case' : 'pa' })} />;
   const khoiQd = !lanCuoi && (
         <div {...o('quyet-dinh')} tabIndex={-1} className="flex flex-col gap-2 outline-none">

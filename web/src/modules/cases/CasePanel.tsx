@@ -21,7 +21,7 @@ import { ChipSos } from '../../ui/ChipSos.tsx';
 import {
   CASE_OUTCOMES, CASE_OUTCOME_LABEL, FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, OUTCOME_MARK, OUTCOME_TONE, TRAN_CHU,
   chuAiLamDuoc, chuKhoangPa, coNguoiDay, datLaiNguoi, deadlineView, demBuoi, giaTriCuaPa, issuesForTopic, laKhac, laPaMacDinh, loiFormPa, nhanNguoiDay, nutDongPa, outcomeLabelFor,
-  kyGhiKetQua, tenMon, thanSuaPa, toiKyGhi, tuanLich,
+  kyGhiKetQua, moGhiKqTu, tenMon, thanSuaPa, toiKyGhi, tuanLich,
   type GiaTriPa, type TrangThai,
 } from '@shared/domain/index.ts';
 import { DongXinYKien } from './DongXinYKien.tsx';
@@ -926,7 +926,7 @@ const IC_PA = <svg viewBox="0 0 16 16" aria-hidden><path d="M4 6l4 4 4-4" /></sv
  * THẺ PA (v16 d1 · d2 · e1–e3 · f1 · g1 · g2 · j2 · j3 · n3–n5): đầu thẻ là MỘT nút (aria-expanded) — tên · dòng phụ (quy chế · mốc · người dạy · buổi · KQ) · trạng thái
  * là NÚT LÀM VIỆC (Xác nhận PA / Ghi kết quả) khi tới việc của người xem · ▾. Thẻ mở = xem đủ + sửa từng trường tại chỗ (Nội dung ≤ 200 · Số buổi ≥ đã dạy · Người dạy ·
  * Bắt đầu khoá khi đã có kết quả; Loại không sửa — ⓘ), Kết quả gần nhất (bấm để sửa · Xoá kết quả), Nhật ký. PA chờ xác nhận: thẻ mở CHÍNH LÀ form xác nhận.
- * Chân thẻ: Xoá PA / Đề nghị QL xoá PA (+ Rút lại) · Kết thúc sớm… · Mở lại PA · Ghi kết quả / Cập nhật trước hạn. Không ⋯, không panel lồng panel.
+ * Chân thẻ: Xoá PA / Đề nghị QL xoá PA (+ Rút lại) · Kết thúc sớm… · Mở lại PA · Ghi kết quả (chưa tới kỳ: mờ + "mở từ {ngày}", PA Tutor có Nháp kỳ này). Không ⋯, không panel lồng panel.
  */
 function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: laDich, vua, onHoanTac, onXongForm, onDoi, lamMoi, onDaXoa, kyNangTiep, onCoOHt }: {
   iv: any; data: CaseDetail; homNay: string; ngan: (d: string | null | undefined) => string; toi: number | null;
@@ -957,7 +957,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   /* L50 (chủ SP 07/12): Case SOS chưa đủ (nhóm nguyên nhân + mô tả) → không ghi kết quả; ca cũ đã lệch (PA đang chạy) hiện lý do thay nút. */
   const caseChuaDu = !!(data.sos?.fromSos && !data.sos?.hasCause);
   const hanGhi = iv.actionDue && dangChay ? deadlineView({ kind: 'cap-nhat-pa', due: iv.actionDue, today: homNay }) : null;
-  const toiKy = toiKyGhi(iv.actionDue, homNay);
+  const toiKy = !iv.actionDue || toiKyGhi(iv.actionDue, homNay);   // N151: không hạn (Case tạm) → ghi được như máy chủ
   const ghiDuoc = nut.ketQua && !iv.awaitingConfirmation && !iv.chuaChay && iv.ghiDuoc !== false && !caseChuaDu;
   const theXoa = iv.theXoa ?? null;
   /* TU11: "x / tổng" chỉ PA có Tổng số buổi và không có mốc quy chế SOS (`coTongBuoi` của máy chủ). */
@@ -1032,7 +1032,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const chung = { hocVien: data.student?.name ?? null, lop: null, onClose: () => { setForm(null); if (iv.awaitingConfirmation) setMo(false); } };
   const formThan = !formHien ? null : (
     <KhungTrongThe.Provider value>
-      {formHien === 'xac-nhan' ? <XacNhanPaPanel key="xn" {...chung} pa={iv as PaQuyChe} data={data} onXong={onXongForm} onGhiKetQua={() => setForm('ghi')} />   /* TU11: Xác nhận PA Tutor thôi bắt Số buổi — ghi kết quả luôn được (RKC-2b ③) */
+      {formHien === 'xac-nhan' ? <XacNhanPaPanel key="xn" {...chung} pa={iv as PaQuyChe} data={data} onXong={onXongForm} />   /* N151 (chủ SP 07/12, thay RKC-2b ③): xác nhận PA trước, ghi kết quả khi tới kỳ — form xác nhận không còn lối "Ghi kết quả…" */
         : formHien === 'ghi' ? (
           <GhiKetQuaPanel key="ghi" {...chung} studentId={data.student?.id} onSaved={onXongForm}
             onXepBu={async () => { await api.post(`/interventions/${iv.id}/xep-bu`, {}); onXongForm({ chu: t('Đã xếp bù tuần sau — hạn kỳ dời 1 tuần'), paId: iv.id, hoanTac: async () => { await api.post(`/interventions/${iv.id}/xep-bu`, { lui: true }); } }); }} vuotLuat={!!data.viewer.canApprove} ketThucSom={!!vw.coTheKetThucPa}
@@ -1123,7 +1123,12 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
       {iv.coTheHoanTacKetThuc && <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => void moLaiPa()}>{t('Mở lại PA')}</button>}
       {ghiDuoc && (toiKy
         ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{iv.lanCuoi ? t('Ghi kết quả cuối') : t('Ghi kết quả')}</button>
-        : <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{t('Cập nhật trước hạn')}</button>)}
+        /* N151 (chủ SP 07/12): chưa tới kỳ → nút mờ + "mở từ {ngày}" tại nút (không ⓘ); PA Tutor giữ lối Lưu nháp buổi trong kỳ (TU2-4). */
+        : <span className="flex flex-wrap items-center gap-2">
+          {laTutor && <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{t('Nháp kỳ này')}</button>}
+          <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled>{t('Ghi kết quả')}</button>
+          <span className="text-[13px] text-faint">{t('mở từ {ngay}', { ngay: ngan(moGhiKqTu(iv.actionDue!)) })}</span>
+        </span>)}
     </div>
   );
 

@@ -94,6 +94,8 @@ export const ghiNhanhDuoc = (pa: { kind: string; soBuoi?: number | null; lanCuoi
   !pa.lanCuoi && pa.kind !== 'bo_tro_mien_phi' && !coSoBuoiKy({ kind: pa.kind, soBuoi: pa.soBuoi ?? null });
 /** OV-13b: PA tới kỳ ghi kết quả — cùng ngưỡng việc "Ghi kết quả" hiện ở Công việc (`action_due ≤ hôm nay + 2`, mywork 2b). */
 export const toiKyGhi = (actionDue: string | null | undefined, homNay: string): boolean => !!actionDue && actionDue <= addDaysIso(homNay, 2);
+/** N151 (chủ SP 07/12): ngày MỞ ghi kết quả của kỳ đang đòi (hạn − 2, cùng ngưỡng `toiKyGhi`) — "mở từ {ngày}" tại nút + lý do 409 của máy chủ. */
+export const moGhiKqTu = (actionDue: string): string => addDaysIso(actionDue, -2);
 
 /** Lỗi khối đếm: Số buổi kỳ này (`coSoBuoiKy`, 0–60) · Người dạy tuần này (Tự học không có; PR-CT2: không bắt buộc, chỉ kiểm tên ngoài). */
 export function loiKetQuaTuan(pa: PaKetQua, tuan: string, nguoi: NguoiChon | null): LoiTruong[] {
