@@ -269,11 +269,8 @@ export type LoTrinhMoiSauThi = { route: string; routeTen: string | null; boTarge
 export type DauVaoLoTrinh = { score: number | null; l: number | null; r: number | null; w: number | null; s: number | null; attemptId: number | null; nguon: string };
 export function dauVaoTuLoTrinh(cuoi: any): DauVaoLoTrinh | null {
   if (!cuoi) return null;
-  const tt = [cuoi.thi_that_l, cuoi.thi_that_r, cuoi.thi_that_w, cuoi.thi_that_s] as (number | null)[];
-  if (!cuoi.thi_that_khong_thi && tt.every((x) => x !== null && x !== undefined)) {
-    const ngay = cuoi.thi_that_ngay ? String(cuoi.thi_that_ngay).slice(0, 10).split('-').reverse().join('/') : null;
-    return { score: roundToHalf((tt as number[]).reduce((a, b) => a + b, 0) / 4), l: tt[0], r: tt[1], w: tt[2], s: tt[3], attemptId: null, nguon: ngay ? `KQ thi thật ${ngay}` : 'KQ thi thật' };
-  }
+  const tt = dauVaoThiThat(cuoi);
+  if (tt) return { score: tt.score, l: tt.l, r: tt.r, w: tt.w, s: tt.s, attemptId: null, nguon: tt.note! };
   const conn = db();
   const luot = conn.prepare(`SELECT id, attempt_no FROM assessment_attempts WHERE cycle_id = ? AND kind = 'mock' AND status != 'cancelled' ORDER BY attempt_no DESC, id DESC`).all(cuoi.id) as any[];
   if (!luot.length) return null;
@@ -288,6 +285,37 @@ export function dauVaoTuLoTrinh(cuoi: any): DauVaoLoTrinh | null {
     if (ov !== null) return { score: ov, l: null, r: null, w: null, s: null, attemptId: a.id, nguon: `MT${a.attempt_no} gần nhất (chưa có KQ thi thật)` };
   }
   return null;
+}
+
+/** Các cột đầu vào ghi vào lộ trình mới (`baseline_*`). */
+export type CotDauVao = { score: number | null; l: number | null; r: number | null; w: number | null; s: number | null; w1: number | null; w2: number | null;
+  grammar: number | null; attemptId: number | null; source: string; note: string | null };
+
+/** Phần thi thật của `dauVaoTuLoTrinh` — hàm thuần, không câu SQL (Chuyển tiếp lớp cả lớp gọi theo từng em). */
+export function dauVaoThiThat(cu: any): CotDauVao | null {
+  const tt = cu ? [cu.thi_that_l, cu.thi_that_r, cu.thi_that_w, cu.thi_that_s] as (number | null)[] : [];
+  if (!cu || cu.thi_that_khong_thi || !tt.every((x) => x !== null && x !== undefined)) return null;
+  const ngay = cu.thi_that_ngay ? String(cu.thi_that_ngay).slice(0, 10).split('-').reverse().join('/') : null;
+  return { score: roundToHalf((tt as number[]).reduce((a, b) => a + b, 0) / 4), l: tt[0], r: tt[1], w: tt[2], s: tt[3], w1: null, w2: null, grammar: null,
+    attemptId: null, source: 'previous_cycle', note: ngay ? `KQ thi thật ${ngay}` : 'KQ thi thật' };
+}
+
+/**
+ * N153 ④ (N12): ĐẦU VÀO của lộ trình mới mở từ lộ trình `cu` — MỌI đường (Bước tiếp Lộ trình mới, Chuyển lớp đóng-mở, Học lại, Chuyển tiếp lớp, Cuối khoá).
+ * Chỉ lộ trình FT (đích FT) hoặc đường sau thi (`sauThi`); khoá lớp thường giữ đầu vào nhập lúc thêm HV (F09).
+ * Chỉ khi cùng thang (`cungThangTarget`). Thứ tự: KQ thi thật của `cu` > MT có Overall gần nhất của `cu` > (FT → FT) giữ đầu vào cũ của `cu`. Lớp thường → FT không giữ đầu vào cũ: MT0 thành đầu vào (`noiMt0VaoFt`).
+ */
+export function dauVaoLoTrinhMoi(cu: any, den: { ft: boolean; ma: string | null }, sauThi = false): CotDauVao | null {
+  if (!cu || !(den.ft || sauThi) || !cungThangTarget(cu.programme_code, den.ma)) return null;   // P13: KET / PET (điểm Cambridge) ↔ band không mang điểm sang
+  const dv = dauVaoTuLoTrinh(cu);
+  if (dv) return { score: dv.attemptId ? null : dv.score, l: dv.l, r: dv.r, w: dv.w, s: dv.s, w1: null, w2: null, grammar: null,
+    attemptId: dv.attemptId, source: 'previous_cycle', note: dv.nguon };
+  if (!den.ft || cu.route == null) return null;
+  const co = cu.baseline_attempt_id != null || cu.baseline_score != null || cu.baseline_grammar != null
+    || [cu.baseline_listening, cu.baseline_reading, cu.baseline_writing, cu.baseline_speaking, cu.baseline_writing1, cu.baseline_writing2].some((x) => x != null);
+  return co ? { score: cu.baseline_score ?? null, l: cu.baseline_listening ?? null, r: cu.baseline_reading ?? null, w: cu.baseline_writing ?? null,
+    s: cu.baseline_speaking ?? null, w1: cu.baseline_writing1 ?? null, w2: cu.baseline_writing2 ?? null, grammar: cu.baseline_grammar ?? null,
+    attemptId: cu.baseline_attempt_id ?? null, source: cu.baseline_source ?? 'previous_cycle', note: cu.baseline_note ?? null } : null;
 }
 
 // ---------------------------------------------------------------- thi hành luật (Task 4, Task 5)
@@ -309,7 +337,9 @@ export function moLoTrinhMoi(p: Principal, o: {
   const seq = ((conn.prepare('SELECT MAX(seq) n FROM learning_cycles WHERE student_id = ?').get(o.sid) as any)?.n ?? 0) + 1;
   const st = o.sauThi ?? null;
   const route = st && o.denLop.ft ? st.route : o.denLop.ft ? (o.toClass.route ?? o.cuCycle?.route ?? 'LT1') : null;   // lộ trình mới = lộ trình lớp chuyển đến (M-20); P7: lộ trình đã chọn
-  const dv = st ? dauVaoTuLoTrinh(conn.prepare('SELECT * FROM learning_cycles WHERE id = ?').get(st.cuoiId)) : null;
+  /* N153 ④: đầu vào lấy từ lộ trình vừa xong (P7) hoặc lộ trình cũ (Chuyển lớp đóng-mở, Học lại) — trước đây chỉ đường P7 có, đường khác để trống. */
+  const nguonDv = st ? conn.prepare('SELECT * FROM learning_cycles WHERE id = ?').get(st.cuoiId) : o.cuCycle;
+  const dv = dauVaoLoTrinhMoi(nguonDv, o.denLop, !!st);
   const startPeriodId = o.denLop.ft ? ensurePeriod(mondayOf(o.ngay)).id : (o.toClass.start_period_id ?? null);
   /*
    * Q7: FT → FT giữ target cũ. Chủ sản phẩm 04/10 (PR-NT): lớp thường → lớp thường giữ cả Target lẫn Dự kiến thi.
@@ -323,9 +353,10 @@ export function moLoTrinhMoi(p: Principal, o: {
   const moiId = Number(conn
     .prepare(
       `INSERT INTO learning_cycles (student_id, seq, route, route_ten, programme_code, target_score, khong_cam_ket, exam_month, exam_date, exam_period_id,
-                                    baseline_score, baseline_listening, baseline_reading, baseline_writing, baseline_speaking, baseline_attempt_id, baseline_source, baseline_note,
+                                    baseline_score, baseline_listening, baseline_reading, baseline_writing, baseline_speaking, baseline_writing1, baseline_writing2, baseline_grammar,
+                                    baseline_attempt_id, baseline_source, baseline_note,
                                     start_period_id, started_at, status, created_at, mon_dang_ky, reset_bac_y_thuc)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'active', ?, ?, ?)`,
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'active', ?, ?, ?)`,
     )
     .run(o.sid, seq, route, route === ROUTE_KHAC ? st?.routeTen ?? null : null, o.denLop.ma,
       boTg ? null : o.target ?? (giuTarget ? cu?.target_score ?? null : null),
@@ -333,8 +364,8 @@ export function moLoTrinhMoi(p: Principal, o: {
       /* Rà #2552 ①: "Thi tiếp" / ngày thi của lệnh có thể là NGÀY đủ — tách như Lịch thi (tháng → exam_month; ngày → exam_month + exam_date), không ghi thô ngày vào cột tháng. */
       giuThi ? cu?.exam_month ?? null : o.thangThi ? o.thangThi.slice(0, 7) : null,
       giuThi ? cu?.exam_date ?? null : o.thangThi && o.thangThi.length === 10 ? o.thangThi : null, giuThi ? cu?.exam_period_id ?? null : null,
-      dv && !dv.attemptId ? dv.score : null, dv?.l ?? null, dv?.r ?? null, dv?.w ?? null, dv?.s ?? null, dv?.attemptId ?? null,
-      dv ? 'previous_cycle' : null, dv?.nguon ?? null,
+      dv?.score ?? null, dv?.l ?? null, dv?.r ?? null, dv?.w ?? null, dv?.s ?? null, dv?.w1 ?? null, dv?.w2 ?? null, dv?.grammar ?? null, dv?.attemptId ?? null,
+      dv?.source ?? null, dv?.note ?? null,
       startPeriodId, o.ngay, nowIso(), o.denLop.ft ? st?.monDangKy ?? null : null, o.resetBac ? 1 : 0).lastInsertRowid);   // P8: chỉ FT
   if (o.denLop.ft) taoMtMacDinh(moiId, { actorUserId: p.userId });   // M1: vào lớp FT / đổi LT ↔ RF = lộ trình mới có lịch MT mặc định
   else taoBaiThuongMacDinh([moiId], p.userId, o.ngay);               // PR-LT2a M1b: sang lớp thường = tự có bài Progress / Final Test (OV-13l: bài tuần này vẫn có)
@@ -762,7 +793,8 @@ export function apDungCaLop(p: Principal, o: {
   /* PR-NT (chủ sản phẩm 04/10): lên lớp / học lại lớp thường giữ Target + Dự kiến thi — đọc khoá cũ MỘT câu trước khi đóng. */
   const khoaCu = new Map<number, any>();
   theoLo(o.dongs.map((d) => d.sid), (lo, ph) => {
-    for (const c of conn.prepare(`SELECT id, student_id, target_score, khong_cam_ket, exam_month, exam_date, exam_period_id, programme_code FROM learning_cycles
+    for (const c of conn.prepare(`SELECT id, student_id, target_score, khong_cam_ket, exam_month, exam_date, exam_period_id, programme_code,
+                                          thi_that_l, thi_that_r, thi_that_w, thi_that_s, thi_that_ngay, thi_that_khong_thi FROM learning_cycles
                                    WHERE status = 'active' AND student_id IN (${ph})`).all(...lo) as any[]) khoaCu.set(c.student_id, c);
   });
 
@@ -813,19 +845,22 @@ export function apDungCaLop(p: Principal, o: {
       /* PR-LCb (§7): Dự kiến thi giữ ở mọi chiều (cả Lên FT) khi lệnh không mang tháng thi. */
       const thiCu = khoaCu.get(d.sid);
       const giuThi = !!thiCu && !d.thangThi;
+      const dv = d.toClass.ft && thiCu && cungThangTarget(thiCu.programme_code, d.toClass.ma) ? dauVaoThiThat(thiCu) : null;   // N153 ④ (N12): sang FT, khoá cũ có KQ thi thật → đầu vào lộ trình FT; không có thì MT0 lo (`noiMt0VaoFt`)
       return [
         d.sid, (seqOf.get(d.sid) ?? 0) + 1, d.toClass.ft ? (d.toClass.route ?? 'LT1') : null, d.toClass.ma,
         mucTieu ?? cu?.target_score ?? null, mucTieu == null && cu?.khong_cam_ket ? 1 : 0,
         giuThi ? thiCu.exam_month ?? null : d.thangThi ? d.thangThi.slice(0, 7) : null, giuThi ? thiCu.exam_date ?? null : d.thangThi && d.thangThi.length === 10 ? d.thangThi : null, giuThi ? thiCu.exam_period_id ?? null : null,
         d.toClass.ft ? ftPeriodId : (startPeriodOf.get(d.toClassId) ?? null), o.ngay, 'active', now, d.resetBac ? 1 : 0,
+        dv?.score ?? null, dv?.l ?? null, dv?.r ?? null, dv?.w ?? null, dv?.s ?? null, dv?.source ?? null, dv?.note ?? null,
       ];
     });
     /* OV-13o: Target / KCK lộ trình mới so với khoá cũ — cho nhật ký Chuyển lớp từng em (cột 5, 6 của dòng chèn). */
     o.dongs.forEach((d, i) => tgMoi.set(d.sid, doiTg(khoaCu.get(d.sid), { target_score: params[i][4] as number | null, khong_cam_ket: params[i][5] as number })));
-    /* 14 cột/em: `chenNhieuDong` tự chia lô theo trần tham số. */
+    /* 21 cột/em: `chenNhieuDong` tự chia lô theo trần tham số. */
     chenNhieuDong(
       `INSERT INTO learning_cycles (student_id, seq, route, programme_code, target_score, khong_cam_ket, exam_month, exam_date, exam_period_id,
-                                    start_period_id, started_at, status, created_at, reset_bac_y_thuc)`, params);
+                                    start_period_id, started_at, status, created_at, reset_bac_y_thuc,
+                                    baseline_score, baseline_listening, baseline_reading, baseline_writing, baseline_speaking, baseline_source, baseline_note)`, params);
     /* M1: em sang FT có lịch MT mặc định. INSERT nhiều dòng không trả id → đọc lại MỘT câu; tạo lượt theo lô (PR-TOC). */
     const ftSids = o.dongs.filter((d) => d.toClass.ft).map((d) => d.sid);
     if (ftSids.length) {

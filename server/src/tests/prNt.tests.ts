@@ -234,4 +234,28 @@ export async function runPrNtTests(t: YThucTestKit) {
     const m = khoaMoi(em2.sid);
     assert(m.id !== em2.cid && m.target_score === null && m.khong_cam_ket === 1 && m.exam_month === '2027-07' && m.exam_date === null, JSON.stringify(m));
   });
+  check('N153-6 · Chuyển tiếp cả lớp lớp thường → FT: khoá thường có KQ thi thật → đầu vào lộ trình FT = KQ thi thật; lớp thường → lớp thường không mang', () => {
+    const ft = conn.prepare(`SELECT id, code, programme_code, branch_id, route FROM classes WHERE is_fast_track = 1 AND status = 'active' AND branch_id = (SELECT branch_id FROM classes WHERE id = ?) LIMIT 1`).get(thuong) as any;
+    assert(ft, 'seed: cần lớp FT cùng chi nhánh');
+    conn.exec('BEGIN IMMEDIATE');
+    try {
+      const now = new Date().toISOString();
+      const moiEm = (ten: string) => {
+        const sid = Number(conn.prepare(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?, 'active', ?)`)
+          .run(`PISA-N153-${ten}`, `HV N153 ${ten}`, `hv n153 ${ten}`, ft.branch_id, now).lastInsertRowid);
+        conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`).run(sid, thuong, '2026-09-07', now);
+        conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, started_at, status, created_at, thi_that_l, thi_that_r, thi_that_w, thi_that_s, thi_that_ngay)
+                      VALUES (?, 1, NULL, (SELECT programme_code FROM classes WHERE id = ?), '2026-09-07', 'active', ?, 6, 6, 5.5, 5.5, '2026-11-28')`).run(sid, thuong, now);
+        return sid;
+      };
+      const a = moiEm('a'), b = moiEm('b');
+      llt.apDungCaLop(P.admin, { fromClass: { id: thuong, code: 'MB FOU 12' }, ngay: t.TODAY, dongs: [
+        { sid: a, huong: 'fast_track', toClassId: ft.id, mucTieu: 6.5, toClass: { ma: ft.programme_code, ft: true, branchId: ft.branch_id, code: ft.code } },
+        ...(dich ? [{ sid: b, huong: 'len_lop', toClassId: dich.id, toClass: { ma: dich.programme_code, ft: false, branchId: dich.branch_id, code: dich.code } }] : []),
+      ] });
+      const m = khoaMoi(a);
+      assert(m.route && m.baseline_score === 6 && m.baseline_writing === 5.5 && m.baseline_source === 'previous_cycle' && m.baseline_note === 'KQ thi thật 28/11/2026', `FT: ${JSON.stringify(m)}`);
+      if (dich) assert(khoaMoi(b).baseline_score === null, `lớp thường không mang: ${JSON.stringify(khoaMoi(b))}`);
+    } finally { conn.exec('ROLLBACK'); }
+  });
 }
