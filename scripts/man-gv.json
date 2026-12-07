@@ -1,4 +1,5 @@
 [
+ "web/src/modules/cases/BanGiaoCase.tsx",
  "web/src/modules/cases/BuoiTutorO.tsx",
  "web/src/modules/cases/CapNhatTuan.tsx",
  "web/src/modules/cases/CaseBoardPage.tsx",

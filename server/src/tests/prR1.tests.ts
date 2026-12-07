@@ -11,6 +11,8 @@ export async function runPrR1Tests(t: any) {
   const { xoaNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   const owner: any = await import('../cases/owner.ts');
   const cases: any = await import('../cases/cases.ts');
+  const nhanSvc: any = await import('../cases/nhanCase.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const { myWork } = await import('../worklist/mywork.ts');
   const { HV_DANG_HOC_SQL, CASE_SAU_THI_SQL } = await import('../students/tamDung.ts');
@@ -43,8 +45,13 @@ export async function runPrR1Tests(t: any) {
     xoaNho();
     assert(!coTrong() && !viec(), 'GV còn vai ở chi nhánh khác bị coi là đã nghỉ');
     /* E-4 (N69, chủ SP 25/11): mất vai ở chi nhánh CỦA EM (còn vai chi nhánh khác) → Case của em chi nhánh đó đã tự chuyển cho GV môn / GVCN lớp (không còn đứng tên người đó). */
+    /* N140 PR-A2: không đổi chủ ngay — Case CHỜ người theo luật nhận (`cho_nhan`), chủ vẫn là người cũ tới khi người nhận chọn Tiếp tục. */
+    const ch = one(`SELECT nguoi_moi AS m FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`, c.id);
+    assert(ch?.m && ch.m !== c.chu && one('SELECT owner_user_id AS o FROM sos_cases WHERE id = ?', c.id).o === c.chu, `E-4: Case phải chờ người theo luật nhận khi chủ mất vai ở chi nhánh của HV: ${JSON.stringify(ch)}`);
+    nhanSvc.nhanCase(loadPrincipal(ch.m), c.id, { chon: 'tiep_tuc' });
+    xoaNho();
     const chuMoi = one('SELECT owner_user_id AS o FROM sos_cases WHERE id = ?', c.id).o;
-    assert(chuMoi !== c.chu && chuMoi !== null, `E-4: Case phải tự chuyển khi chủ mất vai ở chi nhánh của HV: ${chuMoi}`);
+    assert(chuMoi === ch.m, `E-4: nhận xong chủ = người nhận: ${chuMoi}`);
     assert(owner.ganChuCaseThieu({ classId: c.lop, actorId: P.admin.userId, luc: '2026-11-24T03:00:00.000Z' }) === 0
       && one('SELECT owner_user_id AS o FROM sos_cases WHERE id = ?', c.id).o === chuMoi, 'ganChuCaseThieu gán đè chủ đã có người theo luật');
     const tenCon = cases.listCases(P.admin, { studentId: c.sid }).rows.find((r: any) => r.id === c.id)?.ownerName ?? '';
@@ -159,7 +166,6 @@ export async function runPrR1Tests(t: any) {
   const tqv: any = await import('../worklist/tongQuanV5.ts');
   const hvlTvv: any = await import('../classes/hocVienLop.ts');
   const hvt: any = await import('../worklist/hvCuaToi.ts');
-  const { loadPrincipal } = await import('../permissions.ts');
   const { addDays } = await import('../util.ts');
   check('D-05 · "Thi tháng này" của TVV = định nghĩa của QL (ghi danh còn hiệu lực, chưa lưu trữ): HV có ngày thi trong tháng vào số; HV Tạm dừng rời số', () => thu(() => {
     const em = one(`SELECT s.id, s.consultant_user_id AS tvv FROM students s JOIN user_roles ur ON ur.user_id = s.consultant_user_id AND ur.status = 'active'

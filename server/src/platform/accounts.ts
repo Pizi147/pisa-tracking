@@ -8,7 +8,7 @@ import { COT_PRINCIPAL, laGvSpeaking, principalTuDong, require_, type Principal 
 import { notify, writeAudit } from './audit.ts';
 import { voiXacNhan } from './nguCanhRequest.ts';
 import { VAI_THEO_DOI, donGiaoHetHieuLuc, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
-import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, traLaiViecNguoiNghi, xemTruocChuyen, type MucChuyen } from '../cases/owner.ts';
+import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, traLaiViecNguoiNghi, veLaiNguoiCu, xemTruocChuyen, type MucChuyen } from '../cases/owner.ts';
 import { duocSuaKyNang } from '../giaoVien/phamVi.ts';
 
 /**
@@ -422,10 +422,15 @@ export function setRoles(p: Principal, userId: number, roles: { role: string; br
   const mat = roles.length === 0 || conVaiToanHeThong ? []
     : [...new Set(daCoToanHeThong ? (conn.prepare('SELECT code FROM branches').all() as { code: string }[]).map((b) => b.code).filter((c) => !conMa.has(c))
       : cu.map((g) => g.code).filter((c): c is string => !!c && !conMa.has(c)))];
+  /* rà #2689 (2): chi nhánh lần lưu này THÊM (trước không vai nào ở đó) — vai toàn hệ thống mới = mọi chi nhánh chưa có */
+  const cuMa = new Set(cu.map((g) => g.code).filter((c): c is string => !!c));
+  const them = !roles.length || daCoToanHeThong ? [] : conVaiToanHeThong ? null : [...conMa].filter((c) => !cuMa.has(c));
+  const chiNhanhThem = (them === null ? (conn.prepare('SELECT id, code FROM branches').all() as { id: number; code: string }[]).filter((b) => !cuMa.has(b.code))
+    : them.length ? (conn.prepare(`SELECT id FROM branches WHERE code IN (${them.map(() => '?').join(',')})`).all(...them) as { id: number }[]) : []).map((b) => b.id);
   const chiNhanhMat = mat.length ? (conn.prepare(`SELECT id, name FROM branches WHERE code IN (${mat.map(() => '?').join(',')})`).all(...mat) as { id: number; name: string }[]) : [];
   if (!roles.length || chiNhanhMat.length) {
     const xt = xemTruocChuyen(userId, p.userId, roles.length ? chiNhanhMat.map((b) => b.id) : undefined);
-    const n = xt.soCase + xt.soPa + xt.soTinHieu + xt.soXuLy;
+    const n = xt.soCase + (xt.soCaseGiu ?? 0) + xt.soPa + xt.soTinHieu + xt.soXuLy;   // N140 PR-A2: Case chờ người nhận cũng là việc rời người này
     if (n > 0) canXacNhan('Đổi vai sẽ chuyển {n} Case / PA của HV chi nhánh {cn} cho người khác — vẫn lưu?', { n, cn: roles.length ? chiNhanhMat.map((b) => b.name).join(', ') : 'tất cả' }, 'Vẫn lưu');
   }
   const vaiTruoc = [...cu.reduce((m, g) => m.set(g.key, [...(m.get(g.key) ?? []), ...(g.code ? [g.code] : [])]), new Map<string, string[]>())].map(([role, branches]) => ({ role, branches }));
@@ -439,6 +444,9 @@ export function setRoles(p: Principal, userId: number, roles: { role: string; br
     }
     donGiaoHetHieuLuc({ userId }, p.userId);   // GV-1 (N58, 2): hết vai ở chi nhánh của việc được giao → việc về người theo luật (có lịch sử)
     const chuyen = roles.length ? (chiNhanhMat.length ? chuyenViecNguoiNghi(userId, p.userId, undefined, { chiNhanhIds: chiNhanhMat.map((b) => b.id) }) : null) : chuyenViecNguoiNghi(userId, p.userId);
+    /* N140 PR-A2 (chủ SP 07/12): cấp lại vai → Case đang giữ / chờ nhận về lại người này. Rà #2689 (2): chỉ khi lần lưu THÊM vai ở chi nhánh trước đó không có,
+       chỉ Case của HV ở các chi nhánh đó (lưu lại vai sẵn có không đụng dòng giữ). */
+    if (chiNhanhThem.length) veLaiNguoiCu(userId, p.userId, undefined, { chiNhanhIds: chiNhanhThem });
     const nhatKyId = writeAudit({
       actorUserId: p.userId, action: 'user_roles_set', entityType: 'users', entityId: userId,
       entityLabel: user.full_name,

@@ -157,6 +157,7 @@ import { emCuaTvv, soHocVien } from '../worklist/hvCuaToi.ts';
 import { tongQuanMt } from '../worklist/tongQuanMt.ts';
 import { gvTre } from '../worklist/gvTre.ts';   // M6 6b-4
 import * as caseSvc from '../cases/cases.ts';
+import * as nhanCaseSvc from '../cases/nhanCase.ts';
 import * as ownerSvc from '../cases/owner.ts';
 import * as regularSvc from '../normal/regular.ts';
 import * as chamSvc from '../cham/canCham.ts';
@@ -538,12 +539,8 @@ api.post('/ref/periods/resolve', requireAuth, wrap((req) => {
   return ensurePeriod(weekStart);
 }));
 
-/** Danh sách người cho ô chọn Người phụ trách / Người theo dõi — gõ để lọc. */
-api.get('/ref/people', requireAuth, wrap((req) =>
-  meetingSvc.searchPeople(principalOf(req), qStr(req, 'q'))));
-
 /**
- * Danh sách người cho ô `ChonNguoi` (PR-Form F-2) — khác `/ref/people`: không đòi `MEETING_VIEW`
+ * Danh sách người cho ô `ChonNguoi` (PR-Form F-2) — chỉ cần đăng nhập
  * (mọi giáo viên tự chọn được người thực hiện), có ngưỡng ≥ 3 ký tự và tìm không dấu (Q2).
  */
 api.get('/ref/nguoi', requireAuth, wrap((req) => {
@@ -2496,7 +2493,7 @@ api.get('/cycles/:id/suggested-mocks', requireAuth, wrap((req) => {
   const ctx = { classId: bang.classId, studentId: c.student_id };
   /* PR-OV2a: Admin xếp được lịch nhưng không khôi phục kết quả (`attempt.cancel`). */
   return { ...bang, coTheXep: moSuaLichTestSvc.choSuaLichTest(principalOf(req), ctx), coTheKhoiPhuc: moSuaLichTestSvc.choKhoiPhucLuot(principalOf(req), ctx),   // N63 ②
-    diem: !moSuaLichTestSvc.laBpxlXepLich(principalOf(req), ctx) };   // RA-2511 (N57): cờ HopKyNang theo lớp
+    ...moSuaLichTestSvc.coHopKyNang(principalOf(req), ctx) };   // RA-2511 (N57): cờ HopKyNang theo lớp
 }));
 
 /**
@@ -3144,6 +3141,17 @@ api.post('/cases/:id/outcome', requireAuth, wrap((req) => {
 api.post('/cases/:id/mo-lai', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return caseSvc.moLaiCase(principalOf(req), pInt(req, 'id'), { hoanTac: req.body?.hoanTac === true });   // rà 25/11 (5c): toast Hoàn tác của Hoàn thành Case
+}));
+/** N140 PR-A2: người nhận chọn Tiếp tục / Dừng hẳn Case bàn giao sau kỳ cuối của GV cũ · Hoàn tác ngắn · Head "Bàn giao ngay" (K2). */
+api.post('/cases/:id/nhan', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return nhanCaseSvc.nhanCase(principalOf(req), pInt(req, 'id'), req.body ?? {});
+}));
+api.post('/cases/:id/nhan/hoan-tac', requireAuth, wrap((req) => nhanCaseSvc.hoanTacNhanCase(principalOf(req), pInt(req, 'id'))));
+api.post('/cases/:id/ban-giao-ngay/hoan-tac', requireAuth, wrap((req) => nhanCaseSvc.hoanTacBanGiaoNgay(principalOf(req), pInt(req, 'id'))));
+api.post('/cases/:id/ban-giao-ngay', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return nhanCaseSvc.banGiaoNgay(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
 /** PR-LUI-a2: Sửa Case (tên, mô tả, mức, kỹ năng khi chưa có PA, nhóm nguyên nhân) · Xoá Case báo tay tạo nhầm · Xoá PA (QL / QT). */
 api.patch('/cases/:id', requireAuth, wrap((req) => {
