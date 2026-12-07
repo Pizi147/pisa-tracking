@@ -7,6 +7,7 @@ import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { ChipLoc, KHOI, MUC_H, NutHoSoEm, TenEm, bamHang } from './BangHoSoLop.tsx';
 import { tachViec, viecCase, type CanHoTro, type CaseCua } from './BangCanHoTro.tsx';
 import { useApi } from '../../lib/useApi.ts';
+import { fmtBand } from '../../lib/format.ts';
 import { Empty, Skeleton, TargetText } from '../../ui/ui.tsx';
 import { MenuDong, NUT_BA_CHAM } from '../../ui/MenuDong.tsx';
 import { ChipHan, Nhan, NhanKetPa } from '../../ui/Nhan.tsx';
@@ -409,7 +410,7 @@ function MoRongThuong({ s, moc, mon, chot, ct, ds, homNay, coTheBaoCase, onThemC
                   <td className="py-2 pr-2 text-slate-100">{t('Đầu vào')}</td>
                   {mon.map((k) => {
                     const o = oChuanMon(k);
-                    const b = (x: number | null) => (x == null ? null : x.toFixed(1));   // PR-DH (6): chỉ hiện band đầu vào, không so điểm
+                    const b = (x: number | null) => (x == null ? null : fmtBand(x));
                     const v = o === 'listening' ? b(s.dauVao!.listening) : o === 'reading' ? b(s.dauVao!.reading)
                       : o === 'speaking' ? b(s.dauVao!.speaking) : o === 'writing' ? s.dauVao!.grammar : null;
                     return <td key={k} className="py-2 text-center tabular-nums text-slate-100">{v || <span className="text-faint">–</span>}</td>;

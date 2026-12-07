@@ -108,7 +108,8 @@ export async function runPrDhTests(t: YThucTestKit) {
     assert(/TargetText/.test(b) && !/ExamPlanText|>Dự kiến thi<|nhan: 'Dự kiến thi'/.test(b), 'TargetText, không Dự kiến thi');
     assert(/>Target<\/th>/.test(b), 'tiêu đề cột bảng');
     assert(/nhan: 'Target'/.test(b), 'dòng thẻ điện thoại');
-    assert(!/fmtBand|kyVong/.test(b), 'lớp thường chỉ theo dõi Target, không so với điểm');
+    /* F09 / N144 (#2699): dòng Đầu vào hiện band L · R · S qua fmtBand (luật N53) — chỉ hiện, không so; vẫn cấm kỳ vọng. */
+    assert(!/kyVong/.test(b) && (b.match(/fmtBand\(/g) ?? []).length <= 1, 'lớp thường chỉ theo dõi Target, không so với điểm');
   });
 
   await checkAsync('PR-DH (6) · roster lớp thường trả cycle.target + examPlan; HV không có chu kỳ → cycle null, examPlan none, không lỗi', async () => {
