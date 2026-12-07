@@ -102,7 +102,7 @@ Kế hoạch các PR OV khác: planning viết **ngay trước khi giao** (theo 
   (session code: `/compact Giữ: nhánh, PR, bước đang làm, lỗi đang sửa, quyết định PTA. Bỏ: diff, log, nội dung tệp.`)
 - **Sau compact / session mới:** việc ĐẦU TIÊN = đọc `docs/pta/trang-thai.md` (planning) hoặc `ban-giao-<tên>.md` (code) + `git log --oneline -10` + `gh pr list`,
   rồi mới làm; không đoán từ tóm tắt. Thấy tóm tắt lệch tệp → tin tệp + git.
-- **Tự động (chủ SP duyệt 07/12, "áp dụng cả 5 việc"):** `.claude/settings.json` `autoCompactWindow` 200000 (compact sớm, ~35–50 % cửa sổ lớn) ·
+- **Tự động (chủ SP duyệt 07/12, "áp dụng cả 5 việc"):** `.claude/settings.json` `autoCompactWindow` 300000 (chủ SP 07/12 nâng từ 200000: chừa ~200K làm việc sau phần cố định ~60K + đệm compact ~33K) ·
   hook PreCompact in `.claude/compact/giu-gi.md` (giữ gì / bỏ gì) · hook SessionStart "compact" in `.claude/compact/sau-compact.md` (đọc gì sau compact) ·
   bảng "Tra nhanh" trong trang-thai.md · khối mục 4 cũ 27/10 → 08/11 chuyển sang `docs/pta/luu-tru-plan-muc4-den-0811.md`. Sửa hai tệp `.claude/compact/` thì giữ ngắn (in vào mọi lần compact).
 - **Gọn context:** đọc tệp lớn bằng grep / đoạn (plan.md > 1000 dòng: chỉ mục 1.6 + khối đầu mục 4); diff lớn đọc theo tệp; log check chỉ đọc đuôi + dòng EXIT.

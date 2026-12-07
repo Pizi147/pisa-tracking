@@ -52,5 +52,5 @@
     "type": "command",
     "command": "bash \"/root/.claude/ponytail-statusline.sh\""
   },
-  "autoCompactWindow": 200000
+  "autoCompactWindow": 300000
 }
