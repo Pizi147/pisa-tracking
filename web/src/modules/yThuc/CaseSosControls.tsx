@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
 import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
@@ -104,6 +105,16 @@ export function ketQuaGanNhat(data: CaseDetail): ReactNode {
   return <>MT{m.attemptNo} · {skillShort(data.topic ?? '')} <DiemKq diem={Number(m.band)} kyVong={kv} />{kv != null ? t(' · kỳ vọng {toFixed}', { toFixed: fmtBand(kv) }) : ''}</>;
 }
 
+/** Chủ SP 08/12: panel Case cấp chỗ vẽ PA Bổ trợ của form Xác nhận Case ở bước ② (`than`) + nút Sửa ở hàng tiêu đề (`dau`). */
+export const BuocPaXacNhan = createContext<{ than: HTMLElement | null; dau: HTMLElement | null } | null>(null);
+/** PA thành hai câu đọc được (thay hàng mẩu rời): "Bổ trợ 2 buổi/tuần — chung các môn trượt, trừ buổi Free" · "Trần Ngọc Hà dạy · đến Cuối khoá (W2 OCT)". */
+export function cauPa(pa: { description?: string | null; performer?: string | null; mocChu?: string | null }): [string, string] {
+  const y = (pa.description ?? '').split(' · ').map((x) => x.trim()).filter((x) => x && !/^đến Cuối khoá$/.test(x));
+  const m = pa.mocChu ? dich(pa.mocChu).split(' · ') : [];
+  const moc = m.length ? (m.length > 1 ? `${m[0]} (${m.slice(1).join(', ')})` : m[0]) : null;
+  return [y.length > 1 ? `${y[0]} — ${y.slice(1).join(', ')}` : y[0] ?? '', [pa.performer ? t('{ten} dạy', { ten: pa.performer }) : null, moc].filter(Boolean).join(' · ')];
+}
+
 /**
  * XÁC NHẬN CASE — Progress Test lớp thường (OV-12c, mockup panel v3 §4). MỘT bước, MỘT nút: Nhóm nguyên nhân * (chip, thứ tự chọn — 1 = chính) ·
  * Mô tả ngắn * (≥ CHU_TOI_THIEU_CASE) · Phương án = PA Bổ trợ điền sẵn (FOU chung 2 buổi/tuần GVCN dạy; BE / ELE 1 buổi/tuần/môn GVBM môn), "Sửa" mở ô ngay
@@ -163,6 +174,19 @@ export function XacNhanCasePanel({ data, onXong, tiep, ...chung }: ChungPanel & 
       else { toastHoanTac(toast, chu, hoanTac); onXong(); }
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
   };
+  const buoc2 = useContext(BuocPaXacNhan);
+  /* Rà #389: chỉ người sửa được PA (`ghiDuoc` = luật Sửa PA) — FOU PA chung do GVCN dạy, GVBM không sửa (không để cả lần xác nhận bị từ chối). */
+  const nutSua = pa?.ghiDuoc && !sua ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setSua(true)}>{t('Sửa')}</button> : null;
+  const [cau1, cau2] = pa ? cauPa(pa) : ['', ''];
+  const khoiPa = !pa || !v ? null : !sua ? (
+    <div className="the-pa"><div className="px-3.5 py-2.5">
+      <p className="m-0 text-[14px] font-semibold text-slate-100">{cau1}</p>
+      {cau2 && <p className="m-0 mt-0.5 text-[13px] text-slate-300">{cau2}</p>}
+    </div></div>
+  ) : (
+    <FormPa phang v={v} dat={(p) => setV((x) => (x ? { ...x, ...p } : x))} lf={lf} loi={loi} studentId={data.student?.id} quyChe={{ mocChu: pa.mocChu ?? null }}
+      ngay={<NgayKhoa chu={pa.mocChu ?? t('đến Cuối khoá')} />} />
+  );
   const nut = <NutVaTiep chu={t('Xác nhận Case')} chuTiep={t('Xác nhận · việc tiếp ›')} busy={busy} bam={bam} tiep={tiep} luu={(x) => void luu(x)} />;
   return (
     <KhungPanel tieuDe={t('Xác nhận Case')} {...chung} onDong={chung.onClose}
@@ -179,26 +203,9 @@ export function XacNhanCasePanel({ data, onXong, tiep, ...chung }: ChungPanel & 
             <textarea className="field w-full" rows={2} {...lf.o(loi, 'mo-ta')} value={moTa} disabled={busy} onChange={(e) => setMoTa(e.target.value)}
               placeholder={t('Ví dụ: Đọc chậm, đoán nghĩa từ mới yếu; bỏ trống 5 câu cuối phần Reading')} />
           </Truong>
-          {pa && v && (
-            <div>
-              <span className="mb-1 block text-[13px] font-semibold text-slate-300">{t('Phương án')}</span>
-              {!sua ? (
-                <p className="m-0 flex flex-wrap items-baseline gap-x-2 text-sm text-slate-200">
-                  {/* HAI-BEN (chủ SP 25/11): mô tả PA tách theo " · " thành các mẩu có viền — mỗi ý một mẩu, xuống dòng gọn (≤ 72 ký tự), không một dòng chữ dài chi chít. */}
-                  <span className="flex max-w-[72ch] flex-wrap gap-1.5">
-                    {`${pa.mocChu ? pa.description.replace(/ · đến Cuối khoá(?= · |$)/, '') : pa.description}${pa.performer ? ` · ${pa.performer}` : ''}${pa.mocChu ? ` · ${dich(pa.mocChu)}` : ''}`.split(' · ').filter(Boolean).map((m, i) => (
-                      <span key={i} className="rounded-md border px-2 py-0.5 text-[13px]" style={{ borderColor: 'var(--line-strong)' }}>{m}</span>
-                    ))}
-                  </span>
-                  {/* Rà #389: chỉ người sửa được PA (`ghiDuoc` = luật Sửa PA) — FOU PA chung do GVCN dạy, GVBM không sửa (không để cả lần xác nhận bị từ chối). */}
-                  {pa.ghiDuoc && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => setSua(true)}>{t('Sửa')}</button>}
-                </p>
-              ) : (
-                <FormPa phang v={v} dat={(p) => setV((x) => (x ? { ...x, ...p } : x))} lf={lf} loi={loi} studentId={data.student?.id} quyChe={{ mocChu: pa.mocChu ?? null }}
-                  ngay={<NgayKhoa chu={pa.mocChu ?? t('đến Cuối khoá')} />} />
-              )}
-            </div>
-          )}
+          {/* Chủ SP 08/12 (PTA): panel Case có bước ② Phương án → PA Bổ trợ vẽ VÀO bước ② (portal: cùng trạng thái form, Xác nhận Case gửi kèm phần sửa) — câu đọc được, "Sửa" ở hàng tiêu đề. */}
+          {pa && v && (buoc2?.than ? createPortal(khoiPa, buoc2.than) : <div><span className="mb-1 flex items-center gap-2 text-[13px] font-semibold text-slate-300">{t('Phương án')}{nutSua}</span>{khoiPa}</div>)}
+          {pa && v && buoc2?.dau && nutSua && createPortal(nutSua, buoc2.dau)}
           {/* GD-4b Q27: dòng quy chế ngay trên hàng nút (chân v3 để nút trong thân). */}
           <div className="flex flex-wrap items-center gap-1.5 pt-0.5"><span className="flex flex-wrap items-center gap-1.5 max-sm:hidden">{nut}</span><DongQuyChe kieu="i" qc={quyCheXacNhanCase(hanXn ? ngan(hanXn) : null)} /></div>
           <DongTiep tiep={tiep} />
