@@ -66,6 +66,6 @@ export async function runPrS4LamThayTests(t: any) {
     const ds = fs.readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
     const tach = ds.slice(ds.indexOf('const tachNhom = '), ds.indexOf('export function DanhSachViec'));   // CV-1: một mục một thẻ (hàm mũi tên)
     assert(tach.length > 50 && !/lamThay/.test(tach), 'tachNhom không bỏ dòng làm được của người khác');
-    assert(/badgeTab\(dongCuaTab\(cuaBan\(items\), k\)\)/.test(s), 'số tab vẫn đếm việc của tôi');
+    assert(/badgeTab\(dongCuaTab\(cuaBan\(items\), k\)(, homNay)?\)/.test(s), 'số tab vẫn đếm việc của tôi');
   });
 }

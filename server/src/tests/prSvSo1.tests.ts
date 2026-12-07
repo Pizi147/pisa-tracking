@@ -34,15 +34,15 @@ export async function runPrSvSo1Tests(t: YThucTestKit) {
     const motEm = { key: 'gop:xac_nhan_pa:1:u5', group: 'xac_nhan_pa', studentId: null, urgency: 'today', con: [{ key: 'x:1', studentId: 9, urgency: 'today' }, { key: 'x:2', studentId: 9, urgency: 'normal' }] };
     const cheo = { key: d.KHOA_CHAM_SPEAKING, group: 'score', studentId: null, urgency: 'overdue', kns: ['speaking'], soBai: 40 };
     const r = d.demDongViec([ca('1', 'overdue'), ca('2'), caLop, motEm, cheo]);
-    assert(r.n === 5 && r.quaHan === 2 && r.homNay === 1 && r.canLamNgay === 3, JSON.stringify(r));
-    assert(JSON.stringify(d.demDongViec([cheo])) === JSON.stringify({ n: 0, quaHan: 0, homNay: 0, canLamNgay: 0 }), 'Speaking chấm chéo phải 0 việc');
+    assert(r.n === 5 && r.quaHan === 2 && r.homNay === 1 && r.ganHan === 1 && r.canLamNgay === 3, JSON.stringify(r));
+    assert(JSON.stringify(d.demDongViec([cheo])) === JSON.stringify({ n: 0, quaHan: 0, homNay: 0, ganHan: 0, canLamNgay: 0 }), 'Speaking chấm chéo phải 0 việc');
   });
 
   check('S11 (UI-CV-V12) · /my-work GV: viec / viecQuaHan / canLamNgay = demDongViec trên DÒNG của chính GV; chỉ bài của chính GV; summary dòng vẫn = số dòng', () => {
     for (const p of [P.lrTeacher, P.w1Teacher, P.sTeacher, P.coreTeacher]) {
       xoaNho();
       const w = mw.myWork(p, {});
-      const dem = d.demDongViec(w.dong.filter((i: any) => i.mine));   // UI-CON-LAI (nợ #528): chỉ việc của chính GV
+      const dem = d.demDongViec(w.dong.filter((i: any) => i.mine), TODAY);   // N148: vàng theo ngày nghiệp vụ   // UI-CON-LAI (nợ #528): chỉ việc của chính GV
       assert(w.summary.viec === dem.n && w.summary.viecQuaHan === dem.quaHan && w.summary.canLamNgay === dem.canLamNgay, `${JSON.stringify(w.summary)} ≠ ${JSON.stringify(dem)}`);
       assert(w.summary.total === w.dong.length, 'total = số dòng hiển thị');
       const cuaNguoiKhac = w.items.filter((i: any) => i.group === 'score' && !d.laViecChamCheo(i) && i.ownerId !== p.userId);

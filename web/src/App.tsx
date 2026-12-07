@@ -129,7 +129,7 @@ const ThanhPhanDemo = import.meta.env.DEV ? lazyTai(() => import('./modules/dev/
  */
 /**
  * SỐ CẠNH MỤC "CÔNG VIỆC" — mọi vai (S11 chủ SP 05/11, thay DESIGN V13 #886; chủ SP 03/11 bỏ số thẻ chờ duyệt của Quản lý): số DÒNG việc của chính mình
- * CẦN LÀM NGAY — quá hạn + hạn hôm nay (`/my-work` → `summary.canLamNgay` = ô "Của tôi"); 0 → không số; đỏ khi có dòng quá hạn (`summary.viecQuaHan`).
+ * CẦN LÀM NGAY — quá hạn + gần hạn (N148, `/my-work` → `summary.canLamNgay` = ô "Của tôi" = chuông); 0 → không số; đỏ khi có dòng quá hạn (`summary.viecQuaHan`), không thì vàng.
  * Thanh trên và thanh dưới cùng một số. Yêu cầu chờ duyệt có số ở nhóm "Chờ bạn duyệt" của trang.
  */
 type SoBadge = { n: number; quaHan: boolean; sr: string } | null;
@@ -146,7 +146,7 @@ function SoCho({ so, className = 'ml-1.5' }: { so: SoBadge; className?: string }
   return (
     <>
       <span aria-hidden title={so.sr} className={`${className} ${CHIP_TRON} min-w-[1.25rem] justify-center tabular-nums ${
-        so.quaHan ? 'border-late-line bg-late-bg text-late' : 'border-transparent bg-white/15 text-slate-100'}`}>{so.n}</span>
+        so.quaHan ? 'border-late-line bg-late-bg text-late' : 'border-soon-line bg-soon-bg text-soon'}`}>{so.n}</span>
       <span className="sr-only">, {so.sr}</span>
     </>
   );

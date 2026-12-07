@@ -15,7 +15,7 @@
  */
 import { db, tx } from '../db.ts';
 import {
-  BAC_0_NHAN, PERMISSIONS, VIOLATION_CATEGORY_LABEL, kindCuaBac, macDinhTick, ngayTheoGioVN, nhanLoaiXuLy,
+  BAC_0_NHAN, PERMISSIONS, VIOLATION_CATEGORY_LABEL, kindCuaBac, macDinhTick, ngayTheoGioVN, nhanLoaiXuLy, laWl, CHU_WL_CAN_BANG_CHUNG,
   type NhomEm, type ViolationCategory, soTenViet } from '../../../shared/domain/index.ts';
 import { kem, type ChuKhoa } from '../../../shared/i18n/index.ts';
 import { can, duyetYThuc, require_, type Principal } from '../permissions.ts';
@@ -24,7 +24,7 @@ import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { requireViewClass } from './access.ts';
 import { emCuaLop, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
-import { MANAGE_MESSAGE, guiSuaKhai, khoiPhucSuaKhai, kiemKhai, luuGhiNhan, luuKhai, luuSuaKhai, luuXuLy, moTa, ngayThucHien, nguoiThucHien } from './xuLy.ts';
+import { MANAGE_MESSAGE, boNhapTep, guiSuaKhai, khoiPhucSuaKhai, kiemKhai, luuGhiNhan, luuKhai, luuSuaKhai, luuXuLy, moTa, ngayThucHien, nguoiThucHien } from './xuLy.ts';
 import { rutYeuCau } from '../duyet/yeuCau.ts';
 import { KEY_TAKEN_MESSAGE } from './access.ts';
 import { noiTheoDoiTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
@@ -35,7 +35,8 @@ const LO_TOI_DA = 200;
 export type EmLo = {
   studentId: number; ten: string; nhom: NhomEm | null;
   bac: number; bacNhan: string | null; keTiep: { nhan: string; bac: number };
-  xuLy: { duoc: boolean; lyDo: ChuKhoa | null; soViPham: number; tomTat: string; ids: number[] };
+  /** `canBc` (N146, chủ SP 07/12): bước kế là WL — HV cần thư cảnh cáo riêng (tệp / liên kết của chính lần xử lý), thêm ở "Sửa riêng" của HV trong lô. */
+  xuLy: { duoc: boolean; lyDo: ChuKhoa | null; soViPham: number; tomTat: string; ids: number[]; canBc?: true };
   ghiNhan: { duoc: boolean; lyDo: ChuKhoa | null; soMoi: number };
   /** `khai`: bậc đã khai của chuỗi (0 = "Chưa có xử lý vi phạm"), null = chưa khai. N70 `cho`: yêu cầu sửa bậc đang chờ Head (bậc xin · hạn duyệt). */
   capBac: { duoc: boolean; lyDo: ChuKhoa | null; khai: number | null; luc: string | null; cho: { id: number; bac: number; han: string | null } | null };
@@ -82,6 +83,8 @@ function lyDoGhiNhan(em: EmYThuc, vuot = false): ChuKhoa | null {
   if (em.soBatBuoc > 0) return vuot ? null : kem('đang bắt buộc xử lý — dùng Xác nhận xử lý (Head Ghi nhận được)');
   return viPhamMoi(em).length ? null : kem('không có vi phạm Mới');
 }
+/** N146: HV WL trong lô thiếu thư cảnh cáo riêng — câu tại hàng HV, chỉ đúng chỗ thêm (Sửa riêng). Web dùng cùng khoá. */
+const CHU_WL_LO = kem('Cần thư WL riêng — Sửa riêng để thêm tệp.');
 /** N66 (chủ SP 24/11): khai / sửa mọi lúc, cả khi chuỗi đã có xử lý trên web — chỉ chặn em chưa có lộ trình. RKC-3a: em Tạm dừng khai được. */
 function lyDoCapBac(em: EmYThuc): ChuKhoa | null {
   return em.chuoi.length ? null : kem('chưa có lộ trình');
@@ -107,11 +110,12 @@ export function loYThucLop(p: Principal, classId: number): BangLo {
     const e = trang.get(sid)!;
     const tick = viPhamXuLy(e, homNay);
     const lx = lyDoXuLy(e); const lg = lyDoGhiNhan(e, laQl); const lc = lyDoCapBac(e);
+    const canBc = !lx && laWl(e.keTiep.kind);
     return {
       studentId: sid, ten: hv.get(sid)?.full_name ?? '', nhom: e.nhom,
       bac: e.bac, bacNhan: e.bac > 0 ? nhanLoaiXuLy(kindCuaBac(e.bac)) : null,
       keTiep: { nhan: nhanLoaiXuLy(e.keTiep.kind), bac: e.keTiep.bac },
-      xuLy: { duoc: !lx, lyDo: lx, soViPham: tick.length, tomTat: tomTat(e, tick), ids: tick },   // TEP-XU-LY lô: id vi phạm trong đợt → khối Tệp của HV
+      xuLy: { duoc: !lx, lyDo: lx, soViPham: tick.length, tomTat: tomTat(e, tick), ids: tick, ...(canBc ? { canBc: true as const } : {}) },   // TEP-XU-LY lô: id vi phạm trong đợt → khối Tệp của HV
       ghiNhan: { duoc: !lg, lyDo: lg, soMoi: viPhamMoi(e).length },
       capBac: { duoc: !lc, lyDo: lc, khai: e.khai ? e.khai.bac : null, luc: e.khai ? e.khai.luc : null,
         cho: e.khai?.cho ? { id: e.khai.cho.id, bac: e.khai.cho.bac, han: e.khai.cho.han } : null },
@@ -182,14 +186,22 @@ export function loXuLy(p: Principal, classId: number, v: {
       const cu = k ? daGui.get(k) : undefined;
       if (cu) {
         if (cu.student_id !== sid || cu.created_by !== p.userId) throw badRequest(KEY_TAKEN_MESSAGE);
+        boNhapTep(p, sid, rieng.get(sid)?.nhapId);   // N146: gửi lại cùng khoá — nháp tệp lần này dọn
         return { nhan: nhanLoaiXuLy(cu.kind) };
       }
       const ld = lyDoXuLy(em);
       if (ld) throw loiEm(ld);
       const note = String(rieng.get(sid)?.note ?? '').trim();
-      const m = luuXuLy(p, hv, sid, {
-        violationIds: viPhamXuLy(em, c.homNay), performedOn, nguoi, note: note ? moTa(note) : chung, key: k, bacDaThay: rieng.get(sid)?.bacDaThay, tepBo: rieng.get(sid)?.tepBo,   // N116 ③: tệp bỏ theo từng HV (kiểm ở `kiemTepBo`)
-      }, c.homNay);
+      let m: { id: number; kind: string };
+      try {
+        m = luuXuLy(p, hv, sid, {
+          violationIds: viPhamXuLy(em, c.homNay), performedOn, nguoi, note: note ? moTa(note) : chung, key: k, bacDaThay: rieng.get(sid)?.bacDaThay, tepBo: rieng.get(sid)?.tepBo,   // N116 ③: tệp bỏ theo từng HV (kiểm ở `kiemTepBo`)
+          nhapId: rieng.get(sid)?.nhapId,   // N146: thư cảnh cáo riêng của HV — web tải lên nháp của HV trước (như panel một em)
+        }, c.homNay);
+      } catch (e) {
+        if (e instanceof HttpError && e.message === CHU_WL_CAN_BANG_CHUNG) throw loiEm(CHU_WL_LO);   // N146: câu tại hàng HV, chỉ đúng chỗ thêm
+        throw e;
+      }
       daLuu.push([sid, m.id]);
       return { nhan: nhanLoaiXuLy(m.kind) };
     }),

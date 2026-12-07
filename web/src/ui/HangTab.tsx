@@ -62,11 +62,11 @@ export function HangTab<K extends string>({ tabs, value, onChange, ariaLabel, pa
     document.addEventListener('pointerdown', dong);
     return () => { document.removeEventListener('keydown', esc, true); document.removeEventListener('pointerdown', dong); };
   }, [moThem]);
-  /* Badge "Thêm": cộng số các tab trong menu — cùng nghĩa số từng tab (Chấm Speaking: bài quá hạn hoặc tổng bài). Đỏ khi có tab quá hạn, vàng khi hạn hôm nay, còn lại mờ. */
+  /* Badge "Thêm": cộng số các tab trong menu — cùng nghĩa số từng tab (Chấm Speaking: bài quá hạn hoặc tổng bài). Đỏ khi có tab quá hạn, vàng khi gần hạn, còn lại mờ. */
   const soThem = tabs.filter((x) => an.has(x.key)).reduce((a, x) => {
     const b = x.badge;
-    return { so: a.so + (b ? (b.bai ? b.bai.quaHan || b.bai.n : b.so) : 0) + (x.so ?? 0), quaHan: a.quaHan + (b ? b.quaHan + (b.bai?.quaHan ?? 0) : 0), homNay: a.homNay + (b?.homNay ?? 0) };
-  }, { so: 0, quaHan: 0, homNay: 0 });
+    return { so: a.so + (b ? (b.bai ? b.bai.quaHan || b.bai.n : b.so) : 0) + (x.so ?? 0), quaHan: a.quaHan + (b ? b.quaHan + (b.bai?.quaHan ?? 0) : 0), ganHan: a.ganHan + (b?.ganHan ?? 0) };
+  }, { so: 0, quaHan: 0, ganHan: 0 });
   const khoaTab = tabs.map((x) => `${x.key}${x.so ?? ''}${x.badge?.so ?? ''}`).join('|');
   useLayoutEffect(() => {
     const h = hang.current;
@@ -152,8 +152,8 @@ export function HangTab<K extends string>({ tabs, value, onChange, ariaLabel, pa
           <button type="button" aria-haspopup="menu" aria-expanded={moThem} ref={nutThem} onClick={() => { const r = nutThem.current?.getBoundingClientRect(); if (r) setViTriThem({ top: r.bottom + 4, right: window.innerWidth - r.right }); setMoThem(!moThem); }}
             className={`-mb-px inline-flex min-h-[44px] cursor-pointer appearance-none items-center gap-1.5 whitespace-nowrap border-0 border-b-2 border-solid bg-transparent px-3.5 text-sm font-semibold focus-visible:bg-[color:var(--accent-soft)] focus-visible:outline-none ${an.has(value) ? 'border-[color:var(--accent)] text-[color:var(--text)]' : 'border-transparent text-dim hover:text-[color:var(--text)]'}`}>
             {t('Thêm')}
-            {soThem.so > 0 && (soThem.quaHan || soThem.homNay
-              ? <BadgeTabSo b={{ so: soThem.so, n: soThem.so, quaHan: soThem.quaHan, homNay: soThem.homNay }} />
+            {soThem.so > 0 && (soThem.quaHan || soThem.ganHan
+              ? <BadgeTabSo b={{ so: soThem.so, n: soThem.so, quaHan: soThem.quaHan, ganHan: soThem.ganHan }} />
               : <BadgeMo so={soThem.so} />)}
             <span aria-hidden>▾</span>
           </button>

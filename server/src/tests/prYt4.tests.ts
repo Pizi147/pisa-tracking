@@ -460,9 +460,12 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   // ------------------------------------------------------------------ Task 4 · Ghi nhận · Xác nhận xử lý · Khai bậc · Đã thực hiện · thông báo
   const xuLy: any = await import('../yThuc/xuLy.ts');
   const yc: any = await import('../duyet/yeuCau.ts');
+  const tepSvc: any = await import('../platform/attachments.ts');
   const gvcn = P.coreTeacher;
   const ghiVp = (who: any, sid: number, ngay = TODAY, category = 'homework') =>
     (viol.recordViolation(who, { studentId: sid, category, description: 'Vi phạm ghi qua máy chủ cho khối 4', skill: 'writing1', occurredOn: ngay }) as any).violation.id as number;
+  /** N146: thư cảnh cáo riêng cho bước nâng WL — nháp tệp có liên kết, truyền `nhapId` vào xử lý. */
+  const thuWl = (sid: number) => { const n = xuLy.nhapXuLy(gvcn, sid); tepSvc.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: n.id, url: 'https://example.com/thu-wl', displayName: 'Thư WL' }); return { nhapId: n.id }; };
   const xl = (who: any, sid: number, ids: number[], extra: Record<string, unknown> = {}) =>
     xuLy.xacNhanXuLy(who, sid, { violationIds: ids, performedOn: TODAY, note: 'Đã trao đổi với HV và gia đình', ...extra });
   const loiCua = (fn: () => unknown): { status: number; msg: string } => {
@@ -578,7 +581,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(em(sid).bac === 2, 'Head duyệt: GVCN sửa có hiệu lực');
     xuLy.suaKhaiBac(P.mbManager, sid, { bac: 2, ghiChu: 'Head sửa theo hồ sơ giấy' });
     assert(em(sid).bac === 2, 'QL sửa');
-    xl(gvcn, sid, [ghiVp(gvbm, sid)]);
+    xl(gvcn, sid, [ghiVp(gvbm, sid)], thuWl(sid));
     yc.duyetYeuCau(P.mbManager, xuLy.suaKhaiBac(gvcn, sid, { bac: 1, ghiChu: 'Sửa sau khi đã xử lý' }).yeuCauId);
     assert((conn.prepare(`SELECT bac FROM y_thuc_khai_bac WHERE student_id = ?`).get(sid) as any).bac === 1, 'N50 (8) + N70: GVCN sửa sau lần xử lý (Head duyệt)');
     xuLy.suaKhaiBac(P.mbManager, sid, { bac: 2, ghiChu: 'Head sửa sau khi đã xử lý' });
@@ -803,7 +806,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const sid = hv();
     const r1 = xl(gvcn, sid, [ghiVp(gvbm, sid)]);
     xl(gvcn, sid, [ghiVp(gvbm, sid)]);
-    const w1 = xl(gvcn, sid, [ghiVp(gvbm, sid)]);
+    const w1 = xl(gvcn, sid, [ghiVp(gvbm, sid)], thuWl(sid));
     assert(thongBao(P.mbManager.userId, `yt-xu-ly:${r1.id}`).length === 0, 'Report 1 không báo');
     const n = thongBao(P.mbManager.userId, `yt-xu-ly:${w1.id}`);
     assert(n.length === 1 && n[0].title === `Đã xử lý WL 1 · ${xuLy.xemXuLy(gvcn, w1.id).ten} · để biết` && !/không cần duyệt/.test(n[0].body ?? ''), JSON.stringify(n));

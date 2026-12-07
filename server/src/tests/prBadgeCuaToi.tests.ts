@@ -10,6 +10,7 @@ export async function runPrBadgeCuaToiTests(t: { check: any; assert: any; P: any
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { soCuaToi, demDongViec, gomNhomViec } = await import('../../../shared/domain/index.ts');
   const fs = await import('node:fs');
+  const { demoToday } = await import('../demoConfig.ts');   // N148: vàng theo ngày nghiệp vụ, như `demSo`
   console.log('\nBADGE-CUA-TOI · badge Công việc = ô "Của tôi"');
   check('BCT-1 · QL / QT: badge (summary.canLamNgay) của "toi" = ô "Của tôi" của "Tất cả" (soCuaToi); việc lich-su / target cùng chủ ở hai góc', () => {
     for (const [ten, p] of [['QL', P.mbManager], ['QT', P.admin]] as const) {
@@ -17,7 +18,7 @@ export async function runPrBadgeCuaToiTests(t: { check: any; assert: any; P: any
       const toi = mywork.myWork(p, {});
       xoaNho();
       const tatCa = mywork.myWork(p, { nguoi: 'tat-ca' });
-      const o = soCuaToi(tatCa.dong);
+      const o = soCuaToi(tatCa.dong, undefined, demoToday());
       assert(toi.summary.canLamNgay === o, `${ten}: badge ${toi.summary.canLamNgay} ≠ ô Của tôi ${o}`);
       const chuTatCa = new Map((tatCa.items as any[]).filter((x) => /^(lich-su|target):/.test(x.key)).map((x) => [x.key, x.ownerId]));
       for (const x of (toi.items as any[]).filter((y) => /^(lich-su|target):/.test(y.key))) {
@@ -28,13 +29,13 @@ export async function runPrBadgeCuaToiTests(t: { check: any; assert: any; P: any
 
   /* S11 (UI-CV-V12, chủ SP 05/11): MỘT dòng = 1 · badge = dòng CỦA TÔI quá hạn + hôm nay · cùng một hàm, cùng số ở badge, ô "Của tôi", đầu nhóm,
      Tổng quan "Việc của tôi" (`summary.viec`) và hồ sơ GV. */
-  check('BCT-2 (S11) · GV: badge = soCuaToi = quá hạn + hôm nay ≤ viec; viec = tổng đầu nhóm Công việc = hồ sơ GV; web đọc đúng hàm', () => {
+  check('BCT-2 (S11) · GV: badge = soCuaToi = quá hạn + gần hạn (N148) ≤ viec; viec = tổng đầu nhóm Công việc = hồ sơ GV; web đọc đúng hàm', () => {
     let coBadge = 0;
     for (const p of [P.coreTeacher, P.subjectTeacher, P.lrTeacher, P.w1Teacher, P.sTeacher]) {
       xoaNho();
       const w = mywork.myWork(p, {});
       const s = w.summary, toi = (w.dong as any[]).filter((x) => x.mine);
-      assert(s.canLamNgay === soCuaToi(w.dong) && s.canLamNgay === s.viecQuaHan + demDongViec(toi).homNay && s.canLamNgay <= s.viec, `${p.userId}: ${JSON.stringify(s)}`);
+      assert(s.canLamNgay === soCuaToi(w.dong, undefined, demoToday()) && s.canLamNgay === s.viecQuaHan + demDongViec(toi, demoToday()).ganHan && s.canLamNgay <= s.viec, `${p.userId}: ${JSON.stringify(s)}`);
       const dauNhom = gomNhomViec(toi).reduce((n: number, g: any) => n + demDongViec(g.items).n, 0);
       assert(s.viec === dauNhom, `${p.userId}: summary.viec ${s.viec} ≠ tổng đầu nhóm ${dauNhom}`);
       xoaNho();
@@ -98,7 +99,7 @@ export async function runPrBadgeCuaToiTests(t: { check: any; assert: any; P: any
       for (const branchId of cns) {
         xoaNho();
         const w = mywork.myWork(p, { branchId });
-        const ds = demDongViec((w.dong as any[]).filter((d) => d.mine));
+        const ds = demDongViec((w.dong as any[]).filter((d) => d.mine), demoToday());
         assert(w.summary.viec === ds.n && w.summary.viecQuaHan === ds.quaHan && w.summary.canLamNgay === ds.canLamNgay
           && demDongViec(dongCuaToi(w.dong as any[]) as any).n === ds.n, `${p.userId} cn ${branchId}: summary ${JSON.stringify(w.summary)} ≠ dòng Của tôi ${JSON.stringify(ds)}`);
         if (branchId !== null) assert((w.dong as any[]).every((d) => d.cn == null || d.cn === branchId), `${p.userId}: việc chi nhánh khác lọt vào chi nhánh ${branchId}`);

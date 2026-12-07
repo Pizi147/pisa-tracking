@@ -292,8 +292,8 @@ export function Header({ viec, dem, so, onMoChuong }: { viec: ViecChuong | null 
           {/* UI-CON-LAI k4: chuông nét mảnh mọi bề rộng. */}
           <svg aria-hidden width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M4 11V7a4 4 0 0 1 8 0v4l1.5 1.5h-11L4 11ZM6.5 14a1.5 1.5 0 0 0 3 0" strokeLinejoin="round" /></svg>
-          {/* CHUONG-V2 (chủ SP 11/11 "Dùng số chung"): số = badge Công việc (việc cần làm ngay); có quá hạn → cùng dáng đỏ của badge. */}
-          {so && <span aria-hidden className={`cham-chuong${so.quaHan ? ' chv-qua' : ''}`}>{so.n > 99 ? '99+' : so.n}</span>}
+          {/* CHUONG-V2 (chủ SP 11/11 "Dùng số chung"): số = badge Công việc (quá hạn + gần hạn, N148); có quá hạn → đỏ, không thì vàng — cùng dáng badge. */}
+          {so && <span aria-hidden className={`cham-chuong${so.quaHan ? ' chv-qua' : ' chv-gan'}`}>{so.n > 99 ? '99+' : so.n}</span>}
         </button>
         {openMenu === 'notif' && <HopChuong viec={viec} dem={dem} onDong={() => setOpenMenu(null)} />}
       </div>

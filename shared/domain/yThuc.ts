@@ -166,6 +166,11 @@ export const BAC_REPORT_TIEP = THANG.length + 1;
 /** Ngoài thang (V4-9): luôn cần QL, KHÔNG đẩy bậc (T28, M-11). WL 3 nằm ở đây từ 02/10. */
 export const NGOAI_THANG = ['wl_3', 'meeting_cx', 'suspension', 'other'] as const;
 export const MEASURE_KINDS = [...THANG, ...NGOAI_THANG] as const;
+/** N146 (chủ SP 06/12, sửa N117 riêng cho WL): lần xử lý WL 1 / 2 / 3 chỉ CHỐT khi có ≥ 1 tệp / liên kết hợp lệ — máy chủ kiểm, web báo tại chỗ Tệp. */
+export const laWl = (kind: string): boolean => kind === 'wl_1' || kind === 'wl_2' || kind === 'wl_3';
+export const CHU_WL_CAN_BANG_CHUNG = t('WL cần ít nhất 1 tệp hoặc liên kết riêng (thư WL) — tệp từ vi phạm không tính.');
+/** N146: Head Duyệt đề xuất WL đã mất bằng chứng — thẻ chỉ có Duyệt / Từ chối: chỉ đường Từ chối để người gửi gửi lại kèm tệp. */
+export const CHU_WL_DUYET_THIEU = t('Đề xuất WL chưa có tệp hoặc liên kết làm bằng chứng — Từ chối để người gửi đề xuất lại kèm tệp.');
 export type MeasureKind = (typeof MEASURE_KINDS)[number];
 export const MEASURE_KIND_LABEL: Record<MeasureKind, string> = {
   report_1: 'Report 1', report_2: 'Report 2', wl_1: 'WL 1', report_4_meeting: t('Report 4 + Meeting CX/GĐCN'), report_5: 'Report 5', wl_2: 'WL 2',

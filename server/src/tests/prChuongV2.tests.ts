@@ -21,6 +21,7 @@ export async function runPrChuongV2Tests(t: any) {
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const tb: any = await import('../platform/thongBao.ts');
   const { migratePrChuongTinBo } = await import('../migrate/prChuongTinBo.ts');
+  const { demoToday } = await import('../demoConfig.ts');
   const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
   const nguon = (f: string) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
@@ -45,12 +46,14 @@ export async function runPrChuongV2Tests(t: any) {
       const kq: any = p.roleKeys.includes('consultant') && !p.roleKeys.some((r: string) => r === 'manager' || r === 'teacher' || r === 'admin')
         ? myWork(p, { chiNhom: NHOM_VIEC_TVV }) : myWork(p, {});
       if (!kq.dong) continue;
-      const loai = d.gomViecChuong(kq.dong);
-      const n = loai.reduce((a: number, l: any) => a + l.n, 0), gap = loai.reduce((a: number, l: any) => a + l.quaHan + l.homNay, 0);
+      const loai = d.gomViecChuong(kq.dong, demoToday());
+      const n = loai.reduce((a: number, l: any) => a + l.n, 0), gap = loai.reduce((a: number, l: any) => a + l.quaHan + l.ganHan, 0);
+      const tab = d.gomViecTheoTab(kq.dong, demoToday()).reduce((a: number, l: any) => a + l.quaHan + l.ganHan, 0);
+      assert(tab === kq.summary.canLamNgay, `${key}#${id}: N148 Σ tab chuông (quá hạn + gần hạn) ${tab} ≠ số chuông ${kq.summary.canLamNgay}`);
       assert(n === kq.summary.viec, `${key}#${id}: Σ loại ${n} ≠ summary.viec ${kq.summary.viec}`);
       /* GD-9 [XM-9a]: đầu trang Công việc của GV / TVV đếm CÙNG hàm (`dongCuaToi` → `demDongViec`) — việc làm thay có trong danh sách nhưng không tính. */
       assert(d.demDongViec(d.dongCuaToi(kq.dong)).n === n, `${key}#${id}: đầu Công việc ${d.demDongViec(d.dongCuaToi(kq.dong)).n} ≠ chuông ${n}`);
-      assert(gap === kq.summary.canLamNgay, `${key}#${id}: Σ quá hạn + hôm nay ${gap} ≠ canLamNgay ${kq.summary.canLamNgay}`);
+      assert(gap === kq.summary.canLamNgay, `${key}#${id}: Σ quá hạn + gần hạn ${gap} ≠ canLamNgay ${kq.summary.canLamNgay}`);
       assert(loai.every((l: any) => l.ten && l.ten !== l.loai), `${key}#${id}: có loại chưa có tên — ${loai.filter((l: any) => l.ten === l.loai).map((l: any) => l.loai)}`);
       if (n) coViec++;
     }
@@ -109,9 +112,38 @@ export async function runPrChuongV2Tests(t: any) {
     assert(/gomViecTheoTab\(\(viec\?\.dong/.test(hop) && !/viecQuanLy/.test(hop), 'CV-M1: mọi vai cùng năm nhóm — cùng hàm trang Công việc');
     const tabs = d.gomViecTheoTab([{ key: 'a', group: 'score', urgency: 'overdue', mine: true, studentId: 1, con: null }, { key: 'b', group: 'yt_xu_ly', urgency: 'today', mine: true, studentId: 2, con: null },
       { key: 'c', group: 'ban_giao', urgency: 'normal', mine: true, studentId: null, con: null }, { key: 'score:9|cc', group: 'score', urgency: 'overdue', mine: true, studentId: null, con: null }] as any);
-    assert(tabs.map((x: any) => `${x.tab}:${x.n}:${x.quaHan}:${x.homNay}`).join() === 'cham-diem:1:1:0,y-thuc:1:0:1,ho-so:1:0:0', JSON.stringify(tabs.map((x: any) => [x.tab, x.n])));
+    assert(tabs.map((x: any) => `${x.tab}:${x.n}:${x.quaHan}:${x.ganHan}`).join() === 'cham-diem:1:1:0,y-thuc:1:0:1,ho-so:1:0:0', JSON.stringify(tabs.map((x: any) => [x.tab, x.n])));
     const cheo = d.gomViecChuong([{ key: 'score:1|cc', group: 'score', urgency: 'overdue', mine: true, studentId: null, con: null }] as any);
     assert(!cheo.length, 'chuông không có dòng Chấm Speaking (việc chung)');
+  });
+
+  check('N148 (T19, T29) · chuông / badge = quá hạn + GẦN HẠN theo `mucHan` sẵn có (hôm nay → còn ≤ HAN_GAN_NGAY ngày); không cộng trùng dòng gộp; hạn tạm dừng không vàng; badge vàng rồi đỏ', () => {
+    const h = '2026-12-06';
+    const v = (key: string, due: string | null, urgency = 'normal', them: object = {}) => ({ key, group: 'cause', urgency, due, mine: true, studentId: Number(key.slice(1)) || 1, con: null, ...them });
+    const mai = v('a2', '2026-12-07'), kia = v('a3', '2026-12-08'), xa = v('a4', '2026-12-09'), nay = v('a5', h, 'today'), khong = v('a6', null);
+    const tamDung = v('a7', '2026-12-07', 'normal', { choGvSua: true });
+    assert(d.HAN_GAN_NGAY === 2 && d.mucHan('2026-12-08', h) === 'sap' && d.mucHan('2026-12-09', h) === 'xa', 'ngưỡng vàng = hàm sẵn có, không ngưỡng mới');
+    /* T29: chỉ việc vàng tương lai (mai, ngày kia) → có trong tổng; còn 3 ngày / không hạn / tạm dừng → không. */
+    const vang = d.demDongViec([mai, kia, xa, khong, tamDung], h);
+    assert(vang.quaHan === 0 && vang.ganHan === 2 && vang.canLamNgay === 2 && vang.n === 5, `chỉ vàng: ${JSON.stringify(vang)}`);
+    /* T19: thêm việc đỏ → tổng đúng, có quá hạn (badge đỏ). */
+    const do_ = d.demDongViec([mai, kia, nay, v('a8', '2026-12-01', 'overdue')], h);
+    assert(do_.quaHan === 1 && do_.ganHan === 3 && do_.canLamNgay === 4, `vàng + đỏ: ${JSON.stringify(do_)}`);
+    /* Không có ngày nghiệp vụ → như cũ (chỉ hôm nay) — chỗ gọi chưa truyền ngày không đổi số. */
+    assert(d.demDongViec([mai, nay]).canLamNgay === 1, 'không truyền homNay: chỉ đếm hạn hôm nay');
+    /* Dòng gộp nhiều HV = MỘT đơn vị (việc gấp nhất đại diện) — không cộng trùng cha / con. */
+    const gop = { key: 'gop:score:1', group: 'score', urgency: 'normal', mine: true, studentId: null, due: '2026-12-07',
+      con: [{ key: 'score:1', group: 'score', studentId: 11, urgency: 'normal', due: '2026-12-07' }, { key: 'score:2', group: 'score', studentId: 12, urgency: 'normal', due: '2026-12-08' }] };
+    assert(d.demDongViec([gop], h).canLamNgay === 1, 'dòng gộp cả lớp = 1');
+    /* Cùng một số: chuông theo tab / theo loại · badge tab · ô "Của tôi". */
+    const ds = [mai, kia, xa, nay, gop];
+    const tong = (gs: any[]) => gs.reduce((a, g) => a + g.quaHan + g.ganHan, 0);
+    assert(tong(d.gomViecTheoTab(ds, h)) === 4 && tong(d.gomViecChuong(ds, h)) === 4 && d.badgeTab(ds, h).so === 4 && d.soCuaToi(ds, undefined, h) === 4,
+      `một số mọi nơi: tab ${tong(d.gomViecTheoTab(ds, h))} · loại ${tong(d.gomViecChuong(ds, h))} · badge ${d.badgeTab(ds, h).so} · Của tôi ${d.soCuaToi(ds, undefined, h)}`);
+    /* Web: badge menu + chấm chuông có nhánh VÀNG (không quá hạn), đỏ khi có quá hạn; đọc đúng `summary.canLamNgay`. */
+    const header = nguon('web/src/modules/platform/Header.tsx'), app = nguon('web/src/App.tsx'), css = nguon('web/src/index.css');
+    assert(/cham-chuong\$\{so\.quaHan \? ' chv-qua' : ' chv-gan'\}/.test(header) && /\.cham-chuong\.chv-gan \{[^}]*soon/.test(css), 'chấm chuông vàng khi chỉ có gần hạn');
+    assert(/so\.quaHan \? 'border-late-line bg-late-bg text-late' : 'border-soon-line bg-soon-bg text-soon'/.test(app), 'badge Công việc vàng khi chỉ có gần hạn');
   });
 
   check('CHUONG-V2-6 · rà 02/12: tin việc ẩn lọc TRƯỚC khi cắt 50 dòng (tin Cập nhật chưa đọc + đã đọc không bị đẩy ra) · loại đã bỏ chuông (huy_vang N38, cham_cheo_qua_han T18) không hiện; migrate đánh dấu đã đọc một lần', () => {

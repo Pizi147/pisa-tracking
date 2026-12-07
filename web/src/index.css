@@ -1249,6 +1249,8 @@
     box-shadow: 0 0 0 2px var(--dieu-huong-nen); }
   /* CHUONG-V2 (chủ SP 11/11 "Dùng số chung"): có việc quá hạn → chấm chuông cùng dáng badge Công việc quá hạn (nền / chữ / viền late). */
   .cham-chuong.chv-qua { background: rgb(var(--late-bg-rgb)); color: rgb(var(--late-rgb)); box-shadow: inset 0 0 0 1px rgb(var(--late-line-rgb)), 0 0 0 2px var(--dieu-huong-nen); }
+  /* N148 (chủ SP 06/12): chỉ có việc gần hạn → chấm VÀNG, cùng dáng badge Công việc vàng (nền / chữ / viền soon). */
+  .cham-chuong.chv-gan { background: rgb(var(--soon-bg-rgb)); color: rgb(var(--soon-rgb)); box-shadow: inset 0 0 0 1px rgb(var(--soon-line-rgb)), 0 0 0 2px var(--dieu-huong-nen); }
   /* CHUONG-V2 — hộp chuông theo mockup `thiet-ke/2026-11-11-chuong-v2/chuong-v2.html` (duyệt vòng 2). Khối việc: 4 cột cố định; Cập nhật: tin 2 hàng. */
   .chv-hop, .chv-hop .overflow-y-auto { overscroll-behavior: contain; }
   /* nút cả hàng trong hộp cuộn: viền focus vào trong (không bị cắt) — như `.menu-muc` */

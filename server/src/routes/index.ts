@@ -1666,8 +1666,13 @@ api.post('/students/:id/y-thuc/xu-ly', requireAuth, wrap((req) => {
   const b = yThucBody(req);
   return xuLySvc.xacNhanXuLy(principalOf(req), pInt(req, 'id'), {
     violationIds: b.violationIds, performedOn: b.performedOn, performerUserId: b.performerUserId, performerName: b.performerName,
-    note: b.note, idempotencyKey: b.idempotencyKey ?? null, bacDaThay: b.bacDaThay, tepBo: b.tepBo,
+    note: b.note, idempotencyKey: b.idempotencyKey ?? null, bacDaThay: b.bacDaThay, tepBo: b.tepBo, nhapId: b.nhapId,
   });
+}));
+/** N146: nháp tệp của Xác nhận xử lý — tải tệp / liên kết riêng trước khi lưu (WL cần bằng chứng lúc chốt). Đóng panel → DELETE /y-thuc/xu-ly/:id. */
+api.post('/students/:id/y-thuc/xu-ly/nhap', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return xuLySvc.nhapXuLy(principalOf(req), pInt(req, 'id'));
 }));
 /** TEP-XU-LY (N116 ③): panel tạo lần xử lý — tệp các vi phạm đã chọn (`?ids=1,2`) để vẽ khối "Từ vi phạm" trước khi lưu. BPXL 403. */
 api.get('/students/:id/y-thuc/tep-vi-pham', requireAuth, wrap((req) => {
@@ -2806,6 +2811,12 @@ api.get('/phoi-hop-sos/:id/meeting', requireAuth, wrap((req) => {
  * GV-1 (N58, chủ SP 20/11): GIAO VIỆC LIÊN PHÒNG BAN — `:loai` = bao_ph | phoi_hop | tinh_hinh | meeting, `:id` = id dòng việc. Quyền kiểm trong `giaoViec.ts`:
  * xem = người phụ trách / người giao / người theo dõi / người xem được em / Head-CX · đổi người = người đang phụ trách, Head, Quản trị, CX · theo dõi = + người giao.
  */
+/* N147 (PTA 07/12): MỘT chỗ gắn tuyến vào khối giao việc — GET và mọi đường GHI khối trả cùng dạng. Trước đây đường ghi trả khối KHÔNG `tuyen` →
+   panel dựng tuyến đơn "Tạo việc / Thực hiện" sau mỗi lần lưu hạn / người / Khẩn / theo dõi / chữ / Hoàn thành. Câu thêm chỉ cho đúng việc vừa ghi.
+   Kết quả không phải khối (`{ ok: true }` khi người ghi rời quyền xem) → trả nguyên. */
+const LOAI_KHOI_CO_TUYEN = new Set(['tinh_hinh', 'xu_ly', 'da_thuc_hien']);
+const kemTuyen = <T extends object>(p: Principal, loai: string, id: number, g: T): T =>
+  LOAI_KHOI_CO_TUYEN.has(loai) && 'loai' in g ? { ...g, tuyen: tuyenSvc.tuyenCuaViec(p, loai as 'tinh_hinh', id) } : g;
 api.get('/giao-viec/:loai/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = principalOf(req);
@@ -2817,7 +2828,7 @@ api.get('/giao-viec/:loai/:id', requireAuth, wrap((req) => {
     return { ...g, nhanTin, ...(nhanTin.loai === 'doi_gv' ? { tuyen: tuyenSvc.tuyenCuaViec(p, 'nhan_tin', g.id) } : { chuoiTuyen: tuyenSvc.tuyenNhanTin(p, g.id) }) };
   }
   /* TUYEN-0: Tình hình học tập (TVV hỏi → GVCN trả lời) không có đường panel riêng · BAOPH-0 Xử lý vi phạm / Đã thực hiện — tuyến đi cùng khối giao việc. */
-  return loai === 'tinh_hinh' || loai === 'xu_ly' || loai === 'da_thuc_hien' ? { ...g, tuyen: tuyenSvc.tuyenCuaViec(p, loai, g.id) } : g;
+  return kemTuyen(p, loai, g.id, g);
 }));
 /* LPB-1 (N73 ⑤): Bàn giao môn (lớp × môn) — id khung (tạo dòng lần đầu) { lopId, mon } → { id }. */
 api.post('/giao-viec/ban_giao_mon/mo', requireAuth, wrap((req) => {
@@ -2884,28 +2895,33 @@ api.post('/tuyen/:loai/:khoa/theo-doi', requireAuth, wrap((req) => {
 /* CV-M2 (N100, N105, N113): nút trạng thái { xong: true | false } — chỉ loại `LOAI_HOAN_THANH`; gọi đường xong / mở lại của luồng → khối mới. */
 api.post('/giao-viec/:loai/:id/hoan-thanh', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return hoanThanhSvc.hoanThanhViec(principalOf(req), giaoViecSvc.docLoai(req.params.loai), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+  const p = principalOf(req), loai = giaoViecSvc.docLoai(req.params.loai), id = pInt(req, 'id');
+  return kemTuyen(p, loai, id, hoanThanhSvc.hoanThanhViec(p, loai, id, (req.body ?? {}) as Record<string, unknown>));
 }));
 /* CV-M2 (N100, N97): MỘT đường lưu ba khối chữ { khoi: mo_ta | ket_qua | mo_ta_chinh, noiDung, noiDungCu } → khối mới (409 khi chữ vừa bị sửa). */
 api.put('/giao-viec/:loai/:id/chu', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   /* CV-M2b (PTA 02/12): khối Kết quả của việc chính SOS (`sos`, id = lượt) và việc tay (`van_hanh`) — cùng đường, quyền của từng loại. */
   if (req.params.loai === 'sos' || req.params.loai === 'van_hanh') return hoanThanhSvc.suaKetQuaRieng(principalOf(req), req.params.loai, pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
-  return hoanThanhSvc.suaKhoiChu(principalOf(req), giaoViecSvc.docLoai(req.params.loai), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+  const p = principalOf(req), loai = giaoViecSvc.docLoai(req.params.loai), id = pInt(req, 'id');
+  return kemTuyen(p, loai, id, hoanThanhSvc.suaKhoiChu(p, loai, id, (req.body ?? {}) as Record<string, unknown>));
 }));
 /* { userId: số | null (về mặc định), phuTrachCu? } → khối + `hoanTac` (id bản ghi đảo; null = không đổi gì). */
 api.post('/giao-viec/:loai/:id/phu-trach', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return giaoViecSvc.doiPhuTrach(principalOf(req), giaoViecSvc.docLoai(req.params.loai), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+  const p = principalOf(req), loai = giaoViecSvc.docLoai(req.params.loai), id = pInt(req, 'id');
+  return kemTuyen(p, loai, id, giaoViecSvc.doiPhuTrach(p, loai, id, (req.body ?? {}) as Record<string, unknown>));
 }));
 api.post('/giao-viec/:loai/:id/phu-trach/hoan-tac', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return giaoViecSvc.hoanTacGiao(principalOf(req), giaoViecSvc.docLoai(req.params.loai), pInt(req, 'id'));
+  const p = principalOf(req), loai = giaoViecSvc.docLoai(req.params.loai), id = pInt(req, 'id');
+  return kemTuyen(p, loai, id, giaoViecSvc.hoanTacGiao(p, loai, id));
 }));
 /* { han: YYYY-MM-DD | null, hanCu } — việc không hạn đặt hạn được (sửa N34 ②). */
 api.post('/giao-viec/:loai/:id/han', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return giaoViecSvc.suaHan(principalOf(req), giaoViecSvc.docLoai(req.params.loai), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+  const p = principalOf(req), loai = giaoViecSvc.docLoai(req.params.loai), id = pInt(req, 'id');
+  return kemTuyen(p, loai, id, giaoViecSvc.suaHan(p, loai, id, (req.body ?? {}) as Record<string, unknown>));
 }));
 /* N119: { han: YYYY-MM-DD, lyDo ≤ 200 } — người nhận việc giao tay đề nghị hạn mới → thẻ Chờ duyệt cho Head (rút / duyệt đi đường hộp `/yeu-cau/:id/...`). */
 api.post('/giao-viec/:loai/:id/de-nghi-han', requireAuth, wrap((req) => {
@@ -2916,22 +2932,26 @@ api.post('/giao-viec/:loai/:id/de-nghi-han', requireAuth, wrap((req) => {
 /* VH-1b (N62): { moTa: chữ ≤ 500 | '' (bỏ), moTaCu: chữ đang thấy | null } — Mô tả tuỳ chọn của việc N58 (409 khi người khác vừa sửa). */
 api.put('/giao-viec/:loai/:id/mo-ta', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return giaoViecSvc.suaMoTa(principalOf(req), giaoViecSvc.docLoai(req.params.loai), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+  const p = principalOf(req), loai = giaoViecSvc.docLoai(req.params.loai), id = pInt(req, 'id');
+  return kemTuyen(p, loai, id, giaoViecSvc.suaMoTa(p, loai, id, (req.body ?? {}) as Record<string, unknown>));
 }));
 /* KHAN (N84): { khan: boolean, khanCu: boolean } — bật / tắt Khẩn cấp; `:loai` = LOAI_GIAO hoặc `van_hanh` (việc giao tay). Quyền kiểm ở `datKhan` / `datKhanVh`. */
 api.post('/giao-viec/:loai/:id/khan', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const loai = req.params.loai === 'van_hanh' ? 'van_hanh' as const : giaoViecSvc.docLoai(req.params.loai);
-  return giaoViecSvc.datKhan(principalOf(req), loai, pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+  const p = principalOf(req), id = pInt(req, 'id');
+  return kemTuyen(p, loai, id, giaoViecSvc.datKhan(p, loai, id, (req.body ?? {}) as Record<string, unknown>));
 }));
 /* { userIds: số[] } — thêm người theo dõi. DELETE …/theo-doi/:userId — bỏ (tự bỏ: ai cũng được). */
 api.post('/giao-viec/:loai/:id/theo-doi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return giaoViecSvc.themTheoDoi(principalOf(req), giaoViecSvc.docLoai(req.params.loai), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+  const p = principalOf(req), loai = giaoViecSvc.docLoai(req.params.loai), id = pInt(req, 'id');
+  return kemTuyen(p, loai, id, giaoViecSvc.themTheoDoi(p, loai, id, (req.body ?? {}) as Record<string, unknown>));
 }));
 api.delete('/giao-viec/:loai/:id/theo-doi/:userId', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return giaoViecSvc.boTheoDoi(principalOf(req), giaoViecSvc.docLoai(req.params.loai), pInt(req, 'id'), pInt(req, 'userId'));
+  const p = principalOf(req), loai = giaoViecSvc.docLoai(req.params.loai), id = pInt(req, 'id');
+  return kemTuyen(p, loai, id, giaoViecSvc.boTheoDoi(p, loai, id, pInt(req, 'userId')));
 }));
 /* Phần Meeting: { ngayGio?: 'YYYY-MM-DD[ HH:MM]', ketQua? } Hoàn thành / lưu lại (sửa) · mo-lai = Hoàn tác. */
 api.post('/giao-viec/meeting/:id/xong', requireAuth, wrap((req) => {

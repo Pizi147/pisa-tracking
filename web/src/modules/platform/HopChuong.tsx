@@ -101,8 +101,8 @@ export function HopChuong({ viec, dem, onDong }: { viec: ViecChuong | null | und
   const thanh = useMemo<ThanhTab[] | null>(() => {
     if (coViec && !viec) return null;   // đang tải lần đầu
     /* GD-19: cùng hàm tab của trang Công việc (`tabCuaViec`) — TVV theo nhóm TVV; QL cùng tên tab "Vận hành" (#2605 lệch 4). */
-    return gomViecTheoTab((viec?.dong ?? []) as DongViec[]).map((g) => ({ ...g, den: duongTab(g.tab) }));
-  }, [coViec, viec, nav]);   // eslint-disable-line react-hooks/exhaustive-deps
+    return gomViecTheoTab((viec?.dong ?? []) as DongViec[], homNay ?? '').map((g) => ({ ...g, den: duongTab(g.tab) }));
+  }, [coViec, viec, nav, homNay]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [moThanh, setMoThanh] = useState<string | null>(null);
   /*
    * Ngoài `/my-work` (badge / Công việc không đếm): thẻ Chờ bạn duyệt (`/yeu-cau/dem`) + việc chỉ có ở thông báo (đăng ký tài khoản…). Nhóm riêng dưới vạch,
@@ -111,12 +111,12 @@ export function HopChuong({ viec, dem, onDong }: { viec: ViecChuong | null | und
   const them = useMemo<DongLoai[]>(() => {
     const ra: DongLoai[] = [];
     if (nav?.workApprove && dem?.cho) {
-      ra.push({ loai: 'duyet', ten: t('Chờ bạn duyệt'), n: dem.cho, quaHan: dem.quaHan ?? 0, homNay: 0, cn: new Map(), keys: [], den: '/cong-viec?nhom=duyet' });
+      ra.push({ loai: 'duyet', ten: t('Chờ bạn duyệt'), n: dem.cho, quaHan: dem.quaHan ?? 0, ganHan: 0, cn: new Map(), keys: [], den: '/cong-viec?nhom=duyet' });
     }
     const tuTin = new Map<string, any[]>();
     for (const n of ds) if (laViecTuTin(n)) tuTin.set(n.kind, [...(tuTin.get(n.kind) ?? []), n]);
     for (const [kind, ns] of tuTin) {
-      ra.push({ loai: kind, ten: VIEC_TU_TIN[kind], n: ns.length, quaHan: 0, homNay: 0, cn: new Map(), keys: ns.map((n) => `tb:${n.id}`), den: duongThongBao(ns[0]) ?? '/' });
+      ra.push({ loai: kind, ten: VIEC_TU_TIN[kind], n: ns.length, quaHan: 0, ganHan: 0, cn: new Map(), keys: ns.map((n) => `tb:${n.id}`), den: duongThongBao(ns[0]) ?? '/' });
     }
     return xepLoaiViec(ra);
   }, [dem, ds, nav]);
@@ -131,7 +131,7 @@ export function HopChuong({ viec, dem, onDong }: { viec: ViecChuong | null | und
   const [conDuoi, setConDuoi] = useState(false);
   const xetCuoi = (el: HTMLDivElement) => setConDuoi(el.scrollHeight - el.scrollTop - el.clientHeight > 2);
   useEffect(() => { if (vungCuon.current) xetCuoi(vungCuon.current); }, [thanh, them, moThanh]);
-  const tong = (thanh ?? []).reduce((a, l) => ({ n: a.n + l.n, qua: a.qua + l.quaHan, nay: a.nay + l.homNay }), { n: 0, qua: 0, nay: 0 });
+  const tong = (thanh ?? []).reduce((a, l) => ({ n: a.n + l.n, qua: a.qua + l.quaHan, nay: a.nay + l.ganHan }), { n: 0, qua: 0, nay: 0 });
   const maCn = new Map((viec?.chiNhanh ?? []).map((b) => [b.id, b.code]));
 
   const moTin = async (n: any) => {
@@ -260,8 +260,8 @@ export function HopChuong({ viec, dem, onDong }: { viec: ViecChuong | null | und
 
   const thanhTab = (g: ThanhTab) => {
     const mo = moThanh === g.tab;
-    const b = { so: g.quaHan + g.homNay, n: g.n, quaHan: g.quaHan, homNay: g.homNay };   // cùng số đầu khối / chuông
-    const sr = `${g.ten}: ${t('{n} việc', { n: g.n })}${g.quaHan ? t(', {n} quá hạn', { n: g.quaHan }) : ''}${g.homNay ? `, ${t('{n} hôm nay', { n: g.homNay })}` : ''}`;
+    const b = { so: g.quaHan + g.ganHan, n: g.n, quaHan: g.quaHan, ganHan: g.ganHan };   // cùng số đầu khối / chuông (N148: quá hạn + gần hạn)
+    const sr = `${g.ten}: ${t('{n} việc', { n: g.n })}${g.quaHan ? t(', {n} quá hạn', { n: g.quaHan }) : ''}${g.ganHan ? `, ${t('{n} gần hạn', { n: g.ganHan })}` : ''}`;
     return (
       <li key={g.tab} className={`chv-thanh${mo ? ' chv-mo' : ''}`}>
         <button type="button" className="chv-t-lk" aria-label={sr} onClick={() => { navigate(g.den); onDong(); }}>
@@ -296,7 +296,7 @@ export function HopChuong({ viec, dem, onDong }: { viec: ViecChuong | null | und
     const moi = soViecMoi(l.keys, daThay);
     const cn = maCn.size > 1 && l.cn.size ? [...l.cn].map(([id, n]) => `${maCn.get(id) ?? '?'} ${n}`).join(' · ') : '';
     const dv = l.loai === 'duyet' ? t('yêu cầu') : l.loai === 'dang_ky' ? t('tài khoản') : t('việc');   // đơn vị luôn ghi (V13)
-    const sr = `${l.ten}: ${l.n} ${dv}${l.quaHan ? t(', {n} quá hạn', { n: l.quaHan }) : ''}${l.homNay ? `, ${t('{n} hôm nay', { n: l.homNay })}` : ''}${moi ? `, ${t('{n} mới', { n: moi })}` : ''}`;
+    const sr = `${l.ten}: ${l.n} ${dv}${l.quaHan ? t(', {n} quá hạn', { n: l.quaHan }) : ''}${l.ganHan ? `, ${t('{n} gần hạn', { n: l.ganHan })}` : ''}${moi ? `, ${t('{n} mới', { n: moi })}` : ''}`;
     return (
       <li key={l.loai}>
         <button type="button" className="chv-viec" aria-label={sr} onClick={() => { navigate(l.den); onDong(); }}>
@@ -306,7 +306,7 @@ export function HopChuong({ viec, dem, onDong }: { viec: ViecChuong | null | und
           <span className="chv-so"><b>{l.n}</b> {dv}</span>
           <span className="chv-tt">
             {l.quaHan > 0 ? <span className="chv-td chv-qua">{t('{n} quá hạn', { n: l.quaHan })}</span>
-              : l.homNay > 0 ? <span className="chv-td chv-nay">{t('{n} hôm nay', { n: l.homNay })}</span> : null}
+              : l.ganHan > 0 ? <span className="chv-td chv-nay">{t('{n} gần hạn', { n: l.ganHan })}</span> : null}
           </span>
           <Mui />
         </button>
@@ -351,10 +351,10 @@ export function HopChuong({ viec, dem, onDong }: { viec: ViecChuong | null | und
             <button type="button" className="chv-lk" onClick={() => { navigate('/cong-viec'); onDong(); }}>{t('Công việc')} <Mui /></button>
             {tong.n > 0 && (
               <span className="chv-tom">
-                {/* GD-19 (mockup ⑪ K1): "n việc · m quá hạn · k hôm nay" (bảng mẫu G). */}
+                {/* GD-19 (mockup ⑪ K1): "n việc · m quá hạn · k gần hạn" (bảng mẫu G; N148 vàng = gần hạn). */}
                 <span className="chv-tong">{t('{n} việc', { n: tong.n })}</span>
                 {tong.qua > 0 && <span className="chv-qua"><span className="chv-so-n">{tong.qua}</span> {t('quá hạn')}</span>}
-                {tong.nay > 0 && <span className="chv-nay">{t('{n} hôm nay', { n: tong.nay })}</span>}
+                {tong.nay > 0 && <span className="chv-nay">{t('{n} gần hạn', { n: tong.nay })}</span>}
               </span>
             )}
           </div>

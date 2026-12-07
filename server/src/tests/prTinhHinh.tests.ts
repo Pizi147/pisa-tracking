@@ -27,6 +27,7 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const require_board: any = await import('../yThuc/board.ts');
   const shared: any = await import('../../../shared/domain/index.ts');
+  const att: any = await import('../platform/attachments.ts');
   const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const gvbm = P.w1Teacher; const gvcn = P.coreTeacher; const ql = P.mbManager;
   let dem = 0;
@@ -50,6 +51,7 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
   const viecCuaXl = (mid: number) => hang('SELECT * FROM viec_bao_ph WHERE measure_id = ?', mid);
   const guiDx = (sid: number, kind: string, vIds: number[]) => {
     const nhap = xu.deXuat(gvcn, sid, { kind, violationIds: vIds, note: 'Lý do đề xuất đủ dài để gửi Head' });
+    att.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bang-chung', displayName: 'Biên bản' });   // N146: nâng WL cần bằng chứng
     xu.guiDeXuat(gvcn, nhap.id);
     return nhap.id as number;
   };

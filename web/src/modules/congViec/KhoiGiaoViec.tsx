@@ -187,9 +187,12 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   /* N63 ⑦ (A2-15): "Trao đổi với PH về kết quả Test" nằm ở "Của tôi" của Head (lời 11/11) — khối ghi "Phụ trách {GVCN} · Head làm được" để khỏi hiểu là việc người khác.
      `tieuDe` do máy chủ dựng (`tenViec('bao_ph_tvv')`), không dịch. */
   const headLam = !laToi && g.mo && g.loai === 'phoi_hop' && g.tieuDe.startsWith('Trao đổi với PH về kết quả Test') && !!session?.nav?.workOps;
+  /* N147: DongHan gửi lần đổi kế ngay khi lần trước xong (chưa chắc đã vẽ lại) → lần kế so trên khối máy chủ vừa trả (`hanChon` mới), không khối cũ. */
+  const gHan = useRef<KhoiGv | null>(null);
+  useEffect(() => { gHan.current = null; }, [g]);
   const suaHan = async (han: string | null) => {
-    const moi = await thaoTac.suaHan(g, han);
-    toast.push('ok', t('Đã lưu hạn'));
+    const moi = await thaoTac.suaHan(gHan.current ?? g, han);
+    gHan.current = moi;   // N147: "✓ Đã lưu · Hoàn tác" cạnh ngày (DongHan) — không toast trùng
     daDoi(moi);
   };
   /* N119: người nhận giao tay — bấm Hạn = hộp "Đề nghị hạn mới"; đang chờ → "chờ Head duyệt · {ngày}" + Rút (Hoàn tác ngắn). */
