@@ -78,7 +78,7 @@ export function buildDuyetDemo(ctx: BuildCtx): { the: number } {
           /* TU2-1: "1 / 2" — em vắng một buổi (không có khái niệm vắng, chỉ a / b). */
           ...(r.kind === 'tutor' && r.so_buoi == null ? { soBuoi: 1, buoiDuKien: 2, buoi: [{ tutor: 'Mr Long', nhanXet: 'Nghe số và tên riêng Part 1, vẫn sót 3/10',
             chuanBi: true, taiLieu: true, feedbackGv: false }] } : {}),
-        } as any);
+        } as any, { boQuaKy: true } /* N151: lần ghi mẫu coi như đã tới kỳ */);
         break;
       } catch { /* PA này chưa ghi được (ví dụ chưa tới tuần) — thử PA kế */ }
     }

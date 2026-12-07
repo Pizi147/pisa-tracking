@@ -37,7 +37,7 @@ export const quyCheThemPa = (deXuat: boolean, han?: string | null): QuyChe => de
  * Q20–Q26 Ghi kết quả PA theo lựa chọn đang chọn (luat/2 C-14 – C-17, C-20). Thứ tự: Mini Test (Q26) · kỳ cuối (Q25) · Xin hỗ trợ QL (Q23) · Kết thúc (Q22)
  * · Điều chỉnh / Thay / Đề xuất PA khác (Q21) · PA quy chế giữ nguyên (Q24, câu Q20 vào ⓘ) · mặc định (Q20).
  */
-export const quyCheGhiKetQua = (x: { han: string | null; decision: PlanDecision | ''; deXuat: boolean; lanCuoi: boolean; batBuoc: boolean; miniTest: boolean; htCase?: boolean; ketThucSom?: boolean; sapToi?: boolean;
+export const quyCheGhiKetQua = (x: { han: string | null; decision: PlanDecision | ''; deXuat: boolean; lanCuoi: boolean; batBuoc: boolean; miniTest: boolean; htCase?: boolean; ketThucSom?: boolean; /** N151: ngày mở ghi (dd/mm) khi chưa tới kỳ. */ sapToi?: string;
   /** N71 (chủ SP 25/11): GV cũ ghi lần cuối PA tự tạo sau khi em chuyển lớp — 'case' = lưu là Case hoàn thành · 'pa' = chỉ PA kết thúc (hậu quả nói trước). */ gvCu?: 'case' | 'pa' }): QuyChe => {
   if (x.gvCu === 'case') return { chu: t('Lưu là Case hoàn thành — không thêm PA, không chuyển việc.') };
   if (x.gvCu === 'pa') return { chu: t('Lưu là PA kết thúc') };
@@ -48,8 +48,8 @@ export const quyCheGhiKetQua = (x: { han: string | null; decision: PlanDecision 
   if (x.decision === 'end' && x.htCase !== undefined) return { chu: x.htCase ? t('Kết thúc PA · Case hoàn thành, mở lại được ở thẻ Case') : t('Kết thúc PA · Case còn mở · không hạn') };
   if (x.decision === 'end') return { chu: t('Chỉ kết thúc khi Tiến bộ rõ hoặc Tiến bộ một phần') };
   if (x.deXuat || x.decision === 'adjust' || x.decision === 'replace') return { chu: t('Điều chỉnh / Thay PA cần lý do') };
-  /* TU2-4 (XM-5): PA chưa tới hạn — Lưu sớm = chốt kỳ (không hộp xác nhận, sửa được); Lưu nháp giữ tới hạn. */
-  if (x.sapToi) return { chu: t('Lưu nháp giữ tới hạn · Lưu là chốt, đổi bằng Sửa') };
+  /* N151 (chủ SP 07/12, thay TU2-4 "Lưu sớm = chốt kỳ"): chưa tới kỳ — chỉ Lưu nháp. */
+  if (x.sapToi) return { chu: t('Chưa tới kỳ · chỉ Lưu nháp, ghi kết quả từ {ngay}', { ngay: x.sapToi }) };
   if (x.batBuoc) return { chu: x.ketThucSom ? t('PA quy chế: không thay · kết thúc sớm ở thẻ PA') : t('PA quy chế: không thay, không kết thúc sớm'), chiTiet: quyCheKetQuaPa(x.han).chu };
   return quyCheKetQuaPa(x.han);
 };
