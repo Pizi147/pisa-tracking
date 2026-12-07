@@ -194,6 +194,9 @@ export function chuVangO(c: Cell, tuanXem: string | null | undefined, homNay: st
   return c.noShow?.state === 'khong-co-bai' ? null : chuDoiVang(c.doiTu);
 }
 
+/* Ảnh chủ SP 06/12 ①: ô L / R ("✓ 6.5 · 27/40" dài nhất ≈ 106 px) — ô trống / Đã huỷ / có điểm CÙNG bề rộng, mép thẳng cột. */
+const RAW_KN: readonly string[] = ['listening', 'reading'];
+
 export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = false, ...hop }: Omit<HopProps, 'anchor' | 'onDong'> & {
   lon?: boolean; mo: boolean; onMo: (mo: boolean) => void;
   /** DON-HINH B6: hàng đã ghi "vắng W2 SEP" một lần — ô không lặp. */
@@ -232,7 +235,7 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
         title={h.kieu === 'huy' ? h.doc : cell.noShow?.text ?? lyDoChiDoc(cell)}>
         {/* OV-15b: ô của người khác chưa có điểm = trống (không "—"). */}
         {vang ? t('Vắng') : h.kieu === 'huy' ? <ChipDaHuy ly={lyDoHuyO(cell)} /> : h.kieu === 'trong' ? <span className="sr-only">{t('Chưa có')}</span>
-          : <>{kyHieu}{haiDong ? <span className={`text-[14px] font-bold ${lopKq(kq)}`}>{h.chu}</span> : so}</>}
+          : <>{kyHieu}{haiDong ? <span className={`text-[14px] font-bold ${lopKq(kq)}`}>{h.chu}</span> : so}{kyHieu && <span className="inline-block w-[14px] shrink-0" aria-hidden />}</>}
       </span>
     );
     const duoi = phu ?? (haiDong ? <span className="block text-xs leading-4 text-[color:var(--text-dim)]" data-phu-odiem="">{t('{rawScore} câu', { rawScore: cell.rawScore })}</span> : null);
@@ -271,7 +274,7 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
     <span className="inline-flex max-w-full flex-col items-center">
       <button ref={setNeo} type="button" aria-expanded={mo} aria-haspopup="dialog"
         aria-label={`${skillLabel(cell.skill)} · ${hop.ctx.tenHv}: ${h.doc}${cell.thieuNhanXet ? `, ${CHU_O_THIEU[cell.thieuNhanXet]}` : ''}`}
-        className={`o-sua inline-flex max-w-full items-center justify-center gap-1 tabular-nums ${lon ? 'min-h-[44px] min-w-[60px] text-base font-semibold' : 'h-8 min-w-16 px-1.5'} ${h.kieu ? KIEU_O[h.kieu] : ''} ${mo ? '!border-[color:var(--accent)]' : cell.thieuNhanXet ? VIEN_THIEU_NX : ''}`}
+        className={`o-sua inline-flex max-w-full items-center justify-center gap-1 tabular-nums ${lon ? 'min-h-[44px] min-w-[60px] text-base font-semibold' : `h-8 px-1.5 ${RAW_KN.includes(cell.skill) ? 'w-[106px]' : 'min-w-16'}`} ${h.kieu ? KIEU_O[h.kieu] : ''} ${mo ? '!border-[color:var(--accent)]' : cell.thieuNhanXet ? VIEN_THIEU_NX : ''}`}
         title={tieuDeO}
         onClick={() => onMo(!mo)}>
         {kyHieu}{h.kieu === 'trong' ? <span className="text-transparent" aria-hidden>0</span> : so}
