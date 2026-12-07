@@ -260,6 +260,12 @@ export async function runPrLpb0Tests(t: any) {
     assert(view.doi.length === 1 && view.doi[0].khoa === 'listening', JSON.stringify(view.doi));
     const tu = tuyen.dungTuyen(P.mbManager, { loai: 'doi_gv', khoa: String(nt[0].id) });
     assert(tu.buoc[0].khoa === 'luu' && tu.buoc.some((b: any) => b.khoa.startsWith('nhan_tin:')) && tu.phuTrachChinh, JSON.stringify(tu.buoc.map((b: any) => b.khoa)));
+    /* T4 (bấm thử 07/12): bước Nhận thông tin CHỈ của việc này — không kéo việc Nhận thông tin của lớp / chi nhánh khác (bí danh `v` câu con che câu ngoài). */
+    const ntBuoc = tu.buoc.filter((b: any) => b.khoa.startsWith('nhan_tin:')).map((b: any) => b.khoa);
+    assert(ntBuoc.join() === `nhan_tin:${nt[0].id}` && get(`SELECT COUNT(*) n FROM viec_nhan_tin WHERE id != ?`, nt[0].id).n > 0, `Nhận thông tin lạ trong tuyến Đổi GV: ${ntBuoc.join()}`);
+    /* L06 (T4): bước Bàn giao (GV cũ) bấm mở được — việc = phiếu bàn giao đổi GV. */
+    const bgGv = tu.buoc.filter((b: any) => b.khoa.startsWith('ban_giao:'));
+    assert(bgGv.length && bgGv.every((b: any) => b.viec?.loai === 'ban_giao_gv' && b.viec.id === Number(b.khoa.split(':')[1])), `L06 Bàn giao đổi GV: ${JSON.stringify(bgGv.map((b: any) => [b.khoa, b.viec]))}`);
     const cho = all(`SELECT id FROM doi_phan_cong WHERE class_id = ? AND trang_thai = 'cho'`, dich).map((x) => x.id);
     const h = pc.huyCho(P.mbManager, cho);
     xoaNho();
@@ -291,6 +297,9 @@ export async function runPrLpb0Tests(t: any) {
     const tu = tuyen.dungTuyen(P.mbManager, { loai: 'chuyen_lop', khoa: String(la) });
     const k = tu.buoc.map((b: any) => b.khoa);
     assert(k[0] === 'lenh' && k.includes('ban_giao') && k.some((x: string) => x.startsWith('bao_ph:')) && k.some((x: string) => x.startsWith('nhan_tin:')) && k.at(-1) === 'vao_lop', k.join());
+    /* L06 (T4): bước Bàn giao bấm mở được — việc = khung Bàn giao lớp nguồn + lệnh của tuyến (panel mở đúng em). */
+    const bg = tu.buoc.find((b: any) => b.khoa === 'ban_giao');
+    assert(bg?.viec?.loai === 'ban_giao' && bg.viec.id === nguon && bg.viec.lenh === la, `L06 Bàn giao: ${JSON.stringify(bg?.viec)}`);
     assert(tu.phuTrachChinh === get('SELECT full_name FROM users WHERE id = ?', GV[0]).full_name, `phụ trách chính ${tu.phuTrachChinh}`);
     assert(tuyen.tuyenNhanTin(loadPrincipal(nt.nguoi_luat), nt.id).length === 2, 'panel lô: chuỗi chấm từng HV');
     /* Rà chặn 03/12: BPXL KHÔNG đứng trong bước (Lead BPXL / BPXL khác) mở tuyến Chuyển lớp từ việc Nhận thông tin → khung tuyến, không 404. */
