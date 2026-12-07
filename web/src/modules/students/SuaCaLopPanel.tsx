@@ -107,7 +107,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
   const chuMonLop = (v: readonly string[] | null) => (!d?.monLop ? dich(chuMon(v)) : !v ? dich('Đủ môn') : d.monLop.filter((m) => v.includes(m.k)).map((m) => m.nhan).join(' · '));
   const chonFt = (d?.rows ?? []).filter((r) => chon.has(r.studentId) && hopMon(r));
   const chonLoTrinh = (d?.rows ?? []).filter((r) => chon.has(r.studentId) && r.coLoTrinh);
-  const cot = COT.filter((c) => (d?.lopThuong ? c.key !== 'baseline' : !DV_THUONG.has(c.key)) && (d?.coMonHoc || c.key !== 'monDangKy') && (d?.nhapLienHe || !(TRUONG_LIEN_HE as readonly string[]).includes(c.key)));
+  const cot = COT.filter((c) => (d?.lopThuong ? c.key !== 'baseline' : !DV_THUONG.has(c.key)) && (d?.coMonHoc || c.key !== 'monDangKy') && (d?.nhapLienHe || !(TRUONG_LIEN_HE as readonly string[]).includes(c.key))).map((c) => (c.key === 'monDangKy' && d?.monLop ? { ...c, rong: 32 + 52 * d.monLop.length } : c));
   const goc = useMemo(() => new Map((d?.rows ?? []).map((r) => [r.studentId, r])), [d]);
   /** Cả cột khoá theo vai — máy chủ kiểm lại (`duocDoiTarget`, `CHI_SUA_THONG_TIN`). */
   const khoaCot = (k: Cot) => (k === 'target' && !d?.coTheSuaTarget ? t('Chỉ Head, TVV hoặc CX đổi Target')

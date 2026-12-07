@@ -76,5 +76,22 @@ Nhãn cột Xuất danh sách xuống hai dòng → bỏ "W" khỏi nhãn (d38aa
 |---|---|---|
 | ① FT và lớp thường như bị tráo ô đầu vào | KHÔNG tráo: lop4 = MB FT 102 (FT) có Overall · L · R · W1 · W2 · W · S · Grammar; lop6 = MB FOU 12 (lớp thường) có L · R · Grammar · S (Grammar ở chỗ W, N144). Ảnh "trước" lop4-them-hv là trang lớp (gốc cũ chưa bấm được "+ Học viên") nên dễ hiểu nhầm. | Nhãn ảnh ghép ghi rõ "FT" / "lớp thường". |
 | ② Sửa thông tin cả lớp ở lớp thường không điền được đầu vào | Đúng: panel chỉ có một ô Overall (FT). | Lớp thường: 4 cột "Đầu vào L / R / Grammar / S" (`suaCaLop.ts` ô dvL · dvR · dvGrammar · dvS, kiểm bằng `docDauVao` / `docGrammar`; lộ trình FT gửi các ô này → lỗi). Ô không gửi giữ giá trị cũ. Phép kiểm SL-1 (9b). |
-| ② (phần môn học) | Môn chỉ FT (N22 ④ / N13, N155: môn = môn của chương trình). | [XM] chưa làm — chờ PTA / chủ SP chốt. |
+| ② (phần môn học) | Môn chỉ FT (N22 ④ / N13). | N155 (chủ SP chốt 08/12) — xem mục dưới. |
 | ③ Dòng Thi thật hồ sơ HV chỉ có Target | Chưa có KQ thì vẽ một ô gộp trống. | Từng ô L · R · W · S · OVR, chưa có = "–"; nhập dở hiện ô đã có (`IeltsAttempts`). Phép kiểm DV-9. |
+
+## N155 — môn đăng ký lớp thường (chủ SP 08/12, nhánh `claude/n155-mon-lop-thuong`)
+
+Môn = môn của chương trình (cùng danh sách, thứ tự với Progress / Final Test; FOU: L · R · G+V · P). Mặc định đủ môn; HV cũ chưa có môn = đủ môn.
+
+| Thao tác | Trước | Sau |
+|---|---|---|
+| Sửa 1 HV lớp thường | không có Môn học | ô Môn học (NutMon theo môn chương trình), dưới Target |
+| Sửa thông tin cả lớp thường | không có cột Môn | cột Môn học + "Áp cho n HV" trên thanh chọn; cột rộng theo số môn |
+| Hồ sơ HV lớp thường | — | đầu hồ sơ hiện "Môn học" khi bỏ bớt môn |
+| Thêm HV | mặc định đủ môn | không đổi (FT cũng không có cột Môn) — [XM] |
+| Bỏ môn | — | bài chưa thi của môn bỏ rời đợt; kết quả Progress / Final tính trên môn còn lại (như FT) |
+
+Ảnh: `hv8` (hồ sơ Đỗ Gia Bảo), `lop6-sua` (Sửa cả lớp), `lop6-sua-hv` (+ `-duoi`, Sửa 1 HV). Phép kiểm MDK-N155; MDK-3d đổi (lớp thường gửi khoá FT → "không hợp lệ").
+
+- [XM] Thêm HV chưa có cột Môn (cả FT lẫn lớp thường) — muốn có thì PR riêng.
+- Giới hạn: bàn giao chuyển lớp chưa lọc môn lớp thường (`banGiao.ts` chỉ đọc lộ trình FT); bài lớp thường ĐÃ chấm của môn bỏ vẫn tính SOS (FT D7 thì không).

@@ -74,3 +74,7 @@ Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12 khuya): **P
 - Sửa cả lớp lớp thường: ô Đầu vào L / R / Grammar / S. Dòng Thi thật hồ sơ HV: từng ô L · R · W · S · OVR.
 - FT / lớp thường KHÔNG tráo — chỉ đổi nhãn ảnh. Môn học lớp thường: [XM] chờ PTA.
 - Kiểm: prSl 396 · prDauVao + prDh + prSvLoTrinh 432 đạt; typecheck sạch. Chưa check đầy đủ.
+
+## N155 (08/12, nhánh `claude/n155-mon-lop-thuong`, xếp chồng trên pr2)
+- Lớp thường chọn môn = môn chương trình ở Sửa 1 HV, Sửa cả lớp, đầu hồ sơ; bỏ môn hệ quả như FT. Chi tiết + [XM] ở khop-khac mục N155.
+- Kiểm: prMonDangKy + prSl + prDauVao + prSvLoTrinh 471 đạt; typecheck sạch. Ảnh `docs/anh/diem-dau-vao/n155/`. Chưa check đầy đủ.
