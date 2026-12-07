@@ -8,7 +8,7 @@ import { COT_PRINCIPAL, laGvSpeaking, principalTuDong, require_, type Principal 
 import { notify, writeAudit } from './audit.ts';
 import { voiXacNhan } from './nguCanhRequest.ts';
 import { VAI_THEO_DOI, donGiaoHetHieuLuc, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
-import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, traLaiViecNguoiNghi, xemTruocChuyen, type MucChuyen } from '../cases/owner.ts';
+import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, traLaiViecNguoiNghi, veLaiNguoiCu, xemTruocChuyen, type MucChuyen } from '../cases/owner.ts';
 import { duocSuaKyNang } from '../giaoVien/phamVi.ts';
 
 /**
@@ -439,6 +439,7 @@ export function setRoles(p: Principal, userId: number, roles: { role: string; br
     }
     donGiaoHetHieuLuc({ userId }, p.userId);   // GV-1 (N58, 2): hết vai ở chi nhánh của việc được giao → việc về người theo luật (có lịch sử)
     const chuyen = roles.length ? (chiNhanhMat.length ? chuyenViecNguoiNghi(userId, p.userId, undefined, { chiNhanhIds: chiNhanhMat.map((b) => b.id) }) : null) : chuyenViecNguoiNghi(userId, p.userId);
+    if (roles.length) veLaiNguoiCu(userId, p.userId);   // N140 PR-A2 (chủ SP 07/12): cấp lại vai → Case đang giữ / chờ nhận về lại người này
     const nhatKyId = writeAudit({
       actorUserId: p.userId, action: 'user_roles_set', entityType: 'users', entityId: userId,
       entityLabel: user.full_name,

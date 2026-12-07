@@ -17,6 +17,8 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
   const sysClose: any = await import('../cases/systemClose.ts');
   const hcl: any = await import('../cases/hanChuyenLop.ts');
   const cuoiKhoa: any = await import('../normal/cuoiKhoa.ts');
+  const nhanSvc: any = await import('../cases/nhanCase.ts');
+  const nguoiNhan: any = await import('../worklist/nguoiNhan.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
@@ -59,6 +61,8 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
   const giuLai = (x: { sid: number }) => { xoaNho(); own.ganChuCaseThieu({ studentIds: [x.sid], actorId: null, luc: NOW, ngay: T }); xoaNho(); };
   const chuCua = (cid: number) => get('SELECT owner_user_id u FROM sos_cases WHERE id = ?', cid).u;
   const cho = (cid: number) => get(`SELECT * FROM viec_han_lan WHERE loai IN ('cho_chuyen', 'cho_khep') AND viec_id = ?`, cid);
+  const choNhan = (cid: number) => get(`SELECT * FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`, cid);
+  const nhan = (u: number, cid: number, chon = 'tiep_tuc', lyDo?: string) => { xoaNho(); const r = nhanSvc.nhanCase(loadPrincipal(u), cid, { chon, lyDo }); xoaNho(); return r; };
   const viecCua = (u: number, cid: number) => { xoaNho(); return (myWork(loadPrincipal(u), {}).items as any[]).filter((it) => it.caseId === cid); };
   /** GV cũ ghi xong kỳ cuối (hạn sang kỳ kế — như `updateResult`) rồi đường ghi gọi `dongBoTrangThaiCase` → thả. */
   const ghiKyCuoi = (pa: number) => {
@@ -93,8 +97,14 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run(HAN_CUOI, x.pa);
     assert(own.banGiaoCaseCho() === 0 && chuCua(x.cid) === A, 'quét khi chưa ghi kỳ cuối: không thả');
     ghiKyCuoi(x.pa);
-    assert(chuCua(x.cid) === B && !cho(x.cid) && get('SELECT performer_user_id u FROM case_interventions WHERE id = ?', x.pa).u === B,
-      `A ghi xong kỳ cuối → Case + PA về B: ${chuCua(x.cid)}`);
+    assert(chuCua(x.cid) === A && !cho(x.cid) && choNhan(x.cid)?.nguoi_moi === B && choNhan(x.cid)?.han_moi >= '2026-11-25',
+      `A ghi xong kỳ cuối → chờ B nhận (chủ vẫn A): ${JSON.stringify(choNhan(x.cid))}`);
+    assert(viecCua(B, x.cid).map((it) => it.key).join() === `nhan_case:${x.cid}` && !viecCua(A, x.cid).length, 'B chỉ có dòng Nhận Case, A hết việc');
+    assert(!cases.suaDuocCase(loadPrincipal(B), cases.loadCase(x.cid)) && !cases.suaDuocCase(loadPrincipal(A), cases.loadCase(x.cid)), 'lúc chờ: A, B chưa sửa');
+    nhan(B, x.cid);
+    assert(chuCua(x.cid) === B && !choNhan(x.cid) && get('SELECT performer_user_id u FROM case_interventions WHERE id = ?', x.pa).u === B,
+      `B Tiếp tục → Case + PA về B: ${chuCua(x.cid)}`);
+    assert(get('SELECT action_due h FROM case_interventions WHERE id = ?', x.pa).h > '2026-11-25', 'hạn kỳ kế tính từ ngày chọn');
     assert(cases.suaDuocCase(loadPrincipal(B), cases.loadCase(x.cid)), 'B làm được sau khi nhận');
   }));
 
@@ -106,7 +116,10 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     const h = cho(x.cid);
     assert(h.nguoi_cu === A && h.ngay === T && h.nguoi_moi === C && all(`SELECT 1 FROM viec_han_lan WHERE loai IN ('cho_chuyen', 'cho_khep') AND viec_id = ?`, x.cid).length === 1, JSON.stringify(h));
     ghiKyCuoi(x.pa);
-    assert(chuCua(x.cid) === C, `về người chọn mới nhất: ${chuCua(x.cid)}`);
+    assert(choNhan(x.cid)?.nguoi_moi === C, `chờ người chọn mới nhất: ${JSON.stringify(choNhan(x.cid))}`);
+    own.giuVaTha([{ caseId: x.cid, nguoiCu: A, moc: '2026-11-25', nguoiMoi: B }], null);   // K4: đang chờ C nhận thì chuyển tiếp → chờ B, mốc + người cũ giữ
+    assert(choNhan(x.cid)?.nguoi_moi === B && choNhan(x.cid)?.nguoi_cu === A && choNhan(x.cid)?.ngay === T && chuCua(x.cid) === A,
+      `chuyển tiếp lúc chờ nhận: ${JSON.stringify(choNhan(x.cid))}`);
   }));
 
   check('T09 · lớp thường → FT: Case có chủ KHÔNG đóng lúc chuyển (giữ A, chờ khép); A ghi kỳ cuối → máy đóng "Lên FT"; Case không còn gì của A đóng ngay', thu('2026-11-25', () => {
@@ -143,7 +156,7 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     const c = get('SELECT status, owner_user_id u, cycle_id FROM sos_cases WHERE id = ?', cid);
     assert(c.status !== 'done' && c.u === A && c.cycle_id !== cu && cho(cid)?.nguoi_cu === A, `giữ A, Case theo lộ trình mới: ${JSON.stringify([c, cho(cid)])}`);
     ghiKyCuoi(pa);
-    assert(chuCua(cid) === B, `A ghi kỳ cuối → GV Writing lớp mới: ${chuCua(cid)}`);
+    assert(chuCua(cid) === A && choNhan(cid)?.nguoi_moi === B, `A ghi kỳ cuối → chờ GV Writing lớp mới nhận: ${JSON.stringify(choNhan(cid))}`);
   }));
 
   check('T26 · Case giữ ở A bỏ khoá chống trùng → B tạo Case cùng HV / hạng mục: Case MỚI (khác id, chủ B), không gộp vào Case A; thả thì khoá không đè Case mới', thu('2026-11-25', () => {
@@ -156,6 +169,7 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
       .run(x.sid, B, NOW, khoa).lastInsertRowid);   // khoá cùng giá trị — trước N140 vướng UNIQUE / gộp vào Case A
     assert(moi !== x.cid && chuCua(moi) === B, 'Case mới của B');
     ghiKyCuoi(x.pa);
+    nhan(B, x.cid);
     assert(chuCua(x.cid) === B && get('SELECT dedup_key k FROM sos_cases WHERE id = ?', x.cid).k === null && get('SELECT dedup_key k FROM sos_cases WHERE id = ?', moi).k === khoa,
       'thả: Case A không lấy lại khoá đã có Case mới giữ');
   }));
@@ -164,8 +178,9 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
     const x = dung({ chu: A, han: '2027-01-30' });
     xoaNho(); own.ganChuCaseThieu({ studentIds: [x.sid], actorId: P.mbManager.userId, luc: NOW, ngay: T }); xoaNho();
-    assert(chuCua(x.cid) === B && !cho(x.cid), `thả ngay: ${chuCua(x.cid)}`);
-    assert(get(`SELECT actor_user_id a FROM sos_case_history WHERE case_id = ? AND field = 'owner_user_id' ORDER BY id DESC LIMIT 1`, x.cid)?.a === P.mbManager.userId, 'lịch sử ghi người thao tác');
+    assert(chuCua(x.cid) === A && !cho(x.cid) && choNhan(x.cid)?.nguoi_moi === B && choNhan(x.cid)?.boi === P.mbManager.userId, `thả ngay cho B nhận: ${JSON.stringify(choNhan(x.cid))}`);
+    nhan(B, x.cid);
+    assert(get(`SELECT actor_user_id a FROM sos_case_history WHERE case_id = ? AND field = 'owner_user_id' ORDER BY id DESC LIMIT 1`, x.cid)?.a === B, 'lịch sử đổi chủ ghi người nhận');
   }));
 
   check('N140 · đổi GV / chuyển lớp hẹn mốc SAU hôm nay: chưa tới mốc thì không thả (dù A không còn gì)', thu('2026-11-20', () => {
@@ -175,19 +190,83 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     assert(chuCua(x.cid) === A && cho(x.cid), 'trước mốc: giữ');
     setConfig('demo_date', T); xoaNho();
     own.banGiaoCaseCho();
-    assert(chuCua(x.cid) === B, `tới mốc: quét thả: ${chuCua(x.cid)}`);
+    assert(choNhan(x.cid)?.nguoi_moi === B, `tới mốc: quét thả cho B nhận: ${JSON.stringify(choNhan(x.cid))}`);
+  }));
+
+  check('T25 · B Dừng hẳn: Case đóng bởi B (không lý do máy), PA huỷ ngoài hiệu quả; Hoàn tác về chờ nhận; người khác không chọn được; Tiếp tục → hạn từ ngày chọn', thu('2026-11-25', () => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const x = dung({ chu: A, han: '2027-01-30', khoa: `n140-t25:${Date.now()}` });
+    own.giuVaTha([{ caseId: x.cid, nguoiCu: A, moc: T, nguoiMoi: B }], null);
+    assert(choNhan(x.cid)?.nguoi_moi === B, 'chờ B nhận');
+    assert(ma(() => nhan(C, x.cid)) === 403 && ma(() => nhan(B, x.cid, 'khac')) === 400, 'C không chọn được · lựa chọn lạ 400');
+    nhan(B, x.cid, 'dung', 'HV đã ổn');
+    const c = get('SELECT status, closed_by, system_close_reason r, disposition, outcome_note FROM sos_cases WHERE id = ?', x.cid);
+    const iv = get('SELECT status, closed_reason FROM case_interventions WHERE id = ?', x.pa);
+    assert(c.status === 'done' && c.closed_by === B && c.r === null && c.disposition === 'other' && /Dừng sau bàn giao/.test(c.outcome_note) && !choNhan(x.cid),
+      `Dừng hẳn: ${JSON.stringify(c)}`);
+    assert(iv.status === 'cancelled' && iv.closed_reason === 'dung_sau_ban_giao', `PA: ${JSON.stringify(iv)}`);
+    assert(ma(() => nhanSvc.hoanTacNhanCase(loadPrincipal(C), x.cid)) === 409, 'người khác không hoàn tác');
+    xoaNho(); nhanSvc.hoanTacNhanCase(loadPrincipal(B), x.cid); xoaNho();
+    assert(get('SELECT status s FROM sos_cases WHERE id = ?', x.cid).s !== 'done' && choNhan(x.cid)?.nguoi_moi === B
+      && get('SELECT status s FROM case_interventions WHERE id = ?', x.pa).s === 'started', 'Hoàn tác: về chờ nhận, PA chạy lại');
+    nhan(B, x.cid);
+    assert(chuCua(x.cid) === B && get('SELECT dedup_key k FROM sos_cases WHERE id = ?', x.cid).k?.startsWith('n140-t25:'), 'Tiếp tục: chủ B, khoá dựng lại');
+    assert(get(`SELECT 1 x FROM viec_han_lan WHERE loai = 'chuyen_lop:moc' AND viec_id = ? AND nguoi_cu = ?`, x.cid, A), 'mốc sổ nghĩa vụ ghi A');
+    xoaNho(); nhanSvc.hoanTacNhanCase(loadPrincipal(B), x.cid); xoaNho();
+    assert(chuCua(x.cid) === A && choNhan(x.cid)?.nguoi_moi === B && !get(`SELECT 1 x FROM viec_han_lan WHERE loai = 'chuyen_lop:moc' AND viec_id = ?`, x.cid),
+      'Hoàn tác Tiếp tục: chủ A, chờ B, bỏ mốc');
+  }));
+
+  check('K2 · Head "Bàn giao ngay" khi A chưa xong kỳ cuối: thả cho B nhận; GV không làm được; lý do bắt buộc', thu('2026-11-25', () => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const x = dung({ chu: A, han: HAN_CUOI });
+    giuLai(x);
+    assert(cho(x.cid) && own.banGiaoCaseCho() === 0, 'A chưa ghi kỳ cuối: còn giữ');
+    assert(ma(() => nhanSvc.banGiaoNgay(loadPrincipal(B), x.cid, { lyDo: 'A nghỉ dài' })) === 403, 'GV không bàn giao ngay');
+    assert(ma(() => nhanSvc.banGiaoNgay(P.mbManager, x.cid, {})) === 400, 'thiếu lý do');
+    xoaNho(); nhanSvc.banGiaoNgay(P.mbManager, x.cid, { lyDo: 'A nghỉ dài' }); xoaNho();
+    assert(!cho(x.cid) && choNhan(x.cid)?.nguoi_moi === B && chuCua(x.cid) === A, `Bàn giao ngay → chờ B: ${JSON.stringify(choNhan(x.cid))}`);
+  }));
+
+  check('T07 (rà #2683 (1)) · A mất vai khi còn kỳ cuối quá hạn: Case không tự đổi chủ — chờ B nhận ngay; không "chưa có người", Head không có việc; Khôi phục bỏ dòng', thu('2026-12-02', () => {
+    pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
+    const x = dung({ chu: A, han: '2026-11-17' });
+    conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ?`).run(A);   // vai gỡ trước lời gọi (như accounts / xoaTaiKhoan)
+    xoaNho();
+    const kq = own.chuyenViecNguoiNghi(A, P.admin.userId, NOW, { chiNhanhIds: [MB] });
+    xoaNho();
+    assert(chuCua(x.cid) === A && !cho(x.cid) && choNhan(x.cid)?.nguoi_moi === B && kq.soCaseGiu >= 1 && get('SELECT performer_user_id u FROM case_interventions WHERE id = ?', x.pa).u === A,
+      `chờ B nhận, PA ở lại: ${JSON.stringify({ chu: chuCua(x.cid), cho: choNhan(x.cid), kq: { ...kq, ds: undefined } })}`);
+    const head = nguoiNhan.headCua(MB) as number;
+    assert(!viecCua(head, x.cid).some((it) => it.mine || it.group === 'no_owner'), 'Head không việc, không "chưa có người"');
+    assert(viecCua(B, x.cid).some((it) => it.mine), 'B có dòng Nhận Case');
+    xoaNho(); own.traLaiViecNguoiNghi(A, P.admin.userId, kq.ds); xoaNho();
+    assert(!choNhan(x.cid) && !cho(x.cid) && chuCua(x.cid) === A, 'Khôi phục / Hoàn tác ≤ 15 phút: bỏ dòng, Case ở A như cũ');
+  }));
+
+  check('T07b (chủ SP 07/12) · A mất vai → Case chờ người nhận → A được CẤP LẠI vai (vẫn là chủ theo lớp): Case / PA / việc về lại A', thu('2026-12-02', () => {
+    pc(A, X, 'writing'); pc(A, Y, 'writing', '2026-11-15'); pc(B, Y, null, '2026-11-15');
+    const x = dung({ chu: A, han: '2026-11-17' });   // em sang Y, A vẫn dạy Writing Y → A là chủ theo lớp; A nghỉ thì GVCN B nhận
+    conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ?`).run(A);
+    xoaNho(); own.chuyenViecNguoiNghi(A, P.admin.userId, NOW); xoaNho();
+    assert(choNhan(x.cid)?.nguoi_moi === B, `mất vai: chờ B nhận: ${JSON.stringify(choNhan(x.cid))}`);
+    conn.prepare(`UPDATE user_roles SET status = 'active' WHERE user_id = ?`).run(A);
+    xoaNho(); own.veLaiNguoiCu(A, P.admin.userId); xoaNho();
+    assert(!choNhan(x.cid) && chuCua(x.cid) === A && get('SELECT performer_user_id u FROM case_interventions WHERE id = ?', x.pa).u === A, 'cấp lại vai: Case + PA của A, hết chờ');
+    assert(viecCua(A, x.cid).some((it) => it.key === `action:${x.pa}` && it.mine) && !viecCua(B, x.cid).some((it) => it.mine), 'việc về lại A, B hết dòng Nhận Case');
+    assert(get(`SELECT 1 x FROM audit_logs WHERE action = 'case.ve_lai_nguoi_cu' AND entity_id = ?`, x.cid), 'nhật ký ghi');
   }));
 
   /* Rà /code-review high #2683 — mỗi lỗi một phép kiểm (lỗi 6: bỏ số trả không ai dùng; lỗi 7: Hoàn tác chuyển dùng ảnh chụp `ghi_dao` — ghi trong mô tả PR). */
   const matVai = (u: number) => { conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ?`).run(u); xoaNho(); };
-  check('Rà #2683 (1) · GV cũ mất vai khi Case còn giữ (chưa ghi kỳ cuối): quét thả ngay về GV lớp mới, không treo', thu('2026-11-25', () => {
+  check('Rà #2683 (1) · GV cũ mất vai khi Case còn giữ (chưa ghi kỳ cuối): quét thả ngay cho GV lớp mới nhận, không treo', thu('2026-11-25', () => {
     pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
     const x = dung({ chu: A, han: HAN_CUOI });
     giuLai(x);
     assert(chuCua(x.cid) === A && cho(x.cid), 'giữ A');
     matVai(A);
     own.banGiaoCaseCho();
-    assert(chuCua(x.cid) === B && !cho(x.cid), `thả về B: ${chuCua(x.cid)}`);
+    assert(!cho(x.cid) && choNhan(x.cid)?.nguoi_moi === B, `thả cho B nhận: ${JSON.stringify(choNhan(x.cid))}`);
   }));
 
   check('Rà #2683 (2) · người giữ Case mất vai: không còn sửa được Case đang giữ (giữ không thay cho vai)', thu('2026-11-25', () => {
@@ -199,18 +278,19 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     assert(!cases.suaDuocCase(loadPrincipal(A), cases.loadCase(x.cid)), 'mất vai: không sửa được');
   }));
 
-  check('Rà #2683 (3) · thả cả lô một lần: mỗi Case đúng chủ mới, lịch sử chủ + lịch sử PA đúng tên', thu('2026-11-25', () => {
+  check('Rà #2683 (3) · thả cả lô một lần (cả lô chờ B nhận); B nhận: đúng chủ mới, lịch sử chủ + lịch sử PA đúng tên', thu('2026-11-25', () => {
     pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
     const ds = [dung({ chu: A, han: HAN_CUOI }), dung({ chu: A, han: HAN_CUOI })];
     own.henChuyenCase(ds.map((x) => ({ caseId: x.cid, nguoiCu: A, moc: T })), null);
     for (const x of ds) conn.prepare(`UPDATE case_interventions SET action_due = date(action_due, '+14 days') WHERE id = ?`).run(x.pa);
     xoaNho();
-    assert(own.banGiaoCaseCho(ds.map((x) => x.cid)) === 2, 'thả 2 Case');
+    assert(own.banGiaoCaseCho(ds.map((x) => x.cid)) === 2 && ds.every((x) => choNhan(x.cid)?.nguoi_moi === B), 'thả 2 Case, chờ B');
+    for (const x of ds) nhan(B, x.cid);
     const ten = (u: number) => get('SELECT full_name n FROM users WHERE id = ?', u).n;
     for (const x of ds) {
       const h = (f: string) => get(`SELECT old_value o, new_value v FROM sos_case_history WHERE case_id = ? AND field = ? ORDER BY id DESC LIMIT 1`, x.cid, f);
       assert(chuCua(x.cid) === B && h('owner_user_id')?.o === String(A) && h('owner_user_id')?.v === String(B), `chủ: ${JSON.stringify(h('owner_user_id'))}`);
-      assert(h('pa_performer')?.v === `${ten(A)} → ${ten(B)} (bàn giao sau kỳ cuối · PA ${x.pa})`, `PA: ${JSON.stringify(h('pa_performer'))}`);
+      assert(h('pa_performer')?.v === `${ten(A)} → ${ten(B)} (nhận Case sau kỳ cuối · PA ${x.pa})`, `PA: ${JSON.stringify(h('pa_performer'))}`);
     }
   }));
 
@@ -236,6 +316,8 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     assert(cho(x.cid)?.loai === 'cho_khep', 'giữ chờ khép');
     hcl.datDongKhep(() => ({ closedCaseIds: [] }));
     try { ghiKyCuoi(x.pa); } finally { hcl.datDongKhep(sysClose.closeCasesBySystem); }
+    assert(!cho(x.cid) && choNhan(x.cid)?.nguoi_moi === B, `không khép được → chờ B nhận: ${JSON.stringify(choNhan(x.cid))}`);
+    nhan(B, x.cid);
     const c = get('SELECT status, dedup_key k, cycle_id FROM sos_cases WHERE id = ?', x.cid);
     assert(c.status !== 'done' && !cho(x.cid) && c.k === d.caseDedupKey({ category: 'writing', studentId: x.sid, cycleId: c.cycle_id }) && chuCua(x.cid) === B,
       `Case mở, có khoá, về B: ${JSON.stringify([c, chuCua(x.cid)])}`);

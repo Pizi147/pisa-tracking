@@ -157,6 +157,7 @@ import { emCuaTvv, soHocVien } from '../worklist/hvCuaToi.ts';
 import { tongQuanMt } from '../worklist/tongQuanMt.ts';
 import { gvTre } from '../worklist/gvTre.ts';   // M6 6b-4
 import * as caseSvc from '../cases/cases.ts';
+import * as nhanCaseSvc from '../cases/nhanCase.ts';
 import * as ownerSvc from '../cases/owner.ts';
 import * as regularSvc from '../normal/regular.ts';
 import * as chamSvc from '../cham/canCham.ts';
@@ -3099,6 +3100,16 @@ api.post('/cases/:id/outcome', requireAuth, wrap((req) => {
 api.post('/cases/:id/mo-lai', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return caseSvc.moLaiCase(principalOf(req), pInt(req, 'id'), { hoanTac: req.body?.hoanTac === true });   // rà 25/11 (5c): toast Hoàn tác của Hoàn thành Case
+}));
+/** N140 PR-A2: người nhận chọn Tiếp tục / Dừng hẳn Case bàn giao sau kỳ cuối của GV cũ · Hoàn tác ngắn · Head "Bàn giao ngay" (K2). */
+api.post('/cases/:id/nhan', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return nhanCaseSvc.nhanCase(principalOf(req), pInt(req, 'id'), req.body ?? {});
+}));
+api.post('/cases/:id/nhan/hoan-tac', requireAuth, wrap((req) => nhanCaseSvc.hoanTacNhanCase(principalOf(req), pInt(req, 'id'))));
+api.post('/cases/:id/ban-giao-ngay', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return nhanCaseSvc.banGiaoNgay(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
 /** PR-LUI-a2: Sửa Case (tên, mô tả, mức, kỹ năng khi chưa có PA, nhóm nguyên nhân) · Xoá Case báo tay tạo nhầm · Xoá PA (QL / QT). */
 api.patch('/cases/:id', requireAuth, wrap((req) => {

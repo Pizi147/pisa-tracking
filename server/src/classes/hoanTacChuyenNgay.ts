@@ -65,7 +65,7 @@ export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: re
     { bang: 'ban_chup_luot', dk: `ban_chup_id IN (SELECT id FROM ban_chup_lo_trinh WHERE student_id ${em})`, args: sids, k: 'them' },
     { bang: 'nghia_vu', dk: `hoc_vien ${em}`, args: sids, k: 'ca' },
     /* Nhật ký dời hạn khi chuyển lớp: `viec_id` là Case (hạn xác nhận / thêm PA) hoặc PA (hạn kết quả) — bản chép thật 07/11 có cả hai. */
-    { bang: 'viec_han_lan', dk: `(loai IN ('cho_chuyen', 'cho_khep') AND viec_id IN (SELECT id FROM sos_cases WHERE student_id ${em})) OR (loai LIKE 'chuyen_lop:%' AND (viec_id IN (SELECT id FROM sos_cases WHERE student_id ${em}) OR viec_id IN (SELECT id FROM case_interventions WHERE ${caseEm})))`, args: [...sids, ...sids, ...sids], k: 'them' },   // PTA rà #2475: `cho_chuyen` chỉ theo Case của em (id PA có thể trùng id Case em khác)
+    { bang: 'viec_han_lan', dk: `(loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND viec_id IN (SELECT id FROM sos_cases WHERE student_id ${em})) OR (loai LIKE 'chuyen_lop:%' AND (viec_id IN (SELECT id FROM sos_cases WHERE student_id ${em}) OR viec_id IN (SELECT id FROM case_interventions WHERE ${caseEm})))`, args: [...sids, ...sids, ...sids], k: 'them' },   // PTA rà #2475: `cho_chuyen` chỉ theo Case của em (id PA có thể trùng id Case em khác)
     { bang: 'journey_events', dk: `student_id ${em}`, args: sids, k: 'them' },
     /* Chuông của lần chuyển (vào lớp, giao Case) — Hoàn tác thì gỡ, không để GV lớp mới thấy em "đã chuyển vào". */
     { bang: 'notifications', dk: `(entity_type = 'student' AND entity_id ${em}) OR (entity_type = 'sos_case' AND entity_id IN (SELECT id FROM sos_cases WHERE student_id ${em}))`, args: [...sids, ...sids], k: 'them' },

@@ -28,6 +28,7 @@ import { dongPhoiHopTheoViec, nguoiGiuPhoiHop } from '../yThuc/phoiHop.ts';
 import { lopKyVong } from '../normal/kyVong.ts';
 import { nguoiGiuO, phanCongDangHieuLuc } from './scoreDebt.ts';
 import { NGUOI_DAY_NHOM, nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
+import { caseDangGiu } from '../cases/hanChuyenLop.ts';
 import { keHoachMocQuyChe } from '../cases/sosAuto.ts';
 import { SQL_DOI_KHOP_CASE, SQL_GV_CU_GHI_PA, ctxSuaCaseNhieu, docNhapKetQua, hanGvCuTuNgayChuyen, laGvcnLopDangHoc, suaDuocCase } from '../cases/cases.ts';
 import { sweepExpiredMoves } from '../fasttrack/absence.ts';
@@ -254,7 +255,9 @@ export type WorkGroupKey =
   /* GV-1 (N58, B2): Meeting CX / GĐCN — Xếp lịch họp (BPXL; không có → TVV của em) · Kết quả meeting (CX; không có → Head). Bảng `meeting_phan`. */
   | 'meeting_xep_lich' | 'meeting_ket_qua'
   /* LPB-0 (N73 ⑥): BPXL "Nhận thông tin · Chuyển lớp / Đổi GV" — một việc mỗi lớp đích còn mở / mỗi lần lưu × lớp; một nút Xác nhận. Bảng `viec_nhan_tin`. */
-  | 'nhan_tin';
+  | 'nhan_tin'
+  /* N140 PR-A2: người nhận chọn Tiếp tục / Dừng hẳn Case bàn giao sau kỳ cuối của GV cũ (`viec_han_lan` `cho_nhan`). */
+  | 'nhan_case';
 
 /** N90 (chủ SP 30/11): bước chặn cả Case — quá hạn > 30 ngày vẫn hiện (N81 không ẩn); Head đã có thẻ Báo QL. */
 /* Kết quả PA: hạn đã sang kỳ kế (`hanKqPaHieuLuc`) — PA bổ trợ miễn phí hạn cố định cũng không ẩn (việc biến thì không ai ghi Kết quả cuối). */
@@ -300,6 +303,10 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   xac_nhan_pa: {
     label: 'Xác nhận PA',
     hint: 'Nguyên nhân đã có từ nhận xét Mock Test — xác nhận PA theo quy chế để PA bắt đầu, hoặc Không cần theo dõi (gửi Head duyệt).',
+  },
+  nhan_case: {
+    label: 'Nhận Case',
+    hint: 'GV cũ đã xong kỳ cuối của Case khi HV chuyển sang bạn. Mở Case, chọn Tiếp tục (bạn phụ trách, hạn tính từ hôm nay) hoặc Dừng hẳn.',
   },
   /* OV-13k (chủ SP 15/10): người chấm chéo đã lưu bài Speaking có nhận xét — GV phụ trách S của lớp xem; không hạn, không đỏ. */
   xem_nx_s: {
@@ -2175,6 +2182,38 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   // ------------------------------------------------- 5g. TVV hỏi tình hình học tập (TINH-HINH) — GVCN lớp em / QL khi lớp chưa có GVCN
   if (co('yt_hoi_tinh_hinh')) items.push(...viecHoiTinhHinhCuaToi(p, { today, tatCa, branchId: f.branchId ?? null }));
 
+  // ------------------------------------------------- 5h. Nhận Case (N140 PR-A2) — người nhận chọn Tiếp tục / Dừng hẳn Case bàn giao sau kỳ cuối của GV cũ
+  /* 0 câu khi không Case nào chờ nhận (`caseDangGiu` nhớ trong request). Trong lúc chờ: không ai có việc của Case (GV cũ đã xong, người nhận chưa nhận) — chỉ dòng
+     "Nhận Case", hạn = hạn chọn (`hanXacNhan` lúc thả, cùng hạn Xác nhận Case). "Của GV": Quản lý duyệt Case thấy dòng của người nhận. */
+  const { choNhan, paChoNhan } = caseDangGiu();
+  if (choNhan.size) {
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      if ((it.caseId != null && choNhan.has(it.caseId)) || (it.paId != null && paChoNhan.has(it.paId))) items.splice(i, 1);
+    }
+    const ids = [...choNhan].filter(([, x]) => x.nguoiMoi === p.userId || tatCa).map(([id]) => id);
+    const da = new Set<number>();
+    for (const c of !co('nhan_case') || !ids.length ? [] : db().prepare(`SELECT sc.id, sc.topic, COALESCE(sc.student_id, a.student_id) AS sid, s.full_name,
+        u.full_name AS ten_cu, cl.id AS lop, cl.code, cl.branch_id FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id
+        LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id LEFT JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
+        LEFT JOIN users u ON u.id = h.nguoi_cu LEFT JOIN enrollments cur ON cur.student_id = s.id AND cur.status = 'active' LEFT JOIN classes cl ON cl.id = cur.class_id
+       WHERE h.loai = 'cho_nhan' AND sc.status != 'done' AND h.viec_id IN (SELECT value FROM json_each(?)) ORDER BY sc.id, cur.id DESC`).all(JSON.stringify(ids)) as any[]) {
+      if (da.has(c.id)) continue;
+      da.add(c.id);
+      const x = choNhan.get(c.id)!;
+      const mine = x.nguoiMoi === p.userId;
+      if (!mine && !can(p, PERMISSIONS.CASE_APPROVE, { classId: c.lop, studentId: c.sid })) continue;
+      if (f.branchId && c.branch_id !== f.branchId) continue;
+      const kn = c.topic ? caseTopicLabel(c.topic, ctCua(c.lop)) : 'Case';
+      items.push({
+        key: `nhan_case:${c.id}`, group: 'nhan_case', urgency: urgencyOf(x.han, today), studentId: c.sid, studentName: c.full_name ?? 'Học viên',
+        classId: c.lop ?? null, classCode: c.code ?? null, attemptId: null, attemptNo: null, caseId: c.id, level: null, contextLabel: null, count: null,
+        reason: `${c.ten_cu ?? 'GV cũ'} đã xong kỳ cuối — chọn Tiếp tục hoặc Dừng hẳn`, tieuDe: `Nhận Case · ${kn} · ${c.full_name ?? 'Học viên'} · từ ${c.ten_cu ?? 'GV cũ'}`,
+        phu: kn, actionLabel: 'Nhận Case', href: duongHoSoHocVien(c.sid, { caseId: c.id }), ownerId: x.nguoiMoi, owner: null, mine, due: x.han, statusLabel: 'Chờ nhận Case',
+      });
+    }
+  }
+
   // ------------------------------------------------- 6. công việc quản lý được giao — VH-1: đọc cùng việc được giao (`giao`, đầu hàm)
 
   /*
@@ -2209,7 +2248,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     items.push(...[...theoKhoa.values()].filter((it) => !chiNhomGoc || chiNhomGoc.has(it.group)));
   }
   const order: WorkGroupKey[] = [
-    'cause', 'ghi_nhan_xet', 'xac_nhan_pa', 'xem_nx_s', 'phoi_hop', 'phoi_hop_sos', 'mini_test', 'score', 'no_plan', 'ghi_ket_qua_pa', 'yt_xu_ly', 'yt_tra_lai', 'yt_thuc_hien', 'bao_ph_yt', 'phoi_hop_tvv',
+    'cause', 'ghi_nhan_xet', 'xac_nhan_pa', 'xem_nx_s', 'nhan_case', 'phoi_hop', 'phoi_hop_sos', 'mini_test', 'score', 'no_plan', 'ghi_ket_qua_pa', 'yt_xu_ly', 'yt_tra_lai', 'yt_thuc_hien', 'bao_ph_yt', 'phoi_hop_tvv',
     'meeting_xep_lich', 'meeting_ket_qua', 'khai_bac',
     'chot_len_ft', 'ky_vong_dau_ra', 'thi_that', 'buoc_tiep', 'ban_giao', 'no_owner', 'mgmt', 'missing_data', 'bo_sung_ho_so',
   ];

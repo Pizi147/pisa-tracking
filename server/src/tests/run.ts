@@ -5269,10 +5269,10 @@ check('Chuyển lớp khi còn case dở thì BẮT BUỘC có thông tin bàn g
   for (const c of brief.cases) {
     const now = conn.prepare('SELECT owner_user_id, status FROM sos_cases WHERE id = ?').get(c.id) as any;
     if (now.status !== 'done') {
-      const cho = conn.prepare(`SELECT nguoi_moi FROM viec_han_lan WHERE loai IN ('cho_chuyen', 'cho_khep') AND viec_id = ?`).get(c.id) as any;
-      if (cho) {
-        assert(now.owner_user_id === chuTruoc.get(c.id) && cho.nguoi_moi === receiver, `Case ${c.id} còn việc người cũ phải ở lại người cũ + chờ chuyển cho người nhận: ${JSON.stringify(cho)}`);
-      } else assert(now.owner_user_id === receiver, `Case ${c.id} không được bàn giao sang người nhận`);
+      /* N140 PR-A2: Case ở lại người cũ — giữ tới hết kỳ cuối (`cho_chuyen`, người nhận = người chọn) hoặc đã xong thì chờ người nhận chọn (`cho_nhan`). */
+      const cho = conn.prepare(`SELECT loai, nguoi_moi FROM viec_han_lan WHERE loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND viec_id = ?`).get(c.id) as any;
+      assert(cho && now.owner_user_id === chuTruoc.get(c.id) && (cho.loai === 'cho_khep' || cho.nguoi_moi === receiver),
+        `Case ${c.id} ở lại người cũ + chờ người nhận: ${JSON.stringify({ cho, chu: now.owner_user_id })}`);
     }
   }
   /* Và ghi chú bàn giao nằm trong hành trình của em, không biến mất. */

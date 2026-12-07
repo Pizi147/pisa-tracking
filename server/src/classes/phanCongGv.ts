@@ -18,8 +18,8 @@ import { HttpError, badRequest, canXacNhan, conflict, forbidden, loi, notFound, 
 import { moLaiLop } from './xoaKetThucLop.ts';
 import { allProgrammes, programmeByCode, programmeOfClass } from '../normal/regular.ts';
 import { classProgressMany } from './schedule.ts';
-import { boCotPhu, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, type ViecLop } from '../cases/owner.ts';
-import { LOAI_GIU_SQL, kyCuoiXong } from '../cases/hanChuyenLop.ts';
+import { boCotPhu, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, type GomGiu, type ViecLop } from '../cases/owner.ts';
+import { LOAI_CHO_SQL, kyCuoiXong } from '../cases/hanChuyenLop.ts';
 import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong, monGopConCanMany, phienBanPhanCong, teacherCandidatesBranch, type TeacherSlot } from './classes.ts';
 import { doiMocViecTheoDoi, docBanGiaoLo, hoanTacViecDuoc, dongBoViecBanGiao, huyViecTheoDoi, viecBanGiaoGv } from './banGiaoGv.ts';
@@ -189,7 +189,7 @@ export function luuPhanCong(p: Principal, body: { lop?: unknown; hieuLuc?: HieuL
     let bgDoc: ReturnType<typeof docBanGiaoLo> | undefined;
     const ntLo: Parameters<typeof sinhNhanTinDoiGv>[1][number][] = []; const ntThay: number[] = [];
     const bgLo = () => (bgDoc ??= docBanGiaoLo(ids));   // đọc lười, một lần cho cả lô
-    const kq = theoDoiMoi(g, ['ban_giao_gv_mon', 'ban_giao_gv', 'doi_phan_cong', 'teacher_assignments', 'sos_case_history', 'notifications'], () => lop.map((l) => {
+    const kq = theoDoiMoi(g, ['ban_giao_gv_mon', 'ban_giao_gv', 'doi_phan_cong', 'teacher_assignments', 'sos_case_history', 'notifications'], () => { const ra = lop.map((l) => {
       const khoa = [...new Set(l.doi.map((d) => d.khoa))].filter((k) => sau.cho.get(l.classId)!.some((c) => c.khoa === k));
       const thay = sau.cho.get(l.classId)!.filter((c) => khoa.includes(c.khoa)).map((c) => c.id as number);
       if (khoa.length) {
@@ -230,7 +230,10 @@ export function luuPhanCong(p: Principal, body: { lop?: unknown; hieuLuc?: HieuL
         }
       }
       return { classId: l.classId, cho: !homNay && rows.length > 0, soO: rows.length };
-    }));
+    });
+    if (sanHn) giuCaLo(g, sanHn.giu, p.userId, luc);   // N140: Case giữ của cả lô — một lần
+    return ra;
+    });
     sinhNhanTinDoiGv(p, ntLo);   // LPB-0: theo lô cả lần lưu
     dongBoNhanTinDoi(ntThay, p.userId);
     const lo = moi[0] ?? null;
@@ -243,6 +246,18 @@ export function luuPhanCong(p: Principal, body: { lop?: unknown; hieuLuc?: HieuL
     const xong = docHienTai(ids);
     return { lo, lop: kq.map((x) => ({ ...x, phienBan: phienBanPhanCong(xong.active.get(x.classId)!, xong.cho.get(x.classId)!) })), viec };
   });
+}
+
+/** N140: chụp cho Hoàn tác quanh lần giữ / thả các Case `giuIds` — PA (Case đang chờ khép thì máy khép kèm PA), dòng giữ / chờ nhận cũ (thay) + dòng `viec_han_lan` mới. */
+function giuCoDao<T>(g: GhiDao, giuIds: readonly number[], fn: () => T): T {
+  g.sua('case_interventions', `case_id IN (${inHang(giuIds.length)}) AND status IN ('planned', 'started')`, ...giuIds);
+  g.xoa('viec_han_lan', `loai IN ${LOAI_CHO_SQL} AND viec_id IN (${inHang(giuIds.length)})`, ...giuIds);
+  return g.theoDoi('viec_han_lan', 'id > ?', [(db().prepare('SELECT COALESCE(MAX(id), 0) m FROM viec_han_lan').get() as any).m], fn);
+}
+/** N140 PR-A2 (PTA: gom cả lô, trần lưu 8 lớp giữ 166): giữ + thả MỘT lần mọi Case giữ đã gom của lần lưu nhiều lớp. */
+function giuCaLo(g: GhiDao, gom: GomGiu, boi: number, luc: string): void {
+  if (!gom.ds.length) return;
+  giuCoDao(g, gom.ds.map((x) => x.caseId), () => giuVaTha(gom.ds, boi, luc, gom.xong));
 }
 
 /** Chụp dòng MỚI của các bảng (rowid > rowid lớn nhất lúc bắt đầu) — một lần cho cả thao tác. */
@@ -294,15 +309,11 @@ export function apDoiLop(p: Principal, classId: number, rows: DongDoi[], ngay: s
       o.g.sua('teacher_assignments', `class_id = ? AND status = 'active'`, classId);
     }
   }
-  /* N140: Hoàn tác đổi phân công đảo cả phần giữ / thả Case — PA của Case giữ (thả ngay thì đổi người), dòng giữ cũ (thay), dòng `viec_han_lan` mới (giữ, mốc, hạn tính lại). */
-  if (o.g && giuIds.length) {
-    o.g.sua('case_interventions', `case_id IN (${inHang(giuIds.length)}) AND status IN ('planned', 'started')`, ...giuIds);
-    o.g.xoa('viec_han_lan', `loai IN ${LOAI_GIU_SQL} AND viec_id IN (${inHang(giuIds.length)})`, ...giuIds);
-  }
+  /* N140: lưu nhiều lớp — Case giữ gom cho cả lô (`giuCaLo` sau vòng lớp: ảnh chụp + giữ + thả một lần). Lớp lẻ: giữ / thả ngay, Hoàn tác đảo dòng giữ cũ (thay) +
+     dòng `viec_han_lan` mới (giữ, chờ nhận). PA của Case giữ không đổi lúc lưu (đi theo khi người nhận chọn Tiếp tục). */
   const chay = () => chuyenViecKhiDoi({ classId, ct, doi: rows.map((r, i) => ({ ...doi[i], id: r.id })), conDay, actorId: p.userId, luc: nowIso(), code: c.code, chon, gvcnSau,
-    ...(o.san ? { ten: o.san.lo.ten } : {}) });
-  const chuyen = o.g && giuIds.length
-    ? o.g.theoDoi('viec_han_lan', 'id > ?', [(conn.prepare('SELECT COALESCE(MAX(id), 0) m FROM viec_han_lan').get() as any).m], chay) : chay();
+    ...(o.san ? { ten: o.san.lo.ten, gomGiu: o.san.lo.giu } : {}) });
+  const chuyen = o.g && giuIds.length && !o.san ? giuCoDao(o.g, giuIds, chay) : chay();
   const tom = (ds: SlotPhanCong[]) => ds.map((x) => `${x.isCore ? 'GVCN' : x.skill}:${x.userId}`).sort();
   const kq = ghiPhanCong(p, classId, slots, ngay,
     { via: o.via ?? 'quan_ly', truoc: tom(cu), sau: tom(slots), doi: rows.map((r) => r.id), chuyen: Object.fromEntries(chuyen) }, c.code,
@@ -326,12 +337,14 @@ function boLopChungCase(m: Map<number, ViecLop>): Map<number, ViecLop> {
   for (const lops of lopCua.values()) if (lops.size > 1) for (const lop of lops) m.delete(lop);
   return m;
 }
-type SanLo = { viec: () => Map<number, ViecLop>; gop: () => Map<number, Set<string>>; ten: (ids: readonly number[]) => ReadonlyMap<number, string> };
+type SanLo = { viec: () => Map<number, ViecLop>; gop: () => Map<number, Set<string>>; ten: (ids: readonly number[]) => ReadonlyMap<number, string>;
+  /** N140 PR-A2: Case giữ của mọi lớp — giữ + thả MỘT lần sau vòng lớp (`giuCaLo`). */ giu: GomGiu };
 function sanLo(lop: readonly LopChuan[], active: ReadonlyMap<number, any[]>): SanLo {
   const ids = lop.map((l) => l.classId);
   const nguoiCu = [...new Set(lop.flatMap((l) => l.doi.filter(laCapBanGiao).map((d) => d.nguoiCu!)))];
   let viec: Map<number, ViecLop> | undefined, gop: Map<number, Set<string>> | undefined, ten: Map<number, string> | undefined;
   return {
+    giu: { ds: [] },
     viec: () => (viec ??= (() => {
       const m = boLopChungCase(docViecLo(ids, nguoiCu));
       /* N140: một lần `kyCuoiXong` cho mọi Case có chủ của cả lô (mốc hôm nay) thay vì mỗi lớp một lượt. */

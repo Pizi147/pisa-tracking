@@ -1,0 +1,94 @@
+import { useState } from 'react';
+import { api, invalidate } from '../../lib/api.ts';
+import { useToast } from '../../ui/Toast.tsx';
+import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
+import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { t } from '@shared/i18n/index.ts';
+import type { CaseDetail } from './CasePanel.tsx';
+
+/** `GET /cases/:id` → `banGiao` (máy chủ `caseDetail`, N140 PR-A2). */
+export type BanGiaoCase =
+  | { trangThai: 'cho_nhan'; nguoiCu: string | null; nguoiNhan: string | null; han: string; coTheChon: boolean; laNguoiNhan: boolean }
+  | { trangThai: 'giu'; nguoiCu: string | null; khep: boolean; coTheBanGiaoNgay: boolean };
+
+/**
+ * N140 PR-A4: Case đang GIỮ ở GV cũ tới hết kỳ cuối (một dòng; Head "Bàn giao ngay…" cần lý do) hoặc CHỜ người nhận chọn
+ * (Tiếp tục · Dừng hẳn… — lý do tuỳ chọn; Hoàn tác ngắn ở thông báo). Đầu thân Case, thay dòng "chỉ … làm được".
+ */
+export function KhoiBanGiao({ data, toi, onDoi }: { data: CaseDetail; toi: number | null; onDoi: (d: CaseDetail) => void }) {
+  const bg = data.banGiao!;
+  const toast = useToast();
+  const { ngan } = useNgayNghiepVu();
+  const [mo, setMo] = useState(false);
+  const [lyDo, setLyDo] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [loi, setLoi] = useState<string | null>(null);
+  useBaoDangSua(mo && lyDo.trim().length > 0);
+
+  const gui = async (duong: string, body: object, chu: string, hoanTac?: string) => {
+    setBusy(true); setLoi(null);
+    try {
+      const d = await api.post<CaseDetail>(`/cases/${data.id}/${duong}`, body);
+      invalidate('/cases'); invalidate('/students');
+      setMo(false); setLyDo('');
+      onDoi(d);
+      const key = `nhan-case:${data.id}`;
+      if (hoanTac) {
+        toast.hoanTac(chu, async () => {
+          try { onDoi(await api.post<CaseDetail>(`/cases/${data.id}/${hoanTac}`)); invalidate('/cases'); invalidate('/students'); toast.push('ok', t('Đã hoàn tác'), { key }); }
+          catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
+        }, { key });
+      } else toast.push('ok', chu, { key });
+    } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
+  };
+
+  const oLyDo = (nhan: string, batBuoc: boolean, nut: string, bam: () => void, lop = 'btn-primary') => (
+    <div className="grid gap-2">
+      <label className="grid gap-1 text-[13px] font-semibold text-slate-200">
+        {nhan}
+        <textarea className="field w-full font-normal" rows={2} autoFocus value={lyDo}
+          onChange={(e) => setLyDo(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setMo(false); setLyDo(''); } }} />
+      </label>
+      <span className="flex flex-wrap items-center gap-2">
+        <button type="button" className={`btn btn-sm ${lop} min-h-[44px] sm:min-h-0`} disabled={busy || (batBuoc && !lyDo.trim())} onClick={bam}>
+          {busy ? t('Đang lưu…') : nut}</button>
+        <button type="button" className="link-nho min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => { setMo(false); setLyDo(''); }}>{t('Huỷ')}</button>
+      </span>
+    </div>
+  );
+  const baoLoi = loi && <span role="alert" className="text-[13px] text-bad">⚠ {loi}</span>;
+
+  if (bg.trangThai === 'giu') {
+    const cuLaToi = data.ownerUserId != null && data.ownerUserId === toi;
+    const dong = cuLaToi ? t('Bạn giữ Case tới hết kỳ cuối') : t('Đang ở {ten} tới hết kỳ cuối', { ten: bg.nguoiCu ?? '—' });
+    return (
+      <div className="bao-chi-xem mt-4 flex-wrap">
+        <span className="min-w-0 flex-1">{dong}</span>
+        {bg.coTheBanGiaoNgay && !mo && <button type="button" className="link-nho min-h-[44px] sm:min-h-0" onClick={() => setMo(true)}>{t('Bàn giao ngay…')}</button>}
+        {mo && <div className="basis-full">{oLyDo(t('Lý do bàn giao ngay'), true, t('Bàn giao ngay'),
+          () => void gui('ban-giao-ngay', { lyDo: lyDo.trim() }, t('Đã bàn giao — chờ người nhận chọn')))}</div>}
+        {baoLoi}
+      </div>
+    );
+  }
+
+  const cu = bg.nguoiCu ?? '—';
+  const han = ngan(bg.han);
+  if (!bg.coTheChon) return <p className="bao-chi-xem m-0 mt-4">{t('Chờ {ten} nhận Case từ {cu} · hạn {ngay}', { ten: bg.nguoiNhan ?? '—', cu, ngay: han })}</p>;
+  return (
+    <div className="mt-4 flex flex-col gap-2 rounded-lg border p-3" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}>
+      <span className="text-[13px] font-semibold">{bg.laNguoiNhan ? t('Nhận Case từ {cu} · hạn {ngay}', { cu, ngay: han })
+        : t('{ten} nhận Case từ {cu} · hạn {ngay}', { ten: bg.nguoiNhan ?? '—', cu, ngay: han })}</span>
+      {mo ? oLyDo(t('Lý do dừng (không bắt buộc)'), false, t('Dừng hẳn Case'),
+        () => void gui('nhan', { chon: 'dung', lyDo: lyDo.trim() || undefined }, t('Đã dừng Case'), 'nhan/hoan-tac'), 'btn-danger') : (
+        <span className="flex flex-wrap items-center gap-2">
+          <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={busy}
+            onClick={() => void gui('nhan', { chon: 'tiep_tuc' }, bg.laNguoiNhan ? t('Đã nhận Case') : t('Đã giao Case cho {ten}', { ten: bg.nguoiNhan ?? '—' }), 'nhan/hoan-tac')}>
+            {busy ? t('Đang lưu…') : t('Tiếp tục theo dõi')}</button>
+          <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => setMo(true)}>{t('Dừng hẳn…')}</button>
+        </span>
+      )}
+      {baoLoi}
+    </div>
+  );
+}

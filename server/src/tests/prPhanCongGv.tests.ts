@@ -248,13 +248,18 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
   const chu = (caseId: number) => one(`SELECT owner_user_id AS u FROM sos_cases WHERE id = ?`, caseId).u;
   const emX = emMoi(X);
   xoaNho();
+  /** N140 PR-A2: thả = chờ người nhận chọn; người nhận Tiếp tục → chủ + PA đổi. */
+  const nhanSvc: any = await import('../cases/nhanCase.ts');
+  const tiepTuc = (u: number, cid: number) => { xoaNho(); nhanSvc.nhanCase(loadPrincipal(u), cid, { chon: 'tiep_tuc' }); xoaNho(); };
 
   check('A3 · đổi L ngay: Case L mở của A → B (có lịch sử); Case R của A giữ A; PA L A thực hiện → B', giuaTuan(() => {
     const cL = caseMoi(emX, 'listening', gA), cR = caseMoi(emX, 'reading', gA), pa = paMoi(cL, gA);
     pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
+    assert(chu(cL) === gA && one(`SELECT nguoi_moi u FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`, cL)?.u === gB, 'N140 PR-A2: thả ngay → chờ B nhận');
+    tiepTuc(gB, cL);
     assert(chu(cL) === gB && chu(cR) === gA, `L ${chu(cL)} R ${chu(cR)}`);
     const h = one(`SELECT * FROM sos_case_history WHERE case_id = ? AND field = 'owner_user_id' ORDER BY id DESC LIMIT 1`, cL);
-    assert(h && h.old_value === String(gA) && h.new_value === String(gB) && h.actor_user_id === QL.userId, JSON.stringify(h));
+    assert(h && h.old_value === String(gA) && h.new_value === String(gB) && h.actor_user_id === gB, JSON.stringify(h));
     const p = one(`SELECT performer_user_id AS u, performer_name AS n FROM case_interventions WHERE id = ?`, pa);
     assert(p.u === gB && p.n === null, JSON.stringify(p));
     assert(one(`SELECT 1 FROM sos_case_history WHERE case_id = ? AND field = 'pa_performer'`, cL), 'lịch sử PA');
@@ -266,9 +271,10 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     pc.luuPhanCong(QL, { lop: [{ classId: X, slots: moi }] });
     assert(ai(X, 'gvcn')[0] === gB, 'GVCN mới');
     const giuR = one(`SELECT nguoi_cu, nguoi_moi FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id = ?`, cR);
-    assert(chu(cR) === gA && giuR?.nguoi_moi === gB && chu(cL) === gA && chu(c0) === gB, `R ${chu(cR)} ${JSON.stringify(giuR)} L ${chu(cL)} 0 ${chu(c0)}`);
-    paMoi(cR, gA); xoaNho(); ss.dongBoTrangThaiCase(cR);   // A thêm PA → hết việc trước mốc → về B
-    assert(chu(cR) === gB, `A thêm PA → R về B: ${chu(cR)}`);
+    const nhanLa = (cid: number) => one(`SELECT nguoi_moi u FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`, cid)?.u;
+    assert(chu(cR) === gA && giuR?.nguoi_moi === gB && chu(cL) === gA && nhanLa(c0) === gB, `R ${chu(cR)} ${JSON.stringify(giuR)} L ${chu(cL)} 0 ${nhanLa(c0)}`);
+    paMoi(cR, gA); xoaNho(); ss.dongBoTrangThaiCase(cR);   // A thêm PA → hết việc trước mốc → chờ B nhận
+    assert(nhanLa(cR) === gB, `A thêm PA → R chờ B nhận: ${nhanLa(cR)}`);
   }));
   check('A3 · điểm A đã nhập giữ entered_by A sau khi đổi L', () => thu(() => {
     const id = kh.xepMoi(QL, { studentId: emX, attemptNo: 1, tuan: Object.fromEntries(['listening', 'reading', 'writing', 'speaking'].map((k) => [k, tuan(T2)])), force: true }).id as number;
@@ -295,8 +301,9 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     const doi = [{ khoa: 'listening', nguoiCu: gA, nguoiMoi: gB }];
     const m = own.chonViecChuyen(X, 'FT', doi, () => new Set(['speaking']));
     const v = m.get('listening');
-    /* N140: Case không còn gì của A (PA chưa tới kỳ nào) → chuyển ngay theo đường lô (Case + PA), không vào danh sách giữ. */
-    assert(JSON.stringify([v?.caseIds, v?.paIds, v?.giu]) === JSON.stringify([[cL], [pa], undefined]) && chu(cL) === gA, JSON.stringify([...m]));
+    /* N140 PR-A2 (K1): mọi Case của A ở ô đổi vào danh sách giữ (PA đi theo Case lúc người nhận chọn) — không chuyển thẳng. */
+    assert(v?.caseIds.length === 0 && v?.paIds.length === 0 && v?.giu?.length === 1 && v.giu[0].caseId === cL && v.giu[0].nguoiMoi === gB && chu(cL) === gA && pa > 0,
+      JSON.stringify([...m]));
   }));
 
   /* ---------------------------------------------------------------- A4 · tới hạn · Đổi mốc · Huỷ lịch đổi · Hoàn tác */
@@ -335,9 +342,11 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
       `bài tuần trước ${giu(X, 'listening', addDays(T2, -7))?.userId} · tuần mốc ${giu(X, 'listening', T2)?.userId}`);
     assert(own.banGiaoCaseCho() === 0 && chu(cL) === gA, 'quét khi chưa ghi kỳ cuối: không chuyển');
     ghiKyCuoi(pa);
-    assert(chu(cL) === gB && nguoiPa(pa) === gB && !cho(cL), `ghi xong kỳ cuối → B: ${chu(cL)} · ${nguoiPa(pa)}`);
+    assert(chu(cL) === gA && !cho(cL) && one(`SELECT nguoi_moi u FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`, cL)?.u === gB, 'ghi xong kỳ cuối → chờ B nhận');
+    tiepTuc(gB, cL);
+    assert(chu(cL) === gB && nguoiPa(pa) === gB, `B Tiếp tục → B: ${chu(cL)} · ${nguoiPa(pa)}`);
     const ls = JSON.stringify(all(`SELECT * FROM sos_case_history WHERE case_id = ? AND field = 'pa_performer'`, cL));
-    assert(ls.includes('bàn giao sau kỳ cuối'), `lịch sử PA: ${ls}`);
+    assert(ls.includes('nhận Case sau kỳ cuối'), `lịch sử PA: ${ls}`);
     assert(all(`SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'case_giao' AND entity_id = ?`, gB, cL).length === 1, 'B một thông báo nhận Case');
   }));
   check('N140 (thay N79) · đổi R "Ngay hôm nay" thứ Hai (C → B): Case / PA R của C GIỮ C (xem trước đếm 2 Case); C có việc Ghi kết quả PA + ghi được; ghi xong kỳ cuối → Case đó về B ngay; Case chưa ghi vẫn ở C, sang thứ Tư không tự chuyển', () => thu(() => {
@@ -358,6 +367,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
       assert(!(myWork(loadPrincipal(gB), {}).items as any[]).some((x) => x.key === `action:${paR}` && x.mine), 'B chưa có việc của kỳ cuối C');
       assert(cases.kiemQuyenPa(loadPrincipal(gC), one('SELECT * FROM case_interventions WHERE id = ?', paR), cases.loadCase(cR)) === 'thuong', 'C ghi như người giữ (không phải lần cuối N71)');
       ghiKyCuoi(paR);
+      tiepTuc(gB, cR);
       assert(chu(cR) === gB && nguoiPa(paR) === gB && chu(cR2) === gC, `ghi xong kỳ cuối → B; Case kia còn C: ${chu(cR)} ${nguoiPa(paR)} · ${chu(cR2)}`);
       datNgay(T4);
       assert(own.banGiaoCaseCho() === 0 && chu(cR2) === gC && viecC(paR2)?.mine === true, 'thứ Tư: không chuyển theo ngày, C vẫn có việc');
@@ -392,8 +402,10 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     const cL = caseMoi(emX, 'listening', gA), pa = paMoi(cL, gA);
     const truoc = JSON.stringify(all(`SELECT * FROM teacher_assignments WHERE class_id = ? ORDER BY id`, X));
     const r = pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
-    assert(chu(cL) === gB, 'đã chuyển');
+    const choB = () => one(`SELECT nguoi_moi u FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`, cL)?.u;
+    assert(chu(cL) === gA && choB() === gB, 'N140 PR-A2: chờ B nhận');
     pc.hoanTacLuu(QL, { lo: r.lo });
+    assert(choB() === undefined, 'Hoàn tác bỏ dòng chờ nhận');
     assert(JSON.stringify(all(`SELECT * FROM teacher_assignments WHERE class_id = ? ORDER BY id`, X)) === truoc, 'phân công về như trước');
     assert(chu(cL) === gA && one(`SELECT performer_user_id u FROM case_interventions WHERE id = ?`, pa).u === gA, 'Case / PA về A');
     assert(!one(`SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'phan_cong_moi'`, gB) && !one(`SELECT 1 FROM doi_phan_cong WHERE id = ?`, r.lo), 'thông báo + dòng đổi gỡ');
@@ -403,7 +415,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     const cL = caseMoi(emX, 'listening', gA);
     paMoi(cL, gA);   // N140: Case không còn gì của A → thả ngay
     const r = pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
-    own.doiChuCase(QL, cL, { ownerId: gA, ownerCu: gB });
+    tiepTuc(gB, cL);   // N140 PR-A2: B nhận Case vừa thả → đổi chủ sau lần lưu
     const n = one(`SELECT COUNT(*) n FROM teacher_assignments WHERE class_id = ? AND status = 'active'`, X).n;
     const e = maLoi(() => pc.hoanTacLuu(QL, { lo: r.lo }));
     assert(e?.status === 409 && /Không hoàn tác được/.test(e.message), `${e?.status} ${e?.message}`);
@@ -520,13 +532,13 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
   }));
   check('A6 · xemTruocLuu đổi L có 1 Case L của A → soCase 1, người viết GV cũ, soEm; lưu thật chuyển đúng Case đó', giuaTuan(() => {
     const cL = caseMoi(emX, 'listening', gA);
-    paMoi(cL, gA);   // N140: Case không còn gì của A → chuyển ngay như cũ (Case + PA)
+    paMoi(cL, gA);   // N140 PR-A2: Case không còn gì của A → thả ngay, chờ B nhận (PA đi theo Case)
     const xt = pc.xemTruocLuu(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
     const cap = xt.lop[0].cap;
-    assert(cap.length === 1 && cap[0].soCase === 1 && cap[0].soPa === 1 && cap[0].nhan === 'L' && cap[0].nguoiViet.loai === 'gv-cu' && cap[0].nguoiViet.id === gA, JSON.stringify(xt));
+    assert(cap.length === 1 && cap[0].soCase === 1 && cap[0].soPa === 0 && cap[0].nhan === 'L' && cap[0].nguoiViet.loai === 'gv-cu' && cap[0].nguoiViet.id === gA, JSON.stringify(xt));
     assert(xt.lop[0].soEm >= 1 && xt.lop[0].code === 'MB PCGV-X' && chu(cL) === gA, 'không ghi');
     pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
-    assert(chu(cL) === gB, 'cùng Case');
+    assert(chu(cL) === gA && one(`SELECT nguoi_moi u FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`, cL)?.u === gB, 'cùng Case — chờ B nhận');
     assert(maLoi(() => pc.xemTruocLuu(loadPrincipal(gC), { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] }))?.status === 403, 'GVBM 403');
   }));
   check('A6 · số câu SQL của GET góc không tăng theo số lớp (thêm 2 lớp có phân công: chênh 0)', () => thu(() => {
@@ -563,8 +575,9 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
   /* PC-LO: gom câu đọc theo lô KHÔNG đổi kết quả — một lô nhiều lớp (Case có chủ + Case chưa chủ + PA + GVCN + bàn giao) = lưu lẻ lần lượt từng lớp;
      Hoàn tác cả lô trả đúng từng bảng như trước khi lưu (ảnh chụp ghi_dao dựng từ dòng đọc cả lô). */
   const BANG_PC = ['teacher_assignments', 'sos_cases', 'case_interventions', 'sos_case_history', 'notifications', 'ban_giao_gv', 'ban_giao_gv_mon', 'doi_phan_cong', 'audit_logs'];
-  const chupBang = () => JSON.stringify(BANG_PC.map((b) => all(`SELECT * FROM ${b} ORDER BY rowid`).map((r) => Object.fromEntries(
-    Object.entries(r).filter(([k]) => !/(_at|_luc|^luc|^lo)$/.test(k) && !(b === 'audit_logs' && k === 'id')))))).replace(/HV \d+/g, 'HV #');   // tên HV đánh số theo lượt dựng (khác giữa hai lượt)
+  /* N140 PR-A2: chuông "Nhận Case" của lô chèn MỘT lần sau vòng lớp — thứ tự chèn khác lưu lẻ; so theo khoá (user, dedup_key), không theo rowid / id. */
+  const chupBang = () => JSON.stringify(BANG_PC.map((b) => all(`SELECT * FROM ${b} ORDER BY ${b === 'notifications' ? 'user_id, dedup_key' : 'rowid'}`).map((r) => Object.fromEntries(
+    Object.entries(r).filter(([k]) => !/(_at|_luc|^luc|^lo)$/.test(k) && !((b === 'audit_logs' || b === 'notifications') && k === 'id')))))).replace(/HV \d+/g, 'HV #');   // tên HV đánh số theo lượt dựng (khác giữa hai lượt)
   const kichBanLo = () => {
     for (const l of [X, Y, Z]) { const em = emMoi(l); paMoi(caseMoi(em, 'listening', gA), gA); caseMoi(emMoi(l), 'speaking', gA); }
     caseMoi(emMoi(Y), 'listening', null);
