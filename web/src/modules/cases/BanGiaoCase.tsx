@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { NutLuat } from '../../ui/NutLuat.tsx';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { INTERVENTION_KIND_LABEL } from '@shared/domain/index.ts';
 import type { CaseDetail } from './CasePanel.tsx';
@@ -16,6 +17,10 @@ export type BanGiaoCase =
  * N140 PR-A4: Case đang GIỮ ở GV cũ tới hết kỳ cuối (một dòng; Head "Bàn giao ngay…" cần lý do) hoặc CHỜ người nhận chọn
  * (Tiếp tục · Dừng hẳn… — lý do tuỳ chọn; Hoàn tác ngắn ở thông báo). Đầu thân Case, thay dòng "chỉ … làm được".
  */
+/** Khung việc của khối (hộp người nhận; Head mở Bàn giao ngay dùng lại). */
+const KHUNG = 'mt-4 flex flex-col gap-2 rounded-lg border p-3';
+const KHUNG_MAU = { borderColor: 'var(--line-strong)', background: 'var(--surface-2)' } as const;
+
 export function KhoiBanGiao({ data, toi, onDoi }: { data: CaseDetail; toi: number | null; onDoi: (d: CaseDetail) => void }) {
   const bg = data.banGiao!;
   const toast = useToast();
@@ -24,7 +29,12 @@ export function KhoiBanGiao({ data, toi, onDoi }: { data: CaseDetail; toi: numbe
   const [lyDo, setLyDo] = useState('');
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
-  useBaoDangSua(mo && lyDo.trim().length > 0);
+  /* Vá #2689: Esc chỉ đóng ô (chữ còn, mở lại vẫn thấy); Huỷ mới xoá chữ + lỗi cũ. Đóng ô → focus về nút đã mở. */
+  useBaoDangSua(lyDo.trim().length > 0);
+  const nutMo = useRef<HTMLButtonElement>(null);
+  const traFocus = useRef(false);
+  useEffect(() => { if (!mo && traFocus.current) { traFocus.current = false; nutMo.current?.focus(); } }, [mo]);
+  const dong = (xoa: boolean) => { traFocus.current = true; setMo(false); if (xoa) { setLyDo(''); setLoi(null); } };
 
   const gui = async (duong: string, body: object, chu: string, hoanTac?: string) => {
     setBusy(true); setLoi(null);
@@ -46,14 +56,14 @@ export function KhoiBanGiao({ data, toi, onDoi }: { data: CaseDetail; toi: numbe
   const oLyDo = (nhan: string, batBuoc: boolean, nut: string, bam: () => void, lop = 'btn-primary') => (
     <div className="grid gap-2">
       <label className="grid gap-1 text-[13px] font-semibold text-slate-200">
-        {nhan}
-        <textarea className="field w-full font-normal" rows={2} autoFocus value={lyDo}
-          onChange={(e) => setLyDo(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setMo(false); setLyDo(''); } }} />
+        <span>{nhan}{batBuoc && <><span aria-hidden className="text-bad"> *</span><span className="sr-only"> {t('(bắt buộc)')}</span></>}</span>
+        <textarea className="field w-full font-normal" rows={2} autoFocus value={lyDo} aria-required={batBuoc || undefined}
+          onChange={(e) => setLyDo(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); dong(false); } }} />
       </label>
       <span className="flex flex-wrap items-center gap-2">
         <button type="button" className={`btn btn-sm ${lop} min-h-[44px] sm:min-h-0`} disabled={busy || (batBuoc && !lyDo.trim())} onClick={bam}>
           {busy ? t('Đang lưu…') : nut}</button>
-        <button type="button" className="link-nho min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => { setMo(false); setLyDo(''); }}>{t('Huỷ')}</button>
+        <button type="button" className="link-nho min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => dong(true)}>{t('Huỷ')}</button>
       </span>
     </div>
   );
@@ -61,13 +71,20 @@ export function KhoiBanGiao({ data, toi, onDoi }: { data: CaseDetail; toi: numbe
 
   if (bg.trangThai === 'giu') {
     const cuLaToi = data.ownerUserId != null && data.ownerUserId === toi;
-    const dong = cuLaToi ? t('Bạn giữ Case tới hết kỳ cuối') : t('Đang ở {ten} tới hết kỳ cuối', { ten: bg.nguoiCu ?? '—' });
+    const chuDong = cuLaToi ? t('Bạn giữ Case tới hết kỳ cuối') : t('Đang ở {ten} tới hết kỳ cuối', { ten: bg.nguoiCu ?? '—' });
+    /* Vá #2689: Head mở "Bàn giao ngay" → cùng khung viền hộp người nhận (việc làm, không phải dải chỉ xem). */
+    if (mo) return (
+      <div className={KHUNG} style={KHUNG_MAU}>
+        <span className="text-[13px] font-semibold">{chuDong}</span>
+        {oLyDo(t('Lý do bàn giao ngay'), true, t('Bàn giao ngay'),
+          () => void gui('ban-giao-ngay', { lyDo: lyDo.trim() }, t('Đã bàn giao — chờ người nhận chọn'), 'ban-giao-ngay/hoan-tac'))}
+        {baoLoi}
+      </div>
+    );
     return (
       <div className="bao-chi-xem mt-4 flex-wrap">
-        <span className="min-w-0 flex-1">{dong}</span>
-        {bg.coTheBanGiaoNgay && !mo && <button type="button" className="link-nho min-h-[44px] sm:min-h-0" onClick={() => setMo(true)}>{t('Bàn giao ngay…')}</button>}
-        {mo && <div className="basis-full">{oLyDo(t('Lý do bàn giao ngay'), true, t('Bàn giao ngay'),
-          () => void gui('ban-giao-ngay', { lyDo: lyDo.trim() }, t('Đã bàn giao — chờ người nhận chọn'), 'ban-giao-ngay/hoan-tac'))}</div>}
+        <span className="min-w-0 flex-1">{chuDong}</span>
+        {bg.coTheBanGiaoNgay && <button ref={nutMo} type="button" className="link-nho min-h-[44px] sm:min-h-0" onClick={() => setMo(true)}>{t('Bàn giao ngay…')}</button>}
         {baoLoi}
       </div>
     );
@@ -78,11 +95,11 @@ export function KhoiBanGiao({ data, toi, onDoi }: { data: CaseDetail; toi: numbe
   const paHuy = (data.interventions ?? []).filter((x: any) => x.status === 'planned' || x.status === 'started')
     .map((x: any) => [dichDu(x.description) || dich(INTERVENTION_KIND_LABEL[x.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? x.kind), x.performer].filter(Boolean).join(' · '));
   const han = ngan(bg.han);
-  if (!bg.coTheChon) return <p className="bao-chi-xem m-0 mt-4">{t('Chờ {ten} nhận Case từ {cu} · hạn {ngay}', { ten: bg.nguoiNhan ?? '—', cu, ngay: han })}</p>;
+  if (!bg.coTheChon) return <p className="bao-chi-xem m-0 mt-4">{t('Chờ {ten} nhận Case từ {cu} · chọn trước {ngay}', { ten: bg.nguoiNhan ?? '—', cu, ngay: han })}</p>;
   return (
-    <div className="mt-4 flex flex-col gap-2 rounded-lg border p-3" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}>
-      <span className="text-[13px] font-semibold">{bg.laNguoiNhan ? t('Nhận Case từ {cu} · hạn {ngay}', { cu, ngay: han })
-        : t('{ten} nhận Case từ {cu} · hạn {ngay}', { ten: bg.nguoiNhan ?? '—', cu, ngay: han })}</span>
+    <div className={KHUNG} style={KHUNG_MAU}>
+      <span className="text-[13px] font-semibold">{bg.laNguoiNhan ? t('Nhận Case từ {cu} · chọn trước {ngay}', { cu, ngay: han })
+        : t('{ten} nhận Case từ {cu} · chọn trước {ngay}', { ten: bg.nguoiNhan ?? '—', cu, ngay: han })}</span>
       {mo && paHuy.length > 0 && <div className="text-[13px] text-slate-200">{t('PA đang chạy sẽ huỷ:')}
         <ul className="m-0 mt-1 grid gap-0.5 pl-5">{paHuy.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
       {mo ? oLyDo(t('Lý do dừng (không bắt buộc)'), false, t('Dừng hẳn Case'),
@@ -91,7 +108,9 @@ export function KhoiBanGiao({ data, toi, onDoi }: { data: CaseDetail; toi: numbe
           <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={busy}
             onClick={() => void gui('nhan', { chon: 'tiep_tuc' }, bg.laNguoiNhan ? t('Đã nhận Case') : t('Đã giao Case cho {ten}', { ten: bg.nguoiNhan ?? '—' }), 'nhan/hoan-tac')}>
             {busy ? t('Đang lưu…') : t('Tiếp tục')}</button>
-          <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => setMo(true)}>{t('Dừng hẳn…')}</button>
+          <NutLuat label={t('Tiếp tục là gì')}>{bg.laNguoiNhan ? t('Bấm Tiếp tục: bạn thành Phụ trách Case và nhận các PA đang chạy (PA Bổ trợ vẫn ở người dạy).')
+            : t('Bấm Tiếp tục: {ten} thành Phụ trách Case và nhận các PA đang chạy (PA Bổ trợ vẫn ở người dạy).', { ten: bg.nguoiNhan ?? '—' })}</NutLuat>
+          <button ref={nutMo} type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => setMo(true)}>{t('Dừng hẳn…')}</button>
         </span>
       )}
       {baoLoi}

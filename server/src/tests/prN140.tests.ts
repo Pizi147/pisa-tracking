@@ -1,3 +1,9 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const REPO = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), '..');
+
 /**
  * N140 (chủ SP 06/12, spec `docs/superpowers/specs/2026-12-06-ra-soat/A-trach-nhiem-case.md`, PR-A1): Case đang mở GIỮ ở GV cũ khi em chuyển lớp / đổi GV /
  * đổi chương trình — tới khi GV cũ làm xong KỲ CUỐI (kỳ chứa ngày trước mốc). GV mới chỉ xem; xong kỳ cuối thì thả (bàn giao / máy khép).
@@ -427,4 +433,18 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     assert(!choNhan(x.cid) && sau?.loai === 'cho_chuyen' && sau.han_cu === truoc.han_cu && sau.nguoi_moi === truoc.nguoi_moi && !chuongNhan(x.cid).length && chuCua(x.cid) === A,
       `Hoàn tác: về giữ A như cũ: ${JSON.stringify([truoc, sau])}`);
   }));
+
+  check('Vá #2689 · khối Bàn giao: "chọn trước {ngày}" (không "hạn" sát ô Hạn Case), ⓘ cạnh Tiếp tục nói thành Phụ trách + nhận PA; Esc giữ chữ lý do, Huỷ xoá chữ + lỗi; * ô bắt buộc; focus về nút mở; Head mở Bàn giao ngay dùng khung hộp người nhận', () => {
+    const f = fs.readFileSync(path.join(REPO, 'web/src/modules/cases/BanGiaoCase.tsx'), 'utf8');
+    const en = fs.readFileSync(path.join(REPO, 'shared/i18n/en/n140.ts'), 'utf8');
+    assert(!/· hạn \{ngay\}/.test(f) && (f.match(/· chọn trước \{ngay\}/g) ?? []).length === 3, 'ba câu "chọn trước {ngay}", không còn "· hạn {ngay}"');
+    assert((en.match(/chọn trước \{ngay\}/g) ?? []).length === 3 && !/· hạn \{ngay\}/.test(en), 'bản EN theo chữ mới');
+    assert(/<NutLuat[^>]*>\{bg\.laNguoiNhan \? t\('Bấm Tiếp tục: bạn thành Phụ trách Case và nhận các PA đang chạy/.test(f), 'ⓘ Tiếp tục');
+    assert(/key === 'Escape'\) \{ e\.preventDefault\(\); dong\(false\);/.test(f) && /onClick=\{\(\) => dong\(true\)\}>\{t\('Huỷ'\)\}/.test(f), 'Esc dong(false), Huỷ dong(true)');
+    assert(/const dong = \(xoa: boolean\) => \{ traFocus\.current = true; setMo\(false\); if \(xoa\) \{ setLyDo\(''\); setLoi\(null\); \} \}/.test(f), 'chỉ Huỷ xoá chữ + lỗi; đóng → trả focus');
+    assert(/useBaoDangSua\(lyDo\.trim\(\)\.length > 0\)/.test(f), 'chữ giữ sau Esc vẫn báo đang sửa khi đóng panel');
+    assert(/batBuoc && <><span aria-hidden className="text-bad"> \*<\/span>/.test(f) && /aria-required=\{batBuoc \|\| undefined\}/.test(f), '* + aria-required');
+    assert((f.match(/ref=\{nutMo\}/g) ?? []).length === 2, 'focus về Dừng hẳn… / Bàn giao ngay…');
+    assert(/if \(mo\) return \(\s*<div className=\{KHUNG\} style=\{KHUNG_MAU\}>/.test(f) && (f.match(/className=\{KHUNG\} style=\{KHUNG_MAU\}/g) ?? []).length === 2, 'Head mở Bàn giao ngay: cùng khung hộp người nhận');
+  });
 }
