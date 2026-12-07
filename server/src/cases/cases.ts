@@ -2495,7 +2495,10 @@ export function kiemXemCase(p: Principal, caseId: number) {
   const ivCuaCase = conn.prepare('SELECT id, nhom_bo_tro, status, closed_reason, performer_user_id FROM case_interventions WHERE case_id = ?').all(caseId) as any[];
   const giu = giuCuaCase(c, ivCuaCase);
   /* Chỉ PA đang chạy mở quyền xem — PA đã khép / huỷ thì người giữ việc (vd. chủ Case dự phòng) không còn việc ở đây. */
-  if (!ivCuaCase.some((iv) => (iv.status === 'planned' || iv.status === 'started') && giu.get(iv.id) === p.userId)) {
+  /* Việc để sau 07/12 ④: em không còn lớp active (Tạm dừng) → xét thêm LỚP EM ĐANG HỌC (active / paused mới nhất, `ctxLopNhan` — cùng nguồn nút Nhận Case): Head CN mới
+     của lớp tạm dừng ở chi nhánh khác bấm được Nhận Case thì mở được Case (trước 403, cả `nhanCase` trả `caseDetail` cũng 403 → lưu bị huỷ). Chỉ thêm quyền, không bớt. */
+  if (!ivCuaCase.some((iv) => (iv.status === 'planned' || iv.status === 'started') && giu.get(iv.id) === p.userId)
+    && !(c.current_class_id == null && c.eff_student_id != null && can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, ctxLopNhan(c.eff_student_id)))) {
     require_(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: c.class_id, studentId: c.eff_student_id }, 'Case này nằm ngoài phạm vi bạn được xem.');   // BPXL-1: không Case
   }
   return { c, ivCuaCase, giu };
