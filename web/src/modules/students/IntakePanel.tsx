@@ -41,10 +41,12 @@ const RONG: Partial<Record<CotNhap, number>> = {
   /* I3 (PR-SL): "Overall" và chữ mẫu "dd/mm/yyyy" không bị cắt. */
   /* #9: thêm cột Lộ trình 80 — Họ tên, Email, Dự kiến thi, Đã thi tới MT, Tuần bắt đầu, Trạng thái gọn lại để lưới FT vẫn vừa 1440 (không cuộn ngang). */
   /* TVV-THEM (PTA rà #2328): thêm cột TVV mà lưới FT vẫn vừa 1440 (vùng lưới 1399 px) — các cột gọn lại. */
-  /* F09: + W1 · W2 · Grammar — ô band 40 ("5.5" vừa), Grammar 60 ("35/50"). */
-  fullName: 140, dob: 172, email: 128, baselineScore: 64, entryListening: 40, entryReading: 40, entryWriting1: 40, entryWriting2: 40, entryWriting: 40,
-  entrySpeaking: 40, entryGrammar: 60, target: 80, examDate: 84, daThiToiMt: 100, startWeek: 128, route: 72,   // OV-9: Target 80 cho "6.5 KCK"
+  /* F09: + W1 · W2 · Grammar mà lưới FT vẫn vừa 1440 — tiêu đề đệm 6 px như ô nhập (`DEM_TH`), ô band 32 đệm 2 px (`BAND`), các cột chữ gọn lại. */
+  fullName: 108, dob: 172, email: 92, baselineScore: 60, entryListening: 32, entryReading: 32, entryWriting1: 32, entryWriting2: 32, entryWriting: 32,
+  entrySpeaking: 32, entryGrammar: 72, target: 80, examDate: 80, daThiToiMt: 96, startWeek: 128, route: 72,   // OV-9: Target 80 cho "6.5 KCK"
 };
+const BAND = new Set<CotNhap>(['entryListening', 'entryReading', 'entryWriting1', 'entryWriting2', 'entryWriting', 'entrySpeaking']);
+const DEM_TH = '!px-1.5';
 const GOI_Y_COT: Partial<Record<CotNhap, string>> = {
   fullName: t('HV đã có hồ sơ thì dùng Chuyển lớp, không tạo mới.'),
   baselineScore: t('Con số trên phiếu điểm chính thức. Nhập độc lập với bốn môn — không phải trung bình cộng.'),
@@ -58,7 +60,7 @@ const GOI_Y_COT: Partial<Record<CotNhap, string>> = {
 };
 /** TVV-THEM (chủ SP 28/11): cột TVV không bắt buộc, sau cùng (trước Trạng thái) — như ô TVV của Sửa cả lớp. */
 const RONG_TVV = 132;
-const RONG_TRANG_THAI = 88;
+const RONG_TRANG_THAI = 80;
 /** #9 (LO-TRINH-THEO-HV, chủ SP 11/11): lớp FT có cột Lộ trình từng em (LT1 · LT2 · RF; "Khác" mở ở Bước tiếp › Lộ trình mới). */
 const COT_LO_TRINH: CotLuoi = { key: 'route', nhan: 'Lộ trình' };
 const LO_TRINH_NHAP: readonly string[] = ROUTE_LO_TRINH_MOI.filter((k) => k !== ROUTE_KHAC);
@@ -313,14 +315,14 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
             </colgroup>
             <thead>
               <tr>
-                <th className="th">#</th>
+                <th className={`th ${DEM_TH}`}>#</th>
                 {cols.map((c) => (
-                  <Th key={c.key} hint={c.key === 'target' && ktLop ? t('{ten}: số nguyên {min}–{max}, không KCK. Bỏ trống = chưa có Target.', { ten: ktLop.ten, min: ktLop.min, max: ktLop.max }) : GOI_Y_COT[c.key]} align={c.so ? 'right' : 'left'}>
+                  <Th key={c.key} hint={c.key === 'target' && ktLop ? t('{ten}: số nguyên {min}–{max}, không KCK. Bỏ trống = chưa có Target.', { ten: ktLop.ten, min: ktLop.min, max: ktLop.max }) : GOI_Y_COT[c.key]} align={c.so ? 'right' : 'left'} className={BAND.has(c.key) ? '!px-0.5' : DEM_TH}>
                     {nhanCot(c.nhan)}{c.batBuoc && <span className="text-bad"> *</span>}
                   </Th>
                 ))}
-                <Th hint={t('Không bắt buộc. TVV thêm HV thì mặc định là chính TVV đó — đổi hoặc bỏ trống được.')}>{t('TVV')}</Th>
-                <Th>{t('Trạng thái')}</Th>
+                <Th className={DEM_TH} hint={t('Không bắt buộc. TVV thêm HV thì mặc định là chính TVV đó — đổi hoặc bỏ trống được.')}>{t('TVV')}</Th>
+                <Th className={DEM_TH}>{t('Trạng thái')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -347,7 +349,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                         const title = cua.map((x) => dich(x.message)).join(' · ') || undefined;
                         const nhan = t('{cot} dòng {n}', { cot: nhanCot(c.nhan), n: i + 1 });
                         return (
-                          <td key={c.key} className="td px-1.5 py-1.5">
+                          <td key={c.key} className={`td ${BAND.has(c.key) ? 'px-0.5' : 'px-1.5'} py-1.5`}>
                             {c.key === 'route' && LO_TRINH_NHAP.includes(ltO) ? (
                               <select className={`field !pl-2${vien}`} aria-label={nhan} title={title} aria-invalid={loiO || undefined} value={ltO}
                                 onChange={(e) => setCell(i, 'route', e.target.value === cls?.route ? '' : e.target.value)}>
