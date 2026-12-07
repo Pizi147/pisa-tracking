@@ -15,7 +15,7 @@
  *  · Lịch sử: `viec_giao_lan` (người, theo dõi, phần Meeting) + `viec_han_lan` (hạn — bảng sẵn có). Xoá dòng việc → `donViec` (id được dùng lại).
  */
 import { DS_JSON, db, docNho, tx } from '../db.ts';
-import { laNguoiLucXong } from '../phanTich/viecDaXong.ts';
+import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { PERMISSIONS, TASK_PROGRESS_LABEL, laMeetingCx, laViecTvvBaoPh, nguonBaoPh, type TaskProgress, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, ngayTheoGioVN, nhanLoaiXuLy, quaHan30, quaHanBaoPh, tenViec } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, laTvvCuaEm, laVaiThat, loadPrincipal, type Principal } from '../permissions.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -1437,12 +1437,14 @@ export function moLaiPhanMeeting(p: Principal, id: number, o: { traVe?: boolean 
       throw conflict('Phần này vừa được cập nhật — mở lại để xem.');
     }
     ghiLan('meeting', id, 'mo_lai', null, null, p.userId);
+    boNguoiLucXong(KHOA_XONG.meeting!(v));   // XM-2
     writeAudit({ actorUserId: p.userId, action: 'meeting_phan.mo_lai', entityType: 'meeting_phan', entityId: id, entityLabel: v.tieuDe, before: { trangThai: 'xong' }, after: { trangThai: 'mo' } });
     /* N67: Hoàn tác Kết quả → Xếp lịch họp đã TỰ xong theo nó về như trước; Xếp lịch người làm đã Hoàn thành / sửa (`xong_boi` có) giữ nguyên. */
     if (v.row.phan === 'ket_qua') {
       for (const r of db().prepare(`UPDATE meeting_phan SET trang_thai = 'mo', xong_luc = NULL
           WHERE phoi_hop_id = ? AND phan = 'xep_lich' AND trang_thai = 'xong' AND xong_boi IS NULL RETURNING id`).all(v.row.phoi_hop_id) as { id: number }[]) {
         ghiLan('meeting', r.id, 'tu_mo_lai', null, null, p.userId);
+        boNguoiLucXong(`meeting_xep_lich:${r.id}`);   // XM-2
       }
       dongBoPhoiHopTheoKetQuaMeeting(v.row.phoi_hop_id, 'mo_lai', { boi: p.userId, tu: v.row.xong_luc ?? null });   // PR-B: dòng phối hợp xong theo Kết quả → về chờ
     }

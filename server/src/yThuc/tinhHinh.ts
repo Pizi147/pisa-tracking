@@ -9,7 +9,7 @@
  * Sửa / Rút khi chưa có kết quả (người gửi, QL); Hoàn tác ngay sau gửi (≤ 2 phút, chưa có kết quả) xoá hẳn. Mọi đổi ghi `writeAudit`.
  */
 import { DS_JSON, db, docNho, tx } from '../db.ts';
-import { laNguoiLucXong } from '../phanTich/viecDaXong.ts';
+import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, PERMISSIONS, addDaysIso, duongHoSoHocVien, hanBaoPh, hanBaoPhHieuLuc } from '../../../shared/domain/index.ts';
 import { can, lopCnHet30, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, notFound, nowIso } from '../util.ts';
@@ -247,6 +247,7 @@ export function moLaiTinhHinh(p: Principal, id: number): { ok: true } {
   tx(() => {
     db().prepare(`UPDATE tinh_hinh_hoc_tap SET trang_thai = 'mo' WHERE id = ? AND trang_thai = 'xong'`).run(id);
     ghiLan('tinh_hinh', id, 'mo_lai', null, null, p.userId);
+    boNguoiLucXong(`yt_hoi_tinh_hinh:${id}`);   // XM-2
     writeAudit({ actorUserId: p.userId, action: 'tinh_hinh.mo_lai', entityType: 'tinh_hinh_hoc_tap', entityId: id, entityLabel: `${r.student_code} · tình hình học tập` });
   });
   return { ok: true };

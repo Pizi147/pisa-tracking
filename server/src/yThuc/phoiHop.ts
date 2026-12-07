@@ -1,5 +1,5 @@
 import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
-import { laNguoiLucXong } from '../phanTich/viecDaXong.ts';
+import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL,
   CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
@@ -1055,6 +1055,7 @@ export function moLaiCoordination(p: Principal, id: number): CoordinationAction 
       after: { status: 'pending', ...(g ? { hoanTac: true } : {}) },
     });
     dongBoViecTvv(id, r.status);   // Hoàn tác / Đưa lại / Khôi phục — việc TVV theo trạng thái mới
+    boNguoiLucXong(`phoi-hop-giao-xong:${id}`);   // XM-2
   });
   return viewOf(id, p);
 }

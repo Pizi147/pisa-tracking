@@ -17,7 +17,7 @@
  * Không chặn, không làm chậm lệnh / lưu: chạy TRONG tx của nơi gọi, theo LÔ (số câu không theo số em).
  */
 import { DS_JSON, db, tx } from '../db.ts';
-import { laNguoiLucXong } from '../phanTich/viecDaXong.ts';
+import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { LUAT_QUA_HAN, PERMISSIONS, hanChuNhat, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
@@ -505,6 +505,7 @@ export function moLaiNhanTin(p: Principal, id: number, o: { traVe?: boolean } = 
   tx(() => {
     if (!db().prepare(`UPDATE viec_nhan_tin SET trang_thai = 'mo', xong_boi = NULL, xong_luc = NULL WHERE id = ? AND trang_thai = 'xong'`).run(id).changes) throw conflict('Việc vừa được cập nhật — mở lại.');
     ghiLan('nhan_tin', id, 'mo_lai', v.row.xong_boi ?? null, null, p.userId);
+    boNguoiLucXong(`nhan_tin:${id}`);   // XM-2
     writeAudit({ actorUserId: p.userId, action: 'nhan_tin.mo_lai', entityType: 'viec_nhan_tin', entityId: id, entityLabel: v.tieuDe, before: { trangThai: 'xong' }, after: { trangThai: 'mo' } });
   });
   return o.traVe === false ? null : { ...xemGiaoViec(p, 'nhan_tin', id), nhanTin: xemNhanTin(p, id) };

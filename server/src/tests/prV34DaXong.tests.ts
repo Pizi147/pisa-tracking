@@ -13,6 +13,11 @@ export async function runPrV34DaXongTests(t: YThucTestKit) {
   const nguCanh: any = await import('../platform/nguCanhRequest.ts');
   const gv: any = await import('../worklist/giaoViec.ts');
   const ht: any = await import('../worklist/hoanThanh.ts');
+  const owner: any = await import('../cases/owner.ts');
+  const hcl: any = await import('../cases/hanChuyenLop.ts');
+  const st: any = await import('../students/students.ts');
+  const tocDo: any = await import('./tocDoDuong.ts');
+  const hl: any = await import('../worklist/hieuLuc.ts');
   const { createApp } = await import('../app.ts');
   console.log('\nN142 · Đã hoàn thành 30 ngày + Lưu trữ › Công việc (`/my-work/da-xong`)');
 
@@ -150,17 +155,37 @@ export async function runPrV34DaXongTests(t: YThucTestKit) {
         conn.prepare('DELETE FROM viec_xong_nguoi WHERE khoa = ?').run(khoa);
         xoaNho();
         assert(gv.laXong(gv.docViec(loai, id)), `${loai}: dựng trạng thái xong hỏng`);
-        const p = ai.find((x) => !gv.coTheHoanThanh(x, gv.docViec(loai, id)));
-        if (!p) { kq.push(`${loai}: vai nào cũng có quyền`); continue; }
+        /* Người lúc xong phải còn vai ở chi nhánh của việc (rà PTA 2) nhưng KHÔNG có quyền theo vai với việc này. */
+        const cnV = gv.docViec(loai, id).branchId;
+        const p = ai.find((x) => !gv.coTheHoanThanh(x, gv.docViec(loai, id)) && (conn.prepare(`SELECT ${hl.HOAT_DONG_O('?1', '?2')} AS ok`).get(x.userId, cnV) as any).ok === 1);
+        if (!p) { kq.push(`${loai}: không có người còn vai mà không quyền`); continue; }
         assert(thu(() => ht.hoanThanhViec(p, loai, id, { xong: false })) === 403, `${loai}: người không quyền mở lại được`);
-        conn.prepare('INSERT INTO viec_xong_nguoi (khoa, nguoi, xong) VALUES (?, ?, ?)').run(khoa, p.userId, homNay);
+        const cn = gv.docViec(loai, id).branchId;
+        conn.prepare('INSERT INTO viec_xong_nguoi (khoa, nguoi, xong, cn) VALUES (?, ?, ?, ?)').run(khoa, p.userId, homNay, cn);
         xoaNho();
         assert(gv.coTheHoanThanh(p, gv.docViec(loai, id)), `${loai}: người lúc xong chưa có nút Hoàn thành`);
+        /* Rà PTA 2: mất vai ở chi nhánh của việc (hoặc tài khoản thôi hoạt động) → hết quyền người lúc xong. */
+        conn.exec('SAVEPOINT mat_vai');
+        conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ? AND (branch_id IS NULL OR branch_id IS ?)`).run(p.userId, cn);
+        xoaNho();
+        const matVai = !gv.coTheHoanThanh(p, gv.docViec(loai, id)) && thu(() => ht.hoanThanhViec(p, loai, id, { xong: false })) === 403;
+        conn.exec('ROLLBACK TO mat_vai'); conn.exec('RELEASE mat_vai');
+        xoaNho();
+        assert(matVai, `${loai}: người lúc xong đã mất vai vẫn mở lại được`);
         assert(thu(() => gv.xemGiaoViec(p, loai, id)) === 200, `${loai}: người lúc xong không mở được panel`);
         const r = thu(() => ht.hoanThanhViec(p, loai, id, { xong: false }));
         assert(r === 200, `${loai}: người lúc xong mở lại → ${r}`);
         xoaNho();
         assert(!gv.laXong(gv.docViec(loai, id)), `${loai}: mở lại không đổi trạng thái`);
+        /* Rà PTA 1: mở lại xoá dòng — lần xong sau (kể cả cùng ngày) chốt người lúc đó. */
+        assert(!conn.prepare('SELECT 1 FROM viec_xong_nguoi WHERE khoa = ?').get(khoa), `${loai}: mở lại còn dòng người lúc xong`);
+        conn.exec('SAVEPOINT xong_lai');
+        conn.prepare(xong).run(homNay, id);
+        const b2 = ai.find((x) => x.userId !== p.userId)!;
+        vx.chotNguoiXong(new Map([[cn, [{ key: khoa, ownerId: b2.userId, xong: homNay }]]]));
+        const sau = (conn.prepare('SELECT nguoi FROM viec_xong_nguoi WHERE khoa = ?').get(khoa) as any)?.nguoi;
+        conn.exec('ROLLBACK TO xong_lai'); conn.exec('RELEASE xong_lai');
+        assert(sau === b2.userId, `${loai}: xong lại cùng ngày không chốt người mới (${sau})`);
         mo += 1; kq.push(`${loai}: ✓`);
       } finally {
         conn.exec('ROLLBACK');
@@ -180,6 +205,48 @@ export async function runPrV34DaXongTests(t: YThucTestKit) {
         assert((conn.prepare('SELECT nguoi FROM viec_xong_nguoi WHERE khoa = ?').get(ca.v.key) as any)?.nguoi === ca.p.userId, 'chốt (b) không ghi người lúc xong');
       } finally { conn.exec('ROLLBACK'); xoaNho(); }
     }
+  });
+
+  check('XM-2 (rà PTA 4) · việc tôi giữ lúc xong ở chi nhánh tôi ĐÃ RỜI vẫn hiện ở Đã hoàn thành', () => {
+    const { xoaNho } = nguCanh;
+    const ca = theoVai.flatMap(({ p }) => het(p).filter((v) => v.key.startsWith('cause:') && v.ownerId === p.userId).map((v) => ({ p, v })))[0];
+    assert(ca, 'seed: không có Xác nhận Case xong');
+    const id = Number(ca.v.key.slice('cause:'.length));
+    const cn = (conn.prepare('SELECT s.branch_id AS cn FROM sos_cases sc JOIN students s ON s.id = sc.student_id WHERE sc.id = ?').get(id) as any).cn;
+    const roi = (Object.values(P) as any[]).find((x) => x.userId !== ca.p.userId && !x.grants.some((g: any) => g.branchId === null))!;
+    const khac = (conn.prepare('SELECT id FROM branches WHERE id IS NOT ? ORDER BY id LIMIT 1').get(cn) as any)?.id;
+    assert(khac != null, 'seed: cần hai chi nhánh');
+    conn.exec('BEGIN');
+    try {
+      /* Người `roi` giữ việc lúc xong; nay chỉ còn vai ở chi nhánh KHÁC (không lớp ở chi nhánh của việc). */
+      conn.prepare('INSERT INTO viec_xong_nguoi (khoa, nguoi, xong, cn) VALUES (?, ?, ?, ?) ON CONFLICT (khoa) DO UPDATE SET nguoi = excluded.nguoi, xong = excluded.xong, cn = excluded.cn')
+        .run(ca.v.key, roi.userId, ca.v.xong, cn);
+      xoaNho();
+      const p2 = { ...roi, grants: [{ ...(roi.grants[0] ?? {}), branchId: khac }], assignments: [] };
+      assert(het(p2).some((v) => v.key === ca.v.key), 'việc lúc xong ở chi nhánh đã rời không hiện');
+    } finally { conn.exec('ROLLBACK'); xoaNho(); }
+  });
+
+  check('XM-2 (rà PTA 5) · tốc độ: chốt (b) trên các đường đổi người trong trần', () => {
+    const { xoaNho, soCauSql, trongBoNho } = nguCanh;
+    const { TRAN_DOI_NGUOI } = tocDo;
+    const dem = (fn: () => unknown) => { xoaNho(); const s0 = soCauSql(); trongBoNho(fn); return soCauSql() - s0; };
+    const c = conn.prepare(`SELECT sc.id, sc.owner_user_id AS cu FROM sos_cases sc WHERE sc.owner_user_id IS NOT NULL AND sc.status != 'done' ORDER BY sc.id LIMIT 1`).get() as any;
+    const em = conn.prepare(`SELECT s.id, s.consultant_user_id AS tvv, s.branch_id AS cn FROM students s WHERE s.consultant_user_id IS NOT NULL ORDER BY s.id LIMIT 1`).get() as any;
+    const o: Record<string, number> = {};
+    conn.exec('BEGIN');
+    try {
+      o.chot = dem(() => vx.chotTruocDoiNguoi({ caseIds: [c.id] }));
+      const uv = (owner.ungVienChuCase(c.id) as any[]).find((u) => u.id !== c.cu);
+      if (uv) { try { o.doiChuCase = dem(() => owner.doiChuCase(P.admin, c.id, { ownerId: uv.id, ownerCu: c.cu })); } catch (e: any) { console.log(`    doiChuCase: ${e?.message}`); } }
+      const caCu = conn.prepare('SELECT owner_user_id AS u FROM sos_cases WHERE id = ?').get(c.id) as any;
+      const khac = (Object.values(P) as any[]).find((x) => x.userId !== caCu.u)!;
+      o.giaoChuCase = dem(() => hcl.giaoChuCase(c.id, caCu.u, khac.userId, P.admin.userId));
+      const tvv2 = (conn.prepare(`SELECT DISTINCT s.consultant_user_id AS u FROM students s WHERE s.branch_id = ? AND s.consultant_user_id IS NOT ? AND s.consultant_user_id IS NOT NULL LIMIT 1`).get(em.cn, em.tvv) as any)?.u;
+      if (tvv2) o.doiTvv = dem(() => st.updateStudent(P.admin, em.id, { consultantUserId: tvv2 }));
+    } finally { conn.exec('ROLLBACK'); xoaNho(); }
+    console.log(`    đo: ${JSON.stringify(o)} câu (trước PR = đo − chot)`);
+    for (const [k, n] of Object.entries(o)) assert(n <= (TRAN_DOI_NGUOI as any)[k], `${k}: ${n} > trần ${(TRAN_DOI_NGUOI as any)[k]}`);
   });
 
   const may = createApp().listen(0);

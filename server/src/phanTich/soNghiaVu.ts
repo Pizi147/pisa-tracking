@@ -490,7 +490,7 @@ export function ghiSoViecChiNhanh(cn: number): void {
 }
 function ghiSoViecDaTinh(cn: number, ds: ReturnType<typeof tinhViecChiNhanh>, luc: string): void {
   ghiDong(ds, luc);
-  chotNguoiXong(ds.flatMap((d) => d.chot ?? []));
+  chotNguoiXong(new Map([[cn, ds.flatMap((d) => d.chot ?? [])]]));
   db().prepare(`UPDATE nghia_vu SET khong_tinh = 'da-xoa', cap_nhat = ? WHERE loai = 'viec' AND chi_nhanh = ? AND khong_tinh IS NOT 'da-xoa'
       AND khoa NOT IN (SELECT value FROM json_each(?))`).run(luc, cn, JSON.stringify(ds.map((d) => d.khoa)));
 }

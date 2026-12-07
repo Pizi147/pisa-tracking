@@ -14,7 +14,7 @@
  * tăng bậc = Đề xuất với bậc ≤ bậc hiện tại. [XM 5] (PTA 11/11, thay B15): Hoàn tác 10 s ở toast (`hoanTacXuLy`); quá hạn thì Thu hồi.
  */
 import { DS_JSON, db, tx } from '../db.ts';
-import { laNguoiLucXong } from '../phanTich/viecDaXong.ts';
+import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import {
   hanTai, NGOAI_THANG, PERMISSIONS, THANG, VIOLATION_CATEGORY_LABEL, XU_LY_STATUS_LABEL, hanTheoNgay,
@@ -505,6 +505,7 @@ export function chuaThucHien(p: Principal, measureId: number, o: { traVe?: boole
     ).run(nowIso(), measureId).changes;
     if (!doi) throw conflict('Lần xử lý này vừa được cập nhật — mở lại.');
     chotHanXuLy([m.student_id]);
+    boNguoiLucXong(`yt_thuc_hien:${measureId}`);   // XM-2
     moLaiBaoPhMeeting(measureId);   // YT-BAO-PH: Trao đổi với PH tự xong vì Meeting → mở lại
     writeAudit({ actorUserId: p.userId, action: 'discipline.not_performed', entityType: 'discipline_measure', entityId: measureId,
       entityLabel: `${hv.student_code} · ${nhanLoaiXuLy(m.kind, m.custom_name)} · chưa thực hiện`,

@@ -68,8 +68,8 @@ export const COT_TRO_TAI_KHOAN: readonly { bang: string; cot: string; loai: Loai
   ] as const).flatMap((b) => [c(b, 'phu_trach_id', DV, 'giao việc'), c(b, 'giao_boi', DV, 'giao việc')]),
   c('viec_nhan_tin', 'nguoi_luat', DV, 'giao việc'), c('viec_nhan_tin', 'tao_boi', DV, 'giao việc'), c('viec_nhan_tin', 'xong_boi', DV, 'giao việc'),   // LPB-0
   c('meeting_phan', 'xong_boi', DV, 'giao việc'), c('meeting_phan', 'nhap_ho_boi', DV, 'giao việc'),
-  c('viec_sos_cha', 'xong_boi', DV, 'giao việc'),
-  c('viec_xong_nguoi', 'nguoi', DV, 'giao việc'),   // XM-2 N142: người phụ trách lúc xong   // N91: người Hoàn thành việc chính SOS
+  c('viec_sos_cha', 'xong_boi', DV, 'giao việc'),   // N91: người Hoàn thành việc chính SOS
+  c('viec_xong_nguoi', 'nguoi', DV, 'giao việc'),   // XM-2 N142: người phụ trách lúc xong
   c('meeting_phan', 'nguoi_luat', DV, 'giao việc'), c('viec_bao_ph', 'nguoi_luat', DV, 'giao việc'), c('lop_xep_lich', 'gan_boi', DV, 'giao việc'),   // VAI-0 (N74): người theo luật hết hiệu lực → `luatMeeting` lùi
   /* TL-1 (N61): trả lại vi phạm — người trả / người nhận / người xử lý / giao việc (dấu vết). */
   ...(['nguoi_tra', 'nguoi_nhan', 'xong_boi', 'phu_trach_id', 'giao_boi'] as const).map((cot) => c('vi_pham_tra_lai', cot, DV, 'trả lại vi phạm')),
