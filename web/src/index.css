@@ -2092,7 +2092,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     place-items: center; padding: 0; cursor: pointer; }
   .oc .oc-bo:hover { background: var(--accent-soft); color: var(--text); }
   .oc .da { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; }
-  .oc .da b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; flex: none; max-width: 100%; }
+  .oc .da b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; max-width: 100%; }   /* ô chọn một dòng: `.ten-hv` (cho phép xuống dòng ở bảng) không được bẻ giá trị trong ô */
   .oc .nh { flex: none; font-size: 13px; font-weight: 500; color: var(--text-faint); }   /* GD-13a (⑥ `.oc.gon .nh`): nhãn ô luôn có giá trị — "Xem" */
   .oc .da small { font-size: 13px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .oc:not(.oc-tat):hover { border-color: var(--accent); }
