@@ -550,4 +550,18 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
     xoaNho();
     assert(cases.caseDetail(QL, it.caseId).khanViec?.khan === true, 'bật Khẩn qua khoá của Case → Case đọc khan');
   }));
+
+  check('Việc để sau 07/12 ④ · Mini Test: panel Case (lần ghi cuối PA Bổ trợ miễn phí) có Khẩn của ĐÚNG dòng `minitest:` ở Công việc; bật qua khoá của Case → Công việc khan', () => thu(() => {
+    const tat = mywork.myWork(QL, { nguoi: 'tat-ca' }).items as any[];
+    khanDong.ganKhanDuoc(QL, tat);
+    const it = tat.find((x) => x.group === 'mini_test' && x.caseId && !x.con?.length && !x.khan);
+    assert(it, `seed phải có việc Mini Test chưa Khẩn (${tat.filter((x) => x.group === 'mini_test').length} dòng Mini Test)`);
+    xoaNho();
+    const kv = cases.caseDetail(QL, it.caseId).khanViec;
+    assert(kv && kv.khoa === it.key && kv.nhom === 'mini_test' && kv.duoc === !!it.khanDuoc && !kv.khan, `khanViec ${JSON.stringify(kv)} ≠ dòng ${it.key}`);
+    khanDong.datKhanDong(QL, { khoa: kv.khoa, nhom: kv.nhom, khan: true, khanCu: false });
+    xoaNho();
+    assert(cases.caseDetail(QL, it.caseId).khanViec?.khan === true, 'Case đọc khan');
+    assert((mywork.myWork(QL, { nguoi: 'tat-ca' }).items as any[]).find((x) => x.key === it.key)?.khan === true, 'dòng Mini Test ở Công việc khan');
+  }));
 }
