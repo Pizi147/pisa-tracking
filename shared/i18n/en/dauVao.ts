@@ -5,5 +5,5 @@ export const EN_DAU_VAO = {
   'Nhập đủ L R W1 W2 S hoặc nhập Overall': 'Enter all of L R W1 W2 S or enter Overall',
   'Đủ L R W1 W2 S thì Overall tự tính': 'With all of L R W1 W2 S, Overall is computed',
   'W {w} (gộp)': 'W {w} (combined)',
-  'Đầu vào OVR · L · R · W1 · W2 · W · S · Grammar': 'Entry OVR · L · R · W1 · W2 · W · S · Grammar',
+  'Đầu vào OVR · L · R · W1 · W2 · S · Grammar': 'Entry OVR · L · R · W1 · W2 · S · Grammar',
 };
