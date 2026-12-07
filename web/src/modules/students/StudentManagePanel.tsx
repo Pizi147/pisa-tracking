@@ -329,7 +329,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   const doiDauVao = coDauVao && JSON.stringify(dv) !== JSON.stringify(dvCu);
   const doiTarget = !!cycle && (targetThang || targetDeXuat) && (target !== targetCu || kck !== kckCu);
   /* P8 (N13, mockup k4): môn đăng ký của lộ trình FT — QL / GVCN; tóm tắt "Khi lưu" do máy chủ tính (cùng hàm lúc lưu). */
-  const coMon = !!cycle?.coTheDoiMon;   // máy chủ: QL, Quản trị, GVCN, TVV — lộ trình FT đang chạy
+  const coMon = !!cycle?.coTheDoiMon;   // máy chủ: QL, Quản trị, GVCN, TVV — lộ trình đang chạy (FT; N155: cả lớp thường)
   const monCu: string[] | null = cycle?.monDangKy ?? null;
   const [mon, setMon] = useState<string[] | null>(monCu);
   const doiMon = coMon && JSON.stringify(mon) !== JSON.stringify(monCu);
@@ -605,8 +605,8 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
           </Truong>
           {!an('target') && oTarget}
           {coMon && (
-            <Truong as="div" nhan={`${t('Môn học')} · FT ${doiLt ? lt : cycle.label}`} loi={lf.loiCua(loi, 'mon')}>
-              <NutMon ariaLabel={t('Môn học')} value={mon} onChange={sua(setMon)} />
+            <Truong as="div" nhan={cycle.route ? `${t('Môn học')} · FT ${doiLt ? lt : cycle.label}` : t('Môn học')} loi={lf.loiCua(loi, 'mon')}>
+              <NutMon ariaLabel={t('Môn học')} value={mon} onChange={sua(setMon)} ds={cycle.route ? null : cycle.monLop} />
             </Truong>
           )}
           {doiMon && monTom && <KhoiKhiLuu dong={monTom.dong} vang />}

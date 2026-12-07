@@ -402,3 +402,28 @@ export function caseHeadline(c: {
     : t('{where}: {level} kỹ năng dưới kỳ vọng', { where, level });
   return written ? `${derived} — ${written}` : derived;
 }
+
+/*
+ * N155 (chủ SP 08/12): MÔN ĐĂNG KÝ của lộ trình LỚP THƯỜNG — môn = môn của chương trình (`boMonLich`, khoá như Progress / Final Test: "listening",
+ * "writing" = G+V ở FOU…). `mon_dang_ky` = JSON mảng con theo thứ tự chương trình; NULL = chọn hết (mặc định, HV cũ không cần nhập lại).
+ */
+export function chuanMonCt(mon: MonVao, boMon: readonly string[]): Set<string> {
+  if (mon == null || mon === '') return new Set(boMon);
+  let ds: unknown = mon;
+  if (typeof mon === 'string') { try { ds = JSON.parse(mon); } catch { throw new Error('Môn học không hợp lệ.'); } }
+  if (!Array.isArray(ds)) throw new Error('Môn học không hợp lệ.');
+  if (!ds.length) throw new Error('Chọn ít nhất một môn.');
+  for (const k of ds) if (!boMon.includes(k as string)) throw new Error(`Môn học không hợp lệ: ${String(k)}.`);
+  return new Set(ds as string[]);
+}
+/** Giá trị lưu DB: đủ môn → NULL. */
+export function luuMonCt(mon: MonVao, boMon: readonly string[]): string | null {
+  const s = chuanMonCt(mon, boMon);
+  return boMon.every((k) => s.has(k)) ? null : JSON.stringify(boMon.filter((k) => s.has(k)));
+}
+/** "L · G+V"; đủ môn → "Đủ môn". Dữ liệu hỏng → "Đủ môn" (không bớt môn nhầm). */
+export function chuMonCt(mon: MonVao, boMon: readonly string[], ct: string | null | undefined): string {
+  let s: Set<string>;
+  try { s = chuanMonCt(mon, boMon); } catch { return 'Đủ môn'; }
+  return boMon.every((k) => s.has(k)) ? 'Đủ môn' : boMon.filter((k) => s.has(k)).map((k) => tenMonNgan(ct, k)).join(' · ');
+}
