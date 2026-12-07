@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 07/12 tối (PTA mới tiếp quản) · main `179ec0de0`
+Cập nhật: 07/12 khuya · main `62cff5ab7` · #2683 #2689 #2691 #2692 đã merge · ④ đang làm PR vá (không thêm ⓘ mới — L15)
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -18,6 +18,11 @@ Cập nhật: 07/12 tối (PTA mới tiếp quản) · main `179ec0de0`
 | PR mở / CI | `gh pr list` · `gh pr checks <số>` |
 | Session con | `list_sessions {"linked": true}` |
 
+## YÊU CẦU 07/12 + CHUYỂN GIAO LMS (N149, N150), ưu tiên
+Tracking chỉ sửa lỗi + điều cần cho chạy tốt. Còn lại là luật LMS: `docs/chuyen-giao-lms/luat-cong-viec.md`. Khối plan.md: `grep -n "YÊU CẦU 07/12" plan.md`.
+Gói: T1 ① cham-han (Uông Bí, xếp tên hồ sơ lớp, ẩn PH, tương phản hạn, kiểm N134) · T2 ④ sau PR vá (Case L50–L54) · T3 ⑥ PR-D sau PR-C (hoàn thành tại chỗ, Quay lại việc chính, dòng con, dòng tuyến) · T4 session mới `bam-thu-tuyen`.
+Hỏi chủ SP: L34 thao tác khác sinh việc · L33 "cuối tuần" = CN · L01a bảng người giao / theo dõi.
+
 ## Đợt đang chạy
 RÀ SOÁT 06/12 — đề bài `docs/superpowers/specs/2026-12-06-ra-soat/00-de-bai-chu-sp.md` · luật N140–N148 (plan.md 1.6) · khối mục 4 "RÀ SOÁT 06/12".
 
@@ -26,7 +31,7 @@ Mọi session con được nhắn commit + push + mở PR NHÁP + cập nhật `
 
 | Việc | Nhánh / PR | Đang ở | Bước tiếp |
 |---|---|---|---|
-| ① PR3 cột L/R (ảnh ①) | `cham-han-pr3-o-lr` (PR nháp) | code xong, rebase main | ảnh trước/sau 1440+375 → check → chủ SP duyệt ảnh |
+| ① PR3 cột L/R (ảnh ①) | #2692 | MERGE 07/12 khuya | → gói T1 |
 | ② PR2 Admin chuyển lớp (N143) | nhánh wl-quyen PR2 (PR nháp) | code xong | chờ ③ PR2 merge → rebase → check |
 | ③ PR2 menu dòng HV (F14) · PR3 Case hồ sơ HV (ảnh ②) | `claude/chuong-menu-fad24a` | PR2 check chạy 17:13 | PR2: đọc kết quả, rà, chủ SP duyệt ảnh · PR3: check → ảnh |
 | ④ N140 A1 #2683 + A2 #2689 (base = A1) | `claude/trach-nhiem-case-*` | A1 rà đạt, giữ tới A2 · A2 check đạt 35ce9a2de; PTA rà high 07/12 ra 8 lỗi (4 important: PA Bổ trợ người nghỉ mồ côi · veLaiNguoiCu chạy mọi lần lưu vai · quyền chọn thay theo lớp cũ · hộp Dừng hẳn nêu PA — đã sửa) | 8 lỗi ĐÃ SỬA 4f06a69dc (test nhóm đạt) → check đủ → rà lại → ảnh A4 → chủ SP duyệt → merge A1 rồi A2 (đổi base sang main trước) |
