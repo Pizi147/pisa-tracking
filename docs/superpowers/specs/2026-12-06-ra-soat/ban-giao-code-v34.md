@@ -1,6 +1,6 @@
 # Bàn giao — session code-v34 (Opus 5.5 · high)
 
-Cập nhật: 07/12 khuya — mốc 5 (PR-C `24c3d5658` sửa lỗi build máy chủ: hook `useDaXong` tách sang `useDaXong.ts`; PR-D gói T3 code xong WIP nhánh `claude/v34-t3-cong-viec`, tsc web + máy chủ sạch; chờ lượt PTA: check + ảnh cặp). Worktree `.claude/worktrees/mockup-v34-cv-d24b7d`, nhánh gốc `claude/code-v34-cv-ee916c`.
+Cập nhật: 08/12 — mốc 6: #2701 PR-B đã merge. PR nháp #2728 (PR-C, đích main) và #2729 (PR-D, đích PR-C) đã mở; ảnh không commit (luật 08/12), ở scratchpad `anh/`. Check đạt ở `cee2f90b2`; sau đó có sửa L20 / L16 / ô tìm + merge main → cần một check nữa; chưa critique / audit. PR-C khớp 80 % ([XM] b2 ✓ hai lần + gạch, chờ PTA). Worktree `.claude/worktrees/mockup-v34-cv-d24b7d`.
 Nguồn: `plan.md` N141 · N142 · XM-10 / XM-1 / XM-2 · mockup `thiet-ke/v34/cong-viec-tra-cuu.html` + `-ghi-chu.md` (mục 3 thao tác, 5 compute, 8 Lưu trữ) · đề bài B1 B3 F06–F08.
 
 ## Chia PR (máy chủ trước, rồi một màn một PR — xếp chồng)
