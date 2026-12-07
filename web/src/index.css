@@ -1880,7 +1880,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .lt-gt-nut:hover { border-color: var(--line-strong); background: var(--surface-2); }
   /* N153: nhãn sau thi là badge (NhanSauThi) — nút không khung, badge sát mép trái cột như chữ các dòng khác. */
   .lt-gt-nut.lt-gt-badge { min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 999px; }
-  .lt-gt-badge .lt-s1 { display: inline-flex; overflow: visible; text-decoration: none; }
+  .lt-gt-badge .lt-s1 { display: inline-flex; align-items: center; gap: 8px; overflow: visible; text-decoration: none; }
   .lt-gt-nut.lt-gt-badge:hover { background: none; }
   .lt-gt-nut.lt-gt-badge:hover .lt-s1 > span { text-decoration: underline; }
   .lt-gt-nut.lt-gt-badge[aria-expanded='true'] { background: none; box-shadow: 0 0 0 2px var(--accent); }

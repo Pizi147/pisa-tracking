@@ -111,7 +111,9 @@ function chuLich(r: HangHien, homNay: string): ReactNode {
     case 'chua-chot-ngay': return t('Chưa chốt ngày');
     case 'da-chot-ngay': return t('Thi {ngay}', { ngay: shortDate(l.ngay, homNay) });
     /* N153 (PTA 08/12, một khái niệm một tên): cùng chữ `chuSauThi` với đầu hồ sơ / panel / bảng HV — ngày thi + KQ ở phần mở (Kỳ thi · KQ thi thật), không nhét vào nhãn. */
-    case 'cho-kq': case 'cho-buoc-tiep': return <NhanSauThi s={{ giaiDoan: r.buoc === 'cho-kq' ? 'da_thi_cho_kq' : 'cho_buoc_tiep', quaHan: r.sauThi?.quaHan ?? false }} />;
+    case 'cho-kq': return <NhanSauThi s={{ giaiDoan: 'da_thi_cho_kq', quaHan: r.sauThi?.quaHan ?? false }} />;
+    /* PTA 08/12: có KQ → điểm Overall (màu đạt / chưa đạt) ngay trước badge — KQ thi thật là đầu ra chính. */
+    case 'cho-buoc-tiep': return <>{r.kq && !r.kq.khongThi && r.kq.ovr != null && kqChu(r.kq)}<NhanSauThi s={{ giaiDoan: 'cho_buoc_tiep', quaHan: r.sauThi?.quaHan ?? false }} /></>;
     default: return <>{kqChu(r.kq)} · {(r.buocTiep && NHAN_SAU_THI[r.buocTiep as keyof typeof NHAN_SAU_THI]) || t('Xong')}</>;
   }
 }
