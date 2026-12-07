@@ -29,7 +29,6 @@ export const EN_LICH_THI_UI = {
   'chốt ngày khi tới tháng': 'set the date when the month arrives',
   'quá hạn {ngay}': 'overdue {ngay}',
   'trước: {thang}': 'was: {thang}',
-  'Đã thi {ngay} · chờ KQ': 'Took the exam {ngay} · awaiting result',
   'đã tới tháng thi {moc}': 'exam month {moc} has arrived',
   '↑↓ so {mt}': '↑↓ vs {mt}',
   'Bạn không có quyền xem HV này.': 'You do not have permission to view this student.',

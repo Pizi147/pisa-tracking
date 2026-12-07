@@ -10,7 +10,7 @@ import { fmtBand, skillShort } from '../../lib/format.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import {
   GIAI_THICH_KCK, KCK,
-  NHAN_SAU_THI, boLichTuONgay, datKv, laThangIso, nhanThang, nhanThangDuKien, shortDate, tenMonNgan, tuanLich, thaoTacLichThi,
+  NHAN_SAU_THI, boLichTuONgay, chuSauThi, datKv, laThangIso, nhanThang, nhanThangDuKien, shortDate, tenMonNgan, tuanLich, thaoTacLichThi,
   type BuocLichThi, type ExamPlan, type KetLuanLichThi, type KetQuaVao, type LichThi, type NguCanhDs, type ThaoTacLichThi, type TrangThaiSauThi,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -109,8 +109,9 @@ function chuLich(r: HangHien, homNay: string): ReactNode {
     case 'du-kien': return nhanThangDuKien(l.thang!);
     case 'chua-chot-ngay': return t('Chưa chốt ngày');
     case 'da-chot-ngay': return t('Thi {ngay}', { ngay: shortDate(l.ngay, homNay) });
-    case 'cho-kq': return t('Đã thi {ngay} · chờ KQ', { ngay: shortDate(l.ngay, homNay) });
-    case 'cho-buoc-tiep': return <>{kqChu(r.kq)} · {t('chờ bước tiếp')}</>;
+    /* N153 (PTA 08/12, một khái niệm một tên): cùng chữ `chuSauThi` với đầu hồ sơ / panel / bảng HV — ngày thi + KQ ở phần mở (Kỳ thi · KQ thi thật), không nhét vào nhãn. */
+    case 'cho-kq': return chuSauThi({ giaiDoan: 'da_thi_cho_kq' });
+    case 'cho-buoc-tiep': return chuSauThi({ giaiDoan: 'cho_buoc_tiep' });
     default: return <>{kqChu(r.kq)} · {(r.buocTiep && NHAN_SAU_THI[r.buocTiep as keyof typeof NHAN_SAU_THI]) || t('Xong')}</>;
   }
 }
