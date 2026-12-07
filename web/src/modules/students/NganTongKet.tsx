@@ -157,13 +157,13 @@ function BangLuot({ luot, ft, dauVao, thiThat }: { luot: Luot[]; ft: boolean; da
                       <td className="px-3 text-center tabular-nums">{b1(l.kyVong)}</td>
                     </>
                   ) : (
-                    <td className="px-3">{huy ? <span className="text-slate-500">—</span> : l.kyNang.map((k) => (
+                    <td className="px-3 py-1.5 !whitespace-normal">{huy ? <span className="text-slate-500">—</span> : l.kyNang.map((k) => (
                       <span key={k.k} className={`mr-1 inline-flex rounded px-1.5 text-[12px] font-semibold tabular-nums ${k.dat === false ? 'bg-bad-bg text-kq-duoi' : k.dat ? 'bg-doing-bg text-kq-bang' : 'bg-muted-bg text-slate-500'}`}>
                         {dich(k.nhan)} {k.diem ?? '—'}{k.tong ? `/${k.tong}` : ''}
                       </span>
                     ))}</td>
                   )}
-                  <td className="px-3 py-1.5 !whitespace-normal">{nl ? <span className="inline-flex flex-wrap items-center gap-x-2"><Nhan tone={nl.tone}>{nl.chu}</Nhan>{nl.phu && <span className="text-[12px] text-slate-500">{nl.phu}</span>}</span> : <span className="text-slate-500">—</span>}</td>
+                  <td className="px-3 py-1.5 !whitespace-normal">{nl ? <span className="inline-flex flex-wrap items-center gap-x-2"><Nhan tone={nl.tone}>{nl.chu}</Nhan>{nl.phu && <span className="whitespace-nowrap text-[12px] text-slate-500">{nl.phu}</span>}</span> : <span className="text-slate-500">—</span>}</td>
                 </tr>
               );
             })}
