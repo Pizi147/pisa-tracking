@@ -166,23 +166,23 @@ export async function runHocVienLopTests(t: YThucTestKit) {
     eq(n[0].title, 'Listening · Reading', 'Tooltip tên đầy đủ (G-7)');
   });
 
-  check('PR-Qa · Q1 menu ⋯ dòng học viên: Lộ trình tiếp theo và Chuyển lớp (PR-LT bật)', () => {
-    const q = { laLopThuong: true, dangHoc: true, coTheGhiViPham: true, coTheBaoCase: true, coTheNhapDiem: true, coTheSuaHocVien: true, coTheChuyenLop: true };
-    eq(d.MENU_DONG_CHO_PR_LT, { loTrinhTiepTheo: true, chuyenLop: true }, 'Hằng PR-LT bật');
-    /* PR-YT4 (K2-30): bỏ mục Hồ sơ (tên đã là liên kết), "+ Vi phạm / Nhắc nhở", việc hiếm có vạch ngăn. */
-    eq(d.mucMenuDongHocVien(q), ['case', 'vi-pham', 'nhap-diem', 'sua-thong-tin', 'lo-trinh-tiep', 'chuyen-lop'], 'Mặc định (PR-LT đã bật) — MENU-DONG 29/10: + Case đứng đầu');
-    eq(d.mucMenuDongHocVien(q, { loTrinhTiepTheo: false, chuyenLop: false }), ['case', 'vi-pham', 'nhap-diem', 'sua-thong-tin'], 'Tắt qua tham số vẫn được');
-    eq(d.mucMenuDongHocVien({ ...q, laLopThuong: false }).includes('lo-trinh-tiep'), false, 'FT không có Lộ trình tiếp theo');
-    eq(d.mucMenuDongHocVien({ ...q, dangHoc: false }), [], 'HV đã kết thúc: không có thao tác');
-    eq(d.mucMenuDongHocVien({ ...q, coTheGhiViPham: false, coTheNhapDiem: false }), ['case', 'sua-thong-tin', 'lo-trinh-tiep', 'chuyen-lop'], 'Theo quyền');
-    eq(d.mucMenuDongHocVien({ ...q, coTheGhiKqThi: true }), ['case', 'vi-pham', 'nhap-diem', 'ghi-kq-thi', 'sua-thong-tin', 'lo-trinh-tiep', 'chuyen-lop'], 'Chủ SP 26/11: HV Đã thi · chờ KQ + nhập được → "Ghi KQ thi thật" sau Nhập điểm');
+  check('PR-Qa · Q1 → F14 menu ⋯ dòng học viên: việc HẰNG NGÀY (việc quản lý = `mucQuanLyDong`, cùng ⋯ hồ sơ HV)', () => {
+    const q = { dangHoc: true, coTheGhiViPham: true, coTheBaoCase: true, coTheNhapDiem: true };
+    /* PR-YT4 (K2-30): bỏ mục Hồ sơ (tên đã là liên kết), "+ Vi phạm / Nhắc nhở". MENU-DONG 29/10: + Case đứng đầu. */
+    eq(d.mucMenuDongHocVien(q), ['case', 'vi-pham', 'nhap-diem'], 'Mặc định');
+    eq(d.mucMenuDongHocVien({ ...q, dangHoc: false }), [], 'HV không đang học: không việc hằng ngày');
+    eq(d.mucMenuDongHocVien({ ...q, coTheGhiViPham: false, coTheNhapDiem: false }), ['case'], 'Theo quyền');
+    eq(d.mucMenuDongHocVien({ ...q, coTheGhiKqThi: true }), ['case', 'vi-pham', 'nhap-diem', 'ghi-kq-thi'], 'Chủ SP 26/11: HV Đã thi · chờ KQ + nhập được → "Ghi KQ thi thật" sau Nhập điểm');
     eq(d.MUC_MENU_DONG_NHAN['ghi-kq-thi'], 'Ghi KQ thi thật', 'Chữ mục Ghi KQ thi thật');
-    eq(d.mucMenuDongHocVien({ ...q, coTheGhiKqThi: false }).includes('ghi-kq-thi'), false, 'Không cờ → không mục');
     eq(d.MUC_MENU_DONG_NHAN['vi-pham'], 'Vi phạm / Nhắc nhở', 'Chữ');
-    eq([...d.MUC_MENU_DONG_HIEM], ['sua-thong-tin', 'lo-trinh-tiep', 'chuyen-lop', 'de-xuat-chuyen-lop'], 'Việc hiếm (PR-CT thêm Đề xuất chuyển lớp…, PR-OV2b Sửa thông tin)');
-    /* OV-3b: GVCN thôi ghi Hướng — không có mục "Lộ trình tiếp theo" (chỉ Quản lý mở hộp Lộ trình ở bảng lớp). */
-    eq(d.mucMenuDongHocVien({ ...q, coTheChuyenLop: false, coTheDeXuatChuyenLop: true }), ['case', 'vi-pham', 'nhap-diem', 'sua-thong-tin', 'de-xuat-chuyen-lop'], 'GVCN: Đề xuất chuyển lớp… thay Chuyển lớp…');
-    eq(d.mucMenuDongHocVien({ ...q, coTheChuyenLop: true, coTheDeXuatChuyenLop: true }).includes('de-xuat-chuyen-lop'), false, 'Head chỉ thấy Chuyển lớp…');
+    /* F14: việc quản lý theo quyền LỚP — QL lớp thường: Sửa thông tin · Chuyển lớp… · Tạm dừng / Kết thúc │ Cuối khoá… · Lịch sử · Xoá; GVCN: Đề xuất chuyển lớp…; OV-3b: GVCN không Cuối khoá. */
+    const ql = { suaHocVien: true, chuyenTiep: true, suaThongTin: false, suaThem: false, suaLoTrinh: true, gvLop: false };
+    const k = (x: any, em: any = { status: 'active', ft: false }) => d.mucQuanLyDong(x, em).map((m: any) => m.key);
+    eq(k(ql), ['info', 'chuyen-lop', 'tam-dung-ket-thuc', 'lo-trinh-tiep', 'lich-su-sua', 'xoa-hoc-vien'], 'QL lớp thường');
+    eq(k({ ...ql, chuyenTiep: false, suaLoTrinh: false, gvLop: true }), ['info', 'tam-dung-ket-thuc', 'de-xuat-chuyen-lop', 'lich-su-sua'], 'GVCN: Đề xuất chuyển lớp… thay Chuyển lớp…, không Cuối khoá');
+    eq(k(ql, { status: 'active', ft: true }), ['info', 'chuyen-lop', 'tam-dung-ket-thuc', 'lo-trinh', 'outcome', 'lich-su-sua', 'xoa-hoc-vien'], 'QL FT: Lịch MT + Kết quả thi thật, không Cuối khoá');
+    eq(k(ql, { status: 'finished', ft: true }), ['info', 'lo-trinh', 'outcome', 'quay-lai', 'lich-su-sua', 'xoa-hoc-vien'], 'Em đã kết thúc: Quay lại học (cycle.edit) như hồ sơ');
+    eq(k({ ...ql, chuyenTiep: false, suaLoTrinh: false, suaHocVien: false, gvLop: true }), ['de-xuat-sua'], 'GVBM: Đề xuất sửa thông tin… như hồ sơ');
   });
 
   check('PR-Qa · §3.6 xếp A→Z hoặc "Cần chú ý trước"; lớp mở sẵn', () => {

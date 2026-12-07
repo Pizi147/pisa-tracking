@@ -533,7 +533,7 @@ export function HoTroHocVienTab() {
     const moX = (w: WorkItem) => boChuRoi(() => { if (!phang(dsGoc).some((y) => y.key === w.key)) ngoai.current.set(w.key, w); mo(w); });
     if (x) return x.key !== viec ? () => moX(x) : null;
     /* KC-3 (N126 ①): việc của bước không trong danh sách người xem (đã xong · người khác · ngoài phạm vi lọc) → dòng tối thiểu từ bước, CÙNG panel; quyền máy chủ. */
-    return em ? moBuocChung(v, em, (w) => { if (w.key !== viec) moX(w); }, (chu) => toast.push('error', chu)) : null;
+    return moBuocChung(v, em ?? null, (w) => { if (w.key !== viec) moX(w); }, (chu) => toast.push('error', chu));
   };
   /* NHẸ HƠN PR-2a ([XM-C] đề xuất): Admin bấm dòng Nhập điểm → panel lớp (em · thiếu · người phụ trách); "Nhập điểm ›" mở lưới cũ — nhớ theo việc đang mở. */
   useEffect(() => { setHet(null); }, [viec]);
