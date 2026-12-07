@@ -15,13 +15,16 @@ Cập nhật: 07/12 (trước khi xin lượt check / trước khi dừng). Đ�
 6. `doiChuTheoLopMoi` bỏ số trả (không nơi gọi nào dùng).
 7. Không sửa: Hoàn tác chuyển lớp đảo bằng ảnh chụp `ghi_dao` (không dùng `chup`); Case khép muộn → Hoàn tác báo 409 "đã có thay đổi" — ghi hạn chế trong mô tả PR.
 
-## A2 — trạng thái (07/12, commit 35ce9a2de)
-- Gom giữ + thả cả lô (`giuCaLo`): lưu 8 lớp 148 → 137 câu (trần 166 giữ). Hoàn tác 8 lớp 47.
-- Bỏ "Head làm thay" (PTA đồng ý); giữ T07c: GV cũ CÒN vai mà chậm → Head/QL (CASE_APPROVE) vẫn ghi trên Case đang giữ, nhật ký đúng người.
-- Thả → `cho_nhan`; người nhận Tiếp tục / Dừng hẳn ở `nhanCase.ts`; Nhận Case làm thay = CASE_APPROVE theo lớp (bỏ N+1).
-- `paChoNhan` bỏ PA bổ trợ (GV-CU-BO-TRO giữ). **Hỏi PTA:** Case chỉ có PA Bổ trợ vẫn vào `cho_nhan`; "Dừng hẳn" huỷ cả PA bổ trợ — đúng không?
-- Sau check lần 1 (12 đỏ) đã sửa: nhãn nhật ký `case.nhan_*`, thẻ Hướng dẫn `nhan-case`, chữ en, trần tocDo +1 (/my-work lớp cũ 62, tất cả theo chi nhánh 58, viec-theo-em 59), chụp lại 4 băm TD4.
-- Còn: check đủ → PR-A2; ảnh A4 1440 + 375 + impeccable critique/audit.
+## A2 — trạng thái (07/12, PR #2689 base nhánh A1, đỉnh 4f06a69dc đã push)
+- Check đủ lần 2 (35ce9a2de): 6734 + 93 đạt; kiem-chu-em đỏ → sửa c8bdafdcc. PR #2689 mở, đã bind.
+- PTA quyết PA Bổ trợ: Dừng hẳn huỷ cả PA bổ trợ; hộp nêu tên PA + người giữ; Hoàn tác khôi phục (T25b).
+- Đã sửa ĐỦ 8 lỗi rà #2689 (4f06a69dc): (1) `PA_KHONG_THEO_CHU` — người nghỉ: PA bổ trợ vẫn chuyển theo luật; Tự học có người đi theo chủ · (2) setRoles chỉ `veLaiNguoiCu` khi THÊM CN, lọc CN ·
+  (3) `ctxLopNhan` (lớp đang học active/paused) cho nhanCase / banGiaoNgay / giuNguoiKhac / cờ panel; mywork theo {classId} · (4) hộp Dừng hẳn liệt kê PA sẽ huỷ ·
+  (5)(7) veLaiNguoiCu theo lô + xoá chuông case_nhan; traLai 'g' xoá chuông · (6) Hoàn tác Bàn giao ngay (`/ban-giao-ngay/hoan-tac`) · (8) hạn chọn theo FT/thường lớp đang học.
+  Phép kiểm "Rà #2689 (1)–(6)" cuối prN140.
+- Đã chạy (chồng lượt ③, PTA biết): build, nhóm prN140,prEn,prGiaoViec,prR1,prCt2,prS5fA,donLuong,prPhanCongGv 571 đạt, tocDo 93, tsc web, kiem-chu-em/css/hook ok.
+- **Còn:** `npm run check` đủ trên 4f06a69dc (xin lượt PTA) → báo PTA; ảnh A4 1440 + 375 (chép @fontsource, tắt dev server) + impeccable critique/audit.
+- [XM] đã báo PTA: HV paused ở lớp CN khác → caseDetail 403 cho Head CN mới (loadCase/LOP_CUA_CASE chỉ lớp active + students.branch_id) — ngoài A2.
 
 ## Lệnh kiểm (mỗi dòng = một lượt, xin PTA trước)
 ```
