@@ -586,7 +586,7 @@ function lyDoNgan(x: string): string {
   return dich(x);
 }
 
-/** Phụ trách (v16 c1 · c2): QL + GVCN lớp em (`doiChu`) bấm tên → hộp chọn ngay dưới, lưu ngay, "✓ Đã đổi · Hoàn tác"; người khác thấy chữ thường. */
+/** Phụ trách (v16 c1 · c2): CHỈ Head / QT (N154, `doiChu`) bấm tên → hộp chọn ngay dưới, lưu ngay, "✓ Đã đổi · Hoàn tác"; người khác thấy chữ thường. */
 function PhuTrach({ data, toi, onDoi, reload }: { data: CaseDetail; toi: number | null; onDoi: (d: CaseDetail) => void; reload: () => void }) {
   const [moHop, setMoHop] = useState(false);
   const [daDoi, setDaDoi] = useState<{ cu: number | null; ten: string } | null>(null);

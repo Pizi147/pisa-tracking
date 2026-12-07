@@ -1,6 +1,6 @@
 /**
- * PHÉP KIỂM R1-NO-CU (đặc tả 27/10 mục 4.5, D17) — đổi người phụ trách Case: QL / Quản trị (của lớp) + GVCN lớp hiện tại của em đổi được;
- * chỉ chọn GV dạy đúng kỹ năng của Case ở lớp đó + GVCN (máy chủ kiểm); lịch sử + nhật ký + thông báo; hai người đổi cùng lúc → người sau 409.
+ * PHÉP KIỂM R1-NO-CU (đặc tả 27/10 mục 4.5, D17) → N154 (chủ SP 08/12) — đổi người phụ trách Case: CHỈ Head / Quản trị chi nhánh HV (GVCN 403);
+ * chỉ chọn GV dạy đúng kỹ năng của Case + GVCN ở lớp phát sinh Case và lớp đang học (máy chủ kiểm); lịch sử + nhật ký + thông báo; hai người đổi cùng lúc → người sau 409.
  * Mỗi ca ghi trong một giao dịch rồi cuộn lại (`thu`).
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
@@ -63,23 +63,24 @@ export async function runR1NoCuTests(t: YThucTestKit) {
       `chi tiết Case: ${JSON.stringify(d.doiChu)}`);
   }));
 
-  check('CHU-2 GVCN lớp HV đổi → 200 · GV môn 403 · TVV 403 · GVCN lớp khác 403 (chi tiết: doiChu.duoc khớp)', () => thu(() => {
+  check('CHU-2 N154: GVCN lớp HV 403 · GV môn 403 · TVV 403 · GVCN lớp khác 403 · Quản trị 200 (chi tiết: doiChu.duoc khớp)', () => thu(() => {
     const c = caseCuaLop();
     const pGvcn = perm.loadPrincipal(gvcn());
     const gvMon = gvMonThuan();
     const tvv = perm.loadPrincipal(nguoiTheoVai('consultant'));
     const lopKhac = perm.loadPrincipal(one(`SELECT user_id FROM teacher_assignments WHERE class_id != ? AND is_core = 1 AND status = 'active'
         AND user_id NOT IN (SELECT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active') ORDER BY id`, LOP, LOP).user_id);
-    for (const [ten, p] of [['GV môn', gvMon], ['TVV', tvv], ['GVCN lớp khác', lopKhac]] as const) {
+    for (const [ten, p] of [['GVCN lớp HV', pGvcn], ['GV môn', gvMon], ['TVV', tvv], ['GVCN lớp khác', lopKhac]] as const) {
       assert(maLoi(() => owner.doiChuCase(p, c.id, { ownerId: c.gvMon, ownerCu: gvcn() })) === 403, `${ten} phải 403`);
       assert(!owner.duocDoiChuCase(p, c.id), `${ten}: duocDoiChuCase = false`);
     }
     assert(chuCua(c.id) === gvcn(), 'bị chặn thì không ghi');
-    assert(owner.duocDoiChuCase(pGvcn, c.id), 'GVCN: duocDoiChuCase = true');
-    assert(owner.doiChuCase(pGvcn, c.id, { ownerId: c.gvMon, ownerCu: gvcn() }).ownerUserId === c.gvMon, 'GVCN đổi được');
+    assert(cases.caseDetail(pGvcn, c.id).doiChu.duoc === false, 'GVCN: chi tiết Case không có nút đổi');
+    assert(owner.duocDoiChuCase(P.admin, c.id), 'Quản trị: duocDoiChuCase = true');
+    assert(owner.doiChuCase(P.admin, c.id, { ownerId: c.gvMon, ownerCu: gvcn() }).ownerUserId === c.gvMon, 'Quản trị đổi được');
   }));
 
-  check('CHU-2b GVCN cũ: HV đã chuyển khỏi lớp → quyền theo lớp HIỆN TẠI, GVCN lớp cũ 403', () => thu(() => {
+  check('CHU-2b GVCN lớp cũ (HV đã chuyển) vẫn 403', () => thu(() => {
     const c = caseCuaLop();
     const pGvcn = perm.loadPrincipal(gvcn());
     const lopMoi = one(`SELECT id FROM classes WHERE id != ? AND status = 'active' AND id NOT IN (SELECT class_id FROM teacher_assignments WHERE user_id = ? AND status = 'active') ORDER BY id`, LOP, pGvcn.userId).id;
@@ -126,14 +127,15 @@ export async function runR1NoCuTests(t: YThucTestKit) {
     assert(reading.every((r) => !ids.includes(r.user_id)), 'GV môn khác không là ứng viên');
   }));
 
-  check('CHU-6 HV không có lớp: chỉ case.approve qua quyền; ứng viên rỗng → doiChu.duoc = false; GVCN cũ 403', () => thu(() => {
+  check('CHU-6 HV không có lớp, Case không lớp gốc: ứng viên rỗng → doiChu.duoc = false; GVCN cũ 403; Head 400 ngoài ứng viên', () => thu(() => {
     const c = caseCuaLop();
     conn.prepare(`UPDATE enrollments SET status = 'transferred' WHERE student_id = ? AND status = 'active'`).run(c.studentId);
+    conn.prepare('UPDATE sos_cases SET goc_class_id = NULL WHERE id = ?').run(c.id);
     xoaNho();
     assert(owner.ungVienChuCase(c.id).length === 0, 'không lớp → không ứng viên');
-    assert(cases.caseDetail(P.mbManager, c.id).doiChu.duoc === false, 'QL: doiChu.duoc = false');
+    assert(cases.caseDetail(P.mbManager, c.id).doiChu.duoc === false, 'Head: doiChu.duoc = false');
     assert(maLoi(() => owner.doiChuCase(perm.loadPrincipal(gvcn()), c.id, { ownerId: c.gvMon, ownerCu: gvcn() })) === 403, 'GVCN cũ → 403');
-    assert(maLoi(() => owner.doiChuCase(P.mbManager, c.id, { ownerId: c.gvMon, ownerCu: gvcn() })) === 400, 'QL (case.approve) → 400 ngoài ứng viên');
+    assert(maLoi(() => owner.doiChuCase(P.mbManager, c.id, { ownerId: c.gvMon, ownerCu: gvcn() })) === 400, 'Head → 400 ngoài ứng viên');
   }));
 
   check('CHU-6b ứng viên duy nhất là người đang phụ trách → doiChu.duoc = false (không mở hộp rỗng)', () => thu(() => {
@@ -230,5 +232,46 @@ export async function runR1NoCuTests(t: YThucTestKit) {
     assert(w1.includes(gv[1]) && w1.includes(gv[2]) && !w1.includes(gv[0]), `Case W1: ${w1}`);
     const w = ungVien('writing');
     assert(w.includes(gv[1]) && w.includes(gv[2]) && !w.includes(gv[0]), `Case W: ${w}`);
+  }));
+
+  /* N154 (chủ SP 08/12): ứng viên TRƯỚC và SAU — lớp phát sinh Case (cả GV đã thôi dạy sau khi Case mở) ∪ lớp đang học; người ngoài cả hai → 400. */
+  check('N154-1 HV chuyển lớp: ứng viên = GV kỹ năng + GVCN lớp gốc (kể cả GV cũ đã thôi sau khi Case mở) ∪ lớp mới; GV thôi TRƯỚC khi Case mở không là ứng viên', () => thu(() => {
+    const c = caseCuaLop();
+    const skill = dm.CASE_CATEGORY_SKILL[one('SELECT category FROM sos_cases WHERE id = ?', c.id).category];
+    conn.prepare(`UPDATE sos_cases SET goc_class_id = ?, created_at = '2026-10-01T00:00:00.000Z' WHERE id = ?`).run(LOP, c.id);
+    /* GV môn cũ thôi dạy 15/10 (sau khi Case mở) — vẫn là ứng viên (N140: GV cũ giữ tới hết kỳ). */
+    conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = '2026-10-15' WHERE class_id = ? AND user_id = ? AND skill = ?`).run(LOP, c.gvMon, skill);
+    /* Một GV khác dạy môn đó ở lớp gốc nhưng thôi TRƯỚC khi Case mở → không là ứng viên. */
+    const gvTruoc = one(`SELECT DISTINCT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id AND ur.status = 'active' JOIN roles r ON r.id = ur.role_id AND r.key = 'teacher'
+      WHERE (ur.branch_id IS NULL OR ur.branch_id = (SELECT branch_id FROM classes WHERE id = ?1)) AND u.status = 'active'
+        AND u.id NOT IN (SELECT user_id FROM teacher_assignments WHERE class_id = ?1) ORDER BY u.id`, LOP).id;
+    conn.prepare(`INSERT INTO teacher_assignments (class_id, user_id, skill, is_core, status, effective_from, effective_to, created_at) VALUES (?, ?, ?, 0, 'ended', '2026-09-01', '2026-09-20', '2026-09-01')`)
+      .run(LOP, gvTruoc, skill);
+    /* HV chuyển sang lớp khác cùng chi nhánh có GVCN. */
+    const lopMoi = one(`SELECT c.id FROM classes c WHERE c.id != ? AND c.status = 'active' AND c.branch_id = (SELECT branch_id FROM classes WHERE id = ?)
+        AND EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active') ORDER BY c.id`, LOP, LOP).id;
+    conn.prepare(`UPDATE enrollments SET class_id = ? WHERE student_id = ? AND status = 'active'`).run(lopMoi, c.studentId);
+    xoaNho();
+    const ids = owner.ungVienChuCase(c.id).map((u: any) => u.id) as number[];
+    const gvcnMoi = one(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active'`, lopMoi).user_id;
+    assert(ids.includes(c.gvMon), `GV môn cũ (thôi sau khi Case mở) phải là ứng viên: ${ids}`);
+    assert(ids.includes(gvcn()), `GVCN lớp gốc phải là ứng viên: ${ids}`);
+    assert(ids.includes(gvcnMoi), `GVCN lớp đang học phải là ứng viên: ${ids}`);
+    assert(!ids.includes(gvTruoc), `GV thôi trước khi Case mở không là ứng viên: ${ids}`);
+    assert(new Set(ids).size === ids.length, 'không trùng');
+    /* Head đổi sang GVCN lớp mới (sau) → 200; Hoàn tác về GV cũ (trước) → 200; người ngoài → 400. */
+    conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(c.gvMon, c.id);
+    assert(owner.doiChuCase(P.mbManager, c.id, { ownerId: gvcnMoi, ownerCu: c.gvMon }).ownerUserId === gvcnMoi, 'Head đổi sang GV lớp đang học');
+    assert(owner.doiChuCase(P.mbManager, c.id, { ownerId: c.gvMon, ownerCu: gvcnMoi }).ownerUserId === c.gvMon, 'Hoàn tác về GV lớp gốc');
+    assert(maLoi(() => owner.doiChuCase(P.mbManager, c.id, { ownerId: gvTruoc, ownerCu: c.gvMon })) === 400, 'GV ngoài danh sách → 400');
+    assert(chuCua(c.id) === c.gvMon, 'bị chặn thì không ghi');
+  }));
+
+  check('N154-2 quyền cấp lẻ: tài khoản không vai Head nhưng có class.assign + case.approve (vai khác) → 403', () => thu(() => {
+    const c = caseCuaLop();
+    const gv = perm.loadPrincipal(gvcn());
+    const coQuyen = { ...gv, grants: gv.grants.map((g: any) => ({ ...g, permissions: new Set([...g.permissions, dm.PERMISSIONS.CLASS_ASSIGN, dm.PERMISSIONS.CLASS_EDIT, dm.PERMISSIONS.CASE_APPROVE]) })) };
+    assert(maLoi(() => owner.doiChuCase(coQuyen, c.id, { ownerId: c.gvMon, ownerCu: gvcn() })) === 403, 'không phải Head → 403');
+    assert(chuCua(c.id) === gvcn(), 'không ghi');
   }));
 }
