@@ -683,6 +683,7 @@ export function HoTroHocVienTab() {
   /* CV-TAB (mockup v17 `.tom`): đầu trang "n việc · m quá hạn" — đếm dòng (`demDongViec`), cùng phạm vi lọc người / khung với badge tab. */
   /* GD-9 ([XM-9a]): GV / TVV — "n việc" đếm DÒNG CỦA TÔI (`dongCuaToi`, cùng hàm chuông / Tổng quan); việc làm thay vẫn trong danh sách, ghi riêng "· n làm thay". */
   /* CV-1 (mockup b9): chip Khẩn cấp bật → đầu trang "Khẩn cấp · n việc" đếm theo chip. */
+  const coSChung = useMemo(() => items.some(laViecChamCheo), [items]);
   const tong = useMemo(() => { const ds = loc === 'khan' ? locItems : items; return demDongViec(laQuanLy ? ds : dongCuaToi(ds)); }, [items, locItems, loc, laQuanLy]);
   /* NHẸ HƠN PR-2a: số trên nút "Của GV" = số quá hạn của GV (cùng lọc quá hạn + sắp đến) — chỉ khi danh sách "tất cả" đã nạp (đang ở Của GV / Tất cả), +0 request. */
   const soGvQuaHan = laQuanLy && !chiChamDiem && data && nguoi !== 'toi' && typeof nguoi !== 'number' ? demDongViec(theoKhung(dsGoc.filter((x) => khopNguoi(x, 'gv')))).quaHan : null;
@@ -858,6 +859,8 @@ export function HoTroHocVienTab() {
               {[loc === 'khan' ? t('Khẩn cấp') : null, nguoi === 'gv' ? t('Của GV') : null, xemMotGv && !tenGvChon ? t('một GV') : null].filter(Boolean).map((x) => <span key={x}>{x} · </span>)}
               <b className="font-semibold tabular-nums text-[color:var(--text)]">{tong.n}</b> {xemMotGv && tenCnXem ? t('việc đang làm ở {cn}', { cn: tenCnXem }) : t('việc đang làm')}
               {tong.quaHan > 0 && <> · <span className="font-semibold text-late"><b className="tabular-nums">{tong.quaHan}</b> {t('quá hạn')}</span></>}
+              {/* PTA 08/12 (v34 a6): bài Speaking chấm chung không tính vào số việc (T18) — nói rõ để "0 việc" không trái nhóm Speaking bên dưới. */}
+              {coSChung && <> · {t('chưa gồm Speaking chấm chung')}</>}
             </span>
           ))}
           {data && !data.scopeEmpty && <NutLuat label={t('Dấu trên danh sách')}>{t('Nhãn đỏ "Khẩn" ở cột hạn: việc khẩn cấp · ✓: đã xong · vòng vàng nét đứt: có nháp.')}</NutLuat>}
@@ -922,9 +925,10 @@ export function HoTroHocVienTab() {
           {tab === 'theo-doi' && <DsTheoDoi chon={theo} onMo={(d) => boChuRoi(() => moTheo(d))} onCo={setTheoDong} nho={uid != null ? `u${uid}:theo-doi` : undefined} />}
           {data && !data.scopeEmpty && tab !== 'duyet' && tab !== 'theo-doi' && mucs.length === 0 && (
             /* Tab "Việc quản lý" rỗng: một dòng + "Nhóm…" (N128 ④: bảng giao việc riêng đã bỏ); "+ Giao việc" đã ở đầu trang. */
-            <Card><Empty title={tim ? t('Không có việc đang làm khớp “{q}”', { q: q.trim() }) : coLoc ? t('Không có việc nào khớp bộ lọc')
+            /* PTA 08/12 (v34 b6): hộp rỗng không viền — mẫu a6 / b6. */
+            <Empty title={tim ? t('Không có việc đang làm khớp “{q}”', { q: q.trim() }) : coLoc ? t('Không có việc nào khớp bộ lọc')
               : xemMotGv && tenGvChon ? t('{ten} không còn việc đang làm', { ten: tenGvChon }) : tab === 'van-hanh' && coVanHanh ? t('Không có việc quản lý nào của bạn') : t('Không còn việc đang mở')}
-              action={coLoc ? <button type="button" className="btn btn-sm" onClick={xoaLoc}>{dangTim ? t('Bỏ tìm và lọc') : t('Xoá lọc')}</button> : tab === 'van-hanh' && coVanHanh ? loiVanHanh : undefined} /></Card>
+              action={coLoc ? <button type="button" className="btn btn-sm" onClick={xoaLoc}>{dangTim ? t('Bỏ tìm và lọc') : t('Xoá lọc')}</button> : tab === 'van-hanh' && coVanHanh ? loiVanHanh : undefined} />
           )}
           {data && !data.scopeEmpty && tab !== 'duyet' && (mucs.length > 0 || coMucDx || (tab === 'case-hoc-thuat' && !!data.paDangChay?.length)) && (
             <DanhSachViec muc={mucs} nho={uid != null ? `u${uid}:${tab ?? ''}` : undefined} dem={demMuc} soHien={10} coPt={nguoi !== 'toi' && !xemMotGv && laQuanLy && !chiChamDiem} vuaXong={khanXuyen ? [] : vuaXong}
