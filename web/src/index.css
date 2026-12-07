@@ -2453,9 +2453,12 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   [aria-expanded='true'] > .cvA-xo { transform: rotate(-90deg); }
   .cvA-v.cvA-kl .cvA-lop { display: none; }
   .cvA-v.cvA-kl .cvA-ai { grid-column: 1 / 3; font-weight: 600; }
-  .cvA-con .cvA-v { background-color: color-mix(in srgb, var(--accent-soft) 55%, var(--surface)); }
+  /* L11 (chủ SP 07/12 ảnh 1): dòng con của dòng gộp — nền riêng đậm hơn + thụt một nấc (16 px) so với dòng chính. */
+  .cvA-con .cvA-v { background-color: color-mix(in srgb, var(--accent-soft) 85%, var(--surface)); }
   .cvA-con .cvA-lop { visibility: hidden; }
-  .cvA-con .cvA-ai { font-weight: 500; }
+  .cvA-con .cvA-ai { font-weight: 500; padding-left: 16px; }
+  /* L20 (chủ SP 07/12): việc vừa hoàn thành ở lại cuối mục — nền xanh lá nhạt, chữ giữ nguyên (không gạch), ✓ ở tên + ô hạn. */
+  .cvA-v.cvA-o-lai, .cvA-con .cvA-v.cvA-o-lai { background-color: rgb(var(--ok-bg-rgb)); }
   .cvA-v.dang-chon { background-image: linear-gradient(var(--accent-soft), var(--accent-soft)); box-shadow: inset 3px 0 0 var(--accent-strong); }
   /* TUYEN-3 (rà PTA #2281): Đang theo dõi — chữ chi tiết 13 px, khe cột 14 px. */
   @container (min-width: 720px) { .td-A .cvA { column-gap: 14px; } .td-A .cvA-v .cvA-ct { font-size: 13px; } }
@@ -2481,6 +2484,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cvA-v.cvA-kl { grid-template-areas: 'ai ai ai' 'ct ct hn'; }
     .cvA-v.cvA-kl:has(.cvA-pt) { grid-template-areas: 'ai ai pt' 'ct ct hn'; }
     .cvA-con .cvA-lop { display: none; }
+    .cvA-con .cvA-v { padding-left: 32px; } .cvA-con .cvA-ai { padding-left: 0; }   /* L11: thụt một nấc ở 375 */
     /* Chủ SP 03/12 (mockup v30 `.lg5 .con .v`): việc con SOS = MỘT dòng "– tên việc ｜ hạn" (không ô chi tiết trống chiếm một tầng); có Phụ trách thì tầng hai "người ｜". */
     .cvA-con .cvA-v.cvA-1t { grid-template-areas: 'ai ai hn' 'ct ct ct'; }
     .cvA-con .cvA-v.cvA-1t:has(.cvA-pt) { grid-template-areas: 'ai ai pt' 'ct ct hn'; }
@@ -2514,6 +2518,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     appearance: none; border: 0; border-radius: 0; background: var(--surface); font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--text-dim); text-align: left; cursor: pointer; }
   .cv-nhom-o-xem { background: color-mix(in srgb, var(--surface) 55%, var(--bg)); }
   .cv-nhom-o:hover { background: var(--surface-2); color: var(--text); }
+  .cv-nhom-o-mo { color: var(--text-faint); }
   .cv-nhom-o[aria-selected='true'] { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); }
   .cv-nhom-o:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; z-index: 1; }
   .cv-nhom-ten { min-width: 0; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
