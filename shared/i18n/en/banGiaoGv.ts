@@ -87,4 +87,8 @@ export const EN_BAN_GIAO_GV = {
   'viết thay': 'written on their behalf',
   '{ten} chưa ghi': '{ten} has not written yet',
   'Cần một câu — đã giữ câu đã lưu.': 'A sentence is required — the saved one was kept.',
+  'Không tìm thấy việc Bàn giao.': 'Handover task not found.',
+  'Việc Bàn giao này đã xong hoặc đã xoá — không còn gì để xoá.': 'This handover task is already done or deleted — nothing left to delete.',
+  'Quyết định / phiếu Bàn giao đã đổi sau khi xoá — không khôi phục được; bật lại "Tạo Bàn giao" ở quyết định nếu cần.': 'The decision / handover form changed after deletion — cannot restore; turn "Create handover" back on in the decision if needed.',
+  'Loại việc này không xoá ở đây.': 'This task type cannot be deleted here.',
 } satisfies Record<string, Dich>;

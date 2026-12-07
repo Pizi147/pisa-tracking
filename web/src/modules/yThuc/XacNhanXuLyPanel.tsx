@@ -16,7 +16,7 @@ import { BoLocDoan, ErrorState, NutChon } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import {
   CHU_TOI_THIEU, KHAC_TOI_THIEU, MEASURE_KIND_LABEL, duongHoSoHocVien, addDaysIso, mondayOfDate, QUY_CHE_KHONG_XU_LY, bacDu, bacKhongNgat, luuRoiTiep, hanBaoPh, hanDuyetNgay, THANG, dsLoi, hanTheoNgay, kiemGhiRoKhac, ngay, nguoiThanhPayload, nguoiThieu, quyCheXuLy, type NguoiChon,
-  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, laWl,
+  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, laWl, chuTron,
 } from '@shared/domain/index.ts';
 import { MuiTenGap, NhanViPham } from './NhanViPham.tsx';
 import { DUONG_LAM_MOI_Y_THUC, duongYThucHv, lamMoiYThucTheo, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
@@ -349,7 +349,8 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   /* ---------------------------------------------------------------- bước 1 */
   const bacKe = d.keTiep;
   /* "Chèn" và chữ máy tự ghi khi Mô tả trống (N56 ③, `moTaTuDong` máy chủ) — cùng một câu: bậc kế · các vi phạm đang chọn. */
-  const cauChen = chon.size ? [bacKe ? dich(bacKe.nhan) : null, [...new Set([...chon].map((id) => theoId.get(id)?.ten).filter(Boolean))].join(', ')].filter(Boolean).join(' · ') : '';
+  const cauChen = chon.size ? [bacKe ? `**${dich(bacKe.nhan)}**` : null,   // N156: ĐÚNG câu máy ghi (`xuLy.ts` moTaTuDong) — bậc đậm
+    [...new Set([...chon].map((id) => theoId.get(id)?.ten).filter(Boolean))].join(', ')].filter(Boolean).join(' · ') : '';
   const dongVp = (v: ViPhamV4) => (
     <li key={v.id} className="min-h-[44px] px-3 py-2 text-sm text-slate-200">
       {/* VI-PHAM-MO: ô tick CHỈ chọn (vùng chạm ≥ 44px); bấm TÊN mở mô tả tại chỗ — cùng một kiểu mở với mọi danh sách vi phạm. */}
@@ -480,7 +481,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
             <Truong nhan={cheDo === 'xu-ly' ? t('Mô tả') : t('Lý do')} batBuoc={cheDo !== 'xu-ly'} tuyChon={cheDo === 'xu-ly'} loi={lf.loiCua(loi, 'mo-ta')}>
               {/* NT-SUA P1-3 (PTA chốt): Mô tả = ghi nhận việc đã làm (đầu ra của xử lý) → nói lý do ngay tại ô, không điền sẵn chữ mẫu. */}
               <OSoan id={lf.oId('mo-ta')} invalid={!!lf.loiCua(loi, 'mo-ta')} onBlur={lf.roi('mo-ta')} thap value={moTa} readOnly={busy} onChange={setMoTa} ariaLabel={cheDo === 'xu-ly' ? t('Mô tả') : t('Lý do')}
-                placeholder={cheDo === 'xu-ly' ? (cauChen ? t('Để trống: máy ghi "{cau}"', { cau: cauChen }) : t('Ghi việc đã làm, vd đã nhắc HV trước lớp, đã báo PH')) : undefined} />
+                placeholder={cheDo === 'xu-ly' ? (cauChen ? t('Để trống: máy ghi "{cau}"', { cau: chuTron(cauChen) }) : t('Ghi việc đã làm, vd đã nhắc HV trước lớp, đã báo PH')) : undefined} />
             </Truong>
             <span className="flex items-center gap-2">
               {/* AUDIT-1611 B3-06: "Chèn" (cùng kiểu bàn giao, lời 47–48) — điền bậc + các vi phạm đang chọn vào ô, sửa được; không điền sẵn (NT-SUA P1-3 giữ). */}

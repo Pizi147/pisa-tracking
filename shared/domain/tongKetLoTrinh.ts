@@ -156,17 +156,18 @@ export function trangThaiSauThi(c: DongSauThi, homNay: string): TrangThaiSauThi 
   };
 }
 /**
- * OV-15a (mockup 1 §1d): hàng ĐÃ THI — nền cả hàng + chip ngắn "Đã thi · chờ KQ" → "Có KQ · chờ bước tiếp"; ngoài hai giai đoạn đó → null (hàng thường).
+ * OV-15a (mockup 1 §1d): hàng ĐÃ THI — nền cả hàng + chip; ngoài hai giai đoạn đó → null (hàng thường).
+ * N153 (chủ SP 08/12): MỘT nhãn mọi nơi — "Thi thật xong · chờ KQ" / "Thi thật xong · chờ bước tiếp" (bằng `chuSauThi`).
  * Cùng `trangThaiSauThi` với chữ dài (`chuSauThi`) và lọc "Đã thi · chờ kết quả".
  */
 export function chipSauThi(s: Pick<TrangThaiSauThi, 'giaiDoan'> | null | undefined): string | null {
   if (!s) return null;
-  return s.giaiDoan === 'da_thi_cho_kq' ? t('Đã thi · chờ KQ') : s.giaiDoan === 'cho_buoc_tiep' ? t('Có KQ · chờ bước tiếp') : null;
+  return chuSauThi(s);
 }
-/** Chữ trạng thái — cột "Target · Dự kiến thi", panel một em, đầu hồ sơ: "Đã thi · chờ kết quả" · `CHU_DA_XONG` + "chờ bước tiếp" (hạn nơi gọi ghép). */
+/** Chữ trạng thái sau thi thật — đầu hồ sơ, panel một em, cột Lịch thi, HV của tôi (N153, chủ SP 08/12: "Thi thật xong · chờ KQ / chờ bước tiếp"; không ghép hạn). */
 export function chuSauThi(s: Pick<TrangThaiSauThi, 'giaiDoan'>): string | null {
   if (s.giaiDoan !== 'da_thi_cho_kq' && s.giaiDoan !== 'cho_buoc_tiep') return null;
-  return s.giaiDoan === 'da_thi_cho_kq' ? t('Đã thi · chờ kết quả') : `${CHU_DA_XONG} · ${t('chờ bước tiếp')}`;
+  return s.giaiDoan === 'da_thi_cho_kq' ? t('Thi thật xong · chờ KQ') : t('Thi thật xong · chờ bước tiếp');
 }
 
 /** Q2: lượt đại diện cho bảng cả lớp FT — MT cuối có OVR (không huỷ); không có → MT cuối bất kỳ. */

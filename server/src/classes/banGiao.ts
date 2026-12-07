@@ -8,6 +8,7 @@ import { badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from 
 import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, phanCongDaNap, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
+import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import type { DiemHv, PhieuBanGiaoDto, PhieuEm, PhieuMon, TuDien } from '../../../shared/domain/index.ts';
 import { standingFor, standingLine, type Standing } from '../students/standing.ts';
 import { diemCuaLuot } from '../fasttrack/attempts.ts';
@@ -268,13 +269,13 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
   const homNay = demoToday();
   const ct = (nguon.programme_code ?? null) as string | null;
 
-  const rows = conn.prepare(
+  const rows = (conn.prepare(
     `SELECT l.*, s.full_name, s.student_code, d.code AS dich_code, xn.full_name AS xn_ten, ${MDK_SQL('l')} AS mdk, ${XAC_NHAN_CU_SQL('l')}
        FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id
        LEFT JOIN classes d ON d.id = l.lop_dich_id LEFT JOIN users xn ON xn.id = l.xac_nhan_boi
       WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND ${CO_PHIEU_SQL('l')} ${f.lenhId ? 'AND l.id = ?' : ''}
-      ORDER BY s.full_name, l.id`,
-  ).all(...(f.lenhId ? [lopId, f.lenhId] : [lopId])) as any[];
+      ORDER BY l.id`,
+  ).all(...(f.lenhId ? [lopId, f.lenhId] : [lopId])) as any[]).sort((x, y) => soTenViet(x.full_name, y.full_name));   // L41 (N123); sort ổn định giữ l.id
 
   const gv = conn.prepare(
     `SELECT ta.user_id, ta.is_core, ta.skill, u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
@@ -437,7 +438,7 @@ export function ghiMon(p: Principal, lenhId: number, mon: string, noiDung: strin
   const qlSua = !!l.xac_nhan_luc && coTheRaLenh(boVaiCx(p), l.lop_nguon_id);
   if (!q.ghiMon && !qlSua) throw forbidden('Bạn chỉ ghi được bàn giao cho môn mình được phân công (GVCN viết được mọi môn).');
   if (l.trang_thai === 'huy') throw badRequest('Quyết định chuyển lớp đã huỷ — không ghi bàn giao được.');
-  if (!coPhieu(l.huong)) throw badRequest('Quyết định này không có phiếu bàn giao.');
+  if (!coPhieu(l.huong) || !l.han_gvcn) throw badRequest('Quyết định này không có phiếu bàn giao.');   // N153 ②
   /* W1 · W2 riêng (F05); câu Writing chung cũ chỉ sửa được ở phiếu đã xác nhận giữ bộ môn cũ (17.4). */
   const coCu = mon === 'writing' && !boMonBanGiaoCt(l.ct).includes(mon)
     && !!db().prepare(`SELECT 1 FROM ban_giao_mon WHERE lenh_id = ? AND mon = 'writing'`).get(lenhId) && tungXacNhan(l);
@@ -491,7 +492,7 @@ export function goMonVuaChen(p: Principal, lenhId: number, mon: string, noiDung:
 export function xacNhanBanGiao(p: Principal, lenhId: number, nhanXetChung: string): void {
   const l = docLenhPhieu(lenhId);
   if (l.trang_thai === 'huy') throw badRequest('Quyết định chuyển lớp đã huỷ — không xác nhận bàn giao được.');
-  if (!coPhieu(l.huong)) throw badRequest('Quyết định này không có phiếu bàn giao.');
+  if (!coPhieu(l.huong) || !l.han_gvcn) throw badRequest('Quyết định này không có phiếu bàn giao.');   // N153 ②
   const q = quyenBanGiao(p, l, undefined, { ct: l.ct });
   if (!q.xacNhan) throw forbidden('Chỉ GVCN lớp nguồn xác nhận bàn giao (Head xác nhận được khi lớp không có GVCN hoặc đã quá hạn).');
   if (l.xac_nhan_luc) throw conflict('Phiếu đã được xác nhận.');

@@ -3,7 +3,7 @@ import { phimHangTab } from '../../ui/HangTab.tsx';
 import { t } from '@shared/i18n/index.ts';
 
 /** Một ô của bảng nhóm: `so` = số việc (dòng) trong phạm vi đang nhìn; `do` = có việc quá hạn (số đỏ). `so` null = không đếm (Đang theo dõi tải khi mở). */
-export type ONhom = { key: string; nhan: string; so: number | null; do?: boolean };
+export type ONhom = { key: string; nhan: string; so: number | null; do?: boolean; /** N142 (mockup v34 b4): đang tìm và nhóm không khớp — ô mờ. */ mo?: boolean };
 
 /**
  * BẢNG NHÓM Công việc (CV-1 — N101, N114, mockup v30 `.o-nhom`): mọi nhóm luôn thấy, không trượt ngang, không nút "Thêm". Rộng (≥ 900 px khung) một hàng ô đều;
@@ -25,7 +25,7 @@ export function BangNhom({ nhom, xem, value, onChange, panelId }: {
     const chon = x.key === value;
     return (
       <button key={x.key} type="button" role="tab" aria-selected={chon} aria-controls={panelId} tabIndex={x.key === dau ? 0 : -1} data-hd={`cv-nhom-${x.key}`}
-        className={`cv-nhom-o ${laXem ? 'cv-nhom-o-xem' : ''}`} onClick={() => onChange(x.key)}
+        className={`cv-nhom-o ${laXem ? 'cv-nhom-o-xem' : ''} ${x.mo && !chon ? 'cv-nhom-o-mo' : ''}`} onClick={() => onChange(x.key)}
         aria-label={x.so == null ? x.nhan : `${x.nhan} · ${x.key === 'duyet' ? t('{n} yêu cầu', { n: x.so }) : t('{n} việc', { n: x.so })}${x.do ? ` · ${t('có việc quá hạn')}` : ''}`}>
         <span className="cv-nhom-ten">{x.nhan}</span>
         <span aria-hidden className={`cv-nhom-so ${x.do ? 'do' : x.so === 0 ? 'rong' : ''}`}>{x.so == null ? '' : x.so || '–'}</span>

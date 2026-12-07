@@ -14,6 +14,9 @@ import { ChipHan } from '../../ui/Nhan.tsx';
 import { LOAI_HAN_CUA_VIEC } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { CotDsHv } from '../../ui/CotDsHv.tsx';
+import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
+import { KhanDongCtx, NutKhanDong, useKhanViec } from '../../ui/NutKhanDong.tsx';
+import { useTheoDoiViec } from './theoDoiViec.tsx';
 
 type Em = NonNullable<WorkItem['con']>[number];
 type LoaiLo = 'mo-ta' | 'xac-nhan-pa' | 'ghi-ket-qua';
@@ -43,6 +46,9 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const [cheDo, setCheDo] = useState<'mot' | 'lo'>('mot');
   const [tick, setTick] = useState<ReadonlySet<string>>(new Set());
   const em = ds.find((x) => x.key === chon) ?? ds[0];
+  /* L53 (chủ SP 07/12): Case của HV đang chọn — ô Theo dõi + Khẩn ở khối đầu chung, Nhật ký cuối thân (như panel một HV). */
+  const td = useTheoDoiViec('case', em?.caseId ? String(em.caseId) : null);
+  const khan = useKhanViec(em && (em.khanDuoc || em.khan) ? { khoa: em.key, nhom: em.group, khan: !!em.khan, duoc: !!em.khanDuoc } : null);
   const hvXong = (sid: number | null) => cuaHv(sid).every((x) => xong.has(x.key));
   const conLai = hvs.filter((x) => !hvXong(x.studentId)).length;
   const sauHv = () => {
@@ -100,10 +106,10 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
           ))}
         </div>
       )}
-      <KhungTrongCot.Provider value>
+      <KhungTrongCot.Provider value><TheoDoiDauViec.Provider value={{ theoDoi: null, nhatKy: td.nhatKy }}>
         <NganCase key={em.key} caseId={em.caseId!} paId={em.paId ?? null} viec={viecCua(em.group)} hocVien={em.studentName} lop={em.classCode}
           onClose={onDong} onChanged={() => daLuu(em)} anPhuTrach />
-      </KhungTrongCot.Provider>
+      </TheoDoiDauViec.Provider></KhungTrongCot.Provider>
     </>
   ) : null;
 
@@ -129,7 +135,9 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
       {/* Khối đầu chung của việc (như khối giao việc N113): người phụ trách dòng việc · hạn — mỗi HV giữ người / hạn riêng trong thân Case. */}
       <div className="kgv mt-4">
         <div className="kgv-o"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt font-semibold">{it.owner ?? (toi ? `${toi} (${t('bạn')})` : t('Bạn'))}</span></div>
-        <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh'} han={it.due} /> : <span className="text-faint">—</span>}</span></div>
+        {cheDo === 'mot' && td.o && <div className="kgv-o kgv-theo">{td.o}</div>}
+        <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh'} han={it.due} /> : <span className="text-faint">—</span>}
+          {cheDo === 'mot' && <KhanDongCtx.Provider value={khan}><NutKhanDong /></KhanDongCtx.Provider>}</span></div>
       </div>
       <div className="cs-lo pt-4">
         <CotDsHv rong={240}>{danhSach}</CotDsHv>

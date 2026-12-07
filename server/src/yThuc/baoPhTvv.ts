@@ -10,6 +10,7 @@
  * Quyền ghi kiểm ở MÁY CHỦ: TVV của em / TVV cùng chi nhánh làm thay (chủ SP 22/10), hoặc QL / Quản trị trong phạm vi em. GV / GVCN / CX không ghi.
  */
 import { DS_JSON, db, docNho, tx } from '../db.ts';
+import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import {
   COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, KET_QUA_BAO_PH, PERMISSIONS,
   GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, buocTvvViec, laMeetingCx, laViecTvvBaoPh, tenViec, quaHanBaoPh, VIOLATION_CATEGORY_LABEL, duongHoSoHocVien, hanBaoPh, hanBaoPhHieuLuc, nhanLoaiXuLy, reasonNeedsText, tachTenMoTa, tuanLich, nguonBaoPh, type KetQuaBaoPh,
@@ -421,8 +422,9 @@ function viPhamXuLy(measureId: number | null): ViPhamXuLy[] {
 function noiDungXuLy(vp: { ngay: string; ten: string }[], note: string | null): string | null {
   const theoTen = new Map<string, string[]>();
   for (const r of vp) theoTen.set(r.ten, [...(theoTen.get(r.ten) ?? []), `${r.ngay.slice(8, 10)}/${r.ngay.slice(5, 7)}`]);
-  const cau = [...theoTen].map(([ten, ngay]) => `${ten} (${ngay.join(', ')})`).join('; ');
-  return [cau, note?.trim()].filter(Boolean).join('. ') || null;
+  /* N156: mỗi vi phạm một gạch đầu dòng, tên **đậm**; Mô tả lần xử lý xuống dòng riêng. */
+  const cau = [...theoTen].map(([ten, ngay]) => `- **${ten}** (${ngay.join(', ')})`).join('\n');
+  return [cau, note?.trim()].filter(Boolean).join('\n') || null;
 }
 
 export type LichHop = { loai: 'doi' | 'huy' | 'khoi_phuc'; cu: string | null; moi: string | null; lyDo: string | null; nguoi: string | null; luc: string };
@@ -449,13 +451,14 @@ export function lichHopCua(phoiHopId: number | null | undefined): LichHop | null
  */
 export function moLaiBaoPh(p: Principal, id: number, o: { traVe?: boolean } = {}): ViecBaoPhView | null {
   const v = loadViec(id);
-  requireGhi(p, v);
+  if (!(v.trang_thai === 'xong' && laNguoiLucXong(p.userId, `bao-ph:${id}`))) requireGhi(p, v);   // XM-2 N142: người lúc xong
   if (v.trang_thai === 'mo') return o.traVe === false ? null : xemViecBaoPh(p, id);
   if (v.trang_thai !== 'xong') throw conflict('Việc đã bỏ — dùng Khôi phục.');
   tx(() => {
     if (!db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo' WHERE id = ? AND trang_thai = 'xong'`).run(id).changes) throw conflict('Việc vừa được cập nhật — mở lại.');
     nguonTheoViecTvv(p, v, 'mo');   // BAOPH-0: dòng nguồn (Trao đổi gia đình / kết quả Test) mở theo — như ghi "Chưa liên hệ được" trước CV-M2
     ghiLan('bao_ph', id, 'mo_lai', null, null, p.userId);
+    boNguoiLucXong(`bao-ph:${id}`);   // XM-2
     writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_mo_lai', entityType: 'viec_bao_ph', entityId: id, entityLabel: `${v.student_code} · Mở lại Trao đổi với PH · ${v.nhan}` });
   });
   return o.traVe === false ? null : xemViecBaoPh(p, id);

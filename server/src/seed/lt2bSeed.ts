@@ -76,7 +76,7 @@ export function buildLt2bDemo(ctx: BuildCtx): { em: number } {
     outcome: 'unchanged', note: 'HV làm Mini Test còn sai nhiều phần Writing và Speaking.', observedOn: '2026-09-14',
     miniTest: { tyLe: 58, ngay: '2026-09-13' },
     soBuoi: paVy.so_buoi ?? 1, nguoiDay: { performerUserId: paVy.performer_user_id },   // N131: lần cuối = đủ tổng buổi   // PR-PA (§8): PA có Số buổi (Mini Test) → Số buổi tuần này + Người dạy
-  } as any);
+  } as any, { boQuaKy: true } /* N151: lần ghi mẫu coi như đã tới kỳ */);
 
   // D12 · Pre FOU 03 — một em 52%, Quản lý cho lên FOU 15
   const bao = dung(pf03, 'Ninh Gia Bảo', { tong_hop: 21 }, 40);   // 52,5%

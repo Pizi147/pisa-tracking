@@ -13,6 +13,7 @@ import { NoiTren } from '../../ui/NoiTren.tsx';
 import { CHIP_NGUOI, NUT_X_CHIP } from '../../ui/Nhan.tsx';
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import { useToast } from '../../ui/Toast.tsx';
+import { hoanTacXoa } from '../../lib/thungRac.ts';
 import { NutChon } from '../../ui/ui.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
@@ -46,6 +47,7 @@ export type KhoiGv = {
   /** GV-3 (N62): Mô tả tuỳ chọn — `noiDung` gửi lại làm `moTaCu` khi sửa (so-và-đổi); người theo dõi chỉ đọc (`coTheSuaMoTa` của máy chủ). */
   moTa: { noiDung: string; suaBoi: string | null; suaLuc: string } | null; coTheSuaMoTa: boolean;
   /** KHAN (N84): cờ Khẩn cấp · người xem bật / tắt được (máy chủ: người giao · Head / Quản trị / CX / GĐCN). */ khan?: boolean; coTheKhan?: boolean;
+  /** N153 ③: Xoá việc (Thùng rác + Hoàn tác) — Bàn giao chuyển lớp / đổi GV; máy chủ kiểm quyền. */ coTheXoa?: boolean;
   lichSu: { truong: string; cu: string | null; moi: string | null; cuTen: string | null; moiTen: string | null; nguoi: string | null; luc: string }[];
   /** BAOPH-0 (N72 ⑥): việc con (N59) gắn việc này — Vận hành không có (việc con ở `subtasks`). */
   viecCon?: { id: number; ten: string; nguoi: string | null; han: string | null; tienDo: string }[];
@@ -144,7 +146,7 @@ function Cum({ nhan, nut, rong, nutTrong, children }: { nhan: ReactNode; nut?: R
 type Loi = { chu: string; xungDot: boolean };
 const loiCua = (e: any): Loi => ({ chu: e?.message ?? t('Không lưu được'), xungDot: e instanceof ApiError && e.status === 409 });
 
-export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, tenHv, anChu, moTaMacDinh, sauMoTa, sauDau, thaoTac = thaoTacChung }: {
+export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, onXoa, tenHv, anChu, moTaMacDinh, sauMoTa, sauDau, thaoTac = thaoTacChung }: {
   /** CV-2 (PTA rà #2428): chữ máy điền sẵn cho khối Mô tả khi việc chưa có mô tả (bối cảnh của việc) — bấm là sửa, lưu thành mô tả. */ moTaMacDinh?: string | null;
   /** Dòng gọn ngay dưới Mô tả (vd Phụ huynh · ☎). */ sauMoTa?: ReactNode;
   /** Ô làm việc chính của việc (vd Ngày giờ họp) — ngay dưới khối đầu, trên ba khối chữ (PTA 03/12). */ sauDau?: ReactNode;
@@ -160,6 +162,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   /** TL-2 (mockup v22 T4a, ghi chú mục 3): việc "Vi phạm bị trả lại" về đúng người ghi — không nút "Đổi" trên web. */ anDoi?: boolean;
   /** Sửa hạn / mô tả / theo dõi xong — nơi gọi báo danh sách. Đổi người đi đường `BaoDaGiao` (không phải "xong"). */
   onDaDoi?: () => void;
+  /** N153 ③: xoá xong — nơi gọi đóng panel. */ onXoa?: () => void;
 }) {
   const { session } = useSession();
   const toi = session?.user?.id;
@@ -254,8 +257,8 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   const moViec = useContext(MoViecBuoc);
   const chinhId = gGoc.viecChinh?.attemptId ?? null;
   useEffect(() => {
-    if (!baoCha || chinhId == null || gon || chiHan) return undefined;
-    baoCha({ nhan: gGoc.tuyen?.cha?.ten ?? (tenHv ? `SOS · ${tenHv}` : 'SOS'), onClick: moViec?.({ loai: 'sos_cha', id: chinhId }) ?? null });
+    if (!baoCha || chinhId == null || chiHan) return undefined;   // L16: khối gọn (Meeting của SOS) cũng là việc con — có nút Quay lại việc chính
+    baoCha({ nhan: gGoc.tuyen?.cha?.ten ?? (tenHv ? `SOS · ${tenHv}` : 'SOS'), onClick: moViec?.({ loai: 'sos_cha', id: chinhId }) ?? null, khoa: `sos_cha:${chinhId}` });
     return () => baoCha(null);
   }, [baoCha, chinhId, tenHv]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nutKhan = !chiHan && g.coTheKhan && g.mo
@@ -277,11 +280,19 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       <div role="group" aria-label={t('Trạng thái, phụ trách, hạn, theo dõi')} className={`kgv ${ht ? 'co-ht' : ''} ${chiHan ? 'chi-han' : ''}`}>
         {ht && (
           <span className="kgv-ht">
-            <button type="button" className="nut-ht" aria-pressed={ht.xong} disabled={!ht.coThe} aria-disabled={dangHt || undefined} onClick={() => void doiHoanThanh(!ht.xong)}
-              title={ht.coThe ? (ht.xong ? t('Bấm để mở lại việc') : t('Bấm khi xong việc')) : undefined}>
-              {ht.xong ? <svg aria-hidden viewBox="0 0 16 16" className="vong vong-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg> : <i aria-hidden className="vong" />}
-              {ht.xong ? t('Hoàn thành') : t('Đang làm')}
-            </button>
+            {/* PTA soi #2719 (N152): không quyền Hoàn thành → nhãn trạng thái tĩnh (như `.nut-khan.tinh`), không nút khoá trông như bấm được. */}
+            {ht.coThe ? (
+              <button type="button" className="nut-ht" aria-pressed={ht.xong} aria-disabled={dangHt || undefined} onClick={() => void doiHoanThanh(!ht.xong)}
+                title={ht.xong ? t('Bấm để mở lại việc') : t('Bấm khi xong việc')}>
+                {ht.xong ? <svg aria-hidden viewBox="0 0 16 16" className="vong vong-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg> : <i aria-hidden className="vong" />}
+                {ht.xong ? t('Hoàn thành') : t('Đang làm')}
+              </button>
+            ) : (
+              <span className="nut-ht tinh">
+                {ht.xong ? <svg aria-hidden viewBox="0 0 16 16" className="vong vong-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg> : <i aria-hidden className="vong" />}
+                {ht.xong ? t('Hoàn thành') : t('Đang làm')}
+              </span>
+            )}
             {/* N112: việc chính đã Hoàn thành mà còn việc con mở → "còn n việc con" ngay dưới nút. */}
             {ht.xong && (gGoc.conMo ?? 0) > 0 && <span className="kgv-con">{t('còn {n} việc con', { n: gGoc.conMo })}</span>}
             {chanHt && !ht.xong && <span key={moKq} id={idChan} role="alert" className="kgv-con chan">{g.coTheSuaKetQua ? t('Ghi Kết quả trước khi Hoàn thành.') : t('Chờ người phụ trách ghi Kết quả.')}</span>}
@@ -333,7 +344,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       )}
       {sauDau}
       {/* CV-2 (N100, N97): ba khối chữ — Mô tả việc chính · Mô tả việc con · Kết quả / ghi chú; bấm chữ là sửa. Việc Vận hành giữ ghi chú riêng (`tasks.note`). */}
-      {!gon && !chiHan && !anChu && g.loai !== 'van_hanh' && <KhoiChu g={gGoc} tenHv={tenHv} moTaMacDinh={moTaMacDinh} sauMoTa={sauMoTa} daDoi={daDoi} reload={reload} moKq={moKq} chanKq={chanHt ? idChan : undefined} />}
+      {!gon && !chiHan && !anChu && g.loai !== 'van_hanh' && <KhoiChu g={gGoc} tenHv={tenHv} moTaMacDinh={moTaMacDinh} sauMoTa={sauMoTa} daDoi={daDoi} reload={reload} onXoa={onXoa} moKq={moKq} chanKq={chanHt ? idChan : undefined} />}
     </div>
   );
 }
@@ -344,7 +355,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
  * người khác vừa sửa). Mô tả rỗng không vẽ khối — "Thêm mô tả" ở ⋯ đầu panel (N97: không khối rỗng; N137).
  */
 type KhoiChuKey = 'mo_ta' | 'ket_qua' | 'mo_ta_chinh';
-function KhoiChu({ g, tenHv, moTaMacDinh, sauMoTa, daDoi, reload, moKq = 0, chanKq }: { g: KhoiGv; tenHv?: string; moTaMacDinh?: string | null; sauMoTa?: ReactNode; daDoi: (g: KhoiGv) => void; reload: () => void;
+function KhoiChu({ g, tenHv, moTaMacDinh, sauMoTa, daDoi, reload, onXoa, moKq = 0, chanKq }: { g: KhoiGv; tenHv?: string; moTaMacDinh?: string | null; sauMoTa?: ReactNode; daDoi: (g: KhoiGv) => void; reload: () => void; onXoa?: () => void;
   /** N129: tăng = mở sẵn ô Kết quả (bấm Hoàn thành khi Kết quả trống). */ moKq?: number; /** N129: id câu chặn dưới nút — ô Kết quả báo lỗi (aria-invalid). */ chanKq?: string }) {
   const [moChinh, setMoChinh] = useState(false);
   const [themMoTa, setThemMoTa] = useState(false);
@@ -363,6 +374,22 @@ function KhoiChu({ g, tenHv, moTaMacDinh, sauMoTa, daDoi, reload, moKq = 0, chan
     baoMucDau('mo-ta', { key: 'mo-ta', nhan: t('Thêm mô tả'), onChon: () => setThemMoTa(true) });
     return () => baoMucDau('mo-ta', null);
   }, [baoMucDau, canThem]);
+  /* N153 ③: Xoá ở ⋯ đầu panel (cùng chỗ Xoá việc giao tay) — Hoàn tác trên thông báo, khôi phục cả Thùng rác. */
+  const toast = useToast();
+  const xoaDuoc = !!g.coTheXoa && g.mo;
+  useEffect(() => {
+    if (!baoMucDau || !xoaDuoc) return undefined;
+    const lamMoi = () => { invalidate('/my-work'); invalidate('/lenh-chuyen'); reload(); };
+    baoMucDau('xoa', { key: 'xoa', nhan: t('Xoá việc'), nguyHiem: true, keTruoc: 'do', onChon: () => void (async () => {
+      try {
+        const r = await api.del<{ thungRacId?: number }>(duongGiaoViec(g.loai, g.id));
+        hoanTacXoa(toast, r?.thungRacId, t('Đã xoá việc Bàn giao'), lamMoi);
+        lamMoi();
+        onXoa?.();
+      } catch (e: any) { toast.push('error', e?.message ?? t('Không xoá được — thử lại.')); }
+    })() });
+    return () => baoMucDau('xoa', null);
+  }, [baoMucDau, xoaDuoc, g.loai, g.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       {vc && (vc.moTa || vc.coTheSua) && (

@@ -11,6 +11,7 @@ import { demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { COT_PRINCIPAL, activeAt, classScopeSql, bangLop, lopDayDu, lopCnHet30, giuOCu, boVaiBpxl, boVaiCx, can, coQuyenBuocTiepCtx, coVaiPhu, coVaiCx, editableSkills, isCoreTeacherOf, qlDiem, loadPrincipal, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, principalTuDong, scopeFor, teachesClass, type Principal } from '../permissions.ts';
+import { apDungGhiDe, nguCanh, nguoiXemGoc, nhomCua } from './ghiDe.ts';
 import { phamViHoSoGv } from '../giaoVien/phamVi.ts';
 import { allProgrammes } from '../normal/regular.ts';
 import { attemptHref, listAttempts } from '../fasttrack/attempts.ts';
@@ -184,6 +185,8 @@ export type WorkItem = {
   emTen?: string[];
   /** GV-1 (N58): việc người khác giao cho người xem — tên người giao (dòng "{tên} giao"). Không có = việc theo luật. */
   giaoBoi?: string | null;
+  /** N154 PR2: người xem đổi được người phụ trách việc tính lúc đọc (`worklist/ghiDe.ts`) — web vẽ tên bấm được, mở hộp Đổi người. */
+  doiNguoi?: { loai: string; khoa: string };
   /** LPB-1 (N73 ⑤): việc có khung (Phụ trách · Hạn · Theo dõi · Việc con) — `/giao-viec/{loai}/{id}`; Bàn giao môn chưa có dòng → id null (`POST /giao-viec/ban_giao_mon/mo`). */
   khungViec?: { loai: LoaiKhung; id: number | null };
   /** VAI-1 XM-2 (mockup v29 V4): việc TVV về Lead TVV / Head vì em chưa có TVV / TVV đã nghỉ — web ghi "· chưa có TVV" / "· TVV đã nghỉ" + "Gán TVV cho em ›". */
@@ -2232,6 +2235,16 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    */
   /* Nhóm dựng kèm vì phụ thuộc (2b cho `no_plan`, bài cho `score`/`missing_data`) → bỏ dòng ngoài tập. */
   if (f.chiNhom) for (let i = items.length - 1; i >= 0; i--) if (!f.chiNhom.has(items[i].group)) items.splice(i, 1);
+  /* N154 PR2: ghi đè người phụ trách việc tính lúc đọc — đứng tên người được giao (người theo luật mất việc, trừ "Tất cả"); việc giao cho tôi mà lượt này không
+     sinh → tính lại từ góc Head chi nhánh, chỉ nhóm + lớp của việc (chỉ khi có dòng giao cho tôi). Một câu mỗi request. */
+  apDungGhiDe(p, items, { tatCa, sinhLai: f.boGiao ? null : (loai, g) => {
+    const nhom = nhomCua(loai);
+    const head = nguoiXemGoc(g.branchId);
+    if (!head || (f.chiNhom && !f.chiNhom.has(nhom))) return null;
+    const lop = nguCanh(loai, g.khoa).classId;
+    const r = myWork(loadPrincipal(head), { nguoi: 'tat-ca', chiNhom: new Set([nhom]), boGiao: true, branchId: g.branchId, ...(lop ? { chiLop: lop } : {}) }) as any;
+    return ((r.items ?? []) as WorkItem[]).find((it) => it.key === g.khoa) ?? null;
+  } });
   /* OV-11c (CV-11): QL / Quản trị "Của tôi" = việc mình giữ (hoặc chưa ai giữ mà mình làm được); việc GV giữ chỉ ở "Của GV". */
   if (xemNguoiKhac && !tatCa) for (let i = items.length - 1; i >= 0; i--) if (items[i].ownerId !== null && items[i].ownerId !== p.userId) items.splice(i, 1);
   /* GV-1 (N58): việc giao cho tôi — sau lọc nhóm (Admin không bị cắt về Chấm điểm); trùng khoá (tôi cũng là người theo luật) → bản giao (có "{tên} giao"). */

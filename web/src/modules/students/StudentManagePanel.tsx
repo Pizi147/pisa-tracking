@@ -12,7 +12,7 @@ import { ChonNgayGan } from '../../ui/ChonNgay.tsx';
 import {
   NHAN_VIEC_QUAN_LY, mucQuanLyHocVien, coTheTamDungKetThuc, type LopHocQuyen, type ViecQuanLy, dsLoi, docEmail,
   cauMtSeDoi, tuanLich, GIAI_THICH_KCK, chuTargetKck, tachKck, roundToHalf, type NguoiChon, duongLoTrinhLop,
-  LIEN_HE_TOI_DA, NHAN_LIEN_HE, QUAN_HE_GOI_Y, TRUONG_LIEN_HE, docSoDienThoai, type LienHe, docTargetKyThi, type KyThi, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, quyCheBoSungHoSo, duongHoSoHocVien,
+  HIEN_PH, LIEN_HE_TOI_DA, NHAN_LIEN_HE, QUAN_HE_GOI_Y, TRUONG_LIEN_HE, docSoDienThoai, type LienHe, docTargetKyThi, type KyThi, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, quyCheBoSungHoSo, duongHoSoHocVien,
 } from '@shared/domain/index.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -369,7 +369,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   const loi = dsLoi([{ khoa: 'ho-ten', nhan: t('Họ tên'), toiThieu: 1 }], { 'ho-ten': fullName });
   const loiEmail = docEmail(email).loi;   // PR-OV2c / OV-13f: trống vẫn lưu (việc Thiếu email), có gõ thì đúng dạng; trùng em khác → máy chủ báo
   if (loiEmail) loi.push({ khoa: 'email', nhan: 'Email', lyDo: dichChu(loiEmail) });
-  for (const k of ['phone', 'parentPhone'] as const) {
+  for (const k of HIEN_PH ? ['phone', 'parentPhone'] as const : ['phone'] as const) {   // L42: ô PH tạm ẩn → không kiểm
     const e = nhapLienHe ? docSoDienThoai(lh[k]).loi : null;
     if (e) loi.push({ khoa: k, nhan: dichChu(NHAN_LIEN_HE[k]), lyDo: dichChu(`${e[0].toUpperCase()}${e.slice(1)}`) });
   }
@@ -563,6 +563,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
             <input className="field w-full tabular-nums" type="tel" inputMode="tel" autoComplete="off" maxLength={LIEN_HE_TOI_DA.sdt} {...lf.o(loi, 'phone')}
               value={lh.phone} onChange={(e) => sua(setLh)({ ...lh, phone: e.target.value })} placeholder={t('Ví dụ: 0901 234 567')} />
           </Truong>
+          {HIEN_PH && <>{/* L42 (chủ SP 07/12): tạm ẩn ô PH — dữ liệu cũ giữ, không gửi (chỉ gửi ô đã đổi). */}
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
             <Truong nhan={dichChu(NHAN_LIEN_HE.parentName)} tuyChon>
               <input className="field w-full" maxLength={LIEN_HE_TOI_DA.parentName} autoComplete="off"
@@ -577,7 +578,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
           <Truong nhan={dichChu(NHAN_LIEN_HE.parentPhone)} tuyChon loi={lf.loiCua(loi, 'parentPhone')}>
             <input className="field w-full tabular-nums" type="tel" inputMode="tel" autoComplete="off" maxLength={LIEN_HE_TOI_DA.sdt} {...lf.o(loi, 'parentPhone')}
               value={lh.parentPhone} onChange={(e) => sua(setLh)({ ...lh, parentPhone: e.target.value })} placeholder={t('Ví dụ: 0912 345 678')} />
-          </Truong>
+          </Truong></>}
         </Khoi>
       )}
       {cycle ? (

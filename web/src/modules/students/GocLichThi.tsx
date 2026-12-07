@@ -61,7 +61,7 @@ const HOAN_TAC_MS = 10_000;
 /** Đoạn lọc trạng thái thi ([XM-1], lời 37). */
 const LOC_THI: { key: LocThi | null; nhan: () => string }[] = [
   { key: null, nhan: () => t('Tất cả') }, { key: 'chua-chot', nhan: () => t('Chưa chốt ngày') }, { key: 'da-chot', nhan: () => t('Đã chốt') },
-  { key: 'cho-kq', nhan: () => t('Chờ KQ') }, { key: 'co-kq', nhan: () => t('Có KQ') },
+  { key: 'cho-kq', nhan: () => t('Thi thật xong · chờ KQ') }, { key: 'co-kq', nhan: () => t('Có KQ') },
 ];
 
 /** Hợp dữ liệu mới tải với hàng đang hiện: giữ việc làm tại chỗ (`tt`, `doiSang`) — em vừa dời tháng ra khỏi khoảng đang xem vẫn ở lại tới khi rời trang. */

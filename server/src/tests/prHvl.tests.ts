@@ -193,7 +193,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
     const ct = caseLop.chiTietCaseMo(mo);
     assert(mo.length >= 10 && ct.size === mo.length, `Case mở ${mo.length}, chi tiết ${ct.size}`);
     let soSos = 0;
-    for (const c of mo.slice(0, 25)) {
+    for (const c of mo.slice(0, 45)) {   // L46: Case MT3 seed thành Case tạm → Case SOS FT đầu ở vị trí 35, mẫu 45 để có Case SOS
       const x = ct.get(c.id);
       const dt = casesMod.caseDetail(P.admin, c.id);
       eq(x.viecTiep, dt.viecTiep, `viecTiep Case ${c.id}`);
@@ -204,6 +204,25 @@ export async function runPrHvlTests(t: YThucTestKit) {
       if (dt.tenSos && c.topic) { soSos++; eq(x.tieuDe, d.tenCaseSos(dt.tenSos), `tên SOS Case ${c.id}`); }
     }
     assert(soSos > 0, 'Phải có Case SOS Fast Track trong mẫu');
+  });
+
+  check('CASE-40 · số MT trên tên Case SOS: mốc đạt ở lượt sau KHÔNG đổi [MT…] — chiTietCaseMo, caseDetail, thẻ Case cùng một số (`mtTenCase`)', () => {
+    const c = moTatCa().find((x: any) => x.topic && casesMod.caseDetail(P.admin, x.id).tenSos);
+    assert(c, 'cần Case SOS Fast Track đang mở');
+    const goc = casesMod.caseDetail(P.admin, c.id).tenSos.mt as number;
+    assert(goc > 0, 'Case phải có số MT');
+    const id = Number(conn.prepare(`INSERT INTO case_milestones (case_id, kind, attempt_no, occurred_on, created_at) VALUES (?, 'passed', ?, ?, ?)`)
+      .run(c.id, goc + 1, TODAY, TODAY).lastInsertRowid);
+    try {
+      const dt = casesMod.caseDetail(P.admin, c.id);
+      eq(dt.tenSos.mt, goc, 'caseDetail');
+      eq(caseLop.chiTietCaseMo([c]).get(c.id).tieuDe, d.tenCaseSos(dt.tenSos), 'chiTietCaseMo');
+      const the: any[] = [];
+      const tim = (o: any): void => { if (Array.isArray(o)) o.forEach(tim); else if (o && typeof o === 'object') { if (o.id === c.id && 'tenSos' in o) the.push(o); Object.values(o).forEach(tim); } };
+      tim(casesMod.skillSupportBoard(P.admin, c.studentId));
+      assert(the.length > 0, 'thẻ Case phải có trong bảng HV');
+      for (const x of the) eq(x.tenSos.mt, goc, 'thẻ Case');
+    } finally { conn.prepare('DELETE FROM case_milestones WHERE id = ?').run(id); }
   });
 
   check('PR-HVL (2) · số câu SQL của chiTietCaseMo cố định: 3 Case và mọi Case mở cùng số câu (một câu mỗi bảng theo lô)', () => {

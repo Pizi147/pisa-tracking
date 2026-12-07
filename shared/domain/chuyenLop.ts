@@ -110,8 +110,11 @@ export function hanBanGiaoLenh(o: { nguonFt: boolean; boiCanh: string; tuanFinal
 
 /** Mọi hướng có phiếu bàn giao trừ Dừng học hẳn (Q16). */
 export const coPhieu = (h: HuongLenh): boolean => h !== 'dung_hoc' && h !== 'bao_luu';   // N128 ①: bảo lưu / tạm dừng không lớp đích → không bàn giao
-/** Cùng luật `coPhieu` ở SQL — mọi câu đọc phiếu / việc Bàn giao dùng chung. */
-export const CO_PHIEU_SQL = (l: string) => `${l}.huong NOT IN ('dung_hoc', 'bao_luu')`;
+/**
+ * Cùng luật `coPhieu` ở SQL — mọi câu đọc phiếu / việc Bàn giao dùng chung. N153 ② (chủ SP 07/12): + có hạn bàn giao — lệnh tắt "Tạo Bàn giao" lưu hạn rỗng
+ * (như lệnh cũ trước OV-13l): không phiếu, không việc Bàn giao GVCN / môn. Ở JS: `coPhieu(huong) && !!han_gvcn`.
+ */
+export const CO_PHIEU_SQL = (l: string) => `${l}.huong NOT IN ('dung_hoc', 'bao_luu') AND ${l}.han_gvcn IS NOT NULL`;
 /**
  * Phiếu bàn giao chuyển lớp CÒN LÀ VIỆC (chưa xác nhận) — MỘT biểu thức SQL cho thẻ "Bàn giao quá hạn" (`duyet/loaiYeuCau.ts`) và quyền xem GV cũ (N68,
  * `permissions.ts`). Lệnh cũ không có phiếu (trước OV-13l: `han_gvcn` NULL — không sinh việc, không ai xác nhận) KHÔNG tính: không mở quyền xem vô hạn.

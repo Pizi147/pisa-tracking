@@ -6,6 +6,7 @@ export async function runPrDinhDangTests(t: any) {
   const { check, assert, conn } = t;
   const c: any = await import('../../../shared/domain/chuDinhDang.ts');
   const { notify } = await import('../platform/audit.ts');
+  const d: any = await import('../../../shared/domain/index.ts');
   console.log('\nN126 ② · Mô tả / Kết quả có định dạng');
   const lai = (s: string) => c.phanTichChu(s).map((k: any) => (k.k === 'dong' ? c.kyHieuDoan(k.doan) : k.muc.map((m: any) => `- ${c.kyHieuDoan(m)}`).join('\n'))).join('\n');
 
@@ -33,5 +34,21 @@ export async function runPrDinhDangTests(t: any) {
       const b = (conn.prepare(`SELECT body FROM notifications WHERE dedup_key = 'n126-2-thu'`).get() as any).body;
       assert(b === 'Đã báo PH:\n• hẹn thứ Sáu', `thân tin còn ký hiệu: ${JSON.stringify(b)}`);
     } finally { conn.exec('ROLLBACK'); }
+  });
+  check('N156-1 · chuỗi lạ: thẻ <script> / HTML là CHỮ (không phần tử), ký hiệu không đóng giữ nguyên', () => {
+    const ks = c.phanTichChu('<script>alert(1)</script> **x** <b onclick=y>z</b>');
+    const d = ks[0].doan;
+    assert(ks.length === 1 && d[0].k === 'chu' && d[0].chu === '<script>alert(1)</script> ' && d[1].k === 'b' && d[2].chu === ' <b onclick=y>z</b>', JSON.stringify(ks));
+    assert(c.chuTron('**a** <script>') === 'a <script>', 'chữ trơn giữ nguyên chữ thẻ');
+    assert(c.chuTron('5*3 = 15 · a ** b') === '5*3 = 15 · a ** b', 'ký hiệu lẻ = chữ');
+  });
+  check('N156-2 · mô tả Trao đổi với PH tự sinh: danh sách, nhãn đậm, nhấn nghiêng; chữ trơn sạch ký hiệu', () => {
+    const mt = d.dsNoiDung(d.noiDungBaoPh({ ketQua: '2/4 môn đạt', monTruot: ['G+V', 'P'], nguyenNhan: [], boTro: 'Bổ trợ 2 buổi/tuần' }));
+    const ks = c.phanTichChu(mt);
+    assert(ks.length === 1 && ks[0].k === 'ds' && ks[0].muc.length === 4 && ks[0].muc.every((m: any) => m[0].k === 'b'), `4 gạch đầu dòng nhãn đậm: ${mt}`);
+    assert(ks[0].muc[2].some((x: any) => x.k === 'i') && ks[0].muc[3].some((x: any) => x.k === 'i'), 'GVBM chưa xác nhận + khả năng học lại in nghiêng');
+    const tron = c.chuTron(mt);
+    assert(!/[*_]/.test(tron) && tron.startsWith('• Thực trạng kết quả học tập: 2/4 môn đạt'), tron);
+    assert(d.dsNoiDung(['Chữ cũ trơn']) === '- Chữ cũ trơn', 'bản chụp cũ chữ trơn vẫn thành một mục');
   });
 }

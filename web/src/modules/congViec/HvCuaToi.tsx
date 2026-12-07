@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { NhanLich, lopBadgeHan } from '../../ui/Nhan.tsx';
+import { NhanSauThi } from '../students/HopGiaHan.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
 import { IconGap } from '../../ui/BieuTuong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -52,12 +53,17 @@ const xepHanNull = (a: WorkItem | undefined, b: WorkItem | undefined) => (a && b
 function tinhTrangCua(e: EmTvv, homNay: string) {
   const thi = e.thi && 'ngay' in e.thi && e.thi.ngay.slice(0, 7) === homNay.slice(0, 7) ? e.thi.ngay : null;
   if (e.sos) return <ChipSos muc={e.sos} hienKyNang={false} tinh />;
-  if (e.choKq) return <NhanLich loai="da-thi">{t('Đã thi · chờ KQ')}</NhanLich>;
+  if (e.choKq) return <NhanSauThi s={{ giaiDoan: 'da_thi_cho_kq', quaHan: false }} />;   // N153: cùng badge mọi nơi
   if (thi) return <NhanLich loai="co">{t('Thi {ngay}', { ngay: ngay(thi) })}</NhanLich>;
   return null;
 }
 
-const COT = 'grid grid-cols-[minmax(0,1fr)_auto_44px] items-center gap-x-3 px-4';
+/* THẲNG CỘT (chủ SP 08/12): MỘT lưới cho cả bảng (tiêu đề, mọi nhóm lớp, "n HV khác") — dòng em là subgrid, cột Trạng thái rộng theo chip dài nhất của
+ * CẢ bảng, nên chip trạng thái thẳng mép trái mọi dòng (trước: `auto` mỗi dòng tự co → lệch tới 60 px). */
+// Rãnh cuối = cột Việc 32 / 44 px (N153) + 16 px đệm phải của dòng (dòng subgrid có px-4 — đệm nằm TRONG rãnh mép).
+const LUOI = 'grid grid-cols-[minmax(0,1fr)_max-content_48px] gap-x-2 sm:grid-cols-[minmax(0,1fr)_max-content_60px] sm:gap-x-3';
+const LUOI_CON = 'col-span-full grid grid-cols-subgrid';
+const COT = `${LUOI_CON} items-center px-4`;
 
 /**
  * HV CỦA TÔI — khung phải trang Công việc của TVV khi chưa chọn việc (GD-8; NHẸ HƠN PR-2a mockup v23 ③ vòng 3: NHÓM THEO LỚP).
@@ -101,25 +107,25 @@ export function HvCuaToi({ em, viec, onMo, dangTai, loi }: {
       {loi ? <div className="p-4">{loi}</div>
         : dangTai ? <div className="p-4"><Skeleton rows={5} /></div>
           : !em?.length ? <p className="m-0 px-4 py-6 text-[14px] text-dim">{t('Chưa có học viên nào do bạn phụ trách.')}</p>
-            : <>
-              {khop && !khop.length ? <p className="m-0 px-4 py-5 text-[14px] text-dim">{t('Không thấy HV nào khớp.')}</p>
+            : <div className={LUOI}>
+              {khop && !khop.length ? <p className="col-span-full m-0 px-4 py-5 text-[14px] text-dim">{t('Không thấy HV nào khớp.')}</p>
                 : <>
                   <div className={`${COT} min-h-[30px] border-b text-xs font-semibold text-faint`} style={{ borderColor: 'var(--line)' }} aria-hidden>
-                    <span>{t('Học viên')}</span><span>{t('Trạng thái')}</span><span className="text-right">{t('Việc')}</span>
+                    <span>{t('Học viên')}</span><span>{t('Trạng thái')}</span><span className="justify-self-end whitespace-nowrap pr-1">{t('Việc')}</span>
                   </div>
                   <NhomLop ds={chinh} siSo={siSo} homNay={homNay} onMo={onMo} />
                 </>}
               {khac.length > 0 && (
                 <>
                   <button type="button" aria-expanded={moKhac} onClick={() => setMoKhac((x) => !x)}
-                    className="flex min-h-[44px] w-full appearance-none items-center gap-2 border-0 border-t bg-transparent px-4 text-left text-sm font-semibold text-dim hover:text-[color:var(--text)]"
+                    className="col-span-full flex min-h-[44px] w-full appearance-none items-center gap-2 border-0 border-t bg-transparent px-4 text-left text-sm font-semibold text-dim hover:text-[color:var(--text)]"
                     style={{ borderColor: 'var(--line-strong)' }}>
                     <IconGap mo={moKhac} />{t('{n} HV khác', { n: khac.length })}
                   </button>
-                  {moKhac && <div className="border-t" style={{ borderColor: 'var(--line)' }}><NhomLop ds={khac} siSo={siSo} homNay={homNay} onMo={onMo} nhat /></div>}
+                  {moKhac && <div className={`${LUOI_CON} border-t`} style={{ borderColor: 'var(--line)' }}><NhomLop ds={khac} siSo={siSo} homNay={homNay} onMo={onMo} nhat /></div>}
                 </>
               )}
-            </>}
+            </div>}
     </section>
   );
 }
@@ -134,14 +140,14 @@ function NhomLop({ ds, siSo, homNay, onMo, nhat = false }: {
     (nhom.get(l.id) ?? nhom.set(l.id, { id: l.id, ma: l.ma, em: [] }).get(l.id)!).em.push(d);
   }
   return (
-    <ul className="m-0 list-none p-0">
+    <ul className={`${LUOI_CON} m-0 list-none p-0`}>
       {[...nhom.values()].map((g, gi) => (
-        <li key={g.id} className={gi ? 'border-t' : ''} style={{ borderColor: 'var(--line-strong)' }}>
-          <div className="flex min-h-[34px] items-center gap-1.5 bg-[color:var(--surface-2)] px-4 text-[13px]">
+        <li key={g.id} className={`${LUOI_CON} ${gi ? 'border-t' : ''}`} style={{ borderColor: 'var(--line-strong)' }}>
+          <div className="col-span-full flex min-h-[34px] items-center gap-1.5 bg-[color:var(--surface-2)] px-4 text-[13px]">
             {g.id ? <Link to={`/hoc-vien/lop/${g.id}`} className="font-bold !text-[color:var(--text)] no-underline hover:underline">{g.ma}</Link> : <b>{g.ma}</b>}
             <span className="text-dim">· {t('{n} HV', { n: siSo.get(g.id) ?? g.em.length })}</span>
           </div>
-          <ul className="m-0 list-none p-0">{g.em.map((d) => <DongEm key={d.em.id} d={d} homNay={homNay} onMo={onMo} nhat={nhat} />)}</ul>
+          <ul className={`${LUOI_CON} m-0 list-none p-0`}>{g.em.map((d) => <DongEm key={d.em.id} d={d} homNay={homNay} onMo={onMo} nhat={nhat} />)}</ul>
         </li>
       ))}
     </ul>
