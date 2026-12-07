@@ -23,7 +23,7 @@ export async function runPrQuyenL1L6Tests(t: any) {
   const yc: any = await import('../duyet/yeuCau.ts');
   const { voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
-  const doc = (rel: string) => fs.readFileSync(path.join(import.meta.dirname, '../../..', rel), 'utf8');
+  const doc = (rel: string) => fs.readFileSync(path.join(import.meta.dirname, '../../../..', rel), 'utf8');
   let seq = 0;
   const taiKhoan = (role: string) => loadPrincipal(accounts.createAccount(P.admin, {
     email: `quyen.${role}.${++seq}${accounts.EMAIL_SUFFIX}`, password: `matkhau-quyen-${role}`, fullName: `QUYEN ${role} ${seq}`, roles: [{ role, branches: ['MB'] }],
