@@ -1,6 +1,6 @@
 # Bàn giao — session code-v34 (Opus 5.5 · high)
 
-Cập nhật: 07/12 — mốc 2 (PR-A commit, chờ lượt check; PR-B code + test lẻ xong). Worktree `.claude/worktrees/mockup-v34-cv-d24b7d`, nhánh gốc `claude/code-v34-cv-ee916c`.
+Cập nhật: 07/12 tối — mốc 3 (PR-A #2696 nháp, PTA check + merge; PR-B #2701 nháp, base PR-A; tiếp PR-C). Worktree `.claude/worktrees/mockup-v34-cv-d24b7d`, nhánh gốc `claude/code-v34-cv-ee916c`.
 Nguồn: `plan.md` N141 · N142 · XM-10 / XM-1 / XM-2 · mockup `thiet-ke/v34/cong-viec-tra-cuu.html` + `-ghi-chu.md` (mục 3 thao tác, 5 compute, 8 Lưu trữ) · đề bài B1 B3 F06–F08.
 
 ## Chia PR (máy chủ trước, rồi một màn một PR — xếp chồng)
@@ -17,10 +17,10 @@ Nguồn: `plan.md` N141 · N142 · XM-10 / XM-1 / XM-2 · mockup `thiet-ke/v34/c
 - "Vừa xong 7 ngày": `vuaXongCuaToi` (`server/src/phanTich/viecDaXong.ts` ~291) = `viecXongCn` + Kết quả PA + Chấm + Việc tay; web `VuaXong` trong `DanhSachViec.tsx` ~285.
 
 ## Trạng thái
-- PR-A: nhánh `claude/v34-nguoi-may-chu` commit `787fbbd6d`, test lẻ prV34Nguoi + tocDo đạt; CHỜ lượt `npm run check` (đã xin PTA) → push + PR.
+- PR-A #2696 (nháp): nhánh `claude/v34-nguoi-may-chu` `787fbbd6d`; PTA chạy check theo hàng + merge.
   Số đo: QL `/my-work?nguoi=7` 46 câu · 560 dòng → 45 · 586; `/my-work/nguoi-chon` 58–59 câu.
 - PR-B: nhánh `claude/v34-da-xong-may-chu` (chồng PR-A): `viecXongCua(x, {tu, den})` (vuaXong dùng lại) + `daXongCua` + route `GET /my-work/da-xong`;
-  test `prV34DaXong` (N142-1…5) đạt; đang đo tocDo.
+  PR-B #2701 (nháp, base PR-A): `prV34DaXong` đạt · tocDo 93/93 đạt (da-xong 21–23 câu · 170–406 dòng). XM-2 nêu trong mô tả + đã nhắn PTA.
 - Quyết định đã làm (ghi vào mô tả PR): CX / Admin không bộ chọn (đường cũ) · Lead TVV không còn xem GV · Head xem TVV 403 ·
   Lưu trữ trống Từ = từ 2025-01-01 · chân "cũ hơn 30 ngày" KHÔNG ghi số n (compute) [XM] · `vua-xong` giữ tới PR-C (web còn gọi).
 - [XM] XM-2 "phụ trách LÚC XONG mở lại được": các luồng mở lại kiểm người phụ trách HIỆN NAY; không có cột người xong → hỏi PTA khi mở PR-B.
