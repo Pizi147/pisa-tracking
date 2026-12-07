@@ -132,7 +132,8 @@ function moTaTuDong(ids: readonly number[], kind: string): string {
   const theoId = new Map((db().prepare(`SELECT id, ten, description, category FROM violations WHERE id IN (${DS_JSON})`).all(JSON.stringify(ids)) as any[])
     .map((r) => [r.id as number, tachTenMoTa(r.ten, r.description, r.category).ten]));
   const ten = [...new Set(ids.map((id) => theoId.get(id)).filter(Boolean))].join(', ');
-  return [nhanLoaiXuLy(kind), ten].filter(Boolean).join(' · ').slice(0, MO_TA_TOI_DA);
+  /* N156: bậc **đậm** (ký hiệu nhẹ `chuDinhDang`; web hiện đậm, chữ trơn bỏ dấu). */
+  return [`**${nhanLoaiXuLy(kind)}**`, ten].filter(Boolean).join(' · ').slice(0, MO_TA_TOI_DA);
 }
 
 // ---------------------------------------------------------------- Ghi nhận (V4-1, V4-2, V4-6)

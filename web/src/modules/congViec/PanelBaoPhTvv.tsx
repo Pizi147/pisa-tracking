@@ -248,7 +248,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const dsVp = v.boiCanh.viPham.length > 0 ? <DsViPhamBaoPh viPham={v.boiCanh.viPham} mo={dsMo} coTheTraLai={traLaiDuoc && !caLanMo} hn={hn}
     onTraLai={(vid, lyDo) => traLai({ violationId: vid }, lyDo)} /> : null;
   /* PTA rà #2428: bối cảnh máy điền (nội dung nguồn · ghi chú GVCN) là "Mô tả việc con" mặc định — không khối Máy điền sẵn riêng. */
-  const moTaMd = moi ? [v.nguonTvv ? v.boiCanh.noiDung : null, v.tinhHinhId == null && !laMeeting && v.boiCanh.ghiChu ? `GVCN: ${v.boiCanh.ghiChu}` : null].filter(Boolean).join('\n') || null : null;
+  const moTaMd = moi ? [v.nguonTvv ? v.boiCanh.noiDung : null, v.tinhHinhId == null && !laMeeting && v.boiCanh.ghiChu ? `**GVCN:** ${v.boiCanh.ghiChu}` : null].filter(Boolean).join('\n') || null : null;
   /* PTA rà #2428: việc con kiểu mới — phụ huynh gọn một dòng ngay dưới Mô tả việc con. N126 ⑱ (chủ SP): bỏ nút / icon gọi PH — số là chữ. */
   /* Chủ SP 03/12: việc con SOS không dòng Phụ huynh / SĐT (hồ sơ HV vẫn có). */
   const conSos = !!gv.g?.viecChinh;

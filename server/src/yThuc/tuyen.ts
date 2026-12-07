@@ -249,7 +249,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
     const vp = ds(m.vp).sort((a, b) => a.ngay.localeCompare(b.ngay) || a.id - b.id);
     const nguoiGhi = [...new Set(vp.map((v) => v.boi as number))];
     t.buoc.push(buoc({ khoa: 'ghi', ten: `GV ghi ${vp.length} vi phạm`, trangThai: 'xong', nguoi: tenGop(vp.map((v) => v.boiTen)), ngay: vp.at(-1)?.ngay ?? null, ids: nguoiGhi,
-      nd: vp.map((v) => `${v.ngay} · ${v.ten}${v.boiTen ? ` · ${v.boiTen}` : ''}`).join('\n') || null }));
+      nd: vp.map((v) => `- ${v.ngay} · **${v.ten}**${v.boiTen ? ` · ${v.boiTen}` : ''}`).join('\n') || null }));   // N156: danh sách, tên vi phạm đậm
     const nhan = nhanLoaiXuLy(m.kind, m.custom_name);
     const the = ds(m.the).sort((a, b) => a.id - b.id);
     const de = the.filter((y) => y.loai === 'y_thuc').at(-1);
@@ -284,7 +284,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
     for (const r of ds(m.tl).sort((a, b) => String(a.luc).localeCompare(String(b.luc)))) {
       const ten = r.vp ? 'Vi phạm bị trả lại' : 'Lần xử lý bị trả lại';
       const ids2 = [r.tra, r.nhan, r.xongBoi].filter(Boolean) as number[];
-      const nd = [`${r.traTen ?? 'TVV'} trả lại: ${r.lyDo}`, r.traLoi ? `Trả lời: ${r.traLoi}` : null].filter(Boolean).join('\n');
+      const nd = [`**${r.traTen ?? 'TVV'} trả lại:** ${r.lyDo}`, r.traLoi ? `**Trả lời:** ${r.traLoi}` : null].filter(Boolean).join('\n');   // N156: nhãn đậm
       const viec: ViecBuoc = { loai: 'tra_lai', id: r.id };
       /* PTA rà #2231 P2-4: lần xử lý đã thu hồi / bị từ chối → yêu cầu còn mở không phải bước đang ở (đóng theo đường sẵn có). */
       const heThongRut = r.tt === 'rut' && !r.xongBoi;
@@ -432,8 +432,8 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         const b = t.buoc.at(-1)!;
         /* LOI-4 (chủ SP 28/11): "Nội dung gửi" (ghi chú GVCN) — ai xem được Ý thức em thì xem (`ndYt`); dòng Phụ huynh (`ndEm`) theo `xemLienHePh` (dưới). */
         b.nd = null;
-        b.ndYt = x.note?.trim() ? `Nội dung gửi: ${x.note.trim()}` : null;
-        b.ndEm = ph ? `Phụ huynh: ${ph}` : null;
+        b.ndYt = x.note?.trim() ? `**Nội dung gửi:** ${x.note.trim()}` : null;   // N156: nhãn đậm
+        b.ndEm = ph ? `**Phụ huynh:** ${ph}` : null;
         /* Chủ SP 27/11 (P1): người đang giữ phần Xếp lịch họp CÒN MỞ của em (BPXL) đọc PH của bước (ghi chú GVCN thì không — `ndYt`) — cùng luật `xemMeeting` boiCanh. */
         const kp2 = [`${khoa}:xep_lich`, `${khoa}:ket_qua`];
         b.docEm = (p) => xemLienHePh(p, { id: t.em!.id, tvv: t.tvv, cn: t.cn },
@@ -467,7 +467,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         /* CV-M1 (PTA 02/12): vai trên tên bước = vai người giữ theo luật phần (N58: Xếp lịch BPXL → TVV → Head · Kết quả GĐCN → CX → Head). */
         const giu = { ...giu0, vaiTen: luat ? ('vai' in luat ? TEN_VAI_PHAN[luat.vai] ?? luat.vai : luat.ten) : laTvv ? 'TVV' : 'Head' };
         const kp = `${khoa}:${ph}`;
-        const nd = r ? [r.ngayGio ? `Họp ${r.ngayGio}` : null, r.kq].filter(Boolean).join('\n') || null : null;
+        const nd = r ? [r.ngayGio ? `**Họp ${r.ngayGio}**` : null, r.kq].filter(Boolean).join('\n') || null : null;   // N156: mốc họp đậm
         if (!r) {
           if (x.status === 'pending') t.buoc.push(buoc({ khoa: kp, ten: tenP, trangThai: 'cho', chiTiet: 'chờ GVCN xác nhận', ...giu, cha: khoa }));
           continue;

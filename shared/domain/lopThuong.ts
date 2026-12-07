@@ -76,16 +76,20 @@ export function nhanKetQuaThuong(r: {
 
 /**
  * 4 nội dung Trao đổi với PH về kết quả Test (quy định mục II.1): kết quả · môn khó khăn · nguyên nhân (Mô tả Xác nhận Case;
- * chưa có → "GVBM chưa xác nhận") · phương án hỗ trợ + khả năng phải học lại.
+ * chưa có → "GVBM chưa xác nhận") · phương án hỗ trợ + khả năng phải học lại. N156 (chủ SP 08/12): mỗi phần một dòng ký hiệu nhẹ (`chuDinhDang` —
+ * nhãn **đậm**, nhấn *nghiêng*); Mô tả việc ghép thành danh sách (`dsNoiDung`), chỗ chữ trơn dùng `chuTron`.
  */
 export function noiDungBaoPh(x: { ketQua: string; monTruot: string[]; nguyenNhan: string[]; boTro: string }): [string, string, string, string] {
   return [
-    t('Thực trạng kết quả học tập: {ketQua}', { ketQua: x.ketQua }),
-    t('Kỹ năng đang gặp khó khăn: {x}', { x: x.monTruot.join(', ') || '—' }),
-    t('Nguyên nhân / đánh giá ban đầu của giáo viên: {x}', { x: x.nguyenNhan.filter(Boolean).join(' · ') || t('GVBM chưa xác nhận') }),
-    t('Phương án hỗ trợ: {boTro}. Khả năng phải học lại level nếu không pass bài Final Test.', { boTro: x.boTro }),
+    t('**Thực trạng kết quả học tập:** {ketQua}', { ketQua: x.ketQua }),
+    t('**Kỹ năng đang gặp khó khăn:** {x}', { x: x.monTruot.join(', ') || '—' }),
+    t('**Nguyên nhân / đánh giá ban đầu của giáo viên:** {x}', { x: x.nguyenNhan.filter(Boolean).join(' · ') || `*${t('GVBM chưa xác nhận')}*` }),
+    t('**Phương án hỗ trợ:** {boTro}. *Khả năng phải học lại level nếu không pass bài Final Test.*', { boTro: x.boTro }),
   ];
 }
+
+/** N156: các dòng nội dung → Mô tả dạng danh sách (`- ` mỗi dòng; bản chụp chữ trơn trước N156 cũng thành gạch đầu dòng). */
+export const dsNoiDung = (dong: readonly string[]) => dong.map((x) => `- ${x}`).join('\n');
 
 /** Chữ mốc PA bổ trợ: `đến Cuối khoá · W4 OCT` / `đến Cuối khoá · chưa có lịch`. */
 export function mocChuBoTro(followupDue: string | null, homNay: string): string {

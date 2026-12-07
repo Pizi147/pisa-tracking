@@ -183,7 +183,7 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
       if (m) assert(gv.xemGiaoViec(P.admin, 'meeting', m.id).meeting?.coPh === coPh, `${kind}: coPh phải ${coPh}`);
     }
     const web = nodeFs.readFileSync('web/src/modules/congViec/PanelMeeting.tsx', 'utf8');
-    assert(web.includes("t('Xếp lịch họp CX/GĐCN với HV sau Mock.')") && web.includes('coPh ?'), 'PanelMeeting: câu Xếp lịch / Kết quả phải theo coPh');
+    assert(web.includes("t('Xếp lịch họp CX/GĐCN với **HV** sau Mock.')") && web.includes('coPh ?'), 'PanelMeeting: câu Xếp lịch / Kết quả phải theo coPh');
   });
 
   check('CVM2b-11 · web Vừa xong (PTA chốt XM): cột Hạn dòng xong = NGÀY XONG (✓ một lần ở đầu tên — v34 b2) (dd/mm/yyyy, không chữ "Đã lưu"); tab hết việc mở vẫn có mục Vừa xong 7 ngày', () => {

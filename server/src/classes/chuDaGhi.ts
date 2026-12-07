@@ -2,7 +2,7 @@ import { DS_JSON, db } from '../db.ts';
 import { type Principal } from '../permissions.ts';
 import { badRequest, forbidden, isIsoDate } from '../util.ts';
 import { chonDot, docLop, napChung, quyenBc } from './baoCaoPh.ts';
-import { addDaysIso, dotTruoc, nhanDot, type ChuDaGhi, type ChuDaGhiEm, type DuLieuChuDaGhi } from '../../../shared/domain/index.ts';
+import { addDaysIso, chuTron, dotTruoc, nhanDot, type ChuDaGhi, type ChuDaGhiEm, type DuLieuChuDaGhi } from '../../../shared/domain/index.ts';
 
 /** Khoảng đọc tối đa — một đợt tháng / Progress + bàn giao cả khoá ngắn; chặn đọc cả lịch sử. */
 const TOI_DA_NGAY = 120;
@@ -46,7 +46,7 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
     if (!kn) { em(id).chung.push(x); return; }
     (em(id).kyNang[kn] ??= []).push(x);
   };
-  const gon = (s: unknown) => String(s ?? '').trim();
+  const gon = (s: unknown) => chuTron(String(s ?? '')).trim();   // N156: gợi ý chèn vào Báo cáo PH / Bàn giao là chữ trơn (mô tả máy ghi có ký hiệu đậm)
   const nguoi = (r: any) => ({ nguoiId: r.nguoi_id ?? null, nguoi: r.nguoi ?? null });
   const so = (x: number) => String(Number(x));
   /* Người ghi nhận xét: GV phụ trách S (nhận xét riêng) trước, rồi người chấm, rồi người nhập. */
