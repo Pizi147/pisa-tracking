@@ -11,12 +11,14 @@ export async function runPrChuyenLopSuaSaiTests(t: any) {
   const closeSys: any = await import('../cases/systemClose.ts');
   const banGiao: any = await import('../classes/banGiao.ts');
   const dai: any = await import('../classes/daiChuyenLop.ts');
+  const xbg: any = await import('../classes/xoaBanGiao.ts');
+  const rac: any = await import('../platform/khoiPhucRac.ts');
   const hl: any = await import('../students/hangLoat.ts');
   const yeuCau: any = await import('../duyet/yeuCau.ts');
   const { xepLopDich } = await import('../../../shared/domain/chuyenLop.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { demoToday } = await import('../demoConfig.ts');
-  const { TRAN_GHI_LO } = await import('./tocDoDuong.ts');
+  const { TRAN_GHI_LO, TRAN_XOA_BAN_GIAO } = await import('./tocDoDuong.ts');
   const { xoaNho, soCauSql, soDongSql } = await import('../platform/nguCanhRequest.ts');
   console.log('\n#8 CHUYỂN LỚP SỬA SAI · Huỷ một bấm · Hoàn tác "Ngay hôm nay" · bàn giao một phiếu · xếp lớp chuyển đến');
 
@@ -227,5 +229,43 @@ export async function runPrChuyenLopSuaSaiTests(t: any) {
     xoaNho();
     ra(undefined);   // lệnh mới không cờ → mặc định bật (như trước N153)
     assert(!!l().han_gvcn, 'mặc định bật');
+  }));
+
+  check('CLSS-N153 ③ · Xoá việc Bàn giao (chủ SP 07/12): chuyển lớp → lệnh chưa xác nhận về không phiếu, Hoàn tác (Thùng rác) trả lại; đổi GV → huỷ phiếu, khôi phục; chỉ Head / QT; sửa sau khi xoá → không khôi phục', () => thu(() => {
+    const ft = lop('MB FT 101');
+    const sid = emCua('MB FT 101');
+    lenh.raLenh(P.mbManager, { lopNguonId: ft, boiCanh: 'giua-khoa', tuanChung: llt.xemChuyenLop(P.mbManager, sid).tuanChon[1],
+      dongs: [lenh.dongTuBody({ studentId: sid, huong: 'chuyen_lop', toClassId: lop('MB FT 102'), lyDo: 'Thử' })] });
+    const l = () => one(`SELECT id, han_gvcn FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`, sid);
+    const viec = () => { xoaNho(); return banGiao.viecBanGiao(null, null, [ft]).filter((v: any) => v.emIds.includes(sid)).length; };
+    const han = l().han_gvcn;
+    assert(!!han && viec() > 0, 'có việc trước khi xoá');
+    const gv = loadPrincipal(one(`SELECT user_id id FROM teacher_assignments WHERE class_id = ? AND is_core = 0 AND status = 'active'`, ft).id);
+    assert(ma(() => xbg.xoaBanGiao(gv, 'ban_giao', ft)) === 403, 'GV không xoá được');
+    xoaNho(); let c0 = soCauSql();
+    const { thungRacId } = xbg.xoaBanGiao(P.mbManager, 'ban_giao', ft);
+    const cauXoa = soCauSql() - c0;
+    assert(l().han_gvcn === null && viec() === 0, `xoá → không phiếu, không việc: ${JSON.stringify(l())}`);
+    assert(ma(() => xbg.xoaBanGiao(P.mbManager, 'ban_giao', ft)) === 400, 'xoá lần hai → 400');
+    assert(ma(() => rac.khoiPhucRac(gv, thungRacId)) === 403, 'GV không khôi phục được');
+    xoaNho(); c0 = soCauSql();
+    rac.khoiPhucRac(P.mbManager, thungRacId);
+    const cauKp = soCauSql() - c0;
+    console.log(`    đo N153 ③: xoá ${cauXoa} câu · khôi phục ${cauKp} câu`);
+    assert(cauXoa <= TRAN_XOA_BAN_GIAO.xoa && cauKp <= TRAN_XOA_BAN_GIAO.khoiPhuc, `xoá ${cauXoa} · khôi phục ${cauKp} câu > trần`);
+    assert(l().han_gvcn === han && viec() > 0, `Hoàn tác → phiếu + việc trở lại: ${JSON.stringify(l())}`);
+    /* Xoá rồi bật lại "Tạo Bàn giao" ở quyết định → mục Thùng rác không ghi đè. */
+    const t2 = xbg.xoaBanGiao(P.admin, 'ban_giao', ft).thungRacId;
+    conn.prepare(`UPDATE lenh_chuyen_lop SET han_gvcn = ?, sua_luc = ? WHERE id = ?`).run(han, '2099-01-01', l().id);
+    assert(ma(() => rac.khoiPhucRac(P.mbManager, t2)) === 409, 'đã sửa sau khi xoá → 409');
+    /* Đổi GV: phiếu 'mo' → 'huy' → khôi phục 'mo'. */
+    const gvcn = one(`SELECT user_id id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active'`, ft).id;
+    const bgId = Number(conn.prepare(`INSERT INTO ban_giao_gv (class_id, nguoi_cu, nguoi_lam, hieu_luc, han, trang_thai, tao_luc, tao_boi) VALUES (?,?,?,?,?, 'mo', ?, ?)`)
+      .run(ft, gvcn, gvcn, '2026-09-14', '2026-09-20', '2026-09-14T00:00:00Z', 1).lastInsertRowid);
+    const tt = () => one('SELECT trang_thai FROM ban_giao_gv WHERE id = ?', bgId).trang_thai;
+    const t3 = xbg.xoaBanGiao(P.mbManager, 'ban_giao_gv', bgId).thungRacId;
+    assert(tt() === 'huy', 'đổi GV: xoá → huy');
+    rac.khoiPhucRac(P.mbManager, t3);
+    assert(tt() === 'mo', 'đổi GV: khôi phục → mo');
   }));
 }

@@ -121,7 +121,7 @@ export function PanelViec(p: PropsViec) {
       <HienLaiPanel.Provider value={dangXemCase ? xem.lui : null}>
         <XemCaseViec.Provider value={caseViec !== null ? () => xem.vao('case') : null}><MoCaseTaiCho.Provider value={(id) => xem.vao(`case-${id}`)}>
           <div ref={lopViec} hidden={dangXemCase}>
-            <BocThan k={khungCua(p.it)}><KhoiTheoDoiCase caseId={caseCuaViec(p.it)}><PanelMotViec {...p} /></KhoiTheoDoiCase></BocThan>
+            <BocThan k={khungCua(p.it)} onXoa={p.onDong}><KhoiTheoDoiCase caseId={caseCuaViec(p.it)}><PanelMotViec {...p} /></KhoiTheoDoiCase></BocThan>
           </div>
         </MoCaseTaiCho.Provider></XemCaseViec.Provider>
       </HienLaiPanel.Provider>
