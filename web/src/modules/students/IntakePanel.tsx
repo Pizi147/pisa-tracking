@@ -44,9 +44,9 @@ const RONG: Partial<Record<CotNhap, number>> = {
   /* #9: thêm cột Lộ trình 80 — Họ tên, Email, Dự kiến thi, Đã thi tới MT, Tuần bắt đầu, Trạng thái gọn lại để lưới FT vẫn vừa 1440 (không cuộn ngang). */
   /* TVV-THEM (PTA rà #2328): thêm cột TVV mà lưới FT vẫn vừa 1440 (vùng lưới 1399 px) — các cột gọn lại. */
   /* F09: + W1 · W2 · Grammar mà lưới FT vẫn vừa 1440 — tiêu đề đệm 6 px như ô nhập (`DEM_TH`), ô band 32 đệm 2 px (`BAND`), các cột chữ gọn lại. */
-  /* Chủ SP 08/12 (cân đối, tổng giữ 1396 px): Lộ trình 84 (không cắt "LT2"); Email 86, Grammar 68, Trạng thái 78. Ngày sinh giữ 172 (dưới đó cắt "dd/mm/yyyy"). */
-  fullName: 108, dob: 172, email: 86, baselineScore: 60, entryListening: 32, entryReading: 32, entryWriting1: 32, entryWriting2: 32, entryWriting: 32,
-  entrySpeaking: 32, entryGrammar: 68, target: 80, examDate: 80, daThiToiMt: 96, startWeek: 128, route: 84,   // OV-9: Target 80 cho "6.5 KCK"
+  /* Chủ SP 08/12 (cân đối, tổng giữ 1396 px): Lộ trình 84 (không cắt "LT2"); ô band 40 bằng nhau, đệm trong 4 px — "6.5" hiện trọn; bớt Email, Dự kiến thi, Đã thi tới MT, Họ tên. Ngày sinh giữ 172 (dưới đó cắt "dd/mm/yyyy"). */
+  fullName: 100, dob: 172, email: 70, baselineScore: 60, entryListening: 40, entryReading: 40, entryWriting1: 40, entryWriting2: 40, entryWriting: 40,
+  entrySpeaking: 40, entryGrammar: 68, target: 80, examDate: 68, daThiToiMt: 88, startWeek: 128, route: 84,   // OV-9: Target 80 cho "6.5 KCK"
 };
 const BAND = new Set<CotNhap>(['entryListening', 'entryReading', 'entryWriting1', 'entryWriting2', 'entryWriting', 'entrySpeaking']);
 const DEM_TH = '!px-1.5';
@@ -62,7 +62,7 @@ const GOI_Y_COT: Partial<Record<CotNhap, string>> = {
   route: t('Lộ trình của HV — mặc định theo lớp; đổi riêng từng HV. Lịch MT tạo theo lộ trình HV.'),
 };
 /** TVV-THEM (chủ SP 28/11): cột TVV không bắt buộc, sau cùng (trước Trạng thái) — như ô TVV của Sửa cả lớp. */
-const RONG_TVV = 132;
+const RONG_TVV = 128;
 const RONG_TRANG_THAI = 78;
 /** #9 (LO-TRINH-THEO-HV, chủ SP 11/11): lớp FT có cột Lộ trình từng em (LT1 · LT2 · RF; "Khác" mở ở Bước tiếp › Lộ trình mới). */
 const COT_LO_TRINH: CotLuoi = { key: 'route', nhan: 'Lộ trình' };
@@ -377,7 +377,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                                 toiDa={homNay} onChange={(v) => setCell(i, 'dob', v)} />
                             ) : (
                               <input
-                                className={`field${c.so ? ' text-right tabular-nums' : ''}${c.key === 'email' ? ' placeholder:font-bold placeholder:text-late' : ''}${vien}`}
+                                className={`field${BAND.has(c.key) ? ' !px-1 text-center tabular-nums' : c.so ? ' text-right tabular-nums' : ''}${c.key === 'email' ? ' placeholder:font-bold placeholder:text-late' : ''}${vien}`}
                                 value={String(r[c.key] ?? '')}
                                 type={c.key === 'email' ? 'email' : 'text'}
                                 inputMode={c.key === 'target' ? undefined : c.so ? 'decimal' : c.key === 'email' ? 'email' : undefined}

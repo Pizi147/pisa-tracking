@@ -14,7 +14,7 @@ const NganTongKet = lazyHop(() => import('../students/NganTongKet.tsx').then((x)
 type Dong = {
   studentId: number; ten: string; loTrinhId: number | null; roiSom: boolean; dauVao: number | null; target: number | null; soLuot: number;
   luotCuoi: { nhan: string; overall: number | null; l: number | null; r: number | null; w: number | null; w1?: number | null; w2?: number | null; s: number | null } | null; luotCuoiHuy?: string | null;
-  thiThat: { ovr: number | null; ngay: string | null; khongThi: boolean } | null; ketLuan: string | null; huongTiep: string | null; huongKhoa?: string;
+  thiThat: { ovr: number | null; l?: number | null; r?: number | null; w?: number | null; s?: number | null; ngay: string | null; khongThi: boolean } | null; ketLuan: string | null; huongTiep: string | null; huongKhoa?: string;
   giuaKhoa: { dat: number; tong: number; tyLe: number | null; huy: boolean } | null;
   cuoiKhoa: { dat: number; tong: number; tyLe: number | null; huy: boolean; dai?: string | null } | null;
 };
@@ -57,7 +57,7 @@ const So = ({ nhan, v, tone }: { nhan: string; v: number | undefined; tone?: 'da
 );
 
 /**
- * TAB "TỔNG KẾT" CỦA LỚP ĐÃ KẾT THÚC (PR-TK, TK-9; mockup bản 2) — đứng đầu và mặc định khi lớp đã kết thúc. FT: dải số theo THI THẬT; bảng MT cuối (lượt đại diện, Q2) +
+ * TAB "TỔNG KẾT" CỦA LỚP ĐÃ KẾT THÚC (PR-TK, TK-9; mockup bản 2) — đứng đầu và mặc định khi lớp đã kết thúc. FT: dải số theo THI THẬT; bảng Thi thật L · R · W · S · OVR (chủ SP 08/12 bỏ MT cuối) +
  * Thi thật + Hướng tiếp. Lớp thường: Giữa khoá · Cuối khoá · Kết luận khoá. Em rời lớp sớm: chữ nhạt, cuối bảng, kết quả "—". Bấm một em → ngăn Tổng kết của em đó.
  */
 export function TabTongKetLop({ classId }: { classId: number }) {
@@ -94,16 +94,15 @@ export function TabTongKetLop({ classId }: { classId: number }) {
             {/* ≥ sm: bảng (cuộn ngang TRONG khung) */}
             <div className="hidden table-scroll bang-dinh sm:block">
               {ft ? (
-                <table className="w-full min-w-[1000px] text-[13px]">
+                <table className="w-full min-w-[820px] text-[13px]">
                   <thead>
                     <tr className="text-[12px] text-slate-400" style={{ background: 'var(--surface-2)' }}>
-                      <th colSpan={3} /><th colSpan={7} className="border-b px-3 py-1.5 text-center font-semibold" style={{ borderColor: 'var(--line)' }}>{t('MT cuối')}</th>
-                      <th colSpan={2} className="border-b px-3 py-1.5 text-center font-semibold" style={{ borderColor: 'var(--line)' }}>{t('Thi thật')}</th><th />
+                      {/* Chủ SP 08/12 (PTA quyết, thay mockup bản 2): tổng kết so ĐIỂM THI — bỏ nhóm "MT cuối", nhóm Thi thật đủ L · R · W · S · OVR. */}
+                      <th colSpan={3} /><th colSpan={6} className="border-b px-3 py-1.5 text-center font-semibold" style={{ borderColor: 'var(--line)' }}>{t('Thi thật')}</th><th />
                     </tr>
                     <tr className="text-left text-[12px] text-slate-400" style={{ background: 'var(--surface-2)' }}>
                       <th className="px-3 py-2 font-semibold">{t('Học viên')}</th><th className="px-3 py-2 text-center font-semibold">{t('Đầu vào')}</th><th className="px-3 py-2 text-center font-semibold">Target</th>
-                      <th className="px-3 py-2 font-semibold">MT</th>
-                      {['L', 'R', 'W1', 'W2', 'S', 'OVR', 'OVR'].map((h, i) => <th key={i} className="px-3 py-2 text-center font-semibold">{h}</th>)}
+                      {['L', 'R', 'W', 'S', 'OVR'].map((h, i) => <th key={i} className="w-[60px] px-3 py-2 text-center font-semibold">{h}</th>)}
                       <th className="px-3 py-2 font-semibold">{t('Kết quả')}</th><th className="px-3 py-2 font-semibold">{t('Hướng tiếp')}</th>
                     </tr>
                   </thead>
@@ -114,12 +113,7 @@ export function TabTongKetLop({ classId }: { classId: number }) {
                         <tr key={d.studentId} onClick={() => mot(d)} className={`h-11 cursor-pointer border-t hover:bg-[color:var(--accent-soft)] ${d.roiSom ? 'hang-mo' : ''}`} style={{ borderColor: 'var(--line)' }}>
                           <td className="px-3">{ten(d)}</td>
                           <td className="px-3 text-center tabular-nums">{b1(d.dauVao)}</td><td className="px-3 text-center tabular-nums">{b1(d.target)}</td>
-                          <td className="whitespace-nowrap px-3 tabular-nums">
-                            {d.luotCuoi ? <>{dich(d.luotCuoi.nhan)} <span className="text-slate-500">· {t('{n} lượt', { n: d.soLuot })}</span></> : Gach}
-                            {d.luotCuoiHuy && <span className="ml-1.5 text-xs text-late">{t('đã huỷ')}</span>}
-                          </td>
-                          {/* Chủ SP 12/11: tách W1 · W2 như Tổng kết lộ trình (`diemW12` ở máy chủ). */}
-                          {[d.luotCuoi?.l, d.luotCuoi?.r, d.luotCuoi?.w1, d.luotCuoi?.w2, d.luotCuoi?.s, d.luotCuoi?.overall].map((v, i) => <td key={i} className="px-3 text-center tabular-nums">{b1(v)}</td>)}
+                          {[d.thiThat?.l, d.thiThat?.r, d.thiThat?.w, d.thiThat?.s].map((v, i) => <td key={i} className="px-3 text-center tabular-nums">{b1(v)}</td>)}
                           <td className="px-3 text-center font-semibold tabular-nums text-slate-100">{d.thiThat?.ovr != null && d.loTrinhId
                             /* TL-GV (v20, XM-3): bảng chỉ có OVR thi thật → OVR là ô hộp mở hộp tóm tắt 5 kỹ năng (GV nhiều tuần nhất · %). */
                             ? <OTuanDay kn="ovr" cycleId={d.loTrinhId} ten={d.ten} nhan={`OVR ${b1(d.thiThat.ovr)}`}>{b1(d.thiThat.ovr)}</OTuanDay> : b1(d.thiThat?.ovr)}</td>
@@ -157,16 +151,14 @@ export function TabTongKetLop({ classId }: { classId: number }) {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         {ten(d)}
-                        {ft && <div className="text-xs text-slate-500">Target <span className="tabular-nums">{b1(d.target)}</span>{d.luotCuoi && <> · {dich(d.luotCuoi.nhan)} · {t('{n} lượt', { n: d.soLuot })}</>}{d.luotCuoiHuy && <span className="text-late"> · {t('đã huỷ')}</span>}</div>}
+                        {ft && <div className="text-xs text-slate-500">Target <span className="tabular-nums">{b1(d.target)}</span></div>}
                       </div>
                       {ft ? (k ? <Nhan tone={k.tone}>{k.chu}</Nhan> : null) : (d.roiSom ? null : <Huong d={d} />)}
                     </div>
                     <dl className="m-0 mt-1.5 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 text-[13px]">
                       {ft ? (
                         <>
-                          <dt className="text-slate-500">{d.luotCuoi?.nhan ? dich(d.luotCuoi.nhan) : t('MT cuối')}</dt>
-                          <dd className="m-0 tabular-nums">{d.luotCuoi ? `L ${b1(d.luotCuoi.l)} · R ${b1(d.luotCuoi.r)} · W1 ${b1(d.luotCuoi.w1)} · W2 ${b1(d.luotCuoi.w2)} · S ${b1(d.luotCuoi.s)} · OVR ${b1(d.luotCuoi.overall)}` : '—'}</dd>
-                          <dt className="text-slate-500">{t('Thi thật')}</dt><dd className="m-0 tabular-nums">{d.thiThat?.ovr != null ? <>OVR {d.loTrinhId ? <OTuanDay kn="ovr" cycleId={d.loTrinhId} ten={d.ten} nhan={`OVR ${b1(d.thiThat.ovr)}`}>{b1(d.thiThat.ovr)}</OTuanDay> : b1(d.thiThat.ovr)}</> : '—'}</dd>
+                          <dt className="text-slate-500">{t('Thi thật')}</dt><dd className="m-0 tabular-nums">{d.thiThat?.ovr != null ? <>L {b1(d.thiThat.l)} · R {b1(d.thiThat.r)} · W {b1(d.thiThat.w)} · S {b1(d.thiThat.s)} · OVR {d.loTrinhId ? <OTuanDay kn="ovr" cycleId={d.loTrinhId} ten={d.ten} nhan={`OVR ${b1(d.thiThat.ovr)}`}>{b1(d.thiThat.ovr)}</OTuanDay> : b1(d.thiThat.ovr)}</> : '—'}</dd>
                           <dt className="text-slate-500">{t('Hướng tiếp')}</dt><dd className="m-0">{d.roiSom ? '—' : <Huong d={d} />}</dd>
                         </>
                       ) : (

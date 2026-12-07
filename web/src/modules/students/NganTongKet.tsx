@@ -5,7 +5,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { Nhan, type ToneNhan } from '../../ui/Nhan.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { NHAN_SAU_THI, chuGradeKyThi, diemW12, duongHoSoHocVien, hienTargetKck, ngay, tuanLich, type KetQuaKyThi } from '@shared/domain/index.ts';
+import { NHAN_SAU_THI, chuGradeKyThi, diemW12, duongHoSoHocVien, hienTargetKck, ngay, tenKyNang, tuanLich, type KetQuaKyThi } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { toneHuong } from './CacLoTrinh.tsx';
 import { OTuanDay } from '../../ui/TuanDayGv.tsx';
@@ -121,7 +121,7 @@ function BangLuot({ luot, ft, dauVao, thiThat }: { luot: Luot[]; ft: boolean; da
     <>
       {/* ≥ sm: bảng, cuộn ngang trong khung (không cuộn trang) */}
       <div className="hidden overflow-x-auto rounded-[10px] border sm:block" style={{ borderColor: 'var(--line)' }}>
-        <table className={`w-full min-w-[560px] text-[13px] [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap ${ft ? '' : '[&_td]:!px-2.5 [&_th]:!px-2.5'}`}>
+        <table className={`w-full min-w-[560px] text-[13px] [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap ${ft ? '' : '[&_td]:!px-2 [&_th]:!px-2 [&_td:first-child]:!pl-3 [&_th:first-child]:!pl-3 [&_td:last-child]:!pr-3 [&_th:last-child]:!pr-3'}`}>
           <thead>
             <tr className="text-left text-[12px] text-slate-400" style={{ background: 'var(--surface-2)' }}>
               <th className="px-3 py-2 font-semibold">{ft ? 'MT' : t('Bài')}</th><th className="px-3 py-2 font-semibold">{t('Lớp')}</th><th className="px-3 py-2 font-semibold">{t('Tuần')}</th>
@@ -158,7 +158,7 @@ function BangLuot({ luot, ft, dauVao, thiThat }: { luot: Luot[]; ft: boolean; da
                     </>
                   ) : (
                     <td className="px-3 py-1.5">{huy ? <span className="text-slate-500">—</span> : l.kyNang.map((k) => (
-                      <span key={k.k} className={`mr-1 inline-flex rounded px-1.5 text-[12px] font-semibold tabular-nums ${k.dat === false ? 'bg-bad-bg text-kq-duoi' : k.dat ? 'bg-doing-bg text-kq-bang' : 'bg-muted-bg text-slate-500'}`}>
+                      <span key={k.k} className={`mr-1 inline-flex last:mr-0 rounded px-1.5 text-[12px] font-semibold tabular-nums ${k.dat === false ? 'bg-bad-bg text-kq-duoi' : k.dat ? 'bg-doing-bg text-kq-bang' : 'bg-muted-bg text-slate-500'}`}>
                         {dich(k.nhan)} {k.diem ?? '—'}{k.tong ? `/${k.tong}` : ''}
                       </span>
                     ))}</td>
@@ -280,7 +280,8 @@ export function NganTongKet({ cycleId, onClose, onDoi }: { cycleId: number; onCl
         {loading && !data && <Skeleton rows={6} />}
         {data && kq && (
           <div className="space-y-3">
-            <div className={`grid gap-1.5 ${ft ? 'sm:grid-cols-[1fr_18px_1.5fr_18px_1fr]' : 'sm:grid-cols-[1.5fr_18px_1fr]'}`}>
+            {/* Chủ SP 08/12 (PTA rà): thẻ Thi thật nhận phần rộng để L · R · W · S · Sửa một hàng; Đích / Hướng tiếp ôm nội dung. */}
+            <div className={`grid gap-1.5 ${ft ? 'sm:grid-cols-[auto_18px_1fr_18px_minmax(120px,auto)]' : 'sm:grid-cols-[1.5fr_18px_1fr]'}`}>
               {kq.loai === 'ft' ? (
                 <>
                   <O nho={t('Đích')}>
@@ -292,7 +293,7 @@ export function NganTongKet({ cycleId, onClose, onDoi }: { cycleId: number; onCl
                     <O nho={`${t('Thi thật')}${kq.ngay ? ` · ${ngay(kq.ngay, homNay)}` : ''}`}>
                       <Lon em="OVR">{b1(kq.ovr)}</Lon>
                       {/* TL-GV (v20): điểm kỹ năng = ô hộp → hộp Tuần dạy (GV · số tuần · %). */}
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums text-slate-400">{(['l', 'r', 'w', 's'] as const).map((k) => (
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums text-slate-400 sm:flex-nowrap">{(['l', 'r', 'w', 's'] as const).map((k) => (
                         <span key={k} className="inline-flex items-center gap-1">{k.toUpperCase()}{kq[k] != null
                           ? <OTuanDay kn={k} cycleId={cycleId} ten={data.hocVien.ten} diem={kq} target={data.dich.target} nhan={`${k.toUpperCase()} ${b1(kq[k])}`}><span className="text-[14px] font-semibold text-slate-100">{b1(kq[k])}</span></OTuanDay>
                           : b1(kq[k])}</span>))}
@@ -355,7 +356,7 @@ export function NganTongKet({ cycleId, onClose, onDoi }: { cycleId: number; onCl
                 <ul className="m-0 list-none rounded-[10px] border p-0 text-[13px]" style={{ borderColor: 'var(--line)' }}>
                   {data.caseXong.map((c) => (
                     <li key={c.id} className="flex flex-wrap items-baseline gap-x-2 border-t px-3 py-2 first:border-t-0" style={{ borderColor: 'var(--line)' }}>
-                      <b className="text-slate-100">{c.ten}</b>
+                      <b className="text-slate-100">{tenKyNang(c.ten)}</b>
                       {c.mucSos ? <span className="tabular-nums text-slate-400">SOS {c.mucSos}</span> : null}
                       {c.dongLuc && <span className="tabular-nums text-slate-500">{ngay(c.dongLuc, homNay)}</span>}
                       {c.ketQua && <span className="min-w-0 text-slate-300">{c.ketQua}</span>}

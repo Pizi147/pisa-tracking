@@ -245,7 +245,7 @@ export function tongKetLop(p: Principal, classId: number) {
       const cuoi = luot.at(-1);
       return { ...goc, soLuot: luot.filter((x) => x.trangThai !== 'cancelled').length, luotCuoiHuy: cuoi?.trangThai === 'cancelled' ? cuoi.nhan : null,
         luotCuoi: dd ? { nhan: dd.nhan, overall: dd.overall, l: k('listening'), r: k('reading'), w: k('writing'), ...diemW12(k), s: k('speaking') } : null,
-        thiThat: b.ly_do === 'chuyen_lop' ? null : { ovr: b.thi_that_ovr as number | null, ngay: b.thi_that_ngay as string | null, khongThi: !!b.thi_that_khong_thi },
+        thiThat: b.ly_do === 'chuyen_lop' ? null : { ovr: b.thi_that_ovr as number | null, l: b.thi_that_l as number | null, r: b.thi_that_r as number | null, w: b.thi_that_w as number | null, s: b.thi_that_s as number | null, ngay: b.thi_that_ngay as string | null, khongThi: !!b.thi_that_khong_thi },
         ketLuan: (b.ly_do === 'chuyen_lop' ? null : b.ket_luan) as string | null,
         huongTiep: nhanHuong(b.huong_tiep), huongKhoa: b.huong_tiep as string, giuaKhoa: null, cuoiKhoa: null };
     }
