@@ -41,7 +41,7 @@ RÀ SOÁT 06/12 — đề bài `docs/superpowers/specs/2026-12-06-ra-soat/00-de-
 T4 → ⑦ ảnh PR2 → ⑥ PR-B check + PR-C ảnh → ③ PR3 → ⑦ PR1 check → ② #2694 → ④ #2703 → T1 → T2 / T3.
 
 ## Chờ chủ SP
-- Trả lời L33 (tệp LMS). #2700 đã duyệt + merge 07/12.
+- Duyệt ảnh L08 của T4 khi có PR.
 - (tuỳ) Nới phép kiểm YT4 để nhãn "Thư cảnh cáo" thay "Thư WL".
 
 ## Compact (chủ SP duyệt 07/12)
