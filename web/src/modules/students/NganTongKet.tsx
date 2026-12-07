@@ -5,7 +5,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { Nhan, type ToneNhan } from '../../ui/Nhan.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { NHAN_SAU_THI, chuGradeKyThi, diemW12, duongHoSoHocVien, hienTargetKck, luotDaiDien, ngay, tuanLich, type KetQuaKyThi } from '@shared/domain/index.ts';
+import { NHAN_SAU_THI, chuGradeKyThi, diemW12, duongHoSoHocVien, hienTargetKck, ngay, tuanLich, type KetQuaKyThi } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { toneHuong } from './CacLoTrinh.tsx';
 import { OTuanDay } from '../../ui/TuanDayGv.tsx';
@@ -104,12 +104,18 @@ function Chenh({ moi, cu, duoi }: { moi: number | null; cu: number | null; /** d
   return <span className={`${duoi ? 'block leading-tight' : 'ml-1'} text-[12px] font-semibold tabular-nums ${d > 0 ? 'text-kq-bang' : d < 0 ? 'text-kq-duoi' : 'text-slate-500'}`}>{d > 0 ? '+' : d < 0 ? '−' : '±'}{fmtBand(Math.abs(d))}</span>;
 }
 
-function BangLuot({ luot, ft, dauVao }: { luot: Luot[]; ft: boolean; dauVao: DauVao | null }) {
+/** Điểm thi thật IELTS (FT) — W một số (W gộp). */
+type ThiThat = { l: number | null; r: number | null; w: number | null; s: number | null; ovr: number | null; khongThi: boolean };
+
+function BangLuot({ luot, ft, dauVao, thiThat }: { luot: Luot[]; ft: boolean; dauVao: DauVao | null; thiThat: ThiThat | null }) {
   const tag = (l: Luot) => (l.trangThai === 'cancelled' ? t('đã huỷ') : l.huyPhan ? t('huỷ phần') : null);
-  /* Chủ SP 12/11: hàng cuối = MT cuối (cùng `luotDaiDien` với Tổng kết lớp) + tăng / giảm so đầu vào từng kỹ năng. Đầu vào W chỉ một số → so với W gộp của MT. */
-  const cuoi = ft ? luotDaiDien(luot.map((l) => ({ ...l, huy: l.trangThai === 'cancelled' }))) : null;
-  const dc = cuoi && !cuoi.huy ? diem5(cuoi) : null;
+  /* Chủ SP 08/12 (thay 12/11): hàng cuối = THI THẬT (kết quả quan trọng nhất), không lấy MT cuối; tăng / giảm so đầu vào từng kỹ năng.
+     Chưa có điểm thi → "—" + "chưa có điểm". Đầu vào W = W gộp (từ W1 + W2) → so với W thi thật. */
   const coDauVao = !!dauVao && Object.values(dauVao).some((v) => v !== null);
+  const tt = ft ? thiThat : null;
+  const coDiemThi = !!tt && [tt.l, tt.r, tt.w, tt.s, tt.ovr].some((v) => v !== null);
+  const hangThi = !!tt && (coDiemThi || coDauVao);
+  const chuThi = !tt || coDiemThi ? null : tt.khongThi ? t('Không thi') : t('chưa có điểm');
   const tdSo = 'whitespace-nowrap px-2 text-center tabular-nums';
   return (
     <>
@@ -160,14 +166,14 @@ function BangLuot({ luot, ft, dauVao }: { luot: Luot[]; ft: boolean; dauVao: Dau
                 </tr>
               );
             })}
-            {dc && cuoi && (
+            {hangThi && tt && (
               <tr className="border-t-2" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
-                <td className="whitespace-nowrap px-3 font-bold text-slate-100" colSpan={3}>{t('Tổng kết')} · {dich(cuoi.nhan)}{coDauVao && <span className="ml-1 font-normal text-slate-400">{t('so đầu vào')}</span>}</td>
-                <td className={`${tdSo} py-1.5`}>{b1(dc.l)}<Chenh moi={dc.l} cu={dauVao?.l ?? null} duoi /></td>
-                <td className={`${tdSo} py-1.5`}>{b1(dc.r)}<Chenh moi={dc.r} cu={dauVao?.r ?? null} duoi /></td>
-                <td className={`${tdSo} py-1.5 !text-center`} colSpan={2}>W {b1(dc.w)}<Chenh moi={dc.w} cu={dauVao?.w ?? null} duoi /></td>
-                <td className={`${tdSo} py-1.5`}>{b1(dc.s)}<Chenh moi={dc.s} cu={dauVao?.s ?? null} duoi /></td>
-                <td className={`${tdSo} py-1.5 font-semibold text-slate-100`}>{b1(cuoi.overall)}<Chenh moi={cuoi.overall} cu={dauVao?.ovr ?? null} duoi /></td><td /><td />
+                <td className="whitespace-nowrap px-3 font-bold text-slate-100" colSpan={3}>{t('Thi thật')}<span className="ml-1 font-normal text-slate-400">{chuThi ?? (coDauVao ? t('so đầu vào') : null)}</span></td>
+                <td className={`${tdSo} py-1.5`}>{b1(tt.l)}<Chenh moi={tt.l} cu={dauVao?.l ?? null} duoi /></td>
+                <td className={`${tdSo} py-1.5`}>{b1(tt.r)}<Chenh moi={tt.r} cu={dauVao?.r ?? null} duoi /></td>
+                <td className={`${tdSo} py-1.5 !text-center`} colSpan={2}>W {b1(tt.w)}<Chenh moi={tt.w} cu={dauVao?.w ?? null} duoi /></td>
+                <td className={`${tdSo} py-1.5`}>{b1(tt.s)}<Chenh moi={tt.s} cu={dauVao?.s ?? null} duoi /></td>
+                <td className={`${tdSo} py-1.5 font-semibold text-slate-100`}>{b1(tt.ovr)}<Chenh moi={tt.ovr} cu={dauVao?.ovr ?? null} duoi /></td><td /><td />
               </tr>
             )}
           </tbody>
@@ -205,14 +211,14 @@ function BangLuot({ luot, ft, dauVao }: { luot: Luot[]; ft: boolean; dauVao: Dau
             </li>
           );
         })}
-        {dc && cuoi && (
+        {hangThi && tt && (
           <li className="border-t-2 px-3 py-2.5" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
-            <b className="text-slate-100">{t('Tổng kết')} · {dich(cuoi.nhan)}</b>{coDauVao && <span className="ml-1 text-xs text-slate-400">{t('so đầu vào')}</span>}
-            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] tabular-nums">
-              <span>L {b1(dc.l)}<Chenh moi={dc.l} cu={dauVao?.l ?? null} /></span><span>R {b1(dc.r)}<Chenh moi={dc.r} cu={dauVao?.r ?? null} /></span>
-              <span>W {b1(dc.w)}<Chenh moi={dc.w} cu={dauVao?.w ?? null} /></span><span>S {b1(dc.s)}<Chenh moi={dc.s} cu={dauVao?.s ?? null} /></span>
-              <span>OVR {b1(cuoi.overall)}<Chenh moi={cuoi.overall} cu={dauVao?.ovr ?? null} /></span>
-            </div>
+            <b className="text-slate-100">{t('Thi thật')}</b><span className="ml-1 text-xs text-slate-400">{chuThi ?? (coDauVao ? t('so đầu vào') : null)}</span>
+            {coDiemThi && <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] tabular-nums">
+              <span>L {b1(tt.l)}<Chenh moi={tt.l} cu={dauVao?.l ?? null} /></span><span>R {b1(tt.r)}<Chenh moi={tt.r} cu={dauVao?.r ?? null} /></span>
+              <span>W {b1(tt.w)}<Chenh moi={tt.w} cu={dauVao?.w ?? null} /></span><span>S {b1(tt.s)}<Chenh moi={tt.s} cu={dauVao?.s ?? null} /></span>
+              <span>OVR {b1(tt.ovr)}<Chenh moi={tt.ovr} cu={dauVao?.ovr ?? null} /></span>
+            </div>}
           </li>
         )}
       </ul>
@@ -340,7 +346,8 @@ export function NganTongKet({ cycleId, onClose, onDoi }: { cycleId: number; onCl
             <p className="m-0 text-xs font-bold text-slate-400">{ft ? 'Mock Test' : t('Kết quả Test')}{data.luot.length > 0 && <span className="ml-1 font-normal tabular-nums text-slate-500">{data.luot.length}</span>}</p>
             {data.luot.length === 0
               ? <div className="rounded-[10px] border py-8 text-center font-semibold text-slate-300" style={{ borderColor: 'var(--line)' }}>{t('Chưa có lượt Test nào')}</div>
-              : <BangLuot luot={data.luot} ft={!!ft} dauVao={ft ? { ...data.dauVaoKn, ovr: data.dauVao, l: data.dauVaoKn?.l ?? null, r: data.dauVaoKn?.r ?? null, w: data.dauVaoKn?.w ?? null, s: data.dauVaoKn?.s ?? null } : null} />}
+              : <BangLuot luot={data.luot} ft={!!ft} dauVao={ft ? { ...data.dauVaoKn, ovr: data.dauVao, l: data.dauVaoKn?.l ?? null, r: data.dauVaoKn?.r ?? null, w: data.dauVaoKn?.w ?? null, s: data.dauVaoKn?.s ?? null } : null}
+                  thiThat={kq?.loai === 'ft' && !kq.khongCoThi ? { l: kq.l, r: kq.r, w: kq.w, s: kq.s, ovr: kq.ovr, khongThi: kq.khongThi } : null} />}
             {data.caseXong.length > 0 && (
               <>
                 <p className="m-0 text-xs font-bold text-slate-400">{t('Case đã hoàn thành')}<span className="ml-1 font-normal tabular-nums text-slate-500">{data.caseXong.length}</span></p>
