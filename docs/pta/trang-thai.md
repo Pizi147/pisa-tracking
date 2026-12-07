@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 07/12 tối (đổi tài khoản) · main `c30885b3e`
+Cập nhật: 07/12 tối (PTA mới tiếp quản) · main `179ec0de0`
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -38,8 +38,14 @@ Mọi session con được nhắn commit + push + mở PR NHÁP + cập nhật `
 
 - [XM] Việc để sau (④ báo): HV tạm dừng ở lớp CN khác → caseDetail (LOP_CUA_CASE chỉ lớp active + students.branch_id) 403 cho Head CN mới dù nút Nhận Case đúng quyền — PR riêng sau A2, ghi vào plan.md Việc để sau.
 
+## PTA mới tiếp quản (07/12 tối)
+- Đã push mọi nhánh chưa push: `menu-dong-hv`, `case-ho-so-hv`, `claude/v34-nguoi-may-chu` (PR-A), `claude/v34-da-xong-may-chu` (PR-B), `claude/diem-dau-vao-c26b72` (PR1), `claude/diem-dau-vao-pr2`.
+- ③ PR2 check 17:13 ĐẠT ở `acad04c06` (EXIT 0, 6717 + tốc độ 93, kiem-*); sau đó thêm `60b8c7aea` → session mới merge main, mở PR, gửi ảnh.
+- Session code MỚI (session con của PTA, xin lượt check qua "parent"): `diem-dau-vao` ⑦ · `chuong-menu` ③ · `code-v34` ⑥ · `trach-nhiem-case` ④ · `cham-han` ①. ⑧ ⑨ PTA tự chạy check + merge. ② chờ ③ PR2 merge.
+- Force-push bị chặn (auto mode) → cập nhật nhánh bằng merge `origin/main`, không rebase.
+
 ## Hàng check (cả máy MỘT check)
-③ PR2 (đang) → ⑧ → ⑨ → ④ ngắn → ⑥ PR-A → ⑦ PR1 → ① PR3 → ③ PR3 → ② PR2
+③ PR2 (đạt 17:13) → ⑧ (đang, PTA) → ⑨ → ④ ngắn → ⑥ PR-A → ⑦ PR1 → ① PR3 → ③ PR3 → ② PR2
 
 ## Chờ chủ SP
 - (tuỳ) Nới phép kiểm YT4 để nhãn "Thư cảnh cáo" thay "Thư WL".
