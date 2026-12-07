@@ -258,7 +258,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
           </Field>
           {/* N155: môn học của cả lô (FT: L · R · W1 · W2 · S; lớp thường: môn chương trình), mặc định đủ môn; đổi riêng từng em ở Sửa thông tin. */}
           {classId && monCfg?.co && (
-            <Field label={t('Môn học')} luat={t('Áp cho mọi dòng; đổi riêng từng em ở Sửa thông tin.')}>
+            <Field label={t('Môn học')} luat={t('Áp cho mọi dòng; đổi riêng từng HV ở Sửa thông tin.')}>
               <NutMon ariaLabel={t('Môn học')} value={mon} onChange={setMon} ds={monCfg.ds} />
             </Field>
           )}

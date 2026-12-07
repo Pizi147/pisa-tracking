@@ -25,6 +25,6 @@ export const EN_P8_MON_DANG_KY = {
   'Môn học không hợp lệ.': 'Invalid subjects.',
   'Môn học không hợp lệ: {mon}.': 'Invalid subject: {mon}.',   // N155
   'Đủ môn': 'All subjects',
-  'Áp cho mọi dòng; đổi riêng từng em ở Sửa thông tin.': 'Applies to every row; change one student in Edit info.',
+  'Áp cho mọi dòng; đổi riêng từng HV ở Sửa thông tin.': 'Applies to every row; change one student in Edit info.',
   'Bạn không có quyền đổi môn học — bỏ chọn để thêm đủ môn.': 'You cannot change subjects — reset to add all subjects.',
 };
