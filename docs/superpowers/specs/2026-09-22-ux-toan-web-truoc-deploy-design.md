@@ -1,4 +1,4 @@
-# Đặc tả UX toàn web trước deploy — PISA Progress
+# Đặc tả UX toàn web trước deploy — PISA Tracking
 
 **Ngày:** 22/09/2026 · **Session:** planning · **Trạng thái:** chủ sản phẩm đã duyệt từng mockup trong buổi brainstorm 22/09.
 **Quyết định gốc:** làm HẾT việc còn lại (kiểm kê) + làm lại UX theo mockup, xem giao diện sau mỗi đợt, rồi mới deploy bản chính (PR-Z2c).

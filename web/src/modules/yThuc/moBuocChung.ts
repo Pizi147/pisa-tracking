@@ -11,16 +11,17 @@ export type EmTuyen = { id: number; ten: string; lop: string | null };
  * (Công việc · hồ sơ HV · hồ sơ lớp). Panel tự đọc dữ liệu theo id — quyền máy chủ quyết (không quyền xem → panel báo lỗi quyền, không lộ gì thêm).
  * 0 request khi vẽ; bấm = 0 request thêm (Meeting: MỘT GET khối việc để biết lượt Phối hợp + phần — panel Meeting đọc theo lượt).
  */
-export function moBuocChung(v: { loai: string; id: number; han?: string | null; ten?: string | null }, em: EmTuyen, mo: (w: WorkItem) => void,
+/* T4: `em` null = tuyến không theo em (Đổi GV) — bước Bàn giao / Nhận thông tin vẫn mở được. */
+export function moBuocChung(v: { loai: string; id: number; lenh?: number; han?: string | null; ten?: string | null }, em: EmTuyen | null, mo: (w: WorkItem) => void,
   loi?: (chu: string) => void): (() => void) | null {
   if (v.loai === 'meeting') {
     let dang = false;   // critique KC-3 P2-4: bấm hai lần không gọi / mở hai lần
     return () => { if (dang) return; dang = true; void api.get<{ han?: string | null; meeting?: { phan: 'xep_lich' | 'ket_qua'; phoiHopId: number } | null }>(`/giao-viec/meeting/${v.id}`).then((g) => {
       if (!g.meeting) { loi?.(t('Việc này chưa có lịch họp.')); return; }
-      mo({ key: `meeting_${g.meeting.phan}:${v.id}`, group: `meeting_${g.meeting.phan}`, phoiHopId: g.meeting.phoiHopId, viecId: v.id, studentId: em.id,
-        studentName: em.ten, classId: null, classCode: em.lop, tieuDe: v.ten ?? '', due: g.han ?? v.han ?? null, reason: null, mine: false, ownerId: null, urgency: 'normal' } as unknown as WorkItem);
+      mo({ key: `meeting_${g.meeting.phan}:${v.id}`, group: `meeting_${g.meeting.phan}`, phoiHopId: g.meeting.phoiHopId, viecId: v.id, studentId: em?.id ?? null,
+        studentName: em?.ten ?? '', classId: null, classCode: em?.lop ?? null, tieuDe: v.ten ?? '', due: g.han ?? v.han ?? null, reason: null, mine: false, ownerId: null, urgency: 'normal' } as unknown as WorkItem);
     }, (e: any) => loi?.(e?.message ?? t('Không mở được việc này.'))).finally(() => { dang = false; }); };
   }
-  const w = viecCuaBuoc<WorkItem>(v, { em, lop: { id: null, code: em.lop } });
+  const w = viecCuaBuoc<WorkItem>(v, { em, lop: { id: null, code: em?.lop ?? null } });
   return w ? () => mo(w) : null;
 }

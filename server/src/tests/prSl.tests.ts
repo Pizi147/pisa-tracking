@@ -249,7 +249,7 @@ export async function runPrSlTests(t: YThucTestKit) {
       assert(r.status === 200 && cy.baseline_score === 6.5 && cy.baseline_source === 'manual', `${r.status} ${JSON.stringify(r.json)} ${JSON.stringify(cy)}`);
     });
 
-    await checkAsync('SL-1 (9) · lớp thường theo cotLuoiNhap(true): Target/Dự kiến thi/Tuần bắt đầu nhận; điểm đầu vào → lỗi', async () => {
+    await checkAsync('SL-1 (9) · lớp thường: Target/Dự kiến thi/Tuần bắt đầu nhận; điểm đầu vào nhận (F09 / N144 — lớp thường có đầu vào)', async () => {
       const cot = d.cotLuoiNhap(true).map((c) => c.key);
       assert(cot.includes('target') && cot.includes('examDate') && cot.includes('startWeek') && !cot.includes('baselineScore'), cot.join(','));
       const a = emCua(thuong)[0];
@@ -257,7 +257,7 @@ export async function runPrSlTests(t: YThucTestKit) {
       const rows = [{ studentId: a.sid, target: 6.5, examDate: '05/2027', startWeek: tuan }];
       const pv = await xemTruoc(QL, thuong, { rows: [...rows, { studentId: emCua(thuong)[1].sid, baseline: 5 }] });
       assert(pv.status === 200 && !pv.json.rows[0].issues.length, JSON.stringify(pv.json));
-      assert(pv.json.rows[1].issues.some((i: any) => i.field === 'baseline' && i.muc === 'loi' && i.message === 'Lớp thường không có điểm đầu vào.'), JSON.stringify(pv.json.rows[1]));
+      assert(!pv.json.rows[1].issues.length, JSON.stringify(pv.json.rows[1]));
       const r = await luu(QL, thuong, { idempotencyKey: khoa(), lyDoTarget: 'Phụ huynh đặt mục tiêu', rows });
       const cy = get('SELECT target_score, exam_month, rp.week_start AS tuan FROM learning_cycles cy LEFT JOIN report_periods rp ON rp.id = cy.start_period_id WHERE cy.id = ?', a.cid);
       assert(r.status === 200 && cy.target_score === 6.5 && cy.exam_month === '2027-05' && cy.tuan === tuan, `${r.status} ${JSON.stringify(r.json)} ${JSON.stringify(cy)}`);

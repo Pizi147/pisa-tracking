@@ -18,7 +18,7 @@ import { ensurePeriods, mondayOf, periodById } from '../platform/week.ts';
 import { taoMtMacDinhLo } from '../fasttrack/mtMacDinh.ts';
 import { lichMtCua } from './schedule.ts';
 import { cauEmailTrung, emailDangDung } from '../students/emailHocVien.ts';
-import { dsTvv, kiemTvvCungChiNhanh } from '../students/students.ts';
+import { docGrammar, dsTvv, kiemTvvCungChiNhanh, wDauVao } from '../students/students.ts';
 
 /**
  * Thêm học viên hàng loạt.
@@ -63,6 +63,10 @@ export type IntakeRow = {
   entryListening?: number | string | null;
   entryReading?: number | string | null;
   entryWriting?: number | string | null;
+  /** F09 / N144: W1 / W2 đầu vào (FT) — đủ hai bài thì W = `writingBand`; Grammar chữ tự do (mọi lớp), không quy band. */
+  entryWriting1?: number | string | null;
+  entryWriting2?: number | string | null;
+  entryGrammar?: string | number | null;
   entrySpeaking?: number | string | null;
   target?: number | string | null;
   /** T9 · Dự kiến thi: `dd/mm/yyyy` (ngày) hoặc `mm/yyyy` (tháng). Xem trước trả ISO `yyyy-mm-dd` / `yyyy-mm`. */
@@ -89,7 +93,7 @@ const COT_CHU = ['fullName', 'classCode', 'dob', 'email', 'examDate', 'startWeek
 /** OV-9: ô Target đã qua xem trước ("6.5 KCK" / "KCK" / số) → Target + dấu KCK để ghi lộ trình. */
 const targetCua = (v: unknown) => { const t = tachKck(v); return { so: t.so === '' || t.so == null ? null : Number(t.so), kck: t.kck }; };
 
-const COT_SO = ['baselineScore', 'entryListening', 'entryReading', 'entryWriting', 'entrySpeaking', 'target', 'daThiToiMt', 'consultantUserId'] as const;
+const COT_SO = ['baselineScore', 'entryListening', 'entryReading', 'entryWriting', 'entryWriting1', 'entryWriting2', 'entrySpeaking', 'entryGrammar', 'target', 'daThiToiMt', 'consultantUserId'] as const;
 
 export type IntakePreview = {
   rows: (IntakeRow & {
@@ -301,18 +305,25 @@ export function previewIntake(
     }
 
     /*
-     * OVR, BỐN BAND, ĐÃ THI TỚI MT — chỉ Fast Track. Lớp thường có dữ liệu ở đây là do file trộn: bỏ qua có báo (Q4),
-     * không chặn cả dòng — cùng cách với cột Lớp/Lộ trình. Target, Dự kiến thi — mọi lớp (chủ sản phẩm 04/10).
+     * OVR, BAND ĐẦU VÀO, ĐÃ THI TỚI MT. F09 / N144 (chủ SP 06/12): lớp thường CÓ đầu vào L · R · Grammar · S; cột Overall / W / W1 / W2
+     * của lớp thường là do file trộn: bỏ qua có báo (Q4), không chặn cả dòng — cùng cách với cột Lớp/Lộ trình. FT: đủ W1 + W2 thì W tính
+     * như MT (`wDauVao`), cột W cùng dòng bỏ qua có báo; chỉ W (phiếu IELTS) thì ghi W gộp. Target, Dự kiến thi — mọi lớp (chủ sản phẩm 04/10).
      */
     const band: Record<string, number | null> = {};
-    const COT_BAND = ['baselineScore', 'entryListening', 'entryReading', 'entryWriting', 'entrySpeaking'] as const;
+    const COT_BAND = ['baselineScore', 'entryListening', 'entryReading', 'entryWriting', 'entryWriting1', 'entryWriting2', 'entrySpeaking'] as const;
     for (const key of COT_BAND) {
       const v = bandOf(r[key] as any);
       band[key] = null;
-      if (ratio) { if (coDuLieu(r[key])) luuY(key, 'Bỏ qua — lớp thường không có điểm đầu vào IELTS'); }
+      if (ratio && /^(entryWriting|baselineScore)/.test(key)) { if (coDuLieu(r[key])) luuY(key, key === 'baselineScore' ? 'Bỏ qua — lớp thường không có Overall đầu vào' : 'Bỏ qua — lớp thường không có W đầu vào, ghi Grammar'); }
       else if (v === 'invalid') loi(key, 'Gõ band 0–9, bước 0,5 — ví dụ 5.5');
       else band[key] = v;
     }
+    if (band.entryWriting1 !== null && band.entryWriting2 !== null && band.entryWriting !== null) {
+      luuY('entryWriting', 'Bỏ qua — đã có W1 + W2, W tính từ hai bài');
+      band.entryWriting = null;
+    }
+    const grammar = docGrammar(r.entryGrammar);
+    if (grammar.loi !== undefined) loi('entryGrammar', grammar.loi);
 
     /* Q29-1 + OV-9: KCK là dấu riêng, Target giữ — "6.5 KCK" / "KCK" (/ '-') / "6.5"; trống = chưa có. Lưới giữ chữ "6.5 KCK". */
     let target: number | string | null = null;
@@ -433,6 +444,9 @@ export function previewIntake(
       entryListening: band.entryListening,
       entryReading: band.entryReading,
       entryWriting: band.entryWriting,
+      entryWriting1: band.entryWriting1,
+      entryWriting2: band.entryWriting2,
+      entryGrammar: grammar.loi === undefined ? grammar.chu : null,
       entrySpeaking: band.entrySpeaking,
       target,
       examDate,
@@ -608,8 +622,10 @@ export function commitIntake(
       const tuan = ensurePeriods([...ok.map(startWeek), ...ok.map(examDateOf).filter((x): x is string => !!x).map(mondayOf)]);
       const dongLt = ok.map((r, i) => {
           const ovr = baselineOf(r.baselineScore);
-          const bands = [baselineOf(r.entryListening), baselineOf(r.entryReading), baselineOf(r.entryWriting), baselineOf(r.entrySpeaking)];
-          const hasEntry = ovr !== null || bands.some((b) => b !== null);
+          const [w1, w2] = [baselineOf(r.entryWriting1), baselineOf(r.entryWriting2)];
+          const bands = [baselineOf(r.entryListening), baselineOf(r.entryReading), wDauVao(w1, w2, baselineOf(r.entryWriting)), baselineOf(r.entrySpeaking), w1, w2];
+          const grammar = r.entryGrammar == null || r.entryGrammar === '' ? null : String(r.entryGrammar);   // đã kiểm ở xem trước (`docGrammar`)
+          const hasEntry = ovr !== null || grammar !== null || bands.some((b) => b !== null);
           const thi = r.examDate ?? null;
           const examDate = examDateOf(r);
           /* TUẦN BẮT ĐẦU HỌC lấy từ ô của dòng, hoặc mặc định của cả lô (mục 12.1). */
@@ -618,22 +634,23 @@ export function commitIntake(
           return [sids[i], 1, routeOf(r), cls.programme_code ?? null, tg?.so ?? null, tg?.kck ? 1 : 0,
             thi ? thi.slice(0, 7) : null,
             examDate, examDate ? tuan.get(mondayOf(examDate))!.id : null,
-            ovr, hasEntry ? 'entrance' : null, ...bands,
+            ovr, hasEntry ? 'entrance' : null, ...bands, grammar,
             tuan.get(startWeek(r))!.id, startWeek(r), 'active', now];
         });
       chenNhieuDong(
         `INSERT INTO learning_cycles (student_id, seq, route, programme_code, target_score, khong_cam_ket, exam_month, exam_date, exam_period_id,
                                       baseline_score, baseline_source,
-                                      baseline_listening, baseline_reading, baseline_writing, baseline_speaking,
+                                      baseline_listening, baseline_reading, baseline_writing, baseline_speaking, baseline_writing1, baseline_writing2, baseline_grammar,
                                       start_period_id, started_at, status, created_at)`, dongLt);
       /* OV-13j: mỗi em một dòng "Thêm học viên" — Lịch sử sửa thấy giá trị lúc nhập (cũ = trống). */
       writeAuditLo(ok.map((r, i) => {
         const [, , , , target_score, khong_cam_ket, exam_month, exam_date, , baseline_score, , baseline_listening, baseline_reading, baseline_writing,
-          baseline_speaking, start_period_id] = dongLt[i];
+          baseline_speaking, baseline_writing1, baseline_writing2, baseline_grammar, start_period_id] = dongLt[i];
         return { actorUserId: p.userId, action: 'student.create', entityType: 'student', entityId: sids[i], entityLabel: ma[i],
           after: { full_name: r.fullName, dob: r.dob ?? null, email: r.email ?? null, consultant_name: r.consultant ?? null, consultant_user_id: r.consultantUserId ?? null, branch_id: cls.branch_id,
             class_id: r.classId, target_score, khong_cam_ket, exam_month, exam_date, start_period_id,
-            baseline_score, baseline_listening, baseline_reading, baseline_writing, baseline_speaking, _nguon: `Thêm học viên · ${cls.code}` } };
+            baseline_score, baseline_listening, baseline_reading, baseline_writing, baseline_speaking, baseline_writing1, baseline_writing2, baseline_grammar,
+            _nguon: `Thêm học viên · ${cls.code}` } };
       }));
       /* Em mới tạo nên mỗi em đúng một lộ trình. */
       const cycOf = new Map<number, number>();
