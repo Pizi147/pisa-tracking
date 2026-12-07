@@ -154,6 +154,44 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     assert(theoDoi(gvcn).find((d) => d.khoa === String(mid))?.nhan === `Đang ở TVV trao đổi với PH · ${tvv.fullName}`, 'GVCN gửi lại → theo dõi tuyến');
   }));
 
+  /* L60 (chủ SP 07/12 ý 16.9): thử đủ luồng — sau MỖI thao tác việc đến đúng người (có ở `/my-work` người nhận, rời người vừa làm) và mở được (hàm xem của
+     panel không lỗi với người nhận). Head duyệt xong → TVV có Trao đổi với PH NGAY. Thu hồi (N125) áp ngay, không thẻ chờ duyệt. */
+  await checkAsync('TUYEN0-L60 · ghi vi phạm → TVV trả lại → GV sửa → GVCN đề xuất → Head duyệt → TVV ngay → trả lại lần xử lý → GVCN gửi lại → thu hồi', () => thu(() => {
+    const sid = moiEm();
+    const viec = (p: any, nhom: string) => { xoaNho(); return ((myWork(loadPrincipal(p.userId), {}) as any).items as any[])
+      .flatMap((i) => (i.group === nhom ? [i, ...(i.con ?? [])] : [])).filter((i) => i.studentId === sid); };
+    const the = () => { xoaNho(); return (yc.hopChoDuyet(ql, {}).the as any[]).filter((x) => x.loai === 'y_thuc' && x.hocVienId === sid); };
+    /* ① GVBM ghi 3 vi phạm / 2 tuần → GVCN có Xử lý vi phạm. */
+    const vids = [viPham(sid, 1), viPham(sid, 2), viPham(sid, 3)];
+    assert(viec(gvcn, 'yt_xu_ly').length === 1, 'GVCN: Xử lý vi phạm');
+    /* ② TVV trả lại một vi phạm → người ghi (GVBM) có việc, mở được; sửa + gửi lại → hết việc. */
+    const r1 = tl.traLai(tvv, { violationId: vids[0], lyDo: 'Ghi rõ HV nói chuyện lúc nào trong giờ' });
+    assert(viec(gvbm, 'yt_tra_lai').length === 1 && ma(() => tl.xemTraLai(gvbm, r1.id)) === 200, 'GVBM: Vi phạm bị trả lại — có việc, mở được');
+    tl.guiLaiTraLai(gvbm, r1.id, { sua: { description: 'HV nói chuyện riêng 10 phút đầu giờ' } });
+    assert(viec(gvbm, 'yt_tra_lai').length === 0, 'GVBM gửi lại → hết việc');
+    /* ③ GVCN đề xuất khác mặc định → Head có thẻ, GVCN hết Xử lý vi phạm. */
+    const nhap = xu.deXuat(gvcn, sid, { kind: 'wl_3', violationIds: vids, note: 'HV vi phạm nhiều lần, cần Head quyết' });
+    att.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bang-chung', displayName: 'Biên bản' });
+    xu.guiDeXuat(gvcn, nhap.id);
+    assert(the().length === 1 && viec(gvcn, 'yt_xu_ly').length === 0, `Head: thẻ duyệt ${the().length} · GVCN Xử lý ${viec(gvcn, 'yt_xu_ly').length}`);
+    assert(viec(tvv, 'bao_ph_yt').length === 0, 'TVV: chưa có việc trước khi Head duyệt (C2)');
+    /* ④ Head duyệt → TVV có Trao đổi với PH NGAY + GVCN Đã thực hiện — cả hai mở được. */
+    yc.duyetYeuCau(ql, mot(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho'`, nhap.id).id);
+    const bp1 = viec(tvv, 'bao_ph_yt');
+    assert(the().length === 0 && bp1.length === 1 && ma(() => bp.xemViecBaoPh(tvv, bp1[0].viecId)) === 200, `TVV sau duyệt: ${JSON.stringify(bp1.map((i) => i.key))}`);
+    assert(viec(gvcn, 'yt_thuc_hien').length === 1 && ma(() => xu.xemXuLy(gvcn, nhap.id)) === 200, 'GVCN: Đã thực hiện — có việc, mở được');
+    /* ⑤ TVV trả lại cả lần xử lý → GVCN có việc (mở được), Trao đổi với PH chờ GV sửa; gửi lại → TVV chạy tiếp. */
+    const r2 = tl.traLai(tvv, { measureId: nhap.id, lyDo: 'Ghi rõ biên bản đã ký chưa' });
+    assert(viec(gvcn, 'yt_tra_lai').length === 1 && ma(() => tl.xemTraLai(gvcn, r2.id)) === 200, 'GVCN: Lần xử lý bị trả lại — có việc, mở được');
+    tl.guiLaiTraLai(gvcn, r2.id, {});
+    assert(viec(gvcn, 'yt_tra_lai').length === 0 && viec(tvv, 'bao_ph_yt').length === 1, 'GVCN gửi lại → TVV còn Trao đổi với PH');
+    /* ⑥ GVCN thu hồi (N125) → áp ngay: không thẻ chờ Head, TVV hết Trao đổi với PH (chưa báo PH), GVCN hết Đã thực hiện. */
+    xu.thuHoiXuLy(gvcn, nhap.id, { lyDo: 'Ghi nhầm HV, thu hồi lần xử lý' });
+    const choThuHoi = mot(`SELECT COUNT(*) AS n FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho'`, nhap.id).n;
+    assert(mot('SELECT status FROM discipline_measures WHERE id = ?', nhap.id).status === 'thu_hoi' && choThuHoi === 0, 'thu hồi áp ngay, không thẻ chờ');
+    assert(viec(tvv, 'bao_ph_yt').length === 0 && viec(gvcn, 'yt_thuc_hien').length === 0, `sau thu hồi: TVV ${viec(tvv, 'bao_ph_yt').length} · GVCN ${viec(gvcn, 'yt_thuc_hien').length}`);
+  }));
+
   await checkAsync('TUYEN0-5 · Phối hợp KHÔNG bước TVV (Trao đổi ngắn): một bước GVCN; xác nhận → tuyến xong', () => thu(() => {
     const sid = moiEm();
     const { att, ids } = luot(sid, ['talk_student']);
