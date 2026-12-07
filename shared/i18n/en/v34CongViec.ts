@@ -16,6 +16,7 @@ export const EN_V34_CONG_VIEC = {
   "Không có việc đang làm khớp “{q}”": "No open tasks match “{q}”",
   "Khớp:": "Matches:",
   "Người này không thuộc đội bạn quản lý.": "This person isn't on a team you manage.",
+  "Không tìm thấy người này.": "This person wasn't found.",
   "Bỏ xem {ten} — về việc của tôi": "Stop viewing {ten} — back to my tasks",
   "Tìm HV, mã HV, lớp, tên việc": "Search student, student ID, class, task",
   "Tìm tên": "Search name",

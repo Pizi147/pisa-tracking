@@ -912,9 +912,9 @@ export function HoTroHocVienTab() {
       <div style={{ '--pn-w': '60vw' } as CSSProperties} className={`lg:grid lg:items-start ${tab === 'duyet' ? 'lg:grid-cols-[minmax(0,1fr)]' /* CHO-DUYET-TAI-CHO (v24 H1): duyệt mở tại dòng — danh sách rộng hết khung, không cột panel */ : `${coPanel ? 'lg:grid-cols-[minmax(260px,1fr)_calc(60vw-24px)]' : coKhoiPhai && tab !== 'theo-doi' ? 'lg:grid-cols-[minmax(0,1fr)_480px]' : ''} lg:gap-6`}`}>
         <div id="cv-tab-than" role={tab ? 'tabpanel' : undefined} aria-label={tab ? tenTab(tab) : undefined} className={`lg:isolate ${coPanel || coKhoiPhai ? 'lg:[container:cv-ds/inline-size]' : ''} ${anTrenDienThoai} ${xemLopHep ? 'max-lg:hidden' : ''} ${cu ? 'dang-tai-lai' : ''}`} aria-busy={cu || undefined}>
           {/* V5: lỗi tải chỉ ở vùng danh sách — đầu trang, bộ lọc giữ. */}
-          {error && (error.status === 403 && xemMotGv ? (
-            /* N141 (mockup v34 a11): link người ngoài đội — nói lý do + đường về, không trang lỗi. */
-            <Card><Empty title={t('Bạn không xem được việc của người này')} hint={t('Người này không thuộc đội bạn quản lý.')}
+          {error && ((error.status === 403 || error.status === 404) && xemMotGv ? (
+            /* N141 (mockup v34 a11): link người ngoài đội (403) hoặc không còn (404) — nói lý do + đường về, không trang lỗi. */
+            <Card><Empty title={t('Bạn không xem được việc của người này')} hint={error.status === 404 ? t('Không tìm thấy người này.') : t('Người này không thuộc đội bạn quản lý.')}
               action={<button type="button" className="btn btn-sm" onClick={() => { nhoNguoi(uid, 'toi'); setParam('nguoi', 'toi'); }}>{t('Về việc của tôi')}</button>} /></Card>
           ) : <Card><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></Card>)}
           {!error && loading && !data && <Card><Skeleton rows={8} /></Card>}
