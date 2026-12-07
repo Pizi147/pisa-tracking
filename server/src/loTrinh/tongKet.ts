@@ -184,7 +184,9 @@ export function tongKetLoTrinh(p: Principal, cycleId: number) {
     loTrinhId: cycleId, ten: tenLoTrinh(b, c.route_ten), loai: laFt ? 'ft' as const : 'thuong' as const, programmeCode: b.programme_code as string | null,
     lop: b.class_code as string | null, gvcn: b.gvcn_ten as string | null, dauVao: b.dau_vao as number | null,
     /** Chủ SP 12/11: đầu vào từng kỹ năng (bản chụp) — hàng "Đầu vào" của bảng MT. */
-    dauVaoKn: { l: b.dau_vao_l as number | null, r: b.dau_vao_r as number | null, w: b.dau_vao_w as number | null, s: b.dau_vao_s as number | null },
+    dauVaoKn: { l: b.dau_vao_l as number | null, r: b.dau_vao_r as number | null, w: b.dau_vao_w as number | null, s: b.dau_vao_s as number | null,
+      /* F09 / N144: W1 / W2 (W gộp cũ: null), Grammar chữ tự do. */
+      w1: b.dau_vao_w1 as number | null ?? null, w2: b.dau_vao_w2 as number | null ?? null, grammar: b.dau_vao_grammar as string | null ?? null },
     target: b.target as number | null, khongCamKet: !!b.khong_cam_ket,
     thoiGian: khoangTuan(b.bat_dau_ngay, b.dong_ngay, homNay), lyDo: b.ly_do as LyDoDong, lyDoNhan: LY_DO_DONG_NHAN[b.ly_do as LyDoDong] ?? null,
     dich: { target: b.target as number | null, thiDuKien: b.thi_du_kien_nhan as string | null },

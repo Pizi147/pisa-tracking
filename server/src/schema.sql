@@ -374,6 +374,11 @@ CREATE TABLE learning_cycles (
   baseline_reading REAL,
   baseline_writing REAL,
   baseline_speaking REAL,
+  /* F09 / N144 (chủ SP 06/12): W1 / W2 đầu vào (có cả hai thì baseline_writing = writingBand 1:2); W gộp cũ chỉ có baseline_writing — không chia.
+     Grammar: chữ tự do ("35/50", "70%"), không quy band, không vào Overall. Lớp thường: L · R · Grammar · S. */
+  baseline_writing1 REAL,
+  baseline_writing2 REAL,
+  baseline_grammar TEXT,
 
   started_at TEXT NOT NULL,
   ended_at TEXT,
@@ -2246,6 +2251,7 @@ CREATE TABLE ban_chup_lo_trinh (
   class_id INTEGER, class_code TEXT, branch_id INTEGER, gvcn_user_id INTEGER, gvcn_ten TEXT,   -- lớp cuối của lộ trình; không FK (lớp có thể bị xoá)
   bat_dau_ngay TEXT, target REAL, khong_cam_ket INTEGER,
   dau_vao REAL, dau_vao_nguon TEXT, dau_vao_l REAL, dau_vao_r REAL, dau_vao_w REAL, dau_vao_s REAL,
+  dau_vao_w1 REAL, dau_vao_w2 REAL, dau_vao_grammar TEXT,   -- F09 / N144
   thi_du_kien_thang TEXT, thi_du_kien_tuan INTEGER, thi_du_kien_ngay TEXT, thi_du_kien_nhan TEXT,   -- ĐÍCH: Target (cột target) + dự kiến thi lúc đóng
   thi_that_ngay TEXT, thi_that_l REAL, thi_that_r REAL, thi_that_w REAL, thi_that_s REAL, thi_that_ovr REAL,  -- KẾT QUẢ thi thật (FT)
   thi_that_khong_thi INTEGER NOT NULL DEFAULT 0, thi_that_nhap_boi INTEGER, thi_that_nhap_luc TEXT,

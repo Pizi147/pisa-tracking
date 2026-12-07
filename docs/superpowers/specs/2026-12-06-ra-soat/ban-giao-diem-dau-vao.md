@@ -1,0 +1,62 @@
+# Bàn giao — Điểm đầu vào: Grammar + W1 / W2 (C2 · F09 · N144)
+
+Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12): **PTA Plan đã duyệt (XM-1, XM-2 bên dưới). PR1 máy chủ + migrate: code xong, test lẻ + migrate bản chép đạt, chờ lượt npm run check → mở PR. PR2 giao diện: chưa làm.**
+
+## Hiện trạng đã kiểm (07/12, main 77c6948)
+
+- Đầu vào ghi ở `learning_cycles`: `baseline_score` (Overall) + `baseline_listening/reading/writing/speaking` (REAL band) hoặc
+  `baseline_attempt_id` (MT0 / MT liên kết). W chỉ một cột gộp.
+- **Lớp thường hiện KHÔNG có điểm đầu vào**, chặn ở mọi đường: `students.ts` updateStudent ("Lớp thường không có điểm đầu vào."),
+  `intake.ts:312` (bỏ qua cột), `suaCaLop.ts:195`, form `StudentManagePanel.tsx:307` (`coDauVao = !cycle.ratio`), `classes.ts:681` (`dauVao` null cho lớp thường).
+- MT0 liên kết: `profile.ts:666` trả `bands` = band gộp của lượt (W gộp), dù lượt có sẵn ô `writing1` / `writing2` (`scoresOf`).
+- Hồ sơ lớp FT (`BangHoSoLop.tsx:343`) đã lấy "lượt mới nhất + 2 lượt trước; thiếu thì Đầu vào" — tức 3 mốc tính cả đầu vào; MT0 liên kết
+  thì `dauVao` null và MT0 nằm trong lượt (không đếm trùng). Dòng Đầu vào gộp ô W1 · W2 (colSpan 2).
+- Nơi đọc / ghi đầu vào: `students.ts` (Sửa thông tin), `intake.ts` (Thêm HV + Dán Excel), `suaCaLop.ts` (Sửa cả lớp — chỉ Overall),
+  `classes.ts` (bảng lớp), `profile.ts` (hồ sơ HV + đường đi kỹ năng), `loTrinh/banChup.ts` + bảng `ban_chup_lo_trinh` (lịch sử khi đóng lộ trình),
+  `tongKet.ts` / `NganTongKet.tsx` (tổng kết), `lichSuSua.ts` (nhãn nhật ký), `luatLoTrinh.ts` / `buocTiep.ts` (chép sang lộ trình mới).
+
+## Thiết kế
+
+### Dữ liệu (migrate, chỉ THÊM cột — không đổi dòng cũ)
+- `learning_cycles`: `baseline_writing1 REAL`, `baseline_writing2 REAL`, `baseline_grammar TEXT`.
+- `ban_chup_lo_trinh`: `dau_vao_w1 REAL`, `dau_vao_w2 REAL`, `dau_vao_grammar TEXT` (lịch sử giữ đủ).
+- `baseline_writing` GIỮ nghĩa "band W": nhập W1 + W2 → máy chủ tính W = `writingBand(w1, w2)` (công thức 1:2 sẵn có) và ghi vào đây, để
+  Overall / chart / SOS cũ đọc như trước. Dữ liệu cũ chỉ có W: W1 / W2 để trống, **không tự chia**; giao diện ghi "W 6.0 (gộp)".
+- Đếm dòng trước / sau trên bản chép thật (`mig.sqlite`): số dòng `learning_cycles`, `ban_chup_lo_trinh`, số dòng có `baseline_writing` khác null — phải bằng nhau.
+
+### Grammar
+- Chuỗi tự do, trim, 1 dòng, tối đa 20 ký tự (vd `35/50`, `70%`); trống = xoá. Không quy band, không vào Overall / SOS / chart band / Phân tích.
+- Ghi bằng khoá riêng `dauVaoGrammar` trong `PATCH /students/:id` — KHÔNG gỡ liên kết MT0 (ghi Overall / band tay hiện đặt `baseline_attempt_id = NULL`).
+- Nhật ký: `lichSuSua.ts` thêm `baseline_writing1` "Đầu vào W1", `baseline_writing2` "Đầu vào W2", `baseline_grammar` "Đầu vào Grammar" (kiểu chữ).
+
+### API
+- `PATCH /students/:id` `dauVao`: nhận thêm `writing1`, `writing2` (band 0–9 bước 0.5); `writing` cũ vẫn nhận (đường cũ / Excel). Đủ L R S + (W1 W2 hoặc W) → Overall tự tính.
+- Intake (Thêm HV + Dán Excel): thêm cột `entryWriting1`, `entryWriting2`, `entryGrammar`; cột W cũ giữ (mẫu Excel cũ vẫn dán được).
+- `GET` hồ sơ HV (`profile.ts` baseline) + `/roster` lớp (`dauVao`): thêm `writing1`, `writing2`, `grammar`. MT0 liên kết: W1 / W2 lấy từ ô điểm
+  `writing1` / `writing2` của lượt (đã nạp sẵn — không thêm câu SQL).
+- Sửa cả lớp (`suaCaLop`) chỉ có ô Overall: GIỮ như cũ trong PR này (không đổi bố cục lưới) — ghi vào báo cáo.
+
+### Màn (PR 2 — giao diện, sau khi PR 1 merge)
+- Sửa thông tin + Thêm HV: ô W thay bằng W1 · W2 + ô Grammar (chữ) — "thêm ô theo mẫu sẵn có", không cần mockup.
+- Hồ sơ lớp FT (`BangHoSoLop`): dòng Đầu vào tách W1 / W2 khi có; chỉ W gộp thì giữ ô gộp như hiện nay. Grammar FT: không vào chỗ W.
+- Hồ sơ HV: dòng / chip đầu vào tách W1 / W2; Grammar hiện cạnh (FT) / ở chỗ W (lớp thường). Hồ sơ HV hiện đủ, MT0 liên kết không lặp.
+- `NganTongKet` + xuất: thêm W1 / W2 / Grammar theo cột sẵn có.
+
+### Tốc độ + compute
+- Không câu mới: thêm cột vào SELECT đang có (`classes.ts:281`, `profile.ts`, intake INSERT). Đo `/roster`, hồ sơ HV, PATCH trước / sau bằng `tocDoDuong.ts`.
+
+### Chia PR
+1. Máy chủ + migrate + phép kiểm (Grammar, W1/W2 → W, dữ liệu W cũ giữ nguyên, MT0 trả W1/W2, Grammar không gỡ MT0, lịch sử bản chụp) — ghi lệnh deploy.
+2. Giao diện (ô form, hồ sơ lớp FT, hồ sơ HV, tổng kết) — ảnh cả màn 1440 + 375 trước | sau.
+
+## Quyết định PTA Plan (07/12)
+
+- **XM-1:** lớp thường CÓ đầu vào L · R · Grammar · S (L R S band tuỳ chọn, + Overall tuỳ chọn; không W / W1 / W2 — cột W Excel bỏ qua có lưu ý; chỉ Grammar vẫn lưu).
+  Mở chặn ở mọi đường (updateStudent, intake, suaCaLop, form, roster). Dòng Đầu vào ở `BangDiemLopThuong` = thêm dòng theo mẫu sẵn có, KHÔNG cần mockup — PR2, duyệt qua ảnh cặp.
+- **XM-2:** form chỉ W1 · W2; W gộp cũ hiện "W 6.0 (gộp)" + hai ô trống; đủ W1 + W2 thì máy chủ tính W bằng chung `writingBand` của MT.
+  Excel: giữ cột W (gộp) VÀ thêm cột W1, W2, Grammar (nhập hàng loạt + xuất); có W1 + W2 thì cột W cùng dòng bỏ qua có lưu ý.
+
+## Tiến độ PR1
+- Migrate `server/src/migrate/prDauVao.ts`: bản chép mig.sqlite (02/12) — learning_cycles 1109 → 1109, baseline_writing khác null 232 → 232 (tổng 1132,5 giữ), ban_chup_lo_trinh 262 → 262; chạy lần 2 không làm gì.
+- Phép kiểm mới `prDauVao.tests.ts` (DV-0…7); sửa phép kiểm luật cũ: prSl SL-1, prOv3a OV3a-3, prNhap NHAP (3), prNt NT-1, run.ts [12.1].
+- PR2 còn: `cotLuoiNhap` / TIEU_DE (prNhap dòng 44 kiểm danh sách cột lớp thường — sửa cùng PR2), form, BangHoSoLop, BangDiemLopThuong, hồ sơ HV, NganTongKet, xuất.

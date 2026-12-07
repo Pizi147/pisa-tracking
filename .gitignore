@@ -25,3 +25,10 @@ data/*.bak
 web-design-guidelines.zip
 
 .claude/settings.local.json
+
+# Ảnh duyệt PR không commit (chủ SP 08/12): để scratchpad, gửi qua trang ảnh (artifact)
+docs/anh/**/*.png
+docs/anh/**/*.jpg
+docs/anh/**/*.jpeg
+docs/anh/**/*.webp
+docs/anh/**/*.gif
