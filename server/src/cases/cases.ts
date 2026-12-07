@@ -4267,6 +4267,11 @@ export function updateResult(p: Principal, interventionId: number, input: {
   if (!iv) throw notFound('Không tìm thấy phương án.');
   const c = loadCase(iv.case_id);
   const duong = kiemQuyenPa(p, iv, c);
+  /* L50 (chủ SP 07/12, thay N128 "Mô tả chỉ chặn xác nhận PA"): Case SOS chưa đủ (chưa có nhóm nguyên nhân + mô tả) → chặn ghi kết quả mọi PA, cả Case MT. */
+  const stCase = sosCaseState(iv.case_id);
+  if (stCase.fromSos && !stCase.hasCause) {
+    throw badRequest(stCase.laMt ? 'Case chưa có mô tả — ghi Mô tả Case trước, rồi mới ghi kết quả PA.' : 'Xác nhận Case trước (nhóm nguyên nhân + mô tả), rồi mới ghi kết quả PA.');
+  }
   /* RKC-2b ③ (chủ SP 11/11): PA quy chế chờ xác nhận — ghi Kết quả lần đầu = Xác nhận PA (nguyên văn nội dung PA, bắt đầu từ ngày quan sát), cùng giao
      dịch: lần ghi lỗi thì PA vẫn chờ. Quyền, luật, nhật ký của Xác nhận PA (`nguon: 'ghi_ket_qua'`). */
   if (iv.preset === 1 && !iv.confirmed_at && iv.status === 'planned' && iv.approval_state !== 'pending' && !choDoiPa(iv)) {   // PA chờ QL duyệt đổi PA: giữ chặn

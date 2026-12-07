@@ -3,6 +3,7 @@ import type { Dich } from '../en.ts';
 
 export const EN_TUYEN_CASE = {
   'chờ Mô tả Case': 'waiting for the case description',
+  'Chờ Mô tả Case': 'Awaiting case description',   // L50: thẻ PA cũ của Case chưa mô tả
   'Lý do kết thúc': 'Reason for ending',
   'Ghi lý do (vd HV vắng, không xếp bù)': 'Give a reason (e.g. student absent, no make-up)',
   'Lý do không làm Mini Test': 'Reason for no mini test',

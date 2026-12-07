@@ -236,7 +236,9 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const context = data.issues.filter((i) => i.role === 'context');
   const laMt = !!data.sos?.laMt;
   /* Đang chạy lên trên, đã khép xuống dưới; mới nhất trước. PA mới của đề xuất đổi PA đang chờ / bị từ chối nằm ở thẻ PA gốc. */
-  const dsPa = [...(data.interventions ?? [])].filter((x) => !(x.laPaDoi && (x.approvalState === 'pending' || x.approvalState === 'declined'))).sort((a, b) =>
+  /* L54 (chủ SP 07/12, ảnh 5): form Xác nhận Case đã có PA Bổ trợ (xem + Sửa) — mục ② không lặp lại thẻ đó; Case chưa xác nhận thì PA không hiện như đã chốt. */
+  const boTroTrongXn = (x: any) => x.kind === 'bo_tro' && x.chuaChay && data.trangThaiV4?.k === 'cho-nguyen-nhan' && !!vw.coTheXacNhanCase && canDong;
+  const dsPa = [...(data.interventions ?? [])].filter((x) => !(x.laPaDoi && (x.approvalState === 'pending' || x.approvalState === 'declined')) && !boTroTrongXn(x)).sort((a, b) =>
     Number(daBatDau(b)) - Number(daBatDau(a)) || (b.id as number) - (a.id as number));
   const lichSu = buildLichSu(data, ngan, homNay);
   const bc = useApi<{ rows: unknown[] }>(duongBangChungCase(data.id), [data.id]);
@@ -428,8 +430,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   );
   /* Rà #2542 (L12: Mô tả Case chỉ chặn XÁC NHẬN PA): Case chưa mô tả → CHỈ thẻ PA chờ xác nhận mờ + khoá; PA đang chạy giữ nguyên. */
   const khoaXn = canDong && ttCase !== 'xong' && !viecPa;
-  /* N128 (rà soát 03/12): PA quy chế của Case MT ghi kết quả được ngay (xác nhận ngầm) → không mờ / khoá. */
-  const choMoTa = (x: any) => x.awaitingConfirmation && !(vw.canEdit && data.sos?.laMt && !x.chonPa);
+  const choMoTa = (x: any) => x.awaitingConfirmation;   // L50 (07/12, thay N128): Case chưa mô tả thì PA chờ, cả Case MT
   const dsThe = dsPa.filter((x) => x.id !== daXoaPa?.paId).map((iv) => (khoaXn && choMoTa(iv) ? <div key={iv.id} className="cho-luot">{the(iv)}</div> : the(iv)));
   if (theXoa) dsThe.splice(Math.min(daXoaPa!.viTri, dsThe.length), 0, theXoa);
   /* N126 ㉑: Case chưa mô tả → ② "chờ" (vòng nét đứt, thân mờ, khoá) trừ khi việc đang làm là Kết quả PA / Mini Test (L12: không bị Mô tả chặn). */
@@ -547,7 +548,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       {/* CV-3 (N106): MỘT mạch ① Case → ② Phương án · n → ③ Kết luận — vòng số / ✓ theo chặng (`data-tt`). */}
       <div className="cs-mach">
         {caseMuc}
-        {paMuc}
+        {(dsPa.length > 0 || themPaDuoc || !choXacNhan) && paMuc}
         {ketLuan}
       </div>
       <div className="muc !pt-2">
@@ -950,11 +951,11 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const dangChay = iv.status === 'started' || iv.status === 'planned';
   const choDuyet = iv.approvalState === 'pending';
   const xacNhanDuoc = !!(vw.canEdit && iv.awaitingConfirmation && data.sos?.hasCause) && !caseXong;
-  /* N128 (chủ SP 02/12; rà soát 03/12): Mô tả Case chỉ chặn XÁC NHẬN PA — PA quy chế máy tạo của Case MT chưa mô tả vẫn GHI KẾT QUẢ được (lần đầu = xác nhận ngầm). */
-  const ghiChoMoTa = !!(vw.canEdit && iv.awaitingConfirmation && data.sos?.laMt && !data.sos?.hasCause && !iv.chonPa) && !caseXong;
+  /* L50 (chủ SP 07/12): Case SOS chưa đủ (nhóm nguyên nhân + mô tả) → không ghi kết quả; ca cũ đã lệch (PA đang chạy) hiện lý do thay nút. */
+  const caseChuaDu = !!(data.sos?.fromSos && !data.sos?.hasCause);
   const hanGhi = iv.actionDue && dangChay ? deadlineView({ kind: 'cap-nhat-pa', due: iv.actionDue, today: homNay }) : null;
   const toiKy = toiKyGhi(iv.actionDue, homNay);
-  const ghiDuoc = nut.ketQua && !iv.awaitingConfirmation && !iv.chuaChay && iv.ghiDuoc !== false;
+  const ghiDuoc = nut.ketQua && !iv.awaitingConfirmation && !iv.chuaChay && iv.ghiDuoc !== false && !caseChuaDu;
   const theXoa = iv.theXoa ?? null;
   /* TU11: "x / tổng" chỉ PA có Tổng số buổi và không có mốc quy chế SOS (`coTongBuoi` của máy chủ). */
   const dem = iv.coTongBuoi ? demBuoi(iv.daDay ?? 0, iv.soBuoi) : null;
@@ -984,10 +985,10 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const vien = (chu: string, cham: string) => <span className="tt-pa" style={{ ['--cham' as any]: cham }}>{chu}</span>;
   const trangThai = theXoa ? vien(t('Chờ Head duyệt xoá'), 'rgb(var(--soon-rgb))')
     : iv.awaitingConfirmation ? (xacNhanDuoc && !mo ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm('xac-nhan')}>{iv.chonPa ? t('Chọn PA') : t('Xác nhận PA')}</button>
-      : ghiChoMoTa && !mo ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{t('Ghi kết quả')}</button>
       : vien(iv.chonPa ? t('Chờ chọn PA') : t('Chờ xác nhận'), 'rgb(var(--doing-rgb))'))
     : choDuyet || (iv.preset && !iv.confirmedAt && iv.status === 'planned' && iv.doiPa?.trangThai === 'cho') ? vien(t('Chờ Head duyệt'), 'rgb(var(--soon-rgb))')   // PA quy chế chưa chạy chờ QL duyệt đổi / giữ PA GV
     : iv.chuaChay ? vien(t('Chưa bắt đầu'), 'var(--text-faint)')
+    : dangChay && caseChuaDu && !caseXong ? vien(data.sos?.laMt ? t('Chờ Mô tả Case') : t('Chờ xác nhận Case'), 'rgb(var(--doing-rgb))')
     : dangChay ? (ghiDuoc && toiKy && !mo
       ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{iv.lanCuoi ? t('Ghi kết quả cuối') : t('Ghi kết quả')}</button>
       : data.tamDungTu && hanGhi ? <NhanTamDung tu={data.tamDungTu} />
