@@ -1,0 +1,89 @@
+import { useRef, useState } from 'react';
+import { ApiError, api, invalidate } from '../../lib/api.ts';
+import { useApi } from '../../lib/useApi.ts';
+import { useToast } from '../../ui/Toast.tsx';
+import { NUT_DONG } from '../../ui/KhungPanel.tsx';
+import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
+import { HopNho } from './KhoiGiaoViec.tsx';
+import type { WorkItem } from '../worklist/WorkList.tsx';
+import { dich, t } from '@shared/i18n/index.ts';
+
+type Nguoi = { id: number; ten: string | null };
+/** Máy chủ `server/src/worklist/ghiDe.ts` `HopGhiDe`. */
+type Hop = { loai: string; khoa: string; tieuDe: string; phuTrach: Nguoi | null; ungVien: Nguoi[] };
+const duong = (loai: string, khoa?: string) => `/ghi-de/${loai}${khoa ? `?khoa=${encodeURIComponent(khoa)}` : ''}`;
+
+/**
+ * N154 PR2 (chủ SP 08/12 "bấm vào cái sửa được luôn hiện box chọn người"): cột Phụ trách của dòng việc TÍNH LÚC ĐỌC (Khai bậc, Kỳ vọng, Báo cáo PH, Nhập MT cũ…) —
+ * Head / GĐCN / QT (`it.doiNguoi` máy chủ gắn) bấm tên → hộp nhỏ chọn người (ứng viên máy chủ gửi) + "Về mặc định". Người khác chỉ thấy tên.
+ * Lưu ngay; Hoàn tác = đổi lại người cũ (toast).
+ */
+export function OPtGhiDe({ it, ten }: { it: WorkItem; ten: string }) {
+  const [mo, setMo] = useState(false);
+  const nut = useRef<HTMLButtonElement>(null);
+  const d = it.doiNguoi!;
+  const dong = () => { setMo(false); nut.current?.focus(); };
+  return (
+    /* Bấm trong ô (kể cả hộp nổi — sự kiện React đi qua cổng) không mở panel của dòng. */
+    <span className="cvA-pt relative" onClick={(e) => e.stopPropagation()}>
+      <button ref={nut} type="button" className="cvA-pt-bam" aria-haspopup="dialog" aria-expanded={mo} title={t('Đổi người phụ trách')} onClick={() => setMo(!mo)}>
+        {ten || '—'}<span aria-hidden className="mui">▾</span>
+      </button>
+      {mo && <HopNho nhan={t('Đổi người phụ trách')} tren="top-full" onDong={dong}><HopGhiDe loai={d.loai} khoa={d.khoa} dangLam={it.ownerId ?? null} onDong={dong} /></HopNho>}
+    </span>
+  );
+}
+
+function HopGhiDe({ loai, khoa, dangLam, onDong }: { loai: string; khoa: string; dangLam: number | null; onDong: () => void }) {
+  const toast = useToast();
+  const { data, error, reload } = useApi<Hop>(duong(loai, khoa), [loai, khoa]);
+  const [chon, setChon] = useState<Nguoi | null>(null);
+  const [dang, setDang] = useState(false);
+  const [loi, setLoi] = useState<string | null>(null);
+  const cu = data?.phuTrach ?? null;
+  const gui = (userId: number | null, phuTrachCu: number | null) => api.post<Hop>(duong(loai), { khoa, userId, phuTrachCu });
+  const doi = async (moi: Nguoi | null) => {
+    setDang(true); setLoi(null);
+    try {
+      await gui(moi?.id ?? null, cu?.id ?? null);
+      invalidate('/my-work');
+      const key = `ghi-de:${loai}:${khoa}`;
+      toast.hoanTac(moi ? t('Đã đổi người phụ trách: {ten}', { ten: moi.ten ?? '' }) : t('Về mặc định'), async () => {
+        try { await gui(cu?.id ?? null, moi?.id ?? null); invalidate('/my-work'); toast.push('ok', t('Đã hoàn tác'), { key }); }
+        catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
+      }, { key });
+      onDong();
+    } catch (e: any) {
+      setLoi(e?.message ?? t('Không lưu được'));
+      if (e instanceof ApiError && e.status === 409) reload();
+    } finally { setDang(false); }
+  };
+  /* Bỏ người đang làm (được giao hoặc theo luật) — chọn lại chính họ không đổi gì. */
+  const ds = (data?.ungVien ?? []).filter((u) => u.id !== (cu?.id ?? dangLam)).map((u) => ({ id: u.id, ten: u.ten ?? '—' }));
+  return (
+    <div className="grid w-[420px] max-w-full">
+      <div className="flex items-start gap-3 border-b px-4 py-3" style={{ borderColor: 'var(--line)' }}>
+        <div className="grid min-w-0 flex-1 gap-0.5">
+          <b className="text-[14px] font-bold">{t('Đổi người phụ trách')}</b>
+          {data && <span className="text-[13px] text-dim">{dich(data.tieuDe)}</span>}
+        </div>
+        <button type="button" className={NUT_DONG} aria-label={t('Đóng')} onClick={onDong}>✕</button>
+      </div>
+      <div className="grid gap-2 px-4 py-3">
+        {error ? <p role="alert" className="m-0 text-[13px] text-bad">⚠ {error.message}</p>
+          : !data ? <p className="m-0 text-[13px] text-dim">{t('Đang tải…')}</p>
+          : <ChonNguoi value={chon ? { kieu: 'tai_khoan', id: chon.id, ten: chon.ten ?? '' } : null} onChange={(v) => { setChon(v?.kieu === 'tai_khoan' ? { id: v.id, ten: v.ten } : null); setLoi(null); }}
+              nhom="nhan_vien" ds={ds} tinh tuMo choToi={false} choNgoai={false} placeholder={t('Gõ tên người')} ariaLabel={t('Người phụ trách mới')} tieuDe={t('Đổi người phụ trách')} />}
+        {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}
+      </div>
+      {/* Nhấn nút chân không làm ô tìm mất focus (như hộp Đổi người của khung việc). */}
+      <div onMouseDown={(e) => e.preventDefault()} className="flex flex-wrap items-center gap-2 border-t px-4 py-2.5" style={{ borderColor: 'var(--line)' }}>
+        <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" disabled={!cu || dang} onClick={() => void doi(null)}>{t('Về mặc định')}</button>
+        <span className="ml-auto flex gap-2">
+          <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" disabled={dang} onClick={onDong}>{t('Đóng')}</button>
+          <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" disabled={!chon || dang} onClick={() => chon && void doi(chon)}>{dang ? t('Đang lưu…') : t('Giao')}</button>
+        </span>
+      </div>
+    </div>
+  );
+}

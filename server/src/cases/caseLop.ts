@@ -8,7 +8,7 @@
  */
 import { DS_JSON, db, theoLoJson } from '../db.ts';
 import {
-  INTERVENTION_KIND_LABEL, PERMISSIONS, SYSTEM_CLOSE_REASON_LABEL, vaiXemHocVien, URGENCY_LABEL, mocChuPa, hanThemPa, tenCaseSos, tenPaViecTiep, trangThaiCaseV4, viecTiepCuaCase,
+  INTERVENTION_KIND_LABEL, PERMISSIONS, SYSTEM_CLOSE_REASON_LABEL, vaiXemHocVien, URGENCY_LABEL, mocChuPa, hanThemPa, mtTenCase, tenCaseSos, tenPaViecTiep, trangThaiCaseV4, viecTiepCuaCase,
   type InterventionKind, type ViecTiepCase,
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -107,7 +107,7 @@ export function chiTietCaseMo(cases: readonly MappedCase[]): Map<number, CaseChi
       actionDue: iv.action_due ?? null, followupDue: iv.followup_due ?? null, choDuyet: pas[i].choDuyet, mienPhi: iv.kind === 'bo_tro_mien_phi',
     })), homNay, hanLapPa);
     const laSosFt = c.originKind === 'mock' && c.classKind === 'ft';
-    const mt = moc.length ? Math.max(...moc.map((x) => x.attempt_no as number)) : c.attemptNo;
+    const mt = mtTenCase(moc.map((x) => x.attempt_no as number), c.attemptNo);
     /* Cùng `tenGiuaCua` (sosAuto.ts) — nhưng không hỏi DB từng Case; Case không có chủ đề thì không để chữ rỗng dính dấu cách. */
     const nhanMon = c.topicLabel ?? (c.category ? c.categoryLabel : null);
     const giua = (g.title ?? '').trim() || (nhanMon ? `${nhanMon} không đạt` : 'Không đạt');

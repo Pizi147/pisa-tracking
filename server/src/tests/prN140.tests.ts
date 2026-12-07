@@ -1,3 +1,9 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const REPO = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), '..');
+
 /**
  * N140 (chủ SP 06/12, spec `docs/superpowers/specs/2026-12-06-ra-soat/A-trach-nhiem-case.md`, PR-A1): Case đang mở GIỮ ở GV cũ khi em chuyển lớp / đổi GV /
  * đổi chương trình — tới khi GV cũ làm xong KỲ CUỐI (kỳ chứa ngày trước mốc). GV mới chỉ xem; xong kỳ cuối thì thả (bàn giao / máy khép).
@@ -414,6 +420,24 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     assert(ma(() => nhan(headMoi, x.cid, 'dung')) === 200, 'Head CN mới 200');
   }));
 
+  check('Việc để sau 07/12 ④ · HV TẠM DỪNG ở lớp chi nhánh khác: Head CN mới (bấm được Nhận Case) + GV lớp tạm dừng mở được Case, Dừng hẳn lưu được; Head CN cũ 403', thu('2026-11-25', () => {
+    const headMoi = nguoiNhan.headCua(cnKhac.id) as number, headCu = nguoiNhan.headCua(MB) as number;
+    const D = get(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id WHERE r.key = 'teacher' AND ur.status = 'active'
+       AND ur.branch_id = ? AND u.status = 'active' AND u.deleted_at IS NULL ORDER BY ur.user_id LIMIT 1`, cnKhac.id)?.u as number;
+    const Z = (intake.createClass(P.admin, { code: `${cnKhac.code} N140-Z2`, branchId: cnKhac.id, kind: 'FOU', isFastTrack: false, startDate: '2026-09-07',
+      startPeriodId: week.ensurePeriod('2026-09-07').id }) as any).id as number;
+    pc(A, X, 'writing'); pc(D, Z, 'writing', '2026-11-15');
+    const x = dung({ chu: A, han: '2027-01-30' });
+    conn.prepare(`UPDATE enrollments SET class_id = ?, status = 'paused' WHERE student_id = ? AND class_id = ?`).run(Z, x.sid, Y);
+    conn.prepare(`UPDATE students SET branch_id = ?, status = 'inactive' WHERE id = ?`).run(cnKhac.id, x.sid);
+    own.giuVaTha([{ caseId: x.cid, nguoiCu: A, moc: T, nguoiMoi: D }], null);
+    assert(choNhan(x.cid)?.nguoi_moi === D, `chờ D nhận: ${JSON.stringify(choNhan(x.cid))}`);
+    const xem = (u: number) => ma(() => { xoaNho(); cases.caseDetail(loadPrincipal(u), x.cid); });
+    assert(xem(headMoi) === 200 && xem(D) === 200, `Head CN mới / GV lớp tạm dừng (người nhận) mở được Case: ${xem(headMoi)} · ${xem(D)}`);
+    assert(xem(headCu) === 403, `Head CN cũ vẫn 403: ${xem(headCu)}`);
+    assert(ma(() => nhan(headMoi, x.cid, 'dung')) === 200, 'Head CN mới chọn Dừng hẳn 200 (trả Case đã đóng)');
+  }));
+
   check('Rà #2689 (6) · Bàn giao ngay có Hoàn tác ngắn: Case về giữ ở A (dòng giữ như cũ, không chuông Nhận Case); người khác 409', thu('2026-11-25', () => {
     pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
     const x = dung({ chu: A, han: HAN_CUOI });
@@ -427,4 +451,18 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     assert(!choNhan(x.cid) && sau?.loai === 'cho_chuyen' && sau.han_cu === truoc.han_cu && sau.nguoi_moi === truoc.nguoi_moi && !chuongNhan(x.cid).length && chuCua(x.cid) === A,
       `Hoàn tác: về giữ A như cũ: ${JSON.stringify([truoc, sau])}`);
   }));
+
+  check('Vá #2689 · khối Bàn giao: "chọn trước {ngày}" (không "hạn" sát ô Hạn Case), câu hậu quả dưới Tiếp tục (không ⓘ — L15); Esc giữ chữ lý do, Huỷ xoá chữ + lỗi; * ô bắt buộc; focus về nút mở; Head mở Bàn giao ngay dùng khung hộp người nhận', () => {
+    const f = fs.readFileSync(path.join(REPO, 'web/src/modules/cases/BanGiaoCase.tsx'), 'utf8');
+    const en = fs.readFileSync(path.join(REPO, 'shared/i18n/en/n140.ts'), 'utf8');
+    assert(!/· hạn \{ngay\}/.test(f) && (f.match(/· chọn trước \{ngay\}/g) ?? []).length === 3, 'ba câu "chọn trước {ngay}", không còn "· hạn {ngay}"');
+    assert((en.match(/chọn trước \{ngay\}/g) ?? []).length === 3 && !/· hạn \{ngay\}/.test(en), 'bản EN theo chữ mới');
+    assert(!/NutLuat|ⓘ/.test(f) && /!mo && <span className="text-\[13px\] text-slate-300">\{bg\.laNguoiNhan \? t\('Bạn thành người phụ trách Case và nhận các PA đang chạy \(PA Bổ trợ vẫn ở người dạy\)\.'\)/.test(f), 'không ⓘ trong panel (L15): câu hậu quả ngay dưới Tiếp tục / Dừng hẳn');
+    assert(/key === 'Escape'\) \{ e\.preventDefault\(\); dong\(false\);/.test(f) && /onClick=\{\(\) => dong\(true\)\}>\{t\('Huỷ'\)\}/.test(f), 'Esc dong(false), Huỷ dong(true)');
+    assert(/const dong = \(xoa: boolean\) => \{ traFocus\.current = true; setMo\(false\); if \(xoa\) \{ setLyDo\(''\); setLoi\(null\); \} \}/.test(f), 'chỉ Huỷ xoá chữ + lỗi; đóng → trả focus');
+    assert(/useBaoDangSua\(lyDo\.trim\(\)\.length > 0\)/.test(f), 'chữ giữ sau Esc vẫn báo đang sửa khi đóng panel');
+    assert(/batBuoc && <><span aria-hidden className="text-bad"> \*<\/span>/.test(f) && /aria-required=\{batBuoc \|\| undefined\}/.test(f), '* + aria-required');
+    assert((f.match(/ref=\{nutMo\}/g) ?? []).length === 2, 'focus về Dừng hẳn… / Bàn giao ngay…');
+    assert(/if \(mo\) return \(\s*<div className=\{KHUNG\} style=\{KHUNG_MAU\}>/.test(f) && (f.match(/className=\{KHUNG\} style=\{KHUNG_MAU\}/g) ?? []).length === 2, 'Head mở Bàn giao ngay: cùng khung hộp người nhận');
+  });
 }

@@ -88,6 +88,12 @@ export function nhomQuyetDinh(ds: readonly PlanDecision[]): { tren: PlanDecision
   return { tren, dieuChinh };
 }
 
+/** Số MT trên tên Case SOS: lượt mới nhất Case được MỞ / LẶP (mốc `opened` · `repeat`) — KHÔNG tính lượt đạt / đóng sau đó; không có mốc thì lượt gốc.
+ *  Một hàm cho thẻ Case, Ngăn Case và bảng Case lớp (trước lệch: Case 40 "[MT1]" chỗ này "[MT2]" chỗ kia). */
+export function mtTenCase(lanMoLap: readonly number[], goc: number | null | undefined): number | null {
+  return lanMoLap.length ? Math.max(...lanMoLap) : goc ?? null;
+}
+
 /** Tên Case SOS ở chỗ chỉ có chữ (thông báo, hành trình, Việc): `[MT1] Reading không đạt [SOS 3]` (T21). */
 export function tenCaseSos(x: { mt: number | null; giua: string; sos: number | null; kck?: boolean | number | null }): string {
   /* OV-9: Case nhẹ của em KCK — không mức SOS, đuôi [KCK]. */

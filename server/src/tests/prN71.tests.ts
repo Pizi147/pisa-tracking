@@ -219,6 +219,7 @@ export async function runPrN71Tests(t: any) {
       const caseTron = taoCase(sids[0]), paTron = paVao(caseTron, 0), paTronQc = paVao(caseTron, 1);
       const caseHai = taoCase(sids[1]), [paHai1, paHai2] = [paVao(caseHai, 0), paVao(caseHai, 0)];
       const caseSos = taoCase(sids[0], 'mock'), paSos = paVao(caseSos, 0);
+      conn.prepare(`INSERT INTO case_issues (case_id, role, taxonomy_code, created_at) VALUES (?, 'primary', 'x', ?)`).run(caseTron, now);   // L50: Case có PA quy chế = Case SOS → đủ (có nhóm nguyên nhân) mới ghi KQ PA
       const paNguoiKhac = paVao(taoCase(sids[1]), 0, GV[2]);   // Người dạy không dạy lớp cũ → không thuộc luật GV cũ
       xoaNho();
       htcn.chotCaLop(QL, fou, { tuanChung: null, dongs: sids.map((studentId) => ({ studentId, huong: 'len_lop', toClassId: be, tuan: '2026-09-23', lyDo: 'N71' })) });
@@ -263,7 +264,7 @@ export async function runPrN71Tests(t: any) {
       for (const [cid, id, conLai] of [[caseTron, paTron, [paTronQc]], [caseHai, paHai1, [paHai2]], [caseSos, paSos, []]] as [number, number, number[]][]) {
         const f = (cases.caseDetail(gvW(), cid) as any).interventions.find((x: any) => x.id === id);
         assert(f?.gvCuCuoi === true && f.gvCuDongCase === false, `Case ${cid}: form phải "PA kết thúc": ${JSON.stringify(f && { a: f.gvCuCuoi, b: f.gvCuDongCase })}`);
-        assert(ma403(() => cases.updateResult(gvW(), id, kq)) === 200, `Case ${cid}: GV cũ ghi phải 200`);
+        { let loi = ''; try { cases.updateResult(gvW(), id, kq); } catch (e: any) { loi = `${e?.status} ${e?.message}`; } assert(!loi, `Case ${cid}: GV cũ ghi phải 200 — ${loi}`); }
         assert(get('SELECT status FROM case_interventions WHERE id = ?', id).status === 'completed', `Case ${cid}: PA của GV cũ phải khép`);
         assert(get('SELECT status FROM sos_cases WHERE id = ?', cid).status !== 'done', `Case ${cid}: Case KHÔNG được hoàn thành`);
         for (const k of conLai) assert(get('SELECT status FROM case_interventions WHERE id = ?', k).status === 'started', `Case ${cid}: PA ${k} (quy chế / còn lại) phải còn chạy`);
