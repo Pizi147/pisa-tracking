@@ -3,7 +3,6 @@ import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { NutLuat } from '../../ui/NutLuat.tsx';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { INTERVENTION_KIND_LABEL } from '@shared/domain/index.ts';
 import type { CaseDetail } from './CasePanel.tsx';
@@ -108,11 +107,12 @@ export function KhoiBanGiao({ data, toi, onDoi }: { data: CaseDetail; toi: numbe
           <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={busy}
             onClick={() => void gui('nhan', { chon: 'tiep_tuc' }, bg.laNguoiNhan ? t('Đã nhận Case') : t('Đã giao Case cho {ten}', { ten: bg.nguoiNhan ?? '—' }), 'nhan/hoan-tac')}>
             {busy ? t('Đang lưu…') : t('Tiếp tục')}</button>
-          <NutLuat label={t('Tiếp tục là gì')}>{bg.laNguoiNhan ? t('Bấm Tiếp tục: bạn thành Phụ trách Case và nhận các PA đang chạy (PA Bổ trợ vẫn ở người dạy).')
-            : t('Bấm Tiếp tục: {ten} thành Phụ trách Case và nhận các PA đang chạy (PA Bổ trợ vẫn ở người dạy).', { ten: bg.nguoiNhan ?? '—' })}</NutLuat>
           <button ref={nutMo} type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => setMo(true)}>{t('Dừng hẳn…')}</button>
         </span>
       )}
+      {/* Vá #2689 (chủ SP 07/12, L15: panel không nút giải thích): một câu hậu quả của Tiếp tục, ngay dưới lựa chọn. */}
+      {!mo && <span className="text-[13px] text-slate-300">{bg.laNguoiNhan ? t('Bạn thành người phụ trách Case và nhận các PA đang chạy.')
+        : t('{ten} thành người phụ trách Case và nhận các PA đang chạy.', { ten: bg.nguoiNhan ?? '—' })}</span>}
       {baoLoi}
     </div>
   );

@@ -434,12 +434,12 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
       `Hoàn tác: về giữ A như cũ: ${JSON.stringify([truoc, sau])}`);
   }));
 
-  check('Vá #2689 · khối Bàn giao: "chọn trước {ngày}" (không "hạn" sát ô Hạn Case), ⓘ cạnh Tiếp tục nói thành Phụ trách + nhận PA; Esc giữ chữ lý do, Huỷ xoá chữ + lỗi; * ô bắt buộc; focus về nút mở; Head mở Bàn giao ngay dùng khung hộp người nhận', () => {
+  check('Vá #2689 · khối Bàn giao: "chọn trước {ngày}" (không "hạn" sát ô Hạn Case), câu hậu quả dưới Tiếp tục (không ⓘ — L15); Esc giữ chữ lý do, Huỷ xoá chữ + lỗi; * ô bắt buộc; focus về nút mở; Head mở Bàn giao ngay dùng khung hộp người nhận', () => {
     const f = fs.readFileSync(path.join(REPO, 'web/src/modules/cases/BanGiaoCase.tsx'), 'utf8');
     const en = fs.readFileSync(path.join(REPO, 'shared/i18n/en/n140.ts'), 'utf8');
     assert(!/· hạn \{ngay\}/.test(f) && (f.match(/· chọn trước \{ngay\}/g) ?? []).length === 3, 'ba câu "chọn trước {ngay}", không còn "· hạn {ngay}"');
     assert((en.match(/chọn trước \{ngay\}/g) ?? []).length === 3 && !/· hạn \{ngay\}/.test(en), 'bản EN theo chữ mới');
-    assert(/<NutLuat[^>]*>\{bg\.laNguoiNhan \? t\('Bấm Tiếp tục: bạn thành Phụ trách Case và nhận các PA đang chạy/.test(f), 'ⓘ Tiếp tục');
+    assert(!/NutLuat|ⓘ/.test(f) && /!mo && <span className="text-\[13px\] text-slate-300">\{bg\.laNguoiNhan \? t\('Bạn thành người phụ trách Case và nhận các PA đang chạy\.'\)/.test(f), 'không ⓘ trong panel (L15): câu hậu quả ngay dưới Tiếp tục / Dừng hẳn');
     assert(/key === 'Escape'\) \{ e\.preventDefault\(\); dong\(false\);/.test(f) && /onClick=\{\(\) => dong\(true\)\}>\{t\('Huỷ'\)\}/.test(f), 'Esc dong(false), Huỷ dong(true)');
     assert(/const dong = \(xoa: boolean\) => \{ traFocus\.current = true; setMo\(false\); if \(xoa\) \{ setLyDo\(''\); setLoi\(null\); \} \}/.test(f), 'chỉ Huỷ xoá chữ + lỗi; đóng → trả focus');
     assert(/useBaoDangSua\(lyDo\.trim\(\)\.length > 0\)/.test(f), 'chữ giữ sau Esc vẫn báo đang sửa khi đóng panel');
