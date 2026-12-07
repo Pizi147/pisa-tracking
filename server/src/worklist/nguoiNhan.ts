@@ -91,10 +91,17 @@ export const headGdcnO = (cn: number | null | undefined): { u: number; k: string
   (cn ? giuVai().filter((x) => (x.k === 'manager' || x.k === 'branch_director') && x.b === cn).filter((x, i, a) => a.findIndex((y) => y.u === x.u) === i) : []);
 /** Người giữ vai Head / GĐCN / Quản trị (còn hiệu lực) — việc của họ không là việc "GV" ở Tổng quan / Công việc "Của GV". 0 câu thêm (cùng tập `giuVai`). */
 export const nguoiQuanLy = (): Set<number> => new Set(giuVai().filter((x) => x.k !== 'lead_consultant').map((x) => x.u));
-/** N74: Head lùi MỘT người — Head gán chi nhánh sớm nhất → Head toàn hệ thống sớm nhất → Quản trị sớm nhất (như `ql` cũ nhưng một người). */
+/**
+ * N74: Head lùi MỘT người — Head gán chi nhánh (ÍT chi nhánh nhất trước, hoà → gán sớm hơn) → Head toàn hệ thống sớm nhất → Quản trị sớm nhất.
+ * F15 (rà soát 06/12): người gán Head ở nhiều / mọi CN bằng grant riêng thực chất là Head toàn hệ thống (N74 "bỏ grant toàn hệ thống") — Head riêng CN
+ * giữ việc trước; CN chỉ có Head nhiều CN vẫn có người nhận. 0 câu thêm (cùng tập `giuVai`).
+ */
 export function headCua(cn: number | null | undefined): number | null {
   const ds = giuVai();
-  return (cn ? ds.find((x) => x.k === 'manager' && x.b === cn) : undefined)?.u ?? ds.find((x) => x.k === 'manager' && x.b === null)?.u ?? ds.find((x) => x.k === 'system_admin')?.u ?? null;
+  const soCn = (u: number) => new Set(ds.filter((x) => x.k === 'manager' && x.u === u && x.b !== null).map((x) => x.b)).size;
+  let tot: { u: number; n: number } | null = null;
+  if (cn) for (const x of ds) if (x.k === 'manager' && x.b === cn) { const n = soCn(x.u); if (!tot || n < tot.n) tot = { u: x.u, n }; }   // `ds` đã sắp theo lúc gán
+  return tot?.u ?? ds.find((x) => x.k === 'manager' && x.b === null)?.u ?? ds.find((x) => x.k === 'system_admin')?.u ?? null;
 }
 
 /** N74: người nhận MỘT việc tự sinh của vai `vai` ở chi nhánh `cn` (lớp `lopId` cho việc BPXL). null = không ai — nơi gọi lùi theo luật. */

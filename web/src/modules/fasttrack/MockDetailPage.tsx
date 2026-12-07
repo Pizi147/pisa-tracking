@@ -104,6 +104,8 @@ type Detail = {
     /** PR-XLMT: GVCN của lớp — Vắng / Dời lịch (`thaoTacKyNang`). */
     laGvcn: boolean;
     canSkipSkill: boolean; canOverrideDeadline: boolean;
+    /** Cờ khôi phục theo đúng luật máy chủ, gồm BPXL khi chưa có điểm (N63 ②). */
+    canReopen: boolean; canDuaLai: boolean; kyNangKhoiPhuc: string[];
     /** RA-2511 (N57): false = BPXL (chỉ xếp lịch) — không Vắng / Huỷ điểm / Khôi phục điểm. */
     diem: boolean;
     canEditSos: boolean; editableSkills: string[];
@@ -270,7 +272,7 @@ export default function MockDetailPage() {
       .then((ghiChu) => setHopLich({ anchor, k, ghiChu }));
   };
   const headerItems: MucMenu[] = [
-    ...(d.viewer.canSkipSkill && !cancelled && huyHet && !daXoa ? [{
+    ...(d.viewer.canDuaLai && !cancelled && huyHet && !daXoa ? [{
       key: 'dua-lai', nhan: t('Đưa lại cả 4 kỹ năng'), onChon: () => void duaLaiCaLuot(),
     }] : []),
     /* RA-LUONG-3 (plan mục 4 HOP1): lượt không gắn lớp không mở được hộp lịch (`HopKyNang` cần lớp) — không bày mục bấm mà không ra gì. */
@@ -287,7 +289,7 @@ export default function MockDetailPage() {
       ...(d.ketQuaHuy ? {} : { tat: true, title: t('Chưa có kết quả nào bị huỷ') }),
     }] : []),
     /* PR-OV4a: số MT đã xếp lại mà còn bản huỷ cũ → hộp nói rõ cách khôi phục (huỷ MT mới trước). */
-    ...(d.viewer.canCancel && !cancelled && d.khoiPhuc.ban.length ? [{
+    ...(d.viewer.canReopen && !cancelled && d.khoiPhuc.ban.length ? [{
       key: 'khoi-phuc-luot', nhan: t('Khôi phục MT{attemptNo} cũ', { attemptNo: d.attemptNo }), onChon: () => setKhoiPhucLuot(true),
     }] : []),
     /* Chủ SP 06/11: "Xoá MT{n}" cuối menu, vạch đỏ — bị chặn thì vẫn hiện, TẮT, lý do ngay dưới mục (máy chủ trả cùng câu). Hậu quả ("Ô vẫn
@@ -327,7 +329,7 @@ export default function MockDetailPage() {
           <span className="min-w-0 break-words text-slate-400">
             {[d.huy?.lyDo ?? d.cancelReason, d.huy?.ai, d.huy ? fmtDate(d.huy.khi) : null].filter(Boolean).join(' · ')}
           </span>
-          {d.viewer.canCancel ? (
+          {d.viewer.canReopen ? (
             <button type="button" className="btn btn-sm min-h-[44px] sm:ml-auto sm:min-h-0" onClick={() => setKhoiPhucLuot(true)}>{t('Khôi phục MT{attemptNo}', { attemptNo: d.attemptNo })}</button>
           ) : <span className="text-xs text-slate-500 sm:ml-auto">{t('Chỉ Head khôi phục được lượt đã huỷ.')}</span>}
         </div>
@@ -462,7 +464,7 @@ export default function MockDetailPage() {
           onClose={() => { setNgan(null); reload(); }} onChanged={reload} />
       )}
       {hopLich && d.classId !== null && (
-        <HopKyNang anchor={hopLich.anchor} tieuDe={`${d.student.name} · MT${d.attemptNo}`} loai="ft" classId={d.classId} studentId={d.student.id} diem={d.viewer.diem}
+        <HopKyNang anchor={hopLich.anchor} tieuDe={`${d.student.name} · MT${d.attemptNo}`} loai="ft" classId={d.classId} studentId={d.student.id} diem={d.viewer.diem} huy={d.viewer.canSkipSkill} han={d.viewer.canOverrideDeadline}
           dot={{ loai: 'ft', attemptNo: d.attemptNo }} attemptId={d.id} kn={knHop(d)} kyNangDau={hopLich.k} doiTuanDau={hopLich.k !== null} lichSu={d.lichSu}
           {...(hopLich.ghiChu !== undefined ? { ghiChu: hopLich.ghiChu } : {})}
           onClose={() => setHopLich(null)} onSaved={reload} onHienDien={() => {}} />
@@ -757,7 +759,7 @@ function thaoTacDong(d: Detail, k: string, homNay: string) {
     });
     const tat = cancelled ? { chinh: null, menu: [] as ThaoTac[] }
       : thaoTacKyNang(tt, { nhapDiem: c.canEdit, quanLy: d.viewer.canPlanWeek, gvcn: d.viewer.laGvcn, laFt: true, dotHoanTat: !!c.khoa, quaTuan: tuanDaQua(r.weekStart, homNay),
-          huy: d.viewer.canSkipSkill, han: d.viewer.canOverrideDeadline, diemHuy: !!c.diemHuy, diem: d.viewer.diem });
+          huy: d.viewer.kyNangKhoiPhuc.includes(r.skill), han: d.viewer.canOverrideDeadline, diemHuy: !!c.diemHuy, diem: d.viewer.diem });
     /* Môn em không học (môn đăng ký) — không có "Khôi phục" (đổi ở Sửa thông tin). */
     const chinh0 = c.khongHoc && tat.chinh === 'khoi-phuc-kn' ? null : ownsSchedule || laDiem(tat.chinh) ? tat.chinh : null;
     /* Nhập/Sửa điểm chỉ khi ô thật sự mở (không bị dấu "-" khoá, không vắng/huỷ). */

@@ -564,7 +564,6 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Hồ sơ lớp FT · sau lưu Ý thức', vai: ['QL', 'GVCN'], url: '/classes/{lopFT}/ho-so?phan=overview,roster' },
   /* TD-QUET (17/11): GET còn thiếu trong bảng đo (đo toàn bộ trên bản chép thật — docs/superpowers/specs/2026-11-17-toc-do/do-toan-bo.md) — có trần để không tăng âm thầm. */
   { trang: 'Chung', vai: ['QL', 'QT', 'GVCN'], url: '/ref/period-window' },
-  { trang: 'Chung', vai: ['QL', 'QT'], url: '/ref/people' },
   { trang: 'Chung', vai: ['QL', 'QT'], url: '/ref/users' },
   { trang: 'Chung', vai: ['QL', 'QT'], url: '/ref/teachers' },
   { trang: 'Chung', vai: ['QL', 'QT'], url: '/ref/teachers?branchId={cn}' },
@@ -1380,8 +1379,6 @@ export const TRAN: Record<string, number> = {
   'QL /ref/period-window': 14,   // đo 4
   'QT /ref/period-window': 14,   // đo 4
   'GVCN /ref/period-window': 14,   // đo 4
-  'QL /ref/people': 13,   // đo 3
-  'QT /ref/people': 13,   // đo 3
   'QL /ref/users': 13,   // đo 3
   'QT /ref/users': 13,   // đo 3
   'QL /ref/teachers': 13,   // đo 3
@@ -2252,8 +2249,6 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /ref/period-window': 63,   // đo 13
   'QT /ref/period-window': 63,   // đo 13
   'GVCN /ref/period-window': 63,   // đo 13
-  'QL /ref/people': 71,   // đo 21
-  'QT /ref/people': 71,   // đo 21
   'QL /ref/users': 66,   // đo 16
   'QT /ref/users': 84,   // đo 34
   'QL /ref/teachers': 62,   // đo 12

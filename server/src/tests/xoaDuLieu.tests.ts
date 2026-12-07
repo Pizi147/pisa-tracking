@@ -607,7 +607,6 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
   const accounts = await import('../platform/accounts.ts');
   const auth = await import('../auth.ts');
   const timNguoiSvc = await import('../platform/timNguoi.ts');
-  const meetingSvc = await import('../worklist/meeting.ts');
   const classesSvc = await import('../classes/classes.ts');
   const casesSvc = await import('../cases/cases.ts');
   const { loadPrincipal } = await import('../permissions.ts');
@@ -701,15 +700,13 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     assert(accounts.login(gv.email, 'matkhau-moi').userId === userId, 'tài khoản mới đăng nhập được');
   });
 
-  check('PR-XOA T5 · Người đã xoá ẩn khỏi mọi ô chọn: /ref/nguoi, /ref/people, /ref/users, /ref/teachers, ứng viên phân công; phiên cũ hết', () => {
+  check('PR-XOA T5 · Người đã xoá ẩn khỏi mọi ô chọn: /ref/nguoi, /ref/users, /ref/teachers, ứng viên phân công; phiên cũ hết', () => {
     const q = 'Thu Xoa gvbm';
     /* Đối chứng: một GV còn hoạt động cùng tên gần giống PHẢI hiện — để "không thấy" dưới đây không phải vì ô tìm trả rỗng. */
     const conDung = taoTK('gvbm');
     assert(timNguoiSvc.timNguoi(P.admin, { q }).some((r) => r.id === conDung.id), 'đối chứng: timNguoi không thấy GV còn hoạt động');
-    assert((meetingSvc.searchPeople(P.admin, q) as any[]).some((r) => r.id === conDung.id), 'đối chứng: searchPeople');
     assert(classesSvc.classTeachers(P.admin, FT).candidates.some((r: any) => r.id === conDung.id), 'đối chứng: ứng viên phân công');
     assert(!timNguoiSvc.timNguoi(P.admin, { q }).some((r) => r.id === gv.id), 'timNguoi còn người đã xoá');
-    assert(!(meetingSvc.searchPeople(P.admin, q) as any[]).some((r) => r.id === gv.id), 'searchPeople còn người đã xoá');
     assert(!classesSvc.classTeachers(P.admin, FT).candidates.some((r: any) => r.id === gv.id), 'ứng viên phân công còn người đã xoá');
     /* /ref/users viết thẳng trong routes — khẳng định câu lọc người còn hoạt động. /ref/teachers (PR-QU: `giaoVienPhanCong`) kiểm hành vi. */
     const routes = docNguon('server/src/routes/index.ts');

@@ -37,7 +37,7 @@ const fu = g(`SELECT f.id FROM case_followups f JOIN sos_cases sc ON sc.id = f.c
 const yb = g(`SELECT id FROM y_thuc_khai_bac ORDER BY id DESC LIMIT 1`);
 const mt = g(`SELECT id FROM tasks ORDER BY id DESC LIMIT 1`);
 const att = g(`SELECT id FROM attachments ORDER BY id DESC LIMIT 1`);
-const THEM = ['/api/health', '/demo/accounts', '/demo/config', '/ref/period-window', '/ref/people', '/ref/users', '/ref/teachers', `/ref/teachers?branchId=${CN}`,
+const THEM = ['/api/health', '/demo/accounts', '/demo/config', '/ref/period-window', '/ref/users', '/ref/teachers', `/ref/teachers?branchId=${CN}`,
   `/attempts?studentId=${HV}`, `/attempts/${ID.luotHv}`, '/meeting/tutor-rollup?periodId=51', `/classes/${LOP_FT}/issue-board/needs-evaluation?category=academic`,
   `/attachments?ownerType=sos_case&ownerId=${ID.case}`, `/attachments/${att}/download`, `/students/${HV}/violations`, `/violations/similar?studentId=${HV}&category=hoc_tap`,
   `/violations/${vl}`, `/y-thuc/xu-ly/${dm}`, `/y-thuc/bao-ph/${yb}`, `/regular/classes/${LOP_THUONG}/sheet`, '/ref/programmes', `/students/${HV}/cycles`,

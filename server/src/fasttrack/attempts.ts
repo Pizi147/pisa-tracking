@@ -11,7 +11,7 @@ import {
   CHU_CHAN_NHAP_DIEM, bangLop, can, giuOCu, themLopCu, classScopeSql, coTheXemLuotCham, emChiXemBoTro, xemLuotQuaLopDangHoc, defaultWorkScope, editableSkills, isCoreTeacherOf, laGvSpeaking, lopDayDu, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, lopSChiNhanhKhac, mySkills, qlDiem, require_, requireXemLuotCham, scopeFor, scopeLichTest, scopeXemLuotCham, scoreEditPath, type LuotQuyen,
   type Principal,
 } from '../permissions.ts';
-import { chanBpxlCoDiem, choHuyKhoiPhucLichTest, choKhoiPhucLuot, choSuaLichTest, laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
+import { bpxlVuongDiem, chanBpxlCoDiem, choHuyKhoiPhucLichTest, choKhoiPhucLuot, choSuaLichTest, laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { baoTheoDoi } from '../worklist/giaoViec.ts';
 import {
@@ -1331,6 +1331,7 @@ export function attemptDetail(p: Principal, attemptId: number) {
       /** PR-XLMT (T38): GVCN của lớp — Báo vắng / Xếp lại bài vắng theo bảng thao tác `thaoTacKyNang`. */
       laGvcn: !!a.class_id && isCoreTeacherOf(p, a.class_id),
       canCancel: choHuyKhoiPhucLichTest(p, { classId: a.class_id }),
+      ...coKhoiPhuc(p, a, skillRows),
       /* OV-15i2: bỏ `huyLuot` (hệ quả huỷ) — web không còn hộp huỷ đọc nó (OV-15c: Mock / MT0 Xoá = về Chưa xếp); `heQuaHuyLuot` vẫn dùng khi huỷ. */
       /** Xử lý vắng (dời lần đầu / xin duyệt) — GVCN của lớp và Quản lý; giáo viên bộ môn thì không. */
       canHandleAbsence: canRequestAbsence(p, a),
@@ -1682,10 +1683,8 @@ export function duaLaiCaLuot(p: Principal, attemptId: number, kyNang?: readonly 
      RA-LOI-0711c: MT đã "Xoá MT" → Khôi phục (Hoàn tác lẫn nút ô / hồ sơ) chỉ đưa lại đúng các môn lần xoá đó, về trạng thái trước xoá
      (môn xoá riêng từ trước giữ xoá; môn đã huỷ vắng 2 lần giữ huỷ — N38 L2). */
   const rows = ensureSkillRows(attemptId);
-  const laXoaMt = (r: (typeof rows)[number]) => !r.required && r.scope_reason === LY_DO_XOA_MT;
-  const coXoaMt = rows.some(laXoaMt);
-  const ds = rows.filter((r) => (coXoaMt ? laXoaMt(r) : (!r.required || r.sit_status === 'cancelled') && r.scope_reason !== LY_DO_KHONG_HOC)
-    && (!kyNang || kyNang.includes(r.skill)));
+  const { coXoaMt, ds: seDua } = kyNangDuaLai(rows);
+  const ds = seDua.filter((r) => !kyNang || kyNang.includes(r.skill));
   if (!ds.length) throw badRequest('Không có kỹ năng nào đã huỷ.');
   /* N63 ② (rà PTA #1950 P2-a): chỉ xét điểm của các kỹ năng đưa lại — khôi phục S vắng không bị chặn vì L / R có điểm. */
   chanBpxlCoDiem(p, a, ds.flatMap((r) => entrySkillsOf(r.skill as AssessedSkill)), `MT${a.attempt_no} đã có điểm — nhờ Head khôi phục.`);
@@ -1694,6 +1693,30 @@ export function duaLaiCaLuot(p: Principal, attemptId: number, kyNang?: readonly 
     refreshOutcome(p, attemptId);
     return { ok: true as const, kyNang: ds.map((r) => r.skill as string) };
   });
+}
+
+/** Các kỹ năng "đưa lại" của một lượt — `duaLaiCaLuot` và cờ nút `coKhoiPhuc` cùng một luật. */
+function kyNangDuaLai(rows: SkillRow[]) {
+  const laXoaMt = (r: SkillRow) => !r.required && r.scope_reason === LY_DO_XOA_MT;
+  const coXoaMt = rows.some(laXoaMt);
+  const ds = rows.filter((r) => (coXoaMt ? laXoaMt(r) : (!r.required || r.sit_status === 'cancelled') && r.scope_reason !== LY_DO_KHONG_HOC));
+  return { coXoaMt, ds };
+}
+
+/**
+ * Cờ nút khôi phục của hồ sơ lượt — đúng luật máy chủ chặn lúc ghi, gồm BPXL khi chưa có điểm (N63 ②). Câu SQL điểm chỉ chạy với BPXL.
+ * `canReopen` = Khôi phục lượt đã huỷ (`reopenAttempt`) · `canDuaLai` = "Đưa lại cả 4 kỹ năng" (`duaLaiCaLuot`) ·
+ * `kyNangKhoiPhuc` = môn đã xoá khôi phục được từng môn (`setSkillScope`).
+ */
+function coKhoiPhuc(p: Principal, a: any, rows: SkillRow[]) {
+  const ctx = { classId: a.class_id, studentId: a.student_id };
+  const o = (ds: SkillRow[]) => ds.flatMap((r) => entrySkillsOf(r.skill as AssessedSkill));
+  const quyenMon = can(p, PERMISSIONS.ATTEMPT_SKIP_SKILL, ctx) || laBpxlXepLich(p, ctx);
+  return {
+    canReopen: (LOAI_THUONG.includes(a.kind) ? choHuyKhoiPhucLichTest(p, ctx) : choKhoiPhucLuot(p, ctx)) && !bpxlVuongDiem(p, a, null),
+    canDuaLai: choSuaLichTest(p, ctx) && !bpxlVuongDiem(p, a, o(kyNangDuaLai(rows).ds)),
+    kyNangKhoiPhuc: quyenMon ? rows.filter((r) => !r.required && !bpxlVuongDiem(p, a, o([r]))).map((r) => r.skill as string) : [],
+  };
 }
 
 /** Hạn nhập điểm riêng cho cả lượt. Phạm vi từng kỹ năng còn chờ quyết định — xem O02. */

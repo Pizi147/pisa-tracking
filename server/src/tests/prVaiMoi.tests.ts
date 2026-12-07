@@ -380,6 +380,20 @@ export async function runPrVaiMoiTests(t: any) {
     assert(nguoiBp() !== v.ten, 'TVV hết vai vẫn đứng tên bước Trao đổi với PH');
   }));
 
+  check('VM-17 · (F15 rà soát 06/12) Head gán MỌI chi nhánh (grant riêng, gán sớm hơn) không giữ việc Head của CN có Head riêng — Chốt lộ trình về Head riêng; CN chỉ còn Head nhiều CN vẫn có người nhận', () => thu(() => {
+    const moi = tao('manager', all('SELECT code FROM branches').map((b) => b.code as string));
+    conn.prepare(`UPDATE user_roles SET created_at = '2000-01-01T00:00:00.000Z' WHERE user_id = ?`).run(moi);
+    xoaNho();
+    const rieng = nn.headCua(MB);
+    assert(rieng !== moi && rieng === P.mbManager.userId, `MB về Head riêng, không Head mọi CN: ${rieng}`);
+    const lop = classId('MB FOU 12');
+    const chot = (uid: number) => { xoaNho(); return ((myWork(loadPrincipal(uid)) as any).items as any[]).some((i) => i.key === `chotft:${lop}` && i.mine); };
+    assert(chot(rieng) && !chot(moi), 'Chốt lộ trình ở "Của tôi" Head riêng, không ở Head mọi CN');
+    conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE user_id = ? AND branch_id = ?`).run(rieng, MB);
+    xoaNho();
+    assert(nn.headCua(MB) === moi && chot(moi), `CN chỉ còn Head nhiều CN → người đó nhận: ${nn.headCua(MB)}`);
+  }));
+
   await t.checkAsync('L2-1 · HTTP /y-thuc/bao-ph-lo: CX (toàn hệ thống) · Lead TVV MB nhận nội dung việc Trao đổi với PH của "Tất cả" (trước {}) · Lead TVV CP không (đúng phạm vi)', async () => {
     const vMb = one(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
         WHERE v.trang_thai = 'mo' AND v.phoi_hop_id IS NOT NULL AND c.branch_id = ? ORDER BY v.id LIMIT 1`, MB);
