@@ -16,6 +16,7 @@ import { apLichMacDinh } from '../classes/schedule.ts';
 import { taoMtMacDinh } from './mtMacDinh.ts';
 import { activeRouteCodes } from '../platform/sysconfig.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
+import { dauVaoLoTrinhMoi } from '../classes/luatLoTrinh.ts';
 import { apDoiLoTrinh } from './doiLoTrinh.ts';
 import { duocDoiLoTrinh, duocDoiMon } from './monDangKy.ts';
 import { programmeByCode } from '../normal/regular.ts';
@@ -175,6 +176,8 @@ export function createCycle(p: Principal, input: {
   return tx(() => {
     const seq = ((conn.prepare('SELECT MAX(seq) AS n FROM learning_cycles WHERE student_id = ?')
       .get(input.studentId) as any)?.n ?? 0) + 1;
+    /* N153 ④ (N12): đầu vào lộ trình mới lấy từ lộ trình gần nhất (thi thật > MT có Overall > FT → FT giữ đầu vào cũ). */
+    const dv = dauVaoLoTrinhMoi(conn.prepare('SELECT * FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1').get(input.studentId), { ft: input.route != null, ma: null });
     // Lộ trình cũ khép lại, nhưng KHÔNG xoá dữ liệu nào của nó.
     const dong = (conn.prepare(`SELECT id FROM learning_cycles WHERE student_id=? AND status='active'`).all(input.studentId) as any[]).map((r) => r.id as number);
     conn.prepare(`UPDATE learning_cycles SET status='completed', ended_at=? WHERE student_id=? AND status='active'`)
@@ -182,12 +185,16 @@ export function createCycle(p: Principal, input: {
     ghiBanChup(conn, dong, { lyDo: 'lo_trinh_moi', ngay: startedAt, routeMoi: input.route ?? null });   // PR-TK: cùng giao dịch với câu đóng
     const info = conn
       .prepare(
-        `INSERT INTO learning_cycles (student_id, seq, route, target_score, khong_cam_ket, exam_period_id, start_period_id, started_at, status, note, created_at)
-         VALUES (?,?,?,?,?,?,?,?, 'active', ?, ?)`,
+        `INSERT INTO learning_cycles (student_id, seq, route, target_score, khong_cam_ket, exam_period_id, start_period_id, started_at, status, note, created_at,
+                                      baseline_score, baseline_listening, baseline_reading, baseline_writing, baseline_speaking, baseline_writing1, baseline_writing2,
+                                      baseline_grammar, baseline_attempt_id, baseline_source, baseline_note)
+         VALUES (?,?,?,?,?,?,?,?, 'active', ?, ?, ?,?,?,?,?,?,?,?,?,?,?)`,
       )
       /* Q5: lộ trình FT ghi tuần bắt đầu = tuần của ngày bắt đầu — không có thì không lập được lịch MT mặc định (M1). */
       .run(input.studentId, seq, input.route ?? null, t.target, t.kck ? 1 : 0,
-           input.examPeriodId ?? null, input.route ? ensurePeriod(mondayOf(startedAt)).id : null, startedAt, input.note ?? null, nowIso());
+           input.examPeriodId ?? null, input.route ? ensurePeriod(mondayOf(startedAt)).id : null, startedAt, input.note ?? null, nowIso(),
+           dv?.score ?? null, dv?.l ?? null, dv?.r ?? null, dv?.w ?? null, dv?.s ?? null, dv?.w1 ?? null, dv?.w2 ?? null, dv?.grammar ?? null,
+           dv?.attemptId ?? null, dv?.source ?? null, dv?.note ?? null);
     const id = Number(info.lastInsertRowid);
     if (input.route) taoMtMacDinh(id, { actorUserId: p.userId });
     addJourney({

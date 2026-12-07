@@ -305,6 +305,73 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     assert(m.baseline_attempt_id === a.mt1 && /MT1/.test(m.baseline_note ?? '') && m.baseline_listening === null, `đầu vào MT: ${JSON.stringify(m)}`);
   }));
 
+  /* N153 ④ (chủ SP 07/12, HV Đỗ Thùy Dương CP FT 138 → CP FT RF 01): MỌI đường mở lộ trình mới có đầu vào — trước chỉ Bước tiếp P7. */
+  const llt: any = await import('../classes/luatLoTrinh.ts');
+  const cyc: any = await import('../fasttrack/cycles.ts');
+  const duMt1 = (mt1: number) => {
+    for (const [k, b] of [['reading', 6.5], ['writing1', 6], ['writing2', 6], ['speaking', 6]] as const) {
+      conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, band, entered_at) VALUES (?,?,?,?)`).run(mt1, k, b, NOW);
+    }
+  };
+  const chuyen = (sid: number, toClassId: number) => llt.apDungMotDong(P.admin, { sid, toClassId, ngay: TODAY, lyDo: 'Chuyển lớp', boiCanh: 'giua-khoa' });
+
+  /** Bước tiếp "Lộ trình mới" ghi trước khi có panel P7 (JSON không có `loTrinhMoi`) — lệnh chuyển lớp thi hành sau vẫn đóng-mở. */
+  const btCu = (cy: number) => conn.prepare(`UPDATE learning_cycles SET buoc_tiep = 'lo_trinh_moi', buoc_tiep_json = '{}' WHERE id = ?`).run(cy);
+
+  check('N153-1 · Bước tiếp Lộ trình mới ghi trước (thiếu lựa chọn panel) → Chuyển lớp sang RF: đầu vào = KQ thi thật, hồ sơ HV hiện', () => thu(() => {
+    const L = lop(); const RF = lop('RF'); const a = emThiXong(L);
+    btCu(a.cy); chuyen(a.sid, RF);
+    const m = cyMoi(a.sid);
+    assert(m.id !== a.cy && m.baseline_score === 7 && m.baseline_listening === 7 && m.baseline_speaking === 6.5
+      && m.baseline_source === 'previous_cycle' && /KQ thi thật/.test(m.baseline_note ?? ''), JSON.stringify(m));
+    const b = profile.studentProfile(QL, a.sid).cycle?.baseline;
+    assert(b?.score === 7 && b.bands?.listening === 7, `hồ sơ HV hiện đầu vào: ${JSON.stringify(b)}`);
+  }));
+
+  check('N153-2 · như trên, Không thi: đầu vào = MT có Overall gần nhất; không MT nào đủ Overall → giữ đầu vào cũ (FT → FT, cả W1 / W2 / Grammar)', () => thu(() => {
+    const L = lop(); const L2 = lop(); const a = emThiXong(L, { khongThi: true }); duMt1(a.mt1);
+    btCu(a.cy); chuyen(a.sid, L2);
+    const m = cyMoi(a.sid);
+    assert(m.id !== a.cy && m.baseline_attempt_id === a.mt1 && m.baseline_score === null && /MT1/.test(m.baseline_note ?? ''), `MT: ${JSON.stringify(m)}`);
+    assert(profile.studentProfile(QL, a.sid).cycle?.baseline?.attemptId === a.mt1, 'hồ sơ HV hiện đầu vào MT1');
+    const b = emThiXong(L, { khongThi: true });
+    conn.prepare(`UPDATE learning_cycles SET baseline_score = 5.5, baseline_listening = 5, baseline_writing1 = 5.5, baseline_grammar = 6, baseline_source = 'entrance' WHERE id = ?`).run(b.cy);
+    btCu(b.cy); chuyen(b.sid, L2);
+    const n = cyMoi(b.sid);
+    assert(n.id !== b.cy && n.baseline_score === 5.5 && n.baseline_listening === 5 && n.baseline_writing1 === 5.5 && String(n.baseline_grammar) === '6' && n.baseline_source === 'entrance', `giữ đầu vào cũ: ${JSON.stringify(n)}`);
+  }));
+
+  check('N153-3 · Chuyển lớp FT → FT giữa lộ trình (LO-TRINH-THEO-HV): không mở lộ trình mới, đầu vào giữ nguyên', () => thu(() => {
+    const L = lop(); const RF = lop('RF'); const a = em(L);
+    conn.prepare(`UPDATE learning_cycles SET baseline_score = 5, baseline_source = 'entrance' WHERE id = ?`).run(a.cy);
+    assert(chuyen(a.sid, RF).luat?.khoa === 'giu', 'FT → FT giữ lộ trình');
+    const m = cyMoi(a.sid);
+    assert(m.id === a.cy && m.baseline_score === 5, JSON.stringify(m));
+  }));
+
+  check('N153-4 · Học lại (HV kết thúc giữa khoá → lớp mới) và mở lộ trình tay: đầu vào từ lộ trình trước', () => thu(() => {
+    const L = lop(); const a = em(L); duMt1(a.mt1);
+    students.setStudentStatus(QL, a.sid, 'finished', TODAY, 'Thôi');
+    const L2 = lop();
+    students.hocLai(QL, a.sid, { date: TODAY, lyDo: 'Học lại', lopMoiId: L2 });
+    const m = cyMoi(a.sid);
+    assert(m.id !== a.cy && m.status === 'active' && m.baseline_attempt_id === a.mt1, `Học lại: ${JSON.stringify(m)}`);
+    const b = em(L);
+    conn.prepare(`UPDATE learning_cycles SET thi_that_l = 6, thi_that_r = 6, thi_that_w = 5.5, thi_that_s = 5.5 WHERE id = ?`).run(b.cy);
+    cyc.createCycle(P.admin, { studentId: b.sid, route: 'LT2', startedAt: TODAY });
+    const n = cyMoi(b.sid);
+    assert(n.id !== b.cy && n.baseline_score === 6 && n.baseline_writing === 5.5 && /KQ thi thật/.test(n.baseline_note ?? ''), `lộ trình tay: ${JSON.stringify(n)}`);
+  }));
+
+  check('N153-5 · luật thuần: thi thật > MT; khác thang (FT → KET) không mang điểm; lớp thường → FT không giữ đầu vào cũ (MT0 lo)', () => {
+    const tt = { programme_code: 'FT', route: 'LT1', thi_that_l: 5, thi_that_r: 4.5, thi_that_w: 6, thi_that_s: 4, thi_that_ngay: '2026-11-28' };
+    assert(llt.dauVaoThiThat(tt)?.score === 5 && llt.dauVaoThiThat(tt).note === 'KQ thi thật 28/11/2026', JSON.stringify(llt.dauVaoThiThat(tt)));
+    assert(llt.dauVaoThiThat({ ...tt, thi_that_khong_thi: 1 }) === null && llt.dauVaoThiThat({ ...tt, thi_that_s: null }) === null, 'Không thi / thiếu kỹ năng → null');
+    assert(llt.dauVaoLoTrinhMoi(tt, { ft: false, ma: 'KET' }, true) === null, 'FT → KET: khác thang');
+    assert(llt.dauVaoLoTrinhMoi(tt, { ft: false, ma: 'BE' }) === null && llt.dauVaoLoTrinhMoi(tt, { ft: false, ma: 'BE' }, true)?.score === 5, 'đích lớp thường: chỉ đường sau thi');
+    assert(llt.dauVaoLoTrinhMoi({ id: -1, programme_code: 'FOU', route: null, baseline_score: 5 }, { ft: true, ma: 'FT' }) === null, 'lớp thường → FT: không giữ đầu vào cũ');
+  });
+
   check('SV-8 · lộ trình theo HV (LO-TRINH-THEO-HV): RF giữ lớp LT hợp lệ, LT2 vào lớp RF hợp lệ; Giữ lớp đã kết thúc → máy chủ tự mở lại lớp (E2)', () => thu(() => {
     const L = lop(); const RF = lop('RF'); const a = emThiXong(L);
     assert(!bt.xemTruocLoTrinhMoi(QL, a.cy, { route: 'RF' }).loi, 'RF giữ lớp LT: không lỗi');
