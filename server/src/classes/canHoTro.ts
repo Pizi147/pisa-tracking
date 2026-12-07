@@ -70,7 +70,8 @@ export function canHoTroLop(p: Principal, classId: number) {
   }
   /* FT đọc Kết quả PA theo từng Case khi mở (`/cases/:id`) — chỉ lớp thường (`ratio`) thêm câu này. */
   const kqPa = prog?.scoringMode === 'ratio' ? ketQuaPaTheoLo([...theoEm.values()].flatMap((e) => e.cases.map((c) => c.id))) : new Map<number, KetQuaPa>();
-  const em = [...theoEm.values()].sort((x, y) => soTenViet(x.ten, y.ten)).map((e) => ({   // L41 (N123): tên kiểu Việt ...e, cases: e.cases.map((c) => ({
+  /* L41 (N123): em xếp tên kiểu Việt. */
+  const em = [...theoEm.values()].sort((x, y) => soTenViet(x.ten, y.ten)).map((e) => ({ ...e, cases: e.cases.map((c) => ({
     ...c, pas: c.pas.map((pa): PaCanHoTro => ({ ...pa, ...(kqPa.get(pa.id) ?? { ketQua: null, buoi: null, miniTest: null }) })),
   })) }));
   const tatCa = em.flatMap((e) => e.cases);

@@ -18,7 +18,7 @@ import { lamTaiCho } from '../congViec/lamTaiCho.ts';
 import { OPhuHuynh } from './HocVienTheoVai.tsx';
 import { chuChuaNguyenNhan, type CaseTomTat } from './BangSos.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
-import { LOAI_HAN_CUA_VIEC, NHAN_NHOM_XU_LY, duongHoSoHocVien, shortDate, tachNhanLichThi, vaiXemHocVien, type DiemHv, type GiaiDoanSauThi, type LichThi, type LienHe } from '@shared/domain/index.ts';
+import { HIEN_PH, LOAI_HAN_CUA_VIEC, NHAN_NHOM_XU_LY, duongHoSoHocVien, shortDate, tachNhanLichThi, vaiXemHocVien, type DiemHv, type GiaiDoanSauThi, type LichThi, type LienHe } from '@shared/domain/index.ts';
 import { HopGiaHan, NhanSauThi } from './HopGiaHan.tsx';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -187,7 +187,7 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
                   {giaHan && <HopGiaHan x={data.sauThi} hocVien={ten} lop={lop} onClose={() => setGiaHan(false)} onDone={daDoi} />}
                 </CanLam>
               )}
-              {chiDoc && (
+              {HIEN_PH && chiDoc && (
                 <div className="flex items-start gap-3 rounded-lg border px-3 py-2 text-sm" style={{ borderColor: 'var(--line)' }}>
                   <span className="w-20 shrink-0 text-xs text-slate-500">{t('Phụ huynh')}</span>
                   <span className="min-w-0 flex-1"><OPhuHuynh l={data.em.lienHe} /></span>
