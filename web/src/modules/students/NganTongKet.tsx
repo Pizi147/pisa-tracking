@@ -125,8 +125,9 @@ function BangLuot({ luot, ft, dauVao, thiThat }: { luot: Luot[]; ft: boolean; da
           <thead>
             <tr className="text-left text-[12px] text-slate-400" style={{ background: 'var(--surface-2)' }}>
               <th className="px-3 py-2 font-semibold">{ft ? 'MT' : t('Bài')}</th><th className="px-3 py-2 font-semibold">{t('Lớp')}</th><th className="px-3 py-2 font-semibold">{t('Tuần')}</th>
-              {ft ? ['L', 'R', 'W1', 'W2', 'S', 'OVR', t('Kỳ vọng')].map((h) => <th key={h} className="px-2 py-2 text-center font-semibold">{h}</th>) : <th className="px-3 py-2 font-semibold">{t('Điểm từng phần')}</th>}
-              <th className="px-3 py-2 font-semibold">{t('Kết quả')}</th>
+              {/* Chủ SP 08/12 (cân đối): ô điểm FT cùng một bề rộng, cột chữ ôm nội dung, Kết quả nhận phần thừa. */}
+              {ft ? ['L', 'R', 'W1', 'W2', 'S', 'OVR', t('Kỳ vọng')].map((h) => <th key={h} className={`px-2 py-2 text-center font-semibold ${h === 'OVR' ? 'w-[52px]' : h.length > 3 ? 'w-[68px]' : 'w-[44px]'}`}>{h}</th>) : <th className="px-3 py-2 font-semibold">{t('Điểm từng phần')}</th>}
+              <th className="w-full px-3 py-2 font-semibold">{t('Kết quả')}</th>
             </tr>
           </thead>
           <tbody>
