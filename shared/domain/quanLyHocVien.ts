@@ -110,7 +110,7 @@ export function mucQuanLyHocVien({ canEdit, suaThongTin, suaThem, nhapThiThat, l
 export type QuyenLopChoDong = {
   /** `student.edit` (GVCN, QL) */ suaHocVien: boolean; /** `class.edit` (QL ra lệnh) */ chuyenTiep: boolean;
   /** `student.edit_info` */ suaThongTin: boolean; /** `student.edit_more` (TVV, CX) */ suaThem: boolean;
-  /** `cycle.edit` (QL, Quản trị): Quay lại học em đã kết thúc, Xoá */ suaLoTrinh: boolean; /** GV dạy lớp (có môn chấm): Đề xuất sửa */ gvLop: boolean;
+  /** `cycle.edit` (QL, Quản trị): Quay lại học em đã kết thúc, Xoá */ suaLoTrinh: boolean; /** GV có phân công ở lớp (`hasAssignment` — như `laGvLopDangHoc` của hồ sơ): Đề xuất sửa */ gvLop: boolean;
   /** Admin chi nhánh (máy chủ `coTheNhapThiThat` em đang học = `laAdminCua`): Kết quả thi thật */ nhapThiThat?: boolean;
 };
 export function mucQuanLyDong(q: QuyenLopChoDong, em: { status: string; ft: boolean; /** P13: khoá KET / PET. */ kyThi?: boolean }) {

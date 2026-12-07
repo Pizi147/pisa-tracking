@@ -70,7 +70,7 @@ export type HoSoLop = {
     editableSkills: string[]; isCoreTeacher: boolean;
     canReportCase: boolean; canRecordViolation: boolean; canEnterScores: boolean; canManageDiscipline?: boolean;
     /** OV-10b: ⋯ dòng của Admin / TVV / CX (`student.edit_info` · `student.edit_more`). */
-    coTheSuaThongTin?: boolean; coTheSuaThem?: boolean;
+    coTheSuaThongTin?: boolean; coTheSuaThem?: boolean; coTheSuaLoTrinh?: boolean; coTheNhapThiThat?: boolean; laGvLop?: boolean;
     /** OV-13i: Sửa thông tin cả lớp — GVCN / QL / TVV / CX đúng phạm vi (máy chủ `duocSuaCaLop`). */
     coTheSuaCaLop?: boolean;
     /** PR-LT: nút Chuyển tiếp lớp/badge — cùng luật CLASS_EDIT với canEditProgress, tên riêng cho rõ ý. */

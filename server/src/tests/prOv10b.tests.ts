@@ -16,7 +16,6 @@ export async function runPrOv10bTests(t: YThucTestKit) {
   const { chipHocVien, CHIP_HOC_VIEN } = await import('../worklist/hvCuaToi.ts');
   const { migratePrOv10b } = await import('../migrate/prOv10b.ts');
   const dm: any = await import('../../../shared/domain/index.ts');
-  const perm: any = await import('../permissions.ts');
   const classes: any = await import('../classes/classes.ts');
   const hvl: any = await import('../classes/hocVienLop.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
@@ -220,12 +219,11 @@ export async function runPrOv10bTests(t: YThucTestKit) {
     const k = (i: any, em: any = { status: 'active', ft: true }) => dm.mucQuanLyDong({ suaHocVien: false, chuyenTiep: false, suaLoTrinh: false, gvLop: false, ...i }, em).map((m: any) => m.key).join();
     assert(k({ suaThongTin: true, suaThem: true }) === 'info,tam-dung-ket-thuc,outcome,lich-su-sua', `TVV FT: ${k({ suaThongTin: true, suaThem: true })}`);
     assert(k({ suaThongTin: true, suaThem: true }, { status: 'active', ft: false }) === 'info,tam-dung-ket-thuc,lich-su-sua', 'TVV lớp thường: không Kết quả thi thật');
-    const { can, PERMISSIONS } = perm;
     for (const [ten, v] of Object.entries(vai()) as [string, any][]) {
       xoaNho();
       const vw = classes.classOverview(v, lop).viewer;
       const dong = dm.mucQuanLyDong({ suaHocVien: !!vw.coTheSuaHocVien, chuyenTiep: !!vw.coTheChuyenTiep, suaThongTin: !!vw.coTheSuaThongTin, suaThem: !!vw.coTheSuaThem,
-        suaLoTrinh: can(v, PERMISSIONS.CYCLE_EDIT, { classId: lop }) && !!vw.coTheChuyenTiep, gvLop: !!vw.canEnterScores, nhapThiThat: ten === 'ADMIN' }, { status: 'active', ft: true });
+        suaLoTrinh: !!vw.coTheSuaLoTrinh, gvLop: !!vw.laGvLop, nhapThiThat: !!vw.coTheNhapThiThat }, { status: 'active', ft: true });
       const pr = profile.studentProfile(v, em[0]);
       const hoSo = dm.mucQuanLyHocVien({ canEdit: pr.viewer.canEdit, suaThongTin: !!pr.viewer.coTheSuaThongTin, suaThem: !!pr.viewer.coTheSuaThem, nhapThiThat: !!pr.viewer.coTheNhapThiThat,
         lopHoc: pr.lopHoc ?? null, cycle: pr.cycle, status: pr.status, coTheXoa: !!pr.viewer.coTheXoa, deXuatSua: !!pr.viewer.coTheDeXuatSua, buocTiep: false });
@@ -238,7 +236,7 @@ export async function runPrOv10bTests(t: YThucTestKit) {
       assert(r, `${ten}: /hoc-vien-lop phải có lớp MB FT 101`);
       const w = r.viewer;
       const c = dm.mucQuanLyDong({ suaHocVien: w.coTheSuaHocVien, chuyenTiep: w.coTheChuyenTiep, suaThongTin: w.coTheSuaThongTin, suaThem: w.coTheSuaThem,
-        suaLoTrinh: w.coTheSuaLoTrinh, gvLop: w.coTheNhapDiem, nhapThiThat: w.coTheNhapThiThat }, { status: 'active', ft: true }).map((m: any) => m.key).join();
+        suaLoTrinh: w.coTheSuaLoTrinh, gvLop: w.laGvLop, nhapThiThat: w.coTheNhapThiThat }, { status: 'active', ft: true }).map((m: any) => m.key).join();
       assert(c === b, `${ten}: ⋯ dòng Học viên & Lớp [${c}] ≠ ⋯ hồ sơ [${b}]`);
     }
     xoaNho();

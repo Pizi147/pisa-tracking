@@ -12,7 +12,7 @@ import {
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays } from '../util.ts';
-import { bangLop, can, editableSkills, laAdminCua, laHeadHoacQt, lopXemTam, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, scopeFor, type Principal } from '../permissions.ts';
+import { bangLop, can, editableSkills, hasAssignment, laAdminCua, laHeadHoacQt, lopXemTam, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, scopeFor, type Principal } from '../permissions.ts';
 import { coNho } from '../platform/nguCanhRequest.ts';
 import { listClassSummaries, lopTrongPhamVi, type ClassSummary } from './classes.ts';
 import { lichMtCua, missingForStudent } from './schedule.ts';
@@ -40,7 +40,7 @@ export type LopHocVienLop = ClassSummary & {
     /** OV-10b: ⋯ dòng của Admin / TVV / CX — Sửa thông tin (`student.edit_info`), Tạm dừng / Kết quả thi thật (`student.edit_more`). */
     coTheSuaThongTin: boolean; coTheSuaThem: boolean;
     /** F14: ⋯ dòng = ⋯ hồ sơ HV — Quay lại học / Xoá (`cycle.edit` ở lớp), Kết quả thi thật của Admin chi nhánh (N143, `laAdminCua`). */
-    coTheSuaLoTrinh: boolean; coTheNhapThiThat: boolean;
+    coTheSuaLoTrinh: boolean; coTheNhapThiThat: boolean; laGvLop: boolean;
   };
 };
 
@@ -330,6 +330,7 @@ export function danhSachHocVienLop(
         /* F14: cùng cờ ⋯ hồ sơ lớp; suy từ quyền đã nạp, 0 câu thêm (chi nhánh của lớp đã nhớ từ các cờ trên). */
         coTheSuaLoTrinh: can(p, PERMISSIONS.CYCLE_EDIT, { classId: r.id }),
         coTheNhapThiThat: laAdminCua(p, { classId: r.id }),
+        laGvLop: hasAssignment(p, { classId: r.id }, 'any'),
       },
     };
   });

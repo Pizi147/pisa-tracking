@@ -34,6 +34,7 @@ export type QuyenDong = {
   theoVai?: boolean; coTheSuaThongTin?: boolean; coTheSuaThem?: boolean;
   /** F14: `cycle.edit` (QL, Quản trị) — Quay lại học em đã kết thúc, Xoá học viên (như ⋯ hồ sơ HV). */ coTheSuaLoTrinh?: boolean;
   /** F14: Admin chi nhánh — Kết quả thi thật (như ⋯ hồ sơ HV). */ coTheNhapThiThat?: boolean;
+  /** F14: GV có phân công ở lớp — Đề xuất sửa (như `laGvLopDangHoc` của hồ sơ; không theo quyền nhập điểm, Admin nhập hộ được). */ laGvLop?: boolean;
 };
 /** `status` / `ft` chỉ cần cho ⋯ theo vai (Tạm dừng / Quay lại, Kết quả thi thật chỉ FT); `ft` không gửi = theo lớp của bảng. */
 export type DongChoMenu = {
@@ -105,7 +106,7 @@ export function useThaoTacDongHocVien({ laLopThuong, quyen, onDone, maLop, class
    */
   const quanLyCua = (d: DongChoMenu) => mucQuanLyDong({
     suaHocVien: quyen.coTheSuaHocVien, chuyenTiep: !!quyen.coTheChuyenTiep, suaThongTin: d.suaThongTin ?? !!quyen.coTheSuaThongTin,
-    suaThem: d.suaThem ?? !!quyen.coTheSuaThem, suaLoTrinh: !!quyen.coTheSuaLoTrinh, gvLop: quyen.coTheNhapDiem, nhapThiThat: !!quyen.coTheNhapThiThat,
+    suaThem: d.suaThem ?? !!quyen.coTheSuaThem, suaLoTrinh: !!quyen.coTheSuaLoTrinh, gvLop: !!quyen.laGvLop, nhapThiThat: !!quyen.coTheNhapThiThat,
   }, { status: d.status ?? (d.dangHoc ? 'active' : 'finished'), ft: d.ft ?? !laLopThuong, kyThi: d.kyThi ?? kyThiLop });
   const moQuanLy = (d: DongChoMenu, k: ViecQuanLy) => {
     if (k === 'chuyen-lop' || k === 'de-xuat-chuyen-lop') setMo({ viec: k, id: d.id, ten: d.ten });
