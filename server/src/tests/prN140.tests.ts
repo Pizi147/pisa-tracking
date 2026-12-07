@@ -439,7 +439,7 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     const en = fs.readFileSync(path.join(REPO, 'shared/i18n/en/n140.ts'), 'utf8');
     assert(!/· hạn \{ngay\}/.test(f) && (f.match(/· chọn trước \{ngay\}/g) ?? []).length === 3, 'ba câu "chọn trước {ngay}", không còn "· hạn {ngay}"');
     assert((en.match(/chọn trước \{ngay\}/g) ?? []).length === 3 && !/· hạn \{ngay\}/.test(en), 'bản EN theo chữ mới');
-    assert(!/NutLuat|ⓘ/.test(f) && /!mo && <span className="text-\[13px\] text-slate-300">\{bg\.laNguoiNhan \? t\('Bạn thành người phụ trách Case và nhận các PA đang chạy\.'\)/.test(f), 'không ⓘ trong panel (L15): câu hậu quả ngay dưới Tiếp tục / Dừng hẳn');
+    assert(!/NutLuat|ⓘ/.test(f) && /!mo && <span className="text-\[13px\] text-slate-300">\{bg\.laNguoiNhan \? t\('Bạn thành người phụ trách Case và nhận các PA đang chạy \(PA Bổ trợ vẫn ở người dạy\)\.'\)/.test(f), 'không ⓘ trong panel (L15): câu hậu quả ngay dưới Tiếp tục / Dừng hẳn');
     assert(/key === 'Escape'\) \{ e\.preventDefault\(\); dong\(false\);/.test(f) && /onClick=\{\(\) => dong\(true\)\}>\{t\('Huỷ'\)\}/.test(f), 'Esc dong(false), Huỷ dong(true)');
     assert(/const dong = \(xoa: boolean\) => \{ traFocus\.current = true; setMo\(false\); if \(xoa\) \{ setLyDo\(''\); setLoi\(null\); \} \}/.test(f), 'chỉ Huỷ xoá chữ + lỗi; đóng → trả focus');
     assert(/useBaoDangSua\(lyDo\.trim\(\)\.length > 0\)/.test(f), 'chữ giữ sau Esc vẫn báo đang sửa khi đóng panel');
