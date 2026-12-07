@@ -3,6 +3,8 @@
  * Mọi vai xem (dòng Liên hệ đầu hồ sơ HV); chỉ nhập ở Sửa thông tin hồ sơ HV + Sửa thông tin cả lớp; GV không thấy ô nhập.
  * Một phụ huynh / em — cần hai người thì ghi chung ô tên ("Long (bố) / Hoa (mẹ)").
  */
+/** L42 (chủ SP 07/12): TẠM ẨN tên + SĐT phụ huynh ở mọi màn, không ô nhập nào hỏi PH. Dữ liệu cũ giữ trong CSDL — bật lại: `true`. */
+export const HIEN_PH = false;
 export type LienHe = { phone: string | null; parentName: string | null; parentRelation: string | null; parentPhone: string | null };
 export const TRUONG_LIEN_HE = ['phone', 'parentName', 'parentRelation', 'parentPhone'] as const;
 export const NHAN_LIEN_HE: Record<(typeof TRUONG_LIEN_HE)[number], string> = {

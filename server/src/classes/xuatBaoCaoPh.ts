@@ -6,6 +6,7 @@
  * Turso: một lớp ≈ 5 + số phần có điểm câu; nhiều lớp đọc theo lô (em, bản ghi, GV một câu mỗi loại; điểm FT một câu mỗi kỹ năng, lớp thường mỗi lớp).
  */
 import { DS_JSON, db, docNho, theoLoJson } from '../db.ts';
+import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import { demoToday } from '../demoConfig.ts';
 import { lopConViec, lopDayDu, type Principal } from '../permissions.ts';
 import { writeAudit, writeAuditLo } from '../platform/audit.ts';
@@ -107,8 +108,9 @@ function emTheoLo(ds: readonly { c: LopBc; d: DotBc }[], homNay: string): Map<st
       `SELECT e.class_id, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon,
               s.id, s.full_name
          FROM enrollments e JOIN students s ON s.id = e.student_id
-        WHERE e.class_id IN (${DS_JSON}) AND ${HV_DANG_HOC_SQL('s')} AND e.status != 'withdrawn' ORDER BY s.full_name`, json));
+        WHERE e.class_id IN (${DS_JSON}) AND ${HV_DANG_HOC_SQL('s')} AND e.status != 'withdrawn' ORDER BY s.id`, json));
   });
+  rows.sort((x, y) => soTenViet(x.full_name, y.full_name));   // L41 (N123): cùng thứ tự tab Báo cáo PH (`docGhiDanhBc`)
   for (const { c, d } of ds) {
     const thay = new Set<number>();
     const bo = boPhanBc(c.programme_code ?? c.kind) ?? [];
