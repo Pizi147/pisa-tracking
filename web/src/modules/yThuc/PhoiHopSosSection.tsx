@@ -240,7 +240,7 @@ function ActionRow({ a, canAct, onChanged }: { a: CoordAction; canAct: boolean; 
   /* Cột hạn (mockup K8): meeting CX có hạn (Sửa hạn cho GVCN / QL); việc khác "không hạn" (P10). */
   const hanO = a.status !== 'pending' ? null : a.han ? (canAct && a.hanMacDinh
     ? <DongHan gon han={a.han} hanMacDinh={a.hanMacDinh} hanChon={a.hanChon ?? null} suaDuoc onTaiLai={() => onChanged?.()}
-        onLuu={async (han, hanCu) => { await api.post(`/phoi-hop-sos/${a.id}/han`, { han, hanCu }); toast.push('ok', t('Đã lưu hạn')); invalidate('/classes'); invalidate('/students'); invalidate('/my-work'); onChanged?.(); }} />
+        onLuu={async (han, hanCu) => { await api.post(`/phoi-hop-sos/${a.id}/han`, { han, hanCu }); invalidate('/classes'); invalidate('/students'); invalidate('/my-work'); onChanged?.(); }} />
     : <Han loai="phoi-hop" han={a.han} />) : <span className="text-[13px] text-slate-500">{t('không hạn')}</span>;
 
   return (
