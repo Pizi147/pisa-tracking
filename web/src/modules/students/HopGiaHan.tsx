@@ -70,13 +70,14 @@ export function HopGiaHan({ x, hocVien, lop, onClose, onDone }: { x: HanSauThi; 
  * "Đã thi · chờ kết quả" + "hạn 23/10" (· "quá hạn" đỏ / "đã gia hạn") — MỘT nhãn cho đầu hồ sơ, panel một em, Học viên & Lớp (chữ + màu, không chỉ màu).
  * `gon`: ô bảng hẹp — chữ màu thay chip, xuống dòng được.
  */
-export function NhanSauThi({ s, gon, onHan }: { s: { giaiDoan: GiaiDoanSauThi; han: string | null; quaHan: boolean; daGiaHan: boolean }; gon?: boolean; /** Chủ SP 26/11: có quyền gia hạn → bấm ngày hạn mở hộp (không nút "Gia hạn"). */ onHan?: () => void }) {
+export function NhanSauThi({ s, gon, anHan, onHan }: { s: { giaiDoan: GiaiDoanSauThi; han: string | null; quaHan: boolean; daGiaHan: boolean }; gon?: boolean;
+  /** N153 ① (chủ SP 08/12): đầu hồ sơ HV chỉ chip trạng thái — hạn nằm ở việc trong Công việc; quá hạn vẫn đỏ + chữ sr-only. */ anHan?: boolean; /** Chủ SP 26/11: có quyền gia hạn → bấm ngày hạn mở hộp (không nút "Gia hạn"). */ onHan?: () => void }) {
   const { homNay } = useNgayNghiepVu();
   const chu = chuSauThi(s);
   if (!chu) return null;
   const tone = s.quaHan ? 'late' : s.giaiDoan === 'cho_buoc_tiep' ? 'ok' : 'soon';
   const chuHan = s.han ? ngay(s.han, homNay) : '';
-  const han = !s.han ? null : (
+  const han = anHan ? (s.quaHan ? <span className="sr-only">{t('quá hạn')}</span> : null) : !s.han ? null : (
     <span className={`text-xs tabular-nums ${s.quaHan ? 'font-semibold text-late' : 'text-slate-400'}`}>
       {s.quaHan && <span className="sr-only">{t('quá hạn')} </span>}{onHan ? <HanBam ten={ngay(s.han, homNay)} onClick={onHan}>{chuHan}</HanBam> : chuHan}
     </span>

@@ -338,8 +338,8 @@ export default function StudentDetailPage() {
               {/* N48 (③ K9f): GV / GVCN lớp cũ xem chỉ đọc 30 ngày từ ngày em rời lớp. */}
               {lopCu && <Info>{t('Lớp cũ · chỉ xem')}</Info>}
               {/* OV-13q: "Đã thi · chờ kết quả · hạn …" / "Đã xong · chờ bước tiếp · hạn …" thay nhãn "Đã xong" khi còn việc sau thi. */}
-              {/* N153 ① (chủ SP 07/12): hồ sơ chỉ hiện trạng thái + hạn, không bấm gia hạn — gia hạn ở việc tương ứng (Công việc). */}
-              {data.sauThi ? <NhanSauThi s={data.sauThi} /> : bt && (!bt.chon || bt.hen) && <Nhan tone="ok">{CHU_DA_XONG}</Nhan>}
+              {/* N153 ① (chủ SP 07/12): đầu hồ sơ chỉ chip trạng thái — không ngày hạn, không gia hạn (hạn + gia hạn ở việc trong Công việc; chủ SP 08/12). */}
+              {data.sauThi ? <NhanSauThi s={data.sauThi} anHan /> : bt && (!bt.chon || bt.hen) && <Nhan tone="ok">{CHU_DA_XONG}</Nhan>}
             </h1>
             {/* ml-auto: xuống dòng ở 375 thì nút vẫn bám phải — menu ⋯ (mở về bên trái) không tràn khỏi màn. */}
             <div className="ml-auto flex flex-wrap items-start gap-2">
