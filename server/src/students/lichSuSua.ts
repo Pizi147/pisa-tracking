@@ -33,6 +33,9 @@ const TRUONG: Record<string, [string, LoaiLichSu, Kieu]> = {
   baseline_reading: ['Đầu vào R', 'thong-tin', 'band'],
   baseline_writing: ['Đầu vào W', 'thong-tin', 'band'],
   baseline_speaking: ['Đầu vào S', 'thong-tin', 'band'],
+  baseline_writing1: ['Đầu vào W1', 'thong-tin', 'band'],   // F09 / N144
+  baseline_writing2: ['Đầu vào W2', 'thong-tin', 'band'],
+  baseline_grammar: ['Đầu vào Grammar', 'thong-tin', 'chu'],
   /* P8 (N13): môn đăng ký — nhật ký `cycle.mon_dang_ky` ghi sẵn chữ "Đủ môn" / "L · R · W2 · S". */
   mon_dang_ky: ['Môn học', 'thong-tin', 'chu'],
   class_id: ['Lớp', 'target', 'lop'],
