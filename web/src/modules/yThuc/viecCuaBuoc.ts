@@ -33,7 +33,13 @@ export function viecCuaBuoc<W>(v: { loai: string; id: number; lenh?: number; han
  * CV-CHUNG PR3 (N126 ⑯): Đang theo dõi — tuyến có ĐÚNG MỘT bước đang ở (đang / tạm dừng) và bước đó có việc người xem được mở → mở chính panel việc đó.
  * Nhiều bước cùng lúc, không bước đang ở (đã kết thúc), bước không có việc / không quyền xem → null (giữ khối Tuyến).
  */
-export function buocDaiDien<B extends { trangThai: string; viec?: { loai: string; id: number } | null; khongQuyen?: boolean }>(buoc: readonly B[]): B | null {
+export function buocDaiDien<B extends { trangThai: string; viec?: { loai: string; id: number; xem?: string } | null; khongQuyen?: boolean }>(buoc: readonly B[]): B | null {
   const dang = buoc.filter((b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung');
-  return dang.length === 1 && dang[0].viec && !dang[0].khongQuyen ? dang[0] : null;
+  return dang.length === 1 && moDuocBuoc(dang[0]) ? dang[0] : null;
 }
+
+/**
+ * N152 (chủ SP 07/12): bước bấm được — có việc VÀ (đọc được nội dung, hoặc máy chủ cho chỉ xem qua tuyến `xem`: panel chỉ đọc, chữ theo quyền nội dung).
+ * Một luật cho khối Tuyến, ô Đang ở, Đang theo dõi.
+ */
+export const moDuocBuoc = (b: { viec?: { xem?: string } | null; khongQuyen?: boolean } | null | undefined): boolean => !!b?.viec && (!b.khongQuyen || !!b.viec.xem);

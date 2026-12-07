@@ -318,7 +318,7 @@ function PanelTuyenTheoDoi({ x, onDong }: { x: DongTuyen; onDong: () => void }) 
   const dang = wKhoi ?? w;
   const moBuoc = (v: Parameters<typeof moBuocChung>[0], e?: EmTuyen | null) =>
     moBuocChung(v, e ?? null, (n) => { if (n.key !== dang?.key) setWKhoi(n); }, (chu) => toast.push('error', chu));
-  if (wKhoi) return <MoViecBuoc.Provider value={moBuoc}><QuayLaiPanel.Provider value={{ nhan: w?.tieuDe ?? dich(tenTuyen(x)), onClick: () => setWKhoi(null) }}>
+  if (wKhoi) return <MoViecBuoc.Provider value={moBuoc}><QuayLaiPanel.Provider value={{ nhan: w?.tieuDe ?? dich(tenTuyen(x)), khoa: w?.key, onClick: () => setWKhoi(null) }}>
     <PanelViec key={wKhoi.key} it={wKhoi} onDong={onDong} onDaLam={() => {}} onTiep={null} /></QuayLaiPanel.Provider></MoViecBuoc.Provider>;
   if (w) return <BoTheoDoiTuyen x={x} onDong={onDong}><MoViecBuoc.Provider value={moBuoc}><PanelViec key={w.key} it={w} onDong={onDong} onDaLam={() => {}} onTiep={null} /></MoViecBuoc.Provider></BoTheoDoiTuyen>;
   const choMo = !!buoc && daThu !== buoc.khoa;

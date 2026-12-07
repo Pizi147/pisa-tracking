@@ -537,7 +537,7 @@ export default function StudentDetailPage() {
       {/* GD-7: panel việc của Công việc, tại hồ sơ — lưu xong tải lại hồ sơ + bảng kỹ năng (thanh việc, cột Case cùng nguồn).
           ĐB-1 (N101 + N115; chủ SP 02/12 "giữ như cũ ở trang học thuật, không thiên về công việc quá mức"): CHỈ việc mở từ "Việc cần làm" (và tab Ý thức, dưới)
           rộng 60 % như Công việc; Case mở từ tab Học thuật / Hành trình / `?case=`, Bàn giao, Bước tiếp, Lịch MT giữ bề rộng cũ. */}
-      <PanelViec60.Provider value><MoViecBuoc.Provider value={moBuoc}><QuayLaiPanel.Provider value={truocHs && viecMo ? { nhan: tenBoEm(truocHs), onClick: () => { setViecMo({ it: truocHs, ds: [] }); setTruocHs(null); } } : null}>{/* KC-3 (N126 ①): Tuyến trong panel cũng bấm được bước */}
+      <PanelViec60.Provider value><MoViecBuoc.Provider value={moBuoc}><QuayLaiPanel.Provider value={truocHs && viecMo ? { nhan: tenBoEm(truocHs), khoa: truocHs.key, onClick: () => { setViecMo({ it: truocHs, ds: [] }); setTruocHs(null); } } : null}>{/* KC-3 (N126 ①): Tuyến trong panel cũng bấm được bước */}
       {/* v31 d2: đầu panel "i / n" như hồ sơ lớp — vị trí việc trong danh sách lúc mở. */}
       {viecMo && <DemViecPanel.Provider value={{ i: viecMo.ds.findIndex((x) => x.key === viecMo.it.key) + 1, n: viecMo.ds.length, nhan: t('Việc cần làm') }}>
         <PanelViec key={viecMo.it.key} it={viecMo.it} onDong={() => { setViecMo(null); setTruocHs(null); }} onDaLam={daLamViec}

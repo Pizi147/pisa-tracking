@@ -47,4 +47,5 @@ export const EN_CV_2 = {
   'Mở Case {kn} ›': 'Open {kn} case ›',
   'Case của {ten}': 'Cases of {ten}',
   'Chỉ xem · {ai} hoặc Head làm': 'View only · {ai} or a Head acts',
+  'Chỉ xem · {ai} làm': 'View only · {ai} acts',   // N152: bước người khác trong tuyến
 };

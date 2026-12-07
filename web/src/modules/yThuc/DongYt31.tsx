@@ -4,6 +4,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { Bang } from '../../ui/Bang.tsx';
 import { ChuoiCham, MoViecBuoc } from './KhoiTuyen.tsx';
 import type { EmTuyen } from './moBuocChung.ts';
+import { moDuocBuoc } from './viecCuaBuoc.ts';
 import { HanTomTuyen, TuyenTaiHs } from './DongTuyenHs.tsx';
 import type { TomTuyen } from './kieu.ts';
 
@@ -95,7 +96,7 @@ export function OBuoc31({ tom, moRieng }: { tom: TomTuyen; /** Mở dự phòng 
   if (tom.ketThuc) return <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1"><ChuoiCham chuoi={tom.chuoi} /><span className="text-[13px] text-dim">{tom.ketThucLuc ? `${t('Xong')} ${ngay(tom.ketThucLuc)}` : t('Xong')}</span></span>;
   const o = tom.dangO;
   const em = { id: tom.em, ten: '', lop: null };   // KC-3: HV của tuyến — nơi mở tự điền tên
-  const mo = o?.viec && !o.khongQuyen ? moViec?.(o.viec, em) ?? moRieng?.({ ...o.viec, han: o.han }, em) ?? null : null;   // XM: như bước Tuyến — ngoài quyền xem thì chữ thường
+  const mo = o?.viec && moDuocBuoc(o) ? moViec?.(o.viec, em) ?? moRieng?.({ ...o.viec, han: o.han }, em) ?? null : null;   // XM: như bước Tuyến — ngoài quyền xem thì chữ thường
   const ten = o ? dich(buocNgan(o.ten)) : '';
   return (
     /* N126 ⑤: chấm + tên bước luôn cùng dòng đầu (cột hẹp 1280 trước đẩy tên xuống dưới chấm → lệch đường chữ với cột khác); phần dài tự xuống dòng trong khối tên. */
