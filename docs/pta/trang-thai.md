@@ -29,12 +29,14 @@ Mọi session con được nhắn commit + push + mở PR NHÁP + cập nhật `
 | ① PR3 cột L/R (ảnh ①) | `cham-han-pr3-o-lr` (PR nháp) | code xong, rebase main | ảnh trước/sau 1440+375 → check → chủ SP duyệt ảnh |
 | ② PR2 Admin chuyển lớp (N143) | nhánh wl-quyen PR2 (PR nháp) | code xong | chờ ③ PR2 merge → rebase → check |
 | ③ PR2 menu dòng HV (F14) · PR3 Case hồ sơ HV (ảnh ②) | `claude/chuong-menu-fad24a` | PR2 check chạy 17:13 | PR2: đọc kết quả, rà, chủ SP duyệt ảnh · PR3: check → ảnh |
-| ④ N140 A1 #2683 + A2 #2689 (base = A1) | `claude/trach-nhiem-case-*` | A1 rà đạt, giữ tới A2 · A2 check đạt 35ce9a2de; PTA rà high 07/12 ra 8 lỗi (4 important: PA Bổ trợ người nghỉ mồ côi · veLaiNguoiCu chạy mọi lần lưu vai · quyền chọn thay theo lớp cũ · hộp Dừng hẳn nêu PA — đã sửa) | sửa nốt 8 lỗi (xem ban-giao-trach-nhiem-case.md) → lượt kiểm ngắn → rà lại → ảnh A4 → chủ SP duyệt → merge A1 rồi A2 (đổi base sang main trước) |
+| ④ N140 A1 #2683 + A2 #2689 (base = A1) | `claude/trach-nhiem-case-*` | A1 rà đạt, giữ tới A2 · A2 check đạt 35ce9a2de; PTA rà high 07/12 ra 8 lỗi (4 important: PA Bổ trợ người nghỉ mồ côi · veLaiNguoiCu chạy mọi lần lưu vai · quyền chọn thay theo lớp cũ · hộp Dừng hẳn nêu PA — đã sửa) | 8 lỗi ĐÃ SỬA 4f06a69dc (test nhóm đạt) → check đủ → rà lại → ảnh A4 → chủ SP duyệt → merge A1 rồi A2 (đổi base sang main trước) |
 | ⑥ v34 Công việc (N141/N142) | `claude/code-v34-cv-ee916c` | PR-A máy chủ xong (test lẻ đạt) · PR-B Đã hoàn thành đang làm | check PR-A → merge · PR-B → PR-C giao diện + ảnh |
 | ⑦ F09 điểm đầu vào (N144) | `claude/diem-dau-vao-c26b72` | PR1 máy chủ + migrate xong (thử bản chép đạt) | check PR1 → merge · PR2 giao diện + ảnh. PTA đã chốt: lớp thường L·R·Grammar·S; form W1·W2; Excel giữ W + thêm W1/W2/Grammar |
 | ⑧ F15 headCua (N74) | `claude/viec-lo-trinh-74591a` 29325396e | code xong, VM-17 đỏ→xanh | check → merge (máy chủ, tự merge). Báo chủ SP: MB về Ánh, CP về "Văn Phòng CP" (dữ liệu gán vai) |
 | ⑨ sửa quyền L1–L6 | `claude/sua-quyen-l1-l6` | code + phép kiểm xong | check → `/security-review` → merge |
 | ⑤ mockup v34 | #2675 merge | xong, archived | — |
+
+- [XM] Việc để sau (④ báo): HV tạm dừng ở lớp CN khác → caseDetail (LOP_CUA_CASE chỉ lớp active + students.branch_id) 403 cho Head CN mới dù nút Nhận Case đúng quyền — PR riêng sau A2, ghi vào plan.md Việc để sau.
 
 ## Hàng check (cả máy MỘT check)
 ③ PR2 (đang) → ⑧ → ⑨ → ④ ngắn → ⑥ PR-A → ⑦ PR1 → ① PR3 → ③ PR3 → ② PR2
