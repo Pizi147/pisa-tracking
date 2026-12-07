@@ -148,11 +148,11 @@ import * as tuanDaySvc from '../phanTich/tuanDay.ts';
 import { khungPtGvTuThamSo } from '../../../shared/domain/index.ts';   // PR-Pb2-b: dòng riêng (Hợp đồng a↔b — không sửa import chung)
 import { O_KE_HOACH } from '../../../shared/domain/index.ts';   // MON-CT-1311: ô xếp lịch (cả L+S, R+W)
 import { metricResponse, metricSet, rowsFor, PA_CHUA_CO_KET_QUA } from '../worklist/metrics.ts';
-import { NHOM_VIEC_BPXL, NHOM_VIEC_TVV, boQuaViec, gvDangXem, myWork, viecCuaNguoi } from '../worklist/mywork.ts';
+import { NHOM_VIEC_BPXL, NHOM_VIEC_TVV, boQuaViec, demSo, gvDangXem, myWork, viecCuaNguoi, type WorkItem } from '../worklist/mywork.ts';
 import { datKhanDong, ganKhanDuoc } from '../worklist/khanDong.ts';
 import { bangGvChiNhanh, hoSoGiaoVien, oHoSoGv, viecHoSoGv } from '../giaoVien/hoSo.ts';
 import { timGiaoVien } from '../giaoVien/phamVi.ts';
-import { nhinNhuQl, phamViXemViec } from '../worklist/xemViec.ts';
+import { nguoiChonDuoc, nhinNhuQl, phamViXemViec } from '../worklist/xemViec.ts';
 import { emCuaTvv, soHocVien } from '../worklist/hvCuaToi.ts';
 import { tongQuanMt } from '../worklist/tongQuanMt.ts';
 import { gvTre } from '../worklist/gvTre.ts';   // M6 6b-4
@@ -677,6 +677,25 @@ api.get('/my-work', requireAuth, wrap((req) => {
   return viecCuaToi(p, branchId);
 }));
 
+/**
+ * N141 (mockup v34 a1): hộp "Chọn GV / TVV / BPXL / người" — người xem được chọn (luật `nguoiChonDuoc`) + số việc / quá hạn của mỗi người. Chỉ gọi khi MỞ hộp
+ * (web giữ trong phiên). Số = dòng việc người đó giữ trong "Tất cả" của người xem (một lần dựng, cùng hàm đếm `demSo` như badge) — không dựng việc từng người.
+ */
+api.get('/my-work/nguoi-chon', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  const p = principalOf(req);
+  const ds = nguoiChonDuoc(p);
+  if (!ds.length) return { ds };
+  const leadBpxl = !phamViXemViec(p) && giaoViecSvc.laLeadBpxl(p);
+  const dong = phamViXemViec(p) || leadBpxl
+    ? (myWork(p, { branchId: qInt(req, 'branchId'), nguoi: 'tat-ca', ...(leadBpxl ? { chiNhom: NHOM_VIEC_BPXL } : {}) }) as any).dong as WorkItem[] : [];
+  const theoNguoi = new Map<number, WorkItem[]>();
+  for (const d of dong) {
+    const ai = new Set([d.ownerId, ...(d.con ?? []).map((c: any) => c.ownerId)].filter((x): x is number => x != null));
+    for (const id of ai) (theoNguoi.get(id) ?? theoNguoi.set(id, []).get(id)!).push(d);
+  }
+  return { ds: ds.map((n) => { const s = demSo(theoNguoi.get(n.id) ?? [], (i) => i.ownerId === n.id); return { ...n, viec: s.viec, quaHan: s.viecQuaHan }; }) };
+}));
 /** GV-1 (N58): tab "Đang theo dõi" — việc tôi theo dõi còn mở + vừa xong 7 ngày, chia theo loại. Chỉ gọi khi mở tab (không vào /my-work, không số đếm). */
 api.get('/my-work/theo-doi', requireAuth, wrap((req) => {
   maybeSimulateReadError();

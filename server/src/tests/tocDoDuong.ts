@@ -130,6 +130,8 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Công việc vai mới', vai: ['GDCN', 'LEADTVV'], url: '/my-work' },
   { trang: 'Công việc vai mới', vai: ['GDCN', 'LEADTVV'], url: '/my-work?nguoi=tat-ca' },
   { trang: 'Công việc CX', vai: ['CX'], url: '/my-work?nguoi=tat-ca' },
+  /* N141 (v34): hộp chọn người — chỉ gọi khi mở hộp; một lần dựng "Tất cả" + hai câu danh sách người. Lead TVV: xem TVV đội. */
+  { trang: 'Công việc · chọn người', vai: ['QL', 'QT', 'GDCN', 'LEADTVV'], url: '/my-work/nguoi-chon' },
   { trang: 'Công việc CX', vai: ['CX'], url: '/my-work?nguoi=tat-ca&branchId={cn}' },
   /* GV-1 (N58): tab "Đang theo dõi" — đường riêng, chỉ gọi khi mở tab (không vào /my-work, không số đếm), mọi vai. */
   { trang: 'Công việc · Đang theo dõi', vai: ['QL', 'QT', 'GVCN', 'GVBM', 'TVV', 'CX', 'ADMIN'], url: '/my-work/theo-doi' },
@@ -645,6 +647,7 @@ export const TRAN: Record<string, number> = {
   /* GV-1 (N58): tab "Đang theo dõi" — đo 2–3 câu (phiên + MỘT câu theo dõi) → đo + 10. /my-work mọi vai: +1 câu (việc giao cho tôi, UNION ALL), +0 dòng — trần cũ đủ. */
   /* GV-2: ô giao việc — 1 câu tìm (+ quyền), trần 4 / lần gõ. */
   'QL /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 4, 'QL /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 4, 'QT /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 4, 'QT /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 4, 'TVV /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 4, 'TVV /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 4, 'CX /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 4, 'CX /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 4,
+  'QL /my-work/nguoi-chon': 68, 'QT /my-work/nguoi-chon': 69, 'GDCN /my-work/nguoi-chon': 68, 'LEADTVV /my-work/nguoi-chon': 69,   // N141 (v34): đo 58–59 (= một lần dựng "Tất cả" của người xem + hai câu danh sách người; chỉ khi mở hộp chọn) → đo + 10
   'QL /my-work/vua-xong': 29, 'QT /my-work/vua-xong': 30, 'GVCN /my-work/vua-xong': 30, 'GVBM /my-work/vua-xong': 30, 'TVV /my-work/vua-xong': 29, 'CX /my-work/vua-xong': 30, 'ADMIN /my-work/vua-xong': 29,   // CV-M2b: đo 13–14 câu (`viecXongCn` 7 câu + chi nhánh + phiên; không theo số việc) · VX-DU: 19–20 (+ Kết quả PA 1 + người giữ 3 · sổ chấm 1 · việc tay 1 · bảng lớp 1) → đo + 10
   'QL /my-work/theo-doi': 16, 'QT /my-work/theo-doi': 13, 'GVCN /my-work/theo-doi': 16, 'GVBM /my-work/theo-doi': 13, 'TVV /my-work/theo-doi': 13, 'CX /my-work/theo-doi': 15, 'ADMIN /my-work/theo-doi': 13,   // PR Theo dõi việc (PTA 02/12): QL · GVCN 15 → 16, CX 14 → 15 — câu riêng việc chấm / Báo cáo PH / Case theo dõi (`nhomTheoDoiViec`; không gộp vào câu tuyến đã 19–20 vế UNION; một câu, không theo số dòng) · N91: QL · GVCN 14 → 15 (`nguoiGiuVai` người giữ vai Meeting — MỘT câu mỗi request, chỉ khi danh sách có phần Meeting; bộ demo nay có phần Meeting ngay khi lên SOS; không theo số dòng) · RA-2711 (LOI-2): GVCN · CX theo dõi tuyến 13 → 14 câu (vai TVV còn hiệu lực — `tvvConVai`, nhớ request; không theo số tuyến) · PTA 28/11 [XM-3]: QL 13 → 14 (Head / GĐCN theo dõi mặc định việc khung đã giao — tập `giaoKhung`, một câu, nhớ request)
   /* N52 (chủ SP 18/11): CX có Công việc — badge `/my-work` (không việc của mình: chỉ câu phiên) đo 2 · "Tất cả" (danh sách QL cùng phạm vi, CX demo toàn hệ thống) đo 51 / 51
