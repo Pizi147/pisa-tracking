@@ -96,7 +96,7 @@ export function banGiaoNgay(p: Principal, caseId: number, input: { lyDo?: unknow
   return tx(() => {
     const h = db().prepare(`SELECT loai FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id = ?`).get(caseId) as any;
     if (!h) throw notFound('Case này không đang giữ chờ bàn giao.');
-    if (!banGiaoCaseCho([caseId], nowIso(), p.userId, { ngay: true })) throw conflict('Không tìm được người nhận ở lớp em đang học — chọn người phụ trách Case.');
+    if (!banGiaoCaseCho([caseId], nowIso(), p.userId, { ngay: true })) throw conflict('Không tìm được người nhận ở lớp HV đang học — chọn người phụ trách Case.');
     writeAudit({ actorUserId: p.userId, action: 'case.ban_giao_ngay', entityType: 'sos_case', entityId: caseId, entityLabel: caseTitleOf(c), after: { lyDo } });
     return caseDetail(p, caseId);
   });

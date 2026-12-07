@@ -12,7 +12,7 @@ export const EN_N140 = {
   'Ghi lý do bàn giao ngay.': 'Enter a reason for handing over now.',
   'Case này không còn chờ nhận — tải lại trang.': 'This case is no longer awaiting takeover — reload the page.',
   'Không hoàn tác được nữa.': 'This can no longer be undone.',
-  'Không tìm được người nhận ở lớp em đang học — chọn người phụ trách Case.': 'No receiver found in the student\'s current class — choose the case owner.',
+  'Không tìm được người nhận ở lớp HV đang học — chọn người phụ trách Case.': 'No receiver found in the student\'s current class — choose the case owner.',
   'Người phụ trách Case vừa đổi — tải lại trang.': 'The case owner just changed — reload the page.',
   'Chỉ Head bàn giao ngay được.': 'Only the Head can hand over now.',
   'Chỉ người nhận Case hoặc Head chọn được.': 'Only the case receiver or the Head can choose.',
