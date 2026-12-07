@@ -27,6 +27,7 @@ import * as phoiHopSvc from '../yThuc/phoiHop.ts';
 import * as hoanThanhSvc from '../worklist/hoanThanh.ts';
 import * as baoPhSvc from '../yThuc/baoPhTvv.ts';
 import * as giaoViecSvc from '../worklist/giaoViec.ts';
+import { laXoaBanGiao, xoaBanGiao } from '../classes/xoaBanGiao.ts';
 import * as ghiDeSvc from '../worklist/ghiDe.ts';
 import * as deNghiHanSvc from '../worklist/deNghiHan.ts';
 import * as tinhHinhSvc from '../yThuc/tinhHinh.ts';
@@ -2980,6 +2981,13 @@ api.post('/giao-viec/:loai/:id/khan', requireAuth, wrap((req) => {
   const loai = req.params.loai === 'van_hanh' ? 'van_hanh' as const : giaoViecSvc.docLoai(req.params.loai);
   const p = principalOf(req), id = pInt(req, 'id');
   return kemTuyen(p, loai, id, giaoViecSvc.datKhan(p, loai, id, (req.body ?? {}) as Record<string, unknown>));
+}));
+/* N153 ③: Xoá việc Bàn giao (chuyển lớp: id = lớp nguồn · đổi GV: id phiếu) → { thungRacId } — Hoàn tác = POST /thung-rac/:id/khoi-phuc. */
+api.delete('/giao-viec/:loai/:id', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  const loai = req.params.loai;
+  if (!laXoaBanGiao(loai)) throw badRequest('Loại việc này không xoá ở đây.');
+  return xoaBanGiao(principalOf(req), loai, pInt(req, 'id'));
 }));
 /* { userIds: số[] } — thêm người theo dõi. DELETE …/theo-doi/:userId — bỏ (tự bỏ: ai cũng được). */
 api.post('/giao-viec/:loai/:id/theo-doi', requireAuth, wrap((req) => {

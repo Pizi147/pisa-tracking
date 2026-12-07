@@ -24,12 +24,13 @@ export function CuoiThan({ children }: { children: ReactNode }) {
 
 export type KhungCuaViec = { loai: LoaiKhung; id: number | null; lopId?: number | null; mon?: string | null };
 
-export function BocThan({ k, children }: { k: KhungCuaViec | null; children: ReactNode }) {
-  const boc = useMemo(() => (k ? (than: ReactNode) => <KhungViecChung k={k}>{than}</KhungViecChung> : null), [k]);
+/** N153 ③: `onXoa` — việc vừa xoá: đóng panel (danh sách Công việc tải lại khi đóng, T8). */
+export function BocThan({ k, onXoa, children }: { k: KhungCuaViec | null; onXoa?: () => void; children: ReactNode }) {
+  const boc = useMemo(() => (k ? (than: ReactNode) => <KhungViecChung k={k} onXoa={onXoa}>{than}</KhungViecChung> : null), [k, onXoa]);
   return <BocThanPanel.Provider value={boc}>{children}</BocThanPanel.Provider>;
 }
 
-function KhungViecChung({ k, children }: { k: KhungCuaViec; children: ReactNode }) {
+function KhungViecChung({ k, onXoa, children }: { k: KhungCuaViec; onXoa?: () => void; children: ReactNode }) {
   const [idMo, setIdMo] = useState<number | null>(null);
   const [cuoi, setCuoi] = useState<ReactNode>(null);
   const canMo = k.id === null && k.loai === 'ban_giao_mon' && !!k.lopId && !!k.mon;
@@ -47,7 +48,7 @@ function KhungViecChung({ k, children }: { k: KhungCuaViec; children: ReactNode 
   const conDuoc = g.mo && (!!g.viecCon?.length || !!g.quanViecCon);
   return (
     <>
-      <div className="pt-4"><KhoiGiaoViec g={g} dat={gv.dat} reload={gv.reload} onDaDoi={() => invalidate('/my-work')} /></div>
+      <div className="pt-4"><KhoiGiaoViec g={g} dat={gv.dat} reload={gv.reload} onDaDoi={() => invalidate('/my-work')} onXoa={onXoa} /></div>
       <KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider>
       {(conDuoc || lichSu.length > 0 || cuoi) && (
         <div className="flex flex-col gap-4 pt-4">
