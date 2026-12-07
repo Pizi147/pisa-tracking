@@ -33,8 +33,8 @@ export const EN_TUYEN_CASE = {
   'được khi PA {ten} xong': 'once the {ten} plan ends',
   'được khi PA {ten} xong · {moc}': 'once the {ten} plan ends · {moc}',
   'sau khi xác nhận Case và PA có kết quả': 'after the case is confirmed and the plan has a result',
-  'Chi tiết PA': 'Plan details',
-  'Thu gọn PA': 'Hide plan details',
+  '‹ Thông tin PA': '‹ Plan details',
+  'Trở lại ghi kết quả ›': 'Back to the result ›',
   '{ten} dạy': 'taught by {ten}',
   'chạy khi xác nhận Case': 'starts when the case is confirmed',
 } satisfies Record<string, Dich>;

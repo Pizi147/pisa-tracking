@@ -1050,6 +1050,8 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   };
 
   const chung = { hocVien: data.student?.name ?? null, lop: null, onClose: () => { setForm(null); if (iv.awaitingConfirmation) setMo(false); } };
+  const ghiKq = formHien === 'ghi' && !iv.miniTestHan;
+  useEffect(() => { if (!ghiKq) setXemPa(false); }, [ghiKq]);
   const formThan = !formHien ? null : (
     <KhungTrongThe.Provider value>
       {formHien === 'xac-nhan' ? <XacNhanPaPanel key="xn" {...chung} pa={iv as PaQuyChe} data={data} onXong={onXongForm} />   /* N151 (chủ SP 07/12, thay RKC-2b ③): xác nhận PA trước, ghi kết quả khi tới kỳ — form xác nhận không còn lối "Ghi kết quả…" */
@@ -1170,14 +1172,13 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
         <div className="pa-than">
           {/* Chủ SP 02/12 (ảnh Ghi Mini Test): đang ghi Mini Test → không câu giải thích PA (mở thẻ / Sửa PA vẫn đọc đủ). */}
           {formHien && formHien !== 'ghi' && iv.description && <p className="m-0 pt-2.5 text-sm text-slate-300">{dichDu(iv.description)}</p>}
-          {/* Chủ SP 08/12: đang ghi kết quả vẫn thấy PA ngay trên form — câu nội dung + "Chi tiết PA ▾" mở các trường (sửa tại chỗ như khi gập form). */}
-          {formHien === 'ghi' && !iv.miniTestHan && <div className="pt-2.5">
-            {iv.description && <p className="m-0 text-sm text-slate-300">{dichDu(iv.description)}</p>}
-            <button type="button" className="link-nho mt-1 min-h-[44px] sm:min-h-0" aria-expanded={xemPa} onClick={() => setXemPa(!xemPa)}>{xemPa ? t('Thu gọn PA') : t('Chi tiết PA')} {xemPa ? '▴' : '▾'}</button>
-            {xemPa && fld}
+          {/* Chủ SP 08/12 (chốt): đang ghi kết quả → câu nội dung PA ngay trên form + "‹ Thông tin PA" xem đủ PA; form chỉ ẩn (không gỡ) nên chữ đang gõ còn nguyên. */}
+          {ghiKq && <div className="pt-2.5">
+            <button type="button" className="link-nho min-h-[44px] sm:min-h-0" aria-expanded={xemPa} onClick={() => setXemPa(!xemPa)}>{xemPa ? t('Trở lại ghi kết quả ›') : t('‹ Thông tin PA')}</button>
+            {!xemPa && iv.description && <p className="m-0 mt-1 text-sm text-slate-300">{dichDu(iv.description)}</p>}
           </div>}
-          {formThan}
-          {!formHien && <>
+          {formThan && <div hidden={xemPa && ghiKq}>{formThan}</div>}
+          {(!formHien || (xemPa && ghiKq)) && <>
             {theXoa && vw.canApprove && <div className="pt-2.5"><TheYeuCau gon yc={theXoa} onXong={lamMoi} /></div>}
             {vw.canApprove && iv.yeuCau && (iv.yeuCau.loai === 'de_xuat_pa' || iv.yeuCau.loai === 'giu_pa_gv') && <div className="pt-2.5"><TheYeuCau gon yc={iv.yeuCau} onXong={lamMoi} /></div>}
             <div className="pt-1"><DongDoiPa iv={iv} data={data} ngan={ngan} onDoi={lamMoi} /></div>
