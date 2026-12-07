@@ -81,3 +81,6 @@ Lời chủ SP: thấy bước của người khác và xem được việc đó
 - `/security-review`: 2 lỗi, đã sửa. (1) Bước "GVCN xác nhận" Meeting CX: BPXL giữ Xếp lịch họp có `coNoiDung` chỉ nhờ dòng PH → bản đầu lộ ghi chú GVCN + mô tả / kết quả
   việc chính SOS. Sửa: `xemViecQuaTuyen` tính quyền chữ riêng (xem Ý thức em hoặc `docRieng`, không nhánh `docEm`). `TB-9` đỏ bản đầu → xanh.
   (2) Tên việc con là chữ tự do → bỏ `viecCon` khi không quyền chữ (panel không hiện việc con).
+- Merge origin/main (N154 + L16, 08/12): Công việc bỏ "‹ việc trước" theo lịch sử (`QuayLaiPanel` = null, theo main) → đầu panel = nút "‹ Quay lại việc chính" (L16);
+  nơi khác còn ‹ view trước (Theo dõi · hồ sơ HV · lớp) vẫn hàng riêng, trùng việc chính (`gopCha`) thì chỉ một nút. Sửa kèm: panel chỉ xem không lớp bấm
+  "Quay lại việc chính" bị đổi trang (`lamTaiCho` đòi `classId`) → `sos_cha:` mở tại chỗ. Ảnh: `t4-anh-n152/merge-*.png`.
