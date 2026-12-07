@@ -1,6 +1,6 @@
 # Bàn giao — Điểm đầu vào: Grammar + W1 / W2 (C2 · F09 · N144)
 
-Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12): **PTA Plan đã duyệt (XM-1, XM-2 bên dưới). PR1 (nhánh `claude/diem-dau-vao-c26b72`) chờ lượt npm run check (hàng PTA ⑦). PR2 code xong trên nhánh chồng, chưa ảnh cặp.**
+Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12 tối): **PTA Plan đã duyệt (XM-1, XM-2 bên dưới). PR1 = #2698 nháp (nhánh `claude/diem-dau-vao-c26b72` → main) chờ lượt npm run check (hàng PTA ⑦). PR2 = #2699 nháp (nhánh `claude/diem-dau-vao-pr2` → base PR1), code đã commit 8273ea395 (typecheck đạt), chưa ảnh cặp — chờ lượt dev server từ PTA Plan.**
 
 ## Hiện trạng đã kiểm (07/12, main 77c6948)
 
