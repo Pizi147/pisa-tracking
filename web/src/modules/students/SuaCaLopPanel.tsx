@@ -9,7 +9,7 @@ import { ErrorState, NutChon, Skeleton, Th } from '../../ui/ui.tsx';
 import { NutMon } from '../../ui/NutMon.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
-import { KCK, chuMon, LIEN_HE_TOI_DA, NHAN_LIEN_HE, QUAN_HE_GOI_Y, TRUONG_LIEN_HE, chiaLoSuaCaLop, chuTargetKck, chuanOTarget, tachKck, type KyThi, type VanDeNhap } from '@shared/domain/index.ts';
+import { HIEN_PH, KCK, chuMon, LIEN_HE_TOI_DA, NHAN_LIEN_HE, QUAN_HE_GOI_Y, TRUONG_LIEN_HE, chiaLoSuaCaLop, chuTargetKck, chuanOTarget, tachKck, type KyThi, type VanDeNhap } from '@shared/domain/index.ts';
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -98,7 +98,8 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
   const coMon = !!d?.coMonHoc && !!d?.coTheDoiMon;
   const chonFt = (d?.rows ?? []).filter((r) => chon.has(r.studentId) && r.laFt);
   const chonLoTrinh = (d?.rows ?? []).filter((r) => chon.has(r.studentId) && r.coLoTrinh);
-  const cot = COT.filter((c) => !(d?.lopThuong && c.key === 'baseline') && (d?.coMonHoc || c.key !== 'monDangKy') && (d?.nhapLienHe || !(TRUONG_LIEN_HE as readonly string[]).includes(c.key)));
+  const cot = COT.filter((c) => !(d?.lopThuong && c.key === 'baseline') && (d?.coMonHoc || c.key !== 'monDangKy') && (d?.nhapLienHe || !(TRUONG_LIEN_HE as readonly string[]).includes(c.key))
+    && (HIEN_PH || !c.key.startsWith('parent')));   // L42 (chủ SP 07/12): tạm ẩn ba cột PH
   const goc = useMemo(() => new Map((d?.rows ?? []).map((r) => [r.studentId, r])), [d]);
   /** Cả cột khoá theo vai — máy chủ kiểm lại (`duocDoiTarget`, `CHI_SUA_THONG_TIN`). */
   const khoaCot = (k: Cot) => (k === 'target' && !d?.coTheSuaTarget ? t('Chỉ Head, TVV hoặc CX đổi Target')

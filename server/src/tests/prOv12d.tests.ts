@@ -138,7 +138,7 @@ export async function runPrOv12dTests(t: YThucTestKit) {
 
   /* ------------------------------------------------------------------ hồ sơ MT */
   const lop = classId('MB FT 101');
-  const luot = one(`SELECT a.id, a.student_id, a.attempt_no FROM assessment_attempts a JOIN sos_cases sc ON sc.attempt_id = a.id
+  const luot = one(`SELECT a.id, a.student_id, a.attempt_no FROM assessment_attempts a JOIN sos_cases sc ON sc.attempt_id = a.id AND sc.tam = 0   -- Case tạm (N134) không vào khối Case
       WHERE a.kind = 'mock' AND a.class_id = ? AND a.status != 'cancelled'
         AND EXISTS (SELECT 1 FROM assessment_attempts b WHERE b.student_id = a.student_id AND b.kind = 'mock' AND b.attempt_no < a.attempt_no)
       GROUP BY a.id ORDER BY a.id LIMIT 1`, lop);

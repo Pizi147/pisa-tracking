@@ -1,4 +1,5 @@
 import { db, tx } from '../db.ts';
+import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import { NGUONG_KY_VONG, ketLuanKyVong, PERMISSIONS, CAU_LIEN_TUC, cungThangTarget, ghepMucTieu, laLienTuc, PROGRAMME_TEMPLATES, boMonLich, chuanHoaHuong, maHocLai, tenMonNgan, dienSanChuyenTiep, kiemDongChuyenTiep, tuanChonDuoc, kyHieuLop, soSanhLop, tachSoLop, nextStepsAfter, programmeOf, tuanHocTai, tuanKhoa, tuanMuonNhatMt0, type DongChuyenTiep, type Huong, type ProgrammeCode } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, isIsoDate, notFound } from '../util.ts';
 import { can, require_, type Principal } from '../permissions.ts';
@@ -121,7 +122,7 @@ export function transitionPlan(p: Principal, classId: number) {
   /* PR-LCa (LCa-7): panel gộp — GVCN (không ra lệnh) không nhận ứng viên / lớp mới / tuần, và không tính chúng (`goiYLopMoi` ghi kỳ). */
   const raLenhDuoc = coTheChotLoTrinh(p, classId);   // N63 ①: CX xem Cuối khoá, không chốt
 
-  const students = conn
+  const students = (conn
     .prepare(
       `SELECT s.id, s.student_code, s.full_name, s.status,
               cy.id AS cycle_id, cy.target_score, cy.khong_cam_ket, cy.route, cy.programme_code AS cy_ct, sp.week_start AS start_week
@@ -131,9 +132,9 @@ export function transitionPlan(p: Principal, classId: number) {
          LEFT JOIN report_periods sp ON sp.id = cy.start_period_id
         WHERE e.class_id = ? AND e.status = 'active'
           AND ${HV_DANG_HOC_SQL('s')}
-        ORDER BY s.full_name`,
+        ORDER BY s.id`,
     )
-    .all(classId) as any[];
+    .all(classId) as any[]).sort((x: any, y: any) => soTenViet(x.full_name, y.full_name));   // L41 (N123): tên kiểu Việt
   const sids = students.map((s) => s.id as number);
   /* PR-UXF-a Q6: lớp FT — "tuần học n" của từng em (bỏ tuần Tạm dừng), MỘT câu khoảng dừng cho cả lớp. Lớp thường không cần. */
   const dungCua = ft && sids.length ? khoangTamDung(sids) : {};

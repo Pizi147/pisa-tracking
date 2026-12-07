@@ -447,7 +447,7 @@ export const STUDENTS: StudentSeed[] = [
             primaryCode: 'student.listening.other',
             title: 'Listening MT3 chưa chạm kỳ vọng 7.0',
             summary: 'Mới có điểm 2/4 kỹ năng nên đây là kết luận tạm thời của MT3.',
-            status: 'open', owner: 'T_HA',
+            status: 'open', owner: 'T_HA', tam: true,   // L46 (N134): W, S chưa có điểm → lượt chưa chốt, Case tạm
           },
         ],
       },
