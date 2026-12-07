@@ -13,13 +13,13 @@
 | a6 "Đỗ Thu Lan không còn việc đang làm" + Đã hoàn thành mở được | Empty "{ten} không còn việc đang làm" + mục Đã hoàn thành dưới | — | chưa chụp |
 | a11 link người ngoài đội | 403 → "Bạn không xem được việc của người này" · "Về việc của tôi" | — | chưa chụp |
 | b1 ô "Tìm HV, mã HV, lớp, tên việc" + "Mọi lớp ▾"; đầu trang "n việc đang làm" | ô tìm (`q=`, ghi sau 300 ms, Esc xoá) + `ChonLop gon` (`lop=`) | c-b4-tim | KHỚP; 375 ô tìm hẹp cắt chữ gợi ý; panel mở (1280) ô tìm co lại cho "Mọi lớp" không lọt dưới panel |
-| b2 · b3 Đã hoàn thành gập / mở: "n việc · 30 ngày gần nhất", chia mục loại việc, cột "Hoàn thành" = ngày xong, Xem thêm | `DaHoanThanh` + `useDaXong` (chỉ tải khi mở) | c-b2-da-hoan-thanh | KHÁC [XM]: ✓ hai lần (trước tên + cột ngày — luật PTA chốt v30 b10; mockup v34 một ✓ đầu dòng), tên gạch (CV-1), nhiều dòng trống cột Chi tiết |
+| b2 · b3 Đã hoàn thành gập / mở: "n việc · 30 ngày gần nhất", chia mục loại việc, cột "Hoàn thành" = ngày xong, Xem thêm | `DaHoanThanh` + `useDaXong` (chỉ tải khi mở) | c-b2-da-hoan-thanh | KHỚP sau sửa (PTA 08/12: theo v34 — ✓ một lần đầu tên, tên không gạch; thay v30 b10 / CV-1); nhiều dòng trống cột Chi tiết (dữ liệu) |
 | b4 tìm: "Khớp: n đang làm · m đã hoàn thành", tab ghi số khớp, tab không khớp mờ, Đã hoàn thành tự mở | `dangTim`, `soO` cộng `dem` máy chủ, `.cv-nhom-o-mo` | c-b4-tim | KHỚP |
 | b5 lọc lớp áp cả hai phần | `lop=` lọc đang làm + gửi `/my-work/da-xong` | — | chưa chụp |
 | b6 không kết quả "Không có việc đang làm khớp “…”" + "Bỏ tìm và lọc" | Empty + `xoaLoc` (bỏ cả `q`, `lop`) | — | KHÁC: thiếu "Tìm trong Lưu trữ · n việc ›" (PR-D); Đã hoàn thành rỗng khi tìm ghi "Không có việc hoàn thành trong 30 ngày gần nhất.", thiếu "khớp “…”" |
 | b8 lỗi tải Đã hoàn thành + Thử lại, phần đang làm không ảnh hưởng | lỗi chỉ trong mục | — | chưa chụp |
 | b4 · b13 chân "Việc cũ hơn 30 ngày ở Lưu trữ ›" | chưa có (tab Lưu trữ › Công việc là PR-D, XM-10) | b4 | BỎ sang PR-D |
-| Dòng việc đã xong: tên KHÔNG gạch | `DongA` vẫn gạch tên dòng xong (dấu ✓ + gạch đã duyệt từ CV-1) | b3 | KHÁC [XM] — hỏi PTA giữ gạch hay bỏ |
+| Dòng việc đã xong: tên KHÔNG gạch | `DongA` bỏ gạch; `HanA` bỏ ✓ thứ hai (PTA 08/12) | c-b2-da-hoan-thanh | KHỚP |
 | b10 · b11 · b12 mở lại / sửa việc đã xong | panel sẵn có (bấm dòng → panel); quyền theo PR-B | — | GIỮ (XM-2 chờ PTA) |
 
 Tỉ lệ khớp (khung đã chụp a1 · a2 · b1 · b2/b3 · b4): 4/5 KHỚP = 80 % — DƯỚI cổng 90 % vì b2 (✓ hai lần, tên gạch, Chi tiết trống). Chờ PTA: sửa b2 trong PR này hay giữ [XM].

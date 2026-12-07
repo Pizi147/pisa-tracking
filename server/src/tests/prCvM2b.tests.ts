@@ -186,7 +186,7 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     assert(web.includes("t('Xếp lịch họp CX/GĐCN với HV sau Mock.')") && web.includes('coPh ?'), 'PanelMeeting: câu Xếp lịch / Kết quả phải theo coPh');
   });
 
-  check('CVM2b-11 · web Vừa xong (PTA chốt XM): cột Hạn dòng xong = ✓ xanh + NGÀY XONG (dd/mm/yyyy, không chữ "Đã lưu"); tab hết việc mở vẫn có mục Vừa xong 7 ngày', () => {
+  check('CVM2b-11 · web Vừa xong (PTA chốt XM): cột Hạn dòng xong = NGÀY XONG (✓ một lần ở đầu tên — v34 b2) (dd/mm/yyyy, không chữ "Đã lưu"); tab hết việc mở vẫn có mục Vừa xong 7 ngày', () => {
     const fs = nodeFs;
     const ds = fs.readFileSync(new URL('../../../../web/src/modules/congViec/DanhSachViec.tsx', import.meta.url), 'utf8');
     const han = ds.slice(ds.indexOf('export function HanA'), ds.indexOf('const MuiXo'));
