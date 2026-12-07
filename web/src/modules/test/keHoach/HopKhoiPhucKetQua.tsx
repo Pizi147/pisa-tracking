@@ -52,7 +52,7 @@ type ChiTietLuot = {
   status: string; student: { name: string }; classCode: string | null;
   huy: { lyDo: string | null; ai: string | null; khi: string } | null;
   khoiPhuc: { ban: BanHuy[]; chan: string | null };
-  viewer: { canCancel: boolean };
+  viewer: { canReopen: boolean };
 };
 
 /**
@@ -75,7 +75,7 @@ export function HopKhoiPhucMt({ attemptId, attemptNo, onDong, onXong, onXepMoi, 
   const ban = d?.khoiPhuc.ban ?? [];
   const b = ban.find((x) => x.id === chon) ?? ban[0] ?? null;
   const daHuy = d?.status === 'cancelled';
-  const duocLam = !!d?.viewer.canCancel && daHuy;
+  const duocLam = !!d?.viewer.canReopen && daHuy;
   const ai = b ? [b.luc, b.nguoi] : [d?.huy?.khi ?? null, d?.huy?.ai ?? null];
   const huyLuc = (luc: string, nguoi: string | null) => (nguoi ? t('huỷ {ngay} bởi {ai}', { ngay: fmtDate(luc), ai: nguoi }) : t('huỷ {ngay}', { ngay: fmtDate(luc) }));
   const phu = d ? [d.student.name, d.classCode, ai[0] ? huyLuc(ai[0], ai[1]) : null].filter(Boolean).join(' · ') : '';
@@ -113,7 +113,7 @@ export function HopKhoiPhucMt({ attemptId, attemptNo, onDong, onXong, onXepMoi, 
             <p className="m-0 rounded-lg border border-bad-line bg-bad-bg px-3 py-2" role="alert">
               {dich(d.khoiPhuc.chan)}
             </p>
-          ) : !d.viewer.canCancel ? <p className="m-0 text-slate-400">{t('Chỉ Head khôi phục được lượt đã huỷ.')}</p>
+          ) : !d.viewer.canReopen ? <p className="m-0 text-slate-400">{t('Chỉ Head khôi phục được lượt đã huỷ.')}</p>
           : !daHuy ? <p className="m-0 text-slate-400">{t('{mt} không ở trạng thái huỷ.', { mt })}</p>
           : (
             <>
