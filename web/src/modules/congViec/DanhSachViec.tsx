@@ -198,17 +198,19 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, vuaXo
       {nhom.map((m, i) => {
         const n = soHien + (them[m.key] ?? 0);
         const giao = m.mk === 'giao';
-        const items = giao ? xepViecDuocGiao(m.items) : m.items;   // Khẩn → nhóm Head sắp (shared `xepViecDuocGiao`)
+        const tatCa = giao ? xepViecDuocGiao(m.items) : m.items;   // Khẩn → nhóm Head sắp (shared `xepViecDuocGiao`)
+        /* L20: dòng vừa xong ở lại cuối mục — luôn hiện, không tính vào 10 dòng đầu / "Xem thêm" (trước đó dòng thứ 11 bị giấu sau Xem thêm). */
+        const items = tatCa.filter((x) => !dong.xong.has(x.key)), oLaiCuoi = tatCa.filter((x) => dong.xong.has(x.key));
         const nhieuLoai = new Set(m.items.map((x) => x.group)).size > 1;
         /* GD-1: mục Speaking là việc chung của nhóm GV Speaking — `ChamSpeakingMuc` (một lớp một dòng) khi là việc của MỘT người. CV-1: đếm việc như mục khác (N102). */
         const chung = m.mk === 'cham-cheo';
         const dongGap = gap.has(m.key), maMuc = `muc-${m.key.replace(':', '-')}`;
         const d = m.d;
         /* KHUÔN A (25/11): việc Chấm Speaking của MỘT người → mỗi lớp một dòng + ô tìm + Chi nhánh khác gập (`ChamSpeakingMuc`); nhiều người (QL "Tất cả") giữ dòng gộp cũ. */
-        if (chung && dong.chamS && items.length && items.every((x) => x.key === KHOA_CHAM_SPEAKING)) {
+        if (chung && dong.chamS && tatCa.length && tatCa.every((x) => x.key === KHOA_CHAM_SPEAKING)) {
           const cs = dong.chamS;
-          return <Fragment key={m.key}>{items.map((itCham, j) => (
-            <ChamSpeakingMuc key={`${m.key}|${itCham.ownerId ?? ''}`} nguoi={itCham.mine ? null : itCham.ownerId ?? null} gv={items.length > 1 ? itCham.owner ?? null : null} stt={j}
+          return <Fragment key={m.key}>{tatCa.map((itCham, j) => (
+            <ChamSpeakingMuc key={`${m.key}|${itCham.ownerId ?? ''}`} nguoi={itCham.mine ? null : itCham.ownerId ?? null} gv={tatCa.length > 1 ? itCham.owner ?? null : null} stt={j}
               moSan={dong.chon === itCham.key && (!cs.nguoi || cs.nguoi === itCham.ownerId)} lopChon={cs.lop} onMo={(id) => cs.mo(itCham, id)} con={cs.con} onTiep={cs.onTiep}
               veDai={(o) => <DaiNhom k="cham-cheo" nhan={o.nhan} chip={o.chip} mo={o.mo} onMo={o.onMo} trungTinh chevSauTen dieuKhien={o.mo ? o.dk : undefined} phu={o.phu} luat={o.luat ?? (i === 0 && j === 0 && o.dk === 'muc-cham-cheo-0' ? luat : undefined)} />}
               han={(due) => (due ? <HanA it={{ due, group: 'score', key: itCham.key } as unknown as WorkItem} daXong={false} /> : <span className="cvA-hn" />)} />
@@ -221,16 +223,16 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, vuaXo
               phu={d.quaHan > 0 ? <span className="font-semibold text-late"><b className="tabular-nums">{d.quaHan}</b> {t('quá hạn')}</span> : null} />
             {!dongGap && <div id={maMuc} className="cvA-sub">
             <ul className="cvA-sub">
-              {items.slice(0, n).map((x) => (
+              {[...items.slice(0, n), ...oLaiCuoi].map((x) => (
                 <li key={`${x.key}|${x.ownerId ?? ''}`} className="cvA-sub">
                   <VeDong x={x} dong={dong}><DongA it={x} ghiLoai={nhieuLoai} mk={m.mk} {...dong} /></VeDong>
                 </li>
               ))}
             </ul>
-            {m.items.length > n && (
+            {items.length > n && (
               <div className="border-t px-5 py-2.5" style={{ borderColor: 'var(--line)' }}>
                 <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => setThem((s) => ({ ...s, [m.key]: (s[m.key] ?? 0) + soHien }))}>
-                  {t('Xem thêm {n} dòng', { n: Math.min(soHien, m.items.length - n) })}
+                  {t('Xem thêm {n} dòng', { n: Math.min(soHien, items.length - n) })}
                 </button>
               </div>
             )}

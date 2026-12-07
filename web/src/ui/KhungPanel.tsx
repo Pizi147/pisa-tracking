@@ -458,6 +458,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
           <span aria-hidden className="text-[16px] leading-none">‹</span>{t('Quay lại việc chính')}
         </button>
       )}
+      {/* < 640: nút một dòng riêng — chung dòng thì tên việc bị ép còn một chữ một dòng (ảnh cặp 375). */}
+      {duongCha && !trongCot && duongCha.onClick && <span aria-hidden className="hidden h-0 basis-full max-sm:block" />}
       {/* PANEL-GON: tên + phần phụ trong MỘT khối co giãn — panel 720 thiếu chỗ thì phần phụ xuống dòng dưới tên; ≥ 640 đầu căn trên, dòng tên cao 36
           = cùng tâm với ‹ và góc ⓘ · ⋯ · ✕ (vẫn ở dòng 1, mép phải). */}
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-0.5">
