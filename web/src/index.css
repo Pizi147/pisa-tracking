@@ -2505,6 +2505,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     appearance: none; border: 0; border-radius: 0; background: var(--surface); font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--text-dim); text-align: left; cursor: pointer; }
   .cv-nhom-o-xem { background: color-mix(in srgb, var(--surface) 55%, var(--bg)); }
   .cv-nhom-o:hover { background: var(--surface-2); color: var(--text); }
+  .cv-nhom-o-mo { color: var(--text-faint); }
   .cv-nhom-o[aria-selected='true'] { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); }
   .cv-nhom-o:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; z-index: 1; }
   .cv-nhom-ten { min-width: 0; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

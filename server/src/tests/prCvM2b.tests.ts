@@ -160,10 +160,12 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     assert(g.map((x: any) => x.key).join() === 'a:1,action:2', `gộp: ${g.map((x: any) => x.key)}`);
     assert(gopVuaXong([d('a:1', 'score')], null, () => true).length === 1, 'chưa tải: chỉ việc trong phiên');
     const ds = nguon('web/src/modules/congViec/DanhSachViec.tsx');
-    assert(/useApi<\{ ds: Partial<WorkItem>\[\] \}>\(mo && loc \? '\/my-work\/vua-xong' : null/.test(ds), 'chỉ gọi khi mở mục (gập: null)');
-    assert(/path\.startsWith\('\/my-work\/vua-xong'\)/.test(nguon('web/src/lib/useApi.ts')), 'bản vừa tải dùng lại như /my-work (5 phút, ghi thì vô hiệu)');
+    /* N142 (v34): "Vừa xong 7 ngày" → "Đã hoàn thành" 30 ngày (`/my-work/da-xong`) — vẫn chỉ gọi khi mở mục / đang tìm, một người (tôi / người đang xem). */
+    assert(/gopVuaXong\(phien, dx\.tai\.ds, dx\.loc\)/.test(ds), 'việc trong phiên đứng đầu, gộp với máy chủ');
+    assert(/path\.startsWith\('\/my-work\/da-xong'\)/.test(nguon('web/src/lib/useApi.ts')), 'bản vừa tải dùng lại như /my-work (5 phút, ghi thì vô hiệu)');
     const tab = nguon('web/src/modules/congViec/HoTroHocVienTab.tsx');
-    assert(/vxMay = !khanXuyen && \(!laQuanLy \|\| nguoi === 'toi'\)/.test(tab) && /vuaXongMay=\{vxMay \?/.test(tab), 'chỉ danh sách của chính người xem');
+    assert(/useDaXong\(coMucDx && \(moDxNay \|\| dangTim\) \? /.test(tab), 'chỉ gọi khi mở mục / đang tìm (gập: null)');
+    assert(/coDaXong = !chiChamDiem && \(!laQuanLy \|\| nguoi === 'toi' \|\| xemMotGv\)/.test(tab), 'chỉ danh sách của một người (tôi / người đang xem)');
     assert(/ngoai\.current\.set\(x\.key, x\)/.test(tab), 'bấm dòng máy chủ trả (không có trong /my-work) vẫn mở panel');
   });
 
@@ -190,7 +192,7 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     const han = ds.slice(ds.indexOf('export function HanA'), ds.indexOf('const MuiXo'));
     assert(/if \(daXong\) return .*shortDate\(it\.xong \?\? homNay/.test(han) && !/Đã lưu/.test(han), 'HanA: dòng xong ghi ngày xong, không "Đã lưu"');
     const tab = fs.readFileSync(new URL('../../../../web/src/modules/congViec/HoTroHocVienTab.tsx', import.meta.url), 'utf8');
-    assert(/\(mucs\.length > 0 \|\| vxMay \|\|/.test(tab), 'tab rỗng vẫn vẽ danh sách (chỉ mục Vừa xong) dưới trạng thái rỗng');
+    assert(/\(mucs\.length > 0 \|\| coMucDx \|\|/.test(tab), 'tab rỗng vẫn vẽ danh sách (chỉ mục Đã hoàn thành) dưới trạng thái rỗng');
   });
 
   /* CV-M2b (PTA 02/12): khối Kết quả / ghi chú của việc chính SOS (`sos`) + việc tay (`van_hanh`) — cùng `PUT /giao-viec/:loai/:id/chu`, đọc cùng câu sẵn có. */
