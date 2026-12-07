@@ -70,6 +70,8 @@ Lời chủ SP: thấy bước của người khác và xem được việc đó
 - Phép kiểm: `TB-5` đảo (mọi bước có việc là link; chỉ xem ⇔ không mở thẳng; khối chỉ đọc tắt mọi cờ) · `TB-3` (+ bước chỉ xem) · `TB-7` (211+ lượt gọi ghi của người chỉ xem → 403,
   `total_changes` không đổi; việc ngoài tuyến / tuyến ngoài quyền → 404) · `TB-8` (trần câu `TRAN_TUYEN.xemViec` 26: đo tối đa 23 câu — GET /tuyen 15, mở thẳng 17–20; GET /tuyen không thêm câu).
 - [XM] `PanelXemViec` ghép từ khối có sẵn (như `KhungViecChung`), chưa có mockup riêng.
+- Bấm thử 08/12 (BPXL id 33, Xếp lịch họp → bước "GVCN meeting với HV"): trang Công việc bấm bước chỉ xem thì ĐÓNG panel (`lamTaiCho` thiếu `xem_viec` → đi `href` rỗng)
+  và đổi tab sang `van-hanh`. Sửa: `lamTaiCho` `xem_viec` = tại chỗ; `mo` giữ tab đang đứng với việc chỉ xem. Phép kiểm `TB-10`. Ảnh trước | sau 1440 · 375: thư mục ghi chú PTA `t4-anh-n152/`.
 - `/security-review`: 2 lỗi, đã sửa. (1) Bước "GVCN xác nhận" Meeting CX: BPXL giữ Xếp lịch họp có `coNoiDung` chỉ nhờ dòng PH → bản đầu lộ ghi chú GVCN + mô tả / kết quả
   việc chính SOS. Sửa: `xemViecQuaTuyen` tính quyền chữ riêng (xem Ý thức em hoặc `docRieng`, không nhánh `docEm`). `TB-9` đỏ bản đầu → xanh.
   (2) Tên việc con là chữ tự do → bỏ `viecCon` khi không quyền chữ (panel không hiện việc con).
