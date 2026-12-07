@@ -127,7 +127,7 @@ function BangLuot({ luot, ft, dauVao, thiThat }: { luot: Luot[]; ft: boolean; da
               <th className="px-3 py-2 font-semibold">{ft ? 'MT' : t('Bài')}</th><th className="px-3 py-2 font-semibold">{t('Lớp')}</th><th className="px-3 py-2 font-semibold">{t('Tuần')}</th>
               {/* Chủ SP 08/12 (cân đối): ô điểm FT cùng một bề rộng, cột chữ ôm nội dung, Kết quả nhận phần thừa. */}
               {ft ? ['L', 'R', 'W1', 'W2', 'S', 'OVR', t('Kỳ vọng')].map((h) => <th key={h} className={`px-2 py-2 text-center font-semibold ${h === 'OVR' ? 'w-[52px]' : h.length > 3 ? 'w-[68px]' : 'w-[44px]'}`}>{h}</th>) : <th className="px-3 py-2 font-semibold">{t('Điểm từng phần')}</th>}
-              <th className="w-full px-3 py-2 font-semibold">{t('Kết quả')}</th>
+              <th className={`${ft ? 'w-full ' : ''}px-3 py-2 font-semibold`}>{t('Kết quả')}</th>
             </tr>
           </thead>
           <tbody>
@@ -157,7 +157,7 @@ function BangLuot({ luot, ft, dauVao, thiThat }: { luot: Luot[]; ft: boolean; da
                       <td className="px-3 text-center tabular-nums">{b1(l.kyVong)}</td>
                     </>
                   ) : (
-                    <td className="px-3 py-1.5 !whitespace-normal">{huy ? <span className="text-slate-500">—</span> : l.kyNang.map((k) => (
+                    <td className="min-w-[264px] px-3 py-1.5 !whitespace-normal">{huy ? <span className="text-slate-500">—</span> : l.kyNang.map((k) => (
                       <span key={k.k} className={`mr-1 inline-flex rounded px-1.5 text-[12px] font-semibold tabular-nums ${k.dat === false ? 'bg-bad-bg text-kq-duoi' : k.dat ? 'bg-doing-bg text-kq-bang' : 'bg-muted-bg text-slate-500'}`}>
                         {dich(k.nhan)} {k.diem ?? '—'}{k.tong ? `/${k.tong}` : ''}
                       </span>
