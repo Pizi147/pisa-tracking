@@ -163,7 +163,7 @@ function BangLuot({ luot, ft, dauVao, thiThat }: { luot: Luot[]; ft: boolean; da
                       </span>
                     ))}</td>
                   )}
-                  <td className="px-3">{nl ? <span className="inline-flex flex-wrap items-center gap-x-2"><Nhan tone={nl.tone}>{nl.chu}</Nhan>{nl.phu && <span className="text-[12px] text-slate-500">{nl.phu}</span>}</span> : <span className="text-slate-500">—</span>}</td>
+                  <td className="px-3 py-1.5 !whitespace-normal">{nl ? <span className="inline-flex flex-wrap items-center gap-x-2"><Nhan tone={nl.tone}>{nl.chu}</Nhan>{nl.phu && <span className="text-[12px] text-slate-500">{nl.phu}</span>}</span> : <span className="text-slate-500">—</span>}</td>
                 </tr>
               );
             })}
