@@ -241,7 +241,7 @@ export async function runPrV34DaXongTests(t: YThucTestKit) {
       if (uv) { try { o.doiChuCase = dem(() => owner.doiChuCase(P.admin, c.id, { ownerId: uv.id, ownerCu: c.cu })); } catch (e: any) { console.log(`    doiChuCase: ${e?.message}`); } }
       const caCu = conn.prepare('SELECT owner_user_id AS u FROM sos_cases WHERE id = ?').get(c.id) as any;
       const khac = (Object.values(P) as any[]).find((x) => x.userId !== caCu.u)!;
-      o.giaoChuCase = dem(() => hcl.giaoChuCase(c.id, caCu.u, khac.userId, P.admin.userId));
+      o.giaoChuCase = dem(() => { vx.chotTruocDoiNguoi({ caseIds: [c.id] }); hcl.giaoChuCase(c.id, caCu.u, khac.userId, P.admin.userId); });   // nhận Case: nhanCase chốt rồi giao
       const tvv2 = (conn.prepare(`SELECT DISTINCT s.consultant_user_id AS u FROM students s WHERE s.branch_id = ? AND s.consultant_user_id IS NOT ? AND s.consultant_user_id IS NOT NULL LIMIT 1`).get(em.cn, em.tvv) as any)?.u;
       if (tvv2) o.doiTvv = dem(() => st.updateStudent(P.admin, em.id, { consultantUserId: tvv2 }));
     } finally { conn.exec('ROLLBACK'); xoaNho(); }

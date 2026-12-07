@@ -16,6 +16,7 @@
  * ponytail: Bàn giao môn sửa lại câu thì `ghi_luc` là lần sửa cuối; Trao đổi với PH bỏ trượt hạn theo Tạm dừng — thêm cột "xong lần đầu" nếu chủ SP báo lệch.
  */
 import { db } from '../db.ts';
+import { nhoCaRequest } from '../platform/nguCanhRequest.ts';
 import { bangLop, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
@@ -311,7 +312,10 @@ export function chotTruocDoiNguoi(o: { cns?: readonly (number | null | undefined
         OR s.id IN (SELECT sc.student_id FROM sos_cases sc WHERE sc.id IN (SELECT value FROM json_each(?2)))`)
       .all(JSON.stringify(o.studentIds ?? []), JSON.stringify(o.caseIds ?? [])) as any[]) if (r.cn != null) cns.add(r.cn);
   }
+  const da = nhoCaRequest('xm2:daChot', () => new Set<number>());   // rà check: sửa TVV cả lớp đổi N HV một request → chốt MỘT lần mỗi chi nhánh
+  for (const cn of da) cns.delete(cn);
   if (!cns.size) return;
+  for (const cn of cns) da.add(cn);
   const homNay = demoToday();
   const tu = addDaysIso(homNay, -CHOT_XONG_NGAY);
   chotNguoiXong(viecXongCn({ cns: [...cns], khung: 'ft', tu: addDaysIso(tu, -VUA_XONG_HAN_NGAY), cuoi: addDaysIso(homNay, VUA_XONG_HAN_NGAY), homNay }));

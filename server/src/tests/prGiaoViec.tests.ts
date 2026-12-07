@@ -659,12 +659,12 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
 
   await checkAsync('TD-HEAD-CX (rà PTA (3)) · sửa TVV cả lớp: đồng bộ Head / CX MỘT lần cho lô (≤ trần), đúng kết quả; đổi vai người không có vai Head / CX: 0 câu đồng bộ', () => thu(async () => {
     const suaCaLop: any = await import('../classes/suaCaLop.ts');
-    const { soCauSql } = await import('../platform/nguCanhRequest.ts');
+    const { soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts');
     const { TRAN_GHI_LO } = await import('./tocDoDuong.ts');
     const ems = [moiEm(), moiEm(), moiEm()]; const viec = ems.map((sid) => xuLy(sid).id);
     const tatCa = [...ems, ...(hang(`SELECT student_id FROM enrollments WHERE class_id = ? AND status = 'active' AND student_id NOT IN (${ems.join(',')}) ORDER BY student_id LIMIT 7`, lop) as any[]).map((r) => r.student_id as number)];   // tối đa 10 em một lần lưu
     const c0 = soCauSql();
-    suaCaLop.luuSuaCaLop(P.mbManager, lop, { rows: tatCa.map((studentId) => ({ studentId, consultantUserId: null })) });
+    chayTrongRequest('PUT', () => suaCaLop.luuSuaCaLop(P.mbManager, lop, { rows: tatCa.map((studentId) => ({ studentId, consultantUserId: null })) }));   // như request thật (XM-2: chốt một lần mỗi chi nhánh / request)
     const cau = soCauSql() - c0;
     assert(cau <= TRAN_GHI_LO.suaTvvCaLop, `bỏ TVV ${tatCa.length} HV: ${cau} câu > trần ${TRAN_GHI_LO.suaTvvCaLop}`);
     assert(viec.every((v) => !theoDoi('bao_ph', v).some((r) => r.nguon === 'head')), 'bỏ TVV cả lớp → Head (người theo luật) thôi theo dõi');
