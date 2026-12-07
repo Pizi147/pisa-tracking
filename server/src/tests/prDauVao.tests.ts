@@ -1,4 +1,6 @@
 /** PHÉP KIỂM F09 / N144 (chủ SP 06/12) — điểm đầu vào: Grammar chữ tự do, W1 / W2 (W tính 1:2), W gộp cũ giữ nguyên, lớp thường có đầu vào L · R · Grammar · S. */
+import fs from 'node:fs';
+import path from 'node:path';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrDauVaoTests(t: YThucTestKit) {
@@ -184,6 +186,12 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
       const [, b] = xuat(thuong);
       assert(o(b, 'L') === 4.5 && o(b, 'R') === 5 && o(b, 'Grammar') === '70%' && o(b, 'OVR') === null && o(b, 'W') === null, JSON.stringify(b));
     });
+  });
+
+  check('DV-9 · #2699 (chủ SP 08/12 "thi thật trống trơn có mỗi Overall"): dòng Thi thật hồ sơ HV — chưa KQ: từng ô L · R · W · S · OVR "–"; nhập dở vẫn hiện ô đã có', () => {
+    const s = fs.readFileSync(path.resolve('web/src/modules/students/StudentDetailPage.tsx'), 'utf8');
+    assert(!s.includes('<td colSpan={6} className="td" />'), 'còn ô gộp trống');
+    assert(s.includes("(thi.loai === 'kq' || Object.values(thi.diem).some((v) => v != null))"), 'nhập dở không hiện');
   });
 
   check('DV-7 · migrate chỉ thêm cột, chạy lặp không báo; dòng cũ giữ nguyên', () => {

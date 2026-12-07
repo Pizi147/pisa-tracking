@@ -264,6 +264,21 @@ export async function runPrSlTests(t: YThucTestKit) {
       assert(r.status === 200 && cy.target_score === 6.5 && cy.exam_month === '2027-05' && cy.tuan === tuan, `${r.status} ${JSON.stringify(r.json)} ${JSON.stringify(cy)}`);
     });
 
+    await checkAsync('SL-1 (9b) · #2699 (chủ SP 08/12): Sửa cả lớp ở lớp thường có ô đầu vào L · R · Grammar · S — ô chưa gửi giữ nguyên; band sai báo tại ô; lớp FT không nhận', async () => {
+      const b = emCua(thuong)[2];
+      conn.prepare('UPDATE learning_cycles SET baseline_listening = 4.5, baseline_speaking = 5 WHERE id = ?').run(b.cid);
+      const sai = await xemTruoc(QL, thuong, { rows: [{ studentId: b.sid, dvR: 9.5, dvGrammar: 'x'.repeat(21) }] });
+      const is = sai.json.rows[0].issues.map((i: any) => i.field);
+      assert(sai.status === 200 && is.includes('dvR') && is.includes('dvGrammar'), JSON.stringify(sai.json));
+      const r = await luu(QL, thuong, { idempotencyKey: khoa(), rows: [{ studentId: b.sid, dvR: '5.5', dvGrammar: '35/50' }] });
+      const cy = get('SELECT baseline_listening l, baseline_reading r, baseline_speaking s, baseline_grammar g, baseline_writing w FROM learning_cycles WHERE id = ?', b.cid);
+      assert(r.status === 200 && cy.l === 4.5 && cy.r === 5.5 && cy.s === 5 && cy.g === '35/50' && cy.w === null, `${r.status} ${JSON.stringify(r.json)} ${JSON.stringify(cy)}`);
+      const ft1 = await xemTruoc(QL, ft, { rows: [{ studentId: emCua(ft)[0].sid, dvL: 6 }] });
+      assert(ft1.json.rows[0].issues.some((i: any) => i.field === 'dvL'), JSON.stringify(ft1.json));
+      const panel = doc('web/src/modules/students/SuaCaLopPanel.tsx');
+      assert(/d\?\.lopThuong \? c\.key !== 'baseline' : !DV_THUONG\.has\(c\.key\)/.test(panel), 'panel: lớp thường hiện 4 ô đầu vào, FT một ô');
+    });
+
     await checkAsync('SL-2 · GET /classes/:id/sua-ca-lop: mọi HV đang học A→Z, giá trị hiện tại; Target khoá với GVCN; GVBM → 403', async () => {
       const doc2 = async (userId: number) => {
         await goi(userId, '/classes/0/sua-ca-lop/xem-truoc', { rows: [] }).catch(() => null);   // tạo phiên

@@ -10,6 +10,7 @@ export const EN_OV13J = {
   'Đầu vào R': 'Entry R',
   'Đầu vào W': 'Entry W',
   'Đầu vào S': 'Entry S',
+  'Đầu vào Grammar': 'Entry Grammar',
   'Có': 'Yes',
   'Hoàn tác Học lại': 'Undo rejoin',
   'Hoàn tác Kết thúc học': 'Undo finish',
