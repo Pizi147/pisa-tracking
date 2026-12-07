@@ -111,8 +111,8 @@ export function KhoiBanGiao({ data, toi, onDoi }: { data: CaseDetail; toi: numbe
         </span>
       )}
       {/* Vá #2689 (chủ SP 07/12, L15: panel không nút giải thích): một câu hậu quả của Tiếp tục, ngay dưới lựa chọn. */}
-      {!mo && <span className="text-[13px] text-slate-300">{bg.laNguoiNhan ? t('Bạn thành người phụ trách Case và nhận các PA đang chạy.')
-        : t('{ten} thành người phụ trách Case và nhận các PA đang chạy.', { ten: bg.nguoiNhan ?? '—' })}</span>}
+      {!mo && <span className="text-[13px] text-slate-300">{bg.laNguoiNhan ? t('Bạn thành người phụ trách Case và nhận các PA đang chạy (PA Bổ trợ vẫn ở người dạy).')
+        : t('{ten} thành người phụ trách Case và nhận các PA đang chạy (PA Bổ trợ vẫn ở người dạy).', { ten: bg.nguoiNhan ?? '—' })}</span>}
       {baoLoi}
     </div>
   );
