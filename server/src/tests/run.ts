@@ -9411,6 +9411,8 @@ await runPrOv13pTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P,
 // ==================================================================== N52 (chủ SP 18/11: CX xem như Quản lý, sửa mọi thứ về học viên, không bị giao việc — qua HTTP)
 const { runPrCxN52Tests } = bocTep('prCxN52', await import('./prCxN52.tests.ts'));
 await runPrCxN52Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+const { runPrV34NguoiTests } = bocTep('prV34Nguoi', await import('./prV34Nguoi.tests.ts'));
+await runPrV34NguoiTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // ==================================================================== UX-1 (sửa gấp đánh giá UX 16/10: bảng chi nhánh, đếm HV & Lớp, Case chưa có PA, Lịch Test)
 const { runPrUx1Tests } = bocTep('prUx1', await import('./prUx1.tests.ts'));
 await runPrUx1Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
