@@ -92,7 +92,7 @@ export async function runPrOv3aTests(t: YThucTestKit) {
       assert(goc.dauVao === null, `chưa có điểm đầu vào thì không có dòng: ${JSON.stringify(goc.dauVao)}`);
       run(`UPDATE learning_cycles SET baseline_score = 4.5 WHERE id = ?`, ft.cycleId);
       const chiOvr = em();
-      assert(JSON.stringify(chiOvr.dauVao) === JSON.stringify({ overall: 4.5, listening: null, reading: null, writing: null, speaking: null }), `chỉ Overall: ${JSON.stringify(chiOvr.dauVao)}`);
+      assert(JSON.stringify(chiOvr.dauVao) === JSON.stringify({ overall: 4.5, listening: null, reading: null, writing: null, speaking: null, writing1: null, writing2: null, grammar: null }), `chỉ Overall: ${JSON.stringify(chiOvr.dauVao)}`);
       run(`UPDATE learning_cycles SET baseline_score = 5, baseline_listening = 5, baseline_reading = 5.5, baseline_writing = 4.5, baseline_speaking = 5 WHERE id = ?`, ft.cycleId);
       const du = em();
       assert(du.dauVao?.reading === 5.5 && du.dauVao.writing === 4.5 && du.dauVao.overall === 5, `từng kỹ năng: ${JSON.stringify(du.dauVao)}`);

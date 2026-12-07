@@ -108,11 +108,11 @@ export async function runPrNhapTests(t: YThucTestKit) {
     assert(pv.issues.every((i: any) => i.muc === 'loi' || i.muc === 'luu_y'), 'mọi vấn đề phải có muc');
   });
 
-  check('NHAP (3) · lớp thường: cột FT dán vào chỉ là lưu ý, không lỗi (Q4); Target/Dự kiến thi nay được nhận (PR-NT 04/10)', () => {
-    const pv = intake.previewIntake(P.admin, { classId: thuong, rows: [{ fullName: 'E', dob: '2010-01-01', email: 'e@f.vn', target: '6.5', baselineScore: '5', examDate: '05/2027' }] });
+  check('NHAP (3) · lớp thường: cột Overall / W dán vào chỉ là lưu ý, không lỗi (Q4); L / Target / Dự kiến thi được nhận (F09 06/12)', () => {
+    const pv = intake.previewIntake(P.admin, { classId: thuong, rows: [{ fullName: 'E', dob: '2010-01-01', email: 'e@f.vn', target: '6.5', baselineScore: '5', entryListening: '5', entryWriting: '5', examDate: '05/2027' }] });
     const is = pv.rows[0].issues;
-    assert(is.some((i: any) => i.field === 'baselineScore') && is.every((i: any) => i.muc === 'luu_y'), JSON.stringify(is));
-    assert(pv.rows[0].baselineScore === null && pv.rows[0].target === 6.5 && pv.rows[0].examDate === '2027-05', 'OVR bỏ qua, target/thi nhận');
+    assert(is.some((i: any) => i.field === 'entryWriting') && is.some((i: any) => i.field === 'baselineScore') && is.every((i: any) => i.muc === 'luu_y'), JSON.stringify(is));
+    assert(pv.rows[0].baselineScore === null && pv.rows[0].entryListening === 5 && pv.rows[0].entryWriting === null && pv.rows[0].target === 6.5 && pv.rows[0].examDate === '2027-05', 'OVR / W bỏ qua, L / target / thi nhận');
   });
 
   check('NHAP (3) · Mâu thuẫn #1: dòng chỉ có cảnh báo trùng hồ sơ vẫn được thêm', () => {
