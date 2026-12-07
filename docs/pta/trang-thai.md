@@ -40,7 +40,7 @@ RÀ SOÁT 06/12 — đề bài `docs/superpowers/specs/2026-12-06-ra-soat/00-de-
 F09 điểm đầu vào Grammar / W1 W2 (N144, migrate) · F15 Chốt lộ trình lớp thường hai hướng · G ma trận quyền toàn web.
 
 ## Compact (chủ SP duyệt 07/12)
-Cửa sổ tự compact `autoCompactWindow` 200000 (.claude/settings.json) · PreCompact in `.claude/compact/giu-gi.md` · SessionStart "compact" in `.claude/compact/sau-compact.md`.
+Cửa sổ tự compact `autoCompactWindow` 300000 (chủ SP 07/12 nâng từ 200000; .claude/settings.json) · PreCompact in `.claude/compact/giu-gi.md` · SessionStart "compact" in `.claude/compact/sau-compact.md`.
 
 ## Bài học phiên này (đã vào memory)
 merge KHÔNG `--delete-branch` · mockup mới soát luật mới hơn nền · không nút Huỷ sửa / không đóng ô sau lưu.
