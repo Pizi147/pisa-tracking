@@ -135,11 +135,17 @@ export async function runPrV34DaXongTests(t: YThucTestKit) {
     const kq: string[] = [];
     let mo = 0;
     for (const [k, loai, chon, xong] of LOAI) {
-      const id = (conn.prepare(chon).get() as any)?.id as number | undefined;
-      if (!id) { kq.push(`${loai}: seed không có dòng`); continue; }
-      const khoa = `${k}:${id}`;
       conn.exec('BEGIN');
       try {
+        /* Seed không có câu TVV hỏi tình hình → tạo một dòng (cuộn lại cùng giao dịch). */
+        const tao = () => {
+          const em = conn.prepare(`SELECT s.id, s.consultant_user_id AS tvv FROM students s WHERE s.consultant_user_id IS NOT NULL ORDER BY s.id LIMIT 1`).get() as any;
+          return em ? Number(conn.prepare(`INSERT INTO tinh_hinh_hoc_tap (student_id, chieu, noi_dung, nguoi_gui, tao_luc, han) VALUES (?, 'tvv_gvcn', 'Thử XM-2', ?, ?, ?)`)
+            .run(em.id, em.tvv, `${homNay}T01:00:00.000Z`, homNay).lastInsertRowid) : undefined;
+        };
+        const id = ((conn.prepare(chon).get() as any)?.id as number | undefined) ?? (loai === 'tinh_hinh' ? tao() : undefined);
+        if (!id) { kq.push(`${loai}: seed không có dòng`); continue; }
+        const khoa = `${k}:${id}`;
         conn.prepare(xong).run(homNay, id);
         conn.prepare('DELETE FROM viec_xong_nguoi WHERE khoa = ?').run(khoa);
         xoaNho();
@@ -162,7 +168,7 @@ export async function runPrV34DaXongTests(t: YThucTestKit) {
       }
     }
     console.log(`    ${kq.join(' · ')}`);
-    assert(mo >= 4, `mở lại được ${mo}/6 loại`);
+    assert(mo === 6, `mở lại được ${mo}/6 loại`);
     /* Chốt (b): đường đổi người gọi `chotTruocDoiNguoi` — chưa có dòng (lượt ghi sổ chưa chạy) thì ghi người giữ hiện nay trước khi đổi. */
     const tu = domain.addDaysIso(TODAY, -vx.CHOT_XONG_NGAY);
     const ca = theoVai.flatMap(({ p }) => het(p).filter((v) => v.key.startsWith('cause:') && v.xong >= tu && v.ownerId === p.userId).map((v) => ({ p, v })))[0];
