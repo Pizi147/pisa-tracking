@@ -45,7 +45,7 @@ Mọi session con được nhắn commit + push + mở PR NHÁP + cập nhật `
 - Force-push bị chặn (auto mode) → cập nhật nhánh bằng merge `origin/main`, không rebase.
 
 ## Hàng check (cả máy MỘT check)
-③ PR2 (đạt 17:13) → ⑧ (đang, PTA) → ⑨ → ④ ngắn → ⑥ PR-A → ⑦ PR1 → ① PR3 → ③ PR3 → ② PR2
+③ PR2 (đạt, #2700 chờ chủ SP duyệt ảnh) → ⑧ (#2690 MERGE) → ⑨ (/security-review sạch, chờ check sau lượt ảnh ①) → ④ ngắn → ⑥ PR-A → ⑦ PR1 → ① PR3 → ③ PR3 → ② PR2
 
 ## Chờ chủ SP
 - (tuỳ) Nới phép kiểm YT4 để nhãn "Thư cảnh cáo" thay "Thư WL".
