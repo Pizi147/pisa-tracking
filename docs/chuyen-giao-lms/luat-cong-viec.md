@@ -55,7 +55,7 @@ Mô hình Task ở LMS (bảng `directives`):
 | L01 | **Người giao.** Mọi tuyến, kể cả tuyến máy tự sinh, đều ghi một người giao: người khởi đầu tuyến theo nguồn phát sinh thật. Chủ SP lấy ví dụ: xử lý SOS là GVCN, Bàn giao là Head, Case do Head giao. Bảng đề xuất cho các tuyến còn lại ở L01a. | **Một phần.** Task nào cũng bắt buộc có người giao. Riêng SOS máy sinh thì người giao là Head, không phải GVCN: xem mục 2. `lib/mockSosWrite.ts:149` | LMS |
 | L02 | **Quyền người giao.** Người giao được xoá việc, sửa hạn, đổi người phụ trách, đổi người theo dõi, ở việc chính và mọi việc con của tuyến, kể cả tuyến Case. Ai giao riêng một việc con thì có các quyền này với việc con đó. Quyền của Head / GĐCN / QT / Lead (N141, N142, N133) giữ nguyên. | **Một phần.** Người giao sửa được nội dung, hạn, Ưu tiên, người thực hiện, người theo dõi; Huỷ được. Không có xoá (LMS chọn Huỷ). Người giao task cha không có quyền trên subtask do người khác tạo, trừ Head / QT. `lib/viec.ts:273` · `lib/viecFollowers.functions.ts:43` | LMS |
 | L03 | **Hạn việc chính.** Lúc tạo tuyến: hạn việc chính = hạn việc con muộn nhất. Sau đó sửa hạn việc con thì hạn việc chính KHÔNG đổi theo. | **Chưa có.** Hạn task cha độc lập; chỉ cảnh báo khi hạn subtask muộn hơn. `components/viec/ViecSubtasksCard.tsx:139` | LMS |
-| L04 | **Người theo dõi mặc định.** Phần lớn việc: Head CN + GĐCN. Vai khác tuỳ loại việc, đề xuất ở L01a. | **Một phần.** Chỉ Bàn giao và thư Warning có người theo dõi mặc định (Head). Task giao tay để trống. LMS không có vai GĐCN: anh Huy quyết thay bằng ai (mục 3). `lib/handover.ts:242` | LMS |
+| L04 | **Người theo dõi mặc định.** Phần lớn việc: Head CN + GĐCN. Việc liên quan một HV: thêm GVBM của HV (chủ SP 07/12). Vai khác tuỳ loại việc, đề xuất ở L01a. | **Một phần.** Chỉ Bàn giao và thư Warning có người theo dõi mặc định (Head). Task giao tay để trống. LMS không có vai GĐCN: anh Huy quyết thay bằng ai (mục 3). `lib/handover.ts:242` | LMS |
 | L05 | **Một kiểu thao tác dùng chung.** Xoá, sửa, hạn, người phụ trách, người theo dõi, Khẩn cấp, lịch sử: cùng vị trí, cùng cách dùng ở mọi loại việc và mọi nơi hiện việc. Form riêng chỉ cho bước cần cách làm riêng (vd Head duyệt). | **Một phần.** Mọi loại dùng chung panel `ViecDetail`. Thẻ Sửa chỉ có ở task / other / handover / report_delivery / meeting; loại đề xuất dùng "Sửa đề xuất". Lịch sử nằm lẫn trong "Bình luận". `lib/viec.ts:264` | LMS (Tracking chỉ sửa chỗ hỏng, xem T2) |
 | L06 | **Việc con nào cũng mở được.** Bấm việc con thường thì mở panel và form của chính việc con đó. Chỉ bước quá đặc thù (Head duyệt) mới được dùng form riêng. | **Đã có.** Subtask là task đủ, bấm vào mở panel của chính nó. `components/viec/ViecSubtasksCard.tsx:76` | Sửa ngay (T4) |
 | L07 | **Đường lui.** Mọi thứ người dùng tạo ra đều xoá / sửa / rút lại / hoàn tác được, theo đúng quyền và nghiệp vụ, kể cả các bước trả lại trong tuyến. Không chặn cứng (memory "Không khoá cứng"). | **Một phần.** Có Huỷ, Mở lại, Rút đề xuất, bỏ theo dõi. Không xoá được task hay bình luận. `lib/weeklyReport.ts:171` | LMS (Tracking giữ luật cũ) |
@@ -78,15 +78,16 @@ Mô hình Task ở LMS (bảng `directives`):
 | L44a | **Tin Task cho người theo dõi** (phần Task của L44): việc mình theo dõi có thay đổi thì nhận thông báo. | **Một phần.** Đã có push cho giao, sửa, xong, bình luận, thêm theo dõi, nhắc hạn. Người theo dõi chưa nhận tin khi đổi hạn hay đổi người thực hiện. `lib/pushTypes.ts:6` | LMS |
 
 ### L01a. Người giao + người theo dõi theo tuyến (đề xuất, chủ SP chốt)
+Chủ SP 07/12 khuya: "các công việc có liên quan đến HV thì vẫn cần thêm cả GVBM vào danh sách theo dõi nữa nhé" → mọi tuyến về một HV có thêm **GVBM của HV đó** trong người theo dõi mặc định.
 LMS không có GĐCN: cột "Theo dõi mặc định" ở LMS bỏ GĐCN, trừ khi anh Huy thêm vai này.
 
 | Tuyến | Người giao (khởi đầu) | Theo dõi mặc định | LMS 07/12 · chủ phần |
 |---|---|---|---|
-| Phối hợp SOS | GVCN (chủ SP) | Head CN, GĐCN | Một phần: người giao là Head (luật C10 của LMS), không có người theo dõi · Giáp ranh |
-| Case + PA | Head (chủ SP) | Head CN, GĐCN, GVCN | Không có Case · PO |
-| Bàn giao (chuyển lớp, đổi GV) | Head (chủ SP), hoặc người bấm chuyển lớp / đổi GV khi tích "Cần bàn giao" (L30, L31) | Head CN, GĐCN | Một phần: người giao là người bấm; Head cơ sở theo dõi (thêm TVV nếu khác người bấm) · PO |
-| Vi phạm / ý thức | GV ghi vi phạm đầu tiên | Head CN, GĐCN, GVCN | Không có tuyến vi phạm; gần nhất là thư Nhắc nhở / Report / Warning, Head theo dõi · PO |
-| HV mới / lộ trình mới (L32) | Người thêm HV | Head CN, GĐCN | Một phần: HV mới xếp lớp thì có task bàn giao (TVV giao, Head theo dõi); lộ trình mới không sinh gì · PO |
+| Phối hợp SOS | GVCN (chủ SP) | Head CN, GĐCN, GVBM | Một phần: người giao là Head (luật C10 của LMS), không có người theo dõi · Giáp ranh |
+| Case + PA | Head (chủ SP) | Head CN, GĐCN, GVCN, GVBM | Không có Case · PO |
+| Bàn giao (chuyển lớp, đổi GV) | Head (chủ SP), hoặc người bấm chuyển lớp / đổi GV khi tích "Cần bàn giao" (L30, L31) | Head CN, GĐCN; chuyển lớp một HV thêm GVBM | Một phần: người giao là người bấm; Head cơ sở theo dõi (thêm TVV nếu khác người bấm) · PO |
+| Vi phạm / ý thức | GV ghi vi phạm đầu tiên | Head CN, GĐCN, GVCN, GVBM | Không có tuyến vi phạm; gần nhất là thư Nhắc nhở / Report / Warning, Head theo dõi · PO |
+| HV mới / lộ trình mới (L32) | Người thêm HV | Head CN, GĐCN, GVBM | Một phần: HV mới xếp lớp thì có task bàn giao (TVV giao, Head theo dõi); lộ trình mới không sinh gì · PO |
 | Chốt lộ trình lớp thường | GVCN | Head CN, GĐCN | Chưa có · PO |
 | Chấm bài / Nhập điểm MT | BPXL (người xếp lịch thi) | Không có. Việc lặp nhiều, đã có số ở Phân tích. Thêm người theo dõi chỉ gây ồn chuông. | Chỉ nhắc bằng thông báo, không thành task (`lib/mockReminders.ts`) · Giáp ranh |
 | Việc giao tay | Người bấm Giao việc | Người giao tự chọn | **Đã có** (`lib/viec.functions.ts:331`) · Phong |
