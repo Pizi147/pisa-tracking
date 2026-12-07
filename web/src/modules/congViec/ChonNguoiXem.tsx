@@ -6,7 +6,7 @@ import { t } from '@shared/i18n/index.ts';
 
 /** N141: một người trong bộ chọn (`GET /my-work/nguoi-chon`). */
 export type NguoiChon = { id: number; ten: string; loai: 'gv' | 'tvv' | 'bpxl' | 'quan-ly'; moTa: string; viec: number; quaHan: number };
-const NHAN_LOAI: Record<NguoiChon['loai'], string> = { gv: 'GV', tvv: 'TVV', bpxl: 'BPXL', 'quan-ly': 'Quản lý' };
+const NHAN_LOAI: Record<NguoiChon['loai'], string> = { gv: 'GV', tvv: 'TVV', bpxl: 'BPXL', 'quan-ly': 'Head' };   // HEAD-2: vai manager tên "Head" (mockup a7 vẽ "Quản lý" trước đổi tên)
 
 /**
  * N141 (mockup v34 a1 · a7 · a8 · a12): "Chọn GV / TVV / BPXL / người" cạnh Của tôi · Của GV · Tất cả. MỘT request khi MỞ hộp (giữ trong phiên — `useApi`),
@@ -34,7 +34,7 @@ export function ChonNguoiXem({ nhan, chon, tenChon, branchId, onChon }: {
       </button>
       {chon && (
         <button type="button" className="btn-icon grid h-9 w-9 place-items-center rounded-lg border-0 bg-transparent text-dim hover:text-[color:var(--text)] max-sm:h-[46px] max-sm:w-[46px]"
-          aria-label={t('Thôi xem {ten} — về việc của tôi', { ten: tenChon ?? '' })} onClick={() => onChon(null)}>
+          aria-label={t('Bỏ xem {ten} — về việc của tôi', { ten: tenChon ?? '' })} onClick={() => onChon(null)}>
           <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.75} strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
         </button>
       )}
