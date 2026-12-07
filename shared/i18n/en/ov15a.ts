@@ -20,7 +20,6 @@ export const EN_OV15A = {
   'Vượt kỳ vọng': 'Above expectation',
   'Quá hạn (hết {ngay}) — vẫn nộp được, ghi nộp muộn.': 'Overdue (ended {ngay}) — still submittable, marked late.',
   'Đã thi · chờ KQ': 'Sat · awaiting result',
-  'Có KQ · chờ bước tiếp': 'Result in · next step pending',
   'Theo máy': 'System',
   // Hướng dẫn (shared/huongDan/gv.ts) sửa theo OV-15a
   'Ngôn ngữ: menu Tài khoản › <b>VI | EN</b>, nhớ theo tài khoản. Giao diện: <b>Theo máy · Sáng · Tối</b> ở cùng menu.': 'Language: Account menu › <b>VI | EN</b>, remembered per account. Display: <b>System · Light · Dark</b> in the same menu.',

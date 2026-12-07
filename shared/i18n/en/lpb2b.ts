@@ -11,6 +11,9 @@ export const EN_LPB2B = {
   'Chuyển hôm nay: không sinh việc Trao đổi với PH, Nhận thông tin.': 'Moving today: no Talk with parents or Receive info task is created.',
   'Tạo việc bàn giao · báo BPXL': 'Create handover task · tell the scheduler',
   'Không tạo việc nào cho cặp này': 'No task is created for this pair',
+  /* N153 ① (chủ SP 08/12): nhãn sau thi thật — một hàm `chuSauThi`. */
+  'Thi thật xong · chờ KQ': 'Exam done · awaiting result',
+  'Thi thật xong · chờ bước tiếp': 'Exam done · awaiting next step',
   /* N153 ② (chủ SP 07/12): ô "Tạo Bàn giao" ở panel Chuyển lớp. */
   'Tạo Bàn giao': 'Create handover',
   'Không tạo': 'Not created',
