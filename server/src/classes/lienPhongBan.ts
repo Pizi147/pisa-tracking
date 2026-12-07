@@ -17,6 +17,7 @@
  * Không chặn, không làm chậm lệnh / lưu: chạy TRONG tx của nơi gọi, theo LÔ (số câu không theo số em).
  */
 import { DS_JSON, db, tx } from '../db.ts';
+import { laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { LUAT_QUA_HAN, PERMISSIONS, hanChuNhat, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
@@ -499,7 +500,7 @@ export function xacNhanNhanTin(p: Principal, id: number, o: { traVe?: boolean } 
 /** Hoàn tác / Mở lại (⋯) — việc đã xác nhận về đang mở (hạn giữ). */
 export function moLaiNhanTin(p: Principal, id: number, o: { traVe?: boolean } = {}): (KhoiGiaoViec & { nhanTin: NhanTinView }) | null {
   const v = docViec('nhan_tin', id);
-  if (!coTheLam(p, v)) throw forbidden('Chỉ người phụ trách, lead BPXL hoặc Head chi nhánh mở lại được việc này.');
+  if (!coTheLam(p, v) && !(v.row.trang_thai === 'xong' && laNguoiLucXong(p.userId, `nhan_tin:${id}`))) throw forbidden('Chỉ người phụ trách, lead BPXL hoặc Head chi nhánh mở lại được việc này.');
   if (v.row.trang_thai !== 'xong') throw badRequest('Việc chưa xác nhận — không có gì để mở lại.');
   tx(() => {
     if (!db().prepare(`UPDATE viec_nhan_tin SET trang_thai = 'mo', xong_boi = NULL, xong_luc = NULL WHERE id = ? AND trang_thai = 'xong'`).run(id).changes) throw conflict('Việc vừa được cập nhật — mở lại.');

@@ -19,7 +19,7 @@ import { boMonLich, boMonTheoLuot, daGhiLuot, kyNangPhuTrach, laChamCheo } from 
 import { dangHocLuc, lopLucThi, nguoiPcLuc, nguoiPcSau, type DongPc, type GhiDanh } from './luatBai.ts';
 import { myWork, type WorkItem } from '../worklist/mywork.ts';
 import { nghiaVuKetQuaPa, parseObligation, type CtNghiaVuPa } from '../worklist/metrics.ts';
-import { viecXongCn, type ViecXong } from './viecDaXong.ts';
+import { chotNguoiXong, viecXongCn, type ViecXong } from './viecDaXong.ts';
 import { VIEC_CO_HAN, quanLyCn, quanLyNhieuCn } from './viecCoHan.ts';
 import { LA_CASE_MT } from '../cases/sosState.ts';
 
@@ -360,7 +360,8 @@ export function khoaDonVi(key: string, it: { due?: string | null; caseId?: numbe
  *   Kết quả PA — CHÍNH nghĩa vụ `dung-han-cap-nhat` (`nghiaVuKetQuaPa`), mỗi kỳ một dòng, người = chủ Case.
  * Hạn gốc: lần đặt lại hạn đầu (`viec_han_lan`).
  */
-type DongViec = DongNv & { hanGoc: string | null };
+/** `chot`: việc đã xong của dòng (khoá `viecXongCn`, người giữ, ngày xong) — `ghiSoViecDaTinh` chốt người lúc xong (`chotNguoiXong`). */
+type DongViec = DongNv & { hanGoc: string | null; chot?: ViecXong[] };
 export function tinhViecChiNhanh(cn: number): DongViec[] {
   return tinhViecNhieuChiNhanh([cn]).get(cn)!;
 }
@@ -430,12 +431,12 @@ function motChiNhanh(cn: number, ch: ReturnType<typeof chuyenLop1Cn>, dsXong: re
    * ĐÃ XONG trước, CÒN MỞ sau (ghi đè): việc gộp (Bàn giao cả lớp, Phối hợp SOS theo lớp) đã xong một phần vẫn là việc mở — một khoá một việc (PR-2 mục 2).
    * Việc gộp: xong = ngày xong MUỘN NHẤT của các phần; một phần thiếu ngày xong → cả việc thiếu.
    */
-  const xong = new Map<string, { it: ViecXong; xong: string; thieu: boolean; khoaGoc: string }>();
+  const xong = new Map<string, { it: ViecXong; xong: string; thieu: boolean; khoaGoc: string; ds: ViecXong[] }>();
   for (const it of dsXong) {
     const k = khoaDonVi(it.key, it);
     const cu = xong.get(k);
-    if (!cu) xong.set(k, { it, xong: it.xong, thieu: !it.xong, khoaGoc: it.key });
-    else { cu.thieu ||= !it.xong; if (it.xong > cu.xong) cu.xong = it.xong; }
+    if (!cu) xong.set(k, { it, xong: it.xong, thieu: !it.xong, khoaGoc: it.key, ds: [it] });
+    else { cu.thieu ||= !it.xong; if (it.xong > cu.xong) cu.xong = it.xong; cu.ds.push(it); }
   }
   for (const [k, x] of xong) {
     const it = x.it, thieu = x.thieu;
@@ -445,7 +446,7 @@ function motChiNhanh(cn: number, ch: ReturnType<typeof chuyenLop1Cn>, dsXong: re
       nguoi: nguoiChiuViec({ ownerId: ch.chuLuc(caseId, x.xong || it.due!, it.ownerId) }),
       sCheo: false, pcNhapSau: false, han: it.due, tuan: null,
       xongLuc: thieu ? (truoc ? it.due : null) : x.xong, nguoiLam: null,
-      khongTinh: thieu && !truoc ? 'thieu-ngay-xong' : null, hanGoc: hg });
+      khongTinh: thieu && !truoc ? 'thieu-ngay-xong' : null, hanGoc: hg, chot: x.ds });
   }
   for (const it of items) {
     if (!it.due || !VIEC_CO_HAN.has(it.group)) continue;
@@ -489,6 +490,7 @@ export function ghiSoViecChiNhanh(cn: number): void {
 }
 function ghiSoViecDaTinh(cn: number, ds: ReturnType<typeof tinhViecChiNhanh>, luc: string): void {
   ghiDong(ds, luc);
+  chotNguoiXong(ds.flatMap((d) => d.chot ?? []));
   db().prepare(`UPDATE nghia_vu SET khong_tinh = 'da-xoa', cap_nhat = ? WHERE loai = 'viec' AND chi_nhanh = ? AND khong_tinh IS NOT 'da-xoa'
       AND khoa NOT IN (SELECT value FROM json_each(?))`).run(luc, cn, JSON.stringify(ds.map((d) => d.khoa)));
 }

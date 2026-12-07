@@ -7,6 +7,7 @@
  * Mỗi việc một dòng `viec_han_lan` (loai `chuyen_lop:<cột>`, hạn cũ → mới, `nguoi_cu`, `ngay`) — sổ nghĩa vụ dựng dòng "GV cũ" từ đây (quá hạn lúc chuyển → Chưa làm,
  * chưa tới hạn → không tính `chuyen-lop`). N83 (chủ SP 02/12): kỳ Kết quả PA đã quá hạn lúc chuyển KHÔNG đặt lại (giữ người lúc hạn). Mini Test không đặt lại (người giữ là GVCN lớp đang học — đi theo em).
  */
+import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { chenNhieuDong, db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -277,6 +278,7 @@ export function dungLaiKhoa(caseId: number, khoa: string | null | undefined): vo
 export const PA_KHONG_THEO_CHU: ReadonlySet<string> = new Set(['bo_tro', 'bo_tro_mien_phi']);
 export function giaoChuCase(caseId: number, cu: number, moi: number, boi: number | null, luc = nowIso()): boolean {
   const conn = db();
+  chotTruocDoiNguoi({ caseIds: [caseId] });   // XM-2 N142
   if (conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ? AND owner_user_id = ?').run(moi, luc, caseId, cu).changes !== 1) return false;
   conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'owner_user_id', ?, ?, ?, ?)`)
     .run(caseId, String(cu), String(moi), boi, luc);

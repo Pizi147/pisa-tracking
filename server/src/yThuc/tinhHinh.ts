@@ -9,6 +9,7 @@
  * Sửa / Rút khi chưa có kết quả (người gửi, QL); Hoàn tác ngay sau gửi (≤ 2 phút, chưa có kết quả) xoá hẳn. Mọi đổi ghi `writeAudit`.
  */
 import { DS_JSON, db, docNho, tx } from '../db.ts';
+import { laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, PERMISSIONS, addDaysIso, duongHoSoHocVien, hanBaoPh, hanBaoPhHieuLuc } from '../../../shared/domain/index.ts';
 import { can, lopCnHet30, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, notFound, nowIso } from '../util.ts';
@@ -240,7 +241,8 @@ export function traLoiTinhHinh(p: Principal, id: number, v: { traLoi?: unknown }
 export function moLaiTinhHinh(p: Principal, id: number): { ok: true } {
   const r = load(id);
   if (r.chieu !== 'tvv_gvcn') throw badRequest('Chỉ câu TVV hỏi mới mở lại được.');
-  if (!(r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) && !canManageDiscipline(p, r.student_id) && !giuLucHan(p, r)) throw forbidden('Chỉ GVCN lớp HV đang học, người được giao hoặc Head mở lại được.');
+  if (!(r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) && !canManageDiscipline(p, r.student_id) && !giuLucHan(p, r)
+    && !(r.trang_thai === 'xong' && laNguoiLucXong(p.userId, `yt_hoi_tinh_hinh:${id}`))) throw forbidden('Chỉ GVCN lớp HV đang học, người được giao hoặc Head mở lại được.');
   if (r.trang_thai !== 'xong') return { ok: true };
   tx(() => {
     db().prepare(`UPDATE tinh_hinh_hoc_tap SET trang_thai = 'mo' WHERE id = ? AND trang_thai = 'xong'`).run(id);
