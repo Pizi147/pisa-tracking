@@ -6,7 +6,7 @@ Worktree `.claude/worktrees/c2d-xm-769410` · báo cáo / hỏi: PTA Plan · kh�
 |---|---|---|---|
 | #2676 | N145 Lưu · bài tiếp → bài kế CÙNG HV (`shared/domain/baiKeTiep.ts`) | `cham-han-pr1-bai-tiep` | ĐÃ MERGE |
 | #2678 | N147 Đổi hạn lưu ngay (`web/src/ui/DongHan.tsx`) + Tuyến sau khi ghi (`kemTuyen` ở `server/src/routes/index.ts`) | `cham-han-pr2-doi-han` | ĐÃ MERGE 07/12 (main dd6df68f1) |
-| (chưa mở) | PR3 ô L/R lưới FT tràn "✓ 5.0 · 17/40" (`web/src/modules/cham/LuoiFT.tsx` `rongKn` 96 → 132 cho kỹ năng thô) | `cham-han-pr3-o-lr` (đã rebase lên main 07/12) | chờ PTA cho lượt check |
+| #2692 (nháp) | PR3 ô L/R lưới FT tràn "✓ 5.0 · 17/40" (`web/src/modules/cham/LuoiFT.tsx` `rongKn` 96 → 132 cho kỹ năng thô) | `cham-han-pr3-o-lr` (merge origin/main 07/12 tối, 091f42530) | code xong; chờ PTA cho lượt dev server (ảnh) rồi check |
 
 ## #2678 — đã xong
 - Chọn ngày ở lịch = lưu; gõ ngày lưu khi Enter / rời ô; một lệnh một lúc, ngày sau cùng thắng; Đang lưu / ✓ Đã lưu · Hoàn tác / Chưa lưu + Thử lại; 409 Tải lại.
