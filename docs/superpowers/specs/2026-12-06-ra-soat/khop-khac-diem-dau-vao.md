@@ -69,3 +69,12 @@ Nhãn cột Xuất danh sách xuống hai dòng → bỏ "W" khỏi nhãn (d38aa
 - P2: Sửa thông tin lớp thường 375 — ô S xuống dòng sau Grammar (vẫn đúng thứ tự L R Grammar S, đọc được).
 - P2: Tổng kết lớp thường 1440 — dòng thông tin dài hơn nên "Thời gian" xuống dòng thứ hai (đọc được).
 - a11y: ô mới có `aria-label` "<cột> dòng n"; Grammar `maxLength` 20; ô số `inputMode=decimal`; trạng thái không chỉ bằng màu (không đổi).
+
+## Chủ SP chê ảnh #2699 (08/12 — plan.md N153 ⑤)
+
+| Điểm chủ SP | Hiện trạng đã kiểm | Sửa |
+|---|---|---|
+| ① FT và lớp thường như bị tráo ô đầu vào | KHÔNG tráo: lop4 = MB FT 102 (FT) có Overall · L · R · W1 · W2 · W · S · Grammar; lop6 = MB FOU 12 (lớp thường) có L · R · Grammar · S (Grammar ở chỗ W, N144). Ảnh "trước" lop4-them-hv là trang lớp (gốc cũ chưa bấm được "+ Học viên") nên dễ hiểu nhầm. | Nhãn ảnh ghép ghi rõ "FT" / "lớp thường". |
+| ② Sửa thông tin cả lớp ở lớp thường không điền được đầu vào | Đúng: panel chỉ có một ô Overall (FT). | Lớp thường: 4 cột "Đầu vào L / R / Grammar / S" (`suaCaLop.ts` ô dvL · dvR · dvGrammar · dvS, kiểm bằng `docDauVao` / `docGrammar`; lộ trình FT gửi các ô này → lỗi). Ô không gửi giữ giá trị cũ. Phép kiểm SL-1 (9b). |
+| ② (phần môn học) | Môn chỉ FT (N22 ④ / N13, N155: môn = môn của chương trình). | [XM] chưa làm — chờ PTA / chủ SP chốt. |
+| ③ Dòng Thi thật hồ sơ HV chỉ có Target | Chưa có KQ thì vẽ một ô gộp trống. | Từng ô L · R · W · S · OVR, chưa có = "–"; nhập dở hiện ô đã có (`IeltsAttempts`). Phép kiểm DV-9. |

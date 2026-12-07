@@ -69,3 +69,8 @@ Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12 khuya): **P
   Ngăn Tổng kết: W1 / W2 + Grammar; lớp thường "L · R · Grammar · S".
 - Xuất Excel (chủ SP 07/12 "có đủ hết"): danh sách HV có cột chọn "Điểm đầu vào" = 8 cột OVR · L · R · W1 · W2 · W · S · Grammar, có trong mẫu Kết quả Test; MT0 liên kết lấy điểm lượt. Đặt ở PR2 (không cần migrate; PR1 đang chờ check). Phép kiểm DV-8, F15-7 sửa; nhóm prDauVao,prOv15f,prNhap,prNt,prSl 457/457 đạt.
 - Ảnh cặp: lưới FT 1440 đã vừa (16cc53f0b), nhãn Xuất danh sách một dòng (d38aa2c2a). Check lần 1 EXIT 1 (SL-6 bề rộng, PR-DH 6 fmtBand, UX3 placeholder) → sửa ở commit kế; check lần 2: chỉ kiem-band (toFixed ≠ fmtBand, N53) → 7ed2b5d96 trả fmtBand, PR-DH (6) chỉ cấm kỳ vọng. **Check lần 3 ở 7ed2b5d96: EXIT 0, 6726 phép đạt, tốc độ 93 đạt, kiem-* đều ok (SQLD bỏ qua — không có sqld trên máy). Một check tính cả #2698 (PR2 chứa PR1).**
+
+## N153 ⑤ (08/12, commit 1e4237c70 trên pr2)
+- Sửa cả lớp lớp thường: ô Đầu vào L / R / Grammar / S. Dòng Thi thật hồ sơ HV: từng ô L · R · W · S · OVR.
+- FT / lớp thường KHÔNG tráo — chỉ đổi nhãn ảnh. Môn học lớp thường: [XM] chờ PTA.
+- Kiểm: prSl 396 · prDauVao + prDh + prSvLoTrinh 432 đạt; typecheck sạch. Chưa check đầy đủ.
