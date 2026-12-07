@@ -5,8 +5,8 @@ Worktree `.claude/worktrees/chuong-menu-fad24a` · Opus 5.5 high · báo / xin l
 | PR | Việc | Nhánh | Commit đầu nhánh | Trạng thái |
 |---|---|---|---|---|
 | PR1 | N148 · F13 chuông / badge vàng + đỏ | `chuong-vang-do` | — | **#2677 đã merge** (06/12) |
-| PR2 | F14 menu ⋯ dòng HV = ⋯ hồ sơ HV (+ trang Học viên & Lớp) | `menu-dong-hv` | 60b8c7aea | check ĐẠT (acad04c06: EXIT 0, 6717 + tốc độ 93); merge main 07/12 tối; **PR mở, chờ chủ SP duyệt ảnh** |
-| PR3 | Ảnh chủ SP ②: Case & phương án ở hồ sơ HV | `case-ho-so-hv` | 1dbc676be | code xong, chờ lượt dev server (ảnh trước / sau) |
+| PR2 | F14 menu ⋯ dòng HV = ⋯ hồ sơ HV (+ trang Học viên & Lớp) | `menu-dong-hv` | 60b8c7aea | check ĐẠT (acad04c06: EXIT 0, 6717 + tốc độ 93); merge main 07/12 tối; **#2700 đã merge** (07/12) |
+| PR3 | Ảnh chủ SP ②: Case & phương án ở hồ sơ HV | `case-ho-so-hv` | 1dbc676be | merge main 07/12 tối, tsc đạt, **PR nháp mở**; chờ PTA "được" để chụp ảnh (kịch bản: scratchpad `chup-case.mjs`) |
 
 ## Đã xong
 - PR2:
