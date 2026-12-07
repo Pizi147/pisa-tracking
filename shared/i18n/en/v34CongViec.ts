@@ -16,6 +16,7 @@ export const EN_V34_CONG_VIEC = {
   "Không có việc hoàn thành trong 30 ngày khớp “{q}”.": "No tasks completed in the last 30 days match “{q}”.",
   "Việc đang làm ở trên vẫn dùng được.": "Open tasks above still work.",
   "Không có việc đang làm khớp “{q}”": "No open tasks match “{q}”",
+  "chưa gồm Speaking chấm chung": "shared Speaking marking not included",
   "Khớp:": "Matches:",
   "Người này không thuộc đội bạn quản lý.": "This person isn't on a team you manage.",
   "Không tìm thấy người này.": "This person wasn't found.",
