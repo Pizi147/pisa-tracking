@@ -27,7 +27,7 @@ export async function runPrNtTests(t: YThucTestKit) {
     ] });
     const [a, b, c, dd] = pv.rows;
     assert(a.target === 6.5 && a.examDate === '2027-05', JSON.stringify(a));
-    assert(a.baselineScore === 5 && a.entryListening === 5.5 && a.entryWriting === null && a.issues.some((i: any) => i.field === 'entryWriting' && i.muc === 'luu_y'), 'L nhận, W bỏ qua');
+    assert(a.baselineScore === null && a.entryListening === 5.5 && a.entryWriting === null && a.issues.some((i: any) => i.field === 'entryWriting' && i.muc === 'luu_y'), 'L nhận, W bỏ qua');
     assert(a.issues.some((i: any) => i.field === 'daThiToiMt' && i.muc === 'luu_y'), 'daThiToiMt vẫn bỏ qua');
     assert(!a.issues.some((i: any) => i.field === 'target' || i.field === 'examDate'), JSON.stringify(a.issues));
     assert(b.target === 'KCK' && b.examDate === '2027-06-15', JSON.stringify(b));
