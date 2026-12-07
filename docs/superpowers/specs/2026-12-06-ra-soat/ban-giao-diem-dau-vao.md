@@ -81,4 +81,4 @@ Session code `diem-dau-vao` (Opus 5.5 · high). Trạng thái (07/12 khuya): **P
 
 ## Chủ SP duyệt 08/12 trừ 2 điểm (pr2 d0660f532 → 251ad29c8, merge lên n155)
 - Tổng kết HV FT: hàng cuối = Thi thật so đầu vào (bỏ MT cuối). Cân đối cột: bảng MT, Thêm HV (tổng 1396), Môn lớp thường Sửa cả lớp.
-- [XM] tab Tổng kết lớp còn cột MT cuối. Kiểm: prMonDangKy + prSl + prDauVao + prSvLoTrinh 472 đạt; typecheck sạch. Ảnh: docs/anh/diem-dau-vao/can-doi (không commit).
+- Rà ảnh can-doi 08/12 (PTA): Tổng kết lớp bỏ MT cuối; thẻ Thi thật một hàng; lề bảng lớp thường; ô band đủ 6.5, tiêu đề lưới Thêm HV không tràn; Case "Reading". Kiểm: prMonDangKy + prSl + prDauVao + prSvLoTrinh 472 đạt; typecheck sạch. Ảnh: docs/anh/diem-dau-vao/can-doi (không commit).
