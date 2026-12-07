@@ -86,6 +86,8 @@ export type CaseDetail = {
   sosCha?: { attemptId: number; attemptNo: number; tuan: string | null; sos: number | null; xong: number; tong: number;
     /** XM #2660 (e2): Case của lượt theo kỹ năng — hàng chip đổi Case trong panel. */ cases?: Pick<CaseLuot, 'id' | 'kyNang' | 'trangThai'>[] } | null;
   viecTiep?: { chu: string; loaiHan: string | null; han: string | null; paId?: number } | null;
+  /** L53: Khẩn của việc tiếp (khoá dòng /my-work) — panel mở ngoài Công việc dùng (`useKhanViec`). */
+  khanViec?: { khoa: string; nhom: string; khan: boolean; duoc: boolean } | null;
   yeuCauCase?: any;
   topic?: string | null;
   student: { id: number; code: string; name: string; status: string; phuHuynh?: { parentName: string | null; parentRelation: string | null; parentPhone: string | null } } | null;
@@ -544,7 +546,6 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
         </div>
       )}
       {dauKhoi && !dauKhoi.an && dauKhoi.sau}
-      {dauKhoi && tdDau?.nhatKy && <div className="mt-3">{tdDau.nhatKy}</div>}
       {/* CV-3 (N106): MỘT mạch ① Case → ② Phương án · n → ③ Kết luận — vòng số / ✓ theo chặng (`data-tt`). */}
       <div className="cs-mach">
         {caseMuc}
@@ -571,6 +572,8 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
         <div className="pt-1">
           <BangChung ownerType="sos_case" ownerId={data.id} canEdit={vw.canEdit} tieuDe={`${t('Bằng chứng')} · ${bc.data?.rows.length || t('chưa có')}`} onChanged={bc.reload} />
         </div>
+        {/* L53 (ảnh 6, 7): Nhật ký (người giao · theo dõi · lịch sử) ở CUỐI panel, sau Bằng chứng — mọi nơi mở Case. */}
+        {tdDau?.nhatKy && <div className="pt-2">{tdDau.nhatKy}</div>}
       </div>
       <XoaCase data={data} toi={toi} onXong={lamMoi} onDaXoa={onDaXoaCase} ngoai={hanhDong ? { bam: hanhDong.hd === 'xoa', xong: hanhDong.xong } : null} />
     </div>

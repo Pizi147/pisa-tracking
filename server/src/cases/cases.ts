@@ -38,6 +38,7 @@ import { KHONG_CHU_SQL, TEN_CHU_SQL, chuCaseTheoKyNang, doiChuCua, suggestCaseOw
 import { caseKhacChuongTrinh, chuongTrinhCuaLop } from './sos.ts';
 import { duLieuDoiPa, ghiDoiPa, kiemTruocDoiPa, rutDoiPa, type VaoDoiPa } from './doiPa.ts';
 import { CASE_THAT, HAN_KQ_NGOAI_TAM, LA_CASE_SOS, choDoiPa, NOT_UNCONFIRMED_PRESET, awaitingCauseCaseIds, dongBoTrangThaiCase, dongBoTrangThaiCaseLo, sosCaseState, sosCaseStateMany, xuLyCaseMany, type SosCaseState } from './sosState.ts';
+import { khanViecCase } from '../worklist/khanDong.ts';
 import { CHU_TOI_THIEU_CASE, DANH_MUC_DOI, PLAN_DECISIONS, duocHoanTacPa, canBuoiTutor, coNguoiPa, coSoBuoiKy, coTongBuoi, decisionToStep, duongDotTest, kiemBuoiTutor, kiemSoBuoiKy, soBuoiTu, tuanLich, knTutorCuaKyNang, nhapGonLuoi, SO_BUOI_TOI_DA, TIEU_CHI_TUTOR, type BuoiTutor, type PlanDecision } from '../../../shared/domain/index.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { chenPa } from './taoPa.ts';
@@ -2506,7 +2507,7 @@ export function caseDetail(p: Principal, caseId: number) {
   /* logic-cham-case PR3: KHÔNG ghi mốc PA quy chế ở lượt đọc — mốc điền ở đường ghi lịch (`henDienMoc`) + hàm đêm `doi-chieu-so`. */
 
   const student = conn
-    .prepare('SELECT id, student_code, full_name, status, parent_name, parent_relation, parent_phone FROM students WHERE id = ?')
+    .prepare('SELECT id, student_code, full_name, status, parent_name, parent_relation, parent_phone, branch_id FROM students WHERE id = ?')
     .get(c.eff_student_id) as any;
   const cycle = c.eff_cycle_id
     ? conn.prepare('SELECT id, seq, route, target_score, exam_month, exam_period_id, programme_code FROM learning_cycles WHERE id = ?')
@@ -2921,7 +2922,9 @@ export function caseDetail(p: Principal, caseId: number) {
         followupDue: i.followupDue, choDuyet: i.approvalState === 'pending', mienPhi: i.kind === 'bo_tro_mien_phi',
       }));
       const hanLapPa = hanThemPa(c)   /* OV-11c (HV-14): cùng hàm với Công việc, kể cả Case hệ thống mở */;
-      return { trangThaiV4: trangThaiCaseV4(v4, demoToday()), viecTiep: viecTiepCuaCase(v4, pas, demoToday(), hanLapPa) };
+      const trangThaiV4 = trangThaiCaseV4(v4, demoToday()), viecTiep = viecTiepCuaCase(v4, pas, demoToday(), hanLapPa);
+      /* L53: Khẩn cấp của việc tiếp — panel Case mở ngoài Công việc cũng có nút (theo quyền). */
+      return { trangThaiV4, viecTiep, khanViec: khanViecCase(p, caseId, trangThaiV4.k, viecTiep, student?.branch_id ?? null) };
     })(),
     history: history.map((h) => ({
       id: h.id, field: h.field, oldValue: h.old_value, newValue: h.new_value,

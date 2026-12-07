@@ -30,6 +30,7 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
   const cases: any = await import('../cases/cases.ts');
   const sosAuto: any = await import('../cases/sosAuto.ts');
   const mywork: any = await import('../worklist/mywork.ts');
+  const khanDong: any = await import('../worklist/khanDong.ts');
   const { loadPrincipal, lopFtChoGvSpeaking } = await import('../permissions.ts');
   const { phanCongDangHieuLuc } = await import('../worklist/scoreDebt.ts');
   const { xoaNho, soCauSql } = await import('../platform/nguCanhRequest.ts');
@@ -506,5 +507,27 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
     assert(!(conn.prepare('SELECT 1 FROM case_followups WHERE intervention_id = ?').get(mt.id)), 'không có lần ghi nào');
     const pg = tim(false);
     if (pg) assert(/Xác nhận Case trước/.test(loiCua(() => cases.updateResult(P.admin, pg.id, kq))), 'Case Progress chưa xác nhận: chặn');
+  }));
+  check('L53 (chủ SP 07/12) · panel Case ngoài Công việc: `khanViec` của caseDetail = đúng khoá dòng Công việc của việc tiếp; bật Khẩn ở Công việc → Case đọc khan', () => thu(() => {
+    const tat = mywork.myWork(QL, { nguoi: 'tat-ca' }).items as any[];
+    khanDong.ganKhanDuoc(QL, tat);   // như route /my-work
+    const ds = tat.filter((x) => x.caseId && !x.con?.length);
+    let so = 0;
+    for (const nhom of ['cause', 'ghi_nhan_xet', 'xac_nhan_pa', 'ghi_ket_qua_pa', 'no_plan']) {
+      const it = ds.find((x) => x.group === nhom && ds.filter((y) => y.caseId === x.caseId).length === 1);
+      if (!it) continue;
+      xoaNho();
+      const kv = cases.caseDetail(QL, it.caseId).khanViec;
+      assert(kv && d.khoaCoKhan(kv.khoa) === d.khoaCoKhan(it.key) && kv.nhom === it.group, `${nhom}: khanViec ${JSON.stringify(kv)} ≠ dòng ${it.key}`);
+      assert(kv.duoc === !!it.khanDuoc && kv.khan === !!it.khan, `${nhom}: quyền / trạng thái lệch Công việc`);
+      so++;
+    }
+    assert(so >= 2, `seed phải có ≥ 2 loại việc Case một dòng (có ${so})`);
+    const it = ds.find((x) => x.group === 'cause' && !x.khan) ?? ds.find((x) => !x.khan && ['xac_nhan_pa', 'ghi_ket_qua_pa', 'no_plan'].includes(x.group));
+    assert(it, 'seed phải có việc Case chưa Khẩn');
+    const kd = cases.caseDetail(QL, it.caseId).khanViec;
+    khanDong.datKhanDong(QL, { khoa: kd.khoa, nhom: kd.nhom, khan: true, khanCu: false });
+    xoaNho();
+    assert(cases.caseDetail(QL, it.caseId).khanViec?.khan === true, 'bật Khẩn qua khoá của Case → Case đọc khan');
   }));
 }
