@@ -15,13 +15,13 @@ Cập nhật: 07/12 (trước khi xin lượt check / trước khi dừng). Đ�
 6. `doiChuTheoLopMoi` bỏ số trả (không nơi gọi nào dùng).
 7. Không sửa: Hoàn tác chuyển lớp đảo bằng ảnh chụp `ghi_dao` (không dùng `chup`); Case khép muộn → Hoàn tác báo 409 "đã có thay đổi" — ghi hạn chế trong mô tả PR.
 
-## A2 — trạng thái (07/12)
-- Gom giữ + thả cả lô: `chuyenViecKhiDoi({ gomGiu })` gom vào `SanLo.giu`, `luuPhanCong` gọi `giuCaLo` một lần cuối (phanCongGv.ts); khi không lô (`!o.san`) vẫn `giuVaTha` từng lớp. Chưa đo trần 166.
-- Bỏ "Head làm thay" (lamThay): lỗi A1 (1) đã thả ngay khi GV cũ mất vai → `cho_nhan` cho người nhận, Head không cần làm thay (T07 / T07b viết lại). Báo PTA.
-- `banGiaoCaseCho` thả → `cho_nhan` (người nhận chọn ở `nhanCase.ts`), thông báo `case_nhan:<case>:<người>`.
-- Test đã sửa sang `cho_nhan` + `nhanCase`: run.ts, prS5fA (3)(4), donLuong K8, prPhanCongGv (A4 Hoàn tác, RF3, A6, chupBang xếp notifications theo user_id, dedup_key), prN140 Rà (1)(3)(5).
-- Chưa chạy: T25 Hoàn tác "đã có thay đổi (viec_han_lan)", prN71 trần /my-work — xem khi có lượt.
-- A4 web: tsc, ảnh 1440 + 375 cả màn (sau check A2).
+## A2 — trạng thái (07/12, commit 35ce9a2de)
+- Gom giữ + thả cả lô (`giuCaLo`): lưu 8 lớp 148 → 137 câu (trần 166 giữ). Hoàn tác 8 lớp 47.
+- Bỏ "Head làm thay" (PTA đồng ý); giữ T07c: GV cũ CÒN vai mà chậm → Head/QL (CASE_APPROVE) vẫn ghi trên Case đang giữ, nhật ký đúng người.
+- Thả → `cho_nhan`; người nhận Tiếp tục / Dừng hẳn ở `nhanCase.ts`; Nhận Case làm thay = CASE_APPROVE theo lớp (bỏ N+1).
+- `paChoNhan` bỏ PA bổ trợ (GV-CU-BO-TRO giữ). **Hỏi PTA:** Case chỉ có PA Bổ trợ vẫn vào `cho_nhan`; "Dừng hẳn" huỷ cả PA bổ trợ — đúng không?
+- Sau check lần 1 (12 đỏ) đã sửa: nhãn nhật ký `case.nhan_*`, thẻ Hướng dẫn `nhan-case`, chữ en, trần tocDo +1 (/my-work lớp cũ 62, tất cả theo chi nhánh 58, viec-theo-em 59), chụp lại 4 băm TD4.
+- Còn: check đủ → PR-A2; ảnh A4 1440 + 375 + impeccable critique/audit.
 
 ## Lệnh kiểm (mỗi dòng = một lượt, xin PTA trước)
 ```
