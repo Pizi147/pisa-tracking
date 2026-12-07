@@ -24,7 +24,8 @@ Cập nhật: 07/12 (trước khi xin lượt check / trước khi dừng). Đ�
   Phép kiểm "Rà #2689 (1)–(6)" cuối prN140.
 - Đã chạy (chồng lượt ③, PTA biết): build, nhóm prN140,prEn,prGiaoViec,prR1,prCt2,prS5fA,donLuong,prPhanCongGv 571 đạt, tocDo 93, tsc web, kiem-chu-em/css/hook ok.
 - 07/12 tối (session mới sau đổi tài khoản): soát lại 8 lỗi khớp; merge origin/main 179ec0de0 vào A1 (đã push) rồi A1 vào A2 (5054e31cd, đã push), không xung đột. A2 xếp hàng check ④ sau ⑧ ⑨ (PTA nhắn "được").
-- **Còn:** `npm run check` đủ trên đỉnh A2 mới (xin lượt PTA) → báo PTA; ảnh A4 1440 + 375 (chép @fontsource, tắt dev server) + impeccable critique/audit.
+- Check đủ ĐẠT trên ba3cb27be (đã merge #2690 #2691): EXIT 0, 6744 + 93 tốc độ, mọi kiem-* ok.
+- **Còn:** ảnh A4 1440 + 375 (chép @fontsource, tắt dev server) + impeccable critique/audit.
 - [XM] đã báo PTA: HV paused ở lớp CN khác → caseDetail 403 cho Head CN mới (loadCase/LOP_CUA_CASE chỉ lớp active + students.branch_id) — ngoài A2.
 
 ## Lệnh kiểm (mỗi dòng = một lượt, xin PTA trước)
