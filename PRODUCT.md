@@ -33,7 +33,7 @@ Công cụ làm việc nội bộ (chế độ Operate) thay sổ điểm và b�
 - Quyền kiểm ở máy chủ; giao diện chỉ ẩn bớt.
 
 ## Brand Commitments
-- Tên: **PISA Progress**. Không logo / khẩu hiệu bắt buộc.
+- Tên: **PISA Tracking**. Không logo / khẩu hiệu bắt buộc.
 - Giọng: tiếng Việt đơn giản, thẳng, như đồng nghiệp nói với nhau; không văn mẫu, không cảm thán.
 
 ## Evidence on Hand
