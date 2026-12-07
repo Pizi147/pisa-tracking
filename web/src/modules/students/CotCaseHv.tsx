@@ -73,20 +73,26 @@ export function CotCaseHv({ rows, tenKn, mo, hocVien, lop, onReport, onChanged, 
       if (ep && moRa) setDaDong((x) => ({ ...x, [c.id]: ep.n }));
       setTay((x) => ({ ...x, [c.id]: !moRa }));
     };
-    /* B12 (mockup audit-ui 08/11, M10): tách trường — trạng thái = viên · PA = chữ mờ · người = chữ mờ + biểu tượng · hạn = cột phải. Bỏ tình trạng PA
+    /* Ảnh chủ SP 06/12 ② (xau-thi-sua-luon): ≥ 740 các cột CO GIÃN theo tỉ lệ hết bề ngang (tên · PA · người), trạng thái rộng đúng chip (không đè chữ PA).
+       B12 (mockup audit-ui 08/11, M10): tách trường — trạng thái = viên · PA = chữ mờ · người = chữ mờ + biểu tượng · hạn = cột phải. Bỏ tình trạng PA
        ("đã lên kế hoạch") vì trạng thái Case đã nói (rê chuột vẫn đọc được). Khung ≥ 640 px: mỗi trường một cột; hẹp hơn: dòng 2 gói lại. */
     const nguoi = !dong(c) && c.nguoiLam?.ten ? (c.nguoiLam.id && c.nguoiLam.id === toi ? t('bạn') : c.nguoiLam.id ? c.nguoiLam.ten : dich(c.nguoiLam.ten)) : null;
     const chuHan = dong(c) ? null
       : han && v?.han ? <span title={han.text} className={`inline-flex items-center whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[han.quaHan ? 'qua' : han.ganHan ? 'sap' : 'xa']}`}>{han.quaHan && <DauQuaHan />}{ngay(v.han)}</span> : null;   // chủ SP 24/11: chỉ ngày tô màu
     /* #3 (G2-04): mọi PA đã khép mà Case chưa xong → "n PA xong · chờ Hoàn thành" (không phải "Chưa có PA"). */
+    const ten = c.tenSos ? dich(r.label) : c.title;
     const chuPa = pa ? `PA ${pa.name}` : dong(c) ? null : c.plans.length ? t('{n} PA xong · chờ Hoàn thành', { n: c.plans.length }) : t('Chưa có PA');
     return (
       <div key={c.id} id={`case-${c.id}`} className="border-t px-4 first:border-t-0" style={{ borderColor: 'var(--line)' }}>
-        <div className={`grid min-h-[52px] grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-2.5 py-1.5 [@container(min-width:740px)]:grid-cols-[34px_168px_120px_minmax(0,1fr)_140px_96px_24px] [@container(min-width:740px)]:gap-x-3 ${dong(c) ? 'opacity-[.85]' : ''}`}>
+        <div className={`grid min-h-[52px] grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-2.5 py-1.5 [@container(min-width:740px)]:grid-cols-[34px_minmax(0,1.3fr)_max-content_minmax(0,1.5fr)_minmax(0,.8fr)_96px_24px] [@container(min-width:740px)]:gap-x-3 ${dong(c) ? 'opacity-[.85]' : ''}`}>
           <span className="the-kn dac self-start mt-[3px] [@container(min-width:740px)]:mt-0 [@container(min-width:740px)]:self-center">{r.short}</span>
           <button type="button" aria-expanded={ngan ? undefined : moRa} onClick={bat}
             className={`flex min-h-[44px] min-w-0 appearance-none flex-wrap items-center gap-x-2 gap-y-0.5 border-0 bg-transparent p-0 text-left [@container(min-width:740px)]:col-span-4 [@container(min-width:740px)]:grid [@container(min-width:740px)]:grid-cols-subgrid`}>
-            <b className="flex basis-full flex-wrap items-center gap-2 text-[14px] font-semibold text-slate-100 [@container(min-width:740px)]:flex-nowrap">{c.tenSos ? dich(r.label) : c.title}{c.sosLevel ? <ChipSos muc={c.sosLevel} hienKyNang={false} tinh /> : null}</b>
+            {/* Ảnh chủ SP 06/12 ②: tên tối đa 2 dòng (đủ tên ở title); "[SOS n]" cuối tên bỏ khi đã có chip SOS cạnh tên (cùng nghĩa). */}
+            <b className="flex basis-full items-center gap-2 text-[14px] font-semibold text-slate-100" title={ten}>
+              <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">{c.sosLevel ? ten.replace(/\s*\[SOS \d\]\s*$/, '') : ten}</span>
+              {c.sosLevel ? <span className="shrink-0"><ChipSos muc={c.sosLevel} hienKyNang={false} tinh /></span> : null}
+            </b>
             {/* A3-09 (③ K9e): ≥ 640 cột cố định trạng thái │ PA │ người (PA dài xuống dòng trong cột); 375 trạng thái + PA một hàng. */}
             <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 [@container(min-width:740px)]:contents">
               <span className="shrink-0"><NhanTrangThai cham t={c.trangThaiV4.t} chu={dich(c.trangThaiV4.chu)} /></span>
