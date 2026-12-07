@@ -28,7 +28,10 @@ RÀ SOÁT 06/12 — đề bài `docs/superpowers/specs/2026-12-06-ra-soat/00-de-
 | ② wl-quyen | local_1728fcc9-f6bf-4340-8d51-1eff2db73cb6 | N146 · N143 | #2680 merge · PR2 Admin chuyển lớp chờ ③ menu-dong-hv merge |
 | ③ chuong-menu | local_082a7ecf-719a-4fca-9368-f8e9ed9936f4 | N148 · F14 · ảnh ② Case | #2677 merge · PR2 menu-dong-hv + PR3 case-ho-so-hv chờ lượt (ảnh) |
 | ④ trach-nhiem-case | local_eac4d106-7caa-4ceb-bc5b-f3c4a597d6a9 | N140 | A1 #2683 rà high 7 lỗi đã sửa, check đạt f2e4f886d, GIỮ tới A2 · A2 (nhánh claude/trach-nhiem-case-a2) đang check — cần `/security-review` · rồi A4 ảnh |
-| ⑤ mockup-cv-tra-cuu | local_222d42d8-7014-46dd-80d0-bdee7399b8bb | N141 · N142 mockup v34 | #2675 merge (chủ SP duyệt 07/12 + XM-10 / XM-2, ghi N141) · code v34 CHƯA GIAO |
+| ⑥ code-v34-cv | local_a0479cdb-29d4-43b6-ae7f-46a11c75d8c4 | N141 · N142 code v34 (XM-1/2/10) | thiết kế + code, xin lượt check |
+| ⑦ diem-dau-vao | local_f4f70192-cfd6-4da7-8e00-3abc56156851 | F09 · N144 (migrate) | thiết kế → PTA rà → code |
+| ⑧ viec-lo-trinh | local_525e20df-3da6-494a-84c0-ebe91d9f31dc | F15 · B2 | tái hiện → PTA rà → code |
+| ⑨ ma-tran-quyen (Sonnet, chỉ đọc) | local_f64150fd-4049-4034-b82c-01afe1affa2e | G | ma-tran-quyen.md → PR tài liệu |
 
 ## Hàng check (cả máy MỘT check — CLAUDE.md "Bộ nhớ khi chạy kiểm")
 đang: ④ A2 → ③ PR2 menu-dong-hv → ① PR3 → ③ PR3 → ② PR2
@@ -37,7 +40,7 @@ RÀ SOÁT 06/12 — đề bài `docs/superpowers/specs/2026-12-06-ra-soat/00-de-
 - (tuỳ) Nới phép kiểm YT4 để nhãn "Thư cảnh cáo" thay "Thư WL".
 
 ## Đợt 2 (chưa giao)
-F09 điểm đầu vào Grammar / W1 W2 (N144, migrate) · F15 Chốt lộ trình lớp thường hai hướng · G ma trận quyền toàn web.
+Đã giao 07/12 (⑥–⑨). ⑤ mockup đã archive.
 
 ## Compact (chủ SP duyệt 07/12)
 Cửa sổ tự compact `autoCompactWindow` 300000 (chủ SP 07/12 nâng từ 200000; .claude/settings.json) · PreCompact in `.claude/compact/giu-gi.md` · SessionStart "compact" in `.claude/compact/sau-compact.md`.
