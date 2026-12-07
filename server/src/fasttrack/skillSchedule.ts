@@ -399,18 +399,18 @@ const BO_TASK_SQL = `(CASE WHEN k.skill = 'writing' AND (SELECT COUNT(*) FROM js
  * → `bo_task`. Một câu cho cả lô; lộ trình đủ môn (NULL) không chạm. Gọi ngay sau khi chèn dòng, trước `capNhatConOCho`.
  */
 export function apMonChoLuotMoi(attemptIds: readonly number[]): void {
+  /* N155: CÙNG câu áp cả lớp thường (`MON_THUONG_SQL`, lộ trình không route) — môn không đăng ký (khoá môn chương trình, không tách W1 / W2) → "Không học".
+     Hai nhánh loại trừ nhau (route có / không) nên một câu cho cả lô, không thêm vòng mạng. Dòng đã có điểm không tắt. */
+  const ft = `${MON_LUOT_SQL} IS NOT NULL`;
   theoLo([...new Set(attemptIds)], (lo, ph) => db().prepare(
-    `UPDATE attempt_skills AS k SET required = CASE WHEN ${KHONG_HOC_SQL} THEN 0 ELSE 1 END,
-            scope_reason = CASE WHEN ${KHONG_HOC_SQL} THEN '${LY_DO_KHONG_HOC}' ELSE scope_reason END, bo_task = ${BO_TASK_SQL}
-      WHERE k.attempt_id IN (${ph}) AND k.required = 1 AND ${MON_LUOT_SQL} IS NOT NULL
-        AND NOT EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = k.attempt_id AND (sc.band IS NOT NULL OR sc.raw_score IS NOT NULL)
-                         AND sc.skill IN (k.skill, CASE k.skill WHEN 'writing' THEN 'writing1' END, CASE k.skill WHEN 'writing' THEN 'writing2' END))`).run(...lo));   // như `tat`: dòng đã có điểm không tắt
-  /* N155: lớp thường — môn không đăng ký (khoá môn chương trình, không tách W1 / W2) → `required = 0` lý do "Không học"; dòng đã có điểm không tắt. */
-  theoLo([...new Set(attemptIds)], (lo, ph) => db().prepare(
-    `UPDATE attempt_skills AS k SET required = 0, scope_reason = '${LY_DO_KHONG_HOC}'
-      WHERE k.attempt_id IN (${ph}) AND k.required = 1 AND ${MON_THUONG_SQL} IS NOT NULL
-        AND NOT EXISTS (SELECT 1 FROM json_each(${MON_THUONG_SQL}) j WHERE j.value = k.skill)
-        AND NOT EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = k.attempt_id AND sc.skill = k.skill AND (sc.band IS NOT NULL OR sc.raw_score IS NOT NULL))`).run(...lo));
+    `UPDATE attempt_skills AS k SET required = CASE WHEN ${ft} THEN CASE WHEN ${KHONG_HOC_SQL} THEN 0 ELSE 1 END ELSE 0 END,
+            scope_reason = CASE WHEN ${ft} THEN CASE WHEN ${KHONG_HOC_SQL} THEN '${LY_DO_KHONG_HOC}' ELSE scope_reason END ELSE '${LY_DO_KHONG_HOC}' END,
+            bo_task = CASE WHEN ${ft} THEN ${BO_TASK_SQL} ELSE bo_task END
+      WHERE k.attempt_id IN (${ph}) AND k.required = 1 AND (
+        (${ft} AND NOT EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = k.attempt_id AND (sc.band IS NOT NULL OR sc.raw_score IS NOT NULL)
+                         AND sc.skill IN (k.skill, CASE k.skill WHEN 'writing' THEN 'writing1' END, CASE k.skill WHEN 'writing' THEN 'writing2' END)))
+        OR (${MON_THUONG_SQL} IS NOT NULL AND NOT EXISTS (SELECT 1 FROM json_each(${MON_THUONG_SQL}) j WHERE j.value = k.skill)
+            AND NOT EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = k.attempt_id AND sc.skill = k.skill AND (sc.band IS NOT NULL OR sc.raw_score IS NOT NULL))))`).run(...lo));
 }
 /** N155: môn đăng ký của lộ trình LỚP THƯỜNG của lượt `k.attempt_id` (FT / MT0 → NULL). */
 const MON_THUONG_SQL = `(SELECT cy.mon_dang_ky FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id WHERE a.id = k.attempt_id AND a.kind != 'mt0' AND cy.route IS NULL)`;

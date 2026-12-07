@@ -412,10 +412,10 @@ export function caseHeadline(c: {
 export function chuanMonCt(mon: MonVao, boMon: readonly string[]): Set<string> {
   if (mon == null || mon === '') return new Set(boMon);
   let ds: unknown = mon;
-  if (typeof mon === 'string') { try { ds = JSON.parse(mon); } catch { throw new Error('Môn học không hợp lệ.'); } }
-  if (!Array.isArray(ds)) throw new Error('Môn học không hợp lệ.');
-  if (!ds.length) throw new Error('Chọn ít nhất một môn.');
-  for (const k of ds) if (!boMon.includes(k as string)) throw new Error(`Môn học không hợp lệ: ${String(k)}.`);
+  if (typeof mon === 'string') { try { ds = JSON.parse(mon); } catch { throw new Error(t('Môn học không hợp lệ.')); } }
+  if (!Array.isArray(ds)) throw new Error(t('Môn học không hợp lệ.'));
+  if (!ds.length) throw new Error(t('Chọn ít nhất một môn.'));
+  for (const k of ds) if (!boMon.includes(k as string)) throw new Error(t('Môn học không hợp lệ: {mon}.', { mon: String(k) }));
   return new Set(ds as string[]);
 }
 /** Giá trị lưu DB: đủ môn → NULL. */
@@ -426,6 +426,6 @@ export function luuMonCt(mon: MonVao, boMon: readonly string[]): string | null {
 /** "L · G+V"; đủ môn → "Đủ môn". Dữ liệu hỏng → "Đủ môn" (không bớt môn nhầm). */
 export function chuMonCt(mon: MonVao, boMon: readonly string[], ct: string | null | undefined): string {
   let s: Set<string>;
-  try { s = chuanMonCt(mon, boMon); } catch { return 'Đủ môn'; }
-  return boMon.every((k) => s.has(k)) ? 'Đủ môn' : boMon.filter((k) => s.has(k)).map((k) => tenMonNgan(ct, k)).join(' · ');
+  try { s = chuanMonCt(mon, boMon); } catch { return t('Đủ môn'); }
+  return boMon.every((k) => s.has(k)) ? t('Đủ môn') : boMon.filter((k) => s.has(k)).map((k) => tenMonNgan(ct, k)).join(' · ');
 }
