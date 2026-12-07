@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession, type Assignment } from '../../lib/session.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
@@ -122,9 +123,13 @@ export function NutChipViec({ c, ngu, onBam }: { c: ChipViec; ngu?: string; onBa
   );
 }
 
-/* CV-1 (mockup v30 a1 `.lct`): bảng bốn cột Lớp · Dạy · Test · Việc cần làm — cột chữ chia theo phần, chip việc căn mép phải. Khung < 420 px (375): mỗi lớp hai hàng. */
-const COT = 'grid grid-cols-[minmax(max-content,0.9fr)_minmax(0,1fr)_minmax(0,1.5fr)_max-content] items-center gap-x-3 px-5';
-const HEP = '[@container(max-width:419px)]';
+/* CV-1 (mockup v30 a1 `.lct`): bảng bốn cột Lớp · Dạy · Test · Việc cần làm — cột chữ chia theo phần, chip việc căn mép phải. Khung < 420 px (375): mỗi lớp hai hàng.
+ * THẲNG CỘT (chủ SP 08/12): MỘT lưới cho cả bảng — `LUOI` trên khung, tiêu đề + mọi dòng là subgrid, nên mép trái mỗi cột thẳng mọi dòng (trước: mỗi dòng
+ * tự co cột theo chữ của nó → lệch tới 100 px). Lớp, Test, chip giữ đủ chữ một dòng; Dạy nhận phần còn lại, chật thì xuống dòng giữa các phần (không cắt). */
+const LUOI = 'grid grid-cols-[minmax(max-content,1fr)_minmax(0,1fr)_minmax(max-content,1.4fr)_max-content] gap-x-2';
+const LUOI_CON = 'col-span-full grid grid-cols-subgrid';
+const COT = `${LUOI_CON} items-center px-4`;
+/* Khung < 420 px: lớp viết THẲNG trong chuỗi (Tailwind không sinh lớp ghép động — `${HEP}:flex` cũ không có CSS, 375 ra mỗi ô một dòng). */
 /**
  * LỚP CỦA TÔI — khung phải trang Công việc khi chưa chọn việc (GD-1; CV-1 mockup v30 a1 thay NH9 "một số" — chủ SP duyệt v30 01/12).
  * Cột: Lớp (link hồ sơ lớp) · Dạy ("GVCN · L R") · Test (bài gần hạn nhất của tôi, không thì Test kế) · Việc cần làm (chip "{loại} {số}" mỗi loại một chip, đỏ khi quá hạn).
@@ -137,36 +142,38 @@ export function LopCuaToi({ dong, onMo, dangTai, loi }: {
   const chuaPhanCong = !dangTai && !loi && !dong.length;
   return (
     <section className="card overflow-clip p-0 [container-type:inline-size]" aria-labelledby="lop-cua-toi" data-hd="cv-lop-cua-toi">
-      <h2 id="lop-cua-toi" className="m-0 flex min-h-[46px] items-center gap-2 border-b border-l-[3px] pl-[17px] pr-5 text-[16px] font-bold leading-snug text-[color:var(--text)] bg-[color:var(--surface-2)]"
+      <h2 id="lop-cua-toi" className="m-0 flex min-h-[46px] items-center gap-2 border-b border-l-[3px] pl-[13px] pr-4text-[16px] font-bold leading-snug text-[color:var(--text)] bg-[color:var(--surface-2)]"
         style={{ borderBottomColor: 'var(--line)', borderLeftColor: 'var(--accent)' }}>{t('Lớp của tôi')}</h2>
       {loi ? <div className="p-4">{loi}</div>
         : dangTai ? <div className="p-4"><Skeleton rows={4} /></div>
           : chuaPhanCong ? <p className="m-0 px-4 py-6 text-[14px] text-dim">{session?.assignments?.length ? t('Không có lớp nào đang mở.') : t('Chưa được phân công lớp nào')}</p>
-            : <>
-              <div className={`${COT} min-h-[32px] border-b text-xs font-semibold text-faint ${HEP}:hidden`} style={{ borderColor: 'var(--line)' }} aria-hidden>
+            : <div className={`${LUOI} [@container(max-width:419px)]:block`}>
+              <div className={`${COT} min-h-[32px] border-b text-xs font-semibold text-faint [@container(max-width:419px)]:hidden`} style={{ borderColor: 'var(--line)' }} aria-hidden>
                 <span>{t('Lớp')}</span><span>{t('Dạy')}</span><span>{t('Test')}</span><span className="text-right">{t('Việc cần làm')}</span>
               </div>
-              <ul className="m-0 list-none p-0">
+              <ul className={`${LUOI_CON} m-0 list-none p-0 [@container(max-width:419px)]:block`}>
                 {dong.map((d, i) => <DongLop key={d.classId} d={d} dau={i === 0} onMo={onMo} />)}
               </ul>
-            </>}
+            </div>}
     </section>
   );
 }
 
 function DongLop({ d, dau, onMo }: { d: Dong; dau: boolean; onMo: (x: WorkItem) => void }) {
   const nhat = !d.chip.length && !d.test;
-  const day = [d.chuNhiem ? t('GVCN') : null, d.mon.join(' ')].filter(Boolean).join(' · ');
+  const day = [d.chuNhiem ? t('GVCN') : null, d.mon.join(' ')].filter(Boolean) as string[];
   return (
-    <li className={`${COT} min-h-[44px] py-2 text-[13px] ${dau ? '' : 'border-t'} ${HEP}:flex ${HEP}:flex-wrap ${HEP}:gap-x-2 ${HEP}:gap-y-1 ${HEP}:px-4`} style={{ borderColor: 'var(--line)' }}>
-      <span className={`flex min-w-0 flex-col ${HEP}:flex-row ${HEP}:items-baseline ${HEP}:gap-2`}>
+    <li className={`${COT} min-h-[44px] py-2 text-[13px] ${dau ? '' : 'border-t'} [@container(max-width:419px)]:flex [@container(max-width:419px)]:flex-wrap [@container(max-width:419px)]:gap-x-2 [@container(max-width:419px)]:gap-y-1 [@container(max-width:419px)]:px-4`} style={{ borderColor: 'var(--line)' }}>
+      <span className={`flex min-w-0 flex-col [@container(max-width:419px)]:flex-row [@container(max-width:419px)]:items-baseline [@container(max-width:419px)]:gap-2`}>
         <Link to={`/hoc-vien/lop/${d.classId}`} className={`whitespace-nowrap font-semibold tabular-nums leading-snug no-underline hover:!text-[color:var(--accent)] hover:underline ${nhat || d.ketThuc ? '!text-[color:var(--text-dim)]' : '!text-[color:var(--text)]'}`}>{d.code}</Link>
         {/* N71: nhãn mờ dưới mã lớp. */}
         {d.ketThuc && <span className="whitespace-nowrap text-xs text-faint" title={t('Kết thúc {ngay}', { ngay: fmtDate(d.ketThuc) })}>{t('Đã kết thúc')}</span>}
       </span>
-      <span className={`min-w-0 text-[color:var(--text)] ${nhat ? '!text-dim' : ''}`}>{day}</span>
-      <span className={`min-w-0 whitespace-nowrap ${d.test?.han ? 'text-[color:var(--text)]' : 'text-dim'} ${HEP}:order-last ${HEP}:basis-full`}>{d.test?.chu}</span>
-      <span className={`flex flex-col items-end gap-1 ${HEP}:ml-auto`}>
+      {/* PTA 08/12: không cắt vai dạy — chật thì xuống dòng giữa các phần ("GVCN ·" / "Tổng hợp"), mỗi phần nguyên một khối. */}
+      <span className={`min-w-0 text-[color:var(--text)] ${nhat ? '!text-dim' : ''}`}>{day.map((p, i) => <Fragment key={p}>{i > 0 && ' '}<span className="whitespace-nowrap">{p}{i < day.length - 1 && ' ·'}</span></Fragment>)}</span>
+      <span className={`min-w-0 whitespace-nowrap ${d.test?.han ? 'text-[color:var(--text)]' : 'text-dim'} [@container(max-width:419px)]:order-1 [@container(max-width:419px)]:basis-full [@container(max-width:419px)]:empty:hidden`}>{d.test?.chu}</span>
+      {/* 375: chip thành hàng ngang dưới Test, mép trái thẳng mã lớp (trước: chip xếp dọc bên phải, hàng cao 160 px). */}
+      <span className={`flex flex-col items-end gap-1 [@container(max-width:419px)]:order-2 [@container(max-width:419px)]:basis-full [@container(max-width:419px)]:flex-row [@container(max-width:419px)]:flex-wrap [@container(max-width:419px)]:items-start [@container(max-width:419px)]:gap-2 [@container(max-width:419px)]:pt-1 [@container(max-width:419px)]:empty:hidden`}>
         {d.chip.map((c) => <NutChipLop key={c.tab} c={c} ngu={d.code} onBam={() => onMo(c.dau)} />)}
       </span>
     </li>
