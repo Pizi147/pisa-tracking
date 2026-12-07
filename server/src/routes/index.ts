@@ -27,6 +27,7 @@ import * as phoiHopSvc from '../yThuc/phoiHop.ts';
 import * as hoanThanhSvc from '../worklist/hoanThanh.ts';
 import * as baoPhSvc from '../yThuc/baoPhTvv.ts';
 import * as giaoViecSvc from '../worklist/giaoViec.ts';
+import * as ghiDeSvc from '../worklist/ghiDe.ts';
 import * as deNghiHanSvc from '../worklist/deNghiHan.ts';
 import * as tinhHinhSvc from '../yThuc/tinhHinh.ts';
 import * as traLaiSvc from '../yThuc/traLai.ts';
@@ -2932,6 +2933,12 @@ api.post('/giao-viec/:loai/:id/phu-trach/hoan-tac', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const p = principalOf(req), loai = giaoViecSvc.docLoai(req.params.loai), id = pInt(req, 'id');
   return kemTuyen(p, loai, id, giaoViecSvc.hoanTacGiao(p, loai, id));
+}));
+/* N154 PR2: đổi người phụ trách việc TÍNH LÚC ĐỌC (khoá = khoá dòng Công việc). GET → hộp (người hiện tại + ứng viên); POST { khoa, userId | null, phuTrachCu } → hộp mới. */
+api.get('/ghi-de/:loai', requireAuth, wrap((req) => ghiDeSvc.xemHopGhiDe(principalOf(req), req.params.loai, req.query.khoa)));
+api.post('/ghi-de/:loai', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return ghiDeSvc.doiGhiDe(principalOf(req), req.params.loai, (req.body ?? {}) as Record<string, unknown>);
 }));
 /* { han: YYYY-MM-DD | null, hanCu } — việc không hạn đặt hạn được (sửa N34 ②). */
 api.post('/giao-viec/:loai/:id/han', requireAuth, wrap((req) => {
