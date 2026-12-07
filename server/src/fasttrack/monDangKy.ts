@@ -203,7 +203,11 @@ function apMonThuong(p: Principal, cy: any, monVao: MonVao, o: { xemTruoc?: bool
   return tx(() => {
     conn.prepare('UPDATE learning_cycles SET mon_dang_ky = ? WHERE id = ?').run(luu, cy.id);
     for (const r of tat) setSkillScope(p, r.attempt_id, r.skill, false, LY_DO_KHONG_HOC, { khongMockLai: true, monDangKy: true });
-    for (const r of bat) setSkillScope(p, r.attempt_id, r.skill, true, null, { khongMockLai: true, monDangKy: true });
+    for (const r of bat) if (!r.co_diem) setSkillScope(p, r.attempt_id, r.skill, true, null, { khongMockLai: true, monDangKy: true });
+    /* D7 như FT: bài ĐÃ CHẤM của môn bỏ giữ điểm nhưng ra khỏi kết quả + SOS (`evaluateRegular` bỏ dòng `required = 0`); bật lại môn → trả về. */
+    const datGiu = conn.prepare('UPDATE attempt_skills SET required = ?, scope_reason = ? WHERE attempt_id = ? AND skill = ?');
+    for (const r of giu) if (r.required) datGiu.run(0, LY_DO_KHONG_HOC, r.attempt_id, r.skill);
+    for (const r of bat) if (r.co_diem) datGiu.run(1, null, r.attempt_id, r.skill);
     if (caseIds.length) {
       conn.prepare(`UPDATE case_signals SET status = 'withdrawn', withdrawn_reason = ?, updated_at = ? WHERE status = 'linked'
           AND case_id IN (SELECT id FROM sos_cases WHERE tam = 1 AND id IN (${caseIds.map(() => '?').join(',')}))`).run(SYSTEM_CLOSE_REASON_LABEL.khong_con_hoc_mon, nowIso(), ...caseIds);
@@ -212,7 +216,7 @@ function apMonThuong(p: Principal, cy: any, monVao: MonVao, o: { xemTruoc?: bool
     }
     /* Lượt có điểm vừa đổi phạm vi → kết quả tính lại trên môn còn lại (như FT R1-NO-NHO). */
     const coDiem = new Set(dong.filter((r) => r.co_diem).map((r) => r.attempt_id as number));
-    for (const id of [...new Set([...tat, ...bat].map((r) => r.attempt_id as number))].filter((x) => coDiem.has(x))) refreshOutcome(p, id);
+    for (const id of [...new Set([...tat, ...bat, ...giu].map((r) => r.attempt_id as number))].filter((x) => coDiem.has(x))) refreshOutcome(p, id);
     writeAudit({
       actorUserId: p.userId, action: 'cycle.mon_dang_ky', entityType: 'learning_cycle', entityId: cy.id, entityLabel: 'Môn học',
       before: { monDangKy: tom.truoc }, after: { monDangKy: tom.sau, boKhoiDot: tom.boKhoiDot, giuDaCham: tom.giuDaCham, batLai: tom.batLai, caseDong: tom.caseDong },

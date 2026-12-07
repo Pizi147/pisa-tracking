@@ -649,4 +649,41 @@ export async function runPrMonDangKyTests(t: { check: any; checkAsync: any; asse
       assert(y.cy > 0);
     });
   });
+  check('MDK-N155b · lớp thường như FT: bài ĐÃ CHẤM của môn bỏ giữ điểm, ra khỏi kết quả + SOS (D7), bật lại trả về; bàn giao lọc môn; Thêm HV chọn môn cả lô', () => {
+    thu(() => {
+      const reg: any = regularMod;
+      const L = t.classId('MB FOU 12');
+      const x = emMoi(L, null);
+      const bo = mdk.boMonThuong('FOU') as string[];
+      const bot = bo[bo.length - 1], con = bo.filter((k) => k !== bot);
+      const a = (reg.taoBaiThuongMacDinh([x.cy], null, addDays(T2, -70)) as number[])[0];
+      for (const k of bo) conn.prepare('INSERT INTO assessment_scores (attempt_id, skill, raw_score, raw_total, entered_at) VALUES (?,?,?,?,?)').run(a, k, k === bot ? 1 : 9, 10, TODAY);
+      xoaNho();
+      const truoc = reg.regularResultOf(a);
+      assert(truoc.failedCount === 1 && truoc.sosLevel != null, `trước: môn bỏ trượt → SOS: ${JSON.stringify(truoc)}`);
+      const tom = mdk.apMonDangKy(P.mbManager, x.cy, con);
+      assert(tom.giuDaCham >= 1 && dong(a, bot).required === 0, `đã chấm: ${JSON.stringify(tom)}`);
+      assert(get('SELECT raw_score s FROM assessment_scores WHERE attempt_id = ? AND skill = ?', a, bot).s === 1, 'điểm giữ nguyên');
+      xoaNho();
+      const sau = reg.regularResultOf(a);
+      assert(sau.failedCount === 0 && sau.required === con.length && sau.daHuy.includes(bot), `sau: kết quả trên môn còn lại, không SOS: ${JSON.stringify(sau)}`);
+      mdk.apMonDangKy(P.mbManager, x.cy, null);
+      xoaNho();
+      assert(dong(a, bot).required === 1 && reg.regularResultOf(a).failedCount === 1, 'bật lại → bài đã chấm tính lại');
+      /* Bàn giao chuyển lớp: cùng hàm `monBanGiao` — lớp thường lọc theo môn chương trình; môn hỏng / khác loại → đủ môn. */
+      assert(JSON.stringify(d.monBanGiao('FOU', bo, JSON.stringify(con))) === JSON.stringify(con), 'bàn giao lọc môn lớp thường');
+      assert(d.monBanGiao('FOU', bo, '["writing1"]').length === bo.length, 'môn khác loại → đủ môn');
+      /* Thêm HV: môn của cả lô — ghi trước khi tạo bài, bài mới theo môn. */
+      const pv = intake.previewIntake(P.mbManager, { classId: L, rows: [] });
+      assert(pv.coTheDoiMon && pv.monLop?.some((m: any) => m.nhan === 'G+V'), `xem trước: ${JSON.stringify({ monLop: pv.monLop, co: pv.coTheDoiMon })}`);
+      assertThrows(() => intake.commitIntake(P.mbManager, { classId: L, rows: [{ fullName: 'N155 Lỗi', email: `n155-loi-${Date.now()}@x.test`, dob: '2010-01-01' }], monDangKy: ['writing1'] }), /không hợp lệ/, 'khoá FT ở lớp thường → 400');
+      const kq = intake.commitIntake(P.mbManager, { classId: L, rows: [{ fullName: 'N155 Thêm', email: `n155-${Date.now()}@x.test`, dob: '2010-01-01' }], monDangKy: con });
+      const cy = get('SELECT id, mon_dang_ky m FROM learning_cycles WHERE student_id = ?', kq.studentIds[0]);
+      assert(kq.added === 1 && cy.m === JSON.stringify(con), `Thêm HV lưu môn: ${JSON.stringify({ kq, cy })}`);
+      const tat = conn.prepare(`SELECT COUNT(*) n FROM attempt_skills k JOIN assessment_attempts a ON a.id = k.attempt_id WHERE a.cycle_id = ? AND k.skill = ? AND k.required = 1`).get(cy.id, bot) as any;
+      assert(tat.n === 0, 'bài mới không có môn bỏ');
+      const du = intake.commitIntake(P.mbManager, { classId: L, rows: [{ fullName: 'N155 Đủ', email: `n155-du-${Date.now()}@x.test`, dob: '2010-01-01' }] });
+      assert(get('SELECT mon_dang_ky m FROM learning_cycles WHERE student_id = ?', du.studentIds[0]).m == null, 'không chọn → đủ môn (NULL)');
+    });
+  });
 }

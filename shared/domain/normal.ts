@@ -241,8 +241,10 @@ export function kyNangPhuTrach(ct: string | null | undefined, o: string): readon
 export function monBanGiao(ct: string | null | undefined, boMon: readonly string[], monDangKy?: MonVao): string[] {
   const ds = boMon.flatMap((m) => kyNangPhuTrach(ct, m));
   const c = programmeOf(ct);
-  if (monDangKy == null || (c && c !== 'FT')) return ds;
-  const hoc = chuanMon(monDangKy) as ReadonlySet<string>;
+  if (monDangKy == null) return ds;
+  /* N155: lớp thường lọc theo môn chương trình (`chuanMonCt`); môn đăng ký không đọc được (lộ trình khác loại) → đủ môn, không bớt nhầm. */
+  let hoc: ReadonlySet<string>;
+  try { hoc = c && c !== 'FT' ? chuanMonCt(monDangKy, boMon) : chuanMon(monDangKy) as ReadonlySet<string>; } catch { return ds; }
   return ds.filter((m) => hoc.has(m));
 }
 /** Hai khung: Fast Track (band) và Lớp thường (tỷ lệ). */

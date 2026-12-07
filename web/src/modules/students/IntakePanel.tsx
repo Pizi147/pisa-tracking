@@ -17,12 +17,14 @@ import {
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
+import { NutMon } from '../../ui/NutMon.tsx';
 
 /** Một dòng của lưới: chữ thô như người nhập gõ/dán — máy chủ đọc và kiểm lại (ngày `dd/mm/yyyy`, email, band). */
 /** TVV-THEM: `consultantUserId` không có = theo máy chủ (cột chữ dán / người thêm là TVV); '' = để trống; số = TVV đã chọn. */
 type Row = Partial<Record<CotNhap | 'consultantUserId', string | number | null>>;
 type PreviewRow = { row: number; issues: VanDeNhap[]; consultantUserId?: number | null };
-type Preview = { rows: PreviewRow[]; issues: VanDeNhap[]; defaultStartWeek?: string | null; tvv?: NguoiTrongDs[]; tvvMacDinh?: number | null };
+type Preview = { rows: PreviewRow[]; issues: VanDeNhap[]; defaultStartWeek?: string | null; tvv?: NguoiTrongDs[]; tvvMacDinh?: number | null;
+  monLop?: { k: string; nhan: string }[] | null; coTheDoiMon?: boolean };
 type KetQua = {
   added: number; hangDaThem: number[];
   /** R2 C5: id lô — Hoàn tác `POST /intake/hoan-tac`. */
@@ -96,6 +98,9 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
   const [classId, setClassId] = useState<number | null>(defaultClass?.id ?? null);
   /** Tuần cả lô người nhập tự chọn; '' = theo mặc định (K2-19). */
   const [startWeek, setStartWeek] = useState('');
+  /** N155: môn học của cả lô — null = đủ môn (mặc định). `monCfg` từ xem trước: môn chương trình (lớp thường) + quyền đổi môn. */
+  const [mon, setMon] = useState<string[] | null>(null);
+  const [monCfg, setMonCfg] = useState<{ ds: { k: string; nhan: string }[] | null; co: boolean } | null>(null);
   const [rows, setRows] = useState<Row[]>([{}]);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [moDong, setMoDong] = useState<number | null>(null);
@@ -143,6 +148,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
       const r = await api.post<Preview>('/intake/preview', { rows, classId, defaultStartWeek: tuanChung || null });
       setPreview(r);
       setTvv({ ds: r.tvv ?? [], macDinh: r.tvvMacDinh ?? null, dong: rows.map((_, i) => r.rows.find((x) => x.row === i + 1)?.consultantUserId) });
+      setMonCfg({ ds: r.monLop ?? null, co: !!r.coTheDoiMon });
     } catch (e: any) { toast.push('error', e.message); }
   }, [rows, classId, tuanChung, toast]);
 
@@ -166,7 +172,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
     const gui = rows;
     try {
       const r = await api.post<KetQua>('/intake/commit', {
-        rows: gui, classId, defaultStartWeek: tuanChung || null, idempotencyKey: idempotencyKey.current,
+        rows: gui, classId, defaultStartWeek: tuanChung || null, idempotencyKey: idempotencyKey.current, monDangKy: monCfg?.co ? mon : null,
       });
       /* K2-21: panel Ở LẠI — bỏ các dòng đã thêm, giữ dòng còn lỗi để sửa rồi thêm tiếp (khoá mới, không trả lại kết quả cũ). */
       idempotencyKey.current = moiKhoa();
@@ -233,7 +239,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
             {classes.error && !classes.data ? <LoiTaiNho id={lf.oId('lop')} chu={t('Không tải được lớp.')} onRetry={classes.reload} className="" /> :
             <ChonLop ariaLabel={t('Thêm vào lớp')} {...lf.o(loiLo, 'lop')} value={classId} khongKhop={classes.data ? undefined : t('Đang tải…')}
               onChange={(id) => {
-                setClassId(id); setStartWeek(''); setKetQua(null); setPreview(null); setDaDan(null);
+                setClassId(id); setStartWeek(''); setKetQua(null); setPreview(null); setDaDan(null); setMon(null); setMonCfg(null);
                 /* TVV-THEM: đổi lớp = có thể đổi chi nhánh → bỏ TVV đã chọn, theo mặc định của lớp mới. */
                 setTvv({ ds: [], dong: [], macDinh: null }); doiLuoi((rs) => rs.map(({ consultantUserId: _bo, ...r }) => r));
               }}
@@ -243,6 +249,12 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
           <Field label={t('Tuần bắt đầu học')} luat={t('Mặc định cho mọi dòng; cột tuần dán từ Excel vẫn thắng.')} hint={goiYTuan ?? undefined}>
             <ONgay kieu="tuan" value={tuanChung} onChange={(v) => { setStartWeek(v); setPreview(null); }} />
           </Field>
+          {/* N155: môn học của cả lô (FT: L · R · W1 · W2 · S; lớp thường: môn chương trình), mặc định đủ môn; đổi riêng từng em ở Sửa thông tin. */}
+          {classId && monCfg?.co && (
+            <Field label={t('Môn học')} luat={t('Áp cho mọi dòng; đổi riêng từng em ở Sửa thông tin.')}>
+              <NutMon ariaLabel={t('Môn học')} value={mon} onChange={setMon} ds={monCfg.ds} />
+            </Field>
+          )}
         </div>
 
         {/* I3: ô dán phông thường, nút "Đọc nội dung đã dán" nằm DƯỚI ô dán. */}

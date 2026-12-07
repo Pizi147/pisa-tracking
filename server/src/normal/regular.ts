@@ -253,7 +253,8 @@ export function evaluateRegular(
   const chuaDiem = (k: string) => !rows.some((r) => r.skill === k && r.raw_score != null);
   const khongDuThi = skillsVao.filter((k) => rows.some((r) => r.skill === k && !!r.no_show_cu && r.raw_score == null));
   /* LG-9b (chủ SP 15/11 "Tính trên môn còn lại"): môn đã huỷ (chưa điểm) cũng tính như vậy — huỷ hết môn thì không có kết quả. */
-  const daHuy = skillsVao.filter((k) => chuaDiem(k) && !khongDuThi.includes(k) && !!lich?.some((r) => r.skill === k && (r.sit_status === 'cancelled' || r.required === 0 || r.required === false)));   // N155: + môn không học (môn đăng ký)
+  /* N155 (như FT D7): môn KHÔNG HỌC (`required = 0`, môn đăng ký lớp thường) ra khỏi kết quả + SOS kể cả bài đã chấm — điểm vẫn giữ. */
+  const daHuy = skillsVao.filter((k) => !khongDuThi.includes(k) && !!lich?.some((r) => r.skill === k && (r.required === 0 || r.required === false || (r.sit_status === 'cancelled' && chuaDiem(k)))));
   const skills = skillsVao.filter((k) => !khongDuThi.includes(k) && !daHuy.includes(k));
   const results: RegularSkillResult[] = skills.map((skill) => {
     const row = rows.find((r) => r.skill === skill);

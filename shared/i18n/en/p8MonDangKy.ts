@@ -23,4 +23,6 @@ export const EN_P8_MON_DANG_KY = {
   'Lộ trình đã kết thúc — không đổi môn học.': 'The route has ended — subjects cannot be changed.',
   'Thiếu môn học — gửi danh sách môn (null = đủ môn).': 'Subjects missing — send the subject list (null = all subjects).',
   'Môn học không hợp lệ.': 'Invalid subjects.',
+  'Áp cho mọi dòng; đổi riêng từng em ở Sửa thông tin.': 'Applies to every row; change one student in Edit info.',
+  'Bạn không có quyền đổi môn học — bỏ chọn để thêm đủ môn.': 'You cannot change subjects — reset to add all subjects.',
 };
