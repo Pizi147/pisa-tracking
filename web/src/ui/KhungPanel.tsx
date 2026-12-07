@@ -438,7 +438,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     <div className="flex min-w-0 basis-full">
       <button type="button" onClick={veLai} aria-label={t('Quay lại {x}', { x: nhanLui })}
         className="-ml-2 inline-flex min-h-[44px] min-w-0 max-w-full appearance-none items-center gap-1 rounded-md border-0 bg-transparent px-2 text-left text-sm font-semibold text-[color:var(--accent)] hover:bg-[color:var(--accent-soft)] sm:min-h-9">
-        <span aria-hidden className="text-[16px] leading-none">‹</span><span className="ten-hv min-w-0 truncate">{nhanLui}</span>
+        <span aria-hidden className="text-[16px] leading-none">‹</span><span className="ten-hv min-w-0">{nhanLui}</span>
       </button>
     </div>
   );
