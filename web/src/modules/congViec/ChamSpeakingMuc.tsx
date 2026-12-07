@@ -43,7 +43,8 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
   const [q, setQ] = useState('');
   const loc = useMemo(() => gom(locQ(data?.rows ?? [], q)).filter((l) => soCho(l.rows) > 0), [data, q]);
   const locKhacCn = useMemo(() => gom(locQ(khac.data?.rows ?? [], q)).filter((l) => soCho(l.rows) > 0), [khac.data, q]);
-  const dsCn = useMemo(() => [...new Set(locKhacCn.map((l) => l.branchName).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')), [locKhacCn]);
+  /* L45 (chủ SP 07/12): ô Chi nhánh liệt kê MỌI chi nhánh khác (máy chủ trả `dsCn` cùng lượt tải) kèm số việc (dòng lớp) — chọn nơi chưa có bài → "Không có bài S chờ chấm". */
+  const dsCn = useMemo(() => (khac.data?.dsCn ?? []).map((b) => ({ ten: b.name, n: locKhacCn.filter((l) => l.branchName === b.name).length })), [khac.data, locKhacCn]);
   const locKhac = cn ? locKhacCn.filter((l) => l.branchName === cn) : locKhacCn;
   const tim = q.trim() !== '';
   const chonId = moSan ? lopChon ?? loc[0]?.classId ?? null : null;
@@ -108,11 +109,12 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
       <section data-muc="cham-cheo-khac" className="card cvA-sub overflow-clip p-0" aria-label={t('Speaking CN khác')}>
         {veDai({ nhan: t('Speaking CN khác'), chip: khac.data ? t('{n} việc', { n: dk.viec }) : undefined,
           phu: <>
+            {/* 375: hàng 2 dưới tên nhóm, thẳng mép chữ tên (mũi tên 28 + khe 10), ⓘ theo sau; "quá hạn" ở lại hàng tên như nhóm Speaking (PTA 08/12). */}
             {dsCn.length > 1 && (
-              <select className="field h-8 min-h-0 w-auto py-0 pl-2 pr-7 text-[13px] max-sm:min-h-[44px]" aria-label={t('Chi nhánh')} value={cn} onChange={(e) => setCn(e.target.value)}>
+              <span className="contents max-sm:relative max-sm:z-[1] max-sm:order-[98] max-sm:block max-sm:pl-[38px]"><select className="field h-8 min-h-0 w-auto py-0 pl-2 pr-7 text-[13px] max-sm:min-h-[44px]" aria-label={t('Chi nhánh')} value={cn} onChange={(e) => setCn(e.target.value)}>
                 <option value="">{t('Mọi chi nhánh')}</option>
-                {dsCn.map((x) => <option key={x} value={x}>{x}</option>)}
-              </select>
+                {dsCn.map((x) => <option key={x.ten} value={x.ten}>{`${x.ten} (${x.n})`}</option>)}
+              </select></span>
             )}
             {khac.data && dk.qua > 0 && <span className="font-bold tabular-nums text-late">{dk.qua} {t('quá hạn')}</span>}
           </>,
@@ -122,7 +124,7 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
           <div id={`${id}-khac`} className="cvA-sub">
             {khac.error ? <ErrorState message={khac.error.message} hint={khac.error.hint} status={khac.error.status} onRetry={khac.reload} />
               : !khac.data ? <div className="px-4 py-3"><Skeleton rows={3} /></div>
-                : !khac.data.rows.some((r) => r.cho) ? <Empty title={t('Không có bài Speaking chờ chấm')} />
+                : !khac.data.rows.some((r) => r.cho) || (cn && !tim && !locKhac.length) ? <Empty title={cn ? t('Không có bài S chờ chấm') : t('Không có bài Speaking chờ chấm')} />
                   : !locKhac.length ? <p className="m-0 px-4 py-3 text-sm text-slate-400">{t('Không có học viên khớp')}</p>
                     : <ul className="cvA-sub">{locKhac.map((l) => dong(l, true))}</ul>}
           </div>

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { NhanLich, lopBadgeHan } from '../../ui/Nhan.tsx';
+import { NhanSauThi } from '../students/HopGiaHan.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
 import { IconGap } from '../../ui/BieuTuong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -52,12 +53,12 @@ const xepHanNull = (a: WorkItem | undefined, b: WorkItem | undefined) => (a && b
 function tinhTrangCua(e: EmTvv, homNay: string) {
   const thi = e.thi && 'ngay' in e.thi && e.thi.ngay.slice(0, 7) === homNay.slice(0, 7) ? e.thi.ngay : null;
   if (e.sos) return <ChipSos muc={e.sos} hienKyNang={false} tinh />;
-  if (e.choKq) return <NhanLich loai="da-thi">{t('Đã thi · chờ KQ')}</NhanLich>;
+  if (e.choKq) return <NhanSauThi s={{ giaiDoan: 'da_thi_cho_kq', quaHan: false }} />;   // N153: cùng badge mọi nơi
   if (thi) return <NhanLich loai="co">{t('Thi {ngay}', { ngay: ngay(thi) })}</NhanLich>;
   return null;
 }
 
-const COT = 'grid grid-cols-[minmax(0,1fr)_auto_44px] items-center gap-x-3 px-4';
+const COT = 'grid grid-cols-[minmax(0,1fr)_auto_32px] items-center gap-x-2 px-4 sm:grid-cols-[minmax(0,1fr)_auto_44px] sm:gap-x-3';   // N153: 375 — badge "Thi thật xong · chờ KQ" + tên một dòng
 
 /**
  * HV CỦA TÔI — khung phải trang Công việc của TVV khi chưa chọn việc (GD-8; NHẸ HƠN PR-2a mockup v23 ③ vòng 3: NHÓM THEO LỚP).

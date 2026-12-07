@@ -7,7 +7,7 @@ import { t } from '@shared/i18n/index.ts';
 
 /**
  * R1-NO-CU (đặc tả 27/10 mục 4.5, D17): hộp một ô đổi người phụ trách Case — dùng ở dải đầu Ngăn Case và ở dòng việc "Chọn người phụ trách" (Công việc).
- * Danh sách = ứng viên máy chủ gửi (`doiChu.ungVien`: GV dạy kỹ năng của Case ở lớp em + GVCN); máy chủ kiểm lại. `ownerCu` = người lúc mở —
+ * Danh sách = ứng viên máy chủ gửi (`doiChu.ungVien`, N154: GV kỹ năng + GVCN lớp phát sinh Case ∪ lớp đang học; chỉ Head / QT); máy chủ kiểm lại. `ownerCu` = người lúc mở —
  * người khác vừa đổi → 409: câu lỗi dưới ô, nơi gọi tải lại Case, GIỮ người đang chọn.
  */
 export function DoiNguoiPhuTrach({ caseId, ownerCu, ungVien, onXong, onTaiLai, onHuy }: {

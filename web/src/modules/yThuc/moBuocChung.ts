@@ -12,8 +12,14 @@ export type EmTuyen = { id: number; ten: string; lop: string | null };
  * 0 request khi vẽ; bấm = 0 request thêm (Meeting: MỘT GET khối việc để biết lượt Phối hợp + phần — panel Meeting đọc theo lượt).
  */
 /* T4: `em` null = tuyến không theo em (Đổi GV) — bước Bàn giao / Nhận thông tin vẫn mở được. */
-export function moBuocChung(v: { loai: string; id: number; lenh?: number; han?: string | null; ten?: string | null }, em: EmTuyen | null, mo: (w: WorkItem) => void,
+export function moBuocChung(v: { loai: string; id: number; lenh?: number; xem?: string; han?: string | null; ten?: string | null }, em: EmTuyen | null, mo: (w: WorkItem) => void,
   loi?: (chu: string) => void): (() => void) | null {
+  /* N152: việc người khác, người xem chỉ thấy qua tuyến → panel CHỈ ĐỌC (`PanelXemViec`, khoá mang tuyến + việc — máy chủ kiểm việc thuộc tuyến). 0 request khi vẽ. */
+  if (v.xem) {
+    const w = { key: `xem_viec:${v.xem}|${v.loai}:${v.id}`, group: 'xem_viec', viecId: v.id, studentId: em?.id ?? null, studentName: em?.ten ?? '', classId: null,
+      classCode: em?.lop ?? null, tieuDe: v.ten ?? '', due: v.han ?? null, reason: null, mine: false, ownerId: null, urgency: 'normal' } as unknown as WorkItem;
+    return () => mo(w);
+  }
   if (v.loai === 'meeting') {
     let dang = false;   // critique KC-3 P2-4: bấm hai lần không gọi / mở hai lần
     return () => { if (dang) return; dang = true; void api.get<{ han?: string | null; meeting?: { phan: 'xep_lich' | 'ket_qua'; phoiHopId: number } | null }>(`/giao-viec/meeting/${v.id}`).then((g) => {

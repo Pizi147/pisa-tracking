@@ -81,7 +81,7 @@ export async function runPrKhungNganXepTests(t: YThucTestKit) {
   check('6b-1 · khung: "‹ {view trước}" cùng hàng ✕ (không dòng "← …" riêng); ‹ chỉ hỏi khi chữ không có nháp', () => {
     const k = docSach('web/src/ui/KhungPanel.tsx');
     assert(!/←\s*\{quayLai\.nhan\}/.test(k), 'còn dòng "← {quayLai.nhan}" riêng dưới đầu');
-    assert(/‹/.test(k) && /aria-label=\{t\('Quay lại \{x\}'/.test(k), 'đầu panel không có nút ‹ {view trước}');
+    assert(/‹/.test(k) && /(?:aria-label=\{|nutQuayLai\(veLai, )t\('Quay lại \{x\}'/.test(k), 'đầu panel không có nút ‹ {view trước}');
     const veLai = k.slice(k.indexOf('const veLai'), k.indexOf('const dauCv'));
     /* 6c: + chữ chỉ trong state của panel không chân (`daSua`) / form con (`useBaoDangSua`) — vẫn không tính nháp. */
     assert(/if \(chan\?\.daSua(?: \|\| daSuaRieng \|\| conSua)?\) setHoi/.test(veLai), '‹ vẫn hỏi cả khi chữ đã ở nháp, hoặc bỏ hỏi khi nơi gọi tự hỏi (tuHoi chỉ cho ✕ / Esc / nền)');

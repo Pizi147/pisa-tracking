@@ -26,6 +26,7 @@ import type { CaseDetail } from '../cases/CasePanel.tsx';
 import {
   CASE_CATEGORY_LABEL, GIAI_THICH_KCK, INTERVENTION_KIND_LABEL, KCK, OUTCOME_TONE, chipSosTuKetQua, dangChay, dongTieuChi, duongDotTest, duongHoSoHocVien, ketQuaGanNhat,
   lyDoChuaDu, maLoTrinhNgan, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
+  HIEN_PH,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { NutDiemMt } from '../fasttrack/NutDiemMt.tsx';
@@ -82,7 +83,7 @@ const cotCua = (theoVai: boolean): DinhNghiaCot[] => [
   { key: 'ovr', nhan: 'Overall', kieu: 'diem', rong: 76 },
   /* Mockup `.bl td`: mọi ô căn giữa — Kết quả 17 %, Ngày thi 10 % bề rộng bảng. */
   { key: 'kq', nhan: t('Kết quả'), kieu: 'so', rong: 190 }, { key: 'thi', nhan: t('Ngày thi'), kieu: 'so', rong: 88 },
-  ...(theoVai ? [{ key: 'ph', nhan: t('Phụ huynh'), kieu: 'chip' as const, rong: 170 }] : []),
+  ...(theoVai && HIEN_PH ? [{ key: 'ph', nhan: t('Phụ huynh'), kieu: 'chip' as const, rong: 170 }] : []),
   { key: 'nut', nhan: '', kieu: 'nut' },
 ];
 
@@ -237,7 +238,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-400">
           <span>Target <b className="font-semibold tabular-nums text-slate-100">{o(r, 'target')}</b></span><span aria-hidden>·</span>
           <b className="font-semibold text-slate-100">{o(r, 'mt')}</b>
-          {o(r, 'thi')}{quyen.theoVai && o(r, 'ph')}
+          {o(r, 'thi')}{quyen.theoVai && HIEN_PH && o(r, 'ph')}
         </div>
       </div>
     );

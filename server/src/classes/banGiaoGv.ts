@@ -198,8 +198,8 @@ export const EM_GV_CU_DA_DAY_SQL = (e: string, hl: string) => `substr(${e}.start
 function emDangHoc(classId: number, hieuLuc: string): { id: number; ten: string }[] {
   return (db().prepare(
     `SELECT s.id, s.full_name FROM enrollments e JOIN students s ON s.id = e.student_id
-      WHERE e.class_id = ? AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')} AND ${EM_GV_CU_DA_DAY_SQL('e', '?')} ORDER BY s.full_name, s.id`,
-  ).all(classId, hieuLuc) as any[]).map((r) => ({ id: r.id as number, ten: r.full_name as string }));
+      WHERE e.class_id = ? AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')} AND ${EM_GV_CU_DA_DAY_SQL('e', '?')} ORDER BY s.id`,
+  ).all(classId, hieuLuc) as any[]).map((r) => ({ id: r.id as number, ten: r.full_name as string })).sort((a, b) => soTenViet(a.ten, b.ten));   // L41 (N123)
 }
 
 /** Em của phiếu: đã xác nhận → đúng các em trong bản chụp (phiếu không đổi theo ghi danh sau đó); chưa → em đang học. */

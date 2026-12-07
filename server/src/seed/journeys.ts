@@ -151,6 +151,8 @@ export type CaseSeed = {
   repeatsAt?: number[];
   disposition?: 'monitor' | 'offline' | 'no_action' | 'action' | 'other';
   dispositionNote?: string;
+  /** L46 (N134): lượt chưa đủ điểm mọi kỹ năng → Case TẠM (không việc, không hạn) — như máy chủ sinh. */
+  tam?: boolean;
   outcome?: 'much_better' | 'improved' | 'unchanged' | 'worse';
   outcomeNote?: string;
   closedOn?: string;

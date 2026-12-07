@@ -26,7 +26,7 @@ import type { BangYThucLop } from './board.ts';
 import { xemLienHePh, xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG } from './baoPhTvv.ts';
 import { NHAN_KET_QUA, NHAN_MAY_THU_HOI } from './traLai.ts';
-import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, vaiMeetingXemTruoc, vaiQuanLy } from '../worklist/giaoViec.ts';
+import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, vaiMeetingXemTruoc, vaiQuanLy, xemGiaoViecChiDoc } from '../worklist/giaoViec.ts';
 import { tvvConVai } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
@@ -41,7 +41,8 @@ export type LoaiTuyen = (typeof LOAI_TUYEN)[number];
 export type TrangThaiBuoc = 'xong' | 'dang' | 'cho' | 'bo' | 'tam_dung';
 /** Việc lưu sẵn của bước (khối giao việc N58 / panel) — loại như `LoaiGiao`. */
 /* L06 (T4): + Bàn giao — Chuyển lớp `ban_giao` id = lớp nguồn (khung `ban_giao:{lớp}`), `lenh` = lệnh của tuyến (panel mở đúng phiếu, cả đợt đã xong) · Đổi GV `ban_giao_gv`. */
-type ViecBuoc = { loai: 'bao_ph' | 'phoi_hop' | 'tinh_hinh' | 'meeting' | 'tra_lai' | 'xu_ly' | 'da_thuc_hien' | 'nhan_tin' | 'ban_giao' | 'ban_giao_gv'; id: number; lenh?: number };
+type ViecBuoc = { loai: 'bao_ph' | 'phoi_hop' | 'tinh_hinh' | 'meeting' | 'tra_lai' | 'xu_ly' | 'da_thuc_hien' | 'nhan_tin' | 'ban_giao' | 'ban_giao_gv'; id: number; lenh?: number;
+  /** N152: người xem chỉ XEM việc này qua tuyến `loai:khoa` (không đọc được việc theo quyền việc) — panel chỉ đọc `GET /tuyen/:loai/:khoa/viec/:vloai/:vid`. */ xem?: string };
 export type BuocTuyen = {
   khoa: string; ten: string; trangThai: TrangThaiBuoc; chiTiet: string | null;
   /** Người giữ (đang / chưa tới lượt) hoặc người đã làm; null = máy (tự chốt / tự xong). `laToi`: chính người xem (web: "Bạn"). */
@@ -688,13 +689,13 @@ const xemKhung = (p: Principal, t: TuyenNoi) => (t.em ? xemYThucHv(p, t.em.id) |
 function xuat(p: Principal, t: TuyenNoi): Tuyen {
   const xemEm = t.em ? xemYThucHv(p, t.em.id) : false;
   const hd = conVaiO(p, t.cn);
-  /* T4 (bấm thử 07/12, TB-5): tên bước là link (`viec`) chỉ khi người xem mở được việc đó — cùng cổng đọc của panel (`requireDoc`, Bàn giao). Người không đọc được
-     việc người khác của tuyến (BPXL — N57 / N63 ⑤: thấy khung qua Chuyển lớp / bước mình giữ) chỉ mở việc mình giữ / làm / theo dõi, Nhận thông tin, Xếp lịch họp
-     (lead BPXL — N118); trước đây bấm ra 403. 0 câu với người đọc hết; BPXL thêm tối đa một câu theo dõi (nhớ theo request). */
+  /* T4 (TB-5): bước mở thẳng panel việc khi người xem qua cổng đọc của panel (`requireDoc`, Bàn giao). N152 (chủ SP 07/12): người xem được tuyến mà không đọc
+     được việc người khác (BPXL — N57 / N63 ⑤) vẫn bấm được bước → panel CHỈ ĐỌC qua tuyến (`xem`, `xemViecQuaTuyen`) — không còn bước người khác là chữ thường.
+     0 câu với người đọc hết; BPXL thêm tối đa một câu theo dõi (nhớ theo request). */
   const docHet = xemEm || vaiQuanLy(p, t.cn) || (!t.em && !!t.lop && can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId: t.lop.id }));
-  const viecMo = (b: BuocNoi): ViecBuoc | null => b.viec && (docHet || b.ids.includes(p.userId) || b.lam.includes(p.userId)
+  const viecMo = (b: BuocNoi): ViecBuoc | null => !b.viec ? null : docHet || b.ids.includes(p.userId) || b.lam.includes(p.userId)
     || (b.viec.loai === 'nhan_tin' && p.roleKeys.includes('scheduler')) || (b.viec.loai === 'meeting' && b.khoa.endsWith(':xep_lich') && laLeadBpxl(p))
-    || (hd && theoDoiTayCua(p).has(`${b.viec.loai}:${b.viec.id}`))) ? b.viec : null;
+    || (hd && theoDoiTayCua(p).has(`${b.viec.loai}:${b.viec.id}`)) ? b.viec : { ...b.viec, xem: `${t.loai}:${t.khoa}` };
   const buocRa: BuocTuyen[] = t.buoc.map((b) => {
     const co = !!b.nd?.trim() || !!b.ndEm || !!b.ndYt;
     /* `docEm` (bước GVCN xác nhận Meeting): luật liên hệ PH `xemLienHePh` quyết cả dòng PH lẫn đọc cả bước; bước khác: `ndEm` theo xem Ý thức em. */
@@ -757,6 +758,22 @@ export function dungTuyen(p: Principal, k: KhoaTuyen): Tuyen {
   const t = dungLo([k])[0];
   if (!t || !xemKhung(p, t)) throw notFound('Không tìm thấy tuyến việc.');
   return kemCha(p, xuat(p, t));
+}
+
+/**
+ * N152 (chủ SP 07/12): `GET /tuyen/:loai/:khoa/viec/:vloai/:vid` — người xem được tuyến (CÙNG cổng `xemKhung` của `/tuyen`) mở việc của một bước: khối CHỈ ĐỌC.
+ * Việc phải là việc của một bước trong chính tuyến đó (dựng lại tuyến, không tin web). Chữ tự do theo `coNoiDung` của bước. Không đổi quyền ghi (`requireDoc`).
+ */
+export function xemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: number) {
+  const t = dungLo([k])[0];
+  if (!t || !xemKhung(p, t)) throw notFound('Không tìm thấy tuyến việc.');
+  const i = t.buoc.findIndex((b) => b.viec?.loai === loai && b.viec?.id === id);
+  if (i < 0) throw notFound('Việc này không thuộc tuyến.');
+  /* Rà bảo mật N152: chữ tự do của VIỆC theo quyền đọc nội dung của bước KHÔNG qua nhánh dòng PH (`docEm` — BPXL giữ Xếp lịch họp đọc PH, không đọc ghi chú GVCN). */
+  const b = t.buoc[i];
+  const docNd = (t.em ? xemYThucHv(p, t.em.id) : false) || (conVaiO(p, t.cn) && (b.docRieng ? b.docRieng(p) : b.ids.includes(p.userId)));
+  /* PTA soi #2719: panel chỉ đọc dựng CÙNG nội dung panel thường — tuyến đi kèm (như GET /tuyen, nội dung bước theo quyền `xuat`), không GET thứ hai. */
+  return { ...xemGiaoViecChiDoc(p, b.viec!.loai, id, { ten: b.ten, docNd }), tuyen: kemCha(p, xuat(p, t)) };
 }
 /** N91: tuyến Phối hợp SOS (Mock) một tuyến → kèm việc chính (một câu + lô điểm cho mô tả lập sẵn); tuyến khác / Trao đổi với PH về kết quả Test lớp thường: không có. */
 /* Chủ SP 03/12: đầu Tuyến SOS "Xong n/m" = số việc con của việc chính (`conTong` / `conMo`) — CÙNG hàm với dòng "SOS · HV" ở Công việc (trước: đếm bước, lệch dòng). 0 câu thêm. */
