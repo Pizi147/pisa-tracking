@@ -34,7 +34,7 @@ export async function runPrSlTests(t: YThucTestKit) {
       assert(r.rows.length === 1 && !r.cach.coTieuDe && r.cach.thua === 0 && x.fullName === 'Lê An' && x.dob === '12/05/2008' && x.email === 'an@x.vn'
         && x.target === '6.5' && x.examDate === '05/2027' && x.startWeek === '2026-10-05', `${ten}: ${JSON.stringify(r)}`);
     }
-    assert(b.cach.boQua.join(', ') === 'Overall, L, R, W, S, Đã thi tới MT' && b.rows[0].baselineScore === undefined && b.rows[0].daThiToiMt === undefined,
+    assert(b.cach.boQua.join(', ') === 'Overall, W, Đã thi tới MT, W1, W2' && b.rows[0].entryListening === '5' && b.rows[0].baselineScore === undefined && b.rows[0].daThiToiMt === undefined,
       `lớp thường bỏ qua cột band: ${JSON.stringify(b.cach)}`);
     assert(a.cach.boQua.length === 0 && a.rows[0].baselineScore === '5', 'lớp FT giữ cột band');
     const ngan = intake.parsePaste('An\t\ta@x.vn', { classId: t.classId('MB FOU 12') });
@@ -55,7 +55,8 @@ export async function runPrSlTests(t: YThucTestKit) {
     assert(!/font-mono/.test(s), 'ô dán còn font-mono');
     assert(s.indexOf('<textarea') < s.lastIndexOf('Đọc nội dung đã dán') && !s.includes('sm:grid-cols-3'), 'nút Đọc phải nằm dưới ô dán');
     /* TVV-THEM (PTA rà #2328): thêm cột TVV, lưới FT vẫn vừa 1440 — Ngày sinh vẫn ≥ 170 (ONgay có nút lịch), Email gọn 128. */
-    assert(/dob: 172, email: 128, baselineScore: 64/.test(s), 'bề rộng cột (ô Ngày sinh = ONgay có nút lịch; lưới FT có cột TVV vừa 1440)');
+    /* F09 (#2699): + W1 · W2 · Grammar mà lưới FT vẫn vừa 1440 — Họ tên 108, Email 92, Overall 60; Ngày sinh vẫn 172. Chủ SP 08/12 cân đối: Lộ trình 84, ô band 40, Email 70; Ngày sinh vẫn 172. */
+    assert(/fullName: 98, dob: 164, email: 114, baselineScore: 54/.test(s),'bề rộng cột (ô Ngày sinh = ONgay có nút lịch; lưới FT có cột TVV vừa 1440)');
     assert(s.includes("fullName: t('HV đã có hồ sơ thì dùng Chuyển lớp, không tạo mới.')") && !s.includes('</p>\n          </div>\n        </div>\n      </div>\n    </KhungPanel>'), 'lời nhắc ở ⓘ cột Họ tên, không câu dưới lưới');
   });
 
@@ -261,6 +262,21 @@ export async function runPrSlTests(t: YThucTestKit) {
       const r = await luu(QL, thuong, { idempotencyKey: khoa(), lyDoTarget: 'Phụ huynh đặt mục tiêu', rows });
       const cy = get('SELECT target_score, exam_month, rp.week_start AS tuan FROM learning_cycles cy LEFT JOIN report_periods rp ON rp.id = cy.start_period_id WHERE cy.id = ?', a.cid);
       assert(r.status === 200 && cy.target_score === 6.5 && cy.exam_month === '2027-05' && cy.tuan === tuan, `${r.status} ${JSON.stringify(r.json)} ${JSON.stringify(cy)}`);
+    });
+
+    await checkAsync('SL-1 (9b) · #2699 (chủ SP 08/12): Sửa cả lớp ở lớp thường có ô đầu vào L · R · Grammar · S — ô chưa gửi giữ nguyên; band sai báo tại ô; lớp FT không nhận', async () => {
+      const b = emCua(thuong)[2];
+      conn.prepare('UPDATE learning_cycles SET baseline_listening = 4.5, baseline_speaking = 5 WHERE id = ?').run(b.cid);
+      const sai = await xemTruoc(QL, thuong, { rows: [{ studentId: b.sid, dvR: 9.5, dvGrammar: 'x'.repeat(21) }] });
+      const is = sai.json.rows[0].issues.map((i: any) => i.field);
+      assert(sai.status === 200 && is.includes('dvR') && is.includes('dvGrammar'), JSON.stringify(sai.json));
+      const r = await luu(QL, thuong, { idempotencyKey: khoa(), rows: [{ studentId: b.sid, dvR: '5.5', dvGrammar: '35/50' }] });
+      const cy = get('SELECT baseline_listening l, baseline_reading r, baseline_speaking s, baseline_grammar g, baseline_writing w FROM learning_cycles WHERE id = ?', b.cid);
+      assert(r.status === 200 && cy.l === 4.5 && cy.r === 5.5 && cy.s === 5 && cy.g === '35/50' && cy.w === null, `${r.status} ${JSON.stringify(r.json)} ${JSON.stringify(cy)}`);
+      const ft1 = await xemTruoc(QL, ft, { rows: [{ studentId: emCua(ft)[0].sid, dvL: 6 }] });
+      assert(ft1.json.rows[0].issues.some((i: any) => i.field === 'dvL'), JSON.stringify(ft1.json));
+      const panel = doc('web/src/modules/students/SuaCaLopPanel.tsx');
+      assert(/d\?\.lopThuong \? c\.key !== 'baseline' : !DV_THUONG\.has\(c\.key\)/.test(panel), 'panel: lớp thường hiện 4 ô đầu vào, FT một ô');
     });
 
     await checkAsync('SL-2 · GET /classes/:id/sua-ca-lop: mọi HV đang học A→Z, giá trị hiện tại; Target khoá với GVCN; GVBM → 403', async () => {

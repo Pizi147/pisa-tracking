@@ -13,21 +13,23 @@ import { HIEN_PH, KCK, chuMon, LIEN_HE_TOI_DA, NHAN_LIEN_HE, QUAN_HE_GOI_Y, TRUO
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
-type Cot = 'fullName' | 'dob' | 'email' | 'consultantUserId' | 'phone' | 'parentName' | 'parentRelation' | 'parentPhone' | 'startWeek' | 'examDate' | 'target' | 'baseline' | 'monDangKy';
+type Cot = 'fullName' | 'dob' | 'email' | 'consultantUserId' | 'phone' | 'parentName' | 'parentRelation' | 'parentPhone' | 'startWeek' | 'examDate' | 'target' | 'baseline' | 'monDangKy' | 'dvL' | 'dvR' | 'dvGrammar' | 'dvS';
 type DongGoc = {
   studentId: number; fullName: string; dob: string | null; email: string | null; coLoTrinh: boolean;
   /** PR-OV2b: TVV = người; `consultantName` = chữ cũ, chỉ để đọc. */
   consultantUserId: number | null; consultantName: string | null;
   startWeek: string | null; examDate: string | null; target: number | string | null; baseline: number | null;
+  /** #2699: đầu vào lớp thường từng ô (L · R · S band, Grammar chữ). */
+  dvL?: number | null; dvR?: number | null; dvGrammar?: string | null; dvS?: number | null;
   phone: string | null; parentName: string | null; parentRelation: string | null; parentPhone: string | null;
-  /** P8 (N13, N22 ④): môn đăng ký — chỉ lộ trình FT (`laFt`); null = đủ môn. */
+  /** P8 (N13; N155: cả lớp thường — `monLop`): môn đăng ký; null = đủ môn. */
   laFt?: boolean; monDangKy?: string[] | null;
   /** QUYEN-CN: sửa được ô Liên hệ của em này (vai ở chi nhánh EM — máy chủ chặn cùng luật lúc lưu). */
   nhapLienHe: boolean;
 };
 /** `nhapLienHe` (OV-10b): cột Liên hệ — QL / Quản trị; GVCN không thấy (chủ SP 13/10). QUYEN-CN: hiện khi có em sửa được; em không sửa được → ô chỉ đọc. */
 /** `coTheDoiTuan` ([XM-C1]): cột Tuần bắt đầu — QL, Quản trị, GVCN, TVV chi nhánh lớp; CX khoá. */
-type DuLieu = { lop: { id: number; code: string }; lopThuong: boolean; kyThi?: KyThi | null; coTheSuaTarget: boolean; coTheDoiTuan: boolean; nhapLienHe: boolean; rows: DongGoc[]; tvv: NguoiTrongDs[]; coMonHoc?: boolean; coTheDoiMon?: boolean };
+type DuLieu = { lop: { id: number; code: string }; lopThuong: boolean; kyThi?: KyThi | null; coTheSuaTarget: boolean; coTheDoiTuan: boolean; nhapLienHe: boolean; rows: DongGoc[]; tvv: NguoiTrongDs[]; coMonHoc?: boolean; coTheDoiMon?: boolean; monLop?: { k: string; nhan: string }[] | null };
 type XemTruoc = { rows: { studentId: number; issues: VanDeNhap[] }[]; canhBaoMt: { studentId: number; cau: string }[]; monHoc?: { studentId: number; dong: string[] }[] };
 
 const COT: { key: Cot; nhan: string; rong: number; so?: boolean }[] = [
@@ -41,11 +43,15 @@ const COT: { key: Cot; nhan: string; rong: number; so?: boolean }[] = [
   { key: 'startWeek', nhan: t('Tuần bắt đầu học'), rong: 172 },
   { key: 'examDate', nhan: t('Dự kiến thi'), rong: 190 }, { key: 'target', nhan: 'Target', rong: 100, so: true },
   { key: 'baseline', nhan: t('Điểm đầu vào'), rong: 112, so: true },
+  /* #2699 (chủ SP 08/12): lớp thường — đầu vào L · R · Grammar · S như Sửa thông tin một em (FT giữ một ô Overall). */
+  { key: 'dvL', nhan: t('Đầu vào L'), rong: 104, so: true }, { key: 'dvR', nhan: t('Đầu vào R'), rong: 104, so: true },
+  { key: 'dvGrammar', nhan: t('Đầu vào Grammar'), rong: 150 }, { key: 'dvS', nhan: t('Đầu vào S'), rong: 104, so: true },
 ];
+const DV_THUONG = new Set<Cot>(['dvL', 'dvR', 'dvGrammar', 'dvS']);
 /* Mockup 05/10: cột đủ cho ô đã sửa có ↺ (không cắt chữ). PR-OV2b thêm cột TVV → bảng rộng hơn panel 1440 thì cuộn ngang trong khung bảng. */
 const RONG_LUU_Y = 150;
 /* Ô lộ trình (tuần, dự kiến thi, Target, điểm đầu vào): em chưa có lộ trình thì không sửa được ở đây. */
-const O_LO_TRINH = new Set<Cot>(['startWeek', 'examDate', 'target', 'baseline', 'monDangKy']);
+const O_LO_TRINH = new Set<Cot>(['startWeek', 'examDate', 'target', 'baseline', 'monDangKy', 'dvL', 'dvR', 'dvGrammar', 'dvS']);
 /* P8: ô Môn học giữ dạng chữ như mọi ô của lưới — '' = đủ môn, còn lại JSON mảng ('[]' = tắt hết → máy chủ báo lỗi tại ô). */
 const chuMonO = (v: readonly string[] | null) => (v === null ? '' : JSON.stringify(v));
 const monCuaO = (v: string): string[] | null => (v ? JSON.parse(v) : null);
@@ -54,7 +60,7 @@ const chuGoc = (d: DongGoc, k: Cot) => (k === 'monDangKy' ? chuMonO(d.monDangKy 
 /** Ô số (Target, điểm đầu vào) nhận dấu phẩy; "6,50" = "6.5" (không tính là đã sửa). OV-9: Target "6,5 kck" = "6.5 KCK". */
 const chuan = (k: Cot, v: string) => {
   const t = v.trim();
-  if ((k !== 'target' && k !== 'baseline') || !t) return t;
+  if ((k !== 'target' && k !== 'baseline' && k !== 'dvL' && k !== 'dvR' && k !== 'dvS') || !t) return t;
   const { so, kck } = k === 'target' ? tachKck(t) : { so: t, kck: false };
   const s = String(so ?? '');
   const n = Number(s.replace(',', '.'));
@@ -64,7 +70,7 @@ const chuan = (k: Cot, v: string) => {
 
 /**
  * PR-SL (Q-0310-3): SỬA THÔNG TIN CẢ LỚP trên một panel — lưới giống Thêm học viên, KHÔNG dán Excel. Một hàng một em đang học (A→Z),
- * tám ô: Họ tên · Ngày sinh · Email · TVV (chọn người, PR-OV2b) · Tuần bắt đầu · Dự kiến thi · Target · Điểm đầu vào (lớp thường không có điểm đầu vào — `lopThuong`).
+ * tám ô: Họ tên · Ngày sinh · Email · TVV (chọn người, PR-OV2b) · Tuần bắt đầu · Dự kiến thi · Target · Điểm đầu vào (FT một ô Overall; lớp thường L · R · Grammar · S — `lopThuong`).
  * Ô đã đổi tô nhấn + chấm, mỗi ô có Hoàn tác về giá trị gốc. Xem trước tự động (400 ms) → lỗi đỏ dưới ô, cảnh báo MT dời vàng cuối hàng.
  * Một nút Lưu, gửi THEO LÔ `LO_LUU_SUA_CA_LOP` em (mỗi lô một request, một giao dịch, một khoá chống gửi trùng — 10 s của Netlify).
  * Lô lỗi thì dừng: chân panel "Đã lưu n em · m em chưa lưu"; em đã lưu thôi tô nhấn, em chưa lưu giữ nguyên để bấm Lưu lại.
@@ -96,10 +102,14 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
 
   const d = du.data;
   const coMon = !!d?.coMonHoc && !!d?.coTheDoiMon;
-  const chonFt = (d?.rows ?? []).filter((r) => chon.has(r.studentId) && r.laFt);
+  /* N155: lớp thường chọn môn của chương trình (`monLop`) cho lộ trình lớp thường; lớp FT cho lộ trình FT. */
+  const hopMon = (r: DongGoc) => (d?.monLop ? !r.laFt && !!r.coLoTrinh : !!r.laFt);
+  const chuMonLop = (v: readonly string[] | null) => (!d?.monLop ? dich(chuMon(v)) : !v ? dich('Đủ môn') : d.monLop.filter((m) => v.includes(m.k)).map((m) => m.nhan).join(' · '));
+  const chonFt = (d?.rows ?? []).filter((r) => chon.has(r.studentId) && hopMon(r));
   const chonLoTrinh = (d?.rows ?? []).filter((r) => chon.has(r.studentId) && r.coLoTrinh);
-  const cot = COT.filter((c) => !(d?.lopThuong && c.key === 'baseline') && (d?.coMonHoc || c.key !== 'monDangKy') && (d?.nhapLienHe || !(TRUONG_LIEN_HE as readonly string[]).includes(c.key))
-    && (HIEN_PH || !c.key.startsWith('parent')));   // L42 (chủ SP 07/12): tạm ẩn ba cột PH
+  const cot = COT.filter((c) => (d?.lopThuong ? c.key !== 'baseline' : !DV_THUONG.has(c.key)) && (d?.coMonHoc || c.key !== 'monDangKy') && (d?.nhapLienHe || !(TRUONG_LIEN_HE as readonly string[]).includes(c.key))
+    && (HIEN_PH || !c.key.startsWith('parent')))   // L42 (chủ SP 07/12): tạm ẩn ba cột PH
+    .map((c) => (c.key === 'monDangKy' && d?.monLop ? { ...c, rong: 32 + 44 * d.monLop.length } : c));
   const goc = useMemo(() => new Map((d?.rows ?? []).map((r) => [r.studentId, r])), [d]);
   /** Cả cột khoá theo vai — máy chủ kiểm lại (`duocDoiTarget`, `CHI_SUA_THONG_TIN`). */
   const khoaCot = (k: Cot) => (k === 'target' && !d?.coTheSuaTarget ? t('Chỉ Head, TVV hoặc CX đổi Target')
@@ -259,7 +269,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
               </NutChon>
               {coMon && (
                 <span className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Môn học')}>
-                  <span className="text-xs text-slate-400">{t('Môn học')}</span><NutMon nho ariaLabel={t('Môn học áp cho HV đã chọn')} value={apMon} onChange={setApMon} />
+                  <span className="text-xs text-slate-400">{t('Môn học')}</span><NutMon nho ariaLabel={t('Môn học áp cho HV đã chọn')} value={apMon} onChange={setApMon} ds={d.monLop} />
                   <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={!chonFt.length || apMon?.length === 0} aria-label={t('Áp môn học cho {n} HV', { n: chonFt.length })}
                     onClick={() => { for (const r of chonFt) datO(r.studentId, 'monDangKy', chuMonO(apMon)); }}>{t('Áp cho {n} HV', { n: chonFt.length })}</button>
                 </span>
@@ -320,7 +330,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
                           const daSuaO = doi[c.key] !== undefined;
                           const loi = daSuaO
                             ? vanDe(r.studentId, c.key).find((i) => i.muc === 'loi')?.message ?? null : null;
-                          const khoaO = (O_LO_TRINH.has(c.key) && !r.coLoTrinh) || !!khoaCot(c.key) || (c.key === 'monDangKy' && !r.laFt);
+                          const khoaO = (O_LO_TRINH.has(c.key) && !r.coLoTrinh) || !!khoaCot(c.key) || (c.key === 'monDangKy' && !hopMon(r));
                           /* QUYEN-CN: ô Liên hệ của em ở chi nhánh mình không có vai sửa liên hệ — chỉ đọc (máy chủ 403 nếu gửi). */
                           const chiDoc = (TRUONG_LIEN_HE as readonly string[]).includes(c.key) && !r.nhapLienHe ? t('HV thuộc chi nhánh bạn không sửa được liên hệ — báo TVV / Head chi nhánh HV') : null;
                           const nhan = `${c.nhan} · ${r.fullName}`;
@@ -339,9 +349,9 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
                                       {!v && r.consultantName && <span className="mt-0.5 block truncate text-xs text-slate-500" title={r.consultantName}>{t('cũ: “{ten}”', { ten: r.consultantName })}</span>}
                                     </>
                                   ) : c.key === 'monDangKy' ? (
-                                    r.laFt
-                                      ? <NutMon nho ariaLabel={nhan} value={monCuaO(v)} disabled={khoaO} onChange={(x) => datO(r.studentId, c.key, chuMonO(x))} />
-                                      : <span className="block pt-1.5 text-xs text-slate-500">{t('Chỉ lộ trình FT')}</span>
+                                    hopMon(r)
+                                      ? <NutMon nho ariaLabel={nhan} value={monCuaO(v)} disabled={khoaO} onChange={(x) => datO(r.studentId, c.key, chuMonO(x))} ds={d.monLop} />
+                                      : <span className="block pt-1.5 text-xs text-slate-500">{d.monLop ? t('Chưa có lộ trình lớp thường') : t('Chỉ lộ trình FT')}</span>
                                   ) : c.key === 'dob' || c.key === 'startWeek' || c.key === 'examDate' ? (
                                     <ONgay gon kieu={c.key === 'dob' ? 'ngay' : c.key === 'startWeek' ? 'tuan' : 'ngay-hoac-thang'}
                                       value={v} ariaLabel={nhan} invalid={!!loi} moTa={loi ? idLoi : undefined} disabled={khoaO}
@@ -353,7 +363,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
                                       disabled={khoaO} readOnly={!!chiDoc} style={chiDoc ? { background: 'var(--o-nhap-tat)' } : undefined}
                                       title={khoaO ? khoaCot(c.key) ?? t('HV chưa có lộ trình') : chiDoc ?? undefined}
                                       type={c.key === 'email' ? 'email' : c.key === 'phone' || c.key === 'parentPhone' ? 'tel' : 'text'} autoComplete="off"
-                                      inputMode={c.key === 'baseline' ? 'decimal' : c.key === 'email' ? 'email' : c.key === 'phone' || c.key === 'parentPhone' ? 'tel' : undefined}
+                                      inputMode={c.so && c.key !== 'target' ? 'decimal' : c.key === 'email' ? 'email' : c.key === 'phone' || c.key === 'parentPhone' ? 'tel' : undefined}
                                       list={c.key === 'parentRelation' ? 'quan-he-goi-y-lop' : undefined}
                                       maxLength={c.key === 'parentName' || c.key === 'parentRelation' ? LIEN_HE_TOI_DA[c.key] : c.key === 'phone' || c.key === 'parentPhone' ? LIEN_HE_TOI_DA.sdt : undefined}
                                       onChange={(e) => datO(r.studentId, c.key, e.target.value)}
@@ -362,7 +372,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
                                 </span>
                                 {daSuaO && (
                                   <button type="button" className="btn btn-sm btn-ghost min-h-[44px] min-w-[32px] justify-center px-0 sm:min-h-[28px] sm:min-w-[28px] sm:px-1"
-                                    title={t('Hoàn tác — về "{goc}"', { goc: c.key === 'monDangKy' ? dich(chuMon(monCuaO(nen(r, c.key)))) : nen(r, c.key) || t('trống') })} aria-label={t('Hoàn tác {nhan}', { nhan })}
+                                    title={t('Hoàn tác — về "{goc}"', { goc: c.key === 'monDangKy' ? chuMonLop(monCuaO(nen(r, c.key))) : nen(r, c.key) || t('trống') })} aria-label={t('Hoàn tác {nhan}', { nhan })}
                                     onClick={() => hoanTac(r.studentId, c.key)}>↺</button>
                                 )}
                               </div>

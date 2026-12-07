@@ -15,8 +15,9 @@ import { capNhatConOCho } from './conOCho.ts';
 import { setSkillScope } from './skillSchedule.ts';
 import { refreshOutcome } from './attempts.ts';
 import { demoToday } from '../demoConfig.ts';
+import { programmeByCode } from '../normal/regular.ts';
 import {
-  ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, SYSTEM_CLOSE_REASON_LABEL, PERMISSIONS, boTaskCua, chuMon, kyNangKhongHoc, luuMon, monThieu, type MonVao,
+  ATTEMPT_KIND_SHORT, boMonLich, chuanMonCt, chuMonCt, luuMonCt, tenMonNgan, type AttemptKind, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, SYSTEM_CLOSE_REASON_LABEL, PERMISSIONS, boTaskCua, chuMon, kyNangKhongHoc, luuMon, monThieu, type MonVao,
 } from '../../../shared/domain/index.ts';
 
 export type TomTatMon = {
@@ -64,11 +65,11 @@ export function duocDoiLoTrinh(p: Principal, ctx: { studentId?: number; classId?
 
 export function apMonDangKy(p: Principal, cycleId: number, monVao: MonVao, o: { xemTruoc?: boolean; ngay?: string } = {}): TomTatMon {
   const conn = db();
-  const cy = conn.prepare('SELECT id, student_id, route, status, mon_dang_ky FROM learning_cycles WHERE id = ?').get(cycleId) as any;
+  const cy = conn.prepare('SELECT id, student_id, route, status, mon_dang_ky, programme_code FROM learning_cycles WHERE id = ?').get(cycleId) as any;
   if (!cy) throw notFound('Không tìm thấy lộ trình');
   if (!duocDoiMon(p, { studentId: cy.student_id })) throw forbidden('Bạn không có quyền đổi môn học của học viên này.');
-  if (!cy.route) throw badRequest('Môn học chỉ áp cho lộ trình Fast Track.');
   if (cy.status !== 'active') throw badRequest('Lộ trình đã kết thúc — không đổi môn học.');
+  if (!cy.route) return apMonThuong(p, cy, monVao, o);   // N155: lớp thường
   const luu = docMon(monVao);
   const khongHoc: string[] = kyNangKhongHoc(luu);
   const boTask = boTaskCua(luu);
@@ -146,6 +147,78 @@ export function apMonDangKy(p: Principal, cycleId: number, monVao: MonVao, o: { 
     for (const id of lamMoi) refreshOutcome(p, id);
     writeAudit({
       actorUserId: p.userId, action: 'cycle.mon_dang_ky', entityType: 'learning_cycle', entityId: cycleId, entityLabel: 'Môn học',
+      before: { monDangKy: tom.truoc }, after: { monDangKy: tom.sau, boKhoiDot: tom.boKhoiDot, giuDaCham: tom.giuDaCham, batLai: tom.batLai, caseDong: tom.caseDong },
+    });
+    return tom;
+  });
+}
+
+/** N155: bộ môn chọn được của lộ trình lớp thường = môn của chương trình (như Progress / Final Test). */
+export const boMonThuong = (ct: string | null | undefined): readonly string[] => boMonLich(ct ?? null, programmeByCode(ct)?.skills);
+
+/**
+ * N155 (chủ SP 08/12): đổi môn đăng ký LỘ TRÌNH LỚP THƯỜNG — hệ quả như FT: bài CHƯA THI (Progress / Final Test, chưa điểm) của môn bỏ → `required = 0`
+ * lý do "Không học" (kết quả tính trên môn còn lại, không còn ô chờ); bài đã có điểm GIỮ; bật lại môn → đúng các dòng đó về lại; Case mở của môn bỏ đóng
+ * "Không còn học môn". Không có task Writing / "Không đủ bộ môn" (lớp thường tính tỷ lệ trên môn còn lại).
+ */
+function apMonThuong(p: Principal, cy: any, monVao: MonVao, o: { xemTruoc?: boolean; ngay?: string }): TomTatMon {
+  const conn = db();
+  const ct = cy.programme_code as string | null;
+  const bo = boMonThuong(ct);
+  let luu: string | null;
+  try { luu = luuMonCt(monVao, bo); } catch (e: any) { throw badRequest(e.message); }
+  const hoc = chuanMonCt(luu, bo);
+  const khongHoc = bo.filter((k) => !hoc.has(k));
+  let cuHoc: Set<string>;
+  try { cuHoc = chuanMonCt(cy.mon_dang_ky, bo); } catch { cuHoc = new Set(bo); }
+  const dong = conn.prepare(
+    `SELECT k.attempt_id, k.skill, k.required, k.scope_reason, k.sit_status, a.attempt_no, a.kind,
+            EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = k.attempt_id AND sc.skill = k.skill AND (sc.band IS NOT NULL OR sc.raw_score IS NOT NULL)) AS co_diem
+       FROM attempt_skills k JOIN assessment_attempts a ON a.id = k.attempt_id
+      WHERE a.cycle_id = ? AND a.status != 'cancelled' AND a.kind != 'mt0' ORDER BY a.attempt_no, k.id`,
+  ).all(cy.id) as any[];
+  const tat = dong.filter((r) => r.required && khongHoc.includes(r.skill) && !r.co_diem && CHUA_THI.has(r.sit_status));
+  const giu = dong.filter((r) => khongHoc.includes(r.skill) && r.co_diem);
+  const bat = dong.filter((r) => !r.required && r.scope_reason === LY_DO_KHONG_HOC && !khongHoc.includes(r.skill));
+  const boMoi = khongHoc.filter((k) => cuHoc.has(k));
+  const caseIds = boMoi.length ? (conn.prepare(
+    `SELECT sc.id FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+      WHERE COALESCE(sc.cycle_id, a.cycle_id) = ? AND sc.status != 'done' AND sc.topic IN (${boMoi.map(() => '?').join(',')})`,
+  ).all(cy.id, ...boMoi) as any[]).map((r) => r.id as number) : [];
+  const tom: TomTatMon = {
+    truoc: chuMonCt(cy.mon_dang_ky, bo, ct), sau: chuMonCt(luu, bo, ct), doi: luu !== (cy.mon_dang_ky ?? null),
+    boKhoiDot: tat.length, giuDaCham: giu.length, batLai: bat.length, caseDong: caseIds.length, writing: null, khongDuBoMon: false, dong: [],
+  };
+  if (tom.doi) {
+    const ten = (ds: string[]) => ds.map((k) => tenMonNgan(ct, k)).join(' ');
+    const bai = (rs: any[]) => [...new Set(rs.map((r) => ATTEMPT_KIND_SHORT[r.kind as AttemptKind] ?? `Bài ${r.attempt_no}`))].join(', ');
+    const them = ten(bo.filter((k) => hoc.has(k) && !cuHoc.has(k)));
+    if (boMoi.length && tat.length) tom.dong.push(`Bỏ ${ten(boMoi)} khỏi ${bai(tat)} (chưa có điểm) · lịch sử giữ`);
+    if (boMoi.length && giu.length) tom.dong.push(`${bai(giu)} đã chấm giữ nguyên`);
+    if (caseIds.length) tom.dong.push(`Đóng ${caseIds.length} Case (${ten(boMoi)}) — Không còn học môn`);
+    if (them && bat.length) tom.dong.push(`Thêm ${them} vào ${bai(bat)} (chưa thi)`);
+    if (them) tom.dong.push('Case đã đóng không tự mở lại');
+  }
+  if (o.xemTruoc || !tom.doi) return tom;
+  return tx(() => {
+    conn.prepare('UPDATE learning_cycles SET mon_dang_ky = ? WHERE id = ?').run(luu, cy.id);
+    for (const r of tat) setSkillScope(p, r.attempt_id, r.skill, false, LY_DO_KHONG_HOC, { khongMockLai: true, monDangKy: true });
+    for (const r of bat) if (!r.co_diem) setSkillScope(p, r.attempt_id, r.skill, true, null, { khongMockLai: true, monDangKy: true });
+    /* D7 như FT: bài ĐÃ CHẤM của môn bỏ giữ điểm nhưng ra khỏi kết quả + SOS (`evaluateRegular` bỏ dòng `required = 0`); bật lại môn → trả về. */
+    const datGiu = conn.prepare('UPDATE attempt_skills SET required = ?, scope_reason = ? WHERE attempt_id = ? AND skill = ?');
+    for (const r of giu) if (r.required) datGiu.run(0, LY_DO_KHONG_HOC, r.attempt_id, r.skill);
+    for (const r of bat) if (r.co_diem) datGiu.run(1, null, r.attempt_id, r.skill);
+    if (caseIds.length) {
+      conn.prepare(`UPDATE case_signals SET status = 'withdrawn', withdrawn_reason = ?, updated_at = ? WHERE status = 'linked'
+          AND case_id IN (SELECT id FROM sos_cases WHERE tam = 1 AND id IN (${caseIds.map(() => '?').join(',')}))`).run(SYSTEM_CLOSE_REASON_LABEL.khong_con_hoc_mon, nowIso(), ...caseIds);
+      const cs = closeCasesBySystem({ actorUserId: p.userId, studentId: cy.student_id, reason: 'khong_con_hoc_mon', on: o.ngay ?? demoToday(), caseIds });
+      if (cs.chup.length || cs.withdrawnSignalIds.length) tom.chupCase = { chup: cs.chup, tinHieu: cs.withdrawnSignalIds };
+    }
+    /* Lượt có điểm vừa đổi phạm vi → kết quả tính lại trên môn còn lại (như FT R1-NO-NHO). */
+    const coDiem = new Set(dong.filter((r) => r.co_diem).map((r) => r.attempt_id as number));
+    for (const id of [...new Set([...tat, ...bat, ...giu].map((r) => r.attempt_id as number))].filter((x) => coDiem.has(x))) refreshOutcome(p, id);
+    writeAudit({
+      actorUserId: p.userId, action: 'cycle.mon_dang_ky', entityType: 'learning_cycle', entityId: cy.id, entityLabel: 'Môn học',
       before: { monDangKy: tom.truoc }, after: { monDangKy: tom.sau, boKhoiDot: tom.boKhoiDot, giuDaCham: tom.giuDaCham, batLai: tom.batLai, caseDong: tom.caseDong },
     });
     return tom;

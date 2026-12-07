@@ -342,7 +342,8 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
   const { homNay } = useNgayNghiepVu();
   const ls = r.history as Moc[];
   const dv = ls.length < 3 ? r.dauVao ?? null : null;
-  const diemDv = (k: Kn) => dv ? (k === 'w1' || k === 'w2' ? dv.writing : dv[BAND[k] as 'listening' | 'reading' | 'speaking']) : null;
+  /* F09: W1 / W2 riêng khi có; W gộp cũ (phiếu IELTS) thì cả hai thẻ W1 · W2 cùng hiện W gộp như trước. */
+  const diemDv = (k: Kn) => dv ? (k === 'w1' ? dv.writing1 ?? dv.writing : k === 'w2' ? dv.writing2 ?? dv.writing : dv[BAND[k] as 'listening' | 'reading' | 'speaking']) : null;
   const o = (v: number | null | undefined, kv: number | null | undefined) => <ODiem kieu="gon" so={v == null ? null : fmtBand(v)} kq={soKyVong(v ?? null, kv ?? null)} />;
   const toi = r.next?.kindLabel ? `${dich(r.next.kindLabel)}${r.next.weekStart ? ` · ${tuanLich(r.next.weekStart, homNay)}` : ''}` : null;
   const dienThoai = useDienThoai();
@@ -362,7 +363,7 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
           {r.tvv && <span className="ml-auto text-xs font-medium text-faint">TVV {r.tvv}</span>}
         </div>
         {ls.length || dv ? (
-          /* `Bang chat` (BANG-3: một bảng cho cả hệ) — hàng tự vẽ để dòng Đầu vào gộp ô W1 · W2. 375 (mockup B1): W gộp một cột, không Kỳ vọng. */
+          /* `Bang chat` (BANG-3: một bảng cho cả hệ) — hàng tự vẽ để dòng Đầu vào gộp ô W1 · W2 khi chỉ có W gộp (F09: có W1 / W2 thì tách). 375 (mockup B1): W gộp một cột, không Kỳ vọng. */
           <div className="[&_tbody_tr:last-child>td]:!border-b-0 [&_th]:!bg-transparent [&_th]:!text-xs [&_th]:!text-faint max-sm:[&_td]:!px-1 max-sm:[&_th]:!px-1"><Bang chat deu khung={false} the375={false} ten={t('Điểm theo lượt')} cot={cotLuot} hang={[...ls.map((h) => ({ h, dv: null })), ...(dv ? [{ h: null, dv }] : [])]}
             khoa={(x) => x.h?.id ?? 'dv'} hangRieng={(x) => {
               const c = new Map(cotLuot.map((k) => [k.key, k]));
@@ -370,7 +371,9 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
                 <tr>
                   <OBang c={c.get('luot')!}>{t('Đầu vào')}</OBang>
                   <OBang c={c.get('l')!}>{fmtBand(dv!.listening)}</OBang><OBang c={c.get('r')!}>{fmtBand(dv!.reading)}</OBang>
-                  {dienThoai ? <OBang c={c.get('w')!}>{fmtBand(dv!.writing)}</OBang> : <OBang c={c.get('w1')!} colSpan={2}>{fmtBand(dv!.writing)}</OBang>}
+                  {dienThoai ? <OBang c={c.get('w')!}>{fmtBand(dv!.writing)}</OBang>
+                    : dv!.writing1 != null || dv!.writing2 != null ? <><OBang c={c.get('w1')!}>{fmtBand(dv!.writing1)}</OBang><OBang c={c.get('w2')!}>{fmtBand(dv!.writing2)}</OBang></>
+                    : <OBang c={c.get('w1')!} colSpan={2}>{fmtBand(dv!.writing)}</OBang>}
                   <OBang c={c.get('s')!}>{fmtBand(dv!.speaking)}</OBang><OBang c={c.get('ovr')!}>{fmtBand(dv!.overall)}</OBang>
                   {!dienThoai && <OBang c={c.get('kv')!}>–</OBang>}
                 </tr>

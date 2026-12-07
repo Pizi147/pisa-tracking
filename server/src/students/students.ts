@@ -897,7 +897,7 @@ export function dsTvv(studentId: number | null, branchId?: number | null): { id:
  * thiếu → phải có Overall. Lớp thường (`thuong`): L · R · S band tuỳ chọn, không W, Overall tuỳ chọn (Grammar ghi qua `dauVaoGrammar`).
  * `null` → xoá. Ghi vào `learning_cycles.baseline_*` của lộ trình hiện tại (cùng chỗ dòng "Đầu vào" đọc).
  */
-function docDauVao(v: any, thuong: boolean): { overall: number | null; bands: (number | null)[]; w1: number | null; w2: number | null } | null {
+export function docDauVao(v: any, thuong: boolean): { overall: number | null; bands: (number | null)[]; w1: number | null; w2: number | null } | null {
   if (v === null) return null;
   if (typeof v !== 'object' || Array.isArray(v)) throw badRequest('Điểm đầu vào không hợp lệ.');
   const band = (x: unknown, ten: string): number | null => {

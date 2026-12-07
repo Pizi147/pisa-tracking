@@ -18,8 +18,13 @@ export const EN_P8_MON_DANG_KY = {
   'HV không học {o} — ô này không nhập điểm (Writing = task HV học).': 'The student does not study {o} — this cell takes no score (Writing = the task studied).',
   'Bạn không có quyền đổi môn học của học viên này.': 'You do not have permission to change this student\'s subjects.',
   'Môn học chỉ áp cho lộ trình Fast Track.': 'Subjects apply to Fast Track routes only.',
+  'Lộ trình Fast Track — đổi môn ở hồ sơ học viên.': 'Fast Track route — change subjects on the student profile.',
   'Bạn không có quyền đổi môn học của {ten}.': 'You do not have permission to change the subjects of {ten}.',
   'Lộ trình đã kết thúc — không đổi môn học.': 'The route has ended — subjects cannot be changed.',
   'Thiếu môn học — gửi danh sách môn (null = đủ môn).': 'Subjects missing — send the subject list (null = all subjects).',
   'Môn học không hợp lệ.': 'Invalid subjects.',
+  'Môn học không hợp lệ: {mon}.': 'Invalid subject: {mon}.',   // N155
+  'Đủ môn': 'All subjects',
+  'Áp cho mọi dòng; đổi riêng từng HV ở Sửa thông tin.': 'Applies to every row; change one student in Edit info.',
+  'Bạn không có quyền đổi môn học — bỏ chọn để thêm đủ môn.': 'You cannot change subjects — reset to add all subjects.',
 };

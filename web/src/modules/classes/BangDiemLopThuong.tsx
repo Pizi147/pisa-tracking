@@ -7,6 +7,7 @@ import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { ChipLoc, KHOI, MUC_H, NutHoSoEm, TenEm, bamHang } from './BangHoSoLop.tsx';
 import { tachViec, viecCase, type CanHoTro, type CaseCua } from './BangCanHoTro.tsx';
 import { useApi } from '../../lib/useApi.ts';
+import { fmtBand } from '../../lib/format.ts';
 import { Empty, Skeleton, TargetText } from '../../ui/ui.tsx';
 import { MenuDong, NUT_BA_CHAM } from '../../ui/MenuDong.tsx';
 import { ChipHan, Nhan, NhanKetPa } from '../../ui/Nhan.tsx';
@@ -16,7 +17,7 @@ import { MissingBadge } from '../students/MissingBadge.tsx';
 import { CanhBaoYThuc } from './CanhBaoYThuc.tsx';
 import { nhapDiemCua, useThaoTacDongHocVien, type QuyenDong } from './thaoTacDongHocVien.tsx';
 import { OChon, OChonTatCa, type ChonNhieu } from '../students/chonNhieuHocVien.tsx';
-import { HIEN_PH, ATTEMPT_KIND_SHORT, CHUONG_TRINH_KHONG_CHIA_MON, kyThiCuaChuongTrinh, OUTCOME_TONE, outcomeLabelFor, GIAI_THICH_KCK, KCK, duongHoSoHocVien, dongTabHocVien, khoaBai, locCanHoTro, nhanBai, tenMon, tenMonNgan, tuanLich, type AttemptKind, type LienHe } from '@shared/domain/index.ts';
+import { HIEN_PH, ATTEMPT_KIND_SHORT, CHUONG_TRINH_KHONG_CHIA_MON, kyThiCuaChuongTrinh, OUTCOME_TONE, outcomeLabelFor, GIAI_THICH_KCK, KCK, duongHoSoHocVien, dongTabHocVien, khoaBai, locCanHoTro, nhanBai, oChuanMon, tenMon, tenMonNgan, tuanLich, type AttemptKind, type LienHe } from '@shared/domain/index.ts';
 import { OPhuHuynh } from '../students/HocVienTheoVai.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -33,6 +34,8 @@ type DongThuong = {
   canhBaoYThuc: NhanYThucEm | null;
   /** PR-DH (04/10): Target của lớp thường (PR-NT) — chỉ để theo dõi, không so với điểm. PR-OV3a: bỏ cột Dự kiến thi. */
   cycle: { target: number | null; khongCamKet?: boolean } | null;
+  /** F09 / N144: điểm đầu vào L · R · Grammar · S (máy chủ `DauVaoFt`; lớp thường không W) — dòng "Đầu vào" cuối bảng Điểm theo lượt. */
+  dauVao?: { listening: number | null; reading: number | null; speaking: number | null; grammar: string | null } | null;
   timeline: LuotThuong[];
   /** "Kết thúc vì" (Q18/Q22) — chỉ có ở bảng lớp ĐÃ KẾT THÚC. */
   ketThucVi?: string | null;
@@ -381,7 +384,7 @@ function MoRongThuong({ s, moc, mon, chot, ct, ds, homNay, coTheBaoCase, onThemC
           {/* GD-6 (lời 25 ý 3): TVV của em — chữ nhỏ mờ, chỉ ở đây. */}
           {s.tvv && <span className="ml-auto text-xs font-medium text-faint">TVV {s.tvv}</span>}
         </div>
-        {coDiem.length ? (
+        {coDiem.length || s.dauVao ? (
           <table className="w-full table-fixed text-sm">
             <thead><tr className="text-xs font-medium text-faint">
               <th className="w-[30%] pb-1.5 text-left font-medium">{t('Lượt')}</th>
@@ -402,6 +405,21 @@ function MoRongThuong({ s, moc, mon, chot, ct, ds, homNay, coTheBaoCase, onThemC
                   <td className="py-2 text-center text-[13px] tabular-nums text-dim max-sm:hidden">{Math.round(KY_VONG_THUONG * 100)} %</td>
                 </tr>
               ))}
+              {s.dauVao && (
+                /* F09: Grammar ở chỗ W (FOU: ô G+V); môn gộp L+S / R+W, Tổng hợp không có đầu vào → "–". */
+                <tr className="border-t" style={{ borderColor: 'var(--line)' }}>
+                  <td className="py-2 pr-2 text-slate-100">{t('Đầu vào')}</td>
+                  {mon.map((k) => {
+                    const o = oChuanMon(k);
+                    const b = (x: number | null) => (x == null ? null : fmtBand(x));
+                    const v = o === 'listening' ? b(s.dauVao!.listening) : o === 'reading' ? b(s.dauVao!.reading)
+                      : o === 'speaking' ? b(s.dauVao!.speaking) : o === 'writing' ? s.dauVao!.grammar : null;
+                    return <td key={k} className="py-2 text-center tabular-nums text-slate-100">{v || <span className="text-faint">–</span>}</td>;
+                  })}
+                  {coPt && <td className="py-2 text-center text-faint">–</td>}
+                  <td className="py-2 text-center text-faint max-sm:hidden">–</td>
+                </tr>
+              )}
             </tbody>
           </table>
         ) : <p className="m-0 text-sm text-dim">{t('Chưa có điểm.')}</p>}

@@ -71,7 +71,8 @@ export type RosterRow = {
   /** OV-10b: cột Phụ huynh (TVV / CX / Admin) thay cột Theo dõi (việc của GV). */
   lienHe?: LienHe;
 };
-type DauVao = { overall: number | null; listening: number | null; reading: number | null; writing: number | null; speaking: number | null };
+type DauVao = { overall: number | null; listening: number | null; reading: number | null; writing: number | null; speaking: number | null;
+  writing1?: number | null; writing2?: number | null; grammar?: string | null };   // F09: máy chủ `DauVaoFt`
 
 /**
  * KẾT LUẬN DƯỚI TÊN — dựng từ ba trường có sẵn (sosLevel · provisional · status), không gọi thêm máy chủ:

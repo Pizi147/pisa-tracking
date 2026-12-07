@@ -1,19 +1,20 @@
 import { db, theoLo, tx } from '../db.ts';
 import {
-  CHI_SUA_THONG_TIN, CO_DIEM_SQL, chuTargetKck, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, cauMtSeDoi, coONhapLienHe, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap, soTenViet } from '../../../shared/domain/index.ts';
+  CHI_SUA_THONG_TIN, CO_DIEM_SQL, chuTargetKck, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, cauMtSeDoi, coONhapLienHe, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap, soTenViet, tenMonNgan } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { chanGiaoDichNeuSapHetGio } from '../platform/hanGio.ts';
 import { voiNguon, writeAudit } from '../platform/audit.ts';
 import { can, napTruocPhamVi, require_, vaiTaiChiNhanh, vaiVoiEm, type Ctx, type Principal } from '../permissions.ts';
 import { HttpError, badRequest, forbidden, kiemKieuO, loi, loi as loiHttp, notFound, nowIso } from '../util.ts';
-import { chanDoiLienHe, chuanHoaSuaHoSo, dsTvv, kiemTvvCungChiNhanh, updateStudent } from '../students/students.ts';
+import { chanDoiLienHe, chuanHoaSuaHoSo, docDauVao, docGrammar, dsTvv, kiemTvvCungChiNhanh, updateStudent } from '../students/students.ts';
 import {
   docDiemXuatPhat, docDuKienThi, docTargetCua, docTuanBatDau, duocDoiTarget, loiDoiTarget, reviseTarget, setBaseline, updateCycle,
 } from '../fasttrack/cycles.ts';
 import { donKhoaGuiCu, laLopThuong } from './intake.ts';
 import { lichMtCua } from './schedule.ts';
+import { isRatioCycle } from '../normal/regular.ts';
 import { cauEmailTrung, emailDangDung } from '../students/emailHocVien.ts';
-import { apMonDangKy, duocDoiMon, type TomTatMon } from '../fasttrack/monDangKy.ts';
+import { apMonDangKy, boMonThuong, duocDoiMon, type TomTatMon } from '../fasttrack/monDangKy.ts';
 import { trongLoTheoDoi } from '../worklist/giaoViec.ts';
 
 /**
@@ -29,6 +30,8 @@ export type DongSua = {
   phone?: string | null; parentName?: string | null; parentRelation?: string | null; parentPhone?: string | null;
   /** P8 (N13): môn đăng ký (mảng con L R W1 W2 S; null = đủ) — chỉ lộ trình FT. */
   monDangKy?: string[] | null;
+  /** #2699 (chủ SP 08/12): đầu vào lớp thường từng ô — L · R · S band, Grammar chữ (cùng luật Sửa thông tin một em). */
+  dvL?: number | string | null; dvR?: number | string | null; dvS?: number | string | null; dvGrammar?: string | null;
 };
 type DauVao = { rows: DongSua[]; lyDoTarget?: string };
 
@@ -42,8 +45,10 @@ export const CHI_QL_DOI_TARGET = 'Chỉ Head, TVV hoặc CX đổi được Targ
  */
 export const duocSuaCaLop = (p: Principal, ctx: Ctx) => can(p, PERMISSIONS.STUDENT_EDIT, ctx) || can(p, PERMISSIONS.STUDENT_EDIT_MORE, ctx);
 const HO_SO = ['fullName', 'dob', 'email', 'consultantUserId', 'phone', 'parentName', 'parentRelation', 'parentPhone'] as const;
-const LO_TRINH = ['startWeek', 'examDate', 'target', 'baseline', 'monDangKy'] as const;
-const NHAN: Record<string, string> = { monDangKy: 'Môn học', fullName: 'Họ tên', dob: 'Ngày sinh', email: 'Email', consultantUserId: 'TVV', startWeek: 'Tuần bắt đầu', examDate: 'Dự kiến thi', target: 'Target', baseline: 'Điểm đầu vào', ...NHAN_LIEN_HE };
+const LO_TRINH = ['startWeek', 'examDate', 'target', 'baseline', 'monDangKy', 'dvL', 'dvR', 'dvS', 'dvGrammar'] as const;
+/** Ô đầu vào lớp thường → cột `learning_cycles`. */
+const DV_THUONG = { dvL: ['listening', 'baseline_listening'], dvR: ['reading', 'baseline_reading'], dvS: ['speaking', 'baseline_speaking'] } as const;
+const NHAN: Record<string, string> = { monDangKy: 'Môn học', fullName: 'Họ tên', dob: 'Ngày sinh', email: 'Email', consultantUserId: 'TVV', startWeek: 'Tuần bắt đầu', examDate: 'Dự kiến thi', target: 'Target', baseline: 'Điểm đầu vào', dvL: 'Đầu vào L', dvR: 'Đầu vào R', dvS: 'Đầu vào S', dvGrammar: 'Đầu vào Grammar', ...NHAN_LIEN_HE };
 
 /**
  * Em ĐANG HỌC lớp `classId` (`ids` = chỉ những em này; `null` = cả lớp) + lộ trình hiện tại (đang chạy, seq lớn nhất — như
@@ -98,6 +103,8 @@ export function duLieuSuaCaLop(p: Principal, classId: number) {
       examDate: (c ? c.exam_date ?? c.exam_month ?? null : null) as string | null,
       target: (c ? (c.khong_cam_ket ? chuTargetKck(c.target_score ?? null, true) : c.target_score ?? null) : null) as number | string | null,   // OV-9: "6.5 KCK"
       baseline: (c?.baseline_score ?? null) as number | null,
+      dvL: (c?.baseline_listening ?? null) as number | null, dvR: (c?.baseline_reading ?? null) as number | null,
+      dvS: (c?.baseline_speaking ?? null) as number | null, dvGrammar: (c?.baseline_grammar ?? null) as string | null,
       /* P8 (N13, N22 ④): ô Môn học chỉ ở lộ trình FT. */
       laFt: !!c?.route, monDangKy: (c?.mon_dang_ky ? JSON.parse(c.mon_dang_ky) : null) as string[] | null,
       phone: (s.phone ?? null) as string | null, parentName: (s.parent_name ?? null) as string | null,
@@ -110,7 +117,9 @@ export function duLieuSuaCaLop(p: Principal, classId: number) {
     kyThi: cls.moc_lap != null ? kyThiCuaChuongTrinh(cls.programme_code) : null,
     coTheSuaTarget: duocDoiTarget(p, { classId: cls.id }), rows,
     /** P8 (N22 ④): cột Môn học chỉ ở lớp FT. */
-    coMonHoc: !laLopThuong(cls.programme_code ?? null),
+    coMonHoc: true,
+    /* N155: lớp thường chọn môn của chương trình (khoá + tên ngắn như Progress / Final Test); null = lớp FT (L · R · W1 · W2 · S). */
+    monLop: laLopThuong(cls.programme_code ?? null) ? boMonThuong(cls.programme_code).map((k) => ({ k, nhan: tenMonNgan(cls.programme_code, k) })) : null,
     /** P8: người xem đổi được Môn học (cột + thanh "Áp cho n em") — QL, Quản trị, GVCN, TVV. */
     coTheDoiMon: duocDoiMon(p, { classId: cls.id }),
     /** OV-13i → [XM-C1] (chủ SP 13/11): cột Tuần bắt đầu — QL, Quản trị, GVCN, TVV chi nhánh lớp (`duocDoiMon`, cùng luật `updateCycle`); CX khoá. */
@@ -143,7 +152,7 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
   const dong = input.rows.map((r, i) => {
     const s = em.get(ids[i]);
     if (!s) throw loiHttp(400, 'Học viên #{studentId} không thuộc lớp này.', { studentId: r.studentId });
-    kiemKieuO(r as Record<string, unknown>, ['fullName', 'dob', 'email', 'startWeek', 'examDate', 'phone', 'parentName', 'parentRelation', 'parentPhone'], ['target', 'baseline', 'consultantUserId'],
+    kiemKieuO(r as Record<string, unknown>, ['fullName', 'dob', 'email', 'startWeek', 'examDate', 'phone', 'parentName', 'parentRelation', 'parentPhone', 'dvGrammar'], ['target', 'baseline', 'consultantUserId', 'dvL', 'dvR', 'dvS'],
       (k) => `${s.full_name} · ${NHAN[k] ?? k}`);
     const c = loTrinh.get(s.id) ?? null;
     const issues: VanDeNhap[] = [];
@@ -184,16 +193,28 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
     let tuanMoi: string | undefined;
     if (c && r.startWeek !== undefined) tuanMoi = thu('startWeek', () => docTuanBatDau(c, r.startWeek));
     if (c && r.examDate !== undefined) thu('examDate', () => docDuKienThi(c, r.examDate));
-    /* P8 (N13, N22 ④): môn học chỉ lộ trình FT; rỗng / lạ → lỗi tại ô. Tóm tắt "Khi lưu" cùng hàm lúc lưu (`apMonDangKy` xem trước). */
+    /* P8 (N13; N155 chủ SP 08/12: cả lớp thường — môn của chương trình); rỗng / lạ → lỗi tại ô. Tóm tắt "Khi lưu" cùng hàm lúc lưu (`apMonDangKy` xem trước). */
     let monTom: TomTatMon | undefined;
     if (c && r.monDangKy !== undefined) {
-      if (!c.route) issues.push({ row: i + 1, field: 'monDangKy', message: 'Môn học chỉ áp cho lộ trình Fast Track.', muc: 'loi' });
-      else monTom = thu('monDangKy', () => apMonDangKy(p, c.id, r.monDangKy, { xemTruoc: true }));
+      /* N155: lớp thường cũng chọn môn — ô theo loại lớp, nên lộ trình khác loại lớp báo lỗi tại ô (không đoán bộ môn). */
+      if (!!c.route === laLopThuong(cls.programme_code ?? null)) {
+        issues.push({ row: i + 1, field: 'monDangKy', message: c.route ? 'Lộ trình Fast Track — đổi môn ở hồ sơ học viên.' : 'Môn học chỉ áp cho lộ trình Fast Track.', muc: 'loi' });
+      } else monTom = thu('monDangKy', () => apMonDangKy(p, c.id, r.monDangKy, { xemTruoc: true }));
     }
     /* F09 / N144 (chủ SP 06/12): lớp thường cũng có điểm đầu vào — bỏ chặn "Lớp thường không có điểm đầu vào". */
     if (r.baseline !== undefined && r.baseline !== null) thu('baseline', () => docDiemXuatPhat(r.baseline));
+    /* #2699 (chủ SP 08/12): ô đầu vào từng kỹ năng — chỉ lớp thường (FT: Overall ở đây, đủ kỹ năng ở Sửa thông tin). Cùng hàm kiểm với đường một em. */
+    let dauVao: Record<string, unknown> | null | undefined;
+    const coDv = (Object.keys(DV_THUONG) as (keyof typeof DV_THUONG)[]).some((k) => r[k] !== undefined);
+    if (c && (coDv || r.dvGrammar !== undefined) && !isRatioCycle(c)) issues.push({ row: i + 1, field: 'dvL', message: 'Ô đầu vào từng kỹ năng chỉ cho lớp thường.', muc: 'loi' });
+    else if (c && coDv) {
+      dauVao = Object.fromEntries(Object.entries(DV_THUONG).map(([k, [ten, cot]]) => [ten, r[k as keyof typeof DV_THUONG] !== undefined ? r[k as keyof typeof DV_THUONG] : c[cot]]));
+      for (const k of Object.keys(DV_THUONG) as (keyof typeof DV_THUONG)[]) if (r[k] !== undefined) thu(k, () => docDauVao({ [DV_THUONG[k][0]]: r[k] }, true));
+      if (Object.values(dauVao).every((v) => v == null || v === '')) dauVao = null;   // xoá hết L R S = bỏ đầu vào band (như Sửa thông tin một em)
+    }
+    if (c && r.dvGrammar !== undefined && isRatioCycle(c)) { const g = docGrammar(r.dvGrammar); if (g.loi !== undefined) issues.push({ row: i + 1, field: 'dvGrammar', message: g.loi, muc: 'loi' }); }
     const cuTuan = c?.start_period_id ?? null;
-    return { r, s, c, issues, hoSo, doiTarget, tuanMoi, cuTuan, monTom };
+    return { r, s, c, issues, hoSo, doiTarget, tuanMoi, cuTuan, monTom, dauVao };
   });
 
   /*
@@ -281,7 +302,7 @@ export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { ide
     let daSua = 0;
     const tu = (conn.prepare('SELECT COALESCE(MAX(id), 0) m FROM audit_logs').get() as any).m as number;   // OV-15i1: dòng nhật ký của lô nằm sau id này
     /* TD-HEAD-CX (rà PTA (3)): đổi TVV cả lớp → đồng bộ người theo dõi Head / CX MỘT lần cuối lô (không 2 câu mỗi em). */
-    trongLoTheoDoi(() => { for (const { r, s, c, hoSo, doiTarget, monTom } of dong) {
+    trongLoTheoDoi(() => { for (const { r, s, c, hoSo, doiTarget, monTom, dauVao } of dong) {
       /* Netlify cắt hàm sau 10 s, bị cắt giữa giao dịch là giữ khoá ghi Turso: sắp hết giờ thì dừng — cả lô cuộn lại, 503 "chưa lưu gì". */
       chanGiaoDichNeuSapHetGio();
       try {
@@ -291,8 +312,10 @@ export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { ide
         if (r.baseline !== undefined) setBaseline(p, c.id, r.baseline === null ? { source: null } : { source: 'manual', score: r.baseline });
         if (doiTarget) reviseTarget(p, c.id, { newTarget: r.target ?? null, reason: lyDo });
         if (monTom?.doi) apMonDangKy(p, c.id, r.monDangKy);
+        const dvGui = { ...(dauVao !== undefined ? { dauVao } : {}), ...(r.dvGrammar !== undefined ? { dauVaoGrammar: r.dvGrammar } : {}) };
+        if (Object.keys(dvGui).length) updateStudent(p, s.id, dvGui);
         /* Chỉ đếm em có ghi thật (Target gửi lại đúng giá trị cũ không tính). */
-        if (Object.keys(hoSo).length || Object.keys(ct).length || r.baseline !== undefined || doiTarget || monTom?.doi) daSua += 1;
+        if (Object.keys(hoSo).length || Object.keys(ct).length || r.baseline !== undefined || doiTarget || monTom?.doi || Object.keys(dvGui).length) daSua += 1;
       } catch (e) {
         /* Cả lô cuộn lại (giao dịch ngoài); câu lỗi nói rõ em nào. */
         if (e instanceof HttpError) throw new HttpError(e.status, `${s.full_name}: ${e.message}`, { studentId: s.id });

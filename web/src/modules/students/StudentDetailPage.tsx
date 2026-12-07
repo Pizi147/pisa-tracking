@@ -687,7 +687,8 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
   /** UI-CHART-D: hàng Thi thật cuối bảng (null = chưa có kế hoạch thi). */
   thi?: ThiThatD | 'khong' | null;
 }) {
-  const thiKq = thi && thi !== 'khong' && thi.loai === 'kq' ? thi : null;
+  /* #2699 (chủ SP 08/12): có KQ hoặc đã nhập dở vài kỹ năng (`cho`) → hiện từng ô đã có; ô chưa có "–". */
+  const thiKq = thi && thi !== 'khong' && (thi.loai === 'kq' || Object.values(thi.diem).some((v) => v != null)) ? thi : null;
   const diemThi = (k: 'l' | 'r' | 'w' | 's' | 'ovr') => (thiKq?.diem[k] != null ? <DiemKq diem={thiKq.diem[k]!} kyVong={thiKq.target} /> : '—');
   /* TL-GV (v20): điểm kỹ năng thi thật = ô hộp → hộp Tuần dạy (GV · số tuần · %). OVR có đủ L R W S cạnh → chữ thường. */
   const oThi = (k: 'l' | 'r' | 'w' | 's') => (thiKq?.diem[k] != null
@@ -804,7 +805,8 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, cycleId, t
               {coCotLop && <td className="td">IELTS</td>}
               <td className="td whitespace-nowrap">{ngayThi}</td>
  {thiKq ? (['l', 'r', 'w', 's', 'ovr'] as const).map((k) => <td key={k} colSpan={k === 'w' ? 2 : undefined} className={so}>{k === 'ovr' ? diemThi(k) : k === 'w' ? <span className="flex justify-center">{oThi(k)}</span> : oThi(k)}</td>)
-                : <td colSpan={6} className="td" />}
+                /* #2699 (chủ SP 08/12): chưa có KQ → từng ô L · R · W · S · OVR "–" như lượt MT chưa điểm, không một ô gộp trống. */
+                : (['l', 'r', 'w', 's', 'ovr'] as const).map((k) => <td key={k} colSpan={k === 'w' ? 2 : undefined} className={so}>{fmtBand(null)}</td>)}
               <td className={so}>{thi !== 'khong' && thi.target != null ? `Target ${fmtBand(thi.target)}` : '—'}</td>
               <td className="td td-phai"><KetQuaThi th={thi} /></td>
             </tr>

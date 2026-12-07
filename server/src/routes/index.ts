@@ -2137,7 +2137,7 @@ api.post('/intake/commit', requireAuth, wrap((req) => {
   return intakeSvc.commitIntake(principalOf(req), {
     rows: b.rows ?? [],
     classId: toInt(b.classId) || toInt(b.defaultClassId) || null,
-    defaultStartWeek: b.defaultStartWeek ?? null,
+    defaultStartWeek: b.defaultStartWeek ?? null, monDangKy: b.monDangKy ?? null,
     idempotencyKey: b.idempotencyKey,
   });
 }));

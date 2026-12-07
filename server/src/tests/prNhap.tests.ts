@@ -40,11 +40,11 @@ export async function runPrNhapTests(t: YThucTestKit) {
     assert(JSON.stringify(r.boQua) === JSON.stringify(['Ghi chú', 'Họ tên']), JSON.stringify(r.boQua));
   });
 
-  check('NHAP (1) · cotLuoiNhap: lớp thường 6 cột (PR-NT 04/10), FT 12 cột (… Dự kiến thi · Đã thi tới MT · Tuần bắt đầu)', () => {
+  check('NHAP (1) · cotLuoiNhap: lớp thường 10 cột (L R Grammar S — F09), FT 15 cột (… Dự kiến thi · Đã thi tới MT · Tuần bắt đầu)', () => {
     const thuong = d.cotLuoiNhap(true).map((c) => c.key).join(',');
-    assert(thuong === 'fullName,dob,email,target,examDate,startWeek', thuong);
+    assert(thuong === 'fullName,dob,email,entryListening,entryReading,entryGrammar,entrySpeaking,target,examDate,startWeek', thuong);
     const ft = d.cotLuoiNhap(false).map((c) => c.key);
-    assert(ft.length === 12 && ft[9] === 'examDate' && ft[10] === 'daThiToiMt' && ft[11] === 'startWeek', ft.join(','));
+    assert(ft.length === 15 && ft[12] === 'examDate' && ft[13] === 'daThiToiMt' && ft[14] === 'startWeek', ft.join(','));
   });
 
   check('NHAP (1) · tuanBatDauMacDinh (N47, chủ SP 16/11): lớp đã chạy → tuần này; lớp chưa khai giảng → tuần khai giảng; FT chưa có ngày khai giảng → tuần này', () => {
